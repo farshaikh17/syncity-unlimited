@@ -6,10 +6,10 @@ Goal: empty window that runs on Windows/Mac/Linux, with a test command.
 Acceptance: README has run + test instructions; CI runs the tests.
 Files: project root, `.github/workflows/ci.yml`.
 
-## T-002 Terrain grid and camera (todo, owner: AG)
-Goal: 128x128 tile heightmap rendered, orbit/pan/zoom camera.
-Acceptance: unit tests for grid indexing; runs at 60 fps on a normal laptop.
+## T-002 Terrain grid and camera (in-review, owner: AG)
+Goal: 256x256 tile heightmap in 32x32 chunks, water plane, orbit/pan/zoom camera.
+Acceptance: unit tests for tile<->world coordinate conversion; 60 fps target.
 
-## T-003 Simulation core skeleton (in-review, owner: AG)
+## T-003 Simulation core skeleton (done, owner: AG)
 Goal: tick loop, city state, zone enum, no rendering dependency.
 Acceptance: tests for tick determinism (same seed, same result).

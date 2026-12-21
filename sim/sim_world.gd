@@ -17,6 +17,7 @@ var funds: int = 0
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var tuning: Dictionary = {}
 var command_bus: CommandBus = CommandBus.new()
+var terrain: TerrainMap
 
 var zone_layer: GridLayer
 var land_value_layer: GridLayer
@@ -30,6 +31,7 @@ var desirability_i_layer: GridLayer
 func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path: String = Tuning.DEFAULT_PATH) -> void:
 	tuning = Tuning.load_from_file(p_tuning_path)
 	var map_cfg: Dictionary = tuning.get("map", {}) as Dictionary
+	var terrain_cfg: Dictionary = tuning.get("terrain", {}) as Dictionary
 	var time_cfg: Dictionary = tuning.get("time", {}) as Dictionary
 	var lv_cfg: Dictionary = tuning.get("land_value", {}) as Dictionary
 	var crime_cfg: Dictionary = tuning.get("crime", {}) as Dictionary
@@ -37,11 +39,16 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 
 	width = p_width if p_width > 0 else int(map_cfg.get("default_width", 256))
 	height = p_height if p_height > 0 else int(map_cfg.get("default_height", 256))
+	var tile_size: float = float(map_cfg.get("tile_size_meters", 8.0))
+	var chunk_size: int = int(map_cfg.get("chunk_size", 32))
+	var sea_level: float = float(terrain_cfg.get("sea_level", 0.0))
 	ticks_per_month = maxi(1, int(time_cfg.get("ticks_per_month", 30)))
 	funds = int(econ_cfg.get("starting_funds", 50000))
 
 	seed_value = p_seed
 	rng.seed = p_seed
+	terrain = TerrainMap.new(width, height, tile_size, chunk_size, sea_level)
+	terrain.generate_from_seed(p_seed, terrain_cfg)
 
 	zone_layer = GridLayer.new(width, height, GridLayer.DataType.BYTE, float(Zones.Type.NONE))
 	land_value_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, float(lv_cfg.get("base", 64.0)))
@@ -82,6 +89,7 @@ func state_hash() -> String:
 	]
 	for layer: GridLayer in layers:
 		ctx.update(layer.to_bytes())
+	ctx.update(terrain.to_bytes())
 	return ctx.finish().hex_encode()
 
 

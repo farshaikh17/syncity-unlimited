@@ -5,6 +5,26 @@
     "tile_size_meters": 8.0,
     "chunk_size": 32
   },
+  "terrain": {
+    "sea_level": 0.0,
+    "base_elevation": 2.0,
+    "max_hill_height": 28.0,
+    "water_depth": -8.0,
+    "flat_center_radius": 44.0,
+    "noise_frequency": 0.012
+  },
+  "camera": {
+    "pan_speed": 180.0,
+    "edge_pan_margin": 12,
+    "edge_pan_enabled": true,
+    "zoom_min": 24.0,
+    "zoom_max": 2400.0,
+    "zoom_step_ratio": 1.15,
+    "rotate_sensitivity": 0.005,
+    "pitch_min_deg": 20.0,
+    "pitch_max_deg": 80.0,
+    "step_angle_deg": 45.0
+  },
   "time": {
     "ticks_per_month": 30,
     "ticks_per_week": 7,

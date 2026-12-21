@@ -11,6 +11,7 @@ func _init() -> void:
 	_test_main_scene_loads_and_instantiates()
 	TestGridLayer.run(_assert_true)
 	TestSimWorld.run(_assert_true)
+	TestTerrain.run(_assert_true)
 
 	if _failures > 0:
 		printerr("FAILED: %d test(s) failed." % _failures)
@@ -43,5 +44,6 @@ func _test_main_scene_loads_and_instantiates() -> void:
 		_assert_true(instance != null, "Main scene instantiates")
 		if instance != null:
 			_assert_true(instance is Node3D, "Main scene root is Node3D")
-			_assert_true(instance.has_node("Camera3D"), "Main scene contains Camera3D")
+			_assert_true(instance.has_node("CameraRig"), "Main scene contains CameraRig")
+			_assert_true(instance.has_node("MapView"), "Main scene contains MapView")
 			instance.free()
