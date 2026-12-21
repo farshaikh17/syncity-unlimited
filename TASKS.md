@@ -1,7 +1,7 @@
 # Task board
 Status: todo / in-progress / in-review / done. Owner: AG = Antigravity (junior), CL = Claude (senior reviewer).
 
-## T-001 Choose engine and scaffold project (todo, owner: CL decides, AG builds)
+## T-001 Choose engine and scaffold project (in-review, owner: CL decides, AG builds)
 Goal: empty window that runs on Windows/Mac/Linux, with a test command.
 Acceptance: README has run + test instructions; CI runs the tests.
 Files: project root, `.github/workflows/ci.yml`.

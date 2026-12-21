@@ -1,0 +1,45 @@
+extends SceneTree
+## Minimal headless test runner for Syncity Unlimited.
+## Run with: godot --headless --path . --script res://tests/test_runner.gd
+
+var _failures: int = 0
+
+
+func _init() -> void:
+	print("Running Syncity Unlimited tests...")
+	_test_project_settings()
+	_test_main_scene_loads_and_instantiates()
+
+	if _failures > 0:
+		printerr("FAILED: %d test(s) failed." % _failures)
+		quit(1)
+	else:
+		print("PASSED: All tests passed.")
+		quit(0)
+
+
+func _assert_true(condition: bool, message: String) -> void:
+	if not condition:
+		printerr("  [FAIL] " + message)
+		_failures += 1
+	else:
+		print("  [PASS] " + message)
+
+
+func _test_project_settings() -> void:
+	var app_name: String = ProjectSettings.get_setting("application/config/name", "")
+	_assert_true(app_name == "Syncity Unlimited", "Project name is 'Syncity Unlimited'")
+	var main_scene: String = ProjectSettings.get_setting("application/run/main_scene", "")
+	_assert_true(main_scene == "res://scenes/main.tscn", "Main scene is 'res://scenes/main.tscn'")
+
+
+func _test_main_scene_loads_and_instantiates() -> void:
+	var scene := load("res://scenes/main.tscn") as PackedScene
+	_assert_true(scene != null, "Main scene loads as PackedScene")
+	if scene != null:
+		var instance := scene.instantiate()
+		_assert_true(instance != null, "Main scene instantiates")
+		if instance != null:
+			_assert_true(instance is Node3D, "Main scene root is Node3D")
+			_assert_true(instance.has_node("Camera3D"), "Main scene contains Camera3D")
+			instance.free()
