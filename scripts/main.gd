@@ -24,14 +24,28 @@ var sim_world: SimWorld
 @onready var toolbar: BottomToolbar = $BottomToolbar
 @onready var top_bar: TopBar = $TopBar
 @onready var budget_panel: BudgetPanel = $BudgetPanel
+@onready var main_menu: MainMenu = $MainMenu
 
+var settings: GameSettings = GameSettings.new()
 var _sim_speed: int = 1
 var _tick_accum: float = 0.0
 
 
 func _ready() -> void:
+	settings.load_from_file()
 	bind_world(SimWorld.new(42))
+	main_menu.setup(settings)
+	main_menu.new_city_requested.connect(func(seed_val: int, map_size: int) -> void:
+		bind_world(SimWorld.new(seed_val, map_size, map_size))
+	)
+	main_menu.load_city_requested.connect(func(path: String) -> void:
+		var loaded: SimWorld = SaveLoad.load_from_file(path)
+		if loaded != null:
+			bind_world(loaded)
+	)
+	main_menu.settings_changed.connect(_apply_settings)
 	top_bar.budget_toggled.connect(func() -> void: budget_panel.toggle_visible())
+	top_bar.menu_requested.connect(func() -> void: main_menu.toggle_visible())
 	top_bar.speed_selected.connect(func(spd: int) -> void: _sim_speed = spd)
 	top_bar.save_requested.connect(func() -> void: SaveLoad.save_to_file(sim_world, SAVE_PATH))
 	top_bar.load_requested.connect(func() -> void:
@@ -60,6 +74,7 @@ func bind_world(p_world: SimWorld) -> void:
 	building_info_panel.setup(sim_world, tool_controller)
 	problem_icons.setup(sim_world)
 	day_night.setup(sim_world, world_env, sun_light)
+	_apply_settings(settings)
 	var cam_cfg: Dictionary = sim_world.tuning.get("camera", {}) as Dictionary
 	var world_w: float = float(sim_world.width) * sim_world.terrain.tile_size
 	var world_h: float = float(sim_world.height) * sim_world.terrain.tile_size
@@ -68,6 +83,14 @@ func bind_world(p_world: SimWorld) -> void:
 	toolbar.setup(tool_controller, utility_view)
 	top_bar.setup(sim_world)
 	budget_panel.setup(sim_world)
+
+
+func _apply_settings(s: GameSettings) -> void:
+	if day_night != null:
+		day_night.set_cycle_enabled(s.day_night_enabled)
+		day_night.set_ssao_enabled(s.ssao_enabled)
+	if sun_light != null:
+		sun_light.shadow_enabled = s.shadows_enabled
 
 
 func _process(delta: float) -> void:

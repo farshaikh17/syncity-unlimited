@@ -77,3 +77,7 @@ Acceptance: save -> load -> state_hash() equal.
 ## T-019 Day/night + lighting pass (in-review, owner: AG)
 Goal: WorldEnvironment ACES tone mapping, SSAO, sun cycle, emissive street lights.
 Acceptance: day/night lighting, SSAO, and toggle tests.
+
+## T-020 Settings + main menu (in-review, owner: AG)
+Goal: new city (seed, map size), load, graphics quality presets, key bindings list.
+Acceptance: settings preset/persistence and custom city tests.
