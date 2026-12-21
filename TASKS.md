@@ -57,3 +57,7 @@ Acceptance: tests (blocked road -> longer commute; jobs out of range -> unemploy
 ## T-014 Sampled cars (in-review, owner: AG)
 Goal: visual cars along computed paths via MultiMesh, 1 per 20 trips.
 Acceptance: 2,000 cars updated cleanly within 60 fps frame budget.
+
+## T-015 Info views (in-review, owner: AG)
+Goal: heatmap overlays for power, water, land value, pollution, traffic, crime, and services.
+Acceptance: color/texture verification across view modes.
