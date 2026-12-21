@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "task/**"]
+  pull_request:
+    branches: [main]
+
+env:
+  GODOT_VERSION: "4.8-stable"
+
+jobs:
+  test:
+    name: Godot Headless Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache Godot binary
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/bin/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+
+      - name: Download Godot ${{ env.GODOT_VERSION }}
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.local/bin
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip -d /tmp/godot_extract
+          mv "/tmp/godot_extract/Godot_v${GODOT_VERSION}_linux.x86_64" ~/.local/bin/godot
+          chmod +x ~/.local/bin/godot
+          rm -rf godot.zip /tmp/godot_extract
+
+      - name: Verify Godot version
+        run: ~/.local/bin/godot --version
+
+      - name: Import project resources
+        run: ~/.local/bin/godot --headless --path . --import --quit
+
+      - name: Smoke test main scene
+        run: ~/.local/bin/godot --headless --path . --quit
+
+      - name: Run test suite
+        run: ~/.local/bin/godot --headless --path . --script res://tests/test_runner.gd
