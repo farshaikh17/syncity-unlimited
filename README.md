@@ -6,3 +6,20 @@ An original city-building game inspired by SimCity 4 Deluxe (deep simulation, re
 
 ## Status
 Pre-alpha. See `TASKS.md` for the work board and `docs/DESIGN.md` for the design.
+
+## Requirements
+- [Godot Engine 4.x](https://godotengine.org/) (free and open source; tested with 4.8-stable, standard GDScript build).
+
+## Running
+1. Open Godot 4 and import `project.godot`, then press **F5** (Play).
+2. Or run from a terminal in the repository root:
+   - **Windows:** `godot --path .`
+   - **macOS:** `/Applications/Godot.app/Contents/MacOS/Godot --path .`
+   - **Linux:** `godot --path .`
+
+## Testing
+Run the headless test suite from the repository root:
+```bash
+godot --headless --path . --script res://tests/test_runner.gd
+```
+
