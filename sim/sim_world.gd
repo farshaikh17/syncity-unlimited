@@ -23,6 +23,7 @@ var terrain: TerrainMap
 var road_graph: RoadGraph
 var lot_subdivider: LotSubdivider
 var building_registry: BuildingRegistry
+var demand_model: DemandModel
 var buildings: Dictionary = {} # int building_id -> Dictionary
 var tile_to_building: PackedInt32Array = PackedInt32Array()
 var _next_building_id: int = 1
@@ -43,6 +44,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	var time_cfg: Dictionary = tuning.get("time", {}) as Dictionary
 	var lv_cfg: Dictionary = tuning.get("land_value", {}) as Dictionary
 	var crime_cfg: Dictionary = tuning.get("crime", {}) as Dictionary
+	var desir_cfg: Dictionary = tuning.get("desirability", {}) as Dictionary
 	var econ_cfg: Dictionary = tuning.get("economy", {}) as Dictionary
 
 	width = p_width if p_width > 0 else int(map_cfg.get("default_width", 256))
@@ -62,14 +64,17 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	building_registry = BuildingRegistry.new()
 	tile_to_building.resize(width * height)
 	tile_to_building.fill(-1)
+	demand_model = DemandModel.new(float(econ_cfg.get("default_tax_rate", 9)))
+	demand_model.recompute(buildings, tuning)
 
 	zone_layer = GridLayer.new(width, height, GridLayer.DataType.BYTE, float(Zones.Type.NONE))
 	land_value_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, float(lv_cfg.get("base", 64.0)))
 	pollution_air_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
 	crime_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, float(crime_cfg.get("base", 20.0)))
-	desirability_r_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
-	desirability_c_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
-	desirability_i_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
+	var default_desir: float = float(desir_cfg.get("default_base", 45.0))
+	desirability_r_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, default_desir)
+	desirability_c_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, default_desir)
+	desirability_i_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, default_desir)
 
 	command_bus.register_handler(CommandBus.CommandType.PLACE_ROAD, _handle_place_road)
 	command_bus.register_handler(CommandBus.CommandType.ZONE_AREA, _handle_zone_area)
@@ -110,9 +115,16 @@ func state_hash() -> String:
 	return ctx.finish().hex_encode()
 
 
+func lot_has_power(_origin: Vector2i) -> bool:
+	return true
+
+
+func lot_has_water(_origin: Vector2i) -> bool:
+	return true
+
+
 func _step_monthly() -> void:
-	# Exercise seeded RNG on monthly pass until growth/demand systems arrive (T-008).
-	var _roll: int = rng.randi()
+	GrowthSystem.step_month(self)
 
 
 func _handle_place_road(payload: Dictionary) -> bool:

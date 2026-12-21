@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://game/map_view.gd" id="2_mapview"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://game/road_mesh_builder.gd" id="6_roads"]
 [ext_resource type="Script" path="res://game/zone_overlay.gd" id="7_zones"]
 [ext_resource type="Script" path="res://game/building_view.gd" id="8_bview"]
+[ext_resource type="Script" path="res://ui/top_bar.gd" id="9_topbar"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 
@@ -49,3 +50,6 @@ script = ExtResource("4_tools")
 
 [node name="BottomToolbar" type="CanvasLayer" parent="."]
 script = ExtResource("5_toolbar")
+
+[node name="TopBar" type="CanvasLayer" parent="."]
+script = ExtResource("9_topbar")
