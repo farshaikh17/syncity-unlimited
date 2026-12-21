@@ -166,6 +166,14 @@ func lot_has_water(origin: Vector2i) -> bool:
 	return int(utilities.water_layer.get_value(origin.x, origin.y)) == 1
 
 
+func get_next_building_id() -> int:
+	return _next_building_id
+
+
+func set_next_building_id(val: int) -> void:
+	_next_building_id = val
+
+
 func get_service_upkeep() -> int:
 	return services.total_upkeep()
 

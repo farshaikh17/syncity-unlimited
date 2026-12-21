@@ -75,6 +75,15 @@ func to_bytes() -> PackedByteArray:
 	return _bytes if data_type == DataType.BYTE else _floats.to_byte_array()
 
 
+func from_bytes(bytes: PackedByteArray) -> void:
+	if data_type == DataType.BYTE:
+		_bytes = bytes.duplicate()
+		_bytes.resize(width * height)
+	else:
+		_floats = bytes.to_float32_array()
+		_floats.resize(width * height)
+
+
 func raw_floats() -> PackedFloat32Array:
 	return _floats
 

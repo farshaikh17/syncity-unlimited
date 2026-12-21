@@ -116,6 +116,21 @@ func total_upkeep() -> int:
 	return total
 
 
+func load_from_bytes(bytes: PackedByteArray) -> void:
+	tile_layer.from_bytes(bytes)
+	road_tiles.clear()
+	var id_to_name: Dictionary = {}
+	for k_v: Variant in road_defs.keys():
+		var def: Dictionary = road_defs[k_v] as Dictionary
+		id_to_name[int(def.get("id", 0))] = str(k_v)
+	for y: int in range(height):
+		for x: int in range(width):
+			var rid: int = int(tile_layer.get_value(x, y))
+			if rid > 0 and id_to_name.has(rid):
+				road_tiles[Vector2i(x, y)] = id_to_name[rid]
+	rebuild_graph()
+
+
 func rebuild_graph() -> void:
 	nodes.clear()
 	edges.clear()

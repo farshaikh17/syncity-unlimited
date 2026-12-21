@@ -4,6 +4,8 @@ extends CanvasLayer
 
 signal speed_selected(speed_level: int)
 signal budget_toggled()
+signal save_requested()
+signal load_requested()
 
 var _sim_world: SimWorld
 var _funds_label: Label
@@ -88,6 +90,16 @@ func _build_ui() -> void:
 	budget_btn.text = "Budget"
 	budget_btn.pressed.connect(func() -> void: budget_toggled.emit())
 	hbox.add_child(budget_btn)
+
+	var save_btn: Button = Button.new()
+	save_btn.text = "Save"
+	save_btn.pressed.connect(func() -> void: save_requested.emit())
+	hbox.add_child(save_btn)
+
+	var load_btn: Button = Button.new()
+	load_btn.text = "Load"
+	load_btn.pressed.connect(func() -> void: load_requested.emit())
+	hbox.add_child(load_btn)
 
 
 func _make_demand_bar(parent: HBoxContainer, title: String, tint: Color) -> ProgressBar:
