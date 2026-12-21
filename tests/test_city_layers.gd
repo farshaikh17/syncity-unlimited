@@ -1,0 +1,40 @@
+class_name TestCityLayers
+extends RefCounted
+## Unit tests for PollutionSystem, LandValueSystem, CrimeSystem, and DesirabilitySystem (§4-7).
+
+
+static func run(assert_fn: Callable) -> void:
+	_test_coal_plant_pollution_and_land_value(assert_fn)
+	_test_water_bonus_and_police_crime(assert_fn)
+
+
+static func _test_coal_plant_pollution_and_land_value(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(42, 32, 32)
+	world.terrain.heights.fill(2.0)
+	world.water_bonus_layer.fill(0.0)
+	world.command_bus.place_service(Vector2i(8, 8), "coal_plant")
+	world.tick(60) # 2 months
+
+	var pol_near: float = world.pollution_air_layer.get_value(8, 8)
+	var pol_adj: float = world.pollution_air_layer.get_value(11, 8)
+	var pol_far: float = world.pollution_air_layer.get_value(28, 28)
+	assert_fn.call(pol_near > 20.0 and pol_adj > pol_far, "Coal plant raises nearby air pollution (near=%.1f, adj=%.1f, far=%.1f)" % [pol_near, pol_adj, pol_far])
+
+	var lv_near: float = world.land_value_layer.get_value(8, 8)
+	var lv_far: float = world.land_value_layer.get_value(28, 28)
+	assert_fn.call(lv_near < lv_far, "Coal plant pollution lowers nearby land value (%.1f < %.1f)" % [lv_near, lv_far])
+
+
+static func _test_water_bonus_and_police_crime(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(42, 32, 32)
+	world.terrain.heights.fill(2.0)
+	world.terrain.set_corner_height(5, 5, -5.0)
+	world.terrain.set_corner_height(6, 5, -5.0)
+	world.terrain.set_corner_height(5, 6, -5.0)
+	world.terrain.set_corner_height(6, 6, -5.0)
+	world.water_bonus_layer = LandValueSystem.build_water_bonus_layer(world.terrain, 40.0, 4)
+	world.coverage_police_layer.set_value(20, 20, 200.0)
+	world.tick(30)
+
+	assert_fn.call(world.land_value_layer.get_value(7, 5) > world.land_value_layer.get_value(25, 25), "Water adjacency raises land value")
+	assert_fn.call(world.crime_layer.get_value(20, 20) < world.crime_layer.get_value(25, 25), "Police coverage reduces crime")
