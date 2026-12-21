@@ -29,6 +29,7 @@ static func _test_lots_touch_road_and_subdivide(assert_fn: Callable) -> void:
 
 static func _test_road_removal_clears_dependent_lots(assert_fn: Callable) -> void:
 	var world: SimWorld = SimWorld.new(42, 32, 32)
+	world.milestones.unlock_all()
 	world.terrain.heights.fill(2.0)
 	world.command_bus.place_road(Vector2i(2, 5), Vector2i(6, 5), "street")
 	world.command_bus.zone_area(Rect2i(2, 6, 4, 2), Zones.Type.COMMERCIAL_MEDIUM)
@@ -39,6 +40,7 @@ static func _test_road_removal_clears_dependent_lots(assert_fn: Callable) -> voi
 
 static func _test_zoning_skips_roads_and_water(assert_fn: Callable) -> void:
 	var world: SimWorld = SimWorld.new(42, 32, 32)
+	world.milestones.unlock_all()
 	world.terrain.heights.fill(2.0)
 	world.command_bus.place_road(Vector2i(4, 4), Vector2i(4, 8), "street")
 	world.command_bus.zone_area(Rect2i(4, 4, 2, 2), Zones.Type.INDUSTRIAL_HIGH)

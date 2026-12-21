@@ -1,0 +1,35 @@
+[
+  {
+    "id": "hamlet",
+    "name": "Hamlet",
+    "population": 0,
+    "unlocks": [
+      "street", "road",
+      "zone_low",
+      "wind_turbine", "coal_plant", "power_line", "water_tower", "water_pipe", "park"
+    ]
+  },
+  {
+    "id": "village",
+    "name": "Small Village",
+    "population": 150,
+    "unlocks": [
+      "zone_medium",
+      "police_station", "fire_station", "health_clinic", "elementary_school", "water_pump"
+    ]
+  },
+  {
+    "id": "town",
+    "name": "Booming Town",
+    "population": 400,
+    "unlocks": [
+      "avenue", "gas_plant", "zone_high"
+    ]
+  },
+  {
+    "id": "city",
+    "name": "Metro City",
+    "population": 1000,
+    "unlocks": ["all_buildings"]
+  }
+]

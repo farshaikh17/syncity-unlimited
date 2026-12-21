@@ -65,3 +65,7 @@ Acceptance: color/texture verification across view modes.
 ## T-016 Building info panel + problems icons (in-review, owner: AG)
 Goal: click building to inspect stats/problems; floating icons for no power/water/jobs.
 Acceptance: building inspection and problem icon tests.
+
+## T-017 Milestones + unlocks (in-review, owner: AG)
+Goal: data-driven population thresholds unlocking roads, zones, utilities, and services.
+Acceptance: milestone progression and unlock gating tests.

@@ -10,6 +10,7 @@ static func run(assert_fn: Callable) -> void:
 
 static func _test_only_r_grows_then_stops_until_i_added(assert_fn: Callable) -> void:
 	var world: SimWorld = SimWorld.new(42, 64, 64)
+	world.milestones.unlock_all()
 	world.terrain.heights.fill(2.0)
 	world.command_bus.place_road(Vector2i(2, 6), Vector2i(50, 6), "street")
 	world.command_bus.place_service(Vector2i(2, 9), "gas_plant")

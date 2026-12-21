@@ -32,6 +32,7 @@ var utilities: UtilitiesSystem
 var services: ServicesSystem
 var traffic: TrafficSystem
 var budget: BudgetSystem
+var milestones: MilestonesSystem
 var buildings: Dictionary = {} # int building_id -> Dictionary
 var tile_to_building: PackedInt32Array = PackedInt32Array()
 var _next_building_id: int = 1
@@ -86,6 +87,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	tile_to_building.fill(-1)
 	demand_model = DemandModel.new(float(econ_cfg.get("default_tax_rate", 9)))
 	budget = BudgetSystem.new()
+	milestones = MilestonesSystem.new()
 	demand_model.recompute(buildings, tuning)
 
 	zone_layer = GridLayer.new(width, height, GridLayer.DataType.BYTE, float(Zones.Type.NONE))
@@ -152,6 +154,7 @@ func state_hash() -> String:
 	ctx.update(services.tile_to_service.to_byte_array())
 	ctx.update(var_to_bytes(demand_model.tax_rates))
 	ctx.update(PackedInt64Array([budget.last_net, budget.months_in_bankruptcy]).to_byte_array())
+	ctx.update(var_to_bytes(milestones.unlocked_milestones))
 	return ctx.finish().hex_encode()
 
 
@@ -177,6 +180,7 @@ func _step_monthly() -> void:
 	DesirabilitySystem.step_month(self)
 	GrowthSystem.step_month(self)
 	budget.step_month(self)
+	milestones.evaluate(demand_model.pop_total)
 
 
 func _handle_set_tax(payload: Dictionary) -> bool:
@@ -194,6 +198,8 @@ func _handle_place_road(payload: Dictionary) -> bool:
 	var start: Vector2i = payload.get("start", Vector2i(-1, -1)) as Vector2i
 	var end: Vector2i = payload.get("end", Vector2i(-1, -1)) as Vector2i
 	var road_type: String = str(payload.get("road_type", "street"))
+	if not milestones.is_unlocked(road_type):
+		return false
 	var line: Array[Vector2i] = TilePicking.axis_line_to_tiles(start, end, Rect2i(0, 0, width, height))
 	var cost: int = road_graph.estimate_cost(line, road_type, terrain)
 	if cost < 0 or funds < cost:
@@ -221,6 +227,8 @@ func _handle_zone_area(payload: Dictionary) -> bool:
 	var zone_type: int = int(payload.get("zone_type", Zones.Type.NONE))
 	if not Zones.is_valid(zone_type) or rect.size.x <= 0 or rect.size.y <= 0:
 		return false
+	if not milestones.is_zone_unlocked(zone_type):
+		return false
 	var ok: bool = _paint_zone_rect(rect, zone_type)
 	if ok:
 		_refresh_lots_in_rect(rect)
@@ -233,6 +241,8 @@ func _handle_zone_area(payload: Dictionary) -> bool:
 func _handle_place_service(payload: Dictionary) -> bool:
 	var tile: Vector2i = payload.get("tile", Vector2i(-1, -1)) as Vector2i
 	var service_id: String = str(payload.get("service_id", ""))
+	if not milestones.is_unlocked(service_id):
+		return false
 	if utilities.has_def(service_id):
 		var cost: int = utilities.place_utility(tile, service_id, self)
 		if cost < 0:

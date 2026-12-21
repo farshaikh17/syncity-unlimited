@@ -1,0 +1,85 @@
+class_name MilestonesSystem
+extends RefCounted
+## Data-driven population milestones that progressively unlock roads, zones, utilities, and services.
+
+const DEFAULT_PATH: String = "res://data/milestones.json"
+
+signal milestone_unlocked(milestone_id: String, milestone_name: String)
+
+var milestones: Array[Dictionary] = []
+var unlocked_milestones: Array[String] = []
+var unlocked_keys: Dictionary = {}
+var enforce_unlocks: bool = true
+var current_name: String = "Hamlet"
+
+
+func _init(path: String = DEFAULT_PATH) -> void:
+	load_from_file(path)
+	evaluate(0)
+
+
+func load_from_file(path: String = DEFAULT_PATH) -> void:
+	milestones.clear()
+	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		push_error("Failed to open milestones data: %s" % path)
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if typeof(parsed) == TYPE_ARRAY:
+		for item_v: Variant in (parsed as Array):
+			if typeof(item_v) == TYPE_DICTIONARY:
+				milestones.append(item_v as Dictionary)
+
+
+func evaluate(pop_total: int) -> Array[String]:
+	var newly_unlocked: Array[String] = []
+	for m: Dictionary in milestones:
+		var mid: String = str(m.get("id", ""))
+		var req_pop: int = int(m.get("population", 0))
+		if pop_total >= req_pop and not unlocked_milestones.has(mid):
+			unlocked_milestones.append(mid)
+			current_name = str(m.get("name", mid))
+			for key_v: Variant in (m.get("unlocks", []) as Array):
+				unlocked_keys[str(key_v)] = true
+			newly_unlocked.append(mid)
+			milestone_unlocked.emit(mid, current_name)
+	return newly_unlocked
+
+
+func unlock_all() -> void:
+	enforce_unlocks = false
+	for m: Dictionary in milestones:
+		var mid: String = str(m.get("id", ""))
+		if not unlocked_milestones.has(mid):
+			unlocked_milestones.append(mid)
+		for key_v: Variant in (m.get("unlocks", []) as Array):
+			unlocked_keys[str(key_v)] = true
+
+
+func is_unlocked(key: String) -> bool:
+	if not enforce_unlocks:
+		return true
+	return unlocked_keys.has(key)
+
+
+func is_zone_unlocked(zone_type: int) -> bool:
+	if not enforce_unlocks or zone_type == Zones.Type.NONE:
+		return true
+	var den: Zones.Density = Zones.density_of(zone_type)
+	match den:
+		Zones.Density.LOW:
+			return is_unlocked("zone_low")
+		Zones.Density.MEDIUM:
+			return is_unlocked("zone_medium")
+		Zones.Density.HIGH:
+			return is_unlocked("zone_high")
+		_:
+			return true
+
+
+func next_threshold(pop_total: int) -> int:
+	for m: Dictionary in milestones:
+		var req: int = int(m.get("population", 0))
+		if pop_total < req:
+			return req
+	return -1

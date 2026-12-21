@@ -27,6 +27,7 @@ static func _test_coal_plant_pollution_and_land_value(assert_fn: Callable) -> vo
 
 static func _test_water_bonus_and_police_crime(assert_fn: Callable) -> void:
 	var world: SimWorld = SimWorld.new(42, 32, 32)
+	world.milestones.unlock_all()
 	world.terrain.heights.fill(2.0)
 	world.terrain.set_corner_height(5, 5, -5.0)
 	world.terrain.set_corner_height(6, 5, -5.0)
