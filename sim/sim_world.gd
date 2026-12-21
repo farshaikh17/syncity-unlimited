@@ -1,0 +1,116 @@
+class_name SimWorld
+extends RefCounted
+## Root simulation state container: owns layers, RNG, ticks, monthly events, and CommandBus.
+
+signal tick_passed(tick: int)
+signal month_passed(month: int, tick: int)
+signal building_added(building_id: int)
+signal building_removed(building_id: int)
+
+var width: int
+var height: int
+var seed_value: int
+var tick_count: int = 0
+var month_count: int = 0
+var ticks_per_month: int = 30
+var funds: int = 0
+var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var tuning: Dictionary = {}
+var command_bus: CommandBus = CommandBus.new()
+
+var zone_layer: GridLayer
+var land_value_layer: GridLayer
+var pollution_air_layer: GridLayer
+var crime_layer: GridLayer
+var desirability_r_layer: GridLayer
+var desirability_c_layer: GridLayer
+var desirability_i_layer: GridLayer
+
+
+func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path: String = Tuning.DEFAULT_PATH) -> void:
+	tuning = Tuning.load_from_file(p_tuning_path)
+	var map_cfg: Dictionary = tuning.get("map", {}) as Dictionary
+	var time_cfg: Dictionary = tuning.get("time", {}) as Dictionary
+	var lv_cfg: Dictionary = tuning.get("land_value", {}) as Dictionary
+	var crime_cfg: Dictionary = tuning.get("crime", {}) as Dictionary
+	var econ_cfg: Dictionary = tuning.get("economy", {}) as Dictionary
+
+	width = p_width if p_width > 0 else int(map_cfg.get("default_width", 256))
+	height = p_height if p_height > 0 else int(map_cfg.get("default_height", 256))
+	ticks_per_month = maxi(1, int(time_cfg.get("ticks_per_month", 30)))
+	funds = int(econ_cfg.get("starting_funds", 50000))
+
+	seed_value = p_seed
+	rng.seed = p_seed
+
+	zone_layer = GridLayer.new(width, height, GridLayer.DataType.BYTE, float(Zones.Type.NONE))
+	land_value_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, float(lv_cfg.get("base", 64.0)))
+	pollution_air_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
+	crime_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, float(crime_cfg.get("base", 20.0)))
+	desirability_r_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
+	desirability_c_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
+	desirability_i_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
+
+	command_bus.register_handler(CommandBus.CommandType.ZONE_AREA, _handle_zone_area)
+	command_bus.register_handler(CommandBus.CommandType.BULLDOZE, _handle_bulldoze)
+
+
+func tick(steps: int = 1) -> void:
+	for _i: int in range(maxi(0, steps)):
+		tick_count += 1
+		if tick_count % ticks_per_month == 0:
+			month_count += 1
+			_step_monthly()
+			month_passed.emit(month_count, tick_count)
+		tick_passed.emit(tick_count)
+
+
+func state_hash() -> String:
+	var ctx: HashingContext = HashingContext.new()
+	ctx.start(HashingContext.HASH_SHA256)
+	var scalars: PackedInt64Array = PackedInt64Array([seed_value, width, height, tick_count, month_count, funds])
+	ctx.update(scalars.to_byte_array())
+	ctx.update(var_to_bytes(rng.state))
+	var layers: Array[GridLayer] = [
+		zone_layer,
+		land_value_layer,
+		pollution_air_layer,
+		crime_layer,
+		desirability_r_layer,
+		desirability_c_layer,
+		desirability_i_layer,
+	]
+	for layer: GridLayer in layers:
+		ctx.update(layer.to_bytes())
+	return ctx.finish().hex_encode()
+
+
+func _step_monthly() -> void:
+	# Exercise seeded RNG on monthly pass until growth/demand systems arrive (T-008).
+	var _roll: int = rng.randi()
+
+
+func _handle_zone_area(payload: Dictionary) -> bool:
+	var rect: Rect2i = payload.get("rect", Rect2i()) as Rect2i
+	var zone_type: int = int(payload.get("zone_type", Zones.Type.NONE))
+	if not Zones.is_valid(zone_type) or rect.size.x <= 0 or rect.size.y <= 0:
+		return false
+	return _paint_zone_rect(rect, zone_type)
+
+
+func _handle_bulldoze(payload: Dictionary) -> bool:
+	var rect: Rect2i = payload.get("rect", Rect2i()) as Rect2i
+	if rect.size.x <= 0 or rect.size.y <= 0:
+		return false
+	return _paint_zone_rect(rect, Zones.Type.NONE)
+
+
+func _paint_zone_rect(rect: Rect2i, zone_type: int) -> bool:
+	var map_bounds: Rect2i = Rect2i(0, 0, width, height)
+	var clipped: Rect2i = rect.intersection(map_bounds)
+	if not clipped.has_area():
+		return false
+	for y: int in range(clipped.position.y, clipped.end.y):
+		for x: int in range(clipped.position.x, clipped.end.x):
+			zone_layer.set_value(x, y, float(zone_type))
+	return true

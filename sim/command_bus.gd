@@ -1,0 +1,50 @@
+class_name CommandBus
+extends RefCounted
+## Central dispatcher for player commands so mutations are deterministic, recorded, and testable.
+
+enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE }
+
+signal command_dispatched(command: Dictionary)
+
+var _handlers: Dictionary = {}
+var _history: Array[Dictionary] = []
+
+
+func register_handler(command_type: CommandType, handler: Callable) -> void:
+	_handlers[command_type] = handler
+
+
+func dispatch(command_type: CommandType, payload: Dictionary = {}) -> bool:
+	if not _handlers.has(command_type):
+		push_warning("CommandBus: no handler registered for command type %d" % command_type)
+		return false
+	var cmd: Dictionary = {
+		"type": command_type,
+		"payload": payload.duplicate(true),
+	}
+	var handler: Callable = _handlers[command_type] as Callable
+	if not bool(handler.call(cmd["payload"])):
+		return false
+	_history.append(cmd)
+	command_dispatched.emit(cmd)
+	return true
+
+
+func place_road(start: Vector2i, end: Vector2i, road_type: String = "street") -> bool:
+	return dispatch(CommandType.PLACE_ROAD, {"start": start, "end": end, "road_type": road_type})
+
+
+func zone_area(rect: Rect2i, zone_type: int) -> bool:
+	return dispatch(CommandType.ZONE_AREA, {"rect": rect, "zone_type": zone_type})
+
+
+func bulldoze(rect: Rect2i) -> bool:
+	return dispatch(CommandType.BULLDOZE, {"rect": rect})
+
+
+func place_service(tile: Vector2i, service_id: String) -> bool:
+	return dispatch(CommandType.PLACE_SERVICE, {"tile": tile, "service_id": service_id})
+
+
+func get_history() -> Array[Dictionary]:
+	return _history.duplicate(true)
