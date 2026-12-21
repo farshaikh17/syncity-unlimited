@@ -1,10 +1,11 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://game/map_view.gd" id="2_mapview"]
 [ext_resource type="Script" path="res://game/camera_rig.gd" id="3_camrig"]
 [ext_resource type="Script" path="res://game/tool_controller.gd" id="4_tools"]
 [ext_resource type="Script" path="res://ui/toolbar.gd" id="5_toolbar"]
+[ext_resource type="Script" path="res://game/road_mesh_builder.gd" id="6_roads"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 
@@ -28,6 +29,9 @@ shadow_enabled = true
 
 [node name="MapView" type="Node3D" parent="."]
 script = ExtResource("2_mapview")
+
+[node name="RoadMeshBuilder" type="Node3D" parent="."]
+script = ExtResource("6_roads")
 
 [node name="CameraRig" type="Node3D" parent="."]
 script = ExtResource("3_camrig")
