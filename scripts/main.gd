@@ -11,6 +11,7 @@ var sim_world: SimWorld
 @onready var tool_controller: ToolController = $ToolController
 @onready var toolbar: BottomToolbar = $BottomToolbar
 @onready var top_bar: TopBar = $TopBar
+@onready var budget_panel: BudgetPanel = $BudgetPanel
 
 var _sim_speed: int = 1
 var _tick_accum: float = 0.0
@@ -30,6 +31,8 @@ func _ready() -> void:
 	tool_controller.setup(sim_world, camera_rig)
 	toolbar.setup(tool_controller, utility_view)
 	top_bar.setup(sim_world)
+	budget_panel.setup(sim_world)
+	top_bar.budget_toggled.connect(func() -> void: budget_panel.toggle_visible())
 	top_bar.speed_selected.connect(func(spd: int) -> void: _sim_speed = spd)
 
 

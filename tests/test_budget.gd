@@ -1,0 +1,40 @@
+class_name TestBudget
+extends RefCounted
+## Unit tests for BudgetSystem tax income, road/utility upkeep, tax rate updates, and bankruptcy warning.
+
+
+static func run(assert_fn: Callable) -> void:
+	_test_known_buildings_budget(assert_fn)
+	_test_bankruptcy_warning(assert_fn)
+
+
+static func _test_known_buildings_budget(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(42, 32, 32)
+	world.terrain.heights.fill(2.0)
+	world.command_bus.place_road(Vector2i(2, 4), Vector2i(5, 4), "street") # 4 tiles, upkeep 4
+	world.command_bus.place_service(Vector2i(2, 7), "wind_turbine") # upkeep 30
+	world.command_bus.zone_area(Rect2i(2, 5, 4, 2), Zones.Type.RESIDENTIAL_LOW)
+	var lot: Dictionary = world.lot_subdivider.get_lot_at(2, 5)
+	var def_r: Dictionary = world.building_registry.get_def("res_l_t1_2x2") # 48 residents
+	world.spawn_building(int(lot["id"]), def_r)
+	world.command_bus.set_tax_rate(Zones.Category.RESIDENTIAL, 1, 10.0)
+
+	var before_funds: int = world.funds
+	var res: Dictionary = world.budget.step_month(world)
+	# 48 residents * 3.0 tier_rate * 0.10 = 14.4 -> 14; upkeep = 4 + 30 = 34; net = -20
+	assert_fn.call(int(res["income"]) == 14, "Tax income for 48 R-T1 residents at 10% is 14")
+	assert_fn.call(int(res["road_upkeep"]) == 4, "4 street tiles upkeep is 4")
+	assert_fn.call(int(res["utility_upkeep"]) == 30, "Wind turbine upkeep is 30")
+	assert_fn.call(int(res["net"]) == -20 and world.funds == before_funds - 20, "Monthly net cash flow updates funds accurately")
+
+
+static func _test_bankruptcy_warning(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(42, 16, 16)
+	world.funds = -100001
+	var warnings: Array[int] = []
+	world.budget.bankruptcy_warning.connect(func(m: int) -> void: warnings.append(m))
+	for _i: int in range(11):
+		world.budget.step_month(world)
+	assert_fn.call(warnings.is_empty(), "No bankruptcy warning before 12 consecutive months")
+	world.budget.step_month(world)
+	assert_fn.call(warnings.size() == 1 and world.budget.bankruptcy_triggered, "Bankruptcy warning triggers at 12 months <= -$100,000")

@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://game/map_view.gd" id="2_mapview"]
@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://game/building_view.gd" id="8_bview"]
 [ext_resource type="Script" path="res://ui/top_bar.gd" id="9_topbar"]
 [ext_resource type="Script" path="res://game/utility_view.gd" id="10_utilview"]
+[ext_resource type="Script" path="res://ui/budget_panel.gd" id="11_budget"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 
@@ -57,3 +58,6 @@ script = ExtResource("5_toolbar")
 
 [node name="TopBar" type="CanvasLayer" parent="."]
 script = ExtResource("9_topbar")
+
+[node name="BudgetPanel" type="CanvasLayer" parent="."]
+script = ExtResource("11_budget")
