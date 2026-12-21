@@ -61,3 +61,7 @@ Acceptance: 2,000 cars updated cleanly within 60 fps frame budget.
 ## T-015 Info views (in-review, owner: AG)
 Goal: heatmap overlays for power, water, land value, pollution, traffic, crime, and services.
 Acceptance: color/texture verification across view modes.
+
+## T-016 Building info panel + problems icons (in-review, owner: AG)
+Goal: click building to inspect stats/problems; floating icons for no power/water/jobs.
+Acceptance: building inspection and problem icon tests.
