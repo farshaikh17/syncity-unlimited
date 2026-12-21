@@ -84,5 +84,11 @@
   "growth": {
     "max_lots_per_month": 200,
     "abandon_months": 3
+  },
+  "traffic": {
+    "max_commute_minutes": 60.0,
+    "bpr_alpha": 0.15,
+    "bpr_beta": 4.0,
+    "cars_per_trips": 20
   }
 }

@@ -226,6 +226,16 @@ func nearest_road_tile(tile: Vector2i) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
+func get_edge_for_tile(tile: Vector2i) -> int:
+	return int(_tile_to_edge.get(tile, -1))
+
+
+func get_edge_minutes(eid: int, volume: float) -> float:
+	if eid < 0 or eid >= edges.size():
+		return INF
+	return _edge_minutes(edges[eid], volume)
+
+
 func find_shortest_path(start_tile: Vector2i, end_tile: Vector2i, edge_volumes: Dictionary = {}) -> Dictionary:
 	var s_road: Vector2i = nearest_road_tile(start_tile)
 	var e_road: Vector2i = nearest_road_tile(end_tile)

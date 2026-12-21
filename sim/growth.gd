@@ -50,6 +50,14 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 		if density >= 2:
 			ok = ok and bool(b.get("has_water", true))
 		ok = ok and desir >= req_desir
+		if cat == Zones.Category.RESIDENTIAL:
+			var unemp: float = float(b.get("unemployed_ratio", 0.0))
+			if unemp > 0.5:
+				b["unemployed_months"] = int(b.get("unemployed_months", 0)) + 1
+			else:
+				b["unemployed_months"] = 0
+			if int(b.get("unemployed_months", 0)) >= abandon_months:
+				b["abandoned"] = true
 		if ok:
 			b["fail_months"] = 0
 		else:
@@ -86,7 +94,9 @@ static func _try_grow_lot(world: SimWorld, lot: Dictionary, desir_cfg: Dictionar
 	var existing_bid: int = int(lot.get("building_id", -1))
 	if existing_bid >= 0 and world.buildings.has(existing_bid):
 		var cur_b: Dictionary = world.buildings[existing_bid] as Dictionary
-		if not bool(cur_b.get("abandoned", false)) and int(cur_b["density"]) >= target_density and int(cur_b["tier"]) >= chosen_tier:
+		if bool(cur_b.get("abandoned", false)):
+			return false
+		if int(cur_b["density"]) >= target_density and int(cur_b["tier"]) >= chosen_tier:
 			return false
 
 	var lot_sz: Vector2i = lot["size"] as Vector2i
