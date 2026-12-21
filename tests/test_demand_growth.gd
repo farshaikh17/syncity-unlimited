@@ -12,6 +12,8 @@ static func _test_only_r_grows_then_stops_until_i_added(assert_fn: Callable) -> 
 	var world: SimWorld = SimWorld.new(42, 64, 64)
 	world.terrain.heights.fill(2.0)
 	world.command_bus.place_road(Vector2i(2, 6), Vector2i(50, 6), "street")
+	world.command_bus.place_service(Vector2i(2, 9), "gas_plant")
+	world.command_bus.place_service(Vector2i(4, 9), "water_tower")
 	world.command_bus.zone_area(Rect2i(2, 7, 48, 2), Zones.Type.RESIDENTIAL_LOW)
 
 	# Run 6 months with only R zoned (plenty of empty R lots available).
@@ -24,8 +26,9 @@ static func _test_only_r_grows_then_stops_until_i_added(assert_fn: Callable) -> 
 	world.tick(90)
 	assert_fn.call(world.demand_model.pop_total == pop_only_r, "R growth stops when no jobs and R demand <= 0")
 
-	# Add Industrial zoning on opposite side of road (y=4..5) to create jobs.
+	# Add Industrial zoning on opposite side of road (y=4..5) and bridge power across road.
 	world.command_bus.zone_area(Rect2i(2, 4, 48, 2), Zones.Type.INDUSTRIAL_LOW)
+	world.command_bus.place_service(Vector2i(10, 6), "power_line")
 	world.tick(90)
 	assert_fn.call(world.demand_model.jobs_i > 0, "Industrial zones grow jobs (%d)" % world.demand_model.jobs_i)
 	assert_fn.call(world.demand_model.pop_total > pop_only_r, "Adding I creates R demand and R resumes growing (%d > %d)" % [world.demand_model.pop_total, pop_only_r])

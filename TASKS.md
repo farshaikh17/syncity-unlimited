@@ -33,3 +33,7 @@ Acceptance: 10,000 buildings batched cleanly for 60 fps.
 ## T-008 Demand + growth (in-review, owner: AG)
 Goal: implement SIMULATION §3 & §12, RCI bars in top UI.
 Acceptance: fixed map tests (R stops without jobs; I restores R demand).
+
+## T-009 Power and water (in-review, owner: AG)
+Goal: power plants, power lines, water towers/pumps, pipes, underground toggle, §9 flood-fill + capacity.
+Acceptance: tests for connected, disconnected, and over-capacity farthest-drops-first.

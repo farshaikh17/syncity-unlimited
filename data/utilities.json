@@ -1,0 +1,9 @@
+{
+  "coal_plant": {"id": "coal_plant", "name": "Coal Power Plant", "kind": "power_plant", "cost": 4000, "upkeep": 120, "capacity": 200, "size": [2, 2], "pollution": 120.0},
+  "gas_plant": {"id": "gas_plant", "name": "Gas Power Plant", "kind": "power_plant", "cost": 8000, "upkeep": 220, "capacity": 500, "size": [2, 2], "pollution": 50.0},
+  "wind_turbine": {"id": "wind_turbine", "name": "Wind Turbine", "kind": "power_plant", "cost": 1200, "upkeep": 30, "capacity": 50, "size": [1, 1], "pollution": 0.0},
+  "power_line": {"id": "power_line", "name": "Power Line", "kind": "power_line", "cost": 5, "upkeep": 0, "capacity": 0, "size": [1, 1], "pollution": 0.0},
+  "water_tower": {"id": "water_tower", "name": "Water Tower", "kind": "water_source", "cost": 1500, "upkeep": 40, "capacity": 100, "size": [1, 1], "requires_water": false},
+  "water_pump": {"id": "water_pump", "name": "Water Pump", "kind": "water_source", "cost": 3500, "upkeep": 90, "capacity": 400, "size": [2, 2], "requires_water": true},
+  "water_pipe": {"id": "water_pipe", "name": "Water Pipe", "kind": "water_pipe", "cost": 4, "upkeep": 0, "capacity": 0, "size": [1, 1], "requires_water": false}
+}

@@ -88,6 +88,9 @@ func _commit_drag() -> void:
 		sim_world.command_bus.bulldoze(rect)
 	elif tool_state.mode == ToolState.Mode.ROAD:
 		sim_world.command_bus.place_road(start, tiles[tiles.size() - 1], tool_state.road_type)
+	elif tool_state.mode == ToolState.Mode.UTILITY and (tool_state.service_id == "power_line" or tool_state.service_id == "water_pipe"):
+		for t: Vector2i in tiles:
+			sim_world.command_bus.place_service(t, tool_state.service_id)
 	elif tool_state.mode == ToolState.Mode.SERVICE or tool_state.mode == ToolState.Mode.UTILITY:
 		sim_world.command_bus.place_service(tiles[0], tool_state.service_id)
 
