@@ -8,6 +8,7 @@ var sim_world: SimWorld
 @onready var building_view: BuildingView = $BuildingView
 @onready var utility_view: UtilityView = $UtilityView
 @onready var service_view: ServiceView = $ServiceView
+@onready var car_sampler: CarSampler = $CarSampler
 @onready var camera_rig: CameraRig = $CameraRig
 @onready var tool_controller: ToolController = $ToolController
 @onready var toolbar: BottomToolbar = $BottomToolbar
@@ -26,6 +27,7 @@ func _ready() -> void:
 	building_view.setup(sim_world)
 	utility_view.setup(sim_world)
 	service_view.setup(sim_world)
+	car_sampler.setup(sim_world)
 	var cam_cfg: Dictionary = sim_world.tuning.get("camera", {}) as Dictionary
 	var world_w: float = float(sim_world.width) * sim_world.terrain.tile_size
 	var world_h: float = float(sim_world.height) * sim_world.terrain.tile_size

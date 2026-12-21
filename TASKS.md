@@ -53,3 +53,7 @@ Acceptance: coverage tests (road falloff, disconnected zero, capacity scaling).
 ## T-013 Commute + traffic (in-review, owner: AG)
 Goal: worker trip assignment, BPR congestion, unemployment, abandonment (§8).
 Acceptance: tests (blocked road -> longer commute; jobs out of range -> unemployment/abandonment).
+
+## T-014 Sampled cars (in-review, owner: AG)
+Goal: visual cars along computed paths via MultiMesh, 1 per 20 trips.
+Acceptance: 2,000 cars updated cleanly within 60 fps frame budget.
