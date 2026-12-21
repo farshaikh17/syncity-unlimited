@@ -33,8 +33,9 @@ static func _test_water_bonus_and_police_crime(assert_fn: Callable) -> void:
 	world.terrain.set_corner_height(5, 6, -5.0)
 	world.terrain.set_corner_height(6, 6, -5.0)
 	world.water_bonus_layer = LandValueSystem.build_water_bonus_layer(world.terrain, 40.0, 4)
-	world.coverage_police_layer.set_value(20, 20, 200.0)
+	world.command_bus.place_road(Vector2i(18, 20), Vector2i(24, 20), "street")
+	world.command_bus.place_service(Vector2i(19, 18), "police_station")
 	world.tick(30)
 
 	assert_fn.call(world.land_value_layer.get_value(7, 5) > world.land_value_layer.get_value(25, 25), "Water adjacency raises land value")
-	assert_fn.call(world.crime_layer.get_value(20, 20) < world.crime_layer.get_value(25, 25), "Police coverage reduces crime")
+	assert_fn.call(world.crime_layer.get_value(20, 20) < world.crime_layer.get_value(28, 28), "Police coverage reduces crime")

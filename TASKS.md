@@ -45,3 +45,7 @@ Acceptance: budget tests with known buildings.
 ## T-011 Land value, pollution, crime layers (in-review, owner: AG)
 Goal: implement §4-7 with 4x4 coarse diffusion grid.
 Acceptance: coal plant raises nearby pollution and lowers land value.
+
+## T-012 Services (in-review, owner: AG)
+Goal: police, fire, clinic, elementary school, park; road-network coverage + capacity (§10).
+Acceptance: coverage tests (road falloff, disconnected zero, capacity scaling).

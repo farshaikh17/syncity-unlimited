@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://game/map_view.gd" id="2_mapview"]
@@ -11,6 +11,7 @@
 [ext_resource type="Script" path="res://ui/top_bar.gd" id="9_topbar"]
 [ext_resource type="Script" path="res://game/utility_view.gd" id="10_utilview"]
 [ext_resource type="Script" path="res://ui/budget_panel.gd" id="11_budget"]
+[ext_resource type="Script" path="res://game/service_view.gd" id="12_srvview"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 
@@ -46,6 +47,9 @@ script = ExtResource("8_bview")
 
 [node name="UtilityView" type="Node3D" parent="."]
 script = ExtResource("10_utilview")
+
+[node name="ServiceView" type="Node3D" parent="."]
+script = ExtResource("12_srvview")
 
 [node name="CameraRig" type="Node3D" parent="."]
 script = ExtResource("3_camrig")

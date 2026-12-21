@@ -1,0 +1,7 @@
+{
+  "police_station": {"id": "police_station", "name": "Police Station", "category": "police", "cost": 1200, "upkeep": 80, "radius_tiles": 24, "capacity": 1500, "size": [2, 2]},
+  "fire_station": {"id": "fire_station", "name": "Fire Station", "category": "fire", "cost": 1200, "upkeep": 80, "radius_tiles": 24, "capacity": 1500, "size": [2, 2]},
+  "health_clinic": {"id": "health_clinic", "name": "Health Clinic", "category": "health", "cost": 1500, "upkeep": 100, "radius_tiles": 20, "capacity": 1200, "size": [2, 2]},
+  "elementary_school": {"id": "elementary_school", "name": "Elementary School", "category": "education", "cost": 1800, "upkeep": 120, "radius_tiles": 22, "capacity": 800, "size": [2, 2]},
+  "park": {"id": "park", "name": "City Park", "category": "park", "cost": 200, "upkeep": 10, "radius_tiles": 6, "capacity": 0, "size": [1, 1]}
+}
