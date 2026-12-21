@@ -5,4 +5,4 @@ An original city-building game inspired by SimCity 4 Deluxe (deep simulation, re
 **Legal rule:** all code, art, audio, names and data are original or openly licensed. Never copy or extract assets, code or file formats from EA, Maxis or Paradox games.
 
 ## Status
-Pre-alpha. See `TASKS.md` for the work board and `docs/DESIGN.md` for the design.
+Pre-alpha. Build spec: `docs/GDD.md` (design), `docs/SIMULATION.md` (rules and formulas), `docs/ARCHITECTURE.md` (code layout), `docs/ART.md`, `docs/BACKLOG.md` (ordered tasks). `TASKS.md` tracks status.

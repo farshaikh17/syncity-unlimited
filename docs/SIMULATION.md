@@ -1,0 +1,71 @@
+# Simulation spec (v1)
+
+Our own model. Numbers are starting values to tune in playtests. All simulation code lives in `sim/` and must NOT depend on rendering nodes, so it runs headless in tests.
+
+## 1. Time
+- Fixed simulation tick: 1 tick = 1 in-game day. 30 ticks = 1 month.
+- At 1x speed, 1 tick = 0.5 s real time; 2x = 0.25 s; 4x = 0.125 s.
+- Monthly systems (budget, demand recompute, growth pass) run on tick % 30 == 0.
+- Deterministic: all randomness from one seeded RNG (`RandomNumberGenerator` with fixed seed stored in the save). Same seed + same inputs = same state hash.
+
+## 2. Data layers (2D arrays, one value per tile, stored as PackedFloat32Array / PackedByteArray)
+| Layer | Range | Updated |
+|---|---|---|
+| zone | enum | on player action |
+| land_value | 0..255 | monthly |
+| pollution_air | 0..255 | monthly |
+| pollution_water | 0..255 | monthly (v1.1) |
+| crime | 0..255 | monthly |
+| traffic | 0..255 per road tile | weekly |
+| power | bool | on network change |
+| water | bool | on network change |
+| coverage_police/fire/health/education | 0..255 | on service change |
+| desirability_R/C/I | 0..255 | monthly |
+
+Spreading values (pollution, land value effects) use a blur/diffusion pass over a lower-resolution grid (every 4x4 tiles = 1 cell) for speed.
+
+## 3. Demand (RCI)
+Population P_R (residents), jobs J_C, J_I.
+- Residential demand = (J_C + J_I) * 1.1 - P_workers + base_growth(=200), scaled by tax and city attractiveness.
+- Commercial demand = P_R * 0.25 - J_C (shops need customers).
+- Industrial demand = P_R * 0.30 - J_I + export_demand(=150, grows with highway connection to map edge).
+- Each demand is split by wealth tier in proportion to the population of each tier, then multiplied by tax factor: f(t) = clamp(1.4 - t/10, 0.2, 1.4) where t = tax %.
+- Shown as bars clamped to -1..+1 after dividing by (P_R + 1000).
+
+## 4. Desirability per tile (0..255)
+desirability_R = land_value*0.5 + coverage_avg*0.25 + parks*0.15 - pollution_air*0.6 - crime*0.3 - traffic_noise*0.2
+desirability_C = land_value*0.4 + traffic(customer flow, capped)*0.3 + coverage_avg*0.1 - crime*0.3
+desirability_I = 128 + road_access_to_highway*0.4 - land_value*0.2 (industry likes cheap land)
+Thresholds: low density 40, medium 90, high 140; wealth mid +30, high +70.
+
+## 5. Land value
+Base 64 + water view bonus (+40 within 4 tiles of water) + park bonus (+30 radius 6) + service coverage (+20) - pollution*0.5 - crime*0.3. Smoothed with diffusion.
+
+## 6. Pollution
+Sources emit per month: dirty industry 60, manufacturing 30, power plants (coal 120, gas 50, solar/wind 0), traffic 1 per vehicle-trip through tile. Diffuses 1 cell per month, decays 10 % per month. Trees/parks absorb 15 in radius 3.
+
+## 7. Crime
+crime = base(20) + density*0.3 + (255 - land_value)*0.2 - police_coverage*0.8, clamped.
+
+## 8. Traffic and commute (MVP)
+- Road graph: nodes at intersections, edges with length, speed limit and capacity (street 400, road 800, avenue 1600 trips/day).
+- Each residential building sends its workers to jobs: pick nearest jobs by travel time using A* (or Dijkstra from each zone cluster, cached) on the road graph.
+- Travel time on an edge = length/speed * (1 + 0.15*(volume/capacity)^4) (standard BPR congestion curve).
+- If no job within 60 minutes commute, those workers are unemployed; >50 % unemployed for 3 months = abandonment.
+- Visual cars are a sample (1 car per 20 trips) spawned along computed paths; they do NOT drive the simulation in MVP.
+- v1.1: transit lines added as graph edges with wait time + ride time; Sims choose cheapest mode.
+
+## 9. Utilities
+Power and water are flood-fill connectivity on their networks (power lines/pipes + buildings adjacent to each other conduct). Each plant has capacity; if demand > capacity, buildings farthest from plants (by graph distance) lose service first.
+
+## 10. Services coverage
+Dijkstra from each service building over the road graph, max distance = radius. Coverage value falls linearly with distance. Capacity limit: if served population > capacity, coverage scaled by capacity/served.
+
+## 11. Budget
+Monthly. Tax income per building = residents_or_jobs * tier_rate * tax %. Road upkeep per tile: street 1, road 2, avenue 4. Bankruptcy at -$100,000 for 12 months = game over warning (owner can turn off).
+
+## 12. Growth pass (monthly)
+For up to N=200 random eligible lots per month: check conditions (section 5 of GDD), choose a building definition from data that fits lot size, zone, density, tier; replace or spawn. Evaluate abandonment for existing buildings.
+
+## 13. Save format
+JSON (v1) or Godot binary `var_to_bytes` (later): version, seed, tick, all layers (base64), entities (buildings, roads, networks), budget. Must load what it saves, tested.

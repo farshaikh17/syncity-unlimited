@@ -6,3 +6,6 @@ You are the junior developer. Claude is the senior reviewer.
 - Use only original or openly licensed assets and code. Never copy from SimCity, Cities: Skylines or other commercial games.
 - If a task is unclear, write your question in the PR description instead of guessing.
 - Do not add paid services or dependencies without approval.
+
+## Build spec (added with docs PR)
+Before every task, read `docs/GDD.md`, `docs/SIMULATION.md`, `docs/ARCHITECTURE.md` and the task in `docs/BACKLOG.md`. If a doc and the code disagree, follow the doc and say so in the PR. If the doc is wrong or unclear, ask in the PR instead of inventing a new design. Use static typing in GDScript. Keep `sim/` free of rendering code.
