@@ -14,6 +14,7 @@ func _init() -> void:
 	TestTerrain.run(_assert_true)
 	TestTilePicking.run(_assert_true)
 	TestRoadGraph.run(_assert_true)
+	TestZoning.run(_assert_true)
 
 	if _failures > 0:
 		printerr("FAILED: %d test(s) failed." % _failures)
