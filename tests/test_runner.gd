@@ -9,6 +9,8 @@ func _init() -> void:
 	print("Running Syncity Unlimited tests...")
 	_test_project_settings()
 	_test_main_scene_loads_and_instantiates()
+	TestGridLayer.run(_assert_true)
+	TestSimWorld.run(_assert_true)
 
 	if _failures > 0:
 		printerr("FAILED: %d test(s) failed." % _failures)

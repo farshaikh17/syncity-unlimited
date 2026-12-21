@@ -1,0 +1,63 @@
+{
+  "map": {
+    "default_width": 256,
+    "default_height": 256,
+    "tile_size_meters": 8.0,
+    "chunk_size": 32
+  },
+  "time": {
+    "ticks_per_month": 30,
+    "ticks_per_week": 7,
+    "tick_seconds_1x": 0.5,
+    "tick_seconds_2x": 0.25,
+    "tick_seconds_4x": 0.125
+  },
+  "demand": {
+    "residential_job_ratio": 1.1,
+    "residential_base_growth": 200.0,
+    "commercial_pop_ratio": 0.25,
+    "industrial_pop_ratio": 0.30,
+    "industrial_export_demand": 150.0,
+    "tax_factor_base": 1.4,
+    "tax_factor_divisor": 10.0,
+    "tax_factor_min": 0.2,
+    "tax_factor_max": 1.4
+  },
+  "desirability": {
+    "low_threshold": 40.0,
+    "medium_threshold": 90.0,
+    "high_threshold": 140.0,
+    "wealth_mid_bonus": 30.0,
+    "wealth_high_bonus": 70.0
+  },
+  "land_value": {
+    "base": 64.0,
+    "water_bonus": 40.0,
+    "water_radius": 4,
+    "park_bonus": 30.0,
+    "park_radius": 6,
+    "service_bonus": 20.0
+  },
+  "pollution": {
+    "dirty_industry": 60.0,
+    "manufacturing": 30.0,
+    "coal_plant": 120.0,
+    "gas_plant": 50.0,
+    "decay_rate": 0.10,
+    "park_absorb": 15.0,
+    "park_radius": 3
+  },
+  "crime": {
+    "base": 20.0
+  },
+  "economy": {
+    "starting_funds": 50000,
+    "default_tax_rate": 9,
+    "bankruptcy_limit": -100000,
+    "bankruptcy_months": 12
+  },
+  "growth": {
+    "max_lots_per_month": 200,
+    "abandon_months": 3
+  }
+}
