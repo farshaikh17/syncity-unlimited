@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://game/map_view.gd" id="2_mapview"]
@@ -17,6 +17,7 @@
 [ext_resource type="Script" path="res://ui/info_view_bar.gd" id="15_infobar"]
 [ext_resource type="Script" path="res://ui/building_info_panel.gd" id="16_binfo"]
 [ext_resource type="Script" path="res://game/problem_icons.gd" id="17_probs"]
+[ext_resource type="Script" path="res://game/day_night.gd" id="18_daynight"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 
@@ -70,6 +71,9 @@ script = ExtResource("16_binfo")
 
 [node name="ProblemIcons" type="Node3D" parent="."]
 script = ExtResource("17_probs")
+
+[node name="DayNightController" type="Node3D" parent="."]
+script = ExtResource("18_daynight")
 
 [node name="CameraRig" type="Node3D" parent="."]
 script = ExtResource("3_camrig")

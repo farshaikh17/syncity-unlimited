@@ -16,6 +16,9 @@ var sim_world: SimWorld
 @onready var info_view_bar: InfoViewBar = $InfoViewBar
 @onready var building_info_panel: BuildingInfoPanel = $BuildingInfoPanel
 @onready var problem_icons: ProblemIcons = $ProblemIcons
+@onready var day_night: DayNightController = $DayNightController
+@onready var world_env: WorldEnvironment = $WorldEnvironment
+@onready var sun_light: DirectionalLight3D = $DirectionalLight3D
 @onready var camera_rig: CameraRig = $CameraRig
 @onready var tool_controller: ToolController = $ToolController
 @onready var toolbar: BottomToolbar = $BottomToolbar
@@ -56,6 +59,7 @@ func bind_world(p_world: SimWorld) -> void:
 	info_view_bar.setup(info_view_overlay)
 	building_info_panel.setup(sim_world, tool_controller)
 	problem_icons.setup(sim_world)
+	day_night.setup(sim_world, world_env, sun_light)
 	var cam_cfg: Dictionary = sim_world.tuning.get("camera", {}) as Dictionary
 	var world_w: float = float(sim_world.width) * sim_world.terrain.tile_size
 	var world_h: float = float(sim_world.height) * sim_world.terrain.tile_size
