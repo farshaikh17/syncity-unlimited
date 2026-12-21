@@ -1,8 +1,10 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://game/map_view.gd" id="2_mapview"]
 [ext_resource type="Script" path="res://game/camera_rig.gd" id="3_camrig"]
+[ext_resource type="Script" path="res://game/tool_controller.gd" id="4_tools"]
+[ext_resource type="Script" path="res://ui/toolbar.gd" id="5_toolbar"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 
@@ -29,3 +31,9 @@ script = ExtResource("2_mapview")
 
 [node name="CameraRig" type="Node3D" parent="."]
 script = ExtResource("3_camrig")
+
+[node name="ToolController" type="Node3D" parent="."]
+script = ExtResource("4_tools")
+
+[node name="BottomToolbar" type="CanvasLayer" parent="."]
+script = ExtResource("5_toolbar")
