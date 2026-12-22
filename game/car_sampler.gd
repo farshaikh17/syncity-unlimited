@@ -120,6 +120,7 @@ func rebuild_from_traffic() -> void:
 		if num_cars <= 0:
 			continue
 		var key: int = hash(tiles)
+		var is_truck: bool = bool(entry.get("truck", false))
 		var route: Dictionary = _route_for(tiles, key)
 		var length: float = _route_length(route)
 		_routes.append(route)
@@ -127,7 +128,7 @@ func rebuild_from_traffic() -> void:
 		var spacing: float = maxf(MIN_GAP_M, length / float(num_cars))
 		for k: int in range(num_cars):
 			var d: float = kept[k] if k < kept.size() else fposmod(float(k) * spacing + float(posmod(key, 97)) * 1.7, length)
-			_append_car(_routes.size() - 1, d, key + k * 7919)
+			_append_car(_routes.size() - 1, d, key + k * 7919, VehicleModels.Body.TRUCK if is_truck else -1)
 		total += num_cars
 	if _route_cache.size() > _routes.size() * 3 + 200:
 		_route_cache.clear()
@@ -317,13 +318,13 @@ func _sample_route(route: Dictionary, d: float) -> Vector3:
 	return pts[seg].lerp(pts[seg + 1], clampf((d - cum[seg]) / maxf(0.001, cum[seg + 1] - cum[seg]), 0.0, 1.0))
 
 
-func _append_car(route_idx: int, dist: float, car_seed: int) -> void:
+func _append_car(route_idx: int, dist: float, car_seed: int, body: int = -1) -> void:
 	_car_route.append(route_idx)
 	_car_seg.append(0)
 	_car_dist.append(clampf(dist, 0.0, _route_length(_routes[route_idx]) - 0.001))
 	# One speed per route: cars following each other never drive through one another.
 	_car_speed.append(9.0 + float(posmod(int(_routes[route_idx]["key"]), 30)) * 0.1)
-	_car_body.append(BODY_MIX[posmod(hash(car_seed), BODY_MIX.size())])
+	_car_body.append(body if body >= 0 else BODY_MIX[posmod(hash(car_seed), BODY_MIX.size())])
 	_car_slot.append(0)
 
 

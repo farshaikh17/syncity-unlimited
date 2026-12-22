@@ -120,7 +120,9 @@
     "bpr_alpha": 0.15,
     "bpr_beta": 4.0,
     "cars_per_trips": 6,
-    "load_per_trip": 1.0
+    "load_per_trip": 1.0,
+    "trucks_per_job": 0.2,
+    "truck_weight": 1.5
   },
   "limits": {
     "homes": 900.0,
