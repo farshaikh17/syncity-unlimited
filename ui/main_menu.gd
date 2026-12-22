@@ -3,6 +3,9 @@ extends CanvasLayer
 ## Start screen and pause menu: continue, new city, load, save, settings, controls and quit.
 
 signal new_city_requested(seed_val: int, map_size: int, city_name: String)
+
+## The look chosen on the New City page (a CityThemes id).
+static var new_city_theme: String = CityThemes.CLASSIC
 signal load_city_requested(path: String)
 signal save_requested()
 signal quit_requested()
@@ -201,6 +204,16 @@ func _build_new_page() -> void:
 		_map_size = size_btn.get_selected_id()
 		picture.texture = make_map_picture(_seed, _map_size))
 	row.add_child(size_btn)
+	_body.add_child(UiTheme.label("Look of the city  (you can change it any time)", 14, UiTheme.MUTED))
+	var look_btn: OptionButton = OptionButton.new()
+	var look_ids: Array[String] = [CityThemes.CLASSIC]
+	look_ids.append_array(CityThemes.ORDER)
+	for id: String in look_ids:
+		look_btn.add_item(CityThemes.theme_name(id))
+	look_btn.selected = maxi(0, look_ids.find(new_city_theme))
+	look_btn.tooltip_text = "Indian, American, European, glass, futuristic or one colour"
+	look_btn.item_selected.connect(func(i: int) -> void: new_city_theme = look_ids[i])
+	_body.add_child(look_btn)
 	_gap(6)
 	_big_button("Start Building", func() -> void: new_city_requested.emit(_seed, _map_size, _city_name), true)
 	_big_button("Back", func() -> void: _open("home"))
