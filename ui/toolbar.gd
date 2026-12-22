@@ -178,12 +178,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
 	if key == null or not key.pressed or key.echo or not visible or _category_buttons.is_empty():
 		return
+	if key.keycode == KEY_T:
+		open_category("transit")
+		return
 	if key.keycode == KEY_X:
 		open_category("bulldoze")
 		return
 	var index: int = 9 if key.keycode == KEY_0 else int(key.keycode) - int(KEY_1)
 	if index >= 0 and index < 10:
-	{"id": "transit", "label": "Transit", "tip": "Buses, trams, metro, trains and ferries (T)", "color": Color(0.95, 0.75, 0.30)},
 		open_category(str(CATEGORIES[index]["id"]))
 
 
