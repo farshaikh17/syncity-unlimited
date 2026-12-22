@@ -82,7 +82,7 @@ func _process(_delta: float) -> void:
 	if cam != null and sim_world != null:
 		# Distance along the view ray to the ground approximates the zoom level.
 		var down: float = maxf(0.15, absf(cam.global_basis.z.y))
-		set_view_distance(cam.global_position.y / down)
+		set_view_distance(cam.global_position.y / down / ViewScale.factor)
 
 
 ## Models have minimum storey counts, so they can stand taller than the sim's nominal height.

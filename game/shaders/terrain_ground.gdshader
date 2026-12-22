@@ -89,7 +89,7 @@ void fragment() {
 	col = mix(col, mix(col_grass_short, col_grass_dry, 0.25), dist_f * 0.22 * (1.0 - clamp(sand_w, 0.0, 1.0)));
 
 	// Seasons: yellowing grass in autumn, dark wet ground in rain, snow that settles on flat land first.
-	col = mix(col, vec3(0.30, 0.29, 0.20), season_bare * 0.55 * (1.0 - rock_w) * (1.0 - clamp(sand_w, 0.0, 1.0)));
+	col = mix(col, vec3(0.30, 0.29, 0.20), season_bare * 0.34 * (1.0 - rock_w) * (1.0 - clamp(sand_w, 0.0, 1.0)));
 	col = mix(col, vec3(0.46, 0.34, 0.14), season_autumn * 0.30 * (1.0 - rock_w) * (1.0 - clamp(sand_w, 0.0, 1.0)));
 	col *= 1.0 - 0.28 * weather_wet;
 	rough = mix(rough, 0.35, weather_wet * 0.6);

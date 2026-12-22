@@ -25,7 +25,7 @@ void vertex() {
 
 void fragment() {
 	vec2 xz = v_world_pos.xz;
-	float cam_dist = length(CAMERA_POSITION_WORLD - v_world_pos);
+	float cam_dist = length(CAMERA_POSITION_WORLD - v_world_pos) * 1.303 / abs(PROJECTION_MATRIX[1][1]);
 	float wave_atten = 1.0 - smoothstep(220.0, 1400.0, cam_dist);
 
 	// Dual scrolling gentle broad swell normals (distance-attenuated to prevent sparkle aliasing).

@@ -13,6 +13,8 @@ var auto_performance: bool = true
 var day_night_enabled: bool = true
 var time_of_day_mode: String = "cycle"
 var edge_pan: bool = false
+## The fixed city view with four directions and six zoom steps; off gives the free 3D camera.
+var city_view: bool = true
 var fullscreen: bool = false
 var show_guide: bool = true
 var sound: bool = true
@@ -91,6 +93,7 @@ func save_to_file(path: String = DEFAULT_PATH) -> bool:
 		"day_night_enabled": day_night_enabled,
 		"time_of_day_mode": time_of_day_mode,
 		"edge_pan": edge_pan,
+		"city_view": city_view,
 		"fullscreen": fullscreen,
 		"show_guide": show_guide,
 		"sound": sound,
@@ -117,6 +120,7 @@ func load_from_file(path: String = DEFAULT_PATH) -> bool:
 	day_night_enabled = bool(d.get("day_night_enabled", true))
 	time_of_day_mode = str(d.get("time_of_day_mode", "cycle"))
 	edge_pan = bool(d.get("edge_pan", false))
+	city_view = bool(d.get("city_view", true))
 	fullscreen = bool(d.get("fullscreen", false))
 	show_guide = bool(d.get("show_guide", true))
 	sound = bool(d.get("sound", true))
@@ -140,8 +144,10 @@ static func key_bindings() -> Array[Dictionary]:
 	return [
 		{"keys": "W A S D / Arrows", "action": "Move the camera"},
 		{"keys": "Middle mouse drag", "action": "Grab and move the map"},
-		{"keys": "Right mouse drag", "action": "Turn and tilt the camera"},
-		{"keys": "Q / E", "action": "Turn 45 degrees"},
+		{"keys": "Right mouse drag", "action": "Move the map (free camera: turn and tilt)"},
+		{"keys": "Q / E", "action": "Turn the city"},
+		{"keys": "Page Up / Page Down", "action": "Zoom one step"},
+		{"keys": "C", "action": "City view or free 3D camera"},
 		{"keys": "Mouse wheel", "action": "Zoom toward the mouse"},
 		{"keys": "1 to 9", "action": "Open a building menu"},
 		{"keys": "Right click / Esc", "action": "Put the tool away"},

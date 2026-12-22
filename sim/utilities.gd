@@ -180,6 +180,8 @@ func count_worn_out(month: int) -> int:
 
 
 func _city_supply(world: SimWorld, source_kind: String) -> int:
+	if (source_kind == "power_plant" and world.cheats.unlimited_power) or (source_kind != "power_plant" and world.cheats.unlimited_water):
+		return 1_000_000_000
 	var supply: int = 0
 	for u_v: Variant in utility_buildings.values():
 		if str((u_v as Dictionary)["kind"]) == source_kind:

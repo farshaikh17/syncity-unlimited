@@ -175,18 +175,15 @@ func set_lod_distances(full_dist: float, cull_dist: float) -> void:
 	for by_key_v: Variant in _chunk_multimeshes.values():
 		for mmi_v: Variant in (by_key_v as Dictionary).values():
 			var mmi: MultiMeshInstance3D = mmi_v as MultiMeshInstance3D
-			mmi.visibility_range_begin = 0.0
-			mmi.visibility_range_end = lod_full_distance
+			ViewScale.set_range(mmi, 0.0, lod_full_distance)
 	for by_key_v: Variant in _chunk_mid_meshes.values():
 		for mmi_v: Variant in (by_key_v as Dictionary).values():
 			var mmi: MultiMeshInstance3D = mmi_v as MultiMeshInstance3D
-			mmi.visibility_range_begin = lod_full_distance
-			mmi.visibility_range_end = mid_dist
+			ViewScale.set_range(mmi, lod_full_distance, mid_dist)
 	for by_key_v: Variant in _chunk_lod_boxes.values():
 		for mmi_v: Variant in (by_key_v as Dictionary).values():
 			var mmi: MultiMeshInstance3D = mmi_v as MultiMeshInstance3D
-			mmi.visibility_range_begin = mid_dist
-			mmi.visibility_range_end = lod_cull_distance
+			ViewScale.set_range(mmi, mid_dist, lod_cull_distance)
 
 
 func get_lod_level_for_distance(distance_m: float) -> String:
@@ -241,6 +238,14 @@ func _mark_position_dirty(pos: Vector3) -> void:
 		var q: Vector2i = t + off
 		if q.x >= 0 and q.y >= 0:
 			_dirty_chunks[Vector2i(q.x / cs, q.y / cs)] = true
+
+
+## The cheat menu: every building still under scaffolding is finished at once.
+func finish_construction() -> void:
+	if _construction_end_day.is_empty():
+		return
+	_construction_end_day.clear()
+	_refresh_scaffolding()
 
 
 func _on_tick_passed(tick_idx: int) -> void:
@@ -357,8 +362,7 @@ func _get_or_create_mmi(dict: Dictionary, key: String, node_name: String, mesh: 
 		mmi.name = node_name
 		mmi.multimesh = mm
 		mmi.material_override = mat
-		mmi.visibility_range_begin = r_begin
-		mmi.visibility_range_end = r_end
+		ViewScale.set_range(mmi, r_begin, r_end)
 		if not cast_shad:
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)

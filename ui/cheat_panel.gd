@@ -1,0 +1,188 @@
+class_name CheatPanel
+extends CanvasLayer
+## The cheat menu, behind its own button at the bottom right. For relaxed play: money, power and water that never run out,
+## everything unlocked, always-high demand, disasters on or off, buildings finished at once, and brushes for water
+## and (when the world has deposits) coal, oil and ore. Nothing here is on in a new city.
+
+signal brush_chosen()
+
+const RESOURCES: Array = [["coal", "Coal"], ["oil", "Oil"], ["ore", "Ore"], ["farmland", "Rich farmland"]]
+
+var _world: SimWorld
+var _tools: WorldTools
+var _buildings: BuildingView
+var _camera_rig: CameraRig
+var _button: Button
+var _panel: PanelContainer
+var _checks: Dictionary = {} # flag -> CheckBox
+var _note: Label
+var _brush_box: VBoxContainer
+var _brush_kind: String = ""
+var _brush_radius: int = 3
+
+
+func setup(p_world: SimWorld, p_tools: WorldTools, p_buildings: BuildingView, p_camera_rig: CameraRig = null) -> void:
+	_world = p_world
+	_camera_rig = p_camera_rig
+	_tools = p_tools
+	_buildings = p_buildings
+	_build_ui()
+	_sync()
+
+
+func toggle_visible() -> void:
+	if _panel == null:
+		return
+	_panel.visible = not _panel.visible
+	if _panel.visible:
+		_sync()
+
+
+func is_open() -> bool:
+	return _panel != null and _panel.visible
+
+
+func close() -> void:
+	if _panel != null:
+		_panel.visible = false
+
+
+func has_deposits() -> bool:
+	var d: Variant = _world.get("deposits") if _world != null else null
+	return d != null and (d as Object).has_method("paint")
+
+
+## Put a deposit where the player clicked. Only does anything when the world has deposits.
+func paint_at(tile: Vector2i) -> bool:
+	if _brush_kind == "" or not has_deposits():
+		return false
+	_world.cheats.used = true
+	return bool((_world.get("deposits") as Object).call("paint", _brush_kind, tile, _brush_radius, 150.0))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _brush_kind == "" or _camera_rig == null or not has_deposits():
+		return
+	if event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_ESCAPE:
+		_brush_kind = ""
+		_note.text = "Brush put away."
+		return
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		var pos: Vector2 = (event as InputEventMouseButton).position
+		var cam: Camera3D = _camera_rig.camera
+		var t: Vector2i = TilePicking.ray_to_tile(cam.project_ray_origin(pos), cam.project_ray_normal(pos), _world.terrain)
+		if t.x >= 0 and paint_at(t):
+			_note.text = "%s added. Press Esc to stop." % _brush_kind.capitalize()
+			get_viewport().set_input_as_handled()
+
+
+func _sync() -> void:
+	if _world == null or _checks.is_empty():
+		return
+	var c: Cheats = _world.cheats
+	(_checks["unlimited_money"] as CheckBox).set_pressed_no_signal(c.unlimited_money)
+	(_checks["unlimited_power"] as CheckBox).set_pressed_no_signal(c.unlimited_power)
+	(_checks["unlimited_water"] as CheckBox).set_pressed_no_signal(c.unlimited_water)
+	(_checks["high_demand"] as CheckBox).set_pressed_no_signal(c.high_demand)
+	(_checks["disasters"] as CheckBox).set_pressed_no_signal(_world.wide.disasters.enabled)
+	_brush_box.visible = has_deposits()
+	_note.text = "Cheats used in this city." if c.used else "Nothing is switched on."
+
+
+func _flag(flag: String, text: String) -> void:
+	var cb: CheckBox = CheckBox.new()
+	cb.text = text
+	cb.toggled.connect(func(on: bool) -> void:
+		_world.cheats.set_flag(_world, flag, on)
+		_sync())
+	_checks[flag] = cb
+	(_panel.get_child(0) as VBoxContainer).add_child(cb)
+
+
+func _build_ui() -> void:
+	if _panel != null:
+		return
+	layer = 6
+	var root: Control = Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.theme = UiTheme.get_theme()
+	add_child(root)
+	_button = UiTheme.button("Cheats", toggle_visible, "Unlimited money, resources and more")
+	_button.custom_minimum_size = Vector2(82, 40)
+	_button.anchor_left = 1.0
+	_button.anchor_right = 1.0
+	_button.anchor_top = 1.0
+	_button.anchor_bottom = 1.0
+	_button.offset_left = -92.0
+	_button.offset_right = -10.0
+	_button.offset_top = -50.0
+	_button.offset_bottom = -10.0
+	root.add_child(_button)
+	_panel = PanelContainer.new()
+	_panel.anchor_left = 1.0
+	_panel.anchor_right = 1.0
+	_panel.anchor_top = 1.0
+	_panel.anchor_bottom = 1.0
+	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_panel.offset_right = -10.0
+	_panel.offset_bottom = -112.0
+	_panel.visible = false
+	root.add_child(_panel)
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	box.custom_minimum_size = Vector2(300, 0)
+	_panel.add_child(box)
+	box.add_child(UiTheme.label("Cheats", 20))
+	_note = UiTheme.label("", 13, UiTheme.MUTED)
+	box.add_child(_note)
+	var money: HBoxContainer = HBoxContainer.new()
+	for amount: int in [100_000, 1_000_000, 10_000_000]:
+		money.add_child(UiTheme.button("+" + UiTheme.money(amount), func() -> void:
+			_world.cheats.add_money(_world, amount)
+			_sync()))
+	box.add_child(money)
+	_flag("unlimited_money", "Unlimited money")
+	_flag("unlimited_power", "Power never runs short")
+	_flag("unlimited_water", "Water never runs short")
+	_flag("high_demand", "Always high demand")
+	var dis: CheckBox = CheckBox.new()
+	dis.text = "Disasters happen"
+	dis.toggled.connect(func(on: bool) -> void:
+		_world.cheats.set_disasters(_world, on)
+		_sync())
+	_checks["disasters"] = dis
+	box.add_child(dis)
+	box.add_child(UiTheme.button("Unlock everything", func() -> void:
+		_world.cheats.unlock_everything(_world)
+		_note.text = "Everything is unlocked."))
+	box.add_child(UiTheme.button("Finish all building at once", func() -> void:
+		_world.cheats.used = true
+		if _buildings != null:
+			_buildings.finish_construction()))
+	box.add_child(UiTheme.label("Land and water", 15, UiTheme.MUTED))
+	var water: HBoxContainer = HBoxContainer.new()
+	water.add_child(UiTheme.button("Pond", func() -> void: _use_terrain(TerrainTools.Tool.LAKE), "Click the map to dig a lake"))
+	water.add_child(UiTheme.button("River", func() -> void: _use_terrain(TerrainTools.Tool.RIVER), "Drag on the map to dig a river"))
+	box.add_child(water)
+	_brush_box = VBoxContainer.new()
+	_brush_box.add_theme_constant_override("separation", 4)
+	_brush_box.add_child(UiTheme.label("Put into the ground", 15, UiTheme.MUTED))
+	var res: HBoxContainer = HBoxContainer.new()
+	for pair: Array in RESOURCES:
+		var kind: String = str(pair[0])
+		res.add_child(UiTheme.button(str(pair[1]), func() -> void:
+			_brush_kind = kind
+			if _tools != null:
+				_tools.set_none()
+			_note.text = "Click the map to add %s. Esc stops." % kind
+			brush_chosen.emit()))
+	_brush_box.add_child(res)
+	box.add_child(_brush_box)
+
+
+func _use_terrain(tool_id: int) -> void:
+	if _tools != null:
+		_world.cheats.used = true
+		_tools.use_terrain(tool_id, _brush_radius)
