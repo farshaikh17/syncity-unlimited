@@ -95,7 +95,7 @@ static func _test_milestone_label_format(assert_fn: Callable) -> void:
 	var world: SimWorld = SimWorld.new(11, 32, 32)
 	var top_bar: TopBar = TopBar.new()
 	top_bar.setup(world)
-	assert_fn.call(top_bar.get_milestone_text() == "Next: Small Village at 150", "Milestone label reads Next target (%s)" % top_bar.get_milestone_text())
+	assert_fn.call(top_bar.get_milestone_text() == "Next: Small Village at 60", "Milestone label reads Next target (%s)" % top_bar.get_milestone_text())
 	world.milestones.evaluate(15000)
 	world.demand_model.pop_total = 15000
 	top_bar.refresh()

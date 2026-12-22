@@ -43,25 +43,27 @@ func get_def(def_id: String) -> Dictionary:
 	return definitions.get(def_id, {}) as Dictionary
 
 
-func find_best_match(zone_cat: int, density: int, tier: int, max_size: Vector2i, rng: RandomNumberGenerator = null) -> Dictionary:
+func find_best_match(zone_cat: int, density: int, tier: int, max_size: Vector2i, rng: RandomNumberGenerator = null, kind: String = "", max_stage: int = 8) -> Dictionary:
 	# Try requested tier down to 1, and requested density down to 1 if no exact footprint fits.
 	for t: int in range(tier, 0, -1):
-		var found: Dictionary = _pick_fitting(zone_cat, density, t, max_size, rng)
+		var found: Dictionary = _pick_fitting(zone_cat, density, t, max_size, rng, kind, max_stage)
 		if not found.is_empty():
 			return found
 	for d: int in range(density - 1, 0, -1):
 		for t: int in range(tier, 0, -1):
-			var found: Dictionary = _pick_fitting(zone_cat, d, t, max_size, rng)
+			var found: Dictionary = _pick_fitting(zone_cat, d, t, max_size, rng, kind, max_stage)
 			if not found.is_empty():
 				return found
 	return {}
 
 
-func _pick_fitting(zone_cat: int, density: int, tier: int, max_size: Vector2i, rng: RandomNumberGenerator) -> Dictionary:
+func _pick_fitting(zone_cat: int, density: int, tier: int, max_size: Vector2i, rng: RandomNumberGenerator, kind: String, max_stage: int) -> Dictionary:
 	var best_area: int = -1
 	var candidates: Array[Dictionary] = []
 	for def: Dictionary in ordered_defs:
 		if int(def["zone_cat"]) != zone_cat or int(def.get("density", 1)) != density or int(def.get("tier", 1)) != tier:
+			continue
+		if int(def.get("stage", 1)) > max_stage or (not kind.is_empty() and DemandModel.kind_of(def, zone_cat) != kind):
 			continue
 		var sz_arr: Array = def.get("size", [1, 1]) as Array
 		var sx: int = int(sz_arr[0])

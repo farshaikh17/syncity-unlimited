@@ -29,6 +29,8 @@ var sim_world: SimWorld
 @onready var main_menu: MainMenu = $MainMenu
 
 var pedestrian_view: PedestrianView
+var transit_view: TransitView
+var transit_panel: TransitPanel
 var ambient_view: AmbientView
 var fire_view: FireView
 var graphics: GraphicsApplier
@@ -41,6 +43,9 @@ var sound_bank: SoundBank
 var ambience: Ambience
 var music: MusicPlayer
 var advisor_panel: AdvisorPanel
+var route_overlay: RouteOverlay
+var news_ticker: NewsTicker
+var world_host: WorldHost
 var _sim_speed: int = 1
 ## Days that are due, including the part of the current day that has already run.
 var _days_due: float = 0.0
@@ -67,13 +72,23 @@ func _ready() -> void:
 	tool_hint = ToolHint.new()
 	tool_hint.name = "ToolHint"
 	add_child(tool_hint)
+	news_ticker = NewsTicker.new()
+	news_ticker.name = "NewsTicker"
+	add_child(news_ticker)
 	advisor_panel = AdvisorPanel.new()
 	advisor_panel.name = "AdvisorPanel"
 	add_child(advisor_panel)
+	world_host = WorldHost.new()
+	world_host.name = "WorldHost"
+	add_child(world_host)
+	world_host.attach(self)
 	AudioMixer.ensure_buses()
 	sfx = Sfx.new()
 	add_child(sfx)
 	_start_audio()
+	route_overlay = RouteOverlay.new()
+	route_overlay.name = "RouteOverlay"
+	add_child(route_overlay)
 	_connect_ui()
 
 	var last: SimWorld = _load_last_city()
@@ -124,13 +139,15 @@ func _connect_ui() -> void:
 	advisor_panel.tool_requested.connect(toolbar.open_tool)
 	advisor_panel.look_requested.connect(func(tile: Vector2i) -> void: camera_rig.look_at_point(sim_world.terrain.tile_to_world(tile.x, tile.y), 90.0))
 	advisor_panel.budget_requested.connect(func() -> void: budget_panel.toggle_visible())
+	building_info_panel.route_changed.connect(func(tiles: Array) -> void: route_overlay.show_route(tiles))
 	guide.hide_requested.connect(func() -> void: top_bar.show_status("You can turn the guide back on in Settings"))
 
 
 ## The menu hides everything else, pauses the city and takes over mouse and keyboard.
 func _set_playing(on: bool) -> void:
-	for layer: CanvasLayer in [top_bar, toolbar, info_view_bar, guide, notices, tool_hint, advisor_panel] as Array[CanvasLayer]:
+	for layer: CanvasLayer in [top_bar, toolbar, info_view_bar, guide, notices, tool_hint, advisor_panel, news_ticker] as Array[CanvasLayer]:
 		layer.visible = on
+	world_host.set_playing(on)
 	if not on:
 		budget_panel.visible = false
 		building_info_panel.visible = false
@@ -138,6 +155,8 @@ func _set_playing(on: bool) -> void:
 		budget_panel.visible = true
 		building_info_panel.visible = true
 		camera_rig.idle_spin = 0.0
+	if transit_panel != null:
+		transit_panel.visible = on
 	camera_rig.input_enabled = on
 	tool_controller.set_process_unhandled_input(on)
 
@@ -235,6 +254,11 @@ func bind_world(p_world: SimWorld) -> void:
 		pedestrian_view.name = "PedestrianView"
 		add_child(pedestrian_view)
 	pedestrian_view.setup(sim_world)
+	if transit_view == null:
+		transit_view = TransitView.new()
+		transit_view.name = "TransitView"
+		add_child(transit_view)
+	transit_view.setup(sim_world)
 	if ambient_view == null:
 		ambient_view = AmbientView.new()
 		ambient_view.name = "AmbientView"
@@ -249,6 +273,7 @@ func bind_world(p_world: SimWorld) -> void:
 	if ambience != null:
 		ambience.set_world(sim_world)
 	info_view_bar.setup(info_view_overlay)
+	route_overlay.setup(sim_world.terrain)
 	building_info_panel.setup(sim_world, tool_controller)
 	problem_icons.setup(sim_world)
 	day_night.setup(sim_world, world_env, sun_light, camera_rig)
@@ -269,10 +294,18 @@ func bind_world(p_world: SimWorld) -> void:
 	toolbar.setup(tool_controller, utility_view)
 	top_bar.setup(sim_world)
 	budget_panel.setup(sim_world)
+	if transit_panel == null:
+		transit_panel = TransitPanel.new()
+		transit_panel.name = "TransitPanel"
+		add_child(transit_panel)
+		toolbar.lines_panel_requested.connect(func() -> void: transit_panel.toggle_visible())
+	transit_panel.setup(sim_world)
 	guide.setup(sim_world, settings.show_guide)
 	notices.setup(sim_world)
 	advisor_panel.setup(sim_world)
+	news_ticker.setup(sim_world, day_night)
 	tool_hint.setup(tool_controller)
+	world_host.bind(sim_world)
 	main_menu.close()
 
 

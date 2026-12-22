@@ -59,8 +59,13 @@ static func _test_guide(assert_fn: Callable) -> void:
 	world.command_bus.zone_area(Rect2i(12, 8, 6, 2), Zones.Type.COMMERCIAL_LOW)
 	world.command_bus.place_service(Vector2i(20, 9), "water_tower")
 	assert_fn.call(GuidePanel.first_open_step(world) == 6, "Then homes, work, shops and water, and then it waits for people")
+	# A second street of homes, as the guide asks when people keep coming.
+	world.command_bus.place_road(Vector2i(10, 10), Vector2i(10, 16), "street")
+	world.command_bus.place_road(Vector2i(10, 16), Vector2i(30, 16), "street")
+	world.command_bus.zone_area(Rect2i(11, 14, 18, 2), Zones.Type.RESIDENTIAL_LOW)
+	world.command_bus.zone_area(Rect2i(11, 17, 18, 2), Zones.Type.RESIDENTIAL_LOW)
 	world.tick(30 * 24)
-	assert_fn.call(world.demand_model.pop_total >= 100, "A town built by following the guide grows (%d people in 2 years)" % world.demand_model.pop_total)
+	assert_fn.call(world.demand_model.pop_total >= 60, "A town built by following the guide grows (%d people in 2 years)" % world.demand_model.pop_total)
 
 
 static func _test_warnings(assert_fn: Callable) -> void:

@@ -15,6 +15,7 @@ const CATEGORIES: Array[Dictionary] = [
 	{"id": "parks", "label": "Parks", "tip": "Green places make people happy and land valuable (0)", "color": Color(0.55, 0.88, 0.50)},
 	{"id": "rewards", "label": "Rewards", "tip": "Special buildings that you earn", "color": Color(1.0, 0.82, 0.40)},
 	{"id": "bulldoze", "label": "Bulldoze", "tip": "Drag over anything to remove it (X)", "color": Color(1.0, 0.66, 0.30)},
+	{"id": "transit", "label": "Transit", "tip": "Buses, trams, metro, trains and ferries (T)", "color": Color(0.95, 0.75, 0.30)},
 ]
 
 const ITEMS: Dictionary = {
@@ -22,6 +23,17 @@ const ITEMS: Dictionary = {
 		{"label": "Street", "road": "street", "text": "Cheap and slow. Good for homes."},
 		{"label": "Road", "road": "road", "text": "Carries twice the traffic."},
 		{"label": "Avenue", "road": "avenue", "text": "Wide and fast, with trees."},
+		{"label": "Highway", "road": "highway", "text": "Very fast. Cars join it at ramps only."},
+		{"label": "Roundabout", "tool": "roundabout", "unlock": "roundabout", "price": "from $240", "text": "Keeps traffic moving without lights. Click to place."},
+		{"label": "Ramp", "tool": "ramp", "unlock": "ramp", "price": "$400", "text": "Lets cars onto a highway or bridge. Click a tile."},
+	],
+	"transit": [
+		{"label": "Bus", "transit": "bus", "unlock": "bus", "text": "Cheap. Runs on your roads, so it gets stuck in traffic."},
+		{"label": "Tram", "transit": "tram", "unlock": "tram", "text": "Rails along a road. Carries more, never stuck in traffic."},
+		{"label": "Metro", "transit": "metro", "unlock": "metro", "text": "Underground and fast. Dear to build."},
+		{"label": "Train", "transit": "train", "unlock": "train", "text": "Fast over long distances. Stations far apart."},
+		{"label": "Ferry", "transit": "ferry", "unlock": "ferry", "text": "Links two shores across the water."},
+		{"label": "Lines", "panel": "lines", "text": "See riders, load and profit. Set fares and vehicles."},
 	],
 	"homes": [
 		{"label": "Small Homes", "zone": Zones.Type.RESIDENTIAL_LOW, "text": "Houses. Needs power."},
@@ -90,6 +102,7 @@ const ITEMS: Dictionary = {
 const CARDS_PER_ROW: int = 5
 
 signal clicked()
+signal lines_panel_requested()
 
 var _tool_controller: ToolController
 var _utility_view: UtilityView
@@ -98,6 +111,8 @@ var _tray: PanelContainer
 var _tray_row: GridContainer
 var _cards: Dictionary = {} # Button -> item Dictionary
 var _open_category: String = "select"
+var _road_options: RoadOptions
+var _options_panel: PanelContainer
 var _syncing: bool = false
 
 
@@ -128,6 +143,9 @@ func get_open_category() -> String:
 ## Opens a category and picks its first unlocked tool, so one click is enough to start building.
 func open_category(id: String) -> void:
 	_open_category = id
+	_options_panel.visible = id == "roads"
+	if id == "roads" and _tool_controller != null:
+		_road_options.setup(_tool_controller.tool_state, _tool_controller.sim_world)
 	for key_v: Variant in _category_buttons.keys():
 		(_category_buttons[key_v] as Button).set_pressed_no_signal(str(key_v) == id)
 	_fill_tray(ITEMS.get(id, []) as Array)
@@ -160,6 +178,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
 	if key == null or not key.pressed or key.echo or not visible or _category_buttons.is_empty():
 		return
+	if key.keycode == KEY_T:
+		open_category("transit")
+		return
 	if key.keycode == KEY_X:
 		open_category("bulldoze")
 		return
@@ -179,6 +200,13 @@ func _build_ui() -> void:
 	root_box.add_theme_constant_override("separation", 6)
 	root_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root_box)
+
+	_options_panel = PanelContainer.new()
+	_options_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_road_options = RoadOptions.new()
+	_options_panel.add_child(_road_options)
+	_options_panel.visible = false
+	root_box.add_child(_options_panel)
 
 	_tray = PanelContainer.new()
 	_tray.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -263,9 +291,25 @@ func _select_card(btn: Button) -> void:
 		return
 	var item: Dictionary = _cards[btn] as Dictionary
 	var state: ToolState = _tool_controller.tool_state
+	if item.has("panel"):
+		btn.set_pressed_no_signal(false)
+		lines_panel_requested.emit()
+		return
+	if item.has("tool"):
+		if str(item["tool"]) == "roundabout":
+			_set_mode(ToolState.Mode.ROUNDABOUT)
+		else:
+			_set_mode(ToolState.Mode.RAMP)
+		return
+	if item.has("transit"):
+		state.transit_mode = str(item["transit"])
+		state.transit_stops.clear()
+		_set_mode(ToolState.Mode.TRANSIT)
+		return
 	if item.has("road"):
 		state.road_type = str(item["road"])
 		_set_mode(ToolState.Mode.ROAD)
+		_road_options.refresh()
 	elif item.has("zone"):
 		state.zone_type = int(item["zone"])
 		_set_mode(ToolState.Mode.ZONE)
@@ -318,6 +362,13 @@ func _get_def(item: Dictionary) -> Dictionary:
 func _price_text(item: Dictionary) -> String:
 	if item.has("zone"):
 		return "Free"
+	if item.has("price"):
+		return str(item["price"])
+	if item.has("panel"):
+		return ""
+	if item.has("transit"):
+		var tdef: Dictionary = _tool_controller.sim_world.transit.get_def(str(item["transit"])) if _tool_controller != null else {}
+		return "%s/stop" % UiTheme.money(int(tdef.get("stop_cost", 0)))
 	var def: Dictionary = _get_def(item)
 	if def.is_empty():
 		return ""
@@ -338,7 +389,7 @@ func _lock_reason(item: Dictionary) -> String:
 	var world: SimWorld = _tool_controller.sim_world if _tool_controller != null else null
 	if world == null:
 		return ""
-	var key: String = str(item.get("road", item.get("service", "")))
+	var key: String = str(item.get("unlock", item.get("road", item.get("service", ""))))
 	if item.has("zone"):
 		if world.milestones.is_zone_unlocked(int(item["zone"])):
 			return ""

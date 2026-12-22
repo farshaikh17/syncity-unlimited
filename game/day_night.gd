@@ -21,6 +21,8 @@ var shadow_distance_scale: float = 1.0
 var time_of_day_mode: String = "cycle"
 var time_of_day: float = 0.44 # 0.0=midnight, 0.25=sunrise, 0.5=noon, 0.75=sunset
 var overcast: float = 0.0
+## Set by the weather: 1 is normal air, more is fog and rain haze.
+var weather_fog_mult: float = 1.0
 var cloud_time: float = 0.0
 
 ## Reflections are re-baked only after the sun has moved this much, not every frame.
@@ -226,7 +228,7 @@ func _update_fog_density() -> void:
 	if world_env == null or world_env.environment == null:
 		return
 	var thin: float = 1.0 if camera_rig == null else clampf(330.0 / maxf(1.0, camera_rig._zoom_distance), 0.35, 1.0)
-	world_env.environment.fog_density = _fog_density * thin
+	world_env.environment.fog_density = _fog_density * thin * weather_fog_mult
 
 
 func _update_shadow_distance() -> void:

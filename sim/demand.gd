@@ -22,6 +22,24 @@ var mod_i: float = 1.0
 var education: float = 25.0
 var trade_routes: int = 0
 
+const KINDS_C: Array[String] = ["shops", "offices"]
+const KINDS_I: Array[String] = ["farming", "heavy", "manufacturing", "high_tech"]
+## What the player builds to let each part of the city grow further, shown when growth has hit its limit.
+const LIMIT_HELP: Dictionary = {
+	"homes": "Build parks, squares or sports fields: people want somewhere to go before more of them move in.",
+	"shops": "Build a road to a neighbouring city, or a landmark that brings visitors.",
+	"offices": "Build a library, high school, college or airport: offices need trained people and connections.",
+	"industry": "Build a road to another neighbouring city, so factories can sell more.",
+}
+
+var jobs_by_kind: Dictionary = {} # kind -> jobs
+var demand_by_kind: Dictionary = {} # kind -> wished-for extra jobs, below zero when there are too many
+## "homes" (people), "shops", "offices", "industry" (jobs) -> the most the city can hold now. Missing means no limit.
+var limits: Dictionary = {}
+var held_back: Array[String] = [] # keys of `limits` that stop growth right now
+## Kinds that have a tax of their own; the others pay the tax of their wealth level.
+var kind_tax: Dictionary = {"offices": 9.0, "farming": 9.0}
+
 var demand_by_cat_tier: Dictionary = {} # Zones.Category -> Array[float] (3 tiers)
 var tax_rates: Dictionary = {} # Zones.Category -> Array[float] (3 tiers, 0..20)
 
@@ -46,11 +64,41 @@ func get_tax_rate(cat: int, tier: int) -> float:
 	return float(arr[tier - 1])
 
 
+func set_kind_tax(kind: String, pct: float) -> bool:
+	if not kind_tax.has(kind):
+		return false
+	kind_tax[kind] = clampf(pct, 0.0, 20.0)
+	return true
+
+
+## The tax a building pays, in percent.
+func tax_for(b: Dictionary) -> float:
+	var kind: String = str(b.get("kind", ""))
+	if kind_tax.has(kind):
+		return float(kind_tax[kind])
+	return get_tax_rate(int(b.get("zone_cat", Zones.Category.NONE)), clampi(int(b.get("tier", 1)), 1, 3))
+
+
+## Buildings from old saves and mods may not say what kind they are.
+static func kind_of(b: Dictionary, cat: int) -> String:
+	var kind: String = str(b.get("kind", ""))
+	if cat == Zones.Category.COMMERCIAL:
+		return kind if KINDS_C.has(kind) else "shops"
+	if cat == Zones.Category.INDUSTRIAL:
+		return kind if KINDS_I.has(kind) else "manufacturing"
+	return kind
+
+
+func get_kind_demand(kind: String) -> float:
+	return float(demand_by_kind.get(kind, 0.0))
+
+
 func recompute(buildings: Dictionary, tuning: Dictionary, has_highway_conn: bool = false) -> void:
 	pop_total = 0
 	pop_by_tier = [0, 0, 0]
 	jobs_c = 0
 	jobs_i = 0
+	jobs_by_kind.clear()
 
 	for b_v: Variant in buildings.values():
 		var b: Dictionary = b_v as Dictionary
@@ -64,13 +112,15 @@ func recompute(buildings: Dictionary, tuning: Dictionary, has_highway_conn: bool
 			pop_by_tier[tier - 1] += res
 		elif cat == Zones.Category.COMMERCIAL:
 			jobs_c += int(b.get("jobs", 0))
+			_add_kind_jobs(kind_of(b, cat), int(b.get("jobs", 0)))
 		elif cat == Zones.Category.INDUSTRIAL:
 			jobs_i += int(b.get("jobs", 0))
+			_add_kind_jobs(kind_of(b, cat), int(b.get("jobs", 0)))
 
 	_recompute_from_totals(tuning, has_highway_conn)
 
 
-func apply_building_delta(cat: int, tier: int, res_delta: int, job_delta: int, tuning: Dictionary, has_highway_conn: bool = false) -> void:
+func apply_building_delta(cat: int, tier: int, res_delta: int, job_delta: int, tuning: Dictionary, has_highway_conn: bool = false, kind: String = "") -> void:
 	var t_clamped: int = clampi(tier, 1, 3)
 	if cat == Zones.Category.RESIDENTIAL:
 		pop_total += res_delta
@@ -79,7 +129,59 @@ func apply_building_delta(cat: int, tier: int, res_delta: int, job_delta: int, t
 		jobs_c += job_delta
 	elif cat == Zones.Category.INDUSTRIAL:
 		jobs_i += job_delta
+	if cat != Zones.Category.RESIDENTIAL:
+		_add_kind_jobs(kind_of({"kind": kind}, cat), job_delta)
 	_recompute_from_totals(tuning, has_highway_conn)
+
+
+func _add_kind_jobs(kind: String, amount: int) -> void:
+	jobs_by_kind[kind] = int(jobs_by_kind.get(kind, 0)) + amount
+
+
+## How the wished-for jobs are divided. Farms suit a small, simple town; offices and high-tech follow schools and size.
+func _kind_shares() -> Dictionary:
+	var smart: float = clampf(education / 100.0, 0.0, 1.0)
+	var size_f: float = clampf(float(pop_total) / 4000.0, 0.0, 1.0)
+	var offices: float = clampf((float(pop_total) - 150.0) / 1500.0, 0.0, 0.5) * (0.5 + smart * 0.7)
+	var farming: float = lerpf(0.30, 0.05, size_f)
+	var heavy: float = lerpf(0.34, 0.10, smart)
+	var high_tech: float = clampf((education - 35.0) / 65.0, 0.0, 1.0) * lerpf(0.3, 0.6, size_f)
+	var making: float = 0.40
+	var sum_i: float = farming + heavy + high_tech + making
+	return {"shops": 1.0 - offices, "offices": offices, "farming": farming / sum_i, "heavy": heavy / sum_i, "manufacturing": making / sum_i, "high_tech": high_tech / sum_i}
+
+
+## Splits a wish for jobs over the kinds, keeps each below its limit, and returns the wish for the whole group.
+func _split_kinds(kinds: Array[String], target: float, boost: float, shares: Dictionary, d_cfg: Dictionary) -> float:
+	var wanted: float = 0.0
+	var missing: float = 0.0
+	for kind: String in kinds:
+		var wish: float = target * float(shares[kind]) - float(int(jobs_by_kind.get(kind, 0)))
+		if wish > 0.0:
+			wish *= boost
+			if kinds == KINDS_C:
+				wish = _hold_to_limit(kind, wish, float(int(jobs_by_kind.get(kind, 0))))
+			if kind_tax.has(kind):
+				wish *= _tax_factor(float(kind_tax[kind]), d_cfg)
+			wanted += wish
+		else:
+			missing += wish
+		demand_by_kind[kind] = wish
+	return wanted if wanted > 0.0 else missing
+
+
+func _hold_to_limit(key: String, wish: float, used: float) -> float:
+	if not limits.has(key) or wish <= 0.0:
+		return wish
+	var room: float = float(limits[key]) - used
+	if room < 1.0:
+		held_back.append(key)
+	return clampf(room, 0.0, wish)
+
+
+func _tax_factor(pct: float, d_cfg: Dictionary) -> float:
+	var t_div: float = maxf(0.1, float(d_cfg.get("tax_factor_divisor", 10.0)))
+	return clampf(float(d_cfg.get("tax_factor_base", 1.4)) - pct / t_div, float(d_cfg.get("tax_factor_min", 0.2)), float(d_cfg.get("tax_factor_max", 1.4)))
 
 
 func _recompute_from_totals(tuning: Dictionary, has_highway_conn: bool = false) -> void:
@@ -100,19 +202,25 @@ func _recompute_from_totals(tuning: Dictionary, has_highway_conn: bool = false) 
 
 	var p_workers: float = float(pop_total) * workers_ratio
 	var base_r: float = float(jobs_c + jobs_i) * r_job_ratio - p_workers + r_base_growth
-	var base_c: float = float(pop_total) * c_pop_ratio - float(jobs_c)
-	var base_i: float = float(pop_total) * i_pop_ratio - float(jobs_i) + i_export
-
+	held_back.clear()
 	base_r *= mod_r if base_r > 0.0 else 1.0
-	base_c *= mod_c if base_c > 0.0 else 1.0
-	base_i *= mod_i if base_i > 0.0 else 1.0
+	base_r = _hold_to_limit("homes", base_r, float(pop_total))
+	var kind_shares: Dictionary = _kind_shares()
+	var base_c: float = _split_kinds(KINDS_C, float(pop_total) * c_pop_ratio, mod_c, kind_shares, d_cfg)
+	var base_i: float = _split_kinds(KINDS_I, float(pop_total) * i_pop_ratio + i_export, mod_i, kind_shares, d_cfg)
+	if base_i > 0.0:
+		var room_i: float = _hold_to_limit("industry", base_i, float(jobs_i))
+		for kind: String in KINDS_I:
+			if float(demand_by_kind[kind]) > 0.0:
+				demand_by_kind[kind] = float(demand_by_kind[kind]) * room_i / base_i
+		base_i = room_i
 
 	var shares: Array[float] = _tier_shares()
 	raw_r = _apply_tiers(Zones.Category.RESIDENTIAL, base_r, shares, d_cfg)
 	raw_c = _apply_tiers(Zones.Category.COMMERCIAL, base_c, shares, d_cfg)
 	raw_i = _apply_tiers(Zones.Category.INDUSTRIAL, base_i, shares, d_cfg)
 
-	var norm: float = maxf(120.0, float(pop_total) * 0.20 + 120.0)
+	var norm: float = 30.0 + float(pop_total) * 0.20
 	bar_r = clampf(raw_r / norm, -1.0, 1.0)
 	bar_c = clampf(raw_c / norm, -1.0, 1.0)
 	bar_i = clampf(raw_i / norm, -1.0, 1.0)
@@ -138,16 +246,11 @@ func _tier_shares() -> Array[float]:
 
 
 func _apply_tiers(cat: int, base_demand: float, shares: Array[float], d_cfg: Dictionary) -> float:
-	var t_base: float = float(d_cfg.get("tax_factor_base", 1.4))
-	var t_div: float = maxf(0.1, float(d_cfg.get("tax_factor_divisor", 10.0)))
-	var t_min: float = float(d_cfg.get("tax_factor_min", 0.2))
-	var t_max: float = float(d_cfg.get("tax_factor_max", 1.4))
 	var share_sum: float = shares[0] + shares[1] + shares[2]
 	var tier_arr: Array = demand_by_cat_tier[cat] as Array
 	var sum_val: float = 0.0
 	for i: int in range(3):
-		var t_pct: float = get_tax_rate(cat, i + 1)
-		var factor: float = clampf(t_base - t_pct / t_div, t_min, t_max)
+		var factor: float = _tax_factor(get_tax_rate(cat, i + 1), d_cfg)
 		var val: float = base_demand * (shares[i] / share_sum) * factor if base_demand > 0.0 else base_demand * (shares[i] / share_sum)
 		tier_arr[i] = val
 		sum_val += val

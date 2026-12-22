@@ -21,6 +21,9 @@ var _st_total_workers: int = 0
 var _st_unemp_workers: int = 0
 var _st_bld_updates: Array[Dictionary] = []
 var _st_max_min: float = 60.0
+var _world: SimWorld
+var _car_share: float = 1.0
+var _transit_on: bool = false
 
 
 func is_stepping() -> bool:
@@ -80,6 +83,11 @@ func _prepare_step_state(world: SimWorld) -> void:
 	_slice_idx = 0
 	_st_total_workers = 0
 	_st_unemp_workers = 0
+	_world = world
+	# Rules can lower the share of trips made by car, or widen the roads.
+	_car_share = minf(1.0, world.policies.factor("traffic"))
+	world.road_graph.capacity_mult = clampf(world.policies.factor("traffic_capacity"), 0.5, 1.5)
+	_transit_on = world.transit.has_lines()
 
 	if world.road_graph.road_tiles.is_empty() or world.buildings.is_empty():
 		return
@@ -187,12 +195,19 @@ func _process_group(g_key: int, rg: RoadGraph) -> void:
 			remaining -= take
 			assigned += take
 			weighted_min += float(match_res["minutes"]) * float(take)
+			var car_trips: float = float(take) * _car_share
+			if _transit_on:
+				var ride: Dictionary = _world.transit.consider(_world, rep_rt, job_rt, float(match_res["minutes"]))
+				if not ride.is_empty():
+					var riding: float = float(take) * float(ride["share"])
+					car_trips = (float(take) - riding) * _car_share
+					_world.transit.record(int(ride["line"]), int(ride["from"]), int(ride["to"]), riding * _world.transit.trips_per_commuter_day())
 			var eids: Array[int] = _materialize_edges(match_res, rep_rt, prev_node, prev_edge)
 			for eid: int in eids:
-				_st_edge_volumes[eid] = float(_st_edge_volumes.get(eid, 0.0)) + float(take)
+				_st_edge_volumes[eid] = float(_st_edge_volumes.get(eid, 0.0)) + car_trips
 			var tiles: Array[Vector2i] = _materialize_tiles(match_res, rep_rt, eids, rg)
-			if tiles.size() >= 2:
-				_st_trip_paths.append({"tiles": tiles, "trips": take})
+			if tiles.size() >= 2 and roundi(car_trips) > 0:
+				_st_trip_paths.append({"tiles": tiles, "trips": roundi(car_trips)})
 
 		_st_unemp_workers += remaining
 		_st_bld_updates.append({
@@ -221,17 +236,20 @@ func _finish_step_state(world: SimWorld) -> void:
 		b["unemployed_ratio"] = float(upd["unemp"])
 		b["last_commute_minutes"] = float(upd["mins"])
 	_st_bld_updates.clear()
+	world.transit.finish_traffic_step(world)
 
 	world.traffic_layer.fill(0.0)
 	var rg: RoadGraph = world.road_graph
 	var traf: PackedFloat32Array = world.traffic_layer.raw_floats()
+	# One worker stands for several journeys a day: work, shopping, school and deliveries.
+	var per_trip: float = float((world.tuning.get("traffic", {}) as Dictionary).get("load_per_trip", 1.0))
 	for eid_v: Variant in edge_volumes.keys():
 		var eid: int = int(eid_v)
 		if eid < 0 or eid >= rg.edges.size():
 			continue
-		var vol: float = float(edge_volumes[eid])
+		var vol: float = float(edge_volumes[eid]) * per_trip
 		var edge: Dictionary = rg.edges[eid]
-		var cap: float = maxf(1.0, float(edge.get("capacity", 400.0)))
+		var cap: float = maxf(1.0, float(edge.get("capacity", 400.0)) * rg.capacity_mult)
 		var load_val: float = clampf(255.0 * (vol / cap), 0.0, 255.0)
 		for t: Vector2i in (edge["tiles"] as Array[Vector2i]):
 			var idx: int = t.y * world.width + t.x
@@ -275,6 +293,9 @@ func _find_open_jobs_ranked(start_rt: Vector2i, needed: int, job_slots: Dictiona
 				continue
 			var j_idx: int = pts.find(jt)
 			var m: float = full_m * (float(absi(j_idx - s_idx)) / denom)
+			var edge_flow: int = int(edge.get("flow", 0))
+			if edge_flow != 0 and ((edge_flow > 0) != (j_idx >= s_idx)):
+				continue
 			if m <= max_min:
 				found.append({"job_tile": jt, "minutes": m, "via_node": Vector2i(-1, -1), "job_eid": start_eid, "same_edge": true})
 				if not counted.has(jt):
@@ -286,35 +307,36 @@ func _find_open_jobs_ranked(start_rt: Vector2i, needed: int, job_slots: Dictiona
 		return {"candidates": found, "prev_node": prev_node, "prev_edge": prev_edge}
 
 	var dist: Dictionary = {}
-	var open: Array[Vector2i] = []
+	var open: MinHeap = MinHeap.new()
 	if rg.nodes.has(start_rt):
 		dist[start_rt] = 0.0
-		open.append(start_rt)
+		open.push(0.0, start_rt)
 	elif start_eid >= 0:
 		var edge: Dictionary = rg.edges[start_eid]
 		var pts: Array[Vector2i] = edge["tiles"] as Array[Vector2i]
 		var idx: int = pts.find(start_rt)
 		var denom: float = float(maxi(1, pts.size() - 1))
 		var full_m: float = rg.get_edge_minutes(start_eid, float(_st_edge_volumes.get(start_eid, 0.0)))
-		for pair: Array in [[edge["from"], full_m * (float(idx) / denom)], [edge["to"], full_m * (float(pts.size() - 1 - idx) / denom)]]:
+		var flow: int = int(edge.get("flow", 0))
+		var anchors: Array = []
+		if flow <= 0:
+			anchors.append([edge["from"], full_m * (float(idx) / denom)])
+		if flow >= 0:
+			anchors.append([edge["to"], full_m * (float(pts.size() - 1 - idx) / denom)])
+		for pair: Array in anchors:
 			var np: Vector2i = pair[0] as Vector2i
 			var dm: float = float(pair[1])
 			if dm <= max_min and (not dist.has(np) or dm < float(dist[np])):
 				dist[np] = dm
 				prev_node[np] = start_rt
 				prev_edge[np] = start_eid
-				open.append(np)
+				open.push(dm, np)
 
 	while not open.is_empty():
-		var bi: int = 0
-		var bd: float = float(dist[open[0]])
-		for i: int in range(1, open.size()):
-			var d: float = float(dist[open[i]])
-			if d < bd:
-				bd = d
-				bi = i
-		var u: Vector2i = open[bi]
-		open.remove_at(bi)
+		var bd: float = open.peek_key()
+		var u: Vector2i = open.pop() as Vector2i
+		if bd > float(dist[u]) + 0.000001:
+			continue
 		if bd > max_min:
 			break
 
@@ -331,6 +353,8 @@ func _find_open_jobs_ranked(start_rt: Vector2i, needed: int, job_slots: Dictiona
 			if eid == start_eid:
 				continue
 			var edge: Dictionary = rg.edges[eid]
+			if not rg.edge_enterable(edge, u):
+				continue
 			var full_m: float = rg.get_edge_minutes(eid, float(_st_edge_volumes.get(eid, 0.0)))
 			var v: Vector2i = edge["to"] as Vector2i if (edge["from"] as Vector2i) == u else (edge["from"] as Vector2i)
 
@@ -358,7 +382,7 @@ func _find_open_jobs_ranked(start_rt: Vector2i, needed: int, job_slots: Dictiona
 				dist[v] = nd
 				prev_node[v] = u
 				prev_edge[v] = eid
-				open.append(v)
+				open.push(nd, v)
 
 	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["minutes"]) < float(b["minutes"]))
 	return {"candidates": found, "prev_node": prev_node, "prev_edge": prev_edge}

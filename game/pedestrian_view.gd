@@ -48,7 +48,7 @@ func rebuild() -> void:
 			break
 		var t: Vector2i = t_v as Vector2i
 		var mask: int = sim_world.road_graph.get_neighbor_mask(t)
-		if (mask != 10 and mask != 5) or sim_world.terrain.is_water_tile(t.x, t.y):
+		if (mask != 10 and mask != 5) or sim_world.terrain.is_water_tile(t.x, t.y) or sim_world.road_graph.get_level(t) != RoadGraph.LEVEL_GROUND or sim_world.road_graph.get_road_type(t) == "highway":
 			continue
 		var run: Vector2i = Vector2i(1, 0) if mask == 10 else Vector2i(0, 1)
 		var r_type: String = sim_world.road_graph.get_road_type(t)

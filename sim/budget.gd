@@ -6,7 +6,7 @@ extends RefCounted
 signal bankruptcy_warning(months_in_debt: int)
 
 ## Departments with their own funding slider.
-const DEPARTMENTS: Array[String] = ["roads", "power", "water", "police", "fire", "health", "education", "park", "garbage"]
+const DEPARTMENTS: Array[String] = ["roads", "power", "water", "police", "fire", "health", "education", "park", "garbage", "transit"]
 const FUNDING_MIN: float = 0.5
 const FUNDING_MAX: float = 1.2
 const LOAN_SIZES: Array[int] = [10000, 25000, 60000]
@@ -27,6 +27,7 @@ var last_tax_by_cat: Array[int] = [0, 0, 0]
 var last_policy_cost: int = 0
 var last_loan_cost: int = 0
 var last_deal_net: int = 0
+var last_transit_income: int = 0
 var last_department_cost: Dictionary = {} # department -> int
 var funding: Dictionary = {} # department -> 0.5..1.2
 var loans: Array[Dictionary] = [] # {"amount", "monthly", "months_left"}
@@ -68,6 +69,8 @@ func department_cost(world: SimWorld, department: String) -> int:
 			full = world.road_graph.total_upkeep()
 		"power", "water":
 			full = world.utilities.upkeep_for(department)
+		"transit":
+			full = world.transit.upkeep()
 		_:
 			full = world.services.upkeep_for(department)
 	return roundi(float(full) * get_funding(department))
@@ -99,7 +102,8 @@ func step_month(world: SimWorld) -> Dictionary:
 		if int(loans[i]["months_left"]) <= 0:
 			loans.remove_at(i)
 	last_deal_net = world.neighbours.settle_month(world)
-	last_net = last_tax_income + last_deal_net - (last_road_upkeep + last_utility_upkeep + last_service_upkeep + last_policy_cost + last_loan_cost)
+	last_transit_income = world.transit.step_month(world)
+	last_net = last_tax_income + last_deal_net + last_transit_income - (last_road_upkeep + last_utility_upkeep + last_service_upkeep + last_policy_cost + last_loan_cost)
 	world.funds += last_net
 
 	if world.funds <= limit:
@@ -121,6 +125,7 @@ func step_month(world: SimWorld) -> Dictionary:
 
 
 func _collect_taxes(world: SimWorld, econ_cfg: Dictionary) -> void:
+	var land_rates: Array = econ_cfg.get("land_rates", [0.0, 0.0, 0.0]) as Array
 	var tier_rates: Array = econ_cfg.get("tier_rates", [3.0, 4.5, 7.0]) as Array
 	var sums: Array[float] = [0.0, 0.0, 0.0]
 	for b_v: Variant in world.buildings.values():
@@ -132,8 +137,10 @@ func _collect_taxes(world: SimWorld, econ_cfg: Dictionary) -> void:
 			continue
 		var tier: int = clampi(int(b.get("tier", 1)), 1, 3)
 		var occupants: int = int(b.get("residents", 0)) if cat == Zones.Category.RESIDENTIAL else int(b.get("jobs", 0))
-		var rate: float = maxf(0.0, world.demand_model.get_tax_rate(cat, tier) + world.wide.districts.tax_mod_at(b["origin"] as Vector2i))
-		sums[cat - 1] += float(occupants) * float(tier_rates[tier - 1]) * (rate / 100.0)
+		var rate: float = maxf(0.0, world.demand_model.tax_for(b) + world.wide.districts.tax_mod_at(b["origin"] as Vector2i))
+		# People and jobs pay, and so does the land a building stands on: a street of houses must be worth its road.
+		var plot: Vector2i = b["size"] as Vector2i
+		sums[cat - 1] += (float(occupants) * float(tier_rates[tier - 1]) + float(plot.x * plot.y) * float(land_rates[tier - 1])) * (rate / 100.0)
 	last_tax_income = roundi(sums[0] + sums[1] + sums[2])
 	for i: int in range(3):
 		last_tax_by_cat[i] = roundi(sums[i])

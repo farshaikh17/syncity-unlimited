@@ -53,6 +53,8 @@ func get_or_build(style_id: String, sz_tiles: Vector2i, tile_size: float, floors
 			_gen_office_1930s(st_full, st_mid, st_far, lw, ld, floors, rng, seed_f, abandoned)
 		"office_glass":
 			_gen_office_glass(st_full, st_mid, st_far, lw, ld, floors, rng, seed_f, abandoned)
+		"farm", "heavy_works", "tech_campus", "condo_tower":
+			ZoneLooks.build(style_id, [st_full, st_mid, st_far] as Array[SurfaceTool], lw, ld, floors, rng, seed_f, abandoned)
 		_:
 			_gen_industrial(st_full, st_mid, st_far, lw, ld, floors, rng, seed_f, abandoned)
 
@@ -74,6 +76,24 @@ static func pick_style_for_building(b: Dictionary) -> String:
 	var tier: int = int(b.get("tier", 1))
 	var bid: int = int(b.get("id", 1))
 	var sz: Vector2i = b.get("size", Vector2i(2, 2)) as Vector2i
+	match str(b.get("kind", "")):
+		"farming":
+			return "farm"
+		"heavy":
+			return "heavy_works"
+		"high_tech":
+			return "tech_campus"
+		"row":
+			return "row_house"
+		"flats":
+			return "walkup"
+		"tower":
+			return "walkup" if bid % 4 == 0 and tier < 3 else "condo_tower"
+		"offices":
+			return "office_1930s" if bid % 3 == 0 else "office_glass"
+		"shops":
+			if den >= 3:
+				return "condo_tower" if bid % 3 == 0 else "office_1930s"
 	if cat == Zones.Category.RESIDENTIAL:
 		if den <= 1:
 			if sz.x == 1 or sz.y == 1:
@@ -104,6 +124,7 @@ static func floors_for_building(b: Dictionary, style_id: String) -> int:
 		"suburban": return 2
 		"convenience_store": return 1
 		"row_house": return clampi(roundi(h_m / 3.0), 2, 4)
+		"condo_tower": return clampi(roundi(h_m / 3.3), 8, 26)
 		"walkup": return clampi(roundi(h_m / 3.0), 3, 14 if max_span <= 2 else 16)
 		"main_street_shop": return clampi(roundi((h_m - 1.5) / 3.2), 2, 5)
 		"office_1930s": return clampi(roundi(h_m / 3.6), 6, 16 if max_span <= 2 else 22)

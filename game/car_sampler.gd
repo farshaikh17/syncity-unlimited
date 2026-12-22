@@ -240,8 +240,13 @@ func _on_road(p: Vector2) -> Vector3:
 	var t: TerrainMap = sim_world.terrain
 	var tx: int = clampi(floori(p.x / t.tile_size), 0, t.width - 1)
 	var ty: int = clampi(floori(p.y / t.tile_size), 0, t.height - 1)
-	if t.is_water_tile(tx, ty):
-		return Vector3(p.x, t.sea_level + BRIDGE_DECK_M + ROAD_SURFACE_M, p.y)
+	var tile: Vector2i = Vector2i(tx, ty)
+	var raised: float = sim_world.road_graph.raised_y(tile, t)
+	if not is_nan(raised):
+		return Vector3(p.x, raised + ROAD_SURFACE_M, p.y)
+	if sim_world.road_graph.get_level(tile) == RoadGraph.LEVEL_TUNNEL:
+		# Underground, so the cars are hidden beneath the ground until they come out of the portal.
+		return Vector3(p.x, t.get_tile_height(tx, ty) - 6.0, p.y)
 	var fx: float = clampf(p.x / t.tile_size - float(tx), 0.0, 1.0)
 	var fy: float = clampf(p.y / t.tile_size - float(ty), 0.0, 1.0)
 	var a: float = lerpf(t.get_corner_height(tx, ty), t.get_corner_height(tx + 1, ty), fx)

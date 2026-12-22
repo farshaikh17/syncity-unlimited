@@ -3,7 +3,7 @@
   "id": "neighbourhood_watch",
   "name": "Neighbourhood Watch",
   "group": "Safety",
-  "cost_per_1000": 12,
+  "cost_per_1000": 30,
   "population": 0,
   "text": "Neighbours keep an eye on each other. Less crime.",
   "effects": {
@@ -14,8 +14,8 @@
   "id": "youth_clubs",
   "name": "Youth Clubs",
   "group": "Safety",
-  "cost_per_1000": 18,
-  "population": 400,
+  "cost_per_1000": 45,
+  "population": 150,
   "text": "A place to go in the evening. Less crime, a little more schooling.",
   "effects": {
    "crime": -0.1,
@@ -26,8 +26,8 @@
   "id": "speed_cameras",
   "name": "Speed Cameras",
   "group": "Safety",
-  "cost_per_1000": -10,
-  "population": 400,
+  "cost_per_1000": -25,
+  "population": 150,
   "text": "Brings in fines, but drivers grumble.",
   "effects": {
    "traffic_capacity": -0.05,
@@ -39,7 +39,7 @@
   "id": "smoke_alarms",
   "name": "Free Smoke Alarms",
   "group": "Safety",
-  "cost_per_1000": 9,
+  "cost_per_1000": 22,
   "population": 0,
   "text": "Fewer fires start.",
   "effects": {
@@ -50,8 +50,8 @@
   "id": "fire_inspections",
   "name": "Fire Inspections",
   "group": "Safety",
-  "cost_per_1000": 14,
-  "population": 400,
+  "cost_per_1000": 35,
+  "population": 150,
   "text": "Factories are checked every year. Far fewer fires, slightly slower industry.",
   "effects": {
    "fire": -0.35,
@@ -62,8 +62,8 @@
   "id": "curfew",
   "name": "Night Curfew",
   "group": "Safety",
-  "cost_per_1000": 6,
-  "population": 1000,
+  "cost_per_1000": 15,
+  "population": 350,
   "text": "Quiet streets at night. Shops lose trade.",
   "effects": {
    "crime": -0.15,
@@ -75,8 +75,8 @@
   "id": "clean_air",
   "name": "Clean Air Rules",
   "group": "Environment",
-  "cost_per_1000": 22,
-  "population": 400,
+  "cost_per_1000": 55,
+  "population": 150,
   "text": "Filters on every chimney. Much less smoke, industry finds it expensive.",
   "effects": {
    "pollution": -0.3,
@@ -87,7 +87,7 @@
   "id": "recycling",
   "name": "Home Recycling",
   "group": "Environment",
-  "cost_per_1000": 14,
+  "cost_per_1000": 35,
   "population": 0,
   "text": "Less waste for the landfill.",
   "effects": {
@@ -98,7 +98,7 @@
   "id": "water_meters",
   "name": "Water Meters",
   "group": "Environment",
-  "cost_per_1000": 8,
+  "cost_per_1000": 20,
   "population": 0,
   "text": "People waste less water.",
   "effects": {
@@ -109,7 +109,7 @@
   "id": "energy_saving",
   "name": "Energy Saving Homes",
   "group": "Environment",
-  "cost_per_1000": 16,
+  "cost_per_1000": 40,
   "population": 0,
   "text": "Insulation and good lamps. Less power needed.",
   "effects": {
@@ -120,8 +120,8 @@
   "id": "solar_roofs",
   "name": "Solar Roof Grants",
   "group": "Environment",
-  "cost_per_1000": 30,
-  "population": 2500,
+  "cost_per_1000": 75,
+  "population": 900,
   "text": "Homes make some of their own power.",
   "effects": {
    "power": -0.15,
@@ -132,8 +132,8 @@
   "id": "clean_rivers",
   "name": "Clean Rivers",
   "group": "Environment",
-  "cost_per_1000": 16,
-  "population": 400,
+  "cost_per_1000": 40,
+  "population": 150,
   "text": "Factories must clean their waste water.",
   "effects": {
    "water_pollution": -0.4,
@@ -144,8 +144,8 @@
   "id": "electric_buses",
   "name": "Clean Vehicle Grants",
   "group": "Environment",
-  "cost_per_1000": 24,
-  "population": 1000,
+  "cost_per_1000": 60,
+  "population": 350,
   "text": "Quieter cars with less smoke.",
   "effects": {
    "traffic_pollution": -0.4
@@ -155,7 +155,7 @@
   "id": "plant_trees",
   "name": "Plant a Tree Day",
   "group": "Environment",
-  "cost_per_1000": 7,
+  "cost_per_1000": 18,
   "population": 0,
   "text": "A little less smoke and nicer streets.",
   "effects": {
@@ -167,7 +167,7 @@
   "id": "free_clinics",
   "name": "Free Health Checks",
   "group": "People",
-  "cost_per_1000": 20,
+  "cost_per_1000": 50,
   "population": 0,
   "text": "Illness is found early.",
   "effects": {
@@ -178,7 +178,7 @@
   "id": "smoking_ban",
   "name": "Smoking Ban",
   "group": "People",
-  "cost_per_1000": 4,
+  "cost_per_1000": 10,
   "population": 0,
   "text": "Healthier people. Some shops complain.",
   "effects": {
@@ -190,7 +190,7 @@
   "id": "school_meals",
   "name": "Free School Meals",
   "group": "People",
-  "cost_per_1000": 18,
+  "cost_per_1000": 45,
   "population": 0,
   "text": "Children learn better on a full stomach.",
   "effects": {
@@ -202,8 +202,8 @@
   "id": "adult_lessons",
   "name": "Evening Classes",
   "group": "People",
-  "cost_per_1000": 16,
-  "population": 400,
+  "cost_per_1000": 40,
+  "population": 150,
   "text": "Adults learn new skills.",
   "effects": {
    "education": 6
@@ -213,7 +213,7 @@
   "id": "junior_sports",
   "name": "Junior Sports",
   "group": "People",
-  "cost_per_1000": 12,
+  "cost_per_1000": 30,
   "population": 0,
   "text": "Active children, healthier city.",
   "effects": {
@@ -225,8 +225,8 @@
   "id": "paid_parking",
   "name": "Paid Parking",
   "group": "Money",
-  "cost_per_1000": -22,
-  "population": 400,
+  "cost_per_1000": -55,
+  "population": 150,
   "text": "Brings in money. Shops lose a few customers.",
   "effects": {
    "demand_c": -0.05,
@@ -237,8 +237,8 @@
   "id": "tourism_ads",
   "name": "Tourism Campaign",
   "group": "Money",
-  "cost_per_1000": 26,
-  "population": 1000,
+  "cost_per_1000": 65,
+  "population": 350,
   "text": "Visitors fill the shops.",
   "effects": {
    "demand_c": 0.1
@@ -248,7 +248,7 @@
   "id": "business_grants",
   "name": "New Business Grants",
   "group": "Money",
-  "cost_per_1000": 28,
+  "cost_per_1000": 70,
   "population": 0,
   "text": "Helps small companies start.",
   "effects": {
@@ -260,8 +260,8 @@
   "id": "tech_park",
   "name": "High-Tech Tax Breaks",
   "group": "Money",
-  "cost_per_1000": 32,
-  "population": 2500,
+  "cost_per_1000": 80,
+  "population": 900,
   "text": "Clean modern factories move in. They want educated people.",
   "effects": {
    "high_tech": 0.35
@@ -271,7 +271,7 @@
   "id": "move_here",
   "name": "Move Here Campaign",
   "group": "Money",
-  "cost_per_1000": 24,
+  "cost_per_1000": 60,
   "population": 0,
   "text": "Advertises your city to families elsewhere.",
   "effects": {
@@ -282,8 +282,8 @@
   "id": "rent_help",
   "name": "Rent Help",
   "group": "Money",
-  "cost_per_1000": 26,
-  "population": 1000,
+  "cost_per_1000": 65,
+  "population": 350,
   "text": "Poorer families can stay in good areas.",
   "effects": {
    "demand_r": 0.06,
@@ -294,7 +294,7 @@
   "id": "car_sharing",
   "name": "Car Sharing",
   "group": "Traffic",
-  "cost_per_1000": 12,
+  "cost_per_1000": 30,
   "population": 0,
   "text": "Fewer cars at rush hour.",
   "effects": {
@@ -305,8 +305,8 @@
   "id": "staggered_hours",
   "name": "Different Start Times",
   "group": "Traffic",
-  "cost_per_1000": 8,
-  "population": 400,
+  "cost_per_1000": 20,
+  "population": 150,
   "text": "Spreads out the rush hour.",
   "effects": {
    "traffic": -0.08,
@@ -317,8 +317,8 @@
   "id": "cycle_lanes",
   "name": "Cycle Lanes",
   "group": "Traffic",
-  "cost_per_1000": 18,
-  "population": 400,
+  "cost_per_1000": 45,
+  "population": 150,
   "text": "More bicycles, fewer cars, healthier people.",
   "effects": {
    "traffic": -0.08,

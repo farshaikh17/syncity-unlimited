@@ -43,6 +43,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			if not put_tool_away():
 				menu_requested.emit()
+		elif kev.pressed and not kev.echo and tool_state.mode == ToolState.Mode.TRANSIT:
+			if kev.keycode == KEY_ENTER or kev.keycode == KEY_KP_ENTER:
+				get_viewport().set_input_as_handled()
+				_finish_transit_line()
+			elif kev.keycode == KEY_BACKSPACE and not tool_state.transit_stops.is_empty():
+				get_viewport().set_input_as_handled()
+				tool_state.transit_stops.pop_back()
+				_refresh_highlight()
+		elif kev.pressed and not kev.echo and tool_state.mode == ToolState.Mode.ROAD and kev.keycode == KEY_O:
+			tool_state.one_way = not tool_state.one_way
+			_refresh_highlight()
 	elif event is InputEventMouseMotion:
 		var mm: InputEventMouseMotion = event as InputEventMouseMotion
 		_update_hover_from_screen(mm.position)
@@ -54,6 +65,16 @@ func _unhandled_input(event: InputEvent) -> void:
 				if tool_state.mode == ToolState.Mode.NONE:
 					if tool_state.hovered_tile.x >= 0:
 						tile_clicked.emit(tool_state.hovered_tile)
+				elif tool_state.mode == ToolState.Mode.TRANSIT:
+					_add_transit_stop(tool_state.hovered_tile)
+				elif tool_state.mode == ToolState.Mode.ROUNDABOUT or tool_state.mode == ToolState.Mode.RAMP:
+					if tool_state.hovered_tile.x >= 0:
+						var placed: bool
+						if tool_state.mode == ToolState.Mode.RAMP:
+							placed = sim_world.command_bus.place_ramp(tool_state.hovered_tile)
+						else:
+							placed = sim_world.command_bus.place_roundabout(tool_state.hovered_tile, tool_state.roundabout_radius, tool_state.road_type)
+						built.emit(placed)
 				else:
 					tool_state.begin_drag(tool_state.hovered_tile)
 			elif tool_state.is_dragging:
@@ -69,7 +90,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Cancels the current drag, or the tool itself. Returns false when there was nothing to put away.
 func put_tool_away() -> bool:
-	if tool_state.is_dragging:
+	if tool_state.mode == ToolState.Mode.TRANSIT and not tool_state.transit_stops.is_empty():
+		tool_state.transit_stops.clear()
+	elif tool_state.is_dragging:
 		tool_state.cancel_drag()
 	elif tool_state.mode != ToolState.Mode.NONE:
 		tool_state.set_mode(ToolState.Mode.NONE)
@@ -109,7 +132,7 @@ func _commit_drag() -> void:
 	elif tool_state.mode == ToolState.Mode.BULLDOZE:
 		ok = sim_world.command_bus.bulldoze(TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], bounds))
 	elif tool_state.mode == ToolState.Mode.ROAD:
-		ok = sim_world.command_bus.place_road(start, tiles[tiles.size() - 1], tool_state.road_type)
+		ok = sim_world.command_bus.place_shaped_road(start, tiles[tiles.size() - 1], tool_state.road_type, RoadShapes.SHAPE_NAMES[tool_state.road_shape], tool_state.one_way, tool_state.road_level)
 	elif _is_line_tool():
 		for t: Vector2i in tiles:
 			ok = sim_world.command_bus.place_service(t, tool_state.service_id) or ok
@@ -117,6 +140,40 @@ func _commit_drag() -> void:
 		# Buildings land where the mouse is let go, so a slipped click can be corrected.
 		ok = sim_world.command_bus.place_service(tool_state.hovered_tile, tool_state.service_id)
 	built.emit(ok)
+
+
+func _add_transit_stop(tile: Vector2i) -> void:
+	if tile.x < 0:
+		return
+	var stops: Array[Vector2i] = tool_state.transit_stops
+	if not stops.is_empty() and stops[stops.size() - 1] == tile:
+		_finish_transit_line()
+		return
+	if stops.has(tile):
+		return
+	var def: Dictionary = sim_world.transit.get_def(tool_state.transit_mode)
+	var problem: String = sim_world.transit._stop_problem(sim_world, tool_state.transit_mode, tile)
+	if not problem.is_empty():
+		sim_world.action_failed.emit(problem)
+		built.emit(false)
+		return
+	stops.append(tile)
+	tool_state.transit_stops = stops
+	built.emit(true)
+	_refresh_highlight()
+	if def.is_empty():
+		return
+
+
+func _finish_transit_line() -> void:
+	var stops: Array[Vector2i] = tool_state.transit_stops
+	if stops.size() < 2:
+		return
+	var ok: bool = sim_world.command_bus.build_transit_line(tool_state.transit_mode, stops.duplicate())
+	if ok:
+		tool_state.transit_stops.clear()
+	built.emit(ok)
+	_refresh_highlight()
 
 
 func _ensure_highlight_mesh() -> void:
@@ -160,6 +217,8 @@ func _refresh_highlight() -> void:
 
 
 func _preview_tiles(bounds: Rect2i) -> Array[Vector2i]:
+	if tool_state.mode == ToolState.Mode.TRANSIT:
+		return _transit_preview_tiles()
 	var is_building: bool = (tool_state.mode == ToolState.Mode.SERVICE or tool_state.mode == ToolState.Mode.UTILITY) and not _is_line_tool()
 	if not is_building or not bounds.has_point(tool_state.hovered_tile):
 		return tool_state.get_preview_tiles(bounds)
@@ -181,6 +240,12 @@ func _describe_preview(tiles: Array[Vector2i]) -> String:
 	match tool_state.mode:
 		ToolState.Mode.ROAD:
 			return _describe_road(tiles)
+		ToolState.Mode.ROUNDABOUT:
+			return _describe_roundabout(tiles)
+		ToolState.Mode.RAMP:
+			return _describe_ramp()
+		ToolState.Mode.TRANSIT:
+			return _describe_transit()
 		ToolState.Mode.ZONE:
 			return _describe_zone(tiles)
 		ToolState.Mode.BULLDOZE:
@@ -197,8 +262,86 @@ func _describe_preview(tiles: Array[Vector2i]) -> String:
 	return text
 
 
+func _level_id() -> int:
+	return RoadGraph.LEVEL_BRIDGE if tool_state.road_level == "bridge" else (RoadGraph.LEVEL_TUNNEL if tool_state.road_level == "tunnel" else RoadGraph.LEVEL_GROUND)
+
+
+func _describe_roundabout(tiles: Array[Vector2i]) -> String:
+	if tiles.size() < 8:
+		_preview_ok = false
+		return "Doesn't fit here"
+	var blocked: bool = false
+	var cost_probe: Dictionary = RoadBuilder.check(sim_world, tiles, tool_state.road_type, RoadGraph.LEVEL_GROUND)
+	blocked = not str(cost_probe["problem"]).is_empty()
+	var cost: int = int(cost_probe["cost"])
+	_preview_ok = not blocked and cost <= sim_world.funds
+	if blocked:
+		return "Can't build a roundabout here"
+	return "%s  ·  click to build%s" % [UiTheme.money(cost), "" if _preview_ok else "\nNot enough money"]
+
+
+func _describe_ramp() -> String:
+	var t: Vector2i = tool_state.hovered_tile
+	_preview_ok = sim_world.road_graph.has_road(t) and sim_world.road_graph.get_level(t) != RoadGraph.LEVEL_RAMP and sim_world.funds >= RoadGraph.RAMP_COST
+	if not sim_world.road_graph.has_road(t):
+		return "Click a highway or bridge tile to add a ramp"
+	return "%s  ·  a ramp lets traffic on and off" % UiTheme.money(RoadGraph.RAMP_COST)
+
+
+func _transit_preview_tiles() -> Array[Vector2i]:
+	var tiles: Array[Vector2i] = []
+	var stops: Array[Vector2i] = tool_state.transit_stops
+	var shown: Array = stops.duplicate()
+	var hover: Vector2i = tool_state.hovered_tile
+	if hover.x >= 0 and not stops.has(hover):
+		shown.append(hover)
+	if shown.size() >= 2:
+		var info: Dictionary = sim_world.transit.plan(sim_world, tool_state.transit_mode, shown)
+		if bool(info["ok"]):
+			for t_v: Variant in (info["path"] as Array):
+				tiles.append(t_v as Vector2i)
+	for s: Vector2i in stops:
+		if not tiles.has(s):
+			tiles.append(s)
+	if hover.x >= 0 and not tiles.has(hover):
+		tiles.append(hover)
+	return tiles
+
+
+func _describe_transit() -> String:
+	var def: Dictionary = sim_world.transit.get_def(tool_state.transit_mode)
+	var stops: Array[Vector2i] = tool_state.transit_stops
+	var name_text: String = str(def.get("name", "Line"))
+	if stops.is_empty():
+		return "Click a place for the first %s stop" % name_text.to_lower()
+	var shown: Array = stops.duplicate()
+	var hover: Vector2i = tool_state.hovered_tile
+	var hover_problem: String = ""
+	if hover.x >= 0 and not stops.has(hover):
+		hover_problem = sim_world.transit._stop_problem(sim_world, tool_state.transit_mode, hover)
+		if hover_problem.is_empty():
+			shown.append(hover)
+	var info: Dictionary = sim_world.transit.plan(sim_world, tool_state.transit_mode, stops)
+	if not hover_problem.is_empty():
+		_preview_ok = false
+		return hover_problem
+	if shown.size() > stops.size():
+		var with_next: Dictionary = sim_world.transit.plan(sim_world, tool_state.transit_mode, shown)
+		if not bool(with_next["ok"]):
+			_preview_ok = false
+			return str(with_next["problem"])
+		_preview_ok = true
+		return "Click to add this stop  ·  %d stops so far\n%s if you stop here" % [stops.size(), UiTheme.money(int(with_next["cost"]))]
+	if not bool(info["ok"]):
+		_preview_ok = stops.size() < 2
+		return "%d stop  ·  click the next stop" % stops.size() if stops.size() < 2 else str(info["problem"])
+	_preview_ok = int(info["cost"]) <= sim_world.funds
+	return "%d stops  ·  %s  ·  Enter builds the line, Backspace removes the last stop" % [stops.size(), UiTheme.money(int(info["cost"]))]
+
+
 func _describe_road(tiles: Array[Vector2i]) -> String:
-	match sim_world.road_graph.validate_road_line(tiles, tool_state.road_type, sim_world.terrain):
+	var level: int = _level_id()
+	match sim_world.road_graph.validate_road_line(tiles, tool_state.road_type, sim_world.terrain, level):
 		"":
 			pass
 		"water":
@@ -206,15 +349,28 @@ func _describe_road(tiles: Array[Vector2i]) -> String:
 			return "Can't build this road on water"
 		"slope":
 			_preview_ok = false
-			return "Too steep for a road"
+			return "Too steep for a road. Try a bridge or a tunnel"
+		"short":
+			_preview_ok = false
+			return "A bridge or tunnel needs at least three tiles"
+		"occupied":
+			_preview_ok = false
+			return "Can't cross an existing road"
 		_:
 			_preview_ok = false
 			return "Can't build a road here"
-	var cost: int = sim_world.road_graph.estimate_cost(tiles, tool_state.road_type, sim_world.terrain)
+	var cost: int = sim_world.road_graph.estimate_cost(tiles, tool_state.road_type, sim_world.terrain, level)
 	_preview_ok = cost <= sim_world.funds
 	if not tool_state.is_dragging:
 		return "Hold the left button and drag to draw a road"
-	return "%s  ·  %d tiles%s" % [UiTheme.money(cost), tiles.size(), "" if _preview_ok else "\nNot enough money"]
+	var extra: String = ""
+	if tool_state.one_way:
+		extra += "  ·  one way"
+	if level == RoadGraph.LEVEL_BRIDGE:
+		extra += "  ·  bridge"
+	elif level == RoadGraph.LEVEL_TUNNEL:
+		extra += "  ·  tunnel"
+	return "%s  ·  %d tiles%s%s" % [UiTheme.money(cost), tiles.size(), extra, "" if _preview_ok else "\nNot enough money"]
 
 
 ## Only land within a lot's depth of a road can be built on, so the hint says how much of the area that is.
@@ -256,8 +412,10 @@ func _touches_network(tiles: Array[Vector2i]) -> bool:
 
 func _mode_color() -> Color:
 	match tool_state.mode:
-		ToolState.Mode.ROAD:
+		ToolState.Mode.ROAD, ToolState.Mode.ROUNDABOUT, ToolState.Mode.RAMP:
 			return Color(0.25, 0.85, 0.95, 0.5)
+		ToolState.Mode.TRANSIT:
+			return Color(0.95, 0.75, 0.30, 0.55)
 		ToolState.Mode.ZONE:
 			match Zones.category_of(tool_state.zone_type):
 				Zones.Category.COMMERCIAL:

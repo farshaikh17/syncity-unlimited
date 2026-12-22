@@ -1,0 +1,230 @@
+class_name RegionScreen
+extends CanvasLayer
+## The region map (P6-1): one landscape with every city plot, each showing its skyline. Pick a plot to go there or to found a city.
+
+signal travel_requested(plot_id: int)
+signal closed()
+
+const MARGIN: float = 60.0
+
+var _region: RegionMap
+var _world: SimWorld
+var _canvas: Control
+var _info: Label
+var _go: Button
+var _found: Button
+var _landscape: ImageTexture
+var _selected: int = -1
+var _hover: int = -1
+
+
+func open(p_region: RegionMap, p_world: SimWorld) -> void:
+	_region = p_region
+	_world = p_world
+	layer = 20
+	if _canvas == null:
+		_build()
+	_landscape = _make_landscape(p_region.seed_value)
+	_selected = p_region.current_plot
+	_update_buttons()
+	visible = true
+	_canvas.queue_redraw()
+
+
+func close() -> void:
+	visible = false
+	closed.emit()
+
+
+func _build() -> void:
+	var root: Control = Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.theme = UiTheme.get_theme()
+	add_child(root)
+	var dim: ColorRect = ColorRect.new()
+	dim.color = Color(0.03, 0.05, 0.07, 0.96)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(dim)
+	_canvas = Control.new()
+	_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_canvas.offset_bottom = -96
+	_canvas.draw.connect(_draw_map)
+	_canvas.gui_input.connect(_on_gui_input)
+	_canvas.resized.connect(_canvas.queue_redraw)
+	root.add_child(_canvas)
+	var bar: HBoxContainer = HBoxContainer.new()
+	bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bar.offset_top = -86
+	bar.offset_left = 24
+	bar.offset_right = -24
+	bar.offset_bottom = -20
+	bar.add_theme_constant_override("separation", 12)
+	root.add_child(bar)
+	_info = UiTheme.label("", 15)
+	_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bar.add_child(_info)
+	_go = UiTheme.button("Go to this city", func() -> void: _travel())
+	_found = UiTheme.button("Found a city here", func() -> void: _travel())
+	var back: Button = UiTheme.button("Back to my city", func() -> void: close())
+	for b: Button in [_go, _found, back]:
+		b.custom_minimum_size = Vector2(170, 44)
+		bar.add_child(b)
+
+
+func _travel() -> void:
+	if _selected >= 0 and _selected != _region.current_plot:
+		travel_requested.emit(_selected)
+	else:
+		close()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if visible and event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		close()
+
+
+func _plot_rect(p: Dictionary) -> Rect2:
+	var area: Rect2 = Rect2(Vector2(MARGIN, MARGIN), _canvas.size - Vector2(MARGIN, MARGIN) * 2.0)
+	var cell: float = minf(area.size.x / float(RegionMap.COLS), area.size.y / float(RegionMap.ROWS))
+	var origin: Vector2 = area.position + (area.size - Vector2(cell * RegionMap.COLS, cell * RegionMap.ROWS)) * 0.5
+	var r: Rect2i = p["rect"] as Rect2i
+	return Rect2(origin + Vector2(r.position) * cell, Vector2(r.size) * cell).grow(-3.0)
+
+
+func _map_bounds() -> Rect2:
+	var a: Rect2 = Rect2(Vector2.ZERO, Vector2.ZERO)
+	for p: Dictionary in _region.plots:
+		a = _plot_rect(p).grow(3.0) if a.size == Vector2.ZERO else a.merge(_plot_rect(p).grow(3.0))
+	return a
+
+
+func _on_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		var id: int = _plot_at((event as InputEventMouseMotion).position)
+		if id != _hover:
+			_hover = id
+			_canvas.queue_redraw()
+			_update_info()
+	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		var id: int = _plot_at((event as InputEventMouseButton).position)
+		if id >= 0:
+			_selected = id
+			_update_buttons()
+			_canvas.queue_redraw()
+
+
+func _plot_at(pos: Vector2) -> int:
+	for p: Dictionary in _region.plots:
+		if _plot_rect(p).has_point(pos):
+			return int(p["id"])
+	return -1
+
+
+func _update_buttons() -> void:
+	var p: Dictionary = _region.plots[_selected] if _selected >= 0 else {}
+	var status: String = str(p.get("status", ""))
+	var here: bool = _selected == _region.current_plot
+	_go.visible = status == "player" and not here
+	_found.visible = status != "player" and _selected >= 0
+	_update_info()
+
+
+func _update_info() -> void:
+	var id: int = _hover if _hover >= 0 else _selected
+	if id < 0:
+		_info.text = "Click a plot. Green plots are your cities."
+		return
+	var p: Dictionary = _region.plots[id]
+	var size_name: String = str(RegionMap.SIZE_CLASSES[int(p["class"])]["name"])
+	var line: String = "%s  ·  %s plot (%d x %d tiles)" % [str(p["name"]), size_name, int(p["size"]), int(p["size"])]
+	match str(p["status"]):
+		"player":
+			line += "  ·  your city, %s people" % UiTheme.number(int(p["pop"]))
+		"town":
+			line += "  ·  a town of %s people. Build here to start your own city" % UiTheme.number(int(p["pop"]))
+		_:
+			line += "  ·  empty land"
+	if id == _region.current_plot:
+		line += "  ·  you are here"
+	var nbs: PackedStringArray = PackedStringArray()
+	for nb: Dictionary in _region.neighbours_of(id):
+		nbs.append("%s (%s)" % [str(nb["name"]), str(nb["side"])])
+	_info.text = line + "\nNext to: " + ", ".join(nbs)
+
+
+func _draw_map() -> void:
+	if _region == null:
+		return
+	var bounds: Rect2 = _map_bounds()
+	if _landscape != null:
+		_canvas.draw_texture_rect(_landscape, bounds, false)
+	for p: Dictionary in _region.plots:
+		var r: Rect2 = _plot_rect(p)
+		var status: String = str(p["status"])
+		var col: Color = Color(0.0, 0.0, 0.0, 0.0)
+		match status:
+			"player":
+				col = Color(0.30, 0.80, 0.45, 0.30)
+			"town":
+				col = Color(0.95, 0.75, 0.30, 0.20)
+			_:
+				col = Color(0.1, 0.1, 0.1, 0.12)
+		_canvas.draw_rect(r, col, true)
+		var is_cur: bool = int(p["id"]) == _region.current_plot
+		var is_sel: bool = int(p["id"]) == _selected
+		var border: Color = Color(0.95, 0.97, 1.0, 0.95) if is_cur else (UiTheme.ACCENT if is_sel else Color(1, 1, 1, 0.35))
+		_canvas.draw_rect(r, border, false, 3.0 if (is_cur or is_sel) else 1.5)
+		_draw_skyline(p, r)
+		var name_col: Color = Color.WHITE if status != "free" else Color(1, 1, 1, 0.75)
+		var font: Font = ThemeDB.fallback_font
+		_canvas.draw_string_outline(font, r.position + Vector2(8, 20), str(p["name"]), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 15, 4, Color(0, 0, 0, 0.8))
+		_canvas.draw_string(font, r.position + Vector2(8, 20), str(p["name"]), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 15, name_col)
+		if status != "free":
+			_canvas.draw_string_outline(font, r.position + Vector2(8, 38), UiTheme.number(int(p["pop"])), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 13, 3, Color(0, 0, 0, 0.8))
+			_canvas.draw_string(font, r.position + Vector2(8, 38), UiTheme.number(int(p["pop"])), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 13, UiTheme.MUTED.lightened(0.2))
+
+
+func _draw_skyline(p: Dictionary, r: Rect2) -> void:
+	var sky: PackedFloat32Array = p["skyline"] as PackedFloat32Array
+	if sky.is_empty():
+		return
+	var base_y: float = r.end.y - 6.0
+	var max_h: float = (r.size.y - 50.0) * 0.9
+	var w: float = (r.size.x - 12.0) / float(sky.size())
+	var col: Color = Color(0.07, 0.10, 0.14, 0.92) if str(p["status"]) == "player" else Color(0.11, 0.14, 0.18, 0.85)
+	for i: int in range(sky.size()):
+		var h: float = maxf(2.0, sky[i] * max_h)
+		_canvas.draw_rect(Rect2(r.position.x + 6.0 + float(i) * w, base_y - h, w - 1.0, h), col, true)
+		if h > 14.0 and str(p["status"]) == "player":
+			_canvas.draw_rect(Rect2(r.position.x + 6.0 + float(i) * w + 2.0, base_y - h + 3.0, maxf(1.0, w - 5.0), 2.0), Color(1.0, 0.85, 0.5, 0.5), true)
+
+
+## One landscape under all the plots: land, hills and a river, the same for the same region.
+func _make_landscape(region_seed: int) -> ImageTexture:
+	var w: int = 160
+	var h: int = 120
+	var img: Image = Image.create(w, h, false, Image.FORMAT_RGB8)
+	var noise: FastNoiseLite = FastNoiseLite.new()
+	noise.seed = region_seed
+	noise.frequency = 0.022
+	noise.fractal_octaves = 4
+	var river: FastNoiseLite = FastNoiseLite.new()
+	river.seed = region_seed + 99
+	river.frequency = 0.012
+	for y: int in range(h):
+		for x: int in range(w):
+			var n: float = noise.get_noise_2d(float(x), float(y))
+			var rv: float = absf(river.get_noise_2d(float(x), float(y)))
+			var col: Color
+			if rv < 0.018 or n < -0.42:
+				col = Color(0.16, 0.30, 0.42)
+			elif n < -0.34:
+				col = Color(0.45, 0.42, 0.30)
+			elif n < 0.25:
+				col = Color(0.22, 0.34, 0.18).lerp(Color(0.30, 0.40, 0.20), clampf((n + 0.3) * 1.2, 0.0, 1.0))
+			else:
+				col = Color(0.33, 0.33, 0.27).lerp(Color(0.52, 0.51, 0.47), clampf((n - 0.25) * 2.0, 0.0, 1.0))
+			img.set_pixel(x, y, col)
+	return ImageTexture.create_from_image(img)

@@ -14,21 +14,93 @@ const COVERED: float = 12.0
 const NO_PLACE: Vector2i = Vector2i(-1, -1)
 
 
-## All advice for the city right now, most urgent first inside each advisor.
+## All advice for the city right now, grouped by advisor, most urgent first inside each.
+## The buildings are looked at once, in one loop, so this stays cheap in a city of thousands of buildings.
 static func advise(w: SimWorld) -> Array[Dictionary]:
+	var s: Dictionary = _scan(w)
 	var out: Array[Dictionary] = []
 	out.append_array(_finance(w))
-	out.append_array(_safety(w))
-	out.append_array(_health(w))
-	out.append_array(_transport(w))
-	out.append_array(_utilities(w))
-	out.append_array(_environment(w))
-	out.append_array(_planning(w))
+	out.append_array(_safety(w, s))
+	out.append_array(_health(w, s))
+	out.append_array(_transport(w, s))
+	out.append_array(_utilities(w, s))
+	out.append_array(_environment(w, s))
+	out.append_array(_planning(w, s))
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if int(a["advisor"]) != int(b["advisor"]):
 			return int(a["advisor"]) < int(b["advisor"])
 		return int(a["severity"]) > int(b["severity"]))
 	return out
+
+
+## One pass over all buildings, collecting every count and "first example" the advisors need.
+static func _scan(w: SimWorld) -> Dictionary:
+	var s: Dictionary = {
+		"total": 0, "homes": 0,
+		"police_out": 0, "police_tile": NO_PLACE, "fire_out": 0, "fire_tile": NO_PLACE,
+		"health_out": 0, "health_tile": NO_PLACE, "school_out": 0, "school_tile": NO_PLACE,
+		"no_power": 0, "no_power_tile": NO_PLACE, "no_water": 0, "no_water_tile": NO_PLACE,
+		"abandoned": 0, "abandoned_tile": NO_PLACE,
+		"crime_peak": 0.0, "crime_tile": NO_PLACE, "air_peak": 0.0, "air_tile": NO_PLACE, "dirty_homes": 0,
+		"commuters": 0, "commute_sum": 0.0, "commute_worst": 0.0, "commute_tile": NO_PLACE,
+		"unreached_water": 0, "burning": 0,
+	}
+	var police: PackedFloat32Array = w.coverage_police_layer.raw_floats()
+	var fire: PackedFloat32Array = w.coverage_fire_layer.raw_floats()
+	var health: PackedFloat32Array = w.coverage_health_layer.raw_floats()
+	var school: PackedFloat32Array = w.coverage_education_layer.raw_floats()
+	var crime: PackedFloat32Array = w.crime_layer.raw_floats()
+	var air: PackedFloat32Array = w.pollution_air_layer.raw_floats()
+	var width: int = w.width
+	for b_v: Variant in w.buildings.values():
+		var b: Dictionary = b_v as Dictionary
+		var o: Vector2i = b["origin"] as Vector2i
+		var i: int = o.y * width + o.x
+		var is_home: bool = int(b.get("zone_cat", 0)) == Zones.Category.RESIDENTIAL
+		if bool(b.get("abandoned", false)):
+			s["abandoned"] = int(s["abandoned"]) + 1
+			if (s["abandoned_tile"] as Vector2i) == NO_PLACE:
+				s["abandoned_tile"] = o
+		else:
+			s["total"] = int(s["total"]) + 1
+			if police[i] < COVERED:
+				_count(s, "police_out", "police_tile", o)
+			if fire[i] < COVERED:
+				_count(s, "fire_out", "fire_tile", o)
+			if is_home:
+				s["homes"] = int(s["homes"]) + 1
+				if health[i] < COVERED:
+					_count(s, "health_out", "health_tile", o)
+				if school[i] < COVERED:
+					_count(s, "school_out", "school_tile", o)
+				var m: float = float(b.get("last_commute_minutes", 0.0))
+				# Homes without any reachable job have an endless journey; they are counted under jobs, not here.
+				if m > 0.0 and m != INF:
+					s["commuters"] = int(s["commuters"]) + 1
+					s["commute_sum"] = float(s["commute_sum"]) + m
+					if m > float(s["commute_worst"]):
+						s["commute_worst"] = m
+						s["commute_tile"] = o
+		if not bool(b.get("has_power", true)):
+			_count(s, "no_power", "no_power_tile", o)
+		if int(b.get("density", 1)) >= 2 and not bool(b.get("has_water", true)):
+			_count(s, "no_water", "no_water_tile", o)
+		if crime[i] > float(s["crime_peak"]):
+			s["crime_peak"] = crime[i]
+			s["crime_tile"] = o
+		if air[i] > float(s["air_peak"]):
+			s["air_peak"] = air[i]
+			s["air_tile"] = o
+		if is_home and air[i] > 30.0:
+			s["dirty_homes"] = int(s["dirty_homes"]) + 1
+	s["burning"] = w.fires.burning.size()
+	return s
+
+
+static func _count(s: Dictionary, count_key: String, tile_key: String, o: Vector2i) -> void:
+	s[count_key] = int(s[count_key]) + 1
+	if (s[tile_key] as Vector2i) == NO_PLACE:
+		s[tile_key] = o
 
 
 ## Worst severity of one advisor, which sets the mood of the portrait.
@@ -59,125 +131,78 @@ static func _finance(w: SimWorld) -> Array[Dictionary]:
 		out.append(_item(Id.FINANCE, Severity.URGENT if months < 6 else Severity.WARN, "We lose %s a month, so the %s in the bank lasts about %d months. Roads cost %s, power and water %s, services %s." % [_money(-b.last_net), _money(w.funds), months, _money(b.last_road_upkeep), _money(b.last_utility_upkeep), _money(b.last_service_upkeep)], NO_PLACE, "budget"))
 	elif w.demand_model.pop_total > 0:
 		out.append(_item(Id.FINANCE, Severity.GOOD if b.last_net > 0 else Severity.INFO, "We gain %s a month: %s in taxes against %s running costs." % [_money(b.last_net), _money(b.last_tax_income), _money(upkeep)]))
-	if upkeep > 0 and b.last_service_upkeep * 100 / maxi(1, upkeep) > 55 and w.demand_model.pop_total < 800:
+	if not b.loans.is_empty():
+		var owed: int = 0
+		for l: Dictionary in b.loans:
+			owed += int(l.get("monthly", 0)) * int(l.get("months_left", 0))
+		out.append(_item(Id.FINANCE, Severity.INFO, "We have %d loan%s and still owe about %s, paying %s a month. Pay them down when money is plentiful." % [b.loans.size(), "" if b.loans.size() == 1 else "s", _money(owed), _money(b.last_loan_cost)], NO_PLACE, "budget"))
+	elif w.funds < 3000 and w.funds >= 0 and b.last_net <= 0:
+		out.append(_item(Id.FINANCE, Severity.INFO, "The bank is nearly empty. A loan of %s keeps building going, but costs %d%% extra over ten years." % [_money(BudgetSystem.LOAN_SIZES[0]), roundi(BudgetSystem.LOAN_INTEREST * 100.0)], NO_PLACE, "budget"))
+	if upkeep > 0 and b.last_service_upkeep * 100 / maxi(1, upkeep) > 55 and w.demand_model.pop_total < 300:
 		out.append(_item(Id.FINANCE, Severity.INFO, "Services take %d%% of our running costs for only %d people. Build them as the city grows, not before." % [b.last_service_upkeep * 100 / upkeep, w.demand_model.pop_total]))
 	return out
 
 
-static func _first_where(w: SimWorld, test: Callable) -> Dictionary:
-	var found: Dictionary = {"count": 0, "tile": NO_PLACE}
-	for b_v: Variant in w.buildings.values():
-		var b: Dictionary = b_v as Dictionary
-		if test.call(b):
-			found["count"] = int(found["count"]) + 1
-			if (found["tile"] as Vector2i) == NO_PLACE:
-				found["tile"] = b["origin"] as Vector2i
-	return found
-
-
-## How many buildings stand outside a service's reach, and where the first one is.
-static func _uncovered(w: SimWorld, layer: GridLayer) -> Dictionary:
-	var res: Dictionary = {"count": 0, "total": 0, "tile": NO_PLACE}
-	var worst_first: Vector2i = NO_PLACE
-	for b_v: Variant in w.buildings.values():
-		var b: Dictionary = b_v as Dictionary
-		if bool(b.get("abandoned", false)):
-			continue
-		var o: Vector2i = b["origin"] as Vector2i
-		res["total"] = int(res["total"]) + 1
-		if layer.get_value(o.x, o.y) < COVERED:
-			res["count"] = int(res["count"]) + 1
-			if worst_first == NO_PLACE:
-				worst_first = o
-	res["tile"] = worst_first
-	return res
-
-
-static func _safety(w: SimWorld) -> Array[Dictionary]:
+static func _safety(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if w.buildings.is_empty():
+	var total: int = int(s["total"])
+	if total == 0:
 		return out
-	var police: Dictionary = _uncovered(w, w.coverage_police_layer)
-	var fire: Dictionary = _uncovered(w, w.coverage_fire_layer)
-	var total: int = int(police["total"])
-	if int(police["count"]) * 100 > total * 20 and total >= 10:
-		out.append(_item(Id.SAFETY, Severity.WARN, "%d of %d buildings are out of reach of a police station. Crime grows there. Build a station beside a road near the one I marked." % [int(police["count"]), total], police["tile"] as Vector2i, "police_station"))
-	if int(fire["count"]) * 100 > total * 20 and total >= 10:
-		out.append(_item(Id.SAFETY, Severity.WARN, "%d of %d buildings are out of reach of a fire station. A fire there would burn freely." % [int(fire["count"]), total], fire["tile"] as Vector2i, "fire_station"))
-	var peak: float = 0.0
-	var peak_tile: Vector2i = NO_PLACE
-	for b_v: Variant in w.buildings.values():
-		var o: Vector2i = (b_v as Dictionary)["origin"] as Vector2i
-		var c: float = w.crime_layer.get_value(o.x, o.y)
-		if c > peak:
-			peak = c
-			peak_tile = o
+	if int(s["police_out"]) * 100 > total * 20 and total >= 10:
+		out.append(_item(Id.SAFETY, Severity.WARN, "%d of %d buildings are out of reach of a police station. Crime grows there. Build a station beside a road near the one I marked." % [int(s["police_out"]), total], s["police_tile"] as Vector2i, "police_station"))
+	if int(s["fire_out"]) * 100 > total * 20 and total >= 10:
+		out.append(_item(Id.SAFETY, Severity.WARN, "%d of %d buildings are out of reach of a fire station. A fire there would burn freely." % [int(s["fire_out"]), total], s["fire_tile"] as Vector2i, "fire_station"))
+	var burning: int = int(s["burning"])
+	if burning > 0:
+		var engines: int = w.fires.engines(w)
+		out.append(_item(Id.SAFETY, Severity.URGENT, "%d building%s on fire right now, and we have %d fire engine%s. Build another fire station near the flames, or the fire will spread." % [burning, " is" if burning == 1 else "s are", engines, "" if engines == 1 else "s"], _first_fire_tile(w), "fire_station"))
+	elif w.fires.lost_total > 0 and w.fires.lost_total >= w.fires.saved_total:
+		out.append(_item(Id.SAFETY, Severity.INFO, "Fires have cost us %d buildings against %d saved. More engines and stations closer to the buildings would turn that round." % [w.fires.lost_total, w.fires.saved_total], NO_PLACE, "fire_station"))
+	var peak: float = float(s["crime_peak"])
 	if peak > 60.0:
-		out.append(_item(Id.SAFETY, Severity.WARN if peak < 80.0 else Severity.URGENT, "Crime is highest near the spot I marked, at %d out of 100. Police stations and fewer run-down blocks bring it down." % roundi(peak), peak_tile, "police_station"))
+		out.append(_item(Id.SAFETY, Severity.WARN if peak < 80.0 else Severity.URGENT, "Crime is highest near the spot I marked, at %d out of 100. Police stations and fewer run-down blocks bring it down." % roundi(peak), s["crime_tile"] as Vector2i, "police_station"))
 	if out.is_empty():
-		out.append(_item(Id.SAFETY, Severity.GOOD, "Police and fire stations cover %d%% of the city. The streets are quiet." % [100 - (int(police["count"]) * 100 / maxi(1, total))]))
+		out.append(_item(Id.SAFETY, Severity.GOOD, "Police and fire stations cover %d%% of the city. The streets are quiet." % [100 - int(s["police_out"]) * 100 / maxi(1, total)]))
 	return out
 
 
-static func _health(w: SimWorld) -> Array[Dictionary]:
+static func _first_fire_tile(w: SimWorld) -> Vector2i:
+	for f_v: Variant in w.fires.burning.values():
+		return (f_v as Dictionary)["origin"] as Vector2i
+	return NO_PLACE
+
+
+static func _health(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var pop: int = w.demand_model.pop_total
-	if pop < 150:
+	if pop < 60:
 		return out
-	var health: Dictionary = _uncovered_homes(w, w.coverage_health_layer)
-	var school: Dictionary = _uncovered_homes(w, w.coverage_education_layer)
-	var homes: int = int(health["total"])
-	if homes > 0 and int(health["count"]) * 100 > homes * 25:
-		out.append(_item(Id.HEALTH, Severity.WARN, "%d of %d homes are far from a clinic. Build one near the homes I marked." % [int(health["count"]), homes], health["tile"] as Vector2i, "health_clinic"))
-	if homes > 0 and int(school["count"]) * 100 > homes * 25:
-		out.append(_item(Id.HEALTH, Severity.WARN, "%d of %d homes have no school nearby, so the young leave school early. Build one near the homes I marked." % [int(school["count"]), homes], school["tile"] as Vector2i, "elementary_school"))
+	var homes: int = int(s["homes"])
+	var c: CivicsSystem = w.civics
+	if homes > 0 and int(s["health_out"]) * 100 > homes * 25:
+		out.append(_item(Id.HEALTH, Severity.WARN, "%d of %d homes are far from a clinic. Build one near the homes I marked." % [int(s["health_out"]), homes], s["health_tile"] as Vector2i, "health_clinic"))
+	if homes > 0 and int(s["school_out"]) * 100 > homes * 25:
+		out.append(_item(Id.HEALTH, Severity.WARN, "%d of %d homes have no school nearby, so the young leave school early. Build one near the homes I marked." % [int(s["school_out"]), homes], s["school_tile"] as Vector2i, "elementary_school"))
+	if c.health < 45.0:
+		out.append(_item(Id.HEALTH, Severity.WARN if c.health >= 30.0 else Severity.URGENT, "Public health is only %d out of 100, so people live to about %d. Clinics, a hospital, clean air and clean water all raise it." % [roundi(c.health), roundi(c.life_expectancy())], NO_PLACE, "hospital"))
+	if pop > 500 and c.education < 35.0:
+		out.append(_item(Id.HEALTH, Severity.INFO, "Schooling is %d out of 100. Educated people earn more and work in cleaner factories. A high school lifts it a lot." % roundi(c.education), NO_PLACE, "high_school"))
+	if c.dirty_water > 0.15:
+		out.append(_item(Id.HEALTH, Severity.WARN if c.dirty_water < 0.4 else Severity.URGENT, "%d%% of our tap water is dirty and it makes people ill. Build a water treatment plant, and keep factories away from the water you draw." % roundi(c.dirty_water * 100.0), NO_PLACE, "water_treatment"))
 	if out.is_empty():
-		out.append(_item(Id.HEALTH, Severity.GOOD, "Clinics and schools reach %d%% of the homes. People are healthy and learning." % [100 - int(health["count"]) * 100 / maxi(1, homes)]))
+		out.append(_item(Id.HEALTH, Severity.GOOD, "Clinics and schools reach %d%% of the homes. Health is %d out of 100 and schooling %d." % [100 - int(s["health_out"]) * 100 / maxi(1, homes), roundi(c.health), roundi(c.education)]))
 	return out
 
 
-static func _uncovered_homes(w: SimWorld, layer: GridLayer) -> Dictionary:
-	var res: Dictionary = {"count": 0, "total": 0, "tile": NO_PLACE}
-	for b_v: Variant in w.buildings.values():
-		var b: Dictionary = b_v as Dictionary
-		if int(b.get("zone_cat", 0)) != Zones.Category.RESIDENTIAL or bool(b.get("abandoned", false)):
-			continue
-		var o: Vector2i = b["origin"] as Vector2i
-		res["total"] = int(res["total"]) + 1
-		if layer.get_value(o.x, o.y) < COVERED:
-			res["count"] = int(res["count"]) + 1
-			if (res["tile"] as Vector2i) == NO_PLACE:
-				res["tile"] = o
-	return res
-
-
-static func _transport(w: SimWorld) -> Array[Dictionary]:
+static func _transport(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if w.buildings.is_empty():
 		return out
-	# The slowest commute and the busiest road.
-	var long_count: int = 0
-	var slow_sum: float = 0.0
-	var counted: int = 0
-	var slow_tile: Vector2i = NO_PLACE
-	var slow_val: float = 0.0
-	for b_v: Variant in w.buildings.values():
-		var b: Dictionary = b_v as Dictionary
-		if int(b.get("zone_cat", 0)) != Zones.Category.RESIDENTIAL:
-			continue
-		var m: float = float(b.get("last_commute_minutes", 0.0))
-		# Homes without any reachable job have an endless journey; they are counted under jobs, not here.
-		if m <= 0.0 or m == INF:
-			continue
-		counted += 1
-		slow_sum += m
-		if m > 25.0:
-			long_count += 1
-		if m > slow_val:
-			slow_val = m
-			slow_tile = b["origin"] as Vector2i
+	var counted: int = int(s["commuters"])
+	var slow_val: float = float(s["commute_worst"])
+	var avg: int = roundi(float(s["commute_sum"]) / float(maxi(1, counted)))
 	if counted > 0 and slow_val > 25.0:
-		out.append(_item(Id.TRANSPORT, Severity.WARN if slow_val < 45.0 else Severity.URGENT, "Commutes average %d minutes, and the home I marked takes %d. Add a road with more lanes between homes and jobs there." % [roundi(slow_sum / float(counted)), roundi(slow_val)], slow_tile, "road"))
+		out.append(_item(Id.TRANSPORT, Severity.WARN if slow_val < 45.0 else Severity.URGENT, "Commutes average %d minutes, and the home I marked takes %d. Add a road with more lanes between homes and jobs there." % [avg, roundi(slow_val)], s["commute_tile"] as Vector2i, "road"))
 	var rg: RoadGraph = w.road_graph
 	var jam_edge: int = -1
 	var jam_ratio: float = 0.0
@@ -197,60 +222,58 @@ static func _transport(w: SimWorld) -> Array[Dictionary]:
 	if tw > 40 and w.traffic.unemployed_workers * 100 > tw * 20:
 		out.append(_item(Id.TRANSPORT, Severity.WARN, "%d of %d workers cannot reach a job. Zone shops or industry near the homes, or join the roads." % [w.traffic.unemployed_workers, tw]))
 	if out.is_empty() and counted > 0:
-		out.append(_item(Id.TRANSPORT, Severity.GOOD, "Commutes average %d minutes and no road is jammed." % roundi(slow_sum / float(counted))))
+		out.append(_item(Id.TRANSPORT, Severity.GOOD, "Commutes average %d minutes and no road is jammed." % avg))
 	return out
 
 
-static func _utilities(w: SimWorld) -> Array[Dictionary]:
+static func _utilities(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var no_power: Dictionary = _first_where(w, func(b: Dictionary) -> bool: return not bool(b.get("has_power", true)))
-	var no_water: Dictionary = _first_where(w, func(b: Dictionary) -> bool: return int(b.get("density", 1)) >= 2 and not bool(b.get("has_water", true)))
-	if int(no_power["count"]) > 0:
-		out.append(_item(Id.UTILITIES, Severity.URGENT if int(no_power["count"]) > 5 else Severity.WARN, "%d buildings have no power, starting with the one I marked. Run a road to them from a power plant, or build a bigger plant." % int(no_power["count"]), no_power["tile"] as Vector2i, "gas_plant"))
-	if int(no_water["count"]) > 0:
-		out.append(_item(Id.UTILITIES, Severity.URGENT if int(no_water["count"]) > 5 else Severity.WARN, "%d tall buildings have no water, starting with the one I marked. Their pipes follow roads, so connect a water tower or pump." % int(no_water["count"]), no_water["tile"] as Vector2i, "water_tower"))
+	var np: int = int(s["no_power"])
+	var nw: int = int(s["no_water"])
+	if np > 0:
+		out.append(_item(Id.UTILITIES, Severity.URGENT if np > 5 else Severity.WARN, "%d buildings have no power, starting with the one I marked. Run a road to them from a power plant, or build a bigger plant." % np, s["no_power_tile"] as Vector2i, "gas_plant"))
+	if nw > 0:
+		out.append(_item(Id.UTILITIES, Severity.URGENT if nw > 5 else Severity.WARN, "%d tall buildings have no water, starting with the one I marked. Their pipes follow roads, so connect a water tower or pump." % nw, s["no_water_tile"] as Vector2i, "water_tower"))
 	var power: Dictionary = w.utilities.get_balance(w, "power_plant")
 	var water: Dictionary = w.utilities.get_balance(w, "water_source")
 	if int(power["supply"]) > 0 and int(power["use"]) > int(power["supply"]) * 85 / 100:
 		out.append(_item(Id.UTILITIES, Severity.WARN, "We use %d of the %d power we make. One more big building could cause blackouts. Build another plant." % [int(power["use"]), int(power["supply"])], NO_PLACE, "gas_plant"))
 	if int(water["supply"]) > 0 and int(water["use"]) > int(water["supply"]) * 85 / 100:
 		out.append(_item(Id.UTILITIES, Severity.WARN, "We use %d of the %d water we pump. Build another tower or pump before the city grows." % [int(water["use"]), int(water["supply"])], NO_PLACE, "water_tower"))
+	var c: CivicsSystem = w.civics
+	var pile_pct: int = roundi(c.garbage_stress * 100.0)
+	if c.garbage_stress > 0.25:
+		out.append(_item(Id.UTILITIES, Severity.WARN if c.garbage_stress < 0.6 else Severity.URGENT, "Rubbish is piling up: the streets are %d%% of the way to being buried. We make %d units a month and can take %d. Build a landfill or a recycling centre." % [pile_pct, roundi(c.garbage_made), roundi(c.garbage_capacity)], NO_PLACE, "recycling_center"))
+	elif w.demand_model.pop_total > 200 and c.garbage_capacity < c.garbage_made:
+		out.append(_item(Id.UTILITIES, Severity.INFO, "We make %d units of rubbish a month and can take only %d. The pile will grow. Build a landfill or recycling centre soon." % [roundi(c.garbage_made), roundi(c.garbage_capacity)], NO_PLACE, "landfill"))
 	if out.is_empty() and not w.buildings.is_empty():
-		out.append(_item(Id.UTILITIES, Severity.GOOD, "Power is %d of %d used and water %d of %d. Every building is connected." % [int(power["use"]), int(power["supply"]), int(water["use"]), int(water["supply"])]))
+		out.append(_item(Id.UTILITIES, Severity.GOOD, "Power is %d of %d used and water %d of %d. Every building is connected and the rubbish is collected." % [int(power["use"]), int(power["supply"]), int(water["use"]), int(water["supply"])]))
 	return out
 
 
-static func _environment(w: SimWorld) -> Array[Dictionary]:
+static func _environment(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var peak: float = 0.0
-	var peak_tile: Vector2i = NO_PLACE
-	var dirty_homes: int = 0
-	for b_v: Variant in w.buildings.values():
-		var b: Dictionary = b_v as Dictionary
-		var o: Vector2i = b["origin"] as Vector2i
-		var p: float = w.pollution_air_layer.get_value(o.x, o.y)
-		if int(b.get("zone_cat", 0)) == Zones.Category.RESIDENTIAL and p > 30.0:
-			dirty_homes += 1
-		if p > peak:
-			peak = p
-			peak_tile = o
+	var dirty_homes: int = int(s["dirty_homes"])
+	var peak: float = float(s["air_peak"])
 	if dirty_homes > 0:
-		out.append(_item(Id.ENVIRONMENT, Severity.WARN if dirty_homes < 15 else Severity.URGENT, "The air is dirty around %d homes, worst at the spot I marked (%d out of 100). Plant parks, and keep factories and coal plants away from homes." % [dirty_homes, roundi(peak)], peak_tile, "park"))
+		out.append(_item(Id.ENVIRONMENT, Severity.WARN if dirty_homes < 15 else Severity.URGENT, "The air is dirty around %d homes, worst at the spot I marked (%d out of 100). Plant parks, and keep factories and coal plants away from homes." % [dirty_homes, roundi(peak)], s["air_tile"] as Vector2i, "park"))
 	elif peak > 18.0:
-		out.append(_item(Id.ENVIRONMENT, Severity.INFO, "Air pollution is building up near the spot I marked. Parks and trees will keep it from reaching the homes." , peak_tile, "park"))
-	if w.park_tiles.is_empty() and w.demand_model.pop_total > 300:
+		out.append(_item(Id.ENVIRONMENT, Severity.INFO, "Air pollution is building up near the spot I marked. Parks and trees will keep it from reaching the homes.", s["air_tile"] as Vector2i, "park"))
+	if w.civics.dirty_water > 0.15:
+		out.append(_item(Id.ENVIRONMENT, Severity.WARN, "Factory waste is getting into the water: %d%% of the supply is polluted. Move heavy industry away from rivers and the shore, and add a treatment plant." % roundi(w.civics.dirty_water * 100.0), NO_PLACE, "water_treatment"))
+	if w.park_tiles.is_empty() and w.demand_model.pop_total > 120:
 		out.append(_item(Id.ENVIRONMENT, Severity.INFO, "There is not one park in a city of %d people. Parks lift land value and happiness around them." % w.demand_model.pop_total, NO_PLACE, "park"))
 	if out.is_empty() and not w.buildings.is_empty():
 		out.append(_item(Id.ENVIRONMENT, Severity.GOOD, "The air is clean. The dirtiest spot reads only %d out of 100." % roundi(peak)))
 	return out
 
 
-static func _planning(w: SimWorld) -> Array[Dictionary]:
+static func _planning(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var d: DemandModel = w.demand_model
-	var abandoned: Dictionary = _first_where(w, func(b: Dictionary) -> bool: return bool(b.get("abandoned", false)))
-	if int(abandoned["count"]) > 0:
-		out.append(_item(Id.PLANNING, Severity.WARN if int(abandoned["count"]) > 3 else Severity.INFO, "%d buildings are abandoned, the first at the spot I marked. Click it to see why, then fix that or bulldoze it." % int(abandoned["count"]), abandoned["tile"] as Vector2i, "bulldoze"))
+	var ab: int = int(s["abandoned"])
+	if ab > 0:
+		out.append(_item(Id.PLANNING, Severity.WARN if ab > 3 else Severity.INFO, "%d buildings are abandoned, the first at the spot I marked. Click it to see why, then fix that or bulldoze it." % ab, s["abandoned_tile"] as Vector2i, "bulldoze"))
 	var wants: PackedStringArray = PackedStringArray()
 	if d.bar_r > 0.35:
 		wants.append("homes")

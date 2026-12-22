@@ -1,0 +1,322 @@
+class_name TransitView
+extends Node3D
+## Draws public transport in the city: the route of each line, its stops with people waiting, and the vehicles that run along it.
+
+const ROUTE_LIFT_M: float = 0.55
+const MAX_VISIBLE_VEHICLES: int = 8
+const VEHICLE_KPH_VISUAL: Dictionary = {"bus": 22.0, "tram": 24.0, "metro": 40.0, "train": 55.0, "ferry": 18.0}
+
+var sim_world: SimWorld
+var _route_mi: MeshInstance3D
+var _stops_mi: MeshInstance3D
+var _vehicle_nodes: Array[Dictionary] = [] # {"node", "line", "offset", "length"}
+var _shared_mat: StandardMaterial3D
+var _built_revision: int = -1
+var _built_riders: float = -1.0
+var _rebuild_wait: float = 0.0
+var _time: float = 0.0
+var _routes: Dictionary = {} # line id -> {"pts": PackedVector3Array, "cum": PackedFloat32Array}
+
+
+func setup(p_world: SimWorld) -> void:
+	sim_world = p_world
+	_ensure_nodes()
+	_built_revision = -1
+	_rebuild()
+
+
+func _ensure_nodes() -> void:
+	if _shared_mat != null:
+		return
+	_shared_mat = StandardMaterial3D.new()
+	_shared_mat.vertex_color_use_as_albedo = true
+	_shared_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	_shared_mat.roughness = 0.8
+	_route_mi = MeshInstance3D.new()
+	_route_mi.name = "Routes"
+	_route_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_route_mi)
+	_stops_mi = MeshInstance3D.new()
+	_stops_mi.name = "Stops"
+	add_child(_stops_mi)
+
+
+func _process(delta: float) -> void:
+	if sim_world == null:
+		return
+	_time += delta
+	_rebuild_wait -= delta
+	if _rebuild_wait <= 0.0:
+		_rebuild_wait = 0.5
+		if sim_world.transit.revision() != _built_revision or absf(sim_world.transit.total_daily_riders - _built_riders) > 0.5:
+			_rebuild()
+	_move_vehicles()
+
+
+func _rebuild() -> void:
+	if sim_world == null:
+		return
+	_ensure_nodes()
+	_built_revision = sim_world.transit.revision()
+	_built_riders = sim_world.transit.total_daily_riders
+	for entry: Dictionary in _vehicle_nodes:
+		(entry["node"] as Node3D).queue_free()
+	_vehicle_nodes.clear()
+	_routes.clear()
+	var route_st: SurfaceTool = SurfaceTool.new()
+	route_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var stop_st: SurfaceTool = SurfaceTool.new()
+	stop_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var any_route: bool = false
+	var any_stop: bool = false
+	for line_v: Variant in sim_world.transit.lines.values():
+		var line: Dictionary = line_v as Dictionary
+		var mode: String = str(line["mode"])
+		var def: Dictionary = sim_world.transit.get_def(mode)
+		var col: Color = Color(str(def.get("color", "#ffffff")))
+		var pts: PackedVector3Array = _route_points(line)
+		if pts.size() < 2:
+			continue
+		var cum: PackedFloat32Array = PackedFloat32Array()
+		cum.resize(pts.size())
+		var total: float = 0.0
+		for i: int in range(pts.size()):
+			if i > 0:
+				total += pts[i].distance_to(pts[i - 1])
+			cum[i] = total
+		_routes[int(line["id"])] = {"pts": pts, "cum": cum}
+		_emit_ribbon(route_st, pts, mode, col, bool(line.get("broken", false)))
+		any_route = true
+		var stops: Array = line["stops"] as Array
+		var riders: Array = line["stop_riders"] as Array
+		for i: int in range(stops.size()):
+			var waiting: float = float(riders[i]) if i < riders.size() else 0.0
+			_emit_stop(stop_st, stops[i] as Vector2i, mode, col, waiting, i)
+			any_stop = true
+		_spawn_vehicles(line, mode, col, total)
+	if any_route:
+		route_st.generate_normals()
+		_route_mi.mesh = route_st.commit()
+		_route_mi.material_override = _shared_mat
+	else:
+		_route_mi.mesh = null
+	if any_stop:
+		stop_st.generate_normals()
+		_stops_mi.mesh = stop_st.commit()
+		_stops_mi.material_override = _shared_mat
+	else:
+		_stops_mi.mesh = null
+
+
+func _tile_y(t: Vector2i) -> float:
+	var raised: float = sim_world.road_graph.raised_y(t, sim_world.terrain)
+	if not is_nan(raised):
+		return raised
+	return maxf(sim_world.terrain.get_tile_height(t.x, t.y), sim_world.terrain.sea_level)
+
+
+func _route_points(line: Dictionary) -> PackedVector3Array:
+	var ts: float = sim_world.terrain.tile_size
+	var mode: String = str(line["mode"])
+	var pts: PackedVector3Array = PackedVector3Array()
+	for t_v: Variant in (line["path"] as Array):
+		var t: Vector2i = t_v as Vector2i
+		var y: float = _tile_y(t) + ROUTE_LIFT_M
+		if mode == "ferry":
+			y = sim_world.terrain.sea_level + 0.2
+		pts.append(Vector3((float(t.x) + 0.5) * ts, y, (float(t.y) + 0.5) * ts))
+	return _smooth(pts)
+
+
+## Rounds the corners of a tile-by-tile path so vehicles turn instead of snapping.
+func _smooth(pts: PackedVector3Array) -> PackedVector3Array:
+	if pts.size() < 3:
+		return pts
+	var out: PackedVector3Array = PackedVector3Array()
+	out.append(pts[0])
+	for i: int in range(1, pts.size() - 1):
+		var a: Vector3 = pts[i].lerp(pts[i - 1], 0.5)
+		var b: Vector3 = pts[i].lerp(pts[i + 1], 0.5)
+		var d_in: Vector3 = (pts[i] - pts[i - 1]).normalized()
+		var d_out: Vector3 = (pts[i + 1] - pts[i]).normalized()
+		if d_in.dot(d_out) > 0.99:
+			out.append(pts[i])
+			continue
+		for s: int in range(0, 5):
+			var f: float = float(s) / 4.0
+			out.append(a.lerp(pts[i], f).lerp(pts[i].lerp(b, f), f))
+	out.append(pts[pts.size() - 1])
+	return out
+
+
+func _emit_ribbon(st: SurfaceTool, pts: PackedVector3Array, mode: String, col: Color, broken: bool) -> void:
+	var half: float = 0.55 if mode == "bus" else (0.75 if mode == "tram" else 0.9)
+	if mode == "metro":
+		half = 0.6
+	if broken:
+		col = Color(0.8, 0.2, 0.2)
+	var dash: bool = mode == "metro" or mode == "ferry"
+	var run: float = 0.0
+	for i: int in range(1, pts.size()):
+		var a: Vector3 = pts[i - 1]
+		var b: Vector3 = pts[i]
+		var seg: float = a.distance_to(b)
+		if seg < 0.001:
+			continue
+		var along: Vector3 = (b - a) / seg
+		var side: Vector3 = Vector3(-along.z, 0.0, along.x)
+		var visible_seg: bool = not dash or int(run / 4.0) % 2 == 0
+		run += seg
+		if not visible_seg:
+			continue
+		var c: Color = col
+		if mode == "metro":
+			c = Color(col.r, col.g, col.b, 1.0).lerp(Color(0.1, 0.1, 0.12), 0.25)
+		_quad(st, a - side * half, a + side * half, b + side * half, b - side * half, c)
+		if mode == "tram" or mode == "train":
+			# Two rails along the route.
+			var rail: Color = Color(0.2, 0.2, 0.22)
+			var lift: Vector3 = Vector3(0.0, 0.05, 0.0)
+			for sgn: float in [-0.5, 0.5]:
+				_quad(st, a + side * (half * sgn - 0.1) + lift, a + side * (half * sgn + 0.1) + lift, b + side * (half * sgn + 0.1) + lift, b + side * (half * sgn - 0.1) + lift, rail)
+
+
+func _quad(st: SurfaceTool, p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, col: Color) -> void:
+	for p: Vector3 in [p0, p1, p2, p0, p2, p3]:
+		st.set_color(col)
+		st.add_vertex(p)
+
+
+func _box(st: SurfaceTool, center: Vector3, size: Vector3, col: Color) -> void:
+	var hx: float = size.x * 0.5
+	var hy: float = size.y * 0.5
+	var hz: float = size.z * 0.5
+	var p: Array[Vector3] = [
+		center + Vector3(-hx, -hy, -hz), center + Vector3(hx, -hy, -hz), center + Vector3(hx, -hy, hz), center + Vector3(-hx, -hy, hz),
+		center + Vector3(-hx, hy, -hz), center + Vector3(hx, hy, -hz), center + Vector3(hx, hy, hz), center + Vector3(-hx, hy, hz),
+	]
+	for face: Array in [[4, 5, 6, 7], [3, 2, 6, 7], [1, 0, 4, 5], [2, 1, 5, 6], [0, 3, 7, 4]]:
+		var shade: float = 1.0 if face[0] == 4 else 0.8
+		var c: Color = Color(col.r * shade, col.g * shade, col.b * shade)
+		for idx: int in [0, 1, 2, 0, 2, 3]:
+			st.set_color(c)
+			st.add_vertex(p[face[idx]])
+
+
+func _emit_stop(st: SurfaceTool, t: Vector2i, mode: String, col: Color, waiting_per_day: float, index: int) -> void:
+	var ts: float = sim_world.terrain.tile_size
+	var base: Vector3 = Vector3((float(t.x) + 0.5) * ts, _tile_y(t), (float(t.y) + 0.5) * ts)
+	var mask: int = sim_world.road_graph.get_neighbor_mask(t)
+	var runs_east: bool = (mask & 10) != 0 and (mask & 5) == 0
+	var flip: float = 1.0 if (t.x + t.y) % 2 == 0 else -1.0
+	var side: Vector3 = Vector3(0.0, 0.0, ts * 0.42 * flip) if runs_east else Vector3(ts * 0.42 * flip, 0.0, 0.0)
+	var concrete: Color = Color(0.74, 0.73, 0.70)
+	match mode:
+		"bus":
+			_box(st, base + side + Vector3(0, 0.2, 0), Vector3(2.6, 0.4, 1.6), concrete)
+			_box(st, base + side + Vector3(0, 2.6, 0), Vector3(2.8, 0.25, 1.8), col)
+			_box(st, base + side + Vector3(-1.2, 1.4, 0), Vector3(0.15, 2.4, 0.15), Color(0.3, 0.3, 0.32))
+			_box(st, base + side + Vector3(1.2, 1.4, 0), Vector3(0.15, 2.4, 0.15), Color(0.3, 0.3, 0.32))
+		"tram":
+			_box(st, base + side + Vector3(0, 0.25, 0), Vector3(5.0, 0.5, 1.8), concrete)
+			_box(st, base + side + Vector3(0, 2.9, 0), Vector3(5.2, 0.25, 2.0), col)
+			_box(st, base + side + Vector3(-2.3, 1.7, 0), Vector3(0.18, 2.6, 0.18), Color(0.3, 0.3, 0.32))
+			_box(st, base + side + Vector3(2.3, 1.7, 0), Vector3(0.18, 2.6, 0.18), Color(0.3, 0.3, 0.32))
+		"metro":
+			_box(st, base + Vector3(0, 1.2, 0), Vector3(ts * 0.7, 2.4, ts * 0.7), Color(0.34, 0.36, 0.42))
+			_box(st, base + Vector3(0, 2.6, 0), Vector3(ts * 0.78, 0.4, ts * 0.78), col)
+			_box(st, base + Vector3(0, 4.4, 0), Vector3(1.4, 2.4, 0.3), col.lightened(0.2))
+		"train":
+			_box(st, base + Vector3(0, 1.8, 0), Vector3(ts * 1.4, 3.6, ts * 0.8), Color(0.62, 0.55, 0.48))
+			_box(st, base + Vector3(0, 4.0, 0), Vector3(ts * 1.5, 0.8, ts * 0.95), col)
+			_box(st, base + Vector3(0, 0.3, ts * 0.65), Vector3(ts * 1.6, 0.6, 2.2), concrete)
+		"ferry":
+			_box(st, base + Vector3(0, 0.3, 0), Vector3(ts * 0.9, 0.5, ts * 0.9), Color(0.5, 0.38, 0.26))
+			_box(st, base + Vector3(0, 2.0, 0), Vector3(ts * 0.6, 2.4, ts * 0.6), Color(0.88, 0.86, 0.82))
+			_box(st, base + Vector3(0, 3.5, 0), Vector3(ts * 0.7, 0.5, ts * 0.7), col)
+	# People waiting: more riders a day, a longer queue.
+	var people: int = clampi(ceili(waiting_per_day / 40.0), 0, 10)
+	var coats: Array[Color] = [Color(0.8, 0.3, 0.25), Color(0.25, 0.45, 0.75), Color(0.9, 0.8, 0.3), Color(0.3, 0.6, 0.4), Color(0.6, 0.35, 0.65), Color(0.85, 0.85, 0.85)]
+	var along: Vector3 = Vector3(0.0, 0.0, 1.0) if side.x != 0.0 else Vector3(1.0, 0.0, 0.0)
+	var out: Vector3 = side.normalized() if side.length() > 0.0 else Vector3(0.0, 0.0, 1.0)
+	for k: int in range(people):
+		var spot: Vector3 = base + out * (ts * 0.42 + 1.9 + float(k / 5) * 1.0) + along * (-2.4 + float(k % 5) * 1.2)
+		var tint: Color = coats[(k + index) % coats.size()]
+		_box(st, spot + Vector3(0, 0.9, 0), Vector3(0.45, 1.5, 0.35), tint)
+		_box(st, spot + Vector3(0, 1.82, 0), Vector3(0.3, 0.3, 0.3), Color(0.85, 0.68, 0.55))
+
+
+func _spawn_vehicles(line: Dictionary, mode: String, col: Color, length: float) -> void:
+	if length < 4.0 or bool(line.get("broken", false)) or mode == "metro":
+		return
+	var count: int = mini(int(line["vehicles"]), MAX_VISIBLE_VEHICLES)
+	for i: int in range(count):
+		var node: Node3D = Node3D.new()
+		var st: SurfaceTool = SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_vehicle_body(st, mode, col)
+		st.generate_normals()
+		var mi: MeshInstance3D = MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.material_override = _shared_mat
+		node.add_child(mi)
+		add_child(node)
+		_vehicle_nodes.append({"node": node, "line": int(line["id"]), "offset": float(i) / float(count), "length": length, "mode": mode})
+
+
+func _vehicle_body(st: SurfaceTool, mode: String, col: Color) -> void:
+	var glass: Color = Color(0.2, 0.28, 0.34)
+	match mode:
+		"bus":
+			_box(st, Vector3(0, 1.7, 0), Vector3(2.4, 2.5, 9.0), col)
+			_box(st, Vector3(0, 2.1, 0), Vector3(2.5, 0.9, 8.0), glass)
+		"tram":
+			for k: int in range(2):
+				var z: float = -4.6 + float(k) * 9.4
+				_box(st, Vector3(0, 1.8, z), Vector3(2.4, 2.6, 9.0), col)
+				_box(st, Vector3(0, 2.2, z), Vector3(2.5, 0.9, 8.0), glass)
+		"train":
+			for k: int in range(4):
+				var z: float = -14.0 + float(k) * 9.6
+				_box(st, Vector3(0, 2.0, z), Vector3(2.8, 3.0, 9.2), col if k != 0 else col.darkened(0.1))
+				_box(st, Vector3(0, 2.4, z), Vector3(2.9, 1.0, 8.2), glass)
+		"ferry":
+			_box(st, Vector3(0, 0.9, 0), Vector3(4.0, 1.8, 14.0), Color(0.92, 0.92, 0.9))
+			_box(st, Vector3(0, 2.4, -1.0), Vector3(3.2, 1.4, 6.0), col)
+			_box(st, Vector3(0, 3.5, -1.0), Vector3(2.4, 0.8, 3.0), glass)
+
+
+func _move_vehicles() -> void:
+	for entry: Dictionary in _vehicle_nodes:
+		var route: Dictionary = _routes.get(int(entry["line"]), {}) as Dictionary
+		if route.is_empty():
+			continue
+		var pts: PackedVector3Array = route["pts"] as PackedVector3Array
+		var cum: PackedFloat32Array = route["cum"] as PackedFloat32Array
+		var length: float = float(entry["length"])
+		var speed: float = float(VEHICLE_KPH_VISUAL.get(str(entry["mode"]), 20.0)) / 3.6
+		var travelled: float = fposmod(_time * speed + float(entry["offset"]) * length * 2.0, length * 2.0)
+		var forward: bool = travelled <= length
+		var s: float = travelled if forward else length * 2.0 - travelled
+		var idx: int = _find_segment(cum, s)
+		var a: Vector3 = pts[idx]
+		var b: Vector3 = pts[idx + 1]
+		var seg_len: float = maxf(0.001, cum[idx + 1] - cum[idx])
+		var pos: Vector3 = a.lerp(b, clampf((s - cum[idx]) / seg_len, 0.0, 1.0))
+		var dir: Vector3 = (b - a).normalized() * (1.0 if forward else -1.0)
+		var node: Node3D = entry["node"] as Node3D
+		node.position = pos + Vector3(0.0, 0.1, 0.0)
+		if dir.length_squared() > 0.0001:
+			node.rotation.y = atan2(dir.x, dir.z)
+
+
+func _find_segment(cum: PackedFloat32Array, s: float) -> int:
+	var lo: int = 0
+	var hi: int = cum.size() - 2
+	while lo < hi:
+		var mid: int = (lo + hi + 1) >> 1
+		if cum[mid] <= s:
+			lo = mid
+		else:
+			hi = mid - 1
+	return clampi(lo, 0, cum.size() - 2)

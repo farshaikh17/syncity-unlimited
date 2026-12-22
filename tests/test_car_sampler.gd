@@ -16,7 +16,8 @@ static func _test_trip_sampling_ratio(assert_fn: Callable) -> void:
 	]
 	var sampler: CarSampler = CarSampler.new()
 	sampler.setup(world)
-	assert_fn.call(sampler.get_car_count() == 10, "200 trips spawns 10 visual cars (1 per 20)")
+	var per_car: int = int((world.tuning["traffic"] as Dictionary)["cars_per_trips"])
+	assert_fn.call(sampler.get_car_count() == 200 / per_car, "200 trips are shown by one car per %d (%d cars)" % [per_car, sampler.get_car_count()])
 	sampler.free()
 
 

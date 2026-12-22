@@ -4,6 +4,7 @@ extends RefCounted
 
 
 static func run(assert_fn: Callable) -> void:
+	run_new_topics(assert_fn)
 	var empty: SimWorld = SimWorld.new(42)
 	var advice: Array[Dictionary] = Advisors.advise(empty)
 	assert_fn.call(Advisors.mood_of(advice, Advisors.Id.PLANNING) == Advisors.Severity.INFO, "On empty land the planner tells the player how to begin")
@@ -47,3 +48,29 @@ static func run(assert_fn: Callable) -> void:
 
 	assert_fn.call(AdvisorPanel.toolbar_card("police_station").size() == 2, "A tool name finds its build-menu card")
 	assert_fn.call(AdvisorPanel.toolbar_card("nonsense").is_empty(), "An unknown tool finds no card")
+
+
+static func run_new_topics(assert_fn: Callable) -> void:
+	var w: SimWorld = ShowcaseBuilder.build_showcase_world()
+	w.civics.garbage_stress = 0.7
+	w.civics.dirty_water = 0.3
+	w.civics.health = 30.0
+	var all_text: String = ""
+	for a: Dictionary in Advisors.advise(w):
+		all_text += str(a["text"]) + "\n"
+	assert_fn.call(all_text.contains("Rubbish is piling up"), "The utilities advisor reports rubbish that is piling up")
+	assert_fn.call(all_text.contains("tap water is dirty"), "The health advisor reports dirty tap water with the real share")
+	assert_fn.call(all_text.contains("Public health is only 30"), "The health advisor quotes public health")
+	var victim: Dictionary = w.buildings.values()[0] as Dictionary
+	w.fires.ignite(w, int(victim["id"]))
+	var fire_text: String = ""
+	for a: Dictionary in Advisors.advise(w):
+		if int(a["advisor"]) == Advisors.Id.SAFETY:
+			fire_text += str(a["text"])
+	assert_fn.call(fire_text.contains("on fire right now"), "The safety advisor reports a fire that is burning")
+	var t0: int = Time.get_ticks_usec()
+	for i: int in range(20):
+		Advisors.advise(w)
+	var each_ms: float = float(Time.get_ticks_usec() - t0) / 20000.0
+	print("  [PERF] advisors: %.2f ms per call with %d buildings" % [each_ms, w.buildings.size()])
+	assert_fn.call(each_ms < 15.0, "Asking all advisors takes under 15 ms (%.2f ms)" % each_ms)

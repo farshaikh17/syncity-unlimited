@@ -92,9 +92,12 @@ func rebuild() -> void:
 		var r_type: String = sim_world.road_graph.get_road_type(t)
 		var mask: int = sim_world.road_graph.get_neighbor_mask(t)
 		var deg: int = _popcount(mask)
-		var is_bridge: bool = sim_world.terrain.is_water_tile(t.x, t.y)
+		if sim_world.road_graph.get_level(t) == RoadGraph.LEVEL_TUNNEL:
+			continue
+		var raised: float = sim_world.road_graph.raised_y(t, sim_world.terrain)
+		var is_bridge: bool = not is_nan(raised)
 		var c: Vector3 = sim_world.terrain.tile_to_world(t.x, t.y)
-		var gy: float = (sea + 2.8) if is_bridge else maxf(c.y, sea) + 0.14
+		var gy: float = raised if is_bridge else maxf(c.y, sea) + 0.14
 		var base: Vector3 = Vector3(c.x, gy, c.z)
 		var horiz: bool = ((mask & 10) != 0) and ((mask & 5) == 0)
 		var road_yaw: float = 0.0 if horiz else PI * 0.5

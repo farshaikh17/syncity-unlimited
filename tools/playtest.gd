@@ -31,6 +31,9 @@ func _init() -> void:
 		_manage()
 		if month % 12 == 0:
 			_print_row(str(month / 12))
+	_print_lots()
+	if OS.get_environment("SAVE_TO") != "":
+		SaveLoad.save_to_file(world, OS.get_environment("SAVE_TO"))
 	quit(0)
 
 
@@ -44,13 +47,18 @@ func _manage() -> void:
 	var water: Dictionary = utilities.get_balance(world, "water_source")
 	if float(water["use"]) > float(water["supply"]) * 0.8 and _place_in_service_block("water_tower"):
 		return
+	if world.funds > 25000 and world.neighbours.connected.size() < 1 + int(world.funds > 90000):
+		var edge: Vector2i = Vector2i(0, ORIGIN.y) if world.neighbours.connected.is_empty() else Vector2i(ORIGIN.x, 0)
+		if world.command_bus.place_road(ORIGIN, edge, "road"):
+			return
 	if world.budget.last_net > 150:
-		for id: String in ["park", "police_station", "fire_station", "elementary_school", "health_clinic"]:
-			var wanted: int = 1 + world.demand_model.pop_total / (400 if id == "park" else 1500)
-			if int(built.get(id, 0)) < wanted and _place_service_near_homes(id):
+		if world.civics.garbage_stress > 0.15 and _place_far("landfill"):
+			return
+		for id: String in _services_wanted():
+			if _place_service_near_homes(id):
 				built[id] = int(built.get(id, 0)) + 1
 				return
-	if world.funds < 4000 or blocks >= 60:
+	if world.funds < 4000 or blocks >= 84:
 		return
 	var demand: DemandModel = world.demand_model
 	var best: float = maxf(demand.bar_r, maxf(demand.bar_c, demand.bar_i))
@@ -67,6 +75,30 @@ func _manage() -> void:
 	elif best == demand.bar_c:
 		category = "COMMERCIAL"
 	_add_block(int(Zones.Type["%s_%s" % [category, density]]), category == "INDUSTRIAL")
+
+
+## What people are missing most: schools and clinics where few are reached, a park and safety per so many people.
+func _services_wanted() -> Array[String]:
+	var out: Array[String] = []
+	var pop: int = world.demand_model.pop_total
+	var cover: Dictionary = world.civics.cover
+	if float(cover["education"]) < 0.6:
+		out.append("elementary_school")
+	if float(cover["health"]) < 0.6:
+		out.append("health_clinic")
+	for pair: Array in [["park", 120], ["police_station", 500], ["fire_station", 500], ["plaza", 500], ["library", 1200], ["high_school", 2000], ["hospital", 4000]]:
+		if int(built.get(pair[0], 0)) < 1 + pop / int(pair[1]):
+			out.append(str(pair[0]))
+	return out
+
+
+## Rubbish goes to the empty east side, away from everyone.
+func _place_far(id: String) -> bool:
+	var o: Vector2i = Vector2i(world.width - 8, 4 + int(built.get(id, 0)) * 5)
+	if not world.command_bus.place_service(o, id):
+		return false
+	built[id] = int(built.get(id, 0)) + 1
+	return true
 
 
 var _next_col: Array[int] = [0, 0]
@@ -102,7 +134,7 @@ func _place_service_near_homes(id: String) -> bool:
 			var o: Vector2i = ORIGIN + Vector2i((col + 1) * BLOCK_W - 2, row * BLOCK_H + 1)
 			var o2: Vector2i = o + Vector2i(0, 2)
 			var key: Vector2i = Vector2i(col, row)
-			if (col + row * 2 + id.length()) % 3 == 0 and not _used.has(key) and world.road_graph.has_road(o + Vector2i(0, -1)):
+			if not _used.has(key) and world.road_graph.has_road(o + Vector2i(0, -1)):
 				if world.command_bus.place_service(o, id) or world.command_bus.place_service(o2, id):
 					_used[key] = true
 					return true
@@ -126,3 +158,27 @@ func _print_row(label: String) -> void:
 		label, d.pop_total, d.jobs_c + d.jobs_i, d.bar_r, d.bar_c, d.bar_i, world.funds, world.budget.last_net,
 		int(power["use"]), int(power["supply"]), int(water["use"]), int(water["supply"]),
 		abandoned, world.buildings.size(), world.milestones.current_name, ("%d%% " % roundi(100.0 * float(world.traffic.unemployed_workers) / maxf(1.0, float(world.traffic.total_workers)))) + (str(problems) if not problems.is_empty() else "None")])
+
+
+## Why plots are still empty at the end, and how large the buildings got.
+func _print_lots() -> void:
+	var stats: Dictionary = {}
+	var sizes: Dictionary = {}
+	for l_v: Variant in world.lot_subdivider.lots.values():
+		var l: Dictionary = l_v as Dictionary
+		var o: Vector2i = l["origin"] as Vector2i
+		var bid: int = int(l["building_id"])
+		var why: String = "built"
+		if bid < 0:
+			why = "no power" if not world.lot_has_power(o) else ("no water" if not world.lot_has_water(o) else "value %d" % (int(world.desirability_r_layer.get_value(o.x, o.y)) / 20 * 20))
+		else:
+			var b: Dictionary = world.buildings[bid] as Dictionary
+			sizes["stage %d" % int(b["stage"])] = int(sizes.get("stage %d" % int(b["stage"]), 0)) + 1
+			sizes[str(b["kind"])] = int(sizes.get(str(b["kind"]), 0)) + 1
+		var key: String = "%s %s" % [Zones.Type.keys()[int(l["zone_type"])], why]
+		stats[key] = int(stats.get(key, 0)) + 1
+	sizes.sort()
+	stats.sort()
+	print("Buildings: ", sizes, "\nPlots: ", stats)
+	print("Limits: ", world.demand_model.limits, " held back: ", world.demand_model.held_back, " wishes: ", world.demand_model.demand_by_kind)
+	print("Education %d, health %d, rating %d, blocks %d" % [world.civics.education, world.civics.health, world.civics.rating, blocks])

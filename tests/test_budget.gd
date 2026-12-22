@@ -15,14 +15,14 @@ static func _test_known_buildings_budget(assert_fn: Callable) -> void:
 	world.command_bus.place_service(Vector2i(2, 7), "wind_turbine") # upkeep 30
 	world.command_bus.zone_area(Rect2i(2, 5, 4, 2), Zones.Type.RESIDENTIAL_LOW)
 	var lot: Dictionary = world.lot_subdivider.get_lot_at(2, 5)
-	var def_r: Dictionary = world.building_registry.get_def("res_l_t1_2x2") # 48 residents
+	var def_r: Dictionary = world.building_registry.get_def("res_l_t1_2x2") # 4 people on 4 tiles of land
 	world.spawn_building(int(lot["id"]), def_r)
 	world.command_bus.set_tax_rate(Zones.Category.RESIDENTIAL, 1, 10.0)
 
 	var before_funds: int = world.funds
 	var res: Dictionary = world.budget.step_month(world)
 	# 48 residents * 8.0 tier_rate * 0.10 = 38; upkeep = 4 + 30 = 34; net = +4
-	assert_fn.call(int(res["income"]) == 38, "Tax income for 48 R-T1 residents at 10% is 38")
+	assert_fn.call(int(res["income"]) == 38, "Tax income for one family house at 10% is 38")
 	assert_fn.call(int(res["road_upkeep"]) == 4, "4 street tiles upkeep is 4")
 	assert_fn.call(int(res["utility_upkeep"]) == 30, "Wind turbine upkeep is 30")
 	assert_fn.call(int(res["net"]) == 4 and world.funds == before_funds + 4, "Monthly net cash flow updates funds accurately")

@@ -1,0 +1,127 @@
+class_name RoadShapes
+extends RefCounted
+## Turns a road gesture into the chain of tiles it covers: straight lines, quarter-turn curves, free-angle lines and roundabout rings.
+## Every chain is joined edge to edge (no diagonal gaps), listed in drawing order, and has no repeats.
+
+enum Shape { STRAIGHT, CURVE, CURVE_FLIP, FREE }
+
+const SHAPE_NAMES: Array[String] = ["straight", "curve", "curve_flip", "free"]
+
+
+static func shape_from_name(shape_name: String) -> Shape:
+	var idx: int = SHAPE_NAMES.find(shape_name)
+	return (idx as Shape) if idx >= 0 else Shape.STRAIGHT
+
+
+static func tiles_for(shape: Shape, a: Vector2i, b: Vector2i, bounds: Rect2i) -> Array[Vector2i]:
+	match shape:
+		Shape.CURVE:
+			return curve(a, b, false, bounds)
+		Shape.CURVE_FLIP:
+			return curve(a, b, true, bounds)
+		Shape.FREE:
+			return free_line(a, b, bounds)
+	return TilePicking.axis_line_to_tiles(a, b, bounds)
+
+
+## A quarter-turn: leaves a along its longer side and arrives at b along the other, or the opposite way round when flipped.
+static func curve(a: Vector2i, b: Vector2i, flip: bool, bounds: Rect2i) -> Array[Vector2i]:
+	if a.x == b.x or a.y == b.y:
+		return TilePicking.axis_line_to_tiles(a, b, bounds)
+	var long_x: bool = absi(b.x - a.x) >= absi(b.y - a.y)
+	var corner: Vector2i = Vector2i(b.x, a.y) if long_x != flip else Vector2i(a.x, b.y)
+	return bezier(a, corner, b, bounds)
+
+
+## A straight line at any angle, laid as the smallest staircase of joined tiles.
+static func free_line(a: Vector2i, b: Vector2i, bounds: Rect2i) -> Array[Vector2i]:
+	var mid: Vector2 = (Vector2(a) + Vector2(b)) * 0.5
+	return _chain(_sample_quadratic(Vector2(a), mid, Vector2(b)), bounds)
+
+
+static func bezier(a: Vector2i, control: Vector2i, b: Vector2i, bounds: Rect2i) -> Array[Vector2i]:
+	return _chain(_sample_quadratic(Vector2(a), Vector2(control), Vector2(b)), bounds)
+
+
+## Tiles of a ring around a centre, in clockwise order on the map (traffic keeps left here, so a roundabout turns clockwise).
+static func ring(center: Vector2i, radius: int, bounds: Rect2i) -> Array[Vector2i]:
+	var r: float = float(maxi(2, radius))
+	var points: Array[Vector2] = []
+	var steps: int = int(ceil(TAU * r * 3.0))
+	for i: int in range(steps + 1):
+		var ang: float = TAU * float(i) / float(steps)
+		points.append(Vector2(center) + Vector2(cos(ang), sin(ang)) * r)
+	var out: Array[Vector2i] = _chain(points, Rect2i(-100000, -100000, 200000, 200000))
+	# The first and last tile of a full turn are the same place.
+	while out.size() > 1 and out[out.size() - 1] == out[0]:
+		out.remove_at(out.size() - 1)
+	if out.size() > 2 and absi(out[out.size() - 1].x - out[0].x) + absi(out[out.size() - 1].y - out[0].y) != 1:
+		var gap: Vector2i = out[out.size() - 1]
+		var fill: Vector2i = Vector2i(out[0].x, gap.y)
+		if not out.has(fill):
+			out.append(fill)
+	for t: Vector2i in out:
+		if not bounds.has_point(t):
+			return []
+	return out
+
+
+static func _sample_quadratic(p0: Vector2, p1: Vector2, p2: Vector2) -> Array[Vector2]:
+	var length: float = p0.distance_to(p1) + p1.distance_to(p2)
+	var steps: int = maxi(2, int(ceil(length * 4.0)))
+	var out: Array[Vector2] = []
+	for i: int in range(steps + 1):
+		var t: float = float(i) / float(steps)
+		var u: float = 1.0 - t
+		out.append(p0 * (u * u) + p1 * (2.0 * u * t) + p2 * (t * t))
+	return out
+
+
+## Rounds points to tiles and joins them with a corner tile wherever two consecutive tiles touch only diagonally.
+static func _chain(points: Array[Vector2], bounds: Rect2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var seen: Dictionary = {}
+	var prev_pt: Vector2 = Vector2.ZERO
+	for p: Vector2 in points:
+		var t: Vector2i = Vector2i(roundi(p.x), roundi(p.y))
+		if not out.is_empty():
+			var last: Vector2i = out[out.size() - 1]
+			if t == last:
+				prev_pt = p
+				continue
+			var step: Vector2i = t - last
+			if absi(step.x) + absi(step.y) > 1:
+				# Pick the corner nearer to where the curve really passes.
+				var c1: Vector2i = Vector2i(t.x, last.y)
+				var c2: Vector2i = Vector2i(last.x, t.y)
+				var corner: Vector2i = c1 if Vector2(c1).distance_squared_to(p) <= Vector2(c2).distance_squared_to(p) else c2
+				if absi(step.x) > 1 or absi(step.y) > 1:
+					# A fast-moving sample: walk it tile by tile instead.
+					for w: Vector2i in _walk(last, t):
+						_push(out, seen, w, bounds)
+					prev_pt = p
+					continue
+				_push(out, seen, corner, bounds)
+		_push(out, seen, t, bounds)
+		prev_pt = p
+	return out
+
+
+static func _walk(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var cur: Vector2i = from
+	while cur != to:
+		var d: Vector2i = to - cur
+		if absi(d.x) >= absi(d.y):
+			cur.x += signi(d.x)
+		else:
+			cur.y += signi(d.y)
+		out.append(cur)
+	return out
+
+
+static func _push(out: Array[Vector2i], seen: Dictionary, t: Vector2i, bounds: Rect2i) -> void:
+	if not bounds.has_point(t) or seen.has(t):
+		return
+	seen[t] = true
+	out.append(t)
