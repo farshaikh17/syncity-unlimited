@@ -142,6 +142,13 @@ func player_cities() -> int:
 func record_city(plot_id: int, city_name: String, pop: int, skyline: PackedFloat32Array, save_path: String) -> void:
 	if plot_id < 0 or plot_id >= plots.size():
 		return
+	# A city lives on exactly one plot: a stale record of the same save elsewhere goes back to being a town.
+	for i: int in range(plots.size()):
+		var other: Dictionary = plots[i]
+		if i != plot_id and str(other["status"]) == "player" and str(other.get("save", "")) == save_path:
+			other["status"] = "town"
+			other["save"] = ""
+			other["name"] = "Plot %d" % i
 	var p: Dictionary = plots[plot_id]
 	p["status"] = "player"
 	p["name"] = city_name

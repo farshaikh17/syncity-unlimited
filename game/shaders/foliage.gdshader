@@ -4,6 +4,7 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 uniform float wind_strength = 0.16;
 global uniform float weather_snow;
 global uniform float season_autumn;
+global uniform float season_bare;
 
 varying float v_height;
 varying float v_tint;
@@ -29,6 +30,9 @@ void fragment() {
 	fall = mix(vec3(0.62, 0.50, 0.08), fall, step(0.3, v_tint));
 	col = mix(col, fall * (0.8 + 0.4 * v_height), season_autumn * leafy * 0.95);
 	col = mix(col, vec3(0.80, 0.84, 0.90), weather_snow * 0.55 * v_height);
+	if (leafy > 0.5 && season_bare > 0.02 && season_bare * 1.15 > v_tint + 0.1 * v_height) {
+		discard;
+	}
 	ALBEDO = clamp(col, vec3(0.0), vec3(1.0));
 	// Leaves scatter light, so bend the hard facet normals toward the sky for a softer, brighter crown.
 	vec3 up_v = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
