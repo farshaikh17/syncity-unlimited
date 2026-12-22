@@ -29,6 +29,8 @@ var sim_world: SimWorld
 @onready var main_menu: MainMenu = $MainMenu
 
 var pedestrian_view: PedestrianView
+var transit_view: TransitView
+var transit_panel: TransitPanel
 var ambient_view: AmbientView
 var fire_view: FireView
 var graphics: GraphicsApplier
@@ -109,6 +111,8 @@ func _set_playing(on: bool) -> void:
 		budget_panel.visible = true
 		building_info_panel.visible = true
 		camera_rig.idle_spin = 0.0
+	if transit_panel != null:
+		transit_panel.visible = on
 	camera_rig.input_enabled = on
 	tool_controller.set_process_unhandled_input(on)
 
@@ -204,6 +208,11 @@ func bind_world(p_world: SimWorld) -> void:
 		pedestrian_view.name = "PedestrianView"
 		add_child(pedestrian_view)
 	pedestrian_view.setup(sim_world)
+	if transit_view == null:
+		transit_view = TransitView.new()
+		transit_view.name = "TransitView"
+		add_child(transit_view)
+	transit_view.setup(sim_world)
 	if ambient_view == null:
 		ambient_view = AmbientView.new()
 		ambient_view.name = "AmbientView"
@@ -236,6 +245,12 @@ func bind_world(p_world: SimWorld) -> void:
 	toolbar.setup(tool_controller, utility_view)
 	top_bar.setup(sim_world)
 	budget_panel.setup(sim_world)
+	if transit_panel == null:
+		transit_panel = TransitPanel.new()
+		transit_panel.name = "TransitPanel"
+		add_child(transit_panel)
+		toolbar.lines_panel_requested.connect(func() -> void: transit_panel.toggle_visible())
+	transit_panel.setup(sim_world)
 	guide.setup(sim_world, settings.show_guide)
 	notices.setup(sim_world)
 	tool_hint.setup(tool_controller)
