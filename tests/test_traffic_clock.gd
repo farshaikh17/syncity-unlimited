@@ -24,6 +24,7 @@ static func run(assert_fn: Callable) -> void:
 	test_junctions(assert_fn)
 	test_overpass(assert_fn)
 	test_vehicle_panel(assert_fn)
+	test_interchange(assert_fn)
 	assert_fn.call(LandmarkBuilder.get_mesh("seaport", Vector2i(5, 4), 8.0).surface_get_array_len(0) > fallback * 2, "The seaport has its own model")
 
 
@@ -132,3 +133,30 @@ static func test_vehicle_panel(assert_fn: Callable) -> void:
 	assert_fn.call(str(again["title"]) == str(car["title"]), "The same car always has the same driver")
 	var truck: Dictionary = VehiclePanel.describe(world, {"tiles": tiles, "body": VehicleModels.Body.TRUCK, "seed": 1, "key": 2})
 	assert_fn.call(str(truck["title"]) == "Delivery truck", "A truck is a delivery truck")
+
+
+static func test_interchange(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(5, 48, 48)
+	world.terrain.heights.fill(2.0)
+	world.funds = 1000000
+	world.milestones.enforce_unlocks = false
+	var rg: RoadGraph = world.road_graph
+	world.command_bus.place_road(Vector2i(24, 6), Vector2i(24, 40), "road")
+	var c: Vector2i = Vector2i(24, 22)
+	var info: Dictionary = RoadBuilder.check_interchange(world, c, 0)
+	assert_fn.call(bool(info["ok"]) and int(info["cost"]) > 0, "A diamond interchange fits over a straight road (%s)" % str(info["reason"]))
+	assert_fn.call(not bool(RoadBuilder.check_interchange(world, Vector2i(10, 10), 0)["ok"]), "No interchange where there is no road")
+	var before: int = world.funds
+	assert_fn.call(world.command_bus.place_interchange(c, 0), "The interchange can be built")
+	assert_fn.call(world.funds == before - int(info["cost"]), "It costs what the preview said")
+	var west: Vector2i = Vector2i(20, 22)
+	var east: Vector2i = Vector2i(28, 22)
+	assert_fn.call(rg.has_road(west) and rg.get_road_type(west) == "highway" and rg.get_level(c + Vector2i(2, 0)) == RoadGraph.LEVEL_RAMP, "A highway with a ramp runs across")
+	assert_fn.call(not (rg.find_shortest_path(west, east).get("tiles", []) as Array).has(c), "Highway traffic passes over the road, not through it")
+	var onto: Dictionary = rg.find_shortest_path(Vector2i(24, 14), east)
+	assert_fn.call(bool(onto.get("reachable", false)) and (onto["tiles"] as Array).size() > 0, "Cars can go from the road up the slip road onto the highway")
+	var off: Dictionary = rg.find_shortest_path(west, Vector2i(24, 30))
+	assert_fn.call(bool(off.get("reachable", false)), "Cars can come off the highway onto the road")
+	var rebuilt: int = rg.edges.size()
+	rg.rebuild_graph()
+	assert_fn.call(rg.edges.size() == rebuilt, "The interchange gives the same network as a full rebuild")
