@@ -30,6 +30,8 @@ var last_commute_net: int = 0
 var scenarios_won_total: int = 0
 var region_cities: int = 1
 var resources: ResourceSystem
+## Crossings from the neighbouring plots that were already laid (once each), so a road the player removes stays removed.
+var border_stubs: Dictionary = {}
 ## True when the land was cut from the region's one landscape (cities made before that keep their own land).
 var land_from_region: bool = false
 ## kind -> price factor from the neighbouring plots: partners without the resource pay more.
@@ -181,7 +183,7 @@ func stat(world: SimWorld, name: String) -> float:
 func to_dict() -> Dictionary:
 	return {
 		"founded": founded, "terrain_edits": terrain_edits, "districts": districts.to_dict(), "weather": weather.to_dict(),
-		"disasters": disasters.to_dict(), "resources": resources.to_dict(), "land_from_region": land_from_region, "region_demand": region_demand.duplicate(), "forest": forest.to_bytes(), "forest_count": forest_count,
+		"disasters": disasters.to_dict(), "resources": resources.to_dict(), "land_from_region": land_from_region, "border_stubs": border_stubs.duplicate(), "region_demand": region_demand.duplicate(), "forest": forest.to_bytes(), "forest_count": forest_count,
 		"scenario": {"id": scenario.active_id, "status": scenario.status, "start": scenario.start_month, "progress": scenario.progress.duplicate()},
 		"scenario_def": scenario_def.duplicate(true), "achievements": achievements.unlocked.duplicate(),
 		"region_seed": region_seed, "plot_id": plot_id, "region_bonus": region_bonus,
@@ -197,6 +199,7 @@ func from_dict(d: Dictionary) -> void:
 	disasters.from_dict(d.get("disasters", {}) as Dictionary)
 	resources.from_dict(d.get("resources", {}) as Dictionary)
 	land_from_region = bool(d.get("land_from_region", false))
+	border_stubs = (d.get("border_stubs", {}) as Dictionary).duplicate()
 	region_demand = (d.get("region_demand", {}) as Dictionary).duplicate()
 	var fb: Variant = d.get("forest")
 	if fb is PackedByteArray:

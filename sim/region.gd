@@ -150,6 +150,111 @@ func resource_demand(plot_id: int) -> Dictionary:
 	return out
 
 
+## Where roads, power lines and pipes reach the edge of a city map, as tiles of the one landscape of the region. The plot next
+## door gets the same crossings at the same spot (apply_ports), so a road that leaves one city arrives in the next.
+func collect_ports(world: SimWorld, plot_id: int) -> Dictionary:
+	var origin: Vector2i = plot_origin(plot_id)
+	var layers: Dictionary = {
+		"road": world.road_graph.tile_layer,
+		"power": world.utilities.power_lines,
+		"water": world.utilities.water_pipes,
+	}
+	var out: Dictionary = {}
+	for kind: String in layers.keys():
+		var layer: GridLayer = layers[kind] as GridLayer
+		var tiles: Array[Vector2i] = []
+		for x: int in range(world.width):
+			for y: int in [0, world.height - 1]:
+				if layer.get_value(x, y) > 0.0:
+					tiles.append(origin + Vector2i(x, y))
+		for y: int in range(1, world.height - 1):
+			for x: int in [0, world.width - 1]:
+				if layer.get_value(x, y) > 0.0:
+					tiles.append(origin + Vector2i(x, y))
+		out[kind] = tiles
+	return out
+
+
+func set_ports(plot_id: int, ports: Dictionary) -> void:
+	if plot_id >= 0 and plot_id < plots.size():
+		plots[plot_id]["ports"] = ports
+
+
+## Crossings the neighbours of a plot reach across the border into it: kind -> local tiles on this plot's edge.
+func ports_into(plot_id: int) -> Dictionary:
+	var out: Dictionary = {"road": [], "power": [], "water": []}
+	var origin: Vector2i = plot_origin(plot_id)
+	var dims: Vector2i = plot_dims(plot_id)
+	var mine: Rect2i = Rect2i(origin, dims)
+	for nb: Dictionary in neighbours_of(plot_id):
+		var other: int = int(nb["id"])
+		var ports: Dictionary = plots[other].get("ports", {}) as Dictionary
+		var theirs: Rect2i = Rect2i(plot_origin(other), plot_dims(other))
+		for kind: String in ["road", "power", "water"]:
+			for g_v: Variant in (ports.get(kind, []) as Array):
+				var g: Vector2i = g_v as Vector2i
+				if not theirs.has_point(g):
+					continue
+				for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var t: Vector2i = g + d
+					if mine.has_point(t) and not theirs.has_point(t):
+						(out[kind] as Array).append(t - origin)
+	return out
+
+
+## Lays the crossings that neighbours reach into a city map: a short stub of road, power line or pipe at the very same spot. It is
+## a gift (no cost), done once per crossing, and never over water or something already built. Returns how many were laid.
+func apply_ports(world: SimWorld, plot_id: int) -> int:
+	var laid: int = 0
+	var into: Dictionary = ports_into(plot_id)
+	var funds_before: int = world.funds
+	var founded_before: bool = world.wide.founded
+	for kind: String in into.keys():
+		for t_v: Variant in (into[kind] as Array):
+			var t: Vector2i = t_v as Vector2i
+			var key: String = "%s:%d:%d" % [kind, t.x, t.y]
+			if world.wide.border_stubs.has(key):
+				continue
+			world.wide.border_stubs[key] = true
+			if world.terrain.is_water_tile(t.x, t.y) or world.tile_to_building[t.y * world.width + t.x] >= 0:
+				continue
+			var inward: Vector2i = t
+			if t.x == 0:
+				inward = t + Vector2i(2, 0)
+			elif t.x == world.width - 1:
+				inward = t - Vector2i(2, 0)
+			elif t.y == 0:
+				inward = t + Vector2i(0, 2)
+			else:
+				inward = t - Vector2i(0, 2)
+			var ok: bool = false
+			match kind:
+				"road":
+					world.funds = maxi(world.funds, 1000)
+					ok = world.command_bus.place_road(t, inward, "road") if not world.road_graph.has_road(t) else false
+				"power":
+					ok = world.utilities.place_utility(t, "power_line", world) >= 0 and world.utilities.place_utility(inward, "power_line", world) >= 0
+				"water":
+					ok = world.utilities.place_utility(t, "water_pipe", world) >= 0 and world.utilities.place_utility(inward, "water_pipe", world) >= 0
+			if ok:
+				laid += 1
+	world.funds = funds_before
+	world.wide.founded = founded_before
+	if laid > 0:
+		world.utilities.dirty = true
+	return laid
+
+
+## Simple real numbers for a plot next door: people, jobs, spare power and water, goods. A city the player built reports what it
+## had when it was last left; towns the computer runs have numbers worked out from their people and spare nothing.
+func town_numbers(plot_id: int) -> Dictionary:
+	var p: Dictionary = plots[plot_id]
+	if str(p["status"]) == "player" and p.has("stats"):
+		return (p["stats"] as Dictionary).duplicate()
+	var pop: int = int(p["pop"])
+	return {"people": pop, "jobs": roundi(float(pop) * 0.45), "power_spare": 0, "water_spare": 0, "goods": roundi(float(pop) * 0.2)}
+
+
 func player_cities() -> int:
 	var n: int = 0
 	for p: Dictionary in plots:
@@ -159,7 +264,7 @@ func player_cities() -> int:
 
 
 ## Marks a plot as the player's city and records its summary; called when saving or leaving a city.
-func record_city(plot_id: int, city_name: String, pop: int, skyline: PackedFloat32Array, save_path: String) -> void:
+func record_city(plot_id: int, city_name: String, pop: int, skyline: PackedFloat32Array, save_path: String, stats: Dictionary = {}) -> void:
 	if plot_id < 0 or plot_id >= plots.size():
 		return
 	# A city lives on exactly one plot: a stale record of the same save elsewhere goes back to being a town.
@@ -176,6 +281,8 @@ func record_city(plot_id: int, city_name: String, pop: int, skyline: PackedFloat
 	p["pop"] = pop
 	p["skyline"] = skyline
 	p["save"] = save_path
+	if not stats.is_empty():
+		p["stats"] = stats
 	current_plot = plot_id
 
 

@@ -5,6 +5,8 @@ extends RefCounted
 
 static func run(assert_fn: Callable) -> void:
 	run_deals(assert_fn)
+	run_ports(assert_fn)
+	run_numbers(assert_fn)
 	for seed_v: int in [1, 7]:
 		var region: RegionMap = RegionMap.new()
 		region.generate(seed_v)
@@ -91,3 +93,71 @@ static func run_deals(assert_fn: Callable) -> void:
 	world.neighbours.deals["sell_power"] = 5
 	world.neighbours.settle_month(world)
 	assert_fn.call(world.neighbours.count("sell_power") <= 2, "Deals: a sale it can no longer supply ends by itself")
+
+
+## A road, power line and pipe that reach the border come out at the same spot in the next plot.
+static func run_ports(assert_fn: Callable) -> void:
+	var region: RegionMap = RegionMap.new()
+	region.generate(7)
+	var a: int = -1
+	var b: int = -1
+	for p: Dictionary in region.plots:
+		var id: int = int(p["id"])
+		for nb: Dictionary in region.neighbours_of(id):
+			if str(nb["side"]) == "east" and region.plot_dims(id).y == region.plot_dims(int(nb["id"])).y:
+				a = id
+				b = int(nb["id"])
+				break
+		if a >= 0:
+			break
+	assert_fn.call(a >= 0, "Ports: found two plots side by side")
+	if a < 0:
+		return
+	var da: Vector2i = region.plot_dims(a)
+	var land: RegionLand = RegionLand.new(7)
+	var city_a: SimWorld = SimWorld.new(1, da.x, da.y)
+	land.apply(city_a, region.plot_origin(a))
+	city_a.milestones.unlock_all()
+	city_a.funds = 900000
+	var ay: int = 40
+	# Flatten the strip so the test does not depend on the landscape.
+	for x: int in range(da.x - 12, da.x + 1):
+		for y: int in range(ay - 2, ay + 3):
+			city_a.terrain.set_corner_height(x, y, 3.0)
+	for x: int in range(da.x - 12, da.x):
+		city_a.utilities.place_utility(Vector2i(x, ay + 3), "power_line", city_a)
+		city_a.utilities.place_utility(Vector2i(x, ay + 4), "water_pipe", city_a)
+	city_a.command_bus.place_road(Vector2i(da.x - 12, ay), Vector2i(da.x - 1, ay), "road")
+	city_a.utilities.place_utility(Vector2i(da.x - 1, ay + 3), "power_line", city_a)
+	city_a.utilities.place_utility(Vector2i(da.x - 1, ay + 4), "water_pipe", city_a)
+	region.set_ports(a, region.collect_ports(city_a, a))
+	var ports: Dictionary = region.plots[a]["ports"] as Dictionary
+	assert_fn.call((ports["road"] as Array).size() == 1 and (ports["power"] as Array).size() == 1 and (ports["water"] as Array).size() == 1, "Ports: a road, a power line and a pipe at the edge are noticed")
+	var db: Vector2i = region.plot_dims(b)
+	var city_b: SimWorld = SimWorld.new(2, db.x, db.y)
+	land.apply(city_b, region.plot_origin(b))
+	city_b.milestones.unlock_all()
+	var oy: int = region.plot_origin(a).y - region.plot_origin(b).y
+	for x: int in range(0, 4):
+		for y: int in range(oy + ay - 2, oy + ay + 6):
+			city_b.terrain.set_corner_height(x, y, 3.0)
+	var laid: int = region.apply_ports(city_b, b)
+	var want_road: Vector2i = Vector2i(0, oy + ay)
+	assert_fn.call(laid == 3 and city_b.road_graph.has_road(want_road), "Ports: the road comes out at the same spot in the next plot (laid %d)" % laid)
+	assert_fn.call(int(city_b.utilities.power_lines.get_value(0, oy + ay + 3)) == 1 and int(city_b.utilities.water_pipes.get_value(0, oy + ay + 4)) == 1, "Ports: the power line and the pipe cross too")
+	assert_fn.call(region.apply_ports(city_b, b) == 0 and not city_b.wide.founded, "Ports: they are laid once, as a gift, without founding the city")
+
+
+static func run_numbers(assert_fn: Callable) -> void:
+	var region: RegionMap = RegionMap.new()
+	region.generate(7)
+	var town: int = -1
+	for p: Dictionary in region.plots:
+		if str(p["status"]) == "town":
+			town = int(p["id"])
+			break
+	var n: Dictionary = region.town_numbers(town)
+	assert_fn.call(town >= 0 and int(n["people"]) == int(region.plots[town]["pop"]) and int(n["jobs"]) > 0 and int(n["power_spare"]) == 0, "Region: a town next door has simple real numbers")
+	var other: int = 0 if town != 0 else 1
+	region.record_city(other, "Mine", 900, PackedFloat32Array(), "user://m.city", {"people": 900, "jobs": 300, "power_spare": 250, "water_spare": 40, "goods": 30})
+	assert_fn.call(int(region.town_numbers(other)["power_spare"]) == 250, "Region: a city the player built reports what it had when it was left")

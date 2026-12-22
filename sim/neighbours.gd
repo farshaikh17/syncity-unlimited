@@ -84,7 +84,7 @@ func set_deal(kind: String, amount: int, world: SimWorld = null) -> bool:
 	if world != null and wanted > count(kind) and (kind == "sell_power" or kind == "sell_water"):
 		var source: String = "power_plant" if kind == "sell_power" else "water_source"
 		var extra_units: int = (wanted - count(kind)) * int((DEALS[kind] as Dictionary)["unit"])
-		if _real_spare(world, source) < extra_units:
+		if real_spare(world, source) < extra_units:
 			return false
 	deals[kind] = wanted
 	# Buying and selling the same thing at once would only cost money.
@@ -96,10 +96,10 @@ func set_deal(kind: String, amount: int, world: SimWorld = null) -> bool:
 
 ## Money from deals this month: positive when the city earns. Deals you can no longer supply end by themselves.
 func settle_month(world: SimWorld) -> int:
-	while count("sell_power") > 0 and _real_spare(world, "power_plant") < 0:
+	while count("sell_power") > 0 and real_spare(world, "power_plant") < 0:
 		deals["sell_power"] = count("sell_power") - 1
 		world.utilities.dirty = true
-	while count("sell_water") > 0 and _real_spare(world, "water_source") < 0:
+	while count("sell_water") > 0 and real_spare(world, "water_source") < 0:
 		deals["sell_water"] = count("sell_water") - 1
 		world.utilities.dirty = true
 	var total: int = 0
@@ -110,7 +110,7 @@ func settle_month(world: SimWorld) -> int:
 
 ## What the plants really make, plus what is bought, minus what is already sold, minus what the city uses. Unlike the balance's
 ## supply this can go below zero, so a city without plants can't sell power it doesn't have.
-func _real_spare(world: SimWorld, kind: String) -> int:
+func real_spare(world: SimWorld, kind: String) -> int:
 	var made: int = 0
 	for u_v: Variant in world.utilities.utility_buildings.values():
 		if str((u_v as Dictionary)["kind"]) == kind:

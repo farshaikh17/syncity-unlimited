@@ -157,15 +157,30 @@ func _apply_region_to_world() -> void:
 		if world.neighbours.city_names.has(str(nb["side"])) and not str(nb["name"]).is_empty():
 			world.neighbours.city_names[str(nb["side"])] = str(nb["name"])
 	world.wide.region_bonus = region.trade_partners(world.wide.plot_id)
+	region.apply_ports(world, world.wide.plot_id)
 	world.wide.region_demand = region.resource_demand(world.wide.plot_id)
 	if world.wide.resources.richness.is_empty() and not world.wide.resources.has_layers():
 		world.wide.resources.richness = region.plot_richness(world.wide.plot_id)
 
 
+## What the plots next door can learn about this city: people, jobs, spare power and water, goods.
+func _city_stats() -> Dictionary:
+	var jobs: int = 0
+	for v: Variant in world.demand_model.jobs_by_kind.values():
+		jobs += int(v)
+	return {
+		"people": world.demand_model.pop_total, "jobs": jobs,
+		"power_spare": maxi(0, world.neighbours.real_spare(world, "power_plant")),
+		"water_spare": maxi(0, world.neighbours.real_spare(world, "water_source")),
+		"goods": roundi(float(jobs) * 0.1),
+	}
+
+
 func _record_current() -> void:
 	if region == null or world == null:
 		return
-	region.record_city(world.wide.plot_id, world.city_name, world.demand_model.pop_total, RegionMap.skyline_from_world(world), SaveFiles.path_for(world.city_name))
+	region.set_ports(world.wide.plot_id, region.collect_ports(world, world.wide.plot_id))
+	region.record_city(world.wide.plot_id, world.city_name, world.demand_model.pop_total, RegionMap.skyline_from_world(world), SaveFiles.path_for(world.city_name), _city_stats())
 	region.current_plot = world.wide.plot_id
 	region.save()
 
