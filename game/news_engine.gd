@@ -23,13 +23,13 @@ static func tags_for(w: SimWorld, night: bool) -> Dictionary:
 	var pop: int = d.pop_total
 	if w.buildings.is_empty():
 		t["empty"] = true
-	elif pop < 300:
+	elif pop < 120:
 		t["small"] = true
-	elif pop < 3000:
+	elif pop < 1200:
 		t["town"] = true
 	else:
 		t["city"] = true
-	if pop >= 10000:
+	if pop >= 4000:
 		t["big"] = true
 	t["night" if night else "day"] = true
 	var net: int = w.budget.last_net

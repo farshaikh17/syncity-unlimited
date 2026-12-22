@@ -138,7 +138,7 @@ static func _finance(w: SimWorld) -> Array[Dictionary]:
 		out.append(_item(Id.FINANCE, Severity.INFO, "We have %d loan%s and still owe about %s, paying %s a month. Pay them down when money is plentiful." % [b.loans.size(), "" if b.loans.size() == 1 else "s", _money(owed), _money(b.last_loan_cost)], NO_PLACE, "budget"))
 	elif w.funds < 3000 and w.funds >= 0 and b.last_net <= 0:
 		out.append(_item(Id.FINANCE, Severity.INFO, "The bank is nearly empty. A loan of %s keeps building going, but costs %d%% extra over ten years." % [_money(BudgetSystem.LOAN_SIZES[0]), roundi(BudgetSystem.LOAN_INTEREST * 100.0)], NO_PLACE, "budget"))
-	if upkeep > 0 and b.last_service_upkeep * 100 / maxi(1, upkeep) > 55 and w.demand_model.pop_total < 800:
+	if upkeep > 0 and b.last_service_upkeep * 100 / maxi(1, upkeep) > 55 and w.demand_model.pop_total < 300:
 		out.append(_item(Id.FINANCE, Severity.INFO, "Services take %d%% of our running costs for only %d people. Build them as the city grows, not before." % [b.last_service_upkeep * 100 / upkeep, w.demand_model.pop_total]))
 	return out
 
@@ -175,7 +175,7 @@ static func _first_fire_tile(w: SimWorld) -> Vector2i:
 static func _health(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var pop: int = w.demand_model.pop_total
-	if pop < 150:
+	if pop < 60:
 		return out
 	var homes: int = int(s["homes"])
 	var c: CivicsSystem = w.civics
@@ -185,7 +185,7 @@ static func _health(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 		out.append(_item(Id.HEALTH, Severity.WARN, "%d of %d homes have no school nearby, so the young leave school early. Build one near the homes I marked." % [int(s["school_out"]), homes], s["school_tile"] as Vector2i, "elementary_school"))
 	if c.health < 45.0:
 		out.append(_item(Id.HEALTH, Severity.WARN if c.health >= 30.0 else Severity.URGENT, "Public health is only %d out of 100, so people live to about %d. Clinics, a hospital, clean air and clean water all raise it." % [roundi(c.health), roundi(c.life_expectancy())], NO_PLACE, "hospital"))
-	if pop > 1500 and c.education < 35.0:
+	if pop > 500 and c.education < 35.0:
 		out.append(_item(Id.HEALTH, Severity.INFO, "Schooling is %d out of 100. Educated people earn more and work in cleaner factories. A high school lifts it a lot." % roundi(c.education), NO_PLACE, "high_school"))
 	if c.dirty_water > 0.15:
 		out.append(_item(Id.HEALTH, Severity.WARN if c.dirty_water < 0.4 else Severity.URGENT, "%d%% of our tap water is dirty and it makes people ill. Build a water treatment plant, and keep factories away from the water you draw." % roundi(c.dirty_water * 100.0), NO_PLACE, "water_treatment"))
@@ -244,7 +244,7 @@ static func _utilities(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 	var pile_pct: int = roundi(c.garbage_stress * 100.0)
 	if c.garbage_stress > 0.25:
 		out.append(_item(Id.UTILITIES, Severity.WARN if c.garbage_stress < 0.6 else Severity.URGENT, "Rubbish is piling up: the streets are %d%% of the way to being buried. We make %d units a month and can take %d. Build a landfill or a recycling centre." % [pile_pct, roundi(c.garbage_made), roundi(c.garbage_capacity)], NO_PLACE, "recycling_center"))
-	elif w.demand_model.pop_total > 600 and c.garbage_capacity < c.garbage_made:
+	elif w.demand_model.pop_total > 200 and c.garbage_capacity < c.garbage_made:
 		out.append(_item(Id.UTILITIES, Severity.INFO, "We make %d units of rubbish a month and can take only %d. The pile will grow. Build a landfill or recycling centre soon." % [roundi(c.garbage_made), roundi(c.garbage_capacity)], NO_PLACE, "landfill"))
 	if out.is_empty() and not w.buildings.is_empty():
 		out.append(_item(Id.UTILITIES, Severity.GOOD, "Power is %d of %d used and water %d of %d. Every building is connected and the rubbish is collected." % [int(power["use"]), int(power["supply"]), int(water["use"]), int(water["supply"])]))
@@ -261,7 +261,7 @@ static func _environment(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 		out.append(_item(Id.ENVIRONMENT, Severity.INFO, "Air pollution is building up near the spot I marked. Parks and trees will keep it from reaching the homes.", s["air_tile"] as Vector2i, "park"))
 	if w.civics.dirty_water > 0.15:
 		out.append(_item(Id.ENVIRONMENT, Severity.WARN, "Factory waste is getting into the water: %d%% of the supply is polluted. Move heavy industry away from rivers and the shore, and add a treatment plant." % roundi(w.civics.dirty_water * 100.0), NO_PLACE, "water_treatment"))
-	if w.park_tiles.is_empty() and w.demand_model.pop_total > 300:
+	if w.park_tiles.is_empty() and w.demand_model.pop_total > 120:
 		out.append(_item(Id.ENVIRONMENT, Severity.INFO, "There is not one park in a city of %d people. Parks lift land value and happiness around them." % w.demand_model.pop_total, NO_PLACE, "park"))
 	if out.is_empty() and not w.buildings.is_empty():
 		out.append(_item(Id.ENVIRONMENT, Severity.GOOD, "The air is clean. The dirtiest spot reads only %d out of 100." % roundi(peak)))

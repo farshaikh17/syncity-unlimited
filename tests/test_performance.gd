@@ -50,10 +50,13 @@ static func build_big_city() -> SimWorld:
 			world.services.place_service(Vector2i(sx, sy), "police_station", world)
 
 	# The same number of people per plot as when this benchmark was made, so its load stays comparable: 24 and 28.
+	for def: Dictionary in world.building_registry.ordered_defs:
+		if int(def["density"]) == 1 and int(def.get("residents", 0)) > 0:
+			def["residents"] = 24
+		elif int(def["density"]) == 1 and str(def["zone"]) == "commercial":
+			def["jobs"] = 28
 	var def_r: Dictionary = world.building_registry.get_def("res_l_t2_2x2")
-	def_r["residents"] = 24
 	var def_c: Dictionary = world.building_registry.get_def("com_l_t2_2x2")
-	def_c["jobs"] = 28
 	# A city this size has the parks and roads out that let it grow so far; the benchmark leaves those out.
 	(world.tuning["limits"] as Dictionary)["homes"] = 1000000.0
 	(world.tuning["traffic"] as Dictionary)["load_per_trip"] = 1.0
@@ -63,7 +66,7 @@ static func build_big_city() -> SimWorld:
 	for row_y: int in range(12, 249, 3):
 		var strip_idx: int = (row_y - 12) / 3
 		var is_res: bool = (strip_idx % 2 == 0)
-		if is_res and current_pop >= 52200:
+		if is_res and current_pop >= 53000:
 			is_res = false
 		if not is_res and current_jobs >= 60000:
 			continue
@@ -76,7 +79,7 @@ static func build_big_city() -> SimWorld:
 			var lot: Dictionary = world.lot_subdivider.get_lot_at(x, ry)
 			if lot.is_empty() or int(lot.get("building_id", -1)) >= 0:
 				continue
-			if is_res and current_pop < 52200:
+			if is_res and current_pop < 53000:
 				world.spawn_building(int(lot["id"]), def_r, false)
 				current_pop += int(def_r["residents"])
 			elif not is_res and current_jobs < 60000:
