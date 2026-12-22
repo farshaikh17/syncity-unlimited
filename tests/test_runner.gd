@@ -13,6 +13,7 @@ func _init() -> void:
 	TestSimWorld.run(_assert_true)
 	TestTerrain.run(_assert_true)
 	TestTilePicking.run(_assert_true)
+	TestRoadGraph.run(_assert_true)
 
 	if _failures > 0:
 		printerr("FAILED: %d test(s) failed." % _failures)

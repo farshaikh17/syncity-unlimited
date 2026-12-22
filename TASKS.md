@@ -17,3 +17,7 @@ Acceptance: tests for tick determinism (same seed, same result).
 ## T-004 Tile picking + tool framework (in-review, owner: AG)
 Goal: mouse ray to tile, hover highlight, drag rectangle, tool state machine.
 Acceptance: tests for rect-to-tile list.
+
+## T-005 Grid roads (in-review, owner: AG)
+Goal: street/road/avenue placement, auto intersections, per-chunk meshes, RoadGraph.
+Acceptance: graph tests (T-junction, cross, removal splits edge).

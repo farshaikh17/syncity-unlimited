@@ -6,6 +6,7 @@ signal tick_passed(tick: int)
 signal month_passed(month: int, tick: int)
 signal building_added(building_id: int)
 signal building_removed(building_id: int)
+signal road_tiles_changed(tiles: Array[Vector2i])
 
 var width: int
 var height: int
@@ -18,6 +19,7 @@ var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var tuning: Dictionary = {}
 var command_bus: CommandBus = CommandBus.new()
 var terrain: TerrainMap
+var road_graph: RoadGraph
 
 var zone_layer: GridLayer
 var land_value_layer: GridLayer
@@ -49,6 +51,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	rng.seed = p_seed
 	terrain = TerrainMap.new(width, height, tile_size, chunk_size, sea_level)
 	terrain.generate_from_seed(p_seed, terrain_cfg)
+	road_graph = RoadGraph.new(width, height, tile_size)
 
 	zone_layer = GridLayer.new(width, height, GridLayer.DataType.BYTE, float(Zones.Type.NONE))
 	land_value_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, float(lv_cfg.get("base", 64.0)))
@@ -58,6 +61,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	desirability_c_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
 	desirability_i_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
 
+	command_bus.register_handler(CommandBus.CommandType.PLACE_ROAD, _handle_place_road)
 	command_bus.register_handler(CommandBus.CommandType.ZONE_AREA, _handle_zone_area)
 	command_bus.register_handler(CommandBus.CommandType.BULLDOZE, _handle_bulldoze)
 
@@ -90,12 +94,32 @@ func state_hash() -> String:
 	for layer: GridLayer in layers:
 		ctx.update(layer.to_bytes())
 	ctx.update(terrain.to_bytes())
+	ctx.update(road_graph.tile_layer.to_bytes())
 	return ctx.finish().hex_encode()
 
 
 func _step_monthly() -> void:
 	# Exercise seeded RNG on monthly pass until growth/demand systems arrive (T-008).
 	var _roll: int = rng.randi()
+
+
+func _handle_place_road(payload: Dictionary) -> bool:
+	var start: Vector2i = payload.get("start", Vector2i(-1, -1)) as Vector2i
+	var end: Vector2i = payload.get("end", Vector2i(-1, -1)) as Vector2i
+	var road_type: String = str(payload.get("road_type", "street"))
+	var line: Array[Vector2i] = TilePicking.axis_line_to_tiles(start, end, Rect2i(0, 0, width, height))
+	var cost: int = road_graph.estimate_cost(line, road_type, terrain)
+	if cost < 0 or funds < cost:
+		return false
+	var res: Dictionary = road_graph.place_road_line(start, end, road_type, terrain)
+	if not bool(res.get("valid", false)):
+		return false
+	var changed: Array[Vector2i] = res.get("changed", []) as Array[Vector2i]
+	if changed.is_empty():
+		return false
+	funds -= int(res.get("cost", 0))
+	road_tiles_changed.emit(changed)
+	return true
 
 
 func _handle_zone_area(payload: Dictionary) -> bool:
@@ -110,7 +134,11 @@ func _handle_bulldoze(payload: Dictionary) -> bool:
 	var rect: Rect2i = payload.get("rect", Rect2i()) as Rect2i
 	if rect.size.x <= 0 or rect.size.y <= 0:
 		return false
-	return _paint_zone_rect(rect, Zones.Type.NONE)
+	var zoned_ok: bool = _paint_zone_rect(rect, Zones.Type.NONE)
+	var removed_roads: Array[Vector2i] = road_graph.remove_rect(rect)
+	if not removed_roads.is_empty():
+		road_tiles_changed.emit(removed_roads)
+	return zoned_ok or not removed_roads.is_empty()
 
 
 func _paint_zone_rect(rect: Rect2i, zone_type: int) -> bool:

@@ -3,6 +3,7 @@ extends Node3D
 
 var sim_world: SimWorld
 @onready var map_view: MapView = $MapView
+@onready var road_mesh_builder: RoadMeshBuilder = $RoadMeshBuilder
 @onready var camera_rig: CameraRig = $CameraRig
 @onready var tool_controller: ToolController = $ToolController
 @onready var toolbar: BottomToolbar = $BottomToolbar
@@ -11,6 +12,7 @@ var sim_world: SimWorld
 func _ready() -> void:
 	sim_world = SimWorld.new(42)
 	map_view.build(sim_world.terrain)
+	road_mesh_builder.setup(sim_world)
 	var cam_cfg: Dictionary = sim_world.tuning.get("camera", {}) as Dictionary
 	var world_w: float = float(sim_world.width) * sim_world.terrain.tile_size
 	var world_h: float = float(sim_world.height) * sim_world.terrain.tile_size

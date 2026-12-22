@@ -1,0 +1,29 @@
+{
+  "street": {
+    "id": 1,
+    "name": "Street",
+    "cost": 10,
+    "upkeep": 1,
+    "speed_kph": 30.0,
+    "capacity": 400,
+    "width_ratio": 0.52
+  },
+  "road": {
+    "id": 2,
+    "name": "Road",
+    "cost": 25,
+    "upkeep": 2,
+    "speed_kph": 50.0,
+    "capacity": 800,
+    "width_ratio": 0.72
+  },
+  "avenue": {
+    "id": 3,
+    "name": "Avenue",
+    "cost": 50,
+    "upkeep": 4,
+    "speed_kph": 70.0,
+    "capacity": 1600,
+    "width_ratio": 0.90
+  }
+}
