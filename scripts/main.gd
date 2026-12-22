@@ -172,6 +172,7 @@ func _connect_ui() -> void:
 	tool_controller.built.connect(func(ok: bool) -> void: sfx.play("build" if ok else "error"))
 	toolbar.clicked.connect(func() -> void: sfx.play("click"))
 	guide.tool_requested.connect(toolbar.open_tool)
+	guide.step_changed.connect(toolbar.set_glow)
 	advisor_panel.tool_requested.connect(toolbar.open_tool)
 	advisor_panel.look_requested.connect(func(tile: Vector2i) -> void: camera_rig.look_at_point(sim_world.terrain.tile_to_world(tile.x, tile.y), 90.0))
 	advisor_panel.budget_requested.connect(func() -> void: budget_panel.toggle_visible())
