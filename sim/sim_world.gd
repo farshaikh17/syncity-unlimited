@@ -17,6 +17,7 @@ signal action_failed(reason: String)
 var width: int
 var height: int
 var seed_value: int
+var city_name: String = "New City"
 var tick_count: int = 0
 var month_count: int = 0
 var ticks_per_month: int = 30
@@ -341,7 +342,9 @@ func _handle_place_road(payload: Dictionary) -> bool:
 	var road_rect: Rect2i = TilePicking.rect_between(changed[0], changed[changed.size() - 1], Rect2i(0, 0, width, height))
 	_refresh_lots_in_rect(road_rect)
 	services.recompute(self)
+	utilities.recompute(self)
 	road_tiles_changed.emit(changed)
+	utilities_changed.emit()
 	services_changed.emit()
 	traffic.dirty = true
 	return true
@@ -353,8 +356,10 @@ func _handle_zone_area(payload: Dictionary) -> bool:
 	if not Zones.is_valid(zone_type) or rect.size.x <= 0 or rect.size.y <= 0:
 		return false
 	if not milestones.is_zone_unlocked(zone_type):
-		return false
+		return _fail_action("Locked: grow your city to unlock denser zones")
 	var ok: bool = _paint_zone_rect(rect, zone_type)
+	if not ok:
+		return _fail_action("Nothing to zone here: drag over empty land beside a road")
 	if ok:
 		_refresh_lots_in_rect(rect)
 		utilities.recompute(self)
@@ -366,8 +371,9 @@ func _handle_zone_area(payload: Dictionary) -> bool:
 func _handle_place_service(payload: Dictionary) -> bool:
 	var tile: Vector2i = payload.get("tile", Vector2i(-1, -1)) as Vector2i
 	var service_id: String = str(payload.get("service_id", ""))
-	if not milestones.is_unlocked(service_id):
-		return false
+	var problem: String = get_placement_problem(service_id, tile)
+	if not problem.is_empty():
+		return _fail_action(problem)
 	if utilities.has_def(service_id):
 		var cost: int = utilities.place_utility(tile, service_id, self)
 		if cost < 0:
@@ -385,6 +391,47 @@ func _handle_place_service(payload: Dictionary) -> bool:
 		services_changed.emit()
 		return true
 	return false
+
+
+## Why a plant, pipe or service building can't go on this tile, in words for the player. Empty when it can.
+func get_placement_problem(def_id: String, tile: Vector2i) -> String:
+	var is_utility: bool = utilities.has_def(def_id)
+	if not is_utility and not services.has_def(def_id):
+		return "Unknown building"
+	var def: Dictionary = utilities.get_def(def_id) if is_utility else services.get_def(def_id)
+	var def_name: String = str(def.get("name", def_id))
+	if not milestones.is_unlocked(def_id):
+		return "Locked: grow your city to unlock the %s" % def_name
+	var cost: int = int(def.get("cost", 0))
+	if funds < cost:
+		return "Not enough funds (need $%d, have $%d)" % [cost, funds]
+	var sz_arr: Array = def.get("size", [1, 1]) as Array
+	var area: Rect2i = Rect2i(tile, Vector2i(int(sz_arr[0]), int(sz_arr[1])))
+	if not Rect2i(0, 0, width, height).encloses(area):
+		return "Too close to the edge of the map"
+	var kind: String = str(def.get("kind", ""))
+	if kind == "water_pipe":
+		return "There is already a pipe here" if int(utilities.water_pipes.get_value(tile.x, tile.y)) == 1 else ""
+	if kind == "power_line":
+		if terrain.is_water_tile(tile.x, tile.y):
+			return "Power lines can't stand in water"
+		return "There is already a power line here" if int(utilities.power_lines.get_value(tile.x, tile.y)) == 1 else ""
+	var near_water: bool = false
+	for y: int in range(area.position.y, area.end.y):
+		for x: int in range(area.position.x, area.end.x):
+			var idx: int = y * width + x
+			if terrain.is_water_tile(x, y):
+				return "Can't build the %s on water" % def_name
+			if road_graph.has_road(Vector2i(x, y)):
+				return "A road is in the way"
+			if tile_to_building[idx] >= 0 or utilities.tile_to_utility[idx] >= 0 or services.tile_to_service[idx] >= 0:
+				return "Another building is in the way"
+			for dy: int in range(-2, 3):
+				for dx: int in range(-2, 3):
+					near_water = near_water or terrain.is_water_tile(x + dx, y + dy)
+	if bool(def.get("requires_water", false)) and not near_water:
+		return "The %s must be right beside water" % def_name
+	return ""
 
 
 func _handle_bulldoze(payload: Dictionary) -> bool:
@@ -512,6 +559,8 @@ func get_building_inspection(tx: int, ty: int) -> Dictionary:
 		problems.append("No Water")
 	if cat == Zones.Category.RESIDENTIAL and float(b.get("unemployed_ratio", 0.0)) > 0.5:
 		problems.append("No Jobs")
+	if bool(b.get("bad_area", false)):
+		problems.append("Pollution" if pollution_air_layer.get_value(origin.x, origin.y) > 30.0 else "Bad Surroundings")
 	return {
 		"id": int(b["id"]),
 		"name": str(b.get("name", "")),

@@ -24,7 +24,7 @@ static func _test_no_power_overlay_and_warning(assert_fn: Callable) -> void:
 	world.command_bus.zone_area(Rect2i(5, 11, 4, 2), Zones.Type.RESIDENTIAL_LOW)
 	assert_fn.call(world.count_unpowered_zoned_tiles() == 8, "Unpowered zoned tiles counted accurately (8)")
 	assert_fn.call(overlay.is_tile_marked_no_power(5, 11), "ZoneOverlay marks unpowered zoned tile red")
-	assert_fn.call(top_bar.get_power_warning_text().contains("roads do not carry power"), "TopBar warns that roads do not carry power")
+	assert_fn.call(top_bar.get_power_warning_text().contains("beside a road"), "TopBar explains how to bring power to unpowered zones")
 
 	world.command_bus.place_service(Vector2i(3, 11), "wind_turbine")
 	world.command_bus.place_service(Vector2i(4, 11), "power_line")

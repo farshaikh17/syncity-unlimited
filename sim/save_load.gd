@@ -1,29 +1,40 @@
 class_name SaveLoad
 extends RefCounted
-## JSON v1 save/load serialization with base64 layers preserving exact state_hash() (§13).
+## City saves: compressed binary (v2) holding the full simulation state, including work spread over the days of a month, so a
+## loaded city carries on exactly like the original (§13). JSON v1 saves still load.
 
-const SAVE_VERSION: int = 1
+const SAVE_VERSION: int = 2
+const FILE_MAGIC: String = "SYNCITY2"
+## Caches that are rebuilt from scratch, and settings read from data files.
+const RUNTIME_SKIP: Array[String] = ["defs", "width", "height", "utility_buildings", "service_buildings", "tile_to_utility", "tile_to_service",
+	"_visited_stamp", "_dist_arr", "_stamp_id", "_bfs_queue", "_bfs_dist", "_seen_bid_stamp", "_seen_lid_stamp",
+	"_cov_lots", "_cov_lot_d", "_cov_direct", "_cov_direct_d", "_cov_lut",
+	"power_lines", "water_pipes", "power_layer", "water_layer", "_next_uid", "_next_sid", "tax_rates"]
+const WORLD_GRIDS: Array[String] = ["coverage_police_layer", "coverage_fire_layer", "coverage_health_layer", "coverage_education_layer",
+	"park_layer", "traffic_layer", "water_bonus_layer", "_poll_coarse", "_lv_coarse"]
+
+static var _write_task: int = -1
 
 
 static func save_to_dict(world: SimWorld) -> Dictionary:
 	var layers: Dictionary = {
-		"zone": Marshalls.raw_to_base64(world.zone_layer.to_bytes()),
-		"land_value": Marshalls.raw_to_base64(world.land_value_layer.to_bytes()),
-		"pollution_air": Marshalls.raw_to_base64(world.pollution_air_layer.to_bytes()),
-		"crime": Marshalls.raw_to_base64(world.crime_layer.to_bytes()),
-		"desirability_r": Marshalls.raw_to_base64(world.desirability_r_layer.to_bytes()),
-		"desirability_c": Marshalls.raw_to_base64(world.desirability_c_layer.to_bytes()),
-		"desirability_i": Marshalls.raw_to_base64(world.desirability_i_layer.to_bytes()),
-		"terrain": Marshalls.raw_to_base64(world.terrain.to_bytes()),
-		"roads": Marshalls.raw_to_base64(world.road_graph.tile_layer.to_bytes()),
-		"lots_grid": Marshalls.raw_to_base64(world.lot_subdivider.to_bytes()),
-		"buildings_grid": Marshalls.raw_to_base64(world.tile_to_building.to_byte_array()),
-		"power_lines": Marshalls.raw_to_base64(world.utilities.power_lines.to_bytes()),
-		"water_pipes": Marshalls.raw_to_base64(world.utilities.water_pipes.to_bytes()),
-		"power": Marshalls.raw_to_base64(world.utilities.power_layer.to_bytes()),
-		"water": Marshalls.raw_to_base64(world.utilities.water_layer.to_bytes()),
-		"utilities_grid": Marshalls.raw_to_base64(world.utilities.tile_to_utility.to_byte_array()),
-		"services_grid": Marshalls.raw_to_base64(world.services.tile_to_service.to_byte_array()),
+		"zone": world.zone_layer.to_bytes(),
+		"land_value": world.land_value_layer.to_bytes(),
+		"pollution_air": world.pollution_air_layer.to_bytes(),
+		"crime": world.crime_layer.to_bytes(),
+		"desirability_r": world.desirability_r_layer.to_bytes(),
+		"desirability_c": world.desirability_c_layer.to_bytes(),
+		"desirability_i": world.desirability_i_layer.to_bytes(),
+		"terrain": world.terrain.to_bytes(),
+		"roads": world.road_graph.tile_layer.to_bytes(),
+		"lots_grid": world.lot_subdivider.to_bytes(),
+		"buildings_grid": world.tile_to_building.to_byte_array(),
+		"power_lines": world.utilities.power_lines.to_bytes(),
+		"water_pipes": world.utilities.water_pipes.to_bytes(),
+		"power": world.utilities.power_layer.to_bytes(),
+		"water": world.utilities.water_layer.to_bytes(),
+		"utilities_grid": world.utilities.tile_to_utility.to_byte_array(),
+		"services_grid": world.services.tile_to_service.to_byte_array(),
 	}
 
 	var taxes: Dictionary = {}
@@ -33,20 +44,21 @@ static func save_to_dict(world: SimWorld) -> Dictionary:
 	return {
 		"version": SAVE_VERSION,
 		"seed": world.seed_value,
+		"city_name": world.city_name,
 		"width": world.width,
 		"height": world.height,
 		"tick": world.tick_count,
 		"month": world.month_count,
 		"funds": world.funds,
-		"rng_state_b64": Marshalls.raw_to_base64(var_to_bytes(world.rng.state)),
+		"rng_state": var_to_bytes(world.rng.state),
 		"layers": layers,
-		"lots": _serialize_dict_with_vec2i(world.lot_subdivider.lots),
+		"lots": _copy_items(world.lot_subdivider.lots),
 		"next_lot_id": world.lot_subdivider.get_next_id(),
-		"buildings": _serialize_dict_with_vec2i(world.buildings),
+		"buildings": _copy_items(world.buildings),
 		"next_building_id": world.get_next_building_id(),
-		"utility_buildings": _serialize_dict_with_vec2i(world.utilities.utility_buildings),
+		"utility_buildings": _copy_items(world.utilities.utility_buildings),
 		"next_utility_id": world.utilities.get_next_id(),
-		"service_buildings": _serialize_dict_with_vec2i(world.services.service_buildings),
+		"service_buildings": _copy_items(world.services.service_buildings),
 		"next_service_id": world.services.get_next_id(),
 		"taxes": taxes,
 		"budget": {
@@ -64,6 +76,7 @@ static func save_to_dict(world: SimWorld) -> Dictionary:
 			"enforce_unlocks": world.milestones.enforce_unlocks,
 			"current_name": world.milestones.current_name,
 		},
+		"runtime": _dump_runtime(world),
 	}
 
 
@@ -75,54 +88,55 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 	world.tick_count = int(data.get("tick", 0))
 	world.month_count = int(data.get("month", 0))
 	world.funds = int(data.get("funds", 0))
+	world.city_name = str(data.get("city_name", world.city_name))
 
-	var rng_bytes: PackedByteArray = Marshalls.base64_to_raw(str(data.get("rng_state_b64", "")))
+	var rng_bytes: PackedByteArray = _bytes(data.get("rng_state", data.get("rng_state_b64")))
 	if not rng_bytes.is_empty():
 		world.rng.state = int(bytes_to_var(rng_bytes))
 
 	var layers: Dictionary = data.get("layers", {}) as Dictionary
-	world.zone_layer.from_bytes(Marshalls.base64_to_raw(str(layers.get("zone", ""))))
-	world.land_value_layer.from_bytes(Marshalls.base64_to_raw(str(layers.get("land_value", ""))))
-	world.pollution_air_layer.from_bytes(Marshalls.base64_to_raw(str(layers.get("pollution_air", ""))))
-	world.crime_layer.from_bytes(Marshalls.base64_to_raw(str(layers.get("crime", ""))))
-	world.desirability_r_layer.from_bytes(Marshalls.base64_to_raw(str(layers.get("desirability_r", ""))))
-	world.desirability_c_layer.from_bytes(Marshalls.base64_to_raw(str(layers.get("desirability_c", ""))))
-	world.desirability_i_layer.from_bytes(Marshalls.base64_to_raw(str(layers.get("desirability_i", ""))))
+	world.zone_layer.from_bytes(_bytes(layers.get("zone")))
+	world.land_value_layer.from_bytes(_bytes(layers.get("land_value")))
+	world.pollution_air_layer.from_bytes(_bytes(layers.get("pollution_air")))
+	world.crime_layer.from_bytes(_bytes(layers.get("crime")))
+	world.desirability_r_layer.from_bytes(_bytes(layers.get("desirability_r")))
+	world.desirability_c_layer.from_bytes(_bytes(layers.get("desirability_c")))
+	world.desirability_i_layer.from_bytes(_bytes(layers.get("desirability_i")))
 
-	var t_bytes: PackedByteArray = Marshalls.base64_to_raw(str(layers.get("terrain", "")))
+	var t_bytes: PackedByteArray = _bytes(layers.get("terrain"))
 	if not t_bytes.is_empty():
 		world.terrain.heights = t_bytes.to_float32_array()
 
-	var r_bytes: PackedByteArray = Marshalls.base64_to_raw(str(layers.get("roads", "")))
+	var r_bytes: PackedByteArray = _bytes(layers.get("roads"))
 	if not r_bytes.is_empty():
 		world.road_graph.load_from_bytes(r_bytes)
 
-	var lot_bytes: PackedByteArray = Marshalls.base64_to_raw(str(layers.get("lots_grid", "")))
+	var lot_bytes: PackedByteArray = _bytes(layers.get("lots_grid"))
 	if not lot_bytes.is_empty():
 		world.lot_subdivider.tile_to_lot = lot_bytes.to_int32_array()
-	world.lot_subdivider.lots = _deserialize_dict_with_vec2i(data.get("lots", {}) as Dictionary)
+	world.lot_subdivider.lots = _restore_items(data.get("lots", {}) as Dictionary)
 	world.lot_subdivider.set_next_id(int(data.get("next_lot_id", 1)))
 
-	var b_bytes: PackedByteArray = Marshalls.base64_to_raw(str(layers.get("buildings_grid", "")))
+	var b_bytes: PackedByteArray = _bytes(layers.get("buildings_grid"))
 	if not b_bytes.is_empty():
 		world.tile_to_building = b_bytes.to_int32_array()
-	world.buildings = _deserialize_dict_with_vec2i(data.get("buildings", {}) as Dictionary)
+	world.buildings = _restore_items(data.get("buildings", {}) as Dictionary)
 	world.set_next_building_id(int(data.get("next_building_id", 1)))
 
-	world.utilities.power_lines.from_bytes(Marshalls.base64_to_raw(str(layers.get("power_lines", ""))))
-	world.utilities.water_pipes.from_bytes(Marshalls.base64_to_raw(str(layers.get("water_pipes", ""))))
-	world.utilities.power_layer.from_bytes(Marshalls.base64_to_raw(str(layers.get("power", ""))))
-	world.utilities.water_layer.from_bytes(Marshalls.base64_to_raw(str(layers.get("water", ""))))
-	var u_bytes: PackedByteArray = Marshalls.base64_to_raw(str(layers.get("utilities_grid", "")))
+	world.utilities.power_lines.from_bytes(_bytes(layers.get("power_lines")))
+	world.utilities.water_pipes.from_bytes(_bytes(layers.get("water_pipes")))
+	world.utilities.power_layer.from_bytes(_bytes(layers.get("power")))
+	world.utilities.water_layer.from_bytes(_bytes(layers.get("water")))
+	var u_bytes: PackedByteArray = _bytes(layers.get("utilities_grid"))
 	if not u_bytes.is_empty():
 		world.utilities.tile_to_utility = u_bytes.to_int32_array()
-	world.utilities.utility_buildings = _deserialize_dict_with_vec2i(data.get("utility_buildings", {}) as Dictionary)
+	world.utilities.utility_buildings = _restore_items(data.get("utility_buildings", {}) as Dictionary)
 	world.utilities.set_next_id(int(data.get("next_utility_id", 1)))
 
-	var s_bytes: PackedByteArray = Marshalls.base64_to_raw(str(layers.get("services_grid", "")))
+	var s_bytes: PackedByteArray = _bytes(layers.get("services_grid"))
 	if not s_bytes.is_empty():
 		world.services.tile_to_service = s_bytes.to_int32_array()
-	world.services.service_buildings = _deserialize_dict_with_vec2i(data.get("service_buildings", {}) as Dictionary)
+	world.services.service_buildings = _restore_items(data.get("service_buildings", {}) as Dictionary)
 	world.services.set_next_id(int(data.get("next_service_id", 1)))
 
 	var taxes: Dictionary = data.get("taxes", {}) as Dictionary
@@ -155,49 +169,182 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 				for k_v: Variant in (m.get("unlocks", []) as Array):
 					world.milestones.unlocked_keys[str(k_v)] = true
 	world.milestones.current_name = str(m_data.get("current_name", "Hamlet"))
+	if data.has("runtime"):
+		_restore_runtime(world, data["runtime"] as Dictionary)
 	return world
 
 
-static func save_to_file(world: SimWorld, path: String) -> bool:
-	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+static func save_to_file(world: SimWorld, path: String, city_name: String = "") -> bool:
+	wait_for_write()
+	return _write_file(make_header(world, city_name), save_to_dict(world), path)
+
+
+## Takes the snapshot now but compresses and writes it on a worker thread, so autosaves don't freeze the picture.
+static func save_in_background(world: SimWorld, path: String, city_name: String = "") -> void:
+	wait_for_write()
+	_write_task = WorkerThreadPool.add_task(_write_file.bind(make_header(world, city_name), save_to_dict(world), path))
+
+
+static func wait_for_write() -> void:
+	if _write_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_write_task)
+		_write_task = -1
+
+
+static func make_header(world: SimWorld, city_name: String = "") -> Dictionary:
+	return {
+		"name": city_name if not city_name.is_empty() else world.city_name,
+		"population": world.demand_model.pop_total,
+		"funds": world.funds,
+		"month": world.month_count,
+		"saved_at": Time.get_unix_time_from_system(),
+	}
+
+
+## Name, population, funds, date of a save without loading the city. Empty when the file is not a v2 save.
+static func read_header(path: String) -> Dictionary:
+	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
+	if file == null or file.get_length() < 16 or file.get_buffer(FILE_MAGIC.length()).get_string_from_ascii() != FILE_MAGIC:
+		return {}
+	var header: Variant = file.get_var()
+	return header as Dictionary if header is Dictionary else {}
+
+
+## Written next to the target first and then swapped in, so a crash mid-save can't destroy the previous save.
+static func _write_file(header: Dictionary, data: Dictionary, path: String) -> bool:
+	var temp_path: String = path + ".tmp"
+	var file: FileAccess = FileAccess.open(temp_path, FileAccess.WRITE)
 	if file == null:
 		return false
-	file.store_string(JSON.stringify(save_to_dict(world)))
-	return true
+	var raw: PackedByteArray = var_to_bytes(data)
+	file.store_buffer(FILE_MAGIC.to_ascii_buffer())
+	file.store_var(header)
+	file.store_64(raw.size())
+	var ok: bool = file.store_buffer(raw.compress(FileAccess.COMPRESSION_ZSTD))
+	file.close()
+	if not ok:
+		DirAccess.remove_absolute(temp_path)
+		return false
+	return DirAccess.rename_absolute(temp_path, path) == OK
 
 
 static func load_from_file(path: String) -> SimWorld:
+	wait_for_write()
 	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		return null
-	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	var parsed: Variant = null
+	if file.get_length() > 16 and file.get_buffer(FILE_MAGIC.length()).get_string_from_ascii() == FILE_MAGIC:
+		var _header: Variant = file.get_var()
+		var raw_size: int = file.get_64()
+		if raw_size <= 0:
+			return null
+		var raw: PackedByteArray = file.get_buffer(file.get_length() - file.get_position()).decompress(raw_size, FileAccess.COMPRESSION_ZSTD)
+		if raw.size() != raw_size:
+			return null
+		parsed = bytes_to_var(raw)
+	else:
+		file.seek(0)
+		parsed = JSON.parse_string(file.get_as_text())
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return null
 	return load_from_dict(parsed as Dictionary)
 
 
-static func _serialize_dict_with_vec2i(src: Dictionary) -> Dictionary:
+static func _bytes(value: Variant) -> PackedByteArray:
+	if value is PackedByteArray:
+		return value as PackedByteArray
+	return Marshalls.base64_to_raw(str(value)) if value is String else PackedByteArray()
+
+
+static func _dump_runtime(world: SimWorld) -> Dictionary:
+	var grids: Dictionary = {}
+	for grid_name: String in WORLD_GRIDS:
+		grids[grid_name] = _pack_value(world.get(grid_name))
+	return {
+		"grids": grids,
+		"park_tiles": world.park_tiles.duplicate(),
+		"traffic": _dump_object(world.traffic),
+		"services": _dump_object(world.services),
+		"utilities": _dump_object(world.utilities),
+		"demand": _dump_object(world.demand_model),
+	}
+
+
+static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
+	var grids: Dictionary = runtime.get("grids", {}) as Dictionary
+	for grid_name: String in WORLD_GRIDS:
+		if grids.has(grid_name):
+			world.set(grid_name, _unpack_value(grids[grid_name]))
+	world.park_tiles.assign(runtime.get("park_tiles", []) as Array)
+	_restore_object(world.traffic, runtime.get("traffic", {}) as Dictionary)
+	_restore_object(world.services, runtime.get("services", {}) as Dictionary)
+	_restore_object(world.utilities, runtime.get("utilities", {}) as Dictionary)
+	_restore_object(world.demand_model, runtime.get("demand", {}) as Dictionary)
+
+
+## Every script variable of a system except caches; new variables are saved without having to be listed here.
+static func _dump_object(source: RefCounted) -> Dictionary:
 	var out: Dictionary = {}
-	for k_v: Variant in src.keys():
-		var item: Dictionary = (src[k_v] as Dictionary).duplicate(true)
-		for fk_v: Variant in item.keys():
-			if item[fk_v] is Vector2i:
-				var vec: Vector2i = item[fk_v] as Vector2i
-				item[fk_v] = {"__v2i": [vec.x, vec.y]}
-		out[str(k_v)] = item
+	for prop: Dictionary in source.get_property_list():
+		var prop_name: String = str(prop["name"])
+		if (int(prop["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE) == 0 or RUNTIME_SKIP.has(prop_name):
+			continue
+		out[prop_name] = _pack_value(source.get(prop_name))
 	return out
 
 
-static func _deserialize_dict_with_vec2i(src: Dictionary) -> Dictionary:
-	var out: Dictionary = {}
+static func _restore_object(target: RefCounted, values: Dictionary) -> void:
+	for name_v: Variant in values.keys():
+		var prop_name: String = str(name_v)
+		var current: Variant = target.get(prop_name)
+		var value: Variant = _unpack_value(values[name_v])
+		if current is Array:
+			(current as Array).assign(value as Array)
+		else:
+			target.set(prop_name, value)
+
+
+static func _pack_value(value: Variant) -> Variant:
+	if value is GridLayer:
+		var grid: GridLayer = value as GridLayer
+		return {"__grid": [grid.width, grid.height, int(grid.data_type)], "bytes": grid.to_bytes()}
+	if value is Array:
+		return (value as Array).duplicate(true)
+	if value is Dictionary:
+		return (value as Dictionary).duplicate(true)
+	return null if value is Object else value
+
+
+static func _unpack_value(value: Variant) -> Variant:
+	if value is Dictionary and (value as Dictionary).has("__grid"):
+		var info: Array = (value as Dictionary)["__grid"] as Array
+		var grid: GridLayer = GridLayer.new(int(info[0]), int(info[1]), int(info[2]) as GridLayer.DataType)
+		grid.from_bytes((value as Dictionary)["bytes"] as PackedByteArray)
+		return grid
+	return value
+
+
+static func _copy_items(src: Dictionary) -> Dictionary:
+	return src.duplicate(true)
+
+
+## Ids come back in ascending order, the order they were created in, because some results depend on it.
+static func _restore_items(src: Dictionary) -> Dictionary:
+	var keys_by_id: Dictionary = {}
 	for k_v: Variant in src.keys():
-		var item: Dictionary = (src[k_v] as Dictionary).duplicate(true)
+		keys_by_id[int(str(k_v))] = k_v
+	var ids: Array = keys_by_id.keys()
+	ids.sort()
+	var out: Dictionary = {}
+	for id_v: Variant in ids:
+		var item: Dictionary = (src[keys_by_id[id_v]] as Dictionary).duplicate(true)
 		for fk_v: Variant in item.keys():
 			var val: Variant = item[fk_v]
 			if typeof(val) == TYPE_DICTIONARY and (val as Dictionary).has("__v2i"):
 				var arr: Array = (val as Dictionary)["__v2i"] as Array
 				item[fk_v] = Vector2i(int(arr[0]), int(arr[1]))
-			elif typeof(val) == TYPE_FLOAT and String(fk_v) in ["id", "lot_id", "zone_type", "building_id", "zone_cat", "density", "tier", "residents", "jobs", "power_use", "water_use", "fail_months", "unemployed_months", "capacity", "upkeep", "radius_tiles"]:
+			elif typeof(val) == TYPE_FLOAT and String(fk_v) in ["id", "lot_id", "zone_type", "building_id", "zone_cat", "density", "tier", "residents", "jobs", "power_use", "water_use", "fail_months", "unemployed_months", "recovery_months", "capacity", "upkeep", "radius_tiles"]:
 				item[fk_v] = int(val)
-		out[int(str(k_v))] = item
+		out[int(id_v)] = item
 	return out

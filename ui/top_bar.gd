@@ -104,7 +104,7 @@ func refresh() -> void:
 	if _power_warning_panel != null and _power_warning_label != null:
 		_power_warning_panel.visible = unpowered > 0
 		if unpowered > 0:
-			_power_warning_label.text = "No Power on %d zoned tile(s) — roads do not carry power; run a Power Line into each block." % unpowered
+			_power_warning_label.text = "No power on %d zoned tiles. Put a power plant beside a road that reaches them." % unpowered
 
 
 func _build_ui() -> void:

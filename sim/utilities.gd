@@ -137,6 +137,19 @@ func remove_rect(rect: Rect2i) -> bool:
 	return changed
 
 
+## City-wide supply and use, for warnings and the status panel: {"supply": int, "use": int}.
+func get_balance(world: SimWorld, source_kind: String) -> Dictionary:
+	var supply: int = 0
+	var use: int = 0
+	for u_v: Variant in utility_buildings.values():
+		if str((u_v as Dictionary)["kind"]) == source_kind:
+			supply += int((u_v as Dictionary)["capacity"])
+	var use_key: String = "power_use" if source_kind == "power_plant" else "water_use"
+	for b_v: Variant in world.buildings.values():
+		use += int((b_v as Dictionary).get(use_key, 0))
+	return {"supply": supply, "use": use}
+
+
 func total_upkeep() -> int:
 	var total: int = 0
 	for u_v: Variant in utility_buildings.values():
@@ -192,6 +205,7 @@ func _solve_network(world: SimWorld, source_kind: String, conduit: GridLayer, ou
 	var queue: PackedInt32Array = _bfs_queue
 	var cond_b: PackedByteArray = conduit.raw_bytes()
 	var zone_b: PackedByteArray = world.zone_layer.raw_bytes()
+	var road_b: PackedByteArray = world.road_graph.tile_layer.raw_bytes()
 	var out_b: PackedByteArray = out_layer.raw_bytes()
 	var tb: PackedInt32Array = world.tile_to_building
 	var tu: PackedInt32Array = tile_to_utility
@@ -221,28 +235,28 @@ func _solve_network(world: SimWorld, source_kind: String, conduit: GridLayer, ou
 		var cy: int = idx / width
 		if cx < w_max:
 			var nidx: int = idx + 1
-			if dist[nidx] < 0 and (cond_b[nidx] == 1 or tb[nidx] >= 0 or tu[nidx] >= 0 or zone_b[nidx] != 0):
+			if dist[nidx] < 0 and (cond_b[nidx] == 1 or tb[nidx] >= 0 or tu[nidx] >= 0 or zone_b[nidx] != 0 or road_b[nidx] != 0):
 				dist[nidx] = nd
 				out_b[nidx] = 1
 				queue[tail] = nidx
 				tail += 1
 		if cx > 0:
 			var nidx: int = idx - 1
-			if dist[nidx] < 0 and (cond_b[nidx] == 1 or tb[nidx] >= 0 or tu[nidx] >= 0 or zone_b[nidx] != 0):
+			if dist[nidx] < 0 and (cond_b[nidx] == 1 or tb[nidx] >= 0 or tu[nidx] >= 0 or zone_b[nidx] != 0 or road_b[nidx] != 0):
 				dist[nidx] = nd
 				out_b[nidx] = 1
 				queue[tail] = nidx
 				tail += 1
 		if cy < h_max:
 			var nidx: int = idx + width
-			if dist[nidx] < 0 and (cond_b[nidx] == 1 or tb[nidx] >= 0 or tu[nidx] >= 0 or zone_b[nidx] != 0):
+			if dist[nidx] < 0 and (cond_b[nidx] == 1 or tb[nidx] >= 0 or tu[nidx] >= 0 or zone_b[nidx] != 0 or road_b[nidx] != 0):
 				dist[nidx] = nd
 				out_b[nidx] = 1
 				queue[tail] = nidx
 				tail += 1
 		if cy > 0:
 			var nidx: int = idx - width
-			if dist[nidx] < 0 and (cond_b[nidx] == 1 or tb[nidx] >= 0 or tu[nidx] >= 0 or zone_b[nidx] != 0):
+			if dist[nidx] < 0 and (cond_b[nidx] == 1 or tb[nidx] >= 0 or tu[nidx] >= 0 or zone_b[nidx] != 0 or road_b[nidx] != 0):
 				dist[nidx] = nd
 				out_b[nidx] = 1
 				queue[tail] = nidx
@@ -279,15 +293,6 @@ func _solve_network(world: SimWorld, source_kind: String, conduit: GridLayer, ou
 			for y: int in range(origin.y, origin.y + sz.y):
 				for x: int in range(origin.x, origin.x + sz.x):
 					out_layer.set_value(x, y, 0.0)
-
-
-func _conducts(x: int, y: int, conduit: GridLayer, world: SimWorld) -> bool:
-	var idx: int = y * width + x
-	if int(conduit.get_value(x, y)) == 1:
-		return true
-	if world.tile_to_building[idx] >= 0 or tile_to_utility[idx] >= 0:
-		return true
-	return int(world.zone_layer.get_value(x, y)) != Zones.Type.NONE
 
 
 func _building_min_dist(b: Dictionary, dist: PackedInt32Array) -> int:
