@@ -25,6 +25,7 @@ static func run(assert_fn: Callable) -> void:
 	test_overpass(assert_fn)
 	test_vehicle_panel(assert_fn)
 	test_interchange(assert_fn)
+	test_truck_ban(assert_fn)
 	assert_fn.call(LandmarkBuilder.get_mesh("seaport", Vector2i(5, 4), 8.0).surface_get_array_len(0) > fallback * 2, "The seaport has its own model")
 
 
@@ -160,3 +161,20 @@ static func test_interchange(assert_fn: Callable) -> void:
 	var rebuilt: int = rg.edges.size()
 	rg.rebuild_graph()
 	assert_fn.call(rg.edges.size() == rebuilt, "The interchange gives the same network as a full rebuild")
+
+
+static func test_truck_ban(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(6, 32, 32)
+	world.terrain.heights.fill(2.0)
+	world.funds = 100000
+	world.milestones.enforce_unlocks = false
+	world.command_bus.place_road(Vector2i(4, 10), Vector2i(20, 10), "street")
+	world.command_bus.place_road(Vector2i(12, 4), Vector2i(12, 16), "street")
+	var rg: RoadGraph = world.road_graph
+	assert_fn.call(not world.command_bus.toggle_truck_ban(Vector2i(12, 10)), "A junction cannot take a truck ban, only the road between junctions")
+	assert_fn.call(world.command_bus.toggle_truck_ban(Vector2i(8, 10)), "Trucks can be banned from a road")
+	assert_fn.call(rg.extras.no_trucks.has(Vector2i(6, 10)) and rg.extras.no_trucks.has(Vector2i(10, 10)), "The whole stretch between junctions is banned")
+	assert_fn.call(not rg.extras.no_trucks.has(Vector2i(16, 10)), "The next stretch is not")
+	var loaded: SimWorld = SaveLoad.load_from_dict(SaveLoad.save_to_dict(world))
+	assert_fn.call(loaded.road_graph.extras.no_trucks.has(Vector2i(8, 10)), "A truck ban survives a save")
+	assert_fn.call(world.command_bus.toggle_truck_ban(Vector2i(8, 10)) and rg.extras.no_trucks.is_empty(), "Clicking again lets trucks back on")

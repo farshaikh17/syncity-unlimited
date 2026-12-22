@@ -20,6 +20,7 @@ var _st_node_volumes: Dictionary = {}
 ## Cars through each junction, from the last finished traffic step.
 var node_volumes: Dictionary = {}
 var _st_trip_paths: Array[Dictionary] = []
+var _banned_edges: Dictionary = {} # edge id -> huge volume, so trucks route around it
 var _st_freight: Array[Dictionary] = [] # deliveries still to route: {"src": tile, "dst": tile, "trucks": float}
 var _st_truck_trips: float = 0.0
 var truck_trips: float = 0.0 # truck trips a day over the whole city, for the traffic panel
@@ -101,11 +102,16 @@ func _process_unit(i: int, rg: RoadGraph) -> void:
 
 ## Trucks from one factory to a shop, along the cheapest road. They add to the load and show as trucks on the map.
 func _process_delivery(job: Dictionary, rg: RoadGraph) -> void:
-	var res: Dictionary = rg.find_shortest_path(job["src"] as Vector2i, job["dst"] as Vector2i)
+	var is_freight: bool = str(job.get("kind", "freight")) == "freight"
+	var res: Dictionary = rg.find_shortest_path(job["src"] as Vector2i, job["dst"] as Vector2i, _banned_edges if is_freight else {})
 	if not bool(res.get("reachable", false)):
 		return
+	if is_freight and not _banned_edges.is_empty():
+		# Trucks go round roads where they are banned; if the only way is through one, the delivery does not happen.
+		for eid_v: Variant in (res["edge_ids"] as Array):
+			if _banned_edges.has(int(eid_v)):
+				return
 	var trucks: float = float(job["trucks"])
-	var is_freight: bool = str(job.get("kind", "freight")) == "freight"
 	var weight: float = float((_world.tuning.get("traffic", {}) as Dictionary).get("truck_weight", 2.5)) if is_freight else 1.0
 	var load_units: float = trucks * weight
 	for eid_v: Variant in (res["edge_ids"] as Array):
@@ -131,6 +137,7 @@ func _prepare_step_state(world: SimWorld) -> void:
 	world.road_graph.node_volumes = _st_node_volumes
 	_st_trip_paths.clear()
 	_st_freight.clear()
+	_banned_edges.clear()
 	_st_truck_trips = 0.0
 	_st_job_slots.clear()
 	_st_edge_to_jobs.clear()
@@ -183,6 +190,11 @@ func _prepare_step_state(world: SimWorld) -> void:
 						arr.append(rt)
 
 	res_ids.sort()
+	if not world.road_graph.extras.no_trucks.is_empty():
+		for eid: int in range(world.road_graph.edges.size()):
+			var etiles: Array[Vector2i] = world.road_graph.edges[eid]["tiles"] as Array[Vector2i]
+			if world.road_graph.extras.no_trucks.has(etiles[etiles.size() / 2]):
+				_banned_edges[eid] = 1.0e6
 	_plan_deliveries(world, float(t_cfg.get("trucks_per_job", 0.15)))
 	_plan_errands(world, float(t_cfg.get("shop_trips_per_person", 0.3)), float(t_cfg.get("school_trips_per_person", 0.15)))
 

@@ -80,6 +80,9 @@ func _unhandled_input(event: InputEvent) -> void:
 						tile_clicked.emit(tool_state.hovered_tile)
 				elif tool_state.mode == ToolState.Mode.TRANSIT:
 					_add_transit_stop(tool_state.hovered_tile)
+				elif tool_state.mode == ToolState.Mode.TRUCKS:
+					if tool_state.hovered_tile.x >= 0:
+						built.emit(sim_world.command_bus.toggle_truck_ban(tool_state.hovered_tile))
 				elif tool_state.mode == ToolState.Mode.INTERCHANGE:
 					if tool_state.hovered_tile.x >= 0:
 						built.emit(sim_world.command_bus.place_interchange(tool_state.hovered_tile, tool_state.interchange_rotation))
@@ -294,6 +297,12 @@ func _describe_preview(tiles: Array[Vector2i]) -> String:
 			return _describe_roundabout(tiles)
 		ToolState.Mode.RAMP:
 			return _describe_ramp()
+		ToolState.Mode.TRUCKS:
+			var th: Vector2i = tool_state.hovered_tile
+			_preview_ok = sim_world.road_graph.get_edge_for_tile(th) >= 0
+			if not _preview_ok:
+				return "Click a road between two junctions"
+			return "Trucks are banned here  ·  click to allow them" if sim_world.road_graph.extras.no_trucks.has(th) else "Click to ban trucks from this road"
 		ToolState.Mode.INTERCHANGE:
 			var info: Dictionary = RoadBuilder.check_interchange(sim_world, tool_state.hovered_tile, tool_state.interchange_rotation)
 			_preview_ok = bool(info["ok"]) and sim_world.funds >= int(info["cost"])
@@ -519,7 +528,7 @@ func _road_near(tiles: Array[Vector2i]) -> bool:
 
 func _mode_color() -> Color:
 	match tool_state.mode:
-		ToolState.Mode.ROAD, ToolState.Mode.ROUNDABOUT, ToolState.Mode.RAMP, ToolState.Mode.JUNCTION, ToolState.Mode.FLIP, ToolState.Mode.INTERCHANGE:
+		ToolState.Mode.ROAD, ToolState.Mode.ROUNDABOUT, ToolState.Mode.RAMP, ToolState.Mode.JUNCTION, ToolState.Mode.FLIP, ToolState.Mode.INTERCHANGE, ToolState.Mode.TRUCKS:
 			return Color(0.25, 0.85, 0.95, 0.5)
 		ToolState.Mode.TRANSIT:
 			return Color(0.95, 0.75, 0.30, 0.55)

@@ -134,6 +134,25 @@ static func place_interchange(world: SimWorld, payload: Dictionary) -> bool:
 	return true
 
 
+## Bans trucks from the stretch of road between two junctions, or lets them back on.
+static func toggle_truck_ban(world: SimWorld, payload: Dictionary) -> bool:
+	var tile: Vector2i = payload.get("tile", Vector2i(-1, -1)) as Vector2i
+	var rg: RoadGraph = world.road_graph
+	var eid: int = rg.get_edge_for_tile(tile)
+	if not rg.has_road(tile) or eid < 0:
+		return world._fail_action("Click a road between two junctions to ban or allow trucks")
+	var tiles: Array[Vector2i] = rg.edges[eid]["tiles"] as Array[Vector2i]
+	var ban: bool = not rg.extras.no_trucks.has(tile)
+	for t: Vector2i in tiles:
+		if ban:
+			rg.extras.no_trucks[t] = true
+		else:
+			rg.extras.no_trucks.erase(t)
+	world.traffic.dirty = true
+	world.last_action_error = ""
+	return true
+
+
 const JUNCTION_COST: Dictionary = {"auto": 0, "stop": 100, "lights": 800}
 const FLIP_COST: int = 50
 
