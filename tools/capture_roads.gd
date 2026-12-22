@@ -54,6 +54,7 @@ func _run() -> void:
 		{"name": "oneway", "at": Vector2(60, 70), "dist": 70.0, "yaw": -15.0, "pitch": 55.0, "ui": false},
 		{"name": "bridge", "at": Vector2(73, 38), "dist": 110.0, "yaw": 35.0, "pitch": 32.0, "ui": false},
 		{"name": "overpass", "at": Vector2(40, 84), "dist": 70.0, "yaw": 25.0, "pitch": 30.0, "ui": false},
+		{"name": "vehicle", "at": Vector2(46, 44), "dist": 90.0, "yaw": -20.0, "pitch": 50.0, "ui": false, "vehicle": true},
 		{"name": "highway", "at": Vector2(40, 18), "dist": 110.0, "yaw": -25.0, "pitch": 40.0, "ui": false},
 		{"name": "tunnel", "at": Vector2(14, 76), "dist": 120.0, "yaw": -40.0, "pitch": 30.0, "ui": false},
 		{"name": "transit_bus", "at": Vector2(30, 33), "dist": 90.0, "yaw": -30.0, "pitch": 42.0, "ui": false},
@@ -86,6 +87,21 @@ func _run() -> void:
 			if bool(shot.get("panel", false)):
 				(_main.get_node("TransitPanel") as TransitPanel).toggle_visible()
 		await _wait(FRAMES_PER_SHOT)
+		if bool(shot.get("vehicle", false)):
+			var vp_panel: VehiclePanel = _main.get("vehicle_panel") as VehiclePanel
+			var cs: CarSampler = _main.get_node("CarSampler") as CarSampler
+			if cs.get_car_count() == 0:
+				var pts: PackedVector3Array = PackedVector3Array()
+				var trip: Array[Vector2i] = []
+				for x: int in range(30, 60):
+					pts.append(Vector3((float(x) + 0.5) * ts, 2.4, 44.5 * ts))
+					trip.append(Vector2i(x, 44))
+				cs.populate_synthetic(6, pts)
+				cs._routes[0]["tiles"] = trip
+			if vp_panel != null and cs.get_car_count() > 0:
+				vp_panel.show_vehicle(0)
+				vp_panel.visible = true
+		await _wait(4)
 		var img: Image = _vp.get_texture().get_image()
 		img.save_png(out_dir.path_join(str(shot["name"]) + ".png"))
 		print("[CAPTURE] ", shot["name"])

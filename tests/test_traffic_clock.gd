@@ -23,6 +23,7 @@ static func run(assert_fn: Callable) -> void:
 	test_noise(assert_fn)
 	test_junctions(assert_fn)
 	test_overpass(assert_fn)
+	test_vehicle_panel(assert_fn)
 	assert_fn.call(LandmarkBuilder.get_mesh("seaport", Vector2i(5, 4), 8.0).surface_get_array_len(0) > fallback * 2, "The seaport has its own model")
 
 
@@ -114,3 +115,20 @@ static func test_overpass(assert_fn: Callable) -> void:
 	# Taking the bridge away leaves the road
 	world.command_bus.bulldoze(Rect2i(10, 7, 1, 1))
 	assert_fn.call(rg.has_road(Vector2i(14, 4)) and rg.find_shortest_path(Vector2i(14, 4), Vector2i(14, 20)).get("tiles", []).size() > 0, "Removing part of the bridge leaves the road below")
+
+
+static func test_vehicle_panel(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(4, 32, 32)
+	world.terrain.heights.fill(2.0)
+	world.funds = 100000
+	world.milestones.enforce_unlocks = false
+	world.command_bus.place_road(Vector2i(4, 10), Vector2i(20, 10), "street")
+	var tiles: Array[Vector2i] = []
+	for x: int in range(4, 21):
+		tiles.append(Vector2i(x, 10))
+	var car: Dictionary = VehiclePanel.describe(world, {"tiles": tiles, "body": VehicleModels.Body.SEDAN, "seed": 12345, "key": 1})
+	assert_fn.call(str(car["title"]).contains(" ") and str(car["text"]).contains("Home:") and str(car["text"]).contains("Work:"), "A clicked car shows a name, a home and a workplace")
+	var again: Dictionary = VehiclePanel.describe(world, {"tiles": tiles, "body": VehicleModels.Body.SEDAN, "seed": 12345, "key": 1})
+	assert_fn.call(str(again["title"]) == str(car["title"]), "The same car always has the same driver")
+	var truck: Dictionary = VehiclePanel.describe(world, {"tiles": tiles, "body": VehicleModels.Body.TRUCK, "seed": 1, "key": 2})
+	assert_fn.call(str(truck["title"]) == "Delivery truck", "A truck is a delivery truck")

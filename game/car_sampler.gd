@@ -87,7 +87,9 @@ func _prepare_waiting_routes() -> void:
 
 func _route_for(tiles: Array[Vector2i], key: int) -> Dictionary:
 	if not _route_cache.has(key):
-		_route_cache[key] = _make_route(_tiles_to_lane_points(tiles, key), key)
+		var made: Dictionary = _make_route(_tiles_to_lane_points(tiles, key), key)
+		made["tiles"] = tiles
+		_route_cache[key] = made
 	return _route_cache[key] as Dictionary
 
 
@@ -150,6 +152,33 @@ func populate_synthetic(count: int, path_points: PackedVector3Array) -> void:
 
 func get_car_count() -> int:
 	return _car_route.size()
+
+
+## The vehicle under a screen point (within a few pixels of it), nearest first, or -1.
+func pick_car(cam: Camera3D, screen: Vector2, max_px: float = 24.0) -> int:
+	var best: int = -1
+	var best_d: float = max_px
+	var origin: Vector3 = cam.global_position
+	for i: int in range(_car_route.size()):
+		var p: Vector3 = get_car_position(i)
+		if cam.is_position_behind(p):
+			continue
+		var d: float = cam.unproject_position(p + Vector3(0.0, 0.8, 0.0)).distance_to(screen)
+		# Nearer vehicles win a tie, so a car in front of a far one is the one picked.
+		d += origin.distance_to(p) * 0.002
+		if d < best_d:
+			best_d = d
+			best = i
+	return best
+
+
+## What a clicked vehicle is doing: the tiles of its trip, what kind of vehicle it is and whether it carries goods.
+func car_trip(i: int) -> Dictionary:
+	if i < 0 or i >= _car_route.size():
+		return {}
+	var route: Dictionary = _routes[_car_route[i]]
+	var tiles: Array[Vector2i] = route.get("tiles", [] as Array[Vector2i]) as Array[Vector2i]
+	return {"tiles": tiles, "body": _car_body[i], "key": int(route["key"]), "seed": int(route["key"]) + i}
 
 
 func get_car_position(i: int) -> Vector3:
