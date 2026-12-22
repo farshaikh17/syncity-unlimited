@@ -1,9 +1,9 @@
 [
   {"id": "hamlet", "name": "Hamlet", "population": 0, "unlocks": ["street", "road", "zone_low", "wind_turbine", "coal_plant", "power_line", "water_tower", "water_pipe", "park"]},
-  {"id": "village", "name": "Small Village", "population": 150, "unlocks": ["zone_medium", "police_station", "fire_station", "health_clinic", "elementary_school", "water_pump", "plaza"]},
-  {"id": "town", "name": "Booming Town", "population": 400, "unlocks": ["avenue", "gas_plant", "oil_plant", "zone_high", "landfill", "library", "sports_field"]},
-  {"id": "city", "name": "Young City", "population": 1000, "unlocks": ["high_school", "recycling_center", "solar_farm", "mayor_house", "large_park"]},
-  {"id": "big_city", "name": "Big City", "population": 2500, "unlocks": ["police_hq", "fire_hq", "hospital", "water_works", "water_treatment", "waste_plant", "city_hall", "clock_tower"]},
-  {"id": "metro", "name": "Metropolis", "population": 6000, "unlocks": ["college", "museum", "stadium"]},
-  {"id": "mega", "name": "World City", "population": 15000, "unlocks": ["nuclear_plant", "observation_tower"]}
+  {"id": "village", "name": "Small Village", "population": 60, "unlocks": ["zone_medium", "police_station", "fire_station", "health_clinic", "elementary_school", "water_pump", "plaza"]},
+  {"id": "town", "name": "Booming Town", "population": 200, "unlocks": ["avenue", "gas_plant", "oil_plant", "zone_high", "landfill", "library", "sports_field"]},
+  {"id": "city", "name": "Young City", "population": 500, "unlocks": ["high_school", "recycling_center", "solar_farm", "mayor_house", "large_park"]},
+  {"id": "big_city", "name": "Big City", "population": 1200, "unlocks": ["police_hq", "fire_hq", "hospital", "water_works", "water_treatment", "waste_plant", "city_hall", "clock_tower"]},
+  {"id": "metro", "name": "Metropolis", "population": 3000, "unlocks": ["college", "museum", "stadium"]},
+  {"id": "mega", "name": "World City", "population": 8000, "unlocks": ["nuclear_plant", "observation_tower"]}
 ]

@@ -409,6 +409,10 @@ func _update_demand_mods() -> void:
 	demand_model.mod_r = policies.factor("demand_r") * lerpf(0.6, 1.25, clampf(civics.rating / 100.0, 0.0, 1.0)) * 1.08
 	demand_model.mod_c = policies.factor("demand_c") + services.sum_bonus("demand_c")
 	demand_model.mod_i = policies.factor("demand_i")
+	var base: Dictionary = tuning.get("limits", {}) as Dictionary
+	var routes: float = float(demand_model.trade_routes)
+	for key: String in ["homes", "shops", "offices", "industry"]:
+		demand_model.limits[key] = float(base.get(key, 1000.0)) + routes * float(base.get(key + "_per_route", 0.0)) + services.sum_bonus("limit_" + key)
 
 
 func _handle_set_policy(payload: Dictionary) -> bool:
@@ -457,6 +461,11 @@ func _handle_set_tax(payload: Dictionary) -> bool:
 	var cat: int = int(payload.get("zone_cat", Zones.Category.NONE))
 	var tier: int = int(payload.get("tier", 1))
 	var pct: float = float(payload.get("pct", 9.0))
+	if payload.has("kind"):
+		if not demand_model.set_kind_tax(str(payload["kind"]), pct):
+			return false
+		demand_model.recompute(buildings, tuning)
+		return true
 	if cat < Zones.Category.RESIDENTIAL or cat > Zones.Category.INDUSTRIAL or tier < 1 or tier > 3:
 		return false
 	demand_model.set_tax_rate(cat, tier, pct)
@@ -690,6 +699,8 @@ func spawn_building(lot_id: int, def: Dictionary, recompute_utils: bool = true) 
 		"power_use": int(def.get("power_use", 1)),
 		"water_use": int(def.get("water_use", 1)),
 		"height_m": float(def.get("height_m", 6.0)),
+		"kind": str(def.get("kind", "")),
+		"stage": int(def.get("stage", int(def.get("density", 1)) * 2)),
 		"model_path": str(def.get("model_path", "")),
 		"has_power": true,
 		"has_water": true,

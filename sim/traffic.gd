@@ -225,11 +225,13 @@ func _finish_step_state(world: SimWorld) -> void:
 	world.traffic_layer.fill(0.0)
 	var rg: RoadGraph = world.road_graph
 	var traf: PackedFloat32Array = world.traffic_layer.raw_floats()
+	# One worker stands for several journeys a day: work, shopping, school and deliveries.
+	var per_trip: float = float((world.tuning.get("traffic", {}) as Dictionary).get("load_per_trip", 1.0))
 	for eid_v: Variant in edge_volumes.keys():
 		var eid: int = int(eid_v)
 		if eid < 0 or eid >= rg.edges.size():
 			continue
-		var vol: float = float(edge_volumes[eid])
+		var vol: float = float(edge_volumes[eid]) * per_trip
 		var edge: Dictionary = rg.edges[eid]
 		var cap: float = maxf(1.0, float(edge.get("capacity", 400.0)))
 		var load_val: float = clampf(255.0 * (vol / cap), 0.0, 255.0)

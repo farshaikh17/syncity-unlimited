@@ -165,9 +165,15 @@ func _step_dirty_water(world: SimWorld, pop: float) -> void:
 	var policy: float = world.policies.factor("water_pollution")
 	for b_v: Variant in world.buildings.values():
 		var b: Dictionary = b_v as Dictionary
-		if int(b["zone_cat"]) != Zones.Category.INDUSTRIAL or int(b["density"]) < 2 or bool(b["abandoned"]):
+		if int(b["zone_cat"]) != Zones.Category.INDUSTRIAL or bool(b["abandoned"]):
+			continue
+		var kind: String = DemandModel.kind_of(b, Zones.Category.INDUSTRIAL)
+		if kind == "high_tech" or (int(b["density"]) < 2 and kind != "farming"):
 			continue
 		var o: Vector2i = b["origin"] as Vector2i
+		if kind == "farming":
+			f[(o.y / COARSE) * cw + o.x / COARSE] += float(c.get("farming", 3.0)) * policy
+			continue
 		f[(o.y / COARSE) * cw + o.x / COARSE] += float(c.get("industry_medium" if int(b["density"]) == 2 else "industry_high", 7.0)) * policy
 	for s_v: Variant in world.services.service_buildings.values():
 		var s: Dictionary = s_v as Dictionary

@@ -108,7 +108,7 @@ static func _test_people(assert_fn: Callable) -> void:
 
 static func _test_rubbish(assert_fn: Callable) -> void:
 	var world: SimWorld = _town(4)
-	world.demand_model.pop_total = 6000
+	world.demand_model.pop_total = 2000
 	for _m: int in range(10):
 		world.civics.measure(world)
 		world.civics.step_environment(world)

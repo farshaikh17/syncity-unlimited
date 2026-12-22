@@ -14,6 +14,8 @@ static func begin_step(world: SimWorld) -> GridLayer:
 	var p_cfg: Dictionary = world.tuning.get("pollution", {}) as Dictionary
 	var dirty_emit: float = float(p_cfg.get("dirty_industry", 60.0))
 	var mfg_emit: float = float(p_cfg.get("manufacturing", 30.0))
+	var farm_emit: float = float(p_cfg.get("farming", 0.0))
+	var tech_emit: float = float(p_cfg.get("high_tech", 6.0))
 	var coarse: GridLayer = world.pollution_air_layer.downsample_mean(4)
 	var cf: PackedFloat32Array = coarse.raw_floats()
 	var cw: int = coarse.width
@@ -42,7 +44,14 @@ static func begin_step(world: SimWorld) -> GridLayer:
 		var b: Dictionary = b_v as Dictionary
 		if bool(b.get("abandoned", false)) or int(b.get("zone_cat", 0)) != Zones.Category.INDUSTRIAL:
 			continue
-		var emit: float = dirty_emit if int(b.get("density", 1)) >= 2 else mfg_emit
+		var emit: float = mfg_emit
+		match DemandModel.kind_of(b, Zones.Category.INDUSTRIAL):
+			"heavy":
+				emit = dirty_emit
+			"farming":
+				emit = farm_emit
+			"high_tech":
+				emit = tech_emit
 		emit *= smoke
 		var origin: Vector2i = b["origin"] as Vector2i
 		var cx: int = clampi(origin.x / 4, 0, cw - 1)
