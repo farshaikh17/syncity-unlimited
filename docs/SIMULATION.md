@@ -26,6 +26,7 @@ Spreading values (pollution, land value effects) use a blur/diffusion pass over 
 
 ## 3. Demand (RCI)
 Population P_R (residents), jobs J_C, J_I.
+Workers P_workers = P_R * workers_per_resident (0.5): children, retirees and others do not work. This must stay below the job ratios below (0.25 + 0.30 = 0.55 jobs per resident), or a growing city can never employ everyone and houses are abandoned however well it is run.
 - Residential demand = (J_C + J_I) * 1.1 - P_workers + base_growth(=200), scaled by tax and city attractiveness.
 - Commercial demand = P_R * 0.25 - J_C (shops need customers).
 - Industrial demand = P_R * 0.30 - J_I + export_demand(=150, grows with highway connection to map edge).
