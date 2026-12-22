@@ -1,0 +1,40 @@
+class_name TestCityHall
+extends RefCounted
+## The City Hall screen must show real numbers and its controls must change the real city.
+
+
+static func run(assert_fn: Callable) -> void:
+	var w: SimWorld = ShowcaseBuilder.build_showcase_world()
+	var panel: BudgetPanel = BudgetPanel.new()
+	panel.setup(w)
+	panel.toggle_visible()
+	assert_fn.call(panel.is_open(), "City Hall opens")
+	assert_fn.call(panel._dept_rows.size() == BudgetSystem.DEPARTMENTS.size(), "Every department has a funding slider")
+
+	# A slider announces a new value at the end of the frame, so the test announces it by hand.
+	(panel._dept_rows["police"]["slider"] as HSlider).value_changed.emit(70.0)
+	assert_fn.call(absf(w.budget.get_funding("police") - 0.7) < 0.001, "Moving a funding slider changes the department's funding")
+	(panel._dept_rows["police"]["slider"] as HSlider).value_changed.emit(100.0)
+
+	var funds_before: int = w.funds
+	var loans_before: int = w.budget.loans.size()
+	w.command_bus.take_loan(BudgetSystem.LOAN_SIZES[0])
+	panel.refresh()
+	assert_fn.call(w.budget.loans.size() == loans_before + 1 and w.funds == funds_before + BudgetSystem.LOAN_SIZES[0], "A loan adds its money at once and is listed")
+	var loan_text: String = ""
+	for c: Node in panel._loan_box.get_children():
+		if c is Label:
+			loan_text += (c as Label).text
+	assert_fn.call(loan_text.contains("months"), "The loan list shows what is still owed")
+
+	var rule: Dictionary = w.policies.defs[0]
+	w.command_bus.set_policy(str(rule["id"]), true)
+	panel.refresh()
+	assert_fn.call(panel._rules_summary.text.begins_with("1 rules on") or panel._rules_summary.text.begins_with("1 rule"), "Switching a rule on shows in the rules summary")
+	w.command_bus.set_policy(str(rule["id"]), false)
+
+	assert_fn.call(panel._forecast.values.size() == 12, "The forecast chart has twelve months")
+	assert_fn.call(BudgetPanel._funding_note("police", 0.5).begins_with("Deep cut") and BudgetPanel._funding_note("police", 1.0) == "Normal.", "Funding levels are explained in words")
+	panel.open_tab(2)
+	assert_fn.call(panel._pages[2].visible and not panel._pages[0].visible, "Tabs switch pages")
+	panel.free()

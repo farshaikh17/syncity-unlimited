@@ -32,6 +32,11 @@ func _go() -> void:
 	elif page.begins_with("advisor"):
 		menu.close()
 		(main.get_node("AdvisorPanel") as AdvisorPanel).toggle(int(page.substr(7)))
+	elif page.begins_with("hall"):
+		menu.close()
+		var w2: SimWorld = main.get("sim_world") as SimWorld
+		w2.command_bus.take_loan(BudgetSystem.LOAN_SIZES[0])
+		(main.get_node("BudgetPanel") as BudgetPanel).open_tab(int(page.substr(4)))
 	elif page == "settings":
 		menu._open("settings")
 	for i: int in range(20):
