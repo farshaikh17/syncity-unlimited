@@ -33,7 +33,7 @@ const MAX_DELIVERY_ROUTES: int = 8
 const MIN_ERRAND_ROUTES: int = 3
 const MAX_ERRAND_ROUTES: int = 16
 const HOMES_PER_ERRAND_ROUTE: int = 25 # more homes, more routes, so one street never carries the shopping of the whole city
-const MAX_ROUTES_PER_CHUNK: int = 2
+const MAX_ROUTES_PER_DAY: int = 2
 var _car_share: float = 1.0
 var _transit_on: bool = false
 
@@ -54,16 +54,18 @@ func begin_step_if_dirty(world: SimWorld) -> bool:
 	return true
 
 
-func step_chunk(world: SimWorld) -> bool:
+## One share of a day's traffic work, `parts` shares to a day. Returns true when the whole month's traffic is done.
+func step_chunk(world: SimWorld, parts: int = 1, part: int = 0) -> bool:
 	if not _slice_active:
 		return false
 	_world = world # a loaded city comes back without it
-	var end_i: int = mini(_slice_idx + _slice_per_tick, _units())
+	var end_i: int = mini(_slice_idx + ceili(float(_slice_per_tick) / float(parts)), _units())
 	var routed: int = 0
+	var max_routes: int = MAX_ROUTES_PER_DAY / parts + (1 if part < MAX_ROUTES_PER_DAY % parts else 0)
 	while _slice_idx < end_i:
 		# Each delivery or errand is a whole route search, so only a few are done in one go.
 		if _slice_idx >= _slice_keys.size():
-			if routed >= MAX_ROUTES_PER_CHUNK:
+			if routed >= max_routes:
 				break
 			routed += 1
 		_process_unit(_slice_idx, world.road_graph)
