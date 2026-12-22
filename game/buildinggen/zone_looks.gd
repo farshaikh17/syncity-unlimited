@@ -190,7 +190,7 @@ static func _heavy_works(meshes: Array[SurfaceTool], w: float, d: float, rng: Ra
 static func _tech_campus(meshes: Array[SurfaceTool], w: float, d: float, rng: RandomNumberGenerator, seed_f: float, abandoned: bool) -> void:
 	_ground(meshes, w, d, _faded(LB.GRASS.lightened(0.05), abandoned), LAWN)
 	var st: SurfaceTool = meshes[0]
-	var glass: Color = _faded(Color(0.36, 0.54, 0.62), abandoned)
+	var glass: Color = _faded(OPS.glass_tint if OPS.glass_tint.a > 0.0 else Color(0.36, 0.54, 0.62), abandoned)
 	var white: Color = _faded(Color(0.86, 0.87, 0.86), abandoned)
 	var accent: Color = [Color(0.12, 0.52, 0.52), Color(0.80, 0.42, 0.14), Color(0.28, 0.42, 0.72)][rng.randi_range(0, 2)]
 	OPS.add_flat_slab(st, Vector3(0.0, 0.13, d * 0.30), w * 0.9, d * 0.26, Color(0.62, 0.61, 0.58), STONE, 1.0, seed_f)
@@ -237,7 +237,7 @@ static func _condo_tower(meshes: Array[SurfaceTool], w: float, d: float, floors:
 		LB._slab(meshes[i], w, d, Color(0.56, 0.54, 0.50), STONE)
 	var h: float = float(floors) * 3.3
 	var white: Color = _faded([Color(0.84, 0.82, 0.77), Color(0.72, 0.70, 0.66), Color(0.80, 0.72, 0.62), Color(0.58, 0.61, 0.64)][rng.randi_range(0, 3)], abandoned)
-	var glass: Color = _faded(Color(0.40, 0.52, 0.58), abandoned)
+	var glass: Color = _faded(OPS.glass_tint if OPS.glass_tint.a > 0.0 else Color(0.40, 0.52, 0.58), abandoned)
 	var base_h: float = 6.6
 	OPS.add_box(st, Vector3(0.0, base_h * 0.5, -d * 0.03), Vector3(w * 0.84, base_h, d * 0.80), white.darkened(0.12), STONE, 0.45, seed_f, ROOF)
 	OPS.add_box(st, Vector3(0.0, base_h + 0.15, -d * 0.03), Vector3(w * 0.80, 0.3, d * 0.76), Color(0.26, 0.36, 0.15), LAWN, 0.45, seed_f)
