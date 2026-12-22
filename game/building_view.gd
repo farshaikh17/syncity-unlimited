@@ -5,6 +5,9 @@ extends Node3D
 const DEFAULT_LOD_FULL_DISTANCE: float = 340.0
 const DEFAULT_LOD_CULL_DISTANCE: float = 1600.0
 const CONSTRUCTION_DAYS: int = 12
+## Past this many buildings each district shares fewer model variants, which cuts draw calls but keeps real architecture.
+const DENSE_CITY_BUILDINGS: int = 1800
+const PARTIAL_REBUILD_CHUNKS: int = 8
 
 var sim_world: SimWorld
 var lod_full_distance: float = DEFAULT_LOD_FULL_DISTANCE
@@ -16,7 +19,6 @@ var _dirty_chunks: Dictionary = {}
 var _generator: BuildingGenerator
 var _facade_material: ShaderMaterial
 var _abandoned_material: ShaderMaterial
-var _placeholder_box: BoxMesh
 var _scaffolding_mesh: ArrayMesh
 var _scaffolding_mmi: MultiMeshInstance3D
 var _model_mesh_cache: Dictionary = {}
@@ -80,23 +82,44 @@ func flush_dirty_chunks() -> void:
 	for coord_v: Variant in _dirty_chunks.keys():
 		chunk_buckets[coord_v as Vector2i] = {}
 
-	var use_fast_perf_mode: bool = sim_world.buildings.size() > 1800
-	for bid_v: Variant in sim_world.buildings.keys():
-		var b: Dictionary = sim_world.buildings[bid_v] as Dictionary
-		var origin: Vector2i = b["origin"] as Vector2i
-		var chunk: Vector2i = Vector2i(origin.x / cs, origin.y / cs)
-		if not chunk_buckets.has(chunk):
-			continue
-		var by_key: Dictionary = chunk_buckets[chunk] as Dictionary
-		var batch_key: String = _batch_key_for(b, use_fast_perf_mode)
-		if not by_key.has(batch_key):
-			by_key[batch_key] = []
-		(by_key[batch_key] as Array).append(b)
+	var dense: bool = sim_world.buildings.size() > DENSE_CITY_BUILDINGS
+	if _dirty_chunks.size() <= PARTIAL_REBUILD_CHUNKS:
+		for chunk_v: Variant in chunk_buckets.keys():
+			for b: Dictionary in _buildings_in_chunk(chunk_v as Vector2i, cs):
+				_bucket_building(b, chunk_v as Vector2i, chunk_buckets, dense)
+	else:
+		for b_v: Variant in sim_world.buildings.values():
+			var b: Dictionary = b_v as Dictionary
+			var origin: Vector2i = b["origin"] as Vector2i
+			_bucket_building(b, Vector2i(origin.x / cs, origin.y / cs), chunk_buckets, dense)
 
 	for chunk_v: Variant in chunk_buckets.keys():
-		_rebuild_chunk(chunk_v as Vector2i, chunk_buckets[chunk_v] as Dictionary, use_fast_perf_mode)
+		_rebuild_chunk(chunk_v as Vector2i, chunk_buckets[chunk_v] as Dictionary, dense)
 	_dirty_chunks.clear()
 	_refresh_scaffolding()
+
+
+func _bucket_building(b: Dictionary, chunk: Vector2i, chunk_buckets: Dictionary, dense: bool) -> void:
+	if not chunk_buckets.has(chunk):
+		return
+	var by_key: Dictionary = chunk_buckets[chunk] as Dictionary
+	var batch_key: String = _batch_key_for(_mesh_params(b, chunk, dense))
+	if not by_key.has(batch_key):
+		by_key[batch_key] = []
+	(by_key[batch_key] as Array).append(b)
+
+
+## Reads the chunk's tiles rather than every building in the city, so one new house never costs a full pass.
+func _buildings_in_chunk(chunk: Vector2i, cs: int) -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+	for y: int in range(chunk.y * cs, mini(sim_world.height, (chunk.y + 1) * cs)):
+		for x: int in range(chunk.x * cs, mini(sim_world.width, (chunk.x + 1) * cs)):
+			var bid: int = sim_world.tile_to_building[y * sim_world.width + x]
+			if bid >= 0 and sim_world.buildings.has(bid):
+				var b: Dictionary = sim_world.buildings[bid] as Dictionary
+				if (b["origin"] as Vector2i) == Vector2i(x, y):
+					found.append(b)
+	return found
 
 
 func get_rendered_instance_count() -> int:
@@ -169,30 +192,50 @@ func get_lod_level_for_distance(distance_m: float) -> String:
 	return "culled"
 
 
-func _batch_key_for(b: Dictionary, fast_mode: bool) -> String:
-	if fast_mode:
-		return str(b.get("model_path", "placeholder"))
+func _mesh_params(b: Dictionary, chunk: Vector2i, dense: bool) -> Dictionary:
 	var style_id: String = BuildingGenerator.pick_style_for_building(b)
-	var sz: Vector2i = b["size"] as Vector2i
+	var bid: int = int(b.get("id", 0))
 	var floors: int = BuildingGenerator.floors_for_building(b, style_id)
 	var tier: int = int(b.get("tier", 1))
-	var v_bucket: int = int(b.get("id", 0)) % 8
-	var ab: String = "ab" if bool(b.get("abandoned", false)) else "ok"
-	return "%s|%d|%d|%d|%d|%d|%s" % [style_id, sz.x, sz.y, floors, tier, v_bucket, ab]
+	var variant: int = bid % 8
+	if dense:
+		variant = ((bid / 6) % 2 + absi(chunk.x * 3 + chunk.y * 5) * 2) % 8
+		tier = 2
+		if floors > 5:
+			floors = floors / 3 * 3
+	return {"style": style_id, "size": b["size"], "floors": floors, "tier": tier, "variant": variant, "abandoned": bool(b.get("abandoned", false))}
+
+
+func _batch_key_for(p: Dictionary) -> String:
+	var sz: Vector2i = p["size"] as Vector2i
+	return "%s|%d|%d|%d|%d|%d|%s" % [p["style"], sz.x, sz.y, p["floors"], p["tier"], p["variant"], "ab" if bool(p["abandoned"]) else "ok"]
 
 
 func _on_building_added(building_id: int) -> void:
-	if _initialized_live and sim_world != null and sim_world.buildings.size() <= 1800:
+	if _initialized_live and sim_world != null and sim_world.buildings.size() <= DENSE_CITY_BUILDINGS:
 		_construction_end_day[building_id] = sim_world.tick_count + CONSTRUCTION_DAYS
 	_on_building_changed(building_id)
 
 
 func _on_building_removed(building_id: int) -> void:
 	_construction_end_day.erase(building_id)
-	if _last_positions.has(building_id):
-		_spawn_dust_puff(_last_positions[building_id] as Vector3)
-		_last_positions.erase(building_id)
-	mark_all_dirty()
+	if not _last_positions.has(building_id):
+		mark_all_dirty()
+		return
+	var pos: Vector3 = _last_positions[building_id] as Vector3
+	_spawn_dust_puff(pos)
+	_last_positions.erase(building_id)
+	_mark_position_dirty(pos)
+
+
+## Footprint centres can sit in the next chunk over, so the neighbours a building could have started in are included.
+func _mark_position_dirty(pos: Vector3) -> void:
+	var cs: int = sim_world.terrain.chunk_size
+	var t: Vector2i = sim_world.terrain.world_to_tile(pos)
+	for off: Vector2i in [Vector2i(0, 0), Vector2i(-2, 0), Vector2i(0, -2), Vector2i(-2, -2)]:
+		var q: Vector2i = t + off
+		if q.x >= 0 and q.y >= 0:
+			_dirty_chunks[Vector2i(q.x / cs, q.y / cs)] = true
 
 
 func _on_tick_passed(tick_idx: int) -> void:
@@ -234,7 +277,7 @@ func _cache_positions() -> void:
 		_last_positions[int(bid_v)] = Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, sim_world.terrain.get_tile_height(origin.x, origin.y) + 2.0, (float(origin.y) + float(sz.y) * 0.5) * ts)
 
 
-func _rebuild_chunk(chunk: Vector2i, by_key: Dictionary, fast_mode: bool) -> void:
+func _rebuild_chunk(chunk: Vector2i, by_key: Dictionary, dense: bool) -> void:
 	var existing: Dictionary = _chunk_multimeshes.get(chunk, {}) as Dictionary
 	var existing_mid: Dictionary = _chunk_mid_meshes.get(chunk, {}) as Dictionary
 	var existing_far: Dictionary = _chunk_lod_boxes.get(chunk, {}) as Dictionary
@@ -249,8 +292,8 @@ func _rebuild_chunk(chunk: Vector2i, by_key: Dictionary, fast_mode: bool) -> voi
 		var list: Array = by_key[b_key] as Array
 		var sample: Dictionary = list[0] as Dictionary
 		var is_abandoned: bool = bool(sample.get("abandoned", false))
-		var mat: ShaderMaterial = _abandoned_material if (is_abandoned and not fast_mode) else _facade_material
-		var pack: Dictionary = _mesh_pack_for(sample, ts, fast_mode)
+		var mat: ShaderMaterial = _abandoned_material if is_abandoned else _facade_material
+		var pack: Dictionary = _mesh_pack_for(_mesh_params(sample, chunk, dense), ts)
 		var full_mesh: Mesh = pack["full"] as Mesh
 		var mid_mesh: Mesh = pack["mid"] as Mesh
 		var far_mesh: Mesh = pack["far"] as Mesh
@@ -275,8 +318,6 @@ func _rebuild_chunk(chunk: Vector2i, by_key: Dictionary, fast_mode: bool) -> voi
 			var gy: float = maxf(sim_world.terrain.get_tile_height(origin.x, origin.y), sim_world.terrain.sea_level)
 			var yaw: float = _facing_yaw(b)
 			var basis: Basis = Basis(Vector3.UP, yaw)
-			if fast_mode:
-				basis = basis.scaled(Vector3(float(sz.x) * ts * 0.85, float(b.get("height_m", 6.0)), float(sz.y) * ts * 0.85))
 			var xf: Transform3D = Transform3D(basis, Vector3(cx, gy, cz))
 			mm_ref.set_instance_transform(i, xf)
 			mmm_ref.set_instance_transform(i, xf)
@@ -380,16 +421,8 @@ func _update_dust_puffs(delta: float) -> void:
 			(d["mat"] as StandardMaterial3D).albedo_color.a = (1.0 - t) * 0.55
 
 
-func _mesh_pack_for(b: Dictionary, ts: float, fast_mode: bool) -> Dictionary:
-	if fast_mode:
-		return {"full": _placeholder_box, "mid": _placeholder_box, "far": _placeholder_box}
-	var style_id: String = BuildingGenerator.pick_style_for_building(b)
-	var sz: Vector2i = b["size"] as Vector2i
-	var floors: int = BuildingGenerator.floors_for_building(b, style_id)
-	var tier: int = int(b.get("tier", 1))
-	var v_bucket: int = int(b.get("id", 0)) % 8
-	var ab: bool = bool(b.get("abandoned", false))
-	return _generator.get_or_build(style_id, sz, ts, floors, tier, v_bucket, ab)
+func _mesh_pack_for(p: Dictionary, ts: float) -> Dictionary:
+	return _generator.get_or_build(str(p["style"]), p["size"] as Vector2i, ts, int(p["floors"]), int(p["tier"]), int(p["variant"]), bool(p["abandoned"]))
 
 
 func _facing_yaw(b: Dictionary) -> float:
@@ -411,9 +444,6 @@ func _facing_yaw(b: Dictionary) -> float:
 func _ensure_shared_resources() -> void:
 	if _generator == null:
 		_generator = BuildingGenerator.new()
-	if _placeholder_box == null:
-		_placeholder_box = BoxMesh.new()
-		_placeholder_box.size = Vector3(1.0, 1.0, 1.0)
 	if _facade_material == null:
 		_facade_material = ShaderMaterial.new()
 		_facade_material.shader = load("res://game/shaders/building_facade.gdshader") as Shader

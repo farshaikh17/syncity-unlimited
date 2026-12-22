@@ -56,7 +56,8 @@ void fragment() {
 	vec3 base_c = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	float kind = COLOR.a;
 	float style_c = UV2.x;
-	float b_seed = UV2.y;
+	// Snap the interpolated seed: tiny per-pixel differences would turn every hashed window into static.
+	float b_seed = floor(UV2.y * 512.0 + 0.5) / 512.0;
 	vec2 uv_m = UV;
 	float rough = 0.86;
 	float metal = 0.0;

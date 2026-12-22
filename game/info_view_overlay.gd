@@ -2,7 +2,9 @@ class_name InfoViewOverlay
 extends Node3D
 ## Renders terrain-conforming heatmap overlays for power, water, land value, pollution, traffic, crime, and services.
 
-enum ViewMode { NONE, POWER, WATER, LAND_VALUE, POLLUTION, TRAFFIC, CRIME, POLICE, FIRE, HEALTH, EDUCATION }
+enum ViewMode { NONE, POWER, WATER, LAND_VALUE, POLLUTION, TRAFFIC, CRIME, POLICE, FIRE, HEALTH, EDUCATION, ZONES }
+
+signal mode_changed(mode: ViewMode)
 
 var sim_world: SimWorld
 var current_mode: ViewMode = ViewMode.NONE
@@ -16,7 +18,7 @@ func setup(p_world: SimWorld) -> void:
 	sim_world = p_world
 	_build_overlay_mesh()
 	sim_world.month_passed.connect(func(_m: int, _t: int) -> void:
-		if current_mode != ViewMode.NONE:
+		if current_mode != ViewMode.NONE and current_mode != ViewMode.ZONES:
 			refresh()
 	)
 	sim_world.utilities_changed.connect(func() -> void:
@@ -24,7 +26,7 @@ func setup(p_world: SimWorld) -> void:
 			refresh()
 	)
 	sim_world.services_changed.connect(func() -> void:
-		if current_mode >= ViewMode.POLICE:
+		if current_mode >= ViewMode.POLICE and current_mode != ViewMode.ZONES:
 			refresh()
 	)
 	set_mode(ViewMode.NONE)
@@ -33,9 +35,10 @@ func setup(p_world: SimWorld) -> void:
 func set_mode(mode: ViewMode) -> void:
 	current_mode = mode
 	if _mesh_inst != null:
-		_mesh_inst.visible = (current_mode != ViewMode.NONE)
-	if current_mode != ViewMode.NONE:
+		_mesh_inst.visible = (current_mode != ViewMode.NONE and current_mode != ViewMode.ZONES)
+	if _mesh_inst != null and _mesh_inst.visible:
 		refresh()
+	mode_changed.emit(current_mode)
 
 
 func refresh() -> void:

@@ -1,67 +1,52 @@
 class_name ServiceView
 extends Node3D
-## Renders civic service buildings and parks with distinct placeholder colored boxes via MultiMeshInstance3D.
+## Renders police, fire, clinic, school and park landmark models, each turned to face its road.
 
 var sim_world: SimWorld
-var _mmi: MultiMeshInstance3D
+var facade_material: Material
+var _instance_count: int = 0
 
 
-func setup(p_world: SimWorld) -> void:
+func setup(p_world: SimWorld, p_facade_material: Material = null) -> void:
 	sim_world = p_world
-	_ensure_node()
+	facade_material = p_facade_material
+	if facade_material == null:
+		var fallback: ShaderMaterial = ShaderMaterial.new()
+		fallback.shader = load("res://game/shaders/building_facade.gdshader") as Shader
+		facade_material = fallback
 	sim_world.services_changed.connect(rebuild)
+	sim_world.road_tiles_changed.connect(func(_tiles: Array[Vector2i]) -> void: rebuild())
 	rebuild()
+
+
+func get_landmark_count() -> int:
+	return _instance_count
 
 
 func rebuild() -> void:
 	if sim_world == null:
 		return
-	_ensure_node()
-	var list: Array = sim_world.services.service_buildings.values()
-	var mm: MultiMesh = _mmi.multimesh
-	mm.instance_count = list.size()
+	UtilityView.clear_children(self)
+	_instance_count = 0
 	var ts: float = sim_world.terrain.tile_size
-	for i: int in range(list.size()):
-		var s: Dictionary = list[i] as Dictionary
+	var batches: Dictionary = {} # "def|variant" -> {"def", "variant", "size", "xforms"}
+	for s_v: Variant in sim_world.services.service_buildings.values():
+		var s: Dictionary = s_v as Dictionary
 		var origin: Vector2i = s["origin"] as Vector2i
 		var sz: Vector2i = s["size"] as Vector2i
-		var cat: String = str(s["category"])
-		var h: float = 2.0 if cat == "park" else 11.0
-		var cx: float = (float(origin.x) + float(sz.x) * 0.5) * ts
-		var cz: float = (float(origin.y) + float(sz.y) * 0.5) * ts
-		var gy: float = maxf(sim_world.terrain.get_tile_height(origin.x, origin.y), sim_world.terrain.sea_level)
-		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(float(sz.x) * ts * 0.85, h, float(sz.y) * ts * 0.85)), Vector3(cx, gy + h * 0.5, cz)))
-		mm.set_instance_color(i, _service_color(cat))
-
-
-func _service_color(cat: String) -> Color:
-	match cat:
-		"police":
-			return Color(0.15, 0.35, 0.95)
-		"fire":
-			return Color(0.92, 0.22, 0.18)
-		"health":
-			return Color(0.95, 0.95, 0.95)
-		"education":
-			return Color(0.95, 0.62, 0.18)
-		"park":
-			return Color(0.18, 0.78, 0.28)
-		_:
-			return Color(0.7, 0.7, 0.7)
-
-
-func _ensure_node() -> void:
-	if _mmi != null:
-		return
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	var box: BoxMesh = BoxMesh.new()
-	box.size = Vector3.ONE
-	var mm: MultiMesh = MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = box
-	_mmi = MultiMeshInstance3D.new()
-	_mmi.multimesh = mm
-	_mmi.material_override = mat
-	add_child(_mmi)
+		var def_id: String = str(s["def_id"])
+		var variant: int = 0
+		if def_id == "park":
+			variant = posmod(origin.x * 7 + origin.y * 13 + origin.x / 3, LandmarkBuilder.PARK_VARIANTS)
+		var key: String = "%s|%d" % [def_id, variant]
+		if not batches.has(key):
+			var fresh: Array[Transform3D] = []
+			batches[key] = {"def": def_id, "variant": variant, "size": sz, "xforms": fresh}
+		var pos: Vector3 = Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, UtilityView.footprint_ground(sim_world, origin, sz), (float(origin.y) + float(sz.y) * 0.5) * ts)
+		var yaw: float = UtilityView.yaw_toward_road(sim_world, origin, sz)
+		((batches[key] as Dictionary)["xforms"] as Array[Transform3D]).append(Transform3D(Basis(Vector3.UP, yaw), pos))
+		_instance_count += 1
+	for key_v: Variant in batches.keys():
+		var b: Dictionary = batches[key_v] as Dictionary
+		var mesh: ArrayMesh = LandmarkBuilder.get_mesh(str(b["def"]), b["size"] as Vector2i, ts, int(b["variant"]))
+		UtilityView.fill_multimesh(self, "Service_" + str(key_v).replace("|", "_"), mesh, facade_material, b["xforms"] as Array[Transform3D])
