@@ -459,7 +459,6 @@ func _local_time(unix: float) -> String:
 	return Time.get_datetime_string_from_unix_time(int(unix) + bias, true).left(16)
 
 
-## Small picture of the land a map number makes, at the same scale the real map is built from.
 ## The land of one region plot as a small picture: water blue, hills darker green. Same heights the city will get.
 static func make_plot_picture(land: RegionLand, origin: Vector2i, dims: Vector2i) -> ImageTexture:
 	const PIXELS: int = 128
@@ -478,6 +477,7 @@ static func make_plot_picture(land: RegionLand, origin: Vector2i, dims: Vector2i
 	return ImageTexture.create_from_image(img)
 
 
+## Small picture of the land a map number makes, at the same scale the real map is built from.
 static func make_map_picture(seed_val: int, map_size: int) -> ImageTexture:
 	const PIXELS: int = 128
 	var cfg: Dictionary = Tuning.load_from_file().get("terrain", {}) as Dictionary

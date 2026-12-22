@@ -182,9 +182,10 @@ func get_open_category() -> String:
 	return _open_category
 
 
-## Opens a category and picks its first unlocked tool, so one click is enough to start building.
 ## The starter guide asks for this button to glow until the player opens it. "" stops the glow.
 func set_glow(id: String) -> void:
+	if id == _glow_id:
+		return
 	_glow_id = id
 	_glow_time = 0.0
 	_apply_glow()
@@ -212,6 +213,7 @@ func _process(delta: float) -> void:
 	_apply_glow()
 
 
+## Opens a category and picks its first unlocked tool, so one click is enough to start building.
 func open_category(id: String) -> void:
 	_open_category = id
 	_options_panel.visible = id == "roads"
