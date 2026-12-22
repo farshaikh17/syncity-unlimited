@@ -426,6 +426,8 @@ func _close_month() -> void:
 ## Popularity, rules, landmarks and neighbours change how many people and companies want to come.
 func _update_demand_mods() -> void:
 	demand_model.education = civics.education
+	var short_of_work: int = maxi(0, traffic.total_workers - demand_model.jobs_c - demand_model.jobs_i)
+	demand_model.stranded_workers = maxi(0, traffic.unemployed_workers - short_of_work)
 	demand_model.pull = specialisations.pull()
 	demand_model.trade_routes = neighbours.connected.size() + wide.region_bonus
 	demand_model.mod_r = policies.factor("demand_r") * lerpf(0.6, 1.25, clampf(civics.rating / 100.0, 0.0, 1.0)) * 1.08
@@ -758,6 +760,7 @@ func remove_building(bid: int, recompute_utils: bool = true) -> void:
 		var lot: Dictionary = lot_subdivider.lots[lid] as Dictionary
 		if int(lot.get("building_id", -1)) == bid:
 			lot["building_id"] = -1
+			lot["settled"] = true
 	buildings.erase(bid)
 	building_removed.emit(bid)
 	traffic.dirty = true

@@ -55,6 +55,7 @@
     "wealth_mid_bonus": 30.0,
     "wealth_high_bonus": 60.0,
     "keep_margin": 25.0,
+    "rebuild_bonus": 15.0,
     "commerce_ease": 0.75
   },
   "land_value": {
@@ -89,6 +90,8 @@
       20.0,
       28.0
     ],
+    "staff_from_people": 1500,
+    "staff_per_person": 1.3,
     "bankruptcy_limit": -100000,
     "bankruptcy_months": 12,
     "land_rates": [

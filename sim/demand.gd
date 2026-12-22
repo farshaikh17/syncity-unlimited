@@ -21,6 +21,8 @@ var mod_i: float = 1.0
 ## 0..100. Educated people earn more, so more of the demand is for wealthy buildings.
 var education: float = 25.0
 var trade_routes: int = 0
+## Workers who found no job they can reach in time, although there are free ones. Newcomers hear about that and stay away.
+var stranded_workers: int = 0
 
 const KINDS_C: Array[String] = ["shops", "offices"]
 const KINDS_I: Array[String] = ["farming", "heavy", "manufacturing", "high_tech"]
@@ -210,6 +212,7 @@ func _recompute_from_totals(tuning: Dictionary, has_highway_conn: bool = false) 
 
 	var p_workers: float = float(pop_total) * workers_ratio
 	var base_r: float = float(jobs_c + jobs_i) * r_job_ratio - p_workers + r_base_growth
+	base_r -= float(stranded_workers) * r_job_ratio
 	held_back.clear()
 	base_r *= mod_r if base_r > 0.0 else 1.0
 	base_r = _hold_to_limit("homes", base_r, float(pop_total))
