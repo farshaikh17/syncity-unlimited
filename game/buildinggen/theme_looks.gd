@@ -44,18 +44,22 @@ static func build(theme: String, base: String, sts: Array[SurfaceTool], lw: floa
 		var fctx: Dictionary = {"theme": t, "role": r, "lw": lw, "ld": ld, "floors": floors, "tier": tier, "variant": variant, "rng": rng, "seed": seed_f, "ab": abandoned}
 		return ThemeIndustry.build(sts, fctx)
 	var ctx: Dictionary = {"theme": t, "role": r, "lw": lw, "ld": ld, "floors": floors, "tier": tier, "variant": variant, "rng": rng, "seed": seed_f, "ab": abandoned}
+	var ok: bool = false
 	match t:
 		"indian":
-			return ThemeIndian.build(sts, ctx)
+			ok = ThemeIndian.build(sts, ctx)
 		"american":
-			return ThemeAmerican.build(sts, ctx)
+			ok = ThemeAmerican.build(sts, ctx)
 		"european":
-			return ThemeEuropean.build(sts, ctx)
+			ok = ThemeEuropean.build(sts, ctx)
 		"glass":
-			return ThemeGlass.build(sts, ctx)
+			ok = ThemeGlass.build(sts, ctx)
 		"future":
-			return ThemeFuture.build(sts, ctx)
-	return false
+			ok = ThemeFuture.build(sts, ctx)
+	if ok:
+		var hedge: Color = {"indian": Color(0.26, 0.42, 0.16), "american": Color(0.30, 0.46, 0.20), "european": Color(0.20, 0.36, 0.18), "glass": Color(0.32, 0.50, 0.30), "future": Color(0.28, 0.58, 0.40)}.get(t, Color(0.3, 0.45, 0.2)) as Color
+		ThemeKit.fill_plot(sts[0], lw, ld, r, hedge, seed_f)
+	return ok
 
 
 ## A colour from the theme's palette, greyed when the building is abandoned.
