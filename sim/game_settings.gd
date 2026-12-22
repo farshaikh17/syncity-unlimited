@@ -16,6 +16,11 @@ var edge_pan: bool = false
 var fullscreen: bool = false
 var show_guide: bool = true
 var sound: bool = true
+var master_volume: float = 0.8
+var music_volume: float = 0.6
+var ambience_volume: float = 0.8
+var effects_volume: float = 0.8
+var music_on: bool = true
 
 # Derived from the preset, never saved, so retuning a preset reaches every player.
 var ssao_enabled: bool = true
@@ -89,6 +94,11 @@ func save_to_file(path: String = DEFAULT_PATH) -> bool:
 		"fullscreen": fullscreen,
 		"show_guide": show_guide,
 		"sound": sound,
+		"master_volume": master_volume,
+		"music_volume": music_volume,
+		"ambience_volume": ambience_volume,
+		"effects_volume": effects_volume,
+		"music_on": music_on,
 	}))
 	return true
 
@@ -110,6 +120,11 @@ func load_from_file(path: String = DEFAULT_PATH) -> bool:
 	fullscreen = bool(d.get("fullscreen", false))
 	show_guide = bool(d.get("show_guide", true))
 	sound = bool(d.get("sound", true))
+	master_volume = clampf(float(d.get("master_volume", 0.8)), 0.0, 1.0)
+	music_volume = clampf(float(d.get("music_volume", 0.6)), 0.0, 1.0)
+	ambience_volume = clampf(float(d.get("ambience_volume", 0.8)), 0.0, 1.0)
+	effects_volume = clampf(float(d.get("effects_volume", 0.8)), 0.0, 1.0)
+	music_on = bool(d.get("music_on", true))
 	if int(d.get("graphics_version", 1)) < GRAPHICS_VERSION:
 		return false
 	auto_performance = bool(d.get("auto_performance", true))
