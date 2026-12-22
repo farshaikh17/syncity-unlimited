@@ -1,0 +1,208 @@
+class_name Specialisations
+extends RefCounted
+## What the city is known for: tourism, food, high technology, trade and learning (P5-6). Once a month the supply chains run,
+## each track gets a level from what it really produced, and what was sold is paid into the city's account.
+
+const DEFAULT_PATH: String = "res://data/specialisations.json"
+const TRACKS: Array[String] = ["tourism", "food", "high_tech", "trade", "learning"]
+const MAX_LEVEL: int = 3
+
+static var _cfg: Dictionary = {}
+
+## track -> what it made last month, its level 0..3 and what it earned.
+var amounts: Dictionary = {}
+var levels: Dictionary = {}
+var incomes: Dictionary = {}
+## Steps of the chains last month: "crops", "packed", "food_local", "food_out", "crops_out", "chips", "chips_out", "goods_out".
+var chain: Dictionary = {}
+## The one track the city pays to promote, or empty.
+var promoted: String = ""
+var last_income: int = 0
+var last_promote_cost: int = 0
+
+
+static func cfg() -> Dictionary:
+	if _cfg.is_empty():
+		var file: FileAccess = FileAccess.open(DEFAULT_PATH, FileAccess.READ)
+		if file != null:
+			_cfg = JSON.parse_string(file.get_as_text()) as Dictionary
+	return _cfg
+
+
+static func track(id: String) -> Dictionary:
+	for t_v: Variant in cfg()["tracks"] as Array:
+		if str((t_v as Dictionary)["id"]) == id:
+			return t_v as Dictionary
+	return {}
+
+
+func level(id: String) -> int:
+	return int(levels.get(id, 0))
+
+
+func promote(id: String) -> bool:
+	if not id.is_empty() and not TRACKS.has(id):
+		return false
+	promoted = id
+	return true
+
+
+## What promoting one track costs each month: more in a bigger city.
+static func promote_cost(population: int) -> int:
+	return int(cfg()["promote_cost"]) + roundi(float(population) * 0.15)
+
+
+## How strongly each kind of work is drawn to the city because of what it is known for (1 = normal).
+func pull() -> Dictionary:
+	var out: Dictionary = {}
+	for id: String in TRACKS:
+		if level(id) == 0:
+			continue
+		var pulls: Dictionary = track(id)["pull"] as Dictionary
+		for kind_v: Variant in pulls.keys():
+			out[kind_v] = float(out.get(kind_v, 1.0)) + float(pulls[kind_v]) * float(level(id))
+	return out
+
+
+## Runs the chains for one month and returns the money earned, after paying for promotion.
+func step_month(world: SimWorld) -> int:
+	var c: Dictionary = cfg()
+	var prices: Dictionary = c["prices"] as Dictionary
+	var sv: ServicesSystem = world.services
+	var jobs: Dictionary = world.demand_model.jobs_by_kind
+	var pop: float = float(world.demand_model.pop_total)
+	chain.clear()
+
+	var linked: bool = not world.neighbours.connected.is_empty()
+	var ships: float = sv.sum_bonus("trade_capacity") if linked else 0.0
+	chain["room"] = ships
+
+	# Technology first: machines are worth most, so they get the first lorries.
+	var minds: float = float(jobs.get("high_tech", 0)) * float(c["chips_per_job"]) + sv.sum_bonus("research") * 0.5
+	var smart: float = clampf(world.civics.education / 60.0, 0.2, 1.4)
+	chain["chips"] = minf(sv.sum_bonus("chip_capacity"), minds * smart) * _boost("high_tech")
+	chain["chips_out"] = minf(ships, float(chain["chips"]))
+	ships -= float(chain["chips_out"])
+
+	# Food: field, factory, shop counter, and what is left goes out.
+	var crops: float = float(jobs.get("farming", 0)) * float(c["crops_per_job"]) * _boost("food")
+	chain["crops"] = crops
+	chain["packed"] = minf(crops, sv.sum_bonus("food_capacity"))
+	var stalls: float = sv.sum_bonus("food_sales")
+	chain["food_local"] = minf(float(chain["packed"]), pop * float(c["food_per_person"]) + stalls)
+	chain["crops_local"] = minf(crops - float(chain["packed"]), stalls)
+	chain["food_out"] = minf(ships, float(chain["packed"]) - float(chain["food_local"]))
+	ships -= float(chain["food_out"])
+
+	# Everything else the factories make beyond what the city uses.
+	var spare: float = (float(jobs.get("manufacturing", 0)) + float(jobs.get("heavy", 0))) * float(c["goods_per_job"]) * float(c["goods_kept"]) * _boost("trade")
+	chain["goods"] = spare
+	chain["goods_out"] = minf(ships, spare)
+
+	amounts["tourism"] = _visitors(world, float(c["visitors_per_attraction"])) * _boost("tourism")
+	amounts["food"] = float(chain["food_local"]) + float(chain["food_out"]) + float(chain["crops_local"])
+	amounts["high_tech"] = float(chain["chips"])
+	amounts["trade"] = float(chain["chips_out"]) + float(chain["food_out"]) + float(chain["goods_out"])
+	amounts["learning"] = minf(sv.sum_bonus("college_places"), pop * 0.12 * clampf(world.civics.education / 50.0, 0.3, 1.5)) * _boost("learning")
+
+	incomes["tourism"] = float(amounts["tourism"]) * float(prices["visitor"])
+	incomes["food"] = (float(chain["food_local"]) + float(chain["food_out"])) * float(prices["food"]) + float(chain["crops_local"]) * float(prices["crops"])
+	incomes["high_tech"] = float(chain["chips_out"]) * float(prices["chips"])
+	incomes["trade"] = float(chain["goods_out"]) * float(prices["goods"])
+	incomes["learning"] = float(amounts["learning"]) * float(prices["student"])
+
+	var total: float = 0.0
+	for id: String in TRACKS:
+		total += float(incomes[id])
+		levels[id] = _level_for(id, float(amounts[id]))
+	last_promote_cost = promote_cost(world.demand_model.pop_total) if not promoted.is_empty() else 0
+	last_income = roundi(total)
+	return last_income - last_promote_cost
+
+
+func _boost(id: String) -> float:
+	return float(cfg()["promote_boost"]) if promoted == id else 1.0
+
+
+static func _level_for(id: String, amount: float) -> int:
+	var steps: Array = track(id)["levels"] as Array
+	var out: int = 0
+	for s_v: Variant in steps:
+		out += 1 if amount >= float(s_v) else 0
+	return out
+
+
+## Sights bring people, but only if they can get in and like what they find.
+func _visitors(world: SimWorld, per_point: float) -> float:
+	var sights: float = world.services.sum_bonus("attraction")
+	if sights <= 0.0:
+		return 0.0
+	return sights * per_point * access(world) * comfort(world)
+
+
+## How easily visitors reach the city: road links first, then ways to get around, a port or an airport.
+static func access(world: SimWorld) -> float:
+	var ways: float = 0.15 + 0.35 * minf(2.0, float(world.neighbours.connected.size()))
+	if world.transit.has_lines():
+		ways += 0.15
+	if world.services.count_built("airport") > 0:
+		ways += 0.5
+	if world.services.count_built("seaport") > 0:
+		ways += 0.2
+	return ways
+
+
+## How pleasant the city is for a visitor: air, safety and clean streets.
+static func comfort(world: SimWorld) -> float:
+	var bad: float = clampf(world.civics.avg_air / 80.0, 0.0, 0.5) + clampf(world.civics.avg_crime / 120.0, 0.0, 0.4) + world.civics.garbage_stress * 0.4
+	return clampf(1.15 - bad, 0.25, 1.15)
+
+
+## The most useful next step for a track, in plain words.
+func advice(world: SimWorld, id: String) -> String:
+	var sv: ServicesSystem = world.services
+	var jobs: Dictionary = world.demand_model.jobs_by_kind
+	var linked: bool = not world.neighbours.connected.is_empty()
+	match id:
+		"tourism":
+			if sv.sum_bonus("attraction") < 5.0:
+				return "Build something worth a visit: a statue, a large park or a visitor centre."
+			if not linked:
+				return "Build a road to the edge of the map, so visitors can drive in."
+			if comfort(world) < 0.8:
+				return "Visitors complain about smoke, crime or rubbish. Clean up first."
+			return "Add more sights, and an airport or public transport to bring more people in."
+		"food":
+			if int(jobs.get("farming", 0)) < 20:
+				return "Zone Workshops (low industry) on open land. Farms come when land is cheap and few people live nearby."
+			if sv.sum_bonus("food_capacity") + sv.sum_bonus("food_sales") <= 0.0:
+				return "Crops rot in the fields. Build a Farmers' Market or a Food Factory."
+			if float(chain.get("crops", 0.0)) > sv.sum_bonus("food_capacity") + sv.sum_bonus("food_sales"):
+				return "Farms grow more than you can pack. Build another Food Factory."
+			if float(chain.get("packed", 0.0)) > amounts.get("food", 0.0) + 1.0:
+				return "Packed food is left over. A Trade Depot can sell it next door."
+			return "Your packers have room. More farms mean more food."
+		"high_tech":
+			if world.civics.education < 45.0:
+				return "People need more schooling first. Build a high school, a library or a college."
+			if sv.sum_bonus("research") <= 0.0:
+				return "Build a Research Institute."
+			if sv.sum_bonus("chip_capacity") <= 0.0:
+				return "Build an Electronics Factory to turn research into machines."
+			if float(chain.get("chips", 0.0)) > float(chain.get("chips_out", 0.0)) + 1.0:
+				return "Machines pile up. A Trade Depot and a road to a neighbour will sell them."
+			return "More high-tech companies and better schools mean more machines."
+		"trade":
+			if not linked:
+				return "Build a road to the edge of the map first."
+			if sv.sum_bonus("trade_capacity") <= 0.0:
+				return "Build a Trade Depot."
+			if float(chain.get("goods", 0.0)) > float(chain.get("goods_out", 0.0)) + 1.0:
+				return "Factories make more than your depots can ship. Build another one, or a port."
+			return "Your depots have room. More factories mean more to sell."
+		_:
+			if sv.sum_bonus("college_places") <= 0.0:
+				return "Build a College, and later a University."
+			if float(amounts.get("learning", 0.0)) >= sv.sum_bonus("college_places") * 0.95:
+				return "Every place is taken. Add a Classroom Wing or a University."
+			return "There are free places. Better schools for children bring more students later."

@@ -67,6 +67,10 @@ func _draw() -> void:
 				var a: float = -PI * 0.5 + float(i) * PI / 5.0
 				star.append(Vector2(12, 12.6) + Vector2(cos(a), sin(a)) * (10.5 if i % 2 == 0 else 4.6))
 			draw_colored_polygon(star, tint)
+		"special":
+			_fill([12, 2, 20, 9, 12, 22, 4, 9])
+			draw_polyline(PackedVector2Array([Vector2(4, 9), Vector2(20, 9)]), Color(0.1, 0.14, 0.18), 1.4)
+			draw_polyline(PackedVector2Array([Vector2(9, 9), Vector2(12, 21), Vector2(15, 9)]), Color(0.1, 0.14, 0.18), 1.2)
 		"bulldoze":
 			_fill([8, 5, 14, 5, 15, 11, 8, 11])
 			_fill([4, 11, 17, 11, 17, 15, 4, 15])
@@ -80,6 +84,13 @@ func _draw() -> void:
 		"lock":
 			draw_rect(Rect2(5, 11, 14, 10), tint)
 			draw_arc(Vector2(12, 11), 4.5, PI, TAU, 16, tint, 2.4)
+		"transit":
+			_fill([4, 3, 20, 3, 21, 17, 3, 17])
+			draw_rect(Rect2(6, 6, 12, 5), Color(0.1, 0.14, 0.18))
+			draw_circle(Vector2(7.5, 14), 1.1, Color(0.1, 0.14, 0.18))
+			draw_circle(Vector2(16.5, 14), 1.1, Color(0.1, 0.14, 0.18))
+			draw_circle(Vector2(7.5, 19.5), 2.0, tint)
+			draw_circle(Vector2(16.5, 19.5), 2.0, tint)
 		"people":
 			draw_circle(Vector2(12, 7), 4.2, tint)
 			_fill([4, 21, 5, 15, 9, 12.5, 15, 12.5, 19, 15, 20, 21])

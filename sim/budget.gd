@@ -28,6 +28,7 @@ var last_policy_cost: int = 0
 var last_loan_cost: int = 0
 var last_deal_net: int = 0
 var last_transit_income: int = 0
+var last_special_income: int = 0 # visitors, food, machines, trade and students, minus promotion
 var last_department_cost: Dictionary = {} # department -> int
 var funding: Dictionary = {} # department -> 0.5..1.2
 var loans: Array[Dictionary] = [] # {"amount", "monthly", "months_left"}
@@ -103,7 +104,8 @@ func step_month(world: SimWorld) -> Dictionary:
 			loans.remove_at(i)
 	last_deal_net = world.neighbours.settle_month(world)
 	last_transit_income = world.transit.step_month(world)
-	last_net = last_tax_income + last_deal_net + last_transit_income - (last_road_upkeep + last_utility_upkeep + last_service_upkeep + last_policy_cost + last_loan_cost)
+	last_special_income = world.specialisations.step_month(world)
+	last_net = last_tax_income + last_deal_net + last_transit_income + last_special_income - (last_road_upkeep + last_utility_upkeep + last_service_upkeep + last_policy_cost + last_loan_cost)
 	world.funds += last_net
 
 	if world.funds <= limit:
@@ -128,19 +130,32 @@ func _collect_taxes(world: SimWorld, econ_cfg: Dictionary) -> void:
 	var land_rates: Array = econ_cfg.get("land_rates", [0.0, 0.0, 0.0]) as Array
 	var tier_rates: Array = econ_cfg.get("tier_rates", [3.0, 4.5, 7.0]) as Array
 	var sums: Array[float] = [0.0, 0.0, 0.0]
+	# This runs over every building at once, so the rates are looked up beforehand.
+	var dm: DemandModel = world.demand_model
+	var rates: PackedFloat64Array = PackedFloat64Array()
+	for cat: int in range(4):
+		for tier: int in range(4):
+			rates.append(dm.get_tax_rate(cat, maxi(1, tier)) if cat > 0 else 0.0)
+	var special: Dictionary = dm.kind_tax
+	var districts: DistrictsSystem = world.wide.districts
+	var in_districts: bool = not districts.districts.is_empty()
 	for b_v: Variant in world.buildings.values():
 		var b: Dictionary = b_v as Dictionary
-		if bool(b.get("abandoned", false)):
+		if b.get("abandoned", false):
 			continue
-		var cat: int = int(b.get("zone_cat", Zones.Category.NONE))
+		var cat: int = b.get("zone_cat", Zones.Category.NONE)
 		if cat < Zones.Category.RESIDENTIAL or cat > Zones.Category.INDUSTRIAL:
 			continue
-		var tier: int = clampi(int(b.get("tier", 1)), 1, 3)
-		var occupants: int = int(b.get("residents", 0)) if cat == Zones.Category.RESIDENTIAL else int(b.get("jobs", 0))
-		var rate: float = maxf(0.0, world.demand_model.tax_for(b) + world.wide.districts.tax_mod_at(b["origin"] as Vector2i))
+		var tier: int = clampi(b.get("tier", 1), 1, 3)
+		var occupants: int = b.get("residents" if cat == Zones.Category.RESIDENTIAL else "jobs", 0)
+		var rate: float = rates[cat * 4 + tier]
+		if cat != Zones.Category.RESIDENTIAL and special.has(b.get("kind", "")):
+			rate = float(special[b["kind"]])
+		if in_districts:
+			rate = maxf(0.0, rate + districts.tax_mod_at(b["origin"] as Vector2i))
 		# People and jobs pay, and so does the land a building stands on: a street of houses must be worth its road.
-		var plot: Vector2i = b["size"] as Vector2i
-		sums[cat - 1] += (float(occupants) * float(tier_rates[tier - 1]) + float(plot.x * plot.y) * float(land_rates[tier - 1])) * (rate / 100.0)
+		var plot: Vector2i = b["size"]
+		sums[cat - 1] += (float(occupants) * float(tier_rates[tier - 1]) + float(plot.x * plot.y) * float(land_rates[tier - 1])) * rate * 0.01
 	last_tax_income = roundi(sums[0] + sums[1] + sums[2])
 	for i: int in range(3):
 		last_tax_by_cat[i] = roundi(sums[i])

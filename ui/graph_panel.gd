@@ -1,0 +1,311 @@
+class_name GraphPanel
+extends CanvasLayer
+## Graphs of how the city has changed: every statistic the simulation keeps, over 1, 10 or 100 years.
+## Click a statistic on the left; hover the chart to read any month.
+
+const RANGES: Array[Dictionary] = [
+	{"label": "1 year", "months": 12},
+	{"label": "10 years", "months": 120},
+	{"label": "100 years", "months": 0},
+]
+const MONEY_STATS: Array[String] = ["funds", "net", "taxes", "costs"]
+const PERCENT_STATS: Array[String] = ["unemployment"]
+const GROUP_COLORS: Dictionary = {
+	"People": Color(0.46, 0.78, 0.95), "Work": Color(0.95, 0.76, 0.30), "Money": Color(0.55, 0.88, 0.50), "City": Color(0.86, 0.62, 0.95),
+}
+
+var _world: SimWorld
+var _panel: PanelContainer
+var _chart: Chart
+var _stat: String = "population"
+var _range: int = 0
+var _list: VBoxContainer
+var _title: Label
+var _summary: Label
+var _rows: Dictionary = {} # stat -> {"button", "value", "spark"}
+var _range_buttons: Array[Button] = []
+
+
+func setup(p_world: SimWorld) -> void:
+	_world = p_world
+	_build_ui()
+	_panel.visible = false
+	if not _world.month_passed.is_connected(_on_month):
+		_world.month_passed.connect(_on_month)
+
+
+func _on_month(_m: int, _t: int) -> void:
+	if _panel.visible:
+		refresh()
+
+
+func toggle_visible() -> void:
+	if _panel == null:
+		return
+	_panel.visible = not _panel.visible
+	if _panel.visible:
+		refresh()
+
+
+func is_open() -> bool:
+	return _panel != null and _panel.visible
+
+
+func select_stat(stat: String) -> void:
+	if not CityHistory.STATS.has(stat):
+		return
+	_stat = stat
+	refresh()
+
+
+func select_range(index: int) -> void:
+	_range = clampi(index, 0, RANGES.size() - 1)
+	refresh()
+
+
+static func format_value(stat: String, v: float) -> String:
+	if MONEY_STATS.has(stat):
+		return UiTheme.money(roundi(v))
+	if PERCENT_STATS.has(stat):
+		return "%.1f%%" % v
+	if absf(v) >= 100.0:
+		return UiTheme.number(roundi(v))
+	return "%.1f" % v
+
+
+func refresh() -> void:
+	if _world == null or _panel == null:
+		return
+	var months: int = int(RANGES[_range]["months"])
+	for stat_v: Variant in _rows.keys():
+		var stat: String = str(stat_v)
+		var row: Dictionary = _rows[stat] as Dictionary
+		var data: PackedFloat32Array = _world.history.get_last(stat, months if months > 0 else 0)
+		(row["value"] as Label).text = format_value(stat, data[data.size() - 1]) if data.size() > 0 else "-"
+		var spark: Sparkline = row["spark"] as Sparkline
+		spark.values = _world.history.get_last(stat, 24)
+		spark.queue_redraw()
+		(row["button"] as Button).set_pressed_no_signal(stat == _stat)
+	for i: int in range(_range_buttons.size()):
+		_range_buttons[i].set_pressed_no_signal(i == _range)
+	var info: Array = CityHistory.STATS[_stat] as Array
+	_title.text = str(info[0])
+	var series: PackedFloat32Array = _world.history.get_last(_stat, months)
+	_chart.stat = _stat
+	_chart.values = series
+	_chart.first_month = _world.month_count - series.size() + 1
+	_chart.color = GROUP_COLORS.get(str(info[1]), UiTheme.ACCENT) as Color
+	_chart.queue_redraw()
+	if series.size() < 2:
+		_summary.text = "Not enough history yet. Let the city run for a month or two."
+	else:
+		var lo: float = series[0]
+		var hi: float = series[0]
+		var sum: float = 0.0
+		for v: float in series:
+			lo = minf(lo, v)
+			hi = maxf(hi, v)
+			sum += v
+		var change: float = series[series.size() - 1] - series[0]
+		var span_text: String = "the last %s" % _span_words(series.size())
+		_summary.text = "Over %s: lowest %s, highest %s, average %s. Change %s%s." % [span_text, format_value(_stat, lo), format_value(_stat, hi), format_value(_stat, sum / float(series.size())), "+" if change >= 0.0 else "", format_value(_stat, change)]
+
+
+static func _span_words(months: int) -> String:
+	if months < 12:
+		return "%d month%s" % [months, "" if months == 1 else "s"]
+	var years: float = float(months) / 12.0
+	return "%.1f years" % years if months % 12 != 0 else "%d year%s" % [months / 12, "" if months == 12 else "s"]
+
+
+func _build_ui() -> void:
+	if _panel != null:
+		return
+	layer = 5
+	_panel = PanelContainer.new()
+	_panel.theme = UiTheme.get_theme()
+	_panel.add_theme_stylebox_override("panel", UiTheme.box(Color(UiTheme.PANEL, 0.98), 10, 14))
+	_panel.visible = false
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	add_child(_panel)
+	var root: VBoxContainer = VBoxContainer.new()
+	root.add_theme_constant_override("separation", 8)
+	_panel.add_child(root)
+	var head: HBoxContainer = HBoxContainer.new()
+	head.add_theme_constant_override("separation", 6)
+	root.add_child(head)
+	var title: Label = UiTheme.label("How the city is doing", 22)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	for i: int in range(RANGES.size()):
+		var idx: int = i
+		var rb: Button = UiTheme.button(str(RANGES[i]["label"]), func() -> void: select_range(idx))
+		rb.toggle_mode = true
+		head.add_child(rb)
+		_range_buttons.append(rb)
+	head.add_child(UiTheme.button("Close", toggle_visible))
+	var body: HBoxContainer = HBoxContainer.new()
+	body.add_theme_constant_override("separation", 12)
+	root.add_child(body)
+
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(250, clampf((get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0) - 220.0, 260.0, 520.0))
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body.add_child(scroll)
+	_list = VBoxContainer.new()
+	_list.add_theme_constant_override("separation", 2)
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_list)
+	var group: String = ""
+	for stat_v: Variant in CityHistory.STATS.keys():
+		var stat: String = str(stat_v)
+		var info: Array = CityHistory.STATS[stat] as Array
+		if str(info[1]) != group:
+			group = str(info[1])
+			_list.add_child(UiTheme.label(group, 14, GROUP_COLORS.get(group, UiTheme.MUTED) as Color))
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		var btn: Button = UiTheme.button(str(info[0]), func() -> void: select_stat(stat))
+		btn.toggle_mode = true
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.custom_minimum_size = Vector2(120, 0)
+		row.add_child(btn)
+		var value: Label = UiTheme.label("", 12, UiTheme.MUTED)
+		value.custom_minimum_size = Vector2(62, 0)
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		row.add_child(value)
+		var spark: Sparkline = Sparkline.new()
+		spark.custom_minimum_size = Vector2(48, 22)
+		spark.color = GROUP_COLORS.get(group, UiTheme.ACCENT) as Color
+		row.add_child(spark)
+		_list.add_child(row)
+		_rows[stat] = {"button": btn, "value": value, "spark": spark}
+
+	var right: VBoxContainer = VBoxContainer.new()
+	right.add_theme_constant_override("separation", 6)
+	body.add_child(right)
+	_title = UiTheme.label("", 18)
+	right.add_child(_title)
+	_chart = Chart.new()
+	_chart.custom_minimum_size = Vector2(520, 300)
+	right.add_child(_chart)
+	_summary = UiTheme.label("", 13, UiTheme.MUTED)
+	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_summary.custom_minimum_size = Vector2(520, 0)
+	right.add_child(_summary)
+
+
+## The big chart: grid, a filled line, labelled ends and a read-out under the mouse.
+class Chart extends Control:
+	var values: PackedFloat32Array = PackedFloat32Array()
+	var stat: String = "population"
+	var first_month: int = 0
+	var color: Color = Color(0.4, 0.8, 0.9)
+	var _hover: int = -1
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+
+	func _gui_input(event: InputEvent) -> void:
+		var mm: InputEventMouseMotion = event as InputEventMouseMotion
+		if mm != null and values.size() > 1:
+			var left: float = 62.0
+			var right: float = size.x - 12.0
+			_hover = clampi(roundi((mm.position.x - left) / (right - left) * float(values.size() - 1)), 0, values.size() - 1)
+			queue_redraw()
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_MOUSE_EXIT:
+			_hover = -1
+			queue_redraw()
+
+	static func nice_bounds(lo: float, hi: float) -> Vector2:
+		if hi - lo < 0.0001:
+			return Vector2(lo - 1.0, hi + 1.0)
+		var span: float = hi - lo
+		var step: float = pow(10.0, floor(log(span) / log(10.0)))
+		for m: float in [1.0, 2.0, 5.0, 10.0]:
+			if span / (step * m) <= 5.0:
+				step *= m
+				break
+		return Vector2(floor(lo / step) * step, ceil(hi / step) * step)
+
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.06, 0.08, 0.95))
+		var font: Font = ThemeDB.fallback_font
+		if values.size() < 2:
+			draw_string(font, Vector2(20, size.y * 0.5), "Not enough history yet", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiTheme.MUTED)
+			return
+		var lo: float = values[0]
+		var hi: float = values[0]
+		for v: float in values:
+			lo = minf(lo, v)
+			hi = maxf(hi, v)
+		if lo > 0.0 and lo < hi * 0.5:
+			lo = 0.0
+		var bounds: Vector2 = nice_bounds(lo, hi)
+		var left: float = 62.0
+		var right: float = size.x - 12.0
+		var top: float = 14.0
+		var bottom: float = size.y - 26.0
+		var span: float = maxf(0.0001, bounds.y - bounds.x)
+		for g: int in range(5):
+			var f: float = float(g) / 4.0
+			var y: float = lerpf(bottom, top, f)
+			draw_line(Vector2(left, y), Vector2(right, y), Color(1, 1, 1, 0.08), 1.0)
+			draw_string(font, Vector2(4, y + 4), GraphPanel.format_value(stat, bounds.x + span * f), HORIZONTAL_ALIGNMENT_LEFT, 56, 11, UiTheme.MUTED)
+		var pts: PackedVector2Array = PackedVector2Array()
+		var n: int = values.size()
+		var stride: int = maxi(1, n / 600)
+		var i: int = 0
+		while i < n:
+			pts.append(Vector2(lerpf(left, right, float(i) / float(n - 1)), lerpf(bottom, top, (values[i] - bounds.x) / span)))
+			i += stride
+		if (i - stride) != n - 1:
+			pts.append(Vector2(right, lerpf(bottom, top, (values[n - 1] - bounds.x) / span)))
+		var fill: PackedVector2Array = pts.duplicate()
+		fill.append(Vector2(right, bottom))
+		fill.append(Vector2(left, bottom))
+		draw_colored_polygon(fill, Color(color, 0.16))
+		draw_polyline(pts, color, 2.4, true)
+		# Year marks along the bottom.
+		var first_year: int = first_month / 12
+		var years: int = maxi(1, n / 12)
+		var every: int = maxi(1, years / 6)
+		for m_i: int in range(n):
+			var month: int = first_month + m_i
+			if month % 12 == 0 and (month / 12 - first_year) % every == 0:
+				var x: float = lerpf(left, right, float(m_i) / float(n - 1))
+				draw_line(Vector2(x, bottom), Vector2(x, bottom + 4), UiTheme.MUTED, 1.0)
+				draw_string(font, Vector2(x - 14, bottom + 18), "Yr %d" % (month / 12 + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTheme.MUTED)
+		if _hover >= 0 and _hover < n:
+			var hx: float = lerpf(left, right, float(_hover) / float(n - 1))
+			var hy: float = lerpf(bottom, top, (values[_hover] - bounds.x) / span)
+			draw_line(Vector2(hx, top), Vector2(hx, bottom), Color(1, 1, 1, 0.35), 1.0)
+			draw_circle(Vector2(hx, hy), 4.0, Color.WHITE)
+			var text: String = "%s: %s" % [UiTheme.date_text(first_month + _hover), GraphPanel.format_value(stat, values[_hover])]
+			var tx: float = minf(hx + 8.0, right - 150.0)
+			draw_rect(Rect2(tx - 4, top + 2, 154, 20), Color(0, 0, 0, 0.75))
+			draw_string(font, Vector2(tx, top + 17), text, HORIZONTAL_ALIGNMENT_LEFT, 148, 13, Color.WHITE)
+
+
+## A tiny line for the list on the left.
+class Sparkline extends Control:
+	var values: PackedFloat32Array = PackedFloat32Array()
+	var color: Color = Color.WHITE
+
+	func _draw() -> void:
+		if values.size() < 2:
+			return
+		var lo: float = values[0]
+		var hi: float = values[0]
+		for v: float in values:
+			lo = minf(lo, v)
+			hi = maxf(hi, v)
+		var span: float = maxf(0.0001, hi - lo)
+		var pts: PackedVector2Array = PackedVector2Array()
+		for i: int in range(values.size()):
+			pts.append(Vector2(float(i) / float(values.size() - 1) * size.x, size.y - 3.0 - (values[i] - lo) / span * (size.y - 6.0)))
+		draw_polyline(pts, Color(color, 0.9), 1.6, true)

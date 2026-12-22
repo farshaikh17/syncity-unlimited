@@ -4,6 +4,7 @@ extends CanvasLayer
 
 signal speed_selected(speed_level: int)
 signal budget_toggled()
+signal graphs_toggled()
 signal menu_requested()
 
 var _sim_world: SimWorld
@@ -173,6 +174,7 @@ func _build_ui() -> void:
 		speeds.add_child(btn)
 		_speed_buttons.append(btn)
 
+	hbox.add_child(UiTheme.button("Graphs", func() -> void: graphs_toggled.emit(), "How the city is changing (G)"))
 	hbox.add_child(UiTheme.button("Budget", func() -> void: budget_toggled.emit(), "Taxes and spending (B)"))
 	hbox.add_child(UiTheme.button("Menu", func() -> void: menu_requested.emit(), "Save, load, settings (Esc)"))
 
@@ -180,7 +182,7 @@ func _build_ui() -> void:
 	banner_stack.theme = UiTheme.get_theme()
 	banner_stack.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	banner_stack.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	banner_stack.offset_top = 92
+	banner_stack.offset_top = 100
 	banner_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(banner_stack)
 	_power_warning_label = UiTheme.label("", 14, UiTheme.BAD)
@@ -257,6 +259,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			select_speed(mini(3, _speed + 1))
 		KEY_B:
 			budget_toggled.emit()
+		KEY_G:
+			graphs_toggled.emit()
 
 
 ## A bar that grows right from the middle when more is wanted, and left when there is too much.

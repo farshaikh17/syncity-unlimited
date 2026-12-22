@@ -115,9 +115,9 @@ func _adjacent_road_dir(t: Vector2i, road_graph: RoadGraph) -> Vector2i:
 func _find_best_lot_rect(anchor: Vector2i, road_dir: Vector2i, z_type: int, zone_layer: GridLayer, road_graph: RoadGraph, terrain: TerrainMap) -> Rect2i:
 	var inward: Vector2i = -road_dir
 	var tangent: Vector2i = Vector2i(1, 0) if road_dir.x == 0 else Vector2i(0, 1)
-	var den: int = int(Zones.density_of(z_type))
 	# Farms need fields, so open industry land is divided into large plots too.
-	var max_span: int = 4 if z_type == Zones.Type.INDUSTRIAL_LOW else (2 if den <= 1 else (3 if den == 2 else 4))
+	# Everything else starts on house-sized plots; bigger buildings join plots together when the city is ready for them.
+	var max_span: int = 4 if z_type == Zones.Type.INDUSTRIAL_LOW else 2
 	var max_depth: int = max_span
 	var best_rect: Rect2i = Rect2i()
 	var best_score: int = -1

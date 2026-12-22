@@ -38,6 +38,8 @@ static func get_theme() -> Theme:
 		_theme.set_color("font_disabled_color", type_name, Color(0.50, 0.56, 0.60))
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
 		_theme.set_stylebox(state, "CheckBox", StyleBoxEmpty.new())
+	_theme.set_icon("unchecked", "CheckBox", _check_icon(false))
+	_theme.set_icon("checked", "CheckBox", _check_icon(true))
 	_theme.set_color("font_color", "CheckBox", TEXT)
 	_theme.set_color("font_pressed_color", "CheckBox", TEXT)
 	_theme.set_stylebox("normal", "LineEdit", box(Color(0.05, 0.07, 0.09, 1.0), 7, 8))
@@ -51,6 +53,31 @@ static func get_theme() -> Theme:
 	_theme.set_color("font_color", "Label", TEXT)
 	_theme.set_stylebox("panel", "TooltipPanel", box(Color(0.05, 0.07, 0.09, 0.97), 6, 8))
 	return _theme
+
+
+## A round-cornered tick box drawn in code, so unticked boxes are visible on the dark panels.
+static func _check_icon(on: bool) -> ImageTexture:
+	var n: int = 20
+	var img: Image = Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y: int in range(n):
+		for x: int in range(n):
+			var dx: float = maxf(absf(float(x) - 9.5) - 6.5, 0.0)
+			var dy: float = maxf(absf(float(y) - 9.5) - 6.5, 0.0)
+			var d: float = sqrt(dx * dx + dy * dy)
+			if d < 3.0:
+				var edge: bool = d > 1.3
+				var c: Color = ACCENT.lightened(0.25) if edge else (ACCENT.darkened(0.15) if on else Color(0.14, 0.19, 0.24, 1.0))
+				if edge and not on:
+					c = Color(0.62, 0.70, 0.75)
+				img.set_pixel(x, y, c)
+	if on:
+		for t: int in range(5):
+			img.set_pixel(5 + t, 10 + t, Color.WHITE)
+			img.set_pixel(5 + t, 11 + t, Color.WHITE)
+		for t: int in range(8):
+			img.set_pixel(9 + t, 14 - t, Color.WHITE)
+			img.set_pixel(9 + t, 15 - t, Color.WHITE)
+	return ImageTexture.create_from_image(img)
 
 
 static func box(color: Color, radius: int, margin: int) -> StyleBoxFlat:

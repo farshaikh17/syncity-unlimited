@@ -194,7 +194,7 @@ func apply_time(t: float) -> void:
 		fog_col = fog_col.lerp(Color(0.90, 0.58, 0.38), sunset_w * 0.80)
 		fog_col = fog_col.lerp(Color(0.62, 0.65, 0.69), overcast * day_w * 0.85)
 		env.fog_light_color = fog_col
-		_fog_density = lerpf(0.00028, 0.00072, overcast) if not night else 0.00032
+		_fog_density = lerpf(0.00028, 0.00045, overcast) if not night else 0.00032
 		if sunset_w > 0.1 and not night:
 			_fog_density = maxf(_fog_density, 0.00036)
 		_update_fog_density()

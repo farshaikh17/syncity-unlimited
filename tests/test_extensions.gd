@@ -1,0 +1,96 @@
+class_name TestExtensions
+extends RefCounted
+## Extensions added to public buildings: price, effect, limits, taking one down, and saving.
+
+const SCHOOL: Vector2i = Vector2i(10, 7)
+
+
+static func run(assert_fn: Callable) -> void:
+	_test_build_and_effect(assert_fn)
+	_test_bulldoze(assert_fn)
+	_test_plant(assert_fn)
+	_test_save(assert_fn)
+	_test_every_extension_fits_something(assert_fn)
+
+
+static func _city() -> SimWorld:
+	var world: SimWorld = SimWorld.new(42, 48, 48)
+	world.milestones.unlock_all()
+	world.terrain.heights.fill(2.0)
+	world.funds = 500000
+	world.command_bus.place_road(Vector2i(2, 9), Vector2i(35, 9), "street")
+	world.command_bus.place_service(SCHOOL, "elementary_school")
+	return world
+
+
+static func _test_build_and_effect(assert_fn: Callable) -> void:
+	var world: SimWorld = _city()
+	var school: Dictionary = Extensions.building_at(world, SCHOOL)
+	assert_fn.call(not school.is_empty(), "The school can be found by its tile")
+	var places: int = int(school["capacity"])
+	var upkeep: int = world.get_service_upkeep()
+	var funds: int = world.funds
+	assert_fn.call(world.command_bus.extend(SCHOOL, "class_wing"), "A classroom wing can be added")
+	assert_fn.call(world.funds == funds - 900, "The wing is paid for once")
+	assert_fn.call(int(school["capacity"]) == places + roundi(float(places) * 0.3), "The wing makes room for 30%% more pupils (%d to %d)" % [places, int(school["capacity"])])
+	assert_fn.call(world.get_service_upkeep() == upkeep + 45, "The wing costs money every month")
+	assert_fn.call(world.command_bus.extend(SCHOOL, "school_bus"), "A bus stop can be added too")
+	assert_fn.call(not world.command_bus.extend(SCHOOL, "school_bus"), "Only one bus stop fits")
+	assert_fn.call(not world.command_bus.extend(SCHOOL, "helipad"), "A school can't have a helipad")
+	world.funds = 10
+	assert_fn.call(not world.command_bus.extend(SCHOOL, "class_wing") and world.funds == 10, "Nothing is built without money")
+	for e_v: Variant in (school["extensions"] as Array):
+		var t: Vector2i = (e_v as Dictionary)["tile"] as Vector2i
+		assert_fn.call(not world.command_bus.place_service(t, "police_station"), "Nothing else can stand on an extension")
+
+
+static func _test_bulldoze(assert_fn: Callable) -> void:
+	var world: SimWorld = _city()
+	var school: Dictionary = Extensions.building_at(world, SCHOOL)
+	var places: int = int(school["capacity"])
+	world.command_bus.extend(SCHOOL, "class_wing")
+	world.command_bus.extend(SCHOOL, "class_wing")
+	var wing: Vector2i = ((school["extensions"] as Array)[0] as Dictionary)["tile"] as Vector2i
+	var other: Vector2i = ((school["extensions"] as Array)[1] as Dictionary)["tile"] as Vector2i
+	world.command_bus.bulldoze(Rect2i(wing, Vector2i.ONE))
+	assert_fn.call(not Extensions.building_at(world, SCHOOL).is_empty(), "Taking a wing down leaves the school standing")
+	assert_fn.call((school["extensions"] as Array).size() == 1 and int(school["capacity"]) == places + roundi(float(places) * 0.3), "Only that wing's places are lost")
+	world.command_bus.bulldoze(Rect2i(SCHOOL, Vector2i.ONE))
+	assert_fn.call(Extensions.building_at(world, SCHOOL).is_empty() and Extensions.building_at(world, other).is_empty(), "Taking the school down takes its wings with it")
+
+
+static func _test_plant(assert_fn: Callable) -> void:
+	var world: SimWorld = _city()
+	var at: Vector2i = Vector2i(20, 11)
+	assert_fn.call(world.command_bus.place_service(at, "coal_plant"), "A coal plant stands beside the road")
+	var plant: Dictionary = Extensions.building_at(world, at)
+	var before: int = int(world.utilities.get_balance(world, "power_plant")["supply"])
+	var smoke: float = float(plant["pollution"])
+	assert_fn.call(world.command_bus.extend(at, "turbine_hall"), "A turbine hall can be added")
+	assert_fn.call(int(world.utilities.get_balance(world, "power_plant")["supply"]) > before, "It makes more power for the city")
+	assert_fn.call(world.command_bus.extend(at, "smoke_filter") and float(plant["pollution"]) < smoke, "The filter leaves less smoke than before")
+
+
+static func _test_save(assert_fn: Callable) -> void:
+	var world: SimWorld = _city()
+	world.command_bus.extend(SCHOOL, "class_wing")
+	world.command_bus.extend(SCHOOL, "science_lab")
+	world.command_bus.extend(SCHOOL, "school_bus")
+	var path: String = "user://test_extensions.city"
+	assert_fn.call(SaveLoad.save_to_file(world, path), "A city with extensions can be saved")
+	var loaded: SimWorld = SaveLoad.load_from_file(path)
+	DirAccess.remove_absolute(path)
+	var a: Dictionary = Extensions.building_at(world, SCHOOL)
+	var b: Dictionary = Extensions.building_at(loaded, SCHOOL)
+	assert_fn.call((b.get("extensions", []) as Array).size() == 2 and int(a["capacity"]) == int(b["capacity"]) and int(a["radius_tiles"]) == int(b["radius_tiles"]), "Extensions come back with the saved city")
+	var tile: Vector2i = ((b["extensions"] as Array)[0] as Dictionary)["tile"] as Vector2i
+	assert_fn.call(int(Extensions.building_at(loaded, tile).get("id", -1)) == int(b["id"]), "The extension still belongs to its school after loading")
+
+
+static func _test_every_extension_fits_something(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(1, 16, 16)
+	for d_v: Variant in Extensions.defs().values():
+		var d: Dictionary = d_v as Dictionary
+		for id_v: Variant in (d["for"] as Array):
+			var known: bool = world.services.has_def(str(id_v)) or not world.utilities.get_def(str(id_v)).is_empty()
+			assert_fn.call(known, "%s fits a building that exists (%s)" % [str(d["name"]), str(id_v)])
