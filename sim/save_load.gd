@@ -277,6 +277,7 @@ static func _dump_runtime(world: SimWorld) -> Dictionary:
 		"history": _dump_object(world.history),
 		"road_extras": _dump_object(world.road_graph.extras),
 		"transit": _dump_object(world.transit),
+		"wide": world.wide.to_dict(),
 	}
 
 
@@ -300,6 +301,8 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.road_graph.extras, runtime.get("road_extras", {}) as Dictionary)
 	if not world.road_graph.extras.is_empty():
 		world.road_graph.rebuild_graph()
+	if runtime.has("wide"):
+		world.wide.from_dict(runtime["wide"] as Dictionary)
 	world.policies.refresh_totals()
 	if not runtime.has("neighbours"):
 		world.neighbours.refresh_connections(world)

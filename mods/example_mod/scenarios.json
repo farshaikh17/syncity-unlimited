@@ -1,0 +1,4 @@
+[
+  {"id": "mod_bakery_town", "name": "Bakery Town (example)", "difficulty": "Easy", "seed": 4711, "map_size": 160, "start_funds": 40000, "disasters": 0, "unlock_all": false, "time_limit_months": 48,
+   "text": "A scenario from the example mod: reach 600 people in 4 years.", "goals": [{"stat": "population", "op": ">=", "value": 600, "label": "Reach 600 people"}]}
+]

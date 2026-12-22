@@ -94,7 +94,7 @@ func step_month(world: SimWorld) -> Dictionary:
 			last_utility_upkeep += cost
 		else:
 			last_service_upkeep += cost
-	last_policy_cost = world.policies.monthly_cost(world.demand_model.pop_total)
+	last_policy_cost = world.policies.monthly_cost(world.demand_model.pop_total) + world.wide.districts.monthly_policy_cost()
 	last_loan_cost = 0
 	for i: int in range(loans.size() - 1, -1, -1):
 		last_loan_cost += int(loans[i]["monthly"])
@@ -136,7 +136,8 @@ func _collect_taxes(world: SimWorld, econ_cfg: Dictionary) -> void:
 			continue
 		var tier: int = clampi(int(b.get("tier", 1)), 1, 3)
 		var occupants: int = int(b.get("residents", 0)) if cat == Zones.Category.RESIDENTIAL else int(b.get("jobs", 0))
-		sums[cat - 1] += float(occupants) * float(tier_rates[tier - 1]) * (world.demand_model.get_tax_rate(cat, tier) / 100.0)
+		var rate: float = maxf(0.0, world.demand_model.get_tax_rate(cat, tier) + world.wide.districts.tax_mod_at(b["origin"] as Vector2i))
+		sums[cat - 1] += float(occupants) * float(tier_rates[tier - 1]) * (rate / 100.0)
 	last_tax_income = roundi(sums[0] + sums[1] + sums[2])
 	for i: int in range(3):
 		last_tax_by_cat[i] = roundi(sums[i])

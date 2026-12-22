@@ -9,37 +9,8 @@ func _init() -> void:
 	print("Running Syncity Unlimited tests...")
 	_test_project_settings()
 	_test_main_scene_loads_and_instantiates()
-	TestGridLayer.run(_assert_true)
-	TestSimWorld.run(_assert_true)
-	TestTerrain.run(_assert_true)
-	TestTilePicking.run(_assert_true)
-	TestRoadGraph.run(_assert_true)
-	TestZoning.run(_assert_true)
-	TestBuildings.run(_assert_true)
-	TestDemandGrowth.run(_assert_true)
-	TestUtilities.run(_assert_true)
-	TestBudget.run(_assert_true)
-	TestCityLayers.run(_assert_true)
-	TestServices.run(_assert_true)
-	TestTraffic.run(_assert_true)
-	TestCarSampler.run(_assert_true)
-	TestInfoViews.run(_assert_true)
-	TestBuildingInspection.run(_assert_true)
-	TestMilestones.run(_assert_true)
-	TestSaveLoad.run(_assert_true)
-	TestDayNight.run(_assert_true)
-	TestSettingsMenu.run(_assert_true)
-	TestPerformance.run(_assert_true)
-	TestArtAssets.run(_assert_true)
-	TestAbandonmentRecovery.run(_assert_true)
-	TestNewPlayerClarity.run(_assert_true)
-	TestPlayScreens.run(_assert_true)
-	TestFrontageFill.run(_assert_true)
-	TestPhase1Life.run(_assert_true)
-	TestSpeedFeatures.run(_assert_true)
-	TestCityDepth.run(_assert_true)
-	TestRoadShapes.run(_assert_true)
-	TestTransit.run(_assert_true)
+	for file_name: String in _find_test_files():
+		(load("res://tests/" + file_name) as GDScript).call("run", _assert_true)
 
 	if _failures > 0:
 		printerr("FAILED: %d test(s) failed." % _failures)
@@ -47,6 +18,16 @@ func _init() -> void:
 	else:
 		print("PASSED: All tests passed.")
 		quit(0)
+
+
+## Every tests/test_*.gd is picked up by itself, so new tests need no entry here.
+func _find_test_files() -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	for file_name: String in DirAccess.get_files_at("res://tests"):
+		if file_name.begins_with("test_") and file_name.ends_with(".gd") and file_name != "test_runner.gd":
+			out.append(file_name)
+	out.sort()
+	return out
 
 
 func _assert_true(condition: bool, message: String) -> void:
