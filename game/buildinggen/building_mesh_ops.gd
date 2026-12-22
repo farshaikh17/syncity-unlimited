@@ -7,6 +7,10 @@ const MAT_BRICK: float = 0.18
 const MAT_STONE: float = 0.35
 const MAT_ROOF: float = 0.50
 const MAT_GLASS: float = 0.65
+## Curtain glass that takes its colour from the vertex tint (used by single-colour cities); the shader reads 0.69 as tinted glass.
+const MAT_GLASS_TINTED: float = 0.69
+static var glass_kind: float = 0.65
+static var glass_tint: Color = Color(0, 0, 0, 0) ## alpha 0 = no override
 const MAT_LAWN: float = 0.80
 const MAT_TRIM: float = 0.92
 const MAT_SIGN: float = 1.00
@@ -16,6 +20,8 @@ static func add_box(st: SurfaceTool, center: Vector3, sz: Vector3, col: Color, m
 	var hx: float = sz.x * 0.5
 	var hy: float = sz.y * 0.5
 	var hz: float = sz.z * 0.5
+	if is_equal_approx(mat_id, MAT_GLASS):
+		mat_id = glass_kind
 	var c: Color = Color(col.r, col.g, col.b, mat_id)
 	var t_mat: float = top_mat_id if top_mat_id >= 0.0 else mat_id
 	var c_top: Color = Color(col.r, col.g, col.b, t_mat)
@@ -142,6 +148,8 @@ static func add_parapet_roof(st: SurfaceTool, center: Vector3, wx: float, wz: fl
 
 static func add_oct_prism(st: SurfaceTool, base: Vector3, radius: float, height: float, sides: int, col: Color, mat_id: float, style_c: float, seed_f: float, top_mat_id: float = -1.0) -> void:
 	var n_sides: int = maxi(5, sides)
+	if is_equal_approx(mat_id, MAT_GLASS):
+		mat_id = glass_kind
 	var c: Color = Color(col.r, col.g, col.b, mat_id)
 	var c_top: Color = Color(col.r, col.g, col.b, top_mat_id if top_mat_id >= 0.0 else mat_id)
 	var uv2: Vector2 = Vector2(style_c, seed_f)

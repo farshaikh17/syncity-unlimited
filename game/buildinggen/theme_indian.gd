@@ -159,7 +159,7 @@ static func _tall(sts: Array[SurfaceTool], c: Dictionary) -> void:
 	var ld: float = c["ld"]
 	var sd: float = c["seed"]
 	var floors: int = clampi(int(c["floors"]), 8, 24)
-	var f: int = K.form(int(c["variant"]), 3)
+	var f: int = K.form(int(c["variant"]), 5)
 	var wall: Color = ThemeLooks.col(c, "wall")
 	var wall2: Color = ThemeLooks.col(c, "wall")
 	var accent: Color = ThemeLooks.col(c, "accent")
@@ -191,6 +191,32 @@ static func _tall(sts: Array[SurfaceTool], c: Dictionary) -> void:
 		K.block(st, 0.0, z0, tw * 0.1, td * 0.6, 3.0, accent, K.STONE, K.STUCCO, sd, 4.6 + h * 0.6)
 		K.lod(sts, -tw * 0.26, z0, aw, td, h + 4.6, wall, K.WALL, K.STUCCO, sd, roof)
 		K.lod(sts, tw * 0.26, z0, aw, td, h * 0.78 + 4.6, wall2, K.WALL, K.STUCCO, sd, roof)
+	elif f == 3:
+		# Twin towers on a shared podium, joined by a sky-bridge, each topped with a chhatri.
+		var bw: float = tw * 0.42
+		for sx: float in [-1.0, 1.0]:
+			var hh: float = h * (1.0 if sx < 0.0 else 0.88)
+			K.block(st, sx * tw * 0.29, z0, bw, td, hh, wall if sx < 0.0 else wall2, K.WALL, K.STUCCO, sd, 4.6)
+			K.balcony_grid(st, bw * 0.9, z0 + td * 0.5, floors, 7.2, 3.2, 2, trim, accent, K.STUCCO, sd, 2)
+			K.chhatri(st, Vector3(sx * tw * 0.29, hh + 4.6, z0), 2.6, trim, accent, sd)
+			K.lod(sts, sx * tw * 0.29, z0, bw, td, hh + 4.6, wall, K.WALL, K.STUCCO, sd, roof)
+		K.block(st, 0.0, z0, tw * 0.2, td * 0.5, 3.2, Color(0.30, 0.42, 0.5), K.GLASS, K.OFFICE, sd, 4.6 + h * 0.62)
+		K.patch(st, 0.0, z0 + td * 0.5 + 1.2, tw * 0.6, 1.6, Color(0.30, 0.45, 0.2), K.LAWN, sd, 4.75)
+	elif f == 4:
+		# A terraced tower: it steps back every few floors, each setback a green terrace, with a golden dome on top.
+		var y4: float = 4.6
+		var w4: float = tw
+		var d4: float = td
+		for i4: int in range(4):
+			var sg: float = h / 4.0
+			K.block(st, 0.0, z0 - (td - d4) * 0.5, w4, d4, sg, wall if i4 % 2 == 0 else wall2, K.WALL, K.STUCCO, sd, y4)
+			K.balcony_grid(st, w4 * 0.94, z0 - (td - d4) * 0.5 + d4 * 0.5, maxi(2, floors / 4), y4 + 2.6, 3.2, maxi(2, int(w4 / 4.2)), trim, accent, K.STUCCO, sd, 2)
+			K.lod(sts, 0.0, z0 - (td - d4) * 0.5, w4, d4, y4 + sg, wall, K.WALL, K.STUCCO, sd, roof)
+			y4 += sg
+			K.patch(st, 0.0, z0 - (td - d4 * 0.88) * 0.5 + d4 * 0.2, w4 * 0.84, d4 * 0.2, Color(0.28, 0.46, 0.2), K.LAWN, sd, y4 + 0.06)
+			w4 *= 0.84
+			d4 *= 0.88
+		K.dome(st, Vector3(0.0, y4, z0 - td * 0.1), minf(w4, d4) * 0.34, 4.2, Color(0.86, 0.68, 0.26), K.STONE, sd, 5, 10)
 	else:
 		var y: float = 4.6
 		var w: float = tw
@@ -287,7 +313,7 @@ static func _office(sts: Array[SurfaceTool], c: Dictionary) -> void:
 	var lw: float = c["lw"]
 	var ld: float = c["ld"]
 	var sd: float = c["seed"]
-	var f: int = K.form(int(c["variant"]), 2)
+	var f: int = K.form(int(c["variant"]), 4)
 	var floors: int = clampi(int(c["floors"]), 5, 22)
 	var wall: Color = ThemeLooks.col(c, "stone")
 	var accent: Color = ThemeLooks.col(c, "accent")
@@ -300,6 +326,11 @@ static func _office(sts: Array[SurfaceTool], c: Dictionary) -> void:
 	var z0: float = -ld * 0.5 + hd * 0.5 + 1.2
 	var h: float = 3.6 * float(floors)
 	var glass: Color = Color(0.22, 0.38, 0.46)
+	if f >= 2:
+		K.lod(sts, 0.0, z0, hw if f == 3 else r2(hw, hd), hd if f == 3 else r2(hw, hd), h, wall, K.STONE, K.OFFICE, sd, roof)
+		_office_special(sts, c, f, hw, hd, z0, h, glass, wall, accent, trim, roof)
+		K.tree(st, -lw * 0.36, ld * 0.4, 4.4, Color(0.22, 0.38, 0.16), sd)
+		return
 	K.block(st, 0.0, z0, hw, hd, h, wall, K.STONE, K.OFFICE, sd)
 	if f == 0:
 		# Tech park: horizontal ribbons of tinted glass between concrete bands.
@@ -318,3 +349,30 @@ static func _office(sts: Array[SurfaceTool], c: Dictionary) -> void:
 	K.pole(st, Vector3(hw * 0.3, h, z0), 6.0, Color(0.6, 0.6, 0.62), sd)
 	K.tree(st, -lw * 0.36, ld * 0.4, 4.4, Color(0.22, 0.38, 0.16), sd)
 	K.lod(sts, 0.0, z0, hw, hd, h, wall, K.STONE, K.OFFICE, sd, roof)
+
+
+## Two more office shapes: a round glass tower with sun-shade rings, and a stepped campus block with a green terrace and a crown dome.
+static func _office_special(sts: Array[SurfaceTool], c: Dictionary, f: int, hw: float, hd: float, z0: float, h: float, glass: Color, wall: Color, accent: Color, trim: Color, roof: Color) -> void:
+	var st: SurfaceTool = sts[0]
+	var sd: float = c["seed"]
+	var r: float = minf(hw, hd) * 0.5
+	if f == 2:
+		LandmarkBuilder.add_frustum(st, Vector3(0.0, 0.0, z0), r, r * 0.9, h, 12, glass, K.GLASS)
+		for k: int in range(int(h / 3.6)):
+			O.add_oct_prism(st, Vector3(0.0, 3.6 * float(k) + 3.4, z0), r * 1.03, 0.3, 12, trim, K.STONE, K.OFFICE, sd)
+		K.dome(st, Vector3(0.0, h, z0), r * 0.6, 3.6, accent, K.STONE, sd, 5, 12)
+	else:
+		var y: float = 0.0
+		var w: float = hw
+		for i: int in range(3):
+			var sg: float = h / 3.0
+			K.block(st, hw * 0.1 * float(i), z0, w, hd * (1.0 - 0.15 * float(i)), sg, wall, K.STONE, K.OFFICE, sd, y)
+			K.block(st, hw * 0.1 * float(i), z0 + hd * (1.0 - 0.15 * float(i)) * 0.5 + 0.03, w * 0.94, 0.06, sg - 1.6, glass, K.GLASS, K.OFFICE, sd, y + 0.8)
+			K.patch(st, -w * 0.2 + hw * 0.1 * float(i), z0, w * 0.5, hd * 0.2, Color(0.3, 0.46, 0.2), K.LAWN, sd, y + sg + 0.06)
+			y += sg
+			w *= 0.72
+		K.chhatri(st, Vector3(hw * 0.2, y, z0), 3.0, trim, accent, sd)
+
+
+static func r2(a: float, b: float) -> float:
+	return minf(a, b) * 0.95
