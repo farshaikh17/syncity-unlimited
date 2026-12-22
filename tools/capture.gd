@@ -130,6 +130,10 @@ func _apply_shot(shot: Dictionary) -> void:
 		if cl != null:
 			cl.visible = show_ui and (child_name != "BudgetPanel" and child_name != "BuildingInfoPanel")
 	_info_overlay.set_mode(int(shot["info"]) as InfoViewOverlay.ViewMode)
+	var tc: ToolController = _main.get_node_or_null("ToolController") as ToolController
+	if tc != null:
+		tc.tool_state.set_mode(ToolState.Mode.ZONE if str(shot["name"]) == "ui_build" else ToolState.Mode.NONE)
+	_main.call("_sync_zone_overlay_visibility")
 
 
 func _measure_exposure(img: Image) -> Dictionary:

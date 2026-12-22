@@ -36,6 +36,7 @@ func _build_ui() -> void:
 		["Fire", InfoViewOverlay.ViewMode.FIRE],
 		["Health", InfoViewOverlay.ViewMode.HEALTH],
 		["Education", InfoViewOverlay.ViewMode.EDUCATION],
+		["Zones", InfoViewOverlay.ViewMode.ZONES],
 	]
 	for item: Array in modes:
 		var label: String = str(item[0])

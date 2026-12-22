@@ -2,7 +2,7 @@ class_name InfoViewOverlay
 extends Node3D
 ## Renders terrain-conforming heatmap overlays for power, water, land value, pollution, traffic, crime, and services.
 
-enum ViewMode { NONE, POWER, WATER, LAND_VALUE, POLLUTION, TRAFFIC, CRIME, POLICE, FIRE, HEALTH, EDUCATION }
+enum ViewMode { NONE, POWER, WATER, LAND_VALUE, POLLUTION, TRAFFIC, CRIME, POLICE, FIRE, HEALTH, EDUCATION, ZONES }
 
 var sim_world: SimWorld
 var current_mode: ViewMode = ViewMode.NONE

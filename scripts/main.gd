@@ -92,6 +92,7 @@ func bind_world(p_world: SimWorld) -> void:
 	day_night.register_facade_material(service_view.get_facade_material())
 	day_night.register_facade_material(utility_view.get_facade_material())
 	_apply_settings(settings)
+	_sync_zone_overlay_visibility()
 	var cam_cfg: Dictionary = sim_world.tuning.get("camera", {}) as Dictionary
 	var world_w: float = float(sim_world.width) * sim_world.terrain.tile_size
 	var world_h: float = float(sim_world.height) * sim_world.terrain.tile_size
@@ -100,6 +101,17 @@ func bind_world(p_world: SimWorld) -> void:
 	toolbar.setup(tool_controller, utility_view)
 	top_bar.setup(sim_world)
 	budget_panel.setup(sim_world)
+
+
+func _sync_zone_overlay_visibility() -> void:
+	if zone_overlay == null:
+		return
+	var tool_active: bool = false
+	if tool_controller != null and tool_controller.tool_state != null:
+		var m: int = tool_controller.tool_state.mode
+		tool_active = (m == ToolState.Mode.ZONE or m == ToolState.Mode.ROAD or m == ToolState.Mode.BULLDOZE)
+	var zones_view: bool = (info_view_overlay != null and info_view_overlay.current_mode == InfoViewOverlay.ViewMode.ZONES)
+	zone_overlay.set_overlay_visible(tool_active or zones_view)
 
 
 func _apply_settings(s: GameSettings) -> void:
@@ -112,6 +124,7 @@ func _apply_settings(s: GameSettings) -> void:
 
 
 func _process(delta: float) -> void:
+	_sync_zone_overlay_visibility()
 	if sim_world == null or _sim_speed <= 0:
 		return
 	var time_cfg: Dictionary = sim_world.tuning.get("time", {}) as Dictionary
