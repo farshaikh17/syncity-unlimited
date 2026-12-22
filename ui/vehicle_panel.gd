@@ -55,7 +55,7 @@ static func describe(world: SimWorld, trip: Dictionary) -> Dictionary:
 		return {"title": "City bus", "text": "From: %s\nTo: %s\nTrip: about %d min" % [_place(from_b, tiles[0]), _place(to_b, tiles[tiles.size() - 1]), maxi(1, roundi(minutes))]}
 	var who: String = "%s %s" % [FIRST[seed_v % FIRST.size()], LAST[(seed_v / 7) % LAST.size()]]
 	var vehicle: String = str(VehicleModels.Body.keys()[int(trip["body"])]).capitalize()
-	return {"title": who, "text": "Drives a %s\nHome: %s\nWork: %s\nTrip: about %d min" % [vehicle.to_lower(), _place(from_b, tiles[0]), _place(to_b, tiles[tiles.size() - 1]), maxi(1, roundi(minutes))]}
+	return {"title": who, "text": "Drives %s %s\nHome: %s\nWork: %s\nTrip: about %d min" % ["an" if vehicle.to_lower()[0] in "aeiou" else "a", vehicle.to_lower(), _place(from_b, tiles[0]), _place(to_b, tiles[tiles.size() - 1]), maxi(1, roundi(minutes))]}
 
 
 static func _building_near(world: SimWorld, road_tile: Vector2i) -> Dictionary:
@@ -77,6 +77,10 @@ static func _place(b: Dictionary, near: Vector2i) -> String:
 	return "%s at (%d, %d)" % [kind, o.x, o.y]
 
 
+func is_open() -> bool:
+	return _panel != null and _panel.visible and visible
+
+
 func is_following() -> bool:
 	return following and _selected >= 0
 
@@ -94,6 +98,10 @@ func _set_follow(on: bool) -> void:
 		_follow_btn.text = "Stop following" if on else "Follow"
 
 
+func close() -> void:
+	_close()
+
+
 func _close() -> void:
 	_selected = -1
 	following = false
@@ -104,10 +112,10 @@ func _close() -> void:
 func _build_ui() -> void:
 	_panel = PanelContainer.new()
 	_panel.theme = UiTheme.get_theme()
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_panel.offset_left = 12.0
-	_panel.offset_bottom = -12.0
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_panel.offset_left = 76.0
+	_panel.offset_top = 60.0
 	_panel.custom_minimum_size = Vector2(300, 0)
 	add_child(_panel)
 	var box: VBoxContainer = VBoxContainer.new()
