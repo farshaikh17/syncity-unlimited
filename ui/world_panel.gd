@@ -64,16 +64,16 @@ func _build() -> void:
 	_button.anchor_right = 1.0
 	_button.offset_left = -112.0
 	_button.offset_right = -16.0
-	_button.offset_top = 72.0
-	_button.offset_bottom = 112.0
+	_button.offset_top = 98.0
+	_button.offset_bottom = 138.0
 	root.add_child(_button)
 	_status = UiTheme.label("", 13, UiTheme.MUTED)
 	_status.anchor_left = 1.0
 	_status.anchor_right = 1.0
 	_status.offset_left = -460.0
 	_status.offset_right = -122.0
-	_status.offset_top = 82.0
-	_status.offset_bottom = 102.0
+	_status.offset_top = 108.0
+	_status.offset_bottom = 128.0
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	root.add_child(_status)
 	_hint = UiTheme.label("", 15, UiTheme.TEXT)
@@ -89,8 +89,8 @@ func _build() -> void:
 	_panel.custom_minimum_size = Vector2(430, 470)
 	_panel.offset_left = -450.0
 	_panel.offset_right = -20.0
-	_panel.offset_top = 122.0
-	_panel.offset_bottom = 592.0
+	_panel.offset_top = 146.0
+	_panel.offset_bottom = 616.0
 	_panel.visible = false
 	root.add_child(_panel)
 	_tabs = TabContainer.new()
@@ -108,7 +108,7 @@ func _build() -> void:
 		_tab_boxes[tab_name] = box
 	_tabs.tab_changed.connect(func(_i: int) -> void: _refresh_all())
 	_goal_box = PanelContainer.new()
-	_goal_box.position = Vector2(14, 70)
+	_goal_box.position = Vector2(72, 100)
 	_goal_box.visible = false
 	_goal_label = UiTheme.label("", 14)
 	_goal_box.add_child(_goal_label)

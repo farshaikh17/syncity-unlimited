@@ -144,7 +144,7 @@ func _build_ui() -> void:
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_panel.offset_right = -10
-	_panel.offset_top = 96
+	_panel.offset_top = 146
 	add_child(_panel)
 
 	var vbox: VBoxContainer = VBoxContainer.new()
