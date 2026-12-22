@@ -57,6 +57,12 @@ func _go() -> void:
 		cam.look_at_point(mid, 220.0)
 		await _frames(50)
 		_shot("03_storm")
+		cam.look_at_point(mid, 40.0)
+		await _frames(50)
+		_shot("03b_storm_closest")
+		cam.look_at_point(mid, 850.0)
+		await _frames(60)
+		_shot("03c_storm_far")
 	if _want("fog"):
 		w.state = WeatherSystem.State.FOG
 		w.wetness = 0.2
@@ -200,6 +206,9 @@ func _go() -> void:
 		cam.look_at_point(fresh.terrain.tile_to_world(dims.x / 2, dims.y / 2), 700.0)
 		await _frames(60)
 		_shot("15_medium_plot")
+		cam.look_at_point(fresh.terrain.tile_to_world(dims.x - 20, dims.y / 2), 1400.0)
+		await _frames(40)
+		_shot("16_plot_edge")
 	if _want("region"):
 		host.open_region()
 		await _frames(10)

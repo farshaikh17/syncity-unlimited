@@ -12,6 +12,9 @@ var _terrain_material: ShaderMaterial
 var _water_material: ShaderMaterial
 var _water_plane: MeshInstance3D
 var _horizon_skirt: MeshInstance3D
+## The one landscape of the region and where this map sits in it: the land around the map is then the real land of the plots next door.
+var _region_land: RegionLand
+var _region_origin: Vector2i = Vector2i.ZERO
 
 
 func get_terrain_material() -> ShaderMaterial:
@@ -24,6 +27,7 @@ func get_water_material() -> ShaderMaterial:
 
 func build(p_terrain: TerrainMap) -> void:
 	terrain = p_terrain
+	_region_land = null
 	_clear_children()
 	if terrain == null:
 		return
@@ -45,6 +49,37 @@ func build(p_terrain: TerrainMap) -> void:
 
 	_build_horizon_skirt()
 	_build_water_plane()
+
+
+## Shows the land of the plots next door beyond the map edge (null goes back to the mirrored land).
+func set_region_land(land: RegionLand, origin: Vector2i) -> void:
+	_region_land = land
+	_region_origin = origin
+	_update_apron_texture()
+	if terrain != null and _horizon_skirt != null:
+		_horizon_skirt.queue_free()
+		_build_horizon_skirt()
+
+
+## The water finds the shores of the land around the map from a picture of it (the mirrored land needs none).
+func _update_apron_texture() -> void:
+	if _water_material == null or terrain == null:
+		return
+	if _region_land == null:
+		_water_material.set_shader_parameter("has_apron_tex", 0.0)
+		return
+	var w: int = terrain.width
+	var h: int = terrain.height
+	var nx: int = w * 3 / 2 + 1
+	var ny: int = h * 3 / 2 + 1
+	var data: PackedFloat32Array = PackedFloat32Array()
+	data.resize(nx * ny)
+	for y: int in range(ny):
+		for x: int in range(nx):
+			data[y * nx + x] = _apron_height(x * 2 - w, y * 2 - h)
+	var img: Image = Image.create_from_data(nx, ny, false, Image.FORMAT_RF, data.to_byte_array())
+	_water_material.set_shader_parameter("apron_tex", ImageTexture.create_from_image(img))
+	_water_material.set_shader_parameter("has_apron_tex", 1.0)
 
 
 ## After the land was reshaped: only the pieces of ground that changed are rebuilt, plus the water depth picture.
@@ -215,6 +250,11 @@ func _build_horizon_skirt() -> void:
 
 ## Height at a corner outside the map (tile units, may be negative).
 func _apron_height(gx: int, gy: int) -> float:
+	if _region_land != null:
+		var g: Vector2i = _region_origin + Vector2i(gx, gy)
+		var inside: bool = gx >= 0 and gy >= 0 and gx <= terrain.width and gy <= terrain.height
+		if not inside and g.x >= 0 and g.y >= 0 and g.x <= RegionMap.COLS * RegionLand.CELL_TILES and g.y <= RegionMap.ROWS * RegionLand.CELL_TILES:
+			return _region_land.height(g.x, g.y)
 	var h: float = terrain.get_corner_height(_mirror(gx, terrain.width), _mirror(gy, terrain.height))
 	var out_x: float = float(maxi(-gx, gx - terrain.width)) / float(terrain.width)
 	var out_y: float = float(maxi(-gy, gy - terrain.height)) / float(terrain.height)

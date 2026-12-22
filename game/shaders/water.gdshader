@@ -8,6 +8,9 @@ uniform float sea_level = 0.0;
 uniform vec2 map_world_size = vec2(1024.0, 1024.0);
 uniform sampler2D height_tex : filter_linear, repeat_disable;
 uniform float has_height_tex = 0.0;
+// Real land around the map (the plots next door), covering one map width on every side. Used outside the map when set.
+uniform sampler2D apron_tex : filter_linear, repeat_disable;
+uniform float has_apron_tex = 0.0;
 uniform float night_factor = 0.0;
 uniform vec3 shallow_col : source_color = vec3(0.16, 0.38, 0.42);
 uniform vec3 deep_col : source_color = vec3(0.06, 0.16, 0.28);
@@ -39,7 +42,12 @@ void fragment() {
 	if (has_height_tex > 0.5) {
 		vec2 uv = xz / map_world_size;
 		// The land around the map is the map mirrored at its edges, so its shores are found the same way.
-		if (all(greaterThan(uv, vec2(-0.5))) && all(lessThan(uv, vec2(1.5)))) {
+		bool outside = any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)));
+		if (has_apron_tex > 0.5 && outside) {
+			if (all(greaterThan(uv, vec2(-1.0))) && all(lessThan(uv, vec2(2.0)))) {
+				depth = max(0.0, sea_level - texture(apron_tex, (uv + 1.0) / 3.0).r);
+			}
+		} else if (all(greaterThan(uv, vec2(-0.5))) && all(lessThan(uv, vec2(1.5)))) {
 			vec2 mirrored = 1.0 - abs(1.0 - mod(uv + 2.0, 2.0));
 			float bed_h = texture(height_tex, mirrored).r;
 			depth = max(0.0, sea_level - bed_h);
