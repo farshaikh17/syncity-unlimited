@@ -35,7 +35,7 @@
   "demand": {
     "residential_job_ratio": 1.1,
     "residential_base_growth": 200.0,
-    "workers_per_resident": 1.0,
+    "workers_per_resident": 0.5,
     "commercial_pop_ratio": 0.25,
     "industrial_pop_ratio": 0.30,
     "industrial_export_demand": 150.0,
