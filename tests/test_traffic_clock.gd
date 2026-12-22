@@ -20,4 +20,193 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(int(port.get("limit_industry", 0)) == 1500, "The seaport raises the industry limit")
 	var fallback: int = LandmarkBuilder.get_mesh("unknown", Vector2i(2, 2), 8.0).surface_get_array_len(0)
 	assert_fn.call(LandmarkBuilder.get_mesh("airport", Vector2i(7, 5), 8.0).surface_get_array_len(0) > fallback * 2, "The airport has its own model")
+	test_noise(assert_fn)
+	test_junctions(assert_fn)
+	test_overpass(assert_fn)
+	test_vehicle_panel(assert_fn)
+	test_interchange(assert_fn)
+	test_truck_ban(assert_fn)
+	test_bend(assert_fn)
 	assert_fn.call(LandmarkBuilder.get_mesh("seaport", Vector2i(5, 4), 8.0).surface_get_array_len(0) > fallback * 2, "The seaport has its own model")
+
+
+static func test_noise(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(2, 32, 32)
+	world.terrain.heights.fill(2.0)
+	world.funds = 1.0e9
+	world.milestones.enforce_unlocks = false
+	world.command_bus.place_road(Vector2i(4, 8), Vector2i(28, 8), "street")
+	world.command_bus.place_road(Vector2i(4, 20), Vector2i(28, 20), "avenue")
+	for x: int in range(4, 29):
+		world.traffic_layer.set_value(x, 8, 200.0)
+		world.traffic_layer.set_value(x, 20, 200.0)
+	LandValueSystem.step_base_rows(world, 0, 32)
+	var quiet: float = world.land_value_layer.get_value(16, 14)
+	var street: float = world.land_value_layer.get_value(16, 8)
+	var avenue: float = world.land_value_layer.get_value(16, 20)
+	assert_fn.call(street < quiet - 20.0, "A busy street has a lower land value than quiet land (%.0f against %.0f)" % [street, quiet])
+	assert_fn.call(avenue > street + 10.0, "Trees on an avenue soften the noise (%.0f against %.0f)" % [avenue, street])
+
+
+static func test_junctions(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(2, 32, 32)
+	world.terrain.heights.fill(2.0)
+	world.funds = 100000
+	world.milestones.enforce_unlocks = false
+	world.command_bus.place_road(Vector2i(4, 10), Vector2i(20, 10), "street")
+	world.command_bus.place_road(Vector2i(12, 4), Vector2i(12, 16), "street")
+	var rg: RoadGraph = world.road_graph
+	var j: Vector2i = Vector2i(12, 10)
+	assert_fn.call(rg.is_junction(j) and rg.junction_control(j) == "stop", "A crossing of streets starts with stop signs")
+	var before: float = float(rg.junction_info(j, {})["limit"])
+	var funds: int = world.funds
+	assert_fn.call(world.command_bus.set_junction(j, "lights"), "Traffic lights can be set at a junction")
+	assert_fn.call(rg.junction_control(j) == "lights" and float(rg.junction_info(j, {})["limit"]) > before * 1.5, "Traffic lights pass more cars than stop signs")
+	assert_fn.call(world.funds == funds - 800, "Traffic lights cost $800")
+	assert_fn.call(not world.command_bus.set_junction(Vector2i(8, 10), "lights"), "A plain bit of road is not a junction")
+	var quiet: float = float(rg.junction_info(j, {})["delay_min"])
+	var busy: float = float(rg.junction_info(j, {j: float(rg.junction_info(j, {})["limit"]) * 1.5})["delay_min"])
+	assert_fn.call(busy > quiet * 3.0, "A busy junction costs every car more time (%.2f against %.2f minutes)" % [busy, quiet])
+	world.command_bus.set_junction(j, "auto")
+	assert_fn.call(rg.junction_control(j) == "stop", "Giving the choice back returns to the automatic control")
+	# One-way streets can be turned around
+	world.command_bus.place_shaped_road(Vector2i(4, 22), Vector2i(20, 22), "street", "straight", true, "ground")
+	var tile: Vector2i = Vector2i(10, 22)
+	var d0: int = int(rg.extras.one_way[tile])
+	assert_fn.call(world.command_bus.flip_one_way(tile), "A one-way street can be turned around")
+	assert_fn.call(int(rg.extras.one_way[tile]) == (d0 + 2) % 4, "Cars now go the other way")
+	assert_fn.call(not world.command_bus.flip_one_way(Vector2i(8, 10)), "A two-way street has nothing to turn")
+	# Saved with the city
+	world.command_bus.set_junction(j, "lights")
+	var loaded: SimWorld = SaveLoad.load_from_dict(SaveLoad.save_to_dict(world))
+	assert_fn.call(loaded.road_graph.junction_control(j) == "lights", "Junction control survives a save")
+
+
+static func test_overpass(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(3, 40, 40)
+	world.terrain.heights.fill(2.0)
+	world.funds = 1000000
+	world.milestones.enforce_unlocks = false
+	var rg: RoadGraph = world.road_graph
+	world.command_bus.place_road(Vector2i(14, 4), Vector2i(14, 20), "street")
+	world.command_bus.place_shaped_road(Vector2i(8, 7), Vector2i(20, 7), "road", "straight", false, "bridge")
+	assert_fn.call(not rg.extras.span.has(Vector2i(14, 7)) or rg.get_road_type(Vector2i(14, 7)) == "street", "A deck over a road leaves the road in place")
+	assert_fn.call(rg.extras.span.has(Vector2i(14, 7)), "A bridge can pass over a road")
+	var a: Vector2i = Vector2i(9, 7)
+	var b: Vector2i = Vector2i(19, 7)
+	var path: Dictionary = rg.find_shortest_path(a, b)
+	assert_fn.call(not (path.get("tiles", []) as Array).is_empty(), "Cars can drive over the deck")
+	assert_fn.call(not (path.get("tiles", []) as Array).has(Vector2i(14, 7)), "The deck does not join the road below")
+	var south: Dictionary = rg.find_shortest_path(Vector2i(14, 4), Vector2i(14, 20))
+	assert_fn.call(not (south.get("tiles", []) as Array).is_empty() and (south["tiles"] as Array).has(Vector2i(14, 7)), "The road below still runs straight through")
+	assert_fn.call(rg.get_level(Vector2i(14, 7)) == RoadGraph.LEVEL_GROUND, "The ground road stays on the ground")
+	# Same network as a full rebuild
+	var before: int = rg.edges.size()
+	var before_tiles: Array = []
+	for e: Dictionary in rg.edges:
+		before_tiles.append((e["tiles"] as Array).duplicate())
+	rg.rebuild_graph()
+	var same: bool = rg.edges.size() == before
+	if same:
+		for i: int in range(before):
+			if (rg.edges[i]["tiles"] as Array) != before_tiles[i]:
+				same = false
+	assert_fn.call(same, "A bridge over a road gives the same network as a full rebuild")
+	# Saved with the city
+	var loaded: SimWorld = SaveLoad.load_from_dict(SaveLoad.save_to_dict(world))
+	assert_fn.call(loaded.road_graph.extras.span.has(Vector2i(14, 7)), "The deck survives a save")
+	# Taking the bridge away leaves the road
+	world.command_bus.bulldoze(Rect2i(10, 7, 1, 1))
+	assert_fn.call(rg.has_road(Vector2i(14, 4)) and rg.find_shortest_path(Vector2i(14, 4), Vector2i(14, 20)).get("tiles", []).size() > 0, "Removing part of the bridge leaves the road below")
+
+
+static func test_vehicle_panel(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(4, 32, 32)
+	world.terrain.heights.fill(2.0)
+	world.funds = 100000
+	world.milestones.enforce_unlocks = false
+	world.command_bus.place_road(Vector2i(4, 10), Vector2i(20, 10), "street")
+	var tiles: Array[Vector2i] = []
+	for x: int in range(4, 21):
+		tiles.append(Vector2i(x, 10))
+	var car: Dictionary = VehiclePanel.describe(world, {"tiles": tiles, "body": VehicleModels.Body.SEDAN, "seed": 12345, "key": 1})
+	assert_fn.call(str(car["title"]).contains(" ") and str(car["text"]).contains("Home:") and str(car["text"]).contains("Work:"), "A clicked car shows a name, a home and a workplace")
+	var again: Dictionary = VehiclePanel.describe(world, {"tiles": tiles, "body": VehicleModels.Body.SEDAN, "seed": 12345, "key": 1})
+	assert_fn.call(str(again["title"]) == str(car["title"]), "The same car always has the same driver")
+	var truck: Dictionary = VehiclePanel.describe(world, {"tiles": tiles, "body": VehicleModels.Body.TRUCK, "seed": 1, "key": 2})
+	assert_fn.call(str(truck["title"]) == "Delivery truck", "A truck is a delivery truck")
+
+
+static func test_interchange(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(5, 48, 48)
+	world.terrain.heights.fill(2.0)
+	world.funds = 1000000
+	world.milestones.enforce_unlocks = false
+	var rg: RoadGraph = world.road_graph
+	world.command_bus.place_road(Vector2i(24, 6), Vector2i(24, 40), "road")
+	var c: Vector2i = Vector2i(24, 22)
+	var info: Dictionary = RoadBuilder.check_interchange(world, c, 0)
+	assert_fn.call(bool(info["ok"]) and int(info["cost"]) > 0, "A diamond interchange fits over a straight road (%s)" % str(info["reason"]))
+	assert_fn.call(not bool(RoadBuilder.check_interchange(world, Vector2i(10, 10), 0)["ok"]), "No interchange where there is no road")
+	var blocked: SimWorld = SimWorld.new(5, 48, 48)
+	blocked.terrain.heights.fill(2.0)
+	blocked.funds = 1000000
+	blocked.milestones.enforce_unlocks = false
+	blocked.command_bus.place_road(Vector2i(24, 6), Vector2i(24, 40), "road")
+	blocked.command_bus.place_service(Vector2i(26, 20), "park")
+	assert_fn.call(not bool(RoadBuilder.check_interchange(blocked, Vector2i(24, 22), 0)["ok"]), "A slip road cannot go over a park or any other service")
+	var before: int = world.funds
+	assert_fn.call(world.command_bus.place_interchange(c, 0), "The interchange can be built")
+	assert_fn.call(world.funds == before - int(info["cost"]), "It costs what the preview said")
+	var west: Vector2i = Vector2i(20, 22)
+	var east: Vector2i = Vector2i(28, 22)
+	assert_fn.call(rg.has_road(west) and rg.get_road_type(west) == "highway" and rg.get_level(c + Vector2i(2, 0)) == RoadGraph.LEVEL_RAMP, "A highway with a ramp runs across")
+	assert_fn.call(not (rg.find_shortest_path(west, east).get("tiles", []) as Array).has(c), "Highway traffic passes over the road, not through it")
+	var onto: Dictionary = rg.find_shortest_path(Vector2i(24, 14), east)
+	assert_fn.call(bool(onto.get("reachable", false)) and (onto["tiles"] as Array).size() > 0, "Cars can go from the road up the slip road onto the highway")
+	var off: Dictionary = rg.find_shortest_path(west, Vector2i(24, 30))
+	assert_fn.call(bool(off.get("reachable", false)), "Cars can come off the highway onto the road")
+	var rebuilt: int = rg.edges.size()
+	rg.rebuild_graph()
+	assert_fn.call(rg.edges.size() == rebuilt, "The interchange gives the same network as a full rebuild")
+
+
+static func test_truck_ban(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(6, 32, 32)
+	world.terrain.heights.fill(2.0)
+	world.funds = 100000
+	world.milestones.enforce_unlocks = false
+	world.command_bus.place_road(Vector2i(4, 10), Vector2i(20, 10), "street")
+	world.command_bus.place_road(Vector2i(12, 4), Vector2i(12, 16), "street")
+	var rg: RoadGraph = world.road_graph
+	assert_fn.call(not world.command_bus.toggle_truck_ban(Vector2i(12, 10)), "A junction cannot take a truck ban, only the road between junctions")
+	assert_fn.call(world.command_bus.toggle_truck_ban(Vector2i(8, 10)), "Trucks can be banned from a road")
+	assert_fn.call(rg.extras.no_trucks.has(Vector2i(6, 10)) and rg.extras.no_trucks.has(Vector2i(10, 10)), "The whole stretch between junctions is banned")
+	assert_fn.call(not rg.extras.no_trucks.has(Vector2i(16, 10)), "The next stretch is not")
+	var loaded: SimWorld = SaveLoad.load_from_dict(SaveLoad.save_to_dict(world))
+	assert_fn.call(loaded.road_graph.extras.no_trucks.has(Vector2i(8, 10)), "A truck ban survives a save")
+	assert_fn.call(world.command_bus.toggle_truck_ban(Vector2i(8, 10)) and rg.extras.no_trucks.is_empty(), "Clicking again lets trucks back on")
+
+
+static func test_bend(assert_fn: Callable) -> void:
+	var bounds: Rect2i = Rect2i(0, 0, 64, 64)
+	var a: Vector2i = Vector2i(10, 40)
+	var b: Vector2i = Vector2i(40, 40)
+	var via: Vector2i = Vector2i(25, 10)
+	var tiles: Array[Vector2i] = RoadShapes.tiles_for(RoadShapes.Shape.BEND, a, b, bounds, via)
+	assert_fn.call(tiles.size() > 30 and tiles[0] == a and tiles[tiles.size() - 1] == b, "A bent road runs from the first click to the last")
+	var joined: bool = true
+	for i: int in range(1, tiles.size()):
+		if absi(tiles[i].x - tiles[i - 1].x) + absi(tiles[i].y - tiles[i - 1].y) != 1:
+			joined = false
+	assert_fn.call(joined, "A bent road has no gaps or diagonal jumps")
+	var top: int = 99
+	for t: Vector2i in tiles:
+		top = mini(top, t.y)
+	assert_fn.call(top < 30 and top > 10, "It bends towards the middle click without going through it (highest row %d)" % top)
+	var world: SimWorld = SimWorld.new(8, 64, 64)
+	world.terrain.heights.fill(2.0)
+	world.funds = 100000
+	world.milestones.enforce_unlocks = false
+	assert_fn.call(world.command_bus.place_shaped_road(a, b, "street", "bend", false, "ground", via), "A bent road can be built")
+	assert_fn.call(world.road_graph.has_road(tiles[tiles.size() / 2]) and world.road_graph.find_shortest_path(a, b).get("reachable", false), "Cars can drive the whole bend")

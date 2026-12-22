@@ -2,9 +2,11 @@ class_name CommandBus
 extends RefCounted
 ## Central dispatcher for player commands so mutations are deterministic, recorded, and testable.
 
-enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE }
+enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY, PLACE_INTERCHANGE, TRUCK_BAN }
 
 signal command_dispatched(command: Dictionary)
+## Just before the handler runs, so a listener can note what is there (the undo history does).
+signal command_about_to_run(command: Dictionary)
 
 ## Called before each command, so the city can finish the day it is in the middle of.
 var before_dispatch: Callable
@@ -27,6 +29,7 @@ func dispatch(command_type: CommandType, payload: Dictionary = {}) -> bool:
 	}
 	if before_dispatch.is_valid():
 		before_dispatch.call()
+	command_about_to_run.emit(cmd)
 	var handler: Callable = _handlers[command_type] as Callable
 	if not bool(handler.call(cmd["payload"])):
 		return false
@@ -39,8 +42,10 @@ func place_road(start: Vector2i, end: Vector2i, road_type: String = "street") ->
 	return dispatch(CommandType.PLACE_ROAD, {"start": start, "end": end, "road_type": road_type})
 
 
-func zone_area(rect: Rect2i, zone_type: int) -> bool:
-	return dispatch(CommandType.ZONE_AREA, {"rect": rect, "zone_type": zone_type})
+## With `streets`, a large new zone gets its own small streets, which cost what streets always cost.
+## `turned` makes those streets run the other way.
+func zone_area(rect: Rect2i, zone_type: int, streets: bool = false, turned: bool = false) -> bool:
+	return dispatch(CommandType.ZONE_AREA, {"rect": rect, "zone_type": zone_type, "streets": streets, "turned": turned})
 
 
 func bulldoze(rect: Rect2i) -> bool:
@@ -81,8 +86,8 @@ func set_deal(kind: String, count: int) -> bool:
 	return dispatch(CommandType.SET_DEAL, {"kind": kind, "count": count})
 
 
-func place_shaped_road(start: Vector2i, end: Vector2i, road_type: String, shape: String, one_way: bool = false, level: String = "ground") -> bool:
-	return dispatch(CommandType.PLACE_ROAD, {"start": start, "end": end, "road_type": road_type, "shape": shape, "one_way": one_way, "level": level})
+func place_shaped_road(start: Vector2i, end: Vector2i, road_type: String, shape: String, one_way: bool = false, level: String = "ground", via: Vector2i = Vector2i(-1, -1)) -> bool:
+	return dispatch(CommandType.PLACE_ROAD, {"start": start, "end": end, "road_type": road_type, "shape": shape, "one_way": one_way, "level": level, "via": via})
 
 
 func place_roundabout(center: Vector2i, radius: int = 3, road_type: String = "road") -> bool:
@@ -91,6 +96,22 @@ func place_roundabout(center: Vector2i, radius: int = 3, road_type: String = "ro
 
 func place_ramp(tile: Vector2i) -> bool:
 	return dispatch(CommandType.PLACE_RAMP, {"tile": tile})
+
+
+func toggle_truck_ban(tile: Vector2i) -> bool:
+	return dispatch(CommandType.TRUCK_BAN, {"tile": tile})
+
+
+func place_interchange(tile: Vector2i, rotation: int) -> bool:
+	return dispatch(CommandType.PLACE_INTERCHANGE, {"tile": tile, "rotation": rotation})
+
+
+func set_junction(tile: Vector2i, control: String) -> bool:
+	return dispatch(CommandType.SET_JUNCTION, {"tile": tile, "control": control})
+
+
+func flip_one_way(tile: Vector2i) -> bool:
+	return dispatch(CommandType.FLIP_ONE_WAY, {"tile": tile})
 
 
 func build_transit_line(mode: String, stops: Array, vehicles: int = -1, line_name: String = "") -> bool:

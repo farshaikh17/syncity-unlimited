@@ -2,6 +2,8 @@ class_name CarSampler
 extends Node3D
 ## Drives 1 visual vehicle per N trips along TrafficSystem paths: left-hand lanes, curved corners, slowing at junctions, night lights.
 
+const CAR_LENGTH_M: float = 4.5
+const MIN_PICK_PX: float = 7.0 # smaller than this on screen, a vehicle can't be clicked
 const CAR_PALETTE: Array[Color] = [
 	Color(0.80, 0.80, 0.79), Color(0.16, 0.17, 0.19), Color(0.52, 0.54, 0.56), Color(0.58, 0.13, 0.12),
 	Color(0.15, 0.27, 0.46), Color(0.34, 0.40, 0.36), Color(0.66, 0.60, 0.50), Color(0.24, 0.38, 0.50),
@@ -23,6 +25,7 @@ const JUNCTION_SPEED: float = 0.72
 const MIN_GAP_M: float = 13.0
 const ROUTE_BUDGET_USEC: int = 3000
 
+var _shadows: bool = true
 var sim_world: SimWorld
 var _mmis: Dictionary = {} # Body -> MultiMeshInstance3D
 var _pool_mmi: MultiMeshInstance3D
@@ -86,7 +89,9 @@ func _prepare_waiting_routes() -> void:
 
 func _route_for(tiles: Array[Vector2i], key: int) -> Dictionary:
 	if not _route_cache.has(key):
-		_route_cache[key] = _make_route(_tiles_to_lane_points(tiles, key), key)
+		var made: Dictionary = _make_route(_tiles_to_lane_points(tiles, key), key)
+		made["tiles"] = tiles
+		_route_cache[key] = made
 	return _route_cache[key] as Dictionary
 
 
@@ -119,6 +124,7 @@ func rebuild_from_traffic() -> void:
 		if num_cars <= 0:
 			continue
 		var key: int = hash(tiles)
+		var is_truck: bool = bool(entry.get("truck", false))
 		var route: Dictionary = _route_for(tiles, key)
 		var length: float = _route_length(route)
 		_routes.append(route)
@@ -126,7 +132,7 @@ func rebuild_from_traffic() -> void:
 		var spacing: float = maxf(MIN_GAP_M, length / float(num_cars))
 		for k: int in range(num_cars):
 			var d: float = kept[k] if k < kept.size() else fposmod(float(k) * spacing + float(posmod(key, 97)) * 1.7, length)
-			_append_car(_routes.size() - 1, d, key + k * 7919)
+			_append_car(_routes.size() - 1, d, key + k * 7919, VehicleModels.Body.TRUCK if is_truck else -1)
 		total += num_cars
 	if _route_cache.size() > _routes.size() * 3 + 200:
 		_route_cache.clear()
@@ -150,6 +156,41 @@ func get_car_count() -> int:
 	return _car_route.size()
 
 
+## The vehicle under a screen point (within a few pixels of it), nearest first, or -1.
+## From far away vehicles are only specks, so the click goes to the building or road under it instead.
+func pick_car(cam: Camera3D, screen: Vector2, max_px: float = 24.0) -> int:
+	var best: int = -1
+	var best_d: float = INF
+	var origin: Vector3 = cam.global_position
+	var side: Vector3 = cam.global_transform.basis.x * CAR_LENGTH_M
+	for i: int in range(_car_route.size()):
+		var p: Vector3 = get_car_position(i)
+		if cam.is_position_behind(p):
+			continue
+		var at: Vector2 = cam.unproject_position(p + Vector3(0.0, 0.8, 0.0))
+		var size_px: float = at.distance_to(cam.unproject_position(p + Vector3(0.0, 0.8, 0.0) + side))
+		if size_px < MIN_PICK_PX:
+			continue
+		var d: float = at.distance_to(screen)
+		if d > minf(max_px, size_px):
+			continue
+		# Nearer vehicles win a tie, so a car in front of a far one is the one picked.
+		d += origin.distance_to(p) * 0.002
+		if d < best_d:
+			best_d = d
+			best = i
+	return best
+
+
+## What a clicked vehicle is doing: the tiles of its trip, what kind of vehicle it is and whether it carries goods.
+func car_trip(i: int) -> Dictionary:
+	if i < 0 or i >= _car_route.size():
+		return {}
+	var route: Dictionary = _routes[_car_route[i]]
+	var tiles: Array[Vector2i] = route.get("tiles", [] as Array[Vector2i]) as Array[Vector2i]
+	return {"tiles": tiles, "body": _car_body[i], "key": int(route["key"]), "seed": int(route["key"]) + i}
+
+
 func get_car_position(i: int) -> Vector3:
 	var route: Dictionary = _routes[_car_route[i]]
 	return _sample_route(route, _car_dist[i])
@@ -160,6 +201,13 @@ func _process(delta: float) -> void:
 		_prepare_waiting_routes()
 	if not _car_route.is_empty():
 		step_animation(delta)
+
+
+## Slow computers skip the small shadows under cars.
+func set_shadows(on: bool) -> void:
+	_shadows = on
+	for mmi_v: Variant in _mmis.values():
+		(mmi_v as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func step_animation(delta: float) -> void:
@@ -216,8 +264,8 @@ func _tiles_to_lane_points(tiles: Array[Vector2i], key: int) -> PackedVector3Arr
 	var n: int = tiles.size()
 	for i: int in range(n):
 		var centre: Vector2 = (Vector2(tiles[i]) + Vector2(0.5, 0.5)) * ts
-		var din: Vector2 = Vector2(tiles[i] - tiles[i - 1]) if i > 0 else Vector2(tiles[1] - tiles[0])
-		var dout: Vector2 = Vector2(tiles[i + 1] - tiles[i]) if i < n - 1 else din
+		var din: Vector2 = Vector2(tiles[i] - tiles[i - 1]).normalized() if i > 0 else Vector2(tiles[1] - tiles[0]).normalized()
+		var dout: Vector2 = Vector2(tiles[i + 1] - tiles[i]).normalized() if i < n - 1 else din
 		var off: float = _lane_offset(tiles[i], ts, outer)
 		var off_in: float = (off + _lane_offset(tiles[i - 1], ts, outer)) * 0.5 if i > 0 else off
 		var off_out: float = (off + _lane_offset(tiles[i + 1], ts, outer)) * 0.5 if i < n - 1 else off
@@ -309,13 +357,13 @@ func _sample_route(route: Dictionary, d: float) -> Vector3:
 	return pts[seg].lerp(pts[seg + 1], clampf((d - cum[seg]) / maxf(0.001, cum[seg + 1] - cum[seg]), 0.0, 1.0))
 
 
-func _append_car(route_idx: int, dist: float, car_seed: int) -> void:
+func _append_car(route_idx: int, dist: float, car_seed: int, body: int = -1) -> void:
 	_car_route.append(route_idx)
 	_car_seg.append(0)
 	_car_dist.append(clampf(dist, 0.0, _route_length(_routes[route_idx]) - 0.001))
 	# One speed per route: cars following each other never drive through one another.
 	_car_speed.append(9.0 + float(posmod(int(_routes[route_idx]["key"]), 30)) * 0.1)
-	_car_body.append(BODY_MIX[posmod(hash(car_seed), BODY_MIX.size())])
+	_car_body.append(body if body >= 0 else BODY_MIX[posmod(hash(car_seed), BODY_MIX.size())])
 	_car_slot.append(0)
 
 
@@ -364,6 +412,7 @@ func _ensure_nodes() -> void:
 		mmi.name = "Vehicles_%s" % str(VehicleModels.Body.keys()[body]).to_lower()
 		mmi.multimesh = mm
 		mmi.material_override = _material
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)
 		_mmis[body] = mmi
 	# Flat quad of light on the road ahead of each vehicle, drawn only at night.

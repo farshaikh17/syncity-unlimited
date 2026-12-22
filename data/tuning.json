@@ -55,6 +55,7 @@
     "wealth_mid_bonus": 30.0,
     "wealth_high_bonus": 60.0,
     "keep_margin": 25.0,
+    "rebuild_bonus": 15.0,
     "commerce_ease": 0.75
   },
   "land_value": {
@@ -63,7 +64,9 @@
     "water_radius": 4,
     "park_bonus": 30.0,
     "park_radius": 6,
-    "service_bonus": 20.0
+    "service_bonus": 20.0,
+    "traffic_noise": 0.25,
+    "avenue_tree_softening": 0.5
   },
   "pollution": {
     "dirty_industry": 60.0,
@@ -87,6 +90,8 @@
       20.0,
       28.0
     ],
+    "staff_from_people": 1500,
+    "staff_per_person": 1.3,
     "bankruptcy_limit": -100000,
     "bankruptcy_months": 12,
     "land_rates": [
@@ -102,23 +107,18 @@
     "unemployment_grace_months": 6,
     "redevelop_months": 6,
     "normal_unemployment": 0.08,
-    "stage_population": [
-      0,
-      0,
-      60,
-      200,
-      500,
-      1200,
-      3000,
-      8000
-    ]
+    "stage_population": [0, 0, 80, 300, 1200, 3500, 8000, 15000]
   },
   "traffic": {
     "max_commute_minutes": 60.0,
     "bpr_alpha": 0.15,
     "bpr_beta": 4.0,
     "cars_per_trips": 6,
-    "load_per_trip": 1.0
+    "load_per_trip": 1.0,
+    "trucks_per_job": 0.2,
+    "truck_weight": 1.5,
+    "shop_trips_per_person": 0.1,
+    "school_trips_per_person": 0.05
   },
   "limits": {
     "homes": 900.0,

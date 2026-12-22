@@ -109,6 +109,9 @@ func _go() -> void:
 		cam.look_at_point(mid, 380.0)
 		await _frames(40)
 		_shot("09_flood")
+		cam.look_at_point(mid, 150.0)
+		await _frames(30)
+		_shot("09b_flood_close")
 		d3.events.clear()
 		d3.flood_level = 0.0
 		d3.flood_tiles = PackedInt32Array()
@@ -132,6 +135,43 @@ func _go() -> void:
 		cam.look_at_point(_world.terrain.tile_to_world(_world.width / 2, _world.height / 2 + 36), 260.0)
 		await _frames(50)
 		_shot("11_terrain")
+	if _want("resources"):
+		var dep: ResourceSystem = _world.deposits
+		dep.richness = {"coal": 3, "oil": 3, "ore": 3, "farmland": 3}
+		var pad: Vector2i = Vector2i(_world.width / 2 - 38, _world.height / 2 - 30)
+		for k: String in ResourceSystem.KINDS:
+			dep.paint(k, pad, 0, 0.0)
+		dep.paint("coal", pad, 7, 150.0)
+		dep.paint("oil", pad + Vector2i(22, 3), 6, 140.0)
+		dep.paint("ore", pad + Vector2i(8, 20), 6, 150.0)
+		_world.funds = 900000
+		var placed: Array[String] = []
+		for entry: Array in [["coal_mine", pad - Vector2i(1, 1)], ["oil_well", pad + Vector2i(21, 2)], ["ore_mine", pad + Vector2i(7, 19)], ["farm_estate", pad + Vector2i(-14, 6)]]:
+			var at: Vector2i = entry[1] as Vector2i
+			var kind_of: String = str(_world.utilities.get_def(str(entry[0])).get("resource", ""))
+			dep.paint(kind_of, at + Vector2i(1, 1), 4, 150.0)
+			placed.append("%s=%s" % [entry[0], _world.command_bus.place_service(at, str(entry[0]))])
+		print("mines: ", placed)
+		_world.wide.resources.settle_month(_world)
+		host.resource_view.forced_on = true
+		cam.look_at_point(_world.terrain.tile_to_world(pad.x + 12, pad.y + 10), 120.0)
+		await _frames(60)
+		_shot("14_resources_overlay")
+		host.resource_view.forced_on = false
+		await _frames(30)
+		_shot("14b_resources_mines")
+		var spots: Array = [["coal", pad - Vector2i(1, 1)], ["oil", pad + Vector2i(21, 2)], ["farm", pad + Vector2i(-14, 6)]]
+		for sp: Array in spots:
+			var spot_tile: Vector2i = sp[1] as Vector2i
+			cam.look_at_point(_world.terrain.tile_to_world(spot_tile.x + 1, spot_tile.y + 1), 34.0)
+			await _frames(25)
+			_shot("14d_close_%s" % sp[0])
+		var rpanel: WorldPanel = host.panel
+		rpanel.toggle()
+		rpanel._tabs.current_tab = WorldPanel.TABS.find("Resources")
+		await _frames(10)
+		_shot("14c_resources_tab")
+		rpanel.close()
 	if _want("ui"):
 		var panel: WorldPanel = host.panel
 		panel.toggle()
@@ -140,6 +180,26 @@ func _go() -> void:
 			await _frames(6)
 			_shot("12_panel_%s" % WorldPanel.TABS[tab].to_lower())
 		panel.close()
+	if _want("plot"):
+		# A fresh city on a medium plot, cut from the region's one landscape.
+		var reg: RegionMap = RegionMap.new()
+		reg.generate(1)
+		var mid_plot: int = 0
+		for pl: Dictionary in reg.plots:
+			if int(pl["class"]) == 1:
+				mid_plot = int(pl["id"])
+				break
+		var dims: Vector2i = reg.plot_dims(mid_plot)
+		var fresh: SimWorld = SimWorld.new(3, dims.x, dims.y)
+		RegionLand.new(1).apply(fresh, reg.plot_origin(mid_plot))
+		fresh.wide.land_from_region = true
+		fresh.wide.region_seed = 1
+		fresh.wide.plot_id = mid_plot
+		_main.call("bind_world", fresh)
+		await _frames(10)
+		cam.look_at_point(fresh.terrain.tile_to_world(dims.x / 2, dims.y / 2), 700.0)
+		await _frames(60)
+		_shot("15_medium_plot")
 	if _want("region"):
 		host.open_region()
 		await _frames(10)

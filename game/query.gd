@@ -183,6 +183,15 @@ static func road(w: SimWorld, tile: Vector2i) -> Dictionary:
 	var rows: Array[Dictionary] = []
 	rows.append(_row("Type", str(def.get("name", type_id))))
 	rows.append(_row("Speed limit", "%d km/h" % roundi(float(def.get("speed_kph", 30.0)))))
+	if w.road_graph.extras.no_trucks.has(tile):
+		rows.append(_row("Trucks", "banned", UiTheme.WARN))
+	if w.road_graph.is_junction(tile):
+		var jinfo: Dictionary = w.road_graph.junction_info(tile, w.traffic.node_volumes)
+		var cname: String = str((RoadGraph.CONTROLS[w.road_graph.junction_control(tile)] as Dictionary)["name"])
+		rows.append(_row("Junction control", cname))
+		if not jinfo.is_empty() and float(jinfo["volume"]) > 0.0:
+			var jr: float = float(jinfo["ratio"])
+			rows.append(_row("Junction load", "%d%% full, %d s wait" % [roundi(jr * 100.0), roundi(float(jinfo["delay_min"]) * 60.0)], UiTheme.GOOD if jr < 0.7 else (UiTheme.WARN if jr <= 1.0 else UiTheme.BAD)))
 	var route: Array[Vector2i] = []
 	var verdict: String = "This road is quiet."
 	var ok: bool = true
@@ -271,10 +280,25 @@ static func land(w: SimWorld, tile: Vector2i) -> Dictionary:
 			demand = maxf(demand, w.demand_model.get_tier_demand(cat, t))
 		if demand <= 0.0:
 			reasons.append("Nobody wants more %s right now, so nothing is being built." % CAT_WORD[cat])
+		for key: String in held_keys_for(cat):
+			if w.demand_model.held_back.has(key):
+				reasons.append("Growth is held back for now. " + str(DemandModel.LIMIT_HELP.get(key, "")))
 		if reasons.is_empty():
 			reasons.append("Everything needed is here. A building should appear soon.")
 	return {"kind": Kind.LAND, "tile": tile, "title": title, "rows": rows, "likes": split["likes"], "dislikes": split["dislikes"],
 			"verdict": "\n".join(reasons), "verdict_ok": false, "route": []}
+
+
+## The growth limits that can stop this kind of zone from growing.
+static func held_keys_for(cat: int) -> Array[String]:
+	match cat:
+		Zones.Category.RESIDENTIAL:
+			return ["homes"] as Array[String]
+		Zones.Category.COMMERCIAL:
+			return ["shops", "offices"] as Array[String]
+		Zones.Category.INDUSTRIAL:
+			return ["industry"] as Array[String]
+	return [] as Array[String]
 
 
 static func _lot_at(w: SimWorld, tile: Vector2i) -> Dictionary:

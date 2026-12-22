@@ -240,7 +240,7 @@ func _rebuild_lines() -> void:
 			if xforms.is_empty():
 				continue
 			var mmi: MultiMeshInstance3D = fill_multimesh(root, str(spec[0]), LandmarkBuilder.get_mesh(str(spec[1]), Vector2i.ONE, 8.0, int(spec[2])), facade_material, xforms)
-			mmi.visibility_range_end = POLE_VISIBLE_M
+			ViewScale.set_range(mmi, 0.0, POLE_VISIBLE_M)
 		var pts: PackedVector3Array = bucket["wires"] as PackedVector3Array
 		if pts.is_empty():
 			continue
@@ -254,7 +254,7 @@ func _rebuild_lines() -> void:
 		mi.mesh = mesh
 		mi.material_override = _wire_material
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.visibility_range_end = WIRE_VISIBLE_M
+		ViewScale.set_range(mi, 0.0, WIRE_VISIBLE_M)
 		root.add_child(mi)
 
 

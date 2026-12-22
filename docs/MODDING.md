@@ -52,6 +52,9 @@ Adds colours to the building looks. Group names are the ones in `data/styles.jso
 {"palettes": {"brick": ["#b5523b", "#8f3d2c"]}}
 ```
 
+## themes.json
+A list of city themes: `{"id": "lagoon", "name": "Lagoon", "text": "Shown in the menu", "palettes": {"wall": ["#aee3e0"], "roof_pitch": ["#2d6c7c"]}}`. A theme from a mod draws the normal building shapes in your colours; the group names are the ones in `styles.json` plus `wall`, `accent` and `roof`. The built-in themes are in `data/themes.json`.
+
 ## maps.json, scenarios.json, achievements.json
 Maps: `[{"id": "x", "name": "Lakeside", "seed": 4711, "size": 192, "text": "..."}]`.
 Scenarios follow `data/scenarios.json` (goals use the stats: population, funds, net, rating, education, health, crime, air, buildings, years, neighbours, deals, districts, forest, disasters_survived).

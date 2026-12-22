@@ -14,6 +14,7 @@ var sim_world: SimWorld
 @onready var utility_view: UtilityView = $UtilityView
 @onready var service_view: ServiceView = $ServiceView
 var extension_view: ExtensionView
+var yard_view: YardView
 @onready var car_sampler: CarSampler = $CarSampler
 @onready var info_view_overlay: InfoViewOverlay = $InfoViewOverlay
 @onready var info_view_bar: InfoViewBar = $InfoViewBar
@@ -32,6 +33,8 @@ var extension_view: ExtensionView
 var pedestrian_view: PedestrianView
 var transit_view: TransitView
 var transit_panel: TransitPanel
+var traffic_panel: TrafficPanel
+var vehicle_panel: VehiclePanel
 var ambient_view: AmbientView
 var fire_view: FireView
 var graphics: GraphicsApplier
@@ -48,6 +51,10 @@ var route_overlay: RouteOverlay
 var news_ticker: NewsTicker
 var world_host: WorldHost
 var graph_panel: GraphPanel
+var cheat_panel: CheatPanel
+var undo_bar: UndoBar
+var speed_test_panel: SpeedTestPanel
+var demand_panel: DemandPanel
 var _sim_speed: int = 1
 ## Days that are due, including the part of the current day that has already run.
 var _days_due: float = 0.0
@@ -60,10 +67,12 @@ func _ready() -> void:
 	if not settings.load_from_file():
 		settings.apply_preset(GameSettings.preset_for_adapter(RenderingServer.get_video_adapter_type()))
 	get_tree().auto_accept_quit = false
+	main_menu.crashed_last_time = DisplayServer.get_name() != "headless" and CrashLog.begin()
 	add_child(FpsLabel.new())
 	graphics = GraphicsApplier.new()
 	graphics.name = "GraphicsApplier"
 	graphics.setup(day_night, nature_view, building_view)
+	graphics.cars = car_sampler
 	add_child(graphics)
 	guide = GuidePanel.new()
 	guide.name = "GuidePanel"
@@ -80,6 +89,20 @@ func _ready() -> void:
 	graph_panel = GraphPanel.new()
 	graph_panel.name = "GraphPanel"
 	add_child(graph_panel)
+	cheat_panel = CheatPanel.new()
+	cheat_panel.name = "CheatPanel"
+	add_child(cheat_panel)
+	speed_test_panel = SpeedTestPanel.new()
+	speed_test_panel.name = "SpeedTestPanel"
+	add_child(speed_test_panel)
+	speed_test_panel.setup(self)
+	undo_bar = UndoBar.new()
+	undo_bar.name = "UndoBar"
+	add_child(undo_bar)
+	undo_bar.message.connect(func(text: String) -> void: top_bar.show_status(text))
+	demand_panel = DemandPanel.new()
+	demand_panel.name = "DemandPanel"
+	add_child(demand_panel)
 	advisor_panel = AdvisorPanel.new()
 	advisor_panel.name = "AdvisorPanel"
 	add_child(advisor_panel)
@@ -134,8 +157,15 @@ func _connect_ui() -> void:
 		main_menu.show_message("City saved." if save_city() else "Saving failed. Is the disk full?"))
 	main_menu.quit_requested.connect(_quit_game)
 	main_menu.settings_changed.connect(_apply_settings)
+	main_menu.speed_test_requested.connect(func() -> void:
+		main_menu.close()
+		speed_test_panel.start())
+	camera_rig.view_changed.connect(func(on: bool) -> void:
+		settings.city_view = on
+		settings.save_to_file())
 	top_bar.budget_toggled.connect(func() -> void: budget_panel.toggle_visible())
 	top_bar.graphs_toggled.connect(func() -> void: graph_panel.toggle_visible())
+	top_bar.demand_toggled.connect(func() -> void: demand_panel.toggle_visible())
 	top_bar.menu_requested.connect(func() -> void: main_menu.toggle_visible())
 	top_bar.speed_selected.connect(func(spd: int) -> void: _sim_speed = spd)
 	tool_controller.menu_requested.connect(func() -> void: main_menu.toggle_visible())
@@ -149,9 +179,34 @@ func _connect_ui() -> void:
 	guide.hide_requested.connect(func() -> void: top_bar.show_status("You can turn the guide back on in Settings"))
 
 
+var _ui_hidden: bool = false
+var _hidden_layers: Array[CanvasLayer] = []
+
+
+## H hides every panel and button for a clean picture, and brings them back.
+func _toggle_ui_hidden_key() -> void:
+	set_ui_hidden(not _ui_hidden)
+
+
+func is_ui_hidden() -> bool:
+	return _ui_hidden
+
+
+func set_ui_hidden(hide: bool) -> void:
+	if hide == _ui_hidden:
+		return
+	_ui_hidden = hide
+	if hide:
+		_hidden_layers = UiHider.hide(self, [main_menu] as Array[CanvasLayer])
+	else:
+		UiHider.show(_hidden_layers)
+		_hidden_layers.clear()
+
+
 ## The menu hides everything else, pauses the city and takes over mouse and keyboard.
 func _set_playing(on: bool) -> void:
-	for layer: CanvasLayer in [top_bar, toolbar, info_view_bar, guide, notices, tool_hint, advisor_panel, news_ticker, graph_panel] as Array[CanvasLayer]:
+	set_ui_hidden(false)
+	for layer: CanvasLayer in [top_bar, toolbar, info_view_bar, guide, notices, tool_hint, advisor_panel, news_ticker, graph_panel, demand_panel, cheat_panel, undo_bar] as Array[CanvasLayer]:
 		layer.visible = on
 	world_host.set_playing(on)
 	if not on:
@@ -163,6 +218,10 @@ func _set_playing(on: bool) -> void:
 		camera_rig.idle_spin = 0.0
 	if transit_panel != null:
 		transit_panel.visible = on
+	if traffic_panel != null:
+		traffic_panel.visible = on
+	if vehicle_panel != null:
+		vehicle_panel.visible = on
 	camera_rig.input_enabled = on
 	tool_controller.set_process_unhandled_input(on)
 
@@ -181,6 +240,8 @@ func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
 	await _show_wait("Preparing the land...")
 	var world: SimWorld = SimWorld.new(seed_val, map_size, map_size)
 	world.city_name = SaveFiles.unique_name(city_name)
+	if MainMenu.new_city_theme != CityThemes.CLASSIC:
+		world.wide.set_city_theme(world, MainMenu.new_city_theme)
 	bind_world(world)
 	_is_players_city = true
 	save_city()
@@ -219,6 +280,7 @@ func _quit_game() -> void:
 	if _is_players_city:
 		save_city()
 	SaveLoad.wait_for_write()
+	CrashLog.end()
 	if sound_bank != null:
 		sound_bank.finish()
 	get_tree().quit()
@@ -231,8 +293,13 @@ func _notification(what: int) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
-	if key != null and key.pressed and not key.echo and key.keycode == KEY_F5 and not main_menu.is_open():
+	if key == null or not key.pressed or key.echo or main_menu.is_open():
+		return
+	if key.keycode == KEY_F5:
 		top_bar.show_status("City saved" if save_city() else "Saving failed. Is the disk full?")
+	elif key.keycode == KEY_H and not (key.ctrl_pressed or key.alt_pressed or key.meta_pressed):
+		_toggle_ui_hidden_key()
+		get_viewport().set_input_as_handled()
 
 
 func bind_world(p_world: SimWorld) -> void:
@@ -259,6 +326,11 @@ func bind_world(p_world: SimWorld) -> void:
 		extension_view.name = "ExtensionView"
 		add_child(extension_view)
 	extension_view.setup(sim_world, building_view.get_facade_material())
+	if yard_view == null:
+		yard_view = YardView.new()
+		yard_view.name = "YardView"
+		add_child(yard_view)
+	yard_view.setup(sim_world, building_view.get_facade_material())
 	car_sampler.setup(sim_world)
 	car_sampler.day_night = day_night
 	if pedestrian_view == null:
@@ -312,11 +384,27 @@ func bind_world(p_world: SimWorld) -> void:
 		add_child(transit_panel)
 		toolbar.lines_panel_requested.connect(func() -> void: transit_panel.toggle_visible())
 	transit_panel.setup(sim_world)
+	if traffic_panel == null:
+		traffic_panel = TrafficPanel.new()
+		traffic_panel.name = "TrafficPanel"
+		add_child(traffic_panel)
+		toolbar.jams_panel_requested.connect(func() -> void: traffic_panel.toggle_visible())
+	traffic_panel.setup(sim_world, camera_rig)
+	if vehicle_panel == null:
+		vehicle_panel = VehiclePanel.new()
+		vehicle_panel.name = "VehiclePanel"
+		add_child(vehicle_panel)
+		tool_controller.vehicle_clicked.connect(func(i: int) -> void: vehicle_panel.show_vehicle(i))
+	tool_controller.car_sampler = car_sampler
+	vehicle_panel.setup(sim_world, car_sampler, camera_rig)
 	guide.setup(sim_world, settings.show_guide)
 	notices.setup(sim_world)
 	advisor_panel.setup(sim_world)
 	news_ticker.setup(sim_world, day_night)
 	graph_panel.setup(sim_world)
+	undo_bar.setup(sim_world)
+	cheat_panel.setup(sim_world, world_host.tools, building_view, camera_rig)
+	demand_panel.setup(sim_world)
 	tool_hint.setup(tool_controller)
 	world_host.bind(sim_world)
 	main_menu.close()
@@ -339,6 +427,7 @@ func _apply_settings(s: GameSettings) -> void:
 		day_night.set_cycle_enabled(s.day_night_enabled)
 	graphics.apply(s)
 	camera_rig.edge_pan_enabled = s.edge_pan
+	camera_rig.set_city_view(s.city_view)
 	sfx.enabled = s.sound
 	AudioMixer.apply(s)
 	if music != null:
@@ -349,6 +438,8 @@ func _apply_settings(s: GameSettings) -> void:
 
 
 func _process(delta: float) -> void:
+	if vehicle_panel != null:
+		vehicle_panel.update_follow()
 	if sim_world == null or _sim_speed <= 0 or main_menu.is_open():
 		return
 	var time_cfg: Dictionary = sim_world.tuning.get("time", {}) as Dictionary

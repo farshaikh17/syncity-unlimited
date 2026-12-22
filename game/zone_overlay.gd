@@ -115,7 +115,7 @@ func _rebuild_chunk(chunk_coord: Vector2i) -> void:
 				continue
 			var lot_id: int = sim_world.lot_subdivider.tile_to_lot[ty * w + tx]
 			var fill: Color = _zone_color(z)
-			fill.a = 0.30 if lot_id >= 0 else 0.13
+			fill.a = 0.30 if lot_id >= 0 else (0.21 if sim_world.lot_subdivider.tile_to_yard[ty * w + tx] >= 0 else 0.13)
 			if _unpowered_tiles.has(Vector2i(tx, ty)):
 				fill = fill.lerp(Color(0.92, 0.22, 0.16, 0.42), 0.6)
 			has_any = true

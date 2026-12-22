@@ -6,6 +6,7 @@ const SHAPES: Array[Dictionary] = [
 	{"id": RoadShapes.Shape.STRAIGHT, "label": "Straight", "tip": "A straight road along the longer side"},
 	{"id": RoadShapes.Shape.CURVE, "label": "Curve", "tip": "A quarter turn. Press F to turn it the other way"},
 	{"id": RoadShapes.Shape.FREE, "label": "Diagonal", "tip": "A road at any angle"},
+	{"id": RoadShapes.Shape.BEND, "label": "Bend", "tip": "Three clicks: the start, where it bends, the end. Right click cancels"},
 ]
 const LEVELS: Array[Dictionary] = [
 	{"id": "ground", "label": "Ground", "tip": "On the ground"},

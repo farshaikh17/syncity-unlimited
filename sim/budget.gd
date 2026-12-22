@@ -26,6 +26,7 @@ var bankruptcy_triggered: bool = false
 var last_tax_by_cat: Array[int] = [0, 0, 0]
 var last_policy_cost: int = 0
 var last_loan_cost: int = 0
+var last_staff_cost: int = 0
 var last_deal_net: int = 0
 var last_transit_income: int = 0
 var last_special_income: int = 0 # visitors, food, machines, trade and students, minus promotion
@@ -77,6 +78,11 @@ func department_cost(world: SimWorld, department: String) -> int:
 	return roundi(float(full) * get_funding(department))
 
 
+## A big city needs clerks, inspectors and cleaners that a town does without, so riches grow more slowly than the city does.
+static func staff_cost(people: int, econ_cfg: Dictionary) -> int:
+	return roundi(float(maxi(0, people - int(econ_cfg.get("staff_from_people", 1500)))) * float(econ_cfg.get("staff_per_person", 0.0)))
+
+
 func step_month(world: SimWorld) -> Dictionary:
 	var econ_cfg: Dictionary = world.tuning.get("economy", {}) as Dictionary
 	var limit: int = int(econ_cfg.get("bankruptcy_limit", -100000))
@@ -96,16 +102,17 @@ func step_month(world: SimWorld) -> Dictionary:
 		else:
 			last_service_upkeep += cost
 	last_policy_cost = world.policies.monthly_cost(world.demand_model.pop_total) + world.wide.districts.monthly_policy_cost()
+	last_staff_cost = staff_cost(world.demand_model.pop_total, econ_cfg)
 	last_loan_cost = 0
 	for i: int in range(loans.size() - 1, -1, -1):
 		last_loan_cost += int(loans[i]["monthly"])
 		loans[i]["months_left"] = int(loans[i]["months_left"]) - 1
 		if int(loans[i]["months_left"]) <= 0:
 			loans.remove_at(i)
-	last_deal_net = world.neighbours.settle_month(world)
+	last_deal_net = world.neighbours.settle_month(world) + world.wide.resources.settle_month(world)
 	last_transit_income = world.transit.step_month(world)
 	last_special_income = world.specialisations.step_month(world)
-	last_net = last_tax_income + last_deal_net + last_transit_income + last_special_income - (last_road_upkeep + last_utility_upkeep + last_service_upkeep + last_policy_cost + last_loan_cost)
+	last_net = last_tax_income + last_deal_net + last_transit_income + last_special_income - (last_road_upkeep + last_utility_upkeep + last_service_upkeep + last_policy_cost + last_loan_cost + last_staff_cost)
 	world.funds += last_net
 
 	if world.funds <= limit:

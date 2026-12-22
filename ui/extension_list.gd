@@ -19,7 +19,7 @@ func show_for(world: SimWorld, tile: Vector2i) -> void:
 	if not visible:
 		return
 	add_child(HSeparator.new())
-	add_child(UiTheme.label("Make it bigger", 14, UiTheme.MUTED))
+	add_child(UiTheme.label("Add sections" if bool((options[0] as Dictionary).get("stack", false)) else "Make it bigger", 14, UiTheme.MUTED))
 	for def: Dictionary in options:
 		_add_option(tile, b, def)
 
@@ -35,7 +35,8 @@ func _add_option(tile: Vector2i, b: Dictionary, def: Dictionary) -> void:
 	texts.add_theme_constant_override("separation", 0)
 	row.add_child(texts)
 	texts.add_child(UiTheme.label("%s  %d of %d" % [str(def["name"]), have, int(def["max"])], 13))
-	var note: Label = UiTheme.label("%s, %s a month" % [str(def["text"]), UiTheme.money(int(def["upkeep"]))], 12, UiTheme.MUTED)
+	var mats: String = _world.deposits.materials_text(_world, def)
+	var note: Label = UiTheme.label("%s, %s a month%s" % [str(def["text"]), UiTheme.money(int(def["upkeep"])), ("\n" + mats) if not mats.is_empty() else ""], 12, UiTheme.MUTED)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size = Vector2(170, 0)
 	texts.add_child(note)
@@ -47,6 +48,6 @@ func _add_option(tile: Vector2i, b: Dictionary, def: Dictionary) -> void:
 		added.emit(tile)
 	)
 	add.disabled = not why.is_empty()
-	add.tooltip_text = why if not why.is_empty() else "Build it beside this one"
+	add.tooltip_text = why if not why.is_empty() else ("Add this section to the tower" if bool(def.get("stack", false)) else "Build it beside this one")
 	add.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(add)

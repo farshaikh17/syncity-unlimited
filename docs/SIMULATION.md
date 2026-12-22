@@ -32,6 +32,7 @@ Workers P_workers = P_R * workers_per_resident (0.5): children, retirees and oth
 - Industrial demand = P_R * 0.30 - J_I + export_demand(=150, grows with highway connection to map edge).
 - Each demand is split by wealth tier in proportion to the population of each tier, then multiplied by tax factor: f(t) = clamp(1.4 - t/10, 0.2, 1.4) where t = tax %.
 - Shown as bars clamped to -1..+1 after dividing by (P_R + 1000).
+- Workers who find no job within reach although jobs are free (`stranded_workers`) lower the wish for homes. New people come again once roads or public transport bring those jobs closer.
 
 ## 4. Desirability per tile (0..255)
 desirability_R = land_value*0.5 + coverage_avg*0.25 + parks*0.15 - pollution_air*0.6 - crime*0.3 - traffic_noise*0.2
@@ -57,15 +58,18 @@ crime = base(20) + density*0.3 + (255 - land_value)*0.2 - police_coverage*0.8, c
 - v1.1: transit lines added as graph edges with wait time + ride time; Sims choose cheapest mode.
 
 ## 9. Utilities
-Power and water are flood-fill connectivity on their networks (roads carry both, plus power lines/pipes for gaps without a road, and buildings adjacent to each other conduct). A plant must touch a road, a line/pipe or a connected building to supply anyone. Each plant has capacity; if demand > capacity, buildings farthest from plants (by graph distance) lose service first.
+Power and water are flood-fill connectivity on their networks (roads carry both, plus power lines/pipes for gaps without a road, and buildings adjacent to each other conduct). A plant must be within 3 tiles of a road, or touch a line/pipe or a connected building, to supply anyone. Each plant has capacity; if demand > capacity, buildings farthest from plants (by graph distance) lose service first.
 
 ## 10. Services coverage
 Dijkstra from each service building over the road graph, max distance = radius. Coverage value falls linearly with distance. Capacity limit: if served population > capacity, coverage scaled by capacity/served.
 
 ## 11. Budget
 Monthly. Tax income per building = residents_or_jobs * tier_rate * tax %, with tier_rate 8 / 17 / 30 for wealth tiers 1 to 3 (`economy.tier_rates`). Road upkeep per tile: street 1, road 2, avenue 4. Bankruptcy at -$100,000 for 12 months = game over warning (owner can turn off).
+- City staff: `economy.staff_per_person` a month for every person over `economy.staff_from_people`, so money stays useful in a large city.
 
 ## 12. Growth pass (monthly)
+A new zone drawn beside a road gets its own streets when its land is deeper than the plots along that road reach: one street for every two rows of plots, with a cross street every 16 tiles. They cost the normal street price, and Shift leaves them out.
+
 For up to N=200 random eligible lots per month: check conditions (section 5 of GDD), choose a building definition from data that fits lot size, zone, density, tier; replace or spawn. Evaluate abandonment for existing buildings.
 - A new building needs its desirability threshold; an existing one only empties when it falls `keep_margin` (25) below it, so homes don't fill and empty in waves.
 - Up to `normal_unemployment` (8 %) of workers without a job is normal. The number of homes emptied for lack of work never exceeds the people actually out of work, and recoveries never exceed the free jobs.
@@ -73,6 +77,13 @@ For up to N=200 random eligible lots per month: check conditions (section 5 of G
 
 ### Day slices
 `SimWorld.advance_part()` runs a quarter of a heavy day; the game calls it once or more per frame so month-end work never freezes the picture. `tick()` runs whole days with exactly the same result. Commands and saves first finish the current day.
+- A plot whose building burned down or was removed is settled land: `desirability.rebuild_bonus` is added when deciding if someone builds there again.
+- Zoned land behind the plots (up to 4 tiles) is the yard of the plot in front (`LotSubdivider.tile_to_yard`, worked out from the plots, never saved). A larger building may grow into yards and may cut a neighbouring plot; what is left of that plot is divided again.
+- Streets inside a drawn zone leave blocks 4, 6 or 8 tiles deep for low, medium and high density. A zone no road reaches waits (`WideWorld.waiting_zones`) and gets its streets when a road touches it.
 
 ## 13. Save format
 v2: magic `SYNCITY2`, a small header (name, population, funds, month, time) that the load list reads on its own, then the ZSTD-compressed `var_to_bytes` of the whole state, including work in progress, so a save from any day continues exactly like the original. Written to a temporary file first and then swapped in. v1 JSON files still go through the same loader. Cities are in `user://saves/<name>.city`, the automatic save in `user://saves/autosave.city` (`sim/save_files.gd`).
+
+## Supply chain (V3-42)
+
+Raw stocks (coal, oil, ore, gas) feed three processing plants, run in tier order each month in `ResourceSystem.settle_month`: Steel Mill (1 coal + 1 ore -> 1 steel, 60 a month), Plastics Plant (3 oil + 1 gas -> 4 plastics, 40 a month), then Electronics Factory (1 steel + 2 plastics -> 2 electronics, 30 a month). A plant never buys inputs; with an empty stock it idles. Recipes live in `data/utilities.json` (`recipe`, `tier`). Goods can be sold like any stock. The Fusion Plant, Holo Plaza, Skyspire Tower and each Skyspire section list `materials`; a build uses them from stock and buys the missing part at 1.5 times market price on top of the cost (`take_materials`, `materials_bill`), so a chain makes them cheaper but never blocks play. Undoing a build gives back the price, not the materials.

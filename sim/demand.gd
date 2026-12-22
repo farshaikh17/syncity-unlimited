@@ -21,6 +21,8 @@ var mod_i: float = 1.0
 ## 0..100. Educated people earn more, so more of the demand is for wealthy buildings.
 var education: float = 25.0
 var trade_routes: int = 0
+## Workers who found no job they can reach in time, although there are free ones. Newcomers hear about that and stay away.
+var stranded_workers: int = 0
 
 const KINDS_C: Array[String] = ["shops", "offices"]
 const KINDS_I: Array[String] = ["farming", "heavy", "manufacturing", "high_tech"]
@@ -38,6 +40,8 @@ var demand_by_kind: Dictionary = {} # kind -> wished-for extra jobs, below zero 
 var limits: Dictionary = {}
 ## Work drawn in by what the city is known for: kind -> factor.
 var pull: Dictionary = {}
+## Set by the cheat menu: every part of the city wants more.
+var force_high: bool = false
 var held_back: Array[String] = [] # keys of `limits` that stop growth right now
 ## Kinds that have a tax of their own; the others pay the tax of their wealth level.
 var kind_tax: Dictionary = {"offices": 9.0, "farming": 9.0}
@@ -208,6 +212,7 @@ func _recompute_from_totals(tuning: Dictionary, has_highway_conn: bool = false) 
 
 	var p_workers: float = float(pop_total) * workers_ratio
 	var base_r: float = float(jobs_c + jobs_i) * r_job_ratio - p_workers + r_base_growth
+	base_r -= float(stranded_workers) * r_job_ratio
 	held_back.clear()
 	base_r *= mod_r if base_r > 0.0 else 1.0
 	base_r = _hold_to_limit("homes", base_r, float(pop_total))
@@ -230,6 +235,22 @@ func _recompute_from_totals(tuning: Dictionary, has_highway_conn: bool = false) 
 	bar_r = clampf(raw_r / norm, -1.0, 1.0)
 	bar_c = clampf(raw_c / norm, -1.0, 1.0)
 	bar_i = clampf(raw_i / norm, -1.0, 1.0)
+	if force_high:
+		_force_high_demand()
+
+
+func _force_high_demand() -> void:
+	raw_r = maxf(raw_r, 300.0)
+	raw_c = maxf(raw_c, 300.0)
+	raw_i = maxf(raw_i, 300.0)
+	bar_r = 1.0
+	bar_c = 1.0
+	bar_i = 1.0
+	for cat: int in [Zones.Category.RESIDENTIAL, Zones.Category.COMMERCIAL, Zones.Category.INDUSTRIAL]:
+		demand_by_cat_tier[cat] = [300.0, 300.0, 300.0]
+	for kind: String in KINDS_C + KINDS_I:
+		demand_by_kind[kind] = maxf(float(demand_by_kind.get(kind, 0.0)), 300.0)
+	held_back.clear()
 
 
 func get_tier_demand(cat: int, tier: int) -> float:

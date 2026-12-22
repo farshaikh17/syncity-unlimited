@@ -24,11 +24,30 @@ var forest_count: int = 0
 var region_seed: int = 0
 var plot_id: int = -1
 var region_bonus: int = 0
+## What the plots next door can really sell, per side (power, water). Empty when the city is not part of a region.
+var neighbour_supply: Dictionary = {}
+## What the plots next door can take in per month, kind -> units. Empty when the city is not part of a region.
+var market_capacity: Dictionary = {}
+## Dirty air from the plots around, added to the city's own average air.
+var air_drift: float = 0.0
 var commute_out: int = 0
 var commute_in: int = 0
 var last_commute_net: int = 0
 var scenarios_won_total: int = 0
 var region_cities: int = 1
+var resources: ResourceSystem
+## Crossings from the neighbouring plots that were already laid (once each), so a road the player removes stays removed.
+var border_stubs: Dictionary = {}
+## True when the land was cut from the region's one landscape (cities made before that keep their own land).
+var land_from_region: bool = false
+## kind -> price factor from the neighbouring plots: partners without the resource pay more.
+var region_demand: Dictionary = {}
+## Zones painted before any road reached them (see ZoneStreets.wait_for_road).
+var waiting_zones: Array[Dictionary] = []
+## The look of the city: "default", one theme id, or "mixed" (then theme_mix holds the shares).
+var city_theme: String = CityThemes.CLASSIC
+var theme_mix: Dictionary = {}
+var mono_colour: String = ""
 
 
 func setup(world: SimWorld) -> void:
@@ -38,6 +57,8 @@ func setup(world: SimWorld) -> void:
 	disasters.setup(world.seed_value)
 	scenario = ScenarioSystem.new()
 	achievements = AchievementSystem.new(ModLoader.achievements())
+	resources = ResourceSystem.new()
+	resources.setup(world)
 	forest = GridLayer.new(world.width, world.height, GridLayer.DataType.BYTE, 0.0)
 	world.command_bus.command_dispatched.connect(func(_cmd: Dictionary) -> void: founded = true)
 	world.building_added.connect(func(bid: int) -> void: _style_new_building(world, bid))
@@ -65,6 +86,7 @@ func _style_new_building(world: SimWorld, bid: int) -> void:
 	var s: String = districts.style_at(b["origin"] as Vector2i)
 	if s != "default":
 		b["district_style"] = s
+	_theme_building(b, s)
 
 
 ## After painting or changing styles, existing buildings get the look of their district.
@@ -73,12 +95,35 @@ func _restyle_all(world: SimWorld) -> void:
 		var b: Dictionary = world.buildings[bid_v] as Dictionary
 		var s: String = districts.style_at(b["origin"] as Vector2i)
 		var old: String = str(b.get("district_style", "default"))
+		var old_theme: String = str(b.get("theme", ""))
 		if s != old:
 			if s == "default":
 				b.erase("district_style")
 			else:
 				b["district_style"] = s
+		_theme_building(b, s)
+		if s != old or old_theme != str(b.get("theme", "")):
 			world.building_state_changed.emit(int(bid_v))
+
+
+## Sets or clears the theme of one building from the city theme, the mix and its district.
+func _theme_building(b: Dictionary, district_style: String) -> void:
+	var t: String = CityThemes.resolve(city_theme, mono_colour, theme_mix, district_style, int(b.get("id", 0)))
+	if t.is_empty():
+		b.erase("theme")
+	else:
+		b["theme"] = t
+
+
+## Changes the look of the whole city. Buildings are repainted; who lives and works in them stays as it was.
+func set_city_theme(world: SimWorld, theme: String, mix: Dictionary = {}, colour: String = "") -> void:
+	if theme != CityThemes.CLASSIC and theme != CityThemes.MIXED and not CityThemes.is_theme(theme):
+		return
+	city_theme = theme
+	theme_mix = mix.duplicate()
+	if not colour.is_empty():
+		mono_colour = colour.trim_prefix("#")
+	_restyle_all(world)
 
 
 func step_day(world: SimWorld) -> void:
@@ -174,20 +219,29 @@ func stat(world: SimWorld, name: String) -> float:
 func to_dict() -> Dictionary:
 	return {
 		"founded": founded, "terrain_edits": terrain_edits, "districts": districts.to_dict(), "weather": weather.to_dict(),
-		"disasters": disasters.to_dict(), "forest": forest.to_bytes(), "forest_count": forest_count,
+		"disasters": disasters.to_dict(), "resources": resources.to_dict(), "land_from_region": land_from_region, "border_stubs": border_stubs.duplicate(), "region_demand": region_demand.duplicate(), "forest": forest.to_bytes(), "forest_count": forest_count,
 		"scenario": {"id": scenario.active_id, "status": scenario.status, "start": scenario.start_month, "progress": scenario.progress.duplicate()},
 		"scenario_def": scenario_def.duplicate(true), "achievements": achievements.unlocked.duplicate(),
-		"region_seed": region_seed, "plot_id": plot_id, "region_bonus": region_bonus,
+		"region_seed": region_seed, "plot_id": plot_id, "region_bonus": region_bonus, "neighbour_supply": neighbour_supply.duplicate(true), "market_capacity": market_capacity.duplicate(), "air_drift": air_drift,
 		"commute_out": commute_out, "commute_in": commute_in,
+		"city_theme": city_theme, "waiting_zones": waiting_zones.duplicate(true), "theme_mix": theme_mix.duplicate(), "mono_colour": mono_colour,
 	}
 
 
 func from_dict(d: Dictionary) -> void:
 	founded = bool(d.get("founded", false))
+	waiting_zones.assign(d.get("waiting_zones", []) as Array)
+	city_theme = str(d.get("city_theme", CityThemes.CLASSIC))
+	theme_mix = (d.get("theme_mix", {}) as Dictionary).duplicate()
+	mono_colour = str(d.get("mono_colour", ""))
 	terrain_edits = int(d.get("terrain_edits", 0))
 	districts.from_dict(d.get("districts", {}) as Dictionary)
 	weather.from_dict(d.get("weather", {}) as Dictionary)
 	disasters.from_dict(d.get("disasters", {}) as Dictionary)
+	resources.from_dict(d.get("resources", {}) as Dictionary)
+	land_from_region = bool(d.get("land_from_region", false))
+	border_stubs = (d.get("border_stubs", {}) as Dictionary).duplicate()
+	region_demand = (d.get("region_demand", {}) as Dictionary).duplicate()
 	var fb: Variant = d.get("forest")
 	if fb is PackedByteArray:
 		forest.from_bytes(fb as PackedByteArray)
@@ -202,5 +256,8 @@ func from_dict(d: Dictionary) -> void:
 	region_seed = int(d.get("region_seed", 0))
 	plot_id = int(d.get("plot_id", -1))
 	region_bonus = int(d.get("region_bonus", 0))
+	neighbour_supply = (d.get("neighbour_supply", {}) as Dictionary).duplicate(true)
+	market_capacity = (d.get("market_capacity", {}) as Dictionary).duplicate()
+	air_drift = float(d.get("air_drift", 0.0))
 	commute_out = int(d.get("commute_out", 0))
 	commute_in = int(d.get("commute_in", 0))

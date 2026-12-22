@@ -3,10 +3,14 @@ extends CanvasLayer
 ## Start screen and pause menu: continue, new city, load, save, settings, controls and quit.
 
 signal new_city_requested(seed_val: int, map_size: int, city_name: String)
+
+## The look chosen on the New City page (a CityThemes id).
+static var new_city_theme: String = CityThemes.CLASSIC
 signal load_city_requested(path: String)
 signal save_requested()
 signal quit_requested()
 signal settings_changed(settings: GameSettings)
+signal speed_test_requested()
 signal opened()
 signal closed()
 
@@ -14,6 +18,8 @@ const CITY_NAMES: Array[String] = ["Riverbend", "Oakhaven", "Silverlake", "Maple
 const TIME_LABELS: Array[String] = ["Day and night", "Always morning", "Always noon", "Always sunset", "Always night"]
 const TIME_IDS: Array[String] = ["cycle", "morning", "noon", "sunset", "night"]
 
+## Set by main when the last run never closed.
+var crashed_last_time: bool = false
 var settings: GameSettings
 var _root: Control
 var _shade: ColorRect
@@ -157,6 +163,18 @@ func _build_home_page() -> void:
 	_big_button("Settings", func() -> void: _open("settings"))
 	_big_button("Controls", func() -> void: _open("controls"))
 	_big_button("Quit" if _is_start else "Save and Quit", func() -> void: quit_requested.emit())
+	_add_version_and_crash_note()
+
+
+func _add_version_and_crash_note() -> void:
+	_gap(10)
+	if crashed_last_time:
+		var note: Label = UiTheme.label("The game didn't close properly last time. Your last saved city is safe. A report is in last_crash.txt.", 13, UiTheme.WARN)
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note.custom_minimum_size = Vector2(240, 0)
+		_body.add_child(note)
+		_body.add_child(UiTheme.button("Show the report", CrashLog.open_folder))
+	_body.add_child(UiTheme.label("Version " + CrashLog.version(), 12, UiTheme.MUTED))
 
 
 func _build_new_page() -> void:
@@ -187,6 +205,16 @@ func _build_new_page() -> void:
 		_map_size = size_btn.get_selected_id()
 		picture.texture = make_map_picture(_seed, _map_size))
 	row.add_child(size_btn)
+	_body.add_child(UiTheme.label("Look of the city  (you can change it any time)", 14, UiTheme.MUTED))
+	var look_btn: OptionButton = OptionButton.new()
+	var look_ids: Array[String] = [CityThemes.CLASSIC]
+	look_ids.append_array(CityThemes.ORDER)
+	for id: String in look_ids:
+		look_btn.add_item(CityThemes.theme_name(id))
+	look_btn.selected = maxi(0, look_ids.find(new_city_theme))
+	look_btn.tooltip_text = "Indian, American, European, glass, futuristic or one colour"
+	look_btn.item_selected.connect(func(i: int) -> void: new_city_theme = look_ids[i])
+	_body.add_child(look_btn)
 	_gap(6)
 	_big_button("Start Building", func() -> void: new_city_requested.emit(_seed, _map_size, _city_name), true)
 	_big_button("Back", func() -> void: _open("home"))
@@ -242,6 +270,7 @@ func _build_settings_page() -> void:
 		settings.time_of_day_mode = TIME_IDS[idx]
 		settings.day_night_enabled = TIME_IDS[idx] == "cycle"
 		_commit_settings())
+	_check("City view: four fixed directions and six zoom steps (C switches to the free camera)", settings.city_view, func(on: bool) -> void: settings.city_view = on)
 	_check("Move the camera when the mouse touches the screen edge", settings.edge_pan, func(on: bool) -> void: settings.edge_pan = on)
 	_check("Sounds", settings.sound, func(on: bool) -> void: settings.sound = on)
 	_check("Music", settings.music_on, func(on: bool) -> void: settings.music_on = on)
@@ -251,6 +280,8 @@ func _build_settings_page() -> void:
 	_slider("Effects", settings.effects_volume, func(v: float) -> void: settings.effects_volume = v)
 	_check("Full screen", settings.fullscreen, func(on: bool) -> void: settings.fullscreen = on)
 	_check("Show the guide in new cities", settings.show_guide, func(on: bool) -> void: settings.show_guide = on)
+	_body.add_child(UiTheme.button("Speed test: find the best picture quality for this computer", func() -> void: speed_test_requested.emit()))
+	_body.add_child(UiTheme.button("Open the folder with saved cities and logs", CrashLog.open_folder))
 	_body = page_body
 	_gap(6)
 	_big_button("Back", func() -> void: _open("home"))

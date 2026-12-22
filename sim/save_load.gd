@@ -7,7 +7,7 @@ const SAVE_VERSION: int = 2
 const FILE_MAGIC: String = "SYNCITY2"
 ## Caches that are rebuilt from scratch, and settings read from data files.
 const RUNTIME_SKIP: Array[String] = ["defs", "cfg", "width", "height", "utility_buildings", "service_buildings", "tile_to_utility", "tile_to_service",
-	"_visited_stamp", "_access_cache", "_acc", "_dist_arr", "_stamp_id", "_bfs_queue", "_reach", "_seen_bid_stamp", "_seen_lid_stamp",
+	"_visited_stamp", "_access_cache", "_acc", "node_volumes", "_dist_arr", "_stamp_id", "_bfs_queue", "_reach", "_seen_bid_stamp", "_seen_lid_stamp",
 	"_cov_lots", "_cov_lot_d", "_cov_direct", "_cov_direct_d", "_cov_lut",
 	"power_lines", "water_pipes", "power_layer", "water_layer", "_next_uid", "_next_sid", "tax_rates"]
 const WORLD_GRIDS: Array[String] = ["coverage_police_layer", "coverage_fire_layer", "coverage_health_layer", "coverage_education_layer",
@@ -117,6 +117,7 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 		world.lot_subdivider.tile_to_lot = lot_bytes.to_int32_array()
 	world.lot_subdivider.lots = _restore_items(data.get("lots", {}) as Dictionary)
 	world.lot_subdivider.set_next_id(int(data.get("next_lot_id", 1)))
+	world.lot_subdivider.update_yards(Rect2i(0, 0, world.width, world.height), world.zone_layer, world.road_graph, world.terrain)
 
 	var b_bytes: PackedByteArray = _bytes(layers.get("buildings_grid"))
 	if not b_bytes.is_empty():
@@ -278,6 +279,7 @@ static func _dump_runtime(world: SimWorld) -> Dictionary:
 		"history": _dump_object(world.history),
 		"road_extras": _dump_object(world.road_graph.extras),
 		"transit": _dump_object(world.transit),
+		"cheats": _dump_object(world.cheats),
 		"wide": world.wide.to_dict(),
 	}
 
@@ -289,6 +291,7 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 			world.set(grid_name, _unpack_value(grids[grid_name]))
 	world.park_tiles.assign(runtime.get("park_tiles", []) as Array)
 	_restore_object(world.traffic, runtime.get("traffic", {}) as Dictionary)
+	world.road_graph.node_volumes = world.traffic._st_node_volumes if world.traffic.is_stepping() else {}
 	_restore_object(world.services, runtime.get("services", {}) as Dictionary)
 	_restore_object(world.utilities, runtime.get("utilities", {}) as Dictionary)
 	_restore_object(world.demand_model, runtime.get("demand", {}) as Dictionary)
@@ -300,6 +303,7 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.fires, runtime.get("fires", {}) as Dictionary)
 	_restore_object(world.history, runtime.get("history", {}) as Dictionary)
 	_restore_object(world.transit, runtime.get("transit", {}) as Dictionary)
+	_restore_object(world.cheats, runtime.get("cheats", {}) as Dictionary)
 	_restore_object(world.road_graph.extras, runtime.get("road_extras", {}) as Dictionary)
 	if not world.road_graph.extras.is_empty():
 		world.road_graph.rebuild_graph()
