@@ -83,6 +83,7 @@ func bind(p_world: SimWorld) -> void:
 	world.wide.terrain_changed.connect(map_view.refresh_region)
 	_load_region()
 	_load_trophies()
+	world.wide.resources.warning.connect(func(_key: String, text: String) -> void: notices.show_notice("Resources", text, UiTheme.WARN))
 	var d: DisasterSystem = world.wide.disasters
 	d.disaster_warning.connect(func(_kind: String, _days: int, text: String) -> void:
 		notices.show_notice("Warning!", text, UiTheme.BAD)
