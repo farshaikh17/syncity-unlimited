@@ -25,8 +25,16 @@ var cloud_time: float = 0.0
 var _sky_mat: ShaderMaterial
 var _street_lights_mm: MultiMeshInstance3D
 var _lamp_mat: StandardMaterial3D
+var _road_furniture: RoadFurniture
 var _terrain_mats: Array[ShaderMaterial] = []
 var _water_mats: Array[ShaderMaterial] = []
+
+
+func set_road_furniture(rf: RoadFurniture) -> void:
+	_road_furniture = rf
+	if _road_furniture != null:
+		var cam_p: Vector3 = camera_rig.camera.global_position if (camera_rig != null and camera_rig.camera != null and camera_rig.is_inside_tree()) else Vector3.ZERO
+		_road_furniture.set_night(is_night(), cam_p)
 
 
 func setup(p_world: SimWorld, p_env: WorldEnvironment, p_sun: DirectionalLight3D, p_cam: CameraRig = null) -> void:
@@ -159,6 +167,10 @@ func apply_time(t: float) -> void:
 		_lamp_mat.emission_enabled = night
 		_lamp_mat.albedo_color = Color(1.0, 0.88, 0.55) if night else Color(0.32, 0.34, 0.37)
 
+	if _road_furniture != null:
+		var cam_p: Vector3 = camera_rig.camera.global_position if (camera_rig != null and camera_rig.camera != null and camera_rig.is_inside_tree()) else Vector3.ZERO
+		_road_furniture.set_night(night, cam_p)
+
 	for tm: ShaderMaterial in _terrain_mats:
 		if tm != null:
 			tm.set_shader_parameter("cloud_shadow_strength", lerpf(0.24, 0.08, overcast) * day_w)
@@ -175,23 +187,9 @@ func _update_shadow_distance() -> void:
 
 
 func rebuild_street_lights() -> void:
-	if sim_world == null or _street_lights_mm == null:
-		return
-	var positions: Array[Vector3] = []
-	var ts: float = sim_world.terrain.tile_size
-	for t_v: Variant in sim_world.road_graph.road_tiles.keys():
-		var t: Vector2i = t_v as Vector2i
-		if (t.x + t.y) % 2 != 0:
-			continue
-		var pos: Vector3 = sim_world.terrain.tile_to_world(t.x, t.y)
-		pos.y = maxf(pos.y, sim_world.terrain.sea_level) + 3.2
-		pos.x += ts * 0.36
-		positions.append(pos)
-
-	var mm: MultiMesh = _street_lights_mm.multimesh
-	mm.instance_count = positions.size()
-	for i: int in range(positions.size()):
-		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, positions[i]))
+	# Street lamps and night light pools are rendered by RoadFurniture with real posts and arms.
+	if _street_lights_mm != null:
+		_street_lights_mm.multimesh.instance_count = 0
 
 
 func _on_roads_changed(_tiles: Array[Vector2i]) -> void:

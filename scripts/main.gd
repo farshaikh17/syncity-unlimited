@@ -77,6 +77,7 @@ func bind_world(p_world: SimWorld) -> void:
 	building_info_panel.setup(sim_world, tool_controller)
 	problem_icons.setup(sim_world)
 	day_night.setup(sim_world, world_env, sun_light, camera_rig)
+	day_night.set_road_furniture(road_mesh_builder.get_furniture())
 	day_night.register_terrain_material(map_view.get_terrain_material())
 	day_night.register_water_material(map_view.get_water_material())
 	_apply_settings(settings)
