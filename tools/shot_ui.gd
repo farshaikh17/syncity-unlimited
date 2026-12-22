@@ -97,6 +97,10 @@ func _go() -> void:
 		MainMenu.new_city_plot = -1
 	elif page == "newcity":
 		menu._open("new")
+	elif page == "menuhome":
+		menu._open("home")
+	elif page == "help":
+		menu._open("help")
 	elif page == "controls":
 		menu._open("controls")
 	for i: int in range(20):
