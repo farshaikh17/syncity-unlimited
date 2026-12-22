@@ -49,3 +49,7 @@ Acceptance: coal plant raises nearby pollution and lowers land value.
 ## T-012 Services (in-review, owner: AG)
 Goal: police, fire, clinic, elementary school, park; road-network coverage + capacity (§10).
 Acceptance: coverage tests (road falloff, disconnected zero, capacity scaling).
+
+## T-013 Commute + traffic (in-review, owner: AG)
+Goal: worker trip assignment, BPR congestion, unemployment, abandonment (§8).
+Acceptance: tests (blocked road -> longer commute; jobs out of range -> unemployment/abandonment).

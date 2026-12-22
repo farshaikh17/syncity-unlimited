@@ -17,6 +17,7 @@ var seed_value: int
 var tick_count: int = 0
 var month_count: int = 0
 var ticks_per_month: int = 30
+var ticks_per_week: int = 7
 var funds: int = 0
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var tuning: Dictionary = {}
@@ -28,6 +29,7 @@ var building_registry: BuildingRegistry
 var demand_model: DemandModel
 var utilities: UtilitiesSystem
 var services: ServicesSystem
+var traffic: TrafficSystem
 var budget: BudgetSystem
 var buildings: Dictionary = {} # int building_id -> Dictionary
 var tile_to_building: PackedInt32Array = PackedInt32Array()
@@ -66,6 +68,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	var chunk_size: int = int(map_cfg.get("chunk_size", 32))
 	var sea_level: float = float(terrain_cfg.get("sea_level", 0.0))
 	ticks_per_month = maxi(1, int(time_cfg.get("ticks_per_month", 30)))
+	ticks_per_week = maxi(1, int(time_cfg.get("ticks_per_week", 7)))
 	funds = int(econ_cfg.get("starting_funds", 50000))
 
 	seed_value = p_seed
@@ -77,6 +80,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	building_registry = BuildingRegistry.new()
 	utilities = UtilitiesSystem.new(width, height)
 	services = ServicesSystem.new(width, height)
+	traffic = TrafficSystem.new()
 	tile_to_building.resize(width * height)
 	tile_to_building.fill(-1)
 	demand_model = DemandModel.new(float(econ_cfg.get("default_tax_rate", 9)))
@@ -109,6 +113,8 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 func tick(steps: int = 1) -> void:
 	for _i: int in range(maxi(0, steps)):
 		tick_count += 1
+		if tick_count % ticks_per_week == 0:
+			traffic.step(self)
 		if tick_count % ticks_per_month == 0:
 			month_count += 1
 			_step_monthly()
@@ -160,6 +166,7 @@ func get_service_upkeep() -> int:
 
 
 func _step_monthly() -> void:
+	traffic.step(self)
 	services.recompute(self)
 	PollutionSystem.step_month(self)
 	LandValueSystem.step_month(self)
