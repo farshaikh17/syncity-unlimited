@@ -42,6 +42,10 @@ static func lod(sts: Array[SurfaceTool], x: float, z: float, w: float, d: float,
 			O.add_gable_roof(sts[i], Vector3(x, h, z), w, d, ridge, roof, wall, mat, style_c, seed_f, 0.15)
 		else:
 			O.add_box(sts[i], Vector3(x, h + 0.15, z), Vector3(w, 0.3, d), roof, ROOF, style_c, seed_f, ROOF)
+			if h > 16.0 and w > 4.0 and d > 4.0:
+				# A crown, so a tall block's top reads from high up: a pale cap and a dark service box on it.
+				O.add_box(sts[i], Vector3(x, h + 0.6, z), Vector3(w * 1.04, 0.7, d * 1.04), roof.lightened(0.25), STONE, style_c, seed_f, STONE)
+				O.add_box(sts[i], Vector3(x - w * 0.12, h + 2.0, z - d * 0.1), Vector3(w * 0.36, 2.2, d * 0.34), roof.darkened(0.35), TRIM, style_c, seed_f, ROOF)
 
 
 ## A wall of the same box on every side with a darker flat roof and a parapet.
@@ -136,3 +140,23 @@ static func parked_car(st: SurfaceTool, base: Vector3, col: Color, seed_f: float
 ## Variant dependent choice that is stable for one building shape.
 static func form(variant: int, count: int) -> int:
 	return posmod(variant, count)
+
+
+## What fills the front and back of a lot around a taller building or a shop: hedges either side of a path from the street,
+## trees at the back, and cars out front for shops and offices. Drawn in the full-detail mesh only.
+static func fill_plot(st: SurfaceTool, lw: float, ld: float, role: String, hedge: Color, sd: float) -> void:
+	var fz: float = ld * 0.5 - 0.5
+	var gap: float = 3.2
+	var half: float = (lw - gap) * 0.5 - 0.6
+	if role == "mid" or role == "tall" or role == "office":
+		for sx: float in [-1.0, 1.0]:
+			O.add_box(st, Vector3(sx * (gap * 0.5 + half * 0.5 + 0.3), 0.3, fz), Vector3(half, 0.6, 0.7), hedge, LAWN, 0.3, sd)
+		patch(st, 0.0, ld * 0.5 - 2.6, gap * 0.7, 5.0, Color(0.74, 0.72, 0.68), STONE, sd, 0.12)
+		for sx: float in [-1.0, 1.0]:
+			tree(st, sx * (lw * 0.5 - 1.4), -ld * 0.5 + 1.4, 4.6, hedge.darkened(0.1), sd + sx)
+	elif role == "shop" or role == "kiosk":
+		patch(st, lw * 0.28, ld * 0.5 - 2.4, lw * 0.36, 4.2, Color(0.34, 0.34, 0.35), STONE, sd, 0.12)
+		for i: int in range(2 if role == "shop" else 1):
+			var c: Color = Color.from_hsv(fmod(sd * 7.0 + 0.31 * float(i), 1.0), 0.55, 0.7)
+			parked_car(st, Vector3(lw * 0.2 + float(i) * 2.6, 0.0, ld * 0.5 - 2.4), c, sd + float(i))
+		O.add_box(st, Vector3(-lw * 0.5 + 1.0, 0.3, ld * 0.5 - 0.5), Vector3(1.4, 0.6, 0.6), hedge, LAWN, 0.3, sd)

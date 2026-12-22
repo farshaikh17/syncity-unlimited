@@ -29,6 +29,7 @@ const ITEMS: Dictionary = {
 		{"label": "Roundabout", "tool": "roundabout", "unlock": "roundabout", "price": "from $240", "text": "Keeps traffic moving without lights. Click to place."},
 		{"label": "Ramp", "tool": "ramp", "unlock": "ramp", "price": "$400", "text": "Lets cars onto a highway or bridge. Click a tile."},
 		{"label": "Diamond interchange", "tool": "interchange", "unlock": "ramp", "price": "from $4,000", "text": "A highway over a road with slip roads on and off. Click a road; press R to turn it."},
+		{"label": "Truck ban", "tool": "trucks", "text": "Keeps trucks off a road. Click it again to let them back. Free."},
 		{"label": "Stop signs", "tool": "junction_stop", "price": "$100", "text": "Cheap control for quiet junctions. Click a junction."},
 		{"label": "Traffic lights", "tool": "junction_lights", "price": "$800", "text": "Passes far more cars than stop signs. Click a junction."},
 		{"label": "Auto junction", "tool": "junction_auto", "text": "Gives a junction back to automatic control. Click a junction."},
@@ -339,6 +340,8 @@ func _select_card(btn: Button) -> void:
 		var tool_id: String = str(item["tool"])
 		if tool_id == "roundabout":
 			_set_mode(ToolState.Mode.ROUNDABOUT)
+		elif tool_id == "trucks":
+			_set_mode(ToolState.Mode.TRUCKS)
 		elif tool_id == "interchange":
 			_set_mode(ToolState.Mode.INTERCHANGE)
 		elif tool_id == "flip":

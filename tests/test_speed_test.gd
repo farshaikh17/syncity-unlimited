@@ -1,0 +1,32 @@
+class_name TestSpeedTest
+extends RefCounted
+## The speed test measures honestly, picks the best quality that stays smooth, and its report says what it found.
+
+
+static func _rows(fps: float, low: float) -> Dictionary:
+	return {"street": {"fps": fps, "low1": low}, "whole city": {"fps": fps + 5.0, "low1": low + 2.0}}
+
+
+static func run(assert_fn: Callable) -> void:
+	var steady: Array[float] = []
+	for i: int in range(200):
+		steady.append(16.0)
+	var s: Dictionary = SpeedTest.summarise(steady)
+	assert_fn.call(absf(float(s["fps"]) - 62.5) < 0.1 and absf(float(s["low1"]) - 62.5) < 0.1, "A steady 16 ms frame is 62.5 fps, with no slow frames")
+	var hitchy: Array[float] = steady.duplicate()
+	hitchy[10] = 200.0
+	hitchy[11] = 200.0
+	var h: Dictionary = SpeedTest.summarise(hitchy)
+	assert_fn.call(float(h["low1"]) < 10.0 and float(h["fps"]) > 50.0, "Two long frames pull the 1% low down but not the average")
+	assert_fn.call(float(SpeedTest.summarise([] as Array[float])["fps"]) == 0.0, "No frames is zero, not a crash")
+	var fast: Dictionary = {0: _rows(120.0, 90.0), 1: _rows(90.0, 70.0), 2: _rows(61.0, 45.0), 3: _rows(33.0, 26.0)}
+	assert_fn.call(SpeedTest.choose(fast) == 3, "A fast computer gets Ultra")
+	var mid: Dictionary = {0: _rows(70.0, 50.0), 1: _rows(44.0, 31.0), 2: _rows(18.0, 12.0), 3: _rows(8.0, 5.0)}
+	assert_fn.call(SpeedTest.choose(mid) == 1, "A middling computer gets the highest quality that stays at 30 fps")
+	var weak: Dictionary = {0: _rows(24.0, 15.0), 1: _rows(15.0, 9.0), 2: _rows(8.0, 4.0), 3: _rows(4.0, 2.0)}
+	assert_fn.call(SpeedTest.choose(weak) == 0, "A weak computer gets Low")
+	var hitch_only: Dictionary = {0: _rows(80.0, 60.0), 1: _rows(60.0, 8.0)}
+	assert_fn.call(SpeedTest.choose(hitch_only) == 0, "A good average with stutter does not count as smooth")
+	var text: String = SpeedTest.report_text("Intel UHD Graphics", "forward_plus", "1280x720", 1200, mid, 1)
+	assert_fn.call(text.contains("Intel UHD Graphics") and text.contains("Medium") and text.contains("Best choice: Medium"), "The report names the graphics chip and the best choice")
+	assert_fn.call(SpeedTest.report_text("x", "y", "z", 1, weak, 0).contains("below 30 fps"), "A weak result says the city is heavy for this computer")

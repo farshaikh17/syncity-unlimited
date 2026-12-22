@@ -10,6 +10,7 @@ signal load_city_requested(path: String)
 signal save_requested()
 signal quit_requested()
 signal settings_changed(settings: GameSettings)
+signal speed_test_requested()
 signal opened()
 signal closed()
 
@@ -279,6 +280,7 @@ func _build_settings_page() -> void:
 	_slider("Effects", settings.effects_volume, func(v: float) -> void: settings.effects_volume = v)
 	_check("Full screen", settings.fullscreen, func(on: bool) -> void: settings.fullscreen = on)
 	_check("Show the guide in new cities", settings.show_guide, func(on: bool) -> void: settings.show_guide = on)
+	_body.add_child(UiTheme.button("Speed test: find the best picture quality for this computer", func() -> void: speed_test_requested.emit()))
 	_body.add_child(UiTheme.button("Open the folder with saved cities and logs", CrashLog.open_folder))
 	_body = page_body
 	_gap(6)

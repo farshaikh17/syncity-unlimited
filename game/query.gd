@@ -183,6 +183,8 @@ static func road(w: SimWorld, tile: Vector2i) -> Dictionary:
 	var rows: Array[Dictionary] = []
 	rows.append(_row("Type", str(def.get("name", type_id))))
 	rows.append(_row("Speed limit", "%d km/h" % roundi(float(def.get("speed_kph", 30.0)))))
+	if w.road_graph.extras.no_trucks.has(tile):
+		rows.append(_row("Trucks", "banned", UiTheme.WARN))
 	if w.road_graph.is_junction(tile):
 		var jinfo: Dictionary = w.road_graph.junction_info(tile, w.traffic.node_volumes)
 		var cname: String = str((RoadGraph.CONTROLS[w.road_graph.junction_control(tile)] as Dictionary)["name"])

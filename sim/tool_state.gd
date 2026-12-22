@@ -2,7 +2,7 @@ class_name ToolState
 extends RefCounted
 ## Pure tool state machine: active tool mode, hover tile, and drag rect/line previews.
 
-enum Mode { NONE, ROAD, ZONE, BULLDOZE, UTILITY, SERVICE, ROUNDABOUT, RAMP, TRANSIT, JUNCTION, FLIP, INTERCHANGE }
+enum Mode { NONE, ROAD, ZONE, BULLDOZE, UTILITY, SERVICE, ROUNDABOUT, RAMP, TRANSIT, JUNCTION, FLIP, INTERCHANGE, TRUCKS }
 
 signal mode_changed(new_mode: Mode)
 
@@ -14,6 +14,8 @@ var road_level: String = "ground"
 var one_way: bool = false
 var roundabout_radius: int = 3
 var interchange_rotation: int = 0
+var bend_stage: int = 0 # three-click curve: 0 not started, 1 start chosen, 2 bend chosen
+var bend_via: Vector2i = Vector2i(-1, -1)
 var junction_control: String = "lights"
 var transit_mode: String = "bus"
 var transit_stops: Array[Vector2i] = []
@@ -45,6 +47,8 @@ func begin_drag(tile: Vector2i) -> void:
 
 
 func cancel_drag() -> void:
+	bend_stage = 0
+	bend_via = Vector2i(-1, -1)
 	is_dragging = false
 	drag_start = Vector2i(-1, -1)
 
@@ -69,7 +73,7 @@ func get_preview_tiles(bounds: Rect2i) -> Array[Vector2i]:
 	if is_dragging and bounds.has_point(drag_start):
 		var end_pt: Vector2i = hovered_tile if bounds.has_point(hovered_tile) else drag_start
 		if mode == Mode.ROAD:
-			return RoadShapes.tiles_for(road_shape, drag_start, end_pt, bounds)
+			return RoadShapes.tiles_for(road_shape, drag_start, end_pt, bounds, bend_via if bend_stage >= 2 else Vector2i(-1, -1))
 		if mode == Mode.UTILITY and (service_id == "power_line" or service_id == "water_pipe"):
 			return TilePicking.axis_line_to_tiles(drag_start, end_pt, bounds)
 		if mode == Mode.ZONE or mode == Mode.BULLDOZE:

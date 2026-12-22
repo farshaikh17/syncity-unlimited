@@ -15,7 +15,7 @@ static func place(world: SimWorld, payload: Dictionary) -> bool:
 	if not locked.is_empty():
 		return world._fail_action("Locked: reach the next milestone to unlock %s" % locked)
 	var shape: RoadShapes.Shape = RoadShapes.shape_from_name(str(payload.get("shape", "straight")))
-	var line: Array[Vector2i] = RoadShapes.tiles_for(shape, start, end, bounds)
+	var line: Array[Vector2i] = RoadShapes.tiles_for(shape, start, end, bounds, payload.get("via", Vector2i(-1, -1)) as Vector2i)
 	return _build(world, line, road_type, {"level": level, "one_way": bool(payload.get("one_way", false))})
 
 
@@ -86,6 +86,9 @@ static func check_interchange(world: SimWorld, c: Vector2i, rotation: int) -> Di
 		if not rg.has_road(t) or rg.get_level(t) != RoadGraph.LEVEL_GROUND:
 			return {"ok": false, "reason": "The road needs three straight tiles on each side of the highway", "cost": 0}
 	var deck: Array[Vector2i] = plan["deck"] as Array[Vector2i]
+	for dt: Vector2i in deck:
+		if dt != c and not world.terrain.in_tile_bounds(dt.x, dt.y):
+			return {"ok": false, "reason": "The highway would run off the map", "cost": 0}
 	var cost: int = rg.estimate_cost(deck, "highway", world.terrain, RoadGraph.LEVEL_BRIDGE)
 	if cost < 0:
 		return {"ok": false, "reason": "The highway cannot cross here (something is in the way)", "cost": 0}
@@ -95,8 +98,9 @@ static func check_interchange(world: SimWorld, c: Vector2i, rotation: int) -> Di
 		for t: Vector2i in slip:
 			if rg.has_road(t) or (world.terrain != null and (world.terrain.is_water_tile(t.x, t.y) or not world.terrain.in_tile_bounds(t.x, t.y))):
 				return {"ok": false, "reason": "There is not enough room for the slip roads", "cost": 0}
-			if world.get_building_at(t.x, t.y).size() > 0:
-				return {"ok": false, "reason": "A building is in the way of a slip road", "cost": 0}
+			var ti: int = t.y * world.width + t.x
+			if world.get_building_at(t.x, t.y).size() > 0 or world.services.tile_to_service[ti] >= 0 or world.utilities.tile_to_utility[ti] >= 0:
+				return {"ok": false, "reason": "A building, service or park is in the way of a slip road", "cost": 0}
 		cost += rg.estimate_cost(slip, ZoneStreets.STREET, world.terrain)
 	cost += 2 * RoadGraph.RAMP_COST
 	return {"ok": true, "reason": "", "cost": cost}
@@ -131,6 +135,25 @@ static func place_interchange(world: SimWorld, payload: Dictionary) -> bool:
 	world.last_action_error = ""
 	world.funds -= cost
 	_after(changed, world)
+	return true
+
+
+## Bans trucks from the stretch of road between two junctions, or lets them back on.
+static func toggle_truck_ban(world: SimWorld, payload: Dictionary) -> bool:
+	var tile: Vector2i = payload.get("tile", Vector2i(-1, -1)) as Vector2i
+	var rg: RoadGraph = world.road_graph
+	var eid: int = rg.get_edge_for_tile(tile)
+	if not rg.has_road(tile) or eid < 0:
+		return world._fail_action("Click a road between two junctions to ban or allow trucks")
+	var tiles: Array[Vector2i] = rg.edges[eid]["tiles"] as Array[Vector2i]
+	var ban: bool = not rg.extras.no_trucks.has(tile)
+	for t: Vector2i in tiles:
+		if ban:
+			rg.extras.no_trucks[t] = true
+		else:
+			rg.extras.no_trucks.erase(t)
+	world.traffic.dirty = true
+	world.last_action_error = ""
 	return true
 
 
