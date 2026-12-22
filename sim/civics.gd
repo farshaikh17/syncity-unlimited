@@ -22,6 +22,8 @@ var avg_commute: float = 0.0
 var seats: Dictionary = {} # "high_places", "college_places", "hospital_places" -> int
 ## Reasons behind the rating: name -> points, best and worst shown to the player.
 var opinions: Dictionary = {}
+## Share of people reached by each service, 0..1.
+var cover: Dictionary = {"education": 0.0, "health": 0.0, "park": 0.0}
 var water_pollution: GridLayer
 
 
@@ -62,10 +64,18 @@ func water_pollution_at(x: int, y: int) -> float:
 
 
 func step_month(world: SimWorld) -> void:
+	measure(world)
+	step_environment(world)
+	step_people(world)
+
+
+func step_environment(world: SimWorld) -> void:
+	_step_garbage(world, float(world.demand_model.pop_total))
+	_step_dirty_water(world, float(world.demand_model.pop_total))
+
+
+func step_people(world: SimWorld) -> void:
 	var pop: float = float(world.demand_model.pop_total)
-	var cover: Dictionary = _measure_buildings(world)
-	_step_garbage(world, pop)
-	_step_dirty_water(world, pop)
 	seats = world.services.count_places(world.budget)
 	var edu: Dictionary = _part("education")
 	var edu_target: float = float(cover["education"]) * float(edu.get("local_weight", 50.0))
@@ -90,7 +100,7 @@ func _share(kind: String, wanted: float) -> float:
 
 
 ## City averages, weighted by how many people live in each building.
-func _measure_buildings(world: SimWorld) -> Dictionary:
+func measure(world: SimWorld) -> void:
 	var people: float = 0.0
 	var edu: float = 0.0
 	var hea: float = 0.0
@@ -131,7 +141,7 @@ func _measure_buildings(world: SimWorld) -> Dictionary:
 	avg_air = air / d
 	avg_land_value = land / d if people > 0.0 else 64.0
 	avg_commute = commute / maxf(1.0, commuters)
-	return {"education": edu / d, "health": hea / d, "park": park / d}
+	cover = {"education": edu / d, "health": hea / d, "park": park / d}
 
 
 func _step_garbage(world: SimWorld, pop: float) -> void:
@@ -140,11 +150,9 @@ func _step_garbage(world: SimWorld, pop: float) -> void:
 	garbage_made *= world.policies.factor("garbage")
 	var funding: float = world.budget.get_funding("garbage")
 	garbage_capacity = (world.services.sum_bonus("garbage") + world.utilities.sum_field("garbage")) * funding + float(world.neighbours.units("export_garbage"))
-	if pop < float(g.get("free_until_population", 500)):
-		garbage_pile = 0.0
-		garbage_stress = 0.0
-		return
-	garbage_pile = maxf(0.0, garbage_pile + garbage_made - garbage_capacity)
+	# A small town takes its own rubbish away; that help stays the same while the city grows.
+	var self_help: float = float(g.get("free_until_population", 500)) * float(g.get("per_resident", 0.011)) * 1.5
+	garbage_pile = maxf(0.0, garbage_pile + garbage_made - garbage_capacity - self_help)
 	var full: float = maxf(5.0, garbage_made * float(g.get("pile_full_months", 6.0)))
 	garbage_pile = minf(garbage_pile, full * 1.5)
 	garbage_stress = clampf(garbage_pile / full, 0.0, 1.0)

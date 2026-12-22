@@ -60,7 +60,8 @@ func step_day(world: SimWorld) -> void:
 		elif int(f["days"]) >= days_to_burn:
 			burning.erase(bid)
 			lost_total += 1
-			world.remove_building(bid)
+			world.remove_building(bid, false)
+			world.utilities.dirty = true
 			fire_ended.emit(bid, false)
 
 

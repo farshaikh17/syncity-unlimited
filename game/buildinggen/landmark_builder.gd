@@ -63,7 +63,8 @@ static func get_mesh(def_id: String, size_tiles: Vector2i, ts: float, variant: i
 		"turbine_rotor":
 			_turbine_rotor(st)
 		_:
-			_fallback(st, w, d)
+			if not CivicLandmarks.build(st, def_id, w, d) and not IndustryLandmarks.build(st, def_id, w, d):
+				_fallback(st, w, d)
 	var mesh: ArrayMesh = st.commit()
 	_cache[key] = mesh
 	return mesh
@@ -77,7 +78,7 @@ static func get_chimney_tops(def_id: String, size_tiles: Vector2i, ts: float) ->
 		return [Vector3(-w * 0.30, 34.5, -d * 0.30), Vector3(0.0, 34.5, -d * 0.30)]
 	if def_id == "gas_plant":
 		return [Vector3(-w * 0.22, 17.2, -d * 0.26), Vector3(w * 0.12, 17.2, -d * 0.26)]
-	return []
+	return IndustryLandmarks.chimney_tops(def_id, w, d)
 
 
 ## Tapered vertical cylinder. radius_top may be 0 for a cone.

@@ -241,10 +241,18 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 	var h3_2: int = (h * 2) / 3
 	var h2: int = h / 2
 	match offset:
+		20:
+			if part == 0:
+				civics.measure(self)
+			elif part == 1:
+				civics.step_environment(self)
+			elif part == 2:
+				civics.step_people(self)
+			else:
+				_update_demand_mods()
+			return true
 		19:
 			_poll_coarse = PollutionSystem.begin_step(self)
-			civics.step_month(self)
-			_update_demand_mods()
 		18:
 			_run_part(0, h3_1, part, _add_traffic_pollution)
 			return true
@@ -304,10 +312,21 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 		1:
 			GrowthSystem.grow_month(self)
 		0:
-			month_count += 1
-			_close_month()
-			month_passed.emit(month_count, tick_count)
+			if part == 0:
+				month_count += 1
+				budget.step_month(self)
+			elif part == 1:
+				history.record(self)
+				utilities.dirty = true
+			elif part == 2:
+				milestones.evaluate(demand_model.pop_total)
+			else:
+				month_passed.emit(month_count, tick_count)
+			return true
 		_:
+			if part > 0:
+				services.step_recompute(self, DAY_PARTS)
+				return true
 			if utilities.step_if_dirty(self):
 				return false
 			if traffic.is_stepping():
@@ -315,8 +334,8 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 					traffic_updated.emit()
 				return false
 			if services.is_recomputing():
-				services.step_recompute(self)
-				return false
+				services.step_recompute(self, DAY_PARTS)
+				return true
 			if (day_in_month == 1 or tick_count % ticks_per_week == 0) and traffic.begin_step_if_dirty(self):
 				return false
 			services.begin_recompute_if_dirty(self)
@@ -488,7 +507,7 @@ func _handle_place_road(payload: Dictionary) -> bool:
 			zone_layer.set_value(t.x, t.y, float(Zones.Type.NONE))
 	var road_rect: Rect2i = TilePicking.rect_between(changed[0], changed[changed.size() - 1], Rect2i(0, 0, width, height))
 	_refresh_lots_in_rect(road_rect)
-	services.recompute(self)
+	services.refresh_soon(self)
 	neighbours.refresh_connections(self)
 	utilities.recompute(self)
 	road_tiles_changed.emit(changed)
@@ -537,7 +556,7 @@ func _handle_place_service(payload: Dictionary) -> bool:
 			return false
 		funds -= cost
 		_clear_lots_under(tile, services.get_def(service_id))
-		services.recompute(self)
+		services.add_coverage_of(services.get_next_id() - 1, self)
 		services_changed.emit()
 		return true
 	return false
@@ -553,6 +572,18 @@ func _clear_lots_under(tile: Vector2i, def: Dictionary) -> void:
 	zones_changed.emit(area)
 
 
+## Reward buildings can be built once, and only by a mayor people like. Empty when nothing stands in the way.
+func special_building_problem(def_id: String) -> String:
+	var def: Dictionary = services.get_def(def_id) if services.has_def(def_id) else {}
+	if not bool(def.get("once", false)):
+		return ""
+	if services.count_built(def_id) > 0:
+		return "You already have the %s" % str(def["name"])
+	if milestones.enforce_unlocks and civics.rating < float(def.get("rating", 0)):
+		return "People must like you more first (%d of %d)" % [roundi(civics.rating), int(def["rating"])]
+	return ""
+
+
 ## Why a plant, pipe or service building can't go on this tile, in words for the player. Empty when it can.
 func get_placement_problem(def_id: String, tile: Vector2i) -> String:
 	var is_utility: bool = utilities.has_def(def_id)
@@ -565,11 +596,9 @@ func get_placement_problem(def_id: String, tile: Vector2i) -> String:
 	var cost: int = int(def.get("cost", 0))
 	if funds < cost:
 		return "Not enough funds (need $%d, have $%d)" % [cost, funds]
-	if bool(def.get("once", false)):
-		if services.count_built(def_id) > 0:
-			return "You already have the %s" % def_name
-		if milestones.enforce_unlocks and civics.rating < float(def.get("rating", 0)):
-			return "People must like you more first (%d of %d)" % [roundi(civics.rating), int(def["rating"])]
+	var special: String = special_building_problem(def_id)
+	if not special.is_empty():
+		return special
 	var sz_arr: Array = def.get("size", [1, 1]) as Array
 	var area: Rect2i = Rect2i(tile, Vector2i(int(sz_arr[0]), int(sz_arr[1])))
 	if not Rect2i(0, 0, width, height).encloses(area):
@@ -615,7 +644,7 @@ func _handle_bulldoze(payload: Dictionary) -> bool:
 		utilities.recompute(self)
 		utilities_changed.emit()
 	if removed_srv or not removed_roads.is_empty():
-		services.recompute(self)
+		services.refresh_soon(self)
 		services_changed.emit()
 	if zoned_ok:
 		zones_changed.emit(rect)

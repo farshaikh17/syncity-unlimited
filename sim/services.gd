@@ -4,6 +4,8 @@ extends RefCounted
 
 const DEFAULT_PATH: String = "res://data/services.json"
 
+const INSTANT_SERVICES: int = 8
+
 var width: int
 var height: int
 var defs: Dictionary = {}
@@ -218,11 +220,11 @@ func begin_recompute_if_dirty(world: SimWorld) -> bool:
 	return true
 
 
-func step_recompute(world: SimWorld) -> bool:
+func step_recompute(world: SimWorld, parts: int = 1) -> bool:
 	if not _slice_active:
 		return false
 	var park_bonus: float = float((world.tuning.get("land_value", {}) as Dictionary).get("park_bonus", 30.0))
-	var end_i: int = mini(_slice_idx + _slice_per_tick, _slice_sids.size())
+	var end_i: int = mini(_slice_idx + ceili(float(_slice_per_tick) / float(parts)), _slice_sids.size())
 	while _slice_idx < end_i:
 		var sid: int = _slice_sids[_slice_idx]
 		_slice_idx += 1
@@ -269,6 +271,27 @@ func recompute_if_dirty(world: SimWorld) -> bool:
 		return false
 	recompute(world)
 	return true
+
+
+## A new service only adds to what is there, so nothing else has to be worked out again.
+func add_coverage_of(sid: int, world: SimWorld) -> void:
+	if _slice_active or not service_buildings.has(sid):
+		return
+	var s: Dictionary = service_buildings[sid] as Dictionary
+	var cat: String = str(s["category"])
+	if cat == "park" or cat == "landmark" or cat == "garbage":
+		_apply_park_to(s, world.park_layer, world.park_tiles, float((world.tuning.get("land_value", {}) as Dictionary).get("park_bonus", 30.0)))
+	else:
+		_apply_road_service(s, world, _layer_for_category(world, cat))
+
+
+## After the player builds: a small city is worked out at once, a big one over the next days so that building never stutters.
+func refresh_soon(world: SimWorld) -> void:
+	if service_buildings.size() <= INSTANT_SERVICES:
+		recompute(world)
+	else:
+		dirty = true
+		_slice_active = false
 
 
 func recompute(world: SimWorld) -> void:

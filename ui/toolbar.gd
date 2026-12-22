@@ -10,8 +10,11 @@ const CATEGORIES: Array[Dictionary] = [
 	{"id": "industry", "label": "Industry", "tip": "Zones for factories. Keep them away from homes (5)", "color": UiTheme.INDUSTRIAL},
 	{"id": "power", "label": "Power", "tip": "Power plants (6)", "color": Color(1.0, 0.86, 0.35)},
 	{"id": "water", "label": "Water", "tip": "Water towers and pumps (7)", "color": Color(0.40, 0.76, 1.0)},
-	{"id": "services", "label": "Services", "tip": "Police, fire, health, schools and parks (8)", "color": Color(1.0, 0.55, 0.50)},
-	{"id": "bulldoze", "label": "Bulldoze", "tip": "Drag over anything to remove it (9)", "color": Color(1.0, 0.66, 0.30)},
+	{"id": "services", "label": "Services", "tip": "Police, fire, health and rubbish (8)", "color": Color(1.0, 0.55, 0.50)},
+	{"id": "schools", "label": "Schools", "tip": "Educated people earn more and work in cleaner factories (9)", "color": Color(0.80, 0.66, 1.0)},
+	{"id": "parks", "label": "Parks", "tip": "Green places make people happy and land valuable (0)", "color": Color(0.55, 0.88, 0.50)},
+	{"id": "rewards", "label": "Rewards", "tip": "Special buildings that you earn", "color": Color(1.0, 0.82, 0.40)},
+	{"id": "bulldoze", "label": "Bulldoze", "tip": "Drag over anything to remove it (X)", "color": Color(1.0, 0.66, 0.30)},
 ]
 
 const ITEMS: Dictionary = {
@@ -39,21 +42,52 @@ const ITEMS: Dictionary = {
 		{"label": "Wind Turbine", "service": "wind_turbine", "text": "Clean, but small."},
 		{"label": "Coal Plant", "service": "coal_plant", "text": "Cheap and very smoky."},
 		{"label": "Gas Plant", "service": "gas_plant", "text": "Powers a big town."},
+		{"label": "Oil Plant", "service": "oil_plant", "text": "Strong, smoky and costly to run."},
+		{"label": "Solar Farm", "service": "solar_farm", "text": "Clean. Needs a lot of room."},
+		{"label": "Waste Plant", "service": "waste_plant", "text": "Burns rubbish to make power."},
+		{"label": "Nuclear Plant", "service": "nuclear_plant", "text": "Clean power for a huge city."},
 		{"label": "Power Line", "service": "power_line", "text": "Only for gaps without a road."},
 	],
 	"water": [
 		{"label": "Water Tower", "service": "water_tower", "text": "Works anywhere."},
 		{"label": "Water Pump", "service": "water_pump", "text": "Much more. Build at the shore."},
+		{"label": "Water Works", "service": "water_works", "text": "Supplies a city. Build at the shore."},
+		{"label": "Water Treatment", "service": "water_treatment", "text": "Cleans dirty tap water."},
 		{"label": "Water Pipe", "service": "water_pipe", "text": "Only for gaps without a road."},
 	],
 	"services": [
-		{"label": "Park", "service": "park", "text": "Makes the area nicer."},
 		{"label": "Police", "service": "police_station", "text": "Keeps crime down."},
-		{"label": "Fire Station", "service": "fire_station", "text": "Raises land value."},
-		{"label": "Clinic", "service": "health_clinic", "text": "Raises land value."},
-		{"label": "School", "service": "elementary_school", "text": "Raises land value."},
+		{"label": "Police HQ", "service": "police_hq", "text": "Covers a whole district."},
+		{"label": "Fire Station", "service": "fire_station", "text": "Puts out fires nearby."},
+		{"label": "Large Fire Station", "service": "fire_hq", "text": "More engines, longer reach."},
+		{"label": "Clinic", "service": "health_clinic", "text": "Keeps the area healthy."},
+		{"label": "Hospital", "service": "hospital", "text": "Beds for the seriously ill."},
+		{"label": "Landfill", "service": "landfill", "text": "Takes rubbish. Smells badly."},
+		{"label": "Recycling Centre", "service": "recycling_center", "text": "Takes rubbish without the smell."},
+	],
+	"schools": [
+		{"label": "School", "service": "elementary_school", "text": "For the children nearby."},
+		{"label": "Library", "service": "library", "text": "Learning for everyone nearby."},
+		{"label": "High School", "service": "high_school", "text": "Prepares for better jobs."},
+		{"label": "College", "service": "college", "text": "Brings rich and clean business."},
+	],
+	"parks": [
+		{"label": "Park", "service": "park", "text": "Makes the area nicer."},
+		{"label": "Plaza", "service": "plaza", "text": "Fountain and cafes. Good by shops."},
+		{"label": "Sports Field", "service": "sports_field", "text": "Loved by families."},
+		{"label": "Large Park", "service": "large_park", "text": "A lake, trees and quiet paths."},
+	],
+	"rewards": [
+		{"label": "Mayor's House", "service": "mayor_house", "text": "A gift for a popular mayor."},
+		{"label": "Clock Tower", "service": "clock_tower", "text": "The pride of the old town."},
+		{"label": "City Hall", "service": "city_hall", "text": "The heart of a real city."},
+		{"label": "Museum", "service": "museum", "text": "Teaches the whole city."},
+		{"label": "Stadium", "service": "stadium", "text": "Brings visitors to your shops."},
+		{"label": "Observation Tower", "service": "observation_tower", "text": "Seen from everywhere."},
 	],
 }
+
+const CARDS_PER_ROW: int = 5
 
 signal clicked()
 
@@ -61,7 +95,7 @@ var _tool_controller: ToolController
 var _utility_view: UtilityView
 var _category_buttons: Dictionary = {}
 var _tray: PanelContainer
-var _tray_row: HBoxContainer
+var _tray_row: GridContainer
 var _cards: Dictionary = {} # Button -> item Dictionary
 var _open_category: String = "select"
 var _syncing: bool = false
@@ -112,6 +146,10 @@ func open_category(id: String) -> void:
 
 ## Picks a specific tool by its road, zone or building id, for the guide's "Show me" buttons.
 func open_tool(category: String, label_text: String) -> void:
+	for id_v: Variant in ITEMS.keys():
+		for item: Dictionary in (ITEMS[id_v] as Array):
+			if str(item["label"]) == label_text:
+				category = str(id_v)
 	open_category(category)
 	for btn_v: Variant in _cards.keys():
 		if str((_cards[btn_v] as Dictionary)["label"]) == label_text and not (btn_v as Button).disabled:
@@ -122,8 +160,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
 	if key == null or not key.pressed or key.echo or not visible or _category_buttons.is_empty():
 		return
-	var index: int = int(key.keycode) - int(KEY_1)
-	if index >= 0 and index < CATEGORIES.size():
+	if key.keycode == KEY_X:
+		open_category("bulldoze")
+		return
+	var index: int = 9 if key.keycode == KEY_0 else int(key.keycode) - int(KEY_1)
+	if index >= 0 and index < 10:
 		open_category(str(CATEGORIES[index]["id"]))
 
 
@@ -142,8 +183,9 @@ func _build_ui() -> void:
 	_tray = PanelContainer.new()
 	_tray.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	root_box.add_child(_tray)
-	_tray_row = HBoxContainer.new()
-	_tray_row.add_theme_constant_override("separation", 8)
+	_tray_row = GridContainer.new()
+	_tray_row.add_theme_constant_override("h_separation", 8)
+	_tray_row.add_theme_constant_override("v_separation", 8)
 	_tray.add_child(_tray_row)
 
 	var bar: PanelContainer = PanelContainer.new()
@@ -184,6 +226,8 @@ func _fill_tray(items: Array) -> void:
 		(btn_v as Button).queue_free()
 	_cards.clear()
 	_tray.visible = not items.is_empty()
+	# Two even rows once there are more cards than fit next to each other.
+	_tray_row.columns = maxi(1, items.size()) if items.size() <= CARDS_PER_ROW else ceili(float(items.size()) / 2.0)
 	for item: Dictionary in items:
 		var btn: Button = Button.new()
 		btn.toggle_mode = true
@@ -227,7 +271,8 @@ func _select_card(btn: Button) -> void:
 		_set_mode(ToolState.Mode.ZONE)
 	else:
 		state.service_id = str(item["service"])
-		_set_mode(ToolState.Mode.SERVICE if _open_category == "services" else ToolState.Mode.UTILITY)
+		var world: SimWorld = _tool_controller.sim_world
+		_set_mode(ToolState.Mode.UTILITY if world != null and world.utilities.has_def(state.service_id) else ToolState.Mode.SERVICE)
 
 
 func _set_mode(mode: ToolState.Mode) -> void:
@@ -299,7 +344,7 @@ func _lock_reason(item: Dictionary) -> String:
 			return ""
 		key = ["", "zone_low", "zone_medium", "zone_high"][Zones.density_of(int(item["zone"]))]
 	elif world.milestones.is_unlocked(key):
-		return ""
+		return world.special_building_problem(key)
 	for m: Dictionary in world.milestones.milestones:
 		if (m.get("unlocks", []) as Array).has(key):
 			return "Opens at %s people" % UiTheme.number(int(m["population"]))
