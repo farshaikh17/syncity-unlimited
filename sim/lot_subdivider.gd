@@ -41,8 +41,7 @@ func update_region(changed_rect: Rect2i, zone_layer: GridLayer, road_graph: Road
 	var removed_buildings: Array[int] = []
 
 	# Validate existing lots and clear empty lots in scan_rect so they pack cleanly.
-	for lid_v: Variant in lots.keys():
-		var lid: int = int(lid_v)
+	for lid: int in _lots_near(scan_rect):
 		var lot: Dictionary = lots[lid] as Dictionary
 		var lot_rect: Rect2i = Rect2i(lot["origin"] as Vector2i, lot["size"] as Vector2i)
 		var still_valid: bool = _is_lot_tiles_valid(lot_rect, int(lot["zone_type"]), zone_layer, road_graph, terrain) and lot_touches_road(lot, road_graph)
@@ -52,6 +51,8 @@ func update_region(changed_rect: Rect2i, zone_layer: GridLayer, road_graph: Road
 			if bid >= 0:
 				removed_buildings.append(bid)
 			_erase_lot(lid)
+		elif not road_graph.has_road(lot["road_tile"] as Vector2i):
+			_face_another_road(lot, lot_rect, road_graph)
 
 	# Greedily subdivide unassigned tiles adjacent to roads into 1x1..4x4 lots.
 	for y: int in range(scan_rect.position.y, scan_rect.end.y):
@@ -70,6 +71,30 @@ func update_region(changed_rect: Rect2i, zone_layer: GridLayer, road_graph: Road
 				_create_lot(best_rect, z_type, t + road_dir, road_dir)
 
 	return removed_buildings
+
+
+func _lots_near(rect: Rect2i) -> Array[int]:
+	var seen: Dictionary = {}
+	for y: int in range(rect.position.y, rect.end.y):
+		for x: int in range(rect.position.x, rect.end.x):
+			var lid: int = tile_to_lot[y * width + x]
+			if lid >= 0:
+				seen[lid] = true
+	var out: Array[int] = []
+	out.assign(seen.keys())
+	out.sort()
+	return out
+
+
+## The road this building used is gone but it still touches another one, so its people go in and out there.
+func _face_another_road(lot: Dictionary, rect: Rect2i, road_graph: RoadGraph) -> void:
+	for y: int in range(rect.position.y, rect.end.y):
+		for x: int in range(rect.position.x, rect.end.x):
+			var dir: Vector2i = _adjacent_road_dir(Vector2i(x, y), road_graph)
+			if dir != Vector2i.ZERO:
+				lot["road_tile"] = Vector2i(x, y) + dir
+				lot["facing"] = dir
+				return
 
 
 func _adjacent_road_dir(t: Vector2i, road_graph: RoadGraph) -> Vector2i:

@@ -1,0 +1,49 @@
+{
+ "garbage": {
+  "per_resident": 0.011,
+  "per_job_c": 0.012,
+  "per_job_i": 0.03,
+  "free_until_population": 500,
+  "pile_full_months": 6.0,
+  "value_penalty": 45.0
+ },
+ "education": {
+  "local_weight": 50.0,
+  "high_weight": 30.0,
+  "college_weight": 20.0,
+  "high_share": 0.09,
+  "college_share": 0.05,
+  "monthly_change": 1.2,
+  "start": 25.0
+ },
+ "health": {
+  "local_weight": 65.0,
+  "hospital_weight": 25.0,
+  "hospital_share": 0.1,
+  "base": 15.0,
+  "air_penalty": 0.35,
+  "water_penalty": 30.0,
+  "garbage_penalty": 15.0,
+  "monthly_change": 2.0,
+  "start": 50.0
+ },
+ "fires": {
+  "per_1000_buildings_month": 3.2,
+  "industry_factor": 2.5,
+  "days_to_burn": 14,
+  "spread_chance": 0.35,
+  "min_buildings": 25,
+  "response_at_coverage": 40.0
+ },
+ "water_pollution": {
+  "industry_medium": 7.0,
+  "industry_high": 16.0,
+  "landfill": 10.0,
+  "decay": 0.12,
+  "sewage_per_1000": 0.8
+ },
+ "rating": {
+  "start": 55.0,
+  "monthly_change": 3.0
+ }
+}

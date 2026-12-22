@@ -86,7 +86,7 @@ func place_utility(tile: Vector2i, def_id: String, world: SimWorld) -> int:
 		for x: int in range(tile.x, tile.x + sz.x):
 			if world.terrain.is_water_tile(x, y) or world.road_graph.has_road(Vector2i(x, y)):
 				return -1
-			if world.tile_to_building[y * width + x] >= 0 or tile_to_utility[y * width + x] >= 0:
+			if world.tile_to_building[y * width + x] >= 0 or tile_to_utility[y * width + x] >= 0 or world.services.tile_to_service[y * width + x] >= 0:
 				return -1
 			for dy: int in range(-2, 3):
 				for dx: int in range(-2, 3):
@@ -108,6 +108,7 @@ func place_utility(tile: Vector2i, def_id: String, world: SimWorld) -> int:
 		"capacity": int(def.get("capacity", 0)),
 		"upkeep": int(def.get("upkeep", 0)),
 		"pollution": float(def.get("pollution", 0.0)),
+		"built_month": world.month_count,
 	}
 	for y: int in range(tile.y, tile.y + sz.y):
 		for x: int in range(tile.x, tile.x + sz.x):
@@ -139,15 +140,62 @@ func remove_rect(rect: Rect2i) -> bool:
 
 ## City-wide supply and use, for warnings and the status panel: {"supply": int, "use": int}.
 func get_balance(world: SimWorld, source_kind: String) -> Dictionary:
-	var supply: int = 0
+	var supply: int = _city_supply(world, source_kind)
 	var use: int = 0
-	for u_v: Variant in utility_buildings.values():
-		if str((u_v as Dictionary)["kind"]) == source_kind:
-			supply += int((u_v as Dictionary)["capacity"])
 	var use_key: String = "power_use" if source_kind == "power_plant" else "water_use"
 	for b_v: Variant in world.buildings.values():
 		use += int((b_v as Dictionary).get(use_key, 0))
+	use = ceili(float(use) * world.policies.factor("power" if source_kind == "power_plant" else "water"))
 	return {"supply": supply, "use": use}
+
+
+## What one plant makes now. Old plants wear out, and money below the full budget means less maintenance.
+func plant_output(u: Dictionary, world: SimWorld) -> int:
+	var department: String = "power" if str(u["kind"]) == "power_plant" else "water"
+	var level: float = world.budget.get_funding(department)
+	var share: float = lerpf(1.0, 1.08, (level - 1.0) / 0.2) if level >= 1.0 else lerpf(0.6, 1.0, (level - 0.5) / 0.5)
+	return roundi(float(int(u["capacity"])) * share * wear(u, world.month_count))
+
+
+## 1.0 until the end of its life, then falling to 0.5 over ten years.
+func wear(u: Dictionary, month: int) -> float:
+	var life: int = int(get_def(str(u["def_id"])).get("life_years", 0)) * 12
+	if life <= 0:
+		return 1.0
+	var over: float = float(month - int(u.get("built_month", 0)) - life)
+	return clampf(1.0 - over / 240.0, 0.5, 1.0)
+
+
+func _city_supply(world: SimWorld, source_kind: String) -> int:
+	var supply: int = 0
+	for u_v: Variant in utility_buildings.values():
+		if str((u_v as Dictionary)["kind"]) == source_kind:
+			supply += plant_output(u_v as Dictionary, world)
+	var what: String = "power" if source_kind == "power_plant" else "water"
+	return maxi(0, supply + world.neighbours.units("buy_" + what) - world.neighbours.units("sell_" + what))
+
+
+func upkeep_for(department: String) -> int:
+	var total: int = 0
+	for u_v: Variant in utility_buildings.values():
+		var is_power: bool = str((u_v as Dictionary)["kind"]) == "power_plant"
+		if is_power == (department == "power"):
+			total += int((u_v as Dictionary).get("upkeep", 0))
+	return total
+
+
+func sum_field(field: String) -> float:
+	var total: float = 0.0
+	for u_v: Variant in utility_buildings.values():
+		total += float(get_def(str((u_v as Dictionary)["def_id"])).get(field, 0.0))
+	return total
+
+
+func sum_flag(field: String) -> float:
+	var total: float = 0.0
+	for u_v: Variant in utility_buildings.values():
+		total += 1.0 if bool(get_def(str((u_v as Dictionary)["def_id"])).get(field, false)) else 0.0
+	return total
 
 
 func total_upkeep() -> int:
@@ -188,14 +236,16 @@ func step_if_dirty(world: SimWorld) -> bool:
 
 func _solve_network(world: SimWorld, source_kind: String, conduit: GridLayer, out_layer: GridLayer, bld_flag: String, bld_demand_key: String) -> void:
 	out_layer.fill(0.0)
-	var total_capacity: int = 0
+	var what: String = "power" if source_kind == "power_plant" else "water"
+	var total_capacity: int = floori(float(_city_supply(world, source_kind)) / world.policies.factor(what))
 	var sources: Array[Dictionary] = []
 	for u_v: Variant in utility_buildings.values():
 		var u: Dictionary = u_v as Dictionary
 		if str(u["kind"]) == source_kind:
-			total_capacity += int(u["capacity"])
 			sources.append(u)
-	if sources.is_empty():
+	# Bought power and water arrives along the road at the map edge.
+	var gates: PackedInt32Array = world.neighbours.gate_tiles(world) if world.neighbours.count("buy_" + what) > 0 else PackedInt32Array()
+	if sources.is_empty() and gates.is_empty():
 		for bid_v: Variant in world.buildings.keys():
 			(world.buildings[bid_v] as Dictionary)[bld_flag] = false
 		return
@@ -223,6 +273,12 @@ func _solve_network(world: SimWorld, source_kind: String, conduit: GridLayer, ou
 					out_b[idx] = 1
 					queue[tail] = idx
 					tail += 1
+	for idx: int in gates:
+		if dist[idx] < 0:
+			dist[idx] = 0
+			out_b[idx] = 1
+			queue[tail] = idx
+			tail += 1
 
 	var head: int = 0
 	var w_max: int = width - 1

@@ -12,6 +12,7 @@ signal zones_changed(rect: Rect2i)
 signal utilities_changed()
 signal services_changed()
 signal traffic_updated()
+signal rules_changed()
 signal action_failed(reason: String)
 
 const DAY_PARTS: int = 4
@@ -39,6 +40,11 @@ var services: ServicesSystem
 var traffic: TrafficSystem
 var budget: BudgetSystem
 var milestones: MilestonesSystem
+var policies: PolicySystem
+var neighbours: NeighbourSystem
+var civics: CivicsSystem
+var fires: FireSystem
+var history: CityHistory
 var buildings: Dictionary = {} # int building_id -> Dictionary
 var tile_to_building: PackedInt32Array = PackedInt32Array()
 var _next_building_id: int = 1
@@ -98,6 +104,13 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	demand_model = DemandModel.new(float(econ_cfg.get("default_tax_rate", 9)))
 	budget = BudgetSystem.new()
 	milestones = MilestonesSystem.new()
+	policies = PolicySystem.new()
+	neighbours = NeighbourSystem.new()
+	neighbours.setup(p_seed)
+	civics = CivicsSystem.new(width, height)
+	fires = FireSystem.new()
+	fires.setup(p_seed)
+	history = CityHistory.new()
 	demand_model.recompute(buildings, tuning)
 
 	zone_layer = GridLayer.new(width, height, GridLayer.DataType.BYTE, float(Zones.Type.NONE))
@@ -122,6 +135,10 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.BULLDOZE, _handle_bulldoze)
 	command_bus.register_handler(CommandBus.CommandType.PLACE_SERVICE, _handle_place_service)
 	command_bus.register_handler(CommandBus.CommandType.SET_TAX, _handle_set_tax)
+	command_bus.register_handler(CommandBus.CommandType.SET_POLICY, _handle_set_policy)
+	command_bus.register_handler(CommandBus.CommandType.SET_FUNDING, _handle_set_funding)
+	command_bus.register_handler(CommandBus.CommandType.TAKE_LOAN, _handle_take_loan)
+	command_bus.register_handler(CommandBus.CommandType.SET_DEAL, _handle_set_deal)
 
 
 func tick(steps: int = 1) -> void:
@@ -151,6 +168,7 @@ func advance_part() -> bool:
 			month_count += 1
 			_step_monthly()
 			month_passed.emit(month_count, tick_count)
+	fires.step_day(self)
 	tick_passed.emit(tick_count)
 	return true
 
@@ -190,6 +208,8 @@ func state_hash() -> String:
 	ctx.update(var_to_bytes(demand_model.tax_rates))
 	ctx.update(PackedInt64Array([budget.last_net, budget.months_in_bankruptcy]).to_byte_array())
 	ctx.update(var_to_bytes(milestones.unlocked_milestones))
+	ctx.update(var_to_bytes([policies.active, budget.funding, budget.loans, neighbours.deals, fires.burning, fires.fires_total]))
+	ctx.update(PackedFloat32Array([civics.education, civics.health, civics.rating, civics.garbage_pile]).to_byte_array())
 	return ctx.finish().hex_encode()
 
 
@@ -223,6 +243,8 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 	match offset:
 		19:
 			_poll_coarse = PollutionSystem.begin_step(self)
+			civics.step_month(self)
+			_update_demand_mods()
 		18:
 			_run_part(0, h3_1, part, _add_traffic_pollution)
 			return true
@@ -283,8 +305,7 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			GrowthSystem.grow_month(self)
 		0:
 			month_count += 1
-			budget.step_month(self)
-			milestones.evaluate(demand_model.pop_total)
+			_close_month()
 			month_passed.emit(month_count, tick_count)
 		_:
 			if utilities.step_if_dirty(self):
@@ -342,9 +363,67 @@ func _step_monthly() -> void:
 	LandValueSystem.step_month(self)
 	CrimeSystem.step_month(self)
 	DesirabilitySystem.step_month(self)
+	civics.step_month(self)
+	_update_demand_mods()
 	GrowthSystem.step_month(self)
+	_close_month()
+
+
+func _close_month() -> void:
 	budget.step_month(self)
 	milestones.evaluate(demand_model.pop_total)
+	history.record(self)
+
+
+## Popularity, rules, landmarks and neighbours change how many people and companies want to come.
+func _update_demand_mods() -> void:
+	demand_model.education = civics.education
+	demand_model.trade_routes = neighbours.connected.size()
+	demand_model.mod_r = policies.factor("demand_r") * lerpf(0.6, 1.25, clampf(civics.rating / 100.0, 0.0, 1.0)) * 1.08
+	demand_model.mod_c = policies.factor("demand_c") + services.sum_bonus("demand_c")
+	demand_model.mod_i = policies.factor("demand_i")
+
+
+func _handle_set_policy(payload: Dictionary) -> bool:
+	var id: String = str(payload.get("id", ""))
+	var on: bool = bool(payload.get("on", false))
+	var def: Dictionary = policies.get_def(id)
+	if on and demand_model.pop_total < int(def.get("population", 0)) and milestones.enforce_unlocks:
+		return _fail_action("%s opens at %d people" % [str(def.get("name", "")), int(def["population"])])
+	if not policies.set_active(id, on):
+		return false
+	utilities.dirty = true
+	_update_demand_mods()
+	demand_model.recompute(buildings, tuning)
+	rules_changed.emit()
+	return true
+
+
+func _handle_set_funding(payload: Dictionary) -> bool:
+	if not budget.set_funding(str(payload.get("department", "")), float(payload.get("level", 1.0))):
+		return false
+	services.dirty = true
+	utilities.dirty = true
+	rules_changed.emit()
+	return true
+
+
+func _handle_take_loan(payload: Dictionary) -> bool:
+	if not budget.take_loan(self, int(payload.get("amount", 0))):
+		return _fail_action("The bank won't lend you more")
+	rules_changed.emit()
+	return true
+
+
+func _handle_set_deal(payload: Dictionary) -> bool:
+	if neighbours.connected.is_empty():
+		return _fail_action("Build a road to the edge of the map first")
+	if not neighbours.set_deal(str(payload.get("kind", "")), int(payload.get("count", 0))):
+		return false
+	utilities.recompute(self)
+	utilities_changed.emit()
+	rules_changed.emit()
+	return true
 
 
 func _handle_set_tax(payload: Dictionary) -> bool:
@@ -410,6 +489,7 @@ func _handle_place_road(payload: Dictionary) -> bool:
 	var road_rect: Rect2i = TilePicking.rect_between(changed[0], changed[changed.size() - 1], Rect2i(0, 0, width, height))
 	_refresh_lots_in_rect(road_rect)
 	services.recompute(self)
+	neighbours.refresh_connections(self)
 	utilities.recompute(self)
 	road_tiles_changed.emit(changed)
 	utilities_changed.emit()
@@ -447,6 +527,7 @@ func _handle_place_service(payload: Dictionary) -> bool:
 		if cost < 0:
 			return false
 		funds -= cost
+		_clear_lots_under(tile, utilities.get_def(service_id))
 		utilities.recompute(self)
 		utilities_changed.emit()
 		return true
@@ -455,10 +536,21 @@ func _handle_place_service(payload: Dictionary) -> bool:
 		if cost < 0:
 			return false
 		funds -= cost
+		_clear_lots_under(tile, services.get_def(service_id))
 		services.recompute(self)
 		services_changed.emit()
 		return true
 	return false
+
+
+## The zone under a new public building is gone, so its lots have to go too, or a house could grow through it.
+func _clear_lots_under(tile: Vector2i, def: Dictionary) -> void:
+	if str(def.get("kind", "")) in ["power_line", "water_pipe"]:
+		return
+	var sz: Array = def.get("size", [1, 1]) as Array
+	var area: Rect2i = Rect2i(tile, Vector2i(int(sz[0]), int(sz[1])))
+	_refresh_lots_in_rect(area)
+	zones_changed.emit(area)
 
 
 ## Why a plant, pipe or service building can't go on this tile, in words for the player. Empty when it can.
@@ -473,6 +565,11 @@ func get_placement_problem(def_id: String, tile: Vector2i) -> String:
 	var cost: int = int(def.get("cost", 0))
 	if funds < cost:
 		return "Not enough funds (need $%d, have $%d)" % [cost, funds]
+	if bool(def.get("once", false)):
+		if services.count_built(def_id) > 0:
+			return "You already have the %s" % def_name
+		if milestones.enforce_unlocks and civics.rating < float(def.get("rating", 0)):
+			return "People must like you more first (%d of %d)" % [roundi(civics.rating), int(def["rating"])]
 	var sz_arr: Array = def.get("size", [1, 1]) as Array
 	var area: Rect2i = Rect2i(tile, Vector2i(int(sz_arr[0]), int(sz_arr[1])))
 	if not Rect2i(0, 0, width, height).encloses(area):
@@ -512,6 +609,8 @@ func _handle_bulldoze(payload: Dictionary) -> bool:
 	var removed_srv: bool = services.remove_rect(rect)
 	if zoned_ok or not removed_roads.is_empty():
 		_refresh_lots_in_rect(rect)
+	if not removed_roads.is_empty():
+		neighbours.refresh_connections(self)
 	if zoned_ok or removed_util or not removed_roads.is_empty():
 		utilities.recompute(self)
 		utilities_changed.emit()

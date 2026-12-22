@@ -12,6 +12,10 @@ static func step_rows(world: SimWorld, y_start: int, y_end: int) -> void:
 	var off_r: float = float(d_cfg.get("base_offset_r", 40.0))
 	var off_c: float = float(d_cfg.get("base_offset_c", 45.0))
 
+	var rubbish: float = world.civics.garbage_stress * float(world.civics.get_part("garbage").get("value_penalty", 45.0))
+	off_r -= rubbish
+	off_c -= rubbish * 0.6
+
 	var lv: PackedFloat32Array = world.land_value_layer.raw_floats()
 	var pol: PackedFloat32Array = world.pollution_air_layer.raw_floats()
 	var crm: PackedFloat32Array = world.crime_layer.raw_floats()
