@@ -5,12 +5,17 @@ extends Node3D
 var terrain: TerrainMap
 var _chunk_meshes: Dictionary = {}
 var _terrain_material: ShaderMaterial
+var _water_material: ShaderMaterial
 var _water_plane: MeshInstance3D
 var _horizon_skirt: MeshInstance3D
 
 
 func get_terrain_material() -> ShaderMaterial:
 	return _terrain_material
+
+
+func get_water_material() -> ShaderMaterial:
+	return _water_material
 
 
 func build(p_terrain: TerrainMap) -> void:
@@ -167,10 +172,15 @@ func _build_horizon_skirt() -> void:
 			p1_in.y = h1
 			var is_w0: bool = h0 < terrain.sea_level
 			var is_w1: bool = h1 < terrain.sea_level
-			p0_mid.y = terrain.sea_level - 1.5 if is_w0 else maxf(2.0, h0 + sin(p0_mid.x * 0.004) * 16.0 + 10.0)
-			p1_mid.y = terrain.sea_level - 1.5 if is_w1 else maxf(2.0, h1 + sin(p1_mid.x * 0.004) * 16.0 + 10.0)
-			p0_out.y = terrain.sea_level - 2.0 if is_w0 else 28.0 + sin(p0_out.z * 0.003) * 24.0
-			p1_out.y = terrain.sea_level - 2.0 if is_w1 else 28.0 + sin(p1_out.z * 0.003) * 24.0
+			# Smooth continuous world-space height function (zero diagonal corner creases).
+			var h0m: float = 4.5 + sin(p0_mid.x * 0.0028) * 10.0 + cos(p0_mid.z * 0.0031) * 9.0
+			var h1m: float = 4.5 + sin(p1_mid.x * 0.0028) * 10.0 + cos(p1_mid.z * 0.0031) * 9.0
+			var h0o: float = 16.0 + sin(p0_out.x * 0.0019) * 18.0 + cos(p0_out.z * 0.0021) * 16.0
+			var h1o: float = 16.0 + sin(p1_out.x * 0.0019) * 18.0 + cos(p1_out.z * 0.0021) * 16.0
+			p0_mid.y = terrain.sea_level - 2.5 if is_w0 else maxf(3.2, h0m)
+			p1_mid.y = terrain.sea_level - 2.5 if is_w1 else maxf(3.2, h1m)
+			p0_out.y = terrain.sea_level - 4.0 if is_w0 else maxf(6.0, h0o)
+			p1_out.y = terrain.sea_level - 4.0 if is_w1 else maxf(6.0, h1o)
 			var c0: Color = col_water if is_w0 else col_near
 			var c1: Color = col_water if is_w1 else col_near
 			var cf0: Color = col_water if is_w0 else col_far
@@ -214,16 +224,24 @@ func _build_water_plane() -> void:
 	var plane: PlaneMesh = PlaneMesh.new()
 	plane.size = Vector2(total_w + 14000.0, total_h + 14000.0)
 
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.albedo_color = Color(0.11, 0.30, 0.44, 0.86)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.roughness = 0.28
-	mat.metallic = 0.05
-	mat.metallic_specular = 0.35
+	var w_shader: Shader = load("res://game/shaders/water.gdshader") as Shader
+	_water_material = ShaderMaterial.new()
+	_water_material.shader = w_shader
+	_water_material.set_shader_parameter("sea_level", terrain.sea_level)
+	_water_material.set_shader_parameter("map_world_size", Vector2(total_w, total_h))
+
+	# Upload seabed heightmap texture so shoreline foam & depth transparency work cheaply on any GPU.
+	var hw: int = terrain.width + 1
+	var hh: int = terrain.height + 1
+	var img: Image = Image.create_from_data(hw, hh, false, Image.FORMAT_RF, terrain.heights.to_byte_array())
+	var h_tex: ImageTexture = ImageTexture.create_from_image(img)
+	_water_material.set_shader_parameter("height_tex", h_tex)
+	_water_material.set_shader_parameter("has_height_tex", 1.0)
 
 	_water_plane = MeshInstance3D.new()
 	_water_plane.name = "WaterPlane"
 	_water_plane.mesh = plane
-	_water_plane.material_override = mat
+	_water_plane.material_override = _water_material
 	_water_plane.position = Vector3(total_w * 0.5, terrain.sea_level, total_h * 0.5)
+	_water_plane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_water_plane)

@@ -19,6 +19,7 @@
 [ext_resource type="Script" path="res://game/problem_icons.gd" id="17_probs"]
 [ext_resource type="Script" path="res://game/day_night.gd" id="18_daynight"]
 [ext_resource type="Script" path="res://ui/main_menu.gd" id="19_menu"]
+[ext_resource type="Script" path="res://game/nature_view.gd" id="20_nature"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 
@@ -42,6 +43,9 @@ shadow_enabled = true
 
 [node name="MapView" type="Node3D" parent="."]
 script = ExtResource("2_mapview")
+
+[node name="NatureView" type="Node3D" parent="."]
+script = ExtResource("20_nature")
 
 [node name="RoadMeshBuilder" type="Node3D" parent="."]
 script = ExtResource("6_roads")

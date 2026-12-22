@@ -6,6 +6,7 @@ const AUTOSAVE_PATH: String = "user://autosave.json"
 
 var sim_world: SimWorld
 @onready var map_view: MapView = $MapView
+@onready var nature_view: NatureView = $NatureView
 @onready var road_mesh_builder: RoadMeshBuilder = $RoadMeshBuilder
 @onready var zone_overlay: ZoneOverlay = $ZoneOverlay
 @onready var building_view: BuildingView = $BuildingView
@@ -62,6 +63,8 @@ func bind_world(p_world: SimWorld) -> void:
 			SaveLoad.save_to_file(sim_world, AUTOSAVE_PATH)
 	)
 	map_view.build(sim_world.terrain)
+	if nature_view != null:
+		nature_view.setup(sim_world)
 	road_mesh_builder.setup(sim_world)
 	road_mesh_builder.rebuild_all()
 	zone_overlay.setup(sim_world)
@@ -75,6 +78,7 @@ func bind_world(p_world: SimWorld) -> void:
 	problem_icons.setup(sim_world)
 	day_night.setup(sim_world, world_env, sun_light, camera_rig)
 	day_night.register_terrain_material(map_view.get_terrain_material())
+	day_night.register_water_material(map_view.get_water_material())
 	_apply_settings(settings)
 	var cam_cfg: Dictionary = sim_world.tuning.get("camera", {}) as Dictionary
 	var world_w: float = float(sim_world.width) * sim_world.terrain.tile_size
