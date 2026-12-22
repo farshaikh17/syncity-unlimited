@@ -37,6 +37,9 @@ var guide: GuidePanel
 var notices: Notices
 var tool_hint: ToolHint
 var sfx: Sfx
+var sound_bank: SoundBank
+var ambience: Ambience
+var music: MusicPlayer
 var _sim_speed: int = 1
 ## Days that are due, including the part of the current day that has already run.
 var _days_due: float = 0.0
@@ -63,8 +66,10 @@ func _ready() -> void:
 	tool_hint = ToolHint.new()
 	tool_hint.name = "ToolHint"
 	add_child(tool_hint)
+	AudioMixer.ensure_buses()
 	sfx = Sfx.new()
 	add_child(sfx)
+	_start_audio()
 	_connect_ui()
 
 	var last: SimWorld = _load_last_city()
@@ -72,6 +77,23 @@ func _ready() -> void:
 	_is_players_city = last != null
 	camera_rig.idle_spin = 0.025
 	main_menu.show_start(last != null)
+
+
+## The sounds are made in a background thread, so the game opens at once and street sounds and music fade in a little later.
+func _start_audio() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	sound_bank = SoundBank.new()
+	sound_bank.start()
+	ambience = Ambience.new()
+	ambience.name = "Ambience"
+	add_child(ambience)
+	ambience.setup(sim_world, camera_rig, day_night, sound_bank)
+	music = MusicPlayer.new()
+	music.name = "Music"
+	add_child(music)
+	music.setup(sound_bank)
+	music.track_started.connect(func(title: String) -> void: top_bar.show_status("Now playing: " + title))
 
 
 func _connect_ui() -> void:
@@ -165,6 +187,8 @@ func _quit_game() -> void:
 	if _is_players_city:
 		save_city()
 	SaveLoad.wait_for_write()
+	if sound_bank != null:
+		sound_bank.finish()
 	get_tree().quit()
 
 
@@ -215,6 +239,8 @@ func bind_world(p_world: SimWorld) -> void:
 		add_child(fire_view)
 	fire_view.setup(sim_world)
 	info_view_overlay.setup(sim_world)
+	if ambience != null:
+		ambience.set_world(sim_world)
 	info_view_bar.setup(info_view_overlay)
 	building_info_panel.setup(sim_world, tool_controller)
 	problem_icons.setup(sim_world)
@@ -260,6 +286,9 @@ func _apply_settings(s: GameSettings) -> void:
 	graphics.apply(s)
 	camera_rig.edge_pan_enabled = s.edge_pan
 	sfx.enabled = s.sound
+	AudioMixer.apply(s)
+	if music != null:
+		music.enabled = s.music_on and s.sound
 	var is_full: bool = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 	if s.fullscreen != is_full:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if s.fullscreen else DisplayServer.WINDOW_MODE_MAXIMIZED)

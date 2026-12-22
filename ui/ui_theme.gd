@@ -42,6 +42,12 @@ static func get_theme() -> Theme:
 	_theme.set_color("font_pressed_color", "CheckBox", TEXT)
 	_theme.set_stylebox("normal", "LineEdit", box(Color(0.05, 0.07, 0.09, 1.0), 7, 8))
 	_theme.set_stylebox("focus", "LineEdit", outline(ACCENT, 7))
+	var track: StyleBoxFlat = box(Color(0.03, 0.05, 0.07, 1.0), 3, 0)
+	track.content_margin_top = 3.0
+	track.content_margin_bottom = 3.0
+	_theme.set_stylebox("slider", "HSlider", track)
+	_theme.set_stylebox("grabber_area", "HSlider", box(ACCENT, 3, 0))
+	_theme.set_stylebox("grabber_area_highlight", "HSlider", box(ACCENT.lightened(0.2), 3, 0))
 	_theme.set_color("font_color", "Label", TEXT)
 	_theme.set_stylebox("panel", "TooltipPanel", box(Color(0.05, 0.07, 0.09, 0.97), 6, 8))
 	return _theme

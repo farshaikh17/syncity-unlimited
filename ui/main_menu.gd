@@ -219,7 +219,17 @@ func _build_load_page() -> void:
 
 func _build_settings_page() -> void:
 	_body.add_child(UiTheme.label("Settings", 28))
-	_gap(6)
+	# The options can be taller than a small screen, so they scroll and the Back button stays in view.
+	var page_body: VBoxContainer = _body
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(0, clampf(get_viewport().get_visible_rect().size.y - 190.0, 240.0, 760.0))
+	page_body.add_child(scroll)
+	var inner: VBoxContainer = VBoxContainer.new()
+	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inner.add_theme_constant_override("separation", 6)
+	scroll.add_child(inner)
+	_body = inner
 	_body.add_child(UiTheme.label("Picture quality. Low is the fastest", 14, UiTheme.MUTED))
 	var quality: OptionButton = _options(["Low", "Medium", "High", "Ultra"], int(settings.quality_preset))
 	quality.item_selected.connect(func(idx: int) -> void:
@@ -234,8 +244,14 @@ func _build_settings_page() -> void:
 		_commit_settings())
 	_check("Move the camera when the mouse touches the screen edge", settings.edge_pan, func(on: bool) -> void: settings.edge_pan = on)
 	_check("Sounds", settings.sound, func(on: bool) -> void: settings.sound = on)
+	_check("Music", settings.music_on, func(on: bool) -> void: settings.music_on = on)
+	_slider("Overall", settings.master_volume, func(v: float) -> void: settings.master_volume = v)
+	_slider("Music", settings.music_volume, func(v: float) -> void: settings.music_volume = v)
+	_slider("Street sounds", settings.ambience_volume, func(v: float) -> void: settings.ambience_volume = v)
+	_slider("Effects", settings.effects_volume, func(v: float) -> void: settings.effects_volume = v)
 	_check("Full screen", settings.fullscreen, func(on: bool) -> void: settings.fullscreen = on)
 	_check("Show the guide in new cities", settings.show_guide, func(on: bool) -> void: settings.show_guide = on)
+	_body = page_body
 	_gap(6)
 	_big_button("Back", func() -> void: _open("home"))
 
@@ -291,6 +307,27 @@ func _options(labels: Array[String], selected: int) -> OptionButton:
 	o.selected = selected
 	_body.add_child(o)
 	return o
+
+
+func _slider(text: String, value: float, change: Callable) -> void:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	_body.add_child(row)
+	var name_label: Label = UiTheme.label(text, 14, UiTheme.MUTED)
+	name_label.custom_minimum_size = Vector2(130, 0)
+	row.add_child(name_label)
+	var sl: HSlider = HSlider.new()
+	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sl.min_value = 0.0
+	sl.max_value = 1.0
+	sl.step = 0.05
+	sl.value = value
+	sl.custom_minimum_size = Vector2(0, 22)
+	sl.value_changed.connect(func(v: float) -> void:
+		change.call(v)
+		_commit_settings())
+	row.add_child(sl)
 
 
 func _check(text: String, on: bool, change: Callable) -> void:
