@@ -12,6 +12,9 @@ const TRACKS: Array[Dictionary] = [
 	{"name": "Long Way Home", "root": 59, "chords": [0, 5, 7, 5], "minor": false, "bpm": 76, "pluck": 0.6},
 ]
 
+## Raise this whenever the music changes, so old cached tracks are made again.
+const VERSION: int = 1
+
 const MAJOR_SCALE: Array[int] = [0, 2, 4, 7, 9, 12, 14, 16]
 const MINOR_SCALE: Array[int] = [0, 3, 5, 7, 10, 12, 15, 17]
 
