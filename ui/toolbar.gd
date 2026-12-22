@@ -52,6 +52,10 @@ const ITEMS: Dictionary = {
 		{"label": "Workshops", "zone": Zones.Type.INDUSTRIAL_LOW, "text": "Jobs with a little smoke."},
 		{"label": "Factories", "zone": Zones.Type.INDUSTRIAL_MEDIUM, "text": "Many jobs, dirty air."},
 		{"label": "Heavy Industry", "zone": Zones.Type.INDUSTRIAL_HIGH, "text": "Most jobs. Needs cheap land."},
+		{"label": "Farm Estate", "service": "farm_estate", "text": "Grows crops. Build on fertile land."},
+		{"label": "Coal Mine", "service": "coal_mine", "text": "Digs coal. Build on a coal deposit."},
+		{"label": "Oil Well", "service": "oil_well", "text": "Pumps oil and gas. Build on an oil field."},
+		{"label": "Ore Mine", "service": "ore_mine", "text": "Digs ore to sell. Build on an ore deposit."},
 	],
 	"power": [
 		{"label": "Wind Turbine", "service": "wind_turbine", "text": "Clean, but small."},

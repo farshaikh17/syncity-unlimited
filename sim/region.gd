@@ -130,6 +130,26 @@ func trade_partners(plot_id: int) -> int:
 	return mini(n, 3)
 
 
+## What the ground of a plot holds, kind -> 0 (nothing) to 3 (very rich). Same numbers the city's own deposits are made from.
+func plot_richness(plot_id: int) -> Dictionary:
+	if plot_id < 0 or plot_id >= plots.size():
+		return {}
+	return ResourceSystem.richness_for_seed(int(plots[plot_id]["seed"]))
+
+
+## Price factors for selling resources: every neighbouring plot with none of a kind pays 8 percent more for it.
+func resource_demand(plot_id: int) -> Dictionary:
+	var out: Dictionary = {}
+	for k: String in ResourceSystem.STOCKS:
+		out[k] = 1.0
+	for nb: Dictionary in neighbours_of(plot_id):
+		var rich: Dictionary = plot_richness(int(nb["id"]))
+		for k: String in ResourceSystem.KINDS:
+			if int(rich.get(k, 0)) == 0:
+				out[k] = float(out[k]) + 0.08
+	return out
+
+
 func player_cities() -> int:
 	var n: int = 0
 	for p: Dictionary in plots:

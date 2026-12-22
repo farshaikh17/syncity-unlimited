@@ -47,6 +47,10 @@ var civics: CivicsSystem
 var specialisations: Specialisations = Specialisations.new()
 var fires: FireSystem
 var wide: WideWorld
+## Natural resources in the ground (coal, oil, ore, farmland): the same object as wide.resources.
+var deposits: ResourceSystem:
+	get:
+		return wide.resources
 var history: CityHistory
 var buildings: Dictionary = {} # int building_id -> Dictionary
 var tile_to_building: PackedInt32Array = PackedInt32Array()

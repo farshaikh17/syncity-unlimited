@@ -95,6 +95,8 @@ func place_utility(tile: Vector2i, def_id: String, world: SimWorld) -> int:
 
 	if bool(def.get("requires_water", false)) and not near_water:
 		return -1
+	if kind == "extractor" and not world.deposits.can_extract(def, tile, sz):
+		return -1
 
 	var uid: int = _next_uid
 	_next_uid += 1
@@ -187,6 +189,8 @@ func _city_supply(world: SimWorld, source_kind: String) -> int:
 func upkeep_for(department: String) -> int:
 	var total: int = 0
 	for u_v: Variant in utility_buildings.values():
+		if str((u_v as Dictionary)["kind"]) == "extractor":
+			continue # mines and farms pay their own way through the resource books
 		var is_power: bool = str((u_v as Dictionary)["kind"]) == "power_plant"
 		if is_power == (department == "power"):
 			total += int((u_v as Dictionary).get("upkeep", 0))
