@@ -32,6 +32,7 @@ func _init() -> void:
 	TestPerformance.run(_assert_true)
 	TestArtAssets.run(_assert_true)
 	TestAbandonmentRecovery.run(_assert_true)
+	TestNewPlayerClarity.run(_assert_true)
 
 	if _failures > 0:
 		printerr("FAILED: %d test(s) failed." % _failures)

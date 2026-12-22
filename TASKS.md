@@ -98,6 +98,6 @@ Acceptance: R zoned first, I zoned 4 months later -> after 12 months most houses
 Goal: split services recompute and traffic step across ticks (or WorkerThreadPool with deterministic apply) so no single tick spikes above 33 ms.
 Acceptance: 50k-pop benchmark asserts worst single tick < 33 ms and prints it.
 
-## T-025 New-player clarity (todo, owner: AG)
+## T-025 New-player clarity (in-review, owner: AG)
 Goal: no-power block hint + red zoned-lot overlay, missing toolbar buttons (R-Med, C-Med, C-High, I-Med, I-High, Gas, Wind, Water Tower), road placement failure reasons, scaled RCI bars, and "Next: <name> at <pop>" milestone label.
 Acceptance: UI/logic tests covering all five clarity fixes.

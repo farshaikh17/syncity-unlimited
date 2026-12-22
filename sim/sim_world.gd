@@ -12,6 +12,7 @@ signal zones_changed(rect: Rect2i)
 signal utilities_changed()
 signal services_changed()
 signal traffic_updated()
+signal action_failed(reason: String)
 
 var width: int
 var height: int
@@ -56,6 +57,7 @@ var water_bonus_layer: GridLayer
 var park_tiles: Array[Vector2i] = []
 var _poll_coarse: GridLayer
 var _lv_coarse: GridLayer
+var last_action_error: String = ""
 
 
 func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path: String = Tuning.DEFAULT_PATH) -> void:
@@ -287,22 +289,51 @@ func _handle_set_tax(payload: Dictionary) -> bool:
 	return true
 
 
+func count_unpowered_zoned_tiles() -> int:
+	var z_bytes: PackedByteArray = zone_layer.raw_bytes()
+	var p_bytes: PackedByteArray = utilities.power_layer.raw_bytes()
+	var count: int = 0
+	var total: int = width * height
+	for i: int in range(total):
+		if z_bytes[i] != 0 and p_bytes[i] == 0:
+			count += 1
+	return count
+
+
+func _fail_action(reason: String) -> bool:
+	last_action_error = reason
+	action_failed.emit(reason)
+	return false
+
+
 func _handle_place_road(payload: Dictionary) -> bool:
 	var start: Vector2i = payload.get("start", Vector2i(-1, -1)) as Vector2i
 	var end: Vector2i = payload.get("end", Vector2i(-1, -1)) as Vector2i
 	var road_type: String = str(payload.get("road_type", "street"))
 	if not milestones.is_unlocked(road_type):
-		return false
+		return _fail_action("Locked: reach the next milestone to unlock %s" % road_type.capitalize())
 	var line: Array[Vector2i] = TilePicking.axis_line_to_tiles(start, end, Rect2i(0, 0, width, height))
+	var invalid_reason: String = road_graph.validate_road_line(line, road_type, terrain)
+	if not invalid_reason.is_empty():
+		match invalid_reason:
+			"water":
+				return _fail_action("Cannot build road on water")
+			"slope":
+				return _fail_action("Cannot build road: terrain is too steep")
+			_:
+				return _fail_action("Cannot build road there")
 	var cost: int = road_graph.estimate_cost(line, road_type, terrain)
-	if cost < 0 or funds < cost:
-		return false
+	if cost < 0:
+		return _fail_action("Cannot build road there")
+	if funds < cost:
+		return _fail_action("Not enough funds (need $%d, have $%d)" % [cost, funds])
 	var res: Dictionary = road_graph.place_road_line(start, end, road_type, terrain)
 	if not bool(res.get("valid", false)):
-		return false
+		return _fail_action("Cannot build road there")
 	var changed: Array[Vector2i] = res.get("changed", []) as Array[Vector2i]
 	if changed.is_empty():
-		return false
+		return _fail_action("Road already exists there")
+	last_action_error = ""
 	funds -= int(res.get("cost", 0))
 	for t: Vector2i in changed:
 		if int(zone_layer.get_value(t.x, t.y)) != Zones.Type.NONE:

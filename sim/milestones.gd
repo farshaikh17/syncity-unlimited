@@ -77,9 +77,16 @@ func is_zone_unlocked(zone_type: int) -> bool:
 			return true
 
 
-func next_threshold(pop_total: int) -> int:
+func next_milestone(pop_total: int) -> Dictionary:
 	for m: Dictionary in milestones:
 		var req: int = int(m.get("population", 0))
 		if pop_total < req:
-			return req
-	return -1
+			return m
+	return {}
+
+
+func next_threshold(pop_total: int) -> int:
+	var nxt: Dictionary = next_milestone(pop_total)
+	if nxt.is_empty():
+		return -1
+	return int(nxt.get("population", -1))
