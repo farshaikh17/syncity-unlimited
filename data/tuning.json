@@ -107,16 +107,7 @@
     "unemployment_grace_months": 6,
     "redevelop_months": 6,
     "normal_unemployment": 0.08,
-    "stage_population": [
-      0,
-      0,
-      60,
-      200,
-      500,
-      1200,
-      3000,
-      8000
-    ]
+    "stage_population": [0, 0, 80, 300, 1200, 3500, 8000, 15000]
   },
   "traffic": {
     "max_commute_minutes": 60.0,
