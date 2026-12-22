@@ -96,8 +96,8 @@ static func _test_milestone_label_format(assert_fn: Callable) -> void:
 	var top_bar: TopBar = TopBar.new()
 	top_bar.setup(world)
 	assert_fn.call(top_bar.get_milestone_text() == "Next: Small Village at 150", "Milestone label reads Next target (%s)" % top_bar.get_milestone_text())
-	world.milestones.evaluate(1000)
-	world.demand_model.pop_total = 1000
+	world.milestones.evaluate(15000)
+	world.demand_model.pop_total = 15000
 	top_bar.refresh()
-	assert_fn.call(top_bar.get_milestone_text() == "Metro City (Max)", "Milestone label handles max rank (%s)" % top_bar.get_milestone_text())
+	assert_fn.call(top_bar.get_milestone_text() == "World City (Max)", "Milestone label handles max rank (%s)" % top_bar.get_milestone_text())
 	top_bar.free()

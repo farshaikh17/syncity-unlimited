@@ -4,6 +4,10 @@ extends RefCounted
 
 
 static func run(assert_fn: Callable) -> void:
+	_measure_year(build_big_city(), assert_fn)
+
+
+static func build_big_city() -> SimWorld:
 	var world: SimWorld = SimWorld.new(42, 256, 256)
 	world.milestones.unlock_all()
 	world.funds = 10000000
@@ -87,7 +91,10 @@ static func run(assert_fn: Callable) -> void:
 	world.utilities.recompute(world)
 	world.services.recompute(world)
 	world.demand_model.recompute(world.buildings, world.tuning)
+	return world
 
+
+static func _measure_year(world: SimWorld, assert_fn: Callable) -> void:
 	var max_month_ms: float = 0.0
 	var max_tick_ms: float = 0.0
 	var worst_tick_idx: int = 0

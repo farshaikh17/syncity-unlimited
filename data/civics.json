@@ -5,7 +5,7 @@
   "per_job_i": 0.03,
   "free_until_population": 500,
   "pile_full_months": 6.0,
-  "value_penalty": 45.0
+  "value_penalty": 20.0
  },
  "education": {
   "local_weight": 50.0,

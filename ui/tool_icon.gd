@@ -52,6 +52,21 @@ func _draw() -> void:
 			draw_colored_polygon(drop, tint)
 		"services":
 			_fill([9, 3, 15, 3, 15, 9, 21, 9, 21, 15, 15, 15, 15, 21, 9, 21, 9, 15, 3, 15, 3, 9, 9, 9])
+		"schools":
+			_fill([12, 4, 23, 9, 12, 14, 1, 9])
+			_fill([6, 13, 12, 16, 18, 13, 18, 18, 12, 21, 6, 18])
+			draw_line(Vector2(21, 10), Vector2(21, 17), tint, 1.6)
+		"parks":
+			draw_circle(Vector2(12, 9), 6.5, tint)
+			draw_circle(Vector2(7.5, 12), 4.5, tint)
+			draw_circle(Vector2(16.5, 12), 4.5, tint)
+			draw_rect(Rect2(10.8, 14, 2.4, 8), tint.darkened(0.25))
+		"rewards":
+			var star: PackedVector2Array = PackedVector2Array()
+			for i: int in range(10):
+				var a: float = -PI * 0.5 + float(i) * PI / 5.0
+				star.append(Vector2(12, 12.6) + Vector2(cos(a), sin(a)) * (10.5 if i % 2 == 0 else 4.6))
+			draw_colored_polygon(star, tint)
 		"bulldoze":
 			_fill([8, 5, 14, 5, 15, 11, 8, 11])
 			_fill([4, 11, 17, 11, 17, 15, 4, 15])

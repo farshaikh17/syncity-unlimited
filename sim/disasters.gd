@@ -211,11 +211,9 @@ func _wreck(world: SimWorld, ev: Dictionary, bid: int, destroy: bool) -> void:
 		ev["cost"] = int(ev["cost"]) + value / 3
 
 
-## One recompute after many buildings went, instead of one each.
+## Power and water are shared out again over the next days. Ruined lots still carry both, so nothing has to be searched again.
 func _refresh(world: SimWorld) -> void:
-	if not world.utilities.utility_buildings.is_empty():
-		world.utilities.recompute(world)
-		world.utilities_changed.emit()
+	world.utilities.dirty = true
 
 
 func _age_rubble() -> void:

@@ -30,12 +30,17 @@ var sim_world: SimWorld
 
 var pedestrian_view: PedestrianView
 var ambient_view: AmbientView
+var fire_view: FireView
 var graphics: GraphicsApplier
 var settings: GameSettings = GameSettings.new()
 var guide: GuidePanel
 var notices: Notices
 var tool_hint: ToolHint
 var sfx: Sfx
+var sound_bank: SoundBank
+var ambience: Ambience
+var music: MusicPlayer
+var advisor_panel: AdvisorPanel
 var _sim_speed: int = 1
 ## Days that are due, including the part of the current day that has already run.
 var _days_due: float = 0.0
@@ -62,8 +67,13 @@ func _ready() -> void:
 	tool_hint = ToolHint.new()
 	tool_hint.name = "ToolHint"
 	add_child(tool_hint)
+	advisor_panel = AdvisorPanel.new()
+	advisor_panel.name = "AdvisorPanel"
+	add_child(advisor_panel)
+	AudioMixer.ensure_buses()
 	sfx = Sfx.new()
 	add_child(sfx)
+	_start_audio()
 	_connect_ui()
 
 	var last: SimWorld = _load_last_city()
@@ -71,6 +81,23 @@ func _ready() -> void:
 	_is_players_city = last != null
 	camera_rig.idle_spin = 0.025
 	main_menu.show_start(last != null)
+
+
+## The sounds are made in a background thread, so the game opens at once and street sounds and music fade in a little later.
+func _start_audio() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	sound_bank = SoundBank.new()
+	sound_bank.start()
+	ambience = Ambience.new()
+	ambience.name = "Ambience"
+	add_child(ambience)
+	ambience.setup(sim_world, camera_rig, day_night, sound_bank)
+	music = MusicPlayer.new()
+	music.name = "Music"
+	add_child(music)
+	music.setup(sound_bank)
+	music.track_started.connect(func(title: String) -> void: top_bar.show_status("Now playing: " + title))
 
 
 func _connect_ui() -> void:
@@ -94,12 +121,15 @@ func _connect_ui() -> void:
 	tool_controller.built.connect(func(ok: bool) -> void: sfx.play("build" if ok else "error"))
 	toolbar.clicked.connect(func() -> void: sfx.play("click"))
 	guide.tool_requested.connect(toolbar.open_tool)
+	advisor_panel.tool_requested.connect(toolbar.open_tool)
+	advisor_panel.look_requested.connect(func(tile: Vector2i) -> void: camera_rig.look_at_point(sim_world.terrain.tile_to_world(tile.x, tile.y), 90.0))
+	advisor_panel.budget_requested.connect(func() -> void: budget_panel.toggle_visible())
 	guide.hide_requested.connect(func() -> void: top_bar.show_status("You can turn the guide back on in Settings"))
 
 
 ## The menu hides everything else, pauses the city and takes over mouse and keyboard.
 func _set_playing(on: bool) -> void:
-	for layer: CanvasLayer in [top_bar, toolbar, info_view_bar, guide, notices, tool_hint] as Array[CanvasLayer]:
+	for layer: CanvasLayer in [top_bar, toolbar, info_view_bar, guide, notices, tool_hint, advisor_panel] as Array[CanvasLayer]:
 		layer.visible = on
 	if not on:
 		budget_panel.visible = false
@@ -164,6 +194,8 @@ func _quit_game() -> void:
 	if _is_players_city:
 		save_city()
 	SaveLoad.wait_for_write()
+	if sound_bank != null:
+		sound_bank.finish()
 	get_tree().quit()
 
 
@@ -208,7 +240,14 @@ func bind_world(p_world: SimWorld) -> void:
 		ambient_view.name = "AmbientView"
 		add_child(ambient_view)
 	ambient_view.setup(sim_world)
+	if fire_view == null:
+		fire_view = FireView.new()
+		fire_view.name = "FireView"
+		add_child(fire_view)
+	fire_view.setup(sim_world)
 	info_view_overlay.setup(sim_world)
+	if ambience != null:
+		ambience.set_world(sim_world)
 	info_view_bar.setup(info_view_overlay)
 	building_info_panel.setup(sim_world, tool_controller)
 	problem_icons.setup(sim_world)
@@ -232,6 +271,7 @@ func bind_world(p_world: SimWorld) -> void:
 	budget_panel.setup(sim_world)
 	guide.setup(sim_world, settings.show_guide)
 	notices.setup(sim_world)
+	advisor_panel.setup(sim_world)
 	tool_hint.setup(tool_controller)
 	main_menu.close()
 
@@ -254,6 +294,9 @@ func _apply_settings(s: GameSettings) -> void:
 	graphics.apply(s)
 	camera_rig.edge_pan_enabled = s.edge_pan
 	sfx.enabled = s.sound
+	AudioMixer.apply(s)
+	if music != null:
+		music.enabled = s.music_on and s.sound
 	var is_full: bool = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 	if s.fullscreen != is_full:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if s.fullscreen else DisplayServer.WINDOW_MODE_MAXIMIZED)
