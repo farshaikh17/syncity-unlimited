@@ -53,6 +53,7 @@ var world_host: WorldHost
 var graph_panel: GraphPanel
 var cheat_panel: CheatPanel
 var undo_bar: UndoBar
+var camera_bookmarks: CameraBookmarks
 var speed_test_panel: SpeedTestPanel
 var demand_panel: DemandPanel
 var _sim_speed: int = 1
@@ -101,6 +102,10 @@ func _ready() -> void:
 	undo_bar.name = "UndoBar"
 	add_child(undo_bar)
 	undo_bar.message.connect(func(text: String) -> void: top_bar.show_status(text))
+	camera_bookmarks = CameraBookmarks.new()
+	camera_bookmarks.name = "CameraBookmarks"
+	add_child(camera_bookmarks)
+	camera_bookmarks.message.connect(func(text: String) -> void: top_bar.show_status(text))
 	demand_panel = DemandPanel.new()
 	demand_panel.name = "DemandPanel"
 	add_child(demand_panel)
@@ -405,6 +410,7 @@ func bind_world(p_world: SimWorld) -> void:
 	news_ticker.setup(sim_world, day_night)
 	graph_panel.setup(sim_world)
 	undo_bar.setup(sim_world)
+	camera_bookmarks.setup(camera_rig, sim_world.seed_value)
 	cheat_panel.setup(sim_world, world_host.tools, building_view, camera_rig)
 	demand_panel.setup(sim_world)
 	tool_hint.setup(tool_controller)
