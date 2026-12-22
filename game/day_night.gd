@@ -26,6 +26,7 @@ var _sky_mat: ShaderMaterial
 var _street_lights_mm: MultiMeshInstance3D
 var _lamp_mat: StandardMaterial3D
 var _road_furniture: RoadFurniture
+var _car_sampler: CarSampler
 var _terrain_mats: Array[ShaderMaterial] = []
 var _water_mats: Array[ShaderMaterial] = []
 var _facade_mats: Array[ShaderMaterial] = []
@@ -36,6 +37,12 @@ func set_road_furniture(rf: RoadFurniture) -> void:
 	if _road_furniture != null:
 		var cam_p: Vector3 = camera_rig.camera.global_position if (camera_rig != null and camera_rig.camera != null and camera_rig.is_inside_tree()) else Vector3.ZERO
 		_road_furniture.set_night(is_night(), cam_p)
+
+
+func set_car_sampler(cs: CarSampler) -> void:
+	_car_sampler = cs
+	if _car_sampler != null:
+		_car_sampler.set_night(is_night())
 
 
 func setup(p_world: SimWorld, p_env: WorldEnvironment, p_sun: DirectionalLight3D, p_cam: CameraRig = null) -> void:
@@ -177,6 +184,8 @@ func apply_time(t: float) -> void:
 	if _road_furniture != null:
 		var cam_p: Vector3 = camera_rig.camera.global_position if (camera_rig != null and camera_rig.camera != null and camera_rig.is_inside_tree()) else Vector3.ZERO
 		_road_furniture.set_night(night, cam_p)
+	if _car_sampler != null:
+		_car_sampler.set_night(night)
 
 	for tm: ShaderMaterial in _terrain_mats:
 		if tm != null:

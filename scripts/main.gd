@@ -28,6 +28,7 @@ var sim_world: SimWorld
 @onready var main_menu: MainMenu = $MainMenu
 
 var settings: GameSettings = GameSettings.new()
+var _city_life_view: CityLifeView
 var _sim_speed: int = 1
 var _tick_accum: float = 0.0
 
@@ -72,12 +73,18 @@ func bind_world(p_world: SimWorld) -> void:
 	utility_view.setup(sim_world)
 	service_view.setup(sim_world)
 	car_sampler.setup(sim_world)
+	if _city_life_view == null:
+		_city_life_view = CityLifeView.new()
+		_city_life_view.name = "CityLifeView"
+		add_child(_city_life_view)
+	_city_life_view.setup(sim_world)
 	info_view_overlay.setup(sim_world)
 	info_view_bar.setup(info_view_overlay)
 	building_info_panel.setup(sim_world, tool_controller)
 	problem_icons.setup(sim_world)
 	day_night.setup(sim_world, world_env, sun_light, camera_rig)
 	day_night.set_road_furniture(road_mesh_builder.get_furniture())
+	day_night.set_car_sampler(car_sampler)
 	day_night.register_terrain_material(map_view.get_terrain_material())
 	day_night.register_water_material(map_view.get_water_material())
 	day_night.register_facade_material(building_view.get_facade_material())
