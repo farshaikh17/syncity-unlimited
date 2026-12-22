@@ -326,6 +326,7 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 				utilities.dirty = true
 			elif part == 2:
 				milestones.evaluate(demand_model.pop_total)
+				wide.step_month(self)
 			else:
 				month_passed.emit(month_count, tick_count)
 			return true

@@ -166,7 +166,8 @@ static func _transport(w: SimWorld) -> Array[Dictionary]:
 		if int(b.get("zone_cat", 0)) != Zones.Category.RESIDENTIAL:
 			continue
 		var m: float = float(b.get("last_commute_minutes", 0.0))
-		if m <= 0.0:
+		# Homes without any reachable job have an endless journey; they are counted under jobs, not here.
+		if m <= 0.0 or m == INF:
 			continue
 		counted += 1
 		slow_sum += m
