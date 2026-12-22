@@ -1,6 +1,15 @@
 extends Node3D
-## Root scene entry point for Syncity Unlimited.
+## Root game scene controller connecting SimWorld, MapView, and CameraRig.
+
+var sim_world: SimWorld
+@onready var map_view: MapView = $MapView
+@onready var camera_rig: CameraRig = $CameraRig
 
 
 func _ready() -> void:
-	pass
+	sim_world = SimWorld.new(42)
+	map_view.build(sim_world.terrain)
+	var cam_cfg: Dictionary = sim_world.tuning.get("camera", {}) as Dictionary
+	var world_w: float = float(sim_world.width) * sim_world.terrain.tile_size
+	var world_h: float = float(sim_world.height) * sim_world.terrain.tile_size
+	camera_rig.configure(world_w, world_h, cam_cfg)
