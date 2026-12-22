@@ -21,11 +21,11 @@ static func _test_known_buildings_budget(assert_fn: Callable) -> void:
 
 	var before_funds: int = world.funds
 	var res: Dictionary = world.budget.step_month(world)
-	# 48 residents * 8.0 tier_rate * 0.10 = 38; upkeep = 4 + 30 = 34; net = +4
-	assert_fn.call(int(res["income"]) == 38, "Tax income for one family house at 10% is 38")
+	# 4 people * 13 + 4 tiles of land * 62 = 300, of which 10% is 30; upkeep = 4 + 30 = 34; net = -4
+	assert_fn.call(int(res["income"]) == 30, "Tax income for one family house at 10% is 30")
 	assert_fn.call(int(res["road_upkeep"]) == 4, "4 street tiles upkeep is 4")
 	assert_fn.call(int(res["utility_upkeep"]) == 30, "Wind turbine upkeep is 30")
-	assert_fn.call(int(res["net"]) == 4 and world.funds == before_funds + 4, "Monthly net cash flow updates funds accurately")
+	assert_fn.call(int(res["net"]) == -4 and world.funds == before_funds - 4, "Monthly net cash flow updates funds accurately")
 
 
 static func _test_bankruptcy_warning(assert_fn: Callable) -> void:
