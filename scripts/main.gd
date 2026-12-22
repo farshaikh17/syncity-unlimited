@@ -48,6 +48,7 @@ var route_overlay: RouteOverlay
 var news_ticker: NewsTicker
 var world_host: WorldHost
 var graph_panel: GraphPanel
+var demand_panel: DemandPanel
 var _sim_speed: int = 1
 ## Days that are due, including the part of the current day that has already run.
 var _days_due: float = 0.0
@@ -80,6 +81,9 @@ func _ready() -> void:
 	graph_panel = GraphPanel.new()
 	graph_panel.name = "GraphPanel"
 	add_child(graph_panel)
+	demand_panel = DemandPanel.new()
+	demand_panel.name = "DemandPanel"
+	add_child(demand_panel)
 	advisor_panel = AdvisorPanel.new()
 	advisor_panel.name = "AdvisorPanel"
 	add_child(advisor_panel)
@@ -136,6 +140,7 @@ func _connect_ui() -> void:
 	main_menu.settings_changed.connect(_apply_settings)
 	top_bar.budget_toggled.connect(func() -> void: budget_panel.toggle_visible())
 	top_bar.graphs_toggled.connect(func() -> void: graph_panel.toggle_visible())
+	top_bar.demand_toggled.connect(func() -> void: demand_panel.toggle_visible())
 	top_bar.menu_requested.connect(func() -> void: main_menu.toggle_visible())
 	top_bar.speed_selected.connect(func(spd: int) -> void: _sim_speed = spd)
 	tool_controller.menu_requested.connect(func() -> void: main_menu.toggle_visible())
@@ -151,7 +156,7 @@ func _connect_ui() -> void:
 
 ## The menu hides everything else, pauses the city and takes over mouse and keyboard.
 func _set_playing(on: bool) -> void:
-	for layer: CanvasLayer in [top_bar, toolbar, info_view_bar, guide, notices, tool_hint, advisor_panel, news_ticker, graph_panel] as Array[CanvasLayer]:
+	for layer: CanvasLayer in [top_bar, toolbar, info_view_bar, guide, notices, tool_hint, advisor_panel, news_ticker, graph_panel, demand_panel] as Array[CanvasLayer]:
 		layer.visible = on
 	world_host.set_playing(on)
 	if not on:
@@ -317,6 +322,7 @@ func bind_world(p_world: SimWorld) -> void:
 	advisor_panel.setup(sim_world)
 	news_ticker.setup(sim_world, day_night)
 	graph_panel.setup(sim_world)
+	demand_panel.setup(sim_world)
 	tool_hint.setup(tool_controller)
 	world_host.bind(sim_world)
 	main_menu.close()
