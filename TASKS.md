@@ -73,3 +73,7 @@ Acceptance: milestone progression and unlock gating tests.
 ## T-018 Save/load + autosave (in-review, owner: AG)
 Goal: JSON v1 serialization with base64 layers (§13) and autosave hook.
 Acceptance: save -> load -> state_hash() equal.
+
+## T-019 Day/night + lighting pass (in-review, owner: AG)
+Goal: WorldEnvironment ACES tone mapping, SSAO, sun cycle, emissive street lights.
+Acceptance: day/night lighting, SSAO, and toggle tests.
