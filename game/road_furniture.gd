@@ -165,9 +165,10 @@ func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 	# Intersections: traffic lights on road/avenue, stop signs on streets
 	if deg >= 3:
 		var sp_pos: Vector3 = base + Vector3(half_w - 0.2, 0.0, half_w - 0.2)
-		if r_type == "street":
+		var control: String = sim_world.road_graph.junction_control(t)
+		if control == "stop":
 			b["signs"].append(Transform3D(Basis(Vector3.UP, road_yaw), sp_pos))
-		else:
+		elif control == "lights":
 			b["signals"].append(Transform3D(Basis(Vector3.UP, road_yaw), sp_pos))
 			b["signals"].append(Transform3D(Basis(Vector3.UP, road_yaw + PI), base - Vector3(half_w - 0.2, 0.0, half_w - 0.2)))
 		return

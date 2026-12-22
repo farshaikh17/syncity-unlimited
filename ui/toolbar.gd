@@ -27,6 +27,11 @@ const ITEMS: Dictionary = {
 		{"label": "Highway", "road": "highway", "text": "Very fast. Cars join it at ramps only."},
 		{"label": "Roundabout", "tool": "roundabout", "unlock": "roundabout", "price": "from $240", "text": "Keeps traffic moving without lights. Click to place."},
 		{"label": "Ramp", "tool": "ramp", "unlock": "ramp", "price": "$400", "text": "Lets cars onto a highway or bridge. Click a tile."},
+		{"label": "Stop signs", "tool": "junction_stop", "price": "$100", "text": "Cheap control for quiet junctions. Click a junction."},
+		{"label": "Traffic lights", "tool": "junction_lights", "price": "$800", "text": "Passes far more cars than stop signs. Click a junction."},
+		{"label": "Auto junction", "tool": "junction_auto", "text": "Gives a junction back to automatic control. Click a junction."},
+		{"label": "Turn one-way", "tool": "flip", "price": "$50", "text": "Turns a one-way street around. Click it."},
+		{"label": "Worst junctions", "panel": "jams", "text": "The ten slowest junctions. Click one to go there."},
 	],
 	"transit": [
 		{"label": "Bus", "transit": "bus", "unlock": "bus", "text": "Cheap. Runs on your roads, so it gets stuck in traffic."},
@@ -118,6 +123,7 @@ const CARDS_PER_ROW: int = 5
 
 signal clicked()
 signal lines_panel_requested()
+signal jams_panel_requested()
 
 var _tool_controller: ToolController
 var _utility_view: UtilityView
@@ -310,11 +316,20 @@ func _select_card(btn: Button) -> void:
 	var state: ToolState = _tool_controller.tool_state
 	if item.has("panel"):
 		btn.set_pressed_no_signal(false)
-		lines_panel_requested.emit()
+		if str(item["panel"]) == "jams":
+			jams_panel_requested.emit()
+		else:
+			lines_panel_requested.emit()
 		return
 	if item.has("tool"):
-		if str(item["tool"]) == "roundabout":
+		var tool_id: String = str(item["tool"])
+		if tool_id == "roundabout":
 			_set_mode(ToolState.Mode.ROUNDABOUT)
+		elif tool_id == "flip":
+			_set_mode(ToolState.Mode.FLIP)
+		elif tool_id.begins_with("junction_"):
+			state.junction_control = tool_id.trim_prefix("junction_")
+			_set_mode(ToolState.Mode.JUNCTION)
 		else:
 			_set_mode(ToolState.Mode.RAMP)
 		return

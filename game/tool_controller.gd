@@ -72,6 +72,14 @@ func _unhandled_input(event: InputEvent) -> void:
 						tile_clicked.emit(tool_state.hovered_tile)
 				elif tool_state.mode == ToolState.Mode.TRANSIT:
 					_add_transit_stop(tool_state.hovered_tile)
+				elif tool_state.mode == ToolState.Mode.JUNCTION or tool_state.mode == ToolState.Mode.FLIP:
+					if tool_state.hovered_tile.x >= 0:
+						var done: bool
+						if tool_state.mode == ToolState.Mode.FLIP:
+							done = sim_world.command_bus.flip_one_way(tool_state.hovered_tile)
+						else:
+							done = sim_world.command_bus.set_junction(tool_state.hovered_tile, tool_state.junction_control)
+						built.emit(done)
 				elif tool_state.mode == ToolState.Mode.ROUNDABOUT or tool_state.mode == ToolState.Mode.RAMP:
 					if tool_state.hovered_tile.x >= 0:
 						var placed: bool
@@ -267,6 +275,10 @@ func _describe_preview(tiles: Array[Vector2i]) -> String:
 			return _describe_roundabout(tiles)
 		ToolState.Mode.RAMP:
 			return _describe_ramp()
+		ToolState.Mode.JUNCTION:
+			return _describe_junction()
+		ToolState.Mode.FLIP:
+			return _describe_flip()
 		ToolState.Mode.TRANSIT:
 			return _describe_transit()
 		ToolState.Mode.ZONE:
@@ -309,6 +321,28 @@ func _describe_ramp() -> String:
 	if not sim_world.road_graph.has_road(t):
 		return "Click a highway or bridge tile to add a ramp"
 	return "%s  ·  a ramp lets traffic on and off" % UiTheme.money(RoadGraph.RAMP_COST)
+
+
+func _describe_junction() -> String:
+	var t: Vector2i = tool_state.hovered_tile
+	var rg: RoadGraph = sim_world.road_graph
+	if not rg.is_junction(t):
+		_preview_ok = false
+		return "Click a junction, where three or more roads meet"
+	var info: Dictionary = rg.junction_info(t, sim_world.traffic.node_volumes)
+	var cost: int = int(RoadBuilder.JUNCTION_COST.get(tool_state.junction_control, 0))
+	var now: String = str((RoadGraph.CONTROLS[rg.junction_control(t)] as Dictionary)["name"])
+	_preview_ok = sim_world.funds >= cost and not rg.extras.roundabout.has(t)
+	var load_text: String = "  ·  %d%% full" % roundi(float(info.get("ratio", 0.0)) * 100.0) if not info.is_empty() else ""
+	return "%s  ·  now: %s%s" % [UiTheme.money(cost), now, load_text]
+
+
+func _describe_flip() -> String:
+	var t: Vector2i = tool_state.hovered_tile
+	_preview_ok = sim_world.road_graph.extras.one_way.has(t) and sim_world.funds >= RoadBuilder.FLIP_COST
+	if not sim_world.road_graph.extras.one_way.has(t):
+		return "Click a one-way street to turn it around"
+	return "%s  ·  turns this street around" % UiTheme.money(RoadBuilder.FLIP_COST)
 
 
 func _transit_preview_tiles() -> Array[Vector2i]:
@@ -462,7 +496,7 @@ func _road_near(tiles: Array[Vector2i]) -> bool:
 
 func _mode_color() -> Color:
 	match tool_state.mode:
-		ToolState.Mode.ROAD, ToolState.Mode.ROUNDABOUT, ToolState.Mode.RAMP:
+		ToolState.Mode.ROAD, ToolState.Mode.ROUNDABOUT, ToolState.Mode.RAMP, ToolState.Mode.JUNCTION, ToolState.Mode.FLIP:
 			return Color(0.25, 0.85, 0.95, 0.5)
 		ToolState.Mode.TRANSIT:
 			return Color(0.95, 0.75, 0.30, 0.55)
