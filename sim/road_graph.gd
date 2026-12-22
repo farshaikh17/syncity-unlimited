@@ -15,6 +15,13 @@ const RAMP_COST: int = 400
 const ROUNDABOUT_KPH: float = 30.0
 ## Minutes lost at a junction with nobody waiting, and how much a full junction adds on top.
 const JUNCTION_BASE_MIN: float = 0.06
+## Per kind of junction control: minutes lost even when quiet, and how much traffic it passes as a multiple of the biggest road into it.
+const CONTROLS: Dictionary = {
+	"stop": {"base": 0.06, "cap": 1.5, "name": "Stop signs"},
+	"lights": {"base": 0.10, "cap": 2.5, "name": "Traffic lights"},
+	"round": {"base": 0.03, "cap": 2.0, "name": "Roundabout"},
+	"free": {"base": 0.0, "cap": 3.0, "name": "Free flowing"},
+}
 const JUNCTION_QUEUE_MIN: float = 0.5
 
 var width: int
@@ -33,6 +40,8 @@ var _next_node_id: int = 0
 var extras: RoadExtras = RoadExtras.new()
 ## Rules that widen or narrow the roads scale every road's capacity.
 var capacity_mult: float = 1.0
+## Cars through each junction so far in the current traffic step (half of the traffic on its roads), set by the traffic system.
+var node_volumes: Dictionary = {}
 var _special_roads: bool = false
 var _nbr_cache: Dictionary = {}
 const LOCAL_LIMIT: int = 200
@@ -367,7 +376,71 @@ func _set_junction(edge: Dictionary) -> void:
 		j += 0.5
 	if (adjacency.get(edge["to"], []) as Array).size() >= 3:
 		j += 0.5
-	edge["junction"] = j * (0.5 if bool(edge.get("roundabout", false)) else 1.0)
+	edge["junction"] = j
+	var a: Vector2 = _junction_numbers(edge["from"] as Vector2i)
+	var b: Vector2 = _junction_numbers(edge["to"] as Vector2i)
+	edge["jf_base"] = a.x
+	edge["jf_cap"] = a.y
+	edge["jt_base"] = b.x
+	edge["jt_cap"] = b.y
+
+
+## The control a junction really has: the player's choice, a roundabout, or automatic (lights where a bigger road meets, else stop signs).
+func junction_control(node: Vector2i) -> String:
+	if extras.roundabout.has(node):
+		return "round"
+	if extras.junction.has(node):
+		return str(extras.junction[node])
+	var result: String = "stop"
+	for eid_v: Variant in (adjacency.get(node, []) as Array):
+		var e: Dictionary = edges[int(eid_v)]
+		if str(e["road_type"]) == "highway" or int(e["level"]) != LEVEL_GROUND:
+			return "free"
+		if str(e["road_type"]) != "street":
+			result = "lights"
+	return result
+
+
+func is_junction(node: Vector2i) -> bool:
+	return (adjacency.get(node, []) as Array).size() >= 3
+
+
+## (minutes lost when quiet, cars it passes) for a junction, or (0, 0) for a node that is only a bend or an end.
+func _junction_numbers(node: Vector2i) -> Vector2:
+	var adj: Array = adjacency.get(node, []) as Array
+	if adj.size() < 3:
+		return Vector2.ZERO
+	var biggest: float = 0.0
+	for eid_v: Variant in adj:
+		biggest = maxf(biggest, float(edges[int(eid_v)]["capacity"]))
+	var ctrl: Dictionary = CONTROLS[junction_control(node)] as Dictionary
+	return Vector2(float(ctrl["base"]), biggest * float(ctrl["cap"]))
+
+
+## Sets the control of a junction. "auto" gives the choice back to the road network.
+func set_junction_control(node: Vector2i, control: String) -> bool:
+	if not is_junction(node) or extras.roundabout.has(node):
+		return false
+	if control == "auto":
+		extras.junction.erase(node)
+	elif control == "stop" or control == "lights":
+		extras.junction[node] = control
+	else:
+		return false
+	for eid_v: Variant in (adjacency[node] as Array):
+		_set_junction(edges[int(eid_v)])
+	return true
+
+
+## How a junction is doing: control, cars through it, share of its limit used and minutes lost per car.
+func junction_info(node: Vector2i, volumes: Dictionary) -> Dictionary:
+	var nums: Vector2 = _junction_numbers(node)
+	if nums.y <= 0.0:
+		return {}
+	var vol: float = float(volumes.get(node, 0.0))
+	var ratio: float = vol / (nums.y * capacity_mult)
+	var r: float = minf(ratio, 2.0)
+	return {"control": junction_control(node), "volume": vol, "limit": nums.y * capacity_mult, "ratio": ratio, "delay_min": nums.x + JUNCTION_QUEUE_MIN * r * r}
 
 
 ## Neighbours of a road tile, remembered while the graph is being rebuilt.
@@ -474,6 +547,7 @@ func update_local(changed: Array[Vector2i]) -> void:
 			adjacency.erase(rt2)
 			_tile_to_edge.erase(rt2)
 
+	var first_new: int = edges.size()
 	var starts: Dictionary = {}
 	for p_v: Variant in frontier.keys():
 		if nodes.has(p_v):
@@ -494,17 +568,72 @@ func update_local(changed: Array[Vector2i]) -> void:
 		check.append(t_v as Vector2i)
 	for ct: Vector2i in check:
 		if road_tiles.has(ct) and not nodes.has(ct) and not _tile_to_edge.has(ct):
-			var cn: Array[Vector2i] = _nbrs(ct)
-			if cn.size() == 2:
-				nodes[ct] = _next_node_id
-				_next_node_id += 1
-				adjacency[ct] = []
-				_trace_edge(ct, cn[0], visited_half, visited_tiles)
-				starts[ct] = true
+			if _nbrs(ct).size() == 2:
+				# A ring with no junction on it is numbered after all the other roads, which is easiest to get right by starting afresh.
+				rebuild_graph()
+				return
+	_canonical_order(first_new)
 	for s2_v: Variant in starts.keys():
 		for e3_v: Variant in (adjacency[s2_v] as Array):
 			_set_junction(edges[int(e3_v)])
 	_nbr_cache.clear()
+
+
+static func _tile_key(t: Vector2i) -> int:
+	return t.y * 65536 + t.x
+
+
+## Puts the edges in the order rebuild_graph() would number them, so a city plays the same however its roads were built.
+func _canonical_order(first_new: int) -> void:
+	for i: int in range(first_new, edges.size()):
+		var e: Dictionary = edges[i]
+		var a: Vector2i = e["from"] as Vector2i
+		var b: Vector2i = e["to"] as Vector2i
+		var tiles: Array[Vector2i] = e["tiles"] as Array[Vector2i]
+		var flip: bool = false
+		if a != b:
+			flip = _tile_key(a) > _tile_key(b)
+		else:
+			flip = DIRS.find(tiles[tiles.size() - 2] - a) < DIRS.find(tiles[1] - a)
+		if flip:
+			tiles.reverse()
+			e["from"] = b
+			e["to"] = a
+			e["flow"] = -int(e["flow"])
+	var keys: PackedInt64Array = PackedInt64Array()
+	for i: int in range(edges.size()):
+		var e2: Dictionary = edges[i]
+		var f: Vector2i = e2["from"] as Vector2i
+		var tl: Array[Vector2i] = e2["tiles"] as Array[Vector2i]
+		keys.append((_tile_key(f) * 4 + maxi(0, DIRS.find(tl[1] - f))) * 65536 + i)
+	keys.sort()
+	var moved: bool = false
+	for i: int in range(keys.size()):
+		if int(keys[i] % 65536) != i:
+			moved = true
+			break
+	if not moved:
+		return
+	var fresh: Array[Dictionary] = []
+	var old_ids: PackedInt32Array = PackedInt32Array()
+	for i: int in range(keys.size()):
+		var oid: int = int(keys[i] % 65536)
+		old_ids.append(oid)
+		fresh.append(edges[oid])
+	edges.assign(fresh)
+	for i: int in range(edges.size()):
+		edges[i]["id"] = i
+	for n_v: Variant in adjacency.keys():
+		(adjacency[n_v] as Array).clear()
+	for i: int in range(edges.size()):
+		var e3: Dictionary = edges[i]
+		(adjacency[e3["from"]] as Array).append(i)
+		if (e3["to"] as Vector2i) != (e3["from"] as Vector2i):
+			(adjacency[e3["to"]] as Array).append(i)
+		if old_ids[i] != i:
+			var t3: Array[Vector2i] = e3["tiles"] as Array[Vector2i]
+			for k: int in range(1, t3.size() - 1):
+				_tile_to_edge[t3[k]] = i
 
 
 ## Whether a stretch of road already leaves node `from` through tile `first`.
@@ -534,6 +663,9 @@ func _edge_flow(path: Array[Vector2i]) -> int:
 	for i: int in range(path.size()):
 		var d: int = int(extras.one_way.get(path[i], -1))
 		if d < 0:
+			continue
+		# A junction at either end belongs to several streets, so it does not decide this one's direction.
+		if (i == 0 or i == path.size() - 1) and _nbrs(path[i]).size() >= 3:
 			continue
 		var dir: Vector2i = DIRS[d]
 		if i + 1 < path.size() and path[i + 1] - path[i] == dir:
@@ -757,10 +889,14 @@ func _edge_minutes(edge: Dictionary, volume: float) -> float:
 	var cap: float = maxf(1.0, float(edge["capacity"]) * capacity_mult)
 	var ratio: float = volume / cap
 	var drive: float = (length_km / speed_kph) * 60.0 * (1.0 + 0.15 * pow(ratio, 4.0))
-	var junction: float = float(edge.get("junction", 0.0))
-	if junction > 0.0:
-		var r: float = minf(ratio, 2.0)
-		drive += junction * (JUNCTION_BASE_MIN + JUNCTION_QUEUE_MIN * r * r)
+	var cap_a: float = float(edge.get("jf_cap", 0.0))
+	if cap_a > 0.0:
+		var r_a: float = minf(float(node_volumes.get(edge["from"], 0.0)) / (cap_a * capacity_mult), 2.0)
+		drive += 0.5 * (float(edge["jf_base"]) + JUNCTION_QUEUE_MIN * r_a * r_a)
+	var cap_b: float = float(edge.get("jt_cap", 0.0))
+	if cap_b > 0.0:
+		var r_b: float = minf(float(node_volumes.get(edge["to"], 0.0)) / (cap_b * capacity_mult), 2.0)
+		drive += 0.5 * (float(edge["jt_base"]) + JUNCTION_QUEUE_MIN * r_b * r_b)
 	return drive
 
 

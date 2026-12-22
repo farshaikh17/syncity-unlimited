@@ -16,6 +16,9 @@ var _st_edge_to_jobs: Dictionary = {}
 var _st_node_has_jobs: Dictionary = {}
 var _st_edge_groups: Dictionary = {}
 var _st_edge_volumes: Dictionary = {}
+var _st_node_volumes: Dictionary = {}
+## Cars through each junction, from the last finished traffic step.
+var node_volumes: Dictionary = {}
 var _st_trip_paths: Array[Dictionary] = []
 var _st_total_workers: int = 0
 var _st_unemp_workers: int = 0
@@ -73,6 +76,8 @@ func step(world: SimWorld) -> void:
 
 func _prepare_step_state(world: SimWorld) -> void:
 	_st_edge_volumes.clear()
+	_st_node_volumes.clear()
+	world.road_graph.node_volumes = _st_node_volumes
 	_st_trip_paths.clear()
 	_st_job_slots.clear()
 	_st_edge_to_jobs.clear()
@@ -205,6 +210,9 @@ func _process_group(g_key: int, rg: RoadGraph) -> void:
 			var eids: Array[int] = _materialize_edges(match_res, rep_rt, prev_node, prev_edge)
 			for eid: int in eids:
 				_st_edge_volumes[eid] = float(_st_edge_volumes.get(eid, 0.0)) + car_trips
+				var ed: Dictionary = rg.edges[eid]
+				_st_node_volumes[ed["from"]] = float(_st_node_volumes.get(ed["from"], 0.0)) + car_trips * 0.5
+				_st_node_volumes[ed["to"]] = float(_st_node_volumes.get(ed["to"], 0.0)) + car_trips * 0.5
 			var tiles: Array[Vector2i] = _materialize_tiles(match_res, rep_rt, eids, rg)
 			if tiles.size() >= 2 and roundi(car_trips) > 0:
 				_st_trip_paths.append({"tiles": tiles, "trips": roundi(car_trips)})
@@ -225,6 +233,9 @@ func _finish_step_state(world: SimWorld) -> void:
 	_st_edge_to_jobs.clear()
 	_st_node_has_jobs.clear()
 	edge_volumes = _st_edge_volumes.duplicate()
+	node_volumes = _st_node_volumes.duplicate()
+	# Other searches between traffic steps see roads without junction queues, as they do after a load.
+	world.road_graph.node_volumes = {}
 	trip_paths = _st_trip_paths.duplicate()
 	total_workers = _st_total_workers
 	unemployed_workers = _st_unemp_workers

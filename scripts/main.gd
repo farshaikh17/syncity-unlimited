@@ -32,6 +32,7 @@ var extension_view: ExtensionView
 var pedestrian_view: PedestrianView
 var transit_view: TransitView
 var transit_panel: TransitPanel
+var traffic_panel: TrafficPanel
 var ambient_view: AmbientView
 var fire_view: FireView
 var graphics: GraphicsApplier
@@ -173,6 +174,8 @@ func _set_playing(on: bool) -> void:
 		camera_rig.idle_spin = 0.0
 	if transit_panel != null:
 		transit_panel.visible = on
+	if traffic_panel != null:
+		traffic_panel.visible = on
 	camera_rig.input_enabled = on
 	tool_controller.set_process_unhandled_input(on)
 
@@ -323,6 +326,12 @@ func bind_world(p_world: SimWorld) -> void:
 		add_child(transit_panel)
 		toolbar.lines_panel_requested.connect(func() -> void: transit_panel.toggle_visible())
 	transit_panel.setup(sim_world)
+	if traffic_panel == null:
+		traffic_panel = TrafficPanel.new()
+		traffic_panel.name = "TrafficPanel"
+		add_child(traffic_panel)
+		toolbar.jams_panel_requested.connect(func() -> void: traffic_panel.toggle_visible())
+	traffic_panel.setup(sim_world, camera_rig)
 	guide.setup(sim_world, settings.show_guide)
 	notices.setup(sim_world)
 	advisor_panel.setup(sim_world)
