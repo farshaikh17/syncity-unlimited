@@ -350,8 +350,7 @@ func _ensure_nodes() -> void:
 	_lines_root.name = "PowerLines"
 	add_child(_lines_root)
 	if facade_material == null:
-		var fallback: ShaderMaterial = ShaderMaterial.new()
-		fallback.shader = load("res://game/shaders/building_facade.gdshader") as Shader
+		var fallback: ShaderMaterial = ShaderNoise.make_material("res://game/shaders/building_facade.gdshader")
 		facade_material = fallback
 	_wire_material = StandardMaterial3D.new()
 	_wire_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

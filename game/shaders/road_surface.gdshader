@@ -1,25 +1,10 @@
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
+#include "res://game/shaders/noise.gdshaderinc"
+
 // Material kind encoded in COLOR.a (rounded): 0.0=asphalt, 0.35=sidewalk concrete, 0.7=marking/paint, 1.0=median grass/bridge concrete
 varying vec3 v_world_pos;
-
-float hash21(vec2 p) {
-	p = fract(p * vec2(127.1, 311.7));
-	p += dot(p, p + 45.3);
-	return fract(p.x * p.y);
-}
-
-float noise2(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(
-		mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
-		mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
-		f.y
-	);
-}
 
 void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;

@@ -1,9 +1,13 @@
 shader_type sky;
 
-uniform float cloud_time = 0.0;
+// Changing a normal uniform makes Godot re-filter the whole reflection cubemap. The values that move every
+// frame are therefore global uniforms, and DayNightController bumps `bake_stamp` when a new bake is worth it.
+global uniform float sky_cloud_time;
+global uniform float sky_sun_elevation;
+global uniform vec3 sky_sun_direction;
+uniform float bake_stamp = 0.0;
+uniform sampler2D noise_tex : filter_linear, repeat_enable, hint_default_white;
 uniform float overcast = 0.0;
-uniform float sun_elevation = 0.8;
-uniform vec3 sun_direction = vec3(0.3, 0.85, 0.4);
 uniform vec3 zenith_day : source_color = vec3(0.20, 0.44, 0.78);
 uniform vec3 horizon_day : source_color = vec3(0.68, 0.79, 0.90);
 uniform vec3 zenith_sunset : source_color = vec3(0.20, 0.25, 0.48);
@@ -19,31 +23,26 @@ float hash21(vec2 p) {
 
 float noise2(vec2 p) {
 	vec2 i = floor(p);
-	vec2 f = fract(p);
+	vec2 f = p - i;
 	f = f * f * (3.0 - 2.0 * f);
-	float a = hash21(i);
-	float b = hash21(i + vec2(1.0, 0.0));
-	float c = hash21(i + vec2(0.0, 1.0));
-	float d = hash21(i + vec2(1.0, 1.0));
-	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+	return textureLod(noise_tex, (i + f + 0.5) / 256.0, 0.0).r;
 }
 
 float fbm(vec2 p) {
-	float v = 0.0;
-	float a = 0.52;
 	mat2 rot = mat2(vec2(0.80, 0.60), vec2(-0.60, 0.80));
-	for (int i = 0; i < 4; i++) {
-		v += a * noise2(p);
-		p = rot * p * 2.03 + vec2(13.1, 7.7);
-		a *= 0.5;
-	}
-	return v;
+	float v = 0.52 * noise2(p);
+	p = rot * p * 2.03 + vec2(13.1, 7.7);
+	v += 0.26 * noise2(p);
+	p = rot * p * 2.03 + vec2(13.1, 7.7);
+	v += 0.13 * noise2(p);
+	p = rot * p * 2.03 + vec2(13.1, 7.7);
+	return v + 0.065 * noise2(p);
 }
 
 void sky() {
 	vec3 dir = normalize(EYEDIR);
-	vec3 sun_dir = normalize(sun_direction);
-	float sun_y = sun_elevation;
+	vec3 sun_dir = normalize(sky_sun_direction);
+	float sun_y = sky_sun_elevation;
 
 	float day_w = smoothstep(-0.08, 0.24, sun_y);
 	float sunset_w = (1.0 - smoothstep(0.05, 0.36, abs(sun_y))) * smoothstep(-0.18, 0.04, sun_y + 0.06);
@@ -87,9 +86,9 @@ void sky() {
 
 	// Drifting cumulus & wispy clouds
 	if (dir.y > 0.015) {
-		vec2 cuv = (dir.xz / (dir.y + 0.18)) * 0.85 + vec2(cloud_time * 0.012, cloud_time * 0.005);
+		vec2 cuv = (dir.xz / (dir.y + 0.18)) * 0.85 + vec2(sky_cloud_time * 0.012, sky_cloud_time * 0.005);
 		float c1 = fbm(cuv);
-		float c2 = fbm(cuv * 2.1 + vec2(cloud_time * 0.018, -cloud_time * 0.006));
+		float c2 = fbm(cuv * 2.1 + vec2(sky_cloud_time * 0.018, -sky_cloud_time * 0.006));
 		float cloud_thresh = mix(0.51, 0.30, overcast);
 		float density = smoothstep(cloud_thresh, cloud_thresh + 0.22, c1 * 0.72 + c2 * 0.28);
 		float horizon_fade = smoothstep(0.015, 0.18, dir.y);
@@ -112,5 +111,5 @@ void sky() {
 		sky_col = g_col;
 	}
 
-	COLOR = sky_col;
+	COLOR = sky_col + vec3(bake_stamp * 1e-9);
 }

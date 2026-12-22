@@ -26,8 +26,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _process(_delta: float) -> void:
 	if visible:
-		_label.text = "%d FPS   %d draws   %s" % [
+		_label.text = "%d FPS   %d draws   %d%% scale   %s" % [
 			Engine.get_frames_per_second(),
 			int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+			roundi(get_viewport().scaling_3d_scale * 100.0),
 			RenderingServer.get_video_adapter_name(),
 		]

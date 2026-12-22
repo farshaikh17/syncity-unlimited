@@ -24,9 +24,7 @@ func build(p_terrain: TerrainMap) -> void:
 	if terrain == null:
 		return
 
-	var t_shader: Shader = load("res://game/shaders/terrain_ground.gdshader") as Shader
-	_terrain_material = ShaderMaterial.new()
-	_terrain_material.shader = t_shader
+	_terrain_material = ShaderNoise.make_material("res://game/shaders/terrain_ground.gdshader")
 	_terrain_material.set_shader_parameter("sea_level", terrain.sea_level)
 
 	var cx_count: int = terrain.get_chunk_count_x()
@@ -224,9 +222,7 @@ func _build_water_plane() -> void:
 	var plane: PlaneMesh = PlaneMesh.new()
 	plane.size = Vector2(total_w + 14000.0, total_h + 14000.0)
 
-	var w_shader: Shader = load("res://game/shaders/water.gdshader") as Shader
-	_water_material = ShaderMaterial.new()
-	_water_material.shader = w_shader
+	_water_material = ShaderNoise.make_material("res://game/shaders/water.gdshader")
 	_water_material.set_shader_parameter("sea_level", terrain.sea_level)
 	_water_material.set_shader_parameter("map_world_size", Vector2(total_w, total_h))
 

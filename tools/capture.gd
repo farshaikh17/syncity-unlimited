@@ -1,12 +1,14 @@
 extends SceneTree
 ## Captures 10 fixed 1920x1080 showcase screenshots using the real Forward+ renderer.
-## Run: godot --path . --script res://tools/capture.gd -- <task-id> [width] [comma-separated shot names]
+## Run: godot --path . --script res://tools/capture.gd -- <task-id> [width] [comma-separated shot names, or all] [low|medium|high|ultra]
 
-const FRAMES_PER_SHOT: int = 4
+## The sky reflection is re-baked over about ten frames after the time of day jumps.
+const FRAMES_PER_SHOT: int = 14
 
 var _task_id: String = "baseline"
 var _width: int = 1920
 var _only: PackedStringArray = PackedStringArray()
+var _preset: GameSettings.QualityPreset = GameSettings.QualityPreset.HIGH
 var _out_png_dir: String = ""
 var _out_jpg_dir: String = ""
 var _vp: SubViewport
@@ -25,7 +27,9 @@ func _init() -> void:
 	if user_args.size() > 1:
 		_width = clampi(int(user_args[1]), 320, 3840)
 	if user_args.size() > 2:
-		_only = user_args[2].split(",", false)
+		_only = PackedStringArray() if user_args[2] == "all" else user_args[2].split(",", false)
+	if user_args.size() > 3:
+		_preset = maxi(0, ["low", "medium", "high", "ultra"].find(user_args[3])) as GameSettings.QualityPreset
 	_out_png_dir = ProjectSettings.globalize_path("res://captures/%s" % _task_id)
 	_out_jpg_dir = ProjectSettings.globalize_path("res://docs/captures/%s" % _task_id)
 	DirAccess.make_dir_recursive_absolute(_out_png_dir)
@@ -38,7 +42,6 @@ func _run_captures() -> void:
 	_vp.size = Vector2i(_width, _width * 9 / 16)
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_vp.own_world_3d = true
-	_vp.msaa_3d = Viewport.MSAA_4X
 	root.add_child(_vp)
 
 	var scene: PackedScene = load("res://scenes/main.tscn") as PackedScene
@@ -47,6 +50,10 @@ func _run_captures() -> void:
 	await _wait_frames(3)
 
 	_world = ShowcaseBuilder.build_showcase_world()
+	var gs: GameSettings = GameSettings.new()
+	gs.apply_preset(_preset)
+	gs.auto_performance = false
+	_main.set("settings", gs)
 	_main.call("bind_world", _world)
 	_cam_rig = _main.get_node("CameraRig") as CameraRig
 	_day_night = _main.get_node("DayNightController") as DayNightController

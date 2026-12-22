@@ -10,8 +10,7 @@ var _furniture: RoadFurniture
 
 func setup(p_world: SimWorld) -> void:
 	sim_world = p_world
-	_road_material = ShaderMaterial.new()
-	_road_material.shader = load("res://game/shaders/road_surface.gdshader") as Shader
+	_road_material = ShaderNoise.make_material("res://game/shaders/road_surface.gdshader")
 	if _furniture == null:
 		_furniture = RoadFurniture.new()
 		_furniture.name = "RoadFurniture"

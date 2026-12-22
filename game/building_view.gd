@@ -445,8 +445,7 @@ func _ensure_shared_resources() -> void:
 	if _generator == null:
 		_generator = BuildingGenerator.new()
 	if _facade_material == null:
-		_facade_material = ShaderMaterial.new()
-		_facade_material.shader = load("res://game/shaders/building_facade.gdshader") as Shader
+		_facade_material = ShaderNoise.make_material("res://game/shaders/building_facade.gdshader")
 		_facade_material.set_shader_parameter("abandoned_mode", 0.0)
 	if _abandoned_material == null:
 		_abandoned_material = _facade_material.duplicate() as ShaderMaterial

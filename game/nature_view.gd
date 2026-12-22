@@ -4,30 +4,38 @@ extends Node3D
 
 const SPECIES_COUNT: int = 6
 const SIZES_PER_SPECIES: int = 3
-const LOD_FULL_DIST: float = 280.0
-const LOD_MID_DIST: float = 820.0
-const LOD_BILLBOARD_DIST: float = 2200.0
+const LOD_FULL_DIST: float = 210.0
+const LOD_MID_DIST: float = 700.0
+const LOD_BILLBOARD_DIST: float = 2600.0
 const DETAIL_DIST: float = 190.0
+const TUFT_DIST: float = 130.0
+const CONE_SPECIES: Array[int] = [3, 4]
+## Far trees share two shapes. Each species is that shape scaled (radius, height) and tinted, which saves draw calls.
+const MID_CROWN: Vector2 = Vector2(2.7, 5.6)
+const MID_CONE: Vector2 = Vector2(2.1, 6.8)
+const FAR_SHAPE: Vector2 = Vector2(2.3, 5.6)
+const SPECIES_COLOR: Array[Color] = [
+	Color(0.28, 0.38, 0.15), Color(0.36, 0.42, 0.16), Color(0.41, 0.47, 0.22),
+	Color(0.18, 0.30, 0.15), Color(0.20, 0.31, 0.16), Color(0.34, 0.42, 0.23),
+]
+const SPECIES_MID: Array[Vector2] = [Vector2(2.7, 5.6), Vector2(2.5, 5.0), Vector2(1.9, 5.4), Vector2(2.1, 6.8), Vector2(1.1, 8.2), Vector2(3.0, 5.1)]
+const SPECIES_FAR: Array[Vector2] = [Vector2(2.3, 5.6), Vector2(2.2, 5.2), Vector2(1.7, 5.6), Vector2(1.7, 7.0), Vector2(1.0, 8.4), Vector2(2.5, 5.2)]
 
 var sim_world: SimWorld
 var _foliage_mat: ShaderMaterial
-var _wind_time: float = 0.0
 var _tree_count: int = 0
-var _species_meshes_full: Array[ArrayMesh] = []
-var _species_meshes_mid: Array[ArrayMesh] = []
-var _species_meshes_bill: Array[ArrayMesh] = []
-var _bush_mesh: ArrayMesh
-var _rock_mesh: ArrayMesh
-var _tuft_mesh: ArrayMesh
 var _tree_records: Dictionary = {} # Vector2i tile -> Array[Dictionary]
+var _cell_tiles: Dictionary = {} # Vector2i cell -> Dictionary of tiles that hold trees
+var _skirt_records: Dictionary = {} # Vector2i cell -> Array[Dictionary], decorative trees outside the map
 var _cleared_tiles: Dictionary = {} # Vector2i tile -> int months_empty
-var _mmi_full: Array[MultiMeshInstance3D] = []
-var _mmi_mid: Array[MultiMeshInstance3D] = []
-var _mmi_bill: Array[MultiMeshInstance3D] = []
-var _mmi_bushes: MultiMeshInstance3D
-var _mmi_rocks: MultiMeshInstance3D
-var _mmi_tufts: MultiMeshInstance3D
-var _dirty_rebuild: bool = false
+var _dirty_cells: Dictionary = {}
+var _full: Array[ChunkedMultiMesh] = []
+var _mid_crown: ChunkedMultiMesh
+var _mid_cone: ChunkedMultiMesh
+var _far: ChunkedMultiMesh
+var _bushes: ChunkedMultiMesh
+var _rocks: ChunkedMultiMesh
+var _tufts: ChunkedMultiMesh
 
 
 func setup(p_world: SimWorld) -> void:
@@ -35,7 +43,8 @@ func setup(p_world: SimWorld) -> void:
 	_ensure_assets()
 	_connect_signals()
 	_generate_initial_nature()
-	_rebuild_multimeshes()
+	_generate_outer_skirt_trees()
+	_rebuild_dirty_cells()
 
 
 func get_tree_count() -> int:
@@ -46,25 +55,22 @@ func get_species_count() -> int:
 	return SPECIES_COUNT
 
 
-func set_lod_scale(scale: float) -> void:
-	var s: float = maxf(0.35, scale)
-	for mmi: MultiMeshInstance3D in _mmi_full:
-		mmi.visibility_range_end = LOD_FULL_DIST * s
-	for mmi: MultiMeshInstance3D in _mmi_mid:
-		mmi.visibility_range_begin = LOD_FULL_DIST * s
-		mmi.visibility_range_end = LOD_MID_DIST * s
-	for mmi: MultiMeshInstance3D in _mmi_bill:
-		mmi.visibility_range_begin = LOD_MID_DIST * s
-		mmi.visibility_range_end = LOD_BILLBOARD_DIST * s
+func set_lod_scale(lod: float) -> void:
+	var s: float = maxf(0.35, lod)
+	_ensure_assets()
+	for f: ChunkedMultiMesh in _full:
+		f.set_range(0.0, LOD_FULL_DIST * s)
+	for m: ChunkedMultiMesh in [_mid_crown, _mid_cone]:
+		m.set_range(LOD_FULL_DIST * s, LOD_MID_DIST * s)
+	_far.set_range(LOD_MID_DIST * s, LOD_BILLBOARD_DIST)
+	_bushes.set_range(0.0, DETAIL_DIST * s)
+	_rocks.set_range(0.0, DETAIL_DIST * 1.4 * s)
+	_tufts.set_range(0.0, TUFT_DIST * s)
 
 
-func _process(delta: float) -> void:
-	_wind_time += delta
-	if _foliage_mat != null:
-		_foliage_mat.set_shader_parameter("wind_time", _wind_time)
-	if _dirty_rebuild:
-		_dirty_rebuild = false
-		_rebuild_multimeshes()
+func _process(_delta: float) -> void:
+	if not _dirty_cells.is_empty():
+		_rebuild_dirty_cells()
 
 
 func _connect_signals() -> void:
@@ -84,26 +90,35 @@ func _connect_signals() -> void:
 		sim_world.month_passed.connect(_on_month_passed)
 
 
+func _clear_tile(t: Vector2i) -> void:
+	if _tree_records.has(t):
+		_set_tile_trees(t, [])
+		_cleared_tiles[t] = 0
+
+
+func _set_tile_trees(t: Vector2i, entries: Array) -> void:
+	_tree_count += entries.size() - (_tree_records.get(t, []) as Array).size()
+	var cell: Vector2i = ChunkedMultiMesh.cell_of(sim_world.terrain.tile_to_world(t.x, t.y))
+	if not _cell_tiles.has(cell):
+		_cell_tiles[cell] = {}
+	if entries.is_empty():
+		_tree_records.erase(t)
+		(_cell_tiles[cell] as Dictionary).erase(t)
+	else:
+		_tree_records[t] = entries
+		(_cell_tiles[cell] as Dictionary)[t] = true
+	_dirty_cells[cell] = true
+
+
 func _on_tiles_cleared(tiles: Array[Vector2i]) -> void:
-	var changed: bool = false
 	for t: Vector2i in tiles:
-		if _tree_records.erase(t):
-			_cleared_tiles[t] = 0
-			changed = true
-	if changed:
-		_dirty_rebuild = true
+		_clear_tile(t)
 
 
 func _on_rect_cleared(rect: Rect2i) -> void:
-	var changed: bool = false
 	for y: int in range(rect.position.y, rect.end.y):
 		for x: int in range(rect.position.x, rect.end.x):
-			var t: Vector2i = Vector2i(x, y)
-			if _tree_records.erase(t):
-				_cleared_tiles[t] = 0
-				changed = true
-	if changed:
-		_dirty_rebuild = true
+			_clear_tile(Vector2i(x, y))
 
 
 func _on_building_added(bid: int) -> void:
@@ -115,21 +130,13 @@ func _on_building_added(bid: int) -> void:
 
 
 func _on_services_or_utils() -> void:
-	var changed: bool = false
 	for t_v: Variant in _tree_records.keys():
 		var t: Vector2i = t_v as Vector2i
 		if _is_tile_blocked(t.x, t.y):
-			_tree_records.erase(t)
-			_cleared_tiles[t] = 0
-			changed = true
-	if changed:
-		_dirty_rebuild = true
+			_clear_tile(t)
 
 
 func _on_month_passed(_month: int, _tick: int) -> void:
-	if _cleared_tiles.is_empty():
-		return
-	var changed: bool = false
 	for t_v: Variant in _cleared_tiles.keys():
 		var t: Vector2i = t_v as Vector2i
 		if _is_tile_blocked(t.x, t.y):
@@ -139,12 +146,9 @@ func _on_month_passed(_month: int, _tick: int) -> void:
 		if age >= 6:
 			_cleared_tiles.erase(t)
 			var sp: int = absi(t.x * 31 + t.y * 17) % SPECIES_COUNT
-			_tree_records[t] = [_make_tree_entry(t.x, t.y, sp, 0, 0.45, 0.0)]
-			changed = true
+			_set_tile_trees(t, [_make_tree_entry(t.x, t.y, sp, 0, 0.45, 0.0)])
 		else:
 			_cleared_tiles[t] = age
-	if changed:
-		_dirty_rebuild = true
 
 
 func _is_tile_blocked(tx: int, ty: int) -> bool:
@@ -167,7 +171,11 @@ func _is_tile_blocked(tx: int, ty: int) -> bool:
 
 
 func _generate_initial_nature() -> void:
+	for cell_v: Variant in _cell_tiles.keys():
+		_dirty_cells[cell_v] = true
+	_tree_count = 0
 	_tree_records.clear()
+	_cell_tiles.clear()
 	_cleared_tiles.clear()
 	var n_clump: FastNoiseLite = FastNoiseLite.new()
 	n_clump.seed = sim_world.seed_value + 301
@@ -212,7 +220,7 @@ func _generate_initial_nature() -> void:
 				var ox: float = rng.randf_range(-ts * 0.42, ts * 0.42)
 				var oz: float = rng.randf_range(-ts * 0.42, ts * 0.42)
 				list.append(_make_tree_entry(tx, ty, sp, size_tier, sc_mul, rng.randf_range(0.0, TAU), ox, oz))
-			_tree_records[Vector2i(tx, ty)] = list
+			_set_tile_trees(Vector2i(tx, ty), list)
 
 
 func _make_tree_entry(tx: int, ty: int, species: int, size_tier: int, scale_val: float, yaw: float, ox: float = 0.0, oz: float = 0.0) -> Dictionary:
@@ -225,44 +233,74 @@ func _make_tree_entry(tx: int, ty: int, species: int, size_tier: int, scale_val:
 		"species": species,
 		"tier": size_tier,
 		"xform": Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale_val), Vector3(wx, maxf(gy, sim_world.terrain.sea_level) - 0.12, wz)),
-		"tint": Color(1.0, 1.0, 1.0),
 	}
 
 
-func _rebuild_multimeshes() -> void:
+func _rebuild_dirty_cells() -> void:
+	for cell_v: Variant in _dirty_cells.keys():
+		_rebuild_cell(cell_v as Vector2i)
+	_dirty_cells.clear()
+
+
+func _rebuild_cell(cell: Vector2i) -> void:
+	var full: Array = []
+	for _sp: int in range(SPECIES_COUNT):
+		var list: Array[Transform3D] = []
+		full.append(list)
+	var crown_x: Array[Transform3D] = []
+	var crown_c: PackedColorArray = PackedColorArray()
+	var cone_x: Array[Transform3D] = []
+	var cone_c: PackedColorArray = PackedColorArray()
+	var far_x: Array[Transform3D] = []
+	var far_c: PackedColorArray = PackedColorArray()
+
+	var tiles: Dictionary = _cell_tiles.get(cell, {}) as Dictionary
+	var records: Array = (_skirt_records.get(cell, []) as Array).duplicate()
+	for t_v: Variant in tiles.keys():
+		for e_v: Variant in (_tree_records[t_v] as Array):
+			var e: Dictionary = e_v as Dictionary
+			(full[int(e["species"])] as Array[Transform3D]).append(e["xform"] as Transform3D)
+			records.append(e)
+	for e_v: Variant in records:
+		var e: Dictionary = e_v as Dictionary
+		var sp: int = int(e["species"])
+		var xf: Transform3D = e["xform"] as Transform3D
+		if CONE_SPECIES.has(sp):
+			cone_x.append(_reshape(xf, SPECIES_MID[sp], MID_CONE))
+			cone_c.append(SPECIES_COLOR[sp])
+		else:
+			crown_x.append(_reshape(xf, SPECIES_MID[sp], MID_CROWN))
+			crown_c.append(SPECIES_COLOR[sp])
+		far_x.append(_reshape(xf, SPECIES_FAR[sp], FAR_SHAPE))
+		far_c.append(SPECIES_COLOR[sp])
+
 	for sp: int in range(SPECIES_COUNT):
-		var xforms: Array[Transform3D] = []
-		for list_v: Variant in _tree_records.values():
-			for entry_v: Variant in (list_v as Array):
-				var e: Dictionary = entry_v as Dictionary
-				if int(e["species"]) == sp:
-					xforms.append(e["xform"] as Transform3D)
-		var bg_xforms: Array[Transform3D] = _generate_outer_skirt_trees(sp)
-		_fill_mmi(_mmi_full[sp], xforms)
-		var mid_all: Array[Transform3D] = xforms.duplicate()
-		mid_all.append_array(bg_xforms)
-		_fill_mmi(_mmi_mid[sp], mid_all)
-		_fill_mmi(_mmi_bill[sp], mid_all)
-
-	var total_t: int = 0
-	for mmi: MultiMeshInstance3D in _mmi_full:
-		total_t += mmi.multimesh.instance_count
-	_tree_count = total_t
-	_rebuild_ground_details()
+		_full[sp].set_cell(cell, full[sp] as Array[Transform3D])
+	_mid_crown.set_cell(cell, crown_x, crown_c)
+	_mid_cone.set_cell(cell, cone_x, cone_c)
+	_far.set_cell(cell, far_x, far_c)
+	_rebuild_ground_details(cell, tiles)
 
 
-func _generate_outer_skirt_trees(sp: int) -> Array[Transform3D]:
+static func _reshape(xf: Transform3D, target: Vector2, source: Vector2) -> Transform3D:
+	var sr: float = target.x / source.x
+	return xf.scaled_local(Vector3(sr, target.y / source.y, sr))
+
+
+func _generate_outer_skirt_trees() -> void:
 	# Scatter lightweight mid/billboard forest clumps beyond the playable edge so no square treeline shows.
-	var out: Array[Transform3D] = []
+	for cell_v: Variant in _skirt_records.keys():
+		_dirty_cells[cell_v] = true
+	_skirt_records.clear()
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = sim_world.seed_value + 9101 + sp * 37
+	rng.seed = sim_world.seed_value + 9101
 	var total_w: float = float(sim_world.width) * sim_world.terrain.tile_size
 	var total_h: float = float(sim_world.height) * sim_world.terrain.tile_size
 	var n_clump: FastNoiseLite = FastNoiseLite.new()
 	n_clump.seed = sim_world.seed_value + 301
 	n_clump.frequency = 0.0055
 	var sea: float = sim_world.terrain.sea_level
-	for _i: int in range(650):
+	for i: int in range(650 * SPECIES_COUNT):
 		var wx: float = rng.randf_range(-520.0, total_w + 520.0)
 		var wz: float = rng.randf_range(-520.0, total_h + 520.0)
 		if wx >= 0.0 and wx <= total_w and wz >= 0.0 and wz <= total_h:
@@ -280,118 +318,79 @@ func _generate_outer_skirt_trees(sp: int) -> Array[Transform3D]:
 		var h_mid: float = maxf(3.2, 4.5 + sin(wx * 0.0028) * 10.0 + cos(wz * 0.0031) * 9.0)
 		var y_est: float = lerpf(edge_h, h_mid, t_mid)
 		var sc: float = rng.randf_range(0.85, 1.50)
-		out.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc), Vector3(wx, y_est - 0.15, wz)))
-	return out
+		var xf: Transform3D = Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc), Vector3(wx, y_est - 0.15, wz))
+		var cell: Vector2i = ChunkedMultiMesh.cell_of(xf.origin)
+		if not _skirt_records.has(cell):
+			_skirt_records[cell] = []
+		(_skirt_records[cell] as Array).append({"species": i % SPECIES_COUNT, "xform": xf})
+		_dirty_cells[cell] = true
 
 
-func _fill_mmi(mmi: MultiMeshInstance3D, xforms: Array[Transform3D]) -> void:
-	var mm: MultiMesh = mmi.multimesh
-	mm.instance_count = xforms.size()
-	for i: int in range(xforms.size()):
-		mm.set_instance_transform(i, xforms[i])
-
-
-func _rebuild_ground_details() -> void:
+func _rebuild_ground_details(cell: Vector2i, tiles: Dictionary) -> void:
 	var bushes: Array[Transform3D] = []
 	var rocks: Array[Transform3D] = []
 	var tufts: Array[Transform3D] = []
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = sim_world.seed_value + 4099
-	var ts: float = sim_world.terrain.tile_size
-	var sea: float = sim_world.terrain.sea_level
-
-	for t_v: Variant in _tree_records.keys():
+	for t_v: Variant in tiles.keys():
 		var t: Vector2i = t_v as Vector2i
+		# Seeded by tile, so clearing one tile never reshuffles its neighbours.
+		rng.seed = sim_world.seed_value + 4099 + t.y * 8191 + t.x * 131
 		var gy: float = sim_world.terrain.get_tile_height(t.x, t.y)
-		if gy <= sea + 0.65:
-			continue
 		var c: Vector3 = sim_world.terrain.tile_to_world(t.x, t.y)
-		if rng.randf() < 0.45 and bushes.size() < 4500:
-			var sc: float = rng.randf_range(0.7, 1.35)
-			bushes.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc), Vector3(c.x + rng.randf_range(-3.2, 3.2), gy - 0.08, c.z + rng.randf_range(-3.2, 3.2))))
-		if rng.randf() < 0.16 and rocks.size() < 1600:
+		if rng.randf() < 0.45:
+			bushes.append(_scatter(rng, c, gy - 0.08, 3.2, Vector3.ONE * rng.randf_range(0.7, 1.35)))
+		if rng.randf() < 0.16:
 			var sc: float = rng.randf_range(0.6, 1.65)
-			rocks.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc * 1.15, sc * 0.72, sc)), Vector3(c.x + rng.randf_range(-3.2, 3.2), gy - 0.08, c.z + rng.randf_range(-3.2, 3.2))))
-		if rng.randf() < 0.35 and tufts.size() < 4000:
-			var sc: float = rng.randf_range(0.75, 1.25)
-			tufts.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc), Vector3(c.x + rng.randf_range(-3.4, 3.4), gy - 0.02, c.z + rng.randf_range(-3.4, 3.4))))
+			rocks.append(_scatter(rng, c, gy - 0.08, 3.2, Vector3(sc * 1.15, sc * 0.72, sc)))
+		if rng.randf() < 0.35:
+			tufts.append(_scatter(rng, c, gy - 0.02, 3.4, Vector3.ONE * rng.randf_range(0.75, 1.25)))
+	_bushes.set_cell(cell, bushes)
+	_rocks.set_cell(cell, rocks)
+	_tufts.set_cell(cell, tufts)
 
-	_fill_mmi(_mmi_bushes, bushes)
-	_fill_mmi(_mmi_rocks, rocks)
-	_fill_mmi(_mmi_tufts, tufts)
+
+func _scatter(rng: RandomNumberGenerator, c: Vector3, y: float, spread: float, sc: Vector3) -> Transform3D:
+	var b: Basis = Basis(Vector3.UP, rng.randf() * TAU).scaled(sc)
+	return Transform3D(b, Vector3(c.x + rng.randf_range(-spread, spread), y, c.z + rng.randf_range(-spread, spread)))
 
 
 func _ensure_assets() -> void:
 	if _foliage_mat != null:
 		return
-	var sh: Shader = load("res://game/shaders/foliage.gdshader") as Shader
 	_foliage_mat = ShaderMaterial.new()
-	_foliage_mat.shader = sh
-	_species_meshes_full = [
-		_build_broadleaf(Color(0.24, 0.33, 0.13), Color(0.28, 0.22, 0.15), 5.8, 2.9, 10),
-		_build_broadleaf(Color(0.32, 0.37, 0.14), Color(0.26, 0.20, 0.14), 5.2, 2.6, 10),
+	_foliage_mat.shader = load("res://game/shaders/foliage.gdshader") as Shader
+	var full_meshes: Array[ArrayMesh] = [
+		_build_broadleaf(Color(0.27, 0.37, 0.15), Color(0.28, 0.22, 0.15), 5.8, 2.9),
+		_build_broadleaf(Color(0.35, 0.41, 0.16), Color(0.26, 0.20, 0.14), 5.2, 2.6),
 		_build_birch(),
 		_build_pine(),
 		_build_cypress(),
 		_build_willow(),
 	]
-	_species_meshes_mid = [
-		_build_simple_crown(Color(0.24, 0.33, 0.13), 5.6, 2.7),
-		_build_simple_crown(Color(0.32, 0.37, 0.14), 5.0, 2.5),
-		_build_simple_crown(Color(0.38, 0.44, 0.21), 5.4, 1.9),
-		_build_simple_cone(Color(0.16, 0.26, 0.13), 6.8, 2.1),
-		_build_simple_cone(Color(0.18, 0.27, 0.14), 8.2, 1.1),
-		_build_simple_crown(Color(0.31, 0.39, 0.22), 5.1, 3.0),
-	]
-	_species_meshes_bill = [
-		_build_billboard(Color(0.24, 0.33, 0.13), 5.6, 4.6),
-		_build_billboard(Color(0.32, 0.37, 0.14), 5.2, 4.4),
-		_build_billboard(Color(0.38, 0.44, 0.21), 5.6, 3.4),
-		_build_billboard(Color(0.16, 0.26, 0.13), 7.0, 3.4),
-		_build_billboard(Color(0.18, 0.27, 0.14), 8.4, 2.0),
-		_build_billboard(Color(0.31, 0.39, 0.22), 5.2, 5.0),
-	]
-	_bush_mesh = _build_bush()
-	_rock_mesh = _build_rock()
-	_tuft_mesh = _build_tuft()
-
 	for sp: int in range(SPECIES_COUNT):
-		var m_full: MultiMeshInstance3D = _make_mmi("TreesFull_%d" % sp, _species_meshes_full[sp], 0.0, LOD_FULL_DIST, true)
-		var m_mid: MultiMeshInstance3D = _make_mmi("TreesMid_%d" % sp, _species_meshes_mid[sp], LOD_FULL_DIST, LOD_MID_DIST, false)
-		var m_bill: MultiMeshInstance3D = _make_mmi("TreesBill_%d" % sp, _species_meshes_bill[sp], LOD_MID_DIST, LOD_BILLBOARD_DIST, false)
-		_mmi_full.append(m_full)
-		_mmi_mid.append(m_mid)
-		_mmi_bill.append(m_bill)
-	_mmi_bushes = _make_mmi("Bushes", _bush_mesh, 0.0, DETAIL_DIST, false)
-	_mmi_rocks = _make_mmi("Rocks", _rock_mesh, 0.0, DETAIL_DIST * 1.4, true)
-	_mmi_tufts = _make_mmi("GrassTufts", _tuft_mesh, 0.0, 120.0, false)
+		_full.append(_add_layer("TreesFull_%d" % sp, full_meshes[sp], 0.0, LOD_FULL_DIST, true, false))
+	_mid_crown = _add_layer("TreesMidCrown", _build_simple_crown(Color.WHITE, MID_CROWN.y, MID_CROWN.x), LOD_FULL_DIST, LOD_MID_DIST, false, true)
+	_mid_cone = _add_layer("TreesMidCone", _build_simple_cone(Color.WHITE, MID_CONE.y, MID_CONE.x), LOD_FULL_DIST, LOD_MID_DIST, false, true)
+	_far = _add_layer("TreesFar", _build_billboard(Color.WHITE, FAR_SHAPE.y, FAR_SHAPE.x * 2.0), LOD_MID_DIST, LOD_BILLBOARD_DIST, false, true)
+	_bushes = _add_layer("Bushes", _build_bush(), 0.0, DETAIL_DIST, false, false)
+	_rocks = _add_layer("Rocks", _build_rock(), 0.0, DETAIL_DIST * 1.4, false, false)
+	_tufts = _add_layer("GrassTufts", _build_tuft(), 0.0, TUFT_DIST, false, false)
 
 
-func _make_mmi(n_name: String, mesh: Mesh, v_begin: float, v_end: float, cast_shad: bool) -> MultiMeshInstance3D:
-	var mm: MultiMesh = MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = mesh
-	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	mmi.name = n_name
-	mmi.multimesh = mm
-	mmi.material_override = _foliage_mat
-	mmi.visibility_range_begin = v_begin
-	mmi.visibility_range_end = v_end
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shad else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mmi)
-	return mmi
+func _add_layer(n_name: String, mesh: Mesh, v_begin: float, v_end: float, shadows: bool, colors: bool) -> ChunkedMultiMesh:
+	var layer: ChunkedMultiMesh = ChunkedMultiMesh.create(n_name, mesh, _foliage_mat, v_begin, v_end, shadows, colors)
+	add_child(layer)
+	return layer
 
 
-func _build_broadleaf(leaf_col: Color, bark_col: Color, h: float, rad: float, segs: int) -> ArrayMesh:
+func _build_broadleaf(leaf_col: Color, bark_col: Color, h: float, rad: float) -> ArrayMesh:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_add_cylinder(st, Vector3(0.0, 0.0, 0.0), 0.32, 0.18, h * 0.50, 6, bark_col)
-	# Irregular multi-cluster crown (5-6 overlapping leaf tufts) so canopies look lush, not spherical.
-	_add_blob(st, Vector3(0.0, h * 0.72, 0.0), Vector3(rad * 0.85, rad * 0.62, rad * 0.85), segs, leaf_col.lightened(0.05))
-	_add_blob(st, Vector3(rad * 0.50, h * 0.57, rad * 0.28), Vector3(rad * 0.62, rad * 0.48, rad * 0.58), 7, leaf_col)
-	_add_blob(st, Vector3(-rad * 0.48, h * 0.55, -rad * 0.28), Vector3(rad * 0.60, rad * 0.46, rad * 0.56), 7, leaf_col.darkened(0.09))
-	_add_blob(st, Vector3(rad * 0.15, h * 0.59, -rad * 0.50), Vector3(rad * 0.54, rad * 0.44, rad * 0.52), 6, leaf_col.darkened(0.04))
-	_add_blob(st, Vector3(-rad * 0.22, h * 0.62, rad * 0.46), Vector3(rad * 0.56, rad * 0.46, rad * 0.50), 6, leaf_col.lightened(0.03))
+	_add_cylinder(st, Vector3(0.0, 0.0, 0.0), 0.32, 0.18, h * 0.50, 5, bark_col)
+	# Three overlapping clusters keep an irregular silhouette at under half the triangles of the old five.
+	_add_blob(st, Vector3(0.0, h * 0.72, 0.0), Vector3(rad * 0.88, rad * 0.66, rad * 0.88), 9, leaf_col.lightened(0.05))
+	_add_blob(st, Vector3(rad * 0.50, h * 0.57, rad * 0.28), Vector3(rad * 0.64, rad * 0.50, rad * 0.60), 6, leaf_col)
+	_add_blob(st, Vector3(-rad * 0.46, h * 0.56, -rad * 0.28), Vector3(rad * 0.62, rad * 0.48, rad * 0.58), 6, leaf_col.darkened(0.07))
 	st.generate_normals()
 	return st.commit()
 
@@ -440,7 +439,7 @@ func _build_willow() -> ArrayMesh:
 func _build_simple_crown(col: Color, h: float, rad: float) -> ArrayMesh:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_add_cylinder(st, Vector3.ZERO, 0.3, 0.2, h * 0.45, 5, Color(0.26, 0.20, 0.14))
+	_add_cylinder(st, Vector3.ZERO, 0.3, 0.2, h * 0.45, 5, Color(0.75, 0.50, 0.70))
 	_add_blob(st, Vector3(0.0, h * 0.65, 0.0), Vector3(rad, rad * 0.8, rad), 6, col)
 	st.generate_normals()
 	return st.commit()

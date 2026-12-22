@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
+#include "res://game/shaders/noise.gdshaderinc"
+
 uniform float night_factor = 0.0;
 uniform float late_night = 0.0;
 uniform float abandoned_mode = 0.0;
@@ -22,23 +24,6 @@ uniform float abandoned_mode = 0.0;
 
 varying vec3 v_world_pos;
 varying vec3 v_world_norm;
-
-float hash21(vec2 p) {
-	p = fract(p * vec2(127.1, 311.7));
-	p += dot(p, p + 45.32);
-	return fract(p.x * p.y);
-}
-
-float noise2(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(
-		mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
-		mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
-		f.y
-	);
-}
 
 vec3 win_light_tint(float r) {
 	if (r < 0.45) return vec3(1.0, 0.78, 0.45);   // warm tungsten
