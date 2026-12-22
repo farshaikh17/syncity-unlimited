@@ -442,6 +442,8 @@ func _apply_settings(s: GameSettings) -> void:
 		day_night.apply_time_mode(s.time_of_day_mode)
 		day_night.set_cycle_enabled(s.day_night_enabled)
 	graphics.apply(s)
+	UiTheme.set_colour_blind(s.colour_blind)
+	get_window().content_scale_factor = float(s.ui_scale_percent) / 100.0
 	camera_rig.edge_pan_enabled = s.edge_pan
 	camera_rig.set_city_view(s.city_view)
 	sfx.enabled = s.sound
