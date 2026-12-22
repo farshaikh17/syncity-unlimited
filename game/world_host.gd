@@ -158,6 +158,7 @@ func _apply_region_to_world() -> void:
 			world.neighbours.city_names[str(nb["side"])] = str(nb["name"])
 	world.wide.region_bonus = region.trade_partners(world.wide.plot_id)
 	world.wide.neighbour_supply = region.supply_by_side(world.wide.plot_id)
+	world.wide.market_capacity = region.market_capacity(world.wide.plot_id)
 	region.apply_ports(world, world.wide.plot_id)
 	world.wide.region_demand = region.resource_demand(world.wide.plot_id)
 	if world.wide.resources.richness.is_empty() and not world.wide.resources.has_layers():

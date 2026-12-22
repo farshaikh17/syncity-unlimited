@@ -8,6 +8,7 @@ static func run(assert_fn: Callable) -> void:
 	run_ports(assert_fn)
 	run_numbers(assert_fn)
 	run_supply(assert_fn)
+	run_market(assert_fn)
 	for seed_v: int in [1, 7]:
 		var region: RegionMap = RegionMap.new()
 		region.generate(seed_v)
@@ -187,3 +188,23 @@ static func run_supply(assert_fn: Callable) -> void:
 			if int((sup[side] as Dictionary)["power"]) > 0:
 				any_pos = true
 	assert_fn.call(any_pos, "Supply: towns next door really have power to spare")
+
+
+static func run_market(assert_fn: Callable) -> void:
+	var region: RegionMap = RegionMap.new()
+	region.generate(7)
+	var best: Dictionary = {}
+	for p: Dictionary in region.plots:
+		var cap: Dictionary = region.market_capacity(int(p["id"]))
+		if not cap.is_empty() and int(cap["coal"]) > int(best.get("coal", 0)):
+			best = cap
+	assert_fn.call(not best.is_empty() and int(best["coal"]) > 0, "Market: towns next door can take in coal and other goods")
+	var w: SimWorld = SimWorld.new(5, 128, 128)
+	assert_fn.call(w.deposits.market_room(w, "coal") > 100000, "Market: a city outside a region has no cap on what it sells")
+	w.wide.market_capacity = {"coal": 100, "oil": 0, "ore": 50, "farmland": 10, "gas": 0}
+	w.deposits.stock["coal"] = 1000
+	w.deposits.stock["oil"] = 400
+	w.deposits.sell_mode["coal"] = "all"
+	w.deposits.sell_mode["oil"] = "all"
+	w.deposits.settle_month(w)
+	assert_fn.call(int(w.deposits.sold_last["coal"]) == 100 and int(w.deposits.sold_last["oil"]) == 0, "Market: it sells no more than the towns next door take (coal %d, oil %d)" % [int(w.deposits.sold_last["coal"]), int(w.deposits.sold_last["oil"])])
