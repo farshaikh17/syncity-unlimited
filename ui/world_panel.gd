@@ -60,30 +60,37 @@ func _build() -> void:
 	add_child(root)
 	_button = UiTheme.button("World", toggle, "Land, districts, weather, disasters, scenarios and the region map")
 	_button.custom_minimum_size = Vector2(96, 40)
-	_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_button.position = Vector2(-112, -64)
-	_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_button.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_button.anchor_left = 1.0
+	_button.anchor_right = 1.0
+	_button.offset_left = -112.0
+	_button.offset_right = -16.0
+	_button.offset_top = 72.0
+	_button.offset_bottom = 112.0
 	root.add_child(_button)
 	_status = UiTheme.label("", 13, UiTheme.MUTED)
-	_status.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_status.position = Vector2(-330, -88)
-	_status.size = Vector2(320, 20)
+	_status.anchor_left = 1.0
+	_status.anchor_right = 1.0
+	_status.offset_left = -460.0
+	_status.offset_right = -122.0
+	_status.offset_top = 82.0
+	_status.offset_bottom = 102.0
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	root.add_child(_status)
 	_hint = UiTheme.label("", 15, UiTheme.TEXT)
 	_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_hint.position = Vector2(-200, -118)
+	_hint.position = Vector2(-200, -168)
 	_hint.size = Vector2(400, 40)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.visible = false
 	root.add_child(_hint)
 	_panel = PanelContainer.new()
-	_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_panel.custom_minimum_size = Vector2(420, 430)
-	_panel.position = Vector2(-440, -520)
-	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_panel.anchor_left = 1.0
+	_panel.anchor_right = 1.0
+	_panel.custom_minimum_size = Vector2(430, 470)
+	_panel.offset_left = -450.0
+	_panel.offset_right = -20.0
+	_panel.offset_top = 122.0
+	_panel.offset_bottom = 592.0
 	_panel.visible = false
 	root.add_child(_panel)
 	_tabs = TabContainer.new()

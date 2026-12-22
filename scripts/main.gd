@@ -41,6 +41,7 @@ var sound_bank: SoundBank
 var ambience: Ambience
 var music: MusicPlayer
 var advisor_panel: AdvisorPanel
+var world_host: WorldHost
 var _sim_speed: int = 1
 ## Days that are due, including the part of the current day that has already run.
 var _days_due: float = 0.0
@@ -70,6 +71,10 @@ func _ready() -> void:
 	advisor_panel = AdvisorPanel.new()
 	advisor_panel.name = "AdvisorPanel"
 	add_child(advisor_panel)
+	world_host = WorldHost.new()
+	world_host.name = "WorldHost"
+	add_child(world_host)
+	world_host.attach(self)
 	AudioMixer.ensure_buses()
 	sfx = Sfx.new()
 	add_child(sfx)
@@ -131,6 +136,7 @@ func _connect_ui() -> void:
 func _set_playing(on: bool) -> void:
 	for layer: CanvasLayer in [top_bar, toolbar, info_view_bar, guide, notices, tool_hint, advisor_panel] as Array[CanvasLayer]:
 		layer.visible = on
+	world_host.set_playing(on)
 	if not on:
 		budget_panel.visible = false
 		building_info_panel.visible = false
@@ -273,6 +279,7 @@ func bind_world(p_world: SimWorld) -> void:
 	notices.setup(sim_world)
 	advisor_panel.setup(sim_world)
 	tool_hint.setup(tool_controller)
+	world_host.bind(sim_world)
 	main_menu.close()
 
 

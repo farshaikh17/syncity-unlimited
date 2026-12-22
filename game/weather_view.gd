@@ -63,10 +63,10 @@ func _make_rain() -> GPUParticles3D:
 	m.gravity = Vector3(0.0, -10.0, 0.0)
 	p.process_material = m
 	var mesh: BoxMesh = BoxMesh.new()
-	mesh.size = Vector3(0.05, 1.4, 0.05)
+	mesh.size = Vector3(0.1, 3.6, 0.1)
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(0.78, 0.84, 0.95, 0.42)
+	mat.albedo_color = Color(0.82, 0.88, 1.0, 0.55)
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mesh.material = mat
 	p.draw_pass_1 = mesh
