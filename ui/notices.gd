@@ -1,0 +1,112 @@
+class_name Notices
+extends CanvasLayer
+## News on the right: goals reached, and early warnings before something goes wrong.
+
+const SHOW_SECONDS: float = 9.0
+const MAX_SHOWN: int = 3
+## The same warning comes back after this many months at the earliest.
+const REPEAT_MONTHS: int = 8
+
+var _world: SimWorld
+var _box: VBoxContainer
+var _last_month: Dictionary = {} # warning id -> month it was last shown
+
+
+func setup(p_world: SimWorld) -> void:
+	_world = p_world
+	_last_month.clear()
+	_build_ui()
+	for child: Node in _box.get_children():
+		child.queue_free()
+	_world.month_passed.connect(_on_month)
+	_world.milestones.milestone_unlocked.connect(_on_milestone)
+
+
+func show_notice(title: String, text: String, color: Color = UiTheme.ACCENT.lightened(0.3)) -> void:
+	while _box.get_child_count() >= MAX_SHOWN:
+		var oldest: Node = _box.get_child(0)
+		_box.remove_child(oldest)
+		oldest.queue_free()
+	var panel: PanelContainer = PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var col: VBoxContainer = VBoxContainer.new()
+	col.add_theme_constant_override("separation", 2)
+	panel.add_child(col)
+	col.add_child(UiTheme.label(title, 16, color))
+	var body: Label = UiTheme.label(text, 13)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.custom_minimum_size = Vector2(270, 0)
+	col.add_child(body)
+	_box.add_child(panel)
+	if is_inside_tree():
+		var tween: Tween = panel.create_tween()
+		tween.tween_interval(SHOW_SECONDS)
+		tween.tween_property(panel, "modulate:a", 0.0, 0.6)
+		tween.tween_callback(panel.queue_free)
+
+
+func _on_milestone(_id: String, title: String) -> void:
+	var opened: PackedStringArray = PackedStringArray()
+	for m: Dictionary in _world.milestones.milestones:
+		if str(m["name"]) == title:
+			opened = names_for(m.get("unlocks", []) as Array)
+	show_notice(title + "!", "Now open: " + ", ".join(opened) if not opened.is_empty() else "Your city has grown up. Keep going!", UiTheme.GOOD)
+
+
+## Build-menu names for unlock keys such as "zone_medium" or "police_station".
+static func names_for(keys: Array) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	for cat_v: Variant in BottomToolbar.ITEMS.keys():
+		for item: Dictionary in (BottomToolbar.ITEMS[cat_v] as Array):
+			var key: String = str(item.get("road", item.get("service", "")))
+			if item.has("zone"):
+				key = ["", "zone_low", "zone_medium", "zone_high"][Zones.density_of(int(item["zone"]))]
+			if keys.has(key):
+				out.append(str(item["label"]))
+	return out
+
+
+func _on_month(month: int, _tick: int) -> void:
+	for w: Dictionary in find_warnings(_world):
+		var id: String = str(w["id"])
+		if month - int(_last_month.get(id, -REPEAT_MONTHS)) >= REPEAT_MONTHS:
+			_last_month[id] = month
+			show_notice(str(w["title"]), str(w["text"]), UiTheme.WARN)
+			return
+
+
+## Most urgent first.
+static func find_warnings(world: SimWorld) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var pop: int = world.demand_model.pop_total
+	var net: int = world.budget.last_net
+	if world.funds < 0:
+		out.append({"id": "debt", "title": "The city is in debt", "text": "You can't build until there is money again. Raise taxes a little in Budget, or bulldoze services you can't afford."})
+	elif net < 0 and world.funds < -net * 12:
+		out.append({"id": "money", "title": "Money is running out", "text": "At this rate it lasts less than a year. Add homes and jobs, or cut running costs."})
+	var power: Dictionary = world.utilities.get_balance(world, "power_plant")
+	if int(power["supply"]) > 0 and int(power["use"]) > int(power["supply"]) * 9 / 10:
+		out.append({"id": "power", "title": "Power is almost used up", "text": "%d used of %d. Build another power plant beside a road." % [int(power["use"]), int(power["supply"])]})
+	var water: Dictionary = world.utilities.get_balance(world, "water_source")
+	if int(water["supply"]) > 0 and int(water["use"]) > int(water["supply"]) * 9 / 10:
+		out.append({"id": "water", "title": "Water is almost used up", "text": "%d used of %d. Build another water tower or pump." % [int(water["use"]), int(water["supply"])]})
+	if pop >= 60:
+		var jobs: int = world.demand_model.jobs_c + world.demand_model.jobs_i
+		var workers: int = int(float(pop) * float((world.tuning.get("demand", {}) as Dictionary).get("workers_per_resident", 0.5)))
+		if jobs < workers * 8 / 10:
+			out.append({"id": "jobs", "title": "Many people can't find work", "text": "%d jobs for %d workers. Zone more industry and shops." % [jobs, workers]})
+	return out
+
+
+func _build_ui() -> void:
+	if _box != null:
+		return
+	_box = VBoxContainer.new()
+	_box.theme = UiTheme.get_theme()
+	_box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_box.offset_right = -10
+	_box.offset_bottom = -205
+	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_box)

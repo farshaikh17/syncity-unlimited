@@ -70,7 +70,7 @@ void fragment() {
 	vec3 wet_sand = sand_c * vec3(0.58, 0.55, 0.50);
 	sand_c = mix(sand_c, wet_sand, clamp(wet_w, 0.0, 1.0));
 	col = mix(col, sand_c, clamp(sand_w, 0.0, 1.0));
-	rough = mix(rough, mix(0.88, 0.24, wet_w), clamp(sand_w, 0.0, 1.0));
+	rough = mix(rough, mix(0.88, 0.24, wet_w * smoothstep(-0.25, 0.0, rel_h)), clamp(sand_w, 0.0, 1.0));
 
 	// Subtle distant color softening to blend horizon skirt nicely
 	float dist_f = smoothstep(450.0, 1800.0, length(xz - vec2(512.0)));

@@ -98,5 +98,28 @@ func get_chunk_count_y() -> int:
 	return ceili(float(height) / float(chunk_size))
 
 
+## The best place to start a town: dry, fairly flat land, as close to the middle as possible.
+func find_start_tile() -> Vector2i:
+	const REACH: int = 16
+	const STEP: int = 4
+	var middle: Vector2i = Vector2i(width / 2, height / 2)
+	var best: Vector2i = middle
+	var best_score: float = INF
+	for y: int in range(mini(REACH, height / 2), maxi(height - REACH, height / 2 + 1), STEP):
+		for x: int in range(mini(REACH, width / 2), maxi(width - REACH, width / 2 + 1), STEP):
+			var score: float = Vector2(x - middle.x, y - middle.y).length() * 0.25
+			var base: float = get_tile_height(x, y)
+			for oy: int in range(-REACH, REACH + 1, STEP):
+				for ox: int in range(-REACH, REACH + 1, STEP):
+					if not in_tile_bounds(x + ox, y + oy):
+						continue
+					var h: float = get_tile_height(x + ox, y + oy)
+					score += 4.0 if h < sea_level + 0.6 else minf(2.0, absf(h - base) * 0.12)
+			if score < best_score:
+				best_score = score
+				best = Vector2i(x, y)
+	return best
+
+
 func to_bytes() -> PackedByteArray:
 	return heights.to_byte_array()

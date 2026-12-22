@@ -4,6 +4,8 @@ extends Node3D
 
 enum ViewMode { NONE, POWER, WATER, LAND_VALUE, POLLUTION, TRAFFIC, CRIME, POLICE, FIRE, HEALTH, EDUCATION, ZONES }
 
+const ROWS_PER_FRAME: int = 24
+
 signal mode_changed(mode: ViewMode)
 
 var sim_world: SimWorld
@@ -12,6 +14,7 @@ var _mesh_inst: MeshInstance3D
 var _material: StandardMaterial3D
 var _image: Image
 var _texture: ImageTexture
+var _next_row: int = -1
 
 
 func setup(p_world: SimWorld) -> void:
@@ -19,15 +22,15 @@ func setup(p_world: SimWorld) -> void:
 	_build_overlay_mesh()
 	sim_world.month_passed.connect(func(_m: int, _t: int) -> void:
 		if current_mode != ViewMode.NONE and current_mode != ViewMode.ZONES:
-			refresh()
+			_next_row = 0
 	)
 	sim_world.utilities_changed.connect(func() -> void:
 		if current_mode == ViewMode.POWER or current_mode == ViewMode.WATER:
-			refresh()
+			_next_row = 0
 	)
 	sim_world.services_changed.connect(func() -> void:
 		if current_mode >= ViewMode.POLICE and current_mode != ViewMode.ZONES:
-			refresh()
+			_next_row = 0
 	)
 	set_mode(ViewMode.NONE)
 
@@ -41,13 +44,28 @@ func set_mode(mode: ViewMode) -> void:
 	mode_changed.emit(current_mode)
 
 
+## Monthly updates sweep down the map over several frames; only switching the view redraws everything at once.
+func _process(_delta: float) -> void:
+	if _next_row < 0 or sim_world == null or _image == null:
+		return
+	var end_row: int = mini(sim_world.height, _next_row + ROWS_PER_FRAME)
+	_paint_rows(_next_row, end_row)
+	_next_row = end_row if end_row < sim_world.height else -1
+	_texture.update(_image)
+
+
 func refresh() -> void:
 	if sim_world == null or _image == null:
 		return
-	for y: int in range(sim_world.height):
+	_next_row = -1
+	_paint_rows(0, sim_world.height)
+	_texture.update(_image)
+
+
+func _paint_rows(y_start: int, y_end: int) -> void:
+	for y: int in range(y_start, y_end):
 		for x: int in range(sim_world.width):
 			_image.set_pixel(x, y, color_for_mode(current_mode, sim_world, x, y))
-	_texture.update(_image)
 
 
 func get_pixel_color(tx: int, ty: int) -> Color:

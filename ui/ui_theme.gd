@@ -1,0 +1,102 @@
+class_name UiTheme
+extends RefCounted
+## One look for every panel, button and label, built in code so no image files are needed.
+
+const PANEL: Color = Color(0.075, 0.105, 0.135, 0.90)
+const PANEL_LIGHT: Color = Color(0.145, 0.190, 0.235, 0.96)
+const HOVER: Color = Color(0.205, 0.270, 0.330, 1.0)
+const ACCENT: Color = Color(0.180, 0.640, 0.720)
+const TEXT: Color = Color(0.93, 0.95, 0.96)
+const MUTED: Color = Color(0.66, 0.73, 0.78)
+const GOOD: Color = Color(0.46, 0.84, 0.52)
+const WARN: Color = Color(1.0, 0.77, 0.32)
+const BAD: Color = Color(1.0, 0.48, 0.40)
+
+const RESIDENTIAL: Color = Color(0.36, 0.78, 0.40)
+const COMMERCIAL: Color = Color(0.34, 0.62, 0.95)
+const INDUSTRIAL: Color = Color(0.95, 0.76, 0.25)
+
+static var _theme: Theme
+
+
+static func get_theme() -> Theme:
+	if _theme != null:
+		return _theme
+	_theme = Theme.new()
+	_theme.default_font_size = 15
+	_theme.set_stylebox("panel", "PanelContainer", box(PANEL, 10, 10))
+	for type_name: String in ["Button", "OptionButton"]:
+		_theme.set_stylebox("normal", type_name, box(PANEL_LIGHT, 7, 8))
+		_theme.set_stylebox("hover", type_name, box(HOVER, 7, 8))
+		_theme.set_stylebox("pressed", type_name, box(ACCENT.darkened(0.25), 7, 8))
+		_theme.set_stylebox("hover_pressed", type_name, box(ACCENT.darkened(0.12), 7, 8))
+		_theme.set_stylebox("disabled", type_name, box(Color(0.12, 0.15, 0.18, 0.75), 7, 8))
+		_theme.set_stylebox("focus", type_name, StyleBoxEmpty.new())
+		_theme.set_color("font_color", type_name, TEXT)
+		_theme.set_color("font_hover_color", type_name, Color.WHITE)
+		_theme.set_color("font_pressed_color", type_name, Color.WHITE)
+		_theme.set_color("font_disabled_color", type_name, Color(0.50, 0.56, 0.60))
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
+		_theme.set_stylebox(state, "CheckBox", StyleBoxEmpty.new())
+	_theme.set_color("font_color", "CheckBox", TEXT)
+	_theme.set_color("font_pressed_color", "CheckBox", TEXT)
+	_theme.set_stylebox("normal", "LineEdit", box(Color(0.05, 0.07, 0.09, 1.0), 7, 8))
+	_theme.set_stylebox("focus", "LineEdit", outline(ACCENT, 7))
+	_theme.set_color("font_color", "Label", TEXT)
+	_theme.set_stylebox("panel", "TooltipPanel", box(Color(0.05, 0.07, 0.09, 0.97), 6, 8))
+	return _theme
+
+
+static func box(color: Color, radius: int, margin: int) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = color
+	sb.set_corner_radius_all(radius)
+	sb.content_margin_left = float(margin)
+	sb.content_margin_right = float(margin)
+	sb.content_margin_top = float(margin) * 0.6
+	sb.content_margin_bottom = float(margin) * 0.6
+	return sb
+
+
+static func outline(color: Color, radius: int) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = box(Color.TRANSPARENT, radius, 8)
+	sb.draw_center = false
+	sb.border_color = color
+	sb.set_border_width_all(2)
+	return sb
+
+
+static func label(text: String, font_size: int = 15, color: Color = TEXT) -> Label:
+	var l: Label = Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", color)
+	return l
+
+
+static func button(text: String, action: Callable, tip: String = "") -> Button:
+	var b: Button = Button.new()
+	b.text = text
+	b.tooltip_text = tip
+	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(action)
+	return b
+
+
+## 1234567 -> "$1,234,567"
+static func money(amount: int) -> String:
+	return ("-$" if amount < 0 else "$") + number(absi(amount))
+
+
+static func number(value: int) -> String:
+	var digits: String = str(absi(value))
+	var out: String = ""
+	while digits.length() > 3:
+		out = "," + digits.right(3) + out
+		digits = digits.left(digits.length() - 3)
+	return ("-" if value < 0 else "") + digits + out
+
+
+static func date_text(month_count: int) -> String:
+	const NAMES: Array[String] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+	return "%s, Year %d" % [NAMES[month_count % 12], month_count / 12 + 1]

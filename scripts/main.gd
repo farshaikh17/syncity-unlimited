@@ -1,8 +1,9 @@
 extends Node3D
 ## Root game scene controller connecting SimWorld, views, tools, and UI.
 
-const SAVE_PATH: String = "user://quicksave.json"
-const AUTOSAVE_PATH: String = "user://autosave.json"
+## Autosaves run on a quiet day of every third month, never on the busy last day.
+const AUTOSAVE_DAY: int = 12
+const AUTOSAVE_MONTHS: int = 3
 
 var sim_world: SimWorld
 @onready var map_view: MapView = $MapView
@@ -31,50 +32,162 @@ var pedestrian_view: PedestrianView
 var ambient_view: AmbientView
 var graphics: GraphicsApplier
 var settings: GameSettings = GameSettings.new()
+var guide: GuidePanel
+var notices: Notices
+var tool_hint: ToolHint
+var sfx: Sfx
 var _sim_speed: int = 1
-var _tick_accum: float = 0.0
+## Days that are due, including the part of the current day that has already run.
+var _days_due: float = 0.0
+var _parts_run: int = 0
+## True once the player has started or opened a city, so test tools never overwrite the player's saves.
+var _is_players_city: bool = false
 
 
 func _ready() -> void:
 	if not settings.load_from_file():
 		settings.apply_preset(GameSettings.preset_for_adapter(RenderingServer.get_video_adapter_type()))
+	get_tree().auto_accept_quit = false
 	add_child(FpsLabel.new())
 	graphics = GraphicsApplier.new()
 	graphics.name = "GraphicsApplier"
 	graphics.setup(day_night, nature_view, building_view)
 	add_child(graphics)
-	bind_world(SimWorld.new(42))
+	guide = GuidePanel.new()
+	guide.name = "GuidePanel"
+	add_child(guide)
+	notices = Notices.new()
+	notices.name = "Notices"
+	add_child(notices)
+	tool_hint = ToolHint.new()
+	tool_hint.name = "ToolHint"
+	add_child(tool_hint)
+	sfx = Sfx.new()
+	add_child(sfx)
+	_connect_ui()
+
+	var last: SimWorld = _load_last_city()
+	bind_world(last if last != null else SimWorld.new(42))
+	_is_players_city = last != null
+	camera_rig.idle_spin = 0.025
+	main_menu.show_start(last != null)
+
+
+func _connect_ui() -> void:
 	tool_controller.tool_state.mode_changed.connect(zone_overlay.set_tool_mode)
 	info_view_overlay.mode_changed.connect(func(mode: InfoViewOverlay.ViewMode) -> void:
 		zone_overlay.set_view_active(mode == InfoViewOverlay.ViewMode.ZONES)
 	)
 	main_menu.setup(settings)
-	main_menu.new_city_requested.connect(func(seed_val: int, map_size: int) -> void:
-		bind_world(SimWorld.new(seed_val, map_size, map_size))
-	)
-	main_menu.load_city_requested.connect(func(path: String) -> void:
-		var loaded: SimWorld = SaveLoad.load_from_file(path)
-		if loaded != null:
-			bind_world(loaded)
-	)
+	main_menu.opened.connect(_set_playing.bind(false))
+	main_menu.closed.connect(_set_playing.bind(true))
+	main_menu.new_city_requested.connect(_start_new_city)
+	main_menu.load_city_requested.connect(_load_city)
+	main_menu.save_requested.connect(func() -> void:
+		main_menu.show_message("City saved." if save_city() else "Saving failed. Is the disk full?"))
+	main_menu.quit_requested.connect(_quit_game)
 	main_menu.settings_changed.connect(_apply_settings)
 	top_bar.budget_toggled.connect(func() -> void: budget_panel.toggle_visible())
 	top_bar.menu_requested.connect(func() -> void: main_menu.toggle_visible())
 	top_bar.speed_selected.connect(func(spd: int) -> void: _sim_speed = spd)
-	top_bar.save_requested.connect(func() -> void: SaveLoad.save_to_file(sim_world, SAVE_PATH))
-	top_bar.load_requested.connect(func() -> void:
-		var loaded: SimWorld = SaveLoad.load_from_file(SAVE_PATH)
-		if loaded != null:
-			bind_world(loaded)
-	)
+	tool_controller.menu_requested.connect(func() -> void: main_menu.toggle_visible())
+	tool_controller.built.connect(func(ok: bool) -> void: sfx.play("build" if ok else "error"))
+	toolbar.clicked.connect(func() -> void: sfx.play("click"))
+	guide.tool_requested.connect(toolbar.open_tool)
+	guide.hide_requested.connect(func() -> void: top_bar.show_status("You can turn the guide back on in Settings"))
+
+
+## The menu hides everything else, pauses the city and takes over mouse and keyboard.
+func _set_playing(on: bool) -> void:
+	for layer: CanvasLayer in [top_bar, toolbar, info_view_bar, guide, notices, tool_hint] as Array[CanvasLayer]:
+		layer.visible = on
+	if not on:
+		budget_panel.visible = false
+		building_info_panel.visible = false
+	else:
+		budget_panel.visible = true
+		building_info_panel.visible = true
+		camera_rig.idle_spin = 0.0
+	camera_rig.input_enabled = on
+	tool_controller.set_process_unhandled_input(on)
+
+
+func _load_last_city() -> SimWorld:
+	for entry: Dictionary in SaveFiles.list():
+		if not str(entry["path"]).ends_with(".city"):
+			continue
+		var world: SimWorld = SaveLoad.load_from_file(str(entry["path"]))
+		if world != null:
+			return world
+	return null
+
+
+func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
+	await _show_wait("Preparing the land...")
+	var world: SimWorld = SimWorld.new(seed_val, map_size, map_size)
+	world.city_name = SaveFiles.unique_name(city_name)
+	bind_world(world)
+	_is_players_city = true
+	save_city()
+
+
+func _load_city(path: String) -> void:
+	await _show_wait("Opening your city...")
+	var world: SimWorld = SaveLoad.load_from_file(path)
+	if world == null:
+		main_menu.show_message("This save could not be opened. It may be damaged or too old.")
+		return
+	if not path.ends_with(".city"):
+		world.city_name = SaveFiles.unique_name("My First City")
+	bind_world(world)
+	_is_players_city = true
+
+
+## Building the map takes a moment, so the message has to be on screen before that starts.
+func _show_wait(text: String) -> void:
+	main_menu.show_message(text)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func save_city() -> bool:
+	SaveFiles.ensure_dir()
+	return SaveLoad.save_to_file(sim_world, SaveFiles.path_for(sim_world.city_name))
+
+
+func _autosave() -> void:
+	SaveFiles.ensure_dir()
+	SaveLoad.save_in_background(sim_world, SaveFiles.AUTOSAVE)
+
+
+func _quit_game() -> void:
+	if _is_players_city:
+		save_city()
+	SaveLoad.wait_for_write()
+	get_tree().quit()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_quit_game()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key: InputEventKey = event as InputEventKey
+	if key != null and key.pressed and not key.echo and key.keycode == KEY_F5 and not main_menu.is_open():
+		top_bar.show_status("City saved" if save_city() else "Saving failed. Is the disk full?")
 
 
 func bind_world(p_world: SimWorld) -> void:
 	sim_world = p_world
-	sim_world.month_passed.connect(func(m: int, _t: int) -> void:
-		if m % 3 == 0:
-			SaveLoad.save_to_file(sim_world, AUTOSAVE_PATH)
+	_is_players_city = false
+	_days_due = 0.0
+	_parts_run = 0
+	sim_world.tick_passed.connect(func(t: int) -> void:
+		if _is_players_city and t % sim_world.ticks_per_month == AUTOSAVE_DAY and sim_world.month_count % AUTOSAVE_MONTHS == 0:
+			_autosave()
 	)
+	sim_world.milestones.milestone_unlocked.connect(func(_id: String, _name: String) -> void: sfx.play("goal"))
 	map_view.build(sim_world.terrain)
 	if nature_view != null:
 		nature_view.setup(sim_world)
@@ -111,11 +224,27 @@ func bind_world(p_world: SimWorld) -> void:
 	var cam_cfg: Dictionary = sim_world.tuning.get("camera", {}) as Dictionary
 	var world_w: float = float(sim_world.width) * sim_world.terrain.tile_size
 	var world_h: float = float(sim_world.height) * sim_world.terrain.tile_size
-	camera_rig.configure(world_w, world_h, cam_cfg)
+	camera_rig.configure(world_w, world_h, cam_cfg, sim_world.terrain)
+	camera_rig.start_at(_city_middle(), 300.0)
 	tool_controller.setup(sim_world, camera_rig)
 	toolbar.setup(tool_controller, utility_view)
 	top_bar.setup(sim_world)
 	budget_panel.setup(sim_world)
+	guide.setup(sim_world, settings.show_guide)
+	notices.setup(sim_world)
+	tool_hint.setup(tool_controller)
+	main_menu.close()
+
+
+## Middle of what has been built, or good building land when the map is empty.
+func _city_middle() -> Vector3:
+	var middle: Vector2i = sim_world.terrain.find_start_tile() if sim_world.buildings.is_empty() else Vector2i.ZERO
+	if not sim_world.buildings.is_empty():
+		var sum: Vector2i = Vector2i.ZERO
+		for b_v: Variant in sim_world.buildings.values():
+			sum += (b_v as Dictionary)["origin"] as Vector2i
+		middle = sum / sim_world.buildings.size()
+	return sim_world.terrain.tile_to_world(middle.x, middle.y)
 
 
 func _apply_settings(s: GameSettings) -> void:
@@ -123,10 +252,15 @@ func _apply_settings(s: GameSettings) -> void:
 		day_night.apply_time_mode(s.time_of_day_mode)
 		day_night.set_cycle_enabled(s.day_night_enabled)
 	graphics.apply(s)
+	camera_rig.edge_pan_enabled = s.edge_pan
+	sfx.enabled = s.sound
+	var is_full: bool = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	if s.fullscreen != is_full:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if s.fullscreen else DisplayServer.WINDOW_MODE_MAXIMIZED)
 
 
 func _process(delta: float) -> void:
-	if sim_world == null or _sim_speed <= 0:
+	if sim_world == null or _sim_speed <= 0 or main_menu.is_open():
 		return
 	var time_cfg: Dictionary = sim_world.tuning.get("time", {}) as Dictionary
 	var step_sec: float = float(time_cfg.get("tick_seconds_1x", 0.5))
@@ -134,7 +268,12 @@ func _process(delta: float) -> void:
 		step_sec = float(time_cfg.get("tick_seconds_2x", 0.25))
 	elif _sim_speed >= 3:
 		step_sec = float(time_cfg.get("tick_seconds_4x", 0.125))
-	_tick_accum += delta
-	while _tick_accum >= step_sec:
-		_tick_accum -= step_sec
-		sim_world.tick(1)
+	# A slow computer lets the city run a little slower instead of piling up work it can never finish.
+	_days_due = minf(_days_due + delta / step_sec, 1.5)
+	# Each day is done in small parts spread over its time, so that heavy days don't freeze the picture.
+	while _days_due * float(SimWorld.DAY_PARTS) >= float(_parts_run + 1):
+		if sim_world.advance_part():
+			_days_due -= 1.0
+			_parts_run = 0
+		else:
+			_parts_run += 1

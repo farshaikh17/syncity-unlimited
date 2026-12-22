@@ -27,7 +27,7 @@ Spreading values (pollution, land value effects) use a blur/diffusion pass over 
 ## 3. Demand (RCI)
 Population P_R (residents), jobs J_C, J_I.
 Workers P_workers = P_R * workers_per_resident (0.5): children, retirees and others do not work. This must stay below the job ratios below (0.25 + 0.30 = 0.55 jobs per resident), or a growing city can never employ everyone and houses are abandoned however well it is run.
-- Residential demand = (J_C + J_I) * 1.1 - P_workers + base_growth(=200), scaled by tax and city attractiveness.
+- Residential demand = (J_C + J_I) * 1.1 - P_workers + base_growth(=200, fading to 0 at `residential_base_growth_until` = 2000 people), scaled by tax and city attractiveness.
 - Commercial demand = P_R * 0.25 - J_C (shops need customers).
 - Industrial demand = P_R * 0.30 - J_I + export_demand(=150, grows with highway connection to map edge).
 - Each demand is split by wealth tier in proportion to the population of each tier, then multiplied by tax factor: f(t) = clamp(1.4 - t/10, 0.2, 1.4) where t = tax %.
@@ -57,16 +57,22 @@ crime = base(20) + density*0.3 + (255 - land_value)*0.2 - police_coverage*0.8, c
 - v1.1: transit lines added as graph edges with wait time + ride time; Sims choose cheapest mode.
 
 ## 9. Utilities
-Power and water are flood-fill connectivity on their networks (power lines/pipes + buildings adjacent to each other conduct). Each plant has capacity; if demand > capacity, buildings farthest from plants (by graph distance) lose service first.
+Power and water are flood-fill connectivity on their networks (roads carry both, plus power lines/pipes for gaps without a road, and buildings adjacent to each other conduct). A plant must touch a road, a line/pipe or a connected building to supply anyone. Each plant has capacity; if demand > capacity, buildings farthest from plants (by graph distance) lose service first.
 
 ## 10. Services coverage
 Dijkstra from each service building over the road graph, max distance = radius. Coverage value falls linearly with distance. Capacity limit: if served population > capacity, coverage scaled by capacity/served.
 
 ## 11. Budget
-Monthly. Tax income per building = residents_or_jobs * tier_rate * tax %. Road upkeep per tile: street 1, road 2, avenue 4. Bankruptcy at -$100,000 for 12 months = game over warning (owner can turn off).
+Monthly. Tax income per building = residents_or_jobs * tier_rate * tax %, with tier_rate 8 / 17 / 30 for wealth tiers 1 to 3 (`economy.tier_rates`). Road upkeep per tile: street 1, road 2, avenue 4. Bankruptcy at -$100,000 for 12 months = game over warning (owner can turn off).
 
 ## 12. Growth pass (monthly)
 For up to N=200 random eligible lots per month: check conditions (section 5 of GDD), choose a building definition from data that fits lot size, zone, density, tier; replace or spawn. Evaluate abandonment for existing buildings.
+- A new building needs its desirability threshold; an existing one only empties when it falls `keep_margin` (25) below it, so homes don't fill and empty in waves.
+- Up to `normal_unemployment` (8 %) of workers without a job is normal. The number of homes emptied for lack of work never exceeds the people actually out of work, and recoveries never exceed the free jobs.
+- Buildings abandoned for `redevelop_months` (6) make room for a new one. An upgrade never holds fewer people than before.
+
+### Day slices
+`SimWorld.advance_part()` runs a quarter of a heavy day; the game calls it once or more per frame so month-end work never freezes the picture. `tick()` runs whole days with exactly the same result. Commands and saves first finish the current day.
 
 ## 13. Save format
-JSON (v1) or Godot binary `var_to_bytes` (later): version, seed, tick, all layers (base64), entities (buildings, roads, networks), budget. Must load what it saves, tested.
+v2: magic `SYNCITY2`, a small header (name, population, funds, month, time) that the load list reads on its own, then the ZSTD-compressed `var_to_bytes` of the whole state, including work in progress, so a save from any day continues exactly like the original. Written to a temporary file first and then swapped in. v1 JSON files still go through the same loader. Cities are in `user://saves/<name>.city`, the automatic save in `user://saves/autosave.city` (`sim/save_files.gd`).

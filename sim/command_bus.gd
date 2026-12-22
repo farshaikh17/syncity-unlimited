@@ -6,6 +6,9 @@ enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX }
 
 signal command_dispatched(command: Dictionary)
 
+## Called before each command, so the city can finish the day it is in the middle of.
+var before_dispatch: Callable
+
 var _handlers: Dictionary = {}
 var _history: Array[Dictionary] = []
 
@@ -22,6 +25,8 @@ func dispatch(command_type: CommandType, payload: Dictionary = {}) -> bool:
 		"type": command_type,
 		"payload": payload.duplicate(true),
 	}
+	if before_dispatch.is_valid():
+		before_dispatch.call()
 	var handler: Callable = _handlers[command_type] as Callable
 	if not bool(handler.call(cmd["payload"])):
 		return false

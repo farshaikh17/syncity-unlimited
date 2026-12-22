@@ -17,6 +17,7 @@ static var _write_task: int = -1
 
 
 static func save_to_dict(world: SimWorld) -> Dictionary:
+	world.finish_day()
 	var layers: Dictionary = {
 		"zone": world.zone_layer.to_bytes(),
 		"land_value": world.land_value_layer.to_bytes(),

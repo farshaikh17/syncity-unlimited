@@ -40,7 +40,7 @@ static func _test_toolbar_has_all_required_buttons(assert_fn: Callable) -> void:
 	var toolbar: BottomToolbar = BottomToolbar.new()
 	var tc: ToolController = ToolController.new()
 	toolbar.setup(tc)
-	var expected: Array[String] = ["R-Med", "C-Med", "C-High", "I-Med", "I-High", "Gas", "Wind", "Water Tower", "Water Pump"]
+	var expected: Array[String] = ["Small Homes", "Apartments", "Towers", "Shopping Centre", "Offices", "Factories", "Heavy Industry", "Gas Plant", "Wind Turbine", "Water Tower", "Water Pump", "Police", "Clinic"]
 	var missing: Array[String] = []
 	for lbl: String in expected:
 		if not toolbar.has_button_label(lbl):

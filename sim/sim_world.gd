@@ -14,6 +14,8 @@ signal services_changed()
 signal traffic_updated()
 signal action_failed(reason: String)
 
+const DAY_PARTS: int = 4
+
 var width: int
 var height: int
 var seed_value: int
@@ -40,6 +42,7 @@ var milestones: MilestonesSystem
 var buildings: Dictionary = {} # int building_id -> Dictionary
 var tile_to_building: PackedInt32Array = PackedInt32Array()
 var _next_building_id: int = 1
+var _day_part: int = 0
 
 var zone_layer: GridLayer
 var land_value_layer: GridLayer
@@ -113,6 +116,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	traffic_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
 	water_bonus_layer = LandValueSystem.build_water_bonus_layer(terrain, float(lv_cfg.get("water_bonus", 40.0)), int(lv_cfg.get("water_radius", 4)))
 
+	command_bus.before_dispatch = finish_day
 	command_bus.register_handler(CommandBus.CommandType.PLACE_ROAD, _handle_place_road)
 	command_bus.register_handler(CommandBus.CommandType.ZONE_AREA, _handle_zone_area)
 	command_bus.register_handler(CommandBus.CommandType.BULLDOZE, _handle_bulldoze)
@@ -121,20 +125,40 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 
 
 func tick(steps: int = 1) -> void:
+	finish_day()
 	for _i: int in range(maxi(0, steps)):
+		while not advance_part():
+			pass
+
+
+## Runs one slice of the current day and returns true when the day is over. The game calls this once per frame so that the heavy
+## days don't freeze the picture; tick() runs all slices in one go with exactly the same result.
+func advance_part() -> bool:
+	if _day_part == 0:
 		tick_count += 1
-		var day_in_month: int = ((tick_count - 1) % ticks_per_month) + 1
-		if time_slice_monthly and ticks_per_month >= 20:
-			_step_monthly_sliced(day_in_month)
-		else:
-			if tick_count % ticks_per_week == 0:
-				if traffic.step_if_dirty(self):
-					traffic_updated.emit()
-			if tick_count % ticks_per_month == 0:
-				month_count += 1
-				_step_monthly()
-				month_passed.emit(month_count, tick_count)
-		tick_passed.emit(tick_count)
+	var day_in_month: int = ((tick_count - 1) % ticks_per_month) + 1
+	if time_slice_monthly and ticks_per_month >= 20:
+		if _step_monthly_sliced(day_in_month, _day_part):
+			_day_part += 1
+			if _day_part < DAY_PARTS:
+				return false
+		_day_part = 0
+	else:
+		if tick_count % ticks_per_week == 0:
+			if traffic.step_if_dirty(self):
+				traffic_updated.emit()
+		if tick_count % ticks_per_month == 0:
+			month_count += 1
+			_step_monthly()
+			month_passed.emit(month_count, tick_count)
+	tick_passed.emit(tick_count)
+	return true
+
+
+## Commands and saves only happen between days, never in the middle of one.
+func finish_day() -> void:
+	while _day_part != 0:
+		advance_part()
 
 
 func state_hash() -> String:
@@ -189,7 +213,8 @@ func get_service_upkeep() -> int:
 	return services.total_upkeep()
 
 
-func _step_monthly_sliced(day_in_month: int) -> void:
+## Returns true when this day's work comes in DAY_PARTS slices, false when it is done in one.
+func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 	var offset: int = ticks_per_month - day_in_month
 	var h: int = height
 	var h3_1: int = h / 3
@@ -199,45 +224,55 @@ func _step_monthly_sliced(day_in_month: int) -> void:
 		19:
 			_poll_coarse = PollutionSystem.begin_step(self)
 		18:
-			if _poll_coarse != null:
-				PollutionSystem.add_traffic_rows(self, _poll_coarse, 0, h3_1)
+			_run_part(0, h3_1, part, _add_traffic_pollution)
+			return true
 		17:
-			if _poll_coarse != null:
-				PollutionSystem.add_traffic_rows(self, _poll_coarse, h3_1, h3_2)
+			_run_part(h3_1, h3_2, part, _add_traffic_pollution)
+			return true
 		16:
-			if _poll_coarse != null:
-				PollutionSystem.add_traffic_rows(self, _poll_coarse, h3_2, h)
+			_run_part(h3_2, h, part, _add_traffic_pollution)
+			return true
 		15:
-			if _poll_coarse != null:
+			if _poll_coarse != null and part == 0:
 				PollutionSystem.diffuse_and_parks(self, _poll_coarse)
-				pollution_air_layer.copy_from_coarse_rows(_poll_coarse, 4, 0, h2)
+			_run_part(0, h2, part, _spread_pollution)
+			return true
 		14:
-			if _poll_coarse != null:
-				pollution_air_layer.copy_from_coarse_rows(_poll_coarse, 4, h2, h)
+			_run_part(h2, h, part, _spread_pollution)
+			if part == DAY_PARTS - 1:
 				_poll_coarse = null
+			return true
 		13:
-			LandValueSystem.step_base_rows(self, 0, h3_1)
+			_run_part(0, h3_1, part, _land_value_rows)
+			return true
 		12:
-			LandValueSystem.step_base_rows(self, h3_1, h3_2)
+			_run_part(h3_1, h3_2, part, _land_value_rows)
+			return true
 		11:
-			LandValueSystem.step_base_rows(self, h3_2, h)
+			_run_part(h3_2, h, part, _land_value_rows)
+			return true
 		10:
 			_lv_coarse = LandValueSystem.build_diffused_coarse(self)
 		9:
-			if _lv_coarse != null:
-				LandValueSystem.apply_coarse_rows(self, _lv_coarse, 0, h2)
+			_run_part(0, h2, part, _spread_land_value)
+			return true
 		8:
-			if _lv_coarse != null:
-				LandValueSystem.apply_coarse_rows(self, _lv_coarse, h2, h)
+			_run_part(h2, h, part, _spread_land_value)
+			if part == DAY_PARTS - 1:
 				_lv_coarse = null
+			return true
 		7:
-			CrimeSystem.step_rows(self, 0, h2)
+			_run_part(0, h2, part, _crime_rows)
+			return true
 		6:
-			CrimeSystem.step_rows(self, h2, h)
+			_run_part(h2, h, part, _crime_rows)
+			return true
 		5:
-			DesirabilitySystem.step_rows(self, 0, h2)
+			_run_part(0, h2, part, _desirability_rows)
+			return true
 		4:
-			DesirabilitySystem.step_rows(self, h2, h)
+			_run_part(h2, h, part, _desirability_rows)
+			return true
 		3:
 			var half_b: int = buildings.size() / 2
 			GrowthSystem.evaluate_slice(self, 0, half_b, false)
@@ -253,17 +288,50 @@ func _step_monthly_sliced(day_in_month: int) -> void:
 			month_passed.emit(month_count, tick_count)
 		_:
 			if utilities.step_if_dirty(self):
-				return
+				return false
 			if traffic.is_stepping():
 				if traffic.step_chunk(self):
 					traffic_updated.emit()
-				return
+				return false
 			if services.is_recomputing():
 				services.step_recompute(self)
-				return
+				return false
 			if (day_in_month == 1 or tick_count % ticks_per_week == 0) and traffic.begin_step_if_dirty(self):
-				return
+				return false
 			services.begin_recompute_if_dirty(self)
+	return false
+
+
+func _run_part(y_start: int, y_end: int, part: int, rows: Callable) -> void:
+	var span: int = y_end - y_start
+	rows.call(y_start + span * part / DAY_PARTS, y_start + span * (part + 1) / DAY_PARTS)
+
+
+func _add_traffic_pollution(y_start: int, y_end: int) -> void:
+	if _poll_coarse != null:
+		PollutionSystem.add_traffic_rows(self, _poll_coarse, y_start, y_end)
+
+
+func _spread_pollution(y_start: int, y_end: int) -> void:
+	if _poll_coarse != null:
+		pollution_air_layer.copy_from_coarse_rows(_poll_coarse, 4, y_start, y_end)
+
+
+func _spread_land_value(y_start: int, y_end: int) -> void:
+	if _lv_coarse != null:
+		LandValueSystem.apply_coarse_rows(self, _lv_coarse, y_start, y_end)
+
+
+func _land_value_rows(y_start: int, y_end: int) -> void:
+	LandValueSystem.step_base_rows(self, y_start, y_end)
+
+
+func _crime_rows(y_start: int, y_end: int) -> void:
+	CrimeSystem.step_rows(self, y_start, y_end)
+
+
+func _desirability_rows(y_start: int, y_end: int) -> void:
+	DesirabilitySystem.step_rows(self, y_start, y_end)
 
 
 func _step_monthly() -> void:

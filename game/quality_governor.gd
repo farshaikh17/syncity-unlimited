@@ -4,8 +4,8 @@ extends RefCounted
 ## Fed one average FPS value per second. Level 0 is the player's preset, each level above it is cheaper.
 
 const MAX_LEVEL: int = 5
-const LOW_FPS: float = 28.0
-const GOOD_FPS: float = 48.0
+const LOW_FPS: float = 38.0
+const GOOD_FPS: float = 54.0
 const SECONDS_TO_DROP: int = 2
 const SECONDS_TO_RAISE: int = 12
 const MAX_RAISE_WAIT: int = 240
