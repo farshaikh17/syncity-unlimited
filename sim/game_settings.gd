@@ -1,8 +1,8 @@
 class_name GameSettings
 extends RefCounted
-## Persistent game graphics/gameplay settings and key bindings reference.
+## Persistent game graphics/gameplay settings (Low/Medium/High/Ultra) and key bindings reference.
 
-enum QualityPreset { LOW = 0, MEDIUM = 1, HIGH = 2 }
+enum QualityPreset { LOW = 0, MEDIUM = 1, HIGH = 2, ULTRA = 3 }
 
 const DEFAULT_PATH: String = "user://settings.json"
 
@@ -11,6 +11,12 @@ var day_night_enabled: bool = true
 var time_of_day_mode: String = "cycle"
 var ssao_enabled: bool = true
 var shadows_enabled: bool = true
+var reflections_enabled: bool = true
+var shadow_distance_scale: float = 1.0
+var tree_lod_scale: float = 1.0
+var building_lod_full: float = 340.0
+var building_lod_cull: float = 1600.0
+var msaa_mode: int = 2 # 0=disabled, 1=2x, 2=4x
 
 
 func apply_preset(preset: QualityPreset) -> void:
@@ -19,12 +25,39 @@ func apply_preset(preset: QualityPreset) -> void:
 		QualityPreset.LOW:
 			ssao_enabled = false
 			shadows_enabled = false
+			reflections_enabled = false
+			shadow_distance_scale = 0.0
+			tree_lod_scale = 0.55
+			building_lod_full = 180.0
+			building_lod_cull = 900.0
+			msaa_mode = 0
 		QualityPreset.MEDIUM:
 			ssao_enabled = true
 			shadows_enabled = true
+			reflections_enabled = true
+			shadow_distance_scale = 0.78
+			tree_lod_scale = 0.85
+			building_lod_full = 280.0
+			building_lod_cull = 1300.0
+			msaa_mode = 1
 		QualityPreset.HIGH:
 			ssao_enabled = true
 			shadows_enabled = true
+			reflections_enabled = true
+			shadow_distance_scale = 1.0
+			tree_lod_scale = 1.0
+			building_lod_full = 340.0
+			building_lod_cull = 1600.0
+			msaa_mode = 2
+		QualityPreset.ULTRA:
+			ssao_enabled = true
+			shadows_enabled = true
+			reflections_enabled = true
+			shadow_distance_scale = 1.4
+			tree_lod_scale = 1.35
+			building_lod_full = 520.0
+			building_lod_cull = 2200.0
+			msaa_mode = 2
 
 
 func save_to_file(path: String = DEFAULT_PATH) -> bool:
@@ -37,6 +70,12 @@ func save_to_file(path: String = DEFAULT_PATH) -> bool:
 		"time_of_day_mode": time_of_day_mode,
 		"ssao_enabled": ssao_enabled,
 		"shadows_enabled": shadows_enabled,
+		"reflections_enabled": reflections_enabled,
+		"shadow_distance_scale": shadow_distance_scale,
+		"tree_lod_scale": tree_lod_scale,
+		"building_lod_full": building_lod_full,
+		"building_lod_cull": building_lod_cull,
+		"msaa_mode": msaa_mode,
 	}))
 	return true
 
@@ -51,11 +90,18 @@ func load_from_file(path: String = DEFAULT_PATH) -> bool:
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return false
 	var d: Dictionary = parsed as Dictionary
-	quality_preset = clampi(int(d.get("quality_preset", 1)), 0, 2) as QualityPreset
+	var p: int = clampi(int(d.get("quality_preset", 1)), 0, 3)
+	apply_preset(p as QualityPreset)
 	day_night_enabled = bool(d.get("day_night_enabled", true))
 	time_of_day_mode = str(d.get("time_of_day_mode", "cycle"))
-	ssao_enabled = bool(d.get("ssao_enabled", true))
-	shadows_enabled = bool(d.get("shadows_enabled", true))
+	ssao_enabled = bool(d.get("ssao_enabled", ssao_enabled))
+	shadows_enabled = bool(d.get("shadows_enabled", shadows_enabled))
+	reflections_enabled = bool(d.get("reflections_enabled", reflections_enabled))
+	shadow_distance_scale = float(d.get("shadow_distance_scale", shadow_distance_scale))
+	tree_lod_scale = float(d.get("tree_lod_scale", tree_lod_scale))
+	building_lod_full = float(d.get("building_lod_full", building_lod_full))
+	building_lod_cull = float(d.get("building_lod_cull", building_lod_cull))
+	msaa_mode = clampi(int(d.get("msaa_mode", msaa_mode)), 0, 2)
 	return true
 
 

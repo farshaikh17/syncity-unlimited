@@ -77,9 +77,23 @@ func _run_captures() -> void:
 		"shots": {},
 	}
 
+	var bench_mode: bool = OS.get_cmdline_user_args().has("--bench")
+	var frames_per_bench: int = 18 if bench_mode else FRAMES_PER_SHOT
+	var gs: GameSettings = GameSettings.new()
+	gs.apply_preset(GameSettings.QualityPreset.HIGH)
+	_main.call("_apply_settings", gs)
+	_vp.msaa_3d = Viewport.MSAA_4X
+
 	for shot: Dictionary in shots:
 		_apply_shot(shot)
-		await _wait_frames(FRAMES_PER_SHOT)
+		await _wait_frames(3)
+		var frame_ms: Array[float] = []
+		var t_prev: int = Time.get_ticks_usec()
+		for _f: int in range(frames_per_bench):
+			await process_frame
+			var t_now: int = Time.get_ticks_usec()
+			frame_ms.append(float(t_now - t_prev) / 1000.0)
+			t_prev = t_now
 		var img: Image = _vp.get_texture().get_image()
 		var shot_name: String = str(shot["name"])
 		var png_path: String = _out_png_dir.path_join(shot_name + ".png")
@@ -87,6 +101,21 @@ func _run_captures() -> void:
 		if shot_name != "suburb_noon":
 			img.save_jpg(_out_jpg_dir.path_join(shot_name + ".jpg"), 0.88)
 		var stats: Dictionary = _measure_exposure(img)
+		var sorted_ms: Array[float] = frame_ms.duplicate()
+		sorted_ms.sort()
+		var sum_ms: float = 0.0
+		for v: float in sorted_ms:
+			sum_ms += v
+		var avg_ms: float = sum_ms / float(maxi(1, sorted_ms.size()))
+		var p99_ms: float = sorted_ms[mini(sorted_ms.size() - 1, maxi(0, int(ceil(float(sorted_ms.size()) * 0.99)) - 1))]
+		var avg_fps: float = 1000.0 / maxf(0.01, avg_ms)
+		var low1_fps: float = 1000.0 / maxf(0.01, p99_ms)
+		var draw_calls: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+		var prims: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+		stats["avg_fps"] = avg_fps
+		stats["low1_fps"] = low1_fps
+		stats["draw_calls"] = draw_calls
+		stats["triangles"] = prims
 		(report["shots"] as Dictionary)[shot_name] = stats
 		var g_arr: Array = stats["grass_avg_rgb"] as Array
 		var extra: String = ""
@@ -96,8 +125,8 @@ func _run_captures() -> void:
 			var w_ok: bool = float(stats["white_pct"]) < 1.0
 			var s_ok: bool = float(stats["luma_p5"]) > 15.0
 			extra = " | CHECKS grass=%s asphalt=%s white=%s shadow=%s" % [str(g_ok), str(a_ok), str(w_ok), str(s_ok)]
-		print("[CAPTURE] %s | white%%=%.2f | p5=%.1f | p99=%.1f | grass_avg=%s | asphalt=%.1f%s" % [
-			shot_name,
+		print("[CAPTURE] %s | fps=%.1f (1%%low=%.1f) | dc=%d | tris=%d | white%%=%.2f | p5=%.1f | p99=%.1f | grass_avg=%s | asphalt=%.1f%s" % [
+			shot_name, avg_fps, low1_fps, draw_calls, prims,
 			float(stats["white_pct"]),
 			float(stats["luma_p5"]),
 			float(stats["luma_p99"]),
@@ -105,6 +134,10 @@ func _run_captures() -> void:
 			float(stats["asphalt_avg_luma"]),
 			extra,
 		])
+
+	var f_doc: FileAccess = FileAccess.open(_out_jpg_dir.path_join("perf_report.json"), FileAccess.WRITE)
+	if f_doc != null:
+		f_doc.store_string(JSON.stringify(report, "  "))
 
 	var f: FileAccess = FileAccess.open(_out_png_dir.path_join("metrics.json"), FileAccess.WRITE)
 	if f != null:

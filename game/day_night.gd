@@ -17,6 +17,7 @@ var sun_light: DirectionalLight3D
 var camera_rig: CameraRig
 var cycle_enabled: bool = true
 var ssao_enabled: bool = true
+var shadow_distance_scale: float = 1.0
 var time_of_day_mode: String = "cycle"
 var time_of_day: float = 0.44 # 0.0=midnight, 0.25=sunrise, 0.5=noon, 0.75=sunset
 var overcast: float = 0.0
@@ -111,6 +112,11 @@ func set_ssao_enabled(enabled: bool) -> void:
 		world_env.environment.ssao_enabled = ssao_enabled
 
 
+func set_reflections_enabled(enabled: bool) -> void:
+	if world_env != null and world_env.environment != null:
+		world_env.environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if enabled else Environment.REFLECTION_SOURCE_DISABLED
+
+
 func is_night() -> bool:
 	return time_of_day < 0.23 or time_of_day > 0.77
 
@@ -148,10 +154,10 @@ func apply_time(t: float) -> void:
 			sun_c = sun_c.lerp(Color(0.84, 0.86, 0.90), overcast * 0.7)
 			sun_light.light_color = sun_c
 		else:
-			# Readable moonlit blue night from high oblique angle.
+			# Readable moonlit blue night from high oblique angle (stays bright even after sky radiance bakes midnight).
 			sun_light.rotation = Vector3(-deg_to_rad(46.0), deg_to_rad(-140.0), 0.0)
 			sun_light.light_energy = 0.25
-			sun_light.light_color = Color(0.52, 0.68, 1.0)
+			sun_light.light_color = Color(0.56, 0.72, 1.0)
 
 	if _sky_mat != null:
 		var sky_sun_dir: Vector3 = Vector3(sin(deg_to_rad(32.0)) * cos(sun_angle), elevation, cos(deg_to_rad(32.0)) * cos(sun_angle)).normalized()
@@ -160,22 +166,22 @@ func apply_time(t: float) -> void:
 
 	if world_env != null and world_env.environment != null:
 		var env: Environment = world_env.environment
-		env.ambient_light_energy = lerpf(0.24, 0.34, day_w) * lerpf(1.0, 1.32, overcast * day_w)
-		env.ambient_light_sky_contribution = 0.65 if not night else 0.78
-		var amb_col: Color = Color(0.08, 0.15, 0.34).lerp(Color(0.62, 0.70, 0.80), day_w)
+		env.ambient_light_energy = lerpf(0.96, 0.34, day_w) * lerpf(1.0, 1.32, overcast * day_w)
+		env.ambient_light_sky_contribution = 0.65 if not night else 0.12
+		var amb_col: Color = Color(0.14, 0.24, 0.46).lerp(Color(0.62, 0.70, 0.80), day_w)
 		amb_col = amb_col.lerp(Color(0.86, 0.66, 0.56), sunset_w * 0.45)
 		amb_col = amb_col.lerp(Color(0.66, 0.69, 0.73), overcast * day_w * 0.75)
 		env.ambient_light_color = amb_col
-		var fog_col: Color = Color(0.025, 0.055, 0.13).lerp(Color(0.68, 0.79, 0.90), day_w)
+		var fog_col: Color = Color(0.04, 0.08, 0.18).lerp(Color(0.68, 0.79, 0.90), day_w)
 		fog_col = fog_col.lerp(Color(0.90, 0.58, 0.38), sunset_w * 0.80)
 		fog_col = fog_col.lerp(Color(0.62, 0.65, 0.69), overcast * day_w * 0.85)
 		env.fog_light_color = fog_col
 		env.fog_density = lerpf(0.00028, 0.00072, overcast) if not night else 0.00032
 		if sunset_w > 0.1 and not night:
 			env.fog_density = maxf(env.fog_density, 0.00036)
-		env.fog_aerial_perspective = lerpf(0.14, 0.42, day_w)
+		env.fog_aerial_perspective = lerpf(0.24, 0.42, day_w)
 		env.fog_sun_scatter = lerpf(0.0, 0.20, day_w) * (1.0 - overcast * 0.7)
-		env.tonemap_exposure = lerpf(0.88, 0.72, day_w)
+		env.tonemap_exposure = lerpf(1.05, 0.72, day_w)
 
 	if _lamp_mat != null:
 		_lamp_mat.emission_enabled = night
@@ -204,7 +210,7 @@ func _update_shadow_distance() -> void:
 	if sun_light == null or camera_rig == null:
 		return
 	var zoom: float = camera_rig._zoom_distance
-	sun_light.directional_shadow_max_distance = clampf(zoom * 2.4, 240.0, 1500.0)
+	sun_light.directional_shadow_max_distance = clampf(zoom * 2.4 * maxf(0.25, shadow_distance_scale), 160.0, 1500.0)
 
 
 func rebuild_street_lights() -> void:

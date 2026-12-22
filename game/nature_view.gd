@@ -4,10 +4,10 @@ extends Node3D
 
 const SPECIES_COUNT: int = 6
 const SIZES_PER_SPECIES: int = 3
-const LOD_FULL_DIST: float = 280.0
-const LOD_MID_DIST: float = 820.0
+const LOD_FULL_DIST: float = 190.0
+const LOD_MID_DIST: float = 650.0
 const LOD_BILLBOARD_DIST: float = 2200.0
-const DETAIL_DIST: float = 190.0
+const DETAIL_DIST: float = 160.0
 
 var sim_world: SimWorld
 var _foliage_mat: ShaderMaterial
@@ -328,8 +328,8 @@ func _ensure_assets() -> void:
 	_foliage_mat = ShaderMaterial.new()
 	_foliage_mat.shader = sh
 	_species_meshes_full = [
-		_build_broadleaf(Color(0.24, 0.33, 0.13), Color(0.28, 0.22, 0.15), 5.8, 2.9, 10),
-		_build_broadleaf(Color(0.32, 0.37, 0.14), Color(0.26, 0.20, 0.14), 5.2, 2.6, 10),
+		_build_broadleaf(Color(0.24, 0.33, 0.13), Color(0.28, 0.22, 0.15), 5.8, 2.9, 6),
+		_build_broadleaf(Color(0.32, 0.37, 0.14), Color(0.26, 0.20, 0.14), 5.2, 2.6, 6),
 		_build_birch(),
 		_build_pine(),
 		_build_cypress(),
@@ -356,15 +356,15 @@ func _ensure_assets() -> void:
 	_tuft_mesh = _build_tuft()
 
 	for sp: int in range(SPECIES_COUNT):
-		var m_full: MultiMeshInstance3D = _make_mmi("TreesFull_%d" % sp, _species_meshes_full[sp], 0.0, LOD_FULL_DIST, true)
+		var m_full: MultiMeshInstance3D = _make_mmi("TreesFull_%d" % sp, _species_meshes_full[sp], 0.0, LOD_FULL_DIST, false)
 		var m_mid: MultiMeshInstance3D = _make_mmi("TreesMid_%d" % sp, _species_meshes_mid[sp], LOD_FULL_DIST, LOD_MID_DIST, false)
 		var m_bill: MultiMeshInstance3D = _make_mmi("TreesBill_%d" % sp, _species_meshes_bill[sp], LOD_MID_DIST, LOD_BILLBOARD_DIST, false)
 		_mmi_full.append(m_full)
 		_mmi_mid.append(m_mid)
 		_mmi_bill.append(m_bill)
 	_mmi_bushes = _make_mmi("Bushes", _bush_mesh, 0.0, DETAIL_DIST, false)
-	_mmi_rocks = _make_mmi("Rocks", _rock_mesh, 0.0, DETAIL_DIST * 1.4, true)
-	_mmi_tufts = _make_mmi("GrassTufts", _tuft_mesh, 0.0, 120.0, false)
+	_mmi_rocks = _make_mmi("Rocks", _rock_mesh, 0.0, DETAIL_DIST * 1.4, false)
+	_mmi_tufts = _make_mmi("GrassTufts", _tuft_mesh, 0.0, 110.0, false)
 
 
 func _make_mmi(n_name: String, mesh: Mesh, v_begin: float, v_end: float, cast_shad: bool) -> MultiMeshInstance3D:
@@ -385,13 +385,11 @@ func _make_mmi(n_name: String, mesh: Mesh, v_begin: float, v_end: float, cast_sh
 func _build_broadleaf(leaf_col: Color, bark_col: Color, h: float, rad: float, segs: int) -> ArrayMesh:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_add_cylinder(st, Vector3(0.0, 0.0, 0.0), 0.32, 0.18, h * 0.50, 6, bark_col)
-	# Irregular multi-cluster crown (5-6 overlapping leaf tufts) so canopies look lush, not spherical.
-	_add_blob(st, Vector3(0.0, h * 0.72, 0.0), Vector3(rad * 0.85, rad * 0.62, rad * 0.85), segs, leaf_col.lightened(0.05))
-	_add_blob(st, Vector3(rad * 0.50, h * 0.57, rad * 0.28), Vector3(rad * 0.62, rad * 0.48, rad * 0.58), 7, leaf_col)
-	_add_blob(st, Vector3(-rad * 0.48, h * 0.55, -rad * 0.28), Vector3(rad * 0.60, rad * 0.46, rad * 0.56), 7, leaf_col.darkened(0.09))
-	_add_blob(st, Vector3(rad * 0.15, h * 0.59, -rad * 0.50), Vector3(rad * 0.54, rad * 0.44, rad * 0.52), 6, leaf_col.darkened(0.04))
-	_add_blob(st, Vector3(-rad * 0.22, h * 0.62, rad * 0.46), Vector3(rad * 0.56, rad * 0.46, rad * 0.50), 6, leaf_col.lightened(0.03))
+	_add_cylinder(st, Vector3(0.0, 0.0, 0.0), 0.32, 0.18, h * 0.50, 5, bark_col)
+	# Lean 3-cluster canopy keeps organic irregular silhouettes at ~4x fewer triangles.
+	_add_blob(st, Vector3(0.0, h * 0.72, 0.0), Vector3(rad * 0.88, rad * 0.64, rad * 0.88), segs, leaf_col.lightened(0.05))
+	_add_blob(st, Vector3(rad * 0.50, h * 0.57, rad * 0.28), Vector3(rad * 0.64, rad * 0.48, rad * 0.60), 5, leaf_col)
+	_add_blob(st, Vector3(-rad * 0.46, h * 0.56, -rad * 0.26), Vector3(rad * 0.62, rad * 0.46, rad * 0.56), 5, leaf_col.darkened(0.09))
 	st.generate_normals()
 	return st.commit()
 
@@ -548,7 +546,7 @@ func _add_cone(st: SurfaceTool, base: Vector3, rad: float, h: float, segs: int, 
 
 
 func _add_blob(st: SurfaceTool, center: Vector3, radii: Vector3, segs: int, col: Color) -> void:
-	var rings: int = 4
+	var rings: int = 3
 	for r_i: int in range(rings):
 		var p0: float = (float(r_i) / float(rings)) * PI - PI * 0.5
 		var p1: float = (float(r_i + 1) / float(rings)) * PI - PI * 0.5

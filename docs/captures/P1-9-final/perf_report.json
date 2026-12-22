@@ -1,0 +1,174 @@
+{
+  "buildings": 162,
+  "gpu": "Intel(R) UHD Graphics",
+  "jobs": 9760,
+  "pop": 4363,
+  "shots": {
+    "downtown": {
+      "asphalt_avg_luma": 73.2790294627383,
+      "avg_fps": 8.20288094293028,
+      "draw_calls": 465,
+      "grass_avg_rgb": [
+        79,
+        100,
+        74
+      ],
+      "low1_fps": 6.96975821908738,
+      "luma_p5": 37,
+      "luma_p99": 200,
+      "triangles": 973005,
+      "white_pct": 0.0
+    },
+    "industry": {
+      "asphalt_avg_luma": 90.8712365591398,
+      "avg_fps": 7.50128772105878,
+      "draw_calls": 364,
+      "grass_avg_rgb": [
+        86,
+        105,
+        72
+      ],
+      "low1_fps": 6.30036353097574,
+      "luma_p5": 80,
+      "luma_p99": 202,
+      "triangles": 863061,
+      "white_pct": 0.0
+    },
+    "night_overview": {
+      "asphalt_avg_luma": 91.5811965811966,
+      "avg_fps": 7.7999976600007,
+      "draw_calls": 266,
+      "grass_avg_rgb": [
+        0,
+        0,
+        0
+      ],
+      "low1_fps": 5.8632112808185,
+      "luma_p5": 2,
+      "luma_p99": 23,
+      "triangles": 377186,
+      "white_pct": 0.0
+    },
+    "night_street": {
+      "asphalt_avg_luma": 54.4032258064516,
+      "avg_fps": 7.94443135084462,
+      "draw_calls": 290,
+      "grass_avg_rgb": [
+        84,
+        151,
+        121
+      ],
+      "low1_fps": 7.2156840107658,
+      "luma_p5": 0,
+      "luma_p99": 236,
+      "triangles": 4246999,
+      "white_pct": 0.000771604938271605
+    },
+    "overview": {
+      "asphalt_avg_luma": 116.843866171004,
+      "avg_fps": 7.59445604708563,
+      "draw_calls": 224,
+      "grass_avg_rgb": [
+        118,
+        141,
+        123
+      ],
+      "low1_fps": 6.08553832672038,
+      "luma_p5": 96,
+      "luma_p99": 175,
+      "triangles": 311126,
+      "white_pct": 0.0
+    },
+    "street": {
+      "asphalt_avg_luma": 84.7264841725808,
+      "avg_fps": 8.4370741914119,
+      "draw_calls": 203,
+      "grass_avg_rgb": [
+        81,
+        110,
+        48
+      ],
+      "low1_fps": 6.8308343864203,
+      "luma_p5": 33,
+      "luma_p99": 195,
+      "triangles": 4192786,
+      "white_pct": 0.0
+    },
+    "suburb": {
+      "asphalt_avg_luma": 75.9138174860661,
+      "avg_fps": 8.25346576783368,
+      "draw_calls": 333,
+      "grass_avg_rgb": [
+        76,
+        98,
+        59
+      ],
+      "low1_fps": 6.44251025969759,
+      "luma_p5": 40,
+      "luma_p99": 204,
+      "triangles": 3410752,
+      "white_pct": 0.0
+    },
+    "suburb_noon": {
+      "asphalt_avg_luma": 85.7536704730832,
+      "avg_fps": 7.96543003365394,
+      "draw_calls": 301,
+      "grass_avg_rgb": [
+        95,
+        117,
+        66
+      ],
+      "low1_fps": 6.30107811446539,
+      "luma_p5": 46,
+      "luma_p99": 192,
+      "triangles": 2817076,
+      "white_pct": 0.0
+    },
+    "ui_build": {
+      "asphalt_avg_luma": 85.4446919079436,
+      "avg_fps": 7.19114913364631,
+      "draw_calls": 613,
+      "grass_avg_rgb": [
+        97,
+        124,
+        81
+      ],
+      "low1_fps": 5.98243556916892,
+      "luma_p5": 50,
+      "luma_p99": 190,
+      "triangles": 1056045,
+      "white_pct": 0.0308641975308642
+    },
+    "ui_data": {
+      "asphalt_avg_luma": 76.1456417800662,
+      "avg_fps": 7.12611360371128,
+      "draw_calls": 496,
+      "grass_avg_rgb": [
+        98,
+        123,
+        93
+      ],
+      "low1_fps": 6.16785192221105,
+      "luma_p5": 55,
+      "luma_p99": 162,
+      "triangles": 970323,
+      "white_pct": 0.0339506172839506
+    },
+    "waterfront": {
+      "asphalt_avg_luma": 48.1300424051321,
+      "avg_fps": 8.95206170954538,
+      "draw_calls": 402,
+      "grass_avg_rgb": [
+        0,
+        0,
+        0
+      ],
+      "low1_fps": 7.62828874598561,
+      "luma_p5": 21,
+      "luma_p99": 192,
+      "triangles": 3481794,
+      "white_pct": 0.0
+    }
+  },
+  "task_id": "P1-9-final"
+}

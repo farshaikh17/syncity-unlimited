@@ -111,4 +111,4 @@ Acceptance: UI/logic tests covering all five clarity fixes.
 - **P1-6 Landmark models** (`in-review`, owner: AG): detailed police, fire, clinic, school, park, playground, coal plant, wind turbine (spinning), water tower, water pump, and lattice power pylons with sagging cables.
 - **P1-7 Life** (`in-review`, owner: AG): 8+ multi-part vehicle body types with curved lane paths/headlights/brake lights, near-camera pedestrians, chimney/plant smoke, birds, flags, boats driven by sim state.
 - **P1-8 Zone overlay** (`in-review`, owner: AG): visible only during zoning/road/bulldoze tool or zones view, clean lot outline + facing arrow, compact clustered "No power" icons.
-- **P1-9 Performance and presets** (`todo`, owner: AG): Low/Medium/High/Ultra presets scaling real settings, 1080p High benchmark table across all cameras on owner's GPU, final STOP review.
+- **P1-9 Performance and presets** (`in-review`, owner: AG): Low/Medium/High/Ultra presets scaling real settings, 1080p High benchmark table across all cameras on owner's GPU, final STOP review.

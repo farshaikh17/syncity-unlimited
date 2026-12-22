@@ -112,6 +112,7 @@ func _build_ui() -> void:
 	_preset_select.add_item("Low", GameSettings.QualityPreset.LOW)
 	_preset_select.add_item("Medium", GameSettings.QualityPreset.MEDIUM)
 	_preset_select.add_item("High", GameSettings.QualityPreset.HIGH)
+	_preset_select.add_item("Ultra", GameSettings.QualityPreset.ULTRA)
 	_preset_select.item_selected.connect(func(idx: int) -> void:
 		if settings != null:
 			settings.apply_preset(idx as GameSettings.QualityPreset)

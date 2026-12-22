@@ -119,8 +119,19 @@ func _apply_settings(s: GameSettings) -> void:
 		day_night.apply_time_mode(s.time_of_day_mode)
 		day_night.set_cycle_enabled(s.day_night_enabled)
 		day_night.set_ssao_enabled(s.ssao_enabled)
+		day_night.set_reflections_enabled(s.reflections_enabled)
+		day_night.shadow_distance_scale = s.shadow_distance_scale
 	if sun_light != null:
 		sun_light.shadow_enabled = s.shadows_enabled
+	if nature_view != null:
+		nature_view.set_lod_scale(s.tree_lod_scale)
+	if building_view != null:
+		building_view.set_lod_distances(s.building_lod_full, s.building_lod_cull)
+	if get_viewport() != null:
+		match s.msaa_mode:
+			0: get_viewport().msaa_3d = Viewport.MSAA_DISABLED
+			1: get_viewport().msaa_3d = Viewport.MSAA_2X
+			_: get_viewport().msaa_3d = Viewport.MSAA_4X
 
 
 func _process(delta: float) -> void:
