@@ -219,6 +219,26 @@ func _record_current() -> void:
 	region.save()
 
 
+## A brand new city on a free plot picked at the start: its land is cut from the region, so the borders match the neighbours.
+func new_world_on_plot(plot_id: int, city_name: String) -> SimWorld:
+	var map: RegionMap = RegionMap.load_or_create(DEFAULT_REGION_SEED)
+	if plot_id < 0 or plot_id >= map.plots.size() or str(map.plots[plot_id]["status"]) == "player":
+		return null
+	var dims: Vector2i = map.plot_dims(plot_id)
+	var next: SimWorld = SimWorld.new(int(map.plots[plot_id]["seed"]), dims.x, dims.y)
+	next.city_name = SaveFiles.unique_name(city_name)
+	RegionLand.new(DEFAULT_REGION_SEED).apply(next, map.plot_origin(plot_id))
+	next.wide.land_from_region = true
+	next.wide.region_seed = DEFAULT_REGION_SEED
+	next.wide.plot_id = plot_id
+	return next
+
+
+## Writes the current city into the region, so its plot shows as taken.
+func record_now() -> void:
+	_record_current()
+
+
 func open_region() -> void:
 	main.call("save_city")
 	_record_current()

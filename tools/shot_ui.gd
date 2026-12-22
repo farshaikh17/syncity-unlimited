@@ -88,6 +88,15 @@ func _go() -> void:
 		print(sp._report)
 	elif page == "settings":
 		menu._open("settings")
+	elif page == "plotstart":
+		MainMenu.new_city_plot = 3
+		await main.call("_start_new_city", 1, 256, "Plot Town")
+		menu.close()
+		var w: SimWorld = main.get("sim_world") as SimWorld
+		print("PLOTSTART ", w.city_name, " ", w.width, "x", w.height, " plot=", w.wide.plot_id, " region_land=", w.wide.land_from_region)
+		MainMenu.new_city_plot = -1
+	elif page == "newcity":
+		menu._open("new")
 	elif page == "controls":
 		menu._open("controls")
 	for i: int in range(20):

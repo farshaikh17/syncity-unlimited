@@ -21,6 +21,8 @@ var _rain: GPUParticles3D
 var _last_mpp: float = 0.6
 var _last_half: float = 70.0
 var _snow: GPUParticles3D
+var _rain_until: float = 0.0
+var _snow_until: float = 0.0
 var _flash: ColorRect
 var _wet: float = 0.0
 var _snow_cover: float = 0.0
@@ -68,11 +70,12 @@ func _make_rain() -> GPUParticles3D:
 	m.initial_velocity_max = 60.0
 	m.gravity = Vector3(0.0, -10.0, 0.0)
 	p.process_material = m
-	var mesh: BoxMesh = BoxMesh.new()
-	mesh.size = Vector3(0.1, 3.6, 0.1)
+	var mesh: QuadMesh = QuadMesh.new()
+	mesh.size = Vector2(0.1, 3.6)
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.albedo_color = Color(0.82, 0.88, 1.0, 0.55)
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
 	# The camera stands far away behind a narrow lens; the scene's fog would swallow every drop that is not right in front of it.
 	mat.disable_fog = true
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -156,6 +159,14 @@ func _update_particles(w: WeatherSystem) -> void:
 	var snow_on: bool = precip > 0.0 and w.state == WeatherSystem.State.SNOW and near
 	_rain.emitting = rain_on
 	_snow.emitting = snow_on
+	# Particles cost as much to draw in dry weather as in rain, so they are taken away once the last ones have landed.
+	var now: float = float(Time.get_ticks_msec()) / 1000.0
+	if rain_on:
+		_rain_until = now + _rain.lifetime
+	if snow_on:
+		_snow_until = now + _snow.lifetime
+	_rain.visible = now < _rain_until
+	_snow.visible = now < _snow_until
 	# The box follows what the camera sees (the narrow lens shows a wide piece of ground); the box is about twice what is on screen at every zoom,
 	# so the same number of drops looks equally thick at every zoom.
 	var half: float = clampf(camera_rig._zoom_distance * 1.3, 70.0, PRECIP_MAX_HALF)
@@ -172,7 +183,7 @@ func _update_particles(w: WeatherSystem) -> void:
 		var mpp: float = camera_rig._zoom_distance * 2.0 * tan(deg_to_rad(CameraRig.WIDE_FOV * 0.5)) / maxf(1.0, get_viewport().get_visible_rect().size.y)
 		if absf(mpp - _last_mpp) > 0.05 * _last_mpp:
 			_last_mpp = mpp
-			(_rain.draw_pass_1 as BoxMesh).size = Vector3(clampf(mpp * 1.1, 0.1, 0.9), 3.6 + mpp * 9.0, clampf(mpp * 1.1, 0.1, 0.9))
+			(_rain.draw_pass_1 as QuadMesh).size = Vector2(clampf(mpp * 1.1, 0.1, 0.9), 3.6 + mpp * 9.0)
 			(_snow.draw_pass_1 as QuadMesh).size = Vector2.ONE * clampf(mpp * 2.0, 0.22, 1.4)
 	var centre: Vector3 = camera_rig.global_position
 	var spot: Vector3 = Vector3(centre.x, centre.y + ROOF_HEIGHT, centre.z)

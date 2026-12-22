@@ -83,6 +83,7 @@ func _rebuild_chunk(chunk_coord: Vector2i) -> void:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var has_any: bool = false
+	var raised: bool = false
 	var ts: float = sim_world.terrain.tile_size
 
 	for ty: int in range(start_y, end_y):
@@ -91,6 +92,7 @@ func _rebuild_chunk(chunk_coord: Vector2i) -> void:
 			if not sim_world.road_graph.has_road(t):
 				continue
 			has_any = true
+			raised = raised or not is_nan(sim_world.road_graph.raised_y(t, sim_world.terrain))
 			_emit_road_tile(st, t, ts)
 	if not sim_world.road_graph.extras.span.is_empty():
 		for st_v: Variant in sim_world.road_graph.extras.span.keys():
@@ -98,6 +100,7 @@ func _rebuild_chunk(chunk_coord: Vector2i) -> void:
 			if sp.x >= start_x and sp.x < end_x and sp.y >= start_y and sp.y < end_y:
 				if _emit_deck_over(st, sp, ts):
 					has_any = true
+					raised = true
 	for entry_v: Variant in sim_world.road_graph.extras.centers:
 		var entry: Dictionary = entry_v as Dictionary
 		var c: Vector2i = entry["c"] as Vector2i
@@ -119,6 +122,8 @@ func _rebuild_chunk(chunk_coord: Vector2i) -> void:
 		add_child(mesh_inst)
 		_chunk_nodes[chunk_coord] = mesh_inst
 	mesh_inst.mesh = st.commit()
+	# Only bridges and flyovers stand high enough to throw a shadow.
+	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if raised else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _emit_road_tile(st: SurfaceTool, t: Vector2i, ts: float) -> void:

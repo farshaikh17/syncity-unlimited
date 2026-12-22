@@ -9,6 +9,8 @@ const MAT_ROOF: float = 0.50
 const MAT_GLASS: float = 0.65
 ## Curtain glass that takes its colour from the vertex tint (used by single-colour cities); the shader reads 0.69 as tinted glass.
 const MAT_GLASS_TINTED: float = 0.69
+## While on, round shapes get few sides and trees become one simple crown: used for the far-away copies of models.
+static var rough: bool = false
 static var glass_kind: float = 0.65
 static var glass_tint: Color = Color(0, 0, 0, 0) ## alpha 0 = no override
 const MAT_LAWN: float = 0.80
@@ -147,7 +149,7 @@ static func add_parapet_roof(st: SurfaceTool, center: Vector3, wx: float, wz: fl
 
 
 static func add_oct_prism(st: SurfaceTool, base: Vector3, radius: float, height: float, sides: int, col: Color, mat_id: float, style_c: float, seed_f: float, top_mat_id: float = -1.0) -> void:
-	var n_sides: int = maxi(5, sides)
+	var n_sides: int = 5 if rough else maxi(5, sides)
 	if is_equal_approx(mat_id, MAT_GLASS):
 		mat_id = glass_kind
 	var c: Color = Color(col.r, col.g, col.b, mat_id)
@@ -200,10 +202,27 @@ static func add_mini_car(st: SurfaceTool, base: Vector3, col: Color, seed_f: flo
 
 
 static func add_mini_tree(st: SurfaceTool, base: Vector3, h: float, col: Color, seed_f: float) -> void:
+	if rough:
+		add_gem(st, base + Vector3(0.0, h * 0.62, 0.0), h * 0.28, h * 0.27, col, MAT_LAWN, seed_f)
+		return
 	add_oct_prism(st, base, 0.16, h * 0.46, 6, Color(0.29, 0.22, 0.15), MAT_TRIM, 0.0, seed_f)
 	add_oct_prism(st, base + Vector3(0.0, h * 0.40, 0.0), h * 0.28, h * 0.34, 7, col.darkened(0.06), MAT_LAWN, 0.0, seed_f)
 	add_oct_prism(st, base + Vector3(h * 0.09, h * 0.56, h * 0.07), h * 0.22, h * 0.28, 6, col.lightened(0.05), MAT_LAWN, 0.0, seed_f)
 	add_oct_prism(st, base + Vector3(-h * 0.08, h * 0.52, -h * 0.06), h * 0.18, h * 0.25, 6, col, MAT_LAWN, 0.0, seed_f)
+
+
+## Two five-sided cones joined at their bases: the cheapest shape that still reads as a tree crown from every side.
+static func add_gem(st: SurfaceTool, center: Vector3, radius: float, half_h: float, col: Color, mat_id: float, seed_f: float) -> void:
+	var c: Color = Color(col.r, col.g, col.b, mat_id)
+	var uv2: Vector2 = Vector2(1.0, seed_f)
+	for i: int in range(5):
+		var a0: float = float(i) / 5.0 * TAU
+		var a1: float = float(i + 1) / 5.0 * TAU
+		var p0: Vector3 = center + Vector3(cos(a0), -0.15, sin(a0)) * Vector3(radius, half_h, radius)
+		var p1: Vector3 = center + Vector3(cos(a1), -0.15, sin(a1)) * Vector3(radius, half_h, radius)
+		var out: Vector3 = Vector3(cos((a0 + a1) * 0.5), 0.0, sin((a0 + a1) * 0.5))
+		_tri(st, center + Vector3(0.0, half_h, 0.0), p0, p1, c, uv2, (out + Vector3.UP * 0.9).normalized())
+		_tri(st, center - Vector3(0.0, half_h, 0.0), p1, p0, c, uv2, (out - Vector3.UP * 0.4).normalized())
 
 
 static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, ua: Vector2, ub: Vector2, uc: Vector2, ud: Vector2, col: Color, uv2: Vector2, normal: Vector3) -> void:

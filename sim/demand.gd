@@ -12,6 +12,8 @@ var raw_c: float = 0.0
 var raw_i: float = 0.0
 var bar_r: float = 0.0
 var bar_c: float = 0.0
+## Shop and hotel jobs that visitors of the city ask for (set from the specialisations each month).
+var tourist_commerce: float = 0.0
 var bar_i: float = 0.0
 
 ## Set by the city from its rules, landmarks, popularity and neighbours; they only scale wishes above zero.
@@ -217,7 +219,7 @@ func _recompute_from_totals(tuning: Dictionary, has_highway_conn: bool = false) 
 	base_r *= mod_r if base_r > 0.0 else 1.0
 	base_r = _hold_to_limit("homes", base_r, float(pop_total))
 	var kind_shares: Dictionary = _kind_shares()
-	var base_c: float = _split_kinds(KINDS_C, float(pop_total) * c_pop_ratio, mod_c, kind_shares, d_cfg)
+	var base_c: float = _split_kinds(KINDS_C, float(pop_total) * c_pop_ratio + tourist_commerce, mod_c, kind_shares, d_cfg)
 	var base_i: float = _split_kinds(KINDS_I, float(pop_total) * i_pop_ratio + i_export, mod_i, kind_shares, d_cfg)
 	if base_i > 0.0:
 		var room_i: float = _hold_to_limit("industry", base_i, float(jobs_i))

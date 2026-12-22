@@ -24,6 +24,9 @@ const CORNER_SPEED: float = 0.42
 const JUNCTION_SPEED: float = 0.72
 const MIN_GAP_M: float = 13.0
 const ROUTE_BUDGET_USEC: int = 3000
+## Up to these zoom distances vehicles use the full model, then the simple one, then a plain body.
+const DETAIL_ZOOMS: Array[float] = [70.0, 250.0]
+const EDGE_M: float = 12.0
 
 var _shadows: bool = true
 var sim_world: SimWorld
@@ -37,9 +40,11 @@ var _car_seg: PackedInt32Array = PackedInt32Array()
 var _car_dist: PackedFloat32Array = PackedFloat32Array()
 var _car_speed: PackedFloat32Array = PackedFloat32Array()
 var _car_body: PackedInt32Array = PackedInt32Array()
-var _car_slot: PackedInt32Array = PackedInt32Array()
+var _car_paint: PackedColorArray = PackedColorArray()
 var _max_cars: int = 2500
 var day_night: DayNightController
+var camera_rig: CameraRig
+var _detail: int = 0
 var _busy: float = 1.0
 var _route_cache: Dictionary = {} # route key -> route
 var _waiting_paths: Array = []
@@ -217,6 +222,12 @@ func step_animation(delta: float) -> void:
 	if _pool_mmi != null:
 		_pool_mmi.visible = night
 	var pool_mm: MultiMesh = _pool_mmi.multimesh if _pool_mmi != null else null
+	_pick_detail()
+	# Vehicles outside the picture keep moving but are not drawn: x, z and squared radius of the part of the city on screen.
+	var seen: Vector3 = _seen_circle()
+	var used: PackedInt32Array = PackedInt32Array()
+	used.resize(VehicleModels.Body.size())
+	var pools: int = 0
 	var mms: Array[MultiMesh] = []
 	for body: int in range(VehicleModels.Body.size()):
 		mms.append((_mmis[body] as MultiMeshInstance3D).multimesh if _mmis.has(body) else null)
@@ -241,19 +252,67 @@ func step_animation(delta: float) -> void:
 		var pts: PackedVector3Array = route["pts"]
 		var dirs: PackedVector3Array = route["dirs"]
 		var pos: Vector3 = pts[seg].lerp(pts[seg + 1], frac)
+		if (pos.x - seen.x) * (pos.x - seen.x) + (pos.z - seen.y) * (pos.z - seen.y) > seen.z:
+			continue
+		# Rush hours: only the share of cars that matter for this hour are out; the rest shrink away.
+		var rank: float = float(posmod(i * 37 + 11, 100)) / 100.0
+		if _busy <= rank:
+			continue
 		# Point-wise headings are blended, so vehicles steer round bends instead of snapping.
 		var fwd: Vector3 = dirs[seg].lerp(dirs[seg + 1], frac)
 		var back: Vector3 = -fwd.normalized()
 		var right: Vector3 = Vector3(back.z, 0.0, -back.x).normalized()
 		# Vehicles shrink into the kerb at the ends of a trip instead of popping in and out.
 		var fade: float = clampf(minf(d, cum[last + 1] - d) / 2.5, 0.02, 1.0)
-		# Rush hours: only the share of cars that matter for this hour are out; the rest shrink away.
-		var rank: float = float(posmod(i * 37 + 11, 100)) / 100.0
 		fade *= maxf(0.001, clampf((_busy - rank) / 0.08, 0.0, 1.0))
 		var xf: Transform3D = Transform3D(Basis(right * fade, back.cross(right) * fade, back * fade), pos)
-		mms[_car_body[i]].set_instance_transform(_car_slot[i], xf)
+		var body: int = _car_body[i]
+		mms[body].set_instance_transform(used[body], xf)
+		mms[body].set_instance_color(used[body], _car_paint[i])
+		used[body] += 1
 		if night:
-			pool_mm.set_instance_transform(i, xf)
+			pool_mm.set_instance_transform(pools, xf)
+			pools += 1
+	for body: int in range(mms.size()):
+		if mms[body] != null:
+			mms[body].visible_instance_count = used[body]
+	if pool_mm != null:
+		pool_mm.visible_instance_count = pools
+
+
+## In far views the wheels and trim of a vehicle are smaller than a dot on screen, so simpler models are drawn.
+func _pick_detail() -> void:
+	var want: int = 0
+	if camera_rig != null:
+		var zoom: float = camera_rig.ground_zoom()
+		want = 0 if zoom <= DETAIL_ZOOMS[0] else (1 if zoom <= DETAIL_ZOOMS[1] else 2)
+	if want == _detail:
+		return
+	_detail = want
+	for body_v: Variant in _mmis.keys():
+		(_mmis[body_v] as MultiMeshInstance3D).multimesh.mesh = VehicleModels.get_mesh(int(body_v) as VehicleModels.Body, _detail)
+
+
+## Middle (x, z) and squared radius of the ground on screen. When the horizon is in view everything counts as seen.
+func _seen_circle() -> Vector3:
+	var everything: Vector3 = Vector3(0.0, 0.0, INF)
+	if camera_rig == null or camera_rig.camera == null or not camera_rig.camera.is_inside_tree():
+		return everything
+	var cam: Camera3D = camera_rig.camera
+	var size: Vector2 = cam.get_viewport().get_visible_rect().size
+	# The lowest ground is the furthest away at the edges of the picture.
+	var ground: Plane = Plane(Vector3.UP, sim_world.terrain.sea_level if sim_world != null else 0.0)
+	var middle: Variant = ground.intersects_ray(cam.project_ray_origin(size * 0.5), cam.project_ray_normal(size * 0.5))
+	if middle == null:
+		return everything
+	var c: Vector3 = middle as Vector3
+	var r: float = 0.0
+	for corner: Vector2 in [Vector2.ZERO, Vector2(size.x, 0.0), Vector2(0.0, size.y), size]:
+		var hit: Variant = ground.intersects_ray(cam.project_ray_origin(corner), cam.project_ray_normal(corner))
+		if hit == null:
+			return everything
+		r = maxf(r, c.distance_to(hit as Vector3))
+	return Vector3(c.x, c.z, (r + EDGE_M) * (r + EDGE_M))
 
 
 ## Lane-offset polyline through a tile path. Traffic keeps left, matching the painted stop lines.
@@ -364,7 +423,7 @@ func _append_car(route_idx: int, dist: float, car_seed: int, body: int = -1) -> 
 	# One speed per route: cars following each other never drive through one another.
 	_car_speed.append(9.0 + float(posmod(int(_routes[route_idx]["key"]), 30)) * 0.1)
 	_car_body.append(body if body >= 0 else BODY_MIX[posmod(hash(car_seed), BODY_MIX.size())])
-	_car_slot.append(0)
+	_car_paint.append(Color.WHITE)
 
 
 func _resize_cars(n: int) -> void:
@@ -373,15 +432,13 @@ func _resize_cars(n: int) -> void:
 	_car_dist.resize(n)
 	_car_speed.resize(n)
 	_car_body.resize(n)
-	_car_slot.resize(n)
+	_car_paint.resize(n)
 
 
 func _allocate_multimeshes() -> void:
 	var counts: Dictionary = {}
-	for i: int in range(_car_body.size()):
-		var body: int = _car_body[i]
-		_car_slot[i] = int(counts.get(body, 0))
-		counts[body] = _car_slot[i] + 1
+	for body: int in _car_body:
+		counts[body] = int(counts.get(body, 0)) + 1
 	for body_v: Variant in _mmis.keys():
 		(_mmis[body_v] as MultiMeshInstance3D).multimesh.instance_count = int(counts.get(body_v, 0))
 	for i: int in range(_car_body.size()):
@@ -390,7 +447,7 @@ func _allocate_multimeshes() -> void:
 			paint = TAXI_COLOR
 		elif _car_body[i] == VehicleModels.Body.BUS:
 			paint = BUS_COLOR
-		(_mmis[_car_body[i]] as MultiMeshInstance3D).multimesh.set_instance_color(_car_slot[i], paint)
+		_car_paint[i] = paint
 	_pool_mmi.multimesh.instance_count = _car_body.size()
 
 
@@ -407,7 +464,7 @@ func _ensure_nodes() -> void:
 		var mm: MultiMesh = MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
-		mm.mesh = VehicleModels.get_mesh(body as VehicleModels.Body)
+		mm.mesh = VehicleModels.get_mesh(body as VehicleModels.Body, _detail)
 		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 		mmi.name = "Vehicles_%s" % str(VehicleModels.Body.keys()[body]).to_lower()
 		mmi.multimesh = mm

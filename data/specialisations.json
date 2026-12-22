@@ -8,6 +8,7 @@
   "chips_per_job": 0.3,
   "food_per_person": 0.03,
   "visitors_per_attraction": 14,
+  "commerce_per_visitor": 0.3,
   "tracks": [
     {"id": "tourism", "name": "Tourism", "unit": "visitors a month", "levels": [150, 700, 2200], "pull": {"shops": 0.12}, "buildings": ["visitor_centre", "statue", "museum", "opera_house", "theme_park", "stadium", "observation_tower"], "text": "Visitors spend money in the city. They want sights, clean air, safe streets and easy ways in."},
     {"id": "food", "name": "Farming and food", "unit": "crates of food a month", "levels": [40, 160, 420], "pull": {"farming": 0.45}, "buildings": ["farmers_market", "food_plant", "trade_depot"], "text": "Farms grow crops, a food factory packs them, and the market or a trade depot sells them."},

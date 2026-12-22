@@ -4,6 +4,8 @@ extends Node3D
 
 const CHUNK: int = 16
 const VISIBLE_M: float = 190.0
+## Beyond this people are drawn without separate arms and legs.
+const DETAIL_M: float = 70.0
 const MAX_PEOPLE: int = 3000
 const CLOTHES: Array[Color] = [
 	Color(0.62, 0.20, 0.18), Color(0.18, 0.32, 0.52), Color(0.78, 0.74, 0.66), Color(0.26, 0.42, 0.30),
@@ -88,24 +90,25 @@ func rebuild() -> void:
 		var xforms: Array[Transform3D] = bucket["x"] as Array[Transform3D]
 		var colors: PackedColorArray = bucket["c"] as PackedColorArray
 		var custom: PackedColorArray = bucket["k"] as PackedColorArray
-		var mm: MultiMesh = MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.use_custom_data = true
-		mm.mesh = VehicleModels.get_pedestrian_mesh()
-		mm.instance_count = xforms.size()
-		for i: int in range(xforms.size()):
-			mm.set_instance_transform(i, xforms[i])
-			mm.set_instance_color(i, colors[i])
-			mm.set_instance_custom_data(i, custom[i])
-		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
-		mmi.name = "People_%d_%d" % [(cc_v as Vector2i).x, (cc_v as Vector2i).y]
-		mmi.multimesh = mm
-		mmi.material_override = _material
-		ViewScale.set_range(mmi, 0.0, VISIBLE_M)
-		mmi.extra_cull_margin = ts
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mmi)
+		for simple: bool in [false, true]:
+			var mm: MultiMesh = MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = true
+			mm.use_custom_data = true
+			mm.mesh = VehicleModels.get_pedestrian_mesh(simple)
+			mm.instance_count = xforms.size()
+			for i: int in range(xforms.size()):
+				mm.set_instance_transform(i, xforms[i])
+				mm.set_instance_color(i, colors[i])
+				mm.set_instance_custom_data(i, custom[i])
+			var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+			mmi.name = "People%s_%d_%d" % ["Far" if simple else "", (cc_v as Vector2i).x, (cc_v as Vector2i).y]
+			mmi.multimesh = mm
+			mmi.material_override = _material
+			ViewScale.set_range(mmi, DETAIL_M if simple else 0.0, VISIBLE_M if simple else DETAIL_M)
+			mmi.extra_cull_margin = ts
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(mmi)
 
 
 ## Busier beside dense and commercial buildings and parks; nobody beside empty land or abandoned buildings.
