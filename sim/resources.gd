@@ -9,7 +9,9 @@ signal changed(rect: Rect2i)
 
 const KINDS: Array[String] = ["coal", "oil", "ore", "farmland"]
 ## Everything that can sit in stock: the four deposits plus gas, which comes out of oil wells as a by-product.
-const STOCKS: Array[String] = ["coal", "oil", "ore", "farmland", "gas"]
+const STOCKS: Array[String] = ["coal", "oil", "ore", "farmland", "gas", "steel", "plastics", "electronics"]
+## Made in processing plants from the raw stocks (see "recipe" in data/utilities.json). The futuristic buildings are built from them.
+const GOODS: Array[String] = ["steel", "plastics", "electronics"]
 const GAS_SHARE: float = 0.3
 const BUY_MARKUP: float = 1.5
 const MAX_AMOUNT: int = 255
@@ -19,8 +21,8 @@ const MIN_CATCH_TOTAL: int = 60
 const SELL_MODES: Array[String] = ["off", "reserve", "all"]
 const RESERVE: int = 150
 ## What one unit is called in the stock list.
-const PRODUCT: Dictionary = {"coal": "coal", "oil": "oil", "ore": "ore", "farmland": "crops", "gas": "gas"}
-const BASE_PRICE: Dictionary = {"coal": 6.0, "oil": 14.0, "ore": 9.0, "farmland": 4.0, "gas": 8.0}
+const PRODUCT: Dictionary = {"coal": "coal", "oil": "oil", "ore": "ore", "farmland": "crops", "gas": "gas", "steel": "steel", "plastics": "plastics", "electronics": "electronics"}
+const BASE_PRICE: Dictionary = {"coal": 6.0, "oil": 14.0, "ore": 9.0, "farmland": 4.0, "gas": 8.0, "steel": 22.0, "plastics": 20.0, "electronics": 55.0}
 ## Plants that need fuel: stock kind and units burnt per month for each unit of capacity. Own stock is used first; what is
 ## missing is bought at once at BUY_MARKUP times the market price.
 const FUEL: Dictionary = {
@@ -224,6 +226,14 @@ func settle_month(world: SimWorld) -> int:
 			has_extractors = true
 			upkeep_last += int(u.get("upkeep", 0))
 			_extract(world, u, def)
+	for tier_i: int in range(1, 4):
+		for u_v: Variant in world.utilities.utility_buildings.values():
+			var pu: Dictionary = u_v as Dictionary
+			var pdef: Dictionary = world.utilities.get_def(str(pu["def_id"]))
+			if str(pdef.get("kind", "")) == "processor" and int(pdef.get("tier", 1)) == tier_i:
+				has_extractors = true
+				upkeep_last += int(pu.get("upkeep", 0))
+				_process(world, pu, pdef)
 	for u_v: Variant in world.utilities.utility_buildings.values():
 		var u2: Dictionary = u_v as Dictionary
 		var fuel: Dictionary = FUEL.get(str(u2["def_id"]), {}) as Dictionary
@@ -280,6 +290,58 @@ func _extract(world: SimWorld, u: Dictionary, def: Dictionary) -> void:
 			stock["gas"] = int(stock["gas"]) + gas
 			made_last["gas"] = int(made_last["gas"]) + gas
 		changed.emit(rect)
+
+
+## A processing plant turns what is in stock into goods, as much as its capacity, its wear, the stock of every input and the room
+## in the store allow. It never buys inputs: with no coal or ore a steel mill simply stands idle.
+func _process(world: SimWorld, u: Dictionary, def: Dictionary) -> void:
+	var recipe: Dictionary = def.get("recipe", {}) as Dictionary
+	var ins: Dictionary = recipe.get("in", {}) as Dictionary
+	var outs: Dictionary = recipe.get("out", {}) as Dictionary
+	if ins.is_empty() or outs.is_empty():
+		return
+	var runs: int = roundi(float(int(def.get("capacity", 0))) * world.utilities.wear(u, world.month_count))
+	for k: Variant in ins.keys():
+		runs = mini(runs, int(stock.get(str(k), 0)) / maxi(1, int(ins[k])))
+	for k: Variant in outs.keys():
+		runs = mini(runs, (STORE_CAP - int(stock.get(str(k), 0))) / maxi(1, int(outs[k])))
+	if runs <= 0:
+		return
+	for k: Variant in ins.keys():
+		stock[str(k)] = int(stock[str(k)]) - runs * int(ins[k])
+	for k: Variant in outs.keys():
+		stock[str(k)] = int(stock[str(k)]) + runs * int(outs[k])
+		made_last[str(k)] = int(made_last[str(k)]) + runs * int(outs[k])
+
+
+## What the missing part of a building's materials would cost right now, bought at once at BUY_MARKUP times the market price.
+func materials_bill(world: SimWorld, def: Dictionary) -> int:
+	var bill: int = 0
+	var need: Dictionary = def.get("materials", {}) as Dictionary
+	for k: Variant in need.keys():
+		var short: int = maxi(0, int(need[k]) - int(stock.get(str(k), 0)))
+		bill += roundi(float(short) * market_price(world, str(k)) * BUY_MARKUP)
+	return bill
+
+
+## Uses the materials a building needs, own stock first, and returns the money to pay for what was missing.
+func take_materials(world: SimWorld, def: Dictionary) -> int:
+	var bill: int = materials_bill(world, def)
+	var need: Dictionary = def.get("materials", {}) as Dictionary
+	for k: Variant in need.keys():
+		stock[str(k)] = maxi(0, int(stock.get(str(k), 0)) - int(need[k]))
+	return bill
+
+
+func materials_text(world: SimWorld, def: Dictionary) -> String:
+	var need: Dictionary = def.get("materials", {}) as Dictionary
+	if need.is_empty():
+		return ""
+	var parts: PackedStringArray = PackedStringArray()
+	for k: Variant in need.keys():
+		parts.append("%d %s (%d in stock)" % [int(need[k]), str(PRODUCT.get(str(k), str(k))), int(stock.get(str(k), 0))])
+	var bill: int = materials_bill(world, def)
+	return "Needs " + ", ".join(parts) + (". Anything missing is bought for $%d." % bill if bill > 0 else ".")
 
 
 func _burn(world: SimWorld, u: Dictionary, fuel: Dictionary) -> void:

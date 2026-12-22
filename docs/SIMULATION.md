@@ -78,3 +78,7 @@ For up to N=200 random eligible lots per month: check conditions (section 5 of G
 
 ## 13. Save format
 v2: magic `SYNCITY2`, a small header (name, population, funds, month, time) that the load list reads on its own, then the ZSTD-compressed `var_to_bytes` of the whole state, including work in progress, so a save from any day continues exactly like the original. Written to a temporary file first and then swapped in. v1 JSON files still go through the same loader. Cities are in `user://saves/<name>.city`, the automatic save in `user://saves/autosave.city` (`sim/save_files.gd`).
+
+## Supply chain (V3-42)
+
+Raw stocks (coal, oil, ore, gas) feed three processing plants, run in tier order each month in `ResourceSystem.settle_month`: Steel Mill (1 coal + 1 ore -> 1 steel, 60 a month), Plastics Plant (3 oil + 1 gas -> 4 plastics, 40 a month), then Electronics Factory (1 steel + 2 plastics -> 2 electronics, 30 a month). A plant never buys inputs; with an empty stock it idles. Recipes live in `data/utilities.json` (`recipe`, `tier`). Goods can be sold like any stock. The Fusion Plant, Holo Plaza, Skyspire Tower and each Skyspire section list `materials`; a build uses them from stock and buys the missing part at 1.5 times market price on top of the cost (`take_materials`, `materials_bill`), so a chain makes them cheaper but never blocks play. Undoing a build gives back the price, not the materials.

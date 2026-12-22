@@ -62,8 +62,9 @@ static func problem(world: SimWorld, tile: Vector2i, id: String) -> String:
 		return "%s doesn't fit this building" % str(def["name"])
 	if count(b, id) >= int(def["max"]):
 		return "This building has all the space for that it can use"
-	if world.funds < int(def["cost"]):
-		return "Not enough funds (need $%d, have $%d)" % [int(def["cost"]), world.funds]
+	var total: int = int(def["cost"]) + world.deposits.materials_bill(world, def)
+	if world.funds < total:
+		return "Not enough funds (need $%d, have $%d)" % [total, world.funds]
 	if not bool(def.get("stack", false)) and find_spot(world, b).x < 0:
 		return "No free tile next to it. Clear one first"
 	return ""
@@ -112,7 +113,7 @@ static func build(world: SimWorld, tile: Vector2i, id: String) -> String:
 	var stacked: bool = bool(def.get("stack", false))
 	var spot: Vector2i = Vector2i(-1, -1) if stacked else find_spot(world, b)
 	var utility: bool = is_utility(world, tile)
-	world.funds -= int(def["cost"])
+	world.funds -= int(def["cost"]) + world.deposits.take_materials(world, def)
 	var list: Array = b.get("extensions", []) as Array
 	var changes: Dictionary = _changes(def, _base_def(world, b))
 	list.append({"id": id, "tile": spot, "changes": changes})
