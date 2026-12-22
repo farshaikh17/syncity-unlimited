@@ -15,6 +15,7 @@ var facade_material: Material
 var _chunks: Dictionary = {} # Vector2i -> MeshInstance3D
 var _dirty: Dictionary = {}
 var tile_count: int = 0
+var _rects: Dictionary = {} # building id -> Rect2i, because a removed building is already gone from the world when its signal arrives
 
 
 func setup(p_world: SimWorld, p_facade_material: Material) -> void:
@@ -23,6 +24,10 @@ func setup(p_world: SimWorld, p_facade_material: Material) -> void:
 	UtilityView.clear_children(self)
 	_chunks.clear()
 	_dirty.clear()
+	_rects.clear()
+	for id_v: Variant in sim_world.buildings.keys():
+		var b: Dictionary = sim_world.buildings[id_v] as Dictionary
+		_rects[int(id_v)] = Rect2i(b["origin"] as Vector2i, b["size"] as Vector2i)
 	if not sim_world.zones_changed.is_connected(_on_zones_changed):
 		sim_world.zones_changed.connect(_on_zones_changed)
 		sim_world.building_added.connect(_on_building_changed)
@@ -60,9 +65,12 @@ func _on_zones_changed(rect: Rect2i) -> void:
 func _on_building_changed(building_id: int) -> void:
 	var b: Dictionary = sim_world.buildings.get(building_id, {}) as Dictionary
 	if b.is_empty():
-		mark_all()
+		if _rects.has(building_id):
+			_mark_rect(_rects[building_id] as Rect2i)
+			_rects.erase(building_id)
 		return
-	_mark_rect(Rect2i(b["origin"] as Vector2i, b["size"] as Vector2i))
+	_rects[building_id] = Rect2i(b["origin"] as Vector2i, b["size"] as Vector2i)
+	_mark_rect(_rects[building_id] as Rect2i)
 
 
 func _on_roads_changed(tiles: Array[Vector2i]) -> void:
