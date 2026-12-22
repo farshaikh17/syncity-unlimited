@@ -52,7 +52,7 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 				b["unemployed_months"] = int(b.get("unemployed_months", 0)) + 1
 			else:
 				b["unemployed_months"] = 0
-			if int(b.get("unemployed_months", 0)) >= abandon_months:
+			if int(b.get("unemployed_months", 0)) >= abandon_months and not bool(b.get("abandoned", false)):
 				b["abandoned"] = true
 				world.traffic.dirty = true
 				world.services.dirty = true
@@ -61,7 +61,7 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 		else:
 			var fails: int = int(b.get("fail_months", 0)) + 1
 			b["fail_months"] = fails
-			if fails >= abandon_months:
+			if fails >= abandon_months and not bool(b.get("abandoned", false)):
 				b["abandoned"] = true
 				world.traffic.dirty = true
 				world.services.dirty = true
