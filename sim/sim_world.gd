@@ -444,9 +444,10 @@ func _close_month() -> void:
 ## Popularity, rules, landmarks and neighbours change how many people and companies want to come.
 func _update_demand_mods() -> void:
 	demand_model.education = civics.education
-	var short_of_work: int = maxi(0, traffic.total_workers - demand_model.jobs_c - demand_model.jobs_i)
+	var short_of_work: int = maxi(0, traffic.total_workers - demand_model.jobs_c - demand_model.jobs_i - demand_model.landmark_jobs)
 	demand_model.stranded_workers = maxi(0, traffic.unemployed_workers - short_of_work)
 	demand_model.pull = specialisations.pull()
+	demand_model.landmark_jobs = roundi(services.sum_bonus("landmark_jobs"))
 	demand_model.trade_routes = neighbours.connected.size() + wide.region_bonus
 	demand_model.mod_r = policies.factor("demand_r") * lerpf(0.6, 1.25, clampf(civics.rating / 100.0, 0.0, 1.0)) * 1.08
 	demand_model.mod_c = policies.factor("demand_c") + services.sum_bonus("demand_c")
