@@ -571,7 +571,7 @@ func _handle_place_service(payload: Dictionary) -> bool:
 		var cost: int = utilities.place_utility(tile, service_id, self)
 		if cost < 0:
 			return false
-		funds -= cost
+		funds -= cost + deposits.take_materials(self, utilities.get_def(service_id))
 		_clear_lots_under(tile, utilities.get_def(service_id))
 		utilities.recompute(self)
 		utilities_changed.emit()
@@ -580,7 +580,7 @@ func _handle_place_service(payload: Dictionary) -> bool:
 		var cost: int = services.place_service(tile, service_id, self)
 		if cost < 0:
 			return false
-		funds -= cost
+		funds -= cost + deposits.take_materials(self, services.get_def(service_id))
 		_clear_lots_under(tile, services.get_def(service_id))
 		services.add_coverage_of(services.get_next_id() - 1, self)
 		services_changed.emit()
@@ -637,7 +637,7 @@ func get_placement_problem(def_id: String, tile: Vector2i) -> String:
 	var def_name: String = str(def.get("name", def_id))
 	if not milestones.is_unlocked(def_id):
 		return "Locked: grow your city to unlock the %s" % def_name
-	var cost: int = int(def.get("cost", 0))
+	var cost: int = int(def.get("cost", 0)) + deposits.materials_bill(self, def)
 	if funds < cost:
 		return "Not enough funds (need $%d, have $%d)" % [cost, funds]
 	var special: String = special_building_problem(def_id)

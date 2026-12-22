@@ -78,6 +78,8 @@ static func get_chimney_tops(def_id: String, size_tiles: Vector2i, ts: float) ->
 		return [Vector3(-w * 0.30, 34.5, -d * 0.30), Vector3(0.0, 34.5, -d * 0.30)]
 	if def_id == "gas_plant":
 		return [Vector3(-w * 0.22, 17.2, -d * 0.26), Vector3(w * 0.12, 17.2, -d * 0.26)]
+	if def_id == "steel_mill":
+		return [Vector3(-w * 0.26 - 5.0, 17.0, -d * 0.18), Vector3(-w * 0.26 + 5.0, 23.0, -d * 0.18)]
 	return IndustryLandmarks.chimney_tops(def_id, w, d)
 
 
