@@ -81,6 +81,9 @@ func _unhandled_input(event: InputEvent) -> void:
 						tile_clicked.emit(tool_state.hovered_tile)
 				elif tool_state.mode == ToolState.Mode.TRANSIT:
 					_add_transit_stop(tool_state.hovered_tile)
+				elif tool_state.mode == ToolState.Mode.TRUCKS:
+					if tool_state.hovered_tile.x >= 0:
+						built.emit(sim_world.command_bus.toggle_truck_ban(tool_state.hovered_tile))
 				elif tool_state.mode == ToolState.Mode.INTERCHANGE:
 					if tool_state.hovered_tile.x >= 0:
 						built.emit(sim_world.command_bus.place_interchange(tool_state.hovered_tile, tool_state.interchange_rotation))
@@ -100,9 +103,11 @@ func _unhandled_input(event: InputEvent) -> void:
 						else:
 							placed = sim_world.command_bus.place_roundabout(tool_state.hovered_tile, tool_state.roundabout_radius, tool_state.road_type)
 						built.emit(placed)
+				elif tool_state.mode == ToolState.Mode.ROAD and tool_state.road_shape == RoadShapes.Shape.BEND:
+					_bend_click()
 				else:
 					tool_state.begin_drag(tool_state.hovered_tile)
-			elif tool_state.is_dragging:
+			elif tool_state.is_dragging and not (tool_state.mode == ToolState.Mode.ROAD and tool_state.road_shape == RoadShapes.Shape.BEND):
 				_commit_drag()
 			_refresh_highlight()
 		elif mb.button_index == MOUSE_BUTTON_RIGHT:
@@ -160,9 +165,26 @@ func _is_line_tool() -> bool:
 	return tool_state.mode == ToolState.Mode.UTILITY and (tool_state.service_id == "power_line" or tool_state.service_id == "water_pipe")
 
 
+## The three clicks of a bent road: start, bend, end.
+func _bend_click() -> void:
+	var t: Vector2i = tool_state.hovered_tile
+	if t.x < 0:
+		return
+	if not tool_state.is_dragging:
+		tool_state.begin_drag(t)
+		tool_state.bend_stage = 1
+	elif tool_state.bend_stage == 1:
+		if t != tool_state.drag_start:
+			tool_state.bend_via = t
+			tool_state.bend_stage = 2
+	else:
+		_commit_drag()
+
+
 func _commit_drag() -> void:
 	var bounds: Rect2i = Rect2i(0, 0, sim_world.width, sim_world.height)
 	var start: Vector2i = tool_state.drag_start
+	var via: Vector2i = tool_state.bend_via if tool_state.bend_stage >= 2 else Vector2i(-1, -1)
 	var tiles: Array[Vector2i] = tool_state.end_drag(bounds)
 	if tiles.is_empty():
 		return
@@ -172,7 +194,7 @@ func _commit_drag() -> void:
 	elif tool_state.mode == ToolState.Mode.BULLDOZE:
 		ok = sim_world.command_bus.bulldoze(TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], bounds))
 	elif tool_state.mode == ToolState.Mode.ROAD:
-		ok = sim_world.command_bus.place_shaped_road(start, tiles[tiles.size() - 1], tool_state.road_type, RoadShapes.SHAPE_NAMES[tool_state.road_shape], tool_state.one_way, tool_state.road_level)
+		ok = sim_world.command_bus.place_shaped_road(start, tiles[tiles.size() - 1], tool_state.road_type, RoadShapes.SHAPE_NAMES[tool_state.road_shape], tool_state.one_way, tool_state.road_level, via)
 	elif _is_line_tool():
 		for t: Vector2i in tiles:
 			ok = sim_world.command_bus.place_service(t, tool_state.service_id) or ok
@@ -291,11 +313,19 @@ func _describe_preview(tiles: Array[Vector2i]) -> String:
 		return ""
 	match tool_state.mode:
 		ToolState.Mode.ROAD:
-			return _describe_road(tiles)
+			if tool_state.road_shape == RoadShapes.Shape.BEND and tool_state.is_dragging and tool_state.bend_stage == 1:
+				return "Click where the road should bend"
+			return _describe_road(tiles) + ("  ·  click the end" if tool_state.road_shape == RoadShapes.Shape.BEND and tool_state.bend_stage == 2 else "")
 		ToolState.Mode.ROUNDABOUT:
 			return _describe_roundabout(tiles)
 		ToolState.Mode.RAMP:
 			return _describe_ramp()
+		ToolState.Mode.TRUCKS:
+			var th: Vector2i = tool_state.hovered_tile
+			_preview_ok = sim_world.road_graph.get_edge_for_tile(th) >= 0
+			if not _preview_ok:
+				return "Click a road between two junctions"
+			return "Trucks are banned here  ·  click to allow them" if sim_world.road_graph.extras.no_trucks.has(th) else "Click to ban trucks from this road"
 		ToolState.Mode.INTERCHANGE:
 			var info: Dictionary = RoadBuilder.check_interchange(sim_world, tool_state.hovered_tile, tool_state.interchange_rotation)
 			_preview_ok = bool(info["ok"]) and sim_world.funds >= int(info["cost"])
@@ -444,7 +474,7 @@ func _describe_road(tiles: Array[Vector2i]) -> String:
 	var cost: int = sim_world.road_graph.estimate_cost(tiles, tool_state.road_type, sim_world.terrain, level)
 	_preview_ok = cost <= sim_world.funds
 	if not tool_state.is_dragging:
-		return "Hold the left button and drag to draw a road"
+		return "Click where the road starts" if tool_state.road_shape == RoadShapes.Shape.BEND else "Hold the left button and drag to draw a road"
 	var extra: String = ""
 	if tool_state.one_way:
 		extra += "  ·  one way"
@@ -520,7 +550,7 @@ func _road_near(tiles: Array[Vector2i]) -> bool:
 
 func _mode_color() -> Color:
 	match tool_state.mode:
-		ToolState.Mode.ROAD, ToolState.Mode.ROUNDABOUT, ToolState.Mode.RAMP, ToolState.Mode.JUNCTION, ToolState.Mode.FLIP, ToolState.Mode.INTERCHANGE:
+		ToolState.Mode.ROAD, ToolState.Mode.ROUNDABOUT, ToolState.Mode.RAMP, ToolState.Mode.JUNCTION, ToolState.Mode.FLIP, ToolState.Mode.INTERCHANGE, ToolState.Mode.TRUCKS:
 			return Color(0.25, 0.85, 0.95, 0.5)
 		ToolState.Mode.TRANSIT:
 			return Color(0.95, 0.75, 0.30, 0.55)
