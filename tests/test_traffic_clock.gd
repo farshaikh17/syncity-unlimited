@@ -27,6 +27,8 @@ static func run(assert_fn: Callable) -> void:
 	test_interchange(assert_fn)
 	test_truck_ban(assert_fn)
 	test_bend(assert_fn)
+	test_snap(assert_fn)
+	test_retype(assert_fn)
 	assert_fn.call(LandmarkBuilder.get_mesh("seaport", Vector2i(5, 4), 8.0).surface_get_array_len(0) > fallback * 2, "The seaport has its own model")
 
 
@@ -186,6 +188,37 @@ static func test_truck_ban(assert_fn: Callable) -> void:
 	var loaded: SimWorld = SaveLoad.load_from_dict(SaveLoad.save_to_dict(world))
 	assert_fn.call(loaded.road_graph.extras.no_trucks.has(Vector2i(8, 10)), "A truck ban survives a save")
 	assert_fn.call(world.command_bus.toggle_truck_ban(Vector2i(8, 10)) and rg.extras.no_trucks.is_empty(), "Clicking again lets trucks back on")
+
+
+static func test_retype(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(5, 48, 48)
+	world.terrain.heights.fill(2.0)
+	world.funds = 1000000
+	world.milestones.enforce_unlocks = false
+	world.command_bus.place_shaped_road(Vector2i(10, 20), Vector2i(30, 20), "street", "straight", true)
+	world.command_bus.place_road(Vector2i(20, 10), Vector2i(20, 30), "street")
+	world.command_bus.toggle_truck_ban(Vector2i(15, 20))
+	world.command_bus.set_junction(Vector2i(20, 20), "lights")
+	var rg: RoadGraph = world.road_graph
+	assert_fn.call(rg.extras.one_way.has(Vector2i(12, 20)), "The one-way street starts one-way")
+	world.command_bus.place_shaped_road(Vector2i(10, 20), Vector2i(30, 20), "avenue", "straight", false, "ground", Vector2i(-1, -1), true)
+	assert_fn.call(rg.get_road_type(Vector2i(12, 20)) == "avenue", "Drawing an avenue over the street upgrades it in place")
+	assert_fn.call(rg.extras.one_way.has(Vector2i(12, 20)), "An upgrade keeps the one-way direction")
+	assert_fn.call(rg.extras.no_trucks.size() > 0, "An upgrade keeps the truck ban")
+	assert_fn.call(rg.junction_control(Vector2i(20, 20)) == "lights", "An upgrade keeps the junction setting")
+	assert_fn.call(bool(rg.find_shortest_path(Vector2i(10, 20), Vector2i(30, 20))["reachable"]) and not bool(rg.find_shortest_path(Vector2i(30, 20), Vector2i(10, 20))["reachable"]), "After the upgrade traffic still only goes the one-way direction")
+
+
+static func test_snap(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(5, 48, 48)
+	world.terrain.heights.fill(2.0)
+	world.funds = 1000000
+	world.milestones.enforce_unlocks = false
+	world.command_bus.place_road(Vector2i(10, 20), Vector2i(30, 20), "road")
+	assert_fn.call(world.road_graph.nearest_node(Vector2i(31, 21), 2) == Vector2i(30, 20), "A click just beside a road end snaps onto that end")
+	assert_fn.call(world.road_graph.nearest_node(Vector2i(40, 40), 2) == Vector2i(-1, -1), "Far from any road end nothing snaps")
+	assert_fn.call(world.road_graph.end_direction(Vector2i(30, 20)) == Vector2i(1, 0), "A road ending going east continues east")
+	assert_fn.call(world.road_graph.end_direction(Vector2i(10, 20)) == Vector2i(-1, 0), "A road ending going west continues west")
 
 
 static func test_bend(assert_fn: Callable) -> void:
