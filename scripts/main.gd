@@ -40,6 +40,7 @@ var sfx: Sfx
 var sound_bank: SoundBank
 var ambience: Ambience
 var music: MusicPlayer
+var advisor_panel: AdvisorPanel
 var _sim_speed: int = 1
 ## Days that are due, including the part of the current day that has already run.
 var _days_due: float = 0.0
@@ -66,6 +67,9 @@ func _ready() -> void:
 	tool_hint = ToolHint.new()
 	tool_hint.name = "ToolHint"
 	add_child(tool_hint)
+	advisor_panel = AdvisorPanel.new()
+	advisor_panel.name = "AdvisorPanel"
+	add_child(advisor_panel)
 	AudioMixer.ensure_buses()
 	sfx = Sfx.new()
 	add_child(sfx)
@@ -117,12 +121,15 @@ func _connect_ui() -> void:
 	tool_controller.built.connect(func(ok: bool) -> void: sfx.play("build" if ok else "error"))
 	toolbar.clicked.connect(func() -> void: sfx.play("click"))
 	guide.tool_requested.connect(toolbar.open_tool)
+	advisor_panel.tool_requested.connect(toolbar.open_tool)
+	advisor_panel.look_requested.connect(func(tile: Vector2i) -> void: camera_rig.look_at_point(sim_world.terrain.tile_to_world(tile.x, tile.y), 90.0))
+	advisor_panel.budget_requested.connect(func() -> void: budget_panel.toggle_visible())
 	guide.hide_requested.connect(func() -> void: top_bar.show_status("You can turn the guide back on in Settings"))
 
 
 ## The menu hides everything else, pauses the city and takes over mouse and keyboard.
 func _set_playing(on: bool) -> void:
-	for layer: CanvasLayer in [top_bar, toolbar, info_view_bar, guide, notices, tool_hint] as Array[CanvasLayer]:
+	for layer: CanvasLayer in [top_bar, toolbar, info_view_bar, guide, notices, tool_hint, advisor_panel] as Array[CanvasLayer]:
 		layer.visible = on
 	if not on:
 		budget_panel.visible = false
@@ -264,6 +271,7 @@ func bind_world(p_world: SimWorld) -> void:
 	budget_panel.setup(sim_world)
 	guide.setup(sim_world, settings.show_guide)
 	notices.setup(sim_world)
+	advisor_panel.setup(sim_world)
 	tool_hint.setup(tool_controller)
 	main_menu.close()
 
