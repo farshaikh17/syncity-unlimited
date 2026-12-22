@@ -1,6 +1,6 @@
 extends SceneTree
 ## Picture and cost of the showcase city in one look. Run:
-## VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . --script res://tools/shot_city_themes.gd -- <out dir> <look|default> [width]
+## VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . --script res://tools/shot_city_themes.gd -- <out dir> <look|default> [width] [low|medium|high|ultra, default medium]
 ## Prints draw calls and triangles for the normal camera (140 m) and a wide one (320 m).
 
 var _vp: SubViewport
@@ -27,6 +27,11 @@ func _go() -> void:
 	var world: SimWorld = ShowcaseBuilder.build_showcase_world()
 	if look != "default":
 		world.wide.set_city_theme(world, look)
+	var preset: String = args[3] if args.size() > 3 else "medium"
+	var gs: GameSettings = main.get("settings") as GameSettings
+	gs.apply_preset({"low": 0, "medium": 1, "high": 2, "ultra": 3}.get(preset, 1) as GameSettings.QualityPreset)
+	main.call("_apply_settings", gs)
+	print("QUALITY ", preset)
 	main.call("bind_world", world)
 	main.set("_sim_speed", 0)
 	(main.get_node("MainMenu") as MainMenu).close()

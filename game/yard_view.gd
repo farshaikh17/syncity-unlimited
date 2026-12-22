@@ -10,6 +10,16 @@ const CHUNKS_PER_FRAME: int = 3
 const VISIBLE_M: float = 260.0
 const MAX_TREES_PER_CHUNK: int = 90
 
+## Yard colours that follow the look of the building they belong to: lawn, paving, fence and car-park surface.
+const LOOKS: Dictionary = {
+	"": {"lawn": Color(0.30, 0.47, 0.18), "paving": Color(0.70, 0.68, 0.64), "fence": Color(0.80, 0.76, 0.66), "park": Color(0.27, 0.27, 0.29), "fence_h": 0.9},
+	"american": {"lawn": Color(0.32, 0.52, 0.20), "paving": Color(0.74, 0.73, 0.70), "fence": Color(0.95, 0.95, 0.92), "park": Color(0.25, 0.25, 0.27), "fence_h": 1.0},
+	"european": {"lawn": Color(0.24, 0.40, 0.19), "paving": Color(0.55, 0.52, 0.47), "fence": Color(0.20, 0.34, 0.17), "park": Color(0.46, 0.44, 0.41), "fence_h": 1.3},
+	"indian": {"lawn": Color(0.40, 0.46, 0.20), "paving": Color(0.78, 0.66, 0.50), "fence": Color(0.86, 0.76, 0.58), "park": Color(0.55, 0.47, 0.38), "fence_h": 1.6},
+	"glass": {"lawn": Color(0.34, 0.52, 0.30), "paving": Color(0.82, 0.84, 0.86), "fence": Color(0.70, 0.76, 0.80), "park": Color(0.36, 0.38, 0.40), "fence_h": 0.7},
+	"future": {"lawn": Color(0.26, 0.60, 0.42), "paving": Color(0.90, 0.93, 0.95), "fence": Color(0.70, 0.90, 0.95), "park": Color(0.70, 0.76, 0.80), "fence_h": 0.5},
+}
+
 var sim_world: SimWorld
 var facade_material: Material
 var _chunks: Dictionary = {} # Vector2i -> MeshInstance3D
@@ -28,6 +38,7 @@ func setup(p_world: SimWorld, p_facade_material: Material) -> void:
 		sim_world.building_added.connect(_on_building_changed)
 		sim_world.building_removed.connect(_on_building_changed)
 		sim_world.road_tiles_changed.connect(_on_roads_changed)
+		sim_world.building_state_changed.connect(_on_building_changed)
 	mark_all()
 	flush(0)
 
@@ -128,6 +139,20 @@ func _lot_for_yard_tile(x: int, y: int) -> Dictionary:
 	return {}
 
 
+## The look table entry for the building on this plot: its city look, or the classic one.
+func _look(lot: Dictionary) -> Dictionary:
+	var b: Dictionary = sim_world.buildings.get(int(lot.get("building_id", -1)), {}) as Dictionary
+	var theme: String = CityThemes.base_of(str(b.get("theme", "")))
+	if theme == "mono":
+		var c: Color = Color(CityThemes.colour_of(str(b.get("theme", ""))))
+		var out: Dictionary = (LOOKS[""] as Dictionary).duplicate()
+		out["paving"] = c.lightened(0.15)
+		out["fence"] = c.darkened(0.1)
+		out["park"] = c.darkened(0.45)
+		return out
+	return LOOKS.get(theme, LOOKS[""]) as Dictionary
+
+
 func _is_built(lot: Dictionary) -> bool:
 	var bid: int = int(lot.get("building_id", -1))
 	return bid >= 0 and sim_world.buildings.has(bid)
@@ -150,10 +175,16 @@ func _draw_tile(st: SurfaceTool, t: Vector2i, lot: Dictionary, allow_trees: bool
 	var sd: float = _rnd(t.x, t.y, 1)
 	var trees: int = 0
 	var edge: float = ts - 0.5
+	var look: Dictionary = _look(lot)
+	var lawn: Color = look["lawn"] as Color
+	var paving: Color = look["paving"] as Color
+	var park: Color = look["park"] as Color
+	var fence_col: Color = look["fence"] as Color
+	var fence_h: float = float(look["fence_h"])
 	match cat:
 		Zones.Category.RESIDENTIAL:
 			if dens <= 2:
-				var g: Color = Color(0.30 + 0.08 * sd, 0.47 + 0.06 * sd, 0.18)
+				var g: Color = lawn.lightened(0.12 * sd)
 				O.add_flat_slab(st, base + Vector3(0.0, 0.1, 0.0), edge, edge, g, O.MAT_LAWN, 0.0, sd)
 				if _rnd(t.x, t.y, 2) < 0.16:
 					# A vegetable bed
@@ -165,17 +196,17 @@ func _draw_tile(st: SurfaceTool, t: Vector2i, lot: Dictionary, allow_trees: bool
 				elif allow_trees and _rnd(t.x, t.y, 4) < 0.7:
 					O.add_mini_tree(st, base + Vector3((_rnd(t.x, t.y, 5) - 0.5) * 4.0, 0.1, (_rnd(t.x, t.y, 6) - 0.5) * 4.0), 3.8 + 2.0 * _rnd(t.x, t.y, 7), Color(0.24, 0.40 + 0.1 * sd, 0.14), sd)
 					trees = 1
-				_fence(st, t, lot, base, Color(0.80, 0.76, 0.66), 0.9, ts)
+				_fence(st, t, lot, base, fence_col, fence_h, ts)
 			else:
-				O.add_flat_slab(st, base + Vector3(0.0, 0.1, 0.0), edge, edge, Color(0.70, 0.68, 0.64), O.MAT_STONE, 0.3, sd)
-				O.add_flat_slab(st, base + Vector3(0.0, 0.14, 0.0), edge * 0.55, edge * 0.55, Color(0.30, 0.48, 0.20), O.MAT_LAWN, 0.0, sd)
+				O.add_flat_slab(st, base + Vector3(0.0, 0.1, 0.0), edge, edge, paving, O.MAT_STONE, 0.3, sd)
+				O.add_flat_slab(st, base + Vector3(0.0, 0.14, 0.0), edge * 0.55, edge * 0.55, lawn, O.MAT_LAWN, 0.0, sd)
 				if allow_trees and _rnd(t.x, t.y, 4) < 0.6:
 					O.add_mini_tree(st, base + Vector3(0.0, 0.15, 0.0), 4.6, Color(0.26, 0.42, 0.16), sd)
 					trees = 1
 				O.add_box(st, base + Vector3(edge * 0.36, 0.3, 0.0), Vector3(0.7, 0.6, 2.2), Color(0.45, 0.32, 0.20), O.MAT_TRIM, 0.0, sd)
 		Zones.Category.COMMERCIAL:
 			if dens <= 2:
-				O.add_flat_slab(st, base + Vector3(0.0, 0.1, 0.0), edge, edge, Color(0.27, 0.27, 0.29), O.MAT_STONE, 0.3, sd)
+				O.add_flat_slab(st, base + Vector3(0.0, 0.1, 0.0), edge, edge, park, O.MAT_STONE, 0.3, sd)
 				for k: int in range(3):
 					O.add_box(st, base + Vector3(-2.4 + 2.4 * float(k), 0.13, 0.5), Vector3(0.12, 0.04, 4.2), Color(0.9, 0.9, 0.86), O.MAT_TRIM, 0.0, sd)
 				if _rnd(t.x, t.y, 2) < 0.5:
@@ -183,9 +214,9 @@ func _draw_tile(st: SurfaceTool, t: Vector2i, lot: Dictionary, allow_trees: bool
 				if _rnd(t.x, t.y, 3) < 0.3:
 					O.add_box(st, base + Vector3(-3.0, 0.7, -3.0), Vector3(2.4, 1.3, 1.4), Color(0.22, 0.40, 0.28), O.MAT_TRIM, 0.0, sd, O.MAT_ROOF)
 			else:
-				O.add_flat_slab(st, base + Vector3(0.0, 0.1, 0.0), edge, edge, Color(0.72, 0.70, 0.66), O.MAT_STONE, 0.85, sd)
+				O.add_flat_slab(st, base + Vector3(0.0, 0.1, 0.0), edge, edge, paving, O.MAT_STONE, 0.85, sd)
 				for sx: float in [-1.0, 1.0]:
-					O.add_flat_slab(st, base + Vector3(sx * 2.4, 0.14, 0.0), 1.8, 5.0, Color(0.30, 0.48, 0.22), O.MAT_LAWN, 0.0, sd)
+					O.add_flat_slab(st, base + Vector3(sx * 2.4, 0.14, 0.0), 1.8, 5.0, lawn, O.MAT_LAWN, 0.0, sd)
 				if allow_trees and _rnd(t.x, t.y, 4) < 0.7:
 					O.add_mini_tree(st, base + Vector3(2.4, 0.15, 0.0), 4.4, Color(0.26, 0.42, 0.16), sd)
 					trees = 1
