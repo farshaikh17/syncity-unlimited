@@ -31,6 +31,11 @@ Rules for every task: read `AGENTS.md`, `docs/GDD.md`, `docs/SIMULATION.md`, `do
 **T-021 Performance pass.** Benchmark from ARCHITECTURE.md; time-slice monthly pass. Accept: < 50 ms/tick avg at 50k pop.
 **T-022 First real art.** Replace placeholders with CC0 models; `assets/CREDITS.md`.
 
+## Fix Round 1 (post-MVP audit)
+**T-023 Abandonment recovery.** Recover abandoned buildings after 2 OK months; add unemployment grace period (6 months or powered C/I zone); exclude abandoned buildings from pop/jobs. Accept: R zoned first, I zoned 4 months later → most houses occupied after 12 months.
+**T-024 Remove frame hitches.** Split services recompute and traffic step across ticks (or WorkerThreadPool with deterministic apply). Accept: 50k benchmark asserts worst single tick < 33 ms and prints it.
+**T-025 New-player clarity.** No-power warning + red zoned-lot overlay; add R-Med/C-Med/C-High/I-Med/I-High/Gas/Wind/Water Tower toolbar buttons; show road failure reason; readable RCI bar scaling; "Next: <name> at <pop>" milestone label. Accept: tests for all five items.
+
 ## After MVP (do not start without owner approval)
 v1.1: curved roads, one-way/highway, districts + policies, bus lines, modular service buildings, high school/hospital/parks, education/health → wealth, industry types, mayor rating, audio.
 v1.2: terraforming, metro/rail, garbage/deathcare, specializations, disasters, weather.

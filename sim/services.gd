@@ -288,7 +288,9 @@ func _apply_road_service(s: Dictionary, world: SimWorld, out_layer: GridLayer) -
 					var bid: int = int(lot_entry.get("building_id", -1))
 					if bid >= 0 and _seen_bid_stamp[bid] != stamp and blds_dict.has(bid):
 						_seen_bid_stamp[bid] = stamp
-						served_pop += int((blds_dict[bid] as Dictionary).get("residents", 0))
+						var b_entry: Dictionary = blds_dict[bid] as Dictionary
+						if not bool(b_entry.get("abandoned", false)):
+							served_pop += int(b_entry.get("residents", 0))
 			else:
 				var direct_bid: int = tile_to_bld[nidx]
 				if direct_bid >= 0 and _seen_bid_stamp[direct_bid] != stamp and blds_dict.has(direct_bid):
@@ -296,7 +298,8 @@ func _apply_road_service(s: Dictionary, world: SimWorld, out_layer: GridLayer) -
 					var db: Dictionary = blds_dict[direct_bid] as Dictionary
 					covered_direct_blds.append(db)
 					covered_direct_d.append(rd)
-					served_pop += int(db.get("residents", 0))
+					if not bool(db.get("abandoned", false)):
+						served_pop += int(db.get("residents", 0))
 		if cx > 0:
 			var nidx: int = idx - 1
 			var lid: int = tile_to_lot[nidx]
@@ -311,7 +314,9 @@ func _apply_road_service(s: Dictionary, world: SimWorld, out_layer: GridLayer) -
 					var bid: int = int(lot_entry.get("building_id", -1))
 					if bid >= 0 and _seen_bid_stamp[bid] != stamp and blds_dict.has(bid):
 						_seen_bid_stamp[bid] = stamp
-						served_pop += int((blds_dict[bid] as Dictionary).get("residents", 0))
+						var b_entry: Dictionary = blds_dict[bid] as Dictionary
+						if not bool(b_entry.get("abandoned", false)):
+							served_pop += int(b_entry.get("residents", 0))
 			else:
 				var direct_bid: int = tile_to_bld[nidx]
 				if direct_bid >= 0 and _seen_bid_stamp[direct_bid] != stamp and blds_dict.has(direct_bid):
@@ -319,7 +324,8 @@ func _apply_road_service(s: Dictionary, world: SimWorld, out_layer: GridLayer) -
 					var db: Dictionary = blds_dict[direct_bid] as Dictionary
 					covered_direct_blds.append(db)
 					covered_direct_d.append(rd)
-					served_pop += int(db.get("residents", 0))
+					if not bool(db.get("abandoned", false)):
+						served_pop += int(db.get("residents", 0))
 		if cy < h_max:
 			var nidx: int = idx + width
 			var lid: int = tile_to_lot[nidx]
@@ -334,7 +340,9 @@ func _apply_road_service(s: Dictionary, world: SimWorld, out_layer: GridLayer) -
 					var bid: int = int(lot_entry.get("building_id", -1))
 					if bid >= 0 and _seen_bid_stamp[bid] != stamp and blds_dict.has(bid):
 						_seen_bid_stamp[bid] = stamp
-						served_pop += int((blds_dict[bid] as Dictionary).get("residents", 0))
+						var b_entry: Dictionary = blds_dict[bid] as Dictionary
+						if not bool(b_entry.get("abandoned", false)):
+							served_pop += int(b_entry.get("residents", 0))
 			else:
 				var direct_bid: int = tile_to_bld[nidx]
 				if direct_bid >= 0 and _seen_bid_stamp[direct_bid] != stamp and blds_dict.has(direct_bid):
@@ -342,7 +350,8 @@ func _apply_road_service(s: Dictionary, world: SimWorld, out_layer: GridLayer) -
 					var db: Dictionary = blds_dict[direct_bid] as Dictionary
 					covered_direct_blds.append(db)
 					covered_direct_d.append(rd)
-					served_pop += int(db.get("residents", 0))
+					if not bool(db.get("abandoned", false)):
+						served_pop += int(db.get("residents", 0))
 		if cy > 0:
 			var nidx: int = idx - width
 			var lid: int = tile_to_lot[nidx]
@@ -357,7 +366,9 @@ func _apply_road_service(s: Dictionary, world: SimWorld, out_layer: GridLayer) -
 					var bid: int = int(lot_entry.get("building_id", -1))
 					if bid >= 0 and _seen_bid_stamp[bid] != stamp and blds_dict.has(bid):
 						_seen_bid_stamp[bid] = stamp
-						served_pop += int((blds_dict[bid] as Dictionary).get("residents", 0))
+						var b_entry: Dictionary = blds_dict[bid] as Dictionary
+						if not bool(b_entry.get("abandoned", false)):
+							served_pop += int(b_entry.get("residents", 0))
 			else:
 				var direct_bid: int = tile_to_bld[nidx]
 				if direct_bid >= 0 and _seen_bid_stamp[direct_bid] != stamp and blds_dict.has(direct_bid):
@@ -365,7 +376,8 @@ func _apply_road_service(s: Dictionary, world: SimWorld, out_layer: GridLayer) -
 					var db: Dictionary = blds_dict[direct_bid] as Dictionary
 					covered_direct_blds.append(db)
 					covered_direct_d.append(rd)
-					served_pop += int(db.get("residents", 0))
+					if not bool(db.get("abandoned", false)):
+						served_pop += int(db.get("residents", 0))
 
 	var cap_scale: float = minf(1.0, float(cap) / float(served_pop)) if served_pop > cap else 1.0
 	var out: PackedFloat32Array = out_layer.raw_floats()
