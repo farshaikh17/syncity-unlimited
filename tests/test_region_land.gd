@@ -7,6 +7,7 @@ static func run(assert_fn: Callable) -> void:
 	run_deals(assert_fn)
 	run_ports(assert_fn)
 	run_numbers(assert_fn)
+	run_supply(assert_fn)
 	for seed_v: int in [1, 7]:
 		var region: RegionMap = RegionMap.new()
 		region.generate(seed_v)
@@ -157,7 +158,32 @@ static func run_numbers(assert_fn: Callable) -> void:
 			town = int(p["id"])
 			break
 	var n: Dictionary = region.town_numbers(town)
-	assert_fn.call(town >= 0 and int(n["people"]) == int(region.plots[town]["pop"]) and int(n["jobs"]) > 0 and int(n["power_spare"]) == 0, "Region: a town next door has simple real numbers")
+	assert_fn.call(town >= 0 and int(n["people"]) == int(region.plots[town]["pop"]) and int(n["jobs"]) > 0 and int(n["power_spare"]) > 0, "Region: a town next door has simple real numbers")
 	var other: int = 0 if town != 0 else 1
 	region.record_city(other, "Mine", 900, PackedFloat32Array(), "user://m.city", {"people": 900, "jobs": 300, "power_spare": 250, "water_spare": 40, "goods": 30})
 	assert_fn.call(int(region.town_numbers(other)["power_spare"]) == 250, "Region: a city the player built reports what it had when it was left")
+
+
+static func run_supply(assert_fn: Callable) -> void:
+	var region: RegionMap = RegionMap.new()
+	region.generate(7)
+	var w: SimWorld = SimWorld.new(3, 128, 128)
+	w.milestones.unlock_all()
+	w.funds = 500000
+	w.command_bus.place_road(Vector2i(0, 60), Vector2i(10, 60), "road")
+	w.neighbours.refresh_connections(w)
+	assert_fn.call(w.neighbours.set_deal("buy_power", 5, w), "Supply: a city outside a region may buy as much as it likes")
+	w.neighbours.deals.clear()
+	w.wide.neighbour_supply = {"west": {"power": 250, "water": 0}}
+	assert_fn.call(w.neighbours.set_deal("buy_power", 2, w) and not w.neighbours.set_deal("buy_power", 3, w), "Supply: it can only buy what the town next door has spare (250)")
+	assert_fn.call(not w.neighbours.set_deal("buy_water", 1, w), "Supply: a town with no spare water sells none")
+	w.wide.neighbour_supply = {"west": {"power": 100, "water": 0}}
+	w.neighbours.settle_month(w)
+	assert_fn.call(w.neighbours.count("buy_power") == 1, "Supply: a deal ends by itself when the town can no longer supply it")
+	var any_pos: bool = false
+	for p: Dictionary in region.plots:
+		var sup: Dictionary = region.supply_by_side(int(p["id"]))
+		for side: String in sup.keys():
+			if int((sup[side] as Dictionary)["power"]) > 0:
+				any_pos = true
+	assert_fn.call(any_pos, "Supply: towns next door really have power to spare")

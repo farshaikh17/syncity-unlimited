@@ -476,6 +476,8 @@ func _handle_set_deal(payload: Dictionary) -> bool:
 	if not neighbours.set_deal(deal_kind, int(payload.get("count", 0)), self):
 		if deal_kind.begins_with("sell_") and neighbours.DEALS.has(deal_kind):
 			return _fail_action("You don't have that much spare %s to sell" % deal_kind.trim_prefix("sell_"))
+		if deal_kind.begins_with("buy_") and neighbours.DEALS.has(deal_kind):
+			return _fail_action("The cities next door can't spare more %s" % deal_kind.trim_prefix("buy_"))
 		return false
 	utilities.recompute(self)
 	utilities_changed.emit()
