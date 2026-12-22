@@ -46,7 +46,7 @@
   },
   "desirability": {
     "default_base": 45.0,
-    "base_offset_r": 40.0,
+    "base_offset_r": 50.0,
     "base_offset_c": 45.0,
     "low_threshold": 40.0,
     "medium_threshold": 90.0,
@@ -72,7 +72,7 @@
     "park_radius": 3
   },
   "crime": {
-    "base": 20.0
+    "base": 10.0
   },
   "economy": {
     "starting_funds": 50000,
@@ -83,7 +83,9 @@
   },
   "growth": {
     "max_lots_per_month": 200,
-    "abandon_months": 3
+    "abandon_months": 3,
+    "recovery_months": 2,
+    "unemployment_grace_months": 6
   },
   "traffic": {
     "max_commute_minutes": 60.0,

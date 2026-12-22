@@ -21,6 +21,7 @@ func setup(p_world: SimWorld) -> void:
 	_ensure_shared_resources()
 	sim_world.building_added.connect(_on_building_changed)
 	sim_world.building_removed.connect(_on_building_changed)
+	sim_world.building_state_changed.connect(_on_building_changed)
 	mark_all_dirty()
 	flush_dirty_chunks()
 

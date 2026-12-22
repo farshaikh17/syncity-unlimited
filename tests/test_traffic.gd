@@ -39,10 +39,13 @@ static func _test_disconnected_or_out_of_range_causes_unemployment_and_abandonme
 	world.command_bus.place_road(Vector2i(2, 10), Vector2i(6, 10), "street")
 	world.command_bus.place_road(Vector2i(14, 10), Vector2i(18, 10), "street") # disconnected from R
 	world.command_bus.place_service(Vector2i(2, 13), "wind_turbine")
+	for px: int in range(2, 16):
+		world.command_bus.place_service(Vector2i(px, 13), "power_line")
 	world.command_bus.zone_area(Rect2i(2, 11, 2, 2), Zones.Type.RESIDENTIAL_LOW)
 	world.command_bus.zone_area(Rect2i(15, 11, 2, 2), Zones.Type.INDUSTRIAL_LOW)
 	var bid_r: int = world.spawn_building(int(world.lot_subdivider.get_lot_at(2, 11)["id"]), world.building_registry.get_def("res_l_t1_2x2"), false)
 	world.spawn_building(int(world.lot_subdivider.get_lot_at(15, 11)["id"]), world.building_registry.get_def("ind_l_t1_2x2"), false)
+	world.utilities.recompute(world)
 
 	world.tick(30) # Month 1
 	assert_fn.call(is_equal_approx(float(world.buildings[bid_r]["unemployed_ratio"]), 1.0), "Unreachable jobs produce 100% unemployment")

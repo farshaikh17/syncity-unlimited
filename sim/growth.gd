@@ -8,8 +8,10 @@ static func step_month(world: SimWorld) -> void:
 	var desir_cfg: Dictionary = world.tuning.get("desirability", {}) as Dictionary
 	var max_lots: int = int(growth_cfg.get("max_lots_per_month", 200))
 	var abandon_months: int = int(growth_cfg.get("abandon_months", 3))
+	var recovery_months: int = int(growth_cfg.get("recovery_months", 2))
+	var grace_months: int = int(growth_cfg.get("unemployment_grace_months", 6))
 
-	_evaluate_existing_buildings(world, desir_cfg, abandon_months)
+	_evaluate_existing_buildings(world, desir_cfg, abandon_months, recovery_months, grace_months)
 	world.demand_model.recompute(world.buildings, world.tuning)
 
 	var candidates: Array[int] = []
@@ -33,9 +35,44 @@ static func step_month(world: SimWorld) -> void:
 		world.utilities_changed.emit()
 
 
-static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary, abandon_months: int) -> void:
+static func has_powered_job_zone(world: SimWorld) -> bool:
+	var z_bytes: PackedByteArray = world.zone_layer.raw_bytes()
+	var p_bytes: PackedByteArray = world.utilities.power_layer.raw_bytes()
+	var total: int = world.width * world.height
+	for i: int in range(total):
+		if p_bytes[i] == 0:
+			continue
+		var cat: Zones.Category = Zones.category_of(int(z_bytes[i]))
+		if cat == Zones.Category.COMMERCIAL or cat == Zones.Category.INDUSTRIAL:
+			return true
+	for b_v: Variant in world.buildings.values():
+		var b: Dictionary = b_v as Dictionary
+		if bool(b.get("abandoned", false)) or not bool(b.get("has_power", true)):
+			continue
+		var b_cat: int = int(b.get("zone_cat", Zones.Category.NONE))
+		if b_cat == Zones.Category.COMMERCIAL or b_cat == Zones.Category.INDUSTRIAL:
+			return true
+	return false
+
+
+static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary, abandon_months: int, recovery_months: int, grace_months: int) -> void:
+	var unemp_enforced: bool = (world.month_count >= grace_months) or has_powered_job_zone(world)
+	var active_pop: int = 0
+	var active_jobs: int = 0
+	for b_v: Variant in world.buildings.values():
+		var bs: Dictionary = b_v as Dictionary
+		if bool(bs.get("abandoned", false)):
+			continue
+		var b_cat: int = int(bs.get("zone_cat", Zones.Category.NONE))
+		if b_cat == Zones.Category.RESIDENTIAL:
+			active_pop += int(bs.get("residents", 0))
+		else:
+			active_jobs += int(bs.get("jobs", 0))
+	var city_jobs_available: bool = active_jobs > 0 and float(active_jobs) >= float(active_pop) * 0.5
+
 	for bid_v: Variant in world.buildings.keys():
 		var b: Dictionary = world.buildings[bid_v] as Dictionary
+		var bid: int = int(bid_v)
 		var origin: Vector2i = b["origin"] as Vector2i
 		var cat: int = int(b["zone_cat"])
 		var density: int = int(b["density"])
@@ -46,25 +83,49 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 		if density >= 2:
 			ok = ok and bool(b.get("has_water", true))
 		ok = ok and desir >= req_desir
+
+		if bool(b.get("abandoned", false)):
+			var jobs_ok: bool = (cat != Zones.Category.RESIDENTIAL) or (not unemp_enforced) or city_jobs_available
+			if ok and jobs_ok:
+				var rec: int = int(b.get("recovery_months", 0)) + 1
+				b["recovery_months"] = rec
+				if rec >= recovery_months:
+					b["abandoned"] = false
+					b["fail_months"] = 0
+					b["unemployed_months"] = 0
+					b["recovery_months"] = 0
+					b["unemployed_ratio"] = 0.0
+					world.traffic.dirty = true
+					world.services.dirty = true
+					world.building_state_changed.emit(bid)
+			else:
+				b["recovery_months"] = 0
+			continue
+
 		if cat == Zones.Category.RESIDENTIAL:
 			var unemp: float = float(b.get("unemployed_ratio", 0.0))
-			if unemp > 0.5:
+			if unemp_enforced and unemp > 0.5:
 				b["unemployed_months"] = int(b.get("unemployed_months", 0)) + 1
 			else:
 				b["unemployed_months"] = 0
-			if int(b.get("unemployed_months", 0)) >= abandon_months and not bool(b.get("abandoned", false)):
+			if int(b.get("unemployed_months", 0)) >= abandon_months:
 				b["abandoned"] = true
+				b["recovery_months"] = 0
 				world.traffic.dirty = true
 				world.services.dirty = true
+				world.building_state_changed.emit(bid)
+				continue
 		if ok:
 			b["fail_months"] = 0
 		else:
 			var fails: int = int(b.get("fail_months", 0)) + 1
 			b["fail_months"] = fails
-			if fails >= abandon_months and not bool(b.get("abandoned", false)):
+			if fails >= abandon_months:
 				b["abandoned"] = true
+				b["recovery_months"] = 0
 				world.traffic.dirty = true
 				world.services.dirty = true
+				world.building_state_changed.emit(bid)
 
 
 static func _try_grow_lot(world: SimWorld, lot: Dictionary, desir_cfg: Dictionary) -> bool:

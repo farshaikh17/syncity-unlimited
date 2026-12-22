@@ -86,6 +86,18 @@ Acceptance: settings preset/persistence and custom city tests.
 Goal: time-slice monthly pass and 50k-pop 256x256 12-month benchmark.
 Acceptance: < 50 ms/tick average at 50k pop.
 
-## T-022 First real art (in-review, owner: AG)
+## T-022 First real art (done, owner: AG)
 Goal: replace placeholder boxes with original CC0 low-poly .glb models, document assets/CREDITS.md, and add 2-level LOD + distance culling.
 Acceptance: all data/buildings.json model_paths load as real meshes; CREDITS.md present; full/box LOD and distance culling verified.
+
+## T-023 Abandonment recovery (in-review, owner: AG)
+Goal: recover abandoned buildings after 2 OK months, add 6-month / powered-job-zone unemployment grace period, and ensure abandoned buildings never count in population/jobs/tax/service demand.
+Acceptance: R zoned first, I zoned 4 months later -> after 12 months most houses are occupied; explicit recovery and exclusion tests pass.
+
+## T-024 Remove frame hitches (todo, owner: AG)
+Goal: split services recompute and traffic step across ticks (or WorkerThreadPool with deterministic apply) so no single tick spikes above 33 ms.
+Acceptance: 50k-pop benchmark asserts worst single tick < 33 ms and prints it.
+
+## T-025 New-player clarity (todo, owner: AG)
+Goal: no-power block hint + red zoned-lot overlay, missing toolbar buttons (R-Med, C-Med, C-High, I-Med, I-High, Gas, Wind, Water Tower), road placement failure reasons, scaled RCI bars, and "Next: <name> at <pop>" milestone label.
+Acceptance: UI/logic tests covering all five clarity fixes.
