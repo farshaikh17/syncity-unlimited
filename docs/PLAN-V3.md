@@ -65,7 +65,7 @@ Do **not** start the branch `task/T-020-review-fixes`. That work is out of date:
 5. **Play it.** Every rules change needs the `tools/playtest.gd` table, before and after.
 6. Old saves must still open. Add a save version and defaults for anything new.
 7. New rules go in `sim/` with no drawing code, and numbers go in `data/`. Player actions go through `CommandBus`.
-8. **Stop at the end of each stage.** Claude plays and tests it before the next stage starts.
+8. **Stop at the end of each stage.** The Claude in the owner's "Sim City" project plays and tests it before the next stage starts.
 9. Original or CC0 work only. Never use names, models, pictures, sounds or text from SimCity, Cities: Skylines or any other commercial game.
 10. If something is unclear, ask in the PR. Do not guess, and do not mark anything done that you have not seen working.
 
@@ -229,9 +229,9 @@ Numbers marked (start) are first guesses to tune by playtest.
 ## 6. Message for the builder
 
 ```
-Run git fetch and read docs/PLAN-V3.md, AGENTS.md and TASKS.md on the branch origin/claude/project-thread-269k5x (or on main if they are there).
-Plan V3 replaces the older plans. Do not start task/T-020-review-fixes.
-Build Stage 0 now: V3-01, V3-02, V3-03, V3-04, in that order.
-One branch and one pull request per task, each from the latest main. Put pictures of the running game in every pull request with a visible change.
-When Stage 0 is finished, stop and list the pull requests. Ask in the pull request if anything is unclear.
+Plan V3 is now the plan for Syncity Unlimited. Run git fetch and read docs/PLAN-V3.md, AGENTS.md and TASKS.md on main. It replaces the older plans.
+You are the only builder. Gemini has stopped.
+First finish and merge your open Syncity pull requests. Start nothing else from the old plan.
+Then build Stage 0: V3-01, V3-02, V3-03, V3-04, in that order. One branch and one pull request per task, each from the latest main, with pictures of the running game for every visible change.
+Merge each one when its tests pass and you have checked it. When Stage 0 is finished, stop and tell me. The Claude in my Sim City project tests each stage before the next one starts.
 ```

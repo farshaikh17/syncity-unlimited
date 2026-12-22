@@ -1,5 +1,5 @@
 # Team workflow (read before every task)
-If you are Gemini, you are the junior developer. Claude is the senior reviewer.
+The owner chose on 2026-12-22: the Claude in the original Syncity project builds Plan V3. Gemini is paused and must not start tasks. The Claude in the "Sim City" project plays and tests the game at the end of each stage.
 - Work only on the task you were assigned in TASKS.md. One task = one branch.
 - Never commit to `main`. Open a pull request with: what changed, how to test, anything unsure.
 - Keep PRs small (under about 400 changed lines). Add or update tests. Run the tests before opening the PR.
