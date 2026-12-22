@@ -102,7 +102,7 @@ func step_month(world: SimWorld) -> Dictionary:
 		loans[i]["months_left"] = int(loans[i]["months_left"]) - 1
 		if int(loans[i]["months_left"]) <= 0:
 			loans.remove_at(i)
-	last_deal_net = world.neighbours.settle_month(world)
+	last_deal_net = world.neighbours.settle_month(world) + world.wide.resources.settle_month(world)
 	last_transit_income = world.transit.step_month(world)
 	last_special_income = world.specialisations.step_month(world)
 	last_net = last_tax_income + last_deal_net + last_transit_income + last_special_income - (last_road_upkeep + last_utility_upkeep + last_service_upkeep + last_policy_cost + last_loan_cost)

@@ -29,6 +29,9 @@ var commute_in: int = 0
 var last_commute_net: int = 0
 var scenarios_won_total: int = 0
 var region_cities: int = 1
+var resources: ResourceSystem
+## kind -> price factor from the neighbouring plots: partners without the resource pay more.
+var region_demand: Dictionary = {}
 
 
 func setup(world: SimWorld) -> void:
@@ -38,6 +41,8 @@ func setup(world: SimWorld) -> void:
 	disasters.setup(world.seed_value)
 	scenario = ScenarioSystem.new()
 	achievements = AchievementSystem.new(ModLoader.achievements())
+	resources = ResourceSystem.new()
+	resources.setup(world)
 	forest = GridLayer.new(world.width, world.height, GridLayer.DataType.BYTE, 0.0)
 	world.command_bus.command_dispatched.connect(func(_cmd: Dictionary) -> void: founded = true)
 	world.building_added.connect(func(bid: int) -> void: _style_new_building(world, bid))
@@ -174,7 +179,7 @@ func stat(world: SimWorld, name: String) -> float:
 func to_dict() -> Dictionary:
 	return {
 		"founded": founded, "terrain_edits": terrain_edits, "districts": districts.to_dict(), "weather": weather.to_dict(),
-		"disasters": disasters.to_dict(), "forest": forest.to_bytes(), "forest_count": forest_count,
+		"disasters": disasters.to_dict(), "resources": resources.to_dict(), "region_demand": region_demand.duplicate(), "forest": forest.to_bytes(), "forest_count": forest_count,
 		"scenario": {"id": scenario.active_id, "status": scenario.status, "start": scenario.start_month, "progress": scenario.progress.duplicate()},
 		"scenario_def": scenario_def.duplicate(true), "achievements": achievements.unlocked.duplicate(),
 		"region_seed": region_seed, "plot_id": plot_id, "region_bonus": region_bonus,
@@ -188,6 +193,8 @@ func from_dict(d: Dictionary) -> void:
 	districts.from_dict(d.get("districts", {}) as Dictionary)
 	weather.from_dict(d.get("weather", {}) as Dictionary)
 	disasters.from_dict(d.get("disasters", {}) as Dictionary)
+	resources.from_dict(d.get("resources", {}) as Dictionary)
+	region_demand = (d.get("region_demand", {}) as Dictionary).duplicate()
 	var fb: Variant = d.get("forest")
 	if fb is PackedByteArray:
 		forest.from_bytes(fb as PackedByteArray)
