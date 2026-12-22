@@ -12,6 +12,7 @@ static func _flat(seed_value: int = 42) -> SimWorld:
 
 
 static func run(assert_fn: Callable) -> void:
+	run_warnings(assert_fn)
 	var rich_a: Dictionary = ResourceSystem.richness_for_seed(99)
 	assert_fn.call(rich_a == ResourceSystem.richness_for_seed(99), "Resources: richness follows the seed")
 	var best: int = 0
@@ -93,3 +94,45 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(region.plot_richness(3) == region.plot_richness(3) and not region.plot_richness(3).is_empty(), "Region: every plot has a richness")
 	var demand: Dictionary = region.resource_demand(5)
 	assert_fn.call(float(demand["coal"]) >= 1.0 and float(demand["gas"]) == 1.0, "Region: demand factors are at least 1")
+
+
+static func run_warnings(assert_fn: Callable) -> void:
+	var w: SimWorld = _flat(7)
+	w.wide.resources.richness = {"coal": 3, "oil": 3, "ore": 3, "farmland": 3}
+	var dep: ResourceSystem = w.deposits
+	assert_fn.call(str(dep.sell_mode["steel"]) == "reserve" and str(dep.sell_mode["ore"]) == "off", "Resources: finished goods sell above a reserve from the start, raw stuff is kept")
+	var said: Array[String] = []
+	dep.warning.connect(func(key: String, _text: String) -> void: said.append(key))
+	# A steel mill with nothing to melt says so once.
+	w.command_bus.place_service(Vector2i(10, 10), "steel_mill")
+	dep.settle_month(w)
+	dep.settle_month(w)
+	var idle_in: int = said.filter(func(k: String) -> bool: return k.begins_with("idle_in")).size()
+	assert_fn.call(idle_in >= 1 and idle_in <= 2, "Resources: an idle plant says what it lacks, not every month (%d)" % idle_in)
+	# A full store stops it, and it says so.
+	var full: SimWorld = _flat(9)
+	var fdep: ResourceSystem = full.deposits
+	var full_said: Array[String] = []
+	fdep.warning.connect(func(key: String, _text: String) -> void: full_said.append(key))
+	full.command_bus.place_service(Vector2i(10, 10), "steel_mill")
+	fdep.stock["steel"] = ResourceSystem.STORE_CAP
+	fdep.stock["ore"] = 500
+	fdep.stock["coal"] = 500
+	fdep.sell_mode["steel"] = "off"
+	fdep.settle_month(full)
+	assert_fn.call(full_said.any(func(k: String) -> bool: return k.begins_with("idle_full")), "Resources: a plant stopped by a full store warns")
+	# A mine that has dug everything out says so.
+	var dry: SimWorld = _flat(11)
+	dry.wide.resources.richness = {"coal": 3, "oil": 3, "ore": 3, "farmland": 3}
+	var ddep: ResourceSystem = dry.deposits
+	var spot: Vector2i = Vector2i(30, 30)
+	ddep.paint("ore", spot, 8, -255.0)
+	ddep.paint("ore", spot, 2, 20.0)
+	var dry_said: Array[String] = []
+	ddep.warning.connect(func(key: String, _text: String) -> void: dry_said.append(key))
+	var cost: int = dry.utilities.place_utility(spot, "ore_mine", dry)
+	assert_fn.call(cost > 0, "Resources: the test mine is built")
+	for _i: int in range(40):
+		ddep.settle_month(dry)
+		dry.month_count += 1
+	assert_fn.call(dry_said.any(func(k: String) -> bool: return k.begins_with("dry:")), "Resources: a mine that ran dry says so")

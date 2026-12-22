@@ -108,6 +108,17 @@ func _go() -> void:
 		await _frames(60)
 		_shot("08b_crater")
 		d2.events.clear()
+	if _want("quake"):
+		var d4: DisasterSystem = _world.wide.disasters
+		d4.frequency = 1
+		d4.schedule(_world, "earthquake", Vector2i(_world.width / 2, _world.height / 2))
+		_world.tick(4)
+		cam.look_at_point(mid, 220.0)
+		await _frames(6)
+		_shot("10_quake_shaking")
+		await _frames(90)
+		_shot("10b_quake_after")
+		d4.events.clear()
 	if _want("flood"):
 		var d3: DisasterSystem = _world.wide.disasters
 		d3.schedule(_world, "flood")

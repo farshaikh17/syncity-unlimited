@@ -6,6 +6,8 @@ extends RefCounted
 ## Deposits are made on first use, so worlds that never look at them cost nothing.
 
 signal changed(rect: Rect2i)
+## Something the player should hear about: a mine that ran dry, a plant that stands idle. `key` stops the same warning coming every month.
+signal warning(key: String, text: String)
 
 const KINDS: Array[String] = ["coal", "oil", "ore", "farmland"]
 ## Everything that can sit in stock: the four deposits plus gas, which comes out of oil wells as a by-product.
@@ -46,6 +48,8 @@ var fuel_bought_last: int = 0
 var upkeep_last: int = 0
 var richness: Dictionary = {} # kind -> 0..3, set before first use to override the seed's own luck
 var _generated: bool = false
+var _warned: Dictionary = {} # key -> month it was last said
+const WARN_EVERY_MONTHS: int = 12
 
 
 func setup(world: SimWorld) -> void:
@@ -55,7 +59,8 @@ func setup(world: SimWorld) -> void:
 	_seed = world.seed_value
 	for k: String in STOCKS:
 		stock[k] = 0
-		sell_mode[k] = "off"
+		# Finished goods are sold above a small reserve from the start, or the plants fill the store and stop; raw stuff is kept.
+		sell_mode[k] = "reserve" if GOODS.has(k) else "off"
 		made_last[k] = 0
 		sold_last[k] = 0
 
@@ -244,6 +249,13 @@ func settle_month(world: SimWorld) -> int:
 	return income_last - fuel_bought_last - upkeep_last
 
 
+func _warn(world: SimWorld, key: String, text: String) -> void:
+	if _warned.has(key) and world.month_count - int(_warned[key]) < WARN_EVERY_MONTHS:
+		return
+	_warned[key] = world.month_count
+	warning.emit(key, text)
+
+
 func _any_stock() -> bool:
 	for k: String in STOCKS:
 		if int(stock[k]) > 0:
@@ -260,6 +272,8 @@ func _extract(world: SimWorld, u: Dictionary, def: Dictionary) -> void:
 	var room: int = STORE_CAP - int(stock[kind])
 	var want: int = mini(roundi(float(int(def.get("capacity", 0))) * world.utilities.wear(u, world.month_count)), room)
 	if want <= 0:
+		if room <= 0:
+			_warn(world, "full:%s:%s" % [kind, str(u["origin"])], "The %s store is full, so the %s stops. Sell some in World > Resources." % [String(PRODUCT[kind]), str(def.get("name", "mine")).to_lower()])
 		return
 	var arr: PackedByteArray = layers[kind] as PackedByteArray
 	var rect: Rect2i = catchment(u["origin"] as Vector2i, u["size"] as Vector2i)
@@ -271,6 +285,8 @@ func _extract(world: SimWorld, u: Dictionary, def: Dictionary) -> void:
 			for x: int in range(rect.position.x, rect.end.x):
 				if arr[y * _width + x] > 0:
 					live.append(y * _width + x)
+		if live.is_empty() and pass_i == 0:
+			_warn(world, "dry:%s" % str(u["origin"]), "A %s has run dry: nothing is left under it. Bulldoze it and build where the ground is richer (World > Resources shows it)." % str(def.get("name", "mine")).to_lower())
 		if live.is_empty() or left <= 0:
 			break
 		var share: int = maxi(1, left / live.size())
@@ -306,6 +322,15 @@ func _process(world: SimWorld, u: Dictionary, def: Dictionary) -> void:
 	for k: Variant in outs.keys():
 		runs = mini(runs, (STORE_CAP - int(stock.get(str(k), 0))) / maxi(1, int(outs[k])))
 	if runs <= 0:
+		var name: String = str(def.get("name", "plant")).to_lower()
+		for k: Variant in outs.keys():
+			if STORE_CAP - int(stock.get(str(k), 0)) < int(outs[k]):
+				_warn(world, "idle_full:%s:%s" % [str(k), str(u["origin"])], "The %s stands idle: the store of %s is full. Sell some in World > Resources." % [name, String(PRODUCT[str(k)])])
+				return
+		for k: Variant in ins.keys():
+			if int(stock.get(str(k), 0)) < int(ins[k]):
+				_warn(world, "idle_in:%s:%s" % [str(k), str(u["origin"])], "The %s stands idle: it has no %s. Mine or buy more." % [name, String(PRODUCT[str(k)])])
+				return
 		return
 	for k: Variant in ins.keys():
 		stock[str(k)] = int(stock[str(k)]) - runs * int(ins[k])
