@@ -92,6 +92,12 @@ func _rebuild_chunk(chunk_coord: Vector2i) -> void:
 				continue
 			has_any = true
 			_emit_road_tile(st, t, ts)
+	if not sim_world.road_graph.extras.span.is_empty():
+		for st_v: Variant in sim_world.road_graph.extras.span.keys():
+			var sp: Vector2i = st_v as Vector2i
+			if sp.x >= start_x and sp.x < end_x and sp.y >= start_y and sp.y < end_y:
+				if _emit_deck_over(st, sp, ts):
+					has_any = true
 	for entry_v: Variant in sim_world.road_graph.extras.centers:
 		var entry: Dictionary = entry_v as Dictionary
 		var c: Vector2i = entry["c"] as Vector2i
@@ -227,6 +233,26 @@ func _emit_road_tile(st: SurfaceTool, t: Vector2i, ts: float) -> void:
 			else:
 				_add_sloped_rect(st, t, cx - half_road - 1.15, cz - half_road * 0.45, 0.11, half_road * 0.45, mark_off, is_bridge, mark_c)
 	_finish_tile(st, t, cx, cz, ts, mask, is_bridge, level)
+
+
+## A bridge deck passing over the road on tile t. The road below is drawn as usual; this adds the deck high above it.
+func _emit_deck_over(st: SurfaceTool, t: Vector2i, ts: float) -> bool:
+	var rg: RoadGraph = sim_world.road_graph
+	var flanks: Array[Vector2i] = rg.span_flanks(t)
+	if flanks.is_empty():
+		return false
+	var r_type: String = rg.get_road_type(flanks[0])
+	_cur_ry = rg.raised_y(flanks[0], sim_world.terrain)
+	var ew: bool = int(rg.extras.span[t]) % 2 == 1
+	var highway: bool = r_type == "highway"
+	var half_road: float = ts * (0.46 if highway else (0.40 if r_type == "avenue" else (0.34 if r_type == "road" else 0.30)))
+	var cx: float = (float(t.x) + 0.5) * ts
+	var cz: float = (float(t.y) + 0.5) * ts
+	var asphalt_c: Color = Color(0.22, 0.22, 0.215, 0.0) if highway else Color(0.28, 0.27, 0.255, 0.0)
+	_add_sloped_rect(st, t, cx, cz, ts * 0.5, ts * 0.5, 0.14, true, Color(0.58, 0.56, 0.53, 0.35))
+	_emit_bridge_structure(st, t, cx, cz, ts, 10 if ew else 5, Color(0.52, 0.51, 0.48, 0.96), true)
+	_add_sloped_rect(st, t, cx, cz, (ts * 0.5 + 0.05) if ew else half_road, half_road if ew else (ts * 0.5 + 0.05), 0.20, true, asphalt_c)
+	return true
 
 
 ## One-way arrows and tunnel portals, on any kind of tile.

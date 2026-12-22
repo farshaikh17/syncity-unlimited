@@ -83,7 +83,39 @@ func get_neighbor_mask(tile: Vector2i) -> int:
 	for i: int in range(DIRS.size()):
 		if road_tiles.has(tile + DIRS[i]) and connects(tile, tile + DIRS[i]):
 			mask |= (1 << i)
+		elif not extras.span.is_empty() and _jump_to(tile, i) != NO_TILE:
+			mask |= (1 << i)
 	return mask
+
+
+const NO_TILE: Vector2i = Vector2i(-99999, -99999)
+
+
+## The bridge tile on the far side of a deck that passes over one tile in direction i, or NO_TILE.
+func _jump_to(tile: Vector2i, i: int) -> Vector2i:
+	if get_level(tile) != LEVEL_BRIDGE or not road_tiles.has(tile):
+		return NO_TILE
+	var c: Vector2i = tile + DIRS[i]
+	if not extras.span.has(c) or (int(extras.span[c]) - i) % 2 != 0:
+		return NO_TILE
+	var far: Vector2i = c + DIRS[i]
+	if road_tiles.has(far) and get_level(far) == LEVEL_BRIDGE:
+		return far
+	return NO_TILE
+
+
+## The two bridge tiles either side of a deck over this tile, or empty when no deck passes over it.
+func span_flanks(c: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	if not extras.span.has(c):
+		return out
+	var i: int = int(extras.span[c])
+	var a: Vector2i = c - DIRS[i]
+	var b: Vector2i = c + DIRS[i]
+	if road_tiles.has(a) and road_tiles.has(b) and get_level(a) == LEVEL_BRIDGE and get_level(b) == LEVEL_BRIDGE:
+		out.append(a)
+		out.append(b)
+	return out
 
 
 func get_level(tile: Vector2i) -> int:
@@ -154,7 +186,9 @@ func validate_road_line(tiles: Array[Vector2i], road_type: String, terrain: Terr
 		var is_end: bool = i == 0 or i == tiles.size() - 1
 		if raised and not is_end:
 			if road_tiles.has(t):
-				return "occupied"
+				if not _can_pass_over(tiles, i, level):
+					return "occupied"
+				continue
 			if level == LEVEL_TUNNEL and terrain != null and terrain.is_water_tile(t.x, t.y):
 				return "water"
 			continue
@@ -169,6 +203,20 @@ func validate_road_line(tiles: Array[Vector2i], road_type: String, terrain: Terr
 				if absf(h_cur - h_prev) > MAX_ROAD_SLOPE:
 					return "slope"
 	return ""
+
+
+## Whether a raised line may pass over the ground road already on tile i: one tile of ordinary road, going straight, with room for
+## the deck's own tiles either side and no other deck over it.
+func _can_pass_over(tiles: Array[Vector2i], i: int, level: int) -> bool:
+	if level != LEVEL_BRIDGE or i < 2 or i > tiles.size() - 3:
+		return false
+	var t: Vector2i = tiles[i]
+	if get_level(t) != LEVEL_GROUND or extras.span.has(t) or extras.roundabout.has(t):
+		return false
+	var step: Vector2i = tiles[i] - tiles[i - 1]
+	if tiles[i + 1] - tiles[i] != step or DIRS.find(step) < 0:
+		return false
+	return not road_tiles.has(tiles[i - 1]) and not road_tiles.has(tiles[i + 1])
 
 
 func _tile_slope(t: Vector2i, terrain: TerrainMap) -> float:
@@ -192,7 +240,7 @@ func estimate_cost(tiles: Array[Vector2i], road_type: String, terrain: TerrainMa
 	for i: int in range(tiles.size()):
 		var t: Vector2i = tiles[i]
 		var tile_level: int = _level_of_index(level, i, tiles.size())
-		if get_road_type(t) != road_type or get_level(t) != tile_level:
+		if (get_road_type(t) != road_type or get_level(t) != tile_level):
 			total += float(unit_cost) * LEVEL_COST[tile_level]
 	return roundi(total)
 
@@ -228,6 +276,11 @@ func place_tiles(line: Array[Vector2i], road_type: String, terrain: TerrainMap =
 		var t: Vector2i = line[i]
 		var tile_level: int = _level_of_index(level, i, line.size())
 		var touched: bool = false
+		if tile_level == LEVEL_BRIDGE and road_tiles.has(t) and get_level(t) == LEVEL_GROUND and i > 0 and i < line.size() - 1:
+			# The deck passes over this road: the road stays as it is and the tile only remembers the deck.
+			extras.span[t] = DIRS.find(line[i + 1] - t)
+			changed.append(t)
+			continue
 		if get_road_type(t) != road_type or get_level(t) != tile_level:
 			road_tiles[t] = road_type
 			tile_layer.set_value(t.x, t.y, float(type_id))
@@ -465,6 +518,8 @@ func update_local(changed: Array[Vector2i]) -> void:
 		region[t] = true
 		for d: Vector2i in DIRS:
 			region[t + d] = true
+			if extras.span.has(t + d):
+				region[t + d + d] = true
 	var affected: Dictionary = {}
 	for t_v: Variant in region.keys():
 		var rt: Vector2i = t_v as Vector2i
@@ -720,7 +775,7 @@ func _trace_edge(start_node: Vector2i, first_step: Vector2i, visited_half: Dicti
 		"to": curr,
 		"tiles": path,
 		"road_type": r_type,
-		"length_m": float(maxi(1, path.size() - 1)) * tile_size,
+		"length_m": float(maxi(1, _path_steps(path))) * tile_size,
 		"speed_kph": minf(float(def.get("speed_kph", 30.0)), ROUNDABOUT_KPH) if is_roundabout(first_step) else float(def.get("speed_kph", 30.0)),
 		"capacity": float(def.get("capacity", 400.0)),
 		"flow": _edge_flow(path),
@@ -735,12 +790,27 @@ func _trace_edge(start_node: Vector2i, first_step: Vector2i, visited_half: Dicti
 		_tile_to_edge[path[i]] = edge_id
 
 
+## Number of tile steps along a path (a deck over a road counts for two).
+func _path_steps(path: Array[Vector2i]) -> int:
+	if extras.span.is_empty():
+		return path.size() - 1
+	var steps: int = 0
+	for i: int in range(1, path.size()):
+		var dv: Vector2i = path[i] - path[i - 1]
+		steps += absi(dv.x) + absi(dv.y)
+	return steps
+
+
 func _neighbors_of(tile: Vector2i) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for d: Vector2i in DIRS:
 		var nb: Vector2i = tile + d
 		if road_tiles.has(nb) and connects(tile, nb):
 			out.append(nb)
+		elif not extras.span.is_empty():
+			var far: Vector2i = _jump_to(tile, DIRS.find(d))
+			if far != NO_TILE:
+				out.append(far)
 	return out
 
 
