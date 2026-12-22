@@ -85,35 +85,55 @@ static func _build_roads(world: SimWorld) -> void:
 
 
 static func _build_utilities_and_services(world: SimWorld) -> void:
-	# Power: coal plant in western industry zone + wind turbines on north hill + power line grid
+	# Power: coal plant + gas plants in western industry + wind turbines on north hill + power line grid
 	world.utilities.place_utility(Vector2i(28, 62), "coal_plant", world)
+	world.utilities.place_utility(Vector2i(30, 56), "gas_plant", world)
+	world.utilities.place_utility(Vector2i(30, 68), "gas_plant", world)
+	world.utilities.place_utility(Vector2i(30, 74), "gas_plant", world)
+	world.utilities.place_utility(Vector2i(28, 50), "gas_plant", world)
 	world.utilities.place_utility(Vector2i(58, 30), "wind_turbine", world)
 	world.utilities.place_utility(Vector2i(62, 28), "wind_turbine", world)
 	world.utilities.place_utility(Vector2i(67, 29), "wind_turbine", world)
 	world.utilities.place_utility(Vector2i(71, 31), "wind_turbine", world)
-	for px: int in range(30, 89):
+	for px: int in range(28, 89):
 		world.utilities.place_utility(Vector2i(px, 60), "power_line", world)
 		world.utilities.place_utility(Vector2i(px, 67), "power_line", world)
 		world.utilities.place_utility(Vector2i(px, 53), "power_line", world)
 		world.utilities.place_utility(Vector2i(px, 74), "power_line", world)
 		world.utilities.place_utility(Vector2i(px, 46), "power_line", world)
-	for py: int in range(30, 85):
+		world.utilities.place_utility(Vector2i(px, 81), "power_line", world)
+	for py: int in range(30, 86):
 		world.utilities.place_utility(Vector2i(64, py), "power_line", world)
 		if py >= 46 and py <= 82:
+			world.utilities.place_utility(Vector2i(34, py), "power_line", world)
+			world.utilities.place_utility(Vector2i(40, py), "power_line", world)
 			world.utilities.place_utility(Vector2i(48, py), "power_line", world)
 			world.utilities.place_utility(Vector2i(56, py), "power_line", world)
 			world.utilities.place_utility(Vector2i(72, py), "power_line", world)
 			world.utilities.place_utility(Vector2i(80, py), "power_line", world)
-	# Water: pump near river + tower on north edge + pipe grid
+			world.utilities.place_utility(Vector2i(88, py), "power_line", world)
+	# Short power feeder stubs touching each block corner without slicing zoned street frontages.
+	for by: int in [47, 54, 61, 68, 75]:
+		for bx: int in [49, 57, 65, 73, 81]:
+			world.utilities.place_utility(Vector2i(bx, by), "power_line", world)
+	# Water: pumps near river + tower on north edge + pipe grid
 	world.utilities.place_utility(Vector2i(82, 85), "water_pump", world)
+	world.utilities.place_utility(Vector2i(76, 85), "water_pump", world)
+	world.utilities.place_utility(Vector2i(88, 85), "water_pump", world)
 	world.utilities.place_utility(Vector2i(50, 42), "water_tower", world)
 	for wx: int in range(34, 89):
 		world.utilities.place_utility(Vector2i(wx, 60), "water_pipe", world)
 		world.utilities.place_utility(Vector2i(wx, 53), "water_pipe", world)
 		world.utilities.place_utility(Vector2i(wx, 67), "water_pipe", world)
 		world.utilities.place_utility(Vector2i(wx, 74), "water_pipe", world)
+		world.utilities.place_utility(Vector2i(wx, 46), "water_pipe", world)
+		world.utilities.place_utility(Vector2i(wx, 81), "water_pipe", world)
 	for wy: int in range(42, 86):
+		world.utilities.place_utility(Vector2i(40, wy), "water_pipe", world)
+		world.utilities.place_utility(Vector2i(48, wy), "water_pipe", world)
+		world.utilities.place_utility(Vector2i(56, wy), "water_pipe", world)
 		world.utilities.place_utility(Vector2i(64, wy), "water_pipe", world)
+		world.utilities.place_utility(Vector2i(72, wy), "water_pipe", world)
 		world.utilities.place_utility(Vector2i(82, wy), "water_pipe", world)
 	# Civic services & parks in central/suburb blocks
 	world.services.place_service(Vector2i(65, 54), "police_station", world)

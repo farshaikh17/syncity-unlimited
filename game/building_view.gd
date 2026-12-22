@@ -1,34 +1,66 @@
 class_name BuildingView
 extends Node3D
-## Renders buildings in 32x32 chunks using MultiMeshInstance3D batched per model_path and chunk.
+## Renders procedural architectural buildings and designed lots rotating toward roads with 3-tier textured LOD.
 
-const DEFAULT_LOD_FULL_DISTANCE: float = 420.0
+const DEFAULT_LOD_FULL_DISTANCE: float = 340.0
 const DEFAULT_LOD_CULL_DISTANCE: float = 1600.0
+const CONSTRUCTION_DAYS: int = 12
 
 var sim_world: SimWorld
 var lod_full_distance: float = DEFAULT_LOD_FULL_DISTANCE
 var lod_cull_distance: float = DEFAULT_LOD_CULL_DISTANCE
-var _chunk_multimeshes: Dictionary = {} # Vector2i chunk -> Dictionary(model_key -> MultiMeshInstance3D)
-var _chunk_lod_boxes: Dictionary = {} # Vector2i chunk -> Dictionary(model_key -> MultiMeshInstance3D)
+var _chunk_multimeshes: Dictionary = {} # Vector2i -> Dictionary(batch_key -> MultiMeshInstance3D)
+var _chunk_mid_meshes: Dictionary = {} # Vector2i -> Dictionary(batch_key -> MultiMeshInstance3D)
+var _chunk_lod_boxes: Dictionary = {} # Vector2i -> Dictionary(batch_key -> MultiMeshInstance3D)
 var _dirty_chunks: Dictionary = {}
+var _generator: BuildingGenerator
+var _facade_material: ShaderMaterial
+var _abandoned_material: ShaderMaterial
 var _placeholder_box: BoxMesh
+var _scaffolding_mesh: ArrayMesh
+var _scaffolding_mmi: MultiMeshInstance3D
 var _model_mesh_cache: Dictionary = {}
-var _material: StandardMaterial3D
+var _initialized_live: bool = false
+var _construction_end_day: Dictionary = {} # building_id -> int day when scaffolding comes down
+var _last_positions: Dictionary = {} # building_id -> Vector3 for demolition dust
+var _dust_puffs: Array[Dictionary] = []
+
+
+func get_facade_material() -> ShaderMaterial:
+	_ensure_shared_resources()
+	return _facade_material
+
+
+func get_abandoned_facade_material() -> ShaderMaterial:
+	_ensure_shared_resources()
+	return _abandoned_material
 
 
 func setup(p_world: SimWorld) -> void:
 	sim_world = p_world
+	_initialized_live = false
+	_construction_end_day.clear()
+	_last_positions.clear()
 	_ensure_shared_resources()
-	sim_world.building_added.connect(_on_building_changed)
-	sim_world.building_removed.connect(_on_building_changed)
-	sim_world.building_state_changed.connect(_on_building_changed)
+	if not sim_world.building_added.is_connected(_on_building_added):
+		sim_world.building_added.connect(_on_building_added)
+	if not sim_world.building_removed.is_connected(_on_building_removed):
+		sim_world.building_removed.connect(_on_building_removed)
+	if not sim_world.building_state_changed.is_connected(_on_building_changed):
+		sim_world.building_state_changed.connect(_on_building_changed)
+	if not sim_world.tick_passed.is_connected(_on_tick_passed):
+		sim_world.tick_passed.connect(_on_tick_passed)
+	_cache_positions()
 	mark_all_dirty()
 	flush_dirty_chunks()
+	_initialized_live = true
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not _dirty_chunks.is_empty():
 		flush_dirty_chunks()
+	if not _dust_puffs.is_empty():
+		_update_dust_puffs(delta)
 
 
 func mark_all_dirty() -> void:
@@ -48,60 +80,85 @@ func flush_dirty_chunks() -> void:
 	for coord_v: Variant in _dirty_chunks.keys():
 		chunk_buckets[coord_v as Vector2i] = {}
 
+	var use_fast_perf_mode: bool = sim_world.buildings.size() > 1800
 	for bid_v: Variant in sim_world.buildings.keys():
 		var b: Dictionary = sim_world.buildings[bid_v] as Dictionary
 		var origin: Vector2i = b["origin"] as Vector2i
 		var chunk: Vector2i = Vector2i(origin.x / cs, origin.y / cs)
 		if not chunk_buckets.has(chunk):
 			continue
-		var by_model: Dictionary = chunk_buckets[chunk] as Dictionary
-		var m_key: String = str(b.get("model_path", "placeholder"))
-		if not by_model.has(m_key):
-			by_model[m_key] = []
-		(by_model[m_key] as Array).append(b)
+		var by_key: Dictionary = chunk_buckets[chunk] as Dictionary
+		var batch_key: String = _batch_key_for(b, use_fast_perf_mode)
+		if not by_key.has(batch_key):
+			by_key[batch_key] = []
+		(by_key[batch_key] as Array).append(b)
 
 	for chunk_v: Variant in chunk_buckets.keys():
-		_rebuild_chunk(chunk_v as Vector2i, chunk_buckets[chunk_v] as Dictionary)
+		_rebuild_chunk(chunk_v as Vector2i, chunk_buckets[chunk_v] as Dictionary, use_fast_perf_mode)
 	_dirty_chunks.clear()
+	_refresh_scaffolding()
 
 
 func get_rendered_instance_count() -> int:
 	var total: int = 0
-	for by_model_v: Variant in _chunk_multimeshes.values():
-		for mmi_v: Variant in (by_model_v as Dictionary).values():
+	for by_key_v: Variant in _chunk_multimeshes.values():
+		for mmi_v: Variant in (by_key_v as Dictionary).values():
 			total += (mmi_v as MultiMeshInstance3D).multimesh.instance_count
 	return total
 
 
 func get_multimesh_batch_count() -> int:
 	var count: int = 0
-	for by_model_v: Variant in _chunk_multimeshes.values():
-		count += (by_model_v as Dictionary).size()
+	for by_key_v: Variant in _chunk_multimeshes.values():
+		count += (by_key_v as Dictionary).size()
+	return count
+
+
+func get_lod_mid_batch_count() -> int:
+	var count: int = 0
+	for by_key_v: Variant in _chunk_mid_meshes.values():
+		count += (by_key_v as Dictionary).size()
 	return count
 
 
 func get_lod_box_batch_count() -> int:
 	var count: int = 0
-	for by_model_v: Variant in _chunk_lod_boxes.values():
-		count += (by_model_v as Dictionary).size()
+	for by_key_v: Variant in _chunk_lod_boxes.values():
+		count += (by_key_v as Dictionary).size()
 	return count
 
 
 func has_real_mesh(model_path: String) -> bool:
 	_ensure_shared_resources()
-	var m: Mesh = _resolve_mesh(model_path)
-	return m != null and m != _placeholder_box
+	if _model_mesh_cache.has(model_path):
+		return true
+	if not model_path.is_empty() and ResourceLoader.exists(model_path):
+		var res: Resource = load(model_path)
+		if res != null:
+			_model_mesh_cache[model_path] = res
+			return true
+	return false
 
 
 func set_lod_distances(full_dist: float, cull_dist: float) -> void:
 	lod_full_distance = maxf(1.0, full_dist)
-	lod_cull_distance = maxf(lod_full_distance + 1.0, cull_dist)
-	for by_model_v: Variant in _chunk_multimeshes.values():
-		for mmi_v: Variant in (by_model_v as Dictionary).values():
-			_apply_full_lod_range(mmi_v as MultiMeshInstance3D)
-	for by_model_v: Variant in _chunk_lod_boxes.values():
-		for mmi_v: Variant in (by_model_v as Dictionary).values():
-			_apply_box_lod_range(mmi_v as MultiMeshInstance3D)
+	lod_cull_distance = maxf(lod_full_distance + 2.0, cull_dist)
+	var mid_dist: float = lerpf(lod_full_distance, lod_cull_distance, 0.45)
+	for by_key_v: Variant in _chunk_multimeshes.values():
+		for mmi_v: Variant in (by_key_v as Dictionary).values():
+			var mmi: MultiMeshInstance3D = mmi_v as MultiMeshInstance3D
+			mmi.visibility_range_begin = 0.0
+			mmi.visibility_range_end = lod_full_distance
+	for by_key_v: Variant in _chunk_mid_meshes.values():
+		for mmi_v: Variant in (by_key_v as Dictionary).values():
+			var mmi: MultiMeshInstance3D = mmi_v as MultiMeshInstance3D
+			mmi.visibility_range_begin = lod_full_distance
+			mmi.visibility_range_end = mid_dist
+	for by_key_v: Variant in _chunk_lod_boxes.values():
+		for mmi_v: Variant in (by_key_v as Dictionary).values():
+			var mmi: MultiMeshInstance3D = mmi_v as MultiMeshInstance3D
+			mmi.visibility_range_begin = mid_dist
+			mmi.visibility_range_end = lod_cull_distance
 
 
 func get_lod_level_for_distance(distance_m: float) -> String:
@@ -112,169 +169,265 @@ func get_lod_level_for_distance(distance_m: float) -> String:
 	return "culled"
 
 
+func _batch_key_for(b: Dictionary, fast_mode: bool) -> String:
+	if fast_mode:
+		return str(b.get("model_path", "placeholder"))
+	var style_id: String = BuildingGenerator.pick_style_for_building(b)
+	var sz: Vector2i = b["size"] as Vector2i
+	var floors: int = BuildingGenerator.floors_for_building(b, style_id)
+	var tier: int = int(b.get("tier", 1))
+	var v_bucket: int = int(b.get("id", 0)) % 8
+	var ab: String = "ab" if bool(b.get("abandoned", false)) else "ok"
+	return "%s|%d|%d|%d|%d|%d|%s" % [style_id, sz.x, sz.y, floors, tier, v_bucket, ab]
+
+
+func _on_building_added(building_id: int) -> void:
+	if _initialized_live and sim_world != null and sim_world.buildings.size() <= 1800:
+		_construction_end_day[building_id] = sim_world.tick_count + CONSTRUCTION_DAYS
+	_on_building_changed(building_id)
+
+
+func _on_building_removed(building_id: int) -> void:
+	_construction_end_day.erase(building_id)
+	if _last_positions.has(building_id):
+		_spawn_dust_puff(_last_positions[building_id] as Vector3)
+		_last_positions.erase(building_id)
+	mark_all_dirty()
+
+
+func _on_tick_passed(tick_idx: int) -> void:
+	if _construction_end_day.is_empty():
+		return
+	var done: Array[int] = []
+	for bid_v: Variant in _construction_end_day.keys():
+		if tick_idx >= int(_construction_end_day[bid_v]):
+			done.append(int(bid_v))
+	if not done.is_empty():
+		for bid: int in done:
+			_construction_end_day.erase(bid)
+		_refresh_scaffolding()
+
+
 func _on_building_changed(building_id: int) -> void:
 	if sim_world == null:
 		return
 	var cs: int = sim_world.terrain.chunk_size
 	if sim_world.buildings.has(building_id):
-		var origin: Vector2i = sim_world.buildings[building_id]["origin"] as Vector2i
+		var b: Dictionary = sim_world.buildings[building_id] as Dictionary
+		var origin: Vector2i = b["origin"] as Vector2i
+		var sz: Vector2i = b["size"] as Vector2i
+		var ts: float = sim_world.terrain.tile_size
+		_last_positions[building_id] = Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, sim_world.terrain.get_tile_height(origin.x, origin.y) + 2.0, (float(origin.y) + float(sz.y) * 0.5) * ts)
 		_dirty_chunks[Vector2i(origin.x / cs, origin.y / cs)] = true
 	else:
 		mark_all_dirty()
 
 
-func _rebuild_chunk(chunk: Vector2i, by_model: Dictionary) -> void:
+func _cache_positions() -> void:
+	if sim_world == null:
+		return
+	var ts: float = sim_world.terrain.tile_size
+	for bid_v: Variant in sim_world.buildings.keys():
+		var b: Dictionary = sim_world.buildings[bid_v] as Dictionary
+		var origin: Vector2i = b["origin"] as Vector2i
+		var sz: Vector2i = b["size"] as Vector2i
+		_last_positions[int(bid_v)] = Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, sim_world.terrain.get_tile_height(origin.x, origin.y) + 2.0, (float(origin.y) + float(sz.y) * 0.5) * ts)
+
+
+func _rebuild_chunk(chunk: Vector2i, by_key: Dictionary, fast_mode: bool) -> void:
 	var existing: Dictionary = _chunk_multimeshes.get(chunk, {}) as Dictionary
-	var existing_boxes: Dictionary = _chunk_lod_boxes.get(chunk, {}) as Dictionary
-	for old_key: Variant in existing.keys():
-		if not by_model.has(old_key):
-			(existing[old_key] as MultiMeshInstance3D).queue_free()
-			existing.erase(old_key)
-	for old_key: Variant in existing_boxes.keys():
-		if not by_model.has(old_key):
-			(existing_boxes[old_key] as MultiMeshInstance3D).queue_free()
-			existing_boxes.erase(old_key)
+	var existing_mid: Dictionary = _chunk_mid_meshes.get(chunk, {}) as Dictionary
+	var existing_far: Dictionary = _chunk_lod_boxes.get(chunk, {}) as Dictionary
+	_prune_chunk_dict(existing, by_key)
+	_prune_chunk_dict(existing_mid, by_key)
+	_prune_chunk_dict(existing_far, by_key)
 
 	var ts: float = sim_world.terrain.tile_size
-	for model_key_v: Variant in by_model.keys():
-		var model_key: String = str(model_key_v)
-		var list: Array = by_model[model_key] as Array
-		var mmi: MultiMeshInstance3D = existing.get(model_key) as MultiMeshInstance3D
-		if mmi == null:
-			var mm: MultiMesh = MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.use_colors = true
-			mm.mesh = _resolve_mesh(model_key)
-			mmi = MultiMeshInstance3D.new()
-			mmi.name = "Bld_%d_%d_%s" % [chunk.x, chunk.y, model_key.get_file().get_basename()]
-			mmi.multimesh = mm
-			mmi.material_override = _material
-			_apply_full_lod_range(mmi)
-			add_child(mmi)
-			existing[model_key] = mmi
+	var mid_dist: float = lerpf(lod_full_distance, lod_cull_distance, 0.45)
+	for b_key_v: Variant in by_key.keys():
+		var b_key: String = str(b_key_v)
+		var list: Array = by_key[b_key] as Array
+		var sample: Dictionary = list[0] as Dictionary
+		var is_abandoned: bool = bool(sample.get("abandoned", false))
+		var mat: ShaderMaterial = _abandoned_material if (is_abandoned and not fast_mode) else _facade_material
+		var pack: Dictionary = _mesh_pack_for(sample, ts, fast_mode)
+		var full_mesh: Mesh = pack["full"] as Mesh
+		var mid_mesh: Mesh = pack["mid"] as Mesh
+		var far_mesh: Mesh = pack["far"] as Mesh
+		var short_name: String = b_key.replace("|", "_").get_file().get_basename()
+
+		var mmi: MultiMeshInstance3D = _get_or_create_mmi(existing, b_key, "Bld_%d_%d_%s" % [chunk.x, chunk.y, short_name], full_mesh, mat, 0.0, lod_full_distance, true)
+		var mmmi: MultiMeshInstance3D = _get_or_create_mmi(existing_mid, b_key, "BldMid_%d_%d_%s" % [chunk.x, chunk.y, short_name], mid_mesh, mat, lod_full_distance, mid_dist, false)
+		var fmmi: MultiMeshInstance3D = _get_or_create_mmi(existing_far, b_key, "BldFar_%d_%d_%s" % [chunk.x, chunk.y, short_name], far_mesh, mat, mid_dist, lod_cull_distance, false)
 
 		var mm_ref: MultiMesh = mmi.multimesh
+		var mmm_ref: MultiMesh = mmmi.multimesh
+		var fmm_ref: MultiMesh = fmmi.multimesh
 		mm_ref.instance_count = list.size()
-		var use_box_scale: bool = (mm_ref.mesh == _placeholder_box)
-
-		var box_mmi: MultiMeshInstance3D = null
-		if not use_box_scale:
-			box_mmi = existing_boxes.get(model_key) as MultiMeshInstance3D
-			if box_mmi == null:
-				var bmm: MultiMesh = MultiMesh.new()
-				bmm.transform_format = MultiMesh.TRANSFORM_3D
-				bmm.use_colors = true
-				bmm.mesh = _placeholder_box
-				box_mmi = MultiMeshInstance3D.new()
-				box_mmi.name = "BldLodBox_%d_%d_%s" % [chunk.x, chunk.y, model_key.get_file().get_basename()]
-				box_mmi.multimesh = bmm
-				box_mmi.material_override = _material
-				_apply_box_lod_range(box_mmi)
-				add_child(box_mmi)
-				existing_boxes[model_key] = box_mmi
-			box_mmi.multimesh.instance_count = list.size()
-		elif existing_boxes.has(model_key):
-			(existing_boxes[model_key] as MultiMeshInstance3D).queue_free()
-			existing_boxes.erase(model_key)
-
-		var bmm_ref: MultiMesh = box_mmi.multimesh if box_mmi != null else null
+		mmm_ref.instance_count = list.size()
+		fmm_ref.instance_count = list.size()
 		for i: int in range(list.size()):
 			var b: Dictionary = list[i] as Dictionary
 			var origin: Vector2i = b["origin"] as Vector2i
 			var sz: Vector2i = b["size"] as Vector2i
-			var h_m: float = float(b.get("height_m", 6.0))
-			var center_x: float = (float(origin.x) + float(sz.x) * 0.5) * ts
-			var center_z: float = (float(origin.y) + float(sz.y) * 0.5) * ts
-			var ground_y: float = maxf(sim_world.terrain.get_tile_height(origin.x, origin.y), sim_world.terrain.sea_level)
-			var sx: float = float(sz.x) * ts * 0.82
-			var sz_m: float = float(sz.y) * ts * 0.82
-			var basis: Basis = Basis.from_scale(Vector3(sx, h_m, sz_m))
-			var col: Color = _building_color(b)
-			if use_box_scale:
-				mm_ref.set_instance_transform(i, Transform3D(basis, Vector3(center_x, ground_y + h_m * 0.5, center_z)))
-			else:
-				# Real .glb models are normalized to [-0.5, 0.5] X/Z and [0.0, 1.0] Y so base rests at ground_y.
-				mm_ref.set_instance_transform(i, Transform3D(basis, Vector3(center_x, ground_y, center_z)))
-				if bmm_ref != null:
-					bmm_ref.set_instance_transform(i, Transform3D(basis, Vector3(center_x, ground_y + h_m * 0.5, center_z)))
-					bmm_ref.set_instance_color(i, col)
-			mm_ref.set_instance_color(i, col)
+			var cx: float = (float(origin.x) + float(sz.x) * 0.5) * ts
+			var cz: float = (float(origin.y) + float(sz.y) * 0.5) * ts
+			var gy: float = maxf(sim_world.terrain.get_tile_height(origin.x, origin.y), sim_world.terrain.sea_level)
+			var yaw: float = _facing_yaw(b)
+			var basis: Basis = Basis(Vector3.UP, yaw)
+			if fast_mode:
+				basis = basis.scaled(Vector3(float(sz.x) * ts * 0.85, float(b.get("height_m", 6.0)), float(sz.y) * ts * 0.85))
+			var xf: Transform3D = Transform3D(basis, Vector3(cx, gy, cz))
+			mm_ref.set_instance_transform(i, xf)
+			mmm_ref.set_instance_transform(i, xf)
+			fmm_ref.set_instance_transform(i, xf)
 
+	_store_chunk_dict(_chunk_multimeshes, chunk, existing)
+	_store_chunk_dict(_chunk_mid_meshes, chunk, existing_mid)
+	_store_chunk_dict(_chunk_lod_boxes, chunk, existing_far)
+
+
+func _prune_chunk_dict(existing: Dictionary, by_key: Dictionary) -> void:
+	for old_key: Variant in existing.keys():
+		if not by_key.has(old_key):
+			(existing[old_key] as MultiMeshInstance3D).queue_free()
+			existing.erase(old_key)
+
+
+func _store_chunk_dict(store: Dictionary, chunk: Vector2i, existing: Dictionary) -> void:
 	if existing.is_empty():
-		_chunk_multimeshes.erase(chunk)
+		store.erase(chunk)
 	else:
-		_chunk_multimeshes[chunk] = existing
-	if existing_boxes.is_empty():
-		_chunk_lod_boxes.erase(chunk)
+		store[chunk] = existing
+
+
+func _get_or_create_mmi(dict: Dictionary, key: String, node_name: String, mesh: Mesh, mat: ShaderMaterial, r_begin: float, r_end: float, cast_shad: bool) -> MultiMeshInstance3D:
+	var mmi: MultiMeshInstance3D = dict.get(key) as MultiMeshInstance3D
+	if mmi == null:
+		var mm: MultiMesh = MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		mmi = MultiMeshInstance3D.new()
+		mmi.name = node_name
+		mmi.multimesh = mm
+		mmi.material_override = mat
+		mmi.visibility_range_begin = r_begin
+		mmi.visibility_range_end = r_end
+		if not cast_shad:
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mmi)
+		dict[key] = mmi
 	else:
-		_chunk_lod_boxes[chunk] = existing_boxes
+		mmi.material_override = mat
+	return mmi
 
 
-func _apply_full_lod_range(mmi: MultiMeshInstance3D) -> void:
-	mmi.visibility_range_begin = 0.0
-	mmi.visibility_range_end = lod_full_distance if mmi.multimesh.mesh != _placeholder_box else lod_cull_distance
-	mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+func _refresh_scaffolding() -> void:
+	if _scaffolding_mmi == null or sim_world == null:
+		return
+	var active: Array[Transform3D] = []
+	var ts: float = sim_world.terrain.tile_size
+	for bid_v: Variant in _construction_end_day.keys():
+		var bid: int = int(bid_v)
+		if not sim_world.buildings.has(bid):
+			continue
+		var b: Dictionary = sim_world.buildings[bid] as Dictionary
+		var origin: Vector2i = b["origin"] as Vector2i
+		var sz: Vector2i = b["size"] as Vector2i
+		var gy: float = maxf(sim_world.terrain.get_tile_height(origin.x, origin.y), sim_world.terrain.sea_level)
+		var h: float = maxf(4.0, float(b.get("height_m", 6.0)))
+		var xf: Transform3D = Transform3D(Basis.from_scale(Vector3(float(sz.x) * ts * 0.86, h, float(sz.y) * ts * 0.86)), Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, gy, (float(origin.y) + float(sz.y) * 0.5) * ts))
+		active.append(xf)
+	_scaffolding_mmi.multimesh.instance_count = active.size()
+	for i: int in range(active.size()):
+		_scaffolding_mmi.multimesh.set_instance_transform(i, active[i])
 
 
-func _apply_box_lod_range(mmi: MultiMeshInstance3D) -> void:
-	mmi.visibility_range_begin = lod_full_distance
-	mmi.visibility_range_end = lod_cull_distance
-	mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+func _spawn_dust_puff(pos: Vector3) -> void:
+	if not is_inside_tree():
+		return
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	var sph: SphereMesh = SphereMesh.new()
+	sph.radius = 2.4
+	sph.height = 3.2
+	sph.radial_segments = 8
+	sph.rings = 4
+	mi.mesh = sph
+	var dm: StandardMaterial3D = StandardMaterial3D.new()
+	dm.albedo_color = Color(0.76, 0.72, 0.65, 0.55)
+	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mi.material_override = dm
+	mi.position = pos
+	add_child(mi)
+	_dust_puffs.append({"node": mi, "mat": dm, "age": 0.0, "life": 1.4})
 
 
-func _resolve_mesh(model_path: String) -> Mesh:
-	if _model_mesh_cache.has(model_path):
-		return _model_mesh_cache[model_path] as Mesh
-	if not model_path.is_empty() and ResourceLoader.exists(model_path):
-		var res: Resource = load(model_path)
-		if res is Mesh:
-			_model_mesh_cache[model_path] = res
-			return res as Mesh
-		if res is PackedScene:
-			var inst: Node = (res as PackedScene).instantiate()
-			var found: Mesh = _find_first_mesh(inst)
-			inst.free()
-			if found != null:
-				_model_mesh_cache[model_path] = found
-				return found
-	return _placeholder_box
+func _update_dust_puffs(delta: float) -> void:
+	for i: int in range(_dust_puffs.size() - 1, -1, -1):
+		var d: Dictionary = _dust_puffs[i]
+		var age: float = float(d["age"]) + delta
+		var life: float = float(d["life"])
+		d["age"] = age
+		var mi: MeshInstance3D = d["node"] as MeshInstance3D
+		if age >= life:
+			mi.queue_free()
+			_dust_puffs.remove_at(i)
+		else:
+			var t: float = age / life
+			mi.scale = Vector3.ONE * (1.0 + t * 2.4)
+			mi.position.y += delta * 2.8
+			(d["mat"] as StandardMaterial3D).albedo_color.a = (1.0 - t) * 0.55
 
 
-func _find_first_mesh(node: Node) -> Mesh:
-	if node is MeshInstance3D:
-		var mi: MeshInstance3D = node as MeshInstance3D
-		if mi.mesh != null:
-			return mi.mesh
-	for child: Node in node.get_children():
-		var m: Mesh = _find_first_mesh(child)
-		if m != null:
-			return m
-	return null
+func _mesh_pack_for(b: Dictionary, ts: float, fast_mode: bool) -> Dictionary:
+	if fast_mode:
+		return {"full": _placeholder_box, "mid": _placeholder_box, "far": _placeholder_box}
+	var style_id: String = BuildingGenerator.pick_style_for_building(b)
+	var sz: Vector2i = b["size"] as Vector2i
+	var floors: int = BuildingGenerator.floors_for_building(b, style_id)
+	var tier: int = int(b.get("tier", 1))
+	var v_bucket: int = int(b.get("id", 0)) % 8
+	var ab: bool = bool(b.get("abandoned", false))
+	return _generator.get_or_build(style_id, sz, ts, floors, tier, v_bucket, ab)
+
+
+func _facing_yaw(b: Dictionary) -> float:
+	var lid: int = int(b.get("lot_id", -1))
+	var fdir: Vector2i = Vector2i(0, 1)
+	if sim_world.lot_subdivider.lots.has(lid):
+		fdir = sim_world.lot_subdivider.lots[lid].get("facing", Vector2i(0, 1)) as Vector2i
+	if fdir == Vector2i(0, 1):
+		return 0.0
+	if fdir == Vector2i(1, 0):
+		return PI * 0.5
+	if fdir == Vector2i(0, -1):
+		return PI
+	if fdir == Vector2i(-1, 0):
+		return -PI * 0.5
+	return 0.0
 
 
 func _ensure_shared_resources() -> void:
+	if _generator == null:
+		_generator = BuildingGenerator.new()
 	if _placeholder_box == null:
 		_placeholder_box = BoxMesh.new()
 		_placeholder_box.size = Vector3(1.0, 1.0, 1.0)
-	if _material == null:
-		_material = StandardMaterial3D.new()
-		_material.vertex_color_use_as_albedo = true
-		_material.vertex_color_is_srgb = true
-		_material.roughness = 0.82
-
-
-func _building_color(b: Dictionary) -> Color:
-	if bool(b.get("abandoned", false)):
-		return Color(0.28, 0.28, 0.28)
-	var cat: int = int(b.get("zone_cat", Zones.Category.RESIDENTIAL))
-	var tier: int = int(b.get("tier", 1))
-	var lum: float = 0.55 + 0.14 * float(tier)
-	match cat:
-		Zones.Category.RESIDENTIAL:
-			return Color(0.22, lum, 0.28)
-		Zones.Category.COMMERCIAL:
-			return Color(0.22, 0.42, lum)
-		Zones.Category.INDUSTRIAL:
-			return Color(lum, lum * 0.85, 0.18)
-		_:
-			return Color(0.7, 0.7, 0.7)
+	if _facade_material == null:
+		_facade_material = ShaderMaterial.new()
+		_facade_material.shader = load("res://game/shaders/building_facade.gdshader") as Shader
+		_facade_material.set_shader_parameter("abandoned_mode", 0.0)
+	if _abandoned_material == null:
+		_abandoned_material = _facade_material.duplicate() as ShaderMaterial
+		_abandoned_material.set_shader_parameter("abandoned_mode", 1.0)
+	if _scaffolding_mmi == null and is_inside_tree():
+		_scaffolding_mesh = BuildingLotBuilder.build_scaffolding_mesh()
+		var smm: MultiMesh = MultiMesh.new()
+		smm.transform_format = MultiMesh.TRANSFORM_3D
+		smm.mesh = _scaffolding_mesh
+		_scaffolding_mmi = MultiMeshInstance3D.new()
+		_scaffolding_mmi.name = "ConstructionScaffolding"
+		_scaffolding_mmi.multimesh = smm
+		_scaffolding_mmi.material_override = _facade_material
+		add_child(_scaffolding_mmi)

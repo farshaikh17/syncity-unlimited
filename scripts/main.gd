@@ -80,6 +80,8 @@ func bind_world(p_world: SimWorld) -> void:
 	day_night.set_road_furniture(road_mesh_builder.get_furniture())
 	day_night.register_terrain_material(map_view.get_terrain_material())
 	day_night.register_water_material(map_view.get_water_material())
+	day_night.register_facade_material(building_view.get_facade_material())
+	day_night.register_facade_material(building_view.get_abandoned_facade_material())
 	_apply_settings(settings)
 	var cam_cfg: Dictionary = sim_world.tuning.get("camera", {}) as Dictionary
 	var world_w: float = float(sim_world.width) * sim_world.terrain.tile_size

@@ -28,6 +28,7 @@ var _lamp_mat: StandardMaterial3D
 var _road_furniture: RoadFurniture
 var _terrain_mats: Array[ShaderMaterial] = []
 var _water_mats: Array[ShaderMaterial] = []
+var _facade_mats: Array[ShaderMaterial] = []
 
 
 func set_road_furniture(rf: RoadFurniture) -> void:
@@ -62,6 +63,12 @@ func register_water_material(mat: ShaderMaterial) -> void:
 	if mat != null and not _water_mats.has(mat):
 		_water_mats.append(mat)
 		mat.set_shader_parameter("time_sec", cloud_time)
+		mat.set_shader_parameter("night_factor", 1.0 if is_night() else 0.0)
+
+
+func register_facade_material(mat: ShaderMaterial) -> void:
+	if mat != null and not _facade_mats.has(mat):
+		_facade_mats.append(mat)
 		mat.set_shader_parameter("night_factor", 1.0 if is_night() else 0.0)
 
 
@@ -177,6 +184,11 @@ func apply_time(t: float) -> void:
 	for wm: ShaderMaterial in _water_mats:
 		if wm != null:
 			wm.set_shader_parameter("night_factor", 1.0 - day_w)
+	var late_w: float = 1.0 if (time_of_day > 0.03 and time_of_day < 0.18) else 0.0
+	for fm: ShaderMaterial in _facade_mats:
+		if fm != null:
+			fm.set_shader_parameter("night_factor", 1.0 - day_w)
+			fm.set_shader_parameter("late_night", late_w)
 
 
 func _update_shadow_distance() -> void:
