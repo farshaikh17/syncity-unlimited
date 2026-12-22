@@ -66,6 +66,8 @@ Dijkstra from each service building over the road graph, max distance = radius. 
 Monthly. Tax income per building = residents_or_jobs * tier_rate * tax %, with tier_rate 8 / 17 / 30 for wealth tiers 1 to 3 (`economy.tier_rates`). Road upkeep per tile: street 1, road 2, avenue 4. Bankruptcy at -$100,000 for 12 months = game over warning (owner can turn off).
 
 ## 12. Growth pass (monthly)
+A new zone drawn beside a road gets its own streets when its land is deeper than the plots along that road reach: one street for every two rows of plots, with a cross street every 16 tiles. They cost the normal street price, and Shift leaves them out.
+
 For up to N=200 random eligible lots per month: check conditions (section 5 of GDD), choose a building definition from data that fits lot size, zone, density, tier; replace or spawn. Evaluate abandonment for existing buildings.
 - A new building needs its desirability threshold; an existing one only empties when it falls `keep_margin` (25) below it, so homes don't fill and empty in waves.
 - Up to `normal_unemployment` (8 %) of workers without a job is normal. The number of homes emptied for lack of work never exceeds the people actually out of work, and recoveries never exceed the free jobs.
