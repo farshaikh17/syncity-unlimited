@@ -523,7 +523,14 @@ func _handle_zone_area(payload: Dictionary) -> bool:
 		return false
 	if not milestones.is_zone_unlocked(zone_type):
 		return _fail_action("Locked: grow your city to unlock denser zones")
+	var streets: Array[Array] = []
+	if bool(payload.get("streets", false)):
+		streets = ZoneStreets.plan(self, rect, zone_type)
+	if ZoneStreets.cost_of(self, streets) > funds:
+		return _fail_action("Not enough money for the streets in this zone. Hold Shift to zone without them")
 	var ok: bool = _paint_zone_rect(rect, zone_type)
+	if ok:
+		RoadBuilder.place_zone_streets(self, streets)
 	if not ok:
 		return _fail_action("Nothing to zone here: drag over empty land beside a road")
 	if ok:
