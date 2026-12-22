@@ -1,0 +1,62 @@
+class_name Cheats
+extends RefCounted
+## The cheat menu's switches. Everything here is off in a new city and is saved with the city.
+## A cheat never changes the rules for anyone else: it only keeps the city's own numbers where the player asked.
+
+const RICH: int = 500_000_000
+
+var unlimited_money: bool = false
+var unlimited_power: bool = false
+var unlimited_water: bool = false
+var high_demand: bool = false
+var used: bool = false ## true once any cheat has been used in this city
+
+
+func any_on() -> bool:
+	return unlimited_money or unlimited_power or unlimited_water or high_demand
+
+
+## Called every day by the city.
+func apply(world: SimWorld) -> void:
+	if unlimited_money and world.funds < RICH:
+		world.funds = RICH
+	if world.demand_model.force_high != high_demand:
+		world.demand_model.force_high = high_demand
+		world.demand_model.recompute(world.buildings, world.tuning)
+
+
+func add_money(world: SimWorld, amount: int) -> void:
+	used = true
+	world.funds += amount
+
+
+func set_flag(world: SimWorld, flag: String, on: bool) -> bool:
+	match flag:
+		"unlimited_money":
+			unlimited_money = on
+		"unlimited_power":
+			unlimited_power = on
+		"unlimited_water":
+			unlimited_water = on
+		"high_demand":
+			high_demand = on
+		_:
+			return false
+	if on:
+		used = true
+	apply(world)
+	world.utilities_changed.emit()
+	return true
+
+
+func unlock_everything(world: SimWorld) -> void:
+	used = true
+	world.milestones.unlock_all()
+	world.rules_changed.emit()
+
+
+func set_disasters(world: SimWorld, on: bool) -> void:
+	used = true
+	world.wide.disasters.enabled = on
+	if not on:
+		world.wide.disasters.events.clear()

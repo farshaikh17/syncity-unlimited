@@ -243,6 +243,14 @@ func _mark_position_dirty(pos: Vector3) -> void:
 			_dirty_chunks[Vector2i(q.x / cs, q.y / cs)] = true
 
 
+## The cheat menu: every building still under scaffolding is finished at once.
+func finish_construction() -> void:
+	if _construction_end_day.is_empty():
+		return
+	_construction_end_day.clear()
+	_refresh_scaffolding()
+
+
 func _on_tick_passed(tick_idx: int) -> void:
 	if _construction_end_day.is_empty():
 		return
