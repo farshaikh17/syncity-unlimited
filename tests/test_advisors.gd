@@ -1,0 +1,49 @@
+class_name TestAdvisors
+extends RefCounted
+## Advisors must give specific advice from real numbers, and the advice must point at real places and real tools.
+
+
+static func run(assert_fn: Callable) -> void:
+	var empty: SimWorld = SimWorld.new(42)
+	var advice: Array[Dictionary] = Advisors.advise(empty)
+	assert_fn.call(Advisors.mood_of(advice, Advisors.Id.PLANNING) == Advisors.Severity.INFO, "On empty land the planner tells the player how to begin")
+
+	var w: SimWorld = ShowcaseBuilder.build_showcase_world()
+	advice = Advisors.advise(w)
+	var seen: Dictionary = {}
+	for a: Dictionary in advice:
+		seen[int(a["advisor"])] = true
+	assert_fn.call(seen.size() == 7, "Every one of the seven advisors has something to say about a city")
+
+	var all_specific: bool = true
+	for a: Dictionary in advice:
+		var text: String = str(a["text"])
+		if text.length() < 25:
+			all_specific = false
+		var tool: String = str(a["tool"])
+		if not tool.is_empty() and tool not in ["budget", "zone", "bulldoze", "road", "park"] and AdvisorPanel.toolbar_card(tool).is_empty():
+			all_specific = false
+			printerr("Advice names a tool that does not exist: " + tool)
+	assert_fn.call(all_specific, "All advice is written out in full and only names tools that exist")
+
+	# Break things on purpose and check the right advisor notices.
+	w.funds = -5000
+	advice = Advisors.advise(w)
+	assert_fn.call(Advisors.mood_of(advice, Advisors.Id.FINANCE) == Advisors.Severity.URGENT, "Debt makes the finance advisor urgent")
+	var finance_text: String = ""
+	for a: Dictionary in advice:
+		if int(a["advisor"]) == Advisors.Id.FINANCE:
+			finance_text = str(a["text"])
+	assert_fn.call(finance_text.contains("$5,000") or finance_text.contains("5,000"), "Finance quotes the real amount of debt")
+
+	var victim: Dictionary = w.buildings.values()[0] as Dictionary
+	victim["has_power"] = false
+	advice = Advisors.advise(w)
+	var util_item: Dictionary = {}
+	for a: Dictionary in advice:
+		if int(a["advisor"]) == Advisors.Id.UTILITIES and str(a["text"]).contains("no power"):
+			util_item = a
+	assert_fn.call(not util_item.is_empty() and (util_item["tile"] as Vector2i) == (victim["origin"] as Vector2i), "A building with no power is reported, and marked on the map")
+
+	assert_fn.call(AdvisorPanel.toolbar_card("police_station").size() == 2, "A tool name finds its build-menu card")
+	assert_fn.call(AdvisorPanel.toolbar_card("nonsense").is_empty(), "An unknown tool finds no card")

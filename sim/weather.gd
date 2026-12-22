@@ -1,0 +1,209 @@
+class_name WeatherSystem
+extends RefCounted
+## P6-3 Weather and seasons. Fully deterministic from the city seed and the day, with its own number sequence so it never
+## disturbs the city's random numbers. The view reads `state`, `wetness`, `snow_cover`, `season` and `autumn`.
+
+enum State { CLEAR, CLOUDY, RAIN, STORM, FOG, SNOW }
+enum Season { SPRING, SUMMER, AUTUMN, WINTER }
+
+const STATE_NAMES: Array[String] = ["Clear", "Cloudy", "Rain", "Storm", "Fog", "Snow"]
+const SEASON_NAMES: Array[String] = ["Spring", "Summer", "Autumn", "Winter"]
+## Days one weather lasts at least, and the extra chance range.
+const PERIOD_DAYS: int = 4
+## Chances in percent, per season: clear, cloudy, rain, storm, fog (snow replaces rain and storm when it is cold).
+const CHANCES: Array = [
+	[38, 24, 24, 6, 8],
+	[58, 20, 10, 8, 4],
+	[28, 26, 22, 6, 18],
+	[24, 28, 20, 4, 12],
+]
+
+signal weather_changed(state: int)
+signal season_changed(season: int)
+
+var seed_value: int = 1
+var enabled: bool = true
+var state: int = State.CLEAR
+var season: int = Season.SPRING
+var wetness: float = 0.0
+var snow_cover: float = 0.0
+var temperature: float = 15.0
+var wind: float = 0.1
+var _period: int = -1
+
+
+func _init(p_seed: int = 1) -> void:
+	seed_value = p_seed
+
+
+static func season_for_month(month: int) -> int:
+	match posmod(month, 12):
+		2, 3, 4:
+			return Season.SPRING
+		5, 6, 7:
+			return Season.SUMMER
+		8, 9, 10:
+			return Season.AUTUMN
+		_:
+			return Season.WINTER
+
+
+## Colour change of leaves: 0 green, 1 full autumn colours, 0 again when the trees are bare in winter handled by the view.
+static func autumn_amount(month: int, day_in_month: int) -> float:
+	var m: float = float(posmod(month, 12)) + float(day_in_month) / 30.0
+	if m >= 8.0 and m < 9.0:
+		return m - 8.0
+	if m >= 9.0 and m < 11.0:
+		return 1.0
+	if m >= 11.0 and m < 12.0:
+		return 12.0 - m
+	return 0.0
+
+
+## Mean temperature in degrees for a month, with a swing over the day.
+static func base_temperature(month: int) -> float:
+	var year_pos: float = float(posmod(month, 12)) / 12.0
+	return 14.0 - 14.0 * cos((year_pos - 0.04) * TAU)
+
+
+static func _hash(a: int, b: int) -> int:
+	var h: int = (a * 73856093) ^ (b * 19349663) ^ 0x5bd1e995
+	h = (h ^ (h >> 13)) * 1274126177
+	return (h ^ (h >> 16)) & 0x7fffffff
+
+
+func step_day(world: SimWorld) -> void:
+	if not enabled:
+		_settle(0.05)
+		return
+	var tick: int = world.tick_count
+	var month: int = (tick - 1) / world.ticks_per_month
+	var day: int = ((tick - 1) % world.ticks_per_month) + 1
+	var new_season: int = season_for_month(month)
+	if new_season != season:
+		season = new_season
+		season_changed.emit(season)
+	var period: int = tick / PERIOD_DAYS
+	temperature = base_temperature(month) + 3.0 * sin(float(tick) * 0.9)
+	if period != _period:
+		_period = period
+		var next: int = _roll(period)
+		wind = 0.1 + float(_hash(seed_value + 7, period) % 40) / 100.0
+		if next != state:
+			state = next
+			weather_changed.emit(state)
+	match state:
+		State.RAIN:
+			wetness = minf(1.0, wetness + 0.25)
+		State.STORM:
+			wetness = minf(1.0, wetness + 0.4)
+			wind = maxf(wind, 0.7)
+		State.SNOW:
+			snow_cover = minf(1.0, snow_cover + 0.18)
+			wetness = minf(1.0, wetness + 0.05)
+		_:
+			_settle(0.12)
+	if state != State.SNOW and temperature > 1.0:
+		snow_cover = maxf(0.0, snow_cover - 0.04 - maxf(0.0, temperature - 4.0) * 0.01)
+	if state == State.STORM and world.wide.disasters.enabled:
+		world.wide.disasters.lightning_check(world, _hash(seed_value + 11, tick))
+
+
+func _settle(rate: float) -> void:
+	wetness = maxf(0.0, wetness - rate)
+	if temperature > 1.0:
+		snow_cover = maxf(0.0, snow_cover - rate * 0.3)
+
+
+func _roll(period: int) -> int:
+	var r: int = _hash(seed_value, period) % 100
+	var row: Array = CHANCES[season] as Array
+	var cold: bool = temperature < 1.5
+	var acc: int = 0
+	for i: int in range(row.size()):
+		acc += int(row[i])
+		if r < acc:
+			if cold and (i == State.RAIN or i == State.STORM):
+				return State.SNOW
+			return i
+	return State.CLEAR
+
+
+## 0 (clear) to 1 (very thick) fog amount for the sky and distance haze.
+func fog_amount() -> float:
+	match state:
+		State.FOG:
+			return 1.0
+		State.RAIN, State.SNOW:
+			return 0.4
+		State.STORM:
+			return 0.55
+		State.CLOUDY:
+			return 0.1
+		_:
+			return 0.0
+
+
+## Amount of falling rain or snow for the particles, 0 to 1.
+func precipitation() -> float:
+	match state:
+		State.RAIN:
+			return 0.55
+		State.STORM:
+			return 1.0
+		State.SNOW:
+			return 0.6
+		_:
+			return 0.0
+
+
+## How much slower cars drive: 1 normal.
+func traffic_factor() -> float:
+	var f: float = 1.0
+	if wetness > 0.5:
+		f -= 0.08
+	if state == State.STORM:
+		f -= 0.1
+	if snow_cover > 0.3:
+		f -= 0.15 * snow_cover
+	if state == State.FOG:
+		f -= 0.05
+	return f
+
+
+## Sunlight for solar plants and wind for turbines (read by utilities when they want weather).
+func solar_factor() -> float:
+	match state:
+		State.CLEAR:
+			return 1.0
+		State.CLOUDY, State.FOG:
+			return 0.5
+		_:
+			return 0.2
+
+
+func wind_factor() -> float:
+	return clampf(0.5 + wind, 0.3, 1.5)
+
+
+func state_name() -> String:
+	return STATE_NAMES[state]
+
+
+func season_name() -> String:
+	return SEASON_NAMES[season]
+
+
+func to_dict() -> Dictionary:
+	return {"enabled": enabled, "state": state, "season": season, "wetness": wetness, "snow": snow_cover, "temp": temperature, "wind": wind, "period": _period}
+
+
+func from_dict(d: Dictionary) -> void:
+	enabled = bool(d.get("enabled", true))
+	state = int(d.get("state", State.CLEAR))
+	season = int(d.get("season", Season.SPRING))
+	wetness = float(d.get("wetness", 0.0))
+	snow_cover = float(d.get("snow", 0.0))
+	temperature = float(d.get("temp", 15.0))
+	wind = float(d.get("wind", 0.1))
+	_period = int(d.get("period", -1))

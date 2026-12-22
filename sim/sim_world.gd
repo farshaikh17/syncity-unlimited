@@ -44,6 +44,7 @@ var policies: PolicySystem
 var neighbours: NeighbourSystem
 var civics: CivicsSystem
 var fires: FireSystem
+var wide: WideWorld
 var history: CityHistory
 var buildings: Dictionary = {} # int building_id -> Dictionary
 var tile_to_building: PackedInt32Array = PackedInt32Array()
@@ -111,6 +112,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	fires = FireSystem.new()
 	fires.setup(p_seed)
 	history = CityHistory.new()
+	wide = WideWorld.new()
 	demand_model.recompute(buildings, tuning)
 
 	zone_layer = GridLayer.new(width, height, GridLayer.DataType.BYTE, float(Zones.Type.NONE))
@@ -139,6 +141,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.SET_FUNDING, _handle_set_funding)
 	command_bus.register_handler(CommandBus.CommandType.TAKE_LOAN, _handle_take_loan)
 	command_bus.register_handler(CommandBus.CommandType.SET_DEAL, _handle_set_deal)
+	wide.setup(self)
 
 
 func tick(steps: int = 1) -> void:
@@ -169,6 +172,7 @@ func advance_part() -> bool:
 			_step_monthly()
 			month_passed.emit(month_count, tick_count)
 	fires.step_day(self)
+	wide.step_day(self)
 	tick_passed.emit(tick_count)
 	return true
 
@@ -208,6 +212,8 @@ func state_hash() -> String:
 	ctx.update(var_to_bytes(demand_model.tax_rates))
 	ctx.update(PackedInt64Array([budget.last_net, budget.months_in_bankruptcy]).to_byte_array())
 	ctx.update(var_to_bytes(milestones.unlocked_milestones))
+	ctx.update(var_to_bytes([wide.weather.to_dict(), wide.disasters.to_dict(), wide.founded, wide.terrain_edits, wide.districts.districts]))
+	ctx.update(wide.districts.layer.to_bytes())
 	ctx.update(var_to_bytes([policies.active, budget.funding, budget.loans, neighbours.deals, fires.burning, fires.fires_total]))
 	ctx.update(PackedFloat32Array([civics.education, civics.health, civics.rating, civics.garbage_pile]).to_byte_array())
 	return ctx.finish().hex_encode()
@@ -320,6 +326,7 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 				utilities.dirty = true
 			elif part == 2:
 				milestones.evaluate(demand_model.pop_total)
+				wide.step_month(self)
 			else:
 				month_passed.emit(month_count, tick_count)
 			return true
@@ -392,12 +399,13 @@ func _close_month() -> void:
 	budget.step_month(self)
 	milestones.evaluate(demand_model.pop_total)
 	history.record(self)
+	wide.step_month(self)
 
 
 ## Popularity, rules, landmarks and neighbours change how many people and companies want to come.
 func _update_demand_mods() -> void:
 	demand_model.education = civics.education
-	demand_model.trade_routes = neighbours.connected.size()
+	demand_model.trade_routes = neighbours.connected.size() + wide.region_bonus
 	demand_model.mod_r = policies.factor("demand_r") * lerpf(0.6, 1.25, clampf(civics.rating / 100.0, 0.0, 1.0)) * 1.08
 	demand_model.mod_c = policies.factor("demand_c") + services.sum_bonus("demand_c")
 	demand_model.mod_i = policies.factor("demand_i")
