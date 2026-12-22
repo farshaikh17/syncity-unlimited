@@ -2,7 +2,7 @@ class_name CommandBus
 extends RefCounted
 ## Central dispatcher for player commands so mutations are deterministic, recorded, and testable.
 
-enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP }
+enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT }
 
 signal command_dispatched(command: Dictionary)
 
@@ -81,6 +81,21 @@ func place_roundabout(center: Vector2i, radius: int = 3, road_type: String = "ro
 
 func place_ramp(tile: Vector2i) -> bool:
 	return dispatch(CommandType.PLACE_RAMP, {"tile": tile})
+
+
+func build_transit_line(mode: String, stops: Array, vehicles: int = -1, line_name: String = "") -> bool:
+	return dispatch(CommandType.TRANSIT, {"op": "build_line", "mode": mode, "stops": stops, "vehicles": vehicles if vehicles > 0 else 2, "name": line_name})
+
+
+func set_transit_line(id: int, changes: Dictionary) -> bool:
+	var payload: Dictionary = changes.duplicate()
+	payload["op"] = "set_line"
+	payload["id"] = id
+	return dispatch(CommandType.TRANSIT, payload)
+
+
+func remove_transit_line(id: int) -> bool:
+	return dispatch(CommandType.TRANSIT, {"op": "remove_line", "id": id})
 
 
 func get_history() -> Array[Dictionary]:

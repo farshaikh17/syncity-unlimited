@@ -7,7 +7,7 @@ const SAVE_VERSION: int = 2
 const FILE_MAGIC: String = "SYNCITY2"
 ## Caches that are rebuilt from scratch, and settings read from data files.
 const RUNTIME_SKIP: Array[String] = ["defs", "cfg", "width", "height", "utility_buildings", "service_buildings", "tile_to_utility", "tile_to_service",
-	"_visited_stamp", "_dist_arr", "_stamp_id", "_bfs_queue", "_reach", "_seen_bid_stamp", "_seen_lid_stamp",
+	"_visited_stamp", "_access_cache", "_acc", "_dist_arr", "_stamp_id", "_bfs_queue", "_reach", "_seen_bid_stamp", "_seen_lid_stamp",
 	"_cov_lots", "_cov_lot_d", "_cov_direct", "_cov_direct_d", "_cov_lut",
 	"power_lines", "water_pipes", "power_layer", "water_layer", "_next_uid", "_next_sid", "tax_rates"]
 const WORLD_GRIDS: Array[String] = ["coverage_police_layer", "coverage_fire_layer", "coverage_health_layer", "coverage_education_layer",
@@ -276,6 +276,7 @@ static func _dump_runtime(world: SimWorld) -> Dictionary:
 		"fires": _dump_object(world.fires),
 		"history": _dump_object(world.history),
 		"road_extras": _dump_object(world.road_graph.extras),
+		"transit": _dump_object(world.transit),
 	}
 
 
@@ -295,6 +296,7 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.civics, runtime.get("civics", {}) as Dictionary)
 	_restore_object(world.fires, runtime.get("fires", {}) as Dictionary)
 	_restore_object(world.history, runtime.get("history", {}) as Dictionary)
+	_restore_object(world.transit, runtime.get("transit", {}) as Dictionary)
 	_restore_object(world.road_graph.extras, runtime.get("road_extras", {}) as Dictionary)
 	if not world.road_graph.extras.is_empty():
 		world.road_graph.rebuild_graph()

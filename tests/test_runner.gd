@@ -39,6 +39,7 @@ func _init() -> void:
 	TestSpeedFeatures.run(_assert_true)
 	TestCityDepth.run(_assert_true)
 	TestRoadShapes.run(_assert_true)
+	TestTransit.run(_assert_true)
 
 	if _failures > 0:
 		printerr("FAILED: %d test(s) failed." % _failures)

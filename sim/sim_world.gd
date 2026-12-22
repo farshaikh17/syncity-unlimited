@@ -38,6 +38,7 @@ var demand_model: DemandModel
 var utilities: UtilitiesSystem
 var services: ServicesSystem
 var traffic: TrafficSystem
+var transit: TransitSystem
 var budget: BudgetSystem
 var milestones: MilestonesSystem
 var policies: PolicySystem
@@ -99,6 +100,8 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	utilities = UtilitiesSystem.new(width, height)
 	services = ServicesSystem.new(width, height)
 	traffic = TrafficSystem.new()
+	transit = TransitSystem.new()
+	road_tiles_changed.connect(func(_tiles: Array[Vector2i]) -> void: transit.on_roads_changed(self))
 	tile_to_building.resize(width * height)
 	tile_to_building.fill(-1)
 	demand_model = DemandModel.new(float(econ_cfg.get("default_tax_rate", 9)))
@@ -141,6 +144,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.SET_DEAL, _handle_set_deal)
 	command_bus.register_handler(CommandBus.CommandType.PLACE_ROUNDABOUT, _handle_place_roundabout)
 	command_bus.register_handler(CommandBus.CommandType.PLACE_RAMP, _handle_place_ramp)
+	command_bus.register_handler(CommandBus.CommandType.TRANSIT, func(payload: Dictionary) -> bool: return transit.handle(self, payload))
 
 
 func tick(steps: int = 1) -> void:
@@ -606,6 +610,7 @@ func _handle_bulldoze(payload: Dictionary) -> bool:
 	var removed_roads: Array[Vector2i] = road_graph.remove_rect(rect)
 	var removed_util: bool = utilities.remove_rect(rect)
 	var removed_srv: bool = services.remove_rect(rect)
+	var removed_stops: bool = transit.remove_stops_in(self, rect)
 	if zoned_ok or not removed_roads.is_empty():
 		_refresh_lots_in_rect(rect)
 	if not removed_roads.is_empty():
@@ -621,7 +626,7 @@ func _handle_bulldoze(payload: Dictionary) -> bool:
 	if not removed_roads.is_empty():
 		road_tiles_changed.emit(removed_roads)
 		traffic.dirty = true
-	return zoned_ok or removed_util or removed_srv or not removed_roads.is_empty()
+	return zoned_ok or removed_util or removed_srv or removed_stops or not removed_roads.is_empty()
 
 
 func spawn_building(lot_id: int, def: Dictionary, recompute_utils: bool = true) -> int:

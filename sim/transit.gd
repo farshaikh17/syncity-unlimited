@@ -1,0 +1,530 @@
+class_name TransitSystem
+extends RefCounted
+## Public transport: bus, tram, metro, train and ferry lines. A line is a list of stops joined by a route. Commuters weigh the trip by
+## car against walking to a stop, waiting, riding and walking on, plus the fare; the share who ride is taken off the roads. Each line
+## keeps its riders, how full it gets, its income and its running costs.
+
+const DEFAULT_PATH: String = "res://data/transit.json"
+const MODES: Array[String] = ["bus", "tram", "metro", "train", "ferry"]
+const MAX_STOPS: int = 24
+
+var defs: Dictionary = {}
+var cfg: Dictionary = {}
+var lines: Dictionary = {} # int line id -> Dictionary, see _new_line
+var tracks: Dictionary = {} # mode -> {tile -> number of lines using it}
+var next_line_id: int = 1
+var last_income: int = 0
+var last_cost: int = 0
+var total_daily_riders: float = 0.0
+var _access_cache: Dictionary = {}
+var _acc: Dictionary = {} # line id -> {"daily": float, "stops": Array[float]} gathered during one traffic step
+var _revision: int = 0
+
+
+func _init(path: String = DEFAULT_PATH) -> void:
+	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		push_error("Failed to open transit data: %s" % path)
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if typeof(parsed) == TYPE_DICTIONARY:
+		defs = (parsed as Dictionary).get("modes", {}) as Dictionary
+		cfg = (parsed as Dictionary).get("settings", {}) as Dictionary
+
+
+func get_def(mode: String) -> Dictionary:
+	return defs.get(mode, {}) as Dictionary
+
+
+func has_lines() -> bool:
+	return not lines.is_empty()
+
+
+## Bumps whenever lines or stops change, so the picture knows to redraw them.
+func revision() -> int:
+	return _revision
+
+
+# ---------------------------------------------------------------------------------------------------------------- commands
+
+func handle(world: SimWorld, payload: Dictionary) -> bool:
+	match str(payload.get("op", "")):
+		"build_line":
+			return _build_line(world, payload)
+		"set_line":
+			return _set_line(world, payload)
+		"remove_line":
+			return _remove_line(world, payload)
+	return world._fail_action("Unknown transit command")
+
+
+## What a line would cost and whether it can be built. Used for the hint while the stops are being picked.
+func plan(world: SimWorld, mode: String, stops: Array, vehicles: int = -1) -> Dictionary:
+	var def: Dictionary = get_def(mode)
+	if def.is_empty():
+		return {"ok": false, "problem": "Unknown kind of transport", "cost": -1}
+	var count: int = vehicles if vehicles > 0 else int(cfg.get("default_vehicles", 2))
+	if stops.size() < int(def.get("min_stops", 2)):
+		return {"ok": false, "problem": "Pick at least %d stops" % int(def.get("min_stops", 2)), "cost": 0}
+	if stops.size() > MAX_STOPS:
+		return {"ok": false, "problem": "A line can have at most %d stops" % MAX_STOPS, "cost": 0}
+	for i: int in range(stops.size()):
+		var problem: String = _stop_problem(world, mode, stops[i] as Vector2i)
+		if not problem.is_empty():
+			return {"ok": false, "problem": problem, "cost": 0}
+		for j: int in range(i):
+			if stops[j] == stops[i]:
+				return {"ok": false, "problem": "The same stop twice", "cost": 0}
+	var route: Dictionary = _route(world, mode, stops)
+	if not bool(route["ok"]):
+		return {"ok": false, "problem": str(route["problem"]), "cost": 0}
+	var path: Array = route["path"] as Array
+	var new_tiles: int = 0
+	var mode_tracks: Dictionary = tracks.get(mode, {}) as Dictionary
+	if float(def.get("track_cost", 0)) > 0.0:
+		for t_v: Variant in path:
+			if not mode_tracks.has(t_v):
+				new_tiles += 1
+	var new_stops: int = 0
+	for s_v: Variant in stops:
+		if not _has_stop(mode, s_v as Vector2i):
+			new_stops += 1
+	var cost: int = new_stops * int(def.get("stop_cost", 0)) + new_tiles * int(def.get("track_cost", 0)) + count * int(def.get("vehicle_cost", 0))
+	return {"ok": true, "problem": "", "cost": cost, "path": path, "legs": route["legs"], "stop_idx": route["stop_idx"], "new_tiles": new_tiles, "length_tiles": path.size()}
+
+
+func _build_line(world: SimWorld, payload: Dictionary) -> bool:
+	var mode: String = str(payload.get("mode", ""))
+	if not world.milestones.is_unlocked(mode):
+		return world._fail_action("Locked: reach the next milestone to unlock %s" % get_def(mode).get("name", mode))
+	var stops: Array = payload.get("stops", []) as Array
+	var vehicles: int = clampi(int(payload.get("vehicles", cfg.get("default_vehicles", 2))), 1, int(cfg.get("max_vehicles", 40)))
+	var info: Dictionary = plan(world, mode, stops, vehicles)
+	if not bool(info["ok"]):
+		return world._fail_action(str(info["problem"]))
+	var cost: int = int(info["cost"])
+	if world.funds < cost:
+		return world._fail_action("Not enough funds (need $%d, have $%d)" % [cost, world.funds])
+	world.funds -= cost
+	var line: Dictionary = _new_line(mode, stops, info, vehicles, str(payload.get("name", "")))
+	lines[int(line["id"])] = line
+	_claim_tracks(mode, info["path"] as Array, 1)
+	_refresh_line(world, line)
+	_changed(world)
+	return true
+
+
+func _set_line(world: SimWorld, payload: Dictionary) -> bool:
+	var id: int = int(payload.get("id", -1))
+	if not lines.has(id):
+		return world._fail_action("No such line")
+	var line: Dictionary = lines[id] as Dictionary
+	var def: Dictionary = get_def(str(line["mode"]))
+	if payload.has("fare"):
+		line["fare"] = clampf(float(payload["fare"]), 0.0, float(cfg.get("max_fare", 2.0)))
+	if payload.has("name"):
+		line["name"] = str(payload["name"]).substr(0, 24)
+	if payload.has("vehicles"):
+		var want: int = clampi(int(payload["vehicles"]), 1, int(cfg.get("max_vehicles", 40)))
+		var delta: int = want - int(line["vehicles"])
+		if delta > 0:
+			var cost: int = delta * int(def.get("vehicle_cost", 0))
+			if world.funds < cost:
+				return world._fail_action("Not enough funds (need $%d, have $%d)" % [cost, world.funds])
+			world.funds -= cost
+		line["vehicles"] = want
+	_refresh_line(world, line)
+	_changed(world)
+	return true
+
+
+func _remove_line(world: SimWorld, payload: Dictionary) -> bool:
+	var id: int = int(payload.get("id", -1))
+	if not lines.has(id):
+		return world._fail_action("No such line")
+	var line: Dictionary = lines[id] as Dictionary
+	_claim_tracks(str(line["mode"]), line["path"] as Array, -1)
+	lines.erase(id)
+	_changed(world)
+	return true
+
+
+## A stop or its road went: lines that lost their stops go too, and bus or tram lines whose road was cut are marked broken.
+func remove_stops_in(world: SimWorld, rect: Rect2i) -> bool:
+	var any: bool = false
+	for id_v: Variant in lines.keys():
+		var line: Dictionary = lines[id_v] as Dictionary
+		var stops: Array = line["stops"] as Array
+		var keep: Array = []
+		for s_v: Variant in stops:
+			if not rect.has_point(s_v as Vector2i):
+				keep.append(s_v)
+		if keep.size() == stops.size():
+			continue
+		any = true
+		_claim_tracks(str(line["mode"]), line["path"] as Array, -1)
+		if keep.size() < int(get_def(str(line["mode"])).get("min_stops", 2)):
+			lines.erase(id_v)
+			continue
+		var info: Dictionary = plan(world, str(line["mode"]), keep, int(line["vehicles"]))
+		if not bool(info["ok"]):
+			lines.erase(id_v)
+			continue
+		line["stops"] = keep
+		line["path"] = info["path"]
+		line["legs"] = info["legs"]
+		line["stop_idx"] = info["stop_idx"]
+		_claim_tracks(str(line["mode"]), line["path"] as Array, 1)
+		_refresh_line(world, line)
+	if any:
+		_changed(world)
+	return any
+
+
+func on_roads_changed(world: SimWorld) -> void:
+	var any: bool = false
+	for line_v: Variant in lines.values():
+		var line: Dictionary = line_v as Dictionary
+		if not bool(get_def(str(line["mode"])).get("on_road", false)):
+			continue
+		var route: Dictionary = _route(world, str(line["mode"]), line["stops"] as Array)
+		var broken: bool = not bool(route["ok"])
+		if broken != bool(line.get("broken", false)):
+			line["broken"] = broken
+			any = true
+		if not broken and (route["path"] as Array) != (line["path"] as Array):
+			_claim_tracks(str(line["mode"]), line["path"] as Array, -1)
+			line["path"] = route["path"]
+			line["legs"] = route["legs"]
+			line["stop_idx"] = route["stop_idx"]
+			_claim_tracks(str(line["mode"]), line["path"] as Array, 1)
+			_refresh_line(world, line)
+			any = true
+	if any:
+		_changed(world)
+
+
+func _changed(world: SimWorld) -> void:
+	_access_cache.clear()
+	_revision += 1
+	world.traffic.dirty = true
+	world.services_changed.emit()
+
+
+# ---------------------------------------------------------------------------------------------------------------- building
+
+func _new_line(mode: String, stops: Array, info: Dictionary, vehicles: int, line_name: String) -> Dictionary:
+	var def: Dictionary = get_def(mode)
+	var id: int = next_line_id
+	next_line_id += 1
+	var label: String = line_name.strip_edges()
+	if label.is_empty():
+		label = "%s %d" % [str(def.get("name", mode)), id]
+	return {
+		"id": id, "mode": mode, "name": label.substr(0, 24), "stops": stops.duplicate(), "path": info["path"], "legs": info["legs"],
+		"stop_idx": info["stop_idx"], "vehicles": vehicles, "fare": float(def.get("fare", 0.2)), "broken": false,
+		"daily_riders": 0.0, "stop_riders": [], "load": 0.0, "round_trip": 10.0, "cum": [], "income": 0, "cost": 0, "month_riders": 0,
+	}
+
+
+func _claim_tracks(mode: String, path: Array, delta: int) -> void:
+	if float(get_def(mode).get("track_cost", 0)) <= 0.0:
+		return
+	var mt: Dictionary = tracks.get(mode, {}) as Dictionary
+	for t_v: Variant in path:
+		var n: int = int(mt.get(t_v, 0)) + delta
+		if n <= 0:
+			mt.erase(t_v)
+		else:
+			mt[t_v] = n
+	tracks[mode] = mt
+
+
+func _has_stop(mode: String, tile: Vector2i) -> bool:
+	for line_v: Variant in lines.values():
+		var line: Dictionary = line_v as Dictionary
+		if str(line["mode"]) == mode and (line["stops"] as Array).has(tile):
+			return true
+	return false
+
+
+func stop_at(tile: Vector2i) -> Array[int]:
+	var out: Array[int] = []
+	for line_v: Variant in lines.values():
+		var line: Dictionary = line_v as Dictionary
+		if (line["stops"] as Array).has(tile):
+			out.append(int(line["id"]))
+	return out
+
+
+func _stop_problem(world: SimWorld, mode: String, tile: Vector2i) -> String:
+	var def: Dictionary = get_def(mode)
+	if tile.x < 0 or tile.y < 0 or tile.x >= world.width or tile.y >= world.height:
+		return "Stop is off the map"
+	var water: bool = world.terrain.is_water_tile(tile.x, tile.y)
+	if bool(def.get("on_road", false)):
+		if not world.road_graph.has_road(tile):
+			return "%s stops go on a road" % str(def.get("name", mode))
+		if world.road_graph.get_level(tile) == RoadGraph.LEVEL_TUNNEL:
+			return "No stops inside a road tunnel"
+		return ""
+	if bool(def.get("over_water", false)):
+		if water:
+			return "A ferry dock goes on the shore, not in the water"
+		for d: Vector2i in RoadGraph.DIRS:
+			var n: Vector2i = tile + d
+			if world.terrain.in_tile_bounds(n.x, n.y) and world.terrain.is_water_tile(n.x, n.y):
+				return ""
+		return "A ferry dock must touch the water"
+	if water:
+		return "Can't build a station on water"
+	if bool(def.get("underground", false)):
+		return ""
+	if world.road_graph.has_road(tile) or world.tile_to_building[tile.y * world.width + tile.x] >= 0:
+		return "The station needs empty land"
+	return ""
+
+
+## Joins the stops with a route. Returns {"ok", "problem", "path", "legs" (minutes per leg), "stop_idx" (where each stop is on the path)}.
+func _route(world: SimWorld, mode: String, stops: Array) -> Dictionary:
+	var def: Dictionary = get_def(mode)
+	var bounds: Rect2i = Rect2i(0, 0, world.width, world.height)
+	var path: Array = []
+	var legs: Array = []
+	var stop_idx: Array = [0]
+	var tile_km: float = world.terrain.tile_size / 1000.0
+	for i: int in range(stops.size() - 1):
+		var a: Vector2i = stops[i] as Vector2i
+		var b: Vector2i = stops[i + 1] as Vector2i
+		var leg_tiles: Array = []
+		var minutes: float = 0.0
+		if bool(def.get("on_road", false)):
+			var res: Dictionary = world.road_graph.find_shortest_path(a, b)
+			if not bool(res["reachable"]):
+				return {"ok": false, "problem": "No road joins these stops", "path": [], "legs": [], "stop_idx": []}
+			leg_tiles = (res["tiles"] as Array).duplicate()
+			var kph: float = float(def.get("speed_kph", 0.0))
+			if kph > 0.0:
+				minutes = float(maxi(1, leg_tiles.size() - 1)) * tile_km / kph * 60.0
+			else:
+				minutes = float(res["minutes"]) * float(def.get("road_factor", 1.15))
+		else:
+			leg_tiles = RoadShapes.free_line(a, b, bounds)
+			var problem: String = _leg_problem(world, def, leg_tiles)
+			if not problem.is_empty():
+				return {"ok": false, "problem": problem, "path": [], "legs": [], "stop_idx": []}
+			minutes = float(maxi(1, leg_tiles.size() - 1)) * tile_km / maxf(5.0, float(def.get("speed_kph", 30.0))) * 60.0
+		minutes = maxf(0.2, minutes)
+		for k: int in range(leg_tiles.size()):
+			if k == 0 and not path.is_empty() and path[path.size() - 1] == leg_tiles[0]:
+				continue
+			path.append(leg_tiles[k])
+		legs.append(minutes)
+		stop_idx.append(path.size() - 1)
+	return {"ok": true, "problem": "", "path": path, "legs": legs, "stop_idx": stop_idx}
+
+
+func _leg_problem(world: SimWorld, def: Dictionary, tiles: Array) -> String:
+	if tiles.size() < 2:
+		return "Stops are too close together"
+	if bool(def.get("over_water", false)):
+		var first_water: int = -1
+		var last_water: int = -1
+		for i: int in range(tiles.size()):
+			var t: Vector2i = tiles[i] as Vector2i
+			if world.terrain.is_water_tile(t.x, t.y):
+				if first_water < 0:
+					first_water = i
+				last_water = i
+		if first_water < 0 or last_water - first_water + 1 < 3:
+			return "A ferry must cross open water"
+		for i: int in range(first_water, last_water + 1):
+			var t2: Vector2i = tiles[i] as Vector2i
+			if not world.terrain.is_water_tile(t2.x, t2.y):
+				return "The ferry route must stay on the water between its docks"
+		return ""
+	for t_v: Variant in tiles:
+		var t3: Vector2i = t_v as Vector2i
+		if world.terrain.is_water_tile(t3.x, t3.y):
+			return "Rails cannot cross water. Build a bridge road, or take the ferry"
+	return ""
+
+
+# ---------------------------------------------------------------------------------------------------------------- commuting
+
+## Where on which lines a person at this tile could get on, within walking distance: [{"line", "stop", "walk"}] with walk in minutes.
+func nearby(world: SimWorld, tile: Vector2i) -> Array:
+	var key: int = tile.y * world.width + tile.x
+	if _access_cache.has(key):
+		return _access_cache[key] as Array
+	var out: Array = []
+	var walk_kph: float = float(cfg.get("walk_kph", 4.8))
+	for line_v: Variant in lines.values():
+		var line: Dictionary = line_v as Dictionary
+		if bool(line.get("broken", false)):
+			continue
+		var radius: float = float(get_def(str(line["mode"])).get("walk_radius", 14))
+		var best: int = -1
+		var best_d: float = INF
+		var stops: Array = line["stops"] as Array
+		for i: int in range(stops.size()):
+			var d: float = Vector2(tile - (stops[i] as Vector2i)).length()
+			if d <= radius and d < best_d:
+				best_d = d
+				best = i
+		if best >= 0:
+			out.append({"line": int(line["id"]), "stop": best, "walk": best_d * world.terrain.tile_size / 1000.0 / walk_kph * 60.0 * 1.3})
+	if _access_cache.size() > 6000:
+		_access_cache.clear()
+	_access_cache[key] = out
+	return out
+
+
+## The best way to make a trip by transit. Returns {} when there is none, else {"line", "from", "to", "minutes", "share"}: the share
+## of travellers choosing to ride rather than drive.
+func consider(world: SimWorld, home: Vector2i, job: Vector2i, car_minutes: float) -> Dictionary:
+	if lines.is_empty():
+		return {}
+	var here: Array = nearby(world, home)
+	if here.is_empty():
+		return {}
+	var there: Array = nearby(world, job)
+	if there.is_empty():
+		return {}
+	var best: Dictionary = {}
+	var best_t: float = INF
+	for a_v: Variant in here:
+		var a: Dictionary = a_v as Dictionary
+		for b_v: Variant in there:
+			var b: Dictionary = b_v as Dictionary
+			if int(a["line"]) != int(b["line"]) or int(a["stop"]) == int(b["stop"]):
+				continue
+			var line: Dictionary = lines[int(a["line"])] as Dictionary
+			var cum: Array = line["cum"] as Array
+			var ride: float = absf(float(cum[int(b["stop"])]) - float(cum[int(a["stop"])]))
+			var t: float = float(a["walk"]) + float(line["round_trip"]) / maxf(1.0, float(line["vehicles"])) * 0.5 + ride + float(b["walk"])
+			t += float(line["fare"]) * float(cfg.get("fare_minutes_per_money", 10.0))
+			if t < best_t:
+				best_t = t
+				best = {"line": int(a["line"]), "from": int(a["stop"]), "to": int(b["stop"]), "minutes": t}
+	if best.is_empty():
+		return {}
+	var car_total: float = car_minutes + float(cfg.get("car_fixed_minutes", 4.0))
+	var share: float = 1.0 / (1.0 + exp((best_t - car_total) / float(cfg.get("choice_scale_minutes", 7.0))))
+	var crowd: float = float((lines[int(best["line"])] as Dictionary)["load"])
+	if crowd > 1.0:
+		share /= crowd
+	best["share"] = share
+	return best
+
+
+## Called by the traffic step for each batch of commuters that ride: trips per day for the whole group.
+func record(line_id: int, from_stop: int, to_stop: int, riders_per_day: float) -> void:
+	if not lines.has(line_id):
+		return
+	if not _acc.has(line_id):
+		var n: int = (lines[line_id]["stops"] as Array).size()
+		var arr: Array = []
+		arr.resize(n)
+		arr.fill(0.0)
+		_acc[line_id] = {"daily": 0.0, "stops": arr}
+	var entry: Dictionary = _acc[line_id] as Dictionary
+	entry["daily"] = float(entry["daily"]) + riders_per_day
+	var stop_arr: Array = entry["stops"] as Array
+	stop_arr[from_stop] = float(stop_arr[from_stop]) + riders_per_day * 0.5
+	stop_arr[to_stop] = float(stop_arr[to_stop]) + riders_per_day * 0.5
+
+
+func trips_per_commuter_day() -> float:
+	return float(cfg.get("trips_per_commute_day", 2)) * (1.0 + float(cfg.get("other_trip_ratio", 0.6)))
+
+
+## Takes the riders gathered in the last traffic step.
+func finish_traffic_step(world: SimWorld) -> void:
+	total_daily_riders = 0.0
+	for line_v: Variant in lines.values():
+		var line: Dictionary = line_v as Dictionary
+		var id: int = int(line["id"])
+		if _acc.has(id):
+			line["daily_riders"] = float((_acc[id] as Dictionary)["daily"])
+			line["stop_riders"] = (_acc[id] as Dictionary)["stops"]
+		else:
+			line["daily_riders"] = 0.0
+			line["stop_riders"] = []
+		total_daily_riders += float(line["daily_riders"])
+		_refresh_line(world, line)
+	_acc.clear()
+
+
+## Journey times along the line, how often a vehicle comes, and how full it gets in the rush hour.
+func _refresh_line(world: SimWorld, line: Dictionary) -> void:
+	var def: Dictionary = get_def(str(line["mode"]))
+	var legs: Array = line["legs"] as Array
+	var dwell: float = float(def.get("dwell_min", 0.5))
+	var cum: Array = [0.0]
+	var total: float = 0.0
+	for i: int in range(legs.size()):
+		total += float(legs[i]) + dwell
+		cum.append(total)
+	line["cum"] = cum
+	line["round_trip"] = maxf(2.0, total * 2.0)
+	var funding: float = world.budget.get_funding("transit") if world.budget.funding.has("transit") else 1.0
+	var vehicles: float = maxf(1.0, float(line["vehicles"]) * funding)
+	var headway: float = float(line["round_trip"]) / vehicles
+	var capacity_per_hour: float = float(def.get("capacity", 40)) * 60.0 / maxf(1.0, headway)
+	var peak: float = float(line["daily_riders"]) * float(cfg.get("peak_share_of_day", 0.14)) * float(cfg.get("peak_direction_share", 0.65))
+	line["load"] = peak / maxf(1.0, capacity_per_hour)
+	line["headway"] = headway
+
+
+# ---------------------------------------------------------------------------------------------------------------- money
+
+func upkeep() -> int:
+	var total: float = 0.0
+	for line_v: Variant in lines.values():
+		var line: Dictionary = line_v as Dictionary
+		var def: Dictionary = get_def(str(line["mode"]))
+		total += float((line["stops"] as Array).size()) * float(def.get("stop_upkeep", 0)) + float(line["vehicles"]) * float(def.get("vehicle_upkeep", 0))
+	for mode_v: Variant in tracks.keys():
+		total += float((tracks[mode_v] as Dictionary).size()) * float(get_def(str(mode_v)).get("track_upkeep", 0))
+	return roundi(total)
+
+
+func line_upkeep(line: Dictionary) -> int:
+	var def: Dictionary = get_def(str(line["mode"]))
+	return roundi(float((line["stops"] as Array).size()) * float(def.get("stop_upkeep", 0)) + float(line["vehicles"]) * float(def.get("vehicle_upkeep", 0)) \
+		+ float((line["path"] as Array).size()) * float(def.get("track_upkeep", 0)))
+
+
+## Fares for the month. Costs are charged through the budget's transit department; this returns the income and keeps each line's books.
+func step_month(world: SimWorld) -> int:
+	var workdays: float = float(cfg.get("workdays_per_month", 22))
+	var income: float = 0.0
+	var cost: int = 0
+	for line_v: Variant in lines.values():
+		var line: Dictionary = line_v as Dictionary
+		var riders: float = float(line["daily_riders"]) * workdays
+		line["month_riders"] = roundi(riders)
+		line["income"] = roundi(riders * float(line["fare"]))
+		line["cost"] = line_upkeep(line)
+		income += float(line["income"])
+		cost += int(line["cost"])
+		# Buses share the road with everyone else, so their trip times follow the traffic.
+		if str(line["mode"]) == "bus" and not bool(line.get("broken", false)):
+			_retime_bus(world, line)
+	last_income = roundi(income)
+	last_cost = cost
+	return last_income
+
+
+func _retime_bus(world: SimWorld, line: Dictionary) -> void:
+	var stops: Array = line["stops"] as Array
+	var legs: Array = []
+	var factor: float = float(get_def("bus").get("road_factor", 1.15))
+	for i: int in range(stops.size() - 1):
+		var res: Dictionary = world.road_graph.find_shortest_path(stops[i] as Vector2i, stops[i + 1] as Vector2i, world.traffic.edge_volumes)
+		if not bool(res["reachable"]):
+			return
+		legs.append(maxf(0.2, float(res["minutes"]) * factor))
+	line["legs"] = legs
+	_refresh_line(world, line)

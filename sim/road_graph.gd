@@ -29,6 +29,8 @@ var adjacency: Dictionary = {} # Vector2i -> Array[int] edge indices
 var _tile_to_edge: Dictionary = {} # Vector2i -> int edge_id (for non-node tiles)
 var _cached_upkeep: int = 0
 var extras: RoadExtras = RoadExtras.new()
+## Rules that widen or narrow the roads scale every road's capacity.
+var capacity_mult: float = 1.0
 
 
 func _init(p_width: int = 256, p_height: int = 256, p_tile_size: float = 8.0, roads_path: String = DEFAULT_ROADS_PATH) -> void:
@@ -538,7 +540,7 @@ func _tile_anchors(tile: Vector2i, edge_volumes: Dictionary, leaving: bool = tru
 func _edge_minutes(edge: Dictionary, volume: float) -> float:
 	var length_km: float = float(edge["length_m"]) / 1000.0
 	var speed_kph: float = maxf(5.0, float(edge["speed_kph"]))
-	var cap: float = maxf(1.0, float(edge["capacity"]))
+	var cap: float = maxf(1.0, float(edge["capacity"]) * capacity_mult)
 	var ratio: float = volume / cap
 	var drive: float = (length_km / speed_kph) * 60.0 * (1.0 + 0.15 * pow(ratio, 4.0))
 	var junction: float = float(edge.get("junction", 0.0))
