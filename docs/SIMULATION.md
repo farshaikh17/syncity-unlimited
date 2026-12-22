@@ -91,3 +91,9 @@ Raw stocks (coal, oil, ore, gas) feed three processing plants, run in tier order
 ### Supply chain over ten years (tools/chain_balance.gd, played city, rich land)
 One coal mine, one ore mine, three oil wells and the three plants, run for ten years: steel 50 a month (the ore mine is the limit), plastics 132, electronics 60. Running cost of the chain $1,720 a month. The city's money kept rising ($853k over the run in a played 25,000-person city), so the chain does not drain it.
 What it showed: stocks reach the 4,000 store limit after 5 to 6 years, and the plants then stop, because finished goods are not sold unless the player sets them to sell (default "off"). A fusion plant takes about 2.4 months of output, a Skyspire section 3, a Holo Plaza 0.6, so materials are never the bottleneck once the chain runs. Deposits are finite: with thin land the mines run dry in about three years and the chain stops with them. Not yet checked: what the chain earns when selling to neighbours.
+
+## Special buildings (landmarks with a job)
+Each is a `data/services.json` entry; its effects are keys summed over the built landmarks with `services.sum_bonus(key)`:
+`attraction` (tourist points, read by the visitor system), `landmark_jobs` (extra jobs: open at the nearest road for commuters, and counted in the homes wish), `demand_c` and `limit_shops` (wish and room for shops and hotels).
+Crown Tower: 2,400 jobs. Sun Pyramid: 45 tourist points, shop and hotel wish +0.10, room for 1,200 more shops. One of each per city.
+Undo gives back the goods a build took from the stock as well as the money. Models: `game/buildinggen/wonder_landmarks.gd` (about 1,000 and 1,500 triangles). Picture tool: `tools/shot_wonders.gd`.

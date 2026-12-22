@@ -219,6 +219,27 @@ func _prepare_jobs(world: SimWorld) -> void:
 					if not arr.has(rt):
 						arr.append(rt)
 
+	# Special buildings employ people too: their jobs are open at the nearest road.
+	for s_v: Variant in world.services.service_buildings.values():
+		var sb: Dictionary = s_v as Dictionary
+		var extra: int = roundi(float(world.services.get_def(str(sb["def_id"])).get("landmark_jobs", 0.0)) + Extensions.extra(sb, "landmark_jobs"))
+		if extra <= 0:
+			continue
+		var srt: Vector2i = world.road_graph.nearest_road_tile(sb["origin"] as Vector2i)
+		if srt.x < 0:
+			continue
+		_st_job_slots[srt] = int(_st_job_slots.get(srt, 0)) + extra
+		if world.road_graph.nodes.has(srt):
+			_st_node_has_jobs[srt] = true
+		else:
+			var seid: int = world.road_graph.get_edge_for_tile(srt)
+			if seid >= 0:
+				if not _st_edge_to_jobs.has(seid):
+					_st_edge_to_jobs[seid] = []
+				var sarr: Array = _st_edge_to_jobs[seid] as Array
+				if not sarr.has(srt):
+					sarr.append(srt)
+
 	_st_homes.sort()
 
 

@@ -117,6 +117,8 @@ const ITEMS: Dictionary = {
 		{"label": "Stadium", "service": "stadium", "text": "Brings visitors to your shops."},
 		{"label": "Observation Tower", "service": "observation_tower", "text": "Seen from everywhere."},
 		{"label": "Opera House", "service": "opera_house", "text": "White sails and famous evenings."},
+		{"label": "Crown Tower", "service": "crown_tower", "text": "A famous skyscraper: thousands of office jobs."},
+		{"label": "Sun Pyramid", "service": "sun_pyramid", "text": "A wonder of the world: tourists, shops and hotels."},
 	],
 	"future": [
 		{"label": "Fusion Plant", "service": "fusion_plant", "text": "The cleanest power there is. Powers a huge city."},
