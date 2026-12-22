@@ -9,6 +9,7 @@ static func run(assert_fn: Callable) -> void:
 	run_numbers(assert_fn)
 	run_supply(assert_fn)
 	run_market(assert_fn)
+	run_air(assert_fn)
 	for seed_v: int in [1, 7]:
 		var region: RegionMap = RegionMap.new()
 		region.generate(seed_v)
@@ -208,3 +209,18 @@ static func run_market(assert_fn: Callable) -> void:
 	w.deposits.sell_mode["oil"] = "all"
 	w.deposits.settle_month(w)
 	assert_fn.call(int(w.deposits.sold_last["coal"]) == 100 and int(w.deposits.sold_last["oil"]) == 0, "Market: it sells no more than the towns next door take (coal %d, oil %d)" % [int(w.deposits.sold_last["coal"]), int(w.deposits.sold_last["oil"])])
+
+
+static func run_air(assert_fn: Callable) -> void:
+	var region: RegionMap = RegionMap.new()
+	region.generate(7)
+	var most: float = 0.0
+	for p: Dictionary in region.plots:
+		most = maxf(most, region.air_drift(int(p["id"])))
+	assert_fn.call(most > 0.0 and most <= 3.0, "Air: towns next door blow some dirty air over (%.2f)" % most)
+	var w: SimWorld = SimWorld.new(9, 128, 128)
+	w.civics.measure(w)
+	var clean: float = w.civics.avg_air
+	w.wide.air_drift = 2.0
+	w.civics.measure(w)
+	assert_fn.call(absf(w.civics.avg_air - clean - 2.0) < 0.001, "Air: the drift is added to the city's own air")

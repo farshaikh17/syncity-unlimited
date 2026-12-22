@@ -291,6 +291,21 @@ func market_capacity(plot_id: int) -> Dictionary:
 	return out if any else {}
 
 
+## Dirty air that drifts in from the plots around: a big town next door adds some, a city of the player's own adds a share of
+## its own air. Added to this city's average air; never more than 3 points.
+func air_drift(plot_id: int) -> float:
+	var total: float = 0.0
+	for nb: Dictionary in neighbours_of(plot_id):
+		var id: int = int(nb["id"])
+		var n: Dictionary = town_numbers(id)
+		var people: float = float(n.get("people", 0))
+		if str(plots[id]["status"]) == "player" and n.has("air"):
+			total += 0.3 * float(n["air"]) + people / 50000.0
+		else:
+			total += people / 25000.0
+	return minf(total, 3.0)
+
+
 func player_cities() -> int:
 	var n: int = 0
 	for p: Dictionary in plots:

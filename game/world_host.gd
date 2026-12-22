@@ -159,6 +159,7 @@ func _apply_region_to_world() -> void:
 	world.wide.region_bonus = region.trade_partners(world.wide.plot_id)
 	world.wide.neighbour_supply = region.supply_by_side(world.wide.plot_id)
 	world.wide.market_capacity = region.market_capacity(world.wide.plot_id)
+	world.wide.air_drift = region.air_drift(world.wide.plot_id)
 	region.apply_ports(world, world.wide.plot_id)
 	world.wide.region_demand = region.resource_demand(world.wide.plot_id)
 	if world.wide.resources.richness.is_empty() and not world.wide.resources.has_layers():
@@ -175,6 +176,7 @@ func _city_stats() -> Dictionary:
 		"power_spare": maxi(0, world.neighbours.real_spare(world, "power_plant")),
 		"water_spare": maxi(0, world.neighbours.real_spare(world, "water_source")),
 		"goods": roundi(float(jobs) * 0.1),
+		"air": world.civics.avg_air,
 	}
 
 
