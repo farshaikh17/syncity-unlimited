@@ -14,6 +14,8 @@ const CITY_NAMES: Array[String] = ["Riverbend", "Oakhaven", "Silverlake", "Maple
 const TIME_LABELS: Array[String] = ["Day and night", "Always morning", "Always noon", "Always sunset", "Always night"]
 const TIME_IDS: Array[String] = ["cycle", "morning", "noon", "sunset", "night"]
 
+## Set by main when the last run never closed.
+var crashed_last_time: bool = false
 var settings: GameSettings
 var _root: Control
 var _shade: ColorRect
@@ -157,6 +159,18 @@ func _build_home_page() -> void:
 	_big_button("Settings", func() -> void: _open("settings"))
 	_big_button("Controls", func() -> void: _open("controls"))
 	_big_button("Quit" if _is_start else "Save and Quit", func() -> void: quit_requested.emit())
+	_add_version_and_crash_note()
+
+
+func _add_version_and_crash_note() -> void:
+	_gap(10)
+	if crashed_last_time:
+		var note: Label = UiTheme.label("The game didn't close properly last time. Your last saved city is safe. A report is in last_crash.txt.", 13, UiTheme.WARN)
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note.custom_minimum_size = Vector2(240, 0)
+		_body.add_child(note)
+		_body.add_child(UiTheme.button("Show the report", CrashLog.open_folder))
+	_body.add_child(UiTheme.label("Version " + CrashLog.version(), 12, UiTheme.MUTED))
 
 
 func _build_new_page() -> void:
@@ -251,6 +265,7 @@ func _build_settings_page() -> void:
 	_slider("Effects", settings.effects_volume, func(v: float) -> void: settings.effects_volume = v)
 	_check("Full screen", settings.fullscreen, func(on: bool) -> void: settings.fullscreen = on)
 	_check("Show the guide in new cities", settings.show_guide, func(on: bool) -> void: settings.show_guide = on)
+	_body.add_child(UiTheme.button("Open the folder with saved cities and logs", CrashLog.open_folder))
 	_body = page_body
 	_gap(6)
 	_big_button("Back", func() -> void: _open("home"))

@@ -3,6 +3,8 @@ extends RefCounted
 ## Power and water network flood-fill connectivity and distance-ordered capacity allocation (§9).
 
 const DEFAULT_PATH: String = "res://data/utilities.json"
+## A plant or tower this many tiles or fewer from a road connects to it by itself.
+const HOOKUP_TILES: int = 3
 
 var width: int
 var height: int
@@ -295,6 +297,11 @@ func _find_reach(world: SimWorld, source_kind: String, conduit: GridLayer) -> Pa
 		for y: int in range(origin.y, origin.y + sz.y):
 			for x: int in range(origin.x, origin.x + sz.x):
 				gates.append(y * width + x)
+		var near: Rect2i = Rect2i(origin, sz).grow(HOOKUP_TILES).intersection(Rect2i(0, 0, width, height))
+		for y: int in range(near.position.y, near.end.y):
+			for x: int in range(near.position.x, near.end.x):
+				if road_b[y * width + x] != 0:
+					gates.append(y * width + x)
 	for idx: int in gates:
 		if dist[idx] < 0:
 			dist[idx] = 0

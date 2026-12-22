@@ -49,7 +49,7 @@ void fragment() {
 	vec3 em = vec3(0.0);
 
 	float n_fine = noise2(uv_m * 3.2 + b_seed * 17.0);
-	float n_stain = noise2(vec2(uv_m.x * 0.7, uv_m.y * 0.25) + b_seed * 29.0);
+	float n_stain = abandoned_mode > 0.5 ? noise2(vec2(uv_m.x * 0.7, uv_m.y * 0.25) + b_seed * 29.0) : 0.5;
 	float is_wall = 1.0 - smoothstep(0.28, 0.48, abs(v_world_norm.y));
 
 	if (kind < 0.10) {

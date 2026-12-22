@@ -147,6 +147,20 @@ static func _build(world: SimWorld, line: Array[Vector2i], road_type: String, op
 	return true
 
 
+## Lays the small streets of a new zone in one go, so the city is refreshed once and not for every row.
+static func place_zone_streets(world: SimWorld, lines: Array[Array]) -> void:
+	var changed: Array[Vector2i] = []
+	for line: Array in lines:
+		var tiles: Array[Vector2i] = []
+		tiles.assign(line)
+		var res: Dictionary = world.road_graph.place_tiles(tiles, ZoneStreets.STREET, world.terrain)
+		if bool(res.get("valid", false)):
+			world.funds -= int(res.get("cost", 0))
+			changed.append_array(res["changed"] as Array[Vector2i])
+	if not changed.is_empty():
+		_after(changed, world)
+
+
 static func _after(changed: Array[Vector2i], world: SimWorld) -> void:
 	for t: Vector2i in changed:
 		if int(world.zone_layer.get_value(t.x, t.y)) != Zones.Type.NONE:
