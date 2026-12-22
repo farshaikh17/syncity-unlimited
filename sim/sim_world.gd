@@ -7,6 +7,7 @@ signal month_passed(month: int, tick: int)
 signal building_added(building_id: int)
 signal building_removed(building_id: int)
 signal road_tiles_changed(tiles: Array[Vector2i])
+signal zones_changed(rect: Rect2i)
 
 var width: int
 var height: int
@@ -20,6 +21,7 @@ var tuning: Dictionary = {}
 var command_bus: CommandBus = CommandBus.new()
 var terrain: TerrainMap
 var road_graph: RoadGraph
+var lot_subdivider: LotSubdivider
 
 var zone_layer: GridLayer
 var land_value_layer: GridLayer
@@ -52,6 +54,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	terrain = TerrainMap.new(width, height, tile_size, chunk_size, sea_level)
 	terrain.generate_from_seed(p_seed, terrain_cfg)
 	road_graph = RoadGraph.new(width, height, tile_size)
+	lot_subdivider = LotSubdivider.new(width, height)
 
 	zone_layer = GridLayer.new(width, height, GridLayer.DataType.BYTE, float(Zones.Type.NONE))
 	land_value_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, float(lv_cfg.get("base", 64.0)))
@@ -95,6 +98,7 @@ func state_hash() -> String:
 		ctx.update(layer.to_bytes())
 	ctx.update(terrain.to_bytes())
 	ctx.update(road_graph.tile_layer.to_bytes())
+	ctx.update(lot_subdivider.to_bytes())
 	return ctx.finish().hex_encode()
 
 
@@ -118,6 +122,11 @@ func _handle_place_road(payload: Dictionary) -> bool:
 	if changed.is_empty():
 		return false
 	funds -= int(res.get("cost", 0))
+	for t: Vector2i in changed:
+		if int(zone_layer.get_value(t.x, t.y)) != Zones.Type.NONE:
+			zone_layer.set_value(t.x, t.y, float(Zones.Type.NONE))
+	var road_rect: Rect2i = TilePicking.rect_between(changed[0], changed[changed.size() - 1], Rect2i(0, 0, width, height))
+	_refresh_lots_in_rect(road_rect)
 	road_tiles_changed.emit(changed)
 	return true
 
@@ -127,7 +136,11 @@ func _handle_zone_area(payload: Dictionary) -> bool:
 	var zone_type: int = int(payload.get("zone_type", Zones.Type.NONE))
 	if not Zones.is_valid(zone_type) or rect.size.x <= 0 or rect.size.y <= 0:
 		return false
-	return _paint_zone_rect(rect, zone_type)
+	var ok: bool = _paint_zone_rect(rect, zone_type)
+	if ok:
+		_refresh_lots_in_rect(rect)
+		zones_changed.emit(rect)
+	return ok
 
 
 func _handle_bulldoze(payload: Dictionary) -> bool:
@@ -136,9 +149,19 @@ func _handle_bulldoze(payload: Dictionary) -> bool:
 		return false
 	var zoned_ok: bool = _paint_zone_rect(rect, Zones.Type.NONE)
 	var removed_roads: Array[Vector2i] = road_graph.remove_rect(rect)
+	if zoned_ok or not removed_roads.is_empty():
+		_refresh_lots_in_rect(rect)
+	if zoned_ok:
+		zones_changed.emit(rect)
 	if not removed_roads.is_empty():
 		road_tiles_changed.emit(removed_roads)
 	return zoned_ok or not removed_roads.is_empty()
+
+
+func _refresh_lots_in_rect(rect: Rect2i) -> void:
+	var removed_bids: Array[int] = lot_subdivider.update_region(rect, zone_layer, road_graph, terrain)
+	for bid: int in removed_bids:
+		building_removed.emit(bid)
 
 
 func _paint_zone_rect(rect: Rect2i, zone_type: int) -> bool:
@@ -146,7 +169,13 @@ func _paint_zone_rect(rect: Rect2i, zone_type: int) -> bool:
 	var clipped: Rect2i = rect.intersection(map_bounds)
 	if not clipped.has_area():
 		return false
+	var changed_any: bool = false
 	for y: int in range(clipped.position.y, clipped.end.y):
 		for x: int in range(clipped.position.x, clipped.end.x):
-			zone_layer.set_value(x, y, float(zone_type))
-	return true
+			if zone_type != Zones.Type.NONE:
+				if terrain.is_water_tile(x, y) or road_graph.has_road(Vector2i(x, y)):
+					continue
+			if int(zone_layer.get_value(x, y)) != zone_type:
+				zone_layer.set_value(x, y, float(zone_type))
+				changed_any = true
+	return changed_any

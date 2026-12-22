@@ -22,8 +22,8 @@ func _build_ui() -> void:
 	panel.anchor_right = 0.5
 	panel.anchor_top = 1.0
 	panel.anchor_bottom = 1.0
-	panel.offset_left = -330
-	panel.offset_right = 330
+	panel.offset_left = -430
+	panel.offset_right = 430
 	panel.offset_top = -54
 	panel.offset_bottom = -10
 	add_child(panel)
@@ -36,8 +36,22 @@ func _build_ui() -> void:
 	_add_road_button("Street", "street")
 	_add_road_button("Road", "road")
 	_add_road_button("Avenue", "avenue")
-	_add_tool_button("Zone (3)", ToolState.Mode.ZONE)
+	_add_zone_button("R-Low", Zones.Type.RESIDENTIAL_LOW)
+	_add_zone_button("R-High", Zones.Type.RESIDENTIAL_HIGH)
+	_add_zone_button("C-Low", Zones.Type.COMMERCIAL_LOW)
+	_add_zone_button("I-Low", Zones.Type.INDUSTRIAL_LOW)
 	_add_tool_button("Bulldoze (4)", ToolState.Mode.BULLDOZE)
+
+
+func _add_zone_button(label_text: String, z_type: int) -> void:
+	var btn: Button = Button.new()
+	btn.text = label_text
+	btn.pressed.connect(func() -> void:
+		if _tool_controller != null:
+			_tool_controller.tool_state.zone_type = z_type
+			_tool_controller.tool_state.set_mode(ToolState.Mode.ZONE)
+	)
+	_bar.add_child(btn)
 
 
 func _add_road_button(label_text: String, r_type: String) -> void:

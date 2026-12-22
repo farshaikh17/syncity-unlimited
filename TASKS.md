@@ -21,3 +21,7 @@ Acceptance: tests for rect-to-tile list.
 ## T-005 Grid roads (in-review, owner: AG)
 Goal: street/road/avenue placement, auto intersections, per-chunk meshes, RoadGraph.
 Acceptance: graph tests (T-junction, cross, removal splits edge).
+
+## T-006 Zoning (in-review, owner: AG)
+Goal: paint R/C/I x low/med/high near roads, subdivide 1x1..4x4 lots on road frontage.
+Acceptance: zoning tests, lots always touch a road.
