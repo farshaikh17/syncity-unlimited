@@ -29,6 +29,7 @@ func _init() -> void:
 	TestSaveLoad.run(_assert_true)
 	TestDayNight.run(_assert_true)
 	TestSettingsMenu.run(_assert_true)
+	TestPerformance.run(_assert_true)
 
 	if _failures > 0:
 		printerr("FAILED: %d test(s) failed." % _failures)

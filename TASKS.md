@@ -81,3 +81,7 @@ Acceptance: day/night lighting, SSAO, and toggle tests.
 ## T-020 Settings + main menu (in-review, owner: AG)
 Goal: new city (seed, map size), load, graphics quality presets, key bindings list.
 Acceptance: settings preset/persistence and custom city tests.
+
+## T-021 Performance pass (in-review, owner: AG)
+Goal: time-slice monthly pass and 50k-pop 256x256 12-month benchmark.
+Acceptance: < 50 ms/tick average at 50k pop.

@@ -44,7 +44,7 @@ static func step_month(world: SimWorld) -> void:
 			var tv: float = traf[row_off + x]
 			if tv > 0.0:
 				var cidx: int = cy * cw + (x / 4)
-				cf[cidx] = minf(255.0, cf[cidx] + tv * 0.05)
+				cf[cidx] = minf(255.0, cf[cidx] + tv * 0.008)
 
 	coarse.blend_diffuse(0.45, decay)
 

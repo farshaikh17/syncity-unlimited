@@ -59,6 +59,23 @@ func recompute(buildings: Dictionary, tuning: Dictionary, has_highway_conn: bool
 		elif cat == Zones.Category.INDUSTRIAL:
 			jobs_i += int(b.get("jobs", 0))
 
+	_recompute_from_totals(tuning, has_highway_conn)
+
+
+func apply_building_delta(cat: int, tier: int, res_delta: int, job_delta: int, tuning: Dictionary, has_highway_conn: bool = false) -> void:
+	var t_clamped: int = clampi(tier, 1, 3)
+	if cat == Zones.Category.RESIDENTIAL:
+		pop_total += res_delta
+		pop_by_tier[t_clamped - 1] += res_delta
+	elif cat == Zones.Category.COMMERCIAL:
+		jobs_c += job_delta
+	elif cat == Zones.Category.INDUSTRIAL:
+		jobs_i += job_delta
+	_recompute_from_totals(tuning, has_highway_conn)
+
+
+func _recompute_from_totals(tuning: Dictionary, has_highway_conn: bool = false) -> void:
+
 	var d_cfg: Dictionary = tuning.get("demand", {}) as Dictionary
 	var r_job_ratio: float = float(d_cfg.get("residential_job_ratio", 1.1))
 	var r_base_growth: float = float(d_cfg.get("residential_base_growth", 200.0))

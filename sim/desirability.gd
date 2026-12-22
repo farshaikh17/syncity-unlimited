@@ -6,7 +6,7 @@ extends RefCounted
 static func step_month(world: SimWorld) -> void:
 	var d_cfg: Dictionary = world.tuning.get("desirability", {}) as Dictionary
 	var off_r: float = float(d_cfg.get("base_offset_r", 40.0))
-	var off_c: float = float(d_cfg.get("base_offset_c", 40.0))
+	var off_c: float = float(d_cfg.get("base_offset_c", 45.0))
 
 	var lv: PackedFloat32Array = world.land_value_layer.raw_floats()
 	var pol: PackedFloat32Array = world.pollution_air_layer.raw_floats()
