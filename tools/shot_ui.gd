@@ -73,6 +73,8 @@ func _go() -> void:
 		main.call("set_ui_hidden", true)
 	elif page == "settings":
 		menu._open("settings")
+	elif page == "controls":
+		menu._open("controls")
 	for i: int in range(20):
 		await process_frame
 	vp.get_texture().get_image().save_png(out)
