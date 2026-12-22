@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Top HUD bar showing funds, population, date, simulation speed, and R/C/I demand bars.
 
 signal speed_selected(speed_level: int)
+signal budget_toggled()
 
 var _sim_world: SimWorld
 var _funds_label: Label
@@ -77,6 +78,11 @@ func _build_ui() -> void:
 		)
 		hbox.add_child(btn)
 		_speed_buttons.append(btn)
+
+	var budget_btn: Button = Button.new()
+	budget_btn.text = "Budget"
+	budget_btn.pressed.connect(func() -> void: budget_toggled.emit())
+	hbox.add_child(budget_btn)
 
 
 func _make_demand_bar(parent: HBoxContainer, title: String, tint: Color) -> ProgressBar:

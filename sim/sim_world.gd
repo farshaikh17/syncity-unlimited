@@ -26,6 +26,7 @@ var lot_subdivider: LotSubdivider
 var building_registry: BuildingRegistry
 var demand_model: DemandModel
 var utilities: UtilitiesSystem
+var budget: BudgetSystem
 var buildings: Dictionary = {} # int building_id -> Dictionary
 var tile_to_building: PackedInt32Array = PackedInt32Array()
 var _next_building_id: int = 1
@@ -68,6 +69,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	tile_to_building.resize(width * height)
 	tile_to_building.fill(-1)
 	demand_model = DemandModel.new(float(econ_cfg.get("default_tax_rate", 9)))
+	budget = BudgetSystem.new()
 	demand_model.recompute(buildings, tuning)
 
 	zone_layer = GridLayer.new(width, height, GridLayer.DataType.BYTE, float(Zones.Type.NONE))
@@ -83,6 +85,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.ZONE_AREA, _handle_zone_area)
 	command_bus.register_handler(CommandBus.CommandType.BULLDOZE, _handle_bulldoze)
 	command_bus.register_handler(CommandBus.CommandType.PLACE_SERVICE, _handle_place_service)
+	command_bus.register_handler(CommandBus.CommandType.SET_TAX, _handle_set_tax)
 
 
 func tick(steps: int = 1) -> void:
@@ -120,6 +123,8 @@ func state_hash() -> String:
 	ctx.update(utilities.water_pipes.to_bytes())
 	ctx.update(utilities.power_layer.to_bytes())
 	ctx.update(utilities.water_layer.to_bytes())
+	ctx.update(var_to_bytes(demand_model.tax_rates))
+	ctx.update(PackedInt64Array([budget.last_net, budget.months_in_bankruptcy]).to_byte_array())
 	return ctx.finish().hex_encode()
 
 
@@ -131,8 +136,24 @@ func lot_has_water(origin: Vector2i) -> bool:
 	return int(utilities.water_layer.get_value(origin.x, origin.y)) == 1
 
 
+func get_service_upkeep() -> int:
+	return 0
+
+
 func _step_monthly() -> void:
 	GrowthSystem.step_month(self)
+	budget.step_month(self)
+
+
+func _handle_set_tax(payload: Dictionary) -> bool:
+	var cat: int = int(payload.get("zone_cat", Zones.Category.NONE))
+	var tier: int = int(payload.get("tier", 1))
+	var pct: float = float(payload.get("pct", 9.0))
+	if cat < Zones.Category.RESIDENTIAL or cat > Zones.Category.INDUSTRIAL or tier < 1 or tier > 3:
+		return false
+	demand_model.set_tax_rate(cat, tier, pct)
+	demand_model.recompute(buildings, tuning)
+	return true
 
 
 func _handle_place_road(payload: Dictionary) -> bool:

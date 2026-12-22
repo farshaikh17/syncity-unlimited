@@ -75,6 +75,7 @@
   "economy": {
     "starting_funds": 50000,
     "default_tax_rate": 9,
+    "tier_rates": [3.0, 4.5, 7.0],
     "bankruptcy_limit": -100000,
     "bankruptcy_months": 12
   },

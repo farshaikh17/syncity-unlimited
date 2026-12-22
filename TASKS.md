@@ -37,3 +37,7 @@ Acceptance: fixed map tests (R stops without jobs; I restores R demand).
 ## T-009 Power and water (in-review, owner: AG)
 Goal: power plants, power lines, water towers/pumps, pipes, underground toggle, §9 flood-fill + capacity.
 Acceptance: tests for connected, disconnected, and over-capacity farthest-drops-first.
+
+## T-010 Budget + taxes (in-review, owner: AG)
+Goal: monthly budget (§11), tax sliders per zone & tier, budget panel.
+Acceptance: budget tests with known buildings.
