@@ -3,8 +3,11 @@ extends Node3D
 ## Shows P6-3: rain and snow around the camera, fog, grey skies, lightning, wet and snowy ground and autumn leaves.
 ## The simulation (WeatherSystem) decides; this only reads it.
 
-const RAIN_AMOUNT: int = 1400
-const SNOW_AMOUNT: int = 900
+const RAIN_AMOUNT: int = 4500
+const SNOW_AMOUNT: int = 3000
+## Rain and snow are drawn out to this zoom; further out the grey haze says it.
+const PRECIP_MAX_ZOOM: float = 900.0
+const PRECIP_MAX_HALF: float = 1170.0
 const ROOF_HEIGHT: float = 40.0
 
 var world: SimWorld
@@ -15,6 +18,8 @@ var enabled: bool = true
 var particle_quality: int = 2
 
 var _rain: GPUParticles3D
+var _last_mpp: float = 0.6
+var _last_half: float = 70.0
 var _snow: GPUParticles3D
 var _flash: ColorRect
 var _wet: float = 0.0
@@ -68,6 +73,8 @@ func _make_rain() -> GPUParticles3D:
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.albedo_color = Color(0.82, 0.88, 1.0, 0.55)
+	# The camera stands far away behind a narrow lens; the scene's fog would swallow every drop that is not right in front of it.
+	mat.disable_fog = true
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mesh.material = mat
 	p.draw_pass_1 = mesh
@@ -99,6 +106,7 @@ func _make_snow() -> GPUParticles3D:
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	mat.albedo_color = Color(1.0, 1.0, 1.0, 0.85)
+	mat.disable_fog = true
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mesh.material = mat
 	p.draw_pass_1 = mesh
@@ -143,13 +151,29 @@ func _update_particles(w: WeatherSystem) -> void:
 		return
 	var precip: float = w.precipitation() if enabled else 0.0
 	# From high above, single drops are useless; the grey haze says "rain" there.
-	var near: bool = camera_rig._zoom_distance < 650.0 and particle_quality > 0
+	var near: bool = camera_rig._zoom_distance < PRECIP_MAX_ZOOM and particle_quality > 0
 	var rain_on: bool = precip > 0.0 and w.state != WeatherSystem.State.SNOW and near
 	var snow_on: bool = precip > 0.0 and w.state == WeatherSystem.State.SNOW and near
 	_rain.emitting = rain_on
 	_snow.emitting = snow_on
-	_rain.amount_ratio = clampf(precip, 0.1, 1.0) * (1.0 if particle_quality >= 2 else 0.5)
-	_snow.amount_ratio = clampf(precip, 0.1, 1.0) * (1.0 if particle_quality >= 2 else 0.5)
+	# The box follows what the camera sees (the narrow lens shows a wide piece of ground); the box is about twice what is on screen at every zoom,
+	# so the same number of drops looks equally thick at every zoom.
+	var half: float = clampf(camera_rig._zoom_distance * 1.3, 70.0, PRECIP_MAX_HALF)
+	var quality: float = 1.0 if particle_quality >= 2 else 0.5
+	_rain.amount_ratio = clampf(clampf(precip, 0.1, 1.0) * 0.8 * quality, 0.05, 1.0)
+	_snow.amount_ratio = clampf(clampf(precip, 0.1, 1.0) * 0.8 * quality, 0.05, 1.0)
+	if absf(half - _last_half) > 0.04 * _last_half:
+		_last_half = half
+		for part: GPUParticles3D in [_rain, _snow]:
+			(part.process_material as ParticleProcessMaterial).emission_box_extents = Vector3(half, 1.0, half)
+			part.visibility_aabb = AABB(Vector3(-half - 50.0, -60, -half - 50.0), Vector3(half * 2.0 + 100.0, 120, half * 2.0 + 100.0))
+	# A drop that is a fraction of a pixel wide vanishes; keep drops and flakes about a pixel and a half wide however far out we are.
+	if near and precip > 0.0:
+		var mpp: float = camera_rig._zoom_distance * 2.0 * tan(deg_to_rad(CameraRig.WIDE_FOV * 0.5)) / maxf(1.0, get_viewport().get_visible_rect().size.y)
+		if absf(mpp - _last_mpp) > 0.05 * _last_mpp:
+			_last_mpp = mpp
+			(_rain.draw_pass_1 as BoxMesh).size = Vector3(clampf(mpp * 1.1, 0.1, 0.9), 3.6 + mpp * 9.0, clampf(mpp * 1.1, 0.1, 0.9))
+			(_snow.draw_pass_1 as QuadMesh).size = Vector2.ONE * clampf(mpp * 2.0, 0.22, 1.4)
 	var centre: Vector3 = camera_rig.global_position
 	var spot: Vector3 = Vector3(centre.x, centre.y + ROOF_HEIGHT, centre.z)
 	_rain.global_position = spot

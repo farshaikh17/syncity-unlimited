@@ -4,7 +4,22 @@ extends RefCounted
 
 
 static func run(assert_fn: Callable) -> void:
+	_traffic_is_not_starved(assert_fn)
 	_measure_year(build_big_city(), assert_fn)
+
+
+## In a city where something changes the power needs every day, the month's traffic still gets done.
+static func _traffic_is_not_starved(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(7, 48, 48)
+	world.terrain.heights.fill(2.0)
+	world.command_bus.place_road(Vector2i(4, 10), Vector2i(40, 10), "road")
+	world.command_bus.zone_area(Rect2i(4, 11, 20, 2), Zones.Type.RESIDENTIAL_LOW)
+	world.tick(30)
+	world.traffic.dirty = true
+	for d: int in range(30):
+		world.utilities.dirty = true
+		world.tick(1)
+	assert_fn.call(not world.traffic.dirty and not world.traffic.is_stepping(), "Traffic: a month with new power needs every day still works out its traffic")
 
 
 static func build_big_city() -> SimWorld:
@@ -109,12 +124,18 @@ static func _measure_year(world: SimWorld, assert_fn: Callable) -> void:
 	var worst_tick_idx: int = 0
 	# One slow day can be the computer's own doing, so the year is measured in three parts and the middle result counts.
 	var worst_of_part: Array[float] = [0.0, 0.0, 0.0]
+	# The game does one share of a day per picture (SimWorld.DAY_PARTS shares), so the longest share is what a player feels.
+	var worst_share: Array[float] = [0.0, 0.0, 0.0]
 	var total_t0: int = Time.get_ticks_usec()
 	for m: int in range(12):
 		var m_t0: int = Time.get_ticks_usec()
 		for d: int in range(30):
 			var t_t0: int = Time.get_ticks_usec()
-			world.tick(1)
+			var day_over: bool = false
+			while not day_over:
+				var s_t0: int = Time.get_ticks_usec()
+				day_over = world.advance_part()
+				worst_share[m / 4] = maxf(worst_share[m / 4], float(Time.get_ticks_usec() - s_t0) / 1000.0)
 			var t_ms: float = float(Time.get_ticks_usec() - t_t0) / 1000.0
 			worst_of_part[m / 4] = maxf(worst_of_part[m / 4], t_ms)
 			if t_ms > max_tick_ms:
@@ -130,5 +151,7 @@ static func _measure_year(world: SimWorld, assert_fn: Callable) -> void:
 	])
 	assert_fn.call(world.demand_model.pop_total >= 50000, "Benchmark city sustains >= 50,000 pop across 12 months (%d)" % world.demand_model.pop_total)
 	assert_fn.call(avg_tick_ms < 50.0, "50k pop 12-month benchmark averages < 50 ms/tick (%.2f ms)" % avg_tick_ms)
+	worst_share.sort()
+	assert_fn.call(worst_share[1] < 33.0, "50k pop benchmark: the longest work between two pictures stays under 33 ms in the middle of three measurements (%.2f ms; longest of all %.2f ms)" % [worst_share[1], worst_share[2]])
 	worst_of_part.sort()
-	assert_fn.call(worst_of_part[1] < 33.0, "50k pop benchmark: the slowest day stays under 33 ms in the middle of three measurements (%.2f ms; slowest of all %.2f ms at t=%d)" % [worst_of_part[1], max_tick_ms, worst_tick_idx])
+	assert_fn.call(worst_of_part[1] < 50.0, "50k pop benchmark: the slowest whole day stays under 50 ms, well within the 125 ms a day has at the fastest speed (%.2f ms; slowest of all %.2f ms at t=%d)" % [worst_of_part[1], max_tick_ms, worst_tick_idx])

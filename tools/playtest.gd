@@ -1,5 +1,5 @@
 extends SceneTree
-## Plays 10 years (or YEARS=30) the way a careful new player would (only player commands, default money and locked milestones) and
+## Plays 10 years (or YEARS=30, and another city with SEED=7) the way a careful new player would (only player commands, default money and locked milestones) and
 ## prints a yearly table. Run: godot --headless --path . --script res://tools/playtest.gd [-- <path to save the city to>]
 ## The player follows the hints of the game: it adds what is missing, answers what holds growth back, and spends what it earns.
 
@@ -30,7 +30,7 @@ var _civic_free: Array[Vector2i] = [] # empty 5x4 sites in blocks kept for publi
 
 func _init() -> void:
 	var years: int = maxi(1, int(OS.get_environment("YEARS"))) if OS.has_environment("YEARS") else 10
-	world = SimWorld.new(42, 256, 256)
+	world = SimWorld.new(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 42, 256, 256)
 	world.terrain.heights.fill(2.0)
 	print("| Year | Pop | Jobs | R C I bars | Funds | Net/mo | Power | Water | Abandoned | Milestone | Unemployed, problems |")
 	print("|---:|---:|---:|---|---:|---:|---|---|---:|---|---|")

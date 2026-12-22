@@ -9,6 +9,8 @@ var unemployed_workers: int = 0
 var dirty: bool = true
 var _slice_active: bool = false
 var _slice_keys: Array[int] = []
+var _st_homes: Array[int] = [] # homes with people, only while a month's traffic is being prepared
+var _prep_stage: int = 0 # 0 when nothing is being prepared; always 0 between days
 var _slice_idx: int = 0
 var _slice_per_tick: int = 24
 var _st_job_slots: Dictionary = {}
@@ -33,7 +35,7 @@ const MAX_DELIVERY_ROUTES: int = 8
 const MIN_ERRAND_ROUTES: int = 3
 const MAX_ERRAND_ROUTES: int = 16
 const HOMES_PER_ERRAND_ROUTE: int = 25 # more homes, more routes, so one street never carries the shopping of the whole city
-const MAX_ROUTES_PER_CHUNK: int = 2
+const MAX_ROUTES_PER_DAY: int = 2
 var _car_share: float = 1.0
 var _transit_on: bool = false
 
@@ -46,24 +48,45 @@ func begin_step_if_dirty(world: SimWorld) -> bool:
 	if _slice_active or not dirty:
 		return false
 	dirty = false
-	_prepare_step_state(world)
-	if _units() == 0:
-		_finish_step_state(world)
-		return true
-	_slice_active = true
+	_prepare_jobs(world)
+	_prep_stage = 1
 	return true
 
 
-func step_chunk(world: SimWorld) -> bool:
+func is_preparing() -> bool:
+	return _prep_stage > 0
+
+
+## Getting a month's traffic ready is spread over the four parts of one day. This does the next part.
+func prepare_next(world: SimWorld) -> void:
+	match _prep_stage:
+		1:
+			_prepare_deliveries(world)
+			_prep_stage = 2
+		2:
+			_prepare_errands(world)
+			_prep_stage = 3
+		3:
+			_prepare_commuters(world)
+			_prep_stage = 0
+			if _units() == 0:
+				_finish_step_state(world)
+			else:
+				_slice_active = true
+
+
+## One share of a day's traffic work, `parts` shares to a day. Returns true when the whole month's traffic is done.
+func step_chunk(world: SimWorld, parts: int = 1, part: int = 0) -> bool:
 	if not _slice_active:
 		return false
 	_world = world # a loaded city comes back without it
-	var end_i: int = mini(_slice_idx + _slice_per_tick, _units())
+	var end_i: int = mini(_slice_idx + ceili(float(_slice_per_tick) / float(parts)), _units())
 	var routed: int = 0
+	var max_routes: int = MAX_ROUTES_PER_DAY / parts + (1 if part < MAX_ROUTES_PER_DAY % parts else 0)
 	while _slice_idx < end_i:
 		# Each delivery or errand is a whole route search, so only a few are done in one go.
 		if _slice_idx >= _slice_keys.size():
-			if routed >= MAX_ROUTES_PER_CHUNK:
+			if routed >= max_routes:
 				break
 			routed += 1
 		_process_unit(_slice_idx, world.road_graph)
@@ -134,6 +157,15 @@ func _process_delivery(job: Dictionary, rg: RoadGraph) -> void:
 
 
 func _prepare_step_state(world: SimWorld) -> void:
+	_prepare_jobs(world)
+	_prepare_deliveries(world)
+	_prepare_errands(world)
+	_prepare_commuters(world)
+
+
+## Clears last month's work and finds every open job and every home.
+func _prepare_jobs(world: SimWorld) -> void:
+	_st_homes.clear()
 	_st_edge_volumes.clear()
 	_st_node_volumes.clear()
 	world.road_graph.node_volumes = _st_node_volumes
@@ -160,18 +192,14 @@ func _prepare_step_state(world: SimWorld) -> void:
 		return
 
 	var t_cfg: Dictionary = world.tuning.get("traffic", {}) as Dictionary
-	var d_cfg: Dictionary = world.tuning.get("demand", {}) as Dictionary
 	_st_max_min = float(t_cfg.get("max_commute_minutes", 60.0))
-	var workers_ratio: float = float(d_cfg.get("workers_per_resident", 1.0))
-
-	var res_ids: Array[int] = []
 	for bid_v: Variant in world.buildings.keys():
 		var bid: int = int(bid_v)
 		var b: Dictionary = world.buildings[bid] as Dictionary
 		if bool(b.get("abandoned", false)):
 			continue
 		if int(b["zone_cat"]) == Zones.Category.RESIDENTIAL:
-			res_ids.append(bid)
+			_st_homes.append(bid)
 		else:
 			var jobs: int = int(b.get("jobs", 0))
 			if jobs <= 0:
@@ -191,17 +219,34 @@ func _prepare_step_state(world: SimWorld) -> void:
 					if not arr.has(rt):
 						arr.append(rt)
 
-	res_ids.sort()
+	_st_homes.sort()
+
+
+func _prepare_deliveries(world: SimWorld) -> void:
+	if world.road_graph.road_tiles.is_empty() or world.buildings.is_empty():
+		return
 	if not world.road_graph.extras.no_trucks.is_empty():
 		for eid: int in range(world.road_graph.edges.size()):
 			var etiles: Array[Vector2i] = world.road_graph.edges[eid]["tiles"] as Array[Vector2i]
 			if world.road_graph.extras.no_trucks.has(etiles[etiles.size() / 2]):
 				_banned_edges[eid] = 1.0e6
-	_plan_deliveries(world, float(t_cfg.get("trucks_per_job", 0.15)))
+	_plan_deliveries(world, float((world.tuning.get("traffic", {}) as Dictionary).get("trucks_per_job", 0.15)))
+
+
+func _prepare_errands(world: SimWorld) -> void:
+	if world.road_graph.road_tiles.is_empty() or world.buildings.is_empty():
+		return
+	var t_cfg: Dictionary = world.tuning.get("traffic", {}) as Dictionary
 	_plan_errands(world, float(t_cfg.get("shop_trips_per_person", 0.3)), float(t_cfg.get("school_trips_per_person", 0.15)))
 
+
+## Groups the workers of all homes by street, one search for work per group.
+func _prepare_commuters(world: SimWorld) -> void:
+	if world.road_graph.road_tiles.is_empty() or world.buildings.is_empty():
+		return
+	var workers_ratio: float = float((world.tuning.get("demand", {}) as Dictionary).get("workers_per_resident", 1.0))
 	var rg: RoadGraph = world.road_graph
-	for bid: int in res_ids:
+	for bid: int in _st_homes:
 		var b: Dictionary = world.buildings[bid] as Dictionary
 		var workers: int = roundi(float(b.get("residents", 0)) * workers_ratio)
 		if workers <= 0:

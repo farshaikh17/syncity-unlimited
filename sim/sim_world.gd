@@ -335,11 +335,11 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			_run_part(h2, h, part, _desirability_rows)
 			return true
 		3:
-			var half_b: int = buildings.size() / 2
-			GrowthSystem.evaluate_slice(self, 0, half_b, false)
+			_evaluate_part(0, buildings.size() / 2, part, false)
+			return true
 		2:
-			var half_b: int = buildings.size() / 2
-			GrowthSystem.evaluate_slice(self, half_b, buildings.size(), true)
+			_evaluate_part(buildings.size() / 2, buildings.size(), part, true)
+			return true
 		1:
 			GrowthSystem.grow_month(self)
 		0:
@@ -357,21 +357,35 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			return true
 		_:
 			if part > 0:
-				services.step_recompute(self, DAY_PARTS)
+				if traffic.is_preparing():
+					traffic.prepare_next(self)
+				elif traffic.is_stepping():
+					if traffic.step_chunk(self, DAY_PARTS, part):
+						traffic_updated.emit()
+				elif services.is_recomputing():
+					services.step_recompute(self, DAY_PARTS)
 				return true
-			if utilities.step_if_dirty(self):
+			# Fires change the power and water needs almost daily in a big city. They must not keep traffic and services waiting for ever.
+			var others_wait: bool = traffic.dirty or services.dirty or traffic.is_stepping() or services.is_recomputing()
+			if (utilities.is_halfway() or not others_wait or tick_count % 6 == 0) and utilities.step_if_dirty(self):
 				return false
 			if traffic.is_stepping():
-				if traffic.step_chunk(self):
+				if traffic.step_chunk(self, DAY_PARTS, part):
 					traffic_updated.emit()
-				return false
+				return true
 			if services.is_recomputing():
 				services.step_recompute(self, DAY_PARTS)
 				return true
 			if (day_in_month == 1 or tick_count % ticks_per_week == 0) and traffic.begin_step_if_dirty(self):
-				return false
+				return true
 			services.begin_recompute_if_dirty(self)
 	return false
+
+
+## A share of the month's check of existing buildings. The new demand is worked out with the last share.
+func _evaluate_part(first: int, last: int, part: int, with_demand: bool) -> void:
+	var span: int = last - first
+	GrowthSystem.evaluate_slice(self, first + span * part / DAY_PARTS, first + span * (part + 1) / DAY_PARTS, with_demand and part == DAY_PARTS - 1)
 
 
 func _run_part(y_start: int, y_end: int, part: int, rows: Callable) -> void:
