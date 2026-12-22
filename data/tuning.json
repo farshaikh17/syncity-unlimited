@@ -50,11 +50,12 @@
     "base_offset_r": 50.0,
     "base_offset_c": 45.0,
     "low_threshold": 40.0,
-    "medium_threshold": 90.0,
-    "high_threshold": 140.0,
+    "medium_threshold": 80.0,
+    "high_threshold": 115.0,
     "wealth_mid_bonus": 30.0,
-    "wealth_high_bonus": 70.0,
-    "keep_margin": 25.0
+    "wealth_high_bonus": 60.0,
+    "keep_margin": 25.0,
+    "commerce_ease": 0.75
   },
   "land_value": {
     "base": 64.0,
@@ -82,16 +83,16 @@
     "starting_funds": 50000,
     "default_tax_rate": 9,
     "tier_rates": [
-      14.0,
-      24.0,
-      34.0
+      13.0,
+      20.0,
+      28.0
     ],
     "bankruptcy_limit": -100000,
     "bankruptcy_months": 12,
     "land_rates": [
-      80.0,
-      80.0,
-      100.0
+      62.0,
+      62.0,
+      80.0
     ]
   },
   "growth": {
