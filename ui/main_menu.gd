@@ -138,6 +138,8 @@ func _show_page(page: String) -> void:
 			_build_settings_page()
 		"controls":
 			_build_controls_page()
+		"help":
+			_build_help_page()
 		_:
 			_build_home_page()
 	if not _message.is_empty():
@@ -161,6 +163,7 @@ func _build_home_page() -> void:
 		_open("new"), _is_start and not _has_city)
 	_big_button("Load City", func() -> void: _open("load"))
 	_big_button("Settings", func() -> void: _open("settings"))
+	_big_button("Help", func() -> void: _open("help"))
 	_big_button("Controls", func() -> void: _open("controls"))
 	_big_button("Quit" if _is_start else "Save and Quit", func() -> void: quit_requested.emit())
 	_add_version_and_crash_note()
@@ -283,6 +286,39 @@ func _build_settings_page() -> void:
 	_body.add_child(UiTheme.button("Speed test: find the best picture quality for this computer", func() -> void: speed_test_requested.emit()))
 	_body.add_child(UiTheme.button("Open the folder with saved cities and logs", CrashLog.open_folder))
 	_body = page_body
+	_gap(6)
+	_big_button("Back", func() -> void: _open("home"))
+
+
+func _build_help_page() -> void:
+	_body.add_child(UiTheme.label("Help", 28))
+	var search: LineEdit = LineEdit.new()
+	search.placeholder_text = "Search: road, undo, camera, growth ..."
+	search.clear_button_enabled = true
+	_body.add_child(search)
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 380)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_body.add_child(scroll)
+	var list: VBoxContainer = VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 10)
+	scroll.add_child(list)
+	var show: Callable = func(q: String) -> void:
+		for c: Node in list.get_children():
+			list.remove_child(c)
+			c.queue_free()
+		var found: Array[Dictionary] = HelpTopics.search(q)
+		if found.is_empty():
+			list.add_child(UiTheme.label("Nothing matches. Try one word, like road or money.", 14, UiTheme.MUTED))
+		for t: Dictionary in found:
+			list.add_child(UiTheme.label(str(t["title"]), 16, UiTheme.ACCENT.lightened(0.3)))
+			var body: Label = UiTheme.label(str(t["text"]), 14)
+			body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			body.custom_minimum_size = Vector2(340, 0)
+			list.add_child(body)
+	search.text_changed.connect(show)
+	show.call("")
 	_gap(6)
 	_big_button("Back", func() -> void: _open("home"))
 

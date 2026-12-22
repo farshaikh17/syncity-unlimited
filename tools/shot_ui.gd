@@ -88,6 +88,10 @@ func _go() -> void:
 		print(sp._report)
 	elif page == "settings":
 		menu._open("settings")
+	elif page == "menuhome":
+		menu._open("home")
+	elif page == "help":
+		menu._open("help")
 	elif page == "controls":
 		menu._open("controls")
 	for i: int in range(20):
