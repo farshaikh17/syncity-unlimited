@@ -1,0 +1,28 @@
+class_name TestGraphs
+extends RefCounted
+## The graph screen must list every statistic the city keeps and draw them over 1, 10 and 100 years.
+
+
+static func run(assert_fn: Callable) -> void:
+	var w: SimWorld = SimWorld.new(5, 64, 64)
+	w.tick(w.ticks_per_month * 30)
+	assert_fn.call(w.history.size() >= 24, "The city has kept at least 24 months of history (%d)" % w.history.size())
+	var panel: GraphPanel = GraphPanel.new()
+	panel.setup(w)
+	panel.toggle_visible()
+	assert_fn.call(panel.is_open() and panel._rows.size() >= 20, "The graph screen lists 20 or more statistics (%d)" % panel._rows.size())
+	for i: int in range(GraphPanel.RANGES.size()):
+		panel.select_range(i)
+		assert_fn.call(panel._chart.values.size() > 0, "Range '%s' draws a chart" % GraphPanel.RANGES[i]["label"])
+	panel.select_range(0)
+	assert_fn.call(panel._chart.values.size() == 12, "One year shows twelve months")
+	panel.select_range(1)
+	assert_fn.call(panel._chart.values.size() == mini(120, w.history.size()), "Ten years shows up to 120 months")
+	panel.select_stat("funds")
+	assert_fn.call(panel._title.text == "Money" and panel._summary.text.contains("lowest"), "Choosing a statistic retitles the chart and summarises it")
+	assert_fn.call(GraphPanel.format_value("funds", 1234.0) == "$1,234" and GraphPanel.format_value("unemployment", 4.25) == "4.2%" or GraphPanel.format_value("unemployment", 4.25) == "4.3%", "Values are written the way the player reads them")
+	var nb: Vector2 = GraphPanel.Chart.nice_bounds(3.0, 97.0)
+	assert_fn.call(nb.x <= 3.0 and nb.y >= 97.0 and nb.y - nb.x <= 120.0, "Chart edges are round numbers that contain the data")
+	var flat: Vector2 = GraphPanel.Chart.nice_bounds(5.0, 5.0)
+	assert_fn.call(flat.x < 5.0 and flat.y > 5.0, "A flat line still gets a visible range")
+	panel.free()

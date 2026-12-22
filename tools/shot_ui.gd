@@ -55,6 +55,13 @@ func _go() -> void:
 		var w2: SimWorld = main.get("sim_world") as SimWorld
 		w2.command_bus.take_loan(BudgetSystem.LOAN_SIZES[0])
 		(main.get_node("BudgetPanel") as BudgetPanel).open_tab(int(page.substr(4)))
+	elif page.begins_with("graphs"):
+		menu.close()
+		var w3: SimWorld = main.get("sim_world") as SimWorld
+		w3.tick(w3.ticks_per_month * 40)
+		var gp: GraphPanel = main.get_node("GraphPanel") as GraphPanel
+		gp.toggle_visible()
+		gp.select_stat("funds" if page == "graphs_money" else "population")
 	elif page == "settings":
 		menu._open("settings")
 	for i: int in range(20):
