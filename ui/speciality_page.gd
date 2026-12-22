@@ -69,6 +69,8 @@ static func _chain_text(sp: Specialisations, id: String) -> String:
 			return "Grown %d, packed %d, sold in the city %d, shipped out %d" % [_n(c, "crops"), _n(c, "packed"), _n(c, "food_local") + _n(c, "crops_local"), _n(c, "food_out")]
 		"high_tech":
 			return "Machines made %d, shipped out %d" % [_n(c, "chips"), _n(c, "chips_out")]
+		"tourism":
+			return "About %d more shop and hotel jobs are wished for because of visitors; neighbours' shoppers add %d" % [roundi(sp.tourist_commerce()), roundi(float(sp.last_shoppers))]
 		"trade":
 			return "Spare goods %d, shipped out %d, room in depots %d" % [_n(c, "goods"), _n(c, "goods_out"), _n(c, "room")]
 	return ""

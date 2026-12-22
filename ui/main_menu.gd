@@ -6,6 +6,9 @@ signal new_city_requested(seed_val: int, map_size: int, city_name: String)
 
 ## The look chosen on the New City page (a CityThemes id).
 static var new_city_theme: String = CityThemes.CLASSIC
+## The region plot the next new city is built on, or -1 for random land on its own.
+static var new_city_plot: int = -1
+var _region_mode: bool = true
 signal load_city_requested(path: String)
 signal save_requested()
 signal quit_requested()
@@ -138,6 +141,8 @@ func _show_page(page: String) -> void:
 			_build_settings_page()
 		"controls":
 			_build_controls_page()
+		"help":
+			_build_help_page()
 		_:
 			_build_home_page()
 	if not _message.is_empty():
@@ -161,6 +166,7 @@ func _build_home_page() -> void:
 		_open("new"), _is_start and not _has_city)
 	_big_button("Load City", func() -> void: _open("load"))
 	_big_button("Settings", func() -> void: _open("settings"))
+	_big_button("Help", func() -> void: _open("help"))
 	_big_button("Controls", func() -> void: _open("controls"))
 	_big_button("Quit" if _is_start else "Save and Quit", func() -> void: quit_requested.emit())
 	_add_version_and_crash_note()
@@ -187,16 +193,39 @@ func _build_new_page() -> void:
 	name_edit.text_changed.connect(func(t: String) -> void: _city_name = t)
 	_body.add_child(name_edit)
 	_body.add_child(UiTheme.label("Land  (blue is water, darker green is hills)", 14, UiTheme.MUTED))
+	var region: RegionMap = RegionMap.load_or_create(WorldHost.DEFAULT_REGION_SEED)
+	var land: RegionLand = RegionLand.new(WorldHost.DEFAULT_REGION_SEED)
+	var free_ids: Array[int] = []
+	for want: String in ["free", "town"]:
+		for pl: Dictionary in region.plots:
+			if str(pl["status"]) == want:
+				free_ids.append(int(pl["id"]))
+	var mode_btn: OptionButton = OptionButton.new()
+	mode_btn.add_item("A plot of the region (neighbours, trade)")
+	mode_btn.add_item("Random land on its own")
+	mode_btn.selected = 0 if new_city_plot >= 0 or (free_ids.size() > 0 and _region_mode) else 1
+	mode_btn.disabled = free_ids.is_empty()
+	_body.add_child(mode_btn)
+	var plot_btn: OptionButton = OptionButton.new()
+	for id: int in free_ids:
+		var dims: Vector2i = region.plot_dims(id)
+		var share: float = land.buildable_share(region.plot_origin(id), dims)
+		var town: String = ", has a small town" if str(region.plots[id]["status"]) == "town" else ""
+		plot_btn.add_item("%s  %dx%d  %d%% buildable%s" % [str(region.plots[id]["name"]), dims.x, dims.y, roundi(share * 100.0), town], id)
+	if free_ids.has(new_city_plot):
+		plot_btn.selected = free_ids.find(new_city_plot)
+	_body.add_child(plot_btn)
 	var picture: TextureRect = TextureRect.new()
 	picture.custom_minimum_size = Vector2(220, 220)
 	picture.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	picture.texture = make_map_picture(_seed, _map_size)
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
 	_body.add_child(picture)
 	var row: HBoxContainer = _row()
-	row.add_child(UiTheme.button("Show Other Land", func() -> void:
+	var other_btn: Button = UiTheme.button("Show Other Land", func() -> void:
 		_seed = randi_range(1, 999999)
-		picture.texture = make_map_picture(_seed, _map_size)))
+		picture.texture = make_map_picture(_seed, _map_size))
+	row.add_child(other_btn)
 	var size_btn: OptionButton = OptionButton.new()
 	size_btn.add_item("Large map (2 km)", 256)
 	size_btn.add_item("Small map (1 km), fastest", 128)
@@ -205,6 +234,20 @@ func _build_new_page() -> void:
 		_map_size = size_btn.get_selected_id()
 		picture.texture = make_map_picture(_seed, _map_size))
 	row.add_child(size_btn)
+	var refresh_land: Callable = func() -> void:
+		var in_region: bool = mode_btn.selected == 0 and not free_ids.is_empty()
+		_region_mode = in_region
+		plot_btn.visible = in_region
+		row.visible = not in_region
+		if in_region:
+			new_city_plot = plot_btn.get_selected_id()
+			picture.texture = make_plot_picture(land, region.plot_origin(new_city_plot), region.plot_dims(new_city_plot))
+		else:
+			new_city_plot = -1
+			picture.texture = make_map_picture(_seed, _map_size)
+	mode_btn.item_selected.connect(func(_i: int) -> void: refresh_land.call())
+	plot_btn.item_selected.connect(func(_i: int) -> void: refresh_land.call())
+	refresh_land.call()
 	_body.add_child(UiTheme.label("Look of the city  (you can change it any time)", 14, UiTheme.MUTED))
 	var look_btn: OptionButton = OptionButton.new()
 	var look_ids: Array[String] = [CityThemes.CLASSIC]
@@ -279,10 +322,49 @@ func _build_settings_page() -> void:
 	_slider("Street sounds", settings.ambience_volume, func(v: float) -> void: settings.ambience_volume = v)
 	_slider("Effects", settings.effects_volume, func(v: float) -> void: settings.effects_volume = v)
 	_check("Full screen", settings.fullscreen, func(on: bool) -> void: settings.fullscreen = on)
+	_check("Blue and orange instead of green and red", settings.colour_blind, func(on: bool) -> void: settings.colour_blind = on)
+	_body.add_child(UiTheme.label("Size of buttons and text", 14, UiTheme.MUTED))
+	var size_pick: OptionButton = _options(["Normal", "Larger (125%)", "Largest (150%)"], clampi((settings.ui_scale_percent - 100) / 25, 0, 2))
+	size_pick.item_selected.connect(func(idx: int) -> void:
+		settings.ui_scale_percent = 100 + idx * 25
+		_commit_settings())
 	_check("Show the guide in new cities", settings.show_guide, func(on: bool) -> void: settings.show_guide = on)
 	_body.add_child(UiTheme.button("Speed test: find the best picture quality for this computer", func() -> void: speed_test_requested.emit()))
 	_body.add_child(UiTheme.button("Open the folder with saved cities and logs", CrashLog.open_folder))
 	_body = page_body
+	_gap(6)
+	_big_button("Back", func() -> void: _open("home"))
+
+
+func _build_help_page() -> void:
+	_body.add_child(UiTheme.label("Help", 28))
+	var search: LineEdit = LineEdit.new()
+	search.placeholder_text = "Search: road, undo, camera, growth ..."
+	search.clear_button_enabled = true
+	_body.add_child(search)
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 380)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_body.add_child(scroll)
+	var list: VBoxContainer = VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 10)
+	scroll.add_child(list)
+	var show: Callable = func(q: String) -> void:
+		for c: Node in list.get_children():
+			list.remove_child(c)
+			c.queue_free()
+		var found: Array[Dictionary] = HelpTopics.search(q)
+		if found.is_empty():
+			list.add_child(UiTheme.label("Nothing matches. Try one word, like road or money.", 14, UiTheme.MUTED))
+		for t: Dictionary in found:
+			list.add_child(UiTheme.label(str(t["title"]), 16, UiTheme.ACCENT.lightened(0.3)))
+			var body: Label = UiTheme.label(str(t["text"]), 14)
+			body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			body.custom_minimum_size = Vector2(340, 0)
+			list.add_child(body)
+	search.text_changed.connect(show)
+	show.call("")
 	_gap(6)
 	_big_button("Back", func() -> void: _open("home"))
 
@@ -375,6 +457,24 @@ func _check(text: String, on: bool, change: Callable) -> void:
 func _local_time(unix: float) -> String:
 	var bias: int = int(Time.get_time_zone_from_system().get("bias", 0)) * 60
 	return Time.get_datetime_string_from_unix_time(int(unix) + bias, true).left(16)
+
+
+## The land of one region plot as a small picture: water blue, hills darker green. Same heights the city will get.
+static func make_plot_picture(land: RegionLand, origin: Vector2i, dims: Vector2i) -> ImageTexture:
+	const PIXELS: int = 128
+	var step: float = float(maxi(dims.x, dims.y)) / float(PIXELS)
+	var w: int = maxi(1, roundi(float(dims.x) / step))
+	var h_px: int = maxi(1, roundi(float(dims.y) / step))
+	var img: Image = Image.create_empty(w, h_px, false, Image.FORMAT_RGB8)
+	for y: int in range(h_px):
+		for x: int in range(w):
+			var gx: int = origin.x + roundi(x * step)
+			var gy: int = origin.y + roundi(y * step)
+			var h: float = land.height(gx, gy)
+			var slope: float = h - land.height(maxi(0, gx - 2), maxi(0, gy - 2))
+			var c: Color = Color(0.16, 0.40, 0.58) if h < 0.0 else Color(0.50, 0.66, 0.36).lerp(Color(0.24, 0.40, 0.22), clampf(h / 18.0, 0.0, 1.0))
+			img.set_pixel(x, y, c.lightened(clampf(slope * 0.12, 0.0, 0.3)).darkened(clampf(-slope * 0.12, 0.0, 0.3)))
+	return ImageTexture.create_from_image(img)
 
 
 ## Small picture of the land a map number makes, at the same scale the real map is built from.

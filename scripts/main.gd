@@ -53,6 +53,7 @@ var world_host: WorldHost
 var graph_panel: GraphPanel
 var cheat_panel: CheatPanel
 var undo_bar: UndoBar
+var camera_bookmarks: CameraBookmarks
 var speed_test_panel: SpeedTestPanel
 var demand_panel: DemandPanel
 var _sim_speed: int = 1
@@ -73,6 +74,7 @@ func _ready() -> void:
 	graphics.name = "GraphicsApplier"
 	graphics.setup(day_night, nature_view, building_view)
 	graphics.cars = car_sampler
+	graphics.map_view = map_view
 	add_child(graphics)
 	guide = GuidePanel.new()
 	guide.name = "GuidePanel"
@@ -100,6 +102,10 @@ func _ready() -> void:
 	undo_bar.name = "UndoBar"
 	add_child(undo_bar)
 	undo_bar.message.connect(func(text: String) -> void: top_bar.show_status(text))
+	camera_bookmarks = CameraBookmarks.new()
+	camera_bookmarks.name = "CameraBookmarks"
+	add_child(camera_bookmarks)
+	camera_bookmarks.message.connect(func(text: String) -> void: top_bar.show_status(text))
 	demand_panel = DemandPanel.new()
 	demand_panel.name = "DemandPanel"
 	add_child(demand_panel)
@@ -172,6 +178,7 @@ func _connect_ui() -> void:
 	tool_controller.built.connect(func(ok: bool) -> void: sfx.play("build" if ok else "error"))
 	toolbar.clicked.connect(func() -> void: sfx.play("click"))
 	guide.tool_requested.connect(toolbar.open_tool)
+	guide.step_changed.connect(toolbar.set_glow)
 	advisor_panel.tool_requested.connect(toolbar.open_tool)
 	advisor_panel.look_requested.connect(func(tile: Vector2i) -> void: camera_rig.look_at_point(sim_world.terrain.tile_to_world(tile.x, tile.y), 90.0))
 	advisor_panel.budget_requested.connect(func() -> void: budget_panel.toggle_visible())
@@ -238,13 +245,20 @@ func _load_last_city() -> SimWorld:
 
 func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
 	await _show_wait("Preparing the land...")
-	var world: SimWorld = SimWorld.new(seed_val, map_size, map_size)
-	world.city_name = SaveFiles.unique_name(city_name)
+	var world: SimWorld = null
+	if MainMenu.new_city_plot >= 0:
+		world = world_host.new_world_on_plot(MainMenu.new_city_plot, city_name)
+	var on_plot: bool = world != null
+	if world == null:
+		world = SimWorld.new(seed_val, map_size, map_size)
+		world.city_name = SaveFiles.unique_name(city_name)
 	if MainMenu.new_city_theme != CityThemes.CLASSIC:
 		world.wide.set_city_theme(world, MainMenu.new_city_theme)
 	bind_world(world)
 	_is_players_city = true
 	save_city()
+	if on_plot:
+		world_host.record_now()
 
 
 func _load_city(path: String) -> void:
@@ -333,6 +347,7 @@ func bind_world(p_world: SimWorld) -> void:
 	yard_view.setup(sim_world, building_view.get_facade_material())
 	car_sampler.setup(sim_world)
 	car_sampler.day_night = day_night
+	car_sampler.camera_rig = camera_rig
 	if pedestrian_view == null:
 		pedestrian_view = PedestrianView.new()
 		pedestrian_view.name = "PedestrianView"
@@ -403,6 +418,7 @@ func bind_world(p_world: SimWorld) -> void:
 	news_ticker.setup(sim_world, day_night)
 	graph_panel.setup(sim_world)
 	undo_bar.setup(sim_world)
+	camera_bookmarks.setup(camera_rig, sim_world.seed_value)
 	cheat_panel.setup(sim_world, world_host.tools, building_view, camera_rig)
 	demand_panel.setup(sim_world)
 	tool_hint.setup(tool_controller)
@@ -426,6 +442,8 @@ func _apply_settings(s: GameSettings) -> void:
 		day_night.apply_time_mode(s.time_of_day_mode)
 		day_night.set_cycle_enabled(s.day_night_enabled)
 	graphics.apply(s)
+	UiTheme.set_colour_blind(s.colour_blind)
+	get_window().content_scale_factor = float(s.ui_scale_percent) / 100.0
 	camera_rig.edge_pan_enabled = s.edge_pan
 	camera_rig.set_city_view(s.city_view)
 	sfx.enabled = s.sound

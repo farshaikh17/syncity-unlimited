@@ -4,6 +4,8 @@ extends CanvasLayer
 
 signal tool_requested(category: String, item_label: String)
 signal hide_requested()
+## The build menu that the current step needs, or "" when no step is showing. The toolbar makes that button glow.
+signal step_changed(category: String)
 
 const CHECK_SECONDS: float = 0.5
 const STEPS: Array[Dictionary] = [
@@ -35,6 +37,8 @@ func setup(p_world: SimWorld, p_show: bool) -> void:
 	# Someone who already has a running town doesn't need the first steps.
 	_hidden = not p_show or _world.demand_model.pop_total >= 400
 	_panel.visible = not _hidden
+	if _hidden:
+		step_changed.emit("")
 	_check()
 
 
@@ -63,8 +67,10 @@ func _check() -> void:
 		_title.text = "Your town works!"
 		_text.text = "Keep an eye on the bars at the top, your money, and the warnings. Next goal: 400 people opens avenues, gas power and towers."
 		_button.visible = false
+		step_changed.emit("")
 		return
 	var step: Dictionary = STEPS[_step]
+	step_changed.emit(str(step["category"]))
 	_progress.text = "Getting started  ·  step %d of %d" % [_step + 1, STEPS.size()]
 	_title.text = str(step["title"])
 	_text.text = str(step["text"])
@@ -139,4 +145,5 @@ func _build_ui() -> void:
 	row.add_child(UiTheme.button("Hide Guide", func() -> void:
 		_hidden = true
 		_panel.visible = false
+		step_changed.emit("")
 		hide_requested.emit()))

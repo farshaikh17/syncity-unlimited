@@ -8,9 +8,14 @@ const HOVER: Color = Color(0.205, 0.270, 0.330, 1.0)
 const ACCENT: Color = Color(0.180, 0.640, 0.720)
 const TEXT: Color = Color(0.93, 0.95, 0.96)
 const MUTED: Color = Color(0.66, 0.73, 0.78)
-const GOOD: Color = Color(0.46, 0.84, 0.52)
+const DEFAULT_GOOD: Color = Color(0.46, 0.84, 0.52)
+const DEFAULT_BAD: Color = Color(1.0, 0.48, 0.40)
+## Blue and orange stay apart for people who can't tell red from green.
+const SAFE_GOOD: Color = Color(0.36, 0.68, 1.0)
+const SAFE_BAD: Color = Color(1.0, 0.56, 0.12)
+static var GOOD: Color = DEFAULT_GOOD
 const WARN: Color = Color(1.0, 0.77, 0.32)
-const BAD: Color = Color(1.0, 0.48, 0.40)
+static var BAD: Color = DEFAULT_BAD
 
 const RESIDENTIAL: Color = Color(0.36, 0.78, 0.40)
 const COMMERCIAL: Color = Color(0.34, 0.62, 0.95)
@@ -133,3 +138,9 @@ static func number(value: int) -> String:
 static func date_text(month_count: int) -> String:
 	const NAMES: Array[String] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 	return "%s, Year %d" % [NAMES[month_count % 12], month_count / 12 + 1]
+
+
+## Switches good/bad colours between green/red and blue/orange. Panels built afterwards use them.
+static func set_colour_blind(on: bool) -> void:
+	GOOD = SAFE_GOOD if on else DEFAULT_GOOD
+	BAD = SAFE_BAD if on else DEFAULT_BAD

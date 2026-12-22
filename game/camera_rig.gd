@@ -166,6 +166,25 @@ func _on_key(code: Key) -> void:
 	_placed = false
 
 
+## Where the camera is, as plain numbers, so a bookmark can bring it back.
+func get_view() -> Dictionary:
+	return {"x": _goal_pos.x, "z": _goal_pos.z, "zoom": _goal_zoom, "yaw": _goal_yaw, "pitch": _goal_pitch, "city": city_view}
+
+
+## Glides back to a view that get_view gave.
+func set_view(v: Dictionary) -> void:
+	if bool(v.get("city", city_view)) != city_view:
+		set_city_view(bool(v.get("city", city_view)))
+		view_changed.emit(city_view)
+	_placed = false
+	_goal_pos = _clamp_to_map(Vector3(float(v.get("x", 0.0)), 0.0, float(v.get("z", 0.0))))
+	_goal_zoom = clampf(float(v.get("zoom", _goal_zoom)), zoom_min, zoom_max)
+	_goal_yaw = float(v.get("yaw", _goal_yaw))
+	_goal_pitch = float(v.get("pitch", _goal_pitch))
+	if city_view:
+		_snap_goals()
+
+
 ## Switches between the fixed city view and the free 3D camera, keeping the place in the middle of the screen.
 func set_city_view(on: bool) -> void:
 	_ensure_rig_nodes()
@@ -192,6 +211,11 @@ func camera_distance() -> float:
 
 func view_yaw() -> float:
 	return _yaw_rad
+
+
+## How far the camera would stand with its normal wide lens; the same for the city view and the free camera.
+func ground_zoom() -> float:
+	return _zoom_distance
 
 
 func city_zoom_step() -> int:

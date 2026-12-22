@@ -117,6 +117,10 @@ const ITEMS: Dictionary = {
 		{"label": "Stadium", "service": "stadium", "text": "Brings visitors to your shops."},
 		{"label": "Observation Tower", "service": "observation_tower", "text": "Seen from everywhere."},
 		{"label": "Opera House", "service": "opera_house", "text": "White sails and famous evenings."},
+		{"label": "Crown Tower", "service": "crown_tower", "text": "A famous skyscraper: thousands of office jobs."},
+		{"label": "Iron Spire", "service": "iron_spire", "text": "A lattice tower with viewing decks: visitors and a few jobs."},
+		{"label": "Marble Dome", "service": "marble_dome", "text": "A white domed hall: visitors, pride and shops nearby."},
+		{"label": "Sun Pyramid", "service": "sun_pyramid", "text": "A wonder of the world: tourists, shops and hotels."},
 	],
 	"future": [
 		{"label": "Fusion Plant", "service": "fusion_plant", "text": "The cleanest power there is. Powers a huge city."},
@@ -143,6 +147,8 @@ signal jams_panel_requested()
 var _tool_controller: ToolController
 var _utility_view: UtilityView
 var _category_buttons: Dictionary = {}
+var _glow_id: String = ""
+var _glow_time: float = 0.0
 var _tray: PanelContainer
 var _tray_row: GridContainer
 var _cards: Dictionary = {} # Button -> item Dictionary
@@ -176,6 +182,37 @@ func get_open_category() -> String:
 	return _open_category
 
 
+## The starter guide asks for this button to glow until the player opens it. "" stops the glow.
+func set_glow(id: String) -> void:
+	if id == _glow_id:
+		return
+	_glow_id = id
+	_glow_time = 0.0
+	_apply_glow()
+
+
+func glowing_category() -> String:
+	return _glow_id
+
+
+func _apply_glow() -> void:
+	for key_v: Variant in _category_buttons.keys():
+		var btn: Button = _category_buttons[key_v] as Button
+		var on: bool = str(key_v) == _glow_id and _open_category != _glow_id
+		if on:
+			var pulse: float = 0.5 + 0.5 * sin(_glow_time * 5.0)
+			btn.modulate = Color(1.0, 1.0, 1.0).lerp(Color(1.55, 1.45, 0.75), pulse)
+		else:
+			btn.modulate = Color.WHITE
+
+
+func _process(delta: float) -> void:
+	if _glow_id.is_empty() or not visible:
+		return
+	_glow_time += delta
+	_apply_glow()
+
+
 ## Opens a category and picks its first unlocked tool, so one click is enough to start building.
 func open_category(id: String) -> void:
 	_open_category = id
@@ -185,6 +222,7 @@ func open_category(id: String) -> void:
 	for key_v: Variant in _category_buttons.keys():
 		(_category_buttons[key_v] as Button).set_pressed_no_signal(str(key_v) == id)
 	_fill_tray(ITEMS.get(id, []) as Array)
+	_apply_glow()
 	if _utility_view != null:
 		_utility_view.set_underground_mode(id == "water")
 	if id == "select":
