@@ -57,6 +57,12 @@ func _go() -> void:
 		cam.look_at_point(mid, 220.0)
 		await _frames(50)
 		_shot("03_storm")
+		cam.look_at_point(mid, 40.0)
+		await _frames(50)
+		_shot("03b_storm_closest")
+		cam.look_at_point(mid, 850.0)
+		await _frames(60)
+		_shot("03c_storm_far")
 	if _want("fog"):
 		w.state = WeatherSystem.State.FOG
 		w.wetness = 0.2
