@@ -116,8 +116,9 @@ func _find_best_lot_rect(anchor: Vector2i, road_dir: Vector2i, z_type: int, zone
 	var inward: Vector2i = -road_dir
 	var tangent: Vector2i = Vector2i(1, 0) if road_dir.x == 0 else Vector2i(0, 1)
 	var den: int = int(Zones.density_of(z_type))
-	var max_span: int = 2 if den <= 1 else (3 if den == 2 else 4)
-	var max_depth: int = 2 if den <= 1 else (3 if den == 2 else 4)
+	# Farms need fields, so open industry land is divided into large plots too.
+	var max_span: int = 4 if z_type == Zones.Type.INDUSTRIAL_LOW else (2 if den <= 1 else (3 if den == 2 else 4))
+	var max_depth: int = max_span
 	var best_rect: Rect2i = Rect2i()
 	var best_score: int = -1
 
@@ -182,6 +183,51 @@ func _create_lot(rect: Rect2i, z_type: int, road_tile: Vector2i, facing: Vector2
 	for y: int in range(rect.position.y, rect.end.y):
 		for x: int in range(rect.position.x, rect.end.x):
 			tile_to_lot[y * width + x] = lid
+
+
+## A square of `side` tiles that starts at this lot's street and only swallows whole lots of the same zone. Empty when there is none.
+func find_merge_rect(lot: Dictionary, side: int) -> Rect2i:
+	var origin: Vector2i = lot["origin"] as Vector2i
+	var size: Vector2i = lot["size"] as Vector2i
+	var facing: Vector2i = lot["facing"] as Vector2i
+	for shift: int in range(side):
+		var pos: Vector2i = origin
+		if facing.x == 0:
+			pos.x = origin.x - shift
+			pos.y = origin.y if facing.y < 0 else origin.y + size.y - side
+		else:
+			pos.y = origin.y - shift
+			pos.x = origin.x if facing.x < 0 else origin.x + size.x - side
+		var rect: Rect2i = Rect2i(pos, Vector2i(side, side))
+		if rect.encloses(Rect2i(origin, size)) and _can_merge(rect, int(lot["zone_type"])):
+			return rect
+	return Rect2i()
+
+
+func _can_merge(rect: Rect2i, z_type: int) -> bool:
+	if not Rect2i(0, 0, width, height).encloses(rect):
+		return false
+	for y: int in range(rect.position.y, rect.end.y):
+		for x: int in range(rect.position.x, rect.end.x):
+			var other: Dictionary = lots.get(tile_to_lot[y * width + x], {}) as Dictionary
+			if other.is_empty() or int(other["zone_type"]) != z_type or not rect.encloses(Rect2i(other["origin"] as Vector2i, other["size"] as Vector2i)):
+				return false
+	return true
+
+
+func lots_inside(rect: Rect2i) -> Array[int]:
+	return _lots_near(rect)
+
+
+## Replaces every lot in the rectangle by one, facing the same street as `lead`.
+func merge(rect: Rect2i, lead: Dictionary) -> int:
+	var road_tile: Vector2i = lead["road_tile"] as Vector2i
+	var facing: Vector2i = lead["facing"] as Vector2i
+	var z_type: int = int(lead["zone_type"])
+	for lid: int in _lots_near(rect):
+		_erase_lot(lid)
+	_create_lot(rect, z_type, road_tile, facing)
+	return _next_lot_id - 1
 
 
 func _erase_lot(lid: int) -> void:

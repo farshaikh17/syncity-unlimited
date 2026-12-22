@@ -137,7 +137,7 @@ func _build_ui() -> void:
 	add_child(root)
 	_column = VBoxContainer.new()
 	_column.add_theme_constant_override("separation", 6)
-	_column.position = Vector2(10, 76)
+	_column.position = Vector2(10, 98)
 	root.add_child(_column)
 	for i: int in range(Advisors.NAMES.size()):
 		var face: AdvisorFace = AdvisorFace.new()
@@ -152,7 +152,7 @@ func _build_ui() -> void:
 		_faces.append(face)
 	_panel = PanelContainer.new()
 	_panel.visible = false
-	_panel.position = Vector2(66, 76)
+	_panel.position = Vector2(66, 98)
 	root.add_child(_panel)
 	var vb: VBoxContainer = VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 6)

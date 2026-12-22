@@ -32,6 +32,24 @@ func _go() -> void:
 	elif page.begins_with("advisor"):
 		menu.close()
 		(main.get_node("AdvisorPanel") as AdvisorPanel).toggle(int(page.substr(7)))
+	elif page == "inspect" or page == "inspect_road" or page == "inspect_land":
+		menu.close()
+		var w: SimWorld = main.get("sim_world") as SimWorld
+		var target: Vector2i = Vector2i.ZERO
+		for b_v: Variant in w.buildings.values():
+			var b: Dictionary = b_v as Dictionary
+			if page == "inspect" and int(b["zone_cat"]) == Zones.Category.RESIDENTIAL and not Query.commute_route(w, b).is_empty():
+				target = b["origin"] as Vector2i
+				break
+		if page == "inspect_road":
+			for ty: int in range(w.height):
+				for tx: int in range(w.width):
+					if w.traffic.edge_volumes.size() > 0 and w.road_graph.get_edge_for_tile(Vector2i(tx, ty)) >= 0 and target == Vector2i.ZERO and tx > 60 and ty > 60:
+						target = Vector2i(tx, ty)
+		if page == "inspect_land":
+			target = Vector2i(20, 20)
+		(main.get_node("BuildingInfoPanel") as BuildingInfoPanel).inspect_tile(target)
+		(main.get_node("CameraRig") as CameraRig).start_at(w.terrain.tile_to_world(target.x, target.y), 140.0)
 	elif page == "settings":
 		menu._open("settings")
 	for i: int in range(20):

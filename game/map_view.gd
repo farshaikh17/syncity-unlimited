@@ -47,6 +47,29 @@ func build(p_terrain: TerrainMap) -> void:
 	_build_water_plane()
 
 
+## After the land was reshaped: only the pieces of ground that changed are rebuilt, plus the water depth picture.
+func refresh_region(rect: Rect2i) -> void:
+	if terrain == null:
+		return
+	var cs: int = terrain.chunk_size
+	var x0: int = clampi((rect.position.x - 1) / cs, 0, terrain.get_chunk_count_x() - 1)
+	var x1: int = clampi(rect.end.x / cs, 0, terrain.get_chunk_count_x() - 1)
+	var y0: int = clampi((rect.position.y - 1) / cs, 0, terrain.get_chunk_count_y() - 1)
+	var y1: int = clampi(rect.end.y / cs, 0, terrain.get_chunk_count_y() - 1)
+	for cy: int in range(y0, y1 + 1):
+		for cx: int in range(x0, x1 + 1):
+			var inst: MeshInstance3D = _chunk_meshes.get(Vector2i(cx, cy)) as MeshInstance3D
+			if inst != null:
+				inst.mesh = _build_chunk_mesh(cx, cy)
+	if _water_material != null:
+		var img: Image = Image.create_from_data(terrain.width + 1, terrain.height + 1, false, Image.FORMAT_RF, terrain.heights.to_byte_array())
+		_water_material.set_shader_parameter("height_tex", ImageTexture.create_from_image(img))
+	var at_edge: bool = rect.position.x <= 1 or rect.position.y <= 1 or rect.end.x >= terrain.width - 1 or rect.end.y >= terrain.height - 1
+	if at_edge and _horizon_skirt != null:
+		_horizon_skirt.queue_free()
+		_build_horizon_skirt()
+
+
 func get_chunk_count() -> int:
 	return _chunk_meshes.size()
 

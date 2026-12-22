@@ -83,7 +83,7 @@ static func _test_recovery_after_two_ok_months(assert_fn: Callable) -> void:
 	assert_fn.call(bool(world.buildings[bid_r]["abandoned"]), "Abandoned house waits 2 OK months before recovery (month 1)")
 	world.tick(30) # 2 OK months -> recovers
 	assert_fn.call(not bool(world.buildings[bid_r]["abandoned"]), "Abandoned house recovers after 2 consecutive OK months")
-	assert_fn.call(world.demand_model.pop_total == 48, "Recovered house restores population (%d)" % world.demand_model.pop_total)
+	assert_fn.call(world.demand_model.pop_total == int(world.building_registry.get_def("res_l_t1_2x2")["residents"]), "Recovered house restores population (%d)" % world.demand_model.pop_total)
 
 
 static func _test_abandoned_excluded_from_pop_jobs_and_taxes(assert_fn: Callable) -> void:

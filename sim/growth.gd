@@ -182,44 +182,155 @@ static func _try_grow_lot(world: SimWorld, lot: Dictionary, desir_cfg: Dictionar
 		return false
 
 	var desir: float = _sample_desirability(world, origin, cat)
-	var chosen_tier: int = 0
-	for t: int in range(3, 0, -1):
-		if desir >= _required_desirability(target_density, t, desir_cfg) and world.demand_model.get_tier_demand(cat, t) > 0.0:
-			chosen_tier = t
-			break
-	if chosen_tier <= 0:
-		return false
-
-	var min_occupants: int = 0
-	var old_b: Dictionary = {}
+	var existing: Dictionary = {}
 	var existing_bid: int = int(lot.get("building_id", -1))
 	if existing_bid >= 0 and world.buildings.has(existing_bid):
-		var cur_b: Dictionary = world.buildings[existing_bid] as Dictionary
-		if bool(cur_b.get("abandoned", false)):
+		existing = world.buildings[existing_bid] as Dictionary
+		if bool(existing.get("abandoned", false)):
 			# Long-empty buildings are torn down and replaced by whatever suits the area now.
-			if int(cur_b.get("empty_months", 0)) < int((world.tuning.get("growth", {}) as Dictionary).get("redevelop_months", 6)):
+			if int(existing.get("empty_months", 0)) < int((world.tuning.get("growth", {}) as Dictionary).get("redevelop_months", 6)):
 				return false
-		else:
-			if int(cur_b["density"]) >= target_density and int(cur_b["tier"]) >= chosen_tier:
-				return false
-			min_occupants = int(cur_b["residents"]) + int(cur_b["jobs"])
-			old_b = cur_b
+			existing = {}
 
+	var max_stage: int = max_stage_now(world)
+	# A zone says how dense a street may become. Until the area is good enough for that, smaller buildings make a start.
+	var lowest: int = 1 if existing.is_empty() else int(existing["density"])
+	for density: int in range(target_density, lowest - 1, -1):
+		for wish: Dictionary in _wishes(world, cat, origin, desir, density, desir_cfg):
+			if _build_wish(world, lot, cat, density, wish, existing, max_stage):
+				return true
+	return false
+
+
+## How large buildings may get now: hamlets have houses, only big cities have a skyline.
+static func max_stage_now(world: SimWorld) -> int:
+	var steps: Array = (world.tuning.get("growth", {}) as Dictionary).get("stage_population", []) as Array
+	if steps.is_empty() or not world.milestones.enforce_unlocks:
+		return 8
+	var stage: int = 1
+	for i: int in range(steps.size()):
+		if float(world.demand_model.pop_total) >= float(steps[i]):
+			stage = i + 1
+	return stage
+
+
+## What could be built here, best first: {"kind", "tier"}. Empty when nobody wants to come.
+static func _wishes(world: SimWorld, cat: int, origin: Vector2i, desir: float, density: int, cfg: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var demand: DemandModel = world.demand_model
+	var best_tier: int = 0
+	# Shops and offices follow the traffic, so they need a less lovely spot than homes do.
+	var ease: float = float(cfg.get("commerce_ease", 0.75)) if cat == Zones.Category.COMMERCIAL else 1.0
+	for t: int in range(3, 0, -1):
+		if desir >= _required_desirability(density, t, cfg) * ease and demand.get_tier_demand(cat, t) > 0.0:
+			best_tier = t
+			break
+	if cat == Zones.Category.RESIDENTIAL:
+		if best_tier > 0:
+			out.append({"kind": "", "tier": best_tier})
+		return out
+	var kinds: Array[String] = DemandModel.KINDS_C.duplicate() if cat == Zones.Category.COMMERCIAL else DemandModel.KINDS_I.duplicate()
+	kinds.sort_custom(func(a: String, b: String) -> bool: return demand.get_kind_demand(a) > demand.get_kind_demand(b))
+	for kind: String in kinds:
+		if demand.get_kind_demand(kind) <= 0.0:
+			break
+		if cat == Zones.Category.COMMERCIAL:
+			if best_tier > 0:
+				# Offices exist only for the two better-paid levels; the first of them opens in ordinary streets too.
+				out.append({"kind": kind, "tier": maxi(2, best_tier) if kind == "offices" else best_tier})
+		elif _industry_fits(world, kind, origin, density):
+			out.append({"kind": kind, "tier": 3 if kind == "high_tech" else world.rng.randi_range(1, 2)})
+	return out
+
+
+## Industry looks at the place, not at how pretty it is: farms want clean, cheap land, laboratories want schooled people.
+static func _industry_fits(world: SimWorld, kind: String, origin: Vector2i, density: int) -> bool:
+	var air: float = world.pollution_air_layer.get_value(origin.x, origin.y)
+	match kind:
+		"farming":
+			return density == 1 and air < 30.0 and world.land_value_layer.get_value(origin.x, origin.y) < 110.0
+		"high_tech":
+			return density >= 2 and air < 70.0 and world.civics.education >= 40.0
+		"heavy":
+			return density >= 2
+		_:
+			return true
+
+
+static func _build_wish(world: SimWorld, lot: Dictionary, cat: int, density: int, wish: Dictionary, existing: Dictionary, max_stage: int) -> bool:
+	var kind: String = str(wish["kind"])
+	var tier: int = int(wish["tier"])
 	var lot_sz: Vector2i = lot["size"] as Vector2i
-	var def: Dictionary = world.building_registry.find_best_match(cat, target_density, chosen_tier, lot_sz, world.rng)
-	if def.is_empty():
+	var def: Dictionary = world.building_registry.find_best_match(cat, density, tier, lot_sz, world.rng, kind, max_stage)
+	var people_now: int = int(existing.get("residents", 0)) + int(existing.get("jobs", 0))
+	var good: bool = not def.is_empty() and _is_step_up(def, existing, people_now)
+	# A bigger building can take over the plots beside it once the city is ready for it.
+	if density >= 2 and lot_sz.x < density + 1 and world.rng.randf() < 0.25:
+		var bigger: int = _try_merge(world, lot, cat, density, tier, kind, max_stage, def)
+		if bigger >= 0:
+			return true
+	if not good:
 		return false
-	# Rebuilding never shrinks the town: a lived-in lot is only replaced by something that holds at least as many people.
-	if int(def.get("residents", 0)) + int(def.get("jobs", 0)) < min_occupants:
+	# Within one zone type the city renews itself bit by bit, not all in one month.
+	if not existing.is_empty() and int(def["density"]) == int(existing["density"]) and world.rng.randf() < 0.6:
 		return false
-	# The best building that fits can be what already stands here; rebuilding it every month would be pointless.
-	if not old_b.is_empty() and int(def.get("density", 1)) <= int(old_b["density"]) and int(def.get("tier", 1)) <= int(old_b["tier"]):
-		return false
-	if not old_b.is_empty():
-		world.demand_model.apply_building_delta(cat, int(old_b["tier"]), -int(old_b["residents"]), -int(old_b["jobs"]), world.tuning)
-	world.spawn_building(int(lot["id"]), def, false)
-	world.demand_model.apply_building_delta(cat, int(def.get("tier", 1)), int(def.get("residents", 0)), int(def.get("jobs", 0)), world.tuning)
+	_replace(world, int(lot["id"]), cat, def, existing)
 	return true
+
+
+## Rebuilding never shrinks the town: a lived-in lot is only replaced by something better that holds at least as many people.
+static func _is_step_up(def: Dictionary, existing: Dictionary, people_now: int) -> bool:
+	if existing.is_empty():
+		return true
+	if int(def.get("residents", 0)) + int(def.get("jobs", 0)) < people_now:
+		return false
+	if int(def["density"]) != int(existing["density"]):
+		return int(def["density"]) > int(existing["density"])
+	return int(def.get("stage", 1)) > int(existing.get("stage", 1)) or (int(def.get("stage", 1)) == int(existing.get("stage", 1)) and int(def["tier"]) > int(existing["tier"]))
+
+
+static func _replace(world: SimWorld, lot_id: int, cat: int, def: Dictionary, existing: Dictionary) -> void:
+	if not existing.is_empty():
+		_count(world, cat, existing, -1)
+	world.spawn_building(lot_id, def, false)
+	_count(world, cat, def, 1)
+
+
+static func _count(world: SimWorld, cat: int, b: Dictionary, sign_i: int) -> void:
+	world.demand_model.apply_building_delta(cat, int(b.get("tier", 1)), sign_i * int(b.get("residents", 0)), sign_i * int(b.get("jobs", 0)), world.tuning, false, str(b.get("kind", "")))
+
+
+## Joins the plots around this one into a larger square one for a bigger building. Returns the new lot, or -1.
+static func _try_merge(world: SimWorld, lot: Dictionary, cat: int, density: int, tier: int, kind: String, max_stage: int, fits_now: Dictionary) -> int:
+	var side_now: int = mini((lot["size"] as Vector2i).x, (lot["size"] as Vector2i).y)
+	for side: int in range(density + 1, side_now, -1):
+		var def: Dictionary = world.building_registry.find_best_match(cat, density, tier, Vector2i(side, side), world.rng, kind, max_stage)
+		if def.is_empty() or int((def["size"] as Array)[0]) != side or int(def["density"]) != density:
+			continue
+		if int(def.get("stage", 1)) <= int(fits_now.get("stage", 0)):
+			continue
+		var rect: Rect2i = world.lot_subdivider.find_merge_rect(lot, side)
+		if not rect.has_area():
+			continue
+		var lost: int = 0
+		var inner: Array[int] = world.lot_subdivider.lots_inside(rect)
+		for lid: int in inner:
+			var b: Dictionary = world.buildings.get(int((world.lot_subdivider.lots[lid] as Dictionary)["building_id"]), {}) as Dictionary
+			if not b.is_empty() and not bool(b.get("abandoned", false)):
+				lost += int(b["residents"]) + int(b["jobs"])
+		if float(lost) * 1.4 > float(int(def["residents"]) + int(def["jobs"])):
+			continue
+		for lid: int in inner:
+			var bid: int = int((world.lot_subdivider.lots[lid] as Dictionary)["building_id"])
+			if world.buildings.has(bid):
+				var old_b: Dictionary = world.buildings[bid] as Dictionary
+				if not bool(old_b.get("abandoned", false)):
+					_count(world, cat, old_b, -1)
+				world.remove_building(bid, false)
+		var new_id: int = world.lot_subdivider.merge(rect, lot)
+		_replace(world, new_id, cat, def, {})
+		return new_id
+	return -1
 
 
 static func _required_desirability(density: int, tier: int, cfg: Dictionary) -> float:

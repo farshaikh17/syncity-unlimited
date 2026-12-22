@@ -1,9 +1,9 @@
 {
  "garbage": {
-  "per_resident": 0.011,
-  "per_job_c": 0.012,
-  "per_job_i": 0.03,
-  "free_until_population": 500,
+  "per_resident": 0.035,
+  "per_job_c": 0.03,
+  "per_job_i": 0.09,
+  "free_until_population": 160,
   "pile_full_months": 6.0,
   "value_penalty": 20.0
  },
@@ -40,7 +40,8 @@
   "industry_high": 16.0,
   "landfill": 10.0,
   "decay": 0.12,
-  "sewage_per_1000": 0.8
+  "sewage_per_1000": 2.2,
+  "farming": 3.0
  },
  "rating": {
   "start": 55.0,

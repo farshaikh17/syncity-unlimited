@@ -49,7 +49,8 @@ static func _test_roads_carry_both(assert_fn: Callable) -> void:
 
 
 static func _test_over_capacity_drops_farthest(assert_fn: Callable) -> void:
-	var def_heavy: Dictionary = BuildingRegistry.new().get_def("res_h_t1_2x2") # 20 power_use
+	var def_heavy: Dictionary = BuildingRegistry.new().get_def("res_h_t1_2x2").duplicate()
+	def_heavy["power_use"] = 20
 	var w2: SimWorld = SimWorld.new(42, 32, 32)
 	w2.terrain.heights.fill(2.0)
 	w2.command_bus.place_road(Vector2i(2, 4), Vector2i(20, 4), "street")

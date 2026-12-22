@@ -125,6 +125,7 @@ func step_month(world: SimWorld) -> Dictionary:
 
 
 func _collect_taxes(world: SimWorld, econ_cfg: Dictionary) -> void:
+	var land_rates: Array = econ_cfg.get("land_rates", [0.0, 0.0, 0.0]) as Array
 	var tier_rates: Array = econ_cfg.get("tier_rates", [3.0, 4.5, 7.0]) as Array
 	var sums: Array[float] = [0.0, 0.0, 0.0]
 	for b_v: Variant in world.buildings.values():
@@ -136,8 +137,10 @@ func _collect_taxes(world: SimWorld, econ_cfg: Dictionary) -> void:
 			continue
 		var tier: int = clampi(int(b.get("tier", 1)), 1, 3)
 		var occupants: int = int(b.get("residents", 0)) if cat == Zones.Category.RESIDENTIAL else int(b.get("jobs", 0))
-		var rate: float = maxf(0.0, world.demand_model.get_tax_rate(cat, tier) + world.wide.districts.tax_mod_at(b["origin"] as Vector2i))
-		sums[cat - 1] += float(occupants) * float(tier_rates[tier - 1]) * (rate / 100.0)
+		var rate: float = maxf(0.0, world.demand_model.tax_for(b) + world.wide.districts.tax_mod_at(b["origin"] as Vector2i))
+		# People and jobs pay, and so does the land a building stands on: a street of houses must be worth its road.
+		var plot: Vector2i = b["size"] as Vector2i
+		sums[cat - 1] += (float(occupants) * float(tier_rates[tier - 1]) + float(plot.x * plot.y) * float(land_rates[tier - 1])) * (rate / 100.0)
 	last_tax_income = roundi(sums[0] + sums[1] + sums[2])
 	for i: int in range(3):
 		last_tax_by_cat[i] = roundi(sums[i])

@@ -4,6 +4,7 @@ extends RefCounted
 
 
 static func run(assert_fn: Callable) -> void:
+	run_cache(assert_fn)
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 5
 	var raw: PackedFloat32Array = Synth.layer_birds(rng, 8000, Synth.AMBIENCE_RATE)
@@ -66,3 +67,15 @@ static func run(assert_fn: Callable) -> void:
 		for tx: int in range(0, w.width, 8):
 			best = maxf(best, float(Ambience.compute_weights(w, Vector2i(tx, ty), 60.0, false)["water"]))
 	assert_fn.call(best > 0.5 and best > float(day_near["water"]), "Near water you hear water, and more than on dry land")
+
+
+static func run_cache(assert_fn: Callable) -> void:
+	var bank: SoundBank = SoundBank.new()
+	bank.cache_dir = "user://test_sound_cache"
+	bank._bars = 2
+	var made: AudioStreamWAV = bank._load_or_compose(0)
+	assert_fn.call(ResourceLoader.exists(bank._cache_path(0)), "A finished track is saved for the next start")
+	var loaded: AudioStreamWAV = bank._load_or_compose(0)
+	assert_fn.call(loaded.data == made.data, "A saved track plays exactly like the one made fresh")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(bank._cache_path(0)))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(bank.cache_dir))
