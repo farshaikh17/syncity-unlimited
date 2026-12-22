@@ -32,6 +32,8 @@ func _init() -> void:
 		if month % 12 == 0:
 			_print_row(str(month / 12))
 	_print_lots()
+	if OS.get_environment("SAVE_TO") != "":
+		SaveLoad.save_to_file(world, OS.get_environment("SAVE_TO"))
 	quit(0)
 
 
