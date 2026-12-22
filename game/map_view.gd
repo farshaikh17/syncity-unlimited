@@ -12,6 +12,7 @@ var _terrain_material: ShaderMaterial
 var _water_material: ShaderMaterial
 var _water_plane: MeshInstance3D
 var _horizon_skirt: MeshInstance3D
+var _shadows: bool = true
 ## The one landscape of the region and where this map sits in it: the land around the map is then the real land of the plots next door.
 var _region_land: RegionLand
 var _region_origin: Vector2i = Vector2i.ZERO
@@ -49,6 +50,7 @@ func build(p_terrain: TerrainMap) -> void:
 			add_child(mesh_inst)
 			_chunk_meshes[chunk_coord] = mesh_inst
 
+	set_shadows(_shadows)
 	_build_horizon_skirt()
 	_build_water_plane()
 
@@ -198,7 +200,6 @@ func _build_chunk_mesh(chunk_x: int, chunk_y: int) -> ArrayMesh:
 	vertices.resize(verts_x * verts_y)
 	normals.resize(verts_x * verts_y)
 	colors.resize(verts_x * verts_y)
-	indices.resize(cols * rows * 6)
 
 	var ts: float = terrain.tile_size
 	for vy: int in range(verts_y):
@@ -211,20 +212,9 @@ func _build_chunk_mesh(chunk_x: int, chunk_y: int) -> ArrayMesh:
 			normals[idx] = _estimate_normal(gx, gy)
 			colors[idx] = _height_color(h)
 
-	var i_ptr: int = 0
-	for ty: int in range(rows):
-		for tx: int in range(cols):
-			var v00: int = ty * verts_x + tx
-			var v10: int = v00 + 1
-			var v01: int = v00 + verts_x
-			var v11: int = v01 + 1
-			indices[i_ptr] = v00
-			indices[i_ptr + 1] = v10
-			indices[i_ptr + 2] = v11
-			indices[i_ptr + 3] = v00
-			indices[i_ptr + 4] = v11
-			indices[i_ptr + 5] = v01
-			i_ptr += 6
+	# Level ground is drawn as large squares; only sloping ground needs every tile.
+	var side: int = nearest_po2(maxi(cols, rows))
+	_add_ground_block(indices, vertices, normals, Vector2i.ZERO, side, cols, rows)
 
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -236,6 +226,37 @@ func _build_chunk_mesh(chunk_x: int, chunk_y: int) -> ArrayMesh:
 	var mesh: ArrayMesh = ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
+
+
+## Two triangles for a level square (same height and slope at every corner), otherwise its four quarters.
+func _add_ground_block(indices: PackedInt32Array, vertices: PackedVector3Array, normals: PackedVector3Array, at: Vector2i, side: int, cols: int, rows: int) -> void:
+	if at.x >= cols or at.y >= rows:
+		return
+	var stride: int = cols + 1
+	var first: int = at.y * stride + at.x
+	var level: bool = at.x + side <= cols and at.y + side <= rows
+	if level and side > 1:
+		for y: int in range(side + 1):
+			for i: int in range(first + y * stride, first + y * stride + side + 1):
+				if vertices[i].y != vertices[first].y or normals[i] != normals[first]:
+					level = false
+					break
+			if not level:
+				break
+	if level:
+		var down: int = first + side * stride
+		indices.append_array([first, first + side, down + side, first, down + side, down])
+		return
+	var half: int = side / 2
+	for q: Vector2i in [Vector2i.ZERO, Vector2i(half, 0), Vector2i(0, half), Vector2i(half, half)]:
+		_add_ground_block(indices, vertices, normals, at + q, half, cols, rows)
+
+
+## Hills throw shadows only at the higher graphics settings.
+func set_shadows(on: bool) -> void:
+	_shadows = on
+	for inst_v: Variant in _chunk_meshes.values():
+		(inst_v as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _estimate_normal(gx: int, gy: int) -> Vector3:
@@ -289,28 +310,49 @@ func _build_horizon_skirt() -> void:
 			vertices[i] = Vector3(float(x * APRON_STEP - w) * ts, heights[i], float(y * APRON_STEP - h) * ts)
 			normals[i] = Vector3(left - right, 2.0 * span, up - down).normalized()
 			colors[i] = _height_color(heights[i])
-	var indices: PackedInt32Array = PackedInt32Array()
-	for y: int in range(rows - 1):
-		for x: int in range(cols - 1):
-			var in_map: bool = x * APRON_STEP >= w and (x + 1) * APRON_STEP <= w * 2 and y * APRON_STEP >= h and (y + 1) * APRON_STEP <= h * 2
-			if not in_map:
-				var i: int = y * cols + x
-				indices.append_array([i, i + 1, i + cols + 1, i, i + cols + 1, i + cols])
-	var arrays: Array = []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = vertices
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_COLOR] = colors
-	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh: ArrayMesh = ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	_add_far_land(mesh, vertices, cols, rows)
 	_horizon_skirt = MeshInstance3D.new()
 	_horizon_skirt.name = "HorizonSkirt"
 	_horizon_skirt.mesh = mesh
 	_horizon_skirt.material_override = _terrain_material
+	# Eight pieces round the map, so the ones out of the picture cost nothing.
+	var bw: int = w / APRON_STEP
+	var bh: int = h / APRON_STEP
+	for by: int in range(3):
+		for bx: int in range(3):
+			if bx == 1 and by == 1:
+				continue
+			var piece: MeshInstance3D = MeshInstance3D.new()
+			piece.mesh = _apron_piece(vertices, normals, colors, cols, Rect2i(bx * bw, by * bh, bw, bh))
+			piece.material_override = _terrain_material
+			piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_horizon_skirt.add_child(piece)
 	_horizon_skirt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_horizon_skirt)
+
+
+func _apron_piece(vertices: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray, stride: int, area: Rect2i) -> ArrayMesh:
+	var v: PackedVector3Array = PackedVector3Array()
+	var n: PackedVector3Array = PackedVector3Array()
+	var c: PackedColorArray = PackedColorArray()
+	for y: int in range(area.position.y, area.end.y + 1):
+		var from: int = y * stride + area.position.x
+		v.append_array(vertices.slice(from, from + area.size.x + 1))
+		n.append_array(normals.slice(from, from + area.size.x + 1))
+		c.append_array(colors.slice(from, from + area.size.x + 1))
+	var indices: PackedInt32Array = PackedInt32Array()
+	var side: int = nearest_po2(maxi(area.size.x, area.size.y))
+	_add_ground_block(indices, v, n, Vector2i.ZERO, side, area.size.x, area.size.y)
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = v
+	arrays[Mesh.ARRAY_NORMAL] = n
+	arrays[Mesh.ARRAY_COLOR] = c
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
 
 
 ## Height at a corner outside the map (tile units, may be negative).

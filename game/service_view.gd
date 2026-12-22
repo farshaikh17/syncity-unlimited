@@ -49,5 +49,4 @@ func rebuild() -> void:
 		_instance_count += 1
 	for key_v: Variant in batches.keys():
 		var b: Dictionary = batches[key_v] as Dictionary
-		var mesh: ArrayMesh = LandmarkBuilder.get_mesh(str(b["def"]), b["size"] as Vector2i, ts, int(b["variant"]))
-		UtilityView.fill_multimesh(self, "Service_" + str(key_v).replace("|", "_"), mesh, facade_material, b["xforms"] as Array[Transform3D])
+		UtilityView.add_landmarks(self, "Service_" + str(key_v).replace("|", "_"), str(b["def"]), b["size"] as Vector2i, ts, int(b["variant"]), facade_material, b["xforms"] as Array[Transform3D])

@@ -10,6 +10,10 @@ var mesh: Mesh
 var material: Material
 var use_colors: bool = false
 var cast_shadows: bool = false
+## Never seen itself: a simple stand-in that only throws the shadow of a detailed prop.
+var shadow_only: bool = false
+## Side of one square. Things drawn from far away use bigger squares, because each square is one draw call.
+var cell_m: float = CELL_M
 var range_begin: float = 0.0
 var range_end: float = 0.0
 
@@ -88,8 +92,8 @@ func set_cell(cell: Vector2i, xforms: Array[Transform3D], colors: PackedColorArr
 		y_max = maxf(y_max, xforms[i].origin.y)
 	# Every detail level of a cell shares these bounds, so they all switch at exactly the same distance.
 	mmi.custom_aabb = AABB(
-		Vector3(float(cell.x) * CELL_M - 6.0, y_min - 2.0, float(cell.y) * CELL_M - 6.0),
-		Vector3(CELL_M + 12.0, y_max - y_min + 16.0, CELL_M + 12.0)
+		Vector3(float(cell.x) * cell_m - 6.0, y_min - 2.0, float(cell.y) * cell_m - 6.0),
+		Vector3(cell_m + 12.0, y_max - y_min + 16.0, cell_m + 12.0)
 	)
 	_instance_total += xforms.size()
 
@@ -109,6 +113,8 @@ func set_shadows(on: bool) -> void:
 
 
 func _shadow_setting() -> GeometryInstance3D.ShadowCastingSetting:
+	if shadow_only and cast_shadows:
+		return GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	return GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 

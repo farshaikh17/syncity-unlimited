@@ -27,10 +27,31 @@ const TURBINE_HUB_HEIGHT: float = 36.0
 static var _cache: Dictionary = {}
 
 
+## Pieces shorter than this can't be made out in the views that use the far models.
+const FAR_MIN_PIECE_M: float = 2.2
+
+
+## The same model for views from further away: round parts have few sides and pieces too small to see are left out.
+static func get_far_mesh(def_id: String, size_tiles: Vector2i, ts: float, variant: int = 0) -> ArrayMesh:
+	var key: String = "far|%s|%d|%d|%.2f|%d" % [def_id, size_tiles.x, size_tiles.y, ts, variant]
+	if not _cache.has(key):
+		OPS.rough = true
+		var plain: ArrayMesh = _build(def_id, size_tiles, ts, variant)
+		OPS.rough = false
+		_cache[key] = MeshThinner.thinned(plain, FAR_MIN_PIECE_M)
+	return _cache[key] as ArrayMesh
+
+
 static func get_mesh(def_id: String, size_tiles: Vector2i, ts: float, variant: int = 0) -> ArrayMesh:
 	var key: String = "%s|%d|%d|%.2f|%d" % [def_id, size_tiles.x, size_tiles.y, ts, variant]
 	if _cache.has(key):
 		return _cache[key] as ArrayMesh
+	var mesh: ArrayMesh = _build(def_id, size_tiles, ts, variant)
+	_cache[key] = mesh
+	return mesh
+
+
+static func _build(def_id: String, size_tiles: Vector2i, ts: float, variant: int) -> ArrayMesh:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var w: float = float(size_tiles.x) * ts
@@ -65,9 +86,7 @@ static func get_mesh(def_id: String, size_tiles: Vector2i, ts: float, variant: i
 		_:
 			if not CivicLandmarks.build(st, def_id, w, d) and not IndustryLandmarks.build(st, def_id, w, d) and not SpecialLandmarks.build(st, def_id, w, d) and not FutureLandmarks.build(st, def_id, w, d, variant) and not ExtensionModels.build(st, def_id, w, d) and not ResourceModels.build(st, def_id, w, d):
 				_fallback(st, w, d)
-	var mesh: ArrayMesh = st.commit()
-	_cache[key] = mesh
-	return mesh
+	return st.commit()
 
 
 ## Local-space chimney mouths, used to place smoke.
@@ -88,6 +107,8 @@ static func add_frustum(st: SurfaceTool, base: Vector3, r0: float, r1: float, he
 	var uv2: Vector2 = Vector2(1.0, 0.37)
 	var c: Color = Color(col.r, col.g, col.b, mat_id)
 	var slope: float = (r0 - r1) / maxf(0.01, height)
+	if OPS.rough:
+		sides = mini(sides, 6)
 	for i: int in range(sides):
 		var a0: float = float(i) / float(sides) * TAU
 		var a1: float = float(i + 1) / float(sides) * TAU
@@ -98,12 +119,14 @@ static func add_frustum(st: SurfaceTool, base: Vector3, r0: float, r1: float, he
 		var n1: Vector3 = Vector3(d1.x, slope, d1.z).normalized()
 		var u0: float = a0 * r0
 		var u1: float = a1 * r0
-		_vert(st, base + d1 * r0, n1, Vector2(u1, base.y), c, uv2)
-		_vert(st, top + d1 * r1, n1, Vector2(u1, top.y), c, uv2)
-		_vert(st, top + d0 * r1, n0, Vector2(u0, top.y), c, uv2)
-		_vert(st, base + d1 * r0, n1, Vector2(u1, base.y), c, uv2)
-		_vert(st, top + d0 * r1, n0, Vector2(u0, top.y), c, uv2)
-		_vert(st, base + d0 * r0, n0, Vector2(u0, base.y), c, uv2)
+		if r1 > 0.0:
+			_vert(st, base + d1 * r0, n1, Vector2(u1, base.y), c, uv2)
+			_vert(st, top + d1 * r1, n1, Vector2(u1, top.y), c, uv2)
+			_vert(st, top + d0 * r1, n0, Vector2(u0, top.y), c, uv2)
+		if r0 > 0.0:
+			_vert(st, base + d1 * r0, n1, Vector2(u1, base.y), c, uv2)
+			_vert(st, top + d0 * r1, n0, Vector2(u0, top.y), c, uv2)
+			_vert(st, base + d0 * r0, n0, Vector2(u0, base.y), c, uv2)
 		if cap and r1 > 0.01:
 			_vert(st, top, Vector3.UP, Vector2.ZERO, c, uv2)
 			_vert(st, top + d0 * r1, Vector3.UP, Vector2(d0.x, d0.z) * r1, c, uv2)
@@ -179,6 +202,9 @@ static func _bench(st: SurfaceTool, p: Vector3) -> void:
 
 
 static func _tree(st: SurfaceTool, p: Vector3, h: float, col: Color = LEAF) -> void:
+	if OPS.rough:
+		OPS.add_gem(st, p + Vector3(0.0, h * 0.55, 0.0), h * 0.36, h * 0.38, col, LAWN, 0.37)
+		return
 	add_frustum(st, p, h * 0.045, h * 0.025, h * 0.45, 6, Color(0.31, 0.23, 0.16), TRIM, false)
 	var blobs: Array[Vector4] = [Vector4(0.0, 0.62, 0.0, 0.27), Vector4(0.15, 0.52, 0.07, 0.20), Vector4(-0.13, 0.54, -0.10, 0.20), Vector4(0.02, 0.50, 0.16, 0.18)]
 	for i: int in range(blobs.size()):

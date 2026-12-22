@@ -16,6 +16,7 @@ var lod_cull_distance: float = DEFAULT_LOD_CULL_DISTANCE
 var _chunk_multimeshes: Dictionary = {} # Vector2i -> Dictionary(batch_key -> MultiMeshInstance3D)
 var _chunk_mid_meshes: Dictionary = {} # Vector2i -> Dictionary(batch_key -> MultiMeshInstance3D)
 var _chunk_lod_boxes: Dictionary = {} # Vector2i -> Dictionary(batch_key -> MultiMeshInstance3D)
+var _chunk_shadows: Dictionary = {} # Vector2i -> Dictionary(batch_key -> MultiMeshInstance3D), the plain shape that throws the shadow
 var _dirty_chunks: Dictionary = {}
 var _generator: BuildingGenerator
 var _facade_material: ShaderMaterial
@@ -172,10 +173,10 @@ func set_lod_distances(full_dist: float, cull_dist: float) -> void:
 	lod_full_distance = maxf(1.0, full_dist)
 	lod_cull_distance = maxf(lod_full_distance + 2.0, cull_dist)
 	var mid_dist: float = lerpf(lod_full_distance, lod_cull_distance, 0.45)
-	for by_key_v: Variant in _chunk_multimeshes.values():
-		for mmi_v: Variant in (by_key_v as Dictionary).values():
-			var mmi: MultiMeshInstance3D = mmi_v as MultiMeshInstance3D
-			ViewScale.set_range(mmi, 0.0, lod_full_distance)
+	for store: Dictionary in [_chunk_multimeshes, _chunk_shadows]:
+		for by_key_v: Variant in store.values():
+			for mmi_v: Variant in (by_key_v as Dictionary).values():
+				ViewScale.set_range(mmi_v as MultiMeshInstance3D, 0.0, lod_full_distance)
 	for by_key_v: Variant in _chunk_mid_meshes.values():
 		for mmi_v: Variant in (by_key_v as Dictionary).values():
 			var mmi: MultiMeshInstance3D = mmi_v as MultiMeshInstance3D
@@ -291,7 +292,9 @@ func _rebuild_chunk(chunk: Vector2i, by_key: Dictionary, dense: bool) -> void:
 	var existing: Dictionary = _chunk_multimeshes.get(chunk, {}) as Dictionary
 	var existing_mid: Dictionary = _chunk_mid_meshes.get(chunk, {}) as Dictionary
 	var existing_far: Dictionary = _chunk_lod_boxes.get(chunk, {}) as Dictionary
+	var existing_shadow: Dictionary = _chunk_shadows.get(chunk, {}) as Dictionary
 	_prune_chunk_dict(existing, by_key)
+	_prune_chunk_dict(existing_shadow, by_key)
 	_prune_chunk_dict(existing_mid, by_key)
 	_prune_chunk_dict(existing_far, by_key)
 
@@ -309,9 +312,11 @@ func _rebuild_chunk(chunk: Vector2i, by_key: Dictionary, dense: bool) -> void:
 		var far_mesh: Mesh = pack["far"] as Mesh
 		var short_name: String = b_key.replace("|", "_").get_file().get_basename()
 
-		var mmi: MultiMeshInstance3D = _get_or_create_mmi(existing, b_key, "Bld_%d_%d_%s" % [chunk.x, chunk.y, short_name], full_mesh, mat, 0.0, lod_full_distance, true)
-		var mmmi: MultiMeshInstance3D = _get_or_create_mmi(existing_mid, b_key, "BldMid_%d_%d_%s" % [chunk.x, chunk.y, short_name], mid_mesh, mat, lod_full_distance, mid_dist, false)
-		var fmmi: MultiMeshInstance3D = _get_or_create_mmi(existing_far, b_key, "BldFar_%d_%d_%s" % [chunk.x, chunk.y, short_name], far_mesh, mat, mid_dist, lod_cull_distance, false)
+		var mmi: MultiMeshInstance3D = _get_or_create_mmi(existing, b_key, "Bld_%d_%d_%s" % [chunk.x, chunk.y, short_name], full_mesh, mat, 0.0, lod_full_distance)
+		var mmmi: MultiMeshInstance3D = _get_or_create_mmi(existing_mid, b_key, "BldMid_%d_%d_%s" % [chunk.x, chunk.y, short_name], mid_mesh, mat, lod_full_distance, mid_dist)
+		var fmmi: MultiMeshInstance3D = _get_or_create_mmi(existing_far, b_key, "BldFar_%d_%d_%s" % [chunk.x, chunk.y, short_name], far_mesh, mat, mid_dist, lod_cull_distance)
+
+		var smmi: MultiMeshInstance3D = _get_or_create_mmi(existing_shadow, b_key, "BldShadow_%d_%d_%s" % [chunk.x, chunk.y, short_name], far_mesh, mat, 0.0, lod_full_distance, true)
 
 		var mm_ref: MultiMesh = mmi.multimesh
 		var mmm_ref: MultiMesh = mmmi.multimesh
@@ -319,6 +324,7 @@ func _rebuild_chunk(chunk: Vector2i, by_key: Dictionary, dense: bool) -> void:
 		mm_ref.instance_count = list.size()
 		mmm_ref.instance_count = list.size()
 		fmm_ref.instance_count = list.size()
+		smmi.multimesh.instance_count = list.size()
 		for i: int in range(list.size()):
 			var b: Dictionary = list[i] as Dictionary
 			var origin: Vector2i = b["origin"] as Vector2i
@@ -332,8 +338,10 @@ func _rebuild_chunk(chunk: Vector2i, by_key: Dictionary, dense: bool) -> void:
 			mm_ref.set_instance_transform(i, xf)
 			mmm_ref.set_instance_transform(i, xf)
 			fmm_ref.set_instance_transform(i, xf)
+			smmi.multimesh.set_instance_transform(i, xf)
 
 	_store_chunk_dict(_chunk_multimeshes, chunk, existing)
+	_store_chunk_dict(_chunk_shadows, chunk, existing_shadow)
 	_store_chunk_dict(_chunk_mid_meshes, chunk, existing_mid)
 	_store_chunk_dict(_chunk_lod_boxes, chunk, existing_far)
 
@@ -352,7 +360,7 @@ func _store_chunk_dict(store: Dictionary, chunk: Vector2i, existing: Dictionary)
 		store[chunk] = existing
 
 
-func _get_or_create_mmi(dict: Dictionary, key: String, node_name: String, mesh: Mesh, mat: ShaderMaterial, r_begin: float, r_end: float, cast_shad: bool) -> MultiMeshInstance3D:
+func _get_or_create_mmi(dict: Dictionary, key: String, node_name: String, mesh: Mesh, mat: ShaderMaterial, r_begin: float, r_end: float, shadow_only: bool = false) -> MultiMeshInstance3D:
 	var mmi: MultiMeshInstance3D = dict.get(key) as MultiMeshInstance3D
 	if mmi == null:
 		var mm: MultiMesh = MultiMesh.new()
@@ -363,8 +371,7 @@ func _get_or_create_mmi(dict: Dictionary, key: String, node_name: String, mesh: 
 		mmi.multimesh = mm
 		mmi.material_override = mat
 		ViewScale.set_range(mmi, r_begin, r_end)
-		if not cast_shad:
-			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if shadow_only else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)
 		dict[key] = mmi
 	else:

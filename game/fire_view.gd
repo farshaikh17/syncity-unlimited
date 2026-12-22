@@ -7,13 +7,14 @@ const FLAMES_PER_FIRE: int = 14
 const PUFFS_PER_FIRE: int = 9
 const MAX_GLOWS: int = 6
 const MAX_BAG_PILES: int = 400
+const BAG_VIEW_M: float = 250.0
 const FIRE_VIEW_M: float = 2600.0
 
 var sim_world: SimWorld
 var _flames: MultiMeshInstance3D
 var _smoke: MultiMeshInstance3D
 var _engines: MultiMeshInstance3D
-var _bags: MultiMeshInstance3D
+var _bags: ChunkedMultiMesh
 var _glows: Array[OmniLight3D] = []
 var _time: float = 0.0
 var _shown: String = ""
@@ -36,7 +37,7 @@ func get_fire_count() -> int:
 
 
 func get_bag_count() -> int:
-	return _bags.multimesh.instance_count
+	return _bags.get_instance_total()
 
 
 ## Rebuilds only when a fire started, ended or its engines arrived.
@@ -149,7 +150,7 @@ func _refresh_bags() -> void:
 			var p: Vector2 = r + to_house * ts * 0.40 + Vector2(to_house.y, to_house.x) * (float((k * 7) % 5) - 2.0) * 0.9
 			var y: float = _ground(p.x, p.y) + 0.12
 			spots.append(Transform3D(Basis(Vector3.UP, float(k)).scaled(Vector3.ONE * (0.8 + 0.05 * float(level))), Vector3(p.x, y, p.y)))
-	_fill(_bags, spots, [])
+	_bags.set_instances(spots)
 
 
 func _fill(mmi: MultiMeshInstance3D, xforms: Array[Transform3D], custom: Array[Color]) -> void:
@@ -175,8 +176,8 @@ func _ensure_nodes() -> void:
 	paint.vertex_color_is_srgb = true
 	paint.roughness = 0.5
 	_engines = _make("FireEngines", _engine_mesh(), paint, false)
-	_bags = _make("RubbishBags", _bag_mesh(), paint, false)
-	ViewScale.set_range(_bags, 0.0, 350.0)
+	_bags = ChunkedMultiMesh.create("RubbishBags", _bag_mesh(), paint, 0.0, BAG_VIEW_M, false)
+	add_child(_bags)
 	for i: int in range(MAX_GLOWS):
 		var glow: OmniLight3D = OmniLight3D.new()
 		glow.light_color = Color(1.0, 0.48, 0.16)
@@ -226,7 +227,7 @@ func _bag_mesh() -> ArrayMesh:
 	var cols: Array[Color] = [Color(0.10, 0.10, 0.11), Color(0.14, 0.15, 0.17), Color(0.20, 0.30, 0.20), Color(0.55, 0.43, 0.28)]
 	var at: Array[Vector3] = [Vector3(0.0, 0.3, 0.0), Vector3(0.6, 0.28, 0.2), Vector3(-0.5, 0.26, 0.25), Vector3(0.1, 0.7, 0.1)]
 	for i: int in range(at.size()):
-		LandmarkBuilder.add_frustum(st, at[i] - Vector3(0.0, 0.3, 0.0), 0.32, 0.38, 0.3, 6, cols[i], 0.92, false)
-		LandmarkBuilder.add_frustum(st, at[i], 0.38, 0.08, 0.36, 6, cols[i], 0.92)
+		LandmarkBuilder.add_frustum(st, at[i] - Vector3(0.0, 0.3, 0.0), 0.32, 0.38, 0.3, 5, cols[i], 0.92, false)
+		LandmarkBuilder.add_frustum(st, at[i], 0.38, 0.0, 0.40, 5, cols[i], 0.92)
 	LandmarkBuilder.OPS.add_box(st, Vector3(-0.9, 0.25, -0.3), Vector3(0.6, 0.5, 0.5), cols[3], 0.92, 1.0, 0.2)
 	return st.commit()

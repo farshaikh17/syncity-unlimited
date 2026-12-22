@@ -23,11 +23,17 @@ static func body_length(body: Body) -> float:
 	return float((SPECS[body] as Array)[0]) if SPECS.has(body) else float(LENGTHS[body])
 
 
-static func get_mesh(body: Body) -> ArrayMesh:
-	if _cache.has(body):
-		return _cache[body] as ArrayMesh
+## Detail 0 is the full model; 1 has the same outline and lights without wheels or trim; 2 is a plain body and cabin for far views.
+static func get_mesh(body: Body, detail: int = 0) -> ArrayMesh:
+	var key: int = body + detail * 100
+	if _cache.has(key):
+		return _cache[key] as ArrayMesh
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if detail > 0:
+		_simple(st, body, detail == 1)
+		_cache[key] = st.commit()
+		return _cache[key] as ArrayMesh
 	match body:
 		Body.VAN:
 			_van(st)
@@ -38,8 +44,53 @@ static func get_mesh(body: Body) -> ArrayMesh:
 		_:
 			_car(st, SPECS[body] as Array, body)
 	var mesh: ArrayMesh = st.commit()
-	_cache[body] = mesh
+	_cache[key] = mesh
 	return mesh
+
+
+static func _simple(st: SurfaceTool, body: Body, lights: bool) -> void:
+	var l: float = body_length(body)
+	var w: float = 2.2
+	var z0: float = -l * 0.5
+	var lamp_y: float = 0.72
+	match body:
+		Body.VAN:
+			w = 1.96
+			_hull(st, z0, -z0, 0.98, 0.94, 0.15, 1.35, 0.12, 0.02, Part.PAINT)
+			_hull(st, z0 + 0.55, -z0, 0.95, 0.86, 1.35, 2.25, 0.62, 0.04, Part.PAINT)
+			_face(st, [Vector3(-0.8, 1.42, z0 + 0.56), Vector3(0.8, 1.42, z0 + 0.56), Vector3(0.75, 2.1, z0 + 1.02), Vector3(-0.75, 2.1, z0 + 1.02)], Vector3(0.0, 0.5, -0.8), Part.GLASS)
+		Body.BUS:
+			w = 2.44
+			_hull(st, z0, -z0, 1.22, 1.22, 0.2, 1.30, 0.03, 0.03, Part.PAINT)
+			_hull(st, z0 + 0.02, -z0 - 0.02, 1.20, 1.18, 1.30, 2.45, 0.10, 0.04, Part.GLASS)
+			_hull(st, z0 + 0.06, -z0 - 0.04, 1.22, 1.14, 2.45, 2.95, 0.12, 0.08, Part.PAINT)
+		Body.TRUCK:
+			_hull(st, z0, z0 + 1.75, 1.12, 0.98, 0.25, 2.35, 0.34, 0.0, Part.PAINT)
+			_box(st, Vector3(0.0, 1.80, 0.95), Vector3(2.30, 2.70, 5.10), Part.TRIM)
+		_:
+			var spec: Array = SPECS[body] as Array
+			w = float(spec[1])
+			var top: float = 0.26 + float(spec[2])
+			var ch: float = float(spec[3])
+			var c0: float = z0 + l * float(spec[4])
+			var c1: float = z0 + l * float(spec[5])
+			var steep: bool = float(spec[5]) > 0.9
+			lamp_y = 0.26 + float(spec[2]) * 0.58
+			_hull(st, z0, -z0, w * 0.5, w * 0.46, 0.14, top, 0.16, 0.10, Part.PAINT)
+			_hull(st, c0, c1, w * 0.46, w * 0.38, top, top + ch * 0.86, ch * 0.95, 0.20 if steep else ch * 0.7, Part.GLASS)
+			var r0: float = c0 + ch * 0.90
+			var r1: float = c1 - (0.18 if steep else ch * 0.62)
+			var y: float = top + ch * 0.93
+			_face(st, [Vector3(-w * 0.4, y, r0), Vector3(w * 0.4, y, r0), Vector3(w * 0.4, y, r1), Vector3(-w * 0.4, y, r1)], Vector3.UP, Part.PAINT)
+	if not lights:
+		return
+	for sx: float in [-1.0, 1.0]:
+		for end: float in [-1.0, 1.0]:
+			var x0: float = sx * w * 0.26
+			var x1: float = sx * w * 0.45
+			var z: float = end * (l * 0.5 + 0.02)
+			_face(st, [Vector3(x0, lamp_y - 0.08, z), Vector3(x1, lamp_y - 0.08, z), Vector3(x1, lamp_y + 0.09, z), Vector3(x0, lamp_y + 0.09, z)],
+					Vector3(0.0, 0.0, end), Part.HEADLIGHT if end < 0.0 else Part.TAILLIGHT)
 
 
 static func _car(st: SurfaceTool, spec: Array, body: Body) -> void:
@@ -108,22 +159,25 @@ static func _lights_and_wheels(st: SurfaceTool, l: float, w: float, y: float, wh
 		_box(st, Vector3(sx * w * 0.35, y, -l * 0.5 + 0.03), Vector3(w * 0.20, 0.15, 0.16), Part.HEADLIGHT)
 		_box(st, Vector3(sx * w * 0.37, y + 0.02, l * 0.5 - 0.03), Vector3(w * 0.17, 0.15, 0.12), Part.TAILLIGHT)
 		for sz: float in [-1.0, 1.0]:
-			_wheel(st, Vector3(sx * (w * 0.5 - 0.09), wheel_r, sz * wheel_z), wheel_r)
+			_wheel(st, Vector3(sx * (w * 0.5 - 0.09), wheel_r, sz * wheel_z), wheel_r, sx)
 	_box(st, Vector3(0.0, 0.34, 0.0), Vector3(w * 0.98, 0.14, l * 0.99), Part.DARK)
 
 
-static func _wheel(st: SurfaceTool, c: Vector3, r: float) -> void:
-	const SIDES: int = 10
+## Only the outer side of a wheel can be seen, so the inner side is left out.
+static func _wheel(st: SurfaceTool, c: Vector3, r: float, side: float) -> void:
+	const SIDES: int = 8
+	var hx: Vector3 = Vector3(0.12, 0.0, 0.0)
+	var rim: Array[Vector3] = []
+	var hub: Array[Vector3] = []
 	for i: int in range(SIDES):
-		var a0: float = float(i) / float(SIDES) * TAU
-		var a1: float = float(i + 1) / float(SIDES) * TAU
-		var p0: Vector3 = Vector3(0.0, cos(a0), sin(a0)) * r
-		var p1: Vector3 = Vector3(0.0, cos(a1), sin(a1)) * r
-		var hx: Vector3 = Vector3(0.12, 0.0, 0.0)
-		_face(st, [c + p0 - hx, c + p1 - hx, c + p1 + hx, c + p0 + hx], (p0 + p1).normalized(), Part.DARK)
-		for s: float in [-1.0, 1.0]:
-			_face(st, [c + hx * s, c + p0 + hx * s, c + p1 + hx * s], Vector3(s, 0.0, 0.0), Part.DARK)
-			_face(st, [c + hx * s * 1.06, c + p0 * 0.55 + hx * s * 1.06, c + p1 * 0.55 + hx * s * 1.06], Vector3(s, 0.0, 0.0), Part.TRIM)
+		var a: float = float(i) / float(SIDES) * TAU
+		var p: Vector3 = Vector3(0.0, cos(a), sin(a)) * r
+		var q: Vector3 = Vector3(0.0, cos(a + TAU / float(SIDES)), sin(a + TAU / float(SIDES))) * r
+		_face(st, [c + p - hx, c + q - hx, c + q + hx, c + p + hx], (p + q).normalized(), Part.DARK)
+		rim.append(c + p + hx * side)
+		hub.append(c + p * 0.55 + hx * side * 1.06)
+	_face(st, rim, Vector3(side, 0.0, 0.0), Part.DARK)
+	_face(st, hub, Vector3(side, 0.0, 0.0), Part.TRIM)
 
 
 ## Box whose top is narrower and pulled in at the front and rear, which gives bonnets, windscreens and tailgates their slope.
@@ -165,11 +219,19 @@ static func _face(st: SurfaceTool, pts: Array, n: Vector3, part: Part, swing: fl
 
 
 ## Pedestrian about 1.75 m tall. Parts: 0 clothes, 1 skin, 2 trousers, 3 hair (see pedestrian.gdshader).
-static func get_pedestrian_mesh() -> ArrayMesh:
-	if _cache.has("pedestrian"):
-		return _cache["pedestrian"] as ArrayMesh
+static func get_pedestrian_mesh(simple: bool = false) -> ArrayMesh:
+	var key: String = "pedestrian_simple" if simple else "pedestrian"
+	if _cache.has(key):
+		return _cache[key] as ArrayMesh
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if simple:
+		# About ten dots high on screen: body with arms, head and legs.
+		_box(st, Vector3(0.0, 1.12, 0.0), Vector3(0.54, 0.62, 0.24), 0 as Part)
+		_box(st, Vector3(0.0, 1.60, 0.0), Vector3(0.21, 0.30, 0.21), 1 as Part)
+		_box(st, Vector3(0.0, 0.42, 0.0), Vector3(0.34, 0.84, 0.19), 2 as Part)
+		_cache[key] = st.commit()
+		return _cache[key] as ArrayMesh
 	_box(st, Vector3(0.0, 1.14, 0.0), Vector3(0.42, 0.60, 0.24), 0 as Part)
 	_box(st, Vector3(0.0, 1.57, 0.0), Vector3(0.20, 0.25, 0.21), 1 as Part)
 	_box(st, Vector3(0.0, 1.70, 0.02), Vector3(0.22, 0.10, 0.23), 3 as Part)
@@ -177,5 +239,5 @@ static func get_pedestrian_mesh() -> ArrayMesh:
 		_box(st, Vector3(s * 0.11, 0.43, 0.0), Vector3(0.17, 0.86, 0.19), 2 as Part, s)
 		_box(st, Vector3(s * 0.27, 1.10, 0.0), Vector3(0.11, 0.58, 0.13), 0 as Part, -s)
 	var mesh: ArrayMesh = st.commit()
-	_cache["pedestrian"] = mesh
+	_cache[key] = mesh
 	return mesh
