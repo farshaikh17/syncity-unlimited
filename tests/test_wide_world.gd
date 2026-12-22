@@ -119,6 +119,7 @@ static func _weather(assert_fn: Callable) -> void:
 	assert_fn.call(snowed, "Weather: snow settles in winter")
 	assert_fn.call(WeatherSystem.season_for_month(0) == WeatherSystem.Season.WINTER and WeatherSystem.season_for_month(6) == WeatherSystem.Season.SUMMER, "Weather: seasons follow the months")
 	assert_fn.call(WeatherSystem.autumn_amount(9, 15) == 1.0 and WeatherSystem.autumn_amount(4, 1) == 0.0, "Weather: leaves turn in autumn")
+	assert_fn.call(WeatherSystem.bare_amount(0, 10) == 1.0 and WeatherSystem.bare_amount(6, 10) == 0.0 and WeatherSystem.bare_amount(10, 15) > 0.0, "Weather: broad-leaved trees are bare in winter")
 	a.wide.weather.state = WeatherSystem.State.RAIN
 	assert_fn.call(a.wide.weather.precipitation() > 0.0 and a.wide.weather.traffic_factor() <= 1.0, "Weather: rain gives precipitation")
 
@@ -222,6 +223,9 @@ static func _region(assert_fn: Callable) -> void:
 	assert_fn.call(sky.size() == RegionMap.SKYLINE_BINS and tall > 0.0, "Region: a real skyline comes from the city's buildings")
 	region.record_city(3, "Mine", 1234, sky, "user://x.city")
 	assert_fn.call(region.player_cities() == 1 and int(region.plots[3]["pop"]) == 1234, "Region: a built city is recorded")
+	region.record_city(5, "Mine", 1234, sky, "user://x.city")
+	assert_fn.call(region.player_cities() == 1, "Region: one city never fills two plots")
+	region.record_city(3, "Mine", 1234, sky, "user://x.city")
 	var before_pop: int = 0
 	for p: Dictionary in region.plots:
 		before_pop += int(p["pop"])

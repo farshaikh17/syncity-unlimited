@@ -22,7 +22,7 @@ var enabled: bool:
 		return frequency > 0
 	set(value):
 		frequency = maxi(frequency, 1) if value else 0
-var min_population: int = 800
+var min_population: int = 250
 var events: Array[Dictionary] = []
 var history: Array[Dictionary] = []
 var rubble: Dictionary = {} # Vector2i -> days left

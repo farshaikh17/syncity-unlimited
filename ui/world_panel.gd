@@ -67,13 +67,15 @@ func _build() -> void:
 	_button.offset_top = 72.0
 	_button.offset_bottom = 112.0
 	root.add_child(_button)
-	_status = UiTheme.label("", 13, UiTheme.MUTED)
+	_status = UiTheme.label("", 15, UiTheme.TEXT)
 	_status.anchor_left = 1.0
 	_status.anchor_right = 1.0
 	_status.offset_left = -460.0
 	_status.offset_right = -122.0
 	_status.offset_top = 82.0
 	_status.offset_bottom = 102.0
+	_status.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	_status.add_theme_constant_override("outline_size", 5)
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	root.add_child(_status)
 	_hint = UiTheme.label("", 15, UiTheme.TEXT)
@@ -143,7 +145,7 @@ func _process(delta: float) -> void:
 		_status.text = ("WARNING: %s in %d day(s)" % [kind, int(ev["warn_days"])]) if str(ev["phase"]) == "warning" else ("%s!" % kind)
 		_status.add_theme_color_override("font_color", UiTheme.BAD)
 	else:
-		_status.add_theme_color_override("font_color", UiTheme.MUTED)
+		_status.add_theme_color_override("font_color", UiTheme.TEXT)
 	_update_goals()
 	if _rebuild_districts and _tabs.current_tab == TABS.find("Districts") and _panel.visible:
 		_rebuild_districts = false

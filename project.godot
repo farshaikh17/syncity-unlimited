@@ -49,6 +49,10 @@ season_autumn={
 "type": "float",
 "value": 0.0
 }
+season_bare={
+"type": "float",
+"value": 0.0
+}
 sky_sun_direction={
 "type": "vec3",
 "value": Vector3(0.3, 0.85, 0.4)

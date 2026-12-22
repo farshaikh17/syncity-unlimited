@@ -60,6 +60,18 @@ static func autumn_amount(month: int, day_in_month: int) -> float:
 	return 0.0
 
 
+## How bare the broad-leaved trees are: 0 in the growing season, losing leaves from late autumn, bare in winter.
+static func bare_amount(month: int, day_in_month: int) -> float:
+	var m: float = float(posmod(month, 12)) + float(day_in_month) / 30.0
+	if m >= 10.0:
+		return clampf((m - 10.0) / 2.0, 0.0, 1.0)
+	if m < 2.0:
+		return 1.0
+	if m < 3.0:
+		return 3.0 - m
+	return 0.0
+
+
 ## Mean temperature in degrees for a month, with a swing over the day.
 static func base_temperature(month: int) -> float:
 	var year_pos: float = float(posmod(month, 12)) / 12.0
@@ -135,11 +147,11 @@ func fog_amount() -> float:
 		State.FOG:
 			return 1.0
 		State.RAIN, State.SNOW:
-			return 0.4
+			return 0.22
 		State.STORM:
-			return 0.55
+			return 0.32
 		State.CLOUDY:
-			return 0.1
+			return 0.03
 		_:
 			return 0.0
 
