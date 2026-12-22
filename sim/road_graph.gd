@@ -4,6 +4,7 @@ extends RefCounted
 
 const DEFAULT_ROADS_PATH: String = "res://data/roads.json"
 const DIRS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
+const MAX_ROAD_SLOPE: float = 4.0
 
 var width: int
 var height: int
@@ -56,15 +57,43 @@ func get_neighbor_mask(tile: Vector2i) -> int:
 	return mask
 
 
+func validate_road_line(tiles: Array[Vector2i], road_type: String, terrain: TerrainMap = null) -> String:
+	if tiles.is_empty() or not road_defs.has(road_type):
+		return "invalid"
+	for i: int in range(tiles.size()):
+		var t: Vector2i = tiles[i]
+		if terrain != null:
+			if terrain.is_water_tile(t.x, t.y):
+				return "water"
+			if _tile_slope(t, terrain) > MAX_ROAD_SLOPE:
+				return "slope"
+			if i > 0:
+				var h_prev: float = terrain.get_tile_height(tiles[i - 1].x, tiles[i - 1].y)
+				var h_cur: float = terrain.get_tile_height(t.x, t.y)
+				if absf(h_cur - h_prev) > MAX_ROAD_SLOPE:
+					return "slope"
+	return ""
+
+
+func _tile_slope(t: Vector2i, terrain: TerrainMap) -> float:
+	var h00: float = terrain.get_corner_height(t.x, t.y)
+	var h10: float = terrain.get_corner_height(t.x + 1, t.y)
+	var h01: float = terrain.get_corner_height(t.x, t.y + 1)
+	var h11: float = terrain.get_corner_height(t.x + 1, t.y + 1)
+	var lo: float = minf(minf(h00, h10), minf(h01, h11))
+	var hi: float = maxf(maxf(h00, h10), maxf(h01, h11))
+	return hi - lo
+
+
 func estimate_cost(tiles: Array[Vector2i], road_type: String, terrain: TerrainMap = null) -> int:
 	var def: Dictionary = get_road_def(road_type)
 	if def.is_empty():
 		return -1
+	if not validate_road_line(tiles, road_type, terrain).is_empty():
+		return -1
 	var unit_cost: int = int(def.get("cost", 10))
 	var total: int = 0
 	for t: Vector2i in tiles:
-		if terrain != null and terrain.is_water_tile(t.x, t.y):
-			return -1
 		if get_road_type(t) != road_type:
 			total += unit_cost
 	return total
@@ -73,11 +102,12 @@ func estimate_cost(tiles: Array[Vector2i], road_type: String, terrain: TerrainMa
 func place_road_line(start: Vector2i, end: Vector2i, road_type: String, terrain: TerrainMap = null) -> Dictionary:
 	var bounds: Rect2i = Rect2i(0, 0, width, height)
 	var line: Array[Vector2i] = TilePicking.axis_line_to_tiles(start, end, bounds)
-	if line.is_empty() or not road_defs.has(road_type):
-		return {"changed": [], "cost": 0, "valid": false}
+	var reason: String = validate_road_line(line, road_type, terrain)
+	if not reason.is_empty():
+		return {"changed": [], "cost": 0, "valid": false, "reason": reason}
 	var cost: int = estimate_cost(line, road_type, terrain)
 	if cost < 0:
-		return {"changed": [], "cost": 0, "valid": false}
+		return {"changed": [], "cost": 0, "valid": false, "reason": "invalid"}
 
 	var def: Dictionary = get_road_def(road_type)
 	var type_id: int = int(def.get("id", 1))
@@ -89,7 +119,7 @@ func place_road_line(start: Vector2i, end: Vector2i, road_type: String, terrain:
 			changed.append(t)
 	if not changed.is_empty():
 		rebuild_graph()
-	return {"changed": changed, "cost": cost, "valid": true}
+	return {"changed": changed, "cost": cost, "valid": true, "reason": ""}
 
 
 func remove_rect(rect: Rect2i) -> Array[Vector2i]:
