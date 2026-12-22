@@ -14,15 +14,15 @@ const PARKED_PALETTE: Array[Color] = [
 var sim_world: SimWorld
 var _lamp_bulb_mat: StandardMaterial3D
 var _pool_mat: ShaderMaterial
-var _mmi_lamps: MultiMeshInstance3D
-var _mmi_bulbs: MultiMeshInstance3D
-var _mmi_pools: MultiMeshInstance3D
-var _mmi_trees: MultiMeshInstance3D
-var _mmi_signals: MultiMeshInstance3D
-var _mmi_signs: MultiMeshInstance3D
-var _mmi_props: MultiMeshInstance3D
-var _mmi_shelters: MultiMeshInstance3D
-var _mmi_parked: MultiMeshInstance3D
+var _mmi_lamps: ChunkedMultiMesh
+var _mmi_bulbs: ChunkedMultiMesh
+var _mmi_pools: ChunkedMultiMesh
+var _mmi_trees: ChunkedMultiMesh
+var _mmi_signals: ChunkedMultiMesh
+var _mmi_signs: ChunkedMultiMesh
+var _mmi_props: ChunkedMultiMesh
+var _mmi_shelters: ChunkedMultiMesh
+var _mmi_parked: ChunkedMultiMesh
 var _near_lights: Array[OmniLight3D] = []
 var _lamp_world_positions: Array[Vector3] = []
 var _night_active: bool = false
@@ -152,26 +152,20 @@ func rebuild() -> void:
 				"col": PARKED_PALETTE[rng.randi_range(0, PARKED_PALETTE.size() - 1)],
 			})
 
-	_fill(_mmi_lamps, lamps)
-	_fill(_mmi_bulbs, bulbs)
-	_fill(_mmi_pools, pools)
-	_fill(_mmi_trees, trees)
-	_fill(_mmi_signals, signals)
-	_fill(_mmi_signs, signs)
-	_fill(_mmi_props, props)
-	_fill(_mmi_shelters, shelters)
-	var pmm: MultiMesh = _mmi_parked.multimesh
-	pmm.instance_count = parked.size()
-	for i: int in range(parked.size()):
-		pmm.set_instance_transform(i, parked[i]["xform"] as Transform3D)
-		pmm.set_instance_color(i, parked[i]["col"] as Color)
-
-
-func _fill(mmi: MultiMeshInstance3D, xforms: Array[Transform3D]) -> void:
-	var mm: MultiMesh = mmi.multimesh
-	mm.instance_count = xforms.size()
-	for i: int in range(xforms.size()):
-		mm.set_instance_transform(i, xforms[i])
+	_mmi_lamps.set_instances(lamps)
+	_mmi_bulbs.set_instances(bulbs)
+	_mmi_pools.set_instances(pools)
+	_mmi_trees.set_instances(trees)
+	_mmi_signals.set_instances(signals)
+	_mmi_signs.set_instances(signs)
+	_mmi_props.set_instances(props)
+	_mmi_shelters.set_instances(shelters)
+	var parked_x: Array[Transform3D] = []
+	var parked_c: PackedColorArray = PackedColorArray()
+	for p: Dictionary in parked:
+		parked_x.append(p["xform"] as Transform3D)
+		parked_c.append(p["col"] as Color)
+	_mmi_parked.set_instances(parked_x, parked_c)
 
 
 func _popcount(m: int) -> int:
@@ -234,20 +228,10 @@ func _ensure_nodes() -> void:
 		_near_lights.append(l)
 
 
-func _make_mmi(n: String, mesh: Mesh, mat: Material, v0: float, v1: float, shad: bool, use_col: bool) -> MultiMeshInstance3D:
-	var mm: MultiMesh = MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = use_col
-	mm.mesh = mesh
-	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	mmi.name = n
-	mmi.multimesh = mm
-	mmi.material_override = mat
-	mmi.visibility_range_begin = v0
-	mmi.visibility_range_end = v1
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shad else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mmi)
-	return mmi
+func _make_mmi(n: String, mesh: Mesh, mat: Material, v0: float, v1: float, shad: bool, use_col: bool) -> ChunkedMultiMesh:
+	var c: ChunkedMultiMesh = ChunkedMultiMesh.create(n, mesh, mat, v0, v1, shad, use_col)
+	add_child(c)
+	return c
 
 
 func _build_lamp_mesh() -> ArrayMesh:

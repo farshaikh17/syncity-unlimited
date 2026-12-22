@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode blend_mix, cull_back, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
 
+#include "res://game/shaders/noise.gdshaderinc"
+
 uniform float time_sec = 0.0;
 uniform float sea_level = 0.0;
 uniform vec2 map_world_size = vec2(1024.0, 1024.0);
@@ -13,29 +15,8 @@ uniform vec3 foam_col : source_color = vec3(0.84, 0.88, 0.90);
 
 varying vec3 v_world_pos;
 
-float hash21(vec2 p) {
-	p = fract(p * vec2(127.1, 311.7));
-	p += dot(p, p + 34.5);
-	return fract(p.x * p.y);
-}
-
-float noise2(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(
-		mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
-		mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
-		f.y
-	);
-}
-
 vec2 wave_grad(vec2 p) {
-	float e = 0.45;
-	float h0 = noise2(p) * 0.70 + noise2(p * 2.05 + 3.7) * 0.30;
-	float hx = noise2(p + vec2(e, 0.0)) * 0.70 + noise2((p + vec2(e, 0.0)) * 2.05 + 3.7) * 0.30;
-	float hz = noise2(p + vec2(0.0, e)) * 0.70 + noise2((p + vec2(0.0, e)) * 2.05 + 3.7) * 0.30;
-	return vec2(h0 - hx, h0 - hz) * 1.15;
+	return (noise_slope(p).yz * 0.70 + noise_slope(p * 2.05 + 3.7).yz * 0.42) * 0.62;
 }
 
 void vertex() {

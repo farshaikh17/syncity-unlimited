@@ -1,7 +1,9 @@
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
-uniform float cloud_time = 0.0;
+#include "res://game/shaders/noise.gdshaderinc"
+
+global uniform float sky_cloud_time;
 uniform float cloud_shadow_strength = 0.24;
 uniform float sea_level = 0.0;
 
@@ -15,39 +17,8 @@ uniform vec3 col_rock : source_color = vec3(0.38, 0.37, 0.35);
 varying vec3 v_world_pos;
 varying vec3 v_world_norm;
 
-float hash21(vec2 p) {
-	p = fract(p * vec2(123.34, 456.21));
-	p += dot(p, p + 45.32);
-	return fract(p.x * p.y);
-}
-
-float noise2(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(
-		mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
-		mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
-		f.y
-	);
-}
-
 float fbm2(vec2 p) {
-	float v = 0.0;
-	float a = 0.5;
-	for (int i = 0; i < 3; i++) {
-		v += a * noise2(p);
-		p = p * 2.07 + vec2(9.2, 4.7);
-		a *= 0.5;
-	}
-	return v;
-}
-
-float detail_height(vec2 xz) {
-	float n_macro = noise2(xz * 0.045);
-	float n_mid = noise2(xz * 0.38);
-	float n_fine = noise2(xz * 1.9);
-	return n_macro * 0.45 + n_mid * 0.35 + n_fine * 0.20;
+	return noise2(p) * 0.58 + noise2(p * 2.07 + vec2(9.2, 4.7)) * 0.29;
 }
 
 void vertex() {
@@ -63,8 +34,10 @@ void fragment() {
 	// Dual-scale noise prevents any visible repeating pattern from street level to orbit.
 	float n_macro = fbm2(xz * 0.0085);
 	float n_med = fbm2(xz * 0.055 + vec2(31.0, -17.0));
-	float n_fine = noise2(xz * 0.85);
-	float n_micro = noise2(xz * 3.1);
+	vec3 s_fine = noise_slope(xz * 0.85);
+	vec3 s_micro = noise_slope(xz * 3.1);
+	float n_fine = s_fine.x;
+	float n_micro = s_micro.x;
 
 	// 1) Short olive grass + blade micro variation
 	vec3 grass_s = col_grass_short * (0.86 + n_med * 0.22 + (n_fine - 0.5) * 0.14 + (n_micro - 0.5) * 0.08);
@@ -104,18 +77,15 @@ void fragment() {
 	col = mix(col, mix(col_grass_short, col_grass_dry, 0.25), dist_f * 0.22 * (1.0 - clamp(sand_w, 0.0, 1.0)));
 
 	// Soft drifting cloud shadows across land
-	vec2 cuv = xz * 0.0020 + vec2(cloud_time * 0.012, cloud_time * 0.005);
+	vec2 cuv = xz * 0.0020 + vec2(sky_cloud_time * 0.012, sky_cloud_time * 0.005);
 	float cn = noise2(cuv) * 0.65 + noise2(cuv * 2.1 + 7.3) * 0.35;
 	float c_mask = smoothstep(0.50, 0.72, cn) * cloud_shadow_strength;
 	col *= (1.0 - c_mask);
 
-	// Procedural tactile bump (subtle finite difference)
-	float e = 0.35;
-	float h0 = detail_height(xz);
-	float hx = detail_height(xz + vec2(e, 0.0));
-	float hz = detail_height(xz + vec2(0.0, e));
-	float bump_str = mix(0.28, 0.55, max(rock_w, soil_w * 0.6));
-	NORMAL = normalize(NORMAL + vec3((h0 - hx) * bump_str, 0.0, (h0 - hz) * bump_str));
+	// Tactile bump, reusing the slopes of the two detail noises already fetched above.
+	float bump_str = mix(0.10, 0.24, max(rock_w, soil_w * 0.6));
+	vec2 bump = (s_fine.yz + s_micro.yz * 0.55) * bump_str;
+	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(v_world_norm) + vec3(bump.x, 0.0, bump.y), 0.0)).xyz);
 
 	ALBEDO = clamp(col, vec3(0.0), vec3(1.0));
 	ROUGHNESS = clamp(rough, 0.18, 1.0);

@@ -11,8 +11,7 @@ func setup(p_world: SimWorld, p_facade_material: Material = null) -> void:
 	sim_world = p_world
 	facade_material = p_facade_material
 	if facade_material == null:
-		var fallback: ShaderMaterial = ShaderMaterial.new()
-		fallback.shader = load("res://game/shaders/building_facade.gdshader") as Shader
+		var fallback: ShaderMaterial = ShaderNoise.make_material("res://game/shaders/building_facade.gdshader")
 		facade_material = fallback
 	sim_world.services_changed.connect(rebuild)
 	sim_world.road_tiles_changed.connect(func(_tiles: Array[Vector2i]) -> void: rebuild())

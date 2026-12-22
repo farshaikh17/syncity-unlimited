@@ -28,14 +28,21 @@ var sim_world: SimWorld
 @onready var main_menu: MainMenu = $MainMenu
 
 var pedestrian_view: PedestrianView
+var ambient_view: AmbientView
+var graphics: GraphicsApplier
 var settings: GameSettings = GameSettings.new()
 var _sim_speed: int = 1
 var _tick_accum: float = 0.0
 
 
 func _ready() -> void:
-	settings.load_from_file()
+	if not settings.load_from_file():
+		settings.apply_preset(GameSettings.preset_for_adapter(RenderingServer.get_video_adapter_type()))
 	add_child(FpsLabel.new())
+	graphics = GraphicsApplier.new()
+	graphics.name = "GraphicsApplier"
+	graphics.setup(day_night, nature_view, building_view)
+	add_child(graphics)
 	bind_world(SimWorld.new(42))
 	tool_controller.tool_state.mode_changed.connect(zone_overlay.set_tool_mode)
 	info_view_overlay.mode_changed.connect(func(mode: InfoViewOverlay.ViewMode) -> void:
@@ -83,6 +90,11 @@ func bind_world(p_world: SimWorld) -> void:
 		pedestrian_view.name = "PedestrianView"
 		add_child(pedestrian_view)
 	pedestrian_view.setup(sim_world)
+	if ambient_view == null:
+		ambient_view = AmbientView.new()
+		ambient_view.name = "AmbientView"
+		add_child(ambient_view)
+	ambient_view.setup(sim_world)
 	info_view_overlay.setup(sim_world)
 	info_view_bar.setup(info_view_overlay)
 	building_info_panel.setup(sim_world, tool_controller)
@@ -110,9 +122,7 @@ func _apply_settings(s: GameSettings) -> void:
 	if day_night != null:
 		day_night.apply_time_mode(s.time_of_day_mode)
 		day_night.set_cycle_enabled(s.day_night_enabled)
-		day_night.set_ssao_enabled(s.ssao_enabled)
-	if sun_light != null:
-		sun_light.shadow_enabled = s.shadows_enabled
+	graphics.apply(s)
 
 
 func _process(delta: float) -> void:

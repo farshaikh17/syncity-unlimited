@@ -1,30 +1,74 @@
 class_name GameSettings
 extends RefCounted
-## Persistent game graphics/gameplay settings and key bindings reference.
+## Persistent game graphics/gameplay settings (Low/Medium/High/Ultra) and key bindings reference.
 
-enum QualityPreset { LOW = 0, MEDIUM = 1, HIGH = 2 }
+enum QualityPreset { LOW = 0, MEDIUM = 1, HIGH = 2, ULTRA = 3 }
 
 const DEFAULT_PATH: String = "user://settings.json"
+## Files without this version were written before presets changed anything, so their preset is ignored.
+const GRAPHICS_VERSION: int = 2
 
 var quality_preset: QualityPreset = QualityPreset.MEDIUM
+var auto_performance: bool = true
 var day_night_enabled: bool = true
 var time_of_day_mode: String = "cycle"
+
+# Derived from the preset, never saved, so retuning a preset reaches every player.
 var ssao_enabled: bool = true
+var ssao_half_res: bool = true
 var shadows_enabled: bool = true
+var shadow_splits: int = 4
+var shadow_map_size: int = 4096
+var shadow_filter: int = 2
+var shadow_distance_scale: float = 1.0
+var reflections_enabled: bool = true
+var glow_enabled: bool = true
+var render_scale: float = 1.0
+var msaa_mode: int = 1 # 0 = off, 1 = 2x, 2 = 4x
+var tree_lod_scale: float = 1.0
+var building_lod_full: float = 340.0
+var building_lod_cull: float = 1600.0
+
+
+func _init() -> void:
+	apply_preset(quality_preset)
 
 
 func apply_preset(preset: QualityPreset) -> void:
 	quality_preset = preset
+	ssao_enabled = preset >= QualityPreset.HIGH
+	ssao_half_res = preset < QualityPreset.ULTRA
+	shadows_enabled = preset >= QualityPreset.MEDIUM
+	shadow_splits = 4 if preset >= QualityPreset.HIGH else 2
+	reflections_enabled = preset >= QualityPreset.MEDIUM
+	glow_enabled = preset >= QualityPreset.HIGH
 	match preset:
 		QualityPreset.LOW:
-			ssao_enabled = false
-			shadows_enabled = false
+			_set_scales(0.6, 0, 0.5, 180.0, 1000.0)
+			_set_shadows(1024, 0, 0.5)
 		QualityPreset.MEDIUM:
-			ssao_enabled = true
-			shadows_enabled = true
+			_set_scales(0.75, 0, 0.75, 260.0, 1300.0)
+			_set_shadows(2048, 1, 0.6)
 		QualityPreset.HIGH:
-			ssao_enabled = true
-			shadows_enabled = true
+			_set_scales(1.0, 1, 1.0, 340.0, 1600.0)
+			_set_shadows(4096, 2, 1.0)
+		QualityPreset.ULTRA:
+			_set_scales(1.0, 2, 1.35, 520.0, 2200.0)
+			_set_shadows(8192, 3, 1.4)
+
+
+func _set_scales(p_render: float, p_msaa: int, p_trees: float, p_lod_full: float, p_lod_cull: float) -> void:
+	render_scale = p_render
+	msaa_mode = p_msaa
+	tree_lod_scale = p_trees
+	building_lod_full = p_lod_full
+	building_lod_cull = p_lod_cull
+
+
+func _set_shadows(p_size: int, p_filter: int, p_distance: float) -> void:
+	shadow_map_size = p_size
+	shadow_filter = p_filter
+	shadow_distance_scale = p_distance
 
 
 func save_to_file(path: String = DEFAULT_PATH) -> bool:
@@ -32,15 +76,16 @@ func save_to_file(path: String = DEFAULT_PATH) -> bool:
 	if file == null:
 		return false
 	file.store_string(JSON.stringify({
+		"graphics_version": GRAPHICS_VERSION,
 		"quality_preset": int(quality_preset),
+		"auto_performance": auto_performance,
 		"day_night_enabled": day_night_enabled,
 		"time_of_day_mode": time_of_day_mode,
-		"ssao_enabled": ssao_enabled,
-		"shadows_enabled": shadows_enabled,
 	}))
 	return true
 
 
+## Returns false when there is no usable graphics choice yet, so the caller can pick one for this computer.
 func load_from_file(path: String = DEFAULT_PATH) -> bool:
 	if not FileAccess.file_exists(path):
 		return false
@@ -51,12 +96,17 @@ func load_from_file(path: String = DEFAULT_PATH) -> bool:
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return false
 	var d: Dictionary = parsed as Dictionary
-	quality_preset = clampi(int(d.get("quality_preset", 1)), 0, 2) as QualityPreset
 	day_night_enabled = bool(d.get("day_night_enabled", true))
 	time_of_day_mode = str(d.get("time_of_day_mode", "cycle"))
-	ssao_enabled = bool(d.get("ssao_enabled", true))
-	shadows_enabled = bool(d.get("shadows_enabled", true))
+	if int(d.get("graphics_version", 1)) < GRAPHICS_VERSION:
+		return false
+	auto_performance = bool(d.get("auto_performance", true))
+	apply_preset(clampi(int(d.get("quality_preset", 1)), 0, 3) as QualityPreset)
 	return true
+
+
+static func preset_for_adapter(adapter_type: RenderingDevice.DeviceType) -> QualityPreset:
+	return QualityPreset.HIGH if adapter_type == RenderingDevice.DEVICE_TYPE_DISCRETE_GPU else QualityPreset.MEDIUM
 
 
 static func key_bindings() -> Array[Dictionary]:
@@ -67,5 +117,6 @@ static func key_bindings() -> Array[Dictionary]:
 		{"keys": "Mouse Wheel", "action": "Zoom in / out"},
 		{"keys": "1 / 2 / 3 / 4", "action": "Inspect / Road / Zone / Bulldoze"},
 		{"keys": "Esc", "action": "Cancel drag or return to Inspect"},
+		{"keys": "F3", "action": "Show frame rate"},
 		{"keys": "F10", "action": "Toggle Main Menu & Settings"},
 	]

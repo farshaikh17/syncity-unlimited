@@ -11,6 +11,7 @@ var _panel: PanelContainer
 var _seed_input: LineEdit
 var _size_select: OptionButton
 var _preset_select: OptionButton
+var _auto_check: CheckBox
 var _day_night_check: CheckBox
 var _tod_select: OptionButton
 
@@ -37,6 +38,7 @@ func _sync_from_settings() -> void:
 	if settings == null or _preset_select == null:
 		return
 	_preset_select.selected = int(settings.quality_preset)
+	_auto_check.set_pressed_no_signal(settings.auto_performance)
 	_day_night_check.button_pressed = settings.day_night_enabled
 	if _tod_select != null:
 		var modes: Array[String] = ["cycle", "morning", "noon", "sunset", "night"]
@@ -112,6 +114,7 @@ func _build_ui() -> void:
 	_preset_select.add_item("Low", GameSettings.QualityPreset.LOW)
 	_preset_select.add_item("Medium", GameSettings.QualityPreset.MEDIUM)
 	_preset_select.add_item("High", GameSettings.QualityPreset.HIGH)
+	_preset_select.add_item("Ultra", GameSettings.QualityPreset.ULTRA)
 	_preset_select.item_selected.connect(func(idx: int) -> void:
 		if settings != null:
 			settings.apply_preset(idx as GameSettings.QualityPreset)
@@ -120,6 +123,16 @@ func _build_ui() -> void:
 	)
 	q_row.add_child(_preset_select)
 	vbox.add_child(q_row)
+
+	_auto_check = CheckBox.new()
+	_auto_check.text = "Lower detail when the game runs slowly"
+	_auto_check.toggled.connect(func(on: bool) -> void:
+		if settings != null:
+			settings.auto_performance = on
+			settings.save_to_file()
+			settings_changed.emit(settings)
+	)
+	vbox.add_child(_auto_check)
 
 	_day_night_check = CheckBox.new()
 	_day_night_check.text = "Day / Night Cycle"

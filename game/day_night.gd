@@ -17,12 +17,20 @@ var sun_light: DirectionalLight3D
 var camera_rig: CameraRig
 var cycle_enabled: bool = true
 var ssao_enabled: bool = true
+var shadow_distance_scale: float = 1.0
 var time_of_day_mode: String = "cycle"
 var time_of_day: float = 0.44 # 0.0=midnight, 0.25=sunrise, 0.5=noon, 0.75=sunset
 var overcast: float = 0.0
 var cloud_time: float = 0.0
 
+## Reflections are re-baked only after the sun has moved this much, not every frame.
+const SKY_BAKE_STEP: float = 0.03
+
 var _sky_mat: ShaderMaterial
+var _baked_elevation: float = INF
+var _baked_overcast: float = INF
+var _sky_bakes: int = 0
+var _fog_density: float = 0.00028
 var _street_lights_mm: MultiMeshInstance3D
 var _lamp_mat: StandardMaterial3D
 var _road_furniture: RoadFurniture
@@ -56,7 +64,6 @@ func setup(p_world: SimWorld, p_env: WorldEnvironment, p_sun: DirectionalLight3D
 func register_terrain_material(mat: ShaderMaterial) -> void:
 	if mat != null and not _terrain_mats.has(mat):
 		_terrain_mats.append(mat)
-		mat.set_shader_parameter("cloud_time", cloud_time)
 
 
 func register_water_material(mat: ShaderMaterial) -> void:
@@ -93,8 +100,6 @@ func apply_time_mode(mode: String) -> void:
 
 func set_overcast(val: float) -> void:
 	overcast = clampf(val, 0.0, 1.0)
-	if _sky_mat != null:
-		_sky_mat.set_shader_parameter("overcast", overcast)
 	apply_time(time_of_day)
 
 
@@ -104,21 +109,39 @@ func set_ssao_enabled(enabled: bool) -> void:
 		world_env.environment.ssao_enabled = ssao_enabled
 
 
+## Applies the lighting half of a quality preset.
+func apply_quality(s: GameSettings) -> void:
+	set_ssao_enabled(s.ssao_enabled)
+	shadow_distance_scale = s.shadow_distance_scale
+	RenderingServer.directional_shadow_atlas_set_size(s.shadow_map_size, true)
+	RenderingServer.directional_soft_shadow_filter_set_quality(s.shadow_filter as RenderingServer.ShadowQuality)
+	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_LOW if s.ssao_half_res else RenderingServer.ENV_SSAO_QUALITY_MEDIUM, s.ssao_half_res, 0.5, 2, 50.0, 300.0)
+	if sun_light != null:
+		sun_light.shadow_enabled = s.shadows_enabled
+		sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if s.shadow_splits >= 4 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		sun_light.directional_shadow_blend_splits = s.shadow_splits >= 4
+	if world_env != null and world_env.environment != null:
+		world_env.environment.glow_enabled = s.glow_enabled
+		world_env.environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if s.reflections_enabled else Environment.REFLECTION_SOURCE_DISABLED
+	_update_shadow_distance()
+
+
+func get_sky_bake_count() -> int:
+	return _sky_bakes
+
+
 func is_night() -> bool:
 	return time_of_day < 0.23 or time_of_day > 0.77
 
 
 func _process(delta: float) -> void:
 	cloud_time += delta
-	if _sky_mat != null:
-		_sky_mat.set_shader_parameter("cloud_time", cloud_time)
-	for tm: ShaderMaterial in _terrain_mats:
-		if tm != null:
-			tm.set_shader_parameter("cloud_time", cloud_time)
+	RenderingServer.global_shader_parameter_set("sky_cloud_time", cloud_time)
 	for wm: ShaderMaterial in _water_mats:
 		if wm != null:
 			wm.set_shader_parameter("time_sec", cloud_time)
 	_update_shadow_distance()
+	_update_fog_density()
 	if cycle_enabled and cycle_duration_seconds > 0.1:
 		apply_time(fmod(time_of_day + delta / cycle_duration_seconds, 1.0))
 
@@ -143,32 +166,39 @@ func apply_time(t: float) -> void:
 		else:
 			# Readable moonlit blue night from high oblique angle.
 			sun_light.rotation = Vector3(-deg_to_rad(46.0), deg_to_rad(-140.0), 0.0)
-			sun_light.light_energy = 0.25
-			sun_light.light_color = Color(0.52, 0.68, 1.0)
+			sun_light.light_energy = 0.55
+			sun_light.light_color = Color(0.56, 0.72, 1.0)
 
 	if _sky_mat != null:
 		var sky_sun_dir: Vector3 = Vector3(sin(deg_to_rad(32.0)) * cos(sun_angle), elevation, cos(deg_to_rad(32.0)) * cos(sun_angle)).normalized()
-		_sky_mat.set_shader_parameter("sun_elevation", elevation)
-		_sky_mat.set_shader_parameter("sun_direction", sky_sun_dir)
+		RenderingServer.global_shader_parameter_set("sky_sun_elevation", elevation)
+		RenderingServer.global_shader_parameter_set("sky_sun_direction", sky_sun_dir)
+		if absf(elevation - _baked_elevation) > SKY_BAKE_STEP or not is_equal_approx(overcast, _baked_overcast):
+			_baked_elevation = elevation
+			_baked_overcast = overcast
+			_sky_bakes += 1
+			_sky_mat.set_shader_parameter("overcast", overcast)
+			_sky_mat.set_shader_parameter("bake_stamp", float(_sky_bakes % 1000))
 
 	if world_env != null and world_env.environment != null:
 		var env: Environment = world_env.environment
-		env.ambient_light_energy = lerpf(0.24, 0.34, day_w) * lerpf(1.0, 1.32, overcast * day_w)
-		env.ambient_light_sky_contribution = 0.65 if not night else 0.78
-		var amb_col: Color = Color(0.08, 0.15, 0.34).lerp(Color(0.62, 0.70, 0.80), day_w)
+		env.ambient_light_energy = lerpf(1.7, 0.34, day_w) * lerpf(1.0, 1.32, overcast * day_w)
+		env.ambient_light_sky_contribution = 0.65 if not night else 0.12
+		var amb_col: Color = Color(0.14, 0.24, 0.46).lerp(Color(0.62, 0.70, 0.80), day_w)
 		amb_col = amb_col.lerp(Color(0.86, 0.66, 0.56), sunset_w * 0.45)
 		amb_col = amb_col.lerp(Color(0.66, 0.69, 0.73), overcast * day_w * 0.75)
 		env.ambient_light_color = amb_col
-		var fog_col: Color = Color(0.025, 0.055, 0.13).lerp(Color(0.68, 0.79, 0.90), day_w)
+		var fog_col: Color = Color(0.04, 0.08, 0.18).lerp(Color(0.68, 0.79, 0.90), day_w)
 		fog_col = fog_col.lerp(Color(0.90, 0.58, 0.38), sunset_w * 0.80)
 		fog_col = fog_col.lerp(Color(0.62, 0.65, 0.69), overcast * day_w * 0.85)
 		env.fog_light_color = fog_col
-		env.fog_density = lerpf(0.00028, 0.00072, overcast) if not night else 0.00032
+		_fog_density = lerpf(0.00028, 0.00072, overcast) if not night else 0.00032
 		if sunset_w > 0.1 and not night:
-			env.fog_density = maxf(env.fog_density, 0.00036)
-		env.fog_aerial_perspective = lerpf(0.14, 0.42, day_w)
+			_fog_density = maxf(_fog_density, 0.00036)
+		_update_fog_density()
+		env.fog_aerial_perspective = lerpf(0.24, 0.42, day_w)
 		env.fog_sun_scatter = lerpf(0.0, 0.20, day_w) * (1.0 - overcast * 0.7)
-		env.tonemap_exposure = lerpf(0.88, 0.72, day_w)
+		env.tonemap_exposure = lerpf(1.05, 0.72, day_w)
 
 	if _lamp_mat != null:
 		_lamp_mat.emission_enabled = night
@@ -191,11 +221,19 @@ func apply_time(t: float) -> void:
 			fm.set_shader_parameter("late_night", late_w)
 
 
+## From high up the whole city is far away, so street-level haze would wash it out.
+func _update_fog_density() -> void:
+	if world_env == null or world_env.environment == null:
+		return
+	var thin: float = 1.0 if camera_rig == null else clampf(330.0 / maxf(1.0, camera_rig._zoom_distance), 0.35, 1.0)
+	world_env.environment.fog_density = _fog_density * thin
+
+
 func _update_shadow_distance() -> void:
 	if sun_light == null or camera_rig == null:
 		return
 	var zoom: float = camera_rig._zoom_distance
-	sun_light.directional_shadow_max_distance = clampf(zoom * 2.4, 240.0, 1500.0)
+	sun_light.directional_shadow_max_distance = clampf(zoom * 2.4 * shadow_distance_scale, 150.0, 1500.0)
 
 
 func rebuild_street_lights() -> void:
@@ -226,15 +264,14 @@ func _configure_environment() -> void:
 	if world_env.environment == null:
 		world_env.environment = Environment.new()
 	var env: Environment = world_env.environment
-	var sky_shader: Shader = load("res://game/shaders/sky.gdshader") as Shader
-	if sky_shader != null:
-		_sky_mat = ShaderMaterial.new()
-		_sky_mat.shader = sky_shader
+	if ResourceLoader.exists("res://game/shaders/sky.gdshader"):
+		_sky_mat = ShaderNoise.make_material("res://game/shaders/sky.gdshader")
+		_baked_elevation = INF
 		_sky_mat.set_shader_parameter("overcast", overcast)
-		_sky_mat.set_shader_parameter("cloud_time", cloud_time)
 		var sky: Sky = Sky.new()
 		sky.sky_material = _sky_mat
-		sky.radiance_size = Sky.RADIANCE_SIZE_256
+		sky.radiance_size = Sky.RADIANCE_SIZE_128
+		sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 		env.sky = sky
 		env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
