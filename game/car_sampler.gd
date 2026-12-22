@@ -36,6 +36,8 @@ var _car_speed: PackedFloat32Array = PackedFloat32Array()
 var _car_body: PackedInt32Array = PackedInt32Array()
 var _car_slot: PackedInt32Array = PackedInt32Array()
 var _max_cars: int = 2500
+var day_night: DayNightController
+var _busy: float = 1.0
 var _route_cache: Dictionary = {} # route key -> route
 var _waiting_paths: Array = []
 var _rebuild_waiting: bool = false
@@ -161,6 +163,8 @@ func _process(delta: float) -> void:
 
 
 func step_animation(delta: float) -> void:
+	if day_night != null:
+		_busy = TrafficClock.share(day_night.time_of_day)
 	var night: bool = _pool_material != null and float(_pool_material.get_shader_parameter("night_factor")) > 0.05
 	if _pool_mmi != null:
 		_pool_mmi.visible = night
@@ -195,6 +199,9 @@ func step_animation(delta: float) -> void:
 		var right: Vector3 = Vector3(back.z, 0.0, -back.x).normalized()
 		# Vehicles shrink into the kerb at the ends of a trip instead of popping in and out.
 		var fade: float = clampf(minf(d, cum[last + 1] - d) / 2.5, 0.02, 1.0)
+		# Rush hours: only the share of cars that matter for this hour are out; the rest shrink away.
+		var rank: float = float(posmod(i * 37 + 11, 100)) / 100.0
+		fade *= maxf(0.001, clampf((_busy - rank) / 0.08, 0.0, 1.0))
 		var xf: Transform3D = Transform3D(Basis(right * fade, back.cross(right) * fade, back * fade), pos)
 		mms[_car_body[i]].set_instance_transform(_car_slot[i], xf)
 		if night:

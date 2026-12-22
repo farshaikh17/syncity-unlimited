@@ -147,7 +147,7 @@ static func access(world: SimWorld) -> float:
 		ways += 0.15
 	if world.services.count_built("airport") > 0:
 		ways += 0.5
-	if world.services.count_built("port") > 0:
+	if world.services.count_built("seaport") > 0:
 		ways += 0.2
 	return ways
 

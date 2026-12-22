@@ -260,6 +260,7 @@ func bind_world(p_world: SimWorld) -> void:
 		add_child(extension_view)
 	extension_view.setup(sim_world, building_view.get_facade_material())
 	car_sampler.setup(sim_world)
+	car_sampler.day_night = day_night
 	if pedestrian_view == null:
 		pedestrian_view = PedestrianView.new()
 		pedestrian_view.name = "PedestrianView"

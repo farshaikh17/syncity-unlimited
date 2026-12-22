@@ -84,6 +84,13 @@ func _draw() -> void:
 		"lock":
 			draw_rect(Rect2(5, 11, 14, 10), tint)
 			draw_arc(Vector2(12, 11), 4.5, PI, TAU, 16, tint, 2.4)
+		"transit":
+			_fill([4, 3, 20, 3, 21, 17, 3, 17])
+			draw_rect(Rect2(6, 6, 12, 5), Color(0.1, 0.14, 0.18))
+			draw_circle(Vector2(7.5, 14), 1.1, Color(0.1, 0.14, 0.18))
+			draw_circle(Vector2(16.5, 14), 1.1, Color(0.1, 0.14, 0.18))
+			draw_circle(Vector2(7.5, 19.5), 2.0, tint)
+			draw_circle(Vector2(16.5, 19.5), 2.0, tint)
 		"people":
 			draw_circle(Vector2(12, 7), 4.2, tint)
 			_fill([4, 21, 5, 15, 9, 12.5, 15, 12.5, 19, 15, 20, 21])

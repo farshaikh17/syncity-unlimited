@@ -52,7 +52,7 @@ static func build(st: SurfaceTool, def_id: String, w: float, d: float) -> bool:
 		"observation_tower":
 			_observation_tower(st, w, d)
 		_:
-			return false
+			return TransportLandmarks.build(st, def_id, w, d)
 	return true
 
 
