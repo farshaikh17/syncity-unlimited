@@ -128,6 +128,14 @@ static func maps() -> Array[Dictionary]:
 	return _collect("maps.json", ["id", "name", "seed"])
 
 
+## City themes a mod adds: {id, name, palettes}. They reuse the built-in shapes with the mod's colours.
+static func themes() -> Dictionary:
+	var out: Dictionary = {}
+	for d: Dictionary in _collect("themes.json", ["id", "name", "palettes"]):
+		out[str(d["id"])] = d
+	return out
+
+
 static func _collect(file_name: String, required: Array[String]) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for mod: Dictionary in list_mods():

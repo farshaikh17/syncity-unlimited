@@ -88,7 +88,7 @@ func _process(_delta: float) -> void:
 ## Models have minimum storey counts, so they can stand taller than the sim's nominal height.
 func _roof_height(b: Dictionary) -> float:
 	var style_id: String = BuildingGenerator.pick_style_for_building(b)
-	return maxf(float(b.get("height_m", 6.0)), float(BuildingGenerator.floors_for_building(b, style_id)) * (3.1 if style_id == "walkup" or style_id == "row_house" else 3.8) + 1.5)
+	return maxf(float(b.get("height_m", 6.0)), float(BuildingGenerator.floors_for_building(b, style_id)) * (3.1 if style_id.ends_with("walkup") or style_id.ends_with("row_house") else 3.8) + 1.5)
 
 
 func _problem_glyph(b: Dictionary) -> Glyph:
