@@ -166,7 +166,7 @@ func apply_time(t: float) -> void:
 		else:
 			# Readable moonlit blue night from high oblique angle.
 			sun_light.rotation = Vector3(-deg_to_rad(46.0), deg_to_rad(-140.0), 0.0)
-			sun_light.light_energy = 0.55
+			sun_light.light_energy = 0.28
 			sun_light.light_color = Color(0.56, 0.72, 1.0)
 
 	if _sky_mat != null:
@@ -182,7 +182,7 @@ func apply_time(t: float) -> void:
 
 	if world_env != null and world_env.environment != null:
 		var env: Environment = world_env.environment
-		env.ambient_light_energy = lerpf(1.7, 0.34, day_w) * lerpf(1.0, 1.32, overcast * day_w)
+		env.ambient_light_energy = lerpf(2.3, 0.34, day_w) * lerpf(1.0, 1.32, overcast * day_w)
 		env.ambient_light_sky_contribution = 0.65 if not night else 0.12
 		var amb_col: Color = Color(0.14, 0.24, 0.46).lerp(Color(0.62, 0.70, 0.80), day_w)
 		amb_col = amb_col.lerp(Color(0.86, 0.66, 0.56), sunset_w * 0.45)
