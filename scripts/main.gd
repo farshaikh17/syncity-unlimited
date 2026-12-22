@@ -140,6 +140,9 @@ func _connect_ui() -> void:
 		main_menu.show_message("City saved." if save_city() else "Saving failed. Is the disk full?"))
 	main_menu.quit_requested.connect(_quit_game)
 	main_menu.settings_changed.connect(_apply_settings)
+	camera_rig.view_changed.connect(func(on: bool) -> void:
+		settings.city_view = on
+		settings.save_to_file())
 	top_bar.budget_toggled.connect(func() -> void: budget_panel.toggle_visible())
 	top_bar.graphs_toggled.connect(func() -> void: graph_panel.toggle_visible())
 	top_bar.demand_toggled.connect(func() -> void: demand_panel.toggle_visible())
@@ -348,6 +351,7 @@ func _apply_settings(s: GameSettings) -> void:
 		day_night.set_cycle_enabled(s.day_night_enabled)
 	graphics.apply(s)
 	camera_rig.edge_pan_enabled = s.edge_pan
+	camera_rig.set_city_view(s.city_view)
 	sfx.enabled = s.sound
 	AudioMixer.apply(s)
 	if music != null:

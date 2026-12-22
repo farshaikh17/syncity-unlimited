@@ -1,10 +1,21 @@
 class_name CameraRig
 extends Node3D
-## City camera: glides to where it is told. WASD or middle-drag moves, wheel zooms toward the mouse, right-drag turns, Q/E turn by 45 degrees.
+## City camera: glides to where it is told. WASD or middle-drag moves, wheel zooms toward the mouse, Q/E turn.
+## City view (normal): four fixed directions, six zoom steps, each with its own tilt, through a narrow lens so buildings keep their shape.
+## Free view: right-drag turns and tilts, any zoom. C switches between them.
 ## It follows the ground, so it never ends up inside a hill.
 
 const GLIDE: float = 11.0
 const MIN_CLEARANCE_M: float = 5.0
+const WIDE_FOV: float = 75.0
+const CITY_FOV: float = 20.0
+## Streets run diagonally across the screen in every direction.
+const CITY_YAW_DEG: float = 22.5
+## Zoom steps from street to whole city, as distances of the free camera that shows the same area, and the tilt of each.
+const CITY_ZOOMS: Array[float] = [50.0, 95.0, 180.0, 340.0, 640.0, 1200.0]
+const CITY_TILTS: Array[float] = [32.0, 35.0, 40.0, 45.0, 48.0, 52.0]
+
+signal view_changed(city_view: bool)
 
 @export var pan_speed: float = 180.0
 @export var edge_pan_margin: int = 3
@@ -23,6 +34,8 @@ var terrain: TerrainMap
 var input_enabled: bool = true
 ## Slow turn behind the start menu, in radians per second.
 var idle_spin: float = 0.0
+var city_view: bool = false
+var _wheel_steps: float = 0.0
 
 var _zoom_distance: float = 280.0
 var _yaw_rad: float = 0.0
@@ -75,6 +88,13 @@ func start_at(point: Vector3, distance: float) -> void:
 	_zoom_distance = clampf(distance, zoom_min, zoom_max)
 	_yaw_rad = deg_to_rad(30.0)
 	_pitch_rad = deg_to_rad(42.0)
+	if city_view:
+		_goal_yaw = _yaw_rad
+		_goal_zoom = _zoom_distance
+		_snap_goals()
+		_zoom_distance = _goal_zoom
+		_yaw_rad = _goal_yaw
+		_pitch_rad = _goal_pitch
 	_apply_transform()
 	_placed = false
 
@@ -85,6 +105,8 @@ func look_at_point(point: Vector3, distance: float = -1.0) -> void:
 	_goal_pos = _clamp_to_map(point)
 	if distance > 0.0:
 		_goal_zoom = clampf(distance, zoom_min, zoom_max)
+	if city_view:
+		_snap_goals()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -93,20 +115,22 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_RIGHT:
-			_rotating = mb.pressed
+			# The city view has fixed directions, so the right button drags the map there.
+			_rotating = mb.pressed and not city_view
+			_panning = mb.pressed and city_view
 		elif mb.button_index == MOUSE_BUTTON_MIDDLE:
 			_panning = mb.pressed
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
-			zoom_by(1.0 / _wheel_ratio(mb), mb.position)
+			_wheel(-1.0, mb)
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			zoom_by(_wheel_ratio(mb), mb.position)
+			_wheel(1.0, mb)
 	elif event is InputEventMagnifyGesture:
 		var mg: InputEventMagnifyGesture = event as InputEventMagnifyGesture
-		zoom_by(1.0 / maxf(0.1, mg.factor), mg.position)
+		_smooth_zoom(1.0 / maxf(0.1, mg.factor), mg.position)
 	elif event is InputEventPanGesture:
 		# Two-finger scrolling on a laptop touchpad.
 		var pg: InputEventPanGesture = event as InputEventPanGesture
-		zoom_by(pow(zoom_step_ratio, pg.delta.y), pg.position)
+		_smooth_zoom(pow(zoom_step_ratio, pg.delta.y), pg.position)
 	elif event is InputEventMouseMotion:
 		var mm: InputEventMouseMotion = event as InputEventMouseMotion
 		if _rotating:
@@ -114,19 +138,109 @@ func _unhandled_input(event: InputEvent) -> void:
 			_goal_yaw -= mm.relative.x * rotate_sensitivity
 			_goal_pitch = clampf(_goal_pitch + mm.relative.y * rotate_sensitivity, deg_to_rad(pitch_min_deg), deg_to_rad(pitch_max_deg))
 		elif _panning:
-			var metres_per_px: float = _zoom_distance * 2.0 * tan(deg_to_rad(camera.fov * 0.5)) / maxf(1.0, get_viewport().get_visible_rect().size.y)
+			var metres_per_px: float = _zoom_distance * 2.0 * tan(deg_to_rad(WIDE_FOV * 0.5)) / maxf(1.0, get_viewport().get_visible_rect().size.y)
 			_move_goal(Vector2(-mm.relative.x, -mm.relative.y / maxf(0.35, sin(_pitch_rad))) * metres_per_px)
 	elif event is InputEventKey:
 		var key_ev: InputEventKey = event as InputEventKey
 		if key_ev.pressed and not key_ev.echo:
-			if key_ev.keycode == KEY_Q:
-				_goal_yaw += deg_to_rad(step_angle_deg)
-			elif key_ev.keycode == KEY_E:
-				_goal_yaw -= deg_to_rad(step_angle_deg)
+			_on_key(key_ev.keycode)
+
+
+func _on_key(code: Key) -> void:
+	var turn: float = deg_to_rad(90.0 if city_view else step_angle_deg)
+	var middle: Vector2 = get_viewport().get_visible_rect().size * 0.5 if is_inside_tree() else Vector2.ZERO
+	match code:
+		KEY_Q:
+			_goal_yaw += turn
+		KEY_E:
+			_goal_yaw -= turn
+		KEY_PAGEUP, KEY_EQUAL, KEY_KP_ADD:
+			step_zoom(-1, middle)
+		KEY_PAGEDOWN, KEY_MINUS, KEY_KP_SUBTRACT:
+			step_zoom(1, middle)
+		KEY_C:
+			set_city_view(not city_view)
+			view_changed.emit(city_view)
+		_:
+			return
+	_placed = false
+
+
+## Switches between the fixed city view and the free 3D camera, keeping the place in the middle of the screen.
+func set_city_view(on: bool) -> void:
+	_ensure_rig_nodes()
+	if on == city_view:
+		return
+	city_view = on
+	_rotating = false
+	_wheel_steps = 0.0
+	camera.fov = CITY_FOV if on else WIDE_FOV
+	ViewScale.set_factor(get_parent(), camera_distance() / _zoom_distance)
+	if on:
+		_snap_goals()
+		# The lens changes at once, so the rest does too.
+		_zoom_distance = _goal_zoom
+		_yaw_rad = _goal_yaw
+		_pitch_rad = _goal_pitch
+	_place_camera()
+
+
+## How far away the camera really stands. A narrow lens needs more distance to show the same piece of city.
+func camera_distance() -> float:
+	return _zoom_distance * tan(deg_to_rad(WIDE_FOV * 0.5)) / tan(deg_to_rad(camera.fov * 0.5))
+
+
+func city_zoom_step() -> int:
+	var best: int = 0
+	for i: int in range(CITY_ZOOMS.size()):
+		if absf(log(CITY_ZOOMS[i] / _goal_zoom)) < absf(log(CITY_ZOOMS[best] / _goal_zoom)):
+			best = i
+	return best
+
+
+## One zoom step nearer (-1) or farther (1).
+func step_zoom(dir: int, screen_pos: Vector2) -> void:
+	if not city_view:
+		zoom_by(pow(zoom_step_ratio, float(dir) * 3.0), screen_pos)
+		return
+	var next: int = clampi(city_zoom_step() + dir, 0, CITY_ZOOMS.size() - 1)
+	zoom_by(CITY_ZOOMS[next] / _goal_zoom, screen_pos)
+	_goal_pitch = deg_to_rad(CITY_TILTS[next])
+
+
+## Moves the goals to the nearest fixed direction, zoom step and tilt.
+func _snap_goals() -> void:
+	var step: int = city_zoom_step()
+	_goal_zoom = CITY_ZOOMS[step]
+	_goal_pitch = deg_to_rad(CITY_TILTS[step])
+	var base: float = deg_to_rad(CITY_YAW_DEG)
+	_goal_yaw = base + roundf((_goal_yaw - base) / (PI * 0.5)) * PI * 0.5
+
+
+func _wheel(dir: float, mb: InputEventMouseButton) -> void:
+	if not city_view:
+		zoom_by(pow(_wheel_ratio(mb), dir), mb.position)
+		return
+	# Touchpads send many small turns; together they make one step.
+	_wheel_steps += dir * (clampf(mb.factor, 0.05, 1.0) if mb.factor > 0.0 else 1.0)
+	if absf(_wheel_steps) >= 0.99:
+		step_zoom(int(signf(_wheel_steps)), mb.position)
+		_wheel_steps = 0.0
 
 
 func _wheel_ratio(mb: InputEventMouseButton) -> float:
 	return pow(zoom_step_ratio, clampf(mb.factor, 0.05, 3.0) if mb.factor > 0.0 else 1.0)
+
+
+## Touchpad gestures: the city view turns a long enough gesture into one step.
+func _smooth_zoom(ratio: float, screen_pos: Vector2) -> void:
+	if not city_view:
+		zoom_by(ratio, screen_pos)
+		return
+	_wheel_steps += log(ratio) / log(1.5)
+	if absf(_wheel_steps) >= 1.0:
+		step_zoom(int(signf(_wheel_steps)), screen_pos)
+		_wheel_steps = 0.0
 
 
 ## Zooming in keeps the spot under the mouse where it is; zooming out keeps the middle of the picture.
@@ -153,6 +267,8 @@ func _process(delta: float) -> void:
 		_rotating = false
 		_panning = false
 	_goal_yaw += idle_spin * dt
+	if city_view and idle_spin == 0.0:
+		_snap_goals()
 	if _placed:
 		return
 	var k: float = 1.0 - exp(-GLIDE * dt)
@@ -259,4 +375,8 @@ func _apply_transform() -> void:
 func _place_camera() -> void:
 	_yaw_pivot.rotation.y = _yaw_rad
 	_pitch_pivot.rotation.x = -_pitch_rad
-	camera.position = Vector3(0.0, 0.0, _zoom_distance)
+	var away: float = camera_distance()
+	camera.position = Vector3(0.0, 0.0, away)
+	# The empty air in front of a far camera is skipped, which keeps shadows and depth sharp.
+	camera.near = maxf(0.5, away - _zoom_distance * 1.7 - 260.0) if city_view else 0.05
+	camera.far = away + _zoom_distance * 3.0 + 2500.0 if city_view else 12000.0

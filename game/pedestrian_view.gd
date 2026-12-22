@@ -102,7 +102,7 @@ func rebuild() -> void:
 		mmi.name = "People_%d_%d" % [(cc_v as Vector2i).x, (cc_v as Vector2i).y]
 		mmi.multimesh = mm
 		mmi.material_override = _material
-		mmi.visibility_range_end = VISIBLE_M
+		ViewScale.set_range(mmi, 0.0, VISIBLE_M)
 		mmi.extra_cull_margin = ts
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)

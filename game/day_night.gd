@@ -44,7 +44,7 @@ var _facade_mats: Array[ShaderMaterial] = []
 func set_road_furniture(rf: RoadFurniture) -> void:
 	_road_furniture = rf
 	if _road_furniture != null:
-		var cam_p: Vector3 = camera_rig.camera.global_position if (camera_rig != null and camera_rig.camera != null and camera_rig.is_inside_tree()) else Vector3.ZERO
+		var cam_p: Vector3 = camera_rig.position if camera_rig != null else Vector3.ZERO
 		_road_furniture.set_night(is_night(), cam_p)
 
 
@@ -207,7 +207,7 @@ func apply_time(t: float) -> void:
 		_lamp_mat.albedo_color = Color(1.0, 0.88, 0.55) if night else Color(0.32, 0.34, 0.37)
 
 	if _road_furniture != null:
-		var cam_p: Vector3 = camera_rig.camera.global_position if (camera_rig != null and camera_rig.camera != null and camera_rig.is_inside_tree()) else Vector3.ZERO
+		var cam_p: Vector3 = camera_rig.position if camera_rig != null else Vector3.ZERO
 		_road_furniture.set_night(night, cam_p)
 
 	for tm: ShaderMaterial in _terrain_mats:
@@ -228,14 +228,17 @@ func _update_fog_density() -> void:
 	if world_env == null or world_env.environment == null:
 		return
 	var thin: float = 1.0 if camera_rig == null else clampf(330.0 / maxf(1.0, camera_rig._zoom_distance), 0.35, 1.0)
-	world_env.environment.fog_density = _fog_density * thin * weather_fog_mult
+	world_env.environment.fog_density = _fog_density * thin * weather_fog_mult / ViewScale.factor
 
 
 func _update_shadow_distance() -> void:
 	if sun_light == null or camera_rig == null:
 		return
 	var zoom: float = camera_rig._zoom_distance
-	sun_light.directional_shadow_max_distance = clampf(zoom * 2.4 * shadow_distance_scale, 150.0, 1500.0)
+	if camera_rig.city_view:
+		sun_light.directional_shadow_max_distance = camera_rig.camera_distance() + minf(zoom * 1.6, 1200.0) * maxf(0.75, shadow_distance_scale) + 60.0
+	else:
+		sun_light.directional_shadow_max_distance = clampf(zoom * 2.4 * shadow_distance_scale, 150.0, 1500.0)
 
 
 func rebuild_street_lights() -> void:
