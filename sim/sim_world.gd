@@ -46,6 +46,7 @@ var neighbours: NeighbourSystem
 var civics: CivicsSystem
 var specialisations: Specialisations = Specialisations.new()
 var cheats: Cheats = Cheats.new()
+var undo_history: UndoHistory
 var fires: FireSystem
 var wide: WideWorld
 ## Natural resources in the ground (coal, oil, ore, farmland): the same object as wide.resources.
@@ -121,6 +122,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	fires = FireSystem.new()
 	fires.setup(p_seed)
 	history = CityHistory.new()
+	undo_history = UndoHistory.new(self)
 	wide = WideWorld.new()
 	demand_model.recompute(buildings, tuning)
 
@@ -427,6 +429,8 @@ func _close_month() -> void:
 ## Popularity, rules, landmarks and neighbours change how many people and companies want to come.
 func _update_demand_mods() -> void:
 	demand_model.education = civics.education
+	var short_of_work: int = maxi(0, traffic.total_workers - demand_model.jobs_c - demand_model.jobs_i)
+	demand_model.stranded_workers = maxi(0, traffic.unemployed_workers - short_of_work)
 	demand_model.pull = specialisations.pull()
 	demand_model.trade_routes = neighbours.connected.size() + wide.region_bonus
 	demand_model.mod_r = policies.factor("demand_r") * lerpf(0.6, 1.25, clampf(civics.rating / 100.0, 0.0, 1.0)) * 1.08
@@ -539,7 +543,9 @@ func _handle_zone_area(payload: Dictionary) -> bool:
 		return _fail_action("Locked: grow your city to unlock denser zones")
 	var streets: Array[Array] = []
 	if bool(payload.get("streets", false)):
-		streets = ZoneStreets.plan(self, rect, zone_type)
+		streets = ZoneStreets.plan(self, rect, zone_type, bool(payload.get("turned", false)))
+		if streets.is_empty():
+			ZoneStreets.wait_for_road(self, rect, zone_type, bool(payload.get("turned", false)))
 	if ZoneStreets.cost_of(self, streets) > funds:
 		return _fail_action("Not enough money for the streets in this zone. Hold Shift to zone without them")
 	var ok: bool = _paint_zone_rect(rect, zone_type)
@@ -565,7 +571,7 @@ func _handle_place_service(payload: Dictionary) -> bool:
 		var cost: int = utilities.place_utility(tile, service_id, self)
 		if cost < 0:
 			return false
-		funds -= cost
+		funds -= cost + deposits.take_materials(self, utilities.get_def(service_id))
 		_clear_lots_under(tile, utilities.get_def(service_id))
 		utilities.recompute(self)
 		utilities_changed.emit()
@@ -574,7 +580,7 @@ func _handle_place_service(payload: Dictionary) -> bool:
 		var cost: int = services.place_service(tile, service_id, self)
 		if cost < 0:
 			return false
-		funds -= cost
+		funds -= cost + deposits.take_materials(self, services.get_def(service_id))
 		_clear_lots_under(tile, services.get_def(service_id))
 		services.add_coverage_of(services.get_next_id() - 1, self)
 		services_changed.emit()
@@ -631,7 +637,7 @@ func get_placement_problem(def_id: String, tile: Vector2i) -> String:
 	var def_name: String = str(def.get("name", def_id))
 	if not milestones.is_unlocked(def_id):
 		return "Locked: grow your city to unlock the %s" % def_name
-	var cost: int = int(def.get("cost", 0))
+	var cost: int = int(def.get("cost", 0)) + deposits.materials_bill(self, def)
 	if funds < cost:
 		return "Not enough funds (need $%d, have $%d)" % [cost, funds]
 	var special: String = special_building_problem(def_id)
@@ -761,6 +767,7 @@ func remove_building(bid: int, recompute_utils: bool = true) -> void:
 		var lot: Dictionary = lot_subdivider.lots[lid] as Dictionary
 		if int(lot.get("building_id", -1)) == bid:
 			lot["building_id"] = -1
+			lot["settled"] = true
 	buildings.erase(bid)
 	building_removed.emit(bid)
 	traffic.dirty = true

@@ -35,7 +35,8 @@ func _add_option(tile: Vector2i, b: Dictionary, def: Dictionary) -> void:
 	texts.add_theme_constant_override("separation", 0)
 	row.add_child(texts)
 	texts.add_child(UiTheme.label("%s  %d of %d" % [str(def["name"]), have, int(def["max"])], 13))
-	var note: Label = UiTheme.label("%s, %s a month" % [str(def["text"]), UiTheme.money(int(def["upkeep"]))], 12, UiTheme.MUTED)
+	var mats: String = _world.deposits.materials_text(_world, def)
+	var note: Label = UiTheme.label("%s, %s a month%s" % [str(def["text"]), UiTheme.money(int(def["upkeep"])), ("\n" + mats) if not mats.is_empty() else ""], 12, UiTheme.MUTED)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size = Vector2(170, 0)
 	texts.add_child(note)

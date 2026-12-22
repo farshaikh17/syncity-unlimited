@@ -51,6 +51,7 @@ var news_ticker: NewsTicker
 var world_host: WorldHost
 var graph_panel: GraphPanel
 var cheat_panel: CheatPanel
+var undo_bar: UndoBar
 var demand_panel: DemandPanel
 var _sim_speed: int = 1
 ## Days that are due, including the part of the current day that has already run.
@@ -89,6 +90,10 @@ func _ready() -> void:
 	cheat_panel = CheatPanel.new()
 	cheat_panel.name = "CheatPanel"
 	add_child(cheat_panel)
+	undo_bar = UndoBar.new()
+	undo_bar.name = "UndoBar"
+	add_child(undo_bar)
+	undo_bar.message.connect(func(text: String) -> void: top_bar.show_status(text))
 	demand_panel = DemandPanel.new()
 	demand_panel.name = "DemandPanel"
 	add_child(demand_panel)
@@ -165,9 +170,34 @@ func _connect_ui() -> void:
 	guide.hide_requested.connect(func() -> void: top_bar.show_status("You can turn the guide back on in Settings"))
 
 
+var _ui_hidden: bool = false
+var _hidden_layers: Array[CanvasLayer] = []
+
+
+## H hides every panel and button for a clean picture, and brings them back.
+func _toggle_ui_hidden_key() -> void:
+	set_ui_hidden(not _ui_hidden)
+
+
+func is_ui_hidden() -> bool:
+	return _ui_hidden
+
+
+func set_ui_hidden(hide: bool) -> void:
+	if hide == _ui_hidden:
+		return
+	_ui_hidden = hide
+	if hide:
+		_hidden_layers = UiHider.hide(self, [main_menu] as Array[CanvasLayer])
+	else:
+		UiHider.show(_hidden_layers)
+		_hidden_layers.clear()
+
+
 ## The menu hides everything else, pauses the city and takes over mouse and keyboard.
 func _set_playing(on: bool) -> void:
-	for layer: CanvasLayer in [top_bar, toolbar, info_view_bar, guide, notices, tool_hint, advisor_panel, news_ticker, graph_panel, demand_panel, cheat_panel] as Array[CanvasLayer]:
+	set_ui_hidden(false)
+	for layer: CanvasLayer in [top_bar, toolbar, info_view_bar, guide, notices, tool_hint, advisor_panel, news_ticker, graph_panel, demand_panel, cheat_panel, undo_bar] as Array[CanvasLayer]:
 		layer.visible = on
 	world_host.set_playing(on)
 	if not on:
@@ -254,8 +284,13 @@ func _notification(what: int) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
-	if key != null and key.pressed and not key.echo and key.keycode == KEY_F5 and not main_menu.is_open():
+	if key == null or not key.pressed or key.echo or main_menu.is_open():
+		return
+	if key.keycode == KEY_F5:
 		top_bar.show_status("City saved" if save_city() else "Saving failed. Is the disk full?")
+	elif key.keycode == KEY_H and not (key.ctrl_pressed or key.alt_pressed or key.meta_pressed):
+		_toggle_ui_hidden_key()
+		get_viewport().set_input_as_handled()
 
 
 func bind_world(p_world: SimWorld) -> void:
@@ -353,6 +388,7 @@ func bind_world(p_world: SimWorld) -> void:
 	advisor_panel.setup(sim_world)
 	news_ticker.setup(sim_world, day_night)
 	graph_panel.setup(sim_world)
+	undo_bar.setup(sim_world)
 	cheat_panel.setup(sim_world, world_host.tools, building_view, camera_rig)
 	demand_panel.setup(sim_world)
 	tool_hint.setup(tool_controller)

@@ -182,6 +182,9 @@ static func _try_grow_lot(world: SimWorld, lot: Dictionary, desir_cfg: Dictionar
 		return false
 
 	var desir: float = _sample_desirability(world, origin, cat)
+	# Where people lived before a fire they come back sooner than they would settle on bare land; without this, towns slowly wear away.
+	if bool(lot.get("settled", false)) and int(lot.get("building_id", -1)) < 0:
+		desir += float(desir_cfg.get("rebuild_bonus", 15.0))
 	var existing: Dictionary = {}
 	var existing_bid: int = int(lot.get("building_id", -1))
 	if existing_bid >= 0 and world.buildings.has(existing_bid):
@@ -310,6 +313,9 @@ static func _try_merge(world: SimWorld, lot: Dictionary, cat: int, density: int,
 		if int(def.get("stage", 1)) <= int(fits_now.get("stage", 0)):
 			continue
 		var rect: Rect2i = world.lot_subdivider.find_merge_rect(lot, side)
+		var cut: bool = not rect.has_area()
+		if cut:
+			rect = world.lot_subdivider.find_merge_rect(lot, side, true)
 		if not rect.has_area():
 			continue
 		var lost: int = 0
@@ -329,6 +335,11 @@ static func _try_merge(world: SimWorld, lot: Dictionary, cat: int, density: int,
 				world.remove_building(bid, false)
 		var new_id: int = world.lot_subdivider.merge(rect, lot)
 		_replace(world, new_id, cat, def, {})
+		# Corners of plots that were cut become small plots of their own, and the yards behind find a new owner.
+		if cut:
+			world._refresh_lots_in_rect(rect)
+		else:
+			world.lot_subdivider.update_yards(rect.grow(LotSubdivider.YARD_DEPTH), world.zone_layer, world.road_graph, world.terrain)
 		return new_id
 	return -1
 

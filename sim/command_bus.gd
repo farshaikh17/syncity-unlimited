@@ -5,6 +5,8 @@ extends RefCounted
 enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY, PLACE_INTERCHANGE }
 
 signal command_dispatched(command: Dictionary)
+## Just before the handler runs, so a listener can note what is there (the undo history does).
+signal command_about_to_run(command: Dictionary)
 
 ## Called before each command, so the city can finish the day it is in the middle of.
 var before_dispatch: Callable
@@ -27,6 +29,7 @@ func dispatch(command_type: CommandType, payload: Dictionary = {}) -> bool:
 	}
 	if before_dispatch.is_valid():
 		before_dispatch.call()
+	command_about_to_run.emit(cmd)
 	var handler: Callable = _handlers[command_type] as Callable
 	if not bool(handler.call(cmd["payload"])):
 		return false
@@ -40,8 +43,9 @@ func place_road(start: Vector2i, end: Vector2i, road_type: String = "street") ->
 
 
 ## With `streets`, a large new zone gets its own small streets, which cost what streets always cost.
-func zone_area(rect: Rect2i, zone_type: int, streets: bool = false) -> bool:
-	return dispatch(CommandType.ZONE_AREA, {"rect": rect, "zone_type": zone_type, "streets": streets})
+## `turned` makes those streets run the other way.
+func zone_area(rect: Rect2i, zone_type: int, streets: bool = false, turned: bool = false) -> bool:
+	return dispatch(CommandType.ZONE_AREA, {"rect": rect, "zone_type": zone_type, "streets": streets, "turned": turned})
 
 
 func bulldoze(rect: Rect2i) -> bool:

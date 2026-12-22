@@ -29,6 +29,10 @@ var _st_bld_updates: Array[Dictionary] = []
 var _st_max_min: float = 60.0
 var _world: SimWorld
 const MAX_DELIVERY_ROUTES: int = 8
+const MIN_ERRAND_ROUTES: int = 3
+const MAX_ERRAND_ROUTES: int = 16
+const HOMES_PER_ERRAND_ROUTE: int = 25 # more homes, more routes, so one street never carries the shopping of the whole city
+const MAX_ROUTES_PER_CHUNK: int = 2
 var _car_share: float = 1.0
 var _transit_on: bool = false
 
@@ -52,8 +56,15 @@ func begin_step_if_dirty(world: SimWorld) -> bool:
 func step_chunk(world: SimWorld) -> bool:
 	if not _slice_active:
 		return false
+	_world = world # a loaded city comes back without it
 	var end_i: int = mini(_slice_idx + _slice_per_tick, _units())
+	var routed: int = 0
 	while _slice_idx < end_i:
+		# Each delivery or errand is a whole route search, so only a few are done in one go.
+		if _slice_idx >= _slice_keys.size():
+			if routed >= MAX_ROUTES_PER_CHUNK:
+				break
+			routed += 1
 		_process_unit(_slice_idx, world.road_graph)
 		_slice_idx += 1
 	if _slice_idx >= _units():
@@ -96,7 +107,8 @@ func _process_delivery(job: Dictionary, rg: RoadGraph) -> void:
 	if not bool(res.get("reachable", false)):
 		return
 	var trucks: float = float(job["trucks"])
-	var weight: float = float((_world.tuning.get("traffic", {}) as Dictionary).get("truck_weight", 2.5))
+	var is_freight: bool = str(job.get("kind", "freight")) == "freight"
+	var weight: float = float((_world.tuning.get("traffic", {}) as Dictionary).get("truck_weight", 2.5)) if is_freight else 1.0
 	var load_units: float = trucks * weight
 	for eid_v: Variant in (res["edge_ids"] as Array):
 		var eid: int = int(eid_v)
@@ -104,10 +116,15 @@ func _process_delivery(job: Dictionary, rg: RoadGraph) -> void:
 		var ed: Dictionary = rg.edges[eid]
 		_st_node_volumes[ed["from"]] = float(_st_node_volumes.get(ed["from"], 0.0)) + load_units * 0.5
 		_st_node_volumes[ed["to"]] = float(_st_node_volumes.get(ed["to"], 0.0)) + load_units * 0.5
-	_st_truck_trips += trucks
-	var tiles: Array[Vector2i] = res["tiles"] as Array[Vector2i]
+	if is_freight:
+		_st_truck_trips += trucks
+	var tiles: Array[Vector2i] = []
+	tiles.assign(res["tiles"] as Array)
 	if tiles.size() >= 2 and roundi(load_units) > 0:
-		_st_trip_paths.append({"tiles": tiles, "trips": roundi(load_units), "truck": true})
+		var entry: Dictionary = {"tiles": tiles, "trips": roundi(load_units)}
+		if is_freight:
+			entry["truck"] = true
+		_st_trip_paths.append(entry)
 
 
 func _prepare_step_state(world: SimWorld) -> void:
@@ -169,6 +186,7 @@ func _prepare_step_state(world: SimWorld) -> void:
 
 	res_ids.sort()
 	_plan_deliveries(world, float(t_cfg.get("trucks_per_job", 0.15)))
+	_plan_errands(world, float(t_cfg.get("shop_trips_per_person", 0.3)), float(t_cfg.get("school_trips_per_person", 0.15)))
 
 	var rg: RoadGraph = world.road_graph
 	for bid: int in res_ids:
@@ -233,7 +251,59 @@ func _plan_deliveries(world: SimWorld, per_job: float) -> void:
 				best_d = dist
 				best = dst
 		if best.x >= 0:
-			_st_freight.append({"src": src, "dst": best, "trucks": float(f.get("jobs", 0)) * per_job * float(mini(stride, factories.size() - k))})
+			_st_freight.append({"src": src, "dst": best, "trucks": float(f.get("jobs", 0)) * per_job * float(mini(stride, factories.size() - k)), "kind": "freight"})
+
+
+## Shopping and school: homes send trips to a shop and to a school nearby. Like deliveries, a few routes stand for groups of homes
+## so the work stays small; the commute matching is left as it is.
+func _plan_errands(world: SimWorld, shop_rate: float, school_rate: float) -> void:
+	var homes: Array[int] = []
+	var shops: Array[int] = []
+	var ids: Array = world.buildings.keys()
+	ids.sort()
+	for bid_v: Variant in ids:
+		var b: Dictionary = world.buildings[int(bid_v)] as Dictionary
+		if bool(b.get("abandoned", false)):
+			continue
+		var cat: int = int(b["zone_cat"])
+		if cat == Zones.Category.RESIDENTIAL and int(b.get("residents", 0)) > 0:
+			homes.append(int(bid_v))
+		elif cat == Zones.Category.COMMERCIAL and int(b.get("jobs", 0)) > 0:
+			shops.append(int(bid_v))
+	if homes.is_empty():
+		return
+	var schools: Array[Vector2i] = []
+	for sid_v: Variant in world.services.service_buildings.keys():
+		var s: Dictionary = world.services.service_buildings[sid_v] as Dictionary
+		if str(world.services.get_def(str(s["def_id"])).get("category", "")) == "education":
+			var srt: Vector2i = world.road_graph.nearest_road_tile(s["origin"] as Vector2i)
+			if srt.x >= 0:
+				schools.append(srt)
+	var stride: int = maxi(1, ceili(float(homes.size()) / float(clampi(homes.size() / HOMES_PER_ERRAND_ROUTE, MIN_ERRAND_ROUTES, MAX_ERRAND_ROUTES))))
+	for k: int in range(0, homes.size(), stride):
+		var home: Dictionary = world.buildings[homes[k]] as Dictionary
+		var src: Vector2i = _building_road_tile(home, world)
+		if src.x < 0:
+			continue
+		var group: float = 0.0
+		for g: int in range(k, mini(k + stride, homes.size())):
+			group += float((world.buildings[homes[g]] as Dictionary).get("residents", 0))
+		if not shops.is_empty() and shop_rate > 0.0:
+			var best: Vector2i = Vector2i(-1, -1)
+			var best_d: int = 1 << 30
+			for j: int in range(mini(6, shops.size())):
+				var dst: Vector2i = _building_road_tile(world.buildings[shops[(k * 3 + j) % shops.size()]] as Dictionary, world)
+				if dst.x >= 0 and absi(dst.x - src.x) + absi(dst.y - src.y) < best_d:
+					best_d = absi(dst.x - src.x) + absi(dst.y - src.y)
+					best = dst
+			if best.x >= 0:
+				_st_freight.append({"src": src, "dst": best, "trucks": group * shop_rate, "kind": "shop"})
+		if not schools.is_empty() and school_rate > 0.0:
+			var near: Vector2i = schools[0]
+			for sc: Vector2i in schools:
+				if absi(sc.x - src.x) + absi(sc.y - src.y) < absi(near.x - src.x) + absi(near.y - src.y):
+					near = sc
+			_st_freight.append({"src": src, "dst": near, "trucks": group * school_rate, "kind": "school"})
 
 
 func _process_group(g_key: int, rg: RoadGraph) -> void:

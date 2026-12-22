@@ -42,6 +42,8 @@ var border_stubs: Dictionary = {}
 var land_from_region: bool = false
 ## kind -> price factor from the neighbouring plots: partners without the resource pay more.
 var region_demand: Dictionary = {}
+## Zones painted before any road reached them (see ZoneStreets.wait_for_road).
+var waiting_zones: Array[Dictionary] = []
 ## The look of the city: "default", one theme id, or "mixed" (then theme_mix holds the shares).
 var city_theme: String = CityThemes.CLASSIC
 var theme_mix: Dictionary = {}
@@ -222,12 +224,13 @@ func to_dict() -> Dictionary:
 		"scenario_def": scenario_def.duplicate(true), "achievements": achievements.unlocked.duplicate(),
 		"region_seed": region_seed, "plot_id": plot_id, "region_bonus": region_bonus, "neighbour_supply": neighbour_supply.duplicate(true), "market_capacity": market_capacity.duplicate(), "air_drift": air_drift,
 		"commute_out": commute_out, "commute_in": commute_in,
-		"city_theme": city_theme, "theme_mix": theme_mix.duplicate(), "mono_colour": mono_colour,
+		"city_theme": city_theme, "waiting_zones": waiting_zones.duplicate(true), "theme_mix": theme_mix.duplicate(), "mono_colour": mono_colour,
 	}
 
 
 func from_dict(d: Dictionary) -> void:
 	founded = bool(d.get("founded", false))
+	waiting_zones.assign(d.get("waiting_zones", []) as Array)
 	city_theme = str(d.get("city_theme", CityThemes.CLASSIC))
 	theme_mix = (d.get("theme_mix", {}) as Dictionary).duplicate()
 	mono_colour = str(d.get("mono_colour", ""))
