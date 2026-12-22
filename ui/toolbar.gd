@@ -262,7 +262,7 @@ func _build_ui() -> void:
 			clicked.emit()
 			open_category(id), str(cat["tip"]))
 		btn.toggle_mode = true
-		btn.custom_minimum_size = Vector2(66, 60)
+		btn.custom_minimum_size = Vector2(60, 60)
 		var box: VBoxContainer = _fill_box(btn, 5)
 		box.alignment = BoxContainer.ALIGNMENT_CENTER
 		box.add_child(ToolIcon.create(id, 28.0, cat["color"] as Color))
