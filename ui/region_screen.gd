@@ -151,7 +151,13 @@ func _update_info() -> void:
 	var nbs: PackedStringArray = PackedStringArray()
 	for nb: Dictionary in _region.neighbours_of(id):
 		nbs.append("%s (%s)" % [str(nb["name"]), str(nb["side"])])
-	_info.text = line + "\nNext to: " + ", ".join(nbs)
+	var rich: Dictionary = _region.plot_richness(id)
+	var finds: PackedStringArray = PackedStringArray()
+	for k: String in ResourceSystem.KINDS:
+		var lvl: int = int(rich.get(k, 0))
+		if lvl > 0:
+			finds.append("%s (%s)" % [String(ResourceSystem.PRODUCT[k]), ["", "some", "plenty", "very rich"][lvl]])
+	_info.text = line + "\nGround: " + (", ".join(finds) if not finds.is_empty() else "poor in resources") + "\nNext to: " + ", ".join(nbs)
 
 
 func _draw_map() -> void:
@@ -177,6 +183,7 @@ func _draw_map() -> void:
 		var border: Color = Color(0.95, 0.97, 1.0, 0.95) if is_cur else (UiTheme.ACCENT if is_sel else Color(1, 1, 1, 0.35))
 		_canvas.draw_rect(r, border, false, 3.0 if (is_cur or is_sel) else 1.5)
 		_draw_skyline(p, r)
+		_draw_richness(p, r)
 		var name_col: Color = Color.WHITE if status != "free" else Color(1, 1, 1, 0.75)
 		var font: Font = ThemeDB.fallback_font
 		_canvas.draw_string_outline(font, r.position + Vector2(8, 20), str(p["name"]), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 15, 4, Color(0, 0, 0, 0.8))
@@ -184,6 +191,21 @@ func _draw_map() -> void:
 		if status != "free":
 			_canvas.draw_string_outline(font, r.position + Vector2(8, 38), UiTheme.number(int(p["pop"])), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 13, 3, Color(0, 0, 0, 0.8))
 			_canvas.draw_string(font, r.position + Vector2(8, 38), UiTheme.number(int(p["pop"])), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 13, UiTheme.MUTED.lightened(0.2))
+
+
+## One dot per resource the plot is rich in; bigger dot, richer ground.
+func _draw_richness(p: Dictionary, r: Rect2) -> void:
+	var rich: Dictionary = _region.plot_richness(int(p["id"]))
+	var x: float = r.end.x - 10.0
+	for k: String in ResourceSystem.KINDS:
+		var lvl: int = int(rich.get(k, 0))
+		if lvl < 2:
+			continue
+		var c: Color = ResourceView.COLOURS[k] as Color
+		var rad: float = 3.0 + float(lvl)
+		_canvas.draw_circle(Vector2(x, r.position.y + 12.0), rad + 1.0, Color(1, 1, 1, 0.85))
+		_canvas.draw_circle(Vector2(x, r.position.y + 12.0), rad, Color(c.r, c.g, c.b, 1.0))
+		x -= rad * 2.0 + 5.0
 
 
 func _draw_skyline(p: Dictionary, r: Rect2) -> void:

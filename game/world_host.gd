@@ -10,6 +10,7 @@ var tools: WorldTools
 var district_view: DistrictView
 var weather_view: WeatherView
 var disaster_view: DisasterView
+var resource_view: ResourceView
 var panel: WorldPanel
 var region_screen: RegionScreen
 var region: RegionMap
@@ -31,6 +32,15 @@ func attach(p_main: Node) -> void:
 	disaster_view = DisasterView.new()
 	disaster_view.name = "DisasterView"
 	main.add_child(disaster_view)
+	resource_view = ResourceView.new()
+	resource_view.name = "ResourceView"
+	main.add_child(resource_view)
+	resource_view.tool_service = func() -> String:
+		var tc: Object = main.get("tool_controller") as Object
+		if tc == null:
+			return ""
+		var ts: ToolState = tc.get("tool_state") as ToolState
+		return ts.service_id if ts.mode == ToolState.Mode.SERVICE or ts.mode == ToolState.Mode.UTILITY else ""
 	panel = WorldPanel.new()
 	panel.name = "WorldPanel"
 	main.add_child(panel)
@@ -66,6 +76,8 @@ func bind(p_world: SimWorld) -> void:
 	district_view.setup(world)
 	weather_view.setup(world, cam, day_night)
 	disaster_view.setup(world, cam)
+	resource_view.setup(world)
+	panel.resource_view = resource_view
 	panel.setup(world, tools, district_view, weather_view)
 	world.wide.terrain_changed.connect(map_view.refresh_region)
 	_load_region()
@@ -145,6 +157,9 @@ func _apply_region_to_world() -> void:
 		if world.neighbours.city_names.has(str(nb["side"])) and not str(nb["name"]).is_empty():
 			world.neighbours.city_names[str(nb["side"])] = str(nb["name"])
 	world.wide.region_bonus = region.trade_partners(world.wide.plot_id)
+	world.wide.region_demand = region.resource_demand(world.wide.plot_id)
+	if world.wide.resources.richness.is_empty() and not world.wide.resources.has_layers():
+		world.wide.resources.richness = region.plot_richness(world.wide.plot_id)
 
 
 func _record_current() -> void:
