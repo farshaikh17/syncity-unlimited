@@ -224,8 +224,8 @@ func _tiles_to_lane_points(tiles: Array[Vector2i], key: int) -> PackedVector3Arr
 	var n: int = tiles.size()
 	for i: int in range(n):
 		var centre: Vector2 = (Vector2(tiles[i]) + Vector2(0.5, 0.5)) * ts
-		var din: Vector2 = Vector2(tiles[i] - tiles[i - 1]) if i > 0 else Vector2(tiles[1] - tiles[0])
-		var dout: Vector2 = Vector2(tiles[i + 1] - tiles[i]) if i < n - 1 else din
+		var din: Vector2 = Vector2(tiles[i] - tiles[i - 1]).normalized() if i > 0 else Vector2(tiles[1] - tiles[0]).normalized()
+		var dout: Vector2 = Vector2(tiles[i + 1] - tiles[i]).normalized() if i < n - 1 else din
 		var off: float = _lane_offset(tiles[i], ts, outer)
 		var off_in: float = (off + _lane_offset(tiles[i - 1], ts, outer)) * 0.5 if i > 0 else off
 		var off_out: float = (off + _lane_offset(tiles[i + 1], ts, outer)) * 0.5 if i < n - 1 else off
