@@ -73,30 +73,50 @@ func update_region(changed_rect: Rect2i, zone_layer: GridLayer, road_graph: Road
 
 
 func _adjacent_road_dir(t: Vector2i, road_graph: RoadGraph) -> Vector2i:
+	var best_dir: Vector2i = Vector2i.ZERO
+	var best_rank: int = -1
 	for d: Vector2i in RoadGraph.DIRS:
-		if road_graph.has_road(t + d):
-			return d
-	return Vector2i.ZERO
+		var nb: Vector2i = t + d
+		if not road_graph.has_road(nb):
+			continue
+		var r_type: String = road_graph.get_road_type(nb)
+		var rank: int = 3 if r_type == "avenue" else (2 if r_type == "road" else 1)
+		if rank > best_rank:
+			best_rank = rank
+			best_dir = d
+	return best_dir
 
 
 func _find_best_lot_rect(anchor: Vector2i, road_dir: Vector2i, z_type: int, zone_layer: GridLayer, road_graph: RoadGraph, terrain: TerrainMap) -> Rect2i:
 	var inward: Vector2i = -road_dir
 	var tangent: Vector2i = Vector2i(1, 0) if road_dir.x == 0 else Vector2i(0, 1)
+	var den: int = int(Zones.density_of(z_type))
+	var max_span: int = 2 if den <= 1 else (3 if den == 2 else 4)
+	var max_depth: int = 2 if den <= 1 else (3 if den == 2 else 4)
 	var best_rect: Rect2i = Rect2i()
 	var best_score: int = -1
 
-	for depth: int in range(4, 0, -1):
-		for span: int in range(4, 0, -1):
-			var area: int = depth * span
-			if area <= best_score:
+	for span: int in range(max_span, 0, -1):
+		for depth: int in range(max_depth, 0, -1):
+			# Prioritize filling road frontage cleanly first, then depth.
+			var score: int = span * 10 + depth
+			if score <= best_score:
 				continue
 			var p_end: Vector2i = anchor + inward * (depth - 1) + tangent * (span - 1)
 			var candidate: Rect2i = TilePicking.rect_between(anchor, p_end, Rect2i(0, 0, width, height))
-			if candidate.size.x * candidate.size.y != area:
+			if candidate.size.x * candidate.size.y != depth * span:
 				continue
 			if _can_place_lot(candidate, z_type, zone_layer, road_graph, terrain):
-				best_score = area
+				best_score = score
 				best_rect = candidate
+	# Also try extending in negative tangent direction so block corners pack with zero gaps.
+	if not best_rect.has_area():
+		for span: int in range(max_span, 0, -1):
+			for depth: int in range(max_depth, 0, -1):
+				var p_end: Vector2i = anchor + inward * (depth - 1) - tangent * (span - 1)
+				var candidate: Rect2i = TilePicking.rect_between(anchor, p_end, Rect2i(0, 0, width, height))
+				if candidate.size.x * candidate.size.y == depth * span and _can_place_lot(candidate, z_type, zone_layer, road_graph, terrain):
+					return candidate
 	return best_rect
 
 
