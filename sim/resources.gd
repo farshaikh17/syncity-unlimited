@@ -1,0 +1,382 @@
+class_name ResourceSystem
+extends RefCounted
+## Natural resources in the ground: coal, oil, ore and farmland. Each map hides deposits (how rich depends on the plot in the
+## region), the player puts mines, wells and farms on them, the output piles up in stock, coal and oil plants burn their own
+## stock instead of buying fuel, and the rest is sold to the neighbours. Pure simulation: no rendering.
+## Deposits are made on first use, so worlds that never look at them cost nothing.
+
+signal changed(rect: Rect2i)
+
+const KINDS: Array[String] = ["coal", "oil", "ore", "farmland"]
+## Everything that can sit in stock: the four deposits plus gas, which comes out of oil wells as a by-product.
+const STOCKS: Array[String] = ["coal", "oil", "ore", "farmland", "gas"]
+const GAS_SHARE: float = 0.3
+const BUY_MARKUP: float = 1.5
+const MAX_AMOUNT: int = 255
+const STORE_CAP: int = 4000
+const CATCHMENT: int = 2
+const MIN_CATCH_TOTAL: int = 60
+const SELL_MODES: Array[String] = ["off", "reserve", "all"]
+const RESERVE: int = 150
+## What one unit is called in the stock list.
+const PRODUCT: Dictionary = {"coal": "coal", "oil": "oil", "ore": "ore", "farmland": "crops", "gas": "gas"}
+const BASE_PRICE: Dictionary = {"coal": 6.0, "oil": 14.0, "ore": 9.0, "farmland": 4.0, "gas": 8.0}
+## Plants that need fuel: stock kind and units burnt per month for each unit of capacity. Own stock is used first; what is
+## missing is bought at once at BUY_MARKUP times the market price.
+const FUEL: Dictionary = {
+	"coal_plant": {"kind": "coal", "per_capacity": 0.05},
+	"oil_plant": {"kind": "oil", "per_capacity": 0.033},
+	"gas_plant": {"kind": "gas", "per_capacity": 0.02},
+}
+
+var _terrain: TerrainMap
+var _width: int = 0
+var _height: int = 0
+var _seed: int = 0
+var layers: Dictionary = {} # kind -> PackedByteArray, units left in each tile
+var stock: Dictionary = {}
+var sell_mode: Dictionary = {}
+var made_last: Dictionary = {}
+var sold_last: Dictionary = {}
+var income_last: int = 0
+var fuel_saved_last: int = 0
+var fuel_bought_last: int = 0
+var upkeep_last: int = 0
+var richness: Dictionary = {} # kind -> 0..3, set before first use to override the seed's own luck
+var _generated: bool = false
+
+
+func setup(world: SimWorld) -> void:
+	_terrain = world.terrain
+	_width = world.width
+	_height = world.height
+	_seed = world.seed_value
+	for k: String in STOCKS:
+		stock[k] = 0
+		sell_mode[k] = "off"
+		made_last[k] = 0
+		sold_last[k] = 0
+
+
+## How rich a map with this seed is in each kind, 0 (none) to 3 (very rich). Region plots use the same function, so the region
+## screen can show what a plot holds before the player founds a city there.
+static func richness_for_seed(plot_seed: int) -> Dictionary:
+	var out: Dictionary = {}
+	var best: int = 0
+	for i: int in range(KINDS.size()):
+		var h: int = absi(hash([plot_seed, i, 31337]))
+		var level: int = h % 4
+		out[KINDS[i]] = level
+		best = maxi(best, level)
+	if best < 2:
+		out[KINDS[absi(hash([plot_seed, 7])) % KINDS.size()]] = 2
+	return out
+
+
+func has_layers() -> bool:
+	return _generated
+
+
+func ensure() -> void:
+	if _generated or _terrain == null:
+		return
+	_generated = true
+	var rich: Dictionary = richness if not richness.is_empty() else richness_for_seed(_seed)
+	var max_rel: float = 0.001
+	for y: int in range(_height):
+		for x: int in range(_width):
+			max_rel = maxf(max_rel, _terrain.get_tile_height(x, y) - _terrain.sea_level)
+	for i: int in range(KINDS.size()):
+		var kind: String = KINDS[i]
+		var arr: PackedByteArray = PackedByteArray()
+		arr.resize(_width * _height)
+		var level: int = int(rich.get(kind, 0))
+		if level > 0:
+			_fill(kind, i, level, arr, max_rel)
+		layers[kind] = arr
+
+
+func _fill(kind: String, index: int, level: int, arr: PackedByteArray, max_rel: float) -> void:
+	var noise: FastNoiseLite = FastNoiseLite.new()
+	noise.seed = _seed * 13 + index * 7919 + 5
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	noise.frequency = 0.03 if kind != "farmland" else 0.012
+	noise.fractal_octaves = 2
+	var thr: float = [0.0, 0.72, 0.62, 0.52][level] if kind != "farmland" else [0.0, 0.40, 0.25, 0.10][level]
+	for y: int in range(_height):
+		for x: int in range(_width):
+			if _terrain.is_water_tile(x, y):
+				continue
+			var rel: float = _terrain.get_tile_height(x, y) - _terrain.sea_level
+			if (kind == "coal" or kind == "ore") and rel < max_rel * 0.25:
+				continue
+			if kind == "farmland" and _slope(x, y) > 1.2:
+				continue
+			var n: float = noise.get_noise_2d(float(x), float(y))
+			if n <= thr:
+				continue
+			arr[y * _width + x] = clampi(40 + roundi(clampf((n - thr) / 0.28, 0.0, 1.0) * 160.0), 0, MAX_AMOUNT)
+
+
+func _slope(x: int, y: int) -> float:
+	var a: float = _terrain.get_corner_height(x, y)
+	var hi: float = a
+	var lo: float = a
+	for c: Vector2i in [Vector2i(x + 1, y), Vector2i(x, y + 1), Vector2i(x + 1, y + 1)]:
+		var v: float = _terrain.get_corner_height(c.x, c.y)
+		hi = maxf(hi, v)
+		lo = minf(lo, v)
+	return hi - lo
+
+
+func amount(kind: String, tile: Vector2i) -> float:
+	ensure()
+	if not layers.has(kind) or tile.x < 0 or tile.y < 0 or tile.x >= _width or tile.y >= _height:
+		return 0.0
+	return float((layers[kind] as PackedByteArray)[tile.y * _width + tile.x])
+
+
+func total(kind: String) -> int:
+	ensure()
+	var n: int = 0
+	for v: int in (layers[kind] as PackedByteArray):
+		n += v
+	return n
+
+
+## Adds `amt` units to every land tile within `radius` of `tile` (a negative amount takes them away). False when nothing could
+## change: unknown kind, outside the map, or only water.
+func paint(kind: String, tile: Vector2i, radius: int, amt: float) -> bool:
+	if not KINDS.has(kind) or tile.x < 0 or tile.y < 0 or tile.x >= _width or tile.y >= _height:
+		return false
+	ensure()
+	var arr: PackedByteArray = layers[kind] as PackedByteArray
+	var r: int = maxi(0, radius)
+	var changed_any: bool = false
+	var rect: Rect2i = Rect2i(tile.x, tile.y, 1, 1)
+	for y: int in range(maxi(0, tile.y - r), mini(_height, tile.y + r + 1)):
+		for x: int in range(maxi(0, tile.x - r), mini(_width, tile.x + r + 1)):
+			if (x - tile.x) * (x - tile.x) + (y - tile.y) * (y - tile.y) > r * r + r:
+				continue
+			if _terrain.is_water_tile(x, y):
+				continue
+			var idx: int = y * _width + x
+			var now: int = clampi(int(arr[idx]) + roundi(amt), 0, MAX_AMOUNT)
+			if now != int(arr[idx]):
+				arr[idx] = now
+				changed_any = true
+				rect = rect.expand(Vector2i(x, y)).expand(Vector2i(x + 1, y + 1))
+	if changed_any:
+		layers[kind] = arr
+		changed.emit(rect)
+	return changed_any
+
+
+func catchment(origin: Vector2i, size: Vector2i) -> Rect2i:
+	var r: Rect2i = Rect2i(origin - Vector2i(CATCHMENT, CATCHMENT), size + Vector2i(CATCHMENT * 2, CATCHMENT * 2))
+	return r.intersection(Rect2i(0, 0, _width, _height))
+
+
+func catchment_total(kind: String, origin: Vector2i, size: Vector2i) -> int:
+	ensure()
+	if not layers.has(kind):
+		return 0
+	var arr: PackedByteArray = layers[kind] as PackedByteArray
+	var n: int = 0
+	var rect: Rect2i = catchment(origin, size)
+	for y: int in range(rect.position.y, rect.end.y):
+		for x: int in range(rect.position.x, rect.end.x):
+			n += int(arr[y * _width + x])
+	return n
+
+
+## Whether an extractor with this definition can stand here: there must be something to dig or grow within its reach.
+func can_extract(def: Dictionary, origin: Vector2i, size: Vector2i) -> bool:
+	return catchment_total(str(def.get("resource", "")), origin, size) >= MIN_CATCH_TOTAL
+
+
+func problem(def: Dictionary, origin: Vector2i, size: Vector2i) -> String:
+	var kind: String = str(def.get("resource", ""))
+	if catchment_total(kind, origin, size) >= MIN_CATCH_TOTAL:
+		return ""
+	return "Not enough %s in the ground here" % kind.replace("farmland", "fertile land")
+
+
+func extractor_reach(kind: String, origin: Vector2i, size: Vector2i) -> int:
+	return catchment_total(kind, origin, size)
+
+
+## Monthly work: mines and farms fill the stock, plants burn their own fuel, surplus is sold. Returns the money made minus the
+## fuel bought and the running costs of mines and farms; the budget adds it to the month's trade with the neighbours, so it shows up in the books.
+func settle_month(world: SimWorld) -> int:
+	for k: String in STOCKS:
+		made_last[k] = 0
+		sold_last[k] = 0
+	income_last = 0
+	fuel_saved_last = 0
+	fuel_bought_last = 0
+	upkeep_last = 0
+	var has_extractors: bool = false
+	for u_v: Variant in world.utilities.utility_buildings.values():
+		var u: Dictionary = u_v as Dictionary
+		var def: Dictionary = world.utilities.get_def(str(u["def_id"]))
+		if str(def.get("kind", "")) == "extractor":
+			has_extractors = true
+			upkeep_last += int(u.get("upkeep", 0))
+			_extract(world, u, def)
+	for u_v: Variant in world.utilities.utility_buildings.values():
+		var u2: Dictionary = u_v as Dictionary
+		var fuel: Dictionary = FUEL.get(str(u2["def_id"]), {}) as Dictionary
+		if not fuel.is_empty():
+			_burn(world, u2, fuel)
+	if has_extractors or _any_stock():
+		_sell(world)
+	return income_last - fuel_bought_last - upkeep_last
+
+
+func _any_stock() -> bool:
+	for k: String in STOCKS:
+		if int(stock[k]) > 0:
+			return true
+	return false
+
+
+func _extract(world: SimWorld, u: Dictionary, def: Dictionary) -> void:
+	var kind: String = str(def.get("resource", ""))
+	if not layers.has(kind) and _generated == false:
+		ensure()
+	if not layers.has(kind):
+		return
+	var room: int = STORE_CAP - int(stock[kind])
+	var want: int = mini(roundi(float(int(def.get("capacity", 0))) * world.utilities.wear(u, world.month_count)), room)
+	if want <= 0:
+		return
+	var arr: PackedByteArray = layers[kind] as PackedByteArray
+	var rect: Rect2i = catchment(u["origin"] as Vector2i, u["size"] as Vector2i)
+	var got: int = 0
+	var left: int = want
+	for pass_i: int in range(3):
+		var live: Array[int] = []
+		for y: int in range(rect.position.y, rect.end.y):
+			for x: int in range(rect.position.x, rect.end.x):
+				if arr[y * _width + x] > 0:
+					live.append(y * _width + x)
+		if live.is_empty() or left <= 0:
+			break
+		var share: int = maxi(1, left / live.size())
+		for idx: int in live:
+			var take: int = mini(mini(share, int(arr[idx])), left)
+			arr[idx] = int(arr[idx]) - take
+			left -= take
+			got += take
+			if left <= 0:
+				break
+	if got > 0:
+		layers[kind] = arr
+		stock[kind] = int(stock[kind]) + got
+		made_last[kind] = int(made_last[kind]) + got
+		if kind == "oil":
+			var gas: int = mini(roundi(float(got) * GAS_SHARE), STORE_CAP - int(stock["gas"]))
+			stock["gas"] = int(stock["gas"]) + gas
+			made_last["gas"] = int(made_last["gas"]) + gas
+		changed.emit(rect)
+
+
+func _burn(world: SimWorld, u: Dictionary, fuel: Dictionary) -> void:
+	var kind: String = str(fuel["kind"])
+	var units: int = ceili(float(int(u["capacity"])) * float(fuel["per_capacity"]) * world.utilities.wear(u, world.month_count))
+	var burnt: int = mini(units, int(stock[kind]))
+	if burnt > 0:
+		stock[kind] = int(stock[kind]) - burnt
+		fuel_saved_last += roundi(float(burnt) * market_price(world, kind) * BUY_MARKUP)
+	var short: int = units - burnt
+	if short > 0:
+		var cost: int = roundi(float(short) * market_price(world, kind) * BUY_MARKUP)
+		fuel_bought_last += cost
+
+
+## What the plants pay and what the neighbours would pay before the road and demand effects.
+func market_price(world: SimWorld, kind: String) -> float:
+	var wobble: float = 1.0 + 0.12 * sin(float(world.month_count) * 0.9 + float(STOCKS.find(kind)) * 2.0)
+	return float(BASE_PRICE[kind]) * wobble
+
+
+## Price per unit this month: the world price, better with roads to the neighbours, better when partner towns lack the stuff.
+func price(world: SimWorld, kind: String) -> float:
+	var outlets: int = world.neighbours.connected.size() + world.wide.region_bonus
+	var outlet_factor: float = 0.5 if outlets <= 0 else minf(1.0 + 0.1 * float(outlets), 1.6)
+	var demand: float = float((world.wide.region_demand as Dictionary).get(kind, 1.0))
+	return market_price(world, kind) * outlet_factor * demand
+
+
+func ship_limit(world: SimWorld) -> int:
+	return 150 + 250 * (world.neighbours.connected.size() + world.wide.region_bonus)
+
+
+func _sell(world: SimWorld) -> void:
+	var left_ship: int = ship_limit(world)
+	for k: String in STOCKS:
+		var mode: String = str(sell_mode[k])
+		if mode == "off":
+			continue
+		var have: int = int(stock[k])
+		var keep: int = RESERVE if mode == "reserve" else 0
+		var n: int = mini(maxi(have - keep, 0), left_ship)
+		if n > 0:
+			sell(world, k, n, false)
+			left_ship -= n
+
+
+## Sells up to `units` of one kind now. Returns the money made. The monthly sale passes pay_now = false because the budget
+## books the money with the rest of the month.
+func sell(world: SimWorld, kind: String, units: int, pay_now: bool = true) -> int:
+	var n: int = mini(units, int(stock.get(kind, 0)))
+	if n <= 0:
+		return 0
+	var money: int = roundi(float(n) * price(world, kind))
+	stock[kind] = int(stock[kind]) - n
+	sold_last[kind] = int(sold_last[kind]) + n
+	income_last += money
+	if pay_now:
+		world.funds += money
+	return money
+
+
+func set_sell_mode(kind: String, mode: String) -> bool:
+	if not STOCKS.has(kind) or not SELL_MODES.has(mode):
+		return false
+	sell_mode[kind] = mode
+	return true
+
+
+func to_dict() -> Dictionary:
+	var out: Dictionary = {
+		"stock": stock.duplicate(), "sell": sell_mode.duplicate(), "made": made_last.duplicate(), "sold": sold_last.duplicate(),
+		"income": income_last, "saved": fuel_saved_last, "bought": fuel_bought_last, "upkeep": upkeep_last, "rich": richness.duplicate(), "generated": _generated,
+	}
+	if _generated:
+		var l: Dictionary = {}
+		for k: String in KINDS:
+			l[k] = layers[k]
+		out["layers"] = l
+	return out
+
+
+func from_dict(d: Dictionary) -> void:
+	for k: String in STOCKS:
+		stock[k] = int((d.get("stock", {}) as Dictionary).get(k, 0))
+		sell_mode[k] = str((d.get("sell", {}) as Dictionary).get(k, "off"))
+		made_last[k] = int((d.get("made", {}) as Dictionary).get(k, 0))
+		sold_last[k] = int((d.get("sold", {}) as Dictionary).get(k, 0))
+	income_last = int(d.get("income", 0))
+	fuel_saved_last = int(d.get("saved", 0))
+	fuel_bought_last = int(d.get("bought", 0))
+	upkeep_last = int(d.get("upkeep", 0))
+	richness = (d.get("rich", {}) as Dictionary).duplicate()
+	_generated = bool(d.get("generated", false))
+	layers.clear()
+	if _generated:
+		var l: Dictionary = d.get("layers", {}) as Dictionary
+		for k: String in KINDS:
+			layers[k] = l.get(k, PackedByteArray()) as PackedByteArray
+	changed.emit(Rect2i(0, 0, _width, _height))

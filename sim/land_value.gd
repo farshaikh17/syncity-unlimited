@@ -51,9 +51,21 @@ static func step_base_rows(world: SimWorld, y_start: int, y_end: int) -> void:
 	var start_i: int = ys * world.width
 	var end_i: int = ye * world.width
 	var cov_scale: float = (0.25 / 255.0) * service_bonus
+	# Noise from busy roads: the penalty is put on the road tiles and spreads to the homes beside them when the map is blurred.
+	# Avenues have trees in the middle, which soften it.
+	var traf: PackedFloat32Array = world.traffic_layer.raw_floats()
+	var noise_k: float = float(lv_cfg.get("traffic_noise", 0.25))
+	var tree_soft: float = float(lv_cfg.get("avenue_tree_softening", 0.5))
+	var rg: RoadGraph = world.road_graph
 	for i: int in range(start_i, end_i):
 		var cov_avg: float = (cov_p[i] + cov_f[i] + cov_h[i] + cov_e[i]) * cov_scale
 		var val: float = base_val + wb[i] + pb[i] + cov_avg - pol[i] * 0.5 - crm[i] * 0.3
+		var tv: float = traf[i]
+		if tv > 0.0:
+			var noise: float = tv * noise_k
+			if rg.get_road_type(Vector2i(i % world.width, i / world.width)) == "avenue":
+				noise *= tree_soft
+			val -= noise
 		lv[i] = clampf(val, 0.0, 255.0)
 
 

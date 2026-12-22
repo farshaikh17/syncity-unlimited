@@ -38,5 +38,12 @@ static func run(assert_fn: Callable) -> void:
 	var panel: CheatPanel = CheatPanel.new()
 	panel.setup(w, null, null)
 	panel.toggle_visible()
-	assert_fn.call(panel.is_open() and not panel.has_deposits(), "The panel opens and hides the resource brush until deposits exist")
+	assert_fn.call(panel.is_open() and panel.has_deposits(), "The panel opens and offers the resource brush")
+	var spot: Vector2i = Vector2i(-1, -1)
+	for i: int in range(w.width * w.height):
+		if not w.terrain.is_water_tile(i % w.width, i / w.width):
+			spot = Vector2i(i % w.width, i / w.width)
+			break
+	var before: float = w.deposits.amount("coal", spot)
+	assert_fn.call(w.deposits.paint("coal", spot, 1, 50.0) and w.deposits.amount("coal", spot) > before, "The brush puts coal in the ground")
 	panel.free()

@@ -77,7 +77,10 @@ func setup(p_world: SimWorld, p_camera_rig: CameraRig) -> void:
 	_flash_light.light_energy = 0.0
 	add_child(_flash_light)
 	_flood_mat = StandardMaterial3D.new()
-	_flood_mat.albedo_color = Color(0.22, 0.42, 0.55, 0.62)
+	_flood_mat.albedo_color = Color(0.46, 0.34, 0.20, 0.86)
+	_flood_mat.emission_enabled = true
+	_flood_mat.emission = Color(0.20, 0.12, 0.05)
+	_flood_mat.emission_energy_multiplier = 0.9
 	_flood_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_flood_mat.roughness = 0.15
 	_flood_mat.metallic = 0.2
@@ -207,7 +210,7 @@ func _update_flood(d: DisasterSystem) -> void:
 		if d.flood_tiles[i] != 0:
 			tiles.append(Vector2i(i % world.width, i / world.width))
 	mm.instance_count = tiles.size()
-	var y: float = world.terrain.sea_level + d.flood_level
+	var y: float = world.terrain.sea_level + d.flood_level + 0.35
 	var ts: float = world.terrain.tile_size
 	for i: int in range(tiles.size()):
 		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3((float(tiles[i].x) + 0.5) * ts, y, (float(tiles[i].y) + 0.5) * ts)))

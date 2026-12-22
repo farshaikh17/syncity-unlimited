@@ -7,7 +7,7 @@ signal scenario_requested(def: Dictionary)
 signal region_requested()
 signal opened()
 
-const TABS: Array[String] = ["Land", "Districts", "Sky", "Scenarios", "Region", "Trophies", "Mods"]
+const TABS: Array[String] = ["Land", "Districts", "Sky", "Resources", "Scenarios", "Region", "Trophies", "Mods"]
 
 var _world: SimWorld
 var _tools: WorldTools
@@ -49,6 +49,7 @@ func setup(p_world: SimWorld, p_tools: WorldTools, p_district_view: DistrictView
 
 
 var _overlay_check: CheckBox
+var resource_view: ResourceView
 
 
 func _build() -> void:
@@ -128,6 +129,12 @@ func toggle() -> void:
 
 func close() -> void:
 	_panel.visible = false
+	_sync_overlay()
+
+
+func _sync_overlay() -> void:
+	if resource_view != null:
+		resource_view.forced_on = _panel.visible and _tabs.current_tab == TABS.find("Resources")
 
 
 func _process(delta: float) -> void:
@@ -179,6 +186,7 @@ func _on_hint(text: String, ok: bool) -> void:
 func _refresh_all() -> void:
 	if _world == null:
 		return
+	_sync_overlay()
 	for tab_name: String in TABS:
 		match tab_name:
 			"Land":
@@ -187,6 +195,8 @@ func _refresh_all() -> void:
 				_fill_districts()
 			"Sky":
 				_fill_sky()
+			"Resources":
+				_fill_resources()
 			"Scenarios":
 				_fill_scenarios()
 			"Region":
@@ -346,6 +356,36 @@ func _fill_district_editor(box: VBoxContainer, id: int) -> void:
 
 # ---------------------------------------------------------------- Sky
 
+func _fill_resources() -> void:
+	var box: VBoxContainer = _tab_boxes["Resources"] as VBoxContainer
+	_clear(box)
+	var dep: ResourceSystem = _world.deposits
+	var outlets: int = _world.neighbours.connected.size() + _world.wide.region_bonus
+	_text(box, "Coal, oil, ore and fertile land lie in the ground (shown while this tab is open). Build a mine, well or farm on them from the Industry menu. Coal and oil plants burn your own stock; whatever they are short of is bought at once at a higher price.", UiTheme.MUTED, 13)
+	_text(box, "Roads to neighbours and partner towns: %d. Selling is %s." % [outlets, "poor: nobody to ship to" if outlets <= 0 else "better the more you have"], UiTheme.TEXT, 14)
+	for k: String in ResourceSystem.STOCKS:
+		var kind: String = k
+		box.add_child(HSeparator.new())
+		var title: String = String(ResourceSystem.PRODUCT[kind]).capitalize()
+		var ground: String = ("   (%s left in the ground)" % UiTheme.number(dep.total(kind))) if ResourceSystem.KINDS.has(kind) else "   (from oil wells)"
+		_text(box, "%s: %s in stock, %+d last month, worth %s each%s" % [title, UiTheme.number(int(dep.stock[kind])), int(dep.made_last[kind]) - int(dep.sold_last[kind]), UiTheme.money(roundi(dep.price(_world, kind))), ground], UiTheme.TEXT, 14)
+		var row: HBoxContainer = HBoxContainer.new()
+		var mode: OptionButton = OptionButton.new()
+		mode.add_item("Do not sell")
+		mode.add_item("Sell extra, keep %d" % ResourceSystem.RESERVE)
+		mode.add_item("Sell everything")
+		mode.select(ResourceSystem.SELL_MODES.find(str(dep.sell_mode[kind])))
+		mode.item_selected.connect(func(i: int) -> void: dep.set_sell_mode(kind, ResourceSystem.SELL_MODES[i]))
+		row.add_child(mode)
+		var now_btn: Button = UiTheme.button("Sell all now", func() -> void:
+			dep.sell(_world, kind, int(dep.stock[kind]))
+			_fill_resources(), "Sell the whole stock at today's price")
+		row.add_child(now_btn)
+		box.add_child(row)
+	box.add_child(HSeparator.new())
+	_text(box, "Last month: sales %s, fuel bought %s, mines and farms cost %s to run, fuel from your own stock was worth %s." % [UiTheme.money(dep.income_last), UiTheme.money(dep.fuel_bought_last), UiTheme.money(dep.upkeep_last), UiTheme.money(dep.fuel_saved_last)], UiTheme.TEXT, 13)
+
+
 func _fill_sky() -> void:
 	var box: VBoxContainer = _tab_boxes["Sky"] as VBoxContainer
 	_clear(box)
@@ -365,7 +405,7 @@ func _fill_sky() -> void:
 	box.add_child(rain_q)
 	box.add_child(HSeparator.new())
 	_text(box, "Disasters", UiTheme.TEXT, 16)
-	_text(box, "You get a warning first. Fire stations and hospitals lower the damage, and the country sends money to rebuild. They need at least 800 people.")
+	_text(box, "You get a warning first. Fire stations and hospitals lower the damage, and the country sends money to rebuild. They need at least 250 people.")
 	var freq: OptionButton = OptionButton.new()
 	for n: String in DisasterSystem.FREQUENCY_NAMES:
 		freq.add_item(n)

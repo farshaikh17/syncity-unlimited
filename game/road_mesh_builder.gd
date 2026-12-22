@@ -59,12 +59,18 @@ func _on_road_tiles_changed(tiles: Array[Vector2i]) -> void:
 				elif rg.get_edge_for_tile(nt) >= 0:
 					edge_ids = [rg.get_edge_for_tile(nt)]
 				for eid_v: Variant in edge_ids:
-					for et: Vector2i in (rg.edges[int(eid_v)]["tiles"] as Array[Vector2i]):
+					var eid: int = int(eid_v)
+					if not _smooth_cache.has(eid):
+						_smooth_cache[eid] = _smooth_edge(eid)
+					# Straight stretches are drawn tile by tile, so only bent ones need redrawing whole.
+					if (_smooth_cache[eid] as PackedVector2Array).is_empty():
+						continue
+					for et: Vector2i in (rg.edges[eid]["tiles"] as Array[Vector2i]):
 						dirty_chunks[Vector2i(et.x / cs, et.y / cs)] = true
 	for chunk_coord: Variant in dirty_chunks.keys():
 		_rebuild_chunk(chunk_coord as Vector2i)
 	if _furniture != null:
-		_furniture.rebuild()
+		_furniture.rebuild_near(tiles)
 
 
 func _rebuild_chunk(chunk_coord: Vector2i) -> void:
@@ -86,6 +92,12 @@ func _rebuild_chunk(chunk_coord: Vector2i) -> void:
 				continue
 			has_any = true
 			_emit_road_tile(st, t, ts)
+	if not sim_world.road_graph.extras.span.is_empty():
+		for st_v: Variant in sim_world.road_graph.extras.span.keys():
+			var sp: Vector2i = st_v as Vector2i
+			if sp.x >= start_x and sp.x < end_x and sp.y >= start_y and sp.y < end_y:
+				if _emit_deck_over(st, sp, ts):
+					has_any = true
 	for entry_v: Variant in sim_world.road_graph.extras.centers:
 		var entry: Dictionary = entry_v as Dictionary
 		var c: Vector2i = entry["c"] as Vector2i
@@ -223,6 +235,26 @@ func _emit_road_tile(st: SurfaceTool, t: Vector2i, ts: float) -> void:
 	_finish_tile(st, t, cx, cz, ts, mask, is_bridge, level)
 
 
+## A bridge deck passing over the road on tile t. The road below is drawn as usual; this adds the deck high above it.
+func _emit_deck_over(st: SurfaceTool, t: Vector2i, ts: float) -> bool:
+	var rg: RoadGraph = sim_world.road_graph
+	var flanks: Array[Vector2i] = rg.span_flanks(t)
+	if flanks.is_empty():
+		return false
+	var r_type: String = rg.get_road_type(flanks[0])
+	_cur_ry = rg.raised_y(flanks[0], sim_world.terrain)
+	var ew: bool = int(rg.extras.span[t]) % 2 == 1
+	var highway: bool = r_type == "highway"
+	var half_road: float = ts * (0.46 if highway else (0.40 if r_type == "avenue" else (0.34 if r_type == "road" else 0.30)))
+	var cx: float = (float(t.x) + 0.5) * ts
+	var cz: float = (float(t.y) + 0.5) * ts
+	var asphalt_c: Color = Color(0.22, 0.22, 0.215, 0.0) if highway else Color(0.28, 0.27, 0.255, 0.0)
+	_add_sloped_rect(st, t, cx, cz, ts * 0.5, ts * 0.5, 0.14, true, Color(0.58, 0.56, 0.53, 0.35))
+	_emit_bridge_structure(st, t, cx, cz, ts, 10 if ew else 5, Color(0.52, 0.51, 0.48, 0.96), true)
+	_add_sloped_rect(st, t, cx, cz, (ts * 0.5 + 0.05) if ew else half_road, half_road if ew else (ts * 0.5 + 0.05), 0.20, true, asphalt_c)
+	return true
+
+
 ## One-way arrows and tunnel portals, on any kind of tile.
 func _finish_tile(st: SurfaceTool, t: Vector2i, cx: float, cz: float, ts: float, mask: int, is_bridge: bool, level: int) -> void:
 	var flow: int = sim_world.road_graph.get_one_way(t)
@@ -333,7 +365,8 @@ func _ribbon_seg(st: SurfaceTool, t: Vector2i, a: Vector2, b: Vector2, side: Vec
 	var a1: Vector2 = a + side * half + shift
 	var b0: Vector2 = b - side * half + shift
 	var b1: Vector2 = b + side * half + shift
-	var p: Array[Vector2] = [a0, a1, b1, a0, b1, b0]
+	# Corner order decides which side is drawn: this one faces up.
+	var p: Array[Vector2] = [a0, b1, a1, a0, b0, b1]
 	for v: Vector2 in p:
 		st.set_color(col)
 		st.add_vertex(Vector3(v.x, _sample_y(t, v.x, v.y, false) + y_off, v.y))

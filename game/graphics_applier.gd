@@ -9,6 +9,7 @@ var settings: GameSettings
 var day_night: DayNightController
 var nature_view: NatureView
 var building_view: BuildingView
+var cars: CarSampler
 
 var _warmup: float = WARMUP_SECONDS
 var _elapsed: float = 0.0
@@ -55,6 +56,10 @@ func _process(delta: float) -> void:
 
 
 func _apply_level() -> void:
+	var fine: bool = settings.quality_preset >= GameSettings.QualityPreset.HIGH and governor.allows_fine_detail()
+	RenderingServer.global_shader_parameter_set("detail_level", 1.0 if fine else 0.0)
+	if cars != null:
+		cars.set_shadows(settings.quality_preset >= GameSettings.QualityPreset.HIGH)
 	var vp: Viewport = get_viewport()
 	if vp != null:
 		vp.scaling_3d_scale = governor.get_render_scale(settings.render_scale)

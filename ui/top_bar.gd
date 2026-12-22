@@ -5,6 +5,7 @@ extends CanvasLayer
 signal speed_selected(speed_level: int)
 signal budget_toggled()
 signal graphs_toggled()
+signal demand_toggled()
 signal menu_requested()
 
 var _sim_world: SimWorld
@@ -225,6 +226,13 @@ func _make_demand_bar(parent: HBoxContainer, title: String, tint: Color) -> Dema
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(lbl)
 	box.add_child(bar)
+	box.mouse_filter = Control.MOUSE_FILTER_STOP
+	box.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	box.tooltip_text = bar.tooltip_text + ". Click for details (T)"
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			demand_toggled.emit())
 	parent.add_child(box)
 	return bar
 
@@ -261,6 +269,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			budget_toggled.emit()
 		KEY_G:
 			graphs_toggled.emit()
+		KEY_T:
+			demand_toggled.emit()
 
 
 ## A bar that grows right from the middle when more is wanted, and left when there is too much.

@@ -23,6 +23,7 @@ const JUNCTION_SPEED: float = 0.72
 const MIN_GAP_M: float = 13.0
 const ROUTE_BUDGET_USEC: int = 3000
 
+var _shadows: bool = true
 var sim_world: SimWorld
 var _mmis: Dictionary = {} # Body -> MultiMeshInstance3D
 var _pool_mmi: MultiMeshInstance3D
@@ -162,6 +163,13 @@ func _process(delta: float) -> void:
 		step_animation(delta)
 
 
+## Slow computers skip the small shadows under cars.
+func set_shadows(on: bool) -> void:
+	_shadows = on
+	for mmi_v: Variant in _mmis.values():
+		(mmi_v as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 func step_animation(delta: float) -> void:
 	if day_night != null:
 		_busy = TrafficClock.share(day_night.time_of_day)
@@ -216,8 +224,8 @@ func _tiles_to_lane_points(tiles: Array[Vector2i], key: int) -> PackedVector3Arr
 	var n: int = tiles.size()
 	for i: int in range(n):
 		var centre: Vector2 = (Vector2(tiles[i]) + Vector2(0.5, 0.5)) * ts
-		var din: Vector2 = Vector2(tiles[i] - tiles[i - 1]) if i > 0 else Vector2(tiles[1] - tiles[0])
-		var dout: Vector2 = Vector2(tiles[i + 1] - tiles[i]) if i < n - 1 else din
+		var din: Vector2 = Vector2(tiles[i] - tiles[i - 1]).normalized() if i > 0 else Vector2(tiles[1] - tiles[0]).normalized()
+		var dout: Vector2 = Vector2(tiles[i + 1] - tiles[i]).normalized() if i < n - 1 else din
 		var off: float = _lane_offset(tiles[i], ts, outer)
 		var off_in: float = (off + _lane_offset(tiles[i - 1], ts, outer)) * 0.5 if i > 0 else off
 		var off_out: float = (off + _lane_offset(tiles[i + 1], ts, outer)) * 0.5 if i < n - 1 else off
@@ -364,6 +372,7 @@ func _ensure_nodes() -> void:
 		mmi.name = "Vehicles_%s" % str(VehicleModels.Body.keys()[body]).to_lower()
 		mmi.multimesh = mm
 		mmi.material_override = _material
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)
 		_mmis[body] = mmi
 	# Flat quad of light on the road ahead of each vehicle, drawn only at night.

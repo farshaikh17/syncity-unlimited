@@ -65,6 +65,9 @@ func _go() -> void:
 	elif page == "cheats":
 		menu.close()
 		(main.get_node("CheatPanel") as CheatPanel).toggle_visible()
+	elif page == "demand":
+		menu.close()
+		(main.get_node("DemandPanel") as DemandPanel).toggle_visible()
 	elif page == "settings":
 		menu._open("settings")
 	for i: int in range(20):

@@ -32,6 +32,7 @@ var extension_view: ExtensionView
 var pedestrian_view: PedestrianView
 var transit_view: TransitView
 var transit_panel: TransitPanel
+var traffic_panel: TrafficPanel
 var ambient_view: AmbientView
 var fire_view: FireView
 var graphics: GraphicsApplier
@@ -49,6 +50,7 @@ var news_ticker: NewsTicker
 var world_host: WorldHost
 var graph_panel: GraphPanel
 var cheat_panel: CheatPanel
+var demand_panel: DemandPanel
 var _sim_speed: int = 1
 ## Days that are due, including the part of the current day that has already run.
 var _days_due: float = 0.0
@@ -61,10 +63,12 @@ func _ready() -> void:
 	if not settings.load_from_file():
 		settings.apply_preset(GameSettings.preset_for_adapter(RenderingServer.get_video_adapter_type()))
 	get_tree().auto_accept_quit = false
+	main_menu.crashed_last_time = DisplayServer.get_name() != "headless" and CrashLog.begin()
 	add_child(FpsLabel.new())
 	graphics = GraphicsApplier.new()
 	graphics.name = "GraphicsApplier"
 	graphics.setup(day_night, nature_view, building_view)
+	graphics.cars = car_sampler
 	add_child(graphics)
 	guide = GuidePanel.new()
 	guide.name = "GuidePanel"
@@ -84,6 +88,9 @@ func _ready() -> void:
 	cheat_panel = CheatPanel.new()
 	cheat_panel.name = "CheatPanel"
 	add_child(cheat_panel)
+	demand_panel = DemandPanel.new()
+	demand_panel.name = "DemandPanel"
+	add_child(demand_panel)
 	advisor_panel = AdvisorPanel.new()
 	advisor_panel.name = "AdvisorPanel"
 	add_child(advisor_panel)
@@ -140,6 +147,7 @@ func _connect_ui() -> void:
 	main_menu.settings_changed.connect(_apply_settings)
 	top_bar.budget_toggled.connect(func() -> void: budget_panel.toggle_visible())
 	top_bar.graphs_toggled.connect(func() -> void: graph_panel.toggle_visible())
+	top_bar.demand_toggled.connect(func() -> void: demand_panel.toggle_visible())
 	top_bar.menu_requested.connect(func() -> void: main_menu.toggle_visible())
 	top_bar.speed_selected.connect(func(spd: int) -> void: _sim_speed = spd)
 	tool_controller.menu_requested.connect(func() -> void: main_menu.toggle_visible())
@@ -155,7 +163,7 @@ func _connect_ui() -> void:
 
 ## The menu hides everything else, pauses the city and takes over mouse and keyboard.
 func _set_playing(on: bool) -> void:
-	for layer: CanvasLayer in [top_bar, toolbar, info_view_bar, guide, notices, tool_hint, advisor_panel, news_ticker, graph_panel, cheat_panel] as Array[CanvasLayer]:
+	for layer: CanvasLayer in [top_bar, toolbar, info_view_bar, guide, notices, tool_hint, advisor_panel, news_ticker, graph_panel, demand_panel, cheat_panel] as Array[CanvasLayer]:
 		layer.visible = on
 	world_host.set_playing(on)
 	if not on:
@@ -167,6 +175,8 @@ func _set_playing(on: bool) -> void:
 		camera_rig.idle_spin = 0.0
 	if transit_panel != null:
 		transit_panel.visible = on
+	if traffic_panel != null:
+		traffic_panel.visible = on
 	camera_rig.input_enabled = on
 	tool_controller.set_process_unhandled_input(on)
 
@@ -223,6 +233,7 @@ func _quit_game() -> void:
 	if _is_players_city:
 		save_city()
 	SaveLoad.wait_for_write()
+	CrashLog.end()
 	if sound_bank != null:
 		sound_bank.finish()
 	get_tree().quit()
@@ -316,12 +327,19 @@ func bind_world(p_world: SimWorld) -> void:
 		add_child(transit_panel)
 		toolbar.lines_panel_requested.connect(func() -> void: transit_panel.toggle_visible())
 	transit_panel.setup(sim_world)
+	if traffic_panel == null:
+		traffic_panel = TrafficPanel.new()
+		traffic_panel.name = "TrafficPanel"
+		add_child(traffic_panel)
+		toolbar.jams_panel_requested.connect(func() -> void: traffic_panel.toggle_visible())
+	traffic_panel.setup(sim_world, camera_rig)
 	guide.setup(sim_world, settings.show_guide)
 	notices.setup(sim_world)
 	advisor_panel.setup(sim_world)
 	news_ticker.setup(sim_world, day_night)
 	graph_panel.setup(sim_world)
 	cheat_panel.setup(sim_world, world_host.tools, building_view, camera_rig)
+	demand_panel.setup(sim_world)
 	tool_hint.setup(tool_controller)
 	world_host.bind(sim_world)
 	main_menu.close()

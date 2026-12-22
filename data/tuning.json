@@ -63,7 +63,9 @@
     "water_radius": 4,
     "park_bonus": 30.0,
     "park_radius": 6,
-    "service_bonus": 20.0
+    "service_bonus": 20.0,
+    "traffic_noise": 0.25,
+    "avenue_tree_softening": 0.5
   },
   "pollution": {
     "dirty_industry": 60.0,

@@ -48,6 +48,10 @@ var specialisations: Specialisations = Specialisations.new()
 var cheats: Cheats = Cheats.new()
 var fires: FireSystem
 var wide: WideWorld
+## Natural resources in the ground (coal, oil, ore, farmland): the same object as wide.resources.
+var deposits: ResourceSystem:
+	get:
+		return wide.resources
 var history: CityHistory
 var buildings: Dictionary = {} # int building_id -> Dictionary
 var tile_to_building: PackedInt32Array = PackedInt32Array()
@@ -154,6 +158,8 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.SET_DEAL, _handle_set_deal)
 	command_bus.register_handler(CommandBus.CommandType.PLACE_ROUNDABOUT, _handle_place_roundabout)
 	command_bus.register_handler(CommandBus.CommandType.PLACE_RAMP, _handle_place_ramp)
+	command_bus.register_handler(CommandBus.CommandType.SET_JUNCTION, func(payload: Dictionary) -> bool: return RoadBuilder.set_junction(self, payload))
+	command_bus.register_handler(CommandBus.CommandType.FLIP_ONE_WAY, func(payload: Dictionary) -> bool: return RoadBuilder.flip_one_way(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.TRANSIT, func(payload: Dictionary) -> bool: return transit.handle(self, payload))
 	wide.setup(self)
 
@@ -525,7 +531,14 @@ func _handle_zone_area(payload: Dictionary) -> bool:
 		return false
 	if not milestones.is_zone_unlocked(zone_type):
 		return _fail_action("Locked: grow your city to unlock denser zones")
+	var streets: Array[Array] = []
+	if bool(payload.get("streets", false)):
+		streets = ZoneStreets.plan(self, rect, zone_type)
+	if ZoneStreets.cost_of(self, streets) > funds:
+		return _fail_action("Not enough money for the streets in this zone. Hold Shift to zone without them")
 	var ok: bool = _paint_zone_rect(rect, zone_type)
+	if ok:
+		RoadBuilder.place_zone_streets(self, streets)
 	if not ok:
 		return _fail_action("Nothing to zone here: drag over empty land beside a road")
 	if ok:
