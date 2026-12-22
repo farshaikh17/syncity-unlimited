@@ -28,7 +28,13 @@ static func place_roundabout(world: SimWorld, payload: Dictionary) -> bool:
 	var line: Array[Vector2i] = RoadShapes.ring(center, radius, Rect2i(0, 0, world.width, world.height))
 	if line.size() < 8:
 		return world._fail_action("A roundabout does not fit here")
-	return _build(world, line, road_type, {"roundabout": true})
+	var built: bool = _build(world, line, road_type, {"roundabout": true})
+	if built:
+		for entry_v: Variant in world.road_graph.extras.centers:
+			if (entry_v as Dictionary)["c"] == center:
+				return true
+		world.road_graph.extras.centers.append({"c": center, "r": radius})
+	return built
 
 
 static func place_ramp(world: SimWorld, payload: Dictionary) -> bool:

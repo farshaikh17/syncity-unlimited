@@ -31,6 +31,7 @@ var _cached_upkeep: int = 0
 var extras: RoadExtras = RoadExtras.new()
 ## Rules that widen or narrow the roads scale every road's capacity.
 var capacity_mult: float = 1.0
+var _deck_cache: Dictionary = {}
 
 
 func _init(p_width: int = 256, p_height: int = 256, p_tile_size: float = 8.0, roads_path: String = DEFAULT_ROADS_PATH) -> void:
@@ -73,6 +74,36 @@ func get_neighbor_mask(tile: Vector2i) -> int:
 
 func get_level(tile: Vector2i) -> int:
 	return int(extras.levels.get(tile, LEVEL_GROUND))
+
+
+## Height of the road surface above the sea for a raised tile (bridge, ramp up to a bridge, or a road over water), or NAN for a tile
+## that follows the ground.
+func raised_y(tile: Vector2i, terrain: TerrainMap) -> float:
+	var level: int = get_level(tile)
+	if level == LEVEL_BRIDGE:
+		return _deck_y(tile, terrain)
+	if level == LEVEL_RAMP:
+		for d: Vector2i in DIRS:
+			var n: Vector2i = tile + d
+			if get_level(n) == LEVEL_BRIDGE and road_tiles.has(n):
+				var ground: float = maxf(terrain.get_tile_height(tile.x, tile.y), terrain.sea_level)
+				return lerpf(ground, _deck_y(n, terrain), 0.5)
+	if level == LEVEL_GROUND and terrain.is_water_tile(tile.x, tile.y):
+		return terrain.sea_level + 2.8
+	return NAN
+
+
+func _deck_y(tile: Vector2i, terrain: TerrainMap) -> float:
+	if _deck_cache.has(tile):
+		return float(_deck_cache[tile])
+	var top: float = terrain.sea_level
+	for dy: int in range(-4, 5):
+		for dx: int in range(-4, 5):
+			if terrain.in_tile_bounds(tile.x + dx, tile.y + dy):
+				top = maxf(top, terrain.get_tile_height(tile.x + dx, tile.y + dy))
+	var y: float = top + 2.6
+	_deck_cache[tile] = y
+	return y
 
 
 func is_roundabout(tile: Vector2i) -> bool:
@@ -255,6 +286,7 @@ func load_from_bytes(bytes: PackedByteArray) -> void:
 
 
 func rebuild_graph() -> void:
+	_deck_cache.clear()
 	nodes.clear()
 	edges.clear()
 	adjacency.clear()
