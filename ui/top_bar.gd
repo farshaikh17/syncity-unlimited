@@ -182,7 +182,7 @@ func _build_ui() -> void:
 	banner_stack.theme = UiTheme.get_theme()
 	banner_stack.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	banner_stack.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	banner_stack.offset_top = 92
+	banner_stack.offset_top = 100
 	banner_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(banner_stack)
 	_power_warning_label = UiTheme.label("", 14, UiTheme.BAD)

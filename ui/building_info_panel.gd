@@ -13,6 +13,7 @@ var _rows: GridContainer
 var _likes_box: VBoxContainer
 var _dislikes_box: VBoxContainer
 var _problem_label: Label
+var _extensions: ExtensionList
 var _selected_tile: Vector2i = Vector2i(-1, -1)
 
 
@@ -103,19 +104,35 @@ func _inspect_public_building(tile: Vector2i) -> bool:
 	_fill_factors(_likes_box, "", [], UiTheme.GOOD)
 	_fill_factors(_dislikes_box, "", [], UiTheme.BAD)
 	route_changed.emit([])
-	_body_label.text = "Costs %s per month" % UiTheme.money(int(def.get("upkeep", 0)))
+	var building: Dictionary = Extensions.building_at(_sim_world, tile)
+	_body_label.text = _public_text(def, building)
 	_problem_label.text = ""
+	_extensions.show_for(_sim_world, tile)
+	return true
+
+
+## Running cost and what the building offers, with its extensions counted in.
+func _public_text(def: Dictionary, building: Dictionary) -> String:
+	var lines: PackedStringArray = ["Costs %s per month" % UiTheme.money(int(building.get("upkeep", def.get("upkeep", 0))))]
 	var kind: String = str(def.get("kind", ""))
 	if kind == "power_plant" or kind == "water_source":
 		var all: Dictionary = _sim_world.utilities.get_balance(_sim_world, kind)
-		_body_label.text += "\nMakes %d\nWhole city: %d used of %d" % [int(def["capacity"]), int(all["use"]), int(all["supply"])]
-	return true
+		lines.append("Makes %d" % int(building.get("capacity", def["capacity"])))
+		lines.append("Whole city: %d used of %d" % [int(all["use"]), int(all["supply"])])
+		return "\n".join(lines)
+	if int(building.get("capacity", 0)) > 0:
+		lines.append("Can look after %s people" % UiTheme.number(int(building["capacity"])))
+	if int(building.get("radius_tiles", 0)) > 0:
+		lines.append("Reaches %d tiles along the roads" % int(building["radius_tiles"]))
+	return "\n".join(lines)
 
 
 func _show(tile: Vector2i, title: String) -> void:
 	_selected_tile = tile
 	_panel.visible = true
+	_panel.reset_size.call_deferred()
 	_body_label.visible = false
+	_extensions.visible = false
 	_title_label.text = title
 
 
@@ -144,7 +161,7 @@ func _build_ui() -> void:
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_panel.offset_right = -10
-	_panel.offset_top = 96
+	_panel.offset_top = 146
 	add_child(_panel)
 
 	var vbox: VBoxContainer = VBoxContainer.new()
@@ -174,6 +191,10 @@ func _build_ui() -> void:
 	_problem_label = UiTheme.label("", 14)
 	_problem_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(_problem_label)
+	_extensions = ExtensionList.new()
+	_extensions.visible = false
+	_extensions.added.connect(inspect_tile)
+	vbox.add_child(_extensions)
 
 
 ## A small picture of the building: its size, colour and state, so a click shows what it is at a glance.

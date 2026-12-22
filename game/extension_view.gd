@@ -1,0 +1,69 @@
+class_name ExtensionView
+extends Node3D
+## Draws the wings, bays and halls that were added to public buildings, one tile each, turned toward the nearest road.
+
+var sim_world: SimWorld
+var facade_material: Material
+var _instance_count: int = 0
+var _last_key: int = 0
+
+
+func setup(p_world: SimWorld, p_facade_material: Material) -> void:
+	sim_world = p_world
+	facade_material = p_facade_material
+	_last_key = 0
+	sim_world.services_changed.connect(rebuild)
+	sim_world.utilities_changed.connect(rebuild)
+	sim_world.road_tiles_changed.connect(func(_tiles: Array[Vector2i]) -> void:
+		_last_key = 0
+		rebuild()
+	)
+	rebuild()
+
+
+func get_count() -> int:
+	return _instance_count
+
+
+## The change signals also fire for zoning and growth, so nothing is rebuilt until an extension really changed.
+func rebuild() -> void:
+	if sim_world == null:
+		return
+	var found: Array[Dictionary] = []
+	for group: Dictionary in [sim_world.services.service_buildings, sim_world.utilities.utility_buildings] as Array[Dictionary]:
+		for b_v: Variant in group.values():
+			var b: Dictionary = b_v as Dictionary
+			for e_v: Variant in (b.get("extensions", []) as Array):
+				var e: Dictionary = e_v as Dictionary
+				found.append({"id": str(e["id"]), "tile": e["tile"], "origin": b["origin"], "size": b["size"]})
+	var key: int = hash(found) + 1
+	if key == _last_key:
+		return
+	_last_key = key
+	UtilityView.clear_children(self)
+	_instance_count = found.size()
+	var ts: float = sim_world.terrain.tile_size
+	var by_id: Dictionary = {}
+	for f: Dictionary in found:
+		var id: String = str(f["id"])
+		if not by_id.has(id):
+			var fresh: Array[Transform3D] = []
+			by_id[id] = fresh
+		var tile: Vector2i = f["tile"] as Vector2i
+		var origin: Vector2i = f["origin"] as Vector2i
+		var size: Vector2i = f["size"] as Vector2i
+		var yaw: float = UtilityView.yaw_toward_road(sim_world, tile, Vector2i.ONE)
+		if not _touches_road(tile):
+			yaw = UtilityView.yaw_toward_road(sim_world, origin, size)
+		var pos: Vector3 = Vector3((float(tile.x) + 0.5) * ts, UtilityView.footprint_ground(sim_world, tile, Vector2i.ONE), (float(tile.y) + 0.5) * ts)
+		(by_id[id] as Array[Transform3D]).append(Transform3D(Basis(Vector3.UP, yaw), pos))
+	for id_v: Variant in by_id.keys():
+		var mesh: ArrayMesh = LandmarkBuilder.get_mesh(str(id_v), Vector2i.ONE, ts)
+		UtilityView.fill_multimesh(self, "Extension_" + str(id_v), mesh, facade_material, by_id[id_v] as Array[Transform3D])
+
+
+func _touches_road(tile: Vector2i) -> bool:
+	for d: Vector2i in RoadGraph.DIRS:
+		if sim_world.road_graph.has_road(tile + d):
+			return true
+	return false

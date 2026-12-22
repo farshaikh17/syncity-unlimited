@@ -13,6 +13,7 @@ var sim_world: SimWorld
 @onready var building_view: BuildingView = $BuildingView
 @onready var utility_view: UtilityView = $UtilityView
 @onready var service_view: ServiceView = $ServiceView
+var extension_view: ExtensionView
 @onready var car_sampler: CarSampler = $CarSampler
 @onready var info_view_overlay: InfoViewOverlay = $InfoViewOverlay
 @onready var info_view_bar: InfoViewBar = $InfoViewBar
@@ -253,6 +254,11 @@ func bind_world(p_world: SimWorld) -> void:
 	building_view.setup(sim_world)
 	utility_view.setup(sim_world, building_view.get_facade_material())
 	service_view.setup(sim_world, building_view.get_facade_material())
+	if extension_view == null:
+		extension_view = ExtensionView.new()
+		extension_view.name = "ExtensionView"
+		add_child(extension_view)
+	extension_view.setup(sim_world, building_view.get_facade_material())
 	car_sampler.setup(sim_world)
 	if pedestrian_view == null:
 		pedestrian_view = PedestrianView.new()
