@@ -1,6 +1,6 @@
 extends SceneTree
 ## Takes a picture of the running game's interface. Run:
-## xvfb-run -a godot --path . --script res://tools/shot_ui.gd -- <output.png> <menu page: home|settings|none> [width]
+## xvfb-run -a godot --path . --script res://tools/shot_ui.gd -- <output.png> <menu page: home|settings|none|advisorN> [width] [city]
 
 func _init() -> void:
 	call_deferred("_go")
@@ -19,9 +19,19 @@ func _go() -> void:
 	vp.add_child(main)
 	for i: int in range(10):
 		await process_frame
+	var showcase: bool = args.size() > 3 and args[3] == "city"
+	if showcase:
+		main.call("bind_world", ShowcaseBuilder.build_showcase_world())
+		main.set("_sim_speed", 0)
+		(main.get_node("DayNightController") as DayNightController).cycle_enabled = false
+		for i: int in range(6):
+			await process_frame
 	var menu: MainMenu = main.get_node("MainMenu") as MainMenu
 	if page == "none":
 		menu.close()
+	elif page.begins_with("advisor"):
+		menu.close()
+		(main.get_node("AdvisorPanel") as AdvisorPanel).toggle(int(page.substr(7)))
 	elif page == "settings":
 		menu._open("settings")
 	for i: int in range(20):

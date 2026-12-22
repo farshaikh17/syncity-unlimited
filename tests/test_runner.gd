@@ -38,6 +38,7 @@ func _init() -> void:
 	TestPhase1Life.run(_assert_true)
 	TestSpeedFeatures.run(_assert_true)
 	TestAudio.run(_assert_true)
+	TestAdvisors.run(_assert_true)
 
 	if _failures > 0:
 		printerr("FAILED: %d test(s) failed." % _failures)
