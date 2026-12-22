@@ -63,7 +63,7 @@ static func get_mesh(def_id: String, size_tiles: Vector2i, ts: float, variant: i
 		"turbine_rotor":
 			_turbine_rotor(st)
 		_:
-			if not CivicLandmarks.build(st, def_id, w, d) and not IndustryLandmarks.build(st, def_id, w, d) and not SpecialLandmarks.build(st, def_id, w, d) and not ExtensionModels.build(st, def_id, w, d) and not ResourceModels.build(st, def_id, w, d):
+			if not CivicLandmarks.build(st, def_id, w, d) and not IndustryLandmarks.build(st, def_id, w, d) and not SpecialLandmarks.build(st, def_id, w, d) and not FutureLandmarks.build(st, def_id, w, d, variant) and not ExtensionModels.build(st, def_id, w, d) and not ResourceModels.build(st, def_id, w, d):
 				_fallback(st, w, d)
 	var mesh: ArrayMesh = st.commit()
 	_cache[key] = mesh

@@ -201,6 +201,8 @@ func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
 	await _show_wait("Preparing the land...")
 	var world: SimWorld = SimWorld.new(seed_val, map_size, map_size)
 	world.city_name = SaveFiles.unique_name(city_name)
+	if MainMenu.new_city_theme != CityThemes.CLASSIC:
+		world.wide.set_city_theme(world, MainMenu.new_city_theme)
 	bind_world(world)
 	_is_players_city = true
 	save_city()

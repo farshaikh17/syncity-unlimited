@@ -35,6 +35,8 @@ func rebuild() -> void:
 			var b: Dictionary = b_v as Dictionary
 			for e_v: Variant in (b.get("extensions", []) as Array):
 				var e: Dictionary = e_v as Dictionary
+				if (e["tile"] as Vector2i).x < 0:
+					continue # stacked sections are part of the tower's own picture
 				found.append({"id": str(e["id"]), "tile": e["tile"], "origin": b["origin"], "size": b["size"]})
 	var key: int = hash(found) + 1
 	if key == _last_key:

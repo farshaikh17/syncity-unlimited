@@ -36,6 +36,10 @@ var border_stubs: Dictionary = {}
 var land_from_region: bool = false
 ## kind -> price factor from the neighbouring plots: partners without the resource pay more.
 var region_demand: Dictionary = {}
+## The look of the city: "default", one theme id, or "mixed" (then theme_mix holds the shares).
+var city_theme: String = CityThemes.CLASSIC
+var theme_mix: Dictionary = {}
+var mono_colour: String = ""
 
 
 func setup(world: SimWorld) -> void:
@@ -74,6 +78,7 @@ func _style_new_building(world: SimWorld, bid: int) -> void:
 	var s: String = districts.style_at(b["origin"] as Vector2i)
 	if s != "default":
 		b["district_style"] = s
+	_theme_building(b, s)
 
 
 ## After painting or changing styles, existing buildings get the look of their district.
@@ -82,12 +87,35 @@ func _restyle_all(world: SimWorld) -> void:
 		var b: Dictionary = world.buildings[bid_v] as Dictionary
 		var s: String = districts.style_at(b["origin"] as Vector2i)
 		var old: String = str(b.get("district_style", "default"))
+		var old_theme: String = str(b.get("theme", ""))
 		if s != old:
 			if s == "default":
 				b.erase("district_style")
 			else:
 				b["district_style"] = s
+		_theme_building(b, s)
+		if s != old or old_theme != str(b.get("theme", "")):
 			world.building_state_changed.emit(int(bid_v))
+
+
+## Sets or clears the theme of one building from the city theme, the mix and its district.
+func _theme_building(b: Dictionary, district_style: String) -> void:
+	var t: String = CityThemes.resolve(city_theme, mono_colour, theme_mix, district_style, int(b.get("id", 0)))
+	if t.is_empty():
+		b.erase("theme")
+	else:
+		b["theme"] = t
+
+
+## Changes the look of the whole city. Buildings are repainted; who lives and works in them stays as it was.
+func set_city_theme(world: SimWorld, theme: String, mix: Dictionary = {}, colour: String = "") -> void:
+	if theme != CityThemes.CLASSIC and theme != CityThemes.MIXED and not CityThemes.is_theme(theme):
+		return
+	city_theme = theme
+	theme_mix = mix.duplicate()
+	if not colour.is_empty():
+		mono_colour = colour.trim_prefix("#")
+	_restyle_all(world)
 
 
 func step_day(world: SimWorld) -> void:
@@ -188,11 +216,15 @@ func to_dict() -> Dictionary:
 		"scenario_def": scenario_def.duplicate(true), "achievements": achievements.unlocked.duplicate(),
 		"region_seed": region_seed, "plot_id": plot_id, "region_bonus": region_bonus,
 		"commute_out": commute_out, "commute_in": commute_in,
+		"city_theme": city_theme, "theme_mix": theme_mix.duplicate(), "mono_colour": mono_colour,
 	}
 
 
 func from_dict(d: Dictionary) -> void:
 	founded = bool(d.get("founded", false))
+	city_theme = str(d.get("city_theme", CityThemes.CLASSIC))
+	theme_mix = (d.get("theme_mix", {}) as Dictionary).duplicate()
+	mono_colour = str(d.get("mono_colour", ""))
 	terrain_edits = int(d.get("terrain_edits", 0))
 	districts.from_dict(d.get("districts", {}) as Dictionary)
 	weather.from_dict(d.get("weather", {}) as Dictionary)
