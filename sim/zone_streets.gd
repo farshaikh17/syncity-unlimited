@@ -1,17 +1,22 @@
 class_name ZoneStreets
 extends RefCounted
-## Lays small streets through a large new zone, so every plot inside has a road in front of it. Areas that are small, already used or away from any road get none.
+## Lays small streets through a large new zone, so every plot inside has a road in front of it. Areas that are small or already used
+## get none. A zone away from any road waits: its streets are laid when a road reaches it.
 
 const STREET: String = "street"
 const CROSS_EVERY: int = 16
+## Half the land between two streets: denser zones get deeper blocks, with room for larger buildings.
+const PLOT_DEPTH: Array[int] = [2, 2, 3, 4]
+const MAX_WAITING: int = 40
 
 
 ## The streets for this zone as straight rows of tiles, ready to build. Empty when the roads around it are enough.
-static func plan(world: SimWorld, area: Rect2i, zone_type: int) -> Array[Array]:
+## `turned` lets the streets run the other way. `waiting` is for a zone that was painted earlier.
+static func plan(world: SimWorld, area: Rect2i, zone_type: int, turned: bool = false, waiting: bool = false) -> Array[Array]:
 	var rect: Rect2i = area.intersection(Rect2i(0, 0, world.width, world.height))
-	if zone_type == Zones.Type.NONE or mini(rect.size.x, rect.size.y) < 3 or not _touches_road(world, rect) or not _is_fresh(world, rect):
+	if zone_type == Zones.Type.NONE or mini(rect.size.x, rect.size.y) < 3 or not _touches_road(world, rect) or not _is_fresh(world, rect, zone_type if waiting else -1):
 		return []
-	var plot: int = 4 if zone_type == Zones.Type.INDUSTRIAL_LOW else 2
+	var plot: int = 4 if zone_type == Zones.Type.INDUSTRIAL_LOW else PLOT_DEPTH[clampi(Zones.density_of(zone_type), 0, 3)]
 	var west: bool = _road_along(world, rect, Vector2i.LEFT)
 	var east: bool = _road_along(world, rect, Vector2i.RIGHT)
 	var north: bool = _road_along(world, rect, Vector2i.UP)
@@ -19,6 +24,8 @@ static func plan(world: SimWorld, area: Rect2i, zone_type: int) -> Array[Array]:
 	var along_x: bool = rect.size.x >= rect.size.y
 	if (west or east) != (north or south):
 		along_x = west or east
+	if turned:
+		along_x = not along_x
 	var length: int = rect.size.x if along_x else rect.size.y
 	var depth: int = rect.size.y if along_x else rect.size.x
 	var near: bool = north if along_x else west
@@ -51,6 +58,34 @@ static func plan(world: SimWorld, area: Rect2i, zone_type: int) -> Array[Array]:
 	return lines
 
 
+## Remembers a zone that no road reaches yet, so its streets come later.
+static func wait_for_road(world: SimWorld, area: Rect2i, zone_type: int, turned: bool) -> void:
+	var rect: Rect2i = area.intersection(Rect2i(0, 0, world.width, world.height))
+	if zone_type == Zones.Type.NONE or mini(rect.size.x, rect.size.y) < 3 or _touches_road(world, rect) or not _is_fresh(world, rect, -1):
+		return
+	world.wide.waiting_zones.append({"x": rect.position.x, "y": rect.position.y, "w": rect.size.x, "h": rect.size.y, "type": zone_type, "turned": turned})
+	if world.wide.waiting_zones.size() > MAX_WAITING:
+		world.wide.waiting_zones.pop_front()
+
+
+## After roads were built: lays the streets of waiting zones that a road now touches. One the city can't pay for keeps waiting.
+static func serve_waiting(world: SimWorld) -> void:
+	for i: int in range(world.wide.waiting_zones.size() - 1, -1, -1):
+		var z: Dictionary = world.wide.waiting_zones[i]
+		var rect: Rect2i = Rect2i(int(z["x"]), int(z["y"]), int(z["w"]), int(z["h"]))
+		if not _is_fresh(world, rect, int(z["type"])):
+			world.wide.waiting_zones.remove_at(i)
+			continue
+		if not _touches_road(world, rect):
+			continue
+		var lines: Array[Array] = plan(world, rect, int(z["type"]), bool(z["turned"]), true)
+		if cost_of(world, lines) > world.funds:
+			continue
+		world.wide.waiting_zones.remove_at(i)
+		RoadBuilder.place_zone_streets(world, lines)
+		return # the new streets call this again for the rest
+
+
 static func tiles_of(lines: Array[Array]) -> Dictionary:
 	var out: Dictionary = {}
 	for line: Array in lines:
@@ -79,12 +114,16 @@ static func _rows(depth: int, plot: int, near: bool, far: bool) -> Array[int]:
 	return rows
 
 
-## Streets are only laid on land the player has not used yet; anything else would be in the way of what is there.
-static func _is_fresh(world: SimWorld, rect: Rect2i) -> bool:
+## Streets are only laid on land the player has not used yet; anything else would be in the way of what is there. A waiting zone
+## (`painted` is its type) must still be as it was painted.
+static func _is_fresh(world: SimWorld, rect: Rect2i, painted: int) -> bool:
 	for y: int in range(rect.position.y, rect.end.y):
 		for x: int in range(rect.position.x, rect.end.x):
 			var i: int = y * world.width + x
-			if int(world.zone_layer.get_value(x, y)) != Zones.Type.NONE or world.road_graph.has_road(Vector2i(x, y)):
+			var zone: int = int(world.zone_layer.get_value(x, y))
+			if painted >= 0 and zone != painted and not world.terrain.is_water_tile(x, y):
+				return false
+			if (zone != Zones.Type.NONE and zone != painted) or world.road_graph.has_road(Vector2i(x, y)):
 				return false
 			if world.tile_to_building[i] >= 0 or world.utilities.tile_to_utility[i] >= 0 or world.services.tile_to_service[i] >= 0:
 				return false

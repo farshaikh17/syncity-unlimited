@@ -117,7 +117,7 @@ static func _test_hints(assert_fn: Callable) -> void:
 	tc.tool_state.begin_drag(Vector2i(35, 35))
 	tc.tool_state.update_hover(Vector2i(38, 38))
 	tc._refresh_highlight()
-	assert_fn.call(not bool(seen[1]) and str(seen[0]).contains("road"), "Zoning far from any road is called out before it is done")
+	assert_fn.call(str(seen[0]).contains("No road here yet"), "Zoning far from any road says that the land waits for one")
 	tc.free()
 	rig.free()
 

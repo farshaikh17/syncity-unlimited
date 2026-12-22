@@ -12,6 +12,10 @@ static func run(assert_fn: Callable) -> void:
 	_test_stub_road_is_joined(assert_fn)
 	_test_left_alone(assert_fn)
 	_test_money_and_water(assert_fn)
+	_test_no_dead_land(assert_fn)
+	_test_waiting_zone(assert_fn)
+	_test_turned(assert_fn)
+	_test_big_buildings_use_yards(assert_fn)
 
 
 static func _world() -> SimWorld:
@@ -106,3 +110,72 @@ static func _test_money_and_water(assert_fn: Callable) -> void:
 		if world.terrain.is_water_tile(t.x, t.y):
 			wet += 1
 	assert_fn.call(wet == 0, "No street is laid on water")
+
+
+static func _unused(world: SimWorld, rect: Rect2i) -> int:
+	var left: int = 0
+	for y: int in range(rect.position.y, rect.end.y):
+		for x: int in range(rect.position.x, rect.end.x):
+			var i: int = y * world.width + x
+			if world.lot_subdivider.tile_to_lot[i] < 0 and world.lot_subdivider.yard_owner(x, y).is_empty() and not world.road_graph.has_road(Vector2i(x, y)):
+				left += 1
+	return left
+
+
+static func _test_no_dead_land(assert_fn: Callable) -> void:
+	for depth: int in range(4, 13):
+		for zone: int in [Zones.Type.RESIDENTIAL_LOW, Zones.Type.COMMERCIAL_MEDIUM, Zones.Type.RESIDENTIAL_HIGH]:
+			var world: SimWorld = _world()
+			world.milestones.enforce_unlocks = false
+			world.command_bus.place_road(Vector2i(8, 9), Vector2i(34, 9), "street")
+			world.command_bus.place_road(Vector2i(8, 10 + depth), Vector2i(34, 10 + depth), "street")
+			var rect: Rect2i = Rect2i(10, 10, 20, depth)
+			world.command_bus.zone_area(rect, zone)
+			var left: int = _unused(world, rect)
+			if left > 0:
+				assert_fn.call(false, "A block %d deep between two streets leaves %d tiles unused (zone %d)" % [depth, left, zone])
+				return
+			var loaded: SimWorld = SaveLoad.load_from_dict(SaveLoad.save_to_dict(world))
+			if loaded.lot_subdivider.tile_to_yard != world.lot_subdivider.tile_to_yard:
+				assert_fn.call(false, "Yards differ after loading (depth %d)" % depth)
+				return
+	assert_fn.call(true, "Blocks 4 to 12 deep between two streets are all plots and yards, also after loading")
+
+
+static func _test_waiting_zone(assert_fn: Callable) -> void:
+	var world: SimWorld = _world()
+	var rect: Rect2i = Rect2i(20, 20, 20, 16)
+	assert_fn.call(world.command_bus.zone_area(rect, Zones.Type.RESIDENTIAL_LOW, true), "Land without a road can be zoned")
+	assert_fn.call(world.road_graph.road_tiles.is_empty() and world.wide.waiting_zones.size() == 1, "It waits, and no streets are laid yet")
+	world = SaveLoad.load_from_dict(SaveLoad.save_to_dict(world))
+	var before: int = world.funds
+	world.command_bus.place_road(Vector2i(5, 25), Vector2i(19, 25), "street")
+	assert_fn.call(world.road_graph.has_road(Vector2i(19, 25)) and world.road_graph.road_tiles.size() > 40 and world.wide.waiting_zones.is_empty(), "When a road arrives its streets are laid, also after loading (%d road tiles)" % world.road_graph.road_tiles.size())
+	assert_fn.call(_unused(world, rect) == 0 and world.funds < before, "All of its land is plots and the streets were paid")
+	var gone: SimWorld = _world()
+	gone.command_bus.zone_area(rect, Zones.Type.RESIDENTIAL_LOW, true)
+	gone.command_bus.zone_area(rect, Zones.Type.NONE)
+	gone.command_bus.place_road(Vector2i(5, 25), Vector2i(19, 25), "street")
+	assert_fn.call(gone.road_graph.road_tiles.size() == 15 and gone.wide.waiting_zones.is_empty(), "A waiting zone that was removed again gets no streets")
+
+
+static func _test_turned(assert_fn: Callable) -> void:
+	var world: SimWorld = _world()
+	world.command_bus.place_road(Vector2i(8, 9), Vector2i(40, 9), "street")
+	var rect: Rect2i = Rect2i(10, 10, 24, 20)
+	var a: Dictionary = ZoneStreets.tiles_of(ZoneStreets.plan(world, rect, Zones.Type.RESIDENTIAL_LOW))
+	var b: Dictionary = ZoneStreets.tiles_of(ZoneStreets.plan(world, rect, Zones.Type.RESIDENTIAL_LOW, true))
+	assert_fn.call(not a.is_empty() and not b.is_empty() and a.hash() != b.hash(), "Alt turns the streets of a zone")
+	world.command_bus.zone_area(rect, Zones.Type.RESIDENTIAL_LOW, true, true)
+	assert_fn.call(_unused(world, rect) == 0, "Turned streets leave no dead land either")
+
+
+static func _test_big_buildings_use_yards(assert_fn: Callable) -> void:
+	var world: SimWorld = _world()
+	world.milestones.enforce_unlocks = false
+	world.command_bus.place_road(Vector2i(8, 9), Vector2i(34, 9), "road")
+	world.command_bus.zone_area(Rect2i(10, 10, 20, 17), Zones.Type.RESIDENTIAL_HIGH, true)
+	var lot: Dictionary = world.lot_subdivider.get_lot_at(12, 10)
+	var three: Rect2i = world.lot_subdivider.find_merge_rect(lot, 3, true)
+	var four: Rect2i = world.lot_subdivider.find_merge_rect(lot, 4)
+	assert_fn.call(three.size == Vector2i(3, 3) and four.size == Vector2i(4, 4) and three.position.y == 10 and four.position.y == 10, "Plots 3 and 4 tiles wide can grow into their yards from the street")

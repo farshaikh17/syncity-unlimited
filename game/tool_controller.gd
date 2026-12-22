@@ -21,6 +21,7 @@ var _highlight_mat: StandardMaterial3D
 var _right_press: Vector2 = Vector2.INF
 var _preview_ok: bool = true
 var _streets_off: bool = false
+var _streets_turned: bool = false
 var _zone_street_tiles: Dictionary = {}
 
 
@@ -64,12 +65,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			_refresh_highlight()
 	elif event is InputEventMouseMotion:
 		var mm: InputEventMouseMotion = event as InputEventMouseMotion
-		_set_streets_off(mm.shift_pressed)
+		_set_street_keys(mm.shift_pressed, mm.alt_pressed)
 		_update_hover_from_screen(mm.position)
 	elif event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
-			_set_streets_off(mb.shift_pressed)
+			_set_street_keys(mb.shift_pressed, mb.alt_pressed)
 			_update_hover_from_screen(mb.position)
 			if mb.pressed:
 				if tool_state.mode == ToolState.Mode.NONE:
@@ -112,18 +113,19 @@ func _unhandled_input(event: InputEvent) -> void:
 				put_tool_away()
 
 
-func _set_streets_off(off: bool) -> void:
-	if off != _streets_off:
+func _set_street_keys(off: bool, turned: bool) -> void:
+	if off != _streets_off or turned != _streets_turned:
 		_streets_off = off
+		_streets_turned = turned
 		if tool_state.mode == ToolState.Mode.ZONE:
 			_refresh_highlight()
 
 
-## The streets that come with the zone being drawn. Shift leaves them out.
+## The streets that come with the zone being drawn. Shift leaves them out, Alt turns them.
 func _planned_streets(tiles: Array[Vector2i]) -> Array[Array]:
 	if _streets_off or not tool_state.is_dragging or tiles.size() < 9:
 		return []
-	return ZoneStreets.plan(sim_world, TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], Rect2i(0, 0, sim_world.width, sim_world.height)), tool_state.zone_type)
+	return ZoneStreets.plan(sim_world, TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], Rect2i(0, 0, sim_world.width, sim_world.height)), tool_state.zone_type, _streets_turned)
 
 
 ## Cancels the current drag, or the tool itself. Returns false when there was nothing to put away.
@@ -166,7 +168,7 @@ func _commit_drag() -> void:
 		return
 	var ok: bool = false
 	if tool_state.mode == ToolState.Mode.ZONE:
-		ok = sim_world.command_bus.zone_area(TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], bounds), tool_state.zone_type, not _streets_off)
+		ok = sim_world.command_bus.zone_area(TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], bounds), tool_state.zone_type, not _streets_off, _streets_turned)
 	elif tool_state.mode == ToolState.Mode.BULLDOZE:
 		ok = sim_world.command_bus.bulldoze(TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], bounds))
 	elif tool_state.mode == ToolState.Mode.ROAD:
@@ -463,7 +465,7 @@ func _describe_zone(tiles: Array[Vector2i]) -> String:
 	if not lines.is_empty():
 		var cost: int = ZoneStreets.cost_of(sim_world, lines)
 		_preview_ok = cost <= sim_world.funds
-		streets = "\nStreets inside: %s%s  ·  hold Shift to leave them out" % [UiTheme.money(cost), "" if _preview_ok else ", not enough money"]
+		streets = "\nStreets inside: %s%s  ·  Shift leaves them out, Alt turns them" % [UiTheme.money(cost), "" if _preview_ok else ", not enough money"]
 	if tiles.size() > 4000:
 		return "%d tiles%s" % [tiles.size(), streets]
 	var depth: int = maxi(2, int(Zones.density_of(tool_state.zone_type)) + 1)
@@ -474,8 +476,7 @@ func _describe_zone(tiles: Array[Vector2i]) -> String:
 		if not _is_street(t) and not sim_world.terrain.is_water_tile(t.x, t.y) and _road_within(t, depth):
 			near += 1
 	if near == 0:
-		_preview_ok = false
-		return "No road beside this land. Build a road first"
+		return "No road here yet: this land waits, and fills up once a road reaches it"
 	if not lines.is_empty():
 		return "%d of %d tiles can be built on%s" % [near, tiles.size(), streets]
 	return "%d of %d tiles can be built on%s" % [near, tiles.size(), "\nAdd roads through the middle to use the rest" if near * 3 < tiles.size() * 2 else ""]
