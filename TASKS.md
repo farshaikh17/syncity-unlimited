@@ -1,70 +1,70 @@
 # Task board
-Status: todo / in-progress / in-review / done. Write your name in Owner when you start. Details are in `docs/PLAN-V3.md`.
+Status: todo / in-progress / in-review / done. `in-review` means built and merged, and waiting for the Sim City project to test it. `in-progress` means part of it is missing. Details are in `docs/PLAN-V3.md`.
 
 ## Plan V3 (current)
 
 ### Stage 0: Visible and playable on the laptop
-| Task | What | Status | Owner |
+| Task | What | Status | Notes |
 |---|---|---|---|
-| V3-01 | Curved roads can be seen | todo | |
-| V3-02 | A Windows app to double-click | todo | |
-| V3-03 | Speed test in the menu | todo | |
-| V3-04 | Close the old review | todo | |
+| V3-01 | Curved roads can be seen | in-review | #60 |
+| V3-02 | A Windows app to double-click | in-progress | #73. Not yet opened on Windows |
+| V3-03 | Speed test in the menu | in-review | #84. Needs a run on the laptop |
+| V3-04 | Close the old review | in-review | #73 |
 
 ### Stage 1: Feels like SimCity 4
-| Task | What | Status | Owner |
+| Task | What | Status | Notes |
 |---|---|---|---|
-| V3-10 | Block zoning | todo | |
-| V3-11 | SimCity 4 camera | todo | |
-| V3-12 | The look at playing height | todo | |
-| V3-13 | Growth worth watching | todo | |
-| V3-14 | Undo and clear feedback | todo | |
+| V3-10 | Block zoning | in-review | #60, #81 |
+| V3-11 | SimCity 4 camera | in-review | #68 |
+| V3-12 | The look at playing height | in-review | #79, #85 |
+| V3-13 | Growth worth watching | in-review | #73, #81 |
+| V3-14 | Undo and clear feedback | in-review | #71, #75, #80 |
 
 ### Stage 2: Roads and traffic
-| Task | What | Status | Owner |
+| Task | What | Status | Notes |
 |---|---|---|---|
-| V3-20 | Roads can cross over roads | todo | |
-| V3-21 | Real highways | todo | |
-| V3-22 | Better curves | todo | |
-| V3-23 | All kinds of trips | todo | |
-| V3-24 | Junctions and queues | todo | |
-| V3-25 | Tools to solve traffic | todo | |
-| V3-26 | Public transport check | todo | |
+| V3-20 | Roads can cross over roads | in-review | #63 |
+| V3-21 | Real highways | in-progress | Diamond interchange only |
+| V3-22 | Better curves | in-progress | Bend tool. No snapping yet |
+| V3-23 | All kinds of trips | in-review | #63, #77. Daily average, no peaks |
+| V3-24 | Junctions and queues | in-review | #61 |
+| V3-25 | Tools to solve traffic | in-review | #61, #77 |
+| V3-26 | Public transport check | todo |  |
 
 ### Stage 3: Living region
-| Task | What | Status | Owner |
+| Task | What | Status | Notes |
 |---|---|---|---|
-| V3-30 | One landscape | todo | |
-| V3-31 | One neighbour system | todo | |
-| V3-32 | Real trade | todo | |
-| V3-33 | Cities that affect each other | todo | |
+| V3-30 | One landscape | in-progress | #66. Rest in #89 |
+| V3-31 | One neighbour system | in-progress | #66 |
+| V3-32 | Real trade | in-progress | #70, #72. Rest in #89 |
+| V3-33 | Cities that affect each other | in-progress | #72. Rest in #89 |
 
 ### Stage 4: Resources
-| Task | What | Status | Owner |
+| Task | What | Status | Notes |
 |---|---|---|---|
-| V3-40 | Deposits | todo | |
-| V3-41 | Mines and wells | todo | |
-| V3-42 | Supply chains | todo | |
-| V3-43 | A coal town, an oil town, a trade town | todo | |
+| V3-40 | Deposits | in-review | #62 |
+| V3-41 | Mines and wells | in-review | #62 |
+| V3-42 | Supply chains | in-review | #62, #81 |
+| V3-43 | A coal town, an oil town, a trade town | todo |  |
 
 ### Stage 5: Themes and the future
-| Task | What | Status | Owner |
+| Task | What | Status | Notes |
 |---|---|---|---|
-| V3-50 | Theme system | todo | |
-| V3-51 | Indian theme | todo | |
-| V3-52 | American theme | todo | |
-| V3-53 | European theme | todo | |
-| V3-54 | Glass theme | todo | |
-| V3-55 | Single colour theme | todo | |
-| V3-56 | Future city | todo | |
+| V3-50 | Theme system | in-review | #65 |
+| V3-51 | Indian theme | in-review | #65 |
+| V3-52 | American theme | in-review | #65 |
+| V3-53 | European theme | in-review | #65 |
+| V3-54 | Glass theme | in-review | #65 |
+| V3-55 | Single colour theme | in-review | #65, #76 |
+| V3-56 | Future city | in-review | #65 |
 
 ### Stage 6: Extras and finish
-| Task | What | Status | Owner |
+| Task | What | Status | Notes |
 |---|---|---|---|
-| V3-60 | Cheat menu | todo | |
-| V3-61 | Follow a person | todo | |
-| V3-62 | Weather and disasters check | todo | |
-| V3-63 | Long play | todo | |
+| V3-60 | Cheat menu | in-review | #64 |
+| V3-61 | Follow a person | in-progress | #63. Vehicles only |
+| V3-62 | Weather and disasters check | in-progress | Rest in #89 |
+| V3-63 | Long play | todo |  |
 
 ---
 

@@ -1,6 +1,6 @@
 # Syncity Unlimited: Plan V3
 
-Written 2026-12-22 from the owner's own answers. **This is the current plan.** Where it disagrees with any other file in `docs/`, this file wins. From `BUILD-SPEC-V2.md`, sections 1 (how to work), 2 (art direction), 9 (technical rules) and 10 (definition of done) still apply, except its "stop after Phase 1" rule and the changes listed here.
+Written 2026-12-22 from the owner's own answers, and updated the same day. **This is the current plan.** Where it disagrees with any other file in `docs/`, this file wins. From `BUILD-SPEC-V2.md`, sections 1 (how to work), 2 (art direction), 9 (technical rules) and 10 (definition of done) still apply, except its "stop after Phase 1" rule and the changes listed here.
 
 ## 1. The game the owner wants
 
@@ -24,37 +24,37 @@ All of this belongs to the first full version. The stages below are only the bui
 
 ## 2. Where the game stands
 
-Checked on `main` at `7349f10` by running the tests, the ten-year playtest, small test towns and real pictures. "Built" means it is in the code. It does not mean every screen was played by hand.
+Updated 2026-12-22, 22:30 UTC. Most of this plan was built in one evening, in PRs #60 to #85, all merged. The full test suite passes on `main`. **Built is not the same as finished:** the notes below come from the builder's own pull requests. The Claude in the "Sim City" project is now playing and checking the game, and its findings decide what comes next.
 
-| Wish | State | What was found |
+| Wish | State | Still open, from the builder's own notes |
 |---|---|---|
-| Zoning in blocks | **Missing** | Only land within 2 tiles of a road is used. A 20 x 20 zone on one street used 40 of its 400 tiles, and no inner streets were made. A block 8 deep between two streets used 50 % |
-| SimCity 4 camera | **Partly** | Free 3D camera with 45 degree turn keys. No fixed views, no zoom steps |
-| Curved and diagonal roads | **Built but broken** | The mesh faces down, so these roads are invisible from above and cars seem to drive on grass. One-line fix, tested (V3-01) |
-| Highways | **Partly** | Straight and curved highways and ramps exist. Nothing can cross over an existing road, so real interchanges are impossible |
-| Traffic | **Partly** | Home-to-work trips slow down on full roads. No shopping, school or freight trips, junctions have no limit, and rush hour is only a visual effect |
-| Public transport | **Built** | Bus, tram, metro, train, ferry, with riders and fares |
-| Weather, disasters | **Built** | Rain, storm, fog, snow, seasons; fire, tornado, earthquake, flood, meteor |
-| Neighbouring cities | **Partly** | A region map with 29 plots exists, but touching plots do not share land (13.7 m height step at one border), and trade is with invented partners. A city with no power plant could agree to sell power |
-| Coal, oil, resources | **Missing** | No deposits or mines. Power plants need no fuel |
-| Futuristic buildings | **Missing** | Nothing |
-| Themes | **Partly** | Four district looks that reuse the same few buildings. No Indian, American or European set |
-| Cheat menu | **Missing** | Nothing |
-| Follow a person | **Missing** | People on the street are decoration |
-| City growth | **Works, slow** | The playtest city grew every year, to 2,602 people after 10 years. A basic town without services slowly shrank from 220 to 157 in 5 years |
-| Windows app | **Missing** | It only runs from the Godot editor. Speed on the owner's laptop has never been measured |
+| Zoning in blocks | Built | Needs hands-on play |
+| SimCity 4 camera | Built | Needs hands-on play and laptop speed |
+| Curved roads, interchanges | Built | Bend tool does not snap to roads or to 45 degrees. Only the diamond interchange exists |
+| Traffic | Built | Trip load is a daily average. No freight to ports or neighbours |
+| Public transport | Built | Not checked under Plan V3 |
+| Weather, disasters | Built | Fog, flood and earthquake not checked in the new camera |
+| Neighbouring cities and trade | Built in part | First city from the main menu does not use the region's land. Neighbour skyline, workers, goods and shared airport are in PR #89, not merged yet |
+| Coal, oil, resources, supply chains | Built | Prices and yields are first guesses |
+| Themes | Built | Yards for each look are in PR #88, not merged yet |
+| Futuristic buildings | Built | Needs hands-on play |
+| Cheat menu | Built | Needs hands-on play |
+| Follow a person | Built in part | Works for vehicles, not for people walking or homes |
+| Windows app | Build script added | Not yet opened on the owner's laptop |
+| Speed on the laptop | Test added to Settings | **Never measured** |
 
-### The 8 fixes from the earlier review
-Do **not** start the branch `task/T-020-review-fixes`. That work is out of date: PRs #6 to #21 are merged and later PRs changed the same code.
-- Re-tested and fixed: towns no longer die (1), and a loaded city continues exactly like the original for 12 months (5).
-- The overlap (2), path (4) and new-city (6) problems have later fixes or tests in the code. Rebuilds (3), parks (7) and dense industry (8) were not re-tested one by one. V3-04 closes all of these with tests.
+The old review branch `task/T-020-review-fixes` is not needed and must not be started.
 
-### Where the current game conflicts with the vision
-1. **Zoning** follows the Skylines rule (plots only beside a road). Stage 1 changes it.
-2. **Roads** allow one road per tile, so nothing can pass over anything. Stage 2 changes this at the base, before more road work is added.
-3. **Region** has two separate systems, `sim/region.gd` (plots) and `sim/neighbours.gd` (four invented cities). Stage 3 joins them.
-4. **Map:** the old plan's single 2 km map becomes one plot in a region. 2 km (256 tiles) stays the largest plot until the laptop's speed is known.
-5. **Look:** "simple, low-detail" is dropped. The target is SimCity 4 or better from the normal playing height, not close-up realism.
+### The owner's laptop
+Dell Inspiron 5594: Intel Core i7-10510U (4 cores), 16 GB memory, Intel UHD Graphics with no separate graphics card, Windows 11 Home. The owner has played GTA 5 on it.
+
+The processor and memory suit a deep simulation. The graphics chip is the weak part, so drawing is what must stay light. Targets until the speed test gives real numbers (start):
+- **Default quality: Medium**, at the laptop's own screen size, with the 3D picture drawn at 67 % and enlarged.
+- **Speed on Medium:** 45 fps or more in a small town, 30 fps or more at 50,000 people, never below 20 fps in normal play.
+- **Budget for each picture on Medium:** at most 1,000 draw calls and 700,000 triangles, at every zoom step. The showcase city already uses about 404 and 593,000, so new detail must be paid for by simplifying something else.
+- **Largest plot: 256 x 256 tiles.** Grow through more cities in the region, not a bigger map.
+- High and Ultra may stay in the menu, but nobody tunes for them.
+- If Medium misses these targets on the laptop, try Godot's lighter Mobile renderer before removing detail, and compare pictures and speed.
 
 ## 3. Rules for building
 
@@ -87,7 +87,7 @@ Numbers marked (start) are first guesses to tune by playtest.
 
 **V3-03 Speed test in the menu**
 - A "Speed test" button that runs `tools/benchmark.gd` scenes inside the game and shows laptop model, graphics chip, memory, average and lowest frame rate for each quality level, with a "Copy result" button.
-- Done when: the owner can send the result. Choose the default quality from it. Goal: 60 fps in a small town and 30 fps or more at 50,000 people.
+- Done when: the owner can send the result. Choose the default quality from it. The goals are in section 2.
 
 **V3-04 Close the old review**
 - Add one test for each of the 8 old review items in `docs/reviews/2026-12-22-T005-T020.md` (branch `claude/project-thread-ndzvcv`) that does not have one. Fix only what fails.
@@ -223,15 +223,15 @@ Numbers marked (start) are first guesses to tune by playtest.
 ---
 
 ## 5. What is not known yet
-- Speed and graphics on the owner's laptop. V3-03 answers this, and larger maps and heavier graphics wait for it.
-- Whether 256 tiles is a large enough plot. Decide after V3-03. The region already gives much more land.
+- Real speed on the owner's laptop. The speed test in Settings answers this once the Windows app runs there.
+- How the new systems feel together in a long game played by hand.
 
 ## 6. Message for the builder
 
 ```
-Plan V3 is now the plan for Syncity Unlimited. Run git fetch and read docs/PLAN-V3.md, AGENTS.md and TASKS.md on main. It replaces the older plans.
-You are the only builder. Gemini has stopped.
-First finish and merge your open Syncity pull requests. Start nothing else from the old plan.
-Then build Stage 0: V3-01, V3-02, V3-03, V3-04, in that order. One branch and one pull request per task, each from the latest main, with pictures of the running game for every visible change.
-Merge each one when its tests pass and you have checked it. When Stage 0 is finished, stop and tell me. The Claude in my Sim City project tests each stage before the next one starts.
+Great progress on Syncity. The updated plan is on main. Run git fetch and read docs/PLAN-V3.md, AGENTS.md and TASKS.md.
+1. Finish, check and merge pull requests 86 to 89. Close 78, 82 and 83 if everything in them is already on main.
+2. Start no new features for now. The Claude in my Sim City project is testing what you built, and I will send you its list of fixes.
+3. While you wait, make the game faster on my laptop: Dell Inspiron 5594, i7-10510U, 16 GB memory, Intel UHD Graphics, no graphics card. The targets are in section 2 of the plan. Report draw calls and triangles for all six zoom steps on Medium, in a small town and at 50,000 people, before and after.
+4. Stop when that is done, and tell me what is still unfinished.
 ```
