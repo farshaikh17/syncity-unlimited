@@ -440,9 +440,10 @@ func _city_middle() -> Vector3:
 ## Larger buttons only where the screen can hold them; a small screen keeps the normal size so nothing runs off the edge.
 func _apply_ui_scale(s: GameSettings) -> void:
 	var win: Window = get_window()
-	win.content_scale_factor = 1.0
-	var allowed: int = GameSettings.max_ui_scale(Vector2(win.size))
-	win.content_scale_factor = float(mini(s.ui_scale_percent, allowed)) / 100.0
+	# Changing the scale also counts as a resize, so it is only set when it really differs.
+	var wanted: float = float(mini(s.ui_scale_percent, GameSettings.max_ui_scale(Vector2(win.size)))) / 100.0
+	if not is_equal_approx(win.content_scale_factor, wanted):
+		win.content_scale_factor = wanted
 	if not win.size_changed.is_connected(_on_window_resized):
 		win.size_changed.connect(_on_window_resized)
 
