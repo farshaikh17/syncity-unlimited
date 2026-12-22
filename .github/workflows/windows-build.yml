@@ -1,0 +1,45 @@
+name: Windows build
+
+# Started by hand (Actions > Windows build > Run workflow), because every run uses build minutes.
+on:
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: "4.8"
+
+jobs:
+  windows:
+    name: Build Syncity.exe
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Godot and its Windows template
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          curl -fsSL -o godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          curl -fsSL -o templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q godot.zip -d /tmp/godot
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          unzip -q -j templates.tpz "templates/windows_release_x86_64.exe" "templates/version.txt" -d ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          rm godot.zip templates.tpz
+
+      - name: Export the game
+        run: |
+          godot="/tmp/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          mkdir -p build/Syncity
+          "$godot" --headless --path . --import
+          "$godot" --headless --path . --export-release Windows "$PWD/build/Syncity/Syncity.exe"
+          test -s build/Syncity/Syncity.exe
+
+      - name: Check that the build starts
+        run: |
+          "/tmp/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" --headless --main-pack build/Syncity/Syncity.exe --quit-after 200 2>&1 | tee start.log
+          ! grep -q "SCRIPT ERROR" start.log
+
+      - name: Keep the build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Syncity-Windows
+          path: build

@@ -32,6 +32,7 @@ Workers P_workers = P_R * workers_per_resident (0.5): children, retirees and oth
 - Industrial demand = P_R * 0.30 - J_I + export_demand(=150, grows with highway connection to map edge).
 - Each demand is split by wealth tier in proportion to the population of each tier, then multiplied by tax factor: f(t) = clamp(1.4 - t/10, 0.2, 1.4) where t = tax %.
 - Shown as bars clamped to -1..+1 after dividing by (P_R + 1000).
+- Workers who find no job within reach although jobs are free (`stranded_workers`) lower the wish for homes. New people come again once roads or public transport bring those jobs closer.
 
 ## 4. Desirability per tile (0..255)
 desirability_R = land_value*0.5 + coverage_avg*0.25 + parks*0.15 - pollution_air*0.6 - crime*0.3 - traffic_noise*0.2
@@ -64,6 +65,7 @@ Dijkstra from each service building over the road graph, max distance = radius. 
 
 ## 11. Budget
 Monthly. Tax income per building = residents_or_jobs * tier_rate * tax %, with tier_rate 8 / 17 / 30 for wealth tiers 1 to 3 (`economy.tier_rates`). Road upkeep per tile: street 1, road 2, avenue 4. Bankruptcy at -$100,000 for 12 months = game over warning (owner can turn off).
+- City staff: `economy.staff_per_person` a month for every person over `economy.staff_from_people`, so money stays useful in a large city.
 
 ## 12. Growth pass (monthly)
 A new zone drawn beside a road gets its own streets when its land is deeper than the plots along that road reach: one street for every two rows of plots, with a cross street every 16 tiles. They cost the normal street price, and Shift leaves them out.
@@ -75,6 +77,7 @@ For up to N=200 random eligible lots per month: check conditions (section 5 of G
 
 ### Day slices
 `SimWorld.advance_part()` runs a quarter of a heavy day; the game calls it once or more per frame so month-end work never freezes the picture. `tick()` runs whole days with exactly the same result. Commands and saves first finish the current day.
+- A plot whose building burned down or was removed is settled land: `desirability.rebuild_bonus` is added when deciding if someone builds there again.
 
 ## 13. Save format
 v2: magic `SYNCITY2`, a small header (name, population, funds, month, time) that the load list reads on its own, then the ZSTD-compressed `var_to_bytes` of the whole state, including work in progress, so a save from any day continues exactly like the original. Written to a temporary file first and then swapped in. v1 JSON files still go through the same loader. Cities are in `user://saves/<name>.city`, the automatic save in `user://saves/autosave.city` (`sim/save_files.gd`).

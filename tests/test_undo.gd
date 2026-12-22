@@ -59,3 +59,20 @@ static func run(assert_fn: Callable) -> void:
 	bar.setup(w)
 	assert_fn.call(bar._undo_btn != null and not bar._undo_btn.disabled, "The Undo button is ready when there is something to undo")
 	bar.free()
+
+	# Upgrading a street to an avenue is undone too, and a line that only upgrades is a step of its own.
+	var w2: SimWorld = SimWorld.new(21, 96, 96)
+	w2.milestones.unlock_all()
+	var u2: UndoHistory = w2.undo_history
+	w2.funds = 1_000_000
+	w2.command_bus.place_road(Vector2i(10, 10), Vector2i(30, 10), "street")
+	var funds_street: int = w2.funds
+	var steps_street: int = u2.undo_count()
+	assert_fn.call(w2.command_bus.place_road(Vector2i(10, 10), Vector2i(30, 10), "avenue"), "The street is upgraded to an avenue")
+	assert_fn.call(w2.road_graph.get_road_type(Vector2i(15, 10)) == "avenue" and u2.undo_count() == steps_street + 1, "An upgrade alone is an undo step")
+	u2.undo()
+	assert_fn.call(w2.road_graph.get_road_type(Vector2i(15, 10)) == "street" and w2.funds == funds_street, "Undo turns the avenue back into a street and returns the price")
+	w2.command_bus.place_road(Vector2i(20, 5), Vector2i(20, 15), "avenue")
+	assert_fn.call(w2.road_graph.get_road_type(Vector2i(20, 10)) == "avenue", "A new avenue crosses the street")
+	u2.undo()
+	assert_fn.call(w2.road_graph.get_road_type(Vector2i(20, 10)) == "street" and not w2.road_graph.road_tiles.has(Vector2i(20, 6)), "Undo keeps the old street at the crossing and removes the new tiles")

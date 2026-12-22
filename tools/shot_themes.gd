@@ -12,8 +12,12 @@ const SHEETS: Dictionary = {
 		["row_house", 3, 2, 3, 2, 0], ["row_house", 3, 2, 3, 2, 1], ["walkup", 2, 2, 4, 2, 1], ["walkup", 3, 2, 5, 2, 2],
 	],
 	"tall": [
-		["condo_tower", 3, 3, 14, 3, 0], ["condo_tower", 3, 3, 16, 3, 1], ["condo_tower", 3, 3, 18, 3, 2], ["walkup", 3, 3, 10, 2, 3],
-		["office_glass", 3, 3, 12, 3, 0], ["office_1930s", 3, 3, 14, 3, 1], ["office_glass", 3, 3, 18, 3, 2], ["office_1930s", 3, 3, 10, 3, 3],
+		["condo_tower", 3, 3, 14, 3, 3], ["condo_tower", 3, 3, 16, 3, 4], ["condo_tower", 3, 3, 18, 3, 2], ["walkup", 3, 3, 10, 2, 0],
+		["office_glass", 3, 3, 12, 3, 2], ["office_1930s", 3, 3, 14, 3, 3], ["office_glass", 3, 3, 18, 3, 0], ["office_1930s", 3, 3, 10, 3, 1],
+	],
+	"industry": [
+		["industrial", 3, 2, 1, 1, 0], ["industrial", 3, 3, 2, 2, 1], ["industrial", 2, 2, 1, 1, 0], ["industrial", 3, 2, 2, 2, 1],
+		["heavy_works", 3, 3, 2, 2, 0], ["heavy_works", 3, 3, 2, 2, 1], ["heavy_works", 4, 3, 2, 2, 0], ["heavy_works", 4, 3, 3, 2, 1],
 	],
 	"shops": [
 		["main_street_shop", 2, 2, 3, 1, 0], ["main_street_shop", 2, 2, 2, 2, 1], ["main_street_shop", 3, 2, 3, 2, 2], ["convenience_store", 2, 2, 1, 1, 0],
