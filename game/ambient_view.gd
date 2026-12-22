@@ -148,14 +148,12 @@ func _make_mmi(n: String, mesh: Mesh, range_end: float) -> MultiMeshInstance3D:
 	mat.vertex_color_is_srgb = true
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.roughness = 0.7
-	mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
-	mat.distance_fade_min_distance = range_end
-	mat.distance_fade_max_distance = range_end * 0.8
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = mesh
 	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	mmi.name = n
+	ViewScale.set_range(mmi, 0.0, range_end)
 	mmi.multimesh = mm
 	mmi.material_override = mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

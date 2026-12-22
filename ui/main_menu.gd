@@ -256,6 +256,7 @@ func _build_settings_page() -> void:
 		settings.time_of_day_mode = TIME_IDS[idx]
 		settings.day_night_enabled = TIME_IDS[idx] == "cycle"
 		_commit_settings())
+	_check("City view: four fixed directions and six zoom steps (C switches to the free camera)", settings.city_view, func(on: bool) -> void: settings.city_view = on)
 	_check("Move the camera when the mouse touches the screen edge", settings.edge_pan, func(on: bool) -> void: settings.edge_pan = on)
 	_check("Sounds", settings.sound, func(on: bool) -> void: settings.sound = on)
 	_check("Music", settings.music_on, func(on: bool) -> void: settings.music_on = on)

@@ -176,7 +176,7 @@ func _ensure_nodes() -> void:
 	paint.roughness = 0.5
 	_engines = _make("FireEngines", _engine_mesh(), paint, false)
 	_bags = _make("RubbishBags", _bag_mesh(), paint, false)
-	_bags.visibility_range_end = 350.0
+	ViewScale.set_range(_bags, 0.0, 350.0)
 	for i: int in range(MAX_GLOWS):
 		var glow: OmniLight3D = OmniLight3D.new()
 		glow.light_color = Color(1.0, 0.48, 0.16)
@@ -205,7 +205,7 @@ func _make(node_name: String, mesh: Mesh, mat: Material, with_custom: bool) -> M
 	mmi.multimesh = mm
 	mmi.material_override = mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mmi.visibility_range_end = FIRE_VIEW_M
+	ViewScale.set_range(mmi, 0.0, FIRE_VIEW_M)
 	mmi.visible = false
 	add_child(mmi)
 	return mmi

@@ -31,7 +31,12 @@ void fragment() {
 	col = mix(col, fall * (0.8 + 0.4 * v_height), season_autumn * leafy * 0.95);
 	col = mix(col, vec3(0.80, 0.84, 0.90), weather_snow * 0.55 * v_height);
 	if (leafy > 0.5 && season_bare > 0.02 && season_bare * 1.15 > v_tint + 0.1 * v_height) {
-		discard;
+		// Winter crowns are a net of bare twigs: most of the crown is see-through, the rest is grey-brown.
+		vec2 cell = floor(FRAGCOORD.xy * 0.5);
+		if (fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453) < 0.52) {
+			discard;
+		}
+		col = mix(vec3(0.17, 0.13, 0.10), vec3(0.80, 0.84, 0.90), weather_snow * 0.55 * v_height) * mix(0.8, 1.15, v_height);
 	}
 	ALBEDO = clamp(col, vec3(0.0), vec3(1.0));
 	// Leaves scatter light, so bend the hard facet normals toward the sky for a softer, brighter crown.

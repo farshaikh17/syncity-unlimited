@@ -23,6 +23,7 @@ var time_of_day: float = 0.44 # 0.0=midnight, 0.25=sunrise, 0.5=noon, 0.75=sunse
 var overcast: float = 0.0
 ## Set by the weather: 1 is normal air, more is fog and rain haze.
 var weather_fog_mult: float = 1.0
+var _sun_yaw_for: float = INF
 var cloud_time: float = 0.0
 
 ## Reflections are re-baked only after the sun has moved this much, not every frame.
@@ -44,7 +45,7 @@ var _facade_mats: Array[ShaderMaterial] = []
 func set_road_furniture(rf: RoadFurniture) -> void:
 	_road_furniture = rf
 	if _road_furniture != null:
-		var cam_p: Vector3 = camera_rig.camera.global_position if (camera_rig != null and camera_rig.camera != null and camera_rig.is_inside_tree()) else Vector3.ZERO
+		var cam_p: Vector3 = camera_rig.position if camera_rig != null else Vector3.ZERO
 		_road_furniture.set_night(is_night(), cam_p)
 
 
@@ -142,10 +143,27 @@ func _process(delta: float) -> void:
 	for wm: ShaderMaterial in _water_mats:
 		if wm != null:
 			wm.set_shader_parameter("time_sec", cloud_time)
+	_follow_camera_yaw()
 	_update_shadow_distance()
 	_update_fog_density()
 	if cycle_enabled and cycle_duration_seconds > 0.1:
 		apply_time(fmod(time_of_day + delta / cycle_duration_seconds, 1.0))
+
+
+## In the city view the sun always stands to the side, so every building shows a lit and a shaded wall and throws a shadow you can see.
+## The free camera has a sun that crosses the sky.
+func _sun_rotation(sun_angle: float, elevation: float) -> Vector3:
+	if camera_rig == null or not camera_rig.city_view:
+		return Vector3(-sun_angle, deg_to_rad(32.0), 0.0)
+	var swing: float = (time_of_day - 0.5) * 80.0
+	return Vector3(-deg_to_rad(lerpf(4.0, 46.0, clampf(elevation, 0.0, 1.0))), camera_rig.view_yaw() + deg_to_rad(-72.0 - swing), 0.0)
+
+
+## Turning the city moves the sun with it.
+func _follow_camera_yaw() -> void:
+	if camera_rig != null and camera_rig.city_view and not is_equal_approx(camera_rig.view_yaw(), _sun_yaw_for):
+		_sun_yaw_for = camera_rig.view_yaw()
+		apply_time(time_of_day)
 
 
 func apply_time(t: float) -> void:
@@ -158,7 +176,7 @@ func apply_time(t: float) -> void:
 
 	if sun_light != null:
 		if elevation > -0.02:
-			sun_light.rotation = Vector3(-sun_angle, deg_to_rad(32.0), 0.0)
+			sun_light.rotation = _sun_rotation(sun_angle, elevation)
 			var sun_e: float = lerpf(0.58, 1.38, clampf(elevation * 1.6, 0.0, 1.0))
 			sun_e *= lerpf(1.0, 0.50, overcast)
 			sun_light.light_energy = sun_e
@@ -172,7 +190,7 @@ func apply_time(t: float) -> void:
 			sun_light.light_color = Color(0.56, 0.72, 1.0)
 
 	if _sky_mat != null:
-		var sky_sun_dir: Vector3 = Vector3(sin(deg_to_rad(32.0)) * cos(sun_angle), elevation, cos(deg_to_rad(32.0)) * cos(sun_angle)).normalized()
+		var sky_sun_dir: Vector3 = Basis.from_euler(_sun_rotation(sun_angle, elevation)).z
 		RenderingServer.global_shader_parameter_set("sky_sun_elevation", elevation)
 		RenderingServer.global_shader_parameter_set("sky_sun_direction", sky_sun_dir)
 		if absf(elevation - _baked_elevation) > SKY_BAKE_STEP or not is_equal_approx(overcast, _baked_overcast):
@@ -186,7 +204,7 @@ func apply_time(t: float) -> void:
 		var env: Environment = world_env.environment
 		env.ambient_light_energy = lerpf(2.3, 0.34, day_w) * lerpf(1.0, 1.32, overcast * day_w)
 		env.ambient_light_sky_contribution = 0.65 if not night else 0.12
-		var amb_col: Color = Color(0.14, 0.24, 0.46).lerp(Color(0.62, 0.70, 0.80), day_w)
+		var amb_col: Color = Color(0.25, 0.30, 0.42).lerp(Color(0.62, 0.70, 0.80), day_w)
 		amb_col = amb_col.lerp(Color(0.86, 0.66, 0.56), sunset_w * 0.45)
 		amb_col = amb_col.lerp(Color(0.66, 0.69, 0.73), overcast * day_w * 0.75)
 		env.ambient_light_color = amb_col
@@ -200,14 +218,14 @@ func apply_time(t: float) -> void:
 		_update_fog_density()
 		env.fog_aerial_perspective = lerpf(0.24, 0.42, day_w)
 		env.fog_sun_scatter = lerpf(0.0, 0.20, day_w) * (1.0 - overcast * 0.7)
-		env.tonemap_exposure = lerpf(1.05, 0.72, day_w)
+		env.tonemap_exposure = lerpf(1.12, 0.72, day_w) * (1.0 + 0.4 * sunset_w)
 
 	if _lamp_mat != null:
 		_lamp_mat.emission_enabled = night
 		_lamp_mat.albedo_color = Color(1.0, 0.88, 0.55) if night else Color(0.32, 0.34, 0.37)
 
 	if _road_furniture != null:
-		var cam_p: Vector3 = camera_rig.camera.global_position if (camera_rig != null and camera_rig.camera != null and camera_rig.is_inside_tree()) else Vector3.ZERO
+		var cam_p: Vector3 = camera_rig.position if camera_rig != null else Vector3.ZERO
 		_road_furniture.set_night(night, cam_p)
 
 	for tm: ShaderMaterial in _terrain_mats:
@@ -228,14 +246,17 @@ func _update_fog_density() -> void:
 	if world_env == null or world_env.environment == null:
 		return
 	var thin: float = 1.0 if camera_rig == null else clampf(330.0 / maxf(1.0, camera_rig._zoom_distance), 0.35, 1.0)
-	world_env.environment.fog_density = _fog_density * thin * weather_fog_mult
+	world_env.environment.fog_density = _fog_density * thin * weather_fog_mult / ViewScale.factor
 
 
 func _update_shadow_distance() -> void:
 	if sun_light == null or camera_rig == null:
 		return
 	var zoom: float = camera_rig._zoom_distance
-	sun_light.directional_shadow_max_distance = clampf(zoom * 2.4 * shadow_distance_scale, 150.0, 1500.0)
+	if camera_rig.city_view:
+		sun_light.directional_shadow_max_distance = camera_rig.camera_distance() + minf(zoom * 1.6, 1200.0) * maxf(0.75, shadow_distance_scale) + 60.0
+	else:
+		sun_light.directional_shadow_max_distance = clampf(zoom * 2.4 * shadow_distance_scale, 150.0, 1500.0)
 
 
 func rebuild_street_lights() -> void:
