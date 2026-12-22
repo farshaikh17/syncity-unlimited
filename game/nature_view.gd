@@ -46,6 +46,8 @@ func setup(p_world: SimWorld) -> void:
 	_connect_signals()
 	_generate_initial_nature()
 	_generate_outer_skirt_trees()
+	if sim_world.wide.forest_count > 0:
+		plant_forest(Rect2i(0, 0, sim_world.width, sim_world.height))
 	_rebuild_dirty_cells()
 
 
@@ -93,6 +95,10 @@ func _connect_signals() -> void:
 		sim_world.utilities_changed.connect(_on_services_or_utils)
 	if not sim_world.month_passed.is_connected(_on_month_passed):
 		sim_world.month_passed.connect(_on_month_passed)
+	if not sim_world.wide.terrain_changed.is_connected(refresh_terrain):
+		sim_world.wide.terrain_changed.connect(refresh_terrain)
+	if not sim_world.wide.forest_changed.is_connected(plant_forest):
+		sim_world.wide.forest_changed.connect(plant_forest)
 
 
 func _clear_tile(t: Vector2i) -> void:
@@ -239,6 +245,62 @@ func _generate_initial_nature() -> void:
 				var oz: float = rng.randf_range(-ts * 0.42, ts * 0.42)
 				list.append(_make_tree_entry(tx, ty, sp, size_tier, sc_mul, rng.randf_range(0.0, TAU), ox, oz))
 			_set_tile_trees(Vector2i(tx, ty), list)
+
+
+## After the land changed shape: trees follow the ground, and trees that ended up in water disappear.
+func refresh_terrain(rect: Rect2i) -> void:
+	var area: Rect2i = rect.intersection(Rect2i(0, 0, sim_world.width, sim_world.height))
+	for y: int in range(area.position.y, area.end.y):
+		for x: int in range(area.position.x, area.end.x):
+			var t: Vector2i = Vector2i(x, y)
+			if not _tree_records.has(t):
+				continue
+			if sim_world.terrain.is_water_tile(x, y):
+				_set_tile_trees(t, [])
+				continue
+			var moved: Array = []
+			for e_v: Variant in (_tree_records[t] as Array):
+				var e: Dictionary = (e_v as Dictionary).duplicate()
+				var xf: Transform3D = e["xform"] as Transform3D
+				var ts: float = sim_world.terrain.tile_size
+				var gh: float = sim_world.terrain.get_tile_height(clampi(int(xf.origin.x / ts), 0, sim_world.width - 1), clampi(int(xf.origin.z / ts), 0, sim_world.height - 1))
+				xf.origin.y = maxf(gh, sim_world.terrain.sea_level) - 0.12
+				e["xform"] = xf
+				moved.append(e)
+			_set_tile_trees(t, moved)
+	_dirty_cells_for_rect(area)
+
+
+func _dirty_cells_for_rect(area: Rect2i) -> void:
+	for y: int in range(area.position.y, area.end.y, 8):
+		for x: int in range(area.position.x, area.end.x, 8):
+			_dirty_cells[ChunkedMultiMesh.cell_of(sim_world.terrain.tile_to_world(x, y))] = true
+
+
+## Player-planted forest: thick mixed trees on every tile of the forest layer inside the rectangle.
+func plant_forest(rect: Rect2i) -> void:
+	var area: Rect2i = rect.intersection(Rect2i(0, 0, sim_world.width, sim_world.height))
+	var ts: float = sim_world.terrain.tile_size
+	for y: int in range(area.position.y, area.end.y):
+		for x: int in range(area.position.x, area.end.x):
+			var t: Vector2i = Vector2i(x, y)
+			if not sim_world.wide.is_forest(t) or _is_tile_blocked(x, y):
+				if _is_tile_blocked(x, y) and sim_world.wide.is_forest(t):
+					sim_world.wide.set_forest(t, false)
+				continue
+			if _tree_records.has(t) and (_tree_records[t] as Array).size() >= 3:
+				continue
+			var h: int = absi(x * 7919 + y * 104729 + sim_world.seed_value)
+			var list: Array[Dictionary] = []
+			for k: int in range(4):
+				var hk: int = absi(h * (k + 3) + k * 31)
+				var sp: int = 3 + (hk % 2) if (hk / 7) % 3 != 0 else hk % 3
+				var tier: int = (hk / 13) % SIZES_PER_SPECIES
+				var sc: float = [0.8, 1.0, 1.25][tier] * (0.92 + float(hk % 17) / 100.0)
+				var ox: float = (float((hk / 3) % 100) / 100.0 - 0.5) * ts * 0.85
+				var oz: float = (float((hk / 5) % 100) / 100.0 - 0.5) * ts * 0.85
+				list.append(_make_tree_entry(x, y, sp, tier, sc, float(hk % 628) / 100.0, ox, oz))
+			_set_tile_trees(t, list)
 
 
 func _make_tree_entry(tx: int, ty: int, species: int, size_tier: int, scale_val: float, yaw: float, ox: float = 0.0, oz: float = 0.0) -> Dictionary:

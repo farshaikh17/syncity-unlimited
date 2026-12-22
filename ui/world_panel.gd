@@ -1,0 +1,468 @@
+class_name WorldPanel
+extends CanvasLayer
+## The "World" button (bottom right) and its window: terrain tools, districts, weather and disasters, scenarios, region, trophies,
+## mods. Also the small scenario goal list and a weather line that stay on screen.
+
+signal scenario_requested(def: Dictionary)
+signal region_requested()
+signal opened()
+
+const TABS: Array[String] = ["Land", "Districts", "Sky", "Scenarios", "Region", "Trophies", "Mods"]
+
+var _world: SimWorld
+var _tools: WorldTools
+var _district_view: DistrictView
+var _weather_view: WeatherView
+var _button: Button
+var _status: Label
+var _panel: PanelContainer
+var _tabs: TabContainer
+var _goal_box: PanelContainer
+var _goal_label: Label
+var _hint: Label
+var _timer: float = 0.0
+var _selected_district: int = 0
+var _radius: int = 3
+var _rebuild_districts: bool = true
+var _tab_boxes: Dictionary = {}
+var _suspend: bool = false
+
+
+func setup(p_world: SimWorld, p_tools: WorldTools, p_district_view: DistrictView, p_weather_view: WeatherView) -> void:
+	_world = p_world
+	_tools = p_tools
+	_district_view = p_district_view
+	_weather_view = p_weather_view
+	layer = 6
+	if _button == null:
+		_build()
+	_world.wide.districts.districts_changed.connect(func() -> void: _rebuild_districts = true)
+	if not _tools.hint_changed.is_connected(_on_hint):
+		_tools.hint_changed.connect(_on_hint)
+		_tools.tool_changed.connect(func(active: bool) -> void:
+			_hint.visible = active
+			if not active:
+				_district_view.set_overlay(_overlay_check.button_pressed if _overlay_check != null else false))
+		_tools.acted.connect(func() -> void: _rebuild_districts = true)
+	_rebuild_districts = true
+	_refresh_all()
+
+
+var _overlay_check: CheckBox
+
+
+func _build() -> void:
+	var theme: Theme = UiTheme.get_theme()
+	var root: Control = Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.theme = theme
+	add_child(root)
+	_button = UiTheme.button("World", toggle, "Land, districts, weather, disasters, scenarios and the region map")
+	_button.custom_minimum_size = Vector2(96, 40)
+	_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_button.position = Vector2(-112, -64)
+	_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_button.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	root.add_child(_button)
+	_status = UiTheme.label("", 13, UiTheme.MUTED)
+	_status.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_status.position = Vector2(-330, -88)
+	_status.size = Vector2(320, 20)
+	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	root.add_child(_status)
+	_hint = UiTheme.label("", 15, UiTheme.TEXT)
+	_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_hint.position = Vector2(-200, -118)
+	_hint.size = Vector2(400, 40)
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.visible = false
+	root.add_child(_hint)
+	_panel = PanelContainer.new()
+	_panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_panel.custom_minimum_size = Vector2(420, 430)
+	_panel.position = Vector2(-440, -520)
+	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_panel.visible = false
+	root.add_child(_panel)
+	_tabs = TabContainer.new()
+	_tabs.tab_alignment = TabBar.ALIGNMENT_LEFT
+	_panel.add_child(_tabs)
+	for tab_name: String in TABS:
+		var scroll: ScrollContainer = ScrollContainer.new()
+		scroll.name = tab_name
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		var box: VBoxContainer = VBoxContainer.new()
+		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		box.add_theme_constant_override("separation", 6)
+		scroll.add_child(box)
+		_tabs.add_child(scroll)
+		_tab_boxes[tab_name] = box
+	_tabs.tab_changed.connect(func(_i: int) -> void: _refresh_all())
+	_goal_box = PanelContainer.new()
+	_goal_box.position = Vector2(14, 70)
+	_goal_box.visible = false
+	_goal_label = UiTheme.label("", 14)
+	_goal_box.add_child(_goal_label)
+	root.add_child(_goal_box)
+
+
+func toggle() -> void:
+	_panel.visible = not _panel.visible
+	if _panel.visible:
+		opened.emit()
+		_refresh_all()
+	elif _tools.is_active():
+		_tools.set_none()
+
+
+func close() -> void:
+	_panel.visible = false
+
+
+func _process(delta: float) -> void:
+	if _world == null:
+		return
+	_timer -= delta
+	if _timer > 0.0:
+		return
+	_timer = 0.5
+	var w: WeatherSystem = _world.wide.weather
+	_status.text = "%s · %s · %d°C" % [w.season_name(), w.state_name(), roundi(w.temperature)]
+	var ev: Dictionary = _world.wide.disasters.active_event()
+	if not ev.is_empty():
+		var kind: String = str(DisasterSystem.KIND_NAMES[ev["kind"]])
+		_status.text = ("WARNING: %s in %d day(s)" % [kind, int(ev["warn_days"])]) if str(ev["phase"]) == "warning" else ("%s!" % kind)
+		_status.add_theme_color_override("font_color", UiTheme.BAD)
+	else:
+		_status.add_theme_color_override("font_color", UiTheme.MUTED)
+	_update_goals()
+	if _rebuild_districts and _tabs.current_tab == TABS.find("Districts") and _panel.visible:
+		_rebuild_districts = false
+		_fill_districts()
+
+
+func _update_goals() -> void:
+	var sc: ScenarioSystem = _world.wide.scenario
+	_goal_box.visible = sc.status == "playing" or sc.status == "won" or sc.status == "lost"
+	if not _goal_box.visible:
+		return
+	var lines: PackedStringArray = PackedStringArray()
+	lines.append("%s" % str(_world.wide.scenario_def.get("name", "Scenario")))
+	if sc.status == "won":
+		lines.append("YOU WON!")
+	elif sc.status == "lost":
+		lines.append("Time is up or the city went broke.")
+	else:
+		var left: int = sc.months_left(_world)
+		lines.append("Time left: %d years %d months" % [left / 12, left % 12])
+	for g: Dictionary in sc.goal_progress(_world):
+		lines.append("%s %s  (%s of %s)" % ["[x]" if bool(g["done"]) else "[ ]", str(g["label"]), UiTheme.number(roundi(float(g["value"]))), UiTheme.number(roundi(float(g["target"])))])
+	_goal_label.text = "\n".join(lines)
+
+
+func _on_hint(text: String, ok: bool) -> void:
+	_hint.text = text
+	_hint.add_theme_color_override("font_color", UiTheme.TEXT if ok else UiTheme.BAD)
+
+
+func _refresh_all() -> void:
+	if _world == null:
+		return
+	for tab_name: String in TABS:
+		match tab_name:
+			"Land":
+				_fill_land()
+			"Districts":
+				_fill_districts()
+			"Sky":
+				_fill_sky()
+			"Scenarios":
+				_fill_scenarios()
+			"Region":
+				_fill_region()
+			"Trophies":
+				_fill_trophies()
+			"Mods":
+				_fill_mods()
+
+
+func _clear(box: VBoxContainer) -> void:
+	for c: Node in box.get_children():
+		box.remove_child(c)
+		c.queue_free()
+
+
+func _text(box: VBoxContainer, text: String, color: Color = UiTheme.MUTED, size: int = 14) -> Label:
+	var l: Label = UiTheme.label(text, size, color)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(380, 0)
+	box.add_child(l)
+	return l
+
+
+# ---------------------------------------------------------------- Land
+
+func _fill_land() -> void:
+	var box: VBoxContainer = _tab_boxes["Land"] as VBoxContainer
+	_clear(box)
+	_text(box, "Shape the land. It is free until you found the city (first road or zone), and costs money after that. Built-up land stays as it is.")
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 2
+	box.add_child(grid)
+	for i: int in range(TerrainTools.TOOL_NAMES.size()):
+		var b: Button = UiTheme.button(TerrainTools.TOOL_NAMES[i], _pick_terrain.bind(i))
+		b.custom_minimum_size = Vector2(185, 38)
+		grid.add_child(b)
+	var row: HBoxContainer = HBoxContainer.new()
+	box.add_child(row)
+	row.add_child(UiTheme.label("Brush size", 14))
+	var s: HSlider = HSlider.new()
+	s.min_value = 1
+	s.max_value = 8
+	s.step = 1
+	s.value = _radius
+	s.custom_minimum_size = Vector2(200, 24)
+	s.value_changed.connect(func(v: float) -> void:
+		_radius = int(v)
+		if _tools.kind == WorldTools.Kind.TERRAIN:
+			_tools.use_terrain(_tools.terrain_tool, _radius))
+	row.add_child(s)
+	_text(box, "Rivers and slopes: press at one point, drag, and let go at the other. Press Esc or right-click to put the tool away.")
+	_text(box, "Founded: %s" % ("yes, work costs money" if TerrainTools.is_founded(_world) else "not yet, work is free"), UiTheme.WARN if TerrainTools.is_founded(_world) else UiTheme.GOOD)
+
+
+func _pick_terrain(tool_id: int) -> void:
+	_tools.use_terrain(tool_id, _radius)
+
+
+# ---------------------------------------------------------------- Districts
+
+func _fill_districts() -> void:
+	var box: VBoxContainer = _tab_boxes["Districts"] as VBoxContainer
+	_clear(box)
+	var d: DistrictsSystem = _world.wide.districts
+	_text(box, "Paint areas, name them and give each its own taxes, look, height limit and rules.")
+	_overlay_check = CheckBox.new()
+	_overlay_check.text = "Show district colours on the map"
+	_overlay_check.button_pressed = _district_view.overlay_on
+	_overlay_check.toggled.connect(func(on: bool) -> void: _district_view.set_overlay(on))
+	box.add_child(_overlay_check)
+	box.add_child(UiTheme.button("New district", func() -> void:
+		var id: int = d.create("")
+		if id > 0:
+			_selected_district = id
+			_district_view.set_overlay(true)
+			_overlay_check.button_pressed = true
+			_tools.use_district(id)))
+	for id_v: Variant in d.districts.keys():
+		var id: int = int(id_v)
+		var info: Dictionary = d.districts[id] as Dictionary
+		var row: HBoxContainer = HBoxContainer.new()
+		var sw: ColorRect = ColorRect.new()
+		sw.color = Color.from_string(str(info["color"]), Color.WHITE)
+		sw.custom_minimum_size = Vector2(14, 14)
+		row.add_child(sw)
+		var name_edit: LineEdit = LineEdit.new()
+		name_edit.text = str(info["name"])
+		name_edit.custom_minimum_size = Vector2(150, 0)
+		name_edit.text_submitted.connect(func(t: String) -> void: d.rename(id, t))
+		name_edit.focus_exited.connect(func() -> void: d.rename(id, name_edit.text))
+		row.add_child(name_edit)
+		row.add_child(UiTheme.button("Paint", func() -> void:
+			_selected_district = id
+			_district_view.set_overlay(true)
+			_tools.use_district(id)))
+		row.add_child(UiTheme.button("Edit", func() -> void:
+			_selected_district = id
+			_fill_districts()))
+		row.add_child(UiTheme.button("X", func() -> void:
+			d.remove(id)
+			if _selected_district == id:
+				_selected_district = 0
+			_fill_districts(), "Delete this district"))
+		box.add_child(row)
+		_text(box, "%d tiles" % d.tile_count(id), UiTheme.MUTED, 12)
+	box.add_child(UiTheme.button("Erase paint", func() -> void: _tools.use_district(0)))
+	if d.districts.has(_selected_district):
+		_fill_district_editor(box, _selected_district)
+
+
+func _fill_district_editor(box: VBoxContainer, id: int) -> void:
+	var d: DistrictsSystem = _world.wide.districts
+	var info: Dictionary = d.districts[id] as Dictionary
+	box.add_child(HSeparator.new())
+	_text(box, "Settings for %s" % str(info["name"]), UiTheme.TEXT, 15)
+	var style: OptionButton = OptionButton.new()
+	for s: String in DistrictsSystem.STYLES:
+		style.add_item(s.capitalize())
+	style.select(DistrictsSystem.STYLES.find(str(info["style"])))
+	style.item_selected.connect(func(i: int) -> void: d.set_style(id, DistrictsSystem.STYLES[i]))
+	var r1: HBoxContainer = HBoxContainer.new()
+	r1.add_child(UiTheme.label("Building look  ", 14))
+	r1.add_child(style)
+	box.add_child(r1)
+	var dens: OptionButton = OptionButton.new()
+	for n: String in ["Low only", "Up to medium", "Any height"]:
+		dens.add_item(n)
+	dens.select(int(info["max_density"]) - 1)
+	dens.item_selected.connect(func(i: int) -> void: d.set_max_density(id, i + 1))
+	var r2: HBoxContainer = HBoxContainer.new()
+	r2.add_child(UiTheme.label("Height limit  ", 14))
+	r2.add_child(dens)
+	box.add_child(r2)
+	var tax: HSlider = HSlider.new()
+	tax.min_value = -5
+	tax.max_value = 5
+	tax.step = 1
+	tax.value = float(info["tax_mod"])
+	tax.custom_minimum_size = Vector2(150, 20)
+	var tax_label: Label = UiTheme.label("Tax %+d%%" % int(info["tax_mod"]), 14)
+	tax.value_changed.connect(func(v: float) -> void:
+		d.set_tax_mod(id, v)
+		tax_label.text = "Tax %+d%%" % int(v))
+	var r3: HBoxContainer = HBoxContainer.new()
+	r3.add_child(tax_label)
+	r3.add_child(tax)
+	box.add_child(r3)
+	for pid: String in DistrictsSystem.POLICIES.keys():
+		var p: Dictionary = DistrictsSystem.POLICIES[pid] as Dictionary
+		var cb: CheckBox = CheckBox.new()
+		cb.text = "%s ($%d/month): %s" % [str(p["name"]), int(p["cost"]), str(p["text"])]
+		cb.button_pressed = d.has_policy(id, pid)
+		cb.toggled.connect(func(_on: bool) -> void: d.toggle_policy(id, pid))
+		box.add_child(cb)
+
+
+# ---------------------------------------------------------------- Sky
+
+func _fill_sky() -> void:
+	var box: VBoxContainer = _tab_boxes["Sky"] as VBoxContainer
+	_clear(box)
+	var w: WeatherSystem = _world.wide.weather
+	_text(box, "%s, %s, %d°C. Snow on the ground: %d%%." % [w.season_name(), w.state_name(), roundi(w.temperature), roundi(w.snow_cover * 100.0)], UiTheme.TEXT, 16)
+	var cb: CheckBox = CheckBox.new()
+	cb.text = "Weather and seasons"
+	cb.button_pressed = w.enabled
+	cb.toggled.connect(func(on: bool) -> void:
+		w.enabled = on
+		_weather_view.enabled = on)
+	box.add_child(cb)
+	var rain_q: CheckBox = CheckBox.new()
+	rain_q.text = "Fewer raindrops (for slower computers)"
+	rain_q.button_pressed = _weather_view.particle_quality < 2
+	rain_q.toggled.connect(func(on: bool) -> void: _weather_view.particle_quality = 1 if on else 2)
+	box.add_child(rain_q)
+	box.add_child(HSeparator.new())
+	_text(box, "Disasters", UiTheme.TEXT, 16)
+	_text(box, "You get a warning first. Fire stations and hospitals lower the damage, and the country sends money to rebuild. They need at least 800 people.")
+	var freq: OptionButton = OptionButton.new()
+	for n: String in DisasterSystem.FREQUENCY_NAMES:
+		freq.add_item(n)
+	freq.select(_world.wide.disasters.frequency)
+	freq.item_selected.connect(func(i: int) -> void: _world.wide.disasters.frequency = i)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_child(UiTheme.label("How often  ", 14))
+	row.add_child(freq)
+	box.add_child(row)
+	_text(box, "Try one now (practice):", UiTheme.MUTED)
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 3
+	box.add_child(grid)
+	for kind: String in DisasterSystem.KINDS:
+		grid.add_child(UiTheme.button(str(DisasterSystem.KIND_NAMES[kind]), func() -> void:
+			_world.finish_day()
+			if _world.wide.disasters.events.is_empty():
+				_world.wide.disasters.schedule(_world, kind)))
+	var hist: Array[Dictionary] = _world.wide.disasters.history
+	if not hist.is_empty():
+		box.add_child(HSeparator.new())
+		for i: int in range(hist.size() - 1, maxi(-1, hist.size() - 6), -1):
+			var h: Dictionary = hist[i]
+			_text(box, "%s: %d lost, %d damaged, relief %s" % [str(h["name"]), int(h["lost"]), int(h["damaged"]), UiTheme.money(int(h["relief"]))], UiTheme.MUTED, 13)
+
+
+# ---------------------------------------------------------------- Scenarios
+
+func _fill_scenarios() -> void:
+	var box: VBoxContainer = _tab_boxes["Scenarios"] as VBoxContainer
+	_clear(box)
+	var sc: ScenarioSystem = _world.wide.scenario
+	if not sc.active_id.is_empty():
+		_text(box, "Playing: %s (%s)" % [str(_world.wide.scenario_def.get("name", "")), sc.status], UiTheme.GOOD, 15)
+	_text(box, "A scenario starts a new city with goals and a time limit. Your current city is saved first.")
+	var all: Array[Dictionary] = ScenarioSystem.load_all()
+	for extra: Dictionary in ModLoader.scenarios():
+		all.append(extra)
+	for def: Dictionary in all:
+		box.add_child(HSeparator.new())
+		_text(box, "%s  ·  %s" % [str(def["name"]), str(def.get("difficulty", ""))], UiTheme.TEXT, 15)
+		_text(box, str(def.get("text", "")), UiTheme.MUTED, 13)
+		for g_v: Variant in (def["goals"] as Array):
+			_text(box, "• " + str((g_v as Dictionary)["label"]), UiTheme.MUTED, 13)
+		_text(box, "Time: %d years" % (int(def.get("time_limit_months", 0)) / 12), UiTheme.MUTED, 13)
+		box.add_child(UiTheme.button("Start this scenario", func() -> void: scenario_requested.emit(def)))
+
+
+# ---------------------------------------------------------------- Region
+
+func _fill_region() -> void:
+	var box: VBoxContainer = _tab_boxes["Region" ] as VBoxContainer
+	_clear(box)
+	_text(box, "Your city is one of many on a shared landscape. Open the map to see them and move between them.")
+	box.add_child(UiTheme.button("Open the region map", func() -> void:
+		close()
+		region_requested.emit()))
+	box.add_child(HSeparator.new())
+	var n: NeighbourSystem = _world.neighbours
+	if n.connected.is_empty():
+		_text(box, "No neighbour is connected yet. Build a road to the edge of the map to trade with the city next door.", UiTheme.WARN)
+		return
+	_text(box, "Connected by road: %s" % ", ".join(n.connected.map(func(s: String) -> String: return "%s (%s)" % [str(n.city_names.get(s, s)), s])), UiTheme.GOOD)
+	var wide: WideWorld = _world.wide
+	_text(box, "Commuter contracts: each unit is %d workers. Send workers out when you have no jobs for them; take workers in when companies need more. Last month: %s" % [WideWorld.COMMUTE_UNIT, UiTheme.money(wide.last_commute_net)])
+	var out_spin: SpinBox = SpinBox.new()
+	out_spin.min_value = 0
+	out_spin.max_value = WideWorld.MAX_COMMUTE
+	out_spin.value = wide.commute_out
+	out_spin.prefix = "Send out  "
+	var in_spin: SpinBox = SpinBox.new()
+	in_spin.min_value = 0
+	in_spin.max_value = WideWorld.MAX_COMMUTE
+	in_spin.value = wide.commute_in
+	in_spin.prefix = "Take in  "
+	out_spin.value_changed.connect(func(v: float) -> void: wide.set_commuters(_world, int(v), wide.commute_in))
+	in_spin.value_changed.connect(func(v: float) -> void: wide.set_commuters(_world, wide.commute_out, int(v)))
+	box.add_child(out_spin)
+	box.add_child(in_spin)
+	_text(box, "Power, water and garbage deals are in the Budget window.", UiTheme.MUTED, 13)
+
+
+# ---------------------------------------------------------------- Trophies
+
+func _fill_trophies() -> void:
+	var box: VBoxContainer = _tab_boxes["Trophies"] as VBoxContainer
+	_clear(box)
+	var a: AchievementSystem = _world.wide.achievements
+	var have: int = 0
+	for d: Dictionary in a.defs:
+		have += 1 if a.is_unlocked(str(d["id"])) else 0
+	_text(box, "%d of %d earned" % [have, a.defs.size()], UiTheme.TEXT, 16)
+	for d: Dictionary in a.defs:
+		var got: bool = a.is_unlocked(str(d["id"]))
+		_text(box, "%s %s: %s" % ["[x]" if got else "[ ]", str(d["name"]), str(d["text"])], UiTheme.GOOD if got else UiTheme.MUTED, 13)
+
+
+# ---------------------------------------------------------------- Mods
+
+func _fill_mods() -> void:
+	var box: VBoxContainer = _tab_boxes["Mods"] as VBoxContainer
+	_clear(box)
+	_text(box, "Mods add buildings, rules, colours, maps and scenarios. Put a mod folder in:")
+	_text(box, ProjectSettings.globalize_path("user://mods"), UiTheme.TEXT, 13)
+	_text(box, "and restart the game. The file docs/MODDING.md explains how to make one.")
+	for m: Dictionary in ModLoader.list_mods():
+		_text(box, "%s %s by %s: %s" % [str(m["name"]), str(m["version"]), str(m["author"]), str(m["description"])], UiTheme.TEXT, 13)
+	for e: String in ModLoader.errors:
+		_text(box, e, UiTheme.BAD, 12)

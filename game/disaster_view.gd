@@ -1,0 +1,228 @@
+class_name DisasterView
+extends Node3D
+## Shows P6-4: the tornado funnel, the meteor streak and crater flash, earthquake shaking, flood water, and rubble.
+## Reads DisasterSystem only.
+
+const TORNADO_SHADER: String = """
+shader_type spatial;
+render_mode unshaded, cull_disabled, blend_mix;
+void fragment() {
+	float swirl = sin(UV.y * 40.0 - TIME * 9.0 + UV.x * 12.566) * 0.5 + 0.5;
+	float band = smoothstep(0.1, 0.9, swirl);
+	float fade = smoothstep(0.0, 0.12, UV.y) * (1.0 - smoothstep(0.82, 1.0, UV.y));
+	ALBEDO = mix(vec3(0.28, 0.26, 0.25), vec3(0.55, 0.52, 0.48), band);
+	ALPHA = (0.35 + 0.35 * band) * (1.0 - UV.y * 0.3) * (0.4 + fade * 0.6);
+}
+"""
+const SHAKE_SECONDS: float = 3.2
+
+var world: SimWorld
+var camera_rig: CameraRig
+var _funnel: MeshInstance3D
+var _meteor: MeshInstance3D
+var _flash_light: OmniLight3D
+var _flood: MultiMeshInstance3D
+var _rubble: MultiMeshInstance3D
+var _flood_mat: StandardMaterial3D
+var _shake: float = 0.0
+var _funnel_pos: Vector3 = Vector3.ZERO
+var _last_kind: String = ""
+var _last_phase: String = ""
+var _meteor_t: float = -1.0
+var _meteor_target: Vector3 = Vector3.ZERO
+var _rubble_signature: int = -1
+var _flood_signature: int = -1
+
+
+func setup(p_world: SimWorld, p_camera_rig: CameraRig) -> void:
+	world = p_world
+	camera_rig = p_camera_rig
+	for c: Node in get_children():
+		c.queue_free()
+	_funnel = MeshInstance3D.new()
+	var cone: CylinderMesh = CylinderMesh.new()
+	cone.top_radius = 26.0
+	cone.bottom_radius = 3.0
+	cone.height = 120.0
+	cone.radial_segments = 24
+	cone.rings = 12
+	cone.cap_top = false
+	cone.cap_bottom = false
+	var sh: Shader = Shader.new()
+	sh.code = TORNADO_SHADER
+	var sm: ShaderMaterial = ShaderMaterial.new()
+	sm.shader = sh
+	cone.material = sm
+	_funnel.mesh = cone
+	_funnel.visible = false
+	_funnel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_funnel)
+	_meteor = MeshInstance3D.new()
+	var ball: SphereMesh = SphereMesh.new()
+	ball.radius = 4.0
+	ball.height = 8.0
+	var bm: StandardMaterial3D = StandardMaterial3D.new()
+	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.albedo_color = Color(1.0, 0.7, 0.25)
+	bm.emission_enabled = true
+	bm.emission = Color(1.0, 0.45, 0.1)
+	bm.emission_energy_multiplier = 4.0
+	ball.material = bm
+	_meteor.mesh = ball
+	_meteor.visible = false
+	add_child(_meteor)
+	_flash_light = OmniLight3D.new()
+	_flash_light.light_color = Color(1.0, 0.6, 0.3)
+	_flash_light.omni_range = 260.0
+	_flash_light.light_energy = 0.0
+	add_child(_flash_light)
+	_flood_mat = StandardMaterial3D.new()
+	_flood_mat.albedo_color = Color(0.22, 0.42, 0.55, 0.62)
+	_flood_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_flood_mat.roughness = 0.15
+	_flood_mat.metallic = 0.2
+	_flood = _make_tiles(_flood_mat, 0.0)
+	add_child(_flood)
+	var rub: StandardMaterial3D = StandardMaterial3D.new()
+	rub.albedo_color = Color(0.17, 0.14, 0.12)
+	rub.roughness = 1.0
+	_rubble = _make_tiles(rub, 0.5)
+	add_child(_rubble)
+	_rubble_signature = -1
+	_flood_signature = -1
+	_last_kind = ""
+	_last_phase = ""
+
+
+func _make_tiles(mat: Material, thickness: float) -> MultiMeshInstance3D:
+	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	var mm: MultiMesh = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	if thickness > 0.0:
+		var box: BoxMesh = BoxMesh.new()
+		box.size = Vector3(world.terrain.tile_size * 0.92, thickness, world.terrain.tile_size * 0.92)
+		mm.mesh = box
+	else:
+		var quad: PlaneMesh = PlaneMesh.new()
+		quad.size = Vector2(world.terrain.tile_size, world.terrain.tile_size)
+		mm.mesh = quad
+	mm.instance_count = 0
+	mmi.multimesh = mm
+	mmi.material_override = mat
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mmi
+
+
+func _process(delta: float) -> void:
+	if world == null:
+		return
+	var d: DisasterSystem = world.wide.disasters
+	var ev: Dictionary = d.active_event()
+	var kind: String = str(ev.get("kind", ""))
+	var phase: String = str(ev.get("phase", ""))
+	if kind != _last_kind or phase != _last_phase:
+		_on_change(ev, kind, phase)
+		_last_kind = kind
+		_last_phase = phase
+	_update_funnel(ev, kind, phase, delta)
+	_update_meteor(delta)
+	_update_shake(delta)
+	_update_flood(d)
+	_update_rubble(d)
+	if _flash_light.light_energy > 0.0:
+		_flash_light.light_energy = maxf(0.0, _flash_light.light_energy - delta * 6.0)
+
+
+func _on_change(ev: Dictionary, kind: String, phase: String) -> void:
+	if phase != "active":
+		return
+	var tile: Vector2i = ev.get("target", Vector2i.ZERO) as Vector2i
+	var ground: Vector3 = world.terrain.tile_to_world(clampi(tile.x, 0, world.width - 1), clampi(tile.y, 0, world.height - 1))
+	match kind:
+		"earthquake":
+			_shake = SHAKE_SECONDS * clampf((float(ev.get("magnitude", 5.0)) - 3.0) / 4.0, 0.4, 1.2)
+		"meteor":
+			_meteor_target = ground
+			_meteor_t = 0.0
+			_meteor.visible = true
+		"tornado":
+			_funnel_pos = Vector3((ev["pos"] as Vector2).x * world.terrain.tile_size, ground.y, (ev["pos"] as Vector2).y * world.terrain.tile_size)
+
+
+func _update_funnel(ev: Dictionary, kind: String, phase: String, delta: float) -> void:
+	var on: bool = kind == "tornado" and phase == "active"
+	_funnel.visible = on
+	if not on:
+		return
+	var p: Vector2 = ev["pos"] as Vector2
+	var ts: float = world.terrain.tile_size
+	var goal: Vector3 = Vector3(p.x * ts, 0.0, p.y * ts)
+	var tx: int = clampi(roundi(p.x), 0, world.width - 1)
+	var ty: int = clampi(roundi(p.y), 0, world.height - 1)
+	goal.y = maxf(world.terrain.get_tile_height(tx, ty), world.terrain.sea_level)
+	_funnel_pos = _funnel_pos.lerp(goal, clampf(delta * 3.0, 0.0, 1.0))
+	_funnel.position = _funnel_pos + Vector3(0.0, 60.0, 0.0)
+	_funnel.rotation.y += delta * 3.0
+
+
+func _update_meteor(delta: float) -> void:
+	if _meteor_t < 0.0:
+		return
+	_meteor_t += delta
+	var k: float = clampf(_meteor_t / 1.6, 0.0, 1.0)
+	var start: Vector3 = _meteor_target + Vector3(-420.0, 520.0, -160.0)
+	_meteor.position = start.lerp(_meteor_target, k * k)
+	if k >= 1.0:
+		_meteor.visible = false
+		_meteor_t = -1.0
+		_flash_light.position = _meteor_target + Vector3(0.0, 30.0, 0.0)
+		_flash_light.light_energy = 14.0
+		_shake = 1.6
+
+
+func _update_shake(delta: float) -> void:
+	if camera_rig == null or camera_rig.camera == null:
+		return
+	if _shake > 0.0:
+		_shake -= delta
+		var amp: float = clampf(_shake, 0.0, 1.5) * 0.9
+		camera_rig.camera.h_offset = randf_range(-amp, amp)
+		camera_rig.camera.v_offset = randf_range(-amp, amp)
+	elif camera_rig.camera.h_offset != 0.0 or camera_rig.camera.v_offset != 0.0:
+		camera_rig.camera.h_offset = 0.0
+		camera_rig.camera.v_offset = 0.0
+
+
+func _update_flood(d: DisasterSystem) -> void:
+	var sig: int = hash([d.flood_level, d.flood_tiles.size()])
+	if sig == _flood_signature:
+		return
+	_flood_signature = sig
+	var mm: MultiMesh = _flood.multimesh
+	if d.flood_tiles.size() != world.width * world.height or d.flood_level <= 0.0:
+		mm.instance_count = 0
+		return
+	var tiles: Array[Vector2i] = []
+	for i: int in range(d.flood_tiles.size()):
+		if d.flood_tiles[i] != 0:
+			tiles.append(Vector2i(i % world.width, i / world.width))
+	mm.instance_count = tiles.size()
+	var y: float = world.terrain.sea_level + d.flood_level
+	var ts: float = world.terrain.tile_size
+	for i: int in range(tiles.size()):
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3((float(tiles[i].x) + 0.5) * ts, y, (float(tiles[i].y) + 0.5) * ts)))
+
+
+func _update_rubble(d: DisasterSystem) -> void:
+	var sig: int = d.rubble.size() * 7919 + (world.tick_count / 4)
+	if sig == _rubble_signature:
+		return
+	_rubble_signature = sig
+	var mm: MultiMesh = _rubble.multimesh
+	var tiles: Array = d.rubble.keys()
+	var n: int = mini(tiles.size(), 2500)
+	mm.instance_count = n
+	for i: int in range(n):
+		var t: Vector2i = tiles[i] as Vector2i
+		var c: Vector3 = world.terrain.tile_to_world(t.x, t.y)
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, float((t.x * 31 + t.y * 17) % 7)), Vector3(c.x, c.y + 0.25, c.z)))

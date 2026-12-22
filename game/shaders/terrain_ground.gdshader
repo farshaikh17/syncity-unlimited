@@ -4,6 +4,9 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 #include "res://game/shaders/noise.gdshaderinc"
 
 global uniform float sky_cloud_time;
+global uniform float weather_wet;
+global uniform float weather_snow;
+global uniform float season_autumn;
 uniform float cloud_shadow_strength = 0.24;
 uniform float sea_level = 0.0;
 
@@ -75,6 +78,14 @@ void fragment() {
 	// Subtle distant color softening to blend horizon skirt nicely
 	float dist_f = smoothstep(450.0, 1800.0, length(xz - vec2(512.0)));
 	col = mix(col, mix(col_grass_short, col_grass_dry, 0.25), dist_f * 0.22 * (1.0 - clamp(sand_w, 0.0, 1.0)));
+
+	// Seasons: yellowing grass in autumn, dark wet ground in rain, snow that settles on flat land first.
+	col = mix(col, vec3(0.46, 0.34, 0.14), season_autumn * 0.30 * (1.0 - rock_w) * (1.0 - clamp(sand_w, 0.0, 1.0)));
+	col *= 1.0 - 0.28 * weather_wet;
+	rough = mix(rough, 0.35, weather_wet * 0.6);
+	float snow_w = weather_snow * smoothstep(0.42, 0.12, slope) * smoothstep(-0.1, 0.35, rel_h) * (0.78 + 0.22 * n_med);
+	col = mix(col, vec3(0.86, 0.89, 0.93), clamp(snow_w, 0.0, 1.0));
+	rough = mix(rough, 0.7, clamp(snow_w, 0.0, 1.0));
 
 	// Soft drifting cloud shadows across land
 	vec2 cuv = xz * 0.0020 + vec2(sky_cloud_time * 0.012, sky_cloud_time * 0.005);

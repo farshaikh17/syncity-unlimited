@@ -1,0 +1,166 @@
+class_name WeatherView
+extends Node3D
+## Shows P6-3: rain and snow around the camera, fog, grey skies, lightning, wet and snowy ground and autumn leaves.
+## The simulation (WeatherSystem) decides; this only reads it.
+
+const RAIN_AMOUNT: int = 1400
+const SNOW_AMOUNT: int = 900
+const ROOF_HEIGHT: float = 40.0
+
+var world: SimWorld
+var camera_rig: CameraRig
+var day_night: DayNightController
+var enabled: bool = true
+## 0 off, 1 light, 2 full. Set from the quality setting, so a slow laptop draws fewer drops.
+var particle_quality: int = 2
+
+var _rain: GPUParticles3D
+var _snow: GPUParticles3D
+var _flash: ColorRect
+var _wet: float = 0.0
+var _snow_cover: float = 0.0
+var _autumn: float = 0.0
+var _overcast: float = 0.0
+var _fog: float = 1.0
+var _next_flash: float = 4.0
+
+
+func setup(p_world: SimWorld, p_camera_rig: CameraRig, p_day_night: DayNightController) -> void:
+	world = p_world
+	camera_rig = p_camera_rig
+	day_night = p_day_night
+	if _rain == null:
+		_rain = _make_rain()
+		add_child(_rain)
+		_snow = _make_snow()
+		add_child(_snow)
+		var layer: CanvasLayer = CanvasLayer.new()
+		layer.layer = 5
+		_flash = ColorRect.new()
+		_flash.color = Color(1.0, 1.0, 1.0, 0.0)
+		_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+		layer.add_child(_flash)
+		add_child(layer)
+	_wet = world.wide.weather.wetness
+	_snow_cover = world.wide.weather.snow_cover
+	_push_globals()
+
+
+func _make_rain() -> GPUParticles3D:
+	var p: GPUParticles3D = GPUParticles3D.new()
+	p.name = "Rain"
+	p.amount = RAIN_AMOUNT
+	p.lifetime = 1.1
+	p.visibility_aabb = AABB(Vector3(-120, -60, -120), Vector3(240, 120, 240))
+	var m: ParticleProcessMaterial = ParticleProcessMaterial.new()
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	m.emission_box_extents = Vector3(70.0, 1.0, 70.0)
+	m.direction = Vector3(0.12, -1.0, 0.0)
+	m.spread = 2.0
+	m.initial_velocity_min = 50.0
+	m.initial_velocity_max = 60.0
+	m.gravity = Vector3(0.0, -10.0, 0.0)
+	p.process_material = m
+	var mesh: BoxMesh = BoxMesh.new()
+	mesh.size = Vector3(0.05, 1.4, 0.05)
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(0.78, 0.84, 0.95, 0.42)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mesh.material = mat
+	p.draw_pass_1 = mesh
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.emitting = false
+	return p
+
+
+func _make_snow() -> GPUParticles3D:
+	var p: GPUParticles3D = GPUParticles3D.new()
+	p.name = "Snow"
+	p.amount = SNOW_AMOUNT
+	p.lifetime = 7.0
+	p.visibility_aabb = AABB(Vector3(-120, -60, -120), Vector3(240, 120, 240))
+	var m: ParticleProcessMaterial = ParticleProcessMaterial.new()
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	m.emission_box_extents = Vector3(70.0, 1.0, 70.0)
+	m.direction = Vector3(0.2, -1.0, 0.1)
+	m.spread = 25.0
+	m.initial_velocity_min = 4.0
+	m.initial_velocity_max = 7.0
+	m.gravity = Vector3(0.0, -0.6, 0.0)
+	m.turbulence_enabled = true
+	m.turbulence_noise_strength = 0.6
+	p.process_material = m
+	var mesh: QuadMesh = QuadMesh.new()
+	mesh.size = Vector2(0.22, 0.22)
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.albedo_color = Color(1.0, 1.0, 1.0, 0.85)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mesh.material = mat
+	p.draw_pass_1 = mesh
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.emitting = false
+	return p
+
+
+func _process(delta: float) -> void:
+	if world == null:
+		return
+	var w: WeatherSystem = world.wide.weather
+	var k: float = clampf(delta * 0.8, 0.0, 1.0)
+	_wet = lerpf(_wet, w.wetness if enabled else 0.0, k)
+	_snow_cover = lerpf(_snow_cover, w.snow_cover if enabled else 0.0, k)
+	var day: int = (world.tick_count - 1) % world.ticks_per_month + 1
+	_autumn = lerpf(_autumn, WeatherSystem.autumn_amount(world.month_count, day) if enabled else 0.0, k)
+	_push_globals()
+	var want_over: float = clampf(w.fog_amount() * 0.8, 0.0, 1.0) if enabled else 0.0
+	var want_fog: float = 1.0 + (w.fog_amount() * 5.5 if enabled else 0.0)
+	_overcast = lerpf(_overcast, want_over, k * 0.5)
+	_fog = lerpf(_fog, want_fog, k * 0.5)
+	if day_night != null:
+		day_night.weather_fog_mult = _fog
+		if absf(day_night.overcast - _overcast) > 0.03:
+			day_night.set_overcast(_overcast)
+	_update_particles(w)
+	_update_lightning(w, delta)
+
+
+func _push_globals() -> void:
+	RenderingServer.global_shader_parameter_set("weather_wet", _wet)
+	RenderingServer.global_shader_parameter_set("weather_snow", _snow_cover)
+	RenderingServer.global_shader_parameter_set("season_autumn", _autumn)
+
+
+func _update_particles(w: WeatherSystem) -> void:
+	var cam: Camera3D = camera_rig.camera if camera_rig != null else null
+	if cam == null:
+		return
+	var precip: float = w.precipitation() if enabled else 0.0
+	# From high above, single drops are useless; the grey haze says "rain" there.
+	var near: bool = camera_rig._zoom_distance < 650.0 and particle_quality > 0
+	var rain_on: bool = precip > 0.0 and w.state != WeatherSystem.State.SNOW and near
+	var snow_on: bool = precip > 0.0 and w.state == WeatherSystem.State.SNOW and near
+	_rain.emitting = rain_on
+	_snow.emitting = snow_on
+	_rain.amount_ratio = clampf(precip, 0.1, 1.0) * (1.0 if particle_quality >= 2 else 0.5)
+	_snow.amount_ratio = clampf(precip, 0.1, 1.0) * (1.0 if particle_quality >= 2 else 0.5)
+	var centre: Vector3 = camera_rig.global_position
+	var spot: Vector3 = Vector3(centre.x, centre.y + ROOF_HEIGHT, centre.z)
+	_rain.global_position = spot
+	_snow.global_position = spot
+
+
+func _update_lightning(w: WeatherSystem, delta: float) -> void:
+	if not enabled or w.state != WeatherSystem.State.STORM:
+		return
+	_next_flash -= delta
+	if _next_flash <= 0.0:
+		_next_flash = 3.5 + randf() * 7.0
+		var t: Tween = create_tween()
+		t.tween_property(_flash, "color:a", 0.55, 0.04)
+		t.tween_property(_flash, "color:a", 0.0, 0.09)
+		t.tween_property(_flash, "color:a", 0.35, 0.05)
+		t.tween_property(_flash, "color:a", 0.0, 0.35)
