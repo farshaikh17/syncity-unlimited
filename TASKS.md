@@ -41,3 +41,7 @@ Acceptance: tests for connected, disconnected, and over-capacity farthest-drops-
 ## T-010 Budget + taxes (in-review, owner: AG)
 Goal: monthly budget (§11), tax sliders per zone & tier, budget panel.
 Acceptance: budget tests with known buildings.
+
+## T-011 Land value, pollution, crime layers (in-review, owner: AG)
+Goal: implement §4-7 with 4x4 coarse diffusion grid.
+Acceptance: coal plant raises nearby pollution and lowers land value.

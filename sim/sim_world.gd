@@ -38,6 +38,14 @@ var crime_layer: GridLayer
 var desirability_r_layer: GridLayer
 var desirability_c_layer: GridLayer
 var desirability_i_layer: GridLayer
+var coverage_police_layer: GridLayer
+var coverage_fire_layer: GridLayer
+var coverage_health_layer: GridLayer
+var coverage_education_layer: GridLayer
+var park_layer: GridLayer
+var traffic_layer: GridLayer
+var water_bonus_layer: GridLayer
+var park_tiles: Array[Vector2i] = []
 
 
 func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path: String = Tuning.DEFAULT_PATH) -> void:
@@ -80,6 +88,13 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	desirability_r_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, default_desir)
 	desirability_c_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, default_desir)
 	desirability_i_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, default_desir)
+	coverage_police_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
+	coverage_fire_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
+	coverage_health_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
+	coverage_education_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
+	park_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
+	traffic_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
+	water_bonus_layer = LandValueSystem.build_water_bonus_layer(terrain, float(lv_cfg.get("water_bonus", 40.0)), int(lv_cfg.get("water_radius", 4)))
 
 	command_bus.register_handler(CommandBus.CommandType.PLACE_ROAD, _handle_place_road)
 	command_bus.register_handler(CommandBus.CommandType.ZONE_AREA, _handle_zone_area)
@@ -141,6 +156,10 @@ func get_service_upkeep() -> int:
 
 
 func _step_monthly() -> void:
+	PollutionSystem.step_month(self)
+	LandValueSystem.step_month(self)
+	CrimeSystem.step_month(self)
+	DesirabilitySystem.step_month(self)
 	GrowthSystem.step_month(self)
 	budget.step_month(self)
 

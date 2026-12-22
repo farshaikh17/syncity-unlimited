@@ -1,0 +1,31 @@
+class_name DesirabilitySystem
+extends RefCounted
+## Monthly R/C/I desirability computation per tile (§4).
+
+
+static func step_month(world: SimWorld) -> void:
+	var d_cfg: Dictionary = world.tuning.get("desirability", {}) as Dictionary
+	var off_r: float = float(d_cfg.get("base_offset_r", 40.0))
+	var off_c: float = float(d_cfg.get("base_offset_c", 40.0))
+
+	var lv: PackedFloat32Array = world.land_value_layer.raw_floats()
+	var pol: PackedFloat32Array = world.pollution_air_layer.raw_floats()
+	var crm: PackedFloat32Array = world.crime_layer.raw_floats()
+	var pb: PackedFloat32Array = world.park_layer.raw_floats()
+	var traf: PackedFloat32Array = world.traffic_layer.raw_floats()
+	var cp: PackedFloat32Array = world.coverage_police_layer.raw_floats()
+	var cf: PackedFloat32Array = world.coverage_fire_layer.raw_floats()
+	var ch: PackedFloat32Array = world.coverage_health_layer.raw_floats()
+	var ce: PackedFloat32Array = world.coverage_education_layer.raw_floats()
+
+	var dr: PackedFloat32Array = world.desirability_r_layer.raw_floats()
+	var dc: PackedFloat32Array = world.desirability_c_layer.raw_floats()
+	var di: PackedFloat32Array = world.desirability_i_layer.raw_floats()
+
+	var total: int = world.width * world.height
+	for i: int in range(total):
+		var cov_avg: float = (cp[i] + cf[i] + ch[i] + ce[i]) * 0.25
+		var t_val: float = traf[i]
+		dr[i] = clampf(off_r + lv[i] * 0.5 + cov_avg * 0.25 + pb[i] * 0.15 - pol[i] * 0.6 - crm[i] * 0.3 - t_val * 0.2, 0.0, 255.0)
+		dc[i] = clampf(off_c + lv[i] * 0.4 + minf(t_val, 150.0) * 0.3 + cov_avg * 0.1 - crm[i] * 0.3, 0.0, 255.0)
+		di[i] = clampf(128.0 - lv[i] * 0.2, 0.0, 255.0)

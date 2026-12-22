@@ -46,6 +46,8 @@
   },
   "desirability": {
     "default_base": 45.0,
+    "base_offset_r": 40.0,
+    "base_offset_c": 40.0,
     "low_threshold": 40.0,
     "medium_threshold": 90.0,
     "high_threshold": 140.0,

@@ -75,6 +75,73 @@ func to_bytes() -> PackedByteArray:
 	return _bytes if data_type == DataType.BYTE else _floats.to_byte_array()
 
 
+func raw_floats() -> PackedFloat32Array:
+	return _floats
+
+
+func downsample_mean(factor: int = 4) -> GridLayer:
+	var cw: int = ceili(float(width) / float(factor))
+	var ch: int = ceili(float(height) / float(factor))
+	var out: GridLayer = GridLayer.new(cw, ch, DataType.FLOAT, 0.0)
+	var sums: PackedFloat32Array = out.raw_floats()
+	var counts: PackedInt32Array = PackedInt32Array()
+	counts.resize(cw * ch)
+	counts.fill(0)
+	for y: int in range(height):
+		var cy: int = y / factor
+		var row_off: int = y * width
+		var crow_off: int = cy * cw
+		for x: int in range(width):
+			var cidx: int = crow_off + (x / factor)
+			var val: float = float(_bytes[row_off + x]) if data_type == DataType.BYTE else _floats[row_off + x]
+			sums[cidx] += val
+			counts[cidx] += 1
+	for i: int in range(cw * ch):
+		if counts[i] > 0:
+			sums[i] /= float(counts[i])
+	return out
+
+
+func blend_diffuse(alpha: float = 0.5, decay: float = 0.0) -> void:
+	if data_type != DataType.FLOAT:
+		blur(1)
+		return
+	var next_floats: PackedFloat32Array = PackedFloat32Array()
+	next_floats.resize(width * height)
+	var keep: float = 1.0 - alpha
+	var scale: float = 1.0 - decay
+	for y: int in range(height):
+		for x: int in range(width):
+			var idx: int = y * width + x
+			var avg: float = _sample_box_3x3(x, y)
+			next_floats[idx] = clampf((_floats[idx] * keep + avg * alpha) * scale, 0.0, 255.0)
+	_floats = next_floats
+
+
+func copy_from_coarse(coarse: GridLayer, factor: int = 4) -> void:
+	if data_type != DataType.FLOAT:
+		return
+	var cf: PackedFloat32Array = coarse.raw_floats()
+	var cw: int = coarse.width
+	var ch: int = coarse.height
+	for y: int in range(height):
+		var fy: float = (float(y) + 0.5) / float(factor) - 0.5
+		var y0: int = clampi(floori(fy), 0, ch - 1)
+		var y1: int = mini(y0 + 1, ch - 1)
+		var ty: float = clampf(fy - float(y0), 0.0, 1.0)
+		var row_off: int = y * width
+		for x: int in range(width):
+			var fx: float = (float(x) + 0.5) / float(factor) - 0.5
+			var x0: int = clampi(floori(fx), 0, cw - 1)
+			var x1: int = mini(x0 + 1, cw - 1)
+			var tx: float = clampf(fx - float(x0), 0.0, 1.0)
+			var v00: float = cf[y0 * cw + x0]
+			var v10: float = cf[y0 * cw + x1]
+			var v01: float = cf[y1 * cw + x0]
+			var v11: float = cf[y1 * cw + x1]
+			_floats[row_off + x] = lerpf(lerpf(v00, v10, tx), lerpf(v01, v11, tx), ty)
+
+
 func _sample_box_3x3(cx: int, cy: int) -> float:
 	var sum: float = 0.0
 	var count: int = 0
