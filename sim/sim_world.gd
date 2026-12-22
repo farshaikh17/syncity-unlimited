@@ -45,6 +45,7 @@ var policies: PolicySystem
 var neighbours: NeighbourSystem
 var civics: CivicsSystem
 var specialisations: Specialisations = Specialisations.new()
+var cheats: Cheats = Cheats.new()
 var fires: FireSystem
 var wide: WideWorld
 ## Natural resources in the ground (coal, oil, ore, farmland): the same object as wide.resources.
@@ -192,6 +193,7 @@ func advance_part() -> bool:
 			month_passed.emit(month_count, tick_count)
 	fires.step_day(self)
 	wide.step_day(self)
+	cheats.apply(self)
 	tick_passed.emit(tick_count)
 	return true
 
