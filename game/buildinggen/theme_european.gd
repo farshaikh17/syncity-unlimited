@@ -174,7 +174,7 @@ static func _tall(sts: Array[SurfaceTool], c: Dictionary) -> void:
 	var lw: float = c["lw"]
 	var ld: float = c["ld"]
 	var sd: float = c["seed"]
-	var f: int = K.form(int(c["variant"]), 3)
+	var f: int = K.form(int(c["variant"]), 5)
 	var floors: int = clampi(int(c["floors"]), 8, 22)
 	var stone: Color = ThemeLooks.col(c, "stone").lightened(0.15)
 	var copper: Color = ThemeLooks.col(c, "copper")
@@ -205,6 +205,27 @@ static func _tall(sts: Array[SurfaceTool], c: Dictionary) -> void:
 			var side: float = 1.0 if i % 2 == 0 else -1.0
 			K.block(st, side * tw * 0.36, z0, 1.0, td * 0.6, 3.0, trim, K.STONE, K.STUCCO, sd, 6.0 * float(i) + 3.0, K.ROOF)
 		K.lod(sts, 0.0, z0, tw * 0.7, td * 0.8, h, wall, K.WALL, K.STUCCO, sd, roof, 6.0)
+	elif f == 3:
+		# A corner-turret block: four round towers with copper cones at the corners of a stone mass with a lead roof.
+		K.block(st, 0.0, z0, tw, td, h, stone, K.STONE, K.STUCCO, sd, 0.0, K.ROOF)
+		O.add_hip_roof(st, Vector3(0.0, h, z0), tw * 0.9, td * 0.9, 2.4, roof, 0.0, sd, 0.3)
+		for sx: float in [-1.0, 1.0]:
+			for sz: float in [-1.0, 1.0]:
+				var tx: float = sx * tw * 0.5
+				var tz: float = z0 + sz * td * 0.5
+				O.add_oct_prism(st, Vector3(tx, 0.0, tz), 1.9, h + 3.0, 10, stone.darkened(0.06), K.STONE, K.STUCCO, sd, K.STONE)
+				K.dome(st, Vector3(tx, h + 3.0, tz), 2.2, 6.0, copper, K.ROOF, sd, 5, 10, false)
+		K.lod(sts, 0.0, z0, tw, td, h, stone, K.STONE, K.STUCCO, sd, roof, 2.4)
+	elif f == 4:
+		# A cathedral-like landmark tower: a tall slim shaft with buttress fins and a needle spire.
+		var sw: float = tw * 0.55
+		var sdp: float = td * 0.6
+		K.block(st, 0.0, z0, sw, sdp, h * 1.1, stone, K.STONE, K.STUCCO, sd, 0.0, K.ROOF)
+		for sx: float in [-1.0, 1.0]:
+			K.block(st, sx * (sw * 0.5 + 0.5), z0, 1.0, sdp * 0.7, h * 0.7, stone.darkened(0.05), K.STONE, K.STUCCO, sd, 0.0, K.STONE)
+		K.block(st, 0.0, z0 + sdp * 0.5 + 0.6, sw * 0.5, 1.2, h * 0.25, stone.lightened(0.05), K.STONE, K.STUCCO, sd, 0.0, K.STONE)
+		K.dome(st, Vector3(0.0, h * 1.1, z0), sw * 0.55, 15.0, copper, K.ROOF, sd, 7, 8, false)
+		K.lod(sts, 0.0, z0, sw, sdp, h * 1.1, stone, K.STONE, K.STUCCO, sd, copper)
 	else:
 		# Two linked houses with tall steep roofs and a glazed bridge between them.
 		var bw: float = tw * 0.44

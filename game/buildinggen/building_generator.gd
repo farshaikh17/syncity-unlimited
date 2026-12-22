@@ -43,6 +43,9 @@ func get_or_build(style_id: String, sz_tiles: Vector2i, tile_size: float, floors
 	var st_far: SurfaceTool = SurfaceTool.new()
 	st_far.begin(Mesh.PRIMITIVE_TRIANGLES)
 
+	var tinted: bool = theme.begins_with("mono")
+	BuildingMeshOps.glass_kind = BuildingMeshOps.MAT_GLASS_TINTED if tinted else BuildingMeshOps.MAT_GLASS
+	BuildingMeshOps.glass_tint = Color(str((_theme_palettes["glass"] as Array)[0])) if tinted and _theme_palettes.has("glass") else Color(0, 0, 0, 0)
 	var themed: bool = not theme.is_empty() and ThemeLooks.build(theme, base_id, [st_full, st_mid, st_far] as Array[SurfaceTool], lw, ld, floors, tier, variant_bucket, rng, seed_f, abandoned)
 	match "" if themed else base_id:
 		"":
@@ -68,6 +71,8 @@ func get_or_build(style_id: String, sz_tiles: Vector2i, tile_size: float, floors
 		_:
 			_gen_industrial(st_full, st_mid, st_far, lw, ld, floors, rng, seed_f, abandoned)
 
+	BuildingMeshOps.glass_kind = BuildingMeshOps.MAT_GLASS
+	BuildingMeshOps.glass_tint = Color(0, 0, 0, 0)
 	var pack: Dictionary = {
 		"full": st_full.commit(),
 		"mid": st_mid.commit(),

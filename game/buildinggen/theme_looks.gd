@@ -26,6 +26,10 @@ static func role(base: String, floors: int) -> String:
 		return "kiosk"
 	if OFFICE.has(base):
 		return "office"
+	if base == "industrial":
+		return "factory"
+	if base == "heavy_works":
+		return "works"
 	return ""
 
 
@@ -36,6 +40,9 @@ static func build(theme: String, base: String, sts: Array[SurfaceTool], lw: floa
 	var t: String = CityThemes.base_of(theme)
 	if t == "mono":
 		return false
+	if r == "factory" or r == "works":
+		var fctx: Dictionary = {"theme": t, "role": r, "lw": lw, "ld": ld, "floors": floors, "tier": tier, "variant": variant, "rng": rng, "seed": seed_f, "ab": abandoned}
+		return ThemeIndustry.build(sts, fctx)
 	var ctx: Dictionary = {"theme": t, "role": r, "lw": lw, "ld": ld, "floors": floors, "tier": tier, "variant": variant, "rng": rng, "seed": seed_f, "ab": abandoned}
 	match t:
 		"indian":

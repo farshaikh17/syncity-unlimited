@@ -85,6 +85,10 @@ void fragment() {
 		float sky_band = clamp(0.35 + (uv_m.y / 60.0) * 0.45, 0.2, 0.9);
 		vec3 glass_day = mix(vec3(0.10, 0.17, 0.25), vec3(0.26, 0.39, 0.50), rnd * 0.4 + sky_band * 0.6);
 		vec3 glass_night = mix(vec3(0.03, 0.05, 0.09), vec3(0.06, 0.09, 0.14), sky_band * 0.6);
+		if (kind > 0.67) { // tinted glass (single-colour cities): a shade of the building's own colour
+			glass_day = base_c * mix(0.50, 1.0, rnd * 0.4 + sky_band * 0.6);
+			glass_night = base_c * 0.12;
+		}
 		vec3 frame_col = mix(vec3(0.11, 0.13, 0.16), vec3(0.06, 0.07, 0.09), night_factor);
 		base_c = mix(frame_col, mix(glass_day, glass_night, night_factor), mullion);
 		float active_win = 1.0 - abandoned_mode;

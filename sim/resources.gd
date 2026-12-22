@@ -313,6 +313,14 @@ func ship_limit(world: SimWorld) -> int:
 	return 150 + 250 * (world.neighbours.connected.size() + world.wide.region_bonus)
 
 
+## What the towns next door can still take of one kind this month. Large when the city is not part of a region.
+func market_room(world: SimWorld, kind: String) -> int:
+	var cap: Dictionary = world.wide.market_capacity
+	if cap.is_empty() or not cap.has(kind):
+		return 1 << 30
+	return maxi(0, int(cap[kind]))
+
+
 func _sell(world: SimWorld) -> void:
 	var left_ship: int = ship_limit(world)
 	for k: String in STOCKS:
@@ -322,6 +330,7 @@ func _sell(world: SimWorld) -> void:
 		var have: int = int(stock[k])
 		var keep: int = RESERVE if mode == "reserve" else 0
 		var n: int = mini(maxi(have - keep, 0), left_ship)
+		n = mini(n, market_room(world, k))
 		if n > 0:
 			sell(world, k, n, false)
 			left_ship -= n

@@ -3,7 +3,7 @@ extends RefCounted
 ## City looks (Indian, American, European, glass, futuristic, one colour), mixing, saving, and the Skyspire sections.
 
 const LOOKS: Array[String] = ["indian", "american", "european", "glass", "future", "mono#c0392b"]
-const BASES: Array[String] = ["bungalow", "suburban", "row_house", "walkup", "condo_tower", "main_street_shop", "convenience_store", "office_1930s", "office_glass"]
+const BASES: Array[String] = ["industrial", "heavy_works", "bungalow", "suburban", "row_house", "walkup", "condo_tower", "main_street_shop", "convenience_store", "office_1930s", "office_glass"]
 
 
 static func run(assert_fn: Callable) -> void:
@@ -12,6 +12,7 @@ static func run(assert_fn: Callable) -> void:
 	_save(assert_fn)
 	_skyspire(assert_fn)
 	_future_buildings(assert_fn)
+	_variety(assert_fn)
 
 
 static func _resolve(assert_fn: Callable) -> void:
@@ -138,3 +139,32 @@ static func _future_buildings(assert_fn: Callable) -> void:
 	world.funds = 2000000
 	world.command_bus.place_road(Vector2i(2, 9), Vector2i(35, 9), "street")
 	assert_fn.call(world.command_bus.place_service(Vector2i(10, 12), "holo_plaza"), "Future: holo plaza can be placed")
+
+
+static func _variety(assert_fn: Callable) -> void:
+	var gen: BuildingGenerator = BuildingGenerator.new()
+	for look: String in ["indian", "european"]:
+		var boxes: Dictionary = {}
+		for v in 5:
+			var pack: Dictionary = gen.get_or_build("%s:condo_tower" % look, Vector2i(3, 3), 8.0, 16, 3, v, false)
+			boxes[str((pack["full"] as ArrayMesh).get_aabb())] = true
+		assert_fn.call(boxes.size() >= 4, "Themes: %s tall towers come in several different shapes (%d)" % [look, boxes.size()])
+	for look: String in ["indian", "american", "european", "glass", "future"]:
+		var f: Dictionary = gen.get_or_build("%s:industrial" % look, Vector2i(3, 2), 8.0, 1, 1, 0, false)
+		var c: Dictionary = gen.get_or_build("industrial", Vector2i(3, 2), 8.0, 1, 1, 0, false)
+		assert_fn.call((f["full"] as ArrayMesh).get_aabb() != (c["full"] as ArrayMesh).get_aabb(), "Themes: %s factories differ from the classic one" % look)
+	var tint: Dictionary = gen.get_or_build("mono#b07a5a:office_glass", Vector2i(3, 3), 8.0, 12, 3, 0, false)
+	var arrays: Array = (tint["full"] as ArrayMesh).surface_get_arrays(0)
+	var cols: PackedColorArray = arrays[Mesh.ARRAY_COLOR] as PackedColorArray
+	var tinted: int = 0
+	for col: Color in cols:
+		if absf(col.a - BuildingMeshOps.MAT_GLASS_TINTED) < 0.01:
+			tinted += 1
+	assert_fn.call(tinted > 0, "Themes: single-colour glass is marked as tinted glass (%d vertices)" % tinted)
+	var after: Dictionary = gen.get_or_build("office_glass", Vector2i(3, 3), 8.0, 12, 3, 0, false)
+	var ac: PackedColorArray = (after["full"] as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_COLOR] as PackedColorArray
+	var plain: int = 0
+	for col: Color in ac:
+		if absf(col.a - BuildingMeshOps.MAT_GLASS) < 0.01:
+			plain += 1
+	assert_fn.call(plain > 0, "Themes: classic glass is unchanged after a single-colour building")

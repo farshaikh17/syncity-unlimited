@@ -138,7 +138,7 @@ func measure(world: SimWorld) -> void:
 			commuters += n
 	var d: float = maxf(1.0, people)
 	avg_crime = crime / d
-	avg_air = air / d
+	avg_air = air / d + world.wide.air_drift
 	avg_land_value = land / d if people > 0.0 else 64.0
 	avg_commute = commute / maxf(1.0, commuters)
 	cover = {"education": edu / d, "health": hea / d, "park": park / d}

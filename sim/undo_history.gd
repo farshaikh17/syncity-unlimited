@@ -73,10 +73,13 @@ func _on_dispatched(cmd: Dictionary) -> void:
 		if zones_now[i] != zones_before[i]:
 			zone_changes[i] = int(zones_before[i])
 	var new_roads: Array[Vector2i] = []
+	var old_types: Dictionary = {} # tile -> road type it had before (an upgrade or a change of kind)
 	var old_roads: Dictionary = b["roads"] as Dictionary
 	for t_v: Variant in _world.road_graph.road_tiles.keys():
 		if not old_roads.has(t_v):
 			new_roads.append(t_v as Vector2i)
+		elif str(old_roads[t_v]) != str(_world.road_graph.road_tiles[t_v]):
+			old_types[t_v] = str(old_roads[t_v])
 	var new_srv: Array = []
 	for sid_v: Variant in _world.services.service_buildings.keys():
 		if not (b["services"] as Array).has(sid_v):
@@ -84,10 +87,11 @@ func _on_dispatched(cmd: Dictionary) -> void:
 	for uid_v: Variant in _world.utilities.utility_buildings.keys():
 		if not (b["utilities"] as Array).has(uid_v):
 			new_srv.append((_world.utilities.utility_buildings[uid_v] as Dictionary)["origin"])
-	if zone_changes.is_empty() and new_roads.is_empty() and new_srv.is_empty():
+	if zone_changes.is_empty() and new_roads.is_empty() and new_srv.is_empty() and old_types.is_empty():
 		return
 	entry["zones"] = zone_changes
 	entry["roads"] = new_roads
+	entry["old_types"] = old_types
 	entry["buildings"] = new_srv
 	_undo.append(entry)
 	while _undo.size() > MAX_STEPS:
@@ -121,6 +125,16 @@ func undo() -> String:
 		_world._handle_bulldoze({"rect": Rect2i(origin_v as Vector2i, Vector2i(1, 1))})
 	for t: Vector2i in (entry["roads"] as Array[Vector2i]):
 		_world._handle_bulldoze({"rect": Rect2i(t, Vector2i(1, 1))})
+	var downgraded: Array[Vector2i] = []
+	for t_v: Variant in (entry["old_types"] as Dictionary).keys():
+		var t: Vector2i = t_v as Vector2i
+		if _world.road_graph.road_tiles.has(t):
+			_world.road_graph.place_tiles([t] as Array[Vector2i], str((entry["old_types"] as Dictionary)[t_v]), null)
+			downgraded.append(t)
+	if not downgraded.is_empty():
+		_world.road_tiles_changed.emit(downgraded)
+		_world.traffic.dirty = true
+		_world.utilities.recompute(_world)
 	var zones: Dictionary = entry["zones"] as Dictionary
 	_restore_zones(zones)
 	_world.funds += int(entry["cost"])
