@@ -24,8 +24,8 @@ func _build_ui() -> void:
 	panel.anchor_right = 0.5
 	panel.anchor_top = 1.0
 	panel.anchor_bottom = 1.0
-	panel.offset_left = -560
-	panel.offset_right = 560
+	panel.offset_left = -680
+	panel.offset_right = 680
 	panel.offset_top = -54
 	panel.offset_bottom = -10
 	add_child(panel)
@@ -46,6 +46,11 @@ func _build_ui() -> void:
 	_add_utility_button("Line", "power_line")
 	_add_utility_button("Water", "water_tower")
 	_add_utility_button("Pipe", "water_pipe")
+	_add_service_button("Police", "police_station")
+	_add_service_button("Fire", "fire_station")
+	_add_service_button("Clinic", "health_clinic")
+	_add_service_button("School", "elementary_school")
+	_add_service_button("Park", "park")
 	var ug_btn: Button = Button.new()
 	ug_btn.text = "Pipes"
 	ug_btn.toggle_mode = true
@@ -64,6 +69,17 @@ func _add_utility_button(label_text: String, u_id: String) -> void:
 		if _tool_controller != null:
 			_tool_controller.tool_state.service_id = u_id
 			_tool_controller.tool_state.set_mode(ToolState.Mode.UTILITY)
+	)
+	_bar.add_child(btn)
+
+
+func _add_service_button(label_text: String, s_id: String) -> void:
+	var btn: Button = Button.new()
+	btn.text = label_text
+	btn.pressed.connect(func() -> void:
+		if _tool_controller != null:
+			_tool_controller.tool_state.service_id = s_id
+			_tool_controller.tool_state.set_mode(ToolState.Mode.SERVICE)
 	)
 	_bar.add_child(btn)
 
