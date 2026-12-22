@@ -357,7 +357,9 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			return true
 		_:
 			if part > 0:
-				if traffic.is_stepping():
+				if traffic.is_preparing():
+					traffic.prepare_next(self)
+				elif traffic.is_stepping():
 					if traffic.step_chunk(self, DAY_PARTS, part):
 						traffic_updated.emit()
 				elif services.is_recomputing():
@@ -375,7 +377,7 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 				services.step_recompute(self, DAY_PARTS)
 				return true
 			if (day_in_month == 1 or tick_count % ticks_per_week == 0) and traffic.begin_step_if_dirty(self):
-				return false
+				return true
 			services.begin_recompute_if_dirty(self)
 	return false
 
