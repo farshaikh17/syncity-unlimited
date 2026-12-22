@@ -161,6 +161,9 @@ func _apply_region_to_world() -> void:
 	world.wide.market_capacity = region.market_capacity(world.wide.plot_id)
 	world.wide.air_drift = region.air_drift(world.wide.plot_id)
 	region.apply_ports(world, world.wide.plot_id)
+	var mv: MapView = main.get("map_view") as MapView
+	if mv != null:
+		mv.set_region_land(RegionLand.new(world.wide.region_seed) if world.wide.land_from_region else null, region.plot_origin(world.wide.plot_id))
 	world.wide.region_demand = region.resource_demand(world.wide.plot_id)
 	if world.wide.resources.richness.is_empty() and not world.wide.resources.has_layers():
 		world.wide.resources.richness = region.plot_richness(world.wide.plot_id)

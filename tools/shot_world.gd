@@ -200,6 +200,9 @@ func _go() -> void:
 		cam.look_at_point(fresh.terrain.tile_to_world(dims.x / 2, dims.y / 2), 700.0)
 		await _frames(60)
 		_shot("15_medium_plot")
+		cam.look_at_point(fresh.terrain.tile_to_world(dims.x - 20, dims.y / 2), 1400.0)
+		await _frames(40)
+		_shot("16_plot_edge")
 	if _want("region"):
 		host.open_region()
 		await _frames(10)
