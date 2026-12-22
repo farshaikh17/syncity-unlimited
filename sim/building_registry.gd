@@ -32,6 +32,11 @@ func load_from_file(path: String = DEFAULT_PATH) -> void:
 		if not bid.is_empty():
 			definitions[bid] = def
 			ordered_defs.append(def)
+	if path == DEFAULT_PATH:
+		for mod_def: Dictionary in ModLoader.buildings(definitions):
+			mod_def["zone_cat"] = _parse_zone_cat(str(mod_def.get("zone", "")))
+			definitions[str(mod_def["id"])] = mod_def
+			ordered_defs.append(mod_def)
 
 
 func get_def(def_id: String) -> Dictionary:

@@ -18,6 +18,11 @@ func _init(path: String = DEFAULT_PATH) -> void:
 	if parsed is Array:
 		for item_v: Variant in (parsed as Array):
 			defs.append(item_v as Dictionary)
+	if path == DEFAULT_PATH:
+		var taken: Dictionary = {}
+		for d: Dictionary in defs:
+			taken[str(d["id"])] = true
+		defs.append_array(ModLoader.policies(taken))
 
 
 func get_def(id: String) -> Dictionary:
