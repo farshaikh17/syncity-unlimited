@@ -46,6 +46,7 @@ var neighbours: NeighbourSystem
 var civics: CivicsSystem
 var specialisations: Specialisations = Specialisations.new()
 var cheats: Cheats = Cheats.new()
+var undo_history: UndoHistory
 var fires: FireSystem
 var wide: WideWorld
 ## Natural resources in the ground (coal, oil, ore, farmland): the same object as wide.resources.
@@ -121,6 +122,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	fires = FireSystem.new()
 	fires.setup(p_seed)
 	history = CityHistory.new()
+	undo_history = UndoHistory.new(self)
 	wide = WideWorld.new()
 	demand_model.recompute(buildings, tuning)
 

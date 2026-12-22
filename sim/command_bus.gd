@@ -5,6 +5,8 @@ extends RefCounted
 enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY, PLACE_INTERCHANGE }
 
 signal command_dispatched(command: Dictionary)
+## Just before the handler runs, so a listener can note what is there (the undo history does).
+signal command_about_to_run(command: Dictionary)
 
 ## Called before each command, so the city can finish the day it is in the middle of.
 var before_dispatch: Callable
@@ -27,6 +29,7 @@ func dispatch(command_type: CommandType, payload: Dictionary = {}) -> bool:
 	}
 	if before_dispatch.is_valid():
 		before_dispatch.call()
+	command_about_to_run.emit(cmd)
 	var handler: Callable = _handlers[command_type] as Callable
 	if not bool(handler.call(cmd["payload"])):
 		return false
