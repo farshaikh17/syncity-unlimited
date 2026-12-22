@@ -3,6 +3,9 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 #include "res://game/shaders/noise.gdshaderinc"
 
+global uniform float weather_wet;
+global uniform float weather_snow;
+
 // Material kind encoded in COLOR.a (rounded): 0.0=asphalt, 0.35=sidewalk concrete, 0.7=marking/paint, 1.0=median grass/bridge concrete
 varying vec3 v_world_pos;
 
@@ -47,6 +50,14 @@ void fragment() {
 		base_c *= (1.0 + g);
 		rough = 0.90;
 	}
+
+	// Wet roads are darker and shine; snow settles on pavements first and is partly ploughed off the streets.
+	float is_street = 1.0 - step(0.2, kind);
+	base_c *= 1.0 - 0.34 * weather_wet * (0.6 + 0.4 * is_street);
+	rough = mix(rough, 0.07, weather_wet * (0.55 + 0.4 * is_street));
+	float snow_r = weather_snow * mix(0.9, 0.4, is_street) * (0.8 + 0.2 * noise2(xz * 1.7));
+	base_c = mix(base_c, vec3(0.78, 0.80, 0.84), clamp(snow_r, 0.0, 1.0));
+	rough = mix(rough, 0.75, clamp(snow_r, 0.0, 1.0));
 
 	ALBEDO = clamp(base_c, vec3(0.0), vec3(1.0));
 	ROUGHNESS = rough;
