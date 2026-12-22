@@ -139,6 +139,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.ZONE_AREA, _handle_zone_area)
 	command_bus.register_handler(CommandBus.CommandType.BULLDOZE, _handle_bulldoze)
 	command_bus.register_handler(CommandBus.CommandType.PLACE_SERVICE, _handle_place_service)
+	command_bus.register_handler(CommandBus.CommandType.EXTEND, _handle_extend)
 	command_bus.register_handler(CommandBus.CommandType.SET_TAX, _handle_set_tax)
 	command_bus.register_handler(CommandBus.CommandType.SET_POLICY, _handle_set_policy)
 	command_bus.register_handler(CommandBus.CommandType.SET_FUNDING, _handle_set_funding)
@@ -553,12 +554,30 @@ func _handle_place_service(payload: Dictionary) -> bool:
 	return false
 
 
+func _handle_extend(payload: Dictionary) -> bool:
+	var tile: Vector2i = payload.get("tile", Vector2i(-1, -1)) as Vector2i
+	var problem: String = Extensions.build(self, tile, str(payload.get("id", "")))
+	if not problem.is_empty():
+		return _fail_action(problem)
+	if Extensions.is_utility(self, tile):
+		utilities.recompute(self)
+		utilities_changed.emit()
+	else:
+		services.refresh_soon(self)
+		services_changed.emit()
+	return true
+
+
 ## The zone under a new public building is gone, so its lots have to go too, or a house could grow through it.
 func _clear_lots_under(tile: Vector2i, def: Dictionary) -> void:
 	if str(def.get("kind", "")) in ["power_line", "water_pipe"]:
 		return
 	var sz: Array = def.get("size", [1, 1]) as Array
 	var area: Rect2i = Rect2i(tile, Vector2i(int(sz[0]), int(sz[1])))
+	clear_lots_in(area)
+
+
+func clear_lots_in(area: Rect2i) -> void:
 	_refresh_lots_in_rect(area)
 	zones_changed.emit(area)
 
