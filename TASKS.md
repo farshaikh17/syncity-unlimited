@@ -1,5 +1,75 @@
 # Task board
-Status: todo / in-progress / in-review / done. Owner: AG = Antigravity (junior), CL = Claude (senior reviewer).
+Status: todo / in-progress / in-review / done. Write your name in Owner when you start. Details are in `docs/PLAN-V3.md`.
+
+## Plan V3 (current)
+
+### Stage 0: Visible and playable on the laptop
+| Task | What | Status | Owner |
+|---|---|---|---|
+| V3-01 | Curved roads can be seen | todo | |
+| V3-02 | A Windows app to double-click | todo | |
+| V3-03 | Speed test in the menu | todo | |
+| V3-04 | Close the old review | todo | |
+
+### Stage 1: Feels like SimCity 4
+| Task | What | Status | Owner |
+|---|---|---|---|
+| V3-10 | Block zoning | todo | |
+| V3-11 | SimCity 4 camera | todo | |
+| V3-12 | The look at playing height | todo | |
+| V3-13 | Growth worth watching | todo | |
+| V3-14 | Undo and clear feedback | todo | |
+
+### Stage 2: Roads and traffic
+| Task | What | Status | Owner |
+|---|---|---|---|
+| V3-20 | Roads can cross over roads | todo | |
+| V3-21 | Real highways | todo | |
+| V3-22 | Better curves | todo | |
+| V3-23 | All kinds of trips | todo | |
+| V3-24 | Junctions and queues | todo | |
+| V3-25 | Tools to solve traffic | todo | |
+| V3-26 | Public transport check | todo | |
+
+### Stage 3: Living region
+| Task | What | Status | Owner |
+|---|---|---|---|
+| V3-30 | One landscape | todo | |
+| V3-31 | One neighbour system | todo | |
+| V3-32 | Real trade | todo | |
+| V3-33 | Cities that affect each other | todo | |
+
+### Stage 4: Resources
+| Task | What | Status | Owner |
+|---|---|---|---|
+| V3-40 | Deposits | todo | |
+| V3-41 | Mines and wells | todo | |
+| V3-42 | Supply chains | todo | |
+| V3-43 | A coal town, an oil town, a trade town | todo | |
+
+### Stage 5: Themes and the future
+| Task | What | Status | Owner |
+|---|---|---|---|
+| V3-50 | Theme system | todo | |
+| V3-51 | Indian theme | todo | |
+| V3-52 | American theme | todo | |
+| V3-53 | European theme | todo | |
+| V3-54 | Glass theme | todo | |
+| V3-55 | Single colour theme | todo | |
+| V3-56 | Future city | todo | |
+
+### Stage 6: Extras and finish
+| Task | What | Status | Owner |
+|---|---|---|---|
+| V3-60 | Cheat menu | todo | |
+| V3-61 | Follow a person | todo | |
+| V3-62 | Weather and disasters check | todo | |
+| V3-63 | Long play | todo | |
+
+---
+
+# History (before Plan V3)
+Kept as a record. The code for these tasks is on `main`, whatever status is written below. Do not start work from this part.
 
 ## T-001 Choose engine and scaffold project (done, owner: CL decides, AG builds)
 Goal: empty window that runs on Windows/Mac/Linux, with a test command.
