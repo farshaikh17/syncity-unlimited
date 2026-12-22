@@ -1,0 +1,151 @@
+class_name InfoViewOverlay
+extends Node3D
+## Renders terrain-conforming heatmap overlays for power, water, land value, pollution, traffic, crime, and services.
+
+enum ViewMode { NONE, POWER, WATER, LAND_VALUE, POLLUTION, TRAFFIC, CRIME, POLICE, FIRE, HEALTH, EDUCATION }
+
+var sim_world: SimWorld
+var current_mode: ViewMode = ViewMode.NONE
+var _mesh_inst: MeshInstance3D
+var _material: StandardMaterial3D
+var _image: Image
+var _texture: ImageTexture
+
+
+func setup(p_world: SimWorld) -> void:
+	sim_world = p_world
+	_build_overlay_mesh()
+	sim_world.month_passed.connect(func(_m: int, _t: int) -> void:
+		if current_mode != ViewMode.NONE:
+			refresh()
+	)
+	sim_world.utilities_changed.connect(func() -> void:
+		if current_mode == ViewMode.POWER or current_mode == ViewMode.WATER:
+			refresh()
+	)
+	sim_world.services_changed.connect(func() -> void:
+		if current_mode >= ViewMode.POLICE:
+			refresh()
+	)
+	set_mode(ViewMode.NONE)
+
+
+func set_mode(mode: ViewMode) -> void:
+	current_mode = mode
+	if _mesh_inst != null:
+		_mesh_inst.visible = (current_mode != ViewMode.NONE)
+	if current_mode != ViewMode.NONE:
+		refresh()
+
+
+func refresh() -> void:
+	if sim_world == null or _image == null:
+		return
+	for y: int in range(sim_world.height):
+		for x: int in range(sim_world.width):
+			_image.set_pixel(x, y, color_for_mode(current_mode, sim_world, x, y))
+	_texture.update(_image)
+
+
+func get_pixel_color(tx: int, ty: int) -> Color:
+	return _image.get_pixel(tx, ty)
+
+
+static func color_for_mode(mode: ViewMode, world: SimWorld, tx: int, ty: int) -> Color:
+	match mode:
+		ViewMode.POWER:
+			var has_p: bool = int(world.utilities.power_layer.get_value(tx, ty)) == 1
+			return Color(0.20, 0.90, 0.30, 0.65) if has_p else Color(0.85, 0.20, 0.20, 0.35)
+		ViewMode.WATER:
+			var has_w: bool = int(world.utilities.water_layer.get_value(tx, ty)) == 1
+			return Color(0.20, 0.70, 0.95, 0.65) if has_w else Color(0.85, 0.20, 0.20, 0.35)
+		ViewMode.LAND_VALUE:
+			var t: float = clampf(world.land_value_layer.get_value(tx, ty) / 255.0, 0.0, 1.0)
+			return Color(1.0 - t, t, 0.25, 0.60)
+		ViewMode.POLLUTION:
+			var p: float = clampf(world.pollution_air_layer.get_value(tx, ty) / 160.0, 0.0, 1.0)
+			return Color(0.2, 0.8, 0.3, 0.15).lerp(Color(0.65, 0.20, 0.10, 0.78), p)
+		ViewMode.TRAFFIC:
+			if not world.road_graph.has_road(Vector2i(tx, ty)):
+				return Color(0.1, 0.1, 0.1, 0.15)
+			var tr: float = clampf(world.traffic_layer.get_value(tx, ty) / 255.0, 0.0, 1.0)
+			return Color(0.2, 0.85, 0.3, 0.7).lerp(Color(0.95, 0.15, 0.15, 0.85), tr)
+		ViewMode.CRIME:
+			var cr: float = clampf(world.crime_layer.get_value(tx, ty) / 160.0, 0.0, 1.0)
+			return Color(0.2, 0.5, 0.85, 0.25).lerp(Color(0.95, 0.15, 0.15, 0.78), cr)
+		ViewMode.POLICE:
+			var cp: float = clampf(world.coverage_police_layer.get_value(tx, ty) / 255.0, 0.0, 1.0)
+			return Color(0.2, 0.2, 0.2, 0.2).lerp(Color(0.15, 0.45, 0.98, 0.75), cp)
+		ViewMode.FIRE:
+			var cf: float = clampf(world.coverage_fire_layer.get_value(tx, ty) / 255.0, 0.0, 1.0)
+			return Color(0.2, 0.2, 0.2, 0.2).lerp(Color(0.98, 0.35, 0.15, 0.75), cf)
+		ViewMode.HEALTH:
+			var ch: float = clampf(world.coverage_health_layer.get_value(tx, ty) / 255.0, 0.0, 1.0)
+			return Color(0.2, 0.2, 0.2, 0.2).lerp(Color(0.95, 0.95, 0.95, 0.75), ch)
+		ViewMode.EDUCATION:
+			var ce: float = clampf(world.coverage_education_layer.get_value(tx, ty) / 255.0, 0.0, 1.0)
+			return Color(0.2, 0.2, 0.2, 0.2).lerp(Color(0.98, 0.72, 0.15, 0.75), ce)
+		_:
+			return Color(0, 0, 0, 0)
+
+
+func _build_overlay_mesh() -> void:
+	if _mesh_inst != null:
+		return
+	var w: int = sim_world.width
+	var h: int = sim_world.height
+	var ts: float = sim_world.terrain.tile_size
+	_image = Image.create(w, h, false, Image.FORMAT_RGBA8)
+	_texture = ImageTexture.create_from_image(_image)
+
+	_material = StandardMaterial3D.new()
+	_material.albedo_texture = _texture
+	_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+	var vx_count: int = w + 1
+	var vy_count: int = h + 1
+	var verts: PackedVector3Array = PackedVector3Array()
+	var uvs: PackedVector2Array = PackedVector2Array()
+	var indices: PackedInt32Array = PackedInt32Array()
+	verts.resize(vx_count * vy_count)
+	uvs.resize(vx_count * vy_count)
+	indices.resize(w * h * 6)
+
+	for vy: int in range(vy_count):
+		for vx: int in range(vx_count):
+			var idx: int = vy * vx_count + vx
+			var elev: float = maxf(sim_world.terrain.get_corner_height(vx, vy), sim_world.terrain.sea_level) + 0.28
+			verts[idx] = Vector3(float(vx) * ts, elev, float(vy) * ts)
+			uvs[idx] = Vector2(float(vx) / float(w), float(vy) / float(h))
+
+	var p: int = 0
+	for ty: int in range(h):
+		for tx: int in range(w):
+			var v00: int = ty * vx_count + tx
+			var v10: int = v00 + 1
+			var v01: int = v00 + vx_count
+			var v11: int = v01 + 1
+			indices[p] = v00
+			indices[p + 1] = v10
+			indices[p + 2] = v11
+			indices[p + 3] = v00
+			indices[p + 4] = v11
+			indices[p + 5] = v01
+			p += 6
+
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+
+	_mesh_inst = MeshInstance3D.new()
+	_mesh_inst.name = "HeatmapMesh"
+	_mesh_inst.mesh = mesh
+	_mesh_inst.material_override = _material
+	_mesh_inst.visible = false
+	add_child(_mesh_inst)
