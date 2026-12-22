@@ -352,6 +352,42 @@ func get_building_at(tx: int, ty: int) -> Dictionary:
 	return buildings.get(bid, {}) as Dictionary
 
 
+func get_building_inspection(tx: int, ty: int) -> Dictionary:
+	var b: Dictionary = get_building_at(tx, ty)
+	if b.is_empty():
+		return {}
+	var origin: Vector2i = b["origin"] as Vector2i
+	var cat: int = int(b["zone_cat"])
+	var desir: float = desirability_r_layer.get_value(origin.x, origin.y)
+	if cat == Zones.Category.COMMERCIAL:
+		desir = desirability_c_layer.get_value(origin.x, origin.y)
+	elif cat == Zones.Category.INDUSTRIAL:
+		desir = desirability_i_layer.get_value(origin.x, origin.y)
+	var problems: Array[String] = []
+	if bool(b.get("abandoned", false)):
+		problems.append("Abandoned")
+	if not bool(b.get("has_power", true)):
+		problems.append("No Power")
+	if int(b.get("density", 1)) >= 2 and not bool(b.get("has_water", true)):
+		problems.append("No Water")
+	if cat == Zones.Category.RESIDENTIAL and float(b.get("unemployed_ratio", 0.0)) > 0.5:
+		problems.append("No Jobs")
+	return {
+		"id": int(b["id"]),
+		"name": str(b.get("name", "")),
+		"zone_cat": cat,
+		"density": int(b["density"]),
+		"tier": int(b["tier"]),
+		"residents": int(b["residents"]),
+		"jobs": int(b["jobs"]),
+		"desirability": desir,
+		"has_power": bool(b.get("has_power", true)),
+		"has_water": bool(b.get("has_water", true)),
+		"abandoned": bool(b.get("abandoned", false)),
+		"problems": problems,
+	}
+
+
 func _refresh_lots_in_rect(rect: Rect2i) -> void:
 	var removed_bids: Array[int] = lot_subdivider.update_region(rect, zone_layer, road_graph, terrain)
 	for bid: int in removed_bids:
