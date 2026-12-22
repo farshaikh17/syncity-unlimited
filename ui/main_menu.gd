@@ -182,7 +182,17 @@ func _add_version_and_crash_note() -> void:
 
 func _build_new_page() -> void:
 	_body.add_child(UiTheme.label("New City", 28))
-	_gap(6)
+	# On a small or enlarged screen the options scroll, so Start Building and Back stay in view.
+	var page_body: VBoxContainer = _body
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(0, clampf(get_viewport().get_visible_rect().size.y - 230.0, 240.0, 700.0))
+	page_body.add_child(scroll)
+	var inner: VBoxContainer = VBoxContainer.new()
+	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inner.add_theme_constant_override("separation", 8)
+	scroll.add_child(inner)
+	_body = inner
 	_body.add_child(UiTheme.label("City name", 14, UiTheme.MUTED))
 	var name_edit: LineEdit = LineEdit.new()
 	name_edit.text = _city_name
@@ -213,7 +223,7 @@ func _build_new_page() -> void:
 		plot_btn.selected = free_ids.find(new_city_plot)
 	_body.add_child(plot_btn)
 	var picture: TextureRect = TextureRect.new()
-	picture.custom_minimum_size = Vector2(220, 220)
+	picture.custom_minimum_size = Vector2(220, 150)
 	picture.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
@@ -255,6 +265,7 @@ func _build_new_page() -> void:
 	look_btn.tooltip_text = "Indian, American, European, glass, futuristic or one colour"
 	look_btn.item_selected.connect(func(i: int) -> void: new_city_theme = look_ids[i])
 	_body.add_child(look_btn)
+	_body = page_body
 	_gap(6)
 	_big_button("Start Building", func() -> void: new_city_requested.emit(_seed, _map_size, _city_name), true)
 	_big_button("Back", func() -> void: _open("home"))
