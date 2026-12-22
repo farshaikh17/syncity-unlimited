@@ -1,0 +1,18 @@
+class_name RoadExtras
+extends RefCounted
+## What a road tile has beyond its type: the way traffic must flow, whether it is a bridge, tunnel or ramp, and whether it is part of a
+## roundabout. Kept apart from the tile map so old saves load unchanged. Saved with the runtime state.
+
+var one_way: Dictionary = {} # Vector2i tile -> direction index into RoadGraph.DIRS that traffic must follow
+var levels: Dictionary = {} # Vector2i tile -> RoadGraph.LEVEL_*
+var roundabout: Dictionary = {} # Vector2i tile -> true
+
+
+func erase_tile(t: Vector2i) -> void:
+	one_way.erase(t)
+	levels.erase(t)
+	roundabout.erase(t)
+
+
+func is_empty() -> bool:
+	return one_way.is_empty() and levels.is_empty() and roundabout.is_empty()

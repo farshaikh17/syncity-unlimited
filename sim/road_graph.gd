@@ -5,6 +5,17 @@ extends RefCounted
 const DEFAULT_ROADS_PATH: String = "res://data/roads.json"
 const DIRS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
 const MAX_ROAD_SLOPE: float = 4.0
+const LEVEL_GROUND: int = 0
+const LEVEL_BRIDGE: int = 1
+const LEVEL_TUNNEL: int = 2
+## A ramp joins the ground to a bridge, a tunnel, or a highway to the streets beside it.
+const LEVEL_RAMP: int = 3
+const LEVEL_COST: Array[float] = [1.0, 4.0, 6.0, 3.0]
+const RAMP_COST: int = 400
+const ROUNDABOUT_KPH: float = 30.0
+## Minutes lost at a junction with nobody waiting, and how much a full junction adds on top.
+const JUNCTION_BASE_MIN: float = 0.06
+const JUNCTION_QUEUE_MIN: float = 0.5
 
 var width: int
 var height: int
@@ -17,6 +28,7 @@ var edges: Array[Dictionary] = []
 var adjacency: Dictionary = {} # Vector2i -> Array[int] edge indices
 var _tile_to_edge: Dictionary = {} # Vector2i -> int edge_id (for non-node tiles)
 var _cached_upkeep: int = 0
+var extras: RoadExtras = RoadExtras.new()
 
 
 func _init(p_width: int = 256, p_height: int = 256, p_tile_size: float = 8.0, roads_path: String = DEFAULT_ROADS_PATH) -> void:
@@ -52,22 +64,57 @@ func get_road_def(road_type: String) -> Dictionary:
 func get_neighbor_mask(tile: Vector2i) -> int:
 	var mask: int = 0
 	for i: int in range(DIRS.size()):
-		if road_tiles.has(tile + DIRS[i]):
+		if road_tiles.has(tile + DIRS[i]) and connects(tile, tile + DIRS[i]):
 			mask |= (1 << i)
 	return mask
 
 
-func validate_road_line(tiles: Array[Vector2i], road_type: String, terrain: TerrainMap = null) -> String:
+func get_level(tile: Vector2i) -> int:
+	return int(extras.levels.get(tile, LEVEL_GROUND))
+
+
+func is_roundabout(tile: Vector2i) -> bool:
+	return extras.roundabout.has(tile)
+
+
+## Direction traffic must follow on this tile, or -1 when it runs both ways.
+func get_one_way(tile: Vector2i) -> int:
+	return int(extras.one_way.get(tile, -1))
+
+
+## Whether traffic can pass between two touching road tiles. Bridges and tunnels only open at their ramps, and a highway only joins
+## the streets beside it at a ramp.
+func connects(a: Vector2i, b: Vector2i) -> bool:
+	var la: int = get_level(a)
+	var lb: int = get_level(b)
+	if la == LEVEL_RAMP or lb == LEVEL_RAMP:
+		return true
+	if la != lb:
+		return false
+	return (str(road_tiles.get(a, "")) == "highway") == (str(road_tiles.get(b, "")) == "highway")
+
+
+func validate_road_line(tiles: Array[Vector2i], road_type: String, terrain: TerrainMap = null, level: int = LEVEL_GROUND) -> String:
 	if tiles.is_empty() or not road_defs.has(road_type):
 		return "invalid"
+	var raised: bool = level == LEVEL_BRIDGE or level == LEVEL_TUNNEL
+	if raised and tiles.size() < 3:
+		return "short"
 	for i: int in range(tiles.size()):
 		var t: Vector2i = tiles[i]
+		var is_end: bool = i == 0 or i == tiles.size() - 1
+		if raised and not is_end:
+			if road_tiles.has(t):
+				return "occupied"
+			if level == LEVEL_TUNNEL and terrain != null and terrain.is_water_tile(t.x, t.y):
+				return "water"
+			continue
 		if terrain != null:
 			if terrain.is_water_tile(t.x, t.y):
 				return "water"
-			if _tile_slope(t, terrain) > MAX_ROAD_SLOPE:
+			if _tile_slope(t, terrain) > MAX_ROAD_SLOPE and not raised:
 				return "slope"
-			if i > 0:
+			if i > 0 and not raised:
 				var h_prev: float = terrain.get_tile_height(tiles[i - 1].x, tiles[i - 1].y)
 				var h_cur: float = terrain.get_tile_height(t.x, t.y)
 				if absf(h_cur - h_prev) > MAX_ROAD_SLOPE:
@@ -85,41 +132,87 @@ func _tile_slope(t: Vector2i, terrain: TerrainMap) -> float:
 	return hi - lo
 
 
-func estimate_cost(tiles: Array[Vector2i], road_type: String, terrain: TerrainMap = null) -> int:
+func estimate_cost(tiles: Array[Vector2i], road_type: String, terrain: TerrainMap = null, level: int = LEVEL_GROUND) -> int:
 	var def: Dictionary = get_road_def(road_type)
 	if def.is_empty():
 		return -1
-	if not validate_road_line(tiles, road_type, terrain).is_empty():
+	if not validate_road_line(tiles, road_type, terrain, level).is_empty():
 		return -1
 	var unit_cost: int = int(def.get("cost", 10))
-	var total: int = 0
-	for t: Vector2i in tiles:
-		if get_road_type(t) != road_type:
-			total += unit_cost
-	return total
+	var total: float = 0.0
+	for i: int in range(tiles.size()):
+		var t: Vector2i = tiles[i]
+		var tile_level: int = _level_of_index(level, i, tiles.size())
+		if get_road_type(t) != road_type or get_level(t) != tile_level:
+			total += float(unit_cost) * LEVEL_COST[tile_level]
+	return roundi(total)
+
+
+func _level_of_index(level: int, i: int, count: int) -> int:
+	if level != LEVEL_BRIDGE and level != LEVEL_TUNNEL:
+		return level
+	return LEVEL_RAMP if (i == 0 or i == count - 1) else level
 
 
 func place_road_line(start: Vector2i, end: Vector2i, road_type: String, terrain: TerrainMap = null) -> Dictionary:
-	var bounds: Rect2i = Rect2i(0, 0, width, height)
-	var line: Array[Vector2i] = TilePicking.axis_line_to_tiles(start, end, bounds)
-	var reason: String = validate_road_line(line, road_type, terrain)
+	var line: Array[Vector2i] = TilePicking.axis_line_to_tiles(start, end, Rect2i(0, 0, width, height))
+	return place_tiles(line, road_type, terrain)
+
+
+## Lays a chain of tiles in the order given. Options: "one_way" (traffic follows the order), "level" (LEVEL_BRIDGE or LEVEL_TUNNEL),
+## "roundabout" (the chain is a closed ring that turns one way).
+func place_tiles(line: Array[Vector2i], road_type: String, terrain: TerrainMap = null, opts: Dictionary = {}) -> Dictionary:
+	var level: int = int(opts.get("level", LEVEL_GROUND))
+	var one_way_on: bool = bool(opts.get("one_way", false)) or bool(opts.get("roundabout", false))
+	var ring: bool = bool(opts.get("roundabout", false))
+	var reason: String = validate_road_line(line, road_type, terrain, level)
 	if not reason.is_empty():
 		return {"changed": [], "cost": 0, "valid": false, "reason": reason}
-	var cost: int = estimate_cost(line, road_type, terrain)
+	var cost: int = estimate_cost(line, road_type, terrain, level)
 	if cost < 0:
 		return {"changed": [], "cost": 0, "valid": false, "reason": "invalid"}
 
 	var def: Dictionary = get_road_def(road_type)
 	var type_id: int = int(def.get("id", 1))
 	var changed: Array[Vector2i] = []
-	for t: Vector2i in line:
-		if get_road_type(t) != road_type:
+	for i: int in range(line.size()):
+		var t: Vector2i = line[i]
+		var tile_level: int = _level_of_index(level, i, line.size())
+		var touched: bool = false
+		if get_road_type(t) != road_type or get_level(t) != tile_level:
 			road_tiles[t] = road_type
 			tile_layer.set_value(t.x, t.y, float(type_id))
+			touched = true
+		if tile_level != LEVEL_GROUND:
+			if get_level(t) != tile_level:
+				extras.levels[t] = tile_level
+		elif extras.levels.has(t):
+			extras.levels.erase(t)
+		if one_way_on:
+			var nxt: Vector2i = line[(i + 1) % line.size()] if ring else (line[i + 1] if i + 1 < line.size() else t + (t - line[maxi(0, i - 1)]))
+			var d: int = DIRS.find(nxt - t)
+			if d >= 0 and int(extras.one_way.get(t, -1)) != d:
+				extras.one_way[t] = d
+				touched = true
+		elif extras.one_way.has(t) and bool(opts.get("two_way", true)):
+			extras.one_way.erase(t)
+			touched = true
+		if ring:
+			extras.roundabout[t] = true
+		if touched:
 			changed.append(t)
 	if not changed.is_empty():
 		rebuild_graph()
 	return {"changed": changed, "cost": cost, "valid": true, "reason": ""}
+
+
+## Turns a highway or bridge tile into a ramp, so traffic can join the streets beside it.
+func place_ramp(tile: Vector2i) -> bool:
+	if not road_tiles.has(tile) or get_level(tile) == LEVEL_RAMP:
+		return false
+	extras.levels[tile] = LEVEL_RAMP
+	rebuild_graph()
+	return true
 
 
 func remove_rect(rect: Rect2i) -> Array[Vector2i]:
@@ -132,6 +225,7 @@ func remove_rect(rect: Rect2i) -> Array[Vector2i]:
 			var t: Vector2i = Vector2i(x, y)
 			if road_tiles.has(t):
 				road_tiles.erase(t)
+				extras.erase_tile(t)
 				tile_layer.set_value(x, y, 0.0)
 				removed.append(t)
 	if not removed.is_empty():
@@ -166,7 +260,7 @@ func rebuild_graph() -> void:
 	_cached_upkeep = 0
 	for t_v: Variant in road_tiles.keys():
 		var r_t: String = str(road_tiles[t_v])
-		_cached_upkeep += int(get_road_def(r_t).get("upkeep", 1))
+		_cached_upkeep += roundi(float(get_road_def(r_t).get("upkeep", 1)) * (LEVEL_COST[get_level(t_v as Vector2i)] if not extras.levels.is_empty() else 1.0))
 
 	var sorted_tiles: Array[Vector2i] = []
 	for t: Vector2i in road_tiles.keys():
@@ -180,9 +274,7 @@ func rebuild_graph() -> void:
 		var nbrs: Array[Vector2i] = _neighbors(t)
 		var is_node: bool = nbrs.size() != 2
 		if not is_node:
-			var r_type: String = str(road_tiles[t])
-			if str(road_tiles[nbrs[0]]) != r_type or str(road_tiles[nbrs[1]]) != r_type:
-				is_node = true
+			is_node = not _same_kind(t, nbrs[0]) or not _same_kind(t, nbrs[1])
 		if is_node:
 			nodes[t] = next_node_id
 			adjacency[t] = []
@@ -204,6 +296,45 @@ func rebuild_graph() -> void:
 			adjacency[t] = []
 			next_node_id += 1
 			_trace_edge(t, nbrs[0], visited_half, visited_tiles)
+	for edge: Dictionary in edges:
+		var j: float = 0.0
+		if (adjacency.get(edge["from"], []) as Array).size() >= 3:
+			j += 0.5
+		if (adjacency.get(edge["to"], []) as Array).size() >= 3:
+			j += 0.5
+		edge["junction"] = j * (0.5 if bool(edge.get("roundabout", false)) else 1.0)
+
+
+func _same_kind(a: Vector2i, b: Vector2i) -> bool:
+	return str(road_tiles[a]) == str(road_tiles[b]) and get_level(a) == get_level(b) \
+		and extras.one_way.has(a) == extras.one_way.has(b) and extras.roundabout.has(a) == extras.roundabout.has(b)
+
+
+## +1 when traffic may only go from the edge's first tile to its last, -1 for the other way, 0 for both ways.
+func _edge_flow(path: Array[Vector2i]) -> int:
+	if extras.one_way.is_empty():
+		return 0
+	var score: int = 0
+	for i: int in range(path.size()):
+		var d: int = int(extras.one_way.get(path[i], -1))
+		if d < 0:
+			continue
+		var dir: Vector2i = DIRS[d]
+		if i + 1 < path.size() and path[i + 1] - path[i] == dir:
+			score += 1
+		elif i > 0 and path[i - 1] - path[i] == dir:
+			score -= 1
+	return signi(score)
+
+
+## Whether a vehicle standing at the node `from_node` may drive onto this edge.
+func edge_enterable(edge: Dictionary, from_node: Vector2i) -> bool:
+	var flow: int = int(edge.get("flow", 0))
+	if flow == 0:
+		return true
+	if (edge["from"] as Vector2i) == (edge["to"] as Vector2i):
+		return true
+	return from_node == ((edge["from"] as Vector2i) if flow > 0 else (edge["to"] as Vector2i))
 
 
 func _half_key(a: Vector2i, b: Vector2i) -> String:
@@ -242,8 +373,11 @@ func _trace_edge(start_node: Vector2i, first_step: Vector2i, visited_half: Dicti
 		"tiles": path,
 		"road_type": r_type,
 		"length_m": float(maxi(1, path.size() - 1)) * tile_size,
-		"speed_kph": float(def.get("speed_kph", 30.0)),
+		"speed_kph": minf(float(def.get("speed_kph", 30.0)), ROUNDABOUT_KPH) if is_roundabout(first_step) else float(def.get("speed_kph", 30.0)),
 		"capacity": float(def.get("capacity", 400.0)),
+		"flow": _edge_flow(path),
+		"level": get_level(first_step) if path.size() > 2 else get_level(start_node),
+		"roundabout": is_roundabout(first_step),
 	}
 	edges.append(edge)
 	(adjacency[start_node] as Array).append(edge_id)
@@ -257,7 +391,7 @@ func _neighbors(tile: Vector2i) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for d: Vector2i in DIRS:
 		var nb: Vector2i = tile + d
-		if road_tiles.has(nb):
+		if road_tiles.has(nb) and connects(tile, nb):
 			out.append(nb)
 	return out
 
@@ -295,7 +429,7 @@ func find_shortest_path(start_tile: Vector2i, end_tile: Vector2i, edge_volumes: 
 	var prev_edge: Dictionary = {}
 	var open: Array[Vector2i] = []
 
-	var start_anchors: Array[Dictionary] = _tile_anchors(s_road, edge_volumes)
+	var start_anchors: Array[Dictionary] = _tile_anchors(s_road, edge_volumes, true)
 	for anc: Dictionary in start_anchors:
 		var n_pos: Vector2i = anc["node"] as Vector2i
 		var cost_m: float = float(anc["minutes"])
@@ -320,6 +454,8 @@ func find_shortest_path(start_tile: Vector2i, end_tile: Vector2i, edge_volumes: 
 		for eid_v: Variant in adj_edges:
 			var eid: int = int(eid_v)
 			var edge: Dictionary = edges[eid]
+			if not edge_enterable(edge, u):
+				continue
 			var v: Vector2i = edge["to"] as Vector2i if (edge["from"] as Vector2i) == u else (edge["from"] as Vector2i)
 			var w: float = _edge_minutes(edge, float(edge_volumes.get(eid, 0.0)))
 			var nd: float = best_d + w
@@ -330,7 +466,8 @@ func find_shortest_path(start_tile: Vector2i, end_tile: Vector2i, edge_volumes: 
 				open.append(v)
 
 	# Handle same-edge direct route without crossing a node.
-	if _tile_to_edge.has(s_road) and _tile_to_edge.has(e_road) and int(_tile_to_edge[s_road]) == int(_tile_to_edge[e_road]):
+	if _tile_to_edge.has(s_road) and _tile_to_edge.has(e_road) and int(_tile_to_edge[s_road]) == int(_tile_to_edge[e_road]) \
+			and _direction_ok(edges[int(_tile_to_edge[s_road])], edges[int(_tile_to_edge[s_road])]["tiles"].find(s_road), edges[int(_tile_to_edge[s_road])]["tiles"].find(e_road)):
 		var same_eid: int = int(_tile_to_edge[s_road])
 		var edge: Dictionary = edges[same_eid]
 		var path_tiles: Array[Vector2i] = edge["tiles"] as Array[Vector2i]
@@ -343,7 +480,7 @@ func find_shortest_path(start_tile: Vector2i, end_tile: Vector2i, edge_volumes: 
 	var best_end_cost: float = INF
 	var best_end_node: Vector2i = Vector2i(-1, -1)
 	var best_end_eid: int = -1
-	for anc: Dictionary in _tile_anchors(e_road, edge_volumes):
+	for anc: Dictionary in _tile_anchors(e_road, edge_volumes, false):
 		var n_pos: Vector2i = anc["node"] as Vector2i
 		if dist.has(n_pos):
 			var total_m: float = float(dist[n_pos]) + float(anc["minutes"])
@@ -371,7 +508,13 @@ func find_shortest_path(start_tile: Vector2i, end_tile: Vector2i, edge_volumes: 
 	return {"reachable": true, "minutes": best_end_cost, "edge_ids": edge_ids, "tiles": _reconstruct_tiles(s_road, e_road, edge_ids)}
 
 
-func _tile_anchors(tile: Vector2i, edge_volumes: Dictionary) -> Array[Dictionary]:
+## Whether moving from tile index a to tile index b along an edge goes with the flow of a one-way street.
+func _direction_ok(edge: Dictionary, a: int, b: int) -> bool:
+	var flow: int = int(edge.get("flow", 0))
+	return flow == 0 or (flow > 0 and b >= a) or (flow < 0 and b <= a)
+
+
+func _tile_anchors(tile: Vector2i, edge_volumes: Dictionary, leaving: bool = true) -> Array[Dictionary]:
 	if nodes.has(tile):
 		return [{"node": tile, "minutes": 0.0, "edge_id": -1}]
 	if not _tile_to_edge.has(tile):
@@ -382,10 +525,14 @@ func _tile_anchors(tile: Vector2i, edge_volumes: Dictionary) -> Array[Dictionary
 	var idx: int = path_tiles.find(tile)
 	var total_steps: float = float(maxi(1, path_tiles.size() - 1))
 	var full_min: float = _edge_minutes(edge, float(edge_volumes.get(eid, 0.0)))
-	return [
-		{"node": edge["from"], "minutes": full_min * (float(idx) / total_steps), "edge_id": eid},
-		{"node": edge["to"], "minutes": full_min * (float(path_tiles.size() - 1 - idx) / total_steps), "edge_id": eid},
-	]
+	var out: Array[Dictionary] = []
+	var flow: int = int(edge.get("flow", 0))
+	# Leaving a one-way street's tile only goes on to the end it flows towards; arriving only comes from the end it flows from.
+	if flow == 0 or (flow < 0) == leaving:
+		out.append({"node": edge["from"], "minutes": full_min * (float(idx) / total_steps), "edge_id": eid})
+	if flow == 0 or (flow > 0) == leaving:
+		out.append({"node": edge["to"], "minutes": full_min * (float(path_tiles.size() - 1 - idx) / total_steps), "edge_id": eid})
+	return out
 
 
 func _edge_minutes(edge: Dictionary, volume: float) -> float:
@@ -393,7 +540,12 @@ func _edge_minutes(edge: Dictionary, volume: float) -> float:
 	var speed_kph: float = maxf(5.0, float(edge["speed_kph"]))
 	var cap: float = maxf(1.0, float(edge["capacity"]))
 	var ratio: float = volume / cap
-	return (length_km / speed_kph) * 60.0 * (1.0 + 0.15 * pow(ratio, 4.0))
+	var drive: float = (length_km / speed_kph) * 60.0 * (1.0 + 0.15 * pow(ratio, 4.0))
+	var junction: float = float(edge.get("junction", 0.0))
+	if junction > 0.0:
+		var r: float = minf(ratio, 2.0)
+		drive += junction * (JUNCTION_BASE_MIN + JUNCTION_QUEUE_MIN * r * r)
+	return drive
 
 
 func _slice_edge_tiles(path_tiles: Array[Vector2i], idx_a: int, idx_b: int) -> Array[Vector2i]:
