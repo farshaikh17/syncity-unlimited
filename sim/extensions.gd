@@ -1,0 +1,177 @@
+class_name Extensions
+extends RefCounted
+## Wings, bays and halls that are added to a public building: each stands on a free tile right beside it and makes it reach
+## further, hold more or run cleaner. A building remembers them as "extensions": [{"id", "tile"}] and "extra": {field: amount}.
+
+const DEFAULT_PATH: String = "res://data/extensions.json"
+
+static var _defs: Dictionary = {}
+
+
+static func defs() -> Dictionary:
+	if _defs.is_empty():
+		var file: FileAccess = FileAccess.open(DEFAULT_PATH, FileAccess.READ)
+		if file != null:
+			for d_v: Variant in JSON.parse_string(file.get_as_text()) as Array:
+				_defs[str((d_v as Dictionary)["id"])] = d_v
+	return _defs
+
+
+## The public building on this tile, or an empty dictionary.
+static func building_at(world: SimWorld, tile: Vector2i) -> Dictionary:
+	if tile.x < 0 or tile.y < 0 or tile.x >= world.width or tile.y >= world.height:
+		return {}
+	var i: int = tile.y * world.width + tile.x
+	if world.services.tile_to_service[i] >= 0:
+		return world.services.service_buildings[world.services.tile_to_service[i]] as Dictionary
+	if world.utilities.tile_to_utility[i] >= 0:
+		return world.utilities.utility_buildings[world.utilities.tile_to_utility[i]] as Dictionary
+	return {}
+
+
+static func is_utility(world: SimWorld, tile: Vector2i) -> bool:
+	return world.utilities.tile_to_utility[tile.y * world.width + tile.x] >= 0
+
+
+static func options_for(def_id: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for d_v: Variant in defs().values():
+		if ((d_v as Dictionary)["for"] as Array).has(def_id):
+			out.append(d_v as Dictionary)
+	return out
+
+
+static func count(b: Dictionary, id: String) -> int:
+	var n: int = 0
+	for e_v: Variant in (b.get("extensions", []) as Array):
+		n += 1 if str((e_v as Dictionary)["id"]) == id else 0
+	return n
+
+
+static func extra(b: Dictionary, field: String) -> float:
+	return float((b.get("extra", {}) as Dictionary).get(field, 0.0))
+
+
+## Why this extension can't be added now; empty when it can.
+static func problem(world: SimWorld, tile: Vector2i, id: String) -> String:
+	var b: Dictionary = building_at(world, tile)
+	if b.is_empty() or not defs().has(id):
+		return "There is nothing to extend here"
+	var def: Dictionary = defs()[id] as Dictionary
+	if not (def["for"] as Array).has(str(b["def_id"])):
+		return "%s doesn't fit this building" % str(def["name"])
+	if count(b, id) >= int(def["max"]):
+		return "This building has all the space for that it can use"
+	if world.funds < int(def["cost"]):
+		return "Not enough funds (need $%d, have $%d)" % [int(def["cost"]), world.funds]
+	if find_spot(world, b).x < 0:
+		return "No free tile next to it. Clear one first"
+	return ""
+
+
+## A free tile that touches the building or one of its extensions; the back is used before the street side.
+static func find_spot(world: SimWorld, b: Dictionary) -> Vector2i:
+	var origin: Vector2i = b["origin"] as Vector2i
+	var area: Rect2i = Rect2i(origin, b["size"] as Vector2i)
+	var best: Vector2i = Vector2i(-1, -1)
+	var best_score: int = -1
+	var ring: Rect2i = area.grow(1)
+	for y: int in range(ring.position.y, ring.end.y):
+		for x: int in range(ring.position.x, ring.end.x):
+			var t: Vector2i = Vector2i(x, y)
+			var corner: bool = (x < area.position.x or x >= area.end.x) and (y < area.position.y or y >= area.end.y)
+			if area.has_point(t) or corner or not _is_free(world, t):
+				continue
+			var score: int = 1
+			for d: Vector2i in RoadGraph.DIRS:
+				score += 0 if world.road_graph.has_road(t + d) else 1
+			# An empty zoned plot is a promise to someone; use open land first.
+			score += 4 if int(world.zone_layer.get_value(x, y)) == Zones.Type.NONE else 0
+			if score > best_score:
+				best_score = score
+				best = t
+	return best
+
+
+static func _is_free(world: SimWorld, t: Vector2i) -> bool:
+	if t.x < 0 or t.y < 0 or t.x >= world.width or t.y >= world.height:
+		return false
+	var i: int = t.y * world.width + t.x
+	if world.terrain.is_water_tile(t.x, t.y) or world.road_graph.has_road(t):
+		return false
+	return world.tile_to_building[i] < 0 and world.utilities.tile_to_utility[i] < 0 and world.services.tile_to_service[i] < 0
+
+
+## Builds it and pays for it. Returns the reason when it isn't possible.
+static func build(world: SimWorld, tile: Vector2i, id: String) -> String:
+	var why: String = problem(world, tile, id)
+	if not why.is_empty():
+		return why
+	var b: Dictionary = building_at(world, tile)
+	var def: Dictionary = defs()[id] as Dictionary
+	var spot: Vector2i = find_spot(world, b)
+	var utility: bool = is_utility(world, tile)
+	world.funds -= int(def["cost"])
+	var list: Array = b.get("extensions", []) as Array
+	var changes: Dictionary = _changes(def, _base_def(world, b))
+	list.append({"id": id, "tile": spot, "changes": changes})
+	b["extensions"] = list
+	var i: int = spot.y * world.width + spot.x
+	if utility:
+		world.utilities.tile_to_utility[i] = int(b["id"])
+	else:
+		world.services.tile_to_service[i] = int(b["id"])
+	if int(world.zone_layer.get_value(spot.x, spot.y)) != Zones.Type.NONE:
+		world.zone_layer.set_value(spot.x, spot.y, float(Zones.Type.NONE))
+		world.clear_lots_in(Rect2i(spot, Vector2i.ONE))
+	_apply(b, changes, 1.0)
+	return ""
+
+
+static func _base_def(world: SimWorld, b: Dictionary) -> Dictionary:
+	var id: String = str(b["def_id"])
+	return world.services.get_def(id) if world.services.has_def(id) else world.utilities.get_def(id)
+
+
+## What this extension changes on this building, in plain amounts.
+static func _changes(def: Dictionary, base: Dictionary) -> Dictionary:
+	var out: Dictionary = (def["add"] as Dictionary).duplicate()
+	out["upkeep"] = float(def["upkeep"])
+	for key: Variant in (def["share"] as Dictionary).keys():
+		out[key] = float(out.get(key, 0.0)) + float((def["share"] as Dictionary)[key]) * float(base.get(key, 0.0))
+	return out
+
+
+static func _apply(b: Dictionary, changes: Dictionary, sign_f: float) -> void:
+	for key_v: Variant in changes.keys():
+		var key: String = str(key_v)
+		var amount: float = float(changes[key_v]) * sign_f
+		# These are read straight from the building; everything else is asked for through extra().
+		if key == "capacity" or key == "radius_tiles" or key == "upkeep":
+			b[key] = int(b.get(key, 0)) + roundi(amount)
+		elif key == "pollution":
+			b[key] = maxf(0.0, float(b.get(key, 0.0)) + amount)
+		else:
+			var more: Dictionary = b.get("extra", {}) as Dictionary
+			more[key] = float(more.get(key, 0.0)) + amount
+			b["extra"] = more
+
+
+## Takes down the extension on this tile. False when the tile belongs to the building itself.
+static func remove_at(b: Dictionary, tile: Vector2i, tile_ids: PackedInt32Array, width: int) -> bool:
+	var list: Array = b.get("extensions", []) as Array
+	for k: int in range(list.size()):
+		var e: Dictionary = list[k] as Dictionary
+		if (e["tile"] as Vector2i) == tile:
+			_apply(b, e["changes"] as Dictionary, -1.0)
+			list.remove_at(k)
+			tile_ids[tile.y * width + tile.x] = -1
+			return true
+	return false
+
+
+static func release_tiles(b: Dictionary, tile_ids: PackedInt32Array, width: int) -> void:
+	for e_v: Variant in (b.get("extensions", []) as Array):
+		var t: Vector2i = (e_v as Dictionary)["tile"] as Vector2i
+		if tile_ids[t.y * width + t.x] == int(b["id"]):
+			tile_ids[t.y * width + t.x] = -1

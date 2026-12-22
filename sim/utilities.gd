@@ -133,7 +133,8 @@ func remove_rect(rect: Rect2i) -> bool:
 				changed = true
 			var uid: int = tile_to_utility[y * width + x]
 			if uid >= 0:
-				_erase_utility(uid)
+				if not Extensions.remove_at(utility_buildings[uid] as Dictionary, Vector2i(x, y), tile_to_utility, width):
+					_erase_utility(uid)
 				changed = true
 	return changed
 
@@ -195,7 +196,8 @@ func upkeep_for(department: String) -> int:
 func sum_field(field: String) -> float:
 	var total: float = 0.0
 	for u_v: Variant in utility_buildings.values():
-		total += float(get_def(str((u_v as Dictionary)["def_id"])).get(field, 0.0))
+		var u: Dictionary = u_v as Dictionary
+		total += float(get_def(str(u["def_id"])).get(field, 0.0)) + Extensions.extra(u, field)
 	return total
 
 
@@ -384,4 +386,5 @@ func _erase_utility(uid: int) -> void:
 		for x: int in range(origin.x, origin.x + sz.x):
 			if tile_to_utility[y * width + x] == uid:
 				tile_to_utility[y * width + x] = -1
+	Extensions.release_tiles(u, tile_to_utility, width)
 	utility_buildings.erase(uid)

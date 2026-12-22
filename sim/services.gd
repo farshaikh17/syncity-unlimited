@@ -127,7 +127,9 @@ func remove_rect(rect: Rect2i) -> bool:
 		for x: int in range(clipped.position.x, clipped.end.x):
 			var sid: int = tile_to_service[y * width + x]
 			if sid >= 0:
-				_erase_service(sid)
+				# Pulling down an extension leaves the building itself standing.
+				if not Extensions.remove_at(service_buildings[sid] as Dictionary, Vector2i(x, y), tile_to_service, width):
+					_erase_service(sid)
 				changed = true
 	if changed:
 		dirty = true
@@ -152,7 +154,8 @@ func upkeep_for(category: String) -> int:
 func sum_bonus(field: String) -> float:
 	var total: float = 0.0
 	for s_v: Variant in service_buildings.values():
-		total += float(get_def(str((s_v as Dictionary)["def_id"])).get(field, 0.0))
+		var s: Dictionary = s_v as Dictionary
+		total += float(get_def(str(s["def_id"])).get(field, 0.0)) + Extensions.extra(s, field)
 	return total
 
 
@@ -650,4 +653,5 @@ func _erase_service(sid: int) -> void:
 		for x: int in range(origin.x, origin.x + sz.x):
 			if tile_to_service[y * width + x] == sid:
 				tile_to_service[y * width + x] = -1
+	Extensions.release_tiles(s, tile_to_service, width)
 	service_buildings.erase(sid)

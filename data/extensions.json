@@ -1,0 +1,17 @@
+[
+  {"id": "class_wing", "name": "Classroom Wing", "for": ["elementary_school", "high_school", "college", "university"], "cost": 900, "upkeep": 45, "share": {"capacity": 0.3, "high_places": 0.35, "college_places": 0.35}, "add": {}, "max": 3, "text": "More pupils fit in"},
+  {"id": "science_lab", "name": "Science Lab", "for": ["high_school", "college", "university", "library"], "cost": 1600, "upkeep": 70, "share": {}, "add": {"education_bonus": 1.5}, "max": 1, "text": "The whole city learns more"},
+  {"id": "school_bus", "name": "School Bus Stop", "for": ["elementary_school", "high_school"], "cost": 600, "upkeep": 40, "share": {}, "add": {"radius_tiles": 6}, "max": 1, "text": "Reaches 6 tiles further"},
+  {"id": "ward", "name": "Extra Ward", "for": ["health_clinic", "hospital"], "cost": 1500, "upkeep": 75, "share": {"capacity": 0.35, "hospital_places": 0.3}, "add": {}, "max": 3, "text": "More beds"},
+  {"id": "ambulance_bay", "name": "Ambulance Bay", "for": ["health_clinic", "hospital"], "cost": 900, "upkeep": 55, "share": {}, "add": {"radius_tiles": 6}, "max": 1, "text": "Reaches 6 tiles further"},
+  {"id": "helipad", "name": "Helipad", "for": ["hospital", "police_hq", "fire_hq"], "cost": 4000, "upkeep": 160, "share": {}, "add": {"radius_tiles": 16}, "max": 1, "text": "Reaches 16 tiles further"},
+  {"id": "cells", "name": "Cell Block", "for": ["police_station", "police_hq"], "cost": 1200, "upkeep": 60, "share": {"capacity": 0.4}, "add": {}, "max": 2, "text": "Can look after more people"},
+  {"id": "patrol_garage", "name": "Patrol Garage", "for": ["police_station", "police_hq"], "cost": 900, "upkeep": 50, "share": {}, "add": {"radius_tiles": 6}, "max": 1, "text": "Reaches 6 tiles further"},
+  {"id": "engine_bay", "name": "Second Engine Bay", "for": ["fire_station", "fire_hq"], "cost": 1100, "upkeep": 60, "share": {"capacity": 0.4}, "add": {"radius_tiles": 4}, "max": 2, "text": "More engines, 4 tiles further"},
+  {"id": "drill_tower", "name": "Training Tower", "for": ["fire_station", "fire_hq"], "cost": 1300, "upkeep": 45, "share": {"capacity": 0.3}, "add": {}, "max": 1, "text": "Crews put fires out faster"},
+  {"id": "turbine_hall", "name": "Extra Turbine", "for": ["coal_plant", "gas_plant", "oil_plant", "waste_plant", "nuclear_plant"], "cost": 2600, "upkeep": 90, "share": {"capacity": 0.3, "pollution": 0.2}, "add": {}, "max": 2, "text": "30% more power, a little more smoke"},
+  {"id": "smoke_filter", "name": "Smoke Filter", "for": ["coal_plant", "oil_plant", "gas_plant", "waste_plant"], "cost": 2200, "upkeep": 80, "share": {"pollution": -0.4}, "add": {}, "max": 1, "text": "40% less smoke"},
+  {"id": "battery", "name": "Battery Hall", "for": ["solar_farm", "wind_turbine"], "cost": 1800, "upkeep": 35, "share": {"capacity": 0.25}, "add": {}, "max": 2, "text": "Saves power for windless nights"},
+  {"id": "pump_house", "name": "Extra Pump House", "for": ["water_pump", "water_works", "water_tower"], "cost": 900, "upkeep": 35, "share": {"capacity": 0.35}, "add": {}, "max": 2, "text": "35% more water"},
+  {"id": "compactor", "name": "Rubbish Compactor", "for": ["landfill", "recycling_center"], "cost": 1500, "upkeep": 60, "share": {"garbage": 0.35}, "add": {}, "max": 2, "text": "Takes 35% more rubbish"}
+]

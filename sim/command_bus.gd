@@ -2,7 +2,7 @@ class_name CommandBus
 extends RefCounted
 ## Central dispatcher for player commands so mutations are deterministic, recorded, and testable.
 
-enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT }
+enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE }
 
 signal command_dispatched(command: Dictionary)
 
@@ -49,6 +49,16 @@ func bulldoze(rect: Rect2i) -> bool:
 
 func place_service(tile: Vector2i, service_id: String) -> bool:
 	return dispatch(CommandType.PLACE_SERVICE, {"tile": tile, "service_id": service_id})
+
+
+## Adds an extension to the public building that stands on this tile.
+func extend(tile: Vector2i, extension_id: String) -> bool:
+	return dispatch(CommandType.EXTEND, {"tile": tile, "id": extension_id})
+
+
+## Pays to promote one thing the city is known for; an empty name stops it.
+func promote(track: String) -> bool:
+	return dispatch(CommandType.PROMOTE, {"track": track})
 
 
 func set_tax_rate(zone_cat: int, tier: int, pct: float) -> bool:

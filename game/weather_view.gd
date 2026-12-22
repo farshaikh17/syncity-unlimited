@@ -20,6 +20,7 @@ var _flash: ColorRect
 var _wet: float = 0.0
 var _snow_cover: float = 0.0
 var _autumn: float = 0.0
+var _bare: float = 0.0
 var _overcast: float = 0.0
 var _fog: float = 1.0
 var _next_flash: float = 4.0
@@ -115,8 +116,9 @@ func _process(delta: float) -> void:
 	_snow_cover = lerpf(_snow_cover, w.snow_cover if enabled else 0.0, k)
 	var day: int = (world.tick_count - 1) % world.ticks_per_month + 1
 	_autumn = lerpf(_autumn, WeatherSystem.autumn_amount(world.month_count, day) if enabled else 0.0, k)
+	_bare = lerpf(_bare, WeatherSystem.bare_amount(world.month_count, day) if enabled else 0.0, k)
 	_push_globals()
-	var want_over: float = clampf(w.fog_amount() * 0.8, 0.0, 1.0) if enabled else 0.0
+	var want_over: float = clampf(maxf(w.fog_amount() * 0.8, 0.35 if w.state == WeatherSystem.State.CLOUDY else 0.0), 0.0, 1.0) if enabled else 0.0
 	var want_fog: float = 1.0 + (w.fog_amount() * 5.5 if enabled else 0.0)
 	_overcast = lerpf(_overcast, want_over, k * 0.5)
 	_fog = lerpf(_fog, want_fog, k * 0.5)
@@ -132,6 +134,7 @@ func _push_globals() -> void:
 	RenderingServer.global_shader_parameter_set("weather_wet", _wet)
 	RenderingServer.global_shader_parameter_set("weather_snow", _snow_cover)
 	RenderingServer.global_shader_parameter_set("season_autumn", _autumn)
+	RenderingServer.global_shader_parameter_set("season_bare", _bare)
 
 
 func _update_particles(w: WeatherSystem) -> void:

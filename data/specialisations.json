@@ -1,0 +1,18 @@
+{
+  "promote_cost": 600,
+  "promote_boost": 1.3,
+  "prices": {"visitor": 1.1, "food": 9.0, "crops": 3.0, "chips": 24.0, "goods": 5.0, "student": 1.6},
+  "crops_per_job": 0.9,
+  "goods_per_job": 0.35,
+  "goods_kept": 0.5,
+  "chips_per_job": 0.3,
+  "food_per_person": 0.03,
+  "visitors_per_attraction": 14,
+  "tracks": [
+    {"id": "tourism", "name": "Tourism", "unit": "visitors a month", "levels": [150, 700, 2200], "pull": {"shops": 0.12}, "buildings": ["visitor_centre", "statue", "museum", "opera_house", "theme_park", "stadium", "observation_tower"], "text": "Visitors spend money in the city. They want sights, clean air, safe streets and easy ways in."},
+    {"id": "food", "name": "Farming and food", "unit": "crates of food a month", "levels": [40, 160, 420], "pull": {"farming": 0.45}, "buildings": ["farmers_market", "food_plant", "trade_depot"], "text": "Farms grow crops, a food factory packs them, and the market or a trade depot sells them."},
+    {"id": "high_tech", "name": "High technology", "unit": "machines a month", "levels": [25, 100, 260], "pull": {"high_tech": 0.45}, "buildings": ["college", "research_institute", "chip_factory", "trade_depot"], "text": "Schools lead to research, research feeds an electronics factory, and a trade depot ships the result."},
+    {"id": "trade", "name": "Trade", "unit": "loads a month", "levels": [60, 250, 700], "pull": {"manufacturing": 0.25, "heavy": 0.25}, "buildings": ["trade_depot", "seaport", "airport"], "text": "Spare goods from your factories are sold next door. You need a road to a neighbour and a trade depot."},
+    {"id": "learning", "name": "Learning", "unit": "students", "levels": [80, 350, 1100], "pull": {"offices": 0.35}, "buildings": ["library", "college", "university", "science_lab"], "text": "Students pay for their courses, and offices follow the graduates."}
+  ]
+}
