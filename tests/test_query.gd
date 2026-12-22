@@ -58,6 +58,11 @@ static func run(assert_fn: Callable) -> void:
 	w.zone_layer.set_value(empty.x, empty.y, float(Zones.Type.RESIDENTIAL_LOW))
 	var zq: Dictionary = Query.at(w, empty)
 	assert_fn.call(str(zq["title"]).contains("Homes") and str(zq["verdict"]).length() > 20, "A zoned empty tile explains what is missing")
+	w.demand_model.held_back = ["homes"] as Array[String]
+	var hq: Dictionary = Query.at(w, empty)
+	assert_fn.call(str(hq["verdict"]).contains("held back") and str(hq["verdict"]).contains(str(DemandModel.LIMIT_HELP["homes"])), "A zone held back by a growth limit says what to build")
+	w.demand_model.held_back = ["industry"] as Array[String]
+	assert_fn.call(not str(Query.at(w, empty)["verdict"]).contains("held back"), "A limit for another kind of zone is not blamed")
 	var rg: RouteOverlay = RouteOverlay.new()
 	rg.setup(w.terrain)
 	rg.show_route([Vector2i(10, 10), Vector2i(11, 10), Vector2i(12, 10)])
