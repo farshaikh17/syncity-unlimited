@@ -15,7 +15,7 @@ static func place(world: SimWorld, payload: Dictionary) -> bool:
 	if not locked.is_empty():
 		return world._fail_action("Locked: reach the next milestone to unlock %s" % locked)
 	var shape: RoadShapes.Shape = RoadShapes.shape_from_name(str(payload.get("shape", "straight")))
-	var line: Array[Vector2i] = RoadShapes.tiles_for(shape, start, end, bounds)
+	var line: Array[Vector2i] = RoadShapes.tiles_for(shape, start, end, bounds, payload.get("via", Vector2i(-1, -1)) as Vector2i)
 	return _build(world, line, road_type, {"level": level, "one_way": bool(payload.get("one_way", false))})
 
 

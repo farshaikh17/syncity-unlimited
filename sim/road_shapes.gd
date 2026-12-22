@@ -3,9 +3,9 @@ extends RefCounted
 ## Turns a road gesture into the chain of tiles it covers: straight lines, quarter-turn curves, free-angle lines and roundabout rings.
 ## Every chain is joined edge to edge (no diagonal gaps), listed in drawing order, and has no repeats.
 
-enum Shape { STRAIGHT, CURVE, CURVE_FLIP, FREE }
+enum Shape { STRAIGHT, CURVE, CURVE_FLIP, FREE, BEND }
 
-const SHAPE_NAMES: Array[String] = ["straight", "curve", "curve_flip", "free"]
+const SHAPE_NAMES: Array[String] = ["straight", "curve", "curve_flip", "free", "bend"]
 
 
 static func shape_from_name(shape_name: String) -> Shape:
@@ -13,8 +13,11 @@ static func shape_from_name(shape_name: String) -> Shape:
 	return (idx as Shape) if idx >= 0 else Shape.STRAIGHT
 
 
-static func tiles_for(shape: Shape, a: Vector2i, b: Vector2i, bounds: Rect2i) -> Array[Vector2i]:
+static func tiles_for(shape: Shape, a: Vector2i, b: Vector2i, bounds: Rect2i, via: Vector2i = Vector2i(-1, -1)) -> Array[Vector2i]:
 	match shape:
+		Shape.BEND:
+			# Three clicks: start, bend, end. The road bends towards the middle point without going through it.
+			return bezier(a, via, b, bounds) if via.x >= 0 else free_line(a, b, bounds)
 		Shape.CURVE:
 			return curve(a, b, false, bounds)
 		Shape.CURVE_FLIP:
