@@ -68,6 +68,9 @@ func _go() -> void:
 	elif page == "demand":
 		menu.close()
 		(main.get_node("DemandPanel") as DemandPanel).toggle_visible()
+	elif page == "hidden":
+		menu.close()
+		main.call("set_ui_hidden", true)
 	elif page == "settings":
 		menu._open("settings")
 	for i: int in range(20):
