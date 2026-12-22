@@ -12,7 +12,8 @@ var _selected_tile: Vector2i = Vector2i(-1, -1)
 func setup(p_world: SimWorld, p_controller: ToolController) -> void:
 	_sim_world = p_world
 	_build_ui()
-	p_controller.tile_clicked.connect(inspect_tile)
+	if not p_controller.tile_clicked.is_connected(inspect_tile):
+		p_controller.tile_clicked.connect(inspect_tile)
 	_sim_world.month_passed.connect(func(_m: int, _t: int) -> void:
 		if _panel != null and _panel.visible and _selected_tile.x >= 0:
 			inspect_tile(_selected_tile)

@@ -259,7 +259,8 @@ func _ensure_shared_resources() -> void:
 	if _material == null:
 		_material = StandardMaterial3D.new()
 		_material.vertex_color_use_as_albedo = true
-		_material.roughness = 0.8
+		_material.vertex_color_is_srgb = true
+		_material.roughness = 0.82
 
 
 func _building_color(b: Dictionary) -> Color:

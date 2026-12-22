@@ -8,6 +8,7 @@ const DEFAULT_PATH: String = "user://settings.json"
 
 var quality_preset: QualityPreset = QualityPreset.MEDIUM
 var day_night_enabled: bool = true
+var time_of_day_mode: String = "cycle"
 var ssao_enabled: bool = true
 var shadows_enabled: bool = true
 
@@ -33,6 +34,7 @@ func save_to_file(path: String = DEFAULT_PATH) -> bool:
 	file.store_string(JSON.stringify({
 		"quality_preset": int(quality_preset),
 		"day_night_enabled": day_night_enabled,
+		"time_of_day_mode": time_of_day_mode,
 		"ssao_enabled": ssao_enabled,
 		"shadows_enabled": shadows_enabled,
 	}))
@@ -51,6 +53,7 @@ func load_from_file(path: String = DEFAULT_PATH) -> bool:
 	var d: Dictionary = parsed as Dictionary
 	quality_preset = clampi(int(d.get("quality_preset", 1)), 0, 2) as QualityPreset
 	day_night_enabled = bool(d.get("day_night_enabled", true))
+	time_of_day_mode = str(d.get("time_of_day_mode", "cycle"))
 	ssao_enabled = bool(d.get("ssao_enabled", true))
 	shadows_enabled = bool(d.get("shadows_enabled", true))
 	return true

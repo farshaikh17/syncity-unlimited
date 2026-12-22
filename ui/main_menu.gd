@@ -12,6 +12,7 @@ var _seed_input: LineEdit
 var _size_select: OptionButton
 var _preset_select: OptionButton
 var _day_night_check: CheckBox
+var _tod_select: OptionButton
 
 
 func setup(p_settings: GameSettings) -> void:
@@ -37,6 +38,9 @@ func _sync_from_settings() -> void:
 		return
 	_preset_select.selected = int(settings.quality_preset)
 	_day_night_check.button_pressed = settings.day_night_enabled
+	if _tod_select != null:
+		var modes: Array[String] = ["cycle", "morning", "noon", "sunset", "night"]
+		_tod_select.selected = maxi(0, modes.find(settings.time_of_day_mode))
 
 
 func _build_ui() -> void:
@@ -122,10 +126,33 @@ func _build_ui() -> void:
 	_day_night_check.toggled.connect(func(on: bool) -> void:
 		if settings != null:
 			settings.day_night_enabled = on
+			if on:
+				settings.time_of_day_mode = "cycle"
 			settings.save_to_file()
 			settings_changed.emit(settings)
 	)
 	vbox.add_child(_day_night_check)
+
+	var tod_row: HBoxContainer = HBoxContainer.new()
+	var tod_lbl: Label = Label.new()
+	tod_lbl.text = "Time of Day:"
+	tod_row.add_child(tod_lbl)
+	_tod_select = OptionButton.new()
+	var tod_labels: Array[String] = ["Cycle (12 min)", "Morning", "Noon", "Sunset", "Night"]
+	var tod_ids: Array[String] = ["cycle", "morning", "noon", "sunset", "night"]
+	for lbl: String in tod_labels:
+		_tod_select.add_item(lbl)
+	_tod_select.item_selected.connect(func(idx: int) -> void:
+		if settings != null and idx >= 0 and idx < tod_ids.size():
+			settings.time_of_day_mode = tod_ids[idx]
+			settings.day_night_enabled = (tod_ids[idx] == "cycle")
+			if _day_night_check != null:
+				_day_night_check.button_pressed = settings.day_night_enabled
+			settings.save_to_file()
+			settings_changed.emit(settings)
+	)
+	tod_row.add_child(_tod_select)
+	vbox.add_child(tod_row)
 
 	var kb_title: Label = Label.new()
 	kb_title.text = "Key Bindings:"
