@@ -154,3 +154,11 @@ func _erase_lot(lid: int) -> void:
 
 func to_bytes() -> PackedByteArray:
 	return tile_to_lot.to_byte_array()
+
+
+func get_next_id() -> int:
+	return _next_lot_id
+
+
+func set_next_id(val: int) -> void:
+	_next_lot_id = val

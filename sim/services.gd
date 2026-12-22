@@ -99,6 +99,14 @@ func total_upkeep() -> int:
 	return total
 
 
+func get_next_id() -> int:
+	return _next_sid
+
+
+func set_next_id(val: int) -> void:
+	_next_sid = val
+
+
 func recompute(world: SimWorld) -> void:
 	world.coverage_police_layer.fill(0.0)
 	world.coverage_fire_layer.fill(0.0)

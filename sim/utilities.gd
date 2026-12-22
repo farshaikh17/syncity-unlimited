@@ -137,6 +137,14 @@ func total_upkeep() -> int:
 	return total
 
 
+func get_next_id() -> int:
+	return _next_uid
+
+
+func set_next_id(val: int) -> void:
+	_next_uid = val
+
+
 func recompute(world: SimWorld) -> void:
 	_solve_network(world, "power_plant", power_lines, power_layer, "has_power", "power_use")
 	_solve_network(world, "water_source", water_pipes, water_layer, "has_water", "water_use")

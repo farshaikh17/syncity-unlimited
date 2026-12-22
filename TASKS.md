@@ -69,3 +69,7 @@ Acceptance: building inspection and problem icon tests.
 ## T-017 Milestones + unlocks (in-review, owner: AG)
 Goal: data-driven population thresholds unlocking roads, zones, utilities, and services.
 Acceptance: milestone progression and unlock gating tests.
+
+## T-018 Save/load + autosave (in-review, owner: AG)
+Goal: JSON v1 serialization with base64 layers (§13) and autosave hook.
+Acceptance: save -> load -> state_hash() equal.

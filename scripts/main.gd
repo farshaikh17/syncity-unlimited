@@ -1,6 +1,9 @@
 extends Node3D
 ## Root game scene controller connecting SimWorld, views, tools, and UI.
 
+const SAVE_PATH: String = "user://quicksave.json"
+const AUTOSAVE_PATH: String = "user://autosave.json"
+
 var sim_world: SimWorld
 @onready var map_view: MapView = $MapView
 @onready var road_mesh_builder: RoadMeshBuilder = $RoadMeshBuilder
@@ -24,9 +27,26 @@ var _tick_accum: float = 0.0
 
 
 func _ready() -> void:
-	sim_world = SimWorld.new(42)
+	bind_world(SimWorld.new(42))
+	top_bar.budget_toggled.connect(func() -> void: budget_panel.toggle_visible())
+	top_bar.speed_selected.connect(func(spd: int) -> void: _sim_speed = spd)
+	top_bar.save_requested.connect(func() -> void: SaveLoad.save_to_file(sim_world, SAVE_PATH))
+	top_bar.load_requested.connect(func() -> void:
+		var loaded: SimWorld = SaveLoad.load_from_file(SAVE_PATH)
+		if loaded != null:
+			bind_world(loaded)
+	)
+
+
+func bind_world(p_world: SimWorld) -> void:
+	sim_world = p_world
+	sim_world.month_passed.connect(func(m: int, _t: int) -> void:
+		if m % 3 == 0:
+			SaveLoad.save_to_file(sim_world, AUTOSAVE_PATH)
+	)
 	map_view.build(sim_world.terrain)
 	road_mesh_builder.setup(sim_world)
+	road_mesh_builder.rebuild_all()
 	zone_overlay.setup(sim_world)
 	building_view.setup(sim_world)
 	utility_view.setup(sim_world)
@@ -44,8 +64,6 @@ func _ready() -> void:
 	toolbar.setup(tool_controller, utility_view)
 	top_bar.setup(sim_world)
 	budget_panel.setup(sim_world)
-	top_bar.budget_toggled.connect(func() -> void: budget_panel.toggle_visible())
-	top_bar.speed_selected.connect(func(spd: int) -> void: _sim_speed = spd)
 
 
 func _process(delta: float) -> void:
