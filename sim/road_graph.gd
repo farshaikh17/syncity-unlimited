@@ -655,6 +655,14 @@ func _canonical_order(first_new: int) -> void:
 			e["from"] = b
 			e["to"] = a
 			e["flow"] = -int(e["flow"])
+			# A short edge between two kinds of road takes its kind from the tile it leaves by, so it must follow the new direction.
+			var r_type: String = str(road_tiles[tiles[1]])
+			var def: Dictionary = get_road_def(r_type)
+			e["road_type"] = r_type
+			e["speed_kph"] = minf(float(def.get("speed_kph", 30.0)), ROUNDABOUT_KPH) if is_roundabout(tiles[1]) else float(def.get("speed_kph", 30.0))
+			e["capacity"] = float(def.get("capacity", 400.0))
+			e["level"] = get_level(tiles[1]) if tiles.size() > 2 else get_level(tiles[0])
+			e["roundabout"] = is_roundabout(tiles[1])
 	var keys: PackedInt64Array = PackedInt64Array()
 	for i: int in range(edges.size()):
 		var e2: Dictionary = edges[i]
