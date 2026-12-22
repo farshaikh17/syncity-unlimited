@@ -438,6 +438,22 @@ func _set_junction(edge: Dictionary) -> void:
 	edge["jt_cap"] = b.y
 
 
+## The closest road end or junction to a tile within `radius` tiles, or (-1, -1). Used to snap new roads onto existing ones.
+func nearest_node(tile: Vector2i, radius: int) -> Vector2i:
+	var best: Vector2i = Vector2i(-1, -1)
+	var best_d: int = 1 << 30
+	for dy: int in range(-radius, radius + 1):
+		for dx: int in range(-radius, radius + 1):
+			var t: Vector2i = tile + Vector2i(dx, dy)
+			if not nodes.has(t):
+				continue
+			var d: int = dx * dx + dy * dy
+			if d < best_d:
+				best_d = d
+				best = t
+	return best
+
+
 ## The control a junction really has: the player's choice, a roundabout, or automatic (lights where a bigger road meets, else stop signs).
 func junction_control(node: Vector2i) -> String:
 	if extras.roundabout.has(node):

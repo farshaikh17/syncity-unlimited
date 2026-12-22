@@ -27,6 +27,7 @@ static func run(assert_fn: Callable) -> void:
 	test_interchange(assert_fn)
 	test_truck_ban(assert_fn)
 	test_bend(assert_fn)
+	test_snap(assert_fn)
 	assert_fn.call(LandmarkBuilder.get_mesh("seaport", Vector2i(5, 4), 8.0).surface_get_array_len(0) > fallback * 2, "The seaport has its own model")
 
 
@@ -188,7 +189,17 @@ static func test_truck_ban(assert_fn: Callable) -> void:
 	assert_fn.call(world.command_bus.toggle_truck_ban(Vector2i(8, 10)) and rg.extras.no_trucks.is_empty(), "Clicking again lets trucks back on")
 
 
-static func test_bend(assert_fn: Callable) -> void:
+static func test_snap(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(5, 48, 48)
+	world.terrain.heights.fill(2.0)
+	world.funds = 1000000
+	world.milestones.enforce_unlocks = false
+	world.command_bus.place_road(Vector2i(10, 20), Vector2i(30, 20), "road")
+	assert_fn.call(world.road_graph.nearest_node(Vector2i(31, 21), 2) == Vector2i(30, 20), "A click just beside a road end snaps onto that end")
+	assert_fn.call(world.road_graph.nearest_node(Vector2i(40, 40), 2) == Vector2i(-1, -1), "Far from any road end nothing snaps")
+
+
+func test_bend(assert_fn: Callable) -> void:
 	var bounds: Rect2i = Rect2i(0, 0, 64, 64)
 	var a: Vector2i = Vector2i(10, 40)
 	var b: Vector2i = Vector2i(40, 40)
