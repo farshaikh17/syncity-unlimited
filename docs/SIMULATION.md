@@ -57,7 +57,7 @@ crime = base(20) + density*0.3 + (255 - land_value)*0.2 - police_coverage*0.8, c
 - v1.1: transit lines added as graph edges with wait time + ride time; Sims choose cheapest mode.
 
 ## 9. Utilities
-Power and water are flood-fill connectivity on their networks (roads carry both, plus power lines/pipes for gaps without a road, and buildings adjacent to each other conduct). A plant must touch a road, a line/pipe or a connected building to supply anyone. Each plant has capacity; if demand > capacity, buildings farthest from plants (by graph distance) lose service first.
+Power and water are flood-fill connectivity on their networks (roads carry both, plus power lines/pipes for gaps without a road, and buildings adjacent to each other conduct). A plant must be within 3 tiles of a road, or touch a line/pipe or a connected building, to supply anyone. Each plant has capacity; if demand > capacity, buildings farthest from plants (by graph distance) lose service first.
 
 ## 10. Services coverage
 Dijkstra from each service building over the road graph, max distance = radius. Coverage value falls linearly with distance. Capacity limit: if served population > capacity, coverage scaled by capacity/served.

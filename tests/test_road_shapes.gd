@@ -7,6 +7,7 @@ const BOUNDS: Rect2i = Rect2i(0, 0, 64, 64)
 
 static func run(assert_fn: Callable) -> void:
 	_test_shapes(assert_fn)
+	_test_curved_roads_face_up(assert_fn)
 	_test_one_way(assert_fn)
 	_test_roundabout(assert_fn)
 	_test_bridge_tunnel_ramp(assert_fn)
@@ -53,6 +54,33 @@ static func _test_shapes(assert_fn: Callable) -> void:
 	var closed: bool = absi(ring[0].x - ring[ring.size() - 1].x) + absi(ring[0].y - ring[ring.size() - 1].y) == 1
 	assert_fn.call(closed, "Roundabout ring closes on itself")
 	assert_fn.call(not ring.has(Vector2i(20, 20)), "Roundabout centre stays free")
+
+
+## A surface drawn with its corners in the wrong order can only be seen from below, so the road looks missing.
+static func _test_curved_roads_face_up(assert_fn: Callable) -> void:
+	var world: SimWorld = _world()
+	for i: int in range(3):
+		var kind: String = ["road", "avenue", "highway"][i]
+		world.command_bus.place_shaped_road(Vector2i(5, 5 + i * 18), Vector2i(25, 15 + i * 18), kind, "curve", false)
+	var builder: RoadMeshBuilder = RoadMeshBuilder.new()
+	builder.sim_world = world
+	var curved: int = 0
+	var facing_down: int = 0
+	for t: Vector2i in world.road_graph.road_tiles:
+		var piece: Dictionary = builder._curvy_piece(t)
+		if piece.is_empty():
+			continue
+		curved += 1
+		var st: SurfaceTool = SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		builder._emit_curvy_tile(st, t, world.terrain.tile_size, piece, world.road_graph.get_road_type(t))
+		var v: PackedVector3Array = st.commit_to_arrays()[Mesh.ARRAY_VERTEX]
+		for k: int in range(0, v.size(), 3):
+			if (v[k + 2] - v[k]).cross(v[k + 1] - v[k]).y < -0.0001:
+				facing_down += 1
+	builder.free()
+	assert_fn.call(curved > 20, "Curved roads are drawn with smooth pieces (%d)" % curved)
+	assert_fn.call(facing_down == 0, "Every curved road surface can be seen from above (%d face down)" % facing_down)
 
 
 static func _test_one_way(assert_fn: Callable) -> void:

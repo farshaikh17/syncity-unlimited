@@ -339,7 +339,8 @@ func _ribbon_seg(st: SurfaceTool, t: Vector2i, a: Vector2, b: Vector2, side: Vec
 	var a1: Vector2 = a + side * half + shift
 	var b0: Vector2 = b - side * half + shift
 	var b1: Vector2 = b + side * half + shift
-	var p: Array[Vector2] = [a0, a1, b1, a0, b1, b0]
+	# Corner order decides which side is drawn: this one faces up.
+	var p: Array[Vector2] = [a0, b1, a1, a0, b0, b1]
 	for v: Vector2 in p:
 		st.set_color(col)
 		st.add_vertex(Vector3(v.x, _sample_y(t, v.x, v.y, false) + y_off, v.y))
