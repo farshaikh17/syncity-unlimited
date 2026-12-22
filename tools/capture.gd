@@ -88,13 +88,22 @@ func _run_captures() -> void:
 			img.save_jpg(_out_jpg_dir.path_join(shot_name + ".jpg"), 0.88)
 		var stats: Dictionary = _measure_exposure(img)
 		(report["shots"] as Dictionary)[shot_name] = stats
-		print("[CAPTURE] %s | white%%=%.2f | p5=%.1f | p99=%.1f | grass_avg=%s | asphalt=%.1f" % [
+		var g_arr: Array = stats["grass_avg_rgb"] as Array
+		var extra: String = ""
+		if shot_name == "suburb_noon":
+			var g_ok: bool = int(g_arr[0]) >= 85 and int(g_arr[0]) <= 125 and int(g_arr[1]) >= 105 and int(g_arr[1]) <= 145 and int(g_arr[2]) >= 50 and int(g_arr[2]) <= 85
+			var a_ok: bool = float(stats["asphalt_avg_luma"]) >= 60.0 and float(stats["asphalt_avg_luma"]) <= 100.0
+			var w_ok: bool = float(stats["white_pct"]) < 1.0
+			var s_ok: bool = float(stats["luma_p5"]) > 15.0
+			extra = " | CHECKS grass=%s asphalt=%s white=%s shadow=%s" % [str(g_ok), str(a_ok), str(w_ok), str(s_ok)]
+		print("[CAPTURE] %s | white%%=%.2f | p5=%.1f | p99=%.1f | grass_avg=%s | asphalt=%.1f%s" % [
 			shot_name,
 			float(stats["white_pct"]),
 			float(stats["luma_p5"]),
 			float(stats["luma_p99"]),
-			str(stats["grass_avg_rgb"]),
+			str(g_arr),
 			float(stats["asphalt_avg_luma"]),
+			extra,
 		])
 
 	var f: FileAccess = FileAccess.open(_out_png_dir.path_join("metrics.json"), FileAccess.WRITE)
@@ -112,7 +121,9 @@ func _apply_shot(shot: Dictionary) -> void:
 	_cam_rig._yaw_rad = deg_to_rad(float(shot["yaw"]))
 	_cam_rig._pitch_rad = deg_to_rad(float(shot["pitch"]))
 	_cam_rig._apply_transform()
+	_day_night.set_overcast(0.82 if str(shot["name"]) == "industry" else 0.0)
 	_day_night.apply_time(float(shot["time"]))
+	_day_night._update_shadow_distance()
 	var show_ui: bool = bool(shot["ui"])
 	for child_name: String in ["TopBar", "BottomToolbar", "InfoViewBar", "BudgetPanel", "BuildingInfoPanel"]:
 		var cl: CanvasLayer = _main.get_node_or_null(child_name) as CanvasLayer

@@ -11,7 +11,8 @@ func setup(p_world: SimWorld) -> void:
 	sim_world = p_world
 	_road_material = StandardMaterial3D.new()
 	_road_material.vertex_color_use_as_albedo = true
-	_road_material.roughness = 0.85
+	_road_material.vertex_color_is_srgb = true
+	_road_material.roughness = 0.88
 	sim_world.road_tiles_changed.connect(_on_road_tiles_changed)
 
 

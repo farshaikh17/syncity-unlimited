@@ -73,7 +73,8 @@ func bind_world(p_world: SimWorld) -> void:
 	info_view_bar.setup(info_view_overlay)
 	building_info_panel.setup(sim_world, tool_controller)
 	problem_icons.setup(sim_world)
-	day_night.setup(sim_world, world_env, sun_light)
+	day_night.setup(sim_world, world_env, sun_light, camera_rig)
+	day_night.register_terrain_material(map_view.get_terrain_material())
 	_apply_settings(settings)
 	var cam_cfg: Dictionary = sim_world.tuning.get("camera", {}) as Dictionary
 	var world_w: float = float(sim_world.width) * sim_world.terrain.tile_size
@@ -87,6 +88,7 @@ func bind_world(p_world: SimWorld) -> void:
 
 func _apply_settings(s: GameSettings) -> void:
 	if day_night != null:
+		day_night.apply_time_mode(s.time_of_day_mode)
 		day_night.set_cycle_enabled(s.day_night_enabled)
 		day_night.set_ssao_enabled(s.ssao_enabled)
 	if sun_light != null:

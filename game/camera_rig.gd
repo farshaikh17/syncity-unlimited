@@ -129,7 +129,7 @@ func _ensure_rig_nodes() -> void:
 	if camera == null:
 		camera = Camera3D.new()
 		camera.name = "Camera3D"
-		camera.far = 6000.0
+		camera.far = 12000.0
 		_pitch_pivot.add_child(camera)
 
 
