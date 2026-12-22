@@ -24,6 +24,15 @@
     "upkeep": 4,
     "speed_kph": 70.0,
     "capacity": 1600,
-    "width_ratio": 0.90
+    "width_ratio": 0.9
+  },
+  "highway": {
+    "id": 4,
+    "name": "Highway",
+    "cost": 120,
+    "upkeep": 8,
+    "speed_kph": 100.0,
+    "capacity": 3600,
+    "width_ratio": 1.0
   }
 }

@@ -1,0 +1,53 @@
+{
+  "settings": {
+    "workdays_per_month": 22,
+    "trips_per_commute_day": 2,
+    "other_trip_ratio": 0.6,
+    "peak_share_of_day": 0.14,
+    "peak_direction_share": 0.65,
+    "walk_kph": 4.8,
+    "fare_minutes_per_money": 10.0,
+    "choice_scale_minutes": 7.0,
+    "car_fixed_minutes": 4.0,
+    "default_vehicles": 2,
+    "max_vehicles": 40,
+    "max_fare": 2.0
+  },
+  "modes": {
+    "bus": {
+      "name": "Bus", "on_road": true, "min_stops": 2, "color": "#e8873a",
+      "stop_cost": 150, "track_cost": 0, "vehicle_cost": 6000,
+      "stop_upkeep": 15, "track_upkeep": 0, "vehicle_upkeep": 380,
+      "capacity": 45, "speed_kph": 0, "road_factor": 1.15, "dwell_min": 0.4,
+      "walk_radius": 14, "fare": 0.20, "text": "Cheap. Runs on your roads, so it gets stuck in traffic."
+    },
+    "tram": {
+      "name": "Tram", "on_road": true, "min_stops": 2, "color": "#3fb27f",
+      "stop_cost": 400, "track_cost": 45, "vehicle_cost": 22000,
+      "stop_upkeep": 30, "track_upkeep": 3, "vehicle_upkeep": 900,
+      "capacity": 140, "speed_kph": 32, "dwell_min": 0.5,
+      "walk_radius": 16, "fare": 0.30, "text": "Rails laid along a road. Carries more, never stuck in traffic."
+    },
+    "metro": {
+      "name": "Metro", "on_road": false, "underground": true, "min_stops": 2, "color": "#5b7be8",
+      "stop_cost": 4000, "track_cost": 150, "vehicle_cost": 70000,
+      "stop_upkeep": 120, "track_upkeep": 9, "vehicle_upkeep": 2400,
+      "capacity": 420, "speed_kph": 62, "dwell_min": 0.6,
+      "walk_radius": 20, "fare": 0.50, "text": "Underground and fast. Dear to build, great downtown."
+    },
+    "train": {
+      "name": "Train", "on_road": false, "min_stops": 2, "color": "#a05bd6",
+      "stop_cost": 3000, "track_cost": 70, "vehicle_cost": 55000,
+      "stop_upkeep": 90, "track_upkeep": 4, "vehicle_upkeep": 1800,
+      "capacity": 360, "speed_kph": 95, "dwell_min": 0.8,
+      "walk_radius": 24, "fare": 0.60, "text": "Fast over long distances. Stations far apart."
+    },
+    "ferry": {
+      "name": "Ferry", "on_road": false, "over_water": true, "min_stops": 2, "color": "#35b6d8",
+      "stop_cost": 1500, "track_cost": 0, "vehicle_cost": 18000,
+      "stop_upkeep": 60, "track_upkeep": 0, "vehicle_upkeep": 700,
+      "capacity": 90, "speed_kph": 28, "dwell_min": 1.0,
+      "walk_radius": 18, "fare": 0.40, "text": "Links two shores across the water."
+    }
+  }
+}

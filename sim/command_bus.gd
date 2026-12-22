@@ -2,7 +2,7 @@ class_name CommandBus
 extends RefCounted
 ## Central dispatcher for player commands so mutations are deterministic, recorded, and testable.
 
-enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL }
+enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT }
 
 signal command_dispatched(command: Dictionary)
 
@@ -69,6 +69,33 @@ func take_loan(amount: int) -> bool:
 
 func set_deal(kind: String, count: int) -> bool:
 	return dispatch(CommandType.SET_DEAL, {"kind": kind, "count": count})
+
+
+func place_shaped_road(start: Vector2i, end: Vector2i, road_type: String, shape: String, one_way: bool = false, level: String = "ground") -> bool:
+	return dispatch(CommandType.PLACE_ROAD, {"start": start, "end": end, "road_type": road_type, "shape": shape, "one_way": one_way, "level": level})
+
+
+func place_roundabout(center: Vector2i, radius: int = 3, road_type: String = "road") -> bool:
+	return dispatch(CommandType.PLACE_ROUNDABOUT, {"center": center, "radius": radius, "road_type": road_type})
+
+
+func place_ramp(tile: Vector2i) -> bool:
+	return dispatch(CommandType.PLACE_RAMP, {"tile": tile})
+
+
+func build_transit_line(mode: String, stops: Array, vehicles: int = -1, line_name: String = "") -> bool:
+	return dispatch(CommandType.TRANSIT, {"op": "build_line", "mode": mode, "stops": stops, "vehicles": vehicles if vehicles > 0 else 2, "name": line_name})
+
+
+func set_transit_line(id: int, changes: Dictionary) -> bool:
+	var payload: Dictionary = changes.duplicate()
+	payload["op"] = "set_line"
+	payload["id"] = id
+	return dispatch(CommandType.TRANSIT, payload)
+
+
+func remove_transit_line(id: int) -> bool:
+	return dispatch(CommandType.TRANSIT, {"op": "remove_line", "id": id})
 
 
 func get_history() -> Array[Dictionary]:

@@ -1,0 +1,96 @@
+class_name RoadOptions
+extends HBoxContainer
+## The row above the road cards: how the road is drawn (straight, curved, diagonal), whether it is a bridge or tunnel, and one-way.
+
+const SHAPES: Array[Dictionary] = [
+	{"id": RoadShapes.Shape.STRAIGHT, "label": "Straight", "tip": "A straight road along the longer side"},
+	{"id": RoadShapes.Shape.CURVE, "label": "Curve", "tip": "A quarter turn. Press F to turn it the other way"},
+	{"id": RoadShapes.Shape.FREE, "label": "Diagonal", "tip": "A road at any angle"},
+]
+const LEVELS: Array[Dictionary] = [
+	{"id": "ground", "label": "Ground", "tip": "On the ground"},
+	{"id": "bridge", "label": "Bridge", "tip": "Raised over water, valleys or steep land. Needs three tiles or more. Costs 4 times as much"},
+	{"id": "tunnel", "label": "Tunnel", "tip": "Under steep land. Needs three tiles or more. Costs 6 times as much"},
+]
+
+var _state: ToolState
+var _world: SimWorld
+var _shape_buttons: Dictionary = {}
+var _level_buttons: Dictionary = {}
+var _one_way: Button
+var _flip: bool = false
+
+
+func setup(state: ToolState, world: SimWorld) -> void:
+	_state = state
+	_world = world
+	for child: Node in get_children():
+		child.queue_free()
+	_shape_buttons.clear()
+	_level_buttons.clear()
+	add_theme_constant_override("separation", 6)
+	add_child(UiTheme.label("Draw", 13, UiTheme.MUTED))
+	for item: Dictionary in SHAPES:
+		var id: RoadShapes.Shape = item["id"] as RoadShapes.Shape
+		var b: Button = UiTheme.button(str(item["label"]), func() -> void: _pick_shape(id), str(item["tip"]))
+		b.toggle_mode = true
+		_shape_buttons[id] = b
+		add_child(b)
+	add_child(VSeparator.new())
+	add_child(UiTheme.label("Build as", 13, UiTheme.MUTED))
+	for item: Dictionary in LEVELS:
+		var lid: String = str(item["id"])
+		var b2: Button = UiTheme.button(str(item["label"]), func() -> void: _pick_level(lid), str(item["tip"]))
+		b2.toggle_mode = true
+		_level_buttons[lid] = b2
+		add_child(b2)
+	add_child(VSeparator.new())
+	_one_way = UiTheme.button("One-way", func() -> void: _toggle_one_way(), "Cars go one way only, the way you draw the road (O)")
+	_one_way.toggle_mode = true
+	add_child(_one_way)
+	refresh()
+
+
+func refresh() -> void:
+	if _state == null:
+		return
+	for id_v: Variant in _shape_buttons.keys():
+		var is_curve: bool = _state.road_shape == RoadShapes.Shape.CURVE or _state.road_shape == RoadShapes.Shape.CURVE_FLIP
+		var on: bool = id_v == _state.road_shape or (id_v == RoadShapes.Shape.CURVE and is_curve)
+		(_shape_buttons[id_v] as Button).set_pressed_no_signal(on)
+	for lid_v: Variant in _level_buttons.keys():
+		var locked: bool = _world != null and not _world.milestones.is_unlocked(str(lid_v)) and str(lid_v) != "ground"
+		(_level_buttons[lid_v] as Button).disabled = locked
+		(_level_buttons[lid_v] as Button).set_pressed_no_signal(str(lid_v) == _state.road_level)
+	var one_way_locked: bool = _world != null and not _world.milestones.is_unlocked("one_way")
+	_one_way.disabled = one_way_locked
+	_one_way.set_pressed_no_signal(_state.one_way)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key: InputEventKey = event as InputEventKey
+	if key == null or not key.pressed or key.echo or not is_visible_in_tree() or _state == null:
+		return
+	if key.keycode == KEY_F and (_state.road_shape == RoadShapes.Shape.CURVE or _state.road_shape == RoadShapes.Shape.CURVE_FLIP):
+		_flip = not _flip
+		_state.road_shape = RoadShapes.Shape.CURVE_FLIP if _flip else RoadShapes.Shape.CURVE
+		refresh()
+	elif key.keycode == KEY_O:
+		call_deferred("refresh")
+
+
+func _pick_shape(id: RoadShapes.Shape) -> void:
+	if id == RoadShapes.Shape.CURVE and _flip:
+		id = RoadShapes.Shape.CURVE_FLIP
+	_state.road_shape = id
+	refresh()
+
+
+func _pick_level(level_id: String) -> void:
+	_state.road_level = level_id
+	refresh()
+
+
+func _toggle_one_way() -> void:
+	_state.one_way = not _state.one_way
+	refresh()

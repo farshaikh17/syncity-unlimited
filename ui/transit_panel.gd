@@ -1,0 +1,176 @@
+class_name TransitPanel
+extends CanvasLayer
+## Every transit line with its riders, how full it gets, what it earns and costs, and controls for buses and fares.
+
+var _world: SimWorld
+var _panel: PanelContainer
+var _list: VBoxContainer
+var _summary: Label
+var _built_revision: int = -1
+var _refresh_wait: float = 0.0
+
+
+func setup(p_world: SimWorld) -> void:
+	_world = p_world
+	if _panel == null:
+		_build_ui()
+	_panel.visible = false
+	_built_revision = -1
+
+
+func toggle_visible() -> void:
+	if _panel == null:
+		return
+	_panel.visible = not _panel.visible
+	_rebuild()
+
+
+func is_open() -> bool:
+	return _panel != null and _panel.visible
+
+
+func _process(delta: float) -> void:
+	if _world == null or _panel == null or not _panel.visible:
+		return
+	_refresh_wait -= delta
+	if _refresh_wait <= 0.0:
+		_refresh_wait = 1.0
+		if _world.transit.revision() != _built_revision:
+			_rebuild()
+		else:
+			_update_numbers()
+
+
+func _build_ui() -> void:
+	_panel = PanelContainer.new()
+	_panel.theme = UiTheme.get_theme()
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_panel.offset_top = 64.0
+	_panel.offset_right = -12.0
+	_panel.custom_minimum_size = Vector2(430, 0)
+	add_child(_panel)
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	_panel.add_child(box)
+	var head: HBoxContainer = HBoxContainer.new()
+	box.add_child(head)
+	var title: Label = UiTheme.label("Transit lines", 18)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	head.add_child(UiTheme.button("Close", func() -> void: _panel.visible = false))
+	_summary = UiTheme.label("", 13, UiTheme.MUTED)
+	box.add_child(_summary)
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(410, 360)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(scroll)
+	_list = VBoxContainer.new()
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list.add_theme_constant_override("separation", 8)
+	scroll.add_child(_list)
+
+
+func _rebuild() -> void:
+	if _world == null or _list == null:
+		return
+	_built_revision = _world.transit.revision()
+	for child: Node in _list.get_children():
+		child.queue_free()
+	if _world.transit.lines.is_empty():
+		var hint: Label = UiTheme.label("No lines yet. Pick Bus, Tram, Metro, Train or Ferry in the Transit menu, click each stop on the map, then press Enter.", 13, UiTheme.MUTED)
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hint.custom_minimum_size = Vector2(390, 0)
+		_list.add_child(hint)
+	var ids: Array = _world.transit.lines.keys()
+	ids.sort()
+	for id_v: Variant in ids:
+		_list.add_child(_line_card(_world.transit.lines[id_v] as Dictionary))
+	_update_numbers()
+
+
+func _line_card(line: Dictionary) -> Control:
+	var id: int = int(line["id"])
+	var def: Dictionary = _world.transit.get_def(str(line["mode"]))
+	var card: PanelContainer = PanelContainer.new()
+	card.name = "Line%d" % id
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	card.add_child(box)
+	var top: HBoxContainer = HBoxContainer.new()
+	box.add_child(top)
+	var swatch: ColorRect = ColorRect.new()
+	swatch.color = Color(str(def.get("color", "#ffffff")))
+	swatch.custom_minimum_size = Vector2(10, 22)
+	top.add_child(swatch)
+	var name_lbl: Label = UiTheme.label("  %s" % str(line["name"]), 16)
+	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(name_lbl)
+	top.add_child(UiTheme.button("Remove", func() -> void: _world.command_bus.remove_transit_line(id), "Closes the line. The money spent is not returned"))
+	var stats: Label = UiTheme.label("", 13, UiTheme.MUTED)
+	stats.name = "Stats"
+	stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(stats)
+	var load_bar: ProgressBar = ProgressBar.new()
+	load_bar.name = "Load"
+	load_bar.min_value = 0.0
+	load_bar.max_value = 1.5
+	load_bar.show_percentage = false
+	load_bar.custom_minimum_size = Vector2(380, 10)
+	box.add_child(load_bar)
+	var veh: HBoxContainer = HBoxContainer.new()
+	box.add_child(veh)
+	veh.add_child(UiTheme.label("%s:" % ("Buses" if str(line["mode"]) == "bus" else "Vehicles"), 13, UiTheme.MUTED))
+	veh.add_child(UiTheme.button("-", func() -> void: _world.command_bus.set_transit_line(id, {"vehicles": int(line["vehicles"]) - 1})))
+	var count: Label = UiTheme.label("", 14)
+	count.name = "Count"
+	veh.add_child(count)
+	veh.add_child(UiTheme.button("+", func() -> void: _world.command_bus.set_transit_line(id, {"vehicles": int(line["vehicles"]) + 1}), "Another vehicle costs %s" % UiTheme.money(int(def.get("vehicle_cost", 0)))))
+	var fare_row: HBoxContainer = HBoxContainer.new()
+	box.add_child(fare_row)
+	fare_row.add_child(UiTheme.label("Fare:", 13, UiTheme.MUTED))
+	var slider: HSlider = HSlider.new()
+	slider.name = "Fare"
+	slider.min_value = 0.0
+	slider.max_value = float(_world.transit.cfg.get("max_fare", 2.0))
+	slider.step = 0.05
+	slider.value = float(line["fare"])
+	slider.custom_minimum_size = Vector2(200, 20)
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	fare_row.add_child(slider)
+	var fare_lbl: Label = UiTheme.label("$%.2f" % float(line["fare"]), 14)
+	fare_lbl.name = "FareText"
+	fare_row.add_child(fare_lbl)
+	slider.value_changed.connect(func(v: float) -> void:
+		_world.command_bus.set_transit_line(id, {"fare": v})
+		fare_lbl.text = "$%.2f" % v)
+	return card
+
+
+func _update_numbers() -> void:
+	if _world == null or _list == null:
+		return
+	var net: int = _world.budget.last_transit_income - _world.transit.upkeep()
+	_summary.text = "%d lines  ·  %s riders a day  ·  last month %s fares, %s costs  ·  %s" % [
+		_world.transit.lines.size(), UiTheme.number(roundi(_world.transit.total_daily_riders)),
+		UiTheme.money(_world.budget.last_transit_income), UiTheme.money(_world.transit.upkeep()),
+		("profit " if net >= 0 else "loss ") + UiTheme.money(absi(net))]
+	for id_v: Variant in _world.transit.lines.keys():
+		var line: Dictionary = _world.transit.lines[id_v] as Dictionary
+		var card: Node = _list.get_node_or_null("Line%d" % int(id_v))
+		if card == null:
+			continue
+		var load_pct: int = roundi(float(line["load"]) * 100.0)
+		var profit: int = int(line["income"]) - int(line["cost"])
+		var status: String = ""
+		if bool(line.get("broken", false)):
+			status = "  ·  BROKEN: a road on the route was cut"
+		elif float(line["load"]) > 1.0:
+			status = "  ·  crowded"
+		(card.find_child("Stats", true, false) as Label).text = "%d stops  ·  %s riders a day  ·  a vehicle every %.0f min\nFull in rush hour: %d%%  ·  last month %s fares, %s costs  →  %s%s" % [
+			(line["stops"] as Array).size(), UiTheme.number(roundi(float(line["daily_riders"]))), float(line.get("headway", 0.0)), load_pct,
+			UiTheme.money(int(line["income"])), UiTheme.money(int(line["cost"])), ("profit " if profit >= 0 else "loss ") + UiTheme.money(absi(profit)), status]
+		var bar: ProgressBar = card.find_child("Load", true, false) as ProgressBar
+		bar.value = minf(1.5, float(line["load"]))
+		bar.modulate = UiTheme.GOOD if float(line["load"]) < 0.7 else (UiTheme.WARN if float(line["load"]) < 1.0 else UiTheme.BAD)
+		(card.find_child("Count", true, false) as Label).text = " %d " % int(line["vehicles"])

@@ -6,7 +6,7 @@ extends RefCounted
 signal bankruptcy_warning(months_in_debt: int)
 
 ## Departments with their own funding slider.
-const DEPARTMENTS: Array[String] = ["roads", "power", "water", "police", "fire", "health", "education", "park", "garbage"]
+const DEPARTMENTS: Array[String] = ["roads", "power", "water", "police", "fire", "health", "education", "park", "garbage", "transit"]
 const FUNDING_MIN: float = 0.5
 const FUNDING_MAX: float = 1.2
 const LOAN_SIZES: Array[int] = [10000, 25000, 60000]
@@ -27,6 +27,7 @@ var last_tax_by_cat: Array[int] = [0, 0, 0]
 var last_policy_cost: int = 0
 var last_loan_cost: int = 0
 var last_deal_net: int = 0
+var last_transit_income: int = 0
 var last_department_cost: Dictionary = {} # department -> int
 var funding: Dictionary = {} # department -> 0.5..1.2
 var loans: Array[Dictionary] = [] # {"amount", "monthly", "months_left"}
@@ -68,6 +69,8 @@ func department_cost(world: SimWorld, department: String) -> int:
 			full = world.road_graph.total_upkeep()
 		"power", "water":
 			full = world.utilities.upkeep_for(department)
+		"transit":
+			full = world.transit.upkeep()
 		_:
 			full = world.services.upkeep_for(department)
 	return roundi(float(full) * get_funding(department))
@@ -99,7 +102,8 @@ func step_month(world: SimWorld) -> Dictionary:
 		if int(loans[i]["months_left"]) <= 0:
 			loans.remove_at(i)
 	last_deal_net = world.neighbours.settle_month(world)
-	last_net = last_tax_income + last_deal_net - (last_road_upkeep + last_utility_upkeep + last_service_upkeep + last_policy_cost + last_loan_cost)
+	last_transit_income = world.transit.step_month(world)
+	last_net = last_tax_income + last_deal_net + last_transit_income - (last_road_upkeep + last_utility_upkeep + last_service_upkeep + last_policy_cost + last_loan_cost)
 	world.funds += last_net
 
 	if world.funds <= limit:
