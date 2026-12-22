@@ -22,6 +22,7 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(LandmarkBuilder.get_mesh("airport", Vector2i(7, 5), 8.0).surface_get_array_len(0) > fallback * 2, "The airport has its own model")
 	test_noise(assert_fn)
 	test_junctions(assert_fn)
+	test_overpass(assert_fn)
 	assert_fn.call(LandmarkBuilder.get_mesh("seaport", Vector2i(5, 4), 8.0).surface_get_array_len(0) > fallback * 2, "The seaport has its own model")
 
 
@@ -75,3 +76,41 @@ static func test_junctions(assert_fn: Callable) -> void:
 	world.command_bus.set_junction(j, "lights")
 	var loaded: SimWorld = SaveLoad.load_from_dict(SaveLoad.save_to_dict(world))
 	assert_fn.call(loaded.road_graph.junction_control(j) == "lights", "Junction control survives a save")
+
+
+static func test_overpass(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(3, 40, 40)
+	world.terrain.heights.fill(2.0)
+	world.funds = 1000000
+	world.milestones.enforce_unlocks = false
+	var rg: RoadGraph = world.road_graph
+	world.command_bus.place_road(Vector2i(14, 4), Vector2i(14, 20), "street")
+	world.command_bus.place_shaped_road(Vector2i(8, 7), Vector2i(20, 7), "road", "straight", false, "bridge")
+	assert_fn.call(not rg.extras.span.has(Vector2i(14, 7)) or rg.get_road_type(Vector2i(14, 7)) == "street", "A deck over a road leaves the road in place")
+	assert_fn.call(rg.extras.span.has(Vector2i(14, 7)), "A bridge can pass over a road")
+	var a: Vector2i = Vector2i(9, 7)
+	var b: Vector2i = Vector2i(19, 7)
+	var path: Dictionary = rg.find_shortest_path(a, b)
+	assert_fn.call(not (path.get("tiles", []) as Array).is_empty(), "Cars can drive over the deck")
+	assert_fn.call(not (path.get("tiles", []) as Array).has(Vector2i(14, 7)), "The deck does not join the road below")
+	var south: Dictionary = rg.find_shortest_path(Vector2i(14, 4), Vector2i(14, 20))
+	assert_fn.call(not (south.get("tiles", []) as Array).is_empty() and (south["tiles"] as Array).has(Vector2i(14, 7)), "The road below still runs straight through")
+	assert_fn.call(rg.get_level(Vector2i(14, 7)) == RoadGraph.LEVEL_GROUND, "The ground road stays on the ground")
+	# Same network as a full rebuild
+	var before: int = rg.edges.size()
+	var before_tiles: Array = []
+	for e: Dictionary in rg.edges:
+		before_tiles.append((e["tiles"] as Array).duplicate())
+	rg.rebuild_graph()
+	var same: bool = rg.edges.size() == before
+	if same:
+		for i: int in range(before):
+			if (rg.edges[i]["tiles"] as Array) != before_tiles[i]:
+				same = false
+	assert_fn.call(same, "A bridge over a road gives the same network as a full rebuild")
+	# Saved with the city
+	var loaded: SimWorld = SaveLoad.load_from_dict(SaveLoad.save_to_dict(world))
+	assert_fn.call(loaded.road_graph.extras.span.has(Vector2i(14, 7)), "The deck survives a save")
+	# Taking the bridge away leaves the road
+	world.command_bus.bulldoze(Rect2i(10, 7, 1, 1))
+	assert_fn.call(rg.has_road(Vector2i(14, 4)) and rg.find_shortest_path(Vector2i(14, 4), Vector2i(14, 20)).get("tiles", []).size() > 0, "Removing part of the bridge leaves the road below")
