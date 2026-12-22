@@ -33,6 +33,8 @@ const ITEMS: Dictionary = {
 		{"label": "Metro", "transit": "metro", "unlock": "metro", "text": "Underground and fast. Dear to build."},
 		{"label": "Train", "transit": "train", "unlock": "train", "text": "Fast over long distances. Stations far apart."},
 		{"label": "Ferry", "transit": "ferry", "unlock": "ferry", "text": "Links two shores across the water."},
+		{"label": "Seaport", "service": "seaport", "text": "Ships carry goods in and out. Room for 1,500 more industry jobs."},
+		{"label": "Airport", "service": "airport", "text": "Flights bring offices and shops. Room for 1,500 more offices."},
 		{"label": "Lines", "panel": "lines", "text": "See riders, load and profit. Set fares and vehicles."},
 	],
 	"homes": [

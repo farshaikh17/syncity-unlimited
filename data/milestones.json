@@ -4,6 +4,6 @@
   {"id": "town", "name": "Booming Town", "population": 200, "unlocks": ["avenue", "gas_plant", "oil_plant", "zone_high", "landfill", "library", "sports_field", "highway", "tunnel", "ramp", "tram", "ferry"]},
   {"id": "city", "name": "Young City", "population": 500, "unlocks": ["high_school", "recycling_center", "solar_farm", "mayor_house", "large_park", "metro", "train"]},
   {"id": "big_city", "name": "Big City", "population": 1200, "unlocks": ["police_hq", "fire_hq", "hospital", "water_works", "water_treatment", "waste_plant", "city_hall", "clock_tower"]},
-  {"id": "metro", "name": "Metropolis", "population": 3000, "unlocks": ["college", "museum", "stadium"]},
-  {"id": "mega", "name": "World City", "population": 8000, "unlocks": ["nuclear_plant", "observation_tower"]}
+  {"id": "metro", "name": "Metropolis", "population": 3000, "unlocks": ["college", "museum", "stadium", "seaport"]},
+  {"id": "mega", "name": "World City", "population": 8000, "unlocks": ["nuclear_plant", "observation_tower", "airport"]}
 ]

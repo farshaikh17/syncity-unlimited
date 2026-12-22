@@ -57,6 +57,8 @@ func _run() -> void:
 		{"name": "tunnel", "at": Vector2(14, 76), "dist": 120.0, "yaw": -40.0, "pitch": 30.0, "ui": false},
 		{"name": "transit_bus", "at": Vector2(30, 33), "dist": 90.0, "yaw": -30.0, "pitch": 42.0, "ui": false},
 		{"name": "transit_all", "at": Vector2(48, 50), "dist": 640.0, "yaw": -35.0, "pitch": 50.0, "ui": false},
+		{"name": "airport", "at": Vector2(9, 86), "dist": 110.0, "yaw": -25.0, "pitch": 38.0, "ui": false},
+		{"name": "seaport", "at": Vector2(82, 88), "dist": 90.0, "yaw": 25.0, "pitch": 38.0, "ui": false},
 		{"name": "ui_roads", "at": Vector2(46, 44), "dist": 260.0, "yaw": -30.0, "pitch": 48.0, "ui": true, "category": "roads"},
 		{"name": "ui_transit", "at": Vector2(46, 44), "dist": 260.0, "yaw": -30.0, "pitch": 48.0, "ui": true, "category": "transit", "panel": true},
 	]
@@ -147,4 +149,6 @@ func _build_world() -> SimWorld:
 	bus.build_transit_line("train", [Vector2i(10, 8), Vector2i(60, 8)], 2)
 	bus.build_transit_line("ferry", [Vector2i(69, 55), Vector2i(76, 55)], 1)
 	w.tick(35)
+	w.milestones.enforce_unlocks = false
+	print("airport ", w.command_bus.place_service(Vector2i(6, 84), "airport"), " seaport ", w.command_bus.place_service(Vector2i(80, 86), "seaport"))
 	return w
