@@ -169,6 +169,39 @@ func _settle_commuters(world: SimWorld) -> void:
 	world.funds += last_commute_net
 
 
+## Plain sentences about who trades with whom this month, for the Region tab: what comes in, what goes out, and with which cities.
+func trade_lines(world: SimWorld) -> Array[String]:
+	var out: Array[String] = []
+	var n: NeighbourSystem = world.neighbours
+	if n.connected.is_empty():
+		return out
+	var names: PackedStringArray = PackedStringArray()
+	for side: String in n.connected:
+		names.append(str(n.city_names.get(side, side)))
+	var who: String = " and ".join(names)
+	for what: String in ["power", "water"]:
+		if n.units("buy_" + what) > 0:
+			out.append("%s sells you %d %s" % [who, n.units("buy_" + what), what])
+		if n.units("sell_" + what) > 0:
+			out.append("You sell %s %d %s" % [who, n.units("sell_" + what), what])
+	if n.count("export_garbage") > 0:
+		out.append("%s takes %d loads of your garbage" % [who, n.units("export_garbage")])
+	if commute_out > 0:
+		out.append("%d of your workers go to jobs in %s" % [commute_out * COMMUTE_UNIT, who])
+	if commute_in > 0:
+		out.append("%d people from %s work here" % [commute_in * COMMUTE_UNIT, who])
+	for k: String in ResourceSystem.STOCKS:
+		var sold: int = int(world.deposits.sold_last.get(k, 0))
+		if sold > 0:
+			out.append("%s buys %d %s from you" % [who, sold, String(ResourceSystem.PRODUCT[k]).to_lower()])
+	var shoppers: int = roundi(world.shoppers_next_door())
+	if shoppers > 0:
+		out.append("People from %s shop here (about %d shop jobs)" % [who, shoppers])
+	if world.specialisations.amounts.get("tourism", 0.0) > 0.0:
+		out.append("%d visitors a month come to see your sights" % roundi(float(world.specialisations.amounts["tourism"])))
+	return out
+
+
 func set_commuters(world: SimWorld, out_count: int, in_count: int) -> bool:
 	if world.neighbours.connected.is_empty():
 		return false

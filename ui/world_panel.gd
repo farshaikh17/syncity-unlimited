@@ -497,6 +497,13 @@ func _fill_region() -> void:
 	box.add_child(out_spin)
 	box.add_child(in_spin)
 	_text(box, "Power, water and garbage deals are in the Budget window.", UiTheme.MUTED, 13)
+	box.add_child(HSeparator.new())
+	_text(box, "Who trades with whom", UiTheme.ACCENT, 15)
+	var lines: Array[String] = wide.trade_lines(_world)
+	if lines.is_empty():
+		_text(box, "Nothing is traded yet. Deals, commuters, sales of coal and oil and visitors show up here.", UiTheme.MUTED, 13)
+	for line: String in lines:
+		_text(box, "·  " + line, UiTheme.TEXT, 13)
 
 
 # ---------------------------------------------------------------- Trophies

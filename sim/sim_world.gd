@@ -441,6 +441,13 @@ func _close_month() -> void:
 	wide.step_month(self)
 
 
+## Shop jobs the people of the plots next door ask for: they drive over to shop when a road leads there.
+func shoppers_next_door() -> float:
+	if wide.visitor_pool <= 0 or neighbours.connected.is_empty():
+		return 0.0
+	return float(wide.visitor_pool) * 0.003
+
+
 ## Popularity, rules, landmarks and neighbours change how many people and companies want to come.
 func _update_demand_mods() -> void:
 	demand_model.education = civics.education
@@ -448,6 +455,8 @@ func _update_demand_mods() -> void:
 	demand_model.stranded_workers = maxi(0, traffic.unemployed_workers - short_of_work)
 	demand_model.pull = specialisations.pull()
 	demand_model.trade_routes = neighbours.connected.size() + wide.region_bonus
+	specialisations.last_shoppers = roundi(shoppers_next_door())
+	demand_model.tourist_commerce = specialisations.tourist_commerce() + shoppers_next_door()
 	demand_model.mod_r = policies.factor("demand_r") * lerpf(0.6, 1.25, clampf(civics.rating / 100.0, 0.0, 1.0)) * 1.08
 	demand_model.mod_c = policies.factor("demand_c") + services.sum_bonus("demand_c")
 	demand_model.mod_i = policies.factor("demand_i")
