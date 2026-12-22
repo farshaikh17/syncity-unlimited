@@ -697,6 +697,7 @@ func spawn_building(lot_id: int, def: Dictionary, recompute_utils: bool = true) 
 		"fail_months": 0,
 		"unemployed_months": 0,
 		"abandoned": false,
+		"built_month": month_count,
 	}
 	lot["building_id"] = bid
 	for y: int in range(origin.y, origin.y + b_size.y):

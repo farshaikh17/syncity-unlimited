@@ -363,7 +363,7 @@ static func _restore_items(src: Dictionary) -> Dictionary:
 			if typeof(val) == TYPE_DICTIONARY and (val as Dictionary).has("__v2i"):
 				var arr: Array = (val as Dictionary)["__v2i"] as Array
 				item[fk_v] = Vector2i(int(arr[0]), int(arr[1]))
-			elif typeof(val) == TYPE_FLOAT and String(fk_v) in ["id", "lot_id", "zone_type", "building_id", "zone_cat", "density", "tier", "residents", "jobs", "power_use", "water_use", "fail_months", "unemployed_months", "recovery_months", "capacity", "upkeep", "radius_tiles"]:
+			elif typeof(val) == TYPE_FLOAT and String(fk_v) in ["id", "lot_id", "zone_type", "building_id", "zone_cat", "density", "tier", "residents", "jobs", "power_use", "water_use", "fail_months", "unemployed_months", "built_month", "recovery_months", "capacity", "upkeep", "radius_tiles"]:
 				item[fk_v] = int(val)
 		out[int(id_v)] = item
 	return out

@@ -41,6 +41,7 @@ var sound_bank: SoundBank
 var ambience: Ambience
 var music: MusicPlayer
 var advisor_panel: AdvisorPanel
+var route_overlay: RouteOverlay
 var _sim_speed: int = 1
 ## Days that are due, including the part of the current day that has already run.
 var _days_due: float = 0.0
@@ -74,6 +75,9 @@ func _ready() -> void:
 	sfx = Sfx.new()
 	add_child(sfx)
 	_start_audio()
+	route_overlay = RouteOverlay.new()
+	route_overlay.name = "RouteOverlay"
+	add_child(route_overlay)
 	_connect_ui()
 
 	var last: SimWorld = _load_last_city()
@@ -124,6 +128,7 @@ func _connect_ui() -> void:
 	advisor_panel.tool_requested.connect(toolbar.open_tool)
 	advisor_panel.look_requested.connect(func(tile: Vector2i) -> void: camera_rig.look_at_point(sim_world.terrain.tile_to_world(tile.x, tile.y), 90.0))
 	advisor_panel.budget_requested.connect(func() -> void: budget_panel.toggle_visible())
+	building_info_panel.route_changed.connect(func(tiles: Array) -> void: route_overlay.show_route(tiles))
 	guide.hide_requested.connect(func() -> void: top_bar.show_status("You can turn the guide back on in Settings"))
 
 
@@ -249,6 +254,7 @@ func bind_world(p_world: SimWorld) -> void:
 	if ambience != null:
 		ambience.set_world(sim_world)
 	info_view_bar.setup(info_view_overlay)
+	route_overlay.setup(sim_world.terrain)
 	building_info_panel.setup(sim_world, tool_controller)
 	problem_icons.setup(sim_world)
 	day_night.setup(sim_world, world_env, sun_light, camera_rig)

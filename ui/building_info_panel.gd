@@ -2,21 +2,16 @@ class_name BuildingInfoPanel
 extends CanvasLayer
 ## Details of the building that was clicked: who uses it, how good the place is, what is wrong and what to do about it.
 
-const ADVICE: Dictionary = {
-	"Abandoned": "Everyone left. Fix the problem below, or bulldoze it.",
-	"No Power": "No power. Build another power plant beside a road that reaches here.",
-	"No Water": "No water. Build a water tower or pump beside a road that reaches here.",
-	"No Jobs": "People here can't find work. Zone more industry and shops.",
-	"Pollution": "The air is dirty. Move industry and coal plants away, or add parks.",
-	"Bad Surroundings": "People don't like this area. Add parks and services, and calm the traffic.",
-}
-const WEALTH: Array[String] = ["", "low", "middle", "high"]
-const DENSITY: Array[String] = ["", "Small", "Medium", "Large"]
+signal route_changed(tiles: Array)
 
 var _sim_world: SimWorld
 var _panel: PanelContainer
 var _title_label: Label
 var _body_label: Label
+var _picture: BuildingPicture
+var _rows: GridContainer
+var _likes_box: VBoxContainer
+var _dislikes_box: VBoxContainer
 var _problem_label: Label
 var _selected_tile: Vector2i = Vector2i(-1, -1)
 
@@ -36,26 +31,55 @@ func setup(p_world: SimWorld, p_controller: ToolController) -> void:
 func inspect_tile(tile: Vector2i) -> void:
 	if _sim_world == null or _panel == null:
 		return
-	var info: Dictionary = _sim_world.get_building_inspection(tile.x, tile.y)
-	if info.is_empty():
-		if not _inspect_public_building(tile):
-			_hide()
+	if _inspect_public_building(tile):
 		return
-	_show(tile, str(info["name"]))
-	var cat: int = int(info["zone_cat"])
-	var lines: PackedStringArray = PackedStringArray()
-	lines.append("%s %s, %s wealth" % [DENSITY[clampi(int(info["density"]), 1, 3)], _zone_label(cat), WEALTH[clampi(int(info["tier"]), 1, 3)]])
-	if cat == Zones.Category.RESIDENTIAL:
-		lines.append("People living here: %d" % int(info["residents"]))
-	else:
-		lines.append("Jobs: %d" % int(info["jobs"]))
-	lines.append("How good this place is: %d" % roundi(float(info["desirability"])))
-	_body_label.text = "\n".join(lines)
-	var problems: PackedStringArray = PackedStringArray()
-	for p: String in (info["problems"] as Array[String]):
-		problems.append(str(ADVICE.get(p, p)))
-	_problem_label.text = "Everything is fine here." if problems.is_empty() else "\n".join(problems)
-	_problem_label.add_theme_color_override("font_color", UiTheme.GOOD if problems.is_empty() else UiTheme.WARN)
+	var q: Dictionary = Query.at(_sim_world, tile)
+	if int(q["kind"]) == Query.Kind.NONE:
+		_hide()
+		return
+	_show(tile, str(q["title"]))
+	_picture.visible = int(q["kind"]) == Query.Kind.BUILDING
+	if _picture.visible:
+		_picture.category = int(q["category"])
+		_picture.density = int(q["density"])
+		_picture.tier = int(q["tier"])
+		_picture.abandoned = bool(q["abandoned"])
+		_picture.queue_redraw()
+	_fill_rows(q["rows"] as Array)
+	_fill_factors(_likes_box, "What people like here", q["likes"] as Array, UiTheme.GOOD)
+	_fill_factors(_dislikes_box, "What people dislike here", q["dislikes"] as Array, UiTheme.BAD)
+	_problem_label.text = str(q["verdict"])
+	_problem_label.add_theme_color_override("font_color", UiTheme.GOOD if bool(q["verdict_ok"]) else UiTheme.WARN)
+	route_changed.emit(q["route"] as Array)
+
+
+func _fill_rows(rows: Array) -> void:
+	for c: Node in _rows.get_children():
+		_rows.remove_child(c)
+		c.queue_free()
+	for r_v: Variant in rows:
+		var r: Dictionary = r_v as Dictionary
+		_rows.add_child(UiTheme.label(str(r["label"]), 13, UiTheme.MUTED))
+		var v: Label = UiTheme.label(str(r["value"]), 13, r["color"] as Color)
+		v.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.custom_minimum_size = Vector2(130, 0)
+		_rows.add_child(v)
+
+
+func _fill_factors(box: VBoxContainer, heading: String, factors: Array, color: Color) -> void:
+	for c: Node in box.get_children():
+		box.remove_child(c)
+		c.queue_free()
+	box.visible = not factors.is_empty()
+	if factors.is_empty():
+		return
+	box.add_child(UiTheme.label(heading, 13, color))
+	for f_v: Variant in factors:
+		var f: Dictionary = f_v as Dictionary
+		var l: Label = UiTheme.label("%s %s  %s" % ["+" if float(f["points"]) > 0.0 else "-", str(f["text"]), "%+d" % roundi(float(f["points"]))], 13)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(264, 0)
+		box.add_child(l)
 
 
 ## Plants and services have running costs instead of residents.
@@ -73,6 +97,12 @@ func _inspect_public_building(tile: Vector2i) -> bool:
 	else:
 		return false
 	_show(tile, str(def.get("name", "")))
+	_body_label.visible = true
+	_picture.visible = false
+	_fill_rows([])
+	_fill_factors(_likes_box, "", [], UiTheme.GOOD)
+	_fill_factors(_dislikes_box, "", [], UiTheme.BAD)
+	route_changed.emit([])
 	_body_label.text = "Costs %s per month" % UiTheme.money(int(def.get("upkeep", 0)))
 	_problem_label.text = ""
 	var kind: String = str(def.get("kind", ""))
@@ -85,11 +115,13 @@ func _inspect_public_building(tile: Vector2i) -> bool:
 func _show(tile: Vector2i, title: String) -> void:
 	_selected_tile = tile
 	_panel.visible = true
+	_body_label.visible = false
 	_title_label.text = title
 
 
 func _hide() -> void:
 	_panel.visible = false
+	route_changed.emit([])
 	_selected_tile = Vector2i(-1, -1)
 
 
@@ -125,8 +157,59 @@ func _build_ui() -> void:
 	_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	header.add_child(_title_label)
 	header.add_child(UiTheme.button("Close", _hide))
+	_picture = BuildingPicture.new()
+	_picture.custom_minimum_size = Vector2(0, 74)
+	vbox.add_child(_picture)
 	_body_label = UiTheme.label("", 14)
 	vbox.add_child(_body_label)
+	_rows = GridContainer.new()
+	_rows.columns = 2
+	_rows.add_theme_constant_override("h_separation", 12)
+	_rows.add_theme_constant_override("v_separation", 2)
+	vbox.add_child(_rows)
+	_likes_box = VBoxContainer.new()
+	vbox.add_child(_likes_box)
+	_dislikes_box = VBoxContainer.new()
+	vbox.add_child(_dislikes_box)
 	_problem_label = UiTheme.label("", 14)
 	_problem_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(_problem_label)
+
+
+## A small picture of the building: its size, colour and state, so a click shows what it is at a glance.
+class BuildingPicture extends Control:
+	var category: int = 1
+	var density: int = 1
+	var tier: int = 1
+	var abandoned: bool = false
+
+	func _draw() -> void:
+		var base: Color = [Color.WHITE, UiTheme.RESIDENTIAL, UiTheme.COMMERCIAL, UiTheme.INDUSTRIAL][clampi(category, 0, 3)]
+		if abandoned:
+			base = Color(0.45, 0.45, 0.47)
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.08, 0.11, 0.9))
+		draw_rect(Rect2(0, size.y - 12, size.x, 12), Color(0.18, 0.30, 0.20) if not abandoned else Color(0.25, 0.25, 0.22))
+		var cx: float = size.x * 0.5
+		var floors: float = [0.0, 1.0, 3.0, 6.0][clampi(density, 1, 3)] if category != Zones.Category.INDUSTRIAL else 2.0
+		var w: float = [0.0, 44.0, 56.0, 64.0][clampi(density, 1, 3)]
+		var h: float = minf(52.0, 14.0 + floors * 8.0)
+		var top: float = size.y - 12.0 - h
+		var body: Rect2 = Rect2(cx - w * 0.5, top, w, h)
+		draw_rect(body, base.darkened(0.15))
+		if category == Zones.Category.RESIDENTIAL and density == 1:
+			draw_colored_polygon(PackedVector2Array([Vector2(body.position.x - 4, top), Vector2(cx, top - 14), Vector2(body.end.x + 4, top)]), base.darkened(0.45))
+		elif category == Zones.Category.INDUSTRIAL:
+			draw_rect(Rect2(body.end.x - 14, top - 18, 8, 18), Color(0.35, 0.33, 0.32))
+			if not abandoned:
+				draw_circle(Vector2(body.end.x - 10, top - 22), 5.0, Color(0.7, 0.7, 0.72, 0.5))
+		var win: Color = Color(0.95, 0.88, 0.55) if not abandoned else Color(0.12, 0.12, 0.14)
+		var cols: int = maxi(2, int(w / 14.0))
+		var rws: int = maxi(1, int(h / 14.0))
+		for ry: int in range(rws):
+			for cx_i: int in range(cols):
+				draw_rect(Rect2(body.position.x + 5.0 + float(cx_i) * (w - 10.0) / float(cols), body.position.y + 5.0 + float(ry) * 13.0, 6.0, 7.0), win)
+		for i: int in range(tier):
+			draw_circle(Vector2(8.0 + float(i) * 11.0, 10.0), 4.0, Color(1.0, 0.85, 0.3) if not abandoned else Color(0.4, 0.4, 0.4))
+		if abandoned:
+			draw_line(body.position, body.end, Color(0.8, 0.3, 0.25), 3.0)
+			draw_line(Vector2(body.end.x, body.position.y), Vector2(body.position.x, body.end.y), Color(0.8, 0.3, 0.25), 3.0)
