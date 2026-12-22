@@ -97,3 +97,4 @@ Each is a `data/services.json` entry; its effects are keys summed over the built
 `attraction` (tourist points, read by the visitor system), `landmark_jobs` (extra jobs: open at the nearest road for commuters, and counted in the homes wish), `demand_c` and `limit_shops` (wish and room for shops and hotels).
 Crown Tower: 2,400 jobs. Sun Pyramid: 45 tourist points, shop and hotel wish +0.10, room for 1,200 more shops. One of each per city.
 Undo gives back the goods a build took from the stock as well as the money. Models: `game/buildinggen/wonder_landmarks.gd` (about 1,000 and 1,500 triangles). Picture tool: `tools/shot_wonders.gd`.
+Also: Iron Spire (lattice tower, 22 tourist points, 150 jobs, 2x2) and Marble Dome (white domed hall, 30 tourist points, room for homes and shops, 4x4).

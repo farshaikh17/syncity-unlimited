@@ -44,8 +44,8 @@ func _go() -> void:
 	ground.material_override = gm
 	ground.position = Vector3(40, 0, 0)
 	scene.add_child(ground)
-	var items: Array = [["observation_tower", Vector2i(2, 2)], ["crown_tower", Vector2i(3, 3)], ["sun_pyramid", Vector2i(5, 5)], ["skyspire", Vector2i(3, 3)]]
-	var xs: Array[float] = [-60.0, -20.0, 40.0, 110.0]
+	var items: Array = [["observation_tower", Vector2i(2, 2)], ["crown_tower", Vector2i(3, 3)], ["sun_pyramid", Vector2i(5, 5)], ["skyspire", Vector2i(3, 3)], ["iron_spire", Vector2i(2, 2)], ["marble_dome", Vector2i(4, 4)]]
+	var xs: Array[float] = [-60.0, -20.0, 40.0, 110.0, 160.0, 215.0]
 	for i: int in range(items.size()):
 		var it: Array = items[i]
 		var mesh: ArrayMesh = LandmarkBuilder.get_mesh(str(it[0]), it[1] as Vector2i, 8.0, 0)
@@ -61,8 +61,8 @@ func _go() -> void:
 	var cam: Camera3D = Camera3D.new()
 	cam.fov = 30.0
 	scene.add_child(cam)
-	var centre: Vector3 = Vector3(25, 70, 0)
-	cam.position = centre + Vector3(0.0, 90.0, 330.0)
+	var centre: Vector3 = Vector3(75, 70, 0)
+	cam.position = centre + Vector3(0.0, 90.0, 400.0)
 	cam.look_at(centre)
 	for i: int in range(6):
 		await process_frame

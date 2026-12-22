@@ -14,6 +14,7 @@ static func _flat() -> SimWorld:
 
 static func run(assert_fn: Callable) -> void:
 	_models(assert_fn)
+	_more(assert_fn)
 	_jobs(assert_fn)
 	_visitors(assert_fn)
 	_undo_materials(assert_fn)
@@ -28,6 +29,17 @@ static func _models(assert_fn: Callable) -> void:
 	assert_fn.call(absf(pyramid.get_aabb().size.y - WonderLandmarks.pyramid_height()) < 3.0, "Wonders: the pyramid is as tall as its data says (%.0f m)" % pyramid.get_aabb().size.y)
 	# Cheap to draw: one mesh each, a few thousand triangles at most.
 	assert_fn.call(tower.surface_get_array_len(0) / 3 < 3000 and pyramid.surface_get_array_len(0) / 3 < 3000, "Wonders: each costs under 3000 triangles (%d, %d)" % [tower.surface_get_array_len(0) / 3, pyramid.surface_get_array_len(0) / 3])
+
+
+static func _more(assert_fn: Callable) -> void:
+	var fallback: int = LandmarkBuilder.get_mesh("unknown", Vector2i(2, 2), 8.0).surface_get_array_len(0)
+	for it: Array in [["iron_spire", Vector2i(2, 2)], ["marble_dome", Vector2i(4, 4)]]:
+		var m: ArrayMesh = LandmarkBuilder.get_mesh(str(it[0]), it[1] as Vector2i, 8.0)
+		assert_fn.call(m.surface_get_array_len(0) > fallback * 2 and m.surface_get_array_len(0) / 3 < 4000, "Wonders: %s has its own cheap model (%d triangles)" % [str(it[0]), m.surface_get_array_len(0) / 3])
+	var world: SimWorld = _flat()
+	assert_fn.call(world.command_bus.place_service(Vector2i(10, 12), "iron_spire") and world.command_bus.place_service(Vector2i(30, 12), "marble_dome"), "Wonders: the Iron Spire and the Marble Dome can both be built")
+	world._update_demand_mods()
+	assert_fn.call(world.services.sum_bonus("attraction") >= 50.0 and world.demand_model.landmark_jobs == 150, "Wonders: they bring visitors, the spire a few jobs")
 
 
 static func _jobs(assert_fn: Callable) -> void:

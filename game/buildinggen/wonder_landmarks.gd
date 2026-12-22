@@ -27,6 +27,10 @@ static func build(st: SurfaceTool, def_id: String, w: float, d: float) -> bool:
 			_crown_tower(st, w, d)
 		"sun_pyramid":
 			_sun_pyramid(st, w, d)
+		"iron_spire":
+			_iron_spire(st, w, d)
+		"marble_dome":
+			_marble_dome(st, w, d)
 		_:
 			return false
 	return true
@@ -86,6 +90,94 @@ static func _crown_tower(st: SurfaceTool, w: float, d: float) -> void:
 	OPS.add_box(st, Vector3(0.0, 8.6, d * 0.40), Vector3(w * 0.30, 0.6, 3.0), stone.lightened(0.14), TRIM, 1.0, 0.2)
 	for sx: float in [-1.0, 1.0]:
 		LB._flagpole(st, Vector3(sx * w * 0.30, 0.0, d * 0.44), Color(0.85, 0.85, 0.85))
+
+
+# ---------------------------------------------------------------- Iron Spire
+
+## A riveted lattice tower: four curved legs, X braces, two viewing decks and a lit tip.
+static func _iron_spire(st: SurfaceTool, w: float, d: float) -> void:
+	LB._slab(st, w, d, Color(0.58, 0.58, 0.56), STONE)
+	var iron: Color = Color(0.30, 0.27, 0.25)
+	var sections: Array[float] = [0.0, 18.0, 38.0, 58.0, 74.0, 88.0, 100.0]
+	var half0: float = w * 0.42
+	# Half width of the tower at a height: a curve that narrows quickly at first, then slowly
+	var half_at: Callable = func(y: float) -> float: return maxf(0.9, half0 * pow(1.0 - y / 112.0, 1.7))
+	for i: int in range(sections.size() - 1):
+		var y0: float = sections[i]
+		var y1: float = sections[i + 1]
+		var h0: float = half_at.call(y0)
+		var h1: float = half_at.call(y1)
+		for sx: float in [-1.0, 1.0]:
+			for sz: float in [-1.0, 1.0]:
+				LB.add_beam(st, Vector3(sx * h0, y0, sz * h0), Vector3(sx * h1, y1, sz * h1), 1.1 if i < 3 else 0.8, iron)
+		# Floor ring and X braces on each of the four faces
+		for k: int in range(4):
+			var basis: Basis = Basis(Vector3.UP, float(k) * PI * 0.5)
+			var a0: Vector3 = basis * Vector3(-h0, y0, h0)
+			var b0: Vector3 = basis * Vector3(h0, y0, h0)
+			var a1: Vector3 = basis * Vector3(-h1, y1, h1)
+			var b1: Vector3 = basis * Vector3(h1, y1, h1)
+			LB.add_beam(st, a0, b0, 0.5, iron)
+			LB.add_beam(st, a0, b1, 0.35, iron)
+			LB.add_beam(st, b0, a1, 0.35, iron)
+	# A great arch between the legs at the foot
+	var arch_steps: int = 6
+	for k: int in range(4):
+		var basis2: Basis = Basis(Vector3.UP, float(k) * PI * 0.5)
+		for j: int in range(arch_steps):
+			var t0: float = float(j) / float(arch_steps)
+			var t1: float = float(j + 1) / float(arch_steps)
+			var p0: Vector3 = basis2 * Vector3(lerpf(-half0 * 0.78, half0 * 0.78, t0), 14.0 * sin(t0 * PI), half0 * 0.96)
+			var p1: Vector3 = basis2 * Vector3(lerpf(-half0 * 0.78, half0 * 0.78, t1), 14.0 * sin(t1 * PI), half0 * 0.96)
+			LB.add_beam(st, p0 + Vector3(0.0, 2.0, 0.0), p1 + Vector3(0.0, 2.0, 0.0), 0.7, iron)
+	# Viewing decks
+	for deck: Vector2 in [Vector2(38.0, 1.0), Vector2(74.0, 0.8)]:
+		var hh: float = half_at.call(deck.x) + 1.4
+		OPS.add_box(st, Vector3(0.0, deck.x + 0.4, 0.0), Vector3(hh * 2.0, 0.8, hh * 2.0), Color(0.62, 0.20, 0.16), TRIM, 1.0, 0.2)
+		OPS.add_box(st, Vector3(0.0, deck.x + 1.6, 0.0), Vector3(hh * 2.0 - 0.4, 1.6, hh * 2.0 - 0.4), Color(0.50, 0.62, 0.68), GLASS, 0.5, 0.3, TRIM)
+	LB.add_frustum(st, Vector3(0.0, 100.0, 0.0), 1.6, 0.7, 6.0, 8, iron.lightened(0.1), TRIM, true)
+	LB.add_beam(st, Vector3(0.0, 106.0, 0.0), Vector3(0.0, 126.0, 0.0), 0.35, iron)
+	OPS.add_box(st, Vector3(0.0, 126.4, 0.0), Vector3(0.6, 0.6, 0.6), Color(1.0, 0.30, 0.18), SIGN, 1.0, 0.2)
+	for sx: float in [-1.0, 1.0]:
+		LB._tree(st, Vector3(sx * w * 0.46, 0.1, d * 0.46), 5.0)
+
+
+# ---------------------------------------------------------------- Marble Dome
+
+## A white domed hall on a stepped terrace with four slim towers and a long reflecting pool in front.
+static func _marble_dome(st: SurfaceTool, w: float, d: float) -> void:
+	LB._slab(st, w, d, Color(0.74, 0.72, 0.66), STONE)
+	var marble: Color = Color(0.94, 0.93, 0.90)
+	OPS.add_box(st, Vector3(0.0, 1.0, -d * 0.10), Vector3(w * 0.62, 2.0, d * 0.62), marble.darkened(0.04), STONE, 1.0, 0.2)
+	OPS.add_box(st, Vector3(0.0, 1.8, -d * 0.10), Vector3(w * 0.58, 0.6, d * 0.58), marble, TRIM, 1.0, 0.2)
+	# Square hall with a tall arched front
+	var hall_y: float = 2.1
+	OPS.add_box(st, Vector3(0.0, hall_y + 6.5, -d * 0.10), Vector3(w * 0.44, 13.0, d * 0.44), marble, TRIM, 1.0, 0.2)
+	OPS.add_box(st, Vector3(0.0, hall_y + 5.0, d * 0.125), Vector3(w * 0.14, 9.0, 0.5), Color(0.18, 0.22, 0.30), GLASS, 1.0, 0.2)
+	OPS.add_box(st, Vector3(0.0, hall_y + 9.6, d * 0.125), Vector3(w * 0.18, 0.7, 0.8), marble.darkened(0.06), TRIM, 1.0, 0.2)
+	# The dome: a stack of rings on a drum, with a gold finial
+	var cy: float = hall_y + 13.0
+	var dr: float = w * 0.21
+	LB.add_frustum(st, Vector3(0.0, cy, -d * 0.10), dr * 1.02, dr * 0.96, 3.0, 24, marble.darkened(0.03), TRIM, false)
+	cy += 3.0
+	var rings: int = 7
+	for i: int in range(rings):
+		var a0: float = float(i) / float(rings) * PI * 0.5
+		var a1: float = float(i + 1) / float(rings) * PI * 0.5
+		LB.add_frustum(st, Vector3(0.0, cy + dr * 0.95 * sin(a0), -d * 0.10), dr * cos(a0), maxf(0.05, dr * cos(a1)), dr * 0.95 * (sin(a1) - sin(a0)), 24, marble.lightened(0.02 * float(i % 2)), TRIM, i == rings - 1)
+	LB.add_frustum(st, Vector3(0.0, cy + dr * 0.95, -d * 0.10), 0.5, 0.08, 5.0, 8, GOLD, SIGN, true)
+	# Four slim towers at the terrace corners, each with a small cap
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			var p: Vector3 = Vector3(sx * w * 0.38, 0.0, -d * 0.10 + sz * d * 0.34)
+			LB.add_frustum(st, p + Vector3(0.0, 2.0, 0.0), 1.5, 1.2, 22.0, 12, marble, TRIM, false)
+			LB.add_frustum(st, p + Vector3(0.0, 24.0, 0.0), 1.9, 1.7, 0.8, 12, marble.darkened(0.06), TRIM, true)
+			LB.add_frustum(st, p + Vector3(0.0, 24.8, 0.0), 1.4, 0.15, 3.2, 12, marble.lightened(0.02), TRIM, true)
+	# Steps and a reflecting pool along the avenue
+	CV.steps(st, Vector3(0.0, 0.0, d * 0.22), w * 0.30, 6, marble.darkened(0.08))
+	OPS.add_box(st, Vector3(0.0, 0.12, d * 0.38), Vector3(w * 0.16, 0.24, d * 0.22), Color(0.36, 0.60, 0.72), GLASS, 1.0, 0.2)
+	for sx: float in [-1.0, 1.0]:
+		CV.tree_row(st, Vector3(sx * w * 0.20, 0.05, d * 0.28), Vector3(sx * w * 0.20, 0.05, d * 0.46), 3, 4.4)
 
 
 # ---------------------------------------------------------------- Sun Pyramid
