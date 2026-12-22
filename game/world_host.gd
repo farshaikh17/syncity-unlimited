@@ -164,9 +164,24 @@ func _apply_region_to_world() -> void:
 	var mv: MapView = main.get("map_view") as MapView
 	if mv != null:
 		mv.set_region_land(RegionLand.new(world.wide.region_seed) if world.wide.land_from_region else null, region.plot_origin(world.wide.plot_id))
+		mv.set_neighbour_skylines(_neighbour_skyline_blocks() if world.wide.land_from_region else [])
 	world.wide.region_demand = region.resource_demand(world.wide.plot_id)
 	if world.wide.resources.richness.is_empty() and not world.wide.resources.has_layers():
 		world.wide.resources.richness = region.plot_richness(world.wide.plot_id)
+
+
+## What the city view needs to draw the cities next door: where each is, how big, and its recorded skyline.
+func _neighbour_skyline_blocks() -> Array:
+	var out: Array = []
+	var here: Vector2i = region.plot_origin(world.wide.plot_id)
+	for nb: Dictionary in region.neighbours_of(world.wide.plot_id):
+		var id: int = int(nb["id"])
+		var p: Dictionary = region.plots[id]
+		var sky: PackedFloat32Array = p.get("skyline", PackedFloat32Array()) as PackedFloat32Array
+		if int(p["pop"]) < 300 or sky.is_empty():
+			continue
+		out.append({"offset": region.plot_origin(id) - here, "size": region.plot_dims(id), "skyline": sky})
+	return out
 
 
 ## What the plots next door can learn about this city: people, jobs, spare power and water, goods.
