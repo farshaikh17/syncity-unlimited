@@ -281,10 +281,19 @@ func _build_settings_page() -> void:
 	_check("Full screen", settings.fullscreen, func(on: bool) -> void: settings.fullscreen = on)
 	_check("Blue and orange instead of green and red", settings.colour_blind, func(on: bool) -> void: settings.colour_blind = on)
 	_body.add_child(UiTheme.label("Size of buttons and text", 14, UiTheme.MUTED))
-	var size_pick: OptionButton = _options(["Normal", "Larger (125%)", "Largest (150%)"], clampi((settings.ui_scale_percent - 100) / 25, 0, 2))
-	size_pick.item_selected.connect(func(idx: int) -> void:
-		settings.ui_scale_percent = 100 + idx * 25
-		_commit_settings())
+	var room: int = GameSettings.max_ui_scale(Vector2(DisplayServer.window_get_size()))
+	if room < 125:
+		var tight: Label = UiTheme.label("Your window is too small for bigger buttons. Use full screen on a bigger screen.", 13, UiTheme.MUTED)
+		tight.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_body.add_child(tight)
+	else:
+		var labels: Array[String] = ["Normal", "Larger (125%)"]
+		if room >= 150:
+			labels.append("Largest (150%)")
+		var size_pick: OptionButton = _options(labels, clampi((settings.ui_scale_percent - 100) / 25, 0, labels.size() - 1))
+		size_pick.item_selected.connect(func(idx: int) -> void:
+			settings.ui_scale_percent = 100 + idx * 25
+			_commit_settings())
 	_check("Show the guide in new cities", settings.show_guide, func(on: bool) -> void: settings.show_guide = on)
 	_body.add_child(UiTheme.button("Speed test: find the best picture quality for this computer", func() -> void: speed_test_requested.emit()))
 	_body.add_child(UiTheme.button("Open the folder with saved cities and logs", CrashLog.open_folder))

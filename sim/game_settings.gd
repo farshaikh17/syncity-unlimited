@@ -148,6 +148,17 @@ static func preset_for_adapter(adapter_type: RenderingDevice.DeviceType) -> Qual
 	return QualityPreset.HIGH if adapter_type == RenderingDevice.DEVICE_TYPE_DISCRETE_GPU else QualityPreset.MEDIUM
 
 
+## The biggest interface size (percent) a window of this size can hold. The screens are laid out for 1280 x 720 at least,
+## so 125% needs 1600 x 900 and 150% needs 1920 x 1080.
+static func max_ui_scale(window_size: Vector2) -> int:
+	var fit: float = minf(window_size.x / 1280.0, window_size.y / 720.0)
+	if fit >= 1.5:
+		return 150
+	if fit >= 1.25:
+		return 125
+	return 100
+
+
 static func key_bindings() -> Array[Dictionary]:
 	return [
 		{"keys": "W A S D / Arrows", "action": "Move the camera"},
