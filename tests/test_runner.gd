@@ -33,6 +33,7 @@ func _init() -> void:
 	TestArtAssets.run(_assert_true)
 	TestAbandonmentRecovery.run(_assert_true)
 	TestNewPlayerClarity.run(_assert_true)
+	TestPlayScreens.run(_assert_true)
 	TestFrontageFill.run(_assert_true)
 	TestPhase1Life.run(_assert_true)
 	TestSpeedFeatures.run(_assert_true)

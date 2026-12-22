@@ -14,9 +14,12 @@ signal services_changed()
 signal traffic_updated()
 signal action_failed(reason: String)
 
+const DAY_PARTS: int = 4
+
 var width: int
 var height: int
 var seed_value: int
+var city_name: String = "New City"
 var tick_count: int = 0
 var month_count: int = 0
 var ticks_per_month: int = 30
@@ -39,6 +42,7 @@ var milestones: MilestonesSystem
 var buildings: Dictionary = {} # int building_id -> Dictionary
 var tile_to_building: PackedInt32Array = PackedInt32Array()
 var _next_building_id: int = 1
+var _day_part: int = 0
 
 var zone_layer: GridLayer
 var land_value_layer: GridLayer
@@ -112,6 +116,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	traffic_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
 	water_bonus_layer = LandValueSystem.build_water_bonus_layer(terrain, float(lv_cfg.get("water_bonus", 40.0)), int(lv_cfg.get("water_radius", 4)))
 
+	command_bus.before_dispatch = finish_day
 	command_bus.register_handler(CommandBus.CommandType.PLACE_ROAD, _handle_place_road)
 	command_bus.register_handler(CommandBus.CommandType.ZONE_AREA, _handle_zone_area)
 	command_bus.register_handler(CommandBus.CommandType.BULLDOZE, _handle_bulldoze)
@@ -120,20 +125,40 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 
 
 func tick(steps: int = 1) -> void:
+	finish_day()
 	for _i: int in range(maxi(0, steps)):
+		while not advance_part():
+			pass
+
+
+## Runs one slice of the current day and returns true when the day is over. The game calls this once per frame so that the heavy
+## days don't freeze the picture; tick() runs all slices in one go with exactly the same result.
+func advance_part() -> bool:
+	if _day_part == 0:
 		tick_count += 1
-		var day_in_month: int = ((tick_count - 1) % ticks_per_month) + 1
-		if time_slice_monthly and ticks_per_month >= 20:
-			_step_monthly_sliced(day_in_month)
-		else:
-			if tick_count % ticks_per_week == 0:
-				if traffic.step_if_dirty(self):
-					traffic_updated.emit()
-			if tick_count % ticks_per_month == 0:
-				month_count += 1
-				_step_monthly()
-				month_passed.emit(month_count, tick_count)
-		tick_passed.emit(tick_count)
+	var day_in_month: int = ((tick_count - 1) % ticks_per_month) + 1
+	if time_slice_monthly and ticks_per_month >= 20:
+		if _step_monthly_sliced(day_in_month, _day_part):
+			_day_part += 1
+			if _day_part < DAY_PARTS:
+				return false
+		_day_part = 0
+	else:
+		if tick_count % ticks_per_week == 0:
+			if traffic.step_if_dirty(self):
+				traffic_updated.emit()
+		if tick_count % ticks_per_month == 0:
+			month_count += 1
+			_step_monthly()
+			month_passed.emit(month_count, tick_count)
+	tick_passed.emit(tick_count)
+	return true
+
+
+## Commands and saves only happen between days, never in the middle of one.
+func finish_day() -> void:
+	while _day_part != 0:
+		advance_part()
 
 
 func state_hash() -> String:
@@ -188,7 +213,8 @@ func get_service_upkeep() -> int:
 	return services.total_upkeep()
 
 
-func _step_monthly_sliced(day_in_month: int) -> void:
+## Returns true when this day's work comes in DAY_PARTS slices, false when it is done in one.
+func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 	var offset: int = ticks_per_month - day_in_month
 	var h: int = height
 	var h3_1: int = h / 3
@@ -198,45 +224,55 @@ func _step_monthly_sliced(day_in_month: int) -> void:
 		19:
 			_poll_coarse = PollutionSystem.begin_step(self)
 		18:
-			if _poll_coarse != null:
-				PollutionSystem.add_traffic_rows(self, _poll_coarse, 0, h3_1)
+			_run_part(0, h3_1, part, _add_traffic_pollution)
+			return true
 		17:
-			if _poll_coarse != null:
-				PollutionSystem.add_traffic_rows(self, _poll_coarse, h3_1, h3_2)
+			_run_part(h3_1, h3_2, part, _add_traffic_pollution)
+			return true
 		16:
-			if _poll_coarse != null:
-				PollutionSystem.add_traffic_rows(self, _poll_coarse, h3_2, h)
+			_run_part(h3_2, h, part, _add_traffic_pollution)
+			return true
 		15:
-			if _poll_coarse != null:
+			if _poll_coarse != null and part == 0:
 				PollutionSystem.diffuse_and_parks(self, _poll_coarse)
-				pollution_air_layer.copy_from_coarse_rows(_poll_coarse, 4, 0, h2)
+			_run_part(0, h2, part, _spread_pollution)
+			return true
 		14:
-			if _poll_coarse != null:
-				pollution_air_layer.copy_from_coarse_rows(_poll_coarse, 4, h2, h)
+			_run_part(h2, h, part, _spread_pollution)
+			if part == DAY_PARTS - 1:
 				_poll_coarse = null
+			return true
 		13:
-			LandValueSystem.step_base_rows(self, 0, h3_1)
+			_run_part(0, h3_1, part, _land_value_rows)
+			return true
 		12:
-			LandValueSystem.step_base_rows(self, h3_1, h3_2)
+			_run_part(h3_1, h3_2, part, _land_value_rows)
+			return true
 		11:
-			LandValueSystem.step_base_rows(self, h3_2, h)
+			_run_part(h3_2, h, part, _land_value_rows)
+			return true
 		10:
 			_lv_coarse = LandValueSystem.build_diffused_coarse(self)
 		9:
-			if _lv_coarse != null:
-				LandValueSystem.apply_coarse_rows(self, _lv_coarse, 0, h2)
+			_run_part(0, h2, part, _spread_land_value)
+			return true
 		8:
-			if _lv_coarse != null:
-				LandValueSystem.apply_coarse_rows(self, _lv_coarse, h2, h)
+			_run_part(h2, h, part, _spread_land_value)
+			if part == DAY_PARTS - 1:
 				_lv_coarse = null
+			return true
 		7:
-			CrimeSystem.step_rows(self, 0, h2)
+			_run_part(0, h2, part, _crime_rows)
+			return true
 		6:
-			CrimeSystem.step_rows(self, h2, h)
+			_run_part(h2, h, part, _crime_rows)
+			return true
 		5:
-			DesirabilitySystem.step_rows(self, 0, h2)
+			_run_part(0, h2, part, _desirability_rows)
+			return true
 		4:
-			DesirabilitySystem.step_rows(self, h2, h)
+			_run_part(h2, h, part, _desirability_rows)
+			return true
 		3:
 			var half_b: int = buildings.size() / 2
 			GrowthSystem.evaluate_slice(self, 0, half_b, false)
@@ -252,17 +288,50 @@ func _step_monthly_sliced(day_in_month: int) -> void:
 			month_passed.emit(month_count, tick_count)
 		_:
 			if utilities.step_if_dirty(self):
-				return
+				return false
 			if traffic.is_stepping():
 				if traffic.step_chunk(self):
 					traffic_updated.emit()
-				return
+				return false
 			if services.is_recomputing():
 				services.step_recompute(self)
-				return
+				return false
 			if (day_in_month == 1 or tick_count % ticks_per_week == 0) and traffic.begin_step_if_dirty(self):
-				return
+				return false
 			services.begin_recompute_if_dirty(self)
+	return false
+
+
+func _run_part(y_start: int, y_end: int, part: int, rows: Callable) -> void:
+	var span: int = y_end - y_start
+	rows.call(y_start + span * part / DAY_PARTS, y_start + span * (part + 1) / DAY_PARTS)
+
+
+func _add_traffic_pollution(y_start: int, y_end: int) -> void:
+	if _poll_coarse != null:
+		PollutionSystem.add_traffic_rows(self, _poll_coarse, y_start, y_end)
+
+
+func _spread_pollution(y_start: int, y_end: int) -> void:
+	if _poll_coarse != null:
+		pollution_air_layer.copy_from_coarse_rows(_poll_coarse, 4, y_start, y_end)
+
+
+func _spread_land_value(y_start: int, y_end: int) -> void:
+	if _lv_coarse != null:
+		LandValueSystem.apply_coarse_rows(self, _lv_coarse, y_start, y_end)
+
+
+func _land_value_rows(y_start: int, y_end: int) -> void:
+	LandValueSystem.step_base_rows(self, y_start, y_end)
+
+
+func _crime_rows(y_start: int, y_end: int) -> void:
+	CrimeSystem.step_rows(self, y_start, y_end)
+
+
+func _desirability_rows(y_start: int, y_end: int) -> void:
+	DesirabilitySystem.step_rows(self, y_start, y_end)
 
 
 func _step_monthly() -> void:
@@ -341,7 +410,9 @@ func _handle_place_road(payload: Dictionary) -> bool:
 	var road_rect: Rect2i = TilePicking.rect_between(changed[0], changed[changed.size() - 1], Rect2i(0, 0, width, height))
 	_refresh_lots_in_rect(road_rect)
 	services.recompute(self)
+	utilities.recompute(self)
 	road_tiles_changed.emit(changed)
+	utilities_changed.emit()
 	services_changed.emit()
 	traffic.dirty = true
 	return true
@@ -353,8 +424,10 @@ func _handle_zone_area(payload: Dictionary) -> bool:
 	if not Zones.is_valid(zone_type) or rect.size.x <= 0 or rect.size.y <= 0:
 		return false
 	if not milestones.is_zone_unlocked(zone_type):
-		return false
+		return _fail_action("Locked: grow your city to unlock denser zones")
 	var ok: bool = _paint_zone_rect(rect, zone_type)
+	if not ok:
+		return _fail_action("Nothing to zone here: drag over empty land beside a road")
 	if ok:
 		_refresh_lots_in_rect(rect)
 		utilities.recompute(self)
@@ -366,8 +439,9 @@ func _handle_zone_area(payload: Dictionary) -> bool:
 func _handle_place_service(payload: Dictionary) -> bool:
 	var tile: Vector2i = payload.get("tile", Vector2i(-1, -1)) as Vector2i
 	var service_id: String = str(payload.get("service_id", ""))
-	if not milestones.is_unlocked(service_id):
-		return false
+	var problem: String = get_placement_problem(service_id, tile)
+	if not problem.is_empty():
+		return _fail_action(problem)
 	if utilities.has_def(service_id):
 		var cost: int = utilities.place_utility(tile, service_id, self)
 		if cost < 0:
@@ -385,6 +459,47 @@ func _handle_place_service(payload: Dictionary) -> bool:
 		services_changed.emit()
 		return true
 	return false
+
+
+## Why a plant, pipe or service building can't go on this tile, in words for the player. Empty when it can.
+func get_placement_problem(def_id: String, tile: Vector2i) -> String:
+	var is_utility: bool = utilities.has_def(def_id)
+	if not is_utility and not services.has_def(def_id):
+		return "Unknown building"
+	var def: Dictionary = utilities.get_def(def_id) if is_utility else services.get_def(def_id)
+	var def_name: String = str(def.get("name", def_id))
+	if not milestones.is_unlocked(def_id):
+		return "Locked: grow your city to unlock the %s" % def_name
+	var cost: int = int(def.get("cost", 0))
+	if funds < cost:
+		return "Not enough funds (need $%d, have $%d)" % [cost, funds]
+	var sz_arr: Array = def.get("size", [1, 1]) as Array
+	var area: Rect2i = Rect2i(tile, Vector2i(int(sz_arr[0]), int(sz_arr[1])))
+	if not Rect2i(0, 0, width, height).encloses(area):
+		return "Too close to the edge of the map"
+	var kind: String = str(def.get("kind", ""))
+	if kind == "water_pipe":
+		return "There is already a pipe here" if int(utilities.water_pipes.get_value(tile.x, tile.y)) == 1 else ""
+	if kind == "power_line":
+		if terrain.is_water_tile(tile.x, tile.y):
+			return "Power lines can't stand in water"
+		return "There is already a power line here" if int(utilities.power_lines.get_value(tile.x, tile.y)) == 1 else ""
+	var near_water: bool = false
+	for y: int in range(area.position.y, area.end.y):
+		for x: int in range(area.position.x, area.end.x):
+			var idx: int = y * width + x
+			if terrain.is_water_tile(x, y):
+				return "Can't build the %s on water" % def_name
+			if road_graph.has_road(Vector2i(x, y)):
+				return "A road is in the way"
+			if tile_to_building[idx] >= 0 or utilities.tile_to_utility[idx] >= 0 or services.tile_to_service[idx] >= 0:
+				return "Another building is in the way"
+			for dy: int in range(-2, 3):
+				for dx: int in range(-2, 3):
+					near_water = near_water or terrain.is_water_tile(x + dx, y + dy)
+	if bool(def.get("requires_water", false)) and not near_water:
+		return "The %s must be right beside water" % def_name
+	return ""
 
 
 func _handle_bulldoze(payload: Dictionary) -> bool:
@@ -512,6 +627,8 @@ func get_building_inspection(tx: int, ty: int) -> Dictionary:
 		problems.append("No Water")
 	if cat == Zones.Category.RESIDENTIAL and float(b.get("unemployed_ratio", 0.0)) > 0.5:
 		problems.append("No Jobs")
+	if bool(b.get("bad_area", false)):
+		problems.append("Pollution" if pollution_air_layer.get_value(origin.x, origin.y) > 30.0 else "Bad Surroundings")
 	return {
 		"id": int(b["id"]),
 		"name": str(b.get("name", "")),

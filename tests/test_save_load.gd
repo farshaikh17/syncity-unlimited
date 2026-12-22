@@ -19,13 +19,66 @@ static func run(assert_fn: Callable) -> void:
 
 	var hash_before: String = world.state_hash()
 	var path: String = "user://test_city_save.json"
-	assert_fn.call(SaveLoad.save_to_file(world, path), "SaveLoad saves city to JSON file")
+	assert_fn.call(SaveLoad.save_to_file(world, path), "SaveLoad saves city to a file")
 
 	var loaded: SimWorld = SaveLoad.load_from_file(path)
-	assert_fn.call(loaded != null, "SaveLoad loads city from JSON file")
+	assert_fn.call(loaded != null, "SaveLoad loads city from a file")
 	if loaded != null:
 		assert_fn.call(loaded.state_hash() == hash_before, "Loaded city preserves exact state_hash()")
 		world.tick(30)
 		loaded.tick(30)
 		assert_fn.call(loaded.state_hash() == world.state_hash(), "Loaded city remains deterministic and matches after further ticks")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	_test_every_day_of_the_month(assert_fn)
+	_test_headers_and_old_saves(assert_fn)
+
+
+## Saving part-way through a month must not change what happens next (the monthly work is spread over many days).
+static func _test_every_day_of_the_month(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(7, 48, 48)
+	world.milestones.unlock_all()
+	world.terrain.heights.fill(2.0)
+	world.command_bus.place_road(Vector2i(4, 10), Vector2i(40, 10), "road")
+	world.command_bus.place_road(Vector2i(20, 4), Vector2i(20, 30), "street")
+	world.command_bus.place_service(Vector2i(4, 12), "coal_plant")
+	world.command_bus.place_service(Vector2i(6, 12), "water_tower")
+	world.command_bus.zone_area(Rect2i(8, 11, 12, 2), Zones.Type.RESIDENTIAL_LOW)
+	world.command_bus.zone_area(Rect2i(21, 11, 12, 2), Zones.Type.COMMERCIAL_LOW)
+	world.command_bus.zone_area(Rect2i(8, 8, 12, 2), Zones.Type.INDUSTRIAL_LOW)
+	world.command_bus.place_service(Vector2i(34, 11), "police_station")
+	world.command_bus.place_service(Vector2i(36, 11), "park")
+	world.tick(60)
+	# The live city is the real reference: save it each day, then compare all saves with it after they catch up.
+	var saves: Array[Dictionary] = []
+	for _day: int in range(30):
+		saves.append(SaveLoad.save_to_dict(world))
+		world.tick(1)
+	world.tick(45)
+	var wrong: Array[int] = []
+	for day: int in range(saves.size()):
+		var loaded: SimWorld = SaveLoad.load_from_dict(saves[day])
+		loaded.tick(75 - day)
+		if loaded.state_hash() != world.state_hash():
+			wrong.append(day)
+	assert_fn.call(wrong.is_empty(), "A city saved on any day of the month plays on exactly like the original (differs on days: %s)" % str(wrong))
+
+
+static func _test_headers_and_old_saves(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(3, 24, 24)
+	world.city_name = "Harbour Test"
+	world.tick(40)
+	var path: String = "user://test_header_save.city"
+	SaveLoad.save_in_background(world, path)
+	SaveLoad.wait_for_write()
+	var header: Dictionary = SaveLoad.read_header(path)
+	assert_fn.call(str(header.get("name", "")) == "Harbour Test" and int(header.get("funds", 0)) == world.funds, "A save shows its city name and funds without loading it")
+	var loaded: SimWorld = SaveLoad.load_from_file(path)
+	assert_fn.call(loaded != null and loaded.city_name == "Harbour Test" and loaded.state_hash() == world.state_hash(), "A city saved in the background loads back unchanged")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+	var broken: String = "user://test_broken_save.city"
+	var file: FileAccess = FileAccess.open(broken, FileAccess.WRITE)
+	file.store_string("this is not a city")
+	file.close()
+	assert_fn.call(SaveLoad.load_from_file(broken) == null and SaveLoad.read_header(broken).is_empty(), "A damaged save is refused instead of crashing")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(broken))

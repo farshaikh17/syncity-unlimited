@@ -38,8 +38,10 @@ void fragment() {
 	float depth = 7.0;
 	if (has_height_tex > 0.5) {
 		vec2 uv = xz / map_world_size;
-		if (uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0) {
-			float bed_h = texture(height_tex, uv).r;
+		// The land around the map is the map mirrored at its edges, so its shores are found the same way.
+		if (all(greaterThan(uv, vec2(-0.5))) && all(lessThan(uv, vec2(1.5)))) {
+			vec2 mirrored = 1.0 - abs(1.0 - mod(uv + 2.0, 2.0));
+			float bed_h = texture(height_tex, mirrored).r;
 			depth = max(0.0, sea_level - bed_h);
 		}
 	}
@@ -57,6 +59,11 @@ void fragment() {
 	float fres = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 3.4);
 	vec3 refl_col = mix(vec3(0.46, 0.64, 0.82), vec3(0.06, 0.12, 0.24), night_factor);
 	water_rgb = mix(water_rgb, refl_col, clamp(fres * 0.62, 0.0, 0.68));
+
+	// Smooth reflected sky. The low-resolution sky cubemap showed up as blotches and hard seams on calm water.
+	vec3 up_col = mix(vec3(0.24, 0.44, 0.70), vec3(0.02, 0.04, 0.10), night_factor);
+	vec3 mirror_dir = reflect(-normalize(CAMERA_POSITION_WORLD - v_world_pos), wnorm);
+	RADIANCE = vec4(mix(refl_col, up_col, smoothstep(0.0, 0.75, mirror_dir.y)), 1.0);
 
 	ALBEDO = water_rgb;
 	ROUGHNESS = mix(mix(0.18, 0.30, 1.0 - wave_atten), 0.45, clamp(foam + night_factor * 0.5, 0.0, 1.0));

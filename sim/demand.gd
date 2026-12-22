@@ -86,6 +86,9 @@ func _recompute_from_totals(tuning: Dictionary, has_highway_conn: bool = false) 
 	if has_highway_conn:
 		i_export *= 1.5
 
+	# Newcomers looking for a fresh start fill a young town; a grown city only attracts people it has jobs for.
+	r_base_growth *= clampf(1.0 - float(pop_total) / maxf(1.0, float(d_cfg.get("residential_base_growth_until", 2000.0))), 0.0, 1.0)
+
 	var p_workers: float = float(pop_total) * workers_ratio
 	var base_r: float = float(jobs_c + jobs_i) * r_job_ratio - p_workers + r_base_growth
 	var base_c: float = float(pop_total) * c_pop_ratio - float(jobs_c)

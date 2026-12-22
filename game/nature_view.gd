@@ -29,6 +29,8 @@ var _cell_tiles: Dictionary = {} # Vector2i cell -> Dictionary of tiles that hol
 var _skirt_records: Dictionary = {} # Vector2i cell -> Array[Dictionary], decorative trees outside the map
 var _cleared_tiles: Dictionary = {} # Vector2i tile -> int months_empty
 var _dirty_cells: Dictionary = {}
+var _seen_services: Dictionary = {}
+var _seen_utilities: Dictionary = {}
 var _full: Array[ChunkedMultiMesh] = []
 var _mid_crown: ChunkedMultiMesh
 var _mid_cone: ChunkedMultiMesh
@@ -69,8 +71,11 @@ func set_lod_scale(lod: float) -> void:
 
 
 func _process(_delta: float) -> void:
+	# One map cell per frame keeps the picture smooth while land is being cleared.
 	if not _dirty_cells.is_empty():
-		_rebuild_dirty_cells()
+		var cell: Vector2i = _dirty_cells.keys()[0] as Vector2i
+		_dirty_cells.erase(cell)
+		_rebuild_cell(cell)
 
 
 func _connect_signals() -> void:
@@ -129,11 +134,22 @@ func _on_building_added(bid: int) -> void:
 	_on_rect_cleared(r)
 
 
+## Fires often, so only buildings that were not here last time are looked at.
 func _on_services_or_utils() -> void:
-	for t_v: Variant in _tree_records.keys():
-		var t: Vector2i = t_v as Vector2i
-		if _is_tile_blocked(t.x, t.y):
-			_clear_tile(t)
+	_clear_new_footprints(sim_world.services.service_buildings, _seen_services)
+	_clear_new_footprints(sim_world.utilities.utility_buildings, _seen_utilities)
+
+
+func _clear_new_footprints(source: Dictionary, seen: Dictionary) -> void:
+	if source.size() == seen.size() and source.has_all(seen.keys()):
+		return
+	for id_v: Variant in source.keys():
+		if not seen.has(id_v):
+			var b: Dictionary = source[id_v] as Dictionary
+			_on_rect_cleared(Rect2i(b["origin"] as Vector2i, b["size"] as Vector2i))
+	seen.clear()
+	for id_v: Variant in source.keys():
+		seen[id_v] = true
 
 
 func _on_month_passed(_month: int, _tick: int) -> void:
@@ -177,6 +193,8 @@ func _generate_initial_nature() -> void:
 	_tree_records.clear()
 	_cell_tiles.clear()
 	_cleared_tiles.clear()
+	_seen_services.clear()
+	_seen_utilities.clear()
 	var n_clump: FastNoiseLite = FastNoiseLite.new()
 	n_clump.seed = sim_world.seed_value + 301
 	n_clump.frequency = 0.045

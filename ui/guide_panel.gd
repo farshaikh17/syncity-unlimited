@@ -1,0 +1,142 @@
+class_name GuidePanel
+extends CanvasLayer
+## Step-by-step start for new players. It watches the city and moves on by itself when a step is done.
+
+signal tool_requested(category: String, item_label: String)
+signal hide_requested()
+
+const CHECK_SECONDS: float = 0.5
+const STEPS: Array[Dictionary] = [
+	{"title": "Build a road", "text": "Choose Roads, then hold the left mouse button and drag on flat land. Make it about 15 tiles long, and add a few side streets.", "category": "roads", "item": "Street"},
+	{"title": "Add power", "text": "Place a Wind Turbine right beside your road. Roads carry power and water to everything next to them.", "category": "power", "item": "Wind Turbine"},
+	{"title": "Make space for homes", "text": "Drag Small Homes along both sides of the road. People build the houses themselves.", "category": "homes", "item": "Small Homes"},
+	{"title": "Give people work", "text": "Drag Workshops along a road a little away from the homes, because they make smoke. They need power too.", "category": "industry", "item": "Workshops"},
+	{"title": "Add shops", "text": "Drag some Small Shops near the homes. The bars at the top show what the city wants next.", "category": "shops", "item": "Small Shops"},
+	{"title": "Bring water", "text": "Place a Water Tower beside a road. Bigger buildings can't grow without water.", "category": "water", "item": "Water Tower"},
+	{"title": "Grow to 150 people", "text": "Let time run, and speed it up at the top. Add more homes and power when the city asks. At 150 people you get police, schools and apartments.", "category": "homes", "item": "Small Homes"},
+	{"title": "Add your first services", "text": "Build a police station, school, clinic or fire station beside a road. Land around it becomes worth more. Watch the monthly cost.", "category": "services", "item": "Police"},
+]
+
+var _world: SimWorld
+var _panel: PanelContainer
+var _progress: Label
+var _title: Label
+var _text: Label
+var _button: Button
+var _step: int = -1
+var _timer: float = 0.0
+var _hidden: bool = false
+
+
+func setup(p_world: SimWorld, p_show: bool) -> void:
+	_world = p_world
+	_build_ui()
+	_step = -1
+	# Someone who already has a running town doesn't need the first steps.
+	_hidden = not p_show or _world.demand_model.pop_total >= 400
+	_panel.visible = not _hidden
+	_check()
+
+
+func get_step() -> int:
+	return _step
+
+
+func _process(delta: float) -> void:
+	if _world == null or _hidden:
+		return
+	_timer += delta
+	if _timer >= CHECK_SECONDS:
+		_timer = 0.0
+		_check()
+
+
+func _check() -> void:
+	if _hidden:
+		return
+	var next: int = first_open_step(_world)
+	if next == _step:
+		return
+	_step = next
+	if _step >= STEPS.size():
+		_progress.text = "Guide finished"
+		_title.text = "Your town works!"
+		_text.text = "Keep an eye on the bars at the top, your money, and the warnings. Next goal: 400 people opens avenues, gas power and towers."
+		_button.visible = false
+		return
+	var step: Dictionary = STEPS[_step]
+	_progress.text = "Getting started  ·  step %d of %d" % [_step + 1, STEPS.size()]
+	_title.text = str(step["title"])
+	_text.text = str(step["text"])
+	_button.visible = true
+
+
+## The first thing on the list this city doesn't have yet.
+static func first_open_step(world: SimWorld) -> int:
+	var lots: Array[int] = [0, 0, 0, 0]
+	for lot_v: Variant in world.lot_subdivider.lots.values():
+		lots[Zones.category_of(int((lot_v as Dictionary)["zone_type"]))] += 1
+	var has_service: bool = false
+	for s_v: Variant in world.services.service_buildings.values():
+		if str((s_v as Dictionary).get("def_id", "")) != "park":
+			has_service = true
+	var done: Array[bool] = [
+		world.road_graph.road_tiles.size() >= 12,
+		_has_connected(world, "power_plant"),
+		lots[Zones.Category.RESIDENTIAL] >= 6,
+		lots[Zones.Category.INDUSTRIAL] >= 2,
+		lots[Zones.Category.COMMERCIAL] >= 2,
+		_has_connected(world, "water_source"),
+		world.demand_model.pop_total >= 150,
+		has_service,
+	]
+	var first: int = done.find(false)
+	return STEPS.size() if first < 0 else first
+
+
+## True when a plant of this kind stands beside a road.
+static func _has_connected(world: SimWorld, kind: String) -> bool:
+	for u_v: Variant in world.utilities.utility_buildings.values():
+		var u: Dictionary = u_v as Dictionary
+		if str(u["kind"]) != kind:
+			continue
+		var area: Rect2i = Rect2i(u["origin"] as Vector2i, u["size"] as Vector2i)
+		for y: int in range(area.position.y, area.end.y):
+			for x: int in range(area.position.x, area.end.x):
+				for d: Vector2i in RoadGraph.DIRS:
+					if world.road_graph.has_road(Vector2i(x, y) + d):
+						return true
+	return false
+
+
+func _build_ui() -> void:
+	if _panel != null:
+		return
+	_panel = PanelContainer.new()
+	_panel.theme = UiTheme.get_theme()
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_panel.offset_left = 10
+	_panel.offset_top = 72
+	_panel.custom_minimum_size = Vector2(290, 0)
+	add_child(_panel)
+	var box: VBoxContainer = VBoxContainer.new()
+	box.add_theme_constant_override("separation", 5)
+	_panel.add_child(box)
+	_progress = UiTheme.label("", 12, UiTheme.ACCENT.lightened(0.3))
+	box.add_child(_progress)
+	_title = UiTheme.label("", 18)
+	box.add_child(_title)
+	_text = UiTheme.label("", 14, Color(0.82, 0.87, 0.90))
+	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_text.custom_minimum_size = Vector2(270, 0)
+	box.add_child(_text)
+	var row: HBoxContainer = HBoxContainer.new()
+	box.add_child(row)
+	_button = UiTheme.button("Pick This Tool", func() -> void:
+		if _step >= 0 and _step < STEPS.size():
+			tool_requested.emit(str(STEPS[_step]["category"]), str(STEPS[_step]["item"])))
+	row.add_child(_button)
+	row.add_child(UiTheme.button("Hide Guide", func() -> void:
+		_hidden = true
+		_panel.visible = false
+		hide_requested.emit()))

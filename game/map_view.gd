@@ -2,6 +2,10 @@ class_name MapView
 extends Node3D
 ## Renders TerrainMap as 32x32-tile ArrayMesh chunks plus a sea-level water plane.
 
+## Grid spacing, in tiles, of the land drawn around the map.
+const APRON_STEP: int = 4
+const FAR_LAND_M: float = 7000.0
+
 var terrain: TerrainMap
 var _chunk_meshes: Dictionary = {}
 var _terrain_material: ShaderMaterial
@@ -133,78 +137,121 @@ func _height_color(h: float) -> Color:
 	return Color(0.42, 0.40, 0.36)
 
 
+## Land around the map: the map mirrored at its edges, so rivers and hills carry on, turning into plain hills further out.
 func _build_horizon_skirt() -> void:
-	var total_w: float = float(terrain.width) * terrain.tile_size
-	var total_h: float = float(terrain.height) * terrain.tile_size
-	var pad: float = 7000.0
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var steps: int = 48
-	var cx: float = total_w * 0.5
-	var cz: float = total_h * 0.5
-	var hw: float = total_w * 0.5
-	var hh: float = total_h * 0.5
-	var col_near: Color = Color(0.32, 0.36, 0.15)
-	var col_far: Color = Color(0.28, 0.33, 0.17)
-	var col_water: Color = Color(0.46, 0.42, 0.30)
-
-	for s: int in range(steps):
-		var t0: float = float(s) / float(steps)
-		var t1: float = float(s + 1) / float(steps)
-		for side: int in range(4):
-			var p0_in: Vector3 = _border_point(side, t0, cx, cz, hw, hh)
-			var p1_in: Vector3 = _border_point(side, t1, cx, cz, hw, hh)
-			var dir0: Vector3 = (p0_in - Vector3(cx, 0.0, cz)).normalized()
-			var dir1: Vector3 = (p1_in - Vector3(cx, 0.0, cz)).normalized()
-			var p0_mid: Vector3 = p0_in + dir0 * 700.0
-			var p1_mid: Vector3 = p1_in + dir1 * 700.0
-			var p0_out: Vector3 = p0_in + dir0 * pad
-			var p1_out: Vector3 = p1_in + dir1 * pad
-			var gx0: int = clampi(roundi(p0_in.x / terrain.tile_size), 0, terrain.width)
-			var gy0: int = clampi(roundi(p0_in.z / terrain.tile_size), 0, terrain.height)
-			var gx1: int = clampi(roundi(p1_in.x / terrain.tile_size), 0, terrain.width)
-			var gy1: int = clampi(roundi(p1_in.z / terrain.tile_size), 0, terrain.height)
-			var h0: float = terrain.get_corner_height(gx0, gy0)
-			var h1: float = terrain.get_corner_height(gx1, gy1)
-			p0_in.y = h0
-			p1_in.y = h1
-			var is_w0: bool = h0 < terrain.sea_level
-			var is_w1: bool = h1 < terrain.sea_level
-			# Smooth continuous world-space height function (zero diagonal corner creases).
-			var h0m: float = 4.5 + sin(p0_mid.x * 0.0028) * 10.0 + cos(p0_mid.z * 0.0031) * 9.0
-			var h1m: float = 4.5 + sin(p1_mid.x * 0.0028) * 10.0 + cos(p1_mid.z * 0.0031) * 9.0
-			var h0o: float = 16.0 + sin(p0_out.x * 0.0019) * 18.0 + cos(p0_out.z * 0.0021) * 16.0
-			var h1o: float = 16.0 + sin(p1_out.x * 0.0019) * 18.0 + cos(p1_out.z * 0.0021) * 16.0
-			p0_mid.y = terrain.sea_level - 2.5 if is_w0 else maxf(3.2, h0m)
-			p1_mid.y = terrain.sea_level - 2.5 if is_w1 else maxf(3.2, h1m)
-			p0_out.y = terrain.sea_level - 4.0 if is_w0 else maxf(6.0, h0o)
-			p1_out.y = terrain.sea_level - 4.0 if is_w1 else maxf(6.0, h1o)
-			var c0: Color = col_water if is_w0 else col_near
-			var c1: Color = col_water if is_w1 else col_near
-			var cf0: Color = col_water if is_w0 else col_far
-			var cf1: Color = col_water if is_w1 else col_far
-			# Outward-normal CW winding so top face is rendered (not back-face culled).
-			_add_skirt_quad(st, p0_in, p0_mid, p1_mid, p1_in, c0, cf0, cf1, c1)
-			_add_skirt_quad(st, p0_mid, p0_out, p1_out, p1_mid, cf0, cf0, cf1, cf1)
-	st.generate_normals()
+	var w: int = terrain.width
+	var h: int = terrain.height
+	var ts: float = terrain.tile_size
+	var cols: int = w * 3 / APRON_STEP + 1
+	var rows: int = h * 3 / APRON_STEP + 1
+	var heights: PackedFloat32Array = PackedFloat32Array()
+	heights.resize(cols * rows)
+	for y: int in range(rows):
+		for x: int in range(cols):
+			heights[y * cols + x] = _apron_height(x * APRON_STEP - w, y * APRON_STEP - h)
+	var vertices: PackedVector3Array = PackedVector3Array()
+	var normals: PackedVector3Array = PackedVector3Array()
+	var colors: PackedColorArray = PackedColorArray()
+	vertices.resize(cols * rows)
+	normals.resize(cols * rows)
+	colors.resize(cols * rows)
+	var span: float = float(APRON_STEP) * ts
+	for y: int in range(rows):
+		for x: int in range(cols):
+			var i: int = y * cols + x
+			var left: float = heights[y * cols + maxi(0, x - 1)]
+			var right: float = heights[y * cols + mini(cols - 1, x + 1)]
+			var up: float = heights[maxi(0, y - 1) * cols + x]
+			var down: float = heights[mini(rows - 1, y + 1) * cols + x]
+			vertices[i] = Vector3(float(x * APRON_STEP - w) * ts, heights[i], float(y * APRON_STEP - h) * ts)
+			normals[i] = Vector3(left - right, 2.0 * span, up - down).normalized()
+			colors[i] = _height_color(heights[i])
+	var indices: PackedInt32Array = PackedInt32Array()
+	for y: int in range(rows - 1):
+		for x: int in range(cols - 1):
+			var in_map: bool = x * APRON_STEP >= w and (x + 1) * APRON_STEP <= w * 2 and y * APRON_STEP >= h and (y + 1) * APRON_STEP <= h * 2
+			if not in_map:
+				var i: int = y * cols + x
+				indices.append_array([i, i + 1, i + cols + 1, i, i + cols + 1, i + cols])
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_add_far_land(mesh, vertices, cols, rows)
 	_horizon_skirt = MeshInstance3D.new()
 	_horizon_skirt.name = "HorizonSkirt"
-	_horizon_skirt.mesh = st.commit()
+	_horizon_skirt.mesh = mesh
 	_horizon_skirt.material_override = _terrain_material
 	_horizon_skirt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_horizon_skirt)
 
 
-func _border_point(side: int, u: float, cx: float, cz: float, hw: float, hh: float) -> Vector3:
-	match side:
-		0:
-			return Vector3(cx - hw + u * hw * 2.0, 0.0, cz - hh)
-		1:
-			return Vector3(cx + hw, 0.0, cz - hh + u * hh * 2.0)
-		2:
-			return Vector3(cx + hw - u * hw * 2.0, 0.0, cz + hh)
-		_:
-			return Vector3(cx - hw, 0.0, cz + hh - u * hh * 2.0)
+## Height at a corner outside the map (tile units, may be negative).
+func _apron_height(gx: int, gy: int) -> float:
+	var h: float = terrain.get_corner_height(_mirror(gx, terrain.width), _mirror(gy, terrain.height))
+	var out_x: float = float(maxi(-gx, gx - terrain.width)) / float(terrain.width)
+	var out_y: float = float(maxi(-gy, gy - terrain.height)) / float(terrain.height)
+	var far: float = smoothstep(0.45, 0.95, maxf(out_x, out_y))
+	if far <= 0.0:
+		return h
+	var hills: float = 12.0 + sin(float(gx) * 0.022) * 6.0 + cos(float(gy) * 0.025) * 5.0
+	return lerpf(h, terrain.sea_level + hills, far)
+
+
+static func _mirror(v: int, size: int) -> int:
+	if v < 0:
+		return -v
+	return size * 2 - v if v > size else v
+
+
+## Flat strips from the outer edge of the apron to the horizon, and a hidden wall under the map edge that closes small gaps.
+func _add_far_land(mesh: ArrayMesh, vertices: PackedVector3Array, cols: int, rows: int) -> void:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ts: float = terrain.tile_size
+	var middle: Vector3 = Vector3(float(terrain.width) * ts * 0.5, 0.0, float(terrain.height) * ts * 0.5)
+	var ring: PackedVector3Array = PackedVector3Array()
+	for x: int in range(cols - 1):
+		ring.append(vertices[x])
+	for y: int in range(rows - 1):
+		ring.append(vertices[y * cols + cols - 1])
+	for x: int in range(cols - 1, 0, -1):
+		ring.append(vertices[(rows - 1) * cols + x])
+	for y: int in range(rows - 1, 0, -1):
+		ring.append(vertices[y * cols])
+	var col: Color = Color(0.30, 0.345, 0.16)
+	for i: int in range(ring.size()):
+		var a: Vector3 = ring[i]
+		var b: Vector3 = ring[(i + 1) % ring.size()]
+		var a_out: Vector3 = a + (a - middle).normalized() * FAR_LAND_M
+		var b_out: Vector3 = b + (b - middle).normalized() * FAR_LAND_M
+		a_out.y = 20.0
+		b_out.y = 20.0
+		_add_skirt_quad(st, a, a_out, b_out, b, col, col, col, col)
+	for i: int in range(terrain.width):
+		_add_edge_wall(st, Vector2i(i, 0), Vector2i(i + 1, 0))
+		_add_edge_wall(st, Vector2i(i, terrain.height), Vector2i(i + 1, terrain.height))
+	for i: int in range(terrain.height):
+		_add_edge_wall(st, Vector2i(0, i), Vector2i(0, i + 1))
+		_add_edge_wall(st, Vector2i(terrain.width, i), Vector2i(terrain.width, i + 1))
+	st.generate_normals()
+	st.commit(mesh)
+
+
+func _add_edge_wall(st: SurfaceTool, a: Vector2i, b: Vector2i) -> void:
+	var ha: float = terrain.get_corner_height(a.x, a.y)
+	var hb: float = terrain.get_corner_height(b.x, b.y)
+	var pa: Vector3 = Vector3(float(a.x) * terrain.tile_size, ha, float(a.y) * terrain.tile_size)
+	var pb: Vector3 = Vector3(float(b.x) * terrain.tile_size, hb, float(b.y) * terrain.tile_size)
+	var drop: Vector3 = Vector3(0.0, -4.0, 0.0)
+	var ca: Color = _height_color(ha)
+	var cb: Color = _height_color(hb)
+	_add_skirt_quad(st, pa, pa + drop, pb + drop, pb, ca, ca, cb, cb)
+	_add_skirt_quad(st, pb, pb + drop, pa + drop, pa, cb, cb, ca, ca)
 
 
 func _add_skirt_quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, ca: Color, cb: Color, cc: Color, cd: Color) -> void:

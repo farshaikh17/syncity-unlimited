@@ -7,6 +7,7 @@ const DEFAULT_LOD_CULL_DISTANCE: float = 1600.0
 const CONSTRUCTION_DAYS: int = 12
 ## Past this many buildings each district shares fewer model variants, which cuts draw calls but keeps real architecture.
 const DENSE_CITY_BUILDINGS: int = 1800
+const CHUNKS_PER_FRAME: int = 2
 const PARTIAL_REBUILD_CHUNKS: int = 8
 
 var sim_world: SimWorld
@@ -60,7 +61,7 @@ func setup(p_world: SimWorld) -> void:
 
 func _process(delta: float) -> void:
 	if not _dirty_chunks.is_empty():
-		flush_dirty_chunks()
+		flush_dirty_chunks(CHUNKS_PER_FRAME)
 	if not _dust_puffs.is_empty():
 		_update_dust_puffs(delta)
 
@@ -73,17 +74,21 @@ func mark_all_dirty() -> void:
 			_dirty_chunks[Vector2i(cx, cy)] = true
 
 
-func flush_dirty_chunks() -> void:
+## With a limit, the remaining chunks wait for the next frames so a month of growth doesn't freeze the picture.
+func flush_dirty_chunks(limit: int = 0) -> void:
 	if sim_world == null or _dirty_chunks.is_empty():
 		return
 	_ensure_shared_resources()
 	var cs: int = sim_world.terrain.chunk_size
 	var chunk_buckets: Dictionary = {}
-	for coord_v: Variant in _dirty_chunks.keys():
+	var coords: Array = _dirty_chunks.keys()
+	if limit > 0 and coords.size() > limit:
+		coords = coords.slice(0, limit)
+	for coord_v: Variant in coords:
 		chunk_buckets[coord_v as Vector2i] = {}
 
 	var dense: bool = sim_world.buildings.size() > DENSE_CITY_BUILDINGS
-	if _dirty_chunks.size() <= PARTIAL_REBUILD_CHUNKS:
+	if coords.size() <= PARTIAL_REBUILD_CHUNKS:
 		for chunk_v: Variant in chunk_buckets.keys():
 			for b: Dictionary in _buildings_in_chunk(chunk_v as Vector2i, cs):
 				_bucket_building(b, chunk_v as Vector2i, chunk_buckets, dense)
@@ -95,7 +100,7 @@ func flush_dirty_chunks() -> void:
 
 	for chunk_v: Variant in chunk_buckets.keys():
 		_rebuild_chunk(chunk_v as Vector2i, chunk_buckets[chunk_v] as Dictionary, dense)
-	_dirty_chunks.clear()
+		_dirty_chunks.erase(chunk_v)
 	_refresh_scaffolding()
 
 

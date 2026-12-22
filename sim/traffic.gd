@@ -123,12 +123,12 @@ func _prepare_step_state(world: SimWorld) -> void:
 		var b: Dictionary = world.buildings[bid] as Dictionary
 		var workers: int = roundi(float(b.get("residents", 0)) * workers_ratio)
 		if workers <= 0:
-			_st_bld_updates.append({"b": b, "unemp": 0.0, "mins": 0.0})
+			_st_bld_updates.append({"bid": bid, "unemp": 0.0, "mins": 0.0})
 			continue
 		_st_total_workers += workers
 		var start_rt: Vector2i = _building_road_tile(b, world)
 		if start_rt.x < 0 or _st_job_slots.is_empty():
-			_st_bld_updates.append({"b": b, "unemp": 1.0, "mins": INF})
+			_st_bld_updates.append({"bid": bid, "unemp": 1.0, "mins": INF})
 			_st_unemp_workers += workers
 			continue
 		var g_key: int = rg.get_edge_for_tile(start_rt)
@@ -137,7 +137,7 @@ func _prepare_step_state(world: SimWorld) -> void:
 		if not _st_edge_groups.has(g_key):
 			_st_edge_groups[g_key] = []
 			_slice_keys.append(g_key)
-		(_st_edge_groups[g_key] as Array).append({"b": b, "workers": workers, "start_rt": start_rt})
+		(_st_edge_groups[g_key] as Array).append({"bid": bid, "workers": workers, "start_rt": start_rt})
 
 	_slice_keys.sort()
 	_slice_per_tick = maxi(4, ceili(float(_slice_keys.size()) / 12.0))
@@ -157,7 +157,6 @@ func _process_group(g_key: int, rg: RoadGraph) -> void:
 
 	for item_v: Variant in group:
 		var item: Dictionary = item_v as Dictionary
-		var b: Dictionary = item["b"] as Dictionary
 		var workers: int = int(item["workers"])
 		var remaining: int = workers
 		var weighted_min: float = 0.0
@@ -197,7 +196,7 @@ func _process_group(g_key: int, rg: RoadGraph) -> void:
 
 		_st_unemp_workers += remaining
 		_st_bld_updates.append({
-			"b": b,
+			"bid": int(item["bid"]),
 			"unemp": float(remaining) / float(workers),
 			"mins": (weighted_min / float(assigned)) if assigned > 0 else INF,
 		})
@@ -215,7 +214,10 @@ func _finish_step_state(world: SimWorld) -> void:
 	total_workers = _st_total_workers
 	unemployed_workers = _st_unemp_workers
 	for upd: Dictionary in _st_bld_updates:
-		var b: Dictionary = upd["b"] as Dictionary
+		# A building can be bulldozed while the commute is still being worked out over several days.
+		if not world.buildings.has(int(upd["bid"])):
+			continue
+		var b: Dictionary = world.buildings[int(upd["bid"])] as Dictionary
 		b["unemployed_ratio"] = float(upd["unemp"])
 		b["last_commute_minutes"] = float(upd["mins"])
 	_st_bld_updates.clear()
@@ -250,10 +252,13 @@ func _find_open_jobs_ranked(start_rt: Vector2i, needed: int, job_slots: Dictiona
 	var cap_found: int = 0
 	var prev_node: Dictionary = {}
 	var prev_edge: Dictionary = {}
+	# A job on a road can be reached from both of its ends; its openings must only be counted once.
+	var counted: Dictionary = {}
 
 	if int(job_slots.get(start_rt, 0)) > 0:
 		found.append({"job_tile": start_rt, "minutes": 0.0, "via_node": Vector2i(-1, -1), "job_eid": -1, "same_edge": true})
 		cap_found += int(job_slots[start_rt])
+		counted[start_rt] = true
 		if cap_found >= needed:
 			return {"candidates": found, "prev_node": prev_node, "prev_edge": prev_edge}
 
@@ -272,7 +277,9 @@ func _find_open_jobs_ranked(start_rt: Vector2i, needed: int, job_slots: Dictiona
 			var m: float = full_m * (float(absi(j_idx - s_idx)) / denom)
 			if m <= max_min:
 				found.append({"job_tile": jt, "minutes": m, "via_node": Vector2i(-1, -1), "job_eid": start_eid, "same_edge": true})
-				cap_found += avail
+				if not counted.has(jt):
+					counted[jt] = true
+					cap_found += avail
 
 	if cap_found >= needed:
 		found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["minutes"]) < float(b["minutes"]))
@@ -313,7 +320,9 @@ func _find_open_jobs_ranked(start_rt: Vector2i, needed: int, job_slots: Dictiona
 
 		if node_has_jobs.has(u) and int(job_slots.get(u, 0)) > 0:
 			found.append({"job_tile": u, "minutes": bd, "via_node": u, "job_eid": -1, "same_edge": false})
-			cap_found += int(job_slots[u])
+			if not counted.has(u):
+				counted[u] = true
+				cap_found += int(job_slots[u])
 			if cap_found >= needed:
 				break
 
@@ -338,7 +347,9 @@ func _find_open_jobs_ranked(start_rt: Vector2i, needed: int, job_slots: Dictiona
 					var jm: float = bd + full_m * (float(steps) / denom)
 					if jm <= max_min:
 						found.append({"job_tile": jt, "minutes": jm, "via_node": u, "job_eid": eid, "same_edge": false})
-						cap_found += avail
+						if not counted.has(jt):
+							counted[jt] = true
+							cap_found += avail
 
 			if cap_found >= needed:
 				break

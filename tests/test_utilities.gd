@@ -5,13 +5,16 @@ extends RefCounted
 
 static func run(assert_fn: Callable) -> void:
 	_test_connectivity_and_bridging(assert_fn)
+	_test_roads_carry_both(assert_fn)
 	_test_over_capacity_drops_farthest(assert_fn)
 
 
 static func _test_connectivity_and_bridging(assert_fn: Callable) -> void:
 	var world: SimWorld = SimWorld.new(42, 32, 32)
 	world.terrain.heights.fill(2.0)
-	world.command_bus.place_road(Vector2i(2, 4), Vector2i(14, 4), "street")
+	# Roads carry power and water, so the two streets must not touch for there to be a gap.
+	world.command_bus.place_road(Vector2i(2, 4), Vector2i(4, 4), "street")
+	world.command_bus.place_road(Vector2i(8, 4), Vector2i(14, 4), "street")
 	world.command_bus.zone_area(Rect2i(2, 5, 2, 2), Zones.Type.RESIDENTIAL_LOW)
 	world.command_bus.zone_area(Rect2i(8, 5, 2, 2), Zones.Type.RESIDENTIAL_LOW)
 	var lot_near: Dictionary = world.lot_subdivider.get_lot_at(2, 5)
@@ -30,6 +33,19 @@ static func _test_connectivity_and_bridging(assert_fn: Callable) -> void:
 		world.command_bus.place_service(Vector2i(x, 5), "power_line")
 		world.command_bus.place_service(Vector2i(x, 5), "water_pipe")
 	assert_fn.call(bool(world.buildings[bid_far]["has_power"]) and bool(world.buildings[bid_far]["has_water"]), "Power lines and pipes bridge gap to restore service")
+
+
+static func _test_roads_carry_both(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(42, 32, 32)
+	world.terrain.heights.fill(2.0)
+	world.command_bus.zone_area(Rect2i(20, 5, 2, 2), Zones.Type.RESIDENTIAL_LOW)
+	world.command_bus.place_service(Vector2i(2, 5), "wind_turbine")
+	world.command_bus.place_service(Vector2i(3, 5), "water_tower")
+	assert_fn.call(not world.lot_has_power(Vector2i(20, 5)), "Zoned land far from the plant has no power before the road is built")
+	world.command_bus.place_road(Vector2i(2, 4), Vector2i(24, 4), "street")
+	assert_fn.call(world.lot_has_power(Vector2i(20, 5)) and world.lot_has_water(Vector2i(20, 5)), "One road brings power and water to every lot along it")
+	world.command_bus.bulldoze(Rect2i(10, 4, 1, 1))
+	assert_fn.call(not world.lot_has_power(Vector2i(20, 5)) and not world.lot_has_water(Vector2i(20, 5)), "Cutting the road cuts power and water beyond the cut")
 
 
 static func _test_over_capacity_drops_farthest(assert_fn: Callable) -> void:

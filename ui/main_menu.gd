@@ -1,181 +1,327 @@
 class_name MainMenu
 extends CanvasLayer
-## Main menu overlay for New City (seed, map size), Load, Graphics Quality presets, and Key Bindings.
+## Start screen and pause menu: continue, new city, load, save, settings, controls and quit.
 
-signal new_city_requested(seed_val: int, map_size: int)
+signal new_city_requested(seed_val: int, map_size: int, city_name: String)
 signal load_city_requested(path: String)
+signal save_requested()
+signal quit_requested()
 signal settings_changed(settings: GameSettings)
+signal opened()
+signal closed()
+
+const CITY_NAMES: Array[String] = ["Riverbend", "Oakhaven", "Silverlake", "Maple Falls", "Brightwater", "Stonebridge", "Westmere", "Clearhill", "Fairview", "Pinecrest"]
+const TIME_LABELS: Array[String] = ["Day and night", "Always morning", "Always noon", "Always sunset", "Always night"]
+const TIME_IDS: Array[String] = ["cycle", "morning", "noon", "sunset", "night"]
 
 var settings: GameSettings
-var _panel: PanelContainer
-var _seed_input: LineEdit
-var _size_select: OptionButton
-var _preset_select: OptionButton
-var _auto_check: CheckBox
-var _day_night_check: CheckBox
-var _tod_select: OptionButton
+var _root: Control
+var _shade: ColorRect
+var _body: VBoxContainer
+var _message: String = ""
+var _is_start: bool = false
+var _has_city: bool = false
+var _page: String = "home"
+
+var _seed: int = 42
+var _map_size: int = 256
+var _city_name: String = ""
 
 
 func setup(p_settings: GameSettings) -> void:
 	settings = p_settings
 	_build_ui()
-	_sync_from_settings()
+
+
+func is_open() -> bool:
+	return _root != null and _root.visible
+
+
+func is_start_screen() -> bool:
+	return is_open() and _is_start
+
+
+## The screen the game opens with. has_city: the picture behind it is the player's last city, so Continue only has to close the menu.
+func show_start(has_city: bool) -> void:
+	_is_start = true
+	_has_city = has_city
+	_open("home")
 
 
 func toggle_visible() -> void:
-	if _panel != null:
-		_panel.visible = not _panel.visible
+	if not is_open():
+		_is_start = false
+		_open("home")
+	elif not _is_start:
+		close()
+
+
+func close() -> void:
+	if is_open():
+		_root.visible = false
+		_is_start = false
+		closed.emit()
+
+
+func show_message(text: String) -> void:
+	_message = text
+	if is_open():
+		_show_page(_page)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey:
-		var kev: InputEventKey = event as InputEventKey
-		if kev.pressed and not kev.echo and kev.keycode == KEY_F10:
-			toggle_visible()
-
-
-func _sync_from_settings() -> void:
-	if settings == null or _preset_select == null:
+	var kev: InputEventKey = event as InputEventKey
+	if kev == null or not kev.pressed or kev.echo:
 		return
-	_preset_select.selected = int(settings.quality_preset)
-	_auto_check.set_pressed_no_signal(settings.auto_performance)
-	_day_night_check.button_pressed = settings.day_night_enabled
-	if _tod_select != null:
-		var modes: Array[String] = ["cycle", "morning", "noon", "sunset", "night"]
-		_tod_select.selected = maxi(0, modes.find(settings.time_of_day_mode))
+	if kev.keycode == KEY_F10:
+		toggle_visible()
+		get_viewport().set_input_as_handled()
+	elif kev.keycode == KEY_ESCAPE and is_open():
+		if _page != "home":
+			_open("home")
+		elif not _is_start:
+			close()
+		get_viewport().set_input_as_handled()
+
+
+func _open(page: String) -> void:
+	var was_open: bool = is_open()
+	_root.visible = true
+	_message = ""
+	_show_page(page)
+	if not was_open:
+		opened.emit()
 
 
 func _build_ui() -> void:
-	if _panel != null:
+	if _root != null:
 		return
-	_panel = PanelContainer.new()
-	_panel.visible = false
-	_panel.anchor_left = 0.5
-	_panel.anchor_right = 0.5
-	_panel.anchor_top = 0.5
-	_panel.anchor_bottom = 0.5
-	_panel.offset_left = -220
-	_panel.offset_right = 220
-	_panel.offset_top = -230
-	_panel.offset_bottom = 230
-	add_child(_panel)
+	layer = 20
+	_root = Control.new()
+	_root.theme = UiTheme.get_theme()
+	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.visible = false
+	add_child(_root)
+	_shade = ColorRect.new()
+	_shade.color = Color(0.02, 0.04, 0.06, 0.45)
+	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(_shade)
 
-	var vbox: VBoxContainer = VBoxContainer.new()
-	_panel.add_child(vbox)
+	var panel: PanelContainer = PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UiTheme.box(Color(UiTheme.PANEL, 0.95), 0, 40))
+	panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	panel.custom_minimum_size = Vector2(440, 0)
+	_root.add_child(panel)
+	_body = VBoxContainer.new()
+	_body.alignment = BoxContainer.ALIGNMENT_CENTER
+	_body.add_theme_constant_override("separation", 10)
+	panel.add_child(_body)
 
-	var title: Label = Label.new()
-	title.text = "Syncity Unlimited — Menu & Settings"
-	vbox.add_child(title)
 
-	var seed_row: HBoxContainer = HBoxContainer.new()
-	var s_lbl: Label = Label.new()
-	s_lbl.text = "City Seed:"
-	seed_row.add_child(s_lbl)
-	_seed_input = LineEdit.new()
-	_seed_input.text = "42"
-	_seed_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	seed_row.add_child(_seed_input)
-	vbox.add_child(seed_row)
+func _show_page(page: String) -> void:
+	_page = page
+	for child: Node in _body.get_children():
+		_body.remove_child(child)
+		child.queue_free()
+	match page:
+		"new":
+			_build_new_page()
+		"load":
+			_build_load_page()
+		"settings":
+			_build_settings_page()
+		"controls":
+			_build_controls_page()
+		_:
+			_build_home_page()
+	if not _message.is_empty():
+		var note: Label = UiTheme.label(_message, 14, UiTheme.WARN)
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_body.add_child(note)
 
-	var sz_row: HBoxContainer = HBoxContainer.new()
-	var sz_lbl: Label = Label.new()
-	sz_lbl.text = "Map Size:"
-	sz_row.add_child(sz_lbl)
-	_size_select = OptionButton.new()
-	_size_select.add_item("128 x 128", 128)
-	_size_select.add_item("256 x 256", 256)
-	_size_select.selected = 1
-	sz_row.add_child(_size_select)
-	vbox.add_child(sz_row)
 
-	var new_btn: Button = Button.new()
-	new_btn.text = "Start New City"
-	new_btn.pressed.connect(func() -> void:
-		var s_val: int = int(_seed_input.text) if _seed_input.text.is_valid_int() else 42
-		var m_sz: int = _size_select.get_selected_id()
-		_panel.visible = false
-		new_city_requested.emit(s_val, m_sz)
-	)
-	vbox.add_child(new_btn)
+func _build_home_page() -> void:
+	_body.add_child(UiTheme.label("SYNCITY", 44))
+	_body.add_child(UiTheme.label("UNLIMITED", 18, UiTheme.ACCENT.lightened(0.25)))
+	_gap(18)
+	if not _is_start:
+		_big_button("Back to City", close, true)
+		_big_button("Save City", func() -> void: save_requested.emit())
+	elif _has_city:
+		_big_button("Continue", close, true)
+	_big_button("New City", func() -> void:
+		_seed = randi_range(1, 999999)
+		_city_name = CITY_NAMES[randi() % CITY_NAMES.size()]
+		_open("new"), _is_start and not _has_city)
+	_big_button("Load City", func() -> void: _open("load"))
+	_big_button("Settings", func() -> void: _open("settings"))
+	_big_button("Controls", func() -> void: _open("controls"))
+	_big_button("Quit" if _is_start else "Save and Quit", func() -> void: quit_requested.emit())
 
-	var load_btn: Button = Button.new()
-	load_btn.text = "Load Quicksave"
-	load_btn.pressed.connect(func() -> void:
-		_panel.visible = false
-		load_city_requested.emit("user://quicksave.json")
-	)
-	vbox.add_child(load_btn)
 
-	var q_row: HBoxContainer = HBoxContainer.new()
-	var q_lbl: Label = Label.new()
-	q_lbl.text = "Graphics Quality:"
-	q_row.add_child(q_lbl)
-	_preset_select = OptionButton.new()
-	_preset_select.add_item("Low", GameSettings.QualityPreset.LOW)
-	_preset_select.add_item("Medium", GameSettings.QualityPreset.MEDIUM)
-	_preset_select.add_item("High", GameSettings.QualityPreset.HIGH)
-	_preset_select.add_item("Ultra", GameSettings.QualityPreset.ULTRA)
-	_preset_select.item_selected.connect(func(idx: int) -> void:
-		if settings != null:
-			settings.apply_preset(idx as GameSettings.QualityPreset)
-			settings.save_to_file()
-			settings_changed.emit(settings)
-	)
-	q_row.add_child(_preset_select)
-	vbox.add_child(q_row)
+func _build_new_page() -> void:
+	_body.add_child(UiTheme.label("New City", 28))
+	_gap(6)
+	_body.add_child(UiTheme.label("City name", 14, UiTheme.MUTED))
+	var name_edit: LineEdit = LineEdit.new()
+	name_edit.text = _city_name
+	name_edit.max_length = 24
+	name_edit.text_changed.connect(func(t: String) -> void: _city_name = t)
+	_body.add_child(name_edit)
+	_body.add_child(UiTheme.label("Land  (blue is water, darker green is hills)", 14, UiTheme.MUTED))
+	var picture: TextureRect = TextureRect.new()
+	picture.custom_minimum_size = Vector2(220, 220)
+	picture.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.texture = make_map_picture(_seed, _map_size)
+	_body.add_child(picture)
+	var row: HBoxContainer = _row()
+	row.add_child(UiTheme.button("Show Other Land", func() -> void:
+		_seed = randi_range(1, 999999)
+		picture.texture = make_map_picture(_seed, _map_size)))
+	var size_btn: OptionButton = OptionButton.new()
+	size_btn.add_item("Large map (2 km)", 256)
+	size_btn.add_item("Small map (1 km), fastest", 128)
+	size_btn.selected = 0 if _map_size == 256 else 1
+	size_btn.item_selected.connect(func(_i: int) -> void:
+		_map_size = size_btn.get_selected_id()
+		picture.texture = make_map_picture(_seed, _map_size))
+	row.add_child(size_btn)
+	_gap(6)
+	_big_button("Start Building", func() -> void: new_city_requested.emit(_seed, _map_size, _city_name), true)
+	_big_button("Back", func() -> void: _open("home"))
 
-	_auto_check = CheckBox.new()
-	_auto_check.text = "Lower detail when the game runs slowly"
-	_auto_check.toggled.connect(func(on: bool) -> void:
-		if settings != null:
-			settings.auto_performance = on
-			settings.save_to_file()
-			settings_changed.emit(settings)
-	)
-	vbox.add_child(_auto_check)
 
-	_day_night_check = CheckBox.new()
-	_day_night_check.text = "Day / Night Cycle"
-	_day_night_check.toggled.connect(func(on: bool) -> void:
-		if settings != null:
-			settings.day_night_enabled = on
-			if on:
-				settings.time_of_day_mode = "cycle"
-			settings.save_to_file()
-			settings_changed.emit(settings)
-	)
-	vbox.add_child(_day_night_check)
+func _build_load_page() -> void:
+	_body.add_child(UiTheme.label("Load City", 28))
+	var entries: Array[Dictionary] = SaveFiles.list()
+	if entries.is_empty():
+		_body.add_child(UiTheme.label("No saved cities yet.", 15, UiTheme.MUTED))
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, clampf(float(entries.size()) * 64.0, 0.0, 400.0))
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_body.add_child(scroll)
+	var box: VBoxContainer = VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(box)
+	for entry: Dictionary in entries:
+		var path: String = str(entry["path"])
+		var text: String = str(entry.get("name", "City")) + ("  (saved automatically)" if bool(entry["is_auto"]) else "")
+		var details: String = _local_time(float(entry.get("saved_at", 0.0)))
+		if entry.has("population"):
+			details = "%s people  ·  %s  ·  %s" % [UiTheme.number(int(entry["population"])), UiTheme.money(int(entry["funds"])), details]
+		var btn: Button = UiTheme.button("%s\n%s" % [text, details], func() -> void: load_city_requested.emit(path))
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.custom_minimum_size = Vector2(0, 56)
+		box.add_child(btn)
+	_big_button("Back", func() -> void: _open("home"))
 
-	var tod_row: HBoxContainer = HBoxContainer.new()
-	var tod_lbl: Label = Label.new()
-	tod_lbl.text = "Time of Day:"
-	tod_row.add_child(tod_lbl)
-	_tod_select = OptionButton.new()
-	var tod_labels: Array[String] = ["Cycle (12 min)", "Morning", "Noon", "Sunset", "Night"]
-	var tod_ids: Array[String] = ["cycle", "morning", "noon", "sunset", "night"]
-	for lbl: String in tod_labels:
-		_tod_select.add_item(lbl)
-	_tod_select.item_selected.connect(func(idx: int) -> void:
-		if settings != null and idx >= 0 and idx < tod_ids.size():
-			settings.time_of_day_mode = tod_ids[idx]
-			settings.day_night_enabled = (tod_ids[idx] == "cycle")
-			if _day_night_check != null:
-				_day_night_check.button_pressed = settings.day_night_enabled
-			settings.save_to_file()
-			settings_changed.emit(settings)
-	)
-	tod_row.add_child(_tod_select)
-	vbox.add_child(tod_row)
 
-	var kb_title: Label = Label.new()
-	kb_title.text = "Key Bindings:"
-	vbox.add_child(kb_title)
+func _build_settings_page() -> void:
+	_body.add_child(UiTheme.label("Settings", 28))
+	_gap(6)
+	_body.add_child(UiTheme.label("Picture quality. Low is the fastest", 14, UiTheme.MUTED))
+	var quality: OptionButton = _options(["Low", "Medium", "High", "Ultra"], int(settings.quality_preset))
+	quality.item_selected.connect(func(idx: int) -> void:
+		settings.apply_preset(idx as GameSettings.QualityPreset)
+		_commit_settings())
+	_check("Lower the detail by itself when the game runs slowly", settings.auto_performance, func(on: bool) -> void: settings.auto_performance = on)
+	_body.add_child(UiTheme.label("Time of day", 14, UiTheme.MUTED))
+	var tod: OptionButton = _options(TIME_LABELS, maxi(0, TIME_IDS.find(settings.time_of_day_mode)))
+	tod.item_selected.connect(func(idx: int) -> void:
+		settings.time_of_day_mode = TIME_IDS[idx]
+		settings.day_night_enabled = TIME_IDS[idx] == "cycle"
+		_commit_settings())
+	_check("Move the camera when the mouse touches the screen edge", settings.edge_pan, func(on: bool) -> void: settings.edge_pan = on)
+	_check("Sounds", settings.sound, func(on: bool) -> void: settings.sound = on)
+	_check("Full screen", settings.fullscreen, func(on: bool) -> void: settings.fullscreen = on)
+	_check("Show the guide in new cities", settings.show_guide, func(on: bool) -> void: settings.show_guide = on)
+	_gap(6)
+	_big_button("Back", func() -> void: _open("home"))
+
+
+func _build_controls_page() -> void:
+	_body.add_child(UiTheme.label("Controls", 28))
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 18)
 	for kb: Dictionary in GameSettings.key_bindings():
-		var kb_lbl: Label = Label.new()
-		kb_lbl.text = "  %s : %s" % [str(kb["keys"]), str(kb["action"])]
-		vbox.add_child(kb_lbl)
+		grid.add_child(UiTheme.label(str(kb["keys"]), 14, UiTheme.ACCENT.lightened(0.3)))
+		var action: Label = UiTheme.label(str(kb["action"]), 14)
+		action.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		action.custom_minimum_size = Vector2(190, 0)
+		grid.add_child(action)
+	_body.add_child(grid)
+	_gap(6)
+	_big_button("Back", func() -> void: _open("home"))
 
-	var close_btn: Button = Button.new()
-	close_btn.text = "Resume Game"
-	close_btn.pressed.connect(func() -> void: _panel.visible = false)
-	vbox.add_child(close_btn)
+
+func _commit_settings() -> void:
+	settings.save_to_file()
+	settings_changed.emit(settings)
+
+
+func _gap(height: float) -> void:
+	var c: Control = Control.new()
+	c.custom_minimum_size = Vector2(0, height)
+	_body.add_child(c)
+
+
+func _row() -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	_body.add_child(row)
+	return row
+
+
+func _big_button(text: String, action: Callable, primary: bool = false) -> void:
+	var b: Button = UiTheme.button(text, action)
+	b.custom_minimum_size = Vector2(0, 42)
+	b.add_theme_font_size_override("font_size", 17)
+	if primary:
+		b.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.ACCENT.darkened(0.25), 7, 8))
+		b.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.ACCENT.darkened(0.08), 7, 8))
+	_body.add_child(b)
+
+
+func _options(labels: Array[String], selected: int) -> OptionButton:
+	var o: OptionButton = OptionButton.new()
+	for l: String in labels:
+		o.add_item(l)
+	o.selected = selected
+	_body.add_child(o)
+	return o
+
+
+func _check(text: String, on: bool, change: Callable) -> void:
+	var c: CheckBox = CheckBox.new()
+	c.text = text
+	c.button_pressed = on
+	c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	c.toggled.connect(func(value: bool) -> void:
+		change.call(value)
+		_commit_settings())
+	_body.add_child(c)
+
+
+func _local_time(unix: float) -> String:
+	var bias: int = int(Time.get_time_zone_from_system().get("bias", 0)) * 60
+	return Time.get_datetime_string_from_unix_time(int(unix) + bias, true).left(16)
+
+
+## Small picture of the land a map number makes, at the same scale the real map is built from.
+static func make_map_picture(seed_val: int, map_size: int) -> ImageTexture:
+	const PIXELS: int = 128
+	var cfg: Dictionary = Tuning.load_from_file().get("terrain", {}) as Dictionary
+	var land: TerrainMap = TerrainMap.new(map_size, map_size)
+	land.generate_from_seed(seed_val, cfg)
+	var sea: float = float(cfg.get("sea_level", 0.0))
+	var img: Image = Image.create_empty(PIXELS, PIXELS, false, Image.FORMAT_RGB8)
+	var step: int = map_size / PIXELS
+	for y: int in range(PIXELS):
+		for x: int in range(PIXELS):
+			var h: float = land.get_corner_height(x * step, y * step) - sea
+			var slope: float = h - (land.get_corner_height(maxi(0, x - 1) * step, maxi(0, y - 1) * step) - sea)
+			var c: Color = Color(0.16, 0.40, 0.58) if h < 0.0 else Color(0.50, 0.66, 0.36).lerp(Color(0.24, 0.40, 0.22), clampf(h / 18.0, 0.0, 1.0))
+			img.set_pixel(x, y, c.lightened(clampf(slope * 0.12, 0.0, 0.3)).darkened(clampf(-slope * 0.12, 0.0, 0.3)))
+	return ImageTexture.create_from_image(img)

@@ -12,6 +12,10 @@ var quality_preset: QualityPreset = QualityPreset.MEDIUM
 var auto_performance: bool = true
 var day_night_enabled: bool = true
 var time_of_day_mode: String = "cycle"
+var edge_pan: bool = false
+var fullscreen: bool = false
+var show_guide: bool = true
+var sound: bool = true
 
 # Derived from the preset, never saved, so retuning a preset reaches every player.
 var ssao_enabled: bool = true
@@ -47,7 +51,7 @@ func apply_preset(preset: QualityPreset) -> void:
 			_set_scales(0.6, 0, 0.5, 180.0, 1000.0)
 			_set_shadows(1024, 0, 0.5)
 		QualityPreset.MEDIUM:
-			_set_scales(0.75, 0, 0.75, 260.0, 1300.0)
+			_set_scales(0.67, 0, 0.75, 260.0, 1300.0)
 			_set_shadows(2048, 1, 0.6)
 		QualityPreset.HIGH:
 			_set_scales(1.0, 1, 1.0, 340.0, 1600.0)
@@ -81,6 +85,10 @@ func save_to_file(path: String = DEFAULT_PATH) -> bool:
 		"auto_performance": auto_performance,
 		"day_night_enabled": day_night_enabled,
 		"time_of_day_mode": time_of_day_mode,
+		"edge_pan": edge_pan,
+		"fullscreen": fullscreen,
+		"show_guide": show_guide,
+		"sound": sound,
 	}))
 	return true
 
@@ -98,6 +106,10 @@ func load_from_file(path: String = DEFAULT_PATH) -> bool:
 	var d: Dictionary = parsed as Dictionary
 	day_night_enabled = bool(d.get("day_night_enabled", true))
 	time_of_day_mode = str(d.get("time_of_day_mode", "cycle"))
+	edge_pan = bool(d.get("edge_pan", false))
+	fullscreen = bool(d.get("fullscreen", false))
+	show_guide = bool(d.get("show_guide", true))
+	sound = bool(d.get("sound", true))
 	if int(d.get("graphics_version", 1)) < GRAPHICS_VERSION:
 		return false
 	auto_performance = bool(d.get("auto_performance", true))
@@ -111,12 +123,17 @@ static func preset_for_adapter(adapter_type: RenderingDevice.DeviceType) -> Qual
 
 static func key_bindings() -> Array[Dictionary]:
 	return [
-		{"keys": "WASD / Arrows", "action": "Pan camera"},
-		{"keys": "Right Mouse Drag", "action": "Orbit camera"},
-		{"keys": "Q / E", "action": "Rotate 45 degrees"},
-		{"keys": "Mouse Wheel", "action": "Zoom in / out"},
-		{"keys": "1 / 2 / 3 / 4", "action": "Inspect / Road / Zone / Bulldoze"},
-		{"keys": "Esc", "action": "Cancel drag or return to Inspect"},
-		{"keys": "F3", "action": "Show frame rate"},
-		{"keys": "F10", "action": "Toggle Main Menu & Settings"},
+		{"keys": "W A S D / Arrows", "action": "Move the camera"},
+		{"keys": "Middle mouse drag", "action": "Grab and move the map"},
+		{"keys": "Right mouse drag", "action": "Turn and tilt the camera"},
+		{"keys": "Q / E", "action": "Turn 45 degrees"},
+		{"keys": "Mouse wheel", "action": "Zoom toward the mouse"},
+		{"keys": "1 to 9", "action": "Open a building menu"},
+		{"keys": "Right click / Esc", "action": "Put the tool away"},
+		{"keys": "Space", "action": "Pause or continue"},
+		{"keys": ", and .", "action": "Slower or faster"},
+		{"keys": "B / V", "action": "Budget / map views"},
+		{"keys": "F5", "action": "Save the city"},
+		{"keys": "F3", "action": "Show frames per second"},
+		{"keys": "Esc / F10", "action": "Menu"},
 	]

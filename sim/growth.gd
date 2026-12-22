@@ -79,6 +79,9 @@ static func has_powered_job_zone(world: SimWorld) -> bool:
 
 static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary, abandon_months: int, recovery_months: int, grace_months: int, keys: Array, start_idx: int, end_idx: int) -> void:
 	var unemp_enforced: bool = (world.month_count >= grace_months) or has_powered_job_zone(world)
+	# A few people between jobs is normal; homes only empty when the city as a whole is short of work.
+	var jobless_share: float = float(world.traffic.unemployed_workers) / float(maxi(1, world.traffic.total_workers))
+	unemp_enforced = unemp_enforced and jobless_share > float((world.tuning.get("growth", {}) as Dictionary).get("normal_unemployment", 0.08))
 	var active_pop: int = 0
 	var active_jobs: int = 0
 	for b_v: Variant in world.buildings.values():
@@ -90,7 +93,11 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 			active_pop += int(bs.get("residents", 0))
 		else:
 			active_jobs += int(bs.get("jobs", 0))
-	var city_jobs_available: bool = active_jobs > 0 and float(active_jobs) >= float(active_pop) * 0.5
+	# Families return only while there are free jobs, and only as many leave as there are people without work. Without these two
+	# limits a town keeps emptying and refilling all at once.
+	var workers_ratio: float = float((world.tuning.get("demand", {}) as Dictionary).get("workers_per_resident", 0.5))
+	var free_jobs: float = float(active_jobs) - float(active_pop) * workers_ratio
+	var may_leave: float = maxf(0.0, float(world.traffic.unemployed_workers)) * 0.5
 
 	for idx_k: int in range(start_idx, end_idx):
 		var bid_v: Variant = keys[idx_k]
@@ -101,30 +108,34 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 		var origin: Vector2i = b["origin"] as Vector2i
 		var cat: int = int(b["zone_cat"])
 		var density: int = int(b["density"])
-		var tier: int = int(b["tier"])
-		var req_desir: float = _required_desirability(density, tier, desir_cfg)
+		# Homes keep going when an area slips below what its wealth level asked for; only really bad surroundings empty them.
+		var req_desir: float = _required_desirability(1, 1, desir_cfg) - float(desir_cfg.get("keep_margin", 25.0))
 		var desir: float = _sample_desirability(world, origin, cat)
 		var ok: bool = bool(b.get("has_power", true))
 		if density >= 2:
 			ok = ok and bool(b.get("has_water", true))
+		b["bad_area"] = desir < req_desir
 		ok = ok and desir >= req_desir
 
 		if bool(b.get("abandoned", false)):
-			var jobs_ok: bool = (cat != Zones.Category.RESIDENTIAL) or (not unemp_enforced) or city_jobs_available
+			var jobs_ok: bool = (cat != Zones.Category.RESIDENTIAL) or (not unemp_enforced) or free_jobs >= float(b["residents"]) * workers_ratio * 0.5
 			if ok and jobs_ok:
 				var rec: int = int(b.get("recovery_months", 0)) + 1
 				b["recovery_months"] = rec
 				if rec >= recovery_months:
 					b["abandoned"] = false
+					free_jobs -= float(b["residents"]) * workers_ratio
 					b["fail_months"] = 0
 					b["unemployed_months"] = 0
 					b["recovery_months"] = 0
+					b["empty_months"] = 0
 					b["unemployed_ratio"] = 0.0
 					world.traffic.dirty = true
 					world.services.dirty = true
 					world.building_state_changed.emit(bid)
 			else:
 				b["recovery_months"] = 0
+			b["empty_months"] = int(b.get("empty_months", 0)) + 1
 			continue
 
 		if cat == Zones.Category.RESIDENTIAL:
@@ -133,7 +144,8 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 				b["unemployed_months"] = int(b.get("unemployed_months", 0)) + 1
 			else:
 				b["unemployed_months"] = 0
-			if int(b.get("unemployed_months", 0)) >= abandon_months:
+			if int(b.get("unemployed_months", 0)) >= abandon_months and may_leave > 0.0:
+				may_leave -= float(b["residents"]) * workers_ratio
 				b["abandoned"] = true
 				b["recovery_months"] = 0
 				world.traffic.dirty = true
@@ -177,20 +189,35 @@ static func _try_grow_lot(world: SimWorld, lot: Dictionary, desir_cfg: Dictionar
 	if chosen_tier <= 0:
 		return false
 
+	var min_occupants: int = 0
+	var old_b: Dictionary = {}
 	var existing_bid: int = int(lot.get("building_id", -1))
 	if existing_bid >= 0 and world.buildings.has(existing_bid):
 		var cur_b: Dictionary = world.buildings[existing_bid] as Dictionary
 		if bool(cur_b.get("abandoned", false)):
-			return false
-		if int(cur_b["density"]) >= target_density and int(cur_b["tier"]) >= chosen_tier:
-			return false
+			# Long-empty buildings are torn down and replaced by whatever suits the area now.
+			if int(cur_b.get("empty_months", 0)) < int((world.tuning.get("growth", {}) as Dictionary).get("redevelop_months", 6)):
+				return false
+		else:
+			if int(cur_b["density"]) >= target_density and int(cur_b["tier"]) >= chosen_tier:
+				return false
+			min_occupants = int(cur_b["residents"]) + int(cur_b["jobs"])
+			old_b = cur_b
 
 	var lot_sz: Vector2i = lot["size"] as Vector2i
 	var def: Dictionary = world.building_registry.find_best_match(cat, target_density, chosen_tier, lot_sz, world.rng)
 	if def.is_empty():
 		return false
+	# Rebuilding never shrinks the town: a lived-in lot is only replaced by something that holds at least as many people.
+	if int(def.get("residents", 0)) + int(def.get("jobs", 0)) < min_occupants:
+		return false
+	# The best building that fits can be what already stands here; rebuilding it every month would be pointless.
+	if not old_b.is_empty() and int(def.get("density", 1)) <= int(old_b["density"]) and int(def.get("tier", 1)) <= int(old_b["tier"]):
+		return false
+	if not old_b.is_empty():
+		world.demand_model.apply_building_delta(cat, int(old_b["tier"]), -int(old_b["residents"]), -int(old_b["jobs"]), world.tuning)
 	world.spawn_building(int(lot["id"]), def, false)
-	world.demand_model.apply_building_delta(cat, chosen_tier, int(def.get("residents", 0)), int(def.get("jobs", 0)), world.tuning)
+	world.demand_model.apply_building_delta(cat, int(def.get("tier", 1)), int(def.get("residents", 0)), int(def.get("jobs", 0)), world.tuning)
 	return true
 
 

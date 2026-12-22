@@ -17,6 +17,10 @@ Pre-alpha. Build spec: `docs/GDD.md` (design), `docs/SIMULATION.md` (rules and f
    - **macOS:** `/Applications/Godot.app/Contents/MacOS/Godot --path .`
    - **Linux:** `godot --path .`
 
+## Windows build
+With the Godot 4.8 export templates installed, add a "Windows Desktop" preset (embed the PCK, include `data/*.json`), then run
+`godot --headless --path . --export-release "<preset name>" Syncity.exe`.
+
 ## Testing
 Run the headless test suite from the repository root:
 ```bash

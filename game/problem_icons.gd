@@ -10,14 +10,15 @@ const GROUP_TILES: Array[int] = [0, 8, 20]
 var sim_world: SimWorld
 var _mmi: MultiMeshInstance3D
 var _group_level: int = 0
+var _dirty: bool = false
 
 
 func setup(p_world: SimWorld) -> void:
 	sim_world = p_world
 	_ensure_node()
-	sim_world.month_passed.connect(func(_m: int, _t: int) -> void: rebuild())
-	sim_world.utilities_changed.connect(rebuild)
-	sim_world.building_removed.connect(func(_id: int) -> void: rebuild())
+	sim_world.month_passed.connect(func(_m: int, _t: int) -> void: _dirty = true)
+	sim_world.utilities_changed.connect(func() -> void: _dirty = true)
+	sim_world.building_removed.connect(func(_id: int) -> void: _dirty = true)
 	rebuild()
 
 
@@ -34,6 +35,7 @@ func set_view_distance(distance_m: float) -> void:
 func rebuild() -> void:
 	if sim_world == null:
 		return
+	_dirty = false
 	_ensure_node()
 	var ts: float = sim_world.terrain.tile_size
 	var cell: int = GROUP_TILES[_group_level]
@@ -74,6 +76,8 @@ func get_icon_count() -> int:
 
 
 func _process(_delta: float) -> void:
+	if _dirty:
+		rebuild()
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	if cam != null and sim_world != null:
 		# Distance along the view ray to the ground approximates the zoom level.

@@ -112,3 +112,6 @@ Acceptance: UI/logic tests covering all five clarity fixes.
 - **P1-7 Life** (`in-review`, owner: Claude): 8+ multi-part vehicle body types with curved lane paths/headlights/brake lights, near-camera pedestrians, chimney/plant smoke, birds, flags, boats driven by sim state.
 - **P1-8 Zone overlay** (`in-review`, owner: Claude): visible only during zoning/road/bulldoze tool or zones view, clean lot outline + facing arrow, compact clustered "No power" icons.
 - **P1-9 Performance and presets** (`in-review`, owner: Claude, combines PRs 35 to 38): Low/Medium/High/Ultra presets, automatic detail reduction, sky re-bake throttling, noise texture, chunked trees and street props, boats and birds, `tools/benchmark.gd`. 60 fps on Intel UHD is NOT confirmed until the benchmark is run on the owner's PC.
+
+## Phase 2: A game you can play from start to finish
+- **P2-1 Playable** (`in-review`, owner: Claude): start and pause menu, named saves, build menu with prices, tool hints, guide, warnings, new camera, roads carry power and water, stable growth and budget, exact saves, no month-end freezes.

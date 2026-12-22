@@ -22,10 +22,10 @@ func _init() -> void:
 
 func _run() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	if DisplayServer.screen_get_size().x <= 1920:
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
-	else:
-		root.size = Vector2i(1920, 1080)
+	# A normal window, so it is clear that a test is running and the player can close it. The picture is always drawn at 1920x1080.
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_set_title("Syncity speed test. The view changes by itself. Please wait about 2 minutes")
+	root.size = Vector2i(1920, 1080)
 	_main = (load("res://scenes/main.tscn") as PackedScene).instantiate() as Node3D
 	root.add_child(_main)
 	await process_frame
@@ -71,17 +71,20 @@ func _run() -> void:
 			await _collect(_seconds * 0.5)
 			var row: Dictionary = _summarise(await _collect(_seconds))
 			rows[shot["name"]] = row
+			(report["presets"] as Dictionary)[preset_name] = rows
 			_say("%-8s %-10s %8.1f %8.1f %8d %10d" % [preset_name, shot["name"], row["fps"], row["low1"], row["draws"], row["triangles"]])
-		(report["presets"] as Dictionary)[preset_name] = rows
+			_save(report)
+	quit(0)
 
+
+## Called after every view, so closing the window early still leaves usable numbers.
+func _save(report: Dictionary) -> void:
 	var dir: String = ProjectSettings.globalize_path("res://captures/benchmark")
 	DirAccess.make_dir_recursive_absolute(dir)
 	var json: FileAccess = FileAccess.open(dir.path_join("benchmark.json"), FileAccess.WRITE)
 	json.store_string(JSON.stringify(report, "  "))
 	var txt: FileAccess = FileAccess.open(dir.path_join("benchmark.txt"), FileAccess.WRITE)
 	txt.store_string("\n".join(_lines) + "\n")
-	print("Saved to %s" % dir)
-	quit(0)
 
 
 func _say(line: String) -> void:

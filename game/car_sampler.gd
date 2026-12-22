@@ -21,6 +21,7 @@ const CORNER_STEPS: int = 6
 const CORNER_SPEED: float = 0.42
 const JUNCTION_SPEED: float = 0.72
 const MIN_GAP_M: float = 13.0
+const ROUTE_BUDGET_USEC: int = 3000
 
 var sim_world: SimWorld
 var _mmis: Dictionary = {} # Body -> MultiMeshInstance3D
@@ -35,6 +36,9 @@ var _car_speed: PackedFloat32Array = PackedFloat32Array()
 var _car_body: PackedInt32Array = PackedInt32Array()
 var _car_slot: PackedInt32Array = PackedInt32Array()
 var _max_cars: int = 2500
+var _route_cache: Dictionary = {} # route key -> route
+var _waiting_paths: Array = []
+var _rebuild_waiting: bool = false
 
 
 func setup(p_world: SimWorld) -> void:
@@ -42,7 +46,10 @@ func setup(p_world: SimWorld) -> void:
 	_ensure_nodes()
 	_routes.clear()
 	_resize_cars(0)
-	sim_world.traffic_updated.connect(rebuild_from_traffic)
+	_route_cache.clear()
+	_waiting_paths.clear()
+	sim_world.traffic_updated.connect(_queue_rebuild)
+	sim_world.road_tiles_changed.connect(func(_tiles: Array[Vector2i]) -> void: _route_cache.clear())
 	rebuild_from_traffic()
 
 
@@ -54,6 +61,31 @@ func get_night_materials() -> Array[ShaderMaterial]:
 
 func set_max_cars(count: int) -> void:
 	_max_cars = maxi(0, count)
+
+
+## Working out every new route at once takes long enough to be seen as a hitch, so they are prepared a few per frame first.
+func _queue_rebuild() -> void:
+	_waiting_paths.clear()
+	for entry: Dictionary in sim_world.traffic.trip_paths:
+		_waiting_paths.append(entry["tiles"])
+	_rebuild_waiting = true
+
+
+func _prepare_waiting_routes() -> void:
+	var start: int = Time.get_ticks_usec()
+	while not _waiting_paths.is_empty() and Time.get_ticks_usec() - start < ROUTE_BUDGET_USEC:
+		var tiles: Array[Vector2i] = _waiting_paths.pop_back() as Array[Vector2i]
+		if tiles.size() >= 2:
+			_route_for(tiles, hash(tiles))
+	if _waiting_paths.is_empty():
+		_rebuild_waiting = false
+		rebuild_from_traffic()
+
+
+func _route_for(tiles: Array[Vector2i], key: int) -> Dictionary:
+	if not _route_cache.has(key):
+		_route_cache[key] = _make_route(_tiles_to_lane_points(tiles, key), key)
+	return _route_cache[key] as Dictionary
 
 
 func rebuild_from_traffic() -> void:
@@ -85,7 +117,7 @@ func rebuild_from_traffic() -> void:
 		if num_cars <= 0:
 			continue
 		var key: int = hash(tiles)
-		var route: Dictionary = _make_route(_tiles_to_lane_points(tiles, key), key)
+		var route: Dictionary = _route_for(tiles, key)
 		var length: float = _route_length(route)
 		_routes.append(route)
 		var kept: PackedFloat32Array = old_places.get(key, PackedFloat32Array()) as PackedFloat32Array
@@ -94,6 +126,8 @@ func rebuild_from_traffic() -> void:
 			var d: float = kept[k] if k < kept.size() else fposmod(float(k) * spacing + float(posmod(key, 97)) * 1.7, length)
 			_append_car(_routes.size() - 1, d, key + k * 7919)
 		total += num_cars
+	if _route_cache.size() > _routes.size() * 3 + 200:
+		_route_cache.clear()
 	_allocate_multimeshes()
 	step_animation(0.0)
 
@@ -120,6 +154,8 @@ func get_car_position(i: int) -> Vector3:
 
 
 func _process(delta: float) -> void:
+	if _rebuild_waiting:
+		_prepare_waiting_routes()
 	if not _car_route.is_empty():
 		step_animation(delta)
 
