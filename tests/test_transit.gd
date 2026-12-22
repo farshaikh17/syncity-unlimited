@@ -8,6 +8,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_riders_and_money(assert_fn)
 	_test_other_modes(assert_fn)
 	_test_save_and_removal(assert_fn)
+	assert_fn.call(TransitPanel.coverage_tip(0).contains("several lines") and TransitPanel.coverage_tip(2).contains("2 lines") and TransitPanel.coverage_tip(1).contains("1 line so far"), "The transit panel explains that a town needs several lines")
 
 
 static func _world() -> SimWorld:

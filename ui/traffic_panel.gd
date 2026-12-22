@@ -65,7 +65,7 @@ func _build_ui() -> void:
 	_panel.theme = UiTheme.get_theme()
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_panel.offset_top = 64.0
+	_panel.offset_top = 146.0
 	_panel.offset_right = -12.0
 	_panel.custom_minimum_size = Vector2(430, 0)
 	add_child(_panel)

@@ -122,7 +122,7 @@ func _build_ui() -> void:
 	_panel.theme = UiTheme.get_theme()
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	_panel.offset_left = 66
-	_panel.offset_top = 72
+	_panel.offset_top = 98
 	_panel.custom_minimum_size = Vector2(290, 0)
 	add_child(_panel)
 	var box: VBoxContainer = VBoxContainer.new()

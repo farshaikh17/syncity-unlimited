@@ -94,7 +94,7 @@ What it showed: stocks reach the 4,000 store limit after 5 to 6 years, and the p
 
 ## Special buildings (landmarks with a job)
 Each is a `data/services.json` entry; its effects are keys summed over the built landmarks with `services.sum_bonus(key)`:
-`attraction` (tourist points, read by the visitor system), `landmark_jobs` (extra jobs: open at the nearest road for commuters, and counted in the homes wish), `demand_c` and `limit_shops` (wish and room for shops and hotels).
-Crown Tower: 2,400 jobs. Sun Pyramid: 45 tourist points, shop and hotel wish +0.10, room for 1,200 more shops. One of each per city.
+`attraction` (tourist points, read by the visitor system), `landmark_jobs` (extra jobs: open at the nearest road for commuters, and counted in the homes wish), `demand_c` and `limit_shops` (wish and room for shops and hotels). Every visitor asks for 0.8 shop and hotel jobs, so one Sun Pyramid lifts the shops bar of a 6,000-people town from about 0.2 to 0.65.
+Crown Tower: 2,400 jobs. Sun Pyramid: 160 tourist points, shop and hotel wish +0.10, room for 1,200 more shops. One of each per city.
 Undo gives back the goods a build took from the stock as well as the money. Models: `game/buildinggen/wonder_landmarks.gd` (about 1,000 and 1,500 triangles). Picture tool: `tools/shot_wonders.gd`.
-Also: Iron Spire (lattice tower, 22 tourist points, 150 jobs, 2x2) and Marble Dome (white domed hall, 30 tourist points, room for homes and shops, 4x4).
+Also: Iron Spire (lattice tower, 45 tourist points, 150 jobs, 2x2) and Marble Dome (white domed hall, 60 tourist points, room for homes and shops, 4x4).

@@ -437,13 +437,29 @@ func _city_middle() -> Vector3:
 	return sim_world.terrain.tile_to_world(middle.x, middle.y)
 
 
+## Larger buttons only where the screen can hold them; a small screen keeps the normal size so nothing runs off the edge.
+func _apply_ui_scale(s: GameSettings) -> void:
+	var win: Window = get_window()
+	# Changing the scale also counts as a resize, so it is only set when it really differs.
+	var wanted: float = float(mini(s.ui_scale_percent, GameSettings.max_ui_scale(Vector2(win.size)))) / 100.0
+	if not is_equal_approx(win.content_scale_factor, wanted):
+		win.content_scale_factor = wanted
+	if not win.size_changed.is_connected(_on_window_resized):
+		win.size_changed.connect(_on_window_resized)
+
+
+func _on_window_resized() -> void:
+	if settings != null:
+		_apply_ui_scale(settings)
+
+
 func _apply_settings(s: GameSettings) -> void:
 	if day_night != null:
 		day_night.apply_time_mode(s.time_of_day_mode)
 		day_night.set_cycle_enabled(s.day_night_enabled)
 	graphics.apply(s)
 	UiTheme.set_colour_blind(s.colour_blind)
-	get_window().content_scale_factor = float(s.ui_scale_percent) / 100.0
+	_apply_ui_scale(s)
 	camera_rig.edge_pan_enabled = s.edge_pan
 	camera_rig.set_city_view(s.city_view)
 	sfx.enabled = s.sound

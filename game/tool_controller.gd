@@ -151,7 +151,7 @@ func _on_mode_changed(_mode: ToolState.Mode) -> void:
 	_refresh_highlight()
 
 
-const SNAP_RADIUS: int = 2
+const SNAP_RADIUS: int = 1
 ## True while the hovered tile was pulled onto an existing road end or junction (hold Alt to turn snapping off).
 var snapped_to_road: bool = false
 ## True while a bend's turning point is held on the line of the road end it starts from.
@@ -164,13 +164,15 @@ func _update_hover_from_screen(screen_pos: Vector2) -> void:
 	var dir: Vector3 = cam.project_ray_normal(screen_pos)
 	var tile: Vector2i = TilePicking.ray_to_tile(origin, dir, sim_world.terrain)
 	snapped_to_road = false
-	if tool_state.mode == ToolState.Mode.ROAD and tile.x >= 0 and not Input.is_key_pressed(KEY_ALT):
+	var free_hand: bool = Input.is_key_pressed(KEY_ALT)
+	# A tile that is already road is left alone, and a drag never snaps back to where it began, so short side streets stay possible.
+	if tool_state.mode == ToolState.Mode.ROAD and tile.x >= 0 and not free_hand and not sim_world.road_graph.has_road(tile):
 		var n: Vector2i = sim_world.road_graph.nearest_node(tile, SNAP_RADIUS)
-		if n.x >= 0:
+		if n.x >= 0 and not (tool_state.is_dragging and n == tool_state.drag_start):
 			tile = n
 			snapped_to_road = true
 	# Leaving a road end: a bend's turning point is kept on the line of that end, so the new road continues it.
-	if tool_state.mode == ToolState.Mode.ROAD and tool_state.road_shape == RoadShapes.Shape.BEND and tool_state.is_dragging and tool_state.bend_stage == 1 and tile.x >= 0:
+	if tool_state.mode == ToolState.Mode.ROAD and tool_state.road_shape == RoadShapes.Shape.BEND and tool_state.is_dragging and tool_state.bend_stage == 1 and tile.x >= 0 and not free_hand:
 		var d: Vector2i = sim_world.road_graph.end_direction(tool_state.drag_start)
 		if d != Vector2i.ZERO:
 			var rel: Vector2i = tile - tool_state.drag_start

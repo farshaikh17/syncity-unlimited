@@ -225,7 +225,7 @@ func _prepare_jobs(world: SimWorld) -> void:
 		var extra: int = roundi(float(world.services.get_def(str(sb["def_id"])).get("landmark_jobs", 0.0)) + Extensions.extra(sb, "landmark_jobs"))
 		if extra <= 0:
 			continue
-		var srt: Vector2i = world.road_graph.nearest_road_tile(sb["origin"] as Vector2i)
+		var srt: Vector2i = _road_beside(world, sb["origin"] as Vector2i, sb["size"] as Vector2i)
 		if srt.x < 0:
 			continue
 		_st_job_slots[srt] = int(_st_job_slots.get(srt, 0)) + extra
@@ -241,6 +241,17 @@ func _prepare_jobs(world: SimWorld) -> void:
 					sarr.append(srt)
 
 	_st_homes.sort()
+
+
+## A road tile touching a building of several tiles, or (-1, -1) when none does.
+func _road_beside(world: SimWorld, origin: Vector2i, size: Vector2i) -> Vector2i:
+	var best: Vector2i = Vector2i(-1, -1)
+	for x: int in range(origin.x - 1, origin.x + size.x + 1):
+		for y: int in range(origin.y - 1, origin.y + size.y + 1):
+			var t: Vector2i = Vector2i(x, y)
+			if world.road_graph.has_road(t) and (best.x < 0 or (t - origin).length_squared() < (best - origin).length_squared()):
+				best = t
+	return best
 
 
 func _prepare_deliveries(world: SimWorld) -> void:

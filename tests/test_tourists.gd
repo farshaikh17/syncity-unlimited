@@ -12,7 +12,7 @@ static func run(assert_fn: Callable) -> void:
 	w._update_demand_mods()
 	w.demand_model.recompute(w.buildings, w.tuning)
 	assert_fn.call(w.demand_model.raw_c > base_c, "Tourists: visitors raise the wish for shops and hotels (%.1f against %.1f)" % [w.demand_model.raw_c, base_c])
-	assert_fn.call(absf(w.specialisations.tourist_commerce() - 700.0 * 0.3) < 0.01, "Tourists: 0.3 shop jobs per visitor")
+	assert_fn.call(absf(w.specialisations.tourist_commerce() - 700.0 * 0.8) < 0.01, "Tourists: 0.8 shop and hotel jobs per visitor")
 	w.specialisations.amounts["tourism"] = 0.0
 	w.wide.visitor_pool = 20000
 	assert_fn.call(w.shoppers_next_door() == 0.0, "Tourists: with no road to next door nobody comes to shop")
