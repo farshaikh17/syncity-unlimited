@@ -68,6 +68,21 @@ func _go() -> void:
 	elif page == "demand":
 		menu.close()
 		(main.get_node("DemandPanel") as DemandPanel).toggle_visible()
+	elif page == "speedtest":
+		menu.close()
+		var st_main: Node3D = main as Node3D
+		var cfg: GameSettings = st_main.get("settings") as GameSettings
+		var rig: CameraRig = st_main.get_node("CameraRig") as CameraRig
+		var before: String = "%d %s %s" % [int(cfg.quality_preset), str(rig.position), str(rig.get("_zoom_distance"))]
+		var sp: SpeedTestPanel = st_main.get("speed_test_panel") as SpeedTestPanel
+		sp.start()
+		var guard: int = 0
+		while not (sp._test == null and sp.is_open() and sp._copy_btn.visible) and guard < 6000:
+			await process_frame
+			guard += 1
+		var after: String = "%d %s %s" % [int(cfg.quality_preset), str(rig.position), str(rig.get("_zoom_distance"))]
+		print("RESTORED: ", before == after, " | ", before, " | ", after)
+		print(sp._report)
 	elif page == "settings":
 		menu._open("settings")
 	for i: int in range(20):

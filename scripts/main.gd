@@ -52,6 +52,7 @@ var world_host: WorldHost
 var graph_panel: GraphPanel
 var cheat_panel: CheatPanel
 var undo_bar: UndoBar
+var speed_test_panel: SpeedTestPanel
 var demand_panel: DemandPanel
 var _sim_speed: int = 1
 ## Days that are due, including the part of the current day that has already run.
@@ -90,6 +91,10 @@ func _ready() -> void:
 	cheat_panel = CheatPanel.new()
 	cheat_panel.name = "CheatPanel"
 	add_child(cheat_panel)
+	speed_test_panel = SpeedTestPanel.new()
+	speed_test_panel.name = "SpeedTestPanel"
+	add_child(speed_test_panel)
+	speed_test_panel.setup(self)
 	undo_bar = UndoBar.new()
 	undo_bar.name = "UndoBar"
 	add_child(undo_bar)
@@ -151,6 +156,9 @@ func _connect_ui() -> void:
 		main_menu.show_message("City saved." if save_city() else "Saving failed. Is the disk full?"))
 	main_menu.quit_requested.connect(_quit_game)
 	main_menu.settings_changed.connect(_apply_settings)
+	main_menu.speed_test_requested.connect(func() -> void:
+		main_menu.close()
+		speed_test_panel.start())
 	camera_rig.view_changed.connect(func(on: bool) -> void:
 		settings.city_view = on
 		settings.save_to_file())
