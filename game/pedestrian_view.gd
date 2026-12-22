@@ -1,0 +1,144 @@
+class_name PedestrianView
+extends Node3D
+## People strolling on pavements beside occupied buildings and parks. Walking runs in the shader, so the CPU cost is only the rebuild.
+
+const CHUNK: int = 16
+const VISIBLE_M: float = 190.0
+const MAX_PEOPLE: int = 3000
+const CLOTHES: Array[Color] = [
+	Color(0.62, 0.20, 0.18), Color(0.18, 0.32, 0.52), Color(0.78, 0.74, 0.66), Color(0.26, 0.42, 0.30),
+	Color(0.20, 0.20, 0.23), Color(0.74, 0.56, 0.22), Color(0.48, 0.30, 0.46), Color(0.42, 0.52, 0.60),
+]
+
+var sim_world: SimWorld
+var _material: ShaderMaterial
+var _count: int = 0
+var _dirty: bool = false
+
+
+func setup(p_world: SimWorld) -> void:
+	sim_world = p_world
+	if _material == null:
+		_material = ShaderMaterial.new()
+		_material.shader = load("res://game/shaders/pedestrian.gdshader") as Shader
+	sim_world.month_passed.connect(func(_m: int, _t: int) -> void: _dirty = true)
+	sim_world.road_tiles_changed.connect(func(_tiles: Array[Vector2i]) -> void: _dirty = true)
+	rebuild()
+
+
+func get_person_count() -> int:
+	return _count
+
+
+func _process(_delta: float) -> void:
+	if _dirty:
+		_dirty = false
+		rebuild()
+
+
+func rebuild() -> void:
+	if sim_world == null:
+		return
+	UtilityView.clear_children(self)
+	_count = 0
+	var ts: float = sim_world.terrain.tile_size
+	var chunks: Dictionary = {} # Vector2i -> {"x": Array[Transform3D], "c": PackedColorArray, "k": PackedColorArray}
+	for t_v: Variant in sim_world.road_graph.road_tiles.keys():
+		if _count >= MAX_PEOPLE:
+			break
+		var t: Vector2i = t_v as Vector2i
+		var mask: int = sim_world.road_graph.get_neighbor_mask(t)
+		if (mask != 10 and mask != 5) or sim_world.terrain.is_water_tile(t.x, t.y):
+			continue
+		var run: Vector2i = Vector2i(1, 0) if mask == 10 else Vector2i(0, 1)
+		var r_type: String = sim_world.road_graph.get_road_type(t)
+		var off: float = ts * (0.45 if r_type == "avenue" else (0.415 if r_type == "road" else 0.39))
+		for side: int in [-1, 1]:
+			var beside: Vector2i = t + Vector2i(run.y, run.x) * side
+			var people: int = _people_beside(beside, hash(t) + side)
+			for k: int in range(people):
+				var h: int = absi(hash(Vector3i(t.x, t.y, side * 10 + k)))
+				var a: Vector2 = (Vector2(t) + Vector2(0.5, 0.5) - Vector2(run) * 0.5) * ts
+				var b: Vector2 = a + Vector2(run) * ts
+				var across: Vector2 = Vector2(run.y, run.x) * float(side) * (off + float(h % 5) * 0.05)
+				var ya: float = _ground(a + across) + 0.14
+				var yb: float = _ground(b + across) + 0.14
+				var fwd: Vector3 = Vector3(float(run.x), 0.0, float(run.y))
+				var back: Vector3 = -fwd
+				var size: float = 0.92 + float(h % 9) * 0.02
+				var basis: Basis = Basis(Vector3.UP.cross(back), Vector3.UP, back) * Basis.from_scale(Vector3(size, size, 1.0))
+				var cc: Vector2i = Vector2i(t.x / CHUNK, t.y / CHUNK)
+				if not chunks.has(cc):
+					var fresh: Array[Transform3D] = []
+					chunks[cc] = {"x": fresh, "c": PackedColorArray(), "k": PackedColorArray()}
+				var bucket: Dictionary = chunks[cc] as Dictionary
+				(bucket["x"] as Array[Transform3D]).append(Transform3D(basis, Vector3(a.x + across.x, ya, a.y + across.y)))
+				var cloth: Color = CLOTHES[h % CLOTHES.size()]
+				cloth = cloth.lightened(float(h / 8 % 5) * 0.03)
+				var colors: PackedColorArray = bucket["c"] as PackedColorArray
+				colors.append(cloth)
+				bucket["c"] = colors
+				var custom: PackedColorArray = bucket["k"] as PackedColorArray
+				custom.append(Color(float(h % 101) / 101.0, 1.0 + float(h % 7) * 0.09, ts, (yb - ya) / size))
+				bucket["k"] = custom
+				_count += 1
+
+	for cc_v: Variant in chunks.keys():
+		var bucket: Dictionary = chunks[cc_v] as Dictionary
+		var xforms: Array[Transform3D] = bucket["x"] as Array[Transform3D]
+		var colors: PackedColorArray = bucket["c"] as PackedColorArray
+		var custom: PackedColorArray = bucket["k"] as PackedColorArray
+		var mm: MultiMesh = MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.use_custom_data = true
+		mm.mesh = VehicleModels.get_pedestrian_mesh()
+		mm.instance_count = xforms.size()
+		for i: int in range(xforms.size()):
+			mm.set_instance_transform(i, xforms[i])
+			mm.set_instance_color(i, colors[i])
+			mm.set_instance_custom_data(i, custom[i])
+		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		mmi.name = "People_%d_%d" % [(cc_v as Vector2i).x, (cc_v as Vector2i).y]
+		mmi.multimesh = mm
+		mmi.material_override = _material
+		mmi.visibility_range_end = VISIBLE_M
+		mmi.extra_cull_margin = ts
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mmi)
+
+
+## Busier beside dense and commercial buildings and parks; nobody beside empty land or abandoned buildings.
+func _people_beside(tile: Vector2i, roll_seed: int) -> int:
+	if tile.x < 0 or tile.y < 0 or tile.x >= sim_world.width or tile.y >= sim_world.height:
+		return 0
+	var idx: int = tile.y * sim_world.width + tile.x
+	var roll: float = float(posmod(hash(roll_seed), 1000)) / 1000.0
+	var expected: float = 0.0
+	if sim_world.services.tile_to_service[idx] >= 0:
+		expected = 1.2
+	else:
+		var bid: int = sim_world.tile_to_building[idx]
+		if bid < 0 or not sim_world.buildings.has(bid):
+			return 0
+		var b: Dictionary = sim_world.buildings[bid] as Dictionary
+		if bool(b.get("abandoned", false)):
+			return 0
+		var density: float = float(int(b.get("density", 1)))
+		match int(b.get("zone_cat", 0)):
+			Zones.Category.COMMERCIAL:
+				expected = 0.7 * density
+			Zones.Category.RESIDENTIAL:
+				expected = 0.35 * density
+			_:
+				expected = 0.15
+	return floori(expected + roll)
+
+
+func _ground(p: Vector2) -> float:
+	var t: TerrainMap = sim_world.terrain
+	var tx: int = clampi(floori(p.x / t.tile_size), 0, t.width - 1)
+	var ty: int = clampi(floori(p.y / t.tile_size), 0, t.height - 1)
+	var fx: float = clampf(p.x / t.tile_size - float(tx), 0.0, 1.0)
+	var fy: float = clampf(p.y / t.tile_size - float(ty), 0.0, 1.0)
+	return maxf(lerpf(lerpf(t.get_corner_height(tx, ty), t.get_corner_height(tx + 1, ty), fx), lerpf(t.get_corner_height(tx, ty + 1), t.get_corner_height(tx + 1, ty + 1), fx), fy), t.sea_level)

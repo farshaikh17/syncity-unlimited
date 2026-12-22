@@ -34,6 +34,7 @@ func _init() -> void:
 	TestAbandonmentRecovery.run(_assert_true)
 	TestNewPlayerClarity.run(_assert_true)
 	TestFrontageFill.run(_assert_true)
+	TestPhase1Life.run(_assert_true)
 
 	if _failures > 0:
 		printerr("FAILED: %d test(s) failed." % _failures)

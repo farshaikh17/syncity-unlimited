@@ -1,12 +1,12 @@
 extends SceneTree
 ## Captures 10 fixed 1920x1080 showcase screenshots using the real Forward+ renderer.
-## Run: godot --path . --script res://tools/capture.gd -- <task-id>
+## Run: godot --path . --script res://tools/capture.gd -- <task-id> [width] [comma-separated shot names]
 
-const WIDTH: int = 1920
-const HEIGHT: int = 1080
 const FRAMES_PER_SHOT: int = 4
 
 var _task_id: String = "baseline"
+var _width: int = 1920
+var _only: PackedStringArray = PackedStringArray()
 var _out_png_dir: String = ""
 var _out_jpg_dir: String = ""
 var _vp: SubViewport
@@ -22,6 +22,10 @@ func _init() -> void:
 	var user_args: PackedStringArray = OS.get_cmdline_user_args()
 	if not user_args.is_empty():
 		_task_id = user_args[0]
+	if user_args.size() > 1:
+		_width = clampi(int(user_args[1]), 320, 3840)
+	if user_args.size() > 2:
+		_only = user_args[2].split(",", false)
 	_out_png_dir = ProjectSettings.globalize_path("res://captures/%s" % _task_id)
 	_out_jpg_dir = ProjectSettings.globalize_path("res://docs/captures/%s" % _task_id)
 	DirAccess.make_dir_recursive_absolute(_out_png_dir)
@@ -31,7 +35,7 @@ func _init() -> void:
 
 func _run_captures() -> void:
 	_vp = SubViewport.new()
-	_vp.size = Vector2i(WIDTH, HEIGHT)
+	_vp.size = Vector2i(_width, _width * 9 / 16)
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_vp.own_world_3d = true
 	_vp.msaa_3d = Viewport.MSAA_4X
@@ -66,6 +70,15 @@ func _run_captures() -> void:
 		{"name": "night_overview", "focus": Vector3(64.0 * ts, 2.0, 64.0 * ts), "dist": 700.0, "yaw": -32.0, "pitch": 44.0, "time": 0.04, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_build", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_data", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 320.0, "yaw": -30.0, "pitch": 48.0, "time": 0.48, "ui": true, "info": InfoViewOverlay.ViewMode.LAND_VALUE},
+		{"name": "traffic", "focus": Vector3(64.5 * ts, 2.5, 67.5 * ts), "dist": 34.0, "yaw": -38.0, "pitch": 30.0, "time": 0.44, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "night_traffic", "focus": Vector3(64.5 * ts, 2.5, 60.5 * ts), "dist": 60.0, "yaw": -38.0, "pitch": 32.0, "time": 0.90, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "civic", "focus": Vector3(67.0 * ts, 3.0, 55.0 * ts), "dist": 46.0, "yaw": -32.0, "pitch": 28.0, "time": 0.42, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "civic_fire", "focus": Vector3(58.0 * ts, 3.0, 69.0 * ts), "dist": 46.0, "yaw": 150.0, "pitch": 28.0, "time": 0.58, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "civic_clinic", "focus": Vector3(66.0 * ts, 3.0, 69.0 * ts), "dist": 46.0, "yaw": -120.0, "pitch": 28.0, "time": 0.58, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "civic_school", "focus": Vector3(74.0 * ts, 3.0, 48.0 * ts), "dist": 46.0, "yaw": -150.0, "pitch": 28.0, "time": 0.58, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "park", "focus": Vector3(60.0 * ts, 2.0, 57.0 * ts), "dist": 60.0, "yaw": -30.0, "pitch": 34.0, "time": 0.44, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "power_plant", "focus": Vector3(29.0 * ts, 12.0, 63.0 * ts), "dist": 95.0, "yaw": -40.0, "pitch": 20.0, "time": 0.42, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "zoning", "focus": Vector3(70.0 * ts, 2.5, 66.0 * ts), "dist": 200.0, "yaw": -30.0, "pitch": 46.0, "time": 0.46, "ui": true, "info": InfoViewOverlay.ViewMode.ZONES},
 	]
 
 	var report: Dictionary = {
@@ -74,17 +87,20 @@ func _run_captures() -> void:
 		"pop": _world.demand_model.pop_total,
 		"jobs": _world.demand_model.jobs_c + _world.demand_model.jobs_i,
 		"buildings": _world.buildings.size(),
+		"problem_icons": (_main.get_node("ProblemIcons") as ProblemIcons).get_icon_count(),
 		"shots": {},
 	}
 
 	for shot: Dictionary in shots:
+		if not _only.is_empty() and not _only.has(str(shot["name"])):
+			continue
 		_apply_shot(shot)
 		await _wait_frames(FRAMES_PER_SHOT)
 		var img: Image = _vp.get_texture().get_image()
 		var shot_name: String = str(shot["name"])
 		var png_path: String = _out_png_dir.path_join(shot_name + ".png")
 		img.save_png(png_path)
-		if shot_name != "suburb_noon":
+		if shot_name != "suburb_noon" and _width >= 1920:
 			img.save_jpg(_out_jpg_dir.path_join(shot_name + ".jpg"), 0.88)
 		var stats: Dictionary = _measure_exposure(img)
 		(report["shots"] as Dictionary)[shot_name] = stats
@@ -109,8 +125,8 @@ func _run_captures() -> void:
 	var f: FileAccess = FileAccess.open(_out_png_dir.path_join("metrics.json"), FileAccess.WRITE)
 	if f != null:
 		f.store_string(JSON.stringify(report, "  "))
-	print("[CAPTURE] Complete: %s (pop=%d, jobs=%d, blds=%d, gpu=%s)" % [
-		_out_png_dir, int(report["pop"]), int(report["jobs"]), int(report["buildings"]), str(report["gpu"])
+	print("[CAPTURE] Complete: %s (pop=%d, jobs=%d, blds=%d, icons=%d, gpu=%s)" % [
+		_out_png_dir, int(report["pop"]), int(report["jobs"]), int(report["buildings"]), int(report["problem_icons"]), str(report["gpu"])
 	])
 	quit(0)
 

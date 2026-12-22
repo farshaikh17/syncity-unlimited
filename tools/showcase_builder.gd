@@ -135,6 +135,11 @@ static func _build_utilities_and_services(world: SimWorld) -> void:
 		world.utilities.place_utility(Vector2i(64, wy), "water_pipe", world)
 		world.utilities.place_utility(Vector2i(72, wy), "water_pipe", world)
 		world.utilities.place_utility(Vector2i(82, wy), "water_pipe", world)
+	# Enough towers on the pipe grid that the finished showcase has running water everywhere
+	for wt: Vector2i in [Vector2i(33, 48), Vector2i(33, 52), Vector2i(33, 54), Vector2i(33, 58), Vector2i(33, 65), Vector2i(33, 72)]:
+		world.utilities.place_utility(wt, "water_tower", world)
+	for wy: int in range(46, 76):
+		world.utilities.place_utility(Vector2i(34, wy), "water_pipe", world)
 	# Civic services & parks in central/suburb blocks
 	world.services.place_service(Vector2i(65, 54), "police_station", world)
 	world.services.place_service(Vector2i(57, 68), "fire_station", world)

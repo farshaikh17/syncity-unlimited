@@ -26,6 +26,7 @@ func _build_ui() -> void:
 
 	var modes: Array[Array] = [
 		["Normal", InfoViewOverlay.ViewMode.NONE],
+		["Zones", InfoViewOverlay.ViewMode.ZONES],
 		["Power", InfoViewOverlay.ViewMode.POWER],
 		["Water", InfoViewOverlay.ViewMode.WATER],
 		["Land Value", InfoViewOverlay.ViewMode.LAND_VALUE],

@@ -1,145 +1,346 @@
 class_name CarSampler
 extends Node3D
-## Spawns and animates 1 visual car per N trips along TrafficSystem paths via a single MultiMeshInstance3D.
+## Drives 1 visual vehicle per N trips along TrafficSystem paths: left-hand lanes, curved corners, slowing at junctions, night lights.
 
 const CAR_PALETTE: Array[Color] = [
-	Color(0.88, 0.22, 0.20),
-	Color(0.22, 0.55, 0.90),
-	Color(0.92, 0.88, 0.82),
-	Color(0.25, 0.28, 0.32),
-	Color(0.92, 0.72, 0.18),
+	Color(0.80, 0.80, 0.79), Color(0.16, 0.17, 0.19), Color(0.52, 0.54, 0.56), Color(0.58, 0.13, 0.12),
+	Color(0.15, 0.27, 0.46), Color(0.34, 0.40, 0.36), Color(0.66, 0.60, 0.50), Color(0.24, 0.38, 0.50),
 ]
+const TAXI_COLOR: Color = Color(0.88, 0.66, 0.12)
+const BUS_COLOR: Color = Color(0.66, 0.16, 0.14)
+## Weighted body mix: mostly cars, a few vans, buses and trucks.
+const BODY_MIX: Array[int] = [
+	VehicleModels.Body.HATCHBACK, VehicleModels.Body.SEDAN, VehicleModels.Body.SUV, VehicleModels.Body.SEDAN, VehicleModels.Body.ESTATE,
+	VehicleModels.Body.HATCHBACK, VehicleModels.Body.TAXI, VehicleModels.Body.PICKUP, VehicleModels.Body.VAN, VehicleModels.Body.SUV,
+	VehicleModels.Body.HATCHBACK, VehicleModels.Body.SEDAN, VehicleModels.Body.ESTATE, VehicleModels.Body.TRUCK, VehicleModels.Body.SEDAN,
+	VehicleModels.Body.SUV, VehicleModels.Body.VAN, VehicleModels.Body.HATCHBACK, VehicleModels.Body.BUS, VehicleModels.Body.TAXI,
+]
+const ROAD_SURFACE_M: float = 0.22
+const BRIDGE_DECK_M: float = 2.8
+const CORNER_STEPS: int = 6
+const CORNER_SPEED: float = 0.42
+const JUNCTION_SPEED: float = 0.72
+const MIN_GAP_M: float = 13.0
 
 var sim_world: SimWorld
-var _mmi: MultiMeshInstance3D
-var _cars: Array[Dictionary] = [] # {"points": PackedVector3Array, "progress": float, "speed": float}
+var _mmis: Dictionary = {} # Body -> MultiMeshInstance3D
+var _pool_mmi: MultiMeshInstance3D
+var _material: ShaderMaterial
+var _pool_material: ShaderMaterial
+var _routes: Array[Dictionary] = [] # {"pts", "dirs", "cum", "speed", "key"}
+var _car_route: PackedInt32Array = PackedInt32Array()
+var _car_seg: PackedInt32Array = PackedInt32Array()
+var _car_dist: PackedFloat32Array = PackedFloat32Array()
+var _car_speed: PackedFloat32Array = PackedFloat32Array()
+var _car_body: PackedInt32Array = PackedInt32Array()
+var _car_slot: PackedInt32Array = PackedInt32Array()
 var _max_cars: int = 2500
 
 
 func setup(p_world: SimWorld) -> void:
 	sim_world = p_world
-	_ensure_node()
+	_ensure_nodes()
+	_routes.clear()
+	_resize_cars(0)
 	sim_world.traffic_updated.connect(rebuild_from_traffic)
 	rebuild_from_traffic()
+
+
+## Shares night_factor with the day/night controller.
+func get_night_materials() -> Array[ShaderMaterial]:
+	_ensure_nodes()
+	return [_material, _pool_material]
+
+
+func set_max_cars(count: int) -> void:
+	_max_cars = maxi(0, count)
 
 
 func rebuild_from_traffic() -> void:
 	if sim_world == null:
 		return
-	_ensure_node()
-	_cars.clear()
+	_ensure_nodes()
+	# Cars already on a route keep their place, so the monthly traffic update does not teleport them.
+	var old_places: Dictionary = {} # route key -> PackedFloat32Array of distances
+	for i: int in range(_car_route.size()):
+		var key: int = int(_routes[_car_route[i]]["key"])
+		var arr: PackedFloat32Array = old_places.get(key, PackedFloat32Array()) as PackedFloat32Array
+		arr.append(_car_dist[i])
+		old_places[key] = arr
+
+	_routes.clear()
+	_resize_cars(0)
 	var t_cfg: Dictionary = sim_world.tuning.get("traffic", {}) as Dictionary
 	var per_car: int = maxi(1, int(t_cfg.get("cars_per_trips", 20)))
 	var remainder: int = 0
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = sim_world.seed_value + sim_world.tick_count
-
+	var total: int = 0
 	for entry: Dictionary in sim_world.traffic.trip_paths:
 		var tiles: Array[Vector2i] = entry["tiles"] as Array[Vector2i]
 		var trips: int = int(entry["trips"])
 		if tiles.size() < 2 or trips <= 0:
 			continue
 		remainder += trips
-		var num_cars: int = remainder / per_car
+		var num_cars: int = mini(remainder / per_car, _max_cars - total)
 		remainder = remainder % per_car
 		if num_cars <= 0:
 			continue
-		var pts: PackedVector3Array = _tiles_to_world_points(tiles)
+		var key: int = hash(tiles)
+		var route: Dictionary = _make_route(_tiles_to_lane_points(tiles, key), key)
+		var length: float = _route_length(route)
+		_routes.append(route)
+		var kept: PackedFloat32Array = old_places.get(key, PackedFloat32Array()) as PackedFloat32Array
+		var spacing: float = maxf(MIN_GAP_M, length / float(num_cars))
 		for k: int in range(num_cars):
-			if _cars.size() >= _max_cars:
-				break
-			_cars.append({
-				"points": pts,
-				"progress": float(k) / float(num_cars),
-				"speed": 0.18 + rng.randf() * 0.08,
-			})
-		if _cars.size() >= _max_cars:
-			break
-
-	_allocate_multimesh()
+			var d: float = kept[k] if k < kept.size() else fposmod(float(k) * spacing + float(posmod(key, 97)) * 1.7, length)
+			_append_car(_routes.size() - 1, d, key + k * 7919)
+		total += num_cars
+	_allocate_multimeshes()
 	step_animation(0.0)
 
 
 func populate_synthetic(count: int, path_points: PackedVector3Array) -> void:
-	_ensure_node()
-	_cars.clear()
+	_ensure_nodes()
+	_routes.clear()
+	_resize_cars(0)
+	_routes.append(_make_route(path_points, 0))
+	var length: float = _route_length(_routes[0])
 	for i: int in range(count):
-		_cars.append({
-			"points": path_points,
-			"progress": fmod(float(i) * 0.013, 1.0),
-			"speed": 0.2,
-		})
-	_allocate_multimesh()
+		_append_car(0, fposmod(float(i) * 0.013, 1.0) * length, i * 7919)
+	_allocate_multimeshes()
 	step_animation(0.0)
 
 
 func get_car_count() -> int:
-	return _cars.size()
+	return _car_route.size()
+
+
+func get_car_position(i: int) -> Vector3:
+	var route: Dictionary = _routes[_car_route[i]]
+	return _sample_route(route, _car_dist[i])
 
 
 func _process(delta: float) -> void:
-	if not _cars.is_empty():
+	if not _car_route.is_empty():
 		step_animation(delta)
 
 
 func step_animation(delta: float) -> void:
-	if _mmi == null or _cars.is_empty():
-		return
-	var mm: MultiMesh = _mmi.multimesh
-	var n: int = mini(_cars.size(), mm.instance_count)
-	for i: int in range(n):
-		var car: Dictionary = _cars[i]
-		var prog: float = fmod(float(car["progress"]) + float(car["speed"]) * delta, 1.0)
-		car["progress"] = prog
-		var pts: PackedVector3Array = car["points"] as PackedVector3Array
-		var seg_count: int = pts.size() - 1
-		if seg_count <= 0:
+	var night: bool = _pool_material != null and float(_pool_material.get_shader_parameter("night_factor")) > 0.05
+	if _pool_mmi != null:
+		_pool_mmi.visible = night
+	var pool_mm: MultiMesh = _pool_mmi.multimesh if _pool_mmi != null else null
+	var mms: Array[MultiMesh] = []
+	for body: int in range(VehicleModels.Body.size()):
+		mms.append((_mmis[body] as MultiMeshInstance3D).multimesh if _mmis.has(body) else null)
+
+	for i: int in range(_car_route.size()):
+		var route: Dictionary = _routes[_car_route[i]]
+		var cum: PackedFloat32Array = route["cum"]
+		var speeds: PackedFloat32Array = route["speed"]
+		var last: int = cum.size() - 2
+		if last < 0:
 			continue
-		var scaled: float = prog * float(seg_count)
-		var idx: int = mini(floori(scaled), seg_count - 1)
-		var frac: float = scaled - float(idx)
-		var p0: Vector3 = pts[idx]
-		var p1: Vector3 = pts[idx + 1]
-		var pos: Vector3 = p0.lerp(p1, frac)
-		var dir: Vector3 = (p1 - p0)
-		dir.y = 0.0
-		var basis: Basis = Basis.IDENTITY
-		if dir.length_squared() > 0.0001:
-			basis = Basis.looking_at(dir.normalized(), Vector3.UP)
-		mm.set_instance_transform(i, Transform3D(basis, pos))
+		var seg: int = mini(_car_seg[i], last)
+		var d: float = _car_dist[i] + _car_speed[i] * speeds[seg] * delta
+		if d >= cum[last + 1]:
+			d = fmod(d, maxf(0.01, cum[last + 1]))
+			seg = 0
+		while seg < last and d > cum[seg + 1]:
+			seg += 1
+		_car_dist[i] = d
+		_car_seg[i] = seg
+		var frac: float = clampf((d - cum[seg]) / maxf(0.001, cum[seg + 1] - cum[seg]), 0.0, 1.0)
+		var pts: PackedVector3Array = route["pts"]
+		var dirs: PackedVector3Array = route["dirs"]
+		var pos: Vector3 = pts[seg].lerp(pts[seg + 1], frac)
+		# Point-wise headings are blended, so vehicles steer round bends instead of snapping.
+		var fwd: Vector3 = dirs[seg].lerp(dirs[seg + 1], frac)
+		var back: Vector3 = -fwd.normalized()
+		var right: Vector3 = Vector3(back.z, 0.0, -back.x).normalized()
+		# Vehicles shrink into the kerb at the ends of a trip instead of popping in and out.
+		var fade: float = clampf(minf(d, cum[last + 1] - d) / 2.5, 0.02, 1.0)
+		var xf: Transform3D = Transform3D(Basis(right * fade, back.cross(right) * fade, back * fade), pos)
+		mms[_car_body[i]].set_instance_transform(_car_slot[i], xf)
+		if night:
+			pool_mm.set_instance_transform(i, xf)
 
 
-func _tiles_to_world_points(tiles: Array[Vector2i]) -> PackedVector3Array:
+## Lane-offset polyline through a tile path. Traffic keeps left, matching the painted stop lines.
+func _tiles_to_lane_points(tiles: Array[Vector2i], key: int) -> PackedVector3Array:
 	var pts: PackedVector3Array = PackedVector3Array()
-	pts.resize(tiles.size())
-	for i: int in range(tiles.size()):
-		var p: Vector3 = sim_world.terrain.tile_to_world(tiles[i].x, tiles[i].y)
-		p.y = maxf(p.y, sim_world.terrain.sea_level) + 0.55
-		pts[i] = p
+	var ts: float = sim_world.terrain.tile_size
+	var outer: bool = posmod(key / 7, 2) == 0
+	var n: int = tiles.size()
+	for i: int in range(n):
+		var centre: Vector2 = (Vector2(tiles[i]) + Vector2(0.5, 0.5)) * ts
+		var din: Vector2 = Vector2(tiles[i] - tiles[i - 1]) if i > 0 else Vector2(tiles[1] - tiles[0])
+		var dout: Vector2 = Vector2(tiles[i + 1] - tiles[i]) if i < n - 1 else din
+		var off: float = _lane_offset(tiles[i], ts, outer)
+		var off_in: float = (off + _lane_offset(tiles[i - 1], ts, outer)) * 0.5 if i > 0 else off
+		var off_out: float = (off + _lane_offset(tiles[i + 1], ts, outer)) * 0.5 if i < n - 1 else off
+		var left_in: Vector2 = Vector2(din.y, -din.x)
+		var left_out: Vector2 = Vector2(dout.y, -dout.x)
+		var enter: Vector2 = centre - din * ts * 0.5 + left_in * off_in if i > 0 else centre + left_in * off
+		var leave: Vector2 = centre + dout * ts * 0.5 + left_out * off_out if i < n - 1 else centre + left_in * off
+		if i == 0:
+			pts.append(_on_road(enter))
+		if din.dot(dout) > 0.5:
+			pts.append(_on_road(leave))
+			continue
+		var ctrl: Vector2 = centre + left_in * off + left_out * off
+		for s: int in range(1, CORNER_STEPS + 1):
+			var f: float = float(s) / float(CORNER_STEPS)
+			pts.append(_on_road(enter.lerp(ctrl, f).lerp(ctrl.lerp(leave, f), f)))
 	return pts
 
 
-func _allocate_multimesh() -> void:
-	var mm: MultiMesh = _mmi.multimesh
-	mm.instance_count = _cars.size()
-	for i: int in range(_cars.size()):
-		mm.set_instance_color(i, CAR_PALETTE[i % CAR_PALETTE.size()])
+func _lane_offset(tile: Vector2i, ts: float, outer: bool) -> float:
+	if sim_world.road_graph.has_road(tile) and sim_world.road_graph.get_road_type(tile) == "avenue":
+		return ts * (0.30 if outer else 0.145)
+	return ts * 0.165
 
 
-func _ensure_node() -> void:
-	if _mmi != null:
+func _on_road(p: Vector2) -> Vector3:
+	var t: TerrainMap = sim_world.terrain
+	var tx: int = clampi(floori(p.x / t.tile_size), 0, t.width - 1)
+	var ty: int = clampi(floori(p.y / t.tile_size), 0, t.height - 1)
+	if t.is_water_tile(tx, ty):
+		return Vector3(p.x, t.sea_level + BRIDGE_DECK_M + ROAD_SURFACE_M, p.y)
+	var fx: float = clampf(p.x / t.tile_size - float(tx), 0.0, 1.0)
+	var fy: float = clampf(p.y / t.tile_size - float(ty), 0.0, 1.0)
+	var a: float = lerpf(t.get_corner_height(tx, ty), t.get_corner_height(tx + 1, ty), fx)
+	var b: float = lerpf(t.get_corner_height(tx, ty + 1), t.get_corner_height(tx + 1, ty + 1), fx)
+	return Vector3(p.x, maxf(lerpf(a, b, fy), t.sea_level) + ROAD_SURFACE_M, p.y)
+
+
+func _make_route(points: PackedVector3Array, key: int) -> Dictionary:
+	var pts: PackedVector3Array = PackedVector3Array()
+	for p: Vector3 in points:
+		if pts.is_empty() or p.distance_squared_to(pts[pts.size() - 1]) > 0.0004:
+			pts.append(p)
+	var n: int = pts.size()
+	var cum: PackedFloat32Array = PackedFloat32Array()
+	cum.resize(n)
+	var speed: PackedFloat32Array = PackedFloat32Array()
+	speed.resize(n)
+	speed.fill(1.0)
+	var dirs: PackedVector3Array = PackedVector3Array()
+	dirs.resize(n)
+	for i: int in range(1, n):
+		cum[i] = cum[i - 1] + pts[i].distance_to(pts[i - 1])
+	for i: int in range(n):
+		var ahead: Vector3 = (pts[i + 1] - pts[i]).normalized() if i < n - 1 else Vector3.ZERO
+		var behind: Vector3 = (pts[i] - pts[i - 1]).normalized() if i > 0 else Vector3.ZERO
+		dirs[i] = (ahead + behind).normalized() if (ahead + behind).length_squared() > 0.001 else Vector3.FORWARD
+		if i > 0 and i < n - 1 and ahead.dot(behind) < 0.995:
+			speed[i] = CORNER_SPEED
+			speed[i - 1] = minf(speed[i - 1], CORNER_SPEED)
+	# Ease off through junctions even when driving straight on.
+	if sim_world != null:
+		for i: int in range(n):
+			var tile: Vector2i = sim_world.terrain.world_to_tile(pts[i])
+			if sim_world.road_graph.has_road(tile) and _road_degree(tile) >= 3:
+				speed[i] = minf(speed[i], JUNCTION_SPEED)
+	return {"pts": pts, "dirs": dirs, "cum": cum, "speed": speed, "key": key}
+
+
+func _road_degree(tile: Vector2i) -> int:
+	var mask: int = sim_world.road_graph.get_neighbor_mask(tile)
+	return (mask & 1) + ((mask >> 1) & 1) + ((mask >> 2) & 1) + ((mask >> 3) & 1)
+
+
+func _route_length(route: Dictionary) -> float:
+	var cum: PackedFloat32Array = route["cum"]
+	return maxf(0.01, cum[cum.size() - 1]) if not cum.is_empty() else 0.01
+
+
+func _sample_route(route: Dictionary, d: float) -> Vector3:
+	var cum: PackedFloat32Array = route["cum"]
+	var pts: PackedVector3Array = route["pts"]
+	var seg: int = clampi(cum.bsearch(d) - 1, 0, maxi(0, pts.size() - 2))
+	return pts[seg].lerp(pts[seg + 1], clampf((d - cum[seg]) / maxf(0.001, cum[seg + 1] - cum[seg]), 0.0, 1.0))
+
+
+func _append_car(route_idx: int, dist: float, car_seed: int) -> void:
+	_car_route.append(route_idx)
+	_car_seg.append(0)
+	_car_dist.append(clampf(dist, 0.0, _route_length(_routes[route_idx]) - 0.001))
+	# One speed per route: cars following each other never drive through one another.
+	_car_speed.append(9.0 + float(posmod(int(_routes[route_idx]["key"]), 30)) * 0.1)
+	_car_body.append(BODY_MIX[posmod(hash(car_seed), BODY_MIX.size())])
+	_car_slot.append(0)
+
+
+func _resize_cars(n: int) -> void:
+	_car_route.resize(n)
+	_car_seg.resize(n)
+	_car_dist.resize(n)
+	_car_speed.resize(n)
+	_car_body.resize(n)
+	_car_slot.resize(n)
+
+
+func _allocate_multimeshes() -> void:
+	var counts: Dictionary = {}
+	for i: int in range(_car_body.size()):
+		var body: int = _car_body[i]
+		_car_slot[i] = int(counts.get(body, 0))
+		counts[body] = _car_slot[i] + 1
+	for body_v: Variant in _mmis.keys():
+		(_mmis[body_v] as MultiMeshInstance3D).multimesh.instance_count = int(counts.get(body_v, 0))
+	for i: int in range(_car_body.size()):
+		var paint: Color = CAR_PALETTE[posmod(hash(i * 31 + _car_route[i]), CAR_PALETTE.size())]
+		if _car_body[i] == VehicleModels.Body.TAXI:
+			paint = TAXI_COLOR
+		elif _car_body[i] == VehicleModels.Body.BUS:
+			paint = BUS_COLOR
+		(_mmis[_car_body[i]] as MultiMeshInstance3D).multimesh.set_instance_color(_car_slot[i], paint)
+	_pool_mmi.multimesh.instance_count = _car_body.size()
+
+
+func _ensure_nodes() -> void:
+	if not _mmis.is_empty():
 		return
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.4
-	var box: BoxMesh = BoxMesh.new()
-	box.size = Vector3(1.5, 0.9, 2.8)
-	var mm: MultiMesh = MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = box
-	_mmi = MultiMeshInstance3D.new()
-	_mmi.name = "SampledCars"
-	_mmi.multimesh = mm
-	_mmi.material_override = mat
-	add_child(_mmi)
+	_material = ShaderMaterial.new()
+	_material.shader = load("res://game/shaders/vehicle.gdshader") as Shader
+	_material.set_shader_parameter("night_factor", 0.0)
+	_pool_material = ShaderMaterial.new()
+	_pool_material.shader = load("res://game/shaders/headlight_pool.gdshader") as Shader
+	_pool_material.set_shader_parameter("night_factor", 0.0)
+	for body: int in range(VehicleModels.Body.size()):
+		var mm: MultiMesh = MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = VehicleModels.get_mesh(body as VehicleModels.Body)
+		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		mmi.name = "Vehicles_%s" % str(VehicleModels.Body.keys()[body]).to_lower()
+		mmi.multimesh = mm
+		mmi.material_override = _material
+		add_child(mmi)
+		_mmis[body] = mmi
+	# Flat quad of light on the road ahead of each vehicle, drawn only at night.
+	var quad: PlaneMesh = PlaneMesh.new()
+	quad.size = Vector2(4.4, 11.0)
+	quad.center_offset = Vector3(0.0, 0.10, -7.6)
+	var pool: MultiMesh = MultiMesh.new()
+	pool.transform_format = MultiMesh.TRANSFORM_3D
+	pool.mesh = _flip_v(quad)
+	_pool_mmi = MultiMeshInstance3D.new()
+	_pool_mmi.name = "HeadlightPools"
+	_pool_mmi.multimesh = pool
+	_pool_mmi.material_override = _pool_material
+	_pool_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_pool_mmi.visible = false
+	add_child(_pool_mmi)
+
+
+## PlaneMesh UV.y grows toward +Z; the beam shader wants it to grow away from the bumper (-Z).
+func _flip_v(plane: PlaneMesh) -> ArrayMesh:
+	var arrays: Array = plane.get_mesh_arrays()
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV] as PackedVector2Array
+	for i: int in range(uvs.size()):
+		uvs[i].y = 1.0 - uvs[i].y
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh

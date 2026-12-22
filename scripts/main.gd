@@ -27,6 +27,7 @@ var sim_world: SimWorld
 @onready var budget_panel: BudgetPanel = $BudgetPanel
 @onready var main_menu: MainMenu = $MainMenu
 
+var pedestrian_view: PedestrianView
 var settings: GameSettings = GameSettings.new()
 var _sim_speed: int = 1
 var _tick_accum: float = 0.0
@@ -34,7 +35,12 @@ var _tick_accum: float = 0.0
 
 func _ready() -> void:
 	settings.load_from_file()
+	add_child(FpsLabel.new())
 	bind_world(SimWorld.new(42))
+	tool_controller.tool_state.mode_changed.connect(zone_overlay.set_tool_mode)
+	info_view_overlay.mode_changed.connect(func(mode: InfoViewOverlay.ViewMode) -> void:
+		zone_overlay.set_view_active(mode == InfoViewOverlay.ViewMode.ZONES)
+	)
 	main_menu.setup(settings)
 	main_menu.new_city_requested.connect(func(seed_val: int, map_size: int) -> void:
 		bind_world(SimWorld.new(seed_val, map_size, map_size))
@@ -69,9 +75,14 @@ func bind_world(p_world: SimWorld) -> void:
 	road_mesh_builder.rebuild_all()
 	zone_overlay.setup(sim_world)
 	building_view.setup(sim_world)
-	utility_view.setup(sim_world)
-	service_view.setup(sim_world)
+	utility_view.setup(sim_world, building_view.get_facade_material())
+	service_view.setup(sim_world, building_view.get_facade_material())
 	car_sampler.setup(sim_world)
+	if pedestrian_view == null:
+		pedestrian_view = PedestrianView.new()
+		pedestrian_view.name = "PedestrianView"
+		add_child(pedestrian_view)
+	pedestrian_view.setup(sim_world)
 	info_view_overlay.setup(sim_world)
 	info_view_bar.setup(info_view_overlay)
 	building_info_panel.setup(sim_world, tool_controller)
@@ -82,6 +93,8 @@ func bind_world(p_world: SimWorld) -> void:
 	day_night.register_water_material(map_view.get_water_material())
 	day_night.register_facade_material(building_view.get_facade_material())
 	day_night.register_facade_material(building_view.get_abandoned_facade_material())
+	for mat: ShaderMaterial in car_sampler.get_night_materials():
+		day_night.register_facade_material(mat)
 	_apply_settings(settings)
 	var cam_cfg: Dictionary = sim_world.tuning.get("camera", {}) as Dictionary
 	var world_w: float = float(sim_world.width) * sim_world.terrain.tile_size

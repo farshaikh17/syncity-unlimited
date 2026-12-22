@@ -1,17 +1,45 @@
 class_name UtilityView
 extends Node3D
-## Renders utility plants, power lines, and toggleable underground water pipe overlays.
+## Renders power plants, wind turbines, water buildings, poles/pylons with sagging wires, plant smoke, and the underground pipe view.
+
+const CHUNK: int = 32
+const POLE_SPACING: int = 4
+const WIRE_SEGMENTS: int = 6
+const PUFFS_PER_CHIMNEY: int = 12
+const WIRE_VISIBLE_M: float = 380.0
+const POLE_VISIBLE_M: float = 1100.0
 
 var sim_world: SimWorld
 var underground_mode: bool = false
-var _above_ground: MultiMeshInstance3D
+var facade_material: Material
+var _buildings_root: Node3D
+var _lines_root: Node3D
 var _underground_pipes: MultiMeshInstance3D
+var _wire_material: StandardMaterial3D
+var _rotor_material: ShaderMaterial
+var _smoke_material: ShaderMaterial
+var _last_buildings_key: int = 0
+var _last_lines_key: int = 0
+var _last_pipes_key: int = 0
+var _pole_count: int = 0
+var _wire_span_count: int = 0
+var _landmark_count: int = 0
 
 
-func setup(p_world: SimWorld) -> void:
+func setup(p_world: SimWorld, p_facade_material: Material = null) -> void:
 	sim_world = p_world
+	if p_facade_material != null:
+		facade_material = p_facade_material
 	_ensure_nodes()
 	sim_world.utilities_changed.connect(rebuild)
+	sim_world.road_tiles_changed.connect(func(_tiles: Array[Vector2i]) -> void:
+		_last_lines_key = 0
+		_last_buildings_key = 0
+		rebuild()
+	)
+	_last_buildings_key = 0
+	_last_lines_key = 0
+	_last_pipes_key = 0
 	rebuild()
 
 
@@ -21,74 +49,325 @@ func set_underground_mode(enabled: bool) -> void:
 		_underground_pipes.visible = underground_mode
 
 
+func get_landmark_count() -> int:
+	return _landmark_count
+
+
+func get_pole_count() -> int:
+	return _pole_count
+
+
+func get_wire_span_count() -> int:
+	return _wire_span_count
+
+
+## utilities_changed also fires for zoning and growth, so each layer rebuilds only when its own data changed.
 func rebuild() -> void:
 	if sim_world == null:
 		return
 	_ensure_nodes()
-	var ts: float = sim_world.terrain.tile_size
-	var items: Array[Dictionary] = []
+	var b_key: int = hash(sim_world.utilities.utility_buildings) + 1
+	if b_key != _last_buildings_key:
+		_last_buildings_key = b_key
+		_rebuild_buildings()
+	var l_key: int = hash(sim_world.utilities.power_lines.raw_bytes()) + 1
+	if l_key != _last_lines_key:
+		_last_lines_key = l_key
+		_rebuild_lines()
+	var p_key: int = hash(sim_world.utilities.water_pipes.raw_bytes()) + 1
+	if p_key != _last_pipes_key:
+		_last_pipes_key = p_key
+		_rebuild_pipes()
 
+
+## Yaw that turns a model's +Z front toward the busiest adjacent road.
+static func yaw_toward_road(world: SimWorld, origin: Vector2i, size: Vector2i) -> float:
+	var best_yaw: float = 0.0
+	var best: int = 0
+	var sides: Array[Array] = [[Vector2i(0, 1), 0.0], [Vector2i(1, 0), PI * 0.5], [Vector2i(0, -1), PI], [Vector2i(-1, 0), -PI * 0.5]]
+	for side: Array in sides:
+		var dir: Vector2i = side[0] as Vector2i
+		var score: int = 0
+		for i: int in range(size.x if dir.x == 0 else size.y):
+			var t: Vector2i
+			if dir.x == 0:
+				t = Vector2i(origin.x + i, origin.y + (size.y if dir.y > 0 else -1))
+			else:
+				t = Vector2i(origin.x + (size.x if dir.x > 0 else -1), origin.y + i)
+			if world.road_graph.has_road(t):
+				var kind: String = world.road_graph.get_road_type(t)
+				score += 4 if kind == "avenue" else (3 if kind == "road" else 2)
+		if score > best:
+			best = score
+			best_yaw = float(side[1])
+	return best_yaw
+
+
+## Buildings sit at their footprint's average ground height so slopes neither bury nor float them.
+static func footprint_ground(world: SimWorld, origin: Vector2i, size: Vector2i) -> float:
+	var total: float = 0.0
+	for y: int in range(origin.y, origin.y + size.y):
+		for x: int in range(origin.x, origin.x + size.x):
+			total += world.terrain.get_tile_height(x, y)
+	return maxf(total / float(maxi(1, size.x * size.y)), world.terrain.sea_level)
+
+
+static func fill_multimesh(parent: Node3D, node_name: String, mesh: Mesh, mat: Material, xforms: Array[Transform3D], custom: PackedColorArray = PackedColorArray()) -> MultiMeshInstance3D:
+	var mm: MultiMesh = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = not custom.is_empty()
+	mm.mesh = mesh
+	mm.instance_count = xforms.size()
+	for i: int in range(xforms.size()):
+		mm.set_instance_transform(i, xforms[i])
+		if not custom.is_empty():
+			mm.set_instance_custom_data(i, custom[i])
+	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	mmi.name = node_name
+	mmi.multimesh = mm
+	mmi.material_override = mat
+	parent.add_child(mmi)
+	return mmi
+
+
+static func clear_children(node: Node3D) -> void:
+	for c: Node in node.get_children():
+		node.remove_child(c)
+		c.queue_free()
+
+
+func _rebuild_buildings() -> void:
+	clear_children(_buildings_root)
+	var ts: float = sim_world.terrain.tile_size
+	var by_def: Dictionary = {} # def_id -> Array[Transform3D]
+	var sizes: Dictionary = {}
+	var smoke_x: Array[Transform3D] = []
+	var smoke_c: PackedColorArray = PackedColorArray()
+	_landmark_count = 0
 	for u_v: Variant in sim_world.utilities.utility_buildings.values():
 		var u: Dictionary = u_v as Dictionary
 		var origin: Vector2i = u["origin"] as Vector2i
 		var sz: Vector2i = u["size"] as Vector2i
-		var is_power: bool = str(u["kind"]) == "power_plant"
-		var cx: float = (float(origin.x) + float(sz.x) * 0.5) * ts
-		var cz: float = (float(origin.y) + float(sz.y) * 0.5) * ts
-		var gy: float = maxf(sim_world.terrain.get_tile_height(origin.x, origin.y), sim_world.terrain.sea_level)
-		var h: float = 12.0 if is_power else 10.0
-		var col: Color = Color(0.95, 0.55, 0.15) if is_power else Color(0.20, 0.72, 0.96)
-		items.append({
-			"xform": Transform3D(Basis.from_scale(Vector3(float(sz.x) * ts * 0.85, h, float(sz.y) * ts * 0.85)), Vector3(cx, gy + h * 0.5, cz)),
-			"color": col,
-		})
+		var def_id: String = str(u.get("def_id", u.get("kind", "")))
+		var pos: Vector3 = Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, footprint_ground(sim_world, origin, sz), (float(origin.y) + float(sz.y) * 0.5) * ts)
+		# Turbines all face the same wind; everything else faces its road.
+		var yaw: float = 0.5 if def_id == "wind_turbine" else yaw_toward_road(sim_world, origin, sz)
+		var xf: Transform3D = Transform3D(Basis(Vector3.UP, yaw), pos)
+		if not by_def.has(def_id):
+			var fresh: Array[Transform3D] = []
+			by_def[def_id] = fresh
+			sizes[def_id] = sz
+		(by_def[def_id] as Array[Transform3D]).append(xf)
+		_landmark_count += 1
+		for top: Vector3 in LandmarkBuilder.get_chimney_tops(def_id, sz, ts):
+			for k: int in range(PUFFS_PER_CHIMNEY):
+				smoke_x.append(Transform3D(Basis.IDENTITY, xf * top))
+				var jitter: float = fposmod(float(k) * 0.618 + float(origin.x) * 0.13, 1.0) * 0.05
+				var dark: float = 0.55 if def_id == "coal_plant" else 0.0
+				smoke_c.append(Color(float(k) / float(PUFFS_PER_CHIMNEY) + jitter, dark, 1.0 if def_id == "coal_plant" else 0.55, 34.0 if def_id == "coal_plant" else 18.0))
 
-	var pipe_transforms: Array[Transform3D] = []
-	for y: int in range(sim_world.height):
-		for x: int in range(sim_world.width):
-			var gy: float = maxf(sim_world.terrain.get_tile_height(x, y), sim_world.terrain.sea_level)
-			var c: Vector3 = sim_world.terrain.tile_to_world(x, y)
-			if int(sim_world.utilities.power_lines.get_value(x, y)) == 1:
-				items.append({
-					"xform": Transform3D(Basis.from_scale(Vector3(1.0, 6.0, 1.0)), Vector3(c.x, gy + 3.0, c.z)),
-					"color": Color(0.95, 0.85, 0.25),
-				})
-			if int(sim_world.utilities.water_pipes.get_value(x, y)) == 1:
-				pipe_transforms.append(Transform3D(Basis.from_scale(Vector3(ts * 0.35, 0.4, ts * 0.35)), Vector3(c.x, gy + 0.35, c.z)))
+	for def_v: Variant in by_def.keys():
+		var def_id: String = str(def_v)
+		var xforms: Array[Transform3D] = by_def[def_v] as Array[Transform3D]
+		fill_multimesh(_buildings_root, "Utility_" + def_id, LandmarkBuilder.get_mesh(def_id, sizes[def_v] as Vector2i, ts), facade_material, xforms)
+		if def_id == "wind_turbine":
+			var hubs: Array[Transform3D] = []
+			var phases: PackedColorArray = PackedColorArray()
+			for i: int in range(xforms.size()):
+				hubs.append(xforms[i] * Transform3D(Basis.IDENTITY, Vector3(0.0, LandmarkBuilder.TURBINE_HUB_HEIGHT, 1.9)))
+				phases.append(Color(fposmod(float(i) * 0.371, 1.0), 0.0, 0.0, 0.0))
+			fill_multimesh(_buildings_root, "TurbineRotors", LandmarkBuilder.get_mesh("turbine_rotor", Vector2i.ONE, ts), _rotor_material, hubs, phases)
+	if not smoke_x.is_empty():
+		var quad: QuadMesh = QuadMesh.new()
+		quad.size = Vector2.ONE
+		var smoke: MultiMeshInstance3D = fill_multimesh(_buildings_root, "PlantSmoke", quad, _smoke_material, smoke_x, smoke_c)
+		smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		smoke.extra_cull_margin = 60.0
 
-	var mm_above: MultiMesh = _above_ground.multimesh
-	mm_above.instance_count = items.size()
-	for i: int in range(items.size()):
-		mm_above.set_instance_transform(i, items[i]["xform"] as Transform3D)
-		mm_above.set_instance_color(i, items[i]["color"] as Color)
 
-	var mm_pipes: MultiMesh = _underground_pipes.multimesh
-	mm_pipes.instance_count = pipe_transforms.size()
-	for i: int in range(pipe_transforms.size()):
-		mm_pipes.set_instance_transform(i, pipe_transforms[i])
+func _is_line(x: int, y: int) -> bool:
+	return x >= 0 and y >= 0 and x < sim_world.width and y < sim_world.height and sim_world.utilities.power_lines.raw_bytes()[y * sim_world.width + x] == 1
+
+
+func _rebuild_lines() -> void:
+	clear_children(_lines_root)
+	_pole_count = 0
+	_wire_span_count = 0
+	var w: int = sim_world.width
+	var bytes: PackedByteArray = sim_world.utilities.power_lines.raw_bytes()
+	var poles: Dictionary = {} # tile index -> {"pos", "axis", "pylon"}
+	var idx: int = bytes.find(1)
+	while idx >= 0:
+		var t: Vector2i = Vector2i(idx % w, idx / w)
+		var info: Dictionary = _pole_at(t)
+		if not info.is_empty():
+			poles[idx] = info
+		idx = bytes.find(1, idx + 1)
+
+	var chunks: Dictionary = {} # Vector2i -> {"wood": [], "transformer": [], "pylon": [], "wires": PackedVector3Array}
+	for i_v: Variant in poles.keys():
+		var i: int = int(i_v)
+		var t: Vector2i = Vector2i(i % w, i / w)
+		var cc: Vector2i = Vector2i(t.x / CHUNK, t.y / CHUNK)
+		if not chunks.has(cc):
+			var a: Array[Transform3D] = []
+			var b: Array[Transform3D] = []
+			var c: Array[Transform3D] = []
+			chunks[cc] = {"wood": a, "transformer": b, "pylon": c, "wires": PackedVector3Array()}
+		var bucket: Dictionary = chunks[cc] as Dictionary
+		var p: Dictionary = poles[i] as Dictionary
+		var axis: Vector3 = p["axis"] as Vector3
+		var kind: String = "pylon" if bool(p["pylon"]) else ("transformer" if (t.x * 3 + t.y * 5) % 7 == 0 else "wood")
+		(bucket[kind] as Array[Transform3D]).append(Transform3D(Basis(axis, Vector3.UP, axis.cross(Vector3.UP)), p["pos"] as Vector3))
+		_pole_count += 1
+		var wires: PackedVector3Array = bucket["wires"] as PackedVector3Array
+		for step: Vector2i in [Vector2i(1, 0), Vector2i(0, 1)]:
+			var n: Vector2i = t + step
+			while n.x < w and n.y < sim_world.height and bytes[n.y * w + n.x] == 1:
+				if poles.has(n.y * w + n.x):
+					_add_span(wires, p, poles[n.y * w + n.x] as Dictionary)
+					_wire_span_count += 1
+					break
+				n += step
+		bucket["wires"] = wires
+
+	for cc_v: Variant in chunks.keys():
+		var bucket: Dictionary = chunks[cc_v] as Dictionary
+		var root: Node3D = Node3D.new()
+		_lines_root.add_child(root)
+		for spec: Array in [["wood", "wood_pole", 0], ["transformer", "wood_pole", 1], ["pylon", "steel_pylon", 0]]:
+			var xforms: Array[Transform3D] = bucket[spec[0]] as Array[Transform3D]
+			if xforms.is_empty():
+				continue
+			var mmi: MultiMeshInstance3D = fill_multimesh(root, str(spec[0]), LandmarkBuilder.get_mesh(str(spec[1]), Vector2i.ONE, 8.0, int(spec[2])), facade_material, xforms)
+			mmi.visibility_range_end = POLE_VISIBLE_M
+		var pts: PackedVector3Array = bucket["wires"] as PackedVector3Array
+		if pts.is_empty():
+			continue
+		var arrays: Array = []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = pts
+		var mesh: ArrayMesh = ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, arrays)
+		var mi: MeshInstance3D = MeshInstance3D.new()
+		mi.name = "Wires"
+		mi.mesh = mesh
+		mi.material_override = _wire_material
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = WIRE_VISIBLE_M
+		root.add_child(mi)
+
+
+## Returns {} when this line tile carries wire only. Poles stand at ends, corners and junctions, and every few tiles on straights.
+func _pole_at(t: Vector2i) -> Dictionary:
+	var l: bool = _is_line(t.x - 1, t.y)
+	var r: bool = _is_line(t.x + 1, t.y)
+	var u: bool = _is_line(t.x, t.y - 1)
+	var d: bool = _is_line(t.x, t.y + 1)
+	var along_x: bool = l and r and not u and not d
+	var along_y: bool = u and d and not l and not r
+	if along_x and posmod(t.x, POLE_SPACING) != 0:
+		return {}
+	if along_y and posmod(t.y, POLE_SPACING) != 0:
+		return {}
+	if l and r and u and d and _is_line(t.x + 1, t.y + 1) and _is_line(t.x - 1, t.y - 1):
+		return {} # Inside a solid block of line tiles: the edge carries the poles.
+	var on_road: bool = sim_world.road_graph.has_road(t)
+	var axis: Vector3 = Vector3(0.0, 0.0, 1.0)
+	if along_y or ((u or d) and not l and not r):
+		axis = Vector3(1.0, 0.0, 0.0)
+	elif (l or r) and (u or d) and not (l and r) and not (u and d):
+		axis = (Vector3(1.0, 0.0, 1.0) if (r and u) or (l and d) else Vector3(1.0, 0.0, -1.0)).normalized()
+	var pos: Vector3 = sim_world.terrain.tile_to_world(t.x, t.y)
+	pos.y = maxf(pos.y, sim_world.terrain.sea_level)
+	if on_road and sim_world.terrain.is_water_tile(t.x, t.y):
+		pos.y = sim_world.terrain.sea_level + 2.8 # Bridge deck
+	if on_road:
+		# Stand on the pavement edge, never in the traffic lanes.
+		var edge: float = sim_world.terrain.tile_size * 0.46
+		if l or r:
+			pos.z += edge
+		if u or d or not (l or r):
+			pos.x += edge
+	var pylon: bool = not on_road and int(sim_world.zone_layer.get_value(t.x, t.y)) == Zones.Type.NONE
+	if pylon:
+		for n: Vector2i in RoadGraph.DIRS:
+			if sim_world.road_graph.has_road(t + n):
+				pylon = false
+				break
+	return {"pos": pos, "axis": axis, "pylon": pylon}
+
+
+func _add_span(wires: PackedVector3Array, a: Dictionary, b: Dictionary) -> void:
+	var a_pylon: bool = bool(a["pylon"])
+	var b_pylon: bool = bool(b["pylon"])
+	var a_axis: Vector3 = a["axis"] as Vector3
+	var b_axis: Vector3 = b["axis"] as Vector3
+	if a_axis.dot(b_axis) < 0.0:
+		b_axis = -b_axis
+	var a_off: Array[float] = LandmarkBuilder.get_wire_offsets(a_pylon)
+	var b_off: Array[float] = LandmarkBuilder.get_wire_offsets(b_pylon)
+	for k: int in range(a_off.size()):
+		var p0: Vector3 = (a["pos"] as Vector3) + a_axis * a_off[k] + Vector3.UP * LandmarkBuilder.get_wire_height(a_pylon, k)
+		var p1: Vector3 = (b["pos"] as Vector3) + b_axis * b_off[k] + Vector3.UP * LandmarkBuilder.get_wire_height(b_pylon, k)
+		var sag: float = p0.distance_to(p1) * 0.03
+		var prev: Vector3 = p0
+		for s: int in range(1, WIRE_SEGMENTS + 1):
+			var f: float = float(s) / float(WIRE_SEGMENTS)
+			var q: Vector3 = p0.lerp(p1, f)
+			q.y -= 4.0 * sag * f * (1.0 - f)
+			wires.append(prev)
+			wires.append(q)
+			prev = q
+
+
+func _rebuild_pipes() -> void:
+	var ts: float = sim_world.terrain.tile_size
+	var w: int = sim_world.width
+	var bytes: PackedByteArray = sim_world.utilities.water_pipes.raw_bytes()
+	var xforms: Array[Transform3D] = []
+	var idx: int = bytes.find(1)
+	while idx >= 0:
+		var x: int = idx % w
+		var y: int = idx / w
+		var c: Vector3 = sim_world.terrain.tile_to_world(x, y)
+		var gy: float = maxf(sim_world.terrain.get_tile_height(x, y), sim_world.terrain.sea_level)
+		xforms.append(Transform3D(Basis.from_scale(Vector3(ts * 0.35, 0.4, ts * 0.35)), Vector3(c.x, gy + 0.35, c.z)))
+		idx = bytes.find(1, idx + 1)
+	var mm: MultiMesh = _underground_pipes.multimesh
+	mm.instance_count = xforms.size()
+	for i: int in range(xforms.size()):
+		mm.set_instance_transform(i, xforms[i])
 
 
 func _ensure_nodes() -> void:
-	if _above_ground != null:
+	if _buildings_root != null:
 		return
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	var box: BoxMesh = BoxMesh.new()
-	box.size = Vector3.ONE
-
-	var mm_a: MultiMesh = MultiMesh.new()
-	mm_a.transform_format = MultiMesh.TRANSFORM_3D
-	mm_a.use_colors = true
-	mm_a.mesh = box
-	_above_ground = MultiMeshInstance3D.new()
-	_above_ground.multimesh = mm_a
-	_above_ground.material_override = mat
-	add_child(_above_ground)
+	_buildings_root = Node3D.new()
+	_buildings_root.name = "UtilityBuildings"
+	add_child(_buildings_root)
+	_lines_root = Node3D.new()
+	_lines_root.name = "PowerLines"
+	add_child(_lines_root)
+	if facade_material == null:
+		var fallback: ShaderMaterial = ShaderMaterial.new()
+		fallback.shader = load("res://game/shaders/building_facade.gdshader") as Shader
+		facade_material = fallback
+	_wire_material = StandardMaterial3D.new()
+	_wire_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_wire_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_wire_material.albedo_color = Color(0.08, 0.08, 0.09, 0.45)
+	_rotor_material = ShaderMaterial.new()
+	_rotor_material.shader = load("res://game/shaders/turbine_rotor.gdshader") as Shader
+	_smoke_material = ShaderMaterial.new()
+	_smoke_material.shader = load("res://game/shaders/smoke_puff.gdshader") as Shader
 
 	var pipe_mat: StandardMaterial3D = StandardMaterial3D.new()
 	pipe_mat.albedo_color = Color(0.15, 0.65, 1.0, 0.85)
 	pipe_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	pipe_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var box: BoxMesh = BoxMesh.new()
+	box.size = Vector3.ONE
 	var mm_p: MultiMesh = MultiMesh.new()
 	mm_p.transform_format = MultiMesh.TRANSFORM_3D
 	mm_p.mesh = box

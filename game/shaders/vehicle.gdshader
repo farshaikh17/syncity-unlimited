@@ -1,0 +1,35 @@
+shader_type spatial;
+render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+
+uniform float night_factor = 0.0;
+
+// UV2.x = part: 0 paint, 1 glass, 2 dark trim/tyre, 3 headlight, 4 tail light, 5 light trim, 6 taxi sign
+void fragment() {
+	int part = int(UV2.x + 0.5);
+	vec3 c = pow(COLOR.rgb, vec3(2.2));
+	ROUGHNESS = 0.34;
+	METALLIC = 0.15;
+	vec3 em = vec3(0.0);
+	if (part == 1) {
+		c = vec3(0.035, 0.05, 0.065);
+		ROUGHNESS = 0.1;
+		METALLIC = 0.3;
+	} else if (part == 2) {
+		c = vec3(0.022);
+		ROUGHNESS = 0.85;
+		METALLIC = 0.0;
+	} else if (part == 3) {
+		c = vec3(0.75, 0.75, 0.70);
+		em = vec3(1.0, 0.93, 0.76) * 3.0 * night_factor;
+	} else if (part == 4) {
+		c = vec3(0.42, 0.02, 0.02);
+		em = vec3(1.0, 0.06, 0.03) * 1.6 * night_factor;
+	} else if (part == 5) {
+		c = vec3(0.52, 0.53, 0.53);
+	} else if (part == 6) {
+		c = vec3(0.9, 0.7, 0.2);
+		em = c * 1.2 * night_factor;
+	}
+	ALBEDO = c;
+	EMISSION = em;
+}
