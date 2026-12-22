@@ -2,7 +2,7 @@ class_name ToolState
 extends RefCounted
 ## Pure tool state machine: active tool mode, hover tile, and drag rect/line previews.
 
-enum Mode { NONE, ROAD, ZONE, BULLDOZE, UTILITY, SERVICE, ROUNDABOUT, RAMP, TRANSIT, JUNCTION, FLIP }
+enum Mode { NONE, ROAD, ZONE, BULLDOZE, UTILITY, SERVICE, ROUNDABOUT, RAMP, TRANSIT, JUNCTION, FLIP, INTERCHANGE }
 
 signal mode_changed(new_mode: Mode)
 
@@ -13,6 +13,7 @@ var road_shape: RoadShapes.Shape = RoadShapes.Shape.STRAIGHT
 var road_level: String = "ground"
 var one_way: bool = false
 var roundabout_radius: int = 3
+var interchange_rotation: int = 0
 var junction_control: String = "lights"
 var transit_mode: String = "bus"
 var transit_stops: Array[Vector2i] = []

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Plays 10 years (or YEARS=30) the way a careful new player would (only player commands, default money and locked milestones) and
-## prints a yearly table. Run: godot --headless --path . --script res://tools/playtest.gd
+## prints a yearly table. Run: godot --headless --path . --script res://tools/playtest.gd [-- <path to save the city to>]
 ## The player follows the hints of the game: it adds what is missing, answers what holds growth back, and spends what it earns.
 
 const BLOCK_W: int = 13
@@ -304,5 +304,9 @@ func _print_lots() -> void:
 	for p: Dictionary in world.traffic.trip_paths:
 		if bool(p.get("truck", false)):
 			truck_paths += 1
+	var save_args: PackedStringArray = OS.get_cmdline_user_args()
+	if save_args.size() > 0:
+		SaveLoad.save_to_file(world, save_args[0])
+		print("Saved the played city to ", save_args[0])
 	print("Trucks: %d truck trips a day on %d routes" % [roundi(world.traffic.truck_trips), truck_paths])
 	print("Education %d, health %d, rating %d, blocks %d" % [world.civics.education, world.civics.health, world.civics.rating, blocks])
