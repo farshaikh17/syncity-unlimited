@@ -17,3 +17,4 @@ No assets, textures, meshes, or formats were copied from EA, Maxis, Paradox, or 
 | `assets/models/ind_low.glb` | Low-density industrial workshop (sawtooth roof, dock bays, vent) | Syncity Unlimited | CC0 1.0 |
 | `assets/models/ind_mid.glb` | Medium-density factory hall (silo, annex, dual smokestacks) | Syncity Unlimited | CC0 1.0 |
 | `assets/models/ind_high.glb` | High-density industrial complex (cooling towers, pipe gantry, stacks) | Syncity Unlimited | CC0 1.0 |
+| `assets/icon/icon.png`, `icon.ico` | Game icon, drawn in code for this game | Syncity Unlimited | CC0 1.0 |

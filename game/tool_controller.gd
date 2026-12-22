@@ -8,6 +8,7 @@ signal built(ok: bool)
 signal menu_requested()
 
 const CLICK_SLOP_PX: float = 6.0
+const STREET_SHADE: Color = Color(0.12, 0.12, 0.13, 1.6)
 const BLOCKED_COLOR: Color = Color(1.0, 0.28, 0.22, 0.55)
 
 var sim_world: SimWorld
@@ -17,6 +18,8 @@ var _highlight_mm: MultiMeshInstance3D
 var _highlight_mat: StandardMaterial3D
 var _right_press: Vector2 = Vector2.INF
 var _preview_ok: bool = true
+var _streets_off: bool = false
+var _zone_street_tiles: Dictionary = {}
 
 
 func setup(p_world: SimWorld, p_camera_rig: CameraRig) -> void:
@@ -56,10 +59,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			_refresh_highlight()
 	elif event is InputEventMouseMotion:
 		var mm: InputEventMouseMotion = event as InputEventMouseMotion
+		_set_streets_off(mm.shift_pressed)
 		_update_hover_from_screen(mm.position)
 	elif event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
+			_set_streets_off(mb.shift_pressed)
 			_update_hover_from_screen(mb.position)
 			if mb.pressed:
 				if tool_state.mode == ToolState.Mode.NONE:
@@ -67,6 +72,14 @@ func _unhandled_input(event: InputEvent) -> void:
 						tile_clicked.emit(tool_state.hovered_tile)
 				elif tool_state.mode == ToolState.Mode.TRANSIT:
 					_add_transit_stop(tool_state.hovered_tile)
+				elif tool_state.mode == ToolState.Mode.JUNCTION or tool_state.mode == ToolState.Mode.FLIP:
+					if tool_state.hovered_tile.x >= 0:
+						var done: bool
+						if tool_state.mode == ToolState.Mode.FLIP:
+							done = sim_world.command_bus.flip_one_way(tool_state.hovered_tile)
+						else:
+							done = sim_world.command_bus.set_junction(tool_state.hovered_tile, tool_state.junction_control)
+						built.emit(done)
 				elif tool_state.mode == ToolState.Mode.ROUNDABOUT or tool_state.mode == ToolState.Mode.RAMP:
 					if tool_state.hovered_tile.x >= 0:
 						var placed: bool
@@ -86,6 +99,20 @@ func _unhandled_input(event: InputEvent) -> void:
 				_right_press = mb.position
 			elif _right_press.distance_to(mb.position) < CLICK_SLOP_PX:
 				put_tool_away()
+
+
+func _set_streets_off(off: bool) -> void:
+	if off != _streets_off:
+		_streets_off = off
+		if tool_state.mode == ToolState.Mode.ZONE:
+			_refresh_highlight()
+
+
+## The streets that come with the zone being drawn. Shift leaves them out.
+func _planned_streets(tiles: Array[Vector2i]) -> Array[Array]:
+	if _streets_off or not tool_state.is_dragging or tiles.size() < 9:
+		return []
+	return ZoneStreets.plan(sim_world, TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], Rect2i(0, 0, sim_world.width, sim_world.height)), tool_state.zone_type)
 
 
 ## Cancels the current drag, or the tool itself. Returns false when there was nothing to put away.
@@ -128,7 +155,7 @@ func _commit_drag() -> void:
 		return
 	var ok: bool = false
 	if tool_state.mode == ToolState.Mode.ZONE:
-		ok = sim_world.command_bus.zone_area(TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], bounds), tool_state.zone_type)
+		ok = sim_world.command_bus.zone_area(TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], bounds), tool_state.zone_type, not _streets_off)
 	elif tool_state.mode == ToolState.Mode.BULLDOZE:
 		ok = sim_world.command_bus.bulldoze(TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], bounds))
 	elif tool_state.mode == ToolState.Mode.ROAD:
@@ -182,12 +209,14 @@ func _ensure_highlight_mesh() -> void:
 	_highlight_mat = StandardMaterial3D.new()
 	_highlight_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_highlight_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_highlight_mat.vertex_color_use_as_albedo = true
 
 	var quad: PlaneMesh = PlaneMesh.new()
 	quad.size = Vector2(7.6, 7.6)
 
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
 	mm.mesh = quad
 	mm.instance_count = 0
 
@@ -204,6 +233,7 @@ func _refresh_highlight() -> void:
 		return
 	var bounds: Rect2i = Rect2i(0, 0, sim_world.width, sim_world.height)
 	var tiles: Array[Vector2i] = _preview_tiles(bounds)
+	_zone_street_tiles.clear()
 	var text: String = _describe_preview(tiles)
 	var mm: MultiMesh = _highlight_mm.multimesh
 	mm.instance_count = tiles.size()
@@ -213,6 +243,7 @@ func _refresh_highlight() -> void:
 		var pos: Vector3 = sim_world.terrain.tile_to_world(t.x, t.y)
 		pos.y = maxf(pos.y, sim_world.terrain.sea_level) + 0.35
 		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, pos))
+		mm.set_instance_color(i, STREET_SHADE if _zone_street_tiles.has(t) else Color.WHITE)
 	preview_changed.emit(text, _preview_ok)
 
 
@@ -244,6 +275,10 @@ func _describe_preview(tiles: Array[Vector2i]) -> String:
 			return _describe_roundabout(tiles)
 		ToolState.Mode.RAMP:
 			return _describe_ramp()
+		ToolState.Mode.JUNCTION:
+			return _describe_junction()
+		ToolState.Mode.FLIP:
+			return _describe_flip()
 		ToolState.Mode.TRANSIT:
 			return _describe_transit()
 		ToolState.Mode.ZONE:
@@ -286,6 +321,28 @@ func _describe_ramp() -> String:
 	if not sim_world.road_graph.has_road(t):
 		return "Click a highway or bridge tile to add a ramp"
 	return "%s  ·  a ramp lets traffic on and off" % UiTheme.money(RoadGraph.RAMP_COST)
+
+
+func _describe_junction() -> String:
+	var t: Vector2i = tool_state.hovered_tile
+	var rg: RoadGraph = sim_world.road_graph
+	if not rg.is_junction(t):
+		_preview_ok = false
+		return "Click a junction, where three or more roads meet"
+	var info: Dictionary = rg.junction_info(t, sim_world.traffic.node_volumes)
+	var cost: int = int(RoadBuilder.JUNCTION_COST.get(tool_state.junction_control, 0))
+	var now: String = str((RoadGraph.CONTROLS[rg.junction_control(t)] as Dictionary)["name"])
+	_preview_ok = sim_world.funds >= cost and not rg.extras.roundabout.has(t)
+	var load_text: String = "  ·  %d%% full" % roundi(float(info.get("ratio", 0.0)) * 100.0) if not info.is_empty() else ""
+	return "%s  ·  now: %s%s" % [UiTheme.money(cost), now, load_text]
+
+
+func _describe_flip() -> String:
+	var t: Vector2i = tool_state.hovered_tile
+	_preview_ok = sim_world.road_graph.extras.one_way.has(t) and sim_world.funds >= RoadBuilder.FLIP_COST
+	if not sim_world.road_graph.extras.one_way.has(t):
+		return "Click a one-way street to turn it around"
+	return "%s  ·  turns this street around" % UiTheme.money(RoadBuilder.FLIP_COST)
 
 
 func _transit_preview_tiles() -> Array[Vector2i]:
@@ -377,28 +434,45 @@ func _describe_road(tiles: Array[Vector2i]) -> String:
 func _describe_zone(tiles: Array[Vector2i]) -> String:
 	if not tool_state.is_dragging:
 		return "Drag over land beside a road"
+	var lines: Array[Array] = _planned_streets(tiles)
+	_zone_street_tiles = ZoneStreets.tiles_of(lines)
+	var streets: String = ""
+	if not lines.is_empty():
+		var cost: int = ZoneStreets.cost_of(sim_world, lines)
+		_preview_ok = cost <= sim_world.funds
+		streets = "\nStreets inside: %s%s  ·  hold Shift to leave them out" % [UiTheme.money(cost), "" if _preview_ok else ", not enough money"]
 	if tiles.size() > 4000:
-		return "%d tiles" % tiles.size()
+		return "%d tiles%s" % [tiles.size(), streets]
 	var depth: int = maxi(2, int(Zones.density_of(tool_state.zone_type)) + 1)
+	if tool_state.zone_type == Zones.Type.INDUSTRIAL_LOW:
+		depth = 4
 	var near: int = 0
 	for t: Vector2i in tiles:
-		if not sim_world.road_graph.has_road(t) and not sim_world.terrain.is_water_tile(t.x, t.y) and _road_within(t, depth):
+		if not _is_street(t) and not sim_world.terrain.is_water_tile(t.x, t.y) and _road_within(t, depth):
 			near += 1
 	if near == 0:
 		_preview_ok = false
 		return "No road beside this land. Build a road first"
+	if not lines.is_empty():
+		return "%d of %d tiles can be built on%s" % [near, tiles.size(), streets]
 	return "%d of %d tiles can be built on%s" % [near, tiles.size(), "\nAdd roads through the middle to use the rest" if near * 3 < tiles.size() * 2 else ""]
+
+
+func _is_street(t: Vector2i) -> bool:
+	return _zone_street_tiles.has(t) or sim_world.road_graph.has_road(t)
 
 
 func _road_within(t: Vector2i, depth: int) -> bool:
 	for d: Vector2i in RoadGraph.DIRS:
 		for step: int in range(1, depth + 1):
-			if sim_world.road_graph.has_road(t + d * step):
+			if _is_street(t + d * step):
 				return true
 	return false
 
 
 func _touches_network(tiles: Array[Vector2i]) -> bool:
+	if str(_building_def().get("kind", "")) in ["power_plant", "water_source"] and _road_near(tiles):
+		return true
 	for t: Vector2i in tiles:
 		for d: Vector2i in RoadGraph.DIRS:
 			var n: Vector2i = t + d
@@ -410,9 +484,19 @@ func _touches_network(tiles: Array[Vector2i]) -> bool:
 	return false
 
 
+## Plants and water towers connect to a road a few tiles away by themselves.
+func _road_near(tiles: Array[Vector2i]) -> bool:
+	var reach: Rect2i = TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], Rect2i(0, 0, sim_world.width, sim_world.height)).grow(UtilitiesSystem.HOOKUP_TILES)
+	for y: int in range(reach.position.y, reach.end.y):
+		for x: int in range(reach.position.x, reach.end.x):
+			if sim_world.road_graph.has_road(Vector2i(x, y)):
+				return true
+	return false
+
+
 func _mode_color() -> Color:
 	match tool_state.mode:
-		ToolState.Mode.ROAD, ToolState.Mode.ROUNDABOUT, ToolState.Mode.RAMP:
+		ToolState.Mode.ROAD, ToolState.Mode.ROUNDABOUT, ToolState.Mode.RAMP, ToolState.Mode.JUNCTION, ToolState.Mode.FLIP:
 			return Color(0.25, 0.85, 0.95, 0.5)
 		ToolState.Mode.TRANSIT:
 			return Color(0.95, 0.75, 0.30, 0.55)

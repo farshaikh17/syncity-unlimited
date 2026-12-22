@@ -109,6 +109,9 @@ func _go() -> void:
 		cam.look_at_point(mid, 380.0)
 		await _frames(40)
 		_shot("09_flood")
+		cam.look_at_point(mid, 150.0)
+		await _frames(30)
+		_shot("09b_flood_close")
 		d3.events.clear()
 		d3.flood_level = 0.0
 		d3.flood_tiles = PackedInt32Array()

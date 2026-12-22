@@ -59,12 +59,18 @@ func _on_road_tiles_changed(tiles: Array[Vector2i]) -> void:
 				elif rg.get_edge_for_tile(nt) >= 0:
 					edge_ids = [rg.get_edge_for_tile(nt)]
 				for eid_v: Variant in edge_ids:
-					for et: Vector2i in (rg.edges[int(eid_v)]["tiles"] as Array[Vector2i]):
+					var eid: int = int(eid_v)
+					if not _smooth_cache.has(eid):
+						_smooth_cache[eid] = _smooth_edge(eid)
+					# Straight stretches are drawn tile by tile, so only bent ones need redrawing whole.
+					if (_smooth_cache[eid] as PackedVector2Array).is_empty():
+						continue
+					for et: Vector2i in (rg.edges[eid]["tiles"] as Array[Vector2i]):
 						dirty_chunks[Vector2i(et.x / cs, et.y / cs)] = true
 	for chunk_coord: Variant in dirty_chunks.keys():
 		_rebuild_chunk(chunk_coord as Vector2i)
 	if _furniture != null:
-		_furniture.rebuild()
+		_furniture.rebuild_near(tiles)
 
 
 func _rebuild_chunk(chunk_coord: Vector2i) -> void:
@@ -333,7 +339,8 @@ func _ribbon_seg(st: SurfaceTool, t: Vector2i, a: Vector2, b: Vector2, side: Vec
 	var a1: Vector2 = a + side * half + shift
 	var b0: Vector2 = b - side * half + shift
 	var b1: Vector2 = b + side * half + shift
-	var p: Array[Vector2] = [a0, a1, b1, a0, b1, b0]
+	# Corner order decides which side is drawn: this one faces up.
+	var p: Array[Vector2] = [a0, b1, a1, a0, b0, b1]
 	for v: Vector2 in p:
 		st.set_color(col)
 		st.add_vertex(Vector3(v.x, _sample_y(t, v.x, v.y, false) + y_off, v.y))

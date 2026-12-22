@@ -4,6 +4,8 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 #include "res://game/shaders/noise.gdshaderinc"
 
 global uniform float sky_cloud_time;
+// 1 = everything, 0 = half the noise lookups, for slow graphics chips.
+global uniform float detail_level;
 global uniform float weather_wet;
 global uniform float weather_snow;
 global uniform float season_autumn;
@@ -22,6 +24,9 @@ varying vec3 v_world_pos;
 varying vec3 v_world_norm;
 
 float fbm2(vec2 p) {
+	if (detail_level < 0.5) {
+		return noise2(p) * 0.87;
+	}
 	return noise2(p) * 0.58 + noise2(p * 2.07 + vec2(9.2, 4.7)) * 0.29;
 }
 
@@ -39,7 +44,10 @@ void fragment() {
 	float n_macro = fbm2(xz * 0.0085);
 	float n_med = fbm2(xz * 0.055 + vec2(31.0, -17.0));
 	vec3 s_fine = noise_slope(xz * 0.85);
-	vec3 s_micro = noise_slope(xz * 3.1);
+	vec3 s_micro = vec3(0.5, 0.0, 0.0);
+	if (detail_level > 0.5) {
+		s_micro = noise_slope(xz * 3.1);
+	}
 	float n_fine = s_fine.x;
 	float n_micro = s_micro.x;
 
@@ -91,7 +99,10 @@ void fragment() {
 
 	// Soft drifting cloud shadows across land
 	vec2 cuv = xz * 0.0020 + vec2(sky_cloud_time * 0.012, sky_cloud_time * 0.005);
-	float cn = noise2(cuv) * 0.65 + noise2(cuv * 2.1 + 7.3) * 0.35;
+	float cn = noise2(cuv);
+	if (detail_level > 0.5) {
+		cn = cn * 0.65 + noise2(cuv * 2.1 + 7.3) * 0.35;
+	}
 	float c_mask = smoothstep(0.50, 0.72, cn) * cloud_shadow_strength;
 	col *= (1.0 - c_mask);
 

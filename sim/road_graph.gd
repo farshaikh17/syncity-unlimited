@@ -15,6 +15,13 @@ const RAMP_COST: int = 400
 const ROUNDABOUT_KPH: float = 30.0
 ## Minutes lost at a junction with nobody waiting, and how much a full junction adds on top.
 const JUNCTION_BASE_MIN: float = 0.06
+## Per kind of junction control: minutes lost even when quiet, and how much traffic it passes as a multiple of the biggest road into it.
+const CONTROLS: Dictionary = {
+	"stop": {"base": 0.06, "cap": 1.5, "name": "Stop signs"},
+	"lights": {"base": 0.10, "cap": 2.5, "name": "Traffic lights"},
+	"round": {"base": 0.03, "cap": 2.0, "name": "Roundabout"},
+	"free": {"base": 0.0, "cap": 3.0, "name": "Free flowing"},
+}
 const JUNCTION_QUEUE_MIN: float = 0.5
 
 var width: int
@@ -28,9 +35,16 @@ var edges: Array[Dictionary] = []
 var adjacency: Dictionary = {} # Vector2i -> Array[int] edge indices
 var _tile_to_edge: Dictionary = {} # Vector2i -> int edge_id (for non-node tiles)
 var _cached_upkeep: int = 0
+var _upkeep_dirty: bool = true
+var _next_node_id: int = 0
 var extras: RoadExtras = RoadExtras.new()
 ## Rules that widen or narrow the roads scale every road's capacity.
 var capacity_mult: float = 1.0
+## Cars through each junction so far in the current traffic step (half of the traffic on its roads), set by the traffic system.
+var node_volumes: Dictionary = {}
+var _special_roads: bool = false
+var _nbr_cache: Dictionary = {}
+const LOCAL_LIMIT: int = 200
 var _deck_cache: Dictionary = {}
 
 
@@ -118,6 +132,8 @@ func get_one_way(tile: Vector2i) -> int:
 ## Whether traffic can pass between two touching road tiles. Bridges and tunnels only open at their ramps, and a highway only joins
 ## the streets beside it at a ramp.
 func connects(a: Vector2i, b: Vector2i) -> bool:
+	if not _special_roads:
+		return true
 	var la: int = get_level(a)
 	var lb: int = get_level(b)
 	if la == LEVEL_RAMP or lb == LEVEL_RAMP:
@@ -235,7 +251,7 @@ func place_tiles(line: Array[Vector2i], road_type: String, terrain: TerrainMap =
 		if touched:
 			changed.append(t)
 	if not changed.is_empty():
-		rebuild_graph()
+		update_local(changed)
 	return {"changed": changed, "cost": cost, "valid": true, "reason": ""}
 
 
@@ -244,7 +260,7 @@ func place_ramp(tile: Vector2i) -> bool:
 	if not road_tiles.has(tile) or get_level(tile) == LEVEL_RAMP:
 		return false
 	extras.levels[tile] = LEVEL_RAMP
-	rebuild_graph()
+	update_local([tile] as Array[Vector2i])
 	return true
 
 
@@ -262,11 +278,17 @@ func remove_rect(rect: Rect2i) -> Array[Vector2i]:
 				tile_layer.set_value(x, y, 0.0)
 				removed.append(t)
 	if not removed.is_empty():
-		rebuild_graph()
+		update_local(removed)
 	return removed
 
 
 func total_upkeep() -> int:
+	if _upkeep_dirty:
+		_upkeep_dirty = false
+		_cached_upkeep = 0
+		for t_v: Variant in road_tiles.keys():
+			var r_t: String = str(road_tiles[t_v])
+			_cached_upkeep += roundi(float(get_road_def(r_t).get("upkeep", 1)) * (LEVEL_COST[get_level(t_v as Vector2i)] if not extras.levels.is_empty() else 1.0))
 	return _cached_upkeep
 
 
@@ -287,25 +309,37 @@ func load_from_bytes(bytes: PackedByteArray) -> void:
 
 func rebuild_graph() -> void:
 	_deck_cache.clear()
+	# Most cities have only flat ordinary streets; then every neighbouring road tile connects and the checks can be skipped.
+	_special_roads = not extras.levels.is_empty()
+	if not _special_roads:
+		for rt_v: Variant in road_tiles.values():
+			if str(rt_v) == "highway":
+				_special_roads = true
+				break
 	nodes.clear()
 	edges.clear()
 	adjacency.clear()
 	_tile_to_edge.clear()
-	_cached_upkeep = 0
-	for t_v: Variant in road_tiles.keys():
-		var r_t: String = str(road_tiles[t_v])
-		_cached_upkeep += roundi(float(get_road_def(r_t).get("upkeep", 1)) * (LEVEL_COST[get_level(t_v as Vector2i)] if not extras.levels.is_empty() else 1.0))
+	_upkeep_dirty = true
 
+	# Tiles in row order, sorted as packed integers (much faster than a custom comparison).
+	var keys: PackedInt64Array = PackedInt64Array()
+	for t_v: Variant in road_tiles.keys():
+		var kt: Vector2i = t_v as Vector2i
+		keys.append(int(kt.y) * 65536 + int(kt.x))
+	keys.sort()
 	var sorted_tiles: Array[Vector2i] = []
-	for t: Vector2i in road_tiles.keys():
-		sorted_tiles.append(t as Vector2i)
-	sorted_tiles.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
-		return a.y < b.y or (a.y == b.y and a.x < b.x)
-	)
+	sorted_tiles.resize(keys.size())
+	_nbr_cache.clear()
+	for i: int in range(keys.size()):
+		var kk: int = keys[i]
+		var tt: Vector2i = Vector2i(kk % 65536, kk / 65536)
+		sorted_tiles[i] = tt
+		_nbr_cache[tt] = _neighbors_of(tt)
 
 	var next_node_id: int = 0
 	for t: Vector2i in sorted_tiles:
-		var nbrs: Array[Vector2i] = _neighbors(t)
+		var nbrs: Array[Vector2i] = _nbr_cache[t] as Array[Vector2i]
 		var is_node: bool = nbrs.size() != 2
 		if not is_node:
 			is_node = not _same_kind(t, nbrs[0]) or not _same_kind(t, nbrs[1])
@@ -319,27 +353,304 @@ func rebuild_graph() -> void:
 	for t: Vector2i in sorted_tiles:
 		if not nodes.has(t):
 			continue
-		for nxt: Vector2i in _neighbors(t):
+		for nxt: Vector2i in (_nbr_cache[t] as Array[Vector2i]):
 			_trace_edge(t, nxt, visited_half, visited_tiles)
 
 	# Handle closed pure cycles (every tile has degree 2 and no node reached them).
 	for t: Vector2i in sorted_tiles:
-		var nbrs: Array[Vector2i] = _neighbors(t)
+		var nbrs: Array[Vector2i] = _nbr_cache[t] as Array[Vector2i]
 		if not nodes.has(t) and not visited_tiles.has(t) and nbrs.size() == 2:
 			nodes[t] = next_node_id
 			adjacency[t] = []
 			next_node_id += 1
 			_trace_edge(t, nbrs[0], visited_half, visited_tiles)
+	_next_node_id = next_node_id
 	for edge: Dictionary in edges:
-		var j: float = 0.0
-		if (adjacency.get(edge["from"], []) as Array).size() >= 3:
-			j += 0.5
-		if (adjacency.get(edge["to"], []) as Array).size() >= 3:
-			j += 0.5
-		edge["junction"] = j * (0.5 if bool(edge.get("roundabout", false)) else 1.0)
+		_set_junction(edge)
+	_nbr_cache.clear()
+
+
+func _set_junction(edge: Dictionary) -> void:
+	var j: float = 0.0
+	if (adjacency.get(edge["from"], []) as Array).size() >= 3:
+		j += 0.5
+	if (adjacency.get(edge["to"], []) as Array).size() >= 3:
+		j += 0.5
+	edge["junction"] = j
+	var a: Vector2 = _junction_numbers(edge["from"] as Vector2i)
+	var b: Vector2 = _junction_numbers(edge["to"] as Vector2i)
+	edge["jf_base"] = a.x
+	edge["jf_cap"] = a.y
+	edge["jt_base"] = b.x
+	edge["jt_cap"] = b.y
+
+
+## The control a junction really has: the player's choice, a roundabout, or automatic (lights where a bigger road meets, else stop signs).
+func junction_control(node: Vector2i) -> String:
+	if extras.roundabout.has(node):
+		return "round"
+	if extras.junction.has(node):
+		return str(extras.junction[node])
+	var result: String = "stop"
+	for eid_v: Variant in (adjacency.get(node, []) as Array):
+		var e: Dictionary = edges[int(eid_v)]
+		if str(e["road_type"]) == "highway" or int(e["level"]) != LEVEL_GROUND:
+			return "free"
+		if str(e["road_type"]) != "street":
+			result = "lights"
+	return result
+
+
+func is_junction(node: Vector2i) -> bool:
+	return (adjacency.get(node, []) as Array).size() >= 3
+
+
+## (minutes lost when quiet, cars it passes) for a junction, or (0, 0) for a node that is only a bend or an end.
+func _junction_numbers(node: Vector2i) -> Vector2:
+	var adj: Array = adjacency.get(node, []) as Array
+	if adj.size() < 3:
+		return Vector2.ZERO
+	var biggest: float = 0.0
+	for eid_v: Variant in adj:
+		biggest = maxf(biggest, float(edges[int(eid_v)]["capacity"]))
+	var ctrl: Dictionary = CONTROLS[junction_control(node)] as Dictionary
+	return Vector2(float(ctrl["base"]), biggest * float(ctrl["cap"]))
+
+
+## Sets the control of a junction. "auto" gives the choice back to the road network.
+func set_junction_control(node: Vector2i, control: String) -> bool:
+	if not is_junction(node) or extras.roundabout.has(node):
+		return false
+	if control == "auto":
+		extras.junction.erase(node)
+	elif control == "stop" or control == "lights":
+		extras.junction[node] = control
+	else:
+		return false
+	for eid_v: Variant in (adjacency[node] as Array):
+		_set_junction(edges[int(eid_v)])
+	return true
+
+
+## How a junction is doing: control, cars through it, share of its limit used and minutes lost per car.
+func junction_info(node: Vector2i, volumes: Dictionary) -> Dictionary:
+	var nums: Vector2 = _junction_numbers(node)
+	if nums.y <= 0.0:
+		return {}
+	var vol: float = float(volumes.get(node, 0.0))
+	var ratio: float = vol / (nums.y * capacity_mult)
+	var r: float = minf(ratio, 2.0)
+	return {"control": junction_control(node), "volume": vol, "limit": nums.y * capacity_mult, "ratio": ratio, "delay_min": nums.x + JUNCTION_QUEUE_MIN * r * r}
+
+
+## Neighbours of a road tile, remembered while the graph is being rebuilt.
+func _nbrs(tile: Vector2i) -> Array[Vector2i]:
+	if _nbr_cache.has(tile):
+		return _nbr_cache[tile] as Array[Vector2i]
+	var out: Array[Vector2i] = _neighbors_of(tile)
+	_nbr_cache[tile] = out
+	return out
+
+
+## Brings the road graph up to date after a few tiles changed, redoing only the stretches next to them. The result is the same
+## network as rebuild_graph() makes (the edge numbers and node numbers may differ).
+func update_local(changed: Array[Vector2i]) -> void:
+	if changed.is_empty():
+		return
+	if changed.size() > LOCAL_LIMIT or edges.is_empty():
+		rebuild_graph()
+		return
+	var region: Dictionary = {}
+	for t: Vector2i in changed:
+		region[t] = true
+		for d: Vector2i in DIRS:
+			region[t + d] = true
+	var affected: Dictionary = {}
+	for t_v: Variant in region.keys():
+		var rt: Vector2i = t_v as Vector2i
+		var e: int = int(_tile_to_edge.get(rt, -1))
+		if e >= 0:
+			affected[e] = true
+		if nodes.has(rt):
+			for e2_v: Variant in (adjacency[rt] as Array):
+				affected[int(e2_v)] = true
+	var affected_tiles: int = 0
+	for e_v: Variant in affected.keys():
+		affected_tiles += (edges[int(e_v)]["tiles"] as Array).size()
+	if road_tiles.size() > 400 and affected_tiles * 3 > road_tiles.size():
+		rebuild_graph()
+		return
+
+	_deck_cache.clear()
+	_upkeep_dirty = true
+	_nbr_cache.clear()
+	if not _special_roads:
+		for t: Vector2i in changed:
+			if extras.levels.has(t) or str(road_tiles.get(t, "")) == "highway":
+				_special_roads = true
+				break
+
+	var frontier: Dictionary = {}
+	var freed: Array[Vector2i] = []
+	var ids: Array = affected.keys()
+	ids.sort()
+	for i: int in range(ids.size() - 1, -1, -1):
+		var id: int = int(ids[i])
+		var edge: Dictionary = edges[id]
+		var tiles: Array[Vector2i] = edge["tiles"] as Array[Vector2i]
+		for k: int in range(1, tiles.size() - 1):
+			if int(_tile_to_edge.get(tiles[k], -1)) == id:
+				_tile_to_edge.erase(tiles[k])
+			freed.append(tiles[k])
+		for key: String in ["from", "to"]:
+			var p: Vector2i = edge[key] as Vector2i
+			if adjacency.has(p):
+				(adjacency[p] as Array).erase(id)
+			if road_tiles.has(p):
+				frontier[p] = true
+			if key == "from" and (edge["to"] as Vector2i) == p:
+				break
+		var last: int = edges.size() - 1
+		if id != last:
+			var moved: Dictionary = edges[last]
+			edges[id] = moved
+			moved["id"] = id
+			for key2: String in ["from", "to"]:
+				var q: Vector2i = moved[key2] as Vector2i
+				var lst: Array = adjacency[q] as Array
+				var at: int = lst.find(last)
+				if at >= 0:
+					lst[at] = id
+				if key2 == "from" and (moved["to"] as Vector2i) == q:
+					break
+			var mt: Array[Vector2i] = moved["tiles"] as Array[Vector2i]
+			for k2: int in range(1, mt.size() - 1):
+				_tile_to_edge[mt[k2]] = id
+		edges.pop_back()
+
+	for t_v: Variant in region.keys():
+		var rt2: Vector2i = t_v as Vector2i
+		if road_tiles.has(rt2):
+			var nbrs: Array[Vector2i] = _nbrs(rt2)
+			var is_node: bool = nbrs.size() != 2
+			if not is_node:
+				is_node = not _same_kind(rt2, nbrs[0]) or not _same_kind(rt2, nbrs[1])
+			if is_node and not nodes.has(rt2):
+				nodes[rt2] = _next_node_id
+				_next_node_id += 1
+				adjacency[rt2] = []
+			elif not is_node and nodes.has(rt2):
+				nodes.erase(rt2)
+				adjacency.erase(rt2)
+		else:
+			nodes.erase(rt2)
+			adjacency.erase(rt2)
+			_tile_to_edge.erase(rt2)
+
+	var first_new: int = edges.size()
+	var starts: Dictionary = {}
+	for p_v: Variant in frontier.keys():
+		if nodes.has(p_v):
+			starts[p_v] = true
+	for t_v: Variant in region.keys():
+		if nodes.has(t_v):
+			starts[t_v] = true
+	var visited_half: Dictionary = {}
+	var visited_tiles: Dictionary = {}
+	for s_v: Variant in starts.keys():
+		var st: Vector2i = s_v as Vector2i
+		for nxt: Vector2i in _nbrs(st):
+			if not _step_covered(st, nxt):
+				_trace_edge(st, nxt, visited_half, visited_tiles)
+	# Closed rings that lost every junction.
+	var check: Array[Vector2i] = freed.duplicate()
+	for t_v: Variant in region.keys():
+		check.append(t_v as Vector2i)
+	for ct: Vector2i in check:
+		if road_tiles.has(ct) and not nodes.has(ct) and not _tile_to_edge.has(ct):
+			if _nbrs(ct).size() == 2:
+				# A ring with no junction on it is numbered after all the other roads, which is easiest to get right by starting afresh.
+				rebuild_graph()
+				return
+	_canonical_order(first_new)
+	for s2_v: Variant in starts.keys():
+		for e3_v: Variant in (adjacency[s2_v] as Array):
+			_set_junction(edges[int(e3_v)])
+	_nbr_cache.clear()
+
+
+static func _tile_key(t: Vector2i) -> int:
+	return t.y * 65536 + t.x
+
+
+## Puts the edges in the order rebuild_graph() would number them, so a city plays the same however its roads were built.
+func _canonical_order(first_new: int) -> void:
+	for i: int in range(first_new, edges.size()):
+		var e: Dictionary = edges[i]
+		var a: Vector2i = e["from"] as Vector2i
+		var b: Vector2i = e["to"] as Vector2i
+		var tiles: Array[Vector2i] = e["tiles"] as Array[Vector2i]
+		var flip: bool = false
+		if a != b:
+			flip = _tile_key(a) > _tile_key(b)
+		else:
+			flip = DIRS.find(tiles[tiles.size() - 2] - a) < DIRS.find(tiles[1] - a)
+		if flip:
+			tiles.reverse()
+			e["from"] = b
+			e["to"] = a
+			e["flow"] = -int(e["flow"])
+	var keys: PackedInt64Array = PackedInt64Array()
+	for i: int in range(edges.size()):
+		var e2: Dictionary = edges[i]
+		var f: Vector2i = e2["from"] as Vector2i
+		var tl: Array[Vector2i] = e2["tiles"] as Array[Vector2i]
+		keys.append((_tile_key(f) * 4 + maxi(0, DIRS.find(tl[1] - f))) * 65536 + i)
+	keys.sort()
+	var moved: bool = false
+	for i: int in range(keys.size()):
+		if int(keys[i] % 65536) != i:
+			moved = true
+			break
+	if not moved:
+		return
+	var fresh: Array[Dictionary] = []
+	var old_ids: PackedInt32Array = PackedInt32Array()
+	for i: int in range(keys.size()):
+		var oid: int = int(keys[i] % 65536)
+		old_ids.append(oid)
+		fresh.append(edges[oid])
+	edges.assign(fresh)
+	for i: int in range(edges.size()):
+		edges[i]["id"] = i
+	for n_v: Variant in adjacency.keys():
+		(adjacency[n_v] as Array).clear()
+	for i: int in range(edges.size()):
+		var e3: Dictionary = edges[i]
+		(adjacency[e3["from"]] as Array).append(i)
+		if (e3["to"] as Vector2i) != (e3["from"] as Vector2i):
+			(adjacency[e3["to"]] as Array).append(i)
+		if old_ids[i] != i:
+			var t3: Array[Vector2i] = e3["tiles"] as Array[Vector2i]
+			for k: int in range(1, t3.size() - 1):
+				_tile_to_edge[t3[k]] = i
+
+
+## Whether a stretch of road already leaves node `from` through tile `first`.
+func _step_covered(from: Vector2i, first: Vector2i) -> bool:
+	for eid_v: Variant in (adjacency[from] as Array):
+		var e: Dictionary = edges[int(eid_v)]
+		var tiles: Array[Vector2i] = e["tiles"] as Array[Vector2i]
+		if (e["from"] as Vector2i) == from and tiles[1] == first:
+			return true
+		if (e["to"] as Vector2i) == from and tiles[tiles.size() - 2] == first:
+			return true
+	return false
 
 
 func _same_kind(a: Vector2i, b: Vector2i) -> bool:
+	if not _special_roads and extras.one_way.is_empty() and extras.roundabout.is_empty():
+		return road_tiles[a] == road_tiles[b]
 	return str(road_tiles[a]) == str(road_tiles[b]) and get_level(a) == get_level(b) \
 		and extras.one_way.has(a) == extras.one_way.has(b) and extras.roundabout.has(a) == extras.roundabout.has(b)
 
@@ -352,6 +663,9 @@ func _edge_flow(path: Array[Vector2i]) -> int:
 	for i: int in range(path.size()):
 		var d: int = int(extras.one_way.get(path[i], -1))
 		if d < 0:
+			continue
+		# A junction at either end belongs to several streets, so it does not decide this one's direction.
+		if (i == 0 or i == path.size() - 1) and _nbrs(path[i]).size() >= 3:
 			continue
 		var dir: Vector2i = DIRS[d]
 		if i + 1 < path.size() and path[i + 1] - path[i] == dir:
@@ -386,7 +700,7 @@ func _trace_edge(start_node: Vector2i, first_step: Vector2i, visited_half: Dicti
 	var r_type: String = str(road_tiles[first_step])
 
 	while not nodes.has(curr):
-		var nbrs: Array[Vector2i] = _neighbors(curr)
+		var nbrs: Array[Vector2i] = _nbrs(curr)
 		var nxt: Vector2i = nbrs[0] if nbrs[0] != prev else nbrs[1]
 		prev = curr
 		curr = nxt
@@ -421,7 +735,7 @@ func _trace_edge(start_node: Vector2i, first_step: Vector2i, visited_half: Dicti
 		_tile_to_edge[path[i]] = edge_id
 
 
-func _neighbors(tile: Vector2i) -> Array[Vector2i]:
+func _neighbors_of(tile: Vector2i) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for d: Vector2i in DIRS:
 		var nb: Vector2i = tile + d
@@ -575,10 +889,14 @@ func _edge_minutes(edge: Dictionary, volume: float) -> float:
 	var cap: float = maxf(1.0, float(edge["capacity"]) * capacity_mult)
 	var ratio: float = volume / cap
 	var drive: float = (length_km / speed_kph) * 60.0 * (1.0 + 0.15 * pow(ratio, 4.0))
-	var junction: float = float(edge.get("junction", 0.0))
-	if junction > 0.0:
-		var r: float = minf(ratio, 2.0)
-		drive += junction * (JUNCTION_BASE_MIN + JUNCTION_QUEUE_MIN * r * r)
+	var cap_a: float = float(edge.get("jf_cap", 0.0))
+	if cap_a > 0.0:
+		var r_a: float = minf(float(node_volumes.get(edge["from"], 0.0)) / (cap_a * capacity_mult), 2.0)
+		drive += 0.5 * (float(edge["jf_base"]) + JUNCTION_QUEUE_MIN * r_a * r_a)
+	var cap_b: float = float(edge.get("jt_cap", 0.0))
+	if cap_b > 0.0:
+		var r_b: float = minf(float(node_volumes.get(edge["to"], 0.0)) / (cap_b * capacity_mult), 2.0)
+		drive += 0.5 * (float(edge["jt_base"]) + JUNCTION_QUEUE_MIN * r_b * r_b)
 	return drive
 
 
