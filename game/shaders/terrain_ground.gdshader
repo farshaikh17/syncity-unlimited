@@ -91,7 +91,7 @@ void fragment() {
 
 	// 5) Shoreline sand + darker wet sand band near water edge
 	vec3 sand_c = col_sand * (0.88 + n_fine * 0.16 + (n_micro - 0.5) * 0.08);
-	float sand_w = 1.0 - smoothstep(0.85, 2.8 + n_macro * 1.4, rel_h);
+	float sand_w = 1.0 - smoothstep(0.55, 1.55 + n_macro * 0.65, rel_h);
 	sand_w *= (1.0 - rock_w * 0.75);
 	float wet_w = 1.0 - smoothstep(0.0, 0.95 + n_med * 0.28, rel_h);
 	vec3 wet_sand = sand_c * vec3(0.58, 0.55, 0.50);
