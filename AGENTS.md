@@ -9,3 +9,6 @@ You are the junior developer. Claude is the senior reviewer.
 
 ## Build spec (added with docs PR)
 Before every task, read `docs/GDD.md`, `docs/SIMULATION.md`, `docs/ARCHITECTURE.md` and the task in `docs/BACKLOG.md`. If a doc and the code disagree, follow the doc and say so in the PR. If the doc is wrong or unclear, ask in the PR instead of inventing a new design. Use static typing in GDScript. Keep `sim/` free of rendering code.
+
+## Build Spec V2 (takes priority)
+`docs/BUILD-SPEC-V2.md` is the current instruction and wins over the older docs. Re-read its relevant section before each task. Visible work is judged by captures of the running game, not by tests alone. Stop after Phase 1 for the owner's decision.
