@@ -3,6 +3,8 @@ extends Node3D
 ## Turns mouse input into city commands: shows what would be built, whether it fits and what it costs, then builds it.
 
 signal tile_clicked(tile: Vector2i)
+signal vehicle_clicked(index: int)
+var car_sampler: CarSampler
 signal preview_changed(text: String, ok: bool)
 signal built(ok: bool)
 signal menu_requested()
@@ -68,7 +70,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_update_hover_from_screen(mb.position)
 			if mb.pressed:
 				if tool_state.mode == ToolState.Mode.NONE:
-					if tool_state.hovered_tile.x >= 0:
+					var car: int = car_sampler.pick_car(camera_rig.camera, mb.position) if car_sampler != null else -1
+					if car >= 0:
+						vehicle_clicked.emit(car)
+					elif tool_state.hovered_tile.x >= 0:
 						tile_clicked.emit(tool_state.hovered_tile)
 				elif tool_state.mode == ToolState.Mode.TRANSIT:
 					_add_transit_stop(tool_state.hovered_tile)
