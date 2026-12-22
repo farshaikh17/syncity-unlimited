@@ -1,0 +1,225 @@
+class_name YardView
+extends Node3D
+## Draws what lies behind and beside the buildings: back gardens, sheds and fences behind homes, car parks and bins behind shops,
+## storage and containers behind industry, plazas and planters behind towers. It covers the yard tiles a plot owns
+## (LotSubdivider.tile_to_yard) and the part of a plot its building does not cover. One mesh per terrain chunk, redrawn when the
+## land around a change in zones, roads or buildings is new.
+
+const O := preload("res://game/buildinggen/building_mesh_ops.gd")
+const CHUNKS_PER_FRAME: int = 3
+const VISIBLE_M: float = 260.0
+const MAX_TREES_PER_CHUNK: int = 90
+
+var sim_world: SimWorld
+var facade_material: Material
+var _chunks: Dictionary = {} # Vector2i -> MeshInstance3D
+var _dirty: Dictionary = {}
+var tile_count: int = 0
+
+
+func setup(p_world: SimWorld, p_facade_material: Material) -> void:
+	sim_world = p_world
+	facade_material = p_facade_material
+	UtilityView.clear_children(self)
+	_chunks.clear()
+	_dirty.clear()
+	if not sim_world.zones_changed.is_connected(_on_zones_changed):
+		sim_world.zones_changed.connect(_on_zones_changed)
+		sim_world.building_added.connect(_on_building_changed)
+		sim_world.building_removed.connect(_on_building_changed)
+		sim_world.road_tiles_changed.connect(_on_roads_changed)
+	mark_all()
+	flush(0)
+
+
+func _process(_delta: float) -> void:
+	if not _dirty.is_empty():
+		flush(CHUNKS_PER_FRAME)
+
+
+func mark_all() -> void:
+	for cy: int in range(sim_world.terrain.get_chunk_count_y()):
+		for cx: int in range(sim_world.terrain.get_chunk_count_x()):
+			_dirty[Vector2i(cx, cy)] = true
+
+
+func _mark_rect(rect: Rect2i) -> void:
+	var cs: int = sim_world.terrain.chunk_size
+	var r: Rect2i = rect.grow(LotSubdivider.YARD_DEPTH + 1).intersection(Rect2i(0, 0, sim_world.width, sim_world.height))
+	if not r.has_area():
+		return
+	for cy: int in range(r.position.y / cs, (r.end.y - 1) / cs + 1):
+		for cx: int in range(r.position.x / cs, (r.end.x - 1) / cs + 1):
+			_dirty[Vector2i(cx, cy)] = true
+
+
+func _on_zones_changed(rect: Rect2i) -> void:
+	_mark_rect(rect)
+
+
+func _on_building_changed(building_id: int) -> void:
+	var b: Dictionary = sim_world.buildings.get(building_id, {}) as Dictionary
+	if b.is_empty():
+		mark_all()
+		return
+	_mark_rect(Rect2i(b["origin"] as Vector2i, b["size"] as Vector2i))
+
+
+func _on_roads_changed(tiles: Array[Vector2i]) -> void:
+	for t: Vector2i in tiles:
+		_mark_rect(Rect2i(t, Vector2i.ONE))
+
+
+## With a limit, the remaining chunks wait for the next frames.
+func flush(limit: int) -> void:
+	var coords: Array = _dirty.keys()
+	if limit > 0 and coords.size() > limit:
+		coords = coords.slice(0, limit)
+	for c_v: Variant in coords:
+		_rebuild(c_v as Vector2i)
+		_dirty.erase(c_v)
+
+
+func _rebuild(chunk: Vector2i) -> void:
+	var cs: int = sim_world.terrain.chunk_size
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var any: bool = false
+	var trees: int = 0
+	for y: int in range(chunk.y * cs, mini(sim_world.height, (chunk.y + 1) * cs)):
+		for x: int in range(chunk.x * cs, mini(sim_world.width, (chunk.x + 1) * cs)):
+			var lot: Dictionary = _lot_for_yard_tile(x, y)
+			if lot.is_empty():
+				continue
+			any = true
+			trees += _draw_tile(st, Vector2i(x, y), lot, trees < MAX_TREES_PER_CHUNK)
+	var old: MeshInstance3D = _chunks.get(chunk, null) as MeshInstance3D
+	if old != null:
+		old.queue_free()
+		_chunks.erase(chunk)
+	if not any:
+		return
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.name = "Yards_%d_%d" % [chunk.x, chunk.y]
+	mi.mesh = st.commit()
+	mi.material_override = facade_material
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ViewScale.set_range(mi, 0.0, VISIBLE_M)
+	add_child(mi)
+	_chunks[chunk] = mi
+
+
+## The plot that owns this tile as a yard, or the plot whose building leaves this tile uncovered. Empty if it is neither.
+func _lot_for_yard_tile(x: int, y: int) -> Dictionary:
+	var ls: LotSubdivider = sim_world.lot_subdivider
+	var i: int = y * sim_world.width + x
+	if sim_world.tile_to_building[i] >= 0 or sim_world.road_graph.has_road(Vector2i(x, y)) or sim_world.terrain.is_water_tile(x, y):
+		return {}
+	if ls.tile_to_yard[i] >= 0:
+		var yl: Dictionary = ls.yard_owner(x, y)
+		if not yl.is_empty() and _is_built(yl):
+			return yl
+		return {}
+	var lid: int = ls.tile_to_lot[i]
+	if lid >= 0:
+		var lot: Dictionary = ls.lots.get(lid, {}) as Dictionary
+		if not lot.is_empty() and _is_built(lot):
+			return lot
+	return {}
+
+
+func _is_built(lot: Dictionary) -> bool:
+	var bid: int = int(lot.get("building_id", -1))
+	return bid >= 0 and sim_world.buildings.has(bid)
+
+
+func _rnd(x: int, y: int, salt: int) -> float:
+	return float(absi(hash(Vector3i(x, y, salt))) % 10000) / 10000.0
+
+
+## One tile: returns how many trees it drew so the chunk can keep a budget.
+func _draw_tile(st: SurfaceTool, t: Vector2i, lot: Dictionary, allow_trees: bool) -> int:
+	var ts: float = sim_world.terrain.tile_size
+	var cx: float = (float(t.x) + 0.5) * ts
+	var cz: float = (float(t.y) + 0.5) * ts
+	var gy: float = UtilityView.footprint_ground(sim_world, t, Vector2i.ONE)
+	var base: Vector3 = Vector3(cx, gy, cz)
+	var z_type: int = int(lot["zone_type"])
+	var cat: int = Zones.category_of(z_type)
+	var dens: int = Zones.density_of(z_type)
+	var sd: float = _rnd(t.x, t.y, 1)
+	var trees: int = 0
+	var edge: float = ts - 0.5
+	match cat:
+		Zones.Category.RESIDENTIAL:
+			if dens <= 2:
+				var g: Color = Color(0.30 + 0.08 * sd, 0.47 + 0.06 * sd, 0.18)
+				O.add_flat_slab(st, base + Vector3(0.0, 0.1, 0.0), edge, edge, g, O.MAT_LAWN, 0.0, sd)
+				if _rnd(t.x, t.y, 2) < 0.16:
+					# A vegetable bed
+					for r: int in range(3):
+						O.add_box(st, base + Vector3(-1.5 + 1.5 * float(r), 0.25, 1.0), Vector3(0.9, 0.3, 3.2), Color(0.32, 0.24, 0.14), O.MAT_LAWN, 0.0, sd)
+				if _rnd(t.x, t.y, 3) < 0.15:
+					O.add_box(st, base + Vector3(-2.0, 1.0, -2.0), Vector3(2.4, 2.0, 2.0), Color(0.62, 0.52, 0.38), O.MAT_TRIM, 0.0, sd, O.MAT_ROOF)
+					O.add_gable_roof(st, base + Vector3(-2.0, 2.0, -2.0), 2.4, 2.0, 0.7, Color(0.38, 0.33, 0.30), Color(0.62, 0.52, 0.38), O.MAT_TRIM, 0.0, sd, 0.15)
+				elif allow_trees and _rnd(t.x, t.y, 4) < 0.7:
+					O.add_mini_tree(st, base + Vector3((_rnd(t.x, t.y, 5) - 0.5) * 4.0, 0.1, (_rnd(t.x, t.y, 6) - 0.5) * 4.0), 3.8 + 2.0 * _rnd(t.x, t.y, 7), Color(0.24, 0.40 + 0.1 * sd, 0.14), sd)
+					trees = 1
+				_fence(st, t, lot, base, Color(0.80, 0.76, 0.66), 0.9, ts)
+			else:
+				O.add_flat_slab(st, base + Vector3(0.0, 0.1, 0.0), edge, edge, Color(0.70, 0.68, 0.64), O.MAT_STONE, 0.3, sd)
+				O.add_flat_slab(st, base + Vector3(0.0, 0.14, 0.0), edge * 0.55, edge * 0.55, Color(0.30, 0.48, 0.20), O.MAT_LAWN, 0.0, sd)
+				if allow_trees and _rnd(t.x, t.y, 4) < 0.6:
+					O.add_mini_tree(st, base + Vector3(0.0, 0.15, 0.0), 4.6, Color(0.26, 0.42, 0.16), sd)
+					trees = 1
+				O.add_box(st, base + Vector3(edge * 0.36, 0.3, 0.0), Vector3(0.7, 0.6, 2.2), Color(0.45, 0.32, 0.20), O.MAT_TRIM, 0.0, sd)
+		Zones.Category.COMMERCIAL:
+			if dens <= 2:
+				O.add_flat_slab(st, base + Vector3(0.0, 0.1, 0.0), edge, edge, Color(0.27, 0.27, 0.29), O.MAT_STONE, 0.3, sd)
+				for k: int in range(3):
+					O.add_box(st, base + Vector3(-2.4 + 2.4 * float(k), 0.13, 0.5), Vector3(0.12, 0.04, 4.2), Color(0.9, 0.9, 0.86), O.MAT_TRIM, 0.0, sd)
+				if _rnd(t.x, t.y, 2) < 0.5:
+					O.add_mini_car(st, base + Vector3(-1.2 + 2.4 * float(int(_rnd(t.x, t.y, 8) * 2.0)), 0.1, 0.5), Color.from_hsv(_rnd(t.x, t.y, 9), 0.5, 0.65), sd)
+				if _rnd(t.x, t.y, 3) < 0.3:
+					O.add_box(st, base + Vector3(-3.0, 0.7, -3.0), Vector3(2.4, 1.3, 1.4), Color(0.22, 0.40, 0.28), O.MAT_TRIM, 0.0, sd, O.MAT_ROOF)
+			else:
+				O.add_flat_slab(st, base + Vector3(0.0, 0.1, 0.0), edge, edge, Color(0.72, 0.70, 0.66), O.MAT_STONE, 0.85, sd)
+				for sx: float in [-1.0, 1.0]:
+					O.add_flat_slab(st, base + Vector3(sx * 2.4, 0.14, 0.0), 1.8, 5.0, Color(0.30, 0.48, 0.22), O.MAT_LAWN, 0.0, sd)
+				if allow_trees and _rnd(t.x, t.y, 4) < 0.7:
+					O.add_mini_tree(st, base + Vector3(2.4, 0.15, 0.0), 4.4, Color(0.26, 0.42, 0.16), sd)
+					trees = 1
+		Zones.Category.INDUSTRIAL:
+			O.add_flat_slab(st, base + Vector3(0.0, 0.1, 0.0), edge, edge, Color(0.50, 0.50, 0.49), O.MAT_STONE, 1.0, sd)
+			if _rnd(t.x, t.y, 2) < 0.65:
+				var pal: Array[Color] = [Color(0.62, 0.20, 0.16), Color(0.20, 0.34, 0.55), Color(0.78, 0.58, 0.20), Color(0.26, 0.46, 0.34)]
+				var c: Color = pal[int(_rnd(t.x, t.y, 3) * 4.0) % 4]
+				O.add_box(st, base + Vector3(0.0, 1.3, -1.5), Vector3(5.6, 2.6, 2.4), c, O.MAT_TRIM, 1.0, sd, O.MAT_ROOF)
+				if _rnd(t.x, t.y, 5) < 0.4:
+					O.add_box(st, base + Vector3(0.0, 3.9, -1.5), Vector3(5.6, 2.6, 2.4), pal[int(_rnd(t.x, t.y, 6) * 4.0) % 4], O.MAT_TRIM, 1.0, sd, O.MAT_ROOF)
+			elif _rnd(t.x, t.y, 7) < 0.3:
+				LandmarkBuilder.add_frustum(st, base + Vector3(0.0, 0.1, 0.0), 1.9, 1.9, 4.5, 12, Color(0.78, 0.78, 0.76), O.MAT_STONE)
+			else:
+				for k: int in range(4):
+					O.add_box(st, base + Vector3(-2.4 + 1.6 * float(k), 0.3, 1.8), Vector3(1.3, 0.5, 1.3), Color(0.60, 0.46, 0.28), O.MAT_TRIM, 1.0, sd)
+			_fence(st, t, lot, base, Color(0.56, 0.58, 0.60), 1.5, ts)
+	return trees
+
+
+## A fence along the edges of this tile that border land of another plot (or no plot), but never the street side.
+func _fence(st: SurfaceTool, t: Vector2i, lot: Dictionary, base: Vector3, col: Color, h: float, ts: float) -> void:
+	var ls: LotSubdivider = sim_world.lot_subdivider
+	var own: int = int(lot["id"])
+	for d: Vector2i in RoadGraph.DIRS:
+		var n: Vector2i = t + d
+		if n.x < 0 or n.y < 0 or n.x >= sim_world.width or n.y >= sim_world.height:
+			continue
+		if sim_world.road_graph.has_road(n):
+			continue
+		var i: int = n.y * sim_world.width + n.x
+		var nid: int = ls.tile_to_lot[i] if ls.tile_to_lot[i] >= 0 else ls.tile_to_yard[i]
+		if nid == own or (nid >= 0 and nid < own):
+			continue
+		var pos: Vector3 = base + Vector3(float(d.x) * (ts * 0.5 - 0.2), h * 0.5, float(d.y) * (ts * 0.5 - 0.2))
+		var sz: Vector3 = Vector3(0.1, h, ts - 0.6) if d.x != 0 else Vector3(ts - 0.6, h, 0.1)
+		O.add_box(st, pos, sz, col, O.MAT_TRIM, 0.0, 0.3)
