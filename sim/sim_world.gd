@@ -161,6 +161,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.PLACE_ROUNDABOUT, _handle_place_roundabout)
 	command_bus.register_handler(CommandBus.CommandType.PLACE_RAMP, _handle_place_ramp)
 	command_bus.register_handler(CommandBus.CommandType.SET_JUNCTION, func(payload: Dictionary) -> bool: return RoadBuilder.set_junction(self, payload))
+	command_bus.register_handler(CommandBus.CommandType.PLACE_INTERCHANGE, func(payload: Dictionary) -> bool: return RoadBuilder.place_interchange(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.FLIP_ONE_WAY, func(payload: Dictionary) -> bool: return RoadBuilder.flip_one_way(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.TRANSIT, func(payload: Dictionary) -> bool: return transit.handle(self, payload))
 	wide.setup(self)
@@ -473,7 +474,10 @@ func _handle_take_loan(payload: Dictionary) -> bool:
 func _handle_set_deal(payload: Dictionary) -> bool:
 	if neighbours.connected.is_empty():
 		return _fail_action("Build a road to the edge of the map first")
-	if not neighbours.set_deal(str(payload.get("kind", "")), int(payload.get("count", 0))):
+	var deal_kind: String = str(payload.get("kind", ""))
+	if not neighbours.set_deal(deal_kind, int(payload.get("count", 0)), self):
+		if deal_kind.begins_with("sell_") and neighbours.DEALS.has(deal_kind):
+			return _fail_action("You don't have that much spare %s to sell" % deal_kind.trim_prefix("sell_"))
 		return false
 	utilities.recompute(self)
 	utilities_changed.emit()

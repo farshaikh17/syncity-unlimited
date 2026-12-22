@@ -99,8 +99,7 @@ func set_range(p_begin: float, p_end: float) -> void:
 	range_end = p_end
 	for mmi_v: Variant in _cells.values():
 		var mmi: MultiMeshInstance3D = mmi_v as MultiMeshInstance3D
-		mmi.visibility_range_begin = p_begin
-		mmi.visibility_range_end = p_end
+		ViewScale.set_range(mmi, p_begin, p_end)
 
 
 func set_shadows(on: bool) -> void:
@@ -121,8 +120,7 @@ func _make_cell() -> MultiMeshInstance3D:
 	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	mmi.multimesh = mm
 	mmi.material_override = material
-	mmi.visibility_range_begin = range_begin
-	mmi.visibility_range_end = range_end
+	ViewScale.set_range(mmi, range_begin, range_end)
 	mmi.cast_shadow = _shadow_setting()
 	add_child(mmi)
 	return mmi

@@ -33,6 +33,7 @@ var pedestrian_view: PedestrianView
 var transit_view: TransitView
 var transit_panel: TransitPanel
 var traffic_panel: TrafficPanel
+var vehicle_panel: VehiclePanel
 var ambient_view: AmbientView
 var fire_view: FireView
 var graphics: GraphicsApplier
@@ -150,6 +151,9 @@ func _connect_ui() -> void:
 		main_menu.show_message("City saved." if save_city() else "Saving failed. Is the disk full?"))
 	main_menu.quit_requested.connect(_quit_game)
 	main_menu.settings_changed.connect(_apply_settings)
+	camera_rig.view_changed.connect(func(on: bool) -> void:
+		settings.city_view = on
+		settings.save_to_file())
 	top_bar.budget_toggled.connect(func() -> void: budget_panel.toggle_visible())
 	top_bar.graphs_toggled.connect(func() -> void: graph_panel.toggle_visible())
 	top_bar.demand_toggled.connect(func() -> void: demand_panel.toggle_visible())
@@ -182,6 +186,8 @@ func _set_playing(on: bool) -> void:
 		transit_panel.visible = on
 	if traffic_panel != null:
 		traffic_panel.visible = on
+	if vehicle_panel != null:
+		vehicle_panel.visible = on
 	camera_rig.input_enabled = on
 	tool_controller.set_process_unhandled_input(on)
 
@@ -200,6 +206,8 @@ func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
 	await _show_wait("Preparing the land...")
 	var world: SimWorld = SimWorld.new(seed_val, map_size, map_size)
 	world.city_name = SaveFiles.unique_name(city_name)
+	if MainMenu.new_city_theme != CityThemes.CLASSIC:
+		world.wide.set_city_theme(world, MainMenu.new_city_theme)
 	bind_world(world)
 	_is_players_city = true
 	save_city()
@@ -338,6 +346,13 @@ func bind_world(p_world: SimWorld) -> void:
 		add_child(traffic_panel)
 		toolbar.jams_panel_requested.connect(func() -> void: traffic_panel.toggle_visible())
 	traffic_panel.setup(sim_world, camera_rig)
+	if vehicle_panel == null:
+		vehicle_panel = VehiclePanel.new()
+		vehicle_panel.name = "VehiclePanel"
+		add_child(vehicle_panel)
+		tool_controller.vehicle_clicked.connect(func(i: int) -> void: vehicle_panel.show_vehicle(i))
+	tool_controller.car_sampler = car_sampler
+	vehicle_panel.setup(sim_world, car_sampler, camera_rig)
 	guide.setup(sim_world, settings.show_guide)
 	notices.setup(sim_world)
 	advisor_panel.setup(sim_world)
@@ -368,6 +383,7 @@ func _apply_settings(s: GameSettings) -> void:
 		day_night.set_cycle_enabled(s.day_night_enabled)
 	graphics.apply(s)
 	camera_rig.edge_pan_enabled = s.edge_pan
+	camera_rig.set_city_view(s.city_view)
 	sfx.enabled = s.sound
 	AudioMixer.apply(s)
 	if music != null:
@@ -378,6 +394,8 @@ func _apply_settings(s: GameSettings) -> void:
 
 
 func _process(delta: float) -> void:
+	if vehicle_panel != null:
+		vehicle_panel.update_follow()
 	if sim_world == null or _sim_speed <= 0 or main_menu.is_open():
 		return
 	var time_cfg: Dictionary = sim_world.tuning.get("time", {}) as Dictionary

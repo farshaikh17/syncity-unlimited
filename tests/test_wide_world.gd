@@ -207,7 +207,7 @@ static func _region(assert_fn: Callable) -> void:
 	var sizes: Dictionary = {}
 	var covered: int = 0
 	for p: Dictionary in region.plots:
-		sizes[int(p["size"])] = true
+		sizes[int(p["class"])] = true
 		covered += (p["rect"] as Rect2i).get_area()
 	assert_fn.call(sizes.size() >= 3, "Region: plots come in 3 sizes")
 	assert_fn.call(covered == RegionMap.COLS * RegionMap.ROWS, "Region: the plots fill one continuous landscape without gaps")

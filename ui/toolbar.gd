@@ -15,6 +15,7 @@ const CATEGORIES: Array[Dictionary] = [
 	{"id": "parks", "label": "Parks", "tip": "Green places make people happy and land valuable (0)", "color": Color(0.55, 0.88, 0.50)},
 	{"id": "rewards", "label": "Rewards", "tip": "Special buildings that you earn", "color": Color(1.0, 0.82, 0.40)},
 	{"id": "special", "label": "Special", "tip": "Make the city known for tourism, food, technology or trade", "color": Color(0.45, 0.88, 0.80)},
+	{"id": "future", "label": "Future", "tip": "Late-game buildings: fusion power, a holo plaza and the Skyspire tower you build up section by section", "color": Color(0.45, 0.85, 1.0)},
 	{"id": "bulldoze", "label": "Bulldoze", "tip": "Drag over anything to remove it (X)", "color": Color(1.0, 0.66, 0.30)},
 	{"id": "transit", "label": "Transit", "tip": "Buses, trams, metro, trains and ferries (T)", "color": Color(0.95, 0.75, 0.30)},
 ]
@@ -27,6 +28,7 @@ const ITEMS: Dictionary = {
 		{"label": "Highway", "road": "highway", "text": "Very fast. Cars join it at ramps only."},
 		{"label": "Roundabout", "tool": "roundabout", "unlock": "roundabout", "price": "from $240", "text": "Keeps traffic moving without lights. Click to place."},
 		{"label": "Ramp", "tool": "ramp", "unlock": "ramp", "price": "$400", "text": "Lets cars onto a highway or bridge. Click a tile."},
+		{"label": "Diamond interchange", "tool": "interchange", "unlock": "ramp", "price": "from $4,000", "text": "A highway over a road with slip roads on and off. Click a road; press R to turn it."},
 		{"label": "Stop signs", "tool": "junction_stop", "price": "$100", "text": "Cheap control for quiet junctions. Click a junction."},
 		{"label": "Traffic lights", "tool": "junction_lights", "price": "$800", "text": "Passes far more cars than stop signs. Click a junction."},
 		{"label": "Auto junction", "tool": "junction_auto", "text": "Gives a junction back to automatic control. Click a junction."},
@@ -111,6 +113,11 @@ const ITEMS: Dictionary = {
 		{"label": "Stadium", "service": "stadium", "text": "Brings visitors to your shops."},
 		{"label": "Observation Tower", "service": "observation_tower", "text": "Seen from everywhere."},
 		{"label": "Opera House", "service": "opera_house", "text": "White sails and famous evenings."},
+	],
+	"future": [
+		{"label": "Fusion Plant", "service": "fusion_plant", "text": "The cleanest power there is. Powers a huge city."},
+		{"label": "Holo Plaza", "service": "holo_plaza", "text": "Rings of light over a plaza. Makes the area lovely."},
+		{"label": "Skyspire Tower", "service": "skyspire", "text": "A tower you finish section by section: homes, shops, offices, a garden and a crown."},
 	],
 	"special": [
 		{"label": "Visitor Centre", "service": "visitor_centre", "text": "Tourism: helps people find your sights."},
@@ -329,6 +336,8 @@ func _select_card(btn: Button) -> void:
 		var tool_id: String = str(item["tool"])
 		if tool_id == "roundabout":
 			_set_mode(ToolState.Mode.ROUNDABOUT)
+		elif tool_id == "interchange":
+			_set_mode(ToolState.Mode.INTERCHANGE)
 		elif tool_id == "flip":
 			_set_mode(ToolState.Mode.FLIP)
 		elif tool_id.begins_with("junction_"):

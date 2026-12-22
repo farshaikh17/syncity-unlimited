@@ -54,6 +54,86 @@ static func place_ramp(world: SimWorld, payload: Dictionary) -> bool:
 	return true
 
 
+## The pieces of a diamond interchange around the crossing tile c: a highway on a bridge running along rotation (0 = east-west,
+## 1 = north-south) over the existing road, a ramp on the bridge two tiles either side, and a slip street from each ramp down to the
+## road on both sides of the highway.
+static func interchange_plan(c: Vector2i, rotation: int) -> Dictionary:
+	var d: Vector2i = Vector2i(1, 0) if rotation % 2 == 0 else Vector2i(0, 1)
+	var p: Vector2i = Vector2i(d.y, d.x)
+	var deck: Array[Vector2i] = []
+	for k: int in range(-4, 5):
+		deck.append(c + d * k)
+	var ramps: Array[Vector2i] = [c + d * 2, c - d * 2]
+	var slips: Array[Array] = []
+	for sd: int in [1, -1]:
+		for sp: int in [1, -1]:
+			var r: Vector2i = c + d * (2 * sd)
+			slips.append([r + p * sp, r + p * (2 * sp), r + p * (2 * sp) - d * sd])
+	return {"deck": deck, "ramps": ramps, "slips": slips, "d": d, "p": p}
+
+
+## Whether an interchange fits here, and what it costs. The tile must be a straight ground road going across the highway, with a
+## little straight road either side, and the rest of the ground must be clear.
+static func check_interchange(world: SimWorld, c: Vector2i, rotation: int) -> Dictionary:
+	var rg: RoadGraph = world.road_graph
+	var plan: Dictionary = interchange_plan(c, rotation)
+	var d: Vector2i = plan["d"] as Vector2i
+	var p: Vector2i = plan["p"] as Vector2i
+	if not rg.has_road(c) or rg.get_level(c) != RoadGraph.LEVEL_GROUND or rg.extras.roundabout.has(c):
+		return {"ok": false, "reason": "Click a plain road tile for the interchange", "cost": 0}
+	for k: int in range(-3, 4):
+		var t: Vector2i = c + p * k
+		if not rg.has_road(t) or rg.get_level(t) != RoadGraph.LEVEL_GROUND:
+			return {"ok": false, "reason": "The road needs three straight tiles on each side of the highway", "cost": 0}
+	var deck: Array[Vector2i] = plan["deck"] as Array[Vector2i]
+	var cost: int = rg.estimate_cost(deck, "highway", world.terrain, RoadGraph.LEVEL_BRIDGE)
+	if cost < 0:
+		return {"ok": false, "reason": "The highway cannot cross here (something is in the way)", "cost": 0}
+	for slip_v: Variant in (plan["slips"] as Array):
+		var slip: Array[Vector2i] = []
+		slip.assign(slip_v as Array)
+		for t: Vector2i in slip:
+			if rg.has_road(t) or (world.terrain != null and (world.terrain.is_water_tile(t.x, t.y) or not world.terrain.in_tile_bounds(t.x, t.y))):
+				return {"ok": false, "reason": "There is not enough room for the slip roads", "cost": 0}
+			if world.get_building_at(t.x, t.y).size() > 0:
+				return {"ok": false, "reason": "A building is in the way of a slip road", "cost": 0}
+		cost += rg.estimate_cost(slip, ZoneStreets.STREET, world.terrain)
+	cost += 2 * RoadGraph.RAMP_COST
+	return {"ok": true, "reason": "", "cost": cost}
+
+
+static func place_interchange(world: SimWorld, payload: Dictionary) -> bool:
+	var c: Vector2i = payload.get("tile", Vector2i(-1, -1)) as Vector2i
+	var rotation: int = int(payload.get("rotation", 0))
+	if not world.milestones.is_unlocked("ramp") or not world.milestones.is_unlocked("bridge") or not world.milestones.is_unlocked("highway"):
+		return world._fail_action("Locked: reach the next milestone to unlock highway interchanges")
+	var info: Dictionary = check_interchange(world, c, rotation)
+	if not bool(info["ok"]):
+		return world._fail_action(str(info["reason"]))
+	var cost: int = int(info["cost"])
+	if world.funds < cost:
+		return world._fail_action("Not enough funds (need $%d, have $%d)" % [cost, world.funds])
+	var rg: RoadGraph = world.road_graph
+	var plan: Dictionary = interchange_plan(c, rotation)
+	var changed: Array[Vector2i] = []
+	var res: Dictionary = rg.place_tiles(plan["deck"] as Array[Vector2i], "highway", world.terrain, {"level": RoadGraph.LEVEL_BRIDGE})
+	if not bool(res.get("valid", false)):
+		return world._fail_action("The highway cannot cross here")
+	changed.append_array(res["changed"] as Array[Vector2i])
+	for ramp: Vector2i in (plan["ramps"] as Array[Vector2i]):
+		if rg.place_ramp(ramp):
+			changed.append(ramp)
+	for slip_v: Variant in (plan["slips"] as Array):
+		var slip: Array[Vector2i] = []
+		slip.assign(slip_v as Array)
+		var sres: Dictionary = rg.place_tiles(slip, ZoneStreets.STREET, world.terrain)
+		changed.append_array(sres.get("changed", []) as Array[Vector2i])
+	world.last_action_error = ""
+	world.funds -= cost
+	_after(changed, world)
+	return true
+
+
 const JUNCTION_COST: Dictionary = {"auto": 0, "stop": 100, "lights": 800}
 const FLIP_COST: int = 50
 
