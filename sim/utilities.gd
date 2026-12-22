@@ -240,6 +240,11 @@ func recompute(world: SimWorld) -> void:
 	_solve_network(world, "water_source")
 
 
+## Power is done and water comes next.
+func is_halfway() -> bool:
+	return _pending_water
+
+
 ## Shares out power one day and water the next. What is connected only changes when the player builds, and that calls recompute.
 func step_if_dirty(world: SimWorld) -> bool:
 	if _pending_water:

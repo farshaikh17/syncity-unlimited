@@ -363,7 +363,9 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 				elif services.is_recomputing():
 					services.step_recompute(self, DAY_PARTS)
 				return true
-			if utilities.step_if_dirty(self):
+			# Fires change the power and water needs almost daily in a big city. They must not keep traffic and services waiting for ever.
+			var others_wait: bool = traffic.dirty or services.dirty or traffic.is_stepping() or services.is_recomputing()
+			if (utilities.is_halfway() or not others_wait or tick_count % 6 == 0) and utilities.step_if_dirty(self):
 				return false
 			if traffic.is_stepping():
 				if traffic.step_chunk(self, DAY_PARTS, part):
