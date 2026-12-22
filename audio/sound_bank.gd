@@ -12,6 +12,9 @@ var _ready_tracks: Dictionary = {}
 var _thread: Thread
 var _bars: int = 12
 var _cancel: bool = false
+## Finished tracks are kept on disk, so the computer only works them out the first time the game runs.
+var cache_dir: String = "user://sound_cache"
+var use_cache: bool = true
 
 
 ## Builds everything in this thread of the game. Used by tests; the game calls start().
@@ -36,7 +39,25 @@ func _run() -> void:
 	for i: int in range(MusicMaker.track_count()):
 		if _cancel:
 			return
-		_store_track(i, MusicMaker.compose(i, _bars))
+		_store_track(i, _load_or_compose(i))
+
+
+func _cache_path(index: int) -> String:
+	return "%s/track_%d_v%d_b%d.res" % [cache_dir, index, MusicMaker.VERSION, _bars]
+
+
+func _load_or_compose(index: int) -> AudioStreamWAV:
+	if use_cache:
+		var path: String = _cache_path(index)
+		if ResourceLoader.exists(path):
+			var cached: AudioStreamWAV = ResourceLoader.load(path) as AudioStreamWAV
+			if cached != null and cached.data.size() > 100000:
+				return cached
+	var stream: AudioStreamWAV = MusicMaker.compose(index, _bars)
+	if use_cache:
+		DirAccess.make_dir_recursive_absolute(cache_dir)
+		ResourceSaver.save(stream, _cache_path(index))
+	return stream
 
 
 ## Stops after the track being made and waits for the thread, so closing the game never leaves it running.
