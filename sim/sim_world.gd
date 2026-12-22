@@ -22,6 +22,10 @@ var command_bus: CommandBus = CommandBus.new()
 var terrain: TerrainMap
 var road_graph: RoadGraph
 var lot_subdivider: LotSubdivider
+var building_registry: BuildingRegistry
+var buildings: Dictionary = {} # int building_id -> Dictionary
+var tile_to_building: PackedInt32Array = PackedInt32Array()
+var _next_building_id: int = 1
 
 var zone_layer: GridLayer
 var land_value_layer: GridLayer
@@ -55,6 +59,9 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	terrain.generate_from_seed(p_seed, terrain_cfg)
 	road_graph = RoadGraph.new(width, height, tile_size)
 	lot_subdivider = LotSubdivider.new(width, height)
+	building_registry = BuildingRegistry.new()
+	tile_to_building.resize(width * height)
+	tile_to_building.fill(-1)
 
 	zone_layer = GridLayer.new(width, height, GridLayer.DataType.BYTE, float(Zones.Type.NONE))
 	land_value_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, float(lv_cfg.get("base", 64.0)))
@@ -99,6 +106,7 @@ func state_hash() -> String:
 	ctx.update(terrain.to_bytes())
 	ctx.update(road_graph.tile_layer.to_bytes())
 	ctx.update(lot_subdivider.to_bytes())
+	ctx.update(tile_to_building.to_byte_array())
 	return ctx.finish().hex_encode()
 
 
@@ -158,10 +166,81 @@ func _handle_bulldoze(payload: Dictionary) -> bool:
 	return zoned_ok or not removed_roads.is_empty()
 
 
+func spawn_building(lot_id: int, def: Dictionary) -> int:
+	if not lot_subdivider.lots.has(lot_id) or def.is_empty():
+		return -1
+	var lot: Dictionary = lot_subdivider.lots[lot_id] as Dictionary
+	var prev_bid: int = int(lot.get("building_id", -1))
+	if prev_bid >= 0:
+		remove_building(prev_bid)
+
+	var sz_arr: Array = def.get("size", [1, 1]) as Array
+	var b_size: Vector2i = Vector2i(int(sz_arr[0]), int(sz_arr[1]))
+	var origin: Vector2i = lot["origin"] as Vector2i
+	var bid: int = _next_building_id
+	_next_building_id += 1
+	buildings[bid] = {
+		"id": bid,
+		"def_id": str(def["id"]),
+		"name": str(def.get("name", def["id"])),
+		"lot_id": lot_id,
+		"origin": origin,
+		"size": b_size,
+		"zone_cat": int(def.get("zone_cat", Zones.Category.RESIDENTIAL)),
+		"density": int(def.get("density", 1)),
+		"tier": int(def.get("tier", 1)),
+		"residents": int(def.get("residents", 0)),
+		"jobs": int(def.get("jobs", 0)),
+		"power_use": int(def.get("power_use", 1)),
+		"water_use": int(def.get("water_use", 1)),
+		"height_m": float(def.get("height_m", 6.0)),
+		"model_path": str(def.get("model_path", "")),
+		"has_power": true,
+		"has_water": true,
+		"unemployed_ratio": 0.0,
+		"fail_months": 0,
+		"unemployed_months": 0,
+		"abandoned": false,
+	}
+	lot["building_id"] = bid
+	for y: int in range(origin.y, origin.y + b_size.y):
+		for x: int in range(origin.x, origin.x + b_size.x):
+			if x >= 0 and x < width and y >= 0 and y < height:
+				tile_to_building[y * width + x] = bid
+	building_added.emit(bid)
+	return bid
+
+
+func remove_building(bid: int) -> void:
+	if not buildings.has(bid):
+		return
+	var b: Dictionary = buildings[bid] as Dictionary
+	var origin: Vector2i = b["origin"] as Vector2i
+	var b_size: Vector2i = b["size"] as Vector2i
+	for y: int in range(origin.y, origin.y + b_size.y):
+		for x: int in range(origin.x, origin.x + b_size.x):
+			if x >= 0 and x < width and y >= 0 and y < height and tile_to_building[y * width + x] == bid:
+				tile_to_building[y * width + x] = -1
+	var lid: int = int(b.get("lot_id", -1))
+	if lot_subdivider.lots.has(lid):
+		var lot: Dictionary = lot_subdivider.lots[lid] as Dictionary
+		if int(lot.get("building_id", -1)) == bid:
+			lot["building_id"] = -1
+	buildings.erase(bid)
+	building_removed.emit(bid)
+
+
+func get_building_at(tx: int, ty: int) -> Dictionary:
+	if tx < 0 or tx >= width or ty < 0 or ty >= height:
+		return {}
+	var bid: int = tile_to_building[ty * width + tx]
+	return buildings.get(bid, {}) as Dictionary
+
+
 func _refresh_lots_in_rect(rect: Rect2i) -> void:
 	var removed_bids: Array[int] = lot_subdivider.update_region(rect, zone_layer, road_graph, terrain)
 	for bid: int in removed_bids:
-		building_removed.emit(bid)
+		remove_building(bid)
 
 
 func _paint_zone_rect(rect: Rect2i, zone_type: int) -> bool:

@@ -25,3 +25,7 @@ Acceptance: graph tests (T-junction, cross, removal splits edge).
 ## T-006 Zoning (in-review, owner: AG)
 Goal: paint R/C/I x low/med/high near roads, subdivide 1x1..4x4 lots on road frontage.
 Acceptance: zoning tests, lots always touch a road.
+
+## T-007 Building definitions + placeholder buildings (in-review, owner: AG)
+Goal: data/buildings.json, placeholder colored boxes, MultiMesh per model per chunk.
+Acceptance: 10,000 buildings batched cleanly for 60 fps.

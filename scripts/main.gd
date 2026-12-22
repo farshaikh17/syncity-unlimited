@@ -5,6 +5,7 @@ var sim_world: SimWorld
 @onready var map_view: MapView = $MapView
 @onready var road_mesh_builder: RoadMeshBuilder = $RoadMeshBuilder
 @onready var zone_overlay: ZoneOverlay = $ZoneOverlay
+@onready var building_view: BuildingView = $BuildingView
 @onready var camera_rig: CameraRig = $CameraRig
 @onready var tool_controller: ToolController = $ToolController
 @onready var toolbar: BottomToolbar = $BottomToolbar
@@ -15,6 +16,7 @@ func _ready() -> void:
 	map_view.build(sim_world.terrain)
 	road_mesh_builder.setup(sim_world)
 	zone_overlay.setup(sim_world)
+	building_view.setup(sim_world)
 	var cam_cfg: Dictionary = sim_world.tuning.get("camera", {}) as Dictionary
 	var world_w: float = float(sim_world.width) * sim_world.terrain.tile_size
 	var world_h: float = float(sim_world.height) * sim_world.terrain.tile_size
