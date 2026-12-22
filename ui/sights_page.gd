@@ -42,7 +42,7 @@ func refresh(world: SimWorld) -> void:
 		var id: String = str(id_v)
 		var def: Dictionary = world.services.get_def(id)
 		var lines: Array[String] = effect_lines(def)
-		if lines.is_empty():
+		if lines.is_empty() or (str(def.get("category", "")) != "landmark" and float(def.get("attraction", 0.0)) <= 0.0):
 			continue
 		if built.has(id):
 			any_built = true
