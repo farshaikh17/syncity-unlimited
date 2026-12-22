@@ -62,6 +62,9 @@ func _go() -> void:
 		var gp: GraphPanel = main.get_node("GraphPanel") as GraphPanel
 		gp.toggle_visible()
 		gp.select_stat("funds" if page == "graphs_money" else "population")
+	elif page == "demand":
+		menu.close()
+		(main.get_node("DemandPanel") as DemandPanel).toggle_visible()
 	elif page == "settings":
 		menu._open("settings")
 	for i: int in range(20):

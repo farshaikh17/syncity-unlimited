@@ -54,6 +54,60 @@ static func place_ramp(world: SimWorld, payload: Dictionary) -> bool:
 	return true
 
 
+const JUNCTION_COST: Dictionary = {"auto": 0, "stop": 100, "lights": 800}
+const FLIP_COST: int = 50
+
+
+## Sets stop signs, traffic lights or the automatic choice at a junction.
+static func set_junction(world: SimWorld, payload: Dictionary) -> bool:
+	var tile: Vector2i = payload.get("tile", Vector2i(-1, -1)) as Vector2i
+	var control: String = str(payload.get("control", "auto"))
+	var rg: RoadGraph = world.road_graph
+	if not rg.is_junction(tile):
+		return world._fail_action("Click a junction, where three or more roads meet")
+	if rg.extras.roundabout.has(tile):
+		return world._fail_action("A roundabout controls its own traffic")
+	if not JUNCTION_COST.has(control):
+		return false
+	if rg.junction_control(tile) == control and rg.extras.junction.has(tile) == (control != "auto"):
+		return world._fail_action("This junction already has that")
+	var cost: int = int(JUNCTION_COST[control])
+	if world.funds < cost:
+		return world._fail_action("Not enough funds (need $%d, have $%d)" % [cost, world.funds])
+	if not rg.set_junction_control(tile, control):
+		return false
+	world.funds -= cost
+	world.traffic.dirty = true
+	world.road_tiles_changed.emit([tile] as Array[Vector2i])
+	return true
+
+
+## Turns a one-way street around, from one junction to the next.
+static func flip_one_way(world: SimWorld, payload: Dictionary) -> bool:
+	var tile: Vector2i = payload.get("tile", Vector2i(-1, -1)) as Vector2i
+	var rg: RoadGraph = world.road_graph
+	if not rg.extras.one_way.has(tile):
+		return world._fail_action("Click a one-way street to turn it around")
+	var eid: int = rg.get_edge_for_tile(tile)
+	var path: Array[Vector2i] = [tile]
+	if eid >= 0:
+		path = rg.edges[eid]["tiles"] as Array[Vector2i]
+	if world.funds < FLIP_COST:
+		return world._fail_action("Not enough funds (need $%d, have $%d)" % [FLIP_COST, world.funds])
+	var changed: Array[Vector2i] = []
+	for t: Vector2i in path:
+		if rg.extras.one_way.has(t) and not rg.is_junction(t):
+			rg.extras.one_way[t] = (int(rg.extras.one_way[t]) + 2) % 4
+			changed.append(t)
+	if changed.is_empty():
+		return false
+	rg.update_local(changed)
+	world.funds -= FLIP_COST
+	world.traffic.dirty = true
+	world.road_tiles_changed.emit(changed)
+	return true
+
+
 ## Cost and problem of a drawn chain, for the hint beside the mouse. Returns {"problem": String, "cost": int}.
 static func check(world: SimWorld, line: Array[Vector2i], road_type: String, level: int) -> Dictionary:
 	var problem: String = world.road_graph.validate_road_line(line, road_type, world.terrain, level)
@@ -91,6 +145,20 @@ static func _build(world: SimWorld, line: Array[Vector2i], road_type: String, op
 	world.funds -= int(res.get("cost", 0))
 	_after(changed, world)
 	return true
+
+
+## Lays the small streets of a new zone in one go, so the city is refreshed once and not for every row.
+static func place_zone_streets(world: SimWorld, lines: Array[Array]) -> void:
+	var changed: Array[Vector2i] = []
+	for line: Array in lines:
+		var tiles: Array[Vector2i] = []
+		tiles.assign(line)
+		var res: Dictionary = world.road_graph.place_tiles(tiles, ZoneStreets.STREET, world.terrain)
+		if bool(res.get("valid", false)):
+			world.funds -= int(res.get("cost", 0))
+			changed.append_array(res["changed"] as Array[Vector2i])
+	if not changed.is_empty():
+		_after(changed, world)
 
 
 static func _after(changed: Array[Vector2i], world: SimWorld) -> void:
