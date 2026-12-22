@@ -25,6 +25,7 @@ static func run(assert_fn: Callable) -> void:
 	test_overpass(assert_fn)
 	test_vehicle_panel(assert_fn)
 	test_interchange(assert_fn)
+	test_cloverleaf(assert_fn)
 	test_truck_ban(assert_fn)
 	test_bend(assert_fn)
 	test_snap(assert_fn)
@@ -171,6 +172,44 @@ static func test_interchange(assert_fn: Callable) -> void:
 	var rebuilt: int = rg.edges.size()
 	rg.rebuild_graph()
 	assert_fn.call(rg.edges.size() == rebuilt, "The interchange gives the same network as a full rebuild")
+
+
+static func test_cloverleaf(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(5, 48, 48)
+	world.terrain.heights.fill(2.0)
+	world.funds = 5000000
+	world.milestones.enforce_unlocks = false
+	var rg: RoadGraph = world.road_graph
+	world.command_bus.place_road(Vector2i(24, 4), Vector2i(24, 44), "road")
+	var c: Vector2i = Vector2i(24, 24)
+	var info: Dictionary = RoadBuilder.check_interchange(world, c, 0, "cloverleaf")
+	assert_fn.call(bool(info["ok"]) and int(info["cost"]) > 0, "A cloverleaf fits over a straight road (%s)" % str(info["reason"]))
+	var before: int = world.funds
+	assert_fn.call(world.command_bus.place_interchange(c, 0, "cloverleaf"), "The cloverleaf can be built (%s)" % world.last_action_error)
+	assert_fn.call(world.funds == before - int(info["cost"]), "It costs what the preview said")
+	var west: Vector2i = c + Vector2i(-8, 0)
+	var east: Vector2i = c + Vector2i(8, 0)
+	var north: Vector2i = c + Vector2i(0, -10)
+	var south: Vector2i = c + Vector2i(0, 10)
+	assert_fn.call(not (rg.find_shortest_path(west, east).get("tiles", []) as Array).has(c), "Highway traffic passes over the road, not through it")
+	assert_fn.call(not (rg.find_shortest_path(north, south).get("tiles", []) as Array).is_empty(), "Traffic on the road still goes straight through under the highway")
+	for from_tile: Vector2i in [west, east]:
+		for to_tile: Vector2i in [north, south]:
+			assert_fn.call(bool(rg.find_shortest_path(from_tile, to_tile).get("reachable", false)), "A car on the highway at %s can turn onto the road at %s" % [from_tile, to_tile])
+			assert_fn.call(bool(rg.find_shortest_path(to_tile, from_tile).get("reachable", false)), "A car on the road at %s can join the highway at %s" % [to_tile, from_tile])
+	var one_ways: int = rg.extras.one_way.size()
+	assert_fn.call(one_ways >= 4 * 9 + 4 * 11, "The loops and ramps are one-way (%d tiles)" % one_ways)
+	var rebuilt: int = rg.edges.size()
+	rg.rebuild_graph()
+	assert_fn.call(rg.edges.size() == rebuilt, "The cloverleaf gives the same network as a full rebuild")
+	# A park in the way stops it.
+	var blocked: SimWorld = SimWorld.new(5, 48, 48)
+	blocked.terrain.heights.fill(2.0)
+	blocked.funds = 5000000
+	blocked.milestones.enforce_unlocks = false
+	blocked.command_bus.place_road(Vector2i(24, 4), Vector2i(24, 44), "road")
+	blocked.command_bus.place_service(Vector2i(30, 20), "park")
+	assert_fn.call(not bool(RoadBuilder.check_interchange(blocked, c, 0, "cloverleaf")["ok"]), "A cloverleaf cannot go over a park")
 
 
 static func test_truck_ban(assert_fn: Callable) -> void:

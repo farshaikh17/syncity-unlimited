@@ -53,6 +53,7 @@ func _run() -> void:
 		{"name": "roundabout", "at": Vector2(46, 44), "dist": 90.0, "yaw": -20.0, "pitch": 50.0, "ui": false},
 		{"name": "oneway", "at": Vector2(60, 70), "dist": 70.0, "yaw": -15.0, "pitch": 55.0, "ui": false},
 		{"name": "bridge", "at": Vector2(73, 38), "dist": 110.0, "yaw": 35.0, "pitch": 32.0, "ui": false},
+		{"name": "cloverleaf", "at": Vector2(84, 61), "dist": 110.0, "yaw": 25.0, "pitch": 45.0, "ui": false},
 		{"name": "interchange", "at": Vector2(58, 86), "dist": 85.0, "yaw": 25.0, "pitch": 38.0, "ui": false},
 		{"name": "overpass", "at": Vector2(40, 84), "dist": 70.0, "yaw": 25.0, "pitch": 30.0, "ui": false},
 		{"name": "vehicle", "at": Vector2(46, 44), "dist": 90.0, "yaw": -20.0, "pitch": 50.0, "ui": false, "vehicle": true},
@@ -160,6 +161,9 @@ func _build_world() -> SimWorld:
 	# A diamond interchange.
 	bus.place_shaped_road(Vector2i(58, 76), Vector2i(58, 95), "road", "straight")
 	bus.place_interchange(Vector2i(58, 86), 0)
+	# A cloverleaf.
+	bus.place_shaped_road(Vector2i(84, 50), Vector2i(84, 72), "road", "straight")
+	bus.place_interchange(Vector2i(84, 61), 0, "cloverleaf")
 	# Homes and shops beside the roads.
 	for rect: Rect2i in [Rect2i(32, 40, 12, 3), Rect2i(50, 40, 10, 3), Rect2i(32, 46, 12, 3), Rect2i(50, 46, 10, 3)]:
 		w.command_bus.zone_area(rect, Zones.Type.RESIDENTIAL_LOW)

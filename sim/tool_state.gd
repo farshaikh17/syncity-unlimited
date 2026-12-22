@@ -14,6 +14,8 @@ var road_level: String = "ground"
 var one_way: bool = false
 var roundabout_radius: int = 3
 var interchange_rotation: int = 0
+## "diamond" or "cloverleaf".
+var interchange_kind: String = "diamond"
 var bend_stage: int = 0 # three-click curve: 0 not started, 1 start chosen, 2 bend chosen
 var bend_via: Vector2i = Vector2i(-1, -1)
 var junction_control: String = "lights"
