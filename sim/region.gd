@@ -10,7 +10,7 @@ const MIN_PLOTS: int = 16
 ## Plot footprint on the region map in cells (width, height) to map size in tiles.
 const SIZE_CLASSES: Array[Dictionary] = [
 	{"name": "Small", "cells": Vector2i(1, 1), "tiles": 128},
-	{"name": "Medium", "cells": Vector2i(2, 1), "tiles": 192},
+	{"name": "Medium", "cells": Vector2i(2, 1), "tiles": 256},
 	{"name": "Large", "cells": Vector2i(2, 2), "tiles": 256},
 ]
 const NAMES: Array[String] = ["Alder Vale", "Brightwater", "Cedar Point", "Dunmore", "Elmstead", "Fairhaven", "Goldcrest", "Hollowbrook",
@@ -75,7 +75,7 @@ func _pack(p_seed: int) -> Array[Dictionary]:
 					for yy: int in range(cells.y):
 						for xx: int in range(cells.x):
 							taken[Vector2i(x + xx, y + yy)] = true
-					out.append({"rect": Rect2i(x, y, cells.x, cells.y), "class": cls, "size": int(SIZE_CLASSES[cls]["tiles"])})
+					out.append({"rect": Rect2i(x, y, cells.x, cells.y), "class": cls, "size": cells.x * RegionLand.CELL_TILES, "w": cells.x * RegionLand.CELL_TILES, "h": cells.y * RegionLand.CELL_TILES})
 					break
 	return out
 
@@ -166,7 +166,8 @@ func record_city(plot_id: int, city_name: String, pop: int, skyline: PackedFloat
 	for i: int in range(plots.size()):
 		var other: Dictionary = plots[i]
 		if i != plot_id and str(other["status"]) == "player" and str(other.get("save", "")) == save_path:
-			other["status"] = "town"
+			other["status"] = "free"
+			other["pop"] = 0
 			other["save"] = ""
 			other["name"] = "Plot %d" % i
 	var p: Dictionary = plots[plot_id]
@@ -229,6 +230,27 @@ func from_dict(d: Dictionary) -> void:
 		plots.append((p_v as Dictionary).duplicate(true))
 	current_plot = int(d.get("current", -1))
 	month = int(d.get("month", 0))
+	for p: Dictionary in plots:
+		_set_dims(p)
+
+
+## Plots made before the shared landscape only had a square "size"; the shape on the region map is what counts now.
+func _set_dims(p: Dictionary) -> void:
+	var cells: Vector2i = (p["rect"] as Rect2i).size
+	p["w"] = cells.x * RegionLand.CELL_TILES
+	p["h"] = cells.y * RegionLand.CELL_TILES
+	p["size"] = int(p["w"])
+
+
+## Width and height in tiles of the city map on a plot.
+func plot_dims(plot_id: int) -> Vector2i:
+	var p: Dictionary = plots[plot_id]
+	return Vector2i(int(p["w"]), int(p["h"]))
+
+
+## Where the plot's top left corner lies in the one landscape of the region, in tiles.
+func plot_origin(plot_id: int) -> Vector2i:
+	return (plots[plot_id]["rect"] as Rect2i).position * RegionLand.CELL_TILES
 
 
 const STORE_DIR: String = "user://regions"

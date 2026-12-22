@@ -141,9 +141,9 @@ func _load_region() -> void:
 
 
 func _pick_free_plot() -> int:
-	var wanted: int = world.width
+	var wanted: Vector2i = Vector2i(world.width, world.height)
 	for p: Dictionary in region.plots:
-		if str(p["status"]) != "player" and int(p["size"]) == wanted:
+		if str(p["status"]) != "player" and region.plot_dims(int(p["id"])) == wanted:
 			return int(p["id"])
 	for p: Dictionary in region.plots:
 		if str(p["status"]) != "player":
@@ -188,8 +188,12 @@ func travel_to_plot(plot_id: int) -> void:
 	if str(plot["status"]) == "player" and FileAccess.file_exists(str(plot["save"])):
 		next = SaveLoad.load_from_file(str(plot["save"]))
 	if next == null:
-		next = SimWorld.new(int(plot["seed"]), int(plot["size"]), int(plot["size"]))
+		var dims: Vector2i = region.plot_dims(plot_id)
+		next = SimWorld.new(int(plot["seed"]), dims.x, dims.y)
 		next.city_name = SaveFiles.unique_name(str(plot["name"]))
+		# New land is cut from the one landscape of the region, so borders match the neighbours.
+		RegionLand.new(world.wide.region_seed).apply(next, region.plot_origin(plot_id))
+		next.wide.land_from_region = true
 	next.wide.region_seed = world.wide.region_seed
 	next.wide.plot_id = plot_id
 	region.current_plot = plot_id
