@@ -76,6 +76,20 @@ func units(kind: String) -> int:
 	return count(kind) * int((DEALS[kind] as Dictionary)["unit"])
 
 
+## Most power or water ("power" / "water") the cities you are connected to can really sell you. -1 means no limit (a city that
+## is not part of a region, or a side with no plot next door).
+func supply_limit(world: SimWorld, what: String) -> int:
+	var by_side: Dictionary = world.wide.neighbour_supply
+	if by_side.is_empty():
+		return -1
+	var total: int = 0
+	for side: String in connected:
+		if not by_side.has(side):
+			return -1
+		total += int((by_side[side] as Dictionary).get(what, 0))
+	return total
+
+
 func set_deal(kind: String, amount: int, world: SimWorld = null) -> bool:
 	if not DEALS.has(kind) or connected.is_empty():
 		return false
@@ -85,6 +99,11 @@ func set_deal(kind: String, amount: int, world: SimWorld = null) -> bool:
 		var source: String = "power_plant" if kind == "sell_power" else "water_source"
 		var extra_units: int = (wanted - count(kind)) * int((DEALS[kind] as Dictionary)["unit"])
 		if real_spare(world, source) < extra_units:
+			return false
+	# And you can only buy what the cities next door really have to spare.
+	if world != null and wanted > count(kind) and (kind == "buy_power" or kind == "buy_water"):
+		var cap: int = supply_limit(world, kind.trim_prefix("buy_"))
+		if cap >= 0 and wanted * int((DEALS[kind] as Dictionary)["unit"]) > cap:
 			return false
 	deals[kind] = wanted
 	# Buying and selling the same thing at once would only cost money.
@@ -102,6 +121,11 @@ func settle_month(world: SimWorld) -> int:
 	while count("sell_water") > 0 and real_spare(world, "water_source") < 0:
 		deals["sell_water"] = count("sell_water") - 1
 		world.utilities.dirty = true
+	for what: String in ["power", "water"]:
+		var cap: int = supply_limit(world, what)
+		while cap >= 0 and count("buy_" + what) > 0 and units("buy_" + what) > cap:
+			deals["buy_" + what] = count("buy_" + what) - 1
+			world.utilities.dirty = true
 	var total: int = 0
 	for kind_v: Variant in deals.keys():
 		total -= int(deals[kind_v]) * int((DEALS[kind_v] as Dictionary)["price"])

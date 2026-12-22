@@ -1,0 +1,188 @@
+class_name UndoHistory
+extends RefCounted
+## Undo and redo for building: roads, zones (with their streets) and services or utilities.
+## Before a command runs it notes what is there; after it succeeds it keeps what changed and what it cost.
+## Undoing takes away exactly what that command added and gives back what it cost. Redo runs the same command again.
+## Taxes, policies, loans, bulldozing and the like are not part of it: bulldozing in particular cannot bring buildings back.
+
+signal changed()
+
+const MAX_STEPS: int = 50
+const TYPES: Array = [CommandBus.CommandType.PLACE_ROAD, CommandBus.CommandType.ZONE_AREA, CommandBus.CommandType.PLACE_SERVICE]
+
+var _world: SimWorld
+var _undo: Array[Dictionary] = []
+var _redo: Array[Dictionary] = []
+var _before: Dictionary = {}
+var _replaying: bool = false
+var last_message: String = ""
+
+
+func _init(p_world: SimWorld) -> void:
+	_world = p_world
+	_world.command_bus.command_about_to_run.connect(_on_about_to_run)
+	_world.command_bus.command_dispatched.connect(_on_dispatched)
+
+
+func can_undo() -> bool:
+	return not _undo.is_empty()
+
+
+func can_redo() -> bool:
+	return not _redo.is_empty()
+
+
+func undo_count() -> int:
+	return _undo.size()
+
+
+func redo_count() -> int:
+	return _redo.size()
+
+
+func clear() -> void:
+	_undo.clear()
+	_redo.clear()
+	changed.emit()
+
+
+func _snapshot() -> Dictionary:
+	return {
+		"funds": _world.funds,
+		"zones": _world.zone_layer.raw_bytes().duplicate(),
+		"roads": _world.road_graph.road_tiles.duplicate(),
+		"services": _world.services.service_buildings.keys(),
+		"utilities": _world.utilities.utility_buildings.keys(),
+	}
+
+
+func _on_about_to_run(cmd: Dictionary) -> void:
+	_before = _snapshot() if TYPES.has(int(cmd["type"])) else {}
+
+
+func _on_dispatched(cmd: Dictionary) -> void:
+	if _before.is_empty() or not TYPES.has(int(cmd["type"])):
+		return
+	var b: Dictionary = _before
+	_before = {}
+	var entry: Dictionary = {"cmd": cmd, "cost": int(b["funds"]) - _world.funds, "label": _label(cmd)}
+	var zones_now: PackedByteArray = _world.zone_layer.raw_bytes()
+	var zones_before: PackedByteArray = b["zones"] as PackedByteArray
+	var zone_changes: Dictionary = {} # tile index -> old zone type
+	for i: int in range(mini(zones_now.size(), zones_before.size())):
+		if zones_now[i] != zones_before[i]:
+			zone_changes[i] = int(zones_before[i])
+	var new_roads: Array[Vector2i] = []
+	var old_roads: Dictionary = b["roads"] as Dictionary
+	for t_v: Variant in _world.road_graph.road_tiles.keys():
+		if not old_roads.has(t_v):
+			new_roads.append(t_v as Vector2i)
+	var new_srv: Array = []
+	for sid_v: Variant in _world.services.service_buildings.keys():
+		if not (b["services"] as Array).has(sid_v):
+			new_srv.append((_world.services.service_buildings[sid_v] as Dictionary)["origin"])
+	for uid_v: Variant in _world.utilities.utility_buildings.keys():
+		if not (b["utilities"] as Array).has(uid_v):
+			new_srv.append((_world.utilities.utility_buildings[uid_v] as Dictionary)["origin"])
+	if zone_changes.is_empty() and new_roads.is_empty() and new_srv.is_empty():
+		return
+	entry["zones"] = zone_changes
+	entry["roads"] = new_roads
+	entry["buildings"] = new_srv
+	_undo.append(entry)
+	while _undo.size() > MAX_STEPS:
+		_undo.pop_front()
+	if not _replaying:
+		_redo.clear()
+	changed.emit()
+
+
+static func _label(cmd: Dictionary) -> String:
+	match int(cmd["type"]):
+		CommandBus.CommandType.PLACE_ROAD:
+			return "road"
+		CommandBus.CommandType.ZONE_AREA:
+			return "zone"
+	return "building"
+
+
+## Takes the last build away and gives its cost back. Returns what happened, in a sentence.
+func undo() -> String:
+	if _undo.is_empty():
+		return "Nothing to undo"
+	var entry: Dictionary = _undo[_undo.size() - 1]
+	var problem: String = _blocked(entry)
+	if problem != "":
+		last_message = problem
+		return problem
+	_undo.pop_back()
+	_world.finish_day()
+	for origin_v: Variant in (entry["buildings"] as Array):
+		_world._handle_bulldoze({"rect": Rect2i(origin_v as Vector2i, Vector2i(1, 1))})
+	for t: Vector2i in (entry["roads"] as Array[Vector2i]):
+		_world._handle_bulldoze({"rect": Rect2i(t, Vector2i(1, 1))})
+	var zones: Dictionary = entry["zones"] as Dictionary
+	_restore_zones(zones)
+	_world.funds += int(entry["cost"])
+	_redo.append(entry)
+	last_message = "Undid the %s. %s back." % [entry["label"], "$" + str(int(entry["cost"]))]
+	changed.emit()
+	return last_message
+
+
+## Runs the last undone command again.
+func redo() -> String:
+	if _redo.is_empty():
+		return "Nothing to redo"
+	var entry: Dictionary = _redo.pop_back()
+	var cmd: Dictionary = entry["cmd"] as Dictionary
+	_replaying = true
+	var ok: bool = _world.command_bus.dispatch(int(cmd["type"]), cmd["payload"] as Dictionary)
+	_replaying = false
+	if not ok:
+		_redo.append(entry)
+		last_message = "Could not do it again here any more"
+		changed.emit()
+		return last_message
+	last_message = "Did the %s again" % entry["label"]
+	changed.emit()
+	return last_message
+
+
+## Something stops an undo when a building has grown on land the command zoned, or a road it laid is now in use by other things.
+func _blocked(entry: Dictionary) -> String:
+	for idx_v: Variant in (entry["zones"] as Dictionary).keys():
+		if _world.tile_to_building[int(idx_v)] >= 0:
+			return "Buildings have grown on this zone. Bulldoze them first."
+	return ""
+
+
+func _restore_zones(zones: Dictionary) -> void:
+	if zones.is_empty():
+		return
+	var width: int = _world.width
+	var by_row: Dictionary = {} # y -> Array of [x, old]
+	var bounds: Rect2i = Rect2i(-1, -1, 0, 0)
+	for idx_v: Variant in zones.keys():
+		var idx: int = int(idx_v)
+		var x: int = idx % width
+		var y: int = idx / width
+		if not by_row.has(y):
+			by_row[y] = []
+		(by_row[y] as Array).append([x, int(zones[idx_v])])
+		bounds = Rect2i(x, y, 1, 1) if bounds.position.x < 0 else bounds.expand(Vector2i(x, y)).expand(Vector2i(x + 1, y + 1))
+	for y_v: Variant in by_row.keys():
+		var cells: Array = by_row[y_v] as Array
+		cells.sort_custom(func(a: Array, c: Array) -> bool: return int(a[0]) < int(c[0]))
+		var i: int = 0
+		while i < cells.size():
+			var j: int = i
+			while j + 1 < cells.size() and int((cells[j + 1] as Array)[0]) == int((cells[j] as Array)[0]) + 1 and int((cells[j + 1] as Array)[1]) == int((cells[i] as Array)[1]):
+				j += 1
+			var run: Rect2i = Rect2i(int((cells[i] as Array)[0]), int(y_v), j - i + 1, 1)
+			_world._paint_zone_rect(run, int((cells[i] as Array)[1]))
+			i = j + 1
+	_world._refresh_lots_in_rect(bounds)
+	_world.utilities.recompute(_world)
+	_world.zones_changed.emit(bounds)
+	_world.utilities_changed.emit()
