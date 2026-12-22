@@ -117,6 +117,10 @@ const ITEMS: Dictionary = {
 		{"label": "Stadium", "service": "stadium", "text": "Brings visitors to your shops."},
 		{"label": "Observation Tower", "service": "observation_tower", "text": "Seen from everywhere."},
 		{"label": "Opera House", "service": "opera_house", "text": "White sails and famous evenings."},
+		{"label": "Crown Tower", "service": "crown_tower", "text": "A famous skyscraper: thousands of office jobs."},
+		{"label": "Iron Spire", "service": "iron_spire", "text": "A lattice tower with viewing decks: visitors and a few jobs."},
+		{"label": "Marble Dome", "service": "marble_dome", "text": "A white domed hall: visitors, pride and shops nearby."},
+		{"label": "Sun Pyramid", "service": "sun_pyramid", "text": "A wonder of the world: tourists, shops and hotels."},
 	],
 	"future": [
 		{"label": "Fusion Plant", "service": "fusion_plant", "text": "The cleanest power there is. Powers a huge city."},
@@ -178,9 +182,10 @@ func get_open_category() -> String:
 	return _open_category
 
 
-## Opens a category and picks its first unlocked tool, so one click is enough to start building.
 ## The starter guide asks for this button to glow until the player opens it. "" stops the glow.
 func set_glow(id: String) -> void:
+	if id == _glow_id:
+		return
 	_glow_id = id
 	_glow_time = 0.0
 	_apply_glow()
@@ -208,6 +213,7 @@ func _process(delta: float) -> void:
 	_apply_glow()
 
 
+## Opens a category and picks its first unlocked tool, so one click is enough to start building.
 func open_category(id: String) -> void:
 	_open_category = id
 	_options_panel.visible = id == "roads"

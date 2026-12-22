@@ -53,6 +53,7 @@ func _snapshot() -> Dictionary:
 		"roads": _world.road_graph.road_tiles.duplicate(),
 		"services": _world.services.service_buildings.keys(),
 		"utilities": _world.utilities.utility_buildings.keys(),
+		"stock": _world.deposits.stock.duplicate(),
 	}
 
 
@@ -66,6 +67,14 @@ func _on_dispatched(cmd: Dictionary) -> void:
 	var b: Dictionary = _before
 	_before = {}
 	var entry: Dictionary = {"cmd": cmd, "cost": int(b["funds"]) - _world.funds, "label": _label(cmd)}
+	# Goods taken from the city's own stock as building materials come back with the money.
+	var used: Dictionary = {}
+	var stock_before: Dictionary = b["stock"] as Dictionary
+	for k_v: Variant in stock_before.keys():
+		var gone: int = int(stock_before[k_v]) - int(_world.deposits.stock.get(k_v, 0))
+		if gone > 0:
+			used[k_v] = gone
+	entry["materials"] = used
 	var zones_now: PackedByteArray = _world.zone_layer.raw_bytes()
 	var zones_before: PackedByteArray = b["zones"] as PackedByteArray
 	var zone_changes: Dictionary = {} # tile index -> old zone type
@@ -138,6 +147,9 @@ func undo() -> String:
 	var zones: Dictionary = entry["zones"] as Dictionary
 	_restore_zones(zones)
 	_world.funds += int(entry["cost"])
+	var used_back: Dictionary = entry.get("materials", {}) as Dictionary
+	for k_v: Variant in used_back.keys():
+		_world.deposits.stock[k_v] = mini(ResourceSystem.STORE_CAP, int(_world.deposits.stock.get(k_v, 0)) + int(used_back[k_v]))
 	_redo.append(entry)
 	last_message = "Undid the %s. %s back." % [entry["label"], "$" + str(int(entry["cost"]))]
 	changed.emit()
