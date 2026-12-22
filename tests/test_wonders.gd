@@ -43,6 +43,7 @@ static func _jobs(assert_fn: Callable) -> void:
 
 static func _visitors(assert_fn: Callable) -> void:
 	var world: SimWorld = _flat()
+	world._update_demand_mods()
 	var shops_before: float = float(world.demand_model.limits["shops"])
 	var sights_before: float = world.services.sum_bonus("attraction")
 	assert_fn.call(world.command_bus.place_service(Vector2i(10, 12), "sun_pyramid"), "Wonders: the Sun Pyramid can be built")
