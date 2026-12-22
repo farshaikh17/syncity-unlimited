@@ -21,6 +21,21 @@ var _last_road_count: int = -1
 var _last_bld_count: int = -1
 var _last_lot_count: int = -1
 var _last_srv_count: int = -1
+var _slice_active: bool = false
+var _slice_sids: Array[int] = []
+var _slice_idx: int = 0
+var _slice_per_tick: int = 12
+var _st_police: GridLayer
+var _st_fire: GridLayer
+var _st_health: GridLayer
+var _st_education: GridLayer
+var _st_park: GridLayer
+var _st_park_tiles: Array[Vector2i] = []
+var _cov_lots: Array[Dictionary] = []
+var _cov_lot_d: PackedInt32Array = PackedInt32Array()
+var _cov_direct: Array[Dictionary] = []
+var _cov_direct_d: PackedInt32Array = PackedInt32Array()
+var _cov_lut: PackedFloat32Array = PackedFloat32Array()
 
 
 func _init(p_width: int = 256, p_height: int = 256, path: String = DEFAULT_PATH) -> void:
@@ -34,6 +49,11 @@ func _init(p_width: int = 256, p_height: int = 256, path: String = DEFAULT_PATH)
 	_dist_arr.resize(total)
 	_dist_arr.fill(-1)
 	_bfs_queue.resize(total)
+	_st_police = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
+	_st_fire = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
+	_st_health = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
+	_st_education = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
+	_st_park = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
 	_load_defs(path)
 
 
@@ -127,18 +147,102 @@ func set_next_id(val: int) -> void:
 	_next_sid = val
 
 
+func needs_recompute(world: SimWorld) -> bool:
+	return dirty \
+			or _last_road_count != world.road_graph.road_tiles.size() \
+			or _last_bld_count != world.buildings.size() \
+			or _last_lot_count != world.lot_subdivider.lots.size() \
+			or _last_srv_count != service_buildings.size()
+
+
+func is_recomputing() -> bool:
+	return _slice_active
+
+
+func begin_recompute_if_dirty(world: SimWorld) -> bool:
+	if _slice_active:
+		return false
+	if not needs_recompute(world):
+		return false
+	dirty = false
+	_last_road_count = world.road_graph.road_tiles.size()
+	_last_bld_count = world.buildings.size()
+	_last_lot_count = world.lot_subdivider.lots.size()
+	_last_srv_count = service_buildings.size()
+	_st_police.fill(0.0)
+	_st_fire.fill(0.0)
+	_st_health.fill(0.0)
+	_st_education.fill(0.0)
+	_st_park.fill(0.0)
+	_st_park_tiles.clear()
+	_slice_sids.clear()
+	for sid_v: Variant in service_buildings.keys():
+		_slice_sids.append(int(sid_v))
+	_slice_sids.sort()
+	_slice_idx = 0
+	_slice_per_tick = maxi(4, ceili(float(_slice_sids.size()) / 24.0))
+	_slice_active = true
+	if _slice_sids.is_empty():
+		_finish_staged_recompute(world)
+	return true
+
+
+func step_recompute(world: SimWorld) -> bool:
+	if not _slice_active:
+		return false
+	var park_bonus: float = float((world.tuning.get("land_value", {}) as Dictionary).get("park_bonus", 30.0))
+	var end_i: int = mini(_slice_idx + _slice_per_tick, _slice_sids.size())
+	while _slice_idx < end_i:
+		var sid: int = _slice_sids[_slice_idx]
+		_slice_idx += 1
+		if not service_buildings.has(sid):
+			continue
+		var s: Dictionary = service_buildings[sid] as Dictionary
+		var cat: String = str(s["category"])
+		if cat == "park":
+			_apply_park_to(s, _st_park, _st_park_tiles, park_bonus)
+		else:
+			var layer: GridLayer = _staging_layer_for_category(cat)
+			if layer != null:
+				_apply_road_service(s, world, layer)
+	if _slice_idx >= _slice_sids.size():
+		_finish_staged_recompute(world)
+		return true
+	return false
+
+
+func _finish_staged_recompute(world: SimWorld) -> void:
+	_slice_active = false
+	_slice_sids.clear()
+	var old_p: GridLayer = world.coverage_police_layer
+	var old_f: GridLayer = world.coverage_fire_layer
+	var old_h: GridLayer = world.coverage_health_layer
+	var old_e: GridLayer = world.coverage_education_layer
+	var old_pk: GridLayer = world.park_layer
+	world.coverage_police_layer = _st_police
+	world.coverage_fire_layer = _st_fire
+	world.coverage_health_layer = _st_health
+	world.coverage_education_layer = _st_education
+	world.park_layer = _st_park
+	_st_police = old_p
+	_st_fire = old_f
+	_st_health = old_h
+	_st_education = old_e
+	_st_park = old_pk
+	world.park_tiles = _st_park_tiles.duplicate()
+	world.services_changed.emit()
+
+
 func recompute_if_dirty(world: SimWorld) -> bool:
-	if not dirty \
-			and _last_road_count == world.road_graph.road_tiles.size() \
-			and _last_bld_count == world.buildings.size() \
-			and _last_lot_count == world.lot_subdivider.lots.size() \
-			and _last_srv_count == service_buildings.size():
+	if not needs_recompute(world):
 		return false
 	recompute(world)
 	return true
 
 
 func recompute(world: SimWorld) -> void:
+	_slice_active = false
+	_slice_sids.clear()
 	dirty = false
 	_last_road_count = world.road_graph.road_tiles.size()
 	_last_bld_count = world.buildings.size()
@@ -159,18 +263,18 @@ func recompute(world: SimWorld) -> void:
 		var s: Dictionary = s_v as Dictionary
 		var cat: String = str(s["category"])
 		if cat == "park":
-			_apply_park(s, world, park_bonus)
+			_apply_park_to(s, world.park_layer, world.park_tiles, park_bonus)
 		else:
 			var layer: GridLayer = _layer_for_category(world, cat)
 			if layer != null:
 				_apply_road_service(s, world, layer)
 
 
-func _apply_park(s: Dictionary, world: SimWorld, park_bonus: float) -> void:
+func _apply_park_to(s: Dictionary, park_layer: GridLayer, park_tiles_out: Array[Vector2i], park_bonus: float) -> void:
 	var origin: Vector2i = s["origin"] as Vector2i
 	var r: int = int(s["radius_tiles"])
-	world.park_tiles.append(origin)
-	var out: PackedFloat32Array = world.park_layer.raw_floats()
+	park_tiles_out.append(origin)
+	var out: PackedFloat32Array = park_layer.raw_floats()
 	for dy: int in range(-r, r + 1):
 		var ny: int = origin.y + dy
 		if ny < 0 or ny >= height:
@@ -255,10 +359,14 @@ func _apply_road_service(s: Dictionary, world: SimWorld, out_layer: GridLayer) -
 
 	# Compute served population and covered lots in BFS distance order (first visit = minimum distance).
 	var served_pop: int = 0
-	var covered_lots: Array[Dictionary] = []
-	var covered_lot_d: PackedInt32Array = PackedInt32Array()
-	var covered_direct_blds: Array[Dictionary] = []
-	var covered_direct_d: PackedInt32Array = PackedInt32Array()
+	var covered_lots: Array[Dictionary] = _cov_lots
+	var covered_lot_d: PackedInt32Array = _cov_lot_d
+	var covered_direct_blds: Array[Dictionary] = _cov_direct
+	var covered_direct_d: PackedInt32Array = _cov_direct_d
+	covered_lots.clear()
+	covered_lot_d.clear()
+	covered_direct_blds.clear()
+	covered_direct_d.clear()
 	var tile_to_lot: PackedInt32Array = world.lot_subdivider.tile_to_lot
 	var tile_to_bld: PackedInt32Array = world.tile_to_building
 	var lots_dict: Dictionary = world.lot_subdivider.lots
@@ -383,8 +491,9 @@ func _apply_road_service(s: Dictionary, world: SimWorld, out_layer: GridLayer) -
 	var out: PackedFloat32Array = out_layer.raw_floats()
 	var cov_scale: float = 255.0 * cap_scale
 	var rad_div: float = float(radius + 1)
-	var cov_lut: PackedFloat32Array = PackedFloat32Array()
-	cov_lut.resize(radius + 1)
+	var cov_lut: PackedFloat32Array = _cov_lut
+	if cov_lut.size() < radius + 1:
+		cov_lut.resize(radius + 1)
 	for di: int in range(radius + 1):
 		cov_lut[di] = maxf(0.0, (1.0 - float(di) / rad_div) * cov_scale)
 
@@ -454,6 +563,20 @@ func _find_building_adjacent_road(b: Dictionary, stamp: int) -> Vector2i:
 func _paint_cov(out: PackedFloat32Array, x: int, y: int, cov: float) -> void:
 	var idx: int = y * width + x
 	out[idx] = maxf(out[idx], cov)
+
+
+func _staging_layer_for_category(cat: String) -> GridLayer:
+	match cat:
+		"police":
+			return _st_police
+		"fire":
+			return _st_fire
+		"health":
+			return _st_health
+		"education":
+			return _st_education
+		_:
+			return null
 
 
 func _layer_for_category(world: SimWorld, cat: String) -> GridLayer:

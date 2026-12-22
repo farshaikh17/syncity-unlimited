@@ -54,6 +54,8 @@ var park_layer: GridLayer
 var traffic_layer: GridLayer
 var water_bonus_layer: GridLayer
 var park_tiles: Array[Vector2i] = []
+var _poll_coarse: GridLayer
+var _lv_coarse: GridLayer
 
 
 func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path: String = Tuning.DEFAULT_PATH) -> void:
@@ -118,16 +120,17 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 func tick(steps: int = 1) -> void:
 	for _i: int in range(maxi(0, steps)):
 		tick_count += 1
-		if tick_count % ticks_per_week == 0:
-			if traffic.step_if_dirty(self):
-				traffic_updated.emit()
 		var day_in_month: int = ((tick_count - 1) % ticks_per_month) + 1
-		if time_slice_monthly and ticks_per_month >= 7:
+		if time_slice_monthly and ticks_per_month >= 20:
 			_step_monthly_sliced(day_in_month)
-		elif tick_count % ticks_per_month == 0:
-			month_count += 1
-			_step_monthly()
-			month_passed.emit(month_count, tick_count)
+		else:
+			if tick_count % ticks_per_week == 0:
+				if traffic.step_if_dirty(self):
+					traffic_updated.emit()
+			if tick_count % ticks_per_month == 0:
+				month_count += 1
+				_step_monthly()
+				month_passed.emit(month_count, tick_count)
 		tick_passed.emit(tick_count)
 
 
@@ -185,24 +188,79 @@ func get_service_upkeep() -> int:
 
 func _step_monthly_sliced(day_in_month: int) -> void:
 	var offset: int = ticks_per_month - day_in_month
+	var h: int = height
+	var h3_1: int = h / 3
+	var h3_2: int = (h * 2) / 3
+	var h2: int = h / 2
 	match offset:
+		19:
+			_poll_coarse = PollutionSystem.begin_step(self)
+		18:
+			if _poll_coarse != null:
+				PollutionSystem.add_traffic_rows(self, _poll_coarse, 0, h3_1)
+		17:
+			if _poll_coarse != null:
+				PollutionSystem.add_traffic_rows(self, _poll_coarse, h3_1, h3_2)
+		16:
+			if _poll_coarse != null:
+				PollutionSystem.add_traffic_rows(self, _poll_coarse, h3_2, h)
+		15:
+			if _poll_coarse != null:
+				PollutionSystem.diffuse_and_parks(self, _poll_coarse)
+				pollution_air_layer.copy_from_coarse_rows(_poll_coarse, 4, 0, h2)
+		14:
+			if _poll_coarse != null:
+				pollution_air_layer.copy_from_coarse_rows(_poll_coarse, 4, h2, h)
+				_poll_coarse = null
+		13:
+			LandValueSystem.step_base_rows(self, 0, h3_1)
+		12:
+			LandValueSystem.step_base_rows(self, h3_1, h3_2)
+		11:
+			LandValueSystem.step_base_rows(self, h3_2, h)
+		10:
+			_lv_coarse = LandValueSystem.build_diffused_coarse(self)
+		9:
+			if _lv_coarse != null:
+				LandValueSystem.apply_coarse_rows(self, _lv_coarse, 0, h2)
+		8:
+			if _lv_coarse != null:
+				LandValueSystem.apply_coarse_rows(self, _lv_coarse, h2, h)
+				_lv_coarse = null
+		7:
+			CrimeSystem.step_rows(self, 0, h2)
 		6:
-			services.recompute_if_dirty(self)
+			CrimeSystem.step_rows(self, h2, h)
 		5:
-			PollutionSystem.step_month(self)
+			DesirabilitySystem.step_rows(self, 0, h2)
 		4:
-			LandValueSystem.step_month(self)
+			DesirabilitySystem.step_rows(self, h2, h)
 		3:
-			CrimeSystem.step_month(self)
+			var half_b: int = buildings.size() / 2
+			GrowthSystem.evaluate_slice(self, 0, half_b, false)
 		2:
-			DesirabilitySystem.step_month(self)
+			var half_b: int = buildings.size() / 2
+			GrowthSystem.evaluate_slice(self, half_b, buildings.size(), true)
 		1:
-			GrowthSystem.step_month(self)
+			GrowthSystem.grow_month(self)
 		0:
 			month_count += 1
 			budget.step_month(self)
 			milestones.evaluate(demand_model.pop_total)
 			month_passed.emit(month_count, tick_count)
+		_:
+			if utilities.step_if_dirty(self):
+				return
+			if traffic.is_stepping():
+				if traffic.step_chunk(self):
+					traffic_updated.emit()
+				return
+			if services.is_recomputing():
+				services.step_recompute(self)
+				return
+			if (day_in_month == 1 or tick_count % ticks_per_week == 0) and traffic.begin_step_if_dirty(self):
+				return
+			services.begin_recompute_if_dirty(self)
 
 
 func _step_monthly() -> void:

@@ -15,6 +15,7 @@ var nodes: Dictionary = {} # Vector2i -> int node_id
 var edges: Array[Dictionary] = []
 var adjacency: Dictionary = {} # Vector2i -> Array[int] edge indices
 var _tile_to_edge: Dictionary = {} # Vector2i -> int edge_id (for non-node tiles)
+var _cached_upkeep: int = 0
 
 
 func _init(p_width: int = 256, p_height: int = 256, p_tile_size: float = 8.0, roads_path: String = DEFAULT_ROADS_PATH) -> void:
@@ -109,11 +110,7 @@ func remove_rect(rect: Rect2i) -> Array[Vector2i]:
 
 
 func total_upkeep() -> int:
-	var total: int = 0
-	for t: Vector2i in road_tiles.keys():
-		var r_type: String = str(road_tiles[t])
-		total += int(get_road_def(r_type).get("upkeep", 1))
-	return total
+	return _cached_upkeep
 
 
 func load_from_bytes(bytes: PackedByteArray) -> void:
@@ -136,6 +133,10 @@ func rebuild_graph() -> void:
 	edges.clear()
 	adjacency.clear()
 	_tile_to_edge.clear()
+	_cached_upkeep = 0
+	for t_v: Variant in road_tiles.keys():
+		var r_t: String = str(road_tiles[t_v])
+		_cached_upkeep += int(get_road_def(r_t).get("upkeep", 1))
 
 	var sorted_tiles: Array[Vector2i] = []
 	for t: Vector2i in road_tiles.keys():

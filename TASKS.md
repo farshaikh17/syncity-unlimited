@@ -94,7 +94,7 @@ Acceptance: all data/buildings.json model_paths load as real meshes; CREDITS.md 
 Goal: recover abandoned buildings after 2 OK months, add 6-month / powered-job-zone unemployment grace period, and ensure abandoned buildings never count in population/jobs/tax/service demand.
 Acceptance: R zoned first, I zoned 4 months later -> after 12 months most houses are occupied; explicit recovery and exclusion tests pass.
 
-## T-024 Remove frame hitches (todo, owner: AG)
+## T-024 Remove frame hitches (in-review, owner: AG)
 Goal: split services recompute and traffic step across ticks (or WorkerThreadPool with deterministic apply) so no single tick spikes above 33 ms.
 Acceptance: 50k-pop benchmark asserts worst single tick < 33 ms and prints it.
 

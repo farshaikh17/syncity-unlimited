@@ -7,6 +7,49 @@ var trip_paths: Array[Dictionary] = [] # {"tiles": Array[Vector2i], "trips": int
 var total_workers: int = 0
 var unemployed_workers: int = 0
 var dirty: bool = true
+var _slice_active: bool = false
+var _slice_keys: Array[int] = []
+var _slice_idx: int = 0
+var _slice_per_tick: int = 24
+var _st_job_slots: Dictionary = {}
+var _st_edge_to_jobs: Dictionary = {}
+var _st_node_has_jobs: Dictionary = {}
+var _st_edge_groups: Dictionary = {}
+var _st_edge_volumes: Dictionary = {}
+var _st_trip_paths: Array[Dictionary] = []
+var _st_total_workers: int = 0
+var _st_unemp_workers: int = 0
+var _st_bld_updates: Array[Dictionary] = []
+var _st_max_min: float = 60.0
+
+
+func is_stepping() -> bool:
+	return _slice_active
+
+
+func begin_step_if_dirty(world: SimWorld) -> bool:
+	if _slice_active or not dirty:
+		return false
+	dirty = false
+	_prepare_step_state(world)
+	if _slice_keys.is_empty():
+		_finish_step_state(world)
+		return true
+	_slice_active = true
+	return true
+
+
+func step_chunk(world: SimWorld) -> bool:
+	if not _slice_active:
+		return false
+	var end_i: int = mini(_slice_idx + _slice_per_tick, _slice_keys.size())
+	while _slice_idx < end_i:
+		_process_group(_slice_keys[_slice_idx], world.road_graph)
+		_slice_idx += 1
+	if _slice_idx >= _slice_keys.size():
+		_finish_step_state(world)
+		return true
+	return false
 
 
 func step_if_dirty(world: SimWorld) -> bool:
@@ -17,31 +60,43 @@ func step_if_dirty(world: SimWorld) -> bool:
 
 
 func step(world: SimWorld) -> void:
+	_slice_active = false
 	dirty = false
-	edge_volumes.clear()
-	trip_paths.clear()
-	world.traffic_layer.fill(0.0)
-	total_workers = 0
-	unemployed_workers = 0
+	_prepare_step_state(world)
+	for g_key: int in _slice_keys:
+		_process_group(g_key, world.road_graph)
+	_finish_step_state(world)
+
+
+func _prepare_step_state(world: SimWorld) -> void:
+	_st_edge_volumes.clear()
+	_st_trip_paths.clear()
+	_st_job_slots.clear()
+	_st_edge_to_jobs.clear()
+	_st_node_has_jobs.clear()
+	_st_edge_groups.clear()
+	_st_bld_updates.clear()
+	_slice_keys.clear()
+	_slice_idx = 0
+	_st_total_workers = 0
+	_st_unemp_workers = 0
+
 	if world.road_graph.road_tiles.is_empty() or world.buildings.is_empty():
 		return
 
 	var t_cfg: Dictionary = world.tuning.get("traffic", {}) as Dictionary
 	var d_cfg: Dictionary = world.tuning.get("demand", {}) as Dictionary
-	var max_min: float = float(t_cfg.get("max_commute_minutes", 60.0))
+	_st_max_min = float(t_cfg.get("max_commute_minutes", 60.0))
 	var workers_ratio: float = float(d_cfg.get("workers_per_resident", 1.0))
 
-	var job_slots: Dictionary = {}
-	var edge_to_jobs: Dictionary = {}
-	var node_has_jobs: Dictionary = {}
-	var res_buildings: Array[Dictionary] = []
-
+	var res_ids: Array[int] = []
 	for bid_v: Variant in world.buildings.keys():
-		var b: Dictionary = world.buildings[bid_v] as Dictionary
+		var bid: int = int(bid_v)
+		var b: Dictionary = world.buildings[bid] as Dictionary
 		if bool(b.get("abandoned", false)):
 			continue
 		if int(b["zone_cat"]) == Zones.Category.RESIDENTIAL:
-			res_buildings.append(b)
+			res_ids.append(bid)
 		else:
 			var jobs: int = int(b.get("jobs", 0))
 			if jobs <= 0:
@@ -49,104 +104,129 @@ func step(world: SimWorld) -> void:
 			var rt: Vector2i = _building_road_tile(b, world)
 			if rt.x < 0:
 				continue
-			job_slots[rt] = int(job_slots.get(rt, 0)) + jobs
+			_st_job_slots[rt] = int(_st_job_slots.get(rt, 0)) + jobs
 			if world.road_graph.nodes.has(rt):
-				node_has_jobs[rt] = true
+				_st_node_has_jobs[rt] = true
 			else:
 				var eid: int = world.road_graph.get_edge_for_tile(rt)
 				if eid >= 0:
-					if not edge_to_jobs.has(eid):
-						edge_to_jobs[eid] = []
-					var arr: Array = edge_to_jobs[eid] as Array
+					if not _st_edge_to_jobs.has(eid):
+						_st_edge_to_jobs[eid] = []
+					var arr: Array = _st_edge_to_jobs[eid] as Array
 					if not arr.has(rt):
 						arr.append(rt)
 
-	res_buildings.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return int(a["id"]) < int(b["id"])
-	)
+	res_ids.sort()
 
 	var rg: RoadGraph = world.road_graph
-	# Group residential buildings by road edge (or node) so buildings sharing an edge share one graph search.
-	var edge_groups: Dictionary = {} # int key (eid >= 0, else -2 - node_id) -> Array[Dictionary]
-	for b: Dictionary in res_buildings:
+	for bid: int in res_ids:
+		var b: Dictionary = world.buildings[bid] as Dictionary
 		var workers: int = roundi(float(b.get("residents", 0)) * workers_ratio)
 		if workers <= 0:
-			b["unemployed_ratio"] = 0.0
-			b["last_commute_minutes"] = 0.0
+			_st_bld_updates.append({"b": b, "unemp": 0.0, "mins": 0.0})
 			continue
-		total_workers += workers
+		_st_total_workers += workers
 		var start_rt: Vector2i = _building_road_tile(b, world)
-		if start_rt.x < 0 or job_slots.is_empty():
-			b["unemployed_ratio"] = 1.0
-			b["last_commute_minutes"] = INF
-			unemployed_workers += workers
+		if start_rt.x < 0 or _st_job_slots.is_empty():
+			_st_bld_updates.append({"b": b, "unemp": 1.0, "mins": INF})
+			_st_unemp_workers += workers
 			continue
 		var g_key: int = rg.get_edge_for_tile(start_rt)
 		if g_key < 0:
 			g_key = -2 - int(rg.nodes.get(start_rt, 0))
-		if not edge_groups.has(g_key):
-			edge_groups[g_key] = []
-		(edge_groups[g_key] as Array).append({"b": b, "workers": workers, "start_rt": start_rt})
+		if not _st_edge_groups.has(g_key):
+			_st_edge_groups[g_key] = []
+			_slice_keys.append(g_key)
+		(_st_edge_groups[g_key] as Array).append({"b": b, "workers": workers, "start_rt": start_rt})
 
-	for g_key_v: Variant in edge_groups.keys():
-		var group: Array = edge_groups[g_key_v] as Array
-		var group_workers: int = 0
-		for item_v: Variant in group:
-			group_workers += int((item_v as Dictionary)["workers"])
-		var rep_rt: Vector2i = (group[0] as Dictionary)["start_rt"] as Vector2i
-		var search_res: Dictionary = _find_open_jobs_ranked(rep_rt, group_workers, job_slots, edge_to_jobs, node_has_jobs, rg, max_min)
-		var candidates: Array[Dictionary] = search_res["candidates"] as Array[Dictionary]
-		var prev_node: Dictionary = search_res["prev_node"] as Dictionary
-		var prev_edge: Dictionary = search_res["prev_edge"] as Dictionary
-		var cand_idx: int = 0
+	_slice_keys.sort()
+	_slice_per_tick = maxi(4, ceili(float(_slice_keys.size()) / 12.0))
 
-		for item_v: Variant in group:
-			var item: Dictionary = item_v as Dictionary
-			var b: Dictionary = item["b"] as Dictionary
-			var workers: int = int(item["workers"])
-			var remaining: int = workers
-			var weighted_min: float = 0.0
-			var assigned: int = 0
 
-			while remaining > 0 and cand_idx < candidates.size():
-				var match_res: Dictionary = candidates[cand_idx]
-				var job_rt: Vector2i = match_res["job_tile"] as Vector2i
-				var avail: int = int(job_slots.get(job_rt, 0))
-				if avail <= 0:
-					cand_idx += 1
-					continue
-				var take: int = mini(remaining, avail)
-				var left: int = avail - take
-				if left <= 0:
-					job_slots.erase(job_rt)
-					node_has_jobs.erase(job_rt)
-					var jeid: int = int(match_res["job_eid"])
-					if jeid >= 0 and edge_to_jobs.has(jeid):
-						var jarr: Array = edge_to_jobs[jeid] as Array
-						jarr.erase(job_rt)
-						if jarr.is_empty():
-							edge_to_jobs.erase(jeid)
-					cand_idx += 1
-				else:
-					job_slots[job_rt] = left
+func _process_group(g_key: int, rg: RoadGraph) -> void:
+	var group: Array = _st_edge_groups[g_key] as Array
+	var group_workers: int = 0
+	for item_v: Variant in group:
+		group_workers += int((item_v as Dictionary)["workers"])
+	var rep_rt: Vector2i = (group[0] as Dictionary)["start_rt"] as Vector2i
+	var search_res: Dictionary = _find_open_jobs_ranked(rep_rt, group_workers, _st_job_slots, _st_edge_to_jobs, _st_node_has_jobs, rg, _st_max_min)
+	var candidates: Array[Dictionary] = search_res["candidates"] as Array[Dictionary]
+	var prev_node: Dictionary = search_res["prev_node"] as Dictionary
+	var prev_edge: Dictionary = search_res["prev_edge"] as Dictionary
+	var cand_idx: int = 0
 
-				remaining -= take
-				assigned += take
-				weighted_min += float(match_res["minutes"]) * float(take)
-				var eids: Array[int] = _materialize_edges(match_res, rep_rt, prev_node, prev_edge)
-				for eid: int in eids:
-					edge_volumes[eid] = float(edge_volumes.get(eid, 0.0)) + float(take)
-				var tiles: Array[Vector2i] = _materialize_tiles(match_res, rep_rt, eids, rg)
-				if tiles.size() >= 2:
-					trip_paths.append({"tiles": tiles, "trips": take})
+	for item_v: Variant in group:
+		var item: Dictionary = item_v as Dictionary
+		var b: Dictionary = item["b"] as Dictionary
+		var workers: int = int(item["workers"])
+		var remaining: int = workers
+		var weighted_min: float = 0.0
+		var assigned: int = 0
 
-			unemployed_workers += remaining
-			b["unemployed_ratio"] = float(remaining) / float(workers)
-			b["last_commute_minutes"] = (weighted_min / float(assigned)) if assigned > 0 else INF
+		while remaining > 0 and cand_idx < candidates.size():
+			var match_res: Dictionary = candidates[cand_idx]
+			var job_rt: Vector2i = match_res["job_tile"] as Vector2i
+			var avail: int = int(_st_job_slots.get(job_rt, 0))
+			if avail <= 0:
+				cand_idx += 1
+				continue
+			var take: int = mini(remaining, avail)
+			var left: int = avail - take
+			if left <= 0:
+				_st_job_slots.erase(job_rt)
+				_st_node_has_jobs.erase(job_rt)
+				var jeid: int = int(match_res["job_eid"])
+				if jeid >= 0 and _st_edge_to_jobs.has(jeid):
+					var jarr: Array = _st_edge_to_jobs[jeid] as Array
+					jarr.erase(job_rt)
+					if jarr.is_empty():
+						_st_edge_to_jobs.erase(jeid)
+				cand_idx += 1
+			else:
+				_st_job_slots[job_rt] = left
 
+			remaining -= take
+			assigned += take
+			weighted_min += float(match_res["minutes"]) * float(take)
+			var eids: Array[int] = _materialize_edges(match_res, rep_rt, prev_node, prev_edge)
+			for eid: int in eids:
+				_st_edge_volumes[eid] = float(_st_edge_volumes.get(eid, 0.0)) + float(take)
+			var tiles: Array[Vector2i] = _materialize_tiles(match_res, rep_rt, eids, rg)
+			if tiles.size() >= 2:
+				_st_trip_paths.append({"tiles": tiles, "trips": take})
+
+		_st_unemp_workers += remaining
+		_st_bld_updates.append({
+			"b": b,
+			"unemp": float(remaining) / float(workers),
+			"mins": (weighted_min / float(assigned)) if assigned > 0 else INF,
+		})
+
+
+func _finish_step_state(world: SimWorld) -> void:
+	_slice_active = false
+	_slice_keys.clear()
+	_st_edge_groups.clear()
+	_st_job_slots.clear()
+	_st_edge_to_jobs.clear()
+	_st_node_has_jobs.clear()
+	edge_volumes = _st_edge_volumes.duplicate()
+	trip_paths = _st_trip_paths.duplicate()
+	total_workers = _st_total_workers
+	unemployed_workers = _st_unemp_workers
+	for upd: Dictionary in _st_bld_updates:
+		var b: Dictionary = upd["b"] as Dictionary
+		b["unemployed_ratio"] = float(upd["unemp"])
+		b["last_commute_minutes"] = float(upd["mins"])
+	_st_bld_updates.clear()
+
+	world.traffic_layer.fill(0.0)
+	var rg: RoadGraph = world.road_graph
 	var traf: PackedFloat32Array = world.traffic_layer.raw_floats()
 	for eid_v: Variant in edge_volumes.keys():
 		var eid: int = int(eid_v)
+		if eid < 0 or eid >= rg.edges.size():
+			continue
 		var vol: float = float(edge_volumes[eid])
 		var edge: Dictionary = rg.edges[eid]
 		var cap: float = maxf(1.0, float(edge.get("capacity", 400.0)))
@@ -182,7 +262,7 @@ func _find_open_jobs_ranked(start_rt: Vector2i, needed: int, job_slots: Dictiona
 		var edge: Dictionary = rg.edges[start_eid]
 		var pts: Array[Vector2i] = edge["tiles"] as Array[Vector2i]
 		var s_idx: int = pts.find(start_rt)
-		var full_m: float = rg.get_edge_minutes(start_eid, float(edge_volumes.get(start_eid, 0.0)))
+		var full_m: float = rg.get_edge_minutes(start_eid, float(_st_edge_volumes.get(start_eid, 0.0)))
 		var denom: float = float(maxi(1, pts.size() - 1))
 		for jt: Vector2i in (edge_to_jobs[start_eid] as Array):
 			var avail: int = int(job_slots.get(jt, 0))
@@ -208,7 +288,7 @@ func _find_open_jobs_ranked(start_rt: Vector2i, needed: int, job_slots: Dictiona
 		var pts: Array[Vector2i] = edge["tiles"] as Array[Vector2i]
 		var idx: int = pts.find(start_rt)
 		var denom: float = float(maxi(1, pts.size() - 1))
-		var full_m: float = rg.get_edge_minutes(start_eid, float(edge_volumes.get(start_eid, 0.0)))
+		var full_m: float = rg.get_edge_minutes(start_eid, float(_st_edge_volumes.get(start_eid, 0.0)))
 		for pair: Array in [[edge["from"], full_m * (float(idx) / denom)], [edge["to"], full_m * (float(pts.size() - 1 - idx) / denom)]]:
 			var np: Vector2i = pair[0] as Vector2i
 			var dm: float = float(pair[1])
@@ -242,7 +322,7 @@ func _find_open_jobs_ranked(start_rt: Vector2i, needed: int, job_slots: Dictiona
 			if eid == start_eid:
 				continue
 			var edge: Dictionary = rg.edges[eid]
-			var full_m: float = rg.get_edge_minutes(eid, float(edge_volumes.get(eid, 0.0)))
+			var full_m: float = rg.get_edge_minutes(eid, float(_st_edge_volumes.get(eid, 0.0)))
 			var v: Vector2i = edge["to"] as Vector2i if (edge["from"] as Vector2i) == u else (edge["from"] as Vector2i)
 
 			if edge_to_jobs.has(eid):
