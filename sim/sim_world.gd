@@ -471,7 +471,10 @@ func _handle_take_loan(payload: Dictionary) -> bool:
 func _handle_set_deal(payload: Dictionary) -> bool:
 	if neighbours.connected.is_empty():
 		return _fail_action("Build a road to the edge of the map first")
-	if not neighbours.set_deal(str(payload.get("kind", "")), int(payload.get("count", 0))):
+	var deal_kind: String = str(payload.get("kind", ""))
+	if not neighbours.set_deal(deal_kind, int(payload.get("count", 0)), self):
+		if deal_kind.begins_with("sell_") and neighbours.DEALS.has(deal_kind):
+			return _fail_action("You don't have that much spare %s to sell" % deal_kind.trim_prefix("sell_"))
 		return false
 	utilities.recompute(self)
 	utilities_changed.emit()
