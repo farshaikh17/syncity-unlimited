@@ -1,9 +1,11 @@
 extends Node3D
-## Root game scene controller connecting SimWorld, MapView, and CameraRig.
+## Root game scene controller connecting SimWorld, views, tools, and UI.
 
 var sim_world: SimWorld
 @onready var map_view: MapView = $MapView
 @onready var camera_rig: CameraRig = $CameraRig
+@onready var tool_controller: ToolController = $ToolController
+@onready var toolbar: BottomToolbar = $BottomToolbar
 
 
 func _ready() -> void:
@@ -13,3 +15,5 @@ func _ready() -> void:
 	var world_w: float = float(sim_world.width) * sim_world.terrain.tile_size
 	var world_h: float = float(sim_world.height) * sim_world.terrain.tile_size
 	camera_rig.configure(world_w, world_h, cam_cfg)
+	tool_controller.setup(sim_world, camera_rig)
+	toolbar.setup(tool_controller)

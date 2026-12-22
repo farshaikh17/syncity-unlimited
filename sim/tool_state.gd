@@ -1,0 +1,67 @@
+class_name ToolState
+extends RefCounted
+## Pure tool state machine: active tool mode, hover tile, and drag rect/line previews.
+
+enum Mode { NONE, ROAD, ZONE, BULLDOZE, UTILITY, SERVICE }
+
+signal mode_changed(new_mode: Mode)
+
+var mode: Mode = Mode.NONE
+var road_type: String = "street"
+var zone_type: int = Zones.Type.RESIDENTIAL_LOW
+var service_id: String = ""
+var hovered_tile: Vector2i = Vector2i(-1, -1)
+var drag_start: Vector2i = Vector2i(-1, -1)
+var is_dragging: bool = false
+
+
+func set_mode(new_mode: Mode) -> void:
+	if mode == new_mode:
+		return
+	cancel_drag()
+	mode = new_mode
+	mode_changed.emit(mode)
+
+
+func update_hover(tile: Vector2i) -> void:
+	hovered_tile = tile
+
+
+func begin_drag(tile: Vector2i) -> void:
+	if mode == Mode.NONE or tile.x < 0 or tile.y < 0:
+		return
+	drag_start = tile
+	hovered_tile = tile
+	is_dragging = true
+
+
+func cancel_drag() -> void:
+	is_dragging = false
+	drag_start = Vector2i(-1, -1)
+
+
+func end_drag(bounds: Rect2i) -> Array[Vector2i]:
+	if not is_dragging:
+		return []
+	var tiles: Array[Vector2i] = get_preview_tiles(bounds)
+	cancel_drag()
+	return tiles
+
+
+func get_drag_rect(bounds: Rect2i) -> Rect2i:
+	if not is_dragging:
+		return Rect2i()
+	return TilePicking.rect_between(drag_start, hovered_tile, bounds)
+
+
+func get_preview_tiles(bounds: Rect2i) -> Array[Vector2i]:
+	if is_dragging and bounds.has_point(drag_start):
+		var end_pt: Vector2i = hovered_tile if bounds.has_point(hovered_tile) else drag_start
+		if mode == Mode.ROAD:
+			return TilePicking.axis_line_to_tiles(drag_start, end_pt, bounds)
+		if mode == Mode.ZONE or mode == Mode.BULLDOZE:
+			return TilePicking.rect_to_tiles(drag_start, end_pt, bounds)
+		return [drag_start]
+	if bounds.has_point(hovered_tile):
+		return [hovered_tile]
+	return []

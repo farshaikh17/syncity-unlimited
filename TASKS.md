@@ -13,3 +13,7 @@ Acceptance: unit tests for tile<->world coordinate conversion; 60 fps target.
 ## T-003 Simulation core skeleton (done, owner: AG)
 Goal: tick loop, city state, zone enum, no rendering dependency.
 Acceptance: tests for tick determinism (same seed, same result).
+
+## T-004 Tile picking + tool framework (in-review, owner: AG)
+Goal: mouse ray to tile, hover highlight, drag rectangle, tool state machine.
+Acceptance: tests for rect-to-tile list.

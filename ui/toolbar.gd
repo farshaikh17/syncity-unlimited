@@ -1,0 +1,56 @@
+class_name BottomToolbar
+extends CanvasLayer
+## Bottom toolbar UI for selecting active build/inspect tools.
+
+var _tool_controller: ToolController
+var _buttons: Dictionary = {}
+var _bar: HBoxContainer
+
+
+func setup(p_controller: ToolController) -> void:
+	_tool_controller = p_controller
+	_build_ui()
+	_tool_controller.tool_state.mode_changed.connect(_on_mode_changed)
+	_on_mode_changed(_tool_controller.tool_state.mode)
+
+
+func _build_ui() -> void:
+	if _bar != null:
+		return
+	var panel: PanelContainer = PanelContainer.new()
+	panel.anchor_left = 0.5
+	panel.anchor_right = 0.5
+	panel.anchor_top = 1.0
+	panel.anchor_bottom = 1.0
+	panel.offset_left = -240
+	panel.offset_right = 240
+	panel.offset_top = -54
+	panel.offset_bottom = -10
+	add_child(panel)
+
+	_bar = HBoxContainer.new()
+	_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	panel.add_child(_bar)
+
+	_add_tool_button("Inspect (1)", ToolState.Mode.NONE)
+	_add_tool_button("Road (2)", ToolState.Mode.ROAD)
+	_add_tool_button("Zone (3)", ToolState.Mode.ZONE)
+	_add_tool_button("Bulldoze (4)", ToolState.Mode.BULLDOZE)
+
+
+func _add_tool_button(label_text: String, mode: ToolState.Mode) -> void:
+	var btn: Button = Button.new()
+	btn.text = label_text
+	btn.toggle_mode = true
+	btn.pressed.connect(func() -> void:
+		if _tool_controller != null:
+			_tool_controller.tool_state.set_mode(mode)
+	)
+	_bar.add_child(btn)
+	_buttons[mode] = btn
+
+
+func _on_mode_changed(new_mode: ToolState.Mode) -> void:
+	for mode_key: Variant in _buttons.keys():
+		var btn: Button = _buttons[mode_key] as Button
+		btn.button_pressed = (int(mode_key) == new_mode)
