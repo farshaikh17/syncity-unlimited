@@ -105,7 +105,8 @@ func _process_delivery(job: Dictionary, rg: RoadGraph) -> void:
 		_st_node_volumes[ed["from"]] = float(_st_node_volumes.get(ed["from"], 0.0)) + load_units * 0.5
 		_st_node_volumes[ed["to"]] = float(_st_node_volumes.get(ed["to"], 0.0)) + load_units * 0.5
 	_st_truck_trips += trucks
-	var tiles: Array[Vector2i] = res["tiles"] as Array[Vector2i]
+	var tiles: Array[Vector2i] = []
+	tiles.assign(res["tiles"] as Array)
 	if tiles.size() >= 2 and roundi(load_units) > 0:
 		_st_trip_paths.append({"tiles": tiles, "trips": roundi(load_units), "truck": true})
 

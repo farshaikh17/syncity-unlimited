@@ -67,6 +67,7 @@ func refresh() -> void:
 	var b: BudgetSystem = _sim_world.budget
 	_set_amount("Taxes", b.last_tax_income)
 	_set_amount("Running costs of departments", -(b.last_road_upkeep + b.last_utility_upkeep + b.last_service_upkeep))
+	_set_amount("City staff", -b.last_staff_cost)
 	_set_amount("City rules", -b.last_policy_cost)
 	_set_amount("Loan repayments", -b.last_loan_cost)
 	_set_amount("Deals with neighbours", b.last_deal_net)
@@ -292,7 +293,7 @@ func _build_ui() -> void:
 
 
 func _build_money(page: VBoxContainer) -> void:
-	for row_name: String in ["Taxes", "Running costs of departments", "City rules", "Loan repayments", "Deals with neighbours", "Buses, trams and trains", "Specialities", "Result last month"]:
+	for row_name: String in ["Taxes", "Running costs of departments", "City staff", "City rules", "Loan repayments", "Deals with neighbours", "Buses, trams and trains", "Specialities", "Result last month"]:
 		var row: HBoxContainer = HBoxContainer.new()
 		var lbl: Label = UiTheme.label(row_name, 15)
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL

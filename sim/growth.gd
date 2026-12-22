@@ -182,6 +182,9 @@ static func _try_grow_lot(world: SimWorld, lot: Dictionary, desir_cfg: Dictionar
 		return false
 
 	var desir: float = _sample_desirability(world, origin, cat)
+	# Where people lived before a fire they come back sooner than they would settle on bare land; without this, towns slowly wear away.
+	if bool(lot.get("settled", false)) and int(lot.get("building_id", -1)) < 0:
+		desir += float(desir_cfg.get("rebuild_bonus", 15.0))
 	var existing: Dictionary = {}
 	var existing_bid: int = int(lot.get("building_id", -1))
 	if existing_bid >= 0 and world.buildings.has(existing_bid):
