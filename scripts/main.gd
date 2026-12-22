@@ -238,13 +238,20 @@ func _load_last_city() -> SimWorld:
 
 func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
 	await _show_wait("Preparing the land...")
-	var world: SimWorld = SimWorld.new(seed_val, map_size, map_size)
-	world.city_name = SaveFiles.unique_name(city_name)
+	var world: SimWorld = null
+	if MainMenu.new_city_plot >= 0:
+		world = world_host.new_world_on_plot(MainMenu.new_city_plot, city_name)
+	var on_plot: bool = world != null
+	if world == null:
+		world = SimWorld.new(seed_val, map_size, map_size)
+		world.city_name = SaveFiles.unique_name(city_name)
 	if MainMenu.new_city_theme != CityThemes.CLASSIC:
 		world.wide.set_city_theme(world, MainMenu.new_city_theme)
 	bind_world(world)
 	_is_players_city = true
 	save_city()
+	if on_plot:
+		world_host.record_now()
 
 
 func _load_city(path: String) -> void:
