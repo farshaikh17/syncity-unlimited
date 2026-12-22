@@ -7,6 +7,7 @@ extends Node3D
 
 const O := preload("res://game/buildinggen/building_mesh_ops.gd")
 const CHUNKS_PER_FRAME: int = 3
+const SMALL_BUILDING_M: float = 13.0 ## Lower than this is a house or a small shop, with a garden or a car park.
 const VISIBLE_M: float = 260.0
 const MAX_TREES_PER_CHUNK: int = 90
 
@@ -179,20 +180,22 @@ func _draw_tile(st: SurfaceTool, t: Vector2i, lot: Dictionary, allow_trees: bool
 	var base: Vector3 = Vector3(cx, gy, cz)
 	var z_type: int = int(lot["zone_type"])
 	var cat: int = Zones.category_of(z_type)
-	var dens: int = Zones.density_of(z_type)
+	# What stands there now decides, not what may grow later: a cottage on land zoned for towers still has a garden.
+	var bld: Dictionary = sim_world.buildings.get(int(lot.get("building_id", -1)), {}) as Dictionary
+	var small: bool = float(bld.get("height_m", 6.0)) < SMALL_BUILDING_M
 	var sd: float = _rnd(t.x, t.y, 1)
 	var trees: int = 0
-	var edge: float = ts - 0.5
+	var edge: float = ts + 0.05 # Neighbouring tiles join into one garden, without a grid of gaps.
 	var look: Dictionary = _look(lot)
-	var lawn: Color = look["lawn"] as Color
+	var lawn: Color = (look["lawn"] as Color) * Color(0.78, 0.66, 0.55) # close to the grass of the land around it
 	var paving: Color = look["paving"] as Color
 	var park: Color = look["park"] as Color
 	var fence_col: Color = look["fence"] as Color
 	var fence_h: float = float(look["fence_h"])
 	match cat:
 		Zones.Category.RESIDENTIAL:
-			if dens <= 2:
-				var g: Color = lawn.lightened(0.12 * sd)
+			if small:
+				var g: Color = lawn.lightened(0.05 * sd)
 				O.add_flat_slab(st, base + Vector3(0.0, 0.1, 0.0), edge, edge, g, O.MAT_LAWN, 0.0, sd)
 				if _rnd(t.x, t.y, 2) < 0.16:
 					# A vegetable bed
@@ -202,18 +205,25 @@ func _draw_tile(st: SurfaceTool, t: Vector2i, lot: Dictionary, allow_trees: bool
 					O.add_box(st, base + Vector3(-2.0, 1.0, -2.0), Vector3(2.4, 2.0, 2.0), Color(0.62, 0.52, 0.38), O.MAT_TRIM, 0.0, sd, O.MAT_ROOF)
 					O.add_gable_roof(st, base + Vector3(-2.0, 2.0, -2.0), 2.4, 2.0, 0.7, Color(0.38, 0.33, 0.30), Color(0.62, 0.52, 0.38), O.MAT_TRIM, 0.0, sd, 0.15)
 				elif allow_trees and _rnd(t.x, t.y, 4) < 0.7:
-					O.add_mini_tree(st, base + Vector3((_rnd(t.x, t.y, 5) - 0.5) * 4.0, 0.1, (_rnd(t.x, t.y, 6) - 0.5) * 4.0), 3.8 + 2.0 * _rnd(t.x, t.y, 7), Color(0.24, 0.40 + 0.1 * sd, 0.14), sd)
+					O.add_mini_tree(st, base + Vector3((_rnd(t.x, t.y, 5) - 0.5) * 4.0, 0.1, (_rnd(t.x, t.y, 6) - 0.5) * 4.0), 3.8 + 2.0 * _rnd(t.x, t.y, 7), Color(0.22, 0.31 + 0.06 * sd, 0.12), sd)
 					trees = 1
 				_fence(st, t, lot, base, fence_col, fence_h, ts)
 			else:
-				O.add_flat_slab(st, base + Vector3(0.0, 0.1, 0.0), edge, edge, paving, O.MAT_STONE, 0.3, sd)
-				O.add_flat_slab(st, base + Vector3(0.0, 0.14, 0.0), edge * 0.55, edge * 0.55, lawn, O.MAT_LAWN, 0.0, sd)
-				if allow_trees and _rnd(t.x, t.y, 4) < 0.6:
-					O.add_mini_tree(st, base + Vector3(0.0, 0.15, 0.0), 4.6, Color(0.26, 0.42, 0.16), sd)
+				# A shared courtyard: lawn with a few paths that run on from tile to tile, trees and benches.
+				O.add_flat_slab(st, base + Vector3(0.0, 0.1, 0.0), edge, edge, lawn, O.MAT_LAWN, 0.0, sd)
+				var path_x: bool = posmod(t.y, 3) == 1
+				var path_z: bool = posmod(t.x, 5) == 2
+				if path_x:
+					O.add_flat_slab(st, base + Vector3(0.0, 0.13, 0.0), edge, 1.7, paving, O.MAT_STONE, 0.3, sd)
+				if path_z:
+					O.add_flat_slab(st, base + Vector3(0.0, 0.14, 0.0), 1.7, edge, paving, O.MAT_STONE, 0.3, sd)
+				if path_x and _rnd(t.x, t.y, 8) < 0.35:
+					O.add_box(st, base + Vector3(1.6, 0.35, 1.4), Vector3(1.8, 0.5, 0.6), Color(0.45, 0.32, 0.20), O.MAT_TRIM, 0.0, sd)
+				if allow_trees and _rnd(t.x, t.y, 4) < 0.65:
+					O.add_mini_tree(st, base + Vector3(-2.3 + 0.8 * sd, 0.1, 2.2 - 0.8 * _rnd(t.x, t.y, 5)), 4.2 + 2.0 * _rnd(t.x, t.y, 7), Color(0.22, 0.31 + 0.06 * sd, 0.12), sd)
 					trees = 1
-				O.add_box(st, base + Vector3(edge * 0.36, 0.3, 0.0), Vector3(0.7, 0.6, 2.2), Color(0.45, 0.32, 0.20), O.MAT_TRIM, 0.0, sd)
 		Zones.Category.COMMERCIAL:
-			if dens <= 2:
+			if small:
 				O.add_flat_slab(st, base + Vector3(0.0, 0.1, 0.0), edge, edge, park, O.MAT_STONE, 0.3, sd)
 				for k: int in range(3):
 					O.add_box(st, base + Vector3(-2.4 + 2.4 * float(k), 0.13, 0.5), Vector3(0.12, 0.04, 4.2), Color(0.9, 0.9, 0.86), O.MAT_TRIM, 0.0, sd)
@@ -223,10 +233,12 @@ func _draw_tile(st: SurfaceTool, t: Vector2i, lot: Dictionary, allow_trees: bool
 					O.add_box(st, base + Vector3(-3.0, 0.7, -3.0), Vector3(2.4, 1.3, 1.4), Color(0.22, 0.40, 0.28), O.MAT_TRIM, 0.0, sd, O.MAT_ROOF)
 			else:
 				O.add_flat_slab(st, base + Vector3(0.0, 0.1, 0.0), edge, edge, paving, O.MAT_STONE, 0.85, sd)
-				for sx: float in [-1.0, 1.0]:
-					O.add_flat_slab(st, base + Vector3(sx * 2.4, 0.14, 0.0), 1.8, 5.0, lawn, O.MAT_LAWN, 0.0, sd)
-				if allow_trees and _rnd(t.x, t.y, 4) < 0.7:
-					O.add_mini_tree(st, base + Vector3(2.4, 0.15, 0.0), 4.4, Color(0.26, 0.42, 0.16), sd)
+				var planter: bool = posmod(t.x + t.y * 2, 5) == 0
+				if planter:
+					O.add_box(st, base + Vector3(0.0, 0.3, 0.0), Vector3(3.6, 0.5, 3.6), paving.darkened(0.25), O.MAT_STONE, 0.3, sd)
+					O.add_flat_slab(st, base + Vector3(0.0, 0.57, 0.0), 3.1, 3.1, lawn, O.MAT_LAWN, 0.0, sd)
+				if allow_trees and planter:
+					O.add_mini_tree(st, base + Vector3(0.0, 0.5, 0.0), 4.6, Color(0.26, 0.42, 0.16), sd)
 					trees = 1
 		Zones.Category.INDUSTRIAL:
 			O.add_flat_slab(st, base + Vector3(0.0, 0.1, 0.0), edge, edge, Color(0.50, 0.50, 0.49), O.MAT_STONE, 1.0, sd)
