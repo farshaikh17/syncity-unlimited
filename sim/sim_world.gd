@@ -44,6 +44,7 @@ var milestones: MilestonesSystem
 var policies: PolicySystem
 var neighbours: NeighbourSystem
 var civics: CivicsSystem
+var specialisations: Specialisations = Specialisations.new()
 var fires: FireSystem
 var wide: WideWorld
 var history: CityHistory
@@ -140,6 +141,11 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.BULLDOZE, _handle_bulldoze)
 	command_bus.register_handler(CommandBus.CommandType.PLACE_SERVICE, _handle_place_service)
 	command_bus.register_handler(CommandBus.CommandType.EXTEND, _handle_extend)
+	command_bus.register_handler(CommandBus.CommandType.PROMOTE, func(payload: Dictionary) -> bool:
+		var ok: bool = specialisations.promote(str(payload.get("track", "")))
+		rules_changed.emit()
+		return ok
+	)
 	command_bus.register_handler(CommandBus.CommandType.SET_TAX, _handle_set_tax)
 	command_bus.register_handler(CommandBus.CommandType.SET_POLICY, _handle_set_policy)
 	command_bus.register_handler(CommandBus.CommandType.SET_FUNDING, _handle_set_funding)
@@ -412,6 +418,7 @@ func _close_month() -> void:
 ## Popularity, rules, landmarks and neighbours change how many people and companies want to come.
 func _update_demand_mods() -> void:
 	demand_model.education = civics.education
+	demand_model.pull = specialisations.pull()
 	demand_model.trade_routes = neighbours.connected.size() + wide.region_bonus
 	demand_model.mod_r = policies.factor("demand_r") * lerpf(0.6, 1.25, clampf(civics.rating / 100.0, 0.0, 1.0)) * 1.08
 	demand_model.mod_c = policies.factor("demand_c") + services.sum_bonus("demand_c")

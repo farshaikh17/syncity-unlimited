@@ -36,6 +36,8 @@ var jobs_by_kind: Dictionary = {} # kind -> jobs
 var demand_by_kind: Dictionary = {} # kind -> wished-for extra jobs, below zero when there are too many
 ## "homes" (people), "shops", "offices", "industry" (jobs) -> the most the city can hold now. Missing means no limit.
 var limits: Dictionary = {}
+## Work drawn in by what the city is known for: kind -> factor.
+var pull: Dictionary = {}
 var held_back: Array[String] = [] # keys of `limits` that stop growth right now
 ## Kinds that have a tax of their own; the others pay the tax of their wealth level.
 var kind_tax: Dictionary = {"offices": 9.0, "farming": 9.0}
@@ -138,15 +140,19 @@ func _add_kind_jobs(kind: String, amount: int) -> void:
 	jobs_by_kind[kind] = int(jobs_by_kind.get(kind, 0)) + amount
 
 
+func _pull_of(kind: String) -> float:
+	return float(pull.get(kind, 1.0))
+
+
 ## How the wished-for jobs are divided. Farms suit a small, simple town; offices and high-tech follow schools and size.
 func _kind_shares() -> Dictionary:
 	var smart: float = clampf(education / 100.0, 0.0, 1.0)
 	var size_f: float = clampf(float(pop_total) / 4000.0, 0.0, 1.0)
-	var offices: float = clampf((float(pop_total) - 150.0) / 1500.0, 0.0, 0.5) * (0.5 + smart * 0.7)
-	var farming: float = lerpf(0.30, 0.05, size_f)
-	var heavy: float = lerpf(0.34, 0.10, smart)
-	var high_tech: float = clampf((education - 35.0) / 65.0, 0.0, 1.0) * lerpf(0.3, 0.6, size_f)
-	var making: float = 0.40
+	var offices: float = minf(0.65, clampf((float(pop_total) - 150.0) / 1500.0, 0.0, 0.5) * (0.5 + smart * 0.7) * _pull_of("offices"))
+	var farming: float = lerpf(0.30, 0.05, size_f) * _pull_of("farming")
+	var heavy: float = lerpf(0.34, 0.10, smart) * _pull_of("heavy")
+	var high_tech: float = clampf((education - 35.0) / 65.0, 0.0, 1.0) * lerpf(0.3, 0.6, size_f) * _pull_of("high_tech")
+	var making: float = 0.40 * _pull_of("manufacturing")
 	var sum_i: float = farming + heavy + high_tech + making
 	return {"shops": 1.0 - offices, "offices": offices, "farming": farming / sum_i, "heavy": heavy / sum_i, "manufacturing": making / sum_i, "high_tech": high_tech / sum_i}
 

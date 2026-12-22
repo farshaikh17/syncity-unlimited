@@ -67,6 +67,10 @@ func _draw() -> void:
 				var a: float = -PI * 0.5 + float(i) * PI / 5.0
 				star.append(Vector2(12, 12.6) + Vector2(cos(a), sin(a)) * (10.5 if i % 2 == 0 else 4.6))
 			draw_colored_polygon(star, tint)
+		"special":
+			_fill([12, 2, 20, 9, 12, 22, 4, 9])
+			draw_polyline(PackedVector2Array([Vector2(4, 9), Vector2(20, 9)]), Color(0.1, 0.14, 0.18), 1.4)
+			draw_polyline(PackedVector2Array([Vector2(9, 9), Vector2(12, 21), Vector2(15, 9)]), Color(0.1, 0.14, 0.18), 1.2)
 		"bulldoze":
 			_fill([8, 5, 14, 5, 15, 11, 8, 11])
 			_fill([4, 11, 17, 11, 17, 15, 4, 15])

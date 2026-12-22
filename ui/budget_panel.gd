@@ -9,7 +9,7 @@ const CATEGORIES: Array[Dictionary] = [
 	{"cat": Zones.Category.INDUSTRIAL, "label": "Industry", "color": UiTheme.INDUSTRIAL},
 ]
 const WEALTH: Array[String] = ["Low wealth", "Middle wealth", "High wealth"]
-const TABS: Array[String] = ["Money", "Departments", "Loans", "Rules", "Neighbours"]
+const TABS: Array[String] = ["Money", "Departments", "Loans", "Rules", "Neighbours", "Specialities"]
 const DEPARTMENT_LABELS: Dictionary = {
 	"roads": "Roads", "power": "Power", "water": "Water", "police": "Police", "fire": "Fire brigade",
 	"health": "Health", "education": "Schools", "park": "Parks", "garbage": "Rubbish collection",
@@ -30,6 +30,7 @@ var _loan_box: VBoxContainer
 var _rules_box: VBoxContainer
 var _deals_box: VBoxContainer
 var _rules_summary: Label
+var _specialities: SpecialityPage
 
 
 func setup(p_world: SimWorld) -> void:
@@ -69,6 +70,8 @@ func refresh() -> void:
 	_set_amount("City rules", -b.last_policy_cost)
 	_set_amount("Loan repayments", -b.last_loan_cost)
 	_set_amount("Deals with neighbours", b.last_deal_net)
+	_set_amount("Buses, trams and trains", b.last_transit_income)
+	_set_amount("Specialities", b.last_special_income)
 	_set_amount("Result last month", b.last_net)
 	for i: int in range(3):
 		_tax_income_labels[i].text = "brings in " + UiTheme.money(b.last_tax_by_cat[i]) + " a month"
@@ -83,6 +86,7 @@ func refresh() -> void:
 	_refresh_loans()
 	_refresh_rules()
 	_refresh_deals()
+	_specialities.refresh(_sim_world)
 
 
 func _set_amount(row: String, amount: int) -> void:
@@ -281,11 +285,14 @@ func _build_ui() -> void:
 	_rules_box = VBoxContainer.new()
 	_pages[3].add_child(_rules_box)
 	_deals_box = _pages[4]
+	_specialities = SpecialityPage.new()
+	_specialities.add_theme_constant_override("separation", 6)
+	_pages[5].add_child(_specialities)
 	_select_tab(0)
 
 
 func _build_money(page: VBoxContainer) -> void:
-	for row_name: String in ["Taxes", "Running costs of departments", "City rules", "Loan repayments", "Deals with neighbours", "Result last month"]:
+	for row_name: String in ["Taxes", "Running costs of departments", "City rules", "Loan repayments", "Deals with neighbours", "Buses, trams and trains", "Specialities", "Result last month"]:
 		var row: HBoxContainer = HBoxContainer.new()
 		var lbl: Label = UiTheme.label(row_name, 15)
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL

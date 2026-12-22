@@ -14,6 +14,7 @@ const CATEGORIES: Array[Dictionary] = [
 	{"id": "schools", "label": "Schools", "tip": "Educated people earn more and work in cleaner factories (9)", "color": Color(0.80, 0.66, 1.0)},
 	{"id": "parks", "label": "Parks", "tip": "Green places make people happy and land valuable (0)", "color": Color(0.55, 0.88, 0.50)},
 	{"id": "rewards", "label": "Rewards", "tip": "Special buildings that you earn", "color": Color(1.0, 0.82, 0.40)},
+	{"id": "special", "label": "Special", "tip": "Make the city known for tourism, food, technology or trade", "color": Color(0.45, 0.88, 0.80)},
 	{"id": "bulldoze", "label": "Bulldoze", "tip": "Drag over anything to remove it (X)", "color": Color(1.0, 0.66, 0.30)},
 	{"id": "transit", "label": "Transit", "tip": "Buses, trams, metro, trains and ferries (T)", "color": Color(0.95, 0.75, 0.30)},
 ]
@@ -82,6 +83,7 @@ const ITEMS: Dictionary = {
 		{"label": "Library", "service": "library", "text": "Learning for everyone nearby."},
 		{"label": "High School", "service": "high_school", "text": "Prepares for better jobs."},
 		{"label": "College", "service": "college", "text": "Brings rich and clean business."},
+		{"label": "University", "service": "university", "text": "Students, and offices that follow them."},
 	],
 	"parks": [
 		{"label": "Park", "service": "park", "text": "Makes the area nicer."},
@@ -90,12 +92,23 @@ const ITEMS: Dictionary = {
 		{"label": "Large Park", "service": "large_park", "text": "A lake, trees and quiet paths."},
 	],
 	"rewards": [
+		{"label": "City Statue", "service": "statue", "text": "A first sight for visitors."},
 		{"label": "Mayor's House", "service": "mayor_house", "text": "A gift for a popular mayor."},
 		{"label": "Clock Tower", "service": "clock_tower", "text": "The pride of the old town."},
 		{"label": "City Hall", "service": "city_hall", "text": "The heart of a real city."},
 		{"label": "Museum", "service": "museum", "text": "Teaches the whole city."},
 		{"label": "Stadium", "service": "stadium", "text": "Brings visitors to your shops."},
 		{"label": "Observation Tower", "service": "observation_tower", "text": "Seen from everywhere."},
+		{"label": "Opera House", "service": "opera_house", "text": "White sails and famous evenings."},
+	],
+	"special": [
+		{"label": "Visitor Centre", "service": "visitor_centre", "text": "Tourism: helps people find your sights."},
+		{"label": "Theme Park", "service": "theme_park", "text": "Tourism: brings crowds of visitors."},
+		{"label": "Farmers' Market", "service": "farmers_market", "text": "Food: sells crops to the city."},
+		{"label": "Food Factory", "service": "food_plant", "text": "Food: packs what the farms grow."},
+		{"label": "Research Institute", "service": "research_institute", "text": "High tech: new ideas. Needs schools."},
+		{"label": "Electronics Factory", "service": "chip_factory", "text": "High tech: turns ideas into machines."},
+		{"label": "Trade Depot", "service": "trade_depot", "text": "Trade: ships goods to neighbours."},
 	],
 }
 
@@ -262,7 +275,7 @@ func _fill_tray(items: Array) -> void:
 		var btn: Button = Button.new()
 		btn.toggle_mode = true
 		btn.focus_mode = Control.FOCUS_NONE
-		btn.custom_minimum_size = Vector2(212, 82)
+		btn.custom_minimum_size = Vector2(212, 94)
 		var lock_text: String = _lock_reason(item)
 		btn.disabled = not lock_text.is_empty()
 		var box: VBoxContainer = _fill_box(btn, 9)

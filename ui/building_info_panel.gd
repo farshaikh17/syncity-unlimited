@@ -130,10 +130,18 @@ func _public_text(def: Dictionary, building: Dictionary) -> String:
 func _show(tile: Vector2i, title: String) -> void:
 	_selected_tile = tile
 	_panel.visible = true
-	_panel.reset_size.call_deferred()
+	_shrink_later()
 	_body_label.visible = false
 	_extensions.visible = false
 	_title_label.text = title
+
+
+## Old rows leave at the end of the frame, so the panel can only shrink to its new contents after that.
+func _shrink_later() -> void:
+	if not is_inside_tree():
+		return
+	await get_tree().process_frame
+	_panel.size = Vector2.ZERO
 
 
 func _hide() -> void:
