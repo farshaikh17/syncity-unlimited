@@ -269,6 +269,43 @@ func supply_by_side(plot_id: int) -> Dictionary:
 	return out
 
 
+## How much of each good the plots around this one can take in a month: kind -> units. A plot that is rich in a thing needs less of it.
+## Empty when no plot has people (the old flat limit then stays).
+const MARKET_NEED: Dictionary = {"coal": 0.020, "oil": 0.020, "ore": 0.015, "farmland": 0.030, "gas": 0.020}
+func market_capacity(plot_id: int) -> Dictionary:
+	var out: Dictionary = {}
+	var any: bool = false
+	for k: String in MARKET_NEED.keys():
+		out[k] = 0
+	for nb: Dictionary in neighbours_of(plot_id):
+		var id: int = int(nb["id"])
+		var people: int = int(town_numbers(id).get("people", 0))
+		if people <= 0:
+			continue
+		any = true
+		var rich: Dictionary = plot_richness(id)
+		for k: String in MARKET_NEED.keys():
+			var have: int = int(rich.get(k, 0))
+			var need: float = float(people) * float(MARKET_NEED[k]) * (0.5 if have >= 2 else 1.0)
+			out[k] = int(out[k]) + roundi(need)
+	return out if any else {}
+
+
+## Dirty air that drifts in from the plots around: a big town next door adds some, a city of the player's own adds a share of
+## its own air. Added to this city's average air; never more than 3 points.
+func air_drift(plot_id: int) -> float:
+	var total: float = 0.0
+	for nb: Dictionary in neighbours_of(plot_id):
+		var id: int = int(nb["id"])
+		var n: Dictionary = town_numbers(id)
+		var people: float = float(n.get("people", 0))
+		if str(plots[id]["status"]) == "player" and n.has("air"):
+			total += 0.3 * float(n["air"]) + people / 50000.0
+		else:
+			total += people / 25000.0
+	return minf(total, 3.0)
+
+
 func player_cities() -> int:
 	var n: int = 0
 	for p: Dictionary in plots:
