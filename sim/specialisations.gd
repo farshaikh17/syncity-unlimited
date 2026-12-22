@@ -17,6 +17,7 @@ var incomes: Dictionary = {}
 var chain: Dictionary = {}
 ## The one track the city pays to promote, or empty.
 var promoted: String = ""
+var last_shoppers: int = 0 # shop jobs the neighbours' shoppers ask for, set by the world
 var last_income: int = 0
 var last_promote_cost: int = 0
 
@@ -120,6 +121,11 @@ func step_month(world: SimWorld) -> int:
 	last_promote_cost = promote_cost(world.demand_model.pop_total) if not promoted.is_empty() else 0
 	last_income = roundi(total)
 	return last_income - last_promote_cost
+
+
+## Shop and hotel jobs the visitors of last month ask for: they sleep, eat and shop in the city.
+func tourist_commerce() -> float:
+	return float(amounts.get("tourism", 0.0)) * float(cfg().get("commerce_per_visitor", 0.3))
 
 
 func _boost(id: String) -> float:
