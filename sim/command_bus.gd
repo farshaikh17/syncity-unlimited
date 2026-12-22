@@ -86,8 +86,8 @@ func set_deal(kind: String, count: int) -> bool:
 	return dispatch(CommandType.SET_DEAL, {"kind": kind, "count": count})
 
 
-func place_shaped_road(start: Vector2i, end: Vector2i, road_type: String, shape: String, one_way: bool = false, level: String = "ground", via: Vector2i = Vector2i(-1, -1)) -> bool:
-	return dispatch(CommandType.PLACE_ROAD, {"start": start, "end": end, "road_type": road_type, "shape": shape, "one_way": one_way, "level": level, "via": via})
+func place_shaped_road(start: Vector2i, end: Vector2i, road_type: String, shape: String, one_way: bool = false, level: String = "ground", via: Vector2i = Vector2i(-1, -1), upgrade: bool = false) -> bool:
+	return dispatch(CommandType.PLACE_ROAD, {"start": start, "end": end, "road_type": road_type, "shape": shape, "one_way": one_way, "level": level, "via": via, "upgrade": upgrade})
 
 
 func place_roundabout(center: Vector2i, radius: int = 3, road_type: String = "road") -> bool:

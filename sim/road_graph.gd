@@ -276,6 +276,7 @@ func place_tiles(line: Array[Vector2i], road_type: String, terrain: TerrainMap =
 		var t: Vector2i = line[i]
 		var tile_level: int = _level_of_index(level, i, line.size())
 		var touched: bool = false
+		var retyped: bool = road_tiles.has(t) and str(road_tiles[t]) != road_type
 		if tile_level == LEVEL_BRIDGE and road_tiles.has(t) and get_level(t) == LEVEL_GROUND and i > 0 and i < line.size() - 1:
 			# The deck passes over this road: the road stays as it is and the tile only remembers the deck.
 			extras.span[t] = DIRS.find(line[i + 1] - t)
@@ -296,7 +297,8 @@ func place_tiles(line: Array[Vector2i], road_type: String, terrain: TerrainMap =
 			if d >= 0 and int(extras.one_way.get(t, -1)) != d:
 				extras.one_way[t] = d
 				touched = true
-		elif extras.one_way.has(t) and bool(opts.get("two_way", true)):
+		elif extras.one_way.has(t) and bool(opts.get("two_way", true)) and not (retyped and bool(opts.get("upgrade", false))):
+			# Drawing a plain road over a one-way road of the same type makes it two-way again. With the upgrade option (hold Shift) a different type is an upgrade or downgrade and the direction stays.
 			extras.one_way.erase(t)
 			touched = true
 		if ring:
@@ -436,6 +438,44 @@ func _set_junction(edge: Dictionary) -> void:
 	edge["jf_cap"] = a.y
 	edge["jt_base"] = b.x
 	edge["jt_cap"] = b.y
+
+
+## The closest road end or junction to a tile within `radius` tiles, or (-1, -1). Used to snap new roads onto existing ones.
+func nearest_node(tile: Vector2i, radius: int) -> Vector2i:
+	var best: Vector2i = Vector2i(-1, -1)
+	var best_d: int = 1 << 30
+	for dy: int in range(-radius, radius + 1):
+		for dx: int in range(-radius, radius + 1):
+			var t: Vector2i = tile + Vector2i(dx, dy)
+			if not nodes.has(t):
+				continue
+			var d: int = dx * dx + dy * dy
+			if d < best_d:
+				best_d = d
+				best = t
+	return best
+
+
+## For a dead end: the direction a road continuing from it would run (a unit step, away from the road). (0, 0) for anything else.
+func end_direction(node: Vector2i) -> Vector2i:
+	var adj: Array = adjacency.get(node, []) as Array
+	if adj.size() != 1:
+		return Vector2i.ZERO
+	var e: Dictionary = edges[int(adj[0])]
+	var tl: Array = e["tiles"] as Array
+	if tl.size() < 2:
+		return Vector2i.ZERO
+	var a: Vector2i
+	var b: Vector2i
+	if tl[0] == node:
+		a = tl[0]
+		b = tl[1]
+	elif tl[tl.size() - 1] == node:
+		a = tl[tl.size() - 1]
+		b = tl[tl.size() - 2]
+	else:
+		return Vector2i.ZERO
+	return Vector2i(signi(a.x - b.x), signi(a.y - b.y))
 
 
 ## The control a junction really has: the player's choice, a roundabout, or automatic (lights where a bigger road meets, else stop signs).

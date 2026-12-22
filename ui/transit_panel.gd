@@ -46,7 +46,7 @@ func _build_ui() -> void:
 	_panel.theme = UiTheme.get_theme()
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_panel.offset_top = 64.0
+	_panel.offset_top = 146.0
 	_panel.offset_right = -12.0
 	_panel.custom_minimum_size = Vector2(430, 0)
 	add_child(_panel)
@@ -71,12 +71,28 @@ func _build_ui() -> void:
 	scroll.add_child(_list)
 
 
+## While a city has fewer lines than this, the panel explains why few people ride.
+const FEW_LINES: int = 3
+
+
+## Riders need a stop near their home and a stop near their job on the same line, so a town needs several lines before transit competes with cars.
+static func coverage_tip(line_count: int) -> String:
+	if line_count <= 0:
+		return "Tip: build several lines. People ride only when a stop near home and a stop near work are on the same line."
+	return "Tip: %d line%s so far. Few people ride until stops sit near both their home and their job on the same line. In a test town, one bus line reached about a third of trips and four reached nearly all. Add lines that cross the busy streets." % [line_count, "" if line_count == 1 else "s"]
+
+
 func _rebuild() -> void:
 	if _world == null or _list == null:
 		return
 	_built_revision = _world.transit.revision()
 	for child: Node in _list.get_children():
 		child.queue_free()
+	if _world.transit.lines.size() < FEW_LINES:
+		var tip: Label = UiTheme.label(coverage_tip(_world.transit.lines.size()), 13, UiTheme.MUTED)
+		tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tip.custom_minimum_size = Vector2(390, 0)
+		_list.add_child(tip)
 	if _world.transit.lines.is_empty():
 		var hint: Label = UiTheme.label("No lines yet. Pick Bus, Tram, Metro, Train or Ferry in the Transit menu, click each stop on the map, then press Enter.", 13, UiTheme.MUTED)
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

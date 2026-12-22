@@ -60,7 +60,7 @@ static func _visitors(assert_fn: Callable) -> void:
 	var sights_before: float = world.services.sum_bonus("attraction")
 	assert_fn.call(world.command_bus.place_service(Vector2i(10, 12), "sun_pyramid"), "Wonders: the Sun Pyramid can be built")
 	world._update_demand_mods()
-	assert_fn.call(world.services.sum_bonus("attraction") - sights_before >= 40.0, "Wonders: the pyramid is a very strong sight")
+	assert_fn.call(world.services.sum_bonus("attraction") - sights_before >= 150.0, "Wonders: the pyramid is a very strong sight")
 	assert_fn.call(float(world.demand_model.limits["shops"]) > shops_before and world.services.sum_bonus("demand_c") > 0.05, "Wonders: it makes room for shops and hotels and a wish for them")
 
 

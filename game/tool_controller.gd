@@ -151,11 +151,36 @@ func _on_mode_changed(_mode: ToolState.Mode) -> void:
 	_refresh_highlight()
 
 
+const SNAP_RADIUS: int = 1
+## True while the hovered tile was pulled onto an existing road end or junction (hold Alt to turn snapping off).
+var snapped_to_road: bool = false
+## True while a bend's turning point is held on the line of the road end it starts from.
+var inline_with_road: bool = false
+
+
 func _update_hover_from_screen(screen_pos: Vector2) -> void:
 	var cam: Camera3D = camera_rig.camera
 	var origin: Vector3 = cam.project_ray_origin(screen_pos)
 	var dir: Vector3 = cam.project_ray_normal(screen_pos)
 	var tile: Vector2i = TilePicking.ray_to_tile(origin, dir, sim_world.terrain)
+	snapped_to_road = false
+	var free_hand: bool = Input.is_key_pressed(KEY_ALT)
+	# A tile that is already road is left alone, and a drag never snaps back to where it began, so short side streets stay possible.
+	if tool_state.mode == ToolState.Mode.ROAD and tile.x >= 0 and not free_hand and not sim_world.road_graph.has_road(tile):
+		var n: Vector2i = sim_world.road_graph.nearest_node(tile, SNAP_RADIUS)
+		if n.x >= 0 and not (tool_state.is_dragging and n == tool_state.drag_start):
+			tile = n
+			snapped_to_road = true
+	# Leaving a road end: a bend's turning point is kept on the line of that end, so the new road continues it.
+	if tool_state.mode == ToolState.Mode.ROAD and tool_state.road_shape == RoadShapes.Shape.BEND and tool_state.is_dragging and tool_state.bend_stage == 1 and tile.x >= 0 and not free_hand:
+		var d: Vector2i = sim_world.road_graph.end_direction(tool_state.drag_start)
+		if d != Vector2i.ZERO:
+			var rel: Vector2i = tile - tool_state.drag_start
+			var k: int = maxi(2, rel.x * d.x + rel.y * d.y)
+			tile = tool_state.drag_start + d * k
+			inline_with_road = true
+	else:
+		inline_with_road = false
 	if tile != tool_state.hovered_tile:
 		tool_state.update_hover(tile)
 		_refresh_highlight()
@@ -194,7 +219,7 @@ func _commit_drag() -> void:
 	elif tool_state.mode == ToolState.Mode.BULLDOZE:
 		ok = sim_world.command_bus.bulldoze(TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], bounds))
 	elif tool_state.mode == ToolState.Mode.ROAD:
-		ok = sim_world.command_bus.place_shaped_road(start, tiles[tiles.size() - 1], tool_state.road_type, RoadShapes.SHAPE_NAMES[tool_state.road_shape], tool_state.one_way, tool_state.road_level, via)
+		ok = sim_world.command_bus.place_shaped_road(start, tiles[tiles.size() - 1], tool_state.road_type, RoadShapes.SHAPE_NAMES[tool_state.road_shape], tool_state.one_way, tool_state.road_level, via, Input.is_key_pressed(KEY_SHIFT))
 	elif _is_line_tool():
 		for t: Vector2i in tiles:
 			ok = sim_world.command_bus.place_service(t, tool_state.service_id) or ok
@@ -315,7 +340,7 @@ func _describe_preview(tiles: Array[Vector2i]) -> String:
 		ToolState.Mode.ROAD:
 			if tool_state.road_shape == RoadShapes.Shape.BEND and tool_state.is_dragging and tool_state.bend_stage == 1:
 				return "Click where the road should bend"
-			return _describe_road(tiles) + ("  ·  click the end" if tool_state.road_shape == RoadShapes.Shape.BEND and tool_state.bend_stage == 2 else "")
+			return ("Joins the road  ·  " if snapped_to_road else "") + _describe_road(tiles) + ("  ·  click the end" if tool_state.road_shape == RoadShapes.Shape.BEND and tool_state.bend_stage == 2 else "")
 		ToolState.Mode.ROUNDABOUT:
 			return _describe_roundabout(tiles)
 		ToolState.Mode.RAMP:

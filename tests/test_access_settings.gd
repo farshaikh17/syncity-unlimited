@@ -18,4 +18,6 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(UiTheme.GOOD == UiTheme.SAFE_GOOD and UiTheme.BAD == UiTheme.SAFE_BAD and UiTheme.GOOD.b > UiTheme.GOOD.r, "Access: good is blue and bad is orange")
 	UiTheme.set_colour_blind(false)
 	assert_fn.call(UiTheme.GOOD == UiTheme.DEFAULT_GOOD and UiTheme.BAD == UiTheme.DEFAULT_BAD, "Access: switching off brings green and red back")
+	assert_fn.call(GameSettings.max_ui_scale(Vector2(1366, 768)) == 100 and GameSettings.max_ui_scale(Vector2(1280, 720)) == 100, "Access: a laptop screen keeps the normal size")
+	assert_fn.call(GameSettings.max_ui_scale(Vector2(1600, 900)) == 125 and GameSettings.max_ui_scale(Vector2(1920, 1080)) == 150 and GameSettings.max_ui_scale(Vector2(3840, 400)) == 100, "Access: bigger screens allow bigger sizes, a short one does not")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

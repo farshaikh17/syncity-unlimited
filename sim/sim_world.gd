@@ -608,6 +608,8 @@ func _handle_place_service(payload: Dictionary) -> bool:
 		funds -= cost + deposits.take_materials(self, services.get_def(service_id))
 		_clear_lots_under(tile, services.get_def(service_id))
 		services.add_coverage_of(services.get_next_id() - 1, self)
+		if float(services.get_def(service_id).get("landmark_jobs", 0.0)) > 0.0:
+			traffic.dirty = true # its jobs open for commuters
 		services_changed.emit()
 		return true
 	return false
@@ -713,6 +715,8 @@ func _handle_bulldoze(payload: Dictionary) -> bool:
 	if zoned_ok or removed_util or not removed_roads.is_empty():
 		utilities.recompute(self)
 		utilities_changed.emit()
+	if removed_srv:
+		traffic.dirty = true
 	if removed_srv or not removed_roads.is_empty():
 		services.refresh_soon(self)
 		services_changed.emit()
