@@ -10,13 +10,30 @@ var defs: Dictionary = {}
 var service_buildings: Dictionary = {} # int sid -> Dictionary
 var tile_to_service: PackedInt32Array = PackedInt32Array()
 var _next_sid: int = 1
+var _visited_stamp: PackedInt32Array = PackedInt32Array()
+var _dist_arr: PackedInt32Array = PackedInt32Array()
+var _stamp_id: int = 0
+var _bfs_queue: PackedInt32Array = PackedInt32Array()
+var _seen_bid_stamp: PackedInt32Array = PackedInt32Array()
+var _seen_lid_stamp: PackedInt32Array = PackedInt32Array()
+var dirty: bool = true
+var _last_road_count: int = -1
+var _last_bld_count: int = -1
+var _last_lot_count: int = -1
+var _last_srv_count: int = -1
 
 
 func _init(p_width: int = 256, p_height: int = 256, path: String = DEFAULT_PATH) -> void:
 	width = maxi(1, p_width)
 	height = maxi(1, p_height)
-	tile_to_service.resize(width * height)
+	var total: int = width * height
+	tile_to_service.resize(total)
 	tile_to_service.fill(-1)
+	_visited_stamp.resize(total)
+	_visited_stamp.fill(0)
+	_dist_arr.resize(total)
+	_dist_arr.fill(-1)
+	_bfs_queue.resize(total)
 	_load_defs(path)
 
 
@@ -75,6 +92,7 @@ func place_service(tile: Vector2i, def_id: String, world: SimWorld) -> int:
 			tile_to_service[y * width + x] = sid
 			if int(world.zone_layer.get_value(x, y)) != Zones.Type.NONE:
 				world.zone_layer.set_value(x, y, float(Zones.Type.NONE))
+	dirty = true
 	return cost
 
 
@@ -89,6 +107,8 @@ func remove_rect(rect: Rect2i) -> bool:
 			if sid >= 0:
 				_erase_service(sid)
 				changed = true
+	if changed:
+		dirty = true
 	return changed
 
 
@@ -107,7 +127,23 @@ func set_next_id(val: int) -> void:
 	_next_sid = val
 
 
+func recompute_if_dirty(world: SimWorld) -> bool:
+	if not dirty \
+			and _last_road_count == world.road_graph.road_tiles.size() \
+			and _last_bld_count == world.buildings.size() \
+			and _last_lot_count == world.lot_subdivider.lots.size() \
+			and _last_srv_count == service_buildings.size():
+		return false
+	recompute(world)
+	return true
+
+
 func recompute(world: SimWorld) -> void:
+	dirty = false
+	_last_road_count = world.road_graph.road_tiles.size()
+	_last_bld_count = world.buildings.size()
+	_last_lot_count = world.lot_subdivider.lots.size()
+	_last_srv_count = service_buildings.size()
 	world.coverage_police_layer.fill(0.0)
 	world.coverage_fire_layer.fill(0.0)
 	world.coverage_health_layer.fill(0.0)
@@ -156,93 +192,251 @@ func _apply_road_service(s: Dictionary, world: SimWorld, out_layer: GridLayer) -
 	var radius: int = maxi(1, int(s["radius_tiles"]))
 	var cap: int = maxi(1, int(s["capacity"]))
 
-	var dist_map: Dictionary = {} # Vector2i road_tile -> int distance
-	var queue: Array[Vector2i] = []
-	for y: int in range(origin.y - 1, origin.y + sz.y + 1):
-		for x: int in range(origin.x - 1, origin.x + sz.x + 1):
-			var pt: Vector2i = Vector2i(x, y)
-			if world.road_graph.has_road(pt) and not dist_map.has(pt):
-				dist_map[pt] = 0
-				queue.append(pt)
+	_stamp_id += 1
+	var stamp: int = _stamp_id
+	var road_b: PackedByteArray = world.road_graph.tile_layer.raw_bytes()
+	var queue: PackedInt32Array = _bfs_queue
+	var tail: int = 0
+	var y_end: int = mini(height, origin.y + sz.y + 1)
+	var x_end: int = mini(width, origin.x + sz.x + 1)
+	for y: int in range(maxi(0, origin.y - 1), y_end):
+		var row_off: int = y * width
+		for x: int in range(maxi(0, origin.x - 1), x_end):
+			var idx: int = row_off + x
+			if road_b[idx] != 0 and _visited_stamp[idx] != stamp:
+				_visited_stamp[idx] = stamp
+				_dist_arr[idx] = 0
+				queue[tail] = idx
+				tail += 1
 
 	var head: int = 0
-	while head < queue.size():
-		var cur: Vector2i = queue[head]
+	var w_max: int = width - 1
+	var h_max: int = height - 1
+	while head < tail:
+		var idx: int = queue[head]
 		head += 1
-		var d: int = int(dist_map[cur])
+		var d: int = _dist_arr[idx]
 		if d >= radius:
 			continue
-		for dir: Vector2i in RoadGraph.DIRS:
-			var nxt: Vector2i = cur + dir
-			if world.road_graph.has_road(nxt) and not dist_map.has(nxt):
-				dist_map[nxt] = d + 1
-				queue.append(nxt)
+		var nd: int = d + 1
+		var cx: int = idx % width
+		var cy: int = idx / width
+		if cx < w_max:
+			var nidx: int = idx + 1
+			if _visited_stamp[nidx] != stamp and road_b[nidx] != 0:
+				_visited_stamp[nidx] = stamp
+				_dist_arr[nidx] = nd
+				queue[tail] = nidx
+				tail += 1
+		if cx > 0:
+			var nidx: int = idx - 1
+			if _visited_stamp[nidx] != stamp and road_b[nidx] != 0:
+				_visited_stamp[nidx] = stamp
+				_dist_arr[nidx] = nd
+				queue[tail] = nidx
+				tail += 1
+		if cy < h_max:
+			var nidx: int = idx + width
+			if _visited_stamp[nidx] != stamp and road_b[nidx] != 0:
+				_visited_stamp[nidx] = stamp
+				_dist_arr[nidx] = nd
+				queue[tail] = nidx
+				tail += 1
+		if cy > 0:
+			var nidx: int = idx - width
+			if _visited_stamp[nidx] != stamp and road_b[nidx] != 0:
+				_visited_stamp[nidx] = stamp
+				_dist_arr[nidx] = nd
+				queue[tail] = nidx
+				tail += 1
 
-	if dist_map.is_empty():
+	if tail == 0:
 		return
 
-	# Compute served population from buildings whose lot road_tile (or adjacent road) is covered.
+	# Compute served population and covered lots in BFS distance order (first visit = minimum distance).
 	var served_pop: int = 0
-	var covered_buildings: Array[Dictionary] = []
-	for b_v: Variant in world.buildings.values():
-		var b: Dictionary = b_v as Dictionary
-		var lid: int = int(b.get("lot_id", -1))
-		var r_tile: Vector2i = Vector2i(-1, -1)
-		if world.lot_subdivider.lots.has(lid):
-			r_tile = world.lot_subdivider.lots[lid]["road_tile"] as Vector2i
-		if not dist_map.has(r_tile):
-			r_tile = _find_building_adjacent_road(b, dist_map)
-		if dist_map.has(r_tile):
-			covered_buildings.append(b)
-			served_pop += int(b.get("residents", 0))
+	var covered_lots: Array[Dictionary] = []
+	var covered_lot_d: PackedInt32Array = PackedInt32Array()
+	var covered_direct_blds: Array[Dictionary] = []
+	var covered_direct_d: PackedInt32Array = PackedInt32Array()
+	var tile_to_lot: PackedInt32Array = world.lot_subdivider.tile_to_lot
+	var tile_to_bld: PackedInt32Array = world.tile_to_building
+	var lots_dict: Dictionary = world.lot_subdivider.lots
+	var blds_dict: Dictionary = world.buildings
+	var need_bids: int = world.get_next_building_id() + 1
+	if _seen_bid_stamp.size() < need_bids:
+		_seen_bid_stamp.resize(maxi(need_bids, _seen_bid_stamp.size() * 2 + 256))
+	var need_lids: int = lots_dict.size() + 256
+	if _seen_lid_stamp.size() < need_lids:
+		_seen_lid_stamp.resize(maxi(need_lids, _seen_lid_stamp.size() * 2 + 256))
+	for qi: int in range(tail):
+		var idx: int = queue[qi]
+		var rd: int = _dist_arr[idx]
+		var cx: int = idx % width
+		var cy: int = idx / width
+		if cx < w_max:
+			var nidx: int = idx + 1
+			var lid: int = tile_to_lot[nidx]
+			if lid >= 0:
+				if lid >= _seen_lid_stamp.size():
+					_seen_lid_stamp.resize(lid + 256)
+				if _seen_lid_stamp[lid] != stamp:
+					_seen_lid_stamp[lid] = stamp
+					var lot_entry: Dictionary = lots_dict[lid] as Dictionary
+					covered_lots.append(lot_entry)
+					covered_lot_d.append(rd)
+					var bid: int = int(lot_entry.get("building_id", -1))
+					if bid >= 0 and _seen_bid_stamp[bid] != stamp and blds_dict.has(bid):
+						_seen_bid_stamp[bid] = stamp
+						served_pop += int((blds_dict[bid] as Dictionary).get("residents", 0))
+			else:
+				var direct_bid: int = tile_to_bld[nidx]
+				if direct_bid >= 0 and _seen_bid_stamp[direct_bid] != stamp and blds_dict.has(direct_bid):
+					_seen_bid_stamp[direct_bid] = stamp
+					var db: Dictionary = blds_dict[direct_bid] as Dictionary
+					covered_direct_blds.append(db)
+					covered_direct_d.append(rd)
+					served_pop += int(db.get("residents", 0))
+		if cx > 0:
+			var nidx: int = idx - 1
+			var lid: int = tile_to_lot[nidx]
+			if lid >= 0:
+				if lid >= _seen_lid_stamp.size():
+					_seen_lid_stamp.resize(lid + 256)
+				if _seen_lid_stamp[lid] != stamp:
+					_seen_lid_stamp[lid] = stamp
+					var lot_entry: Dictionary = lots_dict[lid] as Dictionary
+					covered_lots.append(lot_entry)
+					covered_lot_d.append(rd)
+					var bid: int = int(lot_entry.get("building_id", -1))
+					if bid >= 0 and _seen_bid_stamp[bid] != stamp and blds_dict.has(bid):
+						_seen_bid_stamp[bid] = stamp
+						served_pop += int((blds_dict[bid] as Dictionary).get("residents", 0))
+			else:
+				var direct_bid: int = tile_to_bld[nidx]
+				if direct_bid >= 0 and _seen_bid_stamp[direct_bid] != stamp and blds_dict.has(direct_bid):
+					_seen_bid_stamp[direct_bid] = stamp
+					var db: Dictionary = blds_dict[direct_bid] as Dictionary
+					covered_direct_blds.append(db)
+					covered_direct_d.append(rd)
+					served_pop += int(db.get("residents", 0))
+		if cy < h_max:
+			var nidx: int = idx + width
+			var lid: int = tile_to_lot[nidx]
+			if lid >= 0:
+				if lid >= _seen_lid_stamp.size():
+					_seen_lid_stamp.resize(lid + 256)
+				if _seen_lid_stamp[lid] != stamp:
+					_seen_lid_stamp[lid] = stamp
+					var lot_entry: Dictionary = lots_dict[lid] as Dictionary
+					covered_lots.append(lot_entry)
+					covered_lot_d.append(rd)
+					var bid: int = int(lot_entry.get("building_id", -1))
+					if bid >= 0 and _seen_bid_stamp[bid] != stamp and blds_dict.has(bid):
+						_seen_bid_stamp[bid] = stamp
+						served_pop += int((blds_dict[bid] as Dictionary).get("residents", 0))
+			else:
+				var direct_bid: int = tile_to_bld[nidx]
+				if direct_bid >= 0 and _seen_bid_stamp[direct_bid] != stamp and blds_dict.has(direct_bid):
+					_seen_bid_stamp[direct_bid] = stamp
+					var db: Dictionary = blds_dict[direct_bid] as Dictionary
+					covered_direct_blds.append(db)
+					covered_direct_d.append(rd)
+					served_pop += int(db.get("residents", 0))
+		if cy > 0:
+			var nidx: int = idx - width
+			var lid: int = tile_to_lot[nidx]
+			if lid >= 0:
+				if lid >= _seen_lid_stamp.size():
+					_seen_lid_stamp.resize(lid + 256)
+				if _seen_lid_stamp[lid] != stamp:
+					_seen_lid_stamp[lid] = stamp
+					var lot_entry: Dictionary = lots_dict[lid] as Dictionary
+					covered_lots.append(lot_entry)
+					covered_lot_d.append(rd)
+					var bid: int = int(lot_entry.get("building_id", -1))
+					if bid >= 0 and _seen_bid_stamp[bid] != stamp and blds_dict.has(bid):
+						_seen_bid_stamp[bid] = stamp
+						served_pop += int((blds_dict[bid] as Dictionary).get("residents", 0))
+			else:
+				var direct_bid: int = tile_to_bld[nidx]
+				if direct_bid >= 0 and _seen_bid_stamp[direct_bid] != stamp and blds_dict.has(direct_bid):
+					_seen_bid_stamp[direct_bid] = stamp
+					var db: Dictionary = blds_dict[direct_bid] as Dictionary
+					covered_direct_blds.append(db)
+					covered_direct_d.append(rd)
+					served_pop += int(db.get("residents", 0))
 
 	var cap_scale: float = minf(1.0, float(cap) / float(served_pop)) if served_pop > cap else 1.0
 	var out: PackedFloat32Array = out_layer.raw_floats()
+	var cov_scale: float = 255.0 * cap_scale
+	var rad_div: float = float(radius + 1)
+	var cov_lut: PackedFloat32Array = PackedFloat32Array()
+	cov_lut.resize(radius + 1)
+	for di: int in range(radius + 1):
+		cov_lut[di] = maxf(0.0, (1.0 - float(di) / rad_div) * cov_scale)
 
-	for rt_v: Variant in dist_map.keys():
-		var rt: Vector2i = rt_v as Vector2i
-		var d: int = int(dist_map[rt])
-		var cov: float = maxf(0.0, 255.0 * (1.0 - float(d) / float(radius + 1)) * cap_scale)
-		_paint_cov(out, rt.x, rt.y, cov)
-		for dir: Vector2i in RoadGraph.DIRS:
-			var adj: Vector2i = rt + dir
-			if adj.x >= 0 and adj.x < width and adj.y >= 0 and adj.y < height and not world.road_graph.has_road(adj):
-				_paint_cov(out, adj.x, adj.y, cov)
+	for qi: int in range(tail):
+		var idx: int = queue[qi]
+		var cov: float = cov_lut[_dist_arr[idx]]
+		if cov > out[idx]:
+			out[idx] = cov
+		var cx: int = idx % width
+		var cy: int = idx / width
+		if cx < w_max:
+			var nidx: int = idx + 1
+			if road_b[nidx] == 0 and cov > out[nidx]: out[nidx] = cov
+		if cx > 0:
+			var nidx: int = idx - 1
+			if road_b[nidx] == 0 and cov > out[nidx]: out[nidx] = cov
+		if cy < h_max:
+			var nidx: int = idx + width
+			if road_b[nidx] == 0 and cov > out[nidx]: out[nidx] = cov
+		if cy > 0:
+			var nidx: int = idx - width
+			if road_b[nidx] == 0 and cov > out[nidx]: out[nidx] = cov
 
-	for lot_v: Variant in world.lot_subdivider.lots.values():
-		var lot: Dictionary = lot_v as Dictionary
-		var r_tile: Vector2i = lot["road_tile"] as Vector2i
-		if not dist_map.has(r_tile):
-			continue
-		var d: int = int(dist_map[r_tile])
-		var cov: float = maxf(0.0, 255.0 * (1.0 - float(d) / float(radius + 1)) * cap_scale)
+	for li: int in range(covered_lots.size()):
+		var lot: Dictionary = covered_lots[li]
+		var cov: float = cov_lut[covered_lot_d[li]]
 		var l_orig: Vector2i = lot["origin"] as Vector2i
 		var l_sz: Vector2i = lot["size"] as Vector2i
 		for y: int in range(l_orig.y, l_orig.y + l_sz.y):
+			var r_off: int = y * width
 			for x: int in range(l_orig.x, l_orig.x + l_sz.x):
-				_paint_cov(out, x, y, cov)
+				var pidx: int = r_off + x
+				if cov > out[pidx]:
+					out[pidx] = cov
 
-	for b: Dictionary in covered_buildings:
-		var r_tile: Vector2i = _find_building_adjacent_road(b, dist_map)
-		if dist_map.has(r_tile):
-			var d: int = int(dist_map[r_tile])
-			var cov: float = maxf(0.0, 255.0 * (1.0 - float(d) / float(radius + 1)) * cap_scale)
-			var bo: Vector2i = b["origin"] as Vector2i
-			var bs: Vector2i = b["size"] as Vector2i
-			for y: int in range(bo.y, bo.y + bs.y):
-				for x: int in range(bo.x, bo.x + bs.x):
-					_paint_cov(out, x, y, cov)
+	for bi: int in range(covered_direct_blds.size()):
+		var b: Dictionary = covered_direct_blds[bi]
+		var cov: float = cov_lut[covered_direct_d[bi]]
+		var bo: Vector2i = b["origin"] as Vector2i
+		var bs: Vector2i = b["size"] as Vector2i
+		for y: int in range(bo.y, bo.y + bs.y):
+			var r_off: int = y * width
+			for x: int in range(bo.x, bo.x + bs.x):
+				var pidx: int = r_off + x
+				if cov > out[pidx]:
+					out[pidx] = cov
 
 
-func _find_building_adjacent_road(b: Dictionary, dist_map: Dictionary) -> Vector2i:
+func _find_building_adjacent_road(b: Dictionary, stamp: int) -> Vector2i:
 	var bo: Vector2i = b["origin"] as Vector2i
 	var bs: Vector2i = b["size"] as Vector2i
+	var best: Vector2i = Vector2i(-1, -1)
+	var best_d: int = 2147483647
 	for y: int in range(bo.y - 1, bo.y + bs.y + 1):
+		if y < 0 or y >= height:
+			continue
 		for x: int in range(bo.x - 1, bo.x + bs.x + 1):
-			var pt: Vector2i = Vector2i(x, y)
-			if dist_map.has(pt):
-				return pt
-	return Vector2i(-1, -1)
+			if x < 0 or x >= width:
+				continue
+			var idx: int = y * width + x
+			if _visited_stamp[idx] == stamp and _dist_arr[idx] < best_d:
+				best_d = _dist_arr[idx]
+				best = Vector2i(x, y)
+	return best
 
 
 func _paint_cov(out: PackedFloat32Array, x: int, y: int, cov: float) -> void:

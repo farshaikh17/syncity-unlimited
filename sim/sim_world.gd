@@ -19,6 +19,7 @@ var tick_count: int = 0
 var month_count: int = 0
 var ticks_per_month: int = 30
 var ticks_per_week: int = 7
+var time_slice_monthly: bool = true
 var funds: int = 0
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var tuning: Dictionary = {}
@@ -117,9 +118,12 @@ func tick(steps: int = 1) -> void:
 	for _i: int in range(maxi(0, steps)):
 		tick_count += 1
 		if tick_count % ticks_per_week == 0:
-			traffic.step(self)
-			traffic_updated.emit()
-		if tick_count % ticks_per_month == 0:
+			if traffic.step_if_dirty(self):
+				traffic_updated.emit()
+		var day_in_month: int = ((tick_count - 1) % ticks_per_month) + 1
+		if time_slice_monthly and ticks_per_month >= 7:
+			_step_monthly_sliced(day_in_month)
+		elif tick_count % ticks_per_month == 0:
 			month_count += 1
 			_step_monthly()
 			month_passed.emit(month_count, tick_count)
@@ -178,10 +182,32 @@ func get_service_upkeep() -> int:
 	return services.total_upkeep()
 
 
+func _step_monthly_sliced(day_in_month: int) -> void:
+	var offset: int = ticks_per_month - day_in_month
+	match offset:
+		6:
+			services.recompute_if_dirty(self)
+		5:
+			PollutionSystem.step_month(self)
+		4:
+			LandValueSystem.step_month(self)
+		3:
+			CrimeSystem.step_month(self)
+		2:
+			DesirabilitySystem.step_month(self)
+		1:
+			GrowthSystem.step_month(self)
+		0:
+			month_count += 1
+			budget.step_month(self)
+			milestones.evaluate(demand_model.pop_total)
+			month_passed.emit(month_count, tick_count)
+
+
 func _step_monthly() -> void:
-	traffic.step(self)
+	traffic.step_if_dirty(self)
 	traffic_updated.emit()
-	services.recompute(self)
+	services.recompute_if_dirty(self)
 	PollutionSystem.step_month(self)
 	LandValueSystem.step_month(self)
 	CrimeSystem.step_month(self)
@@ -227,6 +253,7 @@ func _handle_place_road(payload: Dictionary) -> bool:
 	services.recompute(self)
 	road_tiles_changed.emit(changed)
 	services_changed.emit()
+	traffic.dirty = true
 	return true
 
 
@@ -290,6 +317,7 @@ func _handle_bulldoze(payload: Dictionary) -> bool:
 		zones_changed.emit(rect)
 	if not removed_roads.is_empty():
 		road_tiles_changed.emit(removed_roads)
+		traffic.dirty = true
 	return zoned_ok or removed_util or removed_srv or not removed_roads.is_empty()
 
 
@@ -299,7 +327,7 @@ func spawn_building(lot_id: int, def: Dictionary, recompute_utils: bool = true) 
 	var lot: Dictionary = lot_subdivider.lots[lot_id] as Dictionary
 	var prev_bid: int = int(lot.get("building_id", -1))
 	if prev_bid >= 0:
-		remove_building(prev_bid)
+		remove_building(prev_bid, false)
 
 	var sz_arr: Array = def.get("size", [1, 1]) as Array
 	var b_size: Vector2i = Vector2i(int(sz_arr[0]), int(sz_arr[1]))
@@ -335,6 +363,8 @@ func spawn_building(lot_id: int, def: Dictionary, recompute_utils: bool = true) 
 			if x >= 0 and x < width and y >= 0 and y < height:
 				tile_to_building[y * width + x] = bid
 	building_added.emit(bid)
+	traffic.dirty = true
+	services.dirty = true
 	if recompute_utils and not utilities.utility_buildings.is_empty():
 		utilities.recompute(self)
 		utilities_changed.emit()
@@ -358,6 +388,8 @@ func remove_building(bid: int, recompute_utils: bool = true) -> void:
 			lot["building_id"] = -1
 	buildings.erase(bid)
 	building_removed.emit(bid)
+	traffic.dirty = true
+	services.dirty = true
 	if recompute_utils and not utilities.utility_buildings.is_empty():
 		utilities.recompute(self)
 		utilities_changed.emit()
@@ -422,6 +454,8 @@ func _paint_zone_rect(rect: Rect2i, zone_type: int) -> bool:
 		for x: int in range(clipped.position.x, clipped.end.x):
 			if zone_type != Zones.Type.NONE:
 				if terrain.is_water_tile(x, y) or road_graph.has_road(Vector2i(x, y)):
+					continue
+				if utilities.tile_to_utility[y * width + x] >= 0 or services.tile_to_service[y * width + x] >= 0:
 					continue
 			if int(zone_layer.get_value(x, y)) != zone_type:
 				zone_layer.set_value(x, y, float(zone_type))

@@ -1,0 +1,105 @@
+class_name TestPerformance
+extends RefCounted
+## Headless 50k-population 256x256 12-month simulation benchmark (budget: < 50 ms/tick average).
+
+
+static func run(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(42, 256, 256)
+	world.milestones.unlock_all()
+	world.funds = 10000000
+	world.terrain.heights.fill(2.0)
+	# Top river at y=2..4 supplies water pumps cleanly without segmenting the road grid.
+	for x_w: int in range(2, 250):
+		for y_w: int in range(2, 5):
+			world.terrain.set_corner_height(x_w, y_w, -4.0)
+	world.water_bonus_layer = LandValueSystem.build_water_bonus_layer(world.terrain, 40.0, 4)
+
+	# 2-tile strips (step 3) and vertical avenues (step 28) keep police reachability <= 17 steps city-wide.
+	for row_y: int in range(12, 252, 3):
+		world.road_graph.place_road_line(Vector2i(10, row_y), Vector2i(248, row_y), "avenue", world.terrain)
+	for col_x: int in range(10, 249, 28):
+		world.road_graph.place_road_line(Vector2i(col_x, 8), Vector2i(col_x, 249), "avenue", world.terrain)
+
+	# Clean wind turbines along left margin and water pumps at top river.
+	for p_idx: int in range(240):
+		var px: int = 2 + (p_idx % 5)
+		var py: int = 10 + (p_idx / 5) * 2
+		world.utilities.place_utility(Vector2i(px, py), "wind_turbine", world)
+		world.utilities.place_utility(Vector2i(px, py), "power_line", world)
+	for y_pow: int in range(10, 110):
+		world.utilities.place_utility(Vector2i(7, y_pow), "power_line", world)
+	for w_idx: int in range(26):
+		var wx: int = 10 + w_idx * 4
+		world.utilities.place_utility(Vector2i(wx, 6), "water_pump", world)
+		world.utilities.place_utility(Vector2i(wx, 8), "water_pipe", world)
+	for x_line: int in range(7, 248):
+		world.utilities.place_utility(Vector2i(x_line, 8), "water_pipe", world)
+		world.utilities.place_utility(Vector2i(x_line, 12), "power_line", world)
+	for col_x: int in range(11, 248, 28):
+		for y_bridge: int in range(8, 250):
+			world.utilities.place_utility(Vector2i(col_x, y_bridge), "power_line", world)
+			world.utilities.place_utility(Vector2i(col_x, y_bridge), "water_pipe", world)
+
+	# Police stations beside every junction on every 3rd strip (<= 17 road steps to any lot).
+	for sy: int in range(13, 245, 9):
+		for sx: int in range(11, 244, 28):
+			world.services.place_service(Vector2i(sx, sy), "police_station", world)
+
+	var def_r: Dictionary = world.building_registry.get_def("res_l_t2_2x2")
+	var def_c: Dictionary = world.building_registry.get_def("com_l_t2_2x2")
+	var current_pop: int = 0
+	var current_jobs: int = 0
+
+	for row_y: int in range(12, 249, 3):
+		var strip_idx: int = (row_y - 12) / 3
+		var is_res: bool = (strip_idx % 2 == 0)
+		if is_res and current_pop >= 52200:
+			is_res = false
+		if not is_res and current_jobs >= 60000:
+			continue
+		var ry: int = row_y + 1
+		world.command_bus.zone_area(Rect2i(11, ry, 234, 2), Zones.Type.RESIDENTIAL_LOW if is_res else Zones.Type.COMMERCIAL_LOW)
+		for x_p: int in range(11, 248):
+			world.utilities.place_utility(Vector2i(x_p, ry), "power_line", world)
+			world.utilities.place_utility(Vector2i(x_p, ry), "water_pipe", world)
+		for x: int in range(11, 244, 2):
+			var lot: Dictionary = world.lot_subdivider.get_lot_at(x, ry)
+			if lot.is_empty() or int(lot.get("building_id", -1)) >= 0:
+				continue
+			if is_res and current_pop < 52200:
+				world.spawn_building(int(lot["id"]), def_r, false)
+				current_pop += int(def_r["residents"])
+			elif not is_res and current_jobs < 60000:
+				world.spawn_building(int(lot["id"]), def_c, false)
+				current_jobs += int(def_c["jobs"])
+
+	# Remove zoning on leftover unbuilt tail lots so the benchmark measures a built-out 50k city cleanly.
+	for lot_v: Variant in world.lot_subdivider.lots.values():
+		var lot_chk: Dictionary = lot_v as Dictionary
+		if int(lot_chk.get("building_id", -1)) < 0:
+			lot_chk["zone_type"] = Zones.Type.NONE
+			var lo: Vector2i = lot_chk["origin"] as Vector2i
+			var ls: Vector2i = lot_chk["size"] as Vector2i
+			for zy: int in range(lo.y, lo.y + ls.y):
+				for zx: int in range(lo.x, lo.x + ls.x):
+					world.zone_layer.set_value(zx, zy, float(Zones.Type.NONE))
+
+	world.utilities.recompute(world)
+	world.services.recompute(world)
+	world.demand_model.recompute(world.buildings, world.tuning)
+
+	var max_month_ms: float = 0.0
+	var total_t0: int = Time.get_ticks_usec()
+	for _m: int in range(12):
+		var m_t0: int = Time.get_ticks_usec()
+		world.tick(30)
+		var m_ms: float = float(Time.get_ticks_usec() - m_t0) / 1000.0
+		max_month_ms = maxf(max_month_ms, m_ms)
+
+	var total_ms: float = float(Time.get_ticks_usec() - total_t0) / 1000.0
+	var avg_tick_ms: float = total_ms / 360.0
+	print("  [PERF] 50k pop 256x256 (pop=%d, jobs=%d, blds=%d): 360 ticks in %.1f ms (avg %.2f ms/tick, worst month %.1f ms)" % [
+		world.demand_model.pop_total, world.demand_model.jobs_c, world.buildings.size(), total_ms, avg_tick_ms, max_month_ms
+	])
+	assert_fn.call(world.demand_model.pop_total >= 50000, "Benchmark city sustains >= 50,000 pop across 12 months (%d)" % world.demand_model.pop_total)
+	assert_fn.call(avg_tick_ms < 50.0, "50k pop 12-month benchmark averages < 50 ms/tick (%.2f ms)" % avg_tick_ms)

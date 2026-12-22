@@ -14,17 +14,22 @@ var water_layer: GridLayer
 var utility_buildings: Dictionary = {} # int uid -> Dictionary
 var tile_to_utility: PackedInt32Array = PackedInt32Array()
 var _next_uid: int = 1
+var _bfs_dist: PackedInt32Array = PackedInt32Array()
+var _bfs_queue: PackedInt32Array = PackedInt32Array()
 
 
 func _init(p_width: int = 256, p_height: int = 256, path: String = DEFAULT_PATH) -> void:
 	width = maxi(1, p_width)
 	height = maxi(1, p_height)
+	var total: int = width * height
 	power_lines = GridLayer.new(width, height, GridLayer.DataType.BYTE, 0.0)
 	water_pipes = GridLayer.new(width, height, GridLayer.DataType.BYTE, 0.0)
 	power_layer = GridLayer.new(width, height, GridLayer.DataType.BYTE, 0.0)
 	water_layer = GridLayer.new(width, height, GridLayer.DataType.BYTE, 0.0)
-	tile_to_utility.resize(width * height)
+	tile_to_utility.resize(total)
 	tile_to_utility.fill(-1)
+	_bfs_dist.resize(total)
+	_bfs_queue.resize(total)
 	_load_defs(path)
 
 
@@ -164,39 +169,66 @@ func _solve_network(world: SimWorld, source_kind: String, conduit: GridLayer, ou
 			(world.buildings[bid_v] as Dictionary)[bld_flag] = false
 		return
 
-	var dist: PackedInt32Array = PackedInt32Array()
-	dist.resize(width * height)
-	dist.fill(-1)
+	_bfs_dist.fill(-1)
+	var dist: PackedInt32Array = _bfs_dist
+	var queue: PackedInt32Array = _bfs_queue
+	var cond_b: PackedByteArray = conduit.raw_bytes()
+	var zone_b: PackedByteArray = world.zone_layer.raw_bytes()
+	var out_b: PackedByteArray = out_layer.raw_bytes()
+	var tb: PackedInt32Array = world.tile_to_building
+	var tu: PackedInt32Array = tile_to_utility
 
-	var queue: Array[Vector2i] = []
+	var tail: int = 0
 	for u: Dictionary in sources:
 		var origin: Vector2i = u["origin"] as Vector2i
 		var sz: Vector2i = u["size"] as Vector2i
 		for y: int in range(origin.y, origin.y + sz.y):
+			var row_off: int = y * width
 			for x: int in range(origin.x, origin.x + sz.x):
-				var idx: int = y * width + x
+				var idx: int = row_off + x
 				if dist[idx] < 0:
 					dist[idx] = 0
-					out_layer.set_value(x, y, 1.0)
-					queue.append(Vector2i(x, y))
+					out_b[idx] = 1
+					queue[tail] = idx
+					tail += 1
 
 	var head: int = 0
-	while head < queue.size():
-		var cur: Vector2i = queue[head]
+	var w_max: int = width - 1
+	var h_max: int = height - 1
+	while head < tail:
+		var idx: int = queue[head]
 		head += 1
-		var cur_d: int = dist[cur.y * width + cur.x]
-		for d: Vector2i in RoadGraph.DIRS:
-			var nx: int = cur.x + d.x
-			var ny: int = cur.y + d.y
-			if nx < 0 or nx >= width or ny < 0 or ny >= height:
-				continue
-			var nidx: int = ny * width + nx
-			if dist[nidx] >= 0:
-				continue
-			if _conducts(nx, ny, conduit, world):
-				dist[nidx] = cur_d + 1
-				out_layer.set_value(nx, ny, 1.0)
-				queue.append(Vector2i(nx, ny))
+		var nd: int = dist[idx] + 1
+		var cx: int = idx % width
+		var cy: int = idx / width
+		if cx < w_max:
+			var nidx: int = idx + 1
+			if dist[nidx] < 0 and (cond_b[nidx] == 1 or tb[nidx] >= 0 or tu[nidx] >= 0 or zone_b[nidx] != 0):
+				dist[nidx] = nd
+				out_b[nidx] = 1
+				queue[tail] = nidx
+				tail += 1
+		if cx > 0:
+			var nidx: int = idx - 1
+			if dist[nidx] < 0 and (cond_b[nidx] == 1 or tb[nidx] >= 0 or tu[nidx] >= 0 or zone_b[nidx] != 0):
+				dist[nidx] = nd
+				out_b[nidx] = 1
+				queue[tail] = nidx
+				tail += 1
+		if cy < h_max:
+			var nidx: int = idx + width
+			if dist[nidx] < 0 and (cond_b[nidx] == 1 or tb[nidx] >= 0 or tu[nidx] >= 0 or zone_b[nidx] != 0):
+				dist[nidx] = nd
+				out_b[nidx] = 1
+				queue[tail] = nidx
+				tail += 1
+		if cy > 0:
+			var nidx: int = idx - width
+			if dist[nidx] < 0 and (cond_b[nidx] == 1 or tb[nidx] >= 0 or tu[nidx] >= 0 or zone_b[nidx] != 0):
+				dist[nidx] = nd
+				out_b[nidx] = 1
+				queue[tail] = nidx
+				tail += 1
 
 	# Allocate limited capacity to closest buildings by graph distance.
 	var connected_buildings: Array[Dictionary] = []

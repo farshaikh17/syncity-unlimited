@@ -19,20 +19,16 @@ static func step_month(world: SimWorld) -> void:
 	candidates.sort()
 	_shuffle_deterministically(candidates, world.rng)
 
+	var grew: bool = false
 	var budget: int = mini(max_lots, candidates.size())
-	var spawned: bool = false
 	for i: int in range(budget):
 		var lid: int = candidates[i]
 		if not world.lot_subdivider.lots.has(lid):
 			continue
 		var lot: Dictionary = world.lot_subdivider.lots[lid] as Dictionary
 		if _try_grow_lot(world, lot, desir_cfg):
-			spawned = true
-			world.demand_model.recompute(world.buildings, world.tuning)
-
-	if not spawned:
-		world.demand_model.recompute(world.buildings, world.tuning)
-	elif not world.utilities.utility_buildings.is_empty():
+			grew = true
+	if grew and not world.utilities.utility_buildings.is_empty():
 		world.utilities.recompute(world)
 		world.utilities_changed.emit()
 
@@ -58,6 +54,8 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 				b["unemployed_months"] = 0
 			if int(b.get("unemployed_months", 0)) >= abandon_months:
 				b["abandoned"] = true
+				world.traffic.dirty = true
+				world.services.dirty = true
 		if ok:
 			b["fail_months"] = 0
 		else:
@@ -65,6 +63,8 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 			b["fail_months"] = fails
 			if fails >= abandon_months:
 				b["abandoned"] = true
+				world.traffic.dirty = true
+				world.services.dirty = true
 
 
 static func _try_grow_lot(world: SimWorld, lot: Dictionary, desir_cfg: Dictionary) -> bool:
@@ -104,6 +104,7 @@ static func _try_grow_lot(world: SimWorld, lot: Dictionary, desir_cfg: Dictionar
 	if def.is_empty():
 		return false
 	world.spawn_building(int(lot["id"]), def, false)
+	world.demand_model.apply_building_delta(cat, chosen_tier, int(def.get("residents", 0)), int(def.get("jobs", 0)), world.tuning)
 	return true
 
 

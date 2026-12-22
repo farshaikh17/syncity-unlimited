@@ -88,6 +88,10 @@ func raw_floats() -> PackedFloat32Array:
 	return _floats
 
 
+func raw_bytes() -> PackedByteArray:
+	return _bytes
+
+
 func downsample_mean(factor: int = 4) -> GridLayer:
 	var cw: int = ceili(float(width) / float(factor))
 	var ch: int = ceili(float(height) / float(factor))
