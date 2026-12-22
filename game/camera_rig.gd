@@ -194,6 +194,11 @@ func view_yaw() -> float:
 	return _yaw_rad
 
 
+## How far the camera would stand with its normal wide lens; the same for the city view and the free camera.
+func ground_zoom() -> float:
+	return _zoom_distance
+
+
 func city_zoom_step() -> int:
 	var best: int = 0
 	for i: int in range(CITY_ZOOMS.size()):

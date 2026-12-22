@@ -73,6 +73,7 @@ func _ready() -> void:
 	graphics.name = "GraphicsApplier"
 	graphics.setup(day_night, nature_view, building_view)
 	graphics.cars = car_sampler
+	graphics.map_view = map_view
 	add_child(graphics)
 	guide = GuidePanel.new()
 	guide.name = "GuidePanel"
@@ -333,6 +334,7 @@ func bind_world(p_world: SimWorld) -> void:
 	yard_view.setup(sim_world, building_view.get_facade_material())
 	car_sampler.setup(sim_world)
 	car_sampler.day_night = day_night
+	car_sampler.camera_rig = camera_rig
 	if pedestrian_view == null:
 		pedestrian_view = PedestrianView.new()
 		pedestrian_view.name = "PedestrianView"

@@ -11,6 +11,8 @@ const PARKED_PALETTE: Array[Color] = [
 	Color(0.68, 0.54, 0.18),
 ]
 
+## Street trees use a simple crown beyond this distance.
+const TREE_FULL_M: float = 110.0
 var sim_world: SimWorld
 var _lamp_bulb_mat: StandardMaterial3D
 var _pool_mat: ShaderMaterial
@@ -18,6 +20,8 @@ var _mmi_lamps: ChunkedMultiMesh
 var _mmi_bulbs: ChunkedMultiMesh
 var _mmi_pools: ChunkedMultiMesh
 var _mmi_trees: ChunkedMultiMesh
+var _mmi_trees_far: ChunkedMultiMesh
+var _mmi_tree_shadows: ChunkedMultiMesh
 var _mmi_signals: ChunkedMultiMesh
 var _mmi_signs: ChunkedMultiMesh
 var _mmi_props: ChunkedMultiMesh
@@ -197,7 +201,7 @@ func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 
 
 func _apply(b: Dictionary, dirty: Variant) -> void:
-	var sets: Array = [[_mmi_lamps, "lamps"], [_mmi_bulbs, "bulbs"], [_mmi_pools, "pools"], [_mmi_trees, "trees"], [_mmi_signals, "signals"],
+	var sets: Array = [[_mmi_lamps, "lamps"], [_mmi_bulbs, "bulbs"], [_mmi_pools, "pools"], [_mmi_trees, "trees"], [_mmi_trees_far, "trees"], [_mmi_tree_shadows, "trees"], [_mmi_signals, "signals"],
 		[_mmi_signs, "signs"], [_mmi_props, "props"], [_mmi_shelters, "shelters"]]
 	for pair_v: Variant in sets:
 		var pair: Array = pair_v as Array
@@ -258,25 +262,29 @@ func _ensure_nodes() -> void:
 	_mmi_pools = _make_mmi("LightPools", pool_quad, _pool_mat, 0.0, 520.0, false, false)
 	_mmi_pools.visible = false
 
-	_mmi_lamps = _make_mmi("LampPosts", _build_lamp_mesh(), vcol_mat, 0.0, 420.0, true, false)
+	_mmi_lamps = _make_mmi("LampPosts", _build_lamp_mesh(), vcol_mat, 0.0, 420.0, false, false)
 	var bulb_box: BoxMesh = BoxMesh.new()
 	bulb_box.size = Vector3(0.42, 0.16, 0.28)
 	_mmi_bulbs = _make_mmi("LampBulbs", bulb_box, _lamp_bulb_mat, 0.0, 750.0, false, false)
 
 	var tree_mat: ShaderMaterial = ShaderMaterial.new()
 	tree_mat.shader = load("res://game/shaders/foliage.gdshader") as Shader
-	_mmi_trees = _make_mmi("MedianTrees", _build_street_tree(), tree_mat, 0.0, 480.0, true, false)
-	_mmi_signals = _make_mmi("TrafficLights", _build_traffic_light(), vcol_mat, 0.0, 320.0, true, false)
+	_mmi_trees = _make_mmi("MedianTrees", _build_street_tree(), tree_mat, 0.0, TREE_FULL_M, false, false)
+	var simple: ArrayMesh = _build_simple_street_tree()
+	_mmi_trees_far = _make_mmi("MedianTreesFar", simple, tree_mat, TREE_FULL_M, 480.0, false, false)
+	_mmi_tree_shadows = _make_mmi("MedianTreeShadows", simple, tree_mat, 0.0, 260.0, true, false)
+	_mmi_tree_shadows.shadow_only = true
+	_mmi_signals = _make_mmi("TrafficLights", _build_traffic_light(), vcol_mat, 0.0, 320.0, false, false)
 	_mmi_signs = _make_mmi("StopSigns", _build_stop_sign(), vcol_mat, 0.0, 260.0, false, false)
 	_mmi_props = _make_mmi("StreetProps", _build_prop_cluster(), vcol_mat, 0.0, 220.0, false, false)
-	_mmi_shelters = _make_mmi("BusShelters", _build_bus_shelter(), vcol_mat, 0.0, 320.0, true, false)
+	_mmi_shelters = _make_mmi("BusShelters", _build_bus_shelter(), vcol_mat, 0.0, 320.0, false, false)
 
 	var car_mat: StandardMaterial3D = StandardMaterial3D.new()
 	car_mat.vertex_color_use_as_albedo = true
 	car_mat.vertex_color_is_srgb = true
 	car_mat.roughness = 0.35
 	car_mat.metallic = 0.25
-	_mmi_parked = _make_mmi("ParkedCars", _build_parked_car(), car_mat, 0.0, 320.0, true, true)
+	_mmi_parked = _make_mmi("ParkedCars", _build_parked_car(), car_mat, 0.0, 320.0, false, true)
 
 	for i: int in range(4):
 		var l: OmniLight3D = OmniLight3D.new()
@@ -319,8 +327,17 @@ func _build_street_tree() -> ArrayMesh:
 	return st.commit()
 
 
-func _blob(st: SurfaceTool, center: Vector3, radii: Vector3, segs: int, col: Color) -> void:
-	var rings: int = 4
+## One crown on a thin trunk: the same height and width as the full tree.
+func _build_simple_street_tree() -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_box(st, Vector3(0.0, 1.35, 0.0), Vector3(0.28, 2.7, 0.28), Color(0.28, 0.22, 0.15))
+	_blob(st, Vector3(0.0, 3.5, 0.0), Vector3(1.65, 1.35, 1.65), 5, Color(0.28, 0.37, 0.15), 3)
+	st.generate_normals()
+	return st.commit()
+
+
+func _blob(st: SurfaceTool, center: Vector3, radii: Vector3, segs: int, col: Color, rings: int = 4) -> void:
 	for r_i: int in range(rings):
 		var p0: float = (float(r_i) / float(rings)) * PI - PI * 0.5
 		var p1: float = (float(r_i + 1) / float(rings)) * PI - PI * 0.5
@@ -331,12 +348,15 @@ func _blob(st: SurfaceTool, center: Vector3, radii: Vector3, segs: int, col: Col
 			var v10: Vector3 = center + Vector3(cos(p0) * cos(t1) * radii.x, sin(p0) * radii.y, cos(p0) * sin(t1) * radii.z)
 			var v01: Vector3 = center + Vector3(cos(p1) * cos(t0) * radii.x, sin(p1) * radii.y, cos(p1) * sin(t0) * radii.z)
 			var v11: Vector3 = center + Vector3(cos(p1) * cos(t1) * radii.x, sin(p1) * radii.y, cos(p1) * sin(t1) * radii.z)
-			st.set_color(col); st.add_vertex(v00)
-			st.set_color(col); st.add_vertex(v10)
-			st.set_color(col); st.add_vertex(v11)
-			st.set_color(col); st.add_vertex(v00)
-			st.set_color(col); st.add_vertex(v11)
-			st.set_color(col); st.add_vertex(v01)
+			# At the poles one of the two triangles would be a line, so it is left out.
+			if r_i > 0:
+				st.set_color(col); st.add_vertex(v00)
+				st.set_color(col); st.add_vertex(v10)
+				st.set_color(col); st.add_vertex(v11)
+			if r_i < rings - 1:
+				st.set_color(col); st.add_vertex(v00)
+				st.set_color(col); st.add_vertex(v11)
+				st.set_color(col); st.add_vertex(v01)
 
 
 func _build_traffic_light() -> ArrayMesh:

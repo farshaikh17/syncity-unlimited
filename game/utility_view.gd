@@ -7,6 +7,9 @@ const POLE_SPACING: int = 4
 const WIRE_SEGMENTS: int = 6
 const PUFFS_PER_CHIMNEY: int = 12
 const WIRE_VISIBLE_M: float = 380.0
+const LANDMARK_CELL_M: float = 256.0
+const LANDMARK_FULL_M: float = 75.0
+const LANDMARK_SHADOW_M: float = 500.0
 const POLE_VISIBLE_M: float = 1100.0
 
 var sim_world: SimWorld
@@ -130,6 +133,34 @@ static func fill_multimesh(parent: Node3D, node_name: String, mesh: Mesh, mat: M
 	return mmi
 
 
+## Public buildings in squares of the map: the full model up close, the simple one from further away, and the simple one for shadows.
+static func add_landmarks(parent: Node3D, node_name: String, def_id: String, size: Vector2i, ts: float, variant: int, mat: Material, xforms: Array[Transform3D]) -> void:
+	var full: ArrayMesh = LandmarkBuilder.get_mesh(def_id, size, ts, variant)
+	var simple: ArrayMesh = LandmarkBuilder.get_far_mesh(def_id, size, ts, variant)
+	var cells: Dictionary = {} # Vector2i -> Array[Transform3D]
+	for xf: Transform3D in xforms:
+		var cell: Vector2i = Vector2i(floori(xf.origin.x / LANDMARK_CELL_M), floori(xf.origin.z / LANDMARK_CELL_M))
+		if not cells.has(cell):
+			var fresh: Array[Transform3D] = []
+			cells[cell] = fresh
+		(cells[cell] as Array[Transform3D]).append(xf)
+	for cell_v: Variant in cells.keys():
+		var list: Array[Transform3D] = cells[cell_v] as Array[Transform3D]
+		var near: MultiMeshInstance3D = fill_multimesh(parent, node_name, full, mat, list)
+		near.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ViewScale.set_range(near, 0.0, LANDMARK_FULL_M)
+		# The same bounds for every copy, so they all switch at exactly the same distance.
+		var bounds: AABB = near.get_aabb()
+		var far: MultiMeshInstance3D = fill_multimesh(parent, node_name + "_far", simple, mat, list)
+		far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		far.custom_aabb = bounds
+		ViewScale.set_range(far, LANDMARK_FULL_M, 0.0)
+		var shade: MultiMeshInstance3D = fill_multimesh(parent, node_name + "_shadow", simple, mat, list)
+		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		shade.custom_aabb = bounds
+		ViewScale.set_range(shade, 0.0, LANDMARK_SHADOW_M)
+
+
 static func clear_children(node: Node3D) -> void:
 	for c: Node in node.get_children():
 		node.remove_child(c)
@@ -169,7 +200,7 @@ func _rebuild_buildings() -> void:
 	for def_v: Variant in by_def.keys():
 		var def_id: String = str(def_v)
 		var xforms: Array[Transform3D] = by_def[def_v] as Array[Transform3D]
-		fill_multimesh(_buildings_root, "Utility_" + def_id, LandmarkBuilder.get_mesh(def_id, sizes[def_v] as Vector2i, ts), facade_material, xforms)
+		add_landmarks(_buildings_root, "Utility_" + def_id, def_id, sizes[def_v] as Vector2i, ts, 0, facade_material, xforms)
 		if def_id == "wind_turbine":
 			var hubs: Array[Transform3D] = []
 			var phases: PackedColorArray = PackedColorArray()
