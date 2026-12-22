@@ -18,6 +18,7 @@
 [ext_resource type="Script" path="res://ui/building_info_panel.gd" id="16_binfo"]
 [ext_resource type="Script" path="res://game/problem_icons.gd" id="17_probs"]
 [ext_resource type="Script" path="res://game/day_night.gd" id="18_daynight"]
+[ext_resource type="Script" path="res://ui/main_menu.gd" id="19_menu"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 
@@ -74,6 +75,9 @@ script = ExtResource("17_probs")
 
 [node name="DayNightController" type="Node3D" parent="."]
 script = ExtResource("18_daynight")
+
+[node name="MainMenu" type="CanvasLayer" parent="."]
+script = ExtResource("19_menu")
 
 [node name="CameraRig" type="Node3D" parent="."]
 script = ExtResource("3_camrig")

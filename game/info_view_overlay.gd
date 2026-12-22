@@ -91,7 +91,8 @@ static func color_for_mode(mode: ViewMode, world: SimWorld, tx: int, ty: int) ->
 
 func _build_overlay_mesh() -> void:
 	if _mesh_inst != null:
-		return
+		_mesh_inst.queue_free()
+		_mesh_inst = null
 	var w: int = sim_world.width
 	var h: int = sim_world.height
 	var ts: float = sim_world.terrain.tile_size
