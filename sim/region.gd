@@ -252,7 +252,21 @@ func town_numbers(plot_id: int) -> Dictionary:
 	if str(p["status"]) == "player" and p.has("stats"):
 		return (p["stats"] as Dictionary).duplicate()
 	var pop: int = int(p["pop"])
-	return {"people": pop, "jobs": roundi(float(pop) * 0.45), "power_spare": 0, "water_spare": 0, "goods": roundi(float(pop) * 0.2)}
+	# A town the computer runs keeps a little power and water over; the bigger it is the more it can sell.
+	return {"people": pop, "jobs": roundi(float(pop) * 0.45), "power_spare": roundi(float(pop) * 0.04), "water_spare": roundi(float(pop) * 0.03), "goods": roundi(float(pop) * 0.2)}
+
+
+## What each side of a plot can really sell: side -> {"power", "water"}. Only sides that have a plot next to them are listed.
+func supply_by_side(plot_id: int) -> Dictionary:
+	var out: Dictionary = {}
+	for nb: Dictionary in neighbours_of(plot_id):
+		var n: Dictionary = town_numbers(int(nb["id"]))
+		var side: String = str(nb["side"])
+		if not out.has(side):
+			out[side] = {"power": 0, "water": 0}
+		(out[side] as Dictionary)["power"] = int((out[side] as Dictionary)["power"]) + int(n.get("power_spare", 0))
+		(out[side] as Dictionary)["water"] = int((out[side] as Dictionary)["water"]) + int(n.get("water_spare", 0))
+	return out
 
 
 func player_cities() -> int:

@@ -46,6 +46,7 @@ var neighbours: NeighbourSystem
 var civics: CivicsSystem
 var specialisations: Specialisations = Specialisations.new()
 var cheats: Cheats = Cheats.new()
+var undo_history: UndoHistory
 var fires: FireSystem
 var wide: WideWorld
 ## Natural resources in the ground (coal, oil, ore, farmland): the same object as wide.resources.
@@ -121,6 +122,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	fires = FireSystem.new()
 	fires.setup(p_seed)
 	history = CityHistory.new()
+	undo_history = UndoHistory.new(self)
 	wide = WideWorld.new()
 	demand_model.recompute(buildings, tuning)
 
@@ -476,6 +478,8 @@ func _handle_set_deal(payload: Dictionary) -> bool:
 	if not neighbours.set_deal(deal_kind, int(payload.get("count", 0)), self):
 		if deal_kind.begins_with("sell_") and neighbours.DEALS.has(deal_kind):
 			return _fail_action("You don't have that much spare %s to sell" % deal_kind.trim_prefix("sell_"))
+		if deal_kind.begins_with("buy_") and neighbours.DEALS.has(deal_kind):
+			return _fail_action("The cities next door can't spare more %s" % deal_kind.trim_prefix("buy_"))
 		return false
 	utilities.recompute(self)
 	utilities_changed.emit()

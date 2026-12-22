@@ -1,0 +1,61 @@
+class_name TestUndo
+extends RefCounted
+## Undo gives the money back and leaves the city as it was; redo builds it again.
+
+
+static func run(assert_fn: Callable) -> void:
+	var w: SimWorld = SimWorld.new(21, 96, 96)
+	w.funds = 200_000
+	w.milestones.unlock_all()
+	var u: UndoHistory = w.undo_history
+	assert_fn.call(not u.can_undo() and u.undo() == "Nothing to undo", "A new city has nothing to undo")
+	var start_funds: int = w.funds
+	assert_fn.call(w.command_bus.place_road(Vector2i(10, 10), Vector2i(30, 10), "street"), "A road is built")
+	var after_road: int = w.funds
+	var road_count: int = w.road_graph.road_tiles.size()
+	assert_fn.call(after_road < start_funds and road_count > 0 and u.can_undo(), "The road costs money and can be undone")
+	assert_fn.call(w.command_bus.zone_area(Rect2i(10, 11, 8, 3), Zones.Type.RESIDENTIAL_LOW), "A zone is made")
+	var zoned: int = 0
+	for y: int in range(11, 14):
+		for x: int in range(10, 18):
+			if int(w.zone_layer.get_value(x, y)) == Zones.Type.RESIDENTIAL_LOW:
+				zoned += 1
+	assert_fn.call(zoned > 0, "The zone fills land (%d tiles)" % zoned)
+	assert_fn.call(w.command_bus.place_service(Vector2i(12, 8), "police_station"), "A service is placed beside the road")
+	var steps: int = u.undo_count()
+	assert_fn.call(steps >= 2, "Each build is one step (%d)" % steps)
+	while u.can_undo():
+		var msg: String = u.undo()
+		assert_fn.call(not msg.begins_with("Buildings have grown"), "Undo works: " + msg)
+		if msg.begins_with("Buildings have grown"):
+			break
+	var left: int = 0
+	for y: int in range(11, 14):
+		for x: int in range(10, 18):
+			if int(w.zone_layer.get_value(x, y)) != Zones.Type.NONE:
+				left += 1
+	assert_fn.call(left == 0, "Undo removes the zone")
+	assert_fn.call(w.road_graph.road_tiles.size() == 0, "Undo removes the road (%d left)" % w.road_graph.road_tiles.size())
+	assert_fn.call(w.funds == start_funds, "Undo gives every dollar back (%d vs %d)" % [w.funds, start_funds])
+	assert_fn.call(u.can_redo() and u.redo_count() == steps, "Every undone step can be redone")
+	while u.can_redo():
+		u.redo()
+	assert_fn.call(w.road_graph.road_tiles.size() == road_count, "Redo builds the road again")
+	assert_fn.call(w.funds <= after_road, "Redo spends the money again")
+	# A new build clears what could be redone.
+	u.undo()
+	w.command_bus.place_road(Vector2i(50, 50), Vector2i(60, 50), "street")
+	assert_fn.call(not u.can_redo(), "A new build ends redo")
+	# Bulldozing is not part of undo and does not break it.
+	var before_steps: int = u.undo_count()
+	w.command_bus.bulldoze(Rect2i(50, 50, 3, 1))
+	assert_fn.call(u.undo_count() == before_steps, "Bulldozing is not an undo step")
+	# Fifty steps at most.
+	w.funds = 100_000_000
+	for i: int in range(60):
+		w.command_bus.place_road(Vector2i(5, 70 + (i % 20)), Vector2i(6, 70 + (i % 20)), "street")
+	assert_fn.call(u.undo_count() <= UndoHistory.MAX_STEPS, "History is capped (%d)" % u.undo_count())
+	var bar: UndoBar = UndoBar.new()
+	bar.setup(w)
+	assert_fn.call(bar._undo_btn != null and not bar._undo_btn.disabled, "The Undo button is ready when there is something to undo")
+	bar.free()
