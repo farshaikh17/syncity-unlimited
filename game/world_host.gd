@@ -160,6 +160,9 @@ func _apply_region_to_world() -> void:
 	world.wide.neighbour_supply = region.supply_by_side(world.wide.plot_id)
 	world.wide.market_capacity = region.market_capacity(world.wide.plot_id)
 	world.wide.air_drift = region.air_drift(world.wide.plot_id)
+	var market: Dictionary = region.worker_market(world.wide.plot_id)
+	world.wide.neighbour_openings = int(market["openings"])
+	world.wide.neighbour_seekers = int(market["seekers"])
 	region.apply_ports(world, world.wide.plot_id)
 	var mv: MapView = main.get("map_view") as MapView
 	if mv != null:

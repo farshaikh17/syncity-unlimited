@@ -10,6 +10,7 @@ static func run(assert_fn: Callable) -> void:
 	run_supply(assert_fn)
 	run_market(assert_fn)
 	run_air(assert_fn)
+	run_workers(assert_fn)
 	for seed_v: int in [1, 7]:
 		var region: RegionMap = RegionMap.new()
 		region.generate(seed_v)
@@ -224,3 +225,29 @@ static func run_air(assert_fn: Callable) -> void:
 	w.wide.air_drift = 2.0
 	w.civics.measure(w)
 	assert_fn.call(absf(w.civics.avg_air - clean - 2.0) < 0.001, "Air: the drift is added to the city's own air")
+
+
+static func run_workers(assert_fn: Callable) -> void:
+	var region: RegionMap = RegionMap.new()
+	region.generate(7)
+	var some: bool = false
+	for p: Dictionary in region.plots:
+		var m: Dictionary = region.worker_market(int(p["id"]))
+		if int(m["openings"]) > 0 and int(m["seekers"]) >= 0:
+			some = true
+	assert_fn.call(some, "Workers: towns next door have jobs open and people looking for work")
+	var w: SimWorld = SimWorld.new(11, 128, 128)
+	w.milestones.unlock_all()
+	w.funds = 500000
+	w.command_bus.place_road(Vector2i(0, 60), Vector2i(10, 60), "road")
+	w.neighbours.refresh_connections(w)
+	w.traffic.unemployed_workers = 900
+	w.wide.set_commuters(w, 5, 0)
+	w.funds = 100000
+	w.wide.neighbour_openings = -1
+	w.wide._settle_commuters(w)
+	var free_net: int = w.wide.last_commute_net
+	w.funds = 100000
+	w.wide.neighbour_openings = 100
+	w.wide._settle_commuters(w)
+	assert_fn.call(w.wide.last_commute_net < free_net, "Workers: people from here can only take the jobs open next door (%d against %d)" % [w.wide.last_commute_net, free_net])

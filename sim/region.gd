@@ -306,6 +306,26 @@ func air_drift(plot_id: int) -> float:
 	return minf(total, 3.0)
 
 
+## Work across the border: jobs the plots around have open for people from here, and people there who look for work.
+## Towns the computer runs keep 12% of their jobs open and have 5% of their people out of work. -1 for both when no plot has people.
+func worker_market(plot_id: int) -> Dictionary:
+	var openings: int = 0
+	var seekers: int = 0
+	var any: bool = false
+	for nb: Dictionary in neighbours_of(plot_id):
+		var n: Dictionary = town_numbers(int(nb["id"]))
+		var people: int = int(n.get("people", 0))
+		if people <= 0:
+			continue
+		any = true
+		var jobs: int = int(n.get("jobs", 0))
+		openings += roundi(float(jobs) * 0.12)
+		seekers += maxi(0, roundi(float(people) * 0.5) - jobs)
+	if not any:
+		return {"openings": -1, "seekers": -1}
+	return {"openings": openings, "seekers": seekers}
+
+
 func player_cities() -> int:
 	var n: int = 0
 	for p: Dictionary in plots:
