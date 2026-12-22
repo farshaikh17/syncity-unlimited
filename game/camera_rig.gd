@@ -190,6 +190,10 @@ func camera_distance() -> float:
 	return _zoom_distance * tan(deg_to_rad(WIDE_FOV * 0.5)) / tan(deg_to_rad(camera.fov * 0.5))
 
 
+func view_yaw() -> float:
+	return _yaw_rad
+
+
 func city_zoom_step() -> int:
 	var best: int = 0
 	for i: int in range(CITY_ZOOMS.size()):
