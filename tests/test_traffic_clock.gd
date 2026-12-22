@@ -20,4 +20,23 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(int(port.get("limit_industry", 0)) == 1500, "The seaport raises the industry limit")
 	var fallback: int = LandmarkBuilder.get_mesh("unknown", Vector2i(2, 2), 8.0).surface_get_array_len(0)
 	assert_fn.call(LandmarkBuilder.get_mesh("airport", Vector2i(7, 5), 8.0).surface_get_array_len(0) > fallback * 2, "The airport has its own model")
+	test_noise(assert_fn)
 	assert_fn.call(LandmarkBuilder.get_mesh("seaport", Vector2i(5, 4), 8.0).surface_get_array_len(0) > fallback * 2, "The seaport has its own model")
+
+
+static func test_noise(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(2, 32, 32)
+	world.terrain.heights.fill(2.0)
+	world.funds = 1.0e9
+	world.milestones.enforce_unlocks = false
+	world.command_bus.place_road(Vector2i(4, 8), Vector2i(28, 8), "street")
+	world.command_bus.place_road(Vector2i(4, 20), Vector2i(28, 20), "avenue")
+	for x: int in range(4, 29):
+		world.traffic_layer.set_value(x, 8, 200.0)
+		world.traffic_layer.set_value(x, 20, 200.0)
+	LandValueSystem.step_base_rows(world, 0, 32)
+	var quiet: float = world.land_value_layer.get_value(16, 14)
+	var street: float = world.land_value_layer.get_value(16, 8)
+	var avenue: float = world.land_value_layer.get_value(16, 20)
+	assert_fn.call(street < quiet - 20.0, "A busy street has a lower land value than quiet land (%.0f against %.0f)" % [street, quiet])
+	assert_fn.call(avenue > street + 10.0, "Trees on an avenue soften the noise (%.0f against %.0f)" % [avenue, street])

@@ -71,104 +71,162 @@ func rebuild() -> void:
 	if sim_world == null:
 		return
 	_ensure_nodes()
-	_lamp_world_positions.clear()
-	var lamps: Array[Transform3D] = []
-	var bulbs: Array[Transform3D] = []
-	var pools: Array[Transform3D] = []
-	var trees: Array[Transform3D] = []
-	var signals: Array[Transform3D] = []
-	var signs: Array[Transform3D] = []
-	var props: Array[Transform3D] = []
-	var shelters: Array[Transform3D] = []
-	var parked: Array[Dictionary] = []
+	var b: Dictionary = _new_buffers()
+	for t_v: Variant in sim_world.road_graph.road_tiles.keys():
+		_collect_tile(t_v as Vector2i, b)
+	_lamp_world_positions = b["lamp_pos"] as Array[Vector3]
+	_apply(b, null)
 
+
+## Redraws the street furniture only in the map cells next to changed road tiles (one cell is 16 by 16 tiles).
+func rebuild_near(changed: Array[Vector2i]) -> void:
+	if sim_world == null:
+		return
+	_ensure_nodes()
+	var ts: float = sim_world.terrain.tile_size
+	var dirty: Dictionary = {}
+	for t: Vector2i in changed:
+		for dx: int in range(-2, 3):
+			for dy: int in range(-2, 3):
+				var p: Vector3 = sim_world.terrain.tile_to_world(t.x + dx, t.y + dy)
+				dirty[ChunkedMultiMesh.cell_of(p)] = true
+	var b: Dictionary = _new_buffers()
+	var seen: Dictionary = {}
+	for cell_v: Variant in dirty.keys():
+		var cell: Vector2i = cell_v as Vector2i
+		var x0: int = floori(float(cell.x) * ChunkedMultiMesh.CELL_M / ts) - 2
+		var x1: int = ceili(float(cell.x + 1) * ChunkedMultiMesh.CELL_M / ts) + 2
+		var y0: int = floori(float(cell.y) * ChunkedMultiMesh.CELL_M / ts) - 2
+		var y1: int = ceili(float(cell.y + 1) * ChunkedMultiMesh.CELL_M / ts) + 2
+		for y: int in range(y0, y1):
+			for x: int in range(x0, x1):
+				var t: Vector2i = Vector2i(x, y)
+				if not seen.has(t) and sim_world.road_graph.road_tiles.has(t):
+					seen[t] = true
+					_collect_tile(t, b)
+	var kept: Array[Vector3] = []
+	for p: Vector3 in _lamp_world_positions:
+		if not dirty.has(ChunkedMultiMesh.cell_of(p)):
+			kept.append(p)
+	for p: Vector3 in (b["lamp_pos"] as Array[Vector3]):
+		if dirty.has(ChunkedMultiMesh.cell_of(p)):
+			kept.append(p)
+	_lamp_world_positions = kept
+	_apply(b, dirty)
+
+
+func _new_buffers() -> Dictionary:
+	var lamp_pos: Array[Vector3] = []
+	return {"lamps": [] as Array[Transform3D], "bulbs": [] as Array[Transform3D], "pools": [] as Array[Transform3D], "trees": [] as Array[Transform3D],
+		"signals": [] as Array[Transform3D], "signs": [] as Array[Transform3D], "props": [] as Array[Transform3D], "shelters": [] as Array[Transform3D],
+		"parked": [] as Array[Dictionary], "lamp_pos": lamp_pos}
+
+
+## Everything standing beside one road tile. Chance is decided per tile, so redrawing one part of the city never changes another.
+func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 	var ts: float = sim_world.terrain.tile_size
 	var sea: float = sim_world.terrain.sea_level
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = sim_world.seed_value + 551
+	rng.seed = hash(Vector3i(t.x, t.y, sim_world.seed_value + 551))
+	var r_type: String = sim_world.road_graph.get_road_type(t)
+	var mask: int = sim_world.road_graph.get_neighbor_mask(t)
+	var deg: int = _popcount(mask)
+	if sim_world.road_graph.get_level(t) == RoadGraph.LEVEL_TUNNEL:
+		return
+	var raised: float = sim_world.road_graph.raised_y(t, sim_world.terrain)
+	var is_bridge: bool = not is_nan(raised)
+	var c: Vector3 = sim_world.terrain.tile_to_world(t.x, t.y)
+	var gy: float = raised if is_bridge else maxf(c.y, sea) + 0.14
+	var base: Vector3 = Vector3(c.x, gy, c.z)
+	var horiz: bool = ((mask & 10) != 0) and ((mask & 5) == 0)
+	var road_yaw: float = 0.0 if horiz else PI * 0.5
+	var half_w: float = ts * (0.48 if r_type == "avenue" else (0.42 if r_type == "road" else 0.36))
+	var side_vec: Vector3 = Vector3(0.0, 0.0, 1.0) if horiz else Vector3(1.0, 0.0, 0.0)
+	var along_vec: Vector3 = Vector3(1.0, 0.0, 0.0) if horiz else Vector3(0.0, 0.0, 1.0)
 
-	for t_v: Variant in sim_world.road_graph.road_tiles.keys():
-		var t: Vector2i = t_v as Vector2i
-		var r_type: String = sim_world.road_graph.get_road_type(t)
-		var mask: int = sim_world.road_graph.get_neighbor_mask(t)
-		var deg: int = _popcount(mask)
-		if sim_world.road_graph.get_level(t) == RoadGraph.LEVEL_TUNNEL:
-			continue
-		var raised: float = sim_world.road_graph.raised_y(t, sim_world.terrain)
-		var is_bridge: bool = not is_nan(raised)
-		var c: Vector3 = sim_world.terrain.tile_to_world(t.x, t.y)
-		var gy: float = raised if is_bridge else maxf(c.y, sea) + 0.14
-		var base: Vector3 = Vector3(c.x, gy, c.z)
-		var horiz: bool = ((mask & 10) != 0) and ((mask & 5) == 0)
-		var road_yaw: float = 0.0 if horiz else PI * 0.5
-		var half_w: float = ts * (0.48 if r_type == "avenue" else (0.42 if r_type == "road" else 0.36))
-		var side_vec: Vector3 = Vector3(0.0, 0.0, 1.0) if horiz else Vector3(1.0, 0.0, 0.0)
-		var along_vec: Vector3 = Vector3(1.0, 0.0, 0.0) if horiz else Vector3(0.0, 0.0, 1.0)
+	# Lamps spaced every 2 tiles on straight/corner pieces + bridges
+	if (t.x + t.y) % 2 == 0:
+		var side_sign: float = 1.0 if ((t.x * 3 + t.y * 5) % 2 == 0) else -1.0
+		var lpos: Vector3 = base + side_vec * (side_sign * (half_w - 0.15))
+		var lyaw: float = (PI * 0.5 if side_sign > 0.0 else -PI * 0.5) + (0.0 if horiz else PI * 0.5)
+		b["lamps"].append(Transform3D(Basis(Vector3.UP, lyaw), lpos))
+		var bulb_pos: Vector3 = lpos + Basis(Vector3.UP, lyaw) * Vector3(0.0, 4.35, -0.95)
+		b["bulbs"].append(Transform3D(Basis.IDENTITY, bulb_pos))
+		b["pools"].append(Transform3D(Basis.IDENTITY.scaled(Vector3(13.5, 1.0, 13.5)), Vector3(bulb_pos.x, gy + 0.10, bulb_pos.z)))
+		b["lamp_pos"].append(bulb_pos)
 
-		# Lamps spaced every 2 tiles on straight/corner pieces + bridges
-		if (t.x + t.y) % 2 == 0:
-			var side_sign: float = 1.0 if ((t.x * 3 + t.y * 5) % 2 == 0) else -1.0
-			var lpos: Vector3 = base + side_vec * (side_sign * (half_w - 0.15))
-			var lyaw: float = (PI * 0.5 if side_sign > 0.0 else -PI * 0.5) + (0.0 if horiz else PI * 0.5)
-			lamps.append(Transform3D(Basis(Vector3.UP, lyaw), lpos))
-			var bulb_pos: Vector3 = lpos + Basis(Vector3.UP, lyaw) * Vector3(0.0, 4.35, -0.95)
-			bulbs.append(Transform3D(Basis.IDENTITY, bulb_pos))
-			pools.append(Transform3D(Basis.IDENTITY.scaled(Vector3(13.5, 1.0, 13.5)), Vector3(bulb_pos.x, gy + 0.10, bulb_pos.z)))
-			_lamp_world_positions.append(bulb_pos)
+	if is_bridge:
+		return
 
-		if is_bridge:
-			continue
+	# Planted median trees on straight avenues
+	if r_type == "avenue" and deg == 2 and ((mask == 10) or (mask == 5)):
+		b["trees"].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.62, 0.80)), base + Vector3(0.0, 0.04, 0.0)))
 
-		# Planted median trees on straight avenues
-		if r_type == "avenue" and deg == 2 and ((mask == 10) or (mask == 5)):
-			trees.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.62, 0.80)), base + Vector3(0.0, 0.04, 0.0)))
+	# Intersections: traffic lights on road/avenue, stop signs on streets
+	if deg >= 3:
+		var sp_pos: Vector3 = base + Vector3(half_w - 0.2, 0.0, half_w - 0.2)
+		if r_type == "street":
+			b["signs"].append(Transform3D(Basis(Vector3.UP, road_yaw), sp_pos))
+		else:
+			b["signals"].append(Transform3D(Basis(Vector3.UP, road_yaw), sp_pos))
+			b["signals"].append(Transform3D(Basis(Vector3.UP, road_yaw + PI), base - Vector3(half_w - 0.2, 0.0, half_w - 0.2)))
+		return
 
-		# Intersections: traffic lights on road/avenue, stop signs on streets
-		if deg >= 3:
-			var sp_pos: Vector3 = base + Vector3(half_w - 0.2, 0.0, half_w - 0.2)
-			if r_type == "street":
-				signs.append(Transform3D(Basis(Vector3.UP, road_yaw), sp_pos))
-			else:
-				signals.append(Transform3D(Basis(Vector3.UP, road_yaw), sp_pos))
-				signals.append(Transform3D(Basis(Vector3.UP, road_yaw + PI), base - Vector3(half_w - 0.2, 0.0, half_w - 0.2)))
-			continue
+	# Street props (street tree, bench/bin/hydrant, bus shelter, parked car) along sidewalks
+	var roll: float = rng.randf()
+	if r_type != "street" and roll < 0.14 and deg == 2:
+		var bpos: Vector3 = base - side_vec * (half_w + 0.05)
+		b["shelters"].append(Transform3D(Basis(Vector3.UP, road_yaw), bpos))
+	elif roll < 0.36:
+		var side_s: float = -1.0 if rng.randf() < 0.5 else 1.0
+		var ppos: Vector3 = base + side_vec * (side_s * (half_w - 0.18)) + along_vec * rng.randf_range(-2.0, 2.0)
+		b["props"].append(Transform3D(Basis(Vector3.UP, road_yaw), ppos))
+	elif r_type == "road" and roll < 0.56 and deg == 2:
+		var side_t: float = 1.0 if rng.randf() < 0.5 else -1.0
+		b["trees"].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.55, 0.72)), base + side_vec * (side_t * (half_w + 0.2))))
 
-		# Street props (street tree, bench/bin/hydrant, bus shelter, parked car) along sidewalks
-		var roll: float = rng.randf()
-		if r_type != "street" and roll < 0.14 and deg == 2:
-			var bpos: Vector3 = base - side_vec * (half_w + 0.05)
-			shelters.append(Transform3D(Basis(Vector3.UP, road_yaw), bpos))
-		elif roll < 0.36:
-			var side_s: float = -1.0 if rng.randf() < 0.5 else 1.0
-			var ppos: Vector3 = base + side_vec * (side_s * (half_w - 0.18)) + along_vec * rng.randf_range(-2.0, 2.0)
-			props.append(Transform3D(Basis(Vector3.UP, road_yaw), ppos))
-		elif r_type == "road" and roll < 0.56 and deg == 2:
-			var side_t: float = 1.0 if rng.randf() < 0.5 else -1.0
-			trees.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.55, 0.72)), base + side_vec * (side_t * (half_w + 0.2))))
+	# Occasional parked cars along curb on straight residential/shop streets
+	if deg == 2 and (mask == 10 or mask == 5) and r_type != "avenue" and rng.randf() < 0.22:
+		var lane_s: float = 1.0 if rng.randf() < 0.5 else -1.0
+		var cpos: Vector3 = base + side_vec * (lane_s * 1.85) + along_vec * rng.randf_range(-1.4, 1.4) + Vector3(0.0, 0.06, 0.0)
+		b["parked"].append({
+			"xform": Transform3D(Basis(Vector3.UP, road_yaw + (0.0 if lane_s > 0.0 else PI)), cpos),
+			"col": PARKED_PALETTE[rng.randi_range(0, PARKED_PALETTE.size() - 1)],
+		})
 
-		# Occasional parked cars along curb on straight residential/shop streets
-		if deg == 2 and (mask == 10 or mask == 5) and r_type != "avenue" and rng.randf() < 0.22:
-			var lane_s: float = 1.0 if rng.randf() < 0.5 else -1.0
-			var cpos: Vector3 = base + side_vec * (lane_s * 1.85) + along_vec * rng.randf_range(-1.4, 1.4) + Vector3(0.0, 0.06, 0.0)
-			parked.append({
-				"xform": Transform3D(Basis(Vector3.UP, road_yaw + (0.0 if lane_s > 0.0 else PI)), cpos),
-				"col": PARKED_PALETTE[rng.randi_range(0, PARKED_PALETTE.size() - 1)],
-			})
 
-	_mmi_lamps.set_instances(lamps)
-	_mmi_bulbs.set_instances(bulbs)
-	_mmi_pools.set_instances(pools)
-	_mmi_trees.set_instances(trees)
-	_mmi_signals.set_instances(signals)
-	_mmi_signs.set_instances(signs)
-	_mmi_props.set_instances(props)
-	_mmi_shelters.set_instances(shelters)
+func _apply(b: Dictionary, dirty: Variant) -> void:
+	var sets: Array = [[_mmi_lamps, "lamps"], [_mmi_bulbs, "bulbs"], [_mmi_pools, "pools"], [_mmi_trees, "trees"], [_mmi_signals, "signals"],
+		[_mmi_signs, "signs"], [_mmi_props, "props"], [_mmi_shelters, "shelters"]]
+	for pair_v: Variant in sets:
+		var pair: Array = pair_v as Array
+		_apply_one(pair[0] as ChunkedMultiMesh, b[pair[1]] as Array[Transform3D], PackedColorArray(), dirty)
 	var parked_x: Array[Transform3D] = []
 	var parked_c: PackedColorArray = PackedColorArray()
-	for p: Dictionary in parked:
+	for p: Dictionary in (b["parked"] as Array[Dictionary]):
 		parked_x.append(p["xform"] as Transform3D)
 		parked_c.append(p["col"] as Color)
-	_mmi_parked.set_instances(parked_x, parked_c)
+	_apply_one(_mmi_parked, parked_x, parked_c, dirty)
+
+
+func _apply_one(mmi: ChunkedMultiMesh, xforms: Array[Transform3D], colors: PackedColorArray, dirty: Variant) -> void:
+	if dirty == null:
+		mmi.set_instances(xforms, colors)
+		return
+	var cells: Dictionary = dirty as Dictionary
+	var by_x: Dictionary = {}
+	var by_c: Dictionary = {}
+	for cell_v: Variant in cells.keys():
+		by_x[cell_v] = [] as Array[Transform3D]
+		by_c[cell_v] = []
+	for i: int in range(xforms.size()):
+		var cell: Vector2i = ChunkedMultiMesh.cell_of(xforms[i].origin)
+		if by_x.has(cell):
+			(by_x[cell] as Array[Transform3D]).append(xforms[i])
+			if not colors.is_empty():
+				(by_c[cell] as Array).append(colors[i])
+	for cell_v: Variant in cells.keys():
+		mmi.set_cell(cell_v as Vector2i, by_x[cell_v] as Array[Transform3D], PackedColorArray(by_c[cell_v] as Array))
 
 
 func _popcount(m: int) -> int:

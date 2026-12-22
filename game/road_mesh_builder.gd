@@ -70,7 +70,7 @@ func _on_road_tiles_changed(tiles: Array[Vector2i]) -> void:
 	for chunk_coord: Variant in dirty_chunks.keys():
 		_rebuild_chunk(chunk_coord as Vector2i)
 	if _furniture != null:
-		_furniture.rebuild()
+		_furniture.rebuild_near(tiles)
 
 
 func _rebuild_chunk(chunk_coord: Vector2i) -> void:
