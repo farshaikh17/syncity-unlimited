@@ -35,7 +35,7 @@ func _go() -> void:
 		await process_frame
 	var cam: CameraRig = main.get_node("CameraRig") as CameraRig
 	var mid: Vector3 = world.terrain.tile_to_world(world.width / 2, world.height / 2)
-	for dist: float in [140.0, 320.0]:
+	for dist: float in [90.0, 140.0, 320.0]:
 		cam.look_at_point(mid, dist)
 		for i: int in range(40):
 			await process_frame
