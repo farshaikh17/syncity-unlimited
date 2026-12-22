@@ -53,5 +53,10 @@ func get_render_scale(preset_scale: float) -> float:
 	return maxf(minf(MIN_SCALE, preset_scale), preset_scale * pow(SCALE_STEP, float(level)))
 
 
+## From the second step down the ground uses half the surface detail, which hardly shows but saves the most.
+func allows_fine_detail() -> bool:
+	return level < 2
+
+
 func allows_shadows() -> bool:
 	return level < NO_SHADOW_LEVEL

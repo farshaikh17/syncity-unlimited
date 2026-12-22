@@ -61,10 +61,12 @@ func _ready() -> void:
 	if not settings.load_from_file():
 		settings.apply_preset(GameSettings.preset_for_adapter(RenderingServer.get_video_adapter_type()))
 	get_tree().auto_accept_quit = false
+	main_menu.crashed_last_time = DisplayServer.get_name() != "headless" and CrashLog.begin()
 	add_child(FpsLabel.new())
 	graphics = GraphicsApplier.new()
 	graphics.name = "GraphicsApplier"
 	graphics.setup(day_night, nature_view, building_view)
+	graphics.cars = car_sampler
 	add_child(graphics)
 	guide = GuidePanel.new()
 	guide.name = "GuidePanel"
@@ -224,6 +226,7 @@ func _quit_game() -> void:
 	if _is_players_city:
 		save_city()
 	SaveLoad.wait_for_write()
+	CrashLog.end()
 	if sound_bank != null:
 		sound_bank.finish()
 	get_tree().quit()

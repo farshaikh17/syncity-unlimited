@@ -23,6 +23,7 @@ const JUNCTION_SPEED: float = 0.72
 const MIN_GAP_M: float = 13.0
 const ROUTE_BUDGET_USEC: int = 3000
 
+var _shadows: bool = true
 var sim_world: SimWorld
 var _mmis: Dictionary = {} # Body -> MultiMeshInstance3D
 var _pool_mmi: MultiMeshInstance3D
@@ -160,6 +161,13 @@ func _process(delta: float) -> void:
 		_prepare_waiting_routes()
 	if not _car_route.is_empty():
 		step_animation(delta)
+
+
+## Slow computers skip the small shadows under cars.
+func set_shadows(on: bool) -> void:
+	_shadows = on
+	for mmi_v: Variant in _mmis.values():
+		(mmi_v as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func step_animation(delta: float) -> void:
@@ -364,6 +372,7 @@ func _ensure_nodes() -> void:
 		mmi.name = "Vehicles_%s" % str(VehicleModels.Body.keys()[body]).to_lower()
 		mmi.multimesh = mm
 		mmi.material_override = _material
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)
 		_mmis[body] = mmi
 	# Flat quad of light on the road ahead of each vehicle, drawn only at night.
