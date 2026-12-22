@@ -138,7 +138,7 @@ func _update_info() -> void:
 		return
 	var p: Dictionary = _region.plots[id]
 	var size_name: String = str(RegionMap.SIZE_CLASSES[int(p["class"])]["name"])
-	var line: String = "%s  ·  %s plot (%d x %d tiles)" % [str(p["name"]), size_name, int(p["size"]), int(p["size"])]
+	var line: String = "%s  ·  %s plot (%d x %d tiles)" % [str(p["name"]), size_name, int(p["w"]), int(p["h"])]
 	match str(p["status"]):
 		"player":
 			line += "  ·  your city, %s people" % UiTheme.number(int(p["pop"]))
@@ -223,30 +223,24 @@ func _draw_skyline(p: Dictionary, r: Rect2) -> void:
 			_canvas.draw_rect(Rect2(r.position.x + 6.0 + float(i) * w + 2.0, base_y - h + 3.0, maxf(1.0, w - 5.0), 2.0), Color(1.0, 0.85, 0.5, 0.5), true)
 
 
-## One landscape under all the plots: land, hills and a river, the same for the same region.
+## The one landscape of the region, drawn from the same heights the city maps are cut from.
 func _make_landscape(region_seed: int) -> ImageTexture:
-	var w: int = 160
-	var h: int = 120
+	var step: int = 8
+	var w: int = RegionMap.COLS * RegionLand.CELL_TILES / step
+	var h: int = RegionMap.ROWS * RegionLand.CELL_TILES / step
 	var img: Image = Image.create(w, h, false, Image.FORMAT_RGB8)
-	var noise: FastNoiseLite = FastNoiseLite.new()
-	noise.seed = region_seed
-	noise.frequency = 0.022
-	noise.fractal_octaves = 4
-	var river: FastNoiseLite = FastNoiseLite.new()
-	river.seed = region_seed + 99
-	river.frequency = 0.012
+	var land: RegionLand = RegionLand.new(region_seed)
 	for y: int in range(h):
 		for x: int in range(w):
-			var n: float = noise.get_noise_2d(float(x), float(y))
-			var rv: float = absf(river.get_noise_2d(float(x), float(y)))
+			var v: float = land.height(x * step + step / 2, y * step + step / 2)
 			var col: Color
-			if rv < 0.018 or n < -0.42:
-				col = Color(0.16, 0.30, 0.42)
-			elif n < -0.34:
+			if v < 0.0:
+				col = Color(0.16, 0.30, 0.42).lerp(Color(0.10, 0.20, 0.32), clampf(-v / 6.0, 0.0, 1.0))
+			elif v < 0.7:
 				col = Color(0.45, 0.42, 0.30)
-			elif n < 0.25:
-				col = Color(0.22, 0.34, 0.18).lerp(Color(0.30, 0.40, 0.20), clampf((n + 0.3) * 1.2, 0.0, 1.0))
+			elif v < 7.0:
+				col = Color(0.22, 0.34, 0.18).lerp(Color(0.30, 0.40, 0.20), clampf((v - 0.7) / 6.0, 0.0, 1.0))
 			else:
-				col = Color(0.33, 0.33, 0.27).lerp(Color(0.52, 0.51, 0.47), clampf((n - 0.25) * 2.0, 0.0, 1.0))
+				col = Color(0.33, 0.33, 0.27).lerp(Color(0.55, 0.54, 0.50), clampf((v - 7.0) / 8.0, 0.0, 1.0))
 			img.set_pixel(x, y, col)
 	return ImageTexture.create_from_image(img)

@@ -180,6 +180,26 @@ func _go() -> void:
 			await _frames(6)
 			_shot("12_panel_%s" % WorldPanel.TABS[tab].to_lower())
 		panel.close()
+	if _want("plot"):
+		# A fresh city on a medium plot, cut from the region's one landscape.
+		var reg: RegionMap = RegionMap.new()
+		reg.generate(1)
+		var mid_plot: int = 0
+		for pl: Dictionary in reg.plots:
+			if int(pl["class"]) == 1:
+				mid_plot = int(pl["id"])
+				break
+		var dims: Vector2i = reg.plot_dims(mid_plot)
+		var fresh: SimWorld = SimWorld.new(3, dims.x, dims.y)
+		RegionLand.new(1).apply(fresh, reg.plot_origin(mid_plot))
+		fresh.wide.land_from_region = true
+		fresh.wide.region_seed = 1
+		fresh.wide.plot_id = mid_plot
+		_main.call("bind_world", fresh)
+		await _frames(10)
+		cam.look_at_point(fresh.terrain.tile_to_world(dims.x / 2, dims.y / 2), 700.0)
+		await _frames(60)
+		_shot("15_medium_plot")
 	if _want("region"):
 		host.open_region()
 		await _frames(10)

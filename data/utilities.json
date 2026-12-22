@@ -15,5 +15,6 @@
   "coal_mine": {"id": "coal_mine", "name": "Coal Mine", "kind": "extractor", "resource": "coal", "cost": 3000, "upkeep": 90, "capacity": 60, "size": [2, 2], "pollution": 40.0, "life_years": 40},
   "oil_well": {"id": "oil_well", "name": "Oil Well", "kind": "extractor", "resource": "oil", "cost": 5000, "upkeep": 140, "capacity": 35, "size": [2, 2], "pollution": 30.0, "life_years": 35},
   "ore_mine": {"id": "ore_mine", "name": "Ore Mine", "kind": "extractor", "resource": "ore", "cost": 4000, "upkeep": 110, "capacity": 50, "size": [3, 3], "pollution": 45.0, "life_years": 40},
-  "farm_estate": {"id": "farm_estate", "name": "Farm Estate", "kind": "extractor", "resource": "farmland", "cost": 2000, "upkeep": 50, "capacity": 80, "size": [3, 3], "pollution": 0.0, "life_years": 60}
+  "farm_estate": {"id": "farm_estate", "name": "Farm Estate", "kind": "extractor", "resource": "farmland", "cost": 2000, "upkeep": 50, "capacity": 80, "size": [3, 3], "pollution": 0.0, "life_years": 60},
+  "fusion_plant": {"id": "fusion_plant", "name": "Fusion Power Plant", "kind": "power_plant", "cost": 90000, "upkeep": 1800, "capacity": 6000, "size": [3, 3], "pollution": 0.0, "life_years": 80}
 }

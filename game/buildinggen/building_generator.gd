@@ -5,6 +5,7 @@ extends RefCounted
 const STYLES_PATH: String = "res://data/styles.json"
 
 var _palettes: Dictionary = {}
+var _theme_palettes: Dictionary = {} # group -> Array of "#rrggbb"; set while a themed building is built
 var _cache: Dictionary = {} # String key -> Dictionary {"full": ArrayMesh, "mid": ArrayMesh, "far": ArrayMesh}
 
 
@@ -21,6 +22,12 @@ func _init() -> void:
 
 func get_or_build(style_id: String, sz_tiles: Vector2i, tile_size: float, floors: int, tier: int, variant_bucket: int, abandoned: bool) -> Dictionary:
 	var key: String = "%s_%dx%d_%d_%d_%d_%s" % [style_id, sz_tiles.x, sz_tiles.y, floors, tier, variant_bucket, "ab" if abandoned else "ok"]
+	var theme: String = ""
+	var base_id: String = style_id
+	if style_id.contains(":"):
+		theme = style_id.get_slice(":", 0)
+		base_id = style_id.get_slice(":", 1)
+	_theme_palettes = CityThemes.palette_overrides(theme) if not theme.is_empty() else {}
 	if _cache.has(key):
 		return _cache[key] as Dictionary
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -36,7 +43,10 @@ func get_or_build(style_id: String, sz_tiles: Vector2i, tile_size: float, floors
 	var st_far: SurfaceTool = SurfaceTool.new()
 	st_far.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-	match style_id:
+	var themed: bool = not theme.is_empty() and ThemeLooks.build(theme, base_id, [st_full, st_mid, st_far] as Array[SurfaceTool], lw, ld, floors, tier, variant_bucket, rng, seed_f, abandoned)
+	match "" if themed else base_id:
+		"":
+			pass
 		"bungalow":
 			_gen_bungalow(st_full, st_mid, st_far, lw, ld, tier, rng, seed_f, abandoned)
 		"suburban":
@@ -54,7 +64,7 @@ func get_or_build(style_id: String, sz_tiles: Vector2i, tile_size: float, floors
 		"office_glass":
 			_gen_office_glass(st_full, st_mid, st_far, lw, ld, floors, rng, seed_f, abandoned)
 		"farm", "heavy_works", "tech_campus", "condo_tower":
-			ZoneLooks.build(style_id, [st_full, st_mid, st_far] as Array[SurfaceTool], lw, ld, floors, rng, seed_f, abandoned)
+			ZoneLooks.build(base_id, [st_full, st_mid, st_far] as Array[SurfaceTool], lw, ld, floors, rng, seed_f, abandoned)
 		_:
 			_gen_industrial(st_full, st_mid, st_far, lw, ld, floors, rng, seed_f, abandoned)
 
@@ -67,7 +77,14 @@ func get_or_build(style_id: String, sz_tiles: Vector2i, tile_size: float, floors
 	return pack
 
 
+## The look of one building: "base" for the classic style, or "theme:base" when the city (or its district) has a theme.
 static func pick_style_for_building(b: Dictionary) -> String:
+	var base: String = _pick_base_style(b)
+	var theme: String = str(b.get("theme", ""))
+	return base if theme.is_empty() else "%s:%s" % [theme, base]
+
+
+static func _pick_base_style(b: Dictionary) -> String:
 	var district_look: String = DistrictsSystem.style_override(b)
 	if not district_look.is_empty():
 		return district_look
@@ -115,7 +132,8 @@ static func pick_style_for_building(b: Dictionary) -> String:
 	return "industrial"
 
 
-static func floors_for_building(b: Dictionary, style_id: String) -> int:
+static func floors_for_building(b: Dictionary, p_style_id: String) -> int:
+	var style_id: String = p_style_id.get_slice(":", 1) if p_style_id.contains(":") else p_style_id
 	var h_m: float = float(b.get("height_m", 6.5))
 	var sz: Vector2i = b.get("size", Vector2i(2, 2)) as Vector2i
 	var max_span: int = maxi(sz.x, sz.y)
@@ -373,7 +391,7 @@ func _emit_mid_far(sm: SurfaceTool, sfar: SurfaceTool, base: Vector3, hw: float,
 
 
 func _pal(group: String, rng: RandomNumberGenerator, abandoned: bool) -> Color:
-	var arr: Array = _palettes.get(group, ["#9a958b"]) as Array
+	var arr: Array = (_theme_palettes[group] if _theme_palettes.has(group) else _palettes.get(group, ["#9a958b"])) as Array
 	var hex: String = str(arr[rng.randi_range(0, arr.size() - 1)])
 	var col: Color = Color(hex)
 	if abandoned:

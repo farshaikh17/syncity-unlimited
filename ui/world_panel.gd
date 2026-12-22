@@ -7,7 +7,7 @@ signal scenario_requested(def: Dictionary)
 signal region_requested()
 signal opened()
 
-const TABS: Array[String] = ["Land", "Districts", "Sky", "Resources", "Scenarios", "Region", "Trophies", "Mods"]
+const TABS: Array[String] = ["Land", "Districts", "Look", "Sky", "Resources", "Scenarios", "Region", "Trophies", "Mods"]
 
 var _world: SimWorld
 var _tools: WorldTools
@@ -193,6 +193,8 @@ func _refresh_all() -> void:
 				_fill_land()
 			"Districts":
 				_fill_districts()
+			"Look":
+				_fill_look()
 			"Sky":
 				_fill_sky()
 			"Resources":
@@ -205,6 +207,12 @@ func _refresh_all() -> void:
 				_fill_trophies()
 			"Mods":
 				_fill_mods()
+
+
+func _fill_look() -> void:
+	var box: VBoxContainer = _tab_boxes["Look"] as VBoxContainer
+	_clear(box)
+	ThemePanel.fill(box, _world, _fill_look)
 
 
 func _clear(box: VBoxContainer) -> void:
@@ -315,7 +323,7 @@ func _fill_district_editor(box: VBoxContainer, id: int) -> void:
 	_text(box, "Settings for %s" % str(info["name"]), UiTheme.TEXT, 15)
 	var style: OptionButton = OptionButton.new()
 	for s: String in DistrictsSystem.STYLES:
-		style.add_item(s.capitalize())
+		style.add_item(CityThemes.theme_name(s) if CityThemes.is_theme(s) else s.capitalize())
 	style.select(DistrictsSystem.STYLES.find(str(info["style"])))
 	style.item_selected.connect(func(i: int) -> void: d.set_style(id, DistrictsSystem.STYLES[i]))
 	var r1: HBoxContainer = HBoxContainer.new()

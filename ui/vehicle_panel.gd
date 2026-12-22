@@ -89,11 +89,13 @@ func is_following() -> bool:
 func update_follow() -> void:
 	if not is_following() or _sampler == null or _selected >= _sampler.get_car_count():
 		return
-	_camera.look_at_point(_sampler.get_car_position(_selected), 45.0)
+	_camera.look_at_point(_sampler.get_car_position(_selected))
 
 
 func _set_follow(on: bool) -> void:
 	following = on
+	if on and _selected >= 0:
+		_camera.look_at_point(_sampler.get_car_position(_selected), 50.0)
 	if _follow_btn != null:
 		_follow_btn.text = "Stop following" if on else "Follow"
 
@@ -112,10 +114,10 @@ func _close() -> void:
 func _build_ui() -> void:
 	_panel = PanelContainer.new()
 	_panel.theme = UiTheme.get_theme()
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
-	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_panel.offset_left = 76.0
-	_panel.offset_top = 60.0
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_panel.offset_left = 12.0
+	_panel.offset_bottom = -92.0 # above the toolbar and the Views button
 	_panel.custom_minimum_size = Vector2(300, 0)
 	add_child(_panel)
 	var box: VBoxContainer = VBoxContainer.new()

@@ -141,9 +141,9 @@ func _load_region() -> void:
 
 
 func _pick_free_plot() -> int:
-	var wanted: int = world.width
+	var wanted: Vector2i = Vector2i(world.width, world.height)
 	for p: Dictionary in region.plots:
-		if str(p["status"]) != "player" and int(p["size"]) == wanted:
+		if str(p["status"]) != "player" and region.plot_dims(int(p["id"])) == wanted:
 			return int(p["id"])
 	for p: Dictionary in region.plots:
 		if str(p["status"]) != "player":
@@ -157,15 +157,30 @@ func _apply_region_to_world() -> void:
 		if world.neighbours.city_names.has(str(nb["side"])) and not str(nb["name"]).is_empty():
 			world.neighbours.city_names[str(nb["side"])] = str(nb["name"])
 	world.wide.region_bonus = region.trade_partners(world.wide.plot_id)
+	region.apply_ports(world, world.wide.plot_id)
 	world.wide.region_demand = region.resource_demand(world.wide.plot_id)
 	if world.wide.resources.richness.is_empty() and not world.wide.resources.has_layers():
 		world.wide.resources.richness = region.plot_richness(world.wide.plot_id)
 
 
+## What the plots next door can learn about this city: people, jobs, spare power and water, goods.
+func _city_stats() -> Dictionary:
+	var jobs: int = 0
+	for v: Variant in world.demand_model.jobs_by_kind.values():
+		jobs += int(v)
+	return {
+		"people": world.demand_model.pop_total, "jobs": jobs,
+		"power_spare": maxi(0, world.neighbours.real_spare(world, "power_plant")),
+		"water_spare": maxi(0, world.neighbours.real_spare(world, "water_source")),
+		"goods": roundi(float(jobs) * 0.1),
+	}
+
+
 func _record_current() -> void:
 	if region == null or world == null:
 		return
-	region.record_city(world.wide.plot_id, world.city_name, world.demand_model.pop_total, RegionMap.skyline_from_world(world), SaveFiles.path_for(world.city_name))
+	region.set_ports(world.wide.plot_id, region.collect_ports(world, world.wide.plot_id))
+	region.record_city(world.wide.plot_id, world.city_name, world.demand_model.pop_total, RegionMap.skyline_from_world(world), SaveFiles.path_for(world.city_name), _city_stats())
 	region.current_plot = world.wide.plot_id
 	region.save()
 
@@ -188,8 +203,12 @@ func travel_to_plot(plot_id: int) -> void:
 	if str(plot["status"]) == "player" and FileAccess.file_exists(str(plot["save"])):
 		next = SaveLoad.load_from_file(str(plot["save"]))
 	if next == null:
-		next = SimWorld.new(int(plot["seed"]), int(plot["size"]), int(plot["size"]))
+		var dims: Vector2i = region.plot_dims(plot_id)
+		next = SimWorld.new(int(plot["seed"]), dims.x, dims.y)
 		next.city_name = SaveFiles.unique_name(str(plot["name"]))
+		# New land is cut from the one landscape of the region, so borders match the neighbours.
+		RegionLand.new(world.wide.region_seed).apply(next, region.plot_origin(plot_id))
+		next.wide.land_from_region = true
 	next.wide.region_seed = world.wide.region_seed
 	next.wide.plot_id = plot_id
 	region.current_plot = plot_id

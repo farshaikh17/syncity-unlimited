@@ -2,6 +2,8 @@ class_name CarSampler
 extends Node3D
 ## Drives 1 visual vehicle per N trips along TrafficSystem paths: left-hand lanes, curved corners, slowing at junctions, night lights.
 
+const CAR_LENGTH_M: float = 4.5
+const MIN_PICK_PX: float = 7.0 # smaller than this on screen, a vehicle can't be clicked
 const CAR_PALETTE: Array[Color] = [
 	Color(0.80, 0.80, 0.79), Color(0.16, 0.17, 0.19), Color(0.52, 0.54, 0.56), Color(0.58, 0.13, 0.12),
 	Color(0.15, 0.27, 0.46), Color(0.34, 0.40, 0.36), Color(0.66, 0.60, 0.50), Color(0.24, 0.38, 0.50),
@@ -155,15 +157,23 @@ func get_car_count() -> int:
 
 
 ## The vehicle under a screen point (within a few pixels of it), nearest first, or -1.
+## From far away vehicles are only specks, so the click goes to the building or road under it instead.
 func pick_car(cam: Camera3D, screen: Vector2, max_px: float = 24.0) -> int:
 	var best: int = -1
-	var best_d: float = max_px
+	var best_d: float = INF
 	var origin: Vector3 = cam.global_position
+	var side: Vector3 = cam.global_transform.basis.x * CAR_LENGTH_M
 	for i: int in range(_car_route.size()):
 		var p: Vector3 = get_car_position(i)
 		if cam.is_position_behind(p):
 			continue
-		var d: float = cam.unproject_position(p + Vector3(0.0, 0.8, 0.0)).distance_to(screen)
+		var at: Vector2 = cam.unproject_position(p + Vector3(0.0, 0.8, 0.0))
+		var size_px: float = at.distance_to(cam.unproject_position(p + Vector3(0.0, 0.8, 0.0) + side))
+		if size_px < MIN_PICK_PX:
+			continue
+		var d: float = at.distance_to(screen)
+		if d > minf(max_px, size_px):
+			continue
 		# Nearer vehicles win a tie, so a car in front of a far one is the one picked.
 		d += origin.distance_to(p) * 0.002
 		if d < best_d:
