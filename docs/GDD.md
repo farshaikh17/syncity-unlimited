@@ -1,5 +1,7 @@
 # Syncity Unlimited: Game Design Document (v1)
 
+> **Out of date in places.** `docs/PLAN-V3.md` is the current plan and wins wherever the two disagree.
+
 Status: approved for building. Owner: Claude (senior). Builder: Gemini in Antigravity (junior).
 Rule: everything here is an ORIGINAL design. We take *ideas* from other games, never their code, art, audio, names, text or file formats.
 
