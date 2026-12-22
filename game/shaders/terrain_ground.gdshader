@@ -5,7 +5,15 @@ uniform float cloud_time = 0.0;
 uniform float cloud_shadow_strength = 0.24;
 uniform float sea_level = 0.0;
 
+// 5 PBR materials (sRGB-inspired, converted to linear in shader via source_color uniforms)
+uniform vec3 col_grass_short : source_color = vec3(0.31, 0.37, 0.15);
+uniform vec3 col_grass_dry : source_color = vec3(0.38, 0.40, 0.19);
+uniform vec3 col_soil : source_color = vec3(0.33, 0.26, 0.18);
+uniform vec3 col_sand : source_color = vec3(0.62, 0.56, 0.42);
+uniform vec3 col_rock : source_color = vec3(0.38, 0.37, 0.35);
+
 varying vec3 v_world_pos;
+varying vec3 v_world_norm;
 
 float hash21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
@@ -24,24 +32,92 @@ float noise2(vec2 p) {
 	);
 }
 
+float fbm2(vec2 p) {
+	float v = 0.0;
+	float a = 0.5;
+	for (int i = 0; i < 3; i++) {
+		v += a * noise2(p);
+		p = p * 2.07 + vec2(9.2, 4.7);
+		a *= 0.5;
+	}
+	return v;
+}
+
+float detail_height(vec2 xz) {
+	float n_macro = noise2(xz * 0.045);
+	float n_mid = noise2(xz * 0.38);
+	float n_fine = noise2(xz * 1.9);
+	return n_macro * 0.45 + n_mid * 0.35 + n_fine * 0.20;
+}
+
 void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_world_norm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
 void fragment() {
-	// Convert sRGB vertex color to linear space properly so olive grass stays rich, never pastel mint.
-	vec3 base_col = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
-	float macro = noise2(v_world_pos.xz * 0.015) * 0.14 - 0.07;
-	float micro = noise2(v_world_pos.xz * 0.22) * 0.08 - 0.04;
-	vec3 col = base_col * (1.0 + macro + micro);
+	vec2 xz = v_world_pos.xz;
+	float rel_h = v_world_pos.y - sea_level;
+	float slope = clamp(1.0 - max(v_world_norm.y, 0.0), 0.0, 1.0);
 
-	// Soft drifting cloud shadows across land.
-	vec2 cuv = v_world_pos.xz * 0.0022 + vec2(cloud_time * 0.012, cloud_time * 0.005);
+	// Dual-scale noise prevents any visible repeating pattern from street level to orbit.
+	float n_macro = fbm2(xz * 0.0085);
+	float n_med = fbm2(xz * 0.055 + vec2(31.0, -17.0));
+	float n_fine = noise2(xz * 0.85);
+	float n_micro = noise2(xz * 3.1);
+
+	// 1) Short olive grass + blade micro variation
+	vec3 grass_s = col_grass_short * (0.86 + n_med * 0.22 + (n_fine - 0.5) * 0.14 + (n_micro - 0.5) * 0.08);
+	// 2) Dry grass patches
+	vec3 grass_d = col_grass_dry * (0.88 + n_med * 0.18 + (n_fine - 0.5) * 0.14);
+	float dry_w = smoothstep(0.48, 0.78, n_macro * 0.75 + n_med * 0.25) * 0.45 + smoothstep(12.0, 24.0, rel_h) * 0.28;
+	vec3 col = mix(grass_s, grass_d, clamp(dry_w, 0.0, 0.48));
+	float rough = mix(0.92, 0.96, dry_w);
+
+	// 3) Soil along moderate banks and disturbed noise pockets
+	vec3 soil_c = col_soil * (0.84 + n_fine * 0.26 + (n_micro - 0.5) * 0.10);
+	float soil_w = smoothstep(0.06, 0.20, slope) * (1.0 - smoothstep(0.28, 0.44, slope));
+	soil_w = max(soil_w, smoothstep(0.72, 0.84, n_med) * smoothstep(0.3, 2.2, rel_h) * 0.35);
+	col = mix(col, soil_c, soil_w);
+	rough = mix(rough, 0.95, soil_w);
+
+	// 4) Stratified rock on steep slopes and high peaks
+	float strata = sin(v_world_pos.y * 1.15 + n_med * 2.5) * 0.08;
+	vec3 rock_c = col_rock * (0.82 + strata + n_fine * 0.22 + (n_micro - 0.5) * 0.10);
+	float rock_w = smoothstep(0.20, 0.38, slope + (n_med - 0.5) * 0.08);
+	rock_w = max(rock_w, smoothstep(20.0, 28.0, rel_h + n_macro * 4.0));
+	col = mix(col, rock_c, rock_w);
+	rough = mix(rough, 0.82, rock_w);
+
+	// 5) Shoreline sand + darker wet sand band near water edge
+	vec3 sand_c = col_sand * (0.88 + n_fine * 0.16 + (n_micro - 0.5) * 0.08);
+	float sand_w = 1.0 - smoothstep(0.85, 2.8 + n_macro * 1.4, rel_h);
+	sand_w *= (1.0 - rock_w * 0.75);
+	float wet_w = 1.0 - smoothstep(0.0, 0.95 + n_med * 0.28, rel_h);
+	vec3 wet_sand = sand_c * vec3(0.58, 0.55, 0.50);
+	sand_c = mix(sand_c, wet_sand, clamp(wet_w, 0.0, 1.0));
+	col = mix(col, sand_c, clamp(sand_w, 0.0, 1.0));
+	rough = mix(rough, mix(0.88, 0.24, wet_w), clamp(sand_w, 0.0, 1.0));
+
+	// Subtle distant color softening to blend horizon skirt nicely
+	float dist_f = smoothstep(450.0, 1800.0, length(xz - vec2(512.0)));
+	col = mix(col, mix(col_grass_short, col_grass_dry, 0.25), dist_f * 0.22 * (1.0 - clamp(sand_w, 0.0, 1.0)));
+
+	// Soft drifting cloud shadows across land
+	vec2 cuv = xz * 0.0020 + vec2(cloud_time * 0.012, cloud_time * 0.005);
 	float cn = noise2(cuv) * 0.65 + noise2(cuv * 2.1 + 7.3) * 0.35;
 	float c_mask = smoothstep(0.50, 0.72, cn) * cloud_shadow_strength;
 	col *= (1.0 - c_mask);
 
+	// Procedural tactile bump (subtle finite difference)
+	float e = 0.35;
+	float h0 = detail_height(xz);
+	float hx = detail_height(xz + vec2(e, 0.0));
+	float hz = detail_height(xz + vec2(0.0, e));
+	float bump_str = mix(0.28, 0.55, max(rock_w, soil_w * 0.6));
+	NORMAL = normalize(NORMAL + vec3((h0 - hx) * bump_str, 0.0, (h0 - hz) * bump_str));
+
 	ALBEDO = clamp(col, vec3(0.0), vec3(1.0));
-	ROUGHNESS = 0.94;
+	ROUGHNESS = clamp(rough, 0.18, 1.0);
 	METALLIC = 0.0;
 }

@@ -26,6 +26,7 @@ var _sky_mat: ShaderMaterial
 var _street_lights_mm: MultiMeshInstance3D
 var _lamp_mat: StandardMaterial3D
 var _terrain_mats: Array[ShaderMaterial] = []
+var _water_mats: Array[ShaderMaterial] = []
 
 
 func setup(p_world: SimWorld, p_env: WorldEnvironment, p_sun: DirectionalLight3D, p_cam: CameraRig = null) -> void:
@@ -47,6 +48,13 @@ func register_terrain_material(mat: ShaderMaterial) -> void:
 	if mat != null and not _terrain_mats.has(mat):
 		_terrain_mats.append(mat)
 		mat.set_shader_parameter("cloud_time", cloud_time)
+
+
+func register_water_material(mat: ShaderMaterial) -> void:
+	if mat != null and not _water_mats.has(mat):
+		_water_mats.append(mat)
+		mat.set_shader_parameter("time_sec", cloud_time)
+		mat.set_shader_parameter("night_factor", 1.0 if is_night() else 0.0)
 
 
 func set_cycle_enabled(enabled: bool) -> void:
@@ -92,6 +100,9 @@ func _process(delta: float) -> void:
 	for tm: ShaderMaterial in _terrain_mats:
 		if tm != null:
 			tm.set_shader_parameter("cloud_time", cloud_time)
+	for wm: ShaderMaterial in _water_mats:
+		if wm != null:
+			wm.set_shader_parameter("time_sec", cloud_time)
 	_update_shadow_distance()
 	if cycle_enabled and cycle_duration_seconds > 0.1:
 		apply_time(fmod(time_of_day + delta / cycle_duration_seconds, 1.0))
@@ -151,6 +162,9 @@ func apply_time(t: float) -> void:
 	for tm: ShaderMaterial in _terrain_mats:
 		if tm != null:
 			tm.set_shader_parameter("cloud_shadow_strength", lerpf(0.24, 0.08, overcast) * day_w)
+	for wm: ShaderMaterial in _water_mats:
+		if wm != null:
+			wm.set_shader_parameter("night_factor", 1.0 - day_w)
 
 
 func _update_shadow_distance() -> void:
