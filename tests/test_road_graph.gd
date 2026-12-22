@@ -36,6 +36,7 @@ static func _test_removal_splits_edge(assert_fn: Callable) -> void:
 
 static func _test_cost_upkeep_and_water_block(assert_fn: Callable) -> void:
 	var world: SimWorld = SimWorld.new(42, 32, 32)
+	world.milestones.unlock_all()
 	world.terrain.heights.fill(2.0)
 	var start_funds: int = world.funds
 	var ok: bool = world.command_bus.place_road(Vector2i(1, 1), Vector2i(4, 1), "avenue")

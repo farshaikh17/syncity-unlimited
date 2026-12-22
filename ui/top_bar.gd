@@ -8,6 +8,7 @@ signal budget_toggled()
 var _sim_world: SimWorld
 var _funds_label: Label
 var _pop_label: Label
+var _milestone_label: Label
 var _date_label: Label
 var _bar_r: ProgressBar
 var _bar_c: ProgressBar
@@ -28,6 +29,8 @@ func refresh() -> void:
 		return
 	_funds_label.text = "$%d" % _sim_world.funds
 	_pop_label.text = "Pop: %d" % _sim_world.demand_model.pop_total
+	var next_m: int = _sim_world.milestones.next_threshold(_sim_world.demand_model.pop_total)
+	_milestone_label.text = _sim_world.milestones.current_name if next_m < 0 else "%s (%d)" % [_sim_world.milestones.current_name, next_m]
 	var year: int = (_sim_world.month_count / 12) + 1
 	var month: int = (_sim_world.month_count % 12) + 1
 	var day: int = (_sim_world.tick_count % _sim_world.ticks_per_month) + 1
@@ -56,9 +59,11 @@ func _build_ui() -> void:
 
 	_funds_label = Label.new()
 	_pop_label = Label.new()
+	_milestone_label = Label.new()
 	_date_label = Label.new()
 	hbox.add_child(_funds_label)
 	hbox.add_child(_pop_label)
+	hbox.add_child(_milestone_label)
 	hbox.add_child(_date_label)
 
 	_bar_r = _make_demand_bar(hbox, "R", Color(0.25, 0.85, 0.35))
