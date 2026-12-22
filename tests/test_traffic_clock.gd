@@ -21,6 +21,7 @@ static func run(assert_fn: Callable) -> void:
 	var fallback: int = LandmarkBuilder.get_mesh("unknown", Vector2i(2, 2), 8.0).surface_get_array_len(0)
 	assert_fn.call(LandmarkBuilder.get_mesh("airport", Vector2i(7, 5), 8.0).surface_get_array_len(0) > fallback * 2, "The airport has its own model")
 	test_noise(assert_fn)
+	test_junctions(assert_fn)
 	assert_fn.call(LandmarkBuilder.get_mesh("seaport", Vector2i(5, 4), 8.0).surface_get_array_len(0) > fallback * 2, "The seaport has its own model")
 
 
@@ -40,3 +41,37 @@ static func test_noise(assert_fn: Callable) -> void:
 	var avenue: float = world.land_value_layer.get_value(16, 20)
 	assert_fn.call(street < quiet - 20.0, "A busy street has a lower land value than quiet land (%.0f against %.0f)" % [street, quiet])
 	assert_fn.call(avenue > street + 10.0, "Trees on an avenue soften the noise (%.0f against %.0f)" % [avenue, street])
+
+
+static func test_junctions(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(2, 32, 32)
+	world.terrain.heights.fill(2.0)
+	world.funds = 100000
+	world.milestones.enforce_unlocks = false
+	world.command_bus.place_road(Vector2i(4, 10), Vector2i(20, 10), "street")
+	world.command_bus.place_road(Vector2i(12, 4), Vector2i(12, 16), "street")
+	var rg: RoadGraph = world.road_graph
+	var j: Vector2i = Vector2i(12, 10)
+	assert_fn.call(rg.is_junction(j) and rg.junction_control(j) == "stop", "A crossing of streets starts with stop signs")
+	var before: float = float(rg.junction_info(j, {})["limit"])
+	var funds: int = world.funds
+	assert_fn.call(world.command_bus.set_junction(j, "lights"), "Traffic lights can be set at a junction")
+	assert_fn.call(rg.junction_control(j) == "lights" and float(rg.junction_info(j, {})["limit"]) > before * 1.5, "Traffic lights pass more cars than stop signs")
+	assert_fn.call(world.funds == funds - 800, "Traffic lights cost $800")
+	assert_fn.call(not world.command_bus.set_junction(Vector2i(8, 10), "lights"), "A plain bit of road is not a junction")
+	var quiet: float = float(rg.junction_info(j, {})["delay_min"])
+	var busy: float = float(rg.junction_info(j, {j: float(rg.junction_info(j, {})["limit"]) * 1.5})["delay_min"])
+	assert_fn.call(busy > quiet * 3.0, "A busy junction costs every car more time (%.2f against %.2f minutes)" % [busy, quiet])
+	world.command_bus.set_junction(j, "auto")
+	assert_fn.call(rg.junction_control(j) == "stop", "Giving the choice back returns to the automatic control")
+	# One-way streets can be turned around
+	world.command_bus.place_shaped_road(Vector2i(4, 22), Vector2i(20, 22), "street", "straight", true, "ground")
+	var tile: Vector2i = Vector2i(10, 22)
+	var d0: int = int(rg.extras.one_way[tile])
+	assert_fn.call(world.command_bus.flip_one_way(tile), "A one-way street can be turned around")
+	assert_fn.call(int(rg.extras.one_way[tile]) == (d0 + 2) % 4, "Cars now go the other way")
+	assert_fn.call(not world.command_bus.flip_one_way(Vector2i(8, 10)), "A two-way street has nothing to turn")
+	# Saved with the city
+	world.command_bus.set_junction(j, "lights")
+	var loaded: SimWorld = SaveLoad.load_from_dict(SaveLoad.save_to_dict(world))
+	assert_fn.call(loaded.road_graph.junction_control(j) == "lights", "Junction control survives a save")
