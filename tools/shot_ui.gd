@@ -32,6 +32,13 @@ func _go() -> void:
 	elif page.begins_with("advisor"):
 		menu.close()
 		(main.get_node("AdvisorPanel") as AdvisorPanel).toggle(int(page.substr(7)))
+	elif page.begins_with("graphs"):
+		menu.close()
+		var w3: SimWorld = main.get("sim_world") as SimWorld
+		w3.tick(w3.ticks_per_month * 40)
+		var gp: GraphPanel = main.get_node("GraphPanel") as GraphPanel
+		gp.toggle_visible()
+		gp.select_stat("funds" if page == "graphs_money" else "population")
 	elif page == "settings":
 		menu._open("settings")
 	for i: int in range(20):

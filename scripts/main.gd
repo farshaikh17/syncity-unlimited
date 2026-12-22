@@ -41,6 +41,7 @@ var sound_bank: SoundBank
 var ambience: Ambience
 var music: MusicPlayer
 var advisor_panel: AdvisorPanel
+var graph_panel: GraphPanel
 var _sim_speed: int = 1
 ## Days that are due, including the part of the current day that has already run.
 var _days_due: float = 0.0
@@ -67,6 +68,9 @@ func _ready() -> void:
 	tool_hint = ToolHint.new()
 	tool_hint.name = "ToolHint"
 	add_child(tool_hint)
+	graph_panel = GraphPanel.new()
+	graph_panel.name = "GraphPanel"
+	add_child(graph_panel)
 	advisor_panel = AdvisorPanel.new()
 	advisor_panel.name = "AdvisorPanel"
 	add_child(advisor_panel)
@@ -115,6 +119,7 @@ func _connect_ui() -> void:
 	main_menu.quit_requested.connect(_quit_game)
 	main_menu.settings_changed.connect(_apply_settings)
 	top_bar.budget_toggled.connect(func() -> void: budget_panel.toggle_visible())
+	top_bar.graphs_toggled.connect(func() -> void: graph_panel.toggle_visible())
 	top_bar.menu_requested.connect(func() -> void: main_menu.toggle_visible())
 	top_bar.speed_selected.connect(func(spd: int) -> void: _sim_speed = spd)
 	tool_controller.menu_requested.connect(func() -> void: main_menu.toggle_visible())
@@ -129,7 +134,7 @@ func _connect_ui() -> void:
 
 ## The menu hides everything else, pauses the city and takes over mouse and keyboard.
 func _set_playing(on: bool) -> void:
-	for layer: CanvasLayer in [top_bar, toolbar, info_view_bar, guide, notices, tool_hint, advisor_panel] as Array[CanvasLayer]:
+	for layer: CanvasLayer in [top_bar, toolbar, info_view_bar, guide, notices, tool_hint, advisor_panel, graph_panel] as Array[CanvasLayer]:
 		layer.visible = on
 	if not on:
 		budget_panel.visible = false
@@ -272,6 +277,7 @@ func bind_world(p_world: SimWorld) -> void:
 	guide.setup(sim_world, settings.show_guide)
 	notices.setup(sim_world)
 	advisor_panel.setup(sim_world)
+	graph_panel.setup(sim_world)
 	tool_hint.setup(tool_controller)
 	main_menu.close()
 
