@@ -24,6 +24,12 @@ var forest_count: int = 0
 var region_seed: int = 0
 var plot_id: int = -1
 var region_bonus: int = 0
+## What the plots next door can really sell, per side (power, water). Empty when the city is not part of a region.
+var neighbour_supply: Dictionary = {}
+## What the plots next door can take in per month, kind -> units. Empty when the city is not part of a region.
+var market_capacity: Dictionary = {}
+## Dirty air from the plots around, added to the city's own average air.
+var air_drift: float = 0.0
 var commute_out: int = 0
 var commute_in: int = 0
 var last_commute_net: int = 0
@@ -214,7 +220,7 @@ func to_dict() -> Dictionary:
 		"disasters": disasters.to_dict(), "resources": resources.to_dict(), "land_from_region": land_from_region, "border_stubs": border_stubs.duplicate(), "region_demand": region_demand.duplicate(), "forest": forest.to_bytes(), "forest_count": forest_count,
 		"scenario": {"id": scenario.active_id, "status": scenario.status, "start": scenario.start_month, "progress": scenario.progress.duplicate()},
 		"scenario_def": scenario_def.duplicate(true), "achievements": achievements.unlocked.duplicate(),
-		"region_seed": region_seed, "plot_id": plot_id, "region_bonus": region_bonus,
+		"region_seed": region_seed, "plot_id": plot_id, "region_bonus": region_bonus, "neighbour_supply": neighbour_supply.duplicate(true), "market_capacity": market_capacity.duplicate(), "air_drift": air_drift,
 		"commute_out": commute_out, "commute_in": commute_in,
 		"city_theme": city_theme, "theme_mix": theme_mix.duplicate(), "mono_colour": mono_colour,
 	}
@@ -247,5 +253,8 @@ func from_dict(d: Dictionary) -> void:
 	region_seed = int(d.get("region_seed", 0))
 	plot_id = int(d.get("plot_id", -1))
 	region_bonus = int(d.get("region_bonus", 0))
+	neighbour_supply = (d.get("neighbour_supply", {}) as Dictionary).duplicate(true)
+	market_capacity = (d.get("market_capacity", {}) as Dictionary).duplicate()
+	air_drift = float(d.get("air_drift", 0.0))
 	commute_out = int(d.get("commute_out", 0))
 	commute_in = int(d.get("commute_in", 0))

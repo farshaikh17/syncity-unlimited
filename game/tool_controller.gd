@@ -56,6 +56,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				tool_state.transit_stops.pop_back()
 				_refresh_highlight()
+		elif kev.pressed and not kev.echo and tool_state.mode == ToolState.Mode.INTERCHANGE and kev.keycode == KEY_R:
+			tool_state.interchange_rotation = (tool_state.interchange_rotation + 1) % 2
+			_refresh_highlight()
 		elif kev.pressed and not kev.echo and tool_state.mode == ToolState.Mode.ROAD and kev.keycode == KEY_O:
 			tool_state.one_way = not tool_state.one_way
 			_refresh_highlight()
@@ -77,6 +80,9 @@ func _unhandled_input(event: InputEvent) -> void:
 						tile_clicked.emit(tool_state.hovered_tile)
 				elif tool_state.mode == ToolState.Mode.TRANSIT:
 					_add_transit_stop(tool_state.hovered_tile)
+				elif tool_state.mode == ToolState.Mode.INTERCHANGE:
+					if tool_state.hovered_tile.x >= 0:
+						built.emit(sim_world.command_bus.place_interchange(tool_state.hovered_tile, tool_state.interchange_rotation))
 				elif tool_state.mode == ToolState.Mode.JUNCTION or tool_state.mode == ToolState.Mode.FLIP:
 					if tool_state.hovered_tile.x >= 0:
 						var done: bool
@@ -255,6 +261,14 @@ func _refresh_highlight() -> void:
 func _preview_tiles(bounds: Rect2i) -> Array[Vector2i]:
 	if tool_state.mode == ToolState.Mode.TRANSIT:
 		return _transit_preview_tiles()
+	if tool_state.mode == ToolState.Mode.INTERCHANGE and bounds.has_point(tool_state.hovered_tile):
+		var plan: Dictionary = RoadBuilder.interchange_plan(tool_state.hovered_tile, tool_state.interchange_rotation)
+		var shown: Array[Vector2i] = []
+		shown.append_array(plan["deck"] as Array[Vector2i])
+		for slip_v: Variant in (plan["slips"] as Array):
+			for st: Vector2i in (slip_v as Array):
+				shown.append(st)
+		return shown
 	var is_building: bool = (tool_state.mode == ToolState.Mode.SERVICE or tool_state.mode == ToolState.Mode.UTILITY) and not _is_line_tool()
 	if not is_building or not bounds.has_point(tool_state.hovered_tile):
 		return tool_state.get_preview_tiles(bounds)
@@ -280,6 +294,10 @@ func _describe_preview(tiles: Array[Vector2i]) -> String:
 			return _describe_roundabout(tiles)
 		ToolState.Mode.RAMP:
 			return _describe_ramp()
+		ToolState.Mode.INTERCHANGE:
+			var info: Dictionary = RoadBuilder.check_interchange(sim_world, tool_state.hovered_tile, tool_state.interchange_rotation)
+			_preview_ok = bool(info["ok"]) and sim_world.funds >= int(info["cost"])
+			return ("%s  ·  R turns it" % UiTheme.money(int(info["cost"]))) if bool(info["ok"]) else str(info["reason"])
 		ToolState.Mode.JUNCTION:
 			return _describe_junction()
 		ToolState.Mode.FLIP:
@@ -501,7 +519,7 @@ func _road_near(tiles: Array[Vector2i]) -> bool:
 
 func _mode_color() -> Color:
 	match tool_state.mode:
-		ToolState.Mode.ROAD, ToolState.Mode.ROUNDABOUT, ToolState.Mode.RAMP, ToolState.Mode.JUNCTION, ToolState.Mode.FLIP:
+		ToolState.Mode.ROAD, ToolState.Mode.ROUNDABOUT, ToolState.Mode.RAMP, ToolState.Mode.JUNCTION, ToolState.Mode.FLIP, ToolState.Mode.INTERCHANGE:
 			return Color(0.25, 0.85, 0.95, 0.5)
 		ToolState.Mode.TRANSIT:
 			return Color(0.95, 0.75, 0.30, 0.55)

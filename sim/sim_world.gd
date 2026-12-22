@@ -46,6 +46,7 @@ var neighbours: NeighbourSystem
 var civics: CivicsSystem
 var specialisations: Specialisations = Specialisations.new()
 var cheats: Cheats = Cheats.new()
+var undo_history: UndoHistory
 var fires: FireSystem
 var wide: WideWorld
 ## Natural resources in the ground (coal, oil, ore, farmland): the same object as wide.resources.
@@ -121,6 +122,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	fires = FireSystem.new()
 	fires.setup(p_seed)
 	history = CityHistory.new()
+	undo_history = UndoHistory.new(self)
 	wide = WideWorld.new()
 	demand_model.recompute(buildings, tuning)
 
@@ -159,6 +161,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.PLACE_ROUNDABOUT, _handle_place_roundabout)
 	command_bus.register_handler(CommandBus.CommandType.PLACE_RAMP, _handle_place_ramp)
 	command_bus.register_handler(CommandBus.CommandType.SET_JUNCTION, func(payload: Dictionary) -> bool: return RoadBuilder.set_junction(self, payload))
+	command_bus.register_handler(CommandBus.CommandType.PLACE_INTERCHANGE, func(payload: Dictionary) -> bool: return RoadBuilder.place_interchange(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.FLIP_ONE_WAY, func(payload: Dictionary) -> bool: return RoadBuilder.flip_one_way(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.TRANSIT, func(payload: Dictionary) -> bool: return transit.handle(self, payload))
 	wide.setup(self)
@@ -426,6 +429,8 @@ func _close_month() -> void:
 ## Popularity, rules, landmarks and neighbours change how many people and companies want to come.
 func _update_demand_mods() -> void:
 	demand_model.education = civics.education
+	var short_of_work: int = maxi(0, traffic.total_workers - demand_model.jobs_c - demand_model.jobs_i)
+	demand_model.stranded_workers = maxi(0, traffic.unemployed_workers - short_of_work)
 	demand_model.pull = specialisations.pull()
 	demand_model.trade_routes = neighbours.connected.size() + wide.region_bonus
 	demand_model.mod_r = policies.factor("demand_r") * lerpf(0.6, 1.25, clampf(civics.rating / 100.0, 0.0, 1.0)) * 1.08
@@ -475,6 +480,8 @@ func _handle_set_deal(payload: Dictionary) -> bool:
 	if not neighbours.set_deal(deal_kind, int(payload.get("count", 0)), self):
 		if deal_kind.begins_with("sell_") and neighbours.DEALS.has(deal_kind):
 			return _fail_action("You don't have that much spare %s to sell" % deal_kind.trim_prefix("sell_"))
+		if deal_kind.begins_with("buy_") and neighbours.DEALS.has(deal_kind):
+			return _fail_action("The cities next door can't spare more %s" % deal_kind.trim_prefix("buy_"))
 		return false
 	utilities.recompute(self)
 	utilities_changed.emit()
@@ -758,6 +765,7 @@ func remove_building(bid: int, recompute_utils: bool = true) -> void:
 		var lot: Dictionary = lot_subdivider.lots[lid] as Dictionary
 		if int(lot.get("building_id", -1)) == bid:
 			lot["building_id"] = -1
+			lot["settled"] = true
 	buildings.erase(bid)
 	building_removed.emit(bid)
 	traffic.dirty = true
