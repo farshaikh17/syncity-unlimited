@@ -1,5 +1,6 @@
 [
   {"id": "res_l_t1_1x1", "name": "Small Cottage", "zone": "residential", "density": 1, "tier": 1, "size": [1, 1], "residents": 12, "jobs": 0, "power_use": 1, "water_use": 1, "height_m": 5.5, "model_path": "res://assets/models/res_cottage.glb"},
+  {"id": "res_l_t1_2x2", "name": "Starter Duplexes", "zone": "residential", "density": 1, "tier": 1, "size": [2, 2], "residents": 48, "jobs": 0, "power_use": 3, "water_use": 3, "height_m": 6.5, "model_path": "res://assets/models/res_cottage.glb"},
   {"id": "res_l_t2_2x2", "name": "Suburban House", "zone": "residential", "density": 1, "tier": 2, "size": [2, 2], "residents": 24, "jobs": 0, "power_use": 2, "water_use": 2, "height_m": 7.0, "model_path": "res://assets/models/res_suburban.glb"},
   {"id": "res_l_t3_2x2", "name": "Garden Villa", "zone": "residential", "density": 1, "tier": 3, "size": [2, 2], "residents": 20, "jobs": 0, "power_use": 3, "water_use": 3, "height_m": 8.5, "model_path": "res://assets/models/res_villa.glb"},
   {"id": "res_m_t1_1x1", "name": "Row Tenement", "zone": "residential", "density": 2, "tier": 1, "size": [1, 1], "residents": 35, "jobs": 0, "power_use": 3, "water_use": 3, "height_m": 13.0, "model_path": "res://assets/models/res_mid.glb"},
@@ -10,6 +11,7 @@
   {"id": "res_h_t3_4x4", "name": "Pinnacle Spire", "zone": "residential", "density": 3, "tier": 3, "size": [4, 4], "residents": 1100, "jobs": 0, "power_use": 60, "water_use": 60, "height_m": 76.0, "model_path": "res://assets/models/res_high.glb"},
 
   {"id": "com_l_t1_1x1", "name": "Corner Shop", "zone": "commercial", "density": 1, "tier": 1, "size": [1, 1], "residents": 0, "jobs": 10, "power_use": 1, "water_use": 1, "height_m": 6.0, "model_path": "res://assets/models/com_low.glb"},
+  {"id": "com_l_t1_2x2", "name": "Neighborhood Market", "zone": "commercial", "density": 1, "tier": 1, "size": [2, 2], "residents": 0, "jobs": 40, "power_use": 3, "water_use": 2, "height_m": 7.5, "model_path": "res://assets/models/com_low.glb"},
   {"id": "com_l_t2_2x2", "name": "Strip Market", "zone": "commercial", "density": 1, "tier": 2, "size": [2, 2], "residents": 0, "jobs": 28, "power_use": 3, "water_use": 2, "height_m": 8.0, "model_path": "res://assets/models/com_low.glb"},
   {"id": "com_l_t3_2x2", "name": "Boutique Plaza", "zone": "commercial", "density": 1, "tier": 3, "size": [2, 2], "residents": 0, "jobs": 32, "power_use": 4, "water_use": 3, "height_m": 9.5, "model_path": "res://assets/models/com_low.glb"},
   {"id": "com_m_t1_2x2", "name": "Midtown Offices", "zone": "commercial", "density": 2, "tier": 1, "size": [2, 2], "residents": 0, "jobs": 90, "power_use": 8, "water_use": 6, "height_m": 20.0, "model_path": "res://assets/models/com_mid.glb"},
@@ -20,6 +22,7 @@
   {"id": "com_h_t3_4x4", "name": "Apex Corporate Plaza", "zone": "commercial", "density": 3, "tier": 3, "size": [4, 4], "residents": 0, "jobs": 1250, "power_use": 70, "water_use": 50, "height_m": 88.0, "model_path": "res://assets/models/com_high.glb"},
 
   {"id": "ind_l_t1_1x1", "name": "Small Workshop", "zone": "industrial", "density": 1, "tier": 1, "size": [1, 1], "residents": 0, "jobs": 14, "power_use": 2, "water_use": 1, "height_m": 6.5, "model_path": "res://assets/models/ind_low.glb"},
+  {"id": "ind_l_t1_2x2", "name": "Light Warehouse", "zone": "industrial", "density": 1, "tier": 1, "size": [2, 2], "residents": 0, "jobs": 56, "power_use": 4, "water_use": 3, "height_m": 8.0, "model_path": "res://assets/models/ind_low.glb"},
   {"id": "ind_l_t2_2x2", "name": "Light Depot", "zone": "industrial", "density": 1, "tier": 2, "size": [2, 2], "residents": 0, "jobs": 38, "power_use": 4, "water_use": 3, "height_m": 8.0, "model_path": "res://assets/models/ind_low.glb"},
   {"id": "ind_m_t1_2x2", "name": "Foundry Works", "zone": "industrial", "density": 2, "tier": 1, "size": [2, 2], "residents": 0, "jobs": 110, "power_use": 12, "water_use": 10, "height_m": 12.0, "model_path": "res://assets/models/ind_mid.glb"},
   {"id": "ind_m_t2_3x3", "name": "Assembly Plant", "zone": "industrial", "density": 2, "tier": 2, "size": [3, 3], "residents": 0, "jobs": 220, "power_use": 22, "water_use": 16, "height_m": 15.0, "model_path": "res://assets/models/ind_mid.glb"},

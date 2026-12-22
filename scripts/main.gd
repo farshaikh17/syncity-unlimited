@@ -9,6 +9,10 @@ var sim_world: SimWorld
 @onready var camera_rig: CameraRig = $CameraRig
 @onready var tool_controller: ToolController = $ToolController
 @onready var toolbar: BottomToolbar = $BottomToolbar
+@onready var top_bar: TopBar = $TopBar
+
+var _sim_speed: int = 1
+var _tick_accum: float = 0.0
 
 
 func _ready() -> void:
@@ -23,3 +27,20 @@ func _ready() -> void:
 	camera_rig.configure(world_w, world_h, cam_cfg)
 	tool_controller.setup(sim_world, camera_rig)
 	toolbar.setup(tool_controller)
+	top_bar.setup(sim_world)
+	top_bar.speed_selected.connect(func(spd: int) -> void: _sim_speed = spd)
+
+
+func _process(delta: float) -> void:
+	if sim_world == null or _sim_speed <= 0:
+		return
+	var time_cfg: Dictionary = sim_world.tuning.get("time", {}) as Dictionary
+	var step_sec: float = float(time_cfg.get("tick_seconds_1x", 0.5))
+	if _sim_speed == 2:
+		step_sec = float(time_cfg.get("tick_seconds_2x", 0.25))
+	elif _sim_speed >= 3:
+		step_sec = float(time_cfg.get("tick_seconds_4x", 0.125))
+	_tick_accum += delta
+	while _tick_accum >= step_sec:
+		_tick_accum -= step_sec
+		sim_world.tick(1)

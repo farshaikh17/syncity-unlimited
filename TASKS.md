@@ -29,3 +29,7 @@ Acceptance: zoning tests, lots always touch a road.
 ## T-007 Building definitions + placeholder buildings (in-review, owner: AG)
 Goal: data/buildings.json, placeholder colored boxes, MultiMesh per model per chunk.
 Acceptance: 10,000 buildings batched cleanly for 60 fps.
+
+## T-008 Demand + growth (in-review, owner: AG)
+Goal: implement SIMULATION §3 & §12, RCI bars in top UI.
+Acceptance: fixed map tests (R stops without jobs; I restores R demand).

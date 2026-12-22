@@ -1,0 +1,127 @@
+class_name GrowthSystem
+extends RefCounted
+## Monthly lot evaluation, building spawning, level-up, and abandonment per SIMULATION.md §12.
+
+
+static func step_month(world: SimWorld) -> void:
+	var growth_cfg: Dictionary = world.tuning.get("growth", {}) as Dictionary
+	var desir_cfg: Dictionary = world.tuning.get("desirability", {}) as Dictionary
+	var max_lots: int = int(growth_cfg.get("max_lots_per_month", 200))
+	var abandon_months: int = int(growth_cfg.get("abandon_months", 3))
+
+	_evaluate_existing_buildings(world, desir_cfg, abandon_months)
+	world.demand_model.recompute(world.buildings, world.tuning)
+
+	var candidates: Array[int] = []
+	for lid_v: Variant in world.lot_subdivider.lots.keys():
+		var lid: int = int(lid_v)
+		candidates.append(lid)
+	candidates.sort()
+	_shuffle_deterministically(candidates, world.rng)
+
+	var budget: int = mini(max_lots, candidates.size())
+	var spawned: bool = false
+	for i: int in range(budget):
+		var lid: int = candidates[i]
+		if not world.lot_subdivider.lots.has(lid):
+			continue
+		var lot: Dictionary = world.lot_subdivider.lots[lid] as Dictionary
+		if _try_grow_lot(world, lot, desir_cfg):
+			spawned = true
+			world.demand_model.recompute(world.buildings, world.tuning)
+
+	if not spawned:
+		world.demand_model.recompute(world.buildings, world.tuning)
+
+
+static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary, abandon_months: int) -> void:
+	for bid_v: Variant in world.buildings.keys():
+		var b: Dictionary = world.buildings[bid_v] as Dictionary
+		var origin: Vector2i = b["origin"] as Vector2i
+		var cat: int = int(b["zone_cat"])
+		var density: int = int(b["density"])
+		var tier: int = int(b["tier"])
+		var req_desir: float = _required_desirability(density, tier, desir_cfg)
+		var desir: float = _sample_desirability(world, origin, cat)
+		var ok: bool = bool(b.get("has_power", true))
+		if density >= 2:
+			ok = ok and bool(b.get("has_water", true))
+		ok = ok and desir >= req_desir
+		if ok:
+			b["fail_months"] = 0
+		else:
+			var fails: int = int(b.get("fail_months", 0)) + 1
+			b["fail_months"] = fails
+			if fails >= abandon_months:
+				b["abandoned"] = true
+
+
+static func _try_grow_lot(world: SimWorld, lot: Dictionary, desir_cfg: Dictionary) -> bool:
+	var z_type: int = int(lot["zone_type"])
+	var cat: int = Zones.category_of(z_type)
+	var target_density: int = Zones.density_of(z_type)
+	if cat == Zones.Category.NONE or target_density <= 0:
+		return false
+	if not world.lot_subdivider.lot_touches_road(lot, world.road_graph):
+		return false
+
+	var origin: Vector2i = lot["origin"] as Vector2i
+	if not world.lot_has_power(origin):
+		return false
+	if target_density >= 2 and not world.lot_has_water(origin):
+		return false
+
+	var desir: float = _sample_desirability(world, origin, cat)
+	var chosen_tier: int = 0
+	for t: int in range(3, 0, -1):
+		if desir >= _required_desirability(target_density, t, desir_cfg) and world.demand_model.get_tier_demand(cat, t) > 0.0:
+			chosen_tier = t
+			break
+	if chosen_tier <= 0:
+		return false
+
+	var existing_bid: int = int(lot.get("building_id", -1))
+	if existing_bid >= 0 and world.buildings.has(existing_bid):
+		var cur_b: Dictionary = world.buildings[existing_bid] as Dictionary
+		if not bool(cur_b.get("abandoned", false)) and int(cur_b["density"]) >= target_density and int(cur_b["tier"]) >= chosen_tier:
+			return false
+
+	var lot_sz: Vector2i = lot["size"] as Vector2i
+	var def: Dictionary = world.building_registry.find_best_match(cat, target_density, chosen_tier, lot_sz, world.rng)
+	if def.is_empty():
+		return false
+	world.spawn_building(int(lot["id"]), def)
+	return true
+
+
+static func _required_desirability(density: int, tier: int, cfg: Dictionary) -> float:
+	var base: float = float(cfg.get("low_threshold", 40.0))
+	if density == 2:
+		base = float(cfg.get("medium_threshold", 90.0))
+	elif density >= 3:
+		base = float(cfg.get("high_threshold", 140.0))
+	if tier == 2:
+		base += float(cfg.get("wealth_mid_bonus", 30.0))
+	elif tier >= 3:
+		base += float(cfg.get("wealth_high_bonus", 70.0))
+	return base
+
+
+static func _sample_desirability(world: SimWorld, origin: Vector2i, cat: int) -> float:
+	match cat:
+		Zones.Category.RESIDENTIAL:
+			return world.desirability_r_layer.get_value(origin.x, origin.y)
+		Zones.Category.COMMERCIAL:
+			return world.desirability_c_layer.get_value(origin.x, origin.y)
+		Zones.Category.INDUSTRIAL:
+			return world.desirability_i_layer.get_value(origin.x, origin.y)
+		_:
+			return 0.0
+
+
+static func _shuffle_deterministically(arr: Array[int], rng: RandomNumberGenerator) -> void:
+	for i: int in range(arr.size() - 1, 0, -1):
+		var j: int = rng.randi_range(0, i)
+		var tmp: int = arr[i]
+		arr[i] = arr[j]
+		arr[j] = tmp

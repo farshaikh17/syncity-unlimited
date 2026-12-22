@@ -16,6 +16,7 @@ func _init() -> void:
 	TestRoadGraph.run(_assert_true)
 	TestZoning.run(_assert_true)
 	TestBuildings.run(_assert_true)
+	TestDemandGrowth.run(_assert_true)
 
 	if _failures > 0:
 		printerr("FAILED: %d test(s) failed." % _failures)
