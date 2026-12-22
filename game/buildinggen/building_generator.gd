@@ -14,6 +14,9 @@ func _init() -> void:
 		var parsed: Variant = JSON.parse_string(f.get_as_text())
 		if typeof(parsed) == TYPE_DICTIONARY:
 			_palettes = (parsed as Dictionary).get("palettes", {}) as Dictionary
+	var extra: Dictionary = ModLoader.palettes()
+	for group: Variant in extra.keys():
+		_palettes[group] = (_palettes.get(group, []) as Array) + (extra[group] as Array)
 
 
 func get_or_build(style_id: String, sz_tiles: Vector2i, tile_size: float, floors: int, tier: int, variant_bucket: int, abandoned: bool) -> Dictionary:
@@ -63,6 +66,9 @@ func get_or_build(style_id: String, sz_tiles: Vector2i, tile_size: float, floors
 
 
 static func pick_style_for_building(b: Dictionary) -> String:
+	var district_look: String = DistrictsSystem.style_override(b)
+	if not district_look.is_empty():
+		return district_look
 	var cat: int = int(b.get("zone_cat", Zones.Category.RESIDENTIAL))
 	var den: int = int(b.get("density", 1))
 	var tier: int = int(b.get("tier", 1))

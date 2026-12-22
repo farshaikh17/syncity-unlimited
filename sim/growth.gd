@@ -169,6 +169,7 @@ static func _try_grow_lot(world: SimWorld, lot: Dictionary, desir_cfg: Dictionar
 	var z_type: int = int(lot["zone_type"])
 	var cat: int = Zones.category_of(z_type)
 	var target_density: int = Zones.density_of(z_type)
+	target_density = mini(target_density, world.wide.districts.cap_density(lot["origin"] as Vector2i, target_density))
 	if cat == Zones.Category.NONE or target_density <= 0:
 		return false
 	if not world.lot_subdivider.lot_touches_road(lot, world.road_graph):

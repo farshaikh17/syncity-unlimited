@@ -275,6 +275,7 @@ static func _dump_runtime(world: SimWorld) -> Dictionary:
 		"civics": _dump_object(world.civics),
 		"fires": _dump_object(world.fires),
 		"history": _dump_object(world.history),
+		"wide": world.wide.to_dict(),
 	}
 
 
@@ -294,6 +295,8 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.civics, runtime.get("civics", {}) as Dictionary)
 	_restore_object(world.fires, runtime.get("fires", {}) as Dictionary)
 	_restore_object(world.history, runtime.get("history", {}) as Dictionary)
+	if runtime.has("wide"):
+		world.wide.from_dict(runtime["wide"] as Dictionary)
 	world.policies.refresh_totals()
 	if not runtime.has("neighbours"):
 		world.neighbours.refresh_connections(world)

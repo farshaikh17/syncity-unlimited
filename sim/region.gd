@@ -1,0 +1,232 @@
+class_name RegionMap
+extends RefCounted
+## P6-1 Region: one continuous landscape holding at least 16 city plots of three sizes. The player builds a city on any plot and
+## moves between them. Every plot keeps a skyline: the real one for cities the player built, a made-up one for towns that are
+## simulated only in a simple way.
+
+const COLS: int = 8
+const ROWS: int = 6
+const MIN_PLOTS: int = 16
+## Plot footprint on the region map in cells (width, height) to map size in tiles.
+const SIZE_CLASSES: Array[Dictionary] = [
+	{"name": "Small", "cells": Vector2i(1, 1), "tiles": 128},
+	{"name": "Medium", "cells": Vector2i(2, 1), "tiles": 192},
+	{"name": "Large", "cells": Vector2i(2, 2), "tiles": 256},
+]
+const NAMES: Array[String] = ["Alder Vale", "Brightwater", "Cedar Point", "Dunmore", "Elmstead", "Fairhaven", "Goldcrest", "Hollowbrook",
+	"Ironbridge", "Juniper Bay", "Kingsford", "Larkspur", "Marlow", "Northgate", "Oakhurst", "Pinecrest", "Quarry Hill", "Redmoor",
+	"Stonebridge", "Thornfield", "Upland", "Verdant", "Westmere", "Yarrow", "Zephyr Cove", "Ashby", "Bramwell", "Copperton"]
+const SKYLINE_BINS: int = 24
+const MAX_SKYLINE_M: float = 90.0
+
+var seed_value: int = 1
+var plots: Array[Dictionary] = []
+var current_plot: int = -1
+var month: int = 0
+
+
+func generate(p_seed: int) -> void:
+	seed_value = p_seed
+	var attempt: int = 0
+	while true:
+		plots = _pack(p_seed + attempt * 7919)
+		if plots.size() >= MIN_PLOTS:
+			break
+		attempt += 1
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = p_seed + 4242
+	var pool: Array[String] = NAMES.duplicate()
+	for i: int in range(plots.size()):
+		var p: Dictionary = plots[i]
+		p["id"] = i
+		p["name"] = pool.pop_at(rng.randi() % pool.size()) if not pool.is_empty() else "Plot %d" % i
+		p["seed"] = p_seed * 131 + i * 977 + 11
+		p["status"] = "free"
+		p["pop"] = 0
+		p["save"] = ""
+		p["skyline"] = PackedFloat32Array()
+		# About a third of the land already holds a small town that grows by itself.
+		if rng.randf() < 0.35:
+			p["status"] = "town"
+			p["pop"] = rng.randi_range(300, 4000)
+			p["skyline"] = skyline_for_population(int(p["pop"]), int(p["seed"]))
+
+
+func _pack(p_seed: int) -> Array[Dictionary]:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = p_seed
+	var taken: Dictionary = {}
+	var out: Array[Dictionary] = []
+	for y: int in range(ROWS):
+		for x: int in range(COLS):
+			if taken.has(Vector2i(x, y)):
+				continue
+			var order: Array[int] = [0, 1, 2]
+			var r: float = rng.randf()
+			if r < 0.3:
+				order = [2, 1, 0]
+			elif r < 0.6:
+				order = [1, 0, 2]
+			else:
+				order = [0, 1, 2]
+			for cls: int in order:
+				var cells: Vector2i = SIZE_CLASSES[cls]["cells"] as Vector2i
+				if _fits(taken, Vector2i(x, y), cells):
+					for yy: int in range(cells.y):
+						for xx: int in range(cells.x):
+							taken[Vector2i(x + xx, y + yy)] = true
+					out.append({"rect": Rect2i(x, y, cells.x, cells.y), "class": cls, "size": int(SIZE_CLASSES[cls]["tiles"])})
+					break
+	return out
+
+
+func _fits(taken: Dictionary, at: Vector2i, cells: Vector2i) -> bool:
+	if at.x + cells.x > COLS or at.y + cells.y > ROWS:
+		return false
+	for yy: int in range(cells.y):
+		for xx: int in range(cells.x):
+			if taken.has(at + Vector2i(xx, yy)):
+				return false
+	return true
+
+
+func plot_at_cell(cell: Vector2i) -> int:
+	for p: Dictionary in plots:
+		if (p["rect"] as Rect2i).has_point(cell):
+			return int(p["id"])
+	return -1
+
+
+## Plots that share an edge with this one, with the side they are on as seen from it.
+func neighbours_of(plot_id: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if plot_id < 0 or plot_id >= plots.size():
+		return out
+	var r: Rect2i = plots[plot_id]["rect"] as Rect2i
+	var seen: Dictionary = {}
+	for x: int in range(r.position.x, r.end.x):
+		_add_neighbour(out, seen, plot_at_cell(Vector2i(x, r.position.y - 1)), "north")
+		_add_neighbour(out, seen, plot_at_cell(Vector2i(x, r.end.y)), "south")
+	for y: int in range(r.position.y, r.end.y):
+		_add_neighbour(out, seen, plot_at_cell(Vector2i(r.position.x - 1, y)), "west")
+		_add_neighbour(out, seen, plot_at_cell(Vector2i(r.end.x, y)), "east")
+	return out
+
+
+func _add_neighbour(out: Array[Dictionary], seen: Dictionary, id: int, side: String) -> void:
+	var key: String = "%d_%s" % [id, side]
+	if id >= 0 and not seen.has(key) and not seen.has(str(id)):
+		seen[key] = true
+		seen[str(id)] = true
+		out.append({"id": id, "side": side, "name": str(plots[id]["name"]), "pop": int(plots[id]["pop"])})
+
+
+## Sum for the demand bonus: how many nearby plots hold a real town.
+func trade_partners(plot_id: int) -> int:
+	var n: int = 0
+	for nb: Dictionary in neighbours_of(plot_id):
+		if int(nb["pop"]) >= 500:
+			n += 1
+	return mini(n, 3)
+
+
+func player_cities() -> int:
+	var n: int = 0
+	for p: Dictionary in plots:
+		if str(p["status"]) == "player":
+			n += 1
+	return n
+
+
+## Marks a plot as the player's city and records its summary; called when saving or leaving a city.
+func record_city(plot_id: int, city_name: String, pop: int, skyline: PackedFloat32Array, save_path: String) -> void:
+	if plot_id < 0 or plot_id >= plots.size():
+		return
+	var p: Dictionary = plots[plot_id]
+	p["status"] = "player"
+	p["name"] = city_name
+	p["pop"] = pop
+	p["skyline"] = skyline
+	p["save"] = save_path
+	current_plot = plot_id
+
+
+## Other towns grow a little each month, with their own random numbers.
+func step_month() -> void:
+	month += 1
+	for p: Dictionary in plots:
+		if str(p["status"]) == "town":
+			var pop: int = int(p["pop"])
+			var h: int = (int(p["seed"]) * 2654435761 + month * 40503) & 0x7fffffff
+			var grow: float = 0.002 + float(h % 100) / 100.0 * 0.006
+			p["pop"] = mini(60000, pop + maxi(1, roundi(float(pop) * grow)))
+			if month % 12 == 0:
+				p["skyline"] = skyline_for_population(int(p["pop"]), int(p["seed"]))
+
+
+## Real silhouette of a city seen from the south: the tallest building in each column.
+static func skyline_from_world(world: SimWorld) -> PackedFloat32Array:
+	var bins: PackedFloat32Array = PackedFloat32Array()
+	bins.resize(SKYLINE_BINS)
+	for b_v: Variant in world.buildings.values():
+		var b: Dictionary = b_v as Dictionary
+		var o: Vector2i = b["origin"] as Vector2i
+		var bin: int = clampi(o.x * SKYLINE_BINS / maxi(1, world.width), 0, SKYLINE_BINS - 1)
+		bins[bin] = maxf(bins[bin], clampf(float(b.get("height_m", 6.0)) / MAX_SKYLINE_M, 0.02, 1.0))
+	return bins
+
+
+static func skyline_for_population(pop: int, p_seed: int) -> PackedFloat32Array:
+	var bins: PackedFloat32Array = PackedFloat32Array()
+	bins.resize(SKYLINE_BINS)
+	var tall: float = clampf(log(float(maxi(pop, 50))) / log(60000.0), 0.08, 1.0)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = p_seed
+	for i: int in range(SKYLINE_BINS):
+		var centre: float = 1.0 - absf(float(i) - float(SKYLINE_BINS) * 0.5) / (float(SKYLINE_BINS) * 0.5)
+		bins[i] = clampf(tall * (0.18 + 0.82 * centre) * rng.randf_range(0.35, 1.0), 0.02, 1.0)
+	return bins
+
+
+func to_dict() -> Dictionary:
+	var arr: Array = []
+	for p: Dictionary in plots:
+		arr.append(p.duplicate(true))
+	return {"seed": seed_value, "plots": arr, "current": current_plot, "month": month}
+
+
+func from_dict(d: Dictionary) -> void:
+	seed_value = int(d.get("seed", 1))
+	plots.clear()
+	for p_v: Variant in (d.get("plots", []) as Array):
+		plots.append((p_v as Dictionary).duplicate(true))
+	current_plot = int(d.get("current", -1))
+	month = int(d.get("month", 0))
+
+
+const STORE_DIR: String = "user://regions"
+
+
+static func store_path(region_seed: int) -> String:
+	return STORE_DIR.path_join("region_%d.dat" % region_seed)
+
+
+static func load_or_create(region_seed: int) -> RegionMap:
+	var r: RegionMap = RegionMap.new()
+	var file: FileAccess = FileAccess.open(store_path(region_seed), FileAccess.READ)
+	if file != null:
+		var parsed: Variant = bytes_to_var(file.get_buffer(file.get_length()))
+		if parsed is Dictionary and not ((parsed as Dictionary).get("plots", []) as Array).is_empty():
+			r.from_dict(parsed as Dictionary)
+			return r
+	r.generate(region_seed)
+	return r
+
+
+func save() -> bool:
+	DirAccess.make_dir_recursive_absolute(STORE_DIR)
+	var file: FileAccess = FileAccess.open(store_path(seed_value), FileAccess.WRITE)
+	if file == null:
+		return false
+	file.store_buffer(var_to_bytes(to_dict()))
+	return true

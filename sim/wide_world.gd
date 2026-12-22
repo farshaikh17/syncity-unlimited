@@ -1,0 +1,206 @@
+class_name WideWorld
+extends RefCounted
+## Everything about the wider world of one city, in one place so the big shared files only need a few lines: districts, terrain
+## changes, forest, weather and seasons, disasters, scenario, achievements, the place of the city in its region and deals with
+## commuters. Pure simulation: no rendering.
+
+signal terrain_changed(rect: Rect2i)
+signal forest_changed(rect: Rect2i)
+
+const COMMUTE_UNIT: int = 100
+const COMMUTE_PAY: int = 18
+const MAX_COMMUTE: int = 5
+
+var founded: bool = false
+var terrain_edits: int = 0
+var districts: DistrictsSystem
+var weather: WeatherSystem
+var disasters: DisasterSystem
+var scenario: ScenarioSystem
+var scenario_def: Dictionary = {}
+var achievements: AchievementSystem
+var forest: GridLayer
+var forest_count: int = 0
+var region_seed: int = 0
+var plot_id: int = -1
+var region_bonus: int = 0
+var commute_out: int = 0
+var commute_in: int = 0
+var last_commute_net: int = 0
+var scenarios_won_total: int = 0
+var region_cities: int = 1
+
+
+func setup(world: SimWorld) -> void:
+	districts = DistrictsSystem.new(world.width, world.height)
+	weather = WeatherSystem.new(world.seed_value)
+	disasters = DisasterSystem.new()
+	disasters.setup(world.seed_value)
+	scenario = ScenarioSystem.new()
+	achievements = AchievementSystem.new(ModLoader.achievements())
+	forest = GridLayer.new(world.width, world.height, GridLayer.DataType.BYTE, 0.0)
+	world.command_bus.command_dispatched.connect(func(_cmd: Dictionary) -> void: founded = true)
+	world.building_added.connect(func(bid: int) -> void: _style_new_building(world, bid))
+	districts.districts_changed.connect(func() -> void: _restyle_all(world))
+
+
+func set_forest(tile: Vector2i, on: bool) -> void:
+	if not forest.in_bounds(tile.x, tile.y):
+		return
+	var was: bool = forest.get_value(tile.x, tile.y) > 0.0
+	if was == on:
+		return
+	forest.set_value(tile.x, tile.y, 1.0 if on else 0.0)
+	forest_count += 1 if on else -1
+
+
+func is_forest(tile: Vector2i) -> bool:
+	return forest.in_bounds(tile.x, tile.y) and forest.get_value(tile.x, tile.y) > 0.0
+
+
+func _style_new_building(world: SimWorld, bid: int) -> void:
+	if not world.buildings.has(bid):
+		return
+	var b: Dictionary = world.buildings[bid] as Dictionary
+	var s: String = districts.style_at(b["origin"] as Vector2i)
+	if s != "default":
+		b["district_style"] = s
+
+
+## After painting or changing styles, existing buildings get the look of their district.
+func _restyle_all(world: SimWorld) -> void:
+	for bid_v: Variant in world.buildings.keys():
+		var b: Dictionary = world.buildings[bid_v] as Dictionary
+		var s: String = districts.style_at(b["origin"] as Vector2i)
+		var old: String = str(b.get("district_style", "default"))
+		if s != old:
+			if s == "default":
+				b.erase("district_style")
+			else:
+				b["district_style"] = s
+			world.building_state_changed.emit(int(bid_v))
+
+
+func step_day(world: SimWorld) -> void:
+	weather.step_day(world)
+	disasters.step_day(world)
+
+
+func step_month(world: SimWorld) -> void:
+	districts.apply_policies(world)
+	disasters.step_month(world)
+	_settle_commuters(world)
+	region_bonus = region_bonus # set by the game when it opens the city
+	if not scenario.active_id.is_empty():
+		scenario.step_month(world)
+	achievements.evaluate(world)
+
+
+func _settle_commuters(world: SimWorld) -> void:
+	last_commute_net = 0
+	if world.neighbours.connected.is_empty():
+		commute_out = 0
+		commute_in = 0
+		return
+	var unemployed: float = maxf(0.0, float(world.traffic.unemployed_workers))
+	var out_paid: int = mini(commute_out * COMMUTE_UNIT, int(unemployed))
+	# People can only come to work here when companies want more workers.
+	var wanted: float = maxf(world.demand_model.bar_c, world.demand_model.bar_i)
+	var in_paid: int = mini(commute_in * COMMUTE_UNIT, roundi(wanted * 400.0))
+	last_commute_net = (out_paid + in_paid) * COMMUTE_PAY / 4 - (commute_out + commute_in) * 25
+	world.funds += last_commute_net
+
+
+func set_commuters(world: SimWorld, out_count: int, in_count: int) -> bool:
+	if world.neighbours.connected.is_empty():
+		return false
+	commute_out = clampi(out_count, 0, MAX_COMMUTE)
+	commute_in = clampi(in_count, 0, MAX_COMMUTE)
+	return true
+
+
+## Numbers that scenario goals and achievements look at.
+func stat(world: SimWorld, name: String) -> float:
+	var pop: float = float(world.demand_model.pop_total)
+	match name:
+		"population":
+			return pop
+		"funds":
+			return float(world.funds)
+		"net":
+			return float(world.budget.last_net)
+		"rating":
+			return world.civics.rating
+		"education":
+			return world.civics.education
+		"health":
+			return world.civics.health
+		"crime":
+			return world.civics.avg_crime
+		"air":
+			return world.civics.avg_air
+		"buildings":
+			return float(world.buildings.size())
+		"years":
+			return float(world.month_count / 12)
+		"neighbours":
+			return float(world.neighbours.connected.size())
+		"deals":
+			var n: int = 0
+			for v: Variant in world.neighbours.deals.values():
+				n += int(v)
+			return float(n)
+		"districts":
+			return float(districts.districts.size())
+		"terrain_edits":
+			return float(terrain_edits)
+		"forest":
+			return float(forest_count)
+		"fires_saved":
+			return float(world.fires.saved_total)
+		"disasters_survived":
+			return float(disasters.history.size())
+		"clean_pop":
+			return pop if world.civics.avg_air <= 10.0 else 0.0
+		"safe_pop":
+			return pop if world.civics.avg_crime <= 15.0 else 0.0
+		"scenarios_won":
+			return float(scenarios_won_total + (1 if scenario.status == "won" else 0))
+		"region_cities":
+			return float(region_cities)
+	return 0.0
+
+
+func to_dict() -> Dictionary:
+	return {
+		"founded": founded, "terrain_edits": terrain_edits, "districts": districts.to_dict(), "weather": weather.to_dict(),
+		"disasters": disasters.to_dict(), "forest": forest.to_bytes(), "forest_count": forest_count,
+		"scenario": {"id": scenario.active_id, "status": scenario.status, "start": scenario.start_month, "progress": scenario.progress.duplicate()},
+		"scenario_def": scenario_def.duplicate(true), "achievements": achievements.unlocked.duplicate(),
+		"region_seed": region_seed, "plot_id": plot_id, "region_bonus": region_bonus,
+		"commute_out": commute_out, "commute_in": commute_in,
+	}
+
+
+func from_dict(d: Dictionary) -> void:
+	founded = bool(d.get("founded", false))
+	terrain_edits = int(d.get("terrain_edits", 0))
+	districts.from_dict(d.get("districts", {}) as Dictionary)
+	weather.from_dict(d.get("weather", {}) as Dictionary)
+	disasters.from_dict(d.get("disasters", {}) as Dictionary)
+	var fb: Variant = d.get("forest")
+	if fb is PackedByteArray:
+		forest.from_bytes(fb as PackedByteArray)
+	forest_count = int(d.get("forest_count", 0))
+	var sc: Dictionary = d.get("scenario", {}) as Dictionary
+	scenario.active_id = str(sc.get("id", ""))
+	scenario.status = str(sc.get("status", ""))
+	scenario.start_month = int(sc.get("start", 0))
+	scenario.progress.assign(sc.get("progress", []) as Array)
+	scenario_def = (d.get("scenario_def", {}) as Dictionary).duplicate(true)
+	achievements.unlocked.assign(d.get("achievements", []) as Array)
+	region_seed = int(d.get("region_seed", 0))
+	plot_id = int(d.get("plot_id", -1))
+	region_bonus = int(d.get("region_bonus", 0))
+	commute_out = int(d.get("commute_out", 0))
+	commute_in = int(d.get("commute_in", 0))
