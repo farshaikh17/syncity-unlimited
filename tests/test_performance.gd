@@ -89,17 +89,26 @@ static func run(assert_fn: Callable) -> void:
 	world.demand_model.recompute(world.buildings, world.tuning)
 
 	var max_month_ms: float = 0.0
+	var max_tick_ms: float = 0.0
+	var worst_tick_idx: int = 0
 	var total_t0: int = Time.get_ticks_usec()
-	for _m: int in range(12):
+	for m: int in range(12):
 		var m_t0: int = Time.get_ticks_usec()
-		world.tick(30)
+		for d: int in range(30):
+			var t_t0: int = Time.get_ticks_usec()
+			world.tick(1)
+			var t_ms: float = float(Time.get_ticks_usec() - t_t0) / 1000.0
+			if t_ms > max_tick_ms:
+				max_tick_ms = t_ms
+				worst_tick_idx = m * 30 + d + 1
 		var m_ms: float = float(Time.get_ticks_usec() - m_t0) / 1000.0
 		max_month_ms = maxf(max_month_ms, m_ms)
 
 	var total_ms: float = float(Time.get_ticks_usec() - total_t0) / 1000.0
 	var avg_tick_ms: float = total_ms / 360.0
-	print("  [PERF] 50k pop 256x256 (pop=%d, jobs=%d, blds=%d): 360 ticks in %.1f ms (avg %.2f ms/tick, worst month %.1f ms)" % [
-		world.demand_model.pop_total, world.demand_model.jobs_c, world.buildings.size(), total_ms, avg_tick_ms, max_month_ms
+	print("  [PERF] 50k pop 256x256 (pop=%d, jobs=%d, blds=%d): 360 ticks in %.1f ms (avg %.2f ms/tick, worst tick %.2f ms at t=%d, worst month %.1f ms)" % [
+		world.demand_model.pop_total, world.demand_model.jobs_c, world.buildings.size(), total_ms, avg_tick_ms, max_tick_ms, worst_tick_idx, max_month_ms
 	])
 	assert_fn.call(world.demand_model.pop_total >= 50000, "Benchmark city sustains >= 50,000 pop across 12 months (%d)" % world.demand_model.pop_total)
 	assert_fn.call(avg_tick_ms < 50.0, "50k pop 12-month benchmark averages < 50 ms/tick (%.2f ms)" % avg_tick_ms)
+	assert_fn.call(max_tick_ms < 33.0, "50k pop 12-month benchmark worst single tick < 33 ms (%.2f ms at t=%d)" % [max_tick_ms, worst_tick_idx])

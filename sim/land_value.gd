@@ -26,6 +26,12 @@ static func build_water_bonus_layer(terrain: TerrainMap, bonus: float = 40.0, ra
 
 
 static func step_month(world: SimWorld) -> void:
+	step_base_rows(world, 0, world.height)
+	var coarse: GridLayer = build_diffused_coarse(world)
+	apply_coarse_rows(world, coarse, 0, world.height)
+
+
+static func step_base_rows(world: SimWorld, y_start: int, y_end: int) -> void:
 	var lv_cfg: Dictionary = world.tuning.get("land_value", {}) as Dictionary
 	var base_val: float = float(lv_cfg.get("base", 64.0))
 	var service_bonus: float = float(lv_cfg.get("service_bonus", 20.0))
@@ -40,15 +46,31 @@ static func step_month(world: SimWorld) -> void:
 	var cov_h: PackedFloat32Array = world.coverage_health_layer.raw_floats()
 	var cov_e: PackedFloat32Array = world.coverage_education_layer.raw_floats()
 
-	var total: int = world.width * world.height
-	for i: int in range(total):
-		var cov_avg: float = (cov_p[i] + cov_f[i] + cov_h[i] + cov_e[i]) * (0.25 / 255.0)
-		var val: float = base_val + wb[i] + pb[i] + cov_avg * service_bonus - pol[i] * 0.5 - crm[i] * 0.3
+	var ys: int = clampi(y_start, 0, world.height)
+	var ye: int = clampi(y_end, ys, world.height)
+	var start_i: int = ys * world.width
+	var end_i: int = ye * world.width
+	var cov_scale: float = (0.25 / 255.0) * service_bonus
+	for i: int in range(start_i, end_i):
+		var cov_avg: float = (cov_p[i] + cov_f[i] + cov_h[i] + cov_e[i]) * cov_scale
+		var val: float = base_val + wb[i] + pb[i] + cov_avg - pol[i] * 0.5 - crm[i] * 0.3
 		lv[i] = clampf(val, 0.0, 255.0)
 
+
+static func build_diffused_coarse(world: SimWorld) -> GridLayer:
 	var coarse: GridLayer = world.land_value_layer.downsample_mean(4)
 	coarse.blend_diffuse(0.35, 0.0)
-	world.land_value_layer.copy_from_coarse(coarse, 4)
+	return coarse
+
+
+static func apply_coarse_rows(world: SimWorld, coarse: GridLayer, y_start: int, y_end: int) -> void:
+	world.land_value_layer.copy_from_coarse_rows(coarse, 4, y_start, y_end)
+	var lv: PackedFloat32Array = world.land_value_layer.raw_floats()
+	var pol: PackedFloat32Array = world.pollution_air_layer.raw_floats()
+	var ys: int = clampi(y_start, 0, world.height)
+	var ye: int = clampi(y_end, ys, world.height)
+	var start_i: int = ys * world.width
+	var end_i: int = ye * world.width
 	# Preserve immediate local pollution penalty sharpness.
-	for i: int in range(total):
+	for i: int in range(start_i, end_i):
 		lv[i] = clampf(lv[i] - pol[i] * 0.25, 0.0, 255.0)

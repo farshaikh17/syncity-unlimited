@@ -4,15 +4,34 @@ extends RefCounted
 
 
 static func step_month(world: SimWorld) -> void:
+	evaluate_month(world)
+	grow_month(world)
+
+
+static func evaluate_month(world: SimWorld) -> void:
+	evaluate_slice(world, 0, world.buildings.size(), true)
+
+
+static func evaluate_slice(world: SimWorld, start_idx: int, end_idx: int, recompute_demand: bool) -> void:
 	var growth_cfg: Dictionary = world.tuning.get("growth", {}) as Dictionary
 	var desir_cfg: Dictionary = world.tuning.get("desirability", {}) as Dictionary
-	var max_lots: int = int(growth_cfg.get("max_lots_per_month", 200))
 	var abandon_months: int = int(growth_cfg.get("abandon_months", 3))
 	var recovery_months: int = int(growth_cfg.get("recovery_months", 2))
 	var grace_months: int = int(growth_cfg.get("unemployment_grace_months", 6))
 
-	_evaluate_existing_buildings(world, desir_cfg, abandon_months, recovery_months, grace_months)
-	world.demand_model.recompute(world.buildings, world.tuning)
+	var keys: Array = world.buildings.keys()
+	keys.sort()
+	var s: int = clampi(start_idx, 0, keys.size())
+	var e: int = clampi(end_idx, s, keys.size())
+	_evaluate_existing_buildings(world, desir_cfg, abandon_months, recovery_months, grace_months, keys, s, e)
+	if recompute_demand:
+		world.demand_model.recompute(world.buildings, world.tuning)
+
+
+static func grow_month(world: SimWorld) -> void:
+	var growth_cfg: Dictionary = world.tuning.get("growth", {}) as Dictionary
+	var desir_cfg: Dictionary = world.tuning.get("desirability", {}) as Dictionary
+	var max_lots: int = int(growth_cfg.get("max_lots_per_month", 200))
 
 	var candidates: Array[int] = []
 	for lid_v: Variant in world.lot_subdivider.lots.keys():
@@ -31,8 +50,11 @@ static func step_month(world: SimWorld) -> void:
 		if _try_grow_lot(world, lot, desir_cfg):
 			grew = true
 	if grew and not world.utilities.utility_buildings.is_empty():
-		world.utilities.recompute(world)
-		world.utilities_changed.emit()
+		if world.time_slice_monthly:
+			world.utilities.dirty = true
+		else:
+			world.utilities.recompute(world)
+			world.utilities_changed.emit()
 
 
 static func has_powered_job_zone(world: SimWorld) -> bool:
@@ -55,7 +77,7 @@ static func has_powered_job_zone(world: SimWorld) -> bool:
 	return false
 
 
-static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary, abandon_months: int, recovery_months: int, grace_months: int) -> void:
+static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary, abandon_months: int, recovery_months: int, grace_months: int, keys: Array, start_idx: int, end_idx: int) -> void:
 	var unemp_enforced: bool = (world.month_count >= grace_months) or has_powered_job_zone(world)
 	var active_pop: int = 0
 	var active_jobs: int = 0
@@ -70,7 +92,10 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 			active_jobs += int(bs.get("jobs", 0))
 	var city_jobs_available: bool = active_jobs > 0 and float(active_jobs) >= float(active_pop) * 0.5
 
-	for bid_v: Variant in world.buildings.keys():
+	for idx_k: int in range(start_idx, end_idx):
+		var bid_v: Variant = keys[idx_k]
+		if not world.buildings.has(bid_v):
+			continue
 		var b: Dictionary = world.buildings[bid_v] as Dictionary
 		var bid: int = int(bid_v)
 		var origin: Vector2i = b["origin"] as Vector2i

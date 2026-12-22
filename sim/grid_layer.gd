@@ -132,12 +132,18 @@ func blend_diffuse(alpha: float = 0.5, decay: float = 0.0) -> void:
 
 
 func copy_from_coarse(coarse: GridLayer, factor: int = 4) -> void:
+	copy_from_coarse_rows(coarse, factor, 0, height)
+
+
+func copy_from_coarse_rows(coarse: GridLayer, factor: int, y_start: int, y_end: int) -> void:
 	if data_type != DataType.FLOAT:
 		return
 	var cf: PackedFloat32Array = coarse.raw_floats()
 	var cw: int = coarse.width
 	var ch: int = coarse.height
-	for y: int in range(height):
+	var ys: int = clampi(y_start, 0, height)
+	var ye: int = clampi(y_end, ys, height)
+	for y: int in range(ys, ye):
 		var fy: float = (float(y) + 0.5) / float(factor) - 0.5
 		var y0: int = clampi(floori(fy), 0, ch - 1)
 		var y1: int = mini(y0 + 1, ch - 1)

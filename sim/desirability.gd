@@ -4,6 +4,10 @@ extends RefCounted
 
 
 static func step_month(world: SimWorld) -> void:
+	step_rows(world, 0, world.height)
+
+
+static func step_rows(world: SimWorld, y_start: int, y_end: int) -> void:
 	var d_cfg: Dictionary = world.tuning.get("desirability", {}) as Dictionary
 	var off_r: float = float(d_cfg.get("base_offset_r", 40.0))
 	var off_c: float = float(d_cfg.get("base_offset_c", 45.0))
@@ -22,8 +26,11 @@ static func step_month(world: SimWorld) -> void:
 	var dc: PackedFloat32Array = world.desirability_c_layer.raw_floats()
 	var di: PackedFloat32Array = world.desirability_i_layer.raw_floats()
 
-	var total: int = world.width * world.height
-	for i: int in range(total):
+	var ys: int = clampi(y_start, 0, world.height)
+	var ye: int = clampi(y_end, ys, world.height)
+	var start_i: int = ys * world.width
+	var end_i: int = ye * world.width
+	for i: int in range(start_i, end_i):
 		var cov_avg: float = (cp[i] + cf[i] + ch[i] + ce[i]) * 0.25
 		var t_val: float = traf[i]
 		dr[i] = clampf(off_r + lv[i] * 0.5 + cov_avg * 0.25 + pb[i] * 0.15 - pol[i] * 0.6 - crm[i] * 0.3 - t_val * 0.2, 0.0, 255.0)

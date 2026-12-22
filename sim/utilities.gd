@@ -16,6 +16,8 @@ var tile_to_utility: PackedInt32Array = PackedInt32Array()
 var _next_uid: int = 1
 var _bfs_dist: PackedInt32Array = PackedInt32Array()
 var _bfs_queue: PackedInt32Array = PackedInt32Array()
+var dirty: bool = false
+var _pending_water: bool = false
 
 
 func _init(p_width: int = 256, p_height: int = 256, path: String = DEFAULT_PATH) -> void:
@@ -151,8 +153,24 @@ func set_next_id(val: int) -> void:
 
 
 func recompute(world: SimWorld) -> void:
+	dirty = false
+	_pending_water = false
 	_solve_network(world, "power_plant", power_lines, power_layer, "has_power", "power_use")
 	_solve_network(world, "water_source", water_pipes, water_layer, "has_water", "water_use")
+
+
+func step_if_dirty(world: SimWorld) -> bool:
+	if _pending_water:
+		_pending_water = false
+		_solve_network(world, "water_source", water_pipes, water_layer, "has_water", "water_use")
+		world.utilities_changed.emit()
+		return true
+	if dirty:
+		dirty = false
+		_solve_network(world, "power_plant", power_lines, power_layer, "has_power", "power_use")
+		_pending_water = true
+		return true
+	return false
 
 
 func _solve_network(world: SimWorld, source_kind: String, conduit: GridLayer, out_layer: GridLayer, bld_flag: String, bld_demand_key: String) -> void:
