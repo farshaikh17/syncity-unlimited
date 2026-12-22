@@ -306,6 +306,41 @@ func air_drift(plot_id: int) -> float:
 	return minf(total, 3.0)
 
 
+## Work across the border: jobs the plots around have open for people from here, and people there who look for work.
+## Towns the computer runs keep 12% of their jobs open and have 5% of their people out of work. -1 for both when no plot has people.
+func worker_market(plot_id: int) -> Dictionary:
+	var openings: int = 0
+	var seekers: int = 0
+	var any: bool = false
+	for nb: Dictionary in neighbours_of(plot_id):
+		var n: Dictionary = town_numbers(int(nb["id"]))
+		var people: int = int(n.get("people", 0))
+		if people <= 0:
+			continue
+		any = true
+		var jobs: int = int(n.get("jobs", 0))
+		openings += roundi(float(jobs) * 0.12)
+		seekers += maxi(0, roundi(float(people) * 0.5) - jobs)
+	if not any:
+		return {"openings": -1, "seekers": -1}
+	return {"openings": openings, "seekers": seekers}
+
+
+## People next door who could visit here, and what the shops next door can take of goods per month (half their goods number).
+func visit_numbers(plot_id: int) -> Dictionary:
+	var people: int = 0
+	var goods: int = 0
+	var any: bool = false
+	for nb: Dictionary in neighbours_of(plot_id):
+		var n: Dictionary = town_numbers(int(nb["id"]))
+		if int(n.get("people", 0)) <= 0:
+			continue
+		any = true
+		people += int(n.get("people", 0))
+		goods += roundi(float(n.get("goods", 0)) * 0.5)
+	return {"people": people if any else -1, "goods": goods if any else -1}
+
+
 func player_cities() -> int:
 	var n: int = 0
 	for p: Dictionary in plots:
@@ -337,9 +372,37 @@ func record_city(plot_id: int, city_name: String, pop: int, skyline: PackedFloat
 	current_plot = plot_id
 
 
+## One project for the whole region: an airport that every city of the region profits from once it is paid for. The cities build it over
+## time; the player's cities can pay a share. Everything you put in is kept in project_players (plot id -> money).
+const PROJECT_COST: int = 300000
+var project_funded: int = 0
+var project_players: Dictionary = {}
+
+
+func project_done() -> bool:
+	return project_funded >= PROJECT_COST
+
+
+## Pays money into the airport. Returns what was really taken (never more than is missing).
+func contribute(plot_id: int, amount: int) -> int:
+	var put: int = clampi(amount, 0, PROJECT_COST - project_funded)
+	if put <= 0:
+		return 0
+	project_funded += put
+	project_players[plot_id] = int(project_players.get(plot_id, 0)) + put
+	return put
+
+
 ## Other towns grow a little each month, with their own random numbers.
 func step_month() -> void:
 	month += 1
+	if not project_done():
+		# The towns the computer runs put a little into the shared airport every month.
+		var gift: int = 0
+		for q: Dictionary in plots:
+			if str(q["status"]) == "town":
+				gift += int(q["pop"]) / 20
+		project_funded = mini(PROJECT_COST, project_funded + gift)
 	for p: Dictionary in plots:
 		if str(p["status"]) == "town":
 			var pop: int = int(p["pop"])
@@ -378,7 +441,7 @@ func to_dict() -> Dictionary:
 	var arr: Array = []
 	for p: Dictionary in plots:
 		arr.append(p.duplicate(true))
-	return {"seed": seed_value, "plots": arr, "current": current_plot, "month": month}
+	return {"seed": seed_value, "plots": arr, "current": current_plot, "month": month, "project_funded": project_funded, "project_players": project_players.duplicate()}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -388,6 +451,8 @@ func from_dict(d: Dictionary) -> void:
 		plots.append((p_v as Dictionary).duplicate(true))
 	current_plot = int(d.get("current", -1))
 	month = int(d.get("month", 0))
+	project_funded = int(d.get("project_funded", 0))
+	project_players = (d.get("project_players", {}) as Dictionary).duplicate()
 	for p: Dictionary in plots:
 		_set_dims(p)
 

@@ -15,6 +15,7 @@ var _horizon_skirt: MeshInstance3D
 ## The one landscape of the region and where this map sits in it: the land around the map is then the real land of the plots next door.
 var _region_land: RegionLand
 var _region_origin: Vector2i = Vector2i.ZERO
+var _neighbour_skyline: MultiMeshInstance3D
 
 
 func get_terrain_material() -> ShaderMaterial:
@@ -28,6 +29,7 @@ func get_water_material() -> ShaderMaterial:
 func build(p_terrain: TerrainMap) -> void:
 	terrain = p_terrain
 	_region_land = null
+	_neighbour_skyline = null
 	_clear_children()
 	if terrain == null:
 		return
@@ -59,6 +61,69 @@ func set_region_land(land: RegionLand, origin: Vector2i) -> void:
 	if terrain != null and _horizon_skirt != null:
 		_horizon_skirt.queue_free()
 		_build_horizon_skirt()
+
+
+## Simple far blocks for the cities next door, built from the skyline each of them recorded (24 columns of tallest building, as a
+## share of RegionMap.MAX_SKYLINE_M). Each block is {"offset": tile offset of that plot from this map, "size": its size in tiles,
+## "skyline": PackedFloat32Array}. An empty list takes them away.
+func set_neighbour_skylines(blocks: Array) -> void:
+	if _neighbour_skyline != null:
+		_neighbour_skyline.queue_free()
+		_neighbour_skyline = null
+	if terrain == null or blocks.is_empty():
+		return
+	var ts: float = terrain.tile_size
+	var xforms: Array[Transform3D] = []
+	var colours: Array[Color] = []
+	for b_v: Variant in blocks:
+		var b: Dictionary = b_v as Dictionary
+		var off: Vector2i = b["offset"] as Vector2i
+		var size: Vector2i = b["size"] as Vector2i
+		var sky: PackedFloat32Array = b["skyline"] as PackedFloat32Array
+		var bins: int = sky.size()
+		for i: int in range(bins):
+			var tall: float = maxf(6.0, sky[i] * RegionMap.MAX_SKYLINE_M * 1.3)
+			if sky[i] < 0.03:
+				continue
+			for row: int in range(5):
+				# A loose cluster of blocks in each column, placed by a fixed hash so the same town always looks the same.
+				var h1: int = (i * 73856093 + row * 19349663 + off.x * 83492791 + off.y * 2654435) & 0x7fffffff
+				var jx: float = float(h1 % 100) / 100.0 - 0.5
+				var jz: float = float((h1 / 100) % 100) / 100.0
+				var tx: float = float(off.x) + (float(i) + 0.5 + jx * 0.8) * float(size.x) / float(bins)
+				var ty: float = float(off.y) + float(size.y) * (0.15 + 0.7 * jz)
+				var ground: float = terrain.sea_level + 3.0
+				if _region_land != null:
+					ground = _region_land.height(_region_origin.x + roundi(tx), _region_origin.y + roundi(ty))
+					if ground < terrain.sea_level + 0.6:
+						continue
+				var hgt: float = tall * (0.45 + 0.55 * float((h1 / 10000) % 100) / 100.0)
+				var wid: float = float(size.x) / float(bins) * ts * (0.45 + 0.35 * jz)
+				var basis: Basis = Basis.from_scale(Vector3(wid, hgt, wid * 1.1))
+				xforms.append(Transform3D(basis, Vector3(tx * ts, ground + hgt * 0.5 - 1.0, ty * ts)))
+				var shade: float = 0.10 + 0.07 * float((h1 / 7) % 10) / 10.0
+				colours.append(Color(shade, shade + 0.02, shade + 0.06))
+	if xforms.is_empty():
+		return
+	var mm: MultiMesh = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	var box: BoxMesh = BoxMesh.new()
+	box.size = Vector3.ONE
+	mm.mesh = box
+	mm.instance_count = xforms.size()
+	for k: int in range(xforms.size()):
+		mm.set_instance_transform(k, xforms[k])
+		mm.set_instance_color(k, colours[k])
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 1.0
+	_neighbour_skyline = MultiMeshInstance3D.new()
+	_neighbour_skyline.name = "NeighbourSkyline"
+	_neighbour_skyline.multimesh = mm
+	_neighbour_skyline.material_override = mat
+	_neighbour_skyline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_neighbour_skyline)
 
 
 ## The water finds the shores of the land around the map from a picture of it (the mirrored land needs none).
