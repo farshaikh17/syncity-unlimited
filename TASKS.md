@@ -101,3 +101,14 @@ Acceptance: 50k-pop benchmark asserts worst single tick < 33 ms and prints it.
 ## T-025 New-player clarity (in-review, owner: AG)
 Goal: no-power block hint + red zoned-lot overlay, missing toolbar buttons (R-Med, C-Med, C-High, I-Med, I-High, Gas, Wind, Water Tower), road placement failure reasons, scaled RCI bars, and "Next: <name> at <pop>" milestone label.
 Acceptance: UI/logic tests covering all five clarity fixes.
+
+## Build Spec V2 — Phase 1: One beautiful neighbourhood (STOP after P1-9)
+- **P1-1 Capture and playtest tools** (`in-progress`, owner: AG): `tools/showcase_builder.gd`, `tools/capture.gd` (10 fixed 1920x1080 Forward+ cameras + exposure metrics), `tools/playtest.gd` (command-only 10-year run), baseline "before" captures.
+- **P1-2 Light, sky and exposure** (`todo`, owner: AG): fix sRGB & over-exposure, 4-split zoom-scaled sun shadows, sky with drifting clouds & cloud shadows, aerial haze + extended terrain skirt, ACES/AgX, 12-min day cycle + time-of-day lock, moonlit-blue night.
+- **P1-3 Terrain, water and nature** (`todo`, owner: AG): 5-material dual-scale PBR terrain shader, shoreline wet sand/foam & scrolling Fresnel water, 6 tree species × 3 sizes (15k+ MultiMesh LOD + wind sway), near-camera tufts/bushes/rocks, clearing & regrowth.
+- **P1-4 Roads that look like roads** (`todo`, owner: AG): sloped terrain-following meshes, street/road/avenue cross-sections, rounded corners/T/cross/dead-end/mixed joins, PBR asphalt + jointed concrete sidewalks, markings/signals/furniture/bridges, night warm light pools.
+- **P1-5 Procedural building generator** (`todo`, owner: AG): `game/buildinggen/` real-scale metric generator, 8 styles × 8+ variants, interior-parallax per-window night lighting, designed road-facing lots, >= 85% frontage fill, 3-level LOD, construction/abandonment/demolition visuals.
+- **P1-6 Landmark models** (`todo`, owner: AG): detailed police, fire, clinic, school, park, playground, coal plant, wind turbine (spinning), water tower, water pump, and lattice power pylons with sagging cables.
+- **P1-7 Life** (`todo`, owner: AG): 8+ multi-part vehicle body types with curved lane paths/headlights/brake lights, near-camera pedestrians, chimney/plant smoke, birds, flags, boats driven by sim state.
+- **P1-8 Zone overlay** (`todo`, owner: AG): visible only during zoning/road/bulldoze tool or zones view, clean lot outline + facing arrow, compact clustered "No power" icons.
+- **P1-9 Performance and presets** (`todo`, owner: AG): Low/Medium/High/Ultra presets scaling real settings, 1080p High benchmark table across all cameras on owner's GPU, final STOP review.
