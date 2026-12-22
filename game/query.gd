@@ -278,10 +278,25 @@ static func land(w: SimWorld, tile: Vector2i) -> Dictionary:
 			demand = maxf(demand, w.demand_model.get_tier_demand(cat, t))
 		if demand <= 0.0:
 			reasons.append("Nobody wants more %s right now, so nothing is being built." % CAT_WORD[cat])
+		for key: String in held_keys_for(cat):
+			if w.demand_model.held_back.has(key):
+				reasons.append("Growth is held back for now. " + str(DemandModel.LIMIT_HELP.get(key, "")))
 		if reasons.is_empty():
 			reasons.append("Everything needed is here. A building should appear soon.")
 	return {"kind": Kind.LAND, "tile": tile, "title": title, "rows": rows, "likes": split["likes"], "dislikes": split["dislikes"],
 			"verdict": "\n".join(reasons), "verdict_ok": false, "route": []}
+
+
+## The growth limits that can stop this kind of zone from growing.
+static func held_keys_for(cat: int) -> Array[String]:
+	match cat:
+		Zones.Category.RESIDENTIAL:
+			return ["homes"] as Array[String]
+		Zones.Category.COMMERCIAL:
+			return ["shops", "offices"] as Array[String]
+		Zones.Category.INDUSTRIAL:
+			return ["industry"] as Array[String]
+	return [] as Array[String]
 
 
 static func _lot_at(w: SimWorld, tile: Vector2i) -> Dictionary:
