@@ -228,7 +228,7 @@ func _make_demand_bar(parent: HBoxContainer, title: String, tint: Color) -> Dema
 	box.add_child(bar)
 	box.mouse_filter = Control.MOUSE_FILTER_STOP
 	box.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	box.tooltip_text = bar.tooltip_text + ". Click for details (T)"
+	box.tooltip_text = bar.tooltip_text + ". Click for details (N)"
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
@@ -269,7 +269,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			budget_toggled.emit()
 		KEY_G:
 			graphs_toggled.emit()
-		KEY_T:
+		KEY_N:
 			demand_toggled.emit()
 
 
