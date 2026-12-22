@@ -85,3 +85,7 @@ Acceptance: settings preset/persistence and custom city tests.
 ## T-021 Performance pass (in-review, owner: AG)
 Goal: time-slice monthly pass and 50k-pop 256x256 12-month benchmark.
 Acceptance: < 50 ms/tick average at 50k pop.
+
+## T-022 First real art (in-review, owner: AG)
+Goal: replace placeholder boxes with original CC0 low-poly .glb models, document assets/CREDITS.md, and add 2-level LOD + distance culling.
+Acceptance: all data/buildings.json model_paths load as real meshes; CREDITS.md present; full/box LOD and distance culling verified.
