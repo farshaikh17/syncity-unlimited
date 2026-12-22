@@ -1,8 +1,18 @@
 class_name BudgetSystem
 extends RefCounted
-## Monthly tax collection, road/utility/service upkeep, and bankruptcy tracking (§11).
+## Monthly money: taxes, running costs with a funding level per department, city rules, loans, deals with neighbours, and
+## bankruptcy (§11).
 
 signal bankruptcy_warning(months_in_debt: int)
+
+## Departments with their own funding slider.
+const DEPARTMENTS: Array[String] = ["roads", "power", "water", "police", "fire", "health", "education", "park", "garbage"]
+const FUNDING_MIN: float = 0.5
+const FUNDING_MAX: float = 1.2
+const LOAN_SIZES: Array[int] = [10000, 25000, 60000]
+const LOAN_MONTHS: int = 120
+const LOAN_INTEREST: float = 0.40
+const MAX_LOANS: int = 4
 
 var last_tax_income: int = 0
 var last_road_upkeep: int = 0
@@ -13,30 +23,83 @@ var months_in_bankruptcy: int = 0
 var bankruptcy_enabled: bool = true
 var bankruptcy_triggered: bool = false
 
+var last_tax_by_cat: Array[int] = [0, 0, 0]
+var last_policy_cost: int = 0
+var last_loan_cost: int = 0
+var last_deal_net: int = 0
+var last_department_cost: Dictionary = {} # department -> int
+var funding: Dictionary = {} # department -> 0.5..1.2
+var loans: Array[Dictionary] = [] # {"amount", "monthly", "months_left"}
+
+
+func _init() -> void:
+	for d: String in DEPARTMENTS:
+		funding[d] = 1.0
+
+
+func get_funding(department: String) -> float:
+	return float(funding.get(department, 1.0))
+
+
+func set_funding(department: String, level: float) -> bool:
+	if not DEPARTMENTS.has(department):
+		return false
+	funding[department] = clampf(level, FUNDING_MIN, FUNDING_MAX)
+	return true
+
+
+func take_loan(world: SimWorld, amount: int) -> bool:
+	if not LOAN_SIZES.has(amount) or loans.size() >= MAX_LOANS:
+		return false
+	loans.append({"amount": amount, "monthly": loan_monthly(amount), "months_left": LOAN_MONTHS})
+	world.funds += amount
+	return true
+
+
+static func loan_monthly(amount: int) -> int:
+	return ceili(float(amount) * (1.0 + LOAN_INTEREST) / float(LOAN_MONTHS))
+
+
+## Running costs of one department at its funding level.
+func department_cost(world: SimWorld, department: String) -> int:
+	var full: int = 0
+	match department:
+		"roads":
+			full = world.road_graph.total_upkeep()
+		"power", "water":
+			full = world.utilities.upkeep_for(department)
+		_:
+			full = world.services.upkeep_for(department)
+	return roundi(float(full) * get_funding(department))
+
 
 func step_month(world: SimWorld) -> Dictionary:
 	var econ_cfg: Dictionary = world.tuning.get("economy", {}) as Dictionary
-	var tier_rates: Array = econ_cfg.get("tier_rates", [3.0, 4.5, 7.0]) as Array
 	var limit: int = int(econ_cfg.get("bankruptcy_limit", -100000))
 	var max_months: int = int(econ_cfg.get("bankruptcy_months", 12))
 
-	var tax_sum: float = 0.0
-	for b_v: Variant in world.buildings.values():
-		var b: Dictionary = b_v as Dictionary
-		if bool(b.get("abandoned", false)):
-			continue
-		var cat: int = int(b.get("zone_cat", Zones.Category.NONE))
-		var tier: int = clampi(int(b.get("tier", 1)), 1, 3)
-		var occupants: int = int(b.get("residents", 0)) if cat == Zones.Category.RESIDENTIAL else int(b.get("jobs", 0))
-		var rate: float = float(tier_rates[tier - 1])
-		var tax_pct: float = world.demand_model.get_tax_rate(cat, tier)
-		tax_sum += float(occupants) * rate * (tax_pct / 100.0)
-
-	last_tax_income = roundi(tax_sum)
-	last_road_upkeep = world.road_graph.total_upkeep()
-	last_utility_upkeep = world.utilities.total_upkeep()
-	last_service_upkeep = world.get_service_upkeep()
-	last_net = last_tax_income - (last_road_upkeep + last_utility_upkeep + last_service_upkeep)
+	_collect_taxes(world, econ_cfg)
+	last_department_cost.clear()
+	last_utility_upkeep = 0
+	last_service_upkeep = 0
+	for d: String in DEPARTMENTS:
+		var cost: int = department_cost(world, d)
+		last_department_cost[d] = cost
+		if d == "roads":
+			last_road_upkeep = cost
+		elif d == "power" or d == "water":
+			last_utility_upkeep += cost
+		else:
+			last_service_upkeep += cost
+	last_policy_cost = world.policies.monthly_cost(world.demand_model.pop_total)
+	last_loan_cost = 0
+	for i: int in range(loans.size() - 1, -1, -1):
+		last_loan_cost += int(loans[i]["monthly"])
+		loans[i]["months_left"] = int(loans[i]["months_left"]) - 1
+		if int(loans[i]["months_left"]) <= 0:
+			loans.remove_at(i)
+	last_deal_net = world.neighbours.settle_month(world)
+	last_net = last_tax_income + last_deal_net - (last_road_upkeep + last_utility_upkeep + last_service_upkeep + last_policy_cost + last_loan_cost)
 	world.funds += last_net
 
 	if world.funds <= limit:
@@ -55,3 +118,35 @@ func step_month(world: SimWorld) -> Dictionary:
 		"service_upkeep": last_service_upkeep,
 		"net": last_net,
 	}
+
+
+func _collect_taxes(world: SimWorld, econ_cfg: Dictionary) -> void:
+	var tier_rates: Array = econ_cfg.get("tier_rates", [3.0, 4.5, 7.0]) as Array
+	var sums: Array[float] = [0.0, 0.0, 0.0]
+	for b_v: Variant in world.buildings.values():
+		var b: Dictionary = b_v as Dictionary
+		if bool(b.get("abandoned", false)):
+			continue
+		var cat: int = int(b.get("zone_cat", Zones.Category.NONE))
+		if cat < Zones.Category.RESIDENTIAL or cat > Zones.Category.INDUSTRIAL:
+			continue
+		var tier: int = clampi(int(b.get("tier", 1)), 1, 3)
+		var occupants: int = int(b.get("residents", 0)) if cat == Zones.Category.RESIDENTIAL else int(b.get("jobs", 0))
+		sums[cat - 1] += float(occupants) * float(tier_rates[tier - 1]) * (world.demand_model.get_tax_rate(cat, tier) / 100.0)
+	last_tax_income = roundi(sums[0] + sums[1] + sums[2])
+	for i: int in range(3):
+		last_tax_by_cat[i] = roundi(sums[i])
+
+
+## Money at the end of each of the next months if nothing changes: used for the forecast line in the budget.
+func forecast(world: SimWorld, months: int = 12) -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array()
+	var money: int = world.funds
+	for m: int in range(months):
+		var net: int = last_net
+		for loan: Dictionary in loans:
+			if int(loan["months_left"]) <= m:
+				net += int(loan["monthly"])
+		money += net
+		out.append(money)
+	return out

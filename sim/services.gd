@@ -4,6 +4,8 @@ extends RefCounted
 
 const DEFAULT_PATH: String = "res://data/services.json"
 
+const INSTANT_SERVICES: int = 8
+
 var width: int
 var height: int
 var defs: Dictionary = {}
@@ -133,10 +135,41 @@ func remove_rect(rect: Rect2i) -> bool:
 
 
 func total_upkeep() -> int:
+	return upkeep_for("")
+
+
+## Upkeep of one department; landmarks are paid from the parks budget. Empty means everything.
+func upkeep_for(category: String) -> int:
 	var total: int = 0
 	for s_v: Variant in service_buildings.values():
-		total += int((s_v as Dictionary).get("upkeep", 0))
+		var cat: String = str((s_v as Dictionary)["category"])
+		if category.is_empty() or cat == category or (category == "park" and cat == "landmark"):
+			total += int((s_v as Dictionary).get("upkeep", 0))
 	return total
+
+
+## Sums a number from the definitions of everything that is built, such as "garbage" or "demand_c".
+func sum_bonus(field: String) -> float:
+	var total: float = 0.0
+	for s_v: Variant in service_buildings.values():
+		total += float(get_def(str((s_v as Dictionary)["def_id"])).get(field, 0.0))
+	return total
+
+
+## School, college and hospital places in the whole city at the current funding.
+func count_places(budget: BudgetSystem) -> Dictionary:
+	return {
+		"high_places": roundi(sum_bonus("high_places") * budget.get_funding("education")),
+		"college_places": roundi(sum_bonus("college_places") * budget.get_funding("education")),
+		"hospital_places": roundi(sum_bonus("hospital_places") * budget.get_funding("health")),
+	}
+
+
+func count_built(def_id: String) -> int:
+	var n: int = 0
+	for s_v: Variant in service_buildings.values():
+		n += 1 if str((s_v as Dictionary)["def_id"]) == def_id else 0
+	return n
 
 
 func get_next_id() -> int:
@@ -187,11 +220,11 @@ func begin_recompute_if_dirty(world: SimWorld) -> bool:
 	return true
 
 
-func step_recompute(world: SimWorld) -> bool:
+func step_recompute(world: SimWorld, parts: int = 1) -> bool:
 	if not _slice_active:
 		return false
 	var park_bonus: float = float((world.tuning.get("land_value", {}) as Dictionary).get("park_bonus", 30.0))
-	var end_i: int = mini(_slice_idx + _slice_per_tick, _slice_sids.size())
+	var end_i: int = mini(_slice_idx + ceili(float(_slice_per_tick) / float(parts)), _slice_sids.size())
 	while _slice_idx < end_i:
 		var sid: int = _slice_sids[_slice_idx]
 		_slice_idx += 1
@@ -199,7 +232,7 @@ func step_recompute(world: SimWorld) -> bool:
 			continue
 		var s: Dictionary = service_buildings[sid] as Dictionary
 		var cat: String = str(s["category"])
-		if cat == "park":
+		if cat == "park" or cat == "landmark" or cat == "garbage":
 			_apply_park_to(s, _st_park, _st_park_tiles, park_bonus)
 		else:
 			var layer: GridLayer = _staging_layer_for_category(cat)
@@ -240,6 +273,27 @@ func recompute_if_dirty(world: SimWorld) -> bool:
 	return true
 
 
+## A new service only adds to what is there, so nothing else has to be worked out again.
+func add_coverage_of(sid: int, world: SimWorld) -> void:
+	if _slice_active or not service_buildings.has(sid):
+		return
+	var s: Dictionary = service_buildings[sid] as Dictionary
+	var cat: String = str(s["category"])
+	if cat == "park" or cat == "landmark" or cat == "garbage":
+		_apply_park_to(s, world.park_layer, world.park_tiles, float((world.tuning.get("land_value", {}) as Dictionary).get("park_bonus", 30.0)))
+	else:
+		_apply_road_service(s, world, _layer_for_category(world, cat))
+
+
+## After the player builds: a small city is worked out at once, a big one over the next days so that building never stutters.
+func refresh_soon(world: SimWorld) -> void:
+	if service_buildings.size() <= INSTANT_SERVICES:
+		recompute(world)
+	else:
+		dirty = true
+		_slice_active = false
+
+
 func recompute(world: SimWorld) -> void:
 	_slice_active = false
 	_slice_sids.clear()
@@ -262,7 +316,7 @@ func recompute(world: SimWorld) -> void:
 	for s_v: Variant in service_buildings.values():
 		var s: Dictionary = s_v as Dictionary
 		var cat: String = str(s["category"])
-		if cat == "park":
+		if cat == "park" or cat == "landmark" or cat == "garbage":
 			_apply_park_to(s, world.park_layer, world.park_tiles, park_bonus)
 		else:
 			var layer: GridLayer = _layer_for_category(world, cat)
@@ -272,8 +326,19 @@ func recompute(world: SimWorld) -> void:
 
 func _apply_park_to(s: Dictionary, park_layer: GridLayer, park_tiles_out: Array[Vector2i], park_bonus: float) -> void:
 	var origin: Vector2i = s["origin"] as Vector2i
+	var sz: Vector2i = s["size"] as Vector2i
+	var def: Dictionary = get_def(str(s["def_id"]))
 	var r: int = int(s["radius_tiles"])
-	park_tiles_out.append(origin)
+	var is_bad: bool = def.has("bad_bonus")
+	if is_bad:
+		r = int(def.get("bad_radius", 6))
+		park_bonus = float(def["bad_bonus"])
+	else:
+		park_bonus = float(def.get("bonus", park_bonus))
+		for py: int in range(0, sz.y, 3):
+			for px: int in range(0, sz.x, 3):
+				park_tiles_out.append(origin + Vector2i(px, py))
+	origin += (sz - Vector2i.ONE) / 2
 	var out: PackedFloat32Array = park_layer.raw_floats()
 	for dy: int in range(-r, r + 1):
 		var ny: int = origin.y + dy
@@ -287,14 +352,18 @@ func _apply_park_to(s: Dictionary, park_layer: GridLayer, park_tiles_out: Array[
 			if d <= float(r):
 				var val: float = park_bonus * (1.0 - d / float(r + 1))
 				var idx: int = ny * width + nx
-				out[idx] = maxf(out[idx], val)
+				if is_bad:
+					out[idx] += val
+				else:
+					out[idx] = maxf(out[idx], val)
 
 
 func _apply_road_service(s: Dictionary, world: SimWorld, out_layer: GridLayer) -> void:
 	var origin: Vector2i = s["origin"] as Vector2i
 	var sz: Vector2i = s["size"] as Vector2i
+	var level: float = world.budget.get_funding(str(s["category"]))
 	var radius: int = maxi(1, int(s["radius_tiles"]))
-	var cap: int = maxi(1, int(s["capacity"]))
+	var cap: int = maxi(1, roundi(float(int(s["capacity"])) * level))
 
 	_stamp_id += 1
 	var stamp: int = _stamp_id
@@ -489,7 +558,8 @@ func _apply_road_service(s: Dictionary, world: SimWorld, out_layer: GridLayer) -
 
 	var cap_scale: float = minf(1.0, float(cap) / float(served_pop)) if served_pop > cap else 1.0
 	var out: PackedFloat32Array = out_layer.raw_floats()
-	var cov_scale: float = 255.0 * cap_scale
+	# Money below the full budget weakens the service everywhere; more than full only adds capacity.
+	var cov_scale: float = 255.0 * cap_scale * minf(1.0, level)
 	var rad_div: float = float(radius + 1)
 	var cov_lut: PackedFloat32Array = _cov_lut
 	if cov_lut.size() < radius + 1:
@@ -540,29 +610,6 @@ func _apply_road_service(s: Dictionary, world: SimWorld, out_layer: GridLayer) -
 				var pidx: int = r_off + x
 				if cov > out[pidx]:
 					out[pidx] = cov
-
-
-func _find_building_adjacent_road(b: Dictionary, stamp: int) -> Vector2i:
-	var bo: Vector2i = b["origin"] as Vector2i
-	var bs: Vector2i = b["size"] as Vector2i
-	var best: Vector2i = Vector2i(-1, -1)
-	var best_d: int = 2147483647
-	for y: int in range(bo.y - 1, bo.y + bs.y + 1):
-		if y < 0 or y >= height:
-			continue
-		for x: int in range(bo.x - 1, bo.x + bs.x + 1):
-			if x < 0 or x >= width:
-				continue
-			var idx: int = y * width + x
-			if _visited_stamp[idx] == stamp and _dist_arr[idx] < best_d:
-				best_d = _dist_arr[idx]
-				best = Vector2i(x, y)
-	return best
-
-
-func _paint_cov(out: PackedFloat32Array, x: int, y: int, cov: float) -> void:
-	var idx: int = y * width + x
-	out[idx] = maxf(out[idx], cov)
 
 
 func _staging_layer_for_category(cat: String) -> GridLayer:

@@ -2,7 +2,7 @@ class_name CommandBus
 extends RefCounted
 ## Central dispatcher for player commands so mutations are deterministic, recorded, and testable.
 
-enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX }
+enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL }
 
 signal command_dispatched(command: Dictionary)
 
@@ -53,6 +53,22 @@ func place_service(tile: Vector2i, service_id: String) -> bool:
 
 func set_tax_rate(zone_cat: int, tier: int, pct: float) -> bool:
 	return dispatch(CommandType.SET_TAX, {"zone_cat": zone_cat, "tier": tier, "pct": pct})
+
+
+func set_policy(policy_id: String, on: bool) -> bool:
+	return dispatch(CommandType.SET_POLICY, {"id": policy_id, "on": on})
+
+
+func set_funding(department: String, level: float) -> bool:
+	return dispatch(CommandType.SET_FUNDING, {"department": department, "level": level})
+
+
+func take_loan(amount: int) -> bool:
+	return dispatch(CommandType.TAKE_LOAN, {"amount": amount})
+
+
+func set_deal(kind: String, count: int) -> bool:
+	return dispatch(CommandType.SET_DEAL, {"kind": kind, "count": count})
 
 
 func get_history() -> Array[Dictionary]:

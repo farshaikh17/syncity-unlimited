@@ -6,8 +6,8 @@ extends RefCounted
 const SAVE_VERSION: int = 2
 const FILE_MAGIC: String = "SYNCITY2"
 ## Caches that are rebuilt from scratch, and settings read from data files.
-const RUNTIME_SKIP: Array[String] = ["defs", "width", "height", "utility_buildings", "service_buildings", "tile_to_utility", "tile_to_service",
-	"_visited_stamp", "_dist_arr", "_stamp_id", "_bfs_queue", "_bfs_dist", "_seen_bid_stamp", "_seen_lid_stamp",
+const RUNTIME_SKIP: Array[String] = ["defs", "cfg", "width", "height", "utility_buildings", "service_buildings", "tile_to_utility", "tile_to_service",
+	"_visited_stamp", "_dist_arr", "_stamp_id", "_bfs_queue", "_reach", "_seen_bid_stamp", "_seen_lid_stamp",
 	"_cov_lots", "_cov_lot_d", "_cov_direct", "_cov_direct_d", "_cov_lut",
 	"power_lines", "water_pipes", "power_layer", "water_layer", "_next_uid", "_next_sid", "tax_rates"]
 const WORLD_GRIDS: Array[String] = ["coverage_police_layer", "coverage_fire_layer", "coverage_health_layer", "coverage_education_layer",
@@ -269,6 +269,12 @@ static func _dump_runtime(world: SimWorld) -> Dictionary:
 		"services": _dump_object(world.services),
 		"utilities": _dump_object(world.utilities),
 		"demand": _dump_object(world.demand_model),
+		"budget": _dump_object(world.budget),
+		"policies": _dump_object(world.policies),
+		"neighbours": _dump_object(world.neighbours),
+		"civics": _dump_object(world.civics),
+		"fires": _dump_object(world.fires),
+		"history": _dump_object(world.history),
 	}
 
 
@@ -282,6 +288,15 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.services, runtime.get("services", {}) as Dictionary)
 	_restore_object(world.utilities, runtime.get("utilities", {}) as Dictionary)
 	_restore_object(world.demand_model, runtime.get("demand", {}) as Dictionary)
+	_restore_object(world.budget, runtime.get("budget", {}) as Dictionary)
+	_restore_object(world.policies, runtime.get("policies", {}) as Dictionary)
+	_restore_object(world.neighbours, runtime.get("neighbours", {}) as Dictionary)
+	_restore_object(world.civics, runtime.get("civics", {}) as Dictionary)
+	_restore_object(world.fires, runtime.get("fires", {}) as Dictionary)
+	_restore_object(world.history, runtime.get("history", {}) as Dictionary)
+	world.policies.refresh_totals()
+	if not runtime.has("neighbours"):
+		world.neighbours.refresh_connections(world)
 
 
 ## Every script variable of a system except caches; new variables are saved without having to be listed here.

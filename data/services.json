@@ -1,7 +1,24 @@
 {
   "police_station": {"id": "police_station", "name": "Police Station", "category": "police", "cost": 1200, "upkeep": 80, "radius_tiles": 24, "capacity": 1500, "size": [2, 2]},
+  "police_hq": {"id": "police_hq", "name": "Police Headquarters", "category": "police", "cost": 6500, "upkeep": 340, "radius_tiles": 44, "capacity": 9000, "size": [3, 3]},
   "fire_station": {"id": "fire_station", "name": "Fire Station", "category": "fire", "cost": 1200, "upkeep": 80, "radius_tiles": 24, "capacity": 1500, "size": [2, 2]},
+  "fire_hq": {"id": "fire_hq", "name": "Large Fire Station", "category": "fire", "cost": 6000, "upkeep": 320, "radius_tiles": 44, "capacity": 9000, "size": [3, 3]},
   "health_clinic": {"id": "health_clinic", "name": "Health Clinic", "category": "health", "cost": 1500, "upkeep": 100, "radius_tiles": 20, "capacity": 1200, "size": [2, 2]},
+  "hospital": {"id": "hospital", "name": "Hospital", "category": "health", "cost": 12000, "upkeep": 620, "radius_tiles": 48, "capacity": 14000, "size": [3, 3], "hospital_places": 1500},
   "elementary_school": {"id": "elementary_school", "name": "Elementary School", "category": "education", "cost": 1800, "upkeep": 120, "radius_tiles": 22, "capacity": 800, "size": [2, 2]},
-  "park": {"id": "park", "name": "City Park", "category": "park", "cost": 200, "upkeep": 10, "radius_tiles": 6, "capacity": 0, "size": [1, 1]}
+  "library": {"id": "library", "name": "Library", "category": "education", "cost": 2600, "upkeep": 110, "radius_tiles": 26, "capacity": 2500, "size": [2, 2]},
+  "high_school": {"id": "high_school", "name": "High School", "category": "education", "cost": 6000, "upkeep": 340, "radius_tiles": 34, "capacity": 4000, "size": [3, 3], "high_places": 900},
+  "college": {"id": "college", "name": "College", "category": "education", "cost": 18000, "upkeep": 820, "radius_tiles": 60, "capacity": 12000, "size": [4, 4], "college_places": 1400},
+  "park": {"id": "park", "name": "City Park", "category": "park", "cost": 200, "upkeep": 10, "radius_tiles": 6, "capacity": 0, "size": [1, 1]},
+  "plaza": {"id": "plaza", "name": "Plaza", "category": "park", "cost": 900, "upkeep": 35, "radius_tiles": 9, "capacity": 0, "size": [2, 2], "bonus": 36},
+  "sports_field": {"id": "sports_field", "name": "Sports Field", "category": "park", "cost": 1600, "upkeep": 60, "radius_tiles": 12, "capacity": 0, "size": [3, 3], "bonus": 34},
+  "large_park": {"id": "large_park", "name": "Large Park", "category": "park", "cost": 3200, "upkeep": 90, "radius_tiles": 16, "capacity": 0, "size": [4, 4], "bonus": 44},
+  "landfill": {"id": "landfill", "name": "Landfill", "category": "garbage", "cost": 2500, "upkeep": 110, "radius_tiles": 0, "capacity": 0, "size": [4, 4], "garbage": 55, "bad_radius": 9, "bad_bonus": -45, "pollution": 18},
+  "recycling_center": {"id": "recycling_center", "name": "Recycling Centre", "category": "garbage", "cost": 7000, "upkeep": 260, "radius_tiles": 0, "capacity": 0, "size": [3, 3], "garbage": 90, "bad_radius": 4, "bad_bonus": -15},
+  "mayor_house": {"id": "mayor_house", "name": "Mayor's House", "category": "landmark", "cost": 0, "upkeep": 60, "radius_tiles": 18, "capacity": 0, "size": [2, 2], "bonus": 45, "once": true, "rating": 60, "population": 800},
+  "city_hall": {"id": "city_hall", "name": "City Hall", "category": "landmark", "cost": 9000, "upkeep": 250, "radius_tiles": 22, "capacity": 0, "size": [3, 3], "bonus": 45, "once": true, "rating": 0, "population": 2500},
+  "clock_tower": {"id": "clock_tower", "name": "Clock Tower", "category": "landmark", "cost": 4000, "upkeep": 90, "radius_tiles": 16, "capacity": 0, "size": [1, 1], "bonus": 42, "once": true, "rating": 65, "population": 1500},
+  "stadium": {"id": "stadium", "name": "Stadium", "category": "landmark", "cost": 30000, "upkeep": 900, "radius_tiles": 30, "capacity": 0, "size": [4, 4], "bonus": 35, "once": true, "rating": 60, "population": 8000, "demand_c": 0.06},
+  "museum": {"id": "museum", "name": "Museum", "category": "landmark", "cost": 16000, "upkeep": 420, "radius_tiles": 26, "capacity": 0, "size": [3, 3], "bonus": 48, "once": true, "rating": 65, "population": 5000, "education_bonus": 4},
+  "observation_tower": {"id": "observation_tower", "name": "Observation Tower", "category": "landmark", "cost": 45000, "upkeep": 700, "radius_tiles": 40, "capacity": 0, "size": [2, 2], "bonus": 60, "once": true, "rating": 70, "population": 15000, "demand_c": 0.08}
 }

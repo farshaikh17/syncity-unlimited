@@ -30,6 +30,7 @@ var sim_world: SimWorld
 
 var pedestrian_view: PedestrianView
 var ambient_view: AmbientView
+var fire_view: FireView
 var graphics: GraphicsApplier
 var settings: GameSettings = GameSettings.new()
 var guide: GuidePanel
@@ -208,6 +209,11 @@ func bind_world(p_world: SimWorld) -> void:
 		ambient_view.name = "AmbientView"
 		add_child(ambient_view)
 	ambient_view.setup(sim_world)
+	if fire_view == null:
+		fire_view = FireView.new()
+		fire_view.name = "FireView"
+		add_child(fire_view)
+	fire_view.setup(sim_world)
 	info_view_overlay.setup(sim_world)
 	info_view_bar.setup(info_view_overlay)
 	building_info_panel.setup(sim_world, tool_controller)

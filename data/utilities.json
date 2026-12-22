@@ -1,9 +1,15 @@
 {
-  "coal_plant": {"id": "coal_plant", "name": "Coal Power Plant", "kind": "power_plant", "cost": 4000, "upkeep": 120, "capacity": 200, "size": [2, 2], "pollution": 120.0},
-  "gas_plant": {"id": "gas_plant", "name": "Gas Power Plant", "kind": "power_plant", "cost": 8000, "upkeep": 220, "capacity": 500, "size": [2, 2], "pollution": 50.0},
-  "wind_turbine": {"id": "wind_turbine", "name": "Wind Turbine", "kind": "power_plant", "cost": 1200, "upkeep": 30, "capacity": 50, "size": [1, 1], "pollution": 0.0},
+  "coal_plant": {"id": "coal_plant", "name": "Coal Power Plant", "kind": "power_plant", "cost": 4000, "upkeep": 120, "capacity": 200, "size": [2, 2], "pollution": 120.0, "life_years": 40},
+  "gas_plant": {"id": "gas_plant", "name": "Gas Power Plant", "kind": "power_plant", "cost": 8000, "upkeep": 220, "capacity": 500, "size": [2, 2], "pollution": 50.0, "life_years": 35},
+  "wind_turbine": {"id": "wind_turbine", "name": "Wind Turbine", "kind": "power_plant", "cost": 1200, "upkeep": 30, "capacity": 50, "size": [1, 1], "pollution": 0.0, "life_years": 30},
   "power_line": {"id": "power_line", "name": "Power Line", "kind": "power_line", "cost": 5, "upkeep": 0, "capacity": 0, "size": [1, 1], "pollution": 0.0},
-  "water_tower": {"id": "water_tower", "name": "Water Tower", "kind": "water_source", "cost": 1500, "upkeep": 40, "capacity": 100, "size": [1, 1], "requires_water": false},
-  "water_pump": {"id": "water_pump", "name": "Water Pump", "kind": "water_source", "cost": 3500, "upkeep": 90, "capacity": 400, "size": [2, 2], "requires_water": true},
-  "water_pipe": {"id": "water_pipe", "name": "Water Pipe", "kind": "water_pipe", "cost": 4, "upkeep": 0, "capacity": 0, "size": [1, 1], "requires_water": false}
+  "water_tower": {"id": "water_tower", "name": "Water Tower", "kind": "water_source", "cost": 1500, "upkeep": 40, "capacity": 100, "size": [1, 1], "requires_water": false, "life_years": 60},
+  "water_pump": {"id": "water_pump", "name": "Water Pump", "kind": "water_source", "cost": 3500, "upkeep": 90, "capacity": 400, "size": [2, 2], "requires_water": true, "life_years": 45},
+  "water_pipe": {"id": "water_pipe", "name": "Water Pipe", "kind": "water_pipe", "cost": 4, "upkeep": 0, "capacity": 0, "size": [1, 1], "requires_water": false},
+  "oil_plant": {"id": "oil_plant", "name": "Oil Power Plant", "kind": "power_plant", "cost": 7000, "upkeep": 300, "capacity": 420, "size": [2, 2], "pollution": 80.0, "life_years": 40},
+  "solar_farm": {"id": "solar_farm", "name": "Solar Farm", "kind": "power_plant", "cost": 14000, "upkeep": 120, "capacity": 260, "size": [4, 3], "pollution": 0.0, "life_years": 35},
+  "waste_plant": {"id": "waste_plant", "name": "Waste-to-Energy Plant", "kind": "power_plant", "cost": 16000, "upkeep": 420, "capacity": 300, "size": [3, 3], "pollution": 45.0, "garbage": 120, "life_years": 35},
+  "nuclear_plant": {"id": "nuclear_plant", "name": "Nuclear Power Plant", "kind": "power_plant", "cost": 60000, "upkeep": 1500, "capacity": 3200, "size": [4, 4], "pollution": 0.0, "life_years": 50},
+  "water_works": {"id": "water_works", "name": "Water Works", "kind": "water_source", "cost": 14000, "upkeep": 320, "capacity": 1600, "size": [3, 3], "requires_water": true, "life_years": 50},
+  "water_treatment": {"id": "water_treatment", "name": "Water Treatment Plant", "kind": "treatment", "cost": 9000, "upkeep": 260, "capacity": 0, "size": [3, 3], "requires_water": false, "cleans": true}
 }

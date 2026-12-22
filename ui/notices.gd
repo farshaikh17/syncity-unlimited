@@ -20,6 +20,8 @@ func setup(p_world: SimWorld) -> void:
 		child.queue_free()
 	_world.month_passed.connect(_on_month)
 	_world.milestones.milestone_unlocked.connect(_on_milestone)
+	_world.fires.fire_started.connect(_on_fire)
+	_world.fires.fire_ended.connect(_on_fire_ended)
 
 
 func show_notice(title: String, text: String, color: Color = UiTheme.ACCENT.lightened(0.3)) -> void:
@@ -43,6 +45,17 @@ func show_notice(title: String, text: String, color: Color = UiTheme.ACCENT.ligh
 		tween.tween_interval(SHOW_SECONDS)
 		tween.tween_property(panel, "modulate:a", 0.0, 0.6)
 		tween.tween_callback(panel.queue_free)
+
+
+func _on_fire(building_id: int) -> void:
+	var f: Dictionary = _world.fires.burning.get(building_id, {}) as Dictionary
+	var helped: bool = int(f.get("arrive", -1)) >= 0
+	show_notice("Fire!", "Fire engines are on their way." if helped else "No fire engine can reach it. Build a fire station closer by.", UiTheme.WARN)
+
+
+func _on_fire_ended(_building_id: int, saved: bool) -> void:
+	if saved:
+		show_notice("Fire put out", "The building was saved.", UiTheme.GOOD)
 
 
 func _on_milestone(_id: String, title: String) -> void:
@@ -95,7 +108,32 @@ static func find_warnings(world: SimWorld) -> Array[Dictionary]:
 		var workers: int = int(float(pop) * float((world.tuning.get("demand", {}) as Dictionary).get("workers_per_resident", 0.5)))
 		if jobs < workers * 8 / 10:
 			out.append({"id": "jobs", "title": "Many people can't find work", "text": "%d jobs for %d workers. Zone more industry and shops." % [jobs, workers]})
+	if world.civics.garbage_stress > 0.25:
+		out.append({"id": "rubbish", "title": "Rubbish is piling up", "text": "Nobody collects all of it. Build a landfill away from homes, or a recycling centre."})
+	if pop >= 900 and engines_missing(world):
+		out.append({"id": "fire", "title": "No fire station", "text": "A single fire can burn down a whole street. Build a fire station."})
+	if world.civics.dirty_water > 0.3:
+		out.append({"id": "dirty_water", "title": "The tap water is dirty", "text": "People get ill from it. Build a water treatment plant, or move pumps away from factories and landfills."})
+	if pop >= 500 and world.civics.rating < 30.0:
+		out.append({"id": "rating", "title": "People are unhappy with you", "text": "What bothers them most: %s." % worst_opinion(world)})
+	var worn: int = world.utilities.count_worn_out(world.month_count)
+	if worn > 0:
+		out.append({"id": "old_plant", "title": "An old power plant is failing", "text": "It makes less power every year. Build a new one and bulldoze the old one."})
 	return out
+
+
+static func engines_missing(world: SimWorld) -> bool:
+	return world.milestones.is_unlocked("fire_station") and world.fires.engines(world) == 0
+
+
+static func worst_opinion(world: SimWorld) -> String:
+	var worst: String = "everything"
+	var points: float = 0.0
+	for k_v: Variant in world.civics.opinions.keys():
+		if float(world.civics.opinions[k_v]) < points:
+			points = float(world.civics.opinions[k_v])
+			worst = str(k_v).to_lower()
+	return worst
 
 
 func _build_ui() -> void:
@@ -107,6 +145,6 @@ func _build_ui() -> void:
 	_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_box.offset_right = -10
-	_box.offset_bottom = -205
+	_box.offset_bottom = -300
 	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_box)

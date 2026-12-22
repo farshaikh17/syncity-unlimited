@@ -14,7 +14,8 @@ var water_layer: GridLayer
 var utility_buildings: Dictionary = {} # int uid -> Dictionary
 var tile_to_utility: PackedInt32Array = PackedInt32Array()
 var _next_uid: int = 1
-var _bfs_dist: PackedInt32Array = PackedInt32Array()
+## source kind -> steps from the nearest source for every tile; rebuilt by recompute.
+var _reach: Dictionary = {}
 var _bfs_queue: PackedInt32Array = PackedInt32Array()
 var dirty: bool = false
 var _pending_water: bool = false
@@ -30,7 +31,6 @@ func _init(p_width: int = 256, p_height: int = 256, path: String = DEFAULT_PATH)
 	water_layer = GridLayer.new(width, height, GridLayer.DataType.BYTE, 0.0)
 	tile_to_utility.resize(total)
 	tile_to_utility.fill(-1)
-	_bfs_dist.resize(total)
 	_bfs_queue.resize(total)
 	_load_defs(path)
 
@@ -86,7 +86,7 @@ func place_utility(tile: Vector2i, def_id: String, world: SimWorld) -> int:
 		for x: int in range(tile.x, tile.x + sz.x):
 			if world.terrain.is_water_tile(x, y) or world.road_graph.has_road(Vector2i(x, y)):
 				return -1
-			if world.tile_to_building[y * width + x] >= 0 or tile_to_utility[y * width + x] >= 0:
+			if world.tile_to_building[y * width + x] >= 0 or tile_to_utility[y * width + x] >= 0 or world.services.tile_to_service[y * width + x] >= 0:
 				return -1
 			for dy: int in range(-2, 3):
 				for dx: int in range(-2, 3):
@@ -108,6 +108,7 @@ func place_utility(tile: Vector2i, def_id: String, world: SimWorld) -> int:
 		"capacity": int(def.get("capacity", 0)),
 		"upkeep": int(def.get("upkeep", 0)),
 		"pollution": float(def.get("pollution", 0.0)),
+		"built_month": world.month_count,
 	}
 	for y: int in range(tile.y, tile.y + sz.y):
 		for x: int in range(tile.x, tile.x + sz.x):
@@ -139,15 +140,70 @@ func remove_rect(rect: Rect2i) -> bool:
 
 ## City-wide supply and use, for warnings and the status panel: {"supply": int, "use": int}.
 func get_balance(world: SimWorld, source_kind: String) -> Dictionary:
-	var supply: int = 0
+	var supply: int = _city_supply(world, source_kind)
 	var use: int = 0
-	for u_v: Variant in utility_buildings.values():
-		if str((u_v as Dictionary)["kind"]) == source_kind:
-			supply += int((u_v as Dictionary)["capacity"])
 	var use_key: String = "power_use" if source_kind == "power_plant" else "water_use"
 	for b_v: Variant in world.buildings.values():
 		use += int((b_v as Dictionary).get(use_key, 0))
+	use = ceili(float(use) * world.policies.factor("power" if source_kind == "power_plant" else "water"))
 	return {"supply": supply, "use": use}
+
+
+## What one plant makes now. Old plants wear out, and money below the full budget means less maintenance.
+func plant_output(u: Dictionary, world: SimWorld) -> int:
+	var department: String = "power" if str(u["kind"]) == "power_plant" else "water"
+	var level: float = world.budget.get_funding(department)
+	var share: float = lerpf(1.0, 1.08, (level - 1.0) / 0.2) if level >= 1.0 else lerpf(0.6, 1.0, (level - 0.5) / 0.5)
+	return roundi(float(int(u["capacity"])) * share * wear(u, world.month_count))
+
+
+## 1.0 until the end of its life, then falling to 0.5 over ten years.
+func wear(u: Dictionary, month: int) -> float:
+	var life: int = int(get_def(str(u["def_id"])).get("life_years", 0)) * 12
+	if life <= 0:
+		return 1.0
+	var over: float = float(month - int(u.get("built_month", 0)) - life)
+	return clampf(1.0 - over / 240.0, 0.5, 1.0)
+
+
+## Plants that lost at least a tenth of their power to old age.
+func count_worn_out(month: int) -> int:
+	var n: int = 0
+	for u_v: Variant in utility_buildings.values():
+		n += 1 if wear(u_v as Dictionary, month) < 0.9 else 0
+	return n
+
+
+func _city_supply(world: SimWorld, source_kind: String) -> int:
+	var supply: int = 0
+	for u_v: Variant in utility_buildings.values():
+		if str((u_v as Dictionary)["kind"]) == source_kind:
+			supply += plant_output(u_v as Dictionary, world)
+	var what: String = "power" if source_kind == "power_plant" else "water"
+	return maxi(0, supply + world.neighbours.units("buy_" + what) - world.neighbours.units("sell_" + what))
+
+
+func upkeep_for(department: String) -> int:
+	var total: int = 0
+	for u_v: Variant in utility_buildings.values():
+		var is_power: bool = str((u_v as Dictionary)["kind"]) == "power_plant"
+		if is_power == (department == "power"):
+			total += int((u_v as Dictionary).get("upkeep", 0))
+	return total
+
+
+func sum_field(field: String) -> float:
+	var total: float = 0.0
+	for u_v: Variant in utility_buildings.values():
+		total += float(get_def(str((u_v as Dictionary)["def_id"])).get(field, 0.0))
+	return total
+
+
+func sum_flag(field: String) -> float:
+	var total: float = 0.0
+	for u_v: Variant in utility_buildings.values():
+		total += 1.0 if bool(get_def(str((u_v as Dictionary)["def_id"])).get(field, false)) else 0.0
+	return total
 
 
 func total_upkeep() -> int:
@@ -165,128 +221,139 @@ func set_next_id(val: int) -> void:
 	_next_uid = val
 
 
+## Works out from scratch what is connected and who gets supplied.
 func recompute(world: SimWorld) -> void:
 	dirty = false
 	_pending_water = false
-	_solve_network(world, "power_plant", power_lines, power_layer, "has_power", "power_use")
-	_solve_network(world, "water_source", water_pipes, water_layer, "has_water", "water_use")
+	_reach.clear()
+	_solve_network(world, "power_plant")
+	_solve_network(world, "water_source")
 
 
+## Shares out power one day and water the next. What is connected only changes when the player builds, and that calls recompute.
 func step_if_dirty(world: SimWorld) -> bool:
 	if _pending_water:
 		_pending_water = false
-		_solve_network(world, "water_source", water_pipes, water_layer, "has_water", "water_use")
+		_solve_network(world, "water_source")
 		world.utilities_changed.emit()
 		return true
 	if dirty:
 		dirty = false
-		_solve_network(world, "power_plant", power_lines, power_layer, "has_power", "power_use")
+		_solve_network(world, "power_plant")
 		_pending_water = true
 		return true
 	return false
 
 
-func _solve_network(world: SimWorld, source_kind: String, conduit: GridLayer, out_layer: GridLayer, bld_flag: String, bld_demand_key: String) -> void:
-	out_layer.fill(0.0)
-	var total_capacity: int = 0
+func _solve_network(world: SimWorld, source_kind: String) -> void:
+	var is_power: bool = source_kind == "power_plant"
+	var out_layer: GridLayer = power_layer if is_power else water_layer
+	var flag: String = "has_power" if is_power else "has_water"
+	if not _reach.has(source_kind):
+		_reach[source_kind] = _find_reach(world, source_kind, power_lines if is_power else water_pipes)
+	var dist: PackedInt32Array = _reach[source_kind] as PackedInt32Array
+	if dist.is_empty():
+		out_layer.fill(0.0)
+		for b_v: Variant in world.buildings.values():
+			(b_v as Dictionary)[flag] = false
+		return
+	var out_b: PackedByteArray = out_layer.raw_bytes()
+	for i: int in range(dist.size()):
+		out_b[i] = 1 if dist[i] >= 0 else 0
+	_share_out(world, dist, out_layer, flag, "power_use" if is_power else "water_use",
+		floori(float(_city_supply(world, source_kind)) / world.policies.factor("power" if is_power else "water")))
+
+
+## Steps along the network from the nearest source for every tile, -1 where nothing arrives. Empty without any source.
+func _find_reach(world: SimWorld, source_kind: String, conduit: GridLayer) -> PackedInt32Array:
+	var dist: PackedInt32Array = PackedInt32Array()
 	var sources: Array[Dictionary] = []
 	for u_v: Variant in utility_buildings.values():
-		var u: Dictionary = u_v as Dictionary
-		if str(u["kind"]) == source_kind:
-			total_capacity += int(u["capacity"])
-			sources.append(u)
-	if sources.is_empty():
-		for bid_v: Variant in world.buildings.keys():
-			(world.buildings[bid_v] as Dictionary)[bld_flag] = false
-		return
+		if str((u_v as Dictionary)["kind"]) == source_kind:
+			sources.append(u_v as Dictionary)
+	# Bought power and water arrives along the road at the map edge.
+	var gates: PackedInt32Array = PackedInt32Array()
+	if world.neighbours.count("buy_power" if source_kind == "power_plant" else "buy_water") > 0:
+		gates = world.neighbours.gate_tiles(world)
+	if sources.is_empty() and gates.is_empty():
+		return dist
 
-	_bfs_dist.fill(-1)
-	var dist: PackedInt32Array = _bfs_dist
+	dist.resize(width * height)
+	dist.fill(-1)
 	var queue: PackedInt32Array = _bfs_queue
 	var cond_b: PackedByteArray = conduit.raw_bytes()
 	var zone_b: PackedByteArray = world.zone_layer.raw_bytes()
 	var road_b: PackedByteArray = world.road_graph.tile_layer.raw_bytes()
-	var out_b: PackedByteArray = out_layer.raw_bytes()
 	var tb: PackedInt32Array = world.tile_to_building
 	var tu: PackedInt32Array = tile_to_utility
-
 	var tail: int = 0
 	for u: Dictionary in sources:
 		var origin: Vector2i = u["origin"] as Vector2i
 		var sz: Vector2i = u["size"] as Vector2i
 		for y: int in range(origin.y, origin.y + sz.y):
-			var row_off: int = y * width
 			for x: int in range(origin.x, origin.x + sz.x):
-				var idx: int = row_off + x
-				if dist[idx] < 0:
-					dist[idx] = 0
-					out_b[idx] = 1
-					queue[tail] = idx
-					tail += 1
+				gates.append(y * width + x)
+	for idx: int in gates:
+		if dist[idx] < 0:
+			dist[idx] = 0
+			queue[tail] = idx
+			tail += 1
 
 	var head: int = 0
+	var w: int = width
 	var w_max: int = width - 1
-	var h_max: int = height - 1
+	var last_row: int = width * (height - 1)
 	while head < tail:
 		var idx: int = queue[head]
 		head += 1
 		var nd: int = dist[idx] + 1
-		var cx: int = idx % width
-		var cy: int = idx / width
+		var cx: int = idx % w
 		if cx < w_max:
-			var nidx: int = idx + 1
-			if dist[nidx] < 0 and (cond_b[nidx] == 1 or tb[nidx] >= 0 or tu[nidx] >= 0 or zone_b[nidx] != 0 or road_b[nidx] != 0):
-				dist[nidx] = nd
-				out_b[nidx] = 1
-				queue[tail] = nidx
+			var n: int = idx + 1
+			if dist[n] < 0 and (road_b[n] != 0 or zone_b[n] != 0 or cond_b[n] == 1 or tb[n] >= 0 or tu[n] >= 0):
+				dist[n] = nd
+				queue[tail] = n
 				tail += 1
 		if cx > 0:
-			var nidx: int = idx - 1
-			if dist[nidx] < 0 and (cond_b[nidx] == 1 or tb[nidx] >= 0 or tu[nidx] >= 0 or zone_b[nidx] != 0 or road_b[nidx] != 0):
-				dist[nidx] = nd
-				out_b[nidx] = 1
-				queue[tail] = nidx
+			var n: int = idx - 1
+			if dist[n] < 0 and (road_b[n] != 0 or zone_b[n] != 0 or cond_b[n] == 1 or tb[n] >= 0 or tu[n] >= 0):
+				dist[n] = nd
+				queue[tail] = n
 				tail += 1
-		if cy < h_max:
-			var nidx: int = idx + width
-			if dist[nidx] < 0 and (cond_b[nidx] == 1 or tb[nidx] >= 0 or tu[nidx] >= 0 or zone_b[nidx] != 0 or road_b[nidx] != 0):
-				dist[nidx] = nd
-				out_b[nidx] = 1
-				queue[tail] = nidx
+		if idx < last_row:
+			var n: int = idx + w
+			if dist[n] < 0 and (road_b[n] != 0 or zone_b[n] != 0 or cond_b[n] == 1 or tb[n] >= 0 or tu[n] >= 0):
+				dist[n] = nd
+				queue[tail] = n
 				tail += 1
-		if cy > 0:
-			var nidx: int = idx - width
-			if dist[nidx] < 0 and (cond_b[nidx] == 1 or tb[nidx] >= 0 or tu[nidx] >= 0 or zone_b[nidx] != 0 or road_b[nidx] != 0):
-				dist[nidx] = nd
-				out_b[nidx] = 1
-				queue[tail] = nidx
+		if idx >= w:
+			var n: int = idx - w
+			if dist[n] < 0 and (road_b[n] != 0 or zone_b[n] != 0 or cond_b[n] == 1 or tb[n] >= 0 or tu[n] >= 0):
+				dist[n] = nd
+				queue[tail] = n
 				tail += 1
+	return dist
 
-	# Allocate limited capacity to closest buildings by graph distance.
-	var connected_buildings: Array[Dictionary] = []
+
+## The closest buildings are supplied first until the supply runs out; ties go to the oldest building.
+func _share_out(world: SimWorld, dist: PackedInt32Array, out_layer: GridLayer, flag: String, use_key: String, supply: int) -> void:
+	var order: PackedInt64Array = PackedInt64Array()
 	for bid_v: Variant in world.buildings.keys():
 		var b: Dictionary = world.buildings[bid_v] as Dictionary
-		var min_d: int = _building_min_dist(b, dist)
-		if min_d >= 0:
-			connected_buildings.append({"id": int(bid_v), "dist": min_d})
+		var d: int = _building_min_dist(b, dist)
+		if d >= 0:
+			order.append((d << 32) | int(bid_v))
 		else:
-			b[bld_flag] = false
-
-	connected_buildings.sort_custom(func(a: Dictionary, b_item: Dictionary) -> bool:
-		var da: int = int(a["dist"])
-		var db: int = int(b_item["dist"])
-		return da < db or (da == db and int(a["id"]) < int(b_item["id"]))
-	)
-
-	var remaining: int = total_capacity
-	for entry: Dictionary in connected_buildings:
-		var bid: int = int(entry["id"])
-		var b: Dictionary = world.buildings[bid] as Dictionary
-		var need: int = maxi(0, int(b.get(bld_demand_key, 1)))
+			b[flag] = false
+	order.sort()
+	var remaining: int = supply
+	for key: int in order:
+		var b: Dictionary = world.buildings[key & 0xFFFFFFFF] as Dictionary
+		var need: int = maxi(0, int(b.get(use_key, 1)))
 		var served: bool = remaining >= need
 		if served:
 			remaining -= need
-		b[bld_flag] = served
+		b[flag] = served
 		if not served:
 			var origin: Vector2i = b["origin"] as Vector2i
 			var sz: Vector2i = b["size"] as Vector2i

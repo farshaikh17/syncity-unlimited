@@ -1,0 +1,106 @@
+class_name NeighbourSystem
+extends RefCounted
+## The four cities around the map. A road to the map edge connects you to one of them: more trade, and deals to buy or sell
+## power and water, or to send garbage away.
+
+const SIDES: Array[String] = ["north", "east", "south", "west"]
+const NAMES: Array[String] = ["Millbrook", "Harlow Bay", "Eastmere", "Copperfield", "Lindenau", "Port Avery", "Ashdown", "Greyfell", "Saltmarsh", "Rosedale", "Kestrel Point", "Winterbourne"]
+## kind -> price per unit and month (positive: you pay, negative: you earn), and the size of one deal.
+const DEALS: Dictionary = {
+	"buy_power": {"label": "Buy power", "unit": 100, "price": 130, "text": "100 power from next door"},
+	"sell_power": {"label": "Sell power", "unit": 100, "price": -75, "text": "Sells 100 of your spare power"},
+	"buy_water": {"label": "Buy water", "unit": 100, "price": 90, "text": "100 water from next door"},
+	"sell_water": {"label": "Sell water", "unit": 100, "price": -45, "text": "Sells 100 of your spare water"},
+	"export_garbage": {"label": "Send garbage away", "unit": 40, "price": 160, "text": "They take 40 loads a month"},
+}
+const MAX_PER_KIND: int = 5
+
+var city_names: Dictionary = {} # side -> name
+var connected: Array[String] = []
+var deals: Dictionary = {} # kind -> count
+
+
+func setup(seed_value: int) -> void:
+	var pool: Array[String] = NAMES.duplicate()
+	for i: int in range(SIDES.size()):
+		var pick: int = absi(hash(seed_value * 31 + i * 977)) % pool.size()
+		city_names[SIDES[i]] = pool[pick]
+		pool.remove_at(pick)
+
+
+## Which sides have a road running to the map edge.
+func refresh_connections(world: SimWorld) -> void:
+	connected.clear()
+	var road_b: PackedByteArray = world.road_graph.tile_layer.raw_bytes()
+	var w: int = world.width
+	var h: int = world.height
+	var hit: Dictionary = {}
+	for x: int in range(w):
+		if road_b[x] != 0:
+			hit["north"] = true
+		if road_b[(h - 1) * w + x] != 0:
+			hit["south"] = true
+	for y: int in range(h):
+		if road_b[y * w] != 0:
+			hit["west"] = true
+		if road_b[y * w + w - 1] != 0:
+			hit["east"] = true
+	for side: String in SIDES:
+		if hit.has(side):
+			connected.append(side)
+	if connected.is_empty():
+		deals.clear()
+
+
+func gate_tiles(world: SimWorld) -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array()
+	var road_b: PackedByteArray = world.road_graph.tile_layer.raw_bytes()
+	var w: int = world.width
+	var h: int = world.height
+	for x: int in range(w):
+		for i: int in [x, (h - 1) * w + x]:
+			if road_b[i] != 0:
+				out.append(i)
+	for y: int in range(h):
+		for i: int in [y * w, y * w + w - 1]:
+			if road_b[i] != 0:
+				out.append(i)
+	return out
+
+
+func count(kind: String) -> int:
+	return int(deals.get(kind, 0))
+
+
+func units(kind: String) -> int:
+	return count(kind) * int((DEALS[kind] as Dictionary)["unit"])
+
+
+func set_deal(kind: String, amount: int) -> bool:
+	if not DEALS.has(kind) or connected.is_empty():
+		return false
+	deals[kind] = clampi(amount, 0, MAX_PER_KIND)
+	# Buying and selling the same thing at once would only cost money.
+	var opposite: String = kind.replace("buy_", "sell_") if kind.begins_with("buy_") else kind.replace("sell_", "buy_")
+	if int(deals[kind]) > 0 and opposite != kind:
+		deals[opposite] = 0
+	return true
+
+
+## Money from deals this month: positive when the city earns. Deals you can no longer supply end by themselves.
+func settle_month(world: SimWorld) -> int:
+	if count("sell_power") > 0 and _spare(world, "power_plant") < 0:
+		deals["sell_power"] = count("sell_power") - 1
+		world.utilities.dirty = true
+	if count("sell_water") > 0 and _spare(world, "water_source") < 0:
+		deals["sell_water"] = count("sell_water") - 1
+		world.utilities.dirty = true
+	var total: int = 0
+	for kind_v: Variant in deals.keys():
+		total -= int(deals[kind_v]) * int((DEALS[kind_v] as Dictionary)["price"])
+	return total
+
+
+func _spare(world: SimWorld, kind: String) -> int:
+	var b: Dictionary = world.utilities.get_balance(world, kind)
+	return int(b["supply"]) - int(b["use"])

@@ -14,6 +14,14 @@ var bar_r: float = 0.0
 var bar_c: float = 0.0
 var bar_i: float = 0.0
 
+## Set by the city from its rules, landmarks, popularity and neighbours; they only scale wishes above zero.
+var mod_r: float = 1.0
+var mod_c: float = 1.0
+var mod_i: float = 1.0
+## 0..100. Educated people earn more, so more of the demand is for wealthy buildings.
+var education: float = 25.0
+var trade_routes: int = 0
+
 var demand_by_cat_tier: Dictionary = {} # Zones.Category -> Array[float] (3 tiers)
 var tax_rates: Dictionary = {} # Zones.Category -> Array[float] (3 tiers, 0..20)
 
@@ -83,8 +91,9 @@ func _recompute_from_totals(tuning: Dictionary, has_highway_conn: bool = false) 
 	var c_pop_ratio: float = float(d_cfg.get("commercial_pop_ratio", 0.25))
 	var i_pop_ratio: float = float(d_cfg.get("industrial_pop_ratio", 0.30))
 	var i_export: float = float(d_cfg.get("industrial_export_demand", 150.0))
-	if has_highway_conn:
-		i_export *= 1.5
+	i_export *= 1.0 + 0.5 * float(maxi(trade_routes, 1 if has_highway_conn else 0))
+	# Trade grows with the city, so industry stays useful in a metropolis.
+	i_export += float(pop_total) * 0.02 * float(trade_routes)
 
 	# Newcomers looking for a fresh start fill a young town; a grown city only attracts people it has jobs for.
 	r_base_growth *= clampf(1.0 - float(pop_total) / maxf(1.0, float(d_cfg.get("residential_base_growth_until", 2000.0))), 0.0, 1.0)
@@ -93,6 +102,10 @@ func _recompute_from_totals(tuning: Dictionary, has_highway_conn: bool = false) 
 	var base_r: float = float(jobs_c + jobs_i) * r_job_ratio - p_workers + r_base_growth
 	var base_c: float = float(pop_total) * c_pop_ratio - float(jobs_c)
 	var base_i: float = float(pop_total) * i_pop_ratio - float(jobs_i) + i_export
+
+	base_r *= mod_r if base_r > 0.0 else 1.0
+	base_c *= mod_c if base_c > 0.0 else 1.0
+	base_i *= mod_i if base_i > 0.0 else 1.0
 
 	var shares: Array[float] = _tier_shares()
 	raw_r = _apply_tiers(Zones.Category.RESIDENTIAL, base_r, shares, d_cfg)
@@ -116,10 +129,11 @@ func _tier_shares() -> Array[float]:
 	if pop_total <= 0:
 		return [0.6, 0.3, 0.1]
 	var total_f: float = float(pop_total)
+	var smart: float = clampf((education - 25.0) / 75.0, 0.0, 1.0)
 	return [
-		maxf(0.15, float(pop_by_tier[0]) / total_f),
-		maxf(0.10, float(pop_by_tier[1]) / total_f),
-		maxf(0.05, float(pop_by_tier[2]) / total_f),
+		maxf(0.15, float(pop_by_tier[0]) / total_f) * (1.0 - smart * 0.5),
+		maxf(0.10, float(pop_by_tier[1]) / total_f) + smart * 0.20,
+		maxf(0.05, float(pop_by_tier[2]) / total_f) + smart * 0.15,
 	]
 
 

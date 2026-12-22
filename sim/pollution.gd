@@ -29,11 +29,21 @@ static func begin_step(world: SimWorld) -> GridLayer:
 		var cy: int = clampi(origin.y / 4, 0, ch - 1)
 		cf[cy * cw + cx] = minf(255.0, cf[cy * cw + cx] + emit)
 
+	for s_v: Variant in world.services.service_buildings.values():
+		var s: Dictionary = s_v as Dictionary
+		var emit: float = float(world.services.get_def(str(s["def_id"])).get("pollution", 0.0))
+		if emit > 0.0:
+			var so: Vector2i = s["origin"] as Vector2i
+			var si: int = (so.y / 4) * cw + so.x / 4
+			cf[si] = minf(255.0, cf[si] + emit)
+
+	var smoke: float = world.civics.industry_smoke(world)
 	for b_v: Variant in world.buildings.values():
 		var b: Dictionary = b_v as Dictionary
 		if bool(b.get("abandoned", false)) or int(b.get("zone_cat", 0)) != Zones.Category.INDUSTRIAL:
 			continue
 		var emit: float = dirty_emit if int(b.get("density", 1)) >= 2 else mfg_emit
+		emit *= smoke
 		var origin: Vector2i = b["origin"] as Vector2i
 		var cx: int = clampi(origin.x / 4, 0, cw - 1)
 		var cy: int = clampi(origin.y / 4, 0, ch - 1)
@@ -45,6 +55,7 @@ static func add_traffic_rows(world: SimWorld, coarse: GridLayer, y_start: int, y
 	var cf: PackedFloat32Array = coarse.raw_floats()
 	var cw: int = coarse.width
 	var traf: PackedFloat32Array = world.traffic_layer.raw_floats()
+	var share: float = 0.008 * world.policies.factor("traffic_pollution")
 	var ys: int = clampi(y_start, 0, world.height)
 	var ye: int = clampi(y_end, ys, world.height)
 	for y: int in range(ys, ye):
@@ -54,7 +65,7 @@ static func add_traffic_rows(world: SimWorld, coarse: GridLayer, y_start: int, y
 			var tv: float = traf[row_off + x]
 			if tv > 0.0:
 				var cidx: int = cy_off + (x / 4)
-				cf[cidx] = minf(255.0, cf[cidx] + tv * 0.008)
+				cf[cidx] = minf(255.0, cf[cidx] + tv * share)
 
 
 static func diffuse_and_parks(world: SimWorld, coarse: GridLayer) -> void:
