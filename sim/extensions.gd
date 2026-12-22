@@ -64,7 +64,7 @@ static func problem(world: SimWorld, tile: Vector2i, id: String) -> String:
 		return "This building has all the space for that it can use"
 	if world.funds < int(def["cost"]):
 		return "Not enough funds (need $%d, have $%d)" % [int(def["cost"]), world.funds]
-	if find_spot(world, b).x < 0:
+	if not bool(def.get("stack", false)) and find_spot(world, b).x < 0:
 		return "No free tile next to it. Clear one first"
 	return ""
 
@@ -109,13 +109,18 @@ static func build(world: SimWorld, tile: Vector2i, id: String) -> String:
 		return why
 	var b: Dictionary = building_at(world, tile)
 	var def: Dictionary = defs()[id] as Dictionary
-	var spot: Vector2i = find_spot(world, b)
+	var stacked: bool = bool(def.get("stack", false))
+	var spot: Vector2i = Vector2i(-1, -1) if stacked else find_spot(world, b)
 	var utility: bool = is_utility(world, tile)
 	world.funds -= int(def["cost"])
 	var list: Array = b.get("extensions", []) as Array
 	var changes: Dictionary = _changes(def, _base_def(world, b))
 	list.append({"id": id, "tile": spot, "changes": changes})
 	b["extensions"] = list
+	if stacked:
+		# A section built upwards takes no land; it goes with the building.
+		_apply(b, changes, 1.0)
+		return ""
 	var i: int = spot.y * world.width + spot.x
 	if utility:
 		world.utilities.tile_to_utility[i] = int(b["id"])
@@ -173,5 +178,13 @@ static func remove_at(b: Dictionary, tile: Vector2i, tile_ids: PackedInt32Array,
 static func release_tiles(b: Dictionary, tile_ids: PackedInt32Array, width: int) -> void:
 	for e_v: Variant in (b.get("extensions", []) as Array):
 		var t: Vector2i = (e_v as Dictionary)["tile"] as Vector2i
-		if tile_ids[t.y * width + t.x] == int(b["id"]):
+		if t.x >= 0 and tile_ids[t.y * width + t.x] == int(b["id"]):
 			tile_ids[t.y * width + t.x] = -1
+
+
+## Sections of a stacked building (the Skyspire) in the order they are drawn, as how many of each, packed into one number for the picture.
+static func stack_variant(b: Dictionary) -> int:
+	var counts: Array[int] = []
+	for i: int in range(FutureLandmarks.SECTIONS.size()):
+		counts.append(mini(count(b, FutureLandmarks.SECTIONS[i]), FutureLandmarks.MAX_SECTIONS[i]))
+	return FutureLandmarks.pack_sections(counts)

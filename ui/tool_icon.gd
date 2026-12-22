@@ -71,6 +71,11 @@ func _draw() -> void:
 			_fill([12, 2, 20, 9, 12, 22, 4, 9])
 			draw_polyline(PackedVector2Array([Vector2(4, 9), Vector2(20, 9)]), Color(0.1, 0.14, 0.18), 1.4)
 			draw_polyline(PackedVector2Array([Vector2(9, 9), Vector2(12, 21), Vector2(15, 9)]), Color(0.1, 0.14, 0.18), 1.2)
+		"future":
+			_fill([12, 1, 14, 20, 10, 20])
+			draw_rect(Rect2(5, 9, 14, 2.4), tint)
+			draw_rect(Rect2(7, 14.5, 10, 2.0), tint.darkened(0.15))
+			draw_rect(Rect2(4, 20, 16, 2.0), tint.darkened(0.3))
 		"bulldoze":
 			_fill([8, 5, 14, 5, 15, 11, 8, 11])
 			_fill([4, 11, 17, 11, 17, 15, 4, 15])

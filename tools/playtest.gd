@@ -181,4 +181,9 @@ func _print_lots() -> void:
 	stats.sort()
 	print("Buildings: ", sizes, "\nPlots: ", stats)
 	print("Limits: ", world.demand_model.limits, " held back: ", world.demand_model.held_back, " wishes: ", world.demand_model.demand_by_kind)
+	var truck_paths: int = 0
+	for p: Dictionary in world.traffic.trip_paths:
+		if bool(p.get("truck", false)):
+			truck_paths += 1
+	print("Trucks: %d truck trips a day on %d routes" % [roundi(world.traffic.truck_trips), truck_paths])
 	print("Education %d, health %d, rating %d, blocks %d" % [world.civics.education, world.civics.health, world.civics.rating, blocks])

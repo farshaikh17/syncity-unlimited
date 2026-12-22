@@ -1,0 +1,51 @@
+{
+  "themes": [
+    {"id": "indian", "name": "Indian", "text": "Flat-roofed painted houses, balconies, rooftop tanks, bazaar shops and little temples.",
+     "palettes": {
+       "wall": ["#e3a68b", "#e8c36a", "#7fb3a5", "#d9728a", "#9bb7d4", "#f0e0b8", "#c96a4b", "#b9d08a"],
+       "accent": ["#2e6f8e", "#b2362f", "#2f7d4f", "#e0a526", "#6b3a7d", "#d1561f"],
+       "roof": ["#b9b3a8", "#a7a196", "#9a948a"],
+       "trim": ["#f1ead8", "#e6dcc4"],
+       "stone": ["#d8ccb4", "#cbbd9e", "#e2d8c2"],
+       "render": ["#e3a68b", "#e8c36a", "#d9728a", "#f0e0b8", "#c96a4b"]
+     }},
+    {"id": "american", "name": "American", "text": "Wooden houses with porches, brownstones, diners, and stepped skyscrapers.",
+     "palettes": {
+       "wall": ["#c9d3dc", "#e9e2cf", "#a7b8a0", "#d8b98a", "#b86a55", "#8e9aa8", "#f1efe8"],
+       "accent": ["#7a2f2a", "#2d4a6b", "#2f5d3f", "#b88a2c"],
+       "roof": ["#4f565f", "#5a4a40", "#2f3a45", "#6b3d2e"],
+       "trim": ["#f3f1ea"],
+       "stone": ["#a49b8e", "#b8b0a1", "#8f8a80"],
+       "brick": ["#93513d", "#a66246", "#7d3f33", "#b46e4e"]
+     }},
+    {"id": "european", "name": "European", "text": "Steep tiled roofs, shutters, courtyards, arcades and gabled town houses.",
+     "palettes": {
+       "wall": ["#e9d9b4", "#d9a66b", "#e8c9c0", "#c9d6b8", "#a58a74", "#efe7dc", "#c47f5f"],
+       "accent": ["#3f6d4f", "#2e4f7a", "#7a3a35", "#5a4a74"],
+       "roof": ["#8d4a37", "#6b5d54", "#4c5560", "#a35a3e"],
+       "copper": ["#3f6d68", "#4e7d74"],
+       "trim": ["#f2eee4"],
+       "stone": ["#b3a995", "#a39a88", "#c2b9a5"]
+     }},
+    {"id": "glass", "name": "Glass", "text": "Clean modern glass boxes, curtain-wall towers and slim concrete frames.",
+     "palettes": {
+       "wall": ["#e7e9ea", "#cfd4d8", "#9aa3aa"],
+       "glass": ["#4f7f95", "#3d7390", "#5b8aa3", "#2f6a7e", "#6a9bb0"],
+       "accent": ["#e8e8e8", "#2a2f35", "#c9ced2"],
+       "roof": ["#6d7479", "#8a9196"],
+       "stone": ["#c3c8cb", "#aeb4b8"]
+     }},
+    {"id": "future", "name": "Futuristic", "text": "White pods, spiral towers and sky gardens lit with glowing lines at night.",
+     "palettes": {
+       "wall": ["#eef2f4", "#dfe7eb", "#c9d6dc"],
+       "glass": ["#3a9fc0", "#46b8b0", "#5a8fd6"],
+       "glow": ["#58e0ff", "#7dffd1", "#a98bff", "#ffd75e"],
+       "green": ["#4fa36a", "#5fb878"],
+       "roof": ["#dfe7eb", "#cfdbe1"],
+       "stone": ["#d5dde1", "#c4cdd2"]
+     }},
+    {"id": "mono", "name": "Single colour", "text": "Every building in one colour of your choice, like a clay model.",
+     "palettes": {}}
+  ],
+  "mono_default": "#e8e2d6"
+}
