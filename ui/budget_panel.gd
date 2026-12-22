@@ -9,7 +9,7 @@ const CATEGORIES: Array[Dictionary] = [
 	{"cat": Zones.Category.INDUSTRIAL, "label": "Industry", "color": UiTheme.INDUSTRIAL},
 ]
 const WEALTH: Array[String] = ["Low wealth", "Middle wealth", "High wealth"]
-const TABS: Array[String] = ["Money", "Departments", "Loans", "Rules", "Neighbours", "Specialities"]
+const TABS: Array[String] = ["Money", "Departments", "Loans", "Rules", "Neighbours", "Specialities", "Sights"]
 const DEPARTMENT_LABELS: Dictionary = {
 	"roads": "Roads", "power": "Power", "water": "Water", "police": "Police", "fire": "Fire brigade",
 	"health": "Health", "education": "Schools", "park": "Parks", "garbage": "Rubbish collection",
@@ -31,6 +31,7 @@ var _rules_box: VBoxContainer
 var _deals_box: VBoxContainer
 var _rules_summary: Label
 var _specialities: SpecialityPage
+var _sights: SightsPage
 
 
 func setup(p_world: SimWorld) -> void:
@@ -88,6 +89,7 @@ func refresh() -> void:
 	_refresh_rules()
 	_refresh_deals()
 	_specialities.refresh(_sim_world)
+	_sights.refresh(_sim_world)
 
 
 func _set_amount(row: String, amount: int) -> void:
@@ -289,6 +291,9 @@ func _build_ui() -> void:
 	_specialities = SpecialityPage.new()
 	_specialities.add_theme_constant_override("separation", 6)
 	_pages[5].add_child(_specialities)
+	_sights = SightsPage.new()
+	_sights.add_theme_constant_override("separation", 4)
+	_pages[6].add_child(_sights)
 	_select_tab(0)
 
 
