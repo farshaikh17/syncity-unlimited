@@ -258,6 +258,8 @@ static func _after(changed: Array[Vector2i], world: SimWorld) -> void:
 	world.utilities_changed.emit()
 	world.services_changed.emit()
 	world.traffic.dirty = true
+	if not world.wide.waiting_zones.is_empty():
+		ZoneStreets.serve_waiting(world)
 
 
 static func _level_from(level_name: String) -> int:

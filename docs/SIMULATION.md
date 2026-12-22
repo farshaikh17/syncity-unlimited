@@ -78,6 +78,12 @@ For up to N=200 random eligible lots per month: check conditions (section 5 of G
 ### Day slices
 `SimWorld.advance_part()` runs a quarter of a heavy day; the game calls it once or more per frame so month-end work never freezes the picture. `tick()` runs whole days with exactly the same result. Commands and saves first finish the current day.
 - A plot whose building burned down or was removed is settled land: `desirability.rebuild_bonus` is added when deciding if someone builds there again.
+- Zoned land behind the plots (up to 4 tiles) is the yard of the plot in front (`LotSubdivider.tile_to_yard`, worked out from the plots, never saved). A larger building may grow into yards and may cut a neighbouring plot; what is left of that plot is divided again.
+- Streets inside a drawn zone leave blocks 4, 6 or 8 tiles deep for low, medium and high density. A zone no road reaches waits (`WideWorld.waiting_zones`) and gets its streets when a road touches it.
 
 ## 13. Save format
 v2: magic `SYNCITY2`, a small header (name, population, funds, month, time) that the load list reads on its own, then the ZSTD-compressed `var_to_bytes` of the whole state, including work in progress, so a save from any day continues exactly like the original. Written to a temporary file first and then swapped in. v1 JSON files still go through the same loader. Cities are in `user://saves/<name>.city`, the automatic save in `user://saves/autosave.city` (`sim/save_files.gd`).
+
+## Supply chain (V3-42)
+
+Raw stocks (coal, oil, ore, gas) feed three processing plants, run in tier order each month in `ResourceSystem.settle_month`: Steel Mill (1 coal + 1 ore -> 1 steel, 60 a month), Plastics Plant (3 oil + 1 gas -> 4 plastics, 40 a month), then Electronics Factory (1 steel + 2 plastics -> 2 electronics, 30 a month). A plant never buys inputs; with an empty stock it idles. Recipes live in `data/utilities.json` (`recipe`, `tier`). Goods can be sold like any stock. The Fusion Plant, Holo Plaza, Skyspire Tower and each Skyspire section list `materials`; a build uses them from stock and buys the missing part at 1.5 times market price on top of the cost (`take_materials`, `materials_bill`), so a chain makes them cheaper but never blocks play. Undoing a build gives back the price, not the materials.

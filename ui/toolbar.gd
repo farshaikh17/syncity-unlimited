@@ -63,6 +63,9 @@ const ITEMS: Dictionary = {
 		{"label": "Coal Mine", "service": "coal_mine", "text": "Digs coal. Build on a coal deposit."},
 		{"label": "Oil Well", "service": "oil_well", "text": "Pumps oil and gas. Build on an oil field."},
 		{"label": "Ore Mine", "service": "ore_mine", "text": "Digs ore to sell. Build on an ore deposit."},
+		{"label": "Steel Mill", "service": "steel_mill", "text": "Makes steel from your coal and ore."},
+		{"label": "Plastics Plant", "service": "plastics_plant", "text": "Makes plastics from your oil and gas."},
+		{"label": "Electronics", "service": "electronics_factory", "text": "Makes electronics from steel and plastics."},
 	],
 	"power": [
 		{"label": "Wind Turbine", "service": "wind_turbine", "text": "Clean, but small."},
@@ -427,7 +430,22 @@ func _detail_text(item: Dictionary) -> String:
 		text += "\n%s/month" % UiTheme.money(int(def["upkeep"]))
 		if str(def.get("kind", "")) in ["power_plant", "water_source"]:
 			text += "  ·  makes %d" % int(def["capacity"])
+		if str(def.get("kind", "")) == "processor":
+			var rc: Dictionary = def.get("recipe", {}) as Dictionary
+			text += "\n%s" % _recipe_text(rc, int(def.get("capacity", 0)))
+	if item.has("service") and def.has("materials") and _tool_controller != null:
+		text += "\n" + _tool_controller.sim_world.deposits.materials_text(_tool_controller.sim_world, def)
 	return text
+
+
+func _recipe_text(rc: Dictionary, capacity: int) -> String:
+	var ins: PackedStringArray = PackedStringArray()
+	for k: Variant in (rc.get("in", {}) as Dictionary).keys():
+		ins.append("%d %s" % [int((rc["in"] as Dictionary)[k]), str(k)])
+	var outs: PackedStringArray = PackedStringArray()
+	for k: Variant in (rc.get("out", {}) as Dictionary).keys():
+		outs.append("%d %s" % [int((rc["out"] as Dictionary)[k]), str(k)])
+	return "Turns %s into %s, up to %d batches a month. It never buys, so feed it from your own mines." % [" + ".join(ins), " + ".join(outs), capacity]
 
 
 func _lock_reason(item: Dictionary) -> String:

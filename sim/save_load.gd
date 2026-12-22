@@ -117,6 +117,7 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 		world.lot_subdivider.tile_to_lot = lot_bytes.to_int32_array()
 	world.lot_subdivider.lots = _restore_items(data.get("lots", {}) as Dictionary)
 	world.lot_subdivider.set_next_id(int(data.get("next_lot_id", 1)))
+	world.lot_subdivider.update_yards(Rect2i(0, 0, world.width, world.height), world.zone_layer, world.road_graph, world.terrain)
 
 	var b_bytes: PackedByteArray = _bytes(layers.get("buildings_grid"))
 	if not b_bytes.is_empty():

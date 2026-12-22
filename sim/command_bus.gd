@@ -43,8 +43,9 @@ func place_road(start: Vector2i, end: Vector2i, road_type: String = "street") ->
 
 
 ## With `streets`, a large new zone gets its own small streets, which cost what streets always cost.
-func zone_area(rect: Rect2i, zone_type: int, streets: bool = false) -> bool:
-	return dispatch(CommandType.ZONE_AREA, {"rect": rect, "zone_type": zone_type, "streets": streets})
+## `turned` makes those streets run the other way.
+func zone_area(rect: Rect2i, zone_type: int, streets: bool = false, turned: bool = false) -> bool:
+	return dispatch(CommandType.ZONE_AREA, {"rect": rect, "zone_type": zone_type, "streets": streets, "turned": turned})
 
 
 func bulldoze(rect: Rect2i) -> bool:

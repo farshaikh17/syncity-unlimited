@@ -107,16 +107,7 @@
     "unemployment_grace_months": 6,
     "redevelop_months": 6,
     "normal_unemployment": 0.08,
-    "stage_population": [
-      0,
-      0,
-      60,
-      200,
-      500,
-      1200,
-      3000,
-      8000
-    ]
+    "stage_population": [0, 0, 80, 300, 1200, 3500, 8000, 15000]
   },
   "traffic": {
     "max_commute_minutes": 60.0,
@@ -125,7 +116,9 @@
     "cars_per_trips": 6,
     "load_per_trip": 1.0,
     "trucks_per_job": 0.2,
-    "truck_weight": 1.5
+    "truck_weight": 1.5,
+    "shop_trips_per_person": 0.1,
+    "school_trips_per_person": 0.05
   },
   "limits": {
     "homes": 900.0,

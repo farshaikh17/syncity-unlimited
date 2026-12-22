@@ -6,6 +6,9 @@ var width: int
 var height: int
 var lots: Dictionary = {} # int lot_id -> Dictionary
 var tile_to_lot: PackedInt32Array = PackedInt32Array()
+## Zoned land behind the plots that no street reaches: tile -> the plot in front, which uses it as a garden, yard or car park.
+var tile_to_yard: PackedInt32Array = PackedInt32Array()
+const YARD_DEPTH: int = 4
 var _next_lot_id: int = 1
 
 
@@ -14,6 +17,8 @@ func _init(p_width: int = 256, p_height: int = 256) -> void:
 	height = maxi(1, p_height)
 	tile_to_lot.resize(width * height)
 	tile_to_lot.fill(-1)
+	tile_to_yard.resize(width * height)
+	tile_to_yard.fill(-1)
 
 
 func get_lot_at(tx: int, ty: int) -> Dictionary:
@@ -69,8 +74,60 @@ func update_region(changed_rect: Rect2i, zone_layer: GridLayer, road_graph: Road
 			var best_rect: Rect2i = _find_best_lot_rect(t, road_dir, z_type, zone_layer, road_graph, terrain)
 			if best_rect.has_area():
 				_create_lot(best_rect, z_type, t + road_dir, road_dir)
-
+	update_yards(scan_rect.grow(YARD_DEPTH), zone_layer, road_graph, terrain)
 	return removed_buildings
+
+
+## The plot that uses this tile as its yard, or an empty Dictionary.
+func yard_owner(tx: int, ty: int) -> Dictionary:
+	if tx < 0 or tx >= width or ty < 0 or ty >= height:
+		return {}
+	return lots.get(tile_to_yard[ty * width + tx], {}) as Dictionary
+
+
+## Gives left-over zoned tiles to the plots in front of them, one row at a time so the nearest plot gets them. It follows from the
+## plots alone, so it is worked out again after loading and never saved.
+func update_yards(area: Rect2i, zone_layer: GridLayer, road_graph: RoadGraph, terrain: TerrainMap) -> void:
+	var rect: Rect2i = area.intersection(Rect2i(0, 0, width, height))
+	var open: Array[Vector2i] = []
+	for y: int in range(rect.position.y, rect.end.y):
+		for x: int in range(rect.position.x, rect.end.x):
+			var i: int = y * width + x
+			tile_to_yard[i] = -1
+			if tile_to_lot[i] < 0 and int(zone_layer.get_value(x, y)) != Zones.Type.NONE and not road_graph.has_road(Vector2i(x, y)) and not terrain.is_water_tile(x, y):
+				open.append(Vector2i(x, y))
+	for step: int in range(YARD_DEPTH):
+		var found: Dictionary = {}
+		var rest: Array[Vector2i] = []
+		for t: Vector2i in open:
+			var lid: int = _plot_in_front(t, int(zone_layer.get_value(t.x, t.y)))
+			if lid >= 0:
+				found[t.y * width + t.x] = lid
+			else:
+				rest.append(t)
+		if found.is_empty():
+			return
+		for i_v: Variant in found.keys():
+			tile_to_yard[int(i_v)] = int(found[i_v])
+		open = rest
+
+
+## A plot of the same zone next to this tile: best the one that faces away from it, so a back garden lies behind its house.
+func _plot_in_front(t: Vector2i, z_type: int) -> int:
+	var beside: int = -1
+	for d: Vector2i in RoadGraph.DIRS:
+		var n: Vector2i = t + d
+		if n.x < 0 or n.y < 0 or n.x >= width or n.y >= height:
+			continue
+		var i: int = n.y * width + n.x
+		var lid: int = tile_to_lot[i] if tile_to_lot[i] >= 0 else tile_to_yard[i]
+		var lot: Dictionary = lots.get(lid, {}) as Dictionary
+		if lot.is_empty() or int(lot["zone_type"]) != z_type:
+			continue
+		if lot["facing"] as Vector2i == d:
+			return lid
+		beside = maxi(beside, lid)
+	return beside
 
 
 func _lots_near(rect: Rect2i) -> Array[int]:
@@ -185,8 +242,9 @@ func _create_lot(rect: Rect2i, z_type: int, road_tile: Vector2i, facing: Vector2
 			tile_to_lot[y * width + x] = lid
 
 
-## A square of `side` tiles that starts at this lot's street and only swallows whole lots of the same zone. Empty when there is none.
-func find_merge_rect(lot: Dictionary, side: int) -> Rect2i:
+## A square of `side` tiles at this lot's street, made of plots and yards of the same zone. Best is one that takes whole plots; with
+## `cut` it may also take part of a plot, and what is left of that one is divided again. Empty when there is none.
+func find_merge_rect(lot: Dictionary, side: int, cut: bool = false) -> Rect2i:
 	var origin: Vector2i = lot["origin"] as Vector2i
 	var size: Vector2i = lot["size"] as Vector2i
 	var facing: Vector2i = lot["facing"] as Vector2i
@@ -199,18 +257,22 @@ func find_merge_rect(lot: Dictionary, side: int) -> Rect2i:
 			pos.y = origin.y - shift
 			pos.x = origin.x if facing.x < 0 else origin.x + size.x - side
 		var rect: Rect2i = Rect2i(pos, Vector2i(side, side))
-		if rect.encloses(Rect2i(origin, size)) and _can_merge(rect, int(lot["zone_type"])):
+		if rect.encloses(Rect2i(origin, size)) and _can_merge(rect, int(lot["zone_type"]), cut):
 			return rect
 	return Rect2i()
 
 
-func _can_merge(rect: Rect2i, z_type: int) -> bool:
+func _can_merge(rect: Rect2i, z_type: int, cut: bool) -> bool:
 	if not Rect2i(0, 0, width, height).encloses(rect):
 		return false
 	for y: int in range(rect.position.y, rect.end.y):
 		for x: int in range(rect.position.x, rect.end.x):
-			var other: Dictionary = lots.get(tile_to_lot[y * width + x], {}) as Dictionary
-			if other.is_empty() or int(other["zone_type"]) != z_type or not rect.encloses(Rect2i(other["origin"] as Vector2i, other["size"] as Vector2i)):
+			var i: int = y * width + x
+			var is_yard: bool = tile_to_lot[i] < 0
+			var other: Dictionary = lots.get(tile_to_yard[i] if is_yard else tile_to_lot[i], {}) as Dictionary
+			if other.is_empty() or int(other["zone_type"]) != z_type:
+				return false
+			if not is_yard and not cut and not rect.encloses(Rect2i(other["origin"] as Vector2i, other["size"] as Vector2i)):
 				return false
 	return true
 

@@ -313,6 +313,9 @@ static func _try_merge(world: SimWorld, lot: Dictionary, cat: int, density: int,
 		if int(def.get("stage", 1)) <= int(fits_now.get("stage", 0)):
 			continue
 		var rect: Rect2i = world.lot_subdivider.find_merge_rect(lot, side)
+		var cut: bool = not rect.has_area()
+		if cut:
+			rect = world.lot_subdivider.find_merge_rect(lot, side, true)
 		if not rect.has_area():
 			continue
 		var lost: int = 0
@@ -332,6 +335,11 @@ static func _try_merge(world: SimWorld, lot: Dictionary, cat: int, density: int,
 				world.remove_building(bid, false)
 		var new_id: int = world.lot_subdivider.merge(rect, lot)
 		_replace(world, new_id, cat, def, {})
+		# Corners of plots that were cut become small plots of their own, and the yards behind find a new owner.
+		if cut:
+			world._refresh_lots_in_rect(rect)
+		else:
+			world.lot_subdivider.update_yards(rect.grow(LotSubdivider.YARD_DEPTH), world.zone_layer, world.road_graph, world.terrain)
 		return new_id
 	return -1
 

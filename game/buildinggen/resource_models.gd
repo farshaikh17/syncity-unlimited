@@ -29,6 +29,12 @@ static func build(st: SurfaceTool, def_id: String, w: float, d: float) -> bool:
 			_ore_mine(st, w, d)
 		"farm_estate":
 			_farm_estate(st, w, d)
+		"steel_mill":
+			_steel_mill(st, w, d)
+		"plastics_plant":
+			_plastics_plant(st, w, d)
+		"electronics_factory":
+			_electronics_factory(st, w, d)
 		_:
 			return false
 	return true
@@ -103,3 +109,48 @@ static func _farm_estate(st: SurfaceTool, w: float, d: float) -> void:
 	LB.add_frustum(st, Vector3(w * 0.40, 9.0, d * 0.10), 1.7, 0.2, 1.4, 14, Color(0.55, 0.55, 0.55), TRIM)
 	OPS.add_box(st, Vector3(w * 0.22, 2.0, d * 0.30), Vector3(w * 0.20, 4.0, d * 0.16), Color(0.90, 0.86, 0.76), BRICK, 1.0, 0.3)
 	OPS.add_gable_roof(st, Vector3(w * 0.22, 4.0, d * 0.30), w * 0.20, d * 0.16, 2.0, Color(0.55, 0.28, 0.20), Color(0.90, 0.86, 0.76), BRICK, 1.0, 0.3)
+
+
+## Steel mill: a long rolling hall, a blast furnace with a glowing band, two stacks and a slag heap.
+static func _steel_mill(st: SurfaceTool, w: float, d: float) -> void:
+	_yard(st, w, d, YARD)
+	OPS.add_box(st, Vector3(w * 0.12, 4.0, d * 0.12), Vector3(w * 0.62, 8.0, d * 0.34), Color(0.55, 0.53, 0.50), TRIM, 1.0, 0.3, ROOF)
+	for i: int in range(4):
+		OPS.add_gable_roof(st, Vector3(w * (-0.12 + 0.17 * float(i)), 8.0, d * 0.12), w * 0.16, d * 0.34, 1.4, Color(0.30, 0.30, 0.32), Color(0.55, 0.53, 0.50), TRIM, 1.0, 0.3, 0.1)
+	# Blast furnace
+	LB.add_frustum(st, Vector3(-w * 0.26, 0.0, -d * 0.18), 3.2, 2.2, 15.0, 14, Color(0.62, 0.30, 0.20), BRICK)
+	LB.add_frustum(st, Vector3(-w * 0.26, 6.5, -d * 0.18), 3.0, 3.0, 0.8, 14, Color(1.0, 0.55, 0.20), SIGN)
+	LB.add_frustum(st, Vector3(-w * 0.26, 15.0, -d * 0.18), 2.2, 0.6, 2.6, 14, STEEL, TRIM)
+	for sx: float in [-1.0, 1.0]:
+		LB.add_frustum(st, Vector3(-w * 0.26 + sx * 5.0, 0.0, -d * 0.18), 1.1, 0.9, 20.0 + 3.0 * sx, 8, Color(0.58, 0.58, 0.60), TRIM)
+	OPS.add_box(st, Vector3(-w * 0.26, 9.0, -d * 0.18 + 4.2), Vector3(0.6, 0.6, 7.0), Color(0.25, 0.26, 0.28), TRIM, 1.0, 0.3)
+	LB.add_frustum(st, Vector3(w * 0.32, 0.05, -d * 0.28), 4.0, 0.5, 3.0, 12, Color(0.28, 0.26, 0.25), STONE)
+	LB.add_frustum(st, Vector3(w * 0.1, 0.05, -d * 0.34), 2.4, 0.4, 1.8, 10, ORE, STONE)
+	OPS.add_box(st, Vector3(w * 0.32, 1.5, d * 0.34), Vector3(3.2, 3.0, 2.6), Color(0.78, 0.70, 0.30), TRIM, 1.0, 0.3, ROOF)
+
+
+## Plastics plant: round white tanks, a pipe rack, a flare stack and a small process hall.
+static func _plastics_plant(st: SurfaceTool, w: float, d: float) -> void:
+	_yard(st, w, d, Color(0.34, 0.35, 0.36))
+	OPS.add_box(st, Vector3(w * 0.2, 3.0, d * 0.2), Vector3(w * 0.4, 6.0, d * 0.26), Color(0.88, 0.89, 0.90), TRIM, 1.0, 0.3, ROOF)
+	for i: int in range(3):
+		var p: Vector3 = Vector3(-w * 0.28 + float(i % 2) * 5.5, 0.0, -d * 0.24 + float(i / 2) * 5.5)
+		LB.add_frustum(st, p, 2.4, 2.4, 6.0 + float(i), 16, Color(0.92, 0.93, 0.94), STONE)
+		LB.add_frustum(st, p + Vector3(0.0, 6.0 + float(i), 0.0), 2.4, 0.4, 1.4, 16, Color(0.60, 0.72, 0.82), TRIM)
+	OPS.add_box(st, Vector3(0.0, 1.8, -d * 0.02), Vector3(w * 0.62, 0.3, 0.4), Color(0.20, 0.46, 0.62), TRIM, 1.0, 0.3)
+	OPS.add_box(st, Vector3(0.0, 3.2, -d * 0.02), Vector3(w * 0.62, 0.3, 0.4), Color(0.80, 0.55, 0.18), TRIM, 1.0, 0.3)
+	LB.add_frustum(st, Vector3(w * 0.38, 0.0, -d * 0.3), 0.5, 0.3, 18.0, 8, Color(0.55, 0.56, 0.58), TRIM)
+	LB.add_frustum(st, Vector3(w * 0.38, 18.0, -d * 0.3), 0.5, 0.1, 1.4, 8, Color(1.0, 0.6, 0.2), SIGN)
+
+
+## Electronics factory: a clean low hall with saw-tooth skylights, blue glass and rooftop cooling units.
+static func _electronics_factory(st: SurfaceTool, w: float, d: float) -> void:
+	_yard(st, w, d, Color(0.46, 0.47, 0.48))
+	OPS.add_box(st, Vector3(0.0, 3.0, -d * 0.05), Vector3(w * 0.8, 6.0, d * 0.5), Color(0.92, 0.93, 0.94), STONE, 0.85, 0.3, ROOF)
+	for i: int in range(5):
+		OPS.add_gable_roof(st, Vector3(-w * 0.32 + 0.16 * w * float(i), 6.0, -d * 0.05), w * 0.16, d * 0.5, 1.3, Color(0.35, 0.50, 0.60), Color(0.92, 0.93, 0.94), STONE, 0.85, 0.3, 0.1)
+	OPS.add_box(st, Vector3(0.0, 2.6, d * 0.21), Vector3(w * 0.8, 4.4, 0.2), Color(0.36, 0.52, 0.62), OPS.MAT_GLASS, 0.85, 0.3)
+	OPS.add_box(st, Vector3(w * 0.1, 0.5, d * 0.34), Vector3(w * 0.5, 1.0, d * 0.14), Color(0.65, 0.66, 0.68), STONE, 1.0, 0.3, ROOF)
+	for i: int in range(3):
+		LB.add_frustum(st, Vector3(-w * 0.28 + float(i) * 3.4, 6.2, -d * 0.28), 1.2, 1.2, 1.2, 10, Color(0.70, 0.72, 0.74), TRIM)
+	LB.add_frustum(st, Vector3(w * 0.36, 0.0, -d * 0.32), 1.6, 1.6, 8.0, 12, Color(0.90, 0.91, 0.92), STONE)
