@@ -55,6 +55,7 @@ func attach(p_main: Node) -> void:
 	panel.region_requested.connect(open_region)
 	panel.opened.connect(func() -> void: main.get("tool_controller").call("put_tool_away"))
 	region_screen.travel_requested.connect(travel_to_plot)
+	region_screen.fund_requested.connect(fund_airport)
 
 
 func set_playing(on: bool) -> void:
@@ -107,7 +108,10 @@ func bind(p_world: SimWorld) -> void:
 	sc.scenario_lost.connect(func(_id: String) -> void:
 		notices.show_notice("Scenario over", "The time ran out or the city went broke. You can keep playing, or start again from World, Scenarios.", UiTheme.BAD)
 		sfx.play("error"))
-	world.month_passed.connect(func(_m: int, _t: int) -> void: if region != null: region.step_month())
+	world.month_passed.connect(func(_m: int, _t: int) -> void:
+		if region != null:
+			region.step_month()
+			world.wide.regional_airport = region.project_done())
 
 
 func _on_tool_changed(active: bool) -> void:
@@ -160,10 +164,35 @@ func _apply_region_to_world() -> void:
 	world.wide.neighbour_supply = region.supply_by_side(world.wide.plot_id)
 	world.wide.market_capacity = region.market_capacity(world.wide.plot_id)
 	world.wide.air_drift = region.air_drift(world.wide.plot_id)
+	var visit: Dictionary = region.visit_numbers(world.wide.plot_id)
+	world.wide.visitor_pool = int(visit["people"])
+	world.wide.goods_demand = int(visit["goods"])
+	world.wide.regional_airport = region.project_done()
+	var market: Dictionary = region.worker_market(world.wide.plot_id)
+	world.wide.neighbour_openings = int(market["openings"])
+	world.wide.neighbour_seekers = int(market["seekers"])
 	region.apply_ports(world, world.wide.plot_id)
+	var mv: MapView = main.get("map_view") as MapView
+	if mv != null:
+		mv.set_region_land(RegionLand.new(world.wide.region_seed) if world.wide.land_from_region else null, region.plot_origin(world.wide.plot_id))
+		mv.set_neighbour_skylines(_neighbour_skyline_blocks() if world.wide.land_from_region else [])
 	world.wide.region_demand = region.resource_demand(world.wide.plot_id)
 	if world.wide.resources.richness.is_empty() and not world.wide.resources.has_layers():
 		world.wide.resources.richness = region.plot_richness(world.wide.plot_id)
+
+
+## What the city view needs to draw the cities next door: where each is, how big, and its recorded skyline.
+func _neighbour_skyline_blocks() -> Array:
+	var out: Array = []
+	var here: Vector2i = region.plot_origin(world.wide.plot_id)
+	for nb: Dictionary in region.neighbours_of(world.wide.plot_id):
+		var id: int = int(nb["id"])
+		var p: Dictionary = region.plots[id]
+		var sky: PackedFloat32Array = p.get("skyline", PackedFloat32Array()) as PackedFloat32Array
+		if int(p["pop"]) < 300 or sky.is_empty():
+			continue
+		out.append({"offset": region.plot_origin(id) - here, "size": region.plot_dims(id), "skyline": sky})
+	return out
 
 
 ## What the plots next door can learn about this city: people, jobs, spare power and water, goods.
@@ -194,6 +223,19 @@ func open_region() -> void:
 	_record_current()
 	world.wide.region_cities = maxi(1, region.player_cities())
 	region_screen.open(region, world)
+
+
+## Pays money from this city into the airport the whole region builds.
+func fund_airport(amount: int) -> void:
+	if region == null or world == null or region.project_done():
+		return
+	var pay: int = mini(amount, world.funds)
+	if pay <= 0:
+		return
+	var put: int = region.contribute(world.wide.plot_id, pay)
+	world.funds -= put
+	world.wide.regional_airport = region.project_done()
+	region_screen.refresh()
 
 
 func travel_to_plot(plot_id: int) -> void:

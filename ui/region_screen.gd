@@ -4,6 +4,7 @@ extends CanvasLayer
 
 signal travel_requested(plot_id: int)
 signal closed()
+signal fund_requested(amount: int)
 
 const MARGIN: float = 60.0
 
@@ -13,6 +14,7 @@ var _canvas: Control
 var _info: Label
 var _go: Button
 var _found: Button
+var _fund: Button
 var _landscape: ImageTexture
 var _selected: int = -1
 var _hover: int = -1
@@ -47,14 +49,14 @@ func _build() -> void:
 	root.add_child(dim)
 	_canvas = Control.new()
 	_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_canvas.offset_bottom = -96
+	_canvas.offset_bottom = -132
 	_canvas.draw.connect(_draw_map)
 	_canvas.gui_input.connect(_on_gui_input)
 	_canvas.resized.connect(_canvas.queue_redraw)
 	root.add_child(_canvas)
 	var bar: HBoxContainer = HBoxContainer.new()
 	bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bar.offset_top = -86
+	bar.offset_top = -124
 	bar.offset_left = 24
 	bar.offset_right = -24
 	bar.offset_bottom = -20
@@ -66,8 +68,9 @@ func _build() -> void:
 	bar.add_child(_info)
 	_go = UiTheme.button("Go to this city", func() -> void: _travel())
 	_found = UiTheme.button("Found a city here", func() -> void: _travel())
+	_fund = UiTheme.button("Pay $10,000 into the airport", func() -> void: fund_requested.emit(10000))
 	var back: Button = UiTheme.button("Back to my city", func() -> void: close())
-	for b: Button in [_go, _found, back]:
+	for b: Button in [_fund, _go, _found, back]:
 		b.custom_minimum_size = Vector2(170, 44)
 		bar.add_child(b)
 
@@ -131,10 +134,22 @@ func _update_buttons() -> void:
 	_update_info()
 
 
+func _project_line() -> String:
+	if _region.project_done():
+		return "Regional airport: open. Every city of the region profits from it."
+	return "Regional airport: $%s of $%s paid. The towns put in a little each month, you can pay a share." % [UiTheme.number(_region.project_funded), UiTheme.number(RegionMap.PROJECT_COST)]
+
+
+func refresh() -> void:
+	if _region != null and visible:
+		_update_buttons()
+
+
 func _update_info() -> void:
+	_fund.visible = not _region.project_done()
 	var id: int = _hover if _hover >= 0 else _selected
 	if id < 0:
-		_info.text = "Click a plot. Green plots are your cities."
+		_info.text = "Click a plot. Green plots are your cities.\n" + _project_line()
 		return
 	var p: Dictionary = _region.plots[id]
 	var size_name: String = str(RegionMap.SIZE_CLASSES[int(p["class"])]["name"])
@@ -157,7 +172,7 @@ func _update_info() -> void:
 		var lvl: int = int(rich.get(k, 0))
 		if lvl > 0:
 			finds.append("%s (%s)" % [String(ResourceSystem.PRODUCT[k]), ["", "some", "plenty", "very rich"][lvl]])
-	_info.text = line + "\nGround: " + (", ".join(finds) if not finds.is_empty() else "poor in resources") + "\nNext to: " + ", ".join(nbs)
+	_info.text = line + "\nGround: " + (", ".join(finds) if not finds.is_empty() else "poor in resources") + "\nNext to: " + ", ".join(nbs) + "\n" + _project_line()
 
 
 func _draw_map() -> void:

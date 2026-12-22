@@ -1,5 +1,7 @@
 # Design (v0, to be refined)
 
+> **Out of date in places.** `docs/PLAN-V3.md` is the current plan and wins wherever the two disagree.
+
 ## Pillars
 1. **Deep simulation (from SC4):** zones (R/C/I, three densities), land value, pollution, traffic, power, water, taxes, demand, regions with neighbor cities.
 2. **Modern tools (from Skylines):** curved and grid road drawing, districts with policies, public transit lines, service coverage heatmaps.

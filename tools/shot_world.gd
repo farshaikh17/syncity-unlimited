@@ -57,6 +57,12 @@ func _go() -> void:
 		cam.look_at_point(mid, 220.0)
 		await _frames(50)
 		_shot("03_storm")
+		cam.look_at_point(mid, 40.0)
+		await _frames(50)
+		_shot("03b_storm_closest")
+		cam.look_at_point(mid, 850.0)
+		await _frames(60)
+		_shot("03c_storm_far")
 	if _want("fog"):
 		w.state = WeatherSystem.State.FOG
 		w.wetness = 0.2
@@ -182,11 +188,12 @@ func _go() -> void:
 		panel.close()
 	if _want("plot"):
 		# A fresh city on a medium plot, cut from the region's one landscape.
-		var reg: RegionMap = RegionMap.new()
-		reg.generate(1)
+		var reg: RegionMap = host.region
+		if reg.plots.is_empty():
+			reg.generate(1)
 		var mid_plot: int = 0
 		for pl: Dictionary in reg.plots:
-			if int(pl["class"]) == 1:
+			if int(pl["class"]) == 1 and not reg.neighbours_of(int(pl["id"])).is_empty():
 				mid_plot = int(pl["id"])
 				break
 		var dims: Vector2i = reg.plot_dims(mid_plot)
@@ -200,6 +207,18 @@ func _go() -> void:
 		cam.look_at_point(fresh.terrain.tile_to_world(dims.x / 2, dims.y / 2), 700.0)
 		await _frames(60)
 		_shot("15_medium_plot")
+		var look_at: Vector2i = Vector2i(dims.x - 20, dims.y / 2)
+		for nb: Dictionary in reg.neighbours_of(mid_plot):
+			if int(nb["pop"]) >= 300:
+				match str(nb["side"]):
+					"east": look_at = Vector2i(dims.x - 20, dims.y / 2)
+					"west": look_at = Vector2i(20, dims.y / 2)
+					"north": look_at = Vector2i(dims.x / 2, 20)
+					"south": look_at = Vector2i(dims.x / 2, dims.y - 20)
+				break
+		cam.look_at_point(fresh.terrain.tile_to_world(look_at.x, look_at.y), 1400.0)
+		await _frames(40)
+		_shot("16_plot_edge")
 	if _want("region"):
 		host.open_region()
 		await _frames(10)

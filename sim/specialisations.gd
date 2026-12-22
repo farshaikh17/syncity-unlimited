@@ -98,6 +98,8 @@ func step_month(world: SimWorld) -> int:
 	var spare: float = (float(jobs.get("manufacturing", 0)) + float(jobs.get("heavy", 0))) * float(c["goods_per_job"]) * float(c["goods_kept"]) * _boost("trade")
 	chain["goods"] = spare
 	chain["goods_out"] = minf(ships, spare)
+	if world.wide.goods_demand >= 0:
+		chain["goods_out"] = minf(float(chain["goods_out"]), float(world.wide.goods_demand))
 
 	amounts["tourism"] = _visitors(world, float(c["visitors_per_attraction"])) * _boost("tourism")
 	amounts["food"] = float(chain["food_local"]) + float(chain["food_out"]) + float(chain["crops_local"])
@@ -137,7 +139,11 @@ func _visitors(world: SimWorld, per_point: float) -> float:
 	var sights: float = world.services.sum_bonus("attraction")
 	if sights <= 0.0:
 		return 0.0
-	return sights * per_point * access(world) * comfort(world)
+	var visitors: float = sights * per_point * access(world) * comfort(world)
+	# Visitors come from the people next door (1 in 100 each month) and, with the region's airport, from further away.
+	if world.wide.visitor_pool >= 0:
+		visitors = minf(visitors, float(world.wide.visitor_pool) * 0.01 + (400.0 if world.wide.regional_airport else 0.0))
+	return visitors
 
 
 ## How easily visitors reach the city: road links first, then ways to get around, a port or an airport.
@@ -145,7 +151,7 @@ static func access(world: SimWorld) -> float:
 	var ways: float = 0.15 + 0.35 * minf(2.0, float(world.neighbours.connected.size()))
 	if world.transit.has_lines():
 		ways += 0.15
-	if world.services.count_built("airport") > 0:
+	if world.services.count_built("airport") > 0 or world.wide.regional_airport:
 		ways += 0.5
 	if world.services.count_built("seaport") > 0:
 		ways += 0.2

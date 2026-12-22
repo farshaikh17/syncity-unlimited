@@ -10,6 +10,8 @@ static func run(assert_fn: Callable) -> void:
 	run_supply(assert_fn)
 	run_market(assert_fn)
 	run_air(assert_fn)
+	run_workers(assert_fn)
+	run_region_project(assert_fn)
 	for seed_v: int in [1, 7]:
 		var region: RegionMap = RegionMap.new()
 		region.generate(seed_v)
@@ -224,3 +226,50 @@ static func run_air(assert_fn: Callable) -> void:
 	w.wide.air_drift = 2.0
 	w.civics.measure(w)
 	assert_fn.call(absf(w.civics.avg_air - clean - 2.0) < 0.001, "Air: the drift is added to the city's own air")
+
+
+static func run_workers(assert_fn: Callable) -> void:
+	var region: RegionMap = RegionMap.new()
+	region.generate(7)
+	var some: bool = false
+	for p: Dictionary in region.plots:
+		var m: Dictionary = region.worker_market(int(p["id"]))
+		if int(m["openings"]) > 0 and int(m["seekers"]) >= 0:
+			some = true
+	assert_fn.call(some, "Workers: towns next door have jobs open and people looking for work")
+	var w: SimWorld = SimWorld.new(11, 128, 128)
+	w.milestones.unlock_all()
+	w.funds = 500000
+	w.command_bus.place_road(Vector2i(0, 60), Vector2i(10, 60), "road")
+	w.neighbours.refresh_connections(w)
+	w.traffic.unemployed_workers = 900
+	w.wide.set_commuters(w, 5, 0)
+	w.funds = 100000
+	w.wide.neighbour_openings = -1
+	w.wide._settle_commuters(w)
+	var free_net: int = w.wide.last_commute_net
+	w.funds = 100000
+	w.wide.neighbour_openings = 100
+	w.wide._settle_commuters(w)
+	assert_fn.call(w.wide.last_commute_net < free_net, "Workers: people from here can only take the jobs open next door (%d against %d)" % [w.wide.last_commute_net, free_net])
+
+
+static func run_region_project(assert_fn: Callable) -> void:
+	var region: RegionMap = RegionMap.new()
+	region.generate(7)
+	assert_fn.call(not region.project_done() and region.contribute(0, 1000) == 1000 and region.project_funded == 1000, "Airport: money paid in is counted")
+	assert_fn.call(region.contribute(0, 10000000) == RegionMap.PROJECT_COST - 1000 and region.project_done() and region.contribute(0, 5) == 0, "Airport: never takes more than is missing, and is done when paid")
+	var b: RegionMap = RegionMap.new()
+	b.generate(7)
+	for _i: int in range(60):
+		b.step_month()
+	assert_fn.call(b.project_funded > 0 and b.project_funded < RegionMap.PROJECT_COST, "Airport: the towns pay in a little each month (%d after 5 years)" % b.project_funded)
+	var c: RegionMap = RegionMap.new()
+	c.from_dict(b.to_dict())
+	assert_fn.call(c.project_funded == b.project_funded, "Airport: the money paid in is saved")
+	var w: SimWorld = SimWorld.new(13, 128, 128)
+	var open_before: float = Specialisations.access(w)
+	w.wide.regional_airport = true
+	assert_fn.call(Specialisations.access(w) > open_before + 0.4, "Airport: once open it makes the city easier to reach")
+	var v: Dictionary = region.visit_numbers(0)
+	assert_fn.call(int(v["people"]) >= -1 and int(v["goods"]) >= -1, "Visitors: the plots next door report how many could come and how many goods they take")

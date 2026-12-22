@@ -1,5 +1,7 @@
 # Build backlog (MVP = milestone M1..M4)
 
+> **Out of date in places.** `docs/PLAN-V3.md` is the current plan and wins wherever the two disagree.
+
 Rules for every task: read `AGENTS.md`, `docs/GDD.md`, `docs/SIMULATION.md`, `docs/ARCHITECTURE.md` first. One branch + one PR per task (`task/T-0XX-name`). Tests for every sim change. Stop after opening the PR. Tasks are in build order; do not skip ahead unless told.
 
 ## M1 Foundation

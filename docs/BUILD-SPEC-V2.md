@@ -1,5 +1,7 @@
 # Syncity Unlimited: Build Spec V2
 
+> **Out of date in places.** `docs/PLAN-V3.md` is the current plan and wins wherever the two disagree.
+
 This is the full instruction for the next stage. It replaces "GEMINI-ROUND-2". Where it disagrees with `docs/GDD.md`, `docs/ART.md`, `docs/ARCHITECTURE.md` or `docs/BACKLOG.md`, this file wins. If you already started Round 2, finish and push the task you are on, then switch to this.
 
 Re-read the relevant section before starting each task. Do not work from memory.
