@@ -10,6 +10,7 @@ signal road_tiles_changed(tiles: Array[Vector2i])
 signal zones_changed(rect: Rect2i)
 signal utilities_changed()
 signal services_changed()
+signal traffic_updated()
 
 var width: int
 var height: int
@@ -115,6 +116,7 @@ func tick(steps: int = 1) -> void:
 		tick_count += 1
 		if tick_count % ticks_per_week == 0:
 			traffic.step(self)
+			traffic_updated.emit()
 		if tick_count % ticks_per_month == 0:
 			month_count += 1
 			_step_monthly()
@@ -167,6 +169,7 @@ func get_service_upkeep() -> int:
 
 func _step_monthly() -> void:
 	traffic.step(self)
+	traffic_updated.emit()
 	services.recompute(self)
 	PollutionSystem.step_month(self)
 	LandValueSystem.step_month(self)

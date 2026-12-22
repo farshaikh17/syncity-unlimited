@@ -22,6 +22,7 @@ func _init() -> void:
 	TestCityLayers.run(_assert_true)
 	TestServices.run(_assert_true)
 	TestTraffic.run(_assert_true)
+	TestCarSampler.run(_assert_true)
 
 	if _failures > 0:
 		printerr("FAILED: %d test(s) failed." % _failures)
