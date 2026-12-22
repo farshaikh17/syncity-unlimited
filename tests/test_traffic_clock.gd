@@ -148,6 +148,13 @@ static func test_interchange(assert_fn: Callable) -> void:
 	var info: Dictionary = RoadBuilder.check_interchange(world, c, 0)
 	assert_fn.call(bool(info["ok"]) and int(info["cost"]) > 0, "A diamond interchange fits over a straight road (%s)" % str(info["reason"]))
 	assert_fn.call(not bool(RoadBuilder.check_interchange(world, Vector2i(10, 10), 0)["ok"]), "No interchange where there is no road")
+	var blocked: SimWorld = SimWorld.new(5, 48, 48)
+	blocked.terrain.heights.fill(2.0)
+	blocked.funds = 1000000
+	blocked.milestones.enforce_unlocks = false
+	blocked.command_bus.place_road(Vector2i(24, 6), Vector2i(24, 40), "road")
+	blocked.command_bus.place_service(Vector2i(26, 20), "park")
+	assert_fn.call(not bool(RoadBuilder.check_interchange(blocked, Vector2i(24, 22), 0)["ok"]), "A slip road cannot go over a park or any other service")
 	var before: int = world.funds
 	assert_fn.call(world.command_bus.place_interchange(c, 0), "The interchange can be built")
 	assert_fn.call(world.funds == before - int(info["cost"]), "It costs what the preview said")

@@ -86,6 +86,9 @@ static func check_interchange(world: SimWorld, c: Vector2i, rotation: int) -> Di
 		if not rg.has_road(t) or rg.get_level(t) != RoadGraph.LEVEL_GROUND:
 			return {"ok": false, "reason": "The road needs three straight tiles on each side of the highway", "cost": 0}
 	var deck: Array[Vector2i] = plan["deck"] as Array[Vector2i]
+	for dt: Vector2i in deck:
+		if dt != c and not world.terrain.in_tile_bounds(dt.x, dt.y):
+			return {"ok": false, "reason": "The highway would run off the map", "cost": 0}
 	var cost: int = rg.estimate_cost(deck, "highway", world.terrain, RoadGraph.LEVEL_BRIDGE)
 	if cost < 0:
 		return {"ok": false, "reason": "The highway cannot cross here (something is in the way)", "cost": 0}
@@ -95,8 +98,9 @@ static func check_interchange(world: SimWorld, c: Vector2i, rotation: int) -> Di
 		for t: Vector2i in slip:
 			if rg.has_road(t) or (world.terrain != null and (world.terrain.is_water_tile(t.x, t.y) or not world.terrain.in_tile_bounds(t.x, t.y))):
 				return {"ok": false, "reason": "There is not enough room for the slip roads", "cost": 0}
-			if world.get_building_at(t.x, t.y).size() > 0:
-				return {"ok": false, "reason": "A building is in the way of a slip road", "cost": 0}
+			var ti: int = t.y * world.width + t.x
+			if world.get_building_at(t.x, t.y).size() > 0 or world.services.tile_to_service[ti] >= 0 or world.utilities.tile_to_utility[ti] >= 0:
+				return {"ok": false, "reason": "A building, service or park is in the way of a slip road", "cost": 0}
 		cost += rg.estimate_cost(slip, ZoneStreets.STREET, world.terrain)
 	cost += 2 * RoadGraph.RAMP_COST
 	return {"ok": true, "reason": "", "cost": cost}
