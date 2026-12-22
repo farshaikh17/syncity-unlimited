@@ -116,6 +116,9 @@ static func find_warnings(world: SimWorld) -> Array[Dictionary]:
 		out.append({"id": "dirty_water", "title": "The tap water is dirty", "text": "People get ill from it. Build a water treatment plant, or move pumps away from factories and landfills."})
 	if pop >= 500 and world.civics.rating < 30.0:
 		out.append({"id": "rating", "title": "People are unhappy with you", "text": "What bothers them most: %s." % worst_opinion(world)})
+	if not world.demand_model.held_back.is_empty():
+		var key: String = world.demand_model.held_back[0]
+		out.append({"id": "held_back_" + key, "title": "Growth is held back", "text": str(DemandModel.LIMIT_HELP.get(key, "")) + " Click the demand bars (or press T) for details."})
 	var worn: int = world.utilities.count_worn_out(world.month_count)
 	if worn > 0:
 		out.append({"id": "old_plant", "title": "An old power plant is failing", "text": "It makes less power every year. Build a new one and bulldoze the old one."})
