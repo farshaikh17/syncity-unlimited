@@ -15,6 +15,7 @@ var enabled: bool = true
 var particle_quality: int = 2
 
 var _rain: GPUParticles3D
+var _last_mpp: float = 0.6
 var _snow: GPUParticles3D
 var _flash: ColorRect
 var _wet: float = 0.0
@@ -150,6 +151,13 @@ func _update_particles(w: WeatherSystem) -> void:
 	_snow.emitting = snow_on
 	_rain.amount_ratio = clampf(precip, 0.1, 1.0) * (1.0 if particle_quality >= 2 else 0.5)
 	_snow.amount_ratio = clampf(precip, 0.1, 1.0) * (1.0 if particle_quality >= 2 else 0.5)
+	# A drop that is a fraction of a pixel wide vanishes; keep drops and flakes about a pixel and a half wide however far out we are.
+	if near and precip > 0.0:
+		var mpp: float = camera_rig._zoom_distance * 2.0 * tan(deg_to_rad(CameraRig.WIDE_FOV * 0.5)) / maxf(1.0, get_viewport().get_visible_rect().size.y)
+		if absf(mpp - _last_mpp) > 0.05 * _last_mpp:
+			_last_mpp = mpp
+			(_rain.draw_pass_1 as BoxMesh).size = Vector3(clampf(mpp * 1.1, 0.1, 0.9), 3.6 + mpp * 5.0, clampf(mpp * 1.1, 0.1, 0.9))
+			(_snow.draw_pass_1 as QuadMesh).size = Vector2.ONE * clampf(mpp * 2.0, 0.22, 1.4)
 	var centre: Vector3 = camera_rig.global_position
 	var spot: Vector3 = Vector3(centre.x, centre.y + ROOF_HEIGHT, centre.z)
 	_rain.global_position = spot
