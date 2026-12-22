@@ -188,7 +188,10 @@ func _update_shake(delta: float) -> void:
 		return
 	if _shake > 0.0:
 		_shake -= delta
-		var amp: float = clampf(_shake, 0.0, 1.5) * 0.9
+		# The shake is the same few pixels at every zoom: metres per pixel on the ground, times about 6 pixels.
+		var cam: Camera3D = camera_rig.camera
+		var mpp: float = camera_rig.camera_distance() * 2.0 * tan(deg_to_rad(cam.fov * 0.5)) / maxf(1.0, get_viewport().get_visible_rect().size.y)
+		var amp: float = clampf(_shake, 0.0, 1.5) * 4.0 * mpp
 		camera_rig.camera.h_offset = randf_range(-amp, amp)
 		camera_rig.camera.v_offset = randf_range(-amp, amp)
 	elif camera_rig.camera.h_offset != 0.0 or camera_rig.camera.v_offset != 0.0:
