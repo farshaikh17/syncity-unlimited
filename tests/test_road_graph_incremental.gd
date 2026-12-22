@@ -22,10 +22,12 @@ static func _canonical(rg: RoadGraph) -> Dictionary:
 		var back: String = _path_text(rev_tiles)
 		var flow: int = int(e["flow"])
 		var path_text: String = fwd
+		var ends: Array[float] = [float(e["jf_base"]), float(e["jf_cap"]), float(e["jt_base"]), float(e["jt_cap"])]
 		if back < fwd:
 			path_text = back
 			flow = -flow
-		var key: String = "%s|%s|f%d|l%d|r%s|j%.2f|s%.1f|c%.1f|m%.1f" % [path_text, e["road_type"], flow, int(e["level"]), str(e["roundabout"]), float(e["junction"]), float(e["speed_kph"]), float(e["capacity"]), float(e["length_m"])]
+			ends = [ends[2], ends[3], ends[0], ends[1]]
+		var key: String = "%s|%s|f%d|l%d|r%s|j%.2f|a%.2f,%.1f|b%.2f,%.1f|s%.1f|c%.1f|m%.1f" % [path_text, e["road_type"], flow, int(e["level"]), str(e["roundabout"]), float(e["junction"]), ends[0], ends[1], ends[2], ends[3], float(e["speed_kph"]), float(e["capacity"]), float(e["length_m"])]
 		edge_keys.append(key)
 		for k: int in range(1, tiles.size() - 1):
 			tile_key[tiles[k]] = key
@@ -33,6 +35,14 @@ static func _canonical(rg: RoadGraph) -> Dictionary:
 			var list: Array = node_edges.get(p, []) as Array
 			list.append(key)
 			node_edges[p] = list
+	var ordered: Array[String] = []
+	var order_adj: Array[String] = []
+	for e_v2: Variant in rg.edges:
+		var e4: Dictionary = e_v2 as Dictionary
+		ordered.append("%d|%s|%s|%d" % [int(e4["id"]), _path_text(e4["tiles"] as Array[Vector2i]), str(e4["from"]) + str(e4["to"]), int(e4["flow"])])
+	for n_v2: Variant in rg.adjacency.keys():
+		order_adj.append("%s=%s" % [str(n_v2), str(rg.adjacency[n_v2])])
+	order_adj.sort()
 	edge_keys.sort()
 	var node_text: Array[String] = []
 	for p_v: Variant in rg.nodes.keys():
@@ -47,7 +57,7 @@ static func _canonical(rg: RoadGraph) -> Dictionary:
 	for t_v: Variant in tile_key.keys():
 		tile_text.append("%s=%s" % [str(t_v), tile_key[t_v]])
 	tile_text.sort()
-	return {"edges": edge_keys, "nodes": node_text, "tiles": tile_text}
+	return {"edges": edge_keys, "nodes": node_text, "tiles": tile_text, "ordered": ordered, "adj": order_adj}
 
 
 static func _path_text(tiles: Array[Vector2i]) -> String:
@@ -58,7 +68,7 @@ static func _path_text(tiles: Array[Vector2i]) -> String:
 
 
 static func _same(a: Dictionary, b: Dictionary) -> bool:
-	return a["edges"] == b["edges"] and a["nodes"] == b["nodes"] and a["tiles"] == b["tiles"]
+	return a["edges"] == b["edges"] and a["nodes"] == b["nodes"] and a["tiles"] == b["tiles"] and a["ordered"] == b["ordered"] and a["adj"] == b["adj"]
 
 
 static func _test_random_edits(assert_fn: Callable) -> void:

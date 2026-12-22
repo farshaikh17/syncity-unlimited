@@ -2,7 +2,7 @@ class_name CommandBus
 extends RefCounted
 ## Central dispatcher for player commands so mutations are deterministic, recorded, and testable.
 
-enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE }
+enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY }
 
 signal command_dispatched(command: Dictionary)
 
@@ -91,6 +91,14 @@ func place_roundabout(center: Vector2i, radius: int = 3, road_type: String = "ro
 
 func place_ramp(tile: Vector2i) -> bool:
 	return dispatch(CommandType.PLACE_RAMP, {"tile": tile})
+
+
+func set_junction(tile: Vector2i, control: String) -> bool:
+	return dispatch(CommandType.SET_JUNCTION, {"tile": tile, "control": control})
+
+
+func flip_one_way(tile: Vector2i) -> bool:
+	return dispatch(CommandType.FLIP_ONE_WAY, {"tile": tile})
 
 
 func build_transit_line(mode: String, stops: Array, vehicles: int = -1, line_name: String = "") -> bool:
