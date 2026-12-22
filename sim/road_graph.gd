@@ -31,6 +31,7 @@ var _cached_upkeep: int = 0
 var extras: RoadExtras = RoadExtras.new()
 ## Rules that widen or narrow the roads scale every road's capacity.
 var capacity_mult: float = 1.0
+var _special_roads: bool = false
 var _deck_cache: Dictionary = {}
 
 
@@ -118,6 +119,8 @@ func get_one_way(tile: Vector2i) -> int:
 ## Whether traffic can pass between two touching road tiles. Bridges and tunnels only open at their ramps, and a highway only joins
 ## the streets beside it at a ramp.
 func connects(a: Vector2i, b: Vector2i) -> bool:
+	if not _special_roads:
+		return true
 	var la: int = get_level(a)
 	var lb: int = get_level(b)
 	if la == LEVEL_RAMP or lb == LEVEL_RAMP:
@@ -287,6 +290,13 @@ func load_from_bytes(bytes: PackedByteArray) -> void:
 
 func rebuild_graph() -> void:
 	_deck_cache.clear()
+	# Most cities have only flat ordinary streets; then every neighbouring road tile connects and the checks can be skipped.
+	_special_roads = not extras.levels.is_empty()
+	if not _special_roads:
+		for rt_v: Variant in road_tiles.values():
+			if str(rt_v) == "highway":
+				_special_roads = true
+				break
 	nodes.clear()
 	edges.clear()
 	adjacency.clear()
@@ -340,6 +350,8 @@ func rebuild_graph() -> void:
 
 
 func _same_kind(a: Vector2i, b: Vector2i) -> bool:
+	if not _special_roads and extras.one_way.is_empty() and extras.roundabout.is_empty():
+		return road_tiles[a] == road_tiles[b]
 	return str(road_tiles[a]) == str(road_tiles[b]) and get_level(a) == get_level(b) \
 		and extras.one_way.has(a) == extras.one_way.has(b) and extras.roundabout.has(a) == extras.roundabout.has(b)
 
