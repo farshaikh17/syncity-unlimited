@@ -57,6 +57,10 @@ const ITEMS: Dictionary = {
 		{"label": "Workshops", "zone": Zones.Type.INDUSTRIAL_LOW, "text": "Jobs with a little smoke."},
 		{"label": "Factories", "zone": Zones.Type.INDUSTRIAL_MEDIUM, "text": "Many jobs, dirty air."},
 		{"label": "Heavy Industry", "zone": Zones.Type.INDUSTRIAL_HIGH, "text": "Most jobs. Needs cheap land."},
+		{"label": "Farm Estate", "service": "farm_estate", "text": "Grows crops. Build on fertile land."},
+		{"label": "Coal Mine", "service": "coal_mine", "text": "Digs coal. Build on a coal deposit."},
+		{"label": "Oil Well", "service": "oil_well", "text": "Pumps oil and gas. Build on an oil field."},
+		{"label": "Ore Mine", "service": "ore_mine", "text": "Digs ore to sell. Build on an ore deposit."},
 	],
 	"power": [
 		{"label": "Wind Turbine", "service": "wind_turbine", "text": "Clean, but small."},
@@ -219,7 +223,7 @@ func _build_ui() -> void:
 	root_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	root_box.offset_bottom = -10.0
 	root_box.offset_left = 108.0
-	root_box.offset_right = -108.0
+	root_box.offset_right = -100.0
 	root_box.add_theme_constant_override("separation", 6)
 	root_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root_box)
@@ -251,7 +255,7 @@ func _build_ui() -> void:
 			clicked.emit()
 			open_category(id), str(cat["tip"]))
 		btn.toggle_mode = true
-		btn.custom_minimum_size = Vector2(70, 60)
+		btn.custom_minimum_size = Vector2(66, 60)
 		var box: VBoxContainer = _fill_box(btn, 5)
 		box.alignment = BoxContainer.ALIGNMENT_CENTER
 		box.add_child(ToolIcon.create(id, 28.0, cat["color"] as Color))

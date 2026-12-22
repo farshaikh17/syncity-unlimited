@@ -53,6 +53,7 @@ func _run() -> void:
 		{"name": "roundabout", "at": Vector2(46, 44), "dist": 90.0, "yaw": -20.0, "pitch": 50.0, "ui": false},
 		{"name": "oneway", "at": Vector2(60, 70), "dist": 70.0, "yaw": -15.0, "pitch": 55.0, "ui": false},
 		{"name": "bridge", "at": Vector2(73, 38), "dist": 110.0, "yaw": 35.0, "pitch": 32.0, "ui": false},
+		{"name": "overpass", "at": Vector2(40, 84), "dist": 70.0, "yaw": 25.0, "pitch": 30.0, "ui": false},
 		{"name": "highway", "at": Vector2(40, 18), "dist": 110.0, "yaw": -25.0, "pitch": 40.0, "ui": false},
 		{"name": "tunnel", "at": Vector2(14, 76), "dist": 120.0, "yaw": -40.0, "pitch": 30.0, "ui": false},
 		{"name": "transit_bus", "at": Vector2(30, 33), "dist": 90.0, "yaw": -30.0, "pitch": 42.0, "ui": false},
@@ -135,6 +136,10 @@ func _build_world() -> SimWorld:
 	# A bridge over the river and a tunnel under the hill.
 	bus.place_shaped_road(Vector2i(66, 38), Vector2i(80, 38), "road", "straight", false, "bridge")
 	bus.place_shaped_road(Vector2i(2, 77), Vector2i(26, 77), "road", "straight", false, "tunnel")
+	# A highway flying over a street.
+	bus.place_shaped_road(Vector2i(30, 88), Vector2i(50, 88), "street", "straight")
+	bus.place_shaped_road(Vector2i(40, 80), Vector2i(40, 95), "street", "straight")
+	bus.place_shaped_road(Vector2i(32, 84), Vector2i(48, 84), "highway", "straight", false, "bridge")
 	# Homes and shops beside the roads.
 	for rect: Rect2i in [Rect2i(32, 40, 12, 3), Rect2i(50, 40, 10, 3), Rect2i(32, 46, 12, 3), Rect2i(50, 46, 10, 3)]:
 		w.command_bus.zone_area(rect, Zones.Type.RESIDENTIAL_LOW)

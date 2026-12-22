@@ -49,6 +49,7 @@ var route_overlay: RouteOverlay
 var news_ticker: NewsTicker
 var world_host: WorldHost
 var graph_panel: GraphPanel
+var cheat_panel: CheatPanel
 var demand_panel: DemandPanel
 var _sim_speed: int = 1
 ## Days that are due, including the part of the current day that has already run.
@@ -84,6 +85,9 @@ func _ready() -> void:
 	graph_panel = GraphPanel.new()
 	graph_panel.name = "GraphPanel"
 	add_child(graph_panel)
+	cheat_panel = CheatPanel.new()
+	cheat_panel.name = "CheatPanel"
+	add_child(cheat_panel)
 	demand_panel = DemandPanel.new()
 	demand_panel.name = "DemandPanel"
 	add_child(demand_panel)
@@ -162,7 +166,7 @@ func _connect_ui() -> void:
 
 ## The menu hides everything else, pauses the city and takes over mouse and keyboard.
 func _set_playing(on: bool) -> void:
-	for layer: CanvasLayer in [top_bar, toolbar, info_view_bar, guide, notices, tool_hint, advisor_panel, news_ticker, graph_panel, demand_panel] as Array[CanvasLayer]:
+	for layer: CanvasLayer in [top_bar, toolbar, info_view_bar, guide, notices, tool_hint, advisor_panel, news_ticker, graph_panel, demand_panel, cheat_panel] as Array[CanvasLayer]:
 		layer.visible = on
 	world_host.set_playing(on)
 	if not on:
@@ -337,6 +341,7 @@ func bind_world(p_world: SimWorld) -> void:
 	advisor_panel.setup(sim_world)
 	news_ticker.setup(sim_world, day_night)
 	graph_panel.setup(sim_world)
+	cheat_panel.setup(sim_world, world_host.tools, building_view, camera_rig)
 	demand_panel.setup(sim_world)
 	tool_hint.setup(tool_controller)
 	world_host.bind(sim_world)
