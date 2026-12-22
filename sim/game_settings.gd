@@ -17,6 +17,10 @@ var edge_pan: bool = false
 var city_view: bool = true
 var fullscreen: bool = false
 var show_guide: bool = true
+## Blue and orange instead of green and red for good and bad.
+var colour_blind: bool = false
+## How big the interface is, in percent of normal: 100, 125 or 150.
+var ui_scale_percent: int = 100
 var sound: bool = true
 var master_volume: float = 0.8
 var music_volume: float = 0.6
@@ -96,6 +100,8 @@ func save_to_file(path: String = DEFAULT_PATH) -> bool:
 		"city_view": city_view,
 		"fullscreen": fullscreen,
 		"show_guide": show_guide,
+		"colour_blind": colour_blind,
+		"ui_scale_percent": ui_scale_percent,
 		"sound": sound,
 		"master_volume": master_volume,
 		"music_volume": music_volume,
@@ -123,6 +129,8 @@ func load_from_file(path: String = DEFAULT_PATH) -> bool:
 	city_view = bool(d.get("city_view", true))
 	fullscreen = bool(d.get("fullscreen", false))
 	show_guide = bool(d.get("show_guide", true))
+	colour_blind = bool(d.get("colour_blind", false))
+	ui_scale_percent = clampi(int(d.get("ui_scale_percent", 100)), 100, 150)
 	sound = bool(d.get("sound", true))
 	master_volume = clampf(float(d.get("master_volume", 0.8)), 0.0, 1.0)
 	music_volume = clampf(float(d.get("music_volume", 0.6)), 0.0, 1.0)

@@ -279,6 +279,12 @@ func _build_settings_page() -> void:
 	_slider("Street sounds", settings.ambience_volume, func(v: float) -> void: settings.ambience_volume = v)
 	_slider("Effects", settings.effects_volume, func(v: float) -> void: settings.effects_volume = v)
 	_check("Full screen", settings.fullscreen, func(on: bool) -> void: settings.fullscreen = on)
+	_check("Blue and orange instead of green and red", settings.colour_blind, func(on: bool) -> void: settings.colour_blind = on)
+	_body.add_child(UiTheme.label("Size of buttons and text", 14, UiTheme.MUTED))
+	var size_pick: OptionButton = _options(["Normal", "Larger (125%)", "Largest (150%)"], clampi((settings.ui_scale_percent - 100) / 25, 0, 2))
+	size_pick.item_selected.connect(func(idx: int) -> void:
+		settings.ui_scale_percent = 100 + idx * 25
+		_commit_settings())
 	_check("Show the guide in new cities", settings.show_guide, func(on: bool) -> void: settings.show_guide = on)
 	_body.add_child(UiTheme.button("Speed test: find the best picture quality for this computer", func() -> void: speed_test_requested.emit()))
 	_body.add_child(UiTheme.button("Open the folder with saved cities and logs", CrashLog.open_folder))
