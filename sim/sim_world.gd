@@ -8,6 +8,7 @@ signal building_added(building_id: int)
 signal building_removed(building_id: int)
 signal road_tiles_changed(tiles: Array[Vector2i])
 signal zones_changed(rect: Rect2i)
+signal utilities_changed()
 
 var width: int
 var height: int
@@ -24,6 +25,7 @@ var road_graph: RoadGraph
 var lot_subdivider: LotSubdivider
 var building_registry: BuildingRegistry
 var demand_model: DemandModel
+var utilities: UtilitiesSystem
 var buildings: Dictionary = {} # int building_id -> Dictionary
 var tile_to_building: PackedInt32Array = PackedInt32Array()
 var _next_building_id: int = 1
@@ -62,6 +64,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	road_graph = RoadGraph.new(width, height, tile_size)
 	lot_subdivider = LotSubdivider.new(width, height)
 	building_registry = BuildingRegistry.new()
+	utilities = UtilitiesSystem.new(width, height)
 	tile_to_building.resize(width * height)
 	tile_to_building.fill(-1)
 	demand_model = DemandModel.new(float(econ_cfg.get("default_tax_rate", 9)))
@@ -79,6 +82,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.PLACE_ROAD, _handle_place_road)
 	command_bus.register_handler(CommandBus.CommandType.ZONE_AREA, _handle_zone_area)
 	command_bus.register_handler(CommandBus.CommandType.BULLDOZE, _handle_bulldoze)
+	command_bus.register_handler(CommandBus.CommandType.PLACE_SERVICE, _handle_place_service)
 
 
 func tick(steps: int = 1) -> void:
@@ -112,15 +116,19 @@ func state_hash() -> String:
 	ctx.update(road_graph.tile_layer.to_bytes())
 	ctx.update(lot_subdivider.to_bytes())
 	ctx.update(tile_to_building.to_byte_array())
+	ctx.update(utilities.power_lines.to_bytes())
+	ctx.update(utilities.water_pipes.to_bytes())
+	ctx.update(utilities.power_layer.to_bytes())
+	ctx.update(utilities.water_layer.to_bytes())
 	return ctx.finish().hex_encode()
 
 
-func lot_has_power(_origin: Vector2i) -> bool:
-	return true
+func lot_has_power(origin: Vector2i) -> bool:
+	return int(utilities.power_layer.get_value(origin.x, origin.y)) == 1
 
 
-func lot_has_water(_origin: Vector2i) -> bool:
-	return true
+func lot_has_water(origin: Vector2i) -> bool:
+	return int(utilities.water_layer.get_value(origin.x, origin.y)) == 1
 
 
 func _step_monthly() -> void:
@@ -159,8 +167,24 @@ func _handle_zone_area(payload: Dictionary) -> bool:
 	var ok: bool = _paint_zone_rect(rect, zone_type)
 	if ok:
 		_refresh_lots_in_rect(rect)
+		utilities.recompute(self)
 		zones_changed.emit(rect)
+		utilities_changed.emit()
 	return ok
+
+
+func _handle_place_service(payload: Dictionary) -> bool:
+	var tile: Vector2i = payload.get("tile", Vector2i(-1, -1)) as Vector2i
+	var service_id: String = str(payload.get("service_id", ""))
+	if utilities.has_def(service_id):
+		var cost: int = utilities.place_utility(tile, service_id, self)
+		if cost < 0:
+			return false
+		funds -= cost
+		utilities.recompute(self)
+		utilities_changed.emit()
+		return true
+	return false
 
 
 func _handle_bulldoze(payload: Dictionary) -> bool:
@@ -169,16 +193,20 @@ func _handle_bulldoze(payload: Dictionary) -> bool:
 		return false
 	var zoned_ok: bool = _paint_zone_rect(rect, Zones.Type.NONE)
 	var removed_roads: Array[Vector2i] = road_graph.remove_rect(rect)
+	var removed_util: bool = utilities.remove_rect(rect)
 	if zoned_ok or not removed_roads.is_empty():
 		_refresh_lots_in_rect(rect)
+	if zoned_ok or removed_util or not removed_roads.is_empty():
+		utilities.recompute(self)
+		utilities_changed.emit()
 	if zoned_ok:
 		zones_changed.emit(rect)
 	if not removed_roads.is_empty():
 		road_tiles_changed.emit(removed_roads)
-	return zoned_ok or not removed_roads.is_empty()
+	return zoned_ok or removed_util or not removed_roads.is_empty()
 
 
-func spawn_building(lot_id: int, def: Dictionary) -> int:
+func spawn_building(lot_id: int, def: Dictionary, recompute_utils: bool = true) -> int:
 	if not lot_subdivider.lots.has(lot_id) or def.is_empty():
 		return -1
 	var lot: Dictionary = lot_subdivider.lots[lot_id] as Dictionary
@@ -220,10 +248,13 @@ func spawn_building(lot_id: int, def: Dictionary) -> int:
 			if x >= 0 and x < width and y >= 0 and y < height:
 				tile_to_building[y * width + x] = bid
 	building_added.emit(bid)
+	if recompute_utils and not utilities.utility_buildings.is_empty():
+		utilities.recompute(self)
+		utilities_changed.emit()
 	return bid
 
 
-func remove_building(bid: int) -> void:
+func remove_building(bid: int, recompute_utils: bool = true) -> void:
 	if not buildings.has(bid):
 		return
 	var b: Dictionary = buildings[bid] as Dictionary
@@ -240,6 +271,9 @@ func remove_building(bid: int) -> void:
 			lot["building_id"] = -1
 	buildings.erase(bid)
 	building_removed.emit(bid)
+	if recompute_utils and not utilities.utility_buildings.is_empty():
+		utilities.recompute(self)
+		utilities_changed.emit()
 
 
 func get_building_at(tx: int, ty: int) -> Dictionary:

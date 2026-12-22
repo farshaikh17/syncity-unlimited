@@ -1,0 +1,257 @@
+class_name UtilitiesSystem
+extends RefCounted
+## Power and water network flood-fill connectivity and distance-ordered capacity allocation (§9).
+
+const DEFAULT_PATH: String = "res://data/utilities.json"
+
+var width: int
+var height: int
+var defs: Dictionary = {}
+var power_lines: GridLayer
+var water_pipes: GridLayer
+var power_layer: GridLayer
+var water_layer: GridLayer
+var utility_buildings: Dictionary = {} # int uid -> Dictionary
+var tile_to_utility: PackedInt32Array = PackedInt32Array()
+var _next_uid: int = 1
+
+
+func _init(p_width: int = 256, p_height: int = 256, path: String = DEFAULT_PATH) -> void:
+	width = maxi(1, p_width)
+	height = maxi(1, p_height)
+	power_lines = GridLayer.new(width, height, GridLayer.DataType.BYTE, 0.0)
+	water_pipes = GridLayer.new(width, height, GridLayer.DataType.BYTE, 0.0)
+	power_layer = GridLayer.new(width, height, GridLayer.DataType.BYTE, 0.0)
+	water_layer = GridLayer.new(width, height, GridLayer.DataType.BYTE, 0.0)
+	tile_to_utility.resize(width * height)
+	tile_to_utility.fill(-1)
+	_load_defs(path)
+
+
+func _load_defs(path: String) -> void:
+	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		push_error("Failed to open utilities data: %s" % path)
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if typeof(parsed) == TYPE_DICTIONARY:
+		defs = parsed as Dictionary
+
+
+func has_def(def_id: String) -> bool:
+	return defs.has(def_id)
+
+
+func get_def(def_id: String) -> Dictionary:
+	return defs.get(def_id, {}) as Dictionary
+
+
+func place_utility(tile: Vector2i, def_id: String, world: SimWorld) -> int:
+	if not defs.has(def_id):
+		return -1
+	var def: Dictionary = get_def(def_id)
+	var kind: String = str(def.get("kind", ""))
+	var cost: int = int(def.get("cost", 0))
+	if world.funds < cost:
+		return -1
+	if tile.x < 0 or tile.x >= width or tile.y < 0 or tile.y >= height:
+		return -1
+
+	if kind == "power_line":
+		if world.terrain.is_water_tile(tile.x, tile.y) or int(power_lines.get_value(tile.x, tile.y)) == 1:
+			return -1
+		power_lines.set_value(tile.x, tile.y, 1.0)
+		return cost
+
+	if kind == "water_pipe":
+		if int(water_pipes.get_value(tile.x, tile.y)) == 1:
+			return -1
+		water_pipes.set_value(tile.x, tile.y, 1.0)
+		return cost
+
+	var sz_arr: Array = def.get("size", [1, 1]) as Array
+	var sz: Vector2i = Vector2i(int(sz_arr[0]), int(sz_arr[1]))
+	if tile.x + sz.x > width or tile.y + sz.y > height:
+		return -1
+
+	var near_water: bool = false
+	for y: int in range(tile.y, tile.y + sz.y):
+		for x: int in range(tile.x, tile.x + sz.x):
+			if world.terrain.is_water_tile(x, y) or world.road_graph.has_road(Vector2i(x, y)):
+				return -1
+			if world.tile_to_building[y * width + x] >= 0 or tile_to_utility[y * width + x] >= 0:
+				return -1
+			for dy: int in range(-2, 3):
+				for dx: int in range(-2, 3):
+					if world.terrain.is_water_tile(x + dx, y + dy):
+						near_water = true
+
+	if bool(def.get("requires_water", false)) and not near_water:
+		return -1
+
+	var uid: int = _next_uid
+	_next_uid += 1
+	utility_buildings[uid] = {
+		"id": uid,
+		"def_id": def_id,
+		"name": str(def.get("name", def_id)),
+		"kind": kind,
+		"origin": tile,
+		"size": sz,
+		"capacity": int(def.get("capacity", 0)),
+		"upkeep": int(def.get("upkeep", 0)),
+		"pollution": float(def.get("pollution", 0.0)),
+	}
+	for y: int in range(tile.y, tile.y + sz.y):
+		for x: int in range(tile.x, tile.x + sz.x):
+			tile_to_utility[y * width + x] = uid
+			if int(world.zone_layer.get_value(x, y)) != Zones.Type.NONE:
+				world.zone_layer.set_value(x, y, float(Zones.Type.NONE))
+	return cost
+
+
+func remove_rect(rect: Rect2i) -> bool:
+	var clipped: Rect2i = rect.intersection(Rect2i(0, 0, width, height))
+	if not clipped.has_area():
+		return false
+	var changed: bool = false
+	for y: int in range(clipped.position.y, clipped.end.y):
+		for x: int in range(clipped.position.x, clipped.end.x):
+			if int(power_lines.get_value(x, y)) != 0:
+				power_lines.set_value(x, y, 0.0)
+				changed = true
+			if int(water_pipes.get_value(x, y)) != 0:
+				water_pipes.set_value(x, y, 0.0)
+				changed = true
+			var uid: int = tile_to_utility[y * width + x]
+			if uid >= 0:
+				_erase_utility(uid)
+				changed = true
+	return changed
+
+
+func total_upkeep() -> int:
+	var total: int = 0
+	for u_v: Variant in utility_buildings.values():
+		total += int((u_v as Dictionary).get("upkeep", 0))
+	return total
+
+
+func recompute(world: SimWorld) -> void:
+	_solve_network(world, "power_plant", power_lines, power_layer, "has_power", "power_use")
+	_solve_network(world, "water_source", water_pipes, water_layer, "has_water", "water_use")
+
+
+func _solve_network(world: SimWorld, source_kind: String, conduit: GridLayer, out_layer: GridLayer, bld_flag: String, bld_demand_key: String) -> void:
+	out_layer.fill(0.0)
+	var total_capacity: int = 0
+	var sources: Array[Dictionary] = []
+	for u_v: Variant in utility_buildings.values():
+		var u: Dictionary = u_v as Dictionary
+		if str(u["kind"]) == source_kind:
+			total_capacity += int(u["capacity"])
+			sources.append(u)
+	if sources.is_empty():
+		for bid_v: Variant in world.buildings.keys():
+			(world.buildings[bid_v] as Dictionary)[bld_flag] = false
+		return
+
+	var dist: PackedInt32Array = PackedInt32Array()
+	dist.resize(width * height)
+	dist.fill(-1)
+
+	var queue: Array[Vector2i] = []
+	for u: Dictionary in sources:
+		var origin: Vector2i = u["origin"] as Vector2i
+		var sz: Vector2i = u["size"] as Vector2i
+		for y: int in range(origin.y, origin.y + sz.y):
+			for x: int in range(origin.x, origin.x + sz.x):
+				var idx: int = y * width + x
+				if dist[idx] < 0:
+					dist[idx] = 0
+					out_layer.set_value(x, y, 1.0)
+					queue.append(Vector2i(x, y))
+
+	var head: int = 0
+	while head < queue.size():
+		var cur: Vector2i = queue[head]
+		head += 1
+		var cur_d: int = dist[cur.y * width + cur.x]
+		for d: Vector2i in RoadGraph.DIRS:
+			var nx: int = cur.x + d.x
+			var ny: int = cur.y + d.y
+			if nx < 0 or nx >= width or ny < 0 or ny >= height:
+				continue
+			var nidx: int = ny * width + nx
+			if dist[nidx] >= 0:
+				continue
+			if _conducts(nx, ny, conduit, world):
+				dist[nidx] = cur_d + 1
+				out_layer.set_value(nx, ny, 1.0)
+				queue.append(Vector2i(nx, ny))
+
+	# Allocate limited capacity to closest buildings by graph distance.
+	var connected_buildings: Array[Dictionary] = []
+	for bid_v: Variant in world.buildings.keys():
+		var b: Dictionary = world.buildings[bid_v] as Dictionary
+		var min_d: int = _building_min_dist(b, dist)
+		if min_d >= 0:
+			connected_buildings.append({"id": int(bid_v), "dist": min_d})
+		else:
+			b[bld_flag] = false
+
+	connected_buildings.sort_custom(func(a: Dictionary, b_item: Dictionary) -> bool:
+		var da: int = int(a["dist"])
+		var db: int = int(b_item["dist"])
+		return da < db or (da == db and int(a["id"]) < int(b_item["id"]))
+	)
+
+	var remaining: int = total_capacity
+	for entry: Dictionary in connected_buildings:
+		var bid: int = int(entry["id"])
+		var b: Dictionary = world.buildings[bid] as Dictionary
+		var need: int = maxi(0, int(b.get(bld_demand_key, 1)))
+		var served: bool = remaining >= need
+		if served:
+			remaining -= need
+		b[bld_flag] = served
+		if not served:
+			var origin: Vector2i = b["origin"] as Vector2i
+			var sz: Vector2i = b["size"] as Vector2i
+			for y: int in range(origin.y, origin.y + sz.y):
+				for x: int in range(origin.x, origin.x + sz.x):
+					out_layer.set_value(x, y, 0.0)
+
+
+func _conducts(x: int, y: int, conduit: GridLayer, world: SimWorld) -> bool:
+	var idx: int = y * width + x
+	if int(conduit.get_value(x, y)) == 1:
+		return true
+	if world.tile_to_building[idx] >= 0 or tile_to_utility[idx] >= 0:
+		return true
+	return int(world.zone_layer.get_value(x, y)) != Zones.Type.NONE
+
+
+func _building_min_dist(b: Dictionary, dist: PackedInt32Array) -> int:
+	var origin: Vector2i = b["origin"] as Vector2i
+	var sz: Vector2i = b["size"] as Vector2i
+	var best: int = -1
+	for y: int in range(origin.y, origin.y + sz.y):
+		for x: int in range(origin.x, origin.x + sz.x):
+			var d: int = dist[y * width + x]
+			if d >= 0 and (best < 0 or d < best):
+				best = d
+	return best
+
+
+func _erase_utility(uid: int) -> void:
+	if not utility_buildings.has(uid):
+		return
+	var u: Dictionary = utility_buildings[uid] as Dictionary
+	var origin: Vector2i = u["origin"] as Vector2i
+	var sz: Vector2i = u["size"] as Vector2i
+	for y: int in range(origin.y, origin.y + sz.y):
+		for x: int in range(origin.x, origin.x + sz.x):
+			if tile_to_utility[y * width + x] == uid:
+				tile_to_utility[y * width + x] = -1
+	utility_buildings.erase(uid)

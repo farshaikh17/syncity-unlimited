@@ -32,6 +32,9 @@ static func step_month(world: SimWorld) -> void:
 
 	if not spawned:
 		world.demand_model.recompute(world.buildings, world.tuning)
+	elif not world.utilities.utility_buildings.is_empty():
+		world.utilities.recompute(world)
+		world.utilities_changed.emit()
 
 
 static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary, abandon_months: int) -> void:
@@ -90,7 +93,7 @@ static func _try_grow_lot(world: SimWorld, lot: Dictionary, desir_cfg: Dictionar
 	var def: Dictionary = world.building_registry.find_best_match(cat, target_density, chosen_tier, lot_sz, world.rng)
 	if def.is_empty():
 		return false
-	world.spawn_building(int(lot["id"]), def)
+	world.spawn_building(int(lot["id"]), def, false)
 	return true
 
 

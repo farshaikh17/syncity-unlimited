@@ -57,7 +57,7 @@ func get_drag_rect(bounds: Rect2i) -> Rect2i:
 func get_preview_tiles(bounds: Rect2i) -> Array[Vector2i]:
 	if is_dragging and bounds.has_point(drag_start):
 		var end_pt: Vector2i = hovered_tile if bounds.has_point(hovered_tile) else drag_start
-		if mode == Mode.ROAD:
+		if mode == Mode.ROAD or (mode == Mode.UTILITY and (service_id == "power_line" or service_id == "water_pipe")):
 			return TilePicking.axis_line_to_tiles(drag_start, end_pt, bounds)
 		if mode == Mode.ZONE or mode == Mode.BULLDOZE:
 			return TilePicking.rect_to_tiles(drag_start, end_pt, bounds)

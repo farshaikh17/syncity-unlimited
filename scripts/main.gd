@@ -6,6 +6,7 @@ var sim_world: SimWorld
 @onready var road_mesh_builder: RoadMeshBuilder = $RoadMeshBuilder
 @onready var zone_overlay: ZoneOverlay = $ZoneOverlay
 @onready var building_view: BuildingView = $BuildingView
+@onready var utility_view: UtilityView = $UtilityView
 @onready var camera_rig: CameraRig = $CameraRig
 @onready var tool_controller: ToolController = $ToolController
 @onready var toolbar: BottomToolbar = $BottomToolbar
@@ -21,12 +22,13 @@ func _ready() -> void:
 	road_mesh_builder.setup(sim_world)
 	zone_overlay.setup(sim_world)
 	building_view.setup(sim_world)
+	utility_view.setup(sim_world)
 	var cam_cfg: Dictionary = sim_world.tuning.get("camera", {}) as Dictionary
 	var world_w: float = float(sim_world.width) * sim_world.terrain.tile_size
 	var world_h: float = float(sim_world.height) * sim_world.terrain.tile_size
 	camera_rig.configure(world_w, world_h, cam_cfg)
 	tool_controller.setup(sim_world, camera_rig)
-	toolbar.setup(tool_controller)
+	toolbar.setup(tool_controller, utility_view)
 	top_bar.setup(sim_world)
 	top_bar.speed_selected.connect(func(spd: int) -> void: _sim_speed = spd)
 
