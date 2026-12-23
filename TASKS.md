@@ -43,14 +43,14 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 
 **Read `docs/briefs/README.md` and the brief of your task before you start.**
 
-**GPT's queue: all graphics, environment and UI/UX, every session** (the owner, 2026-12-24). Order: **V3-721 one finished street with free art (brief 33)**, nothing spread further until the owner approves; while waiting for the textures, screens: V3-185, V3-138, V3-139, V3-149, V3-157; then V3-165 (check the panels), V3-166, V3-167, V3-135, V3-136, V3-147, V3-409, V3-168, V3-155, V3-152, V3-156, V3-177, V3-183; V3-178 (icons) last. Until Goose's V3-607, V3-732 and V3-733 pull requests are merged, do not edit `ui/toolbar.gd`, `ui/info_view_bar.gd` or `game/info_view_overlay.gd`. **V3-134 (#225) is replaced by free art: stop it and close that pull request.** V3-146 (#259) waits.
+### GPT: start here (24 December)
+Do these in order, without asking anyone. **After every task: pull the latest `main` and reread this block and the queue below.** All pushed work is on GitHub.
+1. **#312** (V3-138 menus): merge `main` in (conflict in `ui/main_menu.gd`: keep the loading and page-fade code from #333), check, mark ready.
+2. **#331** (V3-721, the street). Its after pictures are on the `screenshots` branch, `pr-331/block-after/`. **They are not ready for the owner yet:** (a) most walls turned into the same grey stone blocks, so the houses lost their colours and look flatter than before: use the plaster textures tinted in each building's own colour, `brick_02` for brick, and stone only as a trim or on one building; (b) Medium draws 633,000 to 896,000 triangles, over the 700,000 budget in 8 of 9 views. Fix both, then post before and after side by side in the pull request. **Do not spread the look beyond this street until the owner approves.** While you wait for approval, carry on with the queue below.
+3. Then the queue below, one small pull request each, marked ready when done. Read the brief in `docs/briefs/` first.
+**Leave #259 (V3-146) alone**, it waits. V3-134 (#225) is finished with. V3-139, V3-149, V3-157 and V3-185 are merged.
 
-**Where GPT's work stands (24 December, start here in a new chat).** All pushed work is on GitHub. Do these in order:
-1. **#334** (V3-149 milestone cards): merge `main` in, check, mark ready.
-2. **#312** (V3-138 menus): merge `main` in (conflict in `ui/main_menu.gd`: keep the loading and page-fade code from #333), check, mark ready.
-3. **#331** (V3-721, the street): surface, tree and car work is pushed. No after pictures are posted yet: take them (brief 33, step 4), put before and after side by side in the pull request, then **stop and wait for the owner's approval** before spreading anything.
-4. Then the queue above. **Leave #259 (V3-146) alone**, it waits. V3-134 (#225) is finished with: free art replaced it.
-V3-139, V3-157 and V3-185 are merged.
+**GPT's queue: all graphics, environment and UI/UX, every session** (the owner, 2026-12-24). Order: **V3-721 one finished street with free art (brief 33)**, nothing spread further until the owner approves; then V3-165 (check the panels), V3-166, V3-167, V3-135, V3-136, V3-147, V3-409, V3-168, V3-155, V3-152, V3-156, V3-177, V3-183; V3-178 (icons) last. Until Goose's V3-607, V3-732 and V3-733 pull requests are merged, do not edit `ui/toolbar.gd`, `ui/info_view_bar.gd` or `game/info_view_overlay.gd`. **V3-134 (#225) is replaced by free art: stop it and close that pull request.** V3-146 (#259) waits.
 
 Not wanted by the owner: transport challenges.
 
@@ -132,7 +132,7 @@ From the thread "Make Syncity feel like a finished game". Pictures: the project'
 | V3-146 | Neighbour towns look like towns, not dark boxes | GPT | in-progress | #259. Waits: do not work on it yet |
 | V3-147 | Industry yard containers look like toy blocks, worst at night | GPT | todo | Can start now |
 | V3-148 | Clicking a zoned tile can say "zone too small" when the zone is fine | City | in-review | #238. A bug |
-| V3-149 | A proper celebration card for milestones | GPT | in-progress | #334 draft |
+| V3-149 | A proper celebration card for milestones | GPT | done | #334. Not yet tried in Windows |
 
 ### Camera and licences (the owner, 2026-12-23)
 | Task | What | Owner | Status | Notes |
