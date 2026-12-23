@@ -423,6 +423,7 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			_run_part(0, h2, part, _crime_rows)
 			return true
 		6:
+			goods.step_part(self, part, DAY_PARTS)
 			_run_part(h2, h, part, _crime_rows)
 			return true
 		5:
@@ -454,7 +455,6 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 				budget.collect_taxes(self)
 			elif part == 1:
 				budget.step_month(self, true)
-				goods.step(self)
 				utilities.dirty = true
 			elif part == 2:
 				history.record(self)

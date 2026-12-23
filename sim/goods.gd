@@ -10,39 +10,62 @@ var _area: PackedInt32Array = PackedInt32Array()
 var _roads: int = 0 # hash of the roads _area was worked out from
 
 
+var _keys: Array = []
+var _here: Dictionary = {} # building id -> road area
+var _gate: Dictionary = {}
+var _shop: Dictionary = {}
+var _factory: Dictionary = {}
+
+
+## All at once, for a month that is not spread over the frames.
 func step(world: SimWorld) -> void:
-	cut_off.clear()
-	# Roads change far less often than months pass.
-	var now: int = hash(world.road_graph.tile_layer.raw_bytes())
-	if now != _roads or _area.is_empty():
-		_roads = now
-		_area = _areas(world)
-	var area: PackedInt32Array = _area
+	step_part(world, 0, 1)
+
+
+## The same work in `parts` pieces, so that a big city never stutters. The answer changes with the last piece.
+func step_part(world: SimWorld, part: int, parts: int) -> void:
 	var w: int = world.width
-	var has_gate: Dictionary = {}
-	for at: Vector2i in Freight.ways_out(world):
-		has_gate[area[at.y * w + at.x]] = true
-	var has_shop: Dictionary = {}
-	var has_factory: Dictionary = {}
-	var here: Dictionary = {} # building id -> road area
-	for bid_v: Variant in world.buildings:
-		var b: Dictionary = world.buildings[bid_v] as Dictionary
+	if part == 0:
+		# Roads change far less often than months pass.
+		var now: int = hash(world.road_graph.tile_layer.raw_bytes())
+		if now != _roads or _area.is_empty():
+			_roads = now
+			_area = _areas(world)
+		_keys = world.buildings.keys()
+		_here.clear()
+		_gate.clear()
+		_shop.clear()
+		_factory.clear()
+		for at: Vector2i in Freight.ways_out(world):
+			_gate[_area[at.y * w + at.x]] = true
+	for i: int in range(_keys.size() * part / parts, _keys.size() * (part + 1) / parts):
+		if not world.buildings.has(_keys[i]):
+			continue
+		var b: Dictionary = world.buildings[_keys[i]] as Dictionary
 		var cat: int = int(b["zone_cat"])
 		if cat != Zones.Category.COMMERCIAL and cat != Zones.Category.INDUSTRIAL:
 			continue
 		var road: Vector2i = world.traffic.building_road_tile(b, world)
 		if road.x < 0:
 			continue
-		var a: int = area[road.y * w + road.x]
-		here[bid_v] = a
+		var a: int = _area[road.y * w + road.x]
+		_here[_keys[i]] = a
 		if not bool(b.get("abandoned", false)) and int(b.get("jobs", 0)) > 0:
-			(has_shop if cat == Zones.Category.COMMERCIAL else has_factory)[a] = true
-	for bid_v: Variant in here:
+			(_shop if cat == Zones.Category.COMMERCIAL else _factory)[a] = true
+	if part == parts - 1:
+		_decide(world)
+
+
+func _decide(world: SimWorld) -> void:
+	cut_off.clear()
+	for bid_v: Variant in _here:
+		if not world.buildings.has(bid_v):
+			continue
 		var shop: bool = int((world.buildings[bid_v] as Dictionary)["zone_cat"]) == Zones.Category.COMMERCIAL
-		var partners: Dictionary = has_factory if shop else has_shop
-		var a: int = here[bid_v]
+		var partners: Dictionary = _factory if shop else _shop
+		var a: int = _here[bid_v]
 		# Only a city that has somewhere to get goods from, or send them to, can be cut off from it.
-		if not has_gate.has(a) and not partners.has(a) and not (has_gate.is_empty() and partners.is_empty()):
+		if not _gate.has(a) and not partners.has(a) and not (_gate.is_empty() and partners.is_empty()):
 			cut_off[int(bid_v)] = true
 
 
