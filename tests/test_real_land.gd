@@ -1,0 +1,35 @@
+class_name TestRealLand
+extends RefCounted
+## Roads over land that is not flat: tunnels through hills, bridges across valleys and long flyovers.
+
+
+static func _raise(world: SimWorld, x0: int, x1: int, h: float) -> void:
+	for x: int in range(x0, x1 + 1):
+		for y: int in range(world.height + 1):
+			world.terrain.set_corner_height(x, y, h)
+
+
+static func run(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(5, 64, 64)
+	world.terrain.heights.fill(2.0)
+	var rg: RoadGraph = world.road_graph
+	_raise(world, 20, 30, 20.0) # a ridge
+	var tunnel: Dictionary = rg.place_tiles(TilePicking.axis_line_to_tiles(Vector2i(14, 10), Vector2i(36, 10), Rect2i(0, 0, 64, 64)), "road", world.terrain, {"level": RoadGraph.LEVEL_TUNNEL})
+	assert_fn.call(bool(tunnel["valid"]), "A tunnel can be dug through a ridge: %s" % str(tunnel.get("reason", "")))
+	assert_fn.call(is_equal_approx(rg.raised_y(Vector2i(25, 10), world.terrain), 2.0), "Inside the hill the road runs level, at the height of its mouths")
+	assert_fn.call(is_nan(rg.raised_y(Vector2i(16, 10), world.terrain)), "Where there is no hill it stays on the ground")
+
+	_raise(world, 20, 30, 2.0)
+	_raise(world, 0, 18, 12.0)
+	_raise(world, 36, 64, 12.0) # a valley between
+	var bridge: Dictionary = rg.place_tiles(TilePicking.axis_line_to_tiles(Vector2i(12, 30), Vector2i(44, 30), Rect2i(0, 0, 64, 64)), "road", world.terrain, {"level": RoadGraph.LEVEL_BRIDGE})
+	assert_fn.call(bool(bridge["valid"]), "A bridge can cross a valley: %s" % str(bridge.get("reason", "")))
+	assert_fn.call(rg.raised_y(Vector2i(27, 30), world.terrain) >= 12.0, "The deck goes straight across instead of dipping to the valley floor")
+
+	# A road from north to south meets one from west to east; a bridge runs along the first, over the junction and its arm.
+	world.terrain.heights.fill(2.0)
+	rg.place_road_line(Vector2i(6, 50), Vector2i(30, 50), "road", world.terrain)
+	rg.place_road_line(Vector2i(16, 50), Vector2i(16, 60), "road", world.terrain)
+	var over: Dictionary = rg.place_tiles(TilePicking.axis_line_to_tiles(Vector2i(16, 45), Vector2i(16, 63), Rect2i(0, 0, 64, 64)), "road", world.terrain, {"level": RoadGraph.LEVEL_BRIDGE})
+	assert_fn.call(bool(over["valid"]), "A bridge can run over a junction and along its own road: %s" % str(over.get("reason", "")))
+	assert_fn.call(rg.connects(Vector2i(16, 54), Vector2i(16, 55)) and rg.connects(Vector2i(15, 50), Vector2i(16, 50)), "The roads underneath still work")

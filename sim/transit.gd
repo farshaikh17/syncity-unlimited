@@ -83,16 +83,20 @@ func plan(world: SimWorld, mode: String, stops: Array, vehicles: int = -1) -> Di
 		return {"ok": false, "problem": str(route["problem"]), "cost": 0}
 	var path: Array = route["path"] as Array
 	var new_tiles: int = 0
+	var new_bridge: int = 0 # new tiles of rail bridge
 	var mode_tracks: Dictionary = tracks.get(mode, {}) as Dictionary
 	if float(def.get("track_cost", 0)) > 0.0:
 		for t_v: Variant in path:
 			if not mode_tracks.has(t_v):
 				new_tiles += 1
+				var t: Vector2i = t_v as Vector2i
+				if world.terrain.is_water_tile(t.x, t.y):
+					new_bridge += 1
 	var new_stops: int = 0
 	for s_v: Variant in stops:
 		if not _has_stop(mode, s_v as Vector2i):
 			new_stops += 1
-	var cost: int = new_stops * int(def.get("stop_cost", 0)) + new_tiles * int(def.get("track_cost", 0)) + count * int(def.get("vehicle_cost", 0))
+	var cost: int = new_stops * int(def.get("stop_cost", 0)) + new_tiles * int(def.get("track_cost", 0)) + new_bridge * int(def.get("water_cost", 0)) + count * int(def.get("vehicle_cost", 0))
 	return {"ok": true, "problem": "", "cost": cost, "path": path, "legs": route["legs"], "stop_idx": route["stop_idx"], "new_tiles": new_tiles, "length_tiles": path.size()}
 
 
@@ -363,6 +367,9 @@ func _leg_problem(world: SimWorld, def: Dictionary, tiles: Array) -> String:
 			var t2: Vector2i = tiles[i] as Vector2i
 			if not world.terrain.is_water_tile(t2.x, t2.y):
 				return "The ferry route must stay on the water between its docks"
+		return ""
+	# Tunnels run under rivers and the sea; trains cross on a rail bridge, which costs extra.
+	if bool(def.get("underground", false)) or float(def.get("water_cost", 0.0)) > 0.0:
 		return ""
 	for t_v: Variant in tiles:
 		var t3: Vector2i = t_v as Vector2i
