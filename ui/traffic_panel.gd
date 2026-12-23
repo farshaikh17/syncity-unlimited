@@ -1,6 +1,6 @@
 class_name TrafficPanel
 extends CanvasLayer
-## The ten worst junctions: what controls them, how full they are and how long a car waits. Click one to go there, or fit traffic lights.
+## How the traffic of the city is doing, one button that widens the full roads, and the ten worst junctions: what controls them, how full they are and how long a car waits. Click one to go there, or fit traffic lights.
 
 const MAX_ROWS: int = 10
 
@@ -9,6 +9,10 @@ var _camera: CameraRig
 var _panel: PanelContainer
 var _list: VBoxContainer
 var _summary: Label
+var _city: Label
+var _widen: Button
+var _widest: Button
+var _worst_road: Vector2i = Vector2i(-1, -1)
 var _refresh_wait: float = 0.0
 
 
@@ -74,16 +78,25 @@ func _build_ui() -> void:
 	_panel.add_child(box)
 	var head: HBoxContainer = HBoxContainer.new()
 	box.add_child(head)
-	var title: Label = UiTheme.label("Worst junctions", 18)
+	var title: Label = UiTheme.label("Traffic in the city", 18)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	head.add_child(UiTheme.close_button(func() -> void: _panel.visible = false))
+	_city = UiTheme.label("", 14)
+	_city.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_city.custom_minimum_size = Vector2(410, 0)
+	box.add_child(_city)
+	_widen = UiTheme.button("", func() -> void: _widen_roads(), "Streets and roads that are full become wider, the fullest first. Nothing is knocked down, and Undo takes it back")
+	box.add_child(_widen)
+	_widest = UiTheme.button("Show the fullest main road", func() -> void: _show(_worst_road), "It is as wide as it goes. Give its drivers another way: a road beside it, a highway, or a tram or metro line along it")
+	box.add_child(_widest)
+	box.add_child(UiTheme.label("Worst junctions", 16))
 	_summary = UiTheme.label("", 13, UiTheme.MUTED)
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_summary.custom_minimum_size = Vector2(410, 0)
 	box.add_child(_summary)
 	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(410, 340)
+	scroll.custom_minimum_size = Vector2(410, 260)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(scroll)
 	_list = VBoxContainer.new()
@@ -95,6 +108,7 @@ func _build_ui() -> void:
 func _rebuild() -> void:
 	if _world == null or _list == null:
 		return
+	_rebuild_city()
 	for child: Node in _list.get_children():
 		child.queue_free()
 	var rows: Array[Dictionary] = worst_junctions(_world, MAX_ROWS)
@@ -108,6 +122,28 @@ func _rebuild() -> void:
 	_summary.text = "%d of these are over their limit. Traffic lights pass the most cars, a roundabout a little fewer, stop signs the fewest. Lanes that suit the traffic add more." % jammed if jammed > 0 else "Every junction is within its limit. These are the busiest ones."
 	for r: Dictionary in rows:
 		_list.add_child(_row(r))
+
+
+func _rebuild_city() -> void:
+	var now: Dictionary = RoadWidening.state(_world)
+	var full: int = roundi(float(now["full"]) * 100.0)
+	_city.text = "%d%% of the roads are full. A trip takes %.1f times as long as on empty roads." % [full, float(now["delay"])]
+	_city.add_theme_color_override("font_color", UiTheme.GOOD if full < 5 else (UiTheme.WARN if full < 20 else UiTheme.BAD))
+	var plan: Dictionary = RoadWidening.plan(_world, _world.funds)
+	var roads: int = int(plan["roads"])
+	_widen.visible = roads > 0 or int(plan["left"]) > 0
+	_widen.disabled = roads == 0
+	if roads == 0:
+		_widen.text = "Not enough money to widen the full roads"
+	else:
+		_widen.text = "Widen %s, %s" % ["1 full road" if roads == 1 else "%d full roads" % roads, UiTheme.money(int(plan["cost"]))]
+	_worst_road = now["worst"] as Vector2i
+	_widest.visible = _worst_road.x >= 0
+
+
+func _widen_roads() -> void:
+	_world.command_bus.widen_full_roads()
+	_rebuild()
 
 
 func _row(info: Dictionary) -> Control:
