@@ -541,7 +541,13 @@ func _tiles_to_lane_points(tiles: Array[Vector2i], key: int) -> PackedVector3Arr
 		if i == 0:
 			pts.append(_on_road(enter))
 		if din.dot(dout) > 0.5:
-			pts.append(_on_road(leave))
+			var over: Vector3 = _on_road(leave)
+			var axis: int = Flyovers.EAST_WEST if absf(dout.x) > 0.5 else Flyovers.NORTH_SOUTH
+			# Two cars in three that go straight on take the flyover where there is one.
+			if posmod(key, 3) != 0 and Flyovers.level_at(sim_world.road_graph, tiles[i], axis) > 0:
+				var rise: Vector2 = Flyovers.deck_heights(sim_world.road_graph, tiles[i], axis)
+				over.y += rise.y if dout.x + dout.y > 0.0 else rise.x
+			pts.append(over)
 			continue
 		var ctrl: Vector2 = centre + left_in * off + left_out * off
 		for s: int in range(1, CORNER_STEPS + 1):

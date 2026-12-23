@@ -238,6 +238,10 @@ func _commit_drag() -> void:
 		tool_state.cancel_drag()
 		built.emit(sim_world.command_bus.toggle_bus_lane(start, tool_state.hovered_tile))
 		return
+	if tool_state.mode == ToolState.Mode.FLYOVER:
+		tool_state.cancel_drag()
+		built.emit(sim_world.command_bus.build_flyover(start, tool_state.hovered_tile))
+		return
 	if tool_state.mode == ToolState.Mode.RESHAPE:
 		tool_state.cancel_drag()
 		built.emit(sim_world.command_bus.reshape_road(start, tool_state.hovered_tile, tool_state.middle_use))
@@ -348,6 +352,11 @@ func _preview_tiles(bounds: Rect2i) -> Array[Vector2i]:
 		return _transit_preview_tiles()
 	if tool_state.mode == ToolState.Mode.BUS_LANE and bounds.has_point(tool_state.hovered_tile):
 		return _bus_lane_tiles()
+	if tool_state.mode == ToolState.Mode.FLYOVER and bounds.has_point(tool_state.hovered_tile):
+		var over: Array[Vector2i] = (Flyovers.plan(sim_world.road_graph, _bus_lane_start(), tool_state.hovered_tile)["tiles"] as Array[Vector2i]).duplicate()
+		if over.is_empty():
+			over.append(tool_state.hovered_tile)
+		return over
 	if tool_state.mode == ToolState.Mode.RESHAPE and bounds.has_point(tool_state.hovered_tile):
 		var reshaped: Array[Vector2i] = (RoadReshape.plan(sim_world.road_graph, _bus_lane_start(), tool_state.hovered_tile, tool_state.middle_use)["tiles"] as Array[Vector2i]).duplicate()
 		if reshaped.is_empty():
@@ -412,6 +421,19 @@ func _describe_bus_lane() -> String:
 	return "Bus lane here  ·  the cars' lanes will be %d%% full" % roundi(fullest * 100.0)
 
 
+func _describe_flyover() -> String:
+	if not tool_state.is_dragging and Flyovers.level_at(sim_world.road_graph, tool_state.hovered_tile, 0) == 0 and Flyovers.level_at(sim_world.road_graph, tool_state.hovered_tile, 1) == 0:
+		_preview_ok = true
+		return "Drag along a straight road, over its junctions"
+	var plan: Dictionary = Flyovers.plan(sim_world.road_graph, _bus_lane_start(), tool_state.hovered_tile)
+	_preview_ok = str(plan["problem"]).is_empty()
+	if not _preview_ok:
+		return str(plan["problem"])
+	if not bool(plan["add"]):
+		return "Takes this flyover down"
+	return "%s  ·  %s  ·  straight traffic goes over the junctions" % ["High flyover" if int(plan["level"]) == 2 else "Flyover", UiTheme.money(int(plan["cost"]))]
+
+
 func _describe_reshape() -> String:
 	var rg: RoadGraph = sim_world.road_graph
 	var use: String = tool_state.middle_use
@@ -466,6 +488,8 @@ func _describe_preview(tiles: Array[Vector2i]) -> String:
 			return _describe_bus_lane()
 		ToolState.Mode.RESHAPE:
 			return _describe_reshape()
+		ToolState.Mode.FLYOVER:
+			return _describe_flyover()
 		ToolState.Mode.TRUCKS:
 			var th: Vector2i = tool_state.hovered_tile
 			_preview_ok = sim_world.road_graph.get_edge_for_tile(th) >= 0
@@ -724,7 +748,7 @@ func _road_near(tiles: Array[Vector2i]) -> bool:
 
 func _mode_color() -> Color:
 	match tool_state.mode:
-		ToolState.Mode.ROAD, ToolState.Mode.ROUNDABOUT, ToolState.Mode.RAMP, ToolState.Mode.JUNCTION, ToolState.Mode.FLIP, ToolState.Mode.INTERCHANGE, ToolState.Mode.TRUCKS, ToolState.Mode.BUS_LANE, ToolState.Mode.LANES, ToolState.Mode.RESHAPE, ToolState.Mode.TOLL:
+		ToolState.Mode.ROAD, ToolState.Mode.ROUNDABOUT, ToolState.Mode.RAMP, ToolState.Mode.JUNCTION, ToolState.Mode.FLIP, ToolState.Mode.INTERCHANGE, ToolState.Mode.TRUCKS, ToolState.Mode.BUS_LANE, ToolState.Mode.LANES, ToolState.Mode.RESHAPE, ToolState.Mode.FLYOVER, ToolState.Mode.TOLL:
 			return Color(0.25, 0.85, 0.95, 0.5)
 		ToolState.Mode.TRANSIT:
 			return Color(0.95, 0.75, 0.30, 0.55)

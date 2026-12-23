@@ -392,6 +392,8 @@ func _emit_deck_over(st: SurfaceTool, t: Vector2i, ts: float) -> bool:
 ## One-way arrows and tunnel portals, on any kind of tile.
 func _finish_tile(st: SurfaceTool, t: Vector2i, cx: float, cz: float, ts: float, mask: int, is_bridge: bool, level: int) -> void:
 	_emit_bus_lane(st, t, cx, cz, ts, mask, is_bridge)
+	if sim_world.road_graph.extras.flyover.has(t):
+		_emit_flyover(st, t, ts)
 	_emit_lane_arrows(st, t, cx, cz, ts, is_bridge)
 	var flow: int = sim_world.road_graph.get_one_way(t)
 	if flow >= 0 and not _by_player_lanes(t):
@@ -400,6 +402,43 @@ func _finish_tile(st: SurfaceTool, t: Vector2i, cx: float, cz: float, ts: float,
 		for i: int in range(RoadGraph.DIRS.size()):
 			if (mask & (1 << i)) != 0 and sim_world.road_graph.get_level(t + RoadGraph.DIRS[i]) == RoadGraph.LEVEL_TUNNEL:
 				_emit_portal(st, t, cx, cz, ts, RoadGraph.DIRS[i], is_bridge)
+
+
+## The decks of the flyovers over a tile: a slab with parapets and lane marks, and a pillar under every other tile clear of junctions.
+func _emit_flyover(st: SurfaceTool, t: Vector2i, ts: float) -> void:
+	var rg: RoadGraph = sim_world.road_graph
+	var terrain: TerrainMap = sim_world.terrain
+	for axis: int in [Flyovers.EAST_WEST, Flyovers.NORTH_SOUTH]:
+		if Flyovers.level_at(rg, t, axis) == 0:
+			continue
+		var rise: Vector2 = Flyovers.deck_heights(rg, t, axis)
+		var along: Vector3 = Vector3(1, 0, 0) if axis == Flyovers.EAST_WEST else Vector3(0, 0, 1)
+		var across: Vector3 = Vector3(along.z, 0, along.x)
+		var ground: float = maxf(terrain.get_tile_height(t.x, t.y), terrain.sea_level)
+		var mid: Vector3 = Vector3((float(t.x) + 0.5) * ts, ground + 0.2, (float(t.y) + 0.5) * ts)
+		var a: Vector3 = mid - along * ts * 0.5 + Vector3.UP * rise.x
+		var b: Vector3 = mid + along * ts * 0.5 + Vector3.UP * rise.y
+		_slab(st, a, b, across, 2.4, 0.5, CONCRETE)
+		_slab(st, a + Vector3.UP * 0.04, b + Vector3.UP * 0.04, across, 2.0, 0.02, ASPHALT["highway"])
+		_slab(st, a + Vector3.UP * 0.06, b + Vector3.UP * 0.06, across, 0.06, 0.02, PAINT)
+		for side: float in [-2.3, 2.3]:
+			_slab(st, a + across * side + Vector3.UP * 0.6, b + across * side + Vector3.UP * 0.6, across, 0.12, 0.6, CONCRETE)
+		var top: float = (rise.x + rise.y) * 0.5 - 0.5
+		if top > 2.0 and not rg.is_junction(t) and posmod(t.x + t.y, 2) == 0:
+			_slab(st, mid - along * 0.4 + Vector3.UP * top, mid + along * 0.4 + Vector3.UP * top, across, 0.4, top, CONCRETE)
+
+
+## A box from a to b, `half` wide to each side, hanging `deep` below the line.
+func _slab(st: SurfaceTool, a: Vector3, b: Vector3, across: Vector3, half: float, deep: float, col: Color) -> void:
+	var p: Array[Vector3] = []
+	for end: Vector3 in [a, b]:
+		for drop: float in [0.0, -deep]:
+			for side: float in [-half, half]:
+				p.append(end + across * side + Vector3.UP * drop)
+	for quad: Array in [[0, 1, 5, 4], [2, 6, 7, 3], [0, 4, 6, 2], [1, 3, 7, 5], [0, 2, 3, 1], [4, 5, 7, 6]]:
+		for i: int in [0, 1, 2, 0, 2, 3]:
+			st.set_color(col)
+			st.add_vertex(p[int(quad[i])])
 
 
 const BUS_LANE: Color = Color(0.46, 0.17, 0.13, 0.0)
