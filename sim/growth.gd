@@ -43,15 +43,17 @@ static func pick_lots(world: SimWorld) -> Array[int]:
 		candidates.append(lid)
 	candidates.sort()
 	_shuffle_deterministically(candidates, world.rng)
+	world.utilities.growth_waits.clear()
+	# A share of the plots each month, so a new street fills over some months and can be watched growing.
+	var shares: Array = growth_cfg.get("share_by_speed", [0.12, 0.4, 1.0]) as Array
+	var share: float = float(shares[clampi(world.options.growth, 0, 2)])
+	var most: int = max_lots
 	match world.options.growth:
 		0:
-			candidates.resize(ceili(float(mini(max_lots, candidates.size())) * float(growth_cfg.get("slow_share", 0.12))))
+			most = maxi(1, max_lots / 4)
 		2:
-			# Twice as many plots, and in a small town every plot gets a second chance after the others have moved.
-			candidates.append_array(candidates.duplicate())
-			candidates.resize(mini(max_lots * 2, candidates.size()))
-		_:
-			candidates.resize(mini(max_lots, candidates.size()))
+			most = max_lots * 2
+	candidates.resize(mini(most, ceili(float(candidates.size()) * share)))
 	return candidates
 
 
@@ -59,6 +61,7 @@ static func pick_lots(world: SimWorld) -> Array[int]:
 static func grow_lots(world: SimWorld, candidates: Array[int], first: int, last: int) -> bool:
 	var desir_cfg: Dictionary = world.tuning.get("desirability", {}) as Dictionary
 	var grew: bool = false
+	world.utilities.measure_growth_room(world)
 	for i: int in range(first, last):
 		var lid: int = candidates[i]
 		if not world.lot_subdivider.lots.has(lid):
@@ -310,7 +313,7 @@ static func _build_wish(world: SimWorld, lot: Dictionary, cat: int, density: int
 		var bigger: int = _try_merge(world, lot, cat, density, tier, kind, max_stage, def)
 		if bigger >= 0:
 			return true
-	if not good:
+	if not good or not _has_supply(world, def, existing):
 		return false
 	# Within one zone type the city renews itself bit by bit, not all in one month.
 	if not existing.is_empty() and int(def["density"]) == int(existing["density"]) and world.rng.randf() < 0.6:
@@ -330,10 +333,29 @@ static func _is_step_up(def: Dictionary, existing: Dictionary, people_now: int) 
 	return int(def.get("stage", 1)) > int(existing.get("stage", 1)) or (int(def.get("stage", 1)) == int(existing.get("stage", 1)) and int(def["tier"]) > int(existing["tier"]))
 
 
+static func _extra_use(what: String, def: Dictionary, existing: Dictionary) -> int:
+	return int(def.get(what + "_use", 1)) - int(existing.get(what + "_use", 0))
+
+
+## Nobody builds a house that would sit in the dark. Without this a small town fills up at once, and half of it is then given up.
+static func _has_supply(world: SimWorld, def: Dictionary, existing: Dictionary) -> bool:
+	for what: String in ["power", "water"]:
+		if what == "water" and int(def.get("density", 1)) < 2:
+			continue
+		var extra: int = _extra_use(what, def, existing)
+		if extra > 0 and extra > int(world.utilities.growth_room[what]):
+			if not world.utilities.growth_waits.has(what):
+				world.utilities.growth_waits.append(what)
+			return false
+	return true
+
+
 static func _replace(world: SimWorld, lot_id: int, cat: int, def: Dictionary, existing: Dictionary) -> void:
 	if not existing.is_empty():
 		_count(world, cat, existing, -1)
 	world.spawn_building(lot_id, def, false)
+	for what: String in ["power", "water"]:
+		world.utilities.growth_room[what] = int(world.utilities.growth_room[what]) - _extra_use(what, def, existing)
 	_count(world, cat, def, 1)
 
 
@@ -355,6 +377,8 @@ static func _try_merge(world: SimWorld, lot: Dictionary, cat: int, density: int,
 		if cut:
 			rect = world.lot_subdivider.find_merge_rect(lot, side, true)
 		if not rect.has_area():
+			continue
+		if not _has_supply(world, def, {}):
 			continue
 		var lost: int = 0
 		var inner: Array[int] = world.lot_subdivider.lots_inside(rect)
