@@ -11,7 +11,7 @@ const CATEGORIES: Array[Dictionary] = [
 ## How wide a page is, without its scroll bar.
 const PAGE_WIDTH: float = 690.0
 const WEALTH: Array[String] = ["Low wealth", "Middle wealth", "High wealth"]
-const TABS: Array[String] = ["Money", "Departments", "Loans", "Rules", "Neighbours", "Specialities", "Sights", "Land", "Homes", "Projects", "Goals", "Areas"]
+const TABS: Array[String] = ["Money", "Departments", "Loans", "Rules", "Neighbours", "Specialities", "Sights", "Land", "Homes", "Projects", "Goals", "Areas", "Events"]
 const DEPARTMENT_LABELS: Dictionary = {
 	"roads": "Roads", "power": "Power", "water": "Water", "police": "Police", "fire": "Fire brigade",
 	"health": "Health", "education": "Schools", "park": "Parks", "garbage": "Rubbish collection", "transit": "Public transport",
@@ -26,6 +26,7 @@ var _homes_box: VBoxContainer
 var _projects_box: VBoxContainer
 var _goals_box: VBoxContainer
 var _areas_box: VBoxContainer
+var _events_box: VBoxContainer
 
 var _land_box: VBoxContainer
 var _sim_world: SimWorld
@@ -115,6 +116,7 @@ func refresh() -> void:
 	_refresh_homes()
 	_refresh_projects()
 	_refresh_goals()
+	_refresh_events()
 	_refresh_areas()
 	_specialities.refresh(_sim_world)
 	_sights.refresh(_sim_world)
@@ -402,6 +404,9 @@ func _build_ui() -> void:
 	_areas_box = VBoxContainer.new()
 	_areas_box.add_theme_constant_override("separation", 6)
 	_pages[11].add_child(_areas_box)
+	_events_box = VBoxContainer.new()
+	_events_box.add_theme_constant_override("separation", 6)
+	_pages[12].add_child(_events_box)
 	_select_tab(0)
 
 
@@ -578,6 +583,37 @@ func _add_missions() -> void:
 			_refresh_goals())
 		btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		_goals_box.add_child(btn)
+
+
+## Festivals, concerts and matches: what each costs, who would come and what they would pay.
+func _refresh_events() -> void:
+	for c: Node in _events_box.get_children():
+		_events_box.remove_child(c)
+		c.queue_free()
+	var w: SimWorld = _sim_world
+	var events: CityEvents = w.events
+	_events_box.add_child(_wrapped("Hold an event to cheer the city up and draw visitors. The takings come in at the end of the month.", UiTheme.MUTED))
+	if events.planned != "":
+		_events_box.add_child(_wrapped("Getting ready: %s." % str(CityEvents.find(events.planned)["name"]), UiTheme.GOOD))
+	elif events.last_title != "":
+		_events_box.add_child(_wrapped("Last: %s. %s" % [events.last_title, events.last_text]))
+	for d: Dictionary in CityEvents.all():
+		var id: String = str(d["id"])
+		_events_box.add_child(_gap(6))
+		_events_box.add_child(UiTheme.label(str(d["name"]), 16))
+		var why: String = events.problem(w, id)
+		var text: String = "%s Costs %s." % [str(d["text"]), UiTheme.money(int(d["cost"]))]
+		if CityEvents.seats(w, id) > 0:
+			text += " About %s would come and pay %s." % [UiTheme.number(events.crowd(w, id)), UiTheme.money(events.takings(w, id))]
+		_events_box.add_child(_wrapped(text))
+		if why != "":
+			_events_box.add_child(_wrapped(why, UiTheme.MUTED))
+		var btn: Button = UiTheme.button("Hold it", func() -> void:
+			w.command_bus.hold_event(id)
+			refresh())
+		btn.disabled = why != ""
+		btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		_events_box.add_child(btn)
 
 
 ## Lending to neighbours and shares in the region, under the deals.

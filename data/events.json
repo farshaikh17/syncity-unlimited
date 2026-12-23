@@ -1,0 +1,11 @@
+[
+  {"id": "street_festival", "name": "Street Festival", "needs_people": 200, "cost": 1500, "ticket": 1.0, "sights": 12, "cheer": 3, "months": 2,
+   "venues": {"park": 500, "plaza": 1500, "large_park": 4000, "holo_plaza": 2500, "farmers_market": 1200},
+   "text": "Stalls, lights and music in the open. A cheap way to cheer people up and bring a few visitors."},
+  {"id": "concert", "name": "Concert", "needs_people": 1500, "cost": 8000, "ticket": 8.0, "sights": 25, "cheer": 3, "months": 2,
+   "venues": {"opera_house": 2000, "large_park": 5000, "holo_plaza": 2500, "stadium": 8000},
+   "text": "A big name plays in town. Tickets can pay for it, and visitors travel in."},
+  {"id": "big_match", "name": "Big Match", "needs_people": 800, "cost": 4000, "ticket": 5.0, "sights": 20, "cheer": 2, "months": 1,
+   "venues": {"sports_field": 800, "stadium": 8000},
+   "text": "The city's team plays at home. A win lifts everyone."}
+]

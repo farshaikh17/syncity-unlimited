@@ -15,6 +15,7 @@ signal traffic_updated()
 signal goal_reached(title: String, prize: int)
 ## A mission was finished (with its prize) or ran out of time (prize 0).
 signal mission_news(title: String, prize: int)
+signal event_news(title: String, text: String)
 signal rules_changed()
 signal action_failed(reason: String)
 
@@ -54,6 +55,7 @@ var slums: SlumSystem
 var lending: Lending = Lending.new()
 var goals: CityGoals = CityGoals.new()
 var missions: CityMissions = CityMissions.new()
+var events: CityEvents = CityEvents.new()
 var specialisations: Specialisations = Specialisations.new()
 var cheats: Cheats = Cheats.new()
 var options: CityOptions = CityOptions.new()
@@ -176,6 +178,9 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.TAKE_LOAN, _handle_take_loan)
 	command_bus.register_handler(CommandBus.CommandType.SET_DEAL, _handle_set_deal)
 	command_bus.register_handler(CommandBus.CommandType.PLACE_ROUNDABOUT, _handle_place_roundabout)
+	command_bus.register_handler(CommandBus.CommandType.EVENT, func(payload: Dictionary) -> bool:
+		var why: String = events.hold(self, str(payload.get("id", "")))
+		return _fail_action(why) if not why.is_empty() else true)
 	command_bus.register_handler(CommandBus.CommandType.MISSION, func(payload: Dictionary) -> bool:
 		var why: String = missions.take(self, str(payload["id"])) if str(payload.get("id", "")) != "" else missions.drop()
 		return _fail_action(why) if not why.is_empty() else true)
@@ -560,6 +565,9 @@ func shoppers_next_door() -> float:
 
 
 func _step_mission() -> void:
+	events.step_month(self)
+	if events.news:
+		event_news.emit(events.last_title, events.last_text)
 	missions.step_month(self)
 	if missions.last_title != "":
 		mission_news.emit(missions.last_title, missions.last_prize)
