@@ -36,7 +36,7 @@ static func build() -> SimWorld:
 	return world
 
 
-## Six fixed camera views: a middle-distance pair and a pair at each end
+## Eight fixed camera views: a middle-distance pair, street details and a pair at each end
 ## of the street, with the roof and walls readable on opposite sides.
 static func review_views() -> Array[Dictionary]:
 	return [
@@ -46,4 +46,6 @@ static func review_views() -> Array[Dictionary]:
 		{"name": "homes-rear", "focus": Vector2(28.5, 31.0), "distance": 60.0, "yaw": 205.0, "pitch": 38.0},
 		{"name": "business-front", "focus": Vector2(36.0, 31.0), "distance": 60.0, "yaw": 25.0, "pitch": 25.0},
 		{"name": "business-rear", "focus": Vector2(36.0, 31.0), "distance": 60.0, "yaw": 205.0, "pitch": 38.0},
+		{"name": "house-street-detail", "focus": Vector2(26.0, 31.0), "distance": 23.0, "yaw": 20.0, "pitch": 12.0, "height": 4.0},
+		{"name": "brick-street-detail", "focus": Vector2(29.0, 31.0), "distance": 23.0, "yaw": 20.0, "pitch": 12.0, "height": 5.0},
 	]

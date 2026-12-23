@@ -53,7 +53,7 @@ func _capture() -> void:
 	camera.idle_spin = 0.0
 	for shot: Dictionary in MaterialSample.review_views():
 		var focus: Vector2 = shot["focus"]
-		camera.start_at(Vector3(focus.x * world.terrain.tile_size, 8.0, focus.y * world.terrain.tile_size), float(shot["distance"]))
+		camera.start_at(Vector3(focus.x * world.terrain.tile_size, float(shot.get("height", 8.0)), focus.y * world.terrain.tile_size), float(shot["distance"]))
 		camera._yaw_rad = deg_to_rad(float(shot["yaw"]))
 		camera._pitch_rad = deg_to_rad(float(shot["pitch"]))
 		camera._goal_yaw = camera._yaw_rad

@@ -41,6 +41,7 @@ static func run(check: Callable) -> void:
 		var views: Array = sample_script.call("review_views")
 		var close_count: int = 0
 		var middle_count: int = 0
+		var street_count: int = 0
 		var front: bool = false
 		var rear: bool = false
 		for v: Dictionary in views:
@@ -48,9 +49,12 @@ static func run(check: Callable) -> void:
 				close_count += 1
 				front = front or float(v["yaw"]) < 90.0
 				rear = rear or float(v["yaw"]) > 180.0
+			if float(v["distance"]) <= 25.0 and float(v.get("height", 8.0)) <= 5.0:
+				street_count += 1
 			if float(v["distance"]) >= 100.0 and float(v["distance"]) <= 350.0:
 				middle_count += 1
 		check.call(close_count >= 4 and middle_count >= 2 and front and rear, "Both ends of the block get close front/rear views and two playing-zoom views")
+		check.call(street_count >= 2, "Two actual street-height material detail cameras")
 	check.call(material_script.call("get_texture") == material_script.call("get_texture"), "Building materials share a single texture instance")
 	var world: SimWorld = sample_script.call("build") as SimWorld
 	check.call(world.buildings.size() == 5, "Sample contains exactly five buildings")

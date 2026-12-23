@@ -97,7 +97,7 @@ void fragment() {
 	// Original packed detail at a four-metre repeat. Mipmaps average away fine
 	// grain; the larger areas of weathered material still read at playing zoom.
 	vec4 detail = vec4(0.5);
-	float material_near = 1.0 - smoothstep(0.12, 0.65, dot_max);
+	float material_near = 1.0 - smoothstep(0.20, 1.20, dot_max);
 	float streak = 0.0;
 	if (realistic_material_preview) {
 		vec2 detail_uv = uv_m * 0.25 + vec2(b_seed * 11.0, v_own.x * 7.0);
@@ -121,7 +121,7 @@ void fragment() {
 		base_c *= 0.90 + n_wide * 0.14 + (n_fine - 0.5) * 0.07;
 		if (realistic_material_preview) {
 			float splash = (1.0 - smoothstep(0.15, 1.5, uv_m.y)) * is_wall;
-			base_c *= (0.94 + (n_wide - 0.5) * 0.25 + (detail.r - 0.5) * 0.48)
+			base_c *= (0.94 + (n_wide - 0.5) * 0.25 + (detail.r - 0.5) * 0.70)
 				* (1.0 - streak * 0.22) * (1.0 - splash * 0.17);
 			rough = clamp(0.85 + (detail.r - 0.5) * 0.14, 0.76, 0.94);
 		}
@@ -147,7 +147,7 @@ void fragment() {
 			vec3 grout = material_srgb(vec3(150, 143, 130));
 			base_c = mix(brick, grout * (0.85 + n_wide * 0.22), mortar);
 			// Darker runs of damp brick remain legible after individual courses average away.
-			base_c *= (0.95 + (n_wide - 0.5) * 0.28 + (detail.g - 0.5) * 0.60) * (1.0 - streak * 0.19);
+			base_c *= (0.95 + (n_wide - 0.5) * 0.28 + (detail.g - 0.5) * 0.82) * (1.0 - streak * 0.19);
 			rough = mix(0.90 + (detail.g - 0.5) * 0.12, 0.95, mortar);
 		} else {
 			if (near > 0.0) {
@@ -213,7 +213,7 @@ void fragment() {
 				float sides = material_joint(tile_x, 0.32, 0.013, dot_m.x);
 				float tile_tone = (hash21(vec2(floor(tile_x / 0.32), tile_row) + b_seed * 13.0) - 0.5) * 0.18;
 				float tile_visibility = 1.0 - smoothstep(0.13, 0.30, dot_max);
-				base_c *= (0.94 + (detail.b - 0.5) * 0.58 + tile_tone * tile_visibility)
+				base_c *= (0.94 + (detail.b - 0.5) * 0.78 + tile_tone * tile_visibility)
 					* (1.0 - 0.42 * overlap) * (1.0 - 0.28 * sides);
 			}
 			rough = realistic_material_preview ? 0.75 : 0.80;
@@ -227,7 +227,7 @@ void fragment() {
 		float sky_band = clamp(0.35 + (uv_m.y / 60.0) * 0.45, 0.2, 0.9);
 		vec3 glass_day = mix(vec3(0.10, 0.17, 0.25), vec3(0.26, 0.39, 0.50), rnd * 0.4 + sky_band * 0.6);
 		if (realistic_material_preview) {
-			glass_day = mix(material_srgb(vec3(27, 34, 42)), material_srgb(vec3(58, 74, 88)), rnd * 0.45 + sky_band * 0.55);
+			glass_day = mix(material_srgb(vec3(78, 93, 104)), material_srgb(vec3(135, 153, 168)), rnd * 0.45 + sky_band * 0.55);
 			glass_day *= 0.93 + detail.a * 0.14;
 		}
 		vec3 glass_night = mix(vec3(0.03, 0.05, 0.09), vec3(0.06, 0.09, 0.14), sky_band * 0.6);
@@ -245,8 +245,8 @@ void fragment() {
 		float slant = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
 		glass_day = mix(glass_day, vec3(0.42, 0.58, 0.72), clamp(slant * 0.45 + sky_band * 0.14, 0.0, 0.5) * step(kind, 0.67));
 		if (realistic_material_preview && kind < 0.67) {
-			// Cap the sky tint; real dark glass reflects light, not bright blue paint.
-			glass_day = mix(glass_day, material_srgb(vec3(58, 74, 88)), 0.45);
+			// Neutralise the blue slightly without crushing the daytime sky reflection.
+			glass_day = mix(glass_day, vec3(dot(glass_day, vec3(0.2126, 0.7152, 0.0722))), 0.16);
 		}
 		base_c = mix(glass_day, glass_night, night_factor);
 		base_c = mix(base_c, mix(base_c * 0.45, frame_col, 0.45), spandrel);
@@ -362,7 +362,7 @@ void fragment() {
 			float up_pane = clamp((p.y - lo.y) / (hi.y - lo.y), 0.0, 1.0);
 			pane_c = mix(vec3(0.045, 0.060, 0.080), vec3(0.20, 0.27, 0.34), up_pane * 0.55 + p_rnd * 0.35);
 			if (realistic_material_preview) {
-				pane_c = mix(material_srgb(vec3(27, 34, 42)), material_srgb(vec3(58, 74, 88)), up_pane * 0.55 + p_rnd * 0.35);
+				pane_c = mix(material_srgb(vec3(56, 68, 82)), material_srgb(vec3(135, 152, 164)), up_pane * 0.55 + p_rnd * 0.35);
 				pane_c *= 0.93 + detail.a * 0.14;
 			}
 			if (!shop) {
