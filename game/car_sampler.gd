@@ -72,6 +72,11 @@ func setup(p_world: SimWorld) -> void:
 	rebuild_from_traffic()
 
 
+## The traffic lights the cars obey.
+func get_places() -> LanePlaces:
+	return _places
+
+
 ## Shares night_factor with the day/night controller.
 func get_night_materials() -> Array[ShaderMaterial]:
 	_ensure_nodes()

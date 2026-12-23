@@ -7,6 +7,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_trip_sampling_ratio(assert_fn)
 	_test_2000_cars_step_perf(assert_fn)
 	_test_queue_at_red(assert_fn)
+	_test_lamps_match(assert_fn)
 	_test_going_home(assert_fn)
 
 
@@ -108,3 +109,28 @@ static func _test_2000_cars_step_perf(assert_fn: Callable) -> void:
 	assert_fn.call(sampler.get_car_count() == 2000, "CarSampler supports 2,000 MultiMesh cars")
 	assert_fn.call(ms < 16.6, "2,000-car step finishes well within 60 fps frame budget (%.2f ms)" % ms)
 	sampler.free()
+
+
+## The lamp a driver sees is always the answer the cars get.
+static func _test_lamps_match(assert_fn: Callable) -> void:
+	var world: SimWorld = _crossing(400)
+	var places: LanePlaces = LanePlaces.new()
+	places.reset(world)
+	var light: int = 20 * world.width + 20
+	var from_west: int = LanePlaces.place(Vector2i(19, 20), Vector3.RIGHT, false, world.width)
+	var from_north: int = LanePlaces.place(Vector2i(20, 19), Vector3.BACK, false, world.width)
+	var wrong: int = 0
+	var seen: Array[int] = [0, 0, 0]
+	for i: int in range(200):
+		places.advance(0.1)
+		var go: Array[bool] = [places.is_green(from_west, light * 8), places.is_green(from_north, light * 8)]
+		go[0] = places.is_green(from_west, light * 8) # both roads have asked now
+		for across: int in range(2):
+			seen[places.lamp(light, across)] += 1
+			if (places.lamp(light, across) == 2) != go[across]:
+				wrong += 1
+	assert_fn.call(places.light_tiles() == [light] and wrong == 0, "Traffic light lamps show what the cars obey (%d wrong)" % wrong)
+	assert_fn.call(seen.min() > 0, "A light shows red, amber and green in turn %s" % str(seen))
+	places.advance(5.0)
+	places.is_green(from_west, light * 8)
+	assert_fn.call(places.lamp(light, 0) == 2 and places.lamp(light, 1) == 0, "A light is green for the only road with traffic")
