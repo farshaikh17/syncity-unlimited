@@ -17,6 +17,8 @@ var _district_view: DistrictView
 var _weather_view: WeatherView
 var _panel: PanelContainer
 var _tabs: TabContainer
+var _page_buttons: Array[Button] = []
+var _page_title: Label
 var _goal_box: PanelContainer
 var _goal_label: Label
 var _hint: Label
@@ -69,16 +71,39 @@ func _build() -> void:
 	_panel = PanelContainer.new()
 	_panel.anchor_left = 1.0
 	_panel.anchor_right = 1.0
-	_panel.custom_minimum_size = Vector2(430, 470)
-	_panel.offset_left = -440.0
+	_panel.custom_minimum_size = Vector2(536, 470)
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
+	_panel.offset_left = -546.0
 	_panel.offset_right = -10.0
 	_panel.offset_top = UiTheme.WINDOW_TOP
 	_panel.offset_bottom = 540.0
 	_panel.visible = false
 	root.add_child(_panel)
+	var halves: HBoxContainer = HBoxContainer.new()
+	halves.add_theme_constant_override("separation", 14)
+	_panel.add_child(halves)
+	# The list of pages down the left side, as in City Hall.
+	var side: VBoxContainer = VBoxContainer.new()
+	side.custom_minimum_size = Vector2(108, 0)
+	side.add_theme_constant_override("separation", 2)
+	halves.add_child(side)
+	var title: Label = UiTheme.label("World", 20)
+	title.custom_minimum_size = Vector2(0, 34)
+	side.add_child(title)
+	halves.add_child(VSeparator.new())
+	var right: VBoxContainer = VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	halves.add_child(right)
+	var head: HBoxContainer = HBoxContainer.new()
+	right.add_child(head)
+	_page_title = UiTheme.label("", 18)
+	_page_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(_page_title)
+	head.add_child(UiTheme.close_button(toggle))
 	_tabs = TabContainer.new()
-	_tabs.tab_alignment = TabBar.ALIGNMENT_LEFT
-	_panel.add_child(_tabs)
+	_tabs.tabs_visible = false
+	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(_tabs)
 	for tab_name: String in TABS:
 		var scroll: ScrollContainer = ScrollContainer.new()
 		scroll.name = tab_name
@@ -89,6 +114,16 @@ func _build() -> void:
 		scroll.add_child(box)
 		_tabs.add_child(scroll)
 		_tab_boxes[tab_name] = box
+		var index: int = _page_buttons.size()
+		var btn: Button = UiTheme.button(tab_name, func() -> void:
+			_tabs.current_tab = index
+			_refresh_all())
+		btn.toggle_mode = true
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.custom_minimum_size = Vector2(0, 32)
+		UiTheme.flat(btn, 9)
+		side.add_child(btn)
+		_page_buttons.append(btn)
 	_tabs.tab_changed.connect(func(_i: int) -> void: _refresh_all())
 	_goal_box = PanelContainer.new()
 	_goal_box.position = Vector2(66, UiTheme.WINDOW_TOP)
@@ -164,6 +199,9 @@ func _on_hint(text: String, ok: bool) -> void:
 
 
 func _refresh_all() -> void:
+	for i: int in range(_page_buttons.size()):
+		_page_buttons[i].set_pressed_no_signal(i == _tabs.current_tab)
+	_page_title.text = TABS[_tabs.current_tab]
 	if _world == null:
 		return
 	_sync_overlay()
@@ -476,7 +514,7 @@ func _fill_region() -> void:
 	in_spin.value_changed.connect(func(v: float) -> void: wide.set_commuters(_world, wide.commute_out, int(v)))
 	box.add_child(out_spin)
 	box.add_child(in_spin)
-	_text(box, "Power, water and garbage deals are in the Budget window.", UiTheme.MUTED, 13)
+	_text(box, "Power, water and garbage deals are in City Hall.", UiTheme.MUTED, 13)
 	box.add_child(HSeparator.new())
 	_text(box, "Who trades with whom", UiTheme.ACCENT, 15)
 	var lines: Array[String] = wide.trade_lines(_world)

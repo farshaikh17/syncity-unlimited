@@ -104,12 +104,8 @@ func _go() -> void:
 		var w: SimWorld = main.get("sim_world") as SimWorld
 		print("PLOTSTART ", w.city_name, " ", w.width, "x", w.height, " plot=", w.wide.plot_id, " region_land=", w.wide.land_from_region)
 		MainMenu.new_city_plot = -1
-	elif page == "newcity" or page == "newcity_end":
+	elif page == "newcity":
 		menu._open("new")
-		if page == "newcity_end":
-			await process_frame
-			await process_frame
-			(menu._body.get_node("MoreOptions") as Button).pressed.emit()
 	elif page == "options":
 		menu._is_start = false
 		menu._open("options")

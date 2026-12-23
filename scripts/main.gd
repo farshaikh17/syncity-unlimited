@@ -189,6 +189,7 @@ func _connect_ui() -> void:
 	main_menu.closed.connect(_set_playing.bind(true))
 	main_menu.new_city_requested.connect(_start_new_city)
 	main_menu.load_city_requested.connect(_load_city)
+	main_menu.city_name = func() -> String: return sim_world.city_name
 	main_menu.city_options = func() -> Dictionary:
 		var values: Dictionary = CityOptions.read(sim_world)
 		values["computer_towns"] = world_host.region.computer_towns

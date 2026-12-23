@@ -139,7 +139,7 @@ static func find_warnings(world: SimWorld) -> Array[Dictionary]:
 	var pop: int = world.demand_model.pop_total
 	var net: int = world.budget.last_net
 	if world.funds < 0:
-		out.append({"id": "debt", "title": "The city is in debt", "text": "You can't build until there is money again. Raise taxes a little in Budget, or bulldoze services you can't afford."})
+		out.append({"id": "debt", "title": "The city is in debt", "text": "You can't build until there is money again. Raise taxes a little in City Hall, or bulldoze services you can't afford."})
 	elif net < 0 and world.funds < -net * 12:
 		out.append({"id": "money", "title": "Money is running out", "text": "At this rate it lasts less than a year. Add homes and jobs, or cut running costs."})
 	var power: Dictionary = world.utilities.get_balance(world, "power_plant")
@@ -162,7 +162,7 @@ static func find_warnings(world: SimWorld) -> Array[Dictionary]:
 		out.append({"id": "dirty_water", "title": "The tap water is dirty", "text": "People get ill from it. Build a water treatment plant, or move pumps away from factories and landfills."})
 	var gone: float = float(world.demand_model.staying_away.get("homes", 0.0))
 	if pop >= 200 and gone >= 0.08 and MovingOut.average_tax(world, Zones.Category.RESIDENTIAL) > 10.0:
-		out.append({"id": "leaving", "title": "People are moving away", "text": "About %d in 100 homes will stand empty, mostly because of high taxes. Lower them in Budget and people come back." % roundi(gone * 100.0)})
+		out.append({"id": "leaving", "title": "People are moving away", "text": "About %d in 100 homes will stand empty, mostly because of high taxes. Lower them in City Hall and people come back." % roundi(gone * 100.0)})
 	if pop >= 500 and world.civics.rating < 30.0:
 		out.append({"id": "rating", "title": "People are unhappy with you", "text": "Some of them are leaving. What bothers them most: %s." % worst_opinion(world)})
 	if not world.demand_model.held_back.is_empty():

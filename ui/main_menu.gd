@@ -23,14 +23,19 @@ signal opened()
 signal closed()
 
 const CITY_NAMES: Array[String] = ["Riverbend", "Oakhaven", "Silverlake", "Maple Falls", "Brightwater", "Stonebridge", "Westmere", "Clearhill", "Fairview", "Pinecrest"]
-const MORE_OPTIONS: String = "More options: growth, disasters, cheats"
+## How wide each page is, in a screen of 1280.
+const PAGE_WIDTHS: Dictionary = {"home": 340.0, "new": 1120.0, "options": 520.0, "load": 560.0, "settings": 940.0, "controls": 820.0, "help": 680.0}
+const COLUMN_GAP: int = 36
 const TIME_LABELS: Array[String] = ["Day and night", "Always morning", "Always noon", "Always sunset", "Always night"]
 const TIME_IDS: Array[String] = ["cycle", "morning", "noon", "sunset", "night"]
 
+## The name of the city behind the menu, for "Continue Riverbend".
+var city_name: Callable
 ## Set by main when the last run never closed.
 var crashed_last_time: bool = false
 var settings: GameSettings
 var _root: Control
+var _panel: PanelContainer
 var _shade: ColorRect
 var _body: VBoxContainer
 var _message: String = ""
@@ -122,19 +127,24 @@ func _build_ui() -> void:
 	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(_shade)
 
-	var panel: PanelContainer = PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UiTheme.box(Color(UiTheme.PANEL, 0.95), 0, 40))
-	panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-	panel.custom_minimum_size = Vector2(440, 0)
-	_root.add_child(panel)
+	_panel = PanelContainer.new()
+	var glass: StyleBoxFlat = UiTheme.box(Color(UiTheme.PANEL, 0.9), 0, 36)
+	glass.border_color = UiTheme.HAIRLINE
+	glass.border_width_right = 1
+	_panel.add_theme_stylebox_override("panel", glass)
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	_root.add_child(_panel)
 	_body = VBoxContainer.new()
-	_body.alignment = BoxContainer.ALIGNMENT_CENTER
-	_body.add_theme_constant_override("separation", 10)
-	panel.add_child(_body)
+	_body.add_theme_constant_override("separation", 8)
+	_panel.add_child(_body)
 
 
 func _show_page(page: String) -> void:
 	_page = page
+	# The home page is a narrow strip. The others take the room they need, so nothing has to hide below the edge.
+	_panel.custom_minimum_size.x = float(PAGE_WIDTHS.get(page, 340.0))
+	_panel.size.x = 0.0
+	_body.alignment = BoxContainer.ALIGNMENT_CENTER if page == "home" else BoxContainer.ALIGNMENT_BEGIN
 	for child: Node in _body.get_children():
 		_body.remove_child(child)
 		child.queue_free()
@@ -160,15 +170,17 @@ func _show_page(page: String) -> void:
 
 
 func _build_home_page() -> void:
-	_body.add_child(UiTheme.label("SYNCITY", 44))
-	_body.add_child(UiTheme.label("UNLIMITED", 18, UiTheme.ACCENT.lightened(0.25)))
-	_gap(18)
+	var title: Label = UiTheme.label("Syncity", 46)
+	title.add_theme_constant_override("line_spacing", 0)
+	_body.add_child(title)
+	_body.add_child(UiTheme.label("Unlimited", 16, UiTheme.MUTED))
+	_gap(22)
 	if not _is_start:
-		_big_button("Back to City", close, true)
+		_big_button("Back to " + _playing_name(), close, true)
 		_big_button("Save City", func() -> void: save_requested.emit())
 		_big_button("City Options", func() -> void: _open("options"))
 	elif _has_city:
-		_big_button("Continue", close, true)
+		_big_button("Continue " + _playing_name(), close, true)
 	_big_button("New City", func() -> void:
 		_seed = randi_range(1, 999999)
 		_city_name = CITY_NAMES[randi() % CITY_NAMES.size()]
@@ -183,6 +195,10 @@ func _build_home_page() -> void:
 	_add_version_and_crash_note()
 
 
+func _playing_name() -> String:
+	return str(city_name.call()) if city_name.is_valid() else "City"
+
+
 func _add_version_and_crash_note() -> void:
 	_gap(10)
 	if crashed_last_time:
@@ -194,26 +210,20 @@ func _add_version_and_crash_note() -> void:
 	_body.add_child(UiTheme.label("Version " + CrashLog.version(), 12, UiTheme.MUTED))
 
 
+## Everything there is to choose stands next to each other: the land, the look and how the city works.
 func _build_new_page() -> void:
-	_body.add_child(UiTheme.label("New City", 28))
-	# On a small or enlarged screen the options scroll, so Start Building and Back stay in view.
+	_head("New City")
 	var page_body: VBoxContainer = _body
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size = Vector2(0, clampf(get_viewport().get_visible_rect().size.y - 280.0, 240.0, 700.0))
-	page_body.add_child(scroll)
-	var inner: VBoxContainer = VBoxContainer.new()
-	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	inner.add_theme_constant_override("separation", 8)
-	scroll.add_child(inner)
-	_body = inner
-	_body.add_child(UiTheme.label("City name", 14, UiTheme.MUTED))
+	var columns: Array[VBoxContainer] = _columns([1.1, 1.0, 1.0])
+	_body = columns[0]
+	_body.add_child(UiTheme.label("City name", 16))
 	var name_edit: LineEdit = LineEdit.new()
 	name_edit.text = _city_name
 	name_edit.max_length = 24
 	name_edit.text_changed.connect(func(t: String) -> void: _city_name = t)
 	_body.add_child(name_edit)
-	_body.add_child(UiTheme.label("Land  (blue is water, darker green is hills)", 14, UiTheme.MUTED))
+	_gap(4)
+	_body.add_child(UiTheme.label("Land", 16))
 	var region: RegionMap = RegionMap.load_or_create(WorldHost.DEFAULT_REGION_SEED)
 	var land: RegionLand = RegionLand.new(WorldHost.DEFAULT_REGION_SEED)
 	var free_ids: Array[int] = []
@@ -237,11 +247,11 @@ func _build_new_page() -> void:
 		plot_btn.selected = free_ids.find(new_city_plot)
 	_body.add_child(plot_btn)
 	var picture: TextureRect = TextureRect.new()
-	picture.custom_minimum_size = Vector2(220, 150)
-	picture.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	picture.custom_minimum_size = Vector2(0, 230)
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_body.add_child(picture)
+	_body.add_child(UiTheme.label("Blue is water, darker green is hills", 12, UiTheme.MUTED))
 	var row: HBoxContainer = _row()
 	var other_btn: Button = UiTheme.button("Show Other Land", func() -> void:
 		_seed = randi_range(1, 999999)
@@ -262,72 +272,91 @@ func _build_new_page() -> void:
 		row.visible = not in_region
 		if in_region:
 			new_city_plot = plot_btn.get_selected_id()
-			picture.custom_minimum_size.y = 110.0
 			picture.texture = make_plot_picture(land, region.plot_origin(new_city_plot), region.plot_dims(new_city_plot))
 		else:
 			new_city_plot = -1
-			picture.custom_minimum_size.y = 150.0
 			picture.texture = make_map_picture(_seed, _map_size)
 	mode_btn.item_selected.connect(func(_i: int) -> void: refresh_land.call())
 	plot_btn.item_selected.connect(func(_i: int) -> void: refresh_land.call())
 	refresh_land.call()
-	_body.add_child(UiTheme.label("Look of the city  (you can change it any time)", 14, UiTheme.MUTED))
-	var look_btn: OptionButton = OptionButton.new()
-	var look_ids: Array[String] = [CityThemes.CLASSIC]
-	look_ids.append_array(CityThemes.ORDER)
-	for id: String in look_ids:
-		look_btn.add_item(CityThemes.theme_name(id))
-	look_btn.selected = maxi(0, look_ids.find(new_city_theme))
-	look_btn.tooltip_text = "Indian, American, European, glass, futuristic or one colour"
-	look_btn.item_selected.connect(func(i: int) -> void: new_city_theme = look_ids[i])
-	_body.add_child(look_btn)
-	_gap(4)
-	var how_title: Label = UiTheme.label("How the city works  (you can change it any time)", 14, UiTheme.MUTED)
-	_body.add_child(how_title)
+	_body = columns[1]
+	_body.add_child(UiTheme.label("Look of the city", 16))
+	_body.add_child(_note("You can change it any time, also for one district."))
+	_build_look_list()
+	_body = columns[2]
+	_body.add_child(UiTheme.label("How the city works", 16))
+	_body.add_child(_note("You can change these any time in the menu."))
 	var rows: OptionRows = OptionRows.new()
 	rows.setup(new_city_options)
 	rows.changed.connect(func(key: String, value: Variant) -> void: new_city_options[key] = value)
 	_body.add_child(rows)
 	_body = page_body
-	_add_more_button(scroll, how_title)
-	_gap(6)
+	_gap(4)
 	_big_button("Start Building", func() -> void: new_city_requested.emit(_seed, _map_size, _city_name), true)
-	_big_button("Back", func() -> void: _open("home"))
+	(_body.get_child(-1) as Control).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	(_body.get_child(-1) as Control).custom_minimum_size = Vector2(240, 44)
 
 
-## Most options sit below the visible part. This button says so, goes there, and then leads back up.
-func _add_more_button(scroll: ScrollContainer, section: Control) -> void:
-	var bar: VScrollBar = scroll.get_v_scroll_bar()
-	var at_top: Callable = func() -> bool: return bar.value < (bar.max_value - bar.page) * 0.5
-	var more: Button = UiTheme.button(MORE_OPTIONS, func() -> void: scroll.scroll_vertical = int(section.position.y) if at_top.call() else 0)
-	more.name = "MoreOptions"
-	var refresh: Callable = func() -> void:
-		more.visible = bar.max_value > bar.page + 1.0
-		more.text = MORE_OPTIONS if at_top.call() else "Back up to name and land"
-	bar.value_changed.connect(func(_v: float) -> void: refresh.call())
-	bar.changed.connect(refresh)
-	_body.add_child(more)
+## One line for each look, with what it is in words.
+func _build_look_list() -> void:
+	var ids: Array[String] = [CityThemes.CLASSIC]
+	ids.append_array(CityThemes.ORDER)
+	var buttons: Array[Button] = []
+	for id: String in ids:
+		var b: Button = UiTheme.button("", func() -> void:
+			new_city_theme = id
+			_paint_looks(ids, buttons))
+		b.toggle_mode = true
+		b.set_meta("label", CityThemes.theme_name(id))
+		b.custom_minimum_size = Vector2(0, 62)
+		b.tooltip_text = CityThemes.theme_text(id)
+		var words: VBoxContainer = VBoxContainer.new()
+		words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
+		words.offset_left = 10.0
+		words.alignment = BoxContainer.ALIGNMENT_CENTER
+		words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		words.add_theme_constant_override("separation", -2)
+		for text: String in [CityThemes.theme_name(id), CityThemes.theme_text(id)] as Array[String]:
+			var line: Label = UiTheme.label(text, 14 if words.get_child_count() == 0 else 12)
+			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			line.max_lines_visible = 2
+			line.custom_minimum_size = Vector2(0, 0 if words.get_child_count() == 0 else 34)
+			line.add_theme_constant_override("line_spacing", -1)
+			line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			words.add_child(line)
+		b.add_child(words)
+		_body.add_child(b)
+		buttons.append(b)
+	_paint_looks(ids, buttons)
+
+
+func _paint_looks(ids: Array[String], buttons: Array[Button]) -> void:
+	for i: int in range(buttons.size()):
+		var on: bool = ids[i] == new_city_theme
+		buttons[i].set_pressed_no_signal(on)
+		var words: Node = buttons[i].get_child(0)
+		(words.get_child(0) as Label).add_theme_color_override("font_color", UiTheme.ON_PICKED if on else UiTheme.TEXT)
+		(words.get_child(1) as Label).add_theme_color_override("font_color", Color(UiTheme.ON_PICKED, 0.75) if on else UiTheme.MUTED)
 
 
 ## The same options for the city that is open. Every change counts at once.
 func _build_options_page() -> void:
-	_body.add_child(UiTheme.label("City Options", 28))
+	_head("City Options")
 	_body.add_child(UiTheme.label("They count at once, for this city.", 14, UiTheme.MUTED))
 	var rows: OptionRows = OptionRows.new()
 	rows.setup(city_options.call() as Dictionary)
 	rows.changed.connect(func(key: String, value: Variant) -> void: city_option_changed.emit(key, value))
 	_body.add_child(rows)
-	_gap(6)
-	_big_button("Back", func() -> void: _open("home"))
 
 
 func _build_load_page() -> void:
-	_body.add_child(UiTheme.label("Load City", 28))
+	_head("Load City")
 	var entries: Array[Dictionary] = SaveFiles.list()
 	if entries.is_empty():
 		_body.add_child(UiTheme.label("No saved cities yet.", 15, UiTheme.MUTED))
 	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, clampf(float(entries.size()) * 64.0, 0.0, 400.0))
+	scroll.custom_minimum_size = Vector2(0, _page_room())
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_body.add_child(scroll)
 	var box: VBoxContainer = VBoxContainer.new()
@@ -343,23 +372,15 @@ func _build_load_page() -> void:
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.custom_minimum_size = Vector2(0, 56)
 		box.add_child(btn)
-	_big_button("Back", func() -> void: _open("home"))
 
 
 func _build_settings_page() -> void:
-	_body.add_child(UiTheme.label("Settings", 28))
-	# The options can be taller than a small screen, so they scroll and the Back button stays in view.
+	_head("Settings")
 	var page_body: VBoxContainer = _body
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size = Vector2(0, clampf(get_viewport().get_visible_rect().size.y - 190.0, 240.0, 760.0))
-	page_body.add_child(scroll)
-	var inner: VBoxContainer = VBoxContainer.new()
-	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	inner.add_theme_constant_override("separation", 6)
-	scroll.add_child(inner)
-	_body = inner
-	_body.add_child(UiTheme.label("Picture quality. Low is the fastest", 14, UiTheme.MUTED))
+	var columns: Array[VBoxContainer] = _columns([1.0, 1.0])
+	_body = columns[0]
+	_body.add_child(UiTheme.label("Picture", 16))
+	_body.add_child(UiTheme.label("Quality. Low is the fastest", 14, UiTheme.MUTED))
 	var quality: OptionButton = _options(["Low", "Medium", "High", "Ultra"], int(settings.quality_preset))
 	quality.item_selected.connect(func(idx: int) -> void:
 		settings.apply_preset(idx as GameSettings.QualityPreset)
@@ -371,16 +392,10 @@ func _build_settings_page() -> void:
 		settings.time_of_day_mode = TIME_IDS[idx]
 		settings.day_night_enabled = TIME_IDS[idx] == "cycle"
 		_commit_settings())
-	_check("City view: four fixed directions and six zoom steps (C switches to the free camera)", settings.city_view, func(on: bool) -> void: settings.city_view = on)
-	_check("Move the camera when the mouse touches the screen edge", settings.edge_pan, func(on: bool) -> void: settings.edge_pan = on)
-	_check("Sounds", settings.sound, func(on: bool) -> void: settings.sound = on)
-	_check("Music", settings.music_on, func(on: bool) -> void: settings.music_on = on)
-	_slider("Overall", settings.master_volume, func(v: float) -> void: settings.master_volume = v)
-	_slider("Music", settings.music_volume, func(v: float) -> void: settings.music_volume = v)
-	_slider("Street sounds", settings.ambience_volume, func(v: float) -> void: settings.ambience_volume = v)
-	_slider("Effects", settings.effects_volume, func(v: float) -> void: settings.effects_volume = v)
 	_check("Full screen", settings.fullscreen, func(on: bool) -> void: settings.fullscreen = on)
-	_check("Blue and orange instead of green and red", settings.colour_blind, func(on: bool) -> void: settings.colour_blind = on)
+	_body.add_child(UiTheme.button("Speed test: find the best quality for this computer", func() -> void: speed_test_requested.emit()))
+	_gap(8)
+	_body.add_child(UiTheme.label("Reading and help", 16))
 	_body.add_child(UiTheme.label("Size of buttons and text", 14, UiTheme.MUTED))
 	var room: int = GameSettings.max_ui_scale(Vector2(DisplayServer.window_get_size()))
 	if room < 125:
@@ -395,22 +410,33 @@ func _build_settings_page() -> void:
 		size_pick.item_selected.connect(func(idx: int) -> void:
 			settings.ui_scale_percent = 100 + idx * 25
 			_commit_settings())
+	_check("Blue and orange instead of green and red", settings.colour_blind, func(on: bool) -> void: settings.colour_blind = on)
 	_check("Show the guide in new cities", settings.show_guide, func(on: bool) -> void: settings.show_guide = on)
-	_body.add_child(UiTheme.button("Speed test: find the best picture quality for this computer", func() -> void: speed_test_requested.emit()))
+	_body = columns[1]
+	_body.add_child(UiTheme.label("Sound", 16))
+	_check("Sounds", settings.sound, func(on: bool) -> void: settings.sound = on)
+	_check("Music", settings.music_on, func(on: bool) -> void: settings.music_on = on)
+	_slider("Overall", settings.master_volume, func(v: float) -> void: settings.master_volume = v)
+	_slider("Music", settings.music_volume, func(v: float) -> void: settings.music_volume = v)
+	_slider("Street sounds", settings.ambience_volume, func(v: float) -> void: settings.ambience_volume = v)
+	_slider("Effects", settings.effects_volume, func(v: float) -> void: settings.effects_volume = v)
+	_gap(8)
+	_body.add_child(UiTheme.label("Camera", 16))
+	_check("City view: four fixed directions and six zoom steps (C switches to the free camera)", settings.city_view, func(on: bool) -> void: settings.city_view = on)
+	_check("Move the camera when the mouse touches the screen edge", settings.edge_pan, func(on: bool) -> void: settings.edge_pan = on)
+	_gap(8)
 	_body.add_child(UiTheme.button("Open the folder with saved cities and logs", CrashLog.open_folder))
 	_body = page_body
-	_gap(6)
-	_big_button("Back", func() -> void: _open("home"))
 
 
 func _build_help_page() -> void:
-	_body.add_child(UiTheme.label("Help", 28))
+	_head("Help")
 	var search: LineEdit = LineEdit.new()
 	search.placeholder_text = "Search: road, undo, camera, growth ..."
 	search.clear_button_enabled = true
 	_body.add_child(search)
 	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 380)
+	scroll.custom_minimum_size = Vector2(0, _page_room() - 44.0)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_body.add_child(scroll)
 	var list: VBoxContainer = VBoxContainer.new()
@@ -425,31 +451,28 @@ func _build_help_page() -> void:
 		if found.is_empty():
 			list.add_child(UiTheme.label("Nothing matches. Try one word, like road or money.", 14, UiTheme.MUTED))
 		for t: Dictionary in found:
-			list.add_child(UiTheme.label(str(t["title"]), 16, UiTheme.ACCENT.lightened(0.3)))
+			list.add_child(UiTheme.label(str(t["title"]), 16, UiTheme.TEXT))
 			var body: Label = UiTheme.label(str(t["text"]), 14)
 			body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			body.custom_minimum_size = Vector2(340, 0)
+			body.custom_minimum_size = Vector2(560, 0)
 			list.add_child(body)
 	search.text_changed.connect(show)
 	show.call("")
-	_gap(6)
-	_big_button("Back", func() -> void: _open("home"))
 
 
 func _build_controls_page() -> void:
-	_body.add_child(UiTheme.label("Controls", 28))
+	_head("Controls")
 	var grid: GridContainer = GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 18)
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 22)
+	grid.add_theme_constant_override("v_separation", 12)
 	for kb: Dictionary in GameSettings.key_bindings():
-		grid.add_child(UiTheme.label(str(kb["keys"]), 14, UiTheme.ACCENT.lightened(0.3)))
-		var action: Label = UiTheme.label(str(kb["action"]), 14)
+		grid.add_child(UiTheme.label(str(kb["keys"]), 14, UiTheme.TEXT))
+		var action: Label = UiTheme.label(str(kb["action"]), 14, UiTheme.MUTED)
 		action.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		action.custom_minimum_size = Vector2(190, 0)
+		action.custom_minimum_size = Vector2(200, 0)
 		grid.add_child(action)
 	_body.add_child(grid)
-	_gap(6)
-	_big_button("Back", func() -> void: _open("home"))
 
 
 func _commit_settings() -> void:
@@ -470,16 +493,67 @@ func _row() -> HBoxContainer:
 	return row
 
 
+## A line of the menu. The first one, which most people want, is filled.
 func _big_button(text: String, action: Callable, primary: bool = false) -> void:
 	var b: Button = UiTheme.button(text, action)
-	b.custom_minimum_size = Vector2(0, 42)
+	b.custom_minimum_size = Vector2(0, 40)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.add_theme_font_size_override("font_size", 17)
 	if primary:
-		b.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PICKED, 5, 9))
-		b.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.PICKED.lightened(0.15), 5, 9))
+		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		b.add_theme_font_override("font", UiTheme.FONT_BOLD)
+		b.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PICKED, 5, 14))
+		b.add_theme_stylebox_override("hover", UiTheme.box(Color.WHITE, 5, 14))
 		b.add_theme_color_override("font_color", UiTheme.ON_PICKED)
 		b.add_theme_color_override("font_hover_color", UiTheme.ON_PICKED)
+	else:
+		UiTheme.flat(b, 14)
+		b.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.HOVER, 5, 14))
 	_body.add_child(b)
+
+
+## The top of a page: the way back, then its name.
+func _head(title: String) -> void:
+	var row: HBoxContainer = _row()
+	var back: Button = UiTheme.icon_button("back", "Back", func() -> void: _open("home"), "Back (Esc)")
+	back.custom_minimum_size = Vector2(36, 36)
+	row.add_child(back)
+	row.add_child(UiTheme.label(title, 26))
+	_gap(6)
+
+
+func _note(text: String) -> Label:
+	var l: Label = UiTheme.label(text, 13, UiTheme.MUTED)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
+
+
+## The height left for the middle of a page, under its name.
+func _page_room() -> float:
+	var screen: float = get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0
+	return maxf(240.0, screen - 130.0)
+
+
+## Columns next to each other, as wide as their shares. They scroll together when the screen is too low for them.
+func _columns(shares: Array[float]) -> Array[VBoxContainer]:
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_body.add_child(scroll)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("separation", COLUMN_GAP)
+	scroll.add_child(row)
+	var out: Array[VBoxContainer] = []
+	for share: float in shares:
+		var column: VBoxContainer = VBoxContainer.new()
+		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		column.size_flags_stretch_ratio = share
+		column.custom_minimum_size = Vector2(100, 0)
+		column.add_theme_constant_override("separation", 7)
+		row.add_child(column)
+		out.append(column)
+	return out
 
 
 func _options(labels: Array[String], selected: int) -> OptionButton:
