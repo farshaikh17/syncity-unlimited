@@ -34,6 +34,7 @@ var pedestrian_view: PedestrianView
 var transit_view: TransitView
 var transit_panel: TransitPanel
 var traffic_panel: TrafficPanel
+var lane_panel: LanePanel
 var vehicle_panel: VehiclePanel
 var person_panel: PersonPanel
 var ambient_view: AmbientView
@@ -257,6 +258,8 @@ func _set_playing(on: bool) -> void:
 		transit_panel.visible = on
 	if traffic_panel != null:
 		traffic_panel.visible = on
+	if lane_panel != null:
+		lane_panel.visible = on
 	if vehicle_panel != null:
 		vehicle_panel.visible = on
 	if person_panel != null:
@@ -461,6 +464,12 @@ func bind_world(p_world: SimWorld) -> void:
 		add_child(traffic_panel)
 		toolbar.jams_panel_requested.connect(func() -> void: traffic_panel.toggle_visible())
 	traffic_panel.setup(sim_world, camera_rig)
+	if lane_panel == null:
+		lane_panel = LanePanel.new()
+		lane_panel.name = "LanePanel"
+		add_child(lane_panel)
+		tool_controller.junction_clicked.connect(lane_panel.show_junction)
+	lane_panel.setup(sim_world)
 	if vehicle_panel == null:
 		vehicle_panel = VehiclePanel.new()
 		vehicle_panel.name = "VehiclePanel"
@@ -497,7 +506,7 @@ func bind_world(p_world: SimWorld) -> void:
 
 ## The panels build their windows when they get their first city, so this runs after that.
 func _watch_windows() -> void:
-	for panel: Node in [budget_panel, graph_panel, demand_panel, cheat_panel, advisor_panel, building_info_panel, vehicle_panel, person_panel, transit_panel, traffic_panel, world_host.panel] as Array[Node]:
+	for panel: Node in [budget_panel, graph_panel, demand_panel, cheat_panel, advisor_panel, building_info_panel, vehicle_panel, person_panel, transit_panel, traffic_panel, lane_panel, world_host.panel] as Array[Node]:
 		windows.watch(panel.call("get_window_control") as Control, Callable(panel, "close"))
 
 

@@ -105,7 +105,7 @@ func _rebuild() -> void:
 	for r: Dictionary in rows:
 		if float(r["ratio"]) > 1.0:
 			jammed += 1
-	_summary.text = "%d of these are over their limit. Traffic lights carry more than stop signs; a roundabout flows well and costs less to run." % jammed if jammed > 0 else "Every junction is within its limit. These are the busiest ones."
+	_summary.text = "%d of these are over their limit. Traffic lights pass the most cars, a roundabout a little fewer, stop signs the fewest. Lanes that suit the traffic add more." % jammed if jammed > 0 else "Every junction is within its limit. These are the busiest ones."
 	for r: Dictionary in rows:
 		_list.add_child(_row(r))
 

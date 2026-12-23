@@ -310,6 +310,7 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.road_graph.extras, runtime.get("road_extras", {}) as Dictionary)
 	if not world.road_graph.extras.is_empty():
 		world.road_graph.rebuild_graph()
+	world.traffic.recount_junctions(world.road_graph)
 	if runtime.has("wide"):
 		world.wide.from_dict(runtime["wide"] as Dictionary)
 	world.policies.refresh_totals()
