@@ -211,7 +211,7 @@ func _step_rating(world: SimWorld, pop: float, park_cover: float) -> void:
 		"Taxes": (9.0 - tax) * 2.4,
 		"Rubbish": -garbage_stress * 22.0,
 		"Tap water": -dirty_water * 14.0,
-		"Journey to work": clampf(12.0 - avg_commute, -14.0, 6.0) * 0.6,
+		"Journey to work": clampf((4.5 - avg_commute) * 1.6, -9.0, 3.6),
 		"City rules": world.policies.points("rating"),
 		"City finances": -12.0 if world.funds < 0 else 2.0,
 	}
