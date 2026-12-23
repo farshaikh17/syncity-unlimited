@@ -92,6 +92,8 @@ var _grow_lots: Array[int] = []
 var _grew: bool = false
 var _lv_coarse: GridLayer
 var last_action_error: String = ""
+## The old heights of the corners the last road shaped, so that undo can put the land back.
+var last_land_change: Dictionary = {}
 
 
 func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path: String = Tuning.DEFAULT_PATH) -> void:

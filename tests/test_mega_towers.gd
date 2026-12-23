@@ -10,8 +10,8 @@ static func run(check: Callable) -> void:
 	w.milestones.enforce_unlocks = false
 	var bus: CommandBus = w.command_bus
 	bus.place_road(Vector2i(0, 40), Vector2i(127, 40), "road")
-	var a: Vector2i = Vector2i(20, 37)
-	var b: Vector2i = Vector2i(40, 37)
+	var a: Vector2i = Vector2i(20, 34)
+	var b: Vector2i = Vector2i(40, 34)
 	check.call(bus.place_service(a, "skyspire") and bus.place_service(b, "skyspire"), "Towers: two can stand in one city")
 	var homes: float = w.services.sum_bonus("limit_homes")
 	var industry: float = w.services.sum_bonus("limit_industry")
@@ -40,6 +40,6 @@ static func run(check: Callable) -> void:
 		bus.extend(a, ["sky_homes", "sky_market", "sky_offices", "sky_industry", "sky_garden"][i % 5])
 	check.call(Extensions.levels(Extensions.building_at(w, a)) <= Extensions.MAX_LEVELS, "Towers: no more than twelve levels")
 	for variant: int in [0, Extensions.stack_variant(Extensions.building_at(w, a)), FutureLandmarks.pack_levels([4, 5, 6, 7] as Array[int], 3)]:
-		check.call(LandmarkBuilder.get_mesh("skyspire", Vector2i(3, 3), 8.0, variant).get_surface_count() > 0, "Towers: the picture builds")
+		check.call(LandmarkBuilder.get_mesh("skyspire", Vector2i(6, 6), 8.0, variant).get_surface_count() > 0, "Towers: the picture builds")
 	bus.bulldoze(Rect2i(b, Vector2i.ONE))
 	check.call(w.transit.lines.is_empty(), "Towers: pulling a tower down takes its bridge")

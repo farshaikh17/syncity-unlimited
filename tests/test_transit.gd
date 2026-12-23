@@ -98,7 +98,10 @@ static func _test_other_modes(assert_fn: Callable) -> void:
 		for y: int in range(8, 13):
 			world.terrain.set_corner_height(x, y, -10.0)
 	assert_fn.call(world.command_bus.build_transit_line("ferry", [Vector2i(30, 6), Vector2i(30, 13)]), "A ferry crosses the water between two shores")
-	assert_fn.call(not world.command_bus.build_transit_line("train", [Vector2i(30, 3), Vector2i(30, 16)]), "A train cannot cross water")
+	var dry: Dictionary = world.transit.plan(world, "train", [Vector2i(60, 30), Vector2i(60, 43)], 2)
+	var wet: Dictionary = world.transit.plan(world, "train", [Vector2i(30, 3), Vector2i(30, 16)], 2)
+	assert_fn.call(bool(wet["ok"]) and int(wet["cost"]) > int(dry["cost"]), "A train crosses water on a rail bridge, which costs more")
+	assert_fn.call(bool(world.transit.plan(world, "metro", [Vector2i(30, 3), Vector2i(30, 16)], 2)["ok"]), "The metro runs under water")
 	assert_fn.call(not world.command_bus.build_transit_line("ferry", [Vector2i(30, 9), Vector2i(30, 13)]), "A ferry dock cannot be in the water")
 	var ferry: Dictionary = {}
 	for l_v: Variant in world.transit.lines.values():

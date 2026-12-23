@@ -375,6 +375,7 @@ static func load_showcase() -> SimWorld:
 		world.wide.weather.wetness = 0.0
 		var ticks_per_year: int = world.ticks_per_month * 12
 		world.tick_count += 4 * world.ticks_per_month - world.tick_count % ticks_per_year
+		world.month_count = world.tick_count / world.ticks_per_month
 	return world
 
 

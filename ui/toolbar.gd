@@ -131,6 +131,12 @@ const ITEMS: Dictionary = {
 		{"label": "Crown Tower", "service": "crown_tower", "text": "A famous skyscraper: thousands of office jobs."},
 		{"label": "Iron Spire", "service": "iron_spire", "text": "A lattice tower with viewing decks: visitors and a few jobs."},
 		{"label": "Marble Dome", "service": "marble_dome", "text": "A white domed hall: visitors, pride and shops nearby."},
+		{"label": "Great Arena", "service": "great_arena", "text": "A ring of stone arches: great crowds and busy shops."},
+		{"label": "Great Lighthouse", "service": "great_lighthouse", "text": "A tall stone beacon that sailors and visitors look for."},
+		{"label": "Hanging Gardens", "service": "hanging_gardens", "text": "Terraces of trees and falling water: lovely to live near."},
+		{"label": "Grand Pagoda", "service": "grand_pagoda", "text": "Tier upon tier of curved roofs in a quiet court."},
+		{"label": "Column Temple", "service": "column_temple", "text": "A marble hall of columns on a rise: visitors and learning."},
+		{"label": "Victory Arch", "service": "victory_arch", "text": "A great stone arch that crowns an avenue."},
 		{"label": "Mind Campus", "service": "mind_campus", "text": "Mega project: research and skilled work, built in stages."},
 		{"label": "Glass Gardens", "service": "glass_gardens", "text": "Mega project: health and visitors, built in stages."},
 		{"label": "Sun Pyramid", "service": "sun_pyramid", "text": "A wonder of the world: tourists, shops and hotels."},
@@ -187,6 +193,7 @@ var _info_name: Label
 var _cards: Dictionary = {} # Button -> item Dictionary
 var _open_category: String = "select"
 var _road_options: RoadOptions
+var _rail_options: RailOptions
 var _zone_options: ZoneOptions
 var _options_panel: PanelContainer
 var _syncing: bool = false
@@ -256,6 +263,7 @@ func open_category(id: String) -> void:
 	var zones: bool = id in ["homes", "shops", "industry"] and _tool_controller != null
 	_options_panel.visible = id == "roads" or zones
 	_road_options.visible = id == "roads"
+	_rail_options.visible = false
 	_zone_options.visible = zones
 	if zones:
 		_zone_options.setup(_tool_controller.sim_world)
@@ -355,6 +363,9 @@ func _build_ui() -> void:
 	_options_panel.add_child(_road_options)
 	_zone_options = ZoneOptions.new()
 	_options_panel.add_child(_zone_options)
+	_rail_options = RailOptions.new()
+	_rail_options.visible = false
+	_options_panel.add_child(_rail_options)
 	_options_panel.visible = false
 	root_box.add_child(_options_panel)
 
@@ -622,6 +633,10 @@ func _select_card(btn: Button) -> void:
 		state.transit_mode = str(item["transit"])
 		state.transit_stops.clear()
 		_set_mode(ToolState.Mode.TRANSIT)
+		_rail_options.visible = state.transit_mode == "train"
+		if _rail_options.visible:
+			_rail_options.setup(state)
+		_options_panel.visible = _rail_options.visible
 		return
 	if item.has("road"):
 		state.road_type = str(item["road"])

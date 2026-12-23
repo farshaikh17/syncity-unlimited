@@ -37,5 +37,35 @@
     "capacity": 5400,
     "bus_lane_keeps": 0.7,
     "width_ratio": 1.0
+  },
+  "boulevard": {
+    "id": 5,
+    "name": "Six-lane road",
+    "cost": 90,
+    "upkeep": 6,
+    "speed_kph": 70.0,
+    "capacity": 3600,
+    "bus_lane_keeps": 0.65,
+    "width_ratio": 0.95
+  },
+  "grand_boulevard": {
+    "id": 6,
+    "name": "Eight-lane road",
+    "cost": 130,
+    "upkeep": 9,
+    "speed_kph": 70.0,
+    "capacity": 4800,
+    "bus_lane_keeps": 0.65,
+    "width_ratio": 0.98
+  },
+  "expressway": {
+    "id": 7,
+    "name": "Expressway",
+    "cost": 180,
+    "upkeep": 12,
+    "speed_kph": 110.0,
+    "capacity": 7200,
+    "bus_lane_keeps": 0.7,
+    "width_ratio": 1.0
   }
 }

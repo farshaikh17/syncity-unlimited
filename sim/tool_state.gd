@@ -20,6 +20,7 @@ var bend_stage: int = 0 # three-click curve: 0 not started, 1 start chosen, 2 be
 var bend_via: Vector2i = Vector2i(-1, -1)
 var junction_control: String = "lights"
 var transit_mode: String = "bus"
+var rail_place: String = "middle" # where the next train line runs, see TransitSystem.RAIL_PLACES
 var transit_stops: Array[Vector2i] = []
 var zone_type: int = Zones.Type.RESIDENTIAL_LOW
 var service_id: String = ""
