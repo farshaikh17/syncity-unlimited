@@ -1,6 +1,6 @@
 # Syncity Unlimited: Plan V3
 
-Written 2026-12-22 from the owner's own answers. Updated 2026-12-23 with their second set of answers. **This is the current plan.** Where it disagrees with any other file in `docs/`, this file wins. From `BUILD-SPEC-V2.md`, sections 1 (how to work), 2 (art direction), 9 (technical rules) and 10 (definition of done) still apply, except its "stop after Phase 1" rule and the changes listed here.
+Written 2026-12-22 from the owner's own answers. Updated 2026-12-23 with their second and third sets of answers. **This is the current plan.** Where it disagrees with any other file in `docs/`, this file wins. From `BUILD-SPEC-V2.md`, sections 1 (how to work), 2 (art direction), 9 (technical rules) and 10 (definition of done) still apply, except its "stop after Phase 1" rule and the changes listed here.
 
 ## 1. The game the owner wants
 
@@ -13,12 +13,17 @@ A relaxed SimCity 4 style city builder for the owner's personal use, on their ow
 - **Neighbouring cities that affect each other and trade,** with coal, oil and other resources, as in SimCity 2013. The computer may run some neighbours, with an on/off switch. The owner also builds neighbours of their own.
 - **Coal and oil run out,** and a city can live off them. Running out has an on/off switch.
 - **Futuristic buildings, travel and transport** that make a city easier to run and can be expanded piece by piece. They can be locked or unlocked. Farms, mines and wells can be upgraded too.
-- **City themes,** for the whole city or for one district. This is what makes the game different. **European and American come first and must work properly. Indian comes second** (bazaars, temples and mosques, chawls, auto-rickshaws). Africa and other continents follow later.
+- **City themes,** for the whole city or for one district. This is what makes the game different. **European, American and Indian must all be in the first version and work properly.** Indian means bazaars, temples and mosques, chawls, auto-rickshaws. Africa and other continents follow later.
 - **Weather and disasters.**
 - **A cheat menu** with unlimited money, and resources, coal and oil included, placed at a chosen spot.
 - **A page of options before a new game starts:** city growth, computer neighbours, coal and oil running out, disasters, futuristic things locked or unlocked, cheats.
 - **Play, pause and speed.** Everything can be planned and built while the game is paused.
 - **No difficulty levels and no pressure.** Money and services matter, and a sensible city never collapses. A badly run city struggles, lives on loans, and struggles more. After too many loans the state or federal authority asks the mayor to resign and leave.
+- **Big cities:** far more than 50,000 people in one city.
+- **Homes people can afford.** When homes cost too much, people become homeless and struggle, and slums appear by themselves near the places they work, as in Tropico 4 and 5. The player gets several ways to solve it, above all good-looking affordable homes.
+- **A never-ending game.** A rich city always has something to spend on: loans to other cities, regional projects, mega projects such as a space elevator, and tourism wonders of its own. Piling up money is fine.
+- **Slim, modern menus with our own icons.** The owner said the present ones feel like a cheap phone game.
+- **Calm background music** to work to, with a choice of tracks. Free music or our own.
 - Following a person is a nice extra. This is a city game, not a life simulator.
 
 All of this belongs to the first full version. The stages below are only the build order. Nothing in the list may be moved to "later", except themes from other continents.
@@ -80,9 +85,10 @@ The processor and memory suit a deep simulation. The graphics chip is the weak p
 |---|---|---|
 | **City** | Sim City project | Zoning, growth, simulation, money, power and services, resources, cheats, new-game options, speed and pause, saves, disasters, weather, neighbours |
 | **Roads** | Sim City project | Roads, junctions, traffic, public and futuristic transport |
-| **Controls** | Sim City project | Camera, controls, sound, Windows app, and testing the whole game |
+| **Controls** | Sim City project | Camera, controls, sound and music, Windows app, and testing the whole game |
 | **Interface** | Sim City project | The new menus and windows, and the visual direction of the whole game |
-| **Graphics** | The Claude in the original Syncity project | How everything looks, speed on the laptop, building styles, futuristic buildings |
+| **Graphics** | Sim City project, since 2026-12-23 | How everything looks, speed on the laptop, building styles, futuristic buildings |
+| **Helper** | The Claude in the original Syncity project | Small, light tasks only, because it has less weekly limit |
 
 - **`docs/WORKING-TOGETHER.md` says how to claim a task, leave a question and merge.** Read it first.
 - Take only tasks of your own team. If your work must change another team's files, keep that change small and name it in the PR.
@@ -306,7 +312,7 @@ The Roads tasks below come from a hands-on review: `docs/reviews/2026-12-23-road
 
 **V3-103 Futuristic buildings** (Graphics): more of them, each making the city easier in some way, with sections to add.
 
-**V3-104 Indian style in depth** (Graphics, after 100 and 101): bazaars, temples and mosques, chawls, auto-rickshaws.
+**V3-104 Indian style in depth** (Graphics, needed for the first version): bazaars, temples and mosques, chawls, auto-rickshaws.
 
 **V3-106 Fog and night roads from far away** (Graphics, first): fog thins out as the camera goes up, and busy roads at night are not white strips. See `docs/reviews/2026-12-23-look-and-speed.md`.
 
@@ -319,12 +325,12 @@ The owner is not happy with how the graphics and the menus look, and wants a maj
 Rules for every Graphics task here:
 - Same place, same camera, before and after, at zoom steps 1, 3 and 5, by day and night. Look at the pictures, write down the three weakest things, fix them, look again.
 - Stay inside the laptop budget in section 2: at most 1,000 draw calls and 700,000 triangles on Medium. Better colours, textures and shapes first, more triangles last. Check with `tools/draw_budget.gd`.
-- Section 2 of `docs/BUILD-SPEC-V2.md` gives palette and light until V3-200 gives a newer direction. Do not wait for it.
+- `docs/LOOK.md` gives the direction. Where it says nothing, section 2 of `docs/BUILD-SPEC-V2.md` counts.
 - Made by us or CC0, listed in `assets/CREDITS.md`.
 
 What pictures of the 47,000-person city show today: rows of the same tower, red and white boxes with small repeated windows, large empty green areas inside blocks, buildings standing in grass with no path to the road, one flat green land colour, pinkish trees that look dead, and a grey-green picture from far away.
 
-**V3-108 Light, colour and sky** (Graphics): warm sun, clear shadows with some blue, rich but natural colours, no grey veil in clear weather. Noon, evening and night each look good. The exposure numbers in `BUILD-SPEC-V2.md` section 2 are checked by a test.
+**V3-108 Light, colour and sky** (Helper, already claimed): warm sun, clear shadows with some blue, rich but natural colours, no grey veil in clear weather. Noon, evening and night each look good. The exposure numbers in `BUILD-SPEC-V2.md` section 2 are checked by a test.
 
 **V3-109 Land, water and trees** (Graphics): several kinds of ground that change with height, slope and wetness, visible from every zoom step. Shores, river banks and water that moves and reflects the sky. Healthy trees of at least six kinds, in natural groups.
 
@@ -336,9 +342,9 @@ What pictures of the 47,000-person city show today: rows of the same tower, red 
 
 **V3-113 The city from far away** (Graphics): at zoom steps 4 to 6 homes, shops and industry can be told apart, the centre stands out, and buildings do not turn into noise. Includes the neighbours' land and skyline.
 
-**V3-114 Cars, people and traffic lights** (Graphics): more kinds of cars, trucks and buses in the right size, lights on at night, people who fit the street, and lamps on traffic lights that show the real colour. The Roads team decides how they move.
+**V3-114 Cars and people** (Graphics): more kinds of cars, trucks and buses in the right size, lights on at night, and people who fit the street. The Roads team decides how they move.
 
-**V3-115 Public buildings, plants, mines and their upgrades** (Graphics): each can be recognised at zoom step 3, and every upgrade is visible.
+**V3-115 Public buildings, plants and mines** (Graphics): each can be recognised at zoom step 3.
 
 **V3-116 Weather, seasons and damage can be seen** (Graphics): rain, snow, fog, storms, dry summers, broken roads and buildings, without hiding the city.
 
@@ -360,15 +366,52 @@ What pictures of the 47,000-person city show today: rows of the same tower, red 
 
 **V3-79 Why many buildings empty at once** (City): find the cause of the drops in years 21, 24 and 26, and fix it or explain it to the player.
 
-**V3-89 Roads and traffic in a big city** (Roads): a sensible city of 50,000 has jams that good roads and transit can solve, shown with before and after numbers. The slowest work step at 50,000 people is back where it was at `7139f20`.
+**V3-89 Roads and traffic in a big city** (Roads): a sensible city of 50,000 and of 100,000 (start) has jams that good roads and transit can solve, shown with before and after numbers. The slowest work step at 50,000 people is back where it was at `7139f20`.
 
 **V3-93 A long game by hand to 50,000 people** (Controls): played with real clicks, including jams, taxes, a loan, a disaster and two cities that trade.
 
-**V3-94 Sound and music** (Controls): city, traffic, nature and weather by what is on screen, building sounds, and enough variety in the music (six generated tracks exist), all made by us or CC0, each with its own volume.
+**V3-94 Calm background music with a choice of tracks** (Controls): calm music that suits working, in a few moods, with a small player to pick, skip or switch off tracks and its own volume. Our own or CC0, licence checked on its own page and listed in `assets/CREDITS.md`. City, traffic, nature and weather sounds follow what is on screen.
 
 **V3-95 Saves, crashes and the Windows app** (Controls): saves from older versions open, automatic saving works, and a crash loses little. The app starts on the owner's laptop.
 
 **V3-96 Fix what the owner's speed test shows** (Graphics): reach the targets in section 2 on the real laptop.
+
+### Stage 9: Big, alive and never-ending
+
+From the owner's third answers on 2026-12-23. All of it belongs to the first version. Numbers marked (start) are first guesses.
+
+**V3-210 Cities far above 50,000 people** (City, first)
+- Find out why growth stands still near 50,000 and remove the cause, or tell the player clearly what holds the city back.
+- Goal: 100,000 people (start) on the largest plot with a careful player, and more in a very dense city. The speed limits in the tests stay as they are for 50,000, and get their own measured limits for 100,000.
+
+**V3-211 Home prices and homeless people** (City)
+- Every home has a price that follows land value, demand and how many homes are free. People with low pay who can't afford one lose it and become homeless. The number is shown, with the reason and the places.
+- Homeless people work less, are ill more often and are unhappy, and the mayor's rating feels it. A sensible city has few.
+
+**V3-212 Slums appear by themselves** (City)
+- When enough homeless people work in an area, simple homes appear on free land near their work, without the player zoning them. They grow and shrink with the problem.
+- They bring fire, health and crime trouble, and workers for nearby jobs. Shown with respect: these are people's homes.
+- An on/off switch among the new-game options.
+
+**V3-213 Ways to solve it** (City), each with a clear price and effect:
+- affordable homes that look good, as a zone rule or a public building
+- shelters, and help with rent (a policy "Rent Help" exists)
+- improve a slum in place with water, power, paths and clinics, so it turns into a normal neighbourhood
+- homes outside the city, in a neighbouring city, with transport to work
+- clear a slum, which only moves the people unless they get homes
+- Done when: a test city with a slum gets rid of it in at least three of these ways, shown with before and after numbers.
+
+**V3-214 Lend and invest** (City): lend money to other cities in the region at interest, with a small risk that they pay late, and put money into regional projects that pay back.
+
+**V3-215 Regional and mega projects** (City): very expensive, built in stages over years, some shared by several cities. A space elevator first (start), then two or three more, original in name and design. Each changes how the city or the region works. Uses the present region project, and respects the futuristic lock.
+
+**V3-216 Tourism wonders** (City): only one of each in the whole region, bringing visitors, and with them traffic, hotels and jobs.
+
+**V3-217 A game that never ends** (City): no final goal and no forced end. New goals and projects keep coming, and a city of 100 years still runs well.
+
+**V3-123, V3-124 Models for the projects, wonders, slums and affordable homes** (Graphics): simple stand-ins come with the rules, the real models follow.
+
+**Small tasks for the Helper:** V3-118 lamps on traffic lights show the colour cars obey. V3-119 a broken road shows a hole. V3-120 better models for farm, mine and well upgrades. V3-121 help topics for everything new since #120. V3-122 benches, bins, signs and fences that fit each style.
 
 ---
 

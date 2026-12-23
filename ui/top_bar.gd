@@ -90,9 +90,15 @@ func _on_simple_refresh() -> void:
 
 
 func _on_action_failed(reason: String) -> void:
+	_show_line(reason, UiTheme.WARN)
+
+
+## A short line under the bar: amber when something can't be done, white when it is only news.
+func _show_line(reason: String, color: Color) -> void:
 	if _status_label == null or _status_panel == null:
 		return
 	_status_label.text = reason
+	_status_label.add_theme_color_override("font_color", color)
 	_status_panel.visible = true
 	_status_timer = 4.0
 
@@ -301,7 +307,7 @@ func set_weather(text: String, alarm: String) -> void:
 
 
 func show_status(text: String) -> void:
-	_on_action_failed(text)
+	_show_line(text, UiTheme.TEXT)
 
 
 func get_speed() -> int:

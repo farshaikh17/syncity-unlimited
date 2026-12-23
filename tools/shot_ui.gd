@@ -109,7 +109,7 @@ func _go() -> void:
 		if page == "newcity_end":
 			await process_frame
 			await process_frame
-			(menu._body.get_child(1) as ScrollContainer).scroll_vertical = 5000
+			(menu._body.get_node("MoreOptions") as Button).pressed.emit()
 	elif page == "options":
 		menu._is_start = false
 		menu._open("options")

@@ -72,6 +72,7 @@ func refresh() -> void:
 	_set_amount("City rules", -b.last_policy_cost)
 	_set_amount("Loan repayments", -b.last_loan_cost)
 	_set_amount("Deals with neighbours", b.last_deal_net)
+	_set_amount("Mines, factories and fuel", b.last_resource_net)
 	_set_amount("Buses, trams and trains", b.last_transit_income)
 	_set_amount("Specialities", b.last_special_income)
 	_set_amount("Result last month", b.last_net)
@@ -312,7 +313,7 @@ func _build_ui() -> void:
 
 
 func _build_money(page: VBoxContainer) -> void:
-	for row_name: String in ["Taxes", "Running costs of departments", "City staff", "City rules", "Loan repayments", "Deals with neighbours", "Buses, trams and trains", "Specialities", "Result last month"]:
+	for row_name: String in ["Taxes", "Running costs of departments", "City staff", "City rules", "Loan repayments", "Deals with neighbours", "Mines, factories and fuel", "Buses, trams and trains", "Specialities", "Result last month"]:
 		var row: HBoxContainer = HBoxContainer.new()
 		var lbl: Label = UiTheme.label(row_name, 15)
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL

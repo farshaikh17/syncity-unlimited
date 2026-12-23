@@ -50,7 +50,7 @@ func _refresh() -> void:
 	_redo_btn.disabled = not h.can_redo()
 	for btn: Button in [_undo_btn, _redo_btn] as Array[Button]:
 		(btn.get_child(0) as Control).modulate = Color(1, 1, 1, 0.35 if btn.disabled else 1.0)
-	_undo_btn.tooltip_text = "Take back the last road, zone or building and get its money back (Ctrl+Z). %d step%s kept" % [h.undo_count(), "" if h.undo_count() == 1 else "s"]
+	_undo_btn.tooltip_text = "Take back the last road, zone, building or lane change and get its money back (Ctrl+Z). %d step%s kept" % [h.undo_count(), "" if h.undo_count() == 1 else "s"]
 	_redo_btn.tooltip_text = "Build it again (Ctrl+Y)"
 
 

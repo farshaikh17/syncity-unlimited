@@ -87,6 +87,16 @@ static func get_theme() -> Theme:
 	_theme.set_stylebox("grabber_area", "HSlider", box(PICKED, 3, 0))
 	_theme.set_stylebox("grabber_area_highlight", "HSlider", box(PICKED.lightened(0.2), 3, 0))
 	_theme.set_color("font_color", "Label", TEXT)
+	for kind: String in ["HSeparator", "VSeparator"]:
+		var line: StyleBoxLine = StyleBoxLine.new()
+		line.color = HAIRLINE
+		line.vertical = kind == "VSeparator"
+		_theme.set_stylebox("separator", kind, line)
+	for bar: String in ["VScrollBar", "HScrollBar"]:
+		_theme.set_stylebox("scroll", bar, box(CLEAR, 3, 3))
+		_theme.set_stylebox("grabber", bar, box(Color(1, 1, 1, 0.22), 3, 3))
+		_theme.set_stylebox("grabber_highlight", bar, box(Color(1, 1, 1, 0.4), 3, 3))
+		_theme.set_stylebox("grabber_pressed", bar, box(Color(1, 1, 1, 0.5), 3, 3))
 	_theme.set_stylebox("panel", "TooltipPanel", box(PANEL, 5, 9))
 	return _theme
 

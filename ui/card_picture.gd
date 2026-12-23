@@ -8,7 +8,7 @@ const ASPHALT: Color = Color("4a5056")
 const PAVEMENT: Color = Color("c3c6c2")
 const LINE: Color = Color("f4f1e4")
 const YELLOW: Color = Color("ffc233")
-const SKY: Color = Color("bcd5da")
+const SKY: Color = Color("37444c")
 const SIGN_BLUE: Color = Color("2464a8")
 const SIGN_RED: Color = Color("c8352c")
 
