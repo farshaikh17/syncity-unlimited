@@ -27,17 +27,20 @@ void fragment() {
 
 	if (kind < 0.2) {
 		// Asphalt: grey and a little warm, worn paler where wheels run, dark in the gutters, with a few repaired patches.
-		float grit = (noise2(xz * 5.5) - 0.5) * 0.16 * fine;
-		float seam = smoothstep(0.70, 0.74, noise2(xz * 0.21 + 11.4));
-		base_c *= 1.0 + grit + (broad - 0.5) * 0.22 - seam * 0.13;
+		float grit = (noise2(xz * 5.5) - 0.5) * 0.23 * fine;
+		// Aged areas and darker resurfacing, persistent across chunk boundaries.
+		float repair_noise = noise2(xz * 0.21 + 11.4);
+		float seam = smoothstep(0.58, 0.66, repair_noise);
+		float repair_edge = (smoothstep(0.57, 0.60, repair_noise) - smoothstep(0.64, 0.69, repair_noise)) * fine;
+		base_c *= 1.0 + grit + (broad - 0.5) * 0.38 - seam * 0.24 - repair_edge * 0.11;
 		if (UV.y > 0.1) {
 			float x = abs(UV.x);
 			// Two lanes each way on wide roads, one on narrow ones. The oil line in the middle of a lane is dark, the wheel tracks are pale.
 			float lanes = UV.y > 3.0 ? 2.0 : 1.0;
 			float lane = fract(x / UV.y * lanes);
-			float tracks = smoothstep(0.26, 0.0, abs(abs(lane - 0.5) - 0.25));
-			float oil = smoothstep(0.14, 0.0, abs(lane - 0.5));
-			base_c *= 1.0 + tracks * 0.10 - oil * 0.10;
+			float tracks = 1.0 - smoothstep(0.0, 0.23, abs(abs(lane - 0.5) - 0.25));
+			float oil = 1.0 - smoothstep(0.0, 0.14, abs(lane - 0.5));
+			base_c *= 1.0 + tracks * 0.17 - oil * 0.16;
 			base_c *= 1.0 - 0.28 * smoothstep(UV.y - 0.55, UV.y - 0.05, x);
 		}
 		vec2 cell = floor(xz / 16.0);
@@ -47,10 +50,10 @@ void fragment() {
 		rough = mix(0.90, 0.70, max(seam * 0.4, manhole));
 	} else if (kind < 0.5) {
 		// Paving slabs, each a slightly different shade.
-		vec2 slab = xz / 0.8;
+		vec2 slab = xz / 1.2;
 		vec2 edge = abs(fract(slab) - 0.5);
-		float joint = smoothstep(0.46 - px, 0.48, max(edge.x, edge.y)) * fine;
-		base_c *= 1.0 + (hash21(floor(slab)) - 0.5) * 0.12 * fine - joint * 0.20 + (broad - 0.5) * 0.14;
+		float joint = smoothstep(0.47 - min(px / 1.2, 0.10), 0.49, max(edge.x, edge.y)) * fine;
+		base_c *= 1.0 + (hash21(floor(slab)) - 0.5) * 0.16 * fine - joint * 0.30 + (broad - 0.5) * 0.24;
 		rough = 0.86;
 	} else if (kind < 0.82) {
 		// Road paint, worn thin in places.
