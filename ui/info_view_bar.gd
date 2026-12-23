@@ -91,6 +91,7 @@ func _build_ui() -> void:
 
 	_toggle = UiTheme.button("Map views", toggle_list, "Colour the map by power, traffic, crime and more (V)")
 	_toggle.custom_minimum_size = Vector2(CityMap.MAP_SIZE.x, 26)
+	UiTheme.flat(_toggle, 8)
 	_toggle.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_toggle.toggle_mode = true
 	box.add_child(_toggle)

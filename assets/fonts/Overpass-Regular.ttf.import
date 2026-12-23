@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://b6565apxkg85x"
-path="res://.godot/imported/Overpass-Bold.ttf-88d53a53e9319188df3c2d5904f14b3c.fontdata"
+uid="uid://cjg8r34kbesjt"
+path="res://.godot/imported/Overpass-Regular.ttf-ef60960880ebfc3f4a95a9ac829bc68e.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/Overpass-Bold.ttf"
-dest_files=["res://.godot/imported/Overpass-Bold.ttf-88d53a53e9319188df3c2d5904f14b3c.fontdata"]
+source_file="res://assets/fonts/Overpass-Regular.ttf"
+dest_files=["res://.godot/imported/Overpass-Regular.ttf-ef60960880ebfc3f4a95a9ac829bc68e.fontdata"]
 
 [params]
 

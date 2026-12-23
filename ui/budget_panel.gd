@@ -282,7 +282,7 @@ func _build_ui() -> void:
 		_tab_buttons.append(btn)
 
 	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, clampf((get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0) - 280.0, 280.0, 560.0))
+	scroll.custom_minimum_size = Vector2(0, clampf((get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0) - 250.0, 280.0, 560.0))
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(scroll)
 	var pages: VBoxContainer = VBoxContainer.new()

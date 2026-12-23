@@ -139,35 +139,35 @@ func _build_ui() -> void:
 		return
 	var panel: PanelContainer = PanelContainer.new()
 	panel.theme = UiTheme.get_theme()
-	panel.add_theme_stylebox_override("panel", UiTheme.bar_box(false))
+	panel.add_theme_stylebox_override("panel", UiTheme.bar_box())
 	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	panel.offset_bottom = UiTheme.TOP_HEIGHT
 	add_child(panel)
 	var side_room: MarginContainer = MarginContainer.new()
-	side_room.add_theme_constant_override("margin_left", 8)
+	side_room.add_theme_constant_override("margin_left", 14)
 	side_room.add_theme_constant_override("margin_right", 6)
 	panel.add_child(side_room)
 	var hbox: HBoxContainer = HBoxContainer.new()
 	hbox.add_theme_constant_override("separation", 18)
 	side_room.add_child(hbox)
 
-	_build_sign(hbox)
-	_date_label = UiTheme.label("", 18)
-	_year_label = UiTheme.label("", 12, UiTheme.MUTED)
+	_build_name(hbox)
+	_date_label = UiTheme.label("", 16)
+	_year_label = UiTheme.label("", 11, UiTheme.MUTED)
 	_stack(hbox, _date_label, _year_label, 62)
 	_build_speeds(hbox)
-	_funds_label = UiTheme.label("", 18)
-	_net_label = UiTheme.label("", 12)
+	_funds_label = UiTheme.label("", 16)
+	_net_label = UiTheme.label("", 11)
 	_stack(hbox, _funds_label, _net_label, 118).tooltip_text = "Money you have, and how it changes every month"
-	_milestone_label = UiTheme.label("", 12, UiTheme.MUTED)
+	_milestone_label = UiTheme.label("", 11, UiTheme.MUTED)
 	_goal_bar = ProgressBar.new()
 	_goal_bar.max_value = 1.0
 	_goal_bar.step = 0.001
 	_goal_bar.show_percentage = false
-	_goal_bar.custom_minimum_size = Vector2(0, 7)
+	_goal_bar.custom_minimum_size = Vector2(0, 3)
 	_goal_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_goal_bar.add_theme_stylebox_override("background", UiTheme.box(UiTheme.WELL, 3, 0))
-	_goal_bar.add_theme_stylebox_override("fill", UiTheme.box(UiTheme.DEFAULT_GOOD, 3, 0))
+	_goal_bar.add_theme_stylebox_override("background", UiTheme.box(UiTheme.HAIRLINE, 1, 0))
+	_goal_bar.add_theme_stylebox_override("fill", UiTheme.box(UiTheme.TEXT, 1, 0))
 	var goal: VBoxContainer = _stack(hbox, _milestone_label, _goal_bar, 168)
 	goal.add_theme_constant_override("separation", 3)
 	goal.tooltip_text = "New buildings open as the city grows"
@@ -191,8 +191,8 @@ func _build_ui() -> void:
 		["menu", "Menu", func() -> void: menu_requested.emit(), "Save, load, settings (Esc)"],
 	] as Array[Array]:
 		var b: Button = UiTheme.icon_button(str(entry[0]), str(entry[1]), entry[2] as Callable, str(entry[3]), true)
-		b.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PANEL, 5, 0))
-		b.custom_minimum_size = Vector2(54, 44)
+		UiTheme.flat(b)
+		b.custom_minimum_size = Vector2(52, 38)
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		buttons.add_child(b)
 
@@ -234,7 +234,7 @@ func _banner(parent: Control, content: Label) -> PanelContainer:
 
 func _build_demand(parent: Control) -> void:
 	var box: HBoxContainer = HBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
+	box.add_theme_constant_override("separation", 8)
 	box.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	box.tooltip_text = "What the city wants: homes, shops and industry. Above the line means build more, below means too much. Click for details (N)"
 	box.gui_input.connect(func(ev: InputEvent) -> void:
@@ -254,42 +254,25 @@ func _make_demand_bar(parent: Control, icon_id: String, tint: Color) -> DemandBa
 	parent.add_child(col)
 	var bar: DemandBar = DemandBar.new()
 	bar.tint = tint
-	bar.custom_minimum_size = Vector2(22, 32)
+	bar.custom_minimum_size = Vector2(12, 24)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(bar)
-	col.add_child(ToolIcon.create(icon_id, 14.0, tint))
+	col.add_child(ToolIcon.create(icon_id, 13.0, tint))
 	return bar
 
 
-## The town sign: the name of the city and how many people live there.
-func _build_sign(parent: Control) -> void:
-	var plate: PanelContainer = PanelContainer.new()
-	plate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	plate.tooltip_text = "Your city, and how many people live here"
-	var back: StyleBoxFlat = UiTheme.box(UiTheme.SIGN, 6, 0)
-	back.set_content_margin_all(2.0)
-	plate.add_theme_stylebox_override("panel", back)
-	parent.add_child(plate)
-	var line: PanelContainer = PanelContainer.new()
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var white: StyleBoxFlat = UiTheme.outline(Color.WHITE, 4)
-	white.set_border_width_all(1)
-	white.content_margin_left = 12.0
-	white.content_margin_right = 12.0
-	white.content_margin_top = 3.0
-	white.content_margin_bottom = 1.0
-	line.add_theme_stylebox_override("panel", white)
-	plate.add_child(line)
-	_city_label = UiTheme.label("", 17)
+## The name of the city and how many people live there.
+func _build_name(parent: Control) -> void:
+	_city_label = UiTheme.label("", 16)
 	_city_label.clip_text = true
 	_city_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_pop_label = UiTheme.label("", 12)
-	_stack(line, _city_label, _pop_label, 128)
+	_pop_label = UiTheme.label("", 11, UiTheme.MUTED)
+	_stack(parent, _city_label, _pop_label, 138).tooltip_text = "Your city, and how many people live here"
 
 
 func _build_speeds(parent: Control) -> void:
 	var speeds: HBoxContainer = HBoxContainer.new()
-	speeds.add_theme_constant_override("separation", 3)
+	speeds.add_theme_constant_override("separation", 1)
 	speeds.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	parent.add_child(speeds)
 	var words: Array[String] = ["||", "1x", "2x", "4x"]
@@ -297,7 +280,8 @@ func _build_speeds(parent: Control) -> void:
 		var spd: int = i
 		var btn: Button = UiTheme.icon_button("pause" if i == 0 else "play%d" % i, words[i], func() -> void: select_speed(spd), "Pause (Space)" if i == 0 else "Speed %s ( , and . )" % words[i])
 		btn.toggle_mode = true
-		btn.custom_minimum_size = Vector2(36, 34)
+		UiTheme.flat(btn)
+		btn.custom_minimum_size = Vector2(30, 28)
 		speeds.add_child(btn)
 		_speed_buttons.append(btn)
 	_paint_speeds()
@@ -366,7 +350,7 @@ class DemandBar extends Control:
 
 	func _draw() -> void:
 		var mid: float = size.y * 0.5
-		draw_rect(Rect2(Vector2.ZERO, size), UiTheme.WELL)
+		draw_rect(Rect2(Vector2.ZERO, size), UiTheme.HAIRLINE)
 		var h: float = mid * clampf(absf(_value), 0.0, 1.0)
 		draw_rect(Rect2(0, mid - h if _value >= 0.0 else mid, size.x, h), tint if _value >= 0.0 else tint.darkened(0.45))
 		draw_line(Vector2(-2, mid), Vector2(size.x + 2.0, mid), UiTheme.MUTED, 1.0)

@@ -3,13 +3,13 @@ extends CanvasLayer
 ## The small map of the whole city at the bottom left. The white frame is what the camera sees. Click or drag to go there.
 
 const SIDE: float = 8.0
-const FRAME: float = 4.0
-const MAP_SIZE: Vector2 = Vector2(154, 140)
+const FRAME: float = 3.0
+const MAP_SIZE: Vector2 = Vector2(144, 130)
 ## The "Map views" button sits between the frame and the map.
 const HEAD: float = 30.0
-const ROAD: Color = Color("33383c")
-const LAND: Color = Color("7c9a55")
-const WATER: Color = Color("3e7fa6")
+const ROAD: Color = Color("1d2226")
+const LAND: Color = Color("66755a")
+const WATER: Color = Color("2c5873")
 const PUBLIC: Color = Color("e9eef0")
 ## At most this many times a second the white frame is worked out again.
 const VIEW_SECONDS: float = 0.1
