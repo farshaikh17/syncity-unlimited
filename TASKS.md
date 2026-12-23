@@ -72,7 +72,7 @@ From the thread "Make Syncity feel like a finished game". Pictures: the project'
 | V3-145 | Locked build cards cut their text, and the news ticker is squeezed under the dock | GPT | todo | With V3-137 |
 | V3-146 | Neighbour towns look like towns, not dark boxes | GPT | todo | `game/map_view.gd`. After V3-131 |
 | V3-147 | Industry yard containers look like toy blocks, worst at night | GPT | todo | With V3-136 |
-| V3-148 | Clicking a zoned tile can say "zone too small" when the zone is fine | Controls | todo | A bug |
+| V3-148 | Clicking a zoned tile can say "zone too small" when the zone is fine | City | in-review | #238. A bug |
 | V3-149 | A proper celebration card for milestones | GPT | todo | With V3-139 and V3-405 |
 
 ### Camera and licences (the owner, 2026-12-23)
