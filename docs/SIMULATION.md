@@ -122,3 +122,6 @@ Utilities with `"weather": "sun"` or `"wind"` in `data/utilities.json` make 0.6 
 
 ## Computer towns, on or off
 `RegionMap.set_computer_towns(false)` turns every town into empty land (its people are kept in `town_pop` and come back later). A side with no city of the player's own then counts as not connected (`wide.empty_sides`), so there are no deals, shoppers or commuters that way. A road over the map edge (`roads_out`) still reaches the wider world, which buys goods and sends newcomers and tourists. The switch belongs to the region, so it holds for all cities in it.
+
+## Upgrades for farms, mines and wells
+They use the same extensions as other public buildings (`data/extensions.json`). `capacity` is what is dug up a month, `reach` widens the land it is taken from, and `saving` (Deep Drill) takes less out of the ground for the same amount.
