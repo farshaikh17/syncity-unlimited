@@ -65,7 +65,7 @@ Dijkstra from each service building over the road graph, max distance = radius. 
 
 ## 11. Budget
 Monthly. Tax income per building = residents_or_jobs * tier_rate * tax %, with tier_rate 8 / 17 / 30 for wealth tiers 1 to 3 (`economy.tier_rates`). Road upkeep per tile: street 1, road 2, avenue 4. Bankruptcy at -$100,000 for 12 months = game over warning (owner can turn off).
-- City staff: `economy.staff_per_person` a month for every person over `economy.staff_from_people`, so money stays useful in a large city.
+- City staff: `economy.staff_per_person` a month for every person over `economy.staff_from_people`, so money stays useful in a large city. Above `economy.big_city_from_people` every person costs `economy.big_city_staff_per_person` more, so a city of 50,000 keeps roughly 10% of its taxes instead of 25%.
 
 ## 12. Growth pass (monthly)
 A new zone drawn beside a road gets its own streets when its land is deeper than the plots along that road reach: one street for every two rows of plots, with a cross street every 16 tiles. They cost the normal street price, and Shift leaves them out.
@@ -98,3 +98,11 @@ Each is a `data/services.json` entry; its effects are keys summed over the built
 Crown Tower: 2,400 jobs. Sun Pyramid: 160 tourist points, shop and hotel wish +0.10, room for 1,200 more shops. One of each per city.
 Undo gives back the goods a build took from the stock as well as the money. Models: `game/buildinggen/wonder_landmarks.gd` (about 1,000 and 1,500 triangles). Picture tool: `tools/shot_wonders.gd`.
 Also: Iron Spire (lattice tower, 45 tourist points, 150 jobs, 2x2) and Marble Dome (white domed hall, 60 tourist points, room for homes and shops, 4x4).
+
+### Resource towns (V3-43, `TOWN=coal|oil|trade tools/playtest.gd`, 20 years)
+Played with the same careful mayor as the ordinary town, from an empty 256x256 map, with a rich map for coal or oil. After 20 years: ordinary 52,000 people and $3.1M, coal 51,500 and $3.8M, oil 44,000 and $4.1M, trade 51,000 and $2.3M.
+- Coal: 8 mines made 480 coal a month and earned about $2,900 net, a small part of the city's $25,000 to $45,000 a month. The mines dug out their ground between years 15 and 19, then the income stopped (the game says so).
+- Oil: 8 wells, about $5,000 a month at best, plus gas for the gas plant. Same pattern.
+- Trade: the trade track reached level 3 and paid $14,000 a month by year 20, more than any mine. This town had the weakest money for 10 years, because the mayor kept zoning homes while the wish for shops sat above 1,000.
+- Bug found: how much a city could sell a month (`ship_limit`) was 150 plus 250 per road out, and every kind shared it. 17 coal mines made 1,020 a month and 2,470 piled up unsold. Now 200 plus 500 per road out; 23 mines sell everything and earn $7,900 a month.
+- Not changed: prices and the size of deposits. A mine pays for itself in about a year, so a coal town grows by building more mines; one mine on a $3,000 site is worth about $270 a month.

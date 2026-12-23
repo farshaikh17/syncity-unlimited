@@ -18,6 +18,7 @@ var _panel: PanelContainer
 var _title: Label
 var _list: VBoxContainer
 var _open_id: int = -1
+var _due: bool = false # a new month: ask the advisors again as soon as a frame has room
 var _column: VBoxContainer
 var _scroll: ScrollContainer
 
@@ -25,11 +26,17 @@ var _scroll: ScrollContainer
 func setup(p_world: SimWorld) -> void:
 	_world = p_world
 	_build_ui()
-	_world.month_passed.connect(func(_m: int, _t: int) -> void: refresh())
+	_world.month_passed.connect(func(_m: int, _t: int) -> void: _due = true)
 	refresh()
 
 
+func _process(_delta: float) -> void:
+	if _due and FrameShare.claim():
+		refresh()
+
+
 func refresh() -> void:
+	_due = false
 	if _world == null:
 		return
 	advice = Advisors.advise(_world)

@@ -393,6 +393,50 @@ func contribute(plot_id: int, amount: int) -> int:
 	return put
 
 
+## What the plots next door tell this city, the same for the game and for the long test: trade, supply, markets, air, visitors,
+## workers and the road, power and water crossings.
+func apply_to_world(world: SimWorld) -> void:
+	var plot_id: int = world.wide.plot_id
+	for nb: Dictionary in neighbours_of(plot_id):
+		if world.neighbours.city_names.has(str(nb["side"])) and not str(nb["name"]).is_empty():
+			world.neighbours.city_names[str(nb["side"])] = str(nb["name"])
+	world.wide.region_bonus = trade_partners(plot_id)
+	world.wide.neighbour_supply = supply_by_side(plot_id)
+	world.wide.market_capacity = market_capacity(plot_id)
+	world.wide.air_drift = air_drift(plot_id)
+	var visit: Dictionary = visit_numbers(plot_id)
+	world.wide.visitor_pool = int(visit["people"])
+	world.wide.goods_demand = int(visit["goods"])
+	world.wide.regional_airport = project_done()
+	var market: Dictionary = worker_market(plot_id)
+	world.wide.neighbour_openings = int(market["openings"])
+	world.wide.neighbour_seekers = int(market["seekers"])
+	apply_ports(world, plot_id)
+	world.wide.region_demand = resource_demand(plot_id)
+	if world.wide.resources.richness.is_empty() and not world.wide.resources.has_layers():
+		world.wide.resources.richness = plot_richness(plot_id)
+
+
+## What the plots next door can learn about a city: people, jobs, spare power and water, goods, air.
+static func stats_of(world: SimWorld) -> Dictionary:
+	var jobs: int = 0
+	for v: Variant in world.demand_model.jobs_by_kind.values():
+		jobs += int(v)
+	return {
+		"people": world.demand_model.pop_total, "jobs": jobs,
+		"power_spare": maxi(0, world.neighbours.real_spare(world, "power_plant")),
+		"water_spare": maxi(0, world.neighbours.real_spare(world, "water_source")),
+		"goods": roundi(float(jobs) * 0.1),
+		"air": world.civics.avg_air,
+	}
+
+
+## Writes a city into the region: its crossings, its numbers, its skyline.
+func record_world(world: SimWorld, save_path: String) -> void:
+	set_ports(world.wide.plot_id, collect_ports(world, world.wide.plot_id))
+	record_city(world.wide.plot_id, world.city_name, world.demand_model.pop_total, RegionMap.skyline_from_world(world), save_path, RegionMap.stats_of(world))
+
+
 ## Other towns grow a little each month, with their own random numbers.
 func step_month() -> void:
 	month += 1

@@ -76,7 +76,7 @@ func get_icon_count() -> int:
 
 
 func _process(_delta: float) -> void:
-	if _dirty:
+	if _dirty and FrameShare.claim():
 		rebuild()
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	if cam != null and sim_world != null:

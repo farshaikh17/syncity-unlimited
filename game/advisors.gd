@@ -52,47 +52,69 @@ static func _scan(w: SimWorld) -> Dictionary:
 	var crime: PackedFloat32Array = w.crime_layer.raw_floats()
 	var air: PackedFloat32Array = w.pollution_air_layer.raw_floats()
 	var width: int = w.width
+	# Plain variables, because writing into the dictionary for each of thousands of buildings takes most of the time.
+	var total: int = 0
+	var homes: int = 0
+	var commuters: int = 0
+	var commute_sum: float = 0.0
+	var commute_worst: float = 0.0
+	var commute_tile: Vector2i = NO_PLACE
+	var crime_peak: float = 0.0
+	var crime_tile: Vector2i = NO_PLACE
+	var air_peak: float = 0.0
+	var air_tile: Vector2i = NO_PLACE
+	var dirty_homes: int = 0
 	for b_v: Variant in w.buildings.values():
 		var b: Dictionary = b_v as Dictionary
-		var o: Vector2i = b["origin"] as Vector2i
+		var o: Vector2i = b["origin"]
 		var i: int = o.y * width + o.x
-		var is_home: bool = int(b.get("zone_cat", 0)) == Zones.Category.RESIDENTIAL
-		if bool(b.get("abandoned", false)):
-			s["abandoned"] = int(s["abandoned"]) + 1
-			if (s["abandoned_tile"] as Vector2i) == NO_PLACE:
-				s["abandoned_tile"] = o
+		var is_home: bool = b.get("zone_cat", 0) == Zones.Category.RESIDENTIAL
+		if b.get("abandoned", false):
+			_count(s, "abandoned", "abandoned_tile", o)
 		else:
-			s["total"] = int(s["total"]) + 1
+			total += 1
 			if police[i] < COVERED:
 				_count(s, "police_out", "police_tile", o)
 			if fire[i] < COVERED:
 				_count(s, "fire_out", "fire_tile", o)
 			if is_home:
-				s["homes"] = int(s["homes"]) + 1
+				homes += 1
 				if health[i] < COVERED:
 					_count(s, "health_out", "health_tile", o)
 				if school[i] < COVERED:
 					_count(s, "school_out", "school_tile", o)
-				var m: float = float(b.get("last_commute_minutes", 0.0))
+				var m: float = b.get("last_commute_minutes", 0.0)
 				# Homes without any reachable job have an endless journey; they are counted under jobs, not here.
 				if m > 0.0 and m != INF:
-					s["commuters"] = int(s["commuters"]) + 1
-					s["commute_sum"] = float(s["commute_sum"]) + m
-					if m > float(s["commute_worst"]):
-						s["commute_worst"] = m
-						s["commute_tile"] = o
-		if not bool(b.get("has_power", true)):
+					commuters += 1
+					commute_sum += m
+					if m > commute_worst:
+						commute_worst = m
+						commute_tile = o
+		if not b.get("has_power", true):
 			_count(s, "no_power", "no_power_tile", o)
-		if int(b.get("density", 1)) >= 2 and not bool(b.get("has_water", true)):
+		if not b.get("has_water", true) and int(b.get("density", 1)) >= 2:
 			_count(s, "no_water", "no_water_tile", o)
-		if crime[i] > float(s["crime_peak"]):
-			s["crime_peak"] = crime[i]
-			s["crime_tile"] = o
-		if air[i] > float(s["air_peak"]):
-			s["air_peak"] = air[i]
-			s["air_tile"] = o
-		if is_home and air[i] > 30.0:
-			s["dirty_homes"] = int(s["dirty_homes"]) + 1
+		if crime[i] > crime_peak:
+			crime_peak = crime[i]
+			crime_tile = o
+		var dirt: float = air[i]
+		if dirt > air_peak:
+			air_peak = dirt
+			air_tile = o
+		if is_home and dirt > 30.0:
+			dirty_homes += 1
+	s["total"] = total
+	s["homes"] = homes
+	s["commuters"] = commuters
+	s["commute_sum"] = commute_sum
+	s["commute_worst"] = commute_worst
+	s["commute_tile"] = commute_tile
+	s["crime_peak"] = crime_peak
+	s["crime_tile"] = crime_tile
+	s["air_peak"] = air_peak
+	s["air_tile"] = air_tile
+	s["dirty_homes"] = dirty_homes
 	s["burning"] = w.fires.burning.size()
 	return s
 
