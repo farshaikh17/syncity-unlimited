@@ -57,3 +57,57 @@ jobs:
           name: screenshots
           path: captures/ci/
           if-no-files-found: error
+
+  # GPT's GitHub connection reads repository text files but not the zip above (issue #314). So small copies are also
+  # put on the "screenshots" branch: JPG files, and the same JPGs as base64 text. Never on main. Only the latest set
+  # per pull request is kept, and the branch has a single commit so it does not grow. This job runs no project code.
+  publish:
+    name: Put small pictures on the screenshots branch
+    needs: pictures
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: screenshots-publish
+    env:
+      DIR: ${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || 'latest' }}
+      SOURCE: ${{ github.event.pull_request.head.sha || github.sha }}
+      TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: screenshots
+          path: shots
+
+      - name: Make small copies and a contact sheet
+        run: |
+          command -v montage >/dev/null || { sudo apt-get update -q; sudo apt-get install -y -q imagemagick; }
+          git init -q -b screenshots out
+          cd out
+          git fetch -q --depth 1 "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" screenshots && git checkout -q FETCH_HEAD -- . || true
+          rm -rf "$DIR"
+          mkdir -p "$DIR/text"
+          for f in ../shots/*.png; do
+            n=$(basename "$f" .png)
+            convert "$f" -strip -resize 1280x -quality 80 "$DIR/$n.jpg"
+            convert "$f" -strip -resize 640x -quality 70 /tmp/small.jpg
+            base64 -w 0 /tmp/small.jpg > "$DIR/text/$n.jpg.b64"
+          done
+          montage -label '%t' -pointsize 18 "$DIR"/*.jpg -tile 2x -geometry 640x360+6+6 -quality 75 /tmp/sheet.jpg
+          cp /tmp/sheet.jpg "$DIR/contact-sheet.jpg"
+          convert /tmp/sheet.jpg -resize 800x -quality 65 /tmp/sheet-small.jpg
+          base64 -w 0 /tmp/sheet-small.jpg > "$DIR/text/contact-sheet.jpg.b64"
+          printf 'Pictures of commit %s\n' "$SOURCE" > "$DIR/README.txt"
+          printf 'Game pictures for review, written by the Screenshots check. Never merge this branch.\n' > README.md
+
+      - name: Save them
+        run: |
+          cd out
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          old=$(git ls-remote "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" refs/heads/screenshots | cut -f1)
+          git checkout -q --orphan next
+          git add -A
+          git commit -qm "Latest pictures ($DIR)"
+          git push -q --force-with-lease="screenshots:${old}" "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" next:screenshots
