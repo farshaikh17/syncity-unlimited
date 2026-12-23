@@ -29,6 +29,8 @@ var rubble: Dictionary = {} # Vector2i -> days left
 var flood_level: float = 0.0
 var flood_tiles: PackedInt32Array = PackedInt32Array()
 var relief_received: int = 0
+var repairs: RepairCrews = RepairCrews.new()
+var _broken_roads: Array[Vector2i] = []
 var _roll_state: int = 1
 
 
@@ -80,7 +82,7 @@ func schedule(world: SimWorld, kind: String, tile: Vector2i = Vector2i(-1, -1)) 
 	var target: Vector2i = tile if world.terrain.in_tile_bounds(tile.x, tile.y) else _city_spot(world)
 	var days: int = int(WARNING_DAYS[kind])
 	var ev: Dictionary = {"kind": kind, "phase": "warning" if days > 0 else "active", "warn_days": days, "age": 0, "target": target,
-		"lost": 0, "damaged": 0, "cost": 0, "pos": Vector2(target), "dir": Vector2.RIGHT, "left": 0, "magnitude": 0.0}
+		"lost": 0, "damaged": 0, "cost": 0, "roads": 0, "public": 0, "pos": Vector2(target), "dir": Vector2.RIGHT, "left": 0, "magnitude": 0.0}
 	match kind:
 		"tornado":
 			var ang: float = _roll() * TAU
@@ -125,6 +127,7 @@ func _city_spot(world: SimWorld) -> Vector2i:
 
 func step_day(world: SimWorld) -> void:
 	_age_rubble()
+	repairs.step_day(world)
 	if events.is_empty():
 		return
 	var ev: Dictionary = events[0]
@@ -165,14 +168,19 @@ func _begin(world: SimWorld, ev: Dictionary) -> void:
 func _finish(world: SimWorld, ev: Dictionary) -> void:
 	var report: Dictionary = {
 		"kind": str(ev["kind"]), "name": str(KIND_NAMES[ev["kind"]]), "month": world.month_count,
-		"lost": int(ev["lost"]), "damaged": int(ev["damaged"]), "cost": int(ev["cost"]), "relief": 0,
+		"lost": int(ev["lost"]), "damaged": int(ev["damaged"]), "cost": 0, "relief": 0,
+		"roads": int(ev.get("roads", 0)), "public": int(ev.get("public", 0)), "repairs": repairs.total_cost(),
 	}
-	# Relief money: the country helps rebuild, more when the city lost a lot.
-	var relief: int = roundi(float(ev["cost"]) * 0.35)
-	if relief > 0:
-		world.funds += relief
-		relief_received += relief
-		report["relief"] = relief
+	# The city clears the ruins and shelters people. The country pays a part, and whatever the city can't pay, so a disaster is
+	# never a gift and never the end of a healthy city.
+	var cfg: Dictionary = _cfg(world)
+	var bill: int = roundi(float(ev["cost"]) * float(cfg.get("cleanup_share", 0.1)))
+	bill = mini(bill, roundi(float(maxi(2000, world.budget.last_tax_income)) * float(cfg.get("cleanup_max_months", 3.0))))
+	var relief: int = mini(bill, maxi(roundi(float(bill) * float(cfg.get("relief_share", 0.4))), bill - maxi(0, world.funds)))
+	world.funds -= bill - relief
+	relief_received += relief
+	report["cost"] = bill
+	report["relief"] = relief
 	history.append(report)
 	if history.size() > 24:
 		history.pop_front()
@@ -209,6 +217,36 @@ func _wreck(world: SimWorld, ev: Dictionary, bid: int, destroy: bool) -> void:
 		world.services.dirty = true
 		ev["damaged"] = int(ev["damaged"]) + 1
 		ev["cost"] = int(ev["cost"]) + value / 3
+
+
+func _cfg(world: SimWorld) -> Dictionary:
+	return world.tuning.get("disasters", {}) as Dictionary
+
+
+## Breaks what the city itself owns on this tile. `chance` is for plants and public buildings, `road_chance` for a road.
+func _hit_public(world: SimWorld, ev: Dictionary, tile: Vector2i, chance: float, road_chance: float) -> void:
+	if not world.terrain.in_tile_bounds(tile.x, tile.y):
+		return
+	var i: int = tile.y * world.width + tile.x
+	if road_chance > 0.0 and world.road_graph.has_road(tile):
+		if _roll() < road_chance and repairs.break_road(world, tile, 6 + _pick(12)):
+			ev["roads"] = int(ev.get("roads", 0)) + 1
+			_broken_roads.append(tile)
+			rubble[tile] = RUBBLE_DAYS
+		return
+	if world.utilities.tile_to_utility[i] < 0 and world.services.tile_to_service[i] < 0:
+		return
+	if _roll() < chance and repairs.break_building(world, tile, 12 + _pick(18), float(_cfg(world).get("repair_share", 0.4))):
+		ev["public"] = int(ev.get("public", 0)) + 1
+		rubble[tile] = RUBBLE_DAYS
+		world.services.dirty = true
+		world.utilities.dirty = true
+
+
+func _tell_roads(world: SimWorld) -> void:
+	if not _broken_roads.is_empty():
+		RepairCrews.roads_changed(world, _broken_roads.duplicate())
+		_broken_roads.clear()
 
 
 ## Power and water are shared out again over the next days. Ruined lots still carry both, so nothing has to be searched again.
@@ -287,6 +325,13 @@ func _quake(world: SimWorld, ev: Dictionary) -> void:
 			if alive.is_empty():
 				break
 			world.fires.ignite(world, int(alive[_pick(alive.size())]))
+	for group: Dictionary in [world.utilities.utility_buildings, world.services.service_buildings] as Array[Dictionary]:
+		for b_v: Variant in group.values():
+			_hit_public(world, ev, (b_v as Dictionary)["origin"] as Vector2i, chance_damage * 0.5, 0.0)
+	var cracks: float = maxf(0.0, mag - 5.0) * float(_cfg(world).get("quake_road_share", 0.004))
+	for t_v: Variant in world.road_graph.road_tiles.keys():
+		_hit_public(world, ev, t_v as Vector2i, 0.0, cracks)
+	_tell_roads(world)
 	_refresh(world)
 
 
@@ -321,6 +366,13 @@ func _meteor(world: SimWorld, ev: Dictionary) -> void:
 				TerrainTools.put_corner(world, corner, world.terrain.get_corner_height(corner.x, corner.y) - depth, changed)
 	if not changed.is_empty():
 		TerrainTools.commit_change(world, changed)
+	# The ground under a road stays level, so the crew can lay it again.
+	for dy: int in range(-radius, radius + 1):
+		for dx: int in range(-radius, radius + 1):
+			if Vector2(dx, dy).length() <= float(radius) * 0.7:
+				_hit_public(world, ev, c + Vector2i(dx, dy), 1.0, 1.0)
+	_tell_roads(world)
+	_refresh(world)
 	_clear_trees(world, Rect2i(c - Vector2i(radius + 1, radius + 1), Vector2i(radius * 2 + 3, radius * 2 + 3)))
 
 
@@ -342,8 +394,12 @@ func _step_tornado(world: SimWorld, ev: Dictionary) -> void:
 					_wreck(world, ev, bid, true)
 				elif _roll() < 0.55 * (1.0 - resp * 0.3):
 					_wreck(world, ev, bid, false)
+		for dy: int in range(-1, 2):
+			for dx: int in range(-1, 2):
+				_hit_public(world, ev, p + Vector2i(dx, dy), 0.35, 0.08)
 		_clear_trees(world, area)
 		_refresh(world)
+	_tell_roads(world)
 	if int(ev["left"]) <= 0 or not world.terrain.in_tile_bounds(roundi((ev["pos"] as Vector2).x), roundi((ev["pos"] as Vector2).y)):
 		_finish(world, ev)
 
@@ -379,6 +435,7 @@ func _start_flood(world: SimWorld, ev: Dictionary) -> void:
 				var bid: int = world.tile_to_building[y * world.width + x]
 				if bid >= 0 and world.buildings.has(bid):
 					_wreck(world, ev, bid, false)
+				_hit_public(world, ev, Vector2i(x, y), 1.0, 0.0)
 
 
 func _step_flood(world: SimWorld, ev: Dictionary) -> void:
@@ -396,7 +453,7 @@ func to_dict() -> Dictionary:
 	return {
 		"enabled": enabled, "frequency": frequency, "events": events.duplicate(true), "history": history.duplicate(true),
 		"rubble": rubble.duplicate(), "flood_level": flood_level, "flood": flood_tiles.to_byte_array(),
-		"relief": relief_received, "roll": _roll_state,
+		"relief": relief_received, "roll": _roll_state, "repairs": repairs.jobs.duplicate(true),
 	}
 
 
@@ -413,4 +470,7 @@ func from_dict(d: Dictionary) -> void:
 	var fb: Variant = d.get("flood", PackedByteArray())
 	flood_tiles = (fb as PackedByteArray).to_int32_array() if fb is PackedByteArray else PackedInt32Array()
 	relief_received = int(d.get("relief", 0))
+	repairs.jobs.clear()
+	for j_v: Variant in (d.get("repairs", []) as Array):
+		repairs.jobs.append((j_v as Dictionary).duplicate())
 	_roll_state = int(d.get("roll", _roll_state))

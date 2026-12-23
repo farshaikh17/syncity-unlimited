@@ -106,7 +106,7 @@ func _inspect_public_building(tile: Vector2i) -> bool:
 	route_changed.emit([])
 	var building: Dictionary = Extensions.building_at(_sim_world, tile)
 	_body_label.text = _public_text(def, building)
-	_problem_label.text = ""
+	_problem_label.text = "Damaged by a disaster. A crew is repairing it." if building.has("broken") else ""
 	_extensions.show_for(_sim_world, tile)
 	return true
 

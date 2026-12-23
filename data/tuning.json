@@ -102,6 +102,13 @@
       80.0
     ]
   },
+  "disasters": {
+    "cleanup_share": 0.1,
+    "cleanup_max_months": 3.0,
+    "relief_share": 0.4,
+    "repair_share": 0.4,
+    "quake_road_share": 0.004
+  },
   "moving_out": {
     "tax_ok_until": 10.0,
     "per_tax_point": 0.035,

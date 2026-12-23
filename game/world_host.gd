@@ -91,7 +91,7 @@ func bind(p_world: SimWorld) -> void:
 	d.disaster_started.connect(func(kind: String, _tile: Vector2i) -> void:
 		notices.show_notice(str(DisasterSystem.KIND_NAMES[kind]) + "!", "Emergency crews are out. Fire stations and hospitals near the area reduce the damage.", UiTheme.BAD))
 	d.disaster_ended.connect(func(_kind: String, report: Dictionary) -> void:
-		notices.show_notice("%s is over" % str(report["name"]), "%d buildings lost, %d damaged. Relief money received: %s. The city rebuilds by itself." % [int(report["lost"]), int(report["damaged"]), UiTheme.money(int(report["relief"]))], UiTheme.WARN))
+		notices.show_notice("%s is over" % str(report["name"]), disaster_text(report), UiTheme.WARN))
 	world.wide.weather.season_changed.connect(func(season: int) -> void:
 		notices.show_notice(WeatherSystem.SEASON_NAMES[season] + " has begun", "The weather and the trees change with the seasons.", UiTheme.ACCENT.lightened(0.3)))
 	world.wide.achievements.achievement_unlocked.connect(func(_id: String, aname: String) -> void:
@@ -113,6 +113,16 @@ func bind(p_world: SimWorld) -> void:
 		if region != null:
 			region.step_month()
 			world.wide.regional_airport = region.project_done())
+
+
+## What a disaster did and what it costs, for the notice when it is over.
+static func disaster_text(report: Dictionary) -> String:
+	var text: String = "%d buildings lost, %d damaged." % [int(report["lost"]), int(report["damaged"])]
+	if int(report.get("roads", 0)) + int(report.get("public", 0)) > 0:
+		text += " %d road pieces and %d plants or public buildings are broken. Crews repair them within weeks for %s." % [int(report.get("roads", 0)), int(report.get("public", 0)), UiTheme.money(int(report.get("repairs", 0)))]
+	if int(report.get("cost", 0)) > 0:
+		text += " Clearing up costs %s, and the country pays %s of it." % [UiTheme.money(int(report["cost"])), UiTheme.money(int(report["relief"]))]
+	return text
 
 
 func _on_tool_changed(active: bool) -> void:
