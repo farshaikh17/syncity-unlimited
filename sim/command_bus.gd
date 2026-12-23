@@ -10,6 +10,8 @@ signal command_about_to_run(command: Dictionary)
 
 ## Called before each command, so the city can finish the day it is in the middle of.
 var before_dispatch: Callable
+## While planning: takes a command before it reaches the city. null from it lets the command through.
+var interceptor: Callable
 
 var _handlers: Dictionary = {}
 var _history: Array[Dictionary] = []
@@ -23,6 +25,10 @@ func dispatch(command_type: CommandType, payload: Dictionary = {}) -> bool:
 	if not _handlers.has(command_type):
 		push_warning("CommandBus: no handler registered for command type %d" % command_type)
 		return false
+	if interceptor.is_valid():
+		var taken: Variant = interceptor.call(command_type, payload)
+		if taken != null:
+			return bool(taken)
 	var cmd: Dictionary = {
 		"type": command_type,
 		"payload": payload.duplicate(true),
