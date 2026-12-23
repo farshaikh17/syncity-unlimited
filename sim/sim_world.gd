@@ -603,6 +603,7 @@ func _handle_set_policy(payload: Dictionary) -> bool:
 		return _fail_action("%s opens at %d people" % [str(def.get("name", "")), int(def["population"])])
 	if not policies.set_active(id, on):
 		return false
+	road_graph.set_lights_mult(policies.factor("junction_capacity"))
 	utilities.dirty = true
 	_update_demand_mods()
 	demand_model.recompute(buildings, tuning)

@@ -383,6 +383,7 @@ func _clear_jobs(world: SimWorld) -> void:
 	# Rules can lower the share of trips made by car, or widen the roads.
 	_car_share = minf(1.0, world.policies.factor("traffic"))
 	world.road_graph.capacity_mult = clampf(world.policies.factor("traffic_capacity"), 0.5, 1.5)
+	world.road_graph.set_lights_mult(world.policies.factor("junction_capacity"))
 	_transit_on = world.transit.has_lines()
 	_st_max_min = float((world.tuning.get("traffic", {}) as Dictionary).get("max_commute_minutes", 60.0))
 

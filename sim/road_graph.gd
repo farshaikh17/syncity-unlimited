@@ -43,6 +43,8 @@ var _cached_upkeep: int = 0
 var _upkeep_dirty: bool = true
 var _next_node_id: int = 0
 var extras: RoadExtras = RoadExtras.new()
+## How many more cars traffic lights pass when the city times them together (the "junction_capacity" city rule).
+var lights_mult: float = 1.0
 ## Rules that widen or narrow the roads scale every road's capacity.
 var capacity_mult: float = 1.0
 ## Cars through each junction so far in the current traffic step (half of the traffic on its roads), set by the traffic system.
@@ -822,8 +824,18 @@ func _junction_numbers(node: Vector2i) -> Vector2:
 	var biggest: float = 0.0
 	for eid_v: Variant in adj:
 		biggest = maxf(biggest, float(get_road_def(str(edges[int(eid_v)]["road_type"])).get("capacity", 400.0)))
-	var ctrl: Dictionary = CONTROLS[junction_control(node)] as Dictionary
-	return Vector2(float(ctrl["base"]), biggest * float(ctrl["cap"]) * (float(extras.lane_fit.get(node, 1.0)) if extras.lanes.has(node) else 1.0))
+	var control: String = junction_control(node)
+	var ctrl: Dictionary = CONTROLS[control] as Dictionary
+	return Vector2(float(ctrl["base"]), biggest * float(ctrl["cap"]) * (lights_mult if control == "lights" else 1.0) * (float(extras.lane_fit.get(node, 1.0)) if extras.lanes.has(node) else 1.0))
+
+
+## Times the lights together, or not. Only junctions with lights pass more cars.
+func set_lights_mult(value: float) -> void:
+	if is_equal_approx(value, lights_mult):
+		return
+	lights_mult = value
+	for edge: Dictionary in edges:
+		_set_junction(edge)
 
 
 ## Works out again which turns the player's lanes forbid.
