@@ -8,6 +8,7 @@ var total_workers: int = 0
 var unemployed_workers: int = 0
 var dirty: bool = true
 var _slice_active: bool = false
+var is_next: bool = false # traffic had to wait for the services, so it goes first next time
 var _slice_keys: Array[int] = []
 var _st_homes: Array[int] = [] # homes with people, only while a month's traffic is being prepared
 var _prep_stage: int = 0 # 0 when nothing is being prepared; always 0 between days
@@ -29,6 +30,7 @@ var truck_trips: float = 0.0 # truck trips a day over the whole city, for the tr
 var _st_total_workers: int = 0
 var _st_unemp_workers: int = 0
 var _st_bld_updates: Array[Dictionary] = []
+var _timed: bool = false # the journeys to work of this month have been timed
 var _slice_shares: Array[int] = [] # which share of its street each unit of work is, beside _slice_keys
 var _st_trips: Array[Dictionary] = [] # commutes placed so far, timed again once every car is on the road
 var _st_max_min: float = 60.0
@@ -37,9 +39,10 @@ const MAX_DELIVERY_ROUTES: int = 8
 const MIN_ERRAND_ROUTES: int = 3
 const MAX_ERRAND_ROUTES: int = 16
 const HOMES_PER_ERRAND_ROUTE: int = 25 # more homes, more routes, so one street never carries the shopping of the whole city
-const MAX_ROUTES_PER_DAY: int = 2
+const MAX_ROUTES_PER_DAY: int = 8
 ## The workers of one street set off in up to this many shares. Each share sees the cars already on the roads, so when the
 ## shortest way fills up the next share takes another.
+const DAYS_TO_WORK_OUT: int = 5 # a new road should show in the traffic within weeks, not months
 const MAX_SHARES: int = 5
 const WORKERS_PER_SHARE: int = 40
 var _car_share: float = 1.0
@@ -54,10 +57,19 @@ func begin_step_if_dirty(world: SimWorld) -> bool:
 	if _slice_active or not dirty:
 		return false
 	dirty = false
+	is_next = false
 	_clear_jobs(world)
 	_find_jobs(world, 0, world.buildings.size() / 2)
 	_prep_stage = 1
 	return true
+
+
+## A city saved half way through a month's traffic by an older version lacks what the rest of the work needs: start that month again.
+func after_load() -> void:
+	if _slice_active and _slice_shares.size() != _slice_keys.size():
+		_slice_active = false
+		_prep_stage = 0
+		dirty = true
 
 
 func is_preparing() -> bool:
@@ -89,6 +101,13 @@ func step_chunk(world: SimWorld, parts: int = 1, part: int = 0) -> bool:
 	if not _slice_active:
 		return false
 	_world = world # a loaded city comes back without it
+	# Adding it all up takes two parts of its own, so no single one is long.
+	if _slice_idx >= _units():
+		if not _timed:
+			_time_commutes(world)
+			return false
+		_finish_step_state(world)
+		return true
 	var end_i: int = mini(_slice_idx + ceili(float(_slice_per_tick) / float(parts)), _units())
 	var routed: int = 0
 	var max_routes: int = MAX_ROUTES_PER_DAY / parts + (1 if part < MAX_ROUTES_PER_DAY % parts else 0)
@@ -100,9 +119,6 @@ func step_chunk(world: SimWorld, parts: int = 1, part: int = 0) -> bool:
 			routed += 1
 		_process_unit(_slice_idx, world.road_graph)
 		_slice_idx += 1
-	if _slice_idx >= _units():
-		_finish_step_state(world)
-		return true
 	return false
 
 
@@ -196,6 +212,7 @@ func _clear_jobs(world: SimWorld) -> void:
 	_st_edge_groups.clear()
 	_st_bld_updates.clear()
 	_st_trips.clear()
+	_timed = false
 	_slice_keys.clear()
 	_slice_shares.clear()
 	_slice_idx = 0
@@ -333,7 +350,7 @@ func _prepare_commuters(world: SimWorld) -> void:
 			if share < _shares_of(_st_edge_groups[key] as Array):
 				_slice_keys.append(key)
 				_slice_shares.append(share)
-	_slice_per_tick = maxi(4, ceili(float(_units()) / 12.0))
+	_slice_per_tick = maxi(8, ceili(float(_units()) / float(DAYS_TO_WORK_OUT)))
 
 
 func _shares_of(group: Array) -> int:
@@ -528,6 +545,7 @@ func _road_minutes(eids: Array, volumes: Dictionary, rg: RoadGraph) -> float:
 
 ## The first cars out saw empty roads. Now that everyone is driving, each home gets the journey its workers really have.
 func _time_commutes(world: SimWorld) -> void:
+	_timed = true
 	var rg: RoadGraph = world.road_graph
 	var minutes: Dictionary = {} # road -> minutes with all the traffic on it
 	var found: Dictionary = {} # home -> workers with a job
@@ -560,7 +578,8 @@ func _time_commutes(world: SimWorld) -> void:
 
 func _finish_step_state(world: SimWorld) -> void:
 	_slice_active = false
-	_time_commutes(world)
+	if not _timed:
+		_time_commutes(world)
 	_slice_keys.clear()
 	_slice_shares.clear()
 	_st_edge_groups.clear()

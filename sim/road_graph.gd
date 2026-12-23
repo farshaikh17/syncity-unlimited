@@ -1092,7 +1092,7 @@ func find_shortest_path(start_tile: Vector2i, end_tile: Vector2i, edge_volumes: 
 	var dist: Dictionary = {}
 	var prev_tile: Dictionary = {}
 	var prev_edge: Dictionary = {}
-	var open: Array[Vector2i] = []
+	var open: MinHeap = MinHeap.new()
 
 	var start_anchors: Array[Dictionary] = _tile_anchors(s_road, edge_volumes, true)
 	for anc: Dictionary in start_anchors:
@@ -1102,7 +1102,7 @@ func find_shortest_path(start_tile: Vector2i, end_tile: Vector2i, edge_volumes: 
 			dist[n_pos] = cost_m
 			prev_tile[n_pos] = s_road
 			prev_edge[n_pos] = int(anc["edge_id"])
-			open.append(n_pos)
+			open.push(cost_m, n_pos)
 
 	# Once every place nearer than the best way in has been looked at, no shorter route can turn up and the search stops.
 	var end_anchors: Array[Dictionary] = _tile_anchors(e_road, edge_volumes, false)
@@ -1112,15 +1112,10 @@ func find_shortest_path(start_tile: Vector2i, end_tile: Vector2i, edge_volumes: 
 	var good_enough: float = INF
 
 	while not open.is_empty():
-		var best_idx: int = 0
-		var best_d: float = float(dist[open[0]])
-		for i: int in range(1, open.size()):
-			var d: float = float(dist[open[i]])
-			if d < best_d:
-				best_d = d
-				best_idx = i
-		var u: Vector2i = open[best_idx]
-		open.remove_at(best_idx)
+		var best_d: float = open.peek_key()
+		var u: Vector2i = open.pop() as Vector2i
+		if best_d > float(dist[u]):
+			continue # a shorter way to this place was found since
 		if best_d > good_enough:
 			break
 		if end_minutes.has(u):
@@ -1135,13 +1130,11 @@ func find_shortest_path(start_tile: Vector2i, end_tile: Vector2i, edge_volumes: 
 			var v: Vector2i = edge["to"] as Vector2i if (edge["from"] as Vector2i) == u else (edge["from"] as Vector2i)
 			var w: float = _edge_minutes(edge, float(edge_volumes.get(eid, 0.0)))
 			var nd: float = best_d + w
-			var is_new: bool = not dist.has(v)
-			if is_new or nd < float(dist[v]):
+			if not dist.has(v) or nd < float(dist[v]):
 				dist[v] = nd
 				prev_tile[v] = u
 				prev_edge[v] = eid
-				if is_new: # otherwise it is already waiting in the list
-					open.append(v)
+				open.push(nd, v)
 
 	# Handle same-edge direct route without crossing a node.
 	if _tile_to_edge.has(s_road) and _tile_to_edge.has(e_road) and int(_tile_to_edge[s_road]) == int(_tile_to_edge[e_road]) \

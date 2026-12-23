@@ -218,7 +218,7 @@ func begin_recompute_if_dirty(world: SimWorld) -> bool:
 		_slice_sids.append(int(sid_v))
 	_slice_sids.sort()
 	_slice_idx = 0
-	_slice_per_tick = maxi(4, ceili(float(_slice_sids.size()) / 24.0))
+	_slice_per_tick = maxi(4, ceili(float(_slice_sids.size()) / 12.0))
 	_slice_active = true
 	if _slice_sids.is_empty():
 		_finish_staged_recompute(world)

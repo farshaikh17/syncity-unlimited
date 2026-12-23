@@ -185,7 +185,16 @@ func advance_part() -> bool:
 		tick_count += 1
 	var day_in_month: int = ((tick_count - 1) % ticks_per_month) + 1
 	if time_slice_monthly and ticks_per_month >= 20:
-		if _step_monthly_sliced(day_in_month, _day_part):
+		var in_parts: bool = _step_monthly_sliced(day_in_month, _day_part)
+		# The later days of a month belong to land, crime and growth. Traffic and services that aren't done yet go on beside them,
+		# more slowly, so a new road or school shows within weeks.
+		if in_parts and ticks_per_month - day_in_month <= 20:
+			if traffic.is_stepping():
+				if traffic.step_chunk(self, DAY_PARTS * 3, _day_part):
+					traffic_updated.emit()
+			elif services.is_recomputing():
+				services.step_recompute(self, DAY_PARTS * 3)
+		if in_parts:
 			_day_part += 1
 			if _day_part < DAY_PARTS:
 				return false
@@ -401,10 +410,13 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 					traffic_updated.emit()
 				return true
 			if services.is_recomputing():
+				traffic.is_next = traffic.dirty
 				services.step_recompute(self, DAY_PARTS)
 				return true
-			if (day_in_month == 1 or tick_count % ticks_per_week == 0) and traffic.begin_step_if_dirty(self):
+			# In a growing city both nearly always have something to do, so they take turns.
+			if (traffic.is_next or not services.dirty or day_in_month == 1 or tick_count % ticks_per_week == 0) and traffic.begin_step_if_dirty(self):
 				return true
+			traffic.is_next = traffic.dirty
 			services.begin_recompute_if_dirty(self)
 	return false
 

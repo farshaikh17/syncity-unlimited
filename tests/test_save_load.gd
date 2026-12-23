@@ -31,6 +31,7 @@ static func run(assert_fn: Callable) -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	_test_every_day_of_the_month(assert_fn)
 	_test_headers_and_old_saves(assert_fn)
+	_test_old_half_done_traffic(assert_fn)
 
 
 ## Saving part-way through a month must not change what happens next (the monthly work is spread over many days).
@@ -82,3 +83,19 @@ static func _test_headers_and_old_saves(assert_fn: Callable) -> void:
 	file.close()
 	assert_fn.call(SaveLoad.load_from_file(broken) == null and SaveLoad.read_header(broken).is_empty(), "A damaged save is refused instead of crashing")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(broken))
+
+
+## Older versions saved a half-finished month of traffic without the shares each street sets off in.
+static func _test_old_half_done_traffic(assert_fn: Callable) -> void:
+	var world: SimWorld = TestTraffic._two_roads(400, true)
+	world.traffic.dirty = true
+	for d: int in range(30):
+		world.tick(1)
+		if world.traffic.is_stepping():
+			break
+	assert_fn.call(world.traffic.is_stepping(), "The city is saved in the middle of its traffic")
+	var data: Dictionary = SaveLoad.save_to_dict(world)
+	((data["runtime"] as Dictionary)["traffic"] as Dictionary).erase("_slice_shares")
+	var loaded: SimWorld = SaveLoad.load_from_dict(data)
+	loaded.tick(30)
+	assert_fn.call(TestTraffic._journey(loaded) < INF and not loaded.traffic.edge_volumes.is_empty(), "A month after loading it, people have a journey to work again")
