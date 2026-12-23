@@ -38,7 +38,7 @@ The game's words are set in **Overpass** (Regular and SemiBold), in `assets/font
 
 ## Map data
 
-`assets/maps/mumbai.bin` (the Mumbai map) is made by `tools/maps/make_mumbai.py` from the Copernicus DEM GLO-30. It is free to use, also in a game that is sold, under the [Copernicus WorldDEM-30 licence](https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N19_00_E072_00_DEM/INFO/eula_F.pdf), with these notices (the game shows them when the Mumbai map is picked):
+`assets/maps/mumbai.bin` (the Mumbai map) is made by `tools/maps/make_mumbai.py` from the Copernicus DEM GLO-30. It is free to use, also in a game that is sold, under the [Copernicus WorldDEM-30 licence](https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N19_00_E072_00_DEM/INFO/eula_F.pdf), with these notices (the game shows them when the Mumbai map is picked and on its Credits page):
 
 > produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
 

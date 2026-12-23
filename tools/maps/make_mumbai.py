@@ -48,7 +48,7 @@ def main(folder):
         ground[ty] = np.percentile(d, 35, axis=(0, 2))
     # A creek narrower than a tile must not break up: rivers count as water from a quarter of a tile.
     wet = (water >= 0.5) | (rivers >= 0.22)
-    metres = np.clip(ground / HEIGHT_SCALE, 0.8, 110.0)
+    metres = np.clip(ground / HEIGHT_SCALE, 1.9, 110.0)   # lower land would be drawn as beach
 
     def pad(a, mode="edge"):
         return np.pad(a, 1, mode=mode)

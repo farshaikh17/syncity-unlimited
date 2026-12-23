@@ -53,8 +53,9 @@ func height(gx: int, gy: int) -> float:
 		return 2.0
 	if gx >= 0 and gy >= 0 and gx <= size.x and gy <= size.y:
 		return _inner[gy * (size.x + 1) + gx] * 0.01
-	var x: float = clampf(float(gx + _pad.x) / _step, 0.0, _outer_size.x - 1.001)
-	var y: float = clampf(float(gy + _pad.y) / _step, 0.0, _outer_size.y - 1.001)
+	# Past the data the country is mirrored, so it never smears into stripes.
+	var x: float = pingpong(float(gx + _pad.x) / _step, _outer_size.x - 1.001)
+	var y: float = pingpong(float(gy + _pad.y) / _step, _outer_size.y - 1.001)
 	var i: int = int(y) * _outer_size.x + int(x)
 	var fx: float = x - floorf(x)
 	return lerpf(lerpf(_outer[i], _outer[i + 1], fx), lerpf(_outer[i + _outer_size.x], _outer[i + _outer_size.x + 1], fx), y - floorf(y)) * 0.01

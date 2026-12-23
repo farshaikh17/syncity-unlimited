@@ -434,12 +434,23 @@ func _add_far_hills(st: SurfaceTool, ring: PackedVector3Array, middle: Vector3) 
 		var outer: PackedVector3Array = PackedVector3Array()
 		for a: Vector3 in ring:
 			var p: Vector3 = a + (a - middle).normalized() * reach
-			p.y = float(_region_land.call("height", _region_origin.x + roundi(p.x / terrain.tile_size), _region_origin.y + roundi(p.z / terrain.tile_size)))
+			var g: Vector2i = _region_origin + Vector2i(roundi(p.x / terrain.tile_size), roundi(p.z / terrain.tile_size))
+			p.y = _far_height(g, reach >= 900.0)
 			outer.append(p)
 		for i: int in range(ring.size()):
 			var j: int = (i + 1) % ring.size()
 			_add_skirt_quad(st, inner[i], outer[i], outer[j], inner[j], _height_color(inner[i].y), _height_color(outer[i].y), _height_color(outer[j].y), _height_color(inner[j].y))
 		inner = outer
+
+
+## Height for the coarse far rings. Out there a river or a pond would smear into a long stripe, so only wide water stays.
+func _far_height(g: Vector2i, broad_only: bool) -> float:
+	var h: float = float(_region_land.call("height", g.x, g.y))
+	if broad_only and h < terrain.sea_level:
+		for side: Vector2i in [Vector2i(16, 0), Vector2i(-16, 0), Vector2i(0, 16), Vector2i(0, -16)]:
+			if float(_region_land.call("height", g.x + side.x, g.y + side.y)) >= terrain.sea_level:
+				return terrain.sea_level + 1.9
+	return h
 
 
 func _add_edge_wall(st: SurfaceTool, a: Vector2i, b: Vector2i) -> void:
