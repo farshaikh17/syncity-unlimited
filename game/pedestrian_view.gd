@@ -10,8 +10,8 @@ const MAX_PEOPLE: int = 3000
 ## One figure on a side of a tile for this many walkers a day.
 const WALKERS_PER_FIGURE: float = 14.0
 const CLOTHES: Array[Color] = [
-	Color(0.62, 0.20, 0.18), Color(0.18, 0.32, 0.52), Color(0.78, 0.74, 0.66), Color(0.26, 0.42, 0.30),
-	Color(0.20, 0.20, 0.23), Color(0.74, 0.56, 0.22), Color(0.48, 0.30, 0.46), Color(0.42, 0.52, 0.60),
+	Color(0.51, 0.29, 0.25), Color(0.26, 0.36, 0.48), Color(0.75, 0.70, 0.61), Color(0.34, 0.42, 0.31),
+	Color(0.25, 0.26, 0.28), Color(0.60, 0.49, 0.29), Color(0.44, 0.34, 0.42), Color(0.48, 0.53, 0.57),
 ]
 
 var sim_world: SimWorld
