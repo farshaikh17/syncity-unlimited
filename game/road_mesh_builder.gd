@@ -7,6 +7,11 @@ var _chunk_nodes: Dictionary = {}
 var _road_material: ShaderMaterial
 var _furniture: RoadFurniture
 var _broken: Dictionary = {}
+## What the middle of a reshaped road looks like.
+const MIDDLE_COLORS: Dictionary = {
+	"park": Color(0.36, 0.56, 0.27, 1.0), "trees": Color(0.30, 0.46, 0.24, 1.0), "cycle": Color(0.20, 0.52, 0.46, 1.0),
+	"pavement": Color(0.74, 0.72, 0.68, 1.0), "parking": Color(0.19, 0.20, 0.22, 0.0),
+}
 ## Gravel bed of a railway down the middle of a road.
 const BALLAST: Color = Color(0.36, 0.33, 0.30, 1.0)
 const ASPHALT: Dictionary = {
@@ -231,6 +236,9 @@ func _emit_road_tile(st: SurfaceTool, t: Vector2i, ts: float) -> void:
 	if deg == 2 and bend_pivot.x > -1.0e8:
 		if highway:
 			_emit_arc(st, t, bend_pivot, cx, cz, ts * 0.5 - 0.35, ts * 0.5 + 0.35, 0.62, is_bridge, CONCRETE)
+		elif sim_world.road_graph.extras.middle.has(t):
+			var bend_half: float = 1.3 if RoadGraph.is_avenue(r_type) else 0.8
+			_emit_arc(st, t, bend_pivot, cx, cz, ts * 0.5 - bend_half, ts * 0.5 + bend_half, 0.30, is_bridge, MIDDLE_COLORS[sim_world.road_graph.extras.middle[t]])
 		elif sim_world.road_graph.extras.rail.has(t):
 			_emit_arc(st, t, bend_pivot, cx, cz, ts * 0.5 - 1.3, ts * 0.5 + 1.3, 0.30, is_bridge, BALLAST)
 		elif RoadGraph.is_avenue(r_type):
@@ -254,7 +262,12 @@ func _emit_road_tile(st: SurfaceTool, t: Vector2i, ts: float) -> void:
 		var across: Vector2 = Vector2(along.y, along.x)
 		if not is_bridge and posmod(t.x + t.y, 4) == 0:
 			_emit_storm_drain(st, t, Vector2(cx, cz), along, across, half_road)
-		if r_type == "road":
+		if sim_world.road_graph.extras.middle.has(t):
+			_emit_middle(st, t, Vector2(cx, cz), along, across, 1.3 if RoadGraph.is_avenue(r_type) else 0.8, is_bridge)
+			if RoadGraph.is_avenue(r_type):
+				for s_i: float in _lane_lines(r_type, half_road):
+					_add_strip(st, t, Vector2(cx, cz) + across * s_i, along, 1.0, 0.07, mark_off, is_bridge, PAINT)
+		elif r_type == "road":
 			for s_i: float in [-2.0, 2.0]:
 				_add_strip(st, t, Vector2(cx, cz) + along * s_i, along, 1.0, 0.08, mark_off, is_bridge, PAINT)
 		elif RoadGraph.is_avenue(r_type):
@@ -584,6 +597,22 @@ func _emit_curvy_tile(st: SurfaceTool, t: Vector2i, ts: float, piece: Dictionary
 			var kerb: PackedVector2Array = PackedVector2Array([at[s] + side[s] * half_road * s2, at[s + 1] + side[s + 1] * half_road * s2])
 			var rim: PackedVector2Array = PackedVector2Array([at[s] + side[s] * ts * 0.5 * s2, at[s + 1] + side[s + 1] * ts * 0.5 * s2])
 			_emit_edge(st, t, Vector2.ZERO, kerb, rim, r_type, false)
+
+
+## The middle strip of a reshaped road, with the marks that say what it is.
+func _emit_middle(st: SurfaceTool, t: Vector2i, c: Vector2, along: Vector2, across: Vector2, half: float, is_bridge: bool) -> void:
+	var use: String = str(sim_world.road_graph.extras.middle[t])
+	var ts: float = sim_world.terrain.tile_size
+	_add_strip(st, t, c, along, ts * 0.5, half, 0.30, is_bridge, MIDDLE_COLORS[use])
+	match use:
+		"park":
+			_add_strip(st, t, c, along, ts * 0.5, 0.22, 0.33, is_bridge, Color(0.72, 0.64, 0.48, 1.0))
+		"cycle":
+			for s_i: float in [-2.0, 2.0]:
+				_add_strip(st, t, c + along * s_i, along, 0.8, 0.05, 0.33, is_bridge, PAINT)
+		"parking":
+			for s_i: float in [-3.0, -1.0, 1.0, 3.0]:
+				_add_strip(st, t, c + along * s_i, across, half, 0.06, 0.33, is_bridge, PAINT)
 
 
 ## Where the dashed lines between lanes going the same way lie, beside the middle of a road with a planted middle.

@@ -235,6 +235,10 @@ func _commit_drag() -> void:
 		tool_state.cancel_drag()
 		built.emit(sim_world.command_bus.toggle_bus_lane(start, tool_state.hovered_tile))
 		return
+	if tool_state.mode == ToolState.Mode.RESHAPE:
+		tool_state.cancel_drag()
+		built.emit(sim_world.command_bus.reshape_road(start, tool_state.hovered_tile, tool_state.middle_use))
+		return
 	var tiles: Array[Vector2i] = tool_state.end_drag(bounds)
 	if tiles.is_empty():
 		return
@@ -341,6 +345,11 @@ func _preview_tiles(bounds: Rect2i) -> Array[Vector2i]:
 		return _transit_preview_tiles()
 	if tool_state.mode == ToolState.Mode.BUS_LANE and bounds.has_point(tool_state.hovered_tile):
 		return _bus_lane_tiles()
+	if tool_state.mode == ToolState.Mode.RESHAPE and bounds.has_point(tool_state.hovered_tile):
+		var reshaped: Array[Vector2i] = (RoadReshape.plan(sim_world.road_graph, _bus_lane_start(), tool_state.hovered_tile, tool_state.middle_use)["tiles"] as Array[Vector2i]).duplicate()
+		if reshaped.is_empty():
+			reshaped.append(tool_state.hovered_tile)
+		return reshaped
 	if tool_state.mode == ToolState.Mode.INTERCHANGE and bounds.has_point(tool_state.hovered_tile):
 		var plan: Dictionary = RoadBuilder.plan_for(tool_state.interchange_kind, tool_state.hovered_tile, tool_state.interchange_rotation)
 		var shown: Array[Vector2i] = []
@@ -385,6 +394,23 @@ func _describe_bus_lane() -> String:
 	return "Bus lane here  ·  the cars' lanes will be %d%% full" % roundi(fullest * 100.0)
 
 
+func _describe_reshape() -> String:
+	var rg: RoadGraph = sim_world.road_graph
+	var use: String = tool_state.middle_use
+	var plan: Dictionary = RoadReshape.plan(rg, _bus_lane_start(), tool_state.hovered_tile, use)
+	_preview_ok = str(plan["problem"]).is_empty()
+	if not _preview_ok:
+		return str(plan["problem"])
+	if use == "open":
+		return "Gives the middle back to the cars"
+	var fullest: float = 0.0
+	for eid: int in plan["edges"] as Array[int]:
+		var edge: Dictionary = rg.edges[eid]
+		var kept: float = RoadReshape.room_kept(str(edge["road_type"]), int(edge["flow"]) != 0, use)
+		fullest = maxf(fullest, float(sim_world.traffic.edge_volumes.get(eid, 0.0)) / maxf(1.0, float(edge["capacity"]) * kept * rg.capacity_mult))
+	return "%s  ·  %s  ·  the cars' lanes will be %d%% full" % [(RoadReshape.USES[use] as Dictionary)["label"], UiTheme.money(int(plan["cost"])), roundi(fullest * 100.0)]
+
+
 func _building_def() -> Dictionary:
 	var id: String = tool_state.service_id
 	return sim_world.utilities.get_def(id) if sim_world.utilities.has_def(id) else sim_world.services.get_def(id)
@@ -420,6 +446,8 @@ func _describe_preview(tiles: Array[Vector2i]) -> String:
 			return "Click to choose the lanes of this junction" if _preview_ok else "Click a junction, where three or more roads meet"
 		ToolState.Mode.BUS_LANE:
 			return _describe_bus_lane()
+		ToolState.Mode.RESHAPE:
+			return _describe_reshape()
 		ToolState.Mode.TRUCKS:
 			var th: Vector2i = tool_state.hovered_tile
 			_preview_ok = sim_world.road_graph.get_edge_for_tile(th) >= 0
@@ -676,7 +704,7 @@ func _road_near(tiles: Array[Vector2i]) -> bool:
 
 func _mode_color() -> Color:
 	match tool_state.mode:
-		ToolState.Mode.ROAD, ToolState.Mode.ROUNDABOUT, ToolState.Mode.RAMP, ToolState.Mode.JUNCTION, ToolState.Mode.FLIP, ToolState.Mode.INTERCHANGE, ToolState.Mode.TRUCKS, ToolState.Mode.BUS_LANE, ToolState.Mode.LANES:
+		ToolState.Mode.ROAD, ToolState.Mode.ROUNDABOUT, ToolState.Mode.RAMP, ToolState.Mode.JUNCTION, ToolState.Mode.FLIP, ToolState.Mode.INTERCHANGE, ToolState.Mode.TRUCKS, ToolState.Mode.BUS_LANE, ToolState.Mode.LANES, ToolState.Mode.RESHAPE:
 			return Color(0.25, 0.85, 0.95, 0.5)
 		ToolState.Mode.TRANSIT:
 			return Color(0.95, 0.75, 0.30, 0.55)
