@@ -9,8 +9,14 @@ One brief per task. **Read this page first, then the brief.** The art rules (col
 | [03 Roads and vehicles](03-roads-and-vehicles.md) | V3-166 | 3 |
 | [04 Land, trees and water](04-land-trees-water.md) | V3-167 | 4 |
 | [05 Buildings of every density](05-buildings.md) | V3-135, V3-136, V3-147 | 5 |
-
-Briefs for the other tasks (mega towers, wonders, continent styles, transport structures, services and people, screens and icons) are added to this table next.
+| [06 Mega towers](06-mega-towers.md) | V3-409 | 6 |
+| [07 Wonders and landmarks](07-wonders-and-landmarks.md) | V3-168 | 7 |
+| [08 Continent styles](08-continent-styles.md) | V3-155 | 8 |
+| [11 Screens](11-screens.md) | V3-138, 139, 149, 157 | 9 |
+| [12 Events, towns, annexes, faults](12-events-towns-annexes-faults.md) | V3-152, 156, 146, 163 | 10 |
+| [09 Transport structures](09-transport-structures.md) | V3-177, 183 | as each part merges |
+| [10 Services, people, goods](10-services-people-goods.md) | V3-183, 136 | as each part merges |
+| [13 Icons](13-icons.md) | V3-178 | last |
 
 ## Facts that hold for every task
 - **Scale:** 1 unit = 1 metre. A grid square (tile) is **8 m**. Home floor 3.0 m, office floor 3.6 m, shop floor 4.5 m, door 1.0 x 2.1 m, window about 1.2 x 1.5 m, car 4.5 m.
