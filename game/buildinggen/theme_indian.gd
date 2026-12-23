@@ -1,7 +1,7 @@
 class_name ThemeIndian
 extends RefCounted
 ## Indian town and city look: painted concrete, flat roofs with black water tanks, balconies, bazaar shops with bright
-## signboards, small shikhara temples and glass-and-concrete tech parks.
+## signboards, street stalls, chawls with long open galleries, small shikhara temples and mosques, and glass-and-concrete tech parks.
 
 const K := preload("res://game/buildinggen/theme_kit.gd")
 const O := preload("res://game/buildinggen/building_mesh_ops.gd")
@@ -43,8 +43,13 @@ static func _low(sts: Array[SurfaceTool], c: Dictionary) -> void:
 	var hd: float = clampf(ld * 0.58, 5.4, ld - 4.0)
 	var z0: float = -ld * 0.5 + hd * 0.5 + 1.6
 	if f == 3:
-		_temple(sts, c, hw, hd, z0)
-		return
+		# One plot in four of this shape is a place of worship; the others stay homes.
+		if sd < 0.3:
+			_temple(sts, c, hw, hd, z0)
+			return
+		if sd < 0.55:
+			_mosque(sts, c, hw, hd, z0)
+			return
 	var storeys: int = 2 if f != 2 else 1
 	if f == 0 and int(c["tier"]) >= 3:
 		storeys = 3
@@ -99,19 +104,100 @@ static func _temple(sts: Array[SurfaceTool], c: Dictionary, hw: float, hd: float
 	K.lod(sts, 0.0, z0 - 0.4, sw, sw, 8.0, stone, K.STONE, K.STUCCO, sd, saffron, 0.0)
 
 
+## A small mosque: a white prayer hall with a green dome, three arched doors and two slim minarets.
+static func _mosque(sts: Array[SurfaceTool], c: Dictionary, hw: float, hd: float, z0: float) -> void:
+	var st: SurfaceTool = sts[0]
+	var lw: float = c["lw"]
+	var ld: float = c["ld"]
+	var sd: float = c["seed"]
+	var white: Color = Color(0.94, 0.93, 0.88)
+	var green: Color = Color(0.10, 0.46, 0.30)
+	var w: float = minf(hw * 0.86, lw - 2.6)
+	var d: float = hd * 0.8
+	K.block(st, 0.0, z0, w, d, 4.4, white, K.STONE, K.STUCCO, sd)
+	K.block(st, 0.0, z0, w + 0.3, d + 0.3, 0.4, green, K.TRIM, K.STUCCO, sd, 4.4)
+	for i: int in range(3):
+		var x: float = (float(i) - 1.0) * w * 0.3
+		var tall: float = 3.2 if i == 1 else 2.4
+		O.add_box(st, Vector3(x, tall * 0.5, z0 + d * 0.5 + 0.06), Vector3(w * 0.18, tall, 0.12), green.darkened(0.35), K.TRIM, K.STUCCO, sd)
+		K.dome(st, Vector3(x, tall, z0 + d * 0.5 + 0.02), w * 0.09, 0.6, green.darkened(0.35), K.TRIM, sd, 3, 8)
+	O.add_oct_prism(st, Vector3(0.0, 4.8, z0), minf(w, d) * 0.28, 0.9, 10, white, K.STONE, K.STUCCO, sd)
+	K.dome(st, Vector3(0.0, 5.7, z0), minf(w, d) * 0.32, 2.6, green, K.STONE, sd, 5, 12)
+	K.pole(st, Vector3(0.0, 8.2, z0), 1.3, Color(0.86, 0.68, 0.26), sd)
+	for sx: float in [-1.0, 1.0]:
+		var at: Vector3 = Vector3(sx * (w * 0.5 + 0.35), 0.0, z0 + d * 0.5 - 0.3)
+		O.add_oct_prism(st, at, 0.42, 9.4, 8, white, K.STONE, K.STUCCO, sd)
+		O.add_oct_prism(st, at + Vector3(0.0, 7.4, 0.0), 0.68, 0.3, 8, green, K.TRIM, K.STUCCO, sd)
+		K.dome(st, at + Vector3(0.0, 9.4, 0.0), 0.55, 1.2, green, K.STONE, sd, 4, 8)
+	K.compound_wall(st, lw, ld, 1.2, white, green, sd, 3.4)
+	K.lod(sts, 0.0, z0, w, d, 6.0, white, K.STONE, K.STUCCO, sd, green, 0.0)
+
+
+## A chawl: three or four floors of one-room homes opening on to long shared galleries, under a tiled roof, with washing out.
+static func _chawl(sts: Array[SurfaceTool], c: Dictionary, hd: float, z0: float) -> void:
+	var st: SurfaceTool = sts[0]
+	var lw: float = c["lw"]
+	var sd: float = c["seed"]
+	var floors: int = clampi(int(c["floors"]), 3, 4)
+	var wall: Color = ThemeLooks.col(c, "wall")
+	var accent: Color = ThemeLooks.col(c, "accent")
+	var trim: Color = ThemeLooks.col(c, "trim")
+	var tiles: Color = Color(0.60, 0.27, 0.18)
+	var w: float = lw - 0.8
+	var d: float = hd - 1.4
+	var z: float = z0 - 0.7
+	var h: float = 3.1 * float(floors)
+	K.block(st, 0.0, z, w, d, h, wall, K.WALL, K.STUCCO, sd)
+	O.add_gable_roof(st, Vector3(0.0, h, z), w, d + 1.6, 1.9, tiles, wall, K.STONE, K.STUCCO, sd, 0.3)
+	var front: float = z + d * 0.5
+	var rooms: int = maxi(3, int(w / 3.0))
+	for level: int in range(floors):
+		var y: float = 3.1 * float(level)
+		for i: int in range(rooms):
+			var x: float = -w * 0.5 + (float(i) + 0.5) * w / float(rooms)
+			O.add_box(st, Vector3(x - 0.4, y + 1.15, front + 0.05), Vector3(0.9, 2.1, 0.1), accent.darkened(0.15), K.TRIM, K.STUCCO, sd)
+			if level > 0 and (i + level * 2) % 3 == 0:
+				var cloth: Color = [Color(0.86, 0.18, 0.30), Color(0.95, 0.72, 0.10), Color(0.12, 0.48, 0.66), Color(0.93, 0.93, 0.90)][(i + level) % 4] as Color
+				O.add_box(st, Vector3(x + 0.6, y + 0.65, front + 1.32), Vector3(1.0, 0.9, 0.05), cloth, K.TRIM, K.STUCCO, sd)
+		if level > 0:
+			O.add_box(st, Vector3(0.0, y, front + 0.65), Vector3(w, 0.18, 1.3), trim, K.STONE, K.STUCCO, sd)
+			O.add_box(st, Vector3(0.0, y + 1.0, front + 1.27), Vector3(w, 0.12, 0.1), accent, K.TRIM, K.STUCCO, sd)
+	for i: int in range(rooms + 1):
+		var px: float = clampf(-w * 0.5 + float(i) * w / float(rooms), -w * 0.5 + 0.1, w * 0.5 - 0.1)
+		O.add_box(st, Vector3(px, h * 0.5, front + 1.22), Vector3(0.14, h, 0.14), trim, K.STONE, K.STUCCO, sd)
+	K.tank(st, Vector3(-w * 0.3, h + 1.1, z - d * 0.25), sd)
+	K.lod(sts, 0.0, z0, w, hd, h, wall, K.WALL, K.STUCCO, sd, tiles, 1.9)
+
+
+## A vendor's cart or stall with a bright awning, heaped with fruit and vegetables.
+static func _stall(st: SurfaceTool, x: float, z: float, awning: Color, sd: float) -> void:
+	var wood: Color = Color(0.45, 0.30, 0.18)
+	O.add_box(st, Vector3(x, 0.75, z), Vector3(1.7, 0.16, 1.0), wood, K.TRIM, K.SHOP, sd)
+	for sx: float in [-0.7, 0.7]:
+		O.add_box(st, Vector3(x + sx, 0.36, z), Vector3(0.1, 0.72, 0.9), wood.darkened(0.25), K.TRIM, K.SHOP, sd)
+		O.add_box(st, Vector3(x + sx, 1.45, z - 0.4), Vector3(0.07, 1.3, 0.07), wood, K.TRIM, K.SHOP, sd)
+	for i: int in range(3):
+		var goods: Color = [Color(0.85, 0.22, 0.12), Color(0.95, 0.70, 0.12), Color(0.30, 0.55, 0.16)][i] as Color
+		O.add_box(st, Vector3(x - 0.55 + 0.55 * float(i), 0.98, z), Vector3(0.45, 0.3, 0.75), goods, K.TRIM, K.SHOP, sd)
+	O.add_box(st, Vector3(x, 2.15, z - 0.1), Vector3(2.0, 0.1, 1.4), awning, K.TRIM, K.SHOP, sd)
+
+
 static func _mid(sts: Array[SurfaceTool], c: Dictionary) -> void:
 	var st: SurfaceTool = sts[0]
 	var lw: float = c["lw"]
 	var ld: float = c["ld"]
 	var sd: float = c["seed"]
 	var floors: int = clampi(int(c["floors"]), 3, 6)
-	var f: int = K.form(int(c["variant"]), 3)
+	var f: int = K.form(int(c["variant"]), 4)
 	var roof: Color = ThemeLooks.col(c, "roof")
 	var trim: Color = ThemeLooks.col(c, "trim")
 	var accent: Color = ThemeLooks.col(c, "accent")
 	K.slab(st, lw, ld, Color(0.55, 0.50, 0.44), K.STONE, K.STUCCO, sd)
 	var hd: float = clampf(ld * 0.74, 7.0, ld - 1.4)
 	var z0: float = -ld * 0.5 + hd * 0.5 + 0.6
+	if f == 3:
+		_chawl(sts, c, hd, z0)
+		return
 	if f == 0:
 		# A row of narrow painted house-fronts, each a different colour and height.
 		var n: int = maxi(2, int(lw / 5.0))
@@ -277,6 +363,10 @@ static func _bazaar(sts: Array[SurfaceTool], c: Dictionary) -> void:
 			var x2: float = -lw * 0.5 + 0.2 + (float(i) + 0.5) * uw
 			O.add_box(st, Vector3(x2, 3.45, z0 + hd * 0.5 + 1.0), Vector3(uw * 0.9, 0.12, 1.8), ThemeLooks.col(c, "accent"), K.TRIM, K.SHOP, sd)
 	K.tank(st, Vector3(lw * 0.3, h + 0.1, z0 - hd * 0.2), sd)
+	if f == 0:
+		var front: float = minf(z0 + hd * 0.5 + 1.7, ld * 0.5 - 0.6)
+		for sx: float in [-0.36, -0.1]:
+			_stall(st, lw * sx, front, ThemeLooks.col(c, "accent").lightened(0.12), sd)
 	K.lod(sts, 0.0, z0, lw - 0.4, hd, h, wall, K.WALL, K.SHOP, sd, roof)
 
 
