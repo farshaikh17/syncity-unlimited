@@ -17,6 +17,11 @@ One brief per task. **Read this page first, then the brief.** The art rules (col
 | [09 Transport structures](09-transport-structures.md) | V3-177, 183 | as each part merges |
 | [10 Services, people, goods](10-services-people-goods.md) | V3-183, 136 | as each part merges |
 | [13 Icons](13-icons.md) | V3-178 | last |
+| [16 Sewage](16-antigravity-sewage.md) | V3-602 | Antigravity |
+| [17 Rubbish](17-antigravity-rubbish.md) | V3-603 | Antigravity |
+| [18 Map views](18-antigravity-map-views.md) | V3-604 | Antigravity |
+| [19 Fuel refinery](19-antigravity-refinery.md) | V3-605 | Antigravity |
+| [20 Noise](20-antigravity-noise.md) | V3-606 | Antigravity |
 | [14 Cars on slip ramps](14-antigravity-slip-ramp-cars.md) | V3-600 | Antigravity |
 | [15 Fast days in big cities](15-antigravity-route-speed.md) | V3-601 | Antigravity |
 
