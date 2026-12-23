@@ -2,7 +2,7 @@ class_name InfoViewOverlay
 extends Node3D
 ## Renders terrain-conforming heatmap overlays for power, water, land value, pollution, traffic, crime, and services.
 
-enum ViewMode { NONE, POWER, WATER, LAND_VALUE, POLLUTION, TRAFFIC, CRIME, POLICE, FIRE, HEALTH, EDUCATION, ZONES, HOMES }
+enum ViewMode { NONE, POWER, WATER, LAND_VALUE, POLLUTION, TRAFFIC, CRIME, POLICE, FIRE, HEALTH, EDUCATION, ZONES, HOMES, FOOT }
 
 const ROWS_PER_FRAME: int = 24
 ## While a land brush is being dragged the map waits for a short rest instead of following every stroke.
@@ -127,6 +127,11 @@ static func color_for_mode(mode: ViewMode, world: SimWorld, tx: int, ty: int) ->
 			return Color(0.2, 0.2, 0.2, 0.2).lerp(Color(0.98, 0.72, 0.15, 0.75), ce)
 		ViewMode.HOMES:
 			return _home_color(world, tx, ty)
+		ViewMode.FOOT:
+			if not world.road_graph.has_road(Vector2i(tx, ty)):
+				return Color(0.1, 0.1, 0.1, 0.15)
+			var walkers: float = float(FootTraffic.of(world).get(Vector2i(tx, ty), 0.0))
+			return Color(0.75, 0.75, 0.75, 0.45).lerp(Color(0.62, 0.16, 0.85, 0.9), clampf(sqrt(walkers / 150.0), 0.0, 1.0))
 		_:
 			return Color(0, 0, 0, 0)
 
