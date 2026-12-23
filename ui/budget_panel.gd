@@ -11,7 +11,7 @@ const CATEGORIES: Array[Dictionary] = [
 ## How wide a page is, without its scroll bar.
 const PAGE_WIDTH: float = 690.0
 const WEALTH: Array[String] = ["Low wealth", "Middle wealth", "High wealth"]
-const TABS: Array[String] = ["Money", "Departments", "Loans", "Rules", "Neighbours", "Specialities", "Sights", "Land", "Homes", "Projects", "Goals"]
+const TABS: Array[String] = ["Money", "Departments", "Loans", "Rules", "Neighbours", "Specialities", "Sights", "Land", "Homes", "Projects", "Goals", "Areas"]
 const DEPARTMENT_LABELS: Dictionary = {
 	"roads": "Roads", "power": "Power", "water": "Water", "police": "Police", "fire": "Fire brigade",
 	"health": "Health", "education": "Schools", "park": "Parks", "garbage": "Rubbish collection", "transit": "Public transport",
@@ -25,6 +25,7 @@ signal place_requested(tile: Vector2i)
 var _homes_box: VBoxContainer
 var _projects_box: VBoxContainer
 var _goals_box: VBoxContainer
+var _areas_box: VBoxContainer
 
 var _land_box: VBoxContainer
 var _sim_world: SimWorld
@@ -114,6 +115,7 @@ func refresh() -> void:
 	_refresh_homes()
 	_refresh_projects()
 	_refresh_goals()
+	_refresh_areas()
 	_specialities.refresh(_sim_world)
 	_sights.refresh(_sim_world)
 
@@ -294,6 +296,8 @@ func _select_tab(index: int) -> void:
 	for i: int in range(_pages.size()):
 		_pages[i].visible = i == index
 		_tab_buttons[i].set_pressed_no_signal(i == index)
+	if _sim_world != null and _areas_box != null:
+		_refresh_areas()
 
 
 func _wrapped(text: String, color: Color = UiTheme.TEXT) -> Label:
@@ -395,6 +399,9 @@ func _build_ui() -> void:
 	_goals_box = VBoxContainer.new()
 	_goals_box.add_theme_constant_override("separation", 6)
 	_pages[10].add_child(_goals_box)
+	_areas_box = VBoxContainer.new()
+	_areas_box.add_theme_constant_override("separation", 6)
+	_pages[11].add_child(_areas_box)
 	_select_tab(0)
 
 
@@ -512,6 +519,31 @@ func _refresh_goals() -> void:
 		if CityGoals.is_hold(kind):
 			now += " %d of %d months." % [int(goals.held.get(kind, 0)), CityGoals.HOLD]
 		_goals_box.add_child(_wrapped("%s Prize: %s." % [now, UiTheme.money(goals.prize(w, kind))]))
+
+
+## How happy each neighbourhood is, the unhappiest first. Only worked out while this page is the open one.
+func _refresh_areas() -> void:
+	for c: Node in _areas_box.get_children():
+		_areas_box.remove_child(c)
+		c.queue_free()
+	if _tab != TABS.find("Areas"):
+		return
+	var areas: Array[Dictionary] = Neighbourhoods.report(_sim_world)
+	_areas_box.add_child(_wrapped("How people feel in each part of town. Paint districts to name your own neighbourhoods." if not areas.is_empty() else "Nobody lives here yet.", UiTheme.MUTED))
+	for a: Dictionary in areas:
+		_areas_box.add_child(_gap(6))
+		var color: Color = UiTheme.GOOD if int(a["score"]) >= Neighbourhoods.HAPPY else (UiTheme.WARN if int(a["score"]) >= Neighbourhoods.CONTENT else UiTheme.BAD)
+		_areas_box.add_child(UiTheme.label("%s: %s, %d of 100" % [str(a["name"]), str(a["word"]), int(a["score"])], 16, color))
+		var text: String = "%s people." % UiTheme.number(int(a["people"]))
+		if str(a["likes"]) != "":
+			text += " They like the %s." % str(a["likes"])
+		if str(a["dislikes"]) != "":
+			text += " Their biggest complaint is %s. %s" % [str(a["dislikes"]), str(a["help"])]
+		if int(a["unpowered"]) > 0:
+			text += " %s have no power." % UiTheme.number(int(a["unpowered"]))
+		if int(a["dry"]) > 0:
+			text += " %s have no water." % UiTheme.number(int(a["dry"]))
+		_areas_box.add_child(_wrapped(text))
 
 
 ## Lending to neighbours and shares in the region, under the deals.
