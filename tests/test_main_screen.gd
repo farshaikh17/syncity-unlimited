@@ -7,6 +7,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_groups(assert_fn)
 	_test_city_map(assert_fn)
 	_test_repeated_message(assert_fn)
+	_test_place_names(assert_fn)
 
 
 static func _test_pictures(assert_fn: Callable) -> void:
@@ -49,3 +50,9 @@ static func _test_repeated_message(assert_fn: Callable) -> void:
 	notices.show_notice("Fire!", "Two")
 	assert_fn.call(notices._box.get_child_count() == 1, "The same message is shown once, not twice")
 	notices.free()
+
+
+static func _test_place_names(assert_fn: Callable) -> void:
+	assert_fn.call(PlaceNames.side_of(Vector2(0, -3)) == "North" and PlaceNames.side_of(Vector2(5, 0)) == "East" and PlaceNames.side_of(Vector2(-4, 4)) == "South-west", "Places are named by the right compass side")
+	var world: SimWorld = SimWorld.new(42, 64, 64)
+	assert_fn.call(PlaceNames.of(world, Vector2i(5, 32)) == "West side of the map", "Without a public building nearby, the side of the map is named")

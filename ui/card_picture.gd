@@ -19,16 +19,20 @@ var _texture: Texture2D
 
 static func create(p_id: String, p_locked: bool = false) -> CardPicture:
 	var p: CardPicture = CardPicture.new()
-	p.picture_id = p_id
-	p.locked = p_locked
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.clip_contents = true
-	var path: String = "res://assets/cards/%s.png" % p_id
-	if ResourceLoader.exists(path):
-		p._texture = load(path) as Texture2D
-	if p_locked:
-		p.modulate = Color(0.50, 0.55, 0.60)
+	p.show_id(p_id, p_locked)
 	return p
+
+
+## Changes the picture. A dim one stands for something locked or abandoned.
+func show_id(p_id: String, dim: bool = false) -> void:
+	picture_id = p_id
+	locked = dim
+	var path: String = "res://assets/cards/%s.png" % p_id
+	_texture = load(path) as Texture2D if ResourceLoader.exists(path) else null
+	modulate = Color(0.50, 0.55, 0.60) if dim else Color.WHITE
+	queue_redraw()
 
 
 ## The picture that belongs to an entry of the build menu.

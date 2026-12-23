@@ -147,7 +147,7 @@ func _build_ui() -> void:
 		rb.toggle_mode = true
 		head.add_child(rb)
 		_range_buttons.append(rb)
-	head.add_child(UiTheme.button("Close", toggle_visible))
+	head.add_child(UiTheme.close_button(toggle_visible))
 	var body: HBoxContainer = HBoxContainer.new()
 	body.add_theme_constant_override("separation", 12)
 	root.add_child(body)
@@ -172,14 +172,18 @@ func _build_ui() -> void:
 		var btn: Button = UiTheme.button(str(info[0]), func() -> void: select_stat(stat))
 		btn.toggle_mode = true
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.custom_minimum_size = Vector2(120, 0)
+		btn.custom_minimum_size = Vector2(126, 0)
+		btn.clip_text = true
+		btn.add_theme_font_size_override("font_size", 13)
+		UiTheme.flat(btn, 7)
 		row.add_child(btn)
 		var value: Label = UiTheme.label("", 12, UiTheme.MUTED)
-		value.custom_minimum_size = Vector2(62, 0)
+		value.custom_minimum_size = Vector2(54, 0)
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		row.add_child(value)
 		var spark: Sparkline = Sparkline.new()
-		spark.custom_minimum_size = Vector2(48, 22)
+		spark.custom_minimum_size = Vector2(44, 22)
+		spark.clip_contents = true
 		spark.color = GROUP_COLORS.get(group, UiTheme.ACCENT) as Color
 		row.add_child(spark)
 		_list.add_child(row)
