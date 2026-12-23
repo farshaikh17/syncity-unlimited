@@ -5,6 +5,7 @@ extends VBoxContainer
 signal changed(key: String, value: Variant)
 
 const CHECKS: Array[Dictionary] = [
+	{"key": "beginner", "text": "Beginner mode: tools appear as the city grows", "tip": "Off: every tool is in the menus from the start. Locked ones show when they open"},
 	{"key": "computer_towns", "text": "Towns run by the computer next door", "tip": "Off: only your own cities are your neighbours. Holds for all your cities in the region."},
 	{"key": "resources_run_out", "text": "Coal, oil and ore can run out", "tip": "Off: mines and wells never empty the ground"},
 	{"key": "small_streets", "text": "Large zones get their own small streets", "tip": "Also a button above the zone cards"},

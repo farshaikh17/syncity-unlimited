@@ -177,7 +177,13 @@ func _rebuild() -> void:
 	if not _group.is_empty():
 		add_child(UiTheme.button("Back", func() -> void: choose.call_deferred("back")))
 		move_child(get_child(get_child_count() - 1), _grid.get_index())
+	var waiting: Dictionary = {}
 	for offer: Dictionary in all:
+		var needs: String = _tool_of(str(offer["id"]))
+		var opens: int = Beginner.opens_at(_world, needs)
+		if opens > 0:
+			waiting[needs] = opens
+			continue
 		var group: String = str(offer["group"])
 		if not _group.is_empty():
 			if group == _group:
@@ -190,11 +196,29 @@ func _rebuild() -> void:
 			shown.append(group)
 			var head: Dictionary = GROUPS[group] as Dictionary
 			_grid.add_child(_card(_offer("group:" + group, str(head["label"]), str(head["picture"]), -1, str(head["tip"]))))
+	if not waiting.is_empty() and _group.is_empty():
+		var note: Label = UiTheme.label(Beginner.coming(waiting), 12, UiTheme.MUTED)
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note.custom_minimum_size = Vector2(280, 0)
+		add_child(note)
 	if hidden > 0:
 		add_child(UiTheme.button("More options", func() -> void:
 			_more = true
 			_rebuild.call_deferred()
 		))
+
+
+## The menu tool an offer belongs to, for beginner mode.
+static func _tool_of(id: String) -> String:
+	if id.begins_with("tool:"):
+		return id.trim_prefix("tool:")
+	if id.begins_with("lanes:"):
+		return "Turning lanes"
+	if id.begins_with("middle:") or id.begins_with("walk:"):
+		return "Reshape road"
+	if id.begins_with("control:"):
+		return "Traffic lights"
+	return {"footbridge": "Footbridge", "bus": "Bus lane"}.get(id, "")
 
 
 func _card(offer: Dictionary) -> Button:
