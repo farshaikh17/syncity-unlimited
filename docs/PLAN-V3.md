@@ -7,7 +7,7 @@ Written 2026-12-22 from the owner's own answers. Updated 2026-12-23 with their s
 A relaxed SimCity 4 style city builder for Windows. The owner plays it first. If it turns out well, they may later sell it cheaply, for example on Steam.
 
 - **Zone in blocks, like SimCity 4.** Drag out an area and the game suggests the plots and the small streets inside it. The small streets have an off switch. It must never feel like zoning is a strip stuck to a road.
-- **SimCity 4 look, or better, with a modern free camera** (turn, tilt and zoom, as in Cities: Skylines; decided 2026-12-23). Realistic, not a toy. **It must look real from every angle,** so nothing may only work from one side.
+- **Graphics aiming at Cities: Skylines 2, play and rules like SimCity 4, with a modern free camera** (turn, tilt and zoom, as in Cities: Skylines; decided 2026-12-23). Realistic, not a toy. **It must look real from every angle,** so nothing may only work from one side.
 - **Ordinary graphics settings, from Low to Very high.** Low runs on modest computers. Higher settings may ask for more.
 - **Everything in the game may be sold.** Art, music and fonts are original, or under a licence that allows selling (CC0; SIL OFL for fonts), with the source recorded in `assets/CREDITS.md`. No "non-commercial" or "personal use" licences. Nothing is signed up for, published or paid for without the owner's yes.
 - **Traffic with the depth of Cities: Skylines.** Solving traffic is the main puzzle. People visibly go to work and come home. The player gets all five tools: **lane control, traffic lights, one-way roads, roundabouts and bus lanes.** The owner loved how much the NAM traffic mod for SimCity 4 could do, but found it overly complicated: keep the depth, make each tool one or two clicks.
@@ -46,7 +46,12 @@ The game is ready when these first 30 minutes work without a problem:
 **Not needed:** Mac, Linux, phone, selling, multiplayer, difficulty levels.
 
 ### The look, decided 2026-12-23
-The owner wants a **realistic** city, not a cartoon, and a game that feels finished, like one from a large studio. They judge today's graphics at about half of the way there. SimCity 4 and its HD building mods are the thing to study. Study them, never copy them. Ray tracing is out: the laptop's graphics chip has no hardware for it, so the realism comes from textures, shapes, light and detail that run on it. This replaces "clean low-poly" in `docs/ART.md`.
+The owner wants a **realistic** city, not a cartoon, and a game that feels finished, like one from a large studio. They judge today's graphics at about half of the way there. The graphics aim at Cities: Skylines 2; how the game plays and works follows SimCity 4. SimCity 4 and its HD building mods are also worth studying. Study them, never copy them. Ray tracing is out: the laptop's graphics chip has no hardware for it, so the realism comes from textures, shapes, light and detail that run on it. This replaces "clean low-poly" in `docs/ART.md`.
+
+---
+
+### Added by the owner on 2026-12-23 (evening, India time)
+Planning mode, a mayor's advisor, a neighbourhood happiness page, a city history timeline, optional missions with rewards, more achievements, mega towers in the manner of SimCity 2013, pedestrians with a foot traffic map, and a cheat menu that is tucked away (V3-400 to V3-410). Free building stays. Transport challenges are not wanted. The name stays as it is until the owner decides: rename nothing.
 
 ---
 
@@ -115,11 +120,11 @@ Dell Inspiron 5594: Intel Core i7-10510U (4 cores), 16 GB memory, Intel UHD Grap
 1. **One builder per task.** Before starting, open a draft PR at once with the task number in its title. That is your claim. The Sim City project updates `TASKS.md`, so two branches never fight over it.
 2. One branch and one PR per task, always from the latest `main`, never stacked. Never commit to `main`.
 3. Aim for under 400 changed lines. Split a big task into parts `a`, `b`, `c`, each working by itself.
-4. **Look at the picture.** Every visible task needs pictures of the running game in the PR, taken from the normal playing camera. The invisible curved roads passed every test.
-5. **Play it.** Every rules change needs the `tools/playtest.gd` table, before and after.
+4. **Testing is kept small** (the owner, 2026-12-23): Claude teams check that the project loads and the tests of what they changed pass, and the GitHub check must be green. No play tests or repeated picture runs until the final test. GPT tests meanwhile.
+5. Say in the PR what was not tried.
 6. Old saves must still open. Add a save version and defaults for anything new.
 7. New rules go in `sim/` with no drawing code, and numbers go in `data/`. Player actions go through `CommandBus`.
-8. **Tested before it counts.** A task is `done` only when the Controls team has played it on `main`. Keep building your next task meanwhile.
+8. **Tested before it counts.** A task is `done` only after it has been played, at the latest in the final test (V3-92). Keep building your next task meanwhile.
 9. Original or CC0 work only. Never use names, models, pictures, sounds or text from SimCity, Cities: Skylines or any other commercial game.
 10. If something is unclear, ask in an issue. Do not guess, and do not mark anything done that you have not seen working.
 
