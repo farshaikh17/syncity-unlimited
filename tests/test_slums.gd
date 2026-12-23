@@ -31,6 +31,7 @@ static func run(check: Callable) -> void:
 	check.call(s.people() <= 300, "Slums: never more than lack a home (%d)" % s.people())
 	var again: SimWorld = SaveLoad.load_from_dict(SaveLoad.save_to_dict(w))
 	check.call(again.slums.homes == s.homes, "Slums: saved and loaded")
+	_looks(check, w)
 	var spot: Vector2i = s.homes.keys()[0]
 	var value: float = w.crime_layer.get_value(spot.x, spot.y)
 	CrimeSystem.step_month(w)
@@ -48,3 +49,20 @@ static func run(check: Callable) -> void:
 	check.call(s.homes.is_empty(), "Slums: the switch clears them")
 	s.step(w)
 	check.call(s.homes.is_empty(), "Slums: with the switch off none appear")
+
+
+## Huts are drawn in the city's look, and drawn again when the look changes.
+static func _looks(check: Callable, w: SimWorld) -> void:
+	var view: SlumView = SlumView.new()
+	view.setup(w)
+	view.rebuild()
+	check.call(view.drawn() > 0 and view.drawn() % 3 == 0, "Slums: three huts to a tile (%d)" % view.drawn())
+	var before: int = view.drawn()
+	var old: String = w.wide.city_theme
+	w.wide.city_theme = "indian"
+	view._process(0.0)
+	check.call(view.drawn() == before and view._look == "indian", "Slums: redrawn in the Indian look")
+	check.call(SlumModels.mesh("indian", false, 0) != SlumModels.mesh("", false, 0), "Slums: each look has its own huts")
+	w.wide.city_theme = old
+	view.free()
+
