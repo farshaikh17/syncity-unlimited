@@ -82,6 +82,36 @@
   "crime": {
     "base": 10.0
   },
+  "housing": {
+    "rent_base": 30.0,
+    "market_weight": 0.4,
+    "income": [100.0, 200.0, 400.0],
+    "affordable": 0.36,
+    "steepness": 1.5,
+    "most_priced_out": 0.35,
+    "jobless_share": 0.2,
+    "most_homeless": 0.5,
+    "monthly_change": 0.2,
+    "from_population": 300,
+    "space": [22.0, 34.0, 60.0],
+    "density_space": [1.2, 1.0, 0.75],
+    "dear_space": 0.6,
+    "crowded_under": 13.0,
+    "improve_cost": 150,
+    "clear_cost": 30,
+    "next_door_cost": 6,
+    "next_door_step": 200,
+    "next_door_most": 4000
+  },
+  "slums": {
+    "from_homeless": 40,
+    "share": 0.6,
+    "people_per_home": 6,
+    "homes_per_month": 6,
+    "from_work": 16,
+    "fire_chance": 0.001,
+    "clinic_reach": 50.0
+  },
   "economy": {
     "starting_funds": 50000,
     "default_tax_rate": 9,

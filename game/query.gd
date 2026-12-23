@@ -19,7 +19,31 @@ static func at(w: SimWorld, tile: Vector2i) -> Dictionary:
 		return building(w, tile)
 	if w.road_graph.has_road(tile):
 		return road(w, tile)
+	if w.slums.homes.has(tile):
+		return slum(w, tile)
+	if w.slums.improved.has(tile):
+		return improved_home(w, tile)
 	return land(w, tile)
+
+
+## A slum home the city has put right.
+static func improved_home(w: SimWorld, tile: Vector2i) -> Dictionary:
+	var rows: Array[Dictionary] = [_row("People living here", str(int(w.slums.improved[tile])))]
+	return {"kind": Kind.LAND, "tile": tile, "title": "Improved home", "rows": rows, "likes": [], "dislikes": [],
+		"verdict": "This was a slum home. It has water, power and a paved path now.", "verdict_ok": true, "route": [] as Array[Vector2i]}
+
+
+## A home people put up themselves.
+static func slum(w: SimWorld, tile: Vector2i) -> Dictionary:
+	var rows: Array[Dictionary] = [
+		_row("People living here", str(int(w.slums.homes[tile]))),
+		_row("Homes in all the slums", str(w.slums.homes.size())),
+		_row("Fire cover", _service_word(w.coverage_fire_layer.get_value(tile.x, tile.y))),
+		_row("Clinic reach", _service_word(w.coverage_health_layer.get_value(tile.x, tile.y))),
+	]
+	return {"kind": Kind.LAND, "tile": tile, "title": "Slum home", "rows": rows, "likes": [], "dislikes": [],
+		"verdict": "These people lost their home or never had one, and built this near their work. Cheaper homes, Rent Help and jobs bring them indoors.",
+		"verdict_ok": false, "route": [] as Array[Vector2i]}
 
 
 static func _row(label: String, value: String, color: Color = UiTheme.TEXT) -> Dictionary:
@@ -111,6 +135,12 @@ static func building(w: SimWorld, tile: Vector2i) -> Dictionary:
 	rows.append(_row("Type", "%s %s, %s wealth" % [DENSITY[density], CAT_WORD[cat], WEALTH[tier]]))
 	if cat == Zones.Category.RESIDENTIAL:
 		rows.append(_row("People living here", str(int(b["residents"]))))
+		rows.append(_row("Rent for one person", "%s a month" % UiTheme.money(roundi(HousingSystem.rent_of(w, b)))))
+		var room: float = HousingSystem.space_of(w, b)
+		var cramped: bool = room < float(HousingSystem.part(w, "crowded_under", 13.0))
+		rows.append(_row("Space for one person", "%d m²%s" % [roundi(room), ", cramped" if cramped else ""], UiTheme.WARN if cramped else UiTheme.TEXT))
+		if roundi(float(b.get("homeless", 0.0))) > 0:
+			rows.append(_row("Lost their home here", str(roundi(float(b["homeless"]))), UiTheme.BAD))
 	else:
 		rows.append(_row("Jobs", str(int(b["jobs"]))))
 	if b.has("built_month"):

@@ -156,6 +156,11 @@ func _build_ui() -> void:
 		_sync())
 	_checks["disasters"] = dis
 	box.add_child(dis)
+	box.add_child(UiTheme.button("Clear slums, homes for everyone", func() -> void:
+		_world.cheats.used = true
+		_world.housing.clear(_world)
+		_world.slums.clear()
+		_note.text = "Everyone has a home again. They can lose it again if nothing changes."))
 	box.add_child(UiTheme.button("Unlock everything", func() -> void:
 		_world.cheats.unlock_everything(_world)
 		_note.text = "Everything is unlocked."))

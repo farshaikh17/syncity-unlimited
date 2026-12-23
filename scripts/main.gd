@@ -14,6 +14,7 @@ var sim_world: SimWorld
 @onready var service_view: ServiceView = $ServiceView
 var extension_view: ExtensionView
 var yard_view: YardView
+var slum_view: SlumView
 @onready var car_sampler: CarSampler = $CarSampler
 @onready var info_view_overlay: InfoViewOverlay = $InfoViewOverlay
 @onready var info_view_bar: InfoViewBar = $InfoViewBar
@@ -71,6 +72,7 @@ var _is_players_city: bool = false
 var _unsaved_seconds: float = 0.0
 ## The first letter about the debt came today: a copy of the city is made at the end of the day.
 var _rescue_due: bool = false
+var _save_failure_dialog: ConfirmationDialog
 
 
 func _ready() -> void:
@@ -189,7 +191,7 @@ func _connect_ui() -> void:
 		world_host.weather_view.map_view_open = mode != InfoViewOverlay.ViewMode.NONE
 		zone_overlay.set_view_active(mode == InfoViewOverlay.ViewMode.ZONES)
 		# A map view is read from the ground, so whatever stands on it steps aside. Plants and stations stay as landmarks.
-		for standing: Node3D in [building_view, yard_view, extension_view, nature_view] as Array[Node3D]:
+		for standing: Node3D in [building_view, yard_view, extension_view, nature_view, slum_view] as Array[Node3D]:
 			if standing != null:
 				standing.visible = mode == InfoViewOverlay.ViewMode.NONE
 	)
@@ -218,6 +220,9 @@ func _connect_ui() -> void:
 		settings.city_view = on
 		settings.save_to_file())
 	top_bar.budget_toggled.connect(func() -> void: budget_panel.toggle_visible())
+	budget_panel.place_requested.connect(func(tile: Vector2i) -> void:
+		budget_panel.toggle_visible()
+		camera_rig.look_at_point(sim_world.terrain.tile_to_world(tile.x, tile.y), 90.0))
 	budget_panel.land_requested.connect(func(side: String) -> void: world_host.buy_land(side))
 	top_bar.graphs_toggled.connect(func() -> void: graph_panel.toggle_visible())
 	top_bar.demand_toggled.connect(func() -> void: demand_panel.toggle_visible())
@@ -331,8 +336,15 @@ func _set_city_option(key: String, value: Variant) -> void:
 
 ## The mayor has resigned: the city is saved as it is and left behind.
 func _leave_city() -> void:
-	if _is_players_city:
-		save_city()
+	if _save_failure_dialog != null and _save_failure_dialog.visible:
+		return
+	if _is_players_city and not save_city():
+		_show_save_failure(_finish_leave_city)
+		return
+	_finish_leave_city()
+
+
+func _finish_leave_city() -> void:
 	_is_players_city = false
 	main_menu.show_start(false)
 	main_menu.show_message("You left %s. Start a new city, or load an earlier save." % sim_world.city_name)
@@ -340,11 +352,17 @@ func _leave_city() -> void:
 
 func _load_city(path: String) -> void:
 	await _show_wait("Opening your city...")
-	_keep_city()
+	# Read the chosen save before preserving the current city. It may be the
+	# very autosave that _keep_city() would replace.
 	var world: SimWorld = SaveLoad.load_from_file(path)
 	if world == null:
 		main_menu.show_message("This save could not be opened. It may be damaged or too old.")
 		return
+	if _is_players_city and _unsaved_seconds > 0.0:
+		var recovery: String = SaveFiles.before_load_path(sim_world.city_name, path)
+		if not SaveLoad.save_to_file(sim_world, recovery, sim_world.city_name + " (before loading)"):
+			main_menu.show_message("Your current city could not be saved for recovery. Free some disk space and try again.")
+			return
 	if not path.ends_with(".city"):
 		world.city_name = SaveFiles.unique_name("My First City")
 	bind_world(world)
@@ -383,8 +401,75 @@ func _keep_city() -> void:
 
 
 func _quit_game() -> void:
-	if _is_players_city:
-		save_city()
+	if _save_failure_dialog != null and _save_failure_dialog.visible:
+		return
+	if _is_players_city and not save_city():
+		_show_save_failure(_finish_quit)
+		return
+	_finish_quit()
+
+
+## The player decides what to do with unsaved progress before we change cities or quit.
+func _show_save_failure(action: Callable) -> void:
+	var dialog: ConfirmationDialog = ConfirmationDialog.new()
+	_save_failure_dialog = dialog
+	dialog.title = "City could not be saved"
+	dialog.dialog_text = "Your city is still open. Check that the save folder is writable and that there is free disk space."
+	dialog.ok_button_text = "Try again"
+	dialog.cancel_button_text = "Keep playing"
+	dialog.dialog_hide_on_ok = false
+	dialog.exclusive = true
+	var name_edit: LineEdit = LineEdit.new()
+	name_edit.placeholder_text = "Another city name"
+	name_edit.text = SaveFiles.unique_name(sim_world.city_name + " copy")
+	dialog.add_child(name_edit)
+	dialog.add_button("Save under another name", false, "save_as")
+	dialog.add_button("Leave without saving", false, "discard")
+	dialog.confirmed.connect(func() -> void:
+		if save_city():
+			_complete_save_exit(dialog, action)
+		else:
+			dialog.dialog_text = "Saving still failed. Your city is still open."
+	)
+	dialog.custom_action.connect(func(choice: StringName) -> void:
+		if choice == &"discard":
+			_complete_save_exit(dialog, action)
+		elif choice == &"save_as":
+			var new_name: String = name_edit.text.strip_edges()
+			if new_name.is_empty() or new_name == sim_world.city_name or SaveFiles.unique_name(new_name) != new_name:
+				dialog.dialog_text = "Choose a new city name which is not already in use."
+			elif _save_city_under_name(new_name):
+				_complete_save_exit(dialog, action)
+			else:
+				dialog.dialog_text = "Saving under that name failed. Your city is still open."
+	)
+	dialog.canceled.connect(_dismiss_save_failure.bind(dialog))
+	dialog.close_requested.connect(_dismiss_save_failure.bind(dialog))
+	add_child(dialog)
+	dialog.popup_centered()
+
+
+func _save_city_under_name(new_name: String) -> bool:
+	var old_name: String = sim_world.city_name
+	sim_world.city_name = new_name
+	if save_city():
+		return true
+	sim_world.city_name = old_name
+	return false
+
+
+func _dismiss_save_failure(dialog: ConfirmationDialog) -> void:
+	if _save_failure_dialog == dialog:
+		_save_failure_dialog = null
+	dialog.queue_free()
+
+
+func _complete_save_exit(dialog: ConfirmationDialog, action: Callable) -> void:
+	_dismiss_save_failure(dialog)
+	action.call()
+
+
+func _finish_quit() -> void:
 	ai_player.switch_off()
 	SaveLoad.wait_for_write()
 	CrashLog.end()
@@ -442,6 +527,11 @@ func bind_world(p_world: SimWorld) -> void:
 		yard_view.name = "YardView"
 		add_child(yard_view)
 	yard_view.setup(sim_world, building_view.get_facade_material())
+	if slum_view == null:
+		slum_view = SlumView.new()
+		slum_view.name = "SlumView"
+		add_child(slum_view)
+	slum_view.setup(sim_world)
 	car_sampler.setup(sim_world)
 	car_sampler.day_night = day_night
 	car_sampler.camera_rig = camera_rig
@@ -598,6 +688,8 @@ func _apply_settings(s: GameSettings) -> void:
 
 
 func _process(delta: float) -> void:
+	if _save_failure_dialog != null and _save_failure_dialog.visible:
+		return
 	if vehicle_panel != null:
 		vehicle_panel.update_follow()
 	if person_panel != null:

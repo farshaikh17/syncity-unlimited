@@ -543,6 +543,8 @@ func record_city(plot_id: int, city_name: String, pop: int, skyline: PackedFloat
 const PROJECT_COST: int = 300000
 var project_funded: int = 0
 var project_players: Dictionary = {}
+## Shared mega projects finished in the region: id -> the plot that built it.
+var mega: Dictionary = {}
 
 
 func project_done() -> bool:
@@ -581,6 +583,8 @@ func apply_to_world(world: SimWorld) -> void:
 	world.wide.visitor_pool = int(visit["people"])
 	world.wide.goods_demand = int(visit["goods"]) if computer_towns else -1
 	world.wide.regional_airport = project_done()
+	world.wide.region_towns = plots.filter(func(q: Dictionary) -> bool: return str(q["status"]) == "town").size() if computer_towns else 0
+	world.wide.region_projects = mega.keys().filter(func(id: Variant) -> bool: return int(mega[id]) != plot_id)
 	var market: Dictionary = worker_market(plot_id)
 	world.wide.neighbour_openings = int(market["openings"])
 	world.wide.neighbour_seekers = int(market["seekers"])
@@ -613,6 +617,12 @@ func record_world(world: SimWorld, save_path: String) -> void:
 		if rect.get_area() == 0:
 			rect = plots[id].get("first_rect", plots[id]["rect"]) as Rect2i
 		_set_rect(plots[id], rect)
+	for project: String in MegaProjects.ids(world):
+		if bool(world.services.get_def(project).get("shared", false)):
+			if MegaProjects.finished(world, project):
+				mega[project] = world.wide.plot_id
+			elif int(mega.get(project, -1)) == world.wide.plot_id:
+				mega.erase(project) # bulldozed
 	set_ports(world.wide.plot_id, collect_ports(world, world.wide.plot_id))
 	record_city(world.wide.plot_id, world.city_name, world.demand_model.pop_total, RegionMap.skyline_from_world(world), save_path, RegionMap.stats_of(world))
 	update_imports(world)
@@ -666,7 +676,7 @@ func to_dict() -> Dictionary:
 	var arr: Array = []
 	for p: Dictionary in plots:
 		arr.append(p.duplicate(true))
-	return {"seed": seed_value, "plots": arr, "current": current_plot, "month": month, "computer_towns": computer_towns, "project_funded": project_funded, "project_players": project_players.duplicate()}
+	return {"seed": seed_value, "plots": arr, "current": current_plot, "month": month, "computer_towns": computer_towns, "project_funded": project_funded, "project_players": project_players.duplicate(), "mega": mega.duplicate()}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -679,6 +689,7 @@ func from_dict(d: Dictionary) -> void:
 	computer_towns = bool(d.get("computer_towns", true))
 	project_funded = int(d.get("project_funded", 0))
 	project_players = (d.get("project_players", {}) as Dictionary).duplicate()
+	mega = (d.get("mega", {}) as Dictionary).duplicate()
 	for p: Dictionary in plots:
 		_set_dims(p)
 

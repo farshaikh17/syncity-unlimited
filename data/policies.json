@@ -287,7 +287,8 @@
   "text": "Poorer families can stay in good areas.",
   "effects": {
    "demand_r": 0.06,
-   "rating": 3
+   "rating": 3,
+   "rent_help": 0.2
   }
  },
  {
@@ -323,6 +324,30 @@
   "effects": {
    "traffic": -0.08,
    "health": 2
+  }
+ },
+ {
+  "id": "job_training",
+  "name": "Job Training",
+  "group": "Money",
+  "cost_per_1000": 40,
+  "population": 300,
+  "text": "Courses for people out of work. Half as many lose their home for want of a job.",
+  "effects": {
+   "jobless_homes": -0.5
+  }
+ },
+ {
+  "id": "fair_pay",
+  "name": "Fair Pay",
+  "group": "Money",
+  "cost_per_1000": 10,
+  "population": 300,
+  "text": "A higher lowest wage. Fewer priced out of their homes; shops and factories grow a little slower.",
+  "effects": {
+   "pay": 0.12,
+   "demand_c": -0.03,
+   "demand_i": -0.04
   }
  }
 ]

@@ -103,6 +103,8 @@ const ITEMS: Dictionary = {
 		{"label": "Hospital", "service": "hospital", "text": "Beds for the seriously ill."},
 		{"label": "Landfill", "service": "landfill", "text": "Takes rubbish. Smells badly."},
 		{"label": "Recycling Centre", "service": "recycling_center", "text": "Takes rubbish without the smell."},
+		{"label": "Night Shelter", "service": "night_shelter", "text": "Beds for people who have no home."},
+		{"label": "Council Homes", "service": "council_homes", "text": "Good homes at rents anyone can pay."},
 	],
 	"schools": [
 		{"label": "School", "service": "elementary_school", "text": "For the children nearby."},
@@ -129,12 +131,19 @@ const ITEMS: Dictionary = {
 		{"label": "Crown Tower", "service": "crown_tower", "text": "A famous skyscraper: thousands of office jobs."},
 		{"label": "Iron Spire", "service": "iron_spire", "text": "A lattice tower with viewing decks: visitors and a few jobs."},
 		{"label": "Marble Dome", "service": "marble_dome", "text": "A white domed hall: visitors, pride and shops nearby."},
+		{"label": "Mind Campus", "service": "mind_campus", "text": "Mega project: research and skilled work, built in stages."},
+		{"label": "Glass Gardens", "service": "glass_gardens", "text": "Mega project: health and visitors, built in stages."},
 		{"label": "Sun Pyramid", "service": "sun_pyramid", "text": "A wonder of the world: tourists, shops and hotels."},
 	],
 	"future": [
 		{"label": "Sky Train", "transit": "skytrain", "unlock": "skytrain", "text": "Glides high above your streets, twice as fast as the metro. Needs no land."},
+		{"label": "Sky Tether", "service": "sky_tether", "text": "Mega project: a lift to space, built in stages over years."},
 		{"label": "Fusion Plant", "service": "fusion_plant", "text": "The cleanest power there is. Powers a huge city."},
 		{"label": "Holo Plaza", "service": "holo_plaza", "text": "Rings of light over a plaza. Makes the area lovely."},
+		{"label": "Atmosphere Well", "service": "sky_well", "text": "Water from the air. Plenty, with no shore needed."},
+		{"label": "Zero Waste Tower", "service": "zero_waste_tower", "text": "Takes a great city's rubbish, with no smell."},
+		{"label": "Medical Spire", "service": "med_spire", "text": "Care for tens of thousands, far and wide."},
+		{"label": "Learning Spire", "service": "learning_spire", "text": "A whole city's college in one tower."},
 		{"label": "Skyspire Tower", "service": "skyspire", "text": "A tower you finish section by section: homes, shops, offices, a garden and a crown."},
 	],
 	"special": [

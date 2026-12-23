@@ -118,6 +118,14 @@ static func roads_changed(world: SimWorld, tiles: Array[Vector2i]) -> void:
 	world.utilities_changed.emit()
 
 
+## Is there a hole here where a road was?
+func is_hole(world: SimWorld, tile: Vector2i) -> bool:
+	for job: Dictionary in jobs:
+		if str(job["what"]) == "road" and (job["tile"] as Vector2i) == tile:
+			return not world.road_graph.has_road(tile)
+	return false
+
+
 func count(what: String) -> int:
 	var n: int = 0
 	for job: Dictionary in jobs:

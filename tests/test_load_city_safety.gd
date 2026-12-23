@@ -1,0 +1,66 @@
+extends RefCounted
+## Exercise the actual load action without rebuilding the rendered city in a headless test.
+
+class LoadHarness extends "res://scripts/main.gd":
+	func _show_wait(_text: String) -> void:
+		pass
+
+	func bind_world(world: SimWorld) -> void:
+		sim_world = world
+		_unsaved_seconds = 0.0
+
+
+static func run(assert_fn: Callable) -> void:
+	var controller: LoadHarness = LoadHarness.new()
+	controller.main_menu = MainMenu.new()
+	controller.main_menu.setup(GameSettings.new())
+	var city_name: String = "Load safety test %d" % Time.get_ticks_usec()
+	var earlier: SimWorld = SimWorld.new(42, 48, 48)
+	earlier.city_name = city_name
+	earlier.funds = 12345
+	var current: SimWorld = SimWorld.new(42, 48, 48)
+	current.city_name = city_name
+	current.funds = 67890
+	SaveFiles.ensure_dir()
+	var target: String = SaveFiles.auto_path(city_name)
+	assert_fn.call(SaveLoad.save_to_file(earlier, target), "Load regression fixture saves")
+	controller.sim_world = current
+	controller._is_players_city = true
+	controller._unsaved_seconds = 1.0
+
+	controller._load_city(target)
+	SaveLoad.wait_for_write()
+	assert_fn.call(controller.sim_world.funds == 12345, "Loading an older autosave opens the selected state")
+	var unchanged: SimWorld = SaveLoad.load_from_file(target)
+	assert_fn.call(unchanged != null and unchanged.funds == 12345, "Loading preserves the selected autosave on disk")
+	var recovery_paths: Array[String] = []
+	for entry: Dictionary in SaveFiles.list():
+		var path: String = str(entry["path"])
+		if path != target and str(entry.get("name", "")).begins_with(city_name):
+			recovery_paths.append(path)
+	var recovered: bool = false
+	for path: String in recovery_paths:
+		var copy: SimWorld = SaveLoad.load_from_file(path)
+		recovered = recovered or (copy != null and copy.funds == 67890)
+	assert_fn.call(recovered, "The city being left is available from a separate recovery save")
+
+	# A corrupt selected autosave is not repaired over or replaced by the current city.
+	var file: FileAccess = FileAccess.open(target, FileAccess.WRITE)
+	file.store_buffer(SaveLoad.FILE_MAGIC.to_ascii_buffer())
+	file.store_var({})
+	file.store_64(0)
+	file.close()
+	var corrupt: PackedByteArray = FileAccess.get_file_as_bytes(target)
+	controller.sim_world = current
+	controller._unsaved_seconds = 1.0
+	controller._load_city(target)
+	SaveLoad.wait_for_write()
+	assert_fn.call(controller.sim_world == current and controller._is_players_city, "A damaged target leaves the current city playable")
+	assert_fn.call(FileAccess.get_file_as_bytes(target) == corrupt, "A damaged target is left untouched")
+
+	# Remove only files made by this test, never a player save.
+	for path: String in recovery_paths:
+		DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(target)
+	controller.main_menu.free()
+	controller.free()

@@ -2,7 +2,7 @@ class_name CommandBus
 extends RefCounted
 ## Central dispatcher for player commands so mutations are deterministic, recorded, and testable.
 
-enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY, PLACE_INTERCHANGE, TRUCK_BAN, BUS_LANE, SET_LANES, WIDEN_ROADS }
+enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY, PLACE_INTERCHANGE, TRUCK_BAN, BUS_LANE, SET_LANES, WIDEN_ROADS, HOMES, PROJECT }
 
 signal command_dispatched(command: Dictionary)
 ## Just before the handler runs, so a listener can note what is there (the undo history does).
@@ -127,6 +127,16 @@ func set_junction(tile: Vector2i, control: String) -> bool:
 
 func flip_one_way(tile: Vector2i) -> bool:
 	return dispatch(CommandType.FLIP_ONE_WAY, {"tile": tile})
+
+
+## Improve or clear the slums, or rent homes next door.
+func homes_action(what: String, places: int = 0) -> bool:
+	return dispatch(CommandType.HOMES, {"what": what, "places": places})
+
+
+## Pay for the next stage of a mega project.
+func start_stage(project_id: String) -> bool:
+	return dispatch(CommandType.PROJECT, {"id": project_id})
 
 
 func build_transit_line(mode: String, stops: Array, vehicles: int = -1, line_name: String = "") -> bool:

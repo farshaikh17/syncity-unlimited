@@ -10,6 +10,8 @@ const DENSE_CITY_BUILDINGS: int = 1800
 ## How far a themed building may leave the colours of its theme. Themes not named here keep them exactly.
 const OWN_COLOUR: Dictionary = {"european": 0.25, "american": 0.45, "indian": 0.20}
 const CHUNKS_PER_FRAME: int = 2
+## From far away this many chunks across are drawn together, which is where most draw calls of a big city came from.
+const FAR_BLOCK_CHUNKS: int = 2
 const PARTIAL_REBUILD_CHUNKS: int = 8
 
 var sim_world: SimWorld
@@ -17,7 +19,8 @@ var lod_full_distance: float = DEFAULT_LOD_FULL_DISTANCE
 var lod_cull_distance: float = DEFAULT_LOD_CULL_DISTANCE
 var _chunk_multimeshes: Dictionary = {} # Vector2i -> Dictionary(batch_key -> MultiMeshInstance3D)
 var _chunk_mid_meshes: Dictionary = {} # Vector2i -> Dictionary(batch_key -> MultiMeshInstance3D)
-var _chunk_lod_boxes: Dictionary = {} # Vector2i -> Dictionary(batch_key -> MultiMeshInstance3D)
+var _chunk_lod_boxes: Dictionary = {} # block Vector2i -> Dictionary(far_key -> MultiMeshInstance3D)
+var _chunk_far: Dictionary = {} # chunk Vector2i -> Dictionary(far_key -> {"mesh", "mat", "xforms", "own"})
 var _chunk_shadows: Dictionary = {} # Vector2i -> Dictionary(batch_key -> MultiMeshInstance3D), the plain shape that throws the shadow
 var _dirty_chunks: Dictionary = {}
 var _generator: BuildingGenerator
@@ -101,9 +104,13 @@ func flush_dirty_chunks(limit: int = 0) -> void:
 			var origin: Vector2i = b["origin"] as Vector2i
 			_bucket_building(b, Vector2i(origin.x / cs, origin.y / cs), chunk_buckets, dense)
 
+	var blocks: Dictionary = {}
 	for chunk_v: Variant in chunk_buckets.keys():
 		_rebuild_chunk(chunk_v as Vector2i, chunk_buckets[chunk_v] as Dictionary, dense)
 		_dirty_chunks.erase(chunk_v)
+		blocks[(chunk_v as Vector2i) / FAR_BLOCK_CHUNKS] = true
+	for block_v: Variant in blocks.keys():
+		_rebuild_far_block(block_v as Vector2i)
 	_refresh_scaffolding()
 
 
@@ -182,7 +189,7 @@ func set_lod_distances(full_dist: float, cull_dist: float) -> void:
 	for by_key_v: Variant in _chunk_mid_meshes.values():
 		for mmi_v: Variant in (by_key_v as Dictionary).values():
 			var mmi: MultiMeshInstance3D = mmi_v as MultiMeshInstance3D
-			ViewScale.set_range(mmi, lod_full_distance, mid_dist)
+			ViewScale.set_range(mmi, lod_full_distance, 0.0)
 	for by_key_v: Variant in _chunk_lod_boxes.values():
 		for mmi_v: Variant in (by_key_v as Dictionary).values():
 			var mmi: MultiMeshInstance3D = mmi_v as MultiMeshInstance3D
@@ -213,8 +220,11 @@ func _mesh_params(b: Dictionary, chunk: Vector2i, dense: bool) -> Dictionary:
 
 ## What one building picks for itself: wall colour, roof, windows, and how far its walls may leave the model's own colour.
 ## This costs no extra draw calls, so it is how neighbours with the same model are told apart.
-static func own_look(building_id: int, theme: String) -> Color:
+static func own_look(building_id: int, theme: String, use_kind: int = 0) -> Color:
 	var free: float = float(OWN_COLOUR.get(theme.get_slice("_", 0), 0.0)) if not theme.is_empty() else 0.80
+	# The shader colours roofs by use when seen from afar: twice the zone category rides along with the fourth number.
+	if not theme.begins_with("mono"):
+		free += 2.0 * float(use_kind)
 	# Multiplying by three unrelated fractions spreads numbers that follow each other evenly over all choices.
 	return Color(fposmod(float(building_id) * 0.61803, 1.0), fposmod(float(building_id) * 0.75488, 1.0), fposmod(float(building_id) * 0.56984 + 0.31, 1.0), free)
 
@@ -301,15 +311,13 @@ func _cache_positions() -> void:
 func _rebuild_chunk(chunk: Vector2i, by_key: Dictionary, dense: bool) -> void:
 	var existing: Dictionary = _chunk_multimeshes.get(chunk, {}) as Dictionary
 	var existing_mid: Dictionary = _chunk_mid_meshes.get(chunk, {}) as Dictionary
-	var existing_far: Dictionary = _chunk_lod_boxes.get(chunk, {}) as Dictionary
 	var existing_shadow: Dictionary = _chunk_shadows.get(chunk, {}) as Dictionary
 	_prune_chunk_dict(existing, by_key)
 	_prune_chunk_dict(existing_shadow, by_key)
 	_prune_chunk_dict(existing_mid, by_key)
-	_prune_chunk_dict(existing_far, by_key)
+	var far: Dictionary = {}
 
 	var ts: float = sim_world.terrain.tile_size
-	var mid_dist: float = lerpf(lod_full_distance, lod_cull_distance, 0.45)
 	for b_key_v: Variant in by_key.keys():
 		var b_key: String = str(b_key_v)
 		var list: Array = by_key[b_key] as Array
@@ -323,17 +331,20 @@ func _rebuild_chunk(chunk: Vector2i, by_key: Dictionary, dense: bool) -> void:
 		var short_name: String = b_key.replace("|", "_").get_file().get_basename()
 
 		var mmi: MultiMeshInstance3D = _get_or_create_mmi(existing, b_key, "Bld_%d_%d_%s" % [chunk.x, chunk.y, short_name], full_mesh, mat, 0.0, lod_full_distance)
-		var mmmi: MultiMeshInstance3D = _get_or_create_mmi(existing_mid, b_key, "BldMid_%d_%d_%s" % [chunk.x, chunk.y, short_name], mid_mesh, mat, lod_full_distance, mid_dist)
-		var fmmi: MultiMeshInstance3D = _get_or_create_mmi(existing_far, b_key, "BldFar_%d_%d_%s" % [chunk.x, chunk.y, short_name], far_mesh, mat, mid_dist, lod_cull_distance)
-
+		var mmmi: MultiMeshInstance3D = _get_or_create_mmi(existing_mid, b_key, "BldMid_%d_%d_%s" % [chunk.x, chunk.y, short_name], mid_mesh, mat, lod_full_distance, 0.0)
 		var smmi: MultiMeshInstance3D = _get_or_create_mmi(existing_shadow, b_key, "BldShadow_%d_%d_%s" % [chunk.x, chunk.y, short_name], far_mesh, mat, 0.0, lod_full_distance, true)
 
 		var mm_ref: MultiMesh = mmi.multimesh
 		var mmm_ref: MultiMesh = mmmi.multimesh
-		var fmm_ref: MultiMesh = fmmi.multimesh
+		# From far away the variants and tiers of one style and height look the same, so they share a batch.
+		var far_key: String = "%s|%d|%d|%d|%s" % [b_key.get_slice("|", 0), int(b_key.get_slice("|", 1)), int(b_key.get_slice("|", 2)), int(b_key.get_slice("|", 3)) / 3, b_key.get_slice("|", 6)]
+		if not far.has(far_key):
+			var xforms: Array[Transform3D] = []
+			var owns: Array[Color] = []
+			far[far_key] = {"mesh": far_mesh, "mat": mat, "xforms": xforms, "own": owns}
+		var far_entry: Dictionary = far[far_key] as Dictionary
 		mm_ref.instance_count = list.size()
 		mmm_ref.instance_count = list.size()
-		fmm_ref.instance_count = list.size()
 		smmi.multimesh.instance_count = list.size()
 		for i: int in range(list.size()):
 			var b: Dictionary = list[i] as Dictionary
@@ -347,17 +358,64 @@ func _rebuild_chunk(chunk: Vector2i, by_key: Dictionary, dense: bool) -> void:
 			var xf: Transform3D = Transform3D(basis, Vector3(cx, gy, cz))
 			mm_ref.set_instance_transform(i, xf)
 			mmm_ref.set_instance_transform(i, xf)
-			fmm_ref.set_instance_transform(i, xf)
+			(far_entry["xforms"] as Array[Transform3D]).append(xf)
 			smmi.multimesh.set_instance_transform(i, xf)
-			var own: Color = own_look(int(b.get("id", 0)), str(b.get("theme", "")))
+			var own: Color = own_look(int(b.get("id", 0)), str(b.get("theme", "")), int(b.get("zone_cat", 0)))
 			mm_ref.set_instance_custom_data(i, own)
 			mmm_ref.set_instance_custom_data(i, own)
-			fmm_ref.set_instance_custom_data(i, own)
+			(far_entry["own"] as Array[Color]).append(own)
 
 	_store_chunk_dict(_chunk_multimeshes, chunk, existing)
 	_store_chunk_dict(_chunk_shadows, chunk, existing_shadow)
 	_store_chunk_dict(_chunk_mid_meshes, chunk, existing_mid)
-	_store_chunk_dict(_chunk_lod_boxes, chunk, existing_far)
+	_store_chunk_dict(_chunk_far, chunk, far)
+
+
+## The far shapes of a block of chunks. Its full and middle models hang on it (visibility parent), so the block switches as one and no
+## building is ever drawn twice or not at all.
+func _rebuild_far_block(block: Vector2i) -> void:
+	var merged: Dictionary = {}
+	var chunks: Array[Vector2i] = []
+	for dy: int in range(FAR_BLOCK_CHUNKS):
+		for dx: int in range(FAR_BLOCK_CHUNKS):
+			var chunk: Vector2i = block * FAR_BLOCK_CHUNKS + Vector2i(dx, dy)
+			chunks.append(chunk)
+			var far: Dictionary = _chunk_far.get(chunk, {}) as Dictionary
+			for key: Variant in far.keys():
+				var e: Dictionary = far[key] as Dictionary
+				if not merged.has(key):
+					var xforms: Array[Transform3D] = []
+					var owns: Array[Color] = []
+					merged[key] = {"mesh": e["mesh"], "mat": e["mat"], "xforms": xforms, "own": owns}
+				((merged[key] as Dictionary)["xforms"] as Array[Transform3D]).append_array(e["xforms"] as Array[Transform3D])
+				((merged[key] as Dictionary)["own"] as Array[Color]).append_array(e["own"] as Array[Color])
+
+	var existing: Dictionary = _chunk_lod_boxes.get(block, {}) as Dictionary
+	_prune_chunk_dict(existing, merged)
+	var mid_dist: float = lerpf(lod_full_distance, lod_cull_distance, 0.45)
+	var bounds: AABB = AABB()
+	var nodes: Array[MultiMeshInstance3D] = []
+	for key: Variant in merged.keys():
+		var e: Dictionary = merged[key] as Dictionary
+		var mmi: MultiMeshInstance3D = _get_or_create_mmi(existing, str(key), "BldFar_%d_%d_%d" % [block.x, block.y, nodes.size()], e["mesh"] as Mesh, e["mat"] as ShaderMaterial, mid_dist, lod_cull_distance)
+		var xforms: Array[Transform3D] = e["xforms"] as Array[Transform3D]
+		mmi.multimesh.mesh = e["mesh"] as Mesh
+		mmi.multimesh.instance_count = xforms.size()
+		for i: int in range(xforms.size()):
+			mmi.multimesh.set_instance_transform(i, xforms[i])
+			mmi.multimesh.set_instance_custom_data(i, (e["own"] as Array[Color])[i])
+		mmi.custom_aabb = AABB()
+		bounds = mmi.get_aabb() if nodes.is_empty() else bounds.merge(mmi.get_aabb())
+		nodes.append(mmi)
+	for mmi: MultiMeshInstance3D in nodes:
+		mmi.custom_aabb = bounds
+	_store_chunk_dict(_chunk_lod_boxes, block, existing)
+
+	for chunk: Vector2i in chunks:
+		for store: Dictionary in [_chunk_multimeshes, _chunk_mid_meshes]:
+			for mmi_v: Variant in (store.get(chunk, {}) as Dictionary).values():
+				var node: MultiMeshInstance3D = mmi_v as MultiMeshInstance3D
+				node.visibility_parent = node.get_path_to(nodes[0]) if not nodes.is_empty() else NodePath()
 
 
 func _prune_chunk_dict(existing: Dictionary, by_key: Dictionary) -> void:

@@ -8,6 +8,8 @@ const CHECKS: Array[Dictionary] = [
 	{"key": "computer_towns", "text": "Towns run by the computer next door", "tip": "Off: only your own cities are your neighbours. Holds for all your cities in the region."},
 	{"key": "resources_run_out", "text": "Coal, oil and ore can run out", "tip": "Off: mines and wells never empty the ground"},
 	{"key": "small_streets", "text": "Large zones get their own small streets", "tip": "Also a button above the zone cards"},
+	{"key": "homelessness", "text": "People can lose their homes", "tip": "When rent is too dear or there is no work. Off: nobody sleeps rough"},
+	{"key": "slums", "text": "Slums can appear", "tip": "People without a home put up simple homes near work. Off: none appear"},
 	{"key": "weather", "text": "Weather changes: rain, snow, storms", "tip": "Off: always clear, and solar and wind plants make the same every day"},
 	{"key": "can_resign", "text": "The state can ask you to resign over debt", "tip": "After two warning letters you may be asked to leave the city"},
 	{"key": "unlimited_money", "text": "Unlimited money", "tip": "A cheat. The Cheats button in the game has more"},

@@ -6,6 +6,7 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 global uniform float sky_cloud_time;
 // 1 = everything, 0 = half the noise lookups, for slow graphics chips.
 global uniform float detail_level;
+global uniform float season_dry;
 global uniform float weather_wet;
 global uniform float weather_snow;
 global uniform float season_autumn;
@@ -96,6 +97,8 @@ void fragment() {
 	// Seasons: yellowing grass in autumn, dark wet ground in rain, snow that settles on flat land first.
 	col = mix(col, vec3(0.27, 0.25, 0.13), season_bare * 0.30 * (1.0 - rock_w) * (1.0 - clamp(sand_w, 0.0, 1.0)));
 	col = mix(col, vec3(0.46, 0.34, 0.14), season_autumn * 0.30 * (1.0 - rock_w) * (1.0 - clamp(sand_w, 0.0, 1.0)));
+	// A dry summer: the grass turns to straw in patches.
+	col = mix(col, vec3(0.50, 0.40, 0.17), season_dry * (0.25 + 0.45 * n_med) * (1.0 - rock_w) * (1.0 - clamp(sand_w, 0.0, 1.0)));
 	col *= 1.0 - 0.28 * weather_wet;
 	rough = mix(rough, 0.35, weather_wet * 0.6);
 	float snow_w = weather_snow * smoothstep(0.42, 0.12, slope) * smoothstep(-0.1, 0.35, rel_h) * (0.78 + 0.22 * n_med);

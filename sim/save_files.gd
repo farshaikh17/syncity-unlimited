@@ -4,6 +4,7 @@ extends RefCounted
 
 const DIR: String = "user://saves"
 const DEBT_RECOVERY_DIR: String = DIR + "/debt-recovery"
+const BEFORE_LOAD_DIR: String = DIR + "/before-load"
 ## The one automatic save all cities shared in earlier versions. It is still listed, but no longer written.
 const AUTOSAVE: String = "user://saves/autosave.city"
 const AUTO_ENDING: String = ".auto.city"
@@ -23,6 +24,20 @@ static func path_for(city_name: String) -> String:
 ## Every city has its own automatic save, so playing one city never costs another its copy.
 static func auto_path(city_name: String) -> String:
 	return path_for(city_name).trim_suffix(".city") + AUTO_ENDING
+
+
+## A distinct slot for the city being left when opening another save.
+## Do not overwrite a previous recovery, including the one being opened.
+static func before_load_path(city_name: String, selected_path: String) -> String:
+	DirAccess.make_dir_recursive_absolute(BEFORE_LOAD_DIR)
+	var base: String = path_for(city_name).get_file()
+	var path: String = BEFORE_LOAD_DIR.path_join(base)
+	var stem: String = base.trim_suffix(".city")
+	var n: int = 2
+	while FileAccess.file_exists(path) or path.to_lower() == selected_path.to_lower():
+		path = BEFORE_LOAD_DIR.path_join("%s %d.city" % [stem, n])
+		n += 1
+	return path
 
 
 ## The city as it was last left: its save or its automatic copy, whichever is newer. The other one is used when that is damaged.
@@ -90,6 +105,7 @@ static func list(dir: String = DIR) -> Array[Dictionary]:
 		entry["is_auto"] = file_name == "autosave.city" or file_name.ends_with(AUTO_ENDING)
 		out.append(entry)
 	if dir == DIR:
+		out.append_array(list(BEFORE_LOAD_DIR))
 		for old_path: String in OLD_FILES:
 			if FileAccess.file_exists(old_path):
 				out.append({"path": old_path, "name": OLD_FILES[old_path], "saved_at": float(FileAccess.get_modified_time(old_path)), "is_auto": false})

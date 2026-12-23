@@ -75,6 +75,8 @@ func step_environment(world: SimWorld) -> void:
 
 
 func step_people(world: SimWorld) -> void:
+	world.housing.step(world)
+	world.slums.step(world)
 	var pop: float = float(world.demand_model.pop_total)
 	seats = world.services.count_places(world.budget)
 	var edu: Dictionary = _part("education")
@@ -87,8 +89,9 @@ func step_people(world: SimWorld) -> void:
 	var hc: Dictionary = _part("health")
 	var health_target: float = float(hc.get("base", 15.0)) + float(cover["health"]) * float(hc.get("local_weight", 65.0))
 	health_target += _share("hospital_places", pop * float(hc.get("hospital_share", 0.1))) * float(hc.get("hospital_weight", 25.0))
-	health_target += world.policies.points("health") - avg_air * float(hc.get("air_penalty", 0.35))
+	health_target += world.policies.points("health") + world.services.sum_bonus("health_bonus") - avg_air * float(hc.get("air_penalty", 0.35))
 	health_target -= dirty_water * float(hc.get("water_penalty", 30.0)) + garbage_stress * float(hc.get("garbage_penalty", 15.0))
+	health_target -= world.housing.share() * float(hc.get("homeless_penalty", 100.0))
 	# A hamlet lives healthily enough without its own clinic.
 	health_target = lerpf(60.0, health_target, clampf(pop / 400.0, 0.0, 1.0))
 	health = move_toward(health, clampf(health_target, 0.0, 100.0), float(hc.get("monthly_change", 2.0)))
@@ -216,6 +219,11 @@ func _step_rating(world: SimWorld, pop: float, park_cover: float) -> void:
 		"City finances": -12.0 if world.funds < 0 else 2.0,
 		"City loans": -4.0 * float(maxi(0, world.budget.loans.size() - 1)),
 	}
+	var homes: HousingSystem = world.housing
+	if homes.homeless > 0:
+		opinions["Homeless people"] = -minf(15.0, homes.share() * 150.0)
+	if homes.crowded > 0:
+		opinions["Cramped homes"] = -10.0 * float(homes.crowded) / float(maxi(1, homes.housed))
 	var target: float = 52.0
 	for v: Variant in opinions.values():
 		target += float(v)

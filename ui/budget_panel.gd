@@ -11,7 +11,7 @@ const CATEGORIES: Array[Dictionary] = [
 ## How wide a page is, without its scroll bar.
 const PAGE_WIDTH: float = 690.0
 const WEALTH: Array[String] = ["Low wealth", "Middle wealth", "High wealth"]
-const TABS: Array[String] = ["Money", "Departments", "Loans", "Rules", "Neighbours", "Specialities", "Sights", "Land"]
+const TABS: Array[String] = ["Money", "Departments", "Loans", "Rules", "Neighbours", "Specialities", "Sights", "Land", "Homes", "Projects"]
 const DEPARTMENT_LABELS: Dictionary = {
 	"roads": "Roads", "power": "Power", "water": "Water", "police": "Police", "fire": "Fire brigade",
 	"health": "Health", "education": "Schools", "park": "Parks", "garbage": "Rubbish collection", "transit": "Public transport",
@@ -19,6 +19,11 @@ const DEPARTMENT_LABELS: Dictionary = {
 
 ## The player wants the strip of land on this side of the map.
 signal land_requested(side: String)
+## The player wants to see this place.
+signal place_requested(tile: Vector2i)
+
+var _homes_box: VBoxContainer
+var _projects_box: VBoxContainer
 
 var _land_box: VBoxContainer
 var _sim_world: SimWorld
@@ -83,6 +88,7 @@ func refresh() -> void:
 	_set_amount("City rules", -b.last_policy_cost)
 	_set_amount("Loan repayments", -b.last_loan_cost)
 	_set_amount("Deals with neighbours", b.last_deal_net)
+	_set_amount("Mega projects", b.last_project_income)
 	_set_amount("Mines, factories and fuel", b.last_resource_net)
 	_set_amount("Buses, trams and trains", b.last_transit_income)
 	_set_amount("Specialities", b.last_special_income)
@@ -103,6 +109,8 @@ func refresh() -> void:
 	_refresh_rules()
 	_refresh_deals()
 	_refresh_land()
+	_refresh_homes()
+	_refresh_projects()
 	_specialities.refresh(_sim_world)
 	_sights.refresh(_sim_world)
 
@@ -368,7 +376,112 @@ func _build_ui() -> void:
 	_land_box = VBoxContainer.new()
 	_land_box.add_theme_constant_override("separation", 6)
 	_pages[7].add_child(_land_box)
+	_homes_box = VBoxContainer.new()
+	_homes_box.add_theme_constant_override("separation", 6)
+	_pages[8].add_child(_homes_box)
+	_projects_box = VBoxContainer.new()
+	_projects_box.add_theme_constant_override("separation", 6)
+	_pages[9].add_child(_projects_box)
 	_select_tab(0)
+
+
+## Who has a home, what it costs, and where people have lost theirs.
+func _refresh_homes() -> void:
+	for c: Node in _homes_box.get_children():
+		_homes_box.remove_child(c)
+		c.queue_free()
+	var h: HousingSystem = _sim_world.housing
+	var head: String = "%s people have no home" % UiTheme.number(h.homeless) if h.homeless > 0 else "Everyone has a home"
+	_homes_box.add_child(UiTheme.label(head, 24, UiTheme.BAD if h.share() > 0.02 else UiTheme.TEXT))
+	if h.homeless > 0:
+		_homes_box.add_child(_wrapped("%s can't pay the rent, %s have no work. Cheaper land, lower home taxes, the Rent Help rule and more jobs bring them back indoors." % [UiTheme.number(h.by_rent), UiTheme.number(h.by_work)], UiTheme.MUTED))
+	var slums: SlumSystem = _sim_world.slums
+	if not slums.homes.is_empty():
+		_homes_box.add_child(_wrapped("%s of them have put up %d simple homes in slums near their work. Slums catch fire easily and bring crime and illness." % [UiTheme.number(slums.people()), slums.homes.size()]))
+		var first: Vector2i = slums.homes.keys()[0]
+		_homes_box.add_child(UiTheme.button("Show the slum", func() -> void: place_requested.emit(first)))
+	if slums.burnt > 0:
+		_homes_box.add_child(_wrapped("A fire destroyed %d slum homes last month. A fire station nearby prevents it." % slums.burnt, UiTheme.BAD))
+	if h.rehoused + h.sheltered > 0:
+		_homes_box.add_child(_wrapped("%s have been given a home, %s have a shelter bed." % [UiTheme.number(h.rehoused), UiTheme.number(h.sheltered)], UiTheme.GOOD))
+	_add_ways()
+	if h.housed > 0:
+		_homes_box.add_child(_wrapped("Rent for one person: %s a month on average. Space for one person: %d m²." % [UiTheme.money(roundi(h.rent)), roundi(h.space)]))
+		if h.crowded > 0:
+			_homes_box.add_child(_wrapped("%s people live in cramped homes." % UiTheme.number(h.crowded), UiTheme.MUTED))
+	for place: Dictionary in h.places:
+		var tile: Vector2i = place["tile"] as Vector2i
+		_homes_box.add_child(UiTheme.button("Show the home that lost %d people" % int(place["people"]), func() -> void: place_requested.emit(tile)))
+
+
+## What the city can do about people without a home, each with its price.
+func _add_ways() -> void:
+	var w: SimWorld = _sim_world
+	var h: HousingSystem = w.housing
+	var slums: SlumSystem = w.slums
+	if h.homeless > 0:
+		_homes_box.add_child(_wrapped("Council Homes and Night Shelters (under Services) take people in. Job Training, Fair Pay and Rent Help (under City rules) stop more losing their homes.", UiTheme.MUTED))
+	if not slums.homes.is_empty():
+		var ready: int = slums.servable(w).size()
+		var better: Button = UiTheme.button("Improve %d slum homes for %s" % [ready, UiTheme.money(HousingSystem.improve_price(w))] if ready > 0 else "Improve slum homes (needs a clinic near them)", func() -> void: _do("improve"))
+		better.disabled = ready == 0 or w.funds < HousingSystem.improve_price(w)
+		_homes_box.add_child(better)
+		_homes_box.add_child(_wrapped("Water, power and paths turn them into ordinary homes that stay. Only homes a clinic reaches can be improved.", UiTheme.MUTED))
+		var clear: Button = UiTheme.button("Clear the slums for %s" % UiTheme.money(HousingSystem.clear_price(w)), func() -> void: _do("clear"))
+		clear.disabled = w.funds < HousingSystem.clear_price(w)
+		_homes_box.add_child(clear)
+		_homes_box.add_child(_wrapped("This only moves people on. Without homes of their own they build again.", UiTheme.MUTED))
+	if h.homeless > 0 or h.next_door > 0:
+		var cfg_step: int = int(HousingSystem.part(w, "next_door_step", 200))
+		var cost: int = int(HousingSystem.part(w, "next_door_cost", 6))
+		_homes_box.add_child(_wrapped("Homes next door: %s places rented in a neighbouring city, %s in use. Each person in one costs %s a month." % [UiTheme.number(h.next_door), UiTheme.number(h.next_door_used), UiTheme.money(cost)]))
+		var more: Button = UiTheme.button("Rent %d more places" % cfg_step, func() -> void: _do("next_door", h.next_door + cfg_step))
+		more.disabled = w.neighbours.connected.is_empty() or h.next_door >= int(HousingSystem.part(w, "next_door_most", 4000))
+		_homes_box.add_child(more)
+		if w.neighbours.connected.is_empty():
+			_homes_box.add_child(_wrapped("Needs a road to a neighbouring city.", UiTheme.MUTED))
+		if h.next_door > 0:
+			_homes_box.add_child(UiTheme.button("Give back %d places" % mini(cfg_step, h.next_door), func() -> void: _do("next_door", h.next_door - cfg_step)))
+
+
+func _do(what: String, places: int = 0) -> void:
+	_sim_world.command_bus.homes_action(what, places)
+	_refresh_homes()
+
+
+## The mega projects: what each does, how far it is, and the button that pays for the next stage.
+func _refresh_projects() -> void:
+	for c: Node in _projects_box.get_children():
+		_projects_box.remove_child(c)
+		c.queue_free()
+	var w: SimWorld = _sim_world
+	for id: String in MegaProjects.ids(w):
+		var def: Dictionary = w.services.get_def(id)
+		var list: Array = MegaProjects.stages(w, id)
+		_projects_box.add_child(UiTheme.label(str(def["name"]), 20))
+		_projects_box.add_child(_wrapped(str(def["text"]), UiTheme.MUTED))
+		var site: Dictionary = MegaProjects.site(w, id)
+		if site.is_empty():
+			var why: String = MegaProjects.site_problem(w, id)
+			var total: int = 0
+			for stage: Dictionary in list:
+				total += int(stage["cost"])
+			_projects_box.add_child(_wrapped(why if why != "" else "Place its site from the %s menu (%s), then pay for %d stages, %s in all." % ["Future" if CityOptions.FUTURE_KEYS.has(id) else "Rewards", UiTheme.money(int(def["cost"])), list.size(), UiTheme.money(total)]))
+		elif not site.has("unfinished"):
+			_projects_box.add_child(_wrapped("Finished.", UiTheme.GOOD))
+		else:
+			var done: int = int(site["stage"])
+			var stage: Dictionary = list[done] as Dictionary
+			if int(site["months_left"]) > 0:
+				_projects_box.add_child(_wrapped("Stage %d of %d, %s: %d months to go." % [done + 1, list.size(), str(stage["name"]).to_lower(), int(site["months_left"])]))
+			else:
+				var chosen: String = id
+				var btn: Button = UiTheme.button("Start stage %d of %d, %s: %s, %d months" % [done + 1, list.size(), str(stage["name"]).to_lower(), UiTheme.money(MegaProjects.price(w, id)), int(stage["months"])], func() -> void:
+					_sim_world.command_bus.start_stage(chosen)
+					_refresh_projects())
+				btn.disabled = w.funds < MegaProjects.price(w, id)
+				_projects_box.add_child(btn)
+		_projects_box.add_child(_gap(8))
 
 
 ## One button for each side of the map that can still grow, with the price or the reason.
@@ -403,7 +516,7 @@ func _build_money(page: VBoxContainer) -> void:
 	_result_note = UiTheme.label("", 13, UiTheme.MUTED)
 	left.add_child(_result_note)
 	left.add_child(_gap(4))
-	for row_name: String in ["Taxes", "Mines, factories and fuel", "Buses, trams and trains", "Specialities", "Deals with neighbours", "Running costs of departments", "City staff", "City rules", "Loan repayments"]:
+	for row_name: String in ["Taxes", "Mines, factories and fuel", "Buses, trams and trains", "Specialities", "Mega projects", "Deals with neighbours", "Running costs of departments", "City staff", "City rules", "Loan repayments"]:
 		var row: HBoxContainer = HBoxContainer.new()
 		var lbl: Label = UiTheme.label(row_name, 14)
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL

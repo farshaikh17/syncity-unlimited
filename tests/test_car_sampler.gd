@@ -9,6 +9,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_queue_at_red(assert_fn)
 	_test_lamps_match(assert_fn)
 	_test_going_home(assert_fn)
+	_test_indian_streets(assert_fn)
 
 
 ## A crossing with traffic lights and full streets both ways.
@@ -134,3 +135,18 @@ static func _test_lamps_match(assert_fn: Callable) -> void:
 	places.advance(5.0)
 	places.is_green(from_west, light * 8)
 	assert_fn.call(places.lamp(light, 0) == 2 and places.lamp(light, 1) == 0, "A light is green for the only road with traffic")
+
+
+static func _test_indian_streets(assert_fn: Callable) -> void:
+	var counts: Array[int] = []
+	for theme: String in [CityThemes.CLASSIC, "indian"]:
+		var world: SimWorld = _crossing(400)
+		world.wide.city_theme = theme
+		var sampler: CarSampler = CarSampler.new()
+		sampler.setup(world)
+		var autos: int = 0
+		for body: int in sampler._car_body:
+			autos += 1 if body == VehicleModels.Body.AUTO_RICKSHAW else 0
+		counts.append(autos)
+		sampler.free()
+	assert_fn.call(counts[0] == 0 and counts[1] > 0, "Auto-rickshaws drive in Indian cities only (%s)" % str(counts))

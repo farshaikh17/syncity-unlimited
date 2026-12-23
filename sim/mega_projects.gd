@@ -1,0 +1,116 @@
+class_name MegaProjects
+extends RefCounted
+## Mega projects (V3-215): a site is placed like a building, then paid for and built stage by stage over years. Only a finished
+## project has any effect. A shared one is built once in a region, the towns pay a part, and the other cities profit too.
+## Definitions in data/services.json: "stages", "shared", "needs_people", "income".
+
+
+static func ids(world: SimWorld) -> Array[String]:
+	var out: Array[String] = []
+	for id_v: Variant in world.services.defs.keys():
+		if (world.services.defs[id_v] as Dictionary).has("stages"):
+			out.append(str(id_v))
+	return out
+
+
+## The service building of this project in the city, or an empty Dictionary.
+static func site(world: SimWorld, id: String) -> Dictionary:
+	for s_v: Variant in world.services.service_buildings.values():
+		var s: Dictionary = s_v as Dictionary
+		if str(s["def_id"]) == id:
+			return s
+	return {}
+
+
+static func stages(world: SimWorld, id: String) -> Array:
+	return world.services.get_def(id).get("stages", []) as Array
+
+
+static func finished(world: SimWorld, id: String) -> bool:
+	var s: Dictionary = site(world, id)
+	return not s.is_empty() and not s.has("unfinished")
+
+
+## Built by another city of the region, so this one profits and can't build it again.
+static func elsewhere(world: SimWorld, id: String) -> bool:
+	return world.wide.region_projects.has(id)
+
+
+## Why the site can't be placed yet, or "".
+static func site_problem(world: SimWorld, id: String) -> String:
+	var def: Dictionary = world.services.get_def(id)
+	if not def.has("stages"):
+		return ""
+	if elsewhere(world, id):
+		return "Another city of the region has built this already"
+	if world.milestones.enforce_unlocks and world.demand_model.pop_total < int(def.get("needs_people", 0)):
+		return "Needs a city of %d people" % int(def["needs_people"])
+	return ""
+
+
+## What the next stage costs this city. The towns of the region pay a quarter of a shared project.
+static func price(world: SimWorld, id: String) -> int:
+	var s: Dictionary = site(world, id)
+	var list: Array = stages(world, id)
+	var next: int = int(s.get("stage", 0))
+	if next >= list.size():
+		return 0
+	var cost: int = int((list[next] as Dictionary)["cost"])
+	if bool(world.services.get_def(id).get("shared", false)) and world.wide.region_towns > 0:
+		cost = cost * 3 / 4
+	return cost
+
+
+## Pays for the next stage and starts work on it. Returns why it can't, or "".
+static func start(world: SimWorld, id: String) -> String:
+	var s: Dictionary = site(world, id)
+	if s.is_empty():
+		return "Place the site first"
+	if not s.has("unfinished"):
+		return "It is finished"
+	if int(s.get("months_left", 0)) > 0:
+		return "Work on this stage is still going on"
+	var cost: int = price(world, id)
+	if world.funds < cost:
+		return "Not enough money"
+	world.funds -= cost
+	s["months_left"] = int((stages(world, id)[int(s["stage"])] as Dictionary)["months"])
+	return ""
+
+
+## One month of building. Returns what the finished projects earned.
+static func step_month(world: SimWorld) -> int:
+	var income: int = 0
+	var changed: bool = false
+	for s_v: Variant in world.services.service_buildings.values():
+		var s: Dictionary = s_v as Dictionary
+		var def: Dictionary = world.services.get_def(str(s["def_id"]))
+		if not def.has("stages"):
+			continue
+		if not s.has("unfinished"):
+			if not s.has("broken"):
+				income += int(def.get("income", 0))
+			continue
+		if int(s.get("months_left", 0)) <= 0:
+			continue
+		s["months_left"] = int(s["months_left"]) - 1
+		if int(s["months_left"]) > 0:
+			continue
+		s["stage"] = int(s["stage"]) + 1
+		changed = true
+		if int(s["stage"]) >= (def["stages"] as Array).size():
+			s.erase("unfinished")
+			s["upkeep"] = int(def.get("upkeep", 0))
+	if changed:
+		world.services.dirty = true
+		world.traffic.dirty = true
+		world.services_changed.emit()
+	return income
+
+
+## Visitor points that another city's finished project brings here.
+static func shared_attraction(world: SimWorld) -> float:
+	var total: float = 0.0
+	for id: String in world.wide.region_projects:
+		total += float(world.services.get_def(id).get("attraction", 0.0)) * 0.5
+	return total

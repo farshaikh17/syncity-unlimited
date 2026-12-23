@@ -6,6 +6,8 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 uniform float night_factor = 0.0;
 uniform float late_night = 0.0;
 uniform float abandoned_mode = 0.0;
+global uniform float weather_wet;
+global uniform float weather_snow;
 
 // Vertex encoding:
 // COLOR.rgb = base sRGB material tint
@@ -55,6 +57,9 @@ void vertex() {
 }
 
 void fragment() {
+	// v_own.w also carries what the building is used for: twice the zone category is added to it.
+	float use_kind = floor(v_own.w * 0.5);
+	float own_free = v_own.w - 2.0 * use_kind;
 	vec3 base_c = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	float kind = COLOR.a;
 	float style_c = UV2.x;
@@ -75,7 +80,7 @@ void fragment() {
 
 	if (kind < 0.10) {
 		vec3 paint = pick5(vec3(0.72, 0.66, 0.54), vec3(0.78, 0.75, 0.69), vec3(0.58, 0.40, 0.24), vec3(0.50, 0.53, 0.50), vec3(0.66, 0.50, 0.40), v_own.x);
-		base_c = mix(base_c, paint, v_own.w);
+		base_c = mix(base_c, paint, own_free);
 		if (style_c < 0.25) {
 			float plank = smoothstep(0.0, 0.14, fract(uv_m.y * 4.2));
 			base_c *= mix(0.99, 0.89 + plank * 0.14, 1.0 - smoothstep(0.05, 0.12, dot_m.y));
@@ -84,7 +89,7 @@ void fragment() {
 		rough = 0.88;
 	} else if (kind < 0.26) {
 		vec3 clay = pick5(vec3(0.33, 0.12, 0.075), vec3(0.44, 0.20, 0.11), vec3(0.21, 0.095, 0.070), vec3(0.52, 0.37, 0.22), vec3(0.37, 0.17, 0.12), v_own.x);
-		base_c = mix(base_c, clay, v_own.w);
+		base_c = mix(base_c, clay, own_free);
 		float near = 1.0 - smoothstep(0.035, 0.085, dot_max);
 		float tone = 0.86 + n_wide * 0.26 + (n_fine - 0.5) * 0.10;
 		if (near > 0.0) {
@@ -99,7 +104,7 @@ void fragment() {
 		rough = 0.88;
 	} else if (kind < 0.42) {
 		vec3 ashlar = pick5(vec3(0.44, 0.40, 0.33), vec3(0.56, 0.51, 0.42), vec3(0.34, 0.33, 0.32), vec3(0.50, 0.42, 0.32), vec3(0.62, 0.60, 0.55), v_own.x);
-		base_c = mix(base_c, ashlar, v_own.w * is_wall * step(style_c, 0.97));
+		base_c = mix(base_c, ashlar, own_free * is_wall * step(style_c, 0.97));
 		float seam = step(0.03, fract(uv_m.x * 0.45)) * step(0.03, fract(uv_m.y * 0.45));
 		base_c *= (0.88 + n_wide * 0.10 + (n_fine - 0.5) * 0.08) * mix(1.0, mix(0.84, 1.0, seam), 1.0 - smoothstep(0.06, 0.16, dot_max));
 		rough = 0.82;
@@ -107,7 +112,7 @@ void fragment() {
 		if (v_world_norm.y > 0.97) {
 			// Flat roofs: felt, gravel, white coating or old concrete, laid in strips, with stains where the rain stands.
 			vec3 felt = pick5(vec3(0.085, 0.085, 0.088), vec3(0.30, 0.275, 0.235), vec3(0.17, 0.165, 0.16), vec3(0.50, 0.49, 0.46), vec3(0.235, 0.165, 0.125), v_own.y);
-			base_c = mix(base_c, felt, clamp(v_own.w * 1.3, 0.0, 1.0));
+			base_c = mix(base_c, felt, clamp(own_free * 1.3, 0.0, 1.0));
 			float strip = floor(uv_m.x / 2.4);
 			float joint = band(fract(uv_m.x / 2.4) * 2.4, 0.0, 0.09, dot_max);
 			float pond = smoothstep(0.52, 0.74, noise2(uv_m * 0.23 + b_seed * 7.0 + v_own.z * 31.0));
@@ -115,7 +120,7 @@ void fragment() {
 			rough = mix(0.90, 0.62, pond);
 		} else {
 			vec3 tile = pick5(vec3(0.34, 0.12, 0.065), vec3(0.17, 0.105, 0.075), vec3(0.090, 0.105, 0.125), vec3(0.25, 0.10, 0.065), vec3(0.17, 0.165, 0.155), v_own.y);
-			base_c = mix(base_c, tile, v_own.w);
+			base_c = mix(base_c, tile, own_free);
 			float near = 1.0 - smoothstep(0.07, 0.20, dot_max);
 			float row = floor(uv_m.y * 2.25);
 			float shingle = step(0.06, fract(uv_m.x * 1.45 + mod(row, 2.0) * 0.5)) * smoothstep(0.0, 0.22, fract(uv_m.y * 2.25));
@@ -137,7 +142,7 @@ void fragment() {
 			glass_night = base_c * 0.12;
 		}
 		vec3 frame_col = mix(vec3(0.20, 0.225, 0.25), vec3(0.06, 0.07, 0.09), night_factor);
-		if (v_own.w > 0.0) {
+		if (own_free > 0.0) {
 			vec3 tone = pick5(vec3(0.75, 1.0, 1.12), vec3(0.85, 1.18, 1.05), vec3(1.0, 1.0, 1.0), vec3(1.25, 1.06, 0.80), vec3(0.62, 0.70, 0.84), v_own.x);
 			glass_day *= tone;
 			frame_col = mix(frame_col, vec3(0.52, 0.52, 0.50), step(0.5, fract(v_own.x * 7.0)) * (1.0 - night_factor));
@@ -194,7 +199,7 @@ void fragment() {
 		vec2 p = vec2(fract(uv_m.x / cell_w) * cell_w, fract(above / floor_h) * floor_h);
 
 		// The shape of the windows is the building's own: sash, wide, pairs or tall.
-		float shape = v_own.w > 0.0 ? v_own.z : b_seed;
+		float shape = own_free > 0.0 ? v_own.z : b_seed;
 		vec2 lo = vec2(1.05, 0.85);
 		vec2 hi = vec2(2.15, 2.45);
 		float pane = 0.55;
@@ -259,7 +264,7 @@ void fragment() {
 			em = win_light_tint(hash21(vec2(c_idx, f_idx) + b_seed * 97.0)) * lit * glass * night_factor * (shop ? 1.65 : 1.30);
 			pane_c = mix(pane_c, pane_c * 0.35, night_factor);
 		}
-		vec3 frame_c = v_own.w > 0.0 && fract(shape * 11.0) < 0.35 ? vec3(0.10, 0.10, 0.11) : vec3(0.66, 0.64, 0.60);
+		vec3 frame_c = own_free > 0.0 && fract(shape * 11.0) < 0.35 ? vec3(0.10, 0.10, 0.11) : vec3(0.66, 0.64, 0.60);
 		frame_c = mix(frame_c, vec3(0.32, 0.30, 0.27), abandoned_mode);
 		base_c = mix(base_c, frame_c, whole);
 		base_c = mix(base_c, pane_c, glass);
@@ -272,6 +277,21 @@ void fragment() {
 		}
 	}
 
+	// Seen from far away, roofs take a colour by use, so homes, shops and industry can be told apart.
+	float from_afar = smoothstep(0.32, 0.85, length(fwidth(v_world_pos)));
+	if (use_kind > 0.5 && v_world_norm.y > 0.45 && (kind < 0.72 || kind > 0.86)) {
+		vec3 use_c = use_kind < 1.5 ? vec3(0.40, 0.11, 0.055) : (use_kind < 2.5 ? vec3(0.045, 0.19, 0.50) : vec3(0.62, 0.36, 0.028));
+		base_c = mix(base_c, use_c, from_afar * 0.68);
+	}
+	// Rain darkens walls and makes roofs shine; snow lies on everything that faces up, except glass and lit signs.
+	float up_face = smoothstep(0.45, 0.70, v_world_norm.y);
+	base_c *= 1.0 - 0.18 * weather_wet;
+	rough = mix(rough, 0.25, weather_wet * up_face * 0.7);
+	if (weather_snow > 0.01 && (kind < 0.57 || (kind > 0.72 && kind < 0.86) || kind > 0.96)) {
+		float snow_r = clamp(weather_snow * up_face * (0.62 + 0.36 * noise2(v_world_pos.xz * 0.6)), 0.0, 1.0);
+		base_c = mix(base_c, vec3(0.80, 0.83, 0.89), snow_r);
+		rough = mix(rough, 0.7, snow_r);
+	}
 	ALBEDO = clamp(base_c, vec3(0.0), vec3(1.0));
 	ROUGHNESS = rough;
 	METALLIC = metal;

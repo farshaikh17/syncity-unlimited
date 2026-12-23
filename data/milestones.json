@@ -1,9 +1,9 @@
 [
   {"id": "hamlet", "name": "Hamlet", "population": 0, "unlocks": ["street", "road", "zone_low", "wind_turbine", "coal_plant", "power_line", "water_tower", "water_pipe", "park"]},
   {"id": "village", "name": "Small Village", "population": 60, "unlocks": ["zone_medium", "police_station", "fire_station", "health_clinic", "elementary_school", "farm_estate", "coal_mine", "water_pump", "plaza", "roundabout", "bridge", "one_way", "bus"]},
-  {"id": "town", "name": "Booming Town", "population": 200, "unlocks": ["avenue", "gas_plant", "oil_plant", "oil_well", "ore_mine", "zone_high", "landfill", "library", "sports_field", "highway", "tunnel", "ramp", "tram", "ferry", "statue", "farmers_market", "visitor_centre"]},
-  {"id": "city", "name": "Young City", "population": 500, "unlocks": ["high_school", "recycling_center", "solar_farm", "mayor_house", "large_park", "metro", "train", "food_plant", "trade_depot", "steel_mill", "plastics_plant", "electronics_factory"]},
+  {"id": "town", "name": "Booming Town", "population": 200, "unlocks": ["avenue", "gas_plant", "oil_plant", "oil_well", "ore_mine", "zone_high", "landfill", "library", "sports_field", "highway", "tunnel", "ramp", "tram", "ferry", "statue", "farmers_market", "visitor_centre", "night_shelter"]},
+  {"id": "city", "name": "Young City", "population": 500, "unlocks": ["high_school", "recycling_center", "solar_farm", "mayor_house", "large_park", "metro", "train", "food_plant", "trade_depot", "steel_mill", "plastics_plant", "electronics_factory", "council_homes"]},
   {"id": "big_city", "name": "Big City", "population": 1200, "unlocks": ["police_hq", "fire_hq", "hospital", "water_works", "deep_wells", "water_treatment", "waste_plant", "city_hall", "clock_tower", "opera_house", "theme_park", "research_institute", "seaport", "college"]},
   {"id": "metro", "name": "Metropolis", "population": 3000, "unlocks": ["museum", "stadium", "university", "chip_factory", "airport"]},
-  {"id": "mega", "name": "World City", "population": 8000, "unlocks": ["nuclear_plant", "observation_tower", "fusion_plant", "skytrain", "skyspire", "holo_plaza", "crown_tower", "sun_pyramid", "iron_spire", "marble_dome"]}
+  {"id": "mega", "name": "World City", "population": 8000, "unlocks": ["nuclear_plant", "observation_tower", "fusion_plant", "skytrain", "skyspire", "holo_plaza", "sky_well", "zero_waste_tower", "med_spire", "learning_spire", "crown_tower", "sun_pyramid", "iron_spire", "marble_dome", "sky_tether", "mind_campus", "glass_gardens"]}
 ]
