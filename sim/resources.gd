@@ -358,7 +358,7 @@ func _process(world: SimWorld, u: Dictionary, def: Dictionary) -> void:
 				return
 		for k: Variant in ins.keys():
 			if int(stock.get(str(k), 0)) < int(ins[k]):
-				_warn(world, "idle_in:%s:%s" % [str(k), str(u["origin"])], "The %s stands idle: it has no %s. Mine or buy more." % [name, String(PRODUCT[str(k)])])
+				_warn(world, "idle_in:%s:%s" % [str(k), str(u["origin"])], "The %s stands idle: it has no %s. Mine more, or stop selling it." % [name, String(PRODUCT[str(k)])])
 				return
 		return
 	for k: Variant in ins.keys():
