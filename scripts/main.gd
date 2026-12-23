@@ -3,6 +3,8 @@ extends Node3D
 
 ## Seconds of play between automatic saves. They count while the city is paused too, because people build while paused.
 const AUTOSAVE_SECONDS: float = 180.0
+## Seconds of play between the checkpoints the game keeps by itself.
+const HISTORY_SECONDS: float = 600.0
 
 var sim_world: SimWorld
 @onready var map_view: MapView = $MapView
@@ -70,6 +72,8 @@ var _parts_run: int = 0
 var _is_players_city: bool = false
 ## Seconds of play since the city was last written to disk.
 var _unsaved_seconds: float = 0.0
+## Seconds of play since the game last kept a checkpoint of this city.
+var _history_seconds: float = 0.0
 ## The first letter about the debt came today: a copy of the city is made at the end of the day.
 var _rescue_due: bool = false
 var _save_failure_dialog: ConfirmationDialog
@@ -200,6 +204,8 @@ func _connect_ui() -> void:
 	main_menu.closed.connect(_set_playing.bind(true))
 	main_menu.new_city_requested.connect(_start_new_city)
 	main_menu.load_city_requested.connect(_load_city)
+	main_menu.checkpoint_requested.connect(func(label: String) -> void:
+		main_menu.show_message("Checkpoint kept." if _keep_checkpoint(label, false) else "The checkpoint could not be saved. Is the disk full?"))
 	main_menu.city_name = func() -> String: return sim_world.city_name
 	main_menu.city_options = func() -> Dictionary:
 		var values: Dictionary = CityOptions.read(sim_world)
@@ -366,8 +372,12 @@ func _load_city(path: String) -> void:
 			return
 	if not path.ends_with(".city"):
 		world.city_name = SaveFiles.unique_name("My First City")
+	var went_back: bool = _is_players_city and sim_world.city_name == world.city_name
 	bind_world(world)
 	_is_players_city = true
+	if went_back:
+		# Going back within one city has to stick, even when the player leaves it again at once.
+		_unsaved_seconds = 0.001
 
 
 ## Building the map takes a moment, so the message has to be on screen before that starts.
@@ -393,6 +403,22 @@ func _autosave() -> void:
 		top_bar.show_status("The last automatic save failed. Is the disk full?")
 	SaveLoad.save_in_background(sim_world, SaveFiles.auto_path(sim_world.city_name))
 	_unsaved_seconds = 0.0
+
+
+## Sets this moment aside under a name, to go back to later. False when it could not be written.
+func _keep_checkpoint(label: String, automatic: bool) -> bool:
+	var text: String = label.strip_edges()
+	if text.is_empty():
+		text = "%s, %s" % [sim_world.city_name, UiTheme.date_text(sim_world.month_count)]
+	var path: String = SaveFiles.new_checkpoint_path(sim_world.city_name, automatic)
+	var ok: bool = SaveLoad.save_to_file(sim_world, path, text)
+	if automatic:
+		_history_seconds = 0.0
+		if ok:
+			SaveFiles.trim_history(sim_world.city_name)
+		else:
+			top_bar.show_status("A checkpoint could not be kept. Is the disk full?")
+	return ok
 
 
 ## Before another city takes its place. Only the automatic copy changes, so going back to an older save still works.
@@ -507,6 +533,7 @@ func bind_world(p_world: SimWorld) -> void:
 	_parts_run = 0
 	_rescue_due = false
 	_unsaved_seconds = 0.0
+	_history_seconds = 0.0
 	sim_world.tick_passed.connect(func(_t: int) -> void:
 		if _rescue_due:
 			_rescue_due = false
@@ -704,6 +731,9 @@ func _process(delta: float) -> void:
 		_unsaved_seconds += delta
 		if _unsaved_seconds >= AUTOSAVE_SECONDS:
 			_autosave()
+		_history_seconds += delta
+		if _history_seconds >= HISTORY_SECONDS:
+			_keep_checkpoint("", true)
 	if ai_player != null and ai_player.runs_the_clock:
 		_days_due = 0.0
 		_parts_run = 0
