@@ -16,7 +16,7 @@
        "roof": ["#4f565f", "#5a4a40", "#2f3a45", "#6b3d2e"],
        "trim": ["#f3f1ea"],
        "stone": ["#a49b8e", "#b8b0a1", "#8f8a80"],
-       "brick": ["#93513d", "#a66246", "#7d3f33", "#b46e4e"]
+       "brick": ["#93513d", "#a66246", "#7d3f33", "#b46e4e", "#c8a45e", "#d3c6a6", "#6f4a3a"]
      }},
     {"id": "european", "name": "European", "text": "Steep tiled roofs, shutters, courtyards, arcades and gabled town houses.",
      "palettes": {
