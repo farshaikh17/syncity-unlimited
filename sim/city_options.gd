@@ -12,7 +12,7 @@ const FUTURE_KEYS: Array[String] = ["fusion_plant", "holo_plaza", "skyspire", "s
 ## Every option with its value in a new city. The first page of a new city shows these, so Start works at once.
 const DEFAULTS: Dictionary = {
 	"growth": 1, "future": "later", "computer_towns": true, "disasters": 0, "weather": true, "resources_run_out": true,
-	"small_streets": true, "can_resign": true, "unlimited_money": false,
+	"small_streets": true, "homelessness": true, "can_resign": true, "unlimited_money": false,
 }
 
 ## 0 slow, 1 normal, 2 fast (see GrowthSystem.pick_lots).
@@ -22,12 +22,14 @@ var future: String = "later"
 var resources_run_out: bool = true
 ## Large new zones get their own small streets.
 var small_streets: bool = true
+## Off: nobody ever loses their home.
+var homelessness: bool = true
 
 
 ## All options as they are now. The towns belong to the region, so the caller adds "computer_towns" when there is one.
 static func read(world: SimWorld) -> Dictionary:
 	var out: Dictionary = DEFAULTS.duplicate()
-	for key: String in ["growth", "future", "resources_run_out", "small_streets"]:
+	for key: String in ["growth", "future", "resources_run_out", "small_streets", "homelessness"]:
 		out[key] = world.options.get(key)
 	out["disasters"] = world.wide.disasters.frequency
 	out["weather"] = world.wide.weather.enabled
@@ -43,8 +45,10 @@ static func set_value(world: SimWorld, key: String, value: Variant) -> void:
 		"future":
 			world.options.future = str(value) if FUTURE_MODES.has(str(value)) else "later"
 			world.rules_changed.emit()
-		"resources_run_out", "small_streets":
+		"resources_run_out", "small_streets", "homelessness":
 			world.options.set(key, bool(value))
+			if key == "homelessness" and not bool(value):
+				world.housing.clear(world)
 		"disasters":
 			world.wide.disasters.frequency = clampi(int(value), 0, DisasterSystem.FREQUENCY_NAMES.size() - 1)
 		"weather":

@@ -11,7 +11,7 @@ const CATEGORIES: Array[Dictionary] = [
 ## How wide a page is, without its scroll bar.
 const PAGE_WIDTH: float = 690.0
 const WEALTH: Array[String] = ["Low wealth", "Middle wealth", "High wealth"]
-const TABS: Array[String] = ["Money", "Departments", "Loans", "Rules", "Neighbours", "Specialities", "Sights", "Land"]
+const TABS: Array[String] = ["Money", "Departments", "Loans", "Rules", "Neighbours", "Specialities", "Sights", "Land", "Homes"]
 const DEPARTMENT_LABELS: Dictionary = {
 	"roads": "Roads", "power": "Power", "water": "Water", "police": "Police", "fire": "Fire brigade",
 	"health": "Health", "education": "Schools", "park": "Parks", "garbage": "Rubbish collection", "transit": "Public transport",
@@ -19,6 +19,10 @@ const DEPARTMENT_LABELS: Dictionary = {
 
 ## The player wants the strip of land on this side of the map.
 signal land_requested(side: String)
+## The player wants to see this place.
+signal place_requested(tile: Vector2i)
+
+var _homes_box: VBoxContainer
 
 var _land_box: VBoxContainer
 var _sim_world: SimWorld
@@ -103,6 +107,7 @@ func refresh() -> void:
 	_refresh_rules()
 	_refresh_deals()
 	_refresh_land()
+	_refresh_homes()
 	_specialities.refresh(_sim_world)
 	_sights.refresh(_sim_world)
 
@@ -368,7 +373,29 @@ func _build_ui() -> void:
 	_land_box = VBoxContainer.new()
 	_land_box.add_theme_constant_override("separation", 6)
 	_pages[7].add_child(_land_box)
+	_homes_box = VBoxContainer.new()
+	_homes_box.add_theme_constant_override("separation", 6)
+	_pages[8].add_child(_homes_box)
 	_select_tab(0)
+
+
+## Who has a home, what it costs, and where people have lost theirs.
+func _refresh_homes() -> void:
+	for c: Node in _homes_box.get_children():
+		_homes_box.remove_child(c)
+		c.queue_free()
+	var h: HousingSystem = _sim_world.housing
+	var head: String = "%s people have no home" % UiTheme.number(h.homeless) if h.homeless > 0 else "Everyone has a home"
+	_homes_box.add_child(UiTheme.label(head, 24, UiTheme.BAD if h.share() > 0.02 else UiTheme.TEXT))
+	if h.homeless > 0:
+		_homes_box.add_child(_wrapped("%s can't pay the rent, %s have no work. Cheaper land, lower home taxes, the Rent Help rule and more jobs bring them back indoors." % [UiTheme.number(h.by_rent), UiTheme.number(h.by_work)], UiTheme.MUTED))
+	if h.housed > 0:
+		_homes_box.add_child(_wrapped("Rent for one person: %s a month on average. Space for one person: %d m²." % [UiTheme.money(roundi(h.rent)), roundi(h.space)]))
+		if h.crowded > 0:
+			_homes_box.add_child(_wrapped("%s people live in cramped homes." % UiTheme.number(h.crowded), UiTheme.MUTED))
+	for place: Dictionary in h.places:
+		var tile: Vector2i = place["tile"] as Vector2i
+		_homes_box.add_child(UiTheme.button("Show the home that lost %d people" % int(place["people"]), func() -> void: place_requested.emit(tile)))
 
 
 ## One button for each side of the map that can still grow, with the price or the reason.

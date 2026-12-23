@@ -281,6 +281,7 @@ static func _dump_runtime(world: SimWorld) -> Dictionary:
 		"policies": _dump_object(world.policies),
 		"neighbours": _dump_object(world.neighbours),
 		"civics": _dump_object(world.civics),
+		"housing": _dump_object(world.housing),
 		"specialisations": _dump_object(world.specialisations),
 		"fires": _dump_object(world.fires),
 		"history": _dump_object(world.history),
@@ -308,6 +309,7 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.policies, runtime.get("policies", {}) as Dictionary)
 	_restore_object(world.neighbours, runtime.get("neighbours", {}) as Dictionary)
 	_restore_object(world.civics, runtime.get("civics", {}) as Dictionary)
+	_restore_object(world.housing, runtime.get("housing", {}) as Dictionary)
 	_restore_object(world.specialisations, runtime.get("specialisations", {}) as Dictionary)
 	_restore_object(world.fires, runtime.get("fires", {}) as Dictionary)
 	_restore_object(world.history, runtime.get("history", {}) as Dictionary)
