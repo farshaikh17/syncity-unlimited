@@ -4,6 +4,8 @@ extends RefCounted
 ## bankruptcy (§11).
 
 signal bankruptcy_warning(months_in_debt: int)
+## A letter from the state: "worried", then "last_warning", then "resign".
+signal state_letter(kind: String)
 
 ## Departments with their own funding slider.
 const DEPARTMENTS: Array[String] = ["roads", "power", "water", "police", "fire", "health", "education", "park", "garbage", "transit"]
@@ -12,6 +14,8 @@ const FUNDING_MAX: float = 1.2
 const LOAN_SIZES: Array[int] = [10000, 25000, 60000]
 const LOAN_MONTHS: int = 120
 const LOAN_INTEREST: float = 0.40
+## Every loan that is still running makes the next one dearer, because the banks trust the city less.
+const LOAN_INTEREST_STEP: float = 0.15
 const MAX_LOANS: int = 4
 
 var last_tax_income: int = 0
@@ -54,13 +58,55 @@ func set_funding(department: String, level: float) -> bool:
 func take_loan(world: SimWorld, amount: int) -> bool:
 	if not LOAN_SIZES.has(amount) or loans.size() >= MAX_LOANS:
 		return false
-	loans.append({"amount": amount, "monthly": loan_monthly(amount), "months_left": LOAN_MONTHS})
+	loans.append({"amount": amount, "monthly": loan_monthly(amount, next_interest()), "months_left": LOAN_MONTHS})
 	world.funds += amount
 	return true
 
 
-static func loan_monthly(amount: int) -> int:
-	return ceili(float(amount) * (1.0 + LOAN_INTEREST) / float(LOAN_MONTHS))
+static func loan_monthly(amount: int, interest: float = LOAN_INTEREST) -> int:
+	return ceili(float(amount) * (1.0 + interest) / float(LOAN_MONTHS))
+
+
+## What the next loan would cost extra, as a share of the amount.
+func next_interest() -> float:
+	return LOAN_INTEREST + LOAN_INTEREST_STEP * float(loans.size())
+
+
+func debt_left() -> int:
+	var sum: int = 0
+	for loan: Dictionary in loans:
+		sum += int(loan["monthly"]) * int(loan["months_left"])
+	return sum
+
+
+## The state loses patience with a city that is deep in debt, or that has every loan it can get, can't pay them back from its
+## savings, and still loses money.
+func is_failing(world: SimWorld, limit: int) -> bool:
+	if world.cheats.unlimited_money:
+		return false
+	if world.funds <= limit:
+		return true
+	return loans.size() >= MAX_LOANS and (last_net < 0 or world.funds < 0) and world.funds < debt_left()
+
+
+## Counts the months in trouble. A good month makes up for two bad ones, so a city that turns round is soon left alone.
+func _step_trouble(world: SimWorld, limit: int, max_months: int) -> void:
+	if not is_failing(world, limit):
+		months_in_bankruptcy = 0 if world.cheats.unlimited_money else maxi(0, months_in_bankruptcy - 2)
+		bankruptcy_triggered = false
+		return
+	months_in_bankruptcy += 1
+	if not bankruptcy_enabled:
+		return
+	if months_in_bankruptcy >= max_months:
+		bankruptcy_triggered = true
+		bankruptcy_warning.emit(months_in_bankruptcy)
+		if months_in_bankruptcy == max_months:
+			state_letter.emit("resign")
+	elif months_in_bankruptcy == 1:
+		state_letter.emit("worried")
+	elif months_in_bankruptcy == max_months / 2:
+		state_letter.emit("last_warning")
 
 
 ## Running costs of one department at its funding level.
@@ -120,14 +166,7 @@ func step_month(world: SimWorld, taxes_done: bool = false) -> Dictionary:
 	last_net = last_tax_income + last_deal_net + last_transit_income + last_special_income - (last_road_upkeep + last_utility_upkeep + last_service_upkeep + last_policy_cost + last_loan_cost + last_staff_cost)
 	world.funds += last_net
 
-	if world.funds <= limit:
-		months_in_bankruptcy += 1
-		if bankruptcy_enabled and months_in_bankruptcy >= max_months:
-			bankruptcy_triggered = true
-			bankruptcy_warning.emit(months_in_bankruptcy)
-	else:
-		months_in_bankruptcy = 0
-		bankruptcy_triggered = false
+	_step_trouble(world, limit, max_months)
 
 	return {
 		"income": last_tax_income,

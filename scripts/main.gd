@@ -58,12 +58,15 @@ var camera_bookmarks: CameraBookmarks
 var speed_test_panel: SpeedTestPanel
 var demand_panel: DemandPanel
 var windows: WindowKeeper = WindowKeeper.new()
+var resign_panel: ResignPanel
 var _sim_speed: int = 1
 ## Days that are due, including the part of the current day that has already run.
 var _days_due: float = 0.0
 var _parts_run: int = 0
 ## True once the player has started or opened a city, so test tools never overwrite the player's saves.
 var _is_players_city: bool = false
+## The first letter about the debt came today: a copy of the city is made at the end of the day.
+var _rescue_due: bool = false
 
 
 func _ready() -> void:
@@ -111,6 +114,16 @@ func _ready() -> void:
 	demand_panel = DemandPanel.new()
 	demand_panel.name = "DemandPanel"
 	add_child(demand_panel)
+	resign_panel = ResignPanel.new()
+	resign_panel.name = "ResignPanel"
+	add_child(resign_panel)
+	resign_panel.letter_arrived.connect(func(kind: String) -> void:
+		_rescue_due = kind == "worried" and _is_players_city)
+	resign_panel.leave_requested.connect(_leave_city)
+	resign_panel.go_back_requested.connect(func() -> void:
+		var path: String = SaveFiles.rescue_path(sim_world.city_name)
+		main_menu.show_start(false)
+		_load_city(path))
 	advisor_panel = AdvisorPanel.new()
 	advisor_panel.name = "AdvisorPanel"
 	add_child(advisor_panel)
@@ -275,6 +288,15 @@ func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
 		world_host.record_now()
 
 
+## The mayor has resigned: the city is saved as it is and left behind.
+func _leave_city() -> void:
+	if _is_players_city:
+		save_city()
+	_is_players_city = false
+	main_menu.show_start(false)
+	main_menu.show_message("You left %s. Start a new city, or load an earlier save." % sim_world.city_name)
+
+
 func _load_city(path: String) -> void:
 	await _show_wait("Opening your city...")
 	var world: SimWorld = SaveLoad.load_from_file(path)
@@ -335,7 +357,12 @@ func bind_world(p_world: SimWorld) -> void:
 	_is_players_city = false
 	_days_due = 0.0
 	_parts_run = 0
+	_rescue_due = false
 	sim_world.tick_passed.connect(func(t: int) -> void:
+		if _rescue_due:
+			_rescue_due = false
+			SaveFiles.ensure_dir()
+			SaveLoad.save_to_file(sim_world, SaveFiles.rescue_path(sim_world.city_name))
 		if _is_players_city and t % sim_world.ticks_per_month == AUTOSAVE_DAY and sim_world.month_count % AUTOSAVE_MONTHS == 0:
 			_autosave()
 	)
@@ -447,6 +474,7 @@ func bind_world(p_world: SimWorld) -> void:
 	camera_bookmarks.setup(camera_rig, sim_world.seed_value)
 	cheat_panel.setup(sim_world, world_host.tools, building_view, camera_rig)
 	demand_panel.setup(sim_world)
+	resign_panel.setup(sim_world, notices)
 	tool_hint.setup(tool_controller)
 	world_host.bind(sim_world)
 	_watch_windows()
@@ -509,7 +537,7 @@ func _process(delta: float) -> void:
 		vehicle_panel.update_follow()
 	if person_panel != null:
 		person_panel.update_follow()
-	if sim_world == null or _sim_speed <= 0 or main_menu.is_open():
+	if sim_world == null or _sim_speed <= 0 or main_menu.is_open() or resign_panel.is_open():
 		return
 	var time_cfg: Dictionary = sim_world.tuning.get("time", {}) as Dictionary
 	var step_sec: float = float(time_cfg.get("tick_seconds_1x", 0.5))

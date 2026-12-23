@@ -214,6 +214,7 @@ func _step_rating(world: SimWorld, pop: float, park_cover: float) -> void:
 		"Journey to work": clampf(12.0 - avg_commute, -14.0, 6.0) * 0.6,
 		"City rules": world.policies.points("rating"),
 		"City finances": -12.0 if world.funds < 0 else 2.0,
+		"City loans": -4.0 * float(maxi(0, world.budget.loans.size() - 1)),
 	}
 	var target: float = 52.0
 	for v: Variant in opinions.values():

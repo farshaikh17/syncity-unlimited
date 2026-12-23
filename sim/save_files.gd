@@ -15,6 +15,11 @@ static func path_for(city_name: String) -> String:
 	return DIR.path_join(file_name.strip_edges() + ".city")
 
 
+## A copy made when the state first complains about the money, so that there is always a way back.
+static func rescue_path(city_name: String) -> String:
+	return path_for(city_name + " (before the debt)")
+
+
 ## A new city never overwrites an older one with the same name.
 static func unique_name(city_name: String) -> String:
 	var base: String = city_name.strip_edges() if not city_name.strip_edges().is_empty() else "New City"

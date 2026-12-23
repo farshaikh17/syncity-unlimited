@@ -65,7 +65,7 @@ Power and water are flood-fill connectivity on their networks (roads carry both,
 Dijkstra from each service building over the road graph, max distance = radius. Coverage value falls linearly with distance. Capacity limit: if served population > capacity, coverage scaled by capacity/served.
 
 ## 11. Budget
-Monthly. Tax income per building = residents_or_jobs * tier_rate * tax %, with tier_rate 8 / 17 / 30 for wealth tiers 1 to 3 (`economy.tier_rates`). Road upkeep per tile: street 1, road 2, avenue 4. Bankruptcy at -$100,000 for 12 months = game over warning (owner can turn off).
+Monthly. Tax income per building = residents_or_jobs * tier_rate * tax %, with tier_rate 8 / 17 / 30 for wealth tiers 1 to 3 (`economy.tier_rates`). Road upkeep per tile: street 1, road 2, avenue 4. After 12 bad months the state asks the mayor to resign (`bankruptcy_enabled` turns it off). A month is bad below -$100,000, or when all 4 loans are running, the city loses money or has none, and it owns less than it still owes. A good month makes up for two bad ones. Each running loan makes the next one 15 points dearer.
 - City staff: `economy.staff_per_person` a month for every person over `economy.staff_from_people`, so money stays useful in a large city. Above `economy.big_city_from_people` every person costs `economy.big_city_staff_per_person` more, so money stays useful in a big city.
 
 ## 12. Growth pass (monthly)
