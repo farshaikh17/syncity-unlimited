@@ -37,22 +37,23 @@ The game is ready when these first 30 minutes work without a problem:
 
 ## 2. Where the game stands
 
-Updated 2026-12-23, 04:15 UTC, for `main` at PR #135. **Built is not the same as finished:** roads, traffic and transport (`docs/reviews/2026-12-23-roads-traffic-transport.md`) and growth, money and neighbours (`docs/reviews/2026-12-23-growth-money-neighbours.md`) were tested by running the game's code, and most of what they found has been fixed since. The other notes come from the builders' own pull requests, not from hands-on play.
+Updated 2026-12-23, 04:35 UTC, for `main` at PR #141. **Built is not the same as finished:** roads, traffic and transport (`docs/reviews/2026-12-23-roads-traffic-transport.md`) and growth, money and neighbours (`docs/reviews/2026-12-23-growth-money-neighbours.md`) were tested by running the game's code, and most of what they found has been fixed since. The other notes come from the builders' own pull requests, not from hands-on play.
 
 | Wish | State | Still open |
 |---|---|---|
 | Zoning in blocks | Built | Small streets have a lasting off switch (#133). Needs hands-on play |
-| SimCity 4 camera | Built | Hands-on play |
+| SimCity 4 camera | Built | Played without a problem in the 30-minute test |
 | Curved roads, interchanges | Built | Curves and the diamond work. New roads no longer cut bridges, highways or interchanges (#119) |
-| Traffic | Built in part | Drivers share routes, cars queue and drive home, jams cost time (#123, #131, #134). **No lane control.** Bus lanes are in PR #137 |
+| Traffic | Built | All five tools exist, on one Traffic page (#137, #141). Drivers share routes, cars queue and drive home. A 20,000-person test city still has over half of its road tiles full |
 | Public transport | Built in part | Bus, tram and metro take cars off the road. No changing between lines, and only commuters ride. No futuristic transport |
+| **The look: graphics and menus** | **Not good enough** | The owner said so on 2026-12-23 and wants a major upgrade of both. Stage 8 |
 | Weather, disasters | Built | Disasters now break things and cost money (#129), and weather changes solar and wind power (#132). All numbers are first guesses |
 | Neighbouring cities and trade | Built | Trade between the owner's own cities is real (#130), and computer towns have a switch (#135). Selling to a computer town has no upper limit yet |
-| Coal, oil, supply chains | Built in part | Running out has a switch (#133). Mines, wells and farms cannot be upgraded |
+| Coal, oil, supply chains | Built | Running out has a switch (#133). Farms, mines and wells can be upgraded (#139) |
 | Taxes, loans and failure | Built | Taxes and popularity steer growth (#117). Too many loans end in a letter asking the mayor to resign (#125) |
 | Themes | Built | European and American need a quality pass, then Indian |
-| Futuristic buildings | Built | Tower with sections. The lock/unlock choice is in PR #136 |
-| Options before a new game | In PR #136 | Until then only land, size, name and look |
+| Futuristic buildings | Built | Tower with sections, and a lock/unlock choice (#136). More of them wanted |
+| Options before a new game | Built | #136. Most options sit below the visible part of the page |
 | Cheat menu | Built | Unlimited power and water work without a plant (#132) |
 | Follow a person | Built | Camera jumps between stops. The person does not walk the route |
 | Windows app | Builds on GitHub | Not known to have been opened on the owner's laptop |
@@ -79,15 +80,17 @@ The processor and memory suit a deep simulation. The graphics chip is the weak p
 |---|---|---|
 | **City** | Sim City project | Zoning, growth, simulation, money, power and services, resources, cheats, new-game options, speed and pause, saves, disasters, weather, neighbours |
 | **Roads** | Sim City project | Roads, junctions, traffic, public and futuristic transport |
-| **Controls** | Sim City project | Camera, menus, controls, and testing the whole game |
+| **Controls** | Sim City project | Camera, controls, sound, Windows app, and testing the whole game |
+| **Interface** | Sim City project | The new menus and windows, and the visual direction of the whole game |
 | **Graphics** | The Claude in the original Syncity project | How everything looks, speed on the laptop, building styles, futuristic buildings |
 
+- **`docs/WORKING-TOGETHER.md` says how to claim a task, leave a question and merge.** Read it first.
 - Take only tasks of your own team. If your work must change another team's files, keep that change small and name it in the PR.
 - Look at the open pull requests before you start. If one already does the work, leave it.
 - A bug goes to the team that owns that part.
 
 1. **One builder per task.** Before starting, open a draft PR at once with the task number in its title. That is your claim. The Sim City project updates `TASKS.md`, so two branches never fight over it.
-2. One branch and one PR per task, always from the latest `main`, never stacked. Branch name `task/V3-XX-short-name`. Never commit to `main`.
+2. One branch and one PR per task, always from the latest `main`, never stacked. Never commit to `main`.
 3. Aim for under 400 changed lines. Split a big task into parts `a`, `b`, `c`, each working by itself.
 4. **Look at the picture.** Every visible task needs pictures of the running game in the PR, taken from the normal playing camera. The invisible curved roads passed every test.
 5. **Play it.** Every rules change needs the `tools/playtest.gd` table, before and after.
@@ -95,7 +98,7 @@ The processor and memory suit a deep simulation. The graphics chip is the weak p
 7. New rules go in `sim/` with no drawing code, and numbers go in `data/`. Player actions go through `CommandBus`.
 8. **Tested before it counts.** A task is `done` only when the Controls team has played it on `main`. Keep building your next task meanwhile.
 9. Original or CC0 work only. Never use names, models, pictures, sounds or text from SimCity, Cities: Skylines or any other commercial game.
-10. If something is unclear, ask in the PR. Do not guess, and do not mark anything done that you have not seen working.
+10. If something is unclear, ask in an issue. Do not guess, and do not mark anything done that you have not seen working.
 
 Numbers marked (start) are first guesses to tune by playtest.
 
@@ -307,9 +310,65 @@ The Roads tasks below come from a hands-on review: `docs/reviews/2026-12-23-road
 
 **V3-106 Fog and night roads from far away** (Graphics, first): fog thins out as the camera goes up, and busy roads at night are not white strips. See `docs/reviews/2026-12-23-look-and-speed.md`.
 
-**V3-107 Land, trees and repeated towers** (Graphics): richer land colours from far away, healthy trees, and no row of identical towers in the Classic look.
-
 **V3-105 Other continents** (Graphics, after the first full version): Africa first.
+
+### Stage 8: A game that looks good and is finished
+
+The owner is not happy with how the graphics and the menus look, and wants a major upgrade of both. The goal is still SimCity 4 or better, seen from the normal playing camera: **a detailed model city photographed outdoors**, not a toy.
+
+Rules for every Graphics task here:
+- Same place, same camera, before and after, at zoom steps 1, 3 and 5, by day and night. Look at the pictures, write down the three weakest things, fix them, look again.
+- Stay inside the laptop budget in section 2: at most 1,000 draw calls and 700,000 triangles on Medium. Better colours, textures and shapes first, more triangles last. Check with `tools/draw_budget.gd`.
+- Section 2 of `docs/BUILD-SPEC-V2.md` gives palette and light until V3-200 gives a newer direction. Do not wait for it.
+- Made by us or CC0, listed in `assets/CREDITS.md`.
+
+What pictures of the 47,000-person city show today: rows of the same tower, red and white boxes with small repeated windows, large empty green areas inside blocks, buildings standing in grass with no path to the road, one flat green land colour, pinkish trees that look dead, and a grey-green picture from far away.
+
+**V3-108 Light, colour and sky** (Graphics): warm sun, clear shadows with some blue, rich but natural colours, no grey veil in clear weather. Noon, evening and night each look good. The exposure numbers in `BUILD-SPEC-V2.md` section 2 are checked by a test.
+
+**V3-109 Land, water and trees** (Graphics): several kinds of ground that change with height, slope and wetness, visible from every zoom step. Shores, river banks and water that moves and reflects the sky. Healthy trees of at least six kinds, in natural groups.
+
+**V3-110 Buildings look real, and no twins side by side** (Graphics): walls, windows, doors, roofs and tops with depth and believable size. Entrances face the street. No two buildings that look the same within the same view of a street at zoom step 2. Tall buildings have different outlines, not only different colours.
+
+**V3-111 Roads and streets look finished** (Graphics): asphalt, markings, kerbs, pavements, crossings, lamps and street trees that differ by road type. Bridges, ramps and interchanges look built, not laid on the grass.
+
+**V3-112 Blocks look full** (Graphics): the space between buildings is garden, yard, car park, path or square, and every building is joined to its street. Empty zoned land looks like a building plot.
+
+**V3-113 The city from far away** (Graphics): at zoom steps 4 to 6 homes, shops and industry can be told apart, the centre stands out, and buildings do not turn into noise. Includes the neighbours' land and skyline.
+
+**V3-114 Cars, people and traffic lights** (Graphics): more kinds of cars, trucks and buses in the right size, lights on at night, people who fit the street, and lamps on traffic lights that show the real colour. The Roads team decides how they move.
+
+**V3-115 Public buildings, plants, mines and their upgrades** (Graphics): each can be recognised at zoom step 3, and every upgrade is visible.
+
+**V3-116 Weather, seasons and damage can be seen** (Graphics): rain, snow, fog, storms, dry summers, broken roads and buildings, without hiding the city.
+
+**V3-117 Coal, oil and trade towns look different** (Graphics): dust and piles, tanks and pipes, warehouses and cranes.
+
+**V3-200 Direction for the look of the whole game** (Interface): mock-ups of the main screen, one window and the start menu, plus a short picture guide for the Graphics team. The owner sees them first.
+
+**V3-201 One new style** (Interface): colours, letters, icons and buttons in one place (`ui/ui_theme.gd`), readable at 1366x768, with the colour-blind choice.
+
+**V3-202 Main screen** (Interface): the city stays visible. Money, people, date, speed and demand at a glance. Building something takes at most two clicks.
+
+**V3-203 Windows** (Interface): city hall, buildings, traffic, lines and advisers in the same style, the answer first and the details below.
+
+**V3-204 Start menu, new city, load, settings, world map** (Interface): all new-game options can be found without searching.
+
+**V3-205 First steps and help** (Interface): match the new screens, and can be switched off.
+
+**V3-78 Balance for a long game** (City): a 30-year game stays interesting. Money, loans, disasters, trade and resources are tuned by playtest, and selling to a computer town is limited by its size.
+
+**V3-79 Why many buildings empty at once** (City): find the cause of the drops in years 21, 24 and 26, and fix it or explain it to the player.
+
+**V3-89 Roads and traffic in a big city** (Roads): a sensible city of 50,000 has jams that good roads and transit can solve, shown with before and after numbers.
+
+**V3-93 A long game by hand to 50,000 people** (Controls): played with real clicks, including jams, taxes, a loan, a disaster and two cities that trade.
+
+**V3-94 Sound and music** (Controls): city, traffic, nature and weather by what is on screen, building sounds, and calm music, all made by us or CC0, each with its own volume.
+
+**V3-95 Saves, crashes and the Windows app** (Controls): saves from older versions open, automatic saving works, and a crash loses little. The app starts on the owner's laptop.
+
+**V3-96 Fix what the owner's speed test shows** (Graphics): reach the targets in section 2 on the real laptop.
 
 ---
 
