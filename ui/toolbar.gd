@@ -161,7 +161,7 @@ const ITEMS: Dictionary = {
 const GROUPS: Array[Array] = [["select"], ["roads", "traffic", "transit"], ["homes", "shops", "industry"], ["power", "water"], ["services", "schools", "parks"], ["rewards", "special", "future"], ["bulldoze"]]
 
 const CARDS_PER_ROW: int = 8
-const CARD_SIZE: Vector2 = Vector2(112, 98)
+const CARD_SIZE: Vector2 = Vector2(112, 116)
 const PICTURE_HEIGHT: float = 62.0
 const CARD_GAP: float = 6.0
 ## Narrower than this the name on a card no longer fits.
@@ -386,8 +386,9 @@ func _build_ui() -> void:
 	middle.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	middle.offset_left = LEFT_ROOM
 	middle.offset_right = -RIGHT_ROOM
-	middle.offset_top = -UiTheme.DESK_HEIGHT
-	middle.offset_bottom = -UiTheme.DESK_HEIGHT + 56.0
+	# Leave 22 points for the readable news strip plus a two-point gap.
+	middle.offset_top = -UiTheme.DESK_HEIGHT - 4.0
+	middle.offset_bottom = -UiTheme.DESK_HEIGHT + 52.0
 	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(middle)
 	var dock: PanelContainer = PanelContainer.new()
@@ -474,7 +475,9 @@ func _make_card(item: Dictionary) -> Button:
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.custom_minimum_size = CARD_SIZE
 	btn.set_meta("label", str(item["label"]))
-	btn.disabled = not _lock_reason(item).is_empty()
+	var lock_reason: String = _lock_reason(item)
+	btn.disabled = not lock_reason.is_empty()
+	btn.tooltip_text = "%s\n%s" % [str(item["label"]), lock_reason if btn.disabled else _price_text(item)]
 	UiTheme.flat(btn)
 	var box: VBoxContainer = _fill_box(btn, 3)
 	var picture: CardPicture = CardPicture.create(CardPicture.id_of(item), btn.disabled)
@@ -490,17 +493,31 @@ func _make_card(item: Dictionary) -> Button:
 	words.add_theme_constant_override("separation", -2)
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(words)
-	for text: String in [str(item["label"]), _short_lock(item) if btn.disabled else _price_text(item)] as Array[String]:
-		var lbl: Label = UiTheme.label(text, 13 if words.get_child_count() == 0 else 12)
-		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl.clip_text = true
-		# A long name gets slightly smaller letters instead of losing its last one.
-		var letters: int = lbl.get_theme_font_size("font_size")
-		while letters > 10 and UiTheme.FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > CARD_SIZE.x - 8.0:
-			letters -= 1
-		lbl.add_theme_font_size_override("font_size", letters)
-		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		words.add_child(lbl)
+	# Two lines at a stable, readable size; the narrower card width is real
+	# (the grid compresses cards when a category contains many entries).
+	var title: Label = UiTheme.label(str(item["label"]), 12)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.custom_minimum_size.y = 32.0
+	title.max_lines_visible = 2
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.add_child(title)
+	var detail: String = _short_lock(item) if btn.disabled else _price_text(item)
+	var caption: Label = UiTheme.label(detail, 12)
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.clip_text = true
+	# Preserve Helper's shrink fix for single-line captions, measured
+	# against the smallest card instead of the nominal 112-point card.
+	var letters: int = 12
+	while letters > 10 and UiTheme.FONT.get_string_size(detail, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > MIN_CARD_WIDTH - 8.0:
+		letters -= 1
+	caption.add_theme_font_size_override("font_size", letters)
+	caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.add_child(caption)
 	btn.mouse_entered.connect(_explain.bind(btn))
 	btn.pressed.connect(func() -> void:
 		clicked.emit()
@@ -531,7 +548,13 @@ func _paint_cards() -> void:
 
 func _short_lock(item: Dictionary) -> String:
 	var reason: String = _lock_reason(item)
-	return reason if reason.length() <= 24 else "Not yet"
+	if reason.begins_with("Opens at "):
+		return "At " + reason.trim_prefix("Opens at ")
+	if reason == "Switched off in City Options":
+		return "Disabled"
+	# Other requirements can be long; the entire reason remains in the
+	# description and the card's tooltip.
+	return reason if reason.length() <= 14 else "Locked"
 
 
 ## Lays the cards out in as few rows as the screen has room for, so none of them runs off the edge.
