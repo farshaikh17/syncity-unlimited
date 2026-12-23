@@ -26,13 +26,13 @@ func setup(p_world: SimWorld) -> void:
 	_world.month_passed.connect(func(month: int, _t: int) -> void: _month_due = month)
 	_world.milestones.milestone_unlocked.connect(_on_milestone)
 	_world.goal_reached.connect(func(title: String, prize: int) -> void: show_notice("Goal reached: " + UiTheme.money(prize), title, UiTheme.GOOD))
-	_world.event_news.connect(func(title: String, text: String) -> void: show_notice(title, text, UiTheme.GOOD))
+	_world.event_news.connect(_show_city_event)
 	_world.mission_news.connect(func(title: String, prize: int) -> void: show_notice(title, "Prize " + UiTheme.money(prize) if prize > 0 else "No harm done. It can be tried again.", UiTheme.GOOD if prize > 0 else UiTheme.WARN))
 	_world.fires.fire_started.connect(_on_fire)
 	_world.fires.fire_ended.connect(_on_fire_ended)
 
 
-func show_notice(title: String, text: String, color: Color = UiTheme.ACCENT.lightened(0.3)) -> void:
+func show_notice(title: String, text: String, color: Color = UiTheme.ACCENT.lightened(0.3), category: String = "") -> void:
 	for shown: Node in _box.get_children():
 		if str(shown.get_meta("title", "")) == title and not shown.is_queued_for_deletion():
 			_box.remove_child(shown)
@@ -45,13 +45,18 @@ func show_notice(title: String, text: String, color: Color = UiTheme.ACCENT.ligh
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.set_meta("title", title)
 	var look: StyleBoxFlat = UiTheme.window_box(12)
-	look.border_width_left = 5
-	look.border_color = color
+	look.border_width_left = 2 if not category.is_empty() else 5
+	look.border_color = Color(color, 0.45) if not category.is_empty() else color
 	panel.add_theme_stylebox_override("panel", look)
 	var col: VBoxContainer = VBoxContainer.new()
 	col.add_theme_constant_override("separation", 2)
 	panel.add_child(col)
-	col.add_child(UiTheme.label(title, 16, color))
+	if not category.is_empty():
+		col.add_child(UiTheme.label(category, 13, color))
+	var headline: Label = UiTheme.label(title, 16, UiTheme.TEXT if not category.is_empty() else color)
+	headline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	headline.custom_minimum_size.x = 270
+	col.add_child(headline)
 	var body: Label = UiTheme.label(text, 13)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.custom_minimum_size = Vector2(270, 0)
@@ -62,6 +67,17 @@ func show_notice(title: String, text: String, color: Color = UiTheme.ACCENT.ligh
 		tween.tween_interval(SHOW_SECONDS)
 		tween.tween_property(panel, "modulate:a", 0.0, 0.6)
 		tween.tween_callback(panel.queue_free)
+
+
+func _show_city_event(title: String, text: String) -> void:
+	show_notice(title, text, UiTheme.GOOD, "City event")
+
+
+func show_photo_result(path: String) -> void:
+	if path.is_empty():
+		show_notice("Could not save photo", "Check the available disk space and try again.", UiTheme.BAD, "Photo")
+	else:
+		show_notice("Photo saved", path, UiTheme.GOOD, "Photo")
 
 
 ## Messages sit at the top right, and step aside while a window is open there.
