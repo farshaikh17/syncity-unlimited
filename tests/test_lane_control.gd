@@ -39,6 +39,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_usual(assert_fn)
 	_test_forbidden_turn(assert_fn)
 	_test_better_lanes(assert_fn)
+	_test_answers(assert_fn)
 	_test_kept(assert_fn)
 	_test_commuters_obey(assert_fn)
 	_test_window(assert_fn)
@@ -95,6 +96,34 @@ static func _test_better_lanes(assert_fn: Callable) -> void:
 	var middling: float = float(rg.junction_info(MID, {})["limit"])
 	world.command_bus.set_lanes(MID, [[], [], [], [L | A | R, R]])
 	assert_fn.call(float(rg.junction_info(MID, {})["limit"]) < middling, "Lanes that do not suit the traffic pass fewer")
+
+
+## The window says what a click cost, "Best" always answers, and undo takes a lane change back.
+static func _test_answers(assert_fn: Callable) -> void:
+	var world: SimWorld = _town()
+	var rg: RoadGraph = world.road_graph
+	var path: Array[Vector2i] = []
+	path.assign(rg.find_shortest_path(Vector2i(16, 20), Vector2i(20, 16))["tiles"] as Array)
+	world.traffic.trip_paths = [{"tiles": path, "trips": 1000}] as Array[Dictionary]
+	var limit: float = float(rg.junction_info(MID, {})["limit"])
+	var panel: LanePanel = LanePanel.new()
+	panel.setup(world)
+	panel.show_junction(MID)
+	var steps: int = world.undo_history.undo_count()
+	world.command_bus.set_lanes(MID, [[], [], [], [A, A | R]])
+	assert_fn.call(panel._summary.text.contains("500 cars a day"), "Forbidding a turn says how many cars must go another way (%s)" % panel._summary.text)
+	world.traffic.trip_paths = [] as Array[Dictionary]
+	world.command_bus.set_lanes(MID, [[], [], [], [A, R]])
+	assert_fn.call(panel._summary.text.contains("500 cars a day"), "And remembers it when they have gone")
+	assert_fn.call(world.undo_history.undo_count() == steps + 2, "Lane changes can be undone")
+	world.undo_history.undo()
+	assert_fn.call(LaneControl.lanes(rg, MID, LaneControl.arms(rg, MID), 3) == [A, A | R], "One at a time")
+	var said: String = world.undo_history.undo()
+	assert_fn.call(rg.extras.lanes.is_empty() and is_equal_approx(float(rg.junction_info(MID, {})["limit"]), limit), "Back to the usual lanes, with the usual room")
+	assert_fn.call(not said.contains("$"), "Without talk of money (%s)" % said)
+	panel.use_best()
+	assert_fn.call(panel._summary.text.contains("already the best"), "Asking for the best lanes answers when nothing is better")
+	panel.free()
 
 
 static func _test_kept(assert_fn: Callable) -> void:

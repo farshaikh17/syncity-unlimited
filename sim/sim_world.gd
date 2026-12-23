@@ -195,7 +195,7 @@ func advance_part() -> bool:
 		# more slowly, so a new road or school shows within weeks.
 		if in_parts and ticks_per_month - day_in_month <= 20:
 			if traffic.is_stepping():
-				if traffic.step_chunk(self, DAY_PARTS * 2, _day_part):
+				if traffic.step_chunk(self, DAY_PARTS * 3, _day_part):
 					traffic_updated.emit()
 			elif services.is_recomputing():
 				services.step_recompute(self, DAY_PARTS * 3)

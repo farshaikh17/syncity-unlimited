@@ -164,6 +164,17 @@ static func fit(rg: RoadGraph, node: Vector2i, turns: PackedFloat32Array) -> flo
 	return clampf(before / now, 0.4, 1.35) if now > 0.0 and before > 0.0 else 1.0
 
 
+## Cars a day that want a turn no lane allows.
+static func count_banned(rg: RoadGraph, node: Vector2i, turns: PackedFloat32Array) -> float:
+	var out: float = 0.0
+	var open: Dictionary = bans(rg, node)
+	for arm_v: Variant in open:
+		for to: int in range(4):
+			if to != int(arm_v) and (int(open[arm_v]) & (1 << to)) == 0:
+				out += turns[int(arm_v) * 4 + to]
+	return out
+
+
 ## The lanes that suit today's traffic best with every turn still allowed. Lanes never cross each other.
 static func best(world: SimWorld, node: Vector2i) -> Array:
 	var rg: RoadGraph = world.road_graph
@@ -219,6 +230,7 @@ static func apply(world: SimWorld, payload: Dictionary) -> bool:
 	if layout.is_empty():
 		rg.extras.lanes.erase(node)
 		rg.extras.lane_fit.erase(node)
+		rg.extras.turned_away.erase(node)
 	else:
 		var at: Dictionary = arms(rg, node)
 		var saved: Array = [[], [], [], [], arms_mask(at)]
@@ -232,7 +244,14 @@ static func apply(world: SimWorld, payload: Dictionary) -> bool:
 		if same:
 			return apply(world, {"tile": node})
 		rg.extras.lanes[node] = saved
-		rg.extras.lane_fit[node] = fit(rg, node, count_turns(world, node))
+		var turns: PackedFloat32Array = count_turns(world, node)
+		rg.extras.lane_fit[node] = fit(rg, node, turns)
+		# Once the cars have found another way they are no longer counted here, so the number from before stays while turns are forbidden.
+		var away: float = count_banned(rg, node, turns)
+		if bans(rg, node).is_empty():
+			rg.extras.turned_away.erase(node)
+		else:
+			rg.extras.turned_away[node] = maxf(away, float(rg.extras.turned_away.get(node, 0.0)) if away < 1.0 else 0.0)
 	rg.refresh_lanes()
 	rg.refresh_junction(node)
 	world.transit.on_roads_changed(world)
