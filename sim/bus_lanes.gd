@@ -45,6 +45,7 @@ static func apply(world: SimWorld, payload: Dictionary) -> bool:
 	var changed: Array[Vector2i] = []
 	for eid: int in todo["edges"] as Array[int]:
 		changed.append_array(rg.set_bus_lane(eid, bool(todo["add"])))
+	rg.refresh_lanes()
 	world.transit.on_bus_lanes_changed(world)
 	world.road_tiles_changed.emit(changed)
 	world.last_action_error = ""

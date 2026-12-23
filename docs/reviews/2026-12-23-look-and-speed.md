@@ -4,9 +4,9 @@ From playing and from pictures, on `main` at `966bbb9`. For the Graphics team, m
 
 1. **Fog hides the city almost completely at zoom steps 4 and 5.** The saved city had Fog with amount 1.0, and `weather_view.gd` multiplies it by up to 6.5. Fog should thin out as the camera goes up. (V3-106)
 2. **At night some busy roads are solid bright white strips** at zoom steps 3 and 4. A guess, not confirmed: overlapping headlight pools. (V3-106)
-3. Even in clear weather the far zooms look pale grey-green, and empty land is one flat colour. (V3-107)
-4. Many trees are brownish-pink and look dead, even in spring. (V3-107)
-5. The Classic look repeats the same few towers side by side. (V3-107)
+3. Even in clear weather the far zooms look pale grey-green, and empty land is one flat colour. (V3-109)
+4. Many trees are brownish-pink and look dead, even in spring. (V3-109)
+5. The Classic look repeats the same few towers side by side. (V3-110)
 
 Good: the Indian theme is clearly different, and close and middle zooms and night windows look right.
 

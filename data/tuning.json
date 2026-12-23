@@ -119,7 +119,7 @@
   },
   "growth": {
     "max_lots_per_month": 200,
-    "slow_share": 0.12,
+    "share_by_speed": [0.12, 0.4, 1.0],
     "abandon_months": 3,
     "recovery_months": 2,
     "unemployment_grace_months": 6,

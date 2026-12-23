@@ -72,6 +72,16 @@ func after_load() -> void:
 		dirty = true
 
 
+## Cars through each junction are not saved. They follow from the roads, so the list of worst junctions is right straight after loading.
+func recount_junctions(rg: RoadGraph) -> void:
+	node_volumes.clear()
+	for eid_v: Variant in edge_volumes:
+		if int(eid_v) < rg.edges.size():
+			var edge: Dictionary = rg.edges[int(eid_v)]
+			for node_v: Variant in [edge["from"], edge["to"]]:
+				node_volumes[node_v] = float(node_volumes.get(node_v, 0.0)) + float(edge_volumes[eid_v]) * 0.5
+
+
 func is_preparing() -> bool:
 	return _prep_stage > 0
 
@@ -167,6 +177,13 @@ func _process_delivery(job: Dictionary, rg: RoadGraph) -> void:
 				return
 	var trucks: float = float(job["trucks"])
 	var weight: float = float((_world.tuning.get("traffic", {}) as Dictionary).get("truck_weight", 2.5)) if is_freight else 1.0
+	if not is_freight and _transit_on:
+		# Shoppers and pupils take the bus too. A child has no car, so someone has to drive there and back.
+		var extra: float = float(_world.transit.cfg.get("pupil_car_minutes", 6.0)) if str(job["kind"]) == "school" else 0.0
+		var ride: Dictionary = _world.transit.consider(_world, job["src"] as Vector2i, job["dst"] as Vector2i, float(res["minutes"]) + extra)
+		if not ride.is_empty():
+			_world.transit.record_journey(ride["rides"] as Array, trucks * float(ride["share"]) * 2.0)
+			trucks *= 1.0 - float(ride["share"])
 	var load_units: float = trucks * weight
 	for eid_v: Variant in (res["edge_ids"] as Array):
 		var eid: int = int(eid_v)
@@ -518,7 +535,7 @@ func _drive_to_work(match_res: Dictionary, homes: Dictionary, workers: int, rep_
 		if not ride.is_empty():
 			var riding: float = float(workers) * float(ride["share"])
 			car_trips = (float(workers) - riding) * _car_share
-			_world.transit.record(int(ride["line"]), int(ride["from"]), int(ride["to"]), riding * _world.transit.trips_per_commuter_day())
+			_world.transit.record_journey(ride["rides"] as Array, riding * _world.transit.trips_per_commuter_day())
 	var eids: Array[int] = _materialize_edges(match_res, rep_rt, prev_node, prev_edge)
 	_st_trips.append({"homes": homes, "minutes": float(match_res["minutes"]), "roads": eids, "then": _road_minutes(eids, _st_edge_volumes, rg)})
 	for eid: int in eids:
@@ -706,7 +723,7 @@ func _find_open_jobs_ranked(start_rt: Vector2i, needed: int, job_slots: Dictiona
 		if flow >= 0:
 			anchors.append([edge["to"], full_m * (float(pts.size() - 1 - idx) / denom)])
 		for pair: Array in anchors:
-			var np: Vector2i = pair[0] as Vector2i
+			var np: Vector2i = rg.place_after(pair[0] as Vector2i, start_eid)
 			var dm: float = float(pair[1])
 			if dm <= max_min and (not dist.has(np) or dm < float(dist[np])):
 				dist[np] = dm
@@ -714,6 +731,7 @@ func _find_open_jobs_ranked(start_rt: Vector2i, needed: int, job_slots: Dictiona
 				prev_edge[np] = start_eid
 				open.push(dm, np)
 
+	var some_banned: bool = rg.bans_turns()
 	while not open.is_empty():
 		var bd: float = open.peek_key()
 		var u: Vector2i = open.pop() as Vector2i
@@ -722,27 +740,31 @@ func _find_open_jobs_ranked(start_rt: Vector2i, needed: int, job_slots: Dictiona
 		if bd > max_min:
 			break
 
-		if node_has_jobs.has(u) and int(job_slots.get(u, 0)) > 0:
-			found.append({"job_tile": u, "minutes": bd, "via_node": u, "job_eid": -1, "same_edge": false})
-			if not counted.has(u):
-				counted[u] = true
-				cap_found += int(job_slots[u])
+		var node: Vector2i = RoadGraph.place_tile(u) if some_banned else u
+		var came_by: int = int(prev_edge.get(u, -1))
+		if node_has_jobs.has(node) and int(job_slots.get(node, 0)) > 0:
+			found.append({"job_tile": node, "minutes": bd, "via_node": u, "job_eid": -1, "same_edge": false})
+			if not counted.has(node):
+				counted[node] = true
+				cap_found += int(job_slots[node])
 			if cap_found >= needed:
 				break
 
-		for eid_v: Variant in (rg.adjacency.get(u, []) as Array):
+		for eid_v: Variant in (rg.adjacency.get(node, []) as Array):
 			var eid: int = int(eid_v)
-			if eid == start_eid:
+			if eid == start_eid or eid == came_by:
 				continue
 			var edge: Dictionary = rg.edges[eid]
-			if not rg.edge_enterable(edge, u):
+			if not rg.edge_enterable(edge, node) or (some_banned and not rg.may_turn(node, came_by, eid)):
 				continue
 			var full_m: float = rg.get_edge_minutes(eid, float(_st_edge_volumes.get(eid, 0.0)))
-			var v: Vector2i = edge["to"] as Vector2i if (edge["from"] as Vector2i) == u else (edge["from"] as Vector2i)
+			var v: Vector2i = edge["to"] as Vector2i if (edge["from"] as Vector2i) == node else (edge["from"] as Vector2i)
+			if some_banned:
+				v = rg.place_after(v, eid)
 
 			if edge_to_jobs.has(eid):
 				var pts: Array[Vector2i] = edge["tiles"] as Array[Vector2i]
-				var u_at_start: bool = (pts[0] == u)
+				var u_at_start: bool = (pts[0] == node)
 				var denom: float = float(maxi(1, pts.size() - 1))
 				for jt: Vector2i in (edge_to_jobs[eid] as Array):
 					var avail: int = int(job_slots.get(jt, 0))

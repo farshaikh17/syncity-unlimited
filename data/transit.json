@@ -2,7 +2,7 @@
   "settings": {
     "workdays_per_month": 22,
     "trips_per_commute_day": 2,
-    "other_trip_ratio": 0.6,
+    "other_trip_ratio": 0.2,
     "peak_share_of_day": 0.14,
     "peak_direction_share": 0.65,
     "walk_kph": 4.8,
@@ -11,7 +11,9 @@
     "car_fixed_minutes": 4.0,
     "default_vehicles": 2,
     "max_vehicles": 40,
-    "max_fare": 2.0
+    "max_fare": 2.0,
+    "change_minutes": 2.0,
+    "pupil_car_minutes": 6.0
   },
   "modes": {
     "bus": {

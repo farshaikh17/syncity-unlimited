@@ -8,6 +8,8 @@ static func run(assert_fn: Callable) -> void:
 	_test_riders_and_money(assert_fn)
 	_test_other_modes(assert_fn)
 	_test_save_and_removal(assert_fn)
+	_test_changing_lines(assert_fn)
+	_test_shoppers_and_pupils(assert_fn)
 	assert_fn.call(TransitPanel.coverage_tip(0).contains("several lines") and TransitPanel.coverage_tip(2).contains("2 lines") and TransitPanel.coverage_tip(1).contains("1 line so far"), "The transit panel explains that a town needs several lines")
 
 
@@ -125,3 +127,42 @@ static func _test_save_and_removal(assert_fn: Callable) -> void:
 		assert_fn.call(not bool((loaded.transit.lines[1] as Dictionary)["broken"]), "Mending the road mends the line")
 		assert_fn.call(loaded.command_bus.remove_transit_line(1) and loaded.transit.lines.is_empty(), "A line can be removed")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+## Homes in the west have a bus to the middle, jobs in the east have a tram from there.
+static func _test_changing_lines(assert_fn: Callable) -> void:
+	var world: SimWorld = _world()
+	_town(world)
+	world.command_bus.build_transit_line("bus", [Vector2i(6, 20), Vector2i(38, 20)], 8)
+	assert_fn.call(world.transit.consider(world, Vector2i(5, 20), Vector2i(77, 20), 20.0).is_empty(), "One line that stops halfway takes nobody to work")
+	world.command_bus.build_transit_line("tram", [Vector2i(41, 20), Vector2i(77, 20)], 8)
+	var trip: Dictionary = world.transit.consider(world, Vector2i(5, 20), Vector2i(77, 20), 20.0)
+	assert_fn.call((trip.get("rides", []) as Array).size() == 2, "Two lines that meet do, with one change")
+	world.traffic.step(world)
+	var bus: float = float((world.transit.lines[1] as Dictionary)["daily_riders"])
+	var tram: float = float((world.transit.lines[2] as Dictionary)["daily_riders"])
+	assert_fn.call(bus > 50.0 and absf(bus - tram) < 1.0, "The same people ride both lines (%d and %d)" % [roundi(bus), roundi(tram)])
+	assert_fn.call(absf(world.transit.total_daily_riders - bus) < 1.0, "The city counts them once")
+	world.command_bus.build_transit_line("bus", [Vector2i(6, 20), Vector2i(77, 20)], 16)
+	assert_fn.call((world.transit.consider(world, Vector2i(5, 20), Vector2i(77, 20), 20.0)["rides"] as Array).size() == 1, "Nobody changes when a direct line is quicker")
+	world.command_bus.remove_transit_line(3)
+	world.command_bus.remove_transit_line(2)
+	world.command_bus.build_transit_line("tram", [Vector2i(48, 20), Vector2i(77, 20)], 8)
+	assert_fn.call(world.transit.consider(world, Vector2i(5, 20), Vector2i(77, 20), 20.0).is_empty(), "Stops ten tiles apart are too far to change")
+
+
+static func _test_shoppers_and_pupils(assert_fn: Callable) -> void:
+	for kind: String in ["shop", "school"]:
+		var world: SimWorld = _world()
+		_town(world)
+		world.command_bus.build_transit_line("bus", [Vector2i(6, 20), Vector2i(77, 20)], 12)
+		var cars: Array[float] = []
+		for on: bool in [false, true]:
+			world.traffic._prepare_step_state(world)
+			world.traffic._transit_on = on
+			world.traffic._st_edge_volumes.clear()
+			world.traffic._process_delivery({"src": Vector2i(6, 20), "dst": Vector2i(77, 20), "trucks": 100.0, "kind": kind}, world.road_graph)
+			cars.append(float(world.traffic._st_edge_volumes.values().max()))
+		assert_fn.call(cars[1] < cars[0] * 0.95, "A bus takes %s trips off the road (%.0f cars, was %.0f)" % [kind, cars[1], cars[0]])
+		world.transit.finish_traffic_step(world)
+		assert_fn.call(float((world.transit.lines[1] as Dictionary)["daily_riders"]) > 1.0, "And the line counts them")
