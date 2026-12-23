@@ -14,6 +14,8 @@ const WORLD_GRIDS: Array[String] = ["coverage_police_layer", "coverage_fire_laye
 	"park_layer", "traffic_layer", "water_bonus_layer", "_poll_coarse", "_lv_coarse"]
 
 static var _write_task: int = -1
+## False when the last save could not be written. Read it after wait_for_write().
+static var last_write_ok: bool = true
 
 
 static func save_to_dict(world: SimWorld) -> Dictionary:
@@ -214,6 +216,11 @@ static func read_header(path: String) -> Dictionary:
 
 ## Written next to the target first and then swapped in, so a crash mid-save can't destroy the previous save.
 static func _write_file(header: Dictionary, data: Dictionary, path: String) -> bool:
+	last_write_ok = _write_and_swap(header, data, path)
+	return last_write_ok
+
+
+static func _write_and_swap(header: Dictionary, data: Dictionary, path: String) -> bool:
 	var temp_path: String = path + ".tmp"
 	var file: FileAccess = FileAccess.open(temp_path, FileAccess.WRITE)
 	if file == null:

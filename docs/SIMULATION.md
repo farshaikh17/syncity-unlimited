@@ -84,7 +84,7 @@ For up to N=200 random eligible lots per month: check conditions (section 5 of G
 - Streets inside a drawn zone leave blocks 4, 6 or 8 tiles deep for low, medium and high density. A zone no road reaches waits (`WideWorld.waiting_zones`) and gets its streets when a road touches it.
 
 ## 13. Save format
-v2: magic `SYNCITY2`, a small header (name, population, funds, month, time) that the load list reads on its own, then the ZSTD-compressed `var_to_bytes` of the whole state, including work in progress, so a save from any day continues exactly like the original. Written to a temporary file first and then swapped in. v1 JSON files still go through the same loader. Cities are in `user://saves/<name>.city`, the automatic save in `user://saves/autosave.city` (`sim/save_files.gd`).
+v2 (every city has its own save plus an automatic copy, `<name>.auto.city`, written every three minutes of play, also while paused): magic `SYNCITY2`, a small header (name, population, funds, month, time) that the load list reads on its own, then the ZSTD-compressed `var_to_bytes` of the whole state, including work in progress, so a save from any day continues exactly like the original. Written to a temporary file first and then swapped in. v1 JSON files still go through the same loader. Cities are in `user://saves/<name>.city`, the automatic save in `user://saves/autosave.city` (`sim/save_files.gd`).
 
 ## Supply chain (V3-42)
 
