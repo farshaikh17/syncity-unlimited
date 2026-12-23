@@ -32,6 +32,12 @@ static func run(assert_fn: Callable) -> void:
 
 	overlay.set_mode(InfoViewOverlay.ViewMode.POLICE)
 	assert_fn.call(overlay.get_pixel_color(8, 8).b > overlay.get_pixel_color(10, 10).b, "Police heatmap highlights covered tile")
+
+	overlay.set_mode(InfoViewOverlay.ViewMode.NONE)
+	world.terrain.heights.fill(40.0)
+	world.wide.terrain_changed.emit(Rect2i(0, 0, 32, 32))
+	overlay.set_mode(InfoViewOverlay.ViewMode.POWER)
+	assert_fn.call(overlay._mesh_inst.mesh.get_aabb().position.y > 39.0, "Map views follow the ground after it is reshaped")
 	overlay.free()
 
 	for view: Dictionary in InfoViewBar.VIEWS:

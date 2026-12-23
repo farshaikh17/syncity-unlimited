@@ -5,6 +5,8 @@ extends Node3D
 enum ViewMode { NONE, POWER, WATER, LAND_VALUE, POLLUTION, TRAFFIC, CRIME, POLICE, FIRE, HEALTH, EDUCATION, ZONES }
 
 const ROWS_PER_FRAME: int = 24
+## While a land brush is being dragged the map waits for a short rest instead of following every stroke.
+const RESHAPE_WAIT: float = 0.3
 ## Red is kept for places that need power or water and have none; empty land stays plain.
 const MISSING: Color = Color(0.92, 0.18, 0.16, 0.70)
 const EMPTY_LAND: Color = Color(0.1, 0.1, 0.1, 0.15)
@@ -20,11 +22,14 @@ var _material: StandardMaterial3D
 var _image: Image
 var _texture: ImageTexture
 var _next_row: int = -1
+var _reshape_in: float = -1.0 # seconds until the map is laid over reshaped land again; below zero when it already fits
 
 
 func setup(p_world: SimWorld) -> void:
 	sim_world = p_world
 	_build_overlay_mesh()
+	_reshape_in = -1.0
+	sim_world.wide.terrain_changed.connect(func(_rect: Rect2i) -> void: _reshape_in = RESHAPE_WAIT)
 	sim_world.month_passed.connect(func(_m: int, _t: int) -> void:
 		if current_mode != ViewMode.NONE and current_mode != ViewMode.ZONES:
 			_next_row = 0
@@ -45,12 +50,18 @@ func set_mode(mode: ViewMode) -> void:
 	if _mesh_inst != null:
 		_mesh_inst.visible = (current_mode != ViewMode.NONE and current_mode != ViewMode.ZONES)
 	if _mesh_inst != null and _mesh_inst.visible:
+		if _reshape_in >= 0.0:
+			_fit_to_land()
 		refresh()
 	mode_changed.emit(current_mode)
 
 
 ## Monthly updates sweep down the map over several frames; only switching the view redraws everything at once.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _reshape_in >= 0.0 and _mesh_inst != null and _mesh_inst.visible:
+		_reshape_in -= delta
+		if _reshape_in < 0.0:
+			_fit_to_land()
 	if _next_row < 0 or sim_world == null or _image == null:
 		return
 	var end_row: int = mini(sim_world.height, _next_row + ROWS_PER_FRAME)
@@ -119,14 +130,16 @@ static func _missing_color(world: SimWorld, tx: int, ty: int) -> Color:
 	return MISSING if int(world.zone_layer.get_value(tx, ty)) != Zones.Type.NONE else EMPTY_LAND
 
 
+func _fit_to_land() -> void:
+	_reshape_in = -1.0
+	_mesh_inst.mesh = _land_mesh()
+
+
 func _build_overlay_mesh() -> void:
 	if _mesh_inst != null:
 		_mesh_inst.queue_free()
 		_mesh_inst = null
-	var w: int = sim_world.width
-	var h: int = sim_world.height
-	var ts: float = sim_world.terrain.tile_size
-	_image = Image.create(w, h, false, Image.FORMAT_RGBA8)
+	_image = Image.create(sim_world.width, sim_world.height, false, Image.FORMAT_RGBA8)
 	_texture = ImageTexture.create_from_image(_image)
 
 	_material = StandardMaterial3D.new()
@@ -135,6 +148,19 @@ func _build_overlay_mesh() -> void:
 	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
+	_mesh_inst = MeshInstance3D.new()
+	_mesh_inst.name = "HeatmapMesh"
+	_mesh_inst.mesh = _land_mesh()
+	_mesh_inst.material_override = _material
+	_mesh_inst.visible = false
+	add_child(_mesh_inst)
+
+
+## A sheet just above the ground, following its height.
+func _land_mesh() -> ArrayMesh:
+	var w: int = sim_world.width
+	var h: int = sim_world.height
+	var ts: float = sim_world.terrain.tile_size
 	var vx_count: int = w + 1
 	var vy_count: int = h + 1
 	var verts: PackedVector3Array = PackedVector3Array()
@@ -173,10 +199,4 @@ func _build_overlay_mesh() -> void:
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh: ArrayMesh = ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-
-	_mesh_inst = MeshInstance3D.new()
-	_mesh_inst.name = "HeatmapMesh"
-	_mesh_inst.mesh = mesh
-	_mesh_inst.material_override = _material
-	_mesh_inst.visible = false
-	add_child(_mesh_inst)
+	return mesh
