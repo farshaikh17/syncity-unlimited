@@ -389,6 +389,13 @@ func _refresh_homes() -> void:
 	_homes_box.add_child(UiTheme.label(head, 24, UiTheme.BAD if h.share() > 0.02 else UiTheme.TEXT))
 	if h.homeless > 0:
 		_homes_box.add_child(_wrapped("%s can't pay the rent, %s have no work. Cheaper land, lower home taxes, the Rent Help rule and more jobs bring them back indoors." % [UiTheme.number(h.by_rent), UiTheme.number(h.by_work)], UiTheme.MUTED))
+	var slums: SlumSystem = _sim_world.slums
+	if not slums.homes.is_empty():
+		_homes_box.add_child(_wrapped("%s of them have put up %d simple homes in slums near their work. Slums catch fire easily and bring crime and illness." % [UiTheme.number(slums.people()), slums.homes.size()]))
+		var first: Vector2i = slums.homes.keys()[0]
+		_homes_box.add_child(UiTheme.button("Show the slum", func() -> void: place_requested.emit(first)))
+	if slums.burnt > 0:
+		_homes_box.add_child(_wrapped("A fire destroyed %d slum homes last month. A fire station nearby prevents it." % slums.burnt, UiTheme.BAD))
 	if h.housed > 0:
 		_homes_box.add_child(_wrapped("Rent for one person: %s a month on average. Space for one person: %d m²." % [UiTheme.money(roundi(h.rent)), roundi(h.space)]))
 		if h.crowded > 0:

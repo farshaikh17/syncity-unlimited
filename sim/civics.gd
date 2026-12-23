@@ -76,6 +76,7 @@ func step_environment(world: SimWorld) -> void:
 
 func step_people(world: SimWorld) -> void:
 	world.housing.step(world)
+	world.slums.step(world)
 	var pop: float = float(world.demand_model.pop_total)
 	seats = world.services.count_places(world.budget)
 	var edu: Dictionary = _part("education")

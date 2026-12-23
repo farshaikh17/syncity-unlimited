@@ -14,6 +14,7 @@ var sim_world: SimWorld
 @onready var service_view: ServiceView = $ServiceView
 var extension_view: ExtensionView
 var yard_view: YardView
+var slum_view: SlumView
 @onready var car_sampler: CarSampler = $CarSampler
 @onready var info_view_overlay: InfoViewOverlay = $InfoViewOverlay
 @onready var info_view_bar: InfoViewBar = $InfoViewBar
@@ -189,7 +190,7 @@ func _connect_ui() -> void:
 		world_host.weather_view.map_view_open = mode != InfoViewOverlay.ViewMode.NONE
 		zone_overlay.set_view_active(mode == InfoViewOverlay.ViewMode.ZONES)
 		# A map view is read from the ground, so whatever stands on it steps aside. Plants and stations stay as landmarks.
-		for standing: Node3D in [building_view, yard_view, extension_view, nature_view] as Array[Node3D]:
+		for standing: Node3D in [building_view, yard_view, extension_view, nature_view, slum_view] as Array[Node3D]:
 			if standing != null:
 				standing.visible = mode == InfoViewOverlay.ViewMode.NONE
 	)
@@ -445,6 +446,11 @@ func bind_world(p_world: SimWorld) -> void:
 		yard_view.name = "YardView"
 		add_child(yard_view)
 	yard_view.setup(sim_world, building_view.get_facade_material())
+	if slum_view == null:
+		slum_view = SlumView.new()
+		slum_view.name = "SlumView"
+		add_child(slum_view)
+	slum_view.setup(sim_world)
 	car_sampler.setup(sim_world)
 	car_sampler.day_night = day_night
 	car_sampler.camera_rig = camera_rig

@@ -133,6 +133,8 @@ static func color_for_mode(mode: ViewMode, world: SimWorld, tx: int, ty: int) ->
 
 ## Homes by the room each person has; red where people have lost their home.
 static func _home_color(world: SimWorld, tx: int, ty: int) -> Color:
+	if world.slums.homes.has(Vector2i(tx, ty)):
+		return HOMELESS
 	var id: int = world.tile_to_building[ty * world.width + tx]
 	var b: Dictionary = world.buildings.get(id, {}) as Dictionary
 	if b.is_empty() or int(b.get("zone_cat", Zones.Category.NONE)) != Zones.Category.RESIDENTIAL:

@@ -29,3 +29,9 @@ static func step_rows(world: SimWorld, y_start: int, y_end: int) -> void:
 			density_score = float(blds[bid]["density"]) * 25.0
 		var val: float = base_crime + density_score * 0.3 + (255.0 - lv[i]) * 0.2 - pol_cov[i] * 0.8
 		crm[i] = clampf(val * policy, 0.0, 255.0)
+	# Streets around a slum are less safe, unless the police reach them.
+	for t: Vector2i in world.slums.homes.keys():
+		for y: int in range(maxi(ys, t.y - 2), mini(ye, t.y + 3)):
+			for x: int in range(maxi(0, t.x - 2), mini(world.width, t.x + 3)):
+				var i: int = y * world.width + x
+				crm[i] = minf(255.0, crm[i] + 3.0 * policy)

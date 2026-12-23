@@ -98,6 +98,14 @@
     "dear_space": 0.6,
     "crowded_under": 13.0
   },
+  "slums": {
+    "from_homeless": 40,
+    "share": 0.6,
+    "people_per_home": 6,
+    "homes_per_month": 6,
+    "from_work": 16,
+    "fire_chance": 0.001
+  },
   "economy": {
     "starting_funds": 50000,
     "default_tax_rate": 9,
