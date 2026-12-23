@@ -35,5 +35,8 @@ static func run(check: Callable) -> void:
 	for shot: Dictionary in shots:
 		distances.append(float(shot["dist"]))
 		times.append(float(shot["time"]))
-	check.call(shots.size() == 8 and distances.count(25.0) == 2 and distances.has(60.0) and distances.has(150.0) and distances.has(320.0) and times.has(0.04), "Showcase: street details, close/reverse, normal, far, evening and night cameras")
+	check.call(shots.size() == 9 and distances.count(25.0) == 2 and distances.has(60.0) and distances.has(150.0) and distances.has(320.0) and times.has(0.04), "Showcase: street details, close/reverse, normal, far, evening and night cameras")
 	check.call(is_equal_approx(float(shots[1]["yaw"]) - float(shots[0]["yaw"]), 180.0), "Showcase: opposite close camera for all-side review")
+	var street: Dictionary = shots.back()
+	var focus: Vector3 = street["focus"]
+	check.call(street["name"] == "block_street_level" and is_equal_approx(focus.y, 4.1) and is_zero_approx(float(street["pitch"])), "Showcase: an eye-level view on the street axis")

@@ -95,4 +95,9 @@ static func shots(tile_size: float) -> Array[Dictionary]:
 		list.append({"name": closeup[0], "focus": Vector3(point.x * tile_size, 5.0, point.y * tile_size),
 			"dist": 25.0, "yaw": closeup[2], "pitch": 12.0, "time": 0.50,
 			"ui": false, "info": InfoViewOverlay.ViewMode.NONE})
+	# A pedestrian-eye shot along the centre of the street, between the
+	# pavements so that both elevations stay readable in the same frame.
+	list.append({"name": "block_street_level", "focus": Vector3(center.x, 4.1, center.z),
+		"dist": 32.0, "yaw": -90.0, "pitch": 0.0, "time": 0.50,
+		"ui": false, "info": InfoViewOverlay.ViewMode.NONE})
 	return list
