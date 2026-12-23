@@ -10,12 +10,12 @@ Owner: **City**, **Roads**, **Controls** and **Interface** are teams of the Sim 
 ### Graphics upgrade (Syncity project), in this order
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
-| V3-106 | Fog and night roads from far away | Graphics | todo | Already asked for. `docs/reviews/2026-12-23-look-and-speed.md` |
-| V3-108 | Light, colour and sky | Graphics | todo | Changes every picture, so before the others |
+| V3-106 | Fog and night roads from far away | Graphics | in-progress | #150 is open |
+| V3-108 | Light, colour and sky | Graphics | in-progress | #151. Changes every picture, so before the others |
 | V3-109 | Land, water and trees | Graphics | todo | Takes the place of the land and tree part of V3-107 |
 | V3-110 | Buildings look real, and no twins side by side | Graphics | todo | Takes the place of the tower part of V3-107 |
-| V3-100 | European style works properly | Graphics | in-progress | #143 |
-| V3-101 | American style works properly | Graphics | todo | Already asked for |
+| V3-100 | European style works properly | Graphics | in-review | #143 |
+| V3-101 | American style works properly | Graphics | in-review | #148 |
 | V3-102 | Speed and graphics settings | Graphics | in-progress | #88, #98, #109. Draw calls slightly over budget at 47,000 people. Not measured on the laptop |
 | V3-111 | Roads and streets look finished | Graphics | todo |  |
 | V3-112 | Blocks look full | Graphics | todo |  |
@@ -30,7 +30,7 @@ Owner: **City**, **Roads**, **Controls** and **Interface** are teams of the Sim 
 ### New interface (Sim City project)
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
-| V3-200 | Direction for the look of the whole game, with mock-ups | Interface | in-progress | The owner sees it first |
+| V3-200 | Direction for the look of the whole game, with mock-ups | Interface | in-progress | #145. The owner sees it first |
 | V3-201 | One new style: colours, letters, icons, buttons | Interface | todo |  |
 | V3-202 | Main screen: top bar, build menu, map views, messages | Interface | todo |  |
 | V3-203 | Windows: city hall, buildings, traffic, lines, advisers | Interface | todo |  |
@@ -40,19 +40,19 @@ Owner: **City**, **Roads**, **Controls** and **Interface** are teams of the Sim 
 ### Game and testing (Sim City project)
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
-| V3-13 | Growth worth watching | City | in-progress | #73, #81, #109. #140 is open |
-| V3-78 | Balance for a long game | City | todo | Many numbers are first guesses |
+| V3-13 | Growth worth watching | City | in-review | #73, #81, #109, #140 |
+| V3-78 | Balance for a long game | City | todo | Many numbers are first guesses. Growth stood still near 50,000 people for ten years |
 | V3-79 | Find out why many buildings empty at once | City | todo | Years 21, 24 and 26 of a 30-year test |
 | V3-70 | Options before a new game | City | in-review | #136. Page layout is V3-204 |
 | V3-87 | More bridges, tunnels and highways | Roads | todo |  |
-| V3-88 | Transit and freight that reach everyone | Roads | in-progress | #142 is open. With V3-26 |
+| V3-88 | Transit and freight that reach everyone | Roads | in-progress | #142. Freight is in #149. With V3-26 |
 | V3-86 | Futuristic transport | Roads | todo | Add it to `CityOptions.FUTURE_KEYS` |
-| V3-89 | Roads and traffic in a big city | Roads | todo | 986 of 1,814 road tiles full in a 20,000-person test city |
+| V3-89 | Roads and traffic in a big city | Roads | todo | 986 of 1,814 road tiles full in a 20,000-person test city. Slowest work steps in big cities grew 2 to 3 times between `7139f20` and `3b17a56` |
 | V3-90 | Menus and controls fit and make sense | Controls | in-review | #112, #121, #124, #128 |
 | V3-91 | The owner's own test: the first 30 minutes | Controls | in-progress | Passed on 2026-12-23 at `e68e89d`. Repeat after every batch |
-| V3-93 | A long game by hand to 50,000 people | Controls | todo |  |
-| V3-94 | Sound and music | Controls | todo | Simple made-up sounds only, no music |
-| V3-95 | Saves, crashes and the Windows app | Controls | todo | With V3-02 |
+| V3-93 | A long game by hand to 50,000 people | Controls | in-progress | An automatic 30-year game reached 51,204 people without errors. Still to be played by hand |
+| V3-94 | Sound and music | Controls | todo | Six generated tracks and simple sounds exist. Sound and variety still to be judged by ear |
+| V3-95 | Saves, crashes and the Windows app | Controls | in-progress | #146: each city saves itself every 3 minutes, also on pause. The app has still to be opened on the laptop |
 | V3-96 | Fix what the owner's speed test shows | Graphics | todo | Waits for the owner's result |
 | V3-92 | Launch check | Controls | todo | Last |
 
