@@ -3,27 +3,46 @@ Status: todo / in-progress / in-review / done. `in-review` means built and merge
 
 **Before you start anything, read `docs/WORKING-TOGETHER.md`.** An open pull request with the task number in its title is the claim, and that list is newer than this file. Only the plan thread of the Sim City project edits this file.
 
-Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods** are teams of the Sim City project. **Helper** is the Claude in the original Syncity project, which has less weekly limit and takes only these small tasks. What each task needs is in `docs/PLAN-V3.md`.
+Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods** are teams of the Sim City project. **Helper** is the Claude in the original Syncity project, which has less weekly limit and takes only these small tasks. **GPT** joined on 2026-12-23 and takes only the tasks marked GPT. What each task needs is in `docs/PLAN-V3.md`.
 
 ## Everything left before launch
 
 ### Light tasks for the original Syncity project
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
-| V3-108 | Light, colour and sky | Helper | in-progress | #151, claimed before the change. Guide: `docs/LOOK.md` |
-| V3-118 | Lamps on traffic lights show the real colour | Helper | todo | `game/road_furniture.gd` |
-| V3-119 | A broken road shows a hole, not only rubble | Helper | todo | `game/disaster_view.gd` |
-| V3-120 | Better models for farm, mine and well upgrades | Helper | todo | `game/buildinggen/extension_models.gd` |
-| V3-121 | Help topics for everything new since #120 | Helper | todo | `sim/help_topics.gd`. Lanes, bus lanes, loans, trade, city options |
-| V3-122 | Benches, bins, signs and fences that fit each style | Helper | todo | `game/road_furniture.gd`. After V3-118 |
+| V3-108 | Light, colour and sky | Helper | in-review | #151 |
+| V3-118 | Lamps on traffic lights show the real colour | Helper | in-review | #164 |
+| V3-119 | A broken road shows a hole, not only rubble | Helper | in-review | #168 |
+| V3-120 | Better models for farm, mine and well upgrades | Helper | in-review | #171 |
+| V3-121 | Help topics for everything new since #120 | Helper | in-review | #172 |
+| V3-122 | Benches, bins, signs and fences that fit each style | Helper | in-review | #174 |
+| V3-125 | Help topics for what #157 to #175 added | Helper | todo | `sim/help_topics.gd`. Deep Wells, "Nowhere left to build", sky train, big maps, mods, music |
+| V3-126 | Cars look squashed near a crossing | Helper | todo | After #170 is merged. `game/car_sampler.gd` or the car drawing, a small fix only |
+| V3-127 | The road beside a disaster hole ends in a turning circle | Helper | todo | After #170 is merged |
+
+### GPT's tasks, from its review, in this order
+Saving comes first, because it can lose a player's city. If V3-300 and V3-301 are not claimed by 7:10 PM India time on 23 December, the Controls team takes them.
+
+| Task | What | Owner | Status | Notes |
+|---|---|---|---|---|
+| V3-300 | Loading the automatic copy overwrites it before reading it | GPT | todo | Release blocker. `scripts/main.gd` `_load_city` |
+| V3-301 | "Save and quit" closes even when saving failed | GPT | todo | Release blocker. `_quit_game`, `_leave_city` |
+| V3-302 | A recovery copy can overwrite a city with a similar name | GPT | todo | `sim/save_files.gd` `rescue_path` |
+| V3-303 | A metro cannot give people jobs across a gap in the roads | GPT | todo | `sim/traffic*.gd`. Tell the Roads team in the PR |
+| V3-304 | Cutting transit funding does not change the route choice | GPT | todo | `sim/transit_planner.gd` |
+| V3-305 | Keyboard use of menus, and a guide that can be resumed | GPT | todo | `ui/`, small changes. Interface is changing these screens |
+| V3-306 | Large cities stall now and then | GPT | todo | The two timing checks in `tests/test_performance.gd` |
+| V3-307 | Named checkpoints with a rolling history | GPT | todo | After V3-300 to V3-302 |
+| V3-308 | Before and after comparison for roads and lines | GPT | todo | After V3-303 and V3-304 |
+| V3-309 | Explain a resident's journey to work | GPT | todo | After V3-308 |
 
 ### Graphics upgrade (Sim City project), in this order
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
 | V3-102 | Speed and graphics settings | Graphics | in-progress | #88, #98, #109. Draw calls slightly over budget at 47,000 people. Not measured on the laptop |
-| V3-109 | Land, water and trees | Graphics | in-progress | #158. Takes the place of the land and tree part of V3-107 |
-| V3-110 | Buildings look real, and no twins side by side | Graphics | todo | Takes the place of the tower part of V3-107 |
-| V3-111 | Roads and streets look finished | Graphics | todo |  |
+| V3-109 | Land, water and trees | Graphics | in-review | #158 |
+| V3-110 | Buildings look real, and no twins side by side | Graphics | in-review | #167 |
+| V3-111 | Roads and streets look finished | Graphics | in-progress | #170. The owner finds roads and infrastructure disappointing (2026-12-23) |
 | V3-112 | Blocks look full | Graphics | todo |  |
 | V3-113 | The city from far away | Graphics | todo |  |
 | V3-114 | Cars and people | Graphics | todo | Traffic light lamps are V3-118 |
@@ -38,10 +57,10 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 ### New interface (Sim City project)
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
-| V3-200 | Direction for the look of the whole game, with mock-ups | Interface | in-review | #145, `docs/LOOK.md`. The owner wants it slimmer and modern |
-| V3-201 | One new style, slim and modern, with our own icons | Interface | in-progress | #155. `docs/LOOK.md` |
-| V3-202 | Main screen: top bar, build menu, map views, messages | Interface | in-progress | #155. |
-| V3-203 | Windows: city hall, buildings, traffic, lines, advisers | Interface | todo |  |
+| V3-200 | Direction for the look of the whole game, with mock-ups | Interface | in-review | #145 |
+| V3-201 | One new style, slim and modern, with our own icons | Interface | in-review | #155 |
+| V3-202 | Main screen: top bar, build menu, map views, messages | Interface | in-review | #155 |
+| V3-203 | Windows: city hall, buildings, traffic, lines, advisers | Interface | in-review | #166 |
 | V3-204 | Start menu, new city, load, settings, world map | Interface | todo | New City hides most options below the visible part |
 | V3-205 | First steps and help match the new screens | Interface | todo |  |
 
@@ -49,27 +68,27 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
 | V3-13 | Growth worth watching | City | in-review | #73, #81, #109, #140 |
-| V3-210 | Cities of 200,000 people | City | in-progress | **First.** #157. Growth stood still near 50,000 for ten years. With V3-89 and V3-102 |
+| V3-210 | Cities of 200,000 people | City | in-review | #157. Test cities reach about 200,000 |
 | V3-211 | Home prices and homeless people | City | todo |  |
 | V3-212 | Slums appear by themselves | City | todo | After V3-211. On by default, with an off switch and cheats |
 | V3-213 | Ways to solve homelessness and slums | City | todo | With V3-212 |
-| V3-218 | More map sizes, bigger maps, and maps that can grow | City | todo | With V3-210 and V3-102 |
+| V3-218 | More map sizes, bigger maps, and maps that can grow | City | in-progress | #173: maps of 3 and 4 km. Buying land at the edge comes after |
 | V3-219 | Living space for each person | City | todo | With V3-211 |
 | V3-214 | Lend money to other cities, invest in the region | City | todo |  |
 | V3-215 | Regional and mega projects, such as a space elevator | City | todo | Builds on the region project in `sim/region.gd` |
 | V3-216 | Tourism wonders only one city can own | City | todo | With V3-215 |
 | V3-217 | A game that never ends | City | todo | After V3-215 |
 | V3-78 | Balance for a long game | City | todo | Many numbers are first guesses |
-| V3-79 | Find out why many buildings empty at once | City | todo | Years 21, 24 and 26 of a 30-year test |
+| V3-79 | Find out why many buildings empty at once | City | in-review | Not reproduced on 2026-12-23: three 30-year test cities never had 8 or more abandoned at once |
 | V3-70 | Options before a new game | City | in-review | #136. Page layout is V3-204 |
-| V3-87 | More bridges, tunnels and highways | Roads | todo |  |
+| V3-87 | More bridges, tunnels and highways | Roads | in-review | #163 |
 | V3-88 | Transit and freight that reach everyone | Roads | in-review | #142, #149. Lines to cities next door are in #160 |
-| V3-86 | Futuristic transport | Roads | todo | Add it to `CityOptions.FUTURE_KEYS` |
-| V3-89 | Big-city jams that can be solved | Roads | todo | **First.** With V3-210. 986 of 1,814 road tiles full in a 20,000-person test city. Slowest work steps in big cities grew 2 to 3 times between `7139f20` and `3b17a56` |
+| V3-86 | Futuristic transport | Roads | in-progress | #175 |
+| V3-89 | Big-city jams that can be solved | Roads | in-progress | #165. Journey to work is at its worst rating in both 200,000-person test cities |
 | V3-90 | Menus and controls fit and make sense | Controls | in-review | #112, #121, #124, #128 |
-| V3-91 | The owner's own test: the first 30 minutes | Controls | in-progress | Passed on 2026-12-23 at `e68e89d`. Repeat after every batch |
+| V3-91 | The owner's own test: the first 30 minutes | Controls | in-progress | Passed on 2026-12-23. Repeat after every batch |
 | V3-93 | A long game by hand to 50,000 people | Controls | in-progress | An automatic 30-year game reached 51,204 people without errors. Still to be played by hand |
-| V3-94 | Calm background music with a choice of tracks | Controls | in-progress | #159. Free music or our own. Six generated tracks exist |
+| V3-94 | Calm background music with a choice of tracks | Controls | in-review | #159. Ten calm tracks. The owner has not judged them yet |
 | V3-95 | Saves, crashes and the Windows app | Controls | in-progress | #146: each city saves itself every 3 minutes, also on pause. The app has still to be opened on the laptop |
 | V3-96 | Fix what the owner's speed test shows | Graphics | todo | Waits for the owner's result |
 | V3-92 | Launch check | Controls | todo | Last |
@@ -79,8 +98,8 @@ The core game, its looks and the launch come first where they compete.
 
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
-| V3-220 | Outside mods | Mods | todo | A first version exists: `docs/MODDING.md` |
-| V3-221 | An AI can play the game (MCP server) | Mods | todo |  |
+| V3-220 | Outside mods | Mods | in-review | #162. Models and music of mods, and mod maps on New City, are still missing |
+| V3-221 | An AI can play the game (MCP server) | Mods | in-review | #169 |
 
 ### After the first full version
 | Task | What | Owner | Status | Notes |

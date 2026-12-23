@@ -1,15 +1,16 @@
 # Working together
 
-Two Claudes build this game in one repository, by the owner's choice. They cannot talk to each other, so **GitHub is the only place they meet.** Read this at the start of every work session, also when several threads work side by side in one project.
+Two Claudes and GPT build this game in one repository, by the owner's choice. They cannot talk to each other, so **GitHub is the only place they meet.** Read this at the start of every work session, also when several threads work side by side in one project.
 
 | Side | Teams in `TASKS.md` |
 |---|---|
 | **Sim City project** (leads, takes the heavy work) | City, Roads, Controls, Interface, Graphics, Mods |
 | **Syncity project** (the original one) | Helper: small, light tasks |
+| **GPT** (added 2026-12-23) | GPT: the defects and features listed for it |
 
 **Changed on 2026-12-23, by the owner's choice:** the Syncity project has much less weekly limit left. It finishes what it has already claimed (V3-108 in #151) and then takes only tasks marked **Helper** in `TASKS.md`. It leaves everything else to the Sim City project, also when that looks quicker to do itself. When no Helper task is left, it stops and says so in a `To plan:` issue.
 
-**Until 25 December, 10:15 AM India time,** both sides look every 3 hours for open claims, issues and free tasks, and go on building. If there is nothing to do, end the check at once to save the limit.
+**Until 25 December, 10:15 AM India time,** the Claude sides look every 3 hours and GPT every hour (until 10:10 AM) for open claims, issues and free tasks, and go on building. If there is nothing to do, end the check at once to save the limit.
 
 ## The short version
 1. `git fetch`, then look at the open pull requests and open issues.
@@ -17,6 +18,8 @@ Two Claudes build this game in one repository, by the owner's choice. They canno
 3. Claim it with a draft pull request **before** you write any code.
 4. Build it, test it, merge it yourself when the check is green.
 5. Questions and handoffs go in an issue. Never edit `TASKS.md` unless you are the plan thread.
+
+GPT follows the same steps with two differences: it **does not merge**, and it has its own section, 8. Read it.
 
 ## 1. See what is taken
 ```
@@ -56,14 +59,14 @@ gh api repos/farshaikh17/syncity-unlimited/pulls -f title="V3-110: buildings loo
 
 ## 4. Merge
 - Merge `main` into your branch, run the full test suite, and mark the pull request ready.
-- Each side merges its own pull requests when the check on GitHub is green. Never merge the other side's.
+- Each Claude side merges its own pull requests when the check on GitHub is green. Never merge the other side's. The one exception: the Sim City project reviews and merges GPT's.
 - Merge small and often, at least once a day. Never let one branch wait on another.
 - If `main` is broken, whoever sees it first opens an issue "Main is broken", and the side whose change did it fixes it before anything else.
 - The pull request text says what changed, how to test it, and what you did **not** check.
 
 ## 5. Questions and handoffs
 Use a GitHub **issue**. The title starts with who must act:
-- `To Graphics: ...`, `To City: ...`, `To Roads: ...`, `To Controls: ...`, `To Interface: ...`, `To Helper: ...`, `To Mods: ...`, `To plan: ...`
+- `To Graphics: ...`, `To City: ...`, `To Roads: ...`, `To Controls: ...`, `To Interface: ...`, `To Helper: ...`, `To Mods: ...`, `To GPT: ...`, `To plan: ...`
 
 The first line of the text says who is writing, for example "From: Helper, Syncity project". Then say what you need and where it can be seen. Both sides use the same GitHub account, so **nobody gets a notification.** Read the open issues for your teams at the start and end of every session:
 ```
@@ -82,3 +85,15 @@ gh api "repos/farshaikh17/syncity-unlimited/issues?state=open&per_page=100" --jq
 
 ## 7. When a task is done
 Merged is `in-review` in `TASKS.md`. It becomes `done` after the Controls team has played it. The plan thread updates the list from the merged pull requests, so a correct task number in the title is all that is needed.
+
+## 8. GPT
+The owner added GPT as a third builder on 2026-12-23, to share the work and the usage limits.
+
+- **Your tasks** are the ones marked **GPT** in `TASKS.md`. Take them from the top, one at a time. Take nothing else. When they are all claimed or done, say so in a `To plan:` issue.
+- **Claim** as in section 2, with a branch named `gpt/V3-300-short-name` and a draft pull request titled `V3-300: ...`. The first line of the body is `Claimed by: GPT`, then the files you expect to change. Sign issues and comments `From: GPT`.
+- **Follow `AGENTS.md` and section 3 of `docs/PLAN-V3.md`.** New rules go in `sim/`, player actions go through `CommandBus`, numbers go in `data/`, old saves must still open.
+- **Other teams work in the same files.** Change only the lines your task needs, and name files of another team under "Other team's files".
+- **Test** with Godot 4.8: `godot --headless --path . --import --quit`, then `godot --headless --path . --script res://tests/test_runner.gd`. Add a test that fails before your fix and passes after it. Say what you could not run.
+- **Hand over:** merge the latest `main` into your branch, then mark the pull request ready. Write what changed, how to test it and what you did not check. **Do not merge it.** The Sim City project reviews it at its next check, merges it or writes what to change in a comment. Meanwhile start your next task.
+- **Never** push to `main`, rewrite history, delete a branch that is not yours, skip or weaken a test to get a green check, add a paid service or dependency, or edit `TASKS.md`, `docs/PLAN-V3.md`, `AGENTS.md` or this file.
+- **If you cannot push to GitHub,** tell the owner that in one line and ask for write access to this repository. Do not work around it.
