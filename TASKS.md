@@ -22,9 +22,28 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 | V3-128 | Help topics for homes, slums, mega projects, land buying and the new menus | Helper | todo | `sim/help_topics.gd` |
 | V3-129 | Try the larger text sizes and fix text that is cut off | Helper | todo | Small fixes in `ui/` only, after V3-305 |
 
-### GPT's tasks, from its review, in this order
-Saving comes first, because it can lose a player's city. If V3-300 and V3-301 are not claimed by 7:10 PM India time on 23 December, the Controls team takes them.
+### Realism (the owner, 2026-12-23: realistic, not cartoonish, and a finished game)
+| Task | What | Owner | Status | Notes |
+|---|---|---|---|---|
+| V3-130 | Art guide: study SimCity 4 and its HD mods, list the gaps with pictures, set the rules for materials, colour and detail | Graphics | todo | **First.** `docs/ART-REALISM.md`. Study only, copy nothing |
+| V3-131 | Realistic light, shadows and colour | Graphics | todo | After V3-130. No ray tracing on the laptop |
+| V3-132 | Realistic land, water and trees | Graphics | todo | After V3-130 |
+| V3-133 | Realistic roads and street detail | Graphics | todo | After V3-130 |
+| V3-134 | Realistic textures on walls, roofs and windows | GPT | todo | Original or CC0 only |
+| V3-135 | Homes look like real buildings, in every style | GPT | todo | After V3-134. Indian, European and American first |
+| V3-136 | Shops, offices, industry and public buildings look real | GPT | todo | After V3-135 |
 
+Findings of the product review ("Make Syncity feel like a finished game") get numbers from V3-140.
+
+### Checkpoints and explanations (were GPT's, moved on 2026-12-23)
+| Task | What | Owner | Status | Notes |
+|---|---|---|---|---|
+| V3-310 | After loading another save, travelling back in the region opens older progress of the city that was left | Controls | todo | Follow-up to #185. The progress is in `before-load`, but `load_newest` does not look there. Do this first |
+| V3-307 | Named checkpoints with a rolling history | Controls | todo | After V3-300 to V3-302 |
+| V3-308 | Before and after comparison for roads and lines | Roads | todo | After V3-303 and V3-304 |
+| V3-309 | Explain a resident's journey to work | Roads | todo | After V3-308 |
+
+### GPT's first fixes
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
 | V3-300 | Loading the automatic copy overwrites it before reading it | GPT | in-review | #185 |
@@ -34,10 +53,6 @@ Saving comes first, because it can lose a player's city. If V3-300 and V3-301 ar
 | V3-304 | Cutting transit funding does not change the route choice | GPT | in-review | #196 |
 | V3-305 | Keyboard use of menus, and a guide that can be resumed | GPT | in-review | #199 |
 | V3-306 | Large cities stall now and then | GPT | in-review | #200 |
-| V3-307 | Named checkpoints with a rolling history | GPT | todo | After V3-300 to V3-302 |
-| V3-308 | Before and after comparison for roads and lines | GPT | todo | After V3-303 and V3-304 |
-| V3-309 | Explain a resident's journey to work | GPT | todo | After V3-308 |
-| V3-310 | After loading another save, travelling back in the region opens older progress of the city that was left | GPT | todo | Follow-up to #185. The progress is in `before-load`, but `load_newest` does not look there. Do this before V3-307 |
 
 ### Graphics upgrade (Sim City project), in this order
 | Task | What | Owner | Status | Notes |
@@ -52,10 +67,10 @@ Saving comes first, because it can lose a player's city. If V3-300 and V3-301 ar
 | V3-115 | Public buildings, plants and mines | Graphics | in-review | #177, #182 |
 | V3-103 | Futuristic buildings | Graphics | in-review | #204 |
 | V3-116 | Weather, seasons and damage can be seen | Graphics | in-review | #206 |
-| V3-117 | Coal, oil and trade towns look different | Graphics | todo | Rest of V3-43 |
-| V3-104 | Indian style in depth | Graphics | in-progress | #207 |
-| V3-123 | Models for the mega projects and wonders | Graphics | todo | With V3-215 and V3-216 |
-| V3-124 | How slums and affordable homes look, in each style | Graphics | todo | With V3-212 and V3-213 |
+| V3-117 | Coal, oil and trade towns look different | Graphics | in-review | #209 |
+| V3-104 | Indian style in depth | Graphics | in-review | #207 |
+| V3-123 | Models for the mega projects and wonders | Graphics | in-review | #211 |
+| V3-124 | How slums and affordable homes look, in each style | Graphics | in-review | #212 |
 
 ### New interface (Sim City project)
 | Task | What | Owner | Status | Notes |
@@ -77,10 +92,10 @@ Saving comes first, because it can lose a player's city. If V3-300 and V3-301 ar
 | V3-213 | Ways to solve homelessness and slums | City | in-review | #197 |
 | V3-218 | More map sizes, bigger maps, and maps that can grow | City | in-review | #173 maps of 3 and 4 km, #179 buying land at the edge |
 | V3-219 | Living space for each person | City | in-review | #190 |
-| V3-214 | Lend money to other cities, invest in the region | City | todo |  |
+| V3-214 | Lend money to other cities, invest in the region | City | in-review | #210 |
 | V3-215 | Regional and mega projects, such as a space elevator | City | in-review | #202 |
-| V3-216 | Tourism wonders only one city can own | City | in-progress | #205 |
-| V3-217 | A game that never ends | City | todo | After V3-215 |
+| V3-216 | Tourism wonders only one city can own | City | in-review | #205 |
+| V3-217 | A game that never ends | City | in-progress | #213 |
 | V3-78 | Balance for a long game | City | todo | Many numbers are first guesses |
 | V3-79 | Find out why many buildings empty at once | City | in-review | Not reproduced on 2026-12-23: three 30-year test cities never had 8 or more abandoned at once |
 | V3-70 | Options before a new game | City | in-review | #136. Page layout is V3-204 |

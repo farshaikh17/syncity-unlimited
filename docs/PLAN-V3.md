@@ -43,6 +43,11 @@ The game is ready when these first 30 minutes work without a problem:
 
 **Not needed:** Mac, Linux, phone, selling, multiplayer, difficulty levels.
 
+### The look, decided 2026-12-23
+The owner wants a **realistic** city, not a cartoon, and a game that feels finished, like one from a large studio. They judge today's graphics at about half of the way there. SimCity 4 and its HD building mods are the thing to study. Study them, never copy them. Ray tracing is out: the laptop's graphics chip has no hardware for it, so the realism comes from textures, shapes, light and detail that run on it. This replaces "clean low-poly" in `docs/ART.md`.
+
+---
+
 ## 2. Where the game stands
 
 Updated 2026-12-23, 11:00 UTC, for `main` at PR #206. **Built is not the same as finished:** roads, traffic and transport (`docs/reviews/2026-12-23-roads-traffic-transport.md`) and growth, money and neighbours (`docs/reviews/2026-12-23-growth-money-neighbours.md`) were tested by running the game's code, and most of what they found has been fixed since. The other notes come from the builders' own pull requests, not from hands-on play.
@@ -98,7 +103,7 @@ The processor and memory suit a deep simulation. The graphics chip is the weak p
 | **Mods** | Sim City project | Outside mods, and AI players through an MCP server |
 | **Graphics** | Sim City project, since 2026-12-23 | How everything looks, speed on the laptop, building styles, futuristic buildings |
 | **Helper** | The Claude in the original Syncity project | Small, light tasks only, because it has less weekly limit |
-| **GPT** | GPT, since 2026-12-23 | The defects and features of its own review (V3-300 to V3-309). It does not merge: the Sim City project does |
+| **GPT** | GPT, since 2026-12-23 | Realistic buildings and textures (after its first fixes, V3-300 to V3-306). The Graphics team leads the look. It does not merge: the Sim City project does |
 
 - **`docs/WORKING-TOGETHER.md` says how to claim a task, leave a question and merge.** Read it first.
 - Take only tasks of your own team. If your work must change another team's files, keep that change small and name it in the PR.

@@ -6,7 +6,7 @@ Two Claudes and GPT build this game in one repository, by the owner's choice. Th
 |---|---|
 | **Sim City project** (leads, takes the heavy work) | City, Roads, Controls, Interface, Graphics, Mods |
 | **Syncity project** (the original one) | Helper: small, light tasks |
-| **GPT** (added 2026-12-23) | GPT: the defects and features listed for it |
+| **GPT** (added 2026-12-23) | GPT: realistic buildings and their textures |
 
 **Changed on 2026-12-23, by the owner's choice:** the Syncity project has much less weekly limit left. It finishes what it has already claimed (V3-108 in #151) and then takes only tasks marked **Helper** in `TASKS.md`. It leaves everything else to the Sim City project, also when that looks quicker to do itself. When no Helper task is left, it stops and says so in a `To plan:` issue.
 
@@ -49,7 +49,8 @@ gh api repos/farshaikh17/syncity-unlimited/pulls -f title="V3-110: buildings loo
 | The rest of `sim/` | City |
 | `sim/mod_loader.gd`, `mods/`, `docs/MODDING.md`, a new `mcp/` folder | Mods |
 | `game/music*.gd`, `game/sfx.gd`, `assets/music/` | Controls |
-| `game/buildinggen/`, `game/shaders/`, the other drawing files in `game/`, `assets/models/`, `data/themes.json`, `data/styles.json` | Graphics |
+| `game/buildinggen/`, `game/shaders/building_facade.gdshader`, `assets/textures/buildings/`, `assets/models/` of buildings, `data/themes.json`, `data/styles.json` | GPT, under the art guide of the Graphics team |
+| The other shaders and drawing files in `game/` (light, sky, land, water, trees, roads, cars, speed, `game/building_view.gd`), the other assets | Graphics |
 | `scripts/main.gd`, `game/tool_controller.gd`, `game/world_host.gd`, `data/tuning.json`, `project.godot`, `tests/`, `tools/` | Shared |
 
 - **Shared files:** change only the lines you need, never tidy or reorder, and merge the same day.
@@ -89,6 +90,11 @@ Merged is `in-review` in `TASKS.md`. It becomes `done` after the Controls team h
 ## 8. GPT
 The owner added GPT as a third builder on 2026-12-23, to share the work and the usage limits.
 
+- **Your work since 2026-12-23** is realistic buildings and their textures, by the owner's choice. The Graphics team leads the look: read its art guide, `docs/ART-REALISM.md`, before you start, and follow it. Until it is on `main`, begin with V3-134 and keep to realistic materials, true proportions and muted, natural colours.
+- **Show it.** Every building pull request has before and after pictures from the normal playing camera (`tools/capture.gd`). If you cannot make pictures, say so, and the Graphics team makes them. It reviews the look before the pull request is merged.
+- **Stay within the budget:** 1,000 draw calls and 700,000 triangles for each picture on Medium (`tools/draw_budget.gd`).
+- **Textures and models** are made by your own code, or are CC0 from a page you checked, listed in `assets/CREDITS.md`. Nothing from SimCity, its mods or any other game, and no AI pictures of their buildings.
+- **Do not change Graphics files.** If you need a change there, open a `To Graphics:` issue.
 - **Your tasks** are the ones marked **GPT** in `TASKS.md`. Take them from the top, one at a time. Take nothing else. When they are all claimed or done, say so in a `To plan:` issue.
 - **Claim** as in section 2, with a branch named `gpt/V3-300-short-name` and a draft pull request titled `V3-300: ...`. The first line of the body is `Claimed by: GPT`, then the files you expect to change. Sign issues and comments `From: GPT`.
 - **Follow `AGENTS.md` and section 3 of `docs/PLAN-V3.md`.** New rules go in `sim/`, player actions go through `CommandBus`, numbers go in `data/`, old saves must still open.
