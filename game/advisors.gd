@@ -12,6 +12,10 @@ const TITLES: Array[String] = ["Finance", "Safety", "Health and Education", "Tra
 ## A coverage value above this counts as "served".
 const COVERED: float = 12.0
 const NO_PLACE: Vector2i = Vector2i(-1, -1)
+## Between problems that are equally bad, what the mayor should look at first.
+const FIRST_TO_FIX: Array[int] = [Id.UTILITIES, Id.FINANCE, Id.SAFETY, Id.PLANNING, Id.TRANSPORT, Id.HEALTH, Id.ENVIRONMENT]
+## How many things the mayor's advisor names at once.
+const NEXT_STEPS: int = 3
 
 
 ## All advice for the city right now, grouped by advisor, most urgent first inside each.
@@ -125,6 +129,38 @@ static func _count(s: Dictionary, count_key: String, tile_key: String, o: Vector
 		s[tile_key] = o
 
 
+## Why zoned land stays empty, when a road, power or water is what is missing.
+static func _stalled(w: SimWorld) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var dark: int = 0
+	var dark_tile: Vector2i = NO_PLACE
+	var dry: int = 0
+	var dry_tile: Vector2i = NO_PLACE
+	for lot_v: Variant in w.lot_subdivider.lots.values():
+		var lot: Dictionary = lot_v as Dictionary
+		if int(lot.get("building_id", -1)) >= 0:
+			continue
+		var o: Vector2i = lot["origin"] as Vector2i
+		if not w.lot_has_power(o):
+			dark += 1
+			dark_tile = o if dark_tile == NO_PLACE else dark_tile
+		elif Zones.density_of(int(lot.get("zone_type", 0))) >= 2 and not w.lot_has_water(o):
+			dry += 1
+			dry_tile = o if dry_tile == NO_PLACE else dry_tile
+	if dark > 0:
+		out.append(_item(Id.PLANNING, Severity.WARN, "%d zoned plot%s empty because no power reaches them. Connect them to a power plant." % [dark, " stays" if dark == 1 else "s stay"], dark_tile, "gas_plant"))
+	if dry > 0:
+		out.append(_item(Id.PLANNING, Severity.WARN, "%d zoned plot%s empty because medium and large buildings need water. Add a water tower or pump." % [dry, " stays" if dry == 1 else "s stay"], dry_tile, "water_tower"))
+	# Plots only exist beside a road, so zones painted away from every road make none at all.
+	if w.lot_subdivider.lots.is_empty() and w.buildings.is_empty():
+		for y: int in range(w.height):
+			for x: int in range(w.width):
+				if int(w.zone_layer.get_value(x, y)) != Zones.Type.NONE:
+					out.append(_item(Id.PLANNING, Severity.WARN, "Your zones are not beside a road, so nothing can be built there. Lay a road along them.", Vector2i(x, y), "road"))
+					return out
+	return out
+
+
 ## Worst severity of one advisor, which sets the mood of the portrait.
 static func mood_of(advice: Array[Dictionary], advisor: int) -> int:
 	var worst: int = Severity.GOOD
@@ -132,6 +168,16 @@ static func mood_of(advice: Array[Dictionary], advisor: int) -> int:
 		if int(a["advisor"]) == advisor:
 			worst = maxi(worst, int(a["severity"]))
 	return worst
+
+
+## What to do next, the most pressing first, taken from everything the advisors say. Good news is left out.
+static func next_steps(advice: Array[Dictionary]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = advice.filter(func(a: Dictionary) -> bool: return int(a["severity"]) > Severity.GOOD)
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if int(a["severity"]) != int(b["severity"]):
+			return int(a["severity"]) > int(b["severity"])
+		return FIRST_TO_FIX.find(int(a["advisor"])) < FIRST_TO_FIX.find(int(b["advisor"])))
+	return out.slice(0, NEXT_STEPS)
 
 
 static func _item(advisor: int, severity: int, text: String, tile: Vector2i = NO_PLACE, tool: String = "") -> Dictionary:
@@ -296,6 +342,8 @@ static func _planning(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 	var ab: int = int(s["abandoned"])
 	if ab > 0:
 		out.append(_item(Id.PLANNING, Severity.WARN if ab > 3 else Severity.INFO, "%d buildings are abandoned, the first at the spot I marked. Click it to see why, then fix that or bulldoze it." % ab, s["abandoned_tile"] as Vector2i, "bulldoze"))
+	var stalled: Array[Dictionary] = _stalled(w)
+	out.append_array(stalled)
 	var wants: PackedStringArray = PackedStringArray()
 	if d.bar_r > 0.35:
 		wants.append("homes")
@@ -314,7 +362,7 @@ static func _planning(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 		cold.append("industry")
 	if not cold.is_empty():
 		out.append(_item(Id.PLANNING, Severity.INFO, "Nobody wants more " + " or ".join(cold) + " right now. Wait, or fix what scares people away."))
-	if w.buildings.is_empty():
+	if w.buildings.is_empty() and stalled.is_empty():
 		out.append(_item(Id.PLANNING, Severity.INFO, "The land is empty. Lay a road, zone beside it, and add power and water. The Guide shows how."))
 	elif out.is_empty():
 		out.append(_item(Id.PLANNING, Severity.GOOD, "Growth is steady and balanced. Keep adding zones beside roads that have power and water."))
