@@ -89,6 +89,7 @@ func refresh() -> void:
 	_set_amount("Loan repayments", -b.last_loan_cost)
 	_set_amount("Deals with neighbours", b.last_deal_net)
 	_set_amount("Mega projects", b.last_project_income)
+	_set_amount("Loans and shares", b.last_lending_income)
 	_set_amount("Mines, factories and fuel", b.last_resource_net)
 	_set_amount("Buses, trams and trains", b.last_transit_income)
 	_set_amount("Specialities", b.last_special_income)
@@ -243,6 +244,7 @@ func _refresh_deals() -> void:
 	var n: NeighbourSystem = _sim_world.neighbours
 	if n.connected.is_empty():
 		_deals_box.add_child(_wrapped("No road reaches the edge of the map yet. Build a road to the edge, and the city next door will trade with you.", UiTheme.WARN))
+		_add_lending()
 		return
 	var names: PackedStringArray = PackedStringArray()
 	for side: String in n.connected:
@@ -279,6 +281,7 @@ func _refresh_deals() -> void:
 		more.disabled = count >= NeighbourSystem.MAX_PER_KIND
 		row.add_child(more)
 		_deals_box.add_child(row)
+	_add_lending()
 
 
 # ------------------------------------------------------------------ building the screen
@@ -484,6 +487,53 @@ func _refresh_projects() -> void:
 		_projects_box.add_child(_gap(8))
 
 
+## Lending to neighbours and shares in the region, under the deals.
+func _add_lending() -> void:
+	var w: SimWorld = _sim_world
+	var bank: Lending = w.lending
+	_deals_box.add_child(_gap(10))
+	_deals_box.add_child(UiTheme.label("Lend money", 18))
+	_deals_box.add_child(_wrapped("They pay it back over %d years with %d%% on top. Now and then a month comes late." % [Lending.MONTHS / 12, roundi(Lending.INTEREST * 100.0)], UiTheme.MUTED))
+	for l: Dictionary in bank.loans:
+		_deals_box.add_child(_wrapped("%s owes %s a month for %d more months." % [str(l["to"]), UiTheme.money(int(l["monthly"])), int(l["left"])]))
+	if bank.last_late != "":
+		_deals_box.add_child(_wrapped("%s is late this month." % bank.last_late, UiTheme.WARN))
+	for who: String in Lending.borrowers(w):
+		var row: HBoxContainer = HBoxContainer.new()
+		var name_label: Label = UiTheme.label(who, 14)
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(name_label)
+		for size: int in Lending.SIZES:
+			var city: String = who
+			var lent: int = size
+			var btn: Button = UiTheme.button("Lend %s" % UiTheme.money(size), func() -> void: _lend("lend", city, lent))
+			btn.disabled = w.funds < size or bank.loans.size() >= Lending.MAX_LOANS
+			row.add_child(btn)
+		_deals_box.add_child(row)
+	_deals_box.add_child(_gap(10))
+	_deals_box.add_child(UiTheme.label("Invest in the region", 18))
+	_deals_box.add_child(_wrapped("A share costs %s and pays between %s and %s a month. Selling it back returns %d%%." % [UiTheme.money(Lending.SHARE), UiTheme.money(roundi(Lending.SHARE * Lending.YIELD_LOW)), UiTheme.money(roundi(Lending.SHARE * Lending.YIELD_HIGH)), roundi(Lending.RESALE * 100.0)], UiTheme.MUTED))
+	for id: String in Lending.VENTURES.keys():
+		var row: HBoxContainer = HBoxContainer.new()
+		var owned: int = int(bank.shares.get(id, 0))
+		var title: Label = UiTheme.label("%s: you own %d" % [str(Lending.VENTURES[id]["name"]), owned], 14)
+		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(title)
+		var venture: String = id
+		var buy: Button = UiTheme.button("Buy a share", func() -> void: _lend("invest", venture, 0))
+		buy.disabled = w.funds < Lending.SHARE or owned >= Lending.MAX_SHARES or w.neighbours.connected.is_empty()
+		row.add_child(buy)
+		var sell: Button = UiTheme.button("Sell one", func() -> void: _lend("sell", venture, 0))
+		sell.disabled = owned <= 0
+		row.add_child(sell)
+		_deals_box.add_child(row)
+
+
+func _lend(what: String, who: String, amount: int) -> void:
+	_sim_world.command_bus.lend(what, who, amount)
+	_refresh_deals()
+
+
 ## One button for each side of the map that can still grow, with the price or the reason.
 func _refresh_land() -> void:
 	for c: Node in _land_box.get_children():
@@ -516,7 +566,7 @@ func _build_money(page: VBoxContainer) -> void:
 	_result_note = UiTheme.label("", 13, UiTheme.MUTED)
 	left.add_child(_result_note)
 	left.add_child(_gap(4))
-	for row_name: String in ["Taxes", "Mines, factories and fuel", "Buses, trams and trains", "Specialities", "Mega projects", "Deals with neighbours", "Running costs of departments", "City staff", "City rules", "Loan repayments"]:
+	for row_name: String in ["Taxes", "Mines, factories and fuel", "Buses, trams and trains", "Specialities", "Mega projects", "Loans and shares", "Deals with neighbours", "Running costs of departments", "City staff", "City rules", "Loan repayments"]:
 		var row: HBoxContainer = HBoxContainer.new()
 		var lbl: Label = UiTheme.label(row_name, 14)
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
