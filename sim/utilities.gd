@@ -193,7 +193,7 @@ func _city_supply(world: SimWorld, source_kind: String) -> int:
 		if str((u_v as Dictionary)["kind"]) == source_kind:
 			supply += plant_output(u_v as Dictionary, world)
 	var what: String = "power" if source_kind == "power_plant" else "water"
-	return maxi(0, supply + world.neighbours.units("buy_" + what) - world.neighbours.units("sell_" + what))
+	return maxi(0, supply + world.neighbours.units("buy_" + what) - world.neighbours.units("sell_" + what) - NeighbourSystem.exports(world, what))
 
 
 func upkeep_for(department: String) -> int:

@@ -260,13 +260,94 @@ func town_numbers(plot_id: int) -> Dictionary:
 func supply_by_side(plot_id: int) -> Dictionary:
 	var out: Dictionary = {}
 	for nb: Dictionary in neighbours_of(plot_id):
-		var n: Dictionary = town_numbers(int(nb["id"]))
+		var id: int = int(nb["id"])
 		var side: String = str(nb["side"])
 		if not out.has(side):
 			out[side] = {"power": 0, "water": 0}
-		(out[side] as Dictionary)["power"] = int((out[side] as Dictionary)["power"]) + int(n.get("power_spare", 0))
-		(out[side] as Dictionary)["water"] = int((out[side] as Dictionary)["water"]) + int(n.get("water_spare", 0))
+		for what: String in TRADED:
+			(out[side] as Dictionary)[what] = int((out[side] as Dictionary)[what]) + free_supply(id, what, plot_id)
 	return out
+
+
+## ---- Trade between cities. What a city buys is taken from real neighbours: every plot keeps "imports", what -> {seller id: units}.
+## So the same power is never sold twice, and a seller that is one of the player's own cities gets the money.
+const TRADED: Array[String] = ["power", "water"]
+
+
+## What a plot can still sell of "power" or "water", without what other cities already buy from it. `buyer` may count its own share.
+func free_supply(seller: int, what: String, buyer: int = -1) -> int:
+	return maxi(0, int(town_numbers(seller).get(what + "_spare", 0)) - sold_by(seller, what, buyer))
+
+
+## What all player cities together buy from a plot, `except` left out.
+func sold_by(seller: int, what: String, except: int = -1) -> int:
+	var total: int = 0
+	for p: Dictionary in plots:
+		if int(p["id"]) != except and str(p["status"]) == "player":
+			total += int((((p.get("imports", {}) as Dictionary).get(what, {})) as Dictionary).get(seller, 0))
+	return total
+
+
+## Works out again from whom a city buys: the player's own cities first, then the towns, through the sides a road leads to.
+func update_imports(world: SimWorld) -> void:
+	var plot_id: int = world.wide.plot_id
+	if plot_id < 0 or plot_id >= plots.size() or str(plots[plot_id]["status"]) != "player":
+		return
+	var imports: Dictionary = {}
+	var sellers: Array[Dictionary] = neighbours_of(plot_id)
+	for what: String in TRADED:
+		var from: Dictionary = {}
+		var need: int = world.neighbours.units("buy_" + what)
+		for own: bool in [true, false] as Array[bool]:
+			for nb: Dictionary in sellers:
+				var id: int = int(nb["id"])
+				if need <= 0 or not world.neighbours.connected.has(str(nb["side"])) or (str(plots[id]["status"]) == "player") != own:
+					continue
+				var take: int = mini(need, free_supply(id, what, plot_id))
+				if take > 0:
+					from[id] = take
+					need -= take
+		imports[what] = from
+	plots[plot_id]["imports"] = imports
+
+
+## One month of the city that is being played: it pays its own sister cities for what it buys, and gets paid for what they buy. Their
+## clocks stand still, so their share waits for them in "owed" until the player opens them again.
+func settle_trade(world: SimWorld) -> void:
+	var plot_id: int = world.wide.plot_id
+	if plot_id < 0 or plot_id >= plots.size() or str(plots[plot_id]["status"]) != "player":
+		return
+	plots[plot_id]["stats"] = RegionMap.stats_of(world)
+	update_imports(world)
+	for what: String in TRADED:
+		var from: Dictionary = (plots[plot_id]["imports"] as Dictionary)[what] as Dictionary
+		for seller_v: Variant in from.keys():
+			var seller: Dictionary = plots[int(seller_v)]
+			if str(seller["status"]) == "player":
+				seller["owed"] = int(seller.get("owed", 0)) + NeighbourSystem.export_value(what, int(from[seller_v]))
+	for p: Dictionary in plots:
+		if int(p["id"]) == plot_id or str(p["status"]) != "player":
+			continue
+		for what: String in TRADED:
+			var bought: int = int((((p.get("imports", {}) as Dictionary).get(what, {})) as Dictionary).get(plot_id, 0))
+			if bought > 0:
+				p["owed"] = int(p.get("owed", 0)) - NeighbourSystem.export_value(what, bought)
+	for what: String in TRADED:
+		var now: int = sold_by(plot_id, what)
+		if now != NeighbourSystem.exports(world, what):
+			world.wide.region_exports[what] = now
+			world.utilities.dirty = true
+
+
+## Money that came in or fell due while the player was in another city. Returns it once.
+func collect_owed(world: SimWorld) -> int:
+	var plot_id: int = world.wide.plot_id
+	if plot_id < 0 or plot_id >= plots.size():
+		return 0
+	var owed: int = int(plots[plot_id].get("owed", 0))
+	plots[plot_id].erase("owed")
+	world.funds += owed
+	return owed
 
 
 ## How much of each good the plots around this one can take in a month: kind -> units. A plot that is rich in a thing needs less of it.
@@ -402,6 +483,8 @@ func apply_to_world(world: SimWorld) -> void:
 			world.neighbours.city_names[str(nb["side"])] = str(nb["name"])
 	world.wide.region_bonus = trade_partners(plot_id)
 	world.wide.neighbour_supply = supply_by_side(plot_id)
+	for what: String in TRADED:
+		world.wide.region_exports[what] = sold_by(plot_id, what)
 	world.wide.market_capacity = market_capacity(plot_id)
 	world.wide.air_drift = air_drift(plot_id)
 	var visit: Dictionary = visit_numbers(plot_id)
@@ -424,8 +507,8 @@ static func stats_of(world: SimWorld) -> Dictionary:
 		jobs += int(v)
 	return {
 		"people": world.demand_model.pop_total, "jobs": jobs,
-		"power_spare": maxi(0, world.neighbours.real_spare(world, "power_plant")),
-		"water_spare": maxi(0, world.neighbours.real_spare(world, "water_source")),
+		"power_spare": maxi(0, world.neighbours.own_spare(world, "power_plant")),
+		"water_spare": maxi(0, world.neighbours.own_spare(world, "water_source")),
 		"goods": roundi(float(jobs) * 0.1),
 		"air": world.civics.avg_air,
 	}
@@ -435,6 +518,7 @@ static func stats_of(world: SimWorld) -> Dictionary:
 func record_world(world: SimWorld, save_path: String) -> void:
 	set_ports(world.wide.plot_id, collect_ports(world, world.wide.plot_id))
 	record_city(world.wide.plot_id, world.city_name, world.demand_model.pop_total, RegionMap.skyline_from_world(world), save_path, RegionMap.stats_of(world))
+	update_imports(world)
 
 
 ## Other towns grow a little each month, with their own random numbers.

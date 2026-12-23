@@ -195,6 +195,13 @@ func _refresh_deals() -> void:
 	for side: String in n.connected:
 		names.append("%s (%s)" % [str(n.city_names.get(side, side)), side])
 	_deals_box.add_child(_wrapped("Connected to: " + ", ".join(names), UiTheme.GOOD))
+	for what: String in ["power", "water"]:
+		var out: int = NeighbourSystem.exports(_sim_world, what)
+		if out > 0:
+			_deals_box.add_child(_wrapped("Your other cities buy %d %s here and pay %s a month." % [out, what, UiTheme.money(NeighbourSystem.export_value(what, out))], UiTheme.GOOD))
+		var most: int = n.supply_limit(_sim_world, what)
+		if most >= 0:
+			_deals_box.add_child(_wrapped("Next door has %d %s to sell." % [most, what], UiTheme.MUTED))
 	for kind_v: Variant in NeighbourSystem.DEALS.keys():
 		var kind: String = str(kind_v)
 		var def: Dictionary = NeighbourSystem.DEALS[kind] as Dictionary
