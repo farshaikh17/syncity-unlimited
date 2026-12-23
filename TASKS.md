@@ -48,10 +48,10 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
 | V3-400 | Planning mode: cost and effect shown before building, nothing spent until confirmed | Roads | done | #224. GitHub check only, not play-tested |
-| V3-401 | Mayor's advisor: says what to fix next, and takes you there | Controls | todo | Builds on `ui/advisor_panel.gd` |
-| V3-402 | Neighbourhood happiness page | City | todo |  |
+| V3-401 | Mayor's advisor: says what to fix next, and takes you there | Controls | done | #240. GitHub check only, not click-tested |
+| V3-402 | Neighbourhood happiness page | City | in-progress | #244 |
 | V3-403 | City history timeline: people, money, big events over the years | Mods | in-review | #223 |
-| V3-404 | Optional missions with rewards. Free building stays | City | todo | Builds on `sim/scenarios.gd` |
+| V3-404 | Optional missions with rewards. Free building stays | Controls | todo | Builds on `sim/scenarios.gd` |
 | V3-405 | More achievements: first 100 residents, first 1,000 tourists and so on | Mods | in-review | #223. `data/achievements.json` has 26 already |
 | V3-406 | Mega towers as in SimCity 2013: several towers per city, stacked levels for homes, shops, offices, industry, tourism and services, with a choice of crowns and spires | City | todo | The Skyspire exists: one tower, levels for homes, market, offices, garden and one crown. Several towers per city, levels for homes, shops, offices, industry, tourism, services and a new transport level (people travel between towers), crowns: current, needle spire, glass dome garden. Sky bridges join close towers. As close to SimCity 2013 in structure as we can, with our own designs |
 | V3-407 | Pedestrians walk where people really go, and a map view of foot traffic | Roads | done | #239. Changes where walkers stand, not their look. GitHub check only, not play-tested |
@@ -64,11 +64,11 @@ From the thread "Make Syncity feel like a finished game". Pictures: the project'
 
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
-| V3-140 | The title screen shows a built city, slowly turning, not empty land | Product | in-progress | #229. Menu design stays V3-138 |
-| V3-141 | A new city opens in spring and closer in, not grey winter from far away | Product | in-progress | #229. Winter turning everything white is for V3-131 |
-| V3-142 | Real sounds for building, demolishing, clicks, milestones and the city, instead of beeps | Product | in-progress | #229. Made by us or CC0. `game/sfx.gd` |
-| V3-143 | Warn when placing something that cannot work, such as a power plant away from any road | Product | in-progress | #229. "Why is my town not growing" belongs to V3-401 |
-| V3-144 | Season notices no longer stack up and cover the city | Product | in-progress | #229. `game/world_host.gd` |
+| V3-140 | The title screen shows a built city, slowly turning, not empty land | Product | done | #229. GitHub check only, not click-tested |
+| V3-141 | A new city opens in spring and closer in, not grey winter from far away | Product | done | #229. GitHub check only, not click-tested |
+| V3-142 | Real sounds for building, demolishing, clicks, milestones and the city, instead of beeps | Product | done | #229. GitHub check only, not click-tested |
+| V3-143 | Warn when placing something that cannot work, such as a power plant away from any road | Product | done | #229. GitHub check only, not click-tested |
+| V3-144 | Season notices no longer stack up and cover the city | Product | done | #229. GitHub check only, not click-tested |
 | V3-145 | Locked build cards cut their text, and the news ticker is squeezed under the dock | GPT | todo | With V3-137 |
 | V3-146 | Neighbour towns look like towns, not dark boxes | GPT | todo | `game/map_view.gd`. After V3-131 |
 | V3-147 | Industry yard containers look like toy blocks, worst at night | GPT | todo | With V3-136 |
@@ -78,14 +78,14 @@ From the thread "Make Syncity feel like a finished game". Pictures: the project'
 ### Camera and licences (the owner, 2026-12-23)
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
-| V3-97 | The free, modern camera is the normal one (turn, tilt, zoom as in Cities: Skylines) | Controls | in-progress | #228. The fixed four views stay as a choice |
+| V3-97 | The free, modern camera is the normal one (turn, tilt, zoom as in Cities: Skylines) | Controls | done | #228. GitHub check only, not click-tested |
 | V3-98 | Check that every picture, model, sound and font in the game may be sold, with its source | GPT | todo | `assets/CREDITS.md`. Report anything doubtful, sign up for nothing |
 
 ### Checkpoints and explanations (were GPT's, moved on 2026-12-23)
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
-| V3-310 | After loading another save, travelling back in the region opens older progress of the city that was left | Controls | in-review | #218. Follow-up to #185. The progress is in `before-load`, but `load_newest` does not look there. Do this first |
-| V3-307 | Named checkpoints with a rolling history | Controls | in-review | #218. After V3-300 to V3-302 |
+| V3-310 | After loading another save, travelling back in the region opens older progress of the city that was left | Controls | done | #218. GitHub check only, not click-tested |
+| V3-307 | Named checkpoints with a rolling history | Controls | done | #218. GitHub check only, not click-tested |
 | V3-308 | Before and after comparison for roads and lines | Roads | in-review | #217 |
 | V3-309 | Explain a resident's journey to work | Roads | in-review | #220 |
 
@@ -142,7 +142,7 @@ From the thread "Make Syncity feel like a finished game". Pictures: the project'
 | V3-215 | Regional and mega projects, such as a space elevator | City | in-review | #202 |
 | V3-216 | Tourism wonders only one city can own | City | in-review | #205 |
 | V3-217 | A game that never ends | City | in-review | #213. #213 |
-| V3-78 | Balance for a long game | City | in-progress | #227. Many numbers are first guesses |
+| V3-78 | Balance for a long game | City | done | #227. GitHub check only, not click-tested |
 | V3-79 | Find out why many buildings empty at once | City | in-review | Not reproduced on 2026-12-23: three 30-year test cities never had 8 or more abandoned at once |
 | V3-70 | Options before a new game | City | in-review | #136. Page layout is V3-204 |
 | V3-87 | More bridges, tunnels and highways | Roads | in-review | #163 |
