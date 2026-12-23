@@ -41,6 +41,7 @@ const ITEMS: Dictionary = {
 		{"label": "Reshape road", "tool": "reshape", "text": "Take lanes out of a quiet road for a park, trees, cycle path, pavement or parking."},
 		{"label": "Bus lane", "tool": "bus_lane", "text": "Buses pass the queue, cars lose a lane. Click or drag along a wide or one-way road. Free."},
 		{"label": "Truck ban", "tool": "trucks", "text": "Keeps trucks off a road. Click it again to let them back. Free."},
+		{"label": "Highway toll", "tool": "toll", "price": "$2,000", "text": "Earns money on a highway. Click for a booth, again to make it automatic (no stopping), again to remove. Set the price in the Traffic window."},
 		{"label": "Turn one-way", "tool": "flip", "price": "$50", "text": "Turns a one-way street around. Click it."},
 		{"label": "Worst junctions", "panel": "jams", "text": "The ten slowest junctions. Click one to go there."},
 	],
@@ -156,6 +157,8 @@ const ITEMS: Dictionary = {
 	],
 	"special": [
 		{"label": "Visitor Centre", "service": "visitor_centre", "text": "Tourism: helps people find your sights."},
+		{"label": "Hotel", "service": "hotel", "text": "Tourism: beds, so visitors can stay the night."},
+		{"label": "Grand Hotel", "service": "grand_hotel", "text": "Tourism: many beds, and visitors who travel further."},
 		{"label": "Theme Park", "service": "theme_park", "text": "Tourism: brings crowds of visitors."},
 		{"label": "Farmers' Market", "service": "farmers_market", "text": "Food: sells crops to the city."},
 		{"label": "Food Factory", "service": "food_plant", "text": "Food: packs what the farms grow."},
@@ -631,6 +634,8 @@ func _select_card(btn: Button) -> void:
 			_set_mode(ToolState.Mode.LANES)
 		elif tool_id == "trucks":
 			_set_mode(ToolState.Mode.TRUCKS)
+		elif tool_id == "toll":
+			_set_mode(ToolState.Mode.TOLL)
 		elif tool_id == "interchange" or tool_id == "cloverleaf" or tool_id == "trumpet":
 			state.interchange_kind = tool_id if tool_id != "interchange" else "diamond"
 			_set_mode(ToolState.Mode.INTERCHANGE)

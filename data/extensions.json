@@ -1,4 +1,5 @@
 [
+  {"id": "hotel_wing", "name": "Extra Floors", "for": ["hotel", "grand_hotel"], "cost": 4000, "upkeep": 90, "share": {"hotel_beds": 0.4}, "add": {}, "max": 2, "text": "More rooms for visitors who stay the night"},
   {"id": "class_wing", "name": "Classroom Wing", "for": ["elementary_school", "high_school", "college", "university", "learning_spire"], "cost": 900, "upkeep": 45, "share": {"capacity": 0.3, "high_places": 0.35, "college_places": 0.35}, "add": {}, "max": 3, "text": "More pupils fit in"},
   {"id": "science_lab", "name": "Science Lab", "for": ["high_school", "college", "university", "library", "learning_spire"], "cost": 1600, "upkeep": 70, "share": {}, "add": {"education_bonus": 1.5}, "max": 1, "text": "The whole city learns more"},
   {"id": "school_bus", "name": "School Bus Stop", "for": ["elementary_school", "high_school"], "cost": 600, "upkeep": 40, "share": {}, "add": {"radius_tiles": 6}, "max": 1, "text": "Reaches 6 tiles further"},

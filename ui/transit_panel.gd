@@ -153,6 +153,18 @@ func _line_card(line: Dictionary) -> Control:
 	count.name = "Count"
 	veh.add_child(count)
 	veh.add_child(UiTheme.button("+", func() -> void: _world.command_bus.set_transit_line(id, {"vehicles": int(line["vehicles"]) + 1}), "Another vehicle costs %s" % UiTheme.money(int(def.get("vehicle_cost", 0)))))
+	if str(line["mode"]) != "skybridge":
+		var ups: HBoxContainer = HBoxContainer.new()
+		ups.name = "Upgrades"
+		box.add_child(ups)
+		ups.add_child(UiTheme.label("Upgrade:", 13, UiTheme.MUTED))
+		for key: String in TransitSystem.UPGRADES:
+			var info: Dictionary = TransitSystem.UPGRADES[key] as Dictionary
+			var problem: String = _world.transit.upgrade_problem(line, key)
+			var tip: String = problem if not problem.is_empty() else "%s. Costs %s" % [info["text"], UiTheme.money(_world.transit.upgrade_cost(line, key))]
+			var b: Button = UiTheme.button("%s %d/%d" % [info["label"], TransitSystem.upgrade_level(line, key), TransitSystem.MAX_UPGRADE], func() -> void: _world.command_bus.set_transit_line(id, {"upgrade": key}), tip)
+			b.disabled = not problem.is_empty()
+			ups.add_child(b)
 	var fare_row: HBoxContainer = HBoxContainer.new()
 	box.add_child(fare_row)
 	fare_row.add_child(UiTheme.label("Fare:", 13, UiTheme.MUTED))

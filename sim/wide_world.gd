@@ -216,6 +216,8 @@ func trade_lines(world: SimWorld) -> Array[String]:
 		out.append("People from %s shop here (about %d shop jobs)" % [who, shoppers])
 	if world.specialisations.amounts.get("tourism", 0.0) > 0.0:
 		out.append("%d visitors a month come to see your sights" % roundi(float(world.specialisations.amounts["tourism"])))
+		if world.specialisations.guests(world) >= 1.0:
+			out.append("%d of them stay the night in your hotels" % roundi(world.specialisations.guests(world)))
 	return out
 
 
