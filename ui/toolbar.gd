@@ -225,7 +225,7 @@ func _apply_glow() -> void:
 		var on: bool = str(key_v) == _glow_id and _open_category != _glow_id
 		if on:
 			var pulse: float = 0.5 + 0.5 * sin(_glow_time * 5.0)
-			btn.modulate = Color(1.0, 1.0, 1.0).lerp(Color(1.7, 1.35, 0.55), pulse)
+			btn.modulate = Color(1.0, 1.0, 1.0).lerp(Color(1.0, 0.68, 0.18), pulse)
 		else:
 			btn.modulate = Color.WHITE
 

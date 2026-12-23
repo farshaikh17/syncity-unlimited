@@ -3,7 +3,7 @@ extends Control
 ## The picture on a build card: the building itself (assets/cards, made by tools/make_card_pictures.gd), or a small drawing for
 ## roads, traffic tools and transport. Drawings are laid out on 118x70.
 
-const GRASS: Color = Color("86a35c")
+const GRASS: Color = Color("62754f")
 const ASPHALT: Color = Color("4a5056")
 const PAVEMENT: Color = Color("c3c6c2")
 const LINE: Color = Color("f4f1e4")
