@@ -108,7 +108,7 @@ static func cloverleaf_plan(c: Vector2i, rotation: int) -> Dictionary:
 				out.append(c + d * t.x + p * t.y)
 			slips.append(out)
 			one_way.append(true)
-	return {"deck": deck, "ramps": ramps, "slips": slips, "slip_one_way": one_way, "highway_lines": 2, "d": d, "p": p, "reach": 6}
+	return {"deck": deck, "ramps": ramps, "slips": slips, "slip_one_way": one_way, "highway_lines": 2, "ramp_road": "road", "d": d, "p": p, "reach": 6}
 
 
 ## Which of the interchange designs to use: "diamond" (the default) or "cloverleaf".
@@ -150,7 +150,7 @@ static func check_interchange(world: SimWorld, c: Vector2i, rotation: int, kind:
 			var ti: int = t.y * world.width + t.x
 			if world.get_building_at(t.x, t.y).size() > 0 or world.services.tile_to_service[ti] >= 0 or world.utilities.tile_to_utility[ti] >= 0:
 				return {"ok": false, "reason": "A building, service or park is in the way of a slip road", "cost": 0}
-		cost += rg.estimate_cost(slip, "highway" if slip_index < highway_lines else ZoneStreets.STREET, world.terrain)
+		cost += rg.estimate_cost(slip, "highway" if slip_index < highway_lines else str(plan.get("ramp_road", ZoneStreets.STREET)), world.terrain)
 	cost += plan_ramps * RoadGraph.RAMP_COST
 	return {"ok": true, "reason": "", "cost": cost}
 
@@ -182,7 +182,7 @@ static func place_interchange(world: SimWorld, payload: Dictionary) -> bool:
 		var slip: Array[Vector2i] = []
 		slip.assign(slip_v as Array)
 		var is_one_way: bool = n < one_way_flags.size() and bool(one_way_flags[n])
-		var sres: Dictionary = rg.place_tiles(slip, "highway" if n < plan_highway_lines else ZoneStreets.STREET, world.terrain, {"one_way": is_one_way})
+		var sres: Dictionary = rg.place_tiles(slip, "highway" if n < plan_highway_lines else str(plan.get("ramp_road", ZoneStreets.STREET)), world.terrain, {"one_way": is_one_way})
 		changed.append_array(sres.get("changed", []) as Array[Vector2i])
 	# Ramps go last: some of them sit on highway tiles laid just above.
 	for ramp: Vector2i in (plan["ramps"] as Array[Vector2i]):
