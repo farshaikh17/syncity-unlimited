@@ -98,6 +98,13 @@ func set_cell(cell: Vector2i, xforms: Array[Transform3D], colors: PackedColorArr
 	_instance_total += xforms.size()
 
 
+## Gives every prop of this kind another shape, where it stands.
+func set_mesh(p_mesh: Mesh) -> void:
+	mesh = p_mesh
+	for mmi_v: Variant in _cells.values():
+		(mmi_v as MultiMeshInstance3D).multimesh.mesh = p_mesh
+
+
 func set_range(p_begin: float, p_end: float) -> void:
 	range_begin = p_begin
 	range_end = p_end
