@@ -36,3 +36,12 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(Flyovers.level_at(rg, node, Flyovers.NORTH_SOUTH) == 0 and Flyovers.level_at(rg, node, Flyovers.EAST_WEST) == 1, "Undo takes the last one away")
 	assert_fn.call(world.command_bus.build_flyover(Vector2i(12, 20), Vector2i(13, 20)) and rg.extras.flyover.is_empty(), "Dragging along one takes it all down")
 	assert_fn.call(is_equal_approx(float(rg.junction_info(node, {})["limit"]), float(before["limit"])), "And the junction is as it was")
+
+	world.command_bus.place_road(Vector2i(5, 30), Vector2i(40, 30), "road")
+	assert_fn.call(not world.command_bus.reshape_road(Vector2i(10, 30), Vector2i(15, 30), "parking"), "A plain street has no lane to spare")
+	assert_fn.call(world.command_bus.build_flyover(Vector2i(8, 30), Vector2i(18, 30)), "A flyover over a plain street")
+	var full: float = float(rg.edges[rg.get_edge_for_tile(Vector2i(12, 30))]["capacity"])
+	assert_fn.call(world.command_bus.reshape_road(Vector2i(10, 30), Vector2i(15, 30), "parking"), "The ground under it takes parking")
+	assert_fn.call(rg.extras.middle.get(Vector2i(12, 30)) == "parking" and not rg.extras.middle.has(Vector2i(8, 30)), "Under the deck, not under the start of a ramp")
+	assert_fn.call(is_equal_approx(float(rg.edges[rg.get_edge_for_tile(Vector2i(12, 30))]["capacity"]), full), "Cars lose no room to it")
+	assert_fn.call(world.command_bus.build_flyover(Vector2i(12, 30), Vector2i(12, 30)) and not rg.extras.middle.has(Vector2i(12, 30)), "Taking the flyover down gives the cars their lane back")

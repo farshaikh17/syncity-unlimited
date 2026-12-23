@@ -1321,7 +1321,7 @@ func _set_room(edge: Dictionary) -> void:
 	if not extras.middle.is_empty():
 		var used: Dictionary = {}
 		for t: Vector2i in tiles:
-			if extras.middle.has(t):
+			if extras.middle.has(t) and not RoadReshape.covered(self, t):
 				used[extras.middle[t]] = int(used.get(extras.middle[t], 0)) + 1
 		for use: Variant in used:
 			# Most of the stretch between its junctions has to be reshaped before it slows anybody.
@@ -1356,6 +1356,9 @@ func set_flyover(tiles: Array[Vector2i], axis: int, level: int) -> void:
 			extras.flyover.erase(t)
 		else:
 			extras.flyover[t] = v
+	for t: Vector2i in tiles:
+		if level == 0 and extras.middle.has(t) and not RoadReshape.fits(self, t):
+			extras.middle.erase(t) # nothing covers it now, and the cars need the lane
 	for e: Dictionary in edges:
 		_set_junction(e)
 		_set_room(e)

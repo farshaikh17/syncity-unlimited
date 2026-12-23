@@ -443,6 +443,8 @@ func _describe_reshape() -> String:
 		return str(plan["problem"])
 	if use == "open":
 		return "Gives the middle back to the cars"
+	if (plan["tiles"] as Array[Vector2i]).all(func(t: Vector2i) -> bool: return RoadReshape.covered(rg, t)):
+		return "%s  ·  %s  ·  under the flyover, the cars keep their lanes" % [(RoadReshape.USES[use] as Dictionary)["label"], UiTheme.money(int(plan["cost"]))]
 	var fullest: float = 0.0
 	for eid: int in plan["edges"] as Array[int]:
 		var edge: Dictionary = rg.edges[eid]

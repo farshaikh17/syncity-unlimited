@@ -263,7 +263,7 @@ func _emit_road_tile(st: SurfaceTool, t: Vector2i, ts: float) -> void:
 		if not is_bridge and posmod(t.x + t.y, 4) == 0:
 			_emit_storm_drain(st, t, Vector2(cx, cz), along, across, half_road)
 		if sim_world.road_graph.extras.middle.has(t):
-			_emit_middle(st, t, Vector2(cx, cz), along, across, 1.3 if RoadGraph.is_avenue(r_type) else 0.8, is_bridge)
+			_emit_middle(st, t, Vector2(cx, cz), along, across, 1.3 if RoadGraph.is_avenue(r_type) or RoadReshape.covered(sim_world.road_graph, t) else 0.8, is_bridge)
 			if RoadGraph.is_avenue(r_type):
 				for s_i: float in _lane_lines(r_type, half_road):
 					_add_strip(st, t, Vector2(cx, cz) + across * s_i, along, 1.0, 0.07, mark_off, is_bridge, PAINT)

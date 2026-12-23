@@ -13,7 +13,7 @@ func setup(state: ToolState) -> void:
 		add_child(UiTheme.label("In the middle", 13, UiTheme.MUTED))
 		for id: String in RoadReshape.USES:
 			var use: Dictionary = RoadReshape.USES[id] as Dictionary
-			_add(id, str(use["label"]), "%s a tile. Takes a lane from each side" % UiTheme.money(int(use["cost"])))
+			_add(id, str(use["label"]), "%s a tile. Takes a lane from each side, except under a flyover" % UiTheme.money(int(use["cost"])))
 		_add("open", "Lanes back", "Gives the middle back to cars. Free")
 	_pick(_state.middle_use)
 
