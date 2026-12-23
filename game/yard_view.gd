@@ -1,6 +1,6 @@
 class_name YardView
 extends Node3D
-## Draws what lies behind and beside the buildings: back gardens, sheds and fences behind homes, car parks and bins behind shops,
+## Draws what lies behind and beside the buildings, plots that wait for a building and the open middle of blocks: back gardens, sheds and fences behind homes, car parks and bins behind shops,
 ## storage and containers behind industry, plazas and planters behind towers. It covers the yard tiles a plot owns
 ## (LotSubdivider.tile_to_yard) and the part of a plot its building does not cover. One mesh per terrain chunk, redrawn when the
 ## land around a change in zones, roads or buildings is new.
@@ -9,6 +9,7 @@ const O := preload("res://game/buildinggen/building_mesh_ops.gd")
 const SMALL_BUILDING_M: float = 13.0 ## Lower than this is a house or a small shop, with a garden or a car park.
 const VISIBLE_M: float = 260.0
 const MAX_TREES_PER_CHUNK: int = 90
+const BLOCK_REACH: int = 10 ## Tiles looked at each way for a street around open land.
 
 ## Yard colours that follow the look of the building they belong to: lawn, paving, fence and car-park surface.
 const LOOKS: Dictionary = {
@@ -89,7 +90,7 @@ func _on_building_changed(building_id: int) -> void:
 
 func _on_roads_changed(tiles: Array[Vector2i]) -> void:
 	for t: Vector2i in tiles:
-		_mark_rect(Rect2i(t, Vector2i.ONE))
+		_mark_rect(Rect2i(t, Vector2i.ONE).grow(BLOCK_REACH))
 
 
 ## Draws everything that is out of date at once.
@@ -119,6 +120,13 @@ func _draw_on(deadline: int) -> void:
 			if not lot.is_empty():
 				_job["any"] = true
 				_job["trees"] = int(_job["trees"]) + _draw_tile(st, Vector2i(x, y), lot, int(_job["trees"]) < MAX_TREES_PER_CHUNK)
+			elif _is_open(x, y):
+				if int(sim_world.zone_layer.get_value(x, y)) != Zones.Type.NONE:
+					_job["any"] = true
+					_draw_plot(st, Vector2i(x, y))
+				elif _is_inside_block(x, y):
+					_job["any"] = true
+					_draw_green(st, Vector2i(x, y))
 		if deadline >= 0 and i % 8 == 0 and Time.get_ticks_usec() > deadline:
 			_job["i"] = i
 			return
@@ -157,6 +165,82 @@ func _lot_for_yard_tile(x: int, y: int) -> Dictionary:
 		if not lot.is_empty() and _is_built(lot):
 			return lot
 	return {}
+
+
+## Land with nothing on it: no road, water, building or station.
+func _is_open(x: int, y: int) -> bool:
+	var i: int = y * sim_world.width + x
+	return sim_world.tile_to_building[i] < 0 and not sim_world.road_graph.has_road(Vector2i(x, y)) \
+		and not sim_world.terrain.is_water_tile(x, y) and sim_world.services.tile_to_service[i] < 0 \
+		and sim_world.utilities.tile_to_utility[i] < 0 and not (sim_world.transit.tracks.get("train", {}) as Dictionary).has(Vector2i(x, y))
+
+
+## True when streets close this tile in on at least three sides, so it reads as the middle of a block and not as countryside.
+func _is_inside_block(x: int, y: int) -> bool:
+	var sides: int = 0
+	for d: Vector2i in RoadGraph.DIRS:
+		for k: int in range(1, BLOCK_REACH + 1):
+			if sim_world.road_graph.has_road(Vector2i(x, y) + d * k):
+				sides += 1
+				break
+	return sides >= 3
+
+
+## Zoned land that waits for its building: turned earth inside corner pegs, sometimes with a delivery of sand or pipes.
+func _draw_plot(st: SurfaceTool, t: Vector2i) -> void:
+	var ts: float = sim_world.terrain.tile_size
+	var base: Vector3 = Vector3((float(t.x) + 0.5) * ts, UtilityView.footprint_ground(sim_world, t, Vector2i.ONE), (float(t.y) + 0.5) * ts)
+	var sd: float = _rnd(t.x, t.y, 11)
+	var cat: int = Zones.category_of(int(sim_world.zone_layer.get_value(t.x, t.y)))
+	var earth: Color = Color(0.52, 0.42, 0.29).darkened(0.08 * sd)
+	var flag: Color = Color(0.36, 0.78, 0.40) if cat == Zones.Category.RESIDENTIAL else (Color(0.34, 0.62, 0.95) if cat == Zones.Category.COMMERCIAL else Color(0.95, 0.76, 0.25))
+	O.add_flat_slab(st, base + Vector3(0.0, 0.09, 0.0), ts - 0.7, ts - 0.7, earth, O.MAT_STONE, 1.0, sd)
+	for c: Vector2 in [Vector2(-1.0, -1.0), Vector2(1.0, -1.0), Vector2(1.0, 1.0), Vector2(-1.0, 1.0)]:
+		var peg: Vector3 = base + Vector3(c.x * (ts * 0.5 - 0.7), 0.45, c.y * (ts * 0.5 - 0.7))
+		O.add_box(st, peg, Vector3(0.14, 0.9, 0.14), Color(0.86, 0.80, 0.66), O.MAT_TRIM, 0.0, sd)
+		O.add_box(st, peg + Vector3(0.0, 0.45, 0.0), Vector3(0.36, 0.22, 0.36), flag, O.MAT_TRIM, 0.0, sd)
+	var pick: float = _rnd(t.x, t.y, 12)
+	if pick < 0.12:
+		LandmarkBuilder.add_frustum(st, base + Vector3(1.2, 0.1, -0.8), 1.5, 0.15, 1.1, 8, Color(0.80, 0.68, 0.44), O.MAT_STONE)
+	elif pick < 0.2:
+		for k: int in range(4):
+			O.add_box(st, base + Vector3(-1.4 + 0.55 * float(k), 0.32, 1.1), Vector3(0.4, 0.4, 2.6), Color(0.62, 0.63, 0.64), O.MAT_TRIM, 0.0, sd)
+
+
+## The middle of a block: a path that runs on from tile to tile, flower beds, hedges, benches and vegetable patches.
+func _draw_green(st: SurfaceTool, t: Vector2i) -> void:
+	var ts: float = sim_world.terrain.tile_size
+	var base: Vector3 = Vector3((float(t.x) + 0.5) * ts, UtilityView.footprint_ground(sim_world, t, Vector2i.ONE), (float(t.y) + 0.5) * ts)
+	var sd: float = _rnd(t.x, t.y, 13)
+	var gravel: Color = Color(0.74, 0.68, 0.55)
+	var path: bool = posmod(t.y, 4) == 1
+	if path:
+		O.add_flat_slab(st, base + Vector3(0.0, 0.1, 0.0), ts + 0.05, 1.5, gravel, O.MAT_STONE, 0.3, sd)
+		if sd < 0.3:
+			O.add_box(st, base + Vector3(1.2, 0.35, 1.2), Vector3(1.8, 0.5, 0.6), Color(0.45, 0.32, 0.20), O.MAT_TRIM, 0.0, sd)
+		return
+	var pick: float = _rnd(t.x, t.y, 14)
+	if pick < 0.14:
+		# Allotments: rows of dug soil with green on top.
+		for r: int in range(4):
+			var row: Vector3 = base + Vector3(0.0, 0.18, -2.4 + 1.6 * float(r))
+			O.add_box(st, row, Vector3(ts - 1.6, 0.2, 0.8), Color(0.36, 0.26, 0.16), O.MAT_TRIM, 0.0, sd)
+			O.add_box(st, row + Vector3(0.0, 0.2, 0.0), Vector3(ts - 2.0, 0.2, 0.4), Color(0.30, 0.52, 0.18), O.MAT_LAWN, 0.0, sd)
+	elif pick < 0.26:
+		var bloom: Array[Color] = [Color(0.86, 0.26, 0.28), Color(0.95, 0.76, 0.20), Color(0.72, 0.40, 0.74), Color(0.95, 0.94, 0.90)]
+		LandmarkBuilder.add_frustum(st, base + Vector3(0.0, 0.08, 0.0), 1.7, 1.5, 0.3, 8, Color(0.36, 0.26, 0.16), O.MAT_TRIM)
+		for k: int in range(7):
+			var a: float = TAU * float(k) / 6.0
+			var off: Vector3 = Vector3(cos(a), 0.0, sin(a)) * (0.95 if k < 6 else 0.0)
+			O.add_box(st, base + off + Vector3(0.0, 0.5, 0.0), Vector3(0.45, 0.28, 0.45), bloom[int(sd * 4.0) % 4], O.MAT_TRIM, 0.0, sd)
+	elif pick < 0.40:
+		var turned: bool = sd < 0.5
+		O.add_box(st, base + Vector3(0.0, 0.45, 0.0), Vector3(ts * 0.7, 0.75, 0.55) if turned else Vector3(0.55, 0.75, ts * 0.7), Color(0.20, 0.34, 0.13), O.MAT_LAWN, 0.0, sd)
+	elif pick < 0.72:
+		# A clump of shrubs.
+		for k: int in range(2 + int(sd * 3.0)):
+			var at: Vector3 = base + Vector3((_rnd(t.x, t.y, 20 + k) - 0.5) * (ts - 2.0), 0.05, (_rnd(t.x, t.y, 30 + k) - 0.5) * (ts - 2.0))
+			O.add_oct_prism(st, at, 0.5 + 0.35 * _rnd(t.x, t.y, 40 + k), 0.6 + 0.5 * _rnd(t.x, t.y, 50 + k), 6, Color(0.24, 0.40 + 0.08 * sd, 0.14), O.MAT_LAWN, 0.0, sd)
 
 
 ## The look table entry for the building on this plot: its city look, or the classic one.
