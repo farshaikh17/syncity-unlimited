@@ -8,7 +8,8 @@ extends RefCounted
 signal changed()
 
 const MAX_STEPS: int = 50
-const TYPES: Array = [CommandBus.CommandType.PLACE_ROAD, CommandBus.CommandType.ZONE_AREA, CommandBus.CommandType.PLACE_SERVICE]
+const TYPES: Array = [CommandBus.CommandType.PLACE_ROAD, CommandBus.CommandType.ZONE_AREA, CommandBus.CommandType.PLACE_SERVICE,
+	CommandBus.CommandType.PLACE_ROUNDABOUT, CommandBus.CommandType.PLACE_RAMP, CommandBus.CommandType.PLACE_INTERCHANGE]
 
 var _world: SimWorld
 var _undo: Array[Dictionary] = []
@@ -51,6 +52,7 @@ func _snapshot() -> Dictionary:
 		"funds": _world.funds,
 		"zones": _world.zone_layer.raw_bytes().duplicate(),
 		"roads": _world.road_graph.road_tiles.duplicate(),
+		"extras": _world.road_graph.extras.copy(),
 		"services": _world.services.service_buildings.keys(),
 		"utilities": _world.utilities.utility_buildings.keys(),
 		"stock": _world.deposits.stock.duplicate(),
@@ -81,14 +83,18 @@ func _on_dispatched(cmd: Dictionary) -> void:
 	for i: int in range(mini(zones_now.size(), zones_before.size())):
 		if zones_now[i] != zones_before[i]:
 			zone_changes[i] = int(zones_before[i])
-	var new_roads: Array[Vector2i] = []
-	var old_types: Dictionary = {} # tile -> road type it had before (an upgrade or a change of kind)
+	# Every road tile that differs: the type it had ("" for none) and its height, direction, junction control and so on.
+	var road_changes: Dictionary = {} # tile -> [old type, old extras]
 	var old_roads: Dictionary = b["roads"] as Dictionary
-	for t_v: Variant in _world.road_graph.road_tiles.keys():
-		if not old_roads.has(t_v):
-			new_roads.append(t_v as Vector2i)
-		elif str(old_roads[t_v]) != str(_world.road_graph.road_tiles[t_v]):
-			old_types[t_v] = str(old_roads[t_v])
+	var old_extras: RoadExtras = b["extras"] as RoadExtras
+	var tiles_seen: Dictionary = _world.road_graph.road_tiles.duplicate()
+	tiles_seen.merge(old_roads)
+	for t_v: Variant in tiles_seen.keys():
+		var t: Vector2i = t_v as Vector2i
+		var old_type: String = str(old_roads.get(t, ""))
+		var state: Array = old_extras.tile_state(t)
+		if old_type != _world.road_graph.get_road_type(t) or state != _world.road_graph.extras.tile_state(t):
+			road_changes[t] = [old_type, state]
 	var new_srv: Array = []
 	for sid_v: Variant in _world.services.service_buildings.keys():
 		if not (b["services"] as Array).has(sid_v):
@@ -96,11 +102,11 @@ func _on_dispatched(cmd: Dictionary) -> void:
 	for uid_v: Variant in _world.utilities.utility_buildings.keys():
 		if not (b["utilities"] as Array).has(uid_v):
 			new_srv.append((_world.utilities.utility_buildings[uid_v] as Dictionary)["origin"])
-	if zone_changes.is_empty() and new_roads.is_empty() and new_srv.is_empty() and old_types.is_empty():
+	if zone_changes.is_empty() and road_changes.is_empty() and new_srv.is_empty():
 		return
 	entry["zones"] = zone_changes
-	entry["roads"] = new_roads
-	entry["old_types"] = old_types
+	entry["roads"] = road_changes
+	entry["centers"] = old_extras.centers
 	entry["buildings"] = new_srv
 	_undo.append(entry)
 	while _undo.size() > MAX_STEPS:
@@ -114,6 +120,12 @@ static func _label(cmd: Dictionary) -> String:
 	match int(cmd["type"]):
 		CommandBus.CommandType.PLACE_ROAD:
 			return "road"
+		CommandBus.CommandType.PLACE_ROUNDABOUT:
+			return "roundabout"
+		CommandBus.CommandType.PLACE_RAMP:
+			return "ramp"
+		CommandBus.CommandType.PLACE_INTERCHANGE:
+			return "interchange"
 		CommandBus.CommandType.ZONE_AREA:
 			return "zone"
 	return "building"
@@ -132,18 +144,7 @@ func undo() -> String:
 	_world.finish_day()
 	for origin_v: Variant in (entry["buildings"] as Array):
 		_world._handle_bulldoze({"rect": Rect2i(origin_v as Vector2i, Vector2i(1, 1))})
-	for t: Vector2i in (entry["roads"] as Array[Vector2i]):
-		_world._handle_bulldoze({"rect": Rect2i(t, Vector2i(1, 1))})
-	var downgraded: Array[Vector2i] = []
-	for t_v: Variant in (entry["old_types"] as Dictionary).keys():
-		var t: Vector2i = t_v as Vector2i
-		if _world.road_graph.road_tiles.has(t):
-			_world.road_graph.place_tiles([t] as Array[Vector2i], str((entry["old_types"] as Dictionary)[t_v]), null)
-			downgraded.append(t)
-	if not downgraded.is_empty():
-		_world.road_tiles_changed.emit(downgraded)
-		_world.traffic.dirty = true
-		_world.utilities.recompute(_world)
+	_restore_roads(entry["roads"] as Dictionary, entry["centers"] as Array)
 	var zones: Dictionary = entry["zones"] as Dictionary
 	_restore_zones(zones)
 	_world.funds += int(entry["cost"])
@@ -181,6 +182,26 @@ func _blocked(entry: Dictionary) -> String:
 		if _world.tile_to_building[int(idx_v)] >= 0:
 			return "Buildings have grown on this zone. Bulldoze them first."
 	return ""
+
+
+## Puts back exactly the road tiles that were there before, with their height, direction and junction control.
+func _restore_roads(changes: Dictionary, centers: Array) -> void:
+	if changes.is_empty():
+		return
+	var rg: RoadGraph = _world.road_graph
+	for t_v: Variant in changes.keys():
+		var t: Vector2i = t_v as Vector2i
+		if str((changes[t] as Array)[0]).is_empty() and rg.has_road(t):
+			_world._handle_bulldoze({"rect": Rect2i(t, Vector2i(1, 1))})
+	var put_back: Array[Vector2i] = []
+	for t_v: Variant in changes.keys():
+		var t: Vector2i = t_v as Vector2i
+		var old: Array = changes[t] as Array
+		rg.set_tile(t, str(old[0]), old[1] as Array)
+		put_back.append(t)
+	rg.extras.centers = centers.duplicate(true)
+	rg.rebuild_graph()
+	RoadBuilder.refresh_after(put_back, _world)
 
 
 func _restore_zones(zones: Dictionary) -> void:

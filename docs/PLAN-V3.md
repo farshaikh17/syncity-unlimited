@@ -37,7 +37,7 @@ The game is ready when these first 30 minutes work without a problem:
 
 ## 2. Where the game stands
 
-Updated 2026-12-23, 01:00 UTC, for `main` at PR #111. **Built is not the same as finished:** roads, traffic and transport were tested in the running game (`docs/reviews/2026-12-23-roads-traffic-transport.md`). The other notes come from the builders' own pull requests, not from hands-on play.
+Updated 2026-12-23, 01:00 UTC, for `main` at PR #115. **Built is not the same as finished:** roads, traffic and transport (`docs/reviews/2026-12-23-roads-traffic-transport.md`) and growth, money and neighbours (`docs/reviews/2026-12-23-growth-money-neighbours.md`) were tested by running the game's code. The other notes come from the builders' own pull requests, not from hands-on play.
 
 | Wish | State | Still open |
 |---|---|---|
@@ -46,15 +46,15 @@ Updated 2026-12-23, 01:00 UTC, for `main` at PR #111. **Built is not the same as
 | Curved roads, interchanges | Built | Curves and the diamond work. **A new road can silently cut a bridge, a highway or an interchange** |
 | Traffic | Built in part | Lights and one-way roads work. **No lane control and no bus lanes.** A bypass takes no traffic, jams barely matter and can't be seen, nobody drives home, and a roundabout on a crossroads doesn't work |
 | Public transport | Built in part | Bus, tram and metro take cars off the road. No changing between lines, and only commuters ride. No futuristic transport |
-| Weather, disasters | Built | To be checked in play |
-| Neighbouring cities and trade | Built | No on/off switch for computer neighbours |
+| Weather, disasters | Built in part | An earthquake makes the city richer, and roads, services and plants are never damaged. Weather does not change solar and wind power |
+| Neighbouring cities and trade | Built in part | Land matches at the borders. **Trade between the owner's own cities is not real yet:** the seller is not paid and the same power sells twice. No switch for computer neighbours |
 | Coal, oil, supply chains | Built | They run dry after about 15 to 19 years in the test towns. No switch. Mines and wells cannot be upgraded |
-| Loans and failure | Built in part | Loans exist. Nobody asks the mayor to resign |
+| Taxes, loans and failure | Built in part | Taxes, unhappiness and debt change almost nothing. Nobody asks the mayor to resign |
 | Themes | Built | European and American need a quality pass, then Indian |
 | Futuristic buildings | Built | Tower with sections. No lock/unlock choice before a game |
 | Options before a new game | Built in part | Land, size, name and look only |
-| Cheat menu | Built | To be checked in play |
-| Follow a person | In PR #113 | Camera jumps between stops. The person does not walk the route |
+| Cheat menu | Built in part | Unlimited power and water do nothing until a plant and a water source exist |
+| Follow a person | Built | Camera jumps between stops. The person does not walk the route |
 | Windows app | Builds on GitHub | Not known to have been opened on the owner's laptop |
 | Speed on the laptop | Test is in Settings | **Never measured** |
 
@@ -305,10 +305,15 @@ The Roads tasks below come from a hands-on review: `docs/reviews/2026-12-23-road
 
 **V3-104 Indian style in depth** (Graphics, after 100 and 101): bazaars, temples and mosques, chawls, auto-rickshaws.
 
+**V3-106 Fog and night roads from far away** (Graphics, first): fog thins out as the camera goes up, and busy roads at night are not white strips. See `docs/reviews/2026-12-23-look-and-speed.md`.
+
+**V3-107 Land, trees and repeated towers** (Graphics): richer land colours from far away, healthy trees, and no row of identical towers in the Classic look.
+
 **V3-105 Other continents** (Graphics, after the first full version): Africa first.
 
 ---
 
 ## 5. What is not known yet
+- Why 100 to 190 buildings emptied at once in years 21, 24 and 26 of a 30-year test city. It recovered by itself. (City)
 - Real speed on the owner's laptop. The speed test in Settings answers this once the Windows app runs there.
 - How the new systems feel together in a long game played by hand.
