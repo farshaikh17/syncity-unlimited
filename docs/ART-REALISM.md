@@ -2,9 +2,9 @@
 
 One look for everybody who draws the world (the Graphics team and GPT). It replaces `docs/ART.md` and section 1 of `docs/LOOK.md` for the world. Screens and menus stay in `docs/LOOK.md`.
 
-**The goal, in the owner's words:** realistic, not cartoonish; SimCity 4 or better; a finished game from a proper studio. The camera is free, so everything must look real **from every angle**. The game may be sold.
+**The goal, in the owner's words:** realistic, not cartoonish; the picture quality of Cities: Skylines II with the way SimCity 4 plays; a finished game from a proper studio. The camera is free, so everything must look real **from every angle**. The game may be sold.
 
-Part 1 (materials, colour, scale, budgets) is the rule to work by now. Part 3 (the gap list with pictures) follows in a later pull request.
+Sections 1 to 3 are the rules to work by. Section 4 is what was learned from other games.
 
 ## 1. Rules
 
@@ -77,7 +77,27 @@ Not practical. The owner's Intel UHD chip has no ray tracing hardware, and the s
 
 Before and after pictures from the running game, from two camera angles, at midday. Ask: would this pass as a photo of a model city? Is anything flat, identical, too bright or too saturated?
 
-## 2. What makes the games we study look real
+## 2. Light as built (V3-131)
+
+`game/day_night.gd` sets it: a warm sun about ten times the cool sky fill at midday, thin haze, contact shade from Medium up, bounced colour and screen reflections on High, global light (SDFGI) on Very high, contrast 1.10 and saturation 0.90. Choose material colours under this light and do not make up for it in a shader or texture.
+
+Not checked: speed of High and Very high on real hardware, and how SDFGI looks in a big city.
+
+## 3. What is left (GPT: V3-132, V3-133, V3-102)
+
+The biggest gaps seen in pictures of our own game:
+
+| Area | What still looks like a toy | Aim |
+|---|---|---|
+| Land (132) | One even grass tone, waiting plots as a brown checkerboard, forests of same-sized balls | Patches of dry grass and soil, verges, tree groups with mixed heights and species, rough plot earth without the grid |
+| Water (132) | Flat blue ponds | Sky reflection, darker depth, a muddy edge |
+| Roads (133) | Clean even grey, no wear | Tyre tracks, patches, kerbs, gutters, drains, parked cars, street furniture, more people on pavements |
+| Lots | Buildings stand on bare lawn | Paths, drives, fences, parking, sheds, washing, bins (`game/yard_view.gd`) |
+| Buildings (134 to 136) | Flat walls, identical roofs, saturated blue shops | Section 1 |
+
+Settings (102): the light above is switched in `DayNightController.apply_quality` and `GameSettings.apply_preset`. Add new effects there.
+
+## 4. What makes the games we study look real
 
 Studied from written sources; no art was copied.
 
