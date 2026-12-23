@@ -166,6 +166,8 @@ func _process_delivery(job: Dictionary, rg: RoadGraph) -> void:
 		var entry: Dictionary = {"tiles": tiles, "trips": roundi(load_units)}
 		if is_freight:
 			entry["truck"] = true
+		else:
+			entry["errand"] = true
 		_st_trip_paths.append(entry)
 
 
@@ -607,7 +609,7 @@ static func _joined(paths: Array[Dictionary]) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var at: Dictionary = {}
 	for path: Dictionary in paths:
-		var key: Array = [path["tiles"], path.get("truck", false)]
+		var key: Array = [path["tiles"], path.get("truck", false), path.get("errand", false)]
 		if at.has(key):
 			var entry: Dictionary = out[int(at[key])]
 			entry["trips"] = int(entry["trips"]) + int(path["trips"])
@@ -772,7 +774,7 @@ func _materialize_tiles(m: Dictionary, start_rt: Vector2i, eids: Array[int], rg:
 			return [start_rt]
 		var pts: Array[Vector2i] = rg.edges[jeid]["tiles"] as Array[Vector2i]
 		return _slice_tiles(pts, pts.find(start_rt), pts.find(jt))
-	return _build_tile_path(start_rt, jt, eids, rg)
+	return rg.trip_tiles(start_rt, jt, eids)
 
 
 func _collect_edges(node: Vector2i, start_rt: Vector2i, prev_node: Dictionary, prev_edge: Dictionary) -> Array[int]:
@@ -795,21 +797,4 @@ func _slice_tiles(pts: Array[Vector2i], a: int, b: int) -> Array[Vector2i]:
 	var step: int = 1 if b >= a else -1
 	for i: int in range(a, b + step, step):
 		out.append(pts[i])
-	return out
-
-
-func _build_tile_path(start_rt: Vector2i, end_rt: Vector2i, eids: Array[int], rg: RoadGraph) -> Array[Vector2i]:
-	var out: Array[Vector2i] = [start_rt]
-	for i: int in range(eids.size()):
-		var pts: Array[Vector2i] = rg.edges[eids[i]]["tiles"] as Array[Vector2i]
-		var tail: Vector2i = out[out.size() - 1]
-		var s_idx: int = pts.find(tail)
-		if s_idx < 0:
-			s_idx = 0
-		var e_idx: int = pts.find(end_rt) if i == eids.size() - 1 else (pts.size() - 1 if s_idx == 0 else 0)
-		if e_idx < 0:
-			e_idx = pts.size() - 1 if s_idx == 0 else 0
-		for t: Vector2i in _slice_tiles(pts, s_idx, e_idx):
-			if t != out[out.size() - 1]:
-				out.append(t)
 	return out

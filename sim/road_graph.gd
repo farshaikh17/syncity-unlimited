@@ -1183,7 +1183,7 @@ func find_shortest_path(start_tile: Vector2i, end_tile: Vector2i, edge_volumes: 
 			break
 		cur = p
 	edge_ids.reverse()
-	return {"reachable": true, "minutes": best_end_cost, "edge_ids": edge_ids, "tiles": _reconstruct_tiles(s_road, e_road, edge_ids)}
+	return {"reachable": true, "minutes": best_end_cost, "edge_ids": edge_ids, "tiles": trip_tiles(s_road, e_road, edge_ids)}
 
 
 ## Whether moving from tile index a to tile index b along an edge goes with the flow of a one-way street.
@@ -1239,21 +1239,34 @@ func _slice_edge_tiles(path_tiles: Array[Vector2i], idx_a: int, idx_b: int) -> A
 	return out
 
 
-func _reconstruct_tiles(s_road: Vector2i, e_road: Vector2i, edge_ids: Array[int]) -> Array[Vector2i]:
+## The road tiles of a trip along these edges. Trips begin and end part of the way along an edge.
+func trip_tiles(s_road: Vector2i, e_road: Vector2i, edge_ids: Array[int]) -> Array[Vector2i]:
 	var result: Array[Vector2i] = [s_road]
-	for eid: int in edge_ids:
-		var pts: Array[Vector2i] = edges[eid]["tiles"] as Array[Vector2i]
-		var tail: Vector2i = result[result.size() - 1]
-		var start_idx: int = pts.find(tail)
-		if start_idx >= 0:
-			var end_idx: int = pts.find(e_road)
-			if end_idx >= 0 and eid == edge_ids[edge_ids.size() - 1]:
-				for t: Vector2i in _slice_edge_tiles(pts, start_idx, end_idx):
-					if t != result[result.size() - 1]:
-						result.append(t)
-				return result
-			var target: int = pts.size() - 1 if start_idx < pts.size() - 1 else 0
-			for t: Vector2i in _slice_edge_tiles(pts, start_idx, target):
-				if t != result[result.size() - 1]:
-					result.append(t)
+	for i: int in range(edge_ids.size()):
+		var pts: Array[Vector2i] = edges[edge_ids[i]]["tiles"] as Array[Vector2i]
+		var from: int = pts.find(result[result.size() - 1])
+		if from < 0:
+			continue
+		var to: int = pts.find(e_road) if i == edge_ids.size() - 1 else -1
+		if to < 0:
+			to = _end_towards(edge_ids[i], edge_ids[i + 1], from) if i < edge_ids.size() - 1 else (0 if from == pts.size() - 1 else pts.size() - 1)
+		for t: Vector2i in _slice_edge_tiles(pts, from, to):
+			if t != result[result.size() - 1]:
+				result.append(t)
 	return result
+
+
+## Which end of an edge (its first or last tile) leads on to the next one, for someone at tile number `from` of it.
+func _end_towards(eid: int, next_eid: int, from: int) -> int:
+	var edge: Dictionary = edges[eid]
+	var next: Dictionary = edges[next_eid]
+	var last: int = (edge["tiles"] as Array).size() - 1
+	var at_start: bool = edge["from"] == next["from"] or edge["from"] == next["to"]
+	var at_end: bool = edge["to"] == next["from"] or edge["to"] == next["to"]
+	var flow: int = int(edge.get("flow", 0))
+	if at_start and at_end:
+		# Both ends meet the next road: a one-way street decides, else someone at one end is on the way to the other.
+		if flow != 0:
+			return last if flow > 0 else 0
+		return last if from == 0 or (from != last and last - from < from) else 0
+	return 0 if at_start else last
