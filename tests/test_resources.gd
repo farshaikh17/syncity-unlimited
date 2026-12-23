@@ -13,6 +13,7 @@ static func _flat(seed_value: int = 42) -> SimWorld:
 
 static func run(assert_fn: Callable) -> void:
 	run_warnings(assert_fn)
+	run_shipping(assert_fn)
 	var rich_a: Dictionary = ResourceSystem.richness_for_seed(99)
 	assert_fn.call(rich_a == ResourceSystem.richness_for_seed(99), "Resources: richness follows the seed")
 	var best: int = 0
@@ -136,3 +137,12 @@ static func run_warnings(assert_fn: Callable) -> void:
 		ddep.settle_month(dry)
 		dry.month_count += 1
 	assert_fn.call(dry_said.any(func(k: String) -> bool: return k.begins_with("dry:")), "Resources: a mine that ran dry says so")
+
+
+## A town with a dozen mines has to be able to sell what they dig; one road out carries at least ten mines' output.
+static func run_shipping(assert_fn: Callable) -> void:
+	var w: SimWorld = _flat(7)
+	var alone: int = w.deposits.ship_limit(w)
+	w.wide.region_bonus = 1
+	var linked: int = w.deposits.ship_limit(w)
+	assert_fn.call(linked >= 600 and linked > alone, "Resources: one outlet carries at least ten mines' output a month (%d, alone %d)" % [linked, alone])

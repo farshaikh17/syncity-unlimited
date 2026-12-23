@@ -25,6 +25,10 @@ var _widened: int = 0
 var _used: Dictionary = {}
 var _where: Dictionary = {} # service id -> where they stand
 var _low: Dictionary = {} # zone category -> blocks of low density that can be zoned denser later
+## TOWN=coal, oil or trade plays a town that lives off that speciality; empty plays the ordinary town.
+var town: String = OS.get_environment("TOWN")
+var _sites: Array[Vector2i] = []
+var _depots: int = 0
 var _civic_free: Array[Vector2i] = [] # empty 5x4 sites in blocks kept for public buildings
 
 
@@ -32,6 +36,10 @@ func _init() -> void:
 	var years: int = maxi(1, int(OS.get_environment("YEARS"))) if OS.has_environment("YEARS") else 10
 	world = SimWorld.new(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 42, 256, 256)
 	world.terrain.heights.fill(2.0)
+	if town == "coal":
+		world.deposits.richness = {"coal": 3, "oil": 0, "ore": 1, "farmland": 1}
+	elif town == "oil":
+		world.deposits.richness = {"coal": 0, "oil": 3, "ore": 1, "farmland": 1}
 	print("| Year | Pop | Jobs | R C I bars | Funds | Net/mo | Power | Water | Abandoned | Milestone | Unemployed, problems |")
 	print("|---:|---:|---:|---|---:|---:|---|---|---:|---|---|")
 	_add_block(Zones.Type.RESIDENTIAL_LOW)
@@ -46,8 +54,11 @@ func _init() -> void:
 		# A richer city gets more done in a month.
 		for step: int in range(1 + clampi(world.funds / 30000, 0, 5)):
 			_manage()
+		_town_step()
 		if month % 12 == 0:
 			_print_row(str(month / 12))
+			if town != "":
+				_print_town()
 	_print_lots()
 	if OS.get_environment("SAVE_TO") != "":
 		SaveLoad.save_to_file(world, OS.get_environment("SAVE_TO"))
@@ -310,3 +321,59 @@ func _print_lots() -> void:
 		print("Saved the played city to ", save_args[0])
 	print("Trucks: %d truck trips a day on %d routes" % [roundi(world.traffic.truck_trips), truck_paths])
 	print("Education %d, health %d, rating %d, blocks %d" % [world.civics.education, world.civics.health, world.civics.rating, blocks])
+
+
+## What a mayor of a coal, oil or trade town adds each month, on top of the ordinary town: mines or wells on the richest land and
+## the sale of what they dig, or depots, a seaport and an airport and the promotion of trade.
+func _town_step() -> void:
+	if town == "":
+		return
+	var pop: int = world.demand_model.pop_total
+	if town == "coal" or town == "oil":
+		var kind: String = town
+		var id: String = "coal_mine" if town == "coal" else "oil_well"
+		world.deposits.set_sell_mode(kind, "all")
+		var want: int = clampi(1 + pop / 1500, 1, int(OS.get_environment("MINES")) if OS.has_environment("MINES") else 8)
+		var def: Dictionary = world.utilities.get_def(id)
+		if _sites.size() < want and world.funds > int(def["cost"]) * 3:
+			var size: Vector2i = Vector2i((def["size"] as Array)[0], (def["size"] as Array)[1])
+			var best: Vector2i = Vector2i(-1, -1)
+			var best_n: int = ResourceSystem.MIN_CATCH_TOTAL
+			for y: int in range(2, world.height - 4, 2):
+				for x: int in range(2, world.width - 4, 2):
+					var o: Vector2i = Vector2i(x, y)
+					if _near_used(o) or (o.x >= ORIGIN.x - 6 and o.y >= ORIGIN.y - 4 and o.x < ORIGIN.x + COLUMNS * BLOCK_W and o.y < ORIGIN.y + (FAR_ROW + 8) * BLOCK_H):
+						continue
+					var n: int = world.deposits.catchment_total(kind, o, size)
+					if n > best_n:
+						best_n = n
+						best = o
+			if best.x >= 0 and world.command_bus.place_service(best, id):
+				_sites.append(best)
+		if town == "coal" and int(built.get("coal_plant", 0)) < 1 + pop / 8000 and _place_in_service_block("coal_plant"):
+			built["coal_plant"] = int(built.get("coal_plant", 0)) + 1
+	elif town == "trade":
+		world.specialisations.promote("trade") if world.funds > 60000 else null
+		if _depots < 1 + pop / 6000 and world.funds > 30000 and world.neighbours.connected.size() > 0 and _place_civic("trade_depot"):
+			_depots += 1
+		for id: String in ["seaport", "airport"]:
+			if int(built.get(id, 0)) < 1 and world.milestones.is_unlocked(id) and world.funds > int(world.services.get_def(id).get("cost", 0)) * 2 and pop > int(world.services.get_def(id).get("population", 0)):
+				if id == "seaport":
+					continue # needs a shore: the test map is flat land
+				if _place_far(id):
+					built[id] = 1
+
+
+func _near_used(o: Vector2i) -> bool:
+	for t: Vector2i in _sites:
+		if absi(t.x - o.x) < 8 and absi(t.y - o.y) < 8:
+			return true
+	return false
+
+
+func _print_town() -> void:
+	var dep: ResourceSystem = world.deposits
+	var sp: Specialisations = world.specialisations
+	print("  town %s: sites %d | resource income %d/mo, upkeep %d, stock coal %d oil %d gas %d | made coal %d oil %d | trade level %d (%d/mo), tourism %d | total trade income %d/mo" % [
+		town, _sites.size(), dep.income_last, dep.upkeep_last, int(dep.stock["coal"]), int(dep.stock["oil"]), int(dep.stock["gas"]), int(dep.made_last["coal"]), int(dep.made_last["oil"]),
+		sp.level("trade"), int(sp.incomes.get("trade", 0)), sp.level("tourism"), sp.last_income])
