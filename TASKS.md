@@ -8,21 +8,21 @@ Owner: **City**, **Roads** and **Controls** are teams of the Sim City project. *
 ### Do these first
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
-| V3-91 | The owner's own test: the first 30 minutes | Controls | in-progress | Played on 2026-12-23 at `b9359aa`: nothing blocked it. Repeat after every batch |
-| V3-90 | Menus and controls fit and make sense | Controls | in-review | #112, #121, #124. Played at the start of a city |
-| V3-70 | Options before a new game | City | todo |  |
-| V3-71 | Loans and being asked to resign | City | in-progress |  |
+| V3-91 | The owner's own test: the first 30 minutes | Controls | in-progress | Played on 2026-12-23 with #128: nothing blocked it. Repeat once #136 and #137 are in |
+| V3-90 | Menus and controls fit and make sense | Controls | in-review | #112, #121, #124, #128 |
+| V3-70 | Options before a new game | City | in-progress | #136, tests pass, not merged yet |
+| V3-71 | Loans and being asked to resign | City | in-review | #125. Letter after 12 bad months, and a saved copy from before the debt |
 | V3-74 | Taxes and happiness steer growth | City | in-review | #117 |
-| V3-75 | Disasters that matter | City | todo | With V3-62 |
-| V3-32 | Real trade between the owner's own cities | City | in-progress | #70, #72, #89, #91. Seller is not paid, the same power sells twice, and an edge road buys unlimited power |
-| V3-72 | Computer neighbours switch | City | todo |  |
-| V3-73 | Coal and oil running out switch, and cheats | City | todo |  |
-| V3-77 | Small streets switch | City | todo |  |
+| V3-75 | Disasters that matter | City | in-review | #129. Broken roads show rubble only |
+| V3-32 | Real trade between the owner's own cities | City | in-review | #70, #72, #89, #91, #130. Selling to a computer town has no upper limit yet |
+| V3-72 | Computer neighbours switch | City | in-review | #135 |
+| V3-73 | Coal and oil running out switch, and cheats | City | in-review | #133 |
+| V3-77 | Small streets switch | City | in-review | #133 |
 | V3-76 | Upgradeable farms, mines and wells | City | todo | Models by Graphics |
-| V3-80 | Roads never cut a bridge or highway by accident | Roads | in-progress | #119. Placing a road in a big city became about twice as slow, to be fixed |
-| V3-81 | Drivers share out between routes | Roads | in-review | #123 |
-| V3-82 | Morning and evening traffic | Roads | todo |  |
-| V3-83 | Bus lanes | Roads | todo |  |
+| V3-80 | Roads never cut a bridge or highway by accident | Roads | in-review | #119, #127 |
+| V3-81 | Drivers share out between routes | Roads | in-review | #123, #134. A new road shows in the traffic after 10 to 15 days |
+| V3-82 | Morning and evening traffic | Roads | in-review | #131. Traffic light lamps do not change colour yet |
+| V3-83 | Bus lanes | Roads | in-progress | #137, tests pass, not merged yet |
 | V3-84 | Lane control | Roads | todo |  |
 | V3-85 | Traffic tools stay simple | Roads | todo |  |
 | V3-87 | More bridges, tunnels and highways | Roads | todo |  |
@@ -53,8 +53,8 @@ Owner: **City**, **Roads** and **Controls** are teams of the Sim City project. *
 | V3-20 | Roads can cross over roads | Roads | in-review | #63 |
 | V3-21 | Real highways | Roads | in-progress | Diamond, cloverleaf and trumpet (#108). Rest is V3-80 and V3-87 |
 | V3-22 | Better curves | Roads | in-review | #103 |
-| V3-23 | All kinds of trips | Roads | in-progress | #63, #77. Rest is V3-82 |
-| V3-24 | Junctions and queues | Roads | in-progress | #61. Rest is V3-81 |
+| V3-23 | All kinds of trips | Roads | in-review | #63, #77, #131 |
+| V3-24 | Junctions and queues | Roads | in-review | #61, #123, #131 |
 | V3-25 | Tools to solve traffic | Roads | in-review | #61, #77, #103 |
 | V3-26 | Public transport check | Roads | in-progress | Checked 2026-12-23. Rest is V3-88 |
 | V3-30 | One landscape | City | in-review | #66, #89, #92 |
@@ -73,9 +73,9 @@ Owner: **City**, **Roads** and **Controls** are teams of the Sim City project. *
 | V3-56 | Future city | Graphics | in-review | #65. Sky train is V3-86 |
 | V3-57 | Landmarks | Graphics | in-review | #93, #100, #106 |
 | V3-58 | Supply-chain balance | City | in-review | #95 |
-| V3-60 | Cheat menu | City | in-progress | #64. Unlimited power and water do nothing without a plant and a water source. Refill is V3-73 |
+| V3-60 | Cheat menu | City | in-review | #64, #132, #133 |
 | V3-61 | Follow a person | Graphics | in-review | #63 vehicles, #115 people. Camera jumps between stops |
-| V3-62 | Weather and disasters check | City | in-progress | #89, #91. Weather does not change solar and wind power. Rest is V3-75 |
+| V3-62 | Weather and disasters check | City | in-review | #89, #91, #129, #132 |
 | V3-64 | Smaller steps in big cities, softer staff cost | Graphics | in-review | #112 |
 | V3-63 | Long play | Controls | in-review | #111. Four cities, 50 years, three runs |
 
