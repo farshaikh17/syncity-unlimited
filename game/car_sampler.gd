@@ -17,7 +17,16 @@ const BODY_MIX: Array[int] = [
 	VehicleModels.Body.HATCHBACK, VehicleModels.Body.TAXI, VehicleModels.Body.PICKUP, VehicleModels.Body.VAN, VehicleModels.Body.SUV,
 	VehicleModels.Body.HATCHBACK, VehicleModels.Body.SEDAN, VehicleModels.Body.ESTATE, VehicleModels.Body.TRUCK, VehicleModels.Body.SEDAN,
 	VehicleModels.Body.SUV, VehicleModels.Body.VAN, VehicleModels.Body.HATCHBACK, VehicleModels.Body.BUS, VehicleModels.Body.TAXI,
+	VehicleModels.Body.TANKER, VehicleModels.Body.SEDAN, VehicleModels.Body.SCOOTER,
 ]
+## Cities in the Indian style: scooters and auto-rickshaws fill the streets.
+const INDIAN_MIX: Array[int] = [
+	VehicleModels.Body.SCOOTER, VehicleModels.Body.AUTO_RICKSHAW, VehicleModels.Body.HATCHBACK, VehicleModels.Body.SCOOTER, VehicleModels.Body.SEDAN,
+	VehicleModels.Body.AUTO_RICKSHAW, VehicleModels.Body.SCOOTER, VehicleModels.Body.SUV, VehicleModels.Body.BUS, VehicleModels.Body.SCOOTER,
+	VehicleModels.Body.HATCHBACK, VehicleModels.Body.AUTO_RICKSHAW, VehicleModels.Body.TRUCK, VehicleModels.Body.SCOOTER, VehicleModels.Body.SEDAN,
+	VehicleModels.Body.AUTO_RICKSHAW, VehicleModels.Body.SCOOTER, VehicleModels.Body.HATCHBACK, VehicleModels.Body.TANKER, VehicleModels.Body.SCOOTER,
+]
+const AUTO_COLOR: Color = Color(0.10, 0.34, 0.20)
 const ROAD_SURFACE_M: float = 0.22
 const BRIDGE_DECK_M: float = 2.8
 const CORNER_STEPS: int = 6
@@ -631,7 +640,8 @@ func _append_car(route_idx: int, dist: float, car_seed: int, body: int = -1) -> 
 	_car_dist.append(at)
 	# One speed per route: cars following each other never drive through one another.
 	_car_speed.append(9.0 + float(posmod(int(_routes[route_idx]["key"]), 30)) * 0.1)
-	_car_body.append(body if body >= 0 else BODY_MIX[posmod(hash(car_seed), BODY_MIX.size())])
+	var mix: Array[int] = INDIAN_MIX if sim_world != null and sim_world.wide.city_theme.begins_with("indian") else BODY_MIX
+	_car_body.append(body if body >= 0 else mix[posmod(hash(car_seed), mix.size())])
 	_car_paint.append(Color.WHITE)
 	_car_place.append(-1)
 	_car_wait.append(0.0)
@@ -660,6 +670,8 @@ func _allocate_multimeshes() -> void:
 			paint = TAXI_COLOR
 		elif _car_body[i] == VehicleModels.Body.BUS:
 			paint = BUS_COLOR
+		elif _car_body[i] == VehicleModels.Body.AUTO_RICKSHAW:
+			paint = AUTO_COLOR
 		_car_paint[i] = paint
 	_pool_mmi.multimesh.instance_count = _car_body.size()
 
