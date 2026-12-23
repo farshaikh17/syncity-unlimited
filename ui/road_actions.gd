@@ -8,6 +8,12 @@ signal tool_wanted(label: String)
 signal lanes_wanted(node: Vector2i)
 
 const CARD: Vector2 = Vector2(90, 78)
+## Choices that wait behind one card: group -> {"label", "picture", "tip"}.
+const GROUPS: Dictionary = {
+	"middle": {"label": "Middle of road", "picture": "reshape", "tip": "Park strip, trees, cycle path or parking. Under a flyover too"},
+	"walk": {"label": "Footpath", "picture": "footpath", "tip": "Widen it, and put trees, benches, a statue or a fountain on it"},
+	"transit": {"label": "Tram or metro", "picture": "tram", "tip": "Public transport along this road"},
+}
 const UNDER_NAMES: Dictionary = {"park": "Park strip", "trees": "Trees", "cycle": "Cycle path", "pavement": "Middle walkway", "parking": "Parking"}
 
 static var _tip_seen: bool = false
@@ -15,6 +21,7 @@ static var _tip_seen: bool = false
 var _world: SimWorld
 var _tile: Vector2i
 var _more: bool = false
+var _group: String = "" # the set of choices that is open, "" for the first page
 var _grid: GridContainer
 
 
@@ -22,12 +29,13 @@ func show_for(world: SimWorld, tile: Vector2i) -> void:
 	_world = world
 	if tile != _tile:
 		_more = false
+		_group = ""
 	_tile = tile
 	visible = true
 	_rebuild()
 
 
-## What the panel offers for a tile, the common choices first: [{"id", "label", "picture", "price", "tip", "more"}].
+## What the panel offers for a tile, the common choices first: [{"id", "label", "picture", "price", "tip", "more", "group"}].
 static func offers(world: SimWorld, tile: Vector2i) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var rg: RoadGraph = world.road_graph
@@ -56,14 +64,40 @@ static func offers(world: SimWorld, tile: Vector2i) -> Array[Dictionary]:
 	var bus: Dictionary = BusLanes.plan(rg, tile, tile)
 	if str(bus["problem"]).is_empty():
 		out.append(_offer("bus", "Bus lane" if bool(bus["add"]) else "Remove bus lane", "bus_lane", 0, "Buses pass the queue, cars lose a lane"))
+	_footpath_offers(rg, tile, out)
 	out.append(_offer("tool:Footpath", "Footpath beside", "footpath", -1, "Drag on the squares next to the road"))
-	out.append(_offer("tool:Tram", "Tram", "tram", -1, "Click the stops", true))
-	out.append(_offer("tool:Metro", "Metro", "metro", -1, "Click the stations", true))
+	out.append(_offer("tool:Tram", "Tram", "tram", -1, "Click the stops"))
+	out.append(_offer("tool:Metro", "Metro", "metro", -1, "Click the stations"))
 	out.append(_offer("tool:Turn one-way", "Turn one-way", "flip", -1, "For one-way streets", true))
 	out.append(_offer("tool:Truck ban", "Truck ban", "trucks", -1, "Keeps trucks off", true))
 	if RoadGraph.is_highway(rg.get_road_type(tile)):
 		out.append(_offer("tool:Highway toll", "Highway toll", "toll", -1, "Earns money", true))
 	return out
+
+
+## Widening first; once a side is wide, what to stand on it.
+static func _footpath_offers(rg: RoadGraph, tile: Vector2i, out: Array[Dictionary]) -> void:
+	var sides: Array[int] = SideWalks.sides_of(rg, tile)
+	var wide: int = int(rg.extras.side.get(tile, 0))
+	var open: Array[int] = []
+	for dir: int in sides:
+		if (wide & (1 << dir)) == 0:
+			var todo: Dictionary = SideWalks.plan(rg, tile, [dir], "plain")
+			if str(todo["problem"]).is_empty():
+				open.append(dir)
+				out.append(_offer("walk:plain:%d" % dir, "Wider path %s" % SideWalks.NAMES[dir], "footpath", int(todo["cost"]), "Footpath takes the outside lane on the %s side" % SideWalks.NAMES[dir]))
+	if open.size() == 2:
+		var both: Dictionary = SideWalks.plan(rg, tile, open, "plain")
+		if str(both["problem"]).is_empty():
+			out.append(_offer("walk:plain:%d,%d" % [open[0], open[1]], "Both sides", "footpath", int(both["cost"]), "Widen both footpaths", true))
+	if (wide & 15) == 0:
+		return
+	for use: String in SideWalks.DECOR:
+		var todo: Dictionary = SideWalks.plan(rg, tile, [], use)
+		if str(todo["problem"]).is_empty():
+			var label: String = str((SideWalks.DECOR[use] as Dictionary)["label"])
+			out.append(_offer("walk:%s:" % use, label, "footpath", int(todo["cost"]), "On the widened footpath of this stretch"))
+	out.append(_offer("walk:remove:", "Path back", "footpath", 0, "Gives the lane back to cars"))
 
 
 ## The junctions at the two ends of this stretch where turns can be set.
@@ -88,7 +122,8 @@ static func _side(from: Vector2i, to: Vector2i) -> String:
 
 ## price -1: it picks up a tool, so the price depends on where it goes.
 static func _offer(id: String, label: String, picture: String, price: int, tip: String, more: bool = false) -> Dictionary:
-	return {"id": id, "label": label, "picture": picture, "price": price, "tip": tip, "more": more}
+	var group: String = "middle" if id.begins_with("middle:") else ("walk" if id.begins_with("walk:") or id == "tool:Footpath" else ("transit" if id == "tool:Tram" or id == "tool:Metro" else ""))
+	return {"id": id, "label": label, "picture": picture, "price": price, "tip": tip, "more": more, "group": group}
 
 
 func choose(id: String) -> void:
@@ -97,6 +132,10 @@ func choose(id: String) -> void:
 	if id.begins_with("lanes:"):
 		var xy: PackedStringArray = rest.split(",")
 		lanes_wanted.emit(Vector2i(int(xy[0]), int(xy[1])))
+		return
+	if id.begins_with("group:") or id == "back":
+		_group = "" if id == "back" else rest
+		_rebuild()
 		return
 	if id.begins_with("tool:"):
 		tool_wanted.emit(rest)
@@ -107,6 +146,12 @@ func choose(id: String) -> void:
 		bus.reshape_road(_tile, _tile, rest)
 	elif id == "footbridge":
 		bus.toggle_footbridge(_tile)
+	elif id.begins_with("walk:"):
+		var parts: PackedStringArray = id.split(":")
+		var dirs: Array = []
+		for d: String in parts[2].split(",", false):
+			dirs.append(int(d))
+		bus.widen_footpath(_tile, dirs, parts[1])
 	elif id == "bus":
 		bus.toggle_bus_lane(_tile, _tile)
 	changed.emit(_tile)
@@ -126,12 +171,25 @@ func _rebuild() -> void:
 	_grid = GridContainer.new()
 	_grid.columns = 3
 	add_child(_grid)
+	var all: Array[Dictionary] = offers(_world, _tile)
 	var hidden: int = 0
-	for offer: Dictionary in offers(_world, _tile):
-		if bool(offer["more"]) and not _more:
+	var shown: Array[String] = []
+	if not _group.is_empty():
+		add_child(UiTheme.button("Back", func() -> void: choose.call_deferred("back")))
+		move_child(get_child(get_child_count() - 1), _grid.get_index())
+	for offer: Dictionary in all:
+		var group: String = str(offer["group"])
+		if not _group.is_empty():
+			if group == _group:
+				_grid.add_child(_card(offer))
+		elif bool(offer["more"]) and not _more:
 			hidden += 1
-			continue
-		_grid.add_child(_card(offer))
+		elif group.is_empty():
+			_grid.add_child(_card(offer))
+		elif not shown.has(group):
+			shown.append(group)
+			var head: Dictionary = GROUPS[group] as Dictionary
+			_grid.add_child(_card(_offer("group:" + group, str(head["label"]), str(head["picture"]), -1, str(head["tip"]))))
 	if hidden > 0:
 		add_child(UiTheme.button("More options", func() -> void:
 			_more = true

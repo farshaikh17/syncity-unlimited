@@ -147,6 +147,8 @@ static func _label(cmd: Dictionary) -> String:
 			return "path"
 		CommandBus.CommandType.FOOTBRIDGE:
 			return "footbridge"
+		CommandBus.CommandType.SIDEWALK:
+			return "footpath"
 		CommandBus.CommandType.ZONE_AREA:
 			return "zone"
 	return "building"

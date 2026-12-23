@@ -220,6 +220,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.FLYOVER, func(payload: Dictionary) -> bool: return Flyovers.apply(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.PATH, func(payload: Dictionary) -> bool: return WalkPaths.apply(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.RESHAPE, func(payload: Dictionary) -> bool: return RoadReshape.apply(self, payload))
+	command_bus.register_handler(CommandBus.CommandType.SIDEWALK, func(payload: Dictionary) -> bool: return SideWalks.apply(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.BUS_LANE, func(payload: Dictionary) -> bool: return BusLanes.apply(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.SET_LANES, func(payload: Dictionary) -> bool: return LaneControl.apply(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.WIDEN_ROADS, func(payload: Dictionary) -> bool: return RoadWidening.apply(self, payload))
