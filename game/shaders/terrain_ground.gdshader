@@ -101,7 +101,7 @@ void fragment() {
 	col = mix(col, vec3(0.50, 0.40, 0.17), season_dry * (0.25 + 0.45 * n_med) * (1.0 - rock_w) * (1.0 - clamp(sand_w, 0.0, 1.0)));
 	col *= 1.0 - 0.28 * weather_wet;
 	rough = mix(rough, 0.35, weather_wet * 0.6);
-	float snow_w = weather_snow * smoothstep(0.42, 0.12, slope) * smoothstep(-0.1, 0.35, rel_h) * (0.78 + 0.22 * n_med);
+	float snow_w = weather_snow * smoothstep(0.42, 0.12, slope) * smoothstep(-0.1, 0.35, rel_h) * (0.42 + 0.4 * smoothstep(0.3, 0.7, n_med)); // patchy: the land still shows through (V3-141)
 	col = mix(col, vec3(0.86, 0.89, 0.93), clamp(snow_w, 0.0, 1.0));
 	rough = mix(rough, 0.7, clamp(snow_w, 0.0, 1.0));
 
