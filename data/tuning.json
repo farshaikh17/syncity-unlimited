@@ -93,7 +93,7 @@
     "staff_from_people": 1500,
     "staff_per_person": 1.3,
     "big_city_from_people": 15000,
-    "big_city_staff_per_person": 0.75,
+    "big_city_staff_per_person": 0.55,
     "bankruptcy_limit": -100000,
     "bankruptcy_months": 12,
     "land_rates": [

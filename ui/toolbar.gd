@@ -141,6 +141,10 @@ const ITEMS: Dictionary = {
 }
 
 const CARDS_PER_ROW: int = 5
+const CARD_SIZE: Vector2 = Vector2(212, 94)
+const CARD_GAP: float = 8.0
+## Narrower than this the text of a card no longer fits.
+const MIN_CARD_WIDTH: float = 198.0
 
 signal clicked()
 signal lines_panel_requested()
@@ -151,6 +155,7 @@ var _utility_view: UtilityView
 var _category_buttons: Dictionary = {}
 var _glow_id: String = ""
 var _glow_time: float = 0.0
+var _root_box: VBoxContainer
 var _tray: PanelContainer
 var _tray_row: GridContainer
 var _cards: Dictionary = {} # Button -> item Dictionary
@@ -278,6 +283,8 @@ func _build_ui() -> void:
 	root_box.add_theme_constant_override("separation", 6)
 	root_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root_box)
+	_root_box = root_box
+	root_box.resized.connect(_fit_cards)
 
 	_options_panel = PanelContainer.new()
 	_options_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -290,8 +297,8 @@ func _build_ui() -> void:
 	_tray.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	root_box.add_child(_tray)
 	_tray_row = GridContainer.new()
-	_tray_row.add_theme_constant_override("h_separation", 8)
-	_tray_row.add_theme_constant_override("v_separation", 8)
+	_tray_row.add_theme_constant_override("h_separation", int(CARD_GAP))
+	_tray_row.add_theme_constant_override("v_separation", int(CARD_GAP))
 	_tray.add_child(_tray_row)
 
 	var bar: PanelContainer = PanelContainer.new()
@@ -332,13 +339,11 @@ func _fill_tray(items: Array) -> void:
 		(btn_v as Button).queue_free()
 	_cards.clear()
 	_tray.visible = not items.is_empty()
-	# Two even rows once there are more cards than fit next to each other.
-	_tray_row.columns = maxi(1, items.size()) if items.size() <= CARDS_PER_ROW else ceili(float(items.size()) / 2.0)
 	for item: Dictionary in items:
 		var btn: Button = Button.new()
 		btn.toggle_mode = true
 		btn.focus_mode = Control.FOCUS_NONE
-		btn.custom_minimum_size = Vector2(212, 94)
+		btn.custom_minimum_size = CARD_SIZE
 		var lock_text: String = _lock_reason(item)
 		btn.disabled = not lock_text.is_empty()
 		var box: VBoxContainer = _fill_box(btn, 9)
@@ -360,6 +365,31 @@ func _fill_tray(items: Array) -> void:
 			_select_card(btn))
 		_tray_row.add_child(btn)
 		_cards[btn] = item
+	_fit_cards()
+
+
+## Lays the cards out in as few rows as the screen has room for, so none of them runs off the edge.
+func _fit_cards() -> void:
+	if _cards.is_empty() or not is_inside_tree():
+		return
+	# The box itself grows with its cards, so the room is measured from the screen.
+	var room: float = get_viewport().get_visible_rect().size.x - _root_box.offset_left + _root_box.offset_right - _tray.get_theme_stylebox("panel").get_minimum_size().x
+	var layout: Vector2 = card_layout(_cards.size(), room)
+	_tray_row.columns = int(layout.x)
+	for btn_v: Variant in _cards.keys():
+		(btn_v as Button).custom_minimum_size = Vector2(layout.y, CARD_SIZE.y)
+
+
+## How many cards go next to each other (x) and how wide each one is (y) when there is `room` for the whole row.
+static func card_layout(count: int, room: float) -> Vector2:
+	var rows: int = 1 if count <= CARDS_PER_ROW else 2
+	while true:
+		var columns: int = maxi(1, ceili(float(count) / float(rows)))
+		var width: float = minf(CARD_SIZE.x, floorf((room - float(columns - 1) * CARD_GAP) / float(columns)))
+		if width >= MIN_CARD_WIDTH or columns == 1:
+			return Vector2(float(columns), maxf(width, MIN_CARD_WIDTH))
+		rows += 1
+	return Vector2(1.0, CARD_SIZE.x)
 
 
 func _select_card(btn: Button) -> void:
