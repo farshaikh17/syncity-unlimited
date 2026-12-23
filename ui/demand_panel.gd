@@ -194,7 +194,7 @@ func _build_ui() -> void:
 	var title: Label = UiTheme.label("What the city wants", 22)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	head.add_child(UiTheme.button("Close", close))
+	head.add_child(UiTheme.close_button(close))
 	root.add_child(head)
 	_body = VBoxContainer.new()
 	_body.add_theme_constant_override("separation", 8)

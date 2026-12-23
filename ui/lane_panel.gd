@@ -76,7 +76,7 @@ func _build_ui() -> void:
 	var title: Label = UiTheme.label("Turning lanes", 18)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	head.add_child(UiTheme.button("Close", close))
+	head.add_child(UiTheme.close_button(close))
 	_summary = UiTheme.label("", 13, UiTheme.MUTED)
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_summary.custom_minimum_size = Vector2(360, 0)

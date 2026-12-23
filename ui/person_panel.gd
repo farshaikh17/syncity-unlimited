@@ -124,4 +124,4 @@ func _build_ui() -> void:
 	box.add_child(row)
 	_follow_btn = UiTheme.button("Follow through the day", func() -> void: _set_follow(not following), "The camera goes to where this person is for the hour on the clock")
 	row.add_child(_follow_btn)
-	row.add_child(UiTheme.button("Close", _close))
+	row.add_child(UiTheme.close_button(_close))

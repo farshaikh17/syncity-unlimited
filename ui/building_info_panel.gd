@@ -8,7 +8,7 @@ var _sim_world: SimWorld
 var _panel: PanelContainer
 var _title_label: Label
 var _body_label: Label
-var _picture: BuildingPicture
+var _picture: CardPicture
 var _rows: GridContainer
 var _likes_box: VBoxContainer
 var _dislikes_box: VBoxContainer
@@ -41,15 +41,12 @@ func inspect_tile(tile: Vector2i) -> void:
 	_show(tile, str(q["title"]))
 	_picture.visible = int(q["kind"]) == Query.Kind.BUILDING
 	if _picture.visible:
-		_picture.category = int(q["category"])
-		_picture.density = int(q["density"])
-		_picture.tier = int(q["tier"])
-		_picture.abandoned = bool(q["abandoned"])
-		_picture.queue_redraw()
+		_picture.show_id("zone_%d" % int(_sim_world.zone_layer.get_value(tile.x, tile.y)), bool(q["abandoned"]))
 	_fill_rows(q["rows"] as Array)
 	_fill_factors(_likes_box, "What people like here", q["likes"] as Array, UiTheme.GOOD)
 	_fill_factors(_dislikes_box, "What people dislike here", q["dislikes"] as Array, UiTheme.BAD)
 	_problem_label.text = str(q["verdict"])
+	_problem_label.visible = true
 	_problem_label.add_theme_color_override("font_color", UiTheme.GOOD if bool(q["verdict_ok"]) else UiTheme.WARN)
 	route_changed.emit(q["route"] as Array)
 
@@ -91,15 +88,19 @@ func _inspect_public_building(tile: Vector2i) -> bool:
 	var uid: int = _sim_world.utilities.tile_to_utility[i]
 	var sid: int = _sim_world.services.tile_to_service[i]
 	var def: Dictionary = {}
+	var def_id: String = ""
 	if uid >= 0:
-		def = _sim_world.utilities.get_def(str((_sim_world.utilities.utility_buildings[uid] as Dictionary)["def_id"]))
+		def_id = str((_sim_world.utilities.utility_buildings[uid] as Dictionary)["def_id"])
+		def = _sim_world.utilities.get_def(def_id)
 	elif sid >= 0:
-		def = _sim_world.services.get_def(str((_sim_world.services.service_buildings[sid] as Dictionary)["def_id"]))
+		def_id = str((_sim_world.services.service_buildings[sid] as Dictionary)["def_id"])
+		def = _sim_world.services.get_def(def_id)
 	else:
 		return false
 	_show(tile, str(def.get("name", "")))
 	_body_label.visible = true
-	_picture.visible = false
+	_picture.show_id(def_id)
+	_picture.visible = _picture.has_picture()
 	_fill_rows([])
 	_fill_factors(_likes_box, "", [], UiTheme.GOOD)
 	_fill_factors(_dislikes_box, "", [], UiTheme.BAD)
@@ -107,6 +108,8 @@ func _inspect_public_building(tile: Vector2i) -> bool:
 	var building: Dictionary = Extensions.building_at(_sim_world, tile)
 	_body_label.text = _public_text(def, building)
 	_problem_label.text = "Damaged by a disaster. A crew is repairing it." if building.has("broken") else ""
+	_problem_label.add_theme_color_override("font_color", UiTheme.WARN)
+	_problem_label.visible = not _problem_label.text.is_empty()
 	_extensions.show_for(_sim_world, tile)
 	return true
 
@@ -192,9 +195,13 @@ func _build_ui() -> void:
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	header.add_child(_title_label)
-	header.add_child(UiTheme.button("Close", _hide))
-	_picture = BuildingPicture.new()
-	_picture.custom_minimum_size = Vector2(0, 74)
+	header.add_child(UiTheme.close_button(_hide))
+	# The answer first: is anything wrong here, and what to do about it.
+	_problem_label = UiTheme.label("", 14)
+	_problem_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vbox.add_child(_problem_label)
+	_picture = CardPicture.create("")
+	_picture.custom_minimum_size = Vector2(0, 104)
 	vbox.add_child(_picture)
 	_body_label = UiTheme.label("", 14)
 	vbox.add_child(_body_label)
@@ -207,9 +214,6 @@ func _build_ui() -> void:
 	vbox.add_child(_likes_box)
 	_dislikes_box = VBoxContainer.new()
 	vbox.add_child(_dislikes_box)
-	_problem_label = UiTheme.label("", 14)
-	_problem_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vbox.add_child(_problem_label)
 	_extensions = ExtensionList.new()
 	_extensions.visible = false
 	_extensions.added.connect(inspect_tile)
@@ -223,42 +227,3 @@ func get_window_control() -> Control:
 func close() -> void:
 	if _panel != null:
 		_hide()
-
-
-## A small picture of the building: its size, colour and state, so a click shows what it is at a glance.
-class BuildingPicture extends Control:
-	var category: int = 1
-	var density: int = 1
-	var tier: int = 1
-	var abandoned: bool = false
-
-	func _draw() -> void:
-		var base: Color = [Color.WHITE, UiTheme.RESIDENTIAL, UiTheme.COMMERCIAL, UiTheme.INDUSTRIAL][clampi(category, 0, 3)]
-		if abandoned:
-			base = Color(0.45, 0.45, 0.47)
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.08, 0.11, 0.9))
-		draw_rect(Rect2(0, size.y - 12, size.x, 12), Color(0.18, 0.30, 0.20) if not abandoned else Color(0.25, 0.25, 0.22))
-		var cx: float = size.x * 0.5
-		var floors: float = [0.0, 1.0, 3.0, 6.0][clampi(density, 1, 3)] if category != Zones.Category.INDUSTRIAL else 2.0
-		var w: float = [0.0, 44.0, 56.0, 64.0][clampi(density, 1, 3)]
-		var h: float = minf(52.0, 14.0 + floors * 8.0)
-		var top: float = size.y - 12.0 - h
-		var body: Rect2 = Rect2(cx - w * 0.5, top, w, h)
-		draw_rect(body, base.darkened(0.15))
-		if category == Zones.Category.RESIDENTIAL and density == 1:
-			draw_colored_polygon(PackedVector2Array([Vector2(body.position.x - 4, top), Vector2(cx, top - 14), Vector2(body.end.x + 4, top)]), base.darkened(0.45))
-		elif category == Zones.Category.INDUSTRIAL:
-			draw_rect(Rect2(body.end.x - 14, top - 18, 8, 18), Color(0.35, 0.33, 0.32))
-			if not abandoned:
-				draw_circle(Vector2(body.end.x - 10, top - 22), 5.0, Color(0.7, 0.7, 0.72, 0.5))
-		var win: Color = Color(0.95, 0.88, 0.55) if not abandoned else Color(0.12, 0.12, 0.14)
-		var cols: int = maxi(2, int(w / 14.0))
-		var rws: int = maxi(1, int(h / 14.0))
-		for ry: int in range(rws):
-			for cx_i: int in range(cols):
-				draw_rect(Rect2(body.position.x + 5.0 + float(cx_i) * (w - 10.0) / float(cols), body.position.y + 5.0 + float(ry) * 13.0, 6.0, 7.0), win)
-		for i: int in range(tier):
-			draw_circle(Vector2(8.0 + float(i) * 11.0, 10.0), 4.0, Color(1.0, 0.85, 0.3) if not abandoned else Color(0.4, 0.4, 0.4))
-		if abandoned:
-			draw_line(body.position, body.end, Color(0.8, 0.3, 0.25), 3.0)
-			draw_line(Vector2(body.end.x, body.position.y), Vector2(body.position.x, body.end.y), Color(0.8, 0.3, 0.25), 3.0)
