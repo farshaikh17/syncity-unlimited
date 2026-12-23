@@ -40,13 +40,16 @@ var _slice_shares: Array[int] = [] # which share of its street each unit of work
 var _st_trips: Array[Dictionary] = [] # commutes placed so far, timed again once every car is on the road
 var _st_max_min: float = 60.0
 var _world: SimWorld
+var _cost: PackedFloat64Array = PackedFloat64Array() # minutes along each road as it is now, or -1 when not worked out since cars were added; not saved
+var _seen_roads: Array[Dictionary] = [] # the roads as they were numbered when the counts were made; not saved
 const MIN_ERRAND_ROUTES: int = 3
 const MAX_ERRAND_ROUTES: int = 16
 const HOMES_PER_ERRAND_ROUTE: int = 25 # more homes, more routes, so one street never carries the shopping of the whole city
 const MAX_ROUTES_PER_DAY: int = 8
 ## The workers of one street set off in up to this many shares. Each share sees the cars already on the roads, so when the
 ## shortest way fills up the next share takes another.
-const MAX_EFFORT: int = 1200 # junctions a share may look at, about 10 ms. A big city takes some more days instead of longer ones
+const MAX_EFFORT: int = 900 # junctions a share may look at, about 8 ms. A big city takes some more days instead of longer ones
+const EFFORT_PER_STREET: int = 40 # sending the workers on their way costs time too, however near the jobs are
 const DAYS_TO_WORK_OUT: int = 7 # a new road should show in the traffic within weeks, not months
 const MAX_SHARES: int = 5
 const WORKERS_PER_SHARE: int = 40
@@ -82,12 +85,93 @@ func after_load() -> void:
 
 ## Cars through each junction are not saved. They follow from the roads, so the list of worst junctions is right straight after loading.
 func recount_junctions(rg: RoadGraph) -> void:
+	_seen_roads = rg.edges.duplicate()
 	node_volumes.clear()
 	for eid_v: Variant in edge_volumes:
 		if int(eid_v) < rg.edges.size():
 			var edge: Dictionary = rg.edges[int(eid_v)]
 			for node_v: Variant in [edge["from"], edge["to"]]:
 				node_volumes[node_v] = float(node_volumes.get(node_v, 0.0)) + float(edge_volumes[eid_v]) * 0.5
+
+
+## Building or bulldozing gives roads new numbers. Moves every count to the road it belongs to, also those of a month half worked out.
+func follow_roads(rg: RoadGraph) -> void:
+	var before: Array[Dictionary] = _seen_roads
+	_seen_roads = rg.edges.duplicate()
+	if before.is_empty():
+		return
+	var moved: Dictionary = {} # old number -> the numbers of the roads that stand there now
+	var kept: Dictionary = {}
+	var gone: Dictionary = {} # step from one tile to the next -> old number
+	for old: int in range(before.size()):
+		var id: int = int(before[old]["id"])
+		if id < rg.edges.size() and is_same(rg.edges[id], before[old]):
+			moved[old] = [id]
+			kept[id] = true
+			continue
+		moved[old] = []
+		var tiles: Array[Vector2i] = before[old]["tiles"] as Array[Vector2i]
+		for i: int in range(tiles.size() - 1):
+			gone[_step_key(tiles[i], tiles[i + 1])] = old
+	for id: int in range(rg.edges.size()):
+		if kept.has(id):
+			continue
+		var tiles: Array[Vector2i] = rg.edges[id]["tiles"] as Array[Vector2i]
+		for i: int in range(tiles.size() - 1):
+			var old: int = int(gone.get(_step_key(tiles[i], tiles[i + 1]), -1))
+			if old >= 0 and not (moved[old] as Array).has(id):
+				(moved[old] as Array).append(id)
+	edge_volumes = _moved_volumes(edge_volumes, moved)
+	if not _slice_active and _prep_stage == 0:
+		return
+	_st_edge_volumes = _moved_volumes(_st_edge_volumes, moved)
+	for trip: Dictionary in _st_trips:
+		var roads: Array = []
+		for old_v: Variant in (trip["roads"] as Array):
+			roads.append_array(moved.get(int(old_v), []) as Array)
+		trip["roads"] = roads
+	_st_edge_to_jobs.clear()
+	_st_node_has_jobs.clear()
+	for rt_v: Variant in _st_job_slots:
+		_open_jobs_at(rg, rt_v as Vector2i)
+	_find_banned(rg)
+
+
+static func _step_key(a: Vector2i, b: Vector2i) -> Vector4i:
+	return Vector4i(a.x, a.y, b.x, b.y) if a < b else Vector4i(b.x, b.y, a.x, a.y)
+
+
+static func _moved_volumes(volumes: Dictionary, moved: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for old_v: Variant in volumes:
+		for id: int in (moved.get(int(old_v), []) as Array):
+			out[id] = maxf(float(out.get(id, 0.0)), float(volumes[old_v]))
+	return out
+
+
+## Notes that a road tile has open jobs, by its junction or its stretch of road.
+func _open_jobs_at(rg: RoadGraph, rt: Vector2i) -> void:
+	if rg.nodes.has(rt):
+		_st_node_has_jobs[rt] = true
+		return
+	var eid: int = rg.get_edge_for_tile(rt)
+	if eid < 0:
+		return
+	if not _st_edge_to_jobs.has(eid):
+		_st_edge_to_jobs[eid] = []
+	var tiles: Array = _st_edge_to_jobs[eid] as Array
+	if not tiles.has(rt):
+		tiles.append(rt)
+
+
+func _find_banned(rg: RoadGraph) -> void:
+	_banned_edges.clear()
+	if rg.extras.no_trucks.is_empty():
+		return
+	for eid: int in range(rg.edges.size()):
+		var tiles: Array[Vector2i] = rg.edges[eid]["tiles"] as Array[Vector2i]
+		if rg.extras.no_trucks.has(tiles[tiles.size() / 2]):
+			_banned_edges[eid] = 1.0e6
 
 
 func is_preparing() -> bool:
@@ -137,6 +221,7 @@ func do_owed(usec: int = -1) -> void:
 	if not _slice_active or _slice_idx >= _owed_to:
 		return
 	var began: int = Time.get_ticks_usec()
+	_forget_costs(_world.road_graph)
 	while _slice_idx < _owed_to:
 		_process_unit(_slice_idx, _world.road_graph)
 		_slice_idx += 1
@@ -173,10 +258,37 @@ func step(world: SimWorld) -> void:
 	_slice_active = false
 	dirty = false
 	_prepare_step_state(world)
+	_forget_costs(world.road_graph)
 	for i: int in range(_units()):
 		_process_unit(i, world.road_graph)
 	while not _next_ending(world):
 		pass
+
+
+## The searches of one go ask for the same roads over and over. Nothing but the cars they add themselves can change the answer in between.
+func _forget_costs(rg: RoadGraph) -> void:
+	_cost.resize(rg.edges.size())
+	_cost.fill(-1.0)
+
+
+func _minutes_now(eid: int, rg: RoadGraph) -> float:
+	var known: float = _cost[eid]
+	if known < 0.0:
+		known = rg.get_edge_minutes(eid, float(_st_edge_volumes.get(eid, 0.0)))
+		_cost[eid] = known
+	return known
+
+
+## Puts cars on a road and on the junctions at its ends, which slows every road that meets there.
+func _add_cars(eid: int, cars: float, rg: RoadGraph) -> void:
+	if _cost.size() != rg.edges.size():
+		_forget_costs(rg)
+	_st_edge_volumes[eid] = float(_st_edge_volumes.get(eid, 0.0)) + cars
+	var ed: Dictionary = rg.edges[eid]
+	for node_v: Variant in [ed["from"], ed["to"]]:
+		_st_node_volumes[node_v] = float(_st_node_volumes.get(node_v, 0.0)) + cars * 0.5
+		for near_v: Variant in (rg.adjacency[node_v] as Array):
+			_cost[int(near_v)] = -1.0
 
 
 ## Commuter groups first, then deliveries.
@@ -218,10 +330,7 @@ func _process_delivery(job: Dictionary, rg: RoadGraph) -> void:
 	var load_units: float = trucks * weight
 	for eid_v: Variant in (res["edge_ids"] as Array):
 		var eid: int = int(eid_v)
-		_st_edge_volumes[eid] = float(_st_edge_volumes.get(eid, 0.0)) + load_units
-		var ed: Dictionary = rg.edges[eid]
-		_st_node_volumes[ed["from"]] = float(_st_node_volumes.get(ed["from"], 0.0)) + load_units * 0.5
-		_st_node_volumes[ed["to"]] = float(_st_node_volumes.get(ed["to"], 0.0)) + load_units * 0.5
+		_add_cars(eid, load_units, rg)
 	if is_freight:
 		_st_truck_trips += trucks
 	var tiles: Array[Vector2i] = []
@@ -297,16 +406,7 @@ func _find_jobs(world: SimWorld, first: int, last: int) -> void:
 			if rt.x < 0:
 				continue
 			_st_job_slots[rt] = int(_st_job_slots.get(rt, 0)) + jobs
-			if world.road_graph.nodes.has(rt):
-				_st_node_has_jobs[rt] = true
-			else:
-				var eid: int = world.road_graph.get_edge_for_tile(rt)
-				if eid >= 0:
-					if not _st_edge_to_jobs.has(eid):
-						_st_edge_to_jobs[eid] = []
-					var arr: Array = _st_edge_to_jobs[eid] as Array
-					if not arr.has(rt):
-						arr.append(rt)
+			_open_jobs_at(world.road_graph, rt)
 
 
 ## Special buildings employ people too: their jobs are open at the nearest road.
@@ -322,16 +422,7 @@ func _find_landmark_jobs(world: SimWorld) -> void:
 		if srt.x < 0:
 			continue
 		_st_job_slots[srt] = int(_st_job_slots.get(srt, 0)) + extra
-		if world.road_graph.nodes.has(srt):
-			_st_node_has_jobs[srt] = true
-		else:
-			var seid: int = world.road_graph.get_edge_for_tile(srt)
-			if seid >= 0:
-				if not _st_edge_to_jobs.has(seid):
-					_st_edge_to_jobs[seid] = []
-				var sarr: Array = _st_edge_to_jobs[seid] as Array
-				if not sarr.has(srt):
-					sarr.append(srt)
+		_open_jobs_at(world.road_graph, srt)
 
 	_st_homes.sort()
 
@@ -350,11 +441,7 @@ func road_beside(world: SimWorld, origin: Vector2i, size: Vector2i) -> Vector2i:
 func _prepare_deliveries(world: SimWorld) -> void:
 	if world.road_graph.road_tiles.is_empty() or world.buildings.is_empty():
 		return
-	if not world.road_graph.extras.no_trucks.is_empty():
-		for eid: int in range(world.road_graph.edges.size()):
-			var etiles: Array[Vector2i] = world.road_graph.edges[eid]["tiles"] as Array[Vector2i]
-			if world.road_graph.extras.no_trucks.has(etiles[etiles.size() / 2]):
-				_banned_edges[eid] = 1.0e6
+	_find_banned(world.road_graph)
 	_st_freight.append_array(Freight.plan(world))
 
 
@@ -475,7 +562,7 @@ func _process_group(g_key: int, share: int, rg: RoadGraph) -> void:
 	var candidates: Array[Dictionary] = search_res["candidates"] as Array[Dictionary]
 	var prev_node: Dictionary = search_res["prev_node"] as Dictionary
 	var prev_edge: Dictionary = search_res["prev_edge"] as Dictionary
-	_effort += prev_node.size()
+	_effort += prev_node.size() + EFFORT_PER_STREET
 	var cand_idx: int = 0
 
 	# Who works where: everyone from this street who goes to the same place shares one route.
@@ -530,12 +617,9 @@ func _drive_to_work(match_res: Dictionary, homes: Dictionary, workers: int, rep_
 			car_trips = (float(workers) - riding) * _car_share
 			_world.transit.record_journey(ride["rides"] as Array, riding * _world.transit.trips_per_commuter_day())
 	var eids: Array[int] = _materialize_edges(match_res, rep_rt, prev_node, prev_edge)
-	_st_trips.append({"homes": homes, "minutes": float(match_res["minutes"]), "roads": eids, "then": _road_minutes(eids, _st_edge_volumes, rg)})
+	_st_trips.append({"homes": homes, "minutes": float(match_res["minutes"]), "roads": eids, "then": _road_minutes(eids, rg)})
 	for eid: int in eids:
-		_st_edge_volumes[eid] = float(_st_edge_volumes.get(eid, 0.0)) + car_trips
-		var ed: Dictionary = rg.edges[eid]
-		_st_node_volumes[ed["from"]] = float(_st_node_volumes.get(ed["from"], 0.0)) + car_trips * 0.5
-		_st_node_volumes[ed["to"]] = float(_st_node_volumes.get(ed["to"], 0.0)) + car_trips * 0.5
+		_add_cars(eid, car_trips, rg)
 	var tiles: Array[Vector2i] = _materialize_tiles(match_res, rep_rt, eids, rg)
 	if tiles.size() >= 2 and roundi(car_trips) > 0:
 		_st_trip_paths.append({"tiles": tiles, "trips": roundi(car_trips)})
@@ -546,10 +630,10 @@ static func _in_share(workers: int, share: int, shares: int) -> int:
 	return workers * (share + 1) / shares - workers * share / shares
 
 
-func _road_minutes(eids: Array, volumes: Dictionary, rg: RoadGraph) -> float:
+func _road_minutes(eids: Array[int], rg: RoadGraph) -> float:
 	var total: float = 0.0
-	for eid_v: Variant in eids:
-		total += rg.get_edge_minutes(int(eid_v), float(volumes.get(int(eid_v), 0.0)))
+	for eid: int in eids:
+		total += _minutes_now(eid, rg)
 	return total
 
 
@@ -658,6 +742,8 @@ func building_road_tile(b: Dictionary, world: SimWorld) -> Vector2i:
 
 
 func _find_open_jobs_ranked(start_rt: Vector2i, needed: int, job_slots: Dictionary, edge_to_jobs: Dictionary, node_has_jobs: Dictionary, rg: RoadGraph, max_min: float) -> Dictionary:
+	if _cost.size() != rg.edges.size():
+		_forget_costs(rg)
 	var found: Array[Dictionary] = []
 	var cap_found: int = 0
 	var prev_node: Dictionary = {}
@@ -677,7 +763,7 @@ func _find_open_jobs_ranked(start_rt: Vector2i, needed: int, job_slots: Dictiona
 		var edge: Dictionary = rg.edges[start_eid]
 		var pts: Array[Vector2i] = edge["tiles"] as Array[Vector2i]
 		var s_idx: int = pts.find(start_rt)
-		var full_m: float = rg.get_edge_minutes(start_eid, float(_st_edge_volumes.get(start_eid, 0.0)))
+		var full_m: float = _minutes_now(start_eid, rg)
 		var denom: float = float(maxi(1, pts.size() - 1))
 		for jt: Vector2i in (edge_to_jobs[start_eid] as Array):
 			var avail: int = int(job_slots.get(jt, 0))
@@ -708,7 +794,7 @@ func _find_open_jobs_ranked(start_rt: Vector2i, needed: int, job_slots: Dictiona
 		var pts: Array[Vector2i] = edge["tiles"] as Array[Vector2i]
 		var idx: int = pts.find(start_rt)
 		var denom: float = float(maxi(1, pts.size() - 1))
-		var full_m: float = rg.get_edge_minutes(start_eid, float(_st_edge_volumes.get(start_eid, 0.0)))
+		var full_m: float = _minutes_now(start_eid, rg)
 		var flow: int = int(edge.get("flow", 0))
 		var anchors: Array = []
 		if flow <= 0:
@@ -750,7 +836,9 @@ func _find_open_jobs_ranked(start_rt: Vector2i, needed: int, job_slots: Dictiona
 			var edge: Dictionary = rg.edges[eid]
 			if not rg.edge_enterable(edge, node) or (some_banned and not rg.may_turn(node, came_by, eid)):
 				continue
-			var full_m: float = rg.get_edge_minutes(eid, float(_st_edge_volumes.get(eid, 0.0)))
+			var full_m: float = _cost[eid]
+			if full_m < 0.0:
+				full_m = _minutes_now(eid, rg)
 			var v: Vector2i = edge["to"] as Vector2i if (edge["from"] as Vector2i) == node else (edge["from"] as Vector2i)
 			if some_banned:
 				v = rg.place_after(v, eid)

@@ -182,7 +182,7 @@ func weather_changed(world: SimWorld) -> void:
 
 ## Supply that new buildings may still use, even in the worst weather: what -> units. Growth takes from it while it builds.
 var growth_room: Dictionary = {"power": 0, "water": 0}
-## What new buildings had to wait for this month ("power", "water").
+## What new buildings had to wait for this month ("power", "water", "clean_air").
 var growth_waits: Array[String] = []
 
 

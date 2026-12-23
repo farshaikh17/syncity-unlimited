@@ -125,6 +125,7 @@
     "unemployment_grace_months": 6,
     "redevelop_months": 6,
     "normal_unemployment": 0.08,
+    "crowding_population": [8000, 60000],
     "stage_population": [0, 0, 80, 300, 1200, 3500, 8000, 15000]
   },
   "traffic": {
