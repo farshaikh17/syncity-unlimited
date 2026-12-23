@@ -42,6 +42,9 @@ func set_tool_mode(mode: ToolState.Mode) -> void:
 
 func set_view_active(active: bool) -> void:
 	_view_active = active
+	# The lots are the whole picture in the Zones view, so they are painted stronger than under a tool.
+	if _zone_material != null:
+		_zone_material.albedo_color.a = 2.4 if active else 1.0
 	_apply_visibility()
 
 

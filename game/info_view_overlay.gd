@@ -5,6 +5,11 @@ extends Node3D
 enum ViewMode { NONE, POWER, WATER, LAND_VALUE, POLLUTION, TRAFFIC, CRIME, POLICE, FIRE, HEALTH, EDUCATION, ZONES }
 
 const ROWS_PER_FRAME: int = 24
+## Red is kept for places that need power or water and have none; empty land stays plain.
+const MISSING: Color = Color(0.92, 0.18, 0.16, 0.70)
+const EMPTY_LAND: Color = Color(0.1, 0.1, 0.1, 0.15)
+const VALUE_LOW: Color = Color(0.13, 0.17, 0.34, 0.60)
+const VALUE_HIGH: Color = Color(1.0, 0.86, 0.30, 0.80)
 
 signal mode_changed(mode: ViewMode)
 
@@ -76,13 +81,13 @@ static func color_for_mode(mode: ViewMode, world: SimWorld, tx: int, ty: int) ->
 	match mode:
 		ViewMode.POWER:
 			var has_p: bool = int(world.utilities.power_layer.get_value(tx, ty)) == 1
-			return Color(0.20, 0.90, 0.30, 0.65) if has_p else Color(0.85, 0.20, 0.20, 0.35)
+			return Color(0.20, 0.90, 0.30, 0.65) if has_p else _missing_color(world, tx, ty)
 		ViewMode.WATER:
 			var has_w: bool = int(world.utilities.water_layer.get_value(tx, ty)) == 1
-			return Color(0.20, 0.70, 0.95, 0.65) if has_w else Color(0.85, 0.20, 0.20, 0.35)
+			return Color(0.20, 0.70, 0.95, 0.65) if has_w else _missing_color(world, tx, ty)
 		ViewMode.LAND_VALUE:
 			var t: float = clampf(world.land_value_layer.get_value(tx, ty) / 255.0, 0.0, 1.0)
-			return Color(1.0 - t, t, 0.25, 0.60)
+			return VALUE_LOW.lerp(VALUE_HIGH, t)
 		ViewMode.POLLUTION:
 			var p: float = clampf(world.pollution_air_layer.get_value(tx, ty) / 160.0, 0.0, 1.0)
 			return Color(0.2, 0.8, 0.3, 0.15).lerp(Color(0.65, 0.20, 0.10, 0.78), p)
@@ -108,6 +113,10 @@ static func color_for_mode(mode: ViewMode, world: SimWorld, tx: int, ty: int) ->
 			return Color(0.2, 0.2, 0.2, 0.2).lerp(Color(0.98, 0.72, 0.15, 0.75), ce)
 		_:
 			return Color(0, 0, 0, 0)
+
+
+static func _missing_color(world: SimWorld, tx: int, ty: int) -> Color:
+	return MISSING if int(world.zone_layer.get_value(tx, ty)) != Zones.Type.NONE else EMPTY_LAND
 
 
 func _build_overlay_mesh() -> void:
