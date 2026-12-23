@@ -1,5 +1,5 @@
 [
-  {"id": "hamlet", "name": "Hamlet", "population": 0, "unlocks": ["street", "road", "zone_low", "wind_turbine", "coal_plant", "power_line", "water_tower", "water_pipe", "park"]},
+  {"id": "hamlet", "name": "Hamlet", "population": 0, "unlocks": ["street", "road", "zone_low", "wind_turbine", "coal_plant", "power_line", "water_tower", "water_pipe", "park", "footpath", "cycle_path"]},
   {"id": "village", "name": "Small Village", "population": 60, "unlocks": ["zone_medium", "police_station", "fire_station", "health_clinic", "elementary_school", "farm_estate", "coal_mine", "water_pump", "plaza", "roundabout", "bridge", "one_way", "bus"]},
   {"id": "town", "name": "Booming Town", "population": 200, "unlocks": ["avenue", "gas_plant", "oil_plant", "oil_well", "ore_mine", "zone_high", "landfill", "library", "sports_field", "highway", "boulevard", "tunnel", "ramp", "tram", "ferry", "statue", "farmers_market", "visitor_centre", "night_shelter"]},
   {"id": "city", "name": "Young City", "population": 500, "unlocks": ["grand_boulevard", "expressway", "high_school", "recycling_center", "solar_farm", "mayor_house", "large_park", "metro", "train", "monorail", "food_plant", "trade_depot", "steel_mill", "plastics_plant", "electronics_factory", "council_homes", "hotel"]},

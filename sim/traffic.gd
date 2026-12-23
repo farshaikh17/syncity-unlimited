@@ -697,6 +697,7 @@ func _drive_to_work(match_res: Dictionary, homes: Dictionary, workers: int, rep_
 				transit_share = riding / float(workers)
 				transit_minutes = _world.transit.travel_minutes(ride)
 				_world.transit.record_journey(ride["rides"] as Array, riding * _world.transit.trips_per_commuter_day())
+	car_trips *= 1.0 - WalkPaths.share(_world, rep_rt, job_rt) # short trips along footpaths and cycle paths
 	var eids: Array[int] = _materialize_edges(match_res, rep_rt, prev_node, prev_edge)
 	var trip: Dictionary = {"homes": homes, "minutes": float(match_res["minutes"]), "roads": eids, "then": _road_minutes(eids, rg)}
 	if transit_share > 0.0:
