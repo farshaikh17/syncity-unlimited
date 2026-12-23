@@ -180,6 +180,7 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 	world.apply_land_rules()
 	if world.terrain.max_build_rise < INF:
 		world.lot_subdivider.update_yards(Rect2i(0, 0, world.width, world.height), world.zone_layer, world.road_graph, world.terrain)
+	world.transit.mark_stops(world)
 	return world
 
 

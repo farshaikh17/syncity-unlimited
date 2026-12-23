@@ -1302,6 +1302,20 @@ func set_bus_lane(eid: int, on: bool) -> Array[Vector2i]:
 
 
 ## How many cars a day the stretch has room for, and whether it has a bus lane: at least half of its tiles must be marked.
+## Tiles where a bus halts in the traffic lane, see Transit.mark_stops. Worked out from the lines, never saved.
+var kerb_stops: Dictionary = {}
+const STOPPED_BUS_KEEPS: float = 0.92
+
+
+func set_kerb_stops(tiles: Dictionary) -> bool:
+	if tiles.hash() == kerb_stops.hash():
+		return false
+	kerb_stops = tiles
+	for e: Dictionary in edges:
+		_set_room(e)
+	return true
+
+
 func _set_room(edge: Dictionary) -> void:
 	var def: Dictionary = get_road_def(str(edge["road_type"]))
 	var tiles: Array[Vector2i] = edge["tiles"] as Array[Vector2i]
@@ -1311,6 +1325,11 @@ func _set_room(edge: Dictionary) -> void:
 			marked += int(extras.bus_lane.has(tiles[i]))
 	edge["bus_lane"] = marked > 0 and marked * 2 >= tiles.size() - 2
 	edge["capacity"] = float(def.get("capacity", 400.0)) * (float(def["bus_lane_keeps"]) if bool(edge["bus_lane"]) else 1.0)
+	if not kerb_stops.is_empty() and not bool(edge["bus_lane"]):
+		for t: Vector2i in tiles:
+			if kerb_stops.has(t):
+				edge["capacity"] = float(edge["capacity"]) * STOPPED_BUS_KEEPS
+				break
 	if not extras.flyover.is_empty():
 		var over: int = 0
 		for i: int in range(1, tiles.size() - 1):

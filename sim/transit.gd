@@ -327,6 +327,7 @@ func on_roads_changed(world: SimWorld) -> void:
 			any = true
 	if any:
 		_changed(world)
+	mark_stops(world)
 
 
 func on_bus_lanes_changed(world: SimWorld) -> void:
@@ -335,6 +336,32 @@ func on_bus_lanes_changed(world: SimWorld) -> void:
 		if str(line["mode"]) == "bus" and not bool(line.get("broken", false)):
 			_retime_bus(world, line)
 	_changed(world)
+
+
+## Which way the lay-by of a stop lies: a wide footpath beside its road tile. ZERO when there is none.
+static func bay_side(world: SimWorld, t: Vector2i) -> Vector2i:
+	for dir: Vector2i in RoadGraph.DIRS:
+		var n: Vector2i = t + dir
+		if n.x < 0 or n.y < 0 or n.x >= world.width or n.y >= world.height:
+			continue
+		var sid: int = world.services.tile_to_service[n.y * world.width + n.x]
+		if sid >= 0 and str((world.services.service_buildings[sid] as Dictionary)["def_id"]) == "footpath":
+			return dir
+	return Vector2i.ZERO
+
+
+## Buses with nowhere to pull in halt in the lane, and the cars behind wait.
+func mark_stops(world: SimWorld) -> void:
+	var tiles: Dictionary = {}
+	for line_v: Variant in lines.values():
+		var line: Dictionary = line_v as Dictionary
+		if str(line["mode"]) != "bus" or bool(line.get("broken", false)):
+			continue
+		for s_v: Variant in line["stops"] as Array:
+			if bay_side(world, s_v as Vector2i) == Vector2i.ZERO:
+				tiles[s_v as Vector2i] = true
+	if world.road_graph.set_kerb_stops(tiles):
+		world.traffic.dirty = true
 
 
 ## Marks the road tiles that carry a railway down the middle: a line set to "middle" running along a road of four lanes or more.
@@ -366,6 +393,7 @@ static func wide_road(rg: RoadGraph, t: Vector2i) -> bool:
 
 func _changed(world: SimWorld) -> void:
 	mark_rail(world)
+	mark_stops(world)
 	_access_cache.clear()
 	_planner.forget(true)
 	_revision += 1

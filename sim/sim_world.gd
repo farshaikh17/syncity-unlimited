@@ -131,6 +131,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	road_graph.renumbered.connect(func() -> void: traffic.follow_roads(road_graph))
 	transit = TransitSystem.new()
 	road_tiles_changed.connect(func(_tiles: Array[Vector2i]) -> void: transit.on_roads_changed(self))
+	services_changed.connect(func() -> void: transit.mark_stops(self)) # a footpath may have come or gone beside a stop
 	tile_to_building.resize(width * height)
 	tile_to_building.fill(-1)
 	demand_model = DemandModel.new(float(econ_cfg.get("default_tax_rate", 9)))

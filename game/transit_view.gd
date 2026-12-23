@@ -404,6 +404,12 @@ func _emit_stop(st: SurfaceTool, t: Vector2i, mode: String, col: Color, waiting_
 			# On the pavement, open to the street.
 			var out_to: Vector3 = side.normalized()
 			var along_street: Vector3 = Vector3.RIGHT if runs_east else Vector3.BACK
+			var bay: Vector2i = TransitSystem.bay_side(sim_world, t) if mode == "bus" else Vector2i.ZERO
+			if bay != Vector2i.ZERO:
+				# Back on the wide footpath, out of the traffic.
+				out_to = Vector3(float(bay.x), 0.0, float(bay.y))
+				along_street = Vector3(absf(out_to.z), 0.0, absf(out_to.x))
+				side = out_to * ts * 0.62
 			TransitModels.stop(st, mode, base + side * 1.1 + Vector3(0.0, 0.1, 0.0), along_street, out_to, col)
 		"train":
 			TransitModels.stop(st, mode, base, heading, Vector3(-heading.z, 0.0, heading.x), col)
