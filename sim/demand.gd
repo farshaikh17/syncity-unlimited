@@ -22,6 +22,8 @@ var mod_c: float = 1.0
 ## Jobs that special buildings (the Crown Tower, the Sun Pyramid) add to the city, set by the world from its services.
 var landmark_jobs: int = 0
 var mod_i: float = 1.0
+## Share of the homes, shops and factories that high taxes or a hated mayor keep empty (see MovingOut), set by the world each month.
+var staying_away: Dictionary = {}
 ## 0..100. Educated people earn more, so more of the demand is for wealthy buildings.
 var education: float = 25.0
 var trade_routes: int = 0
@@ -215,14 +217,14 @@ func _recompute_from_totals(tuning: Dictionary, has_highway_conn: bool = false) 
 	r_base_growth *= clampf(1.0 - float(pop_total) / maxf(1.0, float(d_cfg.get("residential_base_growth_until", 2000.0))), 0.0, 1.0)
 
 	var p_workers: float = float(pop_total) * workers_ratio
-	var base_r: float = float(jobs_c + jobs_i + landmark_jobs) * r_job_ratio - p_workers + r_base_growth
+	var base_r: float = float(jobs_c + jobs_i + landmark_jobs) * r_job_ratio * (1.0 - float(staying_away.get("homes", 0.0))) - p_workers + r_base_growth
 	base_r -= float(stranded_workers) * r_job_ratio
 	held_back.clear()
 	base_r *= mod_r if base_r > 0.0 else 1.0
 	base_r = _hold_to_limit("homes", base_r, float(pop_total))
 	var kind_shares: Dictionary = _kind_shares()
-	var base_c: float = _split_kinds(KINDS_C, float(pop_total) * c_pop_ratio + tourist_commerce, mod_c, kind_shares, d_cfg)
-	var base_i: float = _split_kinds(KINDS_I, float(pop_total) * i_pop_ratio + i_export, mod_i, kind_shares, d_cfg)
+	var base_c: float = _split_kinds(KINDS_C, (float(pop_total) * c_pop_ratio + tourist_commerce) * (1.0 - float(staying_away.get("shops", 0.0))), mod_c, kind_shares, d_cfg)
+	var base_i: float = _split_kinds(KINDS_I, (float(pop_total) * i_pop_ratio + i_export) * (1.0 - float(staying_away.get("industry", 0.0))), mod_i, kind_shares, d_cfg)
 	if base_i > 0.0:
 		var room_i: float = _hold_to_limit("industry", base_i, float(jobs_i))
 		for kind: String in KINDS_I:

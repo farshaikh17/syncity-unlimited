@@ -496,6 +496,9 @@ func _update_demand_mods() -> void:
 	var routes: float = float(demand_model.trade_routes)
 	for key: String in ["homes", "shops", "offices", "industry"]:
 		demand_model.limits[key] = float(base.get(key, 1000.0)) + routes * float(base.get(key + "_per_route", 0.0)) + services.sum_bonus("limit_" + key)
+		var cat: int = Zones.Category.RESIDENTIAL if key == "homes" else (Zones.Category.INDUSTRIAL if key == "industry" else Zones.Category.COMMERCIAL)
+		demand_model.limits[key] = float(demand_model.limits[key]) * MovingOut.low_tax_room(self, cat)
+		demand_model.staying_away[key] = MovingOut.pressure(self, cat, MovingOut.average_tax(self, cat))
 
 
 func _handle_set_policy(payload: Dictionary) -> bool:
@@ -864,6 +867,8 @@ func get_building_inspection(tx: int, ty: int) -> Dictionary:
 		problems.append("No Water")
 	if cat == Zones.Category.RESIDENTIAL and float(b.get("unemployed_ratio", 0.0)) > 0.5:
 		problems.append("No Jobs")
+	if bool(b.get("fed_up", false)):
+		problems.append("Taxes Too High" if MovingOut.tax_at(self, origin, demand_model.tax_for(b)) > float((tuning.get("moving_out", {}) as Dictionary).get("tax_ok_until", 10.0)) else "Unhappy With The Mayor")
 	if bool(b.get("bad_area", false)):
 		problems.append("Pollution" if pollution_air_layer.get_value(origin.x, origin.y) > 30.0 else "Bad Surroundings")
 	return {
