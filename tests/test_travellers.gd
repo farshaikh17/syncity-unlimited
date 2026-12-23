@@ -27,9 +27,14 @@ static func run(check: Callable) -> void:
 	town.command_bus.place_road(street, Vector2i(0, street.y), "road")
 	town.neighbours.connected.append("west")
 	town.wide.commute_out = 0
-	var before: int = Travellers.trips(town).size()
+	var cars := func() -> float:
+		var n: float = 0.0
+		for t: Dictionary in Travellers.trips(town):
+			n += float(t["trucks"])
+		return n
+	var before: float = cars.call()
 	town.wide.commute_in = 2
 	town.wide.neighbour_seekers = -1
-	var after: int = Travellers.trips(town).size()
-	check.call(after > before, "Travellers: commuters drive in from next door (%d then %d trips, %d ways in)" % [before, after, town.neighbours.gate_tiles(town).size()])
+	var after: float = cars.call()
+	check.call(after > before, "Travellers: commuters drive in from next door (%d then %d cars, %d ways in)" % [before, after, town.neighbours.gate_tiles(town).size()])
 	town.tick(town.ticks_per_month * 2)
