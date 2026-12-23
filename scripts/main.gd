@@ -181,6 +181,11 @@ func _connect_ui() -> void:
 	main_menu.closed.connect(_set_playing.bind(true))
 	main_menu.new_city_requested.connect(_start_new_city)
 	main_menu.load_city_requested.connect(_load_city)
+	main_menu.city_options = func() -> Dictionary:
+		var values: Dictionary = CityOptions.read(sim_world)
+		values["computer_towns"] = world_host.region.computer_towns
+		return values
+	main_menu.city_option_changed.connect(_set_city_option)
 	main_menu.save_requested.connect(func() -> void:
 		main_menu.show_message("City saved." if save_city() else "Saving failed. Is the disk full?"))
 	main_menu.quit_requested.connect(_quit_game)
@@ -281,11 +286,20 @@ func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
 		world.city_name = SaveFiles.unique_name(city_name)
 	if MainMenu.new_city_theme != CityThemes.CLASSIC:
 		world.wide.set_city_theme(world, MainMenu.new_city_theme)
+	CityOptions.apply(world, MainMenu.new_city_options)
 	bind_world(world)
+	world_host.set_computer_towns(bool(MainMenu.new_city_options["computer_towns"]))
 	_is_players_city = true
 	save_city()
 	if on_plot:
 		world_host.record_now()
+
+
+func _set_city_option(key: String, value: Variant) -> void:
+	if key == "computer_towns":
+		world_host.set_computer_towns(bool(value))
+	else:
+		CityOptions.set_value(sim_world, key, value)
 
 
 ## The mayor has resigned: the city is saved as it is and left behind.

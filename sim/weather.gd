@@ -121,6 +121,15 @@ func step_day(world: SimWorld) -> void:
 		world.wide.disasters.lightning_check(world, _hash(seed_value + 11, tick))
 
 
+## Off: always clear, and what lies on the ground dries up.
+func set_enabled(on: bool) -> void:
+	enabled = on
+	if not on and state != State.CLEAR:
+		state = State.CLEAR
+		weather_changed.emit(state)
+	_period = -1
+
+
 func _settle(rate: float) -> void:
 	wetness = maxf(0.0, wetness - rate)
 	if temperature > 1.0:

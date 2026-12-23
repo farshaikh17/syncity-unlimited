@@ -8,7 +8,12 @@ signal new_city_requested(seed_val: int, map_size: int, city_name: String)
 static var new_city_theme: String = CityThemes.CLASSIC
 ## The region plot the next new city is built on, or -1 for random land on its own.
 static var new_city_plot: int = -1
+## The options chosen on the New City page (see CityOptions.DEFAULTS).
+static var new_city_options: Dictionary = CityOptions.DEFAULTS.duplicate()
 var _region_mode: bool = true
+## The options of the city being played, set by main; empty without a city.
+var city_options: Callable
+signal city_option_changed(key: String, value: Variant)
 signal load_city_requested(path: String)
 signal save_requested()
 signal quit_requested()
@@ -135,6 +140,8 @@ func _show_page(page: String) -> void:
 	match page:
 		"new":
 			_build_new_page()
+		"options":
+			_build_options_page()
 		"load":
 			_build_load_page()
 		"settings":
@@ -158,11 +165,14 @@ func _build_home_page() -> void:
 	if not _is_start:
 		_big_button("Back to City", close, true)
 		_big_button("Save City", func() -> void: save_requested.emit())
+		_big_button("City Options", func() -> void: _open("options"))
 	elif _has_city:
 		_big_button("Continue", close, true)
 	_big_button("New City", func() -> void:
 		_seed = randi_range(1, 999999)
 		_city_name = CITY_NAMES[randi() % CITY_NAMES.size()]
+		new_city_options = CityOptions.DEFAULTS.duplicate()
+		new_city_options["computer_towns"] = RegionMap.load_or_create(WorldHost.DEFAULT_REGION_SEED).computer_towns
 		_open("new"), _is_start and not _has_city)
 	_big_button("Load City", func() -> void: _open("load"))
 	_big_button("Settings", func() -> void: _open("settings"))
@@ -268,9 +278,27 @@ func _build_new_page() -> void:
 	look_btn.tooltip_text = "Indian, American, European, glass, futuristic or one colour"
 	look_btn.item_selected.connect(func(i: int) -> void: new_city_theme = look_ids[i])
 	_body.add_child(look_btn)
+	_gap(4)
+	_body.add_child(UiTheme.label("How the city works  (you can change it any time)", 14, UiTheme.MUTED))
+	var rows: OptionRows = OptionRows.new()
+	rows.setup(new_city_options)
+	rows.changed.connect(func(key: String, value: Variant) -> void: new_city_options[key] = value)
+	_body.add_child(rows)
 	_body = page_body
 	_gap(6)
 	_big_button("Start Building", func() -> void: new_city_requested.emit(_seed, _map_size, _city_name), true)
+	_big_button("Back", func() -> void: _open("home"))
+
+
+## The same options for the city that is open. Every change counts at once.
+func _build_options_page() -> void:
+	_body.add_child(UiTheme.label("City Options", 28))
+	_body.add_child(UiTheme.label("They count at once, for this city.", 14, UiTheme.MUTED))
+	var rows: OptionRows = OptionRows.new()
+	rows.setup(city_options.call() as Dictionary)
+	rows.changed.connect(func(key: String, value: Variant) -> void: city_option_changed.emit(key, value))
+	_body.add_child(rows)
+	_gap(6)
 	_big_button("Back", func() -> void: _open("home"))
 
 

@@ -1,9 +1,62 @@
 class_name CityOptions
 extends RefCounted
-## How this city works, chosen before the start and changeable at any time. Saved with the city.
-## Weather, disasters, unlimited money and the state's letters keep their switches in their own systems.
+## How a city works: chosen before the start, changeable at any time, saved with the city. Some switches live in the system they
+## belong to (weather, disasters, cheats, budget); read() and set_value() know where, so both option pages stay the same.
 
+const GROWTH_NAMES: Array[String] = ["Slow", "Normal", "Fast"]
+## When the buildings of the Future menu open.
+const FUTURE_MODES: Array[String] = ["later", "now", "never"]
+const FUTURE_NAMES: Array[String] = ["From 8,000 people", "Open from the start", "Never"]
+## What counts as futuristic. New futuristic buildings and transport belong in this list.
+const FUTURE_KEYS: Array[String] = ["fusion_plant", "holo_plaza", "skyspire"]
+## Every option with its value in a new city. The first page of a new city shows these, so Start works at once.
+const DEFAULTS: Dictionary = {
+	"growth": 1, "future": "later", "computer_towns": true, "disasters": 0, "weather": true, "resources_run_out": true,
+	"small_streets": true, "can_resign": true, "unlimited_money": false,
+}
+
+## 0 slow, 1 normal, 2 fast (see GrowthSystem.pick_lots).
+var growth: int = 1
+var future: String = "later"
 ## Off: mines and wells never empty the ground.
 var resources_run_out: bool = true
 ## Large new zones get their own small streets.
 var small_streets: bool = true
+
+
+## All options as they are now. The towns belong to the region, so the caller adds "computer_towns" when there is one.
+static func read(world: SimWorld) -> Dictionary:
+	var out: Dictionary = DEFAULTS.duplicate()
+	for key: String in ["growth", "future", "resources_run_out", "small_streets"]:
+		out[key] = world.options.get(key)
+	out["disasters"] = world.wide.disasters.frequency
+	out["weather"] = world.wide.weather.enabled
+	out["can_resign"] = world.budget.bankruptcy_enabled
+	out["unlimited_money"] = world.cheats.unlimited_money
+	return out
+
+
+static func set_value(world: SimWorld, key: String, value: Variant) -> void:
+	match key:
+		"growth":
+			world.options.growth = clampi(int(value), 0, 2)
+		"future":
+			world.options.future = str(value) if FUTURE_MODES.has(str(value)) else "later"
+			world.rules_changed.emit()
+		"resources_run_out", "small_streets":
+			world.options.set(key, bool(value))
+		"disasters":
+			world.wide.disasters.frequency = clampi(int(value), 0, DisasterSystem.FREQUENCY_NAMES.size() - 1)
+		"weather":
+			world.wide.weather.set_enabled(bool(value))
+			world.utilities.dirty = true
+		"can_resign":
+			world.budget.bankruptcy_enabled = bool(value)
+		"unlimited_money":
+			if world.cheats.unlimited_money != bool(value):
+				world.cheats.set_flag(world, key, bool(value))
+
+
+static func apply(world: SimWorld, values: Dictionary) -> void:
+	for key_v: Variant in values.keys():
+		set_value(world, str(key_v), values[key_v])

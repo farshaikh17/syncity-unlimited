@@ -104,8 +104,15 @@ func _go() -> void:
 		var w: SimWorld = main.get("sim_world") as SimWorld
 		print("PLOTSTART ", w.city_name, " ", w.width, "x", w.height, " plot=", w.wide.plot_id, " region_land=", w.wide.land_from_region)
 		MainMenu.new_city_plot = -1
-	elif page == "newcity":
+	elif page == "newcity" or page == "newcity_end":
 		menu._open("new")
+		if page == "newcity_end":
+			await process_frame
+			await process_frame
+			(menu._body.get_child(1) as ScrollContainer).scroll_vertical = 5000
+	elif page == "options":
+		menu._is_start = false
+		menu._open("options")
 	elif page == "menuhome":
 		menu._open("home")
 	elif page == "help":
