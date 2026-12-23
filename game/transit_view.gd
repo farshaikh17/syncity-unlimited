@@ -102,8 +102,9 @@ func _rebuild() -> void:
 			cum[i] = total
 		_routes[int(line["id"])] = {"pts": pts, "cum": cum}
 		if mode == "skybridge":
-			_emit_ribbon(route_st, pts, mode, col, false)
-			any_route = true
+			# Part of the towers, not a route mark: it stays in the picture when the route lines are hidden.
+			_emit_sky_bridge(stop_st, pts, col)
+			any_stop = true
 		elif mode == "skytrain":
 			_emit_sky_line(stop_st, line, pts, col)
 			any_stop = true
@@ -241,7 +242,7 @@ func _smooth(pts: PackedVector3Array) -> PackedVector3Array:
 
 
 func _emit_ribbon(st: SurfaceTool, pts: PackedVector3Array, mode: String, col: Color, broken: bool) -> void:
-	var half: float = 0.4 if mode == "bus" else (0.25 if mode == "tram" else (1.8 if mode == "skybridge" else 0.9))
+	var half: float = 0.4 if mode == "bus" else (0.25 if mode == "tram" else 0.9)
 	if mode == "metro":
 		half = 0.6
 	if broken:
@@ -264,6 +265,21 @@ func _emit_ribbon(st: SurfaceTool, pts: PackedVector3Array, mode: String, col: C
 		if mode == "metro":
 			c = Color(col.r, col.g, col.b, 1.0).lerp(Color(0.1, 0.1, 0.12), 0.25)
 		_quad(st, a - side * half, b - side * half, b + side * half, a + side * half, c)
+
+
+## The covered walkway between two towers' transport levels: a deck, rails and a roof, open so the pods show.
+func _emit_sky_bridge(st: SurfaceTool, pts: PackedVector3Array, col: Color) -> void:
+	for i: int in range(1, pts.size()):
+		var length: float = pts[i - 1].distance_to(pts[i])
+		if length < 0.001:
+			continue
+		var along: Vector3 = (pts[i] - pts[i - 1]) / length
+		var side: Vector3 = Vector3.UP.cross(along).normalized()
+		var xf: Transform3D = Transform3D(Basis(side, along.cross(side), along), (pts[i - 1] + pts[i]) * 0.5)
+		TransitModels.box(st, xf, Vector3(0.0, -0.4, 0.0), Vector3(4.0, 0.8, length), TransitModels.WHITE)
+		TransitModels.box(st, xf, Vector3(0.0, 3.0, 0.0), Vector3(4.0, 0.4, length), col)
+		for sgn: float in [-1.85, 1.85]:
+			TransitModels.box(st, xf, Vector3(sgn, 0.5, 0.0), Vector3(0.3, 1.0, length), col)
 
 
 ## Two steel rails along a tram route, on top of the road.
