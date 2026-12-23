@@ -96,7 +96,7 @@ func _build_ui() -> void:
 	_summary.custom_minimum_size = Vector2(410, 0)
 	box.add_child(_summary)
 	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(410, 260)
+	scroll.custom_minimum_size = Vector2(410, 165)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(scroll)
 	_list = VBoxContainer.new()
@@ -119,7 +119,7 @@ func _rebuild() -> void:
 	for r: Dictionary in rows:
 		if float(r["ratio"]) > 1.0:
 			jammed += 1
-	_summary.text = "%d of these are over their limit. Traffic lights pass the most cars, a roundabout a little fewer, stop signs the fewest. Lanes that suit the traffic add more." % jammed if jammed > 0 else "Every junction is within its limit. These are the busiest ones."
+	_summary.text = "%d of these are over their limit. Where wider roads are not enough, a new road beside a full one helps most." % jammed if jammed > 0 else "Every junction is within its limit. These are the busiest ones."
 	for r: Dictionary in rows:
 		_list.add_child(_row(r))
 
