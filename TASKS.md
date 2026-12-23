@@ -27,18 +27,18 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 ### Realism (the owner, 2026-12-23: realistic, not cartoonish, and a finished game)
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
-| V3-130 | Art guide: study SimCity 4 and its HD mods, list the gaps with pictures, set the rules for materials, colour and detail | Graphics | in-progress | #221. **First.** `docs/ART-REALISM.md`. Study only, copy nothing. Must hold from any camera angle |
-| V3-131 | Realistic light, shadows and colour | Graphics | todo | After V3-130. No ray tracing on the laptop |
-| V3-132 | Realistic land, water and trees | GPT | todo | After V3-130. Claim only when V3-131 is merged |
-| V3-133 | Realistic roads and street detail | GPT | todo | After V3-130. Claim only when V3-131 is merged |
-| V3-134 | Realistic textures on walls, roofs and windows | GPT | in-progress | #225. Original or CC0 only |
+| V3-130 | Art guide: study SimCity 4 and its HD mods, list the gaps with pictures, set the rules for materials, colour and detail | Graphics | done | #221. `docs/ART-REALISM.md` |
+| V3-131 | Realistic light, shadows and colour | Graphics | in-review | #236 |
+| V3-132 | Realistic land, water and trees | GPT | todo | Can be claimed: V3-131 is merged. Read `docs/ART-REALISM.md` |
+| V3-133 | Realistic roads and street detail | GPT | todo | Can be claimed: V3-131 is merged. Read `docs/ART-REALISM.md` |
+| V3-134 | Realistic textures on walls, roofs and windows | GPT | in-progress | #225. First sample not approved yet: see the comments there (closer pictures, stronger change) |
 | V3-135 | Homes look like real buildings, in every style | GPT | todo | After V3-134. Indian, European and American first |
 | V3-136 | Shops, offices, industry and public buildings look real | GPT | todo | After V3-135 |
 | V3-137 | UI/UX design: a finished-game look for every screen, starting with the main screen | GPT | in-progress | #232. After V3-134. Update `docs/LOOK.md`, then build the main screen. Small PRs |
 | V3-138 | The other screens to the same design: menus, New City, load, settings, windows | GPT | todo | After V3-137 |
 | V3-139 | Screens feel alive: loading, transitions, hover and click, sounds in the right places | GPT | todo | After V3-136 |
 
-**GPT's queue, top to bottom** (claim one, finish it, take the next): V3-134, V3-137, V3-145, V3-408, V3-410, V3-135, V3-133, V3-138, V3-136, V3-147, V3-132, V3-146, V3-409, V3-139, V3-149, V3-102, V3-98, V3-91, V3-93, V3-95, V3-92. V3-133 and V3-132 wait until V3-131 is merged. The product review's findings are V3-140 to V3-149.
+**GPT's queue, top to bottom** (claim one, finish it, take the next): V3-134, V3-137, V3-145, V3-408, V3-410, V3-135, V3-133, V3-138, V3-136, V3-147, V3-132, V3-146, V3-409, V3-139, V3-149, V3-102, V3-98, V3-91, V3-93, V3-95, V3-92. All drawing files are yours now that V3-131 is merged. The product review's findings are V3-140 to V3-149.
 
 Not wanted by the owner: transport challenges.
 
