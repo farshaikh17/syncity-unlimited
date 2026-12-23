@@ -247,7 +247,7 @@ func start() -> void:
 	_add_block(Zones.Type.RESIDENTIAL_LOW)
 	_add_block(Zones.Type.INDUSTRIAL_LOW, true)
 	_add_block(Zones.Type.COMMERCIAL_LOW)
-	world.command_bus.place_service(ORIGIN + Vector2i(-2, 0), "coal_plant")
+	world.command_bus.place_service(ORIGIN + Vector2i(-2, 1), "coal_plant")
 	world.command_bus.place_service(ORIGIN + Vector2i(-1, 3), "water_tower")
 
 

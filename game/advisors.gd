@@ -223,8 +223,8 @@ static func _transport(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 	var counted: int = int(s["commuters"])
 	var slow_val: float = float(s["commute_worst"])
 	var avg: int = roundi(float(s["commute_sum"]) / float(maxi(1, counted)))
-	if counted > 0 and slow_val > 25.0:
-		out.append(_item(Id.TRANSPORT, Severity.WARN if slow_val < 45.0 else Severity.URGENT, "Commutes average %d minutes, and the home I marked takes %d. Add a road with more lanes between homes and jobs there." % [avg, roundi(slow_val)], s["commute_tile"] as Vector2i, "road"))
+	if counted > 0 and slow_val > 8.0:
+		out.append(_item(Id.TRANSPORT, Severity.WARN if slow_val < 14.0 else Severity.URGENT, "Commutes average %d minutes, and the home I marked takes %d. Add a road with more lanes between homes and jobs there." % [avg, roundi(slow_val)], s["commute_tile"] as Vector2i, "road"))
 	var rg: RoadGraph = w.road_graph
 	var jam_edge: int = -1
 	var jam_ratio: float = 0.0
