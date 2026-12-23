@@ -8,19 +8,19 @@ Owner: **City**, **Roads** and **Controls** are teams of the Sim City project. *
 ### Do these first
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
-| V3-91 | The owner's own test: the first 30 minutes | Controls | todo | Repeat after every batch |
-| V3-90 | Menus and controls fit and make sense | Controls | in-progress | #112, #121. Views maps next |
+| V3-91 | The owner's own test: the first 30 minutes | Controls | in-progress | Played on 2026-12-23 at `b9359aa`: nothing blocked it. Repeat after every batch |
+| V3-90 | Menus and controls fit and make sense | Controls | in-review | #112, #121, #124. Played at the start of a city |
 | V3-70 | Options before a new game | City | todo |  |
 | V3-71 | Loans and being asked to resign | City | in-progress |  |
-| V3-74 | Taxes and happiness steer growth | City | in-progress | #117 |
+| V3-74 | Taxes and happiness steer growth | City | in-review | #117 |
 | V3-75 | Disasters that matter | City | todo | With V3-62 |
 | V3-32 | Real trade between the owner's own cities | City | in-progress | #70, #72, #89, #91. Seller is not paid, the same power sells twice, and an edge road buys unlimited power |
 | V3-72 | Computer neighbours switch | City | todo |  |
 | V3-73 | Coal and oil running out switch, and cheats | City | todo |  |
 | V3-77 | Small streets switch | City | todo |  |
 | V3-76 | Upgradeable farms, mines and wells | City | todo | Models by Graphics |
-| V3-80 | Roads never cut a bridge or highway by accident | Roads | in-progress | Next in line. Also interchange ends and roundabouts on crossroads |
-| V3-81 | Drivers share out between routes | Roads | todo |  |
+| V3-80 | Roads never cut a bridge or highway by accident | Roads | in-progress | #119. Placing a road in a big city became about twice as slow, to be fixed |
+| V3-81 | Drivers share out between routes | Roads | in-review | #123 |
 | V3-82 | Morning and evening traffic | Roads | todo |  |
 | V3-83 | Bus lanes | Roads | todo |  |
 | V3-84 | Lane control | Roads | todo |  |
