@@ -260,6 +260,7 @@ func _commit_drag() -> void:
 func _add_transit_stop(tile: Vector2i) -> void:
 	if tile.x < 0:
 		return
+	tile = sim_world.transit.shared_station(sim_world, tool_state.transit_mode, tile)
 	var stops: Array[Vector2i] = tool_state.transit_stops
 	if not stops.is_empty() and stops[stops.size() - 1] == tile:
 		_finish_transit_line()
@@ -512,6 +513,8 @@ func _transit_preview_tiles() -> Array[Vector2i]:
 	var stops: Array[Vector2i] = tool_state.transit_stops
 	var shown: Array = stops.duplicate()
 	var hover: Vector2i = tool_state.hovered_tile
+	if hover.x >= 0:
+		hover = sim_world.transit.shared_station(sim_world, tool_state.transit_mode, hover)
 	if hover.x >= 0 and not stops.has(hover):
 		shown.append(hover)
 	if shown.size() >= 2:
@@ -535,6 +538,8 @@ func _describe_transit() -> String:
 		return "Click a place for the first %s stop" % name_text.to_lower()
 	var shown: Array = stops.duplicate()
 	var hover: Vector2i = tool_state.hovered_tile
+	if hover.x >= 0:
+		hover = sim_world.transit.shared_station(sim_world, tool_state.transit_mode, hover)
 	var hover_problem: String = ""
 	if hover.x >= 0 and not stops.has(hover):
 		hover_problem = sim_world.transit._stop_problem(sim_world, tool_state.transit_mode, hover)
