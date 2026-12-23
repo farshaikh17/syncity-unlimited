@@ -53,6 +53,21 @@ func tile_state(t: Vector2i) -> Array:
 	return [one_way.get(t), levels.get(t), roundabout.get(t), junction.get(t), span.get(t), no_trucks.get(t)]
 
 
+## Adds every tile where this and an older copy differ to `into`. Maps that are the same cost almost nothing.
+func add_changes(old: RoadExtras, into: Dictionary) -> void:
+	var now: Array[Dictionary] = [one_way, levels, roundabout, junction, span, no_trucks]
+	var before: Array[Dictionary] = [old.one_way, old.levels, old.roundabout, old.junction, old.span, old.no_trucks]
+	for i: int in range(now.size()):
+		if now[i] == before[i]:
+			continue
+		for t_v: Variant in now[i]:
+			if now[i][t_v] != before[i].get(t_v):
+				into[t_v] = true
+		for t_v: Variant in before[i]:
+			if not now[i].has(t_v):
+				into[t_v] = true
+
+
 func set_tile_state(t: Vector2i, state: Array) -> void:
 	var maps: Array[Dictionary] = [one_way, levels, roundabout, junction, span, no_trucks]
 	for i: int in range(maps.size()):
