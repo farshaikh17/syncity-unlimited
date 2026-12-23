@@ -53,6 +53,8 @@ var resources: ResourceSystem
 var border_stubs: Dictionary = {}
 ## True when the land was cut from the region's one landscape (cities made before that keep their own land).
 var land_from_region: bool = false
+## The cells of the region this city covers, once it has bought land; empty before that.
+var land_rect: Rect2i = Rect2i()
 ## kind -> price factor from the neighbouring plots: partners without the resource pay more.
 var region_demand: Dictionary = {}
 ## Zones painted before any road reached them (see ZoneStreets.wait_for_road).
@@ -273,7 +275,7 @@ func stat(world: SimWorld, name: String) -> float:
 func to_dict() -> Dictionary:
 	return {
 		"founded": founded, "terrain_edits": terrain_edits, "districts": districts.to_dict(), "weather": weather.to_dict(),
-		"disasters": disasters.to_dict(), "resources": resources.to_dict(), "land_from_region": land_from_region, "border_stubs": border_stubs.duplicate(), "region_demand": region_demand.duplicate(), "forest": forest.to_bytes(), "forest_count": forest_count,
+		"disasters": disasters.to_dict(), "resources": resources.to_dict(), "land_from_region": land_from_region, "land_rect": land_rect, "border_stubs": border_stubs.duplicate(), "region_demand": region_demand.duplicate(), "forest": forest.to_bytes(), "forest_count": forest_count,
 		"scenario": {"id": scenario.active_id, "status": scenario.status, "start": scenario.start_month, "progress": scenario.progress.duplicate()},
 		"scenario_def": scenario_def.duplicate(true), "achievements": achievements.unlocked.duplicate(),
 		"region_seed": region_seed, "plot_id": plot_id, "region_bonus": region_bonus, "neighbour_supply": neighbour_supply.duplicate(true), "region_exports": region_exports.duplicate(), "empty_sides": empty_sides.duplicate(), "market_capacity": market_capacity.duplicate(), "air_drift": air_drift, "regional_airport": regional_airport, "visitor_pool": visitor_pool, "goods_demand": goods_demand, "neighbour_openings": neighbour_openings, "neighbour_seekers": neighbour_seekers,
@@ -294,6 +296,7 @@ func from_dict(d: Dictionary) -> void:
 	disasters.from_dict(d.get("disasters", {}) as Dictionary)
 	resources.from_dict(d.get("resources", {}) as Dictionary)
 	land_from_region = bool(d.get("land_from_region", false))
+	land_rect = d.get("land_rect", Rect2i()) as Rect2i
 	border_stubs = (d.get("border_stubs", {}) as Dictionary).duplicate()
 	region_demand = (d.get("region_demand", {}) as Dictionary).duplicate()
 	var fb: Variant = d.get("forest")

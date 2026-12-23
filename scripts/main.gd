@@ -216,6 +216,7 @@ func _connect_ui() -> void:
 		settings.city_view = on
 		settings.save_to_file())
 	top_bar.budget_toggled.connect(func() -> void: budget_panel.toggle_visible())
+	budget_panel.land_requested.connect(func(side: String) -> void: world_host.buy_land(side))
 	top_bar.graphs_toggled.connect(func() -> void: graph_panel.toggle_visible())
 	top_bar.demand_toggled.connect(func() -> void: demand_panel.toggle_visible())
 	top_bar.menu_requested.connect(func() -> void: main_menu.toggle_visible())

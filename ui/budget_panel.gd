@@ -11,12 +11,16 @@ const CATEGORIES: Array[Dictionary] = [
 ## How wide a page is, without its scroll bar.
 const PAGE_WIDTH: float = 690.0
 const WEALTH: Array[String] = ["Low wealth", "Middle wealth", "High wealth"]
-const TABS: Array[String] = ["Money", "Departments", "Loans", "Rules", "Neighbours", "Specialities", "Sights"]
+const TABS: Array[String] = ["Money", "Departments", "Loans", "Rules", "Neighbours", "Specialities", "Sights", "Land"]
 const DEPARTMENT_LABELS: Dictionary = {
 	"roads": "Roads", "power": "Power", "water": "Water", "police": "Police", "fire": "Fire brigade",
 	"health": "Health", "education": "Schools", "park": "Parks", "garbage": "Rubbish collection", "transit": "Public transport",
 }
 
+## The player wants the strip of land on this side of the map.
+signal land_requested(side: String)
+
+var _land_box: VBoxContainer
 var _sim_world: SimWorld
 var _panel: PanelContainer
 var _amounts: Dictionary = {} # row name -> Label
@@ -98,6 +102,7 @@ func refresh() -> void:
 	_refresh_loans()
 	_refresh_rules()
 	_refresh_deals()
+	_refresh_land()
 	_specialities.refresh(_sim_world)
 	_sights.refresh(_sim_world)
 
@@ -360,7 +365,29 @@ func _build_ui() -> void:
 	_sights = SightsPage.new()
 	_sights.add_theme_constant_override("separation", 4)
 	_pages[6].add_child(_sights)
+	_land_box = VBoxContainer.new()
+	_land_box.add_theme_constant_override("separation", 6)
+	_pages[7].add_child(_land_box)
 	_select_tab(0)
+
+
+## One button for each side of the map that can still grow, with the price or the reason.
+func _refresh_land() -> void:
+	for c: Node in _land_box.get_children():
+		_land_box.remove_child(c)
+		c.queue_free()
+	var w: SimWorld = _sim_world
+	var km: float = w.terrain.tile_size / 1000.0
+	_land_box.add_child(_wrapped("Your map is %.0f x %.0f km. You can buy a strip 1 km deep along one side, up to 4 km. Roads, power lines and pipes that reach that edge carry on to the new one. Buying can't be undone." % [w.width * km, w.height * km], UiTheme.MUTED))
+	var region: RegionMap = RegionMap.load_or_create(w.wide.region_seed) if w.wide.land_from_region else null
+	for side: String in MapGrowth.SIDES:
+		var why: String = MapGrowth.why_not(w, side, region)
+		var chosen: String = side
+		var btn: Button = UiTheme.button("Buy land to the %s for %s" % [side, UiTheme.money(MapGrowth.price(w, side))], func() -> void: land_requested.emit(chosen))
+		btn.disabled = why != ""
+		_land_box.add_child(btn)
+		if why != "":
+			_land_box.add_child(_wrapped(why, UiTheme.MUTED))
 
 
 ## The answer first: what last month brought. Under it what came in and what went out, with taxes beside it.

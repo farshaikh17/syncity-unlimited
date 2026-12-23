@@ -107,6 +107,8 @@ func _plot_rect(p: Dictionary) -> Rect2:
 func _map_bounds() -> Rect2:
 	var a: Rect2 = Rect2(Vector2.ZERO, Vector2.ZERO)
 	for p: Dictionary in _region.plots:
+		if not (p["rect"] as Rect2i).has_area():
+			continue
 		a = _plot_rect(p).grow(3.0) if a.size == Vector2.ZERO else a.merge(_plot_rect(p).grow(3.0))
 	return a
 
@@ -128,7 +130,7 @@ func _on_gui_input(event: InputEvent) -> void:
 
 func _plot_at(pos: Vector2) -> int:
 	for p: Dictionary in _region.plots:
-		if _plot_rect(p).has_point(pos):
+		if (p["rect"] as Rect2i).has_area() and _plot_rect(p).has_point(pos):
 			return int(p["id"])
 	return -1
 
@@ -192,6 +194,9 @@ func _draw_map() -> void:
 	if _landscape != null:
 		_canvas.draw_texture_rect(_landscape, bounds, false)
 	for p: Dictionary in _region.plots:
+		# A plot whose land was all bought by a city next door is gone.
+		if not (p["rect"] as Rect2i).has_area():
+			continue
 		var r: Rect2 = _plot_rect(p)
 		var status: String = str(p["status"])
 		var col: Color = Color(0.0, 0.0, 0.0, 0.0)

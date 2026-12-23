@@ -127,6 +127,61 @@ func plot_at_cell(cell: Vector2i) -> int:
 	return -1
 
 
+## The strip of one-cell width along a side of a plot.
+func _strip(plot_id: int, side: String) -> Rect2i:
+	var r: Rect2i = plots[plot_id]["rect"] as Rect2i
+	match side:
+		"north":
+			return Rect2i(r.position.x, r.position.y - 1, r.size.x, 1)
+		"south":
+			return Rect2i(r.position.x, r.end.y, r.size.x, 1)
+		"west":
+			return Rect2i(r.position.x - 1, r.position.y, 1, r.size.y)
+	return Rect2i(r.end.x, r.position.y, 1, r.size.y)
+
+
+## Why the land beside a plot is not for sale, or "". Only empty land is: a town or another city of yours keeps its own.
+func why_not_grow(plot_id: int, side: String) -> String:
+	if plot_id < 0 or plot_id >= plots.size():
+		return ""
+	var strip: Rect2i = _strip(plot_id, side)
+	if not Rect2i(0, 0, COLS, ROWS).encloses(strip):
+		return "This is the edge of the region"
+	for y: int in range(strip.position.y, strip.end.y):
+		for x: int in range(strip.position.x, strip.end.x):
+			var owner: int = plot_at_cell(Vector2i(x, y))
+			if owner >= 0 and str(plots[owner]["status"]) != "free":
+				return "%s lives on that land" % str(plots[owner]["name"]) if str(plots[owner]["status"]) == "town" else "That land belongs to your city %s" % str(plots[owner]["name"])
+	return ""
+
+
+## Gives a plot the strip beside it. Empty plots that lose land keep the largest piece left of them. Returns the new rect, in cells.
+func grow_plot(plot_id: int, side: String) -> Rect2i:
+	var strip: Rect2i = _strip(plot_id, side)
+	for p: Dictionary in plots:
+		var r: Rect2i = p["rect"] as Rect2i
+		if int(p["id"]) == plot_id or not r.intersects(strip):
+			continue
+		var best: Rect2i = Rect2i(r.position, Vector2i.ZERO)
+		for piece: Rect2i in [Rect2i(r.position.x, r.position.y, strip.position.x - r.position.x, r.size.y), Rect2i(strip.end.x, r.position.y, r.end.x - strip.end.x, r.size.y),
+				Rect2i(r.position.x, r.position.y, r.size.x, strip.position.y - r.position.y), Rect2i(r.position.x, strip.end.y, r.size.x, r.end.y - strip.end.y)]:
+			if piece.size.x > 0 and piece.size.y > 0 and piece.get_area() > best.get_area():
+				best = piece
+		_set_rect(p, best)
+		if best.get_area() == 0:
+			p.erase("town_pop")
+	var mine: Dictionary = plots[plot_id]
+	if not mine.has("first_rect"):
+		mine["first_rect"] = mine["rect"]
+	_set_rect(mine, (mine["rect"] as Rect2i).merge(strip))
+	return mine["rect"] as Rect2i
+
+
+func _set_rect(p: Dictionary, rect: Rect2i) -> void:
+	p["rect"] = rect
+	_set_dims(p)
+
+
 ## Plots that share an edge with this one, with the side they are on as seen from it.
 func neighbours_of(plot_id: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -551,6 +606,13 @@ static func stats_of(world: SimWorld) -> Dictionary:
 
 ## Writes a city into the region: its crossings, its numbers, its skyline.
 func record_world(world: SimWorld, save_path: String) -> void:
+	# The plot is as big as the city that was saved, also when an older save is loaded again.
+	var id: int = world.wide.plot_id
+	if id >= 0 and id < plots.size() and world.wide.land_from_region:
+		var rect: Rect2i = world.wide.land_rect
+		if rect.get_area() == 0:
+			rect = plots[id].get("first_rect", plots[id]["rect"]) as Rect2i
+		_set_rect(plots[id], rect)
 	set_ports(world.wide.plot_id, collect_ports(world, world.wide.plot_id))
 	record_city(world.wide.plot_id, world.city_name, world.demand_model.pop_total, RegionMap.skyline_from_world(world), save_path, RegionMap.stats_of(world))
 	update_imports(world)
