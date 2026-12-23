@@ -131,8 +131,8 @@ func _ready() -> void:
 		_rescue_due = kind == "worried" and _is_players_city)
 	resign_panel.leave_requested.connect(_leave_city)
 	resign_panel.go_back_requested.connect(func() -> void:
-		var path: String = SaveFiles.rescue_path(sim_world.city_name)
-		main_menu.show_start(false)
+		var path: String = SaveFiles.find_rescue_path(sim_world.city_name)
+		main_menu.show_start(true)
 		_load_city(path))
 	advisor_panel = AdvisorPanel.new()
 	advisor_panel.name = "AdvisorPanel"
