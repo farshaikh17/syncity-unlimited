@@ -31,6 +31,7 @@ Briefs 06, 07 and 12 (V3-409, V3-168, V3-152) are GPT's again. Antigravity follo
 | 21 to 31 (the owner's ideas) | V3-700 to V3-711 | Antigravity, after its earlier queue |
 | [32 Download the free art](32-antigravity-free-art.md) | V3-720 | Antigravity, first |
 | [33 First street with free art](33-gpt-first-street.md) | V3-721 | GPT, first |
+| [34 Goose's tasks](34-goose-tasks.md) | V3-607, V3-730 to V3-733 | Goose, one at a time |
 
 ## Facts that hold for every task
 - **Free art (2026-12-24):** where a brief says "from scratch", use CC0 art first where it looks better (briefs 32 and 33).
