@@ -3,6 +3,8 @@ extends CanvasLayer
 ## Details of the building that was clicked: who uses it, how good the place is, what is wrong and what to do about it.
 
 signal route_changed(tiles: Array)
+signal tool_wanted(label: String)
+signal lanes_wanted(node: Vector2i)
 
 var _sim_world: SimWorld
 var _panel: PanelContainer
@@ -14,6 +16,9 @@ var _likes_box: VBoxContainer
 var _dislikes_box: VBoxContainer
 var _problem_label: Label
 var _extensions: ExtensionList
+var _road_actions: RoadActions
+var _details: Button
+var _details_tile: Vector2i = Vector2i(-1, -1)
 var _selected_tile: Vector2i = Vector2i(-1, -1)
 var _controller: ToolController
 
@@ -41,6 +46,9 @@ func inspect_tile(tile: Vector2i) -> void:
 		_hide()
 		return
 	_show(tile, str(q["title"]))
+	if int(q["kind"]) == Query.Kind.ROAD:
+		_show_road(tile, q)
+		return
 	_picture.visible = int(q["kind"]) == Query.Kind.BUILDING
 	if _picture.visible:
 		_picture.show_id("zone_%d" % int(_sim_world.zone_layer.get_value(tile.x, tile.y)), bool(q["abandoned"]))
@@ -80,6 +88,21 @@ func _fill_factors(box: VBoxContainer, heading: String, factors: Array, color: C
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(264, 0)
 		box.add_child(l)
+
+
+## A road offers its changes first; the numbers wait behind "Road details".
+func _show_road(tile: Vector2i, q: Dictionary) -> void:
+	_picture.visible = false
+	_fill_rows(q["rows"] as Array)
+	_fill_factors(_likes_box, "", [], UiTheme.GOOD)
+	_fill_factors(_dislikes_box, "", [], UiTheme.BAD)
+	_problem_label.text = str(q["verdict"])
+	_problem_label.visible = true
+	_problem_label.add_theme_color_override("font_color", UiTheme.GOOD if bool(q["verdict_ok"]) else UiTheme.WARN)
+	_rows.visible = _details_tile == tile
+	_details.visible = not _rows.visible
+	_road_actions.show_for(_sim_world, tile)
+	route_changed.emit(q["route"] as Array)
 
 
 ## Plants and services have running costs instead of residents.
@@ -152,6 +175,9 @@ func _show(tile: Vector2i, title: String) -> void:
 	_shrink_later()
 	_body_label.visible = false
 	_extensions.visible = false
+	_road_actions.visible = false
+	_details.visible = false
+	_rows.visible = true
 	_title_label.text = title
 
 
@@ -221,6 +247,28 @@ func _build_ui() -> void:
 	_rows.add_theme_constant_override("h_separation", 12)
 	_rows.add_theme_constant_override("v_separation", 2)
 	vbox.add_child(_rows)
+	_road_actions = RoadActions.new()
+	_road_actions.visible = false
+	_road_actions.changed.connect(inspect_tile)
+	_road_actions.tool_wanted.connect(func(label: String) -> void:
+		_hide()
+		tool_wanted.emit(label)
+	)
+	_road_actions.lanes_wanted.connect(func(node: Vector2i) -> void:
+		_hide()
+		lanes_wanted.emit(node)
+	)
+	vbox.add_child(_road_actions)
+	vbox.move_child(_road_actions, _rows.get_index())
+	_details = UiTheme.button("Road details", func() -> void:
+		_details_tile = _selected_tile
+		_rows.visible = true
+		_details.visible = false
+		_shrink_later()
+	)
+	_details.visible = false
+	vbox.add_child(_details)
+	vbox.move_child(_details, _rows.get_index())
 	_likes_box = VBoxContainer.new()
 	vbox.add_child(_likes_box)
 	_dislikes_box = VBoxContainer.new()
