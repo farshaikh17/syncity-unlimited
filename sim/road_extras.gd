@@ -12,6 +12,7 @@ var no_trucks: Dictionary = {} # Vector2i tile -> true on a road where trucks ar
 var bus_lane: Dictionary = {} # Vector2i tile -> true on a road with a lane kept for buses
 var lanes: Dictionary = {} # Vector2i junction -> [lanes of arm 0..3, bits of the arms it had]; see LaneControl
 var lane_fit: Dictionary = {} # Vector2i junction -> how much more it passes with those lanes. Worked out, so undo leaves it alone
+var turned_away: Dictionary = {} # Vector2i junction -> cars a day that made a turn the player has forbidden, counted when it was forbidden
 var centers: Array = [] # [{"c": Vector2i, "r": int}] of built roundabouts, for drawing the island
 
 
@@ -24,6 +25,7 @@ func erase_tile(t: Vector2i) -> void:
 	bus_lane.erase(t)
 	lanes.erase(t)
 	lane_fit.erase(t)
+	turned_away.erase(t)
 
 
 func is_empty() -> bool:
@@ -81,6 +83,9 @@ func set_tile_state(t: Vector2i, state: Array) -> void:
 			maps[i].erase(t)
 		else:
 			maps[i][t] = state[i]
+	if not lanes.has(t):
+		lane_fit.erase(t)
+		turned_away.erase(t)
 
 
 func copy() -> RoadExtras:
@@ -94,5 +99,6 @@ func copy() -> RoadExtras:
 	out.bus_lane = bus_lane.duplicate()
 	out.lanes = lanes.duplicate()
 	out.lane_fit = lane_fit.duplicate()
+	out.turned_away = turned_away.duplicate()
 	out.centers = centers.duplicate(true)
 	return out

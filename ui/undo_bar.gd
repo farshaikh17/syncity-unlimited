@@ -48,7 +48,7 @@ func _refresh() -> void:
 	var h: UndoHistory = _world.undo_history
 	_undo_btn.disabled = not h.can_undo()
 	_redo_btn.disabled = not h.can_redo()
-	_undo_btn.tooltip_text = "Take back the last road, zone or building and get its money back (Ctrl+Z). %d step%s kept" % [h.undo_count(), "" if h.undo_count() == 1 else "s"]
+	_undo_btn.tooltip_text = "Take back the last road, zone, building or lane change and get its money back (Ctrl+Z). %d step%s kept" % [h.undo_count(), "" if h.undo_count() == 1 else "s"]
 	_redo_btn.tooltip_text = "Build it again (Ctrl+Y)"
 
 
