@@ -30,6 +30,12 @@ const MAX_SECTIONS: Array[int] = [2, 2, 2, 1, 1]
 
 static func build(st: SurfaceTool, def_id: String, w: float, d: float, variant: int = 0) -> bool:
 	match def_id:
+		"sky_tether":
+			_sky_tether(st, w, d, variant)
+		"mind_campus":
+			_mind_campus(st, w, d, variant)
+		"glass_gardens":
+			_glass_gardens(st, w, d, variant)
 		"skyspire":
 			_skyspire(st, w, d, variant)
 		"fusion_plant":
@@ -179,3 +185,72 @@ static func _holo_plaza(st: SurfaceTool, w: float, d: float) -> void:
 		for sz: float in [-1.0, 1.0]:
 			OPS.add_box(st, Vector3(sx * w * 0.38, 0.45, sz * d * 0.38), Vector3(2.0, 0.7, 2.0), Color(0.62, 0.66, 0.68), STONE, 1.0, 0.2)
 			OPS.add_mini_tree(st, Vector3(sx * w * 0.38, 0.8, sz * d * 0.38), 3.6, GREEN, 0.3)
+
+
+## The three mega projects (stand-ins until V3-123). "stage" is how many stages are finished.
+static func _building_site(st: SurfaceTool, w: float, d: float) -> void:
+	var yellow: Color = Color(0.92, 0.72, 0.16)
+	for i: int in range(6):
+		var t: float = (float(i) / 5.0 - 0.5) * 0.96
+		for z: float in [-0.48, 0.48]:
+			OPS.add_box(st, Vector3(t * w, 1.2, z * d), Vector3(0.4, 2.2, 0.4), yellow, OPS.MAT_TRIM, 1.0, 0.2)
+			OPS.add_box(st, Vector3(z * w, 1.2, t * d), Vector3(0.4, 2.2, 0.4), yellow, OPS.MAT_TRIM, 1.0, 0.2)
+	for sx: float in [-1.0, 1.0]:
+		OPS.add_box(st, Vector3(sx * w * 0.40, 13.0, -d * 0.40), Vector3(1.0, 26.0, 1.0), yellow, OPS.MAT_TRIM, 1.0, 0.2)
+		OPS.add_box(st, Vector3(sx * w * 0.30, 26.0, -d * 0.40), Vector3(w * 0.26, 0.7, 0.7), yellow, OPS.MAT_TRIM, 1.0, 0.2)
+		OPS.add_box(st, Vector3(sx * w * 0.20, 20.0, -d * 0.40), Vector3(0.2, 12.0, 0.2), Color(0.3, 0.3, 0.3), OPS.MAT_TRIM, 1.0, 0.2)
+		OPS.add_box(st, Vector3(sx * w * 0.36, 1.2, d * 0.40), Vector3(w * 0.14, 2.2, d * 0.08), Color(0.62, 0.40, 0.28), OPS.MAT_BRICK, 1.0, 0.2)
+
+
+static func _sky_tether(st: SurfaceTool, w: float, d: float, stage: int) -> void:
+	LB._slab(st, w, d, Color(0.55, 0.57, 0.60), OPS.MAT_STONE)
+	if stage < 4:
+		_building_site(st, w, d)
+	OPS.add_box(st, Vector3(0.0, 1.5, 0.0), Vector3(w * 0.6, 3.0, d * 0.6), Color(0.66, 0.68, 0.72), OPS.MAT_STONE, 1.0, 0.2)
+	if stage >= 1:
+		for sx: float in [-1.0, 1.0]:
+			for sz: float in [-1.0, 1.0]:
+				OPS.add_box(st, Vector3(sx * w * 0.2, 14.0, sz * d * 0.2), Vector3(3.0, 24.0, 3.0), Color(0.80, 0.82, 0.86), OPS.MAT_TRIM, 1.0, 0.2)
+		OPS.add_box(st, Vector3(0.0, 27.0, 0.0), Vector3(w * 0.46, 2.0, d * 0.46), Color(0.80, 0.82, 0.86), OPS.MAT_TRIM, 1.0, 0.2)
+	if stage >= 2:
+		OPS.add_box(st, Vector3(0.0, 268.0, 0.0), Vector3(1.6, 480.0, 1.6), Color(0.25, 0.27, 0.32), OPS.MAT_TRIM, 1.0, 0.2)
+	if stage >= 3:
+		for h: float in [70.0, 190.0]:
+			OPS.add_box(st, Vector3(0.0, h, 0.0), Vector3(7.0, 9.0, 7.0), Color(0.88, 0.62, 0.24), OPS.MAT_SIGN, 1.0, 0.5)
+	if stage >= 4:
+		OPS.add_box(st, Vector3(0.0, 508.0, 0.0), Vector3(30.0, 7.0, 30.0), Color(0.86, 0.88, 0.92), OPS.MAT_SIGN, 1.0, 0.4)
+
+
+static func _mind_campus(st: SurfaceTool, w: float, d: float, stage: int) -> void:
+	LB._slab(st, w, d, Color(0.48, 0.62, 0.40), OPS.MAT_LAWN)
+	if stage < 3:
+		_building_site(st, w, d)
+	var brick: Color = Color(0.70, 0.46, 0.34)
+	if stage >= 1:
+		OPS.add_box(st, Vector3(0.0, 5.0, -d * 0.30), Vector3(w * 0.80, 10.0, d * 0.22), brick, OPS.MAT_BRICK, 0.6, 0.5, OPS.MAT_ROOF)
+	if stage >= 2:
+		for sx: float in [-1.0, 1.0]:
+			OPS.add_box(st, Vector3(sx * w * 0.30, 4.0, d * 0.14), Vector3(w * 0.22, 8.0, d * 0.50), Color(0.78, 0.82, 0.86), OPS.MAT_GLASS, 0.5, 0.3, OPS.MAT_ROOF)
+	if stage >= 3:
+		OPS.add_box(st, Vector3(0.0, 28.0, -d * 0.06), Vector3(w * 0.14, 56.0, d * 0.14), Color(0.86, 0.80, 0.66), OPS.MAT_STONE, 0.6, 0.4)
+		OPS.add_box(st, Vector3(0.0, 59.0, -d * 0.06), Vector3(w * 0.18, 6.0, d * 0.18), Color(0.90, 0.72, 0.28), OPS.MAT_SIGN, 1.0, 0.4)
+
+
+static func _glass_gardens(st: SurfaceTool, w: float, d: float, stage: int) -> void:
+	LB._slab(st, w, d, Color(0.62, 0.64, 0.60), OPS.MAT_STONE)
+	if stage < 3:
+		_building_site(st, w, d)
+	OPS.add_box(st, Vector3(0.0, 0.8, 0.0), Vector3(w * 0.80, 0.8, d * 0.80), Color(0.34, 0.55, 0.30) if stage >= 3 else Color(0.36, 0.52, 0.66), OPS.MAT_LAWN, 1.0, 0.2)
+	if stage >= 1:
+		for i: int in range(5):
+			OPS.add_box(st, Vector3((float(i) - 2.0) * w * 0.18, 8.0, -d * 0.38), Vector3(0.8, 16.0, 0.8), Color(0.90, 0.92, 0.94), OPS.MAT_TRIM, 1.0, 0.2)
+			OPS.add_box(st, Vector3((float(i) - 2.0) * w * 0.18, 8.0, d * 0.38), Vector3(0.8, 16.0, 0.8), Color(0.90, 0.92, 0.94), OPS.MAT_TRIM, 1.0, 0.2)
+	if stage >= 2:
+		var glass: Color = Color(0.56, 0.78, 0.82)
+		for step: int in range(3):
+			var k: float = 1.0 - float(step) * 0.28
+			OPS.add_box(st, Vector3(0.0, 17.0 + float(step) * 4.5, 0.0), Vector3(w * 0.80 * k, 4.5, d * 0.80 * k), glass, OPS.MAT_GLASS, 0.4, 0.2)
+	if stage >= 3:
+		for sx: float in [-1.0, 1.0]:
+			for sz: float in [-1.0, 1.0]:
+				LB._tree(st, Vector3(sx * w * 0.26, 1.2, sz * d * 0.26), 9.0)

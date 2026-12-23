@@ -11,7 +11,7 @@ const CATEGORIES: Array[Dictionary] = [
 ## How wide a page is, without its scroll bar.
 const PAGE_WIDTH: float = 690.0
 const WEALTH: Array[String] = ["Low wealth", "Middle wealth", "High wealth"]
-const TABS: Array[String] = ["Money", "Departments", "Loans", "Rules", "Neighbours", "Specialities", "Sights", "Land", "Homes"]
+const TABS: Array[String] = ["Money", "Departments", "Loans", "Rules", "Neighbours", "Specialities", "Sights", "Land", "Homes", "Projects"]
 const DEPARTMENT_LABELS: Dictionary = {
 	"roads": "Roads", "power": "Power", "water": "Water", "police": "Police", "fire": "Fire brigade",
 	"health": "Health", "education": "Schools", "park": "Parks", "garbage": "Rubbish collection", "transit": "Public transport",
@@ -23,6 +23,7 @@ signal land_requested(side: String)
 signal place_requested(tile: Vector2i)
 
 var _homes_box: VBoxContainer
+var _projects_box: VBoxContainer
 
 var _land_box: VBoxContainer
 var _sim_world: SimWorld
@@ -87,6 +88,7 @@ func refresh() -> void:
 	_set_amount("City rules", -b.last_policy_cost)
 	_set_amount("Loan repayments", -b.last_loan_cost)
 	_set_amount("Deals with neighbours", b.last_deal_net)
+	_set_amount("Mega projects", b.last_project_income)
 	_set_amount("Mines, factories and fuel", b.last_resource_net)
 	_set_amount("Buses, trams and trains", b.last_transit_income)
 	_set_amount("Specialities", b.last_special_income)
@@ -108,6 +110,7 @@ func refresh() -> void:
 	_refresh_deals()
 	_refresh_land()
 	_refresh_homes()
+	_refresh_projects()
 	_specialities.refresh(_sim_world)
 	_sights.refresh(_sim_world)
 
@@ -376,6 +379,9 @@ func _build_ui() -> void:
 	_homes_box = VBoxContainer.new()
 	_homes_box.add_theme_constant_override("separation", 6)
 	_pages[8].add_child(_homes_box)
+	_projects_box = VBoxContainer.new()
+	_projects_box.add_theme_constant_override("separation", 6)
+	_pages[9].add_child(_projects_box)
 	_select_tab(0)
 
 
@@ -443,6 +449,41 @@ func _do(what: String, places: int = 0) -> void:
 	_refresh_homes()
 
 
+## The mega projects: what each does, how far it is, and the button that pays for the next stage.
+func _refresh_projects() -> void:
+	for c: Node in _projects_box.get_children():
+		_projects_box.remove_child(c)
+		c.queue_free()
+	var w: SimWorld = _sim_world
+	for id: String in MegaProjects.ids(w):
+		var def: Dictionary = w.services.get_def(id)
+		var list: Array = MegaProjects.stages(w, id)
+		_projects_box.add_child(UiTheme.label(str(def["name"]), 20))
+		_projects_box.add_child(_wrapped(str(def["text"]), UiTheme.MUTED))
+		var site: Dictionary = MegaProjects.site(w, id)
+		if site.is_empty():
+			var why: String = MegaProjects.site_problem(w, id)
+			var total: int = 0
+			for stage: Dictionary in list:
+				total += int(stage["cost"])
+			_projects_box.add_child(_wrapped(why if why != "" else "Place its site from the %s menu (%s), then pay for %d stages, %s in all." % ["Future" if CityOptions.FUTURE_KEYS.has(id) else "Rewards", UiTheme.money(int(def["cost"])), list.size(), UiTheme.money(total)]))
+		elif not site.has("unfinished"):
+			_projects_box.add_child(_wrapped("Finished.", UiTheme.GOOD))
+		else:
+			var done: int = int(site["stage"])
+			var stage: Dictionary = list[done] as Dictionary
+			if int(site["months_left"]) > 0:
+				_projects_box.add_child(_wrapped("Stage %d of %d, %s: %d months to go." % [done + 1, list.size(), str(stage["name"]).to_lower(), int(site["months_left"])]))
+			else:
+				var chosen: String = id
+				var btn: Button = UiTheme.button("Start stage %d of %d, %s: %s, %d months" % [done + 1, list.size(), str(stage["name"]).to_lower(), UiTheme.money(MegaProjects.price(w, id)), int(stage["months"])], func() -> void:
+					_sim_world.command_bus.start_stage(chosen)
+					_refresh_projects())
+				btn.disabled = w.funds < MegaProjects.price(w, id)
+				_projects_box.add_child(btn)
+		_projects_box.add_child(_gap(8))
+
+
 ## One button for each side of the map that can still grow, with the price or the reason.
 func _refresh_land() -> void:
 	for c: Node in _land_box.get_children():
@@ -475,7 +516,7 @@ func _build_money(page: VBoxContainer) -> void:
 	_result_note = UiTheme.label("", 13, UiTheme.MUTED)
 	left.add_child(_result_note)
 	left.add_child(_gap(4))
-	for row_name: String in ["Taxes", "Mines, factories and fuel", "Buses, trams and trains", "Specialities", "Deals with neighbours", "Running costs of departments", "City staff", "City rules", "Loan repayments"]:
+	for row_name: String in ["Taxes", "Mines, factories and fuel", "Buses, trams and trains", "Specialities", "Mega projects", "Deals with neighbours", "Running costs of departments", "City staff", "City rules", "Loan repayments"]:
 		var row: HBoxContainer = HBoxContainer.new()
 		var lbl: Label = UiTheme.label(row_name, 14)
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL

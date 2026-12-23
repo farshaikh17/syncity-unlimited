@@ -37,6 +37,9 @@ var air_drift: float = 0.0
 ## Jobs open next door for people from here, and people next door who look for work (-1: no limit, not part of a region).
 ## The airport the whole region paid for is open: every city of the region profits from it.
 var regional_airport: bool = false
+## Towns of the region the computer runs, and shared mega projects other cities have finished.
+var region_towns: int = 0
+var region_projects: Array = []
 ## People next door who could come as visitors, -1 when not part of a region.
 var visitor_pool: int = -1
 ## Goods next door's shops can take per month, -1 when not part of a region.
@@ -278,7 +281,7 @@ func to_dict() -> Dictionary:
 		"disasters": disasters.to_dict(), "resources": resources.to_dict(), "land_from_region": land_from_region, "land_rect": land_rect, "border_stubs": border_stubs.duplicate(), "region_demand": region_demand.duplicate(), "forest": forest.to_bytes(), "forest_count": forest_count,
 		"scenario": {"id": scenario.active_id, "status": scenario.status, "start": scenario.start_month, "progress": scenario.progress.duplicate()},
 		"scenario_def": scenario_def.duplicate(true), "achievements": achievements.unlocked.duplicate(),
-		"region_seed": region_seed, "plot_id": plot_id, "region_bonus": region_bonus, "neighbour_supply": neighbour_supply.duplicate(true), "region_exports": region_exports.duplicate(), "empty_sides": empty_sides.duplicate(), "market_capacity": market_capacity.duplicate(), "air_drift": air_drift, "regional_airport": regional_airport, "visitor_pool": visitor_pool, "goods_demand": goods_demand, "neighbour_openings": neighbour_openings, "neighbour_seekers": neighbour_seekers,
+		"region_seed": region_seed, "plot_id": plot_id, "region_bonus": region_bonus, "neighbour_supply": neighbour_supply.duplicate(true), "region_exports": region_exports.duplicate(), "empty_sides": empty_sides.duplicate(), "market_capacity": market_capacity.duplicate(), "air_drift": air_drift, "regional_airport": regional_airport, "region_towns": region_towns, "region_projects": region_projects.duplicate(), "visitor_pool": visitor_pool, "goods_demand": goods_demand, "neighbour_openings": neighbour_openings, "neighbour_seekers": neighbour_seekers,
 		"commute_out": commute_out, "commute_in": commute_in,
 		"city_theme": city_theme, "waiting_zones": waiting_zones.duplicate(true), "theme_mix": theme_mix.duplicate(), "mono_colour": mono_colour,
 	}
@@ -319,6 +322,8 @@ func from_dict(d: Dictionary) -> void:
 	market_capacity = (d.get("market_capacity", {}) as Dictionary).duplicate()
 	air_drift = float(d.get("air_drift", 0.0))
 	regional_airport = bool(d.get("regional_airport", false))
+	region_towns = int(d.get("region_towns", 0))
+	region_projects = (d.get("region_projects", []) as Array).duplicate()
 	visitor_pool = int(d.get("visitor_pool", -1))
 	goods_demand = int(d.get("goods_demand", -1))
 	neighbour_openings = int(d.get("neighbour_openings", -1))

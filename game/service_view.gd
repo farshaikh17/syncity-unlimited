@@ -37,6 +37,8 @@ func rebuild() -> void:
 		var variant: int = 0
 		if def_id == "park":
 			variant = posmod(origin.x * 7 + origin.y * 13 + origin.x / 3, LandmarkBuilder.PARK_VARIANTS)
+		elif s.has("stage"):
+			variant = int(s["stage"])
 		elif def_id == "skyspire":
 			variant = Extensions.stack_variant(s)
 		var key: String = "%s|%d" % [def_id, variant]
