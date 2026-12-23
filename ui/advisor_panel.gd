@@ -190,7 +190,7 @@ func _build_ui() -> void:
 	_title = UiTheme.label("", 16)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_title)
-	header.add_child(UiTheme.button("Close", _close))
+	header.add_child(UiTheme.close_button(_close))
 	var scroll: ScrollContainer = ScrollContainer.new()
 	_scroll = scroll
 	scroll.custom_minimum_size = Vector2(330, 120)

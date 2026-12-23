@@ -267,10 +267,9 @@ func _ensure_nodes() -> void:
 	bulb_box.size = Vector3(0.42, 0.16, 0.28)
 	_mmi_bulbs = _make_mmi("LampBulbs", bulb_box, _lamp_bulb_mat, 0.0, 750.0, false, false)
 
-	var tree_mat: ShaderMaterial = ShaderMaterial.new()
-	tree_mat.shader = load("res://game/shaders/foliage.gdshader") as Shader
-	_mmi_trees = _make_mmi("MedianTrees", _build_street_tree(), tree_mat, 0.0, TREE_FULL_M, false, false)
-	var simple: ArrayMesh = _build_simple_street_tree()
+	var tree_mat: ShaderMaterial = ShaderNoise.make_material("res://game/shaders/foliage.gdshader")
+	_mmi_trees = _make_mmi("MedianTrees", TreeModels.street_tree(), tree_mat, 0.0, TREE_FULL_M, false, false)
+	var simple: ArrayMesh = TreeModels.simple_street_tree()
 	_mmi_trees_far = _make_mmi("MedianTreesFar", simple, tree_mat, TREE_FULL_M, 480.0, false, false)
 	_mmi_tree_shadows = _make_mmi("MedianTreeShadows", simple, tree_mat, 0.0, 260.0, true, false)
 	_mmi_tree_shadows.shadow_only = true
@@ -314,49 +313,6 @@ func _build_lamp_mesh() -> ArrayMesh:
 	_box(st, Vector3(0.0, 0.2, 0.0), Vector3(0.28, 0.4, 0.28), steel.darkened(0.15))
 	st.generate_normals()
 	return st.commit()
-
-
-func _build_street_tree() -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_box(st, Vector3(0.0, 1.35, 0.0), Vector3(0.28, 2.7, 0.28), Color(0.28, 0.22, 0.15))
-	_blob(st, Vector3(0.0, 3.65, 0.0), Vector3(1.55, 1.25, 1.55), 8, Color(0.28, 0.37, 0.15))
-	_blob(st, Vector3(0.55, 3.25, 0.45), Vector3(1.05, 0.90, 1.05), 6, Color(0.32, 0.41, 0.17))
-	_blob(st, Vector3(-0.52, 3.18, -0.42), Vector3(0.98, 0.86, 0.96), 6, Color(0.24, 0.32, 0.13))
-	st.generate_normals()
-	return st.commit()
-
-
-## One crown on a thin trunk: the same height and width as the full tree.
-func _build_simple_street_tree() -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_box(st, Vector3(0.0, 1.35, 0.0), Vector3(0.28, 2.7, 0.28), Color(0.28, 0.22, 0.15))
-	_blob(st, Vector3(0.0, 3.5, 0.0), Vector3(1.65, 1.35, 1.65), 5, Color(0.28, 0.37, 0.15), 3)
-	st.generate_normals()
-	return st.commit()
-
-
-func _blob(st: SurfaceTool, center: Vector3, radii: Vector3, segs: int, col: Color, rings: int = 4) -> void:
-	for r_i: int in range(rings):
-		var p0: float = (float(r_i) / float(rings)) * PI - PI * 0.5
-		var p1: float = (float(r_i + 1) / float(rings)) * PI - PI * 0.5
-		for s_i: int in range(segs):
-			var t0: float = (float(s_i) / float(segs)) * TAU
-			var t1: float = (float(s_i + 1) / float(segs)) * TAU
-			var v00: Vector3 = center + Vector3(cos(p0) * cos(t0) * radii.x, sin(p0) * radii.y, cos(p0) * sin(t0) * radii.z)
-			var v10: Vector3 = center + Vector3(cos(p0) * cos(t1) * radii.x, sin(p0) * radii.y, cos(p0) * sin(t1) * radii.z)
-			var v01: Vector3 = center + Vector3(cos(p1) * cos(t0) * radii.x, sin(p1) * radii.y, cos(p1) * sin(t0) * radii.z)
-			var v11: Vector3 = center + Vector3(cos(p1) * cos(t1) * radii.x, sin(p1) * radii.y, cos(p1) * sin(t1) * radii.z)
-			# At the poles one of the two triangles would be a line, so it is left out.
-			if r_i > 0:
-				st.set_color(col); st.add_vertex(v00)
-				st.set_color(col); st.add_vertex(v10)
-				st.set_color(col); st.add_vertex(v11)
-			if r_i < rings - 1:
-				st.set_color(col); st.add_vertex(v00)
-				st.set_color(col); st.add_vertex(v11)
-				st.set_color(col); st.add_vertex(v01)
 
 
 func _build_traffic_light() -> ArrayMesh:

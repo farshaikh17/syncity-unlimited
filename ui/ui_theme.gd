@@ -203,6 +203,15 @@ static func dock_button(b: Button) -> void:
 	b.add_theme_stylebox_override("hover", over)
 
 
+## The cross in the corner of a window.
+static func close_button(action: Callable) -> Button:
+	var b: Button = icon_button("close", "Close", action, "Close (Esc)")
+	flat(b)
+	b.custom_minimum_size = Vector2(30, 30)
+	b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	return b
+
+
 static func outline(color: Color, radius: int) -> StyleBoxFlat:
 	var sb: StyleBoxFlat = box(Color.TRANSPARENT, radius, 8)
 	sb.draw_center = false

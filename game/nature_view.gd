@@ -17,10 +17,6 @@ const MID_CONE: Vector2 = Vector2(2.1, 6.8)
 const FAR_GROW: float = 1.3
 const FAR_GROUP: int = 2
 const FAR_SHAPE: Vector2 = Vector2(2.3, 5.6)
-const SPECIES_COLOR: Array[Color] = [
-	Color(0.28, 0.38, 0.15), Color(0.36, 0.42, 0.16), Color(0.41, 0.47, 0.22),
-	Color(0.18, 0.30, 0.15), Color(0.20, 0.31, 0.16), Color(0.34, 0.42, 0.23),
-]
 const SPECIES_MID: Array[Vector2] = [Vector2(2.7, 5.6), Vector2(2.5, 5.0), Vector2(1.9, 5.4), Vector2(2.1, 6.8), Vector2(1.1, 8.2), Vector2(3.0, 5.1)]
 const SPECIES_FAR: Array[Vector2] = [Vector2(2.3, 5.6), Vector2(2.2, 5.2), Vector2(1.7, 5.6), Vector2(1.7, 7.0), Vector2(1.0, 8.4), Vector2(2.5, 5.2)]
 
@@ -362,14 +358,14 @@ func _rebuild_cell(cell: Vector2i) -> void:
 		var xf: Transform3D = e["xform"] as Transform3D
 		if CONE_SPECIES.has(sp):
 			cone_x.append(_reshape(xf, SPECIES_MID[sp], MID_CONE))
-			cone_c.append(SPECIES_COLOR[sp])
+			cone_c.append(TreeModels.SPECIES_COLOR[sp])
 		else:
 			crown_x.append(_reshape(xf, SPECIES_MID[sp], MID_CROWN))
-			crown_c.append(SPECIES_COLOR[sp])
+			crown_c.append(TreeModels.SPECIES_COLOR[sp])
 		nth += 1
 		if nth % 2 == 0:
 			far_x.append(_reshape(xf, SPECIES_FAR[sp] * FAR_GROW, FAR_SHAPE))
-			far_c.append(SPECIES_COLOR[sp])
+			far_c.append(TreeModels.SPECIES_COLOR[sp])
 
 	for sp: int in range(SPECIES_COUNT):
 		_full[sp].set_cell(cell, full[sp] as Array[Transform3D])
@@ -471,204 +467,28 @@ func _scatter(rng: RandomNumberGenerator, c: Vector3, y: float, spread: float, s
 func _ensure_assets() -> void:
 	if _foliage_mat != null:
 		return
-	_foliage_mat = ShaderMaterial.new()
-	_foliage_mat.shader = load("res://game/shaders/foliage.gdshader") as Shader
-	var full_meshes: Array[ArrayMesh] = [
-		_build_broadleaf(Color(0.27, 0.37, 0.15), Color(0.28, 0.22, 0.15), 5.8, 2.9),
-		_build_broadleaf(Color(0.35, 0.41, 0.16), Color(0.26, 0.20, 0.14), 5.2, 2.6),
-		_build_birch(),
-		_build_pine(),
-		_build_cypress(),
-		_build_willow(),
-	]
+	_foliage_mat = ShaderNoise.make_material("res://game/shaders/foliage.gdshader")
 	for sp: int in range(SPECIES_COUNT):
-		_full.append(_add_layer("TreesFull_%d" % sp, full_meshes[sp], 0.0, LOD_FULL_DIST, false, false))
-	_mid_crown = _add_layer("TreesMidCrown", _build_simple_crown(Color.WHITE, MID_CROWN.y, MID_CROWN.x), LOD_FULL_DIST, LOD_MID_DIST, false, true)
-	_mid_cone = _add_layer("TreesMidCone", _build_simple_cone(Color.WHITE, MID_CONE.y, MID_CONE.x), LOD_FULL_DIST, LOD_MID_DIST, false, true)
-	_far = _add_layer("TreesFar", _build_far_crown(Color.WHITE, FAR_SHAPE.y, FAR_SHAPE.x * 2.0), LOD_MID_DIST, LOD_BILLBOARD_DIST, false, true)
+		_full.append(_add_layer("TreesFull_%d" % sp, TreeModels.species(sp), 0.0, LOD_FULL_DIST, false, false))
+	_mid_crown = _add_layer("TreesMidCrown", TreeModels.simple_crown(MID_CROWN.y, MID_CROWN.x), LOD_FULL_DIST, LOD_MID_DIST, false, true)
+	_mid_cone = _add_layer("TreesMidCone", TreeModels.simple_cone(MID_CONE.y, MID_CONE.x), LOD_FULL_DIST, LOD_MID_DIST, false, true)
+	_far = _add_layer("TreesFar", TreeModels.far_crown(FAR_SHAPE.y, FAR_SHAPE.x * 2.0), LOD_MID_DIST, LOD_BILLBOARD_DIST, false, true)
 	_far.cell_m = ChunkedMultiMesh.CELL_M * float(FAR_GROUP)
 	# Detailed trees borrow the shadow of the simple ones: the difference can't be seen on the ground.
 	_shade_crown = _add_layer("TreeShadowsCrown", _mid_crown.mesh, 0.0, LOD_FULL_DIST, true, false)
 	_shade_cone = _add_layer("TreeShadowsCone", _mid_cone.mesh, 0.0, LOD_FULL_DIST, true, false)
+	# A plain material: a shadow needs no leaves or wind.
+	var shade_mat: StandardMaterial3D = StandardMaterial3D.new()
+	_shade_crown.material = shade_mat
+	_shade_cone.material = shade_mat
 	_shade_crown.shadow_only = true
 	_shade_cone.shadow_only = true
-	_bushes = _add_layer("Bushes", _build_bush(), 0.0, DETAIL_DIST, false, false)
-	_rocks = _add_layer("Rocks", _build_rock(), 0.0, DETAIL_DIST * 1.4, false, false)
-	_tufts = _add_layer("GrassTufts", _build_tuft(), 0.0, TUFT_DIST, false, false)
+	_bushes = _add_layer("Bushes", TreeModels.bush(), 0.0, DETAIL_DIST, false, false)
+	_rocks = _add_layer("Rocks", TreeModels.rock(), 0.0, DETAIL_DIST * 1.4, false, false)
+	_tufts = _add_layer("GrassTufts", TreeModels.tuft(), 0.0, TUFT_DIST, false, false)
 
 
 func _add_layer(n_name: String, mesh: Mesh, v_begin: float, v_end: float, shadows: bool, colors: bool) -> ChunkedMultiMesh:
 	var layer: ChunkedMultiMesh = ChunkedMultiMesh.create(n_name, mesh, _foliage_mat, v_begin, v_end, shadows, colors)
 	add_child(layer)
 	return layer
-
-
-func _build_broadleaf(leaf_col: Color, bark_col: Color, h: float, rad: float) -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_add_cylinder(st, Vector3(0.0, 0.0, 0.0), 0.32, 0.18, h * 0.50, 4, bark_col)
-	# Three overlapping clusters keep an irregular silhouette at under half the triangles of the old five.
-	_add_blob(st, Vector3(0.0, h * 0.72, 0.0), Vector3(rad * 0.88, rad * 0.66, rad * 0.88), 9, leaf_col.lightened(0.05))
-	_add_blob(st, Vector3(rad * 0.50, h * 0.57, rad * 0.28), Vector3(rad * 0.64, rad * 0.50, rad * 0.60), 6, leaf_col, 3)
-	_add_blob(st, Vector3(-rad * 0.46, h * 0.56, -rad * 0.28), Vector3(rad * 0.62, rad * 0.48, rad * 0.58), 6, leaf_col.darkened(0.07), 3)
-	st.generate_normals()
-	return st.commit()
-
-
-func _build_birch() -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_add_cylinder(st, Vector3.ZERO, 0.22, 0.12, 5.2, 6, Color(0.76, 0.74, 0.70))
-	_add_blob(st, Vector3(0.0, 4.4, 0.0), Vector3(1.5, 1.8, 1.5), 8, Color(0.39, 0.45, 0.20))
-	_add_blob(st, Vector3(0.45, 5.6, 0.15), Vector3(1.15, 1.35, 1.15), 7, Color(0.43, 0.49, 0.22))
-	st.generate_normals()
-	return st.commit()
-
-
-func _build_pine() -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_add_cylinder(st, Vector3.ZERO, 0.28, 0.12, 2.2, 6, Color(0.28, 0.21, 0.14))
-	_add_cone(st, Vector3(0.0, 1.6, 0.0), 2.3, 3.0, 7, Color(0.14, 0.24, 0.12))
-	_add_cone(st, Vector3(0.0, 3.3, 0.0), 1.85, 2.7, 7, Color(0.16, 0.27, 0.13))
-	_add_cone(st, Vector3(0.0, 4.8, 0.0), 1.25, 2.5, 7, Color(0.19, 0.30, 0.15))
-	st.generate_normals()
-	return st.commit()
-
-
-func _build_cypress() -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_add_cylinder(st, Vector3.ZERO, 0.20, 0.12, 1.4, 5, Color(0.26, 0.20, 0.14))
-	_add_blob(st, Vector3(0.0, 4.5, 0.0), Vector3(1.05, 3.8, 1.05), 7, Color(0.18, 0.28, 0.14))
-	st.generate_normals()
-	return st.commit()
-
-
-func _build_willow() -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_add_cylinder(st, Vector3.ZERO, 0.36, 0.22, 2.8, 6, Color(0.29, 0.24, 0.18))
-	_add_blob(st, Vector3(0.0, 3.6, 0.0), Vector3(3.1, 2.0, 3.1), 9, Color(0.32, 0.40, 0.22))
-	_add_blob(st, Vector3(1.2, 2.8, 0.8), Vector3(1.3, 1.8, 1.3), 6, Color(0.28, 0.36, 0.19), 3)
-	_add_blob(st, Vector3(-1.2, 2.7, -0.7), Vector3(1.3, 1.8, 1.3), 6, Color(0.28, 0.36, 0.19), 3)
-	st.generate_normals()
-	return st.commit()
-
-
-func _build_simple_crown(col: Color, h: float, rad: float) -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_add_cylinder(st, Vector3.ZERO, 0.3, 0.2, h * 0.45, 3, Color(0.75, 0.50, 0.70))
-	_add_blob(st, Vector3(0.0, h * 0.65, 0.0), Vector3(rad, rad * 0.8, rad), 6, col, 3)
-	st.generate_normals()
-	return st.commit()
-
-
-func _build_simple_cone(col: Color, h: float, rad: float) -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_add_cone(st, Vector3(0.0, 1.0, 0.0), rad, h - 1.0, 5, col)
-	st.generate_normals()
-	return st.commit()
-
-
-func _build_far_crown(col: Color, h: float, w: float) -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var hw: float = w * 0.5
-	# A four-sided crown, a few dots high on screen: rounded a little by its light top.
-	var top: Vector3 = Vector3(0.0, h, 0.0)
-	for i: int in range(4):
-		var a: float = float(i) * PI * 0.5
-		var p0: Vector3 = Vector3(cos(a) * hw, h * 0.22, sin(a) * hw)
-		var p1: Vector3 = Vector3(cos(a + PI * 0.5) * hw, h * 0.22, sin(a + PI * 0.5) * hw)
-		st.set_color(col.darkened(0.10)); st.add_vertex(p0)
-		st.set_color(col.darkened(0.10)); st.add_vertex(p1)
-		st.set_color(col.lightened(0.06)); st.add_vertex(top)
-	st.generate_normals()
-	return st.commit()
-
-
-func _build_bush() -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_add_blob(st, Vector3(0.0, 0.5, 0.0), Vector3(0.95, 0.65, 0.90), 5, Color(0.24, 0.32, 0.14), 3)
-	_add_blob(st, Vector3(0.45, 0.4, 0.25), Vector3(0.60, 0.48, 0.55), 4, Color(0.29, 0.36, 0.16), 3)
-	st.generate_normals()
-	return st.commit()
-
-
-func _build_rock() -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_add_blob(st, Vector3(0.0, 0.35, 0.0), Vector3(0.85, 0.55, 0.72), 5, Color(0.42, 0.41, 0.39), 3)
-	st.generate_normals()
-	return st.commit()
-
-
-func _build_tuft() -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var c0: Color = Color(0.25, 0.31, 0.13)
-	var c1: Color = Color(0.39, 0.44, 0.20)
-	for a: float in [0.0, 1.047, 2.094]:
-		var b: Basis = Basis(Vector3.UP, a)
-		var p0: Vector3 = b * Vector3(-0.32, 0.0, 0.0)
-		var p1: Vector3 = b * Vector3(0.32, 0.0, 0.0)
-		var p2: Vector3 = b * Vector3(0.0, 0.68, 0.08)
-		st.set_color(c0); st.add_vertex(p0)
-		st.set_color(c0); st.add_vertex(p1)
-		st.set_color(c1); st.add_vertex(p2)
-	st.generate_normals()
-	return st.commit()
-
-
-func _add_cylinder(st: SurfaceTool, base: Vector3, r_bot: float, r_top: float, h: float, segs: int, col: Color) -> void:
-	for i: int in range(segs):
-		var a0: float = (float(i) / float(segs)) * TAU
-		var a1: float = (float(i + 1) / float(segs)) * TAU
-		var b0: Vector3 = base + Vector3(cos(a0) * r_bot, 0.0, sin(a0) * r_bot)
-		var b1: Vector3 = base + Vector3(cos(a1) * r_bot, 0.0, sin(a1) * r_bot)
-		var t0: Vector3 = base + Vector3(cos(a0) * r_top, h, sin(a0) * r_top)
-		var t1: Vector3 = base + Vector3(cos(a1) * r_top, h, sin(a1) * r_top)
-		st.set_color(col); st.add_vertex(b0)
-		st.set_color(col); st.add_vertex(b1)
-		st.set_color(col); st.add_vertex(t1)
-		st.set_color(col); st.add_vertex(b0)
-		st.set_color(col); st.add_vertex(t1)
-		st.set_color(col); st.add_vertex(t0)
-
-
-func _add_cone(st: SurfaceTool, base: Vector3, rad: float, h: float, segs: int, col: Color) -> void:
-	var apex: Vector3 = base + Vector3(0.0, h, 0.0)
-	for i: int in range(segs):
-		var a0: float = (float(i) / float(segs)) * TAU
-		var a1: float = (float(i + 1) / float(segs)) * TAU
-		var b0: Vector3 = base + Vector3(cos(a0) * rad, 0.0, sin(a0) * rad)
-		var b1: Vector3 = base + Vector3(cos(a1) * rad, 0.0, sin(a1) * rad)
-		st.set_color(col.darkened(0.10)); st.add_vertex(b0)
-		st.set_color(col.darkened(0.10)); st.add_vertex(b1)
-		st.set_color(col.lightened(0.06)); st.add_vertex(apex)
-
-
-func _add_blob(st: SurfaceTool, center: Vector3, radii: Vector3, segs: int, col: Color, rings: int = 4) -> void:
-	for r_i: int in range(rings):
-		var p0: float = (float(r_i) / float(rings)) * PI - PI * 0.5
-		var p1: float = (float(r_i + 1) / float(rings)) * PI - PI * 0.5
-		for s_i: int in range(segs):
-			var t0: float = (float(s_i) / float(segs)) * TAU
-			var t1: float = (float(s_i + 1) / float(segs)) * TAU
-			var v00: Vector3 = center + Vector3(cos(p0) * cos(t0) * radii.x, sin(p0) * radii.y, cos(p0) * sin(t0) * radii.z)
-			var v10: Vector3 = center + Vector3(cos(p0) * cos(t1) * radii.x, sin(p0) * radii.y, cos(p0) * sin(t1) * radii.z)
-			var v01: Vector3 = center + Vector3(cos(p1) * cos(t0) * radii.x, sin(p1) * radii.y, cos(p1) * sin(t0) * radii.z)
-			var v11: Vector3 = center + Vector3(cos(p1) * cos(t1) * radii.x, sin(p1) * radii.y, cos(p1) * sin(t1) * radii.z)
-			# At the poles one of the two triangles would be a line, so it is left out.
-			if r_i > 0:
-				st.set_color(col); st.add_vertex(v00)
-				st.set_color(col); st.add_vertex(v10)
-				st.set_color(col); st.add_vertex(v11)
-			if r_i < rings - 1:
-				st.set_color(col); st.add_vertex(v00)
-				st.set_color(col); st.add_vertex(v11)
-				st.set_color(col); st.add_vertex(v01)

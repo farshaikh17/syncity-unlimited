@@ -9,6 +9,11 @@ static func run(assert_fn: Callable) -> void:
 	panel.setup(w)
 	panel.toggle_visible()
 	assert_fn.call(panel.is_open(), "City Hall opens")
+	assert_fn.call(panel._result.text.ends_with(UiTheme.number(absi(w.budget.last_net))), "City Hall opens with last month's result in big letters")
+	var sum: int = 0
+	for bar_v: Variant in panel._amount_bars.values():
+		sum += (bar_v as BudgetPanel.AmountBar).amount
+	assert_fn.call(sum == w.budget.last_net, "The amounts under the result add up to it")
 	assert_fn.call(panel._dept_rows.size() == BudgetSystem.DEPARTMENTS.size(), "Every department has a funding slider")
 
 	# A slider announces a new value at the end of the frame, so the test announces it by hand.

@@ -6,6 +6,7 @@ var _world: SimWorld
 var _panel: PanelContainer
 var _list: VBoxContainer
 var _summary: Label
+var _scroll: ScrollContainer
 var _built_revision: int = -1
 var _refresh_wait: float = 0.0
 
@@ -58,10 +59,11 @@ func _build_ui() -> void:
 	var title: Label = UiTheme.label("Transit lines", 18)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	head.add_child(UiTheme.button("Close", func() -> void: _panel.visible = false))
+	head.add_child(UiTheme.close_button(func() -> void: _panel.visible = false))
 	_summary = UiTheme.label("", 13, UiTheme.MUTED)
 	box.add_child(_summary)
 	var scroll: ScrollContainer = ScrollContainer.new()
+	_scroll = scroll
 	scroll.custom_minimum_size = Vector2(410, 360)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(scroll)
@@ -106,6 +108,9 @@ func _rebuild() -> void:
 		_list.add_child(next_door)
 	var ids: Array = _world.transit.lines.keys()
 	ids.sort()
+	# With no lines yet there are only a few sentences to show.
+	_scroll.custom_minimum_size.y = 150.0 if ids.is_empty() else 360.0
+	_panel.size = Vector2.ZERO
 	for id_v: Variant in ids:
 		_list.add_child(_line_card(_world.transit.lines[id_v] as Dictionary))
 	_update_numbers()
