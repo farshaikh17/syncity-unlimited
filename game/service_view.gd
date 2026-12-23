@@ -47,6 +47,6 @@ func rebuild() -> void:
 		var yaw: float = UtilityView.yaw_toward_road(sim_world, origin, sz)
 		((batches[key] as Dictionary)["xforms"] as Array[Transform3D]).append(Transform3D(Basis(Vector3.UP, yaw), pos))
 		_instance_count += 1
-	for key_v: Variant in batches.keys():
-		var b: Dictionary = batches[key_v] as Dictionary
-		UtilityView.add_landmarks(self, "Service_" + str(key_v).replace("|", "_"), str(b["def"]), b["size"] as Vector2i, ts, int(b["variant"]), facade_material, b["xforms"] as Array[Transform3D])
+	var entries: Array[Dictionary] = []
+	entries.assign(batches.values())
+	UtilityView.add_landmarks(self, "Service", entries, ts, facade_material)

@@ -50,7 +50,29 @@ static func _test_spawn_remove_and_10k_multimesh(assert_fn: Callable) -> void:
 	assert_fn.call(view.get_rendered_instance_count() == 10000, "BuildingView renders 10,000 MultiMesh instances")
 	assert_fn.call(view.get_multimesh_batch_count() < 200, "10,000 buildings batched per model/chunk (<200 draw batches)")
 
+	_check_far_blocks(assert_fn, view)
+
 	world.remove_building(1)
 	view.flush_dirty_chunks()
 	assert_fn.call(view.get_rendered_instance_count() == 9999, "Removing building updates MultiMesh count")
 	view.free()
+
+
+## Far blocks hold every building exactly once, and the models up close hang on them so both never show together.
+static func _check_far_blocks(assert_fn: Callable, view: BuildingView) -> void:
+	var far: int = 0
+	var far_nodes: int = 0
+	var hung: bool = true
+	for node: Node in view.get_children():
+		var mmi: MultiMeshInstance3D = node as MultiMeshInstance3D
+		if mmi == null:
+			continue
+		if mmi.name.begins_with("BldFar_"):
+			far += mmi.multimesh.instance_count
+			far_nodes += 1
+		elif mmi.name.begins_with("Bld_") or mmi.name.begins_with("BldMid_"):
+			var parent: Node = mmi.get_node_or_null(mmi.visibility_parent)
+			hung = hung and parent != null and parent.name.begins_with("BldFar_")
+	assert_fn.call(far == view.get_rendered_instance_count(), "Every building is in exactly one far block (%d)" % far)
+	assert_fn.call(far_nodes < view.get_multimesh_batch_count(), "Far blocks need fewer draw calls than near models (%d)" % far_nodes)
+	assert_fn.call(hung, "Near and middle models hang on their far block")
