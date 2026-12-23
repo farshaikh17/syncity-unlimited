@@ -1,0 +1,38 @@
+diff --git a/data/services.json b/data/services.json
+index b0d4b33..98e2e75 100644
+--- a/data/services.json
++++ b/data/services.json
+@@ -42,7 +42,7 @@
+   "research_institute": {"id": "research_institute", "name": "Research Institute", "category": "landmark", "cost": 16000, "upkeep": 520, "radius_tiles": 14, "capacity": 0, "size": [3, 3], "bonus": 16, "education_bonus": 3, "limit_offices": 600, "research": 100},
+   "chip_factory": {"id": "chip_factory", "name": "Electronics Factory", "category": "landmark", "cost": 22000, "upkeep": 640, "radius_tiles": 0, "capacity": 0, "size": [3, 3], "pollution": 5, "bad_radius": 4, "bad_bonus": -10, "chip_capacity": 120},
+   "trade_depot": {"id": "trade_depot", "name": "Trade Depot", "category": "landmark", "cost": 12000, "upkeep": 380, "radius_tiles": 0, "capacity": 0, "size": [4, 4], "limit_industry": 1500, "pollution": 4, "bad_radius": 6, "bad_bonus": -14, "trade_capacity": 300},
+-  "seaport": {"id": "seaport", "name": "Seaport", "category": "landmark", "cost": 40000, "upkeep": 800, "radius_tiles": 30, "capacity": 0, "size": [5, 4], "bonus": 10, "once": true, "rating": 0, "population": 1200, "limit_industry": 1500, "trade_capacity": 900},
++  "seaport": {"id": "seaport", "name": "Seaport", "category": "landmark", "requires_water": true, "cost": 40000, "upkeep": 800, "radius_tiles": 30, "capacity": 0, "size": [5, 4], "bonus": 10, "once": true, "rating": 0, "population": 1200, "limit_industry": 1500, "trade_capacity": 900},
+   "airport": {"id": "airport", "name": "Airport", "category": "landmark", "cost": 90000, "upkeep": 1600, "radius_tiles": 44, "capacity": 0, "size": [7, 5], "bonus": 5, "once": true, "rating": 0, "population": 3000, "demand_c": 0.06, "limit_offices": 1500, "limit_shops": 500, "trade_capacity": 250, "attraction": 6},
+   "crown_tower": {"id": "crown_tower", "name": "Crown Tower", "category": "landmark", "cost": 85000, "upkeep": 1100, "radius_tiles": 30, "capacity": 0, "size": [3, 3], "bonus": 26, "once": true, "wonder": true, "rating": 40, "population": 6000, "landmark_jobs": 2400, "attraction": 8, "demand_c": 0.03, "limit_shops": 400},
+   "sun_pyramid": {"id": "sun_pyramid", "name": "Sun Pyramid", "category": "landmark", "cost": 70000, "upkeep": 800, "radius_tiles": 34, "capacity": 0, "size": [5, 5], "bonus": 32, "once": true, "wonder": true, "rating": 40, "population": 5000, "attraction": 160, "demand_c": 0.10, "limit_shops": 1200, "landmark_jobs": 300},
+diff --git a/tests/test_goods.gd b/tests/test_goods.gd
+index 497187d..8686909 100644
+--- a/tests/test_goods.gd
++++ b/tests/test_goods.gd
+@@ -40,6 +40,7 @@ static func run(check: Callable) -> void:
+ 	view.setup(sea, null)
+ 	view.refresh()
+ 	check.call(view.ship_count() == 0, "Goods: no ships without a seaport")
++	check.call(sea.get_placement_problem("seaport", Vector2i(10, 2)).contains("water"), "Goods: a seaport cannot stand inland")
+ 	var placed: bool = false
+ 	for y: int in range(13, 17):
+ 		for x: int in range(5, 25):
+diff --git a/ui/toolbar.gd b/ui/toolbar.gd
+index d29fe17..189c248 100644
+--- a/ui/toolbar.gd
++++ b/ui/toolbar.gd
+@@ -56,7 +56,7 @@ const ITEMS: Dictionary = {
+ 		{"label": "Monorail", "transit": "monorail", "unlock": "monorail", "text": "Rides its own beam above streets and water."},
+ 		{"label": "Sky Train", "transit": "skytrain", "unlock": "skytrain", "text": "Glides high above your streets, twice as fast as the metro. Needs no land."},
+ 		{"label": "Ferry", "transit": "ferry", "unlock": "ferry", "text": "Links two shores across the water."},
+-		{"label": "Seaport", "service": "seaport", "text": "Ships carry goods in and out. Room for 1,500 more industry jobs."},
++		{"label": "Seaport", "service": "seaport", "text": "On the shore. Ships carry goods in and out; room for 1,500 more industry jobs."},
+ 		{"label": "Airport", "service": "airport", "text": "Flights bring offices and shops. Room for 1,500 more offices."},
+ 		{"label": "Lines", "panel": "lines", "text": "See riders, load and profit. Set fares and vehicles."},
+ 	],

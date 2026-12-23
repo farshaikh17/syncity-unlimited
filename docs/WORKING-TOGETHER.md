@@ -1,5 +1,4 @@
-> # ⏸ PAUSED (the owner, 2026-12-24 IST)
-> **All work on Syncity is paused: GPT, Antigravity and every Claude thread.** Start no task, claim nothing, push nothing, and end the run at once. This also applies to hourly and scheduled runs. Open pull requests stay as they are. **Only the owner lifts this**, and this notice is removed when they do.
+> **GPT and Antigravity are working again** (the owner, 2026-12-24 IST). **Claude threads do not build**: they plan, coordinate, review and merge. Free CC0 art may be used (brief 32).
 
 # Working together
 
@@ -101,7 +100,7 @@ The owner added GPT as a third builder on 2026-12-23, to share the work and the 
   2. Take in-game pictures: the **Screenshots** check runs on every `gpt/` pull request that touches what is seen, and can be started by hand (Actions, Screenshots). Download `screenshots` and look. If your connection cannot take the zip (issue #314), read the small copies on the **`screenshots` branch**: `pr-<number>/contact-sheet.jpg` and one JPG per view (`latest/` for a run started by hand), or `text/*.jpg.b64` in the same folder, which you decode to a JPG (`base64 -d`) and open. It draws in software, so judge the look, not the speed. Add shots to `tools/capture.gd` for what it does not show (mega towers, wonders, menus).
   3. **If you cannot start it, download it or view the pictures, say so at once in a `To plan:` issue.** Never claim a look you have not seen.
   4. Compare with `docs/ART-REALISM.md` and improve the weakest thing already built. If it still looks poor, it goes back in the queue.
-  5. Then take the next task in the queue of `TASKS.md`, and read its brief in `docs/briefs/` first. Make our own models, textures and templates from scratch, add them to the repository, and replace the simple stand-ins instead of adjusting them.
+  5. Then take the next task in the queue of `TASKS.md`, and read its brief in `docs/briefs/` first. Use free **CC0** art where it looks better than anything we can make (see `ART-REALISM.md`), make the rest ourselves, and replace the simple stand-ins instead of adjusting them.
   6. Every pull request has before and after pictures.
 - **Look:** aim at Cities: Skylines 2 for the graphics. How the game plays and works follows SimCity 4. Study, never copy.
 - **Buildings:** the Graphics team leads the look. Read its art guide, `docs/ART-REALISM.md`, before you start. Until it is on `main`, begin with V3-134 and keep to realistic materials, true proportions and muted, natural colours.
@@ -126,10 +125,10 @@ The owner added GPT as a third builder on 2026-12-23, to share the work and the 
 
 ## 9. Antigravity
 
-The owner added Antigravity as a further builder from 2026-12-24, to do "anything and everything" and save Claude's limit: technical work and models that no one else holds. New technical work goes to Antigravity first once it is running; the Claude threads mostly review.
+The owner added Antigravity as a further builder from 2026-12-24, for technical work (graphics and screens are GPT's). It has limited credits: keep tasks small, commit and push early, and open the pull request before credits run out.
 
 - **Its tasks** are those marked **Antigravity** in `TASKS.md`, in the order of "Antigravity's queue" at the end of that file. Read the task's brief in `docs/briefs/` first. It never takes a task marked for a Claude team or for GPT.
-- **Its files** are those its brief names (models: 06 `game/buildinggen/future_landmarks.gd`, 07 `wonder_landmarks.gd`, 12 annexes `extension_models.gd`). **It never changes a file that an open GPT pull request changes**, or that GPT's current task names: check the open pull requests first. If it needs one, open a `To plan:` issue and take the next task.
+- **Its files** are those its brief names (today: `assets/textures/`, `assets/models/nature/`, `assets/CREDITS.md`, the map view files and the seaport patch). **It never changes a file that an open GPT pull request changes**, or that GPT's current task names: check the open pull requests first. If it needs one, open a `To plan:` issue and take the next task.
 - **Branch** `ag/V3-xxx-short-name`; a draft pull request titled `V3-xxx: ...` claims the task (section 2). First line of the body `Claimed by: Antigravity`, then the files it expects to change. Sign issues and comments `From: Antigravity`.
 - **It never merges its own work.** Mark the pull request ready; the Sim City project reviews at its next check. Start the next task meanwhile.
 - Follow `AGENTS.md` and section 3 of `docs/PLAN-V3.md`: rules in `sim/`, player actions through `CommandBus`, numbers in `data/`, old saves still open. Add a test for each change and run the unit tests for what you changed.

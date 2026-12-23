@@ -79,7 +79,7 @@ A warm sun well above the sky light, cool readable shade, contact shade where th
 
 ### Licences
 
-Everything must be free to sell. Make it yourself (code or your own tools) or use **CC0** (fonts: SIL OFL). Record the source of every file in `assets/CREDITS.md`. Nothing from SimCity, its mods or any other game, and no AI pictures of their buildings.
+**Free art first** (the owner, 2026-12-24): where a free CC0 texture or model looks better than what we can build, use it; do not rebuild it from scratch. **CC0 only, no purchase, no sign-up** (fonts: SIL OFL). Keep within the limits in `briefs/32-antigravity-free-art.md`. Everything must be free to sell. Make it yourself (code or your own tools) or use **CC0** (fonts: SIL OFL). Record the source of every file in `assets/CREDITS.md`. Nothing from SimCity, its mods or any other game, and no AI pictures of their buildings.
 
 ### Ray tracing
 
