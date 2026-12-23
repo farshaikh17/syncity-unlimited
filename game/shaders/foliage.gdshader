@@ -55,12 +55,12 @@ void fragment() {
 	vec3 own = mix(vec3(0.80, 0.95, 0.96), vec3(1.14, 1.04, 0.84), v_tint) * mix(0.84, 1.16, v_tint2);
 	col *= mix(vec3(1.0), own, leaves);
 
-	// Two trees in five stand bare in winter.
+	// Two trees in five thin out in winter and turn a soft russet, with small gaps between dry leaves.
 	if (broad > 0.5 && season_bare * 0.4 > v_tint2) {
-		if (leaf > 0.47) {
+		if (leaf > 0.64 || (detail_level > 0.5 && dot(NORMAL, VIEW) < (leaf - 0.30) * 1.4)) {
 			discard;
 		}
-		col = vec3(0.105, 0.080, 0.058);
+		col = mix(vec3(0.19, 0.125, 0.065), vec3(0.16, 0.15, 0.085), v_tint);
 	} else if (leaves > 0.5 && detail_level > 0.5) {
 		// The rim of a crown is broken up by the leaves, so it never shows a smooth ball.
 		float facing = dot(NORMAL, VIEW);
