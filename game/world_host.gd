@@ -158,28 +158,11 @@ func _pick_free_plot() -> int:
 
 ## Names of the cities next door follow the plots around this one, and busy neighbours bring trade.
 func _apply_region_to_world() -> void:
-	for nb: Dictionary in region.neighbours_of(world.wide.plot_id):
-		if world.neighbours.city_names.has(str(nb["side"])) and not str(nb["name"]).is_empty():
-			world.neighbours.city_names[str(nb["side"])] = str(nb["name"])
-	world.wide.region_bonus = region.trade_partners(world.wide.plot_id)
-	world.wide.neighbour_supply = region.supply_by_side(world.wide.plot_id)
-	world.wide.market_capacity = region.market_capacity(world.wide.plot_id)
-	world.wide.air_drift = region.air_drift(world.wide.plot_id)
-	var visit: Dictionary = region.visit_numbers(world.wide.plot_id)
-	world.wide.visitor_pool = int(visit["people"])
-	world.wide.goods_demand = int(visit["goods"])
-	world.wide.regional_airport = region.project_done()
-	var market: Dictionary = region.worker_market(world.wide.plot_id)
-	world.wide.neighbour_openings = int(market["openings"])
-	world.wide.neighbour_seekers = int(market["seekers"])
-	region.apply_ports(world, world.wide.plot_id)
+	region.apply_to_world(world)
 	var mv: MapView = main.get("map_view") as MapView
 	if mv != null:
 		mv.set_region_land(RegionLand.new(world.wide.region_seed) if world.wide.land_from_region else null, region.plot_origin(world.wide.plot_id))
 		mv.set_neighbour_skylines(_neighbour_skyline_blocks() if world.wide.land_from_region else [])
-	world.wide.region_demand = region.resource_demand(world.wide.plot_id)
-	if world.wide.resources.richness.is_empty() and not world.wide.resources.has_layers():
-		world.wide.resources.richness = region.plot_richness(world.wide.plot_id)
 
 
 ## What the city view needs to draw the cities next door: where each is, how big, and its recorded skyline.
@@ -196,25 +179,10 @@ func _neighbour_skyline_blocks() -> Array:
 	return out
 
 
-## What the plots next door can learn about this city: people, jobs, spare power and water, goods.
-func _city_stats() -> Dictionary:
-	var jobs: int = 0
-	for v: Variant in world.demand_model.jobs_by_kind.values():
-		jobs += int(v)
-	return {
-		"people": world.demand_model.pop_total, "jobs": jobs,
-		"power_spare": maxi(0, world.neighbours.real_spare(world, "power_plant")),
-		"water_spare": maxi(0, world.neighbours.real_spare(world, "water_source")),
-		"goods": roundi(float(jobs) * 0.1),
-		"air": world.civics.avg_air,
-	}
-
-
 func _record_current() -> void:
 	if region == null or world == null:
 		return
-	region.set_ports(world.wide.plot_id, region.collect_ports(world, world.wide.plot_id))
-	region.record_city(world.wide.plot_id, world.city_name, world.demand_model.pop_total, RegionMap.skyline_from_world(world), SaveFiles.path_for(world.city_name), _city_stats())
+	region.record_world(world, SaveFiles.path_for(world.city_name))
 	region.current_plot = world.wide.plot_id
 	region.save()
 
