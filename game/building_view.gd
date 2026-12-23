@@ -213,8 +213,11 @@ func _mesh_params(b: Dictionary, chunk: Vector2i, dense: bool) -> Dictionary:
 
 ## What one building picks for itself: wall colour, roof, windows, and how far its walls may leave the model's own colour.
 ## This costs no extra draw calls, so it is how neighbours with the same model are told apart.
-static func own_look(building_id: int, theme: String) -> Color:
+static func own_look(building_id: int, theme: String, use_kind: int = 0) -> Color:
 	var free: float = float(OWN_COLOUR.get(theme.get_slice("_", 0), 0.0)) if not theme.is_empty() else 0.80
+	# The shader colours roofs by use when seen from afar: twice the zone category rides along with the fourth number.
+	if not theme.begins_with("mono"):
+		free += 2.0 * float(use_kind)
 	# Multiplying by three unrelated fractions spreads numbers that follow each other evenly over all choices.
 	return Color(fposmod(float(building_id) * 0.61803, 1.0), fposmod(float(building_id) * 0.75488, 1.0), fposmod(float(building_id) * 0.56984 + 0.31, 1.0), free)
 
@@ -349,7 +352,7 @@ func _rebuild_chunk(chunk: Vector2i, by_key: Dictionary, dense: bool) -> void:
 			mmm_ref.set_instance_transform(i, xf)
 			fmm_ref.set_instance_transform(i, xf)
 			smmi.multimesh.set_instance_transform(i, xf)
-			var own: Color = own_look(int(b.get("id", 0)), str(b.get("theme", "")))
+			var own: Color = own_look(int(b.get("id", 0)), str(b.get("theme", "")), int(b.get("zone_cat", 0)))
 			mm_ref.set_instance_custom_data(i, own)
 			mmm_ref.set_instance_custom_data(i, own)
 			fmm_ref.set_instance_custom_data(i, own)

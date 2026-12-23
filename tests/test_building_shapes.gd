@@ -13,6 +13,8 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(twins == 0, "Buildings with ids close together never get the same colour, roof and windows (%d do)" % twins)
 	assert_fn.call(is_zero_approx(BuildingView.own_look(5, "mono#b07a5a").a), "A single-colour city keeps its one colour")
 	assert_fn.call(BuildingView.own_look(5, "european").a > 0.0, "European houses vary a little")
+	var shop: Color = BuildingView.own_look(5, "european", Zones.Category.COMMERCIAL)
+	assert_fn.call(floori(shop.a * 0.5) == Zones.Category.COMMERCIAL and is_equal_approx(fposmod(shop.a, 2.0), BuildingView.own_look(5, "european").a), "The use of a building is told to the shader without changing its own look")
 
 	var gen: BuildingGenerator = BuildingGenerator.new()
 	for style: String in ["walkup", "office_1930s", "office_glass"]:
