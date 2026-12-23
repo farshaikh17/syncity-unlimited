@@ -214,7 +214,9 @@ func _connect_ui() -> void:
 			main_menu.toggle_visible())
 	tool_controller.drawing_started.connect(toolbar.fold_tray)
 	tool_controller.built.connect(func(ok: bool) -> void: sfx.play("build" if ok else "error"))
-	toolbar.clicked.connect(func() -> void: sfx.play("click"))
+	toolbar.clicked.connect(func() -> void:
+		sfx.play("click")
+		cheat_panel.close())
 	guide.tool_requested.connect(toolbar.open_tool)
 	guide.step_changed.connect(toolbar.set_glow)
 	advisor_panel.tool_requested.connect(toolbar.open_tool)

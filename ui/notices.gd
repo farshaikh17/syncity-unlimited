@@ -79,6 +79,8 @@ func _place() -> void:
 	if not is_equal_approx(_box.offset_right, -away):
 		_box.offset_left += -away - _box.offset_right
 		_box.offset_right = -away
+		# Beside an open window the messages would cover the short line under the clock, so they start below it.
+		_box.offset_top = UiTheme.WINDOW_TOP + (44.0 if away > EDGE else 0.0)
 
 
 func _on_fire(building_id: int) -> void:
