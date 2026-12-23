@@ -107,3 +107,6 @@ Played with the same careful mayor as the ordinary town, from an empty 256x256 m
 - Trade: the trade track reached level 3 and paid $14,000 a month by year 20, more than any mine. This town had the weakest money for 10 years, because the mayor kept zoning homes while the wish for shops sat above 1,000.
 - Bug found: how much a city could sell a month (`ship_limit`) was 150 plus 250 per road out, and every kind shared it. 17 coal mines made 1,020 a month and 2,470 piled up unsold. Now 200 plus 500 per road out; 23 mines sell everything and earn $7,900 a month.
 - Not changed: prices and the size of deposits. A mine pays for itself in about a year, so a coal town grows by building more mines; one mine on a $3,000 site is worth about $270 a month.
+
+## Disasters: damage and money
+Tornadoes, earthquakes and meteors break plain road tiles, and all but fires break plants and public buildings (floods only what stands in the water). Broken plants stand still. Repair crews (`sim/repairs.gd`) put everything back within about a month: a road at its price, a building at `disasters.repair_share` of its price. Clearing up costs the city `cleanup_share` of the lost value, at most `cleanup_max_months` months of taxes; the country pays `relief_share` of that bill and whatever the city can't pay. So help is never more than the bill.

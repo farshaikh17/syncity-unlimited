@@ -418,7 +418,7 @@ func _fill_sky() -> void:
 	box.add_child(rain_q)
 	box.add_child(HSeparator.new())
 	_text(box, "Disasters", UiTheme.TEXT, 16)
-	_text(box, "You get a warning first. Fire stations and hospitals lower the damage, and the country sends money to rebuild. They need at least 250 people.")
+	_text(box, "You get a warning first. Fire stations and hospitals lower the damage, crews repair broken roads and plants, and the country pays part of the bill. They need at least 250 people.")
 	var freq: OptionButton = OptionButton.new()
 	for n: String in DisasterSystem.FREQUENCY_NAMES:
 		freq.add_item(n)
@@ -442,7 +442,7 @@ func _fill_sky() -> void:
 		box.add_child(HSeparator.new())
 		for i: int in range(hist.size() - 1, maxi(-1, hist.size() - 6), -1):
 			var h: Dictionary = hist[i]
-			_text(box, "%s: %d lost, %d damaged, relief %s" % [str(h["name"]), int(h["lost"]), int(h["damaged"]), UiTheme.money(int(h["relief"]))], UiTheme.MUTED, 13)
+			_text(box, "%s: %d lost, %d damaged, cost the city %s" % [str(h["name"]), int(h["lost"]), int(h["damaged"]), UiTheme.money(maxi(0, int(h.get("cost", 0)) - int(h["relief"])) + int(h.get("repairs", 0)))], UiTheme.MUTED, 13)
 
 
 # ---------------------------------------------------------------- Scenarios

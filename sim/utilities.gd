@@ -168,6 +168,8 @@ func plant_output(u: Dictionary, world: SimWorld) -> int:
 
 ## 1.0 until the end of its life, then falling to 0.5 over ten years.
 func wear(u: Dictionary, month: int) -> float:
+	if bool(u.get("broken", false)):
+		return 0.0 # hit by a disaster, waiting for the repair crew
 	var life: int = int(get_def(str(u["def_id"])).get("life_years", 0)) * 12
 	if life <= 0:
 		return 1.0
@@ -179,7 +181,7 @@ func wear(u: Dictionary, month: int) -> float:
 func count_worn_out(month: int) -> int:
 	var n: int = 0
 	for u_v: Variant in utility_buildings.values():
-		n += 1 if wear(u_v as Dictionary, month) < 0.9 else 0
+		n += 1 if wear(u_v as Dictionary, month) < 0.9 and not (u_v as Dictionary).has("broken") else 0
 	return n
 
 

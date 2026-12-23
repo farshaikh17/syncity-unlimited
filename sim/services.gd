@@ -155,6 +155,8 @@ func sum_bonus(field: String) -> float:
 	var total: float = 0.0
 	for s_v: Variant in service_buildings.values():
 		var s: Dictionary = s_v as Dictionary
+		if s.has("broken"):
+			continue
 		total += float(get_def(str(s["def_id"])).get(field, 0.0)) + Extensions.extra(s, field)
 	return total
 
@@ -362,6 +364,8 @@ func _apply_park_to(s: Dictionary, park_layer: GridLayer, park_tiles_out: Array[
 
 
 func _apply_road_service(s: Dictionary, world: SimWorld, out_layer: GridLayer) -> void:
+	if s.has("broken"):
+		return # hit by a disaster, waiting for the repair crew
 	var origin: Vector2i = s["origin"] as Vector2i
 	var sz: Vector2i = s["size"] as Vector2i
 	var level: float = world.budget.get_funding(str(s["category"]))
