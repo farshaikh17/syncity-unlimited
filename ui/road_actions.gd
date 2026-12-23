@@ -7,7 +7,7 @@ signal changed(tile: Vector2i)
 signal tool_wanted(label: String)
 signal lanes_wanted(node: Vector2i)
 
-const CARD: Vector2 = Vector2(90, 78)
+const CARD: Vector2 = Vector2(90, 87)
 ## Choices that wait behind one card: group -> {"label", "picture", "tip"}.
 const GROUPS: Dictionary = {
 	"middle": {"label": "Middle of road", "picture": "reshape", "tip": "Park strip, trees, cycle path or parking. Under a flyover too"},
@@ -16,13 +16,13 @@ const GROUPS: Dictionary = {
 }
 const UNDER_NAMES: Dictionary = {"park": "Park strip", "trees": "Trees", "cycle": "Cycle path", "pavement": "Middle walkway", "parking": "Parking"}
 
-static var _tip_seen: bool = false
-
 var _world: SimWorld
 var _tile: Vector2i
 var _more: bool = false
 var _group: String = "" # the set of choices that is open, "" for the first page
 var _grid: GridContainer
+var _preview: Label
+var _preview_default: String
 
 
 func show_for(world: SimWorld, tile: Vector2i) -> void:
@@ -58,9 +58,9 @@ static func offers(world: SimWorld, tile: Vector2i) -> Array[Dictionary]:
 		var todo: Dictionary = RoadReshape.plan(rg, tile, tile, use)
 		if str(todo["problem"]).is_empty():
 			var where: String = "Under the flyover, along this stretch" if under else "Takes a lane from each side of this stretch"
-			out.append(_offer("middle:" + use, str(UNDER_NAMES[use]), "reshape", int(todo["cost"]), where))
+			out.append(_offer("middle:" + use, str(UNDER_NAMES[use]), "median_" + use, int(todo["cost"]), where))
 	if str(RoadReshape.plan(rg, tile, tile, "open")["problem"]).is_empty():
-		out.append(_offer("middle:open", "Lanes back", "reshape", 0, "Gives the middle back to cars"))
+		out.append(_offer("middle:open", "Lanes back", "median_open", 0, "Gives the middle back to cars"))
 	var bus: Dictionary = BusLanes.plan(rg, tile, tile)
 	if str(bus["problem"]).is_empty():
 		out.append(_offer("bus", "Bus lane" if bool(bus["add"]) else "Remove bus lane", "bus_lane", 0, "Buses pass the queue, cars lose a lane"))
@@ -85,19 +85,19 @@ static func _footpath_offers(rg: RoadGraph, tile: Vector2i, out: Array[Dictionar
 			var todo: Dictionary = SideWalks.plan(rg, tile, [dir], "plain")
 			if str(todo["problem"]).is_empty():
 				open.append(dir)
-				out.append(_offer("walk:plain:%d" % dir, "Wider path %s" % SideWalks.NAMES[dir], "footpath", int(todo["cost"]), "Footpath takes the outside lane on the %s side" % SideWalks.NAMES[dir]))
+				out.append(_offer("walk:plain:%d" % dir, "Widen %s side" % SideWalks.NAMES[dir], "walk_side_%d" % dir, int(todo["cost"]), "Footpath takes the outside lane on the %s side" % SideWalks.NAMES[dir]))
 	if open.size() == 2:
 		var both: Dictionary = SideWalks.plan(rg, tile, open, "plain")
 		if str(both["problem"]).is_empty():
-			out.append(_offer("walk:plain:%d,%d" % [open[0], open[1]], "Both sides", "footpath", int(both["cost"]), "Widen both footpaths", true))
+			out.append(_offer("walk:plain:%d,%d" % [open[0], open[1]], "Both sides", "walk_both", int(both["cost"]), "Widen both footpaths", true))
 	if (wide & 15) == 0:
 		return
 	for use: String in SideWalks.DECOR:
 		var todo: Dictionary = SideWalks.plan(rg, tile, [], use)
 		if str(todo["problem"]).is_empty():
 			var label: String = str((SideWalks.DECOR[use] as Dictionary)["label"])
-			out.append(_offer("walk:%s:" % use, label, "footpath", int(todo["cost"]), "On the widened footpath of this stretch"))
-	out.append(_offer("walk:remove:", "Path back", "footpath", 0, "Gives the lane back to cars"))
+			out.append(_offer("walk:%s:" % use, label, "walk_" + use, int(todo["cost"]), "On the widened footpath of this stretch"))
+	out.append(_offer("walk:remove:", "Restore lane", "walk_remove", 0, "Gives the lane back to cars"))
 
 
 ## The junctions at the two ends of this stretch where turns can be set.
@@ -161,22 +161,27 @@ func _rebuild() -> void:
 	for c: Node in get_children():
 		remove_child(c)
 		c.queue_free()
-	add_child(UiTheme.label("Change this road", 16))
-	if not _tip_seen:
-		_tip_seen = true
-		var tip: Label = UiTheme.label("Tip: click a picture. Hold the mouse over one to see what it does.", 12, UiTheme.MUTED)
-		tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		tip.custom_minimum_size = Vector2(280, 0)
-		add_child(tip)
+	add_theme_constant_override("separation", 8)
+	var heading: String = "Change this road" if _group.is_empty() else str(GROUPS[_group]["label"])
+	add_child(UiTheme.label(heading, 16))
+	_preview_default = "Point to a card to see what changes."
+	_preview = UiTheme.label(_preview_default, 13, UiTheme.MUTED)
+	_preview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_preview.custom_minimum_size = Vector2(280, 43)
+	add_child(_preview)
 	_grid = GridContainer.new()
 	_grid.columns = 3
+	_grid.add_theme_constant_override("h_separation", 5)
+	_grid.add_theme_constant_override("v_separation", 5)
 	add_child(_grid)
 	var all: Array[Dictionary] = offers(_world, _tile)
 	var hidden: int = 0
 	var shown: Array[String] = []
 	if not _group.is_empty():
-		add_child(UiTheme.button("Back", func() -> void: choose.call_deferred("back")))
-		move_child(get_child(get_child_count() - 1), _grid.get_index())
+		var back: Button = UiTheme.button("Back", func() -> void: choose.call_deferred("back"), "Return to all road options")
+		UiTheme.enable_keyboard(back)
+		add_child(back)
+		move_child(back, _grid.get_index())
 	var waiting: Dictionary = {}
 	for offer: Dictionary in all:
 		var needs: String = _tool_of(str(offer["id"]))
@@ -197,7 +202,7 @@ func _rebuild() -> void:
 			var head: Dictionary = GROUPS[group] as Dictionary
 			_grid.add_child(_card(_offer("group:" + group, str(head["label"]), str(head["picture"]), -1, str(head["tip"]))))
 	if not waiting.is_empty() and _group.is_empty():
-		var note: Label = UiTheme.label(Beginner.coming(waiting), 12, UiTheme.MUTED)
+		var note: Label = UiTheme.label(Beginner.coming(waiting), 13, UiTheme.MUTED)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		note.custom_minimum_size = Vector2(280, 0)
 		add_child(note)
@@ -223,27 +228,37 @@ static func _tool_of(id: String) -> String:
 
 func _card(offer: Dictionary) -> Button:
 	var btn: Button = Button.new()
-	btn.focus_mode = Control.FOCUS_NONE
+	UiTheme.enable_keyboard(btn)
 	btn.custom_minimum_size = CARD
-	btn.tooltip_text = str(offer["tip"])
+	var price: int = int(offer["price"])
+	var detail: String = str(offer["tip"])
+	if price > 0:
+		detail += " · " + UiTheme.money(price)
+	btn.tooltip_text = detail
+	btn.mouse_entered.connect(func() -> void: _preview.text = detail)
+	btn.mouse_exited.connect(func() -> void: _preview.text = _preview_default)
+	btn.focus_entered.connect(func() -> void: _preview.text = detail)
+	btn.focus_exited.connect(func() -> void: _preview.text = _preview_default)
 	btn.set_meta("label", str(offer["label"]))
 	UiTheme.flat(btn)
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override("separation", 0)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.offset_left = 3
+	box.offset_right = -3
+	box.offset_top = 3
 	btn.add_child(box)
 	var picture: CardPicture = CardPicture.create(str(offer["picture"]))
 	picture.custom_minimum_size = Vector2(0, 40)
 	box.add_child(picture)
-	var price: int = int(offer["price"])
 	var words: Array[String] = [str(offer["label"]), UiTheme.money(price) if price > 0 else ""]
 	for text: String in words:
 		if text.is_empty():
 			continue
-		var l: Label = UiTheme.label(text, 11)
+		var l: Label = UiTheme.label(text, 13, UiTheme.MUTED if text.begins_with("$") else UiTheme.TEXT)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.clip_text = true
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_child(l)
 	var id: String = str(offer["id"])
