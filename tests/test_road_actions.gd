@@ -33,6 +33,12 @@ static func run(assert_fn: Callable) -> void:
 	var narrow: Dictionary = SideWalks.plan(w.road_graph, Vector2i(11, 5), [1], "plain")
 	assert_fn.call(not str(narrow["problem"]).is_empty(), "A small street is too narrow to give up a lane")
 	panel.free()
+	var lanes: LanePanel = LanePanel.new()
+	lanes.setup(w)
+	lanes.show_junction(Vector2i(11, 10))
+	assert_fn.call(lanes._on_road.size() >= 6, "Every lane into the junction has a button on the road: %d" % lanes._on_road.size())
+	assert_fn.call(lanes.lane_spot(3, 0, 3).x < 11.0 * w.terrain.tile_size, "The buttons for the west road lie west of the junction")
+	lanes.free()
 
 
 static func _room(w: SimWorld, t: Vector2i) -> float:
