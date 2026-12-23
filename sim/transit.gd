@@ -508,6 +508,18 @@ func finish_traffic_step(world: SimWorld) -> void:
 	_acc.clear()
 
 
+## The planner and service display must use the same funded fleet/headway.
+func service_headway(world: SimWorld, line: Dictionary) -> float:
+	var vehicles: float = maxf(1.0, float(line["vehicles"]) * world.budget.get_funding("transit"))
+	return float(line["round_trip"]) / vehicles
+
+
+## Change the reported service as soon as the funding command is accepted.
+func refresh_funding(world: SimWorld) -> void:
+	for line: Dictionary in lines.values():
+		_refresh_line(world, line)
+
+
 ## Journey times along the line, how often a vehicle comes, and how full it gets in the rush hour.
 func _refresh_line(world: SimWorld, line: Dictionary) -> void:
 	var def: Dictionary = get_def(str(line["mode"]))
@@ -520,9 +532,7 @@ func _refresh_line(world: SimWorld, line: Dictionary) -> void:
 		cum.append(total)
 	line["cum"] = cum
 	line["round_trip"] = maxf(2.0, total * 2.0)
-	var funding: float = world.budget.get_funding("transit") if world.budget.funding.has("transit") else 1.0
-	var vehicles: float = maxf(1.0, float(line["vehicles"]) * funding)
-	var headway: float = float(line["round_trip"]) / vehicles
+	var headway: float = service_headway(world, line)
 	var capacity_per_hour: float = float(def.get("capacity", 40)) * 60.0 / maxf(1.0, headway)
 	var peak: float = float(line["daily_riders"]) * float(cfg.get("peak_share_of_day", 0.14)) * float(cfg.get("peak_direction_share", 0.65))
 	line["load"] = peak / maxf(1.0, capacity_per_hour)

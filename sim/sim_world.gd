@@ -546,10 +546,14 @@ func _handle_set_policy(payload: Dictionary) -> bool:
 
 
 func _handle_set_funding(payload: Dictionary) -> bool:
-	if not budget.set_funding(str(payload.get("department", "")), float(payload.get("level", 1.0))):
+	var department: String = str(payload.get("department", ""))
+	if not budget.set_funding(department, float(payload.get("level", 1.0))):
 		return false
 	services.dirty = true
 	utilities.dirty = true
+	if department == "transit":
+		transit.refresh_funding(self)
+		traffic.dirty = true
 	rules_changed.emit()
 	return true
 
