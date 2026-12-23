@@ -44,7 +44,7 @@
       "name": "Train", "on_road": false, "min_stops": 2, "color": "#a05bd6",
       "stop_cost": 3000, "track_cost": 70, "vehicle_cost": 55000,
       "stop_upkeep": 90, "track_upkeep": 4, "vehicle_upkeep": 1800,
-      "capacity": 360, "speed_kph": 95, "dwell_min": 0.8,
+      "capacity": 360, "speed_kph": 95, "dwell_min": 0.8, "water_cost": 350,
       "walk_radius": 24, "fare": 0.60, "text": "Fast over long distances. Stations far apart."
     },
     "skytrain": {

@@ -62,6 +62,7 @@ func _snapshot() -> Dictionary:
 
 func _on_about_to_run(cmd: Dictionary) -> void:
 	_before = _snapshot() if TYPES.has(int(cmd["type"])) else {}
+	_world.last_land_change = {}
 
 
 func _on_dispatched(cmd: Dictionary) -> void:
@@ -115,6 +116,7 @@ func _on_dispatched(cmd: Dictionary) -> void:
 	entry["roads"] = road_changes
 	entry["centers"] = old_extras.centers
 	entry["buildings"] = new_srv
+	entry["land"] = _world.last_land_change
 	_undo.append(entry)
 	while _undo.size() > MAX_STEPS:
 		_undo.pop_front()
@@ -156,6 +158,10 @@ func undo() -> String:
 	for origin_v: Variant in (entry["buildings"] as Array):
 		_world._handle_bulldoze({"rect": Rect2i(origin_v as Vector2i, Vector2i(1, 1))})
 	_restore_roads(entry["roads"] as Dictionary, entry["centers"] as Array)
+	var land: Dictionary = entry.get("land", {}) as Dictionary
+	if not land.is_empty():
+		Earthworks.apply(_world, land)
+		TerrainTools.commit_change(_world, land)
 	var zones: Dictionary = entry["zones"] as Dictionary
 	_restore_zones(zones)
 	_world.funds += int(entry["cost"])

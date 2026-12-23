@@ -98,8 +98,10 @@ func get_neighbor_mask(tile: Vector2i) -> int:
 
 
 ## The most road tiles in a row that one deck or tunnel can pass.
-const MAX_SPAN: int = 6
+const MAX_SPAN: int = 24
 ## A bridge over another bridge stands this much higher, and climbs there over this many tiles.
+## A tunnel only goes under ground that stands this much above its line.
+const HILL_COVER_M: float = 1.0
 const OVER_BRIDGE_M: float = 3.4
 const OVER_REACH: int = 4
 const NO_TILE: Vector2i = Vector2i(-99999, -99999)
@@ -164,13 +166,49 @@ func raised_y(tile: Vector2i, terrain: TerrainMap) -> float:
 				return lerpf(ground, _deck_y(n, terrain), 0.5)
 	if level == LEVEL_GROUND and terrain.is_water_tile(tile.x, tile.y):
 		return terrain.sea_level + 2.8
+	if level == LEVEL_TUNNEL:
+		# Through a hill the road runs level from mouth to mouth. Where the ground is no higher than that it stays on the ground.
+		var bore: float = _mouth_line(tile, terrain)
+		if not is_nan(bore) and bore < terrain.get_tile_height(tile.x, tile.y) - HILL_COVER_M:
+			return bore
 	return NAN
+
+
+## The straight line between the ground at the two ends of the bridge or tunnel this tile is part of, at this tile, or NAN when it
+## does not run straight to two ends.
+func _mouth_line(tile: Vector2i, terrain: TerrainMap) -> float:
+	var level: int = get_level(tile)
+	for i: int in [1, 2]: # east-west, then north-south
+		var a: Vector2 = _run_end(tile, (i + 2) % 4, level, terrain)
+		if a.x < 0.0:
+			continue
+		var b: Vector2 = _run_end(tile, i, level, terrain)
+		if b.x >= 0.0:
+			return lerpf(a.y, b.y, a.x / (a.x + b.x))
+	return NAN
+
+
+## (tiles to the end of the run in direction i, ground height there), or x = -1 when the road stops without one.
+func _run_end(tile: Vector2i, i: int, level: int, terrain: TerrainMap) -> Vector2:
+	var c: Vector2i = tile
+	for _k: int in range(maxi(width, height)):
+		var next: Vector2i = _past_spans(c, i)
+		if not road_tiles.has(next):
+			break
+		if get_level(next) != level:
+			var d: Vector2i = next - tile
+			return Vector2(float(absi(d.x) + absi(d.y)), maxf(terrain.get_tile_height(next.x, next.y), terrain.sea_level))
+		c = next
+	return Vector2(-1.0, 0.0)
 
 
 func _deck_y(tile: Vector2i, terrain: TerrainMap) -> float:
 	if _deck_cache.has(tile):
 		return float(_deck_cache[tile])
 	var y: float = _low_deck_y(tile, terrain)
+	var line: float = _mouth_line(tile, terrain)
+	if not is_nan(line):
+		y = maxf(y, line) # over a valley the deck goes straight across instead of dipping to its floor
 	_deck_cache[tile] = y # so two bridges that each pass over the other somewhere can't look each other up for ever
 	if extras.span.is_empty():
 		return y
