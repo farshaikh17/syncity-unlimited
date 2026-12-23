@@ -22,6 +22,7 @@ const CONTROLS: Dictionary = {
 	"round": {"base": 0.03, "cap": 2.0, "name": "Roundabout"},
 	"free": {"base": 0.0, "cap": 3.0, "name": "Free flowing"},
 }
+const JAM_KPH: float = 4.0
 const JUNCTION_QUEUE_MIN: float = 0.5
 
 var width: int
@@ -1217,7 +1218,8 @@ func _edge_minutes(edge: Dictionary, volume: float) -> float:
 	var speed_kph: float = maxf(5.0, float(edge["speed_kph"]))
 	var cap: float = maxf(1.0, float(edge["capacity"]) * capacity_mult)
 	var ratio: float = volume / cap
-	var drive: float = (length_km / speed_kph) * 60.0 * (1.0 + 0.15 * pow(ratio, 4.0))
+	# However bad the jam, cars still creep on at walking pace.
+	var drive: float = length_km * 60.0 * minf((1.0 + 0.15 * pow(ratio, 4.0)) / speed_kph, 1.0 / JAM_KPH)
 	var cap_a: float = float(edge.get("jf_cap", 0.0))
 	if cap_a > 0.0:
 		var r_a: float = minf(float(node_volumes.get(edge["from"], 0.0)) / (cap_a * capacity_mult), 2.0)

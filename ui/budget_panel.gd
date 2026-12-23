@@ -129,10 +129,15 @@ func _refresh_loans() -> void:
 		_loan_box.remove_child(c)
 		c.queue_free()
 	var b: BudgetSystem = _sim_world.budget
-	_loan_box.add_child(_wrapped("A loan gives money now and costs %d%% extra, paid back over %d years. You can hold %d loans." % [roundi(BudgetSystem.LOAN_INTEREST * 100.0), BudgetSystem.LOAN_MONTHS / 12, BudgetSystem.MAX_LOANS], UiTheme.MUTED))
+	_loan_box.add_child(_wrapped(("A loan gives money now. The next one costs %d%% extra, paid back over %d years. Each running loan makes the next one dearer and the people less happy. You can hold %d loans." % [roundi(b.next_interest() * 100.0), BudgetSystem.LOAN_MONTHS / 12, BudgetSystem.MAX_LOANS]) if b.loans.size() < BudgetSystem.MAX_LOANS else "You have all %d loans. The bank gives no more until one is paid back." % BudgetSystem.MAX_LOANS, UiTheme.MUTED))
+	if b.bankruptcy_enabled:
+		var in_trouble: bool = b.months_in_bankruptcy > 0
+		var patience: int = int((_sim_world.tuning.get("economy", {}) as Dictionary).get("bankruptcy_months", 12))
+		var line: String = "The state is watching: %d of %d bad months. Earn more than you spend, or it asks you to resign." % [mini(patience, b.months_in_bankruptcy), patience] if in_trouble else "A city with all %d loans that keeps losing money for a year has to look for a new mayor." % BudgetSystem.MAX_LOANS
+		_loan_box.add_child(_wrapped(line, UiTheme.BAD if in_trouble else UiTheme.MUTED))
 	for amount: int in BudgetSystem.LOAN_SIZES:
 		var row: HBoxContainer = HBoxContainer.new()
-		var text: Label = UiTheme.label("Borrow %s, repay %s a month" % [UiTheme.money(amount), UiTheme.money(BudgetSystem.loan_monthly(amount))], 14)
+		var text: Label = UiTheme.label("Borrow %s, repay %s a month" % [UiTheme.money(amount), UiTheme.money(BudgetSystem.loan_monthly(amount, b.next_interest()))], 14)
 		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(text)
 		var take: Button = UiTheme.button("Take loan", func() -> void:
