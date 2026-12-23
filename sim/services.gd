@@ -348,7 +348,7 @@ func _apply_park_to(s: Dictionary, park_layer: GridLayer, park_tiles_out: Array[
 		r = int(def.get("bad_radius", 6))
 		park_bonus = float(def["bad_bonus"])
 	else:
-		park_bonus = float(def.get("bonus", park_bonus))
+		park_bonus = float(def.get("bonus", park_bonus)) + Extensions.extra(s, "bonus")
 		for py: int in range(0, sz.y, 3):
 			for px: int in range(0, sz.x, 3):
 				park_tiles_out.append(origin + Vector2i(px, py))
