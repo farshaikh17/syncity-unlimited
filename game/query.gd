@@ -19,7 +19,22 @@ static func at(w: SimWorld, tile: Vector2i) -> Dictionary:
 		return building(w, tile)
 	if w.road_graph.has_road(tile):
 		return road(w, tile)
+	if w.slums.homes.has(tile):
+		return slum(w, tile)
 	return land(w, tile)
+
+
+## A home people put up themselves.
+static func slum(w: SimWorld, tile: Vector2i) -> Dictionary:
+	var rows: Array[Dictionary] = [
+		_row("People living here", str(int(w.slums.homes[tile]))),
+		_row("Homes in all the slums", str(w.slums.homes.size())),
+		_row("Fire cover", _service_word(w.coverage_fire_layer.get_value(tile.x, tile.y))),
+		_row("Clinic reach", _service_word(w.coverage_health_layer.get_value(tile.x, tile.y))),
+	]
+	return {"kind": Kind.LAND, "tile": tile, "title": "Slum home", "rows": rows, "likes": [], "dislikes": [],
+		"verdict": "These people lost their home or never had one, and built this near their work. Cheaper homes, Rent Help and jobs bring them indoors.",
+		"verdict_ok": false, "route": [] as Array[Vector2i]}
 
 
 static func _row(label: String, value: String, color: Color = UiTheme.TEXT) -> Dictionary:

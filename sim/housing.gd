@@ -84,8 +84,9 @@ func share() -> float:
 
 
 ## How much less the shops and factories make, because people who sleep rough work less.
-func work_factor() -> float:
-	return 1.0 - minf(float(0.15), share())
+func work_factor(in_slums: int = 0) -> float:
+	# A home of any kind near the work lets people turn up half as well as before.
+	return 1.0 - minf(float(0.15), share() * (1.0 - 0.5 * float(in_slums) / float(maxi(1, homeless))))
 
 
 func step(world: SimWorld) -> void:
