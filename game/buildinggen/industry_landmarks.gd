@@ -58,17 +58,48 @@ static func chimney_tops(def_id: String, w: float, d: float) -> Array[Vector3]:
 static func shed(st: SurfaceTool, c: Vector3, sz: Vector3, col: Color, stripe: Color) -> void:
 	OPS.add_box(st, c + Vector3(0.0, sz.y * 0.5, 0.0), sz, col, TRIM, 1.0, 0.3, ROOF)
 	OPS.add_box(st, c + Vector3(0.0, sz.y * 0.82, 0.0), Vector3(sz.x + 0.08, 0.7, sz.z + 0.08), stripe, TRIM, 1.0, 0.3)
+	OPS.add_box(st, c + Vector3(0.0, 0.3, 0.0), Vector3(sz.x + 0.14, 0.6, sz.z + 0.14), col.darkened(0.42), STONE, 1.0, 0.3)
 	OPS.add_parapet_roof(st, c + Vector3(0.0, sz.y, 0.0), sz.x, sz.z, Color(0.40, 0.40, 0.40), col.darkened(0.2), 0.5, 1.0, 0.3)
+	# Folds in the sheet cladding, on all four walls
 	var ribs: int = maxi(3, int(sz.x / 2.4))
 	for i: int in range(ribs + 1):
-		OPS.add_box(st, c + Vector3(lerpf(-0.5, 0.5, float(i) / float(ribs)) * sz.x, sz.y * 0.4, sz.z * 0.5 + 0.05), Vector3(0.14, sz.y * 0.78, 0.1), col.darkened(0.18), TRIM, 1.0, 0.3)
+		for side: float in [-1.0, 1.0]:
+			OPS.add_box(st, c + Vector3(lerpf(-0.5, 0.5, float(i) / float(ribs)) * sz.x, sz.y * 0.4, side * (sz.z * 0.5 + 0.05)), Vector3(0.14, sz.y * 0.78, 0.1), col.darkened(0.18), TRIM, 1.0, 0.3)
+	var deep: int = maxi(2, int(sz.z / 2.4))
+	for i: int in range(1, deep):
+		for side: float in [-1.0, 1.0]:
+			OPS.add_box(st, c + Vector3(side * (sz.x * 0.5 + 0.05), sz.y * 0.4, lerpf(-0.5, 0.5, float(i) / float(deep)) * sz.z), Vector3(0.1, sz.y * 0.78, 0.14), col.darkened(0.18), TRIM, 1.0, 0.3)
+	# A band of windows under the stripe, a door in front, and roof lights and vents
+	if sz.y >= 6.0:
+		for side: float in [-1.0, 1.0]:
+			for i: int in range(ribs):
+				var x: float = lerpf(-0.5, 0.5, (float(i) + 0.5) / float(ribs)) * sz.x
+				OPS.add_box(st, c + Vector3(x, sz.y * 0.66, side * (sz.z * 0.5 + 0.06)), Vector3(sz.x / float(ribs) * 0.62, 1.1, 0.08), Color(0.20, 0.28, 0.36), OPS.MAT_GLASS, 0.6, 0.3)
+	OPS.add_box(st, c + Vector3(-sz.x * 0.28, 1.6, sz.z * 0.5 + 0.08), Vector3(2.4, 3.0, 0.12), LB.DARK, TRIM, 1.0, 0.3)
+	OPS.add_box(st, c + Vector3(-sz.x * 0.28, 3.3, sz.z * 0.5 + 0.35), Vector3(2.9, 0.18, 0.7), stripe, TRIM, 1.0, 0.3)
+	for i: int in range(maxi(1, int(sz.x / 6.0))):
+		var x: float = lerpf(-0.5, 0.5, (float(i) + 0.5) / float(maxi(1, int(sz.x / 6.0)))) * sz.x
+		OPS.add_box(st, c + Vector3(x, sz.y + 0.35, -sz.z * 0.14), Vector3(1.6, 0.3, sz.z * 0.34), Color(0.46, 0.62, 0.72), TRIM, 1.0, 0.3)
+		LB.add_frustum(st, c + Vector3(x, sz.y + 0.2, sz.z * 0.24), 0.45, 0.45, 0.8, 8, LB.STEEL, TRIM)
+		LB.add_frustum(st, c + Vector3(x, sz.y + 1.0, sz.z * 0.24), 0.62, 0.2, 0.35, 8, LB.DARK, TRIM)
 
 
 static func tank(st: SurfaceTool, c: Vector3, r: float, h: float, col: Color) -> void:
+	LB.add_frustum(st, c, r + 0.25, r + 0.25, 0.35, 20, col.darkened(0.45), STONE, false)
 	LB.add_frustum(st, c, r, r, h, 20, col, TRIM, false)
 	LB.add_frustum(st, c + Vector3(0.0, h, 0.0), r + 0.1, r * 0.2, r * 0.22, 20, col.darkened(0.08), TRIM)
-	LB.add_frustum(st, c + Vector3(0.0, h * 0.66, 0.0), r + 0.04, r + 0.04, 0.4, 20, col.darkened(0.3), TRIM, false)
-	LB.add_beam(st, c + Vector3(r + 0.2, 0.0, 0.0), c + Vector3(r + 0.2, h, 0.0), 0.2, LB.STEEL)
+	for y: float in [h * 0.34, h * 0.66]:
+		LB.add_frustum(st, c + Vector3(0.0, y, 0.0), r + 0.04, r + 0.04, 0.22, 20, col.darkened(0.3), TRIM, false)
+	# Walkway round the top with its rail, and the ladder up to it
+	LB.add_frustum(st, c + Vector3(0.0, h - 0.1, 0.0), r + 0.45, r + 0.45, 0.14, 20, LB.STEEL, TRIM)
+	for i: int in range(12):
+		var a: float = float(i) / 12.0 * TAU
+		var p: Vector3 = c + Vector3(cos(a) * (r + 0.4), h, sin(a) * (r + 0.4))
+		OPS.add_box(st, p + Vector3(0.0, 0.45, 0.0), Vector3(0.07, 0.9, 0.07), LB.STEEL.darkened(0.2), TRIM, 1.0, 0.3)
+		var b: float = float(i + 1) / 12.0 * TAU
+		LB.add_beam(st, p + Vector3(0.0, 0.9, 0.0), c + Vector3(cos(b) * (r + 0.4), h + 0.9, sin(b) * (r + 0.4)), 0.07, LB.STEEL)
+	for side: float in [-0.28, 0.28]:
+		LB.add_beam(st, c + Vector3(r + 0.2, 0.0, side), c + Vector3(r + 0.2, h + 0.9, side), 0.08, LB.STEEL)
 
 
 static func basin(st: SurfaceTool, c: Vector3, r: float) -> void:
@@ -83,6 +114,10 @@ static func chimney(st: SurfaceTool, p: Vector3, r: float, h: float, stripes: Co
 	for i: int in range(3):
 		LB.add_frustum(st, p + Vector3(0.0, h * (0.76 + float(i) * 0.08), 0.0), r * 0.78, r * 0.76, h * 0.08, 14, stripes if i % 2 == 0 else LB.WHITE, TRIM, false)
 	LB.add_frustum(st, p + Vector3(0.0, h, 0.0), r * 0.84, r * 0.84, 0.4, 14, LB.DARK, TRIM)
+	LB.add_frustum(st, p, r * 1.35, r * 1.25, 1.2, 14, Color(0.46, 0.44, 0.42), STONE)
+	for y: float in [h * 0.45, h * 0.74]:
+		LB.add_frustum(st, p + Vector3(0.0, y, 0.0), r + 0.35, r + 0.35, 0.16, 14, LB.DARK, TRIM)
+		LB.add_frustum(st, p + Vector3(0.0, y + 0.8, 0.0), r + 0.32, r + 0.32, 0.07, 14, LB.STEEL, TRIM, false)
 	OPS.add_box(st, p + Vector3(0.0, h * 0.96, r * 0.84), Vector3(0.3, 0.3, 0.3), Color(1.0, 0.22, 0.16), SIGN, 1.0, 0.3)
 
 
@@ -153,6 +188,14 @@ static func _nuclear_plant(st: SurfaceTool, w: float, d: float) -> void:
 			LB.add_frustum(st, c + Vector3(0.0, 32.0 * float(i) / float(rings), 0.0), prev, rr, 32.0 / float(rings), 24, Color(0.76, 0.75, 0.72).darkened(0.015 * float(i % 2)), STONE, false)
 			prev = rr
 		LB.add_frustum(st, c + Vector3(0.0, 31.4, 0.0), prev * 0.94, prev * 0.94, 0.4, 24, Color(0.34, 0.34, 0.34), TRIM)
+		LB.add_frustum(st, c, r + 0.7, r + 0.7, 0.5, 24, Color(0.60, 0.60, 0.58), STONE)
+		LB.add_frustum(st, c + Vector3(0.0, 0.5, 0.0), r + 0.1, r + 0.1, 2.2, 24, Color(0.14, 0.15, 0.16), TRIM, false)
+		for i: int in range(16):
+			var a0: float = float(i) / 16.0 * TAU
+			var a1: float = a0 + TAU / 32.0
+			var top: Vector3 = c + Vector3(cos(a1) * (r + 0.25), 2.9, sin(a1) * (r + 0.25))
+			for foot: float in [a0, a0 + TAU / 16.0]:
+				LB.add_beam(st, c + Vector3(cos(foot) * (r + 0.4), 0.4, sin(foot) * (r + 0.4)), top, 0.28, Color(0.72, 0.71, 0.68))
 	# Reactor domes
 	for sx: float in [-0.24, 0.04]:
 		var c: Vector3 = Vector3(w * sx, 0.0, d * 0.16)

@@ -86,6 +86,7 @@ static func _build(def_id: String, size_tiles: Vector2i, ts: float, variant: int
 		_:
 			if not CivicLandmarks.build(st, def_id, w, d) and not IndustryLandmarks.build(st, def_id, w, d) and not SpecialLandmarks.build(st, def_id, w, d) and not FutureLandmarks.build(st, def_id, w, d, variant) and not WonderLandmarks.build(st, def_id, w, d) and not ExtensionModels.build(st, def_id, w, d) and not ResourceModels.build(st, def_id, w, d):
 				_fallback(st, w, d)
+	SiteDressing.dress(st, def_id, w, d)
 	return st.commit()
 
 
@@ -402,6 +403,12 @@ static func _coal_plant(st: SurfaceTool, w: float, d: float) -> void:
 		OPS.add_box(st, Vector3(x, 4.4, d * 0.414), Vector3(0.10, 4.8, 0.16), DARK, TRIM, 1.0, 0.3)
 		OPS.add_box(st, Vector3(-w * 0.14, 2.0 + float(i) * 2.6, -d * 0.02), Vector3(w * 0.505, 0.14, d * 0.345), clad.darkened(0.25), TRIM, 1.0, 0.3)
 	OPS.add_box(st, Vector3(-w * 0.14, 15.0, -d * 0.02), Vector3(w * 0.26, 2.0, d * 0.20), clad.darkened(0.12), TRIM, 1.0, 0.3, ROOF)
+	for i: int in range(5):
+		for y: float in [6.4, 10.6]:
+			OPS.add_box(st, Vector3(-w * 0.14 + (float(i) - 2.0) * w * 0.09, y, d * 0.15 + 0.02), Vector3(w * 0.055, 1.5, 0.08), Color(0.20, 0.28, 0.36), GLASS, 0.6, 0.3)
+	for sx: float in [-0.30, 0.02]:
+		add_frustum(st, Vector3(w * sx, 14.0, d * 0.06), 0.9, 0.9, 1.1, 10, STEEL, TRIM)
+		add_frustum(st, Vector3(w * sx, 15.1, d * 0.06), 1.1, 0.3, 0.6, 10, DARK, TRIM)
 	# Twin banded chimneys
 	for sx: float in [-0.30, 0.0]:
 		var p: Vector3 = Vector3(w * sx, 0.0, -d * 0.30)
@@ -432,8 +439,7 @@ static func _transformers(st: SurfaceTool, p: Vector3) -> void:
 static func _gas_plant(st: SurfaceTool, w: float, d: float) -> void:
 	var clad: Color = Color(0.74, 0.76, 0.76)
 	_slab(st, w, d, Color(0.46, 0.45, 0.43), STONE)
-	OPS.add_box(st, Vector3(-w * 0.08, 4.0, d * 0.10), Vector3(w * 0.66, 7.8, d * 0.34), clad, TRIM, 1.0, 0.3, ROOF)
-	OPS.add_box(st, Vector3(-w * 0.08, 5.6, d * 0.10), Vector3(w * 0.665, 0.9, d * 0.345), Color(0.18, 0.42, 0.52), TRIM, 1.0, 0.3)
+	IndustryLandmarks.shed(st, Vector3(-w * 0.08, 0.0, d * 0.10), Vector3(w * 0.66, 7.8, d * 0.34), clad, Color(0.18, 0.42, 0.52))
 	for sx: float in [-0.22, 0.12]:
 		OPS.add_box(st, Vector3(w * sx, 3.4, -d * 0.24), Vector3(3.4, 6.6, 4.0), clad.darkened(0.14), TRIM, 1.0, 0.3)
 		add_frustum(st, Vector3(w * sx, 6.6, -d * 0.26), 0.85, 0.80, 10.2, 12, STEEL, TRIM)
@@ -445,8 +451,6 @@ static func _gas_plant(st: SurfaceTool, w: float, d: float) -> void:
 		for a: float in [0.0, 1.57, 3.14, 4.71]:
 			add_beam(st, c + Vector3(cos(a) * 1.5, -2.5, sin(a) * 1.5), c + Vector3(cos(a) * 1.5, -0.2, sin(a) * 1.5), 0.16, STEEL)
 	add_beam(st, Vector3(w * 0.36, 0.6, -d * 0.24), Vector3(w * 0.36, 0.6, d * 0.42), 0.3, Color(0.78, 0.62, 0.18))
-	for i: int in range(4):
-		OPS.add_box(st, Vector3(-w * 0.34 + float(i) * w * 0.17, 1.6, d * 0.275), Vector3(1.5, 3.0, 0.12), Color(0.30, 0.34, 0.36), TRIM, 1.0, 0.3)
 	_transformers(st, Vector3(-w * 0.26, 0.1, d * 0.40))
 
 
