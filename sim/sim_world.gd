@@ -216,6 +216,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.WIDEN_ROADS, func(payload: Dictionary) -> bool: return RoadWidening.apply(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.PLACE_INTERCHANGE, func(payload: Dictionary) -> bool: return RoadBuilder.place_interchange(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.FLIP_ONE_WAY, func(payload: Dictionary) -> bool: return RoadBuilder.flip_one_way(self, payload))
+	command_bus.register_handler(CommandBus.CommandType.TOLL, func(payload: Dictionary) -> bool: return Tolls.handle(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.TRANSIT, func(payload: Dictionary) -> bool: return transit.handle(self, payload))
 	wide.setup(self)
 
@@ -262,6 +263,7 @@ func advance_part() -> bool:
 		_day_part = 0
 	else:
 		if tick_count % ticks_per_week == 0:
+			_apply_tolls()
 			if traffic.step_if_dirty(self):
 				traffic_updated.emit()
 		if tick_count % ticks_per_month == 0:
@@ -486,6 +488,8 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 				services.step_recompute(self, DAY_PARTS)
 				return true
 			# In a growing city both nearly always have something to do, so they take turns.
+			if traffic.dirty:
+				_apply_tolls()
 			if (traffic.is_next or not services.dirty or day_in_month == 1 or tick_count % ticks_per_week == 0) and traffic.begin_step_if_dirty(self):
 				return true
 			traffic.is_next = traffic.dirty
@@ -536,7 +540,13 @@ func _desirability_rows(y_start: int, y_end: int) -> void:
 	DesirabilitySystem.step_rows(self, y_start, y_end)
 
 
+func _apply_tolls() -> void:
+	if not road_graph.extras.toll.is_empty():
+		Tolls.apply(road_graph)
+
+
 func _step_monthly() -> void:
+	_apply_tolls()
 	traffic.step_if_dirty(self)
 	traffic_updated.emit()
 	services.recompute_if_dirty(self)

@@ -35,6 +35,7 @@ var slum_view: SlumView
 @onready var main_menu: MainMenu = $MainMenu
 
 var pedestrian_view: PedestrianView
+var toll_view: TollView
 var transit_view: TransitView
 var transit_panel: TransitPanel
 var traffic_panel: TrafficPanel
@@ -663,6 +664,11 @@ func bind_world(p_world: SimWorld) -> void:
 		pedestrian_view.name = "PedestrianView"
 		add_child(pedestrian_view)
 	pedestrian_view.setup(sim_world)
+	if toll_view == null:
+		toll_view = TollView.new()
+		toll_view.name = "TollView"
+		add_child(toll_view)
+	toll_view.setup(sim_world)
 	if transit_view == null:
 		transit_view = TransitView.new()
 		transit_view.name = "TransitView"
