@@ -8,6 +8,7 @@ Follow `../LOOK.md` (thin dark glass, slim, our own icons; amber `#F2B950` only 
 ## Rules
 - Check 1280x720, 1366x768, 1920x1080 and 2560x1440: nothing cut, overlapping or squeezed. Text at least 13 px at 1366 wide; contrast 4.5:1.
 - Every control has hover, pressed, disabled, keyboard focus and a tooltip. Esc closes the top window.
+- **V3-185** (after V3-184 is on main): the "change this road" panel. A beginner must see at once what can be changed: pictures of lanes with their turn arrows, footpath, median, flyover and what goes below; a preview before paying; plain words, no more than one level of menus.
 - **V3-139:** loading screen with our own art and tips; 150 to 250 ms fades; soft sounds (our own or CC0).
 - **V3-149:** milestone card: title, what unlocked with pictures, a short flourish, dismiss by key or click, never blocks building.
 - **V3-157:** city events, following a resident, photo mode (clean frame, hide all panels).
