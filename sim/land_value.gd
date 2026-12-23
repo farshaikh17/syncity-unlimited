@@ -70,6 +70,11 @@ static func step_base_rows(world: SimWorld, y_start: int, y_end: int) -> void:
 				noise *= float((RoadReshape.USES[rg.extras.middle[t]] as Dictionary)["noise"])
 			val -= noise
 		lv[i] = clampf(val, 0.0, 255.0)
+	for t_v: Variant in rg.extras.side:
+		var beside: Vector2i = t_v as Vector2i
+		var b: int = beside.y * world.width + beside.x
+		if b >= start_i and b < end_i:
+			lv[b] = clampf(lv[b] + float((SideWalks.DECOR[SideWalks.decor_of(int(rg.extras.side[beside]))] as Dictionary)["value"]), 0.0, 255.0)
 	for t_v: Variant in rg.extras.middle:
 		var at: Vector2i = t_v as Vector2i
 		var j: int = at.y * world.width + at.x

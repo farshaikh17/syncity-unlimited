@@ -279,6 +279,9 @@ func _emit_road_tile(st: SurfaceTool, t: Vector2i, ts: float) -> void:
 			for s_i: float in _lane_lines(r_type, half_road):
 				_add_strip(st, t, Vector2(cx, cz) + across * s_i, along, 1.0, 0.07, mark_off, is_bridge, PAINT)
 
+	if sim_world.road_graph.extras.side.has(t) and (straight_ew or straight_ns):
+		_emit_side_walks(st, t, Vector2(cx, cz), r_type, half_road, is_bridge)
+
 	# Zebra crossings and stop lines. A junction of small streets has none, so quiet neighbourhoods stay quiet.
 	if deg >= 3 and not highway:
 		for i: int in range(4):
@@ -695,6 +698,46 @@ func _emit_curvy_tile(st: SurfaceTool, t: Vector2i, ts: float, piece: Dictionary
 			var kerb: PackedVector2Array = PackedVector2Array([at[s] + side[s] * half_road * s2, at[s + 1] + side[s + 1] * half_road * s2])
 			var rim: PackedVector2Array = PackedVector2Array([at[s] + side[s] * ts * 0.5 * s2, at[s + 1] + side[s + 1] * ts * 0.5 * s2])
 			_emit_edge(st, t, Vector2.ZERO, kerb, rim, r_type, false)
+
+
+## A footpath widened over the outside lane, with what stands on it.
+func _emit_side_walks(st: SurfaceTool, t: Vector2i, c: Vector2, r_type: String, half_road: float, is_bridge: bool) -> void:
+	var value: int = int(sim_world.road_graph.extras.side[t])
+	var decor: String = SideWalks.decor_of(value)
+	var ts: float = sim_world.terrain.tile_size
+	var lane: float = (half_road - 0.55) / float(maxi(1, int(LaneControl.LANES_OF.get(r_type, 1))))
+	if not RoadGraph.is_avenue(r_type):
+		lane = half_road * 0.5
+	for dir: int in SideWalks.sides_of(sim_world.road_graph, t):
+		if (value & (1 << dir)) == 0:
+			continue
+		var out: Vector2 = Vector2(RoadGraph.DIRS[dir])
+		var along: Vector2 = Vector2(absf(out.y), absf(out.x))
+		var at: Vector2 = c + out * (half_road - lane * 0.5)
+		_add_strip(st, t, at, along, ts * 0.5, lane * 0.5, 0.36, is_bridge, MIDDLE_COLORS["pavement"])
+		_add_strip(st, t, c + out * (half_road - lane), along, ts * 0.5, 0.08, 0.38, is_bridge, KERB)
+		var flat: Vector3 = Vector3(along.x, 0.0, along.y)
+		var across: Vector3 = Vector3(out.x, 0.0, out.y)
+		var ground: Vector3 = Vector3(at.x, _sample_y(t, at.x, at.y, is_bridge) + 0.36, at.y)
+		match decor:
+			"trees":
+				for step: float in [-2.0, 2.0]:
+					var foot: Vector3 = ground + flat * step
+					_slab(st, foot - flat * 0.12 + Vector3.UP * 1.8, foot + flat * 0.12 + Vector3.UP * 1.8, across, 0.12, 1.8, Color(0.36, 0.26, 0.18, 1.0))
+					_slab(st, foot - flat * 0.8 + Vector3.UP * 3.2, foot + flat * 0.8 + Vector3.UP * 3.2, across, 0.8, 1.4, MIDDLE_COLORS["trees"])
+			"benches":
+				_slab(st, ground - flat * 0.9 + Vector3.UP * 0.5, ground + flat * 0.9 + Vector3.UP * 0.5, across, 0.28, 0.15, Color(0.48, 0.32, 0.18, 1.0))
+				_slab(st, ground - flat * 0.9 + across * 0.3 + Vector3.UP * 0.95, ground + flat * 0.9 + across * 0.3 + Vector3.UP * 0.95, across, 0.05, 0.45, Color(0.48, 0.32, 0.18, 1.0))
+			"statue":
+				if posmod(t.x + t.y, 3) == 0:
+					_slab(st, ground - flat * 0.5 + Vector3.UP * 1.0, ground + flat * 0.5 + Vector3.UP * 1.0, across, 0.5, 1.0, CONCRETE)
+					_slab(st, ground - flat * 0.22 + Vector3.UP * 2.6, ground + flat * 0.22 + Vector3.UP * 2.6, across, 0.2, 1.6, Color(0.27, 0.38, 0.33, 1.0))
+			"fountain":
+				if posmod(t.x + t.y, 3) == 0:
+					var rim: float = minf(lane * 0.5, 1.2)
+					_add_disc(st, ground.x, ground.y + 0.25, ground.z, rim, 14, CONCRETE)
+					_add_disc(st, ground.x, ground.y + 0.3, ground.z, rim * 0.75, 14, Color(0.24, 0.52, 0.76, 1.0))
+					_slab(st, ground - flat * 0.08 + Vector3.UP * 1.3, ground + flat * 0.08 + Vector3.UP * 1.3, across, 0.08, 1.0, Color(0.75, 0.88, 0.95, 1.0))
 
 
 ## The middle strip of a reshaped road, with the marks that say what it is.

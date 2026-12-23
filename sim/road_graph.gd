@@ -1360,6 +1360,8 @@ func _set_room(edge: Dictionary) -> void:
 			# Most of the stretch between its junctions has to be reshaped before it slows anybody.
 			if int(used[use]) * 2 >= tiles.size() - 2:
 				edge["capacity"] = float(edge["capacity"]) * RoadReshape.room_kept(str(edge["road_type"]), int(edge["flow"]) != 0, str(use))
+	if not extras.side.is_empty():
+		edge["capacity"] = float(edge["capacity"]) * SideWalks.room_kept(self, str(edge["road_type"]), tiles)
 	if not extras.rail.is_empty():
 		var on_rail: int = 0
 		for t: Vector2i in tiles:
@@ -1393,6 +1395,17 @@ func set_flyover(values: Dictionary) -> void:
 			extras.middle.erase(t) # nothing covers it now, and the cars need the lane
 	for e: Dictionary in edges:
 		_set_junction(e)
+		_set_room(e)
+
+
+## Widens footpaths into the outside lane, or gives the lane back where the value is 0.
+func set_side(values: Dictionary) -> void:
+	for t: Vector2i in values:
+		if int(values[t]) == 0:
+			extras.side.erase(t)
+		else:
+			extras.side[t] = int(values[t])
+	for e: Dictionary in edges:
 		_set_room(e)
 
 
