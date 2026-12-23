@@ -532,7 +532,7 @@ func bind_world(p_world: SimWorld) -> void:
 		slum_view = SlumView.new()
 		slum_view.name = "SlumView"
 		add_child(slum_view)
-	slum_view.setup(sim_world)
+	slum_view.setup(sim_world, building_view.get_facade_material())
 	car_sampler.setup(sim_world)
 	car_sampler.day_night = day_night
 	car_sampler.camera_rig = camera_rig

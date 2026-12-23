@@ -1,24 +1,17 @@
 class_name SlumView
 extends Node3D
-## Stand-in models for slum homes (V3-212) until Graphics makes real ones (V3-124): small houses of patched walls under tin
-## roofs, turned every which way.
-
-const WALLS: Array[Color] = [Color("a8744f"), Color("8d8a7e"), Color("b9a27c"), Color("6f8a92"), Color("a35d4a")]
-const ROOFS: Array[Color] = [Color("7d8488"), Color("8a6a55"), Color("5f7d8c")]
-const BETTER_WALLS: Array[Color] = [Color("e8dcc0"), Color("d9b38c"), Color("bcd0c4")]
-const BETTER_ROOF: Color = Color("a5503c")
+## Slum huts (V3-212) and the homes that replace them, in the city's look. One MultiMesh for each model in use.
 
 var _world: SimWorld
-var _walls: MultiMeshInstance3D
-var _roofs: MultiMeshInstance3D
+var _material: Material
+var _layers: Dictionary = {} # model key -> MultiMeshInstance3D
+var _look: String = ""
 var _dirty: bool = false
 
 
-func setup(p_world: SimWorld) -> void:
+func setup(p_world: SimWorld, p_material: Material = null) -> void:
 	_world = p_world
-	if _walls == null:
-		_walls = _layer(Vector3(1.0, 1.0, 1.0))
-		_roofs = _layer(Vector3(1.15, 0.18, 1.15))
+	_material = p_material
 	_world.month_passed.connect(func(_m: int, _t: int) -> void: _dirty = true)
 	_world.road_tiles_changed.connect(func(_tiles: Array[Vector2i]) -> void: _dirty = true)
 	_world.zones_changed.connect(func(_rect: Rect2i) -> void: _dirty = true)
@@ -29,16 +22,15 @@ func setup(p_world: SimWorld) -> void:
 
 
 func _process(_delta: float) -> void:
-	if _dirty and _world != null:
+	if _world != null and (_dirty or (not _layers.is_empty() and SlumModels.style(_world.wide.city_theme) != _look)):
 		_dirty = false
 		rebuild()
 
 
-## Three huts to a home's tile.
+## Three huts to a home's tile, or two proper homes once it has been improved.
 func rebuild() -> void:
-	var spots: Array[Transform3D] = []
-	var picks: PackedInt32Array = PackedInt32Array()
-	var better: PackedByteArray = PackedByteArray()
+	_look = SlumModels.style(_world.wide.city_theme)
+	var spots: Dictionary = {} # [improved, variant] -> Array[Transform3D]
 	var size: float = _world.terrain.tile_size
 	for tile: Vector2i in _world.slums.homes.keys() + _world.slums.improved.keys():
 		if not SlumSystem.is_open(_world, tile):
@@ -47,42 +39,43 @@ func rebuild() -> void:
 		var done: bool = _world.slums.improved.has(tile)
 		for n: int in range(2 if done else 3):
 			var h: int = absi((tile.x * 73856093) ^ (tile.y * 19349663) ^ (n * 83492791))
-			var at: Vector3 = centre + Vector3(float(n - 1) * size * 0.28 + float(h % 7 - 3) * 0.12, 0.0, float(h / 7 % 9 - 4) * size * 0.06)
+			var at: Vector3 = centre + Vector3(float(n - 1) * size * 0.29 + float(h % 7 - 3) * 0.08, 0.0, float(h / 7 % 9 - 4) * size * 0.05)
+			# Huts stand every which way; improved homes are square to the street.
+			var turn: Basis = Basis(Vector3.UP, float(h % 11 - 5) * 0.12 + (PI if h % 3 == 0 else 0.0))
 			if done:
-				at = centre + Vector3((float(n) - 0.5) * size * 0.46, 0.0, 0.0)
-			var turn: Basis = Basis(Vector3.UP, float(h % 31) * 0.21)
-			var box: Vector3 = Vector3(size * 0.24, 2.0 + float(h % 5) * 0.25, size * 0.3)
-			if done:
-				# Improved: two neat painted houses, square to the street.
+				at = centre + Vector3((float(n) - 0.5) * size * 0.48, 0.0, 0.0)
 				turn = Basis.IDENTITY
-				box = Vector3(size * 0.34, 3.4, size * 0.5)
-			spots.append(Transform3D(turn.scaled_local(box), at))
-			picks.append(h)
-			better.append(1 if done else 0)
-	_walls.multimesh.instance_count = spots.size()
-	_roofs.multimesh.instance_count = spots.size()
-	for i: int in range(spots.size()):
-		var t: Transform3D = spots[i]
-		var tall: float = t.basis.y.length()
-		_walls.multimesh.set_instance_transform(i, Transform3D(t.basis, t.origin + Vector3.UP * tall * 0.5))
-		var walls: Array[Color] = BETTER_WALLS if better[i] == 1 else WALLS
-		_walls.multimesh.set_instance_color(i, walls[picks[i] % walls.size()])
-		_roofs.multimesh.set_instance_transform(i, Transform3D(t.basis, t.origin + Vector3.UP * (tall + tall * 0.09)))
-		_roofs.multimesh.set_instance_color(i, BETTER_ROOF if better[i] == 1 else ROOFS[picks[i] / 5 % ROOFS.size()])
+			var key: Array = [done, (h / 13) % (SlumModels.HOMES if done else SlumModels.HUTS)]
+			if not spots.has(key):
+				spots[key] = [] as Array[Transform3D]
+			(spots[key] as Array[Transform3D]).append(Transform3D(turn, at))
+	for node_v: Variant in _layers.values():
+		(node_v as MultiMeshInstance3D).multimesh.instance_count = 0
+	for key_v: Variant in spots.keys():
+		var key: Array = key_v as Array
+		var list: Array[Transform3D] = spots[key_v] as Array[Transform3D]
+		var multi: MultiMesh = _layer("%s|%s|%d" % [_look, key[0], key[1]], SlumModels.mesh(_look, bool(key[0]), int(key[1]))).multimesh
+		multi.instance_count = list.size()
+		for i: int in range(list.size()):
+			multi.set_instance_transform(i, list[i])
 
 
-func _layer(scale_by: Vector3) -> MultiMeshInstance3D:
-	var mesh: BoxMesh = BoxMesh.new()
-	mesh.size = scale_by
-	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo = true
-	material.roughness = 0.9
-	mesh.material = material
-	var multi: MultiMesh = MultiMesh.new()
-	multi.transform_format = MultiMesh.TRANSFORM_3D
-	multi.use_colors = true
-	multi.mesh = mesh
-	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	node.multimesh = multi
-	add_child(node)
-	return node
+## How many huts and homes are standing.
+func drawn() -> int:
+	var total: int = 0
+	for node_v: Variant in _layers.values():
+		total += (node_v as MultiMeshInstance3D).multimesh.instance_count
+	return total
+
+
+func _layer(key: String, mesh: ArrayMesh) -> MultiMeshInstance3D:
+	if not _layers.has(key):
+		var multi: MultiMesh = MultiMesh.new()
+		multi.transform_format = MultiMesh.TRANSFORM_3D
+		multi.mesh = mesh
+		var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		node.multimesh = multi
+		node.material_override = _material
+		add_child(node)
+		_layers[key] = node
+	return _layers[key] as MultiMeshInstance3D
