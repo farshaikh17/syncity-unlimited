@@ -37,7 +37,7 @@ The game is ready when these first 30 minutes work without a problem:
 
 ## 2. Where the game stands
 
-Updated 2026-12-23, 04:35 UTC, for `main` at PR #141. **Built is not the same as finished:** roads, traffic and transport (`docs/reviews/2026-12-23-roads-traffic-transport.md`) and growth, money and neighbours (`docs/reviews/2026-12-23-growth-money-neighbours.md`) were tested by running the game's code, and most of what they found has been fixed since. The other notes come from the builders' own pull requests, not from hands-on play.
+Updated 2026-12-23, 04:45 UTC, for `main` at PR #148. **Built is not the same as finished:** roads, traffic and transport (`docs/reviews/2026-12-23-roads-traffic-transport.md`) and growth, money and neighbours (`docs/reviews/2026-12-23-growth-money-neighbours.md`) were tested by running the game's code, and most of what they found has been fixed since. The other notes come from the builders' own pull requests, not from hands-on play.
 
 | Wish | State | Still open |
 |---|---|---|
@@ -360,11 +360,11 @@ What pictures of the 47,000-person city show today: rows of the same tower, red 
 
 **V3-79 Why many buildings empty at once** (City): find the cause of the drops in years 21, 24 and 26, and fix it or explain it to the player.
 
-**V3-89 Roads and traffic in a big city** (Roads): a sensible city of 50,000 has jams that good roads and transit can solve, shown with before and after numbers.
+**V3-89 Roads and traffic in a big city** (Roads): a sensible city of 50,000 has jams that good roads and transit can solve, shown with before and after numbers. The slowest work step at 50,000 people is back where it was at `7139f20`.
 
 **V3-93 A long game by hand to 50,000 people** (Controls): played with real clicks, including jams, taxes, a loan, a disaster and two cities that trade.
 
-**V3-94 Sound and music** (Controls): city, traffic, nature and weather by what is on screen, building sounds, and calm music, all made by us or CC0, each with its own volume.
+**V3-94 Sound and music** (Controls): city, traffic, nature and weather by what is on screen, building sounds, and enough variety in the music (six generated tracks exist), all made by us or CC0, each with its own volume.
 
 **V3-95 Saves, crashes and the Windows app** (Controls): saves from older versions open, automatic saving works, and a crash loses little. The app starts on the owner's laptop.
 
