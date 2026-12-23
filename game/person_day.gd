@@ -32,7 +32,7 @@ static func plan(world: SimWorld, tile: Vector2i, seed_v: int) -> Dictionary:
 			continue
 		var end: Vector2i = tiles[tiles.size() - 1]
 		var kind: String = _kind_of(world, end)
-		var stop: Dictionary = {"tile": end, "len": tiles.size()}
+		var stop: Dictionary = {"tile": end, "len": tiles.size(), "way": tiles}
 		if kind == "school":
 			if school.is_empty() or tiles.size() < int(school["len"]):
 				school = stop
@@ -63,7 +63,10 @@ static func plan(world: SimWorld, tile: Vector2i, seed_v: int) -> Dictionary:
 	if stops.size() == 2:
 		note = "No trips from this street have been simulated yet, so this person stays at home."
 	var seed_name: int = absi(hash(origin)) + absi(seed_v)
-	return {"ok": true, "name": "%s %s" % [FIRST[seed_name % FIRST.size()], LAST[(seed_name / 7) % LAST.size()]], "home": origin, "stops": stops, "note": note}
+	var travel: String = ""
+	if not student and not work.is_empty():
+		travel = TrafficReason.explain(world, work["way"] as Array[Vector2i], seed_v)
+	return {"ok": true, "travel": travel, "name": "%s %s" % [FIRST[seed_name % FIRST.size()], LAST[(seed_name / 7) % LAST.size()]], "home": origin, "stops": stops, "note": note}
 
 
 ## The stop a person is at (or on the way to) at this hour (0 to 24).
@@ -96,6 +99,8 @@ static func describe(day: Dictionary, hour: float) -> String:
 			line += ": " + str(s["name"])
 		lines.append(line)
 	var out: String = "Now %s: %s\n%s" % [clock_text(hour), str((stops[now] as Dictionary)["place"]), "\n".join(lines)]
+	if str(day.get("travel", "")) != "":
+		out += "\n" + str(day["travel"])
 	if str(day.get("note", "")) != "":
 		out += "\n" + str(day["note"])
 	return out
