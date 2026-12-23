@@ -6,6 +6,9 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 uniform float night_factor = 0.0;
 uniform float late_night = 0.0;
 uniform float abandoned_mode = 0.0;
+// V3-134 sample: enable only for the five-building material review.
+uniform bool realistic_material_preview = false;
+uniform sampler2D material_detail_tex : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
 global uniform float weather_wet;
 global uniform float weather_snow;
 
@@ -29,6 +32,10 @@ varying vec3 v_world_norm;
 // Each building's own choice, so neighbours that share one model still look different (see BuildingView.own_look):
 // x = wall colour, y = roof, z = windows and stonework, w = how strongly the wall colour may leave the model's own (0 = not at all).
 varying flat vec4 v_own;
+
+vec3 material_srgb(vec3 c) {
+	return pow(c / 255.0, vec3(2.2));
+}
 
 vec3 pick5(vec3 a, vec3 b, vec3 c, vec3 d, vec3 e, float r) {
 	return r < 0.2 ? a : (r < 0.4 ? b : (r < 0.6 ? c : (r < 0.8 ? d : e)));
@@ -77,18 +84,40 @@ void fragment() {
 	vec2 dot_m = max(fwidth(uv_m), vec2(0.0005));
 	float dot_max = max(dot_m.x, dot_m.y);
 	float n_wide = noise2(uv_m * 0.42 + b_seed * 41.0 + v_own.x * 91.0);
+	// All four channels are original, packed detail at a two-metre repeat.
+	// Fade sub-pixel relief rather than making distant walls and roofs noisy.
+	vec4 detail = vec4(0.5);
+	float material_near = 1.0 - smoothstep(0.045, 0.20, dot_max);
+	float streak = 0.0;
+	if (realistic_material_preview) {
+		vec2 detail_uv = uv_m * 0.5 + vec2(b_seed * 11.0, v_own.x * 7.0);
+		detail = mix(vec4(0.5), textureGrad(material_detail_tex, detail_uv, dFdx(detail_uv), dFdy(detail_uv)), material_near);
+		if (is_wall > 0.5 && kind < 0.42) {
+			// Rain runs down the surface rather than creating round random blobs.
+			streak = smoothstep(0.50, 0.80, noise2(vec2(uv_m.x * 2.0, uv_m.y * 0.22) + b_seed * 23.0));
+		}
+	}
 
 	if (kind < 0.10) {
 		vec3 paint = pick5(vec3(0.72, 0.66, 0.54), vec3(0.78, 0.75, 0.69), vec3(0.58, 0.40, 0.24), vec3(0.50, 0.53, 0.50), vec3(0.66, 0.50, 0.40), v_own.x);
+		if (realistic_material_preview) {
+			paint = material_srgb(pick5(vec3(184, 176, 160), vec3(221, 216, 204), vec3(194, 178, 160), vec3(183, 186, 178), vec3(201, 183, 170), v_own.x));
+		}
 		base_c = mix(base_c, paint, own_free);
 		if (style_c < 0.25) {
 			float plank = smoothstep(0.0, 0.14, fract(uv_m.y * 4.2));
 			base_c *= mix(0.99, 0.89 + plank * 0.14, 1.0 - smoothstep(0.05, 0.12, dot_m.y));
 		}
 		base_c *= 0.90 + n_wide * 0.14 + (n_fine - 0.5) * 0.07;
+		if (realistic_material_preview) {
+			base_c *= (0.91 + n_wide * 0.16 + (detail.r - 0.5) * 0.26) * (1.0 - streak * 0.15);
+		}
 		rough = 0.88;
 	} else if (kind < 0.26) {
 		vec3 clay = pick5(vec3(0.33, 0.12, 0.075), vec3(0.44, 0.20, 0.11), vec3(0.21, 0.095, 0.070), vec3(0.52, 0.37, 0.22), vec3(0.37, 0.17, 0.12), v_own.x);
+		if (realistic_material_preview) {
+			clay = material_srgb(pick5(vec3(122, 63, 49), vec3(160, 96, 74), vec3(135, 74, 60), vec3(182, 154, 113), vec3(145, 83, 66), v_own.x));
+		}
 		base_c = mix(base_c, clay, own_free);
 		float near = 1.0 - smoothstep(0.035, 0.085, dot_max);
 		float tone = 0.86 + n_wide * 0.26 + (n_fine - 0.5) * 0.10;
@@ -96,37 +125,63 @@ void fragment() {
 			float row = floor(uv_m.y * 6.5);
 			float col_u = uv_m.x * 3.2 + mod(row, 2.0) * 0.5;
 			float mortar = step(0.08, fract(uv_m.y * 6.5)) * step(0.05, fract(col_u));
+			if (realistic_material_preview) {
+				float joint_y = fract(uv_m.y * 6.5) / 6.5;
+				float joint_x = fract(col_u) / 3.2;
+				mortar = (1.0 - band(joint_y, 0.0, 0.012, dot_m.y)) * (1.0 - band(joint_x, 0.0, 0.012, dot_m.x));
+			}
 			float bvar = hash21(vec2(floor(col_u), row) + b_seed * 19.0) * 0.22 - 0.11;
 			vec3 laid = mix(base_c * 0.52 + vec3(0.12, 0.11, 0.10), base_c * (1.0 + bvar), mortar);
 			base_c = mix(base_c, laid, near);
 		}
 		base_c *= tone;
+		if (realistic_material_preview) {
+			base_c *= (0.94 + (detail.g - 0.5) * 0.25) * (1.0 - streak * 0.10);
+		}
 		rough = 0.88;
 	} else if (kind < 0.42) {
 		vec3 ashlar = pick5(vec3(0.44, 0.40, 0.33), vec3(0.56, 0.51, 0.42), vec3(0.34, 0.33, 0.32), vec3(0.50, 0.42, 0.32), vec3(0.62, 0.60, 0.55), v_own.x);
+		if (realistic_material_preview) {
+			ashlar = material_srgb(pick5(vec3(143, 135, 122), vec3(185, 177, 162), vec3(153, 151, 145), vec3(170, 156, 137), vec3(178, 173, 162), v_own.x));
+		}
 		base_c = mix(base_c, ashlar, own_free * is_wall * step(style_c, 0.97));
 		float seam = step(0.03, fract(uv_m.x * 0.45)) * step(0.03, fract(uv_m.y * 0.45));
 		base_c *= (0.88 + n_wide * 0.10 + (n_fine - 0.5) * 0.08) * mix(1.0, mix(0.84, 1.0, seam), 1.0 - smoothstep(0.06, 0.16, dot_max));
+		if (realistic_material_preview) {
+			base_c *= (0.96 + (detail.g - 0.5) * 0.24) * (1.0 - streak * 0.11);
+		}
 		rough = 0.82;
 	} else if (kind < 0.57) {
 		if (v_world_norm.y > 0.97) {
 			// Flat roofs: felt, gravel, white coating or old concrete, laid in strips, with stains where the rain stands.
 			vec3 felt = pick5(vec3(0.085, 0.085, 0.088), vec3(0.30, 0.275, 0.235), vec3(0.17, 0.165, 0.16), vec3(0.50, 0.49, 0.46), vec3(0.235, 0.165, 0.125), v_own.y);
+			if (realistic_material_preview) {
+				felt = material_srgb(pick5(vec3(74, 73, 71), vec3(118, 113, 104), vec3(88, 85, 80), vec3(152, 148, 139), vec3(108, 98, 88), v_own.y));
+			}
 			base_c = mix(base_c, felt, clamp(own_free * 1.3, 0.0, 1.0));
 			float strip = floor(uv_m.x / 2.4);
 			float joint = band(fract(uv_m.x / 2.4) * 2.4, 0.0, 0.09, dot_max);
 			float pond = smoothstep(0.52, 0.74, noise2(uv_m * 0.23 + b_seed * 7.0 + v_own.z * 31.0));
 			base_c *= (0.90 + hash21(vec2(strip, b_seed * 90.0)) * 0.12 + (n_fine - 0.5) * 0.14) * (1.0 - joint * 0.22) * (1.0 - pond * 0.26);
+			if (realistic_material_preview) {
+				base_c *= 0.96 + (detail.b - 0.5) * 0.35;
+			}
 			rough = mix(0.90, 0.62, pond);
 		} else {
 			vec3 tile = pick5(vec3(0.34, 0.12, 0.065), vec3(0.17, 0.105, 0.075), vec3(0.090, 0.105, 0.125), vec3(0.25, 0.10, 0.065), vec3(0.17, 0.165, 0.155), v_own.y);
+			if (realistic_material_preview) {
+				tile = material_srgb(pick5(vec3(138, 70, 50), vec3(169, 103, 74), vec3(62, 66, 72), vec3(145, 77, 57), vec3(98, 101, 106), v_own.y));
+			}
 			base_c = mix(base_c, tile, own_free);
 			float near = 1.0 - smoothstep(0.07, 0.20, dot_max);
 			float row = floor(uv_m.y * 2.25);
 			float shingle = step(0.06, fract(uv_m.x * 1.45 + mod(row, 2.0) * 0.5)) * smoothstep(0.0, 0.22, fract(uv_m.y * 2.25));
 			float own_tile = hash21(vec2(floor(uv_m.x * 1.45 + mod(row, 2.0) * 0.5), row) + b_seed * 5.0) * 0.20 - 0.10;
 			base_c *= (0.86 + n_wide * 0.20 + (n_fine - 0.5) * 0.08) * mix(0.96, mix(0.74, 1.0, shingle) + own_tile, near);
-			rough = 0.80;
+			if (realistic_material_preview) {
+				base_c *= 0.96 + (detail.b - 0.5) * 0.29;
+			}
+			rough = realistic_material_preview ? 0.75 : 0.80;
 		}
 	} else if (kind < 0.72) {
 		float bay = v_own.z < 0.34 ? 1.1 : 2.2;
@@ -136,6 +191,10 @@ void fragment() {
 		float rnd = hash21(cell + floor(v_world_pos.xz * 0.05) + b_seed * 31.0);
 		float sky_band = clamp(0.35 + (uv_m.y / 60.0) * 0.45, 0.2, 0.9);
 		vec3 glass_day = mix(vec3(0.10, 0.17, 0.25), vec3(0.26, 0.39, 0.50), rnd * 0.4 + sky_band * 0.6);
+		if (realistic_material_preview) {
+			glass_day = mix(material_srgb(vec3(27, 34, 42)), material_srgb(vec3(58, 74, 88)), rnd * 0.45 + sky_band * 0.55);
+			glass_day *= 0.93 + detail.a * 0.14;
+		}
 		vec3 glass_night = mix(vec3(0.03, 0.05, 0.09), vec3(0.06, 0.09, 0.14), sky_band * 0.6);
 		if (kind > 0.67) { // tinted glass (single-colour cities): a shade of the building's own colour
 			glass_day = base_c * mix(0.50, 1.0, rnd * 0.4 + sky_band * 0.6);
@@ -150,6 +209,10 @@ void fragment() {
 		// The sky lies on the glass: brighter towards the top of a tower and along slanting looks.
 		float slant = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
 		glass_day = mix(glass_day, vec3(0.42, 0.58, 0.72), clamp(slant * 0.45 + sky_band * 0.14, 0.0, 0.5) * step(kind, 0.67));
+		if (realistic_material_preview && kind < 0.67) {
+			// Cap the sky tint; real dark glass reflects light, not bright blue paint.
+			glass_day = mix(glass_day, material_srgb(vec3(58, 74, 88)), 0.45);
+		}
 		base_c = mix(glass_day, glass_night, night_factor);
 		base_c = mix(base_c, mix(base_c * 0.45, frame_col, 0.45), spandrel);
 		base_c = mix(frame_col, base_c, mullion);
@@ -249,6 +312,10 @@ void fragment() {
 			float p_rnd = hash21(vec2(c_idx, f_idx) + b_seed * 41.0 + v_own.x * 17.0);
 			float up_pane = clamp((p.y - lo.y) / (hi.y - lo.y), 0.0, 1.0);
 			pane_c = mix(vec3(0.045, 0.060, 0.080), vec3(0.20, 0.27, 0.34), up_pane * 0.55 + p_rnd * 0.35);
+			if (realistic_material_preview) {
+				pane_c = mix(material_srgb(vec3(27, 34, 42)), material_srgb(vec3(58, 74, 88)), up_pane * 0.55 + p_rnd * 0.35);
+				pane_c *= 0.93 + detail.a * 0.14;
+			}
 			if (!shop) {
 				// Curtains at the sides, or a blind pulled down part of the way.
 				float side = min(p.x - lo.x, hi.x - p.x);

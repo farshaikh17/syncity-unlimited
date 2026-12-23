@@ -1,8 +1,10 @@
 class_name CityHistory
 extends RefCounted
-## Remembers the city month by month for the graphs. Up to 100 years are kept.
+## Remembers the city month by month for the graphs, and its big moments for the timeline. Up to 100 years are kept.
 
 const MAX_MONTHS: int = 1200
+const MAX_EVENTS: int = 400
+const PEOPLE_MARKS: Array[int] = [100, 500, 1000, 5000, 10000, 25000, 50000, 100000, 200000]
 ## key -> label and group for the graph screen.
 const STATS: Dictionary = {
 	"population": ["People", "People"],
@@ -33,6 +35,11 @@ const STATS: Dictionary = {
 
 var series: Dictionary = {} # stat -> PackedFloat32Array
 var first_month: int = 0
+## Big moments, oldest first: {"month", "key", "text"}. A key is only ever recorded once.
+var events: Array[Dictionary] = []
+var seen: Dictionary = {} # key -> true
+## False until the first look at a city, so a city saved before the timeline existed doesn't get old news dated today.
+var watching: bool = false
 
 
 func _init() -> void:
@@ -45,6 +52,10 @@ func size() -> int:
 
 
 func record(world: SimWorld) -> void:
+	# A city from an older save already has months behind it: what is true now is old news and gets no date.
+	var old_city: bool = not watching and size() > 1
+	watching = true
+	_watch(world, -1 if old_city else world.month_count)
 	var d: DemandModel = world.demand_model
 	var c: CivicsSystem = world.civics
 	var abandoned: int = 0
@@ -79,3 +90,34 @@ func record(world: SimWorld) -> void:
 func get_last(stat: String, months: int = 0) -> PackedFloat32Array:
 	var arr: PackedFloat32Array = series.get(stat, PackedFloat32Array()) as PackedFloat32Array
 	return arr if months <= 0 or arr.size() <= months else arr.slice(arr.size() - months)
+
+
+func _watch(world: SimWorld, month: int) -> void:
+	for mark: int in PEOPLE_MARKS:
+		if world.demand_model.pop_total >= mark:
+			_note("people:%d" % mark, "%s people live here" % UiTheme.number(mark), month)
+	for m: Dictionary in world.milestones.milestones:
+		if world.milestones.unlocked_milestones.has(str(m.get("id", ""))) and int(m.get("population", 0)) > 0:
+			_note("milestone:%s" % m["id"], "Became a %s" % str(m.get("name", m["id"])), month)
+	for d: Dictionary in world.wide.disasters.history:
+		var lost: int = int(d.get("lost", 0))
+		_note("disaster:%s:%d" % [d.get("kind", ""), int(d.get("month", 0))], "%s: %d building%s lost" % [str(d.get("name", "Disaster")), lost, "" if lost == 1 else "s"], month)
+	if not world.neighbours.connected.is_empty():
+		_note("neighbour", "First road to a neighbouring city", month)
+	for id: String in MegaProjects.ids(world):
+		if MegaProjects.finished(world, id):
+			_note("project:%s" % id, "Finished the %s" % str(world.services.get_def(id).get("name", id)), month)
+	if world.budget.months_in_bankruptcy == 1:
+		_note("debt:%d" % world.month_count, "The city could not pay its debts", month)
+
+
+## Events without a date (month -1) are only remembered, never shown.
+func _note(key: String, text: String, month: int) -> void:
+	if seen.has(key):
+		return
+	seen[key] = true
+	if month < 0:
+		return
+	events.append({"month": month, "key": key, "text": text})
+	if events.size() > MAX_EVENTS:
+		events.pop_front()

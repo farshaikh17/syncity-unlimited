@@ -24,6 +24,10 @@ var _title: Label
 var _summary: Label
 var _rows: Dictionary = {} # stat -> {"button", "value", "spark"}
 var _range_buttons: Array[Button] = []
+var _graphs: HBoxContainer
+var _timeline: ScrollContainer
+var _timeline_list: VBoxContainer
+var _timeline_button: Button
 
 
 func setup(p_world: SimWorld) -> void:
@@ -58,6 +62,46 @@ func select_stat(stat: String) -> void:
 	refresh()
 
 
+## The city's story year by year, in place of the graphs.
+func show_timeline(on: bool) -> void:
+	_timeline.custom_minimum_size = _graphs.get_combined_minimum_size()
+	_graphs.visible = not on
+	_timeline.visible = on
+	_timeline_button.set_pressed_no_signal(on)
+	for b: Button in _range_buttons:
+		b.visible = not on
+	refresh()
+
+
+func _fill_timeline() -> void:
+	for c: Node in _timeline_list.get_children():
+		_timeline_list.remove_child(c)
+		c.queue_free()
+	for row: Dictionary in timeline_rows(_world):
+		_timeline_list.add_child(UiTheme.label(str(row["title"]), 16, UiTheme.ACCENT))
+		for line: String in row["lines"] as Array:
+			_timeline_list.add_child(UiTheme.label(line, 13, UiTheme.MUTED))
+	if _timeline_list.get_child_count() == 0:
+		_timeline_list.add_child(UiTheme.label("The story starts when the city has run for a month.", 14, UiTheme.MUTED))
+
+
+## Newest year first: {"title": "Year 3: 1,240 people, $52,000", "lines": what happened that year}.
+static func timeline_rows(world: SimWorld) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var h: CityHistory = world.history
+	var people: PackedFloat32Array = h.get_last("population")
+	var money: PackedFloat32Array = h.get_last("funds")
+	for i: int in range(people.size() - 1, -1, -1):
+		var month: int = h.first_month + i
+		# One row for each year, with the numbers of its last month.
+		if i < people.size() - 1 and month % 12 != 11:
+			continue
+		var year: int = month / 12
+		var lines: Array = h.events.filter(func(e: Dictionary) -> bool: return int(e["month"]) / 12 == year).map(func(e: Dictionary) -> String: return "%s  %s" % [UiTheme.date_text(int(e["month"])).get_slice(",", 0), e["text"]])
+		out.append({"title": "Year %d: %s people, %s" % [year + 1, UiTheme.number(roundi(people[i])), UiTheme.money(roundi(money[i]))], "lines": lines})
+	return out
+
+
 func select_range(index: int) -> void:
 	_range = clampi(index, 0, RANGES.size() - 1)
 	refresh()
@@ -75,6 +119,9 @@ static func format_value(stat: String, v: float) -> String:
 
 func refresh() -> void:
 	if _world == null or _panel == null:
+		return
+	if _timeline.visible:
+		_fill_timeline()
 		return
 	var months: int = int(RANGES[_range]["months"])
 	for stat_v: Variant in _rows.keys():
@@ -147,10 +194,22 @@ func _build_ui() -> void:
 		rb.toggle_mode = true
 		head.add_child(rb)
 		_range_buttons.append(rb)
+	_timeline_button = UiTheme.button("Timeline", func() -> void: show_timeline(not _timeline.visible), "The city's story, year by year")
+	_timeline_button.name = "Timeline"
+	_timeline_button.toggle_mode = true
+	head.add_child(_timeline_button)
 	head.add_child(UiTheme.close_button(toggle_visible))
 	var body: HBoxContainer = HBoxContainer.new()
 	body.add_theme_constant_override("separation", 12)
 	root.add_child(body)
+	_graphs = body
+	_timeline = ScrollContainer.new()
+	_timeline.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_timeline.visible = false
+	root.add_child(_timeline)
+	_timeline_list = VBoxContainer.new()
+	_timeline_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_timeline.add_child(_timeline_list)
 
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(250, clampf((get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0) - 220.0, 260.0, 520.0))
