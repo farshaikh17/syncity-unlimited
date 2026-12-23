@@ -30,6 +30,7 @@ var _wet: float = 0.0
 var _snow_cover: float = 0.0
 var _autumn: float = 0.0
 var _bare: float = 0.0
+var _dry: float = 0.0
 var _overcast: float = 0.0
 var _fog: float = 1.0
 var _next_flash: float = 4.0
@@ -131,6 +132,7 @@ func _process(delta: float) -> void:
 	var day: int = (world.tick_count - 1) % world.ticks_per_month + 1
 	_autumn = lerpf(_autumn, WeatherSystem.autumn_amount(world.month_count, day) if enabled else 0.0, k)
 	_bare = lerpf(_bare, WeatherSystem.bare_amount(world.month_count, day) if enabled else 0.0, k)
+	_dry = lerpf(_dry, dry_amount(world.month_count, day, w.wetness) if enabled else 0.0, k)
 	_push_globals()
 	var want_over: float = clampf(maxf(w.fog_amount() * 0.8, 0.35 if w.state == WeatherSystem.State.CLOUDY else 0.0), 0.0, 1.0) if enabled else 0.0
 	var want_fog: float = 1.0 + (w.fog_amount() * 5.5 if enabled else 0.0)
@@ -144,11 +146,23 @@ func _process(delta: float) -> void:
 	_update_lightning(w, delta)
 
 
+## How parched the grass is: builds up through summer, is strongest at its end and washes away with rain.
+static func dry_amount(month: int, day_in_month: int, wetness: float) -> float:
+	var m: float = float(posmod(month, 12)) + float(day_in_month) / 30.0
+	var summer: float = 0.0
+	if m >= 5.0 and m < 8.0:
+		summer = clampf((m - 5.0) / 1.5, 0.0, 1.0)
+	elif m >= 8.0 and m < 9.0:
+		summer = 9.0 - m
+	return summer * (1.0 - clampf(wetness, 0.0, 1.0))
+
+
 func _push_globals() -> void:
 	RenderingServer.global_shader_parameter_set("weather_wet", _wet)
 	RenderingServer.global_shader_parameter_set("weather_snow", _snow_cover)
 	RenderingServer.global_shader_parameter_set("season_autumn", _autumn)
 	RenderingServer.global_shader_parameter_set("season_bare", _bare)
+	RenderingServer.global_shader_parameter_set("season_dry", _dry)
 
 
 func _update_particles(w: WeatherSystem) -> void:
