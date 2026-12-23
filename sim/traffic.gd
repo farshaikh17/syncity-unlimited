@@ -177,6 +177,13 @@ func _process_delivery(job: Dictionary, rg: RoadGraph) -> void:
 				return
 	var trucks: float = float(job["trucks"])
 	var weight: float = float((_world.tuning.get("traffic", {}) as Dictionary).get("truck_weight", 2.5)) if is_freight else 1.0
+	if not is_freight and _transit_on:
+		# Shoppers and pupils take the bus too. A child has no car, so someone has to drive there and back.
+		var extra: float = float(_world.transit.cfg.get("pupil_car_minutes", 6.0)) if str(job["kind"]) == "school" else 0.0
+		var ride: Dictionary = _world.transit.consider(_world, job["src"] as Vector2i, job["dst"] as Vector2i, float(res["minutes"]) + extra)
+		if not ride.is_empty():
+			_world.transit.record_journey(ride["rides"] as Array, trucks * float(ride["share"]) * 2.0)
+			trucks *= 1.0 - float(ride["share"])
 	var load_units: float = trucks * weight
 	for eid_v: Variant in (res["edge_ids"] as Array):
 		var eid: int = int(eid_v)
@@ -528,7 +535,7 @@ func _drive_to_work(match_res: Dictionary, homes: Dictionary, workers: int, rep_
 		if not ride.is_empty():
 			var riding: float = float(workers) * float(ride["share"])
 			car_trips = (float(workers) - riding) * _car_share
-			_world.transit.record(int(ride["line"]), int(ride["from"]), int(ride["to"]), riding * _world.transit.trips_per_commuter_day())
+			_world.transit.record_journey(ride["rides"] as Array, riding * _world.transit.trips_per_commuter_day())
 	var eids: Array[int] = _materialize_edges(match_res, rep_rt, prev_node, prev_edge)
 	_st_trips.append({"homes": homes, "minutes": float(match_res["minutes"]), "roads": eids, "then": _road_minutes(eids, _st_edge_volumes, rg)})
 	for eid: int in eids:
