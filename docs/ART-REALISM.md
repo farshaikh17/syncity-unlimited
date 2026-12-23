@@ -6,6 +6,8 @@ One look for everybody who draws the world (the Graphics team and GPT). It repla
 
 Sections 1 to 3 are the rules to work by. Section 4 is what was learned from other games.
 
+> **No AI slop (the owner, 24 December, after seeing the first street pictures).** Art that looks computer-made is a failure even if it passes every check: blob trees, box cars, stick people, pictures of one material on everything, pasted-on windows, roofs that do not fit the building, flat empty ground. Shapes before textures, one object done really well before many. Before showing anything, compare it with real photos (look only, never copy) and fix what gives it away. Details: the last part of `briefs/33-gpt-first-street.md`.
+
 ## 0. First: one showcase block (V3-161, the owner, 2026-12-23)
 
 The owner finds the game very far from Cities: Skylines II. So quality is proven on one small place before it is spread over the city.
