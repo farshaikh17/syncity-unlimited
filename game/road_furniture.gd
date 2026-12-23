@@ -2,6 +2,8 @@ class_name RoadFurniture
 extends Node3D
 ## MultiMesh street furniture: real lamp posts, street trees, traffic lights, stop signs, benches, bins, hydrants, bus shelters, parked cars, and night light pools.
 
+const PARKED_BODIES: Array[int] = [VehicleModels.Body.HATCHBACK, VehicleModels.Body.SEDAN, VehicleModels.Body.SUV]
+const PARKED_FULL_M: float = 90.0 # nearer than this parked cars have wheels and trim
 const PARKED_PALETTE: Array[Color] = [
 	Color(0.55, 0.16, 0.14),
 	Color(0.18, 0.30, 0.48),
@@ -28,7 +30,7 @@ var _mmi_props: ChunkedMultiMesh
 var _mmi_shelters: ChunkedMultiMesh
 var _mmi_rails: ChunkedMultiMesh
 var _look: String = "default"
-var _mmi_parked: ChunkedMultiMesh
+var _mmi_parked: Array[Array] = [] # one [near, far] pair for each of PARKED_BODIES
 var _near_lights: Array[OmniLight3D] = []
 var _lamp_world_positions: Array[Vector3] = []
 var _night_active: bool = false
@@ -224,13 +226,16 @@ func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 		var side_r: float = 1.0 if rng.randf() < 0.5 else -1.0
 		b["rails"].append(Transform3D(Basis(Vector3.UP, road_yaw), base + side_vec * (side_r * (half_w - 0.12))))
 
-	# Occasional parked cars along curb on straight residential/shop streets
-	if deg == 2 and (mask == 10 or mask == 5) and r_type != "avenue" and rng.randf() < 0.22:
+	# Parked cars: half on the pavement, out of the way of the traffic, where no lamp, tree or bench stands.
+	if deg == 2 and (mask == 10 or mask == 5) and (r_type == "street" or r_type == "road") and (t.x + t.y) % 2 != 0 and roll >= (0.56 if r_type == "street" else 0.70) and rng.randf() < 0.8:
 		var lane_s: float = 1.0 if rng.randf() < 0.5 else -1.0
-		var cpos: Vector3 = base + side_vec * (lane_s * 1.85) + along_vec * rng.randf_range(-1.4, 1.4) + Vector3(0.0, StreetEdges.ROAD_TOP - StreetEdges.WALK_TOP, 0.0)
+		var off: float = StreetEdges.half_width(r_type, ts) + 0.7
+		var cpos: Vector3 = base + side_vec * (lane_s * off) + along_vec * rng.randf_range(-1.4, 1.4)
+		var ahead: Vector3 = Vector3(-side_vec.z, 0.0, side_vec.x) * lane_s # the way the traffic on this side goes
 		b["parked"].append({
-			"xform": Transform3D(Basis(Vector3.UP, road_yaw + (0.0 if lane_s > 0.0 else PI)), cpos),
+			"xform": Transform3D(Basis.looking_at(ahead, Vector3.UP), cpos),
 			"col": PARKED_PALETTE[rng.randi_range(0, PARKED_PALETTE.size() - 1)],
+			"kind": rng.randi_range(0, PARKED_BODIES.size() - 1),
 		})
 
 
@@ -253,18 +258,28 @@ func _collect_round(t: Vector2i, circle: Vector3i, b: Dictionary) -> void:
 	_add_lamp(b, Vector3(p.x, y, p.y), atan2(-out.x, -out.y))
 
 
+func parked_total() -> int:
+	var n: int = 0
+	for pair: Array in _mmi_parked:
+		n += (pair[0] as ChunkedMultiMesh).get_instance_total()
+	return n
+
+
 func _apply(b: Dictionary, dirty: Variant) -> void:
 	var sets: Array = [[_mmi_lamps, "lamps"], [_mmi_bulbs, "bulbs"], [_mmi_pools, "pools"], [_mmi_trees, "trees"], [_mmi_trees_far, "trees"], [_mmi_tree_shadows, "trees"], [_mmi_signals, "signals"],
 		[_mmi_signs, "signs"], [_mmi_props, "props"], [_mmi_shelters, "shelters"], [_mmi_rails, "rails"]]
 	for pair_v: Variant in sets:
 		var pair: Array = pair_v as Array
 		_apply_one(pair[0] as ChunkedMultiMesh, b[pair[1]] as Array[Transform3D], PackedColorArray(), dirty)
-	var parked_x: Array[Transform3D] = []
-	var parked_c: PackedColorArray = PackedColorArray()
-	for p: Dictionary in (b["parked"] as Array[Dictionary]):
-		parked_x.append(p["xform"] as Transform3D)
-		parked_c.append(p["col"] as Color)
-	_apply_one(_mmi_parked, parked_x, parked_c, dirty)
+	for k: int in range(PARKED_BODIES.size()):
+		var parked_x: Array[Transform3D] = []
+		var parked_c: PackedColorArray = PackedColorArray()
+		for p: Dictionary in (b["parked"] as Array[Dictionary]):
+			if int(p["kind"]) == k:
+				parked_x.append(p["xform"] as Transform3D)
+				parked_c.append(p["col"] as Color)
+		for mmi: ChunkedMultiMesh in _mmi_parked[k]:
+			_apply_one(mmi, parked_x, parked_c, dirty)
 
 
 func _apply_one(mmi: ChunkedMultiMesh, xforms: Array[Transform3D], colors: PackedColorArray, dirty: Variant) -> void:
@@ -334,12 +349,13 @@ func _ensure_nodes() -> void:
 	_mmi_shelters = _make_mmi("BusShelters", StreetStyle.bus_shelter(_look), vcol_mat, 0.0, 320.0, false, false)
 	_mmi_rails = _make_mmi("KerbRails", StreetStyle.railing(_look), vcol_mat, 0.0, 220.0, false, false)
 
-	var car_mat: StandardMaterial3D = StandardMaterial3D.new()
-	car_mat.vertex_color_use_as_albedo = true
-	car_mat.vertex_color_is_srgb = true
-	car_mat.roughness = 0.35
-	car_mat.metallic = 0.25
-	_mmi_parked = _make_mmi("ParkedCars", _build_parked_car(), car_mat, 0.0, 320.0, false, true)
+	# The same models as the cars that drive, with their lights off.
+	var car_mat: ShaderMaterial = ShaderMaterial.new()
+	car_mat.shader = load("res://game/shaders/vehicle.gdshader") as Shader
+	for body: int in PARKED_BODIES:
+		var near: ChunkedMultiMesh = _make_mmi("ParkedCars_%d" % body, VehicleModels.get_mesh(body as VehicleModels.Body, 0), car_mat, 0.0, PARKED_FULL_M, false, true)
+		var far: ChunkedMultiMesh = _make_mmi("ParkedCarsFar_%d" % body, VehicleModels.get_mesh(body as VehicleModels.Body, 1), car_mat, PARKED_FULL_M, 320.0, false, true)
+		_mmi_parked.append([near, far])
 
 	for i: int in range(4):
 		var l: OmniLight3D = OmniLight3D.new()
@@ -387,18 +403,7 @@ func _build_traffic_light() -> ArrayMesh:
 	return st.commit()
 
 
-func _build_parked_car() -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_box(st, Vector3(0.0, 0.48, 0.0), Vector3(1.75, 0.62, 4.1), Color(1.0, 1.0, 1.0))
-	_box(st, Vector3(0.0, 1.02, -0.15), Vector3(1.52, 0.52, 2.25), Color(0.85, 0.88, 0.92))
-	_box(st, Vector3(0.0, 1.02, 0.98), Vector3(1.42, 0.40, 0.08), Color(0.18, 0.24, 0.30))
-	_box(st, Vector3(0.0, 1.02, -1.28), Vector3(1.42, 0.40, 0.08), Color(0.18, 0.24, 0.30))
-	for sx: float in [-0.78, 0.78]:
-		for sz: float in [-1.25, 1.25]:
-			_box(st, Vector3(sx, 0.28, sz), Vector3(0.24, 0.54, 0.54), Color(0.12, 0.12, 0.13))
-	st.generate_normals()
-	return st.commit()
+
 
 
 static func _box(st: SurfaceTool, center: Vector3, sz: Vector3, col: Color) -> void:

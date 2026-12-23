@@ -29,6 +29,30 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(f._mmi_props.mesh != old and cell.multimesh.mesh == f._mmi_props.mesh, "Street: changing the look changes what already stands there")
 	assert_fn.call([f._mmi_props.get_instance_total(), f._mmi_rails.get_instance_total()] == before, "Street: changing the look moves nothing")
 	f.free()
+	_parked(assert_fn)
+
+
+## Parked cars stand along the road, face the way the traffic on their side goes, and leave the lane free.
+static func _parked(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(9, 96, 96)
+	world.terrain.heights.fill(2.0)
+	world.funds = 1.0e9
+	world.command_bus.place_road(Vector2i(4, 40), Vector2i(90, 40), "street")
+	world.command_bus.place_road(Vector2i(50, 50), Vector2i(50, 90), "street")
+	var f: RoadFurniture = RoadFurniture.new()
+	f.setup(world)
+	var b: Dictionary = f._new_buffers()
+	for t_v: Variant in world.road_graph.road_tiles.keys():
+		f._collect_tile(t_v as Vector2i, b)
+	var ok: bool = true
+	for p: Dictionary in (b["parked"] as Array[Dictionary]):
+		var xf: Transform3D = p["xform"] as Transform3D
+		var ahead: Vector3 = -xf.basis.z
+		var middle: Vector3 = world.terrain.tile_to_world(world.terrain.world_to_tile(xf.origin).x, world.terrain.world_to_tile(xf.origin).y)
+		var left: float = (xf.origin - middle).dot(Vector3(ahead.z, 0.0, -ahead.x))
+		ok = ok and left > 0.165 * world.terrain.tile_size + 1.6
+	assert_fn.call((b["parked"] as Array).size() > 5 and ok, "Street: parked cars face the right way and stand clear of the lane (%d cars)" % (b["parked"] as Array).size())
+	f.free()
 
 
 ## Godot draws a triangle from the side where its corners run clockwise.
