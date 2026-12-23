@@ -1,0 +1,39 @@
+class_name TestShowcaseBlock
+extends RefCounted
+
+static func run(check: Callable) -> void:
+	for theme: String in ["european", "american", "indian"]:
+		var w: SimWorld = ShowcaseBlock.build(theme)
+		check.call(w.buildings.size() == 10, "Showcase %s: ten fixed buildings" % theme)
+		var exact: bool = true
+		var footprint: bool = true
+		var power: bool = true
+		var distinct: Dictionary = {}
+		for plot: Array in ShowcaseBlock.PLOTS:
+			var corner: Vector2i = ShowcaseBlock.ORIGIN + (plot[1] as Vector2i)
+			var b: Dictionary = w.get_building_at(corner.x, corner.y)
+			exact = exact and b.get("def_id", "") == plot[0] and b.get("theme", "") == theme and b.get("origin", Vector2i.ZERO) == corner
+			if b.is_empty():
+				footprint = false
+				continue
+			var lot: Dictionary = w.lot_subdivider.get_lot_at(corner.x, corner.y)
+			footprint = footprint and w.lot_subdivider.lot_touches_road(lot, w.road_graph)
+			power = power and bool(b.get("has_power", false)) and bool(b.get("has_water", false))
+			distinct[b["id"]] = true
+		check.call(exact and distinct.size() == 10, "Showcase %s: exact definitions, positions and theme" % theme)
+		check.call(footprint and power, "Showcase %s: every lot has frontage and utilities" % theme)
+		var park: Vector2i = ShowcaseBlock.ORIGIN + ShowcaseBlock.PARK
+		check.call(w.services.tile_to_service[park.y * w.width + park.x] >= 0, "Showcase %s: real park service" % theme)
+		var clear_groves: bool = w.wide.forest_count == ShowcaseBlock.GROVES.size()
+		for offset: Vector2i in ShowcaseBlock.GROVES:
+			var tile: Vector2i = ShowcaseBlock.ORIGIN + offset
+			clear_groves = clear_groves and w.wide.is_forest(tile) and not w.road_graph.has_road(tile) and w.get_building_at(tile.x, tile.y).is_empty()
+		check.call(clear_groves, "Showcase %s: six planted grove tiles, no overlaps" % theme)
+	var shots: Array[Dictionary] = ShowcaseBlock.shots(8.0)
+	var distances: Array[float] = []
+	var times: Array[float] = []
+	for shot: Dictionary in shots:
+		distances.append(float(shot["dist"]))
+		times.append(float(shot["time"]))
+	check.call(shots.size() == 6 and distances.has(60.0) and distances.has(150.0) and distances.has(320.0) and times.has(0.04), "Showcase: close/reverse, normal, far, evening and night cameras")
+	check.call(is_equal_approx(float(shots[1]["yaw"]) - float(shots[0]["yaw"]), 180.0), "Showcase: opposite close camera for all-side review")

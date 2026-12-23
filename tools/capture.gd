@@ -1,6 +1,6 @@
 extends SceneTree
-## Captures 10 fixed 1920x1080 showcase screenshots using the real Forward+ renderer.
-## Run: godot --path . --script res://tools/capture.gd -- <task-id> [width] [comma-separated shot names, or all] [low|medium|high|ultra]
+## Captures fixed 1920x1080 showcase screenshots using the real Forward+ renderer.
+## Run: godot --path . --script res://tools/capture.gd -- <task-id> [width] [comma-separated shot names, or all] [low|medium|high|ultra] [block theme, e.g. european]
 
 ## The sky reflection is re-baked over about ten frames after the time of day jumps.
 const FRAMES_PER_SHOT: int = 14
@@ -9,6 +9,7 @@ var _task_id: String = "baseline"
 var _width: int = 1920
 var _only: PackedStringArray = PackedStringArray()
 var _preset: GameSettings.QualityPreset = GameSettings.QualityPreset.HIGH
+var _block_theme: String = ""
 var _out_png_dir: String = ""
 var _out_jpg_dir: String = ""
 var _vp: SubViewport
@@ -30,6 +31,8 @@ func _init() -> void:
 		_only = PackedStringArray() if user_args[2] == "all" else user_args[2].split(",", false)
 	if user_args.size() > 3:
 		_preset = maxi(0, ["low", "medium", "high", "ultra"].find(user_args[3])) as GameSettings.QualityPreset
+	if user_args.size() > 4:
+		_block_theme = user_args[4]
 	_out_png_dir = ProjectSettings.globalize_path("res://captures/%s" % _task_id)
 	_out_jpg_dir = ProjectSettings.globalize_path("res://docs/captures/%s" % _task_id)
 	DirAccess.make_dir_recursive_absolute(_out_png_dir)
@@ -49,7 +52,7 @@ func _run_captures() -> void:
 	_vp.add_child(_main)
 	await _wait_frames(3)
 
-	_world = ShowcaseBuilder.build_showcase_world()
+	_world = ShowcaseBuilder.build_showcase_world() if _block_theme.is_empty() else ShowcaseBlock.build(_block_theme)
 	var gs: GameSettings = GameSettings.new()
 	gs.apply_preset(_preset)
 	gs.auto_performance = false
@@ -88,8 +91,13 @@ func _run_captures() -> void:
 		{"name": "zoning", "focus": Vector3(70.0 * ts, 2.5, 66.0 * ts), "dist": 200.0, "yaw": -30.0, "pitch": 46.0, "time": 0.46, "ui": true, "info": InfoViewOverlay.ViewMode.ZONES},
 	]
 
+	if not _block_theme.is_empty():
+		shots = ShowcaseBlock.shots(ts)
+
 	var report: Dictionary = {
 		"task_id": _task_id,
+		"block_theme": _block_theme,
+		"quality": int(_preset),
 		"gpu": RenderingServer.get_video_adapter_name(),
 		"pop": _world.demand_model.pop_total,
 		"jobs": _world.demand_model.jobs_c + _world.demand_model.jobs_i,
@@ -106,10 +114,15 @@ func _run_captures() -> void:
 		var img: Image = _vp.get_texture().get_image()
 		var shot_name: String = str(shot["name"])
 		var png_path: String = _out_png_dir.path_join(shot_name + ".png")
-		img.save_png(png_path)
+		if img == null or img.is_empty() or img.save_png(png_path) != OK:
+			printerr("[CAPTURE] Could not save %s" % png_path)
+			quit(1)
+			return
 		if shot_name != "suburb_noon" and _width >= 1920:
 			img.save_jpg(_out_jpg_dir.path_join(shot_name + ".jpg"), 0.88)
 		var stats: Dictionary = _measure_exposure(img)
+		stats["draw_calls"] = RenderingServer.viewport_get_render_info(_vp.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
+		stats["triangles"] = RenderingServer.viewport_get_render_info(_vp.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
 		(report["shots"] as Dictionary)[shot_name] = stats
 		var g_arr: Array = stats["grass_avg_rgb"] as Array
 		var extra: String = ""
@@ -129,6 +142,10 @@ func _run_captures() -> void:
 			extra,
 		])
 
+	if (report["shots"] as Dictionary).is_empty():
+		printerr("[CAPTURE] No requested shot names matched")
+		quit(1)
+		return
 	var f: FileAccess = FileAccess.open(_out_png_dir.path_join("metrics.json"), FileAccess.WRITE)
 	if f != null:
 		f.store_string(JSON.stringify(report, "  "))
