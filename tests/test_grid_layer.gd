@@ -6,6 +6,7 @@ extends RefCounted
 static func run(assert_fn: Callable) -> void:
 	_test_get_set_float_and_byte(assert_fn)
 	_test_blur_uniform_and_impulse(assert_fn)
+	_test_fast_passes(assert_fn)
 
 
 static func _test_get_set_float_and_byte(assert_fn: Callable) -> void:
@@ -35,3 +36,36 @@ static func _test_blur_uniform_and_impulse(assert_fn: Callable) -> void:
 	assert_fn.call(is_equal_approx(impulse.get_value(2, 3), 10.0), "GridLayer blur spreads to cardinal neighbor")
 	assert_fn.call(is_equal_approx(impulse.get_value(4, 4), 10.0), "GridLayer blur spreads to diagonal neighbor")
 	assert_fn.call(is_equal_approx(impulse.get_value(0, 0), 0.0), "GridLayer blur leaves distant cell untouched")
+
+
+## The quick ways through flat country must give exactly the numbers of the plain formulas.
+static func _test_fast_passes(assert_fn: Callable) -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 7
+	var coarse: GridLayer = GridLayer.new(6, 5, GridLayer.DataType.FLOAT, 30.0)
+	for y: int in range(5):
+		for x: int in range(3):
+			coarse.set_value(x, y, rng.randf() * 200.0)
+	var fine: GridLayer = GridLayer.new(23, 19, GridLayer.DataType.FLOAT, 0.0)
+	fine.copy_from_coarse(coarse, 4)
+	var same: bool = true
+	for y: int in range(19):
+		for x: int in range(23):
+			var fx: float = (float(x) + 0.5) / 4.0 - 0.5
+			var fy: float = (float(y) + 0.5) / 4.0 - 0.5
+			var x0: int = clampi(floori(fx), 0, 5)
+			var y0: int = clampi(floori(fy), 0, 4)
+			var x1: int = mini(x0 + 1, 5)
+			var y1: int = mini(y0 + 1, 4)
+			var tx: float = clampf(fx - float(x0), 0.0, 1.0)
+			var want: float = lerpf(lerpf(coarse.get_value(x0, y0), coarse.get_value(x1, y0), tx), lerpf(coarse.get_value(x0, y1), coarse.get_value(x1, y1), tx), clampf(fy - float(y0), 0.0, 1.0))
+			var stored: PackedFloat32Array = PackedFloat32Array([want])
+			same = same and fine.get_value(x, y) == stored[0]
+	assert_fn.call(same, "Spreading a coarse map gives the same numbers as blending tile by tile")
+
+	var blurred: PackedFloat32Array = fine.raw_floats().duplicate()
+	for y: int in range(19):
+		for x: int in range(23):
+			blurred[y * 23 + x] = clampf((fine.get_value(x, y) * 0.6 + fine._sample_box_3x3(x, y) * 0.4) * 0.9, 0.0, 255.0)
+	fine.blend_diffuse(0.4, 0.1)
+	assert_fn.call(fine.raw_floats() == blurred, "Diffusing gives the same numbers with the short cut for inner tiles")
