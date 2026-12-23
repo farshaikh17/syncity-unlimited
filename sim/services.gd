@@ -325,6 +325,8 @@ func recompute(world: SimWorld) -> void:
 func _apply_park_to(s: Dictionary, park_layer: GridLayer, park_tiles_out: Array[Vector2i], park_bonus: float) -> void:
 	if s.has("unfinished"):
 		return # a building site is no sight yet
+	if get_def(str(s["def_id"])).has("parking_spaces"):
+		return # a car park is nobody's park
 	var origin: Vector2i = s["origin"] as Vector2i
 	var sz: Vector2i = s["size"] as Vector2i
 	var def: Dictionary = get_def(str(s["def_id"]))
