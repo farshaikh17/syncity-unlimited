@@ -6,7 +6,7 @@ extends RefCounted
 const CHANGES: Array[CommandBus.CommandType] = [
 	CommandBus.CommandType.PLACE_ROAD, CommandBus.CommandType.PLACE_ROUNDABOUT, CommandBus.CommandType.PLACE_RAMP,
 	CommandBus.CommandType.PLACE_INTERCHANGE, CommandBus.CommandType.BULLDOZE, CommandBus.CommandType.TRANSIT,
-	CommandBus.CommandType.SET_JUNCTION, CommandBus.CommandType.FLIP_ONE_WAY, CommandBus.CommandType.TRUCK_BAN,
+	CommandBus.CommandType.SET_JUNCTION, CommandBus.CommandType.FLIP_ONE_WAY, CommandBus.CommandType.TRUCK_BAN, CommandBus.CommandType.TOLL,
 	CommandBus.CommandType.BUS_LANE, CommandBus.CommandType.SET_LANES, CommandBus.CommandType.WIDEN_ROADS,
 ]
 
