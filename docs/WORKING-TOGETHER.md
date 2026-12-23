@@ -4,7 +4,7 @@ Two Claudes build this game in one repository, by the owner's choice. They canno
 
 | Side | Teams in `TASKS.md` |
 |---|---|
-| **Sim City project** (leads, takes the heavy work) | City, Roads, Controls, Interface, Graphics |
+| **Sim City project** (leads, takes the heavy work) | City, Roads, Controls, Interface, Graphics, Mods |
 | **Syncity project** (the original one) | Helper: small, light tasks |
 
 **Changed on 2026-12-23, by the owner's choice:** the Syncity project has much less weekly limit left. It finishes what it has already claimed (V3-108 in #151) and then takes only tasks marked **Helper** in `TASKS.md`. It leaves everything else to the Sim City project, also when that looks quicker to do itself. When no Helper task is left, it stops and says so in a `To plan:` issue.
@@ -44,6 +44,7 @@ gh api repos/farshaikh17/syncity-unlimited/pulls -f title="V3-110: buildings loo
 | `ui/`, `game/camera_*.gd` | Interface and Controls |
 | `sim/road*.gd`, `sim/traffic*.gd`, `sim/transit.gd`, `sim/lane_control.gd`, `sim/bus_lanes.gd`, `game/car_sampler.gd`, `game/lane_places.gd`, `game/transit_view.gd` | Roads |
 | The rest of `sim/` | City |
+| `sim/mod_loader.gd`, `mods/`, `docs/MODDING.md`, a new `mcp/` folder | Mods |
 | `game/music*.gd`, `game/sfx.gd`, `assets/music/` | Controls |
 | `game/buildinggen/`, `game/shaders/`, the other drawing files in `game/`, `assets/models/`, `data/themes.json`, `data/styles.json` | Graphics |
 | `scripts/main.gd`, `game/tool_controller.gd`, `game/world_host.gd`, `data/tuning.json`, `project.godot`, `tests/`, `tools/` | Shared |
@@ -62,7 +63,7 @@ gh api repos/farshaikh17/syncity-unlimited/pulls -f title="V3-110: buildings loo
 
 ## 5. Questions and handoffs
 Use a GitHub **issue**. The title starts with who must act:
-- `To Graphics: ...`, `To City: ...`, `To Roads: ...`, `To Controls: ...`, `To Interface: ...`, `To Helper: ...`, `To plan: ...`
+- `To Graphics: ...`, `To City: ...`, `To Roads: ...`, `To Controls: ...`, `To Interface: ...`, `To Helper: ...`, `To Mods: ...`, `To plan: ...`
 
 The first line of the text says who is writing, for example "From: Helper, Syncity project". Then say what you need and where it can be seen. Both sides use the same GitHub account, so **nobody gets a notification.** Read the open issues for your teams at the start and end of every session:
 ```

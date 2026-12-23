@@ -19,9 +19,12 @@ A relaxed SimCity 4 style city builder for the owner's personal use, on their ow
 - **A page of options before a new game starts:** city growth, computer neighbours, coal and oil running out, disasters, futuristic things locked or unlocked, cheats.
 - **Play, pause and speed.** Everything can be planned and built while the game is paused.
 - **No difficulty levels and no pressure.** Money and services matter, and a sensible city never collapses. A badly run city struggles, lives on loans, and struggles more. After too many loans the state or federal authority asks the mayor to resign and leave.
-- **Big cities:** far more than 50,000 people in one city.
-- **Homes people can afford.** When homes cost too much, people become homeless and struggle, and slums appear by themselves near the places they work, as in Tropico 4 and 5. The player gets several ways to solve it, above all good-looking affordable homes.
+- **Big cities and big maps:** 200,000 people in one city as the first goal, several map sizes, much bigger ones too, and maps that can grow to some extent.
+- **Living space fits the city.** In a dense, expensive city a person has less room and pays more rent than in a quiet town.
+- **Homes people can afford.** When homes cost too much, people become homeless and struggle, and slums appear by themselves near the places they work, as in Tropico 4 and 5. The player gets several ways to solve it, above all less unemployment and poverty, and good-looking affordable homes. Slums are on by default and can be switched off.
 - **A never-ending game.** A rich city always has something to spend on: loans to other cities, regional projects, mega projects such as a space elevator, and tourism wonders of its own. Piling up money is fine.
+- **Cheats are part of the game,** switched on and off at any time, so nobody needs an outside mod for them. Playing normally stays the default.
+- **Outside mods and AI players are welcome:** mods can add content, and an AI can play through an MCP server.
 - **Slim, modern menus with our own icons.** The owner said the present ones feel like a cheap phone game.
 - **Calm background music** to work to, with a choice of tracks. Free music or our own.
 - Following a person is a nice extra. This is a city game, not a life simulator.
@@ -73,7 +76,7 @@ The processor and memory suit a deep simulation. The graphics chip is the weak p
 - **Default quality: Medium**, at the laptop's own screen size, with the 3D picture drawn at 67 % and enlarged.
 - **Speed on Medium:** 45 fps or more in a small town, 30 fps or more at 50,000 people, never below 20 fps in normal play.
 - **Budget for each picture on Medium:** at most 1,000 draw calls and 700,000 triangles, at every zoom step. The showcase city already uses about 404 and 593,000, so new detail must be paid for by simplifying something else.
-- **Largest plot: 256 x 256 tiles.** Grow through more cities in the region, not a bigger map.
+- **Speed targets count for plots up to 256 x 256 tiles.** Bigger maps are allowed since 2026-12-23 (V3-218), and the game says honestly when a size may be slow on this computer.
 - High and Ultra may stay in the menu, but nobody tunes for them.
 - If Medium misses these targets on the laptop, try Godot's lighter Mobile renderer before removing detail, and compare pictures and speed.
 
@@ -87,6 +90,7 @@ The processor and memory suit a deep simulation. The graphics chip is the weak p
 | **Roads** | Sim City project | Roads, junctions, traffic, public and futuristic transport |
 | **Controls** | Sim City project | Camera, controls, sound and music, Windows app, and testing the whole game |
 | **Interface** | Sim City project | The new menus and windows, and the visual direction of the whole game |
+| **Mods** | Sim City project | Outside mods, and AI players through an MCP server |
 | **Graphics** | Sim City project, since 2026-12-23 | How everything looks, speed on the laptop, building styles, futuristic buildings |
 | **Helper** | The Claude in the original Syncity project | Small, light tasks only, because it has less weekly limit |
 
@@ -366,7 +370,7 @@ What pictures of the 47,000-person city show today: rows of the same tower, red 
 
 **V3-79 Why many buildings empty at once** (City): find the cause of the drops in years 21, 24 and 26, and fix it or explain it to the player.
 
-**V3-89 Roads and traffic in a big city** (Roads): a sensible city of 50,000 and of 100,000 (start) has jams that good roads and transit can solve, shown with before and after numbers. The slowest work step at 50,000 people is back where it was at `7139f20`.
+**V3-89 Roads and traffic in a big city** (Roads): a sensible city of 50,000, of 100,000 and later of 200,000 has jams that good roads and transit can solve, shown with before and after numbers. The slowest work step at 50,000 people is back where it was at `7139f20`.
 
 **V3-93 A long game by hand to 50,000 people** (Controls): played with real clicks, including jams, taxes, a loan, a disaster and two cities that trade.
 
@@ -380,9 +384,9 @@ What pictures of the 47,000-person city show today: rows of the same tower, red 
 
 From the owner's third answers on 2026-12-23. All of it belongs to the first version. Numbers marked (start) are first guesses.
 
-**V3-210 Cities far above 50,000 people** (City, first)
+**V3-210 Cities of 200,000 people** (City, first)
 - Find out why growth stands still near 50,000 and remove the cause, or tell the player clearly what holds the city back.
-- Goal: 100,000 people (start) on the largest plot with a careful player, and more in a very dense city. The speed limits in the tests stay as they are for 50,000, and get their own measured limits for 100,000.
+- Goal: 200,000 people in one city, by way of 100,000, on a plot size that fits. The speed limits in the tests stay as they are for 50,000, and get their own measured limits for the bigger sizes.
 
 **V3-211 Home prices and homeless people** (City)
 - Every home has a price that follows land value, demand and how many homes are free. People with low pay who can't afford one lose it and become homeless. The number is shown, with the reason and the places.
@@ -391,15 +395,20 @@ From the owner's third answers on 2026-12-23. All of it belongs to the first ver
 **V3-212 Slums appear by themselves** (City)
 - When enough homeless people work in an area, simple homes appear on free land near their work, without the player zoning them. They grow and shrink with the problem.
 - They bring fire, health and crime trouble, and workers for nearby jobs. Shown with respect: these are people's homes.
-- An on/off switch among the new-game options.
+- On by default, with an off switch among the city options. The cheat menu can remove slums and homelessness at once.
 
 **V3-213 Ways to solve it** (City), each with a clear price and effect:
+- **less unemployment and poverty:** more jobs that fit the people, training and schools, fair pay, buses to where the work is
 - affordable homes that look good, as a zone rule or a public building
 - shelters, and help with rent (a policy "Rent Help" exists)
 - improve a slum in place with water, power, paths and clinics, so it turns into a normal neighbourhood
 - homes outside the city, in a neighbouring city, with transport to work
 - clear a slum, which only moves the people unless they get homes
 - Done when: a test city with a slum gets rid of it in at least three of these ways, shown with before and after numbers.
+
+**V3-218 More map sizes, bigger maps, and maps that can grow** (City): small to very large, chosen before the start. A city can buy land at its edge, up to a limit. Saves, region map and neighbours stay right. Each size is measured, and the page says which ones suit this computer. Graphics and Roads check that their parts keep up.
+
+**V3-219 Living space for each person** (City): square metres per person follow living standard, wealth, rent and density. The home panel shows space and rent for each person, a map view shows both, and crowding makes people unhappy. Dense, expensive centres hold many people in small homes, villas hold few.
 
 **V3-214 Lend and invest** (City): lend money to other cities in the region at interest, with a small risk that they pay late, and put money into regional projects that pay back.
 
@@ -408,6 +417,10 @@ From the owner's third answers on 2026-12-23. All of it belongs to the first ver
 **V3-216 Tourism wonders** (City): only one of each in the whole region, bringing visitors, and with them traffic, hotels and jobs.
 
 **V3-217 A game that never ends** (City): no final goal and no forced end. New goals and projects keep coming, and a city of 100 years still runs well.
+
+**V3-220 Outside mods** (Mods): a mod is a folder that adds or changes buildings, styles, numbers, music and texts. The start menu lists mods and switches them on and off. A broken mod is skipped with a clear message, never a crash or a damaged save. Say plainly whether mods can run code, and if so, ask before the first run.
+
+**V3-221 An AI can play the game** (Mods): an MCP server through which an AI reads the city and acts through the same `CommandBus` as the player, so it can't cheat unless cheats are on. Off by default, reachable only from the same computer, with a clear sign on screen while an AI plays and a button to stop it. Also useful for our own long play tests.
 
 **V3-123, V3-124 Models for the projects, wonders, slums and affordable homes** (Graphics): simple stand-ins come with the rules, the real models follow.
 
