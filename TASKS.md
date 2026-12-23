@@ -36,7 +36,7 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 | V3-138 | The other screens to the same design: menus, New City, load, settings, windows | GPT | todo | After V3-137 |
 | V3-139 | Screens feel alive: loading, transitions, hover and click, sounds in the right places | GPT | todo | After V3-136 |
 
-**GPT's queue, top to bottom** (claim one, finish it, take the next): V3-134, V3-137, V3-408, V3-410, V3-135, V3-133, V3-138, V3-136, V3-132, V3-409, V3-139, V3-102, V3-98, V3-91, V3-93, V3-95, V3-92. V3-133 and V3-132 wait until V3-131 is merged. Findings of the product review ("Make Syncity feel like a finished game") get numbers from V3-140.
+**GPT's queue, top to bottom** (claim one, finish it, take the next): V3-134, V3-137, V3-145, V3-408, V3-410, V3-135, V3-133, V3-138, V3-136, V3-147, V3-132, V3-146, V3-409, V3-139, V3-149, V3-102, V3-98, V3-91, V3-93, V3-95, V3-92. V3-133 and V3-132 wait until V3-131 is merged. The product review's findings are V3-140 to V3-149.
 
 Not wanted by the owner: transport challenges.
 
@@ -56,6 +56,22 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-408 | The cheat menu is tucked away: opened by a small icon or a hotkey, not shown openly | GPT | todo |  |
 | V3-409 | Models for the mega tower levels, crowns and spires | GPT | todo | After V3-406 |
 | V3-410 | People on the streets look good. They need not look very human | GPT | todo | `game/pedestrian_view.gd`, `game/shaders/pedestrian.gdshader` |
+
+### Product review findings (ranked)
+From the thread "Make Syncity feel like a finished game". Pictures: the project's `product-review/first-impressions.jpg`. `Product` is that thread.
+
+| Task | What | Owner | Status | Notes |
+|---|---|---|---|---|
+| V3-140 | The title screen shows a built city, slowly turning, not empty land | Product | todo | Menu design stays V3-138 |
+| V3-141 | A new city opens in spring and closer in, not grey winter from far away | Product | todo | Winter turning everything white is for V3-131 |
+| V3-142 | Real sounds for building, demolishing, clicks, milestones and the city, instead of beeps | Product | todo | Made by us or CC0. `game/sfx.gd` |
+| V3-143 | Warn when placing something that cannot work, such as a power plant away from any road | Product | todo | "Why is my town not growing" belongs to V3-401 |
+| V3-144 | Season notices no longer stack up and cover the city | Product | todo | `game/world_host.gd` |
+| V3-145 | Locked build cards cut their text, and the news ticker is squeezed under the dock | GPT | todo | With V3-137 |
+| V3-146 | Neighbour towns look like towns, not dark boxes | GPT | todo | `game/map_view.gd`. After V3-131 |
+| V3-147 | Industry yard containers look like toy blocks, worst at night | GPT | todo | With V3-136 |
+| V3-148 | Clicking a zoned tile can say "zone too small" when the zone is fine | City | todo | A bug |
+| V3-149 | A proper celebration card for milestones | GPT | todo | With V3-139 and V3-405 |
 
 ### Camera and licences (the owner, 2026-12-23)
 | Task | What | Owner | Status | Notes |

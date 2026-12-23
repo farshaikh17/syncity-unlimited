@@ -4,7 +4,7 @@ Two Claudes and GPT build this game in one repository, by the owner's choice. Th
 
 | Side | Teams in `TASKS.md` |
 |---|---|
-| **Sim City project** (leads, takes the heavy work) | City, Roads, Controls, Interface, Graphics, Mods |
+| **Sim City project** (leads, takes the heavy work) | City, Roads, Controls, Interface, Graphics, Mods, Product |
 | **Syncity project** (the original one) | Helper: small, light tasks |
 | **GPT** (added 2026-12-23) | GPT: realistic buildings and textures, and the look and feel of the screens (UI/UX) |
 
