@@ -276,9 +276,9 @@ func _emit_sky_bridge(st: SurfaceTool, pts: PackedVector3Array, col: Color) -> v
 		var along: Vector3 = (pts[i] - pts[i - 1]) / length
 		var side: Vector3 = Vector3.UP.cross(along).normalized()
 		var xf: Transform3D = Transform3D(Basis(side, along.cross(side), along), (pts[i - 1] + pts[i]) * 0.5)
-		TransitModels.box(st, xf, Vector3(0.0, -0.4, 0.0), Vector3(4.0, 0.8, length), TransitModels.WHITE)
-		TransitModels.box(st, xf, Vector3(0.0, 3.0, 0.0), Vector3(4.0, 0.4, length), col)
-		for sgn: float in [-1.85, 1.85]:
+		TransitModels.box(st, xf, Vector3(0.0, -0.7, 0.0), Vector3(7.0, 1.4, length), TransitModels.WHITE)
+		TransitModels.box(st, xf, Vector3(0.0, 3.0, 0.0), Vector3(7.0, 0.7, length), col)
+		for sgn: float in [-3.3, 3.3]:
 			TransitModels.box(st, xf, Vector3(sgn, 0.5, 0.0), Vector3(0.3, 1.0, length), col)
 
 
