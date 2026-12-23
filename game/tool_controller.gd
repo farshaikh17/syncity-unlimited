@@ -98,6 +98,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				elif tool_state.mode == ToolState.Mode.TRUCKS:
 					if tool_state.hovered_tile.x >= 0:
 						built.emit(sim_world.command_bus.toggle_truck_ban(tool_state.hovered_tile))
+				elif tool_state.mode == ToolState.Mode.TOLL:
+					if tool_state.hovered_tile.x >= 0:
+						built.emit(sim_world.command_bus.toll_click(tool_state.hovered_tile))
 				elif tool_state.mode == ToolState.Mode.LANES:
 					if LaneControl.can_control(sim_world.road_graph, tool_state.hovered_tile):
 						junction_clicked.emit(tool_state.hovered_tile)
@@ -389,6 +392,21 @@ func _bus_lane_tiles() -> Array[Vector2i]:
 	return shown
 
 
+func _describe_toll() -> String:
+	var rg: RoadGraph = sim_world.road_graph
+	var th: Vector2i = tool_state.hovered_tile
+	var why: String = Tolls.problem(rg, th)
+	_preview_ok = why.is_empty() and sim_world.funds >= Tolls.click_cost(rg, th)
+	if not why.is_empty():
+		return why
+	var at: Vector2i = Tolls.on_stretch(rg, th)
+	if at.x < 0:
+		return "Toll booth %s  ·  cars stop to pay" % UiTheme.money(Tolls.BOOTH_COST)
+	if str(rg.extras.toll[at]) == Tolls.BOOTH:
+		return "Toll booth here  ·  click to make it automatic, %s" % UiTheme.money(Tolls.AUTO_COST)
+	return "Automatic toll here  ·  click to remove it"
+
+
 func _describe_bus_lane() -> String:
 	var plan: Dictionary = BusLanes.plan(sim_world.road_graph, _bus_lane_start(), tool_state.hovered_tile)
 	_preview_ok = str(plan["problem"]).is_empty()
@@ -478,6 +496,8 @@ func _describe_preview(tiles: Array[Vector2i]) -> String:
 			if not _preview_ok:
 				return "Click a road between two junctions"
 			return "Trucks are banned here  ·  click to allow them" if sim_world.road_graph.extras.no_trucks.has(th) else "Click to ban trucks from this road"
+		ToolState.Mode.TOLL:
+			return _describe_toll()
 		ToolState.Mode.INTERCHANGE:
 			var info: Dictionary = RoadBuilder.check_interchange(sim_world, tool_state.hovered_tile, tool_state.interchange_rotation, tool_state.interchange_kind)
 			_preview_ok = bool(info["ok"]) and sim_world.funds >= int(info["cost"])
@@ -728,7 +748,7 @@ func _road_near(tiles: Array[Vector2i]) -> bool:
 
 func _mode_color() -> Color:
 	match tool_state.mode:
-		ToolState.Mode.ROAD, ToolState.Mode.ROUNDABOUT, ToolState.Mode.RAMP, ToolState.Mode.JUNCTION, ToolState.Mode.FLIP, ToolState.Mode.INTERCHANGE, ToolState.Mode.TRUCKS, ToolState.Mode.BUS_LANE, ToolState.Mode.LANES, ToolState.Mode.RESHAPE, ToolState.Mode.FLYOVER:
+		ToolState.Mode.ROAD, ToolState.Mode.ROUNDABOUT, ToolState.Mode.RAMP, ToolState.Mode.JUNCTION, ToolState.Mode.FLIP, ToolState.Mode.INTERCHANGE, ToolState.Mode.TRUCKS, ToolState.Mode.BUS_LANE, ToolState.Mode.LANES, ToolState.Mode.RESHAPE, ToolState.Mode.FLYOVER, ToolState.Mode.TOLL:
 			return Color(0.25, 0.85, 0.95, 0.5)
 		ToolState.Mode.TRANSIT:
 			return Color(0.95, 0.75, 0.30, 0.55)

@@ -5,6 +5,7 @@ extends VBoxContainer
 ## Effect keys in data/services.json and how to say them in plain words.
 const EFFECTS: Array[Dictionary] = [
 	{"key": "attraction", "text": "Draws visitors (%d sight points)"},
+	{"key": "hotel_beds", "text": "%d beds for visitors"},
 	{"key": "landmark_jobs", "text": "Adds %d jobs for your people"},
 	{"key": "demand_c", "text": "Raises the wish for shops and hotels"},
 	{"key": "limit_shops", "text": "Room for %d more shops"},

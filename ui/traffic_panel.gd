@@ -15,6 +15,8 @@ var _widest: Button
 var _since: Label
 var _lights: Button
 var _scroll: ScrollContainer
+var _tolls: HBoxContainer
+var _toll_price: OptionButton
 var _compare: TrafficCompare
 var _worst_road: Vector2i = Vector2i(-1, -1)
 var _refresh_wait: float = 0.0
@@ -119,6 +121,16 @@ func _build_ui() -> void:
 		"Busy junctions with lights pass far more cars. Counted again next month. Switch it off in City Hall, Rules.")
 	_lights.visible = false
 	box.add_child(_lights)
+	_tolls = HBoxContainer.new()
+	_tolls.add_theme_constant_override("separation", 8)
+	box.add_child(_tolls)
+	_tolls.add_child(UiTheme.label("Toll price", 14))
+	_toll_price = OptionButton.new()
+	for price: int in Tolls.PRICES:
+		_toll_price.add_item(UiTheme.money(price), price)
+	_toll_price.tooltip_text = "A dearer toll earns more from each car and sends more drivers another way."
+	_toll_price.item_selected.connect(func(i: int) -> void: _world.command_bus.set_toll_price(Tolls.PRICES[i]))
+	_tolls.add_child(_toll_price)
 	box.add_child(UiTheme.label("Worst junctions", 16))
 	_summary = UiTheme.label("", 13, UiTheme.MUTED)
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -139,6 +151,8 @@ func _rebuild() -> void:
 		return
 	_rebuild_city()
 	_rebuild_since()
+	_tolls.visible = not _world.road_graph.extras.toll.is_empty()
+	_toll_price.select(Tolls.PRICES.find(_world.road_graph.extras.toll_price))
 	for child: Node in _list.get_children():
 		child.queue_free()
 	var rows: Array[Dictionary] = worst_junctions(_world, MAX_ROWS)

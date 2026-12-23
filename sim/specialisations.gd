@@ -108,7 +108,8 @@ func step_month(world: SimWorld) -> int:
 	amounts["trade"] = float(chain["chips_out"]) + float(chain["food_out"]) + float(chain["goods_out"])
 	amounts["learning"] = minf(sv.sum_bonus("college_places"), pop * 0.12 * clampf(world.civics.education / 50.0, 0.3, 1.5)) * _boost("learning")
 
-	incomes["tourism"] = float(amounts["tourism"]) * float(prices["visitor"])
+	# Visitors who find a bed stay the night, and spend as much again.
+	incomes["tourism"] = float(amounts["tourism"]) * float(prices["visitor"]) + guests(world) * float(prices["guest"])
 	incomes["food"] = (float(chain["food_local"]) + float(chain["food_out"])) * float(prices["food"]) + float(chain["crops_local"]) * float(prices["crops"])
 	incomes["high_tech"] = float(chain["chips_out"]) * float(prices["chips"])
 	incomes["trade"] = float(chain["goods_out"]) * float(prices["goods"])
@@ -126,6 +127,11 @@ func step_month(world: SimWorld) -> int:
 ## What the towns next door can buy of this a month, by their size. No limit outside a region.
 static func _market(world: SimWorld, what: String) -> float:
 	return float(world.wide.market_capacity.get(what, 1 << 30))
+
+
+## Visitors who sleep in the city's hotels this month: never more than 6 in 10 of them, and never more than there are beds.
+func guests(world: SimWorld) -> float:
+	return minf(float(amounts.get("tourism", 0.0)) * 0.6, world.services.sum_bonus("hotel_beds"))
 
 
 ## Shop and hotel jobs the visitors of last month ask for: they sleep, eat and shop in the city.
@@ -153,7 +159,8 @@ func _visitors(world: SimWorld, per_point: float) -> float:
 	var visitors: float = sights * per_point * access(world) * comfort(world)
 	# Visitors come from the people next door (1 in 100 each month) and, with the region's airport, from further away.
 	if world.wide.visitor_pool >= 0 and world.wide.empty_sides.is_empty():
-		visitors = minf(visitors, float(world.wide.visitor_pool) * 0.01 + (400.0 if world.wide.regional_airport else 0.0) + 300.0 * MegaProjects.wonders(world).size())
+		# Hotel beds let people from further away come and stay.
+		visitors = minf(visitors, float(world.wide.visitor_pool) * 0.01 + (400.0 if world.wide.regional_airport else 0.0) + 300.0 * MegaProjects.wonders(world).size() + world.services.sum_bonus("hotel_beds") * 0.5)
 	return visitors
 
 
@@ -188,6 +195,8 @@ func advice(world: SimWorld, id: String) -> String:
 				return "Build a road to the edge of the map, so visitors can drive in."
 			if comfort(world) < 0.8:
 				return "Visitors complain about smoke, crime or rubbish. Clean up first."
+			if sv.sum_bonus("hotel_beds") < float(amounts.get("tourism", 0.0)) * 0.3:
+				return "Build a hotel, so visitors can stay the night and spend more."
 			return "Add more sights, and an airport or public transport to bring more people in."
 		"food":
 			if int(jobs.get("farming", 0)) < 20:
