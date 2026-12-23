@@ -1,70 +1,87 @@
 # Task board
-Status: todo / in-progress / in-review / done. `in-review` means built and merged, and waiting for the Sim City project to test it. `in-progress` means part of it is missing. Details are in `docs/PLAN-V3.md`.
+Status: todo / in-progress / in-review / done. `in-review` means built and merged, and waiting to be played by the Controls team. `in-progress` means part of it is missing.
+
+Owner: **City**, **Roads** and **Controls** are teams of the Sim City project. **Graphics** is the Claude in the original Syncity project. Only the owner works on a task. Details and the split are in `docs/PLAN-V3.md`. The Sim City project keeps this file up to date, so do not edit it in your branch.
 
 ## Plan V3 (current)
 
-### Stage 0: Visible and playable on the laptop
-| Task | What | Status | Notes |
-|---|---|---|---|
-| V3-01 | Curved roads can be seen | in-review | #60 |
-| V3-02 | A Windows app to double-click | in-progress | #73. Not yet opened on Windows |
-| V3-03 | Speed test in the menu | in-review | #84. Needs a run on the laptop |
-| V3-04 | Close the old review | in-review | #73 |
+### Do these first
+| Task | What | Owner | Status | Notes |
+|---|---|---|---|---|
+| V3-91 | The owner's own test: the first 30 minutes | Controls | todo | Repeat after every batch |
+| V3-90 | Menus and controls fit and make sense | Controls | todo |  |
+| V3-70 | Options before a new game | City | todo |  |
+| V3-71 | Loans and being asked to resign | City | todo |  |
+| V3-74 | Taxes and happiness steer growth | City | todo |  |
+| V3-75 | Disasters that matter | City | todo | With V3-62 |
+| V3-72 | Computer neighbours switch | City | todo |  |
+| V3-73 | Coal and oil running out switch, and cheats | City | todo |  |
+| V3-77 | Small streets switch | City | todo |  |
+| V3-76 | Upgradeable farms, mines and wells | City | todo | Models by Graphics |
+| V3-80 | Roads never cut a bridge or highway by accident | Roads | in-progress | Next in line. Also interchange ends and roundabouts on crossroads |
+| V3-81 | Drivers share out between routes | Roads | todo |  |
+| V3-82 | Morning and evening traffic | Roads | todo |  |
+| V3-83 | Bus lanes | Roads | todo |  |
+| V3-84 | Lane control | Roads | todo |  |
+| V3-85 | Traffic tools stay simple | Roads | todo |  |
+| V3-87 | More bridges, tunnels and highways | Roads | todo |  |
+| V3-88 | Transit and freight that reach everyone | Roads | todo | With V3-26 |
+| V3-86 | Futuristic transport | Roads | todo |  |
+| V3-100 | European style works properly | Graphics | todo | First |
+| V3-101 | American style works properly | Graphics | todo | First |
+| V3-102 | Speed and graphics settings | Graphics | in-progress | #88, #98, #109. Not measured on the laptop |
+| V3-103 | Futuristic buildings | Graphics | todo |  |
+| V3-104 | Indian style in depth | Graphics | todo | After V3-100 and V3-101 |
+| V3-92 | Launch check | Controls | todo | Last |
+| V3-105 | Other continents | Graphics | todo | After the first full version |
 
-### Stage 1: Feels like SimCity 4
-| Task | What | Status | Notes |
-|---|---|---|---|
-| V3-10 | Block zoning | in-review | #60, #81 |
-| V3-11 | SimCity 4 camera | in-review | #68 |
-| V3-12 | The look at playing height | in-review | #79, #85 |
-| V3-13 | Growth worth watching | in-review | #73, #81 |
-| V3-14 | Undo and clear feedback | in-review | #71, #75, #80 |
+### Open pull requests
+| PR | What | Owner | Status | Notes |
+|---|---|---|---|---|
+| #112 | Menus fit the screen, smaller steps in big cities, softer staff cost | Graphics | in-progress | Also changes the build trays, like #114. Keep one of the two versions |
+| #113 | Click a person on foot (V3-61) | Graphics | in-progress |  |
+| #114 | Build trays fit and scroll | Graphics | in-progress | Overlaps #112 in `ui/toolbar.gd` |
 
-### Stage 2: Roads and traffic
-| Task | What | Status | Notes |
-|---|---|---|---|
-| V3-20 | Roads can cross over roads | in-review | #63 |
-| V3-21 | Real highways | in-progress | Diamond interchange only |
-| V3-22 | Better curves | in-progress | Bend tool. No snapping yet |
-| V3-23 | All kinds of trips | in-review | #63, #77. Daily average, no peaks |
-| V3-24 | Junctions and queues | in-review | #61 |
-| V3-25 | Tools to solve traffic | in-review | #61, #77 |
-| V3-26 | Public transport check | todo |  |
-
-### Stage 3: Living region
-| Task | What | Status | Notes |
-|---|---|---|---|
-| V3-30 | One landscape | in-progress | #66. Rest in #89 |
-| V3-31 | One neighbour system | in-progress | #66 |
-| V3-32 | Real trade | in-progress | #70, #72. Rest in #89 |
-| V3-33 | Cities that affect each other | in-progress | #72. Rest in #89 |
-
-### Stage 4: Resources
-| Task | What | Status | Notes |
-|---|---|---|---|
-| V3-40 | Deposits | in-review | #62 |
-| V3-41 | Mines and wells | in-review | #62 |
-| V3-42 | Supply chains | in-review | #62, #81 |
-| V3-43 | A coal town, an oil town, a trade town | todo |  |
-
-### Stage 5: Themes and the future
-| Task | What | Status | Notes |
-|---|---|---|---|
-| V3-50 | Theme system | in-review | #65 |
-| V3-51 | Indian theme | in-review | #65 |
-| V3-52 | American theme | in-review | #65 |
-| V3-53 | European theme | in-review | #65 |
-| V3-54 | Glass theme | in-review | #65 |
-| V3-55 | Single colour theme | in-review | #65, #76 |
-| V3-56 | Future city | in-review | #65 |
-
-### Stage 6: Extras and finish
-| Task | What | Status | Notes |
-|---|---|---|---|
-| V3-60 | Cheat menu | in-review | #64 |
-| V3-61 | Follow a person | in-progress | #63. Vehicles only |
-| V3-62 | Weather and disasters check | in-progress | Rest in #89 |
-| V3-63 | Long play | todo |  |
+### Built, from stages 0 to 6
+| Task | What | Owner | Status | Notes |
+|---|---|---|---|---|
+| V3-01 | Curved roads can be seen | Roads | in-review | #60 |
+| V3-02 | A Windows app to double-click | Controls | in-progress | #73. Builds on GitHub. Not known to have been opened on the laptop |
+| V3-03 | Speed test in the menu | Graphics | in-review | #84. Needs a run on the laptop |
+| V3-04 | Close the old review | City | in-review | #73 |
+| V3-10 | Block zoning | City | in-review | #60, #81 |
+| V3-11 | SimCity 4 camera | Controls | in-review | #68, #90 |
+| V3-12 | The look at playing height | Graphics | in-review | #79, #85 |
+| V3-13 | Growth worth watching | City | in-review | #73, #81, #109 |
+| V3-14 | Undo and clear feedback | Controls | in-review | #71, #75, #80 |
+| V3-20 | Roads can cross over roads | Roads | in-review | #63 |
+| V3-21 | Real highways | Roads | in-progress | Diamond, cloverleaf and trumpet (#108). Rest is V3-80 and V3-87 |
+| V3-22 | Better curves | Roads | in-review | #103 |
+| V3-23 | All kinds of trips | Roads | in-progress | #63, #77. Rest is V3-82 |
+| V3-24 | Junctions and queues | Roads | in-progress | #61. Rest is V3-81 |
+| V3-25 | Tools to solve traffic | Roads | in-review | #61, #77, #103 |
+| V3-26 | Public transport check | Roads | in-progress | Checked 2026-12-23. Rest is V3-88 |
+| V3-30 | One landscape | City | in-review | #66, #89, #92 |
+| V3-31 | One neighbour system | City | in-review | #66, #89 |
+| V3-32 | Real trade | City | in-review | #70, #72, #89, #91 |
+| V3-33 | Cities that affect each other | City | in-review | #72, #89, #91 |
+| V3-40 | Deposits | City | in-review | #62 |
+| V3-41 | Mines and wells | City | in-review | #62, #101 |
+| V3-42 | Supply chains | City | in-review | #62, #81, #95, #101 |
+| V3-43 | A coal town, an oil town, a trade town | City | in-review | #110. Such a town does not look different yet |
+| V3-50 | Theme system | Graphics | in-review | #65 |
+| V3-51 | Indian theme | Graphics | in-review | #65. Depth is V3-104 |
+| V3-52 | American theme | Graphics | in-review | #65. Quality is V3-101 |
+| V3-53 | European theme | Graphics | in-review | #65. Quality is V3-100 |
+| V3-54 | Glass theme | Graphics | in-review | #65 |
+| V3-55 | Single colour theme | Graphics | in-review | #65, #76 |
+| V3-56 | Future city | Graphics | in-review | #65. Sky train is V3-86 |
+| V3-57 | Landmarks | Graphics | in-review | #93, #100, #106 |
+| V3-58 | Supply-chain balance | City | in-review | #95 |
+| V3-60 | Cheat menu | City | in-review | #64. Refill is V3-73 |
+| V3-61 | Follow a person | Graphics | in-progress | #63 vehicles, #113 people |
+| V3-62 | Weather and disasters check | City | in-progress | #89, #91. Rest is V3-75 |
+| V3-63 | Long play | Controls | in-review | #111. Four cities, 50 years, three runs |
 
 ---
 

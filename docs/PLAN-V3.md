@@ -1,47 +1,62 @@
 # Syncity Unlimited: Plan V3
 
-Written 2026-12-22 from the owner's own answers, and updated the same day. **This is the current plan.** Where it disagrees with any other file in `docs/`, this file wins. From `BUILD-SPEC-V2.md`, sections 1 (how to work), 2 (art direction), 9 (technical rules) and 10 (definition of done) still apply, except its "stop after Phase 1" rule and the changes listed here.
+Written 2026-12-22 from the owner's own answers. Updated 2026-12-23 with their second set of answers. **This is the current plan.** Where it disagrees with any other file in `docs/`, this file wins. From `BUILD-SPEC-V2.md`, sections 1 (how to work), 2 (art direction), 9 (technical rules) and 10 (definition of done) still apply, except its "stop after Phase 1" rule and the changes listed here.
 
 ## 1. The game the owner wants
 
 A relaxed SimCity 4 style city builder for the owner's personal use, on their own Windows laptop.
 
-- **Zone in blocks, like SimCity 4.** Drag out an area and the game makes the plots and the small streets inside it. It must never feel like zoning is a strip stuck to a road.
-- **SimCity 4 camera and look, or better.** Not a toy, and not a heavy high-end 3D game.
-- **Traffic with the depth of Cities: Skylines.** Solving traffic is the main puzzle. People visibly go to work and come home.
+- **Zone in blocks, like SimCity 4.** Drag out an area and the game suggests the plots and the small streets inside it. The small streets have an off switch. It must never feel like zoning is a strip stuck to a road.
+- **SimCity 4 camera and look, or better.** Four fixed directions first, free turning as an option. Not a toy, and not a heavy high-end 3D game.
+- **Traffic with the depth of Cities: Skylines.** Solving traffic is the main puzzle. People visibly go to work and come home. The player gets all five tools: **lane control, traffic lights, one-way roads, roundabouts and bus lanes.** The owner loved how much the NAM traffic mod for SimCity 4 could do, but found it overly complicated: keep the depth, make each tool one or two clicks.
 - **Grid roads and curved roads, highways, public transport.**
-- **Neighbouring cities that affect each other and trade,** with coal, oil and other resources, as in SimCity 2013.
-- **Futuristic buildings** that can be expanded piece by piece.
-- **City themes:** Indian, American, European, glass, single colour. This is what makes the game different.
+- **Neighbouring cities that affect each other and trade,** with coal, oil and other resources, as in SimCity 2013. The computer may run some neighbours, with an on/off switch. The owner also builds neighbours of their own.
+- **Coal and oil run out,** and a city can live off them. Running out has an on/off switch.
+- **Futuristic buildings, travel and transport** that make a city easier to run and can be expanded piece by piece. They can be locked or unlocked. Farms, mines and wells can be upgraded too.
+- **City themes,** for the whole city or for one district. This is what makes the game different. **European and American come first and must work properly. Indian comes second** (bazaars, temples and mosques, chawls, auto-rickshaws). Africa and other continents follow later.
 - **Weather and disasters.**
-- **A cheat menu** with unlimited money, and resources placed at a chosen spot.
-- **No difficulty levels and no pressure.** Money and services matter, but a sensible city never collapses.
+- **A cheat menu** with unlimited money, and resources, coal and oil included, placed at a chosen spot.
+- **A page of options before a new game starts:** city growth, computer neighbours, coal and oil running out, disasters, futuristic things locked or unlocked, cheats.
+- **Play, pause and speed.** Everything can be planned and built while the game is paused.
+- **No difficulty levels and no pressure.** Money and services matter, and a sensible city never collapses. A badly run city struggles, lives on loans, and struggles more. After too many loans the state or federal authority asks the mayor to resign and leave.
 - Following a person is a nice extra. This is a city game, not a life simulator.
 
-All of this belongs to the first full version. The stages below are only the build order. Nothing in the list may be moved to "later".
+All of this belongs to the first full version. The stages below are only the build order. Nothing in the list may be moved to "later", except themes from other continents.
+
+**When something has to give,** lower the graphics first and keep the deep simulation. Settings must let the owner raise and lower the graphics.
+
+### The owner's own test
+The game is ready when these first 30 minutes work without a problem:
+1. Start a new city, switch on unlimited money and **pause**.
+2. Build a basic town while paused: homes, shops, industry, the roads that join them, and power lines.
+3. Look at the maps and plan.
+4. Un-pause, change the speed, watch the traffic flow and the city grow.
+5. Keep expanding.
 
 **Not needed:** Mac, Linux, phone, selling, multiplayer, difficulty levels.
 
 ## 2. Where the game stands
 
-Updated 2026-12-22, 22:30 UTC. Most of this plan was built in one evening, in PRs #60 to #85, all merged. The full test suite passes on `main`. **Built is not the same as finished:** the notes below come from the builder's own pull requests. The Claude in the "Sim City" project is now playing and checking the game, and its findings decide what comes next.
+Updated 2026-12-23, 01:00 UTC, for `main` at PR #111. **Built is not the same as finished:** roads, traffic and transport were tested in the running game (`docs/reviews/2026-12-23-roads-traffic-transport.md`). The other notes come from the builders' own pull requests, not from hands-on play.
 
-| Wish | State | Still open, from the builder's own notes |
+| Wish | State | Still open |
 |---|---|---|
-| Zoning in blocks | Built | Needs hands-on play |
-| SimCity 4 camera | Built | Needs hands-on play and laptop speed |
-| Curved roads, interchanges | Built | Bend tool does not snap to roads or to 45 degrees. Only the diamond interchange exists |
-| Traffic | Built | Trip load is a daily average. No freight to ports or neighbours |
-| Public transport | Built | Not checked under Plan V3 |
-| Weather, disasters | Built | Fog, flood and earthquake not checked in the new camera |
-| Neighbouring cities and trade | Built in part | First city from the main menu does not use the region's land. Neighbour skyline, workers, goods and shared airport are in PR #89, not merged yet |
-| Coal, oil, resources, supply chains | Built | Prices and yields are first guesses |
-| Themes | Built | Yards for each look are in PR #88, not merged yet |
-| Futuristic buildings | Built | Needs hands-on play |
-| Cheat menu | Built | Needs hands-on play |
-| Follow a person | Built in part | Works for vehicles, not for people walking or homes |
-| Windows app | Build script added | Not yet opened on the owner's laptop |
-| Speed on the laptop | Test added to Settings | **Never measured** |
+| Zoning in blocks | Built | A lasting off switch for the small streets (today only by holding Shift) |
+| SimCity 4 camera | Built | Hands-on play |
+| Curved roads, interchanges | Built | Curves and the diamond work. **A new road can silently cut a bridge, a highway or an interchange** |
+| Traffic | Built in part | Lights and one-way roads work. **No lane control and no bus lanes.** A bypass takes no traffic, jams barely matter and can't be seen, nobody drives home, and a roundabout on a crossroads doesn't work |
+| Public transport | Built in part | Bus, tram and metro take cars off the road. No changing between lines, and only commuters ride. No futuristic transport |
+| Weather, disasters | Built | To be checked in play |
+| Neighbouring cities and trade | Built | No on/off switch for computer neighbours |
+| Coal, oil, supply chains | Built | They run dry after about 15 to 19 years in the test towns. No switch. Mines and wells cannot be upgraded |
+| Loans and failure | Built in part | Loans exist. Nobody asks the mayor to resign |
+| Themes | Built | European and American need a quality pass, then Indian |
+| Futuristic buildings | Built | Tower with sections. No lock/unlock choice before a game |
+| Options before a new game | Built in part | Land, size, name and look only |
+| Cheat menu | Built | To be checked in play |
+| Follow a person | In PR #113 | Camera jumps between stops. The person does not walk the route |
+| Windows app | Builds on GitHub | Not known to have been opened on the owner's laptop |
+| Speed on the laptop | Test is in Settings | **Never measured** |
 
 The old review branch `task/T-020-review-fixes` is not needed and must not be started.
 
@@ -58,14 +73,27 @@ The processor and memory suit a deep simulation. The graphics chip is the weak p
 
 ## 3. Rules for building
 
-1. **One builder per task.** Before starting, set the task to `in-progress` with your name in `TASKS.md`, in the task's own branch, and open a draft PR at once. If an open PR already has that task, take the next one.
+**Two teams build together since 2026-12-23,** by the owner's choice. The "Sim City" project leads: it keeps this plan and `TASKS.md`, and it plays and tests the whole game.
+
+| Team in `TASKS.md` | Who | Owns |
+|---|---|---|
+| **City** | Sim City project | Zoning, growth, simulation, money, power and services, resources, cheats, new-game options, speed and pause, saves, disasters, weather, neighbours |
+| **Roads** | Sim City project | Roads, junctions, traffic, public and futuristic transport |
+| **Controls** | Sim City project | Camera, menus, controls, and testing the whole game |
+| **Graphics** | The Claude in the original Syncity project | How everything looks, speed on the laptop, building styles, futuristic buildings |
+
+- Take only tasks of your own team. If your work must change another team's files, keep that change small and name it in the PR.
+- Look at the open pull requests before you start. If one already does the work, leave it.
+- A bug goes to the team that owns that part.
+
+1. **One builder per task.** Before starting, open a draft PR at once with the task number in its title. That is your claim. The Sim City project updates `TASKS.md`, so two branches never fight over it.
 2. One branch and one PR per task, always from the latest `main`, never stacked. Branch name `task/V3-XX-short-name`. Never commit to `main`.
 3. Aim for under 400 changed lines. Split a big task into parts `a`, `b`, `c`, each working by itself.
 4. **Look at the picture.** Every visible task needs pictures of the running game in the PR, taken from the normal playing camera. The invisible curved roads passed every test.
 5. **Play it.** Every rules change needs the `tools/playtest.gd` table, before and after.
 6. Old saves must still open. Add a save version and defaults for anything new.
 7. New rules go in `sim/` with no drawing code, and numbers go in `data/`. Player actions go through `CommandBus`.
-8. **Stop at the end of each stage.** The Claude in the owner's "Sim City" project plays and tests it before the next stage starts.
+8. **Tested before it counts.** A task is `done` only when the Controls team has played it on `main`. Keep building your next task meanwhile.
 9. Original or CC0 work only. Never use names, models, pictures, sounds or text from SimCity, Cities: Skylines or any other commercial game.
 10. If something is unclear, ask in the PR. Do not guess, and do not mark anything done that you have not seen working.
 
@@ -220,18 +248,67 @@ Numbers marked (start) are first guesses to tune by playtest.
 
 **V3-63 Long play:** a region of four connected cities with different themes and at least 100,000 people in total, played for 50 game years. No crash, no lost save, no month-end pause, and the speed goal from V3-03 still holds.
 
+### Stage 7: The owner's second answers, and ready to launch
+
+**V3-70 Options before a new game** (City)
+- One page: city growth speed, computer neighbours, coal and oil running out, disasters, weather, futuristic things locked or unlocked, small streets in zones, unlimited money. Sensible defaults, so "Start" works at once.
+- Saved with the city. Everything except the land can be changed later.
+
+**V3-71 Loans and being asked to resign** (City)
+- A city in debt struggles more with each loan. The game warns clearly and early. After too many loans (start: all four loans running and the city still losing money for a year) a letter from the state asks the mayor to resign, and the city is left.
+- The saved city stays, so the owner can go back to an earlier save. A sensible city never gets there: show it with the playtest table. Never happens with unlimited money.
+
+**V3-72 Computer neighbours switch** (City): off means only the owner's own cities are next door, and no deal depends on an invented one.
+
+**V3-73 Coal and oil running out switch** (City): off means deposits never empty. The cheat menu can also refill coal, oil and ore.
+
+**V3-74 Taxes and happiness steer growth** (City): higher taxes and unhappy people visibly slow growth, lower taxes speed it up. Before and after table.
+
+**V3-75 Disasters that matter** (City): they cost money and damage roads and power plants, and the city can rebuild. Includes the check in V3-62.
+
+**V3-76 Upgradeable farms, mines and wells** (City): extensions through `sim/extensions.gd`, at least two each. Graphics team makes the models.
+
+**V3-77 Small streets switch** (City): a button on the zone tool that stays off until switched on again. Shift keeps working.
+
+The Roads tasks below come from a hands-on review: `docs/reviews/2026-12-23-roads-traffic-transport.md`.
+
+**V3-80 Roads never cut a bridge or highway by accident** (Roads): the preview warns, or the road passes under. A highway joins on cleanly from the end of a bridge or interchange. A roundabout on a crossroads replaces the crossing.
+
+**V3-81 Drivers share out between routes** (Roads): a bypass really takes traffic, and a jam costs real time that slows the city. Completes V3-24.
+
+**V3-82 Morning and evening** (Roads): people drive home in the evening, the load follows the clock, and cars slow down and queue where a road is full. Completes V3-23.
+
+**V3-83 Bus lanes** (Roads): buses pass a jam, and cars lose that lane.
+
+**V3-84 Lane control** (Roads): choose which way each lane may turn at a junction. The game always picks sensible lanes by itself, and one button resets them.
+
+**V3-85 Traffic tools stay simple** (Roads): lanes, lights, one-way, roundabout and bus lanes on one page, one or two clicks each, with the effect shown.
+
+**V3-87 More bridges, tunnels and highways** (Roads): tunnels under roads, bridges over junctions, several roads and other bridges, twin carriageways without a gap. Completes V3-21.
+
+**V3-88 Transit and freight that reach everyone** (Roads): changing between lines, shoppers and pupils on board, lines to neighbours, freight on many routes, to ports and neighbours. Completes V3-26.
+
+**V3-86 Futuristic transport** (Roads): a sky train first, that is really faster. Locked or unlocked by V3-70.
+
+**V3-90 Menus and controls fit and make sense** (Controls): at 1366x768 and 1920x1080, with text at normal and 125 %.
+
+**V3-91 The owner's own test** (Controls): play the first 30 minutes in section 1, repeat after every batch, and send each problem to its team.
+
+**V3-92 Launch check** (Controls): everything in section 1 played from a new city to 50,000 people, saves reopened, no open serious bug. The owner's laptop result is needed too.
+
+**V3-100 European style works properly** (Graphics, first), **V3-101 American style works properly** (Graphics, first)
+- Homes, shops, offices, industry and yards at every size. Streets, lamps and trees fit. Pictures from zoom steps 2, 3 and 4, by day and night.
+
+**V3-102 Speed and graphics settings** (Graphics): the targets in section 2, and Low must be clearly faster than Medium.
+
+**V3-103 Futuristic buildings** (Graphics): more of them, each making the city easier in some way, with sections to add.
+
+**V3-104 Indian style in depth** (Graphics, after 100 and 101): bazaars, temples and mosques, chawls, auto-rickshaws.
+
+**V3-105 Other continents** (Graphics, after the first full version): Africa first.
+
 ---
 
 ## 5. What is not known yet
 - Real speed on the owner's laptop. The speed test in Settings answers this once the Windows app runs there.
 - How the new systems feel together in a long game played by hand.
-
-## 6. Message for the builder
-
-```
-Great progress on Syncity. The updated plan is on main. Run git fetch and read docs/PLAN-V3.md, AGENTS.md and TASKS.md.
-1. Finish, check and merge pull requests 86 to 89. Close 78, 82 and 83 if everything in them is already on main.
-2. Start no new features for now. The Claude in my Sim City project is testing what you built, and I will send you its list of fixes.
-3. While you wait, make the game faster on my laptop: Dell Inspiron 5594, i7-10510U, 16 GB memory, Intel UHD Graphics, no graphics card. The targets are in section 2 of the plan. Report draw calls and triangles for all six zoom steps on Medium, in a small town and at 50,000 people, before and after.
-4. Stop when that is done, and tell me what is still unfinished.
-```
