@@ -30,6 +30,7 @@ func _init(path: String = DEFAULT_PATH) -> void:
 		return
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	if typeof(parsed) == TYPE_DICTIONARY:
+		ModLoader.changed("transit", parsed)
 		defs = (parsed as Dictionary).get("modes", {}) as Dictionary
 		cfg = (parsed as Dictionary).get("settings", {}) as Dictionary
 

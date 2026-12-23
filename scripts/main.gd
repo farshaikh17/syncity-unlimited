@@ -73,6 +73,7 @@ var _rescue_due: bool = false
 
 
 func _ready() -> void:
+	ModLoader.start()
 	if not settings.load_from_file():
 		settings.apply_preset(GameSettings.preset_for_adapter(RenderingServer.get_video_adapter_type()))
 	get_tree().auto_accept_quit = false
@@ -156,9 +157,10 @@ func _ready() -> void:
 	_is_players_city = last != null
 	camera_rig.idle_spin = 0.025
 	main_menu.show_start(last != null)
+	ModLoader.started()
 
 
-## The sounds are made in a background thread, so the game opens at once and street sounds and music fade in a little later.
+## The sounds are made in a background thread, so the game opens at once and street sounds fade in a little later.
 func _start_audio() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
@@ -171,13 +173,14 @@ func _start_audio() -> void:
 	music = MusicPlayer.new()
 	music.name = "Music"
 	add_child(music)
-	music.setup(sound_bank)
+	main_menu.music = music
 	music.track_started.connect(func(title: String) -> void: top_bar.show_status("Now playing: " + title))
 
 
 func _connect_ui() -> void:
 	tool_controller.tool_state.mode_changed.connect(zone_overlay.set_tool_mode)
 	info_view_overlay.mode_changed.connect(func(mode: InfoViewOverlay.ViewMode) -> void:
+		world_host.weather_view.map_view_open = mode != InfoViewOverlay.ViewMode.NONE
 		zone_overlay.set_view_active(mode == InfoViewOverlay.ViewMode.ZONES)
 		# A map view is read from the ground, so whatever stands on it steps aside. Plants and stations stay as landmarks.
 		for standing: Node3D in [building_view, yard_view, extension_view, nature_view] as Array[Node3D]:
@@ -198,6 +201,9 @@ func _connect_ui() -> void:
 	main_menu.save_requested.connect(func() -> void:
 		main_menu.show_message("City saved." if save_city() else "Saving failed. Is the disk full?"))
 	main_menu.quit_requested.connect(_quit_game)
+	main_menu.restart_requested.connect(func() -> void:
+		OS.set_restart_on_exit(true)
+		_quit_game())
 	main_menu.settings_changed.connect(_apply_settings)
 	main_menu.speed_test_requested.connect(func() -> void:
 		main_menu.close()
@@ -460,6 +466,7 @@ func bind_world(p_world: SimWorld) -> void:
 	problem_icons.setup(sim_world)
 	day_night.setup(sim_world, world_env, sun_light, camera_rig)
 	day_night.set_road_furniture(road_mesh_builder.get_furniture())
+	road_mesh_builder.get_furniture().lane_places = car_sampler.get_places()
 	day_night.register_terrain_material(map_view.get_terrain_material())
 	day_night.register_water_material(map_view.get_water_material())
 	day_night.register_facade_material(building_view.get_facade_material())
@@ -576,6 +583,7 @@ func _apply_settings(s: GameSettings) -> void:
 	AudioMixer.apply(s)
 	if music != null:
 		music.enabled = s.music_on and s.sound
+		music.choose(s.music_choice, s.music_skipped)
 	var is_full: bool = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 	if s.fullscreen != is_full:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if s.fullscreen else DisplayServer.WINDOW_MODE_MAXIMIZED)

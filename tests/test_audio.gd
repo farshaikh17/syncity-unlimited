@@ -4,7 +4,6 @@ extends RefCounted
 
 
 static func run(assert_fn: Callable) -> void:
-	run_cache(assert_fn)
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 5
 	var raw: PackedFloat32Array = Synth.layer_birds(rng, 8000, Synth.AMBIENCE_RATE)
@@ -18,17 +17,7 @@ static func run(assert_fn: Callable) -> void:
 		var ok: bool = stream.loop_mode == AudioStreamWAV.LOOP_FORWARD and stream.data.size() > 100000
 		assert_fn.call(ok, "Ambience layer '%s' is a long looping sound" % layer)
 
-	var seen: Dictionary = {}
-	for i: int in range(MusicMaker.track_count()):
-		seen[MusicMaker.track_name(i)] = true
-	assert_fn.call(MusicMaker.track_count() >= 6 and seen.size() == MusicMaker.track_count(), "There are at least six music tracks with different names")
-	var track: AudioStreamWAV = MusicMaker.compose(0, 2)
-	assert_fn.call(track.data.size() > 22050 * 2 * 8 and track.loop_mode == AudioStreamWAV.LOOP_DISABLED, "A track is made and plays once")
-	var again: AudioStreamWAV = MusicMaker.compose(0, 2)
-	assert_fn.call(again.data == track.data, "The same track is always the same music")
-
-	assert_fn.call(MusicPlayer.pick_next([0, 1, 2] as Array[int], 1) != 1, "The next track is never the one just played")
-	assert_fn.call(MusicPlayer.pick_next([4] as Array[int], 4) == 4, "With one track ready it is played again")
+	_test_music(assert_fn)
 
 	AudioMixer.ensure_buses()
 	AudioMixer.ensure_buses()
@@ -47,10 +36,13 @@ static func run(assert_fn: Callable) -> void:
 	var path: String = "user://test_audio_settings.json"
 	s.master_volume = 0.35
 	s.music_on = false
+	s.music_choice = "beat"
+	s.music_skipped = ["last_tram"]
 	s.save_to_file(path)
 	var back: GameSettings = GameSettings.new()
 	back.load_from_file(path)
 	assert_fn.call(absf(back.master_volume - 0.35) < 0.001 and not back.music_on and back.music_volume == 0.0, "Volume choices are saved and loaded")
+	assert_fn.call(back.music_choice == "beat" and back.music_skipped == (["last_tram"] as Array[String]), "The choice of music is saved and loaded")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 	var w: SimWorld = SimWorld.new(42)
@@ -69,13 +61,40 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(best > 0.5 and best > float(day_near["water"]), "Near water you hear water, and more than on dry land")
 
 
-static func run_cache(assert_fn: Callable) -> void:
-	var bank: SoundBank = SoundBank.new()
-	bank.cache_dir = "user://test_sound_cache"
-	bank._bars = 2
-	var made: AudioStreamWAV = bank._load_or_compose(0)
-	assert_fn.call(ResourceLoader.exists(bank._cache_path(0)), "A finished track is saved for the next start")
-	var loaded: AudioStreamWAV = bank._load_or_compose(0)
-	assert_fn.call(loaded.data == made.data, "A saved track plays exactly like the one made fresh")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(bank._cache_path(0)))
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(bank.cache_dir))
+static func _test_music(assert_fn: Callable) -> void:
+	var none: Array[String] = []
+	var all: Array[Dictionary] = MusicLibrary.tracks("user://no_such_music")
+	var names: Dictionary = {}
+	var short: Array[String] = []
+	for t: Dictionary in all:
+		names[t["name"]] = true
+		var stream: AudioStream = MusicLibrary.open(t)
+		if stream == null or stream.get_length() < 120.0:
+			short.append(str(t["id"]))
+	assert_fn.call(all.size() >= 10 and names.size() == all.size(), "There are at least ten music tracks with different names")
+	assert_fn.call(short.is_empty(), "Every track opens and lasts two minutes or more (wrong: %s)" % str(short))
+	for mood: Dictionary in MusicLibrary.MOODS:
+		if str(mood["id"]) != MusicLibrary.OWN:
+			assert_fn.call(MusicLibrary.allowed(all, str(mood["id"]), none).size() >= 3, "'%s' has enough tracks to play on its own" % mood["name"])
+	var beat: Array[Dictionary] = MusicLibrary.allowed(all, "beat", ["last_tram"] as Array[String])
+	assert_fn.call(beat.size() == 2 and not beat.any(func(t: Dictionary) -> bool: return str(t["id"]) == "last_tram"), "A track that is switched off is left out")
+
+	var last: String = str(beat[0]["id"])
+	assert_fn.call(str(MusicPlayer.pick_next(beat, last)["id"]) != last, "The next track is never the one just played")
+	assert_fn.call(str(MusicPlayer.pick_next(beat.slice(0, 1), last)["id"]) == last, "With one track left it is played again")
+	assert_fn.call(MusicPlayer.pick_next([] as Array[Dictionary], last).is_empty(), "With nothing ticked no music plays")
+
+	var dir: String = "user://test_own_music"
+	DirAccess.make_dir_recursive_absolute(dir)
+	SoundBank.make_layer("wind").save_to_wav(dir.path_join("My Song.wav"))
+	for file_name: String in ["notes.txt", "broken.mp3"]:
+		FileAccess.open(dir.path_join(file_name), FileAccess.WRITE).store_string("not music")
+	var own: Array[Dictionary] = MusicLibrary.allowed(MusicLibrary.tracks(dir), MusicLibrary.OWN, none)
+	assert_fn.call(own.size() == 2, "Music files in the player's folder join the list, other files don't")
+	for t: Dictionary in own:
+		var stream: AudioStream = MusicLibrary.open(t)
+		var plays: bool = stream != null and stream.get_length() > 0.0
+		assert_fn.call(plays == (str(t["name"]) == "My Song"), "The player's file '%s' %s" % [t["name"], "plays" if plays else "is refused"])
+	for file_name: String in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir.path_join(file_name))
+	DirAccess.remove_absolute(dir)

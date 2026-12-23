@@ -17,6 +17,8 @@ signal city_option_changed(key: String, value: Variant)
 signal load_city_requested(path: String)
 signal save_requested()
 signal quit_requested()
+## Save, close and open again, so that the chosen mods load.
+signal restart_requested()
 signal settings_changed(settings: GameSettings)
 signal speed_test_requested()
 signal opened()
@@ -24,7 +26,7 @@ signal closed()
 
 const CITY_NAMES: Array[String] = ["Riverbend", "Oakhaven", "Silverlake", "Maple Falls", "Brightwater", "Stonebridge", "Westmere", "Clearhill", "Fairview", "Pinecrest"]
 ## How wide each page is, in a screen of 1280.
-const PAGE_WIDTHS: Dictionary = {"home": 340.0, "new": 1120.0, "options": 520.0, "load": 560.0, "settings": 940.0, "controls": 820.0, "help": 680.0}
+const PAGE_WIDTHS: Dictionary = {"home": 340.0, "new": 1120.0, "options": 520.0, "load": 560.0, "settings": 940.0, "controls": 820.0, "help": 680.0, "mods": 680.0, "music": 560.0}
 const COLUMN_GAP: int = 36
 const TIME_LABELS: Array[String] = ["Day and night", "Always morning", "Always noon", "Always sunset", "Always night"]
 const TIME_IDS: Array[String] = ["cycle", "morning", "noon", "sunset", "night"]
@@ -34,6 +36,8 @@ var city_name: Callable
 ## Set by main when the last run never closed.
 var crashed_last_time: bool = false
 var settings: GameSettings
+## Set by main when the game runs with sound.
+var music: MusicPlayer
 var _root: Control
 var _panel: PanelContainer
 var _shade: ColorRect
@@ -98,7 +102,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif kev.keycode == KEY_ESCAPE and is_open():
 		if _page != "home":
-			_open("home")
+			_open("settings" if _page == "music" else "home")
 		elif not _is_start:
 			close()
 		get_viewport().set_input_as_handled()
@@ -143,7 +147,6 @@ func _show_page(page: String) -> void:
 	_page = page
 	# The home page is a narrow strip. The others take the room they need, so nothing has to hide below the edge.
 	_panel.custom_minimum_size.x = float(PAGE_WIDTHS.get(page, 340.0))
-	_panel.size.x = 0.0
 	_body.alignment = BoxContainer.ALIGNMENT_CENTER if page == "home" else BoxContainer.ALIGNMENT_BEGIN
 	for child: Node in _body.get_children():
 		_body.remove_child(child)
@@ -159,14 +162,20 @@ func _show_page(page: String) -> void:
 			_build_settings_page()
 		"controls":
 			_build_controls_page()
+		"music":
+			_build_music_page()
 		"help":
 			_build_help_page()
+		"mods":
+			_build_mods_page()
 		_:
 			_build_home_page()
 	if not _message.is_empty():
 		var note: Label = UiTheme.label(_message, 14, UiTheme.WARN)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_body.add_child(note)
+	# Once the old page is out, the panel shrinks to what the new one needs.
+	_panel.set_deferred("size", Vector2(0.0, _panel.size.y))
 
 
 func _build_home_page() -> void:
@@ -189,6 +198,7 @@ func _build_home_page() -> void:
 		_open("new"), _is_start and not _has_city)
 	_big_button("Load City", func() -> void: _open("load"))
 	_big_button("Settings", func() -> void: _open("settings"))
+	_big_button("Mods", func() -> void: _open("mods"))
 	_big_button("Help", func() -> void: _open("help"))
 	_big_button("Controls", func() -> void: _open("controls"))
 	_big_button("Quit" if _is_start else "Save and Quit", func() -> void: quit_requested.emit())
@@ -201,7 +211,7 @@ func _playing_name() -> String:
 
 func _add_version_and_crash_note() -> void:
 	_gap(10)
-	if crashed_last_time:
+	if crashed_last_time and _is_start:
 		var note: Label = UiTheme.label("The game didn't close properly last time. Your last saved city is safe. A report is in last_crash.txt.", 13, UiTheme.WARN)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		note.custom_minimum_size = Vector2(240, 0)
@@ -416,6 +426,7 @@ func _build_settings_page() -> void:
 	_body.add_child(UiTheme.label("Sound", 16))
 	_check("Sounds", settings.sound, func(on: bool) -> void: settings.sound = on)
 	_check("Music", settings.music_on, func(on: bool) -> void: settings.music_on = on)
+	_body.add_child(UiTheme.button("Choose the music", func() -> void: _open("music")))
 	_slider("Overall", settings.master_volume, func(v: float) -> void: settings.master_volume = v)
 	_slider("Music", settings.music_volume, func(v: float) -> void: settings.music_volume = v)
 	_slider("Street sounds", settings.ambience_volume, func(v: float) -> void: settings.ambience_volume = v)
@@ -427,6 +438,26 @@ func _build_settings_page() -> void:
 	_gap(8)
 	_body.add_child(UiTheme.button("Open the folder with saved cities and logs", CrashLog.open_folder))
 	_body = page_body
+
+
+func _build_mods_page() -> void:
+	_head("Mods")
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(0, _page_room())
+	_body.add_child(scroll)
+	var page: ModsPage = ModsPage.new()
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.restart_requested.connect(func() -> void: restart_requested.emit())
+	scroll.add_child(page)
+
+
+func _build_music_page() -> void:
+	_head("Music", "settings")
+	var page: MusicPage = MusicPage.new()
+	_body.add_child(page)
+	page.setup(settings, music)
+	page.changed.connect(func() -> void: settings_changed.emit(settings))
 
 
 func _build_help_page() -> void:
@@ -513,9 +544,9 @@ func _big_button(text: String, action: Callable, primary: bool = false) -> void:
 
 
 ## The top of a page: the way back, then its name.
-func _head(title: String) -> void:
+func _head(title: String, back_to: String = "home") -> void:
 	var row: HBoxContainer = _row()
-	var back: Button = UiTheme.icon_button("back", "Back", func() -> void: _open("home"), "Back (Esc)")
+	var back: Button = UiTheme.icon_button("back", "Back", func() -> void: _open(back_to), "Back (Esc)")
 	back.custom_minimum_size = Vector2(36, 36)
 	row.add_child(back)
 	row.add_child(UiTheme.label(title, 26))

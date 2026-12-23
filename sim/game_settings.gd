@@ -27,6 +27,10 @@ var music_volume: float = 0.6
 var ambience_volume: float = 0.8
 var effects_volume: float = 0.8
 var music_on: bool = true
+## Which kind of music plays: MusicLibrary.ALL or one of its moods.
+var music_choice: String = "all"
+## Tracks the player switched off.
+var music_skipped: Array[String] = []
 
 # Derived from the preset, never saved, so retuning a preset reaches every player.
 var ssao_enabled: bool = true
@@ -108,6 +112,8 @@ func save_to_file(path: String = DEFAULT_PATH) -> bool:
 		"ambience_volume": ambience_volume,
 		"effects_volume": effects_volume,
 		"music_on": music_on,
+		"music_choice": music_choice,
+		"music_skipped": music_skipped,
 	}))
 	return true
 
@@ -137,6 +143,12 @@ func load_from_file(path: String = DEFAULT_PATH) -> bool:
 	ambience_volume = clampf(float(d.get("ambience_volume", 0.8)), 0.0, 1.0)
 	effects_volume = clampf(float(d.get("effects_volume", 0.8)), 0.0, 1.0)
 	music_on = bool(d.get("music_on", true))
+	music_choice = str(d.get("music_choice", "all"))
+	music_skipped.clear()
+	var skipped: Variant = d.get("music_skipped", [])
+	if skipped is Array:
+		for id: Variant in skipped as Array:
+			music_skipped.append(str(id))
 	if int(d.get("graphics_version", 1)) < GRAPHICS_VERSION:
 		return false
 	auto_performance = bool(d.get("auto_performance", true))

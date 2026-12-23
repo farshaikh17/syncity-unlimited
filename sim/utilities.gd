@@ -48,7 +48,7 @@ func _load_defs(path: String) -> void:
 		return
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	if typeof(parsed) == TYPE_DICTIONARY:
-		defs = parsed as Dictionary
+		defs = ModLoader.changed("utilities", parsed) as Dictionary
 
 
 func has_def(def_id: String) -> bool:

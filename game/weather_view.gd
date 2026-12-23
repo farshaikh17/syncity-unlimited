@@ -14,6 +14,8 @@ var world: SimWorld
 var camera_rig: CameraRig
 var day_night: DayNightController
 var enabled: bool = true
+## True while a map view colours the city; drops and flakes would hide the colours.
+var map_view_open: bool = false
 ## 0 off, 1 light, 2 full. Set from the quality setting, so a slow laptop draws fewer drops.
 var particle_quality: int = 2
 
@@ -43,7 +45,8 @@ func setup(p_world: SimWorld, p_camera_rig: CameraRig, p_day_night: DayNightCont
 		_snow = _make_snow()
 		add_child(_snow)
 		var layer: CanvasLayer = CanvasLayer.new()
-		layer.layer = 5
+		# Under the bars and windows: lightning lights up the city, not the words on the screen.
+		layer.layer = -1
 		_flash = ColorRect.new()
 		_flash.color = Color(1.0, 1.0, 1.0, 0.0)
 		_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -154,7 +157,7 @@ func _update_particles(w: WeatherSystem) -> void:
 		return
 	var precip: float = w.precipitation() if enabled else 0.0
 	# From high above, single drops are useless; the grey haze says "rain" there.
-	var near: bool = camera_rig._zoom_distance < PRECIP_MAX_ZOOM and particle_quality > 0
+	var near: bool = camera_rig._zoom_distance < PRECIP_MAX_ZOOM and particle_quality > 0 and not map_view_open
 	var rain_on: bool = precip > 0.0 and w.state != WeatherSystem.State.SNOW and near
 	var snow_on: bool = precip > 0.0 and w.state == WeatherSystem.State.SNOW and near
 	_rain.emitting = rain_on
@@ -165,8 +168,8 @@ func _update_particles(w: WeatherSystem) -> void:
 		_rain_until = now + _rain.lifetime
 	if snow_on:
 		_snow_until = now + _snow.lifetime
-	_rain.visible = now < _rain_until
-	_snow.visible = now < _snow_until
+	_rain.visible = now < _rain_until and not map_view_open
+	_snow.visible = now < _snow_until and not map_view_open
 	# The box follows what the camera sees (the narrow lens shows a wide piece of ground); the box is about twice what is on screen at every zoom,
 	# so the same number of drops looks equally thick at every zoom.
 	var half: float = clampf(camera_rig._zoom_distance * 1.3, 70.0, PRECIP_MAX_HALF)

@@ -57,15 +57,15 @@ func get_or_build(style_id: String, sz_tiles: Vector2i, tile_size: float, floors
 		"row_house":
 			_gen_row_house(st_full, st_mid, st_far, lw, ld, floors, tier, rng, seed_f, abandoned)
 		"walkup":
-			_gen_walkup(st_full, st_mid, st_far, lw, ld, floors, tier, rng, seed_f, abandoned)
+			_gen_walkup(st_full, st_mid, st_far, lw, ld, floors, tier, rng, seed_f, abandoned, variant_bucket % 4)
 		"main_street_shop":
 			_gen_shop(st_full, st_mid, st_far, lw, ld, floors, tier, rng, seed_f, abandoned)
 		"convenience_store":
 			_gen_convenience(st_full, st_mid, st_far, lw, ld, rng, seed_f, abandoned)
 		"office_1930s":
-			_gen_office_1930s(st_full, st_mid, st_far, lw, ld, floors, rng, seed_f, abandoned)
+			_gen_office_1930s(st_full, st_mid, st_far, lw, ld, floors, rng, seed_f, abandoned, variant_bucket % 4)
 		"office_glass":
-			_gen_office_glass(st_full, st_mid, st_far, lw, ld, floors, rng, seed_f, abandoned)
+			_gen_office_glass(st_full, st_mid, st_far, lw, ld, floors, rng, seed_f, abandoned, variant_bucket % 4)
 		"farm", "heavy_works", "tech_campus", "condo_tower":
 			ZoneLooks.build(base_id, [st_full, st_mid, st_far] as Array[SurfaceTool], lw, ld, floors, rng, seed_f, abandoned)
 		_:
@@ -247,32 +247,14 @@ func _gen_row_house(sf: SurfaceTool, sm: SurfaceTool, sfar: SurfaceTool, lw: flo
 	_emit_mid_far(sm, sfar, Vector3(0.0, 0.0, 0.4), lw - 0.4, hd, h, 0.6, first_wall, roof, BuildingMeshOps.MAT_BRICK, 0.0, seed_f, false)
 
 
-func _gen_walkup(sf: SurfaceTool, sm: SurfaceTool, sfar: SurfaceTool, lw: float, ld: float, floors: int, tier: int, rng: RandomNumberGenerator, seed_f: float, abandoned: bool) -> void:
+func _gen_walkup(sf: SurfaceTool, sm: SurfaceTool, sfar: SurfaceTool, lw: float, ld: float, floors: int, tier: int, rng: RandomNumberGenerator, seed_f: float, abandoned: bool, shape: int) -> void:
 	var hw: float = clampf(lw * 0.84, 7.0, lw - 1.2)
 	var hd: float = clampf(ld * 0.76, 7.0, ld - 1.6)
-	var h: float = float(floors) * 3.0
 	var use_brick: bool = rng.randf() < 0.58
-	var mat_w: float = BuildingMeshOps.MAT_BRICK if use_brick else BuildingMeshOps.MAT_WALL
-	var wall: Color = _pal("brick" if use_brick else "render", rng, abandoned)
-	var roof: Color = _pal("roof_flat", rng, abandoned)
-	var style_c: float = 0.0 if floors <= 4 else 0.45
+	var skin: BuildingShapes.Finish = BuildingShapes.finish(_pal("brick" if use_brick else "render", rng, abandoned), BuildingMeshOps.MAT_BRICK if use_brick else BuildingMeshOps.MAT_WALL,
+		_pal("roof_flat", rng, abandoned), 0.30 if floors <= 4 else 0.45, seed_f)
 	BuildingLotBuilder.add_residential_lot(sf, lw, ld, hw, hd, tier, rng, seed_f, abandoned)
-	BuildingMeshOps.add_box(sf, Vector3(0.0, h * 0.5, 0.0), Vector3(hw, h, hd), wall, mat_w, style_c, seed_f, BuildingMeshOps.MAT_ROOF)
-	BuildingMeshOps.add_box(sf, Vector3(0.0, h - 0.20, hd * 0.5 + 0.22), Vector3(hw + 0.4, 0.40, 0.48), Color(0.74, 0.71, 0.66), BuildingMeshOps.MAT_STONE, style_c, seed_f)
-	BuildingMeshOps.add_parapet_roof(sf, Vector3(0.0, h, 0.0), hw, hd, roof, Color(0.72, 0.70, 0.65), 0.95, style_c, seed_f)
-	var bal_n: int = maxi(1, int(hw / 5.5))
-	for f: int in range(1, mini(floors, 12)):
-		var by: float = float(f) * 3.0 + 0.1
-		for bi: int in range(bal_n):
-			var bx: float = -hw * 0.34 + float(bi) * (hw * 0.68 / float(maxi(1, bal_n - 1))) if bal_n > 1 else 0.0
-			BuildingMeshOps.add_box(sf, Vector3(bx, by, hd * 0.5 + 0.55), Vector3(2.8, 0.16, 1.1), Color(0.60, 0.58, 0.55), BuildingMeshOps.MAT_STONE, style_c, seed_f)
-			BuildingMeshOps.add_box(sf, Vector3(bx, by + 0.52, hd * 0.5 + 1.04), Vector3(2.8, 0.92, 0.10), Color(0.22, 0.23, 0.25), BuildingMeshOps.MAT_TRIM, style_c, seed_f)
-	# Rooftop wooden water tower OR mechanical penthouse + HVAC
-	if floors >= 5 and rng.randf() < 0.65:
-		BuildingMeshOps.add_water_tower(sf, Vector3(hw * 0.24, h + 0.15, -hd * 0.22), style_c, seed_f)
-	BuildingMeshOps.add_box(sf, Vector3(-hw * 0.22, h + 1.3, -hd * 0.2), Vector3(3.2, 2.4, 2.8), Color(0.54, 0.52, 0.49), BuildingMeshOps.MAT_STONE, style_c, seed_f, BuildingMeshOps.MAT_ROOF)
-	BuildingMeshOps.add_hvac_unit(sf, Vector3(hw * 0.14, h + 0.20, hd * 0.20), seed_f, style_c)
-	_emit_mid_far(sm, sfar, Vector3.ZERO, hw, hd, h, 0.8, wall, roof, mat_w, style_c, seed_f, false)
+	BuildingShapes.flats([sf, sm, sfar] as Array[SurfaceTool], hw, hd, floors, shape, skin, rng)
 
 
 func _gen_shop(sf: SurfaceTool, sm: SurfaceTool, sfar: SurfaceTool, lw: float, ld: float, floors: int, _tier: int, rng: RandomNumberGenerator, seed_f: float, abandoned: bool) -> void:
@@ -287,7 +269,16 @@ func _gen_shop(sf: SurfaceTool, sm: SurfaceTool, sfar: SurfaceTool, lw: float, l
 	BuildingMeshOps.add_box(sf, Vector3(0.0, h * 0.5, -0.3), Vector3(hw, h, hd), wall, mat_w, 0.45, seed_f, BuildingMeshOps.MAT_ROOF)
 	BuildingMeshOps.add_box(sf, Vector3(0.0, h - 0.18, -0.3 + hd * 0.5 + 0.2), Vector3(hw + 0.36, 0.36, 0.44), Color(0.76, 0.73, 0.68), BuildingMeshOps.MAT_STONE, 0.45, seed_f)
 	BuildingMeshOps.add_parapet_roof(sf, Vector3(0.0, h, -0.3), hw, hd, roof, Color(0.76, 0.73, 0.68), 0.78, 0.45, seed_f)
-	BuildingMeshOps.add_box(sf, Vector3(0.0, 3.65, -0.3 + hd * 0.5 + 0.95), Vector3(hw * 0.94, 0.24, 1.9), awn, BuildingMeshOps.MAT_TRIM, 0.45, seed_f, BuildingMeshOps.MAT_TRIM)
+	# One awning for each shop front, in the colours of two neighbouring shops.
+	var fronts: int = maxi(1, roundi(hw / (BuildingMeshOps.WINDOW_STEP_HOME * 2.0)))
+	var other: Color = _pal("awning", rng, abandoned)
+	for i: int in range(fronts):
+		var ax: float = (float(i) + 0.5) * hw / float(fronts) - hw * 0.5
+		BuildingMeshOps.add_box(sf, Vector3(ax, 3.60, -0.3 + hd * 0.5 + 0.8), Vector3(hw / float(fronts) - 0.7, 0.22, 1.6), awn if i % 2 == 0 else other, BuildingMeshOps.MAT_TRIM, 0.45, seed_f, BuildingMeshOps.MAT_TRIM)
+	if rng.randf() < 0.5:
+		# A raised middle piece on the front of the roof, as on old shopping streets.
+		BuildingMeshOps.add_box(sf, Vector3(0.0, h + 0.9, -0.1 + hd * 0.5), Vector3(hw * 0.36, 1.8, 0.4), wall, BuildingMeshOps.MAT_STONE, 1.0, seed_f)
+		BuildingMeshOps.add_box(sf, Vector3(0.0, h + 1.9, -0.1 + hd * 0.5), Vector3(hw * 0.42, 0.22, 0.6), Color(0.76, 0.73, 0.68), BuildingMeshOps.MAT_TRIM, 1.0, seed_f)
 	BuildingMeshOps.add_hvac_unit(sf, Vector3(hw * 0.22, h + 0.20, -0.3 - hd * 0.16), seed_f, 0.45)
 	if not abandoned:
 		BuildingMeshOps.add_box(sf, Vector3(0.0, 4.25, -0.3 + hd * 0.5 + 0.16), Vector3(hw * 0.70, 0.60, 0.18), awn.lightened(0.18), BuildingMeshOps.MAT_SIGN, 0.45, seed_f)
@@ -315,47 +306,21 @@ func _gen_convenience(sf: SurfaceTool, sm: SurfaceTool, sfar: SurfaceTool, lw: f
 	_emit_mid_far(sm, sfar, Vector3(0.0, 0.0, -ld * 0.20), hw, hd, h, 0.5, wall, roof, BuildingMeshOps.MAT_WALL, 0.45, seed_f, false)
 
 
-func _gen_office_1930s(sf: SurfaceTool, sm: SurfaceTool, sfar: SurfaceTool, lw: float, ld: float, floors: int, rng: RandomNumberGenerator, seed_f: float, abandoned: bool) -> void:
+func _gen_office_1930s(sf: SurfaceTool, sm: SurfaceTool, sfar: SurfaceTool, lw: float, ld: float, floors: int, rng: RandomNumberGenerator, seed_f: float, abandoned: bool, shape: int) -> void:
 	var hw: float = clampf(lw * 0.88, 10.0, lw - 1.0)
 	var hd: float = clampf(ld * 0.88, 10.0, ld - 1.0)
-	var total_h: float = float(floors) * 3.6
 	var wall: Color = _pal("stone" if rng.randf() < 0.6 else "brick", rng, abandoned)
 	var mat_w: float = BuildingMeshOps.MAT_STONE if wall.r < wall.g + 0.12 else BuildingMeshOps.MAT_BRICK
-	var roof: Color = _pal("roof_flat", rng, abandoned)
-	var h1: float = total_h * 0.35
-	var h2: float = total_h * 0.40
-	var h3: float = total_h * 0.25
 	BuildingLotBuilder.add_office_plaza(sf, lw, ld, seed_f)
-	BuildingMeshOps.add_box(sf, Vector3(0.0, h1 * 0.5, 0.0), Vector3(hw, h1, hd), wall, mat_w, 0.85, seed_f, BuildingMeshOps.MAT_ROOF)
-	BuildingMeshOps.add_box(sf, Vector3(0.0, h1 + 0.12, 0.0), Vector3(hw + 0.45, 0.45, hd + 0.45), wall.lightened(0.08), BuildingMeshOps.MAT_STONE, 0.85, seed_f, BuildingMeshOps.MAT_ROOF)
-	BuildingMeshOps.add_box(sf, Vector3(0.0, h1 + h2 * 0.5, 0.0), Vector3(hw * 0.80, h2, hd * 0.80), wall.lightened(0.03), mat_w, 0.85, seed_f, BuildingMeshOps.MAT_ROOF)
-	BuildingMeshOps.add_box(sf, Vector3(0.0, h1 + h2 + 0.12, 0.0), Vector3(hw * 0.80 + 0.4, 0.42, hd * 0.80 + 0.4), wall.lightened(0.10), BuildingMeshOps.MAT_STONE, 0.85, seed_f, BuildingMeshOps.MAT_ROOF)
-	BuildingMeshOps.add_box(sf, Vector3(0.0, h1 + h2 + h3 * 0.5, 0.0), Vector3(hw * 0.58, h3, hd * 0.58), wall.lightened(0.06), mat_w, 0.85, seed_f, BuildingMeshOps.MAT_ROOF)
-	BuildingMeshOps.add_parapet_roof(sf, Vector3(0.0, total_h, 0.0), hw * 0.58, hd * 0.58, roof, wall.lightened(0.1), 1.0, 0.85, seed_f)
-	# Corner art-deco vertical piers
-	for sx: float in [-1.0, 1.0]:
-		for sz: float in [-1.0, 1.0]:
-			BuildingMeshOps.add_box(sf, Vector3(sx * hw * 0.48, h1 * 0.5, sz * hd * 0.48), Vector3(0.95, h1 + 0.5, 0.95), wall.lightened(0.05), BuildingMeshOps.MAT_STONE, 0.85, seed_f)
-	BuildingMeshOps.add_oct_prism(sf, Vector3(0.0, total_h + 0.15, 0.0), 1.6, 2.2, 8, wall.lightened(0.1), BuildingMeshOps.MAT_STONE, 0.85, seed_f, BuildingMeshOps.MAT_ROOF)
-	BuildingMeshOps.add_box(sf, Vector3(0.0, total_h + 4.9, 0.0), Vector3(0.36, 5.8, 0.36), Color(0.56, 0.57, 0.59), BuildingMeshOps.MAT_TRIM, 0.85, seed_f)
-	_emit_mid_far(sm, sfar, Vector3.ZERO, hw * 0.82, hd * 0.82, total_h * 0.92, 0.8, wall, roof, mat_w, 0.85, seed_f, false)
+	BuildingShapes.stone_office([sf, sm, sfar] as Array[SurfaceTool], hw, hd, floors, shape % 3, BuildingShapes.finish(wall, mat_w, _pal("roof_flat", rng, abandoned), 0.85, seed_f, wall.lightened(0.15)), rng)
 
 
-func _gen_office_glass(sf: SurfaceTool, sm: SurfaceTool, sfar: SurfaceTool, lw: float, ld: float, floors: int, rng: RandomNumberGenerator, seed_f: float, abandoned: bool) -> void:
+func _gen_office_glass(sf: SurfaceTool, sm: SurfaceTool, sfar: SurfaceTool, lw: float, ld: float, floors: int, rng: RandomNumberGenerator, seed_f: float, abandoned: bool, shape: int) -> void:
 	var hw: float = clampf(lw * 0.86, 10.0, lw - 1.2)
 	var hd: float = clampf(ld * 0.86, 10.0, ld - 1.2)
-	var total_h: float = float(floors) * 3.6
-	var glass: Color = _pal("glass", rng, abandoned)
-	var stone: Color = _pal("stone", rng, abandoned)
-	var roof: Color = _pal("roof_flat", rng, abandoned)
-	var pod_h: float = minf(9.0, total_h * 0.25)
+	var skin: BuildingShapes.Finish = BuildingShapes.finish(_pal("glass", rng, abandoned), BuildingMeshOps.MAT_GLASS, _pal("roof_flat", rng, abandoned), 0.85, seed_f, Color(0.40, 0.43, 0.46))
 	BuildingLotBuilder.add_office_plaza(sf, lw, ld, seed_f)
-	BuildingMeshOps.add_box(sf, Vector3(0.0, pod_h * 0.5, 0.0), Vector3(hw, pod_h, hd), stone, BuildingMeshOps.MAT_STONE, 0.85, seed_f, BuildingMeshOps.MAT_ROOF)
-	BuildingMeshOps.add_box(sf, Vector3(0.0, pod_h + (total_h - pod_h) * 0.5, 0.0), Vector3(hw * 0.78, total_h - pod_h, hd * 0.78), glass, BuildingMeshOps.MAT_GLASS, 0.85, seed_f, BuildingMeshOps.MAT_ROOF)
-	BuildingMeshOps.add_parapet_roof(sf, Vector3(0.0, total_h, 0.0), hw * 0.78, hd * 0.78, roof, Color(0.28, 0.31, 0.34), 1.15, 0.85, seed_f)
-	BuildingMeshOps.add_box(sf, Vector3(0.0, total_h + 1.85, 0.0), Vector3(hw * 0.38, 3.3, hd * 0.38), Color(0.38, 0.40, 0.43), BuildingMeshOps.MAT_TRIM, 0.85, seed_f, BuildingMeshOps.MAT_ROOF)
-	BuildingMeshOps.add_box(sf, Vector3(hw * 0.14, total_h + 5.6, -hd * 0.14), Vector3(0.22, 4.4, 0.22), Color(0.55, 0.56, 0.58), BuildingMeshOps.MAT_TRIM, 0.85, seed_f)
-	_emit_mid_far(sm, sfar, Vector3.ZERO, hw * 0.78, hd * 0.78, total_h, 0.8, glass, roof, BuildingMeshOps.MAT_GLASS, 0.85, seed_f, false)
+	BuildingShapes.glass_office([sf, sm, sfar] as Array[SurfaceTool], hw, hd, floors, shape, skin, _pal("stone", rng, abandoned), rng)
 
 
 func _gen_industrial(sf: SurfaceTool, sm: SurfaceTool, sfar: SurfaceTool, lw: float, ld: float, floors: int, rng: RandomNumberGenerator, seed_f: float, abandoned: bool) -> void:

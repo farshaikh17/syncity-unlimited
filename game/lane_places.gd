@@ -110,5 +110,28 @@ func is_green(from: int, where: int) -> bool:
 	# The light stays green for as long as nobody waits on the other road.
 	if _clock - _asked[light + 1 - across] > EMPTY_S:
 		return true
-	var phase: float = fposmod(_clock + float(tile % 5) * 2.3, (GREEN_S + CLEAR_S) * 2.0) - float(across) * (GREEN_S + CLEAR_S)
+	var phase: float = _phase(tile, across)
 	return phase >= 0.0 and phase < GREEN_S
+
+
+## Every tile with traffic lights.
+func light_tiles() -> Array:
+	return _lights.keys()
+
+
+## The lamp a light shows to traffic heading east or west (`across` 0) or north or south (1): 0 red, 1 amber, 2 green. Always what `is_green` answers a car that waits there.
+func lamp(tile: int, across: int) -> int:
+	var light: int = int(_lights[tile]) * 2
+	var mine: bool = _clock - _asked[light + across] <= EMPTY_S
+	var theirs: bool = _clock - _asked[light + 1 - across] <= EMPTY_S
+	if mine != theirs:
+		return 2 if mine else 0
+	var phase: float = _phase(tile, across)
+	if phase < 0.0 or phase >= GREEN_S + CLEAR_S:
+		return 0
+	return 2 if phase < GREEN_S else 1
+
+
+## Seconds since this direction last turned green. Below zero, or more than green and clearing together, the other direction has its turn.
+func _phase(tile: int, across: int) -> float:
+	return fposmod(_clock + float(tile % 5) * 2.3, (GREEN_S + CLEAR_S) * 2.0) - float(across) * (GREEN_S + CLEAR_S)

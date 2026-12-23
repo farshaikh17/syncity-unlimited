@@ -35,7 +35,7 @@ func _init(p_width: int, p_height: int, path: String = DEFAULT_PATH) -> void:
 		return
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	if parsed is Dictionary:
-		cfg = parsed as Dictionary
+		cfg = ModLoader.changed("civics", parsed) as Dictionary
 	education = float(_part("education").get("start", 25.0))
 	health = float(_part("health").get("start", 50.0))
 	rating = float(_part("rating").get("start", 55.0))
