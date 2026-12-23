@@ -239,6 +239,13 @@ static func button(text: String, action: Callable, tip: String = "") -> Button:
 	return b
 
 
+## Opt the menu and guide into keyboard focus without stealing game shortcuts
+## from unrelated toolbar buttons.
+static func enable_keyboard(control: Control) -> void:
+	control.focus_mode = Control.FOCUS_ALL
+	control.add_theme_stylebox_override("focus", outline(PICKED.lightened(0.3), 5))
+
+
 ## 1234567 -> "$1,234,567"
 static func money(amount: int) -> String:
 	return ("-$" if amount < 0 else "$") + number(absi(amount))
