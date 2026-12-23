@@ -9,7 +9,24 @@ const ROOT: String = "res://assets/textures/"
 
 static func apply(main: Node3D, tile_size: float) -> bool:
 	var map: MapView = main.get_node("MapView") as MapView
-	return _bind(map.get_terrain_material(), ["grass_01", "grass_02", "soil_01"], tile_size)
+	if not _bind(map.get_terrain_material(), ["grass_01", "grass_02", "soil_01"], tile_size):
+		return false
+	var nature: NatureView = main.get_node("NatureView") as NatureView
+	var layer: ChunkedMultiMesh = nature.get_node("TreesFull_0") as ChunkedMultiMesh
+	if not _bind(layer.material as ShaderMaterial, ["bark_01", "tree_bark_ph_02"], tile_size):
+		return false
+	var leaf_images: Array[Image] = []
+	for folder: String in ["leaf_cutout_01", "leaf_cutout_02"]:
+		var leaf: Image = _image(folder, "color_alpha.png")
+		if leaf == null:
+			return false
+		leaf.generate_mipmaps()
+		leaf_images.append(leaf)
+	var leaves: Texture2DArray = Texture2DArray.new()
+	if leaves.create_from_images(leaf_images) != OK:
+		return false
+	ShowcaseTrees.apply(nature, leaves)
+	return true
 
 
 static func _bind(material: ShaderMaterial, folders: Array[String], tile_size: float) -> bool:
