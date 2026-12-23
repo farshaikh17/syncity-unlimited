@@ -394,6 +394,8 @@ func _finish_tile(st: SurfaceTool, t: Vector2i, cx: float, cz: float, ts: float,
 	_emit_bus_lane(st, t, cx, cz, ts, mask, is_bridge)
 	if sim_world.road_graph.extras.flyover.has(t):
 		_emit_flyover(st, t, ts)
+	if sim_world.road_graph.extras.footbridge.has(t):
+		_emit_footbridge(st, t, ts)
 	_emit_lane_arrows(st, t, cx, cz, ts, is_bridge)
 	var flow: int = sim_world.road_graph.get_one_way(t)
 	if flow >= 0 and not _by_player_lanes(t):
@@ -405,6 +407,21 @@ func _finish_tile(st: SurfaceTool, t: Vector2i, cx: float, cz: float, ts: float,
 
 
 ## The decks of the flyovers over a tile: a slab with parapets and lane marks, and a pillar under every other tile clear of junctions.
+## A walkway on posts across the junction, with a stair block at each end.
+func _emit_footbridge(st: SurfaceTool, t: Vector2i, ts: float) -> void:
+	var ground: float = maxf(sim_world.terrain.get_tile_height(t.x, t.y), sim_world.terrain.sea_level) + 0.2
+	var mid: Vector3 = Vector3((float(t.x) + 0.5) * ts, ground, (float(t.y) + 0.5) * ts)
+	var corner: Vector3 = Vector3(ts * 0.45, 0.0, ts * 0.45)
+	var a: Vector3 = mid - corner + Vector3.UP * 4.6
+	var b: Vector3 = mid + corner + Vector3.UP * 4.6
+	var across: Vector3 = Vector3(-1.0, 0.0, 1.0).normalized()
+	_slab(st, a, b, across, 1.0, 0.25, CONCRETE)
+	for side: float in [-1.0, 1.0]:
+		_slab(st, a + across * side + Vector3.UP * 1.0, b + across * side + Vector3.UP * 1.0, across, 0.06, 0.1, PAINT)
+	for end: Vector3 in [mid - corner, mid + corner]:
+		_slab(st, end - Vector3(0.7, 0.0, 0.0) + Vector3.UP * 4.4, end + Vector3(0.7, 0.0, 0.0) + Vector3.UP * 4.4, Vector3(0, 0, 1), 0.7, 4.4, CONCRETE)
+
+
 func _emit_flyover(st: SurfaceTool, t: Vector2i, ts: float) -> void:
 	var rg: RoadGraph = sim_world.road_graph
 	var terrain: TerrainMap = sim_world.terrain

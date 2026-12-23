@@ -99,6 +99,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				elif tool_state.mode == ToolState.Mode.TRUCKS:
 					if tool_state.hovered_tile.x >= 0:
 						built.emit(sim_world.command_bus.toggle_truck_ban(tool_state.hovered_tile))
+				elif tool_state.mode == ToolState.Mode.FOOTBRIDGE:
+					if tool_state.hovered_tile.x >= 0:
+						built.emit(sim_world.command_bus.toggle_footbridge(tool_state.hovered_tile))
 				elif tool_state.mode == ToolState.Mode.TOLL:
 					if tool_state.hovered_tile.x >= 0:
 						built.emit(sim_world.command_bus.toll_click(tool_state.hovered_tile))
@@ -535,6 +538,12 @@ func _describe_preview(tiles: Array[Vector2i]) -> String:
 			return _describe_flyover()
 		ToolState.Mode.PATH:
 			return _describe_path()
+		ToolState.Mode.FOOTBRIDGE:
+			var span: Dictionary = Footbridges.plan(sim_world.road_graph, tool_state.hovered_tile)
+			_preview_ok = str(span["problem"]).is_empty()
+			if not _preview_ok:
+				return str(span["problem"])
+			return "Footbridge  ·  %s  ·  more cars get through" % UiTheme.money(int(span["cost"])) if bool(span["add"]) else "Takes this footbridge down"
 		ToolState.Mode.TRUCKS:
 			var th: Vector2i = tool_state.hovered_tile
 			_preview_ok = sim_world.road_graph.get_edge_for_tile(th) >= 0
@@ -793,7 +802,7 @@ func _road_near(tiles: Array[Vector2i]) -> bool:
 
 func _mode_color() -> Color:
 	match tool_state.mode:
-		ToolState.Mode.ROAD, ToolState.Mode.ROUNDABOUT, ToolState.Mode.RAMP, ToolState.Mode.JUNCTION, ToolState.Mode.FLIP, ToolState.Mode.INTERCHANGE, ToolState.Mode.TRUCKS, ToolState.Mode.BUS_LANE, ToolState.Mode.LANES, ToolState.Mode.RESHAPE, ToolState.Mode.FLYOVER, ToolState.Mode.PATH, ToolState.Mode.TOLL:
+		ToolState.Mode.ROAD, ToolState.Mode.ROUNDABOUT, ToolState.Mode.RAMP, ToolState.Mode.JUNCTION, ToolState.Mode.FLIP, ToolState.Mode.INTERCHANGE, ToolState.Mode.TRUCKS, ToolState.Mode.BUS_LANE, ToolState.Mode.LANES, ToolState.Mode.RESHAPE, ToolState.Mode.FLYOVER, ToolState.Mode.PATH, ToolState.Mode.FOOTBRIDGE, ToolState.Mode.TOLL:
 			return Color(0.25, 0.85, 0.95, 0.5)
 		ToolState.Mode.TRANSIT:
 			return Color(0.95, 0.75, 0.30, 0.55)

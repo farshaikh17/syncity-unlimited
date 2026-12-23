@@ -882,7 +882,17 @@ func _junction_numbers(node: Vector2i) -> Vector2:
 		if Flyovers.level_at(self, node, axis) > 0:
 			relief *= Flyovers.RELIEF
 			kept *= Flyovers.DELAY_KEPT
+	if extras.footbridge.has(node):
+		relief *= Footbridges.RELIEF
 	return Vector2(float(ctrl["base"]) * kept, biggest * float(ctrl["cap"]) * (lights_mult if control == "lights" else 1.0) * (float(extras.lane_fit.get(node, 1.0)) if extras.lanes.has(node) else 1.0) * relief)
+
+
+func set_footbridge(node: Vector2i, add: bool) -> void:
+	if add:
+		extras.footbridge[node] = true
+	else:
+		extras.footbridge.erase(node)
+	refresh_junction(node)
 
 
 ## Times the lights together, or not. Only junctions with lights pass more cars.
