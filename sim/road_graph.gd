@@ -879,7 +879,7 @@ func _junction_numbers(node: Vector2i) -> Vector2:
 	var relief: float = 1.0
 	var kept: float = 1.0
 	for axis: int in [Flyovers.EAST_WEST, Flyovers.NORTH_SOUTH]:
-		if Flyovers.level_at(self, node, axis) > 0:
+		if Flyovers.level_at(self, node, axis) > 0 and not (axis == Flyovers.NORTH_SOUTH and Flyovers.is_turn(self, node)):
 			relief *= Flyovers.RELIEF
 			kept *= Flyovers.DELAY_KEPT
 	if extras.footbridge.has(node):
@@ -1347,6 +1347,10 @@ func _set_room(edge: Dictionary) -> void:
 			over += int(Flyovers.level_at(self, tiles[i], axis) > 0)
 		if over > 0 and over * 2 >= tiles.size() - 2:
 			edge["capacity"] = float(edge["capacity"]) + Flyovers.ROOM # the lanes overhead
+	if not extras.flyover.is_empty():
+		for i: int in range(1, tiles.size() - 1):
+			if (int(extras.flyover.get(tiles[i], 0)) & Flyovers.RAMP) != 0:
+				edge["capacity"] = float(edge["capacity"]) + Flyovers.RAMP_ROOM # cars join and leave part way
 	if not extras.middle.is_empty():
 		var used: Dictionary = {}
 		for t: Vector2i in tiles:
@@ -1378,15 +1382,14 @@ func set_middle(tiles: Array[Vector2i], use: String) -> void:
 
 
 ## Puts a flyover of this level over these tiles, along one axis; level 0 takes it down.
-func set_flyover(tiles: Array[Vector2i], axis: int, level: int) -> void:
-	for t: Vector2i in tiles:
-		var v: int = (int(extras.flyover.get(t, 0)) & ~(3 << (axis * 2))) | (level << (axis * 2))
-		if v == 0:
+func set_flyover(values: Dictionary) -> void:
+	for t: Vector2i in values:
+		if int(values[t]) == 0:
 			extras.flyover.erase(t)
 		else:
-			extras.flyover[t] = v
-	for t: Vector2i in tiles:
-		if level == 0 and extras.middle.has(t) and not RoadReshape.fits(self, t):
+			extras.flyover[t] = int(values[t])
+	for t: Vector2i in values:
+		if not extras.flyover.has(t) and extras.middle.has(t) and not RoadReshape.fits(self, t):
 			extras.middle.erase(t) # nothing covers it now, and the cars need the lane
 	for e: Dictionary in edges:
 		_set_junction(e)

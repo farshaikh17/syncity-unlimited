@@ -44,4 +44,20 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(world.command_bus.reshape_road(Vector2i(10, 30), Vector2i(15, 30), "parking"), "The ground under it takes parking")
 	assert_fn.call(rg.extras.middle.get(Vector2i(12, 30)) == "parking" and not rg.extras.middle.has(Vector2i(8, 30)), "Under the deck, not under the start of a ramp")
 	assert_fn.call(is_equal_approx(float(rg.edges[rg.get_edge_for_tile(Vector2i(12, 30))]["capacity"]), full), "Cars lose no room to it")
-	assert_fn.call(world.command_bus.build_flyover(Vector2i(12, 30), Vector2i(12, 30)) and not rg.extras.middle.has(Vector2i(12, 30)), "Taking the flyover down gives the cars their lane back")
+	assert_fn.call(world.command_bus.build_flyover(Vector2i(12, 30), Vector2i(13, 30)) and not rg.extras.middle.has(Vector2i(12, 30)), "Taking the flyover down gives the cars their lane back")
+
+	# Round a bend, with the metro above, and a slip ramp part way.
+	world.command_bus.place_road(Vector2i(4, 44), Vector2i(30, 44), "avenue")
+	world.command_bus.place_road(Vector2i(30, 44), Vector2i(30, 32), "avenue")
+	world.funds = 10000000
+	var corner: Vector2i = Vector2i(30, 44)
+	assert_fn.call(world.command_bus.build_flyover(Vector2i(8, 44), Vector2i(30, 34)), "A flyover follows the road round a bend: %s" % world.last_action_error)
+	assert_fn.call(Flyovers.is_turn(rg, corner) and Flyovers.run_from(rg, Vector2i(8, 44), 1).has(Vector2i(30, 34)), "One deck from end to end")
+	assert_fn.call(Flyovers.deck_heights(rg, Vector2i(29, 44), Flyovers.EAST_WEST) == Vector2(5, 5), "Still high up to the bend")
+	assert_fn.call(bool(world.transit.plan(world, "monorail", [Vector2i(6, 44), Vector2i(30, 33)])["ok"]), "A monorail runs the same way")
+	var over: float = float(rg.edges[rg.get_edge_for_tile(Vector2i(18, 44))]["capacity"])
+	assert_fn.call(world.command_bus.build_flyover(Vector2i(18, 44), Vector2i(18, 44)), "A click adds a slip ramp: %s" % world.last_action_error)
+	assert_fn.call(float(rg.edges[rg.get_edge_for_tile(Vector2i(18, 44))]["capacity"]) > over, "More cars get through there")
+	assert_fn.call(not world.command_bus.build_flyover(Vector2i(8, 44), Vector2i(8, 44)), "No ramp where the deck is still climbing")
+	assert_fn.call(world.command_bus.build_flyover(Vector2i(18, 44), Vector2i(18, 44)) and is_equal_approx(float(rg.edges[rg.get_edge_for_tile(Vector2i(18, 44))]["capacity"]), over), "A second click takes the ramp down")
+	assert_fn.call(world.command_bus.build_flyover(Vector2i(10, 44), Vector2i(12, 44)) and not rg.extras.flyover.has(corner) and not rg.extras.flyover.has(Vector2i(30, 36)), "Dragging along it takes all of it down, past the bend")

@@ -39,7 +39,7 @@ const ITEMS: Dictionary = {
 		{"label": "Turning lanes", "tool": "lanes", "text": "Choose where each lane of a junction leads, or forbid a turn. Click a junction. Free."},
 		{"label": "Roundabout", "tool": "roundabout", "unlock": "roundabout", "price": "from $240", "text": "Keeps traffic moving without lights. Click to place."},
 		{"label": "Footbridge", "tool": "footbridge", "price": "$600", "text": "People cross a junction overhead, so more cars get through. Click a junction; click again to remove."},
-		{"label": "Flyover", "tool": "flyover", "price": "$400 a tile", "text": "Two lanes above a road, over its junctions. Drag along a straight road."},
+		{"label": "Flyover", "tool": "flyover", "price": "$400 a tile", "text": "Two lanes above a road. Drag along it, bends and all. Click the deck to add a slip ramp."},
 		{"label": "Reshape road", "tool": "reshape", "text": "Take lanes out of a quiet road for a park, trees, cycle path, pavement or parking."},
 		{"label": "Bus lane", "tool": "bus_lane", "text": "Buses pass the queue, cars lose a lane. Click or drag along a wide or one-way road. Free."},
 		{"label": "Truck ban", "tool": "trucks", "text": "Keeps trucks off a road. Click it again to let them back. Free."},
