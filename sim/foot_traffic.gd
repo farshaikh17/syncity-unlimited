@@ -93,4 +93,4 @@ static func _walk(world: SimWorld, homes: Dictionary, goals: Array[Vector2i], sh
 
 
 static func _walkable(rg: RoadGraph, t: Vector2i) -> bool:
-	return rg.has_road(t) and rg.get_road_type(t) != "highway"
+	return rg.has_road(t) and not RoadGraph.is_highway(rg.get_road_type(t))

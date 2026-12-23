@@ -29,6 +29,10 @@ const CONTROLS: Dictionary = {
 const JAM_KPH: float = 4.0
 const JUNCTION_QUEUE_MIN: float = 0.5
 
+## Road types that behave as highways (joined by ramps only), and city roads with a planted middle.
+const HIGHWAY_TYPES: Array[String] = ["highway", "expressway"]
+const AVENUE_TYPES: Array[String] = ["avenue", "boulevard", "grand_boulevard"]
+
 var width: int
 var height: int
 var tile_size: float
@@ -95,6 +99,14 @@ func get_neighbor_mask(tile: Vector2i) -> int:
 		elif not extras.span.is_empty() and _jump_to(tile, i) != NO_TILE:
 			mask |= (1 << i)
 	return mask
+
+
+static func is_highway(road_type: String) -> bool:
+	return HIGHWAY_TYPES.has(road_type)
+
+
+static func is_avenue(road_type: String) -> bool:
+	return AVENUE_TYPES.has(road_type)
 
 
 ## The most road tiles in a row that one deck or tunnel can pass.
@@ -294,9 +306,9 @@ func connects(a: Vector2i, b: Vector2i) -> bool:
 	var i: int = _dir_of(a, b)
 	if la != LEVEL_GROUND and not extras.span.is_empty() and (_passed_along(a, i) or _passed_along(b, i)):
 		return false # one of them lies under a bridge that runs this way
-	if str(road_tiles.get(a, "")) == "highway" and str(road_tiles.get(b, "")) == "highway" and _side_by_side(a, b, i):
+	if is_highway(str(road_tiles.get(a, ""))) and is_highway(str(road_tiles.get(b, ""))) and _side_by_side(a, b, i):
 		return false
-	return (str(road_tiles.get(a, "")) == "highway") == (str(road_tiles.get(b, "")) == "highway")
+	return is_highway(str(road_tiles.get(a, ""))) == is_highway(str(road_tiles.get(b, "")))
 
 
 ## Whether two one-way highway tiles lie beside each other and neither leads to the other: the two halves of a twin highway.
@@ -348,7 +360,7 @@ func ground_act(tiles: Array[Vector2i], i: int, road_type: String, in_line: Dict
 			return Act.KEEP # following a bridge over this road
 	if extras.roundabout.has(t) and not ring:
 		return Act.KEEP
-	if (str(road_tiles[t]) == "highway") != (road_type == "highway"):
+	if is_highway(str(road_tiles[t])) != is_highway(road_type):
 		if ring:
 			return Act.BLOCKED
 		for d: Vector2i in DIRS:
@@ -521,7 +533,7 @@ func estimate_cost(tiles: Array[Vector2i], road_type: String, terrain: TerrainMa
 					total += float(unit_cost)
 					continue
 				Act.JOIN:
-					total += float(RAMP_COST) + (float(unit_cost) if road_type == "highway" else 0.0)
+					total += float(RAMP_COST) + (float(unit_cost) if is_highway(road_type) else 0.0)
 					continue
 		if (get_road_type(t) != road_type or get_level(t) != tile_level):
 			total += float(unit_cost) * LEVEL_COST[tile_level]
@@ -575,7 +587,7 @@ func place_tiles(line: Array[Vector2i], road_type: String, terrain: TerrainMap =
 					extras.span[t] = _deck_axis_across(line, i)
 					extras.one_way.erase(t)
 				Act.JOIN:
-					if road_type == "highway":
+					if is_highway(road_type):
 						road_tiles[t] = road_type
 						tile_layer.set_value(t.x, t.y, float(type_id))
 						extras.junction.erase(t)
@@ -722,7 +734,7 @@ func rebuild_graph() -> void:
 	_special_roads = not extras.levels.is_empty()
 	if not _special_roads:
 		for rt_v: Variant in road_tiles.values():
-			if str(rt_v) == "highway":
+			if is_highway(str(rt_v)):
 				_special_roads = true
 				break
 	nodes.clear()
@@ -843,7 +855,7 @@ func junction_control(node: Vector2i) -> String:
 	var result: String = "stop"
 	for eid_v: Variant in (adjacency.get(node, []) as Array):
 		var e: Dictionary = edges[int(eid_v)]
-		if str(e["road_type"]) == "highway" or int(e["level"]) != LEVEL_GROUND:
+		if is_highway(str(e["road_type"])) or int(e["level"]) != LEVEL_GROUND:
 			return "free"
 		if str(e["road_type"]) != "street":
 			result = "lights"
@@ -993,7 +1005,7 @@ func update_local(changed: Array[Vector2i]) -> void:
 	_nbr_cache.clear()
 	if not _special_roads:
 		for t: Vector2i in changed:
-			if extras.levels.has(t) or str(road_tiles.get(t, "")) == "highway":
+			if extras.levels.has(t) or is_highway(str(road_tiles.get(t, ""))):
 				_special_roads = true
 				break
 
