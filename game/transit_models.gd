@@ -31,7 +31,7 @@ static func stop(st: SurfaceTool, mode: String, at: Vector3, along: Vector3, out
 			_sign(st, xf, Vector3(3.6, 0.3, -0.5), col)
 		"metro":
 			_metro(st, xf, col)
-		"train":
+		"train", "highspeed":
 			_station(st, xf, col)
 		"ferry":
 			_pier(st, xf, col)
@@ -169,7 +169,7 @@ static func vehicle(st: SurfaceTool, mode: String, col: Color) -> void:
 			box(st, xf, Vector3(0.0, 1.8, 0.0), Vector3(2.0, 2.2, 0.6), DARK)
 			box(st, xf, Vector3(0.0, 3.55, 2.0), Vector3(0.12, 0.9, 0.12), DARK)
 			box(st, xf, Vector3(0.0, 4.0, 2.0), Vector3(1.6, 0.08, 0.12), DARK)
-		"train":
+		"train", "highspeed":
 			for k: int in range(4):
 				_car(st, xf, -14.4 + float(k) * 9.6, 9.1, 2.7, col, false)
 			for s: float in [-1.0, 1.0]:

@@ -5,7 +5,7 @@ extends Node3D
 const ROUTE_LIFT_M: float = 0.55
 const TRAIN_LIFT_M: float = 0.45
 const MAX_VISIBLE_VEHICLES: int = 8
-const VEHICLE_KPH_VISUAL: Dictionary = {"bus": 22.0, "tram": 24.0, "metro": 40.0, "train": 55.0, "monorail": 50.0, "ferry": 18.0, "skytrain": 95.0, "skybridge": 8.0}
+const VEHICLE_KPH_VISUAL: Dictionary = {"bus": 22.0, "tram": 24.0, "metro": 40.0, "train": 55.0, "highspeed": 120.0, "monorail": 50.0, "ferry": 18.0, "skytrain": 95.0, "skybridge": 8.0}
 ## Height of a rail bridge above the sea, and the tiles a train takes to climb to it.
 const RAIL_BRIDGE_M: float = 3.0
 const RAIL_CLIMB_TILES: int = 4
@@ -114,11 +114,11 @@ func _rebuild() -> void:
 			_emit_sky_line(stop_st, line, pts, col)
 			any_stop = true
 		else:
-			if mode == "train" and str(line.get("place", "")) != "under":
+			if TransitSystem.RAILWAY_MODES.has(mode) and str(line.get("place", "")) != "under":
 				TransitModels.railway(track_st, pts)
 				_emit_rail_piers(track_st, line)
 				any_track = true
-			elif mode == "train":
+			elif TransitSystem.RAILWAY_MODES.has(mode):
 				any_track = _emit_under_bridge(track_st, line) or any_track
 			elif mode == "monorail":
 				_emit_beam(track_st, pts)
@@ -135,7 +135,7 @@ func _rebuild() -> void:
 			var waiting: float = float(riders[i]) if i < riders.size() else 0.0
 			var at_stop: Vector2i = stops[i] as Vector2i
 			var heading: Vector3 = _heading(line["path"] as Array, at_stop)
-			if mode == "monorail" or (mode == "train" and sim_world.road_graph.has_road(at_stop) and str(line.get("place", "")) != "under"):
+			if mode == "monorail" or (TransitSystem.RAILWAY_MODES.has(mode) and sim_world.road_graph.has_road(at_stop) and str(line.get("place", "")) != "under"):
 				var where: int = (line["path"] as Array).find(at_stop)
 				_emit_road_station(stop_st, at_stop, col, heading, _line_heights(line)[where] if where >= 0 else _tile_y(at_stop))
 			else:
@@ -185,10 +185,10 @@ func _route_points(line: Dictionary) -> PackedVector3Array:
 			var s: Vector2i = s_v as Vector2i
 			pts.append(Vector3((float(s.x) + 0.5) * ts, _tile_y(s) + _bridge_height(s), (float(s.y) + 0.5) * ts))
 		return pts
-	var heights: PackedFloat32Array = _line_heights(line) if mode in ["train", "monorail"] else PackedFloat32Array()
+	var heights: PackedFloat32Array = _line_heights(line) if mode in ["train", "highspeed", "monorail"] else PackedFloat32Array()
 	for k: int in range((line["path"] as Array).size()):
 		var t: Vector2i = (line["path"] as Array)[k] as Vector2i
-		var y: float = heights[k] if mode in ["train", "monorail"] else _tile_y(t) + ROUTE_LIFT_M
+		var y: float = heights[k] if mode in ["train", "highspeed", "monorail"] else _tile_y(t) + ROUTE_LIFT_M
 		if mode == "ferry":
 			y = sim_world.terrain.sea_level + 0.2
 		pts.append(Vector3((float(t.x) + 0.5) * ts, y, (float(t.y) + 0.5) * ts))
@@ -411,7 +411,7 @@ func _emit_stop(st: SurfaceTool, t: Vector2i, mode: String, col: Color, waiting_
 				along_street = Vector3(absf(out_to.z), 0.0, absf(out_to.x))
 				side = out_to * ts * 0.62
 			TransitModels.stop(st, mode, base + side * 1.1 + Vector3(0.0, 0.1, 0.0), along_street, out_to, col)
-		"train":
+		"train", "highspeed":
 			TransitModels.stop(st, mode, base, heading, Vector3(-heading.z, 0.0, heading.x), col)
 		_:
 			TransitModels.stop(st, mode, base, Vector3.RIGHT, Vector3.BACK, col)
@@ -500,7 +500,7 @@ func _vehicle_body(st: SurfaceTool, mode: String, col: Color) -> void:
 		"monorail":
 			for k: int in range(2):
 				TransitModels._car(st, Transform3D.IDENTITY, -4.2 + float(k) * 8.4, 8.0, 2.2, col, false)
-		"bus", "tram", "train":
+		"bus", "tram", "train", "highspeed":
 			TransitModels.vehicle(st, mode, col)
 		"skytrain":
 			SkyTrain.train(st, col)

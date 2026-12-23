@@ -46,7 +46,7 @@ static func id_of(item: Dictionary) -> String:
 
 
 func has_picture() -> bool:
-	return _texture != null or picture_id in ["street", "road", "avenue", "highway", "ramp", "trumpet", "cloverleaf", "interchange", "roundabout", "junction_lights", "junction_stop", "lanes", "footpath", "cycle_path", "flyover", "reshape", "bus_lane", "trucks", "flip", "jams", "toll", "bus", "tram", "metro", "train", "monorail", "ferry", "skytrain", "lines", "power_line", "water_pipe"]
+	return _texture != null or picture_id in ["street", "road", "avenue", "highway", "ramp", "trumpet", "cloverleaf", "interchange", "roundabout", "junction_lights", "junction_stop", "lanes", "footpath", "cycle_path", "flyover", "reshape", "bus_lane", "trucks", "flip", "jams", "toll", "bus", "tram", "metro", "train", "highspeed", "monorail", "ferry", "skytrain", "lines", "power_line", "water_pipe"]
 
 
 func _draw() -> void:
@@ -178,6 +178,9 @@ func _draw() -> void:
 			draw_circle(Vector2(73, 52), 3, YELLOW)
 		"train":
 			_side_view(Color("2f6f9f"), 3, true)
+		"highspeed":
+			_side_view(Color("e8ecf2"), 3, true)
+			draw_rect(Rect2(8, 40, 102, 4), Color("c0392b"))
 		"skytrain":
 			draw_rect(Rect2(0, 0, 118, 70), SKY)
 			for b: Rect2 in [Rect2(8, 34, 16, 36), Rect2(28, 24, 14, 46), Rect2(76, 28, 18, 42), Rect2(98, 38, 14, 32)]:

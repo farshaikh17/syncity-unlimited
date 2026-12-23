@@ -206,7 +206,7 @@ func _is_open(x: int, y: int) -> bool:
 	var i: int = y * sim_world.width + x
 	return sim_world.tile_to_building[i] < 0 and not sim_world.road_graph.has_road(Vector2i(x, y)) and not sim_world.wide.disasters.repairs.is_hole(sim_world, Vector2i(x, y)) \
 		and not sim_world.terrain.is_water_tile(x, y) and sim_world.services.tile_to_service[i] < 0 \
-		and sim_world.utilities.tile_to_utility[i] < 0 and not (sim_world.transit.tracks.get("train", {}) as Dictionary).has(Vector2i(x, y))
+		and sim_world.utilities.tile_to_utility[i] < 0 and not TransitSystem.RAILWAY_MODES.any(func(m: String) -> bool: return (sim_world.transit.tracks.get(m, {}) as Dictionary).has(Vector2i(x, y)))
 
 
 ## True when streets close this tile in on at least three sides, so it reads as the middle of a block and not as countryside.

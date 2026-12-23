@@ -51,6 +51,7 @@ const ITEMS: Dictionary = {
 		{"label": "Tram", "transit": "tram", "unlock": "tram", "text": "Rails along a road. Carries more, never stuck in traffic."},
 		{"label": "Metro", "transit": "metro", "unlock": "metro", "text": "Underground and fast. Dear to build."},
 		{"label": "Train", "transit": "train", "unlock": "train", "text": "Fast over long distances. Stations far apart."},
+		{"label": "High-speed train", "transit": "highspeed", "unlock": "highspeed", "text": "Very fast between far stations. A station at the map's edge runs on to the city next door."},
 		{"label": "Monorail", "transit": "monorail", "unlock": "monorail", "text": "Rides its own beam above streets and water."},
 		{"label": "Sky Train", "transit": "skytrain", "unlock": "skytrain", "text": "Glides high above your streets, twice as fast as the metro. Needs no land."},
 		{"label": "Ferry", "transit": "ferry", "unlock": "ferry", "text": "Links two shores across the water."},
@@ -662,7 +663,7 @@ func _select_card(btn: Button) -> void:
 		state.transit_mode = str(item["transit"])
 		state.transit_stops.clear()
 		_set_mode(ToolState.Mode.TRANSIT)
-		_rail_options.visible = state.transit_mode == "train"
+		_rail_options.visible = TransitSystem.RAILWAY_MODES.has(state.transit_mode)
 		if _rail_options.visible:
 			_rail_options.setup(state)
 		_options_panel.visible = _rail_options.visible

@@ -5,10 +5,13 @@ extends RefCounted
 ## keeps its riders, how full it gets, its income and its running costs.
 
 const DEFAULT_PATH: String = "res://data/transit.json"
-const MODES: Array[String] = ["bus", "tram", "metro", "train", "monorail", "ferry", "skytrain", "skybridge"]
+const MODES: Array[String] = ["bus", "tram", "metro", "train", "highspeed", "monorail", "ferry", "skytrain", "skybridge"]
 ## Kinds of transport whose stations can be one and the same building, so passengers change without walking.
-const STATION_MODES: Array[String] = ["metro", "train", "monorail", "skytrain"]
+const STATION_MODES: Array[String] = ["metro", "train", "highspeed", "monorail", "skytrain"]
 const SHARE_TILES: int = 2
+## The kinds that run on ordinary railway: each may follow the other's corridor, paying only this share of its own track there.
+const RAILWAY_MODES: Array[String] = ["train", "highspeed"]
+const SHARED_TRACK: float = 0.4
 ## What a line can be upgraded with, up to MAX_UPGRADE steps each. "price" is a share of the cost of its vehicles or stations.
 const UPGRADES: Dictionary = {
 	"speed": {"label": "Faster", "price": 0.4, "text": "A quarter quicker each step"},
@@ -130,17 +133,25 @@ func plan(world: SimWorld, mode: String, stops: Array, vehicles: int = -1, place
 		for j: int in range(i):
 			if stops[j] == stops[i]:
 				return {"ok": false, "problem": "The same stop twice", "cost": 0}
-	var rail_place: String = place if mode == "train" and RAIL_PLACES.has(place) else ""
+	var rail_place: String = place if RAILWAY_MODES.has(mode) and RAIL_PLACES.has(place) else ""
 	var route: Dictionary = _route(world, mode, stops, rail_place)
 	if not bool(route["ok"]):
 		return {"ok": false, "problem": str(route["problem"]), "cost": 0}
 	var path: Array = route["path"] as Array
 	var new_tiles: int = 0
 	var new_bridge: int = 0 # new tiles of rail bridge
+	var shared_tiles: int = 0 # tiles where the other kind of railway already runs
+	for i: int in range(stops.size() - 1):
+		var gap: Vector2i = (stops[i + 1] as Vector2i) - (stops[i] as Vector2i)
+		if maxi(absi(gap.x), absi(gap.y)) < int(def.get("min_gap_tiles", 0)):
+			return {"ok": false, "problem": "Its stations must be at least %d tiles apart" % int(def["min_gap_tiles"]), "cost": 0}
 	var mode_tracks: Dictionary = tracks.get(mode, {}) as Dictionary
 	if float(def.get("track_cost", 0)) > 0.0:
 		for t_v: Variant in path:
 			if not mode_tracks.has(t_v):
+				if RAILWAY_MODES.has(mode) and RAILWAY_MODES.any(func(other: String) -> bool: return other != mode and (tracks.get(other, {}) as Dictionary).has(t_v)):
+					shared_tiles += 1
+					continue
 				new_tiles += 1
 				var t: Vector2i = t_v as Vector2i
 				if rail_place != "under" and world.terrain.is_water_tile(t.x, t.y):
@@ -149,7 +160,7 @@ func plan(world: SimWorld, mode: String, stops: Array, vehicles: int = -1, place
 	for s_v: Variant in stops:
 		if not _has_stop(mode, s_v as Vector2i):
 			new_stops += 1
-	var cost: int = new_stops * int(def.get("stop_cost", 0)) + roundi(float(new_tiles * int(def.get("track_cost", 0))) * float(RAIL_PLACES.get(rail_place, 1.0))) + new_bridge * int(def.get("water_cost", 0)) + count * int(def.get("vehicle_cost", 0))
+	var cost: int = new_stops * int(def.get("stop_cost", 0)) + roundi((float(new_tiles) + float(shared_tiles) * SHARED_TRACK) * float(def.get("track_cost", 0)) * float(RAIL_PLACES.get(rail_place, 1.0))) + new_bridge * int(def.get("water_cost", 0)) + count * int(def.get("vehicle_cost", 0))
 	return {"ok": true, "problem": "", "cost": cost, "path": path, "legs": route["legs"], "stop_idx": route["stop_idx"], "new_tiles": new_tiles, "length_tiles": path.size(), "place": rail_place}
 
 
@@ -470,7 +481,7 @@ func _stop_problem(world: SimWorld, mode: String, tile: Vector2i) -> String:
 		return "Can't build a station on water"
 	if bool(def.get("underground", false)):
 		return ""
-	if (mode == "train" or mode == "monorail") and world.road_graph.has_road(tile):
+	if (RAILWAY_MODES.has(mode) or mode == "monorail") and world.road_graph.has_road(tile):
 		if wide_road(world.road_graph, tile) and not world.road_graph.is_junction(tile):
 			return ""
 		return "The station needs empty land, or the middle of a road with four lanes or more"
