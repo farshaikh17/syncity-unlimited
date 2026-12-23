@@ -93,6 +93,11 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-186 | Beginner mode: advanced tools stay hidden until the city grows, with a switch to show everything | Controls | todo | The owner, 2026-12-23. After V3-184 |
 | V3-600 | Cars drive on slip ramps and flyover decks (brief 14) | Antigravity | todo | |
 | V3-601 | Game days stay fast in very big cities (brief 15) | Antigravity | todo | |
+| V3-602 | A real sewage system: sewer pipes, outlets, treatment plants, water pollution (brief 16) | Antigravity | todo | |
+| V3-603 | Rubbish trucks that drive, and landfills that fill up (brief 17) | Antigravity | todo | |
+| V3-604 | Missing map views: water pollution, sewage, garbage, parking (brief 18) | Antigravity | todo | After V3-602 and V3-603 |
+| V3-605 | Fuel refinery; ordinary factories use steel, plastics and fuel (brief 19) | Antigravity | todo | |
+| V3-606 | Noise from roads, industry, rail and the airport, with its map view (brief 20) | Antigravity | todo | |
 | V3-163 | Visible faults in today's build, pictures in `docs/reviews/pictures-2026-12-23/`: (1) land outside the city is flat, bare and pale, no hills or water, at the map edge; (2) industry reads as toy blocks with identical chimneys and container stacks, waiting plots as a brown grid, landfill plots as one identical row; (3) mega towers look plain and cartoon-like; (4) balconies are plain dark boxes, home warning icons float over walls; (5) title screen background is faded and dull | GPT | todo | Fold into V3-161, V3-147, V3-136, V3-409 and V3-137 where they fit |
 | V3-165 | Dark flat panels with a pale side float in the air beside streets near mid-rise buildings at close zoom. They go when building meshes are hidden; nearby models `walkup_2_2_10_1_2` and `office_1930s_2_2_13_2_3`. Picture: `docs/reviews/pictures-2026-12-23/6-floating-panels.jpg` | GPT | todo | A model fault: fix first |
 | V3-164 | Two towers 7 tiles apart report one sky bridge, but none shows at 320 m. Check it | City | done | The bridge shows (final round) |
@@ -386,7 +391,7 @@ Acceptance: UI/logic tests covering all five clarity fixes.
 - **P2-1 Playable** (`in-review`, owner: Claude): start and pause menu, named saves, build menu with prices, tool hints, guide, warnings, new camera, roads carry power and water, stable growth and budget, exact saves, no month-end freezes.
 
 ## Antigravity's queue
-In this order, one pull request each: V3-600, V3-601, V3-409 (brief 06), V3-168 (brief 07), V3-152 (brief 12). More technical work from the missing-features list is added here once the owner has picked. Rules: section 9 of `docs/WORKING-TOGETHER.md`.
+In this order, one pull request each: V3-602, V3-603, V3-604, V3-605, V3-606, V3-600, V3-601, V3-409 (brief 06), V3-168 (brief 07), V3-152 (brief 12). More technical work from the missing-features list is added here once the owner has picked. Rules: section 9 of `docs/WORKING-TOGETHER.md`.
 
 ## Later (wanted by the owner, low priority)
-A solid general game that looks and feels good comes first. Then: Indian festivals; monsoon with flooding and drains; Mumbai style local trains and markets.
+A solid general game that looks and feels good comes first. Also waiting for the owner to choose, from the feature audit of 2026-12-23: cemeteries and crematoriums; hydro dams and geothermal power; age groups; snow clearing, heating, post and internet; painted campus, park and industry areas; casino specialisation; elections and factions; deeper goods chains; own freight routes and vehicles. Then: Indian festivals; monsoon with flooding and drains; Mumbai style local trains and markets.
