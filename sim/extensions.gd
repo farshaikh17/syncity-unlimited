@@ -6,6 +6,9 @@ extends RefCounted
 const DEFAULT_PATH: String = "res://data/extensions.json"
 
 static var _defs: Dictionary = {}
+const MAX_LEVELS: int = 12
+## How far apart two towers can be for a sky bridge, in tiles.
+const BRIDGE_REACH: float = 30.0
 
 
 static func defs() -> Dictionary:
@@ -62,6 +65,12 @@ static func problem(world: SimWorld, tile: Vector2i, id: String) -> String:
 		return "%s doesn't fit this building" % str(def["name"])
 	if count(b, id) >= int(def["max"]):
 		return "This building has all the space for that it can use"
+	if def.has("group"):
+		for other: Dictionary in options_for(str(b["def_id"])):
+			if str(other.get("group", "")) == str(def["group"]) and count(b, str(other["id"])) > 0:
+				return "A tower has one crown"
+	elif bool(def.get("stack", false)) and levels(b) >= MAX_LEVELS:
+		return "The tower is as tall as it can be (%d levels)" % MAX_LEVELS
 	var total: int = int(def["cost"]) + world.deposits.materials_bill(world, def)
 	if world.funds < total:
 		return "Not enough funds (need $%d, have $%d)" % [total, world.funds]
@@ -121,6 +130,8 @@ static func build(world: SimWorld, tile: Vector2i, id: String) -> String:
 	if stacked:
 		# A section built upwards takes no land; it goes with the building.
 		_apply(b, changes, 1.0)
+		if id == "sky_transport":
+			link_towers(world, b)
 		return ""
 	var i: int = spot.y * world.width + spot.x
 	if utility:
@@ -183,9 +194,45 @@ static func release_tiles(b: Dictionary, tile_ids: PackedInt32Array, width: int)
 			tile_ids[t.y * width + t.x] = -1
 
 
-## Sections of a stacked building (the Skyspire) in the order they are drawn, as how many of each, packed into one number for the picture.
+## Levels stacked on a tower, not counting its crown.
+static func levels(b: Dictionary) -> int:
+	var n: int = 0
+	for e_v: Variant in (b.get("extensions", []) as Array):
+		var id: String = str((e_v as Dictionary)["id"])
+		n += 1 if FutureLandmarks.SECTIONS.has(id) else 0
+	return n
+
+
+## The tile of a tower that its sky bridge stops at.
+static func bridge_tile(b: Dictionary) -> Vector2i:
+	return (b["origin"] as Vector2i) + (b["size"] as Vector2i) / 2
+
+
+## A sky bridge from this tower's transport level to the nearest other tower that has one, when one stands close enough.
+static func link_towers(world: SimWorld, b: Dictionary) -> void:
+	var from: Vector2i = bridge_tile(b)
+	var best: Vector2i = Vector2i(-1, -1)
+	var best_d: float = BRIDGE_REACH + 0.5
+	for other_v: Variant in world.services.service_buildings.values():
+		var other: Dictionary = other_v as Dictionary
+		if int(other["id"]) == int(b["id"]) or count(other, "sky_transport") == 0:
+			continue
+		var d: float = Vector2(bridge_tile(other) - from).length()
+		if d < best_d:
+			best_d = d
+			best = bridge_tile(other)
+	if best.x >= 0:
+		world.transit.add_bridge(world, from, best)
+
+
+## The levels of a tower in the order they were added, and its crown, packed into one number for the picture.
 static func stack_variant(b: Dictionary) -> int:
-	var counts: Array[int] = []
-	for i: int in range(FutureLandmarks.SECTIONS.size()):
-		counts.append(mini(count(b, FutureLandmarks.SECTIONS[i]), FutureLandmarks.MAX_SECTIONS[i]))
-	return FutureLandmarks.pack_sections(counts)
+	var order: Array[int] = []
+	var crown: int = 0
+	for e_v: Variant in (b.get("extensions", []) as Array):
+		var id: String = str((e_v as Dictionary)["id"])
+		if FutureLandmarks.SECTIONS.has(id):
+			order.append(FutureLandmarks.SECTIONS.find(id))
+		elif FutureLandmarks.CROWNS.has(id):
+			crown = FutureLandmarks.CROWNS.find(id) + 1
+	return FutureLandmarks.pack_levels(order, crown)

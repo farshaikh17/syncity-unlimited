@@ -54,6 +54,13 @@
       "capacity": 320, "speed_kph": 160, "dwell_min": 0.25, "min_leg_min": 0.08,
       "walk_radius": 30, "fare": 0.60, "text": "Glides high above your streets, twice as fast as the metro. Needs no land."
     },
+    "skybridge": {
+      "name": "Sky bridge", "on_road": false, "underground": true, "min_stops": 2, "color": "#d8f4ff",
+      "stop_cost": 0, "track_cost": 0, "vehicle_cost": 0,
+      "stop_upkeep": 40, "track_upkeep": 0, "vehicle_upkeep": 120,
+      "capacity": 60, "speed_kph": 25, "dwell_min": 0.2, "min_leg_min": 0.1,
+      "walk_radius": 14, "fare": 0.0, "text": "A walkway between two mega towers."
+    },
     "ferry": {
       "name": "Ferry", "on_road": false, "over_water": true, "min_stops": 2, "color": "#35b6d8",
       "stop_cost": 1500, "track_cost": 0, "vehicle_cost": 18000,

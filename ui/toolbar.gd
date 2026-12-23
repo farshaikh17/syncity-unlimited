@@ -144,7 +144,7 @@ const ITEMS: Dictionary = {
 		{"label": "Zero Waste Tower", "service": "zero_waste_tower", "text": "Takes a great city's rubbish, with no smell."},
 		{"label": "Medical Spire", "service": "med_spire", "text": "Care for tens of thousands, far and wide."},
 		{"label": "Learning Spire", "service": "learning_spire", "text": "A whole city's college in one tower."},
-		{"label": "Skyspire Tower", "service": "skyspire", "text": "A tower you finish section by section: homes, shops, offices, a garden and a crown."},
+		{"label": "Skyspire Tower", "service": "skyspire", "text": "A mega tower you build level by level: homes, shops, offices, industry, visitors, services and transport, with a crown of your choice. Up to 8 towers."},
 	],
 	"special": [
 		{"label": "Visitor Centre", "service": "visitor_centre", "text": "Tourism: helps people find your sights."},
