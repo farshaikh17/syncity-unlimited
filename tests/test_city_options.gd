@@ -6,6 +6,8 @@ extends RefCounted
 static func run(assert_fn: Callable) -> void:
 	_deposits(assert_fn)
 	_small_streets(assert_fn)
+	_all_options(assert_fn)
+	_future(assert_fn)
 
 
 static func _deposits(assert_fn: Callable) -> void:
@@ -50,3 +52,37 @@ static func _small_streets(assert_fn: Callable) -> void:
 	w.options.small_streets = true
 	w.command_bus.place_road(Vector2i(5, 40), Vector2i(8, 40), "road")
 	assert_fn.call(w.road_graph.edges.size() > edges + 1 and w.wide.waiting_zones.is_empty(), "Options: and gets them after switching on again")
+
+
+static func _all_options(assert_fn: Callable) -> void:
+	var w: SimWorld = SimWorld.new(9, 64, 64)
+	assert_fn.call(CityOptions.read(w) == CityOptions.DEFAULTS, "Options: a new city has exactly the values the first page shows")
+	var other: Dictionary = {"growth": 2, "future": "never", "computer_towns": true, "disasters": 2, "weather": false, "resources_run_out": false, "small_streets": false, "can_resign": false, "unlimited_money": true}
+	assert_fn.call(other.keys() == CityOptions.DEFAULTS.keys(), "Options: this test covers every option")
+	CityOptions.apply(w, other)
+	assert_fn.call(CityOptions.read(w) == other, "Options: every option can be changed")
+	var back: SimWorld = SaveLoad.load_from_dict(SaveLoad.save_to_dict(w))
+	assert_fn.call(CityOptions.read(back) == other, "Options: and every one is saved")
+	assert_fn.call(not back.wide.weather.enabled and back.wide.weather.state == WeatherSystem.State.CLEAR, "Options: weather off means clear")
+	var sizes: Array[int] = []
+	w.terrain.heights.fill(2.0)
+	w.command_bus.place_road(Vector2i(5, 20), Vector2i(50, 20), "road")
+	w.command_bus.zone_area(Rect2i(5, 21, 40, 2), Zones.Type.RESIDENTIAL_LOW, false)
+	for speed: int in range(3):
+		w.options.growth = speed
+		sizes.append(GrowthSystem.pick_lots(w).size())
+	assert_fn.call(sizes[0] > 0 and sizes[0] < sizes[1] and sizes[2] == sizes[1] * 2, "Options: slow tries fewer plots a month, fast more (%s)" % str(sizes))
+
+
+static func _future(assert_fn: Callable) -> void:
+	var w: SimWorld = SimWorld.new(9, 64, 64)
+	for item: Dictionary in BottomToolbar.ITEMS["future"] as Array:
+		assert_fn.call(CityOptions.FUTURE_KEYS.has(str(item.get("service", item.get("transit", "")))), "Options: %s counts as futuristic" % str(item["label"]))
+	assert_fn.call(not w.milestones.is_unlocked("fusion_plant"), "Options: futuristic buildings start locked")
+	CityOptions.set_value(w, "future", "now")
+	assert_fn.call(w.milestones.is_unlocked("fusion_plant") and not w.milestones.is_unlocked("nuclear_plant"), "Options: open from the start, and nothing else with them")
+	CityOptions.set_value(w, "future", "never")
+	w.milestones.evaluate(100000)
+	assert_fn.call(not w.milestones.is_unlocked("skyspire") and w.milestones.is_unlocked("nuclear_plant"), "Options: never means never, however big the city")
+	w.cheats.unlock_everything(w)
+	assert_fn.call(w.milestones.is_unlocked("skyspire"), "Options: the cheat that unlocks everything wins")

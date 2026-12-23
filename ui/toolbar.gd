@@ -571,6 +571,8 @@ func _lock_reason(item: Dictionary) -> String:
 		return "" # nothing to earn, like stop signs and traffic lights
 	elif world.milestones.is_unlocked(key):
 		return world.special_building_problem(key)
+	if world.options.future == "never" and CityOptions.FUTURE_KEYS.has(key):
+		return "Switched off in City Options"
 	for m: Dictionary in world.milestones.milestones:
 		if (m.get("unlocks", []) as Array).has(key):
 			return "Opens at %s people" % UiTheme.number(int(m["population"]))

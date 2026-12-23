@@ -118,6 +118,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	demand_model = DemandModel.new(float(econ_cfg.get("default_tax_rate", 9)))
 	budget = BudgetSystem.new()
 	milestones = MilestonesSystem.new()
+	milestones.options = options
 	policies = PolicySystem.new()
 	neighbours = NeighbourSystem.new()
 	neighbours.setup(p_seed)

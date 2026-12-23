@@ -11,6 +11,7 @@ var unlocked_milestones: Array[String] = []
 var unlocked_keys: Dictionary = {}
 var enforce_unlocks: bool = true
 var current_name: String = "Hamlet"
+var options: CityOptions ## the city's switches: futuristic buildings can be open from the start, or never
 
 
 func _init(path: String = DEFAULT_PATH) -> void:
@@ -57,6 +58,8 @@ func unlock_all() -> void:
 
 
 func is_unlocked(key: String) -> bool:
+	if options != null and options.future != "later" and CityOptions.FUTURE_KEYS.has(key):
+		return options.future == "now"
 	if not enforce_unlocks:
 		return true
 	return unlocked_keys.has(key)

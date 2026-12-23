@@ -43,7 +43,15 @@ static func pick_lots(world: SimWorld) -> Array[int]:
 		candidates.append(lid)
 	candidates.sort()
 	_shuffle_deterministically(candidates, world.rng)
-	candidates.resize(mini(max_lots, candidates.size()))
+	match world.options.growth:
+		0:
+			candidates.resize(ceili(float(mini(max_lots, candidates.size())) * float(growth_cfg.get("slow_share", 0.12))))
+		2:
+			# Twice as many plots, and in a small town every plot gets a second chance after the others have moved.
+			candidates.append_array(candidates.duplicate())
+			candidates.resize(mini(max_lots * 2, candidates.size()))
+		_:
+			candidates.resize(mini(max_lots, candidates.size()))
 	return candidates
 
 

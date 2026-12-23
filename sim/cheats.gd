@@ -54,6 +54,7 @@ func set_flag(world: SimWorld, flag: String, on: bool) -> bool:
 func unlock_everything(world: SimWorld) -> void:
 	used = true
 	world.milestones.unlock_all()
+	world.options.future = "now"
 	world.rules_changed.emit()
 
 
