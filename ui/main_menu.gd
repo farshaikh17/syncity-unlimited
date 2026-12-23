@@ -17,6 +17,7 @@ signal city_option_changed(key: String, value: Variant)
 signal load_city_requested(path: String)
 signal checkpoint_requested(label: String)
 signal save_requested()
+signal photo_requested()
 signal resume_guide_requested()
 signal quit_requested()
 ## Save, close and open again, so that the chosen mods load.
@@ -236,6 +237,8 @@ func _build_home_page() -> void:
 		new_city_options["computer_towns"] = RegionMap.load_or_create(WorldHost.DEFAULT_REGION_SEED).computer_towns
 		_open("new"), _is_start and not _has_city)
 	_big_button("Load City", func() -> void: _open("load"))
+	if not _is_start:
+		_big_button("Take a Photo", func() -> void: photo_requested.emit())
 	_big_button("Settings", func() -> void: _open("settings"))
 	_big_button("Mods", func() -> void: _open("mods"))
 	_big_button("AI Player", func() -> void: _open("ai"))
