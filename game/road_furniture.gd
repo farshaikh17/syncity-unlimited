@@ -140,7 +140,7 @@ func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 	var raised: float = sim_world.road_graph.raised_y(t, sim_world.terrain)
 	var is_bridge: bool = not is_nan(raised)
 	var c: Vector3 = sim_world.terrain.tile_to_world(t.x, t.y)
-	var gy: float = raised if is_bridge else maxf(c.y, sea) + 0.14
+	var gy: float = (raised if is_bridge else maxf(c.y, sea)) + StreetEdges.WALK_TOP
 	var base: Vector3 = Vector3(c.x, gy, c.z)
 	var horiz: bool = ((mask & 10) != 0) and ((mask & 5) == 0)
 	var road_yaw: float = 0.0 if horiz else PI * 0.5
@@ -148,16 +148,16 @@ func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 	var side_vec: Vector3 = Vector3(0.0, 0.0, 1.0) if horiz else Vector3(1.0, 0.0, 0.0)
 	var along_vec: Vector3 = Vector3(1.0, 0.0, 0.0) if horiz else Vector3(0.0, 0.0, 1.0)
 
+	var circle: Vector3i = RoundaboutMesh.circle_at(sim_world.road_graph.extras, t)
+	if circle.z > 0:
+		_collect_round(t, circle, b)
+		return
 	# Lamps spaced every 2 tiles on straight/corner pieces + bridges
 	if (t.x + t.y) % 2 == 0:
 		var side_sign: float = 1.0 if ((t.x * 3 + t.y * 5) % 2 == 0) else -1.0
 		var lpos: Vector3 = base + side_vec * (side_sign * (half_w - 0.15))
 		var lyaw: float = (PI * 0.5 if side_sign > 0.0 else -PI * 0.5) + (0.0 if horiz else PI * 0.5)
-		b["lamps"].append(Transform3D(Basis(Vector3.UP, lyaw), lpos))
-		var bulb_pos: Vector3 = lpos + Basis(Vector3.UP, lyaw) * Vector3(0.0, 4.35, -0.95)
-		b["bulbs"].append(Transform3D(Basis.IDENTITY, bulb_pos))
-		b["pools"].append(Transform3D(Basis.IDENTITY.scaled(Vector3(13.5, 1.0, 13.5)), Vector3(bulb_pos.x, gy + 0.10, bulb_pos.z)))
-		b["lamp_pos"].append(bulb_pos)
+		_add_lamp(b, lpos, lyaw)
 
 	if is_bridge:
 		return
@@ -193,11 +193,30 @@ func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 	# Occasional parked cars along curb on straight residential/shop streets
 	if deg == 2 and (mask == 10 or mask == 5) and r_type != "avenue" and rng.randf() < 0.22:
 		var lane_s: float = 1.0 if rng.randf() < 0.5 else -1.0
-		var cpos: Vector3 = base + side_vec * (lane_s * 1.85) + along_vec * rng.randf_range(-1.4, 1.4) + Vector3(0.0, 0.06, 0.0)
+		var cpos: Vector3 = base + side_vec * (lane_s * 1.85) + along_vec * rng.randf_range(-1.4, 1.4) + Vector3(0.0, StreetEdges.ROAD_TOP - StreetEdges.WALK_TOP, 0.0)
 		b["parked"].append({
 			"xform": Transform3D(Basis(Vector3.UP, road_yaw + (0.0 if lane_s > 0.0 else PI)), cpos),
 			"col": PARKED_PALETTE[rng.randi_range(0, PARKED_PALETTE.size() - 1)],
 		})
+
+
+func _add_lamp(b: Dictionary, pos: Vector3, yaw: float) -> void:
+	b["lamps"].append(Transform3D(Basis(Vector3.UP, yaw), pos))
+	var bulb_pos: Vector3 = pos + Basis(Vector3.UP, yaw) * Vector3(0.0, 4.35, -0.95)
+	b["bulbs"].append(Transform3D(Basis.IDENTITY, bulb_pos))
+	b["pools"].append(Transform3D(Basis.IDENTITY.scaled(Vector3(13.5, 1.0, 13.5)), Vector3(bulb_pos.x, pos.y + 0.05, bulb_pos.z)))
+	b["lamp_pos"].append(bulb_pos)
+
+
+## A roundabout has lamps on its island, turned towards the road.
+func _collect_round(t: Vector2i, circle: Vector3i, b: Dictionary) -> void:
+	if (t.x + t.y) % 3 != 0:
+		return
+	var ts: float = sim_world.terrain.tile_size
+	var out: Vector2 = Vector2(t - Vector2i(circle.x, circle.y)).normalized()
+	var p: Vector2 = RoundaboutMesh.on_circle(circle, t, ts) - out * (StreetEdges.half_width(sim_world.road_graph.get_road_type(t), ts) + 0.6)
+	var y: float = maxf(sim_world.terrain.get_tile_height(t.x, t.y), sim_world.terrain.sea_level) + StreetEdges.WALK_TOP
+	_add_lamp(b, Vector3(p.x, y, p.y), atan2(-out.x, -out.y))
 
 
 func _apply(b: Dictionary, dirty: Variant) -> void:

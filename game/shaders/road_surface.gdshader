@@ -6,7 +6,8 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 global uniform float weather_wet;
 global uniform float weather_snow;
 
-// Material kind encoded in COLOR.a (rounded): 0.0=asphalt, 0.35=sidewalk concrete, 0.7=marking/paint, 1.0=median grass/bridge concrete
+// Material kind encoded in COLOR.a (rounded): 0.0=asphalt, 0.35=sidewalk concrete, 0.7=marking/paint, 1.0=grass strips, kerbs, bridge concrete.
+// UV.x = metres from the middle of a straight road, UV.y = half its width (0 where traffic does not run straight)
 varying vec3 v_world_pos;
 
 void vertex() {
@@ -19,35 +20,46 @@ void fragment() {
 	vec2 xz = v_world_pos.xz;
 	float rough = 0.88;
 
+	// How many metres one pixel covers: fine texture fades out before it can flicker.
+	float px = max(length(dFdx(xz)), length(dFdy(xz)));
+	float fine = 1.0 - smoothstep(0.10, 0.45, px);
+	float broad = noise2(xz * 0.11 + 3.7);
+
 	if (kind < 0.2) {
-		// PBR dark warm-grey asphalt with aggregate, tyre wear, tar patches, and rare manhole covers.
-		float agg = noise2(xz * 4.5) * 0.14 - 0.07;
-		float wear = sin(xz.x * 1.1) * sin(xz.y * 1.1) * 0.04;
-		float patch_n = smoothstep(0.76, 0.82, noise2(xz * 0.18 + 11.4));
-		base_c *= (1.0 + agg + wear - patch_n * 0.20);
+		// Asphalt: grey and a little warm, worn paler where wheels run, dark in the gutters, with a few repaired patches.
+		float grit = (noise2(xz * 5.5) - 0.5) * 0.16 * fine;
+		float seam = smoothstep(0.70, 0.74, noise2(xz * 0.21 + 11.4));
+		base_c *= 1.0 + grit + (broad - 0.5) * 0.22 - seam * 0.13;
+		if (UV.y > 0.1) {
+			float x = abs(UV.x);
+			// Two lanes each way on wide roads, one on narrow ones. The oil line in the middle of a lane is dark, the wheel tracks are pale.
+			float lanes = UV.y > 3.0 ? 2.0 : 1.0;
+			float lane = fract(x / UV.y * lanes);
+			float tracks = smoothstep(0.26, 0.0, abs(abs(lane - 0.5) - 0.25));
+			float oil = smoothstep(0.14, 0.0, abs(lane - 0.5));
+			base_c *= 1.0 + tracks * 0.10 - oil * 0.10;
+			base_c *= 1.0 - 0.28 * smoothstep(UV.y - 0.55, UV.y - 0.05, x);
+		}
 		vec2 cell = floor(xz / 16.0);
-		vec2 f = fract(xz / 16.0) - vec2(0.5);
-		float mh_rnd = hash21(cell);
-		float manhole = (1.0 - smoothstep(0.025, 0.032, length(f))) * step(0.84, mh_rnd);
-		base_c = mix(base_c, vec3(0.08, 0.075, 0.07), manhole);
-		rough = mix(0.86, 0.62, patch_n * 0.5 + manhole * 0.8);
+		vec2 f = (fract(xz / 16.0) - vec2(0.5)) * 16.0;
+		float manhole = (1.0 - smoothstep(0.40, 0.40 + max(px, 0.05), length(f - vec2(1.1, 0.7)))) * step(0.72, hash21(cell));
+		base_c *= 1.0 - manhole * 0.45;
+		rough = mix(0.90, 0.70, max(seam * 0.4, manhole));
 	} else if (kind < 0.5) {
-		// Jointed concrete sidewalk paving slabs.
-		float slab_x = smoothstep(0.0, 0.05, abs(fract(xz.x * 0.5) - 0.5));
-		float slab_z = smoothstep(0.0, 0.05, abs(fract(xz.y * 0.5) - 0.5));
-		float joint = 1.0 - min(slab_x, slab_z);
-		float grit = noise2(xz * 3.8) * 0.08 - 0.04;
-		base_c *= (1.0 + grit - joint * 0.22);
-		rough = 0.82;
+		// Paving slabs, each a slightly different shade.
+		vec2 slab = xz / 0.8;
+		vec2 edge = abs(fract(slab) - 0.5);
+		float joint = smoothstep(0.46 - px, 0.48, max(edge.x, edge.y)) * fine;
+		base_c *= 1.0 + (hash21(floor(slab)) - 0.5) * 0.12 * fine - joint * 0.20 + (broad - 0.5) * 0.14;
+		rough = 0.86;
 	} else if (kind < 0.82) {
-		// Painted traffic markings (weathered slightly).
-		float w_m = noise2(xz * 2.2) * 0.12 - 0.06;
-		base_c *= (1.0 + w_m);
+		// Road paint, worn thin in places.
+		base_c *= 0.92 + 0.12 * noise2(xz * 2.2);
 		rough = 0.72;
 	} else {
-		// Median turf / kerb / bridge concrete.
-		float g = noise2(xz * 1.4) * 0.12 - 0.06;
-		base_c *= (1.0 + g);
+		// Grass strips, kerb stones and concrete.
+		float green = smoothstep(0.03, 0.12, base_c.g - max(base_c.r, base_c.b));
+		base_c *= 1.0 + (noise2(xz * mix(0.9, 2.6, green)) - 0.5) * mix(0.12, 0.42, green);
 		rough = 0.90;
 	}
 

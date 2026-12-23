@@ -96,7 +96,7 @@ func _place_people(t: Vector2i) -> void:
 		return
 	var ts: float = sim_world.terrain.tile_size
 	var mask: int = sim_world.road_graph.get_neighbor_mask(t)
-	if (mask != 10 and mask != 5) or sim_world.terrain.is_water_tile(t.x, t.y) or sim_world.road_graph.get_level(t) != RoadGraph.LEVEL_GROUND or sim_world.road_graph.get_road_type(t) == "highway":
+	if (mask != 10 and mask != 5) or sim_world.terrain.is_water_tile(t.x, t.y) or sim_world.road_graph.get_level(t) != RoadGraph.LEVEL_GROUND or sim_world.road_graph.get_road_type(t) == "highway" or sim_world.road_graph.is_roundabout(t):
 		return
 	var run: Vector2i = Vector2i(1, 0) if mask == 10 else Vector2i(0, 1)
 	var r_type: String = sim_world.road_graph.get_road_type(t)
@@ -109,8 +109,8 @@ func _place_people(t: Vector2i) -> void:
 			var a: Vector2 = (Vector2(t) + Vector2(0.5, 0.5) - Vector2(run) * 0.5) * ts
 			var b: Vector2 = a + Vector2(run) * ts
 			var across: Vector2 = Vector2(run.y, run.x) * float(side) * (off + float(h % 5) * 0.05)
-			var ya: float = _ground(a + across) + 0.14
-			var yb: float = _ground(b + across) + 0.14
+			var ya: float = _ground(a + across) + StreetEdges.WALK_TOP
+			var yb: float = _ground(b + across) + StreetEdges.WALK_TOP
 			var fwd: Vector3 = Vector3(float(run.x), 0.0, float(run.y))
 			var back: Vector3 = -fwd
 			var size: float = 0.92 + float(h % 9) * 0.02
