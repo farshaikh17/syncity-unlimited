@@ -110,7 +110,7 @@ static func _mid(sts: Array[SurfaceTool], c: Dictionary) -> void:
 	var lw: float = c["lw"]
 	var ld: float = c["ld"]
 	var sd: float = c["seed"]
-	var f: int = K.form(int(c["variant"]), 2)
+	var f: int = K.form(int(c["variant"]), 4)
 	var floors: int = clampi(int(c["floors"]), 3, 6)
 	var brown: Color = ThemeLooks.col(c, "brick")
 	var trim: Color = ThemeLooks.col(c, "trim")
@@ -137,6 +137,36 @@ static func _mid(sts: Array[SurfaceTool], c: Dictionary) -> void:
 		O.add_parapet_roof(st, Vector3(0.0, h, z0), lw - 0.4, hd, roof, trim, 0.5, K.STUCCO, sd)
 		K.lod(sts, 0.0, z0, lw - 0.4, hd, h, brown, K.BRICK, K.STUCCO, sd, roof)
 		return
+	if f == 2:
+		# Garden apartments: a white clapboard block under a gable roof, with a long front porch on slim columns.
+		var cw: float = clampf(lw * 0.86, 8.0, lw - 1.0)
+		var white: Color = ThemeLooks.col(c, "wall").lightened(0.12)
+		var ch: float = 3.1 * float(mini(floors, 4))
+		K.block(st, 0.0, z0, cw, hd, ch, white, K.WALL, 0.0, sd, 0.0, K.ROOF)
+		O.add_gable_roof(st, Vector3(0.0, ch, z0), cw, hd, 3.2, roof, white, K.WALL, 0.0, sd, 0.5)
+		K.block(st, 0.0, z0 + hd * 0.5 + 1.1, cw * 0.9, 2.2, 0.25, trim, K.STONE, K.STUCCO, sd, 0.0, K.ROOF)
+		K.block(st, 0.0, z0 + hd * 0.5 + 1.1, cw * 0.9, 2.2, 0.2, roof, K.ROOF, K.STUCCO, sd, 3.0, K.ROOF)
+		for i: int in range(maxi(3, int(cw / 3.0))):
+			var px: float = -cw * 0.45 + (cw * 0.9) * float(i) / float(maxi(2, int(cw / 3.0) - 1))
+			O.add_box(st, Vector3(px, 1.5, z0 + hd * 0.5 + 2.0), Vector3(0.22, 3.0, 0.22), trim, K.TRIM, K.STUCCO, sd)
+		O.add_box(st, Vector3(0.0, 1.1, z0 + hd * 0.5 + 0.06), Vector3(1.2, 2.2, 0.14), accent, K.TRIM, K.STUCCO, sd)
+		O.add_box(st, Vector3(cw * 0.3, ch + 2.2, z0 - hd * 0.1), Vector3(0.9, 2.2, 0.9), Color(0.55, 0.32, 0.26), K.BRICK, K.STUCCO, sd)
+		K.lod(sts, 0.0, z0, cw, hd, ch, white, K.WALL, 0.0, sd, roof, 3.2)
+		return
+	if f == 3:
+		# Art deco apartments: pale brick with vertical piers, a stepped crown and a canopy over the door.
+		var dw: float = clampf(lw * 0.82, 8.0, lw - 1.2)
+		var deco: Color = brown.lerp(Color(0.86, 0.80, 0.66), 0.55)
+		K.block(st, 0.0, z0, dw, hd, h, deco, K.BRICK, K.STUCCO, sd, 0.0, K.ROOF)
+		var np: int = maxi(3, int(dw / 2.6))
+		for i: int in range(np + 1):
+			K.block(st, -dw * 0.5 + float(i) * dw / float(np), z0 + hd * 0.5 + 0.2, 0.5, 0.4, h + (1.2 if i % 2 == 0 else 0.0), trim, K.STONE, K.STUCCO, sd, 0.0, K.STONE)
+		K.block(st, 0.0, z0, dw * 0.7, hd * 0.7, 1.6, trim, K.STONE, K.STUCCO, sd, h, K.ROOF)
+		K.block(st, 0.0, z0, dw * 0.4, hd * 0.45, 1.6, trim, K.STONE, K.STUCCO, sd, h + 1.6, K.ROOF)
+		O.add_box(st, Vector3(0.0, 2.9, z0 + hd * 0.5 + 0.9), Vector3(2.8, 0.2, 1.8), Color(0.2, 0.34, 0.30), K.TRIM, K.STUCCO, sd)
+		O.add_box(st, Vector3(0.0, 1.2, z0 + hd * 0.5 + 0.06), Vector3(1.4, 2.4, 0.14), accent, K.TRIM, K.STUCCO, sd)
+		K.lod(sts, 0.0, z0, dw, hd, h + 3.2, deco, K.BRICK, K.STUCCO, sd, roof)
+		return
 	# Walk-up apartments with a zig-zag steel fire escape and a rooftop water tank.
 	var w: float = clampf(lw * 0.84, 7.0, lw - 1.2)
 	K.block(st, 0.0, z0, w, hd, h, brown, K.BRICK, K.STUCCO, sd)
@@ -157,7 +187,7 @@ static func _tall(sts: Array[SurfaceTool], c: Dictionary) -> void:
 	var lw: float = c["lw"]
 	var ld: float = c["ld"]
 	var sd: float = c["seed"]
-	var f: int = K.form(int(c["variant"]), 3)
+	var f: int = K.form(int(c["variant"]), 5)
 	var floors: int = clampi(int(c["floors"]), 8, 26)
 	var wall: Color = ThemeLooks.col(c, "stone")
 	var brick: Color = ThemeLooks.col(c, "brick")
@@ -191,6 +221,32 @@ static func _tall(sts: Array[SurfaceTool], c: Dictionary) -> void:
 		K.block(st, 0.0, z0, tw * 0.5, td * 0.5, 3.6, wall.darkened(0.1), K.STONE, K.OFFICE, sd, h)
 		O.add_box(st, Vector3(tw * 0.2, h + 6.0, z0), Vector3(0.2, 6.0, 0.2), Color(0.5, 0.5, 0.52), K.TRIM, K.OFFICE, sd)
 		K.lod(sts, 0.0, z0, tw, td, h + 3.6, wall, K.STONE, K.OFFICE, sd, roof)
+	elif f == 3:
+		# Stepped art deco tower: four setbacks in pale stone, corner fins and a needle on top.
+		var y3: float = 0.0
+		var w3: float = tw
+		var d3: float = td
+		for i: int in range(4):
+			var seg3: float = h * (0.34 if i == 0 else 0.26 if i == 1 else 0.2 if i == 2 else 0.14)
+			K.block(st, 0.0, z0, w3, d3, seg3, wall.lightened(0.04 * float(i)), K.STONE, K.OFFICE, sd, y3)
+			K.block(st, 0.0, z0, w3 + 0.5, d3 + 0.5, 0.5, trim, K.STONE, K.OFFICE, sd, y3 + seg3 - 0.5)
+			for sx: float in [-1.0, 1.0]:
+				K.block(st, sx * w3 * 0.5, z0 + d3 * 0.5, 0.7, 0.7, seg3 + 1.0, trim, K.STONE, K.OFFICE, sd, y3)
+			y3 += seg3
+			w3 *= 0.74
+			d3 *= 0.76
+		O.add_oct_prism(st, Vector3(0.0, y3, z0), 1.4, 4.0, 8, trim, K.STONE, K.OFFICE, sd)
+		O.add_box(st, Vector3(0.0, y3 + 9.0, z0), Vector3(0.22, 10.0, 0.22), Color(0.6, 0.6, 0.62), K.TRIM, K.OFFICE, sd)
+		K.lod(sts, 0.0, z0, tw * 0.9, td * 0.9, h * 0.8, wall, K.STONE, K.OFFICE, sd, roof)
+	elif f == 4:
+		# Glass shaft on a stone podium, with a plant room on the roof.
+		var pod: float = 8.0
+		K.block(st, 0.0, z0, tw, td, pod, wall, K.STONE, K.OFFICE, sd)
+		K.block(st, 0.0, z0, tw * 0.74, td * 0.74, h - pod, Color(0.30, 0.46, 0.58), K.GLASS, K.OFFICE, sd, pod)
+		for i: int in range(1, maxi(2, int(tw * 0.74 / 3.2))):
+			K.block(st, -tw * 0.37 + float(i) * tw * 0.74 / float(maxi(2, int(tw * 0.74 / 3.2))), z0 + td * 0.37 + 0.1, 0.18, 0.2, h - pod, trim, K.STONE, K.OFFICE, sd, pod)
+		K.block(st, 0.0, z0, tw * 0.4, td * 0.4, 3.4, wall.darkened(0.12), K.STONE, K.OFFICE, sd, h)
+		K.lod(sts, 0.0, z0, tw * 0.9, td * 0.9, h, Color(0.34, 0.5, 0.6), K.GLASS, K.OFFICE, sd, roof)
 	else:
 		K.block(st, 0.0, z0, tw, td, h * 0.62, brick, K.BRICK, K.STUCCO, sd)
 		K.block(st, -tw * 0.18, z0 - td * 0.1, tw * 0.6, td * 0.7, h * 0.38, wall, K.STONE, K.STUCCO, sd, h * 0.62)
