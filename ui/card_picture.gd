@@ -46,7 +46,7 @@ static func id_of(item: Dictionary) -> String:
 
 
 func has_picture() -> bool:
-	return _texture != null or picture_id in ["street", "road", "avenue", "highway", "ramp", "trumpet", "cloverleaf", "interchange", "roundabout", "junction_lights", "junction_stop", "lanes", "bus_lane", "trucks", "flip", "jams", "bus", "tram", "metro", "train", "ferry", "skytrain", "lines", "power_line", "water_pipe"]
+	return _texture != null or picture_id in ["street", "road", "avenue", "highway", "ramp", "trumpet", "cloverleaf", "interchange", "roundabout", "junction_lights", "junction_stop", "lanes", "bus_lane", "trucks", "flip", "jams", "toll", "bus", "tram", "metro", "train", "ferry", "skytrain", "lines", "power_line", "water_pipe"]
 
 
 func _draw() -> void:
@@ -125,6 +125,10 @@ func _draw() -> void:
 			draw_circle(Vector2(49, 44), 3.2, Color("22282c"))
 			draw_circle(Vector2(69, 44), 3.2, Color("22282c"))
 			draw_line(Vector2(42, 18), Vector2(76, 52), SIGN_RED, 4)
+		"toll":
+			_road(30, 0)
+			draw_circle(Vector2(59, 34), 15, Color("e8b83a"))
+			draw_string(ThemeDB.fallback_font, Vector2(53, 42), "$", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("22282c"))
 		"flip":
 			_road(30, 0)
 			draw_rect(Rect2(22, 21, 74, 28), Color.WHITE)

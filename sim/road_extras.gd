@@ -10,6 +10,8 @@ var junction: Dictionary = {} # Vector2i tile -> "stop" or "lights", the player'
 var span: Dictionary = {} # Vector2i tile -> direction index (into RoadGraph.DIRS) of a bridge deck passing over the road on this tile
 var no_trucks: Dictionary = {} # Vector2i tile -> true on a road where trucks are banned
 var bus_lane: Dictionary = {} # Vector2i tile -> true on a road with a lane kept for buses
+var toll: Dictionary = {} # Vector2i tile -> "booth" or "auto", see Tolls
+var toll_price: int = 2 # dollars, the same on every tolled road
 var lanes: Dictionary = {} # Vector2i junction -> [lanes of arm 0..3, bits of the arms it had]; see LaneControl
 var lane_fit: Dictionary = {} # Vector2i junction -> how much more it passes with those lanes. Worked out, so undo leaves it alone
 var turned_away: Dictionary = {} # Vector2i junction -> cars a day that made a turn the player has forbidden, counted when it was forbidden
@@ -23,13 +25,14 @@ func erase_tile(t: Vector2i) -> void:
 	junction.erase(t)
 	no_trucks.erase(t)
 	bus_lane.erase(t)
+	toll.erase(t)
 	lanes.erase(t)
 	lane_fit.erase(t)
 	turned_away.erase(t)
 
 
 func is_empty() -> bool:
-	return one_way.is_empty() and levels.is_empty() and roundabout.is_empty() and junction.is_empty() and span.is_empty() and no_trucks.is_empty() and bus_lane.is_empty() and lanes.is_empty() and centers.is_empty()
+	return one_way.is_empty() and levels.is_empty() and roundabout.is_empty() and junction.is_empty() and span.is_empty() and no_trucks.is_empty() and bus_lane.is_empty() and toll.is_empty() and lanes.is_empty() and centers.is_empty()
 
 
 ## Whether a tile lies on the island of a roundabout.
@@ -58,13 +61,13 @@ func drop_broken_roundabouts() -> void:
 
 ## Everything this keeps about one tile, so undo can put it back exactly.
 func tile_state(t: Vector2i) -> Array:
-	return [one_way.get(t), levels.get(t), roundabout.get(t), junction.get(t), span.get(t), no_trucks.get(t), bus_lane.get(t), lanes.get(t)]
+	return [one_way.get(t), levels.get(t), roundabout.get(t), junction.get(t), span.get(t), no_trucks.get(t), bus_lane.get(t), lanes.get(t), toll.get(t)]
 
 
 ## Adds every tile where this and an older copy differ to `into`. Maps that are the same cost almost nothing.
 func add_changes(old: RoadExtras, into: Dictionary) -> void:
-	var now: Array[Dictionary] = [one_way, levels, roundabout, junction, span, no_trucks, bus_lane, lanes]
-	var before: Array[Dictionary] = [old.one_way, old.levels, old.roundabout, old.junction, old.span, old.no_trucks, old.bus_lane, old.lanes]
+	var now: Array[Dictionary] = [one_way, levels, roundabout, junction, span, no_trucks, bus_lane, lanes, toll]
+	var before: Array[Dictionary] = [old.one_way, old.levels, old.roundabout, old.junction, old.span, old.no_trucks, old.bus_lane, old.lanes, old.toll]
 	for i: int in range(now.size()):
 		if now[i] == before[i]:
 			continue
@@ -77,7 +80,7 @@ func add_changes(old: RoadExtras, into: Dictionary) -> void:
 
 
 func set_tile_state(t: Vector2i, state: Array) -> void:
-	var maps: Array[Dictionary] = [one_way, levels, roundabout, junction, span, no_trucks, bus_lane, lanes]
+	var maps: Array[Dictionary] = [one_way, levels, roundabout, junction, span, no_trucks, bus_lane, lanes, toll]
 	for i: int in range(maps.size()):
 		if state[i] == null:
 			maps[i].erase(t)
