@@ -20,6 +20,8 @@ signal rules_changed()
 signal action_failed(reason: String)
 
 const DAY_PARTS: int = 4
+## A pass over fewer tiles than this is not worth handing to other cores.
+const SHARE_TILES: int = 24000
 
 var width: int
 var height: int
@@ -392,21 +394,21 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 		15:
 			if _poll_coarse != null and part == 0:
 				PollutionSystem.diffuse_and_parks(self, _poll_coarse)
-			_run_part(0, h2, part, _spread_pollution)
+			_run_shared(0, h2, part, _spread_pollution)
 			return true
 		14:
-			_run_part(h2, h, part, _spread_pollution)
+			_run_shared(h2, h, part, _spread_pollution)
 			if part == DAY_PARTS - 1:
 				_poll_coarse = null
 			return true
 		13:
-			_run_part(0, h3_1, part, _land_value_rows)
+			_run_shared(0, h3_1, part, _land_value_rows)
 			return true
 		12:
-			_run_part(h3_1, h3_2, part, _land_value_rows)
+			_run_shared(h3_1, h3_2, part, _land_value_rows)
 			return true
 		11:
-			_run_part(h3_2, h, part, _land_value_rows)
+			_run_shared(h3_2, h, part, _land_value_rows)
 			return true
 		10:
 			if part == 0:
@@ -417,27 +419,27 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 				LandValueSystem.diffuse(_lv_coarse)
 			return true
 		9:
-			_run_part(0, h2, part, _spread_land_value)
+			_run_shared(0, h2, part, _spread_land_value)
 			return true
 		8:
-			_run_part(h2, h, part, _spread_land_value)
+			_run_shared(h2, h, part, _spread_land_value)
 			if part == DAY_PARTS - 1:
 				_lv_coarse = null
 			return true
 		7:
-			_run_part(0, h2, part, _crime_rows)
+			_run_shared(0, h2, part, _crime_rows)
 			return true
 		6:
 			goods.step_part(self, part, DAY_PARTS)
-			_run_part(h2, h, part, _crime_rows)
+			_run_shared(h2, h, part, _crime_rows)
 			return true
 		5:
 			if part == 0:
 				parking.step(self)
-			_run_part(0, h2, part, _desirability_rows)
+			_run_shared(0, h2, part, _desirability_rows)
 			return true
 		4:
-			_run_part(h2, h, part, _desirability_rows)
+			_run_shared(h2, h, part, _desirability_rows)
 			return true
 		3:
 			_evaluate_part(0, buildings.size() / 2, part, false)
@@ -516,12 +518,33 @@ func _evaluate_part(first: int, last: int, part: int, with_demand: bool) -> void
 
 ## A third of the rows of a map made four times coarser; the last part of the day is for what comes after.
 func _coarse_part(fine: GridLayer, coarse: GridLayer, part: int) -> void:
-	fine.downsample_rows(coarse, 4, coarse.height * part / 3, coarse.height * (part + 1) / 3)
+	var first: int = coarse.height * part / 3
+	var count: int = coarse.height * (part + 1) / 3 - first
+	_share_out(first, count, count * 4 * width, func(a: int, b: int) -> void: fine.downsample_rows(coarse, 4, a, b))
 
 
 func _run_part(y_start: int, y_end: int, part: int, rows: Callable) -> void:
 	var span: int = y_end - y_start
 	rows.call(y_start + span * part / DAY_PARTS, y_start + span * (part + 1) / DAY_PARTS)
+
+
+## As _run_part, for passes where every tile is worked out on its own: on a big map the rows are shared between the processor's
+## cores. The result is the same whichever core does a row.
+func _run_shared(y_start: int, y_end: int, part: int, rows: Callable) -> void:
+	var span: int = y_end - y_start
+	var first: int = y_start + span * part / DAY_PARTS
+	var count: int = y_start + span * (part + 1) / DAY_PARTS - first
+	_share_out(first, count, count * width, rows)
+
+
+func _share_out(first: int, count: int, tiles: int, rows: Callable) -> void:
+	if tiles < SHARE_TILES:
+		rows.call(first, first + count)
+		return
+	var shares: int = 4
+	var share: Callable = func(i: int) -> void:
+		rows.call(first + count * i / shares, first + count * (i + 1) / shares)
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(share, shares, -1, true))
 
 
 func _add_traffic_pollution(y_start: int, y_end: int) -> void:
