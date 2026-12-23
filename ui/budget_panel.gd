@@ -11,7 +11,7 @@ const CATEGORIES: Array[Dictionary] = [
 ## How wide a page is, without its scroll bar.
 const PAGE_WIDTH: float = 690.0
 const WEALTH: Array[String] = ["Low wealth", "Middle wealth", "High wealth"]
-const TABS: Array[String] = ["Money", "Departments", "Loans", "Rules", "Neighbours", "Specialities", "Sights", "Land", "Homes", "Projects"]
+const TABS: Array[String] = ["Money", "Departments", "Loans", "Rules", "Neighbours", "Specialities", "Sights", "Land", "Homes", "Projects", "Goals"]
 const DEPARTMENT_LABELS: Dictionary = {
 	"roads": "Roads", "power": "Power", "water": "Water", "police": "Police", "fire": "Fire brigade",
 	"health": "Health", "education": "Schools", "park": "Parks", "garbage": "Rubbish collection", "transit": "Public transport",
@@ -24,6 +24,7 @@ signal place_requested(tile: Vector2i)
 
 var _homes_box: VBoxContainer
 var _projects_box: VBoxContainer
+var _goals_box: VBoxContainer
 
 var _land_box: VBoxContainer
 var _sim_world: SimWorld
@@ -112,6 +113,7 @@ func refresh() -> void:
 	_refresh_land()
 	_refresh_homes()
 	_refresh_projects()
+	_refresh_goals()
 	_specialities.refresh(_sim_world)
 	_sights.refresh(_sim_world)
 
@@ -385,6 +387,9 @@ func _build_ui() -> void:
 	_projects_box = VBoxContainer.new()
 	_projects_box.add_theme_constant_override("separation", 6)
 	_pages[9].add_child(_projects_box)
+	_goals_box = VBoxContainer.new()
+	_goals_box.add_theme_constant_override("separation", 6)
+	_pages[10].add_child(_goals_box)
 	_select_tab(0)
 
 
@@ -485,6 +490,23 @@ func _refresh_projects() -> void:
 				btn.disabled = w.funds < MegaProjects.price(w, id)
 				_projects_box.add_child(btn)
 		_projects_box.add_child(_gap(8))
+
+
+## The three goals open now, what each pays and how far it is.
+func _refresh_goals() -> void:
+	for c: Node in _goals_box.get_children():
+		_goals_box.remove_child(c)
+		c.queue_free()
+	var w: SimWorld = _sim_world
+	var goals: CityGoals = w.goals
+	_goals_box.add_child(_wrapped("The game has no end. There is always something next to aim for, if you like. %d reached so far." % goals.reached, UiTheme.MUTED))
+	for kind: String in goals.open_goals(w):
+		_goals_box.add_child(_gap(6))
+		_goals_box.add_child(UiTheme.label(goals.title(kind), 18))
+		var now: String = "Now: %s." % UiTheme.number(roundi(CityGoals.now_of(w, kind)))
+		if CityGoals.is_hold(kind):
+			now += " %d of %d months." % [int(goals.held.get(kind, 0)), CityGoals.HOLD]
+		_goals_box.add_child(_wrapped("%s Prize: %s." % [now, UiTheme.money(goals.prize(w, kind))]))
 
 
 ## Lending to neighbours and shares in the region, under the deals.

@@ -12,6 +12,7 @@ signal zones_changed(rect: Rect2i)
 signal utilities_changed()
 signal services_changed()
 signal traffic_updated()
+signal goal_reached(title: String, prize: int)
 signal rules_changed()
 signal action_failed(reason: String)
 
@@ -47,6 +48,7 @@ var civics: CivicsSystem
 var housing: HousingSystem
 var slums: SlumSystem
 var lending: Lending = Lending.new()
+var goals: CityGoals = CityGoals.new()
 var specialisations: Specialisations = Specialisations.new()
 var cheats: Cheats = Cheats.new()
 var options: CityOptions = CityOptions.new()
@@ -425,6 +427,9 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			elif part == 2:
 				history.record(self)
 				milestones.evaluate(demand_model.pop_total)
+				goals.step_month(self)
+				if goals.last_title != "":
+					goal_reached.emit(goals.last_title, goals.last_prize)
 				wide.step_month(self)
 			else:
 				month_passed.emit(month_count, tick_count)
@@ -522,6 +527,9 @@ func _close_month() -> void:
 	budget.step_month(self)
 	milestones.evaluate(demand_model.pop_total)
 	history.record(self)
+	goals.step_month(self)
+	if goals.last_title != "":
+		goal_reached.emit(goals.last_title, goals.last_prize)
 	wide.step_month(self)
 
 
