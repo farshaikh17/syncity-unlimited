@@ -31,6 +31,7 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 | V3-131 | Realistic light, shadows and colour | Graphics | done | #236 |
 | V3-132 | Realistic land, water and trees | GPT | done | #258. Not yet seen in real pictures: check under V3-160 |
 | V3-133 | Realistic roads and street detail | GPT | done | #257. Not yet seen in real pictures: check under V3-160 |
+| V3-161 | **Top art task.** One showcase block: about 10 buildings, a street, gardens, a small park and trees, finished to the best quality you can reach. See section 0 of `docs/ART-REALISM.md` | GPT | todo | Before any city-wide art. Continue V3-134 (#225) inside it |
 | V3-134 | Realistic textures on walls, roofs and windows | GPT | in-progress | #225. Revised after the first review: needs stronger, closer pictures to be judged. Keep improving it |
 | V3-135 | Homes look like real buildings, in every style | GPT | todo | Can start now. Indian, European and American first |
 | V3-136 | Shops, offices, industry and public buildings look real | GPT | todo | Can start now |
@@ -38,7 +39,7 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 | V3-138 | The other screens to the same design: menus, New City, load, settings, windows | GPT | todo | Can start now: the main screen (#232) is merged |
 | V3-139 | Screens feel alive: loading, transitions, hover and click, sounds in the right places | GPT | todo | Can start now |
 
-**GPT's queue** (the owner, 2026-12-23: do several tasks in one session). First answer the comments on your own pull requests. Then, in this order: buildings (V3-134, V3-135, V3-136, V3-147), nature and streets (V3-132 and V3-133 are done; V3-146), screens (V3-138, V3-139, V3-149, V3-157), mega tower and upgrade models (V3-409, V3-152), the four new looks (V3-155), city events (V3-156), map editor (V3-159), testing (V3-160, V3-102, V3-98, V3-91, V3-93, V3-95, and V3-92 last). Work with no number yet gets a short name. All drawing files are yours. **in-review** elsewhere on this page means built and merged, not hand-tested: do not build it again, but do test it.
+**GPT's queue** (the owner, 2026-12-23: do several tasks in one session). First answer the comments on your own pull requests. Then the showcase block, V3-161, which comes first. **The other art waits until that block is clearly better:** V3-135, V3-136, V3-146, V3-147, V3-155, V3-156, V3-409, V3-152. Screens (V3-138, V3-139, V3-149, V3-157) and testing (V3-160, V3-102, V3-98) may be done in between. After the block: that art, the map editor (V3-159), then V3-91, V3-93, V3-95, and V3-92 last. Work with no number yet gets a short name. All drawing files are yours. **in-review** elsewhere on this page means built and merged, not hand-tested: do not build it again, but do test it.
 
 Not wanted by the owner: transport challenges.
 
@@ -60,11 +61,11 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-152 | Models for the upgrade annexes (one tile each): runway, terminal, cargo_cranes, cruise_berth, packing_line, clean_room, production_hall, stand, stadium_roof, hall_wing, research_wing, gallery_wing, playground, fountain, housing_block, filter_beds | GPT | todo | Can start now (#249 is merged). Stand-ins are in `game/buildinggen/extension_models.gd` |
 | V3-410 | People on the streets look good. They need not look very human | GPT | done | #254. Not yet seen in real pictures: check under V3-160 |
 | V3-153 | The guide in `ui/guide_panel.gd` gives old milestone numbers (#256): police, schools and apartments open at 60; avenues, gas power and towers at 200 | Helper | todo | Check `data/milestones.json` |
-| V3-154 | City events: festivals, concerts, big matches | City | in-progress | #262 |
+| V3-154 | City events: festivals, concerts, big matches | City | done | #262. GitHub check only. Looks are V3-156 |
 | V3-155 | Building shapes for the East Asian, Middle Eastern, Latin American and African looks, with industry, street furniture and yards | GPT | todo | After the ids are merged. `game/buildinggen/theme_looks.gd` |
 | V3-156 | City events can be seen: crowds, stages and lights, match days | GPT | todo | After #262 |
 | V3-157 | Screens for city events, following a resident and photo mode look like the rest of the game | GPT | todo | After #260, #261, #262 |
-| V3-158 | Photo mode, kept simple | Controls | in-progress | #261 |
+| V3-158 | Photo mode, kept simple | Controls | done | #261. GitHub check only |
 | V3-159 | Map editor for making your own land: logic and screens. Lowest priority | GPT | todo | Rules in `sim/`, player actions through `CommandBus`, old saves still open |
 | V3-160 | Test what was built on 2026-12-23: planning mode, advisor, happiness page, timeline, checkpoints, missions, mega towers, pedestrians, events, following, photo mode, and real pictures of the new art | GPT | todo | Write faults as `To plan:` issues or fix your own |
 
@@ -176,7 +177,7 @@ The core game, its looks and the launch come first where they compete.
 ### After the first full version
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
-| V3-105 | Other continents | City | in-progress | #262 and its follow-up: ids `east_asian`, `middle_eastern`, `latin_american`, `african`, colours and pickers. Shapes are V3-155 |
+| V3-105 | Other continents | City | done | #262, #263: ids, colours, rules and pickers. Shapes are V3-155 |
 
 ### Built
 | Task | What | Owner | Status | Notes |
@@ -216,7 +217,7 @@ The core game, its looks and the launch come first where they compete.
 | V3-57 | Landmarks | Graphics | in-review | #93, #100, #106 |
 | V3-58 | Supply-chain balance | City | in-review | #95 |
 | V3-60 | Cheat menu | City | in-review | #64, #132, #133 |
-| V3-61 | Follow a person | Roads | in-progress | #260. Follow a resident through their day |
+| V3-61 | Follow a person | Roads | done | #260. GitHub check only, not play-tested |
 | V3-62 | Weather and disasters check | City | in-review | #89, #91, #129, #132 |
 | V3-64 | Smaller steps in big cities, softer staff cost | Graphics | in-review | #112 |
 | V3-63 | Long play | Controls | in-review | #111. Four cities, 50 years, three runs |
