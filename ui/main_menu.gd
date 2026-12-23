@@ -511,7 +511,7 @@ func _build_settings_page() -> void:
 	_slider("Effects", settings.effects_volume, func(v: float) -> void: settings.effects_volume = v)
 	_gap(8)
 	_body.add_child(UiTheme.label("Camera", 16))
-	_check("City view: four fixed directions and six zoom steps (C switches to the free camera)", settings.city_view, func(on: bool) -> void: settings.city_view = on)
+	_check("Four fixed views and six zoom steps, instead of the free camera (C switches)", settings.city_view, func(on: bool) -> void: settings.city_view = on)
 	_check("Move the camera when the mouse touches the screen edge", settings.edge_pan, func(on: bool) -> void: settings.edge_pan = on)
 	_gap(8)
 	_body.add_child(UiTheme.button("Open the folder with saved cities and logs", CrashLog.open_folder))

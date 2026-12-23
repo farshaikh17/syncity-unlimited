@@ -5,6 +5,8 @@ extends RefCounted
 enum QualityPreset { LOW = 0, MEDIUM = 1, HIGH = 2, ULTRA = 3 }
 
 const DEFAULT_PATH: String = "user://settings.json"
+## Goes up when the normal camera changes.
+const CAMERA_VERSION: int = 2
 ## Files without this version were written before presets changed anything, so their preset is ignored.
 const GRAPHICS_VERSION: int = 2
 
@@ -13,8 +15,8 @@ var auto_performance: bool = true
 var day_night_enabled: bool = true
 var time_of_day_mode: String = "cycle"
 var edge_pan: bool = false
-## The fixed city view with four directions and six zoom steps; off gives the free 3D camera.
-var city_view: bool = true
+## The fixed city view with four directions and six zoom steps; off, the normal choice, gives the free 3D camera.
+var city_view: bool = false
 var fullscreen: bool = false
 var show_guide: bool = true
 ## Blue and orange instead of green and red for good and bad.
@@ -101,6 +103,7 @@ func save_to_file(path: String = DEFAULT_PATH) -> bool:
 		"day_night_enabled": day_night_enabled,
 		"time_of_day_mode": time_of_day_mode,
 		"edge_pan": edge_pan,
+		"camera_version": CAMERA_VERSION,
 		"city_view": city_view,
 		"fullscreen": fullscreen,
 		"show_guide": show_guide,
@@ -132,7 +135,8 @@ func load_from_file(path: String = DEFAULT_PATH) -> bool:
 	day_night_enabled = bool(d.get("day_night_enabled", true))
 	time_of_day_mode = str(d.get("time_of_day_mode", "cycle"))
 	edge_pan = bool(d.get("edge_pan", false))
-	city_view = bool(d.get("city_view", true))
+	# A choice saved while the fixed views were the normal camera was mostly never made by the player, so it is dropped once.
+	city_view = bool(d.get("city_view", false)) and int(d.get("camera_version", 1)) >= CAMERA_VERSION
 	fullscreen = bool(d.get("fullscreen", false))
 	show_guide = bool(d.get("show_guide", true))
 	colour_blind = bool(d.get("colour_blind", false))
@@ -178,7 +182,7 @@ static func key_bindings() -> Array[Dictionary]:
 		{"keys": "Right mouse drag", "action": "Move the map (free: turn)"},
 		{"keys": "Q / E", "action": "Turn the city"},
 		{"keys": "Page Up / Page Down", "action": "Zoom one step"},
-		{"keys": "C", "action": "City view or free 3D camera"},
+		{"keys": "C", "action": "Free camera or four fixed views"},
 		{"keys": "Mouse wheel", "action": "Zoom toward the mouse"},
 		{"keys": "1 to 9", "action": "Open a building menu"},
 		{"keys": "Right click / Esc", "action": "Put the tool away"},
