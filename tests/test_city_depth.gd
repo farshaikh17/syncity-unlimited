@@ -86,6 +86,8 @@ static func _test_neighbours(assert_fn: Callable) -> void:
 	assert_fn.call(world.lot_has_power(Vector2i(10, 20)), "Bought power arrives along the road, without any plant")
 	world.tick(30)
 	assert_fn.call(world.budget.last_deal_net < 0, "Bought power is paid for ($%d)" % world.budget.last_deal_net)
+	var bg: BudgetSystem = world.budget
+	assert_fn.call(bg.last_net == bg.last_tax_income + bg.last_deal_net + bg.last_resource_net + bg.last_transit_income + bg.last_special_income - bg.last_road_upkeep - bg.last_utility_upkeep - bg.last_service_upkeep - bg.last_policy_cost - bg.last_loan_cost - bg.last_staff_cost, "The rows on the money page add up to the result")
 
 
 static func _test_people(assert_fn: Callable) -> void:

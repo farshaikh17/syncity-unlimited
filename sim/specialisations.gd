@@ -156,7 +156,7 @@ func _visitors(world: SimWorld, per_point: float) -> float:
 static func access(world: SimWorld) -> float:
 	var ways: float = 0.15 + 0.35 * minf(2.0, float(world.neighbours.roads_out))
 	if world.transit.has_lines():
-		ways += 0.15
+		ways += 0.15 + 0.2 * minf(2.0, float(world.transit.sides_reached(world)))
 	if world.services.count_built("airport") > 0 or world.wide.regional_airport:
 		ways += 0.5
 	if world.services.count_built("seaport") > 0:

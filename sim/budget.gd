@@ -32,6 +32,8 @@ var last_policy_cost: int = 0
 var last_loan_cost: int = 0
 var last_staff_cost: int = 0
 var last_deal_net: int = 0
+## Mines, wells and factories: what they sold, less their running costs and the fuel bought for power plants.
+var last_resource_net: int = 0
 var last_transit_income: int = 0
 var last_special_income: int = 0 # visitors, food, machines, trade and students, minus promotion
 var last_department_cost: Dictionary = {} # department -> int
@@ -160,10 +162,11 @@ func step_month(world: SimWorld, taxes_done: bool = false) -> Dictionary:
 		loans[i]["months_left"] = int(loans[i]["months_left"]) - 1
 		if int(loans[i]["months_left"]) <= 0:
 			loans.remove_at(i)
-	last_deal_net = world.neighbours.settle_month(world) + world.wide.resources.settle_month(world)
+	last_deal_net = world.neighbours.settle_month(world)
+	last_resource_net = world.wide.resources.settle_month(world)
 	last_transit_income = world.transit.step_month(world)
 	last_special_income = world.specialisations.step_month(world)
-	last_net = last_tax_income + last_deal_net + last_transit_income + last_special_income - (last_road_upkeep + last_utility_upkeep + last_service_upkeep + last_policy_cost + last_loan_cost + last_staff_cost)
+	last_net = last_tax_income + last_deal_net + last_resource_net + last_transit_income + last_special_income - (last_road_upkeep + last_utility_upkeep + last_service_upkeep + last_policy_cost + last_loan_cost + last_staff_cost)
 	world.funds += last_net
 
 	_step_trouble(world, limit, max_months)
