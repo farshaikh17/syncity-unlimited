@@ -526,6 +526,9 @@ func _tiles_to_lane_points(tiles: Array[Vector2i], key: int) -> PackedVector3Arr
 
 
 func _lane_offset(tile: Vector2i, ts: float, outer: bool) -> float:
+	if sim_world.road_graph.has_bus_lane(tile):
+		# Cars keep out of the bus lane. On a one-way road that leaves them the other half.
+		return ts * (-0.165 if sim_world.road_graph.get_road_type(tile) == "road" else 0.145)
 	if sim_world.road_graph.has_road(tile) and sim_world.road_graph.get_road_type(tile) == "avenue":
 		return ts * (0.30 if outer else 0.145)
 	return ts * 0.165
@@ -582,7 +585,7 @@ func _make_route(points: PackedVector3Array, key: int) -> Dictionary:
 		places.resize(maxi(0, n - 1))
 		for i: int in range(n - 1):
 			var on: Vector2i = sim_world.terrain.world_to_tile((pts[i] + pts[i + 1]) * 0.5)
-			var outer: bool = posmod(key / 7, 2) == 0 and sim_world.road_graph.get_road_type(on) == "avenue"
+			var outer: bool = posmod(key / 7, 2) == 0 and sim_world.road_graph.get_road_type(on) == "avenue" and not sim_world.road_graph.has_bus_lane(on)
 			places[i] = LanePlaces.place(on, pts[i + 1] - pts[i], outer, sim_world.width)
 	return {"pts": pts, "dirs": dirs, "cum": cum, "speed": speed, "places": places, "key": key}
 

@@ -305,6 +305,13 @@ func _move_vehicles() -> void:
 		var pos: Vector3 = a.lerp(b, clampf((s - cum[idx]) / seg_len, 0.0, 1.0))
 		var dir: Vector3 = (b - a).normalized() * (1.0 if forward else -1.0)
 		var node: Node3D = entry["node"] as Node3D
+		if str(entry["mode"]) == "bus":
+			# Buses keep to the kerb lane, which is where a bus lane is.
+			var on: Vector2i = sim_world.terrain.world_to_tile(pos)
+			var kind: String = sim_world.road_graph.get_road_type(on)
+			var side: float = sim_world.terrain.tile_size * (0.30 if kind == "avenue" or sim_world.road_graph.has_bus_lane(on) and kind == "highway" else 0.165)
+			entry["side"] = lerpf(float(entry.get("side", side)), side, 0.1)
+			pos += Vector3(dir.z, 0.0, -dir.x) * float(entry["side"])
 		node.position = pos + Vector3(0.0, 0.1, 0.0)
 		if dir.length_squared() > 0.0001:
 			node.rotation.y = atan2(dir.x, dir.z)

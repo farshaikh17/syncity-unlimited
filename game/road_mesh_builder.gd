@@ -262,6 +262,7 @@ func _emit_deck_over(st: SurfaceTool, t: Vector2i, ts: float) -> bool:
 
 ## One-way arrows and tunnel portals, on any kind of tile.
 func _finish_tile(st: SurfaceTool, t: Vector2i, cx: float, cz: float, ts: float, mask: int, is_bridge: bool, level: int) -> void:
+	_emit_bus_lane(st, t, cx, cz, ts, mask, is_bridge)
 	var flow: int = sim_world.road_graph.get_one_way(t)
 	if flow >= 0:
 		_emit_arrow(st, t, cx, cz, RoadGraph.DIRS[flow], is_bridge)
@@ -269,6 +270,42 @@ func _finish_tile(st: SurfaceTool, t: Vector2i, cx: float, cz: float, ts: float,
 		for i: int in range(RoadGraph.DIRS.size()):
 			if (mask & (1 << i)) != 0 and sim_world.road_graph.get_level(t + RoadGraph.DIRS[i]) == RoadGraph.LEVEL_TUNNEL:
 				_emit_portal(st, t, cx, cz, ts, RoadGraph.DIRS[i], is_bridge)
+
+
+const BUS_LANE: Color = Color(0.46, 0.17, 0.13, 0.0)
+
+
+## How far the bus lane of this tile lies from the middle of the road, as a share of the tile, or 0 when it has none.
+func _bus_lane_at(t: Vector2i) -> float:
+	if not sim_world.road_graph.has_bus_lane(t):
+		return 0.0
+	return 0.17 if sim_world.road_graph.get_road_type(t) == "road" else 0.305
+
+
+## The red strip of a bus lane: both sides of the road, or the left side of a one-way road.
+func _emit_bus_lane(st: SurfaceTool, t: Vector2i, cx: float, cz: float, ts: float, mask: int, is_bridge: bool) -> void:
+	var off: float = _bus_lane_at(t) * ts
+	if off <= 0.0 or not _curvy_piece(t).is_empty():
+		return
+	var flow: int = sim_world.road_graph.get_one_way(t)
+	var half: float = ts * 0.085
+	var pivot: Vector2 = _bend_pivot(mask, cx - ts * 0.5, cz - ts * 0.5, ts)
+	for side: float in [-1.0, 1.0]:
+		if pivot.x > -1.0e8:
+			if flow >= 0:
+				var d: Vector2 = Vector2(RoadGraph.DIRS[flow])
+				if signf(Vector2(d.y, -d.x).dot(Vector2(cx, cz) - pivot)) != side:
+					continue
+			_emit_arc(st, t, pivot, cx, cz, ts * 0.5 + side * off - half, ts * 0.5 + side * off + half, 0.215, is_bridge, BUS_LANE)
+		elif mask == 5 or mask == 10:
+			if flow >= 0:
+				var left: Vector2i = Vector2i(RoadGraph.DIRS[flow].y, -RoadGraph.DIRS[flow].x)
+				if float(left.x + left.y) != side:
+					continue
+			if mask == 10:
+				_add_sloped_rect(st, t, cx, cz + side * off, ts * 0.5, half, 0.215, is_bridge, BUS_LANE)
+			else:
+				_add_sloped_rect(st, t, cx + side * off, cz, half, ts * 0.5, 0.215, is_bridge, BUS_LANE)
 
 
 ## For an ordinary tile on a bending stretch of road: which stretch and where in it, so it can be drawn as part of one smooth curve.
@@ -343,6 +380,9 @@ func _emit_curvy_tile(st: SurfaceTool, t: Vector2i, ts: float, piece: Dictionary
 	var walk: Color = Color(0.58, 0.56, 0.53, 0.35)
 	var mark: Color = Color(0.86, 0.84, 0.78, 0.70)
 	var median: Color = Color(0.29, 0.37, 0.16, 0.96)
+	var lane: float = _bus_lane_at(t) * ts
+	# The curve runs in the order of the stretch's tiles; a one-way road may flow against it.
+	var one_way: int = int(sim_world.road_graph.edges[sim_world.road_graph.get_edge_for_tile(t)]["flow"])
 	var steps: int = 8
 	var prev: Vector2 = _spline_point(pts, float(idx) - 0.5)
 	for s: int in range(1, steps + 1):
@@ -354,6 +394,10 @@ func _emit_curvy_tile(st: SurfaceTool, t: Vector2i, ts: float, piece: Dictionary
 		var side: Vector2 = Vector2(-along.y, along.x)
 		_ribbon_seg(st, t, prev, cur, side, half_walk, 0.14, walk)
 		_ribbon_seg(st, t, prev, cur, side, half_road, 0.20, asphalt)
+		if lane > 0.0:
+			for s2: float in [-1.0, 1.0]:
+				if one_way == 0 or signf(float(one_way)) == -s2:
+					_ribbon_seg(st, t, prev, cur, side, ts * 0.085, 0.215, BUS_LANE, side * lane * s2)
 		if r_type == "avenue":
 			_ribbon_seg(st, t, prev, cur, side, 0.42, 0.28, median)
 		elif r_type == "road" and s % 4 != 0:

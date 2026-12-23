@@ -104,7 +104,7 @@ func _unhandled_input(event: InputEvent) -> void:
 						if tool_state.mode == ToolState.Mode.FLIP:
 							done = sim_world.command_bus.flip_one_way(tool_state.hovered_tile)
 						else:
-							done = sim_world.command_bus.set_junction(tool_state.hovered_tile, tool_state.junction_control)
+							done = sim_world.command_bus.set_junction(tool_state.hovered_tile, _junction_choice())
 						built.emit(done)
 				elif tool_state.mode == ToolState.Mode.ROUNDABOUT or tool_state.mode == ToolState.Mode.RAMP:
 					if tool_state.hovered_tile.x >= 0:
@@ -225,6 +225,10 @@ func _commit_drag() -> void:
 	var bounds: Rect2i = Rect2i(0, 0, sim_world.width, sim_world.height)
 	var start: Vector2i = tool_state.drag_start
 	var via: Vector2i = tool_state.bend_via if tool_state.bend_stage >= 2 else Vector2i(-1, -1)
+	if tool_state.mode == ToolState.Mode.BUS_LANE:
+		tool_state.cancel_drag()
+		built.emit(sim_world.command_bus.toggle_bus_lane(start, tool_state.hovered_tile))
+		return
 	var tiles: Array[Vector2i] = tool_state.end_drag(bounds)
 	if tiles.is_empty():
 		return
@@ -325,6 +329,8 @@ func _refresh_highlight() -> void:
 func _preview_tiles(bounds: Rect2i) -> Array[Vector2i]:
 	if tool_state.mode == ToolState.Mode.TRANSIT:
 		return _transit_preview_tiles()
+	if tool_state.mode == ToolState.Mode.BUS_LANE and bounds.has_point(tool_state.hovered_tile):
+		return _bus_lane_tiles()
 	if tool_state.mode == ToolState.Mode.INTERCHANGE and bounds.has_point(tool_state.hovered_tile):
 		var plan: Dictionary = RoadBuilder.plan_for(tool_state.interchange_kind, tool_state.hovered_tile, tool_state.interchange_rotation)
 		var shown: Array[Vector2i] = []
@@ -339,6 +345,34 @@ func _preview_tiles(bounds: Rect2i) -> Array[Vector2i]:
 	var sz: Array = _building_def().get("size", [1, 1]) as Array
 	var end: Vector2i = tool_state.hovered_tile + Vector2i(int(sz[0]) - 1, int(sz[1]) - 1)
 	return TilePicking.rect_to_tiles(tool_state.hovered_tile, end, bounds)
+
+
+func _bus_lane_start() -> Vector2i:
+	return tool_state.drag_start if tool_state.is_dragging else tool_state.hovered_tile
+
+
+func _bus_lane_tiles() -> Array[Vector2i]:
+	var shown: Array[Vector2i] = []
+	for eid: int in BusLanes.plan(sim_world.road_graph, _bus_lane_start(), tool_state.hovered_tile)["edges"] as Array[int]:
+		var tiles: Array[Vector2i] = sim_world.road_graph.edges[eid]["tiles"] as Array[Vector2i]
+		shown.append_array(tiles.slice(1, tiles.size() - 1))
+	if shown.is_empty():
+		shown.append(tool_state.hovered_tile)
+	return shown
+
+
+func _describe_bus_lane() -> String:
+	var plan: Dictionary = BusLanes.plan(sim_world.road_graph, _bus_lane_start(), tool_state.hovered_tile)
+	_preview_ok = str(plan["problem"]).is_empty()
+	if not _preview_ok:
+		return str(plan["problem"])
+	if not bool(plan["add"]):
+		return "Gives the bus lane back to cars"
+	var fullest: float = 0.0
+	for eid: int in plan["edges"] as Array[int]:
+		var def: Dictionary = sim_world.road_graph.get_road_def(str(sim_world.road_graph.edges[eid]["road_type"]))
+		fullest = maxf(fullest, float(sim_world.traffic.edge_volumes.get(eid, 0.0)) / (float(def["capacity"]) * float(def["bus_lane_keeps"])))
+	return "Bus lane here  ·  the cars' lanes will be %d%% full" % roundi(fullest * 100.0)
 
 
 func _building_def() -> Dictionary:
@@ -360,6 +394,8 @@ func _describe_preview(tiles: Array[Vector2i]) -> String:
 			return _describe_roundabout(tiles)
 		ToolState.Mode.RAMP:
 			return _describe_ramp()
+		ToolState.Mode.BUS_LANE:
+			return _describe_bus_lane()
 		ToolState.Mode.TRUCKS:
 			var th: Vector2i = tool_state.hovered_tile
 			_preview_ok = sim_world.road_graph.get_edge_for_tile(th) >= 0
@@ -418,6 +454,12 @@ func _describe_ramp() -> String:
 	return "%s  ·  a ramp lets traffic on and off" % UiTheme.money(RoadGraph.RAMP_COST)
 
 
+## The control a click gives the junction. A second click with the same tool gives it back to automatic.
+func _junction_choice() -> String:
+	var has_it: bool = str(sim_world.road_graph.extras.junction.get(tool_state.hovered_tile, "auto")) == tool_state.junction_control
+	return "auto" if has_it else tool_state.junction_control
+
+
 func _describe_junction() -> String:
 	var t: Vector2i = tool_state.hovered_tile
 	var rg: RoadGraph = sim_world.road_graph
@@ -425,10 +467,12 @@ func _describe_junction() -> String:
 		_preview_ok = false
 		return "Click a junction, where three or more roads meet"
 	var info: Dictionary = rg.junction_info(t, sim_world.traffic.node_volumes)
-	var cost: int = int(RoadBuilder.JUNCTION_COST.get(tool_state.junction_control, 0))
+	var cost: int = int(RoadBuilder.JUNCTION_COST.get(_junction_choice(), 0))
 	var now: String = str((RoadGraph.CONTROLS[rg.junction_control(t)] as Dictionary)["name"])
 	_preview_ok = sim_world.funds >= cost and not rg.extras.roundabout.has(t)
 	var load_text: String = "  ·  %d%% full" % roundi(float(info.get("ratio", 0.0)) * 100.0) if not info.is_empty() else ""
+	if _junction_choice() == "auto":
+		return "%s%s  ·  click to make it automatic again" % [now, load_text]
 	return "%s  ·  now: %s%s" % [UiTheme.money(cost), now, load_text]
 
 
@@ -604,7 +648,7 @@ func _road_near(tiles: Array[Vector2i]) -> bool:
 
 func _mode_color() -> Color:
 	match tool_state.mode:
-		ToolState.Mode.ROAD, ToolState.Mode.ROUNDABOUT, ToolState.Mode.RAMP, ToolState.Mode.JUNCTION, ToolState.Mode.FLIP, ToolState.Mode.INTERCHANGE, ToolState.Mode.TRUCKS:
+		ToolState.Mode.ROAD, ToolState.Mode.ROUNDABOUT, ToolState.Mode.RAMP, ToolState.Mode.JUNCTION, ToolState.Mode.FLIP, ToolState.Mode.INTERCHANGE, ToolState.Mode.TRUCKS, ToolState.Mode.BUS_LANE:
 			return Color(0.25, 0.85, 0.95, 0.5)
 		ToolState.Mode.TRANSIT:
 			return Color(0.95, 0.75, 0.30, 0.55)

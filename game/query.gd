@@ -204,6 +204,8 @@ static func road(w: SimWorld, tile: Vector2i) -> Dictionary:
 		rows.append(_row("Cars per day", "%d of %d it can carry" % [roundi(vol), roundi(cap)]))
 		rows.append(_row("How full it is", "%d%%" % load_pct, UiTheme.GOOD if load_pct < 70 else (UiTheme.WARN if load_pct <= 100 else UiTheme.BAD)))
 		rows.append(_row("Time to cross", "%.1f min" % w.road_graph.get_edge_minutes(eid, vol)))
+		if bool(edge["bus_lane"]):
+			rows.append(_row("Bus lane", "%.1f min to cross by bus" % w.road_graph.bus_minutes(edge["tiles"] as Array, 0, (edge["tiles"] as Array).size() - 1, w.traffic.edge_volumes), UiTheme.GOOD))
 		var users: int = 0
 		var from_res: int = 0
 		for p: Dictionary in w.traffic.trip_paths:
