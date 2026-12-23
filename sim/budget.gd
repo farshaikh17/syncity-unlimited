@@ -220,7 +220,7 @@ func collect_taxes(world: SimWorld) -> void:
 		var plot: Vector2i = b["size"]
 		sums[cat - 1] += (float(occupants) * float(tier_rates[tier - 1]) + float(plot.x * plot.y) * float(land_rates[tier - 1])) * rate * 0.01
 	var work: float = world.housing.work_factor(world.slums.people())
-	last_tax_income = roundi(sums[0] + (sums[1] + sums[2]) * work)
+	last_tax_income = roundi(sums[0] + (sums[1] + sums[2]) * work * Goods.earnings(world))
 	for i: int in range(3):
 		last_tax_by_cat[i] = roundi(sums[i])
 

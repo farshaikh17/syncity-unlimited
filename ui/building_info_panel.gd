@@ -15,10 +15,12 @@ var _dislikes_box: VBoxContainer
 var _problem_label: Label
 var _extensions: ExtensionList
 var _selected_tile: Vector2i = Vector2i(-1, -1)
+var _controller: ToolController
 
 
 func setup(p_world: SimWorld, p_controller: ToolController) -> void:
 	_sim_world = p_world
+	_controller = p_controller
 	_build_ui()
 	_hide()
 	if not p_controller.tile_clicked.is_connected(inspect_tile):
@@ -111,6 +113,8 @@ func _inspect_public_building(tile: Vector2i) -> bool:
 	_problem_label.add_theme_color_override("font_color", UiTheme.WARN)
 	_problem_label.visible = not _problem_label.text.is_empty()
 	_extensions.show_for(_sim_world, tile)
+	if _controller != null:
+		_controller.show_reach_of(tile)
 	return true
 
 
@@ -137,12 +141,13 @@ func _public_text(def: Dictionary, building: Dictionary) -> String:
 	if int(building.get("capacity", 0)) > 0:
 		lines.append("Can look after %s people" % UiTheme.number(int(building["capacity"])))
 	if int(building.get("radius_tiles", 0)) > 0:
-		lines.append("Reaches %d tiles along the roads" % int(building["radius_tiles"]))
+		lines.append("Covers a circle reaching %d tiles" % int(building["radius_tiles"]))
 	return "\n".join(lines)
 
 
 func _show(tile: Vector2i, title: String) -> void:
 	_selected_tile = tile
+	_clear_reach()
 	_panel.visible = true
 	_shrink_later()
 	_body_label.visible = false
@@ -159,9 +164,15 @@ func _shrink_later() -> void:
 
 
 func _hide() -> void:
+	_clear_reach()
 	_panel.visible = false
 	route_changed.emit([])
 	_selected_tile = Vector2i(-1, -1)
+
+
+func _clear_reach() -> void:
+	if _controller != null:
+		_controller.reach_ring.clear()
 
 
 func _zone_label(cat: int) -> String:

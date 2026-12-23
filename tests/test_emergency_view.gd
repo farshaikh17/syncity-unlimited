@@ -30,6 +30,18 @@ static func run(check: Callable) -> void:
 		if view.units.keys().any(func(k: Variant) -> bool: return str(k).begins_with("police:")):
 			break
 	check.call(view.units.keys().any(func(k: Variant) -> bool: return str(k).begins_with("police:")), "Emergency: a police car goes on a call")
+	w.road_wear.accidents[Vector2i(50, 40)] = 7
+	for i: int in range(6):
+		view._process(1.1)
+	var police: String = "crash:police:(50, 40)"
+	var ambulance: String = "crash:health:(50, 40)"
+	check.call(view.units.has(police) and not view.units.has(ambulance), "Emergency: police drive to an accident; no hospital, no ambulance")
+	for i: int in range(40):
+		view._process(1.1)
+	check.call(view.units.has(police) and not bool((view.units[police] as Dictionary)["home"]), "Emergency: they stay until the road is clear")
+	w.road_wear.accidents.clear()
+	view._process(1.1)
+	check.call(not view.units.has(police) or bool((view.units[police] as Dictionary)["home"]), "Emergency: then they drive home")
 	view.free()
 	(w.fires.burning[9001] as Dictionary)["days"] = 5
 	var fires: FireView = FireView.new()

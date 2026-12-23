@@ -162,6 +162,11 @@ func _rebuild() -> void:
 		_stops_mi.mesh = null
 
 
+## The line as drawn, in the world, heights and all.
+func route_points(line_id: int) -> PackedVector3Array:
+	return (_routes[line_id] as Dictionary)["pts"] as PackedVector3Array if _routes.has(line_id) else PackedVector3Array()
+
+
 func _tile_y(t: Vector2i) -> float:
 	var raised: float = sim_world.road_graph.raised_y(t, sim_world.terrain)
 	if not is_nan(raised):

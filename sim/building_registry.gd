@@ -65,6 +65,8 @@ func _pick_fitting(zone_cat: int, density: int, tier: int, max_size: Vector2i, r
 	for def: Dictionary in ordered_defs:
 		if int(def["zone_cat"]) != zone_cat or int(def.get("density", 1)) != density or int(def.get("tier", 1)) != tier:
 			continue
+		if bool(def.get("hotel_only", false)):
+			continue # opened by Hotels, where visitors need beds
 		if int(def.get("stage", 1)) > max_stage or (not kind.is_empty() and DemandModel.kind_of(def, zone_cat) != kind):
 			continue
 		var sz_arr: Array = def.get("size", [1, 1]) as Array

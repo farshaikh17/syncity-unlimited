@@ -1,31 +1,40 @@
 class_name TestServices
 extends RefCounted
-## Unit tests for road-network service coverage decay, road-only reachability, and capacity scaling (§10).
+## Service coverage: a circle that fades with distance, a road beside the building, funding and capacity.
 
 
 static func run(assert_fn: Callable) -> void:
-	_test_road_coverage_falloff_and_disconnect(assert_fn)
+	_test_coverage_circle(assert_fn)
 	_test_service_capacity_scaling(assert_fn)
 
 
-static func _test_road_coverage_falloff_and_disconnect(assert_fn: Callable) -> void:
+static func _test_coverage_circle(assert_fn: Callable) -> void:
 	var world: SimWorld = SimWorld.new(42, 48, 48)
 	world.milestones.unlock_all()
 	world.terrain.heights.fill(2.0)
 	world.command_bus.place_road(Vector2i(2, 5), Vector2i(35, 5), "street")
-	# Disconnected road just 3 tiles away vertically (no road link).
+	# A second road with no link to the first: the circle covers it all the same.
 	world.command_bus.place_road(Vector2i(4, 8), Vector2i(10, 8), "street")
 	world.command_bus.place_service(Vector2i(2, 3), "police_station") # radius 24
 
 	var cov_near: float = world.coverage_police_layer.get_value(4, 5)
 	var cov_mid: float = world.coverage_police_layer.get_value(14, 5)
 	var cov_out: float = world.coverage_police_layer.get_value(32, 5)
-	var cov_disconnected: float = world.coverage_police_layer.get_value(5, 8)
+	var cov_unlinked: float = world.coverage_police_layer.get_value(5, 8)
 
-	assert_fn.call(cov_near > cov_mid and cov_mid > 0.0, "Police coverage decreases linearly along road (%.1f > %.1f)" % [cov_near, cov_mid])
-	assert_fn.call(is_equal_approx(cov_out, 0.0), "Police coverage stops beyond radius")
-	assert_fn.call(is_equal_approx(cov_disconnected, 0.0), "Disconnected road receives zero coverage despite short straight-line distance")
+	assert_fn.call(cov_near > cov_mid and cov_mid > 0.0, "Police coverage fades with distance (%.1f > %.1f)" % [cov_near, cov_mid])
+	assert_fn.call(is_equal_approx(cov_out, 0.0), "Police coverage stops at the edge of the circle")
+	assert_fn.call(cov_unlinked > 0.0, "The circle covers ground that no road joins to the station")
 	assert_fn.call(world.get_service_upkeep() == 80, "Police station contributes 80 monthly service upkeep")
+	world.command_bus.set_funding("police", 0.5)
+	world.services.recompute(world)
+	assert_fn.call(world.coverage_police_layer.get_value(23, 5) == 0.0, "Less money makes the circle smaller")
+	world.command_bus.set_funding("police", 1.2)
+	world.services.recompute(world)
+	assert_fn.call(world.coverage_police_layer.get_value(28, 5) > 0.0, "More money makes the circle bigger")
+	world.command_bus.set_funding("police", 1.0)
+	world.command_bus.place_service(Vector2i(20, 30), "police_station")
+	assert_fn.call(world.coverage_police_layer.get_value(21, 33) == 0.0, "A station with no road beside it reaches nobody")
 
 
 static func _test_service_capacity_scaling(assert_fn: Callable) -> void:
@@ -43,3 +52,10 @@ static func _test_service_capacity_scaling(assert_fn: Callable) -> void:
 
 	var cov_at_start: float = world.coverage_education_layer.get_value(4, 5)
 	assert_fn.call(cov_at_start > 0.0 and cov_at_start < 200.0, "Over-capacity scales down service coverage (%.1f)" % cov_at_start)
+
+	var ring: ReachRing = ReachRing.new()
+	ring.show_for(world, Vector2i(2, 3), Vector2i(2, 2), "police", 24)
+	assert_fn.call(ring.visible and ring.shown_tiles == 24 and ring.mesh != null, "The circle drawn is as wide as the one covered")
+	ring.show_for(world, Vector2i(2, 3), Vector2i(2, 2), "park", 6)
+	assert_fn.call(not ring.visible, "A park has no circle")
+	ring.free()
