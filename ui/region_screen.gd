@@ -51,7 +51,7 @@ func _build() -> void:
 	root.add_child(dim)
 	_canvas = Control.new()
 	_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_canvas.offset_bottom = -132
+	_canvas.offset_bottom = -156
 	_canvas.draw.connect(_draw_map)
 	_canvas.gui_input.connect(_on_gui_input)
 	_canvas.resized.connect(_canvas.queue_redraw)
@@ -60,18 +60,22 @@ func _build() -> void:
 	title.position = Vector2(24, 14)
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(title)
-	var bar: HBoxContainer = HBoxContainer.new()
-	bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bar.offset_top = -124
-	bar.offset_left = 24
-	bar.offset_right = -24
-	bar.offset_bottom = -20
-	bar.add_theme_constant_override("separation", 12)
-	root.add_child(bar)
-	_info = UiTheme.label("", 15)
-	_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# The words have the whole width and the buttons their own row, so a plot with a lot to say stays on the screen.
+	var foot: VBoxContainer = VBoxContainer.new()
+	foot.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	foot.offset_top = -152
+	foot.offset_left = 24
+	foot.offset_right = -24
+	foot.offset_bottom = -12
+	foot.alignment = BoxContainer.ALIGNMENT_END
+	root.add_child(foot)
+	_info = UiTheme.label("", 14)
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	bar.add_child(_info)
+	foot.add_child(_info)
+	var bar: HBoxContainer = HBoxContainer.new()
+	bar.alignment = BoxContainer.ALIGNMENT_END
+	bar.add_theme_constant_override("separation", 12)
+	foot.add_child(bar)
 	_towns = CheckBox.new()
 	_towns.text = "Computer towns"
 	_towns.tooltip_text = "Off: only your own cities are your neighbours. The towns come back when you switch it on again."
@@ -220,8 +224,11 @@ func _draw_map() -> void:
 		_draw_richness(p, r)
 		var name_col: Color = Color.WHITE if status != "free" else Color(1, 1, 1, 0.75)
 		var font: Font = UiTheme.FONT_BOLD
-		_canvas.draw_string_outline(font, r.position + Vector2(6, 16), str(p["name"]), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 8, 12, 4, Color(0, 0, 0, 0.8))
-		_canvas.draw_string(font, r.position + Vector2(6, 16), str(p["name"]), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 8, 12, name_col)
+		var letters: int = 12
+		while letters > 9 and font.get_string_size(str(p["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > r.size.x - 8.0:
+			letters -= 1
+		_canvas.draw_string_outline(font, r.position + Vector2(6, 16), str(p["name"]), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 8, letters, 4, Color(0, 0, 0, 0.8))
+		_canvas.draw_string(font, r.position + Vector2(6, 16), str(p["name"]), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 8, letters, name_col)
 		if status != "free":
 			_canvas.draw_string_outline(font, r.position + Vector2(6, 32), UiTheme.number(int(p["pop"])), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 12, 3, Color(0, 0, 0, 0.8))
 			_canvas.draw_string(font, r.position + Vector2(6, 32), UiTheme.number(int(p["pop"])), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 12, UiTheme.MUTED.lightened(0.2))

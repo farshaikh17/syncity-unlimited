@@ -357,7 +357,12 @@ func _build_ui() -> void:
 	box.add_child(scroll)
 	var pages: VBoxContainer = VBoxContainer.new()
 	pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(pages)
+	# Room beside the scroll bar, or the amounts at the right touch it.
+	var room: MarginContainer = MarginContainer.new()
+	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	room.add_theme_constant_override("margin_right", 14)
+	scroll.add_child(room)
+	room.add_child(pages)
 	for i: int in range(TABS.size()):
 		var page: VBoxContainer = VBoxContainer.new()
 		page.add_theme_constant_override("separation", 6)
@@ -749,12 +754,14 @@ class ForecastChart extends Control:
 		var span: float = maxf(1.0, float(hi - lo))
 		var pad: float = 8.0
 		var font: Font = UiTheme.FONT
+		# The amounts stand left of the line, so that a flat line does not run through them.
+		var left: float = pad * 2.0 + maxf(font.get_string_size(UiTheme.money(hi), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x, font.get_string_size(UiTheme.money(lo), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x)
 		if lo < 0:
 			var zero_y: float = size.y - pad - float(0 - lo) / span * (size.y - pad * 2.0)
-			draw_line(Vector2(0, zero_y), Vector2(size.x, zero_y), Color(1, 0.4, 0.35, 0.5), 1.0)
+			draw_line(Vector2(left, zero_y), Vector2(size.x, zero_y), Color(1, 0.4, 0.35, 0.5), 1.0)
 		var pts: PackedVector2Array = PackedVector2Array()
 		for i: int in range(values.size()):
-			var x: float = pad + float(i) / float(values.size() - 1) * (size.x - pad * 2.0)
+			var x: float = left + float(i) / float(values.size() - 1) * (size.x - pad - left)
 			var y: float = size.y - pad - float(values[i] - lo) / span * (size.y - pad * 2.0)
 			pts.append(Vector2(x, y))
 		var up: bool = values[values.size() - 1] >= values[0]
