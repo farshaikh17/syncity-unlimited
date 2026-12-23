@@ -12,6 +12,7 @@ const REPEAT_MONTHS: int = 8
 var _world: SimWorld
 var _box: VBoxContainer
 var _window: Control
+var _celebration: PanelContainer
 var _month_due: int = -1 # a new month whose warnings still have to be looked for
 var _last_month: Dictionary = {} # warning id -> month it was last shown
 
@@ -21,6 +22,7 @@ func setup(p_world: SimWorld) -> void:
 	_last_month.clear()
 	_month_due = -1
 	_build_ui()
+	_dismiss_celebration()
 	for child: Node in _box.get_children():
 		child.queue_free()
 	_world.month_passed.connect(func(month: int, _t: int) -> void: _month_due = month)
@@ -39,8 +41,11 @@ func show_notice(title: String, text: String, color: Color = UiTheme.ACCENT.ligh
 			shown.queue_free()
 	while _box.get_child_count() >= MAX_SHOWN:
 		var oldest: Node = _box.get_child(0)
-		_box.remove_child(oldest)
-		oldest.queue_free()
+		if oldest == _celebration:
+			_dismiss_celebration()
+		else:
+			_box.remove_child(oldest)
+			oldest.queue_free()
 	var panel: PanelContainer = PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.set_meta("title", title)
@@ -97,24 +102,100 @@ func _on_fire_ended(_building_id: int, saved: bool) -> void:
 		show_notice("Fire put out", "The building was saved.", UiTheme.GOOD)
 
 
-func _on_milestone(_id: String, title: String) -> void:
-	var opened: PackedStringArray = PackedStringArray()
-	for m: Dictionary in _world.milestones.milestones:
-		if str(m["name"]) == title:
-			opened = names_for(m.get("unlocks", []) as Array)
-	show_notice(title + "!", "Now open: " + ", ".join(opened) if not opened.is_empty() else "Your city has grown up. Keep going!", UiTheme.GOOD)
+func _on_milestone(id: String, title: String) -> void:
+	var keys: Array = []
+	for milestone: Dictionary in _world.milestones.milestones:
+		if str(milestone["id"]) == id:
+			keys = milestone.get("unlocks", []) as Array
+			break
+	_dismiss_celebration()
+	_celebration = PanelContainer.new()
+	_celebration.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var glass: StyleBoxFlat = UiTheme.window_box(12)
+	glass.border_width_top = 2
+	glass.border_color = Color(UiTheme.GOOD, 0.65)
+	_celebration.add_theme_stylebox_override("panel", glass)
+	var column: VBoxContainer = VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.custom_minimum_size.x = 280
+	column.add_theme_constant_override("separation", 8)
+	_celebration.add_child(column)
+	var header: HBoxContainer = HBoxContainer.new()
+	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(header)
+	var title_label: Label = UiTheme.label(title, 19)
+	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title_label)
+	var close_button: Button = UiTheme.close_button(_dismiss_celebration)
+	UiTheme.enable_keyboard(close_button)
+	header.add_child(close_button)
+
+	var items: Array[Dictionary] = _unlock_items(keys)
+	if not items.is_empty():
+		column.add_child(UiTheme.label("Available to build", 13, UiTheme.MUTED))
+		var previews: HBoxContainer = HBoxContainer.new()
+		previews.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		previews.add_theme_constant_override("separation", 6)
+		column.add_child(previews)
+		for i: int in range(mini(items.size(), 3)):
+			var item: Dictionary = items[i]
+			var tile: VBoxContainer = VBoxContainer.new()
+			tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			tile.custom_minimum_size.x = 90
+			previews.add_child(tile)
+			var picture: CardPicture = CardPicture.create(CardPicture.id_of(item))
+			picture.custom_minimum_size.y = 48
+			tile.add_child(picture)
+			var name: Label = UiTheme.label(str(item["label"]), 13)
+			name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			tile.add_child(name)
+		if items.size() > 3:
+			column.add_child(UiTheme.label("+ %d more in the build menu" % (items.size() - 3), 13, UiTheme.MUTED))
+	while _box.get_child_count() >= MAX_SHOWN:
+		var oldest: Node = _box.get_child(0)
+		_box.remove_child(oldest)
+		oldest.queue_free()
+	_box.add_child(_celebration)
+	_celebration.modulate.a = 0.0
+	var tween: Tween = _celebration.create_tween()
+	tween.tween_property(_celebration, "modulate:a", 1.0, 0.20)
+	tween.tween_interval(SHOW_SECONDS)
+	tween.tween_property(_celebration, "modulate:a", 0.0, 0.30)
+	tween.tween_callback(_dismiss_celebration)
+
+
+func _dismiss_celebration() -> void:
+	if is_instance_valid(_celebration):
+		if _celebration.get_parent() == _box:
+			_box.remove_child(_celebration)
+		_celebration.queue_free()
+	_celebration = null
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if is_instance_valid(_celebration) and event.is_action_pressed("ui_cancel"):
+		_dismiss_celebration()
+		get_viewport().set_input_as_handled()
 
 
 ## Build-menu names for unlock keys such as "zone_medium" or "police_station".
 static func names_for(keys: Array) -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
-	for cat_v: Variant in BottomToolbar.ITEMS.keys():
-		for item: Dictionary in (BottomToolbar.ITEMS[cat_v] as Array):
-			var key: String = str(item.get("road", item.get("service", "")))
+	for item: Dictionary in _unlock_items(keys):
+		out.append(str(item["label"]))
+	return out
+
+
+static func _unlock_items(keys: Array) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for category: Variant in BottomToolbar.ITEMS.keys():
+		for item: Dictionary in (BottomToolbar.ITEMS[category] as Array):
+			var key: String = str(item.get("road", item.get("service", item.get("transit", ""))))
 			if item.has("zone"):
 				key = ["", "zone_low", "zone_medium", "zone_high"][Zones.density_of(int(item["zone"]))]
 			if keys.has(key):
-				out.append(str(item["label"]))
+				out.append(item)
 	return out
 
 
