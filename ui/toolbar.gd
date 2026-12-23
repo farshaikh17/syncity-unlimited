@@ -486,14 +486,44 @@ func _fill_tray(items: Array) -> void:
 	for btn_v: Variant in _cards.keys():
 		(btn_v as Button).queue_free()
 	_cards.clear()
+	for child: Node in _tray_row.get_children():
+		if child.has_meta("coming"):
+			_tray_row.remove_child(child)
+			child.queue_free()
+	var waiting: Dictionary = {}
 	_tray.visible = not items.is_empty() and not _folded
 	for item: Dictionary in items:
+		var opens: int = _hidden_until(item)
+		if opens > 0:
+			waiting[str(item["label"])] = opens
+			continue
 		var btn: Button = _make_card(item)
 		_tray_row.add_child(btn)
 		_cards[btn] = item
+	if not waiting.is_empty():
+		var note: Label = UiTheme.label(Beginner.coming(waiting), 12, UiTheme.MUTED)
+		note.set_meta("coming", true)
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note.custom_minimum_size = Vector2(150, 0)
+		note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_tray_row.add_child(note)
 	_fit_cards()
-	if not items.is_empty():
+	if not _cards.is_empty():
 		_explain(_cards.keys()[0] as Button)
+
+
+## In beginner mode, the people needed before this entry shows; 0 when it shows now.
+func _hidden_until(item: Dictionary) -> int:
+	var world: SimWorld = _tool_controller.sim_world if _tool_controller != null else null
+	if world == null or not world.options.beginner:
+		return 0
+	var later: int = Beginner.opens_at(world, str(item["label"]))
+	if later > 0:
+		return later
+	var reason: String = _lock_reason(item)
+	if not reason.begins_with("Opens at "):
+		return 0 # open, or locked for another reason, which the card explains
+	return int(reason.trim_prefix("Opens at ").trim_suffix(" people").replace(",", ""))
 
 
 ## A card: the picture, then the name and the price.
