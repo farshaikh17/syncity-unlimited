@@ -355,7 +355,12 @@ func _build_new_page() -> void:
 			new_city_plot = -1
 			picture.texture = make_map_picture(_seed, _map_size, new_city_land)
 	type_btn.item_selected.connect(func(_i: int) -> void: refresh_land.call())
-	mode_btn.item_selected.connect(func(_i: int) -> void: refresh_land.call())
+	mode_btn.item_selected.connect(func(i: int) -> void:
+		refresh_land.call()
+		# Mumbai starts in the Indian style, with its auto-rickshaws. The player can still pick another look.
+		if i == 3 and new_city_theme == CityThemes.CLASSIC:
+			new_city_theme = "indian"
+			_show_page.call_deferred("new"))
 	plot_btn.item_selected.connect(func(_i: int) -> void: refresh_land.call())
 	refresh_land.call()
 	_body = columns[1]
