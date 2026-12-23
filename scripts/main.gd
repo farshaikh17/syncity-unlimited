@@ -423,7 +423,12 @@ func _show_save_failure(action: Callable) -> void:
 	var name_edit: LineEdit = LineEdit.new()
 	name_edit.placeholder_text = "Another city name"
 	name_edit.text = SaveFiles.unique_name(sim_world.city_name + " copy")
-	dialog.add_child(name_edit)
+	# The name box sits under the message. Added by itself it would lie on top of the words.
+	var holder: VBoxContainer = VBoxContainer.new()
+	holder.alignment = BoxContainer.ALIGNMENT_END
+	holder.add_child(name_edit)
+	dialog.add_child(holder)
+	dialog.min_size = Vector2i(720, 190)
 	dialog.add_button("Save under another name", false, "save_as")
 	dialog.add_button("Leave without saving", false, "discard")
 	dialog.confirmed.connect(func() -> void:
