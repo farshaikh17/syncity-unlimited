@@ -162,7 +162,10 @@ func _on_milestone(id: String, title: String) -> void:
 	tween.tween_property(_celebration, "modulate:a", 1.0, 0.20)
 	tween.tween_interval(SHOW_SECONDS)
 	tween.tween_property(_celebration, "modulate:a", 0.0, 0.30)
-	tween.tween_callback(_dismiss_celebration)
+	var shown: PanelContainer = _celebration
+	tween.tween_callback(func() -> void:
+		if _celebration == shown:
+			_dismiss_celebration())
 
 
 func _dismiss_celebration() -> void:
