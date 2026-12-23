@@ -122,7 +122,8 @@ func step_chunk(world: SimWorld, parts: int = 1, part: int = 0) -> bool:
 	_world = world # a loaded city comes back without it
 	do_owed()
 	if _slice_idx >= _units():
-		return _next_ending(world)
+		# Work done beside that of other systems comes in smaller shares, so adding up takes every other one.
+		return _next_ending(world) if parts <= SimWorld.DAY_PARTS or part % 2 == 0 else false
 	var end_i: int = mini(_slice_idx + ceili(float(_slice_per_tick) / float(parts)), _units())
 	# Each delivery or errand is a whole route search, so only a few are done in one go.
 	var max_routes: int = MAX_ROUTES_PER_DAY / parts + (1 if part < MAX_ROUTES_PER_DAY % parts else 0)

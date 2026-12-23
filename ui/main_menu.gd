@@ -17,6 +17,8 @@ signal city_option_changed(key: String, value: Variant)
 signal load_city_requested(path: String)
 signal save_requested()
 signal quit_requested()
+## Save, close and open again, so that the chosen mods load.
+signal restart_requested()
 signal settings_changed(settings: GameSettings)
 signal speed_test_requested()
 signal opened()
@@ -30,6 +32,8 @@ const TIME_IDS: Array[String] = ["cycle", "morning", "noon", "sunset", "night"]
 ## Set by main when the last run never closed.
 var crashed_last_time: bool = false
 var settings: GameSettings
+## Set by main when the game runs with sound.
+var music: MusicPlayer
 var _root: Control
 var _shade: ColorRect
 var _body: VBoxContainer
@@ -149,8 +153,12 @@ func _show_page(page: String) -> void:
 			_build_settings_page()
 		"controls":
 			_build_controls_page()
+		"music":
+			_build_music_page()
 		"help":
 			_build_help_page()
+		"mods":
+			_build_mods_page()
 		_:
 			_build_home_page()
 	if not _message.is_empty():
@@ -177,6 +185,7 @@ func _build_home_page() -> void:
 		_open("new"), _is_start and not _has_city)
 	_big_button("Load City", func() -> void: _open("load"))
 	_big_button("Settings", func() -> void: _open("settings"))
+	_big_button("Mods", func() -> void: _open("mods"))
 	_big_button("Help", func() -> void: _open("help"))
 	_big_button("Controls", func() -> void: _open("controls"))
 	_big_button("Quit" if _is_start else "Save and Quit", func() -> void: quit_requested.emit())
@@ -375,6 +384,7 @@ func _build_settings_page() -> void:
 	_check("Move the camera when the mouse touches the screen edge", settings.edge_pan, func(on: bool) -> void: settings.edge_pan = on)
 	_check("Sounds", settings.sound, func(on: bool) -> void: settings.sound = on)
 	_check("Music", settings.music_on, func(on: bool) -> void: settings.music_on = on)
+	_body.add_child(UiTheme.button("Choose the music", func() -> void: _open("music")))
 	_slider("Overall", settings.master_volume, func(v: float) -> void: settings.master_volume = v)
 	_slider("Music", settings.music_volume, func(v: float) -> void: settings.music_volume = v)
 	_slider("Street sounds", settings.ambience_volume, func(v: float) -> void: settings.ambience_volume = v)
@@ -401,6 +411,30 @@ func _build_settings_page() -> void:
 	_body = page_body
 	_gap(6)
 	_big_button("Back", func() -> void: _open("home"))
+
+
+func _build_mods_page() -> void:
+	_body.add_child(UiTheme.label("Mods", 28))
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(0, clampf(get_viewport().get_visible_rect().size.y - 190.0, 240.0, 760.0))
+	_body.add_child(scroll)
+	var page: ModsPage = ModsPage.new()
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.restart_requested.connect(func() -> void: restart_requested.emit())
+	scroll.add_child(page)
+	_gap(6)
+	_big_button("Back", func() -> void: _open("home"))
+
+
+func _build_music_page() -> void:
+	_body.add_child(UiTheme.label("Music", 28))
+	var page: MusicPage = MusicPage.new()
+	_body.add_child(page)
+	page.setup(settings, music)
+	page.changed.connect(func() -> void: settings_changed.emit(settings))
+	_gap(6)
+	_big_button("Back", func() -> void: _open("settings"))
 
 
 func _build_help_page() -> void:
@@ -475,8 +509,10 @@ func _big_button(text: String, action: Callable, primary: bool = false) -> void:
 	b.custom_minimum_size = Vector2(0, 42)
 	b.add_theme_font_size_override("font_size", 17)
 	if primary:
-		b.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.ACCENT.darkened(0.25), 7, 8))
-		b.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.ACCENT.darkened(0.08), 7, 8))
+		b.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PICKED, 5, 9))
+		b.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.PICKED.lightened(0.15), 5, 9))
+		b.add_theme_color_override("font_color", UiTheme.ON_PICKED)
+		b.add_theme_color_override("font_hover_color", UiTheme.ON_PICKED)
 	_body.add_child(b)
 
 

@@ -30,6 +30,7 @@ func _init(path: String = DEFAULT_PATH) -> void:
 		return
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	if typeof(parsed) == TYPE_DICTIONARY:
+		ModLoader.changed("transit", parsed)
 		defs = (parsed as Dictionary).get("modes", {}) as Dictionary
 		cfg = (parsed as Dictionary).get("settings", {}) as Dictionary
 
@@ -438,8 +439,60 @@ func trips_per_commuter_day() -> float:
 	return float(cfg.get("trips_per_commute_day", 2)) * (1.0 + float(cfg.get("other_trip_ratio", 0.6)))
 
 
+## Lines that run on to the city next door, because one of their stops lies at the edge of the map: line id -> {"side", "stop"}.
+func lines_next_door(world: SimWorld) -> Dictionary:
+	var out: Dictionary = {}
+	var reach: int = int(cfg.get("next_door_tiles", 3))
+	for id_v: Variant in lines:
+		var line: Dictionary = lines[id_v] as Dictionary
+		if bool(line.get("broken", false)):
+			continue
+		var stops: Array = line["stops"] as Array
+		for i: int in range(stops.size()):
+			var at: Vector2i = stops[i] as Vector2i
+			var side: String = "north" if at.y < reach else ("south" if at.y >= world.height - reach else ("west" if at.x < reach else ("east" if at.x >= world.width - reach else "")))
+			if side != "" and not world.wide.empty_sides.has(side):
+				out[int(id_v)] = {"side": side, "stop": i}
+				break
+	return out
+
+
+## How many different cities next door can be reached by public transport.
+func sides_reached(world: SimWorld) -> int:
+	var sides: Dictionary = {}
+	for link_v: Variant in lines_next_door(world).values():
+		sides[(link_v as Dictionary)["side"]] = true
+	return sides.size()
+
+
+## Visitors, and people who live here and have business next door, take the lines that go there. Each side draws an equal share of them.
+func _ride_next_door(world: SimWorld) -> void:
+	var links: Dictionary = lines_next_door(world)
+	if links.is_empty():
+		return
+	var visits: float = float(world.specialisations.amounts.get("tourism", 0.0)) / 30.0 * 2.0
+	var travellers: float = (float(world.demand_model.pop_total) * float(cfg.get("next_door_trips_per_person", 0.03)) + visits) / 4.0
+	var on_side: Dictionary = {}
+	for link_v: Variant in links.values():
+		var side: String = str((link_v as Dictionary)["side"])
+		on_side[side] = int(on_side.get(side, 0)) + 1
+	for id_v: Variant in links:
+		var line: Dictionary = lines[id_v] as Dictionary
+		var link: Dictionary = links[id_v] as Dictionary
+		var others: int = (line["stops"] as Array).size() - 1
+		# A line that comes every ten minutes or more often is as good as it gets. Waiting longer or standing puts people off.
+		var liked: float = clampf(10.0 / maxf(1.0, float(line["headway"])), 0.1, 1.0) / maxf(1.0, float(line["load"]))
+		var dear: float = clampf(1.0 - float(line["fare"]) / float(cfg.get("max_fare", 2.0)), 0.0, 1.0)
+		var riding: float = travellers * float(cfg.get("next_door_share", 0.6)) * liked * dear / float(on_side[link["side"]])
+		_acc_journeys += riding
+		for i: int in range(others + 1):
+			if i != int(link["stop"]):
+				record(int(id_v), int(link["stop"]), i, riding / float(others))
+
+
 ## Takes the riders gathered in the last traffic step.
 func finish_traffic_step(world: SimWorld) -> void:
+	_ride_next_door(world)
 	total_daily_riders = _acc_journeys # someone who changes lines counts once here, and on each line
 	_acc_journeys = 0.0
 	for line_v: Variant in lines.values():

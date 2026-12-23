@@ -6,6 +6,7 @@ var _world: SimWorld
 var _panel: PanelContainer
 var _list: VBoxContainer
 var _summary: Label
+var _scroll: ScrollContainer
 var _built_revision: int = -1
 var _refresh_wait: float = 0.0
 
@@ -46,7 +47,7 @@ func _build_ui() -> void:
 	_panel.theme = UiTheme.get_theme()
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_panel.offset_top = 146.0
+	_panel.offset_top = UiTheme.WINDOW_TOP
 	_panel.offset_right = -12.0
 	_panel.custom_minimum_size = Vector2(430, 0)
 	add_child(_panel)
@@ -58,10 +59,11 @@ func _build_ui() -> void:
 	var title: Label = UiTheme.label("Transit lines", 18)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	head.add_child(UiTheme.button("Close", func() -> void: _panel.visible = false))
+	head.add_child(UiTheme.close_button(func() -> void: _panel.visible = false))
 	_summary = UiTheme.label("", 13, UiTheme.MUTED)
 	box.add_child(_summary)
 	var scroll: ScrollContainer = ScrollContainer.new()
+	_scroll = scroll
 	scroll.custom_minimum_size = Vector2(410, 360)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(scroll)
@@ -98,8 +100,17 @@ func _rebuild() -> void:
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hint.custom_minimum_size = Vector2(390, 0)
 		_list.add_child(hint)
+	if _world.transit.lines_next_door(_world).is_empty() and _world.wide.empty_sides.size() < NeighbourSystem.SIDES.size():
+		var next_door: Label = UiTheme.label("Put a stop within %d tiles of the map edge and the line runs on to the city next door. It brings visitors and riders." % int(_world.transit.cfg.get("next_door_tiles", 3)), 13, UiTheme.MUTED)
+		next_door.name = "NextDoor"
+		next_door.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		next_door.custom_minimum_size = Vector2(390, 0)
+		_list.add_child(next_door)
 	var ids: Array = _world.transit.lines.keys()
 	ids.sort()
+	# With no lines yet there are only a few sentences to show.
+	_scroll.custom_minimum_size.y = 150.0 if ids.is_empty() else 360.0
+	_panel.size = Vector2.ZERO
 	for id_v: Variant in ids:
 		_list.add_child(_line_card(_world.transit.lines[id_v] as Dictionary))
 	_update_numbers()
@@ -171,6 +182,7 @@ func _update_numbers() -> void:
 		_world.transit.lines.size(), UiTheme.number(roundi(_world.transit.total_daily_riders)),
 		UiTheme.money(_world.budget.last_transit_income), UiTheme.money(_world.transit.upkeep()),
 		("profit " if net >= 0 else "loss ") + UiTheme.money(absi(net))]
+	var links: Dictionary = _world.transit.lines_next_door(_world)
 	for id_v: Variant in _world.transit.lines.keys():
 		var line: Dictionary = _world.transit.lines[id_v] as Dictionary
 		var card: Node = _list.get_node_or_null("Line%d" % int(id_v))
@@ -183,6 +195,8 @@ func _update_numbers() -> void:
 			status = "  ·  BROKEN: a road on the route was cut"
 		elif float(line["load"]) > 1.0:
 			status = "  ·  crowded"
+		if links.has(id_v):
+			status += "\nRuns on to %s" % str(_world.neighbours.city_names.get((links[id_v] as Dictionary)["side"], "the city next door"))
 		(card.find_child("Stats", true, false) as Label).text = "%d stops  ·  %s riders a day  ·  a vehicle every %.0f min\nFull in rush hour: %d%%  ·  last month %s fares, %s costs  →  %s%s" % [
 			(line["stops"] as Array).size(), UiTheme.number(roundi(float(line["daily_riders"]))), float(line.get("headway", 0.0)), load_pct,
 			UiTheme.money(int(line["income"])), UiTheme.money(int(line["cost"])), ("profit " if profit >= 0 else "loss ") + UiTheme.money(absi(profit)), status]

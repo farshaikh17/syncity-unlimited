@@ -13,6 +13,9 @@
     "max_vehicles": 40,
     "max_fare": 2.0,
     "change_minutes": 2.0,
+    "next_door_tiles": 3,
+    "next_door_trips_per_person": 0.03,
+    "next_door_share": 0.6,
     "pupil_car_minutes": 6.0
   },
   "modes": {

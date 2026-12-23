@@ -1,6 +1,6 @@
 class_name AdvisorPanel
 extends CanvasLayer
-## Seven advisors down the left side. Their faces show how things are going. Click one for specific advice,
+## The advisors down the left side. A badge shows up when something needs attention; the round button brings out all seven. Click one for specific advice,
 ## with a button to look at the place and another to open the right build tool.
 
 signal look_requested(tile: Vector2i)
@@ -20,6 +20,7 @@ var _list: VBoxContainer
 var _open_id: int = -1
 var _due: bool = false # a new month: ask the advisors again as soon as a frame has room
 var _column: VBoxContainer
+var _all: Button
 var _scroll: ScrollContainer
 
 
@@ -43,8 +44,21 @@ func refresh() -> void:
 	for i: int in range(_faces.size()):
 		_faces[i].mood = Advisors.mood_of(advice, i)
 		_faces[i].queue_redraw()
+	_show_faces()
 	if _open_id >= 0:
 		_show_advisor(_open_id)
+
+
+## At most this many faces stay on the city, the most urgent ones first.
+const FACES_SHOWN: int = 3
+
+
+func _show_faces() -> void:
+	var worried: Array[AdvisorFace] = _faces.filter(func(f: AdvisorFace) -> bool: return f.mood >= 2)
+	worried.sort_custom(func(a: AdvisorFace, b: AdvisorFace) -> bool: return a.mood > b.mood or (a.mood == b.mood and a.advisor < b.advisor))
+	worried = worried.slice(0, FACES_SHOWN)
+	for i: int in range(_faces.size()):
+		_faces[i].visible = _all.button_pressed or worried.has(_faces[i]) or i == _open_id
 
 
 func toggle(id: int) -> void:
@@ -80,11 +94,13 @@ static func toolbar_card(tool: String) -> Array[String]:
 func _close() -> void:
 	_open_id = -1
 	_panel.visible = false
+	_show_faces()
 
 
 func _show_advisor(id: int) -> void:
 	_open_id = id
 	_panel.visible = true
+	_show_faces()
 	var items: Array[Dictionary] = advice_for(id)
 	var mood: int = Advisors.mood_of(advice, id)
 	_title.text = "%s, %s" % [Advisors.NAMES[id], Advisors.TITLES[id]]
@@ -144,22 +160,27 @@ func _build_ui() -> void:
 	add_child(root)
 	_column = VBoxContainer.new()
 	_column.add_theme_constant_override("separation", 6)
-	_column.position = Vector2(10, 98)
+	_column.position = Vector2(9, UiTheme.WINDOW_TOP)
 	root.add_child(_column)
 	for i: int in range(Advisors.NAMES.size()):
 		var face: AdvisorFace = AdvisorFace.new()
 		face.advisor = i
 		face.tooltip_text = "%s, %s" % [Advisors.NAMES[i], Advisors.TITLES[i]]
-		face.custom_minimum_size = Vector2(46, 46)
+		face.custom_minimum_size = Vector2(38, 38)
 		face.gui_input.connect(func(ev: InputEvent) -> void:
 			var mb: InputEventMouseButton = ev as InputEventMouseButton
 			if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 				toggle(i))
 		_column.add_child(face)
 		_faces.append(face)
+	_all = UiTheme.icon_button("people", "Advisers", func() -> void: _show_faces(), "Show all seven advisers")
+	_all.toggle_mode = true
+	_all.custom_minimum_size = Vector2(38, 28)
+	UiTheme.dock_button(_all)
+	_column.add_child(_all)
 	_panel = PanelContainer.new()
 	_panel.visible = false
-	_panel.position = Vector2(66, 98)
+	_panel.position = Vector2(56, UiTheme.WINDOW_TOP)
 	root.add_child(_panel)
 	var vb: VBoxContainer = VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 6)
@@ -169,7 +190,7 @@ func _build_ui() -> void:
 	_title = UiTheme.label("", 16)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_title)
-	header.add_child(UiTheme.button("Close", _close))
+	header.add_child(UiTheme.close_button(_close))
 	var scroll: ScrollContainer = ScrollContainer.new()
 	_scroll = scroll
 	scroll.custom_minimum_size = Vector2(330, 120)
@@ -190,58 +211,31 @@ func close() -> void:
 		_close()
 
 
-## A round, hand-drawn face. Each advisor has their own hair, skin and extras. The mouth and ring show the mood.
+## A round badge with the sign of what the adviser looks after. The dot tells how things are.
 class AdvisorFace extends Control:
-	const SKIN: Array[Color] = [Color(0.55, 0.36, 0.26), Color(0.80, 0.60, 0.46), Color(0.70, 0.50, 0.36), Color(0.93, 0.78, 0.66), Color(0.86, 0.68, 0.50), Color(0.62, 0.43, 0.30), Color(0.90, 0.72, 0.58)]
-	const HAIR: Array[Color] = [Color(0.10, 0.08, 0.07), Color(0.20, 0.20, 0.22), Color(0.07, 0.07, 0.08), Color(0.78, 0.62, 0.30), Color(0.12, 0.10, 0.09), Color(0.30, 0.18, 0.10), Color(0.45, 0.20, 0.10)]
-	const SUIT: Array[Color] = [Color(0.20, 0.45, 0.62), Color(0.14, 0.20, 0.45), Color(0.90, 0.92, 0.94), Color(0.78, 0.42, 0.22), Color(0.95, 0.80, 0.25), Color(0.25, 0.55, 0.35), Color(0.55, 0.30, 0.55)]
+	const SIGNS: Array[String] = ["money", "shield", "services", "transit", "power", "parks", "planning"]
 
 	var advisor: int = 0
 	var mood: int = 0
+	var _over: bool = false
+
+	func _ready() -> void:
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		var icon: ToolIcon = ToolIcon.create(SIGNS[advisor], 20.0)
+		icon.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		add_child(icon)
+		mouse_entered.connect(_set_over.bind(true))
+		mouse_exited.connect(_set_over.bind(false))
+
+	func _set_over(on: bool) -> void:
+		_over = on
+		queue_redraw()
 
 	func _draw() -> void:
 		var c: Vector2 = size * 0.5
 		var r: float = minf(size.x, size.y) * 0.5
-		draw_circle(c, r, Color(0.06, 0.09, 0.12, 0.95))
-		var ring: Color = AdvisorPanel.MOOD_COLORS[mood]
-		draw_arc(c, r - 1.5, 0.0, TAU, 40, ring, 3.0, true)
-		# Shoulders in the advisor's colour.
-		draw_circle(c + Vector2(0, r * 0.95), r * 0.62, SUIT[advisor])
-		var face_c: Vector2 = c + Vector2(0, -r * 0.08)
-		var fr: float = r * 0.50
-		# Hair behind the head.
-		match advisor:
-			0, 2: draw_circle(face_c + Vector2(0, -fr * 0.1), fr * 1.15, HAIR[advisor])
-			3: draw_circle(face_c + Vector2(0, -fr * 0.45), fr * 1.0, HAIR[advisor])
-			6: draw_circle(face_c + Vector2(0, fr * 0.1), fr * 1.2, HAIR[advisor])
-			_: pass
-		draw_circle(face_c, fr, SKIN[advisor])
-		# Hair on top.
-		if advisor in [1, 4, 5]:
-			draw_arc(face_c, fr * 1.02, PI * 1.05, PI * 1.95, 14, HAIR[advisor], fr * 0.5, true)
-		elif advisor == 3:
-			draw_arc(face_c, fr * 1.0, PI * 1.0, PI * 2.0, 14, HAIR[advisor], fr * 0.55, true)
-		# Eyes.
-		var eye_y: float = face_c.y - fr * 0.12
-		var look: float = 1.0 if mood < 3 else 0.6
-		draw_circle(Vector2(face_c.x - fr * 0.36, eye_y), fr * 0.10 * look, Color(0.1, 0.08, 0.08))
-		draw_circle(Vector2(face_c.x + fr * 0.36, eye_y), fr * 0.10 * look, Color(0.1, 0.08, 0.08))
-		if mood >= 2:
-			var tilt: float = fr * (0.14 if mood == 3 else 0.06)
-			draw_line(Vector2(face_c.x - fr * 0.56, eye_y - fr * 0.28 - tilt), Vector2(face_c.x - fr * 0.16, eye_y - fr * 0.28 + tilt), Color(0.12, 0.09, 0.08), 1.6)
-			draw_line(Vector2(face_c.x + fr * 0.56, eye_y - fr * 0.28 - tilt), Vector2(face_c.x + fr * 0.16, eye_y - fr * 0.28 + tilt), Color(0.12, 0.09, 0.08), 1.6)
-		# Glasses for two of them, a moustache for one.
-		if advisor in [0, 2]:
-			draw_arc(Vector2(face_c.x - fr * 0.36, eye_y), fr * 0.26, 0.0, TAU, 14, Color(0.15, 0.15, 0.18), 1.4)
-			draw_arc(Vector2(face_c.x + fr * 0.36, eye_y), fr * 0.26, 0.0, TAU, 14, Color(0.15, 0.15, 0.18), 1.4)
-		if advisor == 5:
-			draw_line(Vector2(face_c.x - fr * 0.3, face_c.y + fr * 0.25), Vector2(face_c.x + fr * 0.3, face_c.y + fr * 0.25), HAIR[advisor], 2.4)
-		# Mouth: smile when well, flat when informing, frown when worried.
-		var my: float = face_c.y + fr * 0.50
-		var mw: float = fr * 0.36
-		var pts: PackedVector2Array = PackedVector2Array()
-		var curve: float = [fr * 0.22, fr * 0.02, -fr * 0.12, -fr * 0.25][mood]
-		for i: int in range(9):
-			var u: float = float(i) / 8.0
-			pts.append(Vector2(face_c.x - mw + u * mw * 2.0, my - curve * (1.0 - pow(2.0 * u - 1.0, 2.0)) + (fr * 0.1 if mood < 2 else 0.0)))
-		draw_polyline(pts, Color(0.25, 0.08, 0.08), 1.8, true)
+		draw_circle(c, r, Color(UiTheme.PANEL.lerp(Color.WHITE, 0.17 if _over else 0.0), UiTheme.BAR_ALPHA), true, -1.0, true)
+		draw_arc(c, r - 0.5, 0.0, TAU, 40, UiTheme.HAIRLINE, 1.0, true)
+		var dot: Vector2 = c + Vector2(0.71, -0.71) * (r - 1.0)
+		draw_circle(dot, 6.5, UiTheme.PANEL, true, -1.0, true)
+		draw_circle(dot, 4.5, AdvisorPanel.MOOD_COLORS[mood], true, -1.0, true)

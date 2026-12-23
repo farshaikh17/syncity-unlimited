@@ -13,6 +13,8 @@ static func run(assert_fn: Callable) -> void:
 	_test_roundabout_on_crossroads(assert_fn)
 	_test_public_buildings(assert_fn)
 	_test_undo(assert_fn)
+	_test_bridge_over_bridge(assert_fn)
+	_test_twin_highway(assert_fn)
 	_test_local_update_matches_rebuild(assert_fn)
 
 
@@ -192,3 +194,50 @@ static func _describe(rg: RoadGraph) -> String:
 	for e: Dictionary in rg.edges:
 		out.append("%s %s %s %s %s %s" % [e["tiles"], e["road_type"], e["level"], e["flow"], e["length_m"], e["junction"]])
 	return "\n".join(out)
+
+
+static func _test_bridge_over_bridge(assert_fn: Callable) -> void:
+	var west: Vector2i = Vector2i(5, 20)
+	var east: Vector2i = Vector2i(50, 20)
+	var north: Vector2i = Vector2i(25, 8)
+	var south: Vector2i = Vector2i(25, 32)
+	for lower: String in ["bridge", "tunnel"]:
+		for upper: String in ["bridge", "tunnel"]:
+			var world: SimWorld = _world()
+			var rg: RoadGraph = world.road_graph
+			var what: String = "A %s across a %s" % [upper, lower]
+			_road(world, west, east, "road", lower)
+			assert_fn.call(_road(world, north, south, "highway", upper), "%s can be built" % what)
+			assert_fn.call(_joined(world, west, east) and _joined(world, north, south) and not _joined(world, west, north), "%s: both stay whole and do not join" % what)
+			assert_fn.call(not _road(world, Vector2i(25, 5), Vector2i(25, 40), "road", "bridge"), "%s: nothing else can use the crossing" % what)
+			assert_fn.call(_joined(world, west, east) and _joined(world, north, south), "%s: refused roads change nothing" % what)
+			if upper == "bridge" and lower == "bridge":
+				var y: float = rg.raised_y(Vector2i(25, 19), world.terrain)
+				assert_fn.call(y - rg.raised_y(Vector2i(25, 20), world.terrain) > 3.0, "The upper bridge stands clear of the lower one")
+				assert_fn.call(rg.raised_y(Vector2i(25, 12), world.terrain) < y, "And comes down again further on")
+				for k: int in range(9, 19):
+					assert_fn.call(absf(rg.raised_at(Vector2i(25, k), 0.5, 1.0, world.terrain) - rg.raised_at(Vector2i(25, k + 1), 0.5, 0.0, world.terrain)) < 0.01, "Without a step (tile %d)" % k)
+			var loaded: SimWorld = SaveLoad.load_from_dict(SaveLoad.save_to_dict(world))
+			assert_fn.call(_joined(loaded, west, east) and _joined(loaded, north, south) and not _joined(loaded, west, north), "%s survives a save" % what)
+			world.command_bus.bulldoze(Rect2i(25, 20, 1, 1))
+			assert_fn.call(not _joined(world, west, east) and _joined(world, north, south), "%s: the bulldozer takes the one that was there first" % what)
+			world.undo_history.clear()
+	var short: SimWorld = _world()
+	_road(short, west, east, "road", "bridge")
+	assert_fn.call(not _road(short, Vector2i(25, 17), Vector2i(25, 23), "road", "bridge"), "A bridge too short to climb over another one is refused")
+
+
+static func _test_twin_highway(assert_fn: Callable) -> void:
+	var world: SimWorld = _world()
+	world.command_bus.place_shaped_road(Vector2i(5, 20), Vector2i(50, 20), "highway", "straight", true)
+	world.command_bus.place_shaped_road(Vector2i(50, 21), Vector2i(5, 21), "highway", "straight", true)
+	assert_fn.call(world.road_graph.edges.size() == 2, "Two one-way highways side by side stay two roads (%d pieces)" % world.road_graph.edges.size())
+	assert_fn.call(bool(world.road_graph.find_shortest_path(Vector2i(5, 20), Vector2i(50, 20))["reachable"]), "Each can be driven")
+	assert_fn.call(not bool(world.road_graph.find_shortest_path(Vector2i(5, 20), Vector2i(5, 21))["reachable"]), "Nobody turns through the middle")
+	assert_fn.call(_road(world, Vector2i(25, 8), Vector2i(25, 32), "road", "bridge") and _joined(world, Vector2i(25, 8), Vector2i(25, 32)), "A bridge crosses both")
+	_road(world, Vector2i(40, 10), Vector2i(40, 30), "road")
+	assert_fn.call(_joined(world, Vector2i(40, 10), Vector2i(40, 30)) and bool(world.road_graph.find_shortest_path(Vector2i(5, 20), Vector2i(5, 21))["reachable"]), "A road across both joins them")
+	var joining: SimWorld = _world()
+	joining.command_bus.place_shaped_road(Vector2i(5, 20), Vector2i(50, 20), "highway", "straight", true)
+	joining.command_bus.place_shaped_road(Vector2i(20, 30), Vector2i(20, 20), "highway", "straight", true)
+	assert_fn.call(bool(joining.road_graph.find_shortest_path(Vector2i(20, 30), Vector2i(50, 20))["reachable"]), "A one-way highway that runs into another one still joins it")

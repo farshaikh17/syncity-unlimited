@@ -64,7 +64,7 @@ func _build_ui() -> void:
 	_panel.theme = UiTheme.get_theme()
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_panel.offset_top = 146.0
+	_panel.offset_top = UiTheme.WINDOW_TOP
 	_panel.offset_right = -12.0
 	_panel.custom_minimum_size = Vector2(380, 0)
 	add_child(_panel)
@@ -76,7 +76,7 @@ func _build_ui() -> void:
 	var title: Label = UiTheme.label("Turning lanes", 18)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	head.add_child(UiTheme.button("Close", close))
+	head.add_child(UiTheme.close_button(close))
 	_summary = UiTheme.label("", 13, UiTheme.MUTED)
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_summary.custom_minimum_size = Vector2(360, 0)
@@ -87,7 +87,7 @@ func _build_ui() -> void:
 	var foot: HBoxContainer = HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 8)
 	box.add_child(foot)
-	foot.add_child(UiTheme.button("Best for this traffic", func() -> void: _world.command_bus.set_lanes(node, LaneControl.best(_world, node)), "Picks the lanes that pass the most of today's cars. Every turn stays allowed"))
+	foot.add_child(UiTheme.button("Best for this traffic", use_best, "Picks the lanes that pass the most of today's cars. Every turn stays allowed"))
 	foot.add_child(UiTheme.button("Usual lanes", func() -> void: _world.command_bus.set_lanes(node, []), "Gives the junction back to the game"))
 
 
@@ -109,6 +109,10 @@ func _rebuild() -> void:
 			_summary.text = "Every road here has one lane each way, so you can only forbid turns. Avenues and one-way roads have lanes to share out."
 			return
 		_summary.text = "The usual lanes. Click a lane to change where it leads. A turn that no lane allows is forbidden."
+	elif not LaneControl.bans(rg, node).is_empty():
+		var away: int = roundi(float(rg.extras.turned_away.get(node, 0.0)))
+		var rest: String = "" if gain == 0 else " For the cars that still come here it passes %d%% %s." % [absi(gain), "more" if gain > 0 else "fewer"]
+		_summary.text = ("You forbid a turn. About %s cars a day made it and must now go another way, which can fill other roads." % UiTheme.number(away) if away > 0 else "You forbid a turn that hardly anyone made.") + rest
 	elif gain == 0:
 		_summary.text = "Your lanes. They pass as many cars as the usual ones."
 	else:
@@ -160,6 +164,23 @@ func change_lane(arm: int, index: int) -> void:
 			break
 	(layout[arm] as Array)[index] = mask
 	_world.command_bus.set_lanes(node, layout)
+
+
+## Always answers, also when there is nothing better.
+func use_best() -> void:
+	var rg: RoadGraph = _world.road_graph
+	var at: Dictionary = LaneControl.arms(rg, node)
+	var best: Array = LaneControl.best(_world, node)
+	var same: bool = true
+	for arm_v: Variant in at:
+		var arm: int = int(arm_v)
+		same = same and ((best[arm] as Array).is_empty() or best[arm] == LaneControl.lanes(rg, node, at, arm))
+	if same:
+		_summary.text = "These lanes are already the best for today's traffic."
+	else:
+		_world.command_bus.set_lanes(node, best)
+		if not rg.extras.lanes.has(node):
+			_summary.text = "The usual lanes are the best for today's traffic, so they are back."
 
 
 ## The window that WindowKeeper opens and closes one at a time.

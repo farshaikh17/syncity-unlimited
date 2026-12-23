@@ -61,7 +61,7 @@ static func describe(world: SimWorld, trip: Dictionary) -> Dictionary:
 	var vehicle: String = str(VehicleModels.Body.keys()[int(trip["body"])]).capitalize()
 	var errand: bool = bool(trip.get("errand", false))
 	var now: String = "home" if bool(trip.get("homeward", false)) else ("there" if errand else "to work")
-	return {"title": who, "text": "Drives %s %s\nHome: %s\n%s: %s\nTrip: about %d min\nNow on the way %s" % ["an" if vehicle.to_lower()[0] in "aeiou" else "a", vehicle.to_lower(), _place(from_b), "Shop or school" if errand else "Work", _place(to_b), maxi(1, roundi(minutes)), now]}
+	return {"title": who, "text": "Drives %s %s\nHome: %s\n%s: %s\nTrip: about %d min\nNow on the way %s" % ["an" if vehicle.to_lower()[0] in "aeiou" or vehicle.to_upper() == "SUV" else "a", "SUV" if vehicle.to_upper() == "SUV" else vehicle.to_lower(), _place(from_b), "Shop or school" if errand else "Work", _place(to_b), maxi(1, roundi(minutes)), now]}
 
 
 static func _building_near(world: SimWorld, road_tile: Vector2i) -> Dictionary:
@@ -128,7 +128,7 @@ func _build_ui() -> void:
 	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_panel.offset_right = -12.0
-	_panel.offset_bottom = -100.0 # above Undo and Redo
+	_panel.offset_bottom = -100.0 # above the desk
 	_panel.custom_minimum_size = Vector2(300, 0)
 	add_child(_panel)
 	var box: VBoxContainer = VBoxContainer.new()
@@ -145,7 +145,7 @@ func _build_ui() -> void:
 	box.add_child(row)
 	_follow_btn = UiTheme.button("Follow", func() -> void: _set_follow(not following), "The camera stays with this vehicle")
 	row.add_child(_follow_btn)
-	row.add_child(UiTheme.button("Close", _close))
+	row.add_child(UiTheme.close_button(_close))
 
 ## The window that WindowKeeper opens and closes one at a time.
 func get_window_control() -> Control:
