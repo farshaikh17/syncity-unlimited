@@ -118,6 +118,8 @@ const ITEMS: Dictionary = {
 		{"label": "University", "service": "university", "text": "Students, and offices that follow them."},
 	],
 	"parks": [
+		{"label": "Footpath", "service": "footpath", "price": "$40 a tile", "text": "Drag beside a road to widen its pavement, or anywhere for a walk with no cars. People walk short trips."},
+		{"label": "Cycle path", "service": "cycle_path", "price": "$60 a tile", "text": "Drag it out. People living and working near it cycle longer trips."},
 		{"label": "Park", "service": "park", "text": "Makes the area nicer."},
 		{"label": "Plaza", "service": "plaza", "text": "Fountain and cafes. Good by shops."},
 		{"label": "Sports Field", "service": "sports_field", "text": "Loved by families."},
@@ -620,6 +622,10 @@ func _select_card(btn: Button) -> void:
 			jams_panel_requested.emit()
 		else:
 			lines_panel_requested.emit()
+		return
+	if WalkPaths.KINDS.has(str(item.get("service", ""))):
+		state.path_kind = str(item["service"]) # paths are dragged out, not placed one at a time
+		_set_mode(ToolState.Mode.PATH)
 		return
 	if item.has("tool"):
 		var tool_id: String = str(item["tool"])
