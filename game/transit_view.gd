@@ -4,7 +4,7 @@ extends Node3D
 
 const ROUTE_LIFT_M: float = 0.55
 const MAX_VISIBLE_VEHICLES: int = 8
-const VEHICLE_KPH_VISUAL: Dictionary = {"bus": 22.0, "tram": 24.0, "metro": 40.0, "train": 55.0, "ferry": 18.0}
+const VEHICLE_KPH_VISUAL: Dictionary = {"bus": 22.0, "tram": 24.0, "metro": 40.0, "train": 55.0, "ferry": 18.0, "skytrain": 95.0}
 
 var sim_world: SimWorld
 var _route_mi: MeshInstance3D
@@ -85,8 +85,12 @@ func _rebuild() -> void:
 				total += pts[i].distance_to(pts[i - 1])
 			cum[i] = total
 		_routes[int(line["id"])] = {"pts": pts, "cum": cum}
-		_emit_ribbon(route_st, pts, mode, col, bool(line.get("broken", false)))
-		any_route = true
+		if mode == "skytrain":
+			_emit_sky_line(stop_st, line, pts, col)
+			any_stop = true
+		else:
+			_emit_ribbon(route_st, pts, mode, col, bool(line.get("broken", false)))
+			any_route = true
 		var stops: Array = line["stops"] as Array
 		var riders: Array = line["stop_riders"] as Array
 		for i: int in range(stops.size()):
@@ -119,6 +123,8 @@ func _route_points(line: Dictionary) -> PackedVector3Array:
 	var ts: float = sim_world.terrain.tile_size
 	var mode: String = str(line["mode"])
 	var pts: PackedVector3Array = PackedVector3Array()
+	if mode == "skytrain":
+		return _smooth(_rail_points(line))
 	for t_v: Variant in (line["path"] as Array):
 		var t: Vector2i = t_v as Vector2i
 		var y: float = _tile_y(t) + ROUTE_LIFT_M
@@ -126,6 +132,48 @@ func _route_points(line: Dictionary) -> PackedVector3Array:
 			y = sim_world.terrain.sea_level + 0.2
 		pts.append(Vector3((float(t.x) + 0.5) * ts, y, (float(t.y) + 0.5) * ts))
 	return _smooth(pts)
+
+
+func _rail_points(line: Dictionary) -> PackedVector3Array:
+	var ts: float = sim_world.terrain.tile_size
+	var ground: PackedFloat32Array = PackedFloat32Array()
+	for t_v: Variant in (line["path"] as Array):
+		ground.append(_street_y(t_v as Vector2i))
+	var rail: PackedFloat32Array = SkyTrain.rail_heights(ground)
+	var pts: PackedVector3Array = PackedVector3Array()
+	for i: int in range(rail.size()):
+		var t: Vector2i = (line["path"] as Array)[i] as Vector2i
+		pts.append(Vector3((float(t.x) + 0.5) * ts, rail[i], (float(t.y) + 0.5) * ts))
+	return pts
+
+
+## The road or the bridge it is on, and the open ground where the road dives into a tunnel.
+func _street_y(t: Vector2i) -> float:
+	return maxf(_tile_y(t), maxf(sim_world.terrain.get_tile_height(t.x, t.y), sim_world.terrain.sea_level))
+
+
+## The rail, its legs beside the lanes and the stations. Junctions stay free of legs.
+func _emit_sky_line(st: SurfaceTool, line: Dictionary, pts: PackedVector3Array, col: Color) -> void:
+	if bool(line.get("broken", false)):
+		col = Color(0.8, 0.2, 0.2)
+	SkyTrain.rail(st, pts, col)
+	var path: Array = line["path"] as Array
+	var plain: PackedVector3Array = _rail_points(line)
+	var reach: float = sim_world.terrain.tile_size * 0.47
+	var last_leg: int = -SkyTrain.LEG_EVERY
+	for i: int in range(path.size()):
+		var t: Vector2i = path[i] as Vector2i
+		var to: Vector3 = plain[mini(i + 1, plain.size() - 1)] - plain[maxi(i - 1, 0)]
+		var along: Vector3 = Vector3(to.x, 0.0, to.z).normalized()
+		if (line["stops"] as Array).has(t):
+			if absf(along.x) > 0.01 and absf(along.z) > 0.01: # on a corner the station lines up with the street it leaves by
+				var on: Vector3 = plain[mini(i + 1, plain.size() - 1)] - plain[i]
+				along = Vector3(on.x, 0.0, on.z).normalized()
+			SkyTrain.station(st, plain[i], _street_y(t), along, reach, col)
+			last_leg = i
+		elif i - last_leg >= SkyTrain.LEG_EVERY and not sim_world.road_graph.is_junction(t) and not sim_world.road_graph.extras.span.has(t) and (absf(along.x) < 0.01 or absf(along.z) < 0.01):
+			SkyTrain.legs(st, plain[i], _street_y(t), along, reach)
+			last_leg = i
 
 
 ## Rounds the corners of a tile-by-tile path so vehicles turn instead of snapping.
@@ -280,6 +328,8 @@ func _vehicle_body(st: SurfaceTool, mode: String, col: Color) -> void:
 				var z: float = -14.0 + float(k) * 9.6
 				_box(st, Vector3(0, 2.0, z), Vector3(2.8, 3.0, 9.2), col if k != 0 else col.darkened(0.1))
 				_box(st, Vector3(0, 2.4, z), Vector3(2.9, 1.0, 8.2), glass)
+		"skytrain":
+			SkyTrain.train(st, col)
 		"ferry":
 			_box(st, Vector3(0, 0.9, 0), Vector3(4.0, 1.8, 14.0), Color(0.92, 0.92, 0.9))
 			_box(st, Vector3(0, 2.4, -1.0), Vector3(3.2, 1.4, 6.0), col)

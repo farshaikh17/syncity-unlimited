@@ -47,6 +47,13 @@
       "capacity": 360, "speed_kph": 95, "dwell_min": 0.8,
       "walk_radius": 24, "fare": 0.60, "text": "Fast over long distances. Stations far apart."
     },
+    "skytrain": {
+      "name": "Sky train", "on_road": true, "min_stops": 2, "color": "#35d0e0",
+      "stop_cost": 9000, "track_cost": 260, "vehicle_cost": 120000,
+      "stop_upkeep": 220, "track_upkeep": 12, "vehicle_upkeep": 3200,
+      "capacity": 320, "speed_kph": 160, "dwell_min": 0.25, "min_leg_min": 0.08,
+      "walk_radius": 30, "fare": 0.60, "text": "Glides high above your streets, twice as fast as the metro. Needs no land."
+    },
     "ferry": {
       "name": "Ferry", "on_road": false, "over_water": true, "min_stops": 2, "color": "#35b6d8",
       "stop_cost": 1500, "track_cost": 0, "vehicle_cost": 18000,
