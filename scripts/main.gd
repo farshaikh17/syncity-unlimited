@@ -809,7 +809,7 @@ func _process(delta: float) -> void:
 	if vehicle_panel != null:
 		vehicle_panel.update_follow()
 	if person_panel != null:
-		person_panel.update_follow()
+		person_panel.update_follow(delta)
 	if _is_players_city and not main_menu.is_open():
 		_unsaved_seconds += delta
 		if _unsaved_seconds >= AUTOSAVE_SECONDS:
