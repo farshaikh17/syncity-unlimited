@@ -473,7 +473,7 @@ static func refresh_after(changed: Array[Vector2i], world: SimWorld) -> void:
 	world.utilities_changed.emit()
 	world.services_changed.emit()
 	world.traffic.dirty = true
-	if not world.wide.waiting_zones.is_empty():
+	if world.options.small_streets and not world.wide.waiting_zones.is_empty():
 		ZoneStreets.serve_waiting(world)
 
 

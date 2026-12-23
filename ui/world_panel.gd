@@ -377,7 +377,7 @@ func _fill_resources() -> void:
 		var kind: String = k
 		box.add_child(HSeparator.new())
 		var title: String = String(ResourceSystem.PRODUCT[kind]).capitalize()
-		var ground: String = ("   (%s left in the ground)" % UiTheme.number(dep.total(kind))) if ResourceSystem.KINDS.has(kind) else ("   (made in plants)" if ResourceSystem.GOODS.has(kind) else "   (from oil wells)")
+		var ground: String = ("   (%s)" % (UiTheme.number(dep.total(kind)) + " left in the ground" if ResourceSystem.runs_out(_world, kind) else "never runs out")) if ResourceSystem.KINDS.has(kind) else ("   (made in plants)" if ResourceSystem.GOODS.has(kind) else "   (from oil wells)")
 		var room: int = dep.market_room(_world, kind)
 		if room < (1 << 30):
 			_text(box, "The towns next door take about %s %s a month." % [UiTheme.number(room), String(ResourceSystem.PRODUCT[kind]).to_lower()], UiTheme.MUTED, 13)

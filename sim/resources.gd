@@ -151,6 +151,23 @@ func total(kind: String) -> int:
 	return n
 
 
+## Puts back what the ground held at the start. Whatever is richer now stays as it is.
+func refill() -> void:
+	ensure()
+	var used: Dictionary = layers
+	layers = {}
+	_generated = false
+	ensure()
+	for kind: String in KINDS:
+		var arr: PackedByteArray = layers[kind] as PackedByteArray
+		var now: PackedByteArray = used[kind] as PackedByteArray
+		for i: int in range(arr.size()):
+			if now[i] > arr[i]:
+				arr[i] = now[i]
+		layers[kind] = arr
+	changed.emit(Rect2i(0, 0, _width, _height))
+
+
 ## Adds `amt` units to every land tile within `radius` of `tile` (a negative amount takes them away). False when nothing could
 ## change: unknown kind, outside the map, or only water.
 func paint(kind: String, tile: Vector2i, radius: int, amt: float) -> bool:
@@ -263,6 +280,11 @@ func _any_stock() -> bool:
 	return false
 
 
+## Fields grow back, so farmland lasts for ever. The rest runs out unless the player switched that off.
+static func runs_out(world: SimWorld, kind: String) -> bool:
+	return kind != "farmland" and world.options.resources_run_out
+
+
 func _extract(world: SimWorld, u: Dictionary, def: Dictionary) -> void:
 	var kind: String = str(def.get("resource", ""))
 	if not layers.has(kind) and _generated == false:
@@ -279,6 +301,7 @@ func _extract(world: SimWorld, u: Dictionary, def: Dictionary) -> void:
 	var rect: Rect2i = catchment(u["origin"] as Vector2i, u["size"] as Vector2i)
 	var got: int = 0
 	var left: int = want
+	var empties: bool = runs_out(world, kind)
 	for pass_i: int in range(3):
 		var live: Array[int] = []
 		for y: int in range(rect.position.y, rect.end.y):
@@ -288,6 +311,9 @@ func _extract(world: SimWorld, u: Dictionary, def: Dictionary) -> void:
 		if live.is_empty() and pass_i == 0:
 			_warn(world, "dry:%s" % str(u["origin"]), "A %s has run dry: nothing is left under it. Bulldoze it and build where the ground is richer (World > Resources shows it)." % str(def.get("name", "mine")).to_lower())
 		if live.is_empty() or left <= 0:
+			break
+		if not empties:
+			got = want
 			break
 		var share: int = maxi(1, left / live.size())
 		for idx: int in live:

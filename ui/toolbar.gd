@@ -161,6 +161,7 @@ var _tray_row: GridContainer
 var _cards: Dictionary = {} # Button -> item Dictionary
 var _open_category: String = "select"
 var _road_options: RoadOptions
+var _zone_options: ZoneOptions
 var _options_panel: PanelContainer
 var _syncing: bool = false
 ## The cards are tucked away while the player draws, so they do not cover the land.
@@ -226,7 +227,12 @@ func _process(delta: float) -> void:
 func open_category(id: String) -> void:
 	_folded = false
 	_open_category = id
-	_options_panel.visible = id == "roads"
+	var zones: bool = id in ["homes", "shops", "industry"] and _tool_controller != null
+	_options_panel.visible = id == "roads" or zones
+	_road_options.visible = id == "roads"
+	_zone_options.visible = zones
+	if zones:
+		_zone_options.setup(_tool_controller.sim_world)
 	if id == "roads" and _tool_controller != null:
 		_road_options.setup(_tool_controller.tool_state, _tool_controller.sim_world)
 	for key_v: Variant in _category_buttons.keys():
@@ -317,6 +323,8 @@ func _build_ui() -> void:
 	_options_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_road_options = RoadOptions.new()
 	_options_panel.add_child(_road_options)
+	_zone_options = ZoneOptions.new()
+	_options_panel.add_child(_zone_options)
 	_options_panel.visible = false
 	root_box.add_child(_options_panel)
 

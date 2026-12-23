@@ -46,6 +46,7 @@ var neighbours: NeighbourSystem
 var civics: CivicsSystem
 var specialisations: Specialisations = Specialisations.new()
 var cheats: Cheats = Cheats.new()
+var options: CityOptions = CityOptions.new()
 var undo_history: UndoHistory
 var fires: FireSystem
 var wide: WideWorld
