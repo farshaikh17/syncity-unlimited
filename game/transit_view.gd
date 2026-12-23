@@ -3,6 +3,7 @@ extends Node3D
 ## Draws public transport in the city: the route of each line, its stops with people waiting, and the vehicles that run along it.
 
 const ROUTE_LIFT_M: float = 0.55
+const TRAIN_LIFT_M: float = 0.45
 const MAX_VISIBLE_VEHICLES: int = 8
 const VEHICLE_KPH_VISUAL: Dictionary = {"bus": 22.0, "tram": 24.0, "metro": 40.0, "train": 55.0, "ferry": 18.0, "skytrain": 95.0}
 
@@ -30,6 +31,7 @@ func _ensure_nodes() -> void:
 		return
 	_shared_mat = StandardMaterial3D.new()
 	_shared_mat.vertex_color_use_as_albedo = true
+	_shared_mat.vertex_color_is_srgb = true
 	_shared_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
 	_shared_mat.roughness = 0.8
 	_route_mi = MeshInstance3D.new()
@@ -65,8 +67,10 @@ func _rebuild() -> void:
 	_routes.clear()
 	var route_st: SurfaceTool = SurfaceTool.new()
 	route_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	route_st.set_smooth_group(-1)
 	var stop_st: SurfaceTool = SurfaceTool.new()
 	stop_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	stop_st.set_smooth_group(-1)
 	var any_route: bool = false
 	var any_stop: bool = false
 	for line_v: Variant in sim_world.transit.lines.values():
@@ -95,7 +99,7 @@ func _rebuild() -> void:
 		var riders: Array = line["stop_riders"] as Array
 		for i: int in range(stops.size()):
 			var waiting: float = float(riders[i]) if i < riders.size() else 0.0
-			_emit_stop(stop_st, stops[i] as Vector2i, mode, col, waiting, i)
+			_emit_stop(stop_st, stops[i] as Vector2i, mode, col, waiting, i, _heading(line["path"] as Array, stops[i] as Vector2i))
 			any_stop = true
 		_spawn_vehicles(line, mode, col, total)
 	if any_route:
@@ -127,7 +131,7 @@ func _route_points(line: Dictionary) -> PackedVector3Array:
 		return _smooth(_rail_points(line))
 	for t_v: Variant in (line["path"] as Array):
 		var t: Vector2i = t_v as Vector2i
-		var y: float = _tile_y(t) + ROUTE_LIFT_M
+		var y: float = _tile_y(t) + (TRAIN_LIFT_M if mode == "train" else ROUTE_LIFT_M)
 		if mode == "ferry":
 			y = sim_world.terrain.sea_level + 0.2
 		pts.append(Vector3((float(t.x) + 0.5) * ts, y, (float(t.y) + 0.5) * ts))
@@ -198,7 +202,10 @@ func _smooth(pts: PackedVector3Array) -> PackedVector3Array:
 
 
 func _emit_ribbon(st: SurfaceTool, pts: PackedVector3Array, mode: String, col: Color, broken: bool) -> void:
-	var half: float = 0.55 if mode == "bus" else (0.75 if mode == "tram" else 0.9)
+	if mode == "train" and not broken:
+		TransitModels.railway(st, pts)
+		return
+	var half: float = 0.4 if mode == "bus" else (0.25 if mode == "tram" else 0.9)
 	if mode == "metro":
 		half = 0.6
 	if broken:
@@ -221,12 +228,11 @@ func _emit_ribbon(st: SurfaceTool, pts: PackedVector3Array, mode: String, col: C
 		if mode == "metro":
 			c = Color(col.r, col.g, col.b, 1.0).lerp(Color(0.1, 0.1, 0.12), 0.25)
 		_quad(st, a - side * half, a + side * half, b + side * half, b - side * half, c)
-		if mode == "tram" or mode == "train":
-			# Two rails along the route.
-			var rail: Color = Color(0.2, 0.2, 0.22)
+		if mode == "tram":
+			# Two steel rails along the route, on top of the road.
 			var lift: Vector3 = Vector3(0.0, 0.05, 0.0)
-			for sgn: float in [-0.5, 0.5]:
-				_quad(st, a + side * (half * sgn - 0.1) + lift, a + side * (half * sgn + 0.1) + lift, b + side * (half * sgn + 0.1) + lift, b + side * (half * sgn - 0.1) + lift, rail)
+			for sgn: float in [-0.72, 0.72]:
+				TransitModels.quad(st, a + side * (sgn - 0.07) + lift, a + side * (sgn + 0.07) + lift, b + side * (sgn + 0.07) + lift, b + side * (sgn - 0.07) + lift, Vector3.UP, Color(0.2, 0.2, 0.22))
 
 
 func _quad(st: SurfaceTool, p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, col: Color) -> void:
@@ -235,53 +241,34 @@ func _quad(st: SurfaceTool, p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, 
 		st.add_vertex(p)
 
 
-func _box(st: SurfaceTool, center: Vector3, size: Vector3, col: Color) -> void:
-	var hx: float = size.x * 0.5
-	var hy: float = size.y * 0.5
-	var hz: float = size.z * 0.5
-	var p: Array[Vector3] = [
-		center + Vector3(-hx, -hy, -hz), center + Vector3(hx, -hy, -hz), center + Vector3(hx, -hy, hz), center + Vector3(-hx, -hy, hz),
-		center + Vector3(-hx, hy, -hz), center + Vector3(hx, hy, -hz), center + Vector3(hx, hy, hz), center + Vector3(-hx, hy, hz),
-	]
-	for face: Array in [[4, 5, 6, 7], [3, 2, 6, 7], [1, 0, 4, 5], [2, 1, 5, 6], [0, 3, 7, 4]]:
-		var shade: float = 1.0 if face[0] == 4 else 0.8
-		var c: Color = Color(col.r * shade, col.g * shade, col.b * shade)
-		for idx: int in [0, 1, 2, 0, 2, 3]:
-			st.set_color(c)
-			st.add_vertex(p[face[idx]])
+## Which way the route runs where it passes a stop.
+static func _heading(path: Array, t: Vector2i) -> Vector3:
+	var i: int = path.find(t)
+	if i < 0 or path.size() < 2:
+		return Vector3.RIGHT
+	var d: Vector2i = (path[mini(i + 1, path.size() - 1)] as Vector2i) - (path[maxi(i - 1, 0)] as Vector2i)
+	if absi(d.x) >= absi(d.y):
+		return Vector3.RIGHT
+	return Vector3.BACK
 
 
-func _emit_stop(st: SurfaceTool, t: Vector2i, mode: String, col: Color, waiting_per_day: float, index: int) -> void:
+func _emit_stop(st: SurfaceTool, t: Vector2i, mode: String, col: Color, waiting_per_day: float, index: int, heading: Vector3) -> void:
 	var ts: float = sim_world.terrain.tile_size
 	var base: Vector3 = Vector3((float(t.x) + 0.5) * ts, _tile_y(t), (float(t.y) + 0.5) * ts)
 	var mask: int = sim_world.road_graph.get_neighbor_mask(t)
 	var runs_east: bool = (mask & 10) != 0 and (mask & 5) == 0
 	var flip: float = 1.0 if (t.x + t.y) % 2 == 0 else -1.0
 	var side: Vector3 = Vector3(0.0, 0.0, ts * 0.42 * flip) if runs_east else Vector3(ts * 0.42 * flip, 0.0, 0.0)
-	var concrete: Color = Color(0.74, 0.73, 0.70)
 	match mode:
-		"bus":
-			_box(st, base + side + Vector3(0, 0.2, 0), Vector3(2.6, 0.4, 1.6), concrete)
-			_box(st, base + side + Vector3(0, 2.6, 0), Vector3(2.8, 0.25, 1.8), col)
-			_box(st, base + side + Vector3(-1.2, 1.4, 0), Vector3(0.15, 2.4, 0.15), Color(0.3, 0.3, 0.32))
-			_box(st, base + side + Vector3(1.2, 1.4, 0), Vector3(0.15, 2.4, 0.15), Color(0.3, 0.3, 0.32))
-		"tram":
-			_box(st, base + side + Vector3(0, 0.25, 0), Vector3(5.0, 0.5, 1.8), concrete)
-			_box(st, base + side + Vector3(0, 2.9, 0), Vector3(5.2, 0.25, 2.0), col)
-			_box(st, base + side + Vector3(-2.3, 1.7, 0), Vector3(0.18, 2.6, 0.18), Color(0.3, 0.3, 0.32))
-			_box(st, base + side + Vector3(2.3, 1.7, 0), Vector3(0.18, 2.6, 0.18), Color(0.3, 0.3, 0.32))
-		"metro":
-			_box(st, base + Vector3(0, 1.2, 0), Vector3(ts * 0.7, 2.4, ts * 0.7), Color(0.34, 0.36, 0.42))
-			_box(st, base + Vector3(0, 2.6, 0), Vector3(ts * 0.78, 0.4, ts * 0.78), col)
-			_box(st, base + Vector3(0, 4.4, 0), Vector3(1.4, 2.4, 0.3), col.lightened(0.2))
+		"bus", "tram":
+			# On the pavement, open to the street.
+			var out_to: Vector3 = side.normalized()
+			var along_street: Vector3 = Vector3.RIGHT if runs_east else Vector3.BACK
+			TransitModels.stop(st, mode, base + side * 1.1 + Vector3(0.0, 0.1, 0.0), along_street, out_to, col)
 		"train":
-			_box(st, base + Vector3(0, 1.8, 0), Vector3(ts * 1.4, 3.6, ts * 0.8), Color(0.62, 0.55, 0.48))
-			_box(st, base + Vector3(0, 4.0, 0), Vector3(ts * 1.5, 0.8, ts * 0.95), col)
-			_box(st, base + Vector3(0, 0.3, ts * 0.65), Vector3(ts * 1.6, 0.6, 2.2), concrete)
-		"ferry":
-			_box(st, base + Vector3(0, 0.3, 0), Vector3(ts * 0.9, 0.5, ts * 0.9), Color(0.5, 0.38, 0.26))
-			_box(st, base + Vector3(0, 2.0, 0), Vector3(ts * 0.6, 2.4, ts * 0.6), Color(0.88, 0.86, 0.82))
-			_box(st, base + Vector3(0, 3.5, 0), Vector3(ts * 0.7, 0.5, ts * 0.7), col)
+			TransitModels.stop(st, mode, base, heading, Vector3(-heading.z, 0.0, heading.x), col)
+		_:
+			TransitModels.stop(st, mode, base, Vector3.RIGHT, Vector3.BACK, col)
 	# People waiting: more riders a day, a longer queue.
 	var people: int = clampi(ceili(waiting_per_day / 40.0), 0, 10)
 	var coats: Array[Color] = [Color(0.8, 0.3, 0.25), Color(0.25, 0.45, 0.75), Color(0.9, 0.8, 0.3), Color(0.3, 0.6, 0.4), Color(0.6, 0.35, 0.65), Color(0.85, 0.85, 0.85)]
@@ -290,8 +277,8 @@ func _emit_stop(st: SurfaceTool, t: Vector2i, mode: String, col: Color, waiting_
 	for k: int in range(people):
 		var spot: Vector3 = base + out * (ts * 0.42 + 1.9 + float(k / 5) * 1.0) + along * (-2.4 + float(k % 5) * 1.2)
 		var tint: Color = coats[(k + index) % coats.size()]
-		_box(st, spot + Vector3(0, 0.9, 0), Vector3(0.45, 1.5, 0.35), tint)
-		_box(st, spot + Vector3(0, 1.82, 0), Vector3(0.3, 0.3, 0.3), Color(0.85, 0.68, 0.55))
+		TransitModels.box(st, Transform3D.IDENTITY, spot + Vector3(0, 0.9, 0), Vector3(0.45, 1.5, 0.35), tint)
+		TransitModels.box(st, Transform3D.IDENTITY, spot + Vector3(0, 1.82, 0), Vector3(0.3, 0.3, 0.3), Color(0.85, 0.68, 0.55))
 
 
 func _spawn_vehicles(line: Dictionary, mode: String, col: Color, length: float) -> void:
@@ -302,6 +289,7 @@ func _spawn_vehicles(line: Dictionary, mode: String, col: Color, length: float) 
 		var node: Node3D = Node3D.new()
 		var st: SurfaceTool = SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.set_smooth_group(-1)
 		_vehicle_body(st, mode, col)
 		st.generate_normals()
 		var mi: MeshInstance3D = MeshInstance3D.new()
@@ -313,27 +301,16 @@ func _spawn_vehicles(line: Dictionary, mode: String, col: Color, length: float) 
 
 
 func _vehicle_body(st: SurfaceTool, mode: String, col: Color) -> void:
-	var glass: Color = Color(0.2, 0.28, 0.34)
 	match mode:
-		"bus":
-			_box(st, Vector3(0, 1.7, 0), Vector3(2.4, 2.5, 9.0), col)
-			_box(st, Vector3(0, 2.1, 0), Vector3(2.5, 0.9, 8.0), glass)
-		"tram":
-			for k: int in range(2):
-				var z: float = -4.6 + float(k) * 9.4
-				_box(st, Vector3(0, 1.8, z), Vector3(2.4, 2.6, 9.0), col)
-				_box(st, Vector3(0, 2.2, z), Vector3(2.5, 0.9, 8.0), glass)
-		"train":
-			for k: int in range(4):
-				var z: float = -14.0 + float(k) * 9.6
-				_box(st, Vector3(0, 2.0, z), Vector3(2.8, 3.0, 9.2), col if k != 0 else col.darkened(0.1))
-				_box(st, Vector3(0, 2.4, z), Vector3(2.9, 1.0, 8.2), glass)
+		"bus", "tram", "train":
+			TransitModels.vehicle(st, mode, col)
 		"skytrain":
 			SkyTrain.train(st, col)
 		"ferry":
-			_box(st, Vector3(0, 0.9, 0), Vector3(4.0, 1.8, 14.0), Color(0.92, 0.92, 0.9))
-			_box(st, Vector3(0, 2.4, -1.0), Vector3(3.2, 1.4, 6.0), col)
-			_box(st, Vector3(0, 3.5, -1.0), Vector3(2.4, 0.8, 3.0), glass)
+			var xf: Transform3D = Transform3D.IDENTITY
+			TransitModels.box(st, xf, Vector3(0, 0.9, 0), Vector3(4.0, 1.8, 14.0), TransitModels.WHITE)
+			TransitModels.box(st, xf, Vector3(0, 2.4, -1.0), Vector3(3.2, 1.4, 6.0), col)
+			TransitModels.box(st, xf, Vector3(0, 3.5, -1.0), Vector3(2.4, 0.8, 3.0), TransitModels.WINDOW)
 
 
 func _move_vehicles() -> void:
