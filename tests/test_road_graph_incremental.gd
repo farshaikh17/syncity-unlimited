@@ -137,7 +137,7 @@ static func _test_timing(assert_fn: Callable) -> void:
 
 static func _furniture_total(f: RoadFurniture) -> Array[int]:
 	return [f._mmi_lamps.get_instance_total(), f._mmi_trees.get_instance_total(), f._mmi_signs.get_instance_total() + f._mmi_signals.get_instance_total(),
-		f._mmi_props.get_instance_total(), f._mmi_parked.get_instance_total(), f._mmi_shelters.get_instance_total()]
+		f._mmi_props.get_instance_total(), f.parked_total(), f._mmi_shelters.get_instance_total()]
 
 
 static func test_furniture(assert_fn: Callable) -> void:

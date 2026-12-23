@@ -568,6 +568,7 @@ func _process_group(g_key: int, share: int, rg: RoadGraph) -> void:
 
 	# Who works where: everyone from this street who goes to the same place shares one route.
 	var used: Array[Dictionary] = []
+	var unassigned: Dictionary = {}
 	for item_v: Variant in group:
 		var item: Dictionary = item_v as Dictionary
 		var remaining: int = _in_share(int(item["workers"]), share, shares)
@@ -602,23 +603,92 @@ func _process_group(g_key: int, share: int, rg: RoadGraph) -> void:
 			remaining -= take
 
 		_st_unemp_workers += remaining
+		if remaining > 0 and _transit_on:
+			unassigned[int(item["bid"])] = remaining
 
 	for trip: Dictionary in used:
 		_drive_to_work(trip["match"] as Dictionary, trip["homes"] as Dictionary, int(trip["workers"]), rep_rt, prev_node, prev_edge, rg)
+	if not unassigned.is_empty():
+		_match_transit_jobs(rep_rt, unassigned, rg)
+
+
+## Workers who cannot reach an open job by road can still work if every leg of
+## a transit journey is reachable and has enough places. Do this search only
+## for unassigned workers near a station; the road-only search stays unchanged.
+func _match_transit_jobs(home_rt: Vector2i, unassigned: Dictionary, rg: RoadGraph) -> void:
+	var transit: TransitSystem = _world.transit
+	if transit.nearby(_world, home_rt).is_empty():
+		return
+	var candidates: Array[Dictionary] = []
+	for job_rt: Vector2i in _st_job_slots:
+		var ride: Dictionary = transit.consider(_world, home_rt, job_rt, INF)
+		if ride.is_empty() or float(ride["minutes"]) > _st_max_min or transit.commuter_capacity(_world, ride["rides"] as Array) <= 0:
+			continue
+		candidates.append({"tile": job_rt, "ride": ride})
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a["ride"]["minutes"]) < float(b["ride"]["minutes"]))
+	for candidate: Dictionary in candidates:
+		if unassigned.is_empty():
+			break
+		var rt: Vector2i = candidate["tile"] as Vector2i
+		var ride: Dictionary = candidate["ride"] as Dictionary
+		var available: int = int(_st_job_slots.get(rt, 0))
+		var places: int = mini(available, transit.commuter_capacity(_world, ride["rides"] as Array))
+		if places <= 0:
+			continue
+		var homes: Dictionary = {}
+		var workers: int = 0
+		for bid: int in unassigned.keys():
+			var take: int = mini(int(unassigned[bid]), places - workers)
+			if take <= 0:
+				break
+			homes[bid] = take
+			workers += take
+			var still: int = int(unassigned[bid]) - take
+			if still == 0:
+				unassigned.erase(bid)
+			else:
+				unassigned[bid] = still
+		if workers <= 0:
+			continue
+		_st_unemp_workers -= workers
+		var left: int = available - workers
+		if left == 0:
+			_st_job_slots.erase(rt)
+			_st_node_has_jobs.erase(rt)
+			var eid: int = rg.get_edge_for_tile(rt)
+			if _st_edge_to_jobs.has(eid):
+				var jobs: Array = _st_edge_to_jobs[eid] as Array
+				jobs.erase(rt)
+				if jobs.is_empty():
+					_st_edge_to_jobs.erase(eid)
+		else:
+			_st_job_slots[rt] = left
+		transit.record_journey(ride["rides"] as Array, float(workers) * transit.trips_per_commuter_day())
+		_st_trips.append({"homes": homes, "minutes": transit.travel_minutes(ride), "roads": [], "then": 0.0})
 
 
 ## Puts the workers of one street with the same workplace on the roads, or on public transport.
 func _drive_to_work(match_res: Dictionary, homes: Dictionary, workers: int, rep_rt: Vector2i, prev_node: Dictionary, prev_edge: Dictionary, rg: RoadGraph) -> void:
 	var job_rt: Vector2i = match_res["job_tile"] as Vector2i
 	var car_trips: float = float(workers) * _car_share
+	var transit_share: float = 0.0
+	var transit_minutes: float = 0.0
 	if _transit_on:
 		var ride: Dictionary = _world.transit.consider(_world, rep_rt, job_rt, float(match_res["minutes"]))
 		if not ride.is_empty():
-			var riding: float = float(workers) * float(ride["share"])
+			var riding: float = minf(float(workers) * float(ride["share"]), float(_world.transit.commuter_capacity(_world, ride["rides"] as Array)))
 			car_trips = (float(workers) - riding) * _car_share
-			_world.transit.record_journey(ride["rides"] as Array, riding * _world.transit.trips_per_commuter_day())
+			if riding > 0.0:
+				transit_share = riding / float(workers)
+				transit_minutes = _world.transit.travel_minutes(ride)
+				_world.transit.record_journey(ride["rides"] as Array, riding * _world.transit.trips_per_commuter_day())
 	var eids: Array[int] = _materialize_edges(match_res, rep_rt, prev_node, prev_edge)
-	_st_trips.append({"homes": homes, "minutes": float(match_res["minutes"]), "roads": eids, "then": _road_minutes(eids, rg)})
+	var trip: Dictionary = {"homes": homes, "minutes": float(match_res["minutes"]), "roads": eids, "then": _road_minutes(eids, rg)}
+	if transit_share > 0.0:
+		trip["transit_share"] = transit_share
+		trip["transit_minutes"] = transit_minutes
+	_st_trips.append(trip)
 	for eid: int in eids:
 		_add_cars(eid, car_trips, rg)
 	var tiles: Array[Vector2i] = _materialize_tiles(match_res, rep_rt, eids, rg)
@@ -653,6 +723,9 @@ func _time_commutes(world: SimWorld) -> void:
 			now += float(minutes[eid])
 		var then: float = float(trip["then"])
 		var mins: float = float(trip["minutes"]) * (now / then if then > 0.0 else 1.0)
+		var transit_share: float = float(trip.get("transit_share", 0.0))
+		if transit_share > 0.0:
+			mins = lerpf(mins, float(trip["transit_minutes"]), transit_share)
 		var homes: Dictionary = trip["homes"] as Dictionary
 		for bid: int in homes:
 			_st_found[bid] = int(_st_found.get(bid, 0)) + int(homes[bid])
