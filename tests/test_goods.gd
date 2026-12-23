@@ -21,6 +21,11 @@ static func run(check: Callable) -> void:
 	check.call(w.goods.cut_off.is_empty(), "Goods: a road between them brings the deliveries")
 	w.traffic.freight_late = 1.0
 	check.call(is_equal_approx(Goods.earnings(w), 0.8), "Goods: very late deliveries cost a fifth")
+	w.demand_model.pop_total = 600
+	var told := func() -> bool: return Notices.find_warnings(w).any(func(n: Dictionary) -> bool: return str(n["id"]) == "deliveries")
+	check.call(told.call(), "Goods: the player is told why the taxes are lower")
+	w.traffic.freight_late = 0.0
+	check.call(not told.call(), "Goods: and not when deliveries arrive on time")
 	check.call(Freight.road_share(w) == 1.0, "Goods: without a railway next door everything goes by truck")
 
 
