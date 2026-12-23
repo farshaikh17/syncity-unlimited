@@ -110,3 +110,6 @@ Played with the same careful mayor as the ordinary town, from an empty 256x256 m
 
 ## Disasters: damage and money
 Tornadoes, earthquakes and meteors break plain road tiles, and all but fires break plants and public buildings (floods only what stands in the water). Broken plants stand still. Repair crews (`sim/repairs.gd`) put everything back within about a month: a road at its price, a building at `disasters.repair_share` of its price. Clearing up costs the city `cleanup_share` of the lost value, at most `cleanup_max_months` months of taxes; the country pays `relief_share` of that bill and whatever the city can't pay. So help is never more than the bill.
+
+## Trade between your own cities
+Every player plot in the region keeps `imports`: from whom it buys power and water, own cities first, then towns. `RegionMap.free_supply` is what a plot can still sell after all buyers, counted from its own plants only. The seller loses that supply (`wide.region_exports`) and earns the buying price every month. Only the city being played has a running clock, so the other side's money waits in `owed` and is settled when that city is opened. Where the region ends nobody lives, so nothing is sold there.

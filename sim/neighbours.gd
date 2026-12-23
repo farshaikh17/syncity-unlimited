@@ -77,16 +77,14 @@ func units(kind: String) -> int:
 
 
 ## Most power or water ("power" / "water") the cities you are connected to can really sell you. -1 means no limit (a city that
-## is not part of a region, or a side with no plot next door).
+## is not part of a region). Where the region ends nobody lives, so nobody sells.
 func supply_limit(world: SimWorld, what: String) -> int:
 	var by_side: Dictionary = world.wide.neighbour_supply
 	if by_side.is_empty():
 		return -1
 	var total: int = 0
 	for side: String in connected:
-		if not by_side.has(side):
-			return -1
-		total += int((by_side[side] as Dictionary).get(what, 0))
+		total += int((by_side.get(side, {}) as Dictionary).get(what, 0))
 	return total
 
 
@@ -126,7 +124,13 @@ func settle_month(world: SimWorld) -> int:
 		while cap >= 0 and count("buy_" + what) > 0 and units("buy_" + what) > cap:
 			deals["buy_" + what] = count("buy_" + what) - 1
 			world.utilities.dirty = true
-	var total: int = 0
+	# What the player's other cities buy here goes on only while this city has it to spare.
+	for what: String in ["power", "water"]:
+		var most: int = maxi(0, own_spare(world, "power_plant" if what == "power" else "water_source"))
+		if exports(world, what) > most:
+			world.wide.region_exports[what] = most
+			world.utilities.dirty = true
+	var total: int = export_value("power", exports(world, "power")) + export_value("water", exports(world, "water"))
 	for kind_v: Variant in deals.keys():
 		total -= int(deals[kind_v]) * int((DEALS[kind_v] as Dictionary)["price"])
 	return total
@@ -141,7 +145,26 @@ func real_spare(world: SimWorld, kind: String) -> int:
 			made += world.utilities.plant_output(u_v as Dictionary, world)
 	var what: String = "power" if kind == "power_plant" else "water"
 	var b: Dictionary = world.utilities.get_balance(world, kind)
-	return made + units("buy_" + what) - units("sell_" + what) - int(b["use"])
+	return made + units("buy_" + what) - units("sell_" + what) - exports(world, what) - int(b["use"])
+
+
+## What this city can sell to the player's other cities: only what its own plants make, never what it buys itself.
+func own_spare(world: SimWorld, kind: String) -> int:
+	var what: String = "power" if kind == "power_plant" else "water"
+	if world.cheats.unlimited_power if what == "power" else world.cheats.unlimited_water:
+		return 100000
+	return real_spare(world, kind) - units("buy_" + what) + exports(world, what)
+
+
+## Power or water that the player's other cities take from this one every month.
+static func exports(world: SimWorld, what: String) -> int:
+	return int(world.wide.region_exports.get(what, 0))
+
+
+## What a sister city pays a month for this much: the same price it would pay anyone.
+static func export_value(what: String, amount: int) -> int:
+	var deal: Dictionary = DEALS["buy_" + what] as Dictionary
+	return roundi(float(amount) * float(int(deal["price"])) / float(int(deal["unit"])))
 
 
 func _spare(world: SimWorld, kind: String) -> int:

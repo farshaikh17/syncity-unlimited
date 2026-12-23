@@ -112,6 +112,7 @@ func bind(p_world: SimWorld) -> void:
 	world.month_passed.connect(func(_m: int, _t: int) -> void:
 		if region != null:
 			region.step_month()
+			region.settle_trade(world)
 			world.wide.regional_airport = region.project_done())
 
 
@@ -152,6 +153,7 @@ func _load_region() -> void:
 		world.wide.plot_id = _pick_free_plot()
 	region.current_plot = world.wide.plot_id
 	_apply_region_to_world()
+	_collect_owed()
 	world.wide.region_cities = maxi(1, region.player_cities())
 
 
@@ -187,6 +189,15 @@ func _neighbour_skyline_blocks() -> Array:
 			continue
 		out.append({"offset": region.plot_origin(id) - here, "size": region.plot_dims(id), "skyline": sky})
 	return out
+
+
+## Pays out (or collects) what the player's other cities owed this one, with a notice.
+func _collect_owed() -> void:
+	var owed: int = region.collect_owed(world)
+	if owed != 0:
+		var text: String = "Your other cities paid %s for power and water while you were away." if owed > 0 else "This city paid your other cities %s for power and water while you were away."
+		(main.get("notices") as Notices).show_notice("Trade in your region", text % UiTheme.money(absi(owed)), UiTheme.GOOD if owed > 0 else UiTheme.WARN)
+		region.save()
 
 
 func _record_current() -> void:
