@@ -4,10 +4,12 @@ Written 2026-12-22 from the owner's own answers. Updated 2026-12-23 with their s
 
 ## 1. The game the owner wants
 
-A relaxed SimCity 4 style city builder for the owner's personal use, on their own Windows laptop.
+A relaxed SimCity 4 style city builder for Windows. The owner plays it first. If it turns out well, they may later sell it cheaply, for example on Steam.
 
 - **Zone in blocks, like SimCity 4.** Drag out an area and the game suggests the plots and the small streets inside it. The small streets have an off switch. It must never feel like zoning is a strip stuck to a road.
-- **SimCity 4 camera and look, or better.** Four fixed directions first, free turning as an option. Not a toy, and not a heavy high-end 3D game.
+- **SimCity 4 look, or better, with a modern free camera** (turn, tilt and zoom, as in Cities: Skylines; decided 2026-12-23). Realistic, not a toy. **It must look real from every angle,** so nothing may only work from one side.
+- **Ordinary graphics settings, from Low to Very high.** Low runs on modest computers. Higher settings may ask for more.
+- **Everything in the game may be sold.** Art, music and fonts are original, or under a licence that allows selling (CC0; SIL OFL for fonts), with the source recorded in `assets/CREDITS.md`. No "non-commercial" or "personal use" licences. Nothing is signed up for, published or paid for without the owner's yes.
 - **Traffic with the depth of Cities: Skylines.** Solving traffic is the main puzzle. People visibly go to work and come home. The player gets all five tools: **lane control, traffic lights, one-way roads, roundabouts and bus lanes.** The owner loved how much the NAM traffic mod for SimCity 4 could do, but found it overly complicated: keep the depth, make each tool one or two clicks.
 - **Grid roads and curved roads, highways, public transport.**
 - **Neighbouring cities that affect each other and trade,** with coal, oil and other resources, as in SimCity 2013. The computer may run some neighbours, with an on/off switch. The owner also builds neighbours of their own.
@@ -82,13 +84,13 @@ The old review branch `task/T-020-review-fixes` is not needed and must not be st
 ### The owner's laptop
 Dell Inspiron 5594: Intel Core i7-10510U (4 cores), 16 GB memory, Intel UHD Graphics with no separate graphics card, Windows 11 Home. The owner has played GTA 5 on it.
 
-The processor and memory suit a deep simulation. The graphics chip is the weak part, so drawing is what must stay light. Targets until the speed test gives real numbers (start):
-- **Default quality: Medium**, at the laptop's own screen size, with the 3D picture drawn at 67 % and enlarged.
-- **Speed on Medium:** 45 fps or more in a small town, 30 fps or more at 50,000 people, never below 20 fps in normal play.
-- **Budget for each picture on Medium:** at most 1,000 draw calls and 700,000 triangles, at every zoom step. The showcase city already uses about 404 and 593,000, so new detail must be paid for by simplifying something else.
-- **Speed targets count for plots up to 256 x 256 tiles.** Bigger maps are allowed since 2026-12-23 (V3-218), and the game says honestly when a size may be slow on this computer.
-- High and Ultra may stay in the menu, but nobody tunes for them.
-- If Medium misses these targets on the laptop, try Godot's lighter Mobile renderer before removing detail, and compare pictures and speed.
+**Since 2026-12-23 the laptop's speed test blocks nothing,** by the owner's choice: build the game properly, with graphics settings for different computers.
+- **Low and Medium** stay light enough for a computer like this one: at most 1,000 draw calls and 700,000 triangles for each picture (`tools/draw_budget.gd`), at every zoom step. Default: Medium.
+- **High and Very high** (called Ultra in the menu today) may go beyond that budget for more detail, and are tuned too.
+- **Speed aims on Medium** (start, not measured on real hardware): 45 frames a second in a small town, 30 at 50,000 people.
+- Very big maps say honestly that they may be slow.
+
+---
 
 ## 3. Rules for building
 
@@ -318,7 +320,7 @@ The Roads tasks below come from a hands-on review: `docs/reviews/2026-12-23-road
 
 **V3-91 The owner's own test** (Controls): play the first 30 minutes in section 1, repeat after every batch, and send each problem to its team.
 
-**V3-92 Launch check** (Controls): everything in section 1 played from a new city to 50,000 people, saves reopened, no open serious bug. The owner's laptop result is needed too.
+**V3-92 Launch check** (Controls): everything in section 1 played from a new city to 50,000 people, saves reopened, no open serious bug. The speed test is not a condition.
 
 **V3-100 European style works properly** (Graphics, first), **V3-101 American style works properly** (Graphics, first)
 - Homes, shops, offices, industry and yards at every size. Streets, lamps and trees fit. Pictures from zoom steps 2, 3 and 4, by day and night.
@@ -389,7 +391,7 @@ What pictures of the 47,000-person city show today: rows of the same tower, red 
 
 **V3-95 Saves, crashes and the Windows app** (Controls): saves from older versions open, automatic saving works, and a crash loses little. The app starts on the owner's laptop.
 
-**V3-96 Fix what the owner's speed test shows** (Graphics): reach the targets in section 2 on the real laptop.
+**V3-96** (dropped as a launch condition on 2026-12-23): if the owner ever sends a speed test result, the Graphics team uses it.
 
 ### Stage 9: Big, alive and never-ending
 
