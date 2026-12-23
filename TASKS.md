@@ -39,7 +39,7 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 | V3-138 | The other screens to the same design: menus, New City, load, settings, windows | GPT | todo | Can start now: the main screen (#232) is merged |
 | V3-139 | Screens feel alive: loading, transitions, hover and click, sounds in the right places | GPT | todo | Can start now |
 
-**GPT's queue: visual work only, every hourly session** (the owner, 2026-12-23: a major overhaul of graphics, design, look and feel; the routine is in section 8 of `docs/WORKING-TOGETHER.md`). Make our own models, textures and templates from scratch and replace the stand-ins. Order: V3-165 (floating panels, a fault) and the showcase block V3-161 (with V3-134); roads and vehicles V3-166; land, trees and water V3-167; all building densities V3-135, V3-136, V3-147; mega towers V3-409; landmarks and wonders V3-168; continent styles V3-155; the full UI V3-138, V3-139, V3-149, V3-157; then V3-152, V3-156, V3-146. The faults in V3-163 go with the tasks they belong to. **in-review** elsewhere on this page means built and merged: do not build it again, but its looks are yours to improve.
+**GPT's queue: visual work only, every hourly session** (the owner, 2026-12-23: a major overhaul of graphics, design, look and feel; the routine is in section 8 of `docs/WORKING-TOGETHER.md`). Make our own models, textures and templates from scratch and replace the stand-ins. Order: V3-165 (floating panels, a fault) and the showcase block V3-161 (with V3-134); roads and vehicles V3-166; land, trees and water V3-167; all building densities V3-135, V3-136, V3-147; mega towers V3-409; landmarks and wonders V3-168; continent styles V3-155; the full UI V3-138, V3-139, V3-149, V3-157; then V3-152, V3-156, V3-146, and V3-177 as each transport part is merged. V3-178 (icons) comes after all of that. The faults in V3-163 go with the tasks they belong to. **in-review** elsewhere on this page means built and merged: do not build it again, but its looks are yours to improve.
 
 Not wanted by the owner: transport challenges.
 
@@ -71,12 +71,17 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-166 | Roads and vehicles rebuilt with our own models and textures: surfaces, markings, junctions, bridges, cars, buses, trains, trams | GPT | todo | After the showcase block. Replace stand-ins |
 | V3-167 | Land, trees and water rebuilt: terrain materials, hills, rivers, seas, tree species | GPT | todo | With the terrain from V3-173 |
 | V3-168 | Models for landmarks and world wonders | GPT | todo | Six new wonders: Great Arena, Great Lighthouse, Hanging Gardens, Grand Pagoda, Column Temple, Victory Arch; and a detailed model for the Crown Tower (our stepped 1930s skyscraper). Our own designs; no copy of a protected building, name or logo |
-| V3-169 | Mega towers are truly mega: far taller than every other building | City | todo | |
-| V3-170 | Landmarks and world wonders that can be built (rules, unlocks, effects) | City | todo | |
-| V3-171 | The season shown does not match the date | City | todo | |
+| V3-169 | Mega towers are truly mega: far taller than every other building | City | done | #280. GitHub check only, not seen on screen |
+| V3-170 | Landmarks and world wonders that can be built (rules, unlocks, effects) | City | done | #280. GitHub check only, not seen on screen |
+| V3-171 | The season shown does not match the date | City | done | #280. GitHub check only, not seen on screen |
 | V3-172 | Roads that follow hills and slopes, bridges over water, transit above, below and on roads (overhead metro, metro on the road) | Roads | todo | |
 | V3-173 | Real terrain on every map, random ones too: hills, mountains, rivers, seas, and river navigation | Maps | todo | |
 | V3-174 | A map of the whole island of Mumbai | Maps | todo | Map data must allow selling; record its source in `assets/CREDITS.md` |
+| V3-175 | Full set of road sizes, highways and ramps; rail in the middle of, above or below roads and bridges; one connected rail and subway system; stations on wide roads; terrain fixes offered with their cost | Roads | in-progress | With V3-172 |
+| V3-176 | Highway toll booths, and upgrading them to automatic tolls that do not stop cars | Controls | in-progress | |
+| V3-177 | Models for the new road sizes, rail on roads and bridges, stations and toll booths | GPT | todo | Each after its part is merged (V3-172, V3-175, V3-176) |
+| V3-178 | A new set of our own icons | GPT | todo | After the main graphics overhaul |
+| V3-179 | One test round of the new parts only (terrain, Mumbai, rivers, roads, rail, tolls), when all of them are merged | Controls | todo | Not a full repeat of V3-160 |
 | V3-163 | Visible faults in today's build, pictures in `docs/reviews/pictures-2026-12-23/`: (1) land outside the city is flat, bare and pale, no hills or water, at the map edge; (2) industry reads as toy blocks with identical chimneys and container stacks, waiting plots as a brown grid, landfill plots as one identical row; (3) mega towers look plain and cartoon-like; (4) balconies are plain dark boxes, home warning icons float over walls; (5) title screen background is faded and dull | GPT | todo | Fold into V3-161, V3-147, V3-136, V3-409 and V3-137 where they fit |
 | V3-165 | Dark flat panels with a pale side float in the air beside streets near mid-rise buildings at close zoom. They go when building meshes are hidden; nearby models `walkup_2_2_10_1_2` and `office_1930s_2_2_13_2_3`. Picture: `docs/reviews/pictures-2026-12-23/6-floating-panels.jpg` | GPT | todo | A model fault: fix first |
 | V3-164 | Two towers 7 tiles apart report one sky bridge, but none shows at 320 m. Check it | City | done | The bridge shows (final round) |

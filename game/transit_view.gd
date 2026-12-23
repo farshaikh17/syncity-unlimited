@@ -6,6 +6,9 @@ const ROUTE_LIFT_M: float = 0.55
 const TRAIN_LIFT_M: float = 0.45
 const MAX_VISIBLE_VEHICLES: int = 8
 const VEHICLE_KPH_VISUAL: Dictionary = {"bus": 22.0, "tram": 24.0, "metro": 40.0, "train": 55.0, "ferry": 18.0, "skytrain": 95.0, "skybridge": 8.0}
+## Height of a rail bridge above the sea, and the tiles a train takes to climb to it.
+const RAIL_BRIDGE_M: float = 3.0
+const RAIL_CLIMB_TILES: int = 4
 
 var sim_world: SimWorld
 ## Says whether the player is working on transit. The coloured route lines show only then; rails and track always.
@@ -111,6 +114,7 @@ func _rebuild() -> void:
 		else:
 			if mode == "train":
 				TransitModels.railway(track_st, pts)
+				_emit_rail_piers(track_st, line)
 				any_track = true
 			elif mode == "tram":
 				_emit_tram_rails(track_st, pts)
@@ -162,13 +166,51 @@ func _route_points(line: Dictionary) -> PackedVector3Array:
 			var s: Vector2i = s_v as Vector2i
 			pts.append(Vector3((float(s.x) + 0.5) * ts, _tile_y(s) + _bridge_height(s), (float(s.y) + 0.5) * ts))
 		return pts
-	for t_v: Variant in (line["path"] as Array):
-		var t: Vector2i = t_v as Vector2i
-		var y: float = _tile_y(t) + (TRAIN_LIFT_M if mode == "train" else ROUTE_LIFT_M)
+	var heights: PackedFloat32Array = _train_heights(line["path"] as Array) if mode == "train" else PackedFloat32Array()
+	for k: int in range((line["path"] as Array).size()):
+		var t: Vector2i = (line["path"] as Array)[k] as Vector2i
+		var y: float = heights[k] if mode == "train" else _tile_y(t) + ROUTE_LIFT_M
 		if mode == "ferry":
 			y = sim_world.terrain.sea_level + 0.2
 		pts.append(Vector3((float(t.x) + 0.5) * ts, y, (float(t.y) + 0.5) * ts))
 	return _smooth(pts)
+
+
+## Rail heights along a train line: on the ground, raised over water, and climbing to the bridge over a few tiles.
+func _train_heights(path: Array) -> PackedFloat32Array:
+	var out: PackedFloat32Array = PackedFloat32Array()
+	for t_v: Variant in path:
+		var t: Vector2i = t_v as Vector2i
+		var y: float = _tile_y(t) + TRAIN_LIFT_M
+		if sim_world.terrain.is_water_tile(t.x, t.y):
+			y = sim_world.terrain.sea_level + RAIL_BRIDGE_M
+		out.append(y)
+	var climb: float = RAIL_BRIDGE_M / float(RAIL_CLIMB_TILES)
+	for i: int in range(1, out.size()):
+		out[i] = maxf(out[i], out[i - 1] - climb)
+	for i: int in range(out.size() - 2, -1, -1):
+		out[i] = maxf(out[i], out[i + 1] - climb)
+	return out
+
+
+## Piers under every third tile of a rail bridge.
+func _emit_rail_piers(st: SurfaceTool, line: Dictionary) -> void:
+	var path: Array = line["path"] as Array
+	var ts: float = sim_world.terrain.tile_size
+	var heights: PackedFloat32Array = _train_heights(path)
+	var col: Color = Color(0.5, 0.49, 0.46)
+	for i: int in range(0, path.size(), 3):
+		var t: Vector2i = path[i] as Vector2i
+		if not sim_world.terrain.is_water_tile(t.x, t.y):
+			continue
+		var c: Vector3 = Vector3((float(t.x) + 0.5) * ts, 0.0, (float(t.y) + 0.5) * ts)
+		var low: float = sim_world.terrain.get_tile_height(t.x, t.y)
+		var top: float = heights[i] - 0.1
+		for side: Vector3 in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
+			var across: Vector3 = Vector3(side.z, 0.0, -side.x) * 0.9
+			var a: Vector3 = c + side * 0.9 - across
+			var b: Vector3 = c + side * 0.9 + across
+			_quad(st, a + Vector3.UP * low, b + Vector3.UP * low, b + Vector3.UP * top, a + Vector3.UP * top, col)
 
 
 ## How high up a tower its transport level is, where the sky bridge leaves it.
@@ -399,7 +441,7 @@ func _move_vehicles() -> void:
 			# Buses keep to the kerb lane, which is where a bus lane is.
 			var on: Vector2i = sim_world.terrain.world_to_tile(pos)
 			var kind: String = sim_world.road_graph.get_road_type(on)
-			var side: float = sim_world.terrain.tile_size * (0.30 if kind == "avenue" or sim_world.road_graph.has_bus_lane(on) and kind == "highway" else 0.165)
+			var side: float = sim_world.terrain.tile_size * (0.30 if RoadGraph.is_avenue(kind) or sim_world.road_graph.has_bus_lane(on) and RoadGraph.is_highway(kind) else 0.165)
 			entry["side"] = lerpf(float(entry.get("side", side)), side, 0.1)
 			pos += Vector3(dir.z, 0.0, -dir.x) * float(entry["side"])
 		node.position = pos + Vector3(0.0, 0.1, 0.0)

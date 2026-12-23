@@ -162,7 +162,7 @@ func _adjacent_road_dir(t: Vector2i, road_graph: RoadGraph) -> Vector2i:
 		if not road_graph.has_road(nb):
 			continue
 		var r_type: String = road_graph.get_road_type(nb)
-		var rank: int = 3 if r_type == "avenue" else (2 if r_type == "road" else 1)
+		var rank: int = 3 if RoadGraph.is_avenue(r_type) else (2 if r_type == "road" else 1)
 		if rank > best_rank:
 			best_rank = rank
 			best_dir = d

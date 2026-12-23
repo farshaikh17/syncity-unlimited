@@ -101,7 +101,7 @@ static func yaw_toward_road(world: SimWorld, origin: Vector2i, size: Vector2i) -
 				t = Vector2i(origin.x + (size.x if dir.x > 0 else -1), origin.y + i)
 			if world.road_graph.has_road(t):
 				var kind: String = world.road_graph.get_road_type(t)
-				score += 4 if kind == "avenue" else (3 if kind == "road" else 2)
+				score += 4 if RoadGraph.is_avenue(kind) else (3 if kind == "road" else 2)
 		if score > best:
 			best = score
 			best_yaw = float(side[1])

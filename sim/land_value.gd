@@ -63,7 +63,7 @@ static func step_base_rows(world: SimWorld, y_start: int, y_end: int) -> void:
 		var tv: float = traf[i]
 		if tv > 0.0:
 			var noise: float = tv * noise_k
-			if rg.get_road_type(Vector2i(i % world.width, i / world.width)) == "avenue":
+			if RoadGraph.is_avenue(rg.get_road_type(Vector2i(i % world.width, i / world.width))):
 				noise *= tree_soft
 			val -= noise
 		lv[i] = clampf(val, 0.0, 255.0)
