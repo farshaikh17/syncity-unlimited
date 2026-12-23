@@ -223,6 +223,7 @@ func begin_in_spring() -> void:
 		return
 	start_tick = 3 * ticks_per_month
 	tick_count = start_tick
+	month_count = 3 # the date on screen is read from this, so it must say April too
 	wide.weather.season = WeatherSystem.Season.SPRING
 
 
