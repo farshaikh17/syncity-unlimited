@@ -57,6 +57,7 @@ var undo_bar: UndoBar
 var camera_bookmarks: CameraBookmarks
 var speed_test_panel: SpeedTestPanel
 var demand_panel: DemandPanel
+var windows: WindowKeeper = WindowKeeper.new()
 var _sim_speed: int = 1
 ## Days that are due, including the part of the current day that has already run.
 var _days_due: float = 0.0
@@ -117,6 +118,9 @@ func _ready() -> void:
 	world_host.name = "WorldHost"
 	add_child(world_host)
 	world_host.attach(self)
+	windows.name = "WindowKeeper"
+	add_child(windows)
+	windows.changed.connect(notices.make_room_for)
 	AudioMixer.ensure_buses()
 	sfx = Sfx.new()
 	add_child(sfx)
@@ -154,6 +158,10 @@ func _connect_ui() -> void:
 	tool_controller.tool_state.mode_changed.connect(zone_overlay.set_tool_mode)
 	info_view_overlay.mode_changed.connect(func(mode: InfoViewOverlay.ViewMode) -> void:
 		zone_overlay.set_view_active(mode == InfoViewOverlay.ViewMode.ZONES)
+		# A map view is read from the ground, so whatever stands on it steps aside. Plants and stations stay as landmarks.
+		for standing: Node3D in [building_view, yard_view, extension_view, nature_view] as Array[Node3D]:
+			if standing != null:
+				standing.visible = mode == InfoViewOverlay.ViewMode.NONE
 	)
 	main_menu.setup(settings)
 	main_menu.opened.connect(_set_playing.bind(false))
@@ -175,7 +183,10 @@ func _connect_ui() -> void:
 	top_bar.demand_toggled.connect(func() -> void: demand_panel.toggle_visible())
 	top_bar.menu_requested.connect(func() -> void: main_menu.toggle_visible())
 	top_bar.speed_selected.connect(func(spd: int) -> void: _sim_speed = spd)
-	tool_controller.menu_requested.connect(func() -> void: main_menu.toggle_visible())
+	tool_controller.menu_requested.connect(func() -> void:
+		if not windows.close_open():
+			main_menu.toggle_visible())
+	tool_controller.drawing_started.connect(toolbar.fold_tray)
 	tool_controller.built.connect(func(ok: bool) -> void: sfx.play("build" if ok else "error"))
 	toolbar.clicked.connect(func() -> void: sfx.play("click"))
 	guide.tool_requested.connect(toolbar.open_tool)
@@ -391,7 +402,8 @@ func bind_world(p_world: SimWorld) -> void:
 	var world_w: float = float(sim_world.width) * sim_world.terrain.tile_size
 	var world_h: float = float(sim_world.height) * sim_world.terrain.tile_size
 	camera_rig.configure(world_w, world_h, cam_cfg, sim_world.terrain)
-	camera_rig.start_at(_city_middle(), 300.0)
+	# New land starts one step closer, so the first streets are easy to see.
+	camera_rig.start_at(_city_middle(), 180.0 if sim_world.buildings.is_empty() else 300.0)
 	tool_controller.setup(sim_world, camera_rig)
 	toolbar.setup(tool_controller, utility_view)
 	top_bar.setup(sim_world)
@@ -437,7 +449,14 @@ func bind_world(p_world: SimWorld) -> void:
 	demand_panel.setup(sim_world)
 	tool_hint.setup(tool_controller)
 	world_host.bind(sim_world)
+	_watch_windows()
 	main_menu.close()
+
+
+## The panels build their windows when they get their first city, so this runs after that.
+func _watch_windows() -> void:
+	for panel: Node in [budget_panel, graph_panel, demand_panel, cheat_panel, advisor_panel, building_info_panel, vehicle_panel, person_panel, transit_panel, traffic_panel, world_host.panel] as Array[Node]:
+		windows.watch(panel.call("get_window_control") as Control, Callable(panel, "close"))
 
 
 ## Middle of what has been built, or good building land when the map is empty.

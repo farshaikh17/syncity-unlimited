@@ -4,11 +4,14 @@ extends CanvasLayer
 
 const SHOW_SECONDS: float = 9.0
 const MAX_SHOWN: int = 3
+## Distance from the right side of the screen, or from the window that is open there.
+const EDGE: float = 10.0
 ## The same warning comes back after this many months at the earliest.
 const REPEAT_MONTHS: int = 8
 
 var _world: SimWorld
 var _box: VBoxContainer
+var _window: Control
 var _month_due: int = -1 # a new month whose warnings still have to be looked for
 var _last_month: Dictionary = {} # warning id -> month it was last shown
 
@@ -49,6 +52,26 @@ func show_notice(title: String, text: String, color: Color = UiTheme.ACCENT.ligh
 		tween.tween_callback(panel.queue_free)
 
 
+## Messages sit at the top right, and step aside while a window is open there.
+func make_room_for(window: Control) -> void:
+	_window = window
+
+
+## How far from the right side of the screen the messages go. Only a window on the right half is in the way:
+## a wide one in the middle is simply drawn over them.
+static func distance_from_right(window_area: Rect2, screen_width: float) -> float:
+	return screen_width - window_area.position.x + EDGE if window_area.position.x > screen_width * 0.5 else EDGE
+
+
+func _place() -> void:
+	var away: float = EDGE
+	if is_instance_valid(_window) and _window.is_visible_in_tree():
+		away = distance_from_right(_window.get_global_rect(), _window.get_viewport_rect().size.x)
+	if not is_equal_approx(_box.offset_right, -away):
+		_box.offset_left += -away - _box.offset_right
+		_box.offset_right = -away
+
+
 func _on_fire(building_id: int) -> void:
 	var f: Dictionary = _world.fires.burning.get(building_id, {}) as Dictionary
 	var helped: bool = int(f.get("arrive", -1)) >= 0
@@ -82,6 +105,8 @@ static func names_for(keys: Array) -> PackedStringArray:
 
 
 func _process(_delta: float) -> void:
+	if _box != null:
+		_place()
 	if _month_due >= 0 and FrameShare.claim():
 		var month: int = _month_due
 		_month_due = -1
@@ -108,10 +133,10 @@ static func find_warnings(world: SimWorld) -> Array[Dictionary]:
 		out.append({"id": "money", "title": "Money is running out", "text": "At this rate it lasts less than a year. Add homes and jobs, or cut running costs."})
 	var power: Dictionary = world.utilities.get_balance(world, "power_plant")
 	if int(power["supply"]) > 0 and int(power["use"]) > int(power["supply"]) * 9 / 10:
-		out.append({"id": "power", "title": "Power is almost used up", "text": "%d used of %d. Build another power plant beside a road." % [int(power["use"]), int(power["supply"])]})
+		out.append({"id": "power", "title": "Not enough power" if int(power["use"]) > int(power["supply"]) else "Power is almost used up", "text": "%d used of %d. Build another power plant beside a road." % [int(power["use"]), int(power["supply"])]})
 	var water: Dictionary = world.utilities.get_balance(world, "water_source")
 	if int(water["supply"]) > 0 and int(water["use"]) > int(water["supply"]) * 9 / 10:
-		out.append({"id": "water", "title": "Water is almost used up", "text": "%d used of %d. Build another water tower or pump." % [int(water["use"]), int(water["supply"])]})
+		out.append({"id": "water", "title": "Not enough water" if int(water["use"]) > int(water["supply"]) else "Water is almost used up", "text": "%d used of %d. Build another water tower or pump." % [int(water["use"]), int(water["supply"])]})
 	if pop >= 60:
 		var jobs: int = world.demand_model.jobs_c + world.demand_model.jobs_i
 		var workers: int = int(float(pop) * float((world.tuning.get("demand", {}) as Dictionary).get("workers_per_resident", 0.5)))
@@ -151,12 +176,14 @@ static func worst_opinion(world: SimWorld) -> String:
 func _build_ui() -> void:
 	if _box != null:
 		return
+	# Under the build menu and the windows, over the city.
+	layer = 0
 	_box = VBoxContainer.new()
 	_box.theme = UiTheme.get_theme()
-	_box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_box.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_box.offset_right = -10
-	_box.offset_bottom = -300
+	_box.grow_vertical = Control.GROW_DIRECTION_END
+	_box.offset_right = -EDGE
+	_box.offset_top = 146
 	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_box)

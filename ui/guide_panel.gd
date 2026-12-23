@@ -10,7 +10,7 @@ signal step_changed(category: String)
 const CHECK_SECONDS: float = 0.5
 const STEPS: Array[Dictionary] = [
 	{"title": "Build a road", "text": "Choose Roads, then hold the left mouse button and drag on flat land. Make it about 15 tiles long, and add a few side streets.", "category": "roads", "item": "Street"},
-	{"title": "Add power", "text": "Place a Wind Turbine right beside your road. Roads carry power and water to everything next to them.", "category": "power", "item": "Wind Turbine"},
+	{"title": "Add power", "text": "Place a Wind Turbine right beside your road. Roads carry power and water to everything next to them. One turbine runs about 25 small buildings, so add a second one soon.", "category": "power", "item": "Wind Turbine"},
 	{"title": "Make space for homes", "text": "Drag Small Homes along both sides of the road. People build the houses themselves.", "category": "homes", "item": "Small Homes"},
 	{"title": "Give people work", "text": "Drag Workshops along a road a little away from the homes, because they make smoke. They need power too.", "category": "industry", "item": "Workshops"},
 	{"title": "Add shops", "text": "Drag some Small Shops near the homes. The bars at the top show what the city wants next.", "category": "shops", "item": "Small Shops"},

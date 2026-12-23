@@ -17,6 +17,10 @@ static func run(assert_fn: Callable) -> void:
 	overlay.set_mode(InfoViewOverlay.ViewMode.POWER)
 	assert_fn.call(overlay.get_pixel_color(2, 2).g > overlay.get_pixel_color(10, 10).g, "Power heatmap colors powered green vs unpowered red")
 
+	world.zone_layer.set_value(12, 12, float(Zones.Type.RESIDENTIAL_LOW))
+	assert_fn.call(InfoViewOverlay.color_for_mode(InfoViewOverlay.ViewMode.POWER, world, 12, 12) == InfoViewOverlay.MISSING, "A zoned block without power is red")
+	assert_fn.call(InfoViewOverlay.color_for_mode(InfoViewOverlay.ViewMode.POWER, world, 20, 20) == InfoViewOverlay.EMPTY_LAND, "Empty land is not marked as missing power")
+
 	overlay.set_mode(InfoViewOverlay.ViewMode.WATER)
 	assert_fn.call(overlay.get_pixel_color(2, 2).b > overlay.get_pixel_color(10, 10).b, "Water heatmap colors watered blue vs dry red")
 
@@ -29,3 +33,7 @@ static func run(assert_fn: Callable) -> void:
 	overlay.set_mode(InfoViewOverlay.ViewMode.POLICE)
 	assert_fn.call(overlay.get_pixel_color(8, 8).b > overlay.get_pixel_color(10, 10).b, "Police heatmap highlights covered tile")
 	overlay.free()
+
+	for view: Dictionary in InfoViewBar.VIEWS:
+		var plain: bool = int(view["mode"]) == InfoViewOverlay.ViewMode.NONE
+		assert_fn.call(plain or (view.get("key", []) as Array).size() >= 2, "The %s view says what its colours mean" % str(view["label"]))

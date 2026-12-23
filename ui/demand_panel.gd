@@ -198,3 +198,7 @@ func _build_ui() -> void:
 	_body.add_theme_constant_override("separation", 8)
 	_body.custom_minimum_size = Vector2(600, 0)
 	root.add_child(_body)
+
+## The window that WindowKeeper opens and closes one at a time.
+func get_window_control() -> Control:
+	return _panel

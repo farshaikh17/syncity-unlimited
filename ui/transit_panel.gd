@@ -190,3 +190,12 @@ func _update_numbers() -> void:
 		bar.value = minf(1.5, float(line["load"]))
 		bar.modulate = UiTheme.GOOD if float(line["load"]) < 0.7 else (UiTheme.WARN if float(line["load"]) < 1.0 else UiTheme.BAD)
 		(card.find_child("Count", true, false) as Label).text = " %d " % int(line["vehicles"])
+
+## The window that WindowKeeper opens and closes one at a time.
+func get_window_control() -> Control:
+	return _panel
+
+
+func close() -> void:
+	if _panel != null:
+		_panel.visible = false

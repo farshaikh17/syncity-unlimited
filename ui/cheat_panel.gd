@@ -186,3 +186,7 @@ func _use_terrain(tool_id: int) -> void:
 	if _tools != null:
 		_world.cheats.used = true
 		_tools.use_terrain(tool_id, _brush_radius)
+
+## The window that WindowKeeper opens and closes one at a time.
+func get_window_control() -> Control:
+	return _panel

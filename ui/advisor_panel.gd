@@ -180,6 +180,15 @@ func _build_ui() -> void:
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list)
 
+## The window that WindowKeeper opens and closes one at a time.
+func get_window_control() -> Control:
+	return _panel
+
+
+func close() -> void:
+	if _panel != null:
+		_close()
+
 
 ## A round, hand-drawn face. Each advisor has their own hair, skin and extras. The mouth and ring show the mood.
 class AdvisorFace extends Control:

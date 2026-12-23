@@ -4,24 +4,29 @@ extends CanvasLayer
 
 const VIEWS: Array[Dictionary] = [
 	{"label": "Normal", "mode": InfoViewOverlay.ViewMode.NONE, "text": ""},
-	{"label": "Zones", "mode": InfoViewOverlay.ViewMode.ZONES, "text": "Green homes, blue shops, yellow industry"},
-	{"label": "Power", "mode": InfoViewOverlay.ViewMode.POWER, "text": "Where electricity reaches"},
-	{"label": "Water", "mode": InfoViewOverlay.ViewMode.WATER, "text": "Where water reaches"},
-	{"label": "Land Value", "mode": InfoViewOverlay.ViewMode.LAND_VALUE, "text": "Brighter is worth more. Parks and services raise it"},
-	{"label": "Pollution", "mode": InfoViewOverlay.ViewMode.POLLUTION, "text": "Smoke from industry, coal and traffic"},
-	{"label": "Traffic", "mode": InfoViewOverlay.ViewMode.TRAFFIC, "text": "Red roads are too full. Use wider roads or a second way"},
-	{"label": "Crime", "mode": InfoViewOverlay.ViewMode.CRIME, "text": "Police stations bring it down"},
-	{"label": "Police", "mode": InfoViewOverlay.ViewMode.POLICE, "text": "How well police reach each place"},
-	{"label": "Fire", "mode": InfoViewOverlay.ViewMode.FIRE, "text": "How well the fire service reaches each place"},
-	{"label": "Health", "mode": InfoViewOverlay.ViewMode.HEALTH, "text": "How well clinics reach each place"},
-	{"label": "Schools", "mode": InfoViewOverlay.ViewMode.EDUCATION, "text": "How well schools reach each place"},
+	{"label": "Zones", "mode": InfoViewOverlay.ViewMode.ZONES, "text": "What each block is planned for", "key": [[UiTheme.RESIDENTIAL, "Homes"], [UiTheme.COMMERCIAL, "Shops"], [UiTheme.INDUSTRIAL, "Industry"], [InfoViewOverlay.MISSING, "No power"]]},
+	{"label": "Power", "mode": InfoViewOverlay.ViewMode.POWER, "text": "Where electricity reaches", "key": [[Color(0.20, 0.90, 0.30), "Has power"], [InfoViewOverlay.MISSING, "Needs power"]]},
+	{"label": "Water", "mode": InfoViewOverlay.ViewMode.WATER, "text": "Where water reaches", "key": [[Color(0.20, 0.70, 0.95), "Has water"], [InfoViewOverlay.MISSING, "Needs water"]]},
+	{"label": "Land Value", "mode": InfoViewOverlay.ViewMode.LAND_VALUE, "text": "Brighter is worth more. Parks and services raise it", "key": [[InfoViewOverlay.VALUE_LOW, "Low"], [InfoViewOverlay.VALUE_HIGH, "High"]]},
+	{"label": "Pollution", "mode": InfoViewOverlay.ViewMode.POLLUTION, "text": "Smoke from industry, coal and traffic", "key": [[Color(0.2, 0.8, 0.3), "Clean"], [Color(0.65, 0.20, 0.10), "Dirty"]]},
+	{"label": "Traffic", "mode": InfoViewOverlay.ViewMode.TRAFFIC, "text": "Red roads are too full. Use wider roads or a second way", "key": [[Color(0.2, 0.85, 0.3), "Free"], [Color(0.95, 0.15, 0.15), "Full"]]},
+	{"label": "Crime", "mode": InfoViewOverlay.ViewMode.CRIME, "text": "Police stations bring it down", "key": [[Color(0.2, 0.5, 0.85), "Safe"], [Color(0.95, 0.15, 0.15), "High crime"]]},
+	{"label": "Police", "mode": InfoViewOverlay.ViewMode.POLICE, "text": "How well police reach each place", "key": [[Color(0.15, 0.45, 0.98), "Well covered"], [Color(0.25, 0.25, 0.25), "Not covered"]]},
+	{"label": "Fire", "mode": InfoViewOverlay.ViewMode.FIRE, "text": "How well the fire service reaches each place", "key": [[Color(0.98, 0.35, 0.15), "Well covered"], [Color(0.25, 0.25, 0.25), "Not covered"]]},
+	{"label": "Health", "mode": InfoViewOverlay.ViewMode.HEALTH, "text": "How well clinics reach each place", "key": [[Color(0.95, 0.95, 0.95), "Well covered"], [Color(0.25, 0.25, 0.25), "Not covered"]]},
+	{"label": "Schools", "mode": InfoViewOverlay.ViewMode.EDUCATION, "text": "How well schools reach each place", "key": [[Color(0.98, 0.72, 0.15), "Well covered"], [Color(0.25, 0.25, 0.25), "Not covered"]]},
 ]
+
+## The list and the legend open above this height, clear of the build buttons beside them.
+const TOOLBAR_HEIGHT: float = 76.0
 
 var _overlay: InfoViewOverlay
 var _buttons: Dictionary = {}
 var _toggle: Button
 var _list: PanelContainer
 var _legend: Label
+var _legend_box: PanelContainer
+var _legend_key: HFlowContainer
 
 
 func setup(p_overlay: InfoViewOverlay) -> void:
@@ -32,6 +37,7 @@ func setup(p_overlay: InfoViewOverlay) -> void:
 
 func toggle_list() -> void:
 	_list.visible = not _list.visible
+	_show_legend()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -62,26 +68,36 @@ func _build_ui() -> void:
 	_list.add_child(column)
 	for view: Dictionary in VIEWS:
 		var btn: Button = UiTheme.button(str(view["label"]), func() -> void:
-			_select(view)
-			_list.visible = false, str(view["text"]))
+			_list.visible = false
+			_select(view), str(view["text"]))
 		btn.toggle_mode = true
 		btn.custom_minimum_size = Vector2(116, 0)
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		column.add_child(btn)
 		_buttons[int(view["mode"])] = btn
 
+	_legend_box = PanelContainer.new()
+	_legend_box.visible = false
+	_legend_box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	box.add_child(_legend_box)
+	var legend_column: VBoxContainer = VBoxContainer.new()
+	_legend_box.add_child(legend_column)
+	_legend = UiTheme.label("", 13)
+	_legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_legend.custom_minimum_size = Vector2(230, 0)
+	legend_column.add_child(_legend)
+	_legend_key = HFlowContainer.new()
+	_legend_key.add_theme_constant_override("h_separation", 14)
+	legend_column.add_child(_legend_key)
+
 	var row: HBoxContainer = HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.custom_minimum_size = Vector2(0, TOOLBAR_HEIGHT)
 	box.add_child(row)
 	_toggle = UiTheme.button("Views", toggle_list, "Colour the map by power, traffic, crime and more (V)")
 	_toggle.custom_minimum_size = Vector2(84, 40)
+	_toggle.size_flags_vertical = Control.SIZE_SHRINK_END
 	row.add_child(_toggle)
-	_legend = UiTheme.label("", 13)
-	_legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_legend.custom_minimum_size = Vector2(132, 0)
-	_legend.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	_legend.add_theme_constant_override("outline_size", 5)
-	row.add_child(_legend)
 
 
 func _select(view: Dictionary) -> void:
@@ -92,3 +108,22 @@ func _select(view: Dictionary) -> void:
 		(_buttons[k] as Button).set_pressed_no_signal(int(k) == mode)
 	_toggle.text = "Views" if mode == InfoViewOverlay.ViewMode.NONE else str(view["label"])
 	_legend.text = str(view["text"])
+	for child: Node in _legend_key.get_children():
+		_legend_key.remove_child(child)
+		child.queue_free()
+	for entry_v: Variant in view.get("key", []) as Array:
+		var entry: Array = entry_v as Array
+		var pair: HBoxContainer = HBoxContainer.new()
+		var swatch: ColorRect = ColorRect.new()
+		swatch.color = Color(entry[0] as Color, 1.0)
+		swatch.custom_minimum_size = Vector2(14, 14)
+		swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pair.add_child(swatch)
+		pair.add_child(UiTheme.label(str(entry[1]), 13))
+		_legend_key.add_child(pair)
+	_show_legend()
+
+
+## What the colours mean, in its own box above the button; the list of views takes the same place while it is open.
+func _show_legend() -> void:
+	_legend_box.visible = _legend.text != "" and not _list.visible
