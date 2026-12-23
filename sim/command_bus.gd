@@ -183,6 +183,10 @@ func set_transit_line(id: int, changes: Dictionary) -> bool:
 	return dispatch(CommandType.TRANSIT, payload)
 
 
+func set_ticket_price(mode: String, fare: float) -> bool:
+	return dispatch(CommandType.TRANSIT, {"op": "ticket_price", "mode": mode, "fare": fare})
+
+
 func remove_transit_line(id: int) -> bool:
 	return dispatch(CommandType.TRANSIT, {"op": "remove_line", "id": id})
 

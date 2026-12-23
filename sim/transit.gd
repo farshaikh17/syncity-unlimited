@@ -25,6 +25,7 @@ var cfg: Dictionary = {}
 var lines: Dictionary = {} # int line id -> Dictionary, see _new_line
 var tracks: Dictionary = {} # mode -> {tile -> number of lines using it}
 var next_line_id: int = 1
+var mode_fares: Dictionary = {} # mode -> the ticket price of that kind of transport, once the player has set one
 var last_income: int = 0
 var last_cost: int = 0
 var total_daily_riders: float = 0.0
@@ -70,7 +71,27 @@ func handle(world: SimWorld, payload: Dictionary) -> bool:
 			return _set_line(world, payload)
 		"remove_line":
 			return _remove_line(world, payload)
+		"ticket_price":
+			return _set_ticket_price(world, str(payload.get("mode", "")), float(payload.get("fare", 0.0)))
 	return world._fail_action("Unknown transit command")
+
+
+## One price for every line of a kind, also for the lines built later.
+func _set_ticket_price(world: SimWorld, mode: String, fare: float) -> bool:
+	if not MODES.has(mode):
+		return world._fail_action("No such kind of transport")
+	mode_fares[mode] = clampf(fare, 0.0, float(cfg.get("max_fare", 2.0)))
+	for line_v: Variant in lines.values():
+		var line: Dictionary = line_v as Dictionary
+		if str(line["mode"]) == mode:
+			line["fare"] = mode_fares[mode]
+			_refresh_line(world, line)
+	_changed(world)
+	return true
+
+
+func ticket_price(mode: String) -> float:
+	return float(mode_fares.get(mode, get_def(mode).get("fare", 0.2)))
 
 
 ## Where a station picked at `tile` should really go: onto the station of another line next to it, if this kind may stand there.
@@ -363,7 +384,7 @@ func _new_line(mode: String, stops: Array, info: Dictionary, vehicles: int, line
 		label = "%s %d" % [str(def.get("name", mode)), id]
 	return {
 		"id": id, "mode": mode, "place": info["place"], "name": label.substr(0, 24), "stops": stops.duplicate(), "path": info["path"], "legs": info["legs"],
-		"stop_idx": info["stop_idx"], "vehicles": vehicles, "fare": float(def.get("fare", 0.2)), "broken": false,
+		"stop_idx": info["stop_idx"], "vehicles": vehicles, "fare": ticket_price(mode), "broken": false,
 		"daily_riders": 0.0, "stop_riders": [], "load": 0.0, "round_trip": 10.0, "cum": [], "income": 0, "cost": 0, "month_riders": 0,
 	}
 

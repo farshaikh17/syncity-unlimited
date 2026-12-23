@@ -1532,7 +1532,7 @@ func _edge_minutes(edge: Dictionary, volume: float) -> float:
 	if cap_b > 0.0:
 		var r_b: float = minf(float(node_volumes.get(edge["to"], 0.0)) / (cap_b * capacity_mult), 2.0)
 		drive += 0.5 * (float(edge["jt_base"]) + JUNCTION_QUEUE_MIN * r_b * r_b)
-	return drive + float(edge.get("toll_minutes", 0.0)) # booth queue and price, see Tolls
+	return drive + float(edge.get("toll_minutes", 0.0)) + float(edge.get("wear_minutes", 0.0)) # see Tolls and RoadWear
 
 
 ## Minutes for a bus along part of a route, tile by tile. In a bus lane it passes the queue, also the one at the junction.
