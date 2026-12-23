@@ -86,12 +86,14 @@ static func staff_cost(people: int, econ_cfg: Dictionary) -> int:
 	return roundi(cost)
 
 
-func step_month(world: SimWorld) -> Dictionary:
+## The game collects the taxes one step earlier, because going past every building takes a while in a big city.
+func step_month(world: SimWorld, taxes_done: bool = false) -> Dictionary:
 	var econ_cfg: Dictionary = world.tuning.get("economy", {}) as Dictionary
 	var limit: int = int(econ_cfg.get("bankruptcy_limit", -100000))
 	var max_months: int = int(econ_cfg.get("bankruptcy_months", 12))
 
-	_collect_taxes(world, econ_cfg)
+	if not taxes_done:
+		collect_taxes(world)
 	last_department_cost.clear()
 	last_utility_upkeep = 0
 	last_service_upkeep = 0
@@ -136,7 +138,8 @@ func step_month(world: SimWorld) -> Dictionary:
 	}
 
 
-func _collect_taxes(world: SimWorld, econ_cfg: Dictionary) -> void:
+func collect_taxes(world: SimWorld) -> void:
+	var econ_cfg: Dictionary = world.tuning.get("economy", {}) as Dictionary
 	var land_rates: Array = econ_cfg.get("land_rates", [0.0, 0.0, 0.0]) as Array
 	var tier_rates: Array = econ_cfg.get("tier_rates", [3.0, 4.5, 7.0]) as Array
 	var sums: Array[float] = [0.0, 0.0, 0.0]

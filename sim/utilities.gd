@@ -21,6 +21,10 @@ var _reach: Dictionary = {}
 var _bfs_queue: PackedInt32Array = PackedInt32Array()
 var dirty: bool = false
 var _pending_water: bool = false
+## Sharing out in a running city takes the four parts of one day: which source, how far it is, and who comes first.
+var _share_kind: String = ""
+var _share_ids: Array = []
+var _share_order: PackedInt64Array = PackedInt64Array()
 
 
 func _init(p_width: int = 256, p_height: int = 256, path: String = DEFAULT_PATH) -> void:
@@ -235,6 +239,7 @@ func set_next_id(val: int) -> void:
 func recompute(world: SimWorld) -> void:
 	dirty = false
 	_pending_water = false
+	_share_kind = ""
 	_reach.clear()
 	_solve_network(world, "power_plant")
 	_solve_network(world, "water_source")
@@ -246,36 +251,68 @@ func is_halfway() -> bool:
 
 
 ## Shares out power one day and water the next. What is connected only changes when the player builds, and that calls recompute.
-func step_if_dirty(world: SimWorld) -> bool:
-	if _pending_water:
-		_pending_water = false
-		_solve_network(world, "water_source")
-		world.utilities_changed.emit()
-		return true
-	if dirty:
+## Returns true when a day's sharing has started; step_share does its other parts.
+func begin_share_if_dirty(world: SimWorld) -> bool:
+	if not _pending_water and not dirty:
+		return false
+	_share_kind = "water_source" if _pending_water else "power_plant"
+	if not _pending_water:
 		dirty = false
-		_solve_network(world, "power_plant")
-		_pending_water = true
-		return true
-	return false
+	_find_reach_once(world, _share_kind)
+	_share_ids = world.buildings.keys()
+	_share_order.clear()
+	_share_part(world, 0)
+	return true
+
+
+func is_sharing() -> bool:
+	return not _share_kind.is_empty()
+
+
+## Parts 1 and 2 go past the buildings, the last part decides who is supplied.
+func step_share(world: SimWorld, part: int) -> void:
+	if part < 3:
+		_share_part(world, part)
+		return
+	var kind: String = _share_kind
+	_share_kind = ""
+	_share_ids = []
+	_supply_in_order(world, kind, _share_order)
+	_pending_water = kind == "power_plant"
+	if not _pending_water:
+		world.utilities_changed.emit()
+
+
+func _share_part(world: SimWorld, part: int) -> void:
+	var n: int = _share_ids.size()
+	_order_buildings(world, _share_kind, _share_ids, n * part / 3, n * (part + 1) / 3, _share_order)
 
 
 func _solve_network(world: SimWorld, source_kind: String) -> void:
+	_find_reach_once(world, source_kind)
+	var order: PackedInt64Array = PackedInt64Array()
+	var ids: Array = world.buildings.keys()
+	_order_buildings(world, source_kind, ids, 0, ids.size(), order)
+	_supply_in_order(world, source_kind, order)
+
+
+func _find_reach_once(world: SimWorld, source_kind: String) -> void:
+	if not _reach.has(source_kind):
+		_reach[source_kind] = _find_reach(world, source_kind, power_lines if source_kind == "power_plant" else water_pipes)
+
+
+## Fills in the map of supplied tiles and gives every building its share.
+func _supply_in_order(world: SimWorld, source_kind: String, order: PackedInt64Array) -> void:
 	var is_power: bool = source_kind == "power_plant"
 	var out_layer: GridLayer = power_layer if is_power else water_layer
-	var flag: String = "has_power" if is_power else "has_water"
-	if not _reach.has(source_kind):
-		_reach[source_kind] = _find_reach(world, source_kind, power_lines if is_power else water_pipes)
 	var dist: PackedInt32Array = _reach[source_kind] as PackedInt32Array
 	if dist.is_empty():
 		out_layer.fill(0.0)
-		for b_v: Variant in world.buildings.values():
-			(b_v as Dictionary)[flag] = false
 		return
 	var out_b: PackedByteArray = out_layer.raw_bytes()
 	for i: int in range(dist.size()):
 		out_b[i] = 1 if dist[i] >= 0 else 0
-	_share_out(world, dist, out_layer, flag, "power_use" if is_power else "water_use",
+	_share_out(world, order, out_layer, "has_power" if is_power else "has_water", "power_use" if is_power else "water_use",
 		floori(float(_city_supply(world, source_kind)) / world.policies.factor("power" if is_power else "water")))
 
 
@@ -355,16 +392,22 @@ func _find_reach(world: SimWorld, source_kind: String, conduit: GridLayer) -> Pa
 	return dist
 
 
-## The closest buildings are supplied first until the supply runs out; ties go to the oldest building.
-func _share_out(world: SimWorld, dist: PackedInt32Array, out_layer: GridLayer, flag: String, use_key: String, supply: int) -> void:
-	var order: PackedInt64Array = PackedInt64Array()
-	for bid_v: Variant in world.buildings.keys():
-		var b: Dictionary = world.buildings[bid_v] as Dictionary
-		var d: int = _building_min_dist(b, dist)
+## Notes how far each building from first to last is from a source. Those that nothing reaches go without at once.
+func _order_buildings(world: SimWorld, source_kind: String, ids: Array, first: int, last: int, order: PackedInt64Array) -> void:
+	var dist: PackedInt32Array = _reach[source_kind] as PackedInt32Array
+	var flag: String = "has_power" if source_kind == "power_plant" else "has_water"
+	for i: int in range(first, last):
+		var bid: int = int(ids[i])
+		var b: Dictionary = world.buildings[bid] as Dictionary
+		var d: int = -1 if dist.is_empty() else _building_min_dist(b, dist)
 		if d >= 0:
-			order.append((d << 32) | int(bid_v))
+			order.append((d << 32) | bid)
 		else:
 			b[flag] = false
+
+
+## The closest buildings are supplied first until the supply runs out; ties go to the oldest building.
+func _share_out(world: SimWorld, order: PackedInt64Array, out_layer: GridLayer, flag: String, use_key: String, supply: int) -> void:
 	order.sort()
 	var remaining: int = supply
 	for key: int in order:
