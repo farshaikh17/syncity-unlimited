@@ -71,6 +71,7 @@ var _is_players_city: bool = false
 var _unsaved_seconds: float = 0.0
 ## The first letter about the debt came today: a copy of the city is made at the end of the day.
 var _rescue_due: bool = false
+var _save_failure_dialog: ConfirmationDialog
 
 
 func _ready() -> void:
@@ -331,8 +332,15 @@ func _set_city_option(key: String, value: Variant) -> void:
 
 ## The mayor has resigned: the city is saved as it is and left behind.
 func _leave_city() -> void:
-	if _is_players_city:
-		save_city()
+	if _save_failure_dialog != null and _save_failure_dialog.visible:
+		return
+	if _is_players_city and not save_city():
+		_show_save_failure(_finish_leave_city)
+		return
+	_finish_leave_city()
+
+
+func _finish_leave_city() -> void:
 	_is_players_city = false
 	main_menu.show_start(false)
 	main_menu.show_message("You left %s. Start a new city, or load an earlier save." % sim_world.city_name)
@@ -383,8 +391,75 @@ func _keep_city() -> void:
 
 
 func _quit_game() -> void:
-	if _is_players_city:
-		save_city()
+	if _save_failure_dialog != null and _save_failure_dialog.visible:
+		return
+	if _is_players_city and not save_city():
+		_show_save_failure(_finish_quit)
+		return
+	_finish_quit()
+
+
+## The player decides what to do with unsaved progress before we change cities or quit.
+func _show_save_failure(action: Callable) -> void:
+	var dialog: ConfirmationDialog = ConfirmationDialog.new()
+	_save_failure_dialog = dialog
+	dialog.title = "City could not be saved"
+	dialog.dialog_text = "Your city is still open. Check that the save folder is writable and that there is free disk space."
+	dialog.ok_button_text = "Try again"
+	dialog.cancel_button_text = "Keep playing"
+	dialog.dialog_hide_on_ok = false
+	dialog.exclusive = true
+	var name_edit: LineEdit = LineEdit.new()
+	name_edit.placeholder_text = "Another city name"
+	name_edit.text = SaveFiles.unique_name(sim_world.city_name + " copy")
+	dialog.add_child(name_edit)
+	dialog.add_button("Save under another name", false, "save_as")
+	dialog.add_button("Leave without saving", false, "discard")
+	dialog.confirmed.connect(func() -> void:
+		if save_city():
+			_complete_save_exit(dialog, action)
+		else:
+			dialog.dialog_text = "Saving still failed. Your city is still open."
+	)
+	dialog.custom_action.connect(func(choice: StringName) -> void:
+		if choice == &"discard":
+			_complete_save_exit(dialog, action)
+		elif choice == &"save_as":
+			var new_name: String = name_edit.text.strip_edges()
+			if new_name.is_empty() or new_name == sim_world.city_name or SaveFiles.unique_name(new_name) != new_name:
+				dialog.dialog_text = "Choose a new city name which is not already in use."
+			elif _save_city_under_name(new_name):
+				_complete_save_exit(dialog, action)
+			else:
+				dialog.dialog_text = "Saving under that name failed. Your city is still open."
+	)
+	dialog.canceled.connect(_dismiss_save_failure.bind(dialog))
+	dialog.close_requested.connect(_dismiss_save_failure.bind(dialog))
+	add_child(dialog)
+	dialog.popup_centered()
+
+
+func _save_city_under_name(new_name: String) -> bool:
+	var old_name: String = sim_world.city_name
+	sim_world.city_name = new_name
+	if save_city():
+		return true
+	sim_world.city_name = old_name
+	return false
+
+
+func _dismiss_save_failure(dialog: ConfirmationDialog) -> void:
+	if _save_failure_dialog == dialog:
+		_save_failure_dialog = null
+	dialog.queue_free()
+
+
+func _complete_save_exit(dialog: ConfirmationDialog, action: Callable) -> void:
+	_dismiss_save_failure(dialog)
+	action.call()
+
+
+func _finish_quit() -> void:
 	ai_player.switch_off()
 	SaveLoad.wait_for_write()
 	CrashLog.end()
@@ -598,6 +673,8 @@ func _apply_settings(s: GameSettings) -> void:
 
 
 func _process(delta: float) -> void:
+	if _save_failure_dialog != null and _save_failure_dialog.visible:
+		return
 	if vehicle_panel != null:
 		vehicle_panel.update_follow()
 	if person_panel != null:
