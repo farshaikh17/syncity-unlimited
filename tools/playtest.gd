@@ -6,7 +6,7 @@ extends SceneTree
 const BLOCK_W: int = 13
 const BLOCK_H: int = 5
 const ORIGIN: Vector2i = Vector2i(20, 20)
-const COLUMNS: int = 12
+const COLUMNS: int = 17
 const FAR_ROW: int = 28 # industry starts here, south of the homes
 ## What to build when the game says one part of the city can't grow further, best first.
 const ANSWERS: Dictionary = {
@@ -72,10 +72,17 @@ func _manage() -> void:
 	var utilities: UtilitiesSystem = world.utilities
 	var power: Dictionary = utilities.get_balance(world, "power_plant")
 	if float(power["use"]) > float(power["supply"]) * 0.8:
+		if world.funds > 200000 and world.milestones.is_unlocked("nuclear_plant") and _place_civic("nuclear_plant"):
+			return
 		if _place_in_service_block("gas_plant") or _place_in_service_block("coal_plant"):
 			return
 	var water: Dictionary = utilities.get_balance(world, "water_source")
-	if float(water["use"]) > float(water["supply"]) * 0.8 and _place_in_service_block("water_tower"):
+	if float(water["use"]) > float(water["supply"]) * 0.8:
+		if world.funds > 60000 and world.milestones.is_unlocked("deep_wells") and _place_civic("deep_wells"):
+			return
+		if _place_in_service_block("water_tower"):
+			return
+	if world.civics.dirty_water > 0.2 and world.funds > 60000 and world.milestones.is_unlocked("water_treatment") and int(built.get("water_treatment", 0)) < 8 and _place_civic("water_treatment"):
 		return
 	if world.funds > 25000 and world.neighbours.connected.size() < 1 + int(world.funds > 90000):
 		var edge: Vector2i = Vector2i(0, ORIGIN.y) if world.neighbours.connected.is_empty() else Vector2i(ORIGIN.x, 0)
@@ -88,15 +95,17 @@ func _manage() -> void:
 	if world.budget.last_net > 150:
 		if world.funds > 20000 and _place_large_service():
 			return
-		if world.civics.garbage_stress > 0.15 and _place_far("landfill"):
-			return
+		if world.civics.garbage_stress > 0.15:
+			var big: bool = world.milestones.is_unlocked("waste_plant") and world.funds > 60000
+			if _place_far("waste_plant" if big else "landfill"):
+				return
 		for id: String in _services_wanted():
 			if _place_service_near_homes(id):
 				built[id] = int(built.get(id, 0)) + 1
 				return
 	if world.funds > 80000 and world.milestones.is_unlocked("zone_high") and world.demand_model.pop_total > 5000 and _rezone_taller():
 		return
-	if world.funds < 4000 or blocks >= 330:
+	if world.funds < 4000:
 		return
 	var demand: DemandModel = world.demand_model
 	var best: float = maxf(demand.bar_r, maxf(demand.bar_c, demand.bar_i))
@@ -180,7 +189,7 @@ func _rezone_taller() -> bool:
 
 ## Rubbish goes to the empty east side, away from everyone.
 func _place_far(id: String) -> bool:
-	var o: Vector2i = Vector2i(world.width - 8, 4 + int(built.get(id, 0)) * 5)
+	var o: Vector2i = Vector2i(world.width - 8, 4 + (int(built.get("landfill", 0)) + int(built.get("waste_plant", 0))) * 5)
 	if not world.command_bus.place_service(o, id):
 		return false
 	built[id] = int(built.get(id, 0)) + 1

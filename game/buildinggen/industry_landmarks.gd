@@ -30,6 +30,8 @@ static func build(st: SurfaceTool, def_id: String, w: float, d: float) -> bool:
 			_nuclear_plant(st, w, d)
 		"water_works":
 			_water_works(st, w, d)
+		"deep_wells":
+			_deep_wells(st, w, d)
 		"water_treatment":
 			_water_treatment(st, w, d)
 		"landfill":
@@ -182,6 +184,19 @@ static func _water_works(st: SurfaceTool, w: float, d: float) -> void:
 		basin(st, Vector3(w * 0.27, 0.0, d * sz), minf(w * 0.18, d * 0.135))
 		LB.add_beam(st, Vector3(w * 0.10, 0.7, d * sz), Vector3(-w * 0.04, 0.7, d * sz), 0.7, PIPE)
 	LB.add_beam(st, Vector3(w * 0.04, 0.7, -d * 0.32), Vector3(w * 0.04, 0.7, d * 0.32), 0.7, PIPE)
+
+
+## A simple stand-in: four well heads piped to a pump house and a tank.
+static func _deep_wells(st: SurfaceTool, w: float, d: float) -> void:
+	LB._slab(st, w, d, LB.GRASS.lightened(0.02), LAWN)
+	shed(st, Vector3(w * 0.22, 0.0, d * 0.20), Vector3(w * 0.40, 5.0, d * 0.36), CLAD, PIPE)
+	tank(st, Vector3(w * 0.24, 0.0, -d * 0.24), minf(w, d) * 0.17, 9.0, Color(0.66, 0.76, 0.80))
+	for sz: float in [-0.34, -0.12, 0.12, 0.34]:
+		OPS.add_box(st, Vector3(-w * 0.28, 0.3, d * sz), Vector3(w * 0.16, 0.6, d * 0.13), LB.CONCRETE, STONE, 1.0, 0.2)
+		LB.add_frustum(st, Vector3(-w * 0.28, 0.6, d * sz), 0.9, 0.7, 2.6, 12, PIPE, TRIM)
+		LB.add_beam(st, Vector3(-w * 0.28, 1.4, d * sz), Vector3(-w * 0.06, 1.4, d * sz), 0.6, PIPE)
+	LB.add_beam(st, Vector3(-w * 0.06, 1.4, -d * 0.34), Vector3(-w * 0.06, 1.4, d * 0.34), 0.7, PIPE)
+	LB.add_beam(st, Vector3(-w * 0.06, 1.4, d * 0.12), Vector3(w * 0.04, 1.4, d * 0.12), 0.7, PIPE)
 
 
 static func _water_treatment(st: SurfaceTool, w: float, d: float) -> void:
