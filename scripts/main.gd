@@ -186,6 +186,7 @@ func _start_audio() -> void:
 func _connect_ui() -> void:
 	tool_controller.tool_state.mode_changed.connect(zone_overlay.set_tool_mode)
 	info_view_overlay.mode_changed.connect(func(mode: InfoViewOverlay.ViewMode) -> void:
+		world_host.weather_view.map_view_open = mode != InfoViewOverlay.ViewMode.NONE
 		zone_overlay.set_view_active(mode == InfoViewOverlay.ViewMode.ZONES)
 		# A map view is read from the ground, so whatever stands on it steps aside. Plants and stations stay as landmarks.
 		for standing: Node3D in [building_view, yard_view, extension_view, nature_view] as Array[Node3D]:
@@ -197,6 +198,7 @@ func _connect_ui() -> void:
 	main_menu.closed.connect(_set_playing.bind(true))
 	main_menu.new_city_requested.connect(_start_new_city)
 	main_menu.load_city_requested.connect(_load_city)
+	main_menu.city_name = func() -> String: return sim_world.city_name
 	main_menu.city_options = func() -> Dictionary:
 		var values: Dictionary = CityOptions.read(sim_world)
 		values["computer_towns"] = world_host.region.computer_towns

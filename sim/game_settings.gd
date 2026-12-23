@@ -184,7 +184,7 @@ static func key_bindings() -> Array[Dictionary]:
 		{"keys": "Right click / Esc", "action": "Put the tool away"},
 		{"keys": "Space", "action": "Pause or continue"},
 		{"keys": ", and .", "action": "Slower or faster"},
-		{"keys": "B / V", "action": "Budget / map views"},
+		{"keys": "B / V", "action": "City Hall / map views"},
 		{"keys": "G", "action": "Graphs"},
 		{"keys": "N", "action": "What the city wants"},
 		{"keys": "T / X", "action": "Open Transit / Bulldoze"},

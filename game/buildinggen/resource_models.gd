@@ -4,6 +4,7 @@ extends RefCounted
 ## +Z is the street front, units are meters. Returns false for any other id so the builder can try the next file.
 
 const LB := preload("res://game/buildinggen/landmark_builder.gd")
+const IL := preload("res://game/buildinggen/industry_landmarks.gd")
 const OPS := preload("res://game/buildinggen/building_mesh_ops.gd")
 const TRIM: float = OPS.MAT_TRIM
 const STONE: float = OPS.MAT_STONE
@@ -46,8 +47,7 @@ static func _yard(st: SurfaceTool, w: float, d: float, col: Color) -> void:
 
 static func _coal_mine(st: SurfaceTool, w: float, d: float) -> void:
 	_yard(st, w, d, YARD)
-	OPS.add_box(st, Vector3(w * 0.16, 3.0, d * 0.20), Vector3(w * 0.42, 6.0, d * 0.30), Color(0.55, 0.53, 0.50), TRIM, 1.0, 0.3, ROOF)
-	OPS.add_box(st, Vector3(w * 0.16, 6.3, d * 0.20), Vector3(w * 0.46, 0.6, d * 0.34), Color(0.30, 0.30, 0.32), TRIM, 1.0, 0.3)
+	IL.shed(st, Vector3(w * 0.16, 0.0, d * 0.20), Vector3(w * 0.44, 6.6, d * 0.30), Color(0.55, 0.53, 0.50), Color(0.24, 0.25, 0.28))
 	# Headframe: two leaning legs, a cross beam and the winding wheel on top
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
@@ -73,17 +73,14 @@ static func _oil_well(st: SurfaceTool, w: float, d: float) -> void:
 	OPS.add_box(st, Vector3(-w * 0.12 - 3.8, 2.4, -d * 0.1), Vector3(0.18, 4.0, 0.18), Color(0.15, 0.15, 0.16), TRIM, 1.0, 0.3)
 	# Two storage tanks and a pipe between them
 	for i: int in range(2):
-		var p: Vector3 = Vector3(w * 0.28, 0.0, -d * 0.18 + float(i) * d * 0.34)
-		LB.add_frustum(st, p, 2.1, 2.1, 4.4, 16, Color(0.78, 0.78, 0.76), STONE)
-		LB.add_frustum(st, p + Vector3(0.0, 4.4, 0.0), 2.1, 0.5, 0.7, 16, Color(0.60, 0.60, 0.58), TRIM)
+		IL.tank(st, Vector3(w * 0.28, 0.0, -d * 0.18 + float(i) * d * 0.34), 2.1, 4.4, Color(0.78, 0.78, 0.76))
 	OPS.add_box(st, Vector3(w * 0.28, 0.5, d * 0.0), Vector3(0.3, 0.3, d * 0.34), Color(0.20, 0.46, 0.62), TRIM, 1.0, 0.3)
 	OPS.add_box(st, Vector3(-w * 0.18, 1.2, d * 0.30), Vector3(w * 0.20, 2.4, d * 0.16), Color(0.55, 0.56, 0.52), TRIM, 1.0, 0.3, ROOF)
 
 
 static func _ore_mine(st: SurfaceTool, w: float, d: float) -> void:
 	_yard(st, w, d, Color(0.40, 0.33, 0.26))
-	OPS.add_box(st, Vector3(-w * 0.2, 5.0, -d * 0.12), Vector3(w * 0.34, 10.0, d * 0.30), Color(0.60, 0.58, 0.54), TRIM, 1.0, 0.3, ROOF)
-	OPS.add_box(st, Vector3(-w * 0.2, 10.4, -d * 0.12), Vector3(w * 0.38, 0.8, d * 0.34), Color(0.35, 0.33, 0.32), TRIM, 1.0, 0.3)
+	IL.shed(st, Vector3(-w * 0.2, 0.0, -d * 0.12), Vector3(w * 0.36, 10.0, d * 0.30), Color(0.60, 0.58, 0.54), Color(0.62, 0.34, 0.20))
 	# Inclined conveyor up from the pit to the crusher
 	for i: int in range(6):
 		var t: float = float(i) / 5.0
@@ -114,9 +111,7 @@ static func _farm_estate(st: SurfaceTool, w: float, d: float) -> void:
 ## Steel mill: a long rolling hall, a blast furnace with a glowing band, two stacks and a slag heap.
 static func _steel_mill(st: SurfaceTool, w: float, d: float) -> void:
 	_yard(st, w, d, YARD)
-	OPS.add_box(st, Vector3(w * 0.12, 4.0, d * 0.12), Vector3(w * 0.62, 8.0, d * 0.34), Color(0.55, 0.53, 0.50), TRIM, 1.0, 0.3, ROOF)
-	for i: int in range(4):
-		OPS.add_gable_roof(st, Vector3(w * (-0.12 + 0.17 * float(i)), 8.0, d * 0.12), w * 0.16, d * 0.34, 1.4, Color(0.30, 0.30, 0.32), Color(0.55, 0.53, 0.50), TRIM, 1.0, 0.3, 0.1)
+	IL.shed(st, Vector3(w * 0.12, 0.0, d * 0.12), Vector3(w * 0.62, 8.0, d * 0.34), Color(0.55, 0.53, 0.50), Color(0.62, 0.30, 0.20))
 	# Blast furnace
 	LB.add_frustum(st, Vector3(-w * 0.26, 0.0, -d * 0.18), 3.2, 2.2, 15.0, 14, Color(0.62, 0.30, 0.20), BRICK)
 	LB.add_frustum(st, Vector3(-w * 0.26, 6.5, -d * 0.18), 3.0, 3.0, 0.8, 14, Color(1.0, 0.55, 0.20), SIGN)
@@ -132,13 +127,14 @@ static func _steel_mill(st: SurfaceTool, w: float, d: float) -> void:
 ## Plastics plant: round white tanks, a pipe rack, a flare stack and a small process hall.
 static func _plastics_plant(st: SurfaceTool, w: float, d: float) -> void:
 	_yard(st, w, d, Color(0.34, 0.35, 0.36))
-	OPS.add_box(st, Vector3(w * 0.2, 3.0, d * 0.2), Vector3(w * 0.4, 6.0, d * 0.26), Color(0.88, 0.89, 0.90), TRIM, 1.0, 0.3, ROOF)
+	IL.shed(st, Vector3(w * 0.2, 0.0, d * 0.2), Vector3(w * 0.4, 6.0, d * 0.26), Color(0.88, 0.89, 0.90), Color(0.20, 0.46, 0.62))
 	for i: int in range(3):
 		var p: Vector3 = Vector3(-w * 0.28 + float(i % 2) * 5.5, 0.0, -d * 0.24 + float(i / 2) * 5.5)
-		LB.add_frustum(st, p, 2.4, 2.4, 6.0 + float(i), 16, Color(0.92, 0.93, 0.94), STONE)
-		LB.add_frustum(st, p + Vector3(0.0, 6.0 + float(i), 0.0), 2.4, 0.4, 1.4, 16, Color(0.60, 0.72, 0.82), TRIM)
+		IL.tank(st, p, 2.2, 6.0 + float(i), Color(0.92, 0.93, 0.94))
 	OPS.add_box(st, Vector3(0.0, 1.8, -d * 0.02), Vector3(w * 0.62, 0.3, 0.4), Color(0.20, 0.46, 0.62), TRIM, 1.0, 0.3)
 	OPS.add_box(st, Vector3(0.0, 3.2, -d * 0.02), Vector3(w * 0.62, 0.3, 0.4), Color(0.80, 0.55, 0.18), TRIM, 1.0, 0.3)
+	for i: int in range(6):
+		OPS.add_box(st, Vector3(-w * 0.29 + float(i) * w * 0.116, 1.7, -d * 0.02), Vector3(0.22, 3.4, 0.7), STEEL.darkened(0.2), TRIM, 1.0, 0.3)
 	LB.add_frustum(st, Vector3(w * 0.38, 0.0, -d * 0.3), 0.5, 0.3, 18.0, 8, Color(0.55, 0.56, 0.58), TRIM)
 	LB.add_frustum(st, Vector3(w * 0.38, 18.0, -d * 0.3), 0.5, 0.1, 1.4, 8, Color(1.0, 0.6, 0.2), SIGN)
 

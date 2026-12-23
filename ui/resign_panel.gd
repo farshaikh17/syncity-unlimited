@@ -33,7 +33,7 @@ func _on_letter(kind: String) -> void:
 	letter_arrived.emit(kind)
 	match kind:
 		"worried":
-			_notices.show_notice("A letter from the state", "The city can't pay its debts. Earn more than you spend within a year, or you will be asked to resign. See Budget, Loans.", UiTheme.BAD)
+			_notices.show_notice("A letter from the state", "The city can't pay its debts. Earn more than you spend within a year, or you will be asked to resign. See City Hall, Loans.", UiTheme.BAD)
 		"last_warning":
 			_notices.show_notice("Last warning from the state", "Half a year is left to stop losing money. Cut costs, raise taxes a little, or sell something in World.", UiTheme.BAD)
 		"resign":

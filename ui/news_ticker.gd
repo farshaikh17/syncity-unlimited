@@ -50,7 +50,7 @@ func _build_ui() -> void:
 	_strip.offset_right = -BottomToolbar.RIGHT_ROOM
 	_strip.offset_top = -HEIGHT
 	_strip.offset_bottom = 0.0
-	_strip.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	_strip.add_theme_stylebox_override("panel", _backing())
 	add_child(_strip)
 	_clip = Control.new()
 	_clip.clip_contents = true
@@ -62,3 +62,13 @@ func _build_ui() -> void:
 	_label.add_theme_constant_override("outline_size", 5)
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_clip.add_child(_label)
+
+
+## Dark glass behind the words, so that they can be read over grass, snow and roofs.
+func _backing() -> StyleBoxFlat:
+	var glass: StyleBoxFlat = UiTheme.box(Color(UiTheme.PANEL, 0.72), 4, 8)
+	glass.corner_radius_bottom_left = 0
+	glass.corner_radius_bottom_right = 0
+	glass.content_margin_top = 1
+	glass.content_margin_bottom = 1
+	return glass
