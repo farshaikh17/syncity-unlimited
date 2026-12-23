@@ -120,3 +120,19 @@ The owner added GPT as a third builder on 2026-12-23, to share the work and the 
 - **Hand over:** merge the latest `main` into your branch, then mark the pull request ready. Write what changed, how to test it and what you did not check. **Do not merge it.** The Sim City project reviews it at its next check, merges it or writes what to change in a comment. Meanwhile start your next task.
 - **Never** push to `main`, rewrite history, delete a branch that is not yours, skip or weaken a test to get a green check, add a paid service or dependency, or edit `TASKS.md`, `docs/PLAN-V3.md`, `AGENTS.md` or this file.
 - **If you cannot push to GitHub,** tell the owner that in one line and ask for write access to this repository. Do not work around it.
+
+## 9. A further builder
+
+The owner expects another AI (Antigravity) to be available from 2026-12-24. **Nothing is assigned to it until the owner says what it should do.** Until then it takes no task, branch or file.
+
+When it has a job:
+
+- **Its tasks** are only those marked with its name in `TASKS.md`. The plan thread writes them, each with what "done" means, and lists them here. A task has one owner: it never takes one marked for a Claude team or for GPT.
+- **Its files** are the ones named in its tasks, listed here. It does not share a folder with another builder's open work without a `To plan:` issue first.
+- **Branch** `ag/V3-xxx-short-name`; a draft pull request titled `V3-xxx: ...` claims the task (section 2). First line of the body `Claimed by: Antigravity`, then the files it expects to change. Sign issues and comments `From: Antigravity`.
+- **It does not merge.** The Sim City project reviews at its next check.
+- Read `AGENTS.md`, this file and section 3 of `docs/PLAN-V3.md` first. **Never** push to `main`, rewrite history, delete another's branch, skip or weaken a test, spend money or add a paid service, or edit `TASKS.md`, `docs/PLAN-V3.md`, `AGENTS.md` or this file.
+- **No play testing** unless its task says so.
+
+### Its tasks and files
+None yet.
