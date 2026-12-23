@@ -10,8 +10,8 @@ const BARK: Color = Color(0.36, 0.29, 0.21, SOLID)
 
 ## Colours as (red, green, blue) on screen. Kept darker than grass, so a tree stands out from its lawn.
 const SPECIES_COLOR: Array[Color] = [
-	Color(0.29, 0.44, 0.16, BROAD), Color(0.40, 0.52, 0.18, BROAD), Color(0.49, 0.60, 0.26, BROAD),
-	Color(0.17, 0.33, 0.20, EVERGREEN), Color(0.22, 0.37, 0.19, EVERGREEN), Color(0.45, 0.55, 0.27, BROAD),
+	Color(0.23, 0.34, 0.15, BROAD), Color(0.30, 0.40, 0.18, BROAD), Color(0.35, 0.43, 0.21, BROAD),
+	Color(0.185, 0.26, 0.14, EVERGREEN), Color(0.21, 0.30, 0.15, EVERGREEN), Color(0.34, 0.43, 0.20, BROAD),
 ]
 
 
@@ -90,7 +90,7 @@ static func simple_street_tree() -> ArrayMesh:
 ## White, because each tree brings its own colour. Its alpha reaches the shader the same way.
 static func simple_crown(h: float, rad: float) -> ArrayMesh:
 	var st: SurfaceTool = _begin()
-	_add_cylinder(st, Vector3.ZERO, 0.3, 0.2, h * 0.45, 3, Color(0.75, 0.50, 0.70, SOLID))
+	_add_cylinder(st, Vector3.ZERO, 0.3, 0.2, h * 0.45, 3, Color(0.62, 0.48, 0.37, SOLID))
 	_add_blob(st, Vector3(0.0, h * 0.65, 0.0), Vector3(rad, rad * 0.8, rad), 6, Color.WHITE, 3)
 	return _finish(st)
 

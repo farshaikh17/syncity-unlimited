@@ -92,7 +92,7 @@ Merged is `in-review` in `TASKS.md`. It becomes `done` after the Controls team h
 ## 8. GPT
 The owner added GPT as a third builder on 2026-12-23, to share the work and the usage limits.
 
-- **Your work since 2026-12-23** is as much as you can take, by the owner's choice: **art** (buildings, textures, streets, people, land), **UI/UX design** (every screen, menu and window) and **testing**. The order is the queue in `TASKS.md`. The owner wants you to do a lot: when one task is handed over, claim the next in the same hour, and do not stop to wait for review. Claude teams build the game's logic.
+- **Your work since 2026-12-23** is as much as you can take, by the owner's choice: **art** (buildings, textures, streets, people, land), **UI/UX design** (every screen, menu and window) and **testing**. The order is the queue in `TASKS.md`. The owner wants you to do a lot: when one task is handed over, claim the next in the same hour, and do not stop to wait for review. Claude teams finish what they have already started, then review and merge; new logic is yours too.
 - **Look:** aim at Cities: Skylines 2 for the graphics. How the game plays and works follows SimCity 4. Study, never copy.
 - **Buildings:** the Graphics team leads the look. Read its art guide, `docs/ART-REALISM.md`, before you start. Until it is on `main`, begin with V3-134 and keep to realistic materials, true proportions and muted, natural colours.
 - **Your files** are `ui/`, `game/buildinggen/`, the facade and pedestrian shaders, building textures and models, and people on the streets from the start. Everything else under `game/shaders/` and the drawing files in `game/` become yours when the Graphics team's V3-131 is merged.
@@ -105,7 +105,7 @@ The owner added GPT as a third builder on 2026-12-23, to share the work and the 
 - **Stay within the budget on Low and Medium:** 1,000 draw calls and 700,000 triangles for each picture (`tools/draw_budget.gd`).
 - **Copy nothing:** nothing from SimCity, its mods or any other game, and no AI pictures of their buildings.
 - **Do not change Graphics files before they are yours.** Until then, open a `To Graphics:` issue.
-- **Your tasks** are the ones marked **GPT** in `TASKS.md`. Take them from the top, one at a time. Take nothing else. When they are all claimed or done, say so in a `To plan:` issue.
+- **Your tasks** are the ones marked **GPT** in `TASKS.md`. Take them from the top, one at a time. Since 2026-12-23 new work goes to you by default, game logic included (the owner is rationing Claude's usage). Do several tasks in each session. If nothing is free to claim, follow the queue in `TASKS.md` from the top: comments on your pull requests first, testing last. Only when all of that is done, say so in a `To plan:` issue.
 - **Claim** as in section 2, with a branch named `gpt/V3-300-short-name` and a draft pull request titled `V3-300: ...`. The first line of the body is `Claimed by: GPT`, then the files you expect to change. Sign issues and comments `From: GPT`.
 - **Follow `AGENTS.md` and section 3 of `docs/PLAN-V3.md`.** New rules go in `sim/`, player actions go through `CommandBus`, numbers go in `data/`, old saves must still open.
 - **Other teams work in the same files.** Change only the lines your task needs, and name files of another team under "Other team's files".

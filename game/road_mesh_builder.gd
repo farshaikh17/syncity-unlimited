@@ -8,14 +8,16 @@ var _road_material: ShaderMaterial
 var _furniture: RoadFurniture
 var _broken: Dictionary = {}
 const ASPHALT: Dictionary = {
-	"street": Color(0.465, 0.452, 0.428, 0.0), "road": Color(0.42, 0.41, 0.39, 0.0),
-	"avenue": Color(0.395, 0.386, 0.368, 0.0), "highway": Color(0.375, 0.368, 0.354, 0.0),
+	"street": Color(0.326, 0.332, 0.348, 0.0), "road": Color(0.292, 0.298, 0.313, 0.0),
+	"avenue": Color(0.264, 0.270, 0.285, 0.0), "highway": Color(0.238, 0.242, 0.255, 0.0),
 }
 const PAVING: Color = Color(0.66, 0.635, 0.59, 0.35)
-const KERB: Color = Color(0.76, 0.74, 0.70, 0.96)
+const KERB: Color = Color(0.69, 0.675, 0.65, 0.96)
 const VERGE: Color = Color(0.42, 0.52, 0.27, 0.96)
 const PAINT: Color = Color(0.90, 0.885, 0.84, 0.70)
 const CONCRETE: Color = Color(0.64, 0.625, 0.59, 0.96)
+const DRAIN_FRAME: Color = Color(0.24, 0.245, 0.25, 0.96)
+const DRAIN_SLOT: Color = Color(0.09, 0.095, 0.10, 0.96)
 const NOT_A_TILE: Vector2i = Vector2i(-1, -1) # as a tile for heights: whichever tile the point lies on
 const LOW_DECK_M: float = 2.6
 
@@ -245,6 +247,8 @@ func _emit_road_tile(st: SurfaceTool, t: Vector2i, ts: float) -> void:
 	elif straight_ew or straight_ns:
 		var along: Vector2 = Vector2(1.0, 0.0) if straight_ew else Vector2(0.0, 1.0)
 		var across: Vector2 = Vector2(along.y, along.x)
+		if not is_bridge and posmod(t.x + t.y, 4) == 0:
+			_emit_storm_drain(st, t, Vector2(cx, cz), along, across, half_road)
 		if r_type == "road":
 			for s_i: float in [-2.0, 2.0]:
 				_add_strip(st, t, Vector2(cx, cz) + along * s_i, along, 1.0, 0.08, mark_off, is_bridge, PAINT)
@@ -267,6 +271,16 @@ func _emit_road_tile(st: SurfaceTool, t: Vector2i, ts: float) -> void:
 				_add_strip(st, t, mid + out * 3.45 + left * float(k) * 0.75, out, 0.5, 0.2, mark_off, is_bridge, PAINT)
 			_add_strip(st, t, mid + out * 4.3 - left * widths[i] * 0.5, left, widths[i] * 0.45, 0.12, mark_off, is_bridge, PAINT)
 	_finish_tile(st, t, cx, cz, ts, mask, is_bridge, level)
+
+
+## A recessed-looking cast-iron gutter grate, spaced 32 m apart on straight local roads.
+## It shares the road chunk surface; no separate meshes, textures or draw calls.
+func _emit_storm_drain(st: SurfaceTool, t: Vector2i, centre: Vector2, along: Vector2, across: Vector2, half_road: float) -> void:
+	var side: float = -1.0 if posmod(floori(float(t.x + t.y) / 4.0), 2) == 0 else 1.0
+	var at: Vector2 = centre + across * side * (half_road - 0.24)
+	_add_strip(st, t, at, along, 0.26, 0.16, StreetEdges.ROAD_TOP + 0.012, false, DRAIN_FRAME)
+	for offset: float in [-0.15, 0.0, 0.15]:
+		_add_strip(st, t, at + along * offset, along, 0.035, 0.125, StreetEdges.ROAD_TOP + 0.018, false, DRAIN_SLOT)
 
 
 ## The road surface of one tile. On a straight piece the shader gets the distance from the middle, for tyre tracks and gutters.
