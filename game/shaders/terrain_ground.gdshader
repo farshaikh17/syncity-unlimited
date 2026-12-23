@@ -15,9 +15,9 @@ uniform float cloud_shadow_strength = 0.24;
 uniform float sea_level = 0.0;
 
 // Kinds of ground, as seen on screen in the sun.
-uniform vec3 col_grass_lush : source_color = vec3(0.38, 0.47, 0.23);
-uniform vec3 col_grass_fresh : source_color = vec3(0.50, 0.56, 0.31);
-uniform vec3 col_grass_dry : source_color = vec3(0.66, 0.61, 0.41);
+uniform vec3 col_grass_lush : source_color = vec3(0.31, 0.39, 0.20);
+uniform vec3 col_grass_fresh : source_color = vec3(0.45, 0.53, 0.29);
+uniform vec3 col_grass_dry : source_color = vec3(0.56, 0.53, 0.34);
 uniform vec3 col_soil : source_color = vec3(0.47, 0.38, 0.26);
 uniform vec3 col_sand : source_color = vec3(0.76, 0.69, 0.52);
 uniform vec3 col_rock : source_color = vec3(0.50, 0.48, 0.45);
@@ -59,7 +59,7 @@ void fragment() {
 	float fresh_w = smoothstep(0.30, 0.66, n_big * 0.45 + n_macro * 0.40 + n_med * 0.25 - damp * 0.10);
 	vec3 col = mix(col_grass_lush, col_grass_fresh, fresh_w);
 	// 2) Dry grass on high land and in patches that follow the larger shapes.
-	float dry_w = smoothstep(0.50, 0.74, n_big * 0.30 + n_macro * 0.45 + n_med * 0.25) * 0.55 * (1.0 - damp) + smoothstep(10.0, 24.0, rel_h) * 0.40;
+	float dry_w = smoothstep(0.39, 0.62, n_big * 0.30 + n_macro * 0.45 + n_med * 0.25) * 0.68 * (1.0 - damp) + smoothstep(10.0, 24.0, rel_h) * 0.40;
 	dry_w = clamp(dry_w, 0.0, 0.72);
 	col = mix(col, col_grass_dry, dry_w);
 	col *= 0.80 + n_med * 0.24 + (n_fine - 0.5) * 0.26 + (n_micro - 0.5) * 0.22;
@@ -68,7 +68,7 @@ void fragment() {
 	// 3) Soil along moderate banks and disturbed noise pockets
 	vec3 soil_c = col_soil * (0.84 + n_fine * 0.26 + (n_micro - 0.5) * 0.10);
 	float soil_w = smoothstep(0.06, 0.20, slope) * (1.0 - smoothstep(0.28, 0.44, slope));
-	soil_w = max(soil_w, smoothstep(0.72, 0.84, n_med) * smoothstep(0.3, 2.2, rel_h) * 0.35);
+	soil_w = max(soil_w, smoothstep(0.62, 0.79, n_med) * smoothstep(0.3, 2.2, rel_h) * 0.52);
 	col = mix(col, soil_c, soil_w);
 	rough = mix(rough, 0.95, soil_w);
 
@@ -91,7 +91,7 @@ void fragment() {
 	rough = mix(rough, mix(0.88, 0.24, wet_w * smoothstep(-0.25, 0.0, rel_h)), clamp(sand_w, 0.0, 1.0));
 
 	// Subtle distant color softening to blend horizon skirt nicely
-	float dist_f = smoothstep(450.0, 1800.0, length(xz - vec2(512.0)));
+	float dist_f = smoothstep(450.0, 1800.0, length(CAMERA_POSITION_WORLD - v_world_pos));
 	col = mix(col, mix(col_grass_lush, col_grass_fresh, 0.5), dist_f * 0.22 * (1.0 - clamp(sand_w, 0.0, 1.0)));
 
 	// Seasons: yellowing grass in autumn, dark wet ground in rain, snow that settles on flat land first.
@@ -101,7 +101,7 @@ void fragment() {
 	col = mix(col, vec3(0.50, 0.40, 0.17), season_dry * (0.25 + 0.45 * n_med) * (1.0 - rock_w) * (1.0 - clamp(sand_w, 0.0, 1.0)));
 	col *= 1.0 - 0.28 * weather_wet;
 	rough = mix(rough, 0.35, weather_wet * 0.6);
-	float snow_w = weather_snow * smoothstep(0.42, 0.12, slope) * smoothstep(-0.1, 0.35, rel_h) * (0.42 + 0.4 * smoothstep(0.3, 0.7, n_med)); // patchy: the land still shows through (V3-141)
+	float snow_w = weather_snow * (1.0 - smoothstep(0.12, 0.42, slope)) * smoothstep(-0.1, 0.35, rel_h) * (0.42 + 0.4 * smoothstep(0.3, 0.7, n_med)); // patchy: the land still shows through (V3-141)
 	col = mix(col, vec3(0.86, 0.89, 0.93), clamp(snow_w, 0.0, 1.0));
 	rough = mix(rough, 0.7, clamp(snow_w, 0.0, 1.0));
 

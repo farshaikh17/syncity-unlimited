@@ -5,6 +5,10 @@ extends Node3D
 ## Grid spacing, in tiles, of the land drawn around the map.
 const APRON_STEP: int = 4
 const FAR_LAND_M: float = 7000.0
+const GRASS_LUSH: Color = Color(0.31, 0.39, 0.20)
+const GRASS_FRESH: Color = Color(0.45, 0.53, 0.29)
+const WATER_SHALLOW: Color = Color(0.24, 0.35, 0.37)
+const WATER_DEEP: Color = Color(0.14, 0.22, 0.25)
 
 var terrain: TerrainMap
 var _chunk_meshes: Dictionary = {}
@@ -37,6 +41,8 @@ func build(p_terrain: TerrainMap) -> void:
 
 	_terrain_material = ShaderNoise.make_material("res://game/shaders/terrain_ground.gdshader")
 	_terrain_material.set_shader_parameter("sea_level", terrain.sea_level)
+	_terrain_material.set_shader_parameter("col_grass_lush", GRASS_LUSH)
+	_terrain_material.set_shader_parameter("col_grass_fresh", GRASS_FRESH)
 
 	var cx_count: int = terrain.get_chunk_count_x()
 	var cy_count: int = terrain.get_chunk_count_y()
@@ -441,6 +447,8 @@ func _build_water_plane() -> void:
 
 	_water_material = ShaderNoise.make_material("res://game/shaders/water.gdshader")
 	_water_material.set_shader_parameter("sea_level", terrain.sea_level)
+	_water_material.set_shader_parameter("shallow_col", WATER_SHALLOW)
+	_water_material.set_shader_parameter("deep_col", WATER_DEEP)
 	_water_material.set_shader_parameter("map_world_size", Vector2(total_w, total_h))
 
 	# Upload seabed heightmap texture so shoreline foam & depth transparency work cheaply on any GPU.
