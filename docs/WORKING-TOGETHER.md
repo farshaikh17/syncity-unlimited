@@ -93,6 +93,13 @@ Merged is `in-review` in `TASKS.md`. It becomes `done` after the Controls team h
 The owner added GPT as a third builder on 2026-12-23, to share the work and the usage limits.
 
 - **Your work is visual only** (the owner, 2026-12-23, latest): the showcase block first (V3-161), then screen design, models, textures and the continent looks, in the order of the queue in `TASKS.md`. Claude does everything technical and all testing of features. Check your own visual changes as far as you can (project loads, your tests pass, pictures). Do several tasks in a session: claim the next when one is handed over, and do not wait for review. No money is spent: only your own work and free assets that may be sold.
+- **The hourly routine** (the owner, 2026-12-23: a major overhaul of graphics, design, look and feel). Run it in **every** session, also a scheduled one:
+  1. Get the latest `main`. Answer the comments on your pull requests.
+  2. Take in-game pictures: the **Screenshots** check runs on every `gpt/` pull request that touches what is seen, and can be started by hand (Actions, Screenshots). Download `screenshots` and look. It draws in software, so judge the look, not the speed. Add shots to `tools/capture.gd` for what it does not show (mega towers, wonders, menus).
+  3. **If you cannot start it, download it or view the pictures, say so at once in a `To plan:` issue.** Never claim a look you have not seen.
+  4. Compare with `docs/ART-REALISM.md` and improve the weakest thing already built. If it still looks poor, it goes back in the queue.
+  5. Then take the next task in the queue of `TASKS.md`. Make our own models, textures and templates from scratch, add them to the repository, and replace the simple stand-ins instead of adjusting them.
+  6. Every pull request has before and after pictures.
 - **Look:** aim at Cities: Skylines 2 for the graphics. How the game plays and works follows SimCity 4. Study, never copy.
 - **Buildings:** the Graphics team leads the look. Read its art guide, `docs/ART-REALISM.md`, before you start. Until it is on `main`, begin with V3-134 and keep to realistic materials, true proportions and muted, natural colours.
 - **Your files** are `ui/`, `game/buildinggen/`, the facade and pedestrian shaders, building textures and models, and people on the streets from the start. Everything else under `game/shaders/` and the drawing files in `game/` become yours when the Graphics team's V3-131 is merged.
