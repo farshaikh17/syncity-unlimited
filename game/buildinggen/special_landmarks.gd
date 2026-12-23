@@ -19,6 +19,10 @@ const CREAM: Color = Color(0.80, 0.74, 0.62)
 ## Returns false when this file has no model for def_id.
 static func build(st: SurfaceTool, def_id: String, w: float, d: float) -> bool:
 	match def_id:
+		"council_homes":
+			_council_homes(st, w, d)
+		"night_shelter":
+			_night_shelter(st, w, d)
 		"opera_house":
 			_opera_house(st, w, d)
 		"statue":
@@ -42,6 +46,30 @@ static func build(st: SurfaceTool, def_id: String, w: float, d: float) -> bool:
 		_:
 			return false
 	return true
+
+
+## Three brick blocks of flats in warm colours around a green court (stand-in until V3-124).
+static func _council_homes(st: SurfaceTool, w: float, d: float) -> void:
+	LB._slab(st, w, d, CREAM, STONE)
+	var walls: Array[Color] = [Color(0.72, 0.42, 0.30), Color(0.84, 0.70, 0.46), Color(0.45, 0.60, 0.62)]
+	var spots: Array[Vector3] = [Vector3(-w * 0.30, 0.0, -d * 0.06), Vector3(0.0, 0.0, -d * 0.30), Vector3(w * 0.30, 0.0, -d * 0.06)]
+	var sizes: Array[Vector2] = [Vector2(w * 0.24, d * 0.60), Vector2(w * 0.32, d * 0.26), Vector2(w * 0.24, d * 0.60)]
+	for i: int in range(3):
+		OPS.add_box(st, spots[i] + Vector3(0.0, 4.9, 0.0), Vector3(sizes[i].x, 9.6, sizes[i].y), walls[i], BRICK, 0.6, 0.5, ROOF)
+		OPS.add_box(st, spots[i] + Vector3(0.0, 9.9, 0.0), Vector3(sizes[i].x + 0.6, 0.5, sizes[i].y + 0.6), CREAM, TRIM, 1.0, 0.2)
+	OPS.add_box(st, Vector3(0.0, 0.3, d * 0.16), Vector3(w * 0.30, 0.2, d * 0.45), Color(0.36, 0.55, 0.28), LAWN, 1.0, 0.2)
+	for sx: float in [-1.0, 1.0]:
+		LB._tree(st, Vector3(sx * w * 0.08, 0.3, d * 0.22), 4.0)
+
+
+## One long low hall with a porch and a lit sign (stand-in until V3-124).
+static func _night_shelter(st: SurfaceTool, w: float, d: float) -> void:
+	LB._slab(st, w, d, CREAM, STONE)
+	OPS.add_box(st, Vector3(0.0, 2.4, -d * 0.12), Vector3(w * 0.82, 4.6, d * 0.60), Color(0.62, 0.48, 0.38), BRICK, 0.6, 0.5, ROOF)
+	OPS.add_box(st, Vector3(0.0, 4.9, -d * 0.12), Vector3(w * 0.88, 0.5, d * 0.66), Color(0.30, 0.34, 0.40), ROOF, 1.0, 0.2)
+	OPS.add_box(st, Vector3(0.0, 2.9, d * 0.24), Vector3(w * 0.34, 0.3, d * 0.14), CREAM, TRIM, 1.0, 0.2)
+	OPS.add_box(st, Vector3(0.0, 4.0, d * 0.20), Vector3(w * 0.26, 0.9, 0.3), Color(0.95, 0.72, 0.30), SIGN, 1.0, 0.6)
+	LB._tree(st, Vector3(w * 0.36, 0.1, d * 0.34), 3.6)
 
 
 ## White shells over a glass hall.

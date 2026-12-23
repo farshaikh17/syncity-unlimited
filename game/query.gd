@@ -21,7 +21,16 @@ static func at(w: SimWorld, tile: Vector2i) -> Dictionary:
 		return road(w, tile)
 	if w.slums.homes.has(tile):
 		return slum(w, tile)
+	if w.slums.improved.has(tile):
+		return improved_home(w, tile)
 	return land(w, tile)
+
+
+## A slum home the city has put right.
+static func improved_home(w: SimWorld, tile: Vector2i) -> Dictionary:
+	var rows: Array[Dictionary] = [_row("People living here", str(int(w.slums.improved[tile])))]
+	return {"kind": Kind.LAND, "tile": tile, "title": "Improved home", "rows": rows, "likes": [], "dislikes": [],
+		"verdict": "This was a slum home. It has water, power and a paved path now.", "verdict_ok": true, "route": [] as Array[Vector2i]}
 
 
 ## A home people put up themselves.

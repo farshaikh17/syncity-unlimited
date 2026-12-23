@@ -103,6 +103,8 @@ const ITEMS: Dictionary = {
 		{"label": "Hospital", "service": "hospital", "text": "Beds for the seriously ill."},
 		{"label": "Landfill", "service": "landfill", "text": "Takes rubbish. Smells badly."},
 		{"label": "Recycling Centre", "service": "recycling_center", "text": "Takes rubbish without the smell."},
+		{"label": "Night Shelter", "service": "night_shelter", "text": "Beds for people who have no home."},
+		{"label": "Council Homes", "service": "council_homes", "text": "Good homes at rents anyone can pay."},
 	],
 	"schools": [
 		{"label": "School", "service": "elementary_school", "text": "For the children nearby."},

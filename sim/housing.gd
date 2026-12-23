@@ -6,6 +6,12 @@ extends RefCounted
 const PLACES: int = 5
 
 var homeless: int = 0
+## Homes found for people who would have none: improved slums, council homes and homes next door, then shelter beds.
+var rehoused: int = 0
+var sheltered: int = 0
+## Places rented in a neighbouring city, and how many of them are in use.
+var next_door: int = 0
+var next_door_used: int = 0
 ## Of those, how many lost their home over the rent and how many for want of work.
 var by_rent: int = 0
 var by_work: int = 0
@@ -51,7 +57,7 @@ class Prices:
 		by_density = cfg.get("density_space", [1.2, 1.0, 0.75]) as Array
 		var pay: Array = cfg.get("income", [100.0, 200.0, 400.0]) as Array
 		for i: int in range(3):
-			income[i] = float(pay[i]) * (1.09 - world.demand_model.get_tax_rate(Zones.Category.RESIDENTIAL, i + 1) / 100.0)
+			income[i] = float(pay[i]) * world.policies.factor("pay") * (1.09 - world.demand_model.get_tax_rate(Zones.Category.RESIDENTIAL, i + 1) / 100.0)
 
 	func rent(tier: int, value: float) -> float:
 		return base * (0.4 + value / 100.0) * market * (help if tier < 3 else 1.0)
@@ -102,6 +108,7 @@ func step(world: SimWorld) -> void:
 	var most: float = float(part(world, "most_homeless", 0.5))
 	var tight: float = float(part(world, "crowded_under", 13.0))
 	var prices: Prices = Prices.new(world)
+	var training: float = world.policies.factor("jobless_homes")
 	var values: PackedFloat32Array = world.land_value_layer.raw_floats()
 	var width: int = world.width
 	var rent_sum: float = 0.0
@@ -129,25 +136,85 @@ func step(world: SimWorld) -> void:
 				crowded += people
 			if on:
 				priced = prices.priced_out(tier, value)
-				workless = float(b.get("unemployed_ratio", 0.0)) * idle
-		var had: float = float(b.get("homeless", 0.0))
+				workless = float(b.get("unemployed_ratio", 0.0)) * idle * training
+		# "lost" is who the home no longer holds; "homeless" is who of them nobody has found a place for.
+		var had: float = float(b.get("lost", b.get("homeless", 0.0)))
 		var want: float = float(people) * minf(most, priced + workless)
 		# An empty house keeps its people on the street until others have found them something.
 		var now: float = lerpf(had, want, pace) if on else 0.0
 		if now < 0.05:
+			b.erase("lost")
 			b.erase("homeless")
 			continue
-		b["homeless"] = now
+		b["lost"] = now
 		total += now
 		if priced + workless > 0.0:
 			rent_out += now * priced / (priced + workless)
 			work_out += now * workless / (priced + workless)
 		_note_place(b["origin"] as Vector2i, roundi(now))
-	homeless = roundi(total)
-	by_rent = roundi(rent_out)
-	by_work = roundi(work_out)
+	var street: int = _place(world, roundi(total))
+	var left: float = float(street) / maxf(1.0, total)
+	for b: Dictionary in world.buildings.values():
+		if b.has("lost"):
+			b["homeless"] = float(b["lost"]) * left
+	homeless = street
+	by_rent = roundi(rent_out * left)
+	by_work = roundi(work_out * left)
 	rent = rent_sum / maxf(1.0, float(housed))
 	space = space_sum / maxf(1.0, float(housed))
+
+
+## Gives the people who lost their homes the places the city has for them, and returns how many are still without.
+func _place(world: SimWorld, lost: int) -> int:
+	var left: int = lost
+	var own: int = mini(left, world.slums.improved_places() + roundi(world.services.sum_bonus("homes")))
+	left -= own
+	next_door_used = 0 if world.neighbours.connected.is_empty() else mini(left, next_door)
+	left -= next_door_used
+	rehoused = own + next_door_used
+	sheltered = mini(left, roundi(world.services.sum_bonus("shelter")))
+	return left - sheltered
+
+
+## What the homes rented next door cost this month. Empty places cost nothing.
+func next_door_bill(world: SimWorld) -> int:
+	return next_door_used * int(part(world, "next_door_cost", 6))
+
+
+static func improve_price(world: SimWorld) -> int:
+	return world.slums.servable(world).size() * int(part(world, "improve_cost", 150))
+
+
+static func clear_price(world: SimWorld) -> int:
+	return world.slums.homes.size() * int(part(world, "clear_cost", 30))
+
+
+## The player's answers to slums (V3-213). Returns why it can't be done, or "".
+static func act(world: SimWorld, what: String, places: int = 0) -> String:
+	match what:
+		"improve":
+			if world.slums.servable(world).is_empty():
+				return "No slum home is in reach of a clinic. Build one close by first."
+			var price: int = improve_price(world)
+			if world.funds < price:
+				return "Not enough money"
+			world.funds -= price
+			world.slums.improve(world)
+		"clear":
+			if world.slums.homes.is_empty():
+				return "There are no slums to clear"
+			var cost: int = clear_price(world)
+			if world.funds < cost:
+				return "Not enough money"
+			world.funds -= cost
+			world.slums.clear()
+		"next_door":
+			if places > 0 and world.neighbours.connected.is_empty():
+				return "Build a road to a neighbouring city first"
+			world.housing.next_door = clampi(places, 0, int(part(world, "next_door_most", 4000)))
+		_:
+			return "Unknown action"
+	return ""
 
 
 ## Keeps the few homes that lost the most people.
@@ -166,6 +233,10 @@ func _note_place(tile: Vector2i, people: int) -> void:
 func clear(world: SimWorld) -> void:
 	for b: Dictionary in world.buildings.values():
 		b.erase("homeless")
+		b.erase("lost")
+	rehoused = 0
+	sheltered = 0
+	next_door_used = 0
 	homeless = 0
 	by_rent = 0
 	by_work = 0

@@ -96,7 +96,12 @@
     "space": [22.0, 34.0, 60.0],
     "density_space": [1.2, 1.0, 0.75],
     "dear_space": 0.6,
-    "crowded_under": 13.0
+    "crowded_under": 13.0,
+    "improve_cost": 150,
+    "clear_cost": 30,
+    "next_door_cost": 6,
+    "next_door_step": 200,
+    "next_door_most": 4000
   },
   "slums": {
     "from_homeless": 40,
@@ -104,7 +109,8 @@
     "people_per_home": 6,
     "homes_per_month": 6,
     "from_work": 16,
-    "fire_chance": 0.001
+    "fire_chance": 0.001,
+    "clinic_reach": 50.0
   },
   "economy": {
     "starting_funds": 50000,

@@ -4,6 +4,8 @@ extends RefCounted
 ## come and go with the problem. Numbers in tuning "slums".
 
 var homes: Dictionary = {} # Vector2i -> people living there
+## Slum homes the city has given water, power and paths: an ordinary neighbourhood now, which stays.
+var improved: Dictionary = {} # Vector2i -> people living there
 ## Homes burnt down last month, and where.
 var burnt: int = 0
 var burnt_tile: Vector2i = Vector2i(-1, -1)
@@ -18,6 +20,28 @@ func people() -> int:
 	for v: int in homes.values():
 		n += v
 	return n
+
+
+func improved_places() -> int:
+	var n: int = 0
+	for v: int in improved.values():
+		n += v
+	return n
+
+
+## The slum homes a clinic reaches, which are the ones that can be improved.
+func servable(world: SimWorld) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for t: Vector2i in homes.keys():
+		if world.coverage_health_layer.get_value(t.x, t.y) >= _cfg(world, "clinic_reach", 50.0):
+			out.append(t)
+	return out
+
+
+func improve(world: SimWorld) -> void:
+	for t: Vector2i in servable(world):
+		improved[t] = homes[t]
+		homes.erase(t)
 
 
 ## Whether a home could stand here: dry, level, empty, unzoned land a short walk from a road.
@@ -53,6 +77,9 @@ func step(world: SimWorld) -> void:
 	for t: Vector2i in homes.keys():
 		if not is_open(world, t):
 			homes.erase(t)
+	for t: Vector2i in improved.keys():
+		if not is_open(world, t):
+			improved.erase(t)
 	if not world.options.slums or not world.options.homelessness:
 		homes.clear()
 		return
@@ -79,7 +106,7 @@ func _build(world: SimWorld, count: int, each: int) -> void:
 			if added >= count:
 				return
 			var next: Vector2i = t + step_to
-			if not homes.has(next) and is_free(world, next):
+			if not homes.has(next) and not improved.has(next) and is_free(world, next):
 				homes[next] = each
 				added += 1
 	for place: Dictionary in world.housing.places:
@@ -92,7 +119,7 @@ func _build(world: SimWorld, count: int, each: int) -> void:
 					if added >= count:
 						return
 					var at: Vector2i = work + Vector2i(x, y)
-					if maxi(absi(x), absi(y)) == radius and not homes.has(at) and is_free(world, at):
+					if maxi(absi(x), absi(y)) == radius and not homes.has(at) and not improved.has(at) and is_free(world, at):
 						homes[at] = each
 						added += 1
 
