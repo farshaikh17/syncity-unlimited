@@ -64,7 +64,7 @@ func _build_ui() -> void:
 	_panel.theme = UiTheme.get_theme()
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_panel.offset_top = 146.0
+	_panel.offset_top = UiTheme.WINDOW_TOP
 	_panel.offset_right = -12.0
 	_panel.custom_minimum_size = Vector2(380, 0)
 	add_child(_panel)
@@ -76,7 +76,7 @@ func _build_ui() -> void:
 	var title: Label = UiTheme.label("Turning lanes", 18)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	head.add_child(UiTheme.button("Close", close))
+	head.add_child(UiTheme.close_button(close))
 	_summary = UiTheme.label("", 13, UiTheme.MUTED)
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_summary.custom_minimum_size = Vector2(360, 0)

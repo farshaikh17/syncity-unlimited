@@ -107,7 +107,7 @@ func _build_ui() -> void:
 	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_panel.offset_right = -12.0
-	_panel.offset_bottom = -100.0 # above Undo and Redo
+	_panel.offset_bottom = -100.0 # above the desk
 	_panel.custom_minimum_size = Vector2(300, 0)
 	add_child(_panel)
 	var box: VBoxContainer = VBoxContainer.new()
@@ -124,4 +124,4 @@ func _build_ui() -> void:
 	box.add_child(row)
 	_follow_btn = UiTheme.button("Follow through the day", func() -> void: _set_follow(not following), "The camera goes to where this person is for the hour on the clock")
 	row.add_child(_follow_btn)
-	row.add_child(UiTheme.button("Close", _close))
+	row.add_child(UiTheme.close_button(_close))

@@ -1,18 +1,29 @@
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
+#include "res://game/shaders/noise.gdshaderinc"
+
+// COLOR.rgb = sRGB tint. COLOR.a = kind: 1.0 broad leaves, 0.5 needles and other evergreens, 0.0 bark and stone.
 uniform float wind_strength = 0.16;
+// 1 = ragged leafy edges, 0 = plain crowns, for slow graphics chips.
+global uniform float detail_level;
 global uniform float weather_snow;
 global uniform float season_autumn;
 global uniform float season_bare;
 
 varying float v_height;
 varying float v_tint;
+varying float v_tint2;
+varying vec3 v_local;
+varying vec3 v_local_n;
 
 void vertex() {
 	v_height = clamp(VERTEX.y / 6.0, 0.0, 1.0);
 	vec3 inst_pos = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	v_tint = fract(sin(dot(inst_pos.xz, vec2(12.9898, 78.233))) * 43758.5453);
+	v_tint2 = fract(sin(dot(inst_pos.xz, vec2(39.3468, 11.135))) * 24634.6345);
+	v_local = VERTEX + vec3(v_tint * 37.0, 0.0, v_tint2 * 53.0);
+	v_local_n = NORMAL;
 	float phase = inst_pos.x * 0.13 + inst_pos.z * 0.17 + TIME * 1.45;
 	float gust = sin(phase) * 0.65 + cos(phase * 0.63 + 1.4) * 0.35;
 	float sway = v_height * v_height * wind_strength * gust;
@@ -22,27 +33,52 @@ void vertex() {
 
 void fragment() {
 	vec3 col = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
-	// Gentle canopy vertical gradient: deeper shaded undersides, brighter sunlit tops.
-	col *= mix(0.76, 1.12, v_height);
-	// Broad-leaved trees turn yellow, orange and red in autumn; conifers (dark) and bark stay as they are.
-	float leafy = step(0.25, COLOR.r) * step(COLOR.r, COLOR.g + 0.02) * step(0.2, COLOR.g);
+	float leaves = step(0.25, COLOR.a);
+	float broad = step(0.75, COLOR.a);
+	vec3 up_v = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+
+	// Clumps of leaves: light tops, dark gaps between them. The noise fades to its middle value far away.
+	vec3 an = abs(v_local_n);
+	vec2 leaf_uv = an.y > 0.62 ? v_local.xz : (an.x > an.z ? v_local.zy : v_local.xy);
+	vec3 clump = noise_slope(leaf_uv * 1.7);
+	float fine = noise2(leaf_uv * 4.9 + 11.3);
+	float leaf = clump.x * 0.6 + fine * 0.4;
+
+	// Broad-leaved trees turn yellow, orange and red in autumn, each at its own moment.
 	vec3 fall = mix(vec3(0.55, 0.30, 0.06), vec3(0.62, 0.12, 0.05), step(0.6, v_tint));
 	fall = mix(vec3(0.62, 0.50, 0.08), fall, step(0.3, v_tint));
-	col = mix(col, fall * (0.8 + 0.4 * v_height), season_autumn * leafy * 0.95);
-	col = mix(col, vec3(0.80, 0.84, 0.90), weather_snow * 0.55 * v_height);
-	if (leafy > 0.5 && season_bare > 0.02 && season_bare * 1.15 > v_tint + 0.1 * v_height) {
-		// Winter crowns are a net of bare twigs: most of the crown is see-through, the rest is grey-brown.
-		vec2 cell = floor(FRAGCOORD.xy * 0.5);
-		if (fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453) < 0.52) {
+	col = mix(col, fall, clamp(season_autumn * 1.5 - v_tint2 * 0.6, 0.0, 0.9) * broad);
+	// Winter: the trees that keep their leaves turn duller.
+	col = mix(col, vec3(0.085, 0.10, 0.040), season_bare * broad * 0.45);
+
+	// Every tree a little warmer or cooler, lighter or darker than the next one.
+	vec3 own = mix(vec3(0.80, 0.95, 0.96), vec3(1.14, 1.04, 0.84), v_tint) * mix(0.84, 1.16, v_tint2);
+	col *= mix(vec3(1.0), own, leaves);
+
+	// Two trees in five stand bare in winter.
+	if (broad > 0.5 && season_bare * 0.4 > v_tint2) {
+		if (leaf > 0.47) {
 			discard;
 		}
-		col = mix(vec3(0.17, 0.13, 0.10), vec3(0.80, 0.84, 0.90), weather_snow * 0.55 * v_height) * mix(0.8, 1.15, v_height);
+		col = vec3(0.105, 0.080, 0.058);
+	} else if (leaves > 0.5 && detail_level > 0.5) {
+		// The rim of a crown is broken up by the leaves, so it never shows a smooth ball.
+		float facing = dot(NORMAL, VIEW);
+		if (facing < (leaf - 0.36) * 1.25) {
+			discard;
+		}
 	}
+
+	float under = v_local_n.y * 0.5 + 0.5;
+	col *= mix(1.0, mix(0.55, 1.12, under) * mix(0.36, 1.34, smoothstep(0.22, 0.78, leaf)), leaves);
+	col = mix(col, vec3(0.80, 0.84, 0.90), weather_snow * 0.75 * smoothstep(0.45, 0.85, under + (leaf - 0.5) * 0.5));
+
 	ALBEDO = clamp(col, vec3(0.0), vec3(1.0));
-	// Leaves scatter light, so bend the hard facet normals toward the sky for a softer, brighter crown.
-	vec3 up_v = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
-	NORMAL = normalize(mix(NORMAL, up_v, 0.38 * step(0.12, v_height)));
-	ROUGHNESS = 0.88;
+	// Leaves scatter light, so bend the normals toward the sky for a softer, brighter crown.
+	vec3 rough_n = NORMAL + (VIEW_MATRIX * vec4(clump.y, 0.0, clump.z, 0.0)).xyz * 0.9 * leaves;
+	NORMAL = normalize(mix(rough_n, up_v, 0.30 * leaves));
+	ROUGHNESS = 0.90;
+	SPECULAR = 0.25;
 	METALLIC = 0.0;
-	BACKLIGHT = col * 0.45;
+	BACKLIGHT = col * 0.30 * leaves;
 }

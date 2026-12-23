@@ -36,3 +36,7 @@ static func _fog_from_above(assert_fn: Callable) -> void:
 		seen.append(exp(-DayNightController.fog_density_at(0.00045, 6.5, zoom) * zoom))
 	assert_fn.call(seen[2] < 0.85, "Thick fog is easy to see near the streets (%.2f of the picture comes through)" % seen[2])
 	assert_fn.call(seen[4] > 0.7 and seen[5] > 0.7, "Thick fog leaves the city visible from high up (%.2f and %.2f)" % [seen[4], seen[5]])
+	var haze: Array[float] = []
+	for zoom: float in CameraRig.CITY_ZOOMS:
+		haze.append(1.0 - exp(-DayNightController.fog_density_at(0.00028, 1.0, zoom) * zoom))
+	assert_fn.call(haze.max() < 0.08, "Clear weather lays no veil over the city at any zoom step (at most %.3f)" % haze.max())

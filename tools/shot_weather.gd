@@ -1,8 +1,9 @@
 extends SceneTree
 ## Pictures of a saved city from the normal playing camera, one for every zoom step, time and weather asked for.
-## Run: xvfb-run -a godot --path . --script res://tools/shot_weather.gd -- <save file> <picture folder> [steps, as 1,4,6] [looks, as day,fog,rain,evening,night,nightfog]
+## Run: xvfb-run -a godot --path . --script res://tools/shot_weather.gd -- <save file> <picture folder> [steps, as 1,4,6] [looks, as noon,day,fog,rain,sunset,evening,night,nightfog] [month 0 to 11]
 
 const LOOKS: Dictionary = {
+	"noon": [0.50, WeatherSystem.State.CLEAR], "sunset": [0.72, WeatherSystem.State.CLEAR],
 	"day": [0.42, WeatherSystem.State.CLEAR], "fog": [0.42, WeatherSystem.State.FOG], "rain": [0.42, WeatherSystem.State.RAIN],
 	"evening": [0.80, WeatherSystem.State.CLEAR], "night": [0.92, WeatherSystem.State.CLEAR], "nightfog": [0.92, WeatherSystem.State.FOG],
 }
@@ -15,6 +16,9 @@ func _init() -> void:
 func _go() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var world: SimWorld = SaveLoad.load_from_file(args[0])
+	if args.size() > 4:
+		world.month_count = int(args[4])
+		world.wide.weather.season = WeatherSystem.season_for_month(int(args[4]))
 	var steps: PackedStringArray = (args[2] if args.size() > 2 else "1,2,3,4,5,6").split(",")
 	var looks: PackedStringArray = (args[3] if args.size() > 3 else "day,fog,night").split(",")
 	var vp: SubViewport = SubViewport.new()

@@ -544,7 +544,7 @@ func _on_road(p: Vector2) -> Vector3:
 	var tx: int = clampi(floori(p.x / t.tile_size), 0, t.width - 1)
 	var ty: int = clampi(floori(p.y / t.tile_size), 0, t.height - 1)
 	var tile: Vector2i = Vector2i(tx, ty)
-	var raised: float = sim_world.road_graph.raised_y(tile, t)
+	var raised: float = sim_world.road_graph.raised_at(tile, p.x / t.tile_size - float(tx), p.y / t.tile_size - float(ty), t)
 	if not is_nan(raised):
 		return Vector3(p.x, raised + ROAD_SURFACE_M, p.y)
 	if sim_world.road_graph.get_level(tile) == RoadGraph.LEVEL_TUNNEL:

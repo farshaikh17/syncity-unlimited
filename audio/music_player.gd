@@ -1,71 +1,102 @@
 class_name MusicPlayer
 extends Node
-## Plays the six tracks one after another in a shuffled order, with a quiet pause between them.
+## Plays the tracks the player allows in a mixed order, with a quiet pause between them.
 
 signal track_started(title: String)
 
 const PAUSE_MIN: float = 8.0
 const PAUSE_MAX: float = 25.0
+const FIRST_PAUSE: float = 3.0
 
-var bank: SoundBank
 var enabled: bool = true
+var current_id: String = ""
 var current_title: String = ""
+var own_dir: String = MusicLibrary.OWN_DIR
 
+var _choice: String = MusicLibrary.ALL
+var _skipped: Array[String] = []
 var _player: AudioStreamPlayer
-var _order: Array[int] = []
-var _played: int = 0
-var _pause_left: float = 3.0
-var _last: int = -1
+var _pause_left: float = FIRST_PAUSE
+var _last: String = ""
+## Own files that could not be played, so they are not tried again and again.
+var _broken: Array[String] = []
 
 
-func setup(p_bank: SoundBank) -> void:
-	bank = p_bank
+func _ready() -> void:
 	_player = AudioStreamPlayer.new()
 	_player.bus = AudioMixer.MUSIC
 	add_child(_player)
-	_player.finished.connect(func() -> void:
-		current_title = ""
-		_pause_left = randf_range(PAUSE_MIN, PAUSE_MAX))
+	_player.finished.connect(func() -> void: _rest(randf_range(PAUSE_MIN, PAUSE_MAX)))
+
+
+## What may play. A track that is no longer allowed stops, and another one follows.
+func choose(choice: String, skipped: Array[String]) -> void:
+	if choice == _choice and skipped == _skipped:
+		return
+	_choice = choice
+	_skipped = skipped.duplicate()
+	_pause_left = minf(_pause_left, 1.0)
+	if not current_id.is_empty() and not _ids(playlist()).has(current_id):
+		_player.stop()
+		_rest(1.0)
+
+
+func playlist() -> Array[Dictionary]:
+	return MusicLibrary.allowed(MusicLibrary.tracks(own_dir), _choice, _skipped + _broken)
 
 
 func _process(delta: float) -> void:
-	if bank == null:
-		return
 	if not enabled:
-		if _player.playing:
+		if not current_id.is_empty():
 			_player.stop()
-			current_title = ""
+			_rest(1.0)
 		return
-	if _player.playing:
+	if not current_id.is_empty():
 		return
 	_pause_left -= delta
 	if _pause_left > 0.0:
 		return
-	var ready: Array[int] = bank.ready_track_indices()
-	if ready.is_empty():
+	var next: Dictionary = pick_next(playlist(), _last)
+	if next.is_empty() or not play(next):
 		_pause_left = 2.0
-		return
-	var next: int = pick_next(ready, _last)
-	_last = next
-	_player.stream = bank.get_track(next)
+
+
+## Plays this track now. False when its file can't be played.
+func play(track: Dictionary) -> bool:
+	var stream: AudioStream = MusicLibrary.open(track)
+	if stream == null or stream.get_length() <= 0.0:
+		_broken.append(str(track["id"]))
+		return false
+	current_id = str(track["id"])
+	_last = current_id
+	current_title = str(track["name"])
+	_player.stream = stream
 	_player.play()
-	current_title = MusicMaker.track_name(next)
 	track_started.emit(current_title)
-
-
-## Prefers any ready track other than the one just played.
-static func pick_next(ready: Array[int], last: int) -> int:
-	var options: Array[int] = []
-	for i: int in ready:
-		if i != last:
-			options.append(i)
-	if options.is_empty():
-		return ready[0]
-	return options[randi() % options.size()]
+	return true
 
 
 func skip() -> void:
-	if _player != null:
-		_player.stop()
-		current_title = ""
-		_pause_left = 0.5
+	_player.stop()
+	_rest(0.3)
+
+
+func _rest(seconds: float) -> void:
+	current_id = ""
+	current_title = ""
+	_pause_left = seconds
+
+
+static func _ids(list: Array[Dictionary]) -> Array[String]:
+	var out: Array[String] = []
+	for t: Dictionary in list:
+		out.append(str(t["id"]))
+	return out
+
+
+## Any track other than the one just played. Empty when nothing may play.
+static func pick_next(list: Array[Dictionary], last: String) -> Dictionary:
+	if list.is_empty():
+		return {}
+	var others: Array[Dictionary] = list.filter(func(t: Dictionary) -> bool: return str(t["id"]) != last)
+	return others.pick_random() if not others.is_empty() else list[0]
