@@ -123,8 +123,11 @@ static func find_warnings(world: SimWorld) -> Array[Dictionary]:
 		out.append({"id": "fire", "title": "No fire station", "text": "A single fire can burn down a whole street. Build a fire station."})
 	if world.civics.dirty_water > 0.3:
 		out.append({"id": "dirty_water", "title": "The tap water is dirty", "text": "People get ill from it. Build a water treatment plant, or move pumps away from factories and landfills."})
+	var gone: float = float(world.demand_model.staying_away.get("homes", 0.0))
+	if pop >= 200 and gone >= 0.08 and MovingOut.average_tax(world, Zones.Category.RESIDENTIAL) > 10.0:
+		out.append({"id": "leaving", "title": "People are moving away", "text": "About %d in 100 homes will stand empty, mostly because of high taxes. Lower them in Budget and people come back." % roundi(gone * 100.0)})
 	if pop >= 500 and world.civics.rating < 30.0:
-		out.append({"id": "rating", "title": "People are unhappy with you", "text": "What bothers them most: %s." % worst_opinion(world)})
+		out.append({"id": "rating", "title": "People are unhappy with you", "text": "Some of them are leaving. What bothers them most: %s." % worst_opinion(world)})
 	if not world.demand_model.held_back.is_empty():
 		var key: String = world.demand_model.held_back[0]
 		out.append({"id": "held_back_" + key, "title": "Growth is held back", "text": str(DemandModel.LIMIT_HELP.get(key, "")) + " Click the demand bars (or press N) for details."})

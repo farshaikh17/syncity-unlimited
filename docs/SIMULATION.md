@@ -32,6 +32,7 @@ Workers P_workers = P_R * workers_per_resident (0.5): children, retirees and oth
 - Industrial demand = P_R * 0.30 - J_I + export_demand(=150, grows with highway connection to map edge).
 - Each demand is split by wealth tier in proportion to the population of each tier, then multiplied by tax factor: f(t) = clamp(1.4 - t/10, 0.2, 1.4) where t = tax %.
 - Shown as bars clamped to -1..+1 after dividing by (P_R + 1000).
+- People and companies stay away or leave when taxes are high, and homes also when the mayor is hated (`sim/moving_out.gd`, `moving_out` in tuning). Tax points above 10% each cost 3.5% of the buildings that pay them; a rating below 30 costs up to 20% of the homes; together at most half. They leave over about a year and return when it gets better. Taxes below 9% raise the growth limits by 2% per point.
 - Workers who find no job within reach although jobs are free (`stranded_workers`) lower the wish for homes. New people come again once roads or public transport bring those jobs closer.
 
 ## 4. Desirability per tile (0..255)

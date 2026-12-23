@@ -313,7 +313,7 @@ func _build_money(page: VBoxContainer) -> void:
 	_forecast.custom_minimum_size = Vector2(470, 96)
 	page.add_child(_forecast)
 	page.add_child(HSeparator.new())
-	page.add_child(_wrapped("Taxes. 9% is normal. Above that, fewer people and companies want to come. Each wealth level is taxed on its own.", UiTheme.MUTED))
+	page.add_child(_wrapped("Taxes. 9% is normal, 10% is still fine. Every point above that empties about 1 in 30 of the buildings that pay it, up to a third at 20%. Lower taxes give the city room to grow bigger.", UiTheme.MUTED))
 	for c: Dictionary in CATEGORIES:
 		var head: HBoxContainer = HBoxContainer.new()
 		var name_label: Label = UiTheme.label(str(c["label"]), 15, c["color"] as Color)

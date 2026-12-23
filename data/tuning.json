@@ -102,6 +102,14 @@
       80.0
     ]
   },
+  "moving_out": {
+    "tax_ok_until": 10.0,
+    "per_tax_point": 0.035,
+    "rating_ok_from": 30.0,
+    "rating_share": 0.2,
+    "max_share": 0.5,
+    "room_per_low_tax_point": 0.02
+  },
   "growth": {
     "max_lots_per_month": 200,
     "abandon_months": 3,

@@ -133,7 +133,8 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 
 		if bool(b.get("abandoned", false)):
 			var jobs_ok: bool = (cat != Zones.Category.RESIDENTIAL) or (not unemp_enforced) or free_jobs >= float(b["residents"]) * workers_ratio * 0.5
-			if ok and jobs_ok:
+			b["fed_up"] = MovingOut.has_had_enough(world, cat, origin, MovingOut.tax_at(world, origin, world.demand_model.tax_for(b)))
+			if ok and jobs_ok and not bool(b["fed_up"]):
 				var rec: int = int(b.get("recovery_months", 0)) + 1
 				b["recovery_months"] = rec
 				if rec >= recovery_months:
@@ -144,6 +145,7 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 					b["recovery_months"] = 0
 					b["empty_months"] = 0
 					b["unemployed_ratio"] = 0.0
+					b["fed_up_months"] = 0
 					world.traffic.dirty = true
 					world.services.dirty = true
 					world.building_state_changed.emit(bid)
@@ -166,6 +168,15 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 				world.services.dirty = true
 				world.building_state_changed.emit(bid)
 				continue
+		b["fed_up"] = MovingOut.has_had_enough(world, cat, origin, MovingOut.tax_at(world, origin, world.demand_model.tax_for(b)))
+		b["fed_up_months"] = int(b.get("fed_up_months", 0)) + 1 if bool(b["fed_up"]) else 0
+		if int(b["fed_up_months"]) >= MovingOut.months_until_leaving(origin, abandon_months):
+			b["abandoned"] = true
+			b["recovery_months"] = 0
+			world.traffic.dirty = true
+			world.services.dirty = true
+			world.building_state_changed.emit(bid)
+			continue
 		if ok:
 			b["fail_months"] = 0
 		else:
@@ -208,6 +219,8 @@ static func _try_grow_lot(world: SimWorld, lot: Dictionary, desir_cfg: Dictionar
 			if int(existing.get("empty_months", 0)) < int((world.tuning.get("growth", {}) as Dictionary).get("redevelop_months", 6)):
 				return false
 			existing = {}
+	if existing.is_empty() and MovingOut.has_had_enough(world, cat, origin, MovingOut.tax_at(world, origin, MovingOut.average_tax(world, cat))):
+		return false
 
 	var max_stage: int = max_stage_now(world)
 	# A zone says how dense a street may become. Until the area is good enough for that, smaller buildings make a start.
