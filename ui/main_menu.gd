@@ -23,6 +23,7 @@ signal opened()
 signal closed()
 
 const CITY_NAMES: Array[String] = ["Riverbend", "Oakhaven", "Silverlake", "Maple Falls", "Brightwater", "Stonebridge", "Westmere", "Clearhill", "Fairview", "Pinecrest"]
+const MORE_OPTIONS: String = "More options: growth, disasters, cheats"
 const TIME_LABELS: Array[String] = ["Day and night", "Always morning", "Always noon", "Always sunset", "Always night"]
 const TIME_IDS: Array[String] = ["cycle", "morning", "noon", "sunset", "night"]
 
@@ -199,7 +200,7 @@ func _build_new_page() -> void:
 	var page_body: VBoxContainer = _body
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size = Vector2(0, clampf(get_viewport().get_visible_rect().size.y - 230.0, 240.0, 700.0))
+	scroll.custom_minimum_size = Vector2(0, clampf(get_viewport().get_visible_rect().size.y - 280.0, 240.0, 700.0))
 	page_body.add_child(scroll)
 	var inner: VBoxContainer = VBoxContainer.new()
 	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -261,9 +262,11 @@ func _build_new_page() -> void:
 		row.visible = not in_region
 		if in_region:
 			new_city_plot = plot_btn.get_selected_id()
+			picture.custom_minimum_size.y = 110.0
 			picture.texture = make_plot_picture(land, region.plot_origin(new_city_plot), region.plot_dims(new_city_plot))
 		else:
 			new_city_plot = -1
+			picture.custom_minimum_size.y = 150.0
 			picture.texture = make_map_picture(_seed, _map_size)
 	mode_btn.item_selected.connect(func(_i: int) -> void: refresh_land.call())
 	plot_btn.item_selected.connect(func(_i: int) -> void: refresh_land.call())
@@ -279,15 +282,31 @@ func _build_new_page() -> void:
 	look_btn.item_selected.connect(func(i: int) -> void: new_city_theme = look_ids[i])
 	_body.add_child(look_btn)
 	_gap(4)
-	_body.add_child(UiTheme.label("How the city works  (you can change it any time)", 14, UiTheme.MUTED))
+	var how_title: Label = UiTheme.label("How the city works  (you can change it any time)", 14, UiTheme.MUTED)
+	_body.add_child(how_title)
 	var rows: OptionRows = OptionRows.new()
 	rows.setup(new_city_options)
 	rows.changed.connect(func(key: String, value: Variant) -> void: new_city_options[key] = value)
 	_body.add_child(rows)
 	_body = page_body
+	_add_more_button(scroll, how_title)
 	_gap(6)
 	_big_button("Start Building", func() -> void: new_city_requested.emit(_seed, _map_size, _city_name), true)
 	_big_button("Back", func() -> void: _open("home"))
+
+
+## Most options sit below the visible part. This button says so, goes there, and then leads back up.
+func _add_more_button(scroll: ScrollContainer, section: Control) -> void:
+	var bar: VScrollBar = scroll.get_v_scroll_bar()
+	var at_top: Callable = func() -> bool: return bar.value < (bar.max_value - bar.page) * 0.5
+	var more: Button = UiTheme.button(MORE_OPTIONS, func() -> void: scroll.scroll_vertical = int(section.position.y) if at_top.call() else 0)
+	more.name = "MoreOptions"
+	var refresh: Callable = func() -> void:
+		more.visible = bar.max_value > bar.page + 1.0
+		more.text = MORE_OPTIONS if at_top.call() else "Back up to name and land"
+	bar.value_changed.connect(func(_v: float) -> void: refresh.call())
+	bar.changed.connect(refresh)
+	_body.add_child(more)
 
 
 ## The same options for the city that is open. Every change counts at once.
