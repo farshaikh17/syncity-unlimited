@@ -1,6 +1,7 @@
 class_name CarSampler
 extends Node3D
 ## Drives 1 visual vehicle per N trips along TrafficSystem paths: left-hand lanes, curved corners, slowing at junctions, night lights.
+## Vehicles queue behind each other and at red lights, crawl through jams, and go home in the second half of the day.
 
 const CAR_LENGTH_M: float = 4.5
 const MIN_PICK_PX: float = 7.0 # smaller than this on screen, a vehicle can't be clicked
@@ -27,6 +28,11 @@ const ROUTE_BUDGET_USEC: int = 3000
 ## Up to these zoom distances vehicles use the full model, then the simple one, then a plain body.
 const DETAIL_ZOOMS: Array[float] = [70.0, 250.0]
 const EDGE_M: float = 12.0
+const STOP_BEFORE_M: float = 2.6 # from the middle of a waiting vehicle to the line it waits at
+const PATIENCE_S: float = 5.0 # after this long behind a vehicle that isn't at a red light, squeeze past, so nobody is stuck for ever
+const TURNS_PER_FRAME: int = 3
+const USUAL_SPEED: float = 9.0
+const LANE_FLOW: float = 0.9 # cars a second through one lane with traffic lights on the way
 
 var _shadows: bool = true
 var sim_world: SimWorld
@@ -49,6 +55,9 @@ var _busy: float = 1.0
 var _route_cache: Dictionary = {} # route key -> route
 var _waiting_paths: Array = []
 var _rebuild_waiting: bool = false
+var _places: LanePlaces = LanePlaces.new()
+var _car_place: PackedInt32Array = PackedInt32Array() # the place each vehicle holds, or -1
+var _car_wait: PackedFloat32Array = PackedFloat32Array() # seconds spent waiting; below 0 while held up by a red light
 
 
 func setup(p_world: SimWorld) -> void:
@@ -114,18 +123,22 @@ func rebuild_from_traffic() -> void:
 
 	_routes.clear()
 	_resize_cars(0)
+	_places.reset(sim_world)
 	var t_cfg: Dictionary = sim_world.tuning.get("traffic", {}) as Dictionary
 	var per_car: int = maxi(1, int(t_cfg.get("cars_per_trips", 20)))
-	var remainder: int = 0
+	var room: PackedFloat32Array = _share_that_fits(per_car)
+	var remainder: float = 0.0
 	var total: int = 0
+	var n: int = -1
 	for entry: Dictionary in sim_world.traffic.trip_paths:
 		var tiles: Array[Vector2i] = entry["tiles"] as Array[Vector2i]
 		var trips: int = int(entry["trips"])
+		n += 1
 		if tiles.size() < 2 or trips <= 0:
 			continue
-		remainder += trips
-		var num_cars: int = mini(remainder / per_car, _max_cars - total)
-		remainder = remainder % per_car
+		remainder += float(trips) * room[n] / float(per_car)
+		var num_cars: int = mini(floori(remainder), _max_cars - total)
+		remainder -= floorf(remainder)
 		if num_cars <= 0:
 			continue
 		var key: int = hash(tiles)
@@ -133,16 +146,101 @@ func rebuild_from_traffic() -> void:
 		var route: Dictionary = _route_for(tiles, key)
 		var length: float = _route_length(route)
 		_routes.append(route)
+		route["out"] = _routes.size() - 1
+		route["truck"] = is_truck
+		route["round_trip"] = is_truck or bool(entry.get("errand", false))
+		route.erase("back")
 		var kept: PackedFloat32Array = old_places.get(key, PackedFloat32Array()) as PackedFloat32Array
+		var going_home: PackedFloat32Array = PackedFloat32Array()
+		var home_route: int = -1
+		if old_places.has(hash([key])) or (_is_homeward() and kept.is_empty()):
+			going_home = old_places.get(hash([key]), PackedFloat32Array()) as PackedFloat32Array
+			home_route = _way_back(route["out"] as int)
 		var spacing: float = maxf(MIN_GAP_M, length / float(num_cars))
 		for k: int in range(num_cars):
-			var d: float = kept[k] if k < kept.size() else fposmod(float(k) * spacing + float(posmod(key, 97)) * 1.7, length)
-			_append_car(_routes.size() - 1, d, key + k * 7919, VehicleModels.Body.TRUCK if is_truck else -1)
+			var on: int = int(route["out"])
+			var d: float = fposmod(float(k) * spacing + float(posmod(key, 97)) * 1.7, length)
+			if k < kept.size():
+				d = kept[k]
+			elif home_route >= 0:
+				on = home_route
+				if k - kept.size() < going_home.size():
+					d = going_home[k - kept.size()]
+			_append_car(on, d, key + k * 7919, VehicleModels.Body.TRUCK if is_truck else -1)
 		total += num_cars
 	if _route_cache.size() > _routes.size() * 3 + 200:
 		_route_cache.clear()
 	_allocate_multimeshes()
 	step_animation(0.0)
+
+
+## One lane passes only so many cars, and a full road shown with all its cars would never move again. For each trip: the share of its
+## cars to show, so that a busy road is full, an overloaded one has queues, and both keep going.
+func _share_that_fits(per_car: int) -> PackedFloat32Array:
+	var paths: Array[Dictionary] = sim_world.traffic.trip_paths
+	var w: int = sim_world.width
+	var flow: Dictionary = {} # place -> cars a second
+	var ts: float = sim_world.terrain.tile_size
+	for entry: Dictionary in paths:
+		var tiles: Array[Vector2i] = entry["tiles"] as Array[Vector2i]
+		var per_second: float = float(int(entry["trips"])) / float(per_car) * USUAL_SPEED / (float(maxi(1, tiles.size())) * ts)
+		for i: int in range(1, tiles.size()):
+			if (tiles[i].x + tiles[i].y) % 3 != 0: # every third tile is enough
+				continue
+			var place: int = (tiles[i].y * w + tiles[i].x) * 4 + RoadGraph.DIRS.find(tiles[i] - tiles[i - 1])
+			flow[place] = float(flow.get(place, 0.0)) + per_second
+	var out: PackedFloat32Array = PackedFloat32Array()
+	for entry: Dictionary in paths:
+		var tiles: Array[Vector2i] = entry["tiles"] as Array[Vector2i]
+		var worst: float = 0.0
+		for i: int in range(1, tiles.size()):
+			if (tiles[i].x + tiles[i].y) % 3 == 0:
+				worst = maxf(worst, float(flow[(tiles[i].y * w + tiles[i].x) * 4 + RoadGraph.DIRS.find(tiles[i] - tiles[i - 1])]))
+		out.append(minf(1.0, pow(LANE_FLOW / maxf(0.001, worst), 0.8)))
+	return out
+
+
+## Commuters drive to work before noon and home after it.
+func _is_homeward() -> bool:
+	return day_night != null and day_night.time_of_day >= 0.5
+
+
+## The route home for a route out: the same roads the other way, or another way round where a one-way street is in between.
+## Returns its number, or -1 when there is no way back.
+func _way_back(out: int) -> int:
+	var route: Dictionary = _routes[out]
+	if route.has("back"):
+		return int(route["back"])
+	route["back"] = -1
+	if not route.has("tiles") or sim_world == null:
+		return -1
+	var tiles: Array[Vector2i] = (route["tiles"] as Array[Vector2i]).duplicate()
+	tiles.reverse()
+	var rg: RoadGraph = sim_world.road_graph
+	for t: Vector2i in tiles:
+		if rg.extras.one_way.has(t):
+			var res: Dictionary = rg.find_shortest_path(tiles[0], tiles[tiles.size() - 1], sim_world.traffic.edge_volumes)
+			tiles.assign(res["tiles"] as Array)
+			break
+	if tiles.size() < 2:
+		return -1
+	var home: Dictionary = _route_for(tiles, hash([route["key"]]))
+	home["out"] = out
+	_routes.append(home)
+	route["back"] = _routes.size() - 1
+	return int(route["back"])
+
+
+## Where a vehicle goes when it reaches the end of its route.
+func _next_route(current: int) -> int:
+	var out: int = int(_routes[current].get("out", current))
+	if out >= _routes.size() or not _routes[out].has("round_trip"):
+		return current
+	var home: bool = current == out if bool(_routes[out]["round_trip"]) else _is_homeward()
+	if not home:
+		return out
+	var back: int = _way_back(out)
+	return back if back >= 0 else out
 
 
 func populate_synthetic(count: int, path_points: PackedVector3Array) -> void:
@@ -193,7 +291,10 @@ func car_trip(i: int) -> Dictionary:
 		return {}
 	var route: Dictionary = _routes[_car_route[i]]
 	var tiles: Array[Vector2i] = route.get("tiles", [] as Array[Vector2i]) as Array[Vector2i]
-	return {"tiles": tiles, "body": _car_body[i], "key": int(route["key"]), "seed": int(route["key"]) + i}
+	var out: int = int(route.get("out", _car_route[i]))
+	if out != _car_route[i] and out < _routes.size():
+		return {"tiles": _routes[out]["tiles"], "body": _car_body[i], "key": int(_routes[out]["key"]), "seed": int(_routes[out]["key"]) + i, "homeward": true, "errand": bool(_routes[out].get("round_trip", false))}
+	return {"tiles": tiles, "body": _car_body[i], "key": int(route["key"]), "seed": int(route["key"]) + i, "errand": bool(route.get("round_trip", false))}
 
 
 func get_car_position(i: int) -> Vector3:
@@ -232,6 +333,11 @@ func step_animation(delta: float) -> void:
 	for body: int in range(VehicleModels.Body.size()):
 		mms.append((_mmis[body] as MultiMeshInstance3D).multimesh if _mmis.has(body) else null)
 
+	_places.advance(delta)
+	# Jams melt away at night.
+	var jam: float = clampf((_busy - 0.3) / 0.6, 0.0, 1.0)
+	var queueing: bool = _places.is_ready()
+	var turns: int = TURNS_PER_FRAME
 	for i: int in range(_car_route.size()):
 		var route: Dictionary = _routes[_car_route[i]]
 		var cum: PackedFloat32Array = route["cum"]
@@ -239,11 +345,32 @@ func step_animation(delta: float) -> void:
 		var last: int = cum.size() - 2
 		if last < 0:
 			continue
+		# Rush hours: only the share of cars that matter for this hour are out; the rest shrink away.
+		var rank: float = float(posmod(i * 37 + 11, 100)) / 100.0
+		var out_now: bool = _busy > rank
 		var seg: int = mini(_car_seg[i], last)
-		var d: float = _car_dist[i] + _car_speed[i] * speeds[seg] * delta
+		var lanes: PackedInt32Array = route["places"]
+		var in_lane: bool = queueing and not lanes.is_empty()
+		var speed: float = _car_speed[i] * speeds[seg]
+		if in_lane:
+			speed *= lerpf(1.0, _places.speed_at(lanes[seg]), jam)
+		var d: float = _car_dist[i] + speed * delta
+		if in_lane and out_now:
+			d = _drive_in_lane(i, d, seg, cum, lanes, delta)
+			if _car_place[i] < 0:
+				continue # waits, unseen, for a gap to pull out into
+		elif _car_place[i] >= 0:
+			_places.leave(_car_place[i], i)
+			_car_place[i] = -1
 		if d >= cum[last + 1]:
-			d = fmod(d, maxf(0.01, cum[last + 1]))
-			seg = 0
+			if turns > 0:
+				turns -= 1
+				_places.leave(_car_place[i], i)
+				_car_place[i] = -1
+				_car_route[i] = _next_route(_car_route[i])
+				_car_dist[i] = 0.0
+				_car_seg[i] = 0
+			continue
 		while seg < last and d > cum[seg + 1]:
 			seg += 1
 		_car_dist[i] = d
@@ -254,9 +381,7 @@ func step_animation(delta: float) -> void:
 		var pos: Vector3 = pts[seg].lerp(pts[seg + 1], frac)
 		if (pos.x - seen.x) * (pos.x - seen.x) + (pos.z - seen.y) * (pos.z - seen.y) > seen.z:
 			continue
-		# Rush hours: only the share of cars that matter for this hour are out; the rest shrink away.
-		var rank: float = float(posmod(i * 37 + 11, 100)) / 100.0
-		if _busy <= rank:
+		if not out_now:
 			continue
 		# Point-wise headings are blended, so vehicles steer round bends instead of snapping.
 		var fwd: Vector3 = dirs[seg].lerp(dirs[seg + 1], frac)
@@ -278,6 +403,62 @@ func step_animation(delta: float) -> void:
 			mms[body].visible_instance_count = used[body]
 	if pool_mm != null:
 		pool_mm.visible_instance_count = pools
+
+
+## How far a vehicle really gets: it holds the place it is on, and moves to the next one only when that is free and the light is green.
+func _drive_in_lane(i: int, wanted: float, seg: int, cum: PackedFloat32Array, lanes: PackedInt32Array, delta: float) -> float:
+	var here: int = _car_place[i]
+	if here < 0:
+		var place: int = lanes[seg]
+		if _places.holder(place) != LanePlaces.NOBODY:
+			return _car_dist[i]
+		if _car_dist[i] > 0.0:
+			# Joining in the middle of a road takes a gap, not only an empty spot right behind somebody.
+			for beside: int in [seg - 1, seg + 1]:
+				if beside >= 0 and beside < lanes.size() and _places.holder(lanes[beside]) != LanePlaces.NOBODY:
+					return _car_dist[i]
+		_car_wait[i] = 0.0
+		_places.take(place, i)
+		_car_place[i] = place
+		here = place
+	var at: int = seg
+	while at < lanes.size() - 1:
+		var line: float = cum[at + 1]
+		if wanted < line - STOP_BEFORE_M:
+			return wanted
+		var next: int = lanes[at + 1]
+		if next != here:
+			var stop: float = maxf(_car_dist[i], line - STOP_BEFORE_M)
+			if not _places.is_green(here, next):
+				if _car_dist[i] <= line - STOP_BEFORE_M + 0.01:
+					_car_wait[i] = -1.0
+					return stop
+			var ahead: int = _places.holder(next)
+			if ahead == LanePlaces.NOBODY and _places.is_crossing(next) and (here >> 3) != (next >> 3):
+				# Nobody drives onto a crossing before there is room behind it.
+				var beyond: int = at + 2
+				while beyond < lanes.size() and (lanes[beyond] >> 3) == (next >> 3):
+					beyond += 1
+				if beyond < lanes.size():
+					ahead = _places.holder(lanes[beyond])
+			if ahead != LanePlaces.NOBODY and ahead != i:
+				if _car_wait[ahead] < 0.0:
+					# The queue behind a red light. The count rises along it, so cars blocking each other in a ring are not taken for one.
+					_car_wait[i] = _car_wait[ahead] + 0.02
+					return stop
+				# Only as impatient as the one ahead: a queue that is setting off is not stuck.
+				_car_wait[i] = minf(maxf(_car_wait[i], 0.0), _car_wait[ahead]) + delta
+				if _car_wait[i] < PATIENCE_S:
+					return stop
+			if wanted < line:
+				return wanted
+			_places.leave(here, i)
+			_places.take(next, i)
+			_car_place[i] = next
+			_car_wait[i] = 0.0
+			here = next
+		at += 1
+	return wanted
 
 
 ## In far views the wheels and trim of a vehicle are smaller than a dot on screen, so simpler models are drawn.
@@ -396,7 +577,14 @@ func _make_route(points: PackedVector3Array, key: int) -> Dictionary:
 			var tile: Vector2i = sim_world.terrain.world_to_tile(pts[i])
 			if sim_world.road_graph.has_road(tile) and _road_degree(tile) >= 3:
 				speed[i] = minf(speed[i], JUNCTION_SPEED)
-	return {"pts": pts, "dirs": dirs, "cum": cum, "speed": speed, "key": key}
+	var places: PackedInt32Array = PackedInt32Array()
+	if sim_world != null:
+		places.resize(maxi(0, n - 1))
+		for i: int in range(n - 1):
+			var on: Vector2i = sim_world.terrain.world_to_tile((pts[i] + pts[i + 1]) * 0.5)
+			var outer: bool = posmod(key / 7, 2) == 0 and sim_world.road_graph.get_road_type(on) == "avenue"
+			places[i] = LanePlaces.place(on, pts[i + 1] - pts[i], outer, sim_world.width)
+	return {"pts": pts, "dirs": dirs, "cum": cum, "speed": speed, "places": places, "key": key}
 
 
 func _road_degree(tile: Vector2i) -> int:
@@ -418,12 +606,16 @@ func _sample_route(route: Dictionary, d: float) -> Vector3:
 
 func _append_car(route_idx: int, dist: float, car_seed: int, body: int = -1) -> void:
 	_car_route.append(route_idx)
-	_car_seg.append(0)
-	_car_dist.append(clampf(dist, 0.0, _route_length(_routes[route_idx]) - 0.001))
+	var at: float = clampf(dist, 0.0, _route_length(_routes[route_idx]) - 0.001)
+	var cum: PackedFloat32Array = _routes[route_idx]["cum"]
+	_car_seg.append(clampi(cum.bsearch(at, false) - 1, 0, maxi(0, cum.size() - 2)))
+	_car_dist.append(at)
 	# One speed per route: cars following each other never drive through one another.
 	_car_speed.append(9.0 + float(posmod(int(_routes[route_idx]["key"]), 30)) * 0.1)
 	_car_body.append(body if body >= 0 else BODY_MIX[posmod(hash(car_seed), BODY_MIX.size())])
 	_car_paint.append(Color.WHITE)
+	_car_place.append(-1)
+	_car_wait.append(0.0)
 
 
 func _resize_cars(n: int) -> void:
@@ -433,6 +625,8 @@ func _resize_cars(n: int) -> void:
 	_car_speed.resize(n)
 	_car_body.resize(n)
 	_car_paint.resize(n)
+	_car_place.resize(n)
+	_car_wait.resize(n)
 
 
 func _allocate_multimeshes() -> void:

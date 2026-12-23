@@ -55,7 +55,9 @@ static func describe(world: SimWorld, trip: Dictionary) -> Dictionary:
 		return {"title": "City bus", "text": "From: %s\nTo: %s\nTrip: about %d min" % [_place(from_b), _place(to_b), maxi(1, roundi(minutes))]}
 	var who: String = "%s %s" % [FIRST[seed_v % FIRST.size()], LAST[(seed_v / 7) % LAST.size()]]
 	var vehicle: String = str(VehicleModels.Body.keys()[int(trip["body"])]).capitalize()
-	return {"title": who, "text": "Drives %s %s\nHome: %s\nWork: %s\nTrip: about %d min" % ["an" if vehicle.to_lower()[0] in "aeiou" else "a", vehicle.to_lower(), _place(from_b), _place(to_b), maxi(1, roundi(minutes))]}
+	var errand: bool = bool(trip.get("errand", false))
+	var now: String = "home" if bool(trip.get("homeward", false)) else ("there" if errand else "to work")
+	return {"title": who, "text": "Drives %s %s\nHome: %s\n%s: %s\nTrip: about %d min\nNow on the way %s" % ["an" if vehicle.to_lower()[0] in "aeiou" else "a", vehicle.to_lower(), _place(from_b), "Shop or school" if errand else "Work", _place(to_b), maxi(1, roundi(minutes)), now]}
 
 
 static func _building_near(world: SimWorld, road_tile: Vector2i) -> Dictionary:

@@ -8,6 +8,25 @@ static func run(assert_fn: Callable) -> void:
 	_test_disconnected_or_out_of_range_causes_unemployment_and_abandonment(assert_fn)
 	_test_drivers_share_two_roads(assert_fn)
 	_test_jams_cost_time(assert_fn)
+	_test_trips_have_no_gaps(assert_fn)
+
+
+## Trips that start in the middle of a street used to set off to the wrong end and jump across the map.
+static func _test_trips_have_no_gaps(assert_fn: Callable) -> void:
+	var world: SimWorld = _two_roads(1600, true)
+	world.command_bus.place_road(Vector2i(20, 10), Vector2i(20, 14), "street")
+	var rg: RoadGraph = world.road_graph
+	var tiles: Array = rg.road_tiles.keys()
+	var jumps: int = 0
+	for i: int in range(200):
+		var from: Vector2i = tiles[(i * 37) % tiles.size()] as Vector2i
+		var to: Vector2i = tiles[(i * 91 + 17) % tiles.size()] as Vector2i
+		var way: Array = rg.find_shortest_path(from, to)["tiles"] as Array
+		var ok: bool = way[0] == from and way[way.size() - 1] == to
+		for k: int in range(1, way.size()):
+			ok = ok and ((way[k] as Vector2i) - (way[k - 1] as Vector2i)).length_squared() == 1
+		jumps += int(not ok)
+	assert_fn.call(jumps == 0, "Every trip is one unbroken line of road from door to door (%d of 200 are not)" % jumps)
 
 
 ## Homes on the left, jobs on the right, the short road at y=10 and one a little longer at y=14.
