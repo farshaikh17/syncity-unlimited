@@ -28,6 +28,8 @@ Pedestrian geometry in `game/vehicle_models.gd`, clothing palette in `game/pedes
 | `game/shaders/road_surface.gdshader`, `game/road_mesh_builder.gd` | Original procedural asphalt wear, concrete joints and gutter grates, 2026-12-23 | Syncity Unlimited | CC0 1.0 |
 | `game/shaders/terrain_ground.gdshader`, `game/shaders/water.gdshader`, `game/tree_models.gd` | Original landscape palette and terrain/shore material patterns, 2026-12-23 | Syncity Unlimited | CC0 1.0 |
 
+Original code-made balcony slab, double-sided guard panels and door in `game/buildinggen/building_shapes.gd` (V3-165): Syncity Unlimited, CC0 1.0. No external assets.
+
 ## Music
 
 The ten tracks in `assets/music/` are original. `tools/music/compose.py` writes the notes from rules and computes the instruments, so no recording, sample or tune of anyone else is used. Author: Syncity Unlimited. License: CC0 1.0.

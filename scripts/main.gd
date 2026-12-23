@@ -278,6 +278,8 @@ func _connect_ui() -> void:
 	advisor_panel.look_requested.connect(func(tile: Vector2i) -> void: camera_rig.look_at_point(sim_world.terrain.tile_to_world(tile.x, tile.y), 90.0))
 	advisor_panel.budget_requested.connect(func() -> void: budget_panel.toggle_visible())
 	building_info_panel.route_changed.connect(func(tiles: Array) -> void: route_overlay.show_route(tiles))
+	building_info_panel.tool_wanted.connect(func(label: String) -> void: toolbar.open_tool("traffic", label))
+	building_info_panel.lanes_wanted.connect(func(node: Vector2i) -> void: lane_panel.show_junction(node))
 	main_menu.resume_guide_requested.connect(guide.resume)
 	guide.hide_requested.connect(func() -> void: top_bar.show_status("Open Help and choose Resume Guide to continue"))
 

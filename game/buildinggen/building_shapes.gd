@@ -130,19 +130,45 @@ static func _balcony_columns(st: SurfaceTool, b: Block, first_y: float, floor_h:
 			balcony(st, Vector3(x, b.at.y + first_y + float(f) * floor_h, z), wide, 1.25, rail, s.seed_f)
 
 
-## Only the faces that can be seen: floor, front and two sides.
+## Solid cantilever with wall overlap, slim double-faced guards and a door.
+## All detail remains in the existing full-detail surface; mid/far meshes stay bare.
 static func balcony(st: SurfaceTool, at: Vector3, wide: float, deep: float, rail: Color, seed_f: float) -> void:
-	var c: Color = Color(rail.r, rail.g, rail.b, O.MAT_TRIM)
-	var uv2: Vector2 = Vector2(1.0, seed_f)
+	var overlap: float = 0.08
 	var x0: float = at.x - wide * 0.5
 	var x1: float = at.x + wide * 0.5
-	var y0: float = at.y - 0.10
-	var y1: float = at.y + 0.95
+	var y0: float = at.y + 0.075
+	var y1: float = at.y + 1.05
 	var z1: float = at.z + deep
-	O.add_flat_slab(st, at + Vector3(0.0, 0.06, deep * 0.5), wide, deep, Color(0.58, 0.55, 0.50), O.MAT_STONE, 1.0, seed_f)
-	O._quad(st, Vector3(x0, y0, z1), Vector3(x0, y1, z1), Vector3(x1, y1, z1), Vector3(x1, y0, z1), Vector2.ZERO, Vector2(0.0, 1.0), Vector2(wide, 1.0), Vector2(wide, 0.0), c, uv2, Vector3(0.0, 0.0, 1.0))
-	O._quad(st, Vector3(x1, y0, z1), Vector3(x1, y1, z1), Vector3(x1, y1, at.z), Vector3(x1, y0, at.z), Vector2.ZERO, Vector2(0.0, 1.0), Vector2(deep, 1.0), Vector2(deep, 0.0), c, uv2, Vector3(1.0, 0.0, 0.0))
-	O._quad(st, Vector3(x0, y0, at.z), Vector3(x0, y1, at.z), Vector3(x0, y1, z1), Vector3(x0, y0, z1), Vector2.ZERO, Vector2(0.0, 1.0), Vector2(deep, 1.0), Vector2(deep, 0.0), c, uv2, Vector3(-1.0, 0.0, 0.0))
+	# The old one-sided floor disappeared from below; the 15 cm structural slab
+	# now has a visible soffit, and its back edge passes into the masonry.
+	O.add_box(st, at + Vector3(0.0, 0.0, (deep - overlap) * 0.5), Vector3(wide, 0.15, deep + overlap), Color(0.58, 0.55, 0.50), O.MAT_STONE, 1.0, seed_f, O.MAT_STONE, true)
+	var guard_col: Color = Color(rail.lerp(Color(0.34, 0.40, 0.42), 0.60), O.MAT_TRIM)
+	_guard(st, Vector3(x0, y0, z1 - 0.025), Vector3(x1, y0, z1 - 0.025), y1, Vector3.BACK, guard_col, seed_f)
+	_guard(st, Vector3(x1 - 0.025, y0, z1), Vector3(x1 - 0.025, y0, at.z - overlap), y1, Vector3.RIGHT, guard_col, seed_f, false)
+	_guard(st, Vector3(x0 + 0.025, y0, at.z - overlap), Vector3(x0 + 0.025, y0, z1), y1, Vector3.LEFT, guard_col, seed_f, false)
+	# A glazed door sits against the masonry, not on the outer guard.
+	var door_w: float = minf(1.0, wide * 0.70)
+	var door_x0: float = at.x - door_w * 0.5
+	var door_x1: float = at.x + door_w * 0.5
+	var door_z: float = at.z + 0.012
+	var door_y: float = y0 + 2.10
+	O._quad(st, Vector3(door_x0, y0, door_z), Vector3(door_x0, door_y, door_z), Vector3(door_x1, door_y, door_z), Vector3(door_x1, y0, door_z), Vector2.ZERO, Vector2(0.0, 2.1), Vector2(door_w, 2.1), Vector2(door_w, 0.0), Color(0.17, 0.23, 0.27, O.MAT_TRIM), Vector2(1.0, seed_f), Vector3.BACK)
+
+
+## A thin guard panel is visible from both sides. Its small metal
+## handrail has a separate top face, without a new draw call or thick toy box.
+static func _guard(st: SurfaceTool, a: Vector3, b: Vector3, top_y: float, normal: Vector3, col: Color, seed_f: float, front: bool = true) -> void:
+	var c: Vector3 = Vector3(b.x, top_y, b.z)
+	var d: Vector3 = Vector3(a.x, top_y, a.z)
+	var w: float = a.distance_to(b)
+	var h: float = top_y - a.y
+	var uv2: Vector2 = Vector2(1.0, seed_f)
+	O._quad(st, a, d, c, b, Vector2.ZERO, Vector2(0.0, h), Vector2(w, h), Vector2(w, 0.0), col, uv2, normal)
+	O._quad(st, b, c, d, a, Vector2.ZERO, Vector2(0.0, h), Vector2(w, h), Vector2(w, 0.0), col.darkened(0.08), uv2, -normal)
+	if not front:
+		return
+	var cap_normal: Vector3 = normal * 0.025
+	O._quad(st, d - cap_normal, c - cap_normal, c + cap_normal, d + cap_normal, Vector2.ZERO, Vector2(w, 0.0), Vector2(w, 0.05), Vector2(0.0, 0.05), Color(0.26, 0.28, 0.29, O.MAT_TRIM), uv2, Vector3.UP)
 
 
 ## Stair house, then whatever this building keeps on its roof: water tower, solar panels, garden, skylights or cooling units.
