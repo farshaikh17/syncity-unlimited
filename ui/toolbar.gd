@@ -409,7 +409,7 @@ func _category_button(cat: Dictionary) -> Button:
 	var id: String = str(cat["id"])
 	var btn: Button = UiTheme.button("", func() -> void:
 		clicked.emit()
-		press_category(id), str(cat["tip"]))
+		press_category(id))
 	btn.toggle_mode = true
 	btn.set_meta("label", str(cat["label"]))
 	btn.custom_minimum_size = Vector2(54, 48)
@@ -421,6 +421,7 @@ func _category_button(cat: Dictionary) -> Button:
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(lbl)
+	DockTip.attach(btn, func() -> String: return "" if _tray.visible else str(cat["tip"]))
 	_category_buttons[id] = btn
 	return btn
 

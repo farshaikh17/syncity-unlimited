@@ -65,4 +65,4 @@ Colour carries meaning or it is left out. Homes, shops and industry keep their z
 
 **Pictures before words.** A building's card shows the building, on slate, so the building is the bright part. Roads and traffic tools show a small drawing. The explanation is one line above the cards, for the card under the mouse.
 
-**Windows** give the answer first and the details below. One window is open at a time, and Esc closes it. City Hall and the start menu still have their old layout; they come next (V3-203, V3-204).
+**Windows** give the answer first and the details below. One window is open at a time, and Esc closes it. City Hall, the World window and Traffic have their pages down the left side. The start menu is a narrow strip of lines at the left; its other pages take the width they need, so that every choice is in sight, and have a back button at the top left.

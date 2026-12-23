@@ -7,7 +7,7 @@ signal closed()
 signal towns_toggled(on: bool)
 signal fund_requested(amount: int)
 
-const MARGIN: float = 60.0
+const MARGIN: float = 48.0
 
 var _region: RegionMap
 var _world: SimWorld
@@ -56,6 +56,10 @@ func _build() -> void:
 	_canvas.gui_input.connect(_on_gui_input)
 	_canvas.resized.connect(_canvas.queue_redraw)
 	root.add_child(_canvas)
+	var title: Label = UiTheme.label("The region", 22)
+	title.position = Vector2(24, 14)
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(title)
 	var bar: HBoxContainer = HBoxContainer.new()
 	bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	bar.offset_top = -124
@@ -205,32 +209,33 @@ func _draw_map() -> void:
 		_canvas.draw_rect(r, col, true)
 		var is_cur: bool = int(p["id"]) == _region.current_plot
 		var is_sel: bool = int(p["id"]) == _selected
-		var border: Color = Color(0.95, 0.97, 1.0, 0.95) if is_cur else (UiTheme.ACCENT if is_sel else Color(1, 1, 1, 0.35))
-		_canvas.draw_rect(r, border, false, 3.0 if (is_cur or is_sel) else 1.5)
+		var border: Color = Color(0.95, 0.97, 1.0, 0.95) if is_cur else (UiTheme.AMBER if is_sel else Color(1, 1, 1, 0.3))
+		_canvas.draw_rect(r, border, false, 2.0 if (is_cur or is_sel) else 1.0)
 		_draw_skyline(p, r)
 		_draw_richness(p, r)
 		var name_col: Color = Color.WHITE if status != "free" else Color(1, 1, 1, 0.75)
-		var font: Font = ThemeDB.fallback_font
-		_canvas.draw_string_outline(font, r.position + Vector2(8, 20), str(p["name"]), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 15, 4, Color(0, 0, 0, 0.8))
-		_canvas.draw_string(font, r.position + Vector2(8, 20), str(p["name"]), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 15, name_col)
+		var font: Font = UiTheme.FONT_BOLD
+		_canvas.draw_string_outline(font, r.position + Vector2(6, 16), str(p["name"]), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 8, 12, 4, Color(0, 0, 0, 0.8))
+		_canvas.draw_string(font, r.position + Vector2(6, 16), str(p["name"]), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 8, 12, name_col)
 		if status != "free":
-			_canvas.draw_string_outline(font, r.position + Vector2(8, 38), UiTheme.number(int(p["pop"])), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 13, 3, Color(0, 0, 0, 0.8))
-			_canvas.draw_string(font, r.position + Vector2(8, 38), UiTheme.number(int(p["pop"])), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 13, UiTheme.MUTED.lightened(0.2))
+			_canvas.draw_string_outline(font, r.position + Vector2(6, 32), UiTheme.number(int(p["pop"])), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 12, 3, Color(0, 0, 0, 0.8))
+			_canvas.draw_string(font, r.position + Vector2(6, 32), UiTheme.number(int(p["pop"])), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 12, UiTheme.MUTED.lightened(0.2))
 
 
 ## One dot per resource the plot is rich in; bigger dot, richer ground.
 func _draw_richness(p: Dictionary, r: Rect2) -> void:
 	var rich: Dictionary = _region.plot_richness(int(p["id"]))
-	var x: float = r.end.x - 10.0
+	# Under the name, so that the name has the whole width.
+	var x: float = r.end.x - 9.0
 	for k: String in ResourceSystem.KINDS:
 		var lvl: int = int(rich.get(k, 0))
 		if lvl < 2:
 			continue
 		var c: Color = ResourceView.COLOURS[k] as Color
-		var rad: float = 3.0 + float(lvl)
-		_canvas.draw_circle(Vector2(x, r.position.y + 12.0), rad + 1.0, Color(1, 1, 1, 0.85))
-		_canvas.draw_circle(Vector2(x, r.position.y + 12.0), rad, Color(c.r, c.g, c.b, 1.0))
-		x -= rad * 2.0 + 5.0
+		var rad: float = 2.0 + float(lvl) * 0.7
+		_canvas.draw_circle(Vector2(x, r.position.y + 28.0), rad + 1.0, Color(1, 1, 1, 0.85))
+		_canvas.draw_circle(Vector2(x, r.position.y + 28.0), rad, Color(c.r, c.g, c.b, 1.0))
+		x -= rad * 2.0 + 3.5
 
 
 func _draw_skyline(p: Dictionary, r: Rect2) -> void:
