@@ -511,6 +511,9 @@ func _refresh_goals() -> void:
 		c.queue_free()
 	var w: SimWorld = _sim_world
 	var goals: CityGoals = w.goals
+	_add_missions()
+	_goals_box.add_child(_gap(10))
+	_goals_box.add_child(UiTheme.label("Goals", 18))
 	_goals_box.add_child(_wrapped("The game has no end. There is always something next to aim for, if you like. %d reached so far." % goals.reached, UiTheme.MUTED))
 	for kind: String in goals.open_goals(w):
 		_goals_box.add_child(_gap(6))
@@ -544,6 +547,37 @@ func _refresh_areas() -> void:
 		if int(a["dry"]) > 0:
 			text += " %s have no water." % UiTheme.number(int(a["dry"]))
 		_areas_box.add_child(_wrapped(text))
+
+
+## The mission in hand, or the ones on offer, above the goals.
+func _add_missions() -> void:
+	var w: SimWorld = _sim_world
+	var m: CityMissions = w.missions
+	_goals_box.add_child(UiTheme.label("Missions", 18))
+	var list: Array[Dictionary] = []
+	if m.active.is_empty():
+		list = m.offered(w)
+		_goals_box.add_child(_wrapped("Take one if you like. You can always just build." if not list.is_empty() else "No mission on offer yet. More come as the city grows.", UiTheme.MUTED))
+	else:
+		list = [CityMissions.find(m.active)]
+	for d: Dictionary in list:
+		_goals_box.add_child(_gap(6))
+		_goals_box.add_child(UiTheme.label(str(d["name"]), 16))
+		var text: String = "%s Prize: %s." % [str(d["text"]), UiTheme.money(int(d["reward"]))]
+		var left: int = m.months_left(w) if not m.active.is_empty() else int(d["months"])
+		if int(d["months"]) > 0:
+			text += " %d months%s." % [left, " left" if not m.active.is_empty() else " to do it"]
+		_goals_box.add_child(_wrapped(text))
+		for g_v: Variant in (d["goals"] as Array):
+			var g: Dictionary = g_v as Dictionary
+			var ok: bool = CityMissions.met(w, g)
+			_goals_box.add_child(_wrapped(("Done: " if ok else "To do: ") + str(g["label"]), UiTheme.GOOD if ok else UiTheme.MUTED))
+		var id: String = "" if not m.active.is_empty() else str(d["id"])
+		var btn: Button = UiTheme.button("Drop mission" if id.is_empty() else "Take it on", func() -> void:
+			w.command_bus.mission(id)
+			_refresh_goals())
+		btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		_goals_box.add_child(btn)
 
 
 ## Lending to neighbours and shares in the region, under the deals.
