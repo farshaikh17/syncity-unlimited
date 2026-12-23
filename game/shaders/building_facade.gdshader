@@ -50,6 +50,16 @@ float box2(vec2 p, vec2 lo, vec2 hi, vec2 w) {
 	return band(p.x, lo.x, hi.x, w.x) * band(p.y, lo.y, hi.y, w.y);
 }
 
+// A periodic material joint, integrated across the pixel footprint. Return
+// the average coverage once a complete repeat fits inside one pixel.
+float material_joint(float metres, float period, float joint_width, float footprint) {
+	if (footprint >= period) return joint_width / period;
+	float p = fract(metres / period) * period;
+	float half_joint = joint_width * 0.5;
+	return clamp(band(p, -half_joint, half_joint, footprint) +
+		band(p, period - half_joint, period + half_joint, footprint), 0.0, 1.0);
+}
+
 vec3 win_light_tint(float r) {
 	if (r < 0.45) return vec3(1.0, 0.56, 0.20);   // warm tungsten
 	if (r < 0.78) return vec3(1.0, 0.70, 0.36);   // soft warm white
@@ -84,17 +94,17 @@ void fragment() {
 	vec2 dot_m = max(fwidth(uv_m), vec2(0.0005));
 	float dot_max = max(dot_m.x, dot_m.y);
 	float n_wide = noise2(uv_m * 0.42 + b_seed * 41.0 + v_own.x * 91.0);
-	// All four channels are original, packed detail at a two-metre repeat.
-	// Fade sub-pixel relief rather than making distant walls and roofs noisy.
+	// Original packed detail at a four-metre repeat. Mipmaps average away fine
+	// grain; the larger areas of weathered material still read at playing zoom.
 	vec4 detail = vec4(0.5);
-	float material_near = 1.0 - smoothstep(0.045, 0.20, dot_max);
+	float material_near = 1.0 - smoothstep(0.12, 0.65, dot_max);
 	float streak = 0.0;
 	if (realistic_material_preview) {
-		vec2 detail_uv = uv_m * 0.5 + vec2(b_seed * 11.0, v_own.x * 7.0);
+		vec2 detail_uv = uv_m * 0.25 + vec2(b_seed * 11.0, v_own.x * 7.0);
 		detail = mix(vec4(0.5), textureGrad(material_detail_tex, detail_uv, dFdx(detail_uv), dFdy(detail_uv)), material_near);
 		if (is_wall > 0.5 && kind < 0.42) {
 			// Rain runs down the surface rather than creating round random blobs.
-			streak = smoothstep(0.50, 0.80, noise2(vec2(uv_m.x * 2.0, uv_m.y * 0.22) + b_seed * 23.0));
+			streak = smoothstep(0.40, 0.76, noise2(vec2(uv_m.x * 1.4, uv_m.y * 0.19) + b_seed * 23.0));
 		}
 	}
 
@@ -110,9 +120,12 @@ void fragment() {
 		}
 		base_c *= 0.90 + n_wide * 0.14 + (n_fine - 0.5) * 0.07;
 		if (realistic_material_preview) {
-			base_c *= (0.91 + n_wide * 0.16 + (detail.r - 0.5) * 0.26) * (1.0 - streak * 0.15);
+			float splash = (1.0 - smoothstep(0.15, 1.5, uv_m.y)) * is_wall;
+			base_c *= (0.94 + (n_wide - 0.5) * 0.25 + (detail.r - 0.5) * 0.48)
+				* (1.0 - streak * 0.22) * (1.0 - splash * 0.17);
+			rough = clamp(0.85 + (detail.r - 0.5) * 0.14, 0.76, 0.94);
 		}
-		rough = 0.88;
+		if (!realistic_material_preview) rough = 0.88;
 	} else if (kind < 0.26) {
 		vec3 clay = pick5(vec3(0.33, 0.12, 0.075), vec3(0.44, 0.20, 0.11), vec3(0.21, 0.095, 0.070), vec3(0.52, 0.37, 0.22), vec3(0.37, 0.17, 0.12), v_own.x);
 		if (realistic_material_preview) {
@@ -121,24 +134,33 @@ void fragment() {
 		base_c = mix(base_c, clay, own_free);
 		float near = 1.0 - smoothstep(0.035, 0.085, dot_max);
 		float tone = 0.86 + n_wide * 0.26 + (n_fine - 0.5) * 0.10;
-		if (near > 0.0) {
-			float row = floor(uv_m.y * 6.5);
-			float col_u = uv_m.x * 3.2 + mod(row, 2.0) * 0.5;
-			float mortar = step(0.08, fract(uv_m.y * 6.5)) * step(0.05, fract(col_u));
-			if (realistic_material_preview) {
-				float joint_y = fract(uv_m.y * 6.5) / 6.5;
-				float joint_x = fract(col_u) / 3.2;
-				mortar = (1.0 - band(joint_y, 0.0, 0.012, dot_m.y)) * (1.0 - band(joint_x, 0.0, 0.012, dot_m.x));
-			}
-			float bvar = hash21(vec2(floor(col_u), row) + b_seed * 19.0) * 0.22 - 0.11;
-			vec3 laid = mix(base_c * 0.52 + vec3(0.12, 0.11, 0.10), base_c * (1.0 + bvar), mortar);
-			base_c = mix(base_c, laid, near);
-		}
-		base_c *= tone;
 		if (realistic_material_preview) {
-			base_c *= (0.94 + (detail.g - 0.5) * 0.25) * (1.0 - streak * 0.10);
+			// A 230 × 75 mm brick plus a 10 mm joint in running bond.
+			float row_m = floor(uv_m.y / 0.085);
+			float shifted = uv_m.x + mod(row_m, 2.0) * 0.12;
+			float horizontal = material_joint(uv_m.y, 0.085, 0.010, dot_m.y);
+			float vertical = material_joint(shifted, 0.24, 0.010, dot_m.x);
+			float mortar = max(horizontal, vertical * (1.0 - horizontal));
+			float brick_random = (hash21(vec2(floor(shifted / 0.24), row_m) + b_seed * 19.0) - 0.5) * 0.20;
+			float brick_visibility = 1.0 - smoothstep(0.045, 0.12, dot_max);
+			vec3 brick = base_c * (1.0 + brick_random * brick_visibility);
+			vec3 grout = material_srgb(vec3(150, 143, 130));
+			base_c = mix(brick, grout * (0.85 + n_wide * 0.22), mortar);
+			// Darker runs of damp brick remain legible after individual courses average away.
+			base_c *= (0.95 + (n_wide - 0.5) * 0.28 + (detail.g - 0.5) * 0.60) * (1.0 - streak * 0.19);
+			rough = mix(0.90 + (detail.g - 0.5) * 0.12, 0.95, mortar);
+		} else {
+			if (near > 0.0) {
+				float row = floor(uv_m.y * 6.5);
+				float col_u = uv_m.x * 3.2 + mod(row, 2.0) * 0.5;
+				float mortar = step(0.08, fract(uv_m.y * 6.5)) * step(0.05, fract(col_u));
+				float bvar = hash21(vec2(floor(col_u), row) + b_seed * 19.0) * 0.22 - 0.11;
+				vec3 laid = mix(base_c * 0.52 + vec3(0.12, 0.11, 0.10), base_c * (1.0 + bvar), mortar);
+				base_c = mix(base_c, laid, near);
+			}
+			base_c *= tone;
+			rough = 0.88;
 		}
-		rough = 0.88;
 	} else if (kind < 0.42) {
 		vec3 ashlar = pick5(vec3(0.44, 0.40, 0.33), vec3(0.56, 0.51, 0.42), vec3(0.34, 0.33, 0.32), vec3(0.50, 0.42, 0.32), vec3(0.62, 0.60, 0.55), v_own.x);
 		if (realistic_material_preview) {
@@ -148,9 +170,12 @@ void fragment() {
 		float seam = step(0.03, fract(uv_m.x * 0.45)) * step(0.03, fract(uv_m.y * 0.45));
 		base_c *= (0.88 + n_wide * 0.10 + (n_fine - 0.5) * 0.08) * mix(1.0, mix(0.84, 1.0, seam), 1.0 - smoothstep(0.06, 0.16, dot_max));
 		if (realistic_material_preview) {
-			base_c *= (0.96 + (detail.g - 0.5) * 0.24) * (1.0 - streak * 0.11);
+			float joints = max(material_joint(uv_m.x, 1.5, 0.025, dot_m.x), material_joint(uv_m.y, 2.0, 0.025, dot_m.y));
+			float panel_tone = (hash21(floor(uv_m / vec2(1.5, 2.0)) + b_seed * 23.0) - 0.5) * 0.16;
+			base_c *= (0.94 + panel_tone + (detail.g - 0.5) * 0.56)
+				* (1.0 - 0.50 * joints) * (1.0 - 0.20 * streak);
 		}
-		rough = 0.82;
+		rough = realistic_material_preview ? 0.80 + (detail.g - 0.5) * 0.12 : 0.82;
 	} else if (kind < 0.57) {
 		if (v_world_norm.y > 0.97) {
 			// Flat roofs: felt, gravel, white coating or old concrete, laid in strips, with stains where the rain stands.
@@ -164,9 +189,11 @@ void fragment() {
 			float pond = smoothstep(0.52, 0.74, noise2(uv_m * 0.23 + b_seed * 7.0 + v_own.z * 31.0));
 			base_c *= (0.90 + hash21(vec2(strip, b_seed * 90.0)) * 0.12 + (n_fine - 0.5) * 0.14) * (1.0 - joint * 0.22) * (1.0 - pond * 0.26);
 			if (realistic_material_preview) {
-				base_c *= 0.96 + (detail.b - 0.5) * 0.35;
+				float roof_strips = max(material_joint(uv_m.x, 1.20, 0.045, dot_m.x), material_joint(uv_m.y, 3.0, 0.045, dot_m.y));
+				base_c *= (0.93 + (detail.b - 0.5) * 0.68) * (1.0 - 0.38 * roof_strips);
+				rough = mix(0.90, 0.72, pond);
 			}
-			rough = mix(0.90, 0.62, pond);
+			if (!realistic_material_preview) rough = mix(0.90, 0.62, pond);
 		} else {
 			vec3 tile = pick5(vec3(0.34, 0.12, 0.065), vec3(0.17, 0.105, 0.075), vec3(0.090, 0.105, 0.125), vec3(0.25, 0.10, 0.065), vec3(0.17, 0.165, 0.155), v_own.y);
 			if (realistic_material_preview) {
@@ -179,7 +206,15 @@ void fragment() {
 			float own_tile = hash21(vec2(floor(uv_m.x * 1.45 + mod(row, 2.0) * 0.5), row) + b_seed * 5.0) * 0.20 - 0.10;
 			base_c *= (0.86 + n_wide * 0.20 + (n_fine - 0.5) * 0.08) * mix(0.96, mix(0.74, 1.0, shingle) + own_tile, near);
 			if (realistic_material_preview) {
-				base_c *= 0.96 + (detail.b - 0.5) * 0.29;
+				// Staggered lap lines on tile or slate, filtered by the footprint.
+				float tile_row = floor(uv_m.y / 0.28);
+				float tile_x = uv_m.x + mod(tile_row, 2.0) * 0.16;
+				float overlap = material_joint(uv_m.y, 0.28, 0.027, dot_m.y);
+				float sides = material_joint(tile_x, 0.32, 0.013, dot_m.x);
+				float tile_tone = (hash21(vec2(floor(tile_x / 0.32), tile_row) + b_seed * 13.0) - 0.5) * 0.18;
+				float tile_visibility = 1.0 - smoothstep(0.13, 0.30, dot_max);
+				base_c *= (0.94 + (detail.b - 0.5) * 0.58 + tile_tone * tile_visibility)
+					* (1.0 - 0.42 * overlap) * (1.0 - 0.28 * sides);
 			}
 			rough = realistic_material_preview ? 0.75 : 0.80;
 		}
@@ -244,6 +279,16 @@ void fragment() {
 		base_c *= (0.95 + (n_fine - 0.5) * 0.06);
 		rough = 0.58;
 		metal = 0.12;
+		if (realistic_material_preview && style_c > 0.95 && is_wall > 0.5) {
+			float sheet_joint = material_joint(uv_m.x, 0.80, 0.022, dot_m.x);
+			float foot = 1.0 - smoothstep(0.0, 1.6, uv_m.y);
+			vec3 metal_tint = material_srgb(vec3(138, 144, 150));
+			base_c = mix(base_c, metal_tint, 0.65) * (0.93 + (detail.g - 0.5) * 0.48);
+			base_c *= 1.0 - sheet_joint * 0.32;
+			base_c = mix(base_c, material_srgb(vec3(126, 87, 64)), foot * 0.20 * detail.g);
+			rough = 0.45;
+			metal = 0.60;
+		}
 	} else {
 		em = base_c * mix(0.12, 0.95, night_factor) * (1.0 - abandoned_mode);
 		rough = 0.32;
@@ -299,6 +344,10 @@ void fragment() {
 			float course = band(p.y, 0.0, 0.22, dot_m.y) * step(0.5, fract(shape * 5.0));
 			float under_sill = box2(p, vec2(lo.x - 0.12, lo.y - 0.36), vec2(hi.x + 0.12, lo.y - 0.16), dot_m);
 			base_c *= 1.0 - 0.28 * under_sill;
+			if (realistic_material_preview) {
+				float run = box2(p, vec2(lo.x + 0.04, lo.y - 0.68), vec2(hi.x - 0.04, lo.y - 0.16), dot_m);
+				base_c *= 1.0 - run * (0.10 + streak * 0.16);
+			}
 			base_c = mix(base_c, dressed, max(max(sill, lintel), course));
 		}
 

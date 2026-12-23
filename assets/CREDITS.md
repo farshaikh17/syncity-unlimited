@@ -31,4 +31,4 @@ The game's words are set in **Overpass** (Regular and SemiBold), in `assets/font
 
 ## V3-134 material study
 
-`game/buildinggen/material_detail.gd` generates an original seamless 256 × 256 packed surface detail texture (render, masonry, roof aggregate and glazing). `game/shaders/building_facade.gdshader` includes original analytical mortar, weathering and material colours. Both are made for Syncity Unlimited, CC0 1.0; no external art or photos.
+`game/buildinggen/material_detail.gd` generates an original seamless 256 × 256 packed surface detail texture (render, masonry, roof aggregate and glazing). `game/shaders/building_facade.gdshader` includes original analytical running-bond mortar, weathered render, concrete panel joints, roof laps, industrial metal and material colours. The shared atlas contains both fine grain and metre-scale variation, without baked lighting. Both are made for Syncity Unlimited, CC0 1.0; no external art or photos.

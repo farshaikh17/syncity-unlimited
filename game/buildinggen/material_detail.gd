@@ -33,17 +33,17 @@ static func _field(period: int, seed_value: int) -> PackedFloat32Array:
 
 
 static func make_image() -> Image:
-	var coarse: PackedFloat32Array = _field(8, 13401)
-	var medium: PackedFloat32Array = _field(32, 13402)
+	var coarse: PackedFloat32Array = _field(4, 13401)
+	var medium: PackedFloat32Array = _field(16, 13402)
 	var fine: PackedFloat32Array = _field(128, 13403)
 	var glass: PackedFloat32Array = _field(4, 13404)
 	var bytes := PackedByteArray()
 	bytes.resize(SIZE * SIZE * 4)
 	for i: int in range(SIZE * SIZE):
 		var offset: int = i * 4
-		bytes[offset] = roundi(255.0 * (fine[i] * 0.72 + medium[i] * 0.28))
-		bytes[offset + 1] = roundi(255.0 * (medium[i] * 0.57 + fine[i] * 0.43))
-		bytes[offset + 2] = roundi(255.0 * (fine[i] * 0.65 + coarse[i] * 0.35))
+		bytes[offset] = roundi(255.0 * (coarse[i] * 0.57 + medium[i] * 0.23 + fine[i] * 0.20))
+		bytes[offset + 1] = roundi(255.0 * (coarse[i] * 0.61 + medium[i] * 0.25 + fine[i] * 0.14))
+		bytes[offset + 2] = roundi(255.0 * (coarse[i] * 0.70 + medium[i] * 0.15 + fine[i] * 0.15))
 		bytes[offset + 3] = roundi(255.0 * (glass[i] * 0.80 + medium[i] * 0.20))
 	var image: Image = Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_RGBA8, bytes)
 	image.generate_mipmaps()

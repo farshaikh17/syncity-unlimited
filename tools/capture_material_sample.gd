@@ -25,7 +25,8 @@ func _capture() -> void:
 	main.set("_sim_speed", 0)
 	(main.get_node("MainMenu") as MainMenu).close()
 	var settings: GameSettings = main.get("settings") as GameSettings
-	settings.apply_preset(GameSettings.QualityPreset.MEDIUM)
+	var low: bool = "low" in OS.get_cmdline_user_args()
+	settings.apply_preset(GameSettings.QualityPreset.LOW if low else GameSettings.QualityPreset.MEDIUM)
 	settings.auto_performance = false
 	main.call("_apply_settings", settings)
 	var sun: DayNightController = main.get_node("DayNightController") as DayNightController
@@ -39,30 +40,39 @@ func _capture() -> void:
 		if child is CanvasLayer:
 			(child as CanvasLayer).visible = false
 	var view: BuildingView = main.get_node("BuildingView") as BuildingView
-	var out: String = ProjectSettings.globalize_path("res://captures/v3-134-material-sample")
+	var out: String = ProjectSettings.globalize_path("res://captures/v3-134-material-sample-" + ("low" if low else "medium"))
 	DirAccess.make_dir_recursive_absolute(out)
-	for angle: int in range(2):
-		camera.start_at(Vector3(32.5 * world.terrain.tile_size, 8.0, 31.5 * world.terrain.tile_size), 190.0)
-		camera._yaw_rad = deg_to_rad(35.0 if angle == 0 else 215.0)
-		camera._pitch_rad = deg_to_rad(35.0)
+	var within_budget: bool = true
+	camera.input_enabled = false
+	camera.idle_spin = 0.0
+	for shot: Dictionary in MaterialSample.review_views():
+		var focus: Vector2 = shot["focus"]
+		camera.start_at(Vector3(focus.x * world.terrain.tile_size, 8.0, focus.y * world.terrain.tile_size), float(shot["distance"]))
+		camera._yaw_rad = deg_to_rad(float(shot["yaw"]))
+		camera._pitch_rad = deg_to_rad(float(shot["pitch"]))
 		camera._goal_yaw = camera._yaw_rad
 		camera._apply_transform()
+		var locked_camera: Transform3D = camera.camera.global_transform
 		for preview: bool in [false, true]:
 			BuildingMaterialDetail.enable_preview(view.get_facade_material(), preview)
 			BuildingMaterialDetail.enable_preview(view.get_abandoned_facade_material(), preview)
 			for i: int in range(20):
 				await process_frame
 			var image: Image = vp.get_texture().get_image()
-			var name: String = "angle%d-%s" % [angle + 1, "after" if preview else "before"]
-			if image == null or image.is_empty():
-				printerr("No graphics image for ", name)
+			var name: String = "%s-%s" % [str(shot["name"]), "after" if preview else "before"]
+			if image == null or image.is_empty() or not camera.camera.global_transform.is_equal_approx(locked_camera):
+				printerr("Missing graphics image or camera moved for ", name)
 				quit(1)
 				return
-			image.save_png(out.path_join(name + ".png"))
+			if image.save_png(out.path_join(name + ".png")) != OK:
+				printerr("Could not save ", name)
+				quit(1)
+				return
 			var draws: int = 0
 			var triangles: int = 0
 			for section: RenderingServer.ViewportRenderInfoType in [RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW]:
 				draws += RenderingServer.viewport_get_render_info(vp.get_viewport_rid(), section, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
 				triangles += RenderingServer.viewport_get_render_info(vp.get_viewport_rid(), section, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
 			print("%s: %d calls, %d triangles" % [name, draws, triangles])
-	quit(0)
+			within_budget = within_budget and draws <= 1000 and triangles <= 700000
+	quit(0 if within_budget else 1)

@@ -34,3 +34,16 @@ static func build() -> SimWorld:
 		world.spawn_building(i + 1, world.building_registry.get_def(DEFINITIONS[i]), false)
 	world.demand_model.recompute(world.buildings, world.tuning)
 	return world
+
+
+## Six fixed camera views: a middle-distance pair and a pair at each end
+## of the street, with the roof and walls readable on opposite sides.
+static func review_views() -> Array[Dictionary]:
+	return [
+		{"name": "playing-front", "focus": Vector2(32.5, 31.5), "distance": 190.0, "yaw": 35.0, "pitch": 35.0},
+		{"name": "playing-rear", "focus": Vector2(32.5, 31.5), "distance": 190.0, "yaw": 215.0, "pitch": 35.0},
+		{"name": "homes-front", "focus": Vector2(28.5, 31.0), "distance": 60.0, "yaw": 25.0, "pitch": 25.0},
+		{"name": "homes-rear", "focus": Vector2(28.5, 31.0), "distance": 60.0, "yaw": 205.0, "pitch": 38.0},
+		{"name": "business-front", "focus": Vector2(36.0, 31.0), "distance": 60.0, "yaw": 25.0, "pitch": 25.0},
+		{"name": "business-rear", "focus": Vector2(36.0, 31.0), "distance": 60.0, "yaw": 205.0, "pitch": 38.0},
+	]
