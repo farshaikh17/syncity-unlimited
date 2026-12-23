@@ -32,7 +32,10 @@ static func apply(main: Node3D, tile_size: float) -> bool:
 	], tile_size):
 		return false
 	var roads: RoadMeshBuilder = main.get_node("RoadMeshBuilder") as RoadMeshBuilder
-	return _bind(roads.get_road_material(), ["asphalt_01", "concrete_02"], tile_size)
+	if not _bind(roads.get_road_material(), ["asphalt_01", "concrete_02"], tile_size):
+		return false
+	(main.get_node("CarSampler") as CarSampler).enable_showcase_meshes()
+	return true
 
 
 static func _bind(material: ShaderMaterial, folders: Array[String], tile_size: float) -> bool:
