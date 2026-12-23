@@ -24,6 +24,13 @@ static func run(check: Callable) -> void:
 	check.call(FutureLandmarks.unpack_levels(v) == ([4, 0, 5, 6] as Array[int]) and FutureLandmarks.crown_of(v) == 2, "Towers: the order and crown are kept")
 	check.call(bus.extend(a, "sky_transport") and w.transit.lines.is_empty(), "Towers: one transport level alone has no bridge")
 	check.call(bus.extend(b, "sky_transport") and w.transit.lines.size() == 1, "Towers: a second one builds the sky bridge")
+	var view: TransitView = TransitView.new()
+	view.routes_wanted = func() -> bool: return false
+	view.setup(w)
+	view._process(0.1)
+	var solid: MeshInstance3D = view.get_node("Stops") as MeshInstance3D
+	check.call(solid.visible and solid.mesh != null and solid.mesh.get_aabb().position.y > 8.0 and solid.mesh.get_aabb().size.x > 100.0, "Towers: the bridge shows high up with route lines off")
+	view.free()
 	var path: String = "user://test_towers.city"
 	SaveLoad.save_to_file(w, path)
 	var back: SimWorld = SaveLoad.load_from_file(path)
