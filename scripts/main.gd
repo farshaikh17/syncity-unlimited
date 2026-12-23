@@ -152,7 +152,7 @@ func _ready() -> void:
 	main_menu.show_start(last != null)
 
 
-## The sounds are made in a background thread, so the game opens at once and street sounds and music fade in a little later.
+## The sounds are made in a background thread, so the game opens at once and street sounds fade in a little later.
 func _start_audio() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
@@ -165,7 +165,7 @@ func _start_audio() -> void:
 	music = MusicPlayer.new()
 	music.name = "Music"
 	add_child(music)
-	music.setup(sound_bank)
+	main_menu.music = music
 	music.track_started.connect(func(title: String) -> void: top_bar.show_status("Now playing: " + title))
 
 
@@ -566,6 +566,7 @@ func _apply_settings(s: GameSettings) -> void:
 	AudioMixer.apply(s)
 	if music != null:
 		music.enabled = s.music_on and s.sound
+		music.choose(s.music_choice, s.music_skipped)
 	var is_full: bool = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 	if s.fullscreen != is_full:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if s.fullscreen else DisplayServer.WINDOW_MODE_MAXIMIZED)

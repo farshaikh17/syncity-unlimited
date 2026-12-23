@@ -19,6 +19,10 @@ No assets, textures, meshes, or formats were copied from EA, Maxis, Paradox, or 
 | `assets/models/ind_high.glb` | High-density industrial complex (cooling towers, pipe gantry, stacks) | Syncity Unlimited | CC0 1.0 |
 | `assets/icon/icon.png`, `icon.ico` | Game icon, drawn in code for this game | Syncity Unlimited | CC0 1.0 |
 
+## Music
+
+The ten tracks in `assets/music/` are original. `tools/music/compose.py` writes the notes from rules and computes the instruments, so no recording, sample or tune of anyone else is used. Author: Syncity Unlimited. License: CC0 1.0.
+
 ## Fonts
 
 The game uses the **default font built into the Godot engine**; no font files are added to this repository. Godot's own `COPYRIGHT.txt` (checked on its master branch, 22 Dec 2026) lists the fonts it bundles as Open Sans, Noto Sans, Inter, JetBrains Mono and Vazirmatn under the SIL Open Font License 1.1, and DroidSans under Apache-2.0. These licences allow shipping the fonts inside a game. Godot itself is MIT licensed. Which of these fonts is shown on screen was not checked in the game files; before a public release, ship Godot's licence text with the game.
