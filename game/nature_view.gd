@@ -169,10 +169,10 @@ func _rail_tiles() -> Dictionary:
 	for line_v: Variant in sim_world.transit.lines.values():
 		var line: Dictionary = line_v as Dictionary
 		var mode: String = str(line["mode"])
-		if mode == "train":
+		if TransitSystem.RAILWAY_MODES.has(mode):
 			for t_v: Variant in (line["path"] as Array):
 				_transit_tiles[t_v as Vector2i] = true
-		if mode in ["train", "metro", "ferry"]:
+		if mode in ["train", "highspeed", "metro", "ferry"]:
 			for s_v: Variant in (line["stops"] as Array):
 				for dy: int in range(-1, 2):
 					for dx: int in range(-1, 2):

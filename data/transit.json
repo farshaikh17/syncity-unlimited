@@ -47,6 +47,13 @@
       "capacity": 360, "speed_kph": 95, "dwell_min": 0.8, "water_cost": 350,
       "walk_radius": 24, "fare": 0.60, "text": "Fast over long distances. Stations far apart."
     },
+    "highspeed": {
+      "name": "High-speed train", "on_road": false, "min_stops": 2, "min_gap_tiles": 24, "color": "#f2f4f8",
+      "stop_cost": 12000, "track_cost": 180, "vehicle_cost": 180000,
+      "stop_upkeep": 260, "track_upkeep": 8, "vehicle_upkeep": 4200,
+      "capacity": 500, "speed_kph": 260, "dwell_min": 1.0, "water_cost": 600,
+      "walk_radius": 30, "fare": 1.20, "text": "Very fast, with stations far apart. A station at the edge of the map runs on to the city next door."
+    },
     "skytrain": {
       "name": "Sky train", "on_road": true, "min_stops": 2, "color": "#35d0e0",
       "stop_cost": 9000, "track_cost": 260, "vehicle_cost": 120000,
