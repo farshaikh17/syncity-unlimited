@@ -97,6 +97,22 @@ The biggest gaps seen in pictures of our own game:
 
 Settings (102): the light above is switched in `DayNightController.apply_quality` and `GameSettings.apply_preset`. Add new effects there.
 
+### Seen in the owner's Cities: Skylines II pictures
+
+Reference only: none of those pictures or their art goes in the game or the repository. Compared with our V3-131 picture, this is what they have and we lack.
+
+| Seen there | What to do here | Task |
+|---|---|---|
+| Low warm sun with long soft shadows | Mornings and evenings should show it; keep the sun warm and shadows readable. Our light test was midday only | 102 and light |
+| Muted, natural colours, dark greens | Darker, greyer grass and leaves; brick, concrete, slate and weathered roofs; no pastel or saturated blue blocks | 132, 134 to 136 |
+| Dense dark woods up to the city edge | Forests with closed canopy and dark conifers, thinning into street and garden trees | 132 |
+| Brick and concrete blocks with varied roofs | Several roof shapes and materials in one street, rooftop plant, parapets, stairwells | 134 to 136 |
+| Fenced back gardens | Fences or hedges round every house lot, with paving, sheds, washing and planting inside, so no bare lawn | 134, `yard_view.gd` |
+| Worn asphalt with clear lane arrows and crossings | Darker asphalt with patches and tyre tracks, lane arrows, stop lines, zebra crossings, tree medians, curved paths | 133 |
+| Haze over distant hills | Keep near ground crisp and let only the far hills fade to blue grey; hills around the map edge | 132, `map_view.gd` |
+| Dark rippled water | Deep blue green water with moving ripples, sun glint and a shore edge | 132 |
+| People and cars on the streets | More pedestrians at crossings and shops, parked cars at kerbs | 133 |
+
 ## 4. What makes the games we study look real
 
 Studied from written sources; no art was copied.
