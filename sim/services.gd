@@ -114,6 +114,13 @@ func place_service(tile: Vector2i, def_id: String, world: SimWorld) -> int:
 			tile_to_service[y * width + x] = sid
 			if int(world.zone_layer.get_value(x, y)) != Zones.Type.NONE:
 				world.zone_layer.set_value(x, y, float(Zones.Type.NONE))
+	if def.has("stages"):
+		# A mega project is only a site until its stages are paid for and built.
+		var site: Dictionary = service_buildings[sid] as Dictionary
+		site["stage"] = 0
+		site["months_left"] = 0
+		site["unfinished"] = true
+		site["upkeep"] = 0
 	dirty = true
 	return cost
 
@@ -155,7 +162,7 @@ func sum_bonus(field: String) -> float:
 	var total: float = 0.0
 	for s_v: Variant in service_buildings.values():
 		var s: Dictionary = s_v as Dictionary
-		if s.has("broken"):
+		if s.has("broken") or s.has("unfinished"):
 			continue
 		total += float(get_def(str(s["def_id"])).get(field, 0.0)) + Extensions.extra(s, field)
 	return total
@@ -330,6 +337,8 @@ func recompute(world: SimWorld) -> void:
 
 
 func _apply_park_to(s: Dictionary, park_layer: GridLayer, park_tiles_out: Array[Vector2i], park_bonus: float) -> void:
+	if s.has("unfinished"):
+		return # a building site is no sight yet
 	var origin: Vector2i = s["origin"] as Vector2i
 	var sz: Vector2i = s["size"] as Vector2i
 	var def: Dictionary = get_def(str(s["def_id"]))
@@ -364,7 +373,7 @@ func _apply_park_to(s: Dictionary, park_layer: GridLayer, park_tiles_out: Array[
 
 
 func _apply_road_service(s: Dictionary, world: SimWorld, out_layer: GridLayer) -> void:
-	if s.has("broken"):
+	if s.has("broken") or s.has("unfinished"):
 		return # hit by a disaster, waiting for the repair crew
 	var origin: Vector2i = s["origin"] as Vector2i
 	var sz: Vector2i = s["size"] as Vector2i
