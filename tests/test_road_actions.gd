@@ -8,7 +8,9 @@ static func run(assert_fn: Callable) -> void:
 	w.milestones.enforce_unlocks = false
 	w.command_bus.place_road(Vector2i(2, 10), Vector2i(20, 10), "boulevard")
 	w.command_bus.place_road(Vector2i(11, 3), Vector2i(11, 17), "street")
-	var road: Array = _ids(RoadActions.offers(w, Vector2i(6, 10)))
+	var offers: Array[Dictionary] = RoadActions.offers(w, Vector2i(6, 10))
+	var road: Array = _ids(offers)
+	_assert_unique_pictures(offers, "middle:", RoadReshape.USES.size(), assert_fn)
 	assert_fn.call(road.has("lanes:11,10") and road.has("middle:park") and road.has("bus") and road.has("tool:Flyover"), "A six-lane road offers turns, a park strip, a bus lane and a flyover: %s" % str(road))
 	var cross: Array = _ids(RoadActions.offers(w, Vector2i(11, 10)))
 	assert_fn.call(cross.has("lanes:11,10") and cross.has("control:lights") and cross.has("footbridge"), "A junction offers lanes, lights and a footbridge: %s" % str(cross))
@@ -26,6 +28,7 @@ static func run(assert_fn: Callable) -> void:
 	panel.choose("walk:plain:0")
 	assert_fn.call(int(w.road_graph.extras.side.get(Vector2i(6, 10), 0)) == 1, "Only the clicked side widens")
 	assert_fn.call(_room(w, Vector2i(6, 10)) < room, "The cars lose the room of that lane")
+	_assert_unique_pictures(RoadActions.offers(w, Vector2i(6, 10)), "walk:", SideWalks.DECOR.size() + 1, assert_fn)
 	panel.choose("walk:fountain:")
 	assert_fn.call(SideWalks.decor_of(int(w.road_graph.extras.side.get(Vector2i(6, 10), 0))) == "fountain", "A fountain can stand on it")
 	panel.choose("walk:remove:")
@@ -52,3 +55,14 @@ static func _room(w: SimWorld, t: Vector2i) -> float:
 
 static func _ids(offers: Array[Dictionary]) -> Array:
 	return offers.map(func(o: Dictionary) -> String: return str(o["id"]))
+
+
+static func _assert_unique_pictures(offers: Array[Dictionary], prefix: String, expected: int, check: Callable) -> void:
+	var pictures: Dictionary = {}
+	for offer: Dictionary in offers:
+		var id: String = offer["id"]
+		if id.begins_with(prefix):
+			var picture: CardPicture = CardPicture.create(offer["picture"])
+			pictures[picture.picture_id] = picture.has_picture()
+			picture.free()
+	check.call(pictures.size() >= expected and not pictures.values().has(false), "%s cards have distinct, drawable pictures" % prefix)
