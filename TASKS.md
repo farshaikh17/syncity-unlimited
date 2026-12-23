@@ -39,6 +39,8 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 | V3-138 | The other screens to the same design: menus, New City, load, settings, windows | GPT | todo | Can start now: the main screen (#232) is merged |
 | V3-139 | Screens feel alive: loading, transitions, hover and click, sounds in the right places | GPT | todo | Can start now |
 
+**Read `docs/briefs/README.md` and the brief of your task before you start.**
+
 **GPT's queue: visual work only, every hourly session** (the owner, 2026-12-23: a major overhaul of graphics, design, look and feel; the routine is in section 8 of `docs/WORKING-TOGETHER.md`). Make our own models, textures and templates from scratch and replace the stand-ins. Order: V3-165 (floating panels, a fault) and the showcase block V3-161 (with V3-134); roads and vehicles V3-166; land, trees and water V3-167; all building densities V3-135, V3-136, V3-147; mega towers V3-409; landmarks and wonders V3-168; continent styles V3-155; the full UI V3-138, V3-139, V3-149, V3-157; then V3-152, V3-156, V3-146, and V3-177 as each transport part is merged. V3-183 goes the same way. V3-178 (icons) comes after all of that. The faults in V3-163 go with the tasks they belong to. **in-review** elsewhere on this page means built and merged: do not build it again, but its looks are yours to improve.
 
 Not wanted by the owner: transport challenges.

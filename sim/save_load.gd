@@ -177,6 +177,9 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 	world.milestones.current_name = str(m_data.get("current_name", "Hamlet"))
 	if data.has("runtime"):
 		_restore_runtime(world, data["runtime"] as Dictionary)
+	world.apply_land_rules()
+	if world.terrain.max_build_rise < INF:
+		world.lot_subdivider.update_yards(Rect2i(0, 0, world.width, world.height), world.zone_layer, world.road_graph, world.terrain)
 	return world
 
 
@@ -291,6 +294,7 @@ static func _dump_runtime(world: SimWorld) -> Dictionary:
 		"events": _dump_object(world.events),
 		"specialisations": _dump_object(world.specialisations),
 		"fires": _dump_object(world.fires),
+		"road_wear": _dump_object(world.road_wear),
 		"history": _dump_object(world.history),
 		"road_extras": _dump_object(world.road_graph.extras),
 		"transit": _dump_object(world.transit),
@@ -325,6 +329,7 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.specialisations, runtime.get("specialisations", {}) as Dictionary)
 	_restore_object(world.fires, runtime.get("fires", {}) as Dictionary)
 	_restore_object(world.history, runtime.get("history", {}) as Dictionary)
+	_restore_object(world.road_wear, runtime.get("road_wear", {}) as Dictionary)
 	_restore_object(world.transit, runtime.get("transit", {}) as Dictionary)
 	_restore_object(world.cheats, runtime.get("cheats", {}) as Dictionary)
 	_restore_object(world.options, runtime.get("options", {}) as Dictionary)

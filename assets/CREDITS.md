@@ -35,3 +35,11 @@ The ten tracks in `assets/music/` are original. `tools/music/compose.py` writes 
 ## Fonts
 
 The game's words are set in **Overpass** (Regular and SemiBold), in `assets/fonts/` with its licence. Signs that no font of ours covers fall back to the font built into the Godot engine. Godot's own `COPYRIGHT.txt` (checked on its master branch, 22 Dec 2026) lists the fonts it bundles as Open Sans, Noto Sans, Inter, JetBrains Mono and Vazirmatn under the SIL Open Font License 1.1, and DroidSans under Apache-2.0. These licences allow shipping the fonts inside a game. Godot itself is MIT licensed. The game shows Godot's licence text, with those of the parts inside the engine, under Settings, Credits and licences.
+
+## Map data
+
+`assets/maps/mumbai.bin` (the Mumbai map) is made by `tools/maps/make_mumbai.py` from the Copernicus DEM GLO-30. It is free to use, also in a game that is sold, under the [Copernicus WorldDEM-30 licence](https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N19_00_E072_00_DEM/INFO/eula_F.pdf), with these notices (the game shows them when the Mumbai map is picked and on its Credits page):
+
+> produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+
+> The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.

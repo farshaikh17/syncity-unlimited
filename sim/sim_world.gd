@@ -61,6 +61,7 @@ var specialisations: Specialisations = Specialisations.new()
 var cheats: Cheats = Cheats.new()
 var options: CityOptions = CityOptions.new()
 var undo_history: UndoHistory
+var road_wear: RoadWear = RoadWear.new()
 var fires: FireSystem
 var wide: WideWorld
 ## Natural resources in the ground (coal, oil, ore, farmland): the same object as wide.resources.
@@ -273,6 +274,7 @@ func advance_part() -> bool:
 			month_passed.emit(month_count, tick_count)
 	LaneControl.step_day(self)
 	fires.step_day(self)
+	road_wear.step_day(self)
 	wide.step_day(self)
 	cheats.apply(self)
 	tick_passed.emit(tick_count)
@@ -545,6 +547,8 @@ func _desirability_rows(y_start: int, y_end: int) -> void:
 func _apply_tolls() -> void:
 	if not road_graph.extras.toll.is_empty():
 		Tolls.apply(road_graph)
+	if not road_wear.worn.is_empty() or not road_wear.accidents.is_empty():
+		road_wear.apply(road_graph)
 
 
 func _step_monthly() -> void:
@@ -841,6 +845,8 @@ func get_placement_problem(def_id: String, tile: Vector2i) -> String:
 			var idx: int = y * width + x
 			if terrain.is_water_tile(x, y):
 				return "Can't build the %s on water" % def_name
+			if terrain.is_too_steep(x, y):
+				return "The land is too steep for the %s. Level it first" % def_name
 			if road_graph.has_road(Vector2i(x, y)):
 				return "A road is in the way"
 			if tile_to_building[idx] >= 0 or utilities.tile_to_utility[idx] >= 0 or services.tile_to_service[idx] >= 0:
@@ -851,6 +857,12 @@ func get_placement_problem(def_id: String, tile: Vector2i) -> String:
 	if bool(def.get("requires_water", false)) and not near_water:
 		return "The %s must be right beside water" % def_name
 	return ""
+
+
+## Land made since V3-500 has slopes too steep to build on.
+func apply_land_rules() -> void:
+	var modern: bool = not wide.land_gen.is_empty() or wide.region_land_version >= 2
+	terrain.max_build_rise = LandGen.MAX_BUILD_RISE if modern else INF
 
 
 func _handle_bulldoze(payload: Dictionary) -> bool:
@@ -1022,7 +1034,7 @@ func _paint_zone_rect(rect: Rect2i, zone_type: int) -> bool:
 	for y: int in range(clipped.position.y, clipped.end.y):
 		for x: int in range(clipped.position.x, clipped.end.x):
 			if zone_type != Zones.Type.NONE:
-				if terrain.is_water_tile(x, y) or road_graph.has_road(Vector2i(x, y)):
+				if terrain.is_water_tile(x, y) or terrain.is_too_steep(x, y) or road_graph.has_road(Vector2i(x, y)):
 					continue
 				if utilities.tile_to_utility[y * width + x] >= 0 or services.tile_to_service[y * width + x] >= 0:
 					continue

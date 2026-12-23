@@ -17,8 +17,9 @@ var _water_material: ShaderMaterial
 var _water_plane: MeshInstance3D
 var _horizon_skirt: MeshInstance3D
 var _shadows: bool = true
-## The one landscape of the region and where this map sits in it: the land around the map is then the real land of the plots next door.
-var _region_land: RegionLand
+## The landscape the map was cut from (height(x, y) in tiles) and where the map sits in it: the land around the map is then the
+## real land beyond the edge. A region, a LandGen map or Mumbai.
+var _region_land: RefCounted
 var _region_origin: Vector2i = Vector2i.ZERO
 var _neighbour_skyline: MultiMeshInstance3D
 
@@ -62,10 +63,13 @@ func build(p_terrain: TerrainMap) -> void:
 
 
 ## Shows the land of the plots next door beyond the map edge (null goes back to the mirrored land).
-func set_region_land(land: RegionLand, origin: Vector2i) -> void:
+func set_region_land(land: RefCounted, origin: Vector2i) -> void:
 	_region_land = land
 	_region_origin = origin
 	_update_apron_texture()
+	if _water_plane != null and terrain != null and land != null:
+		# The far land is shaped now, so the water has to reach as far as it does.
+		(_water_plane.mesh as PlaneMesh).size = Vector2(terrain.width, terrain.height) * terrain.tile_size * 3.0 + Vector2(14000.0, 14000.0)
 	if terrain != null and _horizon_skirt != null:
 		_horizon_skirt.queue_free()
 		_build_horizon_skirt()
@@ -102,7 +106,7 @@ func set_neighbour_skylines(blocks: Array) -> void:
 				var ty: float = float(off.y) + float(size.y) * (0.15 + 0.7 * jz)
 				var ground: float = terrain.sea_level + 3.0
 				if _region_land != null:
-					ground = _region_land.height(_region_origin.x + roundi(tx), _region_origin.y + roundi(ty))
+					ground = float(_region_land.call("height", _region_origin.x + roundi(tx), _region_origin.y + roundi(ty)))
 					if ground < terrain.sea_level + 0.6:
 						continue
 				var hgt: float = tall * (0.45 + 0.55 * float((h1 / 10000) % 100) / 100.0)
@@ -282,8 +286,10 @@ func _height_color(h: float) -> Color:
 	if rel < 12.0:
 		# Sweet-spot muted olive green calibrated under ACES noon sun.
 		return Color(0.32, 0.36, 0.15)
-	if rel < 22.0:
+	if rel < 40.0:
 		return Color(0.28, 0.32, 0.14)
+	if rel < 62.0:
+		return Color(0.25, 0.28, 0.14)
 	return Color(0.42, 0.40, 0.36)
 
 
@@ -366,8 +372,8 @@ func _apron_height(gx: int, gy: int) -> float:
 	if _region_land != null:
 		var g: Vector2i = _region_origin + Vector2i(gx, gy)
 		var inside: bool = gx >= 0 and gy >= 0 and gx <= terrain.width and gy <= terrain.height
-		if not inside and g.x >= 0 and g.y >= 0 and g.x <= RegionMap.COLS * RegionLand.CELL_TILES and g.y <= RegionMap.ROWS * RegionLand.CELL_TILES:
-			return _region_land.height(g.x, g.y)
+		if not inside:
+			return float(_region_land.call("height", g.x, g.y))
 	var h: float = terrain.get_corner_height(_mirror(gx, terrain.width), _mirror(gy, terrain.height))
 	var out_x: float = float(maxi(-gx, gx - terrain.width)) / float(terrain.width)
 	var out_y: float = float(maxi(-gy, gy - terrain.height)) / float(terrain.height)
@@ -400,6 +406,9 @@ func _add_far_land(mesh: ArrayMesh, vertices: PackedVector3Array, cols: int, row
 	for y: int in range(rows - 1, 0, -1):
 		ring.append(vertices[y * cols])
 	var col: Color = Color(0.30, 0.345, 0.16)
+	if _region_land != null:
+		_add_far_hills(st, ring, middle)
+		ring = PackedVector3Array()
 	for i: int in range(ring.size()):
 		var a: Vector3 = ring[i]
 		var b: Vector3 = ring[(i + 1) % ring.size()]
@@ -416,6 +425,32 @@ func _add_far_land(mesh: ArrayMesh, vertices: PackedVector3Array, cols: int, row
 		_add_edge_wall(st, Vector2i(terrain.width, i), Vector2i(terrain.width, i + 1))
 	st.generate_normals()
 	st.commit(mesh)
+
+
+## The country beyond the near apron, out to the horizon, shaped by the same landscape, in rings that get coarser.
+func _add_far_hills(st: SurfaceTool, ring: PackedVector3Array, middle: Vector3) -> void:
+	var inner: PackedVector3Array = ring.duplicate()
+	for reach: float in [350.0, 900.0, 1800.0, 3200.0, 5000.0, FAR_LAND_M]:
+		var outer: PackedVector3Array = PackedVector3Array()
+		for a: Vector3 in ring:
+			var p: Vector3 = a + (a - middle).normalized() * reach
+			var g: Vector2i = _region_origin + Vector2i(roundi(p.x / terrain.tile_size), roundi(p.z / terrain.tile_size))
+			p.y = _far_height(g, reach >= 900.0)
+			outer.append(p)
+		for i: int in range(ring.size()):
+			var j: int = (i + 1) % ring.size()
+			_add_skirt_quad(st, inner[i], outer[i], outer[j], inner[j], _height_color(inner[i].y), _height_color(outer[i].y), _height_color(outer[j].y), _height_color(inner[j].y))
+		inner = outer
+
+
+## Height for the coarse far rings. Out there a river or a pond would smear into a long stripe, so only wide water stays.
+func _far_height(g: Vector2i, broad_only: bool) -> float:
+	var h: float = float(_region_land.call("height", g.x, g.y))
+	if broad_only and h < terrain.sea_level:
+		for side: Vector2i in [Vector2i(16, 0), Vector2i(-16, 0), Vector2i(0, 16), Vector2i(0, -16)]:
+			if float(_region_land.call("height", g.x + side.x, g.y + side.y)) >= terrain.sea_level:
+				return terrain.sea_level + 1.9
+	return h
 
 
 func _add_edge_wall(st: SurfaceTool, a: Vector2i, b: Vector2i) -> void:

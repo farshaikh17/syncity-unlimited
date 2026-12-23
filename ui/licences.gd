@@ -5,7 +5,7 @@ extends RefCounted
 
 const OFL_PATH: String = "res://assets/fonts/OFL.txt"
 
-const OURS: String = "Syncity Unlimited\n\nThe buildings, textures, pictures, icon, music and streets of this game were made for it and are dedicated to the public domain (CC0 1.0).\nThe lettering is the Overpass typeface by Red Hat and the Overpass authors, under the SIL Open Font License 1.1.\nThe game is built with the Godot Engine."
+const OURS: String = "Syncity Unlimited\n\nThe buildings, textures, pictures, icon, music and streets of this game were made for it and are dedicated to the public domain (CC0 1.0).\nThe lettering is the Overpass typeface by Red Hat and the Overpass authors, under the SIL Open Font License 1.1.\nThe game is built with the Godot Engine.\n\nTHE MUMBAI MAP\nProduced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30."
 
 
 static func text() -> String:

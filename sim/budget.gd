@@ -38,6 +38,7 @@ var last_lending_income: int = 0
 var last_resource_net: int = 0
 var last_transit_income: int = 0
 var last_toll_income: int = 0 # highway tolls, less their running costs
+var last_repair_cost: int = 0 # worn roads repaired, see RoadWear
 var last_special_income: int = 0 # visitors, food, machines, trade and students, minus promotion
 var last_department_cost: Dictionary = {} # department -> int
 var funding: Dictionary = {} # department -> 0.5..1.2
@@ -169,10 +170,11 @@ func step_month(world: SimWorld, taxes_done: bool = false) -> Dictionary:
 	last_resource_net = world.wide.resources.settle_month(world)
 	last_transit_income = world.transit.step_month(world)
 	last_toll_income = Tolls.month_income(world)
+	last_repair_cost = world.road_wear.step_month(world)
 	last_special_income = world.specialisations.step_month(world)
 	last_project_income = MegaProjects.step_month(world)
 	last_lending_income = world.lending.step_month(world)
-	last_net = last_lending_income + last_project_income + last_tax_income + last_deal_net + last_resource_net + last_transit_income + last_toll_income + last_special_income - (last_road_upkeep + last_utility_upkeep + last_service_upkeep + last_policy_cost + last_loan_cost + last_staff_cost)
+	last_net = last_lending_income + last_project_income + last_tax_income + last_deal_net + last_resource_net + last_transit_income + last_toll_income + last_special_income - (last_road_upkeep + last_utility_upkeep + last_service_upkeep + last_policy_cost + last_loan_cost + last_staff_cost + last_repair_cost)
 	world.funds += last_net
 
 	_step_trouble(world, limit, max_months)
