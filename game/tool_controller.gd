@@ -594,7 +594,7 @@ func _describe_road(tiles: Array[Vector2i]) -> String:
 	var extra: String = ""
 	var effects: Dictionary = sim_world.road_graph.line_effects(tiles, tool_state.road_type, level)
 	if int(effects["joins"]) > 0:
-		extra += "  ·  joins the %s with a ramp" % ("roads here" if tool_state.road_type == "highway" else "highway")
+		extra += "  ·  joins the %s with a ramp" % ("roads here" if RoadGraph.is_highway(tool_state.road_type) else "highway")
 	if int(effects["under"]) > 0:
 		extra += "  ·  passes the bridge or tunnel"
 	if tool_state.one_way:

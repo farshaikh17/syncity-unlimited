@@ -244,7 +244,7 @@ static func check_interchange(world: SimWorld, c: Vector2i, rotation: int, kind:
 			if world.terrain != null and (not world.terrain.in_tile_bounds(t.x, t.y) or world.terrain.is_water_tile(t.x, t.y)):
 				return {"ok": false, "reason": "There is not enough room for the slip roads", "cost": 0}
 			if rg.has_road(t):
-				var reuse: bool = (slip_index < highway_lines and rg.get_road_type(t) == "highway" and rg.get_level(t) == RoadGraph.LEVEL_GROUND) or (on_bridge and highway_tiles.has(t))
+				var reuse: bool = (slip_index < highway_lines and RoadGraph.is_highway(rg.get_road_type(t)) and rg.get_level(t) == RoadGraph.LEVEL_GROUND) or (on_bridge and highway_tiles.has(t))
 				if not reuse:
 					return {"ok": false, "reason": "There is not enough room for the slip roads", "cost": 0}
 			var ti: int = t.y * world.width + t.x
@@ -293,10 +293,10 @@ static func place_interchange(world: SimWorld, payload: Dictionary) -> bool:
 	var axis: Vector2i = plan["d"] as Vector2i
 	for k: int in range(-int(plan.get("reach", 3)), int(plan.get("reach", 3)) + 1):
 		var t: Vector2i = c + (plan["p"] as Vector2i) * k
-		if bool(plan.get("stem", false)) or rg.get_road_type(t) != "highway" or rg.get_level(t) != RoadGraph.LEVEL_GROUND:
+		if bool(plan.get("stem", false)) or not RoadGraph.is_highway(rg.get_road_type(t)) or rg.get_level(t) != RoadGraph.LEVEL_GROUND:
 			continue
 		for side: Vector2i in [t + axis, t - axis]:
-			if rg.has_road(side) and rg.get_level(side) == RoadGraph.LEVEL_GROUND and rg.get_road_type(side) != "highway" and rg.place_ramp(t):
+			if rg.has_road(side) and rg.get_level(side) == RoadGraph.LEVEL_GROUND and not RoadGraph.is_highway(rg.get_road_type(side)) and rg.place_ramp(t):
 				changed.append(t)
 	# Ramps go last: some of them sit on highway tiles laid just above.
 	for ramp: Vector2i in (plan["ramps"] as Array[Vector2i]):
@@ -507,7 +507,7 @@ static func _level_from(level_name: String) -> int:
 
 static func _locked_feature(world: SimWorld, road_type: String, level: int, one_way: bool) -> String:
 	if not world.milestones.is_unlocked(road_type):
-		return road_type.capitalize()
+		return str(world.road_graph.get_road_def(road_type).get("name", road_type.capitalize()))
 	if level == RoadGraph.LEVEL_BRIDGE and not world.milestones.is_unlocked("bridge"):
 		return "Bridge"
 	if level == RoadGraph.LEVEL_TUNNEL and not world.milestones.is_unlocked("tunnel"):

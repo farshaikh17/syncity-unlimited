@@ -8,6 +8,11 @@ const SHAPES: Array[Dictionary] = [
 	{"id": RoadShapes.Shape.FREE, "label": "Diagonal", "tip": "A road at any angle"},
 	{"id": RoadShapes.Shape.BEND, "label": "Bend", "tip": "Three clicks: the start, where it bends, the end. Right click cancels"},
 ]
+## The sizes of the two wide kinds of road, picked after the Avenue or Highway card.
+const SIZES: Array = [
+	[{"id": "avenue", "label": "4 lanes"}, {"id": "boulevard", "label": "6 lanes"}, {"id": "grand_boulevard", "label": "8 lanes"}],
+	[{"id": "highway", "label": "6 lanes"}, {"id": "expressway", "label": "8 lanes"}],
+]
 const LEVELS: Array[Dictionary] = [
 	{"id": "ground", "label": "Ground", "tip": "On the ground"},
 	{"id": "bridge", "label": "Bridge", "tip": "Raised over water, valleys or steep land. Needs three tiles or more. Costs 4 times as much"},
@@ -18,6 +23,8 @@ var _state: ToolState
 var _world: SimWorld
 var _shape_buttons: Dictionary = {}
 var _level_buttons: Dictionary = {}
+var _lane_buttons: Dictionary = {}
+var _lane_row: HBoxContainer
 var _one_way: Button
 var _flip: bool = false
 
@@ -29,6 +36,7 @@ func setup(state: ToolState, world: SimWorld) -> void:
 		child.queue_free()
 	_shape_buttons.clear()
 	_level_buttons.clear()
+	_lane_buttons.clear()
 	add_theme_constant_override("separation", 6)
 	add_child(UiTheme.label("Draw", 13, UiTheme.MUTED))
 	for item: Dictionary in SHAPES:
@@ -49,6 +57,17 @@ func setup(state: ToolState, world: SimWorld) -> void:
 	_one_way = UiTheme.button("One-way", func() -> void: _toggle_one_way(), "Cars go one way only, the way you draw the road (O)")
 	_one_way.toggle_mode = true
 	add_child(_one_way)
+	_lane_row = HBoxContainer.new()
+	_lane_row.add_theme_constant_override("separation", 6)
+	add_child(_lane_row)
+	_lane_row.add_child(VSeparator.new())
+	for group: Array in SIZES:
+		for item: Dictionary in group:
+			var rid: String = str(item["id"])
+			var b3: Button = UiTheme.button(str(item["label"]), func() -> void: _pick_size(rid), "How many lanes in all")
+			b3.toggle_mode = true
+			_lane_buttons[rid] = b3
+			_lane_row.add_child(b3)
 	refresh()
 
 
@@ -66,6 +85,16 @@ func refresh() -> void:
 	var one_way_locked: bool = _world != null and not _world.milestones.is_unlocked("one_way")
 	_one_way.disabled = one_way_locked
 	_one_way.set_pressed_no_signal(_state.one_way)
+	var shown: Array = []
+	for group: Array in SIZES:
+		if group.any(func(item: Dictionary) -> bool: return str(item["id"]) == _state.road_type):
+			shown = group
+	_lane_row.visible = not shown.is_empty()
+	for rid_v: Variant in _lane_buttons.keys():
+		var b: Button = _lane_buttons[rid_v] as Button
+		b.visible = shown.any(func(item: Dictionary) -> bool: return str(item["id"]) == str(rid_v))
+		b.disabled = _world != null and not _world.milestones.is_unlocked(str(rid_v))
+		b.set_pressed_no_signal(str(rid_v) == _state.road_type)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -84,6 +113,11 @@ func _pick_shape(id: RoadShapes.Shape) -> void:
 	if id == RoadShapes.Shape.CURVE and _flip:
 		id = RoadShapes.Shape.CURVE_FLIP
 	_state.road_shape = id
+	refresh()
+
+
+func _pick_size(road_type: String) -> void:
+	_state.road_type = road_type
 	refresh()
 
 

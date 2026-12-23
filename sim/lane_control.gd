@@ -7,10 +7,10 @@ const LEFT: int = 1
 const AHEAD: int = 2
 const RIGHT: int = 4
 const ALL: int = 7
-const MAX_LANES: int = 3
+const MAX_LANES: int = 4
 ## What a lane is worth by the number of ways its cars go: one waiting to turn holds up those behind it.
 const WORTH: Array[float] = [0.0, 1.0, 0.85, 0.75]
-const LANES_OF: Dictionary = {"street": 1, "road": 1, "avenue": 2, "highway": 3}
+const LANES_OF: Dictionary = {"street": 1, "road": 1, "avenue": 2, "highway": 3, "boulevard": 3, "grand_boulevard": 4, "expressway": 4}
 
 
 static func can_control(rg: RoadGraph, node: Vector2i) -> bool:
@@ -64,7 +64,7 @@ static func lane_count(rg: RoadGraph, eid: int) -> int:
 
 ## The usual lanes, from the left: turners on the outside, cars going ahead in all but the turning lanes.
 static func usual(count: int, ways: int) -> Array:
-	var base: Array = [ALL] if count == 1 else ([LEFT | AHEAD, AHEAD | RIGHT] if count == 2 else [LEFT, AHEAD, AHEAD | RIGHT])
+	var base: Array = [ALL] if count == 1 else ([LEFT | AHEAD, AHEAD | RIGHT] if count == 2 else [LEFT, AHEAD, AHEAD | RIGHT] if count == 3 else [LEFT, AHEAD, AHEAD, AHEAD | RIGHT])
 	var out: Array = []
 	for mask_v: Variant in base:
 		var mask: int = int(mask_v) & ways

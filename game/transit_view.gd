@@ -441,7 +441,7 @@ func _move_vehicles() -> void:
 			# Buses keep to the kerb lane, which is where a bus lane is.
 			var on: Vector2i = sim_world.terrain.world_to_tile(pos)
 			var kind: String = sim_world.road_graph.get_road_type(on)
-			var side: float = sim_world.terrain.tile_size * (0.30 if kind == "avenue" or sim_world.road_graph.has_bus_lane(on) and kind == "highway" else 0.165)
+			var side: float = sim_world.terrain.tile_size * (0.30 if RoadGraph.is_avenue(kind) or sim_world.road_graph.has_bus_lane(on) and RoadGraph.is_highway(kind) else 0.165)
 			entry["side"] = lerpf(float(entry.get("side", side)), side, 0.1)
 			pos += Vector3(dir.z, 0.0, -dir.x) * float(entry["side"])
 		node.position = pos + Vector3(0.0, 0.1, 0.0)
