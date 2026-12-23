@@ -147,7 +147,7 @@ static func _level_for(id: String, amount: float) -> int:
 
 ## Sights bring people, but only if they can get in and like what they find.
 func _visitors(world: SimWorld, per_point: float) -> float:
-	var sights: float = world.services.sum_bonus("attraction") + MegaProjects.shared_attraction(world)
+	var sights: float = world.services.sum_bonus("attraction") + MegaProjects.shared_attraction(world) + world.events.sights
 	if sights <= 0.0:
 		return 0.0
 	var visitors: float = sights * per_point * access(world) * comfort(world)
