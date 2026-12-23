@@ -90,17 +90,23 @@ jobs:
           cd out
           git fetch -q --depth 1 "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" screenshots && git checkout -q FETCH_HEAD -- . || true
           rm -rf "$DIR"
-          mkdir -p "$DIR/text"
-          for f in ../shots/*.png; do
-            n=$(basename "$f" .png)
-            convert "$f" -strip -resize 1280x -quality 80 "$DIR/$n.jpg"
-            convert "$f" -strip -resize 640x -quality 70 /tmp/small.jpg
-            base64 -w 0 /tmp/small.jpg > "$DIR/text/$n.jpg.b64"
-          done
-          montage -label '%t' -pointsize 18 "$DIR"/*.jpg -tile 2x -geometry 640x360+6+6 -quality 75 /tmp/sheet.jpg
-          cp /tmp/sheet.jpg "$DIR/contact-sheet.jpg"
-          convert /tmp/sheet.jpg -resize 800x -quality 65 /tmp/sheet-small.jpg
-          base64 -w 0 /tmp/sheet-small.jpg > "$DIR/text/contact-sheet.jpg.b64"
+          make_review_set() {
+            local source="$1" dest="$2"
+            local n f
+            mkdir -p "$dest/text"
+            for f in "$source"/*.png; do
+              n=$(basename "$f" .png)
+              convert "$f" -strip -resize 1280x -quality 80 "$dest/$n.jpg"
+              convert "$f" -strip -resize 640x -quality 70 /tmp/small.jpg
+              base64 -w 0 /tmp/small.jpg > "$dest/text/$n.jpg.b64"
+            done
+            montage -label '%t' -pointsize 18 "$dest"/*.jpg -tile 2x -geometry 640x360+6+6 -quality 75 "$dest/contact-sheet.jpg"
+            convert "$dest/contact-sheet.jpg" -resize 800x -quality 65 /tmp/sheet-small.jpg
+            base64 -w 0 /tmp/sheet-small.jpg > "$dest/text/contact-sheet.jpg.b64"
+            cp "$source/metrics.json" "$dest/metrics.json"
+          }
+          make_review_set ../shots "$DIR"
+          make_review_set ../shots/block "$DIR/block"
           printf 'Pictures of commit %s\n' "$SOURCE" > "$DIR/README.txt"
           printf 'Game pictures for review, written by the Screenshots check. Never merge this branch.\n' > README.md
 

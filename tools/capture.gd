@@ -120,6 +120,7 @@ func _run_captures() -> void:
 			continue
 		_apply_shot(shot)
 		await _wait_frames(FRAMES_PER_SHOT)
+		await RenderingServer.frame_post_draw
 		var img: Image = _vp.get_texture().get_image()
 		var shot_name: String = str(shot["name"])
 		var png_path: String = _out_png_dir.path_join(shot_name + ".png")
@@ -132,6 +133,8 @@ func _run_captures() -> void:
 		var stats: Dictionary = _measure_exposure(img)
 		stats["draw_calls"] = RenderingServer.viewport_get_render_info(_vp.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
 		stats["triangles"] = RenderingServer.viewport_get_render_info(_vp.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
+		# Renderer-wide allocation includes all scene and render-target textures.
+		stats["renderer_texture_memory_bytes"] = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)
 		(report["shots"] as Dictionary)[shot_name] = stats
 		var g_arr: Array = stats["grass_avg_rgb"] as Array
 		var extra: String = ""
