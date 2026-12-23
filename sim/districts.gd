@@ -5,7 +5,7 @@ extends RefCounted
 signal districts_changed()
 
 const MAX_DISTRICTS: int = 32
-const STYLES: Array[String] = ["default", "classic", "modern", "green", "industrial", "indian", "american", "european", "glass", "future", "mono"]
+const STYLES: Array[String] = ["default", "classic", "modern", "green", "industrial", "indian", "american", "european", "east_asian", "middle_eastern", "latin_american", "african", "glass", "future", "mono"]
 const PALETTE: Array[Color] = [
 	Color(0.95, 0.45, 0.35), Color(0.35, 0.65, 0.95), Color(0.55, 0.85, 0.40), Color(0.95, 0.80, 0.30),
 	Color(0.75, 0.50, 0.95), Color(0.30, 0.85, 0.80), Color(0.95, 0.60, 0.80), Color(0.70, 0.70, 0.70),

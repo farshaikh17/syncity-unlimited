@@ -55,13 +55,13 @@ static func _colour_row(box: VBoxContainer, world: SimWorld, on_change: Callable
 static func _mix_rows(box: VBoxContainer, world: SimWorld, on_change: Callable) -> void:
 	var wide: WideWorld = world.wide
 	if wide.theme_mix.is_empty():
-		for id: String in ["indian", "american", "european", "glass", "future"]:
+		for id: String in ["indian", "american", "european", "east_asian", "middle_eastern", "latin_american", "african", "glass", "future"]:
 			wide.theme_mix[id] = 1.0 if id != "future" else 0.0
 	var hint: Label = UiTheme.label("How much of each look. Buildings are given a look when they are built or when you press Apply.", 13, UiTheme.MUTED)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.custom_minimum_size = Vector2(380, 0)
 	box.add_child(hint)
-	for id: String in ["indian", "american", "european", "glass", "future"]:
+	for id: String in ["indian", "american", "european", "east_asian", "middle_eastern", "latin_american", "african", "glass", "future"]:
 		var row: HBoxContainer = HBoxContainer.new()
 		var name_l: Label = UiTheme.label(CityThemes.theme_name(id), 14)
 		name_l.custom_minimum_size = Vector2(110, 0)

@@ -2,7 +2,7 @@ class_name TestCityThemes
 extends RefCounted
 ## City looks (Indian, American, European, glass, futuristic, one colour), mixing, saving, and the Skyspire sections.
 
-const LOOKS: Array[String] = ["indian", "american", "european", "glass", "future", "mono#c0392b"]
+const LOOKS: Array[String] = ["indian", "american", "european", "east_asian", "middle_eastern", "latin_american", "african", "glass", "future", "mono#c0392b"]
 const BASES: Array[String] = ["industrial", "heavy_works", "bungalow", "suburban", "row_house", "walkup", "condo_tower", "main_street_shop", "convenience_store", "office_1930s", "office_glass"]
 
 
