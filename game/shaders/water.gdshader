@@ -12,8 +12,8 @@ uniform float has_height_tex = 0.0;
 uniform sampler2D apron_tex : filter_linear, repeat_disable;
 uniform float has_apron_tex = 0.0;
 uniform float night_factor = 0.0;
-uniform vec3 shallow_col : source_color = vec3(0.16, 0.38, 0.42);
-uniform vec3 deep_col : source_color = vec3(0.06, 0.16, 0.28);
+uniform vec3 shallow_col : source_color = vec3(0.24, 0.55, 0.55);
+uniform vec3 deep_col : source_color = vec3(0.07, 0.24, 0.36);
 uniform vec3 foam_col : source_color = vec3(0.84, 0.88, 0.90);
 
 varying vec3 v_world_pos;
@@ -31,11 +31,13 @@ void fragment() {
 	float cam_dist = length(CAMERA_POSITION_WORLD - v_world_pos) * 1.303 / abs(PROJECTION_MATRIX[1][1]);
 	float wave_atten = 1.0 - smoothstep(220.0, 1400.0, cam_dist);
 
-	// Dual scrolling gentle broad swell normals (distance-attenuated to prevent sparkle aliasing).
-	vec2 g1 = wave_grad(xz * 0.032 + vec2(time_sec * 0.24, time_sec * 0.11));
-	vec2 g2 = wave_grad(xz * 0.068 + vec2(-time_sec * 0.18, time_sec * 0.22));
-	float n_str = mix(0.05, 0.24, wave_atten);
-	vec3 wnorm = normalize(vec3((g1.x + g2.x) * n_str, 1.0, (g1.y + g2.y) * n_str));
+	// Two crossing sets of ripples a few metres long, on a slow swell. Ripples fade with distance, before they start to sparkle.
+	float ripple = 1.0 - smoothstep(90.0, 420.0, cam_dist);
+	vec2 g1 = wave_grad(xz * vec2(0.17, 0.26) + vec2(time_sec * 0.42, time_sec * 0.21));
+	vec2 g2 = wave_grad(xz * vec2(0.33, 0.21) + vec2(-time_sec * 0.31, time_sec * 0.38));
+	vec2 swell = wave_grad(xz * 0.040 + vec2(time_sec * 0.10, -time_sec * 0.07));
+	vec2 g = (g1 + g2) * mix(0.03, 0.30, ripple) + swell * mix(0.02, 0.07, wave_atten);
+	vec3 wnorm = normalize(vec3(g.x, 1.0, g.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(wnorm, 0.0)).xyz);
 
 	float depth = 7.0;
@@ -54,8 +56,10 @@ void fragment() {
 		}
 	}
 
-	float shallow_w = exp(-depth * 0.32);
+	float shallow_w = exp(-depth * 0.24);
 	vec3 water_rgb = mix(deep_col, shallow_col, shallow_w);
+	// Wide lighter and darker lanes, as wind draws them on a lake or a bay. They show from every height.
+	water_rgb *= 0.86 + 0.30 * noise2(xz * vec2(0.0045, 0.011) + vec2(time_sec * 0.004, 0.0));
 
 	// Soft animated shoreline foam band.
 	float foam_noise = noise2(xz * 0.14 + vec2(time_sec * 0.22, -time_sec * 0.12));

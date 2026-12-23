@@ -109,16 +109,16 @@ func _build_ui() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = UiTheme.get_theme()
 	add_child(root)
-	_button = UiTheme.button("Cheats", toggle_visible, "Unlimited money, resources and more")
-	_button.custom_minimum_size = Vector2(82, 40)
+	_button = UiTheme.icon_button("cheats", "Cheats", toggle_visible, "Unlimited money, resources and more", true)
+	UiTheme.dock_button(_button)
 	_button.anchor_left = 1.0
 	_button.anchor_right = 1.0
 	_button.anchor_top = 1.0
 	_button.anchor_bottom = 1.0
-	_button.offset_left = -92.0
-	_button.offset_right = -10.0
-	_button.offset_top = -50.0
-	_button.offset_bottom = -10.0
+	_button.offset_left = -50.0
+	_button.offset_right = -8.0
+	_button.offset_top = -UiTheme.DESK_HEIGHT
+	_button.offset_bottom = -UiTheme.DESK_HEIGHT + 56.0
 	root.add_child(_button)
 	_panel = PanelContainer.new()
 	_panel.anchor_left = 1.0
@@ -128,7 +128,7 @@ func _build_ui() -> void:
 	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_panel.offset_right = -10.0
-	_panel.offset_bottom = -112.0
+	_panel.offset_bottom = -UiTheme.DESK_HEIGHT - 8.0
 	_panel.visible = false
 	root.add_child(_panel)
 	var box: VBoxContainer = VBoxContainer.new()
