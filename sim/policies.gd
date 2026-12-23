@@ -16,7 +16,7 @@ func _init(path: String = DEFAULT_PATH) -> void:
 		return
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	if parsed is Array:
-		for item_v: Variant in (parsed as Array):
+		for item_v: Variant in (ModLoader.changed("policies", parsed) as Array):
 			defs.append(item_v as Dictionary)
 	if path == DEFAULT_PATH:
 		var taken: Dictionary = {}

@@ -12,7 +12,7 @@ static func defs() -> Dictionary:
 	if _defs.is_empty():
 		var file: FileAccess = FileAccess.open(DEFAULT_PATH, FileAccess.READ)
 		if file != null:
-			for d_v: Variant in JSON.parse_string(file.get_as_text()) as Array:
+			for d_v: Variant in ModLoader.changed("extensions", JSON.parse_string(file.get_as_text())) as Array:
 				_defs[str((d_v as Dictionary)["id"])] = d_v
 	return _defs
 
