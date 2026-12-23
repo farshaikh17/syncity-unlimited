@@ -14,7 +14,7 @@ Built once per city; they draw visitors. Code: `game/buildinggen/wonder_landmark
 | `victory_arch` | 2x2 (16) | One large and two small arches, carved panels, attic, 25 m, uplit |
 | `sun_pyramid`, `iron_spire`, `marble_dome` | 5x5, 2x2, 4x4 | Same care: stone courses and entrance; riveted lattice; ribbed dome with drum and lantern |
 
-Keep each height unless it clips the footprint; say in the pull request if you change one. Each sits on a landscaped plot (paving, steps, lamps, planting, people). Also give the same care to `stadium`, `opera_house`, `museum`, `city_hall`, `clock_tower`, `observation_tower`, `university` (`civic_landmarks.gd`, `landmark_builder.gd`, `special_landmarks.gd`).
+The heights above are targets set by this brief, not the stand-ins' current heights (the Crown Tower's 150 m is the game's own figure). Change one if it clips the footprint or looks wrong, and say so in the pull request. Each sits on a landscaped plot (paving, steps, lamps, planting, people). Also give the same care to `stadium`, `opera_house`, `museum`, `city_hall`, `clock_tower`, `observation_tower`, `university` (`civic_landmarks.gd`, `landmark_builder.gd`, `special_landmarks.gd`).
 ## Look
 Close: joints, mouldings, window depth. Far: a silhouette you can name at once. Night: warm floodlight from below. Seasons: snow on ledges.
 ## Budget
