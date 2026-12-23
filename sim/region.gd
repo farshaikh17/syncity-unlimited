@@ -437,7 +437,7 @@ func collect_owed(world: SimWorld) -> int:
 
 ## How much of each good the plots around this one can take in a month: kind -> units. A plot that is rich in a thing needs less of it.
 ## Empty when no plot has people (the old flat limit then stays).
-const MARKET_NEED: Dictionary = {"coal": 0.020, "oil": 0.020, "ore": 0.015, "farmland": 0.030, "gas": 0.020}
+const MARKET_NEED: Dictionary = {"coal": 0.020, "oil": 0.020, "ore": 0.015, "farmland": 0.030, "gas": 0.020, "steel": 0.006, "plastics": 0.006, "electronics": 0.004, "food": 0.020, "chips": 0.006}
 func market_capacity(plot_id: int) -> Dictionary:
 	var out: Dictionary = {}
 	var any: bool = false

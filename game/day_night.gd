@@ -129,7 +129,22 @@ func apply_quality(s: GameSettings) -> void:
 	if world_env != null and world_env.environment != null:
 		world_env.environment.glow_enabled = s.glow_enabled
 		world_env.environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if s.reflections_enabled else Environment.REFLECTION_SOURCE_DISABLED
+		_apply_high_light(world_env.environment, s.quality_preset)
 	_update_shadow_distance()
+
+
+## Light the higher settings can afford: colour bounced off nearby surfaces and reflections (High), and light that bounces
+## across the whole city (Very high). None of this needs ray tracing hardware.
+func _apply_high_light(env: Environment, preset: GameSettings.QualityPreset) -> void:
+	env.ssil_enabled = preset >= GameSettings.QualityPreset.HIGH
+	env.ssil_radius = 6.0
+	env.ssil_intensity = 0.8
+	env.ssr_enabled = preset >= GameSettings.QualityPreset.HIGH
+	env.ssr_max_steps = 48
+	env.sdfgi_enabled = preset >= GameSettings.QualityPreset.ULTRA
+	env.sdfgi_use_occlusion = true
+	env.sdfgi_min_cell_size = 1.0
+	env.sdfgi_energy = 0.8
 
 
 func get_sky_bake_count() -> int:
@@ -180,10 +195,10 @@ func apply_time(t: float) -> void:
 	if sun_light != null:
 		if elevation > -0.02:
 			sun_light.rotation = _sun_rotation(sun_angle, elevation)
-			var sun_e: float = lerpf(0.95, 1.95, clampf(elevation * 1.6, 0.0, 1.0))
+			var sun_e: float = lerpf(1.1, 2.7, clampf(elevation * 1.6, 0.0, 1.0))
 			sun_e *= lerpf(1.0, 0.50, overcast)
 			sun_light.light_energy = sun_e
-			var sun_c: Color = Color(1.0, 0.75, 0.52).lerp(Color(1.0, 0.935, 0.82), clampf(elevation * 2.2, 0.0, 1.0))
+			var sun_c: Color = Color(1.0, 0.70, 0.45).lerp(Color(1.0, 0.92, 0.79), clampf(elevation * 2.2, 0.0, 1.0))
 			sun_c = sun_c.lerp(Color(0.84, 0.86, 0.90), overcast * 0.7)
 			sun_light.light_color = sun_c
 		else:
@@ -205,9 +220,9 @@ func apply_time(t: float) -> void:
 
 	if world_env != null and world_env.environment != null:
 		var env: Environment = world_env.environment
-		env.ambient_light_energy = lerpf(3.3, 0.36, day_w) * lerpf(1.0, 1.32, overcast * day_w)
-		env.ambient_light_sky_contribution = 0.65 if not night else 0.12
-		var amb_col: Color = Color(0.23, 0.29, 0.46).lerp(Color(0.62, 0.70, 0.80), day_w)
+		env.ambient_light_energy = lerpf(3.3, 0.27, day_w) * lerpf(1.0, 1.32, overcast * day_w)
+		env.ambient_light_sky_contribution = 0.45 if not night else 0.12
+		var amb_col: Color = Color(0.23, 0.29, 0.46).lerp(Color(0.50, 0.63, 0.86), day_w)
 		amb_col = amb_col.lerp(Color(0.86, 0.66, 0.56), sunset_w * 0.45)
 		amb_col = amb_col.lerp(Color(0.66, 0.69, 0.73), overcast * day_w * 0.75)
 		env.ambient_light_color = amb_col
@@ -215,13 +230,13 @@ func apply_time(t: float) -> void:
 		fog_col = fog_col.lerp(Color(0.90, 0.58, 0.38), sunset_w * 0.80)
 		fog_col = fog_col.lerp(Color(0.62, 0.65, 0.69), overcast * day_w * 0.85)
 		env.fog_light_color = fog_col
-		_fog_density = lerpf(0.00028, 0.00045, overcast) if not night else 0.00032
+		_fog_density = lerpf(0.00011, 0.00045, overcast) if not night else 0.00032
 		if sunset_w > 0.1 and not night:
 			_fog_density = maxf(_fog_density, 0.00036)
 		_update_fog_density()
-		env.fog_aerial_perspective = lerpf(0.24, 0.42, day_w)
-		env.fog_sun_scatter = lerpf(0.0, 0.20, day_w) * (1.0 - overcast * 0.7)
-		env.tonemap_exposure = lerpf(1.12, 0.92, day_w) * (1.0 + 0.4 * sunset_w)
+		env.fog_aerial_perspective = lerpf(0.24, 0.22, day_w) + 0.2 * overcast
+		env.fog_sun_scatter = lerpf(0.0, 0.10, day_w) * (1.0 - overcast * 0.7)
+		env.tonemap_exposure = lerpf(1.12, 0.90, day_w) * (1.0 + 0.4 * sunset_w)
 
 	if _lamp_mat != null:
 		_lamp_mat.emission_enabled = night
@@ -313,9 +328,11 @@ func _configure_environment() -> void:
 	env.tonemap_exposure = 0.74
 	env.tonemap_white = 6.0
 	env.ssao_enabled = ssao_enabled
-	env.ssao_radius = 1.8
-	env.ssao_intensity = 1.35
-	env.ssao_power = 1.5
+	env.ssao_radius = 3.0
+	env.ssao_intensity = 2.2
+	env.ssao_power = 1.6
+	# Contact shade also darkens a little of the direct light, so walls sit on the ground.
+	env.ssao_light_affect = 0.15
 	env.glow_enabled = true
 	env.glow_hdr_threshold = 1.25
 	env.glow_intensity = 0.25
@@ -328,8 +345,8 @@ func _configure_environment() -> void:
 	env.fog_sky_affect = 0.08
 	env.fog_sun_scatter = 0.18
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.06
-	env.adjustment_saturation = 1.05
+	env.adjustment_contrast = 1.10
+	env.adjustment_saturation = 0.90
 
 
 func _ensure_street_lights() -> void:

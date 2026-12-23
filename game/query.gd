@@ -301,9 +301,14 @@ static func land(w: SimWorld, tile: Vector2i) -> Dictionary:
 		reasons.append("Not zoned, so nothing will be built here. Paint a zone beside a road.")
 	else:
 		var lot: Dictionary = _lot_at(w, tile)
+		if lot.is_empty():
+			# Zoned land behind a plot is that building's garden, so speak about the plot.
+			lot = w.lot_subdivider.yard_owner(x, y)
+			if not lot.is_empty():
+				rows.append(_row("Used as", "yard of the plot in front"))
 		var fx: Vector2i = lot["origin"] as Vector2i if not lot.is_empty() else tile
 		if lot.is_empty():
-			reasons.append("The zone is too small or too narrow to hold a building. Paint a bigger area beside a road.")
+			reasons.append("No street reaches this spot. Buildings start beside a road, so build a road closer.")
 		elif not w.lot_subdivider.lot_touches_road(lot, w.road_graph):
 			reasons.append("No road touches this lot. Buildings need to face a road.")
 		if not w.lot_has_power(fx):
