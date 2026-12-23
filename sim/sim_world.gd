@@ -23,6 +23,8 @@ var height: int
 var seed_value: int
 var city_name: String = "New City"
 var tick_count: int = 0
+## The day the city was founded on: 0 is 1 January, later for a city that opened in spring.
+var start_tick: int = 0
 var month_count: int = 0
 var ticks_per_month: int = 30
 var ticks_per_week: int = 7
@@ -202,6 +204,15 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.FLIP_ONE_WAY, func(payload: Dictionary) -> bool: return RoadBuilder.flip_one_way(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.TRANSIT, func(payload: Dictionary) -> bool: return transit.handle(self, payload))
 	wide.setup(self)
+
+
+## A new city opens in April, with leaves on the trees, not in bare January.
+func begin_in_spring() -> void:
+	if tick_count != 0:
+		return
+	start_tick = 3 * ticks_per_month
+	tick_count = start_tick
+	wide.weather.season = WeatherSystem.Season.SPRING
 
 
 func tick(steps: int = 1) -> void:
