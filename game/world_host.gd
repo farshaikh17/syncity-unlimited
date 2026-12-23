@@ -164,7 +164,7 @@ func _pick_free_plot() -> int:
 		if str(p["status"]) != "player" and region.plot_dims(int(p["id"])) == wanted:
 			return int(p["id"])
 	for p: Dictionary in region.plots:
-		if str(p["status"]) != "player":
+		if str(p["status"]) != "player" and (p["rect"] as Rect2i).has_area():
 			return int(p["id"])
 	return 0
 
@@ -244,6 +244,33 @@ func set_computer_towns(on: bool) -> void:
 	_apply_region_to_world()
 	region.save()
 	region_screen.refresh()
+
+
+## Buys the strip of land on one side and carries on in the same city on the larger map.
+func buy_land(side: String) -> bool:
+	if world == null:
+		return false
+	main.call("save_city")
+	_record_current()
+	var on_region: bool = region != null and world.wide.land_from_region
+	var why: String = MapGrowth.why_not(world, side, region if on_region else null)
+	if why != "":
+		(main.get("notices") as Notices).show_notice("This land can't be bought", why, UiTheme.WARN)
+		return false
+	var cost: int = 0 if world.cheats.unlimited_money else MapGrowth.price(world, side)
+	await main.call("_show_wait", "Buying the land...")
+	var id: int = world.wide.plot_id
+	var grown: SimWorld = MapGrowth.grow(world, side, region.plot_origin(id) if on_region else Vector2i.ZERO)
+	grown.funds -= cost
+	if on_region:
+		grown.wide.land_rect = region.grow_plot(id, side)
+	main.call("bind_world", grown)
+	main.set("_is_players_city", true)
+	main.call("save_city")
+	_record_current()
+	(main.get("main_menu") as MainMenu).close()
+	(main.get("notices") as Notices).show_notice("New land", "Your city now reaches further %s. It paid %s." % [side, UiTheme.money(cost)], UiTheme.GOOD)
+	return true
 
 
 ## Pays money from this city into the airport the whole region builds.

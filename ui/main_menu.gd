@@ -254,7 +254,7 @@ func _build_new_page() -> void:
 	var free_ids: Array[int] = []
 	for want: String in ["free", "town"]:
 		for pl: Dictionary in region.plots:
-			if str(pl["status"]) == want:
+			if str(pl["status"]) == want and (pl["rect"] as Rect2i).has_area():
 				free_ids.append(int(pl["id"]))
 	var mode_btn: OptionButton = OptionButton.new()
 	mode_btn.add_item("A plot of the region (neighbours, trade)")
