@@ -36,6 +36,8 @@ func _init() -> void:
 	var years: int = maxi(1, int(OS.get_environment("YEARS"))) if OS.has_environment("YEARS") else 10
 	world = SimWorld.new(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 42, 256, 256)
 	world.terrain.heights.fill(2.0)
+	if OS.has_environment("THEME"):
+		world.wide.set_city_theme(world, OS.get_environment("THEME"))
 	if town == "coal":
 		world.deposits.richness = {"coal": 3, "oil": 0, "ore": 1, "farmland": 1}
 	elif town == "oil":

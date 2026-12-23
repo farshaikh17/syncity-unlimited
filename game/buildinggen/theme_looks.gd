@@ -58,7 +58,7 @@ static func build(theme: String, base: String, sts: Array[SurfaceTool], lw: floa
 			ok = ThemeFuture.build(sts, ctx)
 	if ok:
 		var hedge: Color = {"indian": Color(0.26, 0.42, 0.16), "american": Color(0.30, 0.46, 0.20), "european": Color(0.20, 0.36, 0.18), "glass": Color(0.32, 0.50, 0.30), "future": Color(0.28, 0.58, 0.40)}.get(t, Color(0.3, 0.45, 0.2)) as Color
-		ThemeKit.fill_plot(sts[0], lw, ld, r, hedge, seed_f)
+		ThemeKit.fill_plot(sts[0], lw, ld, r, hedge, seed_f, t)
 	return ok
 
 
