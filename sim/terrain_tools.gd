@@ -38,6 +38,16 @@ static func rules(world: SimWorld) -> Dictionary:
 	return out
 
 
+## Levels a new, empty map and clears its forests, so the player can shape the land from nothing.
+static func flatten(world: SimWorld) -> void:
+	var cfg: Dictionary = world.tuning.get("terrain", {}) as Dictionary
+	world.terrain.heights.fill(float(cfg.get("base_elevation", 2.0)))
+	for y: int in range(world.height):
+		for x: int in range(world.width):
+			world.wide.set_forest(Vector2i(x, y), false)
+	commit_change(world, {Vector2i(0, 0): true, Vector2i(world.width - 1, world.height - 1): true})
+
+
 ## Corners that touch a built tile stay as they are.
 static func _is_occupied(world: SimWorld, tx: int, ty: int) -> bool:
 	if not world.terrain.in_tile_bounds(tx, ty):
