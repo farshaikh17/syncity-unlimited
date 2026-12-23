@@ -506,10 +506,11 @@ func _fill_trophies() -> void:
 func _fill_mods() -> void:
 	var box: VBoxContainer = _tab_boxes["Mods"] as VBoxContainer
 	_clear(box)
-	_text(box, "Mods add buildings, rules, colours, maps and scenarios. Put a mod folder in:")
-	_text(box, ProjectSettings.globalize_path("user://mods"), UiTheme.TEXT, 13)
-	_text(box, "and restart the game. The file docs/MODDING.md explains how to make one.")
-	for m: Dictionary in ModLoader.list_mods():
+	_text(box, "Mods add buildings, rules, colours and scenarios. Switch them on or off in the start menu, under Mods.")
+	var on: Array[Dictionary] = ModLoader.list_mods().filter(func(m: Dictionary) -> bool: return bool(m["enabled"]))
+	if on.is_empty():
+		_text(box, "No mod is on.", UiTheme.MUTED, 13)
+	for m: Dictionary in on:
 		_text(box, "%s %s by %s: %s" % [str(m["name"]), str(m["version"]), str(m["author"]), str(m["description"])], UiTheme.TEXT, 13)
 	for e: String in ModLoader.errors:
 		_text(box, e, UiTheme.BAD, 12)

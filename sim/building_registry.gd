@@ -23,6 +23,8 @@ func load_from_file(path: String = DEFAULT_PATH) -> void:
 	if typeof(parsed) != TYPE_ARRAY:
 		push_error("Invalid buildings JSON array in: %s" % path)
 		return
+	if path == DEFAULT_PATH:
+		ModLoader.changed("buildings", parsed)
 	for item_v: Variant in (parsed as Array):
 		if typeof(item_v) != TYPE_DICTIONARY:
 			continue

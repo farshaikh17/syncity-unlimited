@@ -14,4 +14,4 @@ static func load_from_file(path: String = DEFAULT_PATH) -> Dictionary:
 	if typeof(parsed) != TYPE_DICTIONARY:
 		push_error("Invalid tuning JSON root in: %s" % path)
 		return {}
-	return parsed as Dictionary
+	return ModLoader.changed("tuning", parsed) as Dictionary if path == DEFAULT_PATH else parsed as Dictionary
