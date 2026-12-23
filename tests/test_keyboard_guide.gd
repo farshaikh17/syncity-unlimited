@@ -9,6 +9,8 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(help != null and help.focus_mode == Control.FOCUS_ALL, "Menu buttons are keyboard-focusable")
 	var focus: StyleBox = help.get_theme_stylebox("focus")
 	assert_fn.call(focus is StyleBoxFlat and (focus as StyleBoxFlat).border_width_left > 0, "Menu buttons show a visible keyboard focus outline")
+	var go_on: Button = menu._body.find_children("*", "Button", true, false)[0] as Button
+	assert_fn.call(go_on.get_theme_color("font_focus_color") == UiTheme.ON_PICKED, "The words on the main button can be read while it has the keyboard focus")
 	menu._open("settings")
 	var back: Button = _button(menu, "Back")
 	assert_fn.call(back != null and back.focus_mode == Control.FOCUS_ALL, "Keyboard focus is enabled on rebuilt menu pages")
