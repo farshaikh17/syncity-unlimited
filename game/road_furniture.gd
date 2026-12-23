@@ -30,12 +30,24 @@ var _mmi_parked: ChunkedMultiMesh
 var _near_lights: Array[OmniLight3D] = []
 var _lamp_world_positions: Array[Vector3] = []
 var _night_active: bool = false
+## The lights the cars obey. Without it every lamp stays red.
+var lane_places: LanePlaces
+var _signal_lamps: SignalLamps = SignalLamps.new()
+var _signal_mat: ShaderMaterial
 
 
 func setup(p_world: SimWorld) -> void:
 	sim_world = p_world
 	_ensure_nodes()
+	_signal_lamps.setup(sim_world)
+	_signal_mat.set_shader_parameter("lamps", _signal_lamps.texture)
+	_signal_mat.set_shader_parameter("tile_m", sim_world.terrain.tile_size)
 	rebuild()
+
+
+func _process(delta: float) -> void:
+	if lane_places != null and lane_places.is_ready():
+		_signal_lamps.update(lane_places, delta)
 
 
 func set_night(is_night: bool, camera_pos: Vector3 = Vector3.ZERO) -> void:
@@ -173,8 +185,12 @@ func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 		if control == "stop":
 			b["signs"].append(Transform3D(Basis(Vector3.UP, road_yaw), sp_pos))
 		elif control == "lights":
-			b["signals"].append(Transform3D(Basis(Vector3.UP, road_yaw), sp_pos))
-			b["signals"].append(Transform3D(Basis(Vector3.UP, road_yaw + PI), base - Vector3(half_w - 0.2, 0.0, half_w - 0.2)))
+			# One light for each road that comes in, at the right-hand kerb with its arm over the lane.
+			var d: float = half_w - 0.2
+			var corners: Array[Vector3] = [Vector3(-d, 0.0, -d), Vector3(d, 0.0, -d), Vector3(d, 0.0, d), Vector3(-d, 0.0, d)]
+			for i: int in range(4): # from the north, east, south and west
+				if (mask & (1 << i)) != 0:
+					b["signals"].append(Transform3D(Basis(Vector3.UP, PI * 0.5 * float(3 - i)), base + corners[i]))
 		return
 
 	# Street props (street tree, bench/bin/hydrant, bus shelter, parked car) along sidewalks
@@ -292,7 +308,9 @@ func _ensure_nodes() -> void:
 	_mmi_trees_far = _make_mmi("MedianTreesFar", simple, tree_mat, TREE_FULL_M, 480.0, false, false)
 	_mmi_tree_shadows = _make_mmi("MedianTreeShadows", simple, tree_mat, 0.0, 260.0, true, false)
 	_mmi_tree_shadows.shadow_only = true
-	_mmi_signals = _make_mmi("TrafficLights", _build_traffic_light(), vcol_mat, 0.0, 320.0, false, false)
+	_signal_mat = ShaderMaterial.new()
+	_signal_mat.shader = load("res://game/shaders/traffic_light.gdshader") as Shader
+	_mmi_signals = _make_mmi("TrafficLights", _build_traffic_light(), _signal_mat, 0.0, 320.0, false, false)
 	_mmi_signs = _make_mmi("StopSigns", _build_stop_sign(), vcol_mat, 0.0, 260.0, false, false)
 	_mmi_props = _make_mmi("StreetProps", _build_prop_cluster(), vcol_mat, 0.0, 220.0, false, false)
 	_mmi_shelters = _make_mmi("BusShelters", _build_bus_shelter(), vcol_mat, 0.0, 320.0, false, false)
@@ -338,11 +356,14 @@ func _build_traffic_light() -> ArrayMesh:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var dk: Color = Color(0.18, 0.20, 0.22)
-	_box(st, Vector3(0.0, 2.2, 0.0), Vector3(0.14, 4.4, 0.14), dk)
-	_box(st, Vector3(0.0, 4.15, -0.95), Vector3(0.12, 0.12, 1.9), dk)
-	_box(st, Vector3(0.0, 4.0, -1.65), Vector3(0.26, 0.72, 0.26), Color(0.12, 0.12, 0.13))
-	_box(st, Vector3(0.0, 4.2, -1.52), Vector3(0.12, 0.12, 0.06), Color(0.90, 0.18, 0.14))
-	_box(st, Vector3(0.0, 3.82, -1.52), Vector3(0.12, 0.12, 0.06), Color(0.22, 0.85, 0.32))
+	st.set_uv(Vector2.ZERO)
+	_box(st, Vector3(0.0, 2.3, 0.0), Vector3(0.14, 4.6, 0.14), dk)
+	_box(st, Vector3(0.0, 4.5, -0.95), Vector3(0.12, 0.12, 1.9), dk)
+	_box(st, Vector3(0.0, 4.2, -1.65), Vector3(0.28, 1.06, 0.36), Color(0.12, 0.12, 0.13))
+	var lamps: Array[Color] = [Color(0.95, 0.16, 0.10), Color(1.0, 0.66, 0.10), Color(0.16, 0.88, 0.36)]
+	for i: int in range(3):
+		st.set_uv(Vector2(float(i + 1), 0.0)) # tells the shader which lamp this is
+		_box(st, Vector3(-0.16, 4.52 - 0.32 * float(i), -1.65), Vector3(0.10, 0.24, 0.24), lamps[i])
 	st.generate_normals()
 	return st.commit()
 

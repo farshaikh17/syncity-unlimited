@@ -41,6 +41,7 @@ const LIMIT_HELP: Dictionary = {
 }
 
 var jobs_by_kind: Dictionary = {} # kind -> jobs
+var empty_plots: Dictionary = {} # Zones.Category -> zoned plots without a building, counted at every growth pass
 var demand_by_kind: Dictionary = {} # kind -> wished-for extra jobs, below zero when there are too many
 ## "homes" (people), "shops", "offices", "industry" (jobs) -> the most the city can hold now. Missing means no limit.
 var limits: Dictionary = {}
@@ -237,7 +238,9 @@ func _recompute_from_totals(tuning: Dictionary, has_highway_conn: bool = false) 
 	raw_c = _apply_tiers(Zones.Category.COMMERCIAL, base_c, shares, d_cfg)
 	raw_i = _apply_tiers(Zones.Category.INDUSTRIAL, base_i, shares, d_cfg)
 
-	var norm: float = 30.0 + float(pop_total) * 0.20
+	# A full bar means "one more large district is welcome", so in a metropolis the bars don't sink to nothing while thousands of jobs
+	# are still missing.
+	var norm: float = 30.0 + minf(float(pop_total), 20000.0) * 0.20 + maxf(0.0, float(pop_total) - 20000.0) * 0.04
 	bar_r = clampf(raw_r / norm, -1.0, 1.0)
 	bar_c = clampf(raw_c / norm, -1.0, 1.0)
 	bar_i = clampf(raw_i / norm, -1.0, 1.0)

@@ -168,9 +168,28 @@ static func find_warnings(world: SimWorld) -> Array[Dictionary]:
 	if not world.demand_model.held_back.is_empty():
 		var key: String = world.demand_model.held_back[0]
 		out.append({"id": "held_back_" + key, "title": "Growth is held back", "text": str(DemandModel.LIMIT_HELP.get(key, "")) + " Click the demand bars (or press N) for details."})
+	if waits.has("clean_air"):
+		out.append({"id": "clean_air", "title": "Laboratories want clean air", "text": "%d high-tech jobs could come, but the air over your industry is too dirty. Zone medium or high industry away from the factories." % roundi(world.demand_model.get_kind_demand("high_tech"))})
+	var full: String = nowhere_to_build(world)
+	if full != "":
+		out.append({"id": "no_plots", "title": "Nowhere left to build", "text": "The city wants more %s, but every zoned plot is taken. Zone new land, or zone old streets denser." % full})
 	var worn: int = world.utilities.count_worn_out(world.month_count)
 	if worn > 0:
 		out.append({"id": "old_plant", "title": "An old power plant is failing", "text": "It makes less power every year. Build a new one and bulldoze the old one."})
+	return out
+
+
+## What the city wants most while no plot for it is empty: "homes", "shops and offices", "industry", or "" when there is room.
+static func nowhere_to_build(world: SimWorld) -> String:
+	var d: DemandModel = world.demand_model
+	if d.pop_total < 200 or d.force_high:
+		return ""
+	var best: float = 0.25
+	var out: String = ""
+	for item: Array in [["homes", Zones.Category.RESIDENTIAL, d.bar_r], ["shops and offices", Zones.Category.COMMERCIAL, d.bar_c], ["industry", Zones.Category.INDUSTRIAL, d.bar_i]]:
+		if float(item[2]) > best and int(d.empty_plots.get(item[1], 1)) == 0:
+			best = float(item[2])
+			out = str(item[0])
 	return out
 
 
