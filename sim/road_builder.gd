@@ -2,7 +2,7 @@ class_name RoadBuilder
 extends RefCounted
 ## The commands that build roads: what is checked, what it costs, and what has to be refreshed afterwards. Handles every road shape.
 
-const PROBLEM_OCCUPIED: String = "Cross roads straight on, with two free tiles before and after them. Another bridge can't be crossed"
+const PROBLEM_OCCUPIED: String = "Cross roads straight on, with two free tiles before and after them. A bridge over a bridge needs four"
 const PROBLEM_RAISED: String = "Something stands in the way here. Cross a bridge or tunnel straight on, away from its ends"
 const CARRIERS: Array[String] = ["power_line", "water_pipe"]
 const PROBLEM_BUILDING: String = "A public building is in the way. Go round it, or bulldoze it first"
