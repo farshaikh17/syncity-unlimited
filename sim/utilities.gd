@@ -163,7 +163,34 @@ func plant_output(u: Dictionary, world: SimWorld) -> int:
 	var department: String = "power" if str(u["kind"]) == "power_plant" else "water"
 	var level: float = world.budget.get_funding(department)
 	var share: float = lerpf(1.0, 1.08, (level - 1.0) / 0.2) if level >= 1.0 else lerpf(0.6, 1.0, (level - 0.5) / 0.5)
-	return roundi(float(int(u["capacity"])) * share * wear(u, world.month_count))
+	return roundi(float(int(u["capacity"])) * share * wear(u, world.month_count) * weather_share(u, world))
+
+
+## New weather: share the power out again, but only if the weather can decide who gets some. With enough power nobody notices,
+## and sharing it out would only keep the traffic waiting.
+func weather_changed(world: SimWorld) -> void:
+	var from_weather: int = 0
+	for u_v: Variant in utility_buildings.values():
+		if get_def(str((u_v as Dictionary)["def_id"])).has("weather"):
+			from_weather += plant_output(u_v as Dictionary, world)
+	if from_weather == 0:
+		return
+	var balance: Dictionary = get_balance(world, "power_plant")
+	if int(balance["supply"]) - from_weather / 2 < int(balance["use"]):
+		dirty = true
+
+
+## Solar plants make less in rain and turbines less in calm air. Each Battery Hall on the plant takes away half of what is missing.
+func weather_share(u: Dictionary, world: SimWorld) -> float:
+	var factor: float = 1.0
+	match str(get_def(str(u["def_id"])).get("weather", "")):
+		"sun":
+			factor = world.wide.weather.solar_factor()
+		"wind":
+			factor = world.wide.weather.wind_factor()
+	if factor >= 1.0:
+		return factor
+	return 1.0 - (1.0 - factor) * pow(0.5, Extensions.count(u, "battery"))
 
 
 ## 1.0 until the end of its life, then falling to 0.5 over ten years.
@@ -185,8 +212,12 @@ func count_worn_out(month: int) -> int:
 	return n
 
 
+func _is_unlimited(world: SimWorld, source_kind: String) -> bool:
+	return world.cheats.unlimited_power if source_kind == "power_plant" else world.cheats.unlimited_water
+
+
 func _city_supply(world: SimWorld, source_kind: String) -> int:
-	if (source_kind == "power_plant" and world.cheats.unlimited_power) or (source_kind != "power_plant" and world.cheats.unlimited_water):
+	if _is_unlimited(world, source_kind):
 		return 1_000_000_000
 	var supply: int = 0
 	for u_v: Variant in utility_buildings.values():
@@ -327,6 +358,10 @@ func _find_reach(world: SimWorld, source_kind: String, conduit: GridLayer) -> Pa
 			sources.append(u_v as Dictionary)
 	# Bought power and water arrives along the road at the map edge.
 	var gates: PackedInt32Array = PackedInt32Array()
+	if _is_unlimited(world, source_kind):
+		dist.resize(width * height)
+		dist.fill(0)
+		return dist # the cheat needs no plant, no line and no pipe
 	if world.neighbours.count("buy_power" if source_kind == "power_plant" else "buy_water") > 0:
 		gates = world.neighbours.gate_tiles(world)
 	if sources.is_empty() and gates.is_empty():

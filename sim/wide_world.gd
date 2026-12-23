@@ -138,7 +138,11 @@ func set_city_theme(world: SimWorld, theme: String, mix: Dictionary = {}, colour
 
 
 func step_day(world: SimWorld) -> void:
+	var sun: float = weather.solar_factor()
+	var breeze: float = weather.wind_factor()
 	weather.step_day(world)
+	if not is_equal_approx(sun, weather.solar_factor()) or not is_equal_approx(breeze, weather.wind_factor()):
+		world.utilities.weather_changed(world)
 	disasters.step_day(world)
 
 

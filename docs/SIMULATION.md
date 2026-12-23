@@ -113,3 +113,6 @@ Tornadoes, earthquakes and meteors break plain road tiles, and all but fires bre
 
 ## Trade between your own cities
 Every player plot in the region keeps `imports`: from whom it buys power and water, own cities first, then towns. `RegionMap.free_supply` is what a plot can still sell after all buyers, counted from its own plants only. The seller loses that supply (`wide.region_exports`) and earns the buying price every month. Only the city being played has a running clock, so the other side's money waits in `owed` and is settled when that city is opened. Where the region ends nobody lives, so nothing is sold there.
+
+## Weather and the unlimited cheats
+Utilities with `"weather": "sun"` or `"wind"` in `data/utilities.json` make 0.6 to 1.1 (sun) or 0.8 to 1.3 (wind) of their number, about the full number over the years, and exactly it when weather is off. Each Battery Hall halves what bad weather takes away. The unlimited power and water cheats supply every tile, with no plant, line or pipe.

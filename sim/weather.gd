@@ -183,19 +183,24 @@ func traffic_factor() -> float:
 	return f
 
 
-## Sunlight for solar plants and wind for turbines (read by utilities when they want weather).
+## Sunlight for solar plants. Around 0.95 over a year, so a plant's number on its card stays honest.
 func solar_factor() -> float:
+	if not enabled:
+		return 1.0
 	match state:
 		State.CLEAR:
-			return 1.0
+			return 1.1
 		State.CLOUDY, State.FOG:
-			return 0.5
+			return 0.85
+		State.STORM:
+			return 0.6
 		_:
-			return 0.2
+			return 0.7
 
 
+## Wind for turbines, 0.8 in calm air to 1.3 in a storm, about 1 over a year.
 func wind_factor() -> float:
-	return clampf(0.5 + wind, 0.3, 1.5)
+	return clampf(0.7 + wind, 0.8, 1.3) if enabled else 1.0
 
 
 func state_name() -> String:
