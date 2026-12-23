@@ -51,10 +51,10 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-403 | City history timeline: people, money, big events over the years | Mods | todo |  |
 | V3-404 | Optional missions with rewards. Free building stays | City | todo | Builds on `sim/scenarios.gd` |
 | V3-405 | More achievements: first 100 residents, first 1,000 tourists and so on | Mods | todo | `data/achievements.json` has 26 already |
-| V3-406 | Mega towers as in SimCity 2013: several towers per city, stacked levels for homes, shops, offices, industry, tourism and services, with a choice of crowns and spires | City | todo | The Skyspire exists: one tower, levels for homes, market, offices, garden and one crown. Extend it |
+| V3-406 | Mega towers as in SimCity 2013: several towers per city, stacked levels for homes, shops, offices, industry, tourism and services, with a choice of crowns and spires | City | todo | The Skyspire exists: one tower, levels for homes, market, offices, garden and one crown. Several towers per city, levels for homes, shops, offices, industry, tourism, services and a new transport level (people travel between towers), crowns: current, needle spire, glass dome garden. Sky bridges join close towers. As close to SimCity 2013 in structure as we can, with our own designs |
 | V3-407 | Pedestrians walk where people really go, and a map view of foot traffic | Roads | todo |  |
 | V3-408 | The cheat menu is tucked away: opened by a small icon or a hotkey, not shown openly | GPT | todo |  |
-| V3-409 | Models for the mega tower levels, crowns and spires | GPT | todo | After V3-406 |
+| V3-409 | Models for the mega tower levels, crowns and spires | GPT | todo | After V3-406. Each level is its own stackable piece with a clear look and lit windows, so any order works: homes, shops, offices, industry, tourism, services, transport. Three crowns and sky bridges. City uses simple stand-ins until then |
 | V3-410 | People on the streets look good. They need not look very human | GPT | todo | `game/pedestrian_view.gd`, `game/shaders/pedestrian.gdshader` |
 
 ### Product review findings (ranked)
