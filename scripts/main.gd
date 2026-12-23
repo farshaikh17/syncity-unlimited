@@ -399,8 +399,12 @@ func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
 		world = world_host.new_world_on_plot(MainMenu.new_city_plot, city_name)
 	var on_plot: bool = world != null
 	if world == null:
-		world = SimWorld.new(seed_val, map_size, map_size)
+		var real: bool = MainMenu.new_city_land == "mumbai" and not MainMenu.new_city_own_land
+		var dims: Vector2i = MumbaiLand.shared().size if real else Vector2i(map_size, map_size)
+		world = SimWorld.new(seed_val, dims.x, dims.y)
 		world.city_name = SaveFiles.unique_name(city_name)
+		if not MainMenu.new_city_own_land:
+			LandGen.apply(world, MainMenu.new_city_land)
 	var own_land: bool = MainMenu.new_city_own_land and not on_plot
 	if own_land:
 		TerrainTools.flatten(world)
@@ -633,6 +637,9 @@ func bind_world(p_world: SimWorld) -> void:
 	sim_world.milestones.milestone_unlocked.connect(func(_id: String, _name: String) -> void: sfx.play("goal"))
 	sim_world.goal_reached.connect(func(_title: String, _prize: int) -> void: sfx.play("goal"))
 	map_view.build(sim_world.terrain)
+	var spec: Dictionary = sim_world.wide.land_gen
+	if not spec.is_empty():
+		map_view.set_region_land(LandGen.source(spec), spec["origin"] as Vector2i)
 	if nature_view != null:
 		nature_view.setup(sim_world)
 	road_mesh_builder.setup(sim_world)

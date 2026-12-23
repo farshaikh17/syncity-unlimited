@@ -9,7 +9,7 @@ enum Tool { RAISE, LOWER, LEVEL, SMOOTH, SLOPE, RIVER, LAKE, FOREST }
 const TOOL_IDS: Array[String] = ["raise", "lower", "level", "smooth", "slope", "river", "lake", "forest"]
 const TOOL_NAMES: Array[String] = ["Raise land", "Lower land", "Level land", "Smooth land", "Slope", "River", "Lake", "Plant forest"]
 const MIN_HEIGHT: float = -14.0
-const MAX_HEIGHT: float = 60.0
+const MAX_HEIGHT: float = 120.0
 
 const DEFAULT_RULES: Dictionary = {
 	"cost_per_tile": {"raise": 8, "lower": 8, "level": 6, "smooth": 4, "slope": 6, "river": 14, "lake": 14, "forest": 3},

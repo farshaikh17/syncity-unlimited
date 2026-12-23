@@ -10,13 +10,20 @@ const HILL_MAX: float = 14.0
 const WATER_DEPTH: float = -8.0
 
 var region_seed: int
+## 1 is the gentle landscape of cities made before V3-500; 2 has mountains, wider rivers and a sea to the south.
+var version: int
+var _ridge: FastNoiseLite
+var _coast: FastNoiseLite
 var _hills: FastNoiseLite
 var _plains: FastNoiseLite
 var _river: FastNoiseLite
 
 
-func _init(p_region_seed: int) -> void:
+func _init(p_region_seed: int, p_version: int = 1) -> void:
 	region_seed = p_region_seed
+	version = p_version
+	_ridge = LandGen._noise(p_region_seed + 41, 0.0085, 3)
+	_coast = LandGen._noise(p_region_seed + 7, 0.011, 3)
 	_hills = FastNoiseLite.new()
 	_hills.seed = p_region_seed
 	_hills.noise_type = FastNoiseLite.TYPE_SIMPLEX
@@ -34,6 +41,8 @@ func _init(p_region_seed: int) -> void:
 
 ## Height of the corner at region tile coordinates (gx, gy), in meters above the base.
 func height(gx: int, gy: int) -> float:
+	if version >= 2:
+		return _height_2(gx, gy)
 	var n: float = _hills.get_noise_2d(float(gx), float(gy))
 	var plain: float = smoothstep(-0.5, 0.1, _plains.get_noise_2d(float(gx), float(gy)))
 	var amp: float = HILL_MAX * (0.07 + 0.93 * (1.0 - plain))
@@ -44,6 +53,37 @@ func height(gx: int, gy: int) -> float:
 	if rv < 0.028:
 		var carve: float = 1.0 - smoothstep(0.008, 0.028, rv)
 		h = lerpf(h, -3.0, carve)
+	return h
+
+
+func _height_2(gx: int, gy: int) -> float:
+	var x: float = float(gx)
+	var y: float = float(gy)
+	var n: float = _hills.get_noise_2d(x, y)
+	var plain: float = smoothstep(-0.45, 0.15, _plains.get_noise_2d(x, y))
+	var h: float = BASE + 0.4 + n * 2.0 + maxf(0.0, n + 0.2) * 34.0 * (1.0 - 0.85 * plain)
+	# Mountain country in the north of the region.
+	var ridge: float = 1.0 - absf(_ridge.get_noise_2d(x, y))
+	var north: float = 1.0 - smoothstep(60.0, 330.0, y + _coast.get_noise_2d(x * 0.5, y * 0.5) * 120.0)
+	h += ridge * ridge * ridge * 72.0 * north * (1.0 - 0.7 * plain)
+	# The sea along the south, with bays.
+	var past: float = y - 690.0 - _coast.get_noise_2d(x, y) * 75.0
+	if past > 0.0:
+		return -minf(8.0, 1.0 + past * 0.2)
+	h = lerpf(h, 0.8, smoothstep(-24.0, -4.0, past))
+	if n < -0.55:
+		h = lerpf(h, -4.0, clampf((-0.55 - n) / 0.2, 0.0, 1.0))
+	# Three rivers run from the mountains to the sea, wider as they go.
+	var down: float = clampf(y / 700.0, 0.0, 1.0)
+	for i: int in range(3):
+		var at: float = 190.0 + 330.0 * i + 70.0 * sin(y * 0.011 + float(posmod(region_seed + i * 2, 7))) + _river.get_noise_2d(y * 0.7, 400.0 * i) * 110.0
+		var d: float = absf(x - at)
+		var half: float = 2.5 + 4.0 * down
+		if d <= half:
+			return minf(h, -2.0 - 2.0 * (1.0 - d / half))
+		var bank: float = 10.0 + maxf(0.0, h) * 1.3
+		if d < half + bank:
+			h = minf(h, lerpf(0.8, h, smoothstep(0.0, 1.0, (d - half) / bank)))
 	return h
 
 
@@ -58,6 +98,8 @@ func fill(terrain: TerrainMap, origin: Vector2i) -> void:
 ## Gives a brand new, still empty city the land of its plot.
 func apply(world: SimWorld, origin: Vector2i) -> void:
 	fill(world.terrain, origin)
+	world.wide.region_land_version = version
+	world.apply_land_rules()
 	TerrainTools.commit_change(world, {Vector2i(0, 0): true, Vector2i(world.width - 1, world.height - 1): true})
 	world.wide.terrain_changed.emit(Rect2i(0, 0, world.width, world.height))
 
@@ -72,6 +114,13 @@ func buildable_share(origin: Vector2i, size: Vector2i, step: int = 8) -> float:
 			var h1: float = height(origin.x + x + step, origin.y + y)
 			var h2: float = height(origin.x + x, origin.y + y + step)
 			total += 1
-			if h0 > 0.6 and absf(h1 - h0) < 3.5 and absf(h2 - h0) < 3.5:
+			if version >= 2:
+				# The same rule building uses: dry, and no more than LandGen.MAX_BUILD_RISE across a tile.
+				var a: float = height(origin.x + x + 1, origin.y + y)
+				var b: float = height(origin.x + x, origin.y + y + 1)
+				var c: float = height(origin.x + x + 1, origin.y + y + 1)
+				if h0 > 0.0 and maxf(maxf(h0, a), maxf(b, c)) - minf(minf(h0, a), minf(b, c)) <= LandGen.MAX_BUILD_RISE:
+					good += 1
+			elif h0 > 0.6 and absf(h1 - h0) < 3.5 and absf(h2 - h0) < 3.5:
 				good += 1
 	return float(good) / float(maxi(1, total))

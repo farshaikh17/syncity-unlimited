@@ -75,8 +75,8 @@ void fragment() {
 	// 4) Stratified rock on steep slopes and high peaks
 	float strata = sin(v_world_pos.y * 1.15 + n_med * 2.5) * 0.08;
 	vec3 rock_c = col_rock * (0.82 + strata + n_fine * 0.22 + (n_micro - 0.5) * 0.10);
-	float rock_w = smoothstep(0.20, 0.38, slope + (n_med - 0.5) * 0.08);
-	rock_w = max(rock_w, smoothstep(20.0, 28.0, rel_h + n_macro * 4.0));
+	float rock_w = smoothstep(0.34, 0.54, slope + (n_med - 0.5) * 0.08);
+	rock_w = max(rock_w, smoothstep(64.0, 82.0, rel_h + n_macro * 8.0));
 	col = mix(col, rock_c, rock_w);
 	rough = mix(rough, 0.82, rock_w);
 
