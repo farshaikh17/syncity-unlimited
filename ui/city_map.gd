@@ -26,6 +26,9 @@ var _view_wait: float = 0.0
 
 
 func setup(p_world: SimWorld, p_rig: CameraRig) -> void:
+	# A map still being painted for the last city starts again from the top.
+	_row = -1
+	_again = false
 	_world = p_world
 	_rig = p_rig
 	_build_ui()

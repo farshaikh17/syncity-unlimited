@@ -256,6 +256,7 @@ func step_if_dirty(world: SimWorld) -> bool:
 
 func step(world: SimWorld) -> void:
 	_slice_active = false
+	_ending = 0
 	dirty = false
 	_prepare_step_state(world)
 	_forget_costs(world.road_graph)
