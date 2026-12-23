@@ -66,6 +66,57 @@ static func build(st: SurfaceTool, id: String, w: float, d: float) -> bool:
 			_deep_drill(st, w, d)
 		"dust_screen":
 			_dust_screen(st, w, d)
+		# Stand-ins until there are models of their own.
+		"runway":
+			LB._slab(st, w, d, Color(0.24, 0.25, 0.27), STONE)
+			for i: int in range(3):
+				OPS.add_box(st, Vector3(0.0, 0.16, (float(i) - 1.0) * d * 0.3), Vector3(0.4, 0.06, d * 0.18), LB.WHITE, STONE, 1.0, 0.2)
+		"terminal":
+			_block(st, w, d, 5.6, Color(0.80, 0.84, 0.86), GLASS, BLUE)
+		"cargo_cranes":
+			LB._slab(st, w, d, LB.CONCRETE, STONE)
+			for sx: float in [-1.0, 1.0]:
+				OPS.add_box(st, Vector3(sx * w * 0.25, 4.5, 0.0), Vector3(0.5, 9.0, 0.5), RED, TRIM, 1.0, 0.2)
+			OPS.add_box(st, Vector3(0.0, 9.0, 0.0), Vector3(w * 0.9, 0.6, 0.8), RED, TRIM, 1.0, 0.2)
+		"cruise_berth":
+			_block(st, w, d, 3.2, LB.WHITE, STONE, BLUE)
+		"packing_line":
+			_block(st, w, d, 4.8, Color(0.78, 0.66, 0.42), BRICK, Color(0.36, 0.50, 0.22))
+		"clean_room":
+			_block(st, w, d, 5.6, LB.WHITE, STONE, Color(0.20, 0.52, 0.55))
+		"production_hall":
+			_block(st, w, d, 7.0, Color(0.55, 0.58, 0.62), STONE, Color(0.70, 0.40, 0.14))
+		"stand":
+			LB._slab(st, w, d, LB.CONCRETE, STONE)
+			for i: int in range(5):
+				OPS.add_box(st, Vector3(0.0, 0.6 + float(i) * 0.8, d * 0.3 - float(i) * 1.2), Vector3(w * 0.9, 0.8, 1.2), BLUE if i % 2 == 0 else RED, STONE, 1.0, 0.2)
+		"stadium_roof":
+			LB._slab(st, w, d, LB.CONCRETE, STONE)
+			OPS.add_box(st, Vector3(0.0, 6.0, 0.0), Vector3(0.45, 12.0, 0.45), LB.STEEL, TRIM, 1.0, 0.2)
+			OPS.add_box(st, Vector3(0.0, 12.2, 0.0), Vector3(3.6, 1.6, 0.5), LB.WHITE, SIGN, 1.0, 0.2)
+		"hall_wing":
+			_block(st, w, d, 6.4, Color(0.86, 0.82, 0.72), STONE, BLUE)
+		"research_wing":
+			_block(st, w, d, 6.0, Color(0.84, 0.85, 0.86), STONE, Color(0.16, 0.34, 0.46))
+		"gallery_wing":
+			_block(st, w, d, 5.2, Color(0.88, 0.84, 0.76), STONE, Color(0.55, 0.30, 0.20))
+		"playground":
+			LB._slab(st, w, d, Color(0.62, 0.52, 0.34), STONE)
+			for sx: float in [-1.0, 1.0]:
+				OPS.add_box(st, Vector3(sx * 1.6, 1.2, 0.0), Vector3(0.2, 2.4, 0.2), RED, TRIM, 1.0, 0.2)
+			OPS.add_box(st, Vector3(0.0, 2.4, 0.0), Vector3(3.4, 0.2, 0.2), RED, TRIM, 1.0, 0.2)
+			OPS.add_box(st, Vector3(0.0, 0.7, 0.0), Vector3(1.2, 0.15, 0.5), BLUE, TRIM, 1.0, 0.2)
+		"fountain":
+			LB._slab(st, w, d, Color(0.46, 0.60, 0.34), STONE)
+			OPS.add_oct_prism(st, Vector3(0.0, 0.1, 0.0), 2.4, 0.6, 12, LB.CONCRETE, STONE, 1.0, 0.3)
+			OPS.add_oct_prism(st, Vector3(0.0, 0.7, 0.0), 2.0, 0.1, 12, Color(0.30, 0.60, 0.80), GLASS, 1.0, 0.3)
+			OPS.add_oct_prism(st, Vector3(0.0, 0.8, 0.0), 0.3, 1.8, 8, LB.WHITE, STONE, 1.0, 0.3)
+		"housing_block":
+			_block(st, w, d, 9.6, Color(0.74, 0.46, 0.34), BRICK, LB.WHITE)
+		"filter_beds":
+			LB._slab(st, w, d, LB.CONCRETE, STONE)
+			for sz: float in [-1.0, 1.0]:
+				OPS.add_box(st, Vector3(0.0, 0.5, sz * d * 0.22), Vector3(w * 0.8, 0.8, d * 0.34), Color(0.24, 0.50, 0.58), GLASS, 1.0, 0.2)
 		_:
 			return false
 	return true
