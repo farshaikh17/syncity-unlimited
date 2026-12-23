@@ -26,10 +26,10 @@ varying vec3 v_world_pos;
 varying vec3 v_world_norm;
 
 vec3 win_light_tint(float r) {
-	if (r < 0.45) return vec3(1.0, 0.78, 0.45);   // warm tungsten
-	if (r < 0.78) return vec3(1.0, 0.89, 0.65);   // soft warm white
-	if (r < 0.92) return vec3(0.74, 0.86, 1.0);   // cool office/TV
-	return vec3(1.0, 0.66, 0.34);                 // amber lamp
+	if (r < 0.45) return vec3(1.0, 0.56, 0.20);   // warm tungsten
+	if (r < 0.78) return vec3(1.0, 0.70, 0.36);   // soft warm white
+	if (r < 0.92) return vec3(0.70, 0.80, 0.92);   // cool office/TV
+	return vec3(1.0, 0.44, 0.14);                 // amber lamp
 }
 
 void vertex() {

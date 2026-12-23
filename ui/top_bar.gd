@@ -6,6 +6,7 @@ signal speed_selected(speed_level: int)
 signal budget_toggled()
 signal graphs_toggled()
 signal demand_toggled()
+signal world_toggled()
 signal menu_requested()
 
 var _sim_world: SimWorld
@@ -23,6 +24,11 @@ var _bar_c: DemandBar
 var _bar_i: DemandBar
 var _city_label: Label
 var _net_label: Label
+var _year_label: Label
+var _goal_bar: ProgressBar
+var _weather_label: Label
+var _alarm_panel: PanelContainer
+var _alarm_label: Label
 var _power_dirty: bool = true
 var _speed: int = 1
 var _resume_speed: int = 1
@@ -84,9 +90,15 @@ func _on_simple_refresh() -> void:
 
 
 func _on_action_failed(reason: String) -> void:
+	_show_line(reason, UiTheme.WARN)
+
+
+## A short line under the bar: amber when something can't be done, white when it is only news.
+func _show_line(reason: String, color: Color) -> void:
 	if _status_label == null or _status_panel == null:
 		return
 	_status_label.text = reason
+	_status_label.add_theme_color_override("font_color", color)
 	_status_panel.visible = true
 	_status_timer = 4.0
 
@@ -98,15 +110,20 @@ func refresh() -> void:
 	_city_label.text = _sim_world.city_name
 	_funds_label.text = UiTheme.money(_sim_world.funds)
 	_funds_label.add_theme_color_override("font_color", UiTheme.BAD if _sim_world.funds < 0 else UiTheme.TEXT)
-	_net_label.text = "%s%s/mo" % ["+" if net >= 0 else "", UiTheme.money(net)]
+	_net_label.text = "%s%s a month" % ["+" if net >= 0 else "", UiTheme.money(net)]
 	_net_label.add_theme_color_override("font_color", UiTheme.GOOD if net >= 0 else UiTheme.BAD)
-	_pop_label.text = UiTheme.number(_sim_world.demand_model.pop_total)
-	var next_m: Dictionary = _sim_world.milestones.next_milestone(_sim_world.demand_model.pop_total)
+	var people: int = _sim_world.demand_model.pop_total
+	_pop_label.text = "Population " + UiTheme.number(people)
+	var next_m: Dictionary = _sim_world.milestones.next_milestone(people)
 	if next_m.is_empty():
 		_milestone_label.text = "%s (Max)" % _sim_world.milestones.current_name
+		_goal_bar.value = 1.0
 	else:
 		_milestone_label.text = "Next: %s at %d" % [str(next_m.get("name", "")), int(next_m.get("population", 0))]
-	_date_label.text = "%d %s" % [(_sim_world.tick_count % _sim_world.ticks_per_month) + 1, UiTheme.date_text(_sim_world.month_count)]
+		_goal_bar.value = float(people) / maxf(1.0, float(next_m.get("population", 1)))
+	var date: PackedStringArray = UiTheme.date_text(_sim_world.month_count).split(", ")
+	_date_label.text = "%d %s" % [(_sim_world.tick_count % _sim_world.ticks_per_month) + 1, date[0]]
+	_year_label.text = date[1]
 	_bar_r.set_demand(_sim_world.demand_model.bar_r)
 	_bar_c.set_demand(_sim_world.demand_model.bar_c)
 	_bar_i.set_demand(_sim_world.demand_model.bar_i)
@@ -128,71 +145,79 @@ func _build_ui() -> void:
 		return
 	var panel: PanelContainer = PanelContainer.new()
 	panel.theme = UiTheme.get_theme()
+	panel.add_theme_stylebox_override("panel", UiTheme.bar_box())
 	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	panel.offset_left = 10
-	panel.offset_right = -10
-	panel.offset_top = 8
-	panel.offset_bottom = 60
+	panel.offset_bottom = UiTheme.TOP_HEIGHT
 	add_child(panel)
-
+	var side_room: MarginContainer = MarginContainer.new()
+	side_room.add_theme_constant_override("margin_left", 14)
+	side_room.add_theme_constant_override("margin_right", 6)
+	panel.add_child(side_room)
 	var hbox: HBoxContainer = HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 22)
-	panel.add_child(hbox)
+	hbox.add_theme_constant_override("separation", 18)
+	side_room.add_child(hbox)
 
-	_city_label = UiTheme.label("", 18)
-	_date_label = UiTheme.label("", 12, UiTheme.MUTED)
-	_stack(hbox, _city_label, _date_label, 150)
-	_funds_label = UiTheme.label("", 18)
-	_net_label = UiTheme.label("", 12)
-	_stack(hbox, _funds_label, _net_label, 104).tooltip_text = "Money you have, and how it changes every month"
-	_pop_label = UiTheme.label("", 18)
-	_milestone_label = UiTheme.label("", 12, UiTheme.MUTED)
-	var people: HBoxContainer = HBoxContainer.new()
-	people.add_theme_constant_override("separation", 7)
-	hbox.add_child(people)
-	people.add_child(ToolIcon.create("people", 26.0, UiTheme.MUTED))
-	_stack(people, _pop_label, _milestone_label, 190).tooltip_text = "People living here. New buildings open as the city grows"
+	_build_name(hbox)
+	_date_label = UiTheme.label("", 16)
+	_year_label = UiTheme.label("", 11, UiTheme.MUTED)
+	_stack(hbox, _date_label, _year_label, 62)
+	_build_speeds(hbox)
+	_funds_label = UiTheme.label("", 16)
+	_net_label = UiTheme.label("", 11)
+	_stack(hbox, _funds_label, _net_label, 118).tooltip_text = "Money you have, and how it changes every month"
+	_milestone_label = UiTheme.label("", 11, UiTheme.MUTED)
+	_goal_bar = ProgressBar.new()
+	_goal_bar.max_value = 1.0
+	_goal_bar.step = 0.001
+	_goal_bar.show_percentage = false
+	_goal_bar.custom_minimum_size = Vector2(0, 3)
+	_goal_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_goal_bar.add_theme_stylebox_override("background", UiTheme.box(UiTheme.HAIRLINE, 1, 0))
+	_goal_bar.add_theme_stylebox_override("fill", UiTheme.box(UiTheme.TEXT, 1, 0))
+	var goal: VBoxContainer = _stack(hbox, _milestone_label, _goal_bar, 168)
+	goal.add_theme_constant_override("separation", 3)
+	goal.tooltip_text = "New buildings open as the city grows"
 
-	_bar_r = _make_demand_bar(hbox, "Homes", UiTheme.RESIDENTIAL)
-	_bar_c = _make_demand_bar(hbox, "Shops", UiTheme.COMMERCIAL)
-	_bar_i = _make_demand_bar(hbox, "Industry", UiTheme.INDUSTRIAL)
-
+	_build_demand(hbox)
 	var spacer: Control = Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hbox.add_child(spacer)
+	_weather_label = UiTheme.label("", 13, UiTheme.MUTED)
+	_weather_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hbox.add_child(_weather_label)
 
-	var speeds: HBoxContainer = HBoxContainer.new()
-	speeds.add_theme_constant_override("separation", 4)
-	hbox.add_child(speeds)
-	var labels: Array[String] = ["||", "1x", "2x", "4x"]
-	for i: int in range(labels.size()):
-		var spd: int = i
-		var btn: Button = UiTheme.button(labels[i], func() -> void: select_speed(spd), "Pause (Space)" if i == 0 else "Speed %s ( , and . )" % labels[i])
-		btn.toggle_mode = true
-		btn.custom_minimum_size = Vector2(38, 0)
-		btn.button_pressed = (i == 1)
-		speeds.add_child(btn)
-		_speed_buttons.append(btn)
-
-	hbox.add_child(UiTheme.button("Graphs", func() -> void: graphs_toggled.emit(), "How the city is changing (G)"))
-	hbox.add_child(UiTheme.button("Budget", func() -> void: budget_toggled.emit(), "Taxes and spending (B)"))
-	hbox.add_child(UiTheme.button("Menu", func() -> void: menu_requested.emit(), "Save, load, settings (Esc)"))
+	var buttons: HBoxContainer = HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 2)
+	hbox.add_child(buttons)
+	for entry: Array in [
+		["graphs", "Graphs", func() -> void: graphs_toggled.emit(), "How the city is changing (G)"],
+		["hall", "City Hall", func() -> void: budget_toggled.emit(), "Taxes, spending, loans and rules (B)"],
+		["world", "World", func() -> void: world_toggled.emit(), "Land, districts, weather, disasters, scenarios and the region map"],
+		["menu", "Menu", func() -> void: menu_requested.emit(), "Save, load, settings (Esc)"],
+	] as Array[Array]:
+		var b: Button = UiTheme.icon_button(str(entry[0]), str(entry[1]), entry[2] as Callable, str(entry[3]), true)
+		UiTheme.flat(b)
+		b.custom_minimum_size = Vector2(52, 38)
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		buttons.add_child(b)
 
 	var banner_stack: VBoxContainer = VBoxContainer.new()
 	banner_stack.theme = UiTheme.get_theme()
 	banner_stack.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	banner_stack.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	banner_stack.offset_top = 100
+	banner_stack.offset_top = UiTheme.WINDOW_TOP
 	banner_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(banner_stack)
+	_alarm_label = UiTheme.label("", 15, UiTheme.BAD)
+	_alarm_panel = _banner(banner_stack, _alarm_label)
 	_power_warning_label = UiTheme.label("", 14, UiTheme.BAD)
 	_power_warning_panel = _banner(banner_stack, _power_warning_label)
 	_status_label = UiTheme.label("", 15, UiTheme.WARN)
 	_status_panel = _banner(banner_stack, _status_label)
 
 
-func _stack(parent: Control, top: Label, bottom: Label, min_width: int) -> VBoxContainer:
+func _stack(parent: Control, top: Control, bottom: Control, min_width: int) -> VBoxContainer:
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override("separation", -3)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -213,32 +238,76 @@ func _banner(parent: Control, content: Label) -> PanelContainer:
 	return panel
 
 
-func _make_demand_bar(parent: HBoxContainer, title: String, tint: Color) -> DemandBar:
-	var bar: DemandBar = DemandBar.new()
-	bar.tint = tint
-	bar.custom_minimum_size = Vector2(54, 12)
-	bar.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	bar.tooltip_text = "How much the city wants more %s. Right of the middle means build more" % title.to_lower()
-	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 0)
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	var lbl: Label = UiTheme.label(title, 12, UiTheme.MUTED)
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(lbl)
-	box.add_child(bar)
-	box.mouse_filter = Control.MOUSE_FILTER_STOP
+func _build_demand(parent: Control) -> void:
+	var box: HBoxContainer = HBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
 	box.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	box.tooltip_text = bar.tooltip_text + ". Click for details (N)"
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.tooltip_text = "What the city wants: homes, shops and industry. Above the line means build more, below means too much. Click for details (N)"
 	box.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 			demand_toggled.emit())
 	parent.add_child(box)
+	_bar_r = _make_demand_bar(box, "homes", UiTheme.RESIDENTIAL)
+	_bar_c = _make_demand_bar(box, "shops", UiTheme.COMMERCIAL)
+	_bar_i = _make_demand_bar(box, "industry", UiTheme.INDUSTRIAL)
+
+
+func _make_demand_bar(parent: Control, icon_id: String, tint: Color) -> DemandBar:
+	var col: VBoxContainer = VBoxContainer.new()
+	col.add_theme_constant_override("separation", 1)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(col)
+	var bar: DemandBar = DemandBar.new()
+	bar.tint = tint
+	bar.custom_minimum_size = Vector2(12, 24)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(bar)
+	col.add_child(ToolIcon.create(icon_id, 13.0, tint))
 	return bar
 
 
+## The name of the city and how many people live there.
+func _build_name(parent: Control) -> void:
+	_city_label = UiTheme.label("", 16)
+	_city_label.clip_text = true
+	_city_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_pop_label = UiTheme.label("", 11, UiTheme.MUTED)
+	_stack(parent, _city_label, _pop_label, 138).tooltip_text = "Your city, and how many people live here"
+
+
+func _build_speeds(parent: Control) -> void:
+	var speeds: HBoxContainer = HBoxContainer.new()
+	speeds.add_theme_constant_override("separation", 1)
+	speeds.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	parent.add_child(speeds)
+	var words: Array[String] = ["||", "1x", "2x", "4x"]
+	for i: int in range(words.size()):
+		var spd: int = i
+		var btn: Button = UiTheme.icon_button("pause" if i == 0 else "play%d" % i, words[i], func() -> void: select_speed(spd), "Pause (Space)" if i == 0 else "Speed %s ( , and . )" % words[i])
+		btn.toggle_mode = true
+		UiTheme.flat(btn)
+		btn.custom_minimum_size = Vector2(30, 28)
+		speeds.add_child(btn)
+		_speed_buttons.append(btn)
+	_paint_speeds()
+
+
+func _paint_speeds() -> void:
+	for i: int in range(_speed_buttons.size()):
+		_speed_buttons[i].set_pressed_no_signal(i == _speed)
+		(_speed_buttons[i].get_child(0) as ToolIcon).set_tint(UiTheme.ON_PICKED if i == _speed else UiTheme.TEXT)
+
+
+## The weather is a quiet line in the bar. A disaster, or the warning for one, is a red message over the city.
+func set_weather(text: String, alarm: String) -> void:
+	_weather_label.text = text
+	_alarm_label.text = alarm
+	_alarm_panel.visible = not alarm.is_empty()
+
+
 func show_status(text: String) -> void:
-	_on_action_failed(text)
+	_show_line(text, UiTheme.TEXT)
 
 
 func get_speed() -> int:
@@ -249,8 +318,7 @@ func select_speed(spd: int) -> void:
 	if spd > 0:
 		_resume_speed = spd
 	_speed = clampi(spd, 0, _speed_buttons.size() - 1)
-	for i: int in range(_speed_buttons.size()):
-		_speed_buttons[i].set_pressed_no_signal(i == _speed)
+	_paint_speeds()
 	speed_selected.emit(_speed)
 
 
@@ -273,7 +341,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			demand_toggled.emit()
 
 
-## A bar that grows right from the middle when more is wanted, and left when there is too much.
+## A bar that grows up from the middle when more is wanted, and down when there is too much.
 class DemandBar extends Control:
 	var tint: Color = Color.WHITE
 	var _value: float = 0.0
@@ -287,8 +355,8 @@ class DemandBar extends Control:
 		return _value
 
 	func _draw() -> void:
-		var mid: float = size.x * 0.5
-		draw_rect(Rect2(0, 0, size.x, size.y), Color(0.04, 0.06, 0.08, 0.9))
-		var w: float = mid * clampf(absf(_value), 0.0, 1.0)
-		draw_rect(Rect2(mid if _value >= 0.0 else mid - w, 1, w, size.y - 2), tint if _value >= 0.0 else tint.darkened(0.45))
-		draw_line(Vector2(mid, 0), Vector2(mid, size.y), Color(1, 1, 1, 0.5), 1.0)
+		var mid: float = size.y * 0.5
+		draw_rect(Rect2(Vector2.ZERO, size), UiTheme.HAIRLINE)
+		var h: float = mid * clampf(absf(_value), 0.0, 1.0)
+		draw_rect(Rect2(0, mid - h if _value >= 0.0 else mid, size.x, h), tint if _value >= 0.0 else tint.darkened(0.45))
+		draw_line(Vector2(-2, mid), Vector2(size.x + 2.0, mid), UiTheme.MUTED, 1.0)

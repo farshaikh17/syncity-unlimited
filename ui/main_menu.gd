@@ -494,8 +494,10 @@ func _big_button(text: String, action: Callable, primary: bool = false) -> void:
 	b.custom_minimum_size = Vector2(0, 42)
 	b.add_theme_font_size_override("font_size", 17)
 	if primary:
-		b.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.ACCENT.darkened(0.25), 7, 8))
-		b.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.ACCENT.darkened(0.08), 7, 8))
+		b.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PICKED, 5, 9))
+		b.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.PICKED.lightened(0.15), 5, 9))
+		b.add_theme_color_override("font_color", UiTheme.ON_PICKED)
+		b.add_theme_color_override("font_hover_color", UiTheme.ON_PICKED)
 	_body.add_child(b)
 
 

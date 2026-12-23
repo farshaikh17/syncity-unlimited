@@ -45,7 +45,8 @@ func _go() -> void:
 		var defs: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % file)) as Dictionary
 		for id_v: Variant in defs.keys():
 			var id: String = str(id_v)
-			if not (defs[id_v] is Dictionary) or (not only.is_empty() and only != id):
+			# The power line and the water pipe have a drawing in ui/card_picture.gd.
+			if id in ["power_line", "water_pipe"] or not (defs[id_v] is Dictionary) or (not only.is_empty() and only != id):
 				continue
 			var sz: Array = (defs[id_v] as Dictionary).get("size", [1, 1]) as Array
 			await _shoot(LandmarkBuilder.get_mesh(id, Vector2i(int(sz[0]), int(sz[1])), TILE, 0), "%s/%s.png" % [out, id])

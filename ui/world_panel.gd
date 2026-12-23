@@ -6,6 +6,8 @@ extends CanvasLayer
 signal scenario_requested(def: Dictionary)
 signal region_requested()
 signal opened()
+## A line about the weather, and a warning ("" when there is none).
+signal weather_changed(text: String, alarm: String)
 
 const TABS: Array[String] = ["Land", "Districts", "Look", "Sky", "Resources", "Scenarios", "Region", "Trophies", "Mods"]
 
@@ -13,8 +15,6 @@ var _world: SimWorld
 var _tools: WorldTools
 var _district_view: DistrictView
 var _weather_view: WeatherView
-var _button: Button
-var _status: Label
 var _panel: PanelContainer
 var _tabs: TabContainer
 var _goal_box: PanelContainer
@@ -34,7 +34,7 @@ func setup(p_world: SimWorld, p_tools: WorldTools, p_district_view: DistrictView
 	_district_view = p_district_view
 	_weather_view = p_weather_view
 	layer = 6
-	if _button == null:
+	if _panel == null:
 		_build()
 	_world.wide.districts.districts_changed.connect(func() -> void: _rebuild_districts = true)
 	if not _tools.hint_changed.is_connected(_on_hint):
@@ -59,29 +59,9 @@ func _build() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = theme
 	add_child(root)
-	_button = UiTheme.button("World", toggle, "Land, districts, weather, disasters, scenarios and the region map")
-	_button.custom_minimum_size = Vector2(96, 40)
-	_button.anchor_left = 1.0
-	_button.anchor_right = 1.0
-	_button.offset_left = -112.0
-	_button.offset_right = -16.0
-	_button.offset_top = 98.0
-	_button.offset_bottom = 138.0
-	root.add_child(_button)
-	_status = UiTheme.label("", 15, UiTheme.TEXT)
-	_status.anchor_left = 1.0
-	_status.anchor_right = 1.0
-	_status.offset_left = -460.0
-	_status.offset_right = -122.0
-	_status.offset_top = 108.0
-	_status.offset_bottom = 128.0
-	_status.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	_status.add_theme_constant_override("outline_size", 5)
-	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	root.add_child(_status)
 	_hint = UiTheme.label("", 15, UiTheme.TEXT)
 	_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_hint.position = Vector2(-200, -168)
+	_hint.position = Vector2(-200, -140)
 	_hint.size = Vector2(400, 40)
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.visible = false
@@ -90,10 +70,10 @@ func _build() -> void:
 	_panel.anchor_left = 1.0
 	_panel.anchor_right = 1.0
 	_panel.custom_minimum_size = Vector2(430, 470)
-	_panel.offset_left = -450.0
-	_panel.offset_right = -20.0
-	_panel.offset_top = 146.0
-	_panel.offset_bottom = 616.0
+	_panel.offset_left = -440.0
+	_panel.offset_right = -10.0
+	_panel.offset_top = UiTheme.WINDOW_TOP
+	_panel.offset_bottom = 540.0
 	_panel.visible = false
 	root.add_child(_panel)
 	_tabs = TabContainer.new()
@@ -111,7 +91,7 @@ func _build() -> void:
 		_tab_boxes[tab_name] = box
 	_tabs.tab_changed.connect(func(_i: int) -> void: _refresh_all())
 	_goal_box = PanelContainer.new()
-	_goal_box.position = Vector2(72, 100)
+	_goal_box.position = Vector2(66, UiTheme.WINDOW_TOP)
 	_goal_box.visible = false
 	_goal_label = UiTheme.label("", 14)
 	_goal_box.add_child(_goal_label)
@@ -147,14 +127,12 @@ func _process(delta: float) -> void:
 		return
 	_timer = 0.5
 	var w: WeatherSystem = _world.wide.weather
-	_status.text = "%s · %s · %d°C" % [w.season_name(), w.state_name(), roundi(w.temperature)]
+	var alarm: String = ""
 	var ev: Dictionary = _world.wide.disasters.active_event()
 	if not ev.is_empty():
 		var kind: String = str(DisasterSystem.KIND_NAMES[ev["kind"]])
-		_status.text = ("WARNING: %s in %d day(s)" % [kind, int(ev["warn_days"])]) if str(ev["phase"]) == "warning" else ("%s!" % kind)
-		_status.add_theme_color_override("font_color", UiTheme.BAD)
-	else:
-		_status.add_theme_color_override("font_color", UiTheme.TEXT)
+		alarm = ("WARNING: %s in %d day(s)" % [kind, int(ev["warn_days"])]) if str(ev["phase"]) == "warning" else ("%s!" % kind)
+	weather_changed.emit("%s, %s %d°C" % [w.season_name(), w.state_name().to_lower(), roundi(w.temperature)], alarm)
 	_update_goals()
 	if _rebuild_districts and _tabs.current_tab == TABS.find("Districts") and _panel.visible:
 		_rebuild_districts = false

@@ -128,7 +128,7 @@ func _build_ui() -> void:
 	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_panel.offset_right = -12.0
-	_panel.offset_bottom = -100.0 # above Undo and Redo
+	_panel.offset_bottom = -100.0 # above the desk
 	_panel.custom_minimum_size = Vector2(300, 0)
 	add_child(_panel)
 	var box: VBoxContainer = VBoxContainer.new()

@@ -74,7 +74,7 @@ func _build_ui() -> void:
 	layer = 9
 	_panel = PanelContainer.new()
 	_panel.theme = UiTheme.get_theme()
-	_panel.add_theme_stylebox_override("panel", UiTheme.box(Color(UiTheme.PANEL, 0.98), 10, 16))
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(16))
 	_panel.visible = false
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH

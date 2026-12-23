@@ -49,6 +49,7 @@ var _special_roads: bool = false
 var _nbr_cache: Dictionary = {}
 const LOCAL_LIMIT: int = 200
 var _deck_cache: Dictionary = {}
+var _slope_cache: Dictionary = {}
 
 
 func _init(p_width: int = 256, p_height: int = 256, p_tile_size: float = 8.0, roads_path: String = DEFAULT_ROADS_PATH) -> void:
@@ -93,6 +94,9 @@ func get_neighbor_mask(tile: Vector2i) -> int:
 
 ## The most road tiles in a row that one deck or tunnel can pass.
 const MAX_SPAN: int = 6
+## A bridge over another bridge stands this much higher, and climbs there over this many tiles.
+const OVER_BRIDGE_M: float = 3.4
+const OVER_REACH: int = 4
 const NO_TILE: Vector2i = Vector2i(-99999, -99999)
 
 
@@ -100,12 +104,17 @@ const NO_TILE: Vector2i = Vector2i(-99999, -99999)
 ## direction i, or NO_TILE.
 func _jump_to(tile: Vector2i, i: int) -> Vector2i:
 	var level: int = get_level(tile)
-	if (level != LEVEL_BRIDGE and level != LEVEL_TUNNEL) or not road_tiles.has(tile):
+	if (level != LEVEL_BRIDGE and level != LEVEL_TUNNEL) or not road_tiles.has(tile) or _passed_along(tile, i):
 		return NO_TILE
 	var far: Vector2i = _past_spans(tile, i)
 	if far != tile + DIRS[i] and road_tiles.has(far) and get_level(far) == level:
 		return far
 	return NO_TILE
+
+
+## Whether another deck (or tunnel) passes this tile, running in direction i.
+func _passed_along(tile: Vector2i, i: int) -> bool:
+	return extras.span.has(tile) and (int(extras.span[tile]) - i) % 2 == 0
 
 
 ## The first tile from here in direction i that no deck running that way passes over.
@@ -156,14 +165,67 @@ func raised_y(tile: Vector2i, terrain: TerrainMap) -> float:
 func _deck_y(tile: Vector2i, terrain: TerrainMap) -> float:
 	if _deck_cache.has(tile):
 		return float(_deck_cache[tile])
+	var y: float = _low_deck_y(tile, terrain)
+	_deck_cache[tile] = y # so two bridges that each pass over the other somewhere can't look each other up for ever
+	if extras.span.is_empty():
+		return y
+	# Where this bridge passes over another one it climbs in good time.
+	for i: int in range(DIRS.size()):
+		for k: int in range(OVER_REACH):
+			var c: Vector2i = tile + DIRS[i] * k
+			var next: Vector2i = c + DIRS[i]
+			var passes: bool = false
+			for _n: int in range(MAX_SPAN):
+				if not _passed_along(next, i):
+					break
+				if get_level(next) == LEVEL_BRIDGE:
+					y = maxf(y, _deck_y(next, terrain) + OVER_BRIDGE_M - float(k) * OVER_BRIDGE_M / float(OVER_REACH))
+				passes = true
+				next += DIRS[i]
+			if passes or get_level(next) != LEVEL_BRIDGE or not road_tiles.has(next):
+				break
+	_deck_cache[tile] = y
+	return y
+
+
+func _low_deck_y(tile: Vector2i, terrain: TerrainMap) -> float:
 	var top: float = terrain.sea_level
 	for dy: int in range(-4, 5):
 		for dx: int in range(-4, 5):
 			if terrain.in_tile_bounds(tile.x + dx, tile.y + dy):
 				top = maxf(top, terrain.get_tile_height(tile.x + dx, tile.y + dy))
-	var y: float = top + 2.6
-	_deck_cache[tile] = y
-	return y
+	return top + 2.6
+
+
+## Height of a raised road at a point of its tile (u and v from 0 to 1), so decks and ramps slope instead of going up in steps. NAN for a
+## tile that follows the ground.
+func raised_at(tile: Vector2i, u: float, v: float, terrain: TerrainMap) -> float:
+	if not _slope_cache.has(tile):
+		_slope_cache[tile] = _slope_of(tile, terrain)
+	var s: Vector3 = _slope_cache[tile] as Vector3
+	return s.x + (u - 0.5) * s.y + (v - 0.5) * s.z
+
+
+## (height in the middle, rise from west to east, rise from north to south) of a raised tile. Only straight pieces slope.
+func _slope_of(tile: Vector2i, terrain: TerrainMap) -> Vector3:
+	var y: float = raised_y(tile, terrain)
+	var mask: int = get_neighbor_mask(tile)
+	if is_nan(y) or get_level(tile) == LEVEL_GROUND or (mask != 5 and mask != 10):
+		return Vector3(y, 0.0, 0.0)
+	var first: int = 0 if mask == 5 else 3 # north, or west
+	var a: float = _edge_y(tile, first, y, terrain)
+	var b: float = _edge_y(tile, (first + 2) % 4, y, terrain)
+	return Vector3((a + b) * 0.5, 0.0, b - a) if mask == 5 else Vector3((a + b) * 0.5, b - a, 0.0)
+
+
+## Height where a raised tile meets the next one in direction i.
+func _edge_y(tile: Vector2i, i: int, y: float, terrain: TerrainMap) -> float:
+	var next: Vector2i = _past_spans(tile, i)
+	var there: float = raised_y(next, terrain)
+	if is_nan(there):
+		return maxf((terrain.get_tile_height(tile.x, tile.y) + terrain.get_tile_height(next.x, next.y)) * 0.5, terrain.sea_level)
+	var mask: int = get_neighbor_mask(next)
+	return (y + there) * 0.5 if mask == 5 or mask == 10 else there
 
 
 func is_roundabout(tile: Vector2i) -> bool:
@@ -186,7 +248,19 @@ func connects(a: Vector2i, b: Vector2i) -> bool:
 		return true
 	if la != lb:
 		return false
+	var i: int = _dir_of(a, b)
+	if la != LEVEL_GROUND and not extras.span.is_empty() and (_passed_along(a, i) or _passed_along(b, i)):
+		return false # one of them lies under a bridge that runs this way
+	if str(road_tiles.get(a, "")) == "highway" and str(road_tiles.get(b, "")) == "highway" and _side_by_side(a, b, i):
+		return false
 	return (str(road_tiles.get(a, "")) == "highway") == (str(road_tiles.get(b, "")) == "highway")
+
+
+## Whether two one-way highway tiles lie beside each other and neither leads to the other: the two halves of a twin highway.
+func _side_by_side(a: Vector2i, b: Vector2i, i: int) -> bool:
+	if not extras.one_way.has(a) or not extras.one_way.has(b) or extras.roundabout.has(a) or extras.roundabout.has(b):
+		return false
+	return (int(extras.one_way[a]) - i) % 2 != 0 and (int(extras.one_way[b]) - i) % 2 != 0
 
 
 ## What drawing an ordinary ground road does to one tile of its line.
@@ -216,6 +290,10 @@ func ground_act(tiles: Array[Vector2i], i: int, road_type: String, in_line: Dict
 			return Act.BLOCKED
 		return Act.RETYPE if along and _same_way(tiles, i) else Act.KEEP
 	if level != LEVEL_GROUND:
+		if extras.span.has(t) and not span_flanks(t).is_empty() and not along:
+			# Two bridges cross here already. A line can only follow the upper one.
+			var follows: bool = not is_end and not ring and _passed_along(t, _dir_of(t, tiles[i + 1]))
+			return Act.KEEP if follows else Act.BLOCKED
 		if along and not ring:
 			return Act.RETYPE
 		if (is_end and not ring) or _deck_axis_across(tiles, i) < 0:
@@ -341,7 +419,7 @@ func validate_road_line(tiles: Array[Vector2i], road_type: String, terrain: Terr
 
 ## Whether a raised or sunken line may pass the ground road already on tile i: at most MAX_SPAN road tiles in a row, going straight,
 ## with room for the line's own tiles either side and nothing else passing there.
-func _can_pass_over(tiles: Array[Vector2i], i: int, _level: int) -> bool:
+func _can_pass_over(tiles: Array[Vector2i], i: int, level: int) -> bool:
 	var first: int = i
 	while first > 0 and road_tiles.has(tiles[first - 1]):
 		first -= 1
@@ -351,8 +429,14 @@ func _can_pass_over(tiles: Array[Vector2i], i: int, _level: int) -> bool:
 	if first < 2 or last > tiles.size() - 3 or last - first + 1 > MAX_SPAN:
 		return false
 	var t: Vector2i = tiles[i]
-	if get_level(t) != LEVEL_GROUND or extras.roundabout.has(t) or not span_flanks(t).is_empty():
+	if get_level(t) == LEVEL_RAMP or extras.roundabout.has(t) or not span_flanks(t).is_empty():
 		return false
+	if get_level(t) != LEVEL_GROUND:
+		# Another bridge or tunnel: only squarely across, and with room for a bridge to climb over a bridge.
+		if _deck_axis_across(tiles, i) < 0 or connects(t, tiles[i - 1]) and road_tiles.has(tiles[i - 1]) or connects(t, tiles[i + 1]) and road_tiles.has(tiles[i + 1]):
+			return false
+		if level == LEVEL_BRIDGE and get_level(t) == LEVEL_BRIDGE and (first < OVER_REACH or last > tiles.size() - 1 - OVER_REACH):
+			return false
 	var step: Vector2i = tiles[first] - tiles[first - 1]
 	if DIRS.find(step) < 0:
 		return false
@@ -456,7 +540,7 @@ func place_tiles(line: Array[Vector2i], road_type: String, terrain: TerrainMap =
 					changed.append(t)
 					continue
 		var retyped: bool = road_tiles.has(t) and str(road_tiles[t]) != road_type
-		if (tile_level == LEVEL_BRIDGE or tile_level == LEVEL_TUNNEL) and road_tiles.has(t) and get_level(t) == LEVEL_GROUND and i > 0 and i < line.size() - 1:
+		if level != LEVEL_GROUND and road_tiles.has(t) and get_level(t) != LEVEL_RAMP and i > 0 and i < line.size() - 1:
 			# The deck (or tunnel) passes this road: the road stays as it is and the tile only remembers the deck.
 			extras.span[t] = DIRS.find(line[i + 1] - t)
 			changed.append(t)
@@ -578,6 +662,7 @@ func load_from_bytes(bytes: PackedByteArray) -> void:
 
 func rebuild_graph() -> void:
 	_deck_cache.clear()
+	_slope_cache.clear()
 	# Most cities have only flat ordinary streets; then every neighbouring road tile connects and the checks can be skipped.
 	_special_roads = not extras.levels.is_empty()
 	if not _special_roads:
@@ -837,6 +922,7 @@ func update_local(changed: Array[Vector2i]) -> void:
 		return
 
 	_deck_cache.clear()
+	_slope_cache.clear()
 	_upkeep_dirty = true
 	_nbr_cache.clear()
 	if not _special_roads:

@@ -54,6 +54,7 @@ var world_host: WorldHost
 var graph_panel: GraphPanel
 var cheat_panel: CheatPanel
 var undo_bar: UndoBar
+var city_map: CityMap
 var camera_bookmarks: CameraBookmarks
 var speed_test_panel: SpeedTestPanel
 var demand_panel: DemandPanel
@@ -110,6 +111,9 @@ func _ready() -> void:
 	undo_bar.name = "UndoBar"
 	add_child(undo_bar)
 	undo_bar.message.connect(func(text: String) -> void: top_bar.show_status(text))
+	city_map = CityMap.new()
+	city_map.name = "CityMap"
+	add_child(city_map)
 	camera_bookmarks = CameraBookmarks.new()
 	camera_bookmarks.name = "CameraBookmarks"
 	add_child(camera_bookmarks)
@@ -134,6 +138,8 @@ func _ready() -> void:
 	world_host.name = "WorldHost"
 	add_child(world_host)
 	world_host.attach(self)
+	world_host.panel.weather_changed.connect(top_bar.set_weather)
+	top_bar.world_toggled.connect(world_host.panel.toggle)
 	windows.name = "WindowKeeper"
 	add_child(windows)
 	windows.changed.connect(notices.make_room_for)
@@ -213,7 +219,9 @@ func _connect_ui() -> void:
 			main_menu.toggle_visible())
 	tool_controller.drawing_started.connect(toolbar.fold_tray)
 	tool_controller.built.connect(func(ok: bool) -> void: sfx.play("build" if ok else "error"))
-	toolbar.clicked.connect(func() -> void: sfx.play("click"))
+	toolbar.clicked.connect(func() -> void:
+		sfx.play("click")
+		cheat_panel.close())
 	guide.tool_requested.connect(toolbar.open_tool)
 	guide.step_changed.connect(toolbar.set_glow)
 	advisor_panel.tool_requested.connect(toolbar.open_tool)
@@ -250,7 +258,7 @@ func set_ui_hidden(hide: bool) -> void:
 ## The menu hides everything else, pauses the city and takes over mouse and keyboard.
 func _set_playing(on: bool) -> void:
 	set_ui_hidden(false)
-	for layer: CanvasLayer in [top_bar, toolbar, info_view_bar, guide, notices, tool_hint, advisor_panel, news_ticker, graph_panel, demand_panel, cheat_panel, undo_bar] as Array[CanvasLayer]:
+	for layer: CanvasLayer in [top_bar, toolbar, info_view_bar, guide, notices, tool_hint, advisor_panel, news_ticker, graph_panel, demand_panel, cheat_panel, undo_bar, city_map] as Array[CanvasLayer]:
 		layer.visible = on
 	world_host.set_playing(on)
 	if not on:
@@ -515,6 +523,7 @@ func bind_world(p_world: SimWorld) -> void:
 	news_ticker.setup(sim_world, day_night)
 	graph_panel.setup(sim_world)
 	undo_bar.setup(sim_world)
+	city_map.setup(sim_world, camera_rig)
 	camera_bookmarks.setup(camera_rig, sim_world.seed_value)
 	cheat_panel.setup(sim_world, world_host.tools, building_view, camera_rig)
 	demand_panel.setup(sim_world)

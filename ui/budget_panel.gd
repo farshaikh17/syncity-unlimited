@@ -251,9 +251,11 @@ func _build_ui() -> void:
 	layer = 5
 	_panel = PanelContainer.new()
 	_panel.theme = UiTheme.get_theme()
-	_panel.add_theme_stylebox_override("panel", UiTheme.box(Color(UiTheme.PANEL, 0.98), 10, 16))
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(16))
 	_panel.visible = false
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_panel.offset_top = (UiTheme.TOP_HEIGHT - UiTheme.DESK_HEIGHT) * 0.5
+	_panel.offset_bottom = _panel.offset_top
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	add_child(_panel)
@@ -281,7 +283,7 @@ func _build_ui() -> void:
 		_tab_buttons.append(btn)
 
 	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, clampf((get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0) - 260.0, 280.0, 560.0))
+	scroll.custom_minimum_size = Vector2(0, clampf((get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0) - 250.0, 280.0, 560.0))
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(scroll)
 	var pages: VBoxContainer = VBoxContainer.new()
