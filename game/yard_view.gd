@@ -10,6 +10,11 @@ const SMALL_BUILDING_M: float = 13.0 ## Lower than this is a house or a small sh
 const VISIBLE_M: float = 260.0
 const MAX_TREES_PER_CHUNK: int = 90
 const BLOCK_REACH: int = 10 ## Tiles looked at each way for a street around open land.
+const TOWN_COAL: int = 1
+const TOWN_OIL: int = 2
+const TOWN_TRADE: int = 4
+const TOWN_CHECK_S: float = 2.0
+const CARGO: Array[Color] = [Color(0.66, 0.20, 0.14), Color(0.18, 0.36, 0.58), Color(0.86, 0.62, 0.18), Color(0.22, 0.50, 0.34), Color(0.80, 0.80, 0.78)]
 
 ## Yard colours that follow the look of the building they belong to: lawn, paving, fence and car-park surface.
 const LOOKS: Dictionary = {
@@ -26,6 +31,8 @@ var facade_material: Material
 var _chunks: Dictionary = {} # Vector2i -> MeshInstance3D
 var _dirty: Dictionary = {}
 var _job: Dictionary = {} # the chunk being drawn: {"chunk", "st", "i", "any", "trees"}
+var town: int = 0 # what the city lives from, as TOWN_ bits: its industry yards show it
+var _town_check: float = 0.0
 var tile_count: int = 0
 var _rects: Dictionary = {} # building id -> Rect2i, because a removed building is already gone from the world when its signal arrives
 
@@ -38,6 +45,7 @@ func setup(p_world: SimWorld, p_facade_material: Material) -> void:
 	_dirty.clear()
 	_job.clear()
 	_rects.clear()
+	town = town_of(sim_world)
 	for id_v: Variant in sim_world.buildings.keys():
 		var b: Dictionary = sim_world.buildings[id_v] as Dictionary
 		_rects[int(id_v)] = Rect2i(b["origin"] as Vector2i, b["size"] as Vector2i)
@@ -51,7 +59,33 @@ func setup(p_world: SimWorld, p_facade_material: Material) -> void:
 	flush()
 
 
-func _process(_delta: float) -> void:
+## A coal or oil town has its mine or well standing; a trade town really ships goods out.
+static func town_of(world: SimWorld) -> int:
+	var kinds: int = 0
+	for u_v: Variant in world.utilities.utility_buildings.values():
+		match str((u_v as Dictionary)["def_id"]):
+			"coal_mine":
+				kinds |= TOWN_COAL
+			"oil_well":
+				kinds |= TOWN_OIL
+	if world.specialisations.level("trade") > 0:
+		kinds |= TOWN_TRADE
+	return kinds
+
+
+## Every yard is drawn again when the city takes up or gives up one of these trades.
+func refresh_town() -> void:
+	var now: int = town_of(sim_world)
+	if now != town:
+		town = now
+		mark_all()
+
+
+func _process(delta: float) -> void:
+	_town_check -= delta
+	if sim_world != null and _town_check <= 0.0:
+		_town_check = TOWN_CHECK_S
+		refresh_town()
 	if (_dirty.is_empty() and _job.is_empty()) or not FrameShare.claim():
 		return
 	_draw_on(FrameShare.deadline())
@@ -336,13 +370,19 @@ func _draw_tile(st: SurfaceTool, t: Vector2i, lot: Dictionary, allow_trees: bool
 					O.add_mini_tree(st, base + Vector3(0.0, 0.5, 0.0), 4.6, Color(0.26, 0.42, 0.16), sd)
 					trees = 1
 		Zones.Category.INDUSTRIAL:
-			O.add_flat_slab(st, base + Vector3(0.0, 0.1, 0.0), edge, edge, Color(0.50, 0.50, 0.49), O.MAT_STONE, 1.0, sd)
-			if _rnd(t.x, t.y, 2) < 0.65:
-				var pal: Array[Color] = [Color(0.62, 0.20, 0.16), Color(0.20, 0.34, 0.55), Color(0.78, 0.58, 0.20), Color(0.26, 0.46, 0.34)]
-				var c: Color = pal[int(_rnd(t.x, t.y, 3) * 4.0) % 4]
+			var ground: Color = Color(0.50, 0.50, 0.49)
+			if town & TOWN_COAL:
+				ground = Color(0.31, 0.30, 0.29)
+			elif town & TOWN_OIL:
+				ground = Color(0.43, 0.39, 0.33)
+			O.add_flat_slab(st, base + Vector3(0.0, 0.1, 0.0), edge, edge, ground, O.MAT_STONE, 1.0, sd)
+			if town != 0 and _rnd(t.x, t.y, 60) < 0.8:
+				_town_yard(st, t, base, sd)
+			elif _rnd(t.x, t.y, 2) < 0.65:
+				var c: Color = CARGO[int(_rnd(t.x, t.y, 3) * 4.0) % 4]
 				O.add_box(st, base + Vector3(0.0, 1.3, -1.5), Vector3(5.6, 2.6, 2.4), c, O.MAT_TRIM, 1.0, sd, O.MAT_ROOF)
 				if _rnd(t.x, t.y, 5) < 0.4:
-					O.add_box(st, base + Vector3(0.0, 3.9, -1.5), Vector3(5.6, 2.6, 2.4), pal[int(_rnd(t.x, t.y, 6) * 4.0) % 4], O.MAT_TRIM, 1.0, sd, O.MAT_ROOF)
+					O.add_box(st, base + Vector3(0.0, 3.9, -1.5), Vector3(5.6, 2.6, 2.4), CARGO[int(_rnd(t.x, t.y, 6) * 4.0) % 4], O.MAT_TRIM, 1.0, sd, O.MAT_ROOF)
 			elif _rnd(t.x, t.y, 7) < 0.3:
 				LandmarkBuilder.add_frustum(st, base + Vector3(0.0, 0.1, 0.0), 1.9, 1.9, 4.5, 12, Color(0.78, 0.78, 0.76), O.MAT_STONE)
 			else:
@@ -350,6 +390,68 @@ func _draw_tile(st: SurfaceTool, t: Vector2i, lot: Dictionary, allow_trees: bool
 					O.add_box(st, base + Vector3(-2.4 + 1.6 * float(k), 0.3, 1.8), Vector3(1.3, 0.5, 1.3), Color(0.60, 0.46, 0.28), O.MAT_TRIM, 1.0, sd)
 			_fence(st, t, lot, base, Color(0.56, 0.58, 0.60), 1.5, ts)
 	return trees
+
+
+## An industry yard in a coal, oil or trade town. Tiles near each other do the same work, so it reads as one site.
+func _town_yard(st: SurfaceTool, t: Vector2i, base: Vector3, sd: float) -> void:
+	var kinds: Array[int] = []
+	for k: int in [TOWN_COAL, TOWN_OIL, TOWN_TRADE]:
+		if town & k:
+			kinds.append(k)
+	var kind: int = kinds[absi(hash(Vector3i(t.x / 3, t.y / 3, 61))) % kinds.size()]
+	var pick: float = _rnd(t.x, t.y, 62)
+	var steel: Color = Color(0.46, 0.49, 0.52)
+	match kind:
+		TOWN_COAL:
+			var coal: Color = Color(0.07, 0.07, 0.08)
+			if pick < 0.6:
+				LandmarkBuilder.add_frustum(st, base + Vector3(-0.8, 0.1, -0.6), 3.1, 0.3, 2.8 + sd, 10, coal, O.MAT_STONE)
+				LandmarkBuilder.add_frustum(st, base + Vector3(2.0, 0.1, 1.9), 1.7, 0.2, 1.4, 8, coal, O.MAT_STONE)
+			else:
+				# Loaded tipper wagons
+				for k: int in range(2):
+					var at: Vector3 = base + Vector3(-1.8 + 3.6 * float(k), 1.0, 1.2)
+					O.add_box(st, at, Vector3(3.0, 1.4, 2.0), Color(0.34, 0.22, 0.18), O.MAT_TRIM, 1.0, sd)
+					O.add_box(st, at + Vector3(0.0, 0.9, 0.0), Vector3(2.6, 0.5, 1.6), coal, O.MAT_STONE, 1.0, sd)
+				# A conveyor on legs
+				O.add_box(st, base + Vector3(0.0, 3.4, -2.0), Vector3(6.4, 0.35, 0.8), Color(0.24, 0.25, 0.27), O.MAT_TRIM, 1.0, sd)
+				for x: float in [-2.6, 2.6]:
+					O.add_box(st, base + Vector3(x, 1.7, -2.0), Vector3(0.3, 3.4, 0.3), steel, O.MAT_TRIM, 1.0, sd)
+		TOWN_OIL:
+			if pick < 0.55:
+				var shell: Color = Color(0.86, 0.85, 0.80) if sd < 0.7 else Color(0.62, 0.32, 0.20)
+				LandmarkBuilder.add_frustum(st, base + Vector3(-1.2, 0.1, -0.8), 2.4, 2.4, 3.6 + 1.6 * sd, 12, shell, O.MAT_STONE)
+				LandmarkBuilder.add_frustum(st, base + Vector3(2.2, 0.1, -1.8), 1.3, 1.3, 2.6, 10, shell, O.MAT_STONE)
+			else:
+				for x: float in [-2.4, 0.0, 2.4]:
+					O.add_box(st, base + Vector3(x, 1.0, -0.6), Vector3(0.25, 1.8, 2.6), steel.darkened(0.2), O.MAT_TRIM, 1.0, sd)
+			# Pipes that run on from tile to tile
+			var ts: float = sim_world.terrain.tile_size
+			O.add_box(st, base + Vector3(0.0, 2.05, 0.2), Vector3(ts + 0.05, 0.32, 0.32), Color(0.20, 0.46, 0.62), O.MAT_TRIM, 1.0, sd)
+			O.add_box(st, base + Vector3(0.0, 1.55, -1.3), Vector3(ts + 0.05, 0.28, 0.28), Color(0.82, 0.56, 0.18), O.MAT_TRIM, 1.0, sd)
+		TOWN_TRADE:
+			if pick < 0.45:
+				for row: int in range(2):
+					for tier: int in range(1 + int(_rnd(t.x, t.y, 63 + row) * 3.0)):
+						var col: Color = CARGO[int(_rnd(t.x + tier, t.y + row, 65) * 5.0) % 5]
+						O.add_box(st, base + Vector3(0.0, 1.2 + 2.3 * float(tier), -1.7 + 2.8 * float(row)), Vector3(5.8, 2.25, 2.3), col, O.MAT_TRIM, 1.0, sd, O.MAT_ROOF)
+			elif pick < 0.75:
+				# A warehouse with a row of loading doors
+				O.add_box(st, base + Vector3(0.0, 2.0, -0.8), Vector3(7.0, 4.0, 4.8), Color(0.80, 0.78, 0.72), O.MAT_TRIM, 1.0, sd, O.MAT_ROOF)
+				O.add_gable_roof(st, base + Vector3(0.0, 4.0, -0.8), 7.0, 4.8, 1.2, Color(0.56, 0.60, 0.66), Color(0.80, 0.78, 0.72), O.MAT_TRIM, 1.0, sd)
+				for x: float in [-2.2, 0.0, 2.2]:
+					O.add_box(st, base + Vector3(x, 1.3, 1.65), Vector3(1.6, 2.4, 0.15), Color(0.28, 0.32, 0.38), O.MAT_TRIM, 1.0, sd)
+			else:
+				# A yellow gantry crane lifting one container
+				var yellow: Color = Color(0.95, 0.72, 0.12)
+				for x: float in [-3.1, 3.1]:
+					for z: float in [-1.4, 1.4]:
+						O.add_box(st, base + Vector3(x, 3.8, z), Vector3(0.35, 7.6, 0.35), yellow, O.MAT_TRIM, 1.0, sd)
+				for z: float in [-1.4, 1.4]:
+					O.add_box(st, base + Vector3(0.0, 7.7, z), Vector3(7.0, 0.5, 0.4), yellow, O.MAT_TRIM, 1.0, sd)
+				O.add_box(st, base + Vector3(-0.8 + 1.6 * sd, 7.9, 0.0), Vector3(1.0, 0.7, 3.0), yellow.darkened(0.15), O.MAT_TRIM, 1.0, sd)
+				O.add_box(st, base + Vector3(-0.8 + 1.6 * sd, 5.4, 0.0), Vector3(0.1, 4.6, 0.1), steel.darkened(0.4), O.MAT_TRIM, 1.0, sd)
+				O.add_box(st, base + Vector3(-0.8 + 1.6 * sd, 2.4, 0.0), Vector3(2.4, 2.0, 2.2), CARGO[int(sd * 5.0) % 5], O.MAT_TRIM, 1.0, sd, O.MAT_ROOF)
 
 
 ## A fence along the edges of this tile that border land of another plot (or no plot), but never the street side.

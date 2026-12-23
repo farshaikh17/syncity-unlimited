@@ -19,6 +19,7 @@ static func _town() -> SimWorld:
 
 static func run(assert_fn: Callable) -> void:
 	_empty_land(assert_fn)
+	_town_looks(assert_fn)
 	var world: SimWorld = _town()
 	var ls: LotSubdivider = world.lot_subdivider
 	var yard_tiles: int = 0
@@ -75,4 +76,21 @@ static func _empty_land(assert_fn: Callable) -> void:
 	for x: int in [20, 30]:
 		world.command_bus.place_road(Vector2i(x, 30), Vector2i(x, 38), "street")
 	assert_fn.call(view._is_inside_block(25, 34) and not view._is_inside_block(45, 50), "Land ringed by streets counts as the middle of a block")
+	view.free()
+
+
+## A coal mine, an oil well or a shipping trade shows in the industry yards, and the yards are redrawn when that changes.
+static func _town_looks(assert_fn: Callable) -> void:
+	var world: SimWorld = _town()
+	var view: YardView = YardView.new()
+	view.setup(world, StandardMaterial3D.new())
+	assert_fn.call(view.town == 0, "Yards: a plain town has plain industry yards")
+	world.utilities.utility_buildings[9001] = {"def_id": "coal_mine"}
+	world.specialisations.levels["trade"] = 1
+	view.refresh_town()
+	assert_fn.call(view.town == (YardView.TOWN_COAL | YardView.TOWN_TRADE), "Yards: a mine and a trade make a coal and trade town")
+	assert_fn.call(not view._dirty.is_empty(), "Yards: they are drawn again when the town changes")
+	view.flush()
+	view.refresh_town()
+	assert_fn.call(view._dirty.is_empty(), "Yards: and left alone while it stays the same")
 	view.free()
