@@ -6,6 +6,7 @@ var sim_world: SimWorld
 var _chunk_nodes: Dictionary = {}
 var _road_material: ShaderMaterial
 var _furniture: RoadFurniture
+var _broken: Dictionary = {}
 const ASPHALT: Dictionary = {
 	"street": Color(0.465, 0.452, 0.428, 0.0), "road": Color(0.42, 0.41, 0.39, 0.0),
 	"avenue": Color(0.395, 0.386, 0.368, 0.0), "highway": Color(0.375, 0.368, 0.354, 0.0),
@@ -45,6 +46,7 @@ func rebuild_all() -> void:
 		return
 	_smooth_cache.clear()
 	_drawn_rounds = sim_world.road_graph.extras.centers.duplicate()
+	_find_broken()
 	var cx_count: int = sim_world.terrain.get_chunk_count_x()
 	var cy_count: int = sim_world.terrain.get_chunk_count_y()
 	for cy: int in range(cy_count):
@@ -62,6 +64,7 @@ func _on_road_tiles_changed(tiles: Array[Vector2i]) -> void:
 	var dirty_chunks: Dictionary = {}
 	var cs: int = sim_world.terrain.chunk_size
 	_smooth_cache.clear()
+	_find_broken()
 	var rg: RoadGraph = sim_world.road_graph
 	for t: Vector2i in tiles:
 		for d: Vector2i in [Vector2i.ZERO, Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]:
@@ -96,6 +99,25 @@ func _on_road_tiles_changed(tiles: Array[Vector2i]) -> void:
 		_rebuild_chunk(chunk_coord as Vector2i)
 	if _furniture != null:
 		_furniture.rebuild_near(tiles)
+
+
+## The road pieces that a disaster broke and nobody has mended yet: tile -> kind of road.
+func _find_broken() -> void:
+	_broken.clear()
+	for job: Dictionary in sim_world.wide.disasters.repairs.jobs:
+		if str(job["what"]) == "road" and not sim_world.road_graph.has_road(job["tile"] as Vector2i):
+			_broken[job["tile"] as Vector2i] = str(job["type"])
+
+
+## The closed sides of a road tile that lead to a broken piece: direction -> kind of road.
+func _broken_arms(t: Vector2i, mask: int) -> Dictionary:
+	var out: Dictionary = {}
+	if _broken.is_empty():
+		return out
+	for i: int in range(4):
+		if (mask & (1 << i)) == 0 and _broken.has(t + RoadGraph.DIRS[i]):
+			out[i] = str(_broken[t + RoadGraph.DIRS[i]])
+	return out
 
 
 func _rebuild_chunk(chunk_coord: Vector2i) -> void:
@@ -169,6 +191,11 @@ func _emit_road_tile(st: SurfaceTool, t: Vector2i, ts: float) -> void:
 		return
 	_cur_ry = sim_world.road_graph.raised_y(t, sim_world.terrain)
 	var is_bridge: bool = not is_nan(_cur_ry)
+	# The road runs on to a hole that crews will mend, instead of ending in a turning circle.
+	var broken: Dictionary = _broken_arms(t, mask) if not is_bridge and r_type != "highway" else {}
+	for i: int in broken.keys():
+		mask |= 1 << i
+		deg += 1
 	var sea: float = sim_world.terrain.sea_level
 	var highway: bool = r_type == "highway"
 
@@ -189,7 +216,8 @@ func _emit_road_tile(st: SurfaceTool, t: Vector2i, ts: float) -> void:
 	for i: int in range(4):
 		if (mask & (1 << i)) != 0:
 			# Where a wide road meets a narrow one both sides of the seam use the narrow width, so the kerbs join up.
-			widths[i] = minf(half_road, StreetEdges.half_width(sim_world.road_graph.get_road_type(t + RoadGraph.DIRS[i]), ts))
+			var beside: String = broken[i] if broken.has(i) else sim_world.road_graph.get_road_type(t + RoadGraph.DIRS[i])
+			widths[i] = minf(half_road, StreetEdges.half_width(beside, ts))
 	for line: Array in StreetEdges.lines(widths, half_road, ts):
 		_emit_edge(st, t, Vector2(cx, cz), line[0] as PackedVector2Array, line[1] as PackedVector2Array, r_type, is_bridge)
 

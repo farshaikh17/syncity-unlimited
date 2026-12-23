@@ -7,6 +7,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_meteor(assert_fn)
 	_test_plant(assert_fn)
 	_test_never_a_gift(assert_fn)
+	_test_road_beside_a_hole(assert_fn)
 
 
 static func _town() -> SimWorld:
@@ -63,3 +64,22 @@ static func _test_never_a_gift(assert_fn: Callable) -> void:
 			before = world.funds
 			world.tick(1)
 		assert_fn.call(int(report["relief"]) <= int(report["cost"]) and world.funds >= -1500, "%s: the help is never more than the bill, and the bill alone does not ruin a small city ($%d, was $%d)" % [kind, world.funds, before])
+
+
+static func _test_road_beside_a_hole(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(9, 96, 96)
+	world.terrain.heights.fill(2.0)
+	world.funds = 1.0e9
+	world.command_bus.place_road(Vector2i(10, 40), Vector2i(30, 40), "street")
+	var roads: RoadMeshBuilder = RoadMeshBuilder.new()
+	roads.setup(world)
+	var hole: Vector2i = Vector2i(20, 40)
+	var broke: bool = world.wide.disasters.repairs.break_road(world, hole, 5)
+	RepairCrews.roads_changed(world, [hole] as Array[Vector2i])
+	var beside: Vector2i = Vector2i(19, 40)
+	assert_fn.call(world.wide.disasters.repairs.is_hole(world, hole) and not world.wide.disasters.repairs.is_hole(world, beside), "The hole is known, so no garden grows in it")
+	assert_fn.call(broke and roads._broken_arms(beside, world.road_graph.get_neighbor_mask(beside)) == {1: "street"}, "The road beside a hole is drawn right up to it")
+	assert_fn.call(roads._broken_arms(Vector2i(10, 40), world.road_graph.get_neighbor_mask(Vector2i(10, 40))).is_empty(), "A real dead end keeps its turning circle")
+	world.tick(30)
+	assert_fn.call(world.road_graph.has_road(hole) and roads._broken.is_empty(), "After the repair the road is whole again")
+	roads.free()

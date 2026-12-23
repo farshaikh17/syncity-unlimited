@@ -170,7 +170,7 @@ func _lot_for_yard_tile(x: int, y: int) -> Dictionary:
 ## Land with nothing on it: no road, water, building or station.
 func _is_open(x: int, y: int) -> bool:
 	var i: int = y * sim_world.width + x
-	return sim_world.tile_to_building[i] < 0 and not sim_world.road_graph.has_road(Vector2i(x, y)) \
+	return sim_world.tile_to_building[i] < 0 and not sim_world.road_graph.has_road(Vector2i(x, y)) and not sim_world.wide.disasters.repairs.is_hole(sim_world, Vector2i(x, y)) \
 		and not sim_world.terrain.is_water_tile(x, y) and sim_world.services.tile_to_service[i] < 0 \
 		and sim_world.utilities.tile_to_utility[i] < 0 and not (sim_world.transit.tracks.get("train", {}) as Dictionary).has(Vector2i(x, y))
 
