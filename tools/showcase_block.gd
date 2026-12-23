@@ -31,6 +31,7 @@ const GROVES: Array[Vector2i] = [
 static func build(theme: String = "european") -> SimWorld:
 	var w: SimWorld = SimWorld.new(2026, 128, 128)
 	w.milestones.unlock_all()
+	w.wide.weather.enabled = false
 	w.funds = 5000000
 	ShowcaseBuilder._sculpt_terrain(w)
 	# Level the actual site and a small apron, avoiding foundation steps
@@ -85,4 +86,13 @@ static func shots(tile_size: float) -> Array[Dictionary]:
 	]:
 		list.append({"name": angle[0], "focus": center, "dist": angle[1], "yaw": angle[2],
 			"pitch": angle[3], "time": angle[4], "ui": false, "info": InfoViewOverlay.ViewMode.NONE})
+	# Keep the original six block cameras unchanged for repeat comparisons.
+	for closeup: Array in [
+		["block_house_detail", Vector2(3.0, 1.5), -65.0],
+		["block_shop_detail", Vector2(3.0, 3.0), 115.0],
+	]:
+		var point: Vector2 = Vector2(ORIGIN) + (closeup[1] as Vector2)
+		list.append({"name": closeup[0], "focus": Vector3(point.x * tile_size, 5.0, point.y * tile_size),
+			"dist": 25.0, "yaw": closeup[2], "pitch": 12.0, "time": 0.50,
+			"ui": false, "info": InfoViewOverlay.ViewMode.NONE})
 	return list

@@ -19,6 +19,7 @@ var _cam_rig: CameraRig
 var _day_night: DayNightController
 var _toolbar: BottomToolbar
 var _info_overlay: InfoViewOverlay
+var _hud_visibility: Dictionary = {}
 
 
 func _init() -> void:
@@ -58,6 +59,7 @@ func _run_captures() -> void:
 	gs.auto_performance = false
 	_main.set("settings", gs)
 	_main.call("bind_world", _world)
+	(_main.get_node("MainMenu") as MainMenu).close()
 	_cam_rig = _main.get_node("CameraRig") as CameraRig
 	_day_night = _main.get_node("DayNightController") as DayNightController
 	_toolbar = _main.get_node("BottomToolbar") as BottomToolbar
@@ -65,7 +67,12 @@ func _run_captures() -> void:
 	_day_night.cycle_enabled = false
 	_main.set("_sim_speed", 0)
 	_cam_rig.edge_pan_enabled = false
+	_cam_rig.input_enabled = false
+	_cam_rig.idle_spin = 0.0
 	await _wait_frames(6)
+	for child: Node in _main.get_children():
+		if child is CanvasLayer:
+			_hud_visibility[child] = (child as CanvasLayer).visible
 
 	var ts: float = _world.terrain.tile_size
 	var shots: Array[Dictionary] = [
@@ -165,10 +172,9 @@ func _apply_shot(shot: Dictionary) -> void:
 	_day_night.apply_time(float(shot["time"]))
 	_day_night._update_shadow_distance()
 	var show_ui: bool = bool(shot["ui"])
-	for child_name: String in ["TopBar", "BottomToolbar", "InfoViewBar", "BudgetPanel", "BuildingInfoPanel"]:
-		var cl: CanvasLayer = _main.get_node_or_null(child_name) as CanvasLayer
-		if cl != null:
-			cl.visible = show_ui and (child_name != "BudgetPanel" and child_name != "BuildingInfoPanel")
+	for child: CanvasLayer in _hud_visibility:
+		child.visible = show_ui and bool(_hud_visibility[child])
+	(_main.get_node("ProblemIcons") as Node3D).visible = show_ui
 	_info_overlay.set_mode(int(shot["info"]) as InfoViewOverlay.ViewMode)
 
 
