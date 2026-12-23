@@ -30,12 +30,21 @@ func setup(p_world: SimWorld) -> void:
 
 
 func show_notice(title: String, text: String, color: Color = UiTheme.ACCENT.lightened(0.3)) -> void:
+	for shown: Node in _box.get_children():
+		if str(shown.get_meta("title", "")) == title and not shown.is_queued_for_deletion():
+			_box.remove_child(shown)
+			shown.queue_free()
 	while _box.get_child_count() >= MAX_SHOWN:
 		var oldest: Node = _box.get_child(0)
 		_box.remove_child(oldest)
 		oldest.queue_free()
 	var panel: PanelContainer = PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.set_meta("title", title)
+	var look: StyleBoxFlat = UiTheme.window_box(12)
+	look.border_width_left = 5
+	look.border_color = color
+	panel.add_theme_stylebox_override("panel", look)
 	var col: VBoxContainer = VBoxContainer.new()
 	col.add_theme_constant_override("separation", 2)
 	panel.add_child(col)
@@ -188,6 +197,6 @@ func _build_ui() -> void:
 	_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_box.grow_vertical = Control.GROW_DIRECTION_END
 	_box.offset_right = -EDGE
-	_box.offset_top = 146
+	_box.offset_top = UiTheme.WINDOW_TOP
 	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_box)

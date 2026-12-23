@@ -1,9 +1,9 @@
 class_name NewsTicker
 extends CanvasLayer
-## A thin strip under the top bar. One line of news at a time scrolls across it.
+## A quiet line on the desk, under the build buttons. One line of news at a time scrolls across it.
 
 const SPEED: float = 70.0
-const HEIGHT: float = 22.0
+const HEIGHT: float = 20.0
 
 var _world: SimWorld
 var _day_night: DayNightController
@@ -45,14 +45,12 @@ func _build_ui() -> void:
 	_strip = PanelContainer.new()
 	_strip.theme = UiTheme.get_theme()
 	_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_strip.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	_strip.offset_left = 10
-	_strip.offset_right = -10
-	_strip.offset_top = 64
-	_strip.offset_bottom = 64.0 + HEIGHT
-	var sb: StyleBoxFlat = UiTheme.box(Color(0.05, 0.07, 0.09, 0.78), 6, 6)
-	sb.content_margin_top = 1.0
-	sb.content_margin_bottom = 1.0
+	_strip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_strip.offset_left = BottomToolbar.LEFT_ROOM
+	_strip.offset_right = -BottomToolbar.RIGHT_ROOM
+	_strip.offset_top = -HEIGHT - 2.0
+	_strip.offset_bottom = -2.0
+	var sb: StyleBoxFlat = UiTheme.box(UiTheme.PANEL, 0, 0)
 	_strip.add_theme_stylebox_override("panel", sb)
 	add_child(_strip)
 	_clip = Control.new()
@@ -60,6 +58,6 @@ func _build_ui() -> void:
 	_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_clip.custom_minimum_size = Vector2(0, HEIGHT - 4.0)
 	_strip.add_child(_clip)
-	_label = UiTheme.label("", 13, UiTheme.MUTED.lightened(0.15))
+	_label = UiTheme.label("", 13, UiTheme.MUTED)
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_clip.add_child(_label)

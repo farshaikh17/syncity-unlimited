@@ -110,15 +110,15 @@ func _build_ui() -> void:
 	root.theme = UiTheme.get_theme()
 	add_child(root)
 	_button = UiTheme.button("Cheats", toggle_visible, "Unlimited money, resources and more")
-	_button.custom_minimum_size = Vector2(82, 40)
+	_button.custom_minimum_size = Vector2(96, 32)
 	_button.anchor_left = 1.0
 	_button.anchor_right = 1.0
 	_button.anchor_top = 1.0
 	_button.anchor_bottom = 1.0
-	_button.offset_left = -92.0
-	_button.offset_right = -10.0
-	_button.offset_top = -50.0
-	_button.offset_bottom = -10.0
+	_button.offset_left = -104.0
+	_button.offset_right = -8.0
+	_button.offset_top = -40.0
+	_button.offset_bottom = -8.0
 	root.add_child(_button)
 	_panel = PanelContainer.new()
 	_panel.anchor_left = 1.0
@@ -128,7 +128,7 @@ func _build_ui() -> void:
 	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_panel.offset_right = -10.0
-	_panel.offset_bottom = -112.0
+	_panel.offset_bottom = -100.0
 	_panel.visible = false
 	root.add_child(_panel)
 	var box: VBoxContainer = VBoxContainer.new()

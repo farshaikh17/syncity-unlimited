@@ -1,6 +1,6 @@
 class_name AdvisorPanel
 extends CanvasLayer
-## Seven advisors down the left side. Their faces show how things are going. Click one for specific advice,
+## The advisors down the left side. A face shows up when something needs attention; the round button brings out all seven. Click one for specific advice,
 ## with a button to look at the place and another to open the right build tool.
 
 signal look_requested(tile: Vector2i)
@@ -20,6 +20,7 @@ var _list: VBoxContainer
 var _open_id: int = -1
 var _due: bool = false # a new month: ask the advisors again as soon as a frame has room
 var _column: VBoxContainer
+var _all: Button
 var _scroll: ScrollContainer
 
 
@@ -43,8 +44,21 @@ func refresh() -> void:
 	for i: int in range(_faces.size()):
 		_faces[i].mood = Advisors.mood_of(advice, i)
 		_faces[i].queue_redraw()
+	_show_faces()
 	if _open_id >= 0:
 		_show_advisor(_open_id)
+
+
+## At most this many faces stay on the city, the most urgent ones first.
+const FACES_SHOWN: int = 3
+
+
+func _show_faces() -> void:
+	var worried: Array[AdvisorFace] = _faces.filter(func(f: AdvisorFace) -> bool: return f.mood >= 2)
+	worried.sort_custom(func(a: AdvisorFace, b: AdvisorFace) -> bool: return a.mood > b.mood or (a.mood == b.mood and a.advisor < b.advisor))
+	worried = worried.slice(0, FACES_SHOWN)
+	for i: int in range(_faces.size()):
+		_faces[i].visible = _all.button_pressed or worried.has(_faces[i]) or i == _open_id
 
 
 func toggle(id: int) -> void:
@@ -80,11 +94,13 @@ static func toolbar_card(tool: String) -> Array[String]:
 func _close() -> void:
 	_open_id = -1
 	_panel.visible = false
+	_show_faces()
 
 
 func _show_advisor(id: int) -> void:
 	_open_id = id
 	_panel.visible = true
+	_show_faces()
 	var items: Array[Dictionary] = advice_for(id)
 	var mood: int = Advisors.mood_of(advice, id)
 	_title.text = "%s, %s" % [Advisors.NAMES[id], Advisors.TITLES[id]]
@@ -144,7 +160,7 @@ func _build_ui() -> void:
 	add_child(root)
 	_column = VBoxContainer.new()
 	_column.add_theme_constant_override("separation", 6)
-	_column.position = Vector2(10, 98)
+	_column.position = Vector2(8, UiTheme.WINDOW_TOP)
 	root.add_child(_column)
 	for i: int in range(Advisors.NAMES.size()):
 		var face: AdvisorFace = AdvisorFace.new()
@@ -157,9 +173,13 @@ func _build_ui() -> void:
 				toggle(i))
 		_column.add_child(face)
 		_faces.append(face)
+	_all = UiTheme.icon_button("people", "Advisers", func() -> void: _show_faces(), "Show all seven advisers")
+	_all.toggle_mode = true
+	_all.custom_minimum_size = Vector2(46, 30)
+	_column.add_child(_all)
 	_panel = PanelContainer.new()
 	_panel.visible = false
-	_panel.position = Vector2(66, 98)
+	_panel.position = Vector2(62, UiTheme.WINDOW_TOP)
 	root.add_child(_panel)
 	var vb: VBoxContainer = VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 6)
@@ -206,7 +226,10 @@ class AdvisorFace extends Control:
 		var ring: Color = AdvisorPanel.MOOD_COLORS[mood]
 		draw_arc(c, r - 1.5, 0.0, TAU, 40, ring, 3.0, true)
 		# Shoulders in the advisor's colour.
-		draw_circle(c + Vector2(0, r * 0.95), r * 0.62, SUIT[advisor])
+		var suit: PackedVector2Array = PackedVector2Array()
+		for i: int in range(13):
+			suit.append(c + Vector2.from_angle(lerpf(PI * 0.14, PI * 0.86, float(i) / 12.0)) * (r - 3.0))
+		draw_colored_polygon(suit, SUIT[advisor])
 		var face_c: Vector2 = c + Vector2(0, -r * 0.08)
 		var fr: float = r * 0.50
 		# Hair behind the head.
@@ -243,5 +266,5 @@ class AdvisorFace extends Control:
 		var curve: float = [fr * 0.22, fr * 0.02, -fr * 0.12, -fr * 0.25][mood]
 		for i: int in range(9):
 			var u: float = float(i) / 8.0
-			pts.append(Vector2(face_c.x - mw + u * mw * 2.0, my - curve * (1.0 - pow(2.0 * u - 1.0, 2.0)) + (fr * 0.1 if mood < 2 else 0.0)))
+			pts.append(Vector2(face_c.x - mw + u * mw * 2.0, my + curve * (1.0 - pow(2.0 * u - 1.0, 2.0)) + (fr * 0.1 if mood < 2 else 0.0)))
 		draw_polyline(pts, Color(0.25, 0.08, 0.08), 1.8, true)

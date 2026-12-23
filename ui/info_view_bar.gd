@@ -17,9 +17,6 @@ const VIEWS: Array[Dictionary] = [
 	{"label": "Schools", "mode": InfoViewOverlay.ViewMode.EDUCATION, "text": "How well schools reach each place", "key": [[Color(0.98, 0.72, 0.15), "Well covered"], [Color(0.25, 0.25, 0.25), "Not covered"]]},
 ]
 
-## The list and the legend open above this height, clear of the build buttons beside them.
-const TOOLBAR_HEIGHT: float = 76.0
-
 var _overlay: InfoViewOverlay
 var _buttons: Dictionary = {}
 var _toggle: Button
@@ -37,6 +34,7 @@ func setup(p_overlay: InfoViewOverlay) -> void:
 
 func toggle_list() -> void:
 	_list.visible = not _list.visible
+	_toggle.set_pressed_no_signal(_list.visible or (_overlay != null and _overlay.current_mode != InfoViewOverlay.ViewMode.NONE))
 	_show_legend()
 
 
@@ -54,8 +52,9 @@ func _build_ui() -> void:
 	box.theme = UiTheme.get_theme()
 	box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	box.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	box.offset_left = 10
-	box.offset_bottom = -10
+	box.offset_left = CityMap.SIDE + CityMap.FRAME
+	box.offset_bottom = -CityMap.SIDE - CityMap.FRAME * 2.0 - CityMap.MAP_SIZE.y
+	box.add_theme_constant_override("separation", 10)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(box)
 
@@ -90,14 +89,11 @@ func _build_ui() -> void:
 	_legend_key.add_theme_constant_override("h_separation", 14)
 	legend_column.add_child(_legend_key)
 
-	var row: HBoxContainer = HBoxContainer.new()
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.custom_minimum_size = Vector2(0, TOOLBAR_HEIGHT)
-	box.add_child(row)
-	_toggle = UiTheme.button("Views", toggle_list, "Colour the map by power, traffic, crime and more (V)")
-	_toggle.custom_minimum_size = Vector2(84, 40)
-	_toggle.size_flags_vertical = Control.SIZE_SHRINK_END
-	row.add_child(_toggle)
+	_toggle = UiTheme.button("Map views", toggle_list, "Colour the map by power, traffic, crime and more (V)")
+	_toggle.custom_minimum_size = Vector2(CityMap.MAP_SIZE.x, 26)
+	_toggle.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_toggle.toggle_mode = true
+	box.add_child(_toggle)
 
 
 func _select(view: Dictionary) -> void:
@@ -106,7 +102,8 @@ func _select(view: Dictionary) -> void:
 		_overlay.set_mode(mode as InfoViewOverlay.ViewMode)
 	for k: Variant in _buttons.keys():
 		(_buttons[k] as Button).set_pressed_no_signal(int(k) == mode)
-	_toggle.text = "Views" if mode == InfoViewOverlay.ViewMode.NONE else str(view["label"])
+	_toggle.set_pressed_no_signal(mode != InfoViewOverlay.ViewMode.NONE)
+	_toggle.text = "Map views" if mode == InfoViewOverlay.ViewMode.NONE else str(view["label"])
 	_legend.text = str(view["text"])
 	for child: Node in _legend_key.get_children():
 		_legend_key.remove_child(child)
