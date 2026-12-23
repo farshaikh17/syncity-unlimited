@@ -37,6 +37,11 @@ func show_person(info: Dictionary) -> void:
 	_set_follow(false)
 
 
+## The window itself, so the game can keep one open at a time.
+func get_window_control() -> Control:
+	return _panel
+
+
 func is_open() -> bool:
 	return _panel != null and _panel.visible and visible
 

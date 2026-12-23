@@ -451,7 +451,7 @@ func bind_world(p_world: SimWorld) -> void:
 
 ## The panels build their windows when they get their first city, so this runs after that.
 func _watch_windows() -> void:
-	for panel: Node in [budget_panel, graph_panel, demand_panel, cheat_panel, advisor_panel, building_info_panel, vehicle_panel, transit_panel, traffic_panel, world_host.panel] as Array[Node]:
+	for panel: Node in [budget_panel, graph_panel, demand_panel, cheat_panel, advisor_panel, building_info_panel, vehicle_panel, person_panel, transit_panel, traffic_panel, world_host.panel] as Array[Node]:
 		windows.watch(panel.call("get_window_control") as Control, Callable(panel, "close"))
 
 
