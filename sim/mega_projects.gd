@@ -136,30 +136,3 @@ static func wonders(world: SimWorld) -> Array[Dictionary]:
 		if bool(world.services.get_def(str(s["def_id"])).get("wonder", false)) and not s.has("broken"):
 			out.append(s)
 	return out
-
-
-## Visitors' cars to the wonders: in from the nearest road out of the city, as trips like shopping trips.
-static func visitor_trips(world: SimWorld) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	var list: Array[Dictionary] = wonders(world)
-	if list.is_empty():
-		return out
-	var gates: Array[Vector2i] = Freight.ways_out(world)
-	var visitors: float = float(world.specialisations.amounts.get("tourism", 0.0))
-	var cars: float = visitors * float((world.tuning.get("traffic", {}) as Dictionary).get("cars_per_visitor", 0.25))
-	if gates.is_empty() or cars <= 0.0:
-		return out
-	var total: float = 0.0
-	for s: Dictionary in list:
-		total += float(world.services.get_def(str(s["def_id"])).get("attraction", 0.0))
-	for s: Dictionary in list:
-		var at: Vector2i = world.traffic.road_beside(world, s["origin"] as Vector2i, s["size"] as Vector2i)
-		if at.x < 0:
-			continue
-		var from: Vector2i = gates[0]
-		for g: Vector2i in gates:
-			if (g - at).length_squared() < (from - at).length_squared():
-				from = g
-		var share: float = float(world.services.get_def(str(s["def_id"])).get("attraction", 0.0)) / maxf(1.0, total)
-		out.append({"src": from, "dst": at, "trucks": cars * share, "kind": "visit"})
-	return out

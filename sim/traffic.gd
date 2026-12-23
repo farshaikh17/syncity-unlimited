@@ -455,7 +455,7 @@ func _prepare_errands(world: SimWorld) -> void:
 		return
 	var t_cfg: Dictionary = world.tuning.get("traffic", {}) as Dictionary
 	_plan_errands(world, float(t_cfg.get("shop_trips_per_person", 0.3)), float(t_cfg.get("school_trips_per_person", 0.15)))
-	_st_freight.append_array(MegaProjects.visitor_trips(world))
+	_st_freight.append_array(Travellers.trips(world))
 
 
 ## Groups the workers of all homes by street, one search for work per group.
