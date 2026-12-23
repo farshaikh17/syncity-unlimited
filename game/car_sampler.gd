@@ -554,8 +554,8 @@ func _lane_offset(tile: Vector2i, ts: float, outer: bool) -> float:
 	if sim_world.road_graph.has_bus_lane(tile):
 		# Cars keep out of the bus lane. On a one-way road that leaves them the other half.
 		return ts * (-0.165 if sim_world.road_graph.get_road_type(tile) == "road" else 0.145)
-	if sim_world.road_graph.extras.rail.has(tile):
-		return ts * 0.30 # the rails have the middle
+	if sim_world.road_graph.extras.rail.has(tile) or sim_world.road_graph.extras.middle.has(tile):
+		return ts * 0.30 # the middle is taken
 	if sim_world.road_graph.has_road(tile) and sim_world.road_graph.get_road_type(tile) in RoadGraph.AVENUE_TYPES:
 		return ts * (0.30 if outer else 0.145)
 	return ts * 0.165
