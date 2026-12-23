@@ -4,13 +4,15 @@ render_mode cull_back, diffuse_lambert, specular_disabled;
 // The whole walk runs on the GPU. INSTANCE_CUSTOM: x = phase, y = speed m/s, z = walk length m, w = height change over the walk.
 // UV2.x = part (0 clothes, 1 skin, 2 trousers, 3 hair). UV2.y = limb swing direction (-1, 0, 1). Walkers face -Z.
 uniform float night_factor = 0.0;
+// Seconds of walking so far. Set by the view, so that a click can work out exactly where somebody is.
+uniform float walk_time = 0.0;
 
 varying flat int v_part;
 
 void vertex() {
 	v_part = int(UV2.x + 0.5);
 	float len = max(INSTANCE_CUSTOM.z, 0.5);
-	float travelled = TIME * INSTANCE_CUSTOM.y + INSTANCE_CUSTOM.x * len * 2.0;
+	float travelled = walk_time * INSTANCE_CUSTOM.y + INSTANCE_CUSTOM.x * len * 2.0;
 	float cycle = mod(travelled, len * 2.0);
 	bool back = cycle > len;
 	float along = back ? 2.0 * len - cycle : cycle;

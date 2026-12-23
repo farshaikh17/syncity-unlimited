@@ -24,6 +24,7 @@ static func run(assert_fn: Callable) -> void:
 	test_junctions(assert_fn)
 	test_overpass(assert_fn)
 	test_vehicle_panel(assert_fn)
+	test_person_day(assert_fn)
 	test_interchange(assert_fn)
 	test_cloverleaf(assert_fn)
 	test_trumpet(assert_fn)
@@ -139,6 +140,38 @@ static func test_vehicle_panel(assert_fn: Callable) -> void:
 	assert_fn.call(str(again["title"]) == str(car["title"]), "The same car always has the same driver")
 	var truck: Dictionary = VehiclePanel.describe(world, {"tiles": tiles, "body": VehicleModels.Body.TRUCK, "seed": 1, "key": 2})
 	assert_fn.call(str(truck["title"]) == "Delivery truck", "A truck is a delivery truck")
+
+
+static func test_person_day(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(6, 48, 32)
+	world.terrain.heights.fill(2.0)
+	world.funds = 1000000
+	world.milestones.enforce_unlocks = false
+	world.command_bus.place_road(Vector2i(4, 10), Vector2i(40, 10), "road")
+	world.command_bus.zone_area(Rect2i(4, 11, 8, 1), Zones.Type.RESIDENTIAL_LOW)
+	world.command_bus.zone_area(Rect2i(30, 11, 8, 1), Zones.Type.COMMERCIAL_LOW)
+	world.command_bus.zone_area(Rect2i(14, 8, 6, 1), Zones.Type.COMMERCIAL_LOW)
+	for lid_v: Variant in world.lot_subdivider.lots.keys():
+		var lot: Dictionary = world.lot_subdivider.lots[lid_v] as Dictionary
+		var def_id: String = "res_l_t1_1x1" if (lot["origin"] as Vector2i).x < 13 else "com_l_t1_1x1"
+		var bid: int = world.spawn_building(int(lid_v), world.building_registry.get_def(def_id), false)
+		if bid >= 0 and def_id.begins_with("res"):
+			world.buildings[bid]["residents"] = 6
+	world.traffic.step(world)
+	var day: Dictionary = PersonDay.plan(world, Vector2i(6, 10), 5)
+	assert_fn.call(bool(day.get("ok", false)), "A person on a street beside homes has a day: %s" % str(day.get("why", "")))
+	if not bool(day.get("ok", false)):
+		return
+	var stops: Array = day["stops"] as Array
+	assert_fn.call(str((stops[0] as Dictionary)["place"]) == "Home" and str((stops[stops.size() - 1] as Dictionary)["place"]) == "Home", "The day starts and ends at home")
+	assert_fn.call(stops.size() >= 3, "The simulated trips give this person somewhere to go (%d stops, note: %s)" % [stops.size(), str(day.get("note", ""))])
+	var work: Dictionary = stops[1] as Dictionary
+	assert_fn.call(str(work["place"]) == "Work" or str(work["place"]) == "School", "The first outing is work or school")
+	var again: Dictionary = PersonDay.plan(world, Vector2i(6, 10), 5)
+	assert_fn.call(str(again["name"]) == str(day["name"]) and str(PersonDay.describe(again, 10.0)) == str(PersonDay.describe(day, 10.0)), "The same person always has the same day")
+	assert_fn.call(PersonDay.stop_at(day, 3.0) == 0 and PersonDay.stop_at(day, 10.0) == 1 and PersonDay.stop_at(day, 23.0) == stops.size() - 1, "The clock decides where they are")
+	assert_fn.call(not bool(PersonDay.plan(world, Vector2i(44, 28), 1).get("ok", true)), "Far from any home there is nobody to follow")
+	assert_fn.call(str(PersonDay.describe(day, 10.0)).contains("Now 10:00"), "The text says what they are doing now")
 
 
 static func test_interchange(assert_fn: Callable) -> void:
