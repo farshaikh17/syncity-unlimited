@@ -46,7 +46,7 @@ static func id_of(item: Dictionary) -> String:
 
 
 func has_picture() -> bool:
-	return _texture != null or picture_id in ["street", "road", "avenue", "highway", "ramp", "trumpet", "cloverleaf", "interchange", "roundabout", "junction_lights", "junction_stop", "lanes", "footpath", "cycle_path", "flyover", "reshape", "bus_lane", "trucks", "flip", "jams", "toll", "bus", "tram", "metro", "train", "highspeed", "monorail", "ferry", "skytrain", "lines", "power_line", "water_pipe"]
+	return _texture != null or picture_id in ["street", "road", "avenue", "highway", "ramp", "trumpet", "cloverleaf", "interchange", "roundabout", "junction_lights", "junction_stop", "lanes", "footpath", "cycle_path", "footbridge", "flyover", "reshape", "bus_lane", "trucks", "flip", "jams", "toll", "bus", "tram", "metro", "train", "highspeed", "monorail", "ferry", "skytrain", "lines", "power_line", "water_pipe"]
 
 
 func _draw() -> void:
@@ -113,6 +113,13 @@ func _draw() -> void:
 			_arrow([29, 60, 29, 30, 20, 24], Vector2(-1, 0))
 			_arrow([59, 60, 59, 22], Vector2(0, -1))
 			_arrow([89, 60, 89, 30, 98, 24], Vector2(1, 0))
+		"footbridge":
+			draw_rect(Rect2(0, 48, 118, 18), ASPHALT)
+			draw_rect(Rect2(22, 22, 74, 7), Color("cfcac0"))
+			for x: float in [22.0, 90.0]:
+				draw_rect(Rect2(x, 29, 6, 22), Color("aeb8be"))
+			draw_circle(Vector2(58, 11), 4.0, Color("3f4a52"))
+			draw_rect(Rect2(55, 15, 6, 8), Color("a14f3f"))
 		"flyover":
 			draw_rect(Rect2(0, 52, 118, 14), ASPHALT)
 			draw_rect(Rect2(48, 40, 22, 30), ASPHALT)
