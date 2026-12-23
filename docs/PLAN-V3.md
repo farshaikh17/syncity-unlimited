@@ -37,19 +37,19 @@ The game is ready when these first 30 minutes work without a problem:
 
 ## 2. Where the game stands
 
-Updated 2026-12-23, 01:00 UTC, for `main` at PR #115. **Built is not the same as finished:** roads, traffic and transport (`docs/reviews/2026-12-23-roads-traffic-transport.md`) and growth, money and neighbours (`docs/reviews/2026-12-23-growth-money-neighbours.md`) were tested by running the game's code. The other notes come from the builders' own pull requests, not from hands-on play.
+Updated 2026-12-23, 01:00 UTC, for `main` at PR #124. **Built is not the same as finished:** roads, traffic and transport (`docs/reviews/2026-12-23-roads-traffic-transport.md`) and growth, money and neighbours (`docs/reviews/2026-12-23-growth-money-neighbours.md`) were tested by running the game's code. The other notes come from the builders' own pull requests, not from hands-on play.
 
 | Wish | State | Still open |
 |---|---|---|
 | Zoning in blocks | Built | A lasting off switch for the small streets (today only by holding Shift) |
 | SimCity 4 camera | Built | Hands-on play |
-| Curved roads, interchanges | Built | Curves and the diamond work. **A new road can silently cut a bridge, a highway or an interchange** |
-| Traffic | Built in part | Lights and one-way roads work. **No lane control and no bus lanes.** A bypass takes no traffic, jams barely matter and can't be seen, nobody drives home, and a roundabout on a crossroads doesn't work |
+| Curved roads, interchanges | Built | Curves and the diamond work. New roads no longer cut bridges, highways or interchanges (#119) |
+| Traffic | Built in part | Lights and one-way roads work. **No lane control and no bus lanes.** Drivers now share routes and jams cost time (#123). Jams can't be seen and nobody drives home |
 | Public transport | Built in part | Bus, tram and metro take cars off the road. No changing between lines, and only commuters ride. No futuristic transport |
 | Weather, disasters | Built in part | An earthquake makes the city richer, and roads, services and plants are never damaged. Weather does not change solar and wind power |
 | Neighbouring cities and trade | Built in part | Land matches at the borders. **Trade between the owner's own cities is not real yet:** the seller is not paid and the same power sells twice. No switch for computer neighbours |
 | Coal, oil, supply chains | Built | They run dry after about 15 to 19 years in the test towns. No switch. Mines and wells cannot be upgraded |
-| Taxes, loans and failure | Built in part | Taxes, unhappiness and debt change almost nothing. Nobody asks the mayor to resign |
+| Taxes, loans and failure | Built in part | Taxes and popularity now steer growth (#117). Debt changes almost nothing. Nobody asks the mayor to resign |
 | Themes | Built | European and American need a quality pass, then Indian |
 | Futuristic buildings | Built | Tower with sections. No lock/unlock choice before a game |
 | Options before a new game | Built in part | Land, size, name and look only |
