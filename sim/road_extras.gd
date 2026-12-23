@@ -9,6 +9,7 @@ var roundabout: Dictionary = {} # Vector2i tile -> true
 var junction: Dictionary = {} # Vector2i tile -> "stop" or "lights", the player's choice for a junction (none = automatic)
 var span: Dictionary = {} # Vector2i tile -> direction index (into RoadGraph.DIRS) of a bridge deck passing over the road on this tile
 var no_trucks: Dictionary = {} # Vector2i tile -> true on a road where trucks are banned
+var bus_lane: Dictionary = {} # Vector2i tile -> true on a road with a lane kept for buses
 var centers: Array = [] # [{"c": Vector2i, "r": int}] of built roundabouts, for drawing the island
 
 
@@ -18,10 +19,11 @@ func erase_tile(t: Vector2i) -> void:
 	roundabout.erase(t)
 	junction.erase(t)
 	no_trucks.erase(t)
+	bus_lane.erase(t)
 
 
 func is_empty() -> bool:
-	return one_way.is_empty() and levels.is_empty() and roundabout.is_empty() and junction.is_empty() and span.is_empty() and no_trucks.is_empty() and centers.is_empty()
+	return one_way.is_empty() and levels.is_empty() and roundabout.is_empty() and junction.is_empty() and span.is_empty() and no_trucks.is_empty() and bus_lane.is_empty() and centers.is_empty()
 
 
 ## Whether a tile lies on the island of a roundabout.
@@ -50,13 +52,13 @@ func drop_broken_roundabouts() -> void:
 
 ## Everything this keeps about one tile, so undo can put it back exactly.
 func tile_state(t: Vector2i) -> Array:
-	return [one_way.get(t), levels.get(t), roundabout.get(t), junction.get(t), span.get(t), no_trucks.get(t)]
+	return [one_way.get(t), levels.get(t), roundabout.get(t), junction.get(t), span.get(t), no_trucks.get(t), bus_lane.get(t)]
 
 
 ## Adds every tile where this and an older copy differ to `into`. Maps that are the same cost almost nothing.
 func add_changes(old: RoadExtras, into: Dictionary) -> void:
-	var now: Array[Dictionary] = [one_way, levels, roundabout, junction, span, no_trucks]
-	var before: Array[Dictionary] = [old.one_way, old.levels, old.roundabout, old.junction, old.span, old.no_trucks]
+	var now: Array[Dictionary] = [one_way, levels, roundabout, junction, span, no_trucks, bus_lane]
+	var before: Array[Dictionary] = [old.one_way, old.levels, old.roundabout, old.junction, old.span, old.no_trucks, old.bus_lane]
 	for i: int in range(now.size()):
 		if now[i] == before[i]:
 			continue
@@ -69,7 +71,7 @@ func add_changes(old: RoadExtras, into: Dictionary) -> void:
 
 
 func set_tile_state(t: Vector2i, state: Array) -> void:
-	var maps: Array[Dictionary] = [one_way, levels, roundabout, junction, span, no_trucks]
+	var maps: Array[Dictionary] = [one_way, levels, roundabout, junction, span, no_trucks, bus_lane]
 	for i: int in range(maps.size()):
 		if state[i] == null:
 			maps[i].erase(t)
@@ -85,5 +87,6 @@ func copy() -> RoadExtras:
 	out.junction = junction.duplicate()
 	out.span = span.duplicate()
 	out.no_trucks = no_trucks.duplicate()
+	out.bus_lane = bus_lane.duplicate()
 	out.centers = centers.duplicate(true)
 	return out

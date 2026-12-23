@@ -12,7 +12,7 @@ func break_road(world: SimWorld, tile: Vector2i, days: int) -> bool:
 	if not rg.has_road(tile) or tile.x <= 0 or tile.y <= 0 or tile.x >= world.width - 1 or tile.y >= world.height - 1:
 		return false
 	var ex: RoadExtras = rg.extras
-	if rg.get_level(tile) != RoadGraph.LEVEL_GROUND or ex.one_way.has(tile) or ex.roundabout.has(tile) or ex.span.has(tile) or ex.junction.has(tile) or ex.no_trucks.has(tile):
+	if rg.get_level(tile) != RoadGraph.LEVEL_GROUND or ex.one_way.has(tile) or ex.roundabout.has(tile) or ex.span.has(tile) or ex.junction.has(tile) or ex.no_trucks.has(tile) or ex.bus_lane.has(tile):
 		return false
 	if not world.transit.stop_at(tile).is_empty():
 		return false

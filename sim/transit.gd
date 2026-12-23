@@ -204,6 +204,14 @@ func on_roads_changed(world: SimWorld) -> void:
 		_changed(world)
 
 
+func on_bus_lanes_changed(world: SimWorld) -> void:
+	for line_v: Variant in lines.values():
+		var line: Dictionary = line_v as Dictionary
+		if str(line["mode"]) == "bus" and not bool(line.get("broken", false)):
+			_retime_bus(world, line)
+	_changed(world)
+
+
 func _changed(world: SimWorld) -> void:
 	_access_cache.clear()
 	_revision += 1
@@ -518,13 +526,10 @@ func step_month(world: SimWorld) -> int:
 
 
 func _retime_bus(world: SimWorld, line: Dictionary) -> void:
-	var stops: Array = line["stops"] as Array
+	var at: Array = line["stop_idx"] as Array
 	var legs: Array = []
 	var factor: float = float(get_def("bus").get("road_factor", 1.15))
-	for i: int in range(stops.size() - 1):
-		var res: Dictionary = world.road_graph.find_shortest_path(stops[i] as Vector2i, stops[i + 1] as Vector2i, world.traffic.edge_volumes)
-		if not bool(res["reachable"]):
-			return
-		legs.append(maxf(0.2, float(res["minutes"]) * factor))
+	for i: int in range(at.size() - 1):
+		legs.append(maxf(0.2, world.road_graph.bus_minutes(line["path"] as Array, int(at[i]), int(at[i + 1]), world.traffic.edge_volumes) * factor))
 	line["legs"] = legs
 	_refresh_line(world, line)

@@ -31,10 +31,10 @@ const ITEMS: Dictionary = {
 		{"label": "Trumpet", "tool": "trumpet", "unlock": "ramp", "price": "from $7,200", "text": "A highway ending at another highway. Click a road end. R turns it."},
 		{"label": "Cloverleaf", "tool": "cloverleaf", "unlock": "ramp", "price": "from $7,200", "text": "Four loops and four ramps over a road. Needs 6 straight tiles each side. R turns it."},
 		{"label": "Diamond", "tool": "interchange", "unlock": "ramp", "price": "from $4,000", "text": "A highway over a road with slip roads on and off. Click a road; press R to turn it."},
+		{"label": "Bus lane", "tool": "bus_lane", "text": "Buses pass the queue, cars lose a lane. Click or drag along a wide or one-way road. Free."},
 		{"label": "Truck ban", "tool": "trucks", "text": "Keeps trucks off a road. Click it again to let them back. Free."},
-		{"label": "Stop signs", "tool": "junction_stop", "price": "$100", "text": "Cheap control for quiet junctions. Click a junction."},
-		{"label": "Traffic lights", "tool": "junction_lights", "price": "$800", "text": "Passes far more cars than stop signs. Click a junction."},
-		{"label": "Auto junction", "tool": "junction_auto", "text": "Gives a junction back to automatic control. Click a junction."},
+		{"label": "Stop signs", "tool": "junction_stop", "price": "$100", "text": "Cheap control for quiet junctions. Click a junction; click again for automatic."},
+		{"label": "Traffic lights", "tool": "junction_lights", "price": "$800", "text": "Passes far more cars than stop signs. Click a junction; click again for automatic."},
 		{"label": "Turn one-way", "tool": "flip", "price": "$50", "text": "Turns a one-way street around. Click it."},
 		{"label": "Worst junctions", "panel": "jams", "text": "The ten slowest junctions. Click one to go there."},
 	],
@@ -446,6 +446,8 @@ func _select_card(btn: Button) -> void:
 		var tool_id: String = str(item["tool"])
 		if tool_id == "roundabout":
 			_set_mode(ToolState.Mode.ROUNDABOUT)
+		elif tool_id == "bus_lane":
+			_set_mode(ToolState.Mode.BUS_LANE)
 		elif tool_id == "trucks":
 			_set_mode(ToolState.Mode.TRUCKS)
 		elif tool_id == "interchange" or tool_id == "cloverleaf" or tool_id == "trumpet":

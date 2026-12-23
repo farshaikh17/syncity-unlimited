@@ -15,6 +15,7 @@
     "upkeep": 2,
     "speed_kph": 50.0,
     "capacity": 1200,
+    "bus_lane_keeps": 0.55,
     "width_ratio": 0.72
   },
   "avenue": {
@@ -24,6 +25,7 @@
     "upkeep": 4,
     "speed_kph": 70.0,
     "capacity": 2400,
+    "bus_lane_keeps": 0.55,
     "width_ratio": 0.9
   },
   "highway": {
@@ -33,6 +35,7 @@
     "upkeep": 8,
     "speed_kph": 100.0,
     "capacity": 5400,
+    "bus_lane_keeps": 0.7,
     "width_ratio": 1.0
   }
 }

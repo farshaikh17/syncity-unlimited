@@ -231,7 +231,25 @@ func ground_act(tiles: Array[Vector2i], i: int, road_type: String, in_line: Dict
 		for d: Vector2i in DIRS:
 			if road_tiles.has(t + d) and not in_line.has(t + d) and connects(t, t + d):
 				return Act.JOIN
+	elif not ring and tiles.size() > 1 and _crosses_bigger(tiles, i, road_type):
+		return Act.KEEP
 	return Act.BUILD
+
+
+## Whether the line only crosses or meets a bigger road here. That road keeps its width; it used to shrink to a street at every crossing.
+func _crosses_bigger(tiles: Array[Vector2i], i: int, road_type: String) -> bool:
+	var t: Vector2i = tiles[i]
+	var here: String = str(road_tiles[t])
+	if int(get_road_def(here).get("id", 0)) <= int(get_road_def(road_type).get("id", 0)):
+		return false
+	var passes: bool = false
+	for d: Vector2i in DIRS:
+		var nb: Vector2i = t + d
+		if str(road_tiles.get(nb, "")) == here and connects(t, nb):
+			if (i > 0 and tiles[i - 1] == nb) or (i < tiles.size() - 1 and tiles[i + 1] == nb):
+				return false # the line runs along it, so it is being changed on purpose
+			passes = true
+	return passes
 
 
 ## Whether the road already on tile i continues both ways along the line (at an end: the one way there is).
@@ -699,7 +717,7 @@ func _junction_numbers(node: Vector2i) -> Vector2:
 		return Vector2.ZERO
 	var biggest: float = 0.0
 	for eid_v: Variant in adj:
-		biggest = maxf(biggest, float(edges[int(eid_v)]["capacity"]))
+		biggest = maxf(biggest, float(get_road_def(str(edges[int(eid_v)]["road_type"])).get("capacity", 400.0)))
 	var ctrl: Dictionary = CONTROLS[junction_control(node)] as Dictionary
 	return Vector2(float(ctrl["base"]), biggest * float(ctrl["cap"]))
 
@@ -899,7 +917,7 @@ func _canonical_order(first_new: int) -> void:
 			var def: Dictionary = get_road_def(r_type)
 			e["road_type"] = r_type
 			e["speed_kph"] = minf(float(def.get("speed_kph", 30.0)), ROUNDABOUT_KPH) if is_roundabout(tiles[1]) else float(def.get("speed_kph", 30.0))
-			e["capacity"] = float(def.get("capacity", 400.0))
+			_set_room(e)
 			e["level"] = get_level(tiles[1]) if tiles.size() > 2 else get_level(tiles[0])
 			e["roundabout"] = is_roundabout(tiles[1])
 	var keys: PackedInt64Array = PackedInt64Array()
@@ -1024,17 +1042,55 @@ func _trace_edge(start_node: Vector2i, first_step: Vector2i, visited_half: Dicti
 		"road_type": r_type,
 		"length_m": float(maxi(1, _path_steps(path))) * tile_size,
 		"speed_kph": minf(float(def.get("speed_kph", 30.0)), ROUNDABOUT_KPH) if is_roundabout(first_step) else float(def.get("speed_kph", 30.0)),
-		"capacity": float(def.get("capacity", 400.0)),
 		"flow": _edge_flow(path),
 		"level": get_level(first_step) if path.size() > 2 else get_level(start_node),
 		"roundabout": is_roundabout(first_step),
 	}
+	_set_room(edge)
 	edges.append(edge)
 	(adjacency[start_node] as Array).append(edge_id)
 	if curr != start_node:
 		(adjacency[curr] as Array).append(edge_id)
 	for i: int in range(1, path.size() - 1):
 		_tile_to_edge[path[i]] = edge_id
+
+
+## Whether this stretch has a lane to spare for buses.
+func can_have_bus_lane(eid: int) -> bool:
+	var edge: Dictionary = edges[eid]
+	var r_type: String = str(edge["road_type"])
+	if (edge["tiles"] as Array).size() < 3 or bool(edge["roundabout"]) or not get_road_def(r_type).has("bus_lane_keeps"):
+		return false
+	return r_type != "road" or int(edge["flow"]) != 0
+
+
+func has_bus_lane(tile: Vector2i) -> bool:
+	return extras.bus_lane.has(tile) and _tile_to_edge.has(tile) and bool(edges[int(_tile_to_edge[tile])]["bus_lane"])
+
+
+## Gives a stretch a bus lane or takes it away. Returns the tiles it changed; the junctions at its ends stay as they are.
+func set_bus_lane(eid: int, on: bool) -> Array[Vector2i]:
+	var tiles: Array[Vector2i] = edges[eid]["tiles"] as Array[Vector2i]
+	var inner: Array[Vector2i] = tiles.slice(1, tiles.size() - 1)
+	for t: Vector2i in inner:
+		if on:
+			extras.bus_lane[t] = true
+		else:
+			extras.bus_lane.erase(t)
+	_set_room(edges[eid])
+	return inner
+
+
+## How many cars a day the stretch has room for, and whether it has a bus lane: at least half of its tiles must be marked.
+func _set_room(edge: Dictionary) -> void:
+	var def: Dictionary = get_road_def(str(edge["road_type"]))
+	var tiles: Array[Vector2i] = edge["tiles"] as Array[Vector2i]
+	var marked: int = 0
+	if not extras.bus_lane.is_empty() and def.has("bus_lane_keeps") and (str(edge["road_type"]) != "road" or int(edge["flow"]) != 0):
+		for i: int in range(1, tiles.size() - 1):
+			marked += int(extras.bus_lane.has(tiles[i]))
+	edge["bus_lane"] = marked > 0 and marked * 2 >= tiles.size() - 2
+	edge["capacity"] = float(def.get("capacity", 400.0)) * (float(def["bus_lane_keeps"]) if bool(edge["bus_lane"]) else 1.0)
 
 
 ## Number of tile steps along a path (a deck over a road counts for two).
@@ -1222,6 +1278,30 @@ func _edge_minutes(edge: Dictionary, volume: float) -> float:
 		var r_b: float = minf(float(node_volumes.get(edge["to"], 0.0)) / (cap_b * capacity_mult), 2.0)
 		drive += 0.5 * (float(edge["jt_base"]) + JUNCTION_QUEUE_MIN * r_b * r_b)
 	return drive
+
+
+## Minutes for a bus along part of a route, tile by tile. In a bus lane it passes the queue, also the one at the junction.
+func bus_minutes(path: Array, from: int, to: int, volumes: Dictionary) -> float:
+	var total: float = 0.0
+	for i: int in range(from, to):
+		var a: Vector2i = path[i] as Vector2i
+		var b: Vector2i = path[i + 1] as Vector2i
+		var eid: int = int(_tile_to_edge.get(a, _tile_to_edge.get(b, -1)))
+		if eid < 0:
+			for eid_v: Variant in adjacency.get(a, []) as Array:
+				var ends: Dictionary = edges[int(eid_v)]
+				if (ends["tiles"] as Array).size() == 2 and ((ends["from"] as Vector2i) == b or (ends["to"] as Vector2i) == b):
+					eid = int(eid_v)
+		if eid < 0:
+			continue
+		var edge: Dictionary = edges[eid]
+		var minutes: float = 0.0
+		if bool(edge["bus_lane"]):
+			minutes = float(edge["length_m"]) * 0.06 / maxf(5.0, float(edge["speed_kph"])) + 0.5 * (float(edge.get("jf_base", 0.0)) + float(edge.get("jt_base", 0.0)))
+		else:
+			minutes = _edge_minutes(edge, float(volumes.get(eid, 0.0)))
+		total += minutes / float((edge["tiles"] as Array).size() - 1)
+	return total
 
 
 func _slice_edge_tiles(path_tiles: Array[Vector2i], idx_a: int, idx_b: int) -> Array[Vector2i]:
