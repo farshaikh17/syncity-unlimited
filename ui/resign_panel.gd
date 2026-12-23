@@ -63,7 +63,7 @@ func _build_ui() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(center)
 	var panel: PanelContainer = PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UiTheme.box(Color(UiTheme.PANEL, 0.98), 10, 28))
+	panel.add_theme_stylebox_override("panel", UiTheme.window_box(28))
 	center.add_child(panel)
 	var col: VBoxContainer = VBoxContainer.new()
 	col.add_theme_constant_override("separation", 16)
