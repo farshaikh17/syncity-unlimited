@@ -15,10 +15,13 @@ signal traffic_updated()
 signal goal_reached(title: String, prize: int)
 ## A mission was finished (with its prize) or ran out of time (prize 0).
 signal mission_news(title: String, prize: int)
+signal event_news(title: String, text: String)
 signal rules_changed()
 signal action_failed(reason: String)
 
 const DAY_PARTS: int = 4
+## A pass over fewer tiles than this is not worth handing to other cores.
+const SHARE_TILES: int = 24000
 
 var width: int
 var height: int
@@ -51,13 +54,17 @@ var neighbours: NeighbourSystem
 var civics: CivicsSystem
 var housing: HousingSystem
 var slums: SlumSystem
+var goods: Goods = Goods.new()
+var parking: Parking = Parking.new()
 var lending: Lending = Lending.new()
 var goals: CityGoals = CityGoals.new()
 var missions: CityMissions = CityMissions.new()
+var events: CityEvents = CityEvents.new()
 var specialisations: Specialisations = Specialisations.new()
 var cheats: Cheats = Cheats.new()
 var options: CityOptions = CityOptions.new()
 var undo_history: UndoHistory
+var road_wear: RoadWear = RoadWear.new()
 var fires: FireSystem
 var wide: WideWorld
 ## Natural resources in the ground (coal, oil, ore, farmland): the same object as wide.resources.
@@ -90,6 +97,8 @@ var _grow_lots: Array[int] = []
 var _grew: bool = false
 var _lv_coarse: GridLayer
 var last_action_error: String = ""
+## The old heights of the corners the last road shaped, so that undo can put the land back.
+var last_land_change: Dictionary = {}
 
 
 func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path: String = Tuning.DEFAULT_PATH) -> void:
@@ -124,6 +133,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	road_graph.renumbered.connect(func() -> void: traffic.follow_roads(road_graph))
 	transit = TransitSystem.new()
 	road_tiles_changed.connect(func(_tiles: Array[Vector2i]) -> void: transit.on_roads_changed(self))
+	services_changed.connect(func() -> void: transit.mark_stops(self)) # a footpath may have come or gone beside a stop
 	tile_to_building.resize(width * height)
 	tile_to_building.fill(-1)
 	demand_model = DemandModel.new(float(econ_cfg.get("default_tax_rate", 9)))
@@ -176,6 +186,9 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.TAKE_LOAN, _handle_take_loan)
 	command_bus.register_handler(CommandBus.CommandType.SET_DEAL, _handle_set_deal)
 	command_bus.register_handler(CommandBus.CommandType.PLACE_ROUNDABOUT, _handle_place_roundabout)
+	command_bus.register_handler(CommandBus.CommandType.EVENT, func(payload: Dictionary) -> bool:
+		var why: String = events.hold(self, str(payload.get("id", "")))
+		return _fail_action(why) if not why.is_empty() else true)
 	command_bus.register_handler(CommandBus.CommandType.MISSION, func(payload: Dictionary) -> bool:
 		var why: String = missions.take(self, str(payload["id"])) if str(payload.get("id", "")) != "" else missions.drop()
 		return _fail_action(why) if not why.is_empty() else true)
@@ -201,13 +214,18 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 		return true
 	)
 	command_bus.register_handler(CommandBus.CommandType.PLACE_RAMP, _handle_place_ramp)
+	command_bus.register_handler(CommandBus.CommandType.FOOTBRIDGE, func(payload: Dictionary) -> bool: return Footbridges.apply(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.SET_JUNCTION, func(payload: Dictionary) -> bool: return RoadBuilder.set_junction(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.TRUCK_BAN, func(payload: Dictionary) -> bool: return RoadBuilder.toggle_truck_ban(self, payload))
+	command_bus.register_handler(CommandBus.CommandType.FLYOVER, func(payload: Dictionary) -> bool: return Flyovers.apply(self, payload))
+	command_bus.register_handler(CommandBus.CommandType.PATH, func(payload: Dictionary) -> bool: return WalkPaths.apply(self, payload))
+	command_bus.register_handler(CommandBus.CommandType.RESHAPE, func(payload: Dictionary) -> bool: return RoadReshape.apply(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.BUS_LANE, func(payload: Dictionary) -> bool: return BusLanes.apply(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.SET_LANES, func(payload: Dictionary) -> bool: return LaneControl.apply(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.WIDEN_ROADS, func(payload: Dictionary) -> bool: return RoadWidening.apply(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.PLACE_INTERCHANGE, func(payload: Dictionary) -> bool: return RoadBuilder.place_interchange(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.FLIP_ONE_WAY, func(payload: Dictionary) -> bool: return RoadBuilder.flip_one_way(self, payload))
+	command_bus.register_handler(CommandBus.CommandType.TOLL, func(payload: Dictionary) -> bool: return Tolls.handle(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.TRANSIT, func(payload: Dictionary) -> bool: return transit.handle(self, payload))
 	wide.setup(self)
 
@@ -218,6 +236,7 @@ func begin_in_spring() -> void:
 		return
 	start_tick = 3 * ticks_per_month
 	tick_count = start_tick
+	month_count = 3 # the date on screen is read from this, so it must say April too
 	wide.weather.season = WeatherSystem.Season.SPRING
 
 
@@ -253,6 +272,7 @@ func advance_part() -> bool:
 		_day_part = 0
 	else:
 		if tick_count % ticks_per_week == 0:
+			_apply_tolls()
 			if traffic.step_if_dirty(self):
 				traffic_updated.emit()
 		if tick_count % ticks_per_month == 0:
@@ -261,6 +281,7 @@ func advance_part() -> bool:
 			month_passed.emit(month_count, tick_count)
 	LaneControl.step_day(self)
 	fires.step_day(self)
+	road_wear.step_day(self)
 	wide.step_day(self)
 	cheats.apply(self)
 	tick_passed.emit(tick_count)
@@ -373,21 +394,21 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 		15:
 			if _poll_coarse != null and part == 0:
 				PollutionSystem.diffuse_and_parks(self, _poll_coarse)
-			_run_part(0, h2, part, _spread_pollution)
+			_run_shared(0, h2, part, _spread_pollution)
 			return true
 		14:
-			_run_part(h2, h, part, _spread_pollution)
+			_run_shared(h2, h, part, _spread_pollution)
 			if part == DAY_PARTS - 1:
 				_poll_coarse = null
 			return true
 		13:
-			_run_part(0, h3_1, part, _land_value_rows)
+			_run_shared(0, h3_1, part, _land_value_rows)
 			return true
 		12:
-			_run_part(h3_1, h3_2, part, _land_value_rows)
+			_run_shared(h3_1, h3_2, part, _land_value_rows)
 			return true
 		11:
-			_run_part(h3_2, h, part, _land_value_rows)
+			_run_shared(h3_2, h, part, _land_value_rows)
 			return true
 		10:
 			if part == 0:
@@ -398,24 +419,27 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 				LandValueSystem.diffuse(_lv_coarse)
 			return true
 		9:
-			_run_part(0, h2, part, _spread_land_value)
+			_run_shared(0, h2, part, _spread_land_value)
 			return true
 		8:
-			_run_part(h2, h, part, _spread_land_value)
+			_run_shared(h2, h, part, _spread_land_value)
 			if part == DAY_PARTS - 1:
 				_lv_coarse = null
 			return true
 		7:
-			_run_part(0, h2, part, _crime_rows)
+			_run_shared(0, h2, part, _crime_rows)
 			return true
 		6:
-			_run_part(h2, h, part, _crime_rows)
+			goods.step_part(self, part, DAY_PARTS)
+			_run_shared(h2, h, part, _crime_rows)
 			return true
 		5:
-			_run_part(0, h2, part, _desirability_rows)
+			if part == 0:
+				parking.step(self)
+			_run_shared(0, h2, part, _desirability_rows)
 			return true
 		4:
-			_run_part(h2, h, part, _desirability_rows)
+			_run_shared(h2, h, part, _desirability_rows)
 			return true
 		3:
 			_evaluate_part(0, buildings.size() / 2, part, false)
@@ -477,6 +501,8 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 				services.step_recompute(self, DAY_PARTS)
 				return true
 			# In a growing city both nearly always have something to do, so they take turns.
+			if traffic.dirty:
+				_apply_tolls()
 			if (traffic.is_next or not services.dirty or day_in_month == 1 or tick_count % ticks_per_week == 0) and traffic.begin_step_if_dirty(self):
 				return true
 			traffic.is_next = traffic.dirty
@@ -492,12 +518,33 @@ func _evaluate_part(first: int, last: int, part: int, with_demand: bool) -> void
 
 ## A third of the rows of a map made four times coarser; the last part of the day is for what comes after.
 func _coarse_part(fine: GridLayer, coarse: GridLayer, part: int) -> void:
-	fine.downsample_rows(coarse, 4, coarse.height * part / 3, coarse.height * (part + 1) / 3)
+	var first: int = coarse.height * part / 3
+	var count: int = coarse.height * (part + 1) / 3 - first
+	_share_out(first, count, count * 4 * width, func(a: int, b: int) -> void: fine.downsample_rows(coarse, 4, a, b))
 
 
 func _run_part(y_start: int, y_end: int, part: int, rows: Callable) -> void:
 	var span: int = y_end - y_start
 	rows.call(y_start + span * part / DAY_PARTS, y_start + span * (part + 1) / DAY_PARTS)
+
+
+## As _run_part, for passes where every tile is worked out on its own: on a big map the rows are shared between the processor's
+## cores. The result is the same whichever core does a row.
+func _run_shared(y_start: int, y_end: int, part: int, rows: Callable) -> void:
+	var span: int = y_end - y_start
+	var first: int = y_start + span * part / DAY_PARTS
+	var count: int = y_start + span * (part + 1) / DAY_PARTS - first
+	_share_out(first, count, count * width, rows)
+
+
+func _share_out(first: int, count: int, tiles: int, rows: Callable) -> void:
+	if tiles < SHARE_TILES:
+		rows.call(first, first + count)
+		return
+	var shares: int = 4
+	var share: Callable = func(i: int) -> void:
+		rows.call(first + count * i / shares, first + count * (i + 1) / shares)
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(share, shares, -1, true))
 
 
 func _add_traffic_pollution(y_start: int, y_end: int) -> void:
@@ -527,7 +574,15 @@ func _desirability_rows(y_start: int, y_end: int) -> void:
 	DesirabilitySystem.step_rows(self, y_start, y_end)
 
 
+func _apply_tolls() -> void:
+	if not road_graph.extras.toll.is_empty():
+		Tolls.apply(road_graph)
+	if not road_wear.worn.is_empty() or not road_wear.accidents.is_empty():
+		road_wear.apply(road_graph)
+
+
 func _step_monthly() -> void:
+	_apply_tolls()
 	traffic.step_if_dirty(self)
 	traffic_updated.emit()
 	services.recompute_if_dirty(self)
@@ -537,6 +592,8 @@ func _step_monthly() -> void:
 	DesirabilitySystem.step_month(self)
 	civics.step_month(self)
 	_update_demand_mods()
+	goods.step(self)
+	parking.step(self)
 	GrowthSystem.step_month(self)
 	_close_month()
 
@@ -560,6 +617,9 @@ func shoppers_next_door() -> float:
 
 
 func _step_mission() -> void:
+	events.step_month(self)
+	if events.news:
+		event_news.emit(events.last_title, events.last_text)
 	missions.step_month(self)
 	if missions.last_title != "":
 		mission_news.emit(missions.last_title, missions.last_prize)
@@ -595,6 +655,7 @@ func _handle_set_policy(payload: Dictionary) -> bool:
 		return _fail_action("%s opens at %d people" % [str(def.get("name", "")), int(def["population"])])
 	if not policies.set_active(id, on):
 		return false
+	road_graph.set_lights_mult(policies.factor("junction_capacity"))
 	utilities.dirty = true
 	_update_demand_mods()
 	demand_model.recompute(buildings, tuning)
@@ -815,6 +876,8 @@ func get_placement_problem(def_id: String, tile: Vector2i) -> String:
 			var idx: int = y * width + x
 			if terrain.is_water_tile(x, y):
 				return "Can't build the %s on water" % def_name
+			if terrain.is_too_steep(x, y):
+				return "The land is too steep for the %s. Level it first" % def_name
 			if road_graph.has_road(Vector2i(x, y)):
 				return "A road is in the way"
 			if tile_to_building[idx] >= 0 or utilities.tile_to_utility[idx] >= 0 or services.tile_to_service[idx] >= 0:
@@ -825,6 +888,12 @@ func get_placement_problem(def_id: String, tile: Vector2i) -> String:
 	if bool(def.get("requires_water", false)) and not near_water:
 		return "The %s must be right beside water" % def_name
 	return ""
+
+
+## Land made since V3-500 has slopes too steep to build on.
+func apply_land_rules() -> void:
+	var modern: bool = not wide.land_gen.is_empty() or wide.region_land_version >= 2
+	terrain.max_build_rise = LandGen.MAX_BUILD_RISE if modern else INF
 
 
 func _handle_bulldoze(payload: Dictionary) -> bool:
@@ -996,7 +1065,7 @@ func _paint_zone_rect(rect: Rect2i, zone_type: int) -> bool:
 	for y: int in range(clipped.position.y, clipped.end.y):
 		for x: int in range(clipped.position.x, clipped.end.x):
 			if zone_type != Zones.Type.NONE:
-				if terrain.is_water_tile(x, y) or road_graph.has_road(Vector2i(x, y)):
+				if terrain.is_water_tile(x, y) or terrain.is_too_steep(x, y) or road_graph.has_road(Vector2i(x, y)):
 					continue
 				if utilities.tile_to_utility[y * width + x] >= 0 or services.tile_to_service[y * width + x] >= 0:
 					continue

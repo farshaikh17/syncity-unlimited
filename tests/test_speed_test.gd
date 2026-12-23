@@ -20,7 +20,7 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(float(h["low1"]) < 10.0 and float(h["fps"]) > 50.0, "Two long frames pull the 1% low down but not the average")
 	assert_fn.call(float(SpeedTest.summarise([] as Array[float])["fps"]) == 0.0, "No frames is zero, not a crash")
 	var fast: Dictionary = {0: _rows(120.0, 90.0), 1: _rows(90.0, 70.0), 2: _rows(61.0, 45.0), 3: _rows(33.0, 26.0)}
-	assert_fn.call(SpeedTest.choose(fast) == 3, "A fast computer gets Ultra")
+	assert_fn.call(SpeedTest.choose(fast) == 3, "A fast computer gets Very high")
 	var mid: Dictionary = {0: _rows(70.0, 50.0), 1: _rows(44.0, 31.0), 2: _rows(18.0, 12.0), 3: _rows(8.0, 5.0)}
 	assert_fn.call(SpeedTest.choose(mid) == 1, "A middling computer gets the highest quality that stays at 30 fps")
 	var weak: Dictionary = {0: _rows(24.0, 15.0), 1: _rows(15.0, 9.0), 2: _rows(8.0, 4.0), 3: _rows(4.0, 2.0)}

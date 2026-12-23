@@ -35,6 +35,8 @@ var slum_view: SlumView
 @onready var main_menu: MainMenu = $MainMenu
 
 var pedestrian_view: PedestrianView
+var toll_view: TollView
+var wear_view: WearView
 var transit_view: TransitView
 var transit_panel: TransitPanel
 var traffic_panel: TrafficPanel
@@ -43,6 +45,8 @@ var vehicle_panel: VehiclePanel
 var person_panel: PersonPanel
 var ambient_view: AmbientView
 var fire_view: FireView
+var emergency_view: EmergencyView
+var goods_view: GoodsView
 var graphics: GraphicsApplier
 var settings: GameSettings = GameSettings.new()
 var guide: GuidePanel
@@ -234,6 +238,9 @@ func _connect_ui() -> void:
 	main_menu.city_option_changed.connect(_set_city_option)
 	main_menu.save_requested.connect(func() -> void:
 		main_menu.show_message("City saved." if save_city() else "Saving failed. Is the disk full?"))
+	main_menu.photo_requested.connect(func() -> void:
+		main_menu.close()
+		take_photo())
 	main_menu.quit_requested.connect(_quit_game)
 	main_menu.restart_requested.connect(func() -> void:
 		OS.set_restart_on_exit(true)
@@ -271,6 +278,8 @@ func _connect_ui() -> void:
 	advisor_panel.look_requested.connect(func(tile: Vector2i) -> void: camera_rig.look_at_point(sim_world.terrain.tile_to_world(tile.x, tile.y), 90.0))
 	advisor_panel.budget_requested.connect(func() -> void: budget_panel.toggle_visible())
 	building_info_panel.route_changed.connect(func(tiles: Array) -> void: route_overlay.show_route(tiles))
+	building_info_panel.tool_wanted.connect(func(label: String) -> void: toolbar.open_tool("traffic", label))
+	building_info_panel.lanes_wanted.connect(func(node: Vector2i) -> void: lane_panel.show_junction(node))
 	main_menu.resume_guide_requested.connect(guide.resume)
 	guide.hide_requested.connect(func() -> void: top_bar.show_status("Open Help and choose Resume Guide to continue"))
 
@@ -282,6 +291,33 @@ var _hidden_layers: Array[CanvasLayer] = []
 ## H hides every panel and button for a clean picture, and brings them back.
 func _toggle_ui_hidden_key() -> void:
 	set_ui_hidden(not _ui_hidden)
+
+
+var _taking_photo: bool = false
+
+
+## Saves what the camera sees, without any panel or button, to the computer's picture folder.
+func take_photo() -> void:
+	if _taking_photo or _showcase:
+		return
+	_taking_photo = true
+	var was_hidden: bool = _ui_hidden
+	set_ui_hidden(true)
+	# Warning badges over buildings are part of the interface too.
+	var badges_shown: bool = problem_icons.visible
+	problem_icons.visible = false
+	# The frame after next is the first one certain to be drawn without the panels.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var path: String = Photo.save(get_viewport().get_texture().get_image(), sim_world.city_name)
+	set_ui_hidden(was_hidden)
+	problem_icons.visible = badges_shown
+	_taking_photo = false
+	if path.is_empty():
+		notices.show_notice("The photo was not saved", "Is the disk full?", UiTheme.BAD)
+	else:
+		notices.show_notice("Photo saved", path)
 
 
 func is_ui_hidden() -> bool:
@@ -345,6 +381,7 @@ static func load_showcase() -> SimWorld:
 		world.wide.weather.wetness = 0.0
 		var ticks_per_year: int = world.ticks_per_month * 12
 		world.tick_count += 4 * world.ticks_per_month - world.tick_count % ticks_per_year
+		world.month_count = world.tick_count / world.ticks_per_month
 	return world
 
 
@@ -366,8 +403,15 @@ func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
 		world = world_host.new_world_on_plot(MainMenu.new_city_plot, city_name)
 	var on_plot: bool = world != null
 	if world == null:
-		world = SimWorld.new(seed_val, map_size, map_size)
+		var real: bool = MainMenu.new_city_land == "mumbai" and not MainMenu.new_city_own_land
+		var dims: Vector2i = MumbaiLand.shared().size if real else Vector2i(map_size, map_size)
+		world = SimWorld.new(seed_val, dims.x, dims.y)
 		world.city_name = SaveFiles.unique_name(city_name)
+		if not MainMenu.new_city_own_land:
+			LandGen.apply(world, MainMenu.new_city_land)
+	var own_land: bool = MainMenu.new_city_own_land and not on_plot
+	if own_land:
+		TerrainTools.flatten(world)
 	if MainMenu.new_city_theme != CityThemes.CLASSIC:
 		world.wide.set_city_theme(world, MainMenu.new_city_theme)
 	CityOptions.apply(world, MainMenu.new_city_options)
@@ -378,6 +422,10 @@ func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
 	save_city()
 	if on_plot:
 		world_host.record_now()
+	if own_land:
+		# Paused, so the land stays free to shape until the player starts building.
+		top_bar.select_speed(0)
+		world_host.panel.show_page("Land")
 
 
 func _set_city_option(key: String, value: Variant) -> void:
@@ -567,6 +615,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if key.keycode == KEY_F5:
 		top_bar.show_status("City saved" if save_city() else "Saving failed. Is the disk full?")
+	elif key.keycode == KEY_F12:
+		take_photo()
+		get_viewport().set_input_as_handled()
 	elif key.keycode == KEY_H and not (key.ctrl_pressed or key.alt_pressed or key.meta_pressed):
 		_toggle_ui_hidden_key()
 		get_viewport().set_input_as_handled()
@@ -590,6 +641,9 @@ func bind_world(p_world: SimWorld) -> void:
 	sim_world.milestones.milestone_unlocked.connect(func(_id: String, _name: String) -> void: sfx.play("goal"))
 	sim_world.goal_reached.connect(func(_title: String, _prize: int) -> void: sfx.play("goal"))
 	map_view.build(sim_world.terrain)
+	var spec: Dictionary = sim_world.wide.land_gen
+	if not spec.is_empty():
+		map_view.set_region_land(LandGen.source(spec), spec["origin"] as Vector2i)
 	if nature_view != null:
 		nature_view.setup(sim_world)
 	road_mesh_builder.setup(sim_world)
@@ -621,6 +675,16 @@ func bind_world(p_world: SimWorld) -> void:
 		pedestrian_view.name = "PedestrianView"
 		add_child(pedestrian_view)
 	pedestrian_view.setup(sim_world)
+	if toll_view == null:
+		toll_view = TollView.new()
+		toll_view.name = "TollView"
+		add_child(toll_view)
+	toll_view.setup(sim_world)
+	if wear_view == null:
+		wear_view = WearView.new()
+		wear_view.name = "WearView"
+		add_child(wear_view)
+	wear_view.setup(sim_world)
 	if transit_view == null:
 		transit_view = TransitView.new()
 		transit_view.name = "TransitView"
@@ -637,6 +701,16 @@ func bind_world(p_world: SimWorld) -> void:
 		fire_view.name = "FireView"
 		add_child(fire_view)
 	fire_view.setup(sim_world)
+	if emergency_view == null:
+		emergency_view = EmergencyView.new()
+		emergency_view.name = "EmergencyView"
+		add_child(emergency_view)
+	emergency_view.setup(sim_world)
+	if goods_view == null:
+		goods_view = GoodsView.new()
+		goods_view.name = "GoodsView"
+		add_child(goods_view)
+	goods_view.setup(sim_world, transit_view)
 	info_view_overlay.setup(sim_world)
 	if ambience != null:
 		ambience.set_world(sim_world)
@@ -776,7 +850,7 @@ func _process(delta: float) -> void:
 	if vehicle_panel != null:
 		vehicle_panel.update_follow()
 	if person_panel != null:
-		person_panel.update_follow()
+		person_panel.update_follow(delta)
 	if _is_players_city and not main_menu.is_open():
 		_unsaved_seconds += delta
 		if _unsaved_seconds >= AUTOSAVE_SECONDS:

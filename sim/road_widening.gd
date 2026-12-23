@@ -1,10 +1,10 @@
 class_name RoadWidening
 extends RefCounted
-## Widens the fullest roads of the whole city in one go: streets become roads or avenues, roads become avenues. Nothing is knocked down,
+## Widens the fullest roads of the whole city in one go: streets become roads or avenues, and avenues grow to six and eight lanes. Nothing is knocked down,
 ## because every road is one tile wide. Highways are left to the player, since nothing can stand beside them.
 
 const FULL: float = 0.9 # widen a little before a road is really full
-const STEPS: Array[String] = ["street", "road", "avenue"]
+const STEPS: Array[String] = ["street", "road", "avenue", "boulevard", "grand_boulevard"]
 
 
 ## What would be widened, fullest first, for at most `budget`:
@@ -12,16 +12,16 @@ const STEPS: Array[String] = ["street", "road", "avenue"]
 static func plan(world: SimWorld, budget: int) -> Dictionary:
 	var rg: RoadGraph = world.road_graph
 	var wanted: Array[Dictionary] = []
+	var widest: int = _widest(world)
 	for e: Dictionary in rg.edges:
 		var volume: float = _volume(world, e)
 		var now: int = STEPS.find(str(e["road_type"]))
-		if now < 0 or volume <= FULL * _capacity(rg, e) or now == STEPS.size() - 1:
+		if now < 0 or volume <= FULL * _capacity(rg, e) or now >= widest:
 			continue
 		var to: int = now + 1
-		while to < STEPS.size() - 1 and volume > FULL * float(rg.get_road_def(STEPS[to]).get("capacity", 0.0)) * rg.capacity_mult:
+		while to < widest and volume > FULL * float(rg.get_road_def(STEPS[to]).get("capacity", 0.0)) * rg.capacity_mult:
 			to += 1
-		if world.milestones.is_unlocked(STEPS[to]):
-			wanted.append({"edge": e, "to": to, "ratio": volume / _capacity(rg, e)})
+		wanted.append({"edge": e, "to": to, "ratio": volume / _capacity(rg, e)})
 	wanted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if float(a["ratio"]) != float(b["ratio"]):
 			return float(a["ratio"]) > float(b["ratio"])
@@ -71,6 +71,7 @@ static func state(world: SimWorld) -> Dictionary:
 	var stuck: int = 0
 	var worst: Vector2i = Vector2i(-1, -1)
 	var worst_ratio: float = 0.0
+	var top: int = _widest(world)
 	var spent: float = 0.0
 	var free: float = 0.0
 	for e: Dictionary in rg.edges:
@@ -83,12 +84,20 @@ static func state(world: SimWorld) -> Dictionary:
 		if ratio <= 1.0:
 			continue
 		full += tiles.size()
-		if STEPS.find(str(e["road_type"])) in [-1, STEPS.size() - 1]:
+		if STEPS.find(str(e["road_type"])) in [-1, top]:
 			stuck += 1
 			if ratio > worst_ratio:
 				worst_ratio = ratio
 				worst = tiles[tiles.size() / 2]
 	return {"full": float(full) / float(maxi(1, all)), "delay": spent / free if free > 0.0 else 1.0, "stuck": stuck, "worst": worst}
+
+
+## How far along the steps the city may build so far.
+static func _widest(world: SimWorld) -> int:
+	var widest: int = 0
+	while widest < STEPS.size() - 1 and world.milestones.is_unlocked(STEPS[widest + 1]):
+		widest += 1
+	return widest
 
 
 static func _volume(world: SimWorld, e: Dictionary) -> float:

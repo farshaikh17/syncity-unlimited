@@ -29,6 +29,14 @@ static func build(st: SurfaceTool, def_id: String, w: float, d: float) -> bool:
 			_statue(st, w, d)
 		"university":
 			_university(st, w, d)
+		"car_park":
+			_car_park(st, w, d, 0)
+		"parking_garage":
+			_car_park(st, w, d, 4)
+		"hotel":
+			_hotel(st, w, d, 6)
+		"grand_hotel":
+			_hotel(st, w, d, 12)
 		"theme_park":
 			_theme_park(st, w, d)
 		"visitor_centre":
@@ -195,6 +203,34 @@ static func _theme_park(st: SurfaceTool, w: float, d: float) -> void:
 	for sx: float in [-1.0, 1.0]:
 		OPS.add_box(st, Vector3(-w * 0.22 + sx * 3.6, 3.0, d * 0.46), Vector3(1.2, 6.0, 1.2), Color(0.18, 0.46, 0.74), TRIM, 1.0, 0.2)
 	OPS.add_box(st, Vector3(-w * 0.22, 6.4, d * 0.46), Vector3(8.6, 1.5, 0.8), Color(1.0, 0.78, 0.30), SIGN, 1.0, 0.2)
+
+
+## Parked cars on tarmac; a garage adds decks above them. A stand-in.
+static func _car_park(st: SurfaceTool, w: float, d: float, decks: int) -> void:
+	LB._slab(st, w, d, Color(0.22, 0.23, 0.25), STONE)
+	for i: int in range(5):
+		for row: float in [-0.25, 0.22]:
+			var car: Color = Color(0.74, 0.22, 0.16) if (i + int(row > 0.0)) % 3 == 0 else (Color(0.18, 0.40, 0.66) if i % 2 == 0 else Color(0.85, 0.85, 0.82))
+			OPS.add_box(st, Vector3(w * (-0.34 + 0.17 * float(i)), 0.8, d * row), Vector3(w * 0.09, 1.2, d * 0.22), car, TRIM, 1.0, 0.2)
+	for k: int in range(1, decks + 1):
+		OPS.add_box(st, Vector3(0.0, float(k) * 3.0, 0.0), Vector3(w * 0.92, 0.5, d * 0.92), Color(0.66, 0.66, 0.63), TRIM, 1.0, 0.2)
+	if decks > 0:
+		for sx: float in [-0.44, 0.44]:
+			for sz: float in [-0.44, 0.44]:
+				OPS.add_box(st, Vector3(w * sx, float(decks) * 1.5, d * sz), Vector3(0.9, float(decks) * 3.0, 0.9), Color(0.55, 0.55, 0.52), TRIM, 1.0, 0.2)
+
+
+## A hotel: a porch on the street, floors of rooms and a sign on the roof. A stand-in.
+static func _hotel(st: SurfaceTool, w: float, d: float, floors: int) -> void:
+	LB._slab(st, w, d, CREAM, STONE)
+	var high: float = float(floors) * 3.2
+	OPS.add_box(st, Vector3(0.0, high * 0.5, -d * 0.12), Vector3(w * 0.78, high, d * 0.56), Color(0.90, 0.84, 0.72), OPS.MAT_WALL, 0.85, 0.27, STONE)
+	OPS.add_box(st, Vector3(0.0, high + 0.3, -d * 0.12), Vector3(w * 0.84, 0.6, d * 0.62), Color(0.62, 0.44, 0.28), TRIM, 1.0, 0.2)
+	OPS.add_box(st, Vector3(0.0, high + 2.0, -d * 0.12), Vector3(w * 0.40, 2.4, 0.4), Color(0.16, 0.44, 0.60), SIGN, 1.0, 0.2)
+	OPS.add_box(st, Vector3(0.0, 3.4, d * 0.24), Vector3(w * 0.36, 0.4, d * 0.18), Color(0.74, 0.22, 0.16), TRIM, 1.0, 0.2)
+	for sx: float in [-1.0, 1.0]:
+		OPS.add_box(st, Vector3(sx * w * 0.15, 1.7, d * 0.31), Vector3(0.3, 3.4, 0.3), LB.WHITE, TRIM, 1.0, 0.2)
+		LB._tree(st, Vector3(sx * w * 0.38, 0.1, d * 0.36), 4.0)
 
 
 static func _visitor_centre(st: SurfaceTool, w: float, d: float) -> void:

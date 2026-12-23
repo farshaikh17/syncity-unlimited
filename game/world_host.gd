@@ -172,7 +172,8 @@ func _apply_region_to_world() -> void:
 	region.apply_to_world(world)
 	var mv: MapView = main.get("map_view") as MapView
 	if mv != null:
-		mv.set_region_land(RegionLand.new(world.wide.region_seed) if world.wide.land_from_region else null, region.plot_origin(world.wide.plot_id))
+		if world.wide.land_from_region:
+			mv.set_region_land(RegionLand.new(world.wide.region_seed, world.wide.region_land_version), region.plot_origin(world.wide.plot_id))
 		mv.set_neighbour_skylines(_neighbour_skyline_blocks() if world.wide.land_from_region else [])
 
 
@@ -186,7 +187,14 @@ func _neighbour_skyline_blocks() -> Array:
 		var sky: PackedFloat32Array = p.get("skyline", PackedFloat32Array()) as PackedFloat32Array
 		if int(p["pop"]) < 300 or sky.is_empty():
 			continue
-		out.append({"offset": region.plot_origin(id) - here, "size": region.plot_dims(id), "skyline": sky})
+		var ports: Array[Vector2i] = []
+		var mine: Rect2i = Rect2i(here, region.plot_dims(world.wide.plot_id))
+		for port: Vector2i in (p.get("ports", {}) as Dictionary).get("road", []):
+			for direction: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				if mine.has_point(port + direction) and world.road_graph.has_road(port + direction - here):
+					ports.append(port - here)
+					break
+		out.append({"offset": region.plot_origin(id) - here, "size": region.plot_dims(id), "skyline": sky, "road_ports": ports})
 	return out
 
 
@@ -215,7 +223,7 @@ func new_world_on_plot(plot_id: int, city_name: String) -> SimWorld:
 	var dims: Vector2i = map.plot_dims(plot_id)
 	var next: SimWorld = SimWorld.new(int(map.plots[plot_id]["seed"]), dims.x, dims.y)
 	next.city_name = SaveFiles.unique_name(city_name)
-	RegionLand.new(DEFAULT_REGION_SEED).apply(next, map.plot_origin(plot_id))
+	RegionLand.new(DEFAULT_REGION_SEED, map.land_version).apply(next, map.plot_origin(plot_id))
 	next.wide.land_from_region = true
 	next.wide.region_seed = DEFAULT_REGION_SEED
 	next.wide.plot_id = plot_id
@@ -303,7 +311,7 @@ func travel_to_plot(plot_id: int) -> void:
 		next = SimWorld.new(int(plot["seed"]), dims.x, dims.y)
 		next.city_name = SaveFiles.unique_name(str(plot["name"]))
 		# New land is cut from the one landscape of the region, so borders match the neighbours.
-		RegionLand.new(world.wide.region_seed).apply(next, region.plot_origin(plot_id))
+		RegionLand.new(world.wide.region_seed, region.land_version).apply(next, region.plot_origin(plot_id))
 		next.wide.land_from_region = true
 	next.wide.region_seed = world.wide.region_seed
 	next.wide.plot_id = plot_id

@@ -24,7 +24,7 @@ const INDIAN_MIX: Array[int] = [
 	VehicleModels.Body.SCOOTER, VehicleModels.Body.AUTO_RICKSHAW, VehicleModels.Body.HATCHBACK, VehicleModels.Body.SCOOTER, VehicleModels.Body.SEDAN,
 	VehicleModels.Body.AUTO_RICKSHAW, VehicleModels.Body.SCOOTER, VehicleModels.Body.SUV, VehicleModels.Body.BUS, VehicleModels.Body.SCOOTER,
 	VehicleModels.Body.HATCHBACK, VehicleModels.Body.AUTO_RICKSHAW, VehicleModels.Body.TRUCK, VehicleModels.Body.SCOOTER, VehicleModels.Body.SEDAN,
-	VehicleModels.Body.AUTO_RICKSHAW, VehicleModels.Body.SCOOTER, VehicleModels.Body.HATCHBACK, VehicleModels.Body.TANKER, VehicleModels.Body.SCOOTER,
+	VehicleModels.Body.AUTO_RICKSHAW, VehicleModels.Body.SCOOTER, VehicleModels.Body.HATCHBACK, VehicleModels.Body.TANKER, VehicleModels.Body.TAXI,
 ]
 const AUTO_COLOR: Color = Color(0.10, 0.34, 0.20)
 const ROAD_SURFACE_M: float = 0.22
@@ -541,12 +541,21 @@ func _tiles_to_lane_points(tiles: Array[Vector2i], key: int) -> PackedVector3Arr
 		if i == 0:
 			pts.append(_on_road(enter))
 		if din.dot(dout) > 0.5:
-			pts.append(_on_road(leave))
+			var over: Vector3 = _on_road(leave)
+			var axis: int = Flyovers.EAST_WEST if absf(dout.x) > 0.5 else Flyovers.NORTH_SOUTH
+			# Two cars in three that go straight on take the flyover where there is one.
+			if posmod(key, 3) != 0 and Flyovers.level_at(sim_world.road_graph, tiles[i], axis) > 0:
+				var rise: Vector2 = Flyovers.deck_heights(sim_world.road_graph, tiles[i], axis)
+				over.y += rise.y if dout.x + dout.y > 0.0 else rise.x
+			pts.append(over)
 			continue
 		var ctrl: Vector2 = centre + left_in * off + left_out * off
+		var up: float = 0.0 # cars on a flyover stay on it round the bend
+		if posmod(key, 3) != 0 and Flyovers.is_turn(sim_world.road_graph, tiles[i]):
+			up = Flyovers.HEIGHT_M[Flyovers.level_at(sim_world.road_graph, tiles[i], Flyovers.EAST_WEST)]
 		for s: int in range(1, CORNER_STEPS + 1):
 			var f: float = float(s) / float(CORNER_STEPS)
-			pts.append(_on_road(enter.lerp(ctrl, f).lerp(ctrl.lerp(leave, f), f)))
+			pts.append(_on_road(enter.lerp(ctrl, f).lerp(ctrl.lerp(leave, f), f)) + Vector3(0.0, up, 0.0))
 	return pts
 
 
@@ -554,7 +563,9 @@ func _lane_offset(tile: Vector2i, ts: float, outer: bool) -> float:
 	if sim_world.road_graph.has_bus_lane(tile):
 		# Cars keep out of the bus lane. On a one-way road that leaves them the other half.
 		return ts * (-0.165 if sim_world.road_graph.get_road_type(tile) == "road" else 0.145)
-	if sim_world.road_graph.has_road(tile) and sim_world.road_graph.get_road_type(tile) == "avenue":
+	if sim_world.road_graph.extras.rail.has(tile) or sim_world.road_graph.extras.middle.has(tile):
+		return ts * 0.30 # the middle is taken
+	if sim_world.road_graph.has_road(tile) and sim_world.road_graph.get_road_type(tile) in RoadGraph.AVENUE_TYPES:
 		return ts * (0.30 if outer else 0.145)
 	return ts * 0.165
 
@@ -610,7 +621,7 @@ func _make_route(points: PackedVector3Array, key: int) -> Dictionary:
 		places.resize(maxi(0, n - 1))
 		for i: int in range(n - 1):
 			var on: Vector2i = sim_world.terrain.world_to_tile((pts[i] + pts[i + 1]) * 0.5)
-			var outer: bool = posmod(key / 7, 2) == 0 and sim_world.road_graph.get_road_type(on) == "avenue" and not sim_world.road_graph.has_bus_lane(on)
+			var outer: bool = posmod(key / 7, 2) == 0 and RoadGraph.is_avenue(sim_world.road_graph.get_road_type(on)) and not sim_world.road_graph.has_bus_lane(on)
 			places[i] = LanePlaces.place(on, pts[i + 1] - pts[i], outer, sim_world.width)
 	return {"pts": pts, "dirs": dirs, "cum": cum, "speed": speed, "places": places, "key": key}
 

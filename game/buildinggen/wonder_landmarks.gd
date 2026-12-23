@@ -31,6 +31,18 @@ static func build(st: SurfaceTool, def_id: String, w: float, d: float) -> bool:
 			_iron_spire(st, w, d)
 		"marble_dome":
 			_marble_dome(st, w, d)
+		"great_arena":
+			_great_arena(st, w, d)
+		"great_lighthouse":
+			_great_lighthouse(st, w, d)
+		"hanging_gardens":
+			_hanging_gardens(st, w, d)
+		"grand_pagoda":
+			_grand_pagoda(st, w, d)
+		"column_temple":
+			_column_temple(st, w, d)
+		"victory_arch":
+			_victory_arch(st, w, d)
 		_:
 			return false
 	return true
@@ -236,3 +248,91 @@ static func _square_frustum(st: SurfaceTool, base: Vector3, half_bottom: float, 
 	var lid: Color = c.lightened(0.04)
 	OPS._quad(st, base + Vector3(-half_top, height, -half_top), base + Vector3(half_top, height, -half_top), base + Vector3(half_top, height, half_top), base + Vector3(-half_top, height, half_top),
 		Vector2(0.0, 0.0), Vector2(half_top * 2.0, 0.0), Vector2(half_top * 2.0, half_top * 2.0), Vector2(0.0, half_top * 2.0), lid, uv2, Vector3.UP)
+
+
+# ---------------------------------------------------------------- Stand-ins for the older wonders of the world
+
+static func _great_arena(st: SurfaceTool, w: float, d: float) -> void:
+	LB._slab(st, w, d, SAND.darkened(0.12), STONE)
+	var rx: float = w * 0.44
+	var rz: float = d * 0.38
+	for i: int in range(28):
+		var a: float = float(i) * TAU / 28.0
+		var at: Vector3 = Vector3(cos(a) * rx, 0.0, sin(a) * rz)
+		# Part of the outer wall has fallen, as on every old arena.
+		var high: float = 22.0 if i < 20 else 12.0
+		OPS.add_box(st, at + Vector3(0.0, high * 0.5, 0.0), Vector3(2.6, high, 2.6), LIMESTONE, STONE, 1.0, 0.2)
+		for y: float in [7.0, 14.0, 21.0]:
+			if y < high:
+				OPS.add_box(st, at + Vector3(0.0, y, 0.0), Vector3(4.6, 1.4, 4.6), LIMESTONE.lightened(0.08), TRIM, 1.0, 0.2)
+	for step: int in range(3):
+		var k: float = 0.86 - 0.16 * float(step)
+		for i: int in range(20):
+			var a2: float = float(i) * TAU / 20.0
+			OPS.add_box(st, Vector3(cos(a2) * rx * k, 6.0 - 2.0 * float(step), sin(a2) * rz * k), Vector3(5.0, 12.0 - 4.0 * float(step), 5.0), LIMESTONE.darkened(0.1 + 0.04 * float(step)), STONE, 1.0, 0.2)
+	OPS.add_box(st, Vector3(0.0, 0.4, 0.0), Vector3(w * 0.34, 0.5, d * 0.28), SAND, STONE, 1.0, 0.2)
+
+
+static func _great_lighthouse(st: SurfaceTool, w: float, d: float) -> void:
+	LB._slab(st, w, d, LIMESTONE.darkened(0.2), STONE)
+	OPS.add_box(st, Vector3(0.0, 6.0, 0.0), Vector3(w * 0.9, 12.0, d * 0.9), LIMESTONE.darkened(0.06), WALL, 0.85, 0.2, STONE)
+	OPS.add_box(st, Vector3(0.0, 40.0, 0.0), Vector3(w * 0.48, 56.0, d * 0.48), LIMESTONE, WALL, 0.85, 0.3, STONE)
+	OPS.add_box(st, Vector3(0.0, 69.0, 0.0), Vector3(w * 0.56, 2.0, d * 0.56), LIMESTONE.lightened(0.1), TRIM, 1.0, 0.2)
+	LB.add_frustum(st, Vector3(0.0, 70.0, 0.0), w * 0.19, w * 0.17, 26.0, 8, LIMESTONE, WALL, true)
+	LB.add_frustum(st, Vector3(0.0, 96.0, 0.0), w * 0.11, w * 0.11, 9.0, 12, GOLD, SIGN, false)
+	LB.add_frustum(st, Vector3(0.0, 105.0, 0.0), w * 0.15, 0.0, 7.0, 12, LIMESTONE.darkened(0.15), STONE, true)
+
+
+static func _hanging_gardens(st: SurfaceTool, w: float, d: float) -> void:
+	LB._slab(st, w, d, SAND.darkened(0.1), STONE)
+	var y: float = 0.0
+	for i: int in range(5):
+		var k: float = 0.92 - 0.15 * float(i)
+		OPS.add_box(st, Vector3(0.0, y + 3.5, 0.0), Vector3(w * k, 7.0, d * k), SAND, WALL, 0.85, 0.2, LAWN)
+		y += 7.0
+		for j: int in range(3):
+			var x: float = (float(j) / 2.0 - 0.5) * w * (k - 0.08)
+			for sz: float in [-1.0, 1.0]:
+				LB._tree(st, Vector3(x, y, sz * d * (k * 0.5 - 0.04)), 4.0)
+		OPS.add_box(st, Vector3(0.0, y - 3.5, d * k * 0.5 + 0.1), Vector3(w * 0.07, 7.0, 0.3), Color(0.45, 0.75, 0.95), GLASS, 1.0, 0.2)
+	LB._tree(st, Vector3(0.0, y, 0.0), 8.0)
+
+
+static func _grand_pagoda(st: SurfaceTool, w: float, d: float) -> void:
+	LB._slab(st, w, d, Color(0.66, 0.64, 0.58), STONE)
+	var y: float = 0.0
+	for i: int in range(7):
+		var half: float = minf(w, d) * (0.30 - 0.025 * float(i))
+		LB.add_frustum(st, Vector3(0.0, y, 0.0), half, half, 6.0, 8, Color(0.70, 0.22, 0.18), WALL, false)
+		LB.add_frustum(st, Vector3(0.0, y + 6.0, 0.0), half * 1.55, half * 0.8, 2.6, 8, Color(0.20, 0.34, 0.32), STONE, true)
+		y += 8.2
+	LB.add_frustum(st, Vector3(0.0, y, 0.0), 1.2, 0.0, 12.0, 8, GOLD, SIGN, true)
+
+
+static func _column_temple(st: SurfaceTool, w: float, d: float) -> void:
+	var marble: Color = Color(0.93, 0.91, 0.86)
+	LB._slab(st, w, d, Color(0.55, 0.56, 0.48), LAWN)
+	for i: int in range(3):
+		OPS.add_box(st, Vector3(0.0, 1.0 + 2.0 * float(i), 0.0), Vector3(w * (0.92 - 0.05 * float(i)), 2.0, d * (0.82 - 0.05 * float(i))), marble.darkened(0.14 - 0.05 * float(i)), STONE, 1.0, 0.2)
+	for i: int in range(8):
+		var x: float = (float(i) / 7.0 - 0.5) * w * 0.72
+		for sz: float in [-1.0, 1.0]:
+			LB.add_frustum(st, Vector3(x, 6.0, sz * d * 0.31), 1.2, 1.0, 14.0, 8, marble, STONE, false)
+	for i: int in range(1, 5):
+		var z: float = (float(i) / 5.0 - 0.5) * d * 0.62
+		for sx: float in [-1.0, 1.0]:
+			LB.add_frustum(st, Vector3(sx * w * 0.36, 6.0, z), 1.2, 1.0, 14.0, 8, marble, STONE, false)
+	OPS.add_box(st, Vector3(0.0, 13.0, 0.0), Vector3(w * 0.48, 14.0, d * 0.40), marble.darkened(0.08), WALL, 0.85, 0.2, STONE)
+	OPS.add_box(st, Vector3(0.0, 21.0, 0.0), Vector3(w * 0.80, 2.0, d * 0.70), marble, TRIM, 1.0, 0.2)
+	for i: int in range(4):
+		OPS.add_box(st, Vector3(0.0, 22.6 + 1.2 * float(i), 0.0), Vector3(w * 0.80, 1.2, d * 0.70 * (1.0 - 0.22 * float(i))), Color(0.72, 0.45, 0.34), STONE, 1.0, 0.2)
+
+
+static func _victory_arch(st: SurfaceTool, w: float, d: float) -> void:
+	LB._slab(st, w, d, Color(0.62, 0.62, 0.60), STONE)
+	for sx: float in [-1.0, 1.0]:
+		OPS.add_box(st, Vector3(sx * w * 0.31, 14.0, 0.0), Vector3(w * 0.26, 28.0, d * 0.42), LIMESTONE, WALL, 0.85, 0.2, STONE)
+		OPS.add_box(st, Vector3(sx * w * 0.15, 23.0, 0.0), Vector3(w * 0.08, 4.0, d * 0.40), LIMESTONE.darkened(0.08), STONE, 1.0, 0.2)
+	OPS.add_box(st, Vector3(0.0, 30.0, 0.0), Vector3(w * 0.90, 8.0, d * 0.44), LIMESTONE.lightened(0.05), STONE, 1.0, 0.2)
+	OPS.add_box(st, Vector3(0.0, 34.6, 0.0), Vector3(w * 0.96, 1.2, d * 0.50), LIMESTONE.lightened(0.12), TRIM, 1.0, 0.2)
+	OPS.add_box(st, Vector3(0.0, 37.0, 0.0), Vector3(w * 0.34, 3.6, d * 0.20), GOLD, TRIM, 1.0, 0.2)

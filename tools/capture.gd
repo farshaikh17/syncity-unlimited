@@ -88,6 +88,13 @@ func _run_captures() -> void:
 		{"name": "zoning", "focus": Vector3(70.0 * ts, 2.5, 66.0 * ts), "dist": 200.0, "yaw": -30.0, "pitch": 46.0, "time": 0.46, "ui": true, "info": InfoViewOverlay.ViewMode.ZONES},
 	]
 
+	# The normal CI overview request includes two fixed neighbour-town shots.
+	if _only.is_empty() or _only.has("overview") or _only.has("neighbour_day") or _only.has("neighbour_night"):
+		for stamp: String in ["neighbour_day", "neighbour_night"]:
+			shots.append({"name": stamp, "focus": Vector3((_world.width + 42.0) * ts, 10.0, 64.0 * ts), "dist": 560.0, "yaw": -35.0, "pitch": 32.0, "time": 0.50 if stamp == "neighbour_day" else 0.04, "ui": false, "info": InfoViewOverlay.ViewMode.NONE})
+			if not _only.is_empty() and _only.has("overview") and not _only.has(stamp):
+				_only.append(stamp)
+
 	var report: Dictionary = {
 		"task_id": _task_id,
 		"gpu": RenderingServer.get_video_adapter_name(),
@@ -101,6 +108,9 @@ func _run_captures() -> void:
 	for shot: Dictionary in shots:
 		if not _only.is_empty() and not _only.has(str(shot["name"])):
 			continue
+		if str(shot["name"]).begins_with("neighbour_"):
+			var map_view: MapView = _main.get_node("MapView") as MapView
+			map_view.set_neighbour_skylines([{"offset": Vector2i(_world.width, 0), "size": Vector2i(128, 128), "skyline": RegionMap.skyline_for_population(30000, 126)}])
 		_apply_shot(shot)
 		await _wait_frames(FRAMES_PER_SHOT)
 		var img: Image = _vp.get_texture().get_image()
@@ -110,6 +120,10 @@ func _run_captures() -> void:
 		if shot_name != "suburb_noon" and _width >= 1920:
 			img.save_jpg(_out_jpg_dir.path_join(shot_name + ".jpg"), 0.88)
 		var stats: Dictionary = _measure_exposure(img)
+		var viewport_rid: RID = _vp.get_viewport_rid()
+		for kind: int in [RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME]:
+			var count: int = RenderingServer.viewport_get_render_info(viewport_rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, kind) + RenderingServer.viewport_get_render_info(viewport_rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, kind)
+			stats["draw_calls" if kind == RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME else "triangles"] = count
 		(report["shots"] as Dictionary)[shot_name] = stats
 		var g_arr: Array = stats["grass_avg_rgb"] as Array
 		var extra: String = ""

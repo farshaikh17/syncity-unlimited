@@ -49,13 +49,13 @@ static func plan(world: SimWorld, tile: Vector2i, seed_v: int) -> Dictionary:
 	var home_tile: Vector2i = origin
 	stops.append({"place": "Home", "tile": home_tile, "from": 0.0, "to": 8.0})
 	if student:
-		stops.append({"place": "School", "tile": school["tile"], "from": 8.0, "to": 15.0})
+		stops.append({"place": "School", "tile": school["tile"], "way": school["way"], "from": 8.0, "to": 15.0})
 	elif not work.is_empty():
-		stops.append({"place": "Work", "tile": work["tile"], "from": 8.0, "to": 17.0})
+		stops.append({"place": "Work", "tile": work["tile"], "way": work["way"], "from": 8.0, "to": 17.0})
 	if not shop.is_empty() and not student:
-		stops.append({"place": "Shops", "tile": shop["tile"], "from": 17.0, "to": 19.0})
+		stops.append({"place": "Shops", "tile": shop["tile"], "way": shop["way"], "from": 17.0, "to": 19.0})
 	elif student and not shop.is_empty():
-		stops.append({"place": "Shops", "tile": shop["tile"], "from": 15.0, "to": 17.0})
+		stops.append({"place": "Shops", "tile": shop["tile"], "way": shop["way"], "from": 15.0, "to": 17.0})
 	stops.append({"place": "Home", "tile": home_tile, "from": 19.0 if stops.size() > 1 else 8.0, "to": 24.0})
 	for s: Dictionary in stops:
 		s["name"] = str(home.get("name", "")) if str(s["place"]) == "Home" else _name_near(world, s["tile"] as Vector2i, str(s["place"]))
@@ -85,8 +85,8 @@ static func clock_text(hour: float) -> String:
 	return "%02d:%02d" % [int(h), int((h - floorf(h)) * 60.0)]
 
 
-## Text for the panel.
-static func describe(day: Dictionary, hour: float) -> String:
+## Text for the panel. `going` says the person is still on the way there.
+static func describe(day: Dictionary, hour: float, going: bool = false) -> String:
 	if not bool(day.get("ok", false)):
 		return str(day.get("why", ""))
 	var lines: Array[String] = []
@@ -98,7 +98,10 @@ static func describe(day: Dictionary, hour: float) -> String:
 		if not str(s.get("name", "")).is_empty():
 			line += ": " + str(s["name"])
 		lines.append(line)
-	var out: String = "Now %s: %s\n%s" % [clock_text(hour), str((stops[now] as Dictionary)["place"]), "\n".join(lines)]
+	var place: String = str((stops[now] as Dictionary)["place"])
+	if going:
+		place = "On the way home" if place == "Home" else "On the way to " + place.to_lower()
+	var out: String = "Now %s: %s\n%s" % [clock_text(hour), place, "\n".join(lines)]
 	if str(day.get("travel", "")) != "":
 		out += "\n" + str(day["travel"])
 	if str(day.get("note", "")) != "":

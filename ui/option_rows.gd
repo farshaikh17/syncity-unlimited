@@ -9,6 +9,8 @@ const CHECKS: Array[Dictionary] = [
 	{"key": "resources_run_out", "text": "Coal, oil and ore can run out", "tip": "Off: mines and wells never empty the ground"},
 	{"key": "small_streets", "text": "Large zones get their own small streets", "tip": "Also a button above the zone cards"},
 	{"key": "homelessness", "text": "People can lose their homes", "tip": "When rent is too dear or there is no work. Off: nobody sleeps rough"},
+	{"key": "road_wear", "text": "Road wear and accidents", "tip": "Busy roads need repairs and now and then have an accident. Off: never"},
+	{"key": "parking", "text": "Parking", "tip": "Shops, offices and factories need room for cars; build car parks where they are short. Off: nobody needs a space"},
 	{"key": "slums", "text": "Slums can appear", "tip": "People without a home put up simple homes near work. Off: none appear"},
 	{"key": "weather", "text": "Weather changes: rain, snow, storms", "tip": "Off: always clear, and solar and wind plants make the same every day"},
 	{"key": "can_resign", "text": "The state can ask you to resign over debt", "tip": "After two warning letters you may be asked to leave the city"},

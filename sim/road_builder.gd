@@ -244,7 +244,7 @@ static func check_interchange(world: SimWorld, c: Vector2i, rotation: int, kind:
 			if world.terrain != null and (not world.terrain.in_tile_bounds(t.x, t.y) or world.terrain.is_water_tile(t.x, t.y)):
 				return {"ok": false, "reason": "There is not enough room for the slip roads", "cost": 0}
 			if rg.has_road(t):
-				var reuse: bool = (slip_index < highway_lines and rg.get_road_type(t) == "highway" and rg.get_level(t) == RoadGraph.LEVEL_GROUND) or (on_bridge and highway_tiles.has(t))
+				var reuse: bool = (slip_index < highway_lines and RoadGraph.is_highway(rg.get_road_type(t)) and rg.get_level(t) == RoadGraph.LEVEL_GROUND) or (on_bridge and highway_tiles.has(t))
 				if not reuse:
 					return {"ok": false, "reason": "There is not enough room for the slip roads", "cost": 0}
 			var ti: int = t.y * world.width + t.x
@@ -293,10 +293,10 @@ static func place_interchange(world: SimWorld, payload: Dictionary) -> bool:
 	var axis: Vector2i = plan["d"] as Vector2i
 	for k: int in range(-int(plan.get("reach", 3)), int(plan.get("reach", 3)) + 1):
 		var t: Vector2i = c + (plan["p"] as Vector2i) * k
-		if bool(plan.get("stem", false)) or rg.get_road_type(t) != "highway" or rg.get_level(t) != RoadGraph.LEVEL_GROUND:
+		if bool(plan.get("stem", false)) or not RoadGraph.is_highway(rg.get_road_type(t)) or rg.get_level(t) != RoadGraph.LEVEL_GROUND:
 			continue
 		for side: Vector2i in [t + axis, t - axis]:
-			if rg.has_road(side) and rg.get_level(side) == RoadGraph.LEVEL_GROUND and rg.get_road_type(side) != "highway" and rg.place_ramp(t):
+			if rg.has_road(side) and rg.get_level(side) == RoadGraph.LEVEL_GROUND and not RoadGraph.is_highway(rg.get_road_type(side)) and rg.place_ramp(t):
 				changed.append(t)
 	# Ramps go last: some of them sit on highway tiles laid just above.
 	for ramp: Vector2i in (plan["ramps"] as Array[Vector2i]):
@@ -396,6 +396,18 @@ static func building_in_way(world: SimWorld, line: Array[Vector2i]) -> bool:
 
 ## Cost and problem of a drawn chain, for the hint beside the mouse. Returns {"problem": String, "cost": int}.
 static func check(world: SimWorld, line: Array[Vector2i], road_type: String, level: int, ring: bool = false) -> Dictionary:
+	# A ground road over rough land is judged on the land as it will be once shaped.
+	var earth: Dictionary = Earthworks.plan(world, line) if level == RoadGraph.LEVEL_GROUND and not ring else {"heights": {}, "cost": 0}
+	var before: Dictionary = Earthworks.apply(world, earth["heights"] as Dictionary)
+	var result: Dictionary = _check_as_it_is(world, line, road_type, level, ring)
+	Earthworks.apply(world, before)
+	if str(result["problem"]).is_empty():
+		result["cost"] = int(result["cost"]) + int(earth["cost"])
+		result["earth"] = earth
+	return result
+
+
+static func _check_as_it_is(world: SimWorld, line: Array[Vector2i], road_type: String, level: int, ring: bool) -> Dictionary:
 	var problem: String = world.road_graph.validate_road_line(line, road_type, world.terrain, level, ring)
 	if problem.is_empty() and building_in_way(world, line):
 		problem = "building"
@@ -429,14 +441,21 @@ static func _build(world: SimWorld, line: Array[Vector2i], road_type: String, op
 	var cost: int = int(info["cost"])
 	if world.funds < cost:
 		return world._fail_action("Not enough funds (need $%d, have $%d)" % [cost, world.funds])
+	var earth: Dictionary = info["earth"] as Dictionary
+	var land: Dictionary = Earthworks.apply(world, earth["heights"] as Dictionary)
 	var res: Dictionary = world.road_graph.place_tiles(line, road_type, world.terrain, opts)
 	if not bool(res.get("valid", false)):
+		Earthworks.apply(world, land)
 		return world._fail_action("Cannot build road there")
 	var changed: Array[Vector2i] = res.get("changed", []) as Array[Vector2i]
 	if changed.is_empty():
+		Earthworks.apply(world, land)
 		return world._fail_action("Road already exists there")
 	world.last_action_error = ""
-	world.funds -= int(res.get("cost", 0))
+	world.funds -= int(res.get("cost", 0)) + int(earth["cost"])
+	if not land.is_empty():
+		world.last_land_change = land
+		TerrainTools.commit_change(world, land)
 	refresh_after(changed, world)
 	return true
 
@@ -488,7 +507,7 @@ static func _level_from(level_name: String) -> int:
 
 static func _locked_feature(world: SimWorld, road_type: String, level: int, one_way: bool) -> String:
 	if not world.milestones.is_unlocked(road_type):
-		return road_type.capitalize()
+		return str(world.road_graph.get_road_def(road_type).get("name", road_type.capitalize()))
 	if level == RoadGraph.LEVEL_BRIDGE and not world.milestones.is_unlocked("bridge"):
 		return "Bridge"
 	if level == RoadGraph.LEVEL_TUNNEL and not world.milestones.is_unlocked("tunnel"):

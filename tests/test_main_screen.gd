@@ -5,6 +5,7 @@ extends RefCounted
 static func run(assert_fn: Callable) -> void:
 	_test_pictures(assert_fn)
 	_test_groups(assert_fn)
+	_test_city_header(assert_fn)
 	_test_city_map(assert_fn)
 	_test_repeated_message(assert_fn)
 	_test_place_names(assert_fn)
@@ -56,3 +57,18 @@ static func _test_place_names(assert_fn: Callable) -> void:
 	assert_fn.call(PlaceNames.side_of(Vector2(0, -3)) == "North" and PlaceNames.side_of(Vector2(5, 0)) == "East" and PlaceNames.side_of(Vector2(-4, 4)) == "South-west", "Places are named by the right compass side")
 	var world: SimWorld = SimWorld.new(42, 64, 64)
 	assert_fn.call(PlaceNames.of(world, Vector2i(5, 32)) == "West side of the map", "Without a public building nearby, the side of the map is named")
+
+## Even an unusually rich city and a long weather description must leave all controls on screen.
+static func _test_city_header(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(42, 48, 48)
+	world.city_name = "A very long city name at the edge of the region"
+	world.funds = 987654321012345
+	var bar: TopBar = TopBar.new()
+	bar.setup(world)
+	bar.set_weather("Late winter: heavy snowfall and very strong winds across the city", "")
+	assert_fn.call(bar._weather_label.clip_text and bar._weather_label.text_overrun_behavior == TextServer.OVERRUN_TRIM_ELLIPSIS, "Long weather descriptions cannot push the main-screen buttons off the bar")
+	assert_fn.call(bar._funds_label.clip_text and bar._funds_label.tooltip_text == UiTheme.money(world.funds), "Large balances fit their column and retain the exact amount on hover")
+	assert_fn.call(bar._weather_label.tooltip_text == bar._weather_label.text and bar._weather_label.mouse_filter != Control.MOUSE_FILTER_IGNORE, "A shortened weather status retains its full text on hover")
+	assert_fn.call(bar._city_label.tooltip_text == world.city_name and bar._city_label.mouse_filter != Control.MOUSE_FILTER_IGNORE, "A shortened city name retains its full text on hover")
+	assert_fn.call(bar._funds_label.text == "$987.7T" and TopBar._compact_money(-1234567890) == "-$1.2B" and TopBar._compact_money(123456) == "$123,456", "Treasury notation stays compact for large positive and negative amounts, exact for normal balances")
+	bar.free()

@@ -10,9 +10,15 @@ const CELL_TILES: int = 8
 const BOAT_RADII_TILES: Array[float] = [8.0, 5.0, 3.0]
 const BOAT_STEP_TILES: int = 4
 const HULL_MARGIN_M: float = 3.0
+## Ships that travel the length of the rivers and coasts: how many, how fast, and how much bigger than a sailing boat.
+const MAX_SHIPS: int = 4
+const SHIP_SPEED_MS: float = 7.0
+const SHIP_SCALE: float = 1.8
 
 var sim_world: SimWorld
 var _boats: Array[Dictionary] = []
+var _ships: Array[Dictionary] = []
+var _route: PackedVector3Array = PackedVector3Array()
 var _birds: Array[Dictionary] = []
 var _boat_mmi: MultiMeshInstance3D
 var _bird_mmi: MultiMeshInstance3D
@@ -65,7 +71,15 @@ func setup(p_world: SimWorld) -> void:
 				"speed": rng.randf_range(0.22, 0.42),
 				"phase": rng.randf() * TAU,
 			})
-	_boat_mmi.multimesh.instance_count = _boats.size()
+	_route = find_waterway(sim_world.terrain)
+	_ships.clear()
+	if _route.size() > 8:
+		var length: float = 0.0
+		for i: int in range(1, _route.size()):
+			length += _route[i - 1].distance_to(_route[i])
+		for i: int in range(clampi(int(length / 700.0), 1, MAX_SHIPS)):
+			_ships.append({"at": rng.randf() * length * 2.0, "length": length})
+	_boat_mmi.multimesh.instance_count = _boats.size() + _ships.size()
 	_bird_mmi.multimesh.instance_count = _birds.size()
 	_update_transforms()
 
@@ -89,8 +103,84 @@ func _process(delta: float) -> void:
 func _update_transforms() -> void:
 	for i: int in range(_boats.size()):
 		_boat_mmi.multimesh.set_instance_transform(i, _orbit(_boats[i], 0.10))
+	for i: int in range(_ships.size()):
+		_boat_mmi.multimesh.set_instance_transform(_boats.size() + i, _sail(_ships[i]))
 	for i: int in range(_birds.size()):
 		_bird_mmi.multimesh.set_instance_transform(i, _orbit(_birds[i], 1.6))
+
+
+## Down the waterway and back again, keeping to one side so ships pass each other.
+func _sail(ship: Dictionary) -> Transform3D:
+	var length: float = float(ship["length"])
+	var s: float = fposmod(float(ship["at"]) + _time * SHIP_SPEED_MS, length * 2.0)
+	var back: bool = s > length
+	var left: float = length * 2.0 - s if back else s
+	var i: int = 1
+	while i < _route.size() - 1 and left > _route[i - 1].distance_to(_route[i]):
+		left -= _route[i - 1].distance_to(_route[i])
+		i += 1
+	var along: Vector3 = (_route[i] - _route[i - 1]).normalized()
+	var heading: Vector3 = -along if back else along
+	var pos: Vector3 = _route[i - 1] + along * left + heading.cross(Vector3.UP) * 3.0
+	return Transform3D(Basis.looking_at(heading, Vector3.UP).scaled(Vector3.ONE * SHIP_SCALE), pos)
+
+
+func get_ship_positions() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for ship: Dictionary in _ships:
+		out.append(_sail(ship).origin)
+	return out
+
+
+## The longest way by water from one edge of the map to another, as points ships can follow. Empty when water reaches no edge.
+static func find_waterway(terrain: TerrainMap) -> PackedVector3Array:
+	const STEP: int = 3
+	var cols: int = terrain.width / STEP
+	var rows: int = terrain.height / STEP
+	var deep: PackedByteArray = PackedByteArray()
+	deep.resize(cols * rows)
+	for y: int in range(rows):
+		for x: int in range(cols):
+			var tx: int = x * STEP + 1
+			var ty: int = y * STEP + 1
+			deep[y * cols + x] = 1 if terrain.is_water_tile(tx, ty) and terrain.is_water_tile(tx - 1, ty) and terrain.is_water_tile(tx + 1, ty) and terrain.is_water_tile(tx, ty - 1) and terrain.is_water_tile(tx, ty + 1) else 0
+	var seen: PackedByteArray = PackedByteArray()
+	seen.resize(cols * rows)
+	var best: PackedInt32Array = PackedInt32Array()
+	for start: int in range(cols * rows):
+		if deep[start] == 0 or seen[start] != 0 or not (start % cols == 0 or start % cols == cols - 1 or start / cols == 0 or start / cols == rows - 1):
+			continue
+		var from: PackedInt32Array = PackedInt32Array()
+		from.resize(cols * rows)
+		from.fill(-1)
+		var queue: PackedInt32Array = PackedInt32Array([start])
+		from[start] = start
+		var last_edge: int = start
+		var head: int = 0
+		while head < queue.size():
+			var c: int = queue[head]
+			head += 1
+			seen[c] = 1
+			var cx: int = c % cols
+			var cy: int = c / cols
+			if cx == 0 or cy == 0 or cx == cols - 1 or cy == rows - 1:
+				last_edge = c
+			for n: int in [c - 1 if cx > 0 else -1, c + 1 if cx < cols - 1 else -1, c - cols, c + cols]:
+				if n >= 0 and n < cols * rows and deep[n] == 1 and from[n] < 0:
+					from[n] = c
+					queue.append(n)
+		var path: PackedInt32Array = PackedInt32Array([last_edge])
+		while path[path.size() - 1] != start:
+			path.append(from[path[path.size() - 1]])
+		if path.size() > best.size():
+			best = path
+	var out: PackedVector3Array = PackedVector3Array()
+	var ts: float = terrain.tile_size
+	for k: int in range(best.size()):
+		# Every other point is enough, and takes the corners off the grid steps.
+		if k % 2 == 0 or k == best.size() - 1:
+			out.append(Vector3((best[k] % cols * STEP + 1.5) * ts, terrain.sea_level + 0.05, (best[k] / cols * STEP + 1.5) * ts))
+	return out
 
 
 func _orbit(d: Dictionary, bob: float) -> Transform3D:

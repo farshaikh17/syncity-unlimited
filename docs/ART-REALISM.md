@@ -6,6 +6,18 @@ One look for everybody who draws the world (the Graphics team and GPT). It repla
 
 Sections 1 to 3 are the rules to work by. Section 4 is what was learned from other games.
 
+## 0. First: one showcase block (V3-161, the owner, 2026-12-23)
+
+The owner finds the game very far from Cities: Skylines II. So quality is proven on one small place before it is spread over the city.
+
+- **What:** about 10 buildings, a street with its pavement, gardens, a small park and trees. Finish it as far as you can.
+- **First step, so that you can see your work:** you have no display. Add a GitHub Action that draws the block with a software renderer (Xvfb with Mesa lavapipe, as `tools/capture.gd` is run by Claude) and saves the pictures as a download. If you cannot add or read it, say so in a `To plan:` issue; do not claim a look you have not seen.
+- **Materials:** real photo-based materials with colour, depth (normal) and roughness. Flat colours and simple code-drawn shapes are not enough.
+- **Models:** window frames, sills, doors, balconies, gutters, roof equipment, dirt and wear. Blender (free) may be used to make and bake them.
+- **Sources:** must allow selling. Poly Haven assets are CC0 (checked on polyhaven.com/license, 2026-12-23); use normal downloads or its public API under its terms, never scrape the site. Check every other source yourself, record each in `assets/CREDITS.md`, pay for nothing.
+- **Judging:** every picture is compared with section 3 by area (buildings, ground, trees, roads, light), with an honest list of what is still worse.
+- High and Very high may use more detail than Medium.
+
 ## 1. Rules
 
 ### Materials and colour

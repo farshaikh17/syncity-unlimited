@@ -5,6 +5,10 @@ extends Node3D
 ## Grid spacing, in tiles, of the land drawn around the map.
 const APRON_STEP: int = 4
 const FAR_LAND_M: float = 7000.0
+const GRASS_LUSH: Color = Color(0.31, 0.39, 0.20)
+const GRASS_FRESH: Color = Color(0.45, 0.53, 0.29)
+const WATER_SHALLOW: Color = Color(0.24, 0.35, 0.37)
+const WATER_DEEP: Color = Color(0.14, 0.22, 0.25)
 
 var terrain: TerrainMap
 var _chunk_meshes: Dictionary = {}
@@ -13,10 +17,11 @@ var _water_material: ShaderMaterial
 var _water_plane: MeshInstance3D
 var _horizon_skirt: MeshInstance3D
 var _shadows: bool = true
-## The one landscape of the region and where this map sits in it: the land around the map is then the real land of the plots next door.
-var _region_land: RegionLand
+## The landscape the map was cut from (height(x, y) in tiles) and where the map sits in it: the land around the map is then the
+## real land beyond the edge. A region, a LandGen map or Mumbai.
+var _region_land: RefCounted
 var _region_origin: Vector2i = Vector2i.ZERO
-var _neighbour_skyline: MultiMeshInstance3D
+var _neighbour_skyline: Node3D
 
 
 func get_terrain_material() -> ShaderMaterial:
@@ -37,6 +42,8 @@ func build(p_terrain: TerrainMap) -> void:
 
 	_terrain_material = ShaderNoise.make_material("res://game/shaders/terrain_ground.gdshader")
 	_terrain_material.set_shader_parameter("sea_level", terrain.sea_level)
+	_terrain_material.set_shader_parameter("col_grass_lush", GRASS_LUSH)
+	_terrain_material.set_shader_parameter("col_grass_fresh", GRASS_FRESH)
 
 	var cx_count: int = terrain.get_chunk_count_x()
 	var cy_count: int = terrain.get_chunk_count_y()
@@ -56,76 +63,213 @@ func build(p_terrain: TerrainMap) -> void:
 
 
 ## Shows the land of the plots next door beyond the map edge (null goes back to the mirrored land).
-func set_region_land(land: RegionLand, origin: Vector2i) -> void:
+func set_region_land(land: RefCounted, origin: Vector2i) -> void:
 	_region_land = land
 	_region_origin = origin
 	_update_apron_texture()
+	if _water_plane != null and terrain != null and land != null:
+		# The far land is shaped now, so the water has to reach as far as it does.
+		(_water_plane.mesh as PlaneMesh).size = Vector2(terrain.width, terrain.height) * terrain.tile_size * 3.0 + Vector2(14000.0, 14000.0)
 	if terrain != null and _horizon_skirt != null:
 		_horizon_skirt.queue_free()
 		_build_horizon_skirt()
 
 
-## Simple far blocks for the cities next door, built from the skyline each of them recorded (24 columns of tallest building, as a
-## share of RegionMap.MAX_SKYLINE_M). Each block is {"offset": tile offset of that plot from this map, "size": its size in tiles,
-## "skyline": PackedFloat32Array}. An empty list takes them away.
+## A compact skyline impression, based only on the recorded tallest building per column.
+## These are not the actual buildings of the neighbouring city. Keep the proxy cheap and stable.
 func set_neighbour_skylines(blocks: Array) -> void:
 	if _neighbour_skyline != null:
+		remove_child(_neighbour_skyline)
 		_neighbour_skyline.queue_free()
 		_neighbour_skyline = null
 	if terrain == null or blocks.is_empty():
 		return
 	var ts: float = terrain.tile_size
-	var xforms: Array[Transform3D] = []
-	var colours: Array[Color] = []
+	var groups: Array = [[], []] # roofed houses, stepped taller buildings
+	var streets: SurfaceTool = SurfaceTool.new()
+	streets.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var street_faces: int = 0
+	var palette: Array[Color] = [
+		Color(0.64, 0.58, 0.49), Color(0.48, 0.33, 0.27), Color(0.70, 0.68, 0.63),
+		Color(0.53, 0.54, 0.52), Color(0.66, 0.60, 0.50), Color(0.42, 0.47, 0.49),
+	]
 	for b_v: Variant in blocks:
 		var b: Dictionary = b_v as Dictionary
 		var off: Vector2i = b["offset"] as Vector2i
 		var size: Vector2i = b["size"] as Vector2i
 		var sky: PackedFloat32Array = b["skyline"] as PackedFloat32Array
 		var bins: int = sky.size()
+		if bins == 0:
+			continue
+		# Between building rows, simple ground-following streets and roadside trees.
+		var cell: float = float(size.x) / float(bins)
 		for i: int in range(bins):
-			var tall: float = maxf(6.0, sky[i] * RegionMap.MAX_SKYLINE_M * 1.3)
 			if sky[i] < 0.03:
 				continue
+			for row: int in range(4):
+				var x: float = float(off.x) + float(i) * cell
+				var z: float = float(off.y) + float(size.y) * (0.32 + 0.12 * float(row))
+				street_faces += _town_road(streets, Vector2(x, z), Vector2(x + cell, z))
+				if i % 3 == 0:
+					street_faces += _town_tree(streets, Vector2(x + cell * 0.55, z + 0.7))
+		# Only extend recorded road ports that actually face this city. Never invent a connection.
+		for port: Vector2i in b.get("road_ports", []):
+			var start: Vector2 = Vector2(port) + Vector2(0.5, 0.5)
+			var edge: Vector2 = start.clamp(Vector2.ZERO, Vector2(terrain.width, terrain.height))
+			var inner: Vector2 = Vector2(clampf(start.x, off.x + cell * 0.5, off.x + size.x - cell * 0.5), float(off.y) + float(size.y) * 0.56)
+			street_faces += _town_road(streets, edge, start)
+			street_faces += _town_road(streets, start, Vector2(inner.x, start.y))
+			street_faces += _town_road(streets, Vector2(inner.x, start.y), inner)
+		for i: int in range(bins):
+			if sky[i] < 0.03:
+				continue
+			var tall: float = maxf(6.0, sky[i] * RegionMap.MAX_SKYLINE_M)
 			for row: int in range(5):
-				# A loose cluster of blocks in each column, placed by a fixed hash so the same town always looks the same.
 				var h1: int = (i * 73856093 + row * 19349663 + off.x * 83492791 + off.y * 2654435) & 0x7fffffff
 				var jx: float = float(h1 % 100) / 100.0 - 0.5
 				var jz: float = float((h1 / 100) % 100) / 100.0
-				var tx: float = float(off.x) + (float(i) + 0.5 + jx * 0.8) * float(size.x) / float(bins)
-				var ty: float = float(off.y) + float(size.y) * (0.15 + 0.7 * jz)
+				# Ordered streets with a little variation, not random oversized blocks scattered over the landscape.
+				var tx: float = float(off.x) + (float(i) + 0.5 + jx * 0.5) * float(size.x) / float(bins)
+				var ty: float = float(off.y) + float(size.y) * (0.26 + 0.12 * float(row) + (jz - 0.5) * 0.045)
 				var ground: float = terrain.sea_level + 3.0
 				if _region_land != null:
-					ground = _region_land.height(_region_origin.x + roundi(tx), _region_origin.y + roundi(ty))
+					ground = float(_region_land.call("height", _region_origin.x + roundi(tx), _region_origin.y + roundi(ty)))
 					if ground < terrain.sea_level + 0.6:
 						continue
-				var hgt: float = tall * (0.45 + 0.55 * float((h1 / 10000) % 100) / 100.0)
-				var wid: float = float(size.x) / float(bins) * ts * (0.45 + 0.35 * jz)
-				var basis: Basis = Basis.from_scale(Vector3(wid, hgt, wid * 1.1))
-				xforms.append(Transform3D(basis, Vector3(tx * ts, ground + hgt * 0.5 - 1.0, ty * ts)))
-				var shade: float = 0.10 + 0.07 * float((h1 / 7) % 10) / 10.0
-				colours.append(Color(shade, shade + 0.02, shade + 0.06))
-	if xforms.is_empty():
+				var hgt: float = tall if row == 0 else maxf(6.0, tall * (0.14 + 0.58 * float((h1 / 10000) % 100) / 100.0))
+				var lowrise: bool = hgt <= 15.0
+				var wid: float = lerpf(8.0, 17.0, jz) if lowrise else lerpf(15.0, 31.0, jz)
+				wid = minf(wid, float(size.x) / float(bins) * ts * 0.65)
+				var dep: float = wid * (0.75 + float((h1 / 31) % 10) * 0.075)
+				var basis: Basis = Basis.from_scale(Vector3(wid, hgt, dep))
+				var xf: Transform3D = Transform3D(basis, Vector3(tx * ts, ground - 0.5, ty * ts))
+				var colour: Color = palette[h1 % palette.size()]
+				var seed_f: float = float((h1 / 17) % 101) / 101.0
+				(groups[0 if lowrise else 1] as Array).append({"x": xf, "c": colour, "k": Color(wid, hgt, dep, seed_f)})
+	if (groups[0] as Array).is_empty() and (groups[1] as Array).is_empty():
 		return
-	var mm: MultiMesh = MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	var box: BoxMesh = BoxMesh.new()
-	box.size = Vector3.ONE
-	mm.mesh = box
-	mm.instance_count = xforms.size()
-	for k: int in range(xforms.size()):
-		mm.set_instance_transform(k, xforms[k])
-		mm.set_instance_color(k, colours[k])
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 1.0
-	_neighbour_skyline = MultiMeshInstance3D.new()
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = load("res://game/shaders/neighbour_facade.gdshader") as Shader
+	_neighbour_skyline = Node3D.new()
 	_neighbour_skyline.name = "NeighbourSkyline"
-	_neighbour_skyline.multimesh = mm
-	_neighbour_skyline.material_override = mat
-	_neighbour_skyline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for kind: int in range(2):
+		var figures: Array = groups[kind] as Array
+		if figures.is_empty():
+			continue
+		var mm: MultiMesh = MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.use_custom_data = true
+		mm.mesh = _skyline_mesh(kind == 0)
+		mm.instance_count = figures.size()
+		for k: int in range(figures.size()):
+			var figure: Dictionary = figures[k] as Dictionary
+			mm.set_instance_transform(k, figure["x"])
+			mm.set_instance_color(k, figure["c"])
+			mm.set_instance_custom_data(k, figure["k"])
+		var batch: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		batch.name = "RoofedHomes" if kind == 0 else "SteppedBlocks"
+		batch.multimesh = mm
+		batch.material_override = mat
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_neighbour_skyline.add_child(batch)
+	if street_faces > 0:
+		var ground_detail: MeshInstance3D = MeshInstance3D.new()
+		ground_detail.name = "StreetsAndTrees"
+		ground_detail.mesh = streets.commit()
+		var ground_mat: StandardMaterial3D = StandardMaterial3D.new()
+		ground_mat.vertex_color_use_as_albedo = true
+		ground_mat.roughness = 1.0
+		ground_detail.material_override = ground_mat
+		ground_detail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_neighbour_skyline.add_child(ground_detail)
 	add_child(_neighbour_skyline)
+
+
+func _town_ground(p: Vector2) -> Vector3:
+	var h: float = terrain.sea_level + 3.0
+	if _region_land != null:
+		h = float(_region_land.call("height", _region_origin.x + roundi(p.x), _region_origin.y + roundi(p.y)))
+	return Vector3(p.x * terrain.tile_size, h + 0.15, p.y * terrain.tile_size)
+
+
+func _town_road(st: SurfaceTool, start: Vector2, finish: Vector2) -> int:
+	var delta: Vector2 = finish - start
+	if delta.length() < 0.01:
+		return 0
+	var width: Vector2 = delta.normalized().orthogonal() * (3.0 / terrain.tile_size)
+	var segments: int = mini(256, maxi(1, ceili(delta.length() / 2.0)))
+	var count: int = 0
+	for i: int in range(segments):
+		var a: Vector2 = start.lerp(finish, float(i) / float(segments))
+		var b: Vector2 = start.lerp(finish, float(i + 1) / float(segments))
+		var corners: Array[Vector3] = [_town_ground(a - width), _town_ground(a + width), _town_ground(b + width), _town_ground(b - width)]
+		var dry: bool = true
+		for v: Vector3 in corners:
+			dry = dry and v.y > terrain.sea_level + 0.6
+		if dry:
+			_skyline_face(st, corners, Vector3.UP, false, Color(0.31, 0.30, 0.28))
+			count += 2
+	return count
+
+
+func _town_tree(st: SurfaceTool, position: Vector2) -> int:
+	var base: Vector3 = _town_ground(position)
+	if base.y <= terrain.sea_level + 0.6:
+		return 0
+	var centre: Vector3 = base + Vector3.UP * 4.0
+	var ring: Array[Vector3] = [centre + Vector3(2, 0, 0), centre + Vector3(0, 0, 2), centre + Vector3(-2, 0, 0), centre + Vector3(0, 0, -2)]
+	for i: int in range(4):
+		var j: int = (i + 1) % 4
+		var outward: Vector3 = (ring[i] + ring[j] - 2.0 * centre).normalized()
+		_skyline_face(st, [ring[i], ring[j], centre + Vector3.UP * 3.0], outward, false, Color(0.23, 0.34, 0.16))
+		_skyline_face(st, [ring[j], ring[i], base + Vector3.UP], outward, false, Color(0.17, 0.25, 0.13))
+	return 8
+
+
+## Original closed low-poly proxies, each one surface (16/28 triangles). Base y=0, tallest point y=1.
+static func _skyline_mesh(gabled: bool) -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bottom: Array[Vector3] = _skyline_ring(0.5, 0.0)
+	var wall_top: Array[Vector3] = _skyline_ring(0.5, 0.76 if gabled else 0.84)
+	_skyline_face(st, bottom, Vector3.DOWN, false)
+	for i: int in range(4):
+		var j: int = (i + 1) % 4
+		_skyline_face(st, [bottom[i], bottom[j], wall_top[j], wall_top[i]], (bottom[i] + bottom[j]).normalized(), false)
+	if gabled:
+		var front: Vector3 = Vector3(0, 1, -0.5)
+		var back: Vector3 = Vector3(0, 1, 0.5)
+		_skyline_face(st, [wall_top[0], wall_top[1], front], Vector3.FORWARD, false)
+		_skyline_face(st, [wall_top[2], wall_top[3], back], Vector3.BACK, false)
+		_skyline_face(st, [wall_top[0], front, back, wall_top[3]], Vector3.UP, true)
+		_skyline_face(st, [front, wall_top[1], wall_top[2], back], Vector3.UP, true)
+	else:
+		var upper: Array[Vector3] = _skyline_ring(0.36, 0.84)
+		var crown: Array[Vector3] = _skyline_ring(0.36, 1.0)
+		for i: int in range(4):
+			var j: int = (i + 1) % 4
+			_skyline_face(st, [wall_top[i], wall_top[j], upper[j], upper[i]], Vector3.UP, true)
+			_skyline_face(st, [upper[i], upper[j], crown[j], crown[i]], (bottom[i] + bottom[j]).normalized(), false)
+		_skyline_face(st, crown, Vector3.UP, true)
+	return st.commit()
+
+
+static func _skyline_ring(r: float, y: float) -> Array[Vector3]:
+	return [Vector3(-r, y, -r), Vector3(r, y, -r), Vector3(r, y, r), Vector3(-r, y, r)]
+
+
+static func _skyline_face(st: SurfaceTool, points: Array, outward: Vector3, roof: bool, colour: Color = Color.WHITE) -> void:
+	var normal: Vector3 = ((points[1] as Vector3) - (points[0] as Vector3)).cross((points[2] as Vector3) - (points[0] as Vector3)).normalized()
+	var flip: bool = normal.dot(outward) > 0.0
+	if not flip:
+		normal = -normal
+	for i: int in range(1, points.size() - 1):
+		for k: int in ([0, i + 1, i] if flip else [0, i, i + 1]):
+			st.set_normal(normal)
+			st.set_color(colour)
+			st.set_uv2(Vector2(1.0 if roof else 0.0, 0.0))
+			st.add_vertex(points[k])
 
 
 ## The water finds the shores of the land around the map from a picture of it (the mirrored land needs none).
@@ -276,8 +420,10 @@ func _height_color(h: float) -> Color:
 	if rel < 12.0:
 		# Sweet-spot muted olive green calibrated under ACES noon sun.
 		return Color(0.32, 0.36, 0.15)
-	if rel < 22.0:
+	if rel < 40.0:
 		return Color(0.28, 0.32, 0.14)
+	if rel < 62.0:
+		return Color(0.25, 0.28, 0.14)
 	return Color(0.42, 0.40, 0.36)
 
 
@@ -360,8 +506,8 @@ func _apron_height(gx: int, gy: int) -> float:
 	if _region_land != null:
 		var g: Vector2i = _region_origin + Vector2i(gx, gy)
 		var inside: bool = gx >= 0 and gy >= 0 and gx <= terrain.width and gy <= terrain.height
-		if not inside and g.x >= 0 and g.y >= 0 and g.x <= RegionMap.COLS * RegionLand.CELL_TILES and g.y <= RegionMap.ROWS * RegionLand.CELL_TILES:
-			return _region_land.height(g.x, g.y)
+		if not inside:
+			return float(_region_land.call("height", g.x, g.y))
 	var h: float = terrain.get_corner_height(_mirror(gx, terrain.width), _mirror(gy, terrain.height))
 	var out_x: float = float(maxi(-gx, gx - terrain.width)) / float(terrain.width)
 	var out_y: float = float(maxi(-gy, gy - terrain.height)) / float(terrain.height)
@@ -394,6 +540,9 @@ func _add_far_land(mesh: ArrayMesh, vertices: PackedVector3Array, cols: int, row
 	for y: int in range(rows - 1, 0, -1):
 		ring.append(vertices[y * cols])
 	var col: Color = Color(0.30, 0.345, 0.16)
+	if _region_land != null:
+		_add_far_hills(st, ring, middle)
+		ring = PackedVector3Array()
 	for i: int in range(ring.size()):
 		var a: Vector3 = ring[i]
 		var b: Vector3 = ring[(i + 1) % ring.size()]
@@ -410,6 +559,32 @@ func _add_far_land(mesh: ArrayMesh, vertices: PackedVector3Array, cols: int, row
 		_add_edge_wall(st, Vector2i(terrain.width, i), Vector2i(terrain.width, i + 1))
 	st.generate_normals()
 	st.commit(mesh)
+
+
+## The country beyond the near apron, out to the horizon, shaped by the same landscape, in rings that get coarser.
+func _add_far_hills(st: SurfaceTool, ring: PackedVector3Array, middle: Vector3) -> void:
+	var inner: PackedVector3Array = ring.duplicate()
+	for reach: float in [350.0, 900.0, 1800.0, 3200.0, 5000.0, FAR_LAND_M]:
+		var outer: PackedVector3Array = PackedVector3Array()
+		for a: Vector3 in ring:
+			var p: Vector3 = a + (a - middle).normalized() * reach
+			var g: Vector2i = _region_origin + Vector2i(roundi(p.x / terrain.tile_size), roundi(p.z / terrain.tile_size))
+			p.y = _far_height(g, reach >= 900.0)
+			outer.append(p)
+		for i: int in range(ring.size()):
+			var j: int = (i + 1) % ring.size()
+			_add_skirt_quad(st, inner[i], outer[i], outer[j], inner[j], _height_color(inner[i].y), _height_color(outer[i].y), _height_color(outer[j].y), _height_color(inner[j].y))
+		inner = outer
+
+
+## Height for the coarse far rings. Out there a river or a pond would smear into a long stripe, so only wide water stays.
+func _far_height(g: Vector2i, broad_only: bool) -> float:
+	var h: float = float(_region_land.call("height", g.x, g.y))
+	if broad_only and h < terrain.sea_level:
+		for side: Vector2i in [Vector2i(16, 0), Vector2i(-16, 0), Vector2i(0, 16), Vector2i(0, -16)]:
+			if float(_region_land.call("height", g.x + side.x, g.y + side.y)) >= terrain.sea_level:
+				return terrain.sea_level + 1.9
+	return h
 
 
 func _add_edge_wall(st: SurfaceTool, a: Vector2i, b: Vector2i) -> void:
@@ -441,6 +616,8 @@ func _build_water_plane() -> void:
 
 	_water_material = ShaderNoise.make_material("res://game/shaders/water.gdshader")
 	_water_material.set_shader_parameter("sea_level", terrain.sea_level)
+	_water_material.set_shader_parameter("shallow_col", WATER_SHALLOW)
+	_water_material.set_shader_parameter("deep_col", WATER_DEEP)
 	_water_material.set_shader_parameter("map_world_size", Vector2(total_w, total_h))
 
 	# Upload seabed heightmap texture so shoreline foam & depth transparency work cheaply on any GPU.

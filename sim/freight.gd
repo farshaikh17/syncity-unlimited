@@ -36,6 +36,7 @@ static func plan(world: SimWorld) -> Array[Dictionary]:
 	var gates: Array[Vector2i] = ways_out(world)
 	var away: float = 0.0 if gates.is_empty() else (1.0 if shops.is_empty() else float(cfg.get("goods_sent_away", 0.35)))
 	var stayed: float = 0.0
+	var by_road: float = road_share(world)
 	# A big city has hundreds of factories; every few of them stand for the group so the routes stay cheap to work out.
 	var stride: int = _stride(factories.size(), clampi(factories.size() / FACTORIES_PER_ROUTE, MIN_ROUTES, MAX_ROUTES))
 	for k: int in range(0, factories.size(), stride):
@@ -49,14 +50,22 @@ static func plan(world: SimWorld) -> Array[Dictionary]:
 			_add(out, src, _nearest(src, _some(world, shops, k)), trucks * (1.0 - away))
 			stayed += trucks * (1.0 - away)
 		if away > 0.0:
-			_add(out, src, _nearest(src, gates), trucks * away)
+			_add(out, src, _nearest(src, gates), trucks * away * by_road)
 	var missing: float = shop_jobs * float(cfg.get("trucks_per_shop_job", 0.05)) - stayed
 	if missing > 0.0 and not gates.is_empty():
 		var every: int = _stride(shops.size(), MAX_IMPORT_ROUTES)
 		for k: int in range(0, shops.size(), every):
 			var shop: Vector2i = _road_of(world, shops[k])
-			_add(out, _nearest(shop, gates), shop, missing * float(mini(every, shops.size() - k)) / float(shops.size()))
+			_add(out, _nearest(shop, gates), shop, missing * by_road * float(mini(every, shops.size() - k)) / float(shops.size()))
 	return out
+
+
+## With a railway to a neighbour, freight trains take half of what would go in and out by truck.
+static func road_share(world: SimWorld) -> float:
+	for id_v: Variant in world.transit.lines_next_door(world):
+		if str((world.transit.lines[id_v] as Dictionary)["mode"]) == "train":
+			return 0.5
+	return 1.0
 
 
 ## Road tiles where goods leave the city: roads over the map edge, and beside ports, airports and trade depots.

@@ -8,6 +8,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_kerbs_meet_the_tile_edge(assert_fn)
 	_test_faces(assert_fn)
 	_test_roundabout_circle(assert_fn)
+	_test_realistic_road_materials(assert_fn)
 
 
 static func _test_kerbs_meet_the_tile_edge(assert_fn: Callable) -> void:
@@ -91,3 +92,42 @@ static func _test_roundabout_circle(assert_fn: Callable) -> void:
 	if sampler is Node:
 		(sampler as Object).call("free")
 	assert_fn.call(worst < 0.05, "Cars keep to the circle (%.2f m off at most)" % worst)
+
+## Check the emitted mesh, not just the palette constants: cast-iron grates must be present
+## on appropriately spaced straight tiles without adding a separate draw surface.
+static func _test_realistic_road_materials(assert_fn: Callable) -> void:
+	var world: SimWorld = _world()
+	world.command_bus.place_shaped_road(Vector2i(4, 8), Vector2i(20, 8), "road", "straight", false)
+	var builder: RoadMeshBuilder = RoadMeshBuilder.new()
+	builder.sim_world = world
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_uv(Vector2.ZERO)
+	builder._emit_road_tile(st, Vector2i(8, 8), world.terrain.tile_size)
+	var mesh: ArrayMesh = st.commit()
+	var cols: PackedColorArray = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	var asphalt: Color = cols[0]
+	assert_fn.call(asphalt.r >= 0.23 and asphalt.r <= 0.34 and asphalt.b >= asphalt.r and asphalt.b <= 0.36 and asphalt.a < 0.01, "Road: actual asphalt uses the muted mineral-grey palette")
+	var frame_vertices: int = 0
+	var slot_vertices: int = 0
+	for c: Color in cols:
+		if _road_color_matches(c, Color(0.24, 0.245, 0.25, 0.96)):
+			frame_vertices += 1
+		if _road_color_matches(c, Color(0.09, 0.095, 0.10, 0.96)):
+			slot_vertices += 1
+	assert_fn.call(frame_vertices == 6 and slot_vertices == 18 and mesh.get_surface_count() == 1, "Road: gutter grate and three slots use eight triangles in the existing road surface")
+	st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_uv(Vector2.ZERO)
+	builder._emit_road_tile(st, Vector2i(9, 8), world.terrain.tile_size)
+	var next: PackedColorArray = st.commit_to_arrays()[Mesh.ARRAY_COLOR]
+	var no_drain: bool = true
+	for c: Color in next:
+		if _road_color_matches(c, Color(0.24, 0.245, 0.25, 0.96)):
+			no_drain = false
+	assert_fn.call(no_drain, "Road: adjacent straight tile has no repeated grate")
+	builder.free()
+
+## Surface storage may quantize vertex colors to 8 bits.
+static func _road_color_matches(a: Color, b: Color) -> bool:
+	return absf(a.r - b.r) < 0.005 and absf(a.g - b.g) < 0.005 and absf(a.b - b.b) < 0.005 and absf(a.a - b.a) < 0.005

@@ -6,7 +6,7 @@ extends Node
 signal progress(text: String)
 signal finished(results: Dictionary, best: int)
 
-const PRESETS: Array[String] = ["Low", "Medium", "High", "Ultra"]
+const PRESETS: Array[String] = ["Low", "Medium", "High", "Very high"]
 const VIEWS: Array[Dictionary] = [
 	{"name": "street", "dist": 40.0, "yaw": -28.0, "pitch": 28.0},
 	{"name": "neighbourhood", "dist": 140.0, "yaw": -35.0, "pitch": 40.0},

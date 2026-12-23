@@ -7,7 +7,7 @@ extends RefCounted
 const DEFAULT_PATH: String = "res://data/themes.json"
 const MIXED: String = "mixed"
 const CLASSIC: String = "default"
-const ORDER: Array[String] = ["indian", "american", "european", "glass", "future", "mono"]
+const ORDER: Array[String] = ["indian", "american", "european", "east_asian", "middle_eastern", "latin_american", "african", "glass", "future", "mono"]
 
 static var _data: Dictionary = {}
 

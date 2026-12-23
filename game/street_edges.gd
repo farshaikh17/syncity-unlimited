@@ -10,7 +10,7 @@ const KERB_W: float = 0.20
 const CORNER_RADIUS: float = 1.25
 const CIRCLE: float = 0.42 ## radius of the turning circle at a dead end, as a share of the tile
 
-const HALF_WIDTH: Dictionary = {"highway": 0.46, "avenue": 0.40, "road": 0.34, "street": 0.30}
+const HALF_WIDTH: Dictionary = {"highway": 0.46, "avenue": 0.40, "road": 0.34, "street": 0.30, "boulevard": 0.43, "grand_boulevard": 0.45, "expressway": 0.48}
 
 
 ## Half the width of the road surface, in metres.

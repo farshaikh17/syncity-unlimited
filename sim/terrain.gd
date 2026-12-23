@@ -8,6 +8,8 @@ var tile_size: float
 var chunk_size: int
 var sea_level: float
 var heights: PackedFloat32Array = PackedFloat32Array()
+## Tiles that rise more than this cannot be built on. Endless for land made before V3-500, so old cities keep every plot.
+var max_build_rise: float = INF
 
 
 func _init(p_width: int = 256, p_height: int = 256, p_tile_size: float = 8.0, p_chunk_size: int = 32, p_sea_level: float = 0.0) -> void:
@@ -96,6 +98,19 @@ func get_chunk_count_x() -> int:
 
 func get_chunk_count_y() -> int:
 	return ceili(float(height) / float(chunk_size))
+
+
+## Metres between the lowest and the highest corner of a tile.
+func tile_rise(tx: int, ty: int) -> float:
+	var a: float = get_corner_height(tx, ty)
+	var b: float = get_corner_height(tx + 1, ty)
+	var c: float = get_corner_height(tx, ty + 1)
+	var d: float = get_corner_height(tx + 1, ty + 1)
+	return maxf(maxf(a, b), maxf(c, d)) - minf(minf(a, b), minf(c, d))
+
+
+func is_too_steep(tx: int, ty: int) -> bool:
+	return max_build_rise < INF and tile_rise(tx, ty) > max_build_rise
 
 
 ## The best place to start a town: dry, fairly flat land, as close to the middle as possible.

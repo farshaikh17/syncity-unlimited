@@ -224,6 +224,8 @@ func _step_rating(world: SimWorld, pop: float, park_cover: float) -> void:
 		opinions["Homeless people"] = -minf(15.0, homes.share() * 150.0)
 	if homes.crowded > 0:
 		opinions["Cramped homes"] = -10.0 * float(homes.crowded) / float(maxi(1, homes.housed))
+	if world.events.cheer > 0.0:
+		opinions["Events"] = world.events.cheer
 	var target: float = 52.0
 	for v: Variant in opinions.values():
 		target += float(v)

@@ -24,6 +24,7 @@ var sim_world: SimWorld
 var camera_rig: CameraRig
 var tool_state: ToolState = ToolState.new()
 var _highlight_mm: MultiMeshInstance3D
+var reach_ring: ReachRing = ReachRing.new()
 var _highlight_mat: StandardMaterial3D
 var _right_press: Vector2 = Vector2.INF
 var _preview_ok: bool = true
@@ -98,6 +99,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				elif tool_state.mode == ToolState.Mode.TRUCKS:
 					if tool_state.hovered_tile.x >= 0:
 						built.emit(sim_world.command_bus.toggle_truck_ban(tool_state.hovered_tile))
+				elif tool_state.mode == ToolState.Mode.FOOTBRIDGE:
+					if tool_state.hovered_tile.x >= 0:
+						built.emit(sim_world.command_bus.toggle_footbridge(tool_state.hovered_tile))
+				elif tool_state.mode == ToolState.Mode.TOLL:
+					if tool_state.hovered_tile.x >= 0:
+						built.emit(sim_world.command_bus.toll_click(tool_state.hovered_tile))
 				elif tool_state.mode == ToolState.Mode.LANES:
 					if LaneControl.can_control(sim_world.road_graph, tool_state.hovered_tile):
 						junction_clicked.emit(tool_state.hovered_tile)
@@ -235,6 +242,18 @@ func _commit_drag() -> void:
 		tool_state.cancel_drag()
 		built.emit(sim_world.command_bus.toggle_bus_lane(start, tool_state.hovered_tile))
 		return
+	if tool_state.mode == ToolState.Mode.FLYOVER:
+		tool_state.cancel_drag()
+		built.emit(sim_world.command_bus.build_flyover(start, tool_state.hovered_tile))
+		return
+	if tool_state.mode == ToolState.Mode.PATH:
+		tool_state.cancel_drag()
+		built.emit(sim_world.command_bus.build_path(start, tool_state.hovered_tile, tool_state.path_kind))
+		return
+	if tool_state.mode == ToolState.Mode.RESHAPE:
+		tool_state.cancel_drag()
+		built.emit(sim_world.command_bus.reshape_road(start, tool_state.hovered_tile, tool_state.middle_use))
+		return
 	var tiles: Array[Vector2i] = tool_state.end_drag(bounds)
 	if tiles.is_empty():
 		return
@@ -260,6 +279,7 @@ func _commit_drag() -> void:
 func _add_transit_stop(tile: Vector2i) -> void:
 	if tile.x < 0:
 		return
+	tile = sim_world.transit.shared_station(sim_world, tool_state.transit_mode, tile)
 	var stops: Array[Vector2i] = tool_state.transit_stops
 	if not stops.is_empty() and stops[stops.size() - 1] == tile:
 		_finish_transit_line()
@@ -284,7 +304,7 @@ func _finish_transit_line() -> void:
 	var stops: Array[Vector2i] = tool_state.transit_stops
 	if stops.size() < 2:
 		return
-	var ok: bool = sim_world.command_bus.build_transit_line(tool_state.transit_mode, stops.duplicate())
+	var ok: bool = sim_world.command_bus.build_transit_line(tool_state.transit_mode, stops.duplicate(), -1, "", tool_state.rail_place)
 	if ok:
 		tool_state.transit_stops.clear()
 	built.emit(ok)
@@ -314,6 +334,7 @@ func _ensure_highlight_mesh() -> void:
 	_highlight_mm.material_override = _highlight_mat
 	_highlight_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_highlight_mm)
+	add_child(reach_ring)
 
 
 func _refresh_highlight() -> void:
@@ -332,7 +353,29 @@ func _refresh_highlight() -> void:
 		pos.y = maxf(pos.y, sim_world.terrain.sea_level) + 0.35
 		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, pos))
 		mm.set_instance_color(i, STREET_SHADE if _zone_street_tiles.has(t) else Color.WHITE)
+	_refresh_reach()
 	preview_changed.emit(text, _preview_ok)
+
+
+## A station, school or hospital shows its circle while it is being placed.
+func _refresh_reach() -> void:
+	if tool_state.mode != ToolState.Mode.SERVICE or not sim_world.services.has_def(tool_state.service_id) or not Rect2i(0, 0, sim_world.width, sim_world.height).has_point(tool_state.hovered_tile):
+		reach_ring.clear()
+		return
+	var def: Dictionary = sim_world.services.get_def(tool_state.service_id)
+	var sz: Array = def.get("size", [1, 1]) as Array
+	reach_ring.show_for(sim_world, tool_state.hovered_tile, Vector2i(int(sz[0]), int(sz[1])), str(def.get("category", "")), int(def.get("radius_tiles", 0)))
+
+
+## The circle of the service building the player has clicked on.
+func show_reach_of(tile: Vector2i) -> void:
+	var i: int = tile.y * sim_world.width + tile.x
+	var sid: int = sim_world.services.tile_to_service[i] if i >= 0 and i < sim_world.services.tile_to_service.size() else -1
+	if sid < 0:
+		reach_ring.clear()
+		return
+	var s: Dictionary = sim_world.services.service_buildings[sid]
+	reach_ring.show_for(sim_world, s["origin"] as Vector2i, s["size"] as Vector2i, str(s["category"]), int(s["radius_tiles"]))
 
 
 func _preview_tiles(bounds: Rect2i) -> Array[Vector2i]:
@@ -340,6 +383,21 @@ func _preview_tiles(bounds: Rect2i) -> Array[Vector2i]:
 		return _transit_preview_tiles()
 	if tool_state.mode == ToolState.Mode.BUS_LANE and bounds.has_point(tool_state.hovered_tile):
 		return _bus_lane_tiles()
+	if tool_state.mode == ToolState.Mode.FLYOVER and bounds.has_point(tool_state.hovered_tile):
+		var over: Array[Vector2i] = (Flyovers.plan(sim_world.road_graph, _bus_lane_start(), tool_state.hovered_tile)["tiles"] as Array[Vector2i]).duplicate()
+		if over.is_empty():
+			over.append(tool_state.hovered_tile)
+		return over
+	if tool_state.mode == ToolState.Mode.PATH and bounds.has_point(tool_state.hovered_tile):
+		var laid: Array[Vector2i] = (WalkPaths.plan(sim_world, _bus_lane_start(), tool_state.hovered_tile, tool_state.path_kind)["tiles"] as Array[Vector2i]).duplicate()
+		if laid.is_empty():
+			laid.append(tool_state.hovered_tile)
+		return laid
+	if tool_state.mode == ToolState.Mode.RESHAPE and bounds.has_point(tool_state.hovered_tile):
+		var reshaped: Array[Vector2i] = (RoadReshape.plan(sim_world.road_graph, _bus_lane_start(), tool_state.hovered_tile, tool_state.middle_use)["tiles"] as Array[Vector2i]).duplicate()
+		if reshaped.is_empty():
+			reshaped.append(tool_state.hovered_tile)
+		return reshaped
 	if tool_state.mode == ToolState.Mode.INTERCHANGE and bounds.has_point(tool_state.hovered_tile):
 		var plan: Dictionary = RoadBuilder.plan_for(tool_state.interchange_kind, tool_state.hovered_tile, tool_state.interchange_rotation)
 		var shown: Array[Vector2i] = []
@@ -370,6 +428,21 @@ func _bus_lane_tiles() -> Array[Vector2i]:
 	return shown
 
 
+func _describe_toll() -> String:
+	var rg: RoadGraph = sim_world.road_graph
+	var th: Vector2i = tool_state.hovered_tile
+	var why: String = Tolls.problem(rg, th)
+	_preview_ok = why.is_empty() and sim_world.funds >= Tolls.click_cost(rg, th)
+	if not why.is_empty():
+		return why
+	var at: Vector2i = Tolls.on_stretch(rg, th)
+	if at.x < 0:
+		return "Toll booth %s  ·  cars stop to pay" % UiTheme.money(Tolls.BOOTH_COST)
+	if str(rg.extras.toll[at]) == Tolls.BOOTH:
+		return "Toll booth here  ·  click to make it automatic, %s" % UiTheme.money(Tolls.AUTO_COST)
+	return "Automatic toll here  ·  click to remove it"
+
+
 func _describe_bus_lane() -> String:
 	var plan: Dictionary = BusLanes.plan(sim_world.road_graph, _bus_lane_start(), tool_state.hovered_tile)
 	_preview_ok = str(plan["problem"]).is_empty()
@@ -382,6 +455,48 @@ func _describe_bus_lane() -> String:
 		var def: Dictionary = sim_world.road_graph.get_road_def(str(sim_world.road_graph.edges[eid]["road_type"]))
 		fullest = maxf(fullest, float(sim_world.traffic.edge_volumes.get(eid, 0.0)) / (float(def["capacity"]) * float(def["bus_lane_keeps"])))
 	return "Bus lane here  ·  the cars' lanes will be %d%% full" % roundi(fullest * 100.0)
+
+
+func _describe_flyover() -> String:
+	if not tool_state.is_dragging and Flyovers.level_at(sim_world.road_graph, tool_state.hovered_tile, 0) == 0 and Flyovers.level_at(sim_world.road_graph, tool_state.hovered_tile, 1) == 0:
+		_preview_ok = true
+		return "Drag along a road, over its junctions. Bends are fine"
+	var plan: Dictionary = Flyovers.plan(sim_world.road_graph, _bus_lane_start(), tool_state.hovered_tile)
+	_preview_ok = str(plan["problem"]).is_empty()
+	if not _preview_ok:
+		return str(plan["problem"])
+	if bool(plan["ramp"]):
+		return "Slip ramp  ·  %s  ·  cars join and leave here. Drag to take the flyover down" % UiTheme.money(int(plan["cost"])) if bool(plan["add"]) else "Takes this ramp down"
+	if not bool(plan["add"]):
+		return "Takes this flyover down"
+	return "%s  ·  %s  ·  straight traffic goes over the junctions" % ["High flyover" if int(plan["level"]) == 2 else "Flyover", UiTheme.money(int(plan["cost"]))]
+
+
+func _describe_path() -> String:
+	var plan: Dictionary = WalkPaths.plan(sim_world, _bus_lane_start(), tool_state.hovered_tile, tool_state.path_kind)
+	_preview_ok = str(plan["problem"]).is_empty()
+	if not _preview_ok:
+		return str(plan["problem"])
+	return "%s  ·  %s  ·  short trips along it are %s" % [sim_world.services.get_def(tool_state.path_kind)["name"], UiTheme.money(int(plan["cost"])), "cycled" if tool_state.path_kind == "cycle_path" else "walked"]
+
+
+func _describe_reshape() -> String:
+	var rg: RoadGraph = sim_world.road_graph
+	var use: String = tool_state.middle_use
+	var plan: Dictionary = RoadReshape.plan(rg, _bus_lane_start(), tool_state.hovered_tile, use)
+	_preview_ok = str(plan["problem"]).is_empty()
+	if not _preview_ok:
+		return str(plan["problem"])
+	if use == "open":
+		return "Gives the middle back to the cars"
+	if (plan["tiles"] as Array[Vector2i]).all(func(t: Vector2i) -> bool: return RoadReshape.covered(rg, t)):
+		return "%s  ·  %s  ·  under the flyover, the cars keep their lanes" % [(RoadReshape.USES[use] as Dictionary)["label"], UiTheme.money(int(plan["cost"]))]
+	var fullest: float = 0.0
+	for eid: int in plan["edges"] as Array[int]:
+		var edge: Dictionary = rg.edges[eid]
+		var kept: float = RoadReshape.room_kept(str(edge["road_type"]), int(edge["flow"]) != 0, use)
+		fullest = maxf(fullest, float(sim_world.traffic.edge_volumes.get(eid, 0.0)) / maxf(1.0, float(edge["capacity"]) * kept * rg.capacity_mult))
+	return "%s  ·  %s  ·  the cars' lanes will be %d%% full" % [(RoadReshape.USES[use] as Dictionary)["label"], UiTheme.money(int(plan["cost"])), roundi(fullest * 100.0)]
 
 
 func _building_def() -> Dictionary:
@@ -419,12 +534,26 @@ func _describe_preview(tiles: Array[Vector2i]) -> String:
 			return "Click to choose the lanes of this junction" if _preview_ok else "Click a junction, where three or more roads meet"
 		ToolState.Mode.BUS_LANE:
 			return _describe_bus_lane()
+		ToolState.Mode.RESHAPE:
+			return _describe_reshape()
+		ToolState.Mode.FLYOVER:
+			return _describe_flyover()
+		ToolState.Mode.PATH:
+			return _describe_path()
+		ToolState.Mode.FOOTBRIDGE:
+			var span: Dictionary = Footbridges.plan(sim_world.road_graph, tool_state.hovered_tile)
+			_preview_ok = str(span["problem"]).is_empty()
+			if not _preview_ok:
+				return str(span["problem"])
+			return "Footbridge  ·  %s  ·  more cars get through" % UiTheme.money(int(span["cost"])) if bool(span["add"]) else "Takes this footbridge down"
 		ToolState.Mode.TRUCKS:
 			var th: Vector2i = tool_state.hovered_tile
 			_preview_ok = sim_world.road_graph.get_edge_for_tile(th) >= 0
 			if not _preview_ok:
 				return "Click a road between two junctions"
 			return "Trucks are banned here  ·  click to allow them" if sim_world.road_graph.extras.no_trucks.has(th) else "Click to ban trucks from this road"
+		ToolState.Mode.TOLL:
+			return _describe_toll()
 		ToolState.Mode.INTERCHANGE:
 			var info: Dictionary = RoadBuilder.check_interchange(sim_world, tool_state.hovered_tile, tool_state.interchange_rotation, tool_state.interchange_kind)
 			_preview_ok = bool(info["ok"]) and sim_world.funds >= int(info["cost"])
@@ -512,10 +641,12 @@ func _transit_preview_tiles() -> Array[Vector2i]:
 	var stops: Array[Vector2i] = tool_state.transit_stops
 	var shown: Array = stops.duplicate()
 	var hover: Vector2i = tool_state.hovered_tile
+	if hover.x >= 0:
+		hover = sim_world.transit.shared_station(sim_world, tool_state.transit_mode, hover)
 	if hover.x >= 0 and not stops.has(hover):
 		shown.append(hover)
 	if shown.size() >= 2:
-		var info: Dictionary = sim_world.transit.plan(sim_world, tool_state.transit_mode, shown)
+		var info: Dictionary = sim_world.transit.plan(sim_world, tool_state.transit_mode, shown, -1, tool_state.rail_place)
 		if bool(info["ok"]):
 			for t_v: Variant in (info["path"] as Array):
 				tiles.append(t_v as Vector2i)
@@ -535,17 +666,19 @@ func _describe_transit() -> String:
 		return "Click a place for the first %s stop" % name_text.to_lower()
 	var shown: Array = stops.duplicate()
 	var hover: Vector2i = tool_state.hovered_tile
+	if hover.x >= 0:
+		hover = sim_world.transit.shared_station(sim_world, tool_state.transit_mode, hover)
 	var hover_problem: String = ""
 	if hover.x >= 0 and not stops.has(hover):
 		hover_problem = sim_world.transit._stop_problem(sim_world, tool_state.transit_mode, hover)
 		if hover_problem.is_empty():
 			shown.append(hover)
-	var info: Dictionary = sim_world.transit.plan(sim_world, tool_state.transit_mode, stops)
+	var info: Dictionary = sim_world.transit.plan(sim_world, tool_state.transit_mode, stops, -1, tool_state.rail_place)
 	if not hover_problem.is_empty():
 		_preview_ok = false
 		return hover_problem
 	if shown.size() > stops.size():
-		var with_next: Dictionary = sim_world.transit.plan(sim_world, tool_state.transit_mode, shown)
+		var with_next: Dictionary = sim_world.transit.plan(sim_world, tool_state.transit_mode, shown, -1, tool_state.rail_place)
 		if not bool(with_next["ok"]):
 			_preview_ok = false
 			return str(with_next["problem"])
@@ -594,7 +727,7 @@ func _describe_road(tiles: Array[Vector2i]) -> String:
 	var extra: String = ""
 	var effects: Dictionary = sim_world.road_graph.line_effects(tiles, tool_state.road_type, level)
 	if int(effects["joins"]) > 0:
-		extra += "  ·  joins the %s with a ramp" % ("roads here" if tool_state.road_type == "highway" else "highway")
+		extra += "  ·  joins the %s with a ramp" % ("roads here" if RoadGraph.is_highway(tool_state.road_type) else "highway")
 	if int(effects["under"]) > 0:
 		extra += "  ·  passes the bridge or tunnel"
 	if tool_state.one_way:
@@ -671,7 +804,7 @@ func _road_near(tiles: Array[Vector2i]) -> bool:
 
 func _mode_color() -> Color:
 	match tool_state.mode:
-		ToolState.Mode.ROAD, ToolState.Mode.ROUNDABOUT, ToolState.Mode.RAMP, ToolState.Mode.JUNCTION, ToolState.Mode.FLIP, ToolState.Mode.INTERCHANGE, ToolState.Mode.TRUCKS, ToolState.Mode.BUS_LANE, ToolState.Mode.LANES:
+		ToolState.Mode.ROAD, ToolState.Mode.ROUNDABOUT, ToolState.Mode.RAMP, ToolState.Mode.JUNCTION, ToolState.Mode.FLIP, ToolState.Mode.INTERCHANGE, ToolState.Mode.TRUCKS, ToolState.Mode.BUS_LANE, ToolState.Mode.LANES, ToolState.Mode.RESHAPE, ToolState.Mode.FLYOVER, ToolState.Mode.PATH, ToolState.Mode.FOOTBRIDGE, ToolState.Mode.TOLL:
 			return Color(0.25, 0.85, 0.95, 0.5)
 		ToolState.Mode.TRANSIT:
 			return Color(0.95, 0.75, 0.30, 0.55)

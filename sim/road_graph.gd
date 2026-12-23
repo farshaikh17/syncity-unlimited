@@ -29,6 +29,10 @@ const CONTROLS: Dictionary = {
 const JAM_KPH: float = 4.0
 const JUNCTION_QUEUE_MIN: float = 0.5
 
+## Road types that behave as highways (joined by ramps only), and city roads with a planted middle.
+const HIGHWAY_TYPES: Array[String] = ["highway", "expressway"]
+const AVENUE_TYPES: Array[String] = ["avenue", "boulevard", "grand_boulevard"]
+
 var width: int
 var height: int
 var tile_size: float
@@ -43,6 +47,8 @@ var _cached_upkeep: int = 0
 var _upkeep_dirty: bool = true
 var _next_node_id: int = 0
 var extras: RoadExtras = RoadExtras.new()
+## How many more cars traffic lights pass when the city times them together (the "junction_capacity" city rule).
+var lights_mult: float = 1.0
 ## Rules that widen or narrow the roads scale every road's capacity.
 var capacity_mult: float = 1.0
 ## Cars through each junction so far in the current traffic step (half of the traffic on its roads), set by the traffic system.
@@ -95,9 +101,19 @@ func get_neighbor_mask(tile: Vector2i) -> int:
 	return mask
 
 
+static func is_highway(road_type: String) -> bool:
+	return HIGHWAY_TYPES.has(road_type)
+
+
+static func is_avenue(road_type: String) -> bool:
+	return AVENUE_TYPES.has(road_type)
+
+
 ## The most road tiles in a row that one deck or tunnel can pass.
-const MAX_SPAN: int = 6
+const MAX_SPAN: int = 24
 ## A bridge over another bridge stands this much higher, and climbs there over this many tiles.
+## A tunnel only goes under ground that stands this much above its line.
+const HILL_COVER_M: float = 1.0
 const OVER_BRIDGE_M: float = 3.4
 const OVER_REACH: int = 4
 const NO_TILE: Vector2i = Vector2i(-99999, -99999)
@@ -162,13 +178,49 @@ func raised_y(tile: Vector2i, terrain: TerrainMap) -> float:
 				return lerpf(ground, _deck_y(n, terrain), 0.5)
 	if level == LEVEL_GROUND and terrain.is_water_tile(tile.x, tile.y):
 		return terrain.sea_level + 2.8
+	if level == LEVEL_TUNNEL:
+		# Through a hill the road runs level from mouth to mouth. Where the ground is no higher than that it stays on the ground.
+		var bore: float = _mouth_line(tile, terrain)
+		if not is_nan(bore) and bore < terrain.get_tile_height(tile.x, tile.y) - HILL_COVER_M:
+			return bore
 	return NAN
+
+
+## The straight line between the ground at the two ends of the bridge or tunnel this tile is part of, at this tile, or NAN when it
+## does not run straight to two ends.
+func _mouth_line(tile: Vector2i, terrain: TerrainMap) -> float:
+	var level: int = get_level(tile)
+	for i: int in [1, 2]: # east-west, then north-south
+		var a: Vector2 = _run_end(tile, (i + 2) % 4, level, terrain)
+		if a.x < 0.0:
+			continue
+		var b: Vector2 = _run_end(tile, i, level, terrain)
+		if b.x >= 0.0:
+			return lerpf(a.y, b.y, a.x / (a.x + b.x))
+	return NAN
+
+
+## (tiles to the end of the run in direction i, ground height there), or x = -1 when the road stops without one.
+func _run_end(tile: Vector2i, i: int, level: int, terrain: TerrainMap) -> Vector2:
+	var c: Vector2i = tile
+	for _k: int in range(maxi(width, height)):
+		var next: Vector2i = _past_spans(c, i)
+		if not road_tiles.has(next):
+			break
+		if get_level(next) != level:
+			var d: Vector2i = next - tile
+			return Vector2(float(absi(d.x) + absi(d.y)), maxf(terrain.get_tile_height(next.x, next.y), terrain.sea_level))
+		c = next
+	return Vector2(-1.0, 0.0)
 
 
 func _deck_y(tile: Vector2i, terrain: TerrainMap) -> float:
 	if _deck_cache.has(tile):
 		return float(_deck_cache[tile])
 	var y: float = _low_deck_y(tile, terrain)
+	var line: float = _mouth_line(tile, terrain)
+	if not is_nan(line):
+		y = maxf(y, line) # over a valley the deck goes straight across instead of dipping to its floor
 	_deck_cache[tile] = y # so two bridges that each pass over the other somewhere can't look each other up for ever
 	if extras.span.is_empty():
 		return y
@@ -254,9 +306,9 @@ func connects(a: Vector2i, b: Vector2i) -> bool:
 	var i: int = _dir_of(a, b)
 	if la != LEVEL_GROUND and not extras.span.is_empty() and (_passed_along(a, i) or _passed_along(b, i)):
 		return false # one of them lies under a bridge that runs this way
-	if str(road_tiles.get(a, "")) == "highway" and str(road_tiles.get(b, "")) == "highway" and _side_by_side(a, b, i):
+	if is_highway(str(road_tiles.get(a, ""))) and is_highway(str(road_tiles.get(b, ""))) and _side_by_side(a, b, i):
 		return false
-	return (str(road_tiles.get(a, "")) == "highway") == (str(road_tiles.get(b, "")) == "highway")
+	return is_highway(str(road_tiles.get(a, ""))) == is_highway(str(road_tiles.get(b, "")))
 
 
 ## Whether two one-way highway tiles lie beside each other and neither leads to the other: the two halves of a twin highway.
@@ -308,7 +360,7 @@ func ground_act(tiles: Array[Vector2i], i: int, road_type: String, in_line: Dict
 			return Act.KEEP # following a bridge over this road
 	if extras.roundabout.has(t) and not ring:
 		return Act.KEEP
-	if (str(road_tiles[t]) == "highway") != (road_type == "highway"):
+	if is_highway(str(road_tiles[t])) != is_highway(road_type):
 		if ring:
 			return Act.BLOCKED
 		for d: Vector2i in DIRS:
@@ -481,7 +533,7 @@ func estimate_cost(tiles: Array[Vector2i], road_type: String, terrain: TerrainMa
 					total += float(unit_cost)
 					continue
 				Act.JOIN:
-					total += float(RAMP_COST) + (float(unit_cost) if road_type == "highway" else 0.0)
+					total += float(RAMP_COST) + (float(unit_cost) if is_highway(road_type) else 0.0)
 					continue
 		if (get_road_type(t) != road_type or get_level(t) != tile_level):
 			total += float(unit_cost) * LEVEL_COST[tile_level]
@@ -535,7 +587,7 @@ func place_tiles(line: Array[Vector2i], road_type: String, terrain: TerrainMap =
 					extras.span[t] = _deck_axis_across(line, i)
 					extras.one_way.erase(t)
 				Act.JOIN:
-					if road_type == "highway":
+					if is_highway(road_type):
 						road_tiles[t] = road_type
 						tile_layer.set_value(t.x, t.y, float(type_id))
 						extras.junction.erase(t)
@@ -682,7 +734,7 @@ func rebuild_graph() -> void:
 	_special_roads = not extras.levels.is_empty()
 	if not _special_roads:
 		for rt_v: Variant in road_tiles.values():
-			if str(rt_v) == "highway":
+			if is_highway(str(rt_v)):
 				_special_roads = true
 				break
 	nodes.clear()
@@ -803,7 +855,7 @@ func junction_control(node: Vector2i) -> String:
 	var result: String = "stop"
 	for eid_v: Variant in (adjacency.get(node, []) as Array):
 		var e: Dictionary = edges[int(eid_v)]
-		if str(e["road_type"]) == "highway" or int(e["level"]) != LEVEL_GROUND:
+		if is_highway(str(e["road_type"])) or int(e["level"]) != LEVEL_GROUND:
 			return "free"
 		if str(e["road_type"]) != "street":
 			result = "lights"
@@ -822,8 +874,34 @@ func _junction_numbers(node: Vector2i) -> Vector2:
 	var biggest: float = 0.0
 	for eid_v: Variant in adj:
 		biggest = maxf(biggest, float(get_road_def(str(edges[int(eid_v)]["road_type"])).get("capacity", 400.0)))
-	var ctrl: Dictionary = CONTROLS[junction_control(node)] as Dictionary
-	return Vector2(float(ctrl["base"]), biggest * float(ctrl["cap"]) * (float(extras.lane_fit.get(node, 1.0)) if extras.lanes.has(node) else 1.0))
+	var control: String = junction_control(node)
+	var ctrl: Dictionary = CONTROLS[control] as Dictionary
+	var relief: float = 1.0
+	var kept: float = 1.0
+	for axis: int in [Flyovers.EAST_WEST, Flyovers.NORTH_SOUTH]:
+		if Flyovers.level_at(self, node, axis) > 0 and not (axis == Flyovers.NORTH_SOUTH and Flyovers.is_turn(self, node)):
+			relief *= Flyovers.RELIEF
+			kept *= Flyovers.DELAY_KEPT
+	if extras.footbridge.has(node):
+		relief *= Footbridges.RELIEF
+	return Vector2(float(ctrl["base"]) * kept, biggest * float(ctrl["cap"]) * (lights_mult if control == "lights" else 1.0) * (float(extras.lane_fit.get(node, 1.0)) if extras.lanes.has(node) else 1.0) * relief)
+
+
+func set_footbridge(node: Vector2i, add: bool) -> void:
+	if add:
+		extras.footbridge[node] = true
+	else:
+		extras.footbridge.erase(node)
+	refresh_junction(node)
+
+
+## Times the lights together, or not. Only junctions with lights pass more cars.
+func set_lights_mult(value: float) -> void:
+	if is_equal_approx(value, lights_mult):
+		return
+	lights_mult = value
+	for edge: Dictionary in edges:
+		_set_junction(edge)
 
 
 ## Works out again which turns the player's lanes forbid.
@@ -943,7 +1021,7 @@ func update_local(changed: Array[Vector2i]) -> void:
 	_nbr_cache.clear()
 	if not _special_roads:
 		for t: Vector2i in changed:
-			if extras.levels.has(t) or str(road_tiles.get(t, "")) == "highway":
+			if extras.levels.has(t) or is_highway(str(road_tiles.get(t, ""))):
 				_special_roads = true
 				break
 
@@ -1234,6 +1312,20 @@ func set_bus_lane(eid: int, on: bool) -> Array[Vector2i]:
 
 
 ## How many cars a day the stretch has room for, and whether it has a bus lane: at least half of its tiles must be marked.
+## Tiles where a bus halts in the traffic lane, see Transit.mark_stops. Worked out from the lines, never saved.
+var kerb_stops: Dictionary = {}
+const STOPPED_BUS_KEEPS: float = 0.92
+
+
+func set_kerb_stops(tiles: Dictionary) -> bool:
+	if tiles.hash() == kerb_stops.hash():
+		return false
+	kerb_stops = tiles
+	for e: Dictionary in edges:
+		_set_room(e)
+	return true
+
+
 func _set_room(edge: Dictionary) -> void:
 	var def: Dictionary = get_road_def(str(edge["road_type"]))
 	var tiles: Array[Vector2i] = edge["tiles"] as Array[Vector2i]
@@ -1243,6 +1335,83 @@ func _set_room(edge: Dictionary) -> void:
 			marked += int(extras.bus_lane.has(tiles[i]))
 	edge["bus_lane"] = marked > 0 and marked * 2 >= tiles.size() - 2
 	edge["capacity"] = float(def.get("capacity", 400.0)) * (float(def["bus_lane_keeps"]) if bool(edge["bus_lane"]) else 1.0)
+	if not kerb_stops.is_empty() and not bool(edge["bus_lane"]):
+		for t: Vector2i in tiles:
+			if kerb_stops.has(t):
+				edge["capacity"] = float(edge["capacity"]) * STOPPED_BUS_KEEPS
+				break
+	if not extras.flyover.is_empty():
+		var over: int = 0
+		for i: int in range(1, tiles.size() - 1):
+			var axis: int = Flyovers.EAST_WEST if tiles[i + 1].x != tiles[i - 1].x else Flyovers.NORTH_SOUTH
+			over += int(Flyovers.level_at(self, tiles[i], axis) > 0)
+		if over > 0 and over * 2 >= tiles.size() - 2:
+			edge["capacity"] = float(edge["capacity"]) + Flyovers.ROOM # the lanes overhead
+	if not extras.flyover.is_empty():
+		for i: int in range(1, tiles.size() - 1):
+			if (int(extras.flyover.get(tiles[i], 0)) & Flyovers.RAMP) != 0:
+				edge["capacity"] = float(edge["capacity"]) + Flyovers.RAMP_ROOM # cars join and leave part way
+	if not extras.middle.is_empty():
+		var used: Dictionary = {}
+		for t: Vector2i in tiles:
+			if extras.middle.has(t) and not RoadReshape.covered(self, t):
+				used[extras.middle[t]] = int(used.get(extras.middle[t], 0)) + 1
+		for use: Variant in used:
+			# Most of the stretch between its junctions has to be reshaped before it slows anybody.
+			if int(used[use]) * 2 >= tiles.size() - 2:
+				edge["capacity"] = float(edge["capacity"]) * RoadReshape.room_kept(str(edge["road_type"]), int(edge["flow"]) != 0, str(use))
+	if not extras.rail.is_empty():
+		var on_rail: int = 0
+		for t: Vector2i in tiles:
+			on_rail += int(extras.rail.has(t))
+		if on_rail * 2 >= tiles.size() - 2 and on_rail > 0:
+			# The rails take the middle lane each way.
+			var lanes: int = int(LaneControl.LANES_OF.get(str(edge["road_type"]), 2))
+			edge["capacity"] = float(edge["capacity"]) * float(maxi(1, lanes - 1)) / float(lanes)
+
+
+## Gives the middle of these tiles a use, or back to the cars with "open".
+func set_middle(tiles: Array[Vector2i], use: String) -> void:
+	for t: Vector2i in tiles:
+		if use == "open":
+			extras.middle.erase(t)
+		else:
+			extras.middle[t] = use
+	for e: Dictionary in edges:
+		_set_room(e)
+
+
+## Puts a flyover of this level over these tiles, along one axis; level 0 takes it down.
+func set_flyover(values: Dictionary) -> void:
+	for t: Vector2i in values:
+		if int(values[t]) == 0:
+			extras.flyover.erase(t)
+		else:
+			extras.flyover[t] = int(values[t])
+	for t: Vector2i in values:
+		if not extras.flyover.has(t) and extras.middle.has(t) and not RoadReshape.fits(self, t):
+			extras.middle.erase(t) # nothing covers it now, and the cars need the lane
+	for e: Dictionary in edges:
+		_set_junction(e)
+		_set_room(e)
+
+
+## Where railways run down the middle of roads now. Returns the tiles that changed.
+func set_rail(tiles: Dictionary) -> Array[Vector2i]:
+	var changed: Array[Vector2i] = []
+	for t_v: Variant in tiles:
+		if not extras.rail.has(t_v):
+			changed.append(t_v as Vector2i)
+	for t_v: Variant in extras.rail:
+		if not tiles.has(t_v):
+			changed.append(t_v as Vector2i)
+	if not changed.is_empty():
+		extras.rail = tiles
+		for t_v: Variant in tiles:
+			extras.middle.erase(t_v) # the rails have it now
+		for e: Dictionary in edges:
+			_set_room(e)
+	return changed
 
 
 ## Number of tile steps along a path (a deck over a road counts for two).
@@ -1424,7 +1593,7 @@ func _edge_minutes(edge: Dictionary, volume: float) -> float:
 	if cap_b > 0.0:
 		var r_b: float = minf(float(node_volumes.get(edge["to"], 0.0)) / (cap_b * capacity_mult), 2.0)
 		drive += 0.5 * (float(edge["jt_base"]) + JUNCTION_QUEUE_MIN * r_b * r_b)
-	return drive
+	return drive + float(edge.get("toll_minutes", 0.0)) + float(edge.get("wear_minutes", 0.0)) # see Tolls and RoadWear
 
 
 ## Minutes for a bus along part of a route, tile by tile. In a bus lane it passes the queue, also the one at the junction.

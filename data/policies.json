@@ -222,6 +222,17 @@
   }
  },
  {
+  "id": "coordinated_lights",
+  "name": "Coordinated Traffic Lights",
+  "group": "Money",
+  "cost_per_1000": 10,
+  "population": 10000,
+  "text": "Lights turn green in turn along a road, so busy junctions pass far more cars.",
+  "effects": {
+   "junction_capacity": 0.4
+  }
+ },
+ {
   "id": "paid_parking",
   "name": "Paid Parking",
   "group": "Money",

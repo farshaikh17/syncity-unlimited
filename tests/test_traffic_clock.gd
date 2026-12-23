@@ -172,6 +172,15 @@ static func test_person_day(assert_fn: Callable) -> void:
 	assert_fn.call(PersonDay.stop_at(day, 3.0) == 0 and PersonDay.stop_at(day, 10.0) == 1 and PersonDay.stop_at(day, 23.0) == stops.size() - 1, "The clock decides where they are")
 	assert_fn.call(not bool(PersonDay.plan(world, Vector2i(44, 28), 1).get("ok", true)), "Far from any home there is nobody to follow")
 	assert_fn.call(str(PersonDay.describe(day, 10.0)).contains("Now 10:00"), "The text says what they are doing now")
+	var film: Array[Dictionary] = PersonJourney.steps(day)
+	assert_fn.call(film.size() == stops.size() * 2 - 1, "A stay at every place and a trip between each pair")
+	var total: float = 0.0
+	for step: Dictionary in film:
+		total += float(step["seconds"])
+	var going: Dictionary = PersonJourney.sample(film, PersonJourney.STAY_SECONDS + float(film[1]["seconds"]) * 0.5)
+	assert_fn.call(bool(going["go"]) and int(going["stop"]) == 1 and (going["at"] as Vector2).distance_to(Vector2((stops[0] as Dictionary)["tile"] as Vector2i)) > 1.0, "Half way through the first trip they have left home")
+	var ended: Dictionary = PersonJourney.sample(film, total + 1.0)
+	assert_fn.call(bool(ended["done"]) and Vector2i(ended["at"] as Vector2) == ((stops[0] as Dictionary)["tile"] as Vector2i), "The day ends back home")
 
 
 static func test_interchange(assert_fn: Callable) -> void:

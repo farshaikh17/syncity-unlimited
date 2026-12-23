@@ -19,9 +19,11 @@ const MINT: Color = Color(0.45, 1.0, 0.82)
 const GOLD: Color = Color(1.0, 0.84, 0.38)
 const GREEN: Color = Color(0.30, 0.62, 0.36)
 
-## Heights used by the Skyspire. A section is this tall; the podium is the ground floor plaza building.
-const SECTION_H: float = 9.0
-const PODIUM_H: float = 5.0
+## Heights used by the Skyspire. A mega tower stands above everything else from the day it is built: the podium is its own
+## great shaft, and the levels the player adds stack on top of it. See docs/MEGA-TOWER-SIZES.md.
+const SECTION_H: float = 20.0
+const PODIUM_H: float = 170.0
+const LOBBY_H: float = 16.0
 const SIDES: int = 20
 ## Order from the bottom up, and the most of each. The same ids are in data/extensions.json.
 const SECTIONS: Array[String] = ["sky_homes", "sky_market", "sky_offices", "sky_garden", "sky_industry", "sky_tourism", "sky_services", "sky_transport"]
@@ -105,10 +107,22 @@ static func _skyspire(st: SurfaceTool, w: float, d: float, variant: int) -> void
 		for sz: float in [-1.0, 1.0]:
 			OPS.add_box(st, Vector3(sx * w * 0.4, 0.45, sz * d * 0.4), Vector3(2.4, 0.7, 2.4), Color(0.62, 0.66, 0.68), STONE, 1.0, 0.2)
 			OPS.add_mini_tree(st, Vector3(sx * w * 0.4, 0.8, sz * d * 0.4), 4.0, GREEN, 0.3)
-	# Podium: a round glass lobby with a white roof disc.
-	LB.add_frustum(st, Vector3(0.0, 0.1, 0.0), r_base * 0.9, r_base * 0.9, PODIUM_H - 0.5, SIDES, TINT, GLASS, false)
-	LB.add_frustum(st, Vector3(0.0, PODIUM_H - 0.6, 0.0), r_base, r_base, 0.6, SIDES, WHITE, STONE, true)
-	_ring(st, Vector3(0.0, PODIUM_H - 0.95, 0.0), r_base * 1.01, 0.3, CYAN)
+	# Podium: a wide glass lobby, then the great shaft with a band of windows every few floors, and a deck for the levels.
+	LB.add_frustum(st, Vector3(0.0, 0.1, 0.0), r_base * 0.95, r_base * 0.95, LOBBY_H, SIDES, TINT, GLASS, false)
+	LB.add_frustum(st, Vector3(0.0, LOBBY_H, 0.0), r_base, r_base, 1.2, SIDES, WHITE, STONE, true)
+	_ring(st, Vector3(0.0, LOBBY_H - 0.4, 0.0), r_base * 1.01, 0.5, CYAN)
+	var foot: float = LOBBY_H + 1.2
+	LB.add_frustum(st, Vector3(0.0, foot, 0.0), r_base * 0.82, r_base * 0.64, PODIUM_H - foot, SIDES, WHITE, WALL, false)
+	var band: float = foot + 3.0
+	while band < PODIUM_H - 10.0:
+		var t: float = (band - foot) / (PODIUM_H - foot)
+		LB.add_frustum(st, Vector3(0.0, band, 0.0), r_base * (0.825 - 0.18 * t), r_base * (0.815 - 0.18 * t), 7.0, SIDES, Color(0.20, 0.40, 0.52), GLASS, false)
+		band += 11.0
+	for i: int in range(4):
+		var fin: float = float(i) * TAU / 4.0 + PI * 0.25
+		OPS.add_box(st, Vector3(cos(fin) * r_base * 0.84, PODIUM_H * 0.21, sin(fin) * r_base * 0.84), Vector3(2.4, PODIUM_H * 0.42, 2.4), SHELL, STONE, 1.0, 0.2)
+	LB.add_frustum(st, Vector3(0.0, PODIUM_H - 1.5, 0.0), r_base, r_base, 1.5, SIDES, WHITE, STONE, true)
+	_ring(st, Vector3(0.0, PODIUM_H - 2.0, 0.0), r_base * 1.01, 0.6, CYAN)
 	var y: float = PODIUM_H
 	var built: int = levels.size()
 	# Levels from the bottom up, in the order the player chose them. The crown is drawn after the loop.

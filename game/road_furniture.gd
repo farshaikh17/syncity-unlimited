@@ -173,7 +173,7 @@ func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 	var base: Vector3 = Vector3(c.x, gy, c.z)
 	var horiz: bool = ((mask & 10) != 0) and ((mask & 5) == 0)
 	var road_yaw: float = 0.0 if horiz else PI * 0.5
-	var half_w: float = ts * (0.48 if r_type == "avenue" else (0.42 if r_type == "road" else 0.36))
+	var half_w: float = ts * (0.48 if RoadGraph.is_avenue(r_type) else (0.42 if r_type == "road" else 0.36))
 	var side_vec: Vector3 = Vector3(0.0, 0.0, 1.0) if horiz else Vector3(1.0, 0.0, 0.0)
 	var along_vec: Vector3 = Vector3(1.0, 0.0, 0.0) if horiz else Vector3(0.0, 0.0, 1.0)
 
@@ -192,7 +192,9 @@ func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 		return
 
 	# Planted median trees on straight avenues
-	if r_type == "avenue" and deg == 2 and ((mask == 10) or (mask == 5)):
+	var middle: String = str(sim_world.road_graph.extras.middle.get(t, ""))
+	var planted: bool = middle in ["park", "trees"] or (middle.is_empty() and RoadGraph.is_avenue(r_type))
+	if planted and deg == 2 and ((mask == 10) or (mask == 5)) and not sim_world.road_graph.extras.rail.has(t):
 		b["trees"].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.62, 0.80)), base + Vector3(0.0, 0.04, 0.0)))
 
 	# Intersections: traffic lights on road/avenue, stop signs on streets

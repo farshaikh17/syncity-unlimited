@@ -8,6 +8,10 @@ signal new_city_requested(seed_val: int, map_size: int, city_name: String)
 static var new_city_theme: String = CityThemes.CLASSIC
 ## The region plot the next new city is built on, or -1 for random land on its own.
 static var new_city_plot: int = -1
+## Start on a flat, dry map and shape it by hand before building.
+static var new_city_own_land: bool = false
+## The kind of land for a city of its own: one of LandGen.TYPES, "" to let chance choose, or "mumbai" for the real map.
+static var new_city_land: String = ""
 ## The options chosen on the New City page (see CityOptions.DEFAULTS).
 static var new_city_options: Dictionary = CityOptions.DEFAULTS.duplicate()
 var _region_mode: bool = true
@@ -17,6 +21,7 @@ signal city_option_changed(key: String, value: Variant)
 signal load_city_requested(path: String)
 signal checkpoint_requested(label: String)
 signal save_requested()
+signal photo_requested()
 signal resume_guide_requested()
 signal quit_requested()
 ## Save, close and open again, so that the chosen mods load.
@@ -28,7 +33,7 @@ signal closed()
 
 const CITY_NAMES: Array[String] = ["Riverbend", "Oakhaven", "Silverlake", "Maple Falls", "Brightwater", "Stonebridge", "Westmere", "Clearhill", "Fairview", "Pinecrest"]
 ## How wide each page is, in a screen of 1280.
-const PAGE_WIDTHS: Dictionary = {"home": 340.0, "new": 1120.0, "options": 520.0, "load": 560.0, "settings": 940.0, "controls": 820.0, "help": 680.0, "mods": 680.0, "ai": 680.0, "music": 560.0}
+const PAGE_WIDTHS: Dictionary = {"home": 340.0, "new": 1120.0, "options": 520.0, "load": 560.0, "settings": 940.0, "controls": 820.0, "help": 680.0, "mods": 680.0, "ai": 680.0, "music": 560.0, "credits": 760.0}
 const COLUMN_GAP: int = 36
 ## Tiles along one side -> what the New City page calls it.
 const MAP_SIZES: Dictionary = {
@@ -113,7 +118,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif kev.keycode == KEY_ESCAPE and is_open():
 		if _page != "home":
-			_open("settings" if _page == "music" else "home")
+			_open("settings" if _page == "music" or _page == "credits" else "home")
 		elif not _is_start:
 			close()
 		get_viewport().set_input_as_handled()
@@ -179,6 +184,8 @@ func _show_page(page: String) -> void:
 			_build_controls_page()
 		"music":
 			_build_music_page()
+		"credits":
+			_build_credits_page()
 		"help":
 			_build_help_page()
 		"mods":
@@ -236,6 +243,8 @@ func _build_home_page() -> void:
 		new_city_options["computer_towns"] = RegionMap.load_or_create(WorldHost.DEFAULT_REGION_SEED).computer_towns
 		_open("new"), _is_start and not _has_city)
 	_big_button("Load City", func() -> void: _open("load"))
+	if not _is_start:
+		_big_button("Take a Photo", func() -> void: photo_requested.emit())
 	_big_button("Settings", func() -> void: _open("settings"))
 	_big_button("Mods", func() -> void: _open("mods"))
 	_big_button("AI Player", func() -> void: _open("ai"))
@@ -275,7 +284,7 @@ func _build_new_page() -> void:
 	_gap(4)
 	_body.add_child(UiTheme.label("Land", 16))
 	var region: RegionMap = RegionMap.load_or_create(WorldHost.DEFAULT_REGION_SEED)
-	var land: RegionLand = RegionLand.new(WorldHost.DEFAULT_REGION_SEED)
+	var land: RegionLand = RegionLand.new(WorldHost.DEFAULT_REGION_SEED, region.land_version)
 	var free_ids: Array[int] = []
 	for want: String in ["free", "town"]:
 		for pl: Dictionary in region.plots:
@@ -284,8 +293,10 @@ func _build_new_page() -> void:
 	var mode_btn: OptionButton = OptionButton.new()
 	mode_btn.add_item("A plot of the region (neighbours, trade)")
 	mode_btn.add_item("Random land on its own")
-	mode_btn.selected = 0 if new_city_plot >= 0 or (free_ids.size() > 0 and _region_mode) else 1
-	mode_btn.disabled = free_ids.is_empty()
+	mode_btn.add_item("Shape my own land first")
+	mode_btn.add_item("Mumbai (real map)")
+	mode_btn.selected = 2 if new_city_own_land else (3 if new_city_land == "mumbai" else (0 if new_city_plot >= 0 or (free_ids.size() > 0 and _region_mode) else 1))
+	mode_btn.set_item_disabled(0, free_ids.is_empty())
 	_body.add_child(mode_btn)
 	var plot_btn: OptionButton = OptionButton.new()
 	for id: int in free_ids:
@@ -296,16 +307,23 @@ func _build_new_page() -> void:
 	if free_ids.has(new_city_plot):
 		plot_btn.selected = free_ids.find(new_city_plot)
 	_body.add_child(plot_btn)
+	var type_btn: OptionButton = OptionButton.new()
+	type_btn.add_item("Surprise me")
+	for id: String in LandGen.TYPES:
+		type_btn.add_item(str(LandGen.NAMES[id]))
+	type_btn.selected = LandGen.TYPES.find(new_city_land) + 1
+	_body.add_child(type_btn)
 	var picture: TextureRect = TextureRect.new()
 	picture.custom_minimum_size = Vector2(0, 230)
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_body.add_child(picture)
-	_body.add_child(UiTheme.label("Blue is water, darker green is hills", 12, UiTheme.MUTED))
+	var legend: Label = _note("Blue is water, darker green is hills")
+	_body.add_child(legend)
 	var row: HBoxContainer = _row()
 	var other_btn: Button = UiTheme.button("Show Other Land", func() -> void:
 		_seed = randi_range(1, 999999)
-		picture.texture = make_map_picture(_seed, _map_size))
+		picture.texture = make_map_picture(_seed, _map_size, new_city_land))
 	row.add_child(other_btn)
 	var size_btn: OptionButton = OptionButton.new()
 	for tiles: int in MAP_SIZES.keys():
@@ -313,20 +331,36 @@ func _build_new_page() -> void:
 	size_btn.selected = maxi(0, size_btn.get_item_index(_map_size))
 	size_btn.item_selected.connect(func(_i: int) -> void:
 		_map_size = size_btn.get_selected_id()
-		picture.texture = make_map_picture(_seed, _map_size))
+		picture.texture = make_map_picture(_seed, _map_size, new_city_land))
 	row.add_child(size_btn)
 	var refresh_land: Callable = func() -> void:
 		var in_region: bool = mode_btn.selected == 0 and not free_ids.is_empty()
+		var real: bool = mode_btn.selected == 3
+		var random: bool = not in_region and not real and mode_btn.selected != 2
 		_region_mode = in_region
+		new_city_own_land = mode_btn.selected == 2
+		new_city_land = "mumbai" if real else (LandGen.TYPES[type_btn.selected - 1] if type_btn.selected > 0 else "")
 		plot_btn.visible = in_region
-		row.visible = not in_region
+		type_btn.visible = random
+		row.visible = random or mode_btn.selected == 2
+		other_btn.visible = random
+		picture.visible = not new_city_own_land
+		legend.text = "You start with flat, dry land. Raise hills, dig rivers and lakes and plant forests for free, then build." if new_city_own_land else "Blue is water, darker green is higher"
+		if real:
+			legend.text = "All of Mumbai island at about 1:6. Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme do not incur any liability for any use of the data."
 		if in_region:
 			new_city_plot = plot_btn.get_selected_id()
 			picture.texture = make_plot_picture(land, region.plot_origin(new_city_plot), region.plot_dims(new_city_plot))
 		else:
 			new_city_plot = -1
-			picture.texture = make_map_picture(_seed, _map_size)
-	mode_btn.item_selected.connect(func(_i: int) -> void: refresh_land.call())
+			picture.texture = make_map_picture(_seed, _map_size, new_city_land)
+	type_btn.item_selected.connect(func(_i: int) -> void: refresh_land.call())
+	mode_btn.item_selected.connect(func(i: int) -> void:
+		refresh_land.call()
+		# Mumbai starts in the Indian style, with its auto-rickshaws. The player can still pick another look.
+		if i == 3 and new_city_theme == CityThemes.CLASSIC:
+			new_city_theme = "indian"
+			_show_page.call_deferred("new"))
 	plot_btn.item_selected.connect(func(_i: int) -> void: refresh_land.call())
 	refresh_land.call()
 	_body = columns[1]
@@ -462,6 +496,19 @@ func _build_checkpoints_page() -> void:
 			_open("checkpoints")))
 
 
+## Whose work is in the game and the licences that have to travel with it.
+func _build_credits_page() -> void:
+	_head("Credits and licences")
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 480)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_body.add_child(scroll)
+	var words: Label = UiTheme.label(Licences.text(), 13, UiTheme.MUTED)
+	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(words)
+
+
 func _build_settings_page() -> void:
 	_head("Settings")
 	var page_body: VBoxContainer = _body
@@ -469,7 +516,7 @@ func _build_settings_page() -> void:
 	_body = columns[0]
 	_body.add_child(UiTheme.label("Picture", 16))
 	_body.add_child(UiTheme.label("Quality. Low is the fastest", 14, UiTheme.MUTED))
-	var quality: OptionButton = _options(["Low", "Medium", "High", "Ultra"], int(settings.quality_preset))
+	var quality: OptionButton = _options(SpeedTest.PRESETS, int(settings.quality_preset))
 	quality.item_selected.connect(func(idx: int) -> void:
 		settings.apply_preset(idx as GameSettings.QualityPreset)
 		_commit_settings())
@@ -482,6 +529,7 @@ func _build_settings_page() -> void:
 		_commit_settings())
 	_check("Full screen", settings.fullscreen, func(on: bool) -> void: settings.fullscreen = on)
 	_body.add_child(UiTheme.button("Speed test: find the best quality for this computer", func() -> void: speed_test_requested.emit()))
+	_body.add_child(UiTheme.button("Credits and licences", func() -> void: _open("credits")))
 	_gap(8)
 	_body.add_child(UiTheme.label("Reading and help", 16))
 	_body.add_child(UiTheme.label("Size of buttons and text", 14, UiTheme.MUTED))
@@ -746,19 +794,24 @@ static func make_plot_picture(land: RegionLand, origin: Vector2i, dims: Vector2i
 	return ImageTexture.create_from_image(img)
 
 
-## Small picture of the land a map number makes, at the same scale the real map is built from.
-static func make_map_picture(seed_val: int, map_size: int) -> ImageTexture:
-	const PIXELS: int = 128
-	var cfg: Dictionary = Tuning.load_from_file().get("terrain", {}) as Dictionary
-	var land: TerrainMap = TerrainMap.new(map_size, map_size)
-	land.generate_from_seed(seed_val, cfg)
-	var sea: float = float(cfg.get("sea_level", 0.0))
-	var img: Image = Image.create_empty(PIXELS, PIXELS, false, Image.FORMAT_RGB8)
-	var step: int = map_size / PIXELS
-	for y: int in range(PIXELS):
-		for x: int in range(PIXELS):
-			var h: float = land.get_corner_height(x * step, y * step) - sea
-			var slope: float = h - (land.get_corner_height(maxi(0, x - 1) * step, maxi(0, y - 1) * step) - sea)
-			var c: Color = Color(0.16, 0.40, 0.58) if h < 0.0 else Color(0.50, 0.66, 0.36).lerp(Color(0.24, 0.40, 0.22), clampf(h / 18.0, 0.0, 1.0))
-			img.set_pixel(x, y, c.lightened(clampf(slope * 0.12, 0.0, 0.3)).darkened(clampf(-slope * 0.12, 0.0, 0.3)))
+## Small picture of the land of a city of its own, from the same heights the city will get.
+static func make_map_picture(seed_val: int, map_size: int, type: String = "") -> ImageTexture:
+	const PIXELS: int = 192
+	var real: bool = type == "mumbai"
+	var dims: Vector2i = MumbaiLand.shared().size if real else Vector2i(map_size, map_size)
+	var land: RefCounted = MumbaiLand.shared() if real else LandGen.new(seed_val, type, dims)
+	var step: float = float(maxi(dims.x, dims.y)) / float(PIXELS)
+	var w: int = maxi(1, roundi(dims.x / step))
+	var h_px: int = maxi(1, roundi(dims.y / step))
+	var img: Image = Image.create_empty(w, h_px, false, Image.FORMAT_RGB8)
+	for y: int in range(h_px):
+		for x: int in range(w):
+			var gx: int = roundi(x * step)
+			var gy: int = roundi(y * step)
+			var h: float = float(land.call("height", gx, gy))
+			var slope: float = h - float(land.call("height", gx - 3, gy - 3))
+			var c: Color = Color(0.16, 0.40, 0.58) if h < 0.0 else Color(0.55, 0.68, 0.40).lerp(Color(0.20, 0.34, 0.18), clampf(h / 45.0, 0.0, 1.0))
+			if h >= 0.0:
+				c = c.lightened(clampf(slope * 0.06, 0.0, 0.3)).darkened(clampf(-slope * 0.06, 0.0, 0.3))
+			img.set_pixel(x, y, c)
 	return ImageTexture.create_from_image(img)
