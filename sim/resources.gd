@@ -416,7 +416,7 @@ func market_price(world: SimWorld, kind: String) -> float:
 
 ## Price per unit this month: the world price, better with roads to the neighbours, better when partner towns lack the stuff.
 func price(world: SimWorld, kind: String) -> float:
-	var outlets: int = world.neighbours.connected.size() + world.wide.region_bonus
+	var outlets: int = world.neighbours.roads_out + world.wide.region_bonus
 	var outlet_factor: float = 0.5 if outlets <= 0 else minf(1.0 + 0.1 * float(outlets), 1.6)
 	var demand: float = float((world.wide.region_demand as Dictionary).get(kind, 1.0))
 	return market_price(world, kind) * outlet_factor * demand
@@ -424,7 +424,7 @@ func price(world: SimWorld, kind: String) -> float:
 
 func ship_limit(world: SimWorld) -> int:
 	# A mine makes 50 to 60 a month, so one road out should carry a handful of them: 17 coal mines used to pile up unsold.
-	return 200 + 500 * (world.neighbours.connected.size() + world.wide.region_bonus)
+	return 200 + 500 * (world.neighbours.roads_out + world.wide.region_bonus)
 
 
 ## What the towns next door can still take of one kind this month. Large when the city is not part of a region.

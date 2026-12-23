@@ -4,6 +4,7 @@ extends CanvasLayer
 
 signal travel_requested(plot_id: int)
 signal closed()
+signal towns_toggled(on: bool)
 signal fund_requested(amount: int)
 
 const MARGIN: float = 60.0
@@ -15,6 +16,7 @@ var _info: Label
 var _go: Button
 var _found: Button
 var _fund: Button
+var _towns: CheckBox
 var _landscape: ImageTexture
 var _selected: int = -1
 var _hover: int = -1
@@ -66,12 +68,18 @@ func _build() -> void:
 	_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bar.add_child(_info)
+	_towns = CheckBox.new()
+	_towns.text = "Computer towns"
+	_towns.tooltip_text = "Off: only your own cities are your neighbours. The towns come back when you switch it on again."
+	_towns.toggled.connect(func(on: bool) -> void: towns_toggled.emit(on))
+	bar.add_child(_towns)
 	_go = UiTheme.button("Go to this city", func() -> void: _travel())
 	_found = UiTheme.button("Found a city here", func() -> void: _travel())
 	_fund = UiTheme.button("Pay $10,000 into the airport", func() -> void: fund_requested.emit(10000))
 	var back: Button = UiTheme.button("Back to my city", func() -> void: close())
 	for b: Button in [_fund, _go, _found, back]:
 		b.custom_minimum_size = Vector2(170, 44)
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bar.add_child(b)
 
 
@@ -129,6 +137,7 @@ func _update_buttons() -> void:
 	var p: Dictionary = _region.plots[_selected] if _selected >= 0 else {}
 	var status: String = str(p.get("status", ""))
 	var here: bool = _selected == _region.current_plot
+	_towns.set_pressed_no_signal(_region.computer_towns)
 	_go.visible = status == "player" and not here
 	_found.visible = status != "player" and _selected >= 0
 	_update_info()
@@ -137,12 +146,13 @@ func _update_buttons() -> void:
 func _project_line() -> String:
 	if _region.project_done():
 		return "Regional airport: open. Every city of the region profits from it."
-	return "Regional airport: $%s of $%s paid. The towns put in a little each month, you can pay a share." % [UiTheme.number(_region.project_funded), UiTheme.number(RegionMap.PROJECT_COST)]
+	return "Regional airport: $%s of $%s paid. %s" % [UiTheme.number(_region.project_funded), UiTheme.number(RegionMap.PROJECT_COST), "The towns put in a little each month, you can pay a share." if _region.computer_towns else "Your cities pay for it."]
 
 
 func refresh() -> void:
 	if _region != null and visible:
 		_update_buttons()
+		_canvas.queue_redraw()
 
 
 func _update_info() -> void:

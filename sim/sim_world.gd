@@ -499,7 +499,7 @@ func _update_demand_mods() -> void:
 	demand_model.stranded_workers = maxi(0, traffic.unemployed_workers - short_of_work)
 	demand_model.pull = specialisations.pull()
 	demand_model.landmark_jobs = roundi(services.sum_bonus("landmark_jobs"))
-	demand_model.trade_routes = neighbours.connected.size() + wide.region_bonus
+	demand_model.trade_routes = neighbours.roads_out + wide.region_bonus
 	specialisations.last_shoppers = roundi(shoppers_next_door())
 	demand_model.tourist_commerce = specialisations.tourist_commerce() + shoppers_next_door()
 	demand_model.mod_r = policies.factor("demand_r") * lerpf(0.6, 1.25, clampf(civics.rating / 100.0, 0.0, 1.0)) * 1.08

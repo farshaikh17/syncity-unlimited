@@ -17,6 +17,8 @@ const MAX_PER_KIND: int = 5
 
 var city_names: Dictionary = {} # side -> name
 var connected: Array[String] = []
+## Sides with a road over the map edge, whoever lives there: the wider world still buys goods and sends people and visitors.
+var roads_out: int = 0
 var deals: Dictionary = {} # kind -> count
 
 
@@ -28,7 +30,7 @@ func setup(seed_value: int) -> void:
 		pool.remove_at(pick)
 
 
-## Which sides have a road running to the map edge.
+## Which sides have a road running to the map edge, and somebody living behind it.
 func refresh_connections(world: SimWorld) -> void:
 	connected.clear()
 	var road_b: PackedByteArray = world.road_graph.tile_layer.raw_bytes()
@@ -46,8 +48,9 @@ func refresh_connections(world: SimWorld) -> void:
 		if road_b[y * w + w - 1] != 0:
 			hit["east"] = true
 	for side: String in SIDES:
-		if hit.has(side):
+		if hit.has(side) and not world.wide.empty_sides.has(side):
 			connected.append(side)
+	roads_out = hit.size()
 	if connected.is_empty():
 		deals.clear()
 

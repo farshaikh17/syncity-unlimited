@@ -65,6 +65,12 @@ func _go() -> void:
 	elif page == "cheats":
 		menu.close()
 		(main.get_node("CheatPanel") as CheatPanel).toggle_visible()
+	elif page == "region" or page == "region_alone":
+		menu.close()
+		var host: WorldHost = main.get("world_host") as WorldHost
+		if page == "region_alone":
+			host.set_computer_towns(false)
+		host.region_screen.open(host.region, host.world)
 	elif page.begins_with("tray_"):
 		menu.close()
 		(main.get_node("BottomToolbar") as BottomToolbar).open_category(page.trim_prefix("tray_"))

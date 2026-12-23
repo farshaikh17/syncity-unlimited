@@ -56,6 +56,7 @@ func attach(p_main: Node) -> void:
 	panel.opened.connect(func() -> void: main.get("tool_controller").call("put_tool_away"))
 	region_screen.travel_requested.connect(travel_to_plot)
 	region_screen.fund_requested.connect(fund_airport)
+	region_screen.towns_toggled.connect(set_computer_towns)
 
 
 func set_playing(on: bool) -> void:
@@ -233,6 +234,16 @@ func open_region() -> void:
 	_record_current()
 	world.wide.region_cities = maxi(1, region.player_cities())
 	region_screen.open(region, world)
+
+
+## The towns the computer runs, on or off for the whole region.
+func set_computer_towns(on: bool) -> void:
+	if region == null or world == null or region.computer_towns == on:
+		return
+	region.set_computer_towns(on)
+	_apply_region_to_world()
+	region.save()
+	region_screen.refresh()
 
 
 ## Pays money from this city into the airport the whole region builds.
