@@ -394,4 +394,28 @@ Acceptance: UI/logic tests covering all five clarity fixes.
 In this order, one pull request each: V3-602, V3-603, V3-604, V3-605, V3-606, V3-600, V3-601, V3-409 (brief 06), V3-168 (brief 07), V3-152 (brief 12). More technical work from the missing-features list is added here once the owner has picked. Rules: section 9 of `docs/WORKING-TOGETHER.md`.
 
 ## Later (wanted by the owner, low priority)
-A solid general game that looks and feels good comes first. Also waiting for the owner to choose, from the feature audit of 2026-12-23: cemeteries and crematoriums; hydro dams and geothermal power; age groups; snow clearing, heating, post and internet; painted campus, park and industry areas; casino specialisation; elections and factions; deeper goods chains; own freight routes and vehicles. Then: Indian festivals; monsoon with flooding and drains; Mumbai style local trains and markets.
+A solid general game that looks and feels good comes first. Other ideas are in the table below. Then: Indian festivals; monsoon with flooding and drains; Mumbai style local trains and markets.
+
+## Ideas waiting to be assigned
+The owner's answers of 2026-12-23. **Nobody builds these yet:** the owner assigns them once the list is clearer. Very big ones are meant for Antigravity. Sizes are estimates: S about one pull request, M two or three, L more. "Today" is from a reading of the code on 2026-12-23, not from play.
+
+| ID | Idea | Size | Suggested builder | Today |
+|---|---|---|---|---|
+| V3-700 | Unlockable future technology: mantle drilling for unlimited ore and coal, the same idea for oil; fusion unlocked by heavy nuclear use | L | Antigravity | Fusion exists as the top nuclear step; resources can be switched to never run out; no unlock tree |
+| V3-701 | A top upgrade step for solar, wind and hydro; everything upgradable | M | Antigravity | Every power plant and mine already has at least one upgrade |
+| V3-702 | Ages: children (education, playgrounds, sports), adults (entertainment), elderly (care) | L | Antigravity | No age groups. Schools, parks, playground upgrade, sports field, stadium and events exist; no elderly care |
+| V3-703 | Hydro dams with a real flood risk, flood walls, geothermal | L | Antigravity | Floods are a random disaster on low land; no dams, walls or geothermal |
+| V3-704 | Seasons by region change power and water need (cold places in winter, Mumbai in summer) | M | Antigravity | Weather changes traffic, solar and wind only |
+| V3-705 | Waterfront: usable beaches, marina, promenade and riverfront pieces, with land value and happiness; better sea views | L | Antigravity (logic), GPT (looks) | Sandy shore is scenery; seaport and cruise berth exist; land near water is already worth more |
+| V3-706 | Casinos | S | Antigravity | Missing |
+| V3-707 | Cemeteries and crematoriums | S to M | Antigravity | Missing |
+
+**Open questions for the owner**
+- Advisors: seven of them and the mayor's advisor already exist, with "Show me". Add a "Fix it for me" button that shows the cost first?
+- Painted campus, park and industry areas: undecided. Until then one extractor and one refinery with upgrades should meet demand.
+
+**Left out:** long goods chains and elections (not wanted); running your own freight routes (unsure). Monsoon stays under "Later".
+
+| ID | Fault | Owner | Status | Notes |
+|---|---|---|---|---|
+| V3-607 | A seaport can be placed inland: it must stand on the shore | City | todo | Small fix. Old saves keep their seaport |
