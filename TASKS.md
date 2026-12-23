@@ -57,7 +57,7 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-406 | Mega towers as in SimCity 2013: several towers per city, stacked levels for homes, shops, offices, industry, tourism and services, with a choice of crowns and spires | City | done | #242. GitHub check only, not play-tested. Tower models are V3-409 |
 | V3-407 | Pedestrians walk where people really go, and a map view of foot traffic | Roads | done | #239. Changes where walkers stand, not their look. GitHub check only, not play-tested |
 | V3-408 | The cheat menu is tucked away: opened by a small icon or a hotkey, not shown openly | GPT | done | #252. Not yet seen in real pictures: check under V3-160 |
-| V3-409 | Models for the mega tower levels, crowns and spires | GPT | todo | Can start now. Each level is its own stackable piece with a clear look and lit windows: homes, shops, offices, industry, tourism, services, transport. Three crowns and sky bridges |
+| V3-409 | Models for the mega tower levels, crowns and spires | GPT | todo | Follow `docs/MEGA-TOWER-SIZES.md` (arrives with #280): 48 m square footprint, 170 m base, up to 12 levels of 20 m, 7 m sky bridges. Each level is its own stackable piece with lit windows: homes, shops, offices, industry, tourism, services, transport. Three crowns |
 | V3-152 | Models for the upgrade annexes (one tile each): runway, terminal, cargo_cranes, cruise_berth, packing_line, clean_room, production_hall, stand, stadium_roof, hall_wing, research_wing, gallery_wing, playground, fountain, housing_block, filter_beds | GPT | todo | Can start now (#249 is merged). Stand-ins are in `game/buildinggen/extension_models.gd` |
 | V3-410 | People on the streets look good. They need not look very human | GPT | done | #254. Not yet seen in real pictures: check under V3-160 |
 | V3-153 | The guide in `ui/guide_panel.gd` gives old milestone numbers (#256): police, schools and apartments open at 60; avenues, gas power and towers at 200 | Helper | done | Fixed by the plan thread. GitHub check only |
@@ -70,7 +70,7 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-160 | Test what was built on 2026-12-23: planning mode, advisor, happiness page, timeline, checkpoints, missions, mega towers, pedestrians, events, following, photo mode, and real pictures of the new art | Controls | done | Final round on 2026-12-23, passed after #275. Run in the cloud, not on the laptop |
 | V3-166 | Roads and vehicles rebuilt with our own models and textures: surfaces, markings, junctions, bridges, cars, buses, trains, trams | GPT | todo | After the showcase block. Replace stand-ins |
 | V3-167 | Land, trees and water rebuilt: terrain materials, hills, rivers, seas, tree species | GPT | todo | With the terrain from V3-173 |
-| V3-168 | Models for landmarks and world wonders | GPT | todo | After V3-170 gives the list. Our own designs inspired by real styles; no copy of a protected building, name or logo |
+| V3-168 | Models for landmarks and world wonders | GPT | todo | Six new wonders: Great Arena, Great Lighthouse, Hanging Gardens, Grand Pagoda, Column Temple, Victory Arch; and a detailed model for the Crown Tower (our stepped 1930s skyscraper). Our own designs; no copy of a protected building, name or logo |
 | V3-169 | Mega towers are truly mega: far taller than every other building | City | todo | |
 | V3-170 | Landmarks and world wonders that can be built (rules, unlocks, effects) | City | todo | |
 | V3-171 | The season shown does not match the date | City | todo | |

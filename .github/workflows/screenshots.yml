@@ -55,5 +55,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: screenshots
-          path: docs/captures/ci/
+          path: captures/ci/
           if-no-files-found: error
