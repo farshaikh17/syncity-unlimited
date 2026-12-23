@@ -263,8 +263,9 @@ func _emit_deck_over(st: SurfaceTool, t: Vector2i, ts: float) -> bool:
 ## One-way arrows and tunnel portals, on any kind of tile.
 func _finish_tile(st: SurfaceTool, t: Vector2i, cx: float, cz: float, ts: float, mask: int, is_bridge: bool, level: int) -> void:
 	_emit_bus_lane(st, t, cx, cz, ts, mask, is_bridge)
+	_emit_lane_arrows(st, t, cx, cz, ts, is_bridge)
 	var flow: int = sim_world.road_graph.get_one_way(t)
-	if flow >= 0:
+	if flow >= 0 and not _by_player_lanes(t):
 		_emit_arrow(st, t, cx, cz, RoadGraph.DIRS[flow], is_bridge)
 	if level == RoadGraph.LEVEL_RAMP:
 		for i: int in range(RoadGraph.DIRS.size()):
@@ -273,6 +274,68 @@ func _finish_tile(st: SurfaceTool, t: Vector2i, cx: float, cz: float, ts: float,
 
 
 const BUS_LANE: Color = Color(0.46, 0.17, 0.13, 0.0)
+
+
+## Whether this tile leads into a junction whose lanes the player has set.
+func _by_player_lanes(t: Vector2i) -> bool:
+	var ex: RoadExtras = sim_world.road_graph.extras
+	if ex.lanes.is_empty() or sim_world.road_graph.nodes.has(t):
+		return false
+	for d: Vector2i in RoadGraph.DIRS:
+		if ex.lanes.has(t + d):
+			return true
+	return false
+
+
+## The turning arrows of the player's lanes, on the last tile before the junction.
+func _emit_lane_arrows(st: SurfaceTool, t: Vector2i, cx: float, cz: float, ts: float, is_bridge: bool) -> void:
+	if not _by_player_lanes(t):
+		return
+	var rg: RoadGraph = sim_world.road_graph
+	var eid: int = rg.get_edge_for_tile(t)
+	var col: Color = Color(0.92, 0.91, 0.86, 0.75)
+	for i: int in range(RoadGraph.DIRS.size()):
+		var node: Vector2i = t + RoadGraph.DIRS[i]
+		var arm: int = (i + 2) % 4
+		if not rg.extras.lanes.has(node) or not LaneControl.can_control(rg, node):
+			continue
+		var at: Dictionary = LaneControl.arms(rg, node)
+		if int(at.get(arm, -1)) != eid or not LaneControl.comes_in(rg, node, eid):
+			continue
+		var lanes: Array = LaneControl.lanes(rg, node, at, arm)
+		var ahead: Vector2 = Vector2(RoadGraph.DIRS[i])
+		var left: Vector2 = Vector2(ahead.y, -ahead.x)
+		var r_type: String = rg.get_road_type(t)
+		var half_road: float = ts * (0.46 if r_type == "highway" else (0.40 if r_type == "avenue" else (0.34 if r_type == "road" else 0.30)))
+		var kerb: float = half_road - (ts * 0.17 if rg.has_bus_lane(t) else 0.0)
+		var inner: float = -half_road if int(rg.edges[eid]["flow"]) != 0 else 0.3
+		for k: int in range(lanes.size()):
+			var off: float = lerpf(kerb, inner, (float(k) + 0.5) / float(lanes.size()))
+			_emit_turn_arrow(st, t, Vector2(cx, cz) + left * off, ahead, left, int(lanes[k]), is_bridge, col)
+
+
+func _emit_turn_arrow(st: SurfaceTool, t: Vector2i, at: Vector2, ahead: Vector2, left: Vector2, mask: int, is_bridge: bool, col: Color) -> void:
+	var y: float = 0.27
+	var joint: Vector2 = at + ahead * 0.3
+	_stroke(st, t, at - ahead * 2.0, joint, left, 0.13, y, is_bridge, col)
+	if (mask & LaneControl.AHEAD) != 0:
+		_stroke(st, t, joint, at + ahead * 1.3, left, 0.13, y, is_bridge, col)
+		_add_tri(st, t, at + ahead * 2.4, at + ahead * 1.2 - left * 0.42, at + ahead * 1.2 + left * 0.42, y, is_bridge, col)
+	for side: float in [1.0, -1.0]:
+		if (mask & (LaneControl.LEFT if side > 0.0 else LaneControl.RIGHT)) != 0:
+			var out: Vector2 = left * side
+			_stroke(st, t, joint, joint + out * 0.35, ahead, 0.16, y, is_bridge, col)
+			var a: Vector2 = joint + out * 0.3 + ahead * 0.55
+			var b: Vector2 = joint + out * 0.3 - ahead * 0.55
+			_add_tri(st, t, joint + out * 0.95, a if side > 0.0 else b, b if side > 0.0 else a, y, is_bridge, col)
+
+
+func _stroke(st: SurfaceTool, t: Vector2i, a: Vector2, b: Vector2, side: Vector2, half: float, y: float, is_bridge: bool, col: Color) -> void:
+	var s: Vector2 = side * half
+	if (b - a).cross(side) < 0.0:
+		s = -s
+	_add_tri(st, t, b + s, a + s, a - s, y, is_bridge, col)
+	_add_tri(st, t, b + s, a - s, b - s, y, is_bridge, col)
 
 
 ## How far the bus lane of this tile lies from the middle of the road, as a share of the tile, or 0 when it has none.

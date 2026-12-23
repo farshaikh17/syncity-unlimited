@@ -17,6 +17,7 @@ const CATEGORIES: Array[Dictionary] = [
 	{"id": "special", "label": "Special", "tip": "Make the city known for tourism, food, technology or trade", "color": Color(0.45, 0.88, 0.80)},
 	{"id": "future", "label": "Future", "tip": "Late-game buildings: fusion power, a holo plaza and the Skyspire tower you build up section by section", "color": Color(0.45, 0.85, 1.0)},
 	{"id": "bulldoze", "label": "Bulldoze", "tip": "Drag over anything to remove it (X)", "color": Color(1.0, 0.66, 0.30)},
+	{"id": "traffic", "label": "Traffic", "tip": "Everything that untangles a jam: lights, lanes, roundabouts and bans (J)", "color": Color(1.0, 0.62, 0.42)},
 	{"id": "transit", "label": "Transit", "tip": "Buses, trams, metro, trains and ferries (T)", "color": Color(0.95, 0.75, 0.30)},
 ]
 
@@ -26,15 +27,18 @@ const ITEMS: Dictionary = {
 		{"label": "Road", "road": "road", "text": "Carries twice the traffic."},
 		{"label": "Avenue", "road": "avenue", "text": "Wide and fast, with trees."},
 		{"label": "Highway", "road": "highway", "text": "Very fast. Cars join it at ramps only."},
-		{"label": "Roundabout", "tool": "roundabout", "unlock": "roundabout", "price": "from $240", "text": "Keeps traffic moving without lights. Click to place."},
 		{"label": "Ramp", "tool": "ramp", "unlock": "ramp", "price": "$400", "text": "Lets cars onto a highway or bridge. Click a tile."},
 		{"label": "Trumpet", "tool": "trumpet", "unlock": "ramp", "price": "from $7,200", "text": "A highway ending at another highway. Click a road end. R turns it."},
 		{"label": "Cloverleaf", "tool": "cloverleaf", "unlock": "ramp", "price": "from $7,200", "text": "Four loops and four ramps over a road. Needs 6 straight tiles each side. R turns it."},
 		{"label": "Diamond", "tool": "interchange", "unlock": "ramp", "price": "from $4,000", "text": "A highway over a road with slip roads on and off. Click a road; press R to turn it."},
+	],
+	"traffic": [
+		{"label": "Traffic lights", "tool": "junction_lights", "price": "$800", "text": "Passes far more cars than stop signs. Click a junction; click again for automatic."},
+		{"label": "Stop signs", "tool": "junction_stop", "price": "$100", "text": "Cheap control for quiet junctions. Click a junction; click again for automatic."},
+		{"label": "Turning lanes", "tool": "lanes", "text": "Choose where each lane of a junction leads, or forbid a turn. Click a junction. Free."},
+		{"label": "Roundabout", "tool": "roundabout", "unlock": "roundabout", "price": "from $240", "text": "Keeps traffic moving without lights. Click to place."},
 		{"label": "Bus lane", "tool": "bus_lane", "text": "Buses pass the queue, cars lose a lane. Click or drag along a wide or one-way road. Free."},
 		{"label": "Truck ban", "tool": "trucks", "text": "Keeps trucks off a road. Click it again to let them back. Free."},
-		{"label": "Stop signs", "tool": "junction_stop", "price": "$100", "text": "Cheap control for quiet junctions. Click a junction; click again for automatic."},
-		{"label": "Traffic lights", "tool": "junction_lights", "price": "$800", "text": "Passes far more cars than stop signs. Click a junction; click again for automatic."},
 		{"label": "Turn one-way", "tool": "flip", "price": "$50", "text": "Turns a one-way street around. Click it."},
 		{"label": "Worst junctions", "panel": "jams", "text": "The ten slowest junctions. Click one to go there."},
 	],
@@ -295,6 +299,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if key.keycode == KEY_T:
 		press_category("transit")
 		return
+	if key.keycode == KEY_J:
+		press_category("traffic")
+		return
 	if key.keycode == KEY_X:
 		press_category("bulldoze")
 		return
@@ -340,7 +347,7 @@ func _build_ui() -> void:
 	bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	root_box.add_child(bar)
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	row.add_theme_constant_override("separation", 3)
 	bar.add_child(row)
 	for cat: Dictionary in CATEGORIES:
 		var id: String = str(cat["id"])
@@ -448,6 +455,8 @@ func _select_card(btn: Button) -> void:
 			_set_mode(ToolState.Mode.ROUNDABOUT)
 		elif tool_id == "bus_lane":
 			_set_mode(ToolState.Mode.BUS_LANE)
+		elif tool_id == "lanes":
+			_set_mode(ToolState.Mode.LANES)
 		elif tool_id == "trucks":
 			_set_mode(ToolState.Mode.TRUCKS)
 		elif tool_id == "interchange" or tool_id == "cloverleaf" or tool_id == "trumpet":
