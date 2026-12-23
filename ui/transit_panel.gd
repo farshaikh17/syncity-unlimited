@@ -75,11 +75,11 @@ func _build_ui() -> void:
 const FEW_LINES: int = 3
 
 
-## Riders need a stop near their home and a stop near their job on the same line, so a town needs several lines before transit competes with cars.
+## Riders need a stop near their home and a stop near their job on lines that meet, so a town needs several lines before transit competes with cars.
 static func coverage_tip(line_count: int) -> String:
 	if line_count <= 0:
-		return "Tip: build several lines. People ride only when a stop near home and a stop near work are on the same line."
-	return "Tip: %d line%s so far. Few people ride until stops sit near both their home and their job on the same line. In a test town, one bus line reached about a third of trips and four reached nearly all. Add lines that cross the busy streets." % [line_count, "" if line_count == 1 else "s"]
+		return "Tip: build several lines. People ride when there is a stop near home and one near work. They change lines where two stops are at most 5 tiles apart."
+	return "Tip: %d line%s so far. People change lines where two stops are at most 5 tiles apart, so let lines meet: buses through the homes, a metro or train between the parts of the city." % [line_count, "" if line_count == 1 else "s"]
 
 
 func _rebuild() -> void:
