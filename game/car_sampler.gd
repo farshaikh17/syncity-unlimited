@@ -24,7 +24,7 @@ const INDIAN_MIX: Array[int] = [
 	VehicleModels.Body.SCOOTER, VehicleModels.Body.AUTO_RICKSHAW, VehicleModels.Body.HATCHBACK, VehicleModels.Body.SCOOTER, VehicleModels.Body.SEDAN,
 	VehicleModels.Body.AUTO_RICKSHAW, VehicleModels.Body.SCOOTER, VehicleModels.Body.SUV, VehicleModels.Body.BUS, VehicleModels.Body.SCOOTER,
 	VehicleModels.Body.HATCHBACK, VehicleModels.Body.AUTO_RICKSHAW, VehicleModels.Body.TRUCK, VehicleModels.Body.SCOOTER, VehicleModels.Body.SEDAN,
-	VehicleModels.Body.AUTO_RICKSHAW, VehicleModels.Body.SCOOTER, VehicleModels.Body.HATCHBACK, VehicleModels.Body.TANKER, VehicleModels.Body.SCOOTER,
+	VehicleModels.Body.AUTO_RICKSHAW, VehicleModels.Body.SCOOTER, VehicleModels.Body.HATCHBACK, VehicleModels.Body.TANKER, VehicleModels.Body.TAXI,
 ]
 const AUTO_COLOR: Color = Color(0.10, 0.34, 0.20)
 const ROAD_SURFACE_M: float = 0.22

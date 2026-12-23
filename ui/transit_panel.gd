@@ -108,12 +108,40 @@ func _rebuild() -> void:
 		_list.add_child(next_door)
 	var ids: Array = _world.transit.lines.keys()
 	ids.sort()
+	for mode: String in TransitSystem.MODES:
+		if mode != "skybridge" and ids.any(func(i: Variant) -> bool: return str(_world.transit.lines[i]["mode"]) == mode):
+			_list.add_child(_ticket_row(mode))
 	# With no lines yet there are only a few sentences to show.
 	_scroll.custom_minimum_size.y = 150.0 if ids.is_empty() else 360.0
 	_panel.size = Vector2.ZERO
 	for id_v: Variant in ids:
 		_list.add_child(_line_card(_world.transit.lines[id_v] as Dictionary))
 	_update_numbers()
+
+
+## One ticket price for every line of a kind. The line cards below can still differ.
+func _ticket_row(mode: String) -> Control:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.name = "Tickets_" + mode
+	row.add_child(UiTheme.label("%s tickets:" % str(_world.transit.get_def(mode).get("name", mode)), 14))
+	var slider: HSlider = HSlider.new()
+	slider.max_value = float(_world.transit.cfg.get("max_fare", 2.0))
+	slider.step = 0.05
+	slider.value = _world.transit.ticket_price(mode)
+	slider.custom_minimum_size = Vector2(180, 20)
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(slider)
+	var price: Label = UiTheme.label("$%.2f" % slider.value, 14)
+	row.add_child(price)
+	slider.value_changed.connect(func(v: float) -> void:
+		_world.command_bus.set_ticket_price(mode, v)
+		price.text = "$%.2f" % v
+		for i: Variant in _world.transit.lines:
+			var card: Node = _list.get_node_or_null("Line%d" % int(i))
+			if card != null and str(_world.transit.lines[i]["mode"]) == mode:
+				(card.find_child("Fare", true, false) as HSlider).set_value_no_signal(v)
+				(card.find_child("FareText", true, false) as Label).text = "$%.2f" % v)
+	return row
 
 
 func _line_card(line: Dictionary) -> Control:

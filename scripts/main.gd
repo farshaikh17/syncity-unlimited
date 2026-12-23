@@ -36,6 +36,7 @@ var slum_view: SlumView
 
 var pedestrian_view: PedestrianView
 var toll_view: TollView
+var wear_view: WearView
 var transit_view: TransitView
 var transit_panel: TransitPanel
 var traffic_panel: TrafficPanel
@@ -676,6 +677,11 @@ func bind_world(p_world: SimWorld) -> void:
 		toll_view.name = "TollView"
 		add_child(toll_view)
 	toll_view.setup(sim_world)
+	if wear_view == null:
+		wear_view = WearView.new()
+		wear_view.name = "WearView"
+		add_child(wear_view)
+	wear_view.setup(sim_world)
 	if transit_view == null:
 		transit_view = TransitView.new()
 		transit_view.name = "TransitView"
