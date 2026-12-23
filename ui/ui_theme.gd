@@ -244,6 +244,9 @@ static func button(text: String, action: Callable, tip: String = "") -> Button:
 static func enable_keyboard(control: Control) -> void:
 	control.focus_mode = Control.FOCUS_ALL
 	control.add_theme_stylebox_override("focus", outline(PICKED.lightened(0.3), 5))
+	# A focused button must keep its own text colour, or a white button gets white text.
+	if control is Button and control.has_theme_color_override("font_color"):
+		control.add_theme_color_override("font_focus_color", control.get_theme_color("font_color"))
 
 
 ## 1234567 -> "$1,234,567"
