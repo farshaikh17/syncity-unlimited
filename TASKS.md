@@ -90,7 +90,7 @@ From the thread "Make Syncity feel like a finished game". Pictures: the project'
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
 | V3-97 | The free, modern camera is the normal one (turn, tilt, zoom as in Cities: Skylines) | Controls | done | #228. GitHub check only, not click-tested |
-| V3-98 | Check that every picture, model, sound and font in the game may be sold, with its source | City | todo | `assets/CREDITS.md`: every file has a source that allows selling, and the game shows Godot's licence text. Sign up for nothing |
+| V3-98 | Check that every picture, model, sound and font in the game may be sold, with its source | City | done | #270. GitHub check only, not looked at on screen |
 
 ### Checkpoints and explanations (were GPT's, moved on 2026-12-23)
 | Task | What | Owner | Status | Notes |
@@ -114,7 +114,7 @@ From the thread "Make Syncity feel like a finished game". Pictures: the project'
 ### Graphics upgrade (Sim City project), in this order
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
-| V3-102 | Graphics settings from Low to Very high | City | todo | The four presets exist (Low, Medium, High, Ultra; #88, #98, #109, #198). Left: show "Ultra" as "Very high" and check each preset applies. New visual detail for High and above is GPT's |
+| V3-102 | Graphics settings from Low to Very high | City | done | #270. GitHub check only, not looked at on screen |
 | V3-109 | Land, water and trees | Graphics | in-review | #158 |
 | V3-110 | Buildings look real, and no twins side by side | Graphics | in-review | #167 |
 | V3-111 | Roads and streets look finished | Graphics | in-review | #170. New roads, rail, stations and power lines (#182) wait for the owner to judge |
