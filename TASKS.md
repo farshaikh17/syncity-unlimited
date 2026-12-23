@@ -43,7 +43,7 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 
 **Read `docs/briefs/README.md` and the brief of your task before you start.**
 
-**GPT's queue: all graphics, environment and UI/UX, every session** (the owner, 2026-12-24). Order: **V3-721 one finished street with free art (brief 33)**, nothing spread further until the owner approves; while waiting for the textures, screens: V3-185, V3-138, V3-139, V3-149, V3-157; then V3-165 (check the panels), V3-166, V3-167, V3-135, V3-136, V3-147, V3-409, V3-168, V3-155, V3-152, V3-156, V3-177, V3-183; V3-178 (icons) last. **V3-134 (#225) is replaced by free art: stop it and close that pull request.** V3-146 (#259) waits.
+**GPT's queue: all graphics, environment and UI/UX, every session** (the owner, 2026-12-24). Order: **V3-721 one finished street with free art (brief 33)**, nothing spread further until the owner approves; while waiting for the textures, screens: V3-185, V3-138, V3-139, V3-149, V3-157; then V3-165 (check the panels), V3-166, V3-167, V3-135, V3-136, V3-147, V3-409, V3-168, V3-155, V3-152, V3-156, V3-177, V3-183; V3-178 (icons) last. Until Antigravity's V3-607 and V3-604 pull requests are merged, do not edit `ui/toolbar.gd`, `ui/info_view_bar.gd` or `game/info_view_overlay.gd`. **V3-134 (#225) is replaced by free art: stop it and close that pull request.** V3-146 (#259) waits.
 
 Not wanted by the owner: transport challenges.
 
@@ -97,7 +97,7 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-601 | Game days stay fast in very big cities (brief 15) | Antigravity | todo | |
 | V3-602 | A real sewage system: sewer pipes, outlets, treatment plants, water pollution (brief 16) | Antigravity | todo | |
 | V3-603 | Rubbish trucks that drive, and landfills that fill up (brief 17) | Antigravity | todo | |
-| V3-604 | Missing map views: water pollution, sewage, garbage, parking (brief 18) | Antigravity | todo | After V3-602 and V3-603 |
+| V3-604 | Missing map views: water pollution, sewage, garbage, parking (brief 18) | Antigravity | todo | Part one (garbage, parking) now; the rest after V3-602 and V3-603 |
 | V3-605 | Fuel refinery; ordinary factories use steel, plastics and fuel (brief 19) | Antigravity | todo | |
 | V3-606 | Noise from roads, industry, rail and the airport, with its map view (brief 20) | Antigravity | todo | |
 | V3-720 | Download the free CC0 art (brief 32) | Antigravity | todo | |
