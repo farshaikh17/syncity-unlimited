@@ -4,7 +4,6 @@ extends RefCounted
 ## All sounds are original. Sample buffers are PackedFloat32Array in the range -1..1.
 
 const AMBIENCE_RATE: int = 16000
-const MUSIC_RATE: int = 22050
 const TABLE_SIZE: int = 2048
 
 static var _table: PackedFloat32Array = PackedFloat32Array()
@@ -96,10 +95,6 @@ static func table() -> PackedFloat32Array:
 			var ph: float = TAU * float(i) / float(TABLE_SIZE)
 			_table[i] = sin(ph) + 0.30 * sin(2.0 * ph) + 0.10 * sin(3.0 * ph) + 0.04 * sin(4.0 * ph)
 	return _table
-
-
-static func midi_to_hz(note: float) -> float:
-	return 440.0 * pow(2.0, (note - 69.0) / 12.0)
 
 
 # ---------------------------------------------------------------- ambience layers
