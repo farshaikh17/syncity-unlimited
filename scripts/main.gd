@@ -226,6 +226,8 @@ func _connect_ui() -> void:
 	main_menu.setup(settings)
 	main_menu.opened.connect(_set_playing.bind(false))
 	main_menu.closed.connect(_set_playing.bind(true))
+	main_menu.opened.connect(func() -> void: sfx.play("open"))
+	main_menu.closed.connect(func() -> void: sfx.play("close"))
 	main_menu.new_city_requested.connect(_start_new_city)
 	main_menu.load_city_requested.connect(_load_city)
 	main_menu.checkpoint_requested.connect(func(label: String) -> void:
@@ -474,11 +476,18 @@ func _load_city(path: String) -> void:
 		_unsaved_seconds = 0.001
 
 
-## Building the map takes a moment, so the message has to be on screen before that starts.
+var _loading_overlay: LoadingOverlay
+
+
+## Show the loading view before the next synchronous world operation.
 func _show_wait(text: String) -> void:
-	main_menu.show_message(text)
+	if _loading_overlay == null:
+		_loading_overlay = LoadingOverlay.new()
+		add_child(_loading_overlay)
+	_loading_overlay.begin(text)
 	await get_tree().process_frame
 	await get_tree().process_frame
+	_loading_overlay.finish.call_deferred()
 
 
 func save_city() -> bool:
