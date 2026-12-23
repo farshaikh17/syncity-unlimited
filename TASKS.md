@@ -25,15 +25,26 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 ### Realism (the owner, 2026-12-23: realistic, not cartoonish, and a finished game)
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
-| V3-130 | Art guide: study SimCity 4 and its HD mods, list the gaps with pictures, set the rules for materials, colour and detail | Graphics | todo | **First.** `docs/ART-REALISM.md`. Study only, copy nothing |
+| V3-130 | Art guide: study SimCity 4 and its HD mods, list the gaps with pictures, set the rules for materials, colour and detail | Graphics | todo | **First.** `docs/ART-REALISM.md`. Study only, copy nothing. Must hold from any camera angle |
 | V3-131 | Realistic light, shadows and colour | Graphics | todo | After V3-130. No ray tracing on the laptop |
 | V3-132 | Realistic land, water and trees | Graphics | todo | After V3-130 |
 | V3-133 | Realistic roads and street detail | Graphics | todo | After V3-130 |
 | V3-134 | Realistic textures on walls, roofs and windows | GPT | todo | Original or CC0 only |
 | V3-135 | Homes look like real buildings, in every style | GPT | todo | After V3-134. Indian, European and American first |
 | V3-136 | Shops, offices, industry and public buildings look real | GPT | todo | After V3-135 |
+| V3-137 | UI/UX design: a finished-game look for every screen, starting with the main screen | GPT | todo | After V3-134. Update `docs/LOOK.md`, then build the main screen. Small PRs |
+| V3-138 | The other screens to the same design: menus, New City, load, settings, windows | GPT | todo | After V3-137 |
+| V3-139 | Screens feel alive: loading, transitions, hover and click, sounds in the right places | GPT | todo | After V3-136 |
 
-Findings of the product review ("Make Syncity feel like a finished game") get numbers from V3-140.
+GPT's order: V3-134, V3-137, V3-138, V3-135, V3-136, V3-139. Findings of the product review ("Make Syncity feel like a finished game") get numbers from V3-140.
+
+Not to be started until the owner chooses (ideas from GPT's review): planning mode with cost and effect, a neighbourhood happiness page, transport challenges, a city history timeline, a mayor's advisor.
+
+### Camera and licences (the owner, 2026-12-23)
+| Task | What | Owner | Status | Notes |
+|---|---|---|---|---|
+| V3-97 | The free, modern camera is the normal one (turn, tilt, zoom as in Cities: Skylines) | Controls | todo | The fixed four views stay as a choice |
+| V3-98 | Check that every picture, model, sound and font in the game may be sold, with its source | Controls | todo | `assets/CREDITS.md`. Report anything doubtful, sign up for nothing |
 
 ### Checkpoints and explanations (were GPT's, moved on 2026-12-23)
 | Task | What | Owner | Status | Notes |
@@ -57,7 +68,7 @@ Findings of the product review ("Make Syncity feel like a finished game") get nu
 ### Graphics upgrade (Sim City project), in this order
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
-| V3-102 | Speed and graphics settings | Graphics | in-progress | #88, #98, #109. Draw calls slightly over budget at 47,000 people. Not measured on the laptop |
+| V3-102 | Graphics settings from Low to Very high | Graphics | in-progress | #88, #98, #109, #198. Low must run on modest computers. Higher settings may use more |
 | V3-109 | Land, water and trees | Graphics | in-review | #158 |
 | V3-110 | Buildings look real, and no twins side by side | Graphics | in-review | #167 |
 | V3-111 | Roads and streets look finished | Graphics | in-review | #170. New roads, rail, stations and power lines (#182) wait for the owner to judge |
@@ -108,8 +119,7 @@ Findings of the product review ("Make Syncity feel like a finished game") get nu
 | V3-93 | A long game by hand to 50,000 people | Controls | in-progress | An automatic 30-year game reached 51,204 people without errors. Still to be played by hand |
 | V3-94 | Calm background music with a choice of tracks | Controls | in-review | #159. Ten calm tracks. The owner has not judged them yet |
 | V3-95 | Saves, crashes and the Windows app | Controls | in-progress | #146: each city saves itself every 3 minutes, also on pause. The app has still to be opened on the laptop |
-| V3-96 | Fix what the owner's speed test shows | Graphics | todo | Waits for the owner's result |
-| V3-92 | Launch check | Controls | todo | Last |
+| V3-92 | Launch check | Controls | todo | Last. The laptop speed test is not a condition |
 
 ### Mods and AI players (Sim City project)
 The core game, its looks and the launch come first where they compete.

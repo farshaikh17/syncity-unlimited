@@ -3,7 +3,7 @@ The owner chose on 2026-12-23: the Claude in the "Sim City" project and the Clau
 - Work only on tasks of your own team in TASKS.md. One task = one branch.
 - Never commit to `main`. Open a pull request with: what changed, how to test, anything unsure.
 - Keep PRs small (under about 400 changed lines). Add or update tests. Run the tests before opening the PR.
-- Use only original or openly licensed assets and code. Never copy from SimCity, Cities: Skylines or other commercial games.
+- Use only original or openly licensed assets and code, under licences that allow selling the game. Never copy from SimCity, Cities: Skylines or other commercial games.
 - If a task is unclear, ask in a GitHub issue instead of guessing.
 - Do not add paid services or dependencies without approval.
 
