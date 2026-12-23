@@ -509,6 +509,7 @@ func bind_world(p_world: SimWorld) -> void:
 			SaveLoad.save_to_file(sim_world, SaveFiles.rescue_path(sim_world.city_name))
 	)
 	sim_world.milestones.milestone_unlocked.connect(func(_id: String, _name: String) -> void: sfx.play("goal"))
+	sim_world.goal_reached.connect(func(_title: String, _prize: int) -> void: sfx.play("goal"))
 	map_view.build(sim_world.terrain)
 	if nature_view != null:
 		nature_view.setup(sim_world)
