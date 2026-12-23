@@ -1,6 +1,6 @@
 class_name GameSettings
 extends RefCounted
-## Persistent game graphics/gameplay settings (Low/Medium/High/Ultra) and key bindings reference.
+## Persistent game graphics/gameplay settings (Low, Medium, High, Very high) and key bindings reference.
 
 enum QualityPreset { LOW = 0, MEDIUM = 1, HIGH = 2, ULTRA = 3 }
 

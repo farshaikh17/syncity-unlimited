@@ -31,7 +31,7 @@ signal closed()
 
 const CITY_NAMES: Array[String] = ["Riverbend", "Oakhaven", "Silverlake", "Maple Falls", "Brightwater", "Stonebridge", "Westmere", "Clearhill", "Fairview", "Pinecrest"]
 ## How wide each page is, in a screen of 1280.
-const PAGE_WIDTHS: Dictionary = {"home": 340.0, "new": 1120.0, "options": 520.0, "load": 560.0, "settings": 940.0, "controls": 820.0, "help": 680.0, "mods": 680.0, "ai": 680.0, "music": 560.0}
+const PAGE_WIDTHS: Dictionary = {"home": 340.0, "new": 1120.0, "options": 520.0, "load": 560.0, "settings": 940.0, "controls": 820.0, "help": 680.0, "mods": 680.0, "ai": 680.0, "music": 560.0, "credits": 760.0}
 const COLUMN_GAP: int = 36
 ## Tiles along one side -> what the New City page calls it.
 const MAP_SIZES: Dictionary = {
@@ -116,7 +116,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif kev.keycode == KEY_ESCAPE and is_open():
 		if _page != "home":
-			_open("settings" if _page == "music" else "home")
+			_open("settings" if _page == "music" or _page == "credits" else "home")
 		elif not _is_start:
 			close()
 		get_viewport().set_input_as_handled()
@@ -182,6 +182,8 @@ func _show_page(page: String) -> void:
 			_build_controls_page()
 		"music":
 			_build_music_page()
+		"credits":
+			_build_credits_page()
 		"help":
 			_build_help_page()
 		"mods":
@@ -473,6 +475,19 @@ func _build_checkpoints_page() -> void:
 			_open("checkpoints")))
 
 
+## Whose work is in the game and the licences that have to travel with it.
+func _build_credits_page() -> void:
+	_head("Credits and licences")
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 480)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_body.add_child(scroll)
+	var words: Label = UiTheme.label(Licences.text(), 13, UiTheme.MUTED)
+	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(words)
+
+
 func _build_settings_page() -> void:
 	_head("Settings")
 	var page_body: VBoxContainer = _body
@@ -480,7 +495,7 @@ func _build_settings_page() -> void:
 	_body = columns[0]
 	_body.add_child(UiTheme.label("Picture", 16))
 	_body.add_child(UiTheme.label("Quality. Low is the fastest", 14, UiTheme.MUTED))
-	var quality: OptionButton = _options(["Low", "Medium", "High", "Ultra"], int(settings.quality_preset))
+	var quality: OptionButton = _options(SpeedTest.PRESETS, int(settings.quality_preset))
 	quality.item_selected.connect(func(idx: int) -> void:
 		settings.apply_preset(idx as GameSettings.QualityPreset)
 		_commit_settings())
@@ -493,6 +508,7 @@ func _build_settings_page() -> void:
 		_commit_settings())
 	_check("Full screen", settings.fullscreen, func(on: bool) -> void: settings.fullscreen = on)
 	_body.add_child(UiTheme.button("Speed test: find the best quality for this computer", func() -> void: speed_test_requested.emit()))
+	_body.add_child(UiTheme.button("Credits and licences", func() -> void: _open("credits")))
 	_gap(8)
 	_body.add_child(UiTheme.label("Reading and help", 16))
 	_body.add_child(UiTheme.label("Size of buttons and text", 14, UiTheme.MUTED))
