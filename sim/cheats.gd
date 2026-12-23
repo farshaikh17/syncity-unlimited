@@ -45,6 +45,8 @@ func set_flag(world: SimWorld, flag: String, on: bool) -> bool:
 	if on:
 		used = true
 	apply(world)
+	if flag == "unlimited_power" or flag == "unlimited_water":
+		world.utilities.recompute(world)
 	world.utilities_changed.emit()
 	return true
 

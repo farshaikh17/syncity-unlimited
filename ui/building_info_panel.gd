@@ -118,6 +118,8 @@ func _public_text(def: Dictionary, building: Dictionary) -> String:
 	if kind == "power_plant" or kind == "water_source":
 		var all: Dictionary = _sim_world.utilities.get_balance(_sim_world, kind)
 		lines.append("Makes %d" % int(building.get("capacity", def["capacity"])))
+		if def.has("weather") and building.has("capacity"):
+			lines.append("In this weather: %d" % _sim_world.utilities.plant_output(building, _sim_world))
 		lines.append("Whole city: %d used of %d" % [int(all["use"]), int(all["supply"])])
 		return "\n".join(lines)
 	if int(building.get("capacity", 0)) > 0:
