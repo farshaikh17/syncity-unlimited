@@ -9,7 +9,7 @@ Owner: **City**, **Roads** and **Controls** are teams of the Sim City project. *
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
 | V3-91 | The owner's own test: the first 30 minutes | Controls | todo | Repeat after every batch |
-| V3-90 | Menus and controls fit and make sense | Controls | todo | Build trays fit since #112 |
+| V3-90 | Menus and controls fit and make sense | Controls | in-progress | #112, #121. Views maps next |
 | V3-70 | Options before a new game | City | todo |  |
 | V3-71 | Loans and being asked to resign | City | in-progress |  |
 | V3-74 | Taxes and happiness steer growth | City | in-progress | #117 |
@@ -28,9 +28,11 @@ Owner: **City**, **Roads** and **Controls** are teams of the Sim City project. *
 | V3-87 | More bridges, tunnels and highways | Roads | todo |  |
 | V3-88 | Transit and freight that reach everyone | Roads | todo | With V3-26 |
 | V3-86 | Futuristic transport | Roads | todo |  |
+| V3-106 | Fog and night roads from far away | Graphics | todo | First. `docs/reviews/2026-12-23-look-and-speed.md` |
 | V3-100 | European style works properly | Graphics | todo | First |
 | V3-101 | American style works properly | Graphics | todo | First |
-| V3-102 | Speed and graphics settings | Graphics | in-progress | #88, #98, #109. Not measured on the laptop |
+| V3-102 | Speed and graphics settings | Graphics | in-progress | #88, #98, #109. Draw calls slightly over budget at 47,000 people. Not measured on the laptop |
+| V3-107 | Land, trees and repeated towers | Graphics | todo | Same review |
 | V3-103 | Futuristic buildings | Graphics | todo |  |
 | V3-104 | Indian style in depth | Graphics | todo | After V3-100 and V3-101 |
 | V3-92 | Launch check | Controls | todo | Last |
