@@ -167,7 +167,7 @@ func _rebuild() -> void:
 	_preview_default = "Point to a card to see what changes."
 	_preview = UiTheme.label(_preview_default, 13, UiTheme.MUTED)
 	_preview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_preview.custom_minimum_size = Vector2(280, 52)
+	_preview.custom_minimum_size = Vector2(280, 43)
 	add_child(_preview)
 	_grid = GridContainer.new()
 	_grid.columns = 3

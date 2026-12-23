@@ -251,11 +251,13 @@ func _road_option() -> void:
 		_arrow([42, 20, 76, 20], Vector2.RIGHT)
 		_arrow([76, 50, 42, 50], Vector2.LEFT)
 		return
-	var rows: Array[float] = [35.0] if median else [13.0]
+	var rows: Array[float] = [13.0]
+	if median:
+		rows[0] = 35.0
 	if kind == "both":
 		rows.append(57.0)
 	if kind.begins_with("side_") and int(kind.trim_prefix("side_")) >= 2:
-		rows = [57.0]
+		rows[0] = 57.0
 	for y: float in rows:
 		var paving: Color = PAVEMENT
 		if kind in ["park", "trees"] and median:
