@@ -13,12 +13,13 @@ global uniform float season_bare;
 uniform float cloud_shadow_strength = 0.24;
 uniform float sea_level = 0.0;
 
-// 5 PBR materials (sRGB-inspired, converted to linear in shader via source_color uniforms)
-uniform vec3 col_grass_short : source_color = vec3(0.31, 0.37, 0.15);
-uniform vec3 col_grass_dry : source_color = vec3(0.38, 0.40, 0.19);
-uniform vec3 col_soil : source_color = vec3(0.33, 0.26, 0.18);
-uniform vec3 col_sand : source_color = vec3(0.62, 0.56, 0.42);
-uniform vec3 col_rock : source_color = vec3(0.38, 0.37, 0.35);
+// Kinds of ground, as seen on screen in the sun.
+uniform vec3 col_grass_lush : source_color = vec3(0.38, 0.47, 0.23);
+uniform vec3 col_grass_fresh : source_color = vec3(0.50, 0.56, 0.31);
+uniform vec3 col_grass_dry : source_color = vec3(0.66, 0.61, 0.41);
+uniform vec3 col_soil : source_color = vec3(0.47, 0.38, 0.26);
+uniform vec3 col_sand : source_color = vec3(0.76, 0.69, 0.52);
+uniform vec3 col_rock : source_color = vec3(0.50, 0.48, 0.45);
 
 varying vec3 v_world_pos;
 varying vec3 v_world_norm;
@@ -40,9 +41,10 @@ void fragment() {
 	float rel_h = v_world_pos.y - sea_level;
 	float slope = clamp(1.0 - max(v_world_norm.y, 0.0), 0.0, 1.0);
 
-	// Dual-scale noise prevents any visible repeating pattern from street level to orbit.
-	float n_macro = fbm2(xz * 0.0085);
-	float n_med = fbm2(xz * 0.055 + vec2(31.0, -17.0));
+	// Four sizes of patches, from whole meadows down to tufts, so the ground is never one flat colour at any zoom step.
+	float n_big = noise2(xz * 0.0031 + vec2(5.3, 2.9));
+	float n_macro = fbm2(xz * 0.0125);
+	float n_med = fbm2(xz * 0.071 + vec2(31.0, -17.0));
 	vec3 s_fine = noise_slope(xz * 0.85);
 	vec3 s_micro = vec3(0.5, 0.0, 0.0);
 	if (detail_level > 0.5) {
@@ -51,12 +53,15 @@ void fragment() {
 	float n_fine = s_fine.x;
 	float n_micro = s_micro.x;
 
-	// 1) Short olive grass + blade micro variation
-	vec3 grass_s = col_grass_short * (0.86 + n_med * 0.22 + (n_fine - 0.5) * 0.14 + (n_micro - 0.5) * 0.08);
-	// 2) Dry grass patches
-	vec3 grass_d = col_grass_dry * (0.88 + n_med * 0.18 + (n_fine - 0.5) * 0.14);
-	float dry_w = smoothstep(0.48, 0.78, n_macro * 0.75 + n_med * 0.25) * 0.45 + smoothstep(12.0, 24.0, rel_h) * 0.28;
-	vec3 col = mix(grass_s, grass_d, clamp(dry_w, 0.0, 0.48));
+	// 1) Grass: lush in hollows and near water, fresh on open land.
+	float damp = 1.0 - smoothstep(1.2, 5.0, rel_h);
+	float fresh_w = smoothstep(0.30, 0.66, n_big * 0.45 + n_macro * 0.40 + n_med * 0.25 - damp * 0.10);
+	vec3 col = mix(col_grass_lush, col_grass_fresh, fresh_w);
+	// 2) Dry grass on high land and in patches that follow the larger shapes.
+	float dry_w = smoothstep(0.50, 0.74, n_big * 0.30 + n_macro * 0.45 + n_med * 0.25) * 0.55 * (1.0 - damp) + smoothstep(10.0, 24.0, rel_h) * 0.40;
+	dry_w = clamp(dry_w, 0.0, 0.72);
+	col = mix(col, col_grass_dry, dry_w);
+	col *= 0.80 + n_med * 0.24 + (n_fine - 0.5) * 0.26 + (n_micro - 0.5) * 0.22;
 	float rough = mix(0.92, 0.96, dry_w);
 
 	// 3) Soil along moderate banks and disturbed noise pockets
@@ -86,10 +91,10 @@ void fragment() {
 
 	// Subtle distant color softening to blend horizon skirt nicely
 	float dist_f = smoothstep(450.0, 1800.0, length(xz - vec2(512.0)));
-	col = mix(col, mix(col_grass_short, col_grass_dry, 0.25), dist_f * 0.22 * (1.0 - clamp(sand_w, 0.0, 1.0)));
+	col = mix(col, mix(col_grass_lush, col_grass_fresh, 0.5), dist_f * 0.22 * (1.0 - clamp(sand_w, 0.0, 1.0)));
 
 	// Seasons: yellowing grass in autumn, dark wet ground in rain, snow that settles on flat land first.
-	col = mix(col, vec3(0.30, 0.29, 0.20), season_bare * 0.34 * (1.0 - rock_w) * (1.0 - clamp(sand_w, 0.0, 1.0)));
+	col = mix(col, vec3(0.27, 0.25, 0.13), season_bare * 0.30 * (1.0 - rock_w) * (1.0 - clamp(sand_w, 0.0, 1.0)));
 	col = mix(col, vec3(0.46, 0.34, 0.14), season_autumn * 0.30 * (1.0 - rock_w) * (1.0 - clamp(sand_w, 0.0, 1.0)));
 	col *= 1.0 - 0.28 * weather_wet;
 	rough = mix(rough, 0.35, weather_wet * 0.6);
