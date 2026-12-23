@@ -26,6 +26,8 @@ var _mmi_signals: ChunkedMultiMesh
 var _mmi_signs: ChunkedMultiMesh
 var _mmi_props: ChunkedMultiMesh
 var _mmi_shelters: ChunkedMultiMesh
+var _mmi_rails: ChunkedMultiMesh
+var _look: String = "default"
 var _mmi_parked: ChunkedMultiMesh
 var _near_lights: Array[OmniLight3D] = []
 var _lamp_world_positions: Array[Vector3] = []
@@ -46,8 +48,21 @@ func setup(p_world: SimWorld) -> void:
 
 
 func _process(delta: float) -> void:
+	if sim_world != null and sim_world.wide != null:
+		set_look(StreetStyle.look_for(sim_world.wide.city_theme))
 	if lane_places != null and lane_places.is_ready():
 		_signal_lamps.update(lane_places, delta)
+
+
+## Benches, bins, signs, shelters and railings follow the look of the city. Only the meshes change; nothing moves.
+func set_look(look: String) -> void:
+	if look == _look or _mmi_props == null:
+		return
+	_look = look
+	_mmi_signs.set_mesh(StreetStyle.stop_sign(look))
+	_mmi_props.set_mesh(StreetStyle.bench_and_bin(look))
+	_mmi_shelters.set_mesh(StreetStyle.bus_shelter(look))
+	_mmi_rails.set_mesh(StreetStyle.railing(look))
 
 
 func set_night(is_night: bool, camera_pos: Vector3 = Vector3.ZERO) -> void:
@@ -135,7 +150,7 @@ func _new_buffers() -> Dictionary:
 	var lamp_pos: Array[Vector3] = []
 	return {"lamps": [] as Array[Transform3D], "bulbs": [] as Array[Transform3D], "pools": [] as Array[Transform3D], "trees": [] as Array[Transform3D],
 		"signals": [] as Array[Transform3D], "signs": [] as Array[Transform3D], "props": [] as Array[Transform3D], "shelters": [] as Array[Transform3D],
-		"parked": [] as Array[Dictionary], "lamp_pos": lamp_pos}
+		"rails": [] as Array[Transform3D], "parked": [] as Array[Dictionary], "lamp_pos": lamp_pos}
 
 
 ## Everything standing beside one road tile. Chance is decided per tile, so redrawing one part of the city never changes another.
@@ -205,6 +220,9 @@ func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 	elif r_type == "road" and roll < 0.56 and deg == 2:
 		var side_t: float = 1.0 if rng.randf() < 0.5 else -1.0
 		b["trees"].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.55, 0.72)), base + side_vec * (side_t * (half_w + 0.2))))
+	elif r_type != "street" and roll >= 0.56 and roll < 0.70 and (mask == 10 or mask == 5):
+		var side_r: float = 1.0 if rng.randf() < 0.5 else -1.0
+		b["rails"].append(Transform3D(Basis(Vector3.UP, road_yaw), base + side_vec * (side_r * (half_w - 0.12))))
 
 	# Occasional parked cars along curb on straight residential/shop streets
 	if deg == 2 and (mask == 10 or mask == 5) and r_type != "avenue" and rng.randf() < 0.22:
@@ -218,7 +236,7 @@ func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 
 func _apply(b: Dictionary, dirty: Variant) -> void:
 	var sets: Array = [[_mmi_lamps, "lamps"], [_mmi_bulbs, "bulbs"], [_mmi_pools, "pools"], [_mmi_trees, "trees"], [_mmi_trees_far, "trees"], [_mmi_tree_shadows, "trees"], [_mmi_signals, "signals"],
-		[_mmi_signs, "signs"], [_mmi_props, "props"], [_mmi_shelters, "shelters"]]
+		[_mmi_signs, "signs"], [_mmi_props, "props"], [_mmi_shelters, "shelters"], [_mmi_rails, "rails"]]
 	for pair_v: Variant in sets:
 		var pair: Array = pair_v as Array
 		_apply_one(pair[0] as ChunkedMultiMesh, b[pair[1]] as Array[Transform3D], PackedColorArray(), dirty)
@@ -292,9 +310,10 @@ func _ensure_nodes() -> void:
 	_signal_mat = ShaderMaterial.new()
 	_signal_mat.shader = load("res://game/shaders/traffic_light.gdshader") as Shader
 	_mmi_signals = _make_mmi("TrafficLights", _build_traffic_light(), _signal_mat, 0.0, 320.0, false, false)
-	_mmi_signs = _make_mmi("StopSigns", _build_stop_sign(), vcol_mat, 0.0, 260.0, false, false)
-	_mmi_props = _make_mmi("StreetProps", _build_prop_cluster(), vcol_mat, 0.0, 220.0, false, false)
-	_mmi_shelters = _make_mmi("BusShelters", _build_bus_shelter(), vcol_mat, 0.0, 320.0, false, false)
+	_mmi_signs = _make_mmi("StopSigns", StreetStyle.stop_sign(_look), vcol_mat, 0.0, 260.0, false, false)
+	_mmi_props = _make_mmi("StreetProps", StreetStyle.bench_and_bin(_look), vcol_mat, 0.0, 220.0, false, false)
+	_mmi_shelters = _make_mmi("BusShelters", StreetStyle.bus_shelter(_look), vcol_mat, 0.0, 320.0, false, false)
+	_mmi_rails = _make_mmi("KerbRails", StreetStyle.railing(_look), vcol_mat, 0.0, 220.0, false, false)
 
 	var car_mat: StandardMaterial3D = StandardMaterial3D.new()
 	car_mat.vertex_color_use_as_albedo = true
@@ -349,40 +368,6 @@ func _build_traffic_light() -> ArrayMesh:
 	return st.commit()
 
 
-func _build_stop_sign() -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_box(st, Vector3(0.0, 1.15, 0.0), Vector3(0.08, 2.3, 0.08), Color(0.50, 0.52, 0.54))
-	_box(st, Vector3(0.0, 2.25, 0.0), Vector3(0.56, 0.56, 0.06), Color(0.76, 0.14, 0.12))
-	st.generate_normals()
-	return st.commit()
-
-
-func _build_prop_cluster() -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	# Bench + trash bin + hydrant miniature cluster
-	_box(st, Vector3(0.0, 0.42, 0.0), Vector3(1.1, 0.12, 0.42), Color(0.42, 0.28, 0.17))
-	_box(st, Vector3(0.0, 0.65, -0.18), Vector3(1.1, 0.35, 0.08), Color(0.42, 0.28, 0.17))
-	_box(st, Vector3(0.85, 0.38, 0.0), Vector3(0.36, 0.76, 0.36), Color(0.22, 0.28, 0.24))
-	_box(st, Vector3(-0.9, 0.32, 0.0), Vector3(0.22, 0.64, 0.22), Color(0.74, 0.16, 0.14))
-	st.generate_normals()
-	return st.commit()
-
-
-func _build_bus_shelter() -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var metal: Color = Color(0.24, 0.27, 0.30)
-	_box(st, Vector3(-1.35, 1.15, 0.0), Vector3(0.10, 2.3, 0.10), metal)
-	_box(st, Vector3(1.35, 1.15, 0.0), Vector3(0.10, 2.3, 0.10), metal)
-	_box(st, Vector3(0.0, 2.32, 0.2), Vector3(3.1, 0.14, 1.35), metal.lightened(0.1))
-	_box(st, Vector3(0.0, 1.2, -0.35), Vector3(2.6, 1.9, 0.08), Color(0.55, 0.66, 0.72))
-	_box(st, Vector3(0.0, 0.45, 0.05), Vector3(2.1, 0.12, 0.40), Color(0.45, 0.30, 0.18))
-	st.generate_normals()
-	return st.commit()
-
-
 func _build_parked_car() -> ArrayMesh:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -397,7 +382,7 @@ func _build_parked_car() -> ArrayMesh:
 	return st.commit()
 
 
-func _box(st: SurfaceTool, center: Vector3, sz: Vector3, col: Color) -> void:
+static func _box(st: SurfaceTool, center: Vector3, sz: Vector3, col: Color) -> void:
 	var hx: float = sz.x * 0.5
 	var hy: float = sz.y * 0.5
 	var hz: float = sz.z * 0.5
@@ -410,13 +395,13 @@ func _box(st: SurfaceTool, center: Vector3, sz: Vector3, col: Color) -> void:
 	var c111: Vector3 = center + Vector3(hx, hy, hz)
 	var c011: Vector3 = center + Vector3(-hx, hy, hz)
 	_quad(st, c010, c110, c111, c011, col) # top
-	_quad(st, c001, c101, c111, c011, col.darkened(0.06)) # +Z
-	_quad(st, c100, c000, c010, c110, col.darkened(0.06)) # -Z
-	_quad(st, c101, c100, c110, c111, col.darkened(0.10)) # +X
-	_quad(st, c000, c001, c011, c010, col.darkened(0.10)) # -X
+	_quad(st, c011, c111, c101, c001, col.darkened(0.06)) # +Z
+	_quad(st, c110, c010, c000, c100, col.darkened(0.06)) # -Z
+	_quad(st, c111, c110, c100, c101, col.darkened(0.10)) # +X
+	_quad(st, c010, c011, c001, c000, col.darkened(0.10)) # -X
 
 
-func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
+static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
 	st.set_color(col); st.add_vertex(a)
 	st.set_color(col); st.add_vertex(b)
 	st.set_color(col); st.add_vertex(c)
