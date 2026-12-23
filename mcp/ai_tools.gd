@@ -325,7 +325,21 @@ func _build(a: Dictionary) -> Dictionary:
 		return _outside()
 	var id: String = str(a.get("id", ""))
 	var def: Dictionary = world.utilities.get_def(id) if world.utilities.has_def(id) else world.services.get_def(id)
-	return _do(func() -> bool: return world.command_bus.place_service(t, id), "Built: %s" % str(def.get("name", id)), "It can't be built there")
+	var result: Dictionary = _do(func() -> bool: return world.command_bus.place_service(t, id), "Built: %s" % str(def.get("name", id)), "It can't be built there")
+	if result.has("text") and not id in ["power_line", "water_pipe"] and not _beside_road(t, def):
+		result["text"] = str(result["text"]) + " It does not touch a road, so it serves nobody yet. Build a road to it, or undo."
+	return result
+
+
+func _beside_road(t: Vector2i, def: Dictionary) -> bool:
+	var wide: Array = def.get("size", [1, 1]) as Array
+	var area: Rect2i = Rect2i(t, Vector2i(int(wide[0]), int(wide[1])))
+	for y: int in range(area.position.y - 1, area.end.y + 1):
+		for x: int in range(area.position.x - 1, area.end.x + 1):
+			var beside: bool = (x >= area.position.x and x < area.end.x) != (y >= area.position.y and y < area.end.y)
+			if beside and world.road_graph.has_road(Vector2i(x, y)):
+				return true
+	return false
 
 
 func _tax(a: Dictionary) -> Dictionary:
