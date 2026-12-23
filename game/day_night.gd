@@ -2,6 +2,9 @@ class_name DayNightController
 extends Node3D
 ## Drives physical sky, drifting clouds, 4-split sun shadows, aerial fog, ACES exposure, and night lighting.
 
+## From this distance on, zooming out makes fog and rain haze thinner.
+const WEATHER_FOG_REACH: float = 170.0
+
 @export var cycle_duration_seconds: float = 720.0 # 12 real minutes at 1x
 
 const TIME_PRESETS: Dictionary = {
@@ -245,8 +248,14 @@ func apply_time(t: float) -> void:
 func _update_fog_density() -> void:
 	if world_env == null or world_env.environment == null:
 		return
-	var thin: float = 1.0 if camera_rig == null else clampf(330.0 / maxf(1.0, camera_rig._zoom_distance), 0.35, 1.0)
-	world_env.environment.fog_density = _fog_density * thin * weather_fog_mult / ViewScale.factor
+	world_env.environment.fog_density = fog_density_at(_fog_density, weather_fog_mult, 200.0 if camera_rig == null else camera_rig._zoom_distance) / ViewScale.factor
+
+
+## Fog lies on the ground: the higher the camera, the less of it is between the camera and the city. `zoom` is the distance with a normal lens.
+static func fog_density_at(clear_air: float, weather_mult: float, zoom: float) -> float:
+	var far: float = maxf(1.0, zoom)
+	var haze: float = clear_air * clampf(330.0 / far, 0.2, 1.0)
+	return haze + clear_air * maxf(0.0, weather_mult - 1.0) * minf(1.0, pow(WEATHER_FOG_REACH / far, 2.0))
 
 
 func _update_shadow_distance() -> void:
