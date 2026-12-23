@@ -31,3 +31,8 @@ static func run(check: Callable) -> void:
 			break
 	check.call(view.units.keys().any(func(k: Variant) -> bool: return str(k).begins_with("police:")), "Emergency: a police car goes on a call")
 	view.free()
+	(w.fires.burning[9001] as Dictionary)["days"] = 5
+	var fires: FireView = FireView.new()
+	fires.setup(w)
+	check.call(fires.get_crew_count() == FireView.CREW, "Emergency: firefighters work at the fire once the engine is there")
+	fires.free()
