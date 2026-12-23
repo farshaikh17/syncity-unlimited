@@ -130,8 +130,8 @@ static func _skyspire(assert_fn: Callable) -> void:
 
 
 static func _future_buildings(assert_fn: Callable) -> void:
-	for id: String in ["fusion_plant", "holo_plaza"]:
-		var m: Mesh = LandmarkBuilder.get_mesh(id, Vector2i(3, 3) if id == "fusion_plant" else Vector2i(2, 2), 8.0, 0)
+	for id: String in ["fusion_plant", "holo_plaza", "sky_well", "zero_waste_tower", "med_spire", "learning_spire"]:
+		var m: Mesh = LandmarkBuilder.get_mesh(id, Vector2i(3, 3) if id != "holo_plaza" else Vector2i(2, 2), 8.0, 0)
 		assert_fn.call(m != null and m.get_surface_count() > 0, "Future: %s has a model" % id)
 	var world: SimWorld = SimWorld.new(6, 48, 48)
 	world.milestones.unlock_all()

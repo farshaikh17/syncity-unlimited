@@ -7,7 +7,7 @@ const LB := preload("res://game/buildinggen/landmark_builder.gd")
 const OPS := preload("res://game/buildinggen/building_mesh_ops.gd")
 
 ## Plants, works, mines and factories get a wire fence with a gate.
-const WORKS: Array[String] = ["coal_plant", "gas_plant", "oil_plant", "waste_plant", "nuclear_plant", "fusion_plant", "water_pump",
+const WORKS: Array[String] = ["coal_plant", "gas_plant", "oil_plant", "waste_plant", "nuclear_plant", "fusion_plant", "sky_well", "water_pump",
 	"water_works", "deep_wells", "water_treatment", "landfill", "recycling_center", "coal_mine", "oil_well", "ore_mine", "steel_mill",
 	"plastics_plant", "electronics_factory", "chip_factory", "food_plant", "trade_depot", "research_institute"]
 ## Public buildings get a hedge at the back and sides, and lamps and shrubs; the front stays open to the street.

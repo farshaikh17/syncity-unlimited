@@ -137,6 +137,10 @@ const ITEMS: Dictionary = {
 		{"label": "Sky Train", "transit": "skytrain", "unlock": "skytrain", "text": "Glides high above your streets, twice as fast as the metro. Needs no land."},
 		{"label": "Fusion Plant", "service": "fusion_plant", "text": "The cleanest power there is. Powers a huge city."},
 		{"label": "Holo Plaza", "service": "holo_plaza", "text": "Rings of light over a plaza. Makes the area lovely."},
+		{"label": "Atmosphere Well", "service": "sky_well", "text": "Water from the air. Plenty, with no shore needed."},
+		{"label": "Zero Waste Tower", "service": "zero_waste_tower", "text": "Takes a great city's rubbish, with no smell."},
+		{"label": "Medical Spire", "service": "med_spire", "text": "Care for tens of thousands, far and wide."},
+		{"label": "Learning Spire", "service": "learning_spire", "text": "A whole city's college in one tower."},
 		{"label": "Skyspire Tower", "service": "skyspire", "text": "A tower you finish section by section: homes, shops, offices, a garden and a crown."},
 	],
 	"special": [
