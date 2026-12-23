@@ -163,6 +163,7 @@
     "bpr_alpha": 0.15,
     "bpr_beta": 4.0,
     "cars_per_trips": 6,
+    "cars_per_visitor": 0.25,
     "load_per_trip": 1.0,
     "trucks_per_job": 0.2,
     "goods_sent_away": 0.35,

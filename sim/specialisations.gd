@@ -148,7 +148,7 @@ func _visitors(world: SimWorld, per_point: float) -> float:
 	var visitors: float = sights * per_point * access(world) * comfort(world)
 	# Visitors come from the people next door (1 in 100 each month) and, with the region's airport, from further away.
 	if world.wide.visitor_pool >= 0 and world.wide.empty_sides.is_empty():
-		visitors = minf(visitors, float(world.wide.visitor_pool) * 0.01 + (400.0 if world.wide.regional_airport else 0.0))
+		visitors = minf(visitors, float(world.wide.visitor_pool) * 0.01 + (400.0 if world.wide.regional_airport else 0.0) + 300.0 * MegaProjects.wonders(world).size())
 	return visitors
 
 
