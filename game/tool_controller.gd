@@ -4,7 +4,9 @@ extends Node3D
 
 signal tile_clicked(tile: Vector2i)
 signal vehicle_clicked(index: int)
+signal person_clicked(info: Dictionary)
 var car_sampler: CarSampler
+var pedestrian_view: PedestrianView
 signal preview_changed(text: String, ok: bool)
 signal built(ok: bool)
 signal menu_requested()
@@ -79,8 +81,13 @@ func _unhandled_input(event: InputEvent) -> void:
 					drawing_started.emit()
 				if tool_state.mode == ToolState.Mode.NONE:
 					var car: int = car_sampler.pick_car(camera_rig.camera, mb.position) if car_sampler != null else -1
+					var person: Dictionary = {}
+					if car < 0 and pedestrian_view != null:
+						person = pedestrian_view.pick_person(camera_rig.camera, mb.position, tool_state.hovered_tile)
 					if car >= 0:
 						vehicle_clicked.emit(car)
+					elif not person.is_empty():
+						person_clicked.emit(person)
 					elif tool_state.hovered_tile.x >= 0:
 						tile_clicked.emit(tool_state.hovered_tile)
 				elif tool_state.mode == ToolState.Mode.TRANSIT:

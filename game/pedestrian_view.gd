@@ -15,6 +15,7 @@ const CLOTHES: Array[Color] = [
 var sim_world: SimWorld
 var _material: ShaderMaterial
 var _count: int = 0
+var _walk_time: float = 0.0
 var _dirty: bool = false
 var _tiles: Array = [] # road tiles still to look at in a refresh that is spread over several frames
 var _next_tile: int = 0
@@ -38,7 +39,10 @@ func get_person_count() -> int:
 	return _count
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_walk_time += delta
+	if _material != null:
+		_material.set_shader_parameter("walk_time", _walk_time)
 	if sim_world == null or (not _dirty and not _refreshing) or not FrameShare.claim():
 		return
 	if not _refreshing:
@@ -165,7 +169,7 @@ func _show_chunk(cc: Vector2i) -> void:
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)
 		nodes.append(mmi)
-	_shown[cc] = {"sum": sum, "nodes": nodes}
+	_shown[cc] = {"sum": sum, "nodes": nodes, "x": xforms, "k": custom}
 
 
 ## Busier beside dense and commercial buildings and parks; nobody beside empty land or abandoned buildings.
@@ -202,3 +206,43 @@ func _ground(p: Vector2) -> float:
 	var fx: float = clampf(p.x / t.tile_size - float(tx), 0.0, 1.0)
 	var fy: float = clampf(p.y / t.tile_size - float(ty), 0.0, 1.0)
 	return maxf(lerpf(lerpf(t.get_corner_height(tx, ty), t.get_corner_height(tx + 1, ty), fx), lerpf(t.get_corner_height(tx, ty + 1), t.get_corner_height(tx + 1, ty + 1), fx), fy), t.sea_level)
+
+
+## Where one of the people is now. The walk itself runs in the shader, so this repeats its sum on the CPU (only when a click needs it).
+func person_position(xf: Transform3D, k: Color) -> Vector3:
+	var len: float = maxf(k.b, 0.5)
+	var travelled: float = _walk_time * k.g + k.r * len * 2.0
+	var cycle: float = fposmod(travelled, len * 2.0)
+	var along: float = 2.0 * len - cycle if cycle > len else cycle
+	return xf.origin - xf.basis.z.normalized() * along + Vector3(0.0, k.a * along / len, 0.0)
+
+
+## The person under a screen point, or {}. People far away are specks, so then the click goes to whatever is behind them.
+## `behind` is the tile under the mouse: somebody whose street is further off is hidden behind a building.
+func pick_person(cam: Camera3D, screen: Vector2, behind: Vector2i) -> Dictionary:
+	var best: Dictionary = {}
+	var best_d: float = INF
+	for cc_v: Variant in _shown.keys():
+		var entry: Dictionary = _shown[cc_v] as Dictionary
+		if not entry.has("x"):
+			continue
+		var xs: Array[Transform3D] = entry["x"] as Array[Transform3D]
+		var ks: PackedColorArray = entry["k"] as PackedColorArray
+		for i: int in range(xs.size()):
+			var tile: Vector2i = Vector2i(floori(xs[i].origin.x / sim_world.terrain.tile_size), floori(xs[i].origin.z / sim_world.terrain.tile_size))
+			if maxi(absi(tile.x - behind.x), absi(tile.y - behind.y)) > 1:
+				continue
+			var p: Vector3 = person_position(xs[i], ks[i])
+			if cam.is_position_behind(p):
+				continue
+			var foot: Vector2 = cam.unproject_position(p)
+			var head: Vector2 = cam.unproject_position(p + Vector3(0.0, 1.7, 0.0))
+			var height_px: float = foot.distance_to(head)
+			if height_px < 14.0:
+				continue
+			var d: float = Geometry2D.get_closest_point_to_segment(screen, foot, head).distance_to(screen)
+			if d > maxf(8.0, height_px * 0.2) or d >= best_d:
+				continue
+			best_d = d
+			best = {"pos": p, "tile": tile, "seed": absi(hash(Vector2i(roundi(xs[i].origin.x * 10.0), roundi(xs[i].origin.z * 10.0))))}
+	return best
