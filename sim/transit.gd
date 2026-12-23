@@ -7,6 +7,8 @@ extends RefCounted
 const DEFAULT_PATH: String = "res://data/transit.json"
 const MODES: Array[String] = ["bus", "tram", "metro", "train", "ferry", "skytrain", "skybridge"]
 const MAX_STOPS: int = 24
+## Where a train line may run, and how much dearer each tile of new track is than plain track on the ground.
+const RAIL_PLACES: Dictionary = {"middle": 1.0, "raised": 2.5, "under": 3.0}
 
 var defs: Dictionary = {}
 var cfg: Dictionary = {}
@@ -62,7 +64,7 @@ func handle(world: SimWorld, payload: Dictionary) -> bool:
 
 
 ## What a line would cost and whether it can be built. Used for the hint while the stops are being picked.
-func plan(world: SimWorld, mode: String, stops: Array, vehicles: int = -1) -> Dictionary:
+func plan(world: SimWorld, mode: String, stops: Array, vehicles: int = -1, place: String = "middle") -> Dictionary:
 	var def: Dictionary = get_def(mode)
 	if def.is_empty():
 		return {"ok": false, "problem": "Unknown kind of transport", "cost": -1}
@@ -78,7 +80,8 @@ func plan(world: SimWorld, mode: String, stops: Array, vehicles: int = -1) -> Di
 		for j: int in range(i):
 			if stops[j] == stops[i]:
 				return {"ok": false, "problem": "The same stop twice", "cost": 0}
-	var route: Dictionary = _route(world, mode, stops)
+	var rail_place: String = place if mode == "train" and RAIL_PLACES.has(place) else ""
+	var route: Dictionary = _route(world, mode, stops, rail_place)
 	if not bool(route["ok"]):
 		return {"ok": false, "problem": str(route["problem"]), "cost": 0}
 	var path: Array = route["path"] as Array
@@ -90,14 +93,14 @@ func plan(world: SimWorld, mode: String, stops: Array, vehicles: int = -1) -> Di
 			if not mode_tracks.has(t_v):
 				new_tiles += 1
 				var t: Vector2i = t_v as Vector2i
-				if world.terrain.is_water_tile(t.x, t.y):
+				if rail_place != "under" and world.terrain.is_water_tile(t.x, t.y):
 					new_bridge += 1
 	var new_stops: int = 0
 	for s_v: Variant in stops:
 		if not _has_stop(mode, s_v as Vector2i):
 			new_stops += 1
-	var cost: int = new_stops * int(def.get("stop_cost", 0)) + new_tiles * int(def.get("track_cost", 0)) + new_bridge * int(def.get("water_cost", 0)) + count * int(def.get("vehicle_cost", 0))
-	return {"ok": true, "problem": "", "cost": cost, "path": path, "legs": route["legs"], "stop_idx": route["stop_idx"], "new_tiles": new_tiles, "length_tiles": path.size()}
+	var cost: int = new_stops * int(def.get("stop_cost", 0)) + roundi(float(new_tiles * int(def.get("track_cost", 0))) * float(RAIL_PLACES.get(rail_place, 1.0))) + new_bridge * int(def.get("water_cost", 0)) + count * int(def.get("vehicle_cost", 0))
+	return {"ok": true, "problem": "", "cost": cost, "path": path, "legs": route["legs"], "stop_idx": route["stop_idx"], "new_tiles": new_tiles, "length_tiles": path.size(), "place": rail_place}
 
 
 func _build_line(world: SimWorld, payload: Dictionary) -> bool:
@@ -106,7 +109,7 @@ func _build_line(world: SimWorld, payload: Dictionary) -> bool:
 		return world._fail_action("Locked: reach the next milestone to unlock %s" % get_def(mode).get("name", mode))
 	var stops: Array = payload.get("stops", []) as Array
 	var vehicles: int = clampi(int(payload.get("vehicles", cfg.get("default_vehicles", 2))), 1, int(cfg.get("max_vehicles", 40)))
-	var info: Dictionary = plan(world, mode, stops, vehicles)
+	var info: Dictionary = plan(world, mode, stops, vehicles, str(payload.get("place", "middle")))
 	if not bool(info["ok"]):
 		return world._fail_action(str(info["problem"]))
 	var cost: int = int(info["cost"])
@@ -182,7 +185,7 @@ func remove_stops_in(world: SimWorld, rect: Rect2i) -> bool:
 		if keep.size() < int(get_def(str(line["mode"])).get("min_stops", 2)):
 			lines.erase(id_v)
 			continue
-		var info: Dictionary = plan(world, str(line["mode"]), keep, int(line["vehicles"]))
+		var info: Dictionary = plan(world, str(line["mode"]), keep, int(line["vehicles"]), str(line.get("place", "")))
 		if not bool(info["ok"]):
 			lines.erase(id_v)
 			continue
@@ -198,6 +201,7 @@ func remove_stops_in(world: SimWorld, rect: Rect2i) -> bool:
 
 
 func on_roads_changed(world: SimWorld) -> void:
+	mark_rail(world)
 	var any: bool = false
 	for line_v: Variant in lines.values():
 		var line: Dictionary = line_v as Dictionary
@@ -228,7 +232,35 @@ func on_bus_lanes_changed(world: SimWorld) -> void:
 	_changed(world)
 
 
+## Marks the road tiles that carry a railway down the middle: a line set to "middle" running along a road of four lanes or more.
+func mark_rail(world: SimWorld) -> void:
+	var rg: RoadGraph = world.road_graph
+	var tiles: Dictionary = {}
+	for line_v: Variant in lines.values():
+		var line: Dictionary = line_v as Dictionary
+		if str(line.get("place", "")) != "middle":
+			continue
+		var path: Array = line["path"] as Array
+		for i: int in range(path.size()):
+			var t: Vector2i = path[i] as Vector2i
+			if not wide_road(rg, t):
+				continue
+			# Along the road, not just across it.
+			if (i > 0 and wide_road(rg, path[i - 1] as Vector2i)) or (i < path.size() - 1 and wide_road(rg, path[i + 1] as Vector2i)):
+				tiles[t] = true
+	var changed: Array[Vector2i] = rg.set_rail(tiles)
+	if not changed.is_empty():
+		world.traffic.dirty = true
+		world.road_tiles_changed.emit(changed)
+
+
+## A road with room for rails in the middle: four lanes or more, and not in a tunnel.
+static func wide_road(rg: RoadGraph, t: Vector2i) -> bool:
+	return rg.has_road(t) and RoadGraph.is_avenue(rg.get_road_type(t)) and rg.get_level(t) != RoadGraph.LEVEL_TUNNEL
+
+
 func _changed(world: SimWorld) -> void:
+	mark_rail(world)
 	_access_cache.clear()
 	_planner.forget(true)
 	_revision += 1
@@ -246,7 +278,7 @@ func _new_line(mode: String, stops: Array, info: Dictionary, vehicles: int, line
 	if label.is_empty():
 		label = "%s %d" % [str(def.get("name", mode)), id]
 	return {
-		"id": id, "mode": mode, "name": label.substr(0, 24), "stops": stops.duplicate(), "path": info["path"], "legs": info["legs"],
+		"id": id, "mode": mode, "place": info["place"], "name": label.substr(0, 24), "stops": stops.duplicate(), "path": info["path"], "legs": info["legs"],
 		"stop_idx": info["stop_idx"], "vehicles": vehicles, "fare": float(def.get("fare", 0.2)), "broken": false,
 		"daily_riders": 0.0, "stop_riders": [], "load": 0.0, "round_trip": 10.0, "cum": [], "income": 0, "cost": 0, "month_riders": 0,
 	}
@@ -305,13 +337,17 @@ func _stop_problem(world: SimWorld, mode: String, tile: Vector2i) -> String:
 		return "Can't build a station on water"
 	if bool(def.get("underground", false)):
 		return ""
+	if mode == "train" and world.road_graph.has_road(tile):
+		if wide_road(world.road_graph, tile) and not world.road_graph.is_junction(tile):
+			return ""
+		return "The station needs empty land, or the middle of a road with four lanes or more"
 	if world.road_graph.has_road(tile) or world.tile_to_building[tile.y * world.width + tile.x] >= 0:
 		return "The station needs empty land"
 	return ""
 
 
 ## Joins the stops with a route. Returns {"ok", "problem", "path", "legs" (minutes per leg), "stop_idx" (where each stop is on the path)}.
-func _route(world: SimWorld, mode: String, stops: Array) -> Dictionary:
+func _route(world: SimWorld, mode: String, stops: Array, rail_place: String = "") -> Dictionary:
 	var def: Dictionary = get_def(mode)
 	var bounds: Rect2i = Rect2i(0, 0, world.width, world.height)
 	var path: Array = []
@@ -335,6 +371,10 @@ func _route(world: SimWorld, mode: String, stops: Array) -> Dictionary:
 				minutes = float(res["minutes"]) * float(def.get("road_factor", 1.15))
 		else:
 			leg_tiles = RoadShapes.free_line(a, b, bounds)
+			if rail_place == "middle" or rail_place == "raised":
+				var along: Array = _along_road(world.road_graph, a, b)
+				if not along.is_empty():
+					leg_tiles = along
 			var problem: String = _leg_problem(world, def, leg_tiles)
 			if not problem.is_empty() and bool(def.get("over_water", false)):
 				# The straight way meets land: follow the water round, as a boat does up a winding river.
@@ -353,6 +393,19 @@ func _route(world: SimWorld, mode: String, stops: Array) -> Dictionary:
 		legs.append(minutes)
 		stop_idx.append(path.size() - 1)
 	return {"ok": true, "problem": "", "path": path, "legs": legs, "stop_idx": stop_idx}
+
+
+## The way from a to b that stays on wide roads, so the railway follows their bends. Empty when the roads do not join them.
+static func _along_road(rg: RoadGraph, a: Vector2i, b: Vector2i) -> Array:
+	if not wide_road(rg, a) or not wide_road(rg, b):
+		return []
+	var res: Dictionary = rg.find_shortest_path(a, b)
+	if not bool(res["reachable"]):
+		return []
+	for t_v: Variant in res["tiles"] as Array:
+		if not wide_road(rg, t_v as Vector2i):
+			return []
+	return (res["tiles"] as Array).duplicate()
 
 
 ## The shortest way by water from one dock to another: the dock, water tiles side by side, the other dock. Empty when no water joins them.

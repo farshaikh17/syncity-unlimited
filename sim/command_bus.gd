@@ -160,8 +160,8 @@ func lend(what: String, who: String, amount: int = 0) -> bool:
 	return dispatch(CommandType.LEND, {"what": what, "who": who, "amount": amount})
 
 
-func build_transit_line(mode: String, stops: Array, vehicles: int = -1, line_name: String = "") -> bool:
-	return dispatch(CommandType.TRANSIT, {"op": "build_line", "mode": mode, "stops": stops, "vehicles": vehicles if vehicles > 0 else 2, "name": line_name})
+func build_transit_line(mode: String, stops: Array, vehicles: int = -1, line_name: String = "", place: String = "middle") -> bool:
+	return dispatch(CommandType.TRANSIT, {"op": "build_line", "place": place, "mode": mode, "stops": stops, "vehicles": vehicles if vehicles > 0 else 2, "name": line_name})
 
 
 func set_transit_line(id: int, changes: Dictionary) -> bool:
