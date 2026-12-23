@@ -120,7 +120,7 @@ Dell Inspiron 5594: Intel Core i7-10510U (4 cores), 16 GB memory, Intel UHD Grap
 1. **One builder per task.** Before starting, open a draft PR at once with the task number in its title. That is your claim. The Sim City project updates `TASKS.md`, so two branches never fight over it.
 2. One branch and one PR per task, always from the latest `main`, never stacked. Never commit to `main`.
 3. Aim for under 400 changed lines. Split a big task into parts `a`, `b`, `c`, each working by itself.
-4. **Testing is kept small** (the owner, 2026-12-23): Claude teams check that the project loads and the tests of what they changed pass, and the GitHub check must be green. No play tests or repeated picture runs until the final test. GPT tests meanwhile.
+4. **Testing is kept small** (the owner, 2026-12-23): Claude teams check that the project loads and the tests of what they changed pass, and the GitHub check must be green. When all technical work is merged, one round with real clicks and the owner's 30-minute test, then fix what fails. No repeated rounds before that.
 5. Say in the PR what was not tried.
 6. Old saves must still open. Add a save version and defaults for anything new.
 7. New rules go in `sim/` with no drawing code, and numbers go in `data/`. Player actions go through `CommandBus`.
