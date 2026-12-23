@@ -396,6 +396,9 @@ func _refresh_homes() -> void:
 		_homes_box.add_child(UiTheme.button("Show the slum", func() -> void: place_requested.emit(first)))
 	if slums.burnt > 0:
 		_homes_box.add_child(_wrapped("A fire destroyed %d slum homes last month. A fire station nearby prevents it." % slums.burnt, UiTheme.BAD))
+	if h.rehoused + h.sheltered > 0:
+		_homes_box.add_child(_wrapped("%s have been given a home, %s have a shelter bed." % [UiTheme.number(h.rehoused), UiTheme.number(h.sheltered)], UiTheme.GOOD))
+	_add_ways()
 	if h.housed > 0:
 		_homes_box.add_child(_wrapped("Rent for one person: %s a month on average. Space for one person: %d m²." % [UiTheme.money(roundi(h.rent)), roundi(h.space)]))
 		if h.crowded > 0:
@@ -403,6 +406,41 @@ func _refresh_homes() -> void:
 	for place: Dictionary in h.places:
 		var tile: Vector2i = place["tile"] as Vector2i
 		_homes_box.add_child(UiTheme.button("Show the home that lost %d people" % int(place["people"]), func() -> void: place_requested.emit(tile)))
+
+
+## What the city can do about people without a home, each with its price.
+func _add_ways() -> void:
+	var w: SimWorld = _sim_world
+	var h: HousingSystem = w.housing
+	var slums: SlumSystem = w.slums
+	if h.homeless > 0:
+		_homes_box.add_child(_wrapped("Council Homes and Night Shelters (under Services) take people in. Job Training, Fair Pay and Rent Help (under City rules) stop more losing their homes.", UiTheme.MUTED))
+	if not slums.homes.is_empty():
+		var ready: int = slums.servable(w).size()
+		var better: Button = UiTheme.button("Improve %d slum homes for %s" % [ready, UiTheme.money(HousingSystem.improve_price(w))] if ready > 0 else "Improve slum homes (needs a clinic near them)", func() -> void: _do("improve"))
+		better.disabled = ready == 0 or w.funds < HousingSystem.improve_price(w)
+		_homes_box.add_child(better)
+		_homes_box.add_child(_wrapped("Water, power and paths turn them into ordinary homes that stay. Only homes a clinic reaches can be improved.", UiTheme.MUTED))
+		var clear: Button = UiTheme.button("Clear the slums for %s" % UiTheme.money(HousingSystem.clear_price(w)), func() -> void: _do("clear"))
+		clear.disabled = w.funds < HousingSystem.clear_price(w)
+		_homes_box.add_child(clear)
+		_homes_box.add_child(_wrapped("This only moves people on. Without homes of their own they build again.", UiTheme.MUTED))
+	if h.homeless > 0 or h.next_door > 0:
+		var cfg_step: int = int(HousingSystem.part(w, "next_door_step", 200))
+		var cost: int = int(HousingSystem.part(w, "next_door_cost", 6))
+		_homes_box.add_child(_wrapped("Homes next door: %s places rented in a neighbouring city, %s in use. Each person in one costs %s a month." % [UiTheme.number(h.next_door), UiTheme.number(h.next_door_used), UiTheme.money(cost)]))
+		var more: Button = UiTheme.button("Rent %d more places" % cfg_step, func() -> void: _do("next_door", h.next_door + cfg_step))
+		more.disabled = w.neighbours.connected.is_empty() or h.next_door >= int(HousingSystem.part(w, "next_door_most", 4000))
+		_homes_box.add_child(more)
+		if w.neighbours.connected.is_empty():
+			_homes_box.add_child(_wrapped("Needs a road to a neighbouring city.", UiTheme.MUTED))
+		if h.next_door > 0:
+			_homes_box.add_child(UiTheme.button("Give back %d places" % mini(cfg_step, h.next_door), func() -> void: _do("next_door", h.next_door - cfg_step)))
+
+
+func _do(what: String, places: int = 0) -> void:
+	_sim_world.command_bus.homes_action(what, places)
+	_refresh_homes()
 
 
 ## One button for each side of the map that can still grow, with the price or the reason.

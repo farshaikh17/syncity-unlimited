@@ -168,6 +168,13 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.TAKE_LOAN, _handle_take_loan)
 	command_bus.register_handler(CommandBus.CommandType.SET_DEAL, _handle_set_deal)
 	command_bus.register_handler(CommandBus.CommandType.PLACE_ROUNDABOUT, _handle_place_roundabout)
+	command_bus.register_handler(CommandBus.CommandType.HOMES, func(payload: Dictionary) -> bool:
+		var why: String = HousingSystem.act(self, str(payload.get("what", "")), int(payload.get("places", 0)))
+		if not why.is_empty():
+			return _fail_action(why)
+		rules_changed.emit()
+		return true
+	)
 	command_bus.register_handler(CommandBus.CommandType.PLACE_RAMP, _handle_place_ramp)
 	command_bus.register_handler(CommandBus.CommandType.SET_JUNCTION, func(payload: Dictionary) -> bool: return RoadBuilder.set_junction(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.TRUCK_BAN, func(payload: Dictionary) -> bool: return RoadBuilder.toggle_truck_ban(self, payload))
