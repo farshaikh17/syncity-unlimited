@@ -187,7 +187,14 @@ func _neighbour_skyline_blocks() -> Array:
 		var sky: PackedFloat32Array = p.get("skyline", PackedFloat32Array()) as PackedFloat32Array
 		if int(p["pop"]) < 300 or sky.is_empty():
 			continue
-		out.append({"offset": region.plot_origin(id) - here, "size": region.plot_dims(id), "skyline": sky})
+		var ports: Array[Vector2i] = []
+		var mine: Rect2i = Rect2i(here, region.plot_dims(world.wide.plot_id))
+		for port: Vector2i in (p.get("ports", {}) as Dictionary).get("road", []):
+			for direction: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				if mine.has_point(port + direction) and world.road_graph.has_road(port + direction - here):
+					ports.append(port - here)
+					break
+		out.append({"offset": region.plot_origin(id) - here, "size": region.plot_dims(id), "skyline": sky, "road_ports": ports})
 	return out
 
 

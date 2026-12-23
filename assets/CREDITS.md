@@ -43,3 +43,7 @@ The game's words are set in **Overpass** (Regular and SemiBold), in `assets/font
 > produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
 
 > The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.
+
+## Original procedural town art
+
+Neighbouring-city skyline meshes in `game/map_view.gd` and shared material in `game/shaders/neighbour_facade.gdshader` are original art by Syncity Unlimited, CC0 1.0. No external assets or textures.
