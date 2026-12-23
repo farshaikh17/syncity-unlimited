@@ -9,16 +9,18 @@ const REPEAT_MONTHS: int = 8
 
 var _world: SimWorld
 var _box: VBoxContainer
+var _month_due: int = -1 # a new month whose warnings still have to be looked for
 var _last_month: Dictionary = {} # warning id -> month it was last shown
 
 
 func setup(p_world: SimWorld) -> void:
 	_world = p_world
 	_last_month.clear()
+	_month_due = -1
 	_build_ui()
 	for child: Node in _box.get_children():
 		child.queue_free()
-	_world.month_passed.connect(_on_month)
+	_world.month_passed.connect(func(month: int, _t: int) -> void: _month_due = month)
 	_world.milestones.milestone_unlocked.connect(_on_milestone)
 	_world.fires.fire_started.connect(_on_fire)
 	_world.fires.fire_ended.connect(_on_fire_ended)
@@ -77,6 +79,13 @@ static func names_for(keys: Array) -> PackedStringArray:
 			if keys.has(key):
 				out.append(str(item["label"]))
 	return out
+
+
+func _process(_delta: float) -> void:
+	if _month_due >= 0 and FrameShare.claim():
+		var month: int = _month_due
+		_month_due = -1
+		_on_month(month, 0)
 
 
 func _on_month(month: int, _tick: int) -> void:

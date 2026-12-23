@@ -80,7 +80,10 @@ func department_cost(world: SimWorld, department: String) -> int:
 
 ## A big city needs clerks, inspectors and cleaners that a town does without, so riches grow more slowly than the city does.
 static func staff_cost(people: int, econ_cfg: Dictionary) -> int:
-	return roundi(float(maxi(0, people - int(econ_cfg.get("staff_from_people", 1500)))) * float(econ_cfg.get("staff_per_person", 0.0)))
+	var cost: float = float(maxi(0, people - int(econ_cfg.get("staff_from_people", 1500)))) * float(econ_cfg.get("staff_per_person", 0.0))
+	# A very big city needs offices to run its offices. A newcomer still brings in more than this, so growing always pays.
+	cost += float(maxi(0, people - int(econ_cfg.get("big_city_from_people", 15000)))) * float(econ_cfg.get("big_city_staff_per_person", 0.0))
+	return roundi(cost)
 
 
 func step_month(world: SimWorld) -> Dictionary:
