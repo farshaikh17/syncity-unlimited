@@ -192,7 +192,9 @@ func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 		return
 
 	# Planted median trees on straight avenues
-	if RoadGraph.is_avenue(r_type) and deg == 2 and ((mask == 10) or (mask == 5)) and not sim_world.road_graph.extras.rail.has(t):
+	var middle: String = str(sim_world.road_graph.extras.middle.get(t, ""))
+	var planted: bool = middle in ["park", "trees"] or (middle.is_empty() and RoadGraph.is_avenue(r_type))
+	if planted and deg == 2 and ((mask == 10) or (mask == 5)) and not sim_world.road_graph.extras.rail.has(t):
 		b["trees"].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.62, 0.80)), base + Vector3(0.0, 0.04, 0.0)))
 
 	# Intersections: traffic lights on road/avenue, stop signs on streets

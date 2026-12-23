@@ -65,8 +65,16 @@ static func step_base_rows(world: SimWorld, y_start: int, y_end: int) -> void:
 			var noise: float = tv * noise_k
 			if RoadGraph.is_avenue(rg.get_road_type(Vector2i(i % world.width, i / world.width))):
 				noise *= tree_soft
+			var t: Vector2i = Vector2i(i % world.width, i / world.width)
+			if rg.extras.middle.has(t):
+				noise *= float((RoadReshape.USES[rg.extras.middle[t]] as Dictionary)["noise"])
 			val -= noise
 		lv[i] = clampf(val, 0.0, 255.0)
+	for t_v: Variant in rg.extras.middle:
+		var at: Vector2i = t_v as Vector2i
+		var j: int = at.y * world.width + at.x
+		if j >= start_i and j < end_i:
+			lv[j] = clampf(lv[j] + float((RoadReshape.USES[rg.extras.middle[at]] as Dictionary)["value"]), 0.0, 255.0)
 
 
 static func build_diffused_coarse(world: SimWorld) -> GridLayer:

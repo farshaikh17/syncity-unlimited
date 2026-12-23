@@ -38,6 +38,7 @@ const ITEMS: Dictionary = {
 		{"label": "Stop signs", "tool": "junction_stop", "price": "$100", "text": "Cheap control for quiet junctions. Click a junction; click again for automatic."},
 		{"label": "Turning lanes", "tool": "lanes", "text": "Choose where each lane of a junction leads, or forbid a turn. Click a junction. Free."},
 		{"label": "Roundabout", "tool": "roundabout", "unlock": "roundabout", "price": "from $240", "text": "Keeps traffic moving without lights. Click to place."},
+		{"label": "Reshape road", "tool": "reshape", "text": "Take lanes out of a quiet road for a park, trees, cycle path, pavement or parking."},
 		{"label": "Bus lane", "tool": "bus_lane", "text": "Buses pass the queue, cars lose a lane. Click or drag along a wide or one-way road. Free."},
 		{"label": "Truck ban", "tool": "trucks", "text": "Keeps trucks off a road. Click it again to let them back. Free."},
 		{"label": "Turn one-way", "tool": "flip", "price": "$50", "text": "Turns a one-way street around. Click it."},
@@ -195,6 +196,7 @@ var _cards: Dictionary = {} # Button -> item Dictionary
 var _open_category: String = "select"
 var _road_options: RoadOptions
 var _rail_options: RailOptions
+var _reshape_options: ReshapeOptions
 var _zone_options: ZoneOptions
 var _options_panel: PanelContainer
 var _syncing: bool = false
@@ -265,6 +267,7 @@ func open_category(id: String) -> void:
 	_options_panel.visible = id == "roads" or zones
 	_road_options.visible = id == "roads"
 	_rail_options.visible = false
+	_reshape_options.visible = false
 	_zone_options.visible = zones
 	if zones:
 		_zone_options.setup(_tool_controller.sim_world)
@@ -367,6 +370,9 @@ func _build_ui() -> void:
 	_rail_options = RailOptions.new()
 	_rail_options.visible = false
 	_options_panel.add_child(_rail_options)
+	_reshape_options = ReshapeOptions.new()
+	_reshape_options.visible = false
+	_options_panel.add_child(_reshape_options)
 	_options_panel.visible = false
 	root_box.add_child(_options_panel)
 
@@ -613,6 +619,12 @@ func _select_card(btn: Button) -> void:
 		var tool_id: String = str(item["tool"])
 		if tool_id == "roundabout":
 			_set_mode(ToolState.Mode.ROUNDABOUT)
+		elif tool_id == "reshape":
+			_set_mode(ToolState.Mode.RESHAPE)
+			_road_options.visible = false
+			_reshape_options.visible = true
+			_reshape_options.setup(state)
+			_options_panel.visible = true
 		elif tool_id == "bus_lane":
 			_set_mode(ToolState.Mode.BUS_LANE)
 		elif tool_id == "lanes":
