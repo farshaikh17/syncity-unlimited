@@ -107,7 +107,7 @@ static func _mid(sts: Array[SurfaceTool], c: Dictionary) -> void:
 	var lw: float = c["lw"]
 	var ld: float = c["ld"]
 	var sd: float = c["seed"]
-	var f: int = K.form(int(c["variant"]), 3)
+	var f: int = K.form(int(c["variant"]), 4)
 	var floors: int = clampi(int(c["floors"]), 3, 6)
 	var roof: Color = ThemeLooks.col(c, "roof")
 	var trim: Color = ThemeLooks.col(c, "trim")
@@ -134,6 +134,30 @@ static func _mid(sts: Array[SurfaceTool], c: Dictionary) -> void:
 		return
 	var w: float = clampf(lw * 0.9, 8.0, lw - 0.8)
 	var wall: Color = ThemeLooks.col(c, "wall")
+	if f == 3:
+		# Canal houses: tall narrow brick fronts side by side, each with a different stepped or bell gable and a hoist beam.
+		var n3: int = maxi(2, int(lw / 4.4))
+		var uw3: float = (lw - 0.4) / float(n3)
+		var bricks: Array[Color] = [Color(0.58, 0.30, 0.24), Color(0.50, 0.27, 0.22), Color(0.72, 0.52, 0.36), Color(0.62, 0.38, 0.30), Color(0.78, 0.70, 0.56)]
+		for i: int in range(n3):
+			var x3: float = -lw * 0.5 + 0.2 + (float(i) + 0.5) * uw3
+			var bc: Color = bricks[(i * 2 + int(sd * 10.0)) % bricks.size()]
+			if bool(c["ab"]):
+				bc = bc.lerp(Color(0.28, 0.27, 0.25), 0.52)
+			var hi3: float = 3.2 * float(floors + (i % 2))
+			K.block(st, x3, z0, uw3 - 0.1, hd, hi3, bc, K.BRICK, K.STUCCO, sd + float(i) * 0.07, 0.0, K.ROOF)
+			# Stepped gable: three narrowing blocks, a pale cap and a hoist beam
+			for k: int in range(3):
+				var gw: float = (uw3 - 0.1) * (0.85 - 0.25 * float(k))
+				K.block(st, x3, z0 + hd * 0.5 - 0.5, gw, 0.9, 0.9, bc.lightened(0.04), K.BRICK, K.STUCCO, sd, hi3 + 0.9 * float(k), K.ROOF)
+			K.block(st, x3, z0 + hd * 0.5 - 0.5, uw3 * 0.2, 0.9, 0.5, trim, K.STONE, K.STUCCO, sd, hi3 + 2.7, K.ROOF)
+			O.add_box(st, Vector3(x3, hi3 + 2.2, z0 + hd * 0.5 + 0.5), Vector3(0.12, 0.12, 1.4), Color(0.2, 0.16, 0.12), K.TRIM, K.STUCCO, sd)
+			O.add_gable_roof(st, Vector3(x3, hi3, z0 - 0.3), uw3 - 0.1, hd - 1.0, 1.8, roof, bc, K.WALL, K.STUCCO, sd, 0.2)
+			for fl: int in range(1, floors):
+				K.block(st, x3, z0 + hd * 0.5 + 0.1, uw3 - 0.5, 0.2, 0.25, trim, K.STONE, K.STUCCO, sd, 3.2 * float(fl) - 0.1, K.ROOF)
+			O.add_box(st, Vector3(x3, 1.2, z0 + hd * 0.5 + 0.06), Vector3(1.0, 2.4, 0.14), accent, K.TRIM, K.STUCCO, sd)
+		K.lod(sts, 0.0, z0, lw - 0.4, hd, 3.2 * float(floors) + 1.6, bricks[int(sd * 10.0) % bricks.size()], K.BRICK, K.STUCCO, sd, roof, 1.8)
+		return
 	if f == 1:
 		# Perimeter block: four wings round a green courtyard under mansard roofs, with a carriage arch.
 		var t: float = minf(4.4, hd * 0.3)
