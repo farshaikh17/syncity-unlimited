@@ -494,6 +494,11 @@ func _make_card(item: Dictionary) -> Button:
 		var lbl: Label = UiTheme.label(text, 13 if words.get_child_count() == 0 else 12)
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.clip_text = true
+		# A long name gets slightly smaller letters instead of losing its last one.
+		var letters: int = lbl.get_theme_font_size("font_size")
+		while letters > 10 and UiTheme.FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > CARD_SIZE.x - 8.0:
+			letters -= 1
+		lbl.add_theme_font_size_override("font_size", letters)
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		words.add_child(lbl)
 	btn.mouse_entered.connect(_explain.bind(btn))
