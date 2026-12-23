@@ -31,6 +31,10 @@ func _draw() -> void:
 			_fill([9, 3, 15, 3, 21, 21, 3, 21])
 			for y: float in [5.0, 10.0, 16.0]:
 				draw_line(Vector2(12, y), Vector2(12, y + 2.5), Color(0.1, 0.14, 0.18), 1.6)
+		"traffic":
+			_fill([7, 2, 17, 2, 17, 22, 7, 22])
+			for lamp: int in range(3):
+				draw_circle(Vector2(12, 6.0 + float(lamp) * 6.0), 2.2, Color(0.1, 0.14, 0.18))
 		"homes":
 			_fill([12, 3, 22, 12, 19, 12, 19, 21, 5, 21, 5, 12, 2, 12])
 			draw_rect(Rect2(10, 14, 4, 7), Color(0.1, 0.14, 0.18))

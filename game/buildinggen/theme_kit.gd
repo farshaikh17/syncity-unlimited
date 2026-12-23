@@ -144,7 +144,9 @@ static func form(variant: int, count: int) -> int:
 
 ## What fills the front and back of a lot around a taller building or a shop: hedges either side of a path from the street,
 ## trees at the back, and cars out front for shops and offices. Drawn in the full-detail mesh only.
-static func fill_plot(st: SurfaceTool, lw: float, ld: float, role: String, hedge: Color, sd: float) -> void:
+static func fill_plot(st: SurfaceTool, lw: float, ld: float, role: String, hedge: Color, sd: float, theme: String = "") -> void:
+	if theme == "european" or theme == "american":
+		lamp(st, (lw * 0.5 - 0.6) * (1.0 if sd < 0.5 else -1.0), ld * 0.5 - 0.35, theme, sd)
 	var fz: float = ld * 0.5 - 0.5
 	var gap: float = 3.2
 	var half: float = (lw - gap) * 0.5 - 0.6
@@ -160,3 +162,19 @@ static func fill_plot(st: SurfaceTool, lw: float, ld: float, role: String, hedge
 			var c: Color = Color.from_hsv(fmod(sd * 7.0 + 0.31 * float(i), 1.0), 0.55, 0.7)
 			parked_car(st, Vector3(lw * 0.2 + float(i) * 2.6, 0.0, ld * 0.5 - 2.4), c, sd + float(i))
 		O.add_box(st, Vector3(-lw * 0.5 + 1.0, 0.3, ld * 0.5 - 0.5), Vector3(1.4, 0.6, 0.6), hedge, LAWN, 0.3, sd)
+
+
+## A street lamp at the front edge of a lot: a dark cast-iron post with a lantern for the European look, a tall post with a
+## curved arm over the street for the American look. The lamp head is a lit sign material, so it glows at night.
+static func lamp(st: SurfaceTool, x: float, z: float, theme: String, sd: float) -> void:
+	var iron: Color = Color(0.12, 0.13, 0.14)
+	var glow: Color = Color(1.0, 0.86, 0.55)
+	if theme == "european":
+		O.add_box(st, Vector3(x, 0.35, z), Vector3(0.36, 0.7, 0.36), iron, TRIM, 0.3, sd)
+		O.add_box(st, Vector3(x, 1.9, z), Vector3(0.12, 2.4, 0.12), iron, TRIM, 0.3, sd)
+		O.add_box(st, Vector3(x, 3.4, z), Vector3(0.34, 0.5, 0.34), glow, SIGN, 0.3, sd)
+		O.add_box(st, Vector3(x, 3.78, z), Vector3(0.5, 0.12, 0.5), iron, TRIM, 0.3, sd)
+	else:
+		O.add_box(st, Vector3(x, 2.8, z), Vector3(0.16, 5.6, 0.16), Color(0.36, 0.38, 0.40), TRIM, 0.3, sd)
+		O.add_box(st, Vector3(x, 5.5, z + 0.8), Vector3(0.14, 0.14, 1.8), Color(0.36, 0.38, 0.40), TRIM, 0.3, sd)
+		O.add_box(st, Vector3(x, 5.36, z + 1.55), Vector3(0.34, 0.16, 0.6), glow, SIGN, 0.3, sd)

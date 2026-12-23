@@ -15,6 +15,7 @@ const RAMP_COST: int = 400
 const ROUNDABOUT_KPH: float = 30.0
 ## Minutes lost at a junction with nobody waiting, and how much a full junction adds on top.
 const JUNCTION_BASE_MIN: float = 0.06
+const PLACE_STEP: int = 4096
 ## Per kind of junction control: minutes lost even when quiet, and how much traffic it passes as a multiple of the biggest road into it.
 const CONTROLS: Dictionary = {
 	"stop": {"base": 0.06, "cap": 1.5, "name": "Stop signs"},
@@ -43,6 +44,7 @@ var extras: RoadExtras = RoadExtras.new()
 var capacity_mult: float = 1.0
 ## Cars through each junction so far in the current traffic step (half of the traffic on its roads), set by the traffic system.
 var node_volumes: Dictionary = {}
+var _turn_bans: Dictionary = {} # junction -> {arm: bits of the arms its cars may drive to}, only where the player's lanes forbid a turn
 var _special_roads: bool = false
 var _nbr_cache: Dictionary = {}
 const LOCAL_LIMIT: int = 200
@@ -632,6 +634,7 @@ func rebuild_graph() -> void:
 			next_node_id += 1
 			_trace_edge(t, nbrs[0], visited_half, visited_tiles)
 	_next_node_id = next_node_id
+	refresh_lanes()
 	for edge: Dictionary in edges:
 		_set_junction(edge)
 	_nbr_cache.clear()
@@ -719,7 +722,52 @@ func _junction_numbers(node: Vector2i) -> Vector2:
 	for eid_v: Variant in adj:
 		biggest = maxf(biggest, float(get_road_def(str(edges[int(eid_v)]["road_type"])).get("capacity", 400.0)))
 	var ctrl: Dictionary = CONTROLS[junction_control(node)] as Dictionary
-	return Vector2(float(ctrl["base"]), biggest * float(ctrl["cap"]))
+	return Vector2(float(ctrl["base"]), biggest * float(ctrl["cap"]) * (float(extras.lane_fit.get(node, 1.0)) if extras.lanes.has(node) else 1.0))
+
+
+## Works out again which turns the player's lanes forbid.
+func refresh_lanes() -> void:
+	_turn_bans.clear()
+	for node_v: Variant in extras.lanes:
+		if LaneControl.can_control(self, node_v as Vector2i):
+			var bans: Dictionary = LaneControl.bans(self, node_v as Vector2i)
+			if not bans.is_empty():
+				_turn_bans[node_v] = bans
+
+
+func refresh_junction(node: Vector2i) -> void:
+	for eid_v: Variant in adjacency.get(node, []) as Array:
+		_set_junction(edges[int(eid_v)])
+
+
+static func dir_between(from: Vector2i, to: Vector2i) -> int:
+	return _dir_of(from, to)
+
+
+## By which side of a junction a road meets it.
+func arm_of(eid: int, node: Vector2i) -> int:
+	var tiles: Array[Vector2i] = edges[eid]["tiles"] as Array[Vector2i]
+	return _dir_of(node, tiles[1] if tiles[0] == node else tiles[tiles.size() - 2])
+
+
+## Route searches keep one best way per place. Where turns are forbidden the way in matters, so such a junction counts as one place per
+## road that leads into it. Those places are written as the junction's tile moved far off the map; place_tile gives the tile back.
+func place_after(node: Vector2i, eid: int) -> Vector2i:
+	return Vector2i(node.x + PLACE_STEP * (eid + 1), node.y) if eid >= 0 and _turn_bans.has(node) else node
+
+
+static func place_tile(place: Vector2i) -> Vector2i:
+	return Vector2i(place.x % PLACE_STEP, place.y)
+
+
+func bans_turns() -> bool:
+	return not _turn_bans.is_empty()
+
+
+func may_turn(node: Vector2i, in_eid: int, out_eid: int) -> bool:
+	if in_eid < 0 or out_eid < 0 or not _turn_bans.has(node):
+		return true
+	return (int((_turn_bans[node] as Dictionary)[arm_of(in_eid, node)]) & (1 << arm_of(out_eid, node))) != 0
 
 
 ## Sets the control of a junction. "auto" gives the choice back to the road network.
@@ -880,6 +928,7 @@ func update_local(changed: Array[Vector2i]) -> void:
 				rebuild_graph()
 				return
 	_canonical_order(first_new)
+	refresh_lanes()
 	for s2_v: Variant in starts.keys():
 		for e3_v: Variant in (adjacency[s2_v] as Array):
 			_set_junction(edges[int(e3_v)])
@@ -1152,7 +1201,7 @@ func find_shortest_path(start_tile: Vector2i, end_tile: Vector2i, edge_volumes: 
 
 	var start_anchors: Array[Dictionary] = _tile_anchors(s_road, edge_volumes, true)
 	for anc: Dictionary in start_anchors:
-		var n_pos: Vector2i = anc["node"] as Vector2i
+		var n_pos: Vector2i = place_after(anc["node"] as Vector2i, int(anc["edge_id"]))
 		var cost_m: float = float(anc["minutes"])
 		if not dist.has(n_pos) or cost_m < float(dist[n_pos]):
 			dist[n_pos] = cost_m
@@ -1162,28 +1211,35 @@ func find_shortest_path(start_tile: Vector2i, end_tile: Vector2i, edge_volumes: 
 
 	# Once every place nearer than the best way in has been looked at, no shorter route can turn up and the search stops.
 	var end_anchors: Array[Dictionary] = _tile_anchors(e_road, edge_volumes, false)
-	var end_minutes: Dictionary = {}
-	for anc: Dictionary in end_anchors:
-		end_minutes[anc["node"]] = minf(float(anc["minutes"]), float(end_minutes.get(anc["node"], INF)))
-	var good_enough: float = INF
+	var best_end_cost: float = INF
+	var best_end_node: Vector2i = Vector2i(-1, -1)
+	var best_end_eid: int = -1
+	var some_banned: bool = bans_turns()
 
 	while not open.is_empty():
 		var best_d: float = open.peek_key()
 		var u: Vector2i = open.pop() as Vector2i
 		if best_d > float(dist[u]):
 			continue # a shorter way to this place was found since
-		if best_d > good_enough:
+		if best_d > best_end_cost:
 			break
-		if end_minutes.has(u):
-			good_enough = minf(good_enough, best_d + float(end_minutes[u]))
+		var node: Vector2i = place_tile(u)
+		var came_by: int = int(prev_edge.get(u, -1))
+		for anc: Dictionary in end_anchors:
+			if (anc["node"] as Vector2i) == node and best_d + float(anc["minutes"]) < best_end_cost and may_turn(node, came_by, int(anc["edge_id"])):
+				best_end_cost = best_d + float(anc["minutes"])
+				best_end_node = u
+				best_end_eid = int(anc["edge_id"])
 
-		var adj_edges: Array = adjacency.get(u, []) as Array
+		var adj_edges: Array = adjacency.get(node, []) as Array
 		for eid_v: Variant in adj_edges:
 			var eid: int = int(eid_v)
 			var edge: Dictionary = edges[eid]
-			if not edge_enterable(edge, u):
+			if eid == came_by or not edge_enterable(edge, node) or (some_banned and not may_turn(node, came_by, eid)):
 				continue
-			var v: Vector2i = edge["to"] as Vector2i if (edge["from"] as Vector2i) == u else (edge["from"] as Vector2i)
+			var v: Vector2i = edge["to"] as Vector2i if (edge["from"] as Vector2i) == node else (edge["from"] as Vector2i)
+			if some_banned:
+				v = place_after(v, eid)
 			var w: float = _edge_minutes(edge, float(edge_volumes.get(eid, 0.0)))
 			var nd: float = best_d + w
 			if not dist.has(v) or nd < float(dist[v]):
@@ -1203,18 +1259,6 @@ func find_shortest_path(start_tile: Vector2i, end_tile: Vector2i, edge_volumes: 
 		var frac: float = float(absi(idx_b - idx_a)) / float(maxi(1, path_tiles.size() - 1))
 		var mins: float = _edge_minutes(edge, float(edge_volumes.get(same_eid, 0.0))) * frac
 		return {"reachable": true, "minutes": mins, "edge_ids": [same_eid], "tiles": _slice_edge_tiles(path_tiles, idx_a, idx_b)}
-
-	var best_end_cost: float = INF
-	var best_end_node: Vector2i = Vector2i(-1, -1)
-	var best_end_eid: int = -1
-	for anc: Dictionary in end_anchors:
-		var n_pos: Vector2i = anc["node"] as Vector2i
-		if dist.has(n_pos):
-			var total_m: float = float(dist[n_pos]) + float(anc["minutes"])
-			if total_m < best_end_cost:
-				best_end_cost = total_m
-				best_end_node = n_pos
-				best_end_eid = int(anc["edge_id"])
 
 	if best_end_cost == INF:
 		return {"reachable": false, "minutes": INF, "edge_ids": [], "tiles": []}

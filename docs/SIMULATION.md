@@ -69,6 +69,7 @@ Monthly. Tax income per building = residents_or_jobs * tier_rate * tax %, with t
 - City staff: `economy.staff_per_person` a month for every person over `economy.staff_from_people`, so money stays useful in a large city. Above `economy.big_city_from_people` every person costs `economy.big_city_staff_per_person` more, so money stays useful in a big city.
 
 ## 12. Growth pass (monthly)
+- Nothing is built that the power could not carry in the worst weather (`utilities.growth_room`), and medium and high density also wait for water. `growth_waits` says what is missing, and the notice tells the player.
 A new zone drawn beside a road gets its own streets when its land is deeper than the plots along that road reach: one street for every two rows of plots, with a cross street every 16 tiles. They cost the normal street price, and Shift leaves them out.
 
 For up to N=200 random eligible lots per month: check conditions (section 5 of GDD), choose a building definition from data that fits lot size, zone, density, tier; replace or spawn. Evaluate abandonment for existing buildings.
@@ -83,7 +84,7 @@ For up to N=200 random eligible lots per month: check conditions (section 5 of G
 - Streets inside a drawn zone leave blocks 4, 6 or 8 tiles deep for low, medium and high density. A zone no road reaches waits (`WideWorld.waiting_zones`) and gets its streets when a road touches it.
 
 ## 13. Save format
-v2: magic `SYNCITY2`, a small header (name, population, funds, month, time) that the load list reads on its own, then the ZSTD-compressed `var_to_bytes` of the whole state, including work in progress, so a save from any day continues exactly like the original. Written to a temporary file first and then swapped in. v1 JSON files still go through the same loader. Cities are in `user://saves/<name>.city`, the automatic save in `user://saves/autosave.city` (`sim/save_files.gd`).
+v2 (every city has its own save plus an automatic copy, `<name>.auto.city`, written every three minutes of play, also while paused): magic `SYNCITY2`, a small header (name, population, funds, month, time) that the load list reads on its own, then the ZSTD-compressed `var_to_bytes` of the whole state, including work in progress, so a save from any day continues exactly like the original. Written to a temporary file first and then swapped in. v1 JSON files still go through the same loader. Cities are in `user://saves/<name>.city`, the automatic save in `user://saves/autosave.city` (`sim/save_files.gd`).
 
 ## Supply chain (V3-42)
 
@@ -115,10 +116,13 @@ Tornadoes, earthquakes and meteors break plain road tiles, and all but fires bre
 Every player plot in the region keeps `imports`: from whom it buys power and water, own cities first, then towns. `RegionMap.free_supply` is what a plot can still sell after all buyers, counted from its own plants only. The seller loses that supply (`wide.region_exports`) and earns the buying price every month. Only the city being played has a running clock, so the other side's money waits in `owed` and is settled when that city is opened. Where the region ends nobody lives, so nothing is sold there.
 
 ## Weather and the unlimited cheats
-Utilities with `"weather": "sun"` or `"wind"` in `data/utilities.json` make 0.6 to 1.1 (sun) or 0.8 to 1.3 (wind) of their number, about the full number over the years, and exactly it when weather is off. Each Battery Hall halves what bad weather takes away. The unlimited power and water cheats supply every tile, with no plant, line or pipe.
+Utilities with `"weather": "sun"` or `"wind"` in `data/utilities.json` make 0.8 to 1.1 (sun) or 0.8 to 1.3 (wind) of their number, about the full number over the years, and exactly it when weather is off. Each Battery Hall halves what bad weather takes away. The unlimited power and water cheats supply every tile, with no plant, line or pipe.
 
 ## City options
-`sim/city_options.gd` holds the switches of a city (saved, old saves get the defaults). Both option pages (New City, and City Options in the menu) are built by `ui/option_rows.gd` from `CityOptions.DEFAULTS`; `read` and `set_value` know which system holds each switch. Growth: slow tries 12% of the usual plots a month, fast tries them twice. Buildings in `CityOptions.FUTURE_KEYS` open at their milestone, from the start, or never. Coal, oil and ore can be told never to run out; farmland never does. Small streets in new zones can stay off, and a zone that was waiting for a road waits until they are on again.
+`sim/city_options.gd` holds the switches of a city (saved, old saves get the defaults). Both option pages (New City, and City Options in the menu) are built by `ui/option_rows.gd` from `CityOptions.DEFAULTS`; `read` and `set_value` know which system holds each switch. Growth: each month 12% (slow), 40% (normal) or all (fast) of the plots get a chance, up to a fixed number (`share_by_speed` in tuning), so a new street fills over some months. Buildings in `CityOptions.FUTURE_KEYS` open at their milestone, from the start, or never. Coal, oil and ore can be told never to run out; farmland never does. Small streets in new zones can stay off, and a zone that was waiting for a road waits until they are on again.
 
 ## Computer towns, on or off
 `RegionMap.set_computer_towns(false)` turns every town into empty land (its people are kept in `town_pop` and come back later). A side with no city of the player's own then counts as not connected (`wide.empty_sides`), so there are no deals, shoppers or commuters that way. A road over the map edge (`roads_out`) still reaches the wider world, which buys goods and sends newcomers and tourists. The switch belongs to the region, so it holds for all cities in it.
+
+## Upgrades for farms, mines and wells
+They use the same extensions as other public buildings (`data/extensions.json`). `capacity` is what is dug up a month, `reach` widens the land it is taken from, and `saving` (Deep Drill) takes less out of the ground for the same amount.

@@ -180,6 +180,26 @@ func weather_changed(world: SimWorld) -> void:
 		dirty = true
 
 
+## Supply that new buildings may still use, even in the worst weather: what -> units. Growth takes from it while it builds.
+var growth_room: Dictionary = {"power": 0, "water": 0}
+## What new buildings had to wait for this month ("power", "water").
+var growth_waits: Array[String] = []
+
+
+func measure_growth_room(world: SimWorld) -> void:
+	for what: String in ["power", "water"]:
+		var kind: String = "power_plant" if what == "power" else "water_source"
+		var balance: Dictionary = get_balance(world, kind)
+		var room: int = int(balance["supply"]) - int(balance["use"])
+		if what == "power" and not _is_unlimited(world, kind):
+			for u_v: Variant in utility_buildings.values():
+				var share: float = weather_share(u_v as Dictionary, world)
+				var worst: float = 1.0 - (1.0 - WeatherSystem.WORST_FOR_POWER) * pow(0.5, Extensions.count(u_v as Dictionary, "battery"))
+				if get_def(str((u_v as Dictionary)["def_id"])).has("weather") and share > worst:
+					room -= roundi(float(plant_output(u_v as Dictionary, world)) * (1.0 - worst / share))
+		growth_room[what] = room
+
+
 ## Solar plants make less in rain and turbines less in calm air. Each Battery Hall on the plant takes away half of what is missing.
 func weather_share(u: Dictionary, world: SimWorld) -> float:
 	var factor: float = 1.0

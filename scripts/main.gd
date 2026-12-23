@@ -1,9 +1,8 @@
 extends Node3D
 ## Root game scene controller connecting SimWorld, views, tools, and UI.
 
-## Autosaves run on a quiet day of every third month, never on the busy last day.
-const AUTOSAVE_DAY: int = 12
-const AUTOSAVE_MONTHS: int = 3
+## Seconds of play between automatic saves. They count while the city is paused too, because people build while paused.
+const AUTOSAVE_SECONDS: float = 180.0
 
 var sim_world: SimWorld
 @onready var map_view: MapView = $MapView
@@ -34,6 +33,7 @@ var pedestrian_view: PedestrianView
 var transit_view: TransitView
 var transit_panel: TransitPanel
 var traffic_panel: TrafficPanel
+var lane_panel: LanePanel
 var vehicle_panel: VehiclePanel
 var person_panel: PersonPanel
 var ambient_view: AmbientView
@@ -65,6 +65,8 @@ var _days_due: float = 0.0
 var _parts_run: int = 0
 ## True once the player has started or opened a city, so test tools never overwrite the player's saves.
 var _is_players_city: bool = false
+## Seconds of play since the city was last written to disk.
+var _unsaved_seconds: float = 0.0
 ## The first letter about the debt came today: a copy of the city is made at the end of the day.
 var _rescue_due: bool = false
 
@@ -257,6 +259,8 @@ func _set_playing(on: bool) -> void:
 		transit_panel.visible = on
 	if traffic_panel != null:
 		traffic_panel.visible = on
+	if lane_panel != null:
+		lane_panel.visible = on
 	if vehicle_panel != null:
 		vehicle_panel.visible = on
 	if person_panel != null:
@@ -277,6 +281,7 @@ func _load_last_city() -> SimWorld:
 
 func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
 	await _show_wait("Preparing the land...")
+	_keep_city()
 	var world: SimWorld = null
 	if MainMenu.new_city_plot >= 0:
 		world = world_host.new_world_on_plot(MainMenu.new_city_plot, city_name)
@@ -313,6 +318,7 @@ func _leave_city() -> void:
 
 func _load_city(path: String) -> void:
 	await _show_wait("Opening your city...")
+	_keep_city()
 	var world: SimWorld = SaveLoad.load_from_file(path)
 	if world == null:
 		main_menu.show_message("This save could not be opened. It may be damaged or too old.")
@@ -332,12 +338,26 @@ func _show_wait(text: String) -> void:
 
 func save_city() -> bool:
 	SaveFiles.ensure_dir()
-	return SaveLoad.save_to_file(sim_world, SaveFiles.path_for(sim_world.city_name))
+	var ok: bool = SaveLoad.save_to_file(sim_world, SaveFiles.path_for(sim_world.city_name))
+	if ok:
+		_unsaved_seconds = 0.0
+	return ok
 
 
+## Every city has its own automatic copy, next to the save the player made.
 func _autosave() -> void:
 	SaveFiles.ensure_dir()
-	SaveLoad.save_in_background(sim_world, SaveFiles.AUTOSAVE)
+	SaveLoad.wait_for_write()
+	if not SaveLoad.last_write_ok:
+		top_bar.show_status("The last automatic save failed. Is the disk full?")
+	SaveLoad.save_in_background(sim_world, SaveFiles.auto_path(sim_world.city_name))
+	_unsaved_seconds = 0.0
+
+
+## Before another city takes its place. Only the automatic copy changes, so going back to an older save still works.
+func _keep_city() -> void:
+	if _is_players_city and _unsaved_seconds > 0.0:
+		_autosave()
 
 
 func _quit_game() -> void:
@@ -372,13 +392,12 @@ func bind_world(p_world: SimWorld) -> void:
 	_days_due = 0.0
 	_parts_run = 0
 	_rescue_due = false
-	sim_world.tick_passed.connect(func(t: int) -> void:
+	_unsaved_seconds = 0.0
+	sim_world.tick_passed.connect(func(_t: int) -> void:
 		if _rescue_due:
 			_rescue_due = false
 			SaveFiles.ensure_dir()
 			SaveLoad.save_to_file(sim_world, SaveFiles.rescue_path(sim_world.city_name))
-		if _is_players_city and t % sim_world.ticks_per_month == AUTOSAVE_DAY and sim_world.month_count % AUTOSAVE_MONTHS == 0:
-			_autosave()
 	)
 	sim_world.milestones.milestone_unlocked.connect(func(_id: String, _name: String) -> void: sfx.play("goal"))
 	map_view.build(sim_world.terrain)
@@ -461,6 +480,12 @@ func bind_world(p_world: SimWorld) -> void:
 		add_child(traffic_panel)
 		toolbar.jams_panel_requested.connect(func() -> void: traffic_panel.toggle_visible())
 	traffic_panel.setup(sim_world, camera_rig)
+	if lane_panel == null:
+		lane_panel = LanePanel.new()
+		lane_panel.name = "LanePanel"
+		add_child(lane_panel)
+		tool_controller.junction_clicked.connect(lane_panel.show_junction)
+	lane_panel.setup(sim_world)
 	if vehicle_panel == null:
 		vehicle_panel = VehiclePanel.new()
 		vehicle_panel.name = "VehiclePanel"
@@ -497,7 +522,7 @@ func bind_world(p_world: SimWorld) -> void:
 
 ## The panels build their windows when they get their first city, so this runs after that.
 func _watch_windows() -> void:
-	for panel: Node in [budget_panel, graph_panel, demand_panel, cheat_panel, advisor_panel, building_info_panel, vehicle_panel, person_panel, transit_panel, traffic_panel, world_host.panel] as Array[Node]:
+	for panel: Node in [budget_panel, graph_panel, demand_panel, cheat_panel, advisor_panel, building_info_panel, vehicle_panel, person_panel, transit_panel, traffic_panel, lane_panel, world_host.panel] as Array[Node]:
 		windows.watch(panel.call("get_window_control") as Control, Callable(panel, "close"))
 
 
@@ -551,6 +576,10 @@ func _process(delta: float) -> void:
 		vehicle_panel.update_follow()
 	if person_panel != null:
 		person_panel.update_follow()
+	if _is_players_city and not main_menu.is_open():
+		_unsaved_seconds += delta
+		if _unsaved_seconds >= AUTOSAVE_SECONDS:
+			_autosave()
 	if sim_world == null or _sim_speed <= 0 or main_menu.is_open() or resign_panel.is_open():
 		return
 	var time_cfg: Dictionary = sim_world.tuning.get("time", {}) as Dictionary
@@ -569,6 +598,8 @@ func _process(delta: float) -> void:
 			_parts_run = 0
 		else:
 			_parts_run += 1
+	if Time.get_ticks_usec() - began < 2000:
+		sim_world.work_ahead(2500)
 	# After a heavy part of the day the views wait for the next frame with their own work.
 	if Time.get_ticks_usec() - began > 4000:
 		FrameShare.use_up()

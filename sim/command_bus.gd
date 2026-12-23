@@ -2,7 +2,7 @@ class_name CommandBus
 extends RefCounted
 ## Central dispatcher for player commands so mutations are deterministic, recorded, and testable.
 
-enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY, PLACE_INTERCHANGE, TRUCK_BAN, BUS_LANE }
+enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY, PLACE_INTERCHANGE, TRUCK_BAN, BUS_LANE, SET_LANES }
 
 signal command_dispatched(command: Dictionary)
 ## Just before the handler runs, so a listener can note what is there (the undo history does).
@@ -105,6 +105,11 @@ func toggle_truck_ban(tile: Vector2i) -> bool:
 ## Adds a bus lane along the road from one tile to another, or takes it away if there is one. The same tile twice is one stretch.
 func toggle_bus_lane(from: Vector2i, to: Vector2i) -> bool:
 	return dispatch(CommandType.BUS_LANE, {"from": from, "to": to})
+
+
+## Sets which way each lane of a junction may turn: four lists of LaneControl movements, one per arm. An empty list gives it back to the game.
+func set_lanes(tile: Vector2i, lanes: Array) -> bool:
+	return dispatch(CommandType.SET_LANES, {"tile": tile, "lanes": lanes})
 
 
 func place_interchange(tile: Vector2i, rotation: int, kind: String = "diamond") -> bool:

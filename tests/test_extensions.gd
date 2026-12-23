@@ -10,6 +10,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_bulldoze(assert_fn)
 	_test_plant(assert_fn)
 	_test_save(assert_fn)
+	_test_farms_and_mines(assert_fn)
 	_test_every_extension_fits_something(assert_fn)
 
 
@@ -94,3 +95,35 @@ static func _test_every_extension_fits_something(assert_fn: Callable) -> void:
 		for id_v: Variant in (d["for"] as Array):
 			var known: bool = world.services.has_def(str(id_v)) or not world.utilities.get_def(str(id_v)).is_empty()
 			assert_fn.call(known, "%s fits a building that exists (%s)" % [str(d["name"]), str(id_v)])
+
+
+static func _test_farms_and_mines(assert_fn: Callable) -> void:
+	for id: String in ["farm_estate", "coal_mine", "ore_mine", "oil_well"]:
+		assert_fn.call(Extensions.options_for(id).size() >= 2, "%s can be upgraded in at least two ways" % id)
+	# The same mine twice: one as it is, one with everything.
+	var dug: Array[int] = []
+	var taken: Array[int] = []
+	for upgraded: bool in [false, true] as Array[bool]:
+		var world: SimWorld = _city()
+		for kind: String in ResourceSystem.KINDS:
+			world.deposits.paint(kind, Vector2i(24, 24), 40, -255.0)
+		world.deposits.paint("coal", Vector2i(22, 12), 6, 150.0)
+		var spot: Vector2i = Vector2i(21, 10)
+		assert_fn.call(world.command_bus.place_service(spot, "coal_mine"), "A coal mine stands")
+		var mine: Dictionary = Extensions.building_at(world, spot)
+		if upgraded:
+			for ext: String in ["mine_shaft", "mine_shaft", "deep_drill"]:
+				assert_fn.call(world.command_bus.extend(spot, ext), "The mine gets a %s" % ext)
+			assert_fn.call(not world.command_bus.extend(spot, "greenhouse"), "A mine can't have a greenhouse")
+			assert_fn.call(int(mine["capacity"]) == 108, "Two shafts make 60 into 108 (%d)" % int(mine["capacity"]))
+			var dirt: float = float(mine["pollution"])
+			assert_fn.call(world.command_bus.extend(spot, "dust_screen") and float(mine["pollution"]) < dirt, "Dust screens make it cleaner")
+		var before: int = world.deposits.total("coal")
+		world.deposits._extract(world, mine, world.utilities.get_def("coal_mine"))
+		dug.append(int(world.deposits.stock["coal"]))
+		taken.append(before - world.deposits.total("coal"))
+	assert_fn.call(dug[1] == 108 and dug[0] == 60, "It really digs up more (%s)" % str(dug))
+	assert_fn.call(taken[0] == 60 and taken[1] == 76, "And the deep drill takes 30%% less out of the ground for it (%s)" % str(taken))
+	var land: SimWorld = _city()
+	var plain: int = land.deposits.catchment(Vector2i(20, 20), Vector2i(3, 3)).get_area()
+	assert_fn.call(land.deposits.catchment(Vector2i(20, 20), Vector2i(3, 3), 2).get_area() > plain, "A barn lets a farm use more land")

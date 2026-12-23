@@ -132,11 +132,12 @@ static func find_warnings(world: SimWorld) -> Array[Dictionary]:
 	elif net < 0 and world.funds < -net * 12:
 		out.append({"id": "money", "title": "Money is running out", "text": "At this rate it lasts less than a year. Add homes and jobs, or cut running costs."})
 	var power: Dictionary = world.utilities.get_balance(world, "power_plant")
-	if int(power["supply"]) > 0 and int(power["use"]) > int(power["supply"]) * 9 / 10:
-		out.append({"id": "power", "title": "Not enough power" if int(power["use"]) > int(power["supply"]) else "Power is almost used up", "text": "%d used of %d. Build another power plant beside a road." % [int(power["use"]), int(power["supply"])]})
+	var waits: Array[String] = world.utilities.growth_waits
+	if int(power["supply"]) > 0 and (waits.has("power") or int(power["use"]) > int(power["supply"]) * 9 / 10):
+		out.append({"id": "power", "title": "Not enough power" if int(power["use"]) > int(power["supply"]) else "Power is almost used up", "text": "%d used of %d.%s Build another power plant beside a road." % [int(power["use"]), int(power["supply"]), " New buildings wait for more." if waits.has("power") else ""]})
 	var water: Dictionary = world.utilities.get_balance(world, "water_source")
-	if int(water["supply"]) > 0 and int(water["use"]) > int(water["supply"]) * 9 / 10:
-		out.append({"id": "water", "title": "Not enough water" if int(water["use"]) > int(water["supply"]) else "Water is almost used up", "text": "%d used of %d. Build another water tower or pump." % [int(water["use"]), int(water["supply"])]})
+	if int(water["supply"]) > 0 and (waits.has("water") or int(water["use"]) > int(water["supply"]) * 9 / 10):
+		out.append({"id": "water", "title": "Not enough water" if int(water["use"]) > int(water["supply"]) else "Water is almost used up", "text": "%d used of %d.%s Build another water tower or pump." % [int(water["use"]), int(water["supply"]), " New buildings wait for more." if waits.has("water") else ""]})
 	if pop >= 60:
 		var jobs: int = world.demand_model.jobs_c + world.demand_model.jobs_i
 		var workers: int = int(float(pop) * float((world.tuning.get("demand", {}) as Dictionary).get("workers_per_resident", 0.5)))
@@ -144,7 +145,7 @@ static func find_warnings(world: SimWorld) -> Array[Dictionary]:
 			out.append({"id": "jobs", "title": "Many people can't find work", "text": "%d jobs for %d workers. Zone more industry and shops." % [jobs, workers]})
 	if world.civics.garbage_stress > 0.25:
 		out.append({"id": "rubbish", "title": "Rubbish is piling up", "text": "Nobody collects all of it. Build a landfill away from homes, or a recycling centre."})
-	if pop >= 900 and engines_missing(world):
+	if (pop >= 900 or (pop >= 100 and world.fires.fires_total > 0)) and engines_missing(world):
 		out.append({"id": "fire", "title": "No fire station", "text": "A single fire can burn down a whole street. Build a fire station."})
 	if world.civics.dirty_water > 0.3:
 		out.append({"id": "dirty_water", "title": "The tap water is dirty", "text": "People get ill from it. Build a water treatment plant, or move pumps away from factories and landfills."})

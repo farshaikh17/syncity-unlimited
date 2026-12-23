@@ -18,6 +18,8 @@ var last_cost: int = 0
 var total_daily_riders: float = 0.0
 var _access_cache: Dictionary = {}
 var _acc: Dictionary = {} # line id -> {"daily": float, "stops": Array[float]} gathered during one traffic step
+var _acc_journeys: float = 0.0
+var _planner: TransitPlanner = TransitPlanner.new()
 var _revision: int = 0
 
 
@@ -214,6 +216,7 @@ func on_bus_lanes_changed(world: SimWorld) -> void:
 
 func _changed(world: SimWorld) -> void:
 	_access_cache.clear()
+	_planner.forget(true)
 	_revision += 1
 	world.traffic.dirty = true
 	world.services_changed.emit()
@@ -388,45 +391,33 @@ func nearby(world: SimWorld, tile: Vector2i) -> Array:
 	return out
 
 
-## The best way to make a trip by transit. Returns {} when there is none, else {"line", "from", "to", "minutes", "share"}: the share
-## of travellers choosing to ride rather than drive.
+## The best way to make a trip by public transport, changing lines if that is quicker. Returns {} when there is none, else {"rides":
+## [[line, from stop, to stop], ...], "minutes", "share"}: the share of travellers choosing to ride rather than drive.
 func consider(world: SimWorld, home: Vector2i, job: Vector2i, car_minutes: float) -> Dictionary:
-	if lines.is_empty():
+	if lines.is_empty() or nearby(world, home).is_empty():
 		return {}
-	var here: Array = nearby(world, home)
-	if here.is_empty():
-		return {}
-	var there: Array = nearby(world, job)
-	if there.is_empty():
-		return {}
-	var best: Dictionary = {}
-	var best_t: float = INF
-	for a_v: Variant in here:
-		var a: Dictionary = a_v as Dictionary
-		for b_v: Variant in there:
-			var b: Dictionary = b_v as Dictionary
-			if int(a["line"]) != int(b["line"]) or int(a["stop"]) == int(b["stop"]):
-				continue
-			var line: Dictionary = lines[int(a["line"])] as Dictionary
-			var cum: Array = line["cum"] as Array
-			var ride: float = absf(float(cum[int(b["stop"])]) - float(cum[int(a["stop"])]))
-			var t: float = float(a["walk"]) + float(line["round_trip"]) / maxf(1.0, float(line["vehicles"])) * 0.5 + ride + float(b["walk"])
-			t += float(line["fare"]) * float(cfg.get("fare_minutes_per_money", 10.0))
-			if t < best_t:
-				best_t = t
-				best = {"line": int(a["line"]), "from": int(a["stop"]), "to": int(b["stop"]), "minutes": t}
+	var best: Dictionary = _planner.best(world, home, job)
 	if best.is_empty():
 		return {}
 	var car_total: float = car_minutes + float(cfg.get("car_fixed_minutes", 4.0))
-	var share: float = 1.0 / (1.0 + exp((best_t - car_total) / float(cfg.get("choice_scale_minutes", 7.0))))
-	var crowd: float = float((lines[int(best["line"])] as Dictionary)["load"])
-	if crowd > 1.0:
-		share /= crowd
-	best["share"] = share
+	var share: float = 1.0 / (1.0 + exp((float(best["minutes"]) - car_total) / float(cfg.get("choice_scale_minutes", 7.0))))
+	# The fullest vehicle on the way decides how many can come along.
+	var crowd: float = 1.0
+	for ride_v: Variant in best["rides"] as Array:
+		crowd = maxf(crowd, float((lines[int((ride_v as Array)[0])] as Dictionary)["load"]))
+	best["share"] = share / crowd
 	return best
 
 
-## Called by the traffic step for each batch of commuters that ride: trips per day for the whole group.
+## Counts travellers on every line of their journey.
+func record_journey(rides: Array, riders_per_day: float) -> void:
+	_acc_journeys += riders_per_day
+	for ride_v: Variant in rides:
+		var ride: Array = ride_v as Array
+		record(int(ride[0]), int(ride[1]), int(ride[2]), riders_per_day)
+
+
+## One ride of a batch of travellers: trips per day for the whole group.
 func record(line_id: int, from_stop: int, to_stop: int, riders_per_day: float) -> void:
 	if not lines.has(line_id):
 		return
@@ -449,7 +440,8 @@ func trips_per_commuter_day() -> float:
 
 ## Takes the riders gathered in the last traffic step.
 func finish_traffic_step(world: SimWorld) -> void:
-	total_daily_riders = 0.0
+	total_daily_riders = _acc_journeys # someone who changes lines counts once here, and on each line
+	_acc_journeys = 0.0
 	for line_v: Variant in lines.values():
 		var line: Dictionary = line_v as Dictionary
 		var id: int = int(line["id"])
@@ -459,7 +451,6 @@ func finish_traffic_step(world: SimWorld) -> void:
 		else:
 			line["daily_riders"] = 0.0
 			line["stop_riders"] = []
-		total_daily_riders += float(line["daily_riders"])
 		_refresh_line(world, line)
 	_acc.clear()
 
@@ -483,6 +474,7 @@ func _refresh_line(world: SimWorld, line: Dictionary) -> void:
 	var peak: float = float(line["daily_riders"]) * float(cfg.get("peak_share_of_day", 0.14)) * float(cfg.get("peak_direction_share", 0.65))
 	line["load"] = peak / maxf(1.0, capacity_per_hour)
 	line["headway"] = headway
+	_planner.forget(false)
 
 
 # ---------------------------------------------------------------------------------------------------------------- money

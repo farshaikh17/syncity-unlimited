@@ -3,6 +3,7 @@ extends Node3D
 ## Turns mouse input into city commands: shows what would be built, whether it fits and what it costs, then builds it.
 
 signal tile_clicked(tile: Vector2i)
+signal junction_clicked(tile: Vector2i)
 signal vehicle_clicked(index: int)
 signal person_clicked(info: Dictionary)
 var car_sampler: CarSampler
@@ -95,6 +96,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				elif tool_state.mode == ToolState.Mode.TRUCKS:
 					if tool_state.hovered_tile.x >= 0:
 						built.emit(sim_world.command_bus.toggle_truck_ban(tool_state.hovered_tile))
+				elif tool_state.mode == ToolState.Mode.LANES:
+					if LaneControl.can_control(sim_world.road_graph, tool_state.hovered_tile):
+						junction_clicked.emit(tool_state.hovered_tile)
 				elif tool_state.mode == ToolState.Mode.INTERCHANGE:
 					if tool_state.hovered_tile.x >= 0:
 						built.emit(sim_world.command_bus.place_interchange(tool_state.hovered_tile, tool_state.interchange_rotation, tool_state.interchange_kind))
@@ -394,6 +398,9 @@ func _describe_preview(tiles: Array[Vector2i]) -> String:
 			return _describe_roundabout(tiles)
 		ToolState.Mode.RAMP:
 			return _describe_ramp()
+		ToolState.Mode.LANES:
+			_preview_ok = LaneControl.can_control(sim_world.road_graph, tool_state.hovered_tile)
+			return "Click to choose the lanes of this junction" if _preview_ok else "Click a junction, where three or more roads meet"
 		ToolState.Mode.BUS_LANE:
 			return _describe_bus_lane()
 		ToolState.Mode.TRUCKS:
@@ -648,7 +655,7 @@ func _road_near(tiles: Array[Vector2i]) -> bool:
 
 func _mode_color() -> Color:
 	match tool_state.mode:
-		ToolState.Mode.ROAD, ToolState.Mode.ROUNDABOUT, ToolState.Mode.RAMP, ToolState.Mode.JUNCTION, ToolState.Mode.FLIP, ToolState.Mode.INTERCHANGE, ToolState.Mode.TRUCKS, ToolState.Mode.BUS_LANE:
+		ToolState.Mode.ROAD, ToolState.Mode.ROUNDABOUT, ToolState.Mode.RAMP, ToolState.Mode.JUNCTION, ToolState.Mode.FLIP, ToolState.Mode.INTERCHANGE, ToolState.Mode.TRUCKS, ToolState.Mode.BUS_LANE, ToolState.Mode.LANES:
 			return Color(0.25, 0.85, 0.95, 0.5)
 		ToolState.Mode.TRANSIT:
 			return Color(0.95, 0.75, 0.30, 0.55)

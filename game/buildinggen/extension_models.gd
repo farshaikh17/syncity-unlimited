@@ -54,6 +54,18 @@ static func build(st: SurfaceTool, id: String, w: float, d: float) -> bool:
 			_pump_house(st, w, d)
 		"compactor":
 			_compactor(st, w, d)
+		"greenhouse":
+			_greenhouse(st, w, d)
+		"barn":
+			_barn(st, w, d)
+		"mine_shaft":
+			_mine_shaft(st, w, d)
+		"pumpjack":
+			_pumpjack(st, w, d)
+		"deep_drill":
+			_deep_drill(st, w, d)
+		"dust_screen":
+			_smoke_filter(st, w, d)
 		_:
 			return false
 	return true
@@ -175,3 +187,58 @@ static func _compactor(st: SurfaceTool, w: float, d: float) -> void:
 	LB.add_beam(st, Vector3(3.2, 0.6, 2.6), Vector3(-0.6, 5.4, -0.4), 0.9, Color(0.82, 0.62, 0.16))
 	for i: int in range(5):
 		OPS.add_box(st, Vector3(1.6 + float(i % 2) * 1.3, 0.55 + float(i / 4) * 1.0, -2.6 + float(i / 2) * 1.3), Vector3(1.1, 1.0, 1.1), [Color(0.52, 0.46, 0.38), Color(0.42, 0.50, 0.56), Color(0.60, 0.36, 0.28)][i % 3], TRIM, 1.0, 0.3)
+
+
+static func _greenhouse(st: SurfaceTool, w: float, d: float) -> void:
+	LB._slab(st, w, d, Color(0.36, 0.42, 0.24), STONE)
+	for sx: float in [-0.23, 0.23]:
+		OPS.add_box(st, Vector3(sx * w, 1.3, 0.0), Vector3(w * 0.38, 2.4, d * 0.84), Color(0.56, 0.76, 0.66), GLASS, 0.6, 0.4)
+		OPS.add_box(st, Vector3(sx * w, 2.7, 0.0), Vector3(w * 0.22, 0.6, d * 0.84), Color(0.62, 0.80, 0.72), GLASS, 0.6, 0.4)
+		OPS.add_box(st, Vector3(sx * w, 0.2, 0.0), Vector3(w * 0.40, 0.4, d * 0.86), LB.WHITE, TRIM, 1.0, 0.2)
+
+
+static func _barn(st: SurfaceTool, w: float, d: float) -> void:
+	LB._slab(st, w, d, Color(0.45, 0.38, 0.26), STONE)
+	var red: Color = Color(0.56, 0.17, 0.13)
+	OPS.add_box(st, Vector3(-w * 0.14, 2.0, 0.0), Vector3(w * 0.58, 4.0, d * 0.80), red, TRIM, 1.0, 0.2)
+	OPS.add_box(st, Vector3(-w * 0.14, 4.5, 0.0), Vector3(w * 0.44, 1.0, d * 0.84), LB.DARK.lightened(0.2), TRIM, 1.0, 0.2, ROOF)
+	OPS.add_box(st, Vector3(-w * 0.14, 5.3, 0.0), Vector3(w * 0.22, 0.7, d * 0.84), LB.DARK.lightened(0.2), TRIM, 1.0, 0.2, ROOF)
+	OPS.add_box(st, Vector3(-w * 0.14, 1.4, d * 0.41), Vector3(w * 0.24, 2.8, 0.12), LB.WHITE, TRIM, 1.0, 0.2)
+	LB.add_frustum(st, Vector3(w * 0.32, 0.1, -d * 0.18), 1.3, 1.3, 6.4, 14, Color(0.72, 0.74, 0.76), TRIM, false)
+	LB.add_frustum(st, Vector3(w * 0.32, 6.5, -d * 0.18), 1.3, 0.2, 0.9, 14, Color(0.60, 0.62, 0.65), TRIM)
+
+
+static func _mine_shaft(st: SurfaceTool, w: float, d: float) -> void:
+	LB._slab(st, w, d, Color(0.24, 0.23, 0.22), STONE)
+	OPS.add_box(st, Vector3(0.0, 1.5, -d * 0.24), Vector3(w * 0.70, 3.0, d * 0.36), Color(0.45, 0.32, 0.25), TRIM, 1.0, 0.2, ROOF)
+	_tower(st, Vector3(0.0, 0.0, d * 0.14), 1.5, 0.5, 8.5, Color(0.42, 0.22, 0.16))
+	LB.add_beam(st, Vector3(0.0, 8.4, d * 0.14), Vector3(0.0, 3.0, -d * 0.12), 0.12, LB.DARK)
+
+
+static func _pumpjack(st: SurfaceTool, w: float, d: float) -> void:
+	LB._slab(st, w, d, LB.CONCRETE, STONE)
+	var steel: Color = Color(0.70, 0.42, 0.12)
+	_tower(st, Vector3(0.0, 0.0, 0.0), 1.1, 0.15, 3.6, steel)
+	LB.add_beam(st, Vector3(0.0, 3.2, -d * 0.34), Vector3(0.0, 4.2, d * 0.34), 0.45, steel)
+	OPS.add_box(st, Vector3(0.0, 3.8, d * 0.36), Vector3(0.6, 1.6, 0.6), steel, TRIM, 1.0, 0.2)
+	LB.add_beam(st, Vector3(0.0, 3.2, d * 0.38), Vector3(0.0, 0.2, d * 0.38), 0.10, LB.DARK)
+	OPS.add_box(st, Vector3(0.0, 1.0, -d * 0.34), Vector3(1.6, 1.8, 1.3), LB.DARK.lightened(0.1), TRIM, 1.0, 0.2)
+
+
+static func _deep_drill(st: SurfaceTool, w: float, d: float) -> void:
+	LB._slab(st, w, d, LB.CONCRETE, STONE)
+	_tower(st, Vector3(0.0, 0.0, 0.0), 1.7, 0.35, 11.0, Color(0.80, 0.62, 0.16))
+	LB.add_beam(st, Vector3(0.0, 0.2, 0.0), Vector3(0.0, 11.0, 0.0), 0.18, LB.DARK)
+	OPS.add_box(st, Vector3(w * 0.30, 1.0, -d * 0.28), Vector3(w * 0.28, 2.0, d * 0.30), Color(0.25, 0.42, 0.52), TRIM, 1.0, 0.2)
+
+
+## Four legs that lean together, with rings of cross beams.
+static func _tower(st: SurfaceTool, foot: Vector3, wide: float, narrow: float, height: float, color: Color) -> void:
+	var corners: Array[Vector2] = [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
+	for i: int in range(4):
+		var a: Vector2 = corners[i]
+		var b: Vector2 = corners[(i + 1) % 4]
+		LB.add_beam(st, foot + Vector3(a.x * wide, 0.1, a.y * wide), foot + Vector3(a.x * narrow, height, a.y * narrow), 0.20, color)
+		for ring: float in [0.35, 0.68, 1.0]:
+			var r: float = lerpf(wide, narrow, ring)
+			LB.add_beam(st, foot + Vector3(a.x * r, height * ring, a.y * r), foot + Vector3(b.x * r, height * ring, b.y * r), 0.12, color)

@@ -99,3 +99,8 @@ static func _test_old_half_done_traffic(assert_fn: Callable) -> void:
 	var loaded: SimWorld = SaveLoad.load_from_dict(data)
 	loaded.tick(30)
 	assert_fn.call(TestTraffic._journey(loaded) < INF and not loaded.traffic.edge_volumes.is_empty(), "A month after loading it, people have a journey to work again")
+	var again: SimWorld = SaveLoad.load_from_dict(SaveLoad.save_to_dict(loaded))
+	var same: bool = not loaded.traffic.node_volumes.is_empty()
+	for node_v: Variant in loaded.traffic.node_volumes:
+		same = same and absf(float(again.traffic.node_volumes.get(node_v, 0.0)) - float(loaded.traffic.node_volumes[node_v])) < 0.01
+	assert_fn.call(same, "The worst junctions are known straight after loading")

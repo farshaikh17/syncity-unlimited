@@ -7,13 +7,15 @@ const SAVE_VERSION: int = 2
 const FILE_MAGIC: String = "SYNCITY2"
 ## Caches that are rebuilt from scratch, and settings read from data files.
 const RUNTIME_SKIP: Array[String] = ["defs", "cfg", "width", "height", "utility_buildings", "service_buildings", "tile_to_utility", "tile_to_service",
-	"_visited_stamp", "_access_cache", "_acc", "node_volumes", "_dist_arr", "_stamp_id", "_bfs_queue", "_reach", "_seen_bid_stamp", "_seen_lid_stamp",
+	"_visited_stamp", "_access_cache", "_planner", "_acc_journeys", "_acc", "node_volumes", "_dist_arr", "_stamp_id", "_bfs_queue", "_reach", "_seen_bid_stamp", "_seen_lid_stamp",
 	"_cov_lots", "_cov_lot_d", "_cov_direct", "_cov_direct_d", "_cov_lut",
 	"power_lines", "water_pipes", "power_layer", "water_layer", "_next_uid", "_next_sid", "tax_rates"]
 const WORLD_GRIDS: Array[String] = ["coverage_police_layer", "coverage_fire_layer", "coverage_health_layer", "coverage_education_layer",
 	"park_layer", "traffic_layer", "water_bonus_layer", "_poll_coarse", "_lv_coarse"]
 
 static var _write_task: int = -1
+## False when the last save could not be written. Read it after wait_for_write().
+static var last_write_ok: bool = true
 
 
 static func save_to_dict(world: SimWorld) -> Dictionary:
@@ -214,6 +216,11 @@ static func read_header(path: String) -> Dictionary:
 
 ## Written next to the target first and then swapped in, so a crash mid-save can't destroy the previous save.
 static func _write_file(header: Dictionary, data: Dictionary, path: String) -> bool:
+	last_write_ok = _write_and_swap(header, data, path)
+	return last_write_ok
+
+
+static func _write_and_swap(header: Dictionary, data: Dictionary, path: String) -> bool:
 	var temp_path: String = path + ".tmp"
 	var file: FileAccess = FileAccess.open(temp_path, FileAccess.WRITE)
 	if file == null:
@@ -310,6 +317,7 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.road_graph.extras, runtime.get("road_extras", {}) as Dictionary)
 	if not world.road_graph.extras.is_empty():
 		world.road_graph.rebuild_graph()
+	world.traffic.recount_junctions(world.road_graph)
 	if runtime.has("wide"):
 		world.wide.from_dict(runtime["wide"] as Dictionary)
 	world.policies.refresh_totals()
