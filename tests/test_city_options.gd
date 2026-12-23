@@ -10,6 +10,7 @@ static func run(assert_fn: Callable) -> void:
 	_future(assert_fn)
 	_test_growth_waits_for_power(assert_fn)
 	_test_big_city(assert_fn)
+	_test_huge_map(assert_fn)
 
 
 static func _deposits(assert_fn: Callable) -> void:
@@ -144,3 +145,19 @@ static func _test_big_city(assert_fn: Callable) -> void:
 	w.funds = 100000
 	w.command_bus.place_road(Vector2i(5, 20), Vector2i(40, 20), "road")
 	assert_fn.call(w.command_bus.place_service(Vector2i(10, 21), "deep_wells") and int(w.utilities.get_balance(w, "water_source")["supply"]) == 1200, "Big city: deep wells give much water far from a shore")
+
+
+## The largest map on the New City page plays, saves and loads, also in its far corner.
+static func _test_huge_map(assert_fn: Callable) -> void:
+	var tiles: int = int(MainMenu.MAP_SIZES.keys().max())
+	var w: SimWorld = SimWorld.new(3, tiles, tiles)
+	w.terrain.heights.fill(2.0)
+	var y: int = tiles - 12
+	w.command_bus.place_road(Vector2i(tiles - 40, y), Vector2i(tiles - 1, y), "road")
+	w.command_bus.place_service(Vector2i(tiles - 20, y - 1), "wind_turbine")
+	w.command_bus.zone_area(Rect2i(tiles - 40, y + 1, 18, 4), Zones.Type.RESIDENTIAL_LOW, false)
+	w.tick(w.ticks_per_month * 3)
+	assert_fn.call(tiles >= 512 and w.demand_model.pop_total > 0, "Huge map: people settle in the far corner (%d)" % w.demand_model.pop_total)
+	assert_fn.call(w.neighbours.roads_out == 1, "Huge map: a road over its edge counts")
+	var back: SimWorld = SaveLoad.load_from_dict(SaveLoad.save_to_dict(w))
+	assert_fn.call(back.width == tiles and back.demand_model.pop_total == w.demand_model.pop_total, "Huge map: it comes back from a save")

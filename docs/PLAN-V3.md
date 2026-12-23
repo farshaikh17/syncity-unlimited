@@ -45,16 +45,17 @@ The game is ready when these first 30 minutes work without a problem:
 
 ## 2. Where the game stands
 
-Updated 2026-12-23, 04:45 UTC, for `main` at PR #148. **Built is not the same as finished:** roads, traffic and transport (`docs/reviews/2026-12-23-roads-traffic-transport.md`) and growth, money and neighbours (`docs/reviews/2026-12-23-growth-money-neighbours.md`) were tested by running the game's code, and most of what they found has been fixed since. The other notes come from the builders' own pull requests, not from hands-on play.
+Updated 2026-12-23, 09:25 UTC, for `main` at PR #174. **Built is not the same as finished:** roads, traffic and transport (`docs/reviews/2026-12-23-roads-traffic-transport.md`) and growth, money and neighbours (`docs/reviews/2026-12-23-growth-money-neighbours.md`) were tested by running the game's code, and most of what they found has been fixed since. The other notes come from the builders' own pull requests, not from hands-on play.
 
 | Wish | State | Still open |
 |---|---|---|
+| **Saving** | **Two serious faults** | Loading the automatic copy can overwrite it first, and "Save and quit" closes even when saving fails (V3-300, V3-301) |
 | Zoning in blocks | Built | Small streets have a lasting off switch (#133). Needs hands-on play |
 | SimCity 4 camera | Built | Played without a problem in the 30-minute test |
 | Curved roads, interchanges | Built | Curves and the diamond work. New roads no longer cut bridges, highways or interchanges (#119) |
-| Traffic | Built | All five tools exist, on one Traffic page (#137, #141). Drivers share routes, cars queue and drive home. A 20,000-person test city still has over half of its road tiles full |
-| Public transport | Built in part | Bus, tram and metro take cars off the road. No changing between lines, and only commuters ride. No futuristic transport |
-| **The look: graphics and menus** | **Not good enough** | The owner said so on 2026-12-23 and wants a major upgrade of both. Stage 8 |
+| Traffic | Built | All five tools exist, on one Traffic page (#137, #141). Drivers share routes, cars queue and drive home. Jams in big cities can now be solved (#165). Test cities of 200,000 people still have very long journeys to work |
+| Public transport | Built in part | Changing lines, more kinds of rider and lines to other cities (#142, #149, #160). A line cannot yet give people jobs across a gap in the roads (V3-303). The sky train is in #175 |
+| **The look: graphics and menus** | **Better, not finished** | New style, main screen and windows (#155, #166), better land and buildings (#158, #167). The owner likes the landscape better and finds roads and other infrastructure still disappointing |
 | Weather, disasters | Built | Disasters now break things and cost money (#129), and weather changes solar and wind power (#132). All numbers are first guesses |
 | Neighbouring cities and trade | Built | Trade between the owner's own cities is real (#130), and computer towns have a switch (#135). Selling to a computer town has no upper limit yet |
 | Coal, oil, supply chains | Built | Running out has a switch (#133). Farms, mines and wells can be upgraded (#139) |
@@ -62,6 +63,9 @@ Updated 2026-12-23, 04:45 UTC, for `main` at PR #148. **Built is not the same as
 | Themes | Built | European and American need a quality pass, then Indian |
 | Futuristic buildings | Built | Tower with sections, and a lock/unlock choice (#136). More of them wanted |
 | Options before a new game | Built | #136. Most options sit below the visible part of the page |
+| City size | About 200,000 people in test games (#157) | Maps of 3 and 4 km are in #173 |
+| Mods and AI players | Built, first version | Outside mods (#162) and an MCP server (#169) |
+| Music | Built | Ten calm tracks with a choice (#159). The owner has not judged them yet |
 | Cheat menu | Built | Unlimited power and water work without a plant (#132) |
 | Follow a person | Built | Camera jumps between stops. The person does not walk the route |
 | Windows app | Builds on GitHub | Not known to have been opened on the owner's laptop |
@@ -82,7 +86,7 @@ The processor and memory suit a deep simulation. The graphics chip is the weak p
 
 ## 3. Rules for building
 
-**Two teams build together since 2026-12-23,** by the owner's choice. The "Sim City" project leads: it keeps this plan and `TASKS.md`, and it plays and tests the whole game.
+**Two Claudes and GPT build together since 2026-12-23,** by the owner's choice. The "Sim City" project leads: it keeps this plan and `TASKS.md`, and it plays and tests the whole game.
 
 | Team in `TASKS.md` | Who | Owns |
 |---|---|---|
@@ -93,6 +97,7 @@ The processor and memory suit a deep simulation. The graphics chip is the weak p
 | **Mods** | Sim City project | Outside mods, and AI players through an MCP server |
 | **Graphics** | Sim City project, since 2026-12-23 | How everything looks, speed on the laptop, building styles, futuristic buildings |
 | **Helper** | The Claude in the original Syncity project | Small, light tasks only, because it has less weekly limit |
+| **GPT** | GPT, since 2026-12-23 | The defects and features of its own review (V3-300 to V3-309). It does not merge: the Sim City project does |
 
 - **`docs/WORKING-TOGETHER.md` says how to claim a task, leave a question and merge.** Read it first.
 - Take only tasks of your own team. If your work must change another team's files, keep that change small and name it in the PR.
@@ -423,6 +428,20 @@ From the owner's third answers on 2026-12-23. All of it belongs to the first ver
 **V3-221 An AI can play the game** (Mods): an MCP server through which an AI reads the city and acts through the same `CommandBus` as the player, so it can't cheat unless cheats are on. Off by default, reachable only from the same computer, with a clear sign on screen while an AI plays and a button to stop it. Also useful for our own long play tests.
 
 **V3-123, V3-124 Models for the projects, wonders, slums and affordable homes** (Graphics): simple stand-ins come with the rules, the real models follow.
+
+**More Helper tasks:** V3-125 help topics for what #157 to #175 added, such as Deep Wells and "Nowhere left to build". V3-126 cars that look squashed near a crossing. V3-127 the road beside a disaster hole ends in a turning circle.
+
+**GPT's tasks,** from its review of `main` at `9e72b58` (2026-12-23). The line numbers are from that version.
+- **V3-300** Loading reads and checks the chosen save before anything is written. The city being left goes to a separate recovery slot. A damaged target leaves the current city playable.
+- **V3-301** Save and quit, closing the window and leaving a city only go on after a save succeeded. Otherwise offer Try again, Save under another name, and Leave without saving.
+- **V3-302** Recovery copies can never share a file name with a city the player named.
+- **V3-303** A transit line can give people jobs that no road reaches, within its capacity, and travel time counts the way they really go.
+- **V3-304** Cutting transit funding makes waits longer in the route choice too.
+- **V3-305** Menus and the first-steps guide work with the keyboard, with a visible outline. The guide can be brought back and shows its progress.
+- **V3-306** No long stalls in big cities: measure traffic, month end and saving separately, then make both timing checks pass.
+- **V3-307** Named checkpoints and a rolling history, so a bad change can be undone.
+- **V3-308** Before and after for a road or line: commute time, jobs reached, riders, upkeep, queues.
+- **V3-309** Why a chosen resident travels the way they do, matching the route really used.
 
 **Small tasks for the Helper:** V3-118 lamps on traffic lights show the colour cars obey. V3-119 a broken road shows a hole. V3-120 better models for farm, mine and well upgrades. V3-121 help topics for everything new since #120. V3-122 benches, bins, signs and fences that fit each style.
 
