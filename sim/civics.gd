@@ -89,7 +89,7 @@ func step_people(world: SimWorld) -> void:
 	var hc: Dictionary = _part("health")
 	var health_target: float = float(hc.get("base", 15.0)) + float(cover["health"]) * float(hc.get("local_weight", 65.0))
 	health_target += _share("hospital_places", pop * float(hc.get("hospital_share", 0.1))) * float(hc.get("hospital_weight", 25.0))
-	health_target += world.policies.points("health") - avg_air * float(hc.get("air_penalty", 0.35))
+	health_target += world.policies.points("health") + world.services.sum_bonus("health_bonus") - avg_air * float(hc.get("air_penalty", 0.35))
 	health_target -= dirty_water * float(hc.get("water_penalty", 30.0)) + garbage_stress * float(hc.get("garbage_penalty", 15.0))
 	health_target -= world.housing.share() * float(hc.get("homeless_penalty", 100.0))
 	# A hamlet lives healthily enough without its own clinic.

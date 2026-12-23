@@ -175,6 +175,13 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 		rules_changed.emit()
 		return true
 	)
+	command_bus.register_handler(CommandBus.CommandType.PROJECT, func(payload: Dictionary) -> bool:
+		var why: String = MegaProjects.start(self, str(payload.get("id", "")))
+		if not why.is_empty():
+			return _fail_action(why)
+		rules_changed.emit()
+		return true
+	)
 	command_bus.register_handler(CommandBus.CommandType.PLACE_RAMP, _handle_place_ramp)
 	command_bus.register_handler(CommandBus.CommandType.SET_JUNCTION, func(payload: Dictionary) -> bool: return RoadBuilder.set_junction(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.TRUCK_BAN, func(payload: Dictionary) -> bool: return RoadBuilder.toggle_truck_ban(self, payload))
@@ -734,6 +741,9 @@ func get_placement_problem(def_id: String, tile: Vector2i) -> String:
 		return "Unknown building"
 	var def: Dictionary = utilities.get_def(def_id) if is_utility else services.get_def(def_id)
 	var def_name: String = str(def.get("name", def_id))
+	var project: String = MegaProjects.site_problem(self, def_id) if not is_utility else ""
+	if not project.is_empty():
+		return project
 	if not milestones.is_unlocked(def_id):
 		return "Locked: grow your city to unlock the %s" % def_name
 	var cost: int = int(def.get("cost", 0)) + deposits.materials_bill(self, def)

@@ -417,6 +417,8 @@ func _find_landmark_jobs(world: SimWorld) -> void:
 	for s_v: Variant in world.services.service_buildings.values():
 		var sb: Dictionary = s_v as Dictionary
 		var extra: int = roundi(float(world.services.get_def(str(sb["def_id"])).get("landmark_jobs", 0.0)) + Extensions.extra(sb, "landmark_jobs"))
+		if sb.has("unfinished"):
+			extra = 0
 		if extra <= 0:
 			continue
 		var srt: Vector2i = road_beside(world, sb["origin"] as Vector2i, sb["size"] as Vector2i)
