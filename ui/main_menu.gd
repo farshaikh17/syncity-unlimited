@@ -489,7 +489,7 @@ func _build_checkpoints_page() -> void:
 	_body.add_child(name_edit)
 	_big_button("Keep this moment", func() -> void: checkpoint_requested.emit(name_edit.text), true)
 	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(380, maxf(160.0, _page_room() - 160.0))
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_body.add_child(scroll)
 	var box: VBoxContainer = VBoxContainer.new()
@@ -519,7 +519,7 @@ func _build_checkpoints_page() -> void:
 func _build_credits_page() -> void:
 	_head("Credits and licences")
 	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 480)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_body.add_child(scroll)
 	var words: Label = UiTheme.label(Licences.text(), 13, UiTheme.MUTED)
@@ -590,7 +590,7 @@ func _build_mods_page() -> void:
 	_head("Mods")
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size = Vector2(0, _page_room())
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_body.add_child(scroll)
 	var page: ModsPage = ModsPage.new()
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -602,7 +602,7 @@ func _build_ai_page() -> void:
 	_head("AI Player")
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size = Vector2(0, _page_room())
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_body.add_child(scroll)
 	var page: AiPage = AiPage.new()
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -630,7 +630,7 @@ func _build_help_page() -> void:
 	search.clear_button_enabled = true
 	_body.add_child(search)
 	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, _page_room() - 44.0 - (36.0 if can_resume else 0.0))
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_body.add_child(scroll)
 	var list: VBoxContainer = VBoxContainer.new()
@@ -656,7 +656,12 @@ func _build_help_page() -> void:
 
 func _build_controls_page() -> void:
 	_head("Controls")
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_body.add_child(scroll)
 	var grid: GridContainer = GridContainer.new()
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 22)
 	grid.add_theme_constant_override("v_separation", 12)
@@ -664,9 +669,10 @@ func _build_controls_page() -> void:
 		grid.add_child(UiTheme.label(str(kb["keys"]), 14, UiTheme.TEXT))
 		var action: Label = UiTheme.label(str(kb["action"]), 14, UiTheme.MUTED)
 		action.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		action.custom_minimum_size = Vector2(200, 0)
+		action.custom_minimum_size = Vector2(145, 0)
+		action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(action)
-	_body.add_child(grid)
+	scroll.add_child(grid)
 
 
 func _commit_settings() -> void:
@@ -720,12 +726,6 @@ func _note(text: String) -> Label:
 	var l: Label = UiTheme.label(text, 13, UiTheme.MUTED)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
-
-
-## The height left for the middle of a page, under its name.
-func _page_room() -> float:
-	var screen: float = get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0
-	return maxf(240.0, screen - 130.0)
 
 
 ## Columns next to each other, as wide as their shares. They scroll together when the screen is too low for them.
