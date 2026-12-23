@@ -9,6 +9,7 @@ static func run(assert_fn: Callable) -> void:
 	_all_options(assert_fn)
 	_future(assert_fn)
 	_test_growth_waits_for_power(assert_fn)
+	_test_big_city(assert_fn)
 
 
 static func _deposits(assert_fn: Callable) -> void:
@@ -114,3 +115,32 @@ static func _test_growth_waits_for_power(assert_fn: Callable) -> void:
 	for m: int in range(3):
 		w.tick(w.ticks_per_month)
 	assert_fn.call(w.buildings.size() > before and w.utilities.growth_waits.is_empty(), "With more power it grows on (%d to %d buildings)" % [before, w.buildings.size()])
+
+
+## In a metropolis people accept flats and towers in ordinary streets, and the game says why it can't grow on.
+static func _test_big_city(assert_fn: Callable) -> void:
+	var w: SimWorld = SimWorld.new(5, 64, 64)
+	var cfg: Dictionary = w.tuning["desirability"] as Dictionary
+	w.demand_model.pop_total = 2000
+	assert_fn.call(GrowthSystem.crowding(w) == 0.0, "Big city: a town is not crowded")
+	var town: float = GrowthSystem._required_desirability(3, 1, cfg, GrowthSystem.crowding(w))
+	w.demand_model.pop_total = 100000
+	var city: float = GrowthSystem._required_desirability(3, 1, cfg, GrowthSystem.crowding(w))
+	assert_fn.call(city < town * 0.7 and city > GrowthSystem._required_desirability(1, 1, cfg), "Big city: towers accept a plainer street, but still a better one than a cottage (%.0f, in a town %.0f)" % [city, town])
+	assert_fn.call(GrowthSystem._required_desirability(1, 1, cfg, 1.0) == GrowthSystem._required_desirability(1, 1, cfg), "Big city: nothing changes for low streets")
+	w.demand_model.bar_i = 0.5
+	w.demand_model.empty_plots = {Zones.Category.INDUSTRIAL: 0}
+	assert_fn.call(Notices.nowhere_to_build(w) == "industry", "Big city: the game says that no industry plot is left")
+	w.demand_model.empty_plots = {Zones.Category.INDUSTRIAL: 3}
+	assert_fn.call(Notices.nowhere_to_build(w) == "", "Big city: and not while there are empty ones")
+	w.civics.education = 80.0
+	w.demand_model.demand_by_kind["high_tech"] = 500.0
+	w.pollution_air_layer.set_value(9, 9, 100.0)
+	assert_fn.call(not GrowthSystem._industry_fits(w, "high_tech", Vector2i(9, 9), 3) and w.utilities.growth_waits.has("clean_air"), "Big city: laboratories stay away from smoke, and the city knows it")
+	var ids: Array = Notices.find_warnings(w).map(func(n: Dictionary) -> String: return str(n["id"]))
+	assert_fn.call(ids.has("clean_air"), "Big city: the player is told that laboratories want clean air")
+	w.terrain.heights.fill(2.0)
+	w.milestones.unlock_all()
+	w.funds = 100000
+	w.command_bus.place_road(Vector2i(5, 20), Vector2i(40, 20), "road")
+	assert_fn.call(w.command_bus.place_service(Vector2i(10, 21), "deep_wells") and int(w.utilities.get_balance(w, "water_source")["supply"]) == 1200, "Big city: deep wells give much water far from a shore")

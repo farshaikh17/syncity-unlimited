@@ -7,6 +7,8 @@ const DEFAULT_LOD_CULL_DISTANCE: float = 1600.0
 const CONSTRUCTION_DAYS: int = 12
 ## Past this many buildings each district shares fewer model variants, which cuts draw calls but keeps real architecture.
 const DENSE_CITY_BUILDINGS: int = 1800
+## How far a themed building may leave the colours of its theme. Themes not named here keep them exactly.
+const OWN_COLOUR: Dictionary = {"european": 0.25, "american": 0.45, "indian": 0.20}
 const CHUNKS_PER_FRAME: int = 2
 const PARTIAL_REBUILD_CHUNKS: int = 8
 
@@ -209,6 +211,14 @@ func _mesh_params(b: Dictionary, chunk: Vector2i, dense: bool) -> Dictionary:
 	return {"style": style_id, "size": b["size"], "floors": floors, "tier": tier, "variant": variant, "abandoned": bool(b.get("abandoned", false))}
 
 
+## What one building picks for itself: wall colour, roof, windows, and how far its walls may leave the model's own colour.
+## This costs no extra draw calls, so it is how neighbours with the same model are told apart.
+static func own_look(building_id: int, theme: String) -> Color:
+	var free: float = float(OWN_COLOUR.get(theme.get_slice("_", 0), 0.0)) if not theme.is_empty() else 0.80
+	# Multiplying by three unrelated fractions spreads numbers that follow each other evenly over all choices.
+	return Color(fposmod(float(building_id) * 0.61803, 1.0), fposmod(float(building_id) * 0.75488, 1.0), fposmod(float(building_id) * 0.56984 + 0.31, 1.0), free)
+
+
 func _batch_key_for(p: Dictionary) -> String:
 	var sz: Vector2i = p["size"] as Vector2i
 	return "%s|%d|%d|%d|%d|%d|%s" % [p["style"], sz.x, sz.y, p["floors"], p["tier"], p["variant"], "ab" if bool(p["abandoned"]) else "ok"]
@@ -339,6 +349,10 @@ func _rebuild_chunk(chunk: Vector2i, by_key: Dictionary, dense: bool) -> void:
 			mmm_ref.set_instance_transform(i, xf)
 			fmm_ref.set_instance_transform(i, xf)
 			smmi.multimesh.set_instance_transform(i, xf)
+			var own: Color = own_look(int(b.get("id", 0)), str(b.get("theme", "")))
+			mm_ref.set_instance_custom_data(i, own)
+			mmm_ref.set_instance_custom_data(i, own)
+			fmm_ref.set_instance_custom_data(i, own)
 
 	_store_chunk_dict(_chunk_multimeshes, chunk, existing)
 	_store_chunk_dict(_chunk_shadows, chunk, existing_shadow)
@@ -365,6 +379,7 @@ func _get_or_create_mmi(dict: Dictionary, key: String, node_name: String, mesh: 
 	if mmi == null:
 		var mm: MultiMesh = MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_custom_data = not shadow_only
 		mm.mesh = mesh
 		mmi = MultiMeshInstance3D.new()
 		mmi.name = node_name
