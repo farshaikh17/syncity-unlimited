@@ -1,0 +1,733 @@
+{
+ "instructions": "Syncity Unlimited is a city builder that runs on this computer. You play it like a human mayor: with the same tools, prices and limits, in the city that is open on the screen. The player watches and can stop you at any time.\n\nHow to play: read city_report, look at the map, build a little, let_time_pass, and read the report again. A new city needs a street, a power plant beside it, homes, and jobs (industry away from homes, shops near them), all joined by roads. Watch the money: do not spend the last of it, and build services only as fast as taxes pay for them. Keep dirty industry and power plants away from homes. Large cities need water, schools, clinics, police, fire stations and parks near the homes, and more than one way through the city.\n\nTiles are 8 metres. x grows to the east, y to the south. Say in short, simple words what you do and why. Ask before you bulldoze a large part of a city that the player built.",
+ "tools": [
+  {
+   "name": "city_report",
+   "title": "Read the city report",
+   "description": "Start here. The state of the city: people, jobs, money, taxes, demand for homes, shops and industry, power, water, rating, the next milestone, and what the advisers worry about, with the tile of each problem.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "look_at_map",
+   "title": "Look at the map",
+   "description": "A part of the map as text, one character for each tile, with a legend. North is up. Without arguments it shows the whole map smaller, one character for a block of tiles. Use 'show' to see numbers such as land value instead of what is built.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "x": {
+      "type": "integer",
+      "description": "West edge"
+     },
+     "y": {
+      "type": "integer",
+      "description": "North edge"
+     },
+     "width": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Tiles from west to east"
+     },
+     "height": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Tiles from north to south"
+     },
+     "show": {
+      "type": "string",
+      "enum": [
+       "built",
+       "land_value",
+       "pollution",
+       "crime",
+       "traffic",
+       "no_power",
+       "no_water"
+      ],
+      "description": "What to show. Default: built"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "look_at_tile",
+   "title": "Look at one tile",
+   "description": "What stands on one tile and why it does well or badly: the same window a player gets by clicking on it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "x": {
+      "type": "integer",
+      "description": "Column, 0 is west"
+     },
+     "y": {
+      "type": "integer",
+      "description": "Row, 0 is north"
+     }
+    },
+    "required": [
+     "x",
+     "y"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "list_things_to_build",
+   "title": "List what can be built",
+   "description": "Ids, prices, sizes and effects. Locked things open when the city reaches the number of people shown.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "roads",
+       "power_and_water",
+       "services",
+       "public_transport",
+       "rules",
+       "resources_and_industry"
+      ]
+     }
+    },
+    "required": [
+     "kind"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "traffic_report",
+   "title": "Read the traffic report",
+   "description": "The worst junctions with their load, the unemployed, and all public transport lines with riders.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "take_picture",
+   "title": "Take a picture of the city",
+   "description": "A picture of the game as the player sees it, to judge how the city looks. With x and y the camera moves there first. Use look_at_map to find tiles.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "x": {
+      "type": "integer",
+      "description": "Column, 0 is west"
+     },
+     "y": {
+      "type": "integer",
+      "description": "Row, 0 is north"
+     },
+     "distance": {
+      "type": "integer",
+      "minimum": 60,
+      "maximum": 1500,
+      "description": "Metres from the camera to the ground: 100 is a street, 300 a district, 1000 the whole city"
+     }
+    },
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "build_road",
+   "title": "Build a road",
+   "description": "Builds a road from one tile to another. A straight road between tiles that are not in line bends once. Homes, shops and industry only grow on tiles close to a road, and power and water travel along roads.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "from": {
+      "type": "object",
+      "properties": {
+       "x": {
+        "type": "integer"
+       },
+       "y": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "x",
+       "y"
+      ]
+     },
+     "to": {
+      "type": "object",
+      "properties": {
+       "x": {
+        "type": "integer"
+       },
+       "y": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "x",
+       "y"
+      ]
+     },
+     "type": {
+      "type": "string",
+      "enum": [
+       "street",
+       "road",
+       "avenue",
+       "highway"
+      ],
+      "description": "Default: street"
+     },
+     "shape": {
+      "type": "string",
+      "enum": [
+       "straight",
+       "curve"
+      ],
+      "description": "Default: straight"
+     },
+     "one_way": {
+      "type": "boolean"
+     },
+     "upgrade": {
+      "type": "boolean",
+      "description": "True to widen roads that are already there"
+     }
+    },
+    "required": [
+     "from",
+     "to"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "zone",
+   "title": "Zone land",
+   "description": "Lets homes, shops or industry grow on a rectangle beside a road. Costs nothing; roads inside it do. 'none' takes the zone away and removes what grew there.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "x": {
+      "type": "integer",
+      "description": "West edge"
+     },
+     "y": {
+      "type": "integer",
+      "description": "North edge"
+     },
+     "width": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Tiles from west to east"
+     },
+     "height": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Tiles from north to south"
+     },
+     "use": {
+      "type": "string",
+      "enum": [
+       "homes",
+       "shops",
+       "industry",
+       "none"
+      ]
+     },
+     "density": {
+      "type": "string",
+      "enum": [
+       "low",
+       "medium",
+       "high"
+      ],
+      "description": "Default: low. Medium and high need water and open later"
+     },
+     "small_streets": {
+      "type": "boolean",
+      "description": "True lets a large zone lay its own small streets, for the normal price. The rectangle must be empty, with a road along its edge and none inside"
+     }
+    },
+    "required": [
+     "x",
+     "y",
+     "width",
+     "height",
+     "use"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "build",
+   "title": "Build a plant or public building",
+   "description": "Places something from list_things_to_build with its north-west corner on this tile. It must stand beside a road to work.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "x": {
+      "type": "integer",
+      "description": "Column, 0 is west"
+     },
+     "y": {
+      "type": "integer",
+      "description": "Row, 0 is north"
+     }
+    },
+    "required": [
+     "id",
+     "x",
+     "y"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "bulldoze",
+   "title": "Bulldoze",
+   "description": "Removes everything built and zoned in a rectangle. undo brings the last ones back.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "x": {
+      "type": "integer",
+      "description": "West edge"
+     },
+     "y": {
+      "type": "integer",
+      "description": "North edge"
+     },
+     "width": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Tiles from west to east"
+     },
+     "height": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Tiles from north to south"
+     }
+    },
+    "required": [
+     "x",
+     "y",
+     "width",
+     "height"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "undo",
+   "title": "Undo",
+   "description": "Takes back the last road, zone, building or clearing, and gives its money back. Lines, taxes, loans and rules are not undone.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "set_tax",
+   "title": "Set a tax",
+   "description": "Sets one tax rate. 9 is normal; above 10 people start to leave.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "who": {
+      "type": "string",
+      "enum": [
+       "homes",
+       "shops",
+       "industry",
+       "offices",
+       "farming"
+      ]
+     },
+     "percent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 20
+     },
+     "wealth": {
+      "type": "string",
+      "enum": [
+       "low",
+       "middle",
+       "high",
+       "all"
+      ],
+      "description": "Only for homes, shops and industry. Default: all"
+     }
+    },
+    "required": [
+     "who",
+     "percent"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "set_funding",
+   "title": "Set the budget of a department",
+   "description": "How much money a department gets, in percent of what it asks for.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "department": {
+      "type": "string",
+      "enum": [
+       "roads",
+       "power",
+       "water",
+       "police",
+       "fire",
+       "health",
+       "education",
+       "park",
+       "garbage",
+       "transit"
+      ]
+     },
+     "percent": {
+      "type": "number",
+      "minimum": 50,
+      "maximum": 120
+     }
+    },
+    "required": [
+     "department",
+     "percent"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "set_rule",
+   "title": "Switch a city rule on or off",
+   "description": "City rules cost or earn money every month. See list_things_to_build, kind rules.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "on": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "id",
+     "on"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "take_loan",
+   "title": "Take a loan",
+   "description": "Borrows money, paid back over 10 years with interest. Each running loan makes the next one dearer.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "amount": {
+      "type": "integer",
+      "enum": [
+       10000,
+       25000,
+       60000
+      ]
+     }
+    },
+    "required": [
+     "amount"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "trade_with_neighbours",
+   "title": "Trade with the cities next door",
+   "description": "Buys or sells power (100 a block), water (100) or sends rubbish away (40) every month, for a fixed price. Needs a road to the edge of the map.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "deal": {
+      "type": "string",
+      "enum": [
+       "buy_power",
+       "sell_power",
+       "buy_water",
+       "sell_water",
+       "export_garbage"
+      ]
+     },
+     "blocks": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5,
+      "description": "0 ends the deal"
+     }
+    },
+    "required": [
+     "deal",
+     "blocks"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "change_junction",
+   "title": "Change a junction",
+   "description": "Gives a junction traffic lights, stop signs or free flow, or builds a roundabout there.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "x": {
+      "type": "integer",
+      "description": "Column, 0 is west"
+     },
+     "y": {
+      "type": "integer",
+      "description": "Row, 0 is north"
+     },
+     "to": {
+      "type": "string",
+      "enum": [
+       "lights",
+       "stop",
+       "free",
+       "roundabout"
+      ]
+     }
+    },
+    "required": [
+     "x",
+     "y",
+     "to"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "build_transport_line",
+   "title": "Build a public transport line",
+   "description": "Buses and trams stop on roads. See list_things_to_build, kind public_transport.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "mode": {
+      "type": "string"
+     },
+     "stops": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "x": {
+         "type": "integer"
+        },
+        "y": {
+         "type": "integer"
+        }
+       },
+       "required": [
+        "x",
+        "y"
+       ]
+      },
+      "minItems": 2,
+      "maxItems": 20
+     },
+     "vehicles": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 40
+     },
+     "name": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "mode",
+     "stops"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "remove_transport_line",
+   "title": "Remove a public transport line",
+   "description": "Removes a line by its number from traffic_report.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "line": {
+      "type": "integer"
+     }
+    },
+    "required": [
+     "line"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "let_time_pass",
+   "title": "Let time pass",
+   "description": "Runs the city quickly for some months and reports what changed. Buildings only grow while time passes. Afterwards the city goes back to the speed the player chose.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "months": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12
+     }
+    },
+    "required": [
+     "months"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "set_speed",
+   "title": "Pause or change the speed",
+   "description": "0 pauses the city, 1 is normal, 2 is fast, 3 is fastest.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "speed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3
+     }
+    },
+    "required": [
+     "speed"
+    ],
+    "additionalProperties": false
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   }
+  }
+ ]
+}
