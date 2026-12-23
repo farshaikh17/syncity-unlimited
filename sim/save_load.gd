@@ -291,6 +291,7 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 			world.set(grid_name, _unpack_value(grids[grid_name]))
 	world.park_tiles.assign(runtime.get("park_tiles", []) as Array)
 	_restore_object(world.traffic, runtime.get("traffic", {}) as Dictionary)
+	world.traffic.after_load()
 	world.road_graph.node_volumes = world.traffic._st_node_volumes if world.traffic.is_stepping() else {}
 	_restore_object(world.services, runtime.get("services", {}) as Dictionary)
 	_restore_object(world.utilities, runtime.get("utilities", {}) as Dictionary)

@@ -13,7 +13,7 @@ static func run(assert_fn: Callable) -> void:
 
 ## Trips that start in the middle of a street used to set off to the wrong end and jump across the map.
 static func _test_trips_have_no_gaps(assert_fn: Callable) -> void:
-	var world: SimWorld = _two_roads(1600, true)
+	var world: SimWorld = _two_roads(2400, true)
 	world.command_bus.place_road(Vector2i(20, 10), Vector2i(20, 14), "street")
 	var rg: RoadGraph = world.road_graph
 	var tiles: Array = rg.road_tiles.keys()
@@ -66,7 +66,7 @@ static func _journey(world: SimWorld) -> float:
 static func _test_drivers_share_two_roads(assert_fn: Callable) -> void:
 	var quiet: SimWorld = _two_roads(60, true)
 	assert_fn.call(_load_at(quiet, Vector2i(20, 14)) == 0.0, "With few cars everyone takes the shorter road")
-	var busy: SimWorld = _two_roads(1600, true)
+	var busy: SimWorld = _two_roads(2400, true)
 	var short: float = _load_at(busy, Vector2i(20, 10))
 	var long: float = _load_at(busy, Vector2i(20, 14))
 	assert_fn.call(long > short * 0.3 and short > long * 0.3, "When the short road fills up, drivers use both (%.0f and %.0f)" % [short, long])
@@ -74,10 +74,10 @@ static func _test_drivers_share_two_roads(assert_fn: Callable) -> void:
 
 static func _test_jams_cost_time(assert_fn: Callable) -> void:
 	var quiet: float = _journey(_two_roads(60, false))
-	var jammed: float = _journey(_two_roads(1600, false))
+	var jammed: float = _journey(_two_roads(2400, false))
 	assert_fn.call(jammed > quiet * 2.0, "A jam makes the journey longer (%.2f against %.2f minutes)" % [jammed, quiet])
-	assert_fn.call(_journey(_two_roads(1600, true)) < jammed * 0.92, "A second road shortens the journey")
-	assert_fn.call(_journey(_two_roads(1600, false, "avenue")) < jammed * 0.6, "A wider road shortens the journey")
+	assert_fn.call(_journey(_two_roads(2400, true)) < jammed * 0.92, "A second road shortens the journey")
+	assert_fn.call(_journey(_two_roads(2400, false, "avenue")) < jammed * 0.6, "A wider road shortens the journey")
 
 
 static func _test_blocked_road_increases_commute(assert_fn: Callable) -> void:

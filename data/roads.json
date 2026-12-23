@@ -5,7 +5,7 @@
     "cost": 10,
     "upkeep": 1,
     "speed_kph": 30.0,
-    "capacity": 400,
+    "capacity": 600,
     "width_ratio": 0.52
   },
   "road": {
@@ -14,7 +14,7 @@
     "cost": 25,
     "upkeep": 2,
     "speed_kph": 50.0,
-    "capacity": 800,
+    "capacity": 1200,
     "width_ratio": 0.72
   },
   "avenue": {
@@ -23,7 +23,7 @@
     "cost": 50,
     "upkeep": 4,
     "speed_kph": 70.0,
-    "capacity": 1600,
+    "capacity": 2400,
     "width_ratio": 0.9
   },
   "highway": {
@@ -32,7 +32,7 @@
     "cost": 120,
     "upkeep": 8,
     "speed_kph": 100.0,
-    "capacity": 3600,
+    "capacity": 5400,
     "width_ratio": 1.0
   }
 }

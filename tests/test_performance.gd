@@ -5,7 +5,9 @@ extends RefCounted
 
 static func run(assert_fn: Callable) -> void:
 	_traffic_is_not_starved(assert_fn)
-	_measure_year(build_big_city(), assert_fn)
+	var city: SimWorld = build_big_city()
+	_measure_year(city, assert_fn)
+	_new_road_shows_soon(city, assert_fn)
 
 
 ## In a city where something changes the power needs every day, the month's traffic still gets done.
@@ -20,6 +22,20 @@ static func _traffic_is_not_starved(assert_fn: Callable) -> void:
 		world.utilities.dirty = true
 		world.tick(1)
 	assert_fn.call(not world.traffic.dirty and not world.traffic.is_stepping(), "Traffic: a month with new power needs every day still works out its traffic")
+
+
+## A road built today shows in the traffic within a month, also in a big city where the services always have work too.
+static func _new_road_shows_soon(world: SimWorld, assert_fn: Callable) -> void:
+	var updates: Array[int] = [0]
+	var count: Callable = func() -> void: updates[0] += 1
+	world.traffic_updated.connect(count)
+	for d: int in range(180):
+		if d % 30 == 12:
+			world.traffic.dirty = true
+			world.services.dirty = true
+		world.tick(1)
+	world.traffic_updated.disconnect(count)
+	assert_fn.call(updates[0] >= 5, "Traffic of a 50k city is worked out about every month (%d times in 6 months)" % updates[0])
 
 
 static func build_big_city() -> SimWorld:
