@@ -18,6 +18,7 @@ static func _town() -> SimWorld:
 
 
 static func run(assert_fn: Callable) -> void:
+	_empty_land(assert_fn)
 	var world: SimWorld = _town()
 	var ls: LotSubdivider = world.lot_subdivider
 	var yard_tiles: int = 0
@@ -56,3 +57,22 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(v2.get_child_count() == 0, "Yards: an empty map has none")
 	view.free()
 	v2.free()
+
+
+static func _empty_land(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(7, 64, 64)
+	world.milestones.unlock_all()
+	world.terrain.heights.fill(2.0)
+	world.funds = 500000
+	var view: YardView = YardView.new()
+	view.setup(world, StandardMaterial3D.new())
+	assert_fn.call(view._chunks.is_empty(), "Open countryside gets no plots or gardens")
+	world.command_bus.zone_area(Rect2i(8, 8, 6, 6), Zones.Type.RESIDENTIAL_LOW)
+	view.flush()
+	assert_fn.call(not view._chunks.is_empty(), "Zoned land that waits for a building shows as a building plot")
+	for y: int in [30, 38]:
+		world.command_bus.place_road(Vector2i(20, y), Vector2i(30, y), "street")
+	for x: int in [20, 30]:
+		world.command_bus.place_road(Vector2i(x, 30), Vector2i(x, 38), "street")
+	assert_fn.call(view._is_inside_block(25, 34) and not view._is_inside_block(45, 50), "Land ringed by streets counts as the middle of a block")
+	view.free()
