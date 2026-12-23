@@ -6,6 +6,8 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 uniform float night_factor = 0.0;
 uniform float late_night = 0.0;
 uniform float abandoned_mode = 0.0;
+global uniform float weather_wet;
+global uniform float weather_snow;
 
 // Vertex encoding:
 // COLOR.rgb = base sRGB material tint
@@ -280,6 +282,15 @@ void fragment() {
 	if (use_kind > 0.5 && v_world_norm.y > 0.45 && (kind < 0.72 || kind > 0.86)) {
 		vec3 use_c = use_kind < 1.5 ? vec3(0.40, 0.11, 0.055) : (use_kind < 2.5 ? vec3(0.045, 0.19, 0.50) : vec3(0.62, 0.36, 0.028));
 		base_c = mix(base_c, use_c, from_afar * 0.68);
+	}
+	// Rain darkens walls and makes roofs shine; snow lies on everything that faces up, except glass and lit signs.
+	float up_face = smoothstep(0.45, 0.70, v_world_norm.y);
+	base_c *= 1.0 - 0.18 * weather_wet;
+	rough = mix(rough, 0.25, weather_wet * up_face * 0.7);
+	if (weather_snow > 0.01 && (kind < 0.57 || (kind > 0.72 && kind < 0.86) || kind > 0.96)) {
+		float snow_r = clamp(weather_snow * up_face * (0.62 + 0.36 * noise2(v_world_pos.xz * 0.6)), 0.0, 1.0);
+		base_c = mix(base_c, vec3(0.80, 0.83, 0.89), snow_r);
+		rough = mix(rough, 0.7, snow_r);
 	}
 	ALBEDO = clamp(base_c, vec3(0.0), vec3(1.0));
 	ROUGHNESS = rough;

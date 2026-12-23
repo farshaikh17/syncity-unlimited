@@ -119,6 +119,7 @@ static func _weather(assert_fn: Callable) -> void:
 	assert_fn.call(snowed, "Weather: snow settles in winter")
 	assert_fn.call(WeatherSystem.season_for_month(0) == WeatherSystem.Season.WINTER and WeatherSystem.season_for_month(6) == WeatherSystem.Season.SUMMER, "Weather: seasons follow the months")
 	assert_fn.call(WeatherSystem.autumn_amount(9, 15) == 1.0 and WeatherSystem.autumn_amount(4, 1) == 0.0, "Weather: leaves turn in autumn")
+	assert_fn.call(WeatherView.dry_amount(7, 10, 0.0) == 1.0 and WeatherView.dry_amount(7, 10, 1.0) == 0.0 and WeatherView.dry_amount(1, 10, 0.0) == 0.0, "Weather: grass parches in a dry summer only")
 	assert_fn.call(WeatherSystem.bare_amount(0, 10) == 1.0 and WeatherSystem.bare_amount(6, 10) == 0.0 and WeatherSystem.bare_amount(10, 15) > 0.0, "Weather: broad-leaved trees are bare in winter")
 	a.wide.weather.state = WeatherSystem.State.RAIN
 	assert_fn.call(a.wide.weather.precipitation() > 0.0 and a.wide.weather.traffic_factor() <= 1.0, "Weather: rain gives precipitation")
