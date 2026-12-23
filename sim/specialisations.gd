@@ -74,7 +74,7 @@ func step_month(world: SimWorld) -> int:
 	var pop: float = float(world.demand_model.pop_total)
 	chain.clear()
 
-	var linked: bool = not world.neighbours.connected.is_empty()
+	var linked: bool = world.neighbours.roads_out > 0
 	var ships: float = sv.sum_bonus("trade_capacity") if linked else 0.0
 	chain["room"] = ships
 
@@ -147,14 +147,14 @@ func _visitors(world: SimWorld, per_point: float) -> float:
 		return 0.0
 	var visitors: float = sights * per_point * access(world) * comfort(world)
 	# Visitors come from the people next door (1 in 100 each month) and, with the region's airport, from further away.
-	if world.wide.visitor_pool >= 0:
+	if world.wide.visitor_pool >= 0 and world.wide.empty_sides.is_empty():
 		visitors = minf(visitors, float(world.wide.visitor_pool) * 0.01 + (400.0 if world.wide.regional_airport else 0.0))
 	return visitors
 
 
 ## How easily visitors reach the city: road links first, then ways to get around, a port or an airport.
 static func access(world: SimWorld) -> float:
-	var ways: float = 0.15 + 0.35 * minf(2.0, float(world.neighbours.connected.size()))
+	var ways: float = 0.15 + 0.35 * minf(2.0, float(world.neighbours.roads_out))
 	if world.transit.has_lines():
 		ways += 0.15
 	if world.services.count_built("airport") > 0 or world.wide.regional_airport:
@@ -174,7 +174,7 @@ static func comfort(world: SimWorld) -> float:
 func advice(world: SimWorld, id: String) -> String:
 	var sv: ServicesSystem = world.services
 	var jobs: Dictionary = world.demand_model.jobs_by_kind
-	var linked: bool = not world.neighbours.connected.is_empty()
+	var linked: bool = world.neighbours.roads_out > 0
 	match id:
 		"tourism":
 			if sv.sum_bonus("attraction") < 5.0:

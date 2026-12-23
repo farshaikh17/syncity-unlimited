@@ -23,6 +23,8 @@ var seed_value: int = 1
 var plots: Array[Dictionary] = []
 var current_plot: int = -1
 var month: int = 0
+## Off: only the player's own cities live in the region. The towns' land is empty and nobody there trades, visits or commutes.
+var computer_towns: bool = true
 
 
 func generate(p_seed: int) -> void:
@@ -50,6 +52,34 @@ func generate(p_seed: int) -> void:
 			p["status"] = "town"
 			p["pop"] = rng.randi_range(300, 4000)
 			p["skyline"] = skyline_for_population(int(p["pop"]), int(p["seed"]))
+
+
+## Turns the towns the computer runs into empty land, or brings them back as they were where the player hasn't built.
+func set_computer_towns(on: bool) -> void:
+	computer_towns = on
+	for p: Dictionary in plots:
+		if not on and str(p["status"]) == "town":
+			p["town_pop"] = int(p["pop"])
+			p["status"] = "free"
+			p["pop"] = 0
+			p["skyline"] = PackedFloat32Array()
+		elif on and str(p["status"]) == "free" and p.has("town_pop"):
+			p["status"] = "town"
+			p["pop"] = int(p["town_pop"])
+			p["skyline"] = skyline_for_population(int(p["pop"]), int(p["seed"]))
+			p.erase("town_pop")
+
+
+## Sides of a plot where nobody lives. Only counted while the computer's towns are off: otherwise somebody beyond the plot is assumed.
+func empty_sides(plot_id: int) -> Array[String]:
+	var out: Array[String] = []
+	if computer_towns:
+		return out
+	out.assign(NeighbourSystem.SIDES)
+	for nb: Dictionary in neighbours_of(plot_id):
+		if str(plots[int(nb["id"])]["status"]) == "player":
+			out.erase(str(nb["side"]))
+	return out
 
 
 func _pack(p_seed: int) -> Array[Dictionary]:
@@ -481,15 +511,20 @@ func apply_to_world(world: SimWorld) -> void:
 	for nb: Dictionary in neighbours_of(plot_id):
 		if world.neighbours.city_names.has(str(nb["side"])) and not str(nb["name"]).is_empty():
 			world.neighbours.city_names[str(nb["side"])] = str(nb["name"])
+	var empty: Array[String] = empty_sides(plot_id)
+	if empty != world.wide.empty_sides:
+		world.wide.empty_sides = empty
+		world.neighbours.refresh_connections(world)
+		world.utilities.dirty = true
 	world.wide.region_bonus = trade_partners(plot_id)
 	world.wide.neighbour_supply = supply_by_side(plot_id)
 	for what: String in TRADED:
 		world.wide.region_exports[what] = sold_by(plot_id, what)
-	world.wide.market_capacity = market_capacity(plot_id)
+	world.wide.market_capacity = market_capacity(plot_id) if computer_towns else {}
 	world.wide.air_drift = air_drift(plot_id)
 	var visit: Dictionary = visit_numbers(plot_id)
 	world.wide.visitor_pool = int(visit["people"])
-	world.wide.goods_demand = int(visit["goods"])
+	world.wide.goods_demand = int(visit["goods"]) if computer_towns else -1
 	world.wide.regional_airport = project_done()
 	var market: Dictionary = worker_market(plot_id)
 	world.wide.neighbour_openings = int(market["openings"])
@@ -569,7 +604,7 @@ func to_dict() -> Dictionary:
 	var arr: Array = []
 	for p: Dictionary in plots:
 		arr.append(p.duplicate(true))
-	return {"seed": seed_value, "plots": arr, "current": current_plot, "month": month, "project_funded": project_funded, "project_players": project_players.duplicate()}
+	return {"seed": seed_value, "plots": arr, "current": current_plot, "month": month, "computer_towns": computer_towns, "project_funded": project_funded, "project_players": project_players.duplicate()}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -579,6 +614,7 @@ func from_dict(d: Dictionary) -> void:
 		plots.append((p_v as Dictionary).duplicate(true))
 	current_plot = int(d.get("current", -1))
 	month = int(d.get("month", 0))
+	computer_towns = bool(d.get("computer_towns", true))
 	project_funded = int(d.get("project_funded", 0))
 	project_players = (d.get("project_players", {}) as Dictionary).duplicate()
 	for p: Dictionary in plots:

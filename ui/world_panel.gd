@@ -370,7 +370,7 @@ func _fill_resources() -> void:
 	var box: VBoxContainer = _tab_boxes["Resources"] as VBoxContainer
 	_clear(box)
 	var dep: ResourceSystem = _world.deposits
-	var outlets: int = _world.neighbours.connected.size() + _world.wide.region_bonus
+	var outlets: int = _world.neighbours.roads_out + _world.wide.region_bonus
 	_text(box, "Coal, oil, ore and fertile land lie in the ground (shown while this tab is open). Build a mine, well or farm on them from the Industry menu. Coal and oil plants burn your own stock; whatever they are short of is bought at once at a higher price. Steel mills, plastics plants and electronics factories turn the stock into goods, and the futuristic buildings are built from them.", UiTheme.MUTED, 13)
 	_text(box, "Roads to neighbours and partner towns: %d. Selling is %s." % [outlets, "poor: nobody to ship to" if outlets <= 0 else "better the more you have"], UiTheme.TEXT, 14)
 	for k: String in ResourceSystem.STOCKS:

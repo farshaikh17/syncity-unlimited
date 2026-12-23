@@ -119,3 +119,6 @@ Utilities with `"weather": "sun"` or `"wind"` in `data/utilities.json` make 0.6 
 
 ## City options
 `sim/city_options.gd` holds the switches of a city (saved, old saves get the defaults). Coal, oil and ore can be told never to run out; farmland never does. Small streets in new zones can stay off, and a zone that was waiting for a road waits until they are on again.
+
+## Computer towns, on or off
+`RegionMap.set_computer_towns(false)` turns every town into empty land (its people are kept in `town_pop` and come back later). A side with no city of the player's own then counts as not connected (`wide.empty_sides`), so there are no deals, shoppers or commuters that way. A road over the map edge (`roads_out`) still reaches the wider world, which buys goods and sends newcomers and tourists. The switch belongs to the region, so it holds for all cities in it.

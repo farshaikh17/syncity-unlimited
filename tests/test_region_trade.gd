@@ -64,6 +64,49 @@ static func run(assert_fn: Callable) -> void:
 	lonely.wide.neighbour_supply = {"south": {"power": 500, "water": 0}}
 	lonely.neighbours.connected = ["north"] as Array[String]
 	assert_fn.call(not lonely.neighbours.set_deal("buy_power", 1, lonely), "Trade: nobody sells where the region ends")
+	_test_without_computer_towns(assert_fn)
+
+
+static func _test_without_computer_towns(assert_fn: Callable) -> void:
+	var region: RegionMap = RegionMap.new()
+	region.generate(7)
+	var town: int = -1
+	for p: Dictionary in region.plots:
+		if str(p["status"]) == "town" and region.neighbours_of(int(p["id"])).size() >= 2:
+			town = int(p["id"])
+			break
+	var people: int = int(region.plots[town]["pop"])
+	var here: int = int(region.neighbours_of(town)[0]["id"])
+	region.plots[here]["status"] = "free"
+	region.plots[here]["pop"] = 0
+	var world: SimWorld = _city(region, here)
+	region.record_world(world, "user://here.city")
+	region.apply_to_world(world)
+	assert_fn.call(world.neighbours.connected.size() == 4 and world.command_bus.set_deal("export_garbage", 1), "Towns on: roads lead to neighbours and deals work")
+	region.set_computer_towns(false)
+	region.apply_to_world(world)
+	var living: int = 0
+	for p: Dictionary in region.plots:
+		living += 1 if int(p["pop"]) > 0 and str(p["status"]) != "player" else 0
+	assert_fn.call(living == 0 and world.neighbours.connected.is_empty() and world.neighbours.deals.is_empty(), "Towns off: nobody lives next door and every deal ends")
+	assert_fn.call(not world.command_bus.set_deal("buy_power", 1), "Towns off: no deal with anybody")
+	assert_fn.call(world.neighbours.roads_out == 4, "Towns off: the roads still reach the wider world")
+	region.step_month()
+	assert_fn.call(int(region.plots[town]["pop"]) == 0, "Towns off: they don't grow either")
+	# A city of the player's own there is a real neighbour again, with real power.
+	var sister: SimWorld = _city(region, town)
+	sister.command_bus.place_service(Vector2i(20, 41), "coal_plant")
+	region.record_world(sister, "user://sister.city")
+	region.apply_to_world(world)
+	assert_fn.call(world.neighbours.connected.size() == 1 and world.command_bus.set_deal("buy_power", 1) and not world.command_bus.set_deal("buy_power", 3), "Towns off: the player's own city still trades, up to what it has")
+	var again: RegionMap = RegionMap.new()
+	again.from_dict(region.to_dict())
+	assert_fn.call(not again.computer_towns, "Towns off: saved with the region")
+	again.set_computer_towns(true)
+	var back: int = 0
+	for p: Dictionary in again.plots:
+		back += 1 if str(p["status"]) == "town" else 0
+	assert_fn.call(back > 0 and str(again.plots[town]["status"]) == "player" and people > 0, "Towns on again: they come back, but not where the player built (%d)" % back)
 
 
 ## Flat land with a road across the whole map both ways, so every side is connected.
