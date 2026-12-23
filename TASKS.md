@@ -100,7 +100,7 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-604 | Missing map views: water pollution, sewage, garbage, parking (brief 18) | Antigravity | todo | Part one (garbage, parking) now; the rest after V3-602 and V3-603 |
 | V3-605 | Fuel refinery; ordinary factories use steel, plastics and fuel (brief 19) | Antigravity | todo | |
 | V3-606 | Noise from roads, industry, rail and the airport, with its map view (brief 20) | Antigravity | todo | |
-| V3-720 | Download the free CC0 art (brief 32) | Antigravity | todo | |
+| V3-720 | Download the free CC0 art (brief 32) | Antigravity | done | #330: 26 texture folders. No tree models, grass cut-outs or cars |
 | V3-721 | One finished street with the free art (brief 33) | GPT | todo | |
 | V3-163 | Visible faults in today's build, pictures in `docs/reviews/pictures-2026-12-23/`: (1) land outside the city is flat, bare and pale, no hills or water, at the map edge; (2) industry reads as toy blocks with identical chimneys and container stacks, waiting plots as a brown grid, landfill plots as one identical row; (3) mega towers look plain and cartoon-like; (4) balconies are plain dark boxes, home warning icons float over walls; (5) title screen background is faded and dull | GPT | todo | Fold into V3-161, V3-147, V3-136, V3-409 and V3-137 where they fit |
 | V3-165 | Dark flat panels with a pale side float in the air beside streets near mid-rise buildings at close zoom. They go when building meshes are hidden; nearby models `walkup_2_2_10_1_2` and `office_1930s_2_2_13_2_3`. Picture: `docs/reviews/pictures-2026-12-23/6-floating-panels.jpg` | GPT | todo | A model fault: fix first |
@@ -397,7 +397,7 @@ Acceptance: UI/logic tests covering all five clarity fixes.
 ## Antigravity's queue
 Rules: section 9 of `docs/WORKING-TOGETHER.md`. One small pull request each.
 
-**Today (few credits), in this order:** V3-720 (brief 32); V3-607 (patch in `docs/handoff/`); V3-604 part one, only the garbage and parking views (brief 18).
+**Next, in this order** (out of credits until the refill): V3-607 (patch in `docs/handoff/`); V3-604 part one, only the garbage and parking views (brief 18).
 
 **After the weekly refill:** V3-602 sewage, V3-603 rubbish trucks, the rest of V3-604, V3-605, V3-606, then V3-711, V3-708, V3-702, V3-709, V3-705, V3-703, V3-704, V3-700 and V3-701, V3-710, V3-707, V3-706, then V3-600 and V3-601.
 
