@@ -2,6 +2,7 @@ shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 #include "res://game/shaders/noise.gdshaderinc"
+#include "res://game/shaders/showcase_surface.gdshaderinc"
 
 global uniform float weather_wet;
 global uniform float weather_snow;
@@ -64,6 +65,21 @@ void fragment() {
 		float green = smoothstep(0.03, 0.12, base_c.g - max(base_c.r, base_c.b));
 		base_c *= 1.0 + (noise2(xz * mix(0.9, 2.6, green)) - 0.5) * mix(0.12, 0.42, green);
 		rough = 0.90;
+	}
+
+	if (showcase_enabled && kind < 0.50) {
+		float layer = step(0.2, kind);
+		vec2 surface_uv = xz * mix(0.40, 0.65, layer);
+		float art = showcase_weight(xz);
+		vec3 maps = texture(showcase_surfaces, vec3(surface_uv, layer)).rgb;
+		vec3 photo = texture(showcase_colors, vec3(surface_uv, layer)).rgb;
+		float tone = mix(0.62, 0.91, broad);
+		if (kind < 0.2 && UV.y > 0.1) {
+			tone *= 1.0 - 0.20 * smoothstep(UV.y - 0.6, UV.y, abs(UV.x));
+		}
+		base_c = mix(base_c, photo * tone, art * 0.72);
+		NORMAL = showcase_normal(NORMAL, VERTEX, surface_uv, maps.rg * 2.0 - 1.0, art * fine * 0.26);
+		rough = mix(rough, maps.b, art * 0.75);
 	}
 
 	// Wet roads are darker and shine; snow settles on pavements first and is partly ploughed off the streets.

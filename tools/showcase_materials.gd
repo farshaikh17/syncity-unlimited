@@ -26,7 +26,13 @@ static func apply(main: Node3D, tile_size: float) -> bool:
 	if leaves.create_from_images(leaf_images) != OK:
 		return false
 	ShowcaseTrees.apply(nature, leaves)
-	return true
+	var buildings: BuildingView = main.get_node("BuildingView") as BuildingView
+	if not _bind(buildings.get_facade_material(), [
+		"plaster_02", "brick_02", "brick_03", "roof_tiles_02", "roof_tiles_01", "gravel_01", "grass_01",
+	], tile_size):
+		return false
+	var roads: RoadMeshBuilder = main.get_node("RoadMeshBuilder") as RoadMeshBuilder
+	return _bind(roads.get_road_material(), ["asphalt_01", "concrete_02"], tile_size)
 
 
 static func _bind(material: ShaderMaterial, folders: Array[String], tile_size: float) -> bool:

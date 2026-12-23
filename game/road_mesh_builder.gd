@@ -47,6 +47,10 @@ func setup(p_world: SimWorld) -> void:
 		sim_world.road_tiles_changed.connect(_on_road_tiles_changed)
 
 
+func get_road_material() -> ShaderMaterial:
+	return _road_material
+
+
 func get_furniture() -> RoadFurniture:
 	return _furniture
 
