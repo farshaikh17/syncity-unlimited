@@ -4,6 +4,7 @@ extends RefCounted
 
 
 static func run(assert_fn: Callable) -> void:
+	_shared_out_in_parts(assert_fn)
 	_test_connectivity_and_bridging(assert_fn)
 	_test_roads_carry_both(assert_fn)
 	_test_over_capacity_drops_farthest(assert_fn)
@@ -67,3 +68,34 @@ static func _test_over_capacity_drops_farthest(assert_fn: Callable) -> void:
 	assert_fn.call(bool(w2.buildings[b1]["has_power"]), "Over-capacity keeps closest building powered (20/50)")
 	assert_fn.call(bool(w2.buildings[b2]["has_power"]), "Over-capacity keeps second building powered (40/50)")
 	assert_fn.call(not bool(w2.buildings[b3]["has_power"]), "Over-capacity drops farthest building first (60 > 50)")
+
+
+## A running city shares out power and water in small steps. The result must be the same as doing it at once.
+static func _shared_out_in_parts(assert_fn: Callable) -> void:
+	var world: SimWorld = ShowcaseBuilder.build_showcase_world()
+	# Too little for everybody, so the order matters too.
+	for b_v: Variant in world.buildings.values():
+		(b_v as Dictionary)["power_use"] = 40
+		(b_v as Dictionary)["water_use"] = 40
+	world.utilities.recompute(world)
+	var before: Array = _supplied(world)
+	world.utilities.power_layer.fill(0.0)
+	world.utilities.water_layer.fill(0.0)
+	for b_v: Variant in world.buildings.values():
+		(b_v as Dictionary)["has_power"] = false
+		(b_v as Dictionary)["has_water"] = false
+	world.utilities.dirty = true
+	for day: int in range(2):
+		assert_fn.call(world.utilities.begin_share_if_dirty(world), "Power one day, water the next")
+		for part: int in range(1, SimWorld.DAY_PARTS):
+			world.utilities.step_share(world, part)
+	assert_fn.call(_supplied(world) == before, "Power and water shared out in parts reach the same buildings")
+	assert_fn.call(not world.utilities.begin_share_if_dirty(world) and not world.utilities.is_sharing(), "Nothing is left to share out afterwards")
+
+
+static func _supplied(world: SimWorld) -> Array:
+	var on: Array = []
+	for bid_v: Variant in world.buildings.keys():
+		var b: Dictionary = world.buildings[bid_v] as Dictionary
+		on.append([bid_v, b["has_power"], b["has_water"]])
+	return [on, world.utilities.power_layer.to_bytes(), world.utilities.water_layer.to_bytes()]

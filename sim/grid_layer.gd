@@ -93,14 +93,24 @@ func raw_bytes() -> PackedByteArray:
 
 
 func downsample_mean(factor: int = 4) -> GridLayer:
-	var cw: int = ceili(float(width) / float(factor))
-	var ch: int = ceili(float(height) / float(factor))
-	var out: GridLayer = GridLayer.new(cw, ch, DataType.FLOAT, 0.0)
+	var out: GridLayer = new_coarse(factor)
+	downsample_rows(out, factor, 0, out.height)
+	return out
+
+
+## An empty layer in which one tile stands for factor x factor tiles of this one.
+func new_coarse(factor: int = 4) -> GridLayer:
+	return GridLayer.new(ceili(float(width) / float(factor)), ceili(float(height) / float(factor)), DataType.FLOAT, 0.0)
+
+
+## Fills rows cy_start to cy_end of a coarse layer with the mean of this layer's tiles, so the work can be spread over several steps.
+func downsample_rows(out: GridLayer, factor: int, cy_start: int, cy_end: int) -> void:
+	var cw: int = out.width
 	var sums: PackedFloat32Array = out.raw_floats()
 	var counts: PackedInt32Array = PackedInt32Array()
-	counts.resize(cw * ch)
+	counts.resize(cw * out.height)
 	counts.fill(0)
-	for y: int in range(height):
+	for y: int in range(cy_start * factor, mini(height, cy_end * factor)):
 		var cy: int = y / factor
 		var row_off: int = y * width
 		var crow_off: int = cy * cw
@@ -109,10 +119,9 @@ func downsample_mean(factor: int = 4) -> GridLayer:
 			var val: float = float(_bytes[row_off + x]) if data_type == DataType.BYTE else _floats[row_off + x]
 			sums[cidx] += val
 			counts[cidx] += 1
-	for i: int in range(cw * ch):
+	for i: int in range(cy_start * cw, cy_end * cw):
 		if counts[i] > 0:
 			sums[i] /= float(counts[i])
-	return out
 
 
 func blend_diffuse(alpha: float = 0.5, decay: float = 0.0) -> void:

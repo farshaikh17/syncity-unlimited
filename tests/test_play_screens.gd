@@ -4,6 +4,7 @@ extends RefCounted
 
 
 static func run(assert_fn: Callable) -> void:
+	_cards_fit_the_screen(assert_fn)
 	_test_build_menu(assert_fn)
 	_test_guide(assert_fn)
 	_test_warnings(assert_fn)
@@ -131,3 +132,17 @@ static func _test_start_tile(assert_fn: Callable) -> void:
 			for x: int in range(-8, 9):
 				wet += 1 if world.terrain.is_water_tile(t.x + x, t.y + y) else 0
 		assert_fn.call(wet == 0, "Map %d opens on dry building land" % seed_val)
+
+
+## A normal laptop screen is 1280 units wide; the side buttons and the advisors take 208 of them and the frame 20 more.
+static func _cards_fit_the_screen(assert_fn: Callable) -> void:
+	var fits: bool = true
+	for room: float in [1052.0, 1292.0, 1692.0]:
+		for items_v: Variant in BottomToolbar.ITEMS.values():
+			var count: int = (items_v as Array).size()
+			if count == 0:
+				continue
+			var layout: Vector2 = BottomToolbar.card_layout(count, room)
+			if layout.x * layout.y + (layout.x - 1.0) * BottomToolbar.CARD_GAP > room or ceili(float(count) / layout.x) > 3:
+				fits = false
+	assert_fn.call(fits, "Every build menu fits on the screen in at most three rows")

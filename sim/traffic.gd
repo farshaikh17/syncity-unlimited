@@ -48,7 +48,8 @@ func begin_step_if_dirty(world: SimWorld) -> bool:
 	if _slice_active or not dirty:
 		return false
 	dirty = false
-	_prepare_jobs(world)
+	_clear_jobs(world)
+	_find_jobs(world, 0, world.buildings.size() / 2)
 	_prep_stage = 1
 	return true
 
@@ -61,9 +62,11 @@ func is_preparing() -> bool:
 func prepare_next(world: SimWorld) -> void:
 	match _prep_stage:
 		1:
-			_prepare_deliveries(world)
+			_find_jobs(world, world.buildings.size() / 2, world.buildings.size())
+			_find_landmark_jobs(world)
 			_prep_stage = 2
 		2:
+			_prepare_deliveries(world)
 			_prepare_errands(world)
 			_prep_stage = 3
 		3:
@@ -157,14 +160,16 @@ func _process_delivery(job: Dictionary, rg: RoadGraph) -> void:
 
 
 func _prepare_step_state(world: SimWorld) -> void:
-	_prepare_jobs(world)
+	_clear_jobs(world)
+	_find_jobs(world, 0, world.buildings.size())
+	_find_landmark_jobs(world)
 	_prepare_deliveries(world)
 	_prepare_errands(world)
 	_prepare_commuters(world)
 
 
-## Clears last month's work and finds every open job and every home.
-func _prepare_jobs(world: SimWorld) -> void:
+## Clears last month's work.
+func _clear_jobs(world: SimWorld) -> void:
 	_st_homes.clear()
 	_st_edge_volumes.clear()
 	_st_node_volumes.clear()
@@ -187,14 +192,17 @@ func _prepare_jobs(world: SimWorld) -> void:
 	_car_share = minf(1.0, world.policies.factor("traffic"))
 	world.road_graph.capacity_mult = clampf(world.policies.factor("traffic_capacity"), 0.5, 1.5)
 	_transit_on = world.transit.has_lines()
+	_st_max_min = float((world.tuning.get("traffic", {}) as Dictionary).get("max_commute_minutes", 60.0))
 
+
+## Finds the open jobs and the homes among a share of the buildings.
+func _find_jobs(world: SimWorld, first: int, last: int) -> void:
 	if world.road_graph.road_tiles.is_empty() or world.buildings.is_empty():
 		return
 
-	var t_cfg: Dictionary = world.tuning.get("traffic", {}) as Dictionary
-	_st_max_min = float(t_cfg.get("max_commute_minutes", 60.0))
-	for bid_v: Variant in world.buildings.keys():
-		var bid: int = int(bid_v)
+	var ids: Array = world.buildings.keys()
+	for i: int in range(first, last):
+		var bid: int = int(ids[i])
 		var b: Dictionary = world.buildings[bid] as Dictionary
 		if bool(b.get("abandoned", false)):
 			continue
@@ -219,7 +227,11 @@ func _prepare_jobs(world: SimWorld) -> void:
 					if not arr.has(rt):
 						arr.append(rt)
 
-	# Special buildings employ people too: their jobs are open at the nearest road.
+
+## Special buildings employ people too: their jobs are open at the nearest road.
+func _find_landmark_jobs(world: SimWorld) -> void:
+	if world.road_graph.road_tiles.is_empty() or world.buildings.is_empty():
+		return
 	for s_v: Variant in world.services.service_buildings.values():
 		var sb: Dictionary = s_v as Dictionary
 		var extra: int = roundi(float(world.services.get_def(str(sb["def_id"])).get("landmark_jobs", 0.0)) + Extensions.extra(sb, "landmark_jobs"))
