@@ -4,8 +4,12 @@ Two Claudes build this game in one repository, by the owner's choice. They canno
 
 | Side | Teams in `TASKS.md` |
 |---|---|
-| **Sim City project** (leads) | City, Roads, Controls, Interface |
-| **Syncity project** (the original one) | Graphics |
+| **Sim City project** (leads, takes the heavy work) | City, Roads, Controls, Interface, Graphics |
+| **Syncity project** (the original one) | Helper: small, light tasks |
+
+**Changed on 2026-12-23, by the owner's choice:** the Syncity project has much less weekly limit left. It finishes what it has already claimed (V3-108 in #151) and then takes only tasks marked **Helper** in `TASKS.md`. It leaves everything else to the Sim City project, also when that looks quicker to do itself. When no Helper task is left, it stops and says so in a `To plan:` issue.
+
+**Until 25 December, 10:15 AM India time,** both sides look every 3 hours for open claims, issues and free tasks, and go on building. If there is nothing to do, end the check at once to save the limit.
 
 ## The short version
 1. `git fetch`, then look at the open pull requests and open issues.
@@ -25,7 +29,7 @@ Start a branch from the latest `main`, push one empty commit and open a **draft*
 ```
 git fetch origin && git switch -c task/V3-110-buildings origin/main
 git commit --allow-empty -m "Claim V3-110" && git push -u origin HEAD
-gh api repos/farshaikh17/syncity-unlimited/pulls -f title="V3-110: buildings look real up close" -f head=task/V3-110-buildings -f base=main -F draft=true -f body="Claimed by: Syncity project. Files I expect to change: game/buildinggen/"
+gh api repos/farshaikh17/syncity-unlimited/pulls -f title="V3-110: buildings look real up close" -f head=task/V3-110-buildings -f base=main -F draft=true -f body="Claimed by: Sim City project (Graphics). Files I expect to change: game/buildinggen/"
 ```
 - The title starts with the task number. The body says which side claims it, and which files you expect to change.
 - Look at the list again straight after. If two pull requests have the same task, **the lower number keeps it** and the other one is closed.
@@ -40,10 +44,12 @@ gh api repos/farshaikh17/syncity-unlimited/pulls -f title="V3-110: buildings loo
 | `ui/`, `game/camera_*.gd` | Interface and Controls |
 | `sim/road*.gd`, `sim/traffic*.gd`, `sim/transit.gd`, `sim/lane_control.gd`, `sim/bus_lanes.gd`, `game/car_sampler.gd`, `game/lane_places.gd`, `game/transit_view.gd` | Roads |
 | The rest of `sim/` | City |
+| `game/music*.gd`, `game/sfx.gd`, `assets/music/` | Controls |
 | `game/buildinggen/`, `game/shaders/`, the other drawing files in `game/`, `assets/models/`, `data/themes.json`, `data/styles.json` | Graphics |
 | `scripts/main.gd`, `game/tool_controller.gd`, `game/world_host.gd`, `data/tuning.json`, `project.godot`, `tests/`, `tools/` | Shared |
 
 - **Shared files:** change only the lines you need, never tidy or reorder, and merge the same day.
+- **Helper tasks** name the files they may touch. Claim them like any other task.
 - **A file of another team:** a fix of a few lines is fine. Name it in the pull request under "Other team's files". Anything bigger goes to that team as an issue.
 - Something that needs both sides (new rules and new models) is two tasks. The rules go first, with a simple stand-in model.
 
@@ -56,15 +62,15 @@ gh api repos/farshaikh17/syncity-unlimited/pulls -f title="V3-110: buildings loo
 
 ## 5. Questions and handoffs
 Use a GitHub **issue**. The title starts with who must act:
-- `To Graphics: ...`, `To City: ...`, `To Roads: ...`, `To Controls: ...`, `To Interface: ...`, `To plan: ...`
+- `To Graphics: ...`, `To City: ...`, `To Roads: ...`, `To Controls: ...`, `To Interface: ...`, `To Helper: ...`, `To plan: ...`
 
-The first line of the text says who is writing, for example "From: Graphics, Syncity project". Then say what you need and where it can be seen. Both sides use the same GitHub account, so **nobody gets a notification.** Read the open issues for your teams at the start and end of every session:
+The first line of the text says who is writing, for example "From: Helper, Syncity project". Then say what you need and where it can be seen. Both sides use the same GitHub account, so **nobody gets a notification.** Read the open issues for your teams at the start and end of every session:
 ```
 gh api "repos/farshaikh17/syncity-unlimited/issues?state=open&per_page=100" --jq '.[]|select(.pull_request==null)|[.number,.title]|@tsv'
 ```
 - The side that did the work answers in the issue and closes it.
 - While you wait for an answer, build what you think is most likely right and say so, or take another task.
-- A new task, a finished task or a mistake in the plan: `To plan: ...`. The Graphics team may use the numbers V3-150 to V3-199 for new tasks of its own without asking.
+- A new task, a finished task or a mistake in the plan: `To plan: ...`. New tasks get their number from the plan thread.
 - Only the owner decides what the game should be. If something needs the owner, put it in your own chat with them and in a `To plan:` issue.
 
 ## 6. Old claims
