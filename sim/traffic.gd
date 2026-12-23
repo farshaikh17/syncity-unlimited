@@ -7,6 +7,7 @@ var trip_paths: Array[Dictionary] = [] # {"tiles": Array[Vector2i], "trips": int
 var total_workers: int = 0
 var unemployed_workers: int = 0
 var dirty: bool = true
+var counted: int = 0 # how many times traffic has been counted since the city was opened; not saved
 var _slice_active: bool = false
 var is_next: bool = false # traffic had to wait for the services, so it goes first next time
 var _slice_keys: Array[int] = []
@@ -775,6 +776,7 @@ func _finish_step_state(world: SimWorld) -> void:
 		b["last_commute_minutes"] = float(upd["mins"])
 	_st_bld_updates.clear()
 	world.transit.finish_traffic_step(world)
+	counted += 1
 
 	world.traffic_layer.fill(0.0)
 	var rg: RoadGraph = world.road_graph
@@ -997,3 +999,8 @@ func _slice_tiles(pts: Array[Vector2i], a: int, b: int) -> Array[Vector2i]:
 	for i: int in range(a, b + step, step):
 		out.append(pts[i])
 	return out
+
+
+## True while a count is being worked out over several days.
+func counting() -> bool:
+	return _slice_active or _prep_stage > 0

@@ -12,6 +12,9 @@ var _summary: Label
 var _city: Label
 var _widen: Button
 var _widest: Button
+var _since: Label
+var _scroll: ScrollContainer
+var _compare: TrafficCompare
 var _worst_road: Vector2i = Vector2i(-1, -1)
 var _refresh_wait: float = 0.0
 
@@ -19,6 +22,7 @@ var _refresh_wait: float = 0.0
 func setup(p_world: SimWorld, p_camera: CameraRig) -> void:
 	_world = p_world
 	_camera = p_camera
+	_compare = TrafficCompare.new(p_world)
 	if _panel == null:
 		_build_ui()
 	_panel.visible = false
@@ -90,25 +94,30 @@ func _build_ui() -> void:
 	box.add_child(_widen)
 	_widest = UiTheme.button("Show the fullest main road", func() -> void: _show(_worst_road), "It is as wide as it goes. Give its drivers another way: a road beside it, a highway, or a tram or metro line along it")
 	box.add_child(_widest)
+	_since = UiTheme.label("", 13)
+	_since.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_since.custom_minimum_size = Vector2(410, 0)
+	box.add_child(_since)
 	box.add_child(UiTheme.label("Worst junctions", 16))
 	_summary = UiTheme.label("", 13, UiTheme.MUTED)
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_summary.custom_minimum_size = Vector2(410, 0)
 	box.add_child(_summary)
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(410, 165)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	box.add_child(scroll)
+	_scroll = ScrollContainer.new()
+	_scroll.custom_minimum_size = Vector2(410, 165)
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(_scroll)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 6)
-	scroll.add_child(_list)
+	_scroll.add_child(_list)
 
 
 func _rebuild() -> void:
 	if _world == null or _list == null:
 		return
 	_rebuild_city()
+	_rebuild_since()
 	for child: Node in _list.get_children():
 		child.queue_free()
 	var rows: Array[Dictionary] = worst_junctions(_world, MAX_ROWS)
@@ -139,6 +148,26 @@ func _rebuild_city() -> void:
 		_widen.text = "Widen %s, %s" % ["1 full road" if roads == 1 else "%d full roads" % roads, UiTheme.money(int(plan["cost"]))]
 	_worst_road = now["worst"] as Vector2i
 	_widest.visible = _worst_road.x >= 0
+
+
+## The before and after of the last change to roads or lines. It takes the place of the advice on junctions, so the window stays short.
+func _rebuild_since() -> void:
+	_since.text = since_text(_compare)
+	_since.visible = not _since.text.is_empty()
+	_summary.visible = not _since.visible
+	_scroll.custom_minimum_size.y = 100 if _since.visible else 165
+
+
+static func since_text(compare: TrafficCompare) -> String:
+	if compare.before.is_empty():
+		return ""
+	if not compare.ready():
+		return "Roads or lines changed. Let time run about a month to see what it did."
+	var was: Dictionary = compare.before
+	var now: Dictionary = TrafficCompare.numbers(compare._world)
+	return "Since your last change, before → now\nJourney to work %.1f → %.1f min\nWorkers with a job %d%% → %d%%\nRiders a day %d → %d\nFull roads %d%% → %d%%\nUpkeep a month %s → %s" % [
+		was["minutes"], now["minutes"], roundi(was["jobs"]), roundi(now["jobs"]), roundi(was["riders"]), roundi(now["riders"]),
+		roundi(was["full"]), roundi(now["full"]), UiTheme.money(int(was["upkeep"])), UiTheme.money(int(now["upkeep"]))]
 
 
 func _widen_roads() -> void:
