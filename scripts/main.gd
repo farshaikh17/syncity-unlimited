@@ -3,6 +3,8 @@ extends Node3D
 
 ## Seconds of play between automatic saves. They count while the city is paused too, because people build while paused.
 const AUTOSAVE_SECONDS: float = 180.0
+## A town of our own that stands behind the title screen until the player has a city.
+const SHOWCASE_PATH: String = "res://assets/showcase/title.city"
 ## Seconds of play between the checkpoints the game keeps by itself.
 const HISTORY_SECONDS: float = 600.0
 
@@ -57,6 +59,8 @@ var world_host: WorldHost
 var graph_panel: GraphPanel
 var cheat_panel: CheatPanel
 var undo_bar: UndoBar
+var plan_bar: PlanBar
+var plan_view: PlanView
 var city_map: CityMap
 var camera_bookmarks: CameraBookmarks
 var speed_test_panel: SpeedTestPanel
@@ -70,6 +74,8 @@ var _days_due: float = 0.0
 var _parts_run: int = 0
 ## True once the player has started or opened a city, so test tools never overwrite the player's saves.
 var _is_players_city: bool = false
+## True while the town behind the title screen is loaded. It is never played or saved.
+var _showcase: bool = false
 ## Seconds of play since the city was last written to disk.
 var _unsaved_seconds: float = 0.0
 ## Seconds of play since the game last kept a checkpoint of this city.
@@ -118,6 +124,13 @@ func _ready() -> void:
 	undo_bar.name = "UndoBar"
 	add_child(undo_bar)
 	undo_bar.message.connect(func(text: String) -> void: top_bar.show_status(text))
+	plan_view = PlanView.new()
+	plan_view.name = "PlanView"
+	add_child(plan_view)
+	plan_bar = PlanBar.new() # after the undo bar, so Ctrl+Z reaches the plan first
+	plan_bar.name = "PlanBar"
+	add_child(plan_bar)
+	plan_bar.message.connect(func(text: String) -> void: top_bar.show_status(text))
 	city_map = CityMap.new()
 	city_map.name = "CityMap"
 	add_child(city_map)
@@ -165,7 +178,14 @@ func _ready() -> void:
 	_connect_ui()
 
 	var last: SimWorld = _load_last_city()
-	bind_world(last if last != null else SimWorld.new(42))
+	var backdrop: SimWorld = null
+	if last == null and DisplayServer.get_name() != "headless":
+		backdrop = load_showcase()
+	if backdrop != null:
+		bind_world(backdrop)
+		_showcase = true
+	else:
+		bind_world(last if last != null else SimWorld.new(42))
 	_is_players_city = last != null
 	camera_rig.idle_spin = 0.025
 	main_menu.show_start(last != null)
@@ -239,6 +259,9 @@ func _connect_ui() -> void:
 			main_menu.toggle_visible())
 	tool_controller.drawing_started.connect(toolbar.fold_tray)
 	tool_controller.built.connect(func(ok: bool) -> void: sfx.play("build" if ok else "error"))
+	tool_controller.left_unconnected.connect(func(title: String, text: String) -> void:
+		notices.show_notice(title, text, UiTheme.WARN)
+		sfx.play("warn"))
 	toolbar.clicked.connect(func() -> void:
 		sfx.play("click")
 		cheat_panel.close())
@@ -282,8 +305,11 @@ func _working_on_transit() -> bool:
 
 ## The menu hides everything else, pauses the city and takes over mouse and keyboard.
 func _set_playing(on: bool) -> void:
+	# Closing the title screen without choosing a city starts on empty land, never in the showcase town.
+	if on and _showcase:
+		bind_world(SimWorld.new(42))
 	set_ui_hidden(false)
-	for layer: CanvasLayer in [top_bar, toolbar, info_view_bar, guide, notices, tool_hint, advisor_panel, news_ticker, graph_panel, demand_panel, cheat_panel, undo_bar, city_map] as Array[CanvasLayer]:
+	for layer: CanvasLayer in [top_bar, toolbar, info_view_bar, guide, notices, tool_hint, advisor_panel, news_ticker, graph_panel, demand_panel, cheat_panel, undo_bar, plan_bar, city_map] as Array[CanvasLayer]:
 		layer.visible = on
 	world_host.set_playing(on)
 	if not on:
@@ -305,6 +331,21 @@ func _set_playing(on: bool) -> void:
 		person_panel.visible = on
 	camera_rig.input_enabled = on
 	tool_controller.set_process_unhandled_input(on)
+
+
+## The town for the title screen, shown on a spring day. Null when the file is missing or can't be read.
+static func load_showcase() -> SimWorld:
+	if not FileAccess.file_exists(SHOWCASE_PATH):
+		return null
+	var world: SimWorld = SaveLoad.load_from_file(SHOWCASE_PATH)
+	if world != null:
+		world.wide.weather.season = WeatherSystem.Season.SPRING
+		world.wide.weather.state = WeatherSystem.State.CLEAR
+		world.wide.weather.snow_cover = 0.0
+		world.wide.weather.wetness = 0.0
+		var ticks_per_year: int = world.ticks_per_month * 12
+		world.tick_count += 4 * world.ticks_per_month - world.tick_count % ticks_per_year
+	return world
 
 
 func _load_last_city() -> SimWorld:
@@ -330,6 +371,7 @@ func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
 	if MainMenu.new_city_theme != CityThemes.CLASSIC:
 		world.wide.set_city_theme(world, MainMenu.new_city_theme)
 	CityOptions.apply(world, MainMenu.new_city_options)
+	world.begin_in_spring()
 	bind_world(world)
 	world_host.set_computer_towns(bool(MainMenu.new_city_options["computer_towns"]))
 	_is_players_city = true
@@ -532,6 +574,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func bind_world(p_world: SimWorld) -> void:
 	sim_world = p_world
+	_showcase = false
 	_is_players_city = false
 	_days_due = 0.0
 	_parts_run = 0
@@ -616,7 +659,7 @@ func bind_world(p_world: SimWorld) -> void:
 	var world_h: float = float(sim_world.height) * sim_world.terrain.tile_size
 	camera_rig.configure(world_w, world_h, cam_cfg, sim_world.terrain)
 	# New land starts one step closer, so the first streets are easy to see.
-	camera_rig.start_at(_city_middle(), 180.0 if sim_world.buildings.is_empty() else 300.0)
+	camera_rig.start_at(_city_middle(), 95.0 if sim_world.buildings.is_empty() else 300.0)
 	tool_controller.setup(sim_world, camera_rig)
 	toolbar.setup(tool_controller, utility_view)
 	top_bar.setup(sim_world)
@@ -663,6 +706,7 @@ func bind_world(p_world: SimWorld) -> void:
 	news_ticker.setup(sim_world, day_night)
 	graph_panel.setup(sim_world)
 	undo_bar.setup(sim_world)
+	plan_bar.setup(sim_world, tool_controller, camera_rig, plan_view)
 	city_map.setup(sim_world, camera_rig)
 	camera_bookmarks.setup(camera_rig, sim_world.seed_value)
 	cheat_panel.setup(sim_world, world_host.tools, building_view, camera_rig)

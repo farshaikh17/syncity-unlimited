@@ -144,7 +144,7 @@ const ITEMS: Dictionary = {
 		{"label": "Zero Waste Tower", "service": "zero_waste_tower", "text": "Takes a great city's rubbish, with no smell."},
 		{"label": "Medical Spire", "service": "med_spire", "text": "Care for tens of thousands, far and wide."},
 		{"label": "Learning Spire", "service": "learning_spire", "text": "A whole city's college in one tower."},
-		{"label": "Skyspire Tower", "service": "skyspire", "text": "A tower you finish section by section: homes, shops, offices, a garden and a crown."},
+		{"label": "Skyspire Tower", "service": "skyspire", "text": "A mega tower you build level by level: homes, shops, offices, industry, visitors, services and transport, with a crown of your choice. Up to 8 towers."},
 	],
 	"special": [
 		{"label": "Visitor Centre", "service": "visitor_centre", "text": "Tourism: helps people find your sights."},
@@ -494,6 +494,11 @@ func _make_card(item: Dictionary) -> Button:
 		var lbl: Label = UiTheme.label(text, 13 if words.get_child_count() == 0 else 12)
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.clip_text = true
+		# A long name gets slightly smaller letters instead of losing its last one.
+		var letters: int = lbl.get_theme_font_size("font_size")
+		while letters > 10 and UiTheme.FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > CARD_SIZE.x - 8.0:
+			letters -= 1
+		lbl.add_theme_font_size_override("font_size", letters)
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		words.add_child(lbl)
 	btn.mouse_entered.connect(_explain.bind(btn))

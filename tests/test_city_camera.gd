@@ -4,6 +4,21 @@ extends RefCounted
 
 
 static func run(assert_fn: Callable) -> void:
+	var path: String = "user://test_camera_settings.json"
+	var fresh: GameSettings = GameSettings.new()
+	assert_fn.call(not fresh.city_view, "A new player starts with the free camera")
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(JSON.stringify({"city_view": true}))
+	file.close()
+	fresh.load_from_file(path)
+	assert_fn.call(not fresh.city_view, "Settings from before the free camera became normal move over to it")
+	fresh.city_view = true
+	fresh.save_to_file(path)
+	var again: GameSettings = GameSettings.new()
+	again.load_from_file(path)
+	assert_fn.call(again.city_view, "Choosing the fixed views is remembered")
+	DirAccess.remove_absolute(path)
+
 	var world: SimWorld = SimWorld.new(5, 64, 64)
 	world.terrain.heights.fill(2.0)
 	var holder: Node3D = Node3D.new()

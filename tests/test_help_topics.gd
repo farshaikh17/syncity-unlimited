@@ -15,10 +15,17 @@ static func run(assert_fn: Callable) -> void:
 			all_ok = false
 	assert_fn.call(all_ok, "Help: every topic has a title and real text")
 	var missing: PackedStringArray = PackedStringArray()
-	for word: String in ["turning lanes", "bus lane", "loan", "sell power", "city options", "worst junctions", "small streets", "greenhouse", "mods", "tax 10%", "deep wells", "nowhere left to build", "sky train", "4 km", "ai player", "own mp3"]:
+	for word: String in ["turning lanes", "bus lane", "loan", "sell power", "city options", "worst junctions", "small streets", "greenhouse", "mods", "tax 10%", "deep wells", "nowhere left to build", "sky train", "4 km", "ai player", "own mp3", "slums", "council homes", "mega projects", "goals", "lends", "checkpoint", "resume guide", "before after"]:
 		if HelpTopics.search(word).is_empty():
 			missing.append(word)
 	assert_fn.call(missing.is_empty(), "Help: every newer feature is explained (missing: %s)" % ", ".join(missing))
+	var service_names: Dictionary = {"glass_gardens": "12,000", "mind_campus": "20,000", "sky_tether": "50,000"}
+	var mega: String = str((HelpTopics.search("mega projects")[0] as Dictionary)["text"])
+	var defs_now: Dictionary = SimWorld.new(3, 32, 32).services.defs
+	var right: bool = true
+	for id: String in service_names.keys():
+		right = right and mega.contains(str(service_names[id])) and int((defs_now[id] as Dictionary)["needs_people"]) == int(str(service_names[id]).replace(",", ""))
+	assert_fn.call(right, "Help: the mega project numbers match data/services.json")
 	var cams: Array[Dictionary] = HelpTopics.search("f6")
 	assert_fn.call(cams.size() == 1, "Help: the camera topic mentions the camera places")
 	var sights: Array[Dictionary] = HelpTopics.search("pyramid")

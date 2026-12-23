@@ -1,8 +1,8 @@
 class_name CameraRig
 extends Node3D
 ## City camera: glides to where it is told. WASD or middle-drag moves, wheel zooms toward the mouse, Q/E turn.
-## City view (normal): four fixed directions, six zoom steps, each with its own tilt, through a narrow lens so buildings keep their shape.
-## Free view: right-drag turns and tilts, any zoom. C switches between them.
+## City view: four fixed directions, six zoom steps, each with its own tilt, through a narrow lens so buildings keep their shape.
+## Free view (normal): right-drag turns and tilts, any zoom. C switches between them.
 ## It follows the ground, so it never ends up inside a hill.
 
 const GLIDE: float = 11.0
