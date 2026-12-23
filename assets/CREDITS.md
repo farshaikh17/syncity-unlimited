@@ -21,6 +21,10 @@ No assets, textures, meshes, or formats were copied from EA, Maxis, Paradox, or 
 | `assets/cards/*.png` | Pictures for the build menu, drawn from the game's own models by `tools/make_card_pictures.gd` | Syncity Unlimited | CC0 1.0 |
 | `assets/fonts/Overpass-*.ttf` | Overpass typeface, from github.com/RedHatOfficial/Overpass | Red Hat and the Overpass authors | SIL Open Font License 1.1 (`assets/fonts/OFL.txt`) |
 
+## Original procedural street art
+
+Pedestrian geometry in `game/vehicle_models.gd`, clothing palette in `game/pedestrian_view.gd`, and skin, hair, clothing and shoe shading in `game/shaders/pedestrian.gdshader` are original code-made art, created for Syncity Unlimited (CC0 1.0). No external meshes or textures.
+
 ## Music
 
 The ten tracks in `assets/music/` are original. `tools/music/compose.py` writes the notes from rules and computes the instruments, so no recording, sample or tune of anyone else is used. Author: Syncity Unlimited. License: CC0 1.0.

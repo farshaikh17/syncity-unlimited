@@ -293,7 +293,7 @@ static func _face(st: SurfaceTool, pts: Array, n: Vector3, part: Part, swing: fl
 			st.add_vertex(pts[k] as Vector3)
 
 
-## Pedestrian about 1.75 m tall. Parts: 0 clothes, 1 skin, 2 trousers, 3 hair (see pedestrian.gdshader).
+## Original pedestrian, 1.75 m tall. Parts: 0 clothes, 1 head, 2 trousers, 4 sleeves/hands.
 static func get_pedestrian_mesh(simple: bool = false) -> ArrayMesh:
 	var key: String = "pedestrian_simple" if simple else "pedestrian"
 	if _cache.has(key):
@@ -301,18 +301,36 @@ static func get_pedestrian_mesh(simple: bool = false) -> ArrayMesh:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	if simple:
-		# About ten dots high on screen: body with arms, head and legs.
-		_box(st, Vector3(0.0, 1.12, 0.0), Vector3(0.54, 0.62, 0.24), 0 as Part)
-		_box(st, Vector3(0.0, 1.60, 0.0), Vector3(0.21, 0.30, 0.21), 1 as Part)
-		_box(st, Vector3(0.0, 0.42, 0.0), Vector3(0.34, 0.84, 0.19), 2 as Part)
-		_cache[key] = st.commit()
-		return _cache[key] as ArrayMesh
-	_box(st, Vector3(0.0, 1.14, 0.0), Vector3(0.42, 0.60, 0.24), 0 as Part)
-	_box(st, Vector3(0.0, 1.57, 0.0), Vector3(0.20, 0.25, 0.21), 1 as Part)
-	_box(st, Vector3(0.0, 1.70, 0.02), Vector3(0.22, 0.10, 0.23), 3 as Part)
-	for s: float in [-1.0, 1.0]:
-		_box(st, Vector3(s * 0.11, 0.43, 0.0), Vector3(0.17, 0.86, 0.19), 2 as Part, s)
-		_box(st, Vector3(s * 0.27, 1.10, 0.0), Vector3(0.11, 0.58, 0.13), 0 as Part, -s)
+		# At this distance retain the shoulders and head silhouette rather than individual limbs.
+		_person_taper(st, 0.0, 0.86, 1.46, Vector2(0.32, 0.19), Vector2(0.51, 0.24), 0 as Part)
+		_person_taper(st, 0.0, 1.46, 1.75, Vector2(0.16, 0.18), Vector2(0.20, 0.21), 1 as Part)
+		_person_taper(st, 0.0, 0.0, 0.86, Vector2(0.25, 0.15), Vector2(0.32, 0.19), 2 as Part)
+	else:
+		_person_taper(st, 0.0, 0.86, 1.46, Vector2(0.31, 0.19), Vector2(0.41, 0.24), 0 as Part)
+		_person_taper(st, 0.0, 1.44, 1.75, Vector2(0.15, 0.19), Vector2(0.21, 0.24), 1 as Part, 0.0, 6)
+		for side: float in [-1.0, 1.0]:
+			_person_taper(st, side * 0.095, 0.0, 0.86, Vector2(0.115, 0.18), Vector2(0.17, 0.21), 2 as Part, side)
+			_person_taper(st, side * 0.24, 0.87, 1.43, Vector2(0.085, 0.11), Vector2(0.125, 0.15), 4 as Part, -side)
 	var mesh: ArrayMesh = st.commit()
 	_cache[key] = mesh
 	return mesh
+
+
+## A tapered, closed solid. Four-sided clothing and a six-sided head give faceted depth without adding surfaces or materials.
+static func _person_taper(st: SurfaceTool, x: float, y0: float, y1: float, size0: Vector2, size1: Vector2, part: Part, swing: float = 0.0, sides: int = 4) -> void:
+	var low: Array[Vector3] = []
+	var high: Array[Vector3] = []
+	for i: int in range(sides):
+		var angle: float = TAU * float(i) / float(sides)
+		var p: Vector2 = Vector2(cos(angle), sin(angle))
+		if sides == 4:
+			# Square rather than diamond sections for clothes.
+			p = [Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1)][i]
+		low.append(Vector3(x + p.x * size0.x * 0.5, y0, p.y * size0.y * 0.5))
+		high.append(Vector3(x + p.x * size1.x * 0.5, y1, p.y * size1.y * 0.5))
+	for i: int in range(sides):
+		var j: int = (i + 1) % sides
+		var normal: Vector3 = (high[i] - low[i]).cross(low[j] - low[i]).normalized()
+		_face(st, [low[i], low[j], high[j], high[i]], normal, part, swing)
+	_face(st, low, Vector3.DOWN, part, swing)
+	_face(st, high, Vector3.UP, part, swing)
