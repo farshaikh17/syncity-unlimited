@@ -460,11 +460,13 @@ func _describe_bus_lane() -> String:
 func _describe_flyover() -> String:
 	if not tool_state.is_dragging and Flyovers.level_at(sim_world.road_graph, tool_state.hovered_tile, 0) == 0 and Flyovers.level_at(sim_world.road_graph, tool_state.hovered_tile, 1) == 0:
 		_preview_ok = true
-		return "Drag along a straight road, over its junctions"
+		return "Drag along a road, over its junctions. Bends are fine"
 	var plan: Dictionary = Flyovers.plan(sim_world.road_graph, _bus_lane_start(), tool_state.hovered_tile)
 	_preview_ok = str(plan["problem"]).is_empty()
 	if not _preview_ok:
 		return str(plan["problem"])
+	if bool(plan["ramp"]):
+		return "Slip ramp  ·  %s  ·  cars join and leave here. Drag to take the flyover down" % UiTheme.money(int(plan["cost"])) if bool(plan["add"]) else "Takes this ramp down"
 	if not bool(plan["add"]):
 		return "Takes this flyover down"
 	return "%s  ·  %s  ·  straight traffic goes over the junctions" % ["High flyover" if int(plan["level"]) == 2 else "Flyover", UiTheme.money(int(plan["cost"]))]

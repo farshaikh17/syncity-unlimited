@@ -550,9 +550,12 @@ func _tiles_to_lane_points(tiles: Array[Vector2i], key: int) -> PackedVector3Arr
 			pts.append(over)
 			continue
 		var ctrl: Vector2 = centre + left_in * off + left_out * off
+		var up: float = 0.0 # cars on a flyover stay on it round the bend
+		if posmod(key, 3) != 0 and Flyovers.is_turn(sim_world.road_graph, tiles[i]):
+			up = Flyovers.HEIGHT_M[Flyovers.level_at(sim_world.road_graph, tiles[i], Flyovers.EAST_WEST)]
 		for s: int in range(1, CORNER_STEPS + 1):
 			var f: float = float(s) / float(CORNER_STEPS)
-			pts.append(_on_road(enter.lerp(ctrl, f).lerp(ctrl.lerp(leave, f), f)))
+			pts.append(_on_road(enter.lerp(ctrl, f).lerp(ctrl.lerp(leave, f), f)) + Vector3(0.0, up, 0.0))
 	return pts
 
 

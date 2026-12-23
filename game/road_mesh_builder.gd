@@ -425,6 +425,11 @@ func _emit_footbridge(st: SurfaceTool, t: Vector2i, ts: float) -> void:
 func _emit_flyover(st: SurfaceTool, t: Vector2i, ts: float) -> void:
 	var rg: RoadGraph = sim_world.road_graph
 	var terrain: TerrainMap = sim_world.terrain
+	if Flyovers.is_turn(rg, t):
+		_emit_flyover_bend(st, t, ts)
+		return
+	if (int(rg.extras.flyover.get(t, 0)) & Flyovers.RAMP) != 0:
+		_emit_flyover_ramp(st, t, ts)
 	for axis: int in [Flyovers.EAST_WEST, Flyovers.NORTH_SOUTH]:
 		if Flyovers.level_at(rg, t, axis) == 0:
 			continue
@@ -443,6 +448,43 @@ func _emit_flyover(st: SurfaceTool, t: Vector2i, ts: float) -> void:
 		var top: float = (rise.x + rise.y) * 0.5 - 0.5
 		if top > 2.0 and not rg.is_junction(t) and posmod(t.x + t.y, 2) == 0:
 			_slab(st, mid - along * 0.4 + Vector3.UP * top, mid + along * 0.4 + Vector3.UP * top, across, 0.4, top, CONCRETE)
+
+
+## The deck turning: from each of its two sides to the middle of the tile.
+func _emit_flyover_bend(st: SurfaceTool, t: Vector2i, ts: float) -> void:
+	var rg: RoadGraph = sim_world.road_graph
+	var ground: float = maxf(sim_world.terrain.get_tile_height(t.x, t.y), sim_world.terrain.sea_level) + 0.2
+	var mid: Vector3 = Vector3((float(t.x) + 0.5) * ts, ground, (float(t.y) + 0.5) * ts)
+	var high: Vector3 = Vector3.UP * Flyovers.HEIGHT_M[Flyovers.level_at(rg, t, Flyovers.EAST_WEST)]
+	var value: int = int(rg.extras.flyover[t])
+	for dir: int in 4:
+		if (value >> (Flyovers.SIDES_SHIFT + dir)) & 1 == 0:
+			continue
+		var way: Vector3 = Vector3(float(RoadGraph.DIRS[dir].x), 0.0, float(RoadGraph.DIRS[dir].y))
+		var across: Vector3 = Vector3(absf(way.z), 0.0, absf(way.x))
+		var a: Vector3 = mid + high - way * 0.4
+		var b: Vector3 = mid + high + way * ts * 0.5
+		_slab(st, a, b, across, 2.4, 0.5, CONCRETE)
+		_slab(st, a + Vector3.UP * 0.04, b + Vector3.UP * 0.04, across, 2.0, 0.02, ASPHALT["highway"])
+	if not rg.is_junction(t):
+		var top: float = high.y - 0.5
+		_slab(st, mid + Vector3(-0.4, top, 0.0), mid + Vector3(0.4, top, 0.0), Vector3(0, 0, 1), 0.4, top, CONCRETE)
+
+
+## A narrow slip road from the side of the deck down to the ground.
+func _emit_flyover_ramp(st: SurfaceTool, t: Vector2i, ts: float) -> void:
+	var rg: RoadGraph = sim_world.road_graph
+	var axis: int = Flyovers.EAST_WEST if Flyovers.level_at(rg, t, Flyovers.EAST_WEST) > 0 else Flyovers.NORTH_SOUTH
+	var level: int = Flyovers.level_at(rg, t, axis)
+	var step: Vector2i = Flyovers.step_of(axis) * (-1 if (int(rg.extras.flyover[t]) & Flyovers.RAMP_BACK) != 0 else 1)
+	var way: Vector3 = Vector3(float(step.x), 0.0, float(step.y))
+	var across: Vector3 = Vector3(absf(way.z), 0.0, absf(way.x))
+	var ground: float = maxf(sim_world.terrain.get_tile_height(t.x, t.y), sim_world.terrain.sea_level) + 0.2
+	var side: Vector3 = Vector3((float(t.x) + 0.5) * ts, ground, (float(t.y) + 0.5) * ts) + across * 3.7
+	var a: Vector3 = side + Vector3.UP * Flyovers.HEIGHT_M[level]
+	var b: Vector3 = side + way * ts * float(Flyovers.RAMP_TILES[level]) + Vector3.UP * 0.1
+	_slab(st, a, b, across, 1.3, 0.3, CONCRETE)
+	_slab(st, a + Vector3.UP * 0.04, b + Vector3.UP * 0.04, across, 1.1, 0.02, ASPHALT["highway"])
 
 
 ## A box from a to b, `half` wide to each side, hanging `deep` below the line.
