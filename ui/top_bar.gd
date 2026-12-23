@@ -9,6 +9,8 @@ signal demand_toggled()
 signal world_toggled()
 signal menu_requested()
 
+## Warnings and short messages in the middle, under the bar.
+var banners: VBoxContainer
 var _sim_world: SimWorld
 var _funds_label: Label
 var _pop_label: Label
@@ -203,6 +205,7 @@ func _build_ui() -> void:
 		buttons.add_child(b)
 
 	var banner_stack: VBoxContainer = VBoxContainer.new()
+	banners = banner_stack
 	banner_stack.theme = UiTheme.get_theme()
 	banner_stack.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	banner_stack.grow_horizontal = Control.GROW_DIRECTION_BOTH

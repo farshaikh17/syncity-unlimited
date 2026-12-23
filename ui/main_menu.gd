@@ -34,6 +34,8 @@ var crashed_last_time: bool = false
 var settings: GameSettings
 ## Set by main when the game runs with sound.
 var music: MusicPlayer
+## The AI player its page switches on and off.
+var ai_player: AiPlayer
 var _root: Control
 var _shade: ColorRect
 var _body: VBoxContainer
@@ -159,6 +161,8 @@ func _show_page(page: String) -> void:
 			_build_help_page()
 		"mods":
 			_build_mods_page()
+		"ai":
+			_build_ai_page()
 		_:
 			_build_home_page()
 	if not _message.is_empty():
@@ -186,6 +190,7 @@ func _build_home_page() -> void:
 	_big_button("Load City", func() -> void: _open("load"))
 	_big_button("Settings", func() -> void: _open("settings"))
 	_big_button("Mods", func() -> void: _open("mods"))
+	_big_button("AI Player", func() -> void: _open("ai"))
 	_big_button("Help", func() -> void: _open("help"))
 	_big_button("Controls", func() -> void: _open("controls"))
 	_big_button("Quit" if _is_start else "Save and Quit", func() -> void: quit_requested.emit())
@@ -422,6 +427,20 @@ func _build_mods_page() -> void:
 	var page: ModsPage = ModsPage.new()
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	page.restart_requested.connect(func() -> void: restart_requested.emit())
+	scroll.add_child(page)
+	_gap(6)
+	_big_button("Back", func() -> void: _open("home"))
+
+
+func _build_ai_page() -> void:
+	_body.add_child(UiTheme.label("AI Player", 28))
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(0, clampf(get_viewport().get_visible_rect().size.y - 190.0, 240.0, 760.0))
+	_body.add_child(scroll)
+	var page: AiPage = AiPage.new()
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.setup(ai_player)
 	scroll.add_child(page)
 	_gap(6)
 	_big_button("Back", func() -> void: _open("home"))
