@@ -33,17 +33,24 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 | V3-131 | Realistic light, shadows and colour | Graphics | done | #236 |
 | V3-132 | Realistic land, water and trees | GPT | done | #258. Not yet seen in real pictures: check under V3-160 |
 | V3-133 | Realistic roads and street detail | GPT | done | #257. Not yet seen in real pictures: check under V3-160 |
-| V3-161 | **Top art task.** One showcase block: about 10 buildings, a street, gardens, a small park and trees, finished to the best quality you can reach. See section 0 of `docs/ART-REALISM.md` | GPT | todo | Before any city-wide art. Continue V3-134 (#225) inside it |
+| V3-161 | **Top art task.** One showcase block: about 10 buildings, a street, gardens, a small park and trees, finished to the best quality you can reach. See section 0 of `docs/ART-REALISM.md` | GPT | done | #320: the scene and cameras. The art continues as V3-721 |
 | V3-134 | Realistic textures on walls, roofs and windows | GPT | on-hold | #225: replaced by free art (V3-720, V3-721). Close it |
 | V3-135 | Homes look like real buildings, in every style | GPT | todo | Can start now. Indian, European and American first |
 | V3-136 | Shops, offices, industry and public buildings look real | GPT | todo | Can start now |
 | V3-137 | UI/UX design: a finished-game look for every screen, starting with the main screen | GPT | done | #232. Not yet seen in real pictures: check under V3-160 |
-| V3-138 | The other screens to the same design: menus, New City, load, settings, windows | GPT | todo | Can start now: the main screen (#232) is merged |
+| V3-138 | The other screens to the same design: menus, New City, load, settings, windows | GPT | in-progress | #312 draft |
 | V3-139 | Screens feel alive: loading, transitions, hover and click, sounds in the right places | GPT | done | #333 |
 
 **Read `docs/briefs/README.md` and the brief of your task before you start.**
 
 **GPT's queue: all graphics, environment and UI/UX, every session** (the owner, 2026-12-24). Order: **V3-721 one finished street with free art (brief 33)**, nothing spread further until the owner approves; while waiting for the textures, screens: V3-185, V3-138, V3-139, V3-149, V3-157; then V3-165 (check the panels), V3-166, V3-167, V3-135, V3-136, V3-147, V3-409, V3-168, V3-155, V3-152, V3-156, V3-177, V3-183; V3-178 (icons) last. Until Goose's V3-607, V3-732 and V3-733 pull requests are merged, do not edit `ui/toolbar.gd`, `ui/info_view_bar.gd` or `game/info_view_overlay.gd`. **V3-134 (#225) is replaced by free art: stop it and close that pull request.** V3-146 (#259) waits.
+
+**Where GPT's work stands (24 December, start here in a new chat).** All pushed work is on GitHub. Do these in order:
+1. **#334** (V3-149 milestone cards): merge `main` in, check, mark ready.
+2. **#312** (V3-138 menus): merge `main` in (conflict in `ui/main_menu.gd`: keep the loading and page-fade code from #333), check, mark ready.
+3. **#331** (V3-721, the street): surface, tree and car work is pushed. No after pictures are posted yet: take them (brief 33, step 4), put before and after side by side in the pull request, then **stop and wait for the owner's approval** before spreading anything.
+4. Then the queue above. **Leave #259 (V3-146) alone**, it waits. V3-134 (#225) is finished with: free art replaced it.
+V3-139, V3-157 and V3-185 are merged.
 
 Not wanted by the owner: transport challenges.
 
@@ -101,7 +108,7 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-605 | Fuel refinery; ordinary factories use steel, plastics and fuel (brief 19) | Antigravity | todo | |
 | V3-606 | Noise from roads, industry, rail and the airport, with its map view (brief 20) | Antigravity | todo | |
 | V3-720 | Download the free CC0 art (brief 32) | Antigravity | done | #330: 26 texture folders. No tree models, grass cut-outs or cars |
-| V3-721 | One finished street with the free art (brief 33) | GPT | todo | |
+| V3-721 | One finished street with the free art (brief 33) | GPT | in-progress | #331 draft; needs after pictures and the owner's approval |
 | V3-730 | Tests for the route-finding queue (brief 34) | Goose | todo | |
 | V3-731 | Help topics for Parking and Rubbish (brief 34) | Goose | todo | |
 | V3-732 | Parking map view (brief 34) | Goose | todo | |
@@ -122,10 +129,10 @@ From the thread "Make Syncity feel like a finished game". Pictures: the project'
 | V3-143 | Warn when placing something that cannot work, such as a power plant away from any road | Product | done | #229. GitHub check only, not click-tested |
 | V3-144 | Season notices no longer stack up and cover the city | Product | done | #229. GitHub check only, not click-tested |
 | V3-145 | Locked build cards cut their text, and the news ticker is squeezed under the dock | GPT | done | #251. Not yet seen in real pictures: check under V3-160 |
-| V3-146 | Neighbour towns look like towns, not dark boxes | GPT | in-progress | #259. `game/map_view.gd` |
+| V3-146 | Neighbour towns look like towns, not dark boxes | GPT | in-progress | #259. Waits: do not work on it yet |
 | V3-147 | Industry yard containers look like toy blocks, worst at night | GPT | todo | Can start now |
 | V3-148 | Clicking a zoned tile can say "zone too small" when the zone is fine | City | in-review | #238. A bug |
-| V3-149 | A proper celebration card for milestones | GPT | todo | Can start now |
+| V3-149 | A proper celebration card for milestones | GPT | in-progress | #334 draft |
 
 ### Camera and licences (the owner, 2026-12-23)
 | Task | What | Owner | Status | Notes |
