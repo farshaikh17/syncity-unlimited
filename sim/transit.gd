@@ -410,6 +410,40 @@ func consider(world: SimWorld, home: Vector2i, job: Vector2i, car_minutes: float
 	return best
 
 
+## Remaining daily commuter places, using the same peak-hour model as line load.
+## Every leg of a transfer must have room (including a line ridden twice).
+func commuter_capacity(world: SimWorld, rides: Array) -> int:
+	if rides.is_empty():
+		return 0
+	var per_line: Dictionary = {}
+	for ride: Array in rides:
+		var id: int = int(ride[0])
+		per_line[id] = int(per_line.get(id, 0)) + 1
+	var room: int = 2147483647
+	var funding: float = world.budget.get_funding("transit") if world.budget.funding.has("transit") else 1.0
+	var peak: float = maxf(0.0001, float(cfg.get("peak_share_of_day", 0.14)) * float(cfg.get("peak_direction_share", 0.65)))
+	for id: int in per_line:
+		if not lines.has(id) or bool(lines[id].get("broken", false)):
+			return 0
+		var line: Dictionary = lines[id] as Dictionary
+		var vehicles: float = maxf(1.0, float(line["vehicles"]) * funding)
+		var headway: float = float(line["round_trip"]) / vehicles
+		var hourly: float = float(get_def(str(line["mode"])).get("capacity", 40)) * 60.0 / maxf(1.0, headway)
+		var booked: float = float((_acc.get(id, {}) as Dictionary).get("daily", 0.0))
+		var daily_room: float = maxf(0.0, maxf(1.0, hourly) / peak - booked)
+		room = mini(room, floori(daily_room / (trips_per_commuter_day() * float(per_line[id]))))
+	return room
+
+
+## The planner uses fare as a time penalty when people choose a route.
+## A real journey's elapsed time is walk, wait, transfer and ride time only.
+func travel_minutes(journey: Dictionary) -> float:
+	var elapsed: float = float(journey["minutes"])
+	for ride: Array in journey["rides"]:
+		elapsed -= float((lines[int(ride[0])] as Dictionary)["fare"]) * float(cfg.get("fare_minutes_per_money", 10.0))
+	return maxf(0.0, elapsed)
+
+
 ## Counts travellers on every line of their journey.
 func record_journey(rides: Array, riders_per_day: float) -> void:
 	_acc_journeys += riders_per_day
