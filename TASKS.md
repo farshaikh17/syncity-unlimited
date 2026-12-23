@@ -66,7 +66,7 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-156 | City events can be seen: crowds, stages and lights, match days | GPT | todo | After #262 |
 | V3-157 | Screens for city events, following a resident and photo mode look like the rest of the game | GPT | todo | Visual design only; the screens work already (#260, #261, #262) |
 | V3-158 | Photo mode, kept simple | Controls | done | #261. GitHub check only |
-| V3-159 | Map editor for making your own land: logic and screens. Lowest priority | Controls | in-progress | #266 |
+| V3-159 | Map editor for making your own land: logic and screens. Lowest priority | Controls | in-review | #266 |
 | V3-160 | Test what was built on 2026-12-23: planning mode, advisor, happiness page, timeline, checkpoints, missions, mega towers, pedestrians, events, following, photo mode, and real pictures of the new art | Controls | todo | One round with real clicks, when all technical work is merged: everything built on 2026-12-23 |
 | V3-162 | Test cities of 200,000 people have very long journeys to work (section 2 of the plan). Find the cause and improve it | Roads | todo | Check it is still true first |
 
