@@ -45,16 +45,16 @@ The game is ready when these first 30 minutes work without a problem:
 
 ## 2. Where the game stands
 
-Updated 2026-12-23, 09:25 UTC, for `main` at PR #174. **Built is not the same as finished:** roads, traffic and transport (`docs/reviews/2026-12-23-roads-traffic-transport.md`) and growth, money and neighbours (`docs/reviews/2026-12-23-growth-money-neighbours.md`) were tested by running the game's code, and most of what they found has been fixed since. The other notes come from the builders' own pull requests, not from hands-on play.
+Updated 2026-12-23, 11:00 UTC, for `main` at PR #206. **Built is not the same as finished:** roads, traffic and transport (`docs/reviews/2026-12-23-roads-traffic-transport.md`) and growth, money and neighbours (`docs/reviews/2026-12-23-growth-money-neighbours.md`) were tested by running the game's code, and most of what they found has been fixed since. The other notes come from the builders' own pull requests, not from hands-on play.
 
 | Wish | State | Still open |
 |---|---|---|
-| **Saving** | **Two serious faults** | Loading the automatic copy can overwrite it first, and "Save and quit" closes even when saving fails (V3-300, V3-301) |
+| **Saving** | Both serious faults fixed | Loading no longer overwrites a save, and a failed save keeps the city open (#185, #187). Not yet tried in the Windows app |
 | Zoning in blocks | Built | Small streets have a lasting off switch (#133). Needs hands-on play |
 | SimCity 4 camera | Built | Played without a problem in the 30-minute test |
 | Curved roads, interchanges | Built | Curves and the diamond work. New roads no longer cut bridges, highways or interchanges (#119) |
 | Traffic | Built | All five tools exist, on one Traffic page (#137, #141). Drivers share routes, cars queue and drive home. Jams in big cities can now be solved (#165). Test cities of 200,000 people still have very long journeys to work |
-| Public transport | Built in part | Changing lines, more kinds of rider and lines to other cities (#142, #149, #160). A line cannot yet give people jobs across a gap in the roads (V3-303). The sky train is in #175 |
+| Public transport | Built in part | Changing lines, more kinds of rider and lines to other cities (#142, #149, #160). A line now gives people jobs across a gap in the roads (#193), and there is a sky train (#175) |
 | **The look: graphics and menus** | **Better, not finished** | New style, main screen and windows (#155, #166), better land and buildings (#158, #167). The owner likes the landscape better and finds roads and other infrastructure still disappointing |
 | Weather, disasters | Built | Disasters now break things and cost money (#129), and weather changes solar and wind power (#132). All numbers are first guesses |
 | Neighbouring cities and trade | Built | Trade between the owner's own cities is real (#130), and computer towns have a switch (#135). Selling to a computer town has no upper limit yet |
@@ -63,7 +63,8 @@ Updated 2026-12-23, 09:25 UTC, for `main` at PR #174. **Built is not the same as
 | Themes | Built | European and American need a quality pass, then Indian |
 | Futuristic buildings | Built | Tower with sections, and a lock/unlock choice (#136). More of them wanted |
 | Options before a new game | Built | #136. Most options sit below the visible part of the page |
-| City size | About 200,000 people in test games (#157) | Maps of 3 and 4 km are in #173 |
+| City size | About 200,000 people in test games (#157) | Maps of 3 and 4 km (#173), and land can be bought at the edge (#179) |
+| Homes, slums, mega projects | Built, first version | Home prices, living space, slums and their cures, regional projects (#190 to #202). Tourism wonders are in #205 |
 | Mods and AI players | Built, first version | Outside mods (#162) and an MCP server (#169) |
 | Music | Built | Ten calm tracks with a choice (#159). The owner has not judged them yet |
 | Cheat menu | Built | Unlimited power and water work without a plant (#132) |
