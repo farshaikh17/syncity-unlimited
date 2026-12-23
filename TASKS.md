@@ -28,7 +28,7 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
 | V3-130 | Art guide: study SimCity 4 and its HD mods, list the gaps with pictures, set the rules for materials, colour and detail | Graphics | done | #221. `docs/ART-REALISM.md` |
-| V3-131 | Realistic light, shadows and colour | Graphics | in-review | #236 |
+| V3-131 | Realistic light, shadows and colour | Graphics | done | #236 |
 | V3-132 | Realistic land, water and trees | GPT | todo | Can be claimed: V3-131 is merged. Read `docs/ART-REALISM.md` |
 | V3-133 | Realistic roads and street detail | GPT | todo | Can be claimed: V3-131 is merged. Read `docs/ART-REALISM.md` |
 | V3-134 | Realistic textures on walls, roofs and windows | GPT | in-progress | #225. First sample not approved yet: see the comments there (closer pictures, stronger change) |
@@ -47,14 +47,14 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
-| V3-400 | Planning mode: cost and effect shown before building, nothing spent until confirmed | Roads | in-progress | #224. Builds on the cost hint and V3-308 |
+| V3-400 | Planning mode: cost and effect shown before building, nothing spent until confirmed | Roads | done | #224. GitHub check only, not play-tested |
 | V3-401 | Mayor's advisor: says what to fix next, and takes you there | Controls | todo | Builds on `ui/advisor_panel.gd` |
 | V3-402 | Neighbourhood happiness page | City | todo |  |
 | V3-403 | City history timeline: people, money, big events over the years | Mods | in-review | #223 |
 | V3-404 | Optional missions with rewards. Free building stays | City | todo | Builds on `sim/scenarios.gd` |
 | V3-405 | More achievements: first 100 residents, first 1,000 tourists and so on | Mods | in-review | #223. `data/achievements.json` has 26 already |
 | V3-406 | Mega towers as in SimCity 2013: several towers per city, stacked levels for homes, shops, offices, industry, tourism and services, with a choice of crowns and spires | City | todo | The Skyspire exists: one tower, levels for homes, market, offices, garden and one crown. Several towers per city, levels for homes, shops, offices, industry, tourism, services and a new transport level (people travel between towers), crowns: current, needle spire, glass dome garden. Sky bridges join close towers. As close to SimCity 2013 in structure as we can, with our own designs |
-| V3-407 | Pedestrians walk where people really go, and a map view of foot traffic | Roads | todo |  |
+| V3-407 | Pedestrians walk where people really go, and a map view of foot traffic | Roads | done | #239. Changes where walkers stand, not their look. GitHub check only, not play-tested |
 | V3-408 | The cheat menu is tucked away: opened by a small icon or a hotkey, not shown openly | GPT | todo |  |
 | V3-409 | Models for the mega tower levels, crowns and spires | GPT | todo | After V3-406. Each level is its own stackable piece with a clear look and lit windows, so any order works: homes, shops, offices, industry, tourism, services, transport. Three crowns and sky bridges. City uses simple stand-ins until then |
 | V3-410 | People on the streets look good. They need not look very human | GPT | todo | `game/pedestrian_view.gd`, `game/shaders/pedestrian.gdshader` |
