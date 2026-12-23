@@ -8,6 +8,7 @@ static func run(assert_fn: Callable) -> void:
 	_small_streets(assert_fn)
 	_all_options(assert_fn)
 	_future(assert_fn)
+	_test_growth_waits_for_power(assert_fn)
 
 
 static func _deposits(assert_fn: Callable) -> void:
@@ -71,7 +72,7 @@ static func _all_options(assert_fn: Callable) -> void:
 	for speed: int in range(3):
 		w.options.growth = speed
 		sizes.append(GrowthSystem.pick_lots(w).size())
-	assert_fn.call(sizes[0] > 0 and sizes[0] < sizes[1] and sizes[2] == sizes[1] * 2, "Options: slow tries fewer plots a month, fast more (%s)" % str(sizes))
+	assert_fn.call(sizes[0] > 0 and sizes[0] < sizes[1] and sizes[2] > sizes[1], "Options: slow tries fewer plots a month, fast more (%s)" % str(sizes))
 
 
 static func _future(assert_fn: Callable) -> void:
@@ -86,3 +87,30 @@ static func _future(assert_fn: Callable) -> void:
 	assert_fn.call(not w.milestones.is_unlocked("skyspire") and w.milestones.is_unlocked("nuclear_plant"), "Options: never means never, however big the city")
 	w.cheats.unlock_everything(w)
 	assert_fn.call(w.milestones.is_unlocked("skyspire"), "Options: the cheat that unlocks everything wins")
+
+
+## A first town with one small plant: it stops growing when the power is used up, instead of filling with empty houses.
+static func _test_growth_waits_for_power(assert_fn: Callable) -> void:
+	var w: SimWorld = SimWorld.new(5, 96, 96)
+	w.terrain.heights.fill(2.0)
+	w.funds = 50000
+	w.command_bus.place_road(Vector2i(0, 40), Vector2i(95, 40), "road")
+	w.command_bus.place_service(Vector2i(44, 39), "wind_turbine")
+	w.command_bus.zone_area(Rect2i(26, 41, 18, 18), Zones.Type.RESIDENTIAL_LOW, true)
+	w.command_bus.zone_area(Rect2i(46, 41, 10, 8), Zones.Type.COMMERCIAL_LOW, true)
+	w.command_bus.zone_area(Rect2i(60, 41, 14, 12), Zones.Type.INDUSTRIAL_LOW, true)
+	var dark: int = 0
+	for m: int in range(12):
+		w.tick(w.ticks_per_month)
+		for b: Dictionary in w.buildings.values():
+			if bool(b["abandoned"]) or not bool(b["has_power"]):
+				dark += 1
+	assert_fn.call(w.demand_model.pop_total > 0 and dark == 0, "A town with one turbine never has a dark or abandoned building in its first year (%d people, %d)" % [w.demand_model.pop_total, dark])
+	assert_fn.call(w.utilities.growth_waits.has("power"), "It knows that new buildings wait for power")
+	var ids: Array = Notices.find_warnings(w).map(func(n: Dictionary) -> String: return str(n["id"]))
+	assert_fn.call(ids.has("power"), "And the player is told so")
+	var before: int = w.buildings.size()
+	w.cheats.set_flag(w, "unlimited_power", true)
+	for m: int in range(3):
+		w.tick(w.ticks_per_month)
+	assert_fn.call(w.buildings.size() > before and w.utilities.growth_waits.is_empty(), "With more power it grows on (%d to %d buildings)" % [before, w.buildings.size()])

@@ -56,12 +56,13 @@ static func build_big_city() -> SimWorld:
 		world.road_graph.place_road_line(Vector2i(col_x, 8), Vector2i(col_x, 249), "avenue", world.terrain)
 
 	# Clean wind turbines along left margin and water pumps at top river.
-	for p_idx: int in range(240):
+	# Enough of them for calm weather too, because plots that burn down are only rebuilt while there is power to spare.
+	for p_idx: int in range(360):
 		var px: int = 2 + (p_idx % 5)
 		var py: int = 10 + (p_idx / 5) * 2
 		world.utilities.place_utility(Vector2i(px, py), "wind_turbine", world)
 		world.utilities.place_utility(Vector2i(px, py), "power_line", world)
-	for y_pow: int in range(10, 110):
+	for y_pow: int in range(10, 156):
 		world.utilities.place_utility(Vector2i(7, y_pow), "power_line", world)
 	for w_idx: int in range(26):
 		var wx: int = 10 + w_idx * 4
