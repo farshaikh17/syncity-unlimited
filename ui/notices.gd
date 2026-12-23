@@ -136,6 +136,9 @@ func _on_month(month: int, _tick: int) -> void:
 			return
 
 
+## How late deliveries are before the player is told, see TrafficSystem.freight_late.
+const LATE_DELIVERIES: float = 0.3
+
 ## Most urgent first.
 static func find_warnings(world: SimWorld) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -163,6 +166,8 @@ static func find_warnings(world: SimWorld) -> Array[Dictionary]:
 		out.append({"id": "fire", "title": "No fire station", "text": "A single fire can burn down a whole street. Build a fire station."})
 	if world.civics.dirty_water > 0.3:
 		out.append({"id": "dirty_water", "title": "The tap water is dirty", "text": "People get ill from it. Build a water treatment plant, or move pumps away from factories and landfills."})
+	if pop >= 500 and world.traffic.freight_late > LATE_DELIVERIES:
+		out.append({"id": "deliveries", "title": "Deliveries are stuck in traffic", "text": "Shops and factories pay up to %d in 100 less tax because trucks arrive late. Widen the full roads in the Traffic window, or give trucks another way." % roundi(Goods.LATE_COST * world.traffic.freight_late * 100.0)})
 	var gone: float = float(world.demand_model.staying_away.get("homes", 0.0))
 	if pop >= 200 and gone >= 0.08 and MovingOut.average_tax(world, Zones.Category.RESIDENTIAL) > 10.0:
 		out.append({"id": "leaving", "title": "People are moving away", "text": "About %d in 100 homes will stand empty, mostly because of high taxes. Lower them in City Hall and people come back." % roundi(gone * 100.0)})
