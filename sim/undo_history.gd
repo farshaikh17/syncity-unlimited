@@ -10,7 +10,7 @@ signal changed()
 const MAX_STEPS: int = 50
 const TYPES: Array = [CommandBus.CommandType.PLACE_ROAD, CommandBus.CommandType.ZONE_AREA, CommandBus.CommandType.PLACE_SERVICE,
 	CommandBus.CommandType.PLACE_ROUNDABOUT, CommandBus.CommandType.PLACE_RAMP, CommandBus.CommandType.PLACE_INTERCHANGE, CommandBus.CommandType.SET_LANES,
-	CommandBus.CommandType.WIDEN_ROADS]
+	CommandBus.CommandType.WIDEN_ROADS, CommandBus.CommandType.RESHAPE]
 
 var _world: SimWorld
 var _undo: Array[Dictionary] = []
@@ -139,6 +139,8 @@ static func _label(cmd: Dictionary) -> String:
 			return "lane change"
 		CommandBus.CommandType.WIDEN_ROADS:
 			return "wider roads"
+		CommandBus.CommandType.RESHAPE:
+			return "reshaped road"
 		CommandBus.CommandType.ZONE_AREA:
 			return "zone"
 	return "building"

@@ -46,7 +46,7 @@ static func id_of(item: Dictionary) -> String:
 
 
 func has_picture() -> bool:
-	return _texture != null or picture_id in ["street", "road", "avenue", "highway", "ramp", "trumpet", "cloverleaf", "interchange", "roundabout", "junction_lights", "junction_stop", "lanes", "bus_lane", "trucks", "flip", "jams", "bus", "tram", "metro", "train", "ferry", "skytrain", "lines", "power_line", "water_pipe"]
+	return _texture != null or picture_id in ["street", "road", "avenue", "highway", "ramp", "trumpet", "cloverleaf", "interchange", "roundabout", "junction_lights", "junction_stop", "lanes", "reshape", "bus_lane", "trucks", "flip", "jams", "bus", "tram", "metro", "train", "monorail", "ferry", "skytrain", "lines", "power_line", "water_pipe"]
 
 
 func _draw() -> void:
@@ -113,6 +113,13 @@ func _draw() -> void:
 			_arrow([29, 60, 29, 30, 20, 24], Vector2(-1, 0))
 			_arrow([59, 60, 59, 22], Vector2(0, -1))
 			_arrow([89, 60, 89, 30, 98, 24], Vector2(1, 0))
+		"reshape":
+			draw_rect(Rect2(0, 6, 118, 58), ASPHALT)
+			draw_rect(Rect2(0, 26, 118, 18), Color("5c8f45"))
+			for x: float in [18.0, 46.0, 74.0, 102.0]:
+				draw_circle(Vector2(x, 35), 6.0, Color("3f6e2f"))
+			_dashes(Vector2(0, 16), Vector2(118, 16))
+			_dashes(Vector2(0, 54), Vector2(118, 54))
 		"bus_lane":
 			draw_rect(Rect2(0, 6, 118, 58), ASPHALT)
 			draw_rect(Rect2(0, 36, 118, 26), Color("a8443c"))
@@ -161,6 +168,15 @@ func _draw() -> void:
 				draw_rect(Rect2(14 + i * 30, 20, 29, 20), Color.WHITE)
 				draw_rect(Rect2(17 + i * 30, 24, 23, 8), Color("26343c"))
 				draw_rect(Rect2(14 + i * 30, 34, 29, 3), Color("35d0e0"))
+		"monorail":
+			draw_rect(Rect2(0, 0, 118, 70), SKY)
+			draw_rect(Rect2(0, 62, 118, 8), ASPHALT)
+			for x: float in [28.0, 84.0]:
+				draw_rect(Rect2(x, 42, 6, 24), Color("aeb8be"))
+			draw_rect(Rect2(0, 38, 118, 6), Color("cfcac0"))
+			draw_rect(Rect2(30, 22, 60, 16), Color("e0587a"))
+			for x: int in range(5):
+				draw_rect(Rect2(34 + x * 11, 26, 8, 6), Color("26343c"))
 		"ferry":
 			draw_rect(Rect2(0, 0, 118, 70), SKY)
 			draw_rect(Rect2(0, 46, 118, 24), Color("3e7fa6"))

@@ -14,6 +14,7 @@ var lanes: Dictionary = {} # Vector2i junction -> [lanes of arm 0..3, bits of th
 var lane_fit: Dictionary = {} # Vector2i junction -> how much more it passes with those lanes. Worked out, so undo leaves it alone
 var turned_away: Dictionary = {} # Vector2i junction -> cars a day that made a turn the player has forbidden, counted when it was forbidden
 var rail: Dictionary = {} # Vector2i tile -> true on a road with a railway down the middle. Worked out from the train lines
+var middle: Dictionary = {} # Vector2i tile -> what the middle of a reshaped road is used for, see RoadReshape.USES
 var centers: Array = [] # [{"c": Vector2i, "r": int}] of built roundabouts, for drawing the island
 
 
@@ -25,13 +26,14 @@ func erase_tile(t: Vector2i) -> void:
 	no_trucks.erase(t)
 	bus_lane.erase(t)
 	rail.erase(t)
+	middle.erase(t)
 	lanes.erase(t)
 	lane_fit.erase(t)
 	turned_away.erase(t)
 
 
 func is_empty() -> bool:
-	return one_way.is_empty() and levels.is_empty() and roundabout.is_empty() and junction.is_empty() and span.is_empty() and no_trucks.is_empty() and bus_lane.is_empty() and rail.is_empty() and lanes.is_empty() and centers.is_empty()
+	return one_way.is_empty() and levels.is_empty() and roundabout.is_empty() and junction.is_empty() and span.is_empty() and no_trucks.is_empty() and bus_lane.is_empty() and rail.is_empty() and middle.is_empty() and lanes.is_empty() and centers.is_empty()
 
 
 ## Whether a tile lies on the island of a roundabout.
@@ -60,13 +62,13 @@ func drop_broken_roundabouts() -> void:
 
 ## Everything this keeps about one tile, so undo can put it back exactly.
 func tile_state(t: Vector2i) -> Array:
-	return [one_way.get(t), levels.get(t), roundabout.get(t), junction.get(t), span.get(t), no_trucks.get(t), bus_lane.get(t), lanes.get(t)]
+	return [one_way.get(t), levels.get(t), roundabout.get(t), junction.get(t), span.get(t), no_trucks.get(t), bus_lane.get(t), lanes.get(t), middle.get(t)]
 
 
 ## Adds every tile where this and an older copy differ to `into`. Maps that are the same cost almost nothing.
 func add_changes(old: RoadExtras, into: Dictionary) -> void:
-	var now: Array[Dictionary] = [one_way, levels, roundabout, junction, span, no_trucks, bus_lane, lanes]
-	var before: Array[Dictionary] = [old.one_way, old.levels, old.roundabout, old.junction, old.span, old.no_trucks, old.bus_lane, old.lanes]
+	var now: Array[Dictionary] = [one_way, levels, roundabout, junction, span, no_trucks, bus_lane, lanes, middle]
+	var before: Array[Dictionary] = [old.one_way, old.levels, old.roundabout, old.junction, old.span, old.no_trucks, old.bus_lane, old.lanes, old.middle]
 	for i: int in range(now.size()):
 		if now[i] == before[i]:
 			continue
@@ -79,7 +81,7 @@ func add_changes(old: RoadExtras, into: Dictionary) -> void:
 
 
 func set_tile_state(t: Vector2i, state: Array) -> void:
-	var maps: Array[Dictionary] = [one_way, levels, roundabout, junction, span, no_trucks, bus_lane, lanes]
+	var maps: Array[Dictionary] = [one_way, levels, roundabout, junction, span, no_trucks, bus_lane, lanes, middle]
 	for i: int in range(maps.size()):
 		if state[i] == null:
 			maps[i].erase(t)
@@ -101,6 +103,7 @@ func copy() -> RoadExtras:
 	out.bus_lane = bus_lane.duplicate()
 	out.lanes = lanes.duplicate()
 	out.rail = rail.duplicate()
+	out.middle = middle.duplicate()
 	out.lane_fit = lane_fit.duplicate()
 	out.turned_away = turned_away.duplicate()
 	out.centers = centers.duplicate(true)

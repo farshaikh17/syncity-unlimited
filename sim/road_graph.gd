@@ -1305,6 +1305,15 @@ func _set_room(edge: Dictionary) -> void:
 			marked += int(extras.bus_lane.has(tiles[i]))
 	edge["bus_lane"] = marked > 0 and marked * 2 >= tiles.size() - 2
 	edge["capacity"] = float(def.get("capacity", 400.0)) * (float(def["bus_lane_keeps"]) if bool(edge["bus_lane"]) else 1.0)
+	if not extras.middle.is_empty():
+		var used: Dictionary = {}
+		for t: Vector2i in tiles:
+			if extras.middle.has(t):
+				used[extras.middle[t]] = int(used.get(extras.middle[t], 0)) + 1
+		for use: Variant in used:
+			# Most of the stretch between its junctions has to be reshaped before it slows anybody.
+			if int(used[use]) * 2 >= tiles.size() - 2:
+				edge["capacity"] = float(edge["capacity"]) * RoadReshape.room_kept(str(edge["road_type"]), int(edge["flow"]) != 0, str(use))
 	if not extras.rail.is_empty():
 		var on_rail: int = 0
 		for t: Vector2i in tiles:
@@ -1313,6 +1322,17 @@ func _set_room(edge: Dictionary) -> void:
 			# The rails take the middle lane each way.
 			var lanes: int = int(LaneControl.LANES_OF.get(str(edge["road_type"]), 2))
 			edge["capacity"] = float(edge["capacity"]) * float(maxi(1, lanes - 1)) / float(lanes)
+
+
+## Gives the middle of these tiles a use, or back to the cars with "open".
+func set_middle(tiles: Array[Vector2i], use: String) -> void:
+	for t: Vector2i in tiles:
+		if use == "open":
+			extras.middle.erase(t)
+		else:
+			extras.middle[t] = use
+	for e: Dictionary in edges:
+		_set_room(e)
 
 
 ## Where railways run down the middle of roads now. Returns the tiles that changed.
@@ -1326,6 +1346,8 @@ func set_rail(tiles: Dictionary) -> Array[Vector2i]:
 			changed.append(t_v as Vector2i)
 	if not changed.is_empty():
 		extras.rail = tiles
+		for t_v: Variant in tiles:
+			extras.middle.erase(t_v) # the rails have it now
 		for e: Dictionary in edges:
 			_set_room(e)
 	return changed

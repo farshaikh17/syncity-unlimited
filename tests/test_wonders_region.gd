@@ -22,7 +22,7 @@ static func run(check: Callable) -> void:
 	w.specialisations.amounts["tourism"] = 2000.0
 	w.neighbours.roads_out = 1
 	w.neighbours.connected.append("west")
-	var trips: Array[Dictionary] = MegaProjects.visitor_trips(w)
+	var trips: Array[Dictionary] = Travellers.trips(w).filter(func(t: Dictionary) -> bool: return (t["dst"] as Vector2i) == w.traffic.road_beside(w, MegaProjects.wonders(w)[0]["origin"] as Vector2i, MegaProjects.wonders(w)[0]["size"] as Vector2i))
 	var gates: Array[Vector2i] = Freight.ways_out(w)
 	check.call(not gates.is_empty() and (trips.size() == 1 and float(trips[0]["trucks"]) == 500.0), "Wonders: visitors drive to them (%d ways out, %d trips)" % [gates.size(), trips.size()])
 	var region: RegionMap = RegionMap.new()
