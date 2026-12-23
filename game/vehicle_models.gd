@@ -2,8 +2,8 @@ class_name VehicleModels
 extends RefCounted
 ## Original low-poly vehicle and pedestrian meshes. Vehicles face -Z with wheels on y = 0; UV2.x carries the material part.
 
-enum Body { HATCHBACK, SEDAN, SUV, ESTATE, PICKUP, VAN, TAXI, BUS, TRUCK }
-enum Part { PAINT, GLASS, DARK, HEADLIGHT, TAILLIGHT, TRIM, TAXI_SIGN }
+enum Body { HATCHBACK, SEDAN, SUV, ESTATE, PICKUP, VAN, TAXI, BUS, TRUCK, AUTO_RICKSHAW, SCOOTER, TANKER }
+enum Part { PAINT, GLASS, DARK, HEADLIGHT, TAILLIGHT, TRIM, TAXI_SIGN, CARGO, CANOPY }
 
 ## length, width, body height, cabin height, cabin front, cabin back (fractions of length from the nose)
 const SPECS: Dictionary = {
@@ -14,7 +14,7 @@ const SPECS: Dictionary = {
 	Body.PICKUP: [5.1, 1.88, 0.78, 0.66, 0.26, 0.56],
 	Body.TAXI: [4.5, 1.74, 0.60, 0.56, 0.28, 0.82],
 }
-const LENGTHS: Dictionary = {Body.VAN: 5.2, Body.BUS: 9.6, Body.TRUCK: 7.2}
+const LENGTHS: Dictionary = {Body.VAN: 5.2, Body.BUS: 9.6, Body.TRUCK: 7.2, Body.AUTO_RICKSHAW: 2.8, Body.SCOOTER: 1.9, Body.TANKER: 7.4}
 
 static var _cache: Dictionary = {}
 
@@ -41,6 +41,12 @@ static func get_mesh(body: Body, detail: int = 0) -> ArrayMesh:
 			_bus(st)
 		Body.TRUCK:
 			_truck(st)
+		Body.AUTO_RICKSHAW:
+			_auto(st)
+		Body.SCOOTER:
+			_scooter(st)
+		Body.TANKER:
+			_tanker(st)
 		_:
 			_car(st, SPECS[body] as Array, body)
 	var mesh: ArrayMesh = st.commit()
@@ -66,7 +72,21 @@ static func _simple(st: SurfaceTool, body: Body, lights: bool) -> void:
 			_hull(st, z0 + 0.06, -z0 - 0.04, 1.22, 1.14, 2.45, 2.95, 0.12, 0.08, Part.PAINT)
 		Body.TRUCK:
 			_hull(st, z0, z0 + 1.75, 1.12, 0.98, 0.25, 2.35, 0.34, 0.0, Part.PAINT)
-			_box(st, Vector3(0.0, 1.80, 0.95), Vector3(2.30, 2.70, 5.10), Part.TRIM)
+			_box(st, Vector3(0.0, 1.80, 0.95), Vector3(2.30, 2.70, 5.10), Part.CARGO)
+		Body.AUTO_RICKSHAW:
+			w = 1.3
+			lamp_y = 0.75
+			_hull(st, z0, -z0, 0.45, 0.65, 0.30, 1.10, 0.0, 0.0, Part.PAINT)
+			_hull(st, z0 + 0.45, -z0, 0.65, 0.55, 1.10, 1.85, 0.35, 0.10, Part.CANOPY)
+		Body.SCOOTER:
+			w = 0.6
+			lamp_y = 0.75
+			_hull(st, z0, -z0, 0.20, 0.18, 0.25, 0.85, 0.20, 0.15, Part.DARK)
+			_hull(st, -0.20, 0.35, 0.28, 0.20, 0.80, 1.70, 0.08, 0.08, Part.PAINT)
+		Body.TANKER:
+			w = 2.3
+			_hull(st, z0, z0 + 1.75, 1.12, 0.98, 0.25, 2.35, 0.34, 0.0, Part.PAINT)
+			_box(st, Vector3(0.0, 1.55, 1.0), Vector3(2.10, 1.70, 5.10), Part.CARGO)
 		_:
 			var spec: Array = SPECS[body] as Array
 			w = float(spec[1])
@@ -149,8 +169,63 @@ static func _truck(st: SurfaceTool) -> void:
 	_hull(st, -l * 0.5 + 0.05, -l * 0.5 + 1.75, 1.08, 0.98, 1.35, 2.35, 0.34, 0.0, Part.PAINT)
 	_box(st, Vector3(0.0, 1.80, -l * 0.5 + 0.22), Vector3(1.84, 0.70, 0.30), Part.GLASS)
 	_box(st, Vector3(0.0, 1.80, -l * 0.5 + 0.95), Vector3(2.10, 0.60, 0.70), Part.GLASS)
-	_box(st, Vector3(0.0, 1.95, 0.95), Vector3(2.30, 2.40, 5.10), Part.TRIM)
+	_box(st, Vector3(0.0, 1.95, 0.95), Vector3(2.30, 2.40, 5.10), Part.CARGO)
 	_box(st, Vector3(0.0, 1.30, 0.95), Vector3(2.33, 0.22, 5.12), Part.PAINT)
+	_lights_and_wheels(st, l, 2.24, 0.82, 0.46, l * 0.31)
+
+
+## Three wheels, a narrow nose, open sides and a canvas roof.
+static func _auto(st: SurfaceTool) -> void:
+	_hull(st, -1.40, -0.55, 0.30, 0.34, 0.42, 1.10, 0.14, 0.0, Part.PAINT)
+	_hull(st, -0.55, 1.40, 0.65, 0.65, 0.36, 0.95, 0.0, 0.05, Part.PAINT)
+	_box(st, Vector3(0.0, 1.38, -0.62), Vector3(0.86, 0.55, 0.05), Part.GLASS)
+	_box(st, Vector3(0.0, 1.35, 1.26), Vector3(1.24, 0.82, 0.10), Part.CANOPY)
+	_hull(st, -0.70, 1.36, 0.66, 0.54, 1.72, 1.92, 0.12, 0.10, Part.CANOPY)
+	for sx: float in [-1.0, 1.0]:
+		_box(st, Vector3(sx * 0.58, 1.33, -0.50), Vector3(0.05, 0.80, 0.05), Part.DARK)
+		_wheel(st, Vector3(sx * 0.58, 0.25, 0.85), 0.25, sx)
+	_wheel(st, Vector3(0.0, 0.25, -1.08), 0.25, 1.0)
+	_box(st, Vector3(0.0, 0.92, -1.38), Vector3(0.18, 0.14, 0.10), Part.HEADLIGHT)
+	_box(st, Vector3(0.0, 0.70, 1.40), Vector3(0.80, 0.12, 0.06), Part.TAILLIGHT)
+
+
+## A scooter and its rider, who wears the paint colour.
+static func _scooter(st: SurfaceTool) -> void:
+	for z: float in [-0.68, 0.66]:
+		_wheel(st, Vector3(0.0, 0.24, z), 0.24, 1.0)
+	_hull(st, -0.50, 0.90, 0.17, 0.15, 0.30, 0.72, 0.10, 0.12, Part.PAINT)
+	_box(st, Vector3(0.0, 0.76, 0.42), Vector3(0.28, 0.10, 0.70), Part.DARK)
+	_box(st, Vector3(0.0, 0.88, -0.58), Vector3(0.20, 0.62, 0.14), Part.PAINT)
+	_box(st, Vector3(0.0, 1.20, -0.55), Vector3(0.62, 0.06, 0.06), Part.DARK)
+	_box(st, Vector3(0.0, 1.14, 0.20), Vector3(0.40, 0.60, 0.26), Part.CARGO)
+	_box(st, Vector3(0.0, 0.80, -0.02), Vector3(0.34, 0.16, 0.46), Part.DARK)
+	_box(st, Vector3(0.0, 1.60, 0.14), Vector3(0.26, 0.28, 0.28), Part.PAINT)
+	_box(st, Vector3(0.0, 1.02, -0.66), Vector3(0.14, 0.12, 0.08), Part.HEADLIGHT)
+	_box(st, Vector3(0.0, 0.66, 0.90), Vector3(0.16, 0.10, 0.06), Part.TAILLIGHT)
+
+
+static func _tanker(st: SurfaceTool) -> void:
+	var l: float = 7.4
+	_box(st, Vector3(0.0, 0.62, 0.0), Vector3(1.5, 0.24, l - 0.4), Part.DARK)
+	_hull(st, -l * 0.5, -l * 0.5 + 1.75, 1.12, 1.06, 0.40, 1.35, 0.06, 0.0, Part.PAINT)
+	_hull(st, -l * 0.5 + 0.05, -l * 0.5 + 1.75, 1.08, 0.98, 1.35, 2.35, 0.34, 0.0, Part.PAINT)
+	_box(st, Vector3(0.0, 1.80, -l * 0.5 + 0.22), Vector3(1.84, 0.70, 0.30), Part.GLASS)
+	# The tank: eight sides along the lorry, with a band in the cab's colour.
+	for band: Array in [[-1.55, 3.55, 1.05, Part.CARGO], [0.75, 1.25, 1.08, Part.PAINT]]:
+		var front: Array[Vector3] = []
+		var back: Array[Vector3] = []
+		for i: int in range(8):
+			var a: float = (float(i) + 0.5) / 8.0 * TAU
+			var b: float = a + TAU / 8.0
+			var p: Vector3 = Vector3(cos(a), sin(a), 0.0) * float(band[2]) + Vector3(0.0, 1.78, 0.0)
+			var q: Vector3 = Vector3(cos(b), sin(b), 0.0) * float(band[2]) + Vector3(0.0, 1.78, 0.0)
+			var z0: Vector3 = Vector3(0.0, 0.0, float(band[0]))
+			var z1: Vector3 = Vector3(0.0, 0.0, float(band[1]))
+			_face(st, [p + z0, q + z0, q + z1, p + z1], Vector3(cos((a + b) * 0.5), sin((a + b) * 0.5), 0.0), band[3] as Part)
+			front.append(p + z0)
+			back.append(p + z1)
+		_face(st, front, Vector3(0.0, 0.0, -1.0), band[3] as Part)
+		_face(st, back, Vector3(0.0, 0.0, 1.0), band[3] as Part)
 	_lights_and_wheels(st, l, 2.24, 0.82, 0.46, l * 0.31)
 
 

@@ -3,7 +3,7 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 uniform float night_factor = 0.0;
 
-// UV2.x = part: 0 paint, 1 glass, 2 dark trim/tyre, 3 headlight, 4 tail light, 5 light trim, 6 taxi sign
+// UV2.x = part: 0 paint, 1 glass, 2 dark trim/tyre, 3 headlight, 4 tail light, 5 light trim, 6 taxi sign, 7 load or rider, 8 canvas roof
 void fragment() {
 	int part = int(UV2.x + 0.5);
 	vec3 c = pow(COLOR.rgb, vec3(2.2));
@@ -29,6 +29,15 @@ void fragment() {
 	} else if (part == 6) {
 		c = vec3(0.9, 0.7, 0.2);
 		em = c * 1.2 * night_factor;
+	} else if (part == 7) {
+		// Loads and riders' clothes: a paler shade of the paint, turned so that it differs from the cab.
+		c = mix(c.gbr, vec3(0.42, 0.40, 0.36), 0.45);
+		ROUGHNESS = 0.7;
+		METALLIC = 0.0;
+	} else if (part == 8) {
+		c = vec3(0.80, 0.50, 0.03);
+		ROUGHNESS = 0.75;
+		METALLIC = 0.0;
 	}
 	ALBEDO = c;
 	EMISSION = em;
