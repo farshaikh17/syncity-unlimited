@@ -26,6 +26,7 @@ func setup(p_world: SimWorld) -> void:
 	_world.month_passed.connect(func(month: int, _t: int) -> void: _month_due = month)
 	_world.milestones.milestone_unlocked.connect(_on_milestone)
 	_world.goal_reached.connect(func(title: String, prize: int) -> void: show_notice("Goal reached: " + UiTheme.money(prize), title, UiTheme.GOOD))
+	_world.mission_news.connect(func(title: String, prize: int) -> void: show_notice(title, "Prize " + UiTheme.money(prize) if prize > 0 else "No harm done. It can be tried again.", UiTheme.GOOD if prize > 0 else UiTheme.WARN))
 	_world.fires.fire_started.connect(_on_fire)
 	_world.fires.fire_ended.connect(_on_fire_ended)
 
