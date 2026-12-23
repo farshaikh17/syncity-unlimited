@@ -136,3 +136,15 @@ The owner added Antigravity as a further builder from 2026-12-24, for technical 
 - **Never** push to `main`, rewrite history, delete another's branch, skip or weaken a test, or edit `TASKS.md`, `docs/PLAN-V3.md`, `AGENTS.md` or this file.
 - **No play testing**, long automatic games or picture runs unless a task says so.
 - If it cannot push to GitHub, it says so in one line and asks the owner for write access.
+
+## 10. Goose
+
+Added by the owner on 2026-12-24: the Goose app on their laptop with a free NVIDIA Nemotron model. Not yet proven, so it gets small, separate, low-risk tasks.
+
+- **Its tasks** are those in "Goose's queue" at the end of `TASKS.md`, **one at a time, in order**, from `docs/briefs/34-goose-tasks.md`. The next one starts only after the Sim City project has **merged** the one before.
+- **Branch** `goose/V3-xxx-short-name`, one **draft** pull request titled `V3-xxx: ...`, first line of the body `Claimed by: Goose`. Mark it ready when done.
+- **Change only the files the task names.** Nothing else, however small. Never a file an open GPT pull request changes.
+- **Never** push to `main`, merge, rewrite history, delete a branch, delete or weaken a test, or edit `TASKS.md`, `AGENTS.md`, this file or anything in `docs/`.
+- **Two failed tries, then stop** and say in plain words what failed, with the error. Never claim a test passed unless you ran it and saw it pass.
+- **No play testing.** No spending or signing up. Never put a password or token in a file, commit or pull request.
+

@@ -1,4 +1,4 @@
-# 18. Missing map views (V3-604), owner: Antigravity. **Part one now:** the Garbage view (reach and how full landfills are) and the Parking view, using what exists today. **Part two after V3-602 and V3-603:** water pollution, sewage, piled rubbish.
+# 18. Missing map views (V3-604), owner: Antigravity. The Parking view and a simple Rubbish view are **Goose's** (V3-732, V3-733, brief 34): do not redo them. **Antigravity, after V3-602, V3-603 and V3-733:** water pollution, sewage, piled rubbish.
 
 ## Today
 `game/info_view_overlay.gd` (`ViewMode`: POWER, WATER, LAND_VALUE, POLLUTION, TRAFFIC, CRIME, POLICE, FIRE, HEALTH, EDUCATION, ZONES, HOMES, FOOT) and the list with legend in `ui/info_view_bar.gd` (label, mode, one plain line, colour key; key V).
