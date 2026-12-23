@@ -39,7 +39,7 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 | V3-136 | Shops, offices, industry and public buildings look real | GPT | todo | Can start now |
 | V3-137 | UI/UX design: a finished-game look for every screen, starting with the main screen | GPT | done | #232. Not yet seen in real pictures: check under V3-160 |
 | V3-138 | The other screens to the same design: menus, New City, load, settings, windows | GPT | todo | Can start now: the main screen (#232) is merged |
-| V3-139 | Screens feel alive: loading, transitions, hover and click, sounds in the right places | GPT | todo | Can start now |
+| V3-139 | Screens feel alive: loading, transitions, hover and click, sounds in the right places | GPT | done | #333 |
 
 **Read `docs/briefs/README.md` and the brief of your task before you start.**
 
@@ -68,7 +68,7 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-154 | City events: festivals, concerts, big matches | City | done | #262. GitHub check only. Looks are V3-156 |
 | V3-155 | Building shapes for the East Asian, Middle Eastern, Latin American and African looks, with industry, street furniture and yards | GPT | todo | After the ids are merged. `game/buildinggen/theme_looks.gd` |
 | V3-156 | City events can be seen: crowds, stages and lights, match days | GPT | todo | After #262 |
-| V3-157 | Screens for city events, following a resident and photo mode look like the rest of the game | GPT | todo | Visual design only; the screens work already (#260, #261, #262) |
+| V3-157 | Screens for city events, following a resident and photo mode look like the rest of the game | GPT | done | #335 |
 | V3-158 | Photo mode, kept simple | Controls | done | #261. GitHub check only |
 | V3-159 | Map editor for making your own land: logic and screens. Lowest priority | Controls | in-review | #266 |
 | V3-160 | Test what was built on 2026-12-23: planning mode, advisor, happiness page, timeline, checkpoints, missions, mega towers, pedestrians, events, following, photo mode, and real pictures of the new art | Controls | done | Final round on 2026-12-23, passed after #275. Run in the cloud, not on the laptop |
@@ -91,7 +91,7 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-182 | Tolls, fares and ticket prices, road wear and repairs and accidents with a switch, taxis and auto-rickshaws | Controls | done | Merged, #297 and earlier. GitHub check only, not seen on screen |
 | V3-183 | The looks for V3-180 to V3-182: flyover pillars, stacked stations, firefighters at work, emergency vehicles, goods, taxis, paths and public space | GPT | todo | Can start now: the rules for V3-180 to V3-182 are merged |
 | V3-184 | One simple "change this road" panel (lanes and turns, flyover, what goes below, footpath, median) and easier building for beginners | Controls | done | #313, #316, #319. Widening is by click, not by dragging. Not play-tested |
-| V3-185 | The look of the "change this road" panel and the beginner building aids | GPT | todo | Can start now. Panel `ui/road_actions.gd`, lane arrows `ui/lane_panel.gd`; the five middle-of-road cards share one picture, so do the footpath cards: give each its own. Follow `docs/briefs/11-screens.md` |
+| V3-185 | The look of the "change this road" panel and the beginner building aids | GPT | done | #332. Not yet tried in Windows |
 | V3-186 | Beginner mode: advanced tools stay hidden until the city grows, with a switch to show everything | Controls | done | #322. Not play-tested |
 | V3-600 | Cars drive on slip ramps and flyover decks (brief 14) | Antigravity | todo | |
 | V3-601 | Game days stay fast in very big cities (brief 15) | Antigravity | todo | |
