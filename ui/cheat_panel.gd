@@ -6,7 +6,7 @@ extends CanvasLayer
 
 signal brush_chosen()
 
-const RESOURCES: Array = [["coal", "Coal"], ["oil", "Oil"], ["ore", "Ore"], ["farmland", "Rich farmland"]]
+const RESOURCES: Array = [["coal", "Coal"], ["oil", "Oil"], ["ore", "Ore"], ["farmland", "Farmland"]]
 
 var _world: SimWorld
 var _tools: WorldTools
@@ -85,6 +85,7 @@ func _sync() -> void:
 	(_checks["unlimited_water"] as CheckBox).set_pressed_no_signal(c.unlimited_water)
 	(_checks["high_demand"] as CheckBox).set_pressed_no_signal(c.high_demand)
 	(_checks["disasters"] as CheckBox).set_pressed_no_signal(_world.wide.disasters.enabled)
+	(_checks["lasting"] as CheckBox).set_pressed_no_signal(not _world.options.resources_run_out)
 	_brush_box.visible = has_deposits()
 	_note.text = "Cheats used in this city." if c.used else "Nothing is switched on."
 
@@ -161,15 +162,15 @@ func _build_ui() -> void:
 		_world.cheats.used = true
 		if _buildings != null:
 			_buildings.finish_construction()))
-	box.add_child(UiTheme.label("Land and water", 15, UiTheme.MUTED))
 	var water: HBoxContainer = HBoxContainer.new()
+	water.add_child(UiTheme.label("Dig a", 15, UiTheme.MUTED))
 	water.add_child(UiTheme.button("Pond", func() -> void: _use_terrain(TerrainTools.Tool.LAKE), "Click the map to dig a lake"))
 	water.add_child(UiTheme.button("River", func() -> void: _use_terrain(TerrainTools.Tool.RIVER), "Drag on the map to dig a river"))
 	box.add_child(water)
 	_brush_box = VBoxContainer.new()
 	_brush_box.add_theme_constant_override("separation", 4)
-	_brush_box.add_child(UiTheme.label("Put into the ground", 15, UiTheme.MUTED))
 	var res: HBoxContainer = HBoxContainer.new()
+	res.add_child(UiTheme.label("Add", 15, UiTheme.MUTED))
 	for pair: Array in RESOURCES:
 		var kind: String = str(pair[0])
 		res.add_child(UiTheme.button(str(pair[1]), func() -> void:
@@ -179,6 +180,15 @@ func _build_ui() -> void:
 			_note.text = "Click the map to add %s. Esc stops." % kind
 			brush_chosen.emit()))
 	_brush_box.add_child(res)
+	var lasting: CheckBox = CheckBox.new()
+	lasting.text = "Coal, oil and ore never run out"
+	lasting.toggled.connect(func(on: bool) -> void: _world.options.resources_run_out = not on)
+	_checks["lasting"] = lasting
+	_brush_box.add_child(lasting)
+	_brush_box.add_child(UiTheme.button("Fill the ground again", func() -> void:
+		_world.cheats.used = true
+		_world.deposits.refill()
+		_note.text = "Coal, oil and ore are back as they were at the start.", "Puts back the coal, oil and ore your mines and wells took out"))
 	box.add_child(_brush_box)
 
 

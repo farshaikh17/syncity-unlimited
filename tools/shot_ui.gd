@@ -65,6 +65,9 @@ func _go() -> void:
 	elif page == "cheats":
 		menu.close()
 		(main.get_node("CheatPanel") as CheatPanel).toggle_visible()
+	elif page.begins_with("tray_"):
+		menu.close()
+		(main.get_node("BottomToolbar") as BottomToolbar).open_category(page.trim_prefix("tray_"))
 	elif page == "demand":
 		menu.close()
 		(main.get_node("DemandPanel") as DemandPanel).toggle_visible()

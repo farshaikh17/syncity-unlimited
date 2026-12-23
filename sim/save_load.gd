@@ -280,6 +280,7 @@ static func _dump_runtime(world: SimWorld) -> Dictionary:
 		"road_extras": _dump_object(world.road_graph.extras),
 		"transit": _dump_object(world.transit),
 		"cheats": _dump_object(world.cheats),
+		"options": _dump_object(world.options),
 		"wide": world.wide.to_dict(),
 	}
 
@@ -304,6 +305,7 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.history, runtime.get("history", {}) as Dictionary)
 	_restore_object(world.transit, runtime.get("transit", {}) as Dictionary)
 	_restore_object(world.cheats, runtime.get("cheats", {}) as Dictionary)
+	_restore_object(world.options, runtime.get("options", {}) as Dictionary)
 	_restore_object(world.road_graph.extras, runtime.get("road_extras", {}) as Dictionary)
 	if not world.road_graph.extras.is_empty():
 		world.road_graph.rebuild_graph()

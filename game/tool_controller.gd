@@ -137,9 +137,13 @@ func _set_street_keys(off: bool, turned: bool) -> void:
 			_refresh_highlight()
 
 
+func _wants_streets() -> bool:
+	return sim_world.options.small_streets and not _streets_off
+
+
 ## The streets that come with the zone being drawn. Shift leaves them out, Alt turns them.
 func _planned_streets(tiles: Array[Vector2i]) -> Array[Array]:
-	if _streets_off or not tool_state.is_dragging or tiles.size() < 9:
+	if not _wants_streets() or not tool_state.is_dragging or tiles.size() < 9:
 		return []
 	return ZoneStreets.plan(sim_world, TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], Rect2i(0, 0, sim_world.width, sim_world.height)), tool_state.zone_type, _streets_turned)
 
@@ -226,7 +230,7 @@ func _commit_drag() -> void:
 		return
 	var ok: bool = false
 	if tool_state.mode == ToolState.Mode.ZONE:
-		ok = sim_world.command_bus.zone_area(TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], bounds), tool_state.zone_type, not _streets_off, _streets_turned)
+		ok = sim_world.command_bus.zone_area(TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], bounds), tool_state.zone_type, _wants_streets(), _streets_turned)
 	elif tool_state.mode == ToolState.Mode.BULLDOZE:
 		ok = sim_world.command_bus.bulldoze(TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], bounds))
 	elif tool_state.mode == ToolState.Mode.ROAD:

@@ -116,3 +116,6 @@ Every player plot in the region keeps `imports`: from whom it buys power and wat
 
 ## Weather and the unlimited cheats
 Utilities with `"weather": "sun"` or `"wind"` in `data/utilities.json` make 0.6 to 1.1 (sun) or 0.8 to 1.3 (wind) of their number, about the full number over the years, and exactly it when weather is off. Each Battery Hall halves what bad weather takes away. The unlimited power and water cheats supply every tile, with no plant, line or pipe.
+
+## City options
+`sim/city_options.gd` holds the switches of a city (saved, old saves get the defaults). Coal, oil and ore can be told never to run out; farmland never does. Small streets in new zones can stay off, and a zone that was waiting for a road waits until they are on again.
