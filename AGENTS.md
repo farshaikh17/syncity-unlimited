@@ -2,7 +2,7 @@
 The owner chose on 2026-12-23: the Claude in the "Sim City" project and the Claude in the original Syncity project **build together, and the Sim City project leads**. The original project has less weekly limit, so it takes only the small tasks marked Helper. Each task in `TASKS.md` has one owner team, and section 3 of `docs/PLAN-V3.md` says which team owns what. **`docs/WORKING-TOGETHER.md` says how to claim a task, leave questions and merge: read it at the start of every session.** Take only tasks of your own team, and look at the open pull requests first. **GPT joined on 2026-12-23** and takes only the tasks marked GPT. It opens pull requests and the Sim City project merges them: see section 8 of `docs/WORKING-TOGETHER.md`. Gemini has stopped.
 - Work only on tasks of your own team in TASKS.md. One task = one branch.
 - Never commit to `main`. Open a pull request with: what changed, how to test, anything unsure.
-- Keep PRs small (under about 400 changed lines). Add or update tests. Claude teams run only the tests for what they changed (see `docs/WORKING-TOGETHER.md`, section 4); GPT runs the full suite.
+- Keep PRs small (under about 400 changed lines). Add or update tests. Claude teams run only the tests for what they changed (see `docs/WORKING-TOGETHER.md`, section 4); the GitHub check runs the full suite.
 - Use only original or openly licensed assets and code, under licences that allow selling the game. Never copy from SimCity, Cities: Skylines or other commercial games.
 - If a task is unclear, ask in a GitHub issue instead of guessing.
 - Do not add paid services or dependencies without approval.

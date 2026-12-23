@@ -31,6 +31,7 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 | V3-131 | Realistic light, shadows and colour | Graphics | done | #236 |
 | V3-132 | Realistic land, water and trees | GPT | done | #258. Not yet seen in real pictures: check under V3-160 |
 | V3-133 | Realistic roads and street detail | GPT | done | #257. Not yet seen in real pictures: check under V3-160 |
+| V3-161 | **Top art task.** One showcase block: about 10 buildings, a street, gardens, a small park and trees, finished to the best quality you can reach. See section 0 of `docs/ART-REALISM.md` | GPT | todo | Before any city-wide art. Continue V3-134 (#225) inside it |
 | V3-134 | Realistic textures on walls, roofs and windows | GPT | in-progress | #225. Revised after the first review: needs stronger, closer pictures to be judged. Keep improving it |
 | V3-135 | Homes look like real buildings, in every style | GPT | todo | Can start now. Indian, European and American first |
 | V3-136 | Shops, offices, industry and public buildings look real | GPT | todo | Can start now |
@@ -38,7 +39,7 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 | V3-138 | The other screens to the same design: menus, New City, load, settings, windows | GPT | todo | Can start now: the main screen (#232) is merged |
 | V3-139 | Screens feel alive: loading, transitions, hover and click, sounds in the right places | GPT | todo | Can start now |
 
-**GPT's queue** (the owner, 2026-12-23: do several tasks in one session). First answer the comments on your own pull requests. Then, in this order: buildings (V3-134, V3-135, V3-136, V3-147), nature and streets (V3-132 and V3-133 are done; V3-146), screens (V3-138, V3-139, V3-149, V3-157), mega tower and upgrade models (V3-409, V3-152), the four new looks (V3-155), city events (V3-156), map editor (V3-159), testing (V3-160, V3-102, V3-98, V3-91, V3-93, V3-95, and V3-92 last). Work with no number yet gets a short name. All drawing files are yours. **in-review** elsewhere on this page means built and merged, not hand-tested: do not build it again, but do test it.
+**GPT's queue: visual work only** (the owner, 2026-12-23: Claude does everything technical and the testing). Do several tasks in one session. First answer the comments on your own pull requests. Then, in this order: the showcase block V3-161 (with V3-134); screens V3-138, V3-139, V3-149, V3-157 (these may also go on beside the block); then, once the block is clearly better, models and textures V3-135, V3-136, V3-147, V3-146, V3-409, V3-152; then the new continent looks V3-155 and city events V3-156. Do not take logic, settings, licence or testing tasks. Work with no number yet gets a short name. All drawing files are yours. **in-review** elsewhere on this page means built and merged: do not build it again.
 
 Not wanted by the owner: transport challenges.
 
@@ -60,13 +61,14 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-152 | Models for the upgrade annexes (one tile each): runway, terminal, cargo_cranes, cruise_berth, packing_line, clean_room, production_hall, stand, stadium_roof, hall_wing, research_wing, gallery_wing, playground, fountain, housing_block, filter_beds | GPT | todo | Can start now (#249 is merged). Stand-ins are in `game/buildinggen/extension_models.gd` |
 | V3-410 | People on the streets look good. They need not look very human | GPT | done | #254. Not yet seen in real pictures: check under V3-160 |
 | V3-153 | The guide in `ui/guide_panel.gd` gives old milestone numbers (#256): police, schools and apartments open at 60; avenues, gas power and towers at 200 | Helper | todo | Check `data/milestones.json` |
-| V3-154 | City events: festivals, concerts, big matches | City | in-progress | #262 |
+| V3-154 | City events: festivals, concerts, big matches | City | done | #262. GitHub check only. Looks are V3-156 |
 | V3-155 | Building shapes for the East Asian, Middle Eastern, Latin American and African looks, with industry, street furniture and yards | GPT | todo | After the ids are merged. `game/buildinggen/theme_looks.gd` |
 | V3-156 | City events can be seen: crowds, stages and lights, match days | GPT | todo | After #262 |
-| V3-157 | Screens for city events, following a resident and photo mode look like the rest of the game | GPT | todo | After #260, #261, #262 |
-| V3-158 | Photo mode, kept simple | Controls | in-progress | #261 |
-| V3-159 | Map editor for making your own land: logic and screens. Lowest priority | GPT | todo | Rules in `sim/`, player actions through `CommandBus`, old saves still open |
-| V3-160 | Test what was built on 2026-12-23: planning mode, advisor, happiness page, timeline, checkpoints, missions, mega towers, pedestrians, events, following, photo mode, and real pictures of the new art | GPT | todo | Write faults as `To plan:` issues or fix your own |
+| V3-157 | Screens for city events, following a resident and photo mode look like the rest of the game | GPT | todo | Visual design only; the screens work already (#260, #261, #262) |
+| V3-158 | Photo mode, kept simple | Controls | done | #261. GitHub check only |
+| V3-159 | Map editor for making your own land: logic and screens. Lowest priority | Controls | in-progress | #266 |
+| V3-160 | Test what was built on 2026-12-23: planning mode, advisor, happiness page, timeline, checkpoints, missions, mega towers, pedestrians, events, following, photo mode, and real pictures of the new art | Controls | todo | One round with real clicks, when all technical work is merged: everything built on 2026-12-23 |
+| V3-162 | Test cities of 200,000 people have very long journeys to work (section 2 of the plan). Find the cause and improve it | Roads | todo | Check it is still true first |
 
 ### Product review findings (ranked)
 From the thread "Make Syncity feel like a finished game". Pictures: the project's `product-review/first-impressions.jpg`. `Product` is that thread.
@@ -88,7 +90,7 @@ From the thread "Make Syncity feel like a finished game". Pictures: the project'
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
 | V3-97 | The free, modern camera is the normal one (turn, tilt, zoom as in Cities: Skylines) | Controls | done | #228. GitHub check only, not click-tested |
-| V3-98 | Check that every picture, model, sound and font in the game may be sold, with its source | GPT | todo | `assets/CREDITS.md`. Report anything doubtful, sign up for nothing |
+| V3-98 | Check that every picture, model, sound and font in the game may be sold, with its source | City | todo | `assets/CREDITS.md`: every file has a source that allows selling, and the game shows Godot's licence text. Sign up for nothing |
 
 ### Checkpoints and explanations (were GPT's, moved on 2026-12-23)
 | Task | What | Owner | Status | Notes |
@@ -112,7 +114,7 @@ From the thread "Make Syncity feel like a finished game". Pictures: the project'
 ### Graphics upgrade (Sim City project), in this order
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
-| V3-102 | Graphics settings from Low to Very high | GPT | todo | Can start now to finish it. Earlier work: #88, #98, #109, #198. Low must run on modest computers |
+| V3-102 | Graphics settings from Low to Very high | City | todo | The four presets exist (Low, Medium, High, Ultra; #88, #98, #109, #198). Left: show "Ultra" as "Very high" and check each preset applies. New visual detail for High and above is GPT's |
 | V3-109 | Land, water and trees | Graphics | in-review | #158 |
 | V3-110 | Buildings look real, and no twins side by side | Graphics | in-review | #167 |
 | V3-111 | Roads and streets look finished | Graphics | in-review | #170. New roads, rail, stations and power lines (#182) wait for the owner to judge |
@@ -159,11 +161,11 @@ From the thread "Make Syncity feel like a finished game". Pictures: the project'
 | V3-86 | Futuristic transport | Roads | in-review | #175 |
 | V3-89 | Big-city jams that can be solved | Roads | in-review | #165, #180. Jams at 200,000 people can be solved with through roads and transit |
 | V3-90 | Menus and controls fit and make sense | Controls | in-review | #112, #121, #124, #128 |
-| V3-91 | The owner's own test: the first 30 minutes | GPT | todo | Can start now. Play the first 30 minutes |
-| V3-93 | A long game by hand to 50,000 people | GPT | todo | Can start now. An automatic 30-year game reached 51,204 people; still to be played by hand |
+| V3-91 | The owner's own test: the first 30 minutes | Controls | todo | Same round: the owner's first 30 minutes |
+| V3-93 | A long game by hand to 50,000 people | Controls | todo | Same round: a long game to 50,000 people |
 | V3-94 | Calm background music with a choice of tracks | Controls | in-review | #159. Ten calm tracks. The owner has not judged them yet |
-| V3-95 | Saves, crashes and the Windows app | GPT | todo | Can start now. Earlier work: #146. The Windows app has still to be opened on the owner's computer |
-| V3-92 | Launch check | GPT | todo | Last: the one final test of everything. The laptop speed test is not a condition |
+| V3-95 | Saves, crashes and the Windows app | Controls | todo | Same round: saves, crashes, the Windows app. Earlier work: #146 |
+| V3-92 | Launch check | Controls | todo | Last, after the round: fix what failed, then check those again. No repeated rounds before |
 
 ### Mods and AI players (Sim City project)
 The core game, its looks and the launch come first where they compete.
@@ -176,7 +178,7 @@ The core game, its looks and the launch come first where they compete.
 ### After the first full version
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
-| V3-105 | Other continents | City | in-progress | #262 and its follow-up: ids `east_asian`, `middle_eastern`, `latin_american`, `african`, colours and pickers. Shapes are V3-155 |
+| V3-105 | Other continents | City | done | #262, #263: ids, colours, rules and pickers. Shapes are V3-155 |
 
 ### Built
 | Task | What | Owner | Status | Notes |
@@ -216,7 +218,7 @@ The core game, its looks and the launch come first where they compete.
 | V3-57 | Landmarks | Graphics | in-review | #93, #100, #106 |
 | V3-58 | Supply-chain balance | City | in-review | #95 |
 | V3-60 | Cheat menu | City | in-review | #64, #132, #133 |
-| V3-61 | Follow a person | Roads | in-progress | #260. Follow a resident through their day |
+| V3-61 | Follow a person | Roads | done | #260. GitHub check only, not play-tested |
 | V3-62 | Weather and disasters check | City | in-review | #89, #91, #129, #132 |
 | V3-64 | Smaller steps in big cities, softer staff cost | Graphics | in-review | #112 |
 | V3-63 | Long play | Controls | in-review | #111. Four cities, 50 years, three runs |

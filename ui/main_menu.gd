@@ -8,6 +8,8 @@ signal new_city_requested(seed_val: int, map_size: int, city_name: String)
 static var new_city_theme: String = CityThemes.CLASSIC
 ## The region plot the next new city is built on, or -1 for random land on its own.
 static var new_city_plot: int = -1
+## Start on a flat, dry map and shape it by hand before building.
+static var new_city_own_land: bool = false
 ## The options chosen on the New City page (see CityOptions.DEFAULTS).
 static var new_city_options: Dictionary = CityOptions.DEFAULTS.duplicate()
 var _region_mode: bool = true
@@ -287,8 +289,9 @@ func _build_new_page() -> void:
 	var mode_btn: OptionButton = OptionButton.new()
 	mode_btn.add_item("A plot of the region (neighbours, trade)")
 	mode_btn.add_item("Random land on its own")
-	mode_btn.selected = 0 if new_city_plot >= 0 or (free_ids.size() > 0 and _region_mode) else 1
-	mode_btn.disabled = free_ids.is_empty()
+	mode_btn.add_item("Shape my own land first")
+	mode_btn.selected = 2 if new_city_own_land else (0 if new_city_plot >= 0 or (free_ids.size() > 0 and _region_mode) else 1)
+	mode_btn.set_item_disabled(0, free_ids.is_empty())
 	_body.add_child(mode_btn)
 	var plot_btn: OptionButton = OptionButton.new()
 	for id: int in free_ids:
@@ -304,7 +307,8 @@ func _build_new_page() -> void:
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_body.add_child(picture)
-	_body.add_child(UiTheme.label("Blue is water, darker green is hills", 12, UiTheme.MUTED))
+	var legend: Label = _note("Blue is water, darker green is hills")
+	_body.add_child(legend)
 	var row: HBoxContainer = _row()
 	var other_btn: Button = UiTheme.button("Show Other Land", func() -> void:
 		_seed = randi_range(1, 999999)
@@ -321,8 +325,12 @@ func _build_new_page() -> void:
 	var refresh_land: Callable = func() -> void:
 		var in_region: bool = mode_btn.selected == 0 and not free_ids.is_empty()
 		_region_mode = in_region
+		new_city_own_land = mode_btn.selected == 2
 		plot_btn.visible = in_region
 		row.visible = not in_region
+		other_btn.visible = not new_city_own_land
+		picture.visible = not new_city_own_land
+		legend.text = "You start with flat, dry land. Raise hills, dig rivers and lakes and plant forests for free, then build." if new_city_own_land else "Blue is water, darker green is hills"
 		if in_region:
 			new_city_plot = plot_btn.get_selected_id()
 			picture.texture = make_plot_picture(land, region.plot_origin(new_city_plot), region.plot_dims(new_city_plot))

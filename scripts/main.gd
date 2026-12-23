@@ -398,6 +398,9 @@ func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
 	if world == null:
 		world = SimWorld.new(seed_val, map_size, map_size)
 		world.city_name = SaveFiles.unique_name(city_name)
+	var own_land: bool = MainMenu.new_city_own_land and not on_plot
+	if own_land:
+		TerrainTools.flatten(world)
 	if MainMenu.new_city_theme != CityThemes.CLASSIC:
 		world.wide.set_city_theme(world, MainMenu.new_city_theme)
 	CityOptions.apply(world, MainMenu.new_city_options)
@@ -408,6 +411,10 @@ func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
 	save_city()
 	if on_plot:
 		world_host.record_now()
+	if own_land:
+		# Paused, so the land stays free to shape until the player starts building.
+		top_bar.select_speed(0)
+		world_host.panel.show_page("Land")
 
 
 func _set_city_option(key: String, value: Variant) -> void:
