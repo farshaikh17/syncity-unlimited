@@ -18,6 +18,27 @@ const MAT_TRIM: float = 0.92
 const MAT_SIGN: float = 1.00
 
 
+## Windows repeat every this many metres (kept in step with building_facade.gdshader).
+const WINDOW_STEP_HOME: float = 3.2
+const WINDOW_STEP_OFFICE: float = 2.6
+## Told to the shader as the use of a wall that has no windows.
+const NO_WINDOWS: float = 1.0
+
+
+## A wall too narrow or too low for a window gets none; any other wall is measured so that whole windows fit from corner to corner.
+static func _wall_uv2(width: float, height: float, mat_id: float, uv2: Vector2) -> Vector2:
+	if mat_id > MAT_STONE + 0.02 or (width >= 1.8 and height >= 2.6):
+		return uv2
+	return Vector2(NO_WINDOWS, uv2.y)
+
+
+static func _wall_u(width: float, mat_id: float, style_c: float) -> float:
+	if mat_id > MAT_STONE + 0.02 or width < 1.8:
+		return width
+	var step: float = WINDOW_STEP_OFFICE if style_c > 0.65 else WINDOW_STEP_HOME
+	return maxf(1.0, roundf(width / step)) * step
+
+
 static func add_box(st: SurfaceTool, center: Vector3, sz: Vector3, col: Color, mat_id: float, style_c: float, seed_f: float, top_mat_id: float = -1.0, bottom_face: bool = false) -> void:
 	var hx: float = sz.x * 0.5
 	var hy: float = sz.y * 0.5
@@ -36,18 +57,22 @@ static func add_box(st: SurfaceTool, center: Vector3, sz: Vector3, col: Color, m
 	var z1: float = center.z + hz
 
 	# Godot 4 front faces are CLOCKWISE viewed from outside: cross(b - a, c - a) points inward.
+	var ux: float = _wall_u(sz.x, mat_id, style_c)
+	var uz: float = _wall_u(sz.z, mat_id, style_c)
+	var uv2_x: Vector2 = _wall_uv2(sz.x, sz.y, mat_id, uv2)
+	var uv2_z: Vector2 = _wall_uv2(sz.z, sz.y, mat_id, uv2)
 	# Front (+Z)
 	_quad(st, Vector3(x0, y0, z1), Vector3(x0, y1, z1), Vector3(x1, y1, z1), Vector3(x1, y0, z1),
-		Vector2(0.0, y0), Vector2(0.0, y1), Vector2(sz.x, y1), Vector2(sz.x, y0), c, uv2, Vector3(0.0, 0.0, 1.0))
+		Vector2(0.0, y0), Vector2(0.0, y1), Vector2(ux, y1), Vector2(ux, y0), c, uv2_x, Vector3(0.0, 0.0, 1.0))
 	# Back (-Z)
 	_quad(st, Vector3(x1, y0, z0), Vector3(x1, y1, z0), Vector3(x0, y1, z0), Vector3(x0, y0, z0),
-		Vector2(0.0, y0), Vector2(0.0, y1), Vector2(sz.x, y1), Vector2(sz.x, y0), c.darkened(0.03), uv2, Vector3(0.0, 0.0, -1.0))
+		Vector2(0.0, y0), Vector2(0.0, y1), Vector2(ux, y1), Vector2(ux, y0), c.darkened(0.03), uv2_x, Vector3(0.0, 0.0, -1.0))
 	# Right (+X)
 	_quad(st, Vector3(x1, y0, z1), Vector3(x1, y1, z1), Vector3(x1, y1, z0), Vector3(x1, y0, z0),
-		Vector2(0.0, y0), Vector2(0.0, y1), Vector2(sz.z, y1), Vector2(sz.z, y0), c.darkened(0.05), uv2, Vector3(1.0, 0.0, 0.0))
+		Vector2(0.0, y0), Vector2(0.0, y1), Vector2(uz, y1), Vector2(uz, y0), c.darkened(0.05), uv2_z, Vector3(1.0, 0.0, 0.0))
 	# Left (-X)
 	_quad(st, Vector3(x0, y0, z0), Vector3(x0, y1, z0), Vector3(x0, y1, z1), Vector3(x0, y0, z1),
-		Vector2(0.0, y0), Vector2(0.0, y1), Vector2(sz.z, y1), Vector2(sz.z, y0), c.darkened(0.05), uv2, Vector3(-1.0, 0.0, 0.0))
+		Vector2(0.0, y0), Vector2(0.0, y1), Vector2(uz, y1), Vector2(uz, y0), c.darkened(0.05), uv2_z, Vector3(-1.0, 0.0, 0.0))
 	# Top (+Y)
 	_quad(st, Vector3(x0, y1, z0), Vector3(x1, y1, z0), Vector3(x1, y1, z1), Vector3(x0, y1, z1),
 		Vector2(0.0, 0.0), Vector2(sz.x, 0.0), Vector2(sz.x, sz.z), Vector2(0.0, sz.z), c_top, uv2, Vector3(0.0, 1.0, 0.0))
