@@ -61,6 +61,13 @@
       "capacity": 60, "speed_kph": 25, "dwell_min": 0.2, "min_leg_min": 0.1,
       "walk_radius": 14, "fare": 0.0, "text": "A walkway between two mega towers."
     },
+    "monorail": {
+      "name": "Monorail", "on_road": false, "min_stops": 2, "color": "#e0587a",
+      "stop_cost": 3000, "track_cost": 130, "vehicle_cost": 45000, "water_cost": 250,
+      "stop_upkeep": 90, "track_upkeep": 6, "vehicle_upkeep": 1500,
+      "capacity": 240, "speed_kph": 70, "dwell_min": 0.4,
+      "walk_radius": 20, "fare": 0.45, "text": "A train on its own beam above the ground. Fits over wide roads."
+    },
     "ferry": {
       "name": "Ferry", "on_road": false, "over_water": true, "min_stops": 2, "color": "#35b6d8",
       "stop_cost": 1500, "track_cost": 0, "vehicle_cost": 18000,
