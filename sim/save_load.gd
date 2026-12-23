@@ -51,6 +51,7 @@ static func save_to_dict(world: SimWorld) -> Dictionary:
 		"width": world.width,
 		"height": world.height,
 		"tick": world.tick_count,
+		"start_tick": world.start_tick,
 		"month": world.month_count,
 		"funds": world.funds,
 		"rng_state": var_to_bytes(world.rng.state),
@@ -89,6 +90,7 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 	var h: int = int(data.get("height", 256))
 	var world: SimWorld = SimWorld.new(p_seed, w, h)
 	world.tick_count = int(data.get("tick", 0))
+	world.start_tick = int(data.get("start_tick", 0))
 	world.month_count = int(data.get("month", 0))
 	world.funds = int(data.get("funds", 0))
 	world.city_name = str(data.get("city_name", world.city_name))

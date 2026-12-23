@@ -93,8 +93,6 @@ func bind(p_world: SimWorld) -> void:
 		notices.show_notice(str(DisasterSystem.KIND_NAMES[kind]) + "!", "Emergency crews are out. Fire stations and hospitals near the area reduce the damage.", UiTheme.BAD))
 	d.disaster_ended.connect(func(_kind: String, report: Dictionary) -> void:
 		notices.show_notice("%s is over" % str(report["name"]), disaster_text(report), UiTheme.WARN))
-	world.wide.weather.season_changed.connect(func(season: int) -> void:
-		notices.show_notice(WeatherSystem.SEASON_NAMES[season] + " has begun", "The weather and the trees change with the seasons.", UiTheme.ACCENT.lightened(0.3)))
 	world.wide.achievements.achievement_unlocked.connect(func(_id: String, aname: String) -> void:
 		notices.show_notice("Trophy: " + aname, "See all of them in World, Trophies.", UiTheme.GOOD)
 		sfx.play("goal")
