@@ -10,6 +10,7 @@ const MAX_SAVED: int = 1500
 var _links: Dictionary = {} # line id -> per stop: [[other line, its stop, minutes on foot]]
 var _links_ready: bool = false
 var _from: Dictionary = {} # home tile key -> {line id: per stop [minutes, rides]}
+var _funding_seen: float = -1.0
 
 
 ## Lines, stops, prices or journey times changed.
@@ -39,6 +40,10 @@ func best(world: SimWorld, home: Vector2i, goal: Vector2i) -> Dictionary:
 
 
 func _reach(world: SimWorld, home: Vector2i) -> Dictionary:
+	var funding: float = world.budget.get_funding("transit")
+	if not is_equal_approx(funding, _funding_seen):
+		forget(false)
+		_funding_seen = funding
 	var key: int = home.y * world.width + home.x
 	if _from.has(key):
 		return _from[key] as Dictionary
@@ -65,7 +70,7 @@ func _reach(world: SimWorld, home: Vector2i) -> Dictionary:
 					none.append([])
 				reached[id] = none
 			var stops: Array = reached[id] as Array
-			var aboard: float = float(start[2]) + float(line["round_trip"]) / maxf(1.0, float(line["vehicles"])) * 0.5 + float(line["fare"]) * float(transit.cfg.get("fare_minutes_per_money", 10.0))
+			var aboard: float = float(start[2]) + transit.service_headway(world, line) * 0.5 + float(line["fare"]) * float(transit.cfg.get("fare_minutes_per_money", 10.0))
 			for off: int in range(cum.size()):
 				var t: float = aboard + absf(float(cum[off]) - float(cum[on]))
 				if off != on and ((stops[off] as Array).is_empty() or t < float((stops[off] as Array)[0])):
