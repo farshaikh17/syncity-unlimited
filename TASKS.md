@@ -39,7 +39,7 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 | V3-138 | The other screens to the same design: menus, New City, load, settings, windows | GPT | todo | Can start now: the main screen (#232) is merged |
 | V3-139 | Screens feel alive: loading, transitions, hover and click, sounds in the right places | GPT | todo | Can start now |
 
-**GPT's queue: visual work only** (the owner, 2026-12-23: Claude does everything technical and the testing). Do several tasks in one session. First answer the comments on your own pull requests. Then, in this order: the showcase block V3-161 (with V3-134); screens V3-138, V3-139, V3-149, V3-157 (these may also go on beside the block); then, once the block is clearly better, models and textures V3-135, V3-136, V3-147, V3-146, V3-409, V3-152; then the new continent looks V3-155 and city events V3-156. Do not take logic, settings, licence or testing tasks. Work with no number yet gets a short name. All drawing files are yours. **in-review** elsewhere on this page means built and merged: do not build it again.
+**GPT's queue: visual work only** (the owner, 2026-12-23: Claude does everything technical and the testing). Do several tasks in one session. First answer the comments on your own pull requests. Then, in this order: the showcase block V3-161 (with V3-134); screens V3-138, V3-139, V3-149, V3-157 (these may also go on beside the block); then, once the block is clearly better, models and textures V3-135, V3-136, V3-147, V3-146, V3-409, V3-152; then the new continent looks V3-155 and city events V3-156. The faults in V3-163 go with the tasks they belong to. Do not take logic, settings, licence or testing tasks. Work with no number yet gets a short name. All drawing files are yours. **in-review** elsewhere on this page means built and merged: do not build it again.
 
 Not wanted by the owner: transport challenges.
 
@@ -68,6 +68,8 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-158 | Photo mode, kept simple | Controls | done | #261. GitHub check only |
 | V3-159 | Map editor for making your own land: logic and screens. Lowest priority | Controls | in-review | #266 |
 | V3-160 | Test what was built on 2026-12-23: planning mode, advisor, happiness page, timeline, checkpoints, missions, mega towers, pedestrians, events, following, photo mode, and real pictures of the new art | Controls | todo | One round with real clicks, when all technical work is merged: everything built on 2026-12-23 |
+| V3-163 | Visible faults in today's build, pictures in `docs/reviews/pictures-2026-12-23/`: (1) land outside the city is flat, bare and pale, no hills or water, at the map edge; (2) industry reads as toy blocks with identical chimneys and container stacks, waiting plots as a brown grid, landfill plots as one identical row; (3) mega towers look plain and cartoon-like; (4) balconies are plain dark boxes, home warning icons float over walls; (5) title screen background is faded and dull | GPT | todo | Fold into V3-161, V3-147, V3-136, V3-409 and V3-137 where they fit |
+| V3-164 | Two towers 7 tiles apart report one sky bridge, but none shows at 320 m. Check it | City | todo | Picture 5 in `docs/reviews/pictures-2026-12-23/` |
 | V3-162 | Test cities of 200,000 people have very long journeys to work (section 2 of the plan). Find the cause and improve it | Roads | todo | Check it is still true first |
 
 ### Product review findings (ranked)
