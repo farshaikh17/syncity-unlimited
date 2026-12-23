@@ -156,6 +156,8 @@ const ITEMS: Dictionary = {
 	],
 	"special": [
 		{"label": "Visitor Centre", "service": "visitor_centre", "text": "Tourism: helps people find your sights."},
+		{"label": "Hotel", "service": "hotel", "text": "Tourism: beds, so visitors can stay the night."},
+		{"label": "Grand Hotel", "service": "grand_hotel", "text": "Tourism: many beds, and visitors who travel further."},
 		{"label": "Theme Park", "service": "theme_park", "text": "Tourism: brings crowds of visitors."},
 		{"label": "Farmers' Market", "service": "farmers_market", "text": "Food: sells crops to the city."},
 		{"label": "Food Factory", "service": "food_plant", "text": "Food: packs what the farms grow."},
