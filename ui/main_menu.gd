@@ -25,6 +25,13 @@ signal opened()
 signal closed()
 
 const CITY_NAMES: Array[String] = ["Riverbend", "Oakhaven", "Silverlake", "Maple Falls", "Brightwater", "Stonebridge", "Westmere", "Clearhill", "Fairview", "Pinecrest"]
+## Tiles along one side -> what the New City page calls it.
+const MAP_SIZES: Dictionary = {
+	128: "Small, 1 km wide, fastest",
+	256: "Large, 2 km wide",
+	384: "Very large, 3 km wide, slower",
+	512: "Huge, 4 km wide, slowest",
+}
 const MORE_OPTIONS: String = "More options: growth, disasters, cheats"
 const TIME_LABELS: Array[String] = ["Day and night", "Always morning", "Always noon", "Always sunset", "Always night"]
 const TIME_IDS: Array[String] = ["cycle", "morning", "noon", "sunset", "night"]
@@ -262,9 +269,9 @@ func _build_new_page() -> void:
 		picture.texture = make_map_picture(_seed, _map_size))
 	row.add_child(other_btn)
 	var size_btn: OptionButton = OptionButton.new()
-	size_btn.add_item("Large map (2 km)", 256)
-	size_btn.add_item("Small map (1 km), fastest", 128)
-	size_btn.selected = 0 if _map_size == 256 else 1
+	for tiles: int in MAP_SIZES.keys():
+		size_btn.add_item(str(MAP_SIZES[tiles]), tiles)
+	size_btn.selected = maxi(0, size_btn.get_item_index(_map_size))
 	size_btn.item_selected.connect(func(_i: int) -> void:
 		_map_size = size_btn.get_selected_id()
 		picture.texture = make_map_picture(_seed, _map_size))
