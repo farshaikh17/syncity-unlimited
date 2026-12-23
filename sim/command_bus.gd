@@ -2,7 +2,7 @@ class_name CommandBus
 extends RefCounted
 ## Central dispatcher for player commands so mutations are deterministic, recorded, and testable.
 
-enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY, PLACE_INTERCHANGE, TRUCK_BAN, BUS_LANE, SET_LANES, WIDEN_ROADS, HOMES, PROJECT, LEND, MISSION, EVENT, RESHAPE, TOLL }
+enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY, PLACE_INTERCHANGE, TRUCK_BAN, BUS_LANE, SET_LANES, WIDEN_ROADS, HOMES, PROJECT, LEND, MISSION, EVENT, RESHAPE, TOLL, FLYOVER, PATH }
 
 signal command_dispatched(command: Dictionary)
 ## Just before the handler runs, so a listener can note what is there (the undo history does).
@@ -117,6 +117,14 @@ func set_toll_price(price: int) -> bool:
 
 
 ## Adds a bus lane along the road from one tile to another, or takes it away if there is one. The same tile twice is one stretch.
+func build_flyover(from: Vector2i, to: Vector2i) -> bool:
+	return dispatch(CommandType.FLYOVER, {"from": from, "to": to})
+
+
+func build_path(from: Vector2i, to: Vector2i, kind: String) -> bool:
+	return dispatch(CommandType.PATH, {"from": from, "to": to, "kind": kind})
+
+
 func reshape_road(from: Vector2i, to: Vector2i, use: String) -> bool:
 	return dispatch(CommandType.RESHAPE, {"from": from, "to": to, "use": use})
 
@@ -181,6 +189,10 @@ func set_transit_line(id: int, changes: Dictionary) -> bool:
 	payload["op"] = "set_line"
 	payload["id"] = id
 	return dispatch(CommandType.TRANSIT, payload)
+
+
+func set_ticket_price(mode: String, fare: float) -> bool:
+	return dispatch(CommandType.TRANSIT, {"op": "ticket_price", "mode": mode, "fare": fare})
 
 
 func remove_transit_line(id: int) -> bool:

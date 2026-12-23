@@ -5,6 +5,7 @@ extends Node3D
 ## fire rules already decide, and change nothing in the city. Stand-in shapes.
 
 const SPEED_MPS: float = 17.0
+const BAD_ACCIDENT_DAYS: int = 6
 const MAX_PATROLS: int = 12
 const REST_S: float = 6.0
 
@@ -41,6 +42,7 @@ func _process(delta: float) -> void:
 			if f.is_empty() or int(f["days"]) >= int(f["arrive"]):
 				_drop(key)
 				continue
+		var crashed: bool = key.begins_with("crash:") and sim_world.road_wear.accidents.has(str_to_var("Vector2i" + key.get_slice(":", 2)))
 		var cum: PackedFloat32Array = u["cum"] as PackedFloat32Array
 		var end: float = cum[cum.size() - 1]
 		if float(u["wait"]) > 0.0:
@@ -49,7 +51,8 @@ func _process(delta: float) -> void:
 			u["dist"] = float(u["dist"]) + SPEED_MPS * delta * (-1.0 if u["home"] else 1.0)
 		if not u["home"] and float(u["dist"]) >= end:
 			u["dist"] = end
-			if not key.begins_with("fire:"):
+			# At an accident the car stays until the road is clear.
+			if not key.begins_with("fire:") and not crashed:
 				u["home"] = true
 				u["wait"] = REST_S
 		elif u["home"] and float(u["dist"]) <= 0.0:
@@ -69,6 +72,17 @@ func _send_out() -> void:
 		var from: Vector2i = _nearest_station("fire", to)
 		if to.x >= 0 and from.x >= 0 and _start(key, "fire", from, to):
 			return
+	for tile_v: Variant in sim_world.road_wear.accidents:
+		var tile: Vector2i = tile_v as Vector2i
+		# Police to every accident, an ambulance as well to the bad ones.
+		var needed: Array[String] = ["police"]
+		if int(sim_world.road_wear.accidents[tile]) >= BAD_ACCIDENT_DAYS:
+			needed.append("health")
+		for cat: String in needed:
+			var key: String = "crash:%s:(%d, %d)" % [cat, tile.x, tile.y]
+			var from: Vector2i = _nearest_station(cat, tile)
+			if not units.has(key) and from.x >= 0 and from != tile and _start(key, cat, from, tile):
+				return
 	if units.size() >= MAX_PATROLS:
 		return
 	for s_v: Variant in sim_world.services.service_buildings.values():

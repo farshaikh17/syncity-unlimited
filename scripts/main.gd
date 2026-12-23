@@ -36,6 +36,7 @@ var slum_view: SlumView
 
 var pedestrian_view: PedestrianView
 var toll_view: TollView
+var wear_view: WearView
 var transit_view: TransitView
 var transit_panel: TransitPanel
 var traffic_panel: TrafficPanel
@@ -45,6 +46,7 @@ var person_panel: PersonPanel
 var ambient_view: AmbientView
 var fire_view: FireView
 var emergency_view: EmergencyView
+var goods_view: GoodsView
 var graphics: GraphicsApplier
 var settings: GameSettings = GameSettings.new()
 var guide: GuidePanel
@@ -676,6 +678,11 @@ func bind_world(p_world: SimWorld) -> void:
 		toll_view.name = "TollView"
 		add_child(toll_view)
 	toll_view.setup(sim_world)
+	if wear_view == null:
+		wear_view = WearView.new()
+		wear_view.name = "WearView"
+		add_child(wear_view)
+	wear_view.setup(sim_world)
 	if transit_view == null:
 		transit_view = TransitView.new()
 		transit_view.name = "TransitView"
@@ -697,6 +704,11 @@ func bind_world(p_world: SimWorld) -> void:
 		emergency_view.name = "EmergencyView"
 		add_child(emergency_view)
 	emergency_view.setup(sim_world)
+	if goods_view == null:
+		goods_view = GoodsView.new()
+		goods_view.name = "GoodsView"
+		add_child(goods_view)
+	goods_view.setup(sim_world, transit_view)
 	info_view_overlay.setup(sim_world)
 	if ambience != null:
 		ambience.set_world(sim_world)

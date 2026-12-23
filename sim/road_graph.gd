@@ -876,7 +876,13 @@ func _junction_numbers(node: Vector2i) -> Vector2:
 		biggest = maxf(biggest, float(get_road_def(str(edges[int(eid_v)]["road_type"])).get("capacity", 400.0)))
 	var control: String = junction_control(node)
 	var ctrl: Dictionary = CONTROLS[control] as Dictionary
-	return Vector2(float(ctrl["base"]), biggest * float(ctrl["cap"]) * (lights_mult if control == "lights" else 1.0) * (float(extras.lane_fit.get(node, 1.0)) if extras.lanes.has(node) else 1.0))
+	var relief: float = 1.0
+	var kept: float = 1.0
+	for axis: int in [Flyovers.EAST_WEST, Flyovers.NORTH_SOUTH]:
+		if Flyovers.level_at(self, node, axis) > 0:
+			relief *= Flyovers.RELIEF
+			kept *= Flyovers.DELAY_KEPT
+	return Vector2(float(ctrl["base"]) * kept, biggest * float(ctrl["cap"]) * (lights_mult if control == "lights" else 1.0) * (float(extras.lane_fit.get(node, 1.0)) if extras.lanes.has(node) else 1.0) * relief)
 
 
 ## Times the lights together, or not. Only junctions with lights pass more cars.
@@ -1296,6 +1302,20 @@ func set_bus_lane(eid: int, on: bool) -> Array[Vector2i]:
 
 
 ## How many cars a day the stretch has room for, and whether it has a bus lane: at least half of its tiles must be marked.
+## Tiles where a bus halts in the traffic lane, see Transit.mark_stops. Worked out from the lines, never saved.
+var kerb_stops: Dictionary = {}
+const STOPPED_BUS_KEEPS: float = 0.92
+
+
+func set_kerb_stops(tiles: Dictionary) -> bool:
+	if tiles.hash() == kerb_stops.hash():
+		return false
+	kerb_stops = tiles
+	for e: Dictionary in edges:
+		_set_room(e)
+	return true
+
+
 func _set_room(edge: Dictionary) -> void:
 	var def: Dictionary = get_road_def(str(edge["road_type"]))
 	var tiles: Array[Vector2i] = edge["tiles"] as Array[Vector2i]
@@ -1305,10 +1325,22 @@ func _set_room(edge: Dictionary) -> void:
 			marked += int(extras.bus_lane.has(tiles[i]))
 	edge["bus_lane"] = marked > 0 and marked * 2 >= tiles.size() - 2
 	edge["capacity"] = float(def.get("capacity", 400.0)) * (float(def["bus_lane_keeps"]) if bool(edge["bus_lane"]) else 1.0)
+	if not kerb_stops.is_empty() and not bool(edge["bus_lane"]):
+		for t: Vector2i in tiles:
+			if kerb_stops.has(t):
+				edge["capacity"] = float(edge["capacity"]) * STOPPED_BUS_KEEPS
+				break
+	if not extras.flyover.is_empty():
+		var over: int = 0
+		for i: int in range(1, tiles.size() - 1):
+			var axis: int = Flyovers.EAST_WEST if tiles[i + 1].x != tiles[i - 1].x else Flyovers.NORTH_SOUTH
+			over += int(Flyovers.level_at(self, tiles[i], axis) > 0)
+		if over > 0 and over * 2 >= tiles.size() - 2:
+			edge["capacity"] = float(edge["capacity"]) + Flyovers.ROOM # the lanes overhead
 	if not extras.middle.is_empty():
 		var used: Dictionary = {}
 		for t: Vector2i in tiles:
-			if extras.middle.has(t):
+			if extras.middle.has(t) and not RoadReshape.covered(self, t):
 				used[extras.middle[t]] = int(used.get(extras.middle[t], 0)) + 1
 		for use: Variant in used:
 			# Most of the stretch between its junctions has to be reshaped before it slows anybody.
@@ -1332,6 +1364,22 @@ func set_middle(tiles: Array[Vector2i], use: String) -> void:
 		else:
 			extras.middle[t] = use
 	for e: Dictionary in edges:
+		_set_room(e)
+
+
+## Puts a flyover of this level over these tiles, along one axis; level 0 takes it down.
+func set_flyover(tiles: Array[Vector2i], axis: int, level: int) -> void:
+	for t: Vector2i in tiles:
+		var v: int = (int(extras.flyover.get(t, 0)) & ~(3 << (axis * 2))) | (level << (axis * 2))
+		if v == 0:
+			extras.flyover.erase(t)
+		else:
+			extras.flyover[t] = v
+	for t: Vector2i in tiles:
+		if level == 0 and extras.middle.has(t) and not RoadReshape.fits(self, t):
+			extras.middle.erase(t) # nothing covers it now, and the cars need the lane
+	for e: Dictionary in edges:
+		_set_junction(e)
 		_set_room(e)
 
 
@@ -1532,7 +1580,7 @@ func _edge_minutes(edge: Dictionary, volume: float) -> float:
 	if cap_b > 0.0:
 		var r_b: float = minf(float(node_volumes.get(edge["to"], 0.0)) / (cap_b * capacity_mult), 2.0)
 		drive += 0.5 * (float(edge["jt_base"]) + JUNCTION_QUEUE_MIN * r_b * r_b)
-	return drive + float(edge.get("toll_minutes", 0.0)) # booth queue and price, see Tolls
+	return drive + float(edge.get("toll_minutes", 0.0)) + float(edge.get("wear_minutes", 0.0)) # see Tolls and RoadWear
 
 
 ## Minutes for a bus along part of a route, tile by tile. In a bus lane it passes the queue, also the one at the junction.

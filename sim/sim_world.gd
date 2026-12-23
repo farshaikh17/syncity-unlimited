@@ -54,6 +54,8 @@ var neighbours: NeighbourSystem
 var civics: CivicsSystem
 var housing: HousingSystem
 var slums: SlumSystem
+var goods: Goods = Goods.new()
+var parking: Parking = Parking.new()
 var lending: Lending = Lending.new()
 var goals: CityGoals = CityGoals.new()
 var missions: CityMissions = CityMissions.new()
@@ -62,6 +64,7 @@ var specialisations: Specialisations = Specialisations.new()
 var cheats: Cheats = Cheats.new()
 var options: CityOptions = CityOptions.new()
 var undo_history: UndoHistory
+var road_wear: RoadWear = RoadWear.new()
 var fires: FireSystem
 var wide: WideWorld
 ## Natural resources in the ground (coal, oil, ore, farmland): the same object as wide.resources.
@@ -130,6 +133,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	road_graph.renumbered.connect(func() -> void: traffic.follow_roads(road_graph))
 	transit = TransitSystem.new()
 	road_tiles_changed.connect(func(_tiles: Array[Vector2i]) -> void: transit.on_roads_changed(self))
+	services_changed.connect(func() -> void: transit.mark_stops(self)) # a footpath may have come or gone beside a stop
 	tile_to_building.resize(width * height)
 	tile_to_building.fill(-1)
 	demand_model = DemandModel.new(float(econ_cfg.get("default_tax_rate", 9)))
@@ -212,6 +216,8 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.PLACE_RAMP, _handle_place_ramp)
 	command_bus.register_handler(CommandBus.CommandType.SET_JUNCTION, func(payload: Dictionary) -> bool: return RoadBuilder.set_junction(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.TRUCK_BAN, func(payload: Dictionary) -> bool: return RoadBuilder.toggle_truck_ban(self, payload))
+	command_bus.register_handler(CommandBus.CommandType.FLYOVER, func(payload: Dictionary) -> bool: return Flyovers.apply(self, payload))
+	command_bus.register_handler(CommandBus.CommandType.PATH, func(payload: Dictionary) -> bool: return WalkPaths.apply(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.RESHAPE, func(payload: Dictionary) -> bool: return RoadReshape.apply(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.BUS_LANE, func(payload: Dictionary) -> bool: return BusLanes.apply(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.SET_LANES, func(payload: Dictionary) -> bool: return LaneControl.apply(self, payload))
@@ -274,6 +280,7 @@ func advance_part() -> bool:
 			month_passed.emit(month_count, tick_count)
 	LaneControl.step_day(self)
 	fires.step_day(self)
+	road_wear.step_day(self)
 	wide.step_day(self)
 	cheats.apply(self)
 	tick_passed.emit(tick_count)
@@ -422,9 +429,12 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			_run_shared(0, h2, part, _crime_rows)
 			return true
 		6:
+			goods.step_part(self, part, DAY_PARTS)
 			_run_shared(h2, h, part, _crime_rows)
 			return true
 		5:
+			if part == 0:
+				parking.step(self)
 			_run_shared(0, h2, part, _desirability_rows)
 			return true
 		4:
@@ -566,6 +576,8 @@ func _desirability_rows(y_start: int, y_end: int) -> void:
 func _apply_tolls() -> void:
 	if not road_graph.extras.toll.is_empty():
 		Tolls.apply(road_graph)
+	if not road_wear.worn.is_empty() or not road_wear.accidents.is_empty():
+		road_wear.apply(road_graph)
 
 
 func _step_monthly() -> void:
@@ -579,6 +591,8 @@ func _step_monthly() -> void:
 	DesirabilitySystem.step_month(self)
 	civics.step_month(self)
 	_update_demand_mods()
+	goods.step(self)
+	parking.step(self)
 	GrowthSystem.step_month(self)
 	_close_month()
 

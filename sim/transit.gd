@@ -25,6 +25,7 @@ var cfg: Dictionary = {}
 var lines: Dictionary = {} # int line id -> Dictionary, see _new_line
 var tracks: Dictionary = {} # mode -> {tile -> number of lines using it}
 var next_line_id: int = 1
+var mode_fares: Dictionary = {} # mode -> the ticket price of that kind of transport, once the player has set one
 var last_income: int = 0
 var last_cost: int = 0
 var total_daily_riders: float = 0.0
@@ -70,7 +71,27 @@ func handle(world: SimWorld, payload: Dictionary) -> bool:
 			return _set_line(world, payload)
 		"remove_line":
 			return _remove_line(world, payload)
+		"ticket_price":
+			return _set_ticket_price(world, str(payload.get("mode", "")), float(payload.get("fare", 0.0)))
 	return world._fail_action("Unknown transit command")
+
+
+## One price for every line of a kind, also for the lines built later.
+func _set_ticket_price(world: SimWorld, mode: String, fare: float) -> bool:
+	if not MODES.has(mode):
+		return world._fail_action("No such kind of transport")
+	mode_fares[mode] = clampf(fare, 0.0, float(cfg.get("max_fare", 2.0)))
+	for line_v: Variant in lines.values():
+		var line: Dictionary = line_v as Dictionary
+		if str(line["mode"]) == mode:
+			line["fare"] = mode_fares[mode]
+			_refresh_line(world, line)
+	_changed(world)
+	return true
+
+
+func ticket_price(mode: String) -> float:
+	return float(mode_fares.get(mode, get_def(mode).get("fare", 0.2)))
 
 
 ## Where a station picked at `tile` should really go: onto the station of another line next to it, if this kind may stand there.
@@ -306,6 +327,7 @@ func on_roads_changed(world: SimWorld) -> void:
 			any = true
 	if any:
 		_changed(world)
+	mark_stops(world)
 
 
 func on_bus_lanes_changed(world: SimWorld) -> void:
@@ -314,6 +336,32 @@ func on_bus_lanes_changed(world: SimWorld) -> void:
 		if str(line["mode"]) == "bus" and not bool(line.get("broken", false)):
 			_retime_bus(world, line)
 	_changed(world)
+
+
+## Which way the lay-by of a stop lies: a wide footpath beside its road tile. ZERO when there is none.
+static func bay_side(world: SimWorld, t: Vector2i) -> Vector2i:
+	for dir: Vector2i in RoadGraph.DIRS:
+		var n: Vector2i = t + dir
+		if n.x < 0 or n.y < 0 or n.x >= world.width or n.y >= world.height:
+			continue
+		var sid: int = world.services.tile_to_service[n.y * world.width + n.x]
+		if sid >= 0 and str((world.services.service_buildings[sid] as Dictionary)["def_id"]) == "footpath":
+			return dir
+	return Vector2i.ZERO
+
+
+## Buses with nowhere to pull in halt in the lane, and the cars behind wait.
+func mark_stops(world: SimWorld) -> void:
+	var tiles: Dictionary = {}
+	for line_v: Variant in lines.values():
+		var line: Dictionary = line_v as Dictionary
+		if str(line["mode"]) != "bus" or bool(line.get("broken", false)):
+			continue
+		for s_v: Variant in line["stops"] as Array:
+			if bay_side(world, s_v as Vector2i) == Vector2i.ZERO:
+				tiles[s_v as Vector2i] = true
+	if world.road_graph.set_kerb_stops(tiles):
+		world.traffic.dirty = true
 
 
 ## Marks the road tiles that carry a railway down the middle: a line set to "middle" running along a road of four lanes or more.
@@ -345,6 +393,7 @@ static func wide_road(rg: RoadGraph, t: Vector2i) -> bool:
 
 func _changed(world: SimWorld) -> void:
 	mark_rail(world)
+	mark_stops(world)
 	_access_cache.clear()
 	_planner.forget(true)
 	_revision += 1
@@ -363,7 +412,7 @@ func _new_line(mode: String, stops: Array, info: Dictionary, vehicles: int, line
 		label = "%s %d" % [str(def.get("name", mode)), id]
 	return {
 		"id": id, "mode": mode, "place": info["place"], "name": label.substr(0, 24), "stops": stops.duplicate(), "path": info["path"], "legs": info["legs"],
-		"stop_idx": info["stop_idx"], "vehicles": vehicles, "fare": float(def.get("fare", 0.2)), "broken": false,
+		"stop_idx": info["stop_idx"], "vehicles": vehicles, "fare": ticket_price(mode), "broken": false,
 		"daily_riders": 0.0, "stop_riders": [], "load": 0.0, "round_trip": 10.0, "cum": [], "income": 0, "cost": 0, "month_riders": 0,
 	}
 

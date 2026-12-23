@@ -2,7 +2,7 @@ class_name ToolState
 extends RefCounted
 ## Pure tool state machine: active tool mode, hover tile, and drag rect/line previews.
 
-enum Mode { NONE, ROAD, ZONE, BULLDOZE, UTILITY, SERVICE, ROUNDABOUT, RAMP, TRANSIT, JUNCTION, FLIP, INTERCHANGE, TRUCKS, BUS_LANE, LANES, RESHAPE, TOLL }
+enum Mode { NONE, ROAD, ZONE, BULLDOZE, UTILITY, SERVICE, ROUNDABOUT, RAMP, TRANSIT, JUNCTION, FLIP, INTERCHANGE, TRUCKS, BUS_LANE, LANES, RESHAPE, TOLL, FLYOVER, PATH }
 
 signal mode_changed(new_mode: Mode)
 
@@ -20,6 +20,7 @@ var bend_stage: int = 0 # three-click curve: 0 not started, 1 start chosen, 2 be
 var bend_via: Vector2i = Vector2i(-1, -1)
 var junction_control: String = "lights"
 var transit_mode: String = "bus"
+var path_kind: String = "footpath" # what the path tool lays, see WalkPaths.KINDS
 var middle_use: String = "park" # what the reshape tool puts in the middle, see RoadReshape.USES
 var rail_place: String = "middle" # where the next train line runs, see TransitSystem.RAIL_PLACES
 var transit_stops: Array[Vector2i] = []

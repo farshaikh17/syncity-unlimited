@@ -151,7 +151,7 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 		if density >= 2:
 			ok = ok and bool(b.get("has_water", true))
 		b["bad_area"] = desir < req_desir
-		ok = ok and desir >= req_desir
+		ok = ok and desir >= req_desir and not world.goods.cut_off.has(bid)
 
 		if bool(b.get("abandoned", false)):
 			var jobs_ok: bool = (cat != Zones.Category.RESIDENTIAL) or (not unemp_enforced) or free_jobs >= float(b["residents"]) * workers_ratio * 0.5
@@ -249,6 +249,9 @@ static func _try_grow_lot(world: SimWorld, lot: Dictionary, desir_cfg: Dictionar
 	var max_stage: int = max_stage_now(world)
 	# A zone says how dense a street may become. Until the area is good enough for that, smaller buildings make a start.
 	var lowest: int = 1 if existing.is_empty() else int(existing["density"])
+	# Near the sights a hotel can be worth more than another shop, when visitors have nowhere to sleep.
+	if cat == Zones.Category.COMMERCIAL and desir >= _required_desirability(target_density, 1, desir_cfg, crowding(world)) * float(desir_cfg.get("commerce_ease", 0.75)) and Hotels.try_open(world, lot, target_density, existing, max_stage):
+		return true
 	for density: int in range(target_density, lowest - 1, -1):
 		for wish: Dictionary in _wishes(world, cat, origin, desir, density, desir_cfg):
 			if _build_wish(world, lot, cat, density, wish, existing, max_stage):

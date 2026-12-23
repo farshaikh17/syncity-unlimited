@@ -67,6 +67,10 @@ static func _build(def_id: String, size_tiles: Vector2i, ts: float, variant: int
 			_school(st, w, d)
 		"park":
 			_park(st, w, d, variant)
+		"footpath":
+			_footpath(st, w, d)
+		"cycle_path":
+			_cycle_path(st, w, d)
 		"coal_plant":
 			_coal_plant(st, w, d)
 		"gas_plant":
@@ -389,6 +393,20 @@ static func _park(st: SurfaceTool, w: float, d: float, variant: int) -> void:
 	var beds: Array[Color] = [Color(0.72, 0.24, 0.30), Color(0.82, 0.66, 0.20), Color(0.56, 0.36, 0.64)]
 	OPS.add_box(st, Vector3(1.0, 0.2, -d * 0.36), Vector3(0.5, 0.22, 1.7), beds[posmod(variant, 3)], LAWN, 1.0, 0.2)
 	OPS.add_box(st, Vector3(-1.0, 0.2, -d * 0.36), Vector3(0.5, 0.22, 1.7), beds[posmod(variant + 1, 3)], LAWN, 1.0, 0.2)
+
+
+## Paving edge to edge, so that a row of them reads as one wide pavement, with a tree and a bench at the sides.
+static func _footpath(st: SurfaceTool, w: float, d: float) -> void:
+	_slab(st, w + 0.1, d + 0.1, Color(0.70, 0.66, 0.58), STONE)
+	_tree(st, Vector3(-w * 0.34, 0.1, -d * 0.34), 4.0, LEAF)
+	_bench(st, Vector3(w * 0.3, 0.1, d * 0.3))
+
+
+static func _cycle_path(st: SurfaceTool, w: float, d: float) -> void:
+	_slab(st, w + 0.1, d + 0.1, GRASS, LAWN)
+	OPS.add_flat_slab(st, Vector3(0.0, 0.12, 0.0), w + 0.1, 3.0, Color(0.20, 0.50, 0.45), STONE, 1.0, 0.2) # along the road it faces
+	for x: float in [-w * 0.3, w * 0.3]:
+		_tree(st, Vector3(x, 0.1, -d * 0.36), 3.2, LEAF)
 
 
 static func _coal_plant(st: SurfaceTool, w: float, d: float) -> void:

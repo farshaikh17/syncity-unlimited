@@ -162,6 +162,11 @@ func _rebuild() -> void:
 		_stops_mi.mesh = null
 
 
+## The line as drawn, in the world, heights and all.
+func route_points(line_id: int) -> PackedVector3Array:
+	return (_routes[line_id] as Dictionary)["pts"] as PackedVector3Array if _routes.has(line_id) else PackedVector3Array()
+
+
 func _tile_y(t: Vector2i) -> float:
 	var raised: float = sim_world.road_graph.raised_y(t, sim_world.terrain)
 	if not is_nan(raised):
@@ -195,7 +200,11 @@ func _line_heights(line: Dictionary) -> PackedFloat32Array:
 	var out: PackedFloat32Array = _train_heights(line["path"] as Array)
 	if str(line.get("place", "")) == "raised" or str(line["mode"]) == "monorail":
 		for i: int in range(out.size()):
+			var at: Vector2i = (line["path"] as Array)[i] as Vector2i
 			out[i] += RAISED_M
+			for axis: int in [Flyovers.EAST_WEST, Flyovers.NORTH_SOUTH]:
+				var rise: Vector2 = Flyovers.deck_heights(sim_world.road_graph, at, axis)
+				out[i] = maxf(out[i], _tile_y(at) + TRAIN_LIFT_M + RAISED_M + maxf(rise.x, rise.y)) # a third storey
 	return out
 
 
@@ -395,6 +404,12 @@ func _emit_stop(st: SurfaceTool, t: Vector2i, mode: String, col: Color, waiting_
 			# On the pavement, open to the street.
 			var out_to: Vector3 = side.normalized()
 			var along_street: Vector3 = Vector3.RIGHT if runs_east else Vector3.BACK
+			var bay: Vector2i = TransitSystem.bay_side(sim_world, t) if mode == "bus" else Vector2i.ZERO
+			if bay != Vector2i.ZERO:
+				# Back on the wide footpath, out of the traffic.
+				out_to = Vector3(float(bay.x), 0.0, float(bay.y))
+				along_street = Vector3(absf(out_to.z), 0.0, absf(out_to.x))
+				side = out_to * ts * 0.62
 			TransitModels.stop(st, mode, base + side * 1.1 + Vector3(0.0, 0.1, 0.0), along_street, out_to, col)
 		"train":
 			TransitModels.stop(st, mode, base, heading, Vector3(-heading.z, 0.0, heading.x), col)

@@ -38,6 +38,7 @@ const ITEMS: Dictionary = {
 		{"label": "Stop signs", "tool": "junction_stop", "price": "$100", "text": "Cheap control for quiet junctions. Click a junction; click again for automatic."},
 		{"label": "Turning lanes", "tool": "lanes", "text": "Choose where each lane of a junction leads, or forbid a turn. Click a junction. Free."},
 		{"label": "Roundabout", "tool": "roundabout", "unlock": "roundabout", "price": "from $240", "text": "Keeps traffic moving without lights. Click to place."},
+		{"label": "Flyover", "tool": "flyover", "price": "$400 a tile", "text": "Two lanes above a road, over its junctions. Drag along a straight road."},
 		{"label": "Reshape road", "tool": "reshape", "text": "Take lanes out of a quiet road for a park, trees, cycle path, pavement or parking."},
 		{"label": "Bus lane", "tool": "bus_lane", "text": "Buses pass the queue, cars lose a lane. Click or drag along a wide or one-way road. Free."},
 		{"label": "Truck ban", "tool": "trucks", "text": "Keeps trucks off a road. Click it again to let them back. Free."},
@@ -46,7 +47,7 @@ const ITEMS: Dictionary = {
 		{"label": "Worst junctions", "panel": "jams", "text": "The ten slowest junctions. Click one to go there."},
 	],
 	"transit": [
-		{"label": "Bus", "transit": "bus", "unlock": "bus", "text": "Cheap. Runs on your roads, so it gets stuck in traffic."},
+		{"label": "Bus", "transit": "bus", "unlock": "bus", "text": "Cheap. Runs on your roads. A stop beside a footpath pulls in off the road."},
 		{"label": "Tram", "transit": "tram", "unlock": "tram", "text": "Rails along a road. Carries more, never stuck in traffic."},
 		{"label": "Metro", "transit": "metro", "unlock": "metro", "text": "Underground and fast. Dear to build."},
 		{"label": "Train", "transit": "train", "unlock": "train", "text": "Fast over long distances. Stations far apart."},
@@ -117,6 +118,8 @@ const ITEMS: Dictionary = {
 		{"label": "University", "service": "university", "text": "Students, and offices that follow them."},
 	],
 	"parks": [
+		{"label": "Footpath", "service": "footpath", "price": "$40 a tile", "text": "Drag beside a road to widen its pavement, or anywhere for a walk with no cars. People walk short trips."},
+		{"label": "Cycle path", "service": "cycle_path", "price": "$60 a tile", "text": "Drag it out. People living and working near it cycle longer trips."},
 		{"label": "Park", "service": "park", "text": "Makes the area nicer."},
 		{"label": "Plaza", "service": "plaza", "text": "Fountain and cafes. Good by shops."},
 		{"label": "Sports Field", "service": "sports_field", "text": "Loved by families."},
@@ -156,6 +159,8 @@ const ITEMS: Dictionary = {
 		{"label": "Skyspire Tower", "service": "skyspire", "text": "A mega tower you build level by level: homes, shops, offices, industry, visitors, services and transport, with a crown of your choice. Up to 8 towers."},
 	],
 	"special": [
+		{"label": "Car Park", "service": "car_park", "text": "Room for 80 cars. Needed when the Parking switch is on."},
+		{"label": "Parking Garage", "service": "parking_garage", "text": "Room for 400 cars on the same land."},
 		{"label": "Visitor Centre", "service": "visitor_centre", "text": "Tourism: helps people find your sights."},
 		{"label": "Hotel", "service": "hotel", "text": "Tourism: beds, so visitors can stay the night."},
 		{"label": "Grand Hotel", "service": "grand_hotel", "text": "Tourism: many beds, and visitors who travel further."},
@@ -618,10 +623,16 @@ func _select_card(btn: Button) -> void:
 		else:
 			lines_panel_requested.emit()
 		return
+	if WalkPaths.KINDS.has(str(item.get("service", ""))):
+		state.path_kind = str(item["service"]) # paths are dragged out, not placed one at a time
+		_set_mode(ToolState.Mode.PATH)
+		return
 	if item.has("tool"):
 		var tool_id: String = str(item["tool"])
 		if tool_id == "roundabout":
 			_set_mode(ToolState.Mode.ROUNDABOUT)
+		elif tool_id == "flyover":
+			_set_mode(ToolState.Mode.FLYOVER)
 		elif tool_id == "reshape":
 			_set_mode(ToolState.Mode.RESHAPE)
 			_road_options.visible = false

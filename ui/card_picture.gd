@@ -46,7 +46,7 @@ static func id_of(item: Dictionary) -> String:
 
 
 func has_picture() -> bool:
-	return _texture != null or picture_id in ["street", "road", "avenue", "highway", "ramp", "trumpet", "cloverleaf", "interchange", "roundabout", "junction_lights", "junction_stop", "lanes", "reshape", "bus_lane", "trucks", "flip", "jams", "toll", "bus", "tram", "metro", "train", "monorail", "ferry", "skytrain", "lines", "power_line", "water_pipe"]
+	return _texture != null or picture_id in ["street", "road", "avenue", "highway", "ramp", "trumpet", "cloverleaf", "interchange", "roundabout", "junction_lights", "junction_stop", "lanes", "footpath", "cycle_path", "flyover", "reshape", "bus_lane", "trucks", "flip", "jams", "toll", "bus", "tram", "metro", "train", "monorail", "ferry", "skytrain", "lines", "power_line", "water_pipe"]
 
 
 func _draw() -> void:
@@ -113,6 +113,24 @@ func _draw() -> void:
 			_arrow([29, 60, 29, 30, 20, 24], Vector2(-1, 0))
 			_arrow([59, 60, 59, 22], Vector2(0, -1))
 			_arrow([89, 60, 89, 30, 98, 24], Vector2(1, 0))
+		"flyover":
+			draw_rect(Rect2(0, 52, 118, 14), ASPHALT)
+			draw_rect(Rect2(48, 40, 22, 30), ASPHALT)
+			for x: float in [30.0, 86.0]:
+				draw_rect(Rect2(x, 30, 5, 24), Color("aeb8be"))
+			draw_polyline(PackedVector2Array([Vector2(0, 50), Vector2(26, 28), Vector2(92, 28), Vector2(118, 50)]), Color("cfcac0"), 7.0)
+		"footpath":
+			draw_rect(Rect2(0, 18, 118, 34), Color("cfc6b2"))
+			for x: float in [20.0, 58.0, 96.0]:
+				draw_circle(Vector2(x, 14), 9.0, Color("5c8f45"))
+			for x: float in [34.0, 74.0]:
+				draw_circle(Vector2(x, 29), 4.0, Color("3f4a52"))
+				draw_rect(Rect2(x - 3, 33, 6, 12), Color("a14f3f"))
+		"cycle_path":
+			draw_rect(Rect2(0, 20, 118, 30), Color("33857a"))
+			for x: float in [40.0, 76.0]:
+				draw_arc(Vector2(x, 38), 10.0, 0.0, TAU, 20, Color.WHITE, 2.5)
+			draw_polyline(PackedVector2Array([Vector2(40, 38), Vector2(52, 24), Vector2(68, 24), Vector2(76, 38), Vector2(56, 38), Vector2(52, 24)]), Color.WHITE, 2.5)
 		"reshape":
 			draw_rect(Rect2(0, 6, 118, 58), ASPHALT)
 			draw_rect(Rect2(0, 26, 118, 18), Color("5c8f45"))

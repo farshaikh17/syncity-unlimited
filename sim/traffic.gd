@@ -28,6 +28,8 @@ var _banned_edges: Dictionary = {} # edge id -> huge volume, so trucks route aro
 var _st_freight: Array[Dictionary] = [] # deliveries still to route: {"src": tile, "dst": tile, "trucks": float}
 var _st_truck_trips: float = 0.0
 var truck_trips: float = 0.0 # truck trips a day over the whole city, for the traffic panel
+var _st_truck_late: float = 0.0
+var freight_late: float = 0.0 # 0 = deliveries on time, 1 = every truck stuck in a jam twice the road's size
 var _st_total_workers: int = 0
 var _st_unemp_workers: int = 0
 var _st_bld_updates: Array[Dictionary] = []
@@ -335,6 +337,12 @@ func _process_delivery(job: Dictionary, rg: RoadGraph) -> void:
 		_add_cars(eid, load_units, rg)
 	if is_freight:
 		_st_truck_trips += trucks
+		var worst: float = 0.0
+		for eid_v: Variant in (res["edge_ids"] as Array):
+			var cap: float = float((rg.edges[int(eid_v)] as Dictionary).get("capacity", 0.0)) * rg.capacity_mult
+			if cap > 0.0:
+				worst = maxf(worst, float(edge_volumes.get(int(eid_v), 0.0)) / cap)
+		_st_truck_late += trucks * clampf(worst - 1.0, 0.0, 1.0)
 	var tiles: Array[Vector2i] = []
 	tiles.assign(res["tiles"] as Array)
 	if tiles.size() >= 2 and roundi(load_units) > 0:
@@ -365,6 +373,7 @@ func _clear_jobs(world: SimWorld) -> void:
 	_st_freight.clear()
 	_banned_edges.clear()
 	_st_truck_trips = 0.0
+	_st_truck_late = 0.0
 	_st_job_slots.clear()
 	_st_edge_to_jobs.clear()
 	_st_node_has_jobs.clear()
@@ -688,6 +697,7 @@ func _drive_to_work(match_res: Dictionary, homes: Dictionary, workers: int, rep_
 				transit_share = riding / float(workers)
 				transit_minutes = _world.transit.travel_minutes(ride)
 				_world.transit.record_journey(ride["rides"] as Array, riding * _world.transit.trips_per_commuter_day())
+	car_trips *= 1.0 - WalkPaths.share(_world, rep_rt, job_rt) # short trips along footpaths and cycle paths
 	var eids: Array[int] = _materialize_edges(match_res, rep_rt, prev_node, prev_edge)
 	var trip: Dictionary = {"homes": homes, "minutes": float(match_res["minutes"]), "roads": eids, "then": _road_minutes(eids, rg)}
 	if transit_share > 0.0:
@@ -765,6 +775,7 @@ func _finish_step_state(world: SimWorld) -> void:
 	world.road_graph.node_volumes = {}
 	trip_paths = _st_trip_paths.duplicate()
 	truck_trips = _st_truck_trips
+	freight_late = _st_truck_late / _st_truck_trips if _st_truck_trips > 0.0 else 0.0
 	_st_freight.clear()
 	total_workers = _st_total_workers
 	unemployed_workers = _st_unemp_workers
