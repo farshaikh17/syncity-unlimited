@@ -28,3 +28,11 @@ static func run(assert_fn: Callable) -> void:
 
 	assert_fn.call(world.command_bus.build_path(Vector2i(8, 18), Vector2i(32, 18), "cycle_path"), "A cycle path")
 	assert_fn.call(WalkPaths.share(world, home, work) == WalkPaths.SHARE, "People cycle by it")
+
+	var rg: RoadGraph = world.road_graph
+	var room: float = float(rg.edges[rg.get_edge_for_tile(Vector2i(20, 20))]["capacity"])
+	assert_fn.call(world.command_bus.dispatch(CommandBus.CommandType.TRANSIT, {"op": "build_line", "mode": "bus", "stops": [Vector2i(10, 20), Vector2i(30, 20)], "vehicles": 4}), "A bus line: %s" % world.last_action_error)
+	var halted: float = float(rg.edges[rg.get_edge_for_tile(Vector2i(20, 20))]["capacity"])
+	assert_fn.call(is_equal_approx(halted, room * RoadGraph.STOPPED_BUS_KEEPS), "A bus halting in the lane costs the street room")
+	world.command_bus.build_path(Vector2i(8, 21), Vector2i(32, 21), "footpath")
+	assert_fn.call(is_equal_approx(float(rg.edges[rg.get_edge_for_tile(Vector2i(20, 20))]["capacity"]), room), "Beside a footpath it pulls in, and the cars pass")
