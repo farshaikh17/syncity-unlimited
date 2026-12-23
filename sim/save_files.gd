@@ -5,6 +5,11 @@ extends RefCounted
 const DIR: String = "user://saves"
 const DEBT_RECOVERY_DIR: String = DIR + "/debt-recovery"
 const BEFORE_LOAD_DIR: String = DIR + "/before-load"
+## Moments the player, or the game every few minutes, set aside to go back to. One folder per city.
+const CHECKPOINT_DIR: String = DIR + "/checkpoints"
+## How many of the game's own checkpoints are kept per city. The player's own ones stay until removed.
+const HISTORY_KEPT: int = 6
+const BEFORE_LOAD_NOTE: String = " (before loading)"
 ## The one automatic save all cities shared in earlier versions. It is still listed, but no longer written.
 const AUTOSAVE: String = "user://saves/autosave.city"
 const AUTO_ENDING: String = ".auto.city"
@@ -40,13 +45,19 @@ static func before_load_path(city_name: String, selected_path: String) -> String
 	return path
 
 
-## The city as it was last left: its save or its automatic copy, whichever is newer. The other one is used when that is damaged.
+## The city as it was last left: the newest of its save, its automatic copy and what was kept when another save was loaded
+## while it was open. An older one is used when the newest is damaged.
 static func load_newest(path: String) -> SimWorld:
 	SaveLoad.wait_for_write()
-	var auto: String = path.trim_suffix(".city") + AUTO_ENDING
-	var order: Array[String] = [path, auto]
-	if float(SaveLoad.read_header(auto).get("saved_at", 0.0)) > float(SaveLoad.read_header(path).get("saved_at", 0.0)):
-		order.reverse()
+	var order: Array[String] = [path, path.trim_suffix(".city") + AUTO_ENDING]
+	for entry: Dictionary in list(path.get_base_dir().path_join(BEFORE_LOAD_DIR.get_file())):
+		var city_name: String = str(entry.get("name", "")).trim_suffix(BEFORE_LOAD_NOTE)
+		if path_for(city_name).get_file() == path.get_file():
+			order.append(str(entry["path"]))
+	var saved_at: Dictionary = {}
+	for candidate: String in order:
+		saved_at[candidate] = float(SaveLoad.read_header(candidate).get("saved_at", 0.0))
+	order.sort_custom(func(a: String, b: String) -> bool: return float(saved_at[a]) > float(saved_at[b]))
 	for candidate: String in order:
 		var world: SimWorld = SaveLoad.load_from_file(candidate)
 		if world != null:
@@ -82,6 +93,39 @@ static func unique_name(city_name: String) -> String:
 		out = "%s %d" % [base, n]
 		n += 1
 	return out
+
+
+static func checkpoint_dir(city_name: String) -> String:
+	return CHECKPOINT_DIR.path_join(path_for(city_name).get_file().trim_suffix(".city"))
+
+
+## A file name that is not in use yet, for the player's own checkpoint or one of the game's.
+static func new_checkpoint_path(city_name: String, automatic: bool) -> String:
+	var dir: String = checkpoint_dir(city_name)
+	DirAccess.make_dir_recursive_absolute(dir)
+	var stamp: int = int(Time.get_unix_time_from_system() * 1000.0)
+	var kind: String = "auto" if automatic else "kept"
+	while FileAccess.file_exists(dir.path_join("%s-%d.city" % [kind, stamp])):
+		stamp += 1
+	return dir.path_join("%s-%d.city" % [kind, stamp])
+
+
+## Newest first, like list().
+static func checkpoints(city_name: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = list(checkpoint_dir(city_name))
+	for entry: Dictionary in out:
+		entry["is_auto"] = str(entry["path"]).get_file().begins_with("auto-")
+	return out
+
+
+## Lets the oldest of the game's own checkpoints go.
+static func trim_history(city_name: String) -> void:
+	var seen: int = 0
+	for entry: Dictionary in checkpoints(city_name):
+		if bool(entry["is_auto"]):
+			seen += 1
+			if seen > HISTORY_KEPT:
+				DirAccess.remove_absolute(str(entry["path"]))
 
 
 static func ensure_dir() -> void:

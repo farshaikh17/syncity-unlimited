@@ -15,6 +15,7 @@ var _region_mode: bool = true
 var city_options: Callable
 signal city_option_changed(key: String, value: Variant)
 signal load_city_requested(path: String)
+signal checkpoint_requested(label: String)
 signal save_requested()
 signal resume_guide_requested()
 signal quit_requested()
@@ -170,6 +171,8 @@ func _show_page(page: String) -> void:
 			_build_options_page()
 		"load":
 			_build_load_page()
+		"checkpoints":
+			_build_checkpoints_page()
 		"settings":
 			_build_settings_page()
 		"controls":
@@ -399,6 +402,8 @@ func _build_options_page() -> void:
 
 func _build_load_page() -> void:
 	_head("Load City")
+	if not _is_start:
+		_big_button("Checkpoints of this city", func() -> void: _open("checkpoints"))
 	var entries: Array[Dictionary] = SaveFiles.list()
 	if entries.is_empty():
 		_body.add_child(UiTheme.label("No saved cities yet.", 15, UiTheme.MUTED))
@@ -419,6 +424,42 @@ func _build_load_page() -> void:
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.custom_minimum_size = Vector2(0, 56)
 		box.add_child(btn)
+
+
+## Moments of the city being played that can be gone back to.
+func _build_checkpoints_page() -> void:
+	_head("Checkpoints", "load")
+	_body.add_child(_note("Keep this moment before a big change. The game also keeps one every 10 minutes of play, the last %d of them." % SaveFiles.HISTORY_KEPT))
+	var name_edit: LineEdit = LineEdit.new()
+	name_edit.placeholder_text = "A name, for example: before the new highway"
+	name_edit.max_length = 60
+	_body.add_child(name_edit)
+	_big_button("Keep this moment", func() -> void: checkpoint_requested.emit(name_edit.text), true)
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(380, maxf(160.0, _page_room() - 160.0))
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_body.add_child(scroll)
+	var box: VBoxContainer = VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(box)
+	var entries: Array[Dictionary] = SaveFiles.checkpoints(_playing_name())
+	if entries.is_empty():
+		box.add_child(_note("Nothing kept yet."))
+	for entry: Dictionary in entries:
+		var path: String = str(entry["path"])
+		var row: HBoxContainer = HBoxContainer.new()
+		box.add_child(row)
+		var text: String = str(entry.get("name", "City")) + ("  (kept by the game)" if bool(entry["is_auto"]) else "")
+		var details: String = "%s people  ·  %s  ·  %s" % [UiTheme.number(int(entry.get("population", 0))), UiTheme.money(int(entry.get("funds", 0))), _local_time(float(entry.get("saved_at", 0.0)))]
+		var go: Button = UiTheme.button("%s\n%s" % [text, details], func() -> void: load_city_requested.emit(path), "Go back to this moment")
+		go.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		go.clip_text = true
+		go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		go.custom_minimum_size = Vector2(0, 56)
+		row.add_child(go)
+		row.add_child(UiTheme.button("Remove", func() -> void:
+			DirAccess.remove_absolute(path)
+			_open("checkpoints")))
 
 
 func _build_settings_page() -> void:
