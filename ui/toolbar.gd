@@ -193,6 +193,7 @@ var _info_name: Label
 var _cards: Dictionary = {} # Button -> item Dictionary
 var _open_category: String = "select"
 var _road_options: RoadOptions
+var _rail_options: RailOptions
 var _zone_options: ZoneOptions
 var _options_panel: PanelContainer
 var _syncing: bool = false
@@ -262,6 +263,7 @@ func open_category(id: String) -> void:
 	var zones: bool = id in ["homes", "shops", "industry"] and _tool_controller != null
 	_options_panel.visible = id == "roads" or zones
 	_road_options.visible = id == "roads"
+	_rail_options.visible = false
 	_zone_options.visible = zones
 	if zones:
 		_zone_options.setup(_tool_controller.sim_world)
@@ -361,6 +363,9 @@ func _build_ui() -> void:
 	_options_panel.add_child(_road_options)
 	_zone_options = ZoneOptions.new()
 	_options_panel.add_child(_zone_options)
+	_rail_options = RailOptions.new()
+	_rail_options.visible = false
+	_options_panel.add_child(_rail_options)
 	_options_panel.visible = false
 	root_box.add_child(_options_panel)
 
@@ -628,6 +633,10 @@ func _select_card(btn: Button) -> void:
 		state.transit_mode = str(item["transit"])
 		state.transit_stops.clear()
 		_set_mode(ToolState.Mode.TRANSIT)
+		_rail_options.visible = state.transit_mode == "train"
+		if _rail_options.visible:
+			_rail_options.setup(state)
+		_options_panel.visible = _rail_options.visible
 		return
 	if item.has("road"):
 		state.road_type = str(item["road"])

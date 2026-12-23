@@ -13,6 +13,7 @@ var bus_lane: Dictionary = {} # Vector2i tile -> true on a road with a lane kept
 var lanes: Dictionary = {} # Vector2i junction -> [lanes of arm 0..3, bits of the arms it had]; see LaneControl
 var lane_fit: Dictionary = {} # Vector2i junction -> how much more it passes with those lanes. Worked out, so undo leaves it alone
 var turned_away: Dictionary = {} # Vector2i junction -> cars a day that made a turn the player has forbidden, counted when it was forbidden
+var rail: Dictionary = {} # Vector2i tile -> true on a road with a railway down the middle. Worked out from the train lines
 var centers: Array = [] # [{"c": Vector2i, "r": int}] of built roundabouts, for drawing the island
 
 
@@ -23,13 +24,14 @@ func erase_tile(t: Vector2i) -> void:
 	junction.erase(t)
 	no_trucks.erase(t)
 	bus_lane.erase(t)
+	rail.erase(t)
 	lanes.erase(t)
 	lane_fit.erase(t)
 	turned_away.erase(t)
 
 
 func is_empty() -> bool:
-	return one_way.is_empty() and levels.is_empty() and roundabout.is_empty() and junction.is_empty() and span.is_empty() and no_trucks.is_empty() and bus_lane.is_empty() and lanes.is_empty() and centers.is_empty()
+	return one_way.is_empty() and levels.is_empty() and roundabout.is_empty() and junction.is_empty() and span.is_empty() and no_trucks.is_empty() and bus_lane.is_empty() and rail.is_empty() and lanes.is_empty() and centers.is_empty()
 
 
 ## Whether a tile lies on the island of a roundabout.
@@ -98,6 +100,7 @@ func copy() -> RoadExtras:
 	out.no_trucks = no_trucks.duplicate()
 	out.bus_lane = bus_lane.duplicate()
 	out.lanes = lanes.duplicate()
+	out.rail = rail.duplicate()
 	out.lane_fit = lane_fit.duplicate()
 	out.turned_away = turned_away.duplicate()
 	out.centers = centers.duplicate(true)

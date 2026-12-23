@@ -1305,6 +1305,30 @@ func _set_room(edge: Dictionary) -> void:
 			marked += int(extras.bus_lane.has(tiles[i]))
 	edge["bus_lane"] = marked > 0 and marked * 2 >= tiles.size() - 2
 	edge["capacity"] = float(def.get("capacity", 400.0)) * (float(def["bus_lane_keeps"]) if bool(edge["bus_lane"]) else 1.0)
+	if not extras.rail.is_empty():
+		var on_rail: int = 0
+		for t: Vector2i in tiles:
+			on_rail += int(extras.rail.has(t))
+		if on_rail * 2 >= tiles.size() - 2 and on_rail > 0:
+			# The rails take the middle lane each way.
+			var lanes: int = int(LaneControl.LANES_OF.get(str(edge["road_type"]), 2))
+			edge["capacity"] = float(edge["capacity"]) * float(maxi(1, lanes - 1)) / float(lanes)
+
+
+## Where railways run down the middle of roads now. Returns the tiles that changed.
+func set_rail(tiles: Dictionary) -> Array[Vector2i]:
+	var changed: Array[Vector2i] = []
+	for t_v: Variant in tiles:
+		if not extras.rail.has(t_v):
+			changed.append(t_v as Vector2i)
+	for t_v: Variant in extras.rail:
+		if not tiles.has(t_v):
+			changed.append(t_v as Vector2i)
+	if not changed.is_empty():
+		extras.rail = tiles
+		for e: Dictionary in edges:
+			_set_room(e)
+	return changed
 
 
 ## Number of tile steps along a path (a deck over a road counts for two).
