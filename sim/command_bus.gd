@@ -102,8 +102,8 @@ func toggle_truck_ban(tile: Vector2i) -> bool:
 	return dispatch(CommandType.TRUCK_BAN, {"tile": tile})
 
 
-func place_interchange(tile: Vector2i, rotation: int) -> bool:
-	return dispatch(CommandType.PLACE_INTERCHANGE, {"tile": tile, "rotation": rotation})
+func place_interchange(tile: Vector2i, rotation: int, kind: String = "diamond") -> bool:
+	return dispatch(CommandType.PLACE_INTERCHANGE, {"tile": tile, "rotation": rotation, "kind": kind})
 
 
 func set_junction(tile: Vector2i, control: String) -> bool:

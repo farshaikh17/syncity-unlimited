@@ -72,19 +72,64 @@ static func interchange_plan(c: Vector2i, rotation: int) -> Dictionary:
 	return {"deck": deck, "ramps": ramps, "slips": slips, "d": d, "p": p}
 
 
+## A cloverleaf: the highway runs on a short bridge over the road, with a four-loop ramp in each corner (the loops are one-way and
+## curl around 270 degrees) and a direct one-way ramp outside each loop. Tiles are given as (along the highway, along the road) from c.
+## Loops carry traffic that turns left, the outer ramps the right turns, so every turn between the highway and the road is possible.
+static func cloverleaf_plan(c: Vector2i, rotation: int) -> Dictionary:
+	var d: Vector2i = Vector2i(1, 0) if rotation % 2 == 0 else Vector2i(0, 1)
+	var p: Vector2i = Vector2i(d.y, d.x)
+	var deck: Array[Vector2i] = []
+	for k: int in range(-2, 3):
+		deck.append(c + d * k)
+	var highway: Array[Array] = []
+	for sd: int in [1, -1]:
+		var line: Array[Vector2i] = []
+		for k: int in range(3, 9):
+			line.append(c + d * (k * sd))
+		highway.append(line)
+	var ramps: Array[Vector2i] = []
+	for k: int in [4, 6]:
+		ramps.append(c + d * k)
+		ramps.append(c - d * k)
+	var loop0: Array = [Vector2i(4, -1), Vector2i(4, -2), Vector2i(4, -3), Vector2i(4, -4), Vector2i(3, -4), Vector2i(2, -4), Vector2i(2, -3), Vector2i(2, -2), Vector2i(1, -2)]
+	var outer0: Array = [Vector2i(-6, -1), Vector2i(-6, -2), Vector2i(-6, -3), Vector2i(-6, -4), Vector2i(-6, -5), Vector2i(-6, -6), Vector2i(-5, -6), Vector2i(-4, -6), Vector2i(-3, -6), Vector2i(-2, -6), Vector2i(-1, -6)]
+	var slips: Array[Array] = []
+	var one_way: Array[bool] = []
+	for line_v: Variant in highway:
+		slips.append(line_v as Array)
+		one_way.append(false)
+	for base: Array in [loop0, outer0]:
+		for turn: int in range(4):
+			var out: Array[Vector2i] = []
+			for t_v: Variant in base:
+				var t: Vector2i = t_v as Vector2i
+				for _i: int in range(turn):
+					t = Vector2i(-t.y, t.x)
+				out.append(c + d * t.x + p * t.y)
+			slips.append(out)
+			one_way.append(true)
+	return {"deck": deck, "ramps": ramps, "slips": slips, "slip_one_way": one_way, "highway_lines": 2, "ramp_road": "road", "d": d, "p": p, "reach": 6}
+
+
+## Which of the interchange designs to use: "diamond" (the default) or "cloverleaf".
+static func plan_for(kind: String, c: Vector2i, rotation: int) -> Dictionary:
+	return cloverleaf_plan(c, rotation) if kind == "cloverleaf" else interchange_plan(c, rotation)
+
+
 ## Whether an interchange fits here, and what it costs. The tile must be a straight ground road going across the highway, with a
 ## little straight road either side, and the rest of the ground must be clear.
-static func check_interchange(world: SimWorld, c: Vector2i, rotation: int) -> Dictionary:
+static func check_interchange(world: SimWorld, c: Vector2i, rotation: int, kind: String = "diamond") -> Dictionary:
 	var rg: RoadGraph = world.road_graph
-	var plan: Dictionary = interchange_plan(c, rotation)
+	var plan: Dictionary = plan_for(kind, c, rotation)
+	var reach: int = int(plan.get("reach", 3))
 	var d: Vector2i = plan["d"] as Vector2i
 	var p: Vector2i = plan["p"] as Vector2i
 	if not rg.has_road(c) or rg.get_level(c) != RoadGraph.LEVEL_GROUND or rg.extras.roundabout.has(c):
 		return {"ok": false, "reason": "Click a plain road tile for the interchange", "cost": 0}
-	for k: int in range(-3, 4):
+	for k: int in range(-reach, reach + 1):
 		var t: Vector2i = c + p * k
 		if not rg.has_road(t) or rg.get_level(t) != RoadGraph.LEVEL_GROUND:
-			return {"ok": false, "reason": "The road needs three straight tiles on each side of the highway", "cost": 0}
+			return {"ok": false, "reason": "The road needs %d straight tiles on each side of the highway" % reach, "cost": 0}
 	var deck: Array[Vector2i] = plan["deck"] as Array[Vector2i]
 	for dt: Vector2i in deck:
 		if dt != c and not world.terrain.in_tile_bounds(dt.x, dt.y):
@@ -92,7 +137,11 @@ static func check_interchange(world: SimWorld, c: Vector2i, rotation: int) -> Di
 	var cost: int = rg.estimate_cost(deck, "highway", world.terrain, RoadGraph.LEVEL_BRIDGE)
 	if cost < 0:
 		return {"ok": false, "reason": "The highway cannot cross here (something is in the way)", "cost": 0}
+	var slip_index: int = -1
+	var plan_ramps: int = (plan["ramps"] as Array).size()
+	var highway_lines: int = int(plan.get("highway_lines", 0))
 	for slip_v: Variant in (plan["slips"] as Array):
+		slip_index += 1
 		var slip: Array[Vector2i] = []
 		slip.assign(slip_v as Array)
 		for t: Vector2i in slip:
@@ -101,8 +150,8 @@ static func check_interchange(world: SimWorld, c: Vector2i, rotation: int) -> Di
 			var ti: int = t.y * world.width + t.x
 			if world.get_building_at(t.x, t.y).size() > 0 or world.services.tile_to_service[ti] >= 0 or world.utilities.tile_to_utility[ti] >= 0:
 				return {"ok": false, "reason": "A building, service or park is in the way of a slip road", "cost": 0}
-		cost += rg.estimate_cost(slip, ZoneStreets.STREET, world.terrain)
-	cost += 2 * RoadGraph.RAMP_COST
+		cost += rg.estimate_cost(slip, "highway" if slip_index < highway_lines else str(plan.get("ramp_road", ZoneStreets.STREET)), world.terrain)
+	cost += plan_ramps * RoadGraph.RAMP_COST
 	return {"ok": true, "reason": "", "cost": cost}
 
 
@@ -111,27 +160,34 @@ static func place_interchange(world: SimWorld, payload: Dictionary) -> bool:
 	var rotation: int = int(payload.get("rotation", 0))
 	if not world.milestones.is_unlocked("ramp") or not world.milestones.is_unlocked("bridge") or not world.milestones.is_unlocked("highway"):
 		return world._fail_action("Locked: reach the next milestone to unlock highway interchanges")
-	var info: Dictionary = check_interchange(world, c, rotation)
+	var kind: String = str(payload.get("kind", "diamond"))
+	var info: Dictionary = check_interchange(world, c, rotation, kind)
 	if not bool(info["ok"]):
 		return world._fail_action(str(info["reason"]))
 	var cost: int = int(info["cost"])
 	if world.funds < cost:
 		return world._fail_action("Not enough funds (need $%d, have $%d)" % [cost, world.funds])
 	var rg: RoadGraph = world.road_graph
-	var plan: Dictionary = interchange_plan(c, rotation)
+	var plan: Dictionary = plan_for(kind, c, rotation)
 	var changed: Array[Vector2i] = []
 	var res: Dictionary = rg.place_tiles(plan["deck"] as Array[Vector2i], "highway", world.terrain, {"level": RoadGraph.LEVEL_BRIDGE})
 	if not bool(res.get("valid", false)):
 		return world._fail_action("The highway cannot cross here")
 	changed.append_array(res["changed"] as Array[Vector2i])
+	var n: int = -1
+	var plan_highway_lines: int = int(plan.get("highway_lines", 0))
+	var one_way_flags: Array = plan.get("slip_one_way", []) as Array
+	for slip_v: Variant in (plan["slips"] as Array):
+		n += 1
+		var slip: Array[Vector2i] = []
+		slip.assign(slip_v as Array)
+		var is_one_way: bool = n < one_way_flags.size() and bool(one_way_flags[n])
+		var sres: Dictionary = rg.place_tiles(slip, "highway" if n < plan_highway_lines else str(plan.get("ramp_road", ZoneStreets.STREET)), world.terrain, {"one_way": is_one_way})
+		changed.append_array(sres.get("changed", []) as Array[Vector2i])
+	# Ramps go last: some of them sit on highway tiles laid just above.
 	for ramp: Vector2i in (plan["ramps"] as Array[Vector2i]):
 		if rg.place_ramp(ramp):
 			changed.append(ramp)
-	for slip_v: Variant in (plan["slips"] as Array):
-		var slip: Array[Vector2i] = []
-		slip.assign(slip_v as Array)
-		var sres: Dictionary = rg.place_tiles(slip, ZoneStreets.STREET, world.terrain)
-		changed.append_array(sres.get("changed", []) as Array[Vector2i])
 	world.last_action_error = ""
 	world.funds -= cost
 	_after(changed, world)
