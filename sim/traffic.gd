@@ -30,19 +30,24 @@ var truck_trips: float = 0.0 # truck trips a day over the whole city, for the tr
 var _st_total_workers: int = 0
 var _st_unemp_workers: int = 0
 var _st_bld_updates: Array[Dictionary] = []
-var _timed: bool = false # the journeys to work of this month have been timed
+var _timed: bool = false # as saved by older versions: the journeys to work of this month have been timed
+var _ending: int = 0 # how many of the shares that add up the month are done
+var _effort: int = 0 # junctions looked at for the work set aside
+var _owed_to: int = 0 # units of work set aside up to here, see do_owed()
+var _st_found: Dictionary = {} # home -> workers with a job
+var _st_spent: Dictionary = {} # home -> minutes of all of them together
 var _slice_shares: Array[int] = [] # which share of its street each unit of work is, beside _slice_keys
 var _st_trips: Array[Dictionary] = [] # commutes placed so far, timed again once every car is on the road
 var _st_max_min: float = 60.0
 var _world: SimWorld
-const MAX_DELIVERY_ROUTES: int = 8
 const MIN_ERRAND_ROUTES: int = 3
 const MAX_ERRAND_ROUTES: int = 16
 const HOMES_PER_ERRAND_ROUTE: int = 25 # more homes, more routes, so one street never carries the shopping of the whole city
 const MAX_ROUTES_PER_DAY: int = 8
 ## The workers of one street set off in up to this many shares. Each share sees the cars already on the roads, so when the
 ## shortest way fills up the next share takes another.
-const DAYS_TO_WORK_OUT: int = 5 # a new road should show in the traffic within weeks, not months
+const MAX_EFFORT: int = 1200 # junctions a share may look at, about 10 ms. A big city takes some more days instead of longer ones
+const DAYS_TO_WORK_OUT: int = 7 # a new road should show in the traffic within weeks, not months
 const MAX_SHARES: int = 5
 const WORKERS_PER_SHARE: int = 40
 var _car_share: float = 1.0
@@ -70,6 +75,9 @@ func after_load() -> void:
 		_slice_active = false
 		_prep_stage = 0
 		dirty = true
+	elif _slice_active and _timed:
+		_ending = 2
+	_timed = false
 
 
 ## Cars through each junction are not saved. They follow from the roads, so the list of worst junctions is right straight after loading.
@@ -106,29 +114,50 @@ func prepare_next(world: SimWorld) -> void:
 				_slice_active = true
 
 
-## One share of a day's traffic work, `parts` shares to a day. Returns true when the whole month's traffic is done.
+## Sets aside one share of a day's traffic work, `parts` shares to a day. The routes themselves are worked out by do_owed(), a few in each
+## picture, and always before anything else happens in the city. Returns true when the whole month's traffic is done.
 func step_chunk(world: SimWorld, parts: int = 1, part: int = 0) -> bool:
 	if not _slice_active:
 		return false
 	_world = world # a loaded city comes back without it
-	# Adding it all up takes two parts of its own, so no single one is long.
+	do_owed()
 	if _slice_idx >= _units():
-		if not _timed:
-			_time_commutes(world)
-			return false
-		_finish_step_state(world)
-		return true
+		return _next_ending(world)
 	var end_i: int = mini(_slice_idx + ceili(float(_slice_per_tick) / float(parts)), _units())
-	var routed: int = 0
+	# Each delivery or errand is a whole route search, so only a few are done in one go.
 	var max_routes: int = MAX_ROUTES_PER_DAY / parts + (1 if part < MAX_ROUTES_PER_DAY % parts else 0)
-	while _slice_idx < end_i:
-		# Each delivery or errand is a whole route search, so only a few are done in one go.
-		if _slice_idx >= _slice_keys.size():
-			if routed >= max_routes:
-				break
-			routed += 1
-		_process_unit(_slice_idx, world.road_graph)
+	_effort = 0
+	_owed_to = mini(end_i, maxi(_slice_idx, _slice_keys.size()) + max_routes)
+	return false
+
+
+## Works out the routes set aside, all of them or until `usec` have gone by. The order is always the same, so the outcome is too.
+func do_owed(usec: int = -1) -> void:
+	if not _slice_active or _slice_idx >= _owed_to:
+		return
+	var began: int = Time.get_ticks_usec()
+	while _slice_idx < _owed_to:
+		_process_unit(_slice_idx, _world.road_graph)
 		_slice_idx += 1
+		if _effort >= MAX_EFFORT:
+			_owed_to = _slice_idx
+		if usec >= 0 and Time.get_ticks_usec() - began >= usec:
+			return
+
+
+## Adding it all up takes four shares of its own, so no single one is long. Returns true after the last.
+func _next_ending(world: SimWorld) -> bool:
+	_ending += 1
+	match _ending:
+		1:
+			_time_commutes(world)
+		2:
+			_time_homes()
+		3:
+			_st_trip_paths = _joined(_st_trip_paths)
+		_:
+			_finish_step_state(world)
+			return true
 	return false
 
 
@@ -145,7 +174,8 @@ func step(world: SimWorld) -> void:
 	_prepare_step_state(world)
 	for i: int in range(_units()):
 		_process_unit(i, world.road_graph)
-	_finish_step_state(world)
+	while not _next_ending(world):
+		pass
 
 
 ## Commuter groups first, then deliveries.
@@ -160,7 +190,7 @@ func _process_unit(i: int, rg: RoadGraph) -> void:
 		_process_delivery(_st_freight[i - _slice_keys.size()], rg)
 
 
-## Trucks from one factory to a shop, along the cheapest road. They add to the load and show as trucks on the map.
+## Trucks from a factory to a shop or out of the city, along the cheapest road. They add to the load and show as trucks on the map.
 func _process_delivery(job: Dictionary, rg: RoadGraph) -> void:
 	var is_freight: bool = str(job.get("kind", "freight")) == "freight"
 	var loads: Dictionary = _st_edge_volumes
@@ -230,6 +260,8 @@ func _clear_jobs(world: SimWorld) -> void:
 	_st_bld_updates.clear()
 	_st_trips.clear()
 	_timed = false
+	_ending = 0
+	_owed_to = 0
 	_slice_keys.clear()
 	_slice_shares.clear()
 	_slice_idx = 0
@@ -260,7 +292,7 @@ func _find_jobs(world: SimWorld, first: int, last: int) -> void:
 			var jobs: int = int(b.get("jobs", 0))
 			if jobs <= 0:
 				continue
-			var rt: Vector2i = _building_road_tile(b, world)
+			var rt: Vector2i = building_road_tile(b, world)
 			if rt.x < 0:
 				continue
 			_st_job_slots[rt] = int(_st_job_slots.get(rt, 0)) + jobs
@@ -285,7 +317,7 @@ func _find_landmark_jobs(world: SimWorld) -> void:
 		var extra: int = roundi(float(world.services.get_def(str(sb["def_id"])).get("landmark_jobs", 0.0)) + Extensions.extra(sb, "landmark_jobs"))
 		if extra <= 0:
 			continue
-		var srt: Vector2i = _road_beside(world, sb["origin"] as Vector2i, sb["size"] as Vector2i)
+		var srt: Vector2i = road_beside(world, sb["origin"] as Vector2i, sb["size"] as Vector2i)
 		if srt.x < 0:
 			continue
 		_st_job_slots[srt] = int(_st_job_slots.get(srt, 0)) + extra
@@ -304,7 +336,7 @@ func _find_landmark_jobs(world: SimWorld) -> void:
 
 
 ## A road tile touching a building of several tiles, or (-1, -1) when none does.
-func _road_beside(world: SimWorld, origin: Vector2i, size: Vector2i) -> Vector2i:
+func road_beside(world: SimWorld, origin: Vector2i, size: Vector2i) -> Vector2i:
 	var best: Vector2i = Vector2i(-1, -1)
 	for x: int in range(origin.x - 1, origin.x + size.x + 1):
 		for y: int in range(origin.y - 1, origin.y + size.y + 1):
@@ -322,7 +354,7 @@ func _prepare_deliveries(world: SimWorld) -> void:
 			var etiles: Array[Vector2i] = world.road_graph.edges[eid]["tiles"] as Array[Vector2i]
 			if world.road_graph.extras.no_trucks.has(etiles[etiles.size() / 2]):
 				_banned_edges[eid] = 1.0e6
-	_plan_deliveries(world, float((world.tuning.get("traffic", {}) as Dictionary).get("trucks_per_job", 0.15)))
+	_st_freight.append_array(Freight.plan(world))
 
 
 func _prepare_errands(world: SimWorld) -> void:
@@ -345,7 +377,7 @@ func _prepare_commuters(world: SimWorld) -> void:
 			_st_bld_updates.append({"bid": bid, "unemp": 0.0, "mins": 0.0})
 			continue
 		_st_total_workers += workers
-		var start_rt: Vector2i = _building_road_tile(b, world)
+		var start_rt: Vector2i = building_road_tile(b, world)
 		if start_rt.x < 0 or _st_job_slots.is_empty():
 			_st_bld_updates.append({"bid": bid, "unemp": 1.0, "mins": INF})
 			_st_unemp_workers += workers
@@ -377,47 +409,6 @@ func _shares_of(group: Array) -> int:
 	return clampi(ceili(float(workers) / float(WORKERS_PER_SHARE)), 1, MAX_SHARES)
 
 
-## Every working factory sends trucks to shops nearby. Which shop is decided by the building numbers, so it is the same every time.
-func _plan_deliveries(world: SimWorld, per_job: float) -> void:
-	if per_job <= 0.0:
-		return
-	var shops: Array[int] = []
-	var factories: Array[int] = []
-	var ids: Array = world.buildings.keys()
-	ids.sort()
-	for bid_v: Variant in ids:
-		var b: Dictionary = world.buildings[int(bid_v)] as Dictionary
-		if bool(b.get("abandoned", false)):
-			continue
-		var cat: int = int(b["zone_cat"])
-		if cat == Zones.Category.COMMERCIAL:
-			shops.append(int(bid_v))
-		elif cat == Zones.Category.INDUSTRIAL and int(b.get("jobs", 0)) > 0:
-			factories.append(int(bid_v))
-	if shops.is_empty():
-		return
-	# A big city has hundreds of factories; every few of them stand for the group so the routes stay cheap to work out.
-	var stride: int = maxi(1, ceili(float(factories.size()) / float(MAX_DELIVERY_ROUTES)))
-	for k: int in range(0, factories.size(), stride):
-		var f: Dictionary = world.buildings[factories[k]] as Dictionary
-		var src: Vector2i = _building_road_tile(f, world)
-		if src.x < 0:
-			continue
-		var best: Vector2i = Vector2i(-1, -1)
-		var best_d: int = 1 << 30
-		for j: int in range(mini(6, shops.size())):
-			var s: Dictionary = world.buildings[shops[(k * 3 + j) % shops.size()] as int] as Dictionary
-			var dst: Vector2i = _building_road_tile(s, world)
-			if dst.x < 0:
-				continue
-			var dist: int = absi(dst.x - src.x) + absi(dst.y - src.y)
-			if dist < best_d:
-				best_d = dist
-				best = dst
-		if best.x >= 0:
-			_st_freight.append({"src": src, "dst": best, "trucks": float(f.get("jobs", 0)) * per_job * float(mini(stride, factories.size() - k)), "kind": "freight"})
-
-
 ## Shopping and school: homes send trips to a shop and to a school nearby. Like deliveries, a few routes stand for groups of homes
 ## so the work stays small; the commute matching is left as it is.
 func _plan_errands(world: SimWorld, shop_rate: float, school_rate: float) -> void:
@@ -446,7 +437,7 @@ func _plan_errands(world: SimWorld, shop_rate: float, school_rate: float) -> voi
 	var stride: int = maxi(1, ceili(float(homes.size()) / float(clampi(homes.size() / HOMES_PER_ERRAND_ROUTE, MIN_ERRAND_ROUTES, MAX_ERRAND_ROUTES))))
 	for k: int in range(0, homes.size(), stride):
 		var home: Dictionary = world.buildings[homes[k]] as Dictionary
-		var src: Vector2i = _building_road_tile(home, world)
+		var src: Vector2i = building_road_tile(home, world)
 		if src.x < 0:
 			continue
 		var group: float = 0.0
@@ -456,7 +447,7 @@ func _plan_errands(world: SimWorld, shop_rate: float, school_rate: float) -> voi
 			var best: Vector2i = Vector2i(-1, -1)
 			var best_d: int = 1 << 30
 			for j: int in range(mini(6, shops.size())):
-				var dst: Vector2i = _building_road_tile(world.buildings[shops[(k * 3 + j) % shops.size()]] as Dictionary, world)
+				var dst: Vector2i = building_road_tile(world.buildings[shops[(k * 3 + j) % shops.size()]] as Dictionary, world)
 				if dst.x >= 0 and absi(dst.x - src.x) + absi(dst.y - src.y) < best_d:
 					best_d = absi(dst.x - src.x) + absi(dst.y - src.y)
 					best = dst
@@ -483,6 +474,7 @@ func _process_group(g_key: int, share: int, rg: RoadGraph) -> void:
 	var candidates: Array[Dictionary] = search_res["candidates"] as Array[Dictionary]
 	var prev_node: Dictionary = search_res["prev_node"] as Dictionary
 	var prev_edge: Dictionary = search_res["prev_edge"] as Dictionary
+	_effort += prev_node.size()
 	var cand_idx: int = 0
 
 	# Who works where: everyone from this street who goes to the same place shares one route.
@@ -562,11 +554,10 @@ func _road_minutes(eids: Array, volumes: Dictionary, rg: RoadGraph) -> float:
 
 ## The first cars out saw empty roads. Now that everyone is driving, each home gets the journey its workers really have.
 func _time_commutes(world: SimWorld) -> void:
-	_timed = true
 	var rg: RoadGraph = world.road_graph
 	var minutes: Dictionary = {} # road -> minutes with all the traffic on it
-	var found: Dictionary = {} # home -> workers with a job
-	var spent: Dictionary = {} # home -> minutes of all of them together
+	_st_found.clear()
+	_st_spent.clear()
 	for trip: Dictionary in _st_trips:
 		var now: float = 0.0
 		for eid_v: Variant in (trip["roads"] as Array):
@@ -578,25 +569,26 @@ func _time_commutes(world: SimWorld) -> void:
 		var mins: float = float(trip["minutes"]) * (now / then if then > 0.0 else 1.0)
 		var homes: Dictionary = trip["homes"] as Dictionary
 		for bid: int in homes:
-			found[bid] = int(found.get(bid, 0)) + int(homes[bid])
-			spent[bid] = float(spent.get(bid, 0.0)) + float(homes[bid]) * mins
+			_st_found[bid] = int(_st_found.get(bid, 0)) + int(homes[bid])
+			_st_spent[bid] = float(_st_spent.get(bid, 0.0)) + float(homes[bid]) * mins
+	_st_trips.clear()
+
+
+func _time_homes() -> void:
 	for group_v: Variant in _st_edge_groups.values():
 		for item_v: Variant in (group_v as Array):
 			var item: Dictionary = item_v as Dictionary
 			var home: int = int(item["bid"])
-			var working: int = int(found.get(home, 0))
+			var working: int = int(_st_found.get(home, 0))
 			_st_bld_updates.append({
 				"bid": home,
 				"unemp": 1.0 - float(working) / float(item["workers"]),
-				"mins": float(spent[home]) / float(working) if working > 0 else INF,
+				"mins": float(_st_spent[home]) / float(working) if working > 0 else INF,
 			})
-	_st_trips.clear()
 
 
 func _finish_step_state(world: SimWorld) -> void:
 	_slice_active = false
-	if not _timed:
-		_time_commutes(world)
 	_slice_keys.clear()
 	_slice_shares.clear()
 	_st_edge_groups.clear()
@@ -607,7 +599,7 @@ func _finish_step_state(world: SimWorld) -> void:
 	node_volumes = _st_node_volumes.duplicate()
 	# Other searches between traffic steps see roads without junction queues, as they do after a load.
 	world.road_graph.node_volumes = {}
-	trip_paths = _joined(_st_trip_paths)
+	trip_paths = _st_trip_paths.duplicate()
 	truck_trips = _st_truck_trips
 	_st_freight.clear()
 	total_workers = _st_total_workers
@@ -655,7 +647,7 @@ static func _joined(paths: Array[Dictionary]) -> Array[Dictionary]:
 	return out
 
 
-func _building_road_tile(b: Dictionary, world: SimWorld) -> Vector2i:
+func building_road_tile(b: Dictionary, world: SimWorld) -> Vector2i:
 	var lid: int = int(b.get("lot_id", -1))
 	if world.lot_subdivider.lots.has(lid):
 		var rt: Vector2i = world.lot_subdivider.lots[lid]["road_tile"] as Vector2i

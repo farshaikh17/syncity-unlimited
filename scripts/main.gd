@@ -598,6 +598,8 @@ func _process(delta: float) -> void:
 			_parts_run = 0
 		else:
 			_parts_run += 1
+	if Time.get_ticks_usec() - began < 2000:
+		sim_world.work_ahead(2500)
 	# After a heavy part of the day the views wait for the next frame with their own work.
 	if Time.get_ticks_usec() - began > 4000:
 		FrameShare.use_up()

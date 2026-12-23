@@ -50,7 +50,11 @@ static func describe(world: SimWorld, trip: Dictionary) -> Dictionary:
 	var minutes: float = float(tiles.size()) * world.terrain.tile_size / 1000.0 / 30.0 * 60.0
 	var seed_v: int = absi(int(trip["seed"]))
 	if int(trip["body"]) == VehicleModels.Body.TRUCK:
-		return {"title": "Delivery truck", "text": "From: %s\nTo: %s\nTrip: about %d min\nCarries goods to the shops." % [_place(from_b), _place(to_b), maxi(1, roundi(minutes))]}
+		var gates: Array[Vector2i] = Freight.ways_out(world)
+		var from_away: bool = gates.has(tiles[0])
+		var to_away: bool = gates.has(tiles[tiles.size() - 1])
+		var job: String = "Takes goods out of the city to sell." if to_away else ("Brings in goods the city does not make." if from_away else "Carries goods to the shops.")
+		return {"title": "Delivery truck", "text": "From: %s\nTo: %s\nTrip: about %d min\n%s" % [_way_out(world, tiles[0]) if from_away else _place(from_b), _way_out(world, tiles[tiles.size() - 1]) if to_away else _place(to_b), maxi(1, roundi(minutes)), job]}
 	if int(trip["body"]) == VehicleModels.Body.BUS:
 		return {"title": "City bus", "text": "From: %s\nTo: %s\nTrip: about %d min" % [_place(from_b), _place(to_b), maxi(1, roundi(minutes))]}
 	var who: String = "%s %s" % [FIRST[seed_v % FIRST.size()], LAST[(seed_v / 7) % LAST.size()]]
@@ -68,6 +72,11 @@ static func _building_near(world: SimWorld, road_tile: Vector2i) -> Dictionary:
 				if not b.is_empty():
 					return b
 	return {}
+
+
+static func _way_out(world: SimWorld, tile: Vector2i) -> String:
+	var at_edge: bool = tile.x == 0 or tile.y == 0 or tile.x == world.width - 1 or tile.y == world.height - 1
+	return "the road out of the city" if at_edge else "a port or trade depot"
 
 
 static func _place(b: Dictionary) -> String:
