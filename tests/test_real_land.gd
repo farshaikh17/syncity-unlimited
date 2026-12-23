@@ -48,3 +48,22 @@ static func run(assert_fn: Callable) -> void:
 		dry = dry or not world.terrain.is_water_tile(way[i].x, way[i].y)
 	var boat: Dictionary = world.transit.plan(world, "ferry", [Vector2i(6, 10), Vector2i(28, 34)], 2)
 	assert_fn.call(not dry and bool(boat["ok"]), "and stays on the water all the way (dry %s, %s)" % [dry, str(boat.get("problem", ""))])
+
+	# A steep bank in the way of an ordinary road: the land is cut and filled to an even climb.
+	var hilly: SimWorld = SimWorld.new(5, 64, 64)
+	hilly.terrain.heights.fill(2.0)
+	_raise(hilly, 24, 64, 9.0)
+	hilly.funds = 100000
+	var undo: UndoHistory = UndoHistory.new(hilly)
+	var top: float = hilly.terrain.get_tile_height(24, 10)
+	assert_fn.call(hilly.command_bus.place_road(Vector2i(14, 10), Vector2i(34, 10), "road"), "A road climbs a steep bank by shaping it: %s" % hilly.last_action_error)
+	var worst: float = 0.0
+	for x: int in range(15, 35):
+		worst = maxf(worst, absf(hilly.terrain.get_tile_height(x, 10) - hilly.terrain.get_tile_height(x - 1, 10)))
+	assert_fn.call(worst <= Earthworks.GRADE_M + 0.01, "The shaped road climbs evenly (%.2f m a tile)" % worst)
+	var spent: int = 100000 - hilly.funds
+	assert_fn.call(spent > 25 * 21, "Moving the earth is paid for ($%d)" % spent)
+	undo.undo()
+	assert_fn.call(is_equal_approx(hilly.terrain.get_tile_height(24, 10), top) and hilly.funds == 100000, "Undo puts the land and the money back")
+	_raise(hilly, 24, 64, 60.0)
+	assert_fn.call(not hilly.command_bus.place_road(Vector2i(14, 10), Vector2i(34, 10), "road"), "A cliff is still too much for an ordinary road")

@@ -396,6 +396,18 @@ static func building_in_way(world: SimWorld, line: Array[Vector2i]) -> bool:
 
 ## Cost and problem of a drawn chain, for the hint beside the mouse. Returns {"problem": String, "cost": int}.
 static func check(world: SimWorld, line: Array[Vector2i], road_type: String, level: int, ring: bool = false) -> Dictionary:
+	# A ground road over rough land is judged on the land as it will be once shaped.
+	var earth: Dictionary = Earthworks.plan(world, line) if level == RoadGraph.LEVEL_GROUND and not ring else {"heights": {}, "cost": 0}
+	var before: Dictionary = Earthworks.apply(world, earth["heights"] as Dictionary)
+	var result: Dictionary = _check_as_it_is(world, line, road_type, level, ring)
+	Earthworks.apply(world, before)
+	if str(result["problem"]).is_empty():
+		result["cost"] = int(result["cost"]) + int(earth["cost"])
+		result["earth"] = earth
+	return result
+
+
+static func _check_as_it_is(world: SimWorld, line: Array[Vector2i], road_type: String, level: int, ring: bool) -> Dictionary:
 	var problem: String = world.road_graph.validate_road_line(line, road_type, world.terrain, level, ring)
 	if problem.is_empty() and building_in_way(world, line):
 		problem = "building"
@@ -429,14 +441,21 @@ static func _build(world: SimWorld, line: Array[Vector2i], road_type: String, op
 	var cost: int = int(info["cost"])
 	if world.funds < cost:
 		return world._fail_action("Not enough funds (need $%d, have $%d)" % [cost, world.funds])
+	var earth: Dictionary = info["earth"] as Dictionary
+	var land: Dictionary = Earthworks.apply(world, earth["heights"] as Dictionary)
 	var res: Dictionary = world.road_graph.place_tiles(line, road_type, world.terrain, opts)
 	if not bool(res.get("valid", false)):
+		Earthworks.apply(world, land)
 		return world._fail_action("Cannot build road there")
 	var changed: Array[Vector2i] = res.get("changed", []) as Array[Vector2i]
 	if changed.is_empty():
+		Earthworks.apply(world, land)
 		return world._fail_action("Road already exists there")
 	world.last_action_error = ""
-	world.funds -= int(res.get("cost", 0))
+	world.funds -= int(res.get("cost", 0)) + int(earth["cost"])
+	if not land.is_empty():
+		world.last_land_change = land
+		TerrainTools.commit_change(world, land)
 	refresh_after(changed, world)
 	return true
 
