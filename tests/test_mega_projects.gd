@@ -12,6 +12,7 @@ static func _place(w: SimWorld, id: String) -> bool:
 
 
 static func run(check: Callable) -> void:
+	_models(check)
 	var w: SimWorld = TestMapGrowth._town()
 	w.funds = 100000000
 	w.milestones.enforce_unlocks = true
@@ -63,3 +64,14 @@ static func run(check: Callable) -> void:
 	w.command_bus.bulldoze(Rect2i(site["origin"] as Vector2i, Vector2i.ONE))
 	region.record_world(w, "user://none.city")
 	check.call(not region.mega.has("sky_tether"), "Mega projects: bulldozed, the region forgets it")
+
+
+## Every finished stage adds to the model, so the player sees the project go up.
+static func _models(check: Callable) -> void:
+	for row: Array in [["sky_tether", 6, 4], ["mind_campus", 5, 3], ["glass_gardens", 5, 3]]:
+		var tops: Array[float] = []
+		for stage: int in range(int(row[2]) + 1):
+			var mesh: ArrayMesh = LandmarkBuilder.get_mesh(str(row[0]), Vector2i(int(row[1]), int(row[1])), 8.0, stage)
+			tops.append(mesh.get_aabb().end.y)
+		check.call(tops[-1] > 12.0, "Mega projects: the finished %s is modelled (%.0f m high)" % [row[0], tops[-1]])
+
