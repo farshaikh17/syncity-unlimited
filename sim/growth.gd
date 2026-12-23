@@ -92,12 +92,16 @@ static func has_powered_job_zone(world: SimWorld) -> bool:
 	var z_bytes: PackedByteArray = world.zone_layer.raw_bytes()
 	var p_bytes: PackedByteArray = world.utilities.power_layer.raw_bytes()
 	var total: int = world.width * world.height
-	for i: int in range(total):
-		if p_bytes[i] == 0:
+	# Looks only at the tiles of each work zone, because going through a big map tile by tile is slow.
+	for zone: int in range(256):
+		var cat: Zones.Category = Zones.category_of(zone)
+		if cat != Zones.Category.COMMERCIAL and cat != Zones.Category.INDUSTRIAL:
 			continue
-		var cat: Zones.Category = Zones.category_of(int(z_bytes[i]))
-		if cat == Zones.Category.COMMERCIAL or cat == Zones.Category.INDUSTRIAL:
-			return true
+		var i: int = z_bytes.find(zone)
+		while i >= 0 and i < total:
+			if p_bytes[i] != 0:
+				return true
+			i = z_bytes.find(zone, i + 1)
 	for b_v: Variant in world.buildings.values():
 		var b: Dictionary = b_v as Dictionary
 		if bool(b.get("abandoned", false)) or not bool(b.get("has_power", true)):
@@ -109,10 +113,10 @@ static func has_powered_job_zone(world: SimWorld) -> bool:
 
 
 static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary, abandon_months: int, recovery_months: int, grace_months: int, keys: Array, start_idx: int, end_idx: int) -> void:
-	var unemp_enforced: bool = (world.month_count >= grace_months) or has_powered_job_zone(world)
 	# A few people between jobs is normal; homes only empty when the city as a whole is short of work.
 	var jobless_share: float = float(world.traffic.unemployed_workers) / float(maxi(1, world.traffic.total_workers))
-	unemp_enforced = unemp_enforced and jobless_share > float((world.tuning.get("growth", {}) as Dictionary).get("normal_unemployment", 0.08))
+	var unemp_enforced: bool = jobless_share > float((world.tuning.get("growth", {}) as Dictionary).get("normal_unemployment", 0.08))
+	unemp_enforced = unemp_enforced and ((world.month_count >= grace_months) or has_powered_job_zone(world))
 	var active_pop: int = 0
 	var active_jobs: int = 0
 	for b_v: Variant in world.buildings.values():
