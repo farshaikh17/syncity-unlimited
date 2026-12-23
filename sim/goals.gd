@@ -23,6 +23,14 @@ static func _nice(v: float) -> int:
 	return roundi(ceilf(v / step) * step)
 
 
+## 230000 -> "230,000".
+static func _commas(n: int) -> String:
+	var text: String = str(n)
+	for i: int in range(text.length() - 3, 0, -3):
+		text = text.insert(i, ",")
+	return text
+
+
 ## The number this goal is about, as the city stands.
 static func now_of(world: SimWorld, kind: String) -> float:
 	match kind:
@@ -66,22 +74,22 @@ func _aim(world: SimWorld, kind: String) -> int:
 
 
 func title(kind: String) -> String:
-	var t: int = int(target.get(kind, 0))
+	var t: String = _commas(int(target.get(kind, 0)))
 	match kind:
 		"people":
-			return "Grow to %d people" % t
+			return "Grow to %s people" % t
 		"jobs":
-			return "Have %d shop, office and factory jobs" % t
+			return "Have %s shop, office and factory jobs" % t
 		"visitors":
-			return "Draw %d visitors a month" % t
+			return "Draw %s visitors a month" % t
 		"popular":
-			return "Stay at %d or more popularity for a year" % t
+			return "Stay at %s or more popularity for a year" % t
 		"schooled":
-			return "Keep education at %d or more for a year" % t
+			return "Keep education at %s or more for a year" % t
 		"clean":
-			return "Keep air pollution at %d or less for a year" % t
+			return "Keep air pollution at %s or less for a year" % t
 		"housed":
-			return "Keep people without a home at %d or fewer for a year" % t
+			return "Keep people without a home at %s or fewer for a year" % t
 	return kind
 
 
