@@ -24,6 +24,7 @@ var sim_world: SimWorld
 var camera_rig: CameraRig
 var tool_state: ToolState = ToolState.new()
 var _highlight_mm: MultiMeshInstance3D
+var reach_ring: ReachRing = ReachRing.new()
 var _highlight_mat: StandardMaterial3D
 var _right_press: Vector2 = Vector2.INF
 var _preview_ok: bool = true
@@ -319,6 +320,7 @@ func _ensure_highlight_mesh() -> void:
 	_highlight_mm.material_override = _highlight_mat
 	_highlight_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_highlight_mm)
+	add_child(reach_ring)
 
 
 func _refresh_highlight() -> void:
@@ -337,7 +339,29 @@ func _refresh_highlight() -> void:
 		pos.y = maxf(pos.y, sim_world.terrain.sea_level) + 0.35
 		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, pos))
 		mm.set_instance_color(i, STREET_SHADE if _zone_street_tiles.has(t) else Color.WHITE)
+	_refresh_reach()
 	preview_changed.emit(text, _preview_ok)
+
+
+## A station, school or hospital shows its circle while it is being placed.
+func _refresh_reach() -> void:
+	if tool_state.mode != ToolState.Mode.SERVICE or not sim_world.services.has_def(tool_state.service_id) or not Rect2i(0, 0, sim_world.width, sim_world.height).has_point(tool_state.hovered_tile):
+		reach_ring.clear()
+		return
+	var def: Dictionary = sim_world.services.get_def(tool_state.service_id)
+	var sz: Array = def.get("size", [1, 1]) as Array
+	reach_ring.show_for(sim_world, tool_state.hovered_tile, Vector2i(int(sz[0]), int(sz[1])), str(def.get("category", "")), int(def.get("radius_tiles", 0)))
+
+
+## The circle of the service building the player has clicked on.
+func show_reach_of(tile: Vector2i) -> void:
+	var i: int = tile.y * sim_world.width + tile.x
+	var sid: int = sim_world.services.tile_to_service[i] if i >= 0 and i < sim_world.services.tile_to_service.size() else -1
+	if sid < 0:
+		reach_ring.clear()
+		return
+	var s: Dictionary = sim_world.services.service_buildings[sid]
+	reach_ring.show_for(sim_world, s["origin"] as Vector2i, s["size"] as Vector2i, str(s["category"]), int(s["radius_tiles"]))
 
 
 func _preview_tiles(bounds: Rect2i) -> Array[Vector2i]:
