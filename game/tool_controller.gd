@@ -287,7 +287,7 @@ func _finish_transit_line() -> void:
 	var stops: Array[Vector2i] = tool_state.transit_stops
 	if stops.size() < 2:
 		return
-	var ok: bool = sim_world.command_bus.build_transit_line(tool_state.transit_mode, stops.duplicate())
+	var ok: bool = sim_world.command_bus.build_transit_line(tool_state.transit_mode, stops.duplicate(), -1, "", tool_state.rail_place)
 	if ok:
 		tool_state.transit_stops.clear()
 	built.emit(ok)
@@ -535,7 +535,7 @@ func _transit_preview_tiles() -> Array[Vector2i]:
 	if hover.x >= 0 and not stops.has(hover):
 		shown.append(hover)
 	if shown.size() >= 2:
-		var info: Dictionary = sim_world.transit.plan(sim_world, tool_state.transit_mode, shown)
+		var info: Dictionary = sim_world.transit.plan(sim_world, tool_state.transit_mode, shown, -1, tool_state.rail_place)
 		if bool(info["ok"]):
 			for t_v: Variant in (info["path"] as Array):
 				tiles.append(t_v as Vector2i)
@@ -560,12 +560,12 @@ func _describe_transit() -> String:
 		hover_problem = sim_world.transit._stop_problem(sim_world, tool_state.transit_mode, hover)
 		if hover_problem.is_empty():
 			shown.append(hover)
-	var info: Dictionary = sim_world.transit.plan(sim_world, tool_state.transit_mode, stops)
+	var info: Dictionary = sim_world.transit.plan(sim_world, tool_state.transit_mode, stops, -1, tool_state.rail_place)
 	if not hover_problem.is_empty():
 		_preview_ok = false
 		return hover_problem
 	if shown.size() > stops.size():
-		var with_next: Dictionary = sim_world.transit.plan(sim_world, tool_state.transit_mode, shown)
+		var with_next: Dictionary = sim_world.transit.plan(sim_world, tool_state.transit_mode, shown, -1, tool_state.rail_place)
 		if not bool(with_next["ok"]):
 			_preview_ok = false
 			return str(with_next["problem"])

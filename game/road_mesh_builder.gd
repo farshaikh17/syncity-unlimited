@@ -7,6 +7,8 @@ var _chunk_nodes: Dictionary = {}
 var _road_material: ShaderMaterial
 var _furniture: RoadFurniture
 var _broken: Dictionary = {}
+## Gravel bed of a railway down the middle of a road.
+const BALLAST: Color = Color(0.36, 0.33, 0.30, 1.0)
 const ASPHALT: Dictionary = {
 	"street": Color(0.326, 0.332, 0.348, 0.0), "road": Color(0.292, 0.298, 0.313, 0.0),
 	"avenue": Color(0.264, 0.270, 0.285, 0.0), "highway": Color(0.238, 0.242, 0.255, 0.0),
@@ -229,6 +231,8 @@ func _emit_road_tile(st: SurfaceTool, t: Vector2i, ts: float) -> void:
 	if deg == 2 and bend_pivot.x > -1.0e8:
 		if highway:
 			_emit_arc(st, t, bend_pivot, cx, cz, ts * 0.5 - 0.35, ts * 0.5 + 0.35, 0.62, is_bridge, CONCRETE)
+		elif sim_world.road_graph.extras.rail.has(t):
+			_emit_arc(st, t, bend_pivot, cx, cz, ts * 0.5 - 1.3, ts * 0.5 + 1.3, 0.30, is_bridge, BALLAST)
 		elif RoadGraph.is_avenue(r_type):
 			_emit_arc(st, t, bend_pivot, cx, cz, ts * 0.5 - 0.55, ts * 0.5 + 0.55, 0.30, is_bridge, KERB)
 			_emit_arc(st, t, bend_pivot, cx, cz, ts * 0.5 - 0.38, ts * 0.5 + 0.38, 0.36, is_bridge, VERGE)
@@ -254,8 +258,11 @@ func _emit_road_tile(st: SurfaceTool, t: Vector2i, ts: float) -> void:
 			for s_i: float in [-2.0, 2.0]:
 				_add_strip(st, t, Vector2(cx, cz) + along * s_i, along, 1.0, 0.08, mark_off, is_bridge, PAINT)
 		elif RoadGraph.is_avenue(r_type):
-			_add_strip(st, t, Vector2(cx, cz), along, ts * 0.5, 0.55, 0.30, is_bridge, KERB)
-			_add_strip(st, t, Vector2(cx, cz), along, ts * 0.5, 0.38, 0.36, is_bridge, VERGE)
+			if sim_world.road_graph.extras.rail.has(t):
+				_add_strip(st, t, Vector2(cx, cz), along, ts * 0.5, 1.3, 0.30, is_bridge, BALLAST)
+			else:
+				_add_strip(st, t, Vector2(cx, cz), along, ts * 0.5, 0.55, 0.30, is_bridge, KERB)
+				_add_strip(st, t, Vector2(cx, cz), along, ts * 0.5, 0.38, 0.36, is_bridge, VERGE)
 			for s_i: float in _lane_lines(r_type, half_road):
 				_add_strip(st, t, Vector2(cx, cz) + across * s_i, along, 1.0, 0.07, mark_off, is_bridge, PAINT)
 
