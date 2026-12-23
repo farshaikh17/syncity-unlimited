@@ -344,11 +344,17 @@ func _leave_city() -> void:
 
 func _load_city(path: String) -> void:
 	await _show_wait("Opening your city...")
-	_keep_city()
+	# Read the chosen save before preserving the current city. It may be the
+	# very autosave that _keep_city() would replace.
 	var world: SimWorld = SaveLoad.load_from_file(path)
 	if world == null:
 		main_menu.show_message("This save could not be opened. It may be damaged or too old.")
 		return
+	if _is_players_city and _unsaved_seconds > 0.0:
+		var recovery: String = SaveFiles.before_load_path(sim_world.city_name, path)
+		if not SaveLoad.save_to_file(sim_world, recovery, sim_world.city_name + " (before loading)"):
+			main_menu.show_message("Your current city could not be saved for recovery. Free some disk space and try again.")
+			return
 	if not path.ends_with(".city"):
 		world.city_name = SaveFiles.unique_name("My First City")
 	bind_world(world)
