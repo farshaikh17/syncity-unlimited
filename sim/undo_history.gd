@@ -80,21 +80,27 @@ func _on_dispatched(cmd: Dictionary) -> void:
 	var zones_now: PackedByteArray = _world.zone_layer.raw_bytes()
 	var zones_before: PackedByteArray = b["zones"] as PackedByteArray
 	var zone_changes: Dictionary = {} # tile index -> old zone type
-	for i: int in range(mini(zones_now.size(), zones_before.size())):
-		if zones_now[i] != zones_before[i]:
-			zone_changes[i] = int(zones_before[i])
+	if zones_now != zones_before:
+		for i: int in range(mini(zones_now.size(), zones_before.size())):
+			if zones_now[i] != zones_before[i]:
+				zone_changes[i] = int(zones_before[i])
 	# Every road tile that differs: the type it had ("" for none) and its height, direction, junction control and so on.
 	var road_changes: Dictionary = {} # tile -> [old type, old extras]
 	var old_roads: Dictionary = b["roads"] as Dictionary
 	var old_extras: RoadExtras = b["extras"] as RoadExtras
-	var tiles_seen: Dictionary = _world.road_graph.road_tiles.duplicate()
-	tiles_seen.merge(old_roads)
-	for t_v: Variant in tiles_seen.keys():
-		var t: Vector2i = t_v as Vector2i
-		var old_type: String = str(old_roads.get(t, ""))
-		var state: Array = old_extras.tile_state(t)
-		if old_type != _world.road_graph.get_road_type(t) or state != _world.road_graph.extras.tile_state(t):
-			road_changes[t] = [old_type, state]
+	var roads_now: Dictionary = _world.road_graph.road_tiles
+	var extras_now: RoadExtras = _world.road_graph.extras
+	var differ: Dictionary = {}
+	if roads_now != old_roads:
+		for t_v: Variant in roads_now:
+			if roads_now[t_v] != old_roads.get(t_v):
+				differ[t_v] = true
+		for t_v: Variant in old_roads:
+			if not roads_now.has(t_v):
+				differ[t_v] = true
+	extras_now.add_changes(old_extras, differ)
+	for t_v: Variant in differ:
+		road_changes[t_v] = [str(old_roads.get(t_v, "")), old_extras.tile_state(t_v as Vector2i)]
 	var new_srv: Array = []
 	for sid_v: Variant in _world.services.service_buildings.keys():
 		if not (b["services"] as Array).has(sid_v):
