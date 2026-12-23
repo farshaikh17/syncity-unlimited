@@ -122,6 +122,15 @@ func _public_text(def: Dictionary, building: Dictionary) -> String:
 			lines.append("In this weather: %d" % _sim_world.utilities.plant_output(building, _sim_world))
 		lines.append("Whole city: %d used of %d" % [int(all["use"]), int(all["supply"])])
 		return "\n".join(lines)
+	if kind == "extractor":
+		var what: String = str(def["resource"])
+		lines.append("Up to %d %s a month" % [int(building.get("capacity", def["capacity"])), String(ResourceSystem.PRODUCT[what])])
+		var under: int = _sim_world.deposits.catchment_total(what, building["origin"] as Vector2i, building["size"] as Vector2i, roundi(Extensions.extra(building, "reach")))
+		lines.append("%s left within reach" % UiTheme.number(under) if ResourceSystem.runs_out(_sim_world, what) else "The ground here never runs out")
+		return "\n".join(lines)
+	if kind == "processor":
+		lines.append("Up to %d batches a month" % int(building.get("capacity", def["capacity"])))
+		return "\n".join(lines)
 	if int(building.get("capacity", 0)) > 0:
 		lines.append("Can look after %s people" % UiTheme.number(int(building["capacity"])))
 	if int(building.get("radius_tiles", 0)) > 0:

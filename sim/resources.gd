@@ -196,18 +196,17 @@ func paint(kind: String, tile: Vector2i, radius: int, amt: float) -> bool:
 	return changed_any
 
 
-func catchment(origin: Vector2i, size: Vector2i) -> Rect2i:
-	var r: Rect2i = Rect2i(origin - Vector2i(CATCHMENT, CATCHMENT), size + Vector2i(CATCHMENT * 2, CATCHMENT * 2))
-	return r.intersection(Rect2i(0, 0, _width, _height))
+func catchment(origin: Vector2i, size: Vector2i, further: int = 0) -> Rect2i:
+	return Rect2i(origin, size).grow(CATCHMENT + further).intersection(Rect2i(0, 0, _width, _height))
 
 
-func catchment_total(kind: String, origin: Vector2i, size: Vector2i) -> int:
+func catchment_total(kind: String, origin: Vector2i, size: Vector2i, further: int = 0) -> int:
 	ensure()
 	if not layers.has(kind):
 		return 0
 	var arr: PackedByteArray = layers[kind] as PackedByteArray
 	var n: int = 0
-	var rect: Rect2i = catchment(origin, size)
+	var rect: Rect2i = catchment(origin, size, further)
 	for y: int in range(rect.position.y, rect.end.y):
 		for x: int in range(rect.position.x, rect.end.x):
 			n += int(arr[y * _width + x])
@@ -292,16 +291,18 @@ func _extract(world: SimWorld, u: Dictionary, def: Dictionary) -> void:
 	if not layers.has(kind):
 		return
 	var room: int = STORE_CAP - int(stock[kind])
-	var want: int = mini(roundi(float(int(def.get("capacity", 0))) * world.utilities.wear(u, world.month_count)), room)
+	var want: int = mini(roundi(float(int(u.get("capacity", def.get("capacity", 0)))) * world.utilities.wear(u, world.month_count)), room)
 	if want <= 0:
 		if room <= 0:
 			_warn(world, "full:%s:%s" % [kind, str(u["origin"])], "The %s store is full, so the %s stops. Sell some in World > Resources." % [String(PRODUCT[kind]), str(def.get("name", "mine")).to_lower()])
 		return
 	var arr: PackedByteArray = layers[kind] as PackedByteArray
-	var rect: Rect2i = catchment(u["origin"] as Vector2i, u["size"] as Vector2i)
+	var rect: Rect2i = catchment(u["origin"] as Vector2i, u["size"] as Vector2i, roundi(Extensions.extra(u, "reach")))
 	var got: int = 0
-	var left: int = want
 	var empties: bool = runs_out(world, kind)
+	# With a deep drill less of what is dug up is lost, so the ground gives more.
+	var keeps: float = 1.0 - clampf(Extensions.extra(u, "saving"), 0.0, 0.9)
+	var left: int = ceili(float(want) * keeps)
 	for pass_i: int in range(3):
 		var live: Array[int] = []
 		for y: int in range(rect.position.y, rect.end.y):
@@ -323,6 +324,8 @@ func _extract(world: SimWorld, u: Dictionary, def: Dictionary) -> void:
 			got += take
 			if left <= 0:
 				break
+	if empties:
+		got = mini(want, roundi(float(got) / keeps))
 	if got > 0:
 		layers[kind] = arr
 		stock[kind] = int(stock[kind]) + got
