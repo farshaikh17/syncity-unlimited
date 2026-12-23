@@ -42,6 +42,14 @@ static func build(st: SurfaceTool, def_id: String, w: float, d: float, variant: 
 			_fusion_plant(st, w, d)
 		"holo_plaza":
 			_holo_plaza(st, w, d)
+		"sky_well":
+			_sky_well(st, w, d)
+		"zero_waste_tower":
+			_zero_waste(st, w, d)
+		"med_spire":
+			_med_spire(st, w, d)
+		"learning_spire":
+			_learning_spire(st, w, d)
 		_:
 			return false
 	return true
@@ -185,6 +193,81 @@ static func _holo_plaza(st: SurfaceTool, w: float, d: float) -> void:
 		for sz: float in [-1.0, 1.0]:
 			OPS.add_box(st, Vector3(sx * w * 0.38, 0.45, sz * d * 0.38), Vector3(2.0, 0.7, 2.0), Color(0.62, 0.66, 0.68), STONE, 1.0, 0.2)
 			OPS.add_mini_tree(st, Vector3(sx * w * 0.38, 0.8, sz * d * 0.38), 3.6, GREEN, 0.3)
+
+
+## Three wide dishes that comb water out of the air, over a round reservoir.
+static func _sky_well(st: SurfaceTool, w: float, d: float) -> void:
+	LB._slab(st, w, d, Color(0.80, 0.84, 0.86), STONE)
+	var r: float = minf(w, d) * 0.44
+	LB.add_frustum(st, Vector3(0.0, 0.1, 0.0), r, r, 0.8, SIDES, WHITE, STONE, false)
+	LB.add_frustum(st, Vector3(0.0, 0.1, 0.0), r * 0.92, r * 0.92, 0.55, SIDES, Color(0.16, 0.44, 0.62), GLASS, true)
+	LB.add_frustum(st, Vector3(0.0, 0.1, 0.0), r * 0.2, r * 0.1, 30.0, 12, WHITE, WALL, true)
+	for i: int in range(3):
+		var y: float = 10.0 + float(i) * 8.0
+		var rr: float = r * (0.85 - 0.18 * float(i))
+		LB.add_frustum(st, Vector3(0.0, y - 2.4, 0.0), rr * 0.18, rr, 2.4, SIDES, SHELL, WALL, false)
+		LB.add_frustum(st, Vector3(0.0, y, 0.0), rr, rr, 0.35, SIDES, TINT, GLASS, true)
+		_ring(st, Vector3(0.0, y + 0.3, 0.0), rr * 1.02, 0.35, CYAN)
+	OPS.add_box(st, Vector3(0.0, 33.0, 0.0), Vector3(0.25, 6.0, 0.25), CYAN, SIGN, 1.0, 0.2)
+
+
+## A sorting tower: a drum with planted floors and a chute hall for the lorries.
+static func _zero_waste(st: SurfaceTool, w: float, d: float) -> void:
+	LB._slab(st, w, d, Color(0.78, 0.81, 0.82), STONE)
+	var c: Vector3 = Vector3(-w * 0.12, 0.1, -d * 0.1)
+	var r: float = minf(w, d) * 0.28
+	for i: int in range(5):
+		var y: float = float(i) * 5.0
+		var rr: float = r * (1.0 - 0.07 * float(i))
+		LB.add_frustum(st, c + Vector3(0.0, y, 0.0), rr, rr * 0.93, 4.2, SIDES, WHITE, WALL, false)
+		LB.add_frustum(st, c + Vector3(0.0, y + 4.2, 0.0), rr * 1.1, rr * 1.1, 0.8, SIDES, GREEN, LAWN, true)
+	_ring(st, c + Vector3(0.0, 26.0, 0.0), r * 0.55, 0.7, MINT)
+	LB.add_frustum(st, c + Vector3(0.0, 25.0, 0.0), r * 0.4, r * 0.3, 3.0, 12, SHELL, WALL, true)
+	# The hall the lorries drive into.
+	OPS.add_box(st, Vector3(w * 0.16, 2.6, d * 0.26), Vector3(w * 0.6, 5.0, d * 0.32), SHELL, WALL, 1.0, 0.2)
+	OPS.add_box(st, Vector3(w * 0.16, 5.3, d * 0.26), Vector3(w * 0.6 + 0.4, 0.4, d * 0.32 + 0.4), GREEN, LAWN, 1.0, 0.2)
+	for i: int in range(3):
+		OPS.add_box(st, Vector3(w * 0.16 + float(i - 1) * w * 0.18, 1.6, d * 0.42 + 0.05), Vector3(w * 0.12, 3.0, 0.1), TINT, GLASS, 1.0, 0.2)
+
+
+## A white ward tower with a red cross on two faces, two low wings and a landing pad on top.
+static func _med_spire(st: SurfaceTool, w: float, d: float) -> void:
+	LB._slab(st, w, d, Color(0.82, 0.86, 0.88), STONE)
+	var side: float = minf(w, d) * 0.34
+	for sx: float in [-1.0, 1.0]:
+		OPS.add_box(st, Vector3(sx * w * 0.3, 3.1, d * 0.08), Vector3(w * 0.28, 6.0, d * 0.42), WHITE, WALL, 1.0, 0.2)
+		OPS.add_box(st, Vector3(sx * w * 0.3, 6.3, d * 0.08), Vector3(w * 0.28, 0.4, d * 0.42), GREEN, LAWN, 1.0, 0.2)
+	for i: int in range(6):
+		var y: float = 0.1 + float(i) * 5.0
+		OPS.add_box(st, Vector3(0.0, y + 2.1, -d * 0.06), Vector3(side, 4.2, side), WHITE, WALL, 1.0, 0.2)
+		OPS.add_box(st, Vector3(0.0, y + 4.6, -d * 0.06), Vector3(side * 0.86, 0.8, side * 0.86), TINT, GLASS, 1.0, 0.2)
+	var red: Color = Color(0.95, 0.16, 0.14)
+	var front: float = -d * 0.06 + side * 0.5 + 0.1
+	OPS.add_box(st, Vector3(0.0, 24.0, front), Vector3(1.6, 5.0, 0.2), red, SIGN, 1.0, 0.2)
+	OPS.add_box(st, Vector3(0.0, 24.0, front), Vector3(5.0, 1.6, 0.2), red, SIGN, 1.0, 0.2)
+	LB.add_frustum(st, Vector3(0.0, 30.1, -d * 0.06), side * 0.62, side * 0.62, 0.8, SIDES, SHELL, STONE, true)
+	_ring(st, Vector3(0.0, 30.9, -d * 0.06), side * 0.5, 0.15, CYAN)
+	OPS.add_box(st, Vector3(0.0, 31.15, -d * 0.06), Vector3(side * 0.5, 0.1, side * 0.14), red, SIGN, 1.0, 0.2)
+	OPS.add_box(st, Vector3(0.0, 31.15, -d * 0.06), Vector3(side * 0.14, 0.1, side * 0.5), red, SIGN, 1.0, 0.2)
+
+
+## Glass drums stacked a little off centre, like a pile of books, round a green court.
+static func _learning_spire(st: SurfaceTool, w: float, d: float) -> void:
+	LB._slab(st, w, d, Color(0.84, 0.82, 0.76), STONE)
+	var r: float = minf(w, d) * 0.32
+	LB.add_frustum(st, Vector3(0.0, 0.1, 0.0), r * 1.35, r * 1.35, 0.25, SIDES, GREEN, LAWN, true)
+	var y: float = 0.35
+	for i: int in range(6):
+		var shift: Vector3 = Vector3(sin(float(i) * 1.9), 0.0, cos(float(i) * 1.9)) * r * 0.14
+		var rr: float = r * (1.0 - 0.1 * float(i))
+		LB.add_frustum(st, shift + Vector3(0.0, y, 0.0), rr, rr, 4.2, SIDES, TINT, GLASS, false)
+		LB.add_frustum(st, shift + Vector3(0.0, y + 4.2, 0.0), rr * 1.14, rr * 1.14, 0.6, SIDES, WHITE, STONE, true)
+		_ring(st, shift + Vector3(0.0, y + 4.0, 0.0), rr * 1.12, 0.2, GOLD)
+		y += 4.8
+	LB.add_frustum(st, Vector3(0.0, y, 0.0), r * 0.18, 0.0, 9.0, 12, GOLD, SIGN, true)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			OPS.add_mini_tree(st, Vector3(sx * w * 0.38, 0.3, sz * d * 0.38), 4.0, GREEN, 0.3)
 
 
 ## The three mega projects (stand-ins until V3-123). "stage" is how many stages are finished.

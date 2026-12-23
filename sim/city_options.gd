@@ -8,7 +8,7 @@ const GROWTH_NAMES: Array[String] = ["Slow", "Normal", "Fast"]
 const FUTURE_MODES: Array[String] = ["later", "now", "never"]
 const FUTURE_NAMES: Array[String] = ["From 8,000 people", "Open from the start", "Never"]
 ## What counts as futuristic. New futuristic buildings and transport belong in this list.
-const FUTURE_KEYS: Array[String] = ["fusion_plant", "holo_plaza", "skyspire", "skytrain", "sky_tether"]
+const FUTURE_KEYS: Array[String] = ["fusion_plant", "holo_plaza", "skyspire", "skytrain", "sky_well", "zero_waste_tower", "med_spire", "learning_spire", "sky_tether"]
 ## Every option with its value in a new city. The first page of a new city shows these, so Start works at once.
 const DEFAULTS: Dictionary = {
 	"growth": 1, "future": "later", "computer_towns": true, "disasters": 0, "weather": true, "resources_run_out": true,
