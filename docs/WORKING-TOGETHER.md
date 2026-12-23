@@ -121,18 +121,16 @@ The owner added GPT as a third builder on 2026-12-23, to share the work and the 
 - **Never** push to `main`, rewrite history, delete a branch that is not yours, skip or weaken a test to get a green check, add a paid service or dependency, or edit `TASKS.md`, `docs/PLAN-V3.md`, `AGENTS.md` or this file.
 - **If you cannot push to GitHub,** tell the owner that in one line and ask for write access to this repository. Do not work around it.
 
-## 9. A further builder
+## 9. Antigravity
 
-The owner expects another AI (Antigravity) to be available from 2026-12-24. **Nothing is assigned to it until the owner says what it should do.** Until then it takes no task, branch or file.
+The owner added Antigravity as a further builder from 2026-12-24, to do "anything and everything" and save Claude's limit: technical work and models that no one else holds. New technical work goes to Antigravity first once it is running; the Claude threads mostly review.
 
-When it has a job:
-
-- **Its tasks** are only those marked with its name in `TASKS.md`. The plan thread writes them, each with what "done" means, and lists them here. A task has one owner: it never takes one marked for a Claude team or for GPT.
-- **Its files** are the ones named in its tasks, listed here. It does not share a folder with another builder's open work without a `To plan:` issue first.
+- **Its tasks** are those marked **Antigravity** in `TASKS.md`, in the order of "Antigravity's queue" at the end of that file. Read the task's brief in `docs/briefs/` first. It never takes a task marked for a Claude team or for GPT.
+- **Its files** are those its brief names (models: 06 `game/buildinggen/future_landmarks.gd`, 07 `wonder_landmarks.gd`, 12 annexes `extension_models.gd`). **It never changes a file that an open GPT pull request changes**, or that GPT's current task names: check the open pull requests first. If it needs one, open a `To plan:` issue and take the next task.
 - **Branch** `ag/V3-xxx-short-name`; a draft pull request titled `V3-xxx: ...` claims the task (section 2). First line of the body `Claimed by: Antigravity`, then the files it expects to change. Sign issues and comments `From: Antigravity`.
-- **It does not merge.** The Sim City project reviews at its next check.
-- Read `AGENTS.md`, this file and section 3 of `docs/PLAN-V3.md` first. **Never** push to `main`, rewrite history, delete another's branch, skip or weaken a test, spend money or add a paid service, or edit `TASKS.md`, `docs/PLAN-V3.md`, `AGENTS.md` or this file.
-- **No play testing** unless its task says so.
-
-### Its tasks and files
-None yet.
+- **It never merges its own work.** Mark the pull request ready; the Sim City project reviews at its next check. Start the next task meanwhile.
+- Follow `AGENTS.md` and section 3 of `docs/PLAN-V3.md`: rules in `sim/`, player actions through `CommandBus`, numbers in `data/`, old saves still open. Add a test for each change and run the unit tests for what you changed.
+- **Only sellable sources:** your own work or CC0 (fonts SIL OFL), recorded in `assets/CREDITS.md`. **No spending**, paid service, signing up or publishing.
+- **Never** push to `main`, rewrite history, delete another's branch, skip or weaken a test, or edit `TASKS.md`, `docs/PLAN-V3.md`, `AGENTS.md` or this file.
+- **No play testing**, long automatic games or picture runs unless a task says so.
+- If it cannot push to GitHub, it says so in one line and asks the owner for write access.

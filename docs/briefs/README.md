@@ -17,6 +17,10 @@ One brief per task. **Read this page first, then the brief.** The art rules (col
 | [09 Transport structures](09-transport-structures.md) | V3-177, 183 | as each part merges |
 | [10 Services, people, goods](10-services-people-goods.md) | V3-183, 136 | as each part merges |
 | [13 Icons](13-icons.md) | V3-178 | last |
+| [14 Cars on slip ramps](14-antigravity-slip-ramp-cars.md) | V3-600 | Antigravity |
+| [15 Fast days in big cities](15-antigravity-route-speed.md) | V3-601 | Antigravity |
+
+Briefs 06, 07 and 12's annexes (V3-409, V3-168, V3-152) are **Antigravity's**, not GPT's. Antigravity follows section 9 of `../WORKING-TOGETHER.md`, with branch `ag/...` in place of `gpt/...`.
 
 ## Facts that hold for every task
 - **Scale:** 1 unit = 1 metre. A grid square (tile) is **8 m**. Home floor 3.0 m, office floor 3.6 m, shop floor 4.5 m, door 1.0 x 2.1 m, window about 1.2 x 1.5 m, car 4.5 m.
