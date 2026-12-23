@@ -38,6 +38,7 @@ const ITEMS: Dictionary = {
 		{"label": "Stop signs", "tool": "junction_stop", "price": "$100", "text": "Cheap control for quiet junctions. Click a junction; click again for automatic."},
 		{"label": "Turning lanes", "tool": "lanes", "text": "Choose where each lane of a junction leads, or forbid a turn. Click a junction. Free."},
 		{"label": "Roundabout", "tool": "roundabout", "unlock": "roundabout", "price": "from $240", "text": "Keeps traffic moving without lights. Click to place."},
+		{"label": "Flyover", "tool": "flyover", "price": "$400 a tile", "text": "Two lanes above a road, over its junctions. Drag along a straight road."},
 		{"label": "Reshape road", "tool": "reshape", "text": "Take lanes out of a quiet road for a park, trees, cycle path, pavement or parking."},
 		{"label": "Bus lane", "tool": "bus_lane", "text": "Buses pass the queue, cars lose a lane. Click or drag along a wide or one-way road. Free."},
 		{"label": "Truck ban", "tool": "trucks", "text": "Keeps trucks off a road. Click it again to let them back. Free."},
@@ -619,6 +620,8 @@ func _select_card(btn: Button) -> void:
 		var tool_id: String = str(item["tool"])
 		if tool_id == "roundabout":
 			_set_mode(ToolState.Mode.ROUNDABOUT)
+		elif tool_id == "flyover":
+			_set_mode(ToolState.Mode.FLYOVER)
 		elif tool_id == "reshape":
 			_set_mode(ToolState.Mode.RESHAPE)
 			_road_options.visible = false

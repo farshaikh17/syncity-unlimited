@@ -876,7 +876,13 @@ func _junction_numbers(node: Vector2i) -> Vector2:
 		biggest = maxf(biggest, float(get_road_def(str(edges[int(eid_v)]["road_type"])).get("capacity", 400.0)))
 	var control: String = junction_control(node)
 	var ctrl: Dictionary = CONTROLS[control] as Dictionary
-	return Vector2(float(ctrl["base"]), biggest * float(ctrl["cap"]) * (lights_mult if control == "lights" else 1.0) * (float(extras.lane_fit.get(node, 1.0)) if extras.lanes.has(node) else 1.0))
+	var relief: float = 1.0
+	var kept: float = 1.0
+	for axis: int in [Flyovers.EAST_WEST, Flyovers.NORTH_SOUTH]:
+		if Flyovers.level_at(self, node, axis) > 0:
+			relief *= Flyovers.RELIEF
+			kept *= Flyovers.DELAY_KEPT
+	return Vector2(float(ctrl["base"]) * kept, biggest * float(ctrl["cap"]) * (lights_mult if control == "lights" else 1.0) * (float(extras.lane_fit.get(node, 1.0)) if extras.lanes.has(node) else 1.0) * relief)
 
 
 ## Times the lights together, or not. Only junctions with lights pass more cars.
@@ -1305,6 +1311,13 @@ func _set_room(edge: Dictionary) -> void:
 			marked += int(extras.bus_lane.has(tiles[i]))
 	edge["bus_lane"] = marked > 0 and marked * 2 >= tiles.size() - 2
 	edge["capacity"] = float(def.get("capacity", 400.0)) * (float(def["bus_lane_keeps"]) if bool(edge["bus_lane"]) else 1.0)
+	if not extras.flyover.is_empty():
+		var over: int = 0
+		for i: int in range(1, tiles.size() - 1):
+			var axis: int = Flyovers.EAST_WEST if tiles[i + 1].x != tiles[i - 1].x else Flyovers.NORTH_SOUTH
+			over += int(Flyovers.level_at(self, tiles[i], axis) > 0)
+		if over > 0 and over * 2 >= tiles.size() - 2:
+			edge["capacity"] = float(edge["capacity"]) + Flyovers.ROOM # the lanes overhead
 	if not extras.middle.is_empty():
 		var used: Dictionary = {}
 		for t: Vector2i in tiles:
@@ -1332,6 +1345,19 @@ func set_middle(tiles: Array[Vector2i], use: String) -> void:
 		else:
 			extras.middle[t] = use
 	for e: Dictionary in edges:
+		_set_room(e)
+
+
+## Puts a flyover of this level over these tiles, along one axis; level 0 takes it down.
+func set_flyover(tiles: Array[Vector2i], axis: int, level: int) -> void:
+	for t: Vector2i in tiles:
+		var v: int = (int(extras.flyover.get(t, 0)) & ~(3 << (axis * 2))) | (level << (axis * 2))
+		if v == 0:
+			extras.flyover.erase(t)
+		else:
+			extras.flyover[t] = v
+	for e: Dictionary in edges:
+		_set_junction(e)
 		_set_room(e)
 
 

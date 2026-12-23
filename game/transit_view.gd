@@ -195,7 +195,11 @@ func _line_heights(line: Dictionary) -> PackedFloat32Array:
 	var out: PackedFloat32Array = _train_heights(line["path"] as Array)
 	if str(line.get("place", "")) == "raised" or str(line["mode"]) == "monorail":
 		for i: int in range(out.size()):
+			var at: Vector2i = (line["path"] as Array)[i] as Vector2i
 			out[i] += RAISED_M
+			for axis: int in [Flyovers.EAST_WEST, Flyovers.NORTH_SOUTH]:
+				var rise: Vector2 = Flyovers.deck_heights(sim_world.road_graph, at, axis)
+				out[i] = maxf(out[i], _tile_y(at) + TRAIN_LIFT_M + RAISED_M + maxf(rise.x, rise.y)) # a third storey
 	return out
 
 

@@ -2,7 +2,7 @@ class_name ToolState
 extends RefCounted
 ## Pure tool state machine: active tool mode, hover tile, and drag rect/line previews.
 
-enum Mode { NONE, ROAD, ZONE, BULLDOZE, UTILITY, SERVICE, ROUNDABOUT, RAMP, TRANSIT, JUNCTION, FLIP, INTERCHANGE, TRUCKS, BUS_LANE, LANES, RESHAPE }
+enum Mode { NONE, ROAD, ZONE, BULLDOZE, UTILITY, SERVICE, ROUNDABOUT, RAMP, TRANSIT, JUNCTION, FLIP, INTERCHANGE, TRUCKS, BUS_LANE, LANES, RESHAPE, FLYOVER }
 
 signal mode_changed(new_mode: Mode)
 
