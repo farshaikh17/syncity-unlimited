@@ -218,6 +218,9 @@ func _connect_ui() -> void:
 		settings.city_view = on
 		settings.save_to_file())
 	top_bar.budget_toggled.connect(func() -> void: budget_panel.toggle_visible())
+	budget_panel.place_requested.connect(func(tile: Vector2i) -> void:
+		budget_panel.toggle_visible()
+		camera_rig.look_at_point(sim_world.terrain.tile_to_world(tile.x, tile.y), 90.0))
 	budget_panel.land_requested.connect(func(side: String) -> void: world_host.buy_land(side))
 	top_bar.graphs_toggled.connect(func() -> void: graph_panel.toggle_visible())
 	top_bar.demand_toggled.connect(func() -> void: demand_panel.toggle_visible())

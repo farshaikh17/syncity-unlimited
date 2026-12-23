@@ -287,7 +287,8 @@
   "text": "Poorer families can stay in good areas.",
   "effects": {
    "demand_r": 0.06,
-   "rating": 3
+   "rating": 3,
+   "rent_help": 0.2
   }
  },
  {
