@@ -165,7 +165,7 @@ func _show_chunk(cc: Vector2i) -> void:
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)
 		nodes.append(mmi)
-	_shown[cc] = {"sum": sum, "nodes": nodes}
+	_shown[cc] = {"sum": sum, "nodes": nodes, "x": xforms, "k": custom}
 
 
 ## Busier beside dense and commercial buildings and parks; nobody beside empty land or abandoned buildings.
@@ -202,3 +202,39 @@ func _ground(p: Vector2) -> float:
 	var fx: float = clampf(p.x / t.tile_size - float(tx), 0.0, 1.0)
 	var fy: float = clampf(p.y / t.tile_size - float(ty), 0.0, 1.0)
 	return maxf(lerpf(lerpf(t.get_corner_height(tx, ty), t.get_corner_height(tx + 1, ty), fx), lerpf(t.get_corner_height(tx, ty + 1), t.get_corner_height(tx + 1, ty + 1), fx), fy), t.sea_level)
+
+
+## Where one of the people is now. The walk itself runs in the shader, so this repeats its sum on the CPU (only when a click needs it).
+func person_position(xf: Transform3D, k: Color) -> Vector3:
+	var len: float = maxf(k.b, 0.5)
+	var travelled: float = float(Time.get_ticks_msec()) / 1000.0 * k.g + k.r * len * 2.0
+	var cycle: float = fposmod(travelled, len * 2.0)
+	var along: float = 2.0 * len - cycle if cycle > len else cycle
+	return xf.origin - xf.basis.z.normalized() * along + Vector3(0.0, k.a * along / len, 0.0)
+
+
+## The person under a screen point, or {}. People far away are specks, so then the click goes to whatever is behind them.
+func pick_person(cam: Camera3D, screen: Vector2) -> Dictionary:
+	var best: Dictionary = {}
+	var best_d: float = INF
+	for cc_v: Variant in _shown.keys():
+		var entry: Dictionary = _shown[cc_v] as Dictionary
+		if not entry.has("x"):
+			continue
+		var xs: Array[Transform3D] = entry["x"] as Array[Transform3D]
+		var ks: PackedColorArray = entry["k"] as PackedColorArray
+		for i: int in range(xs.size()):
+			var p: Vector3 = person_position(xs[i], ks[i])
+			if cam.is_position_behind(p):
+				continue
+			var foot: Vector2 = cam.unproject_position(p)
+			var head: Vector2 = cam.unproject_position(p + Vector3(0.0, 1.7, 0.0))
+			var height_px: float = foot.distance_to(head)
+			if height_px < 14.0:
+				continue
+			var d: float = ((foot + head) * 0.5).distance_to(screen)
+			if d > maxf(12.0, height_px * 0.7) or d >= best_d:
+				continue
+			best_d = d
+			best = {"pos": p, "tile": Vector2i(floori(xs[i].origin.x / sim_world.terrain.tile_size), floori(xs[i].origin.z / sim_world.terrain.tile_size)), "seed": absi(hash(Vector2i(roundi(xs[i].origin.x * 10.0), roundi(xs[i].origin.z * 10.0))))}
+	return best

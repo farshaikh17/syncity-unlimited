@@ -35,6 +35,7 @@ var transit_view: TransitView
 var transit_panel: TransitPanel
 var traffic_panel: TrafficPanel
 var vehicle_panel: VehiclePanel
+var person_panel: PersonPanel
 var ambient_view: AmbientView
 var fire_view: FireView
 var graphics: GraphicsApplier
@@ -229,6 +230,8 @@ func _set_playing(on: bool) -> void:
 		traffic_panel.visible = on
 	if vehicle_panel != null:
 		vehicle_panel.visible = on
+	if person_panel != null:
+		person_panel.visible = on
 	camera_rig.input_enabled = on
 	tool_controller.set_process_unhandled_input(on)
 
@@ -409,9 +412,20 @@ func bind_world(p_world: SimWorld) -> void:
 		vehicle_panel = VehiclePanel.new()
 		vehicle_panel.name = "VehiclePanel"
 		add_child(vehicle_panel)
-		tool_controller.vehicle_clicked.connect(func(i: int) -> void: vehicle_panel.show_vehicle(i))
+		tool_controller.vehicle_clicked.connect(func(i: int) -> void:
+			person_panel.close()
+			vehicle_panel.show_vehicle(i))
+	if person_panel == null:
+		person_panel = PersonPanel.new()
+		person_panel.name = "PersonPanel"
+		add_child(person_panel)
+		tool_controller.person_clicked.connect(func(info: Dictionary) -> void:
+			vehicle_panel.close()
+			person_panel.show_person(info))
 	tool_controller.car_sampler = car_sampler
+	tool_controller.pedestrian_view = pedestrian_view
 	vehicle_panel.setup(sim_world, car_sampler, camera_rig)
+	person_panel.setup(sim_world, camera_rig, day_night)
 	guide.setup(sim_world, settings.show_guide)
 	notices.setup(sim_world)
 	advisor_panel.setup(sim_world)
@@ -474,6 +488,8 @@ func _apply_settings(s: GameSettings) -> void:
 func _process(delta: float) -> void:
 	if vehicle_panel != null:
 		vehicle_panel.update_follow()
+	if person_panel != null:
+		person_panel.update_follow()
 	if sim_world == null or _sim_speed <= 0 or main_menu.is_open():
 		return
 	var time_cfg: Dictionary = sim_world.tuning.get("time", {}) as Dictionary
