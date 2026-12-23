@@ -45,3 +45,37 @@ The game's words are set in **Overpass** (Regular and SemiBold), in `assets/font
 > produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
 
 > The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.
+
+## Free CC0 PBR Surfaces and Nature Textures (V3-720)
+
+Downloaded 2026-12-23 under **CC0 1.0 Universal** (no sign-up, no payment, commercial use allowed). All textures are capped at <= 1024 px and <= 2 MB per folder. Poly Haven high-poly tree meshes were not bundled because no Blender binary was available to decimate them under 3,000 triangles; bark textures are provided instead. No realistic unbadged CC0 car pack was found, so no cars were added.
+
+| Folder | Asset | Source & Link | Licence | Date |
+| --- | --- | --- | --- | --- |
+| `assets/textures/asphalt_01/` | Asphalt 033 (1K JPG: color, normal, roughness) (717 KB) | ambientCG (https://ambientcg.com/a/Asphalt033) | CC0 1.0 | 2026-12-23 |
+| `assets/textures/asphalt_02/` | Asphalt 031 (1K JPG: color, normal, roughness) (987 KB) | ambientCG (https://ambientcg.com/a/Asphalt031) | CC0 1.0 | 2026-12-23 |
+| `assets/textures/concrete_01/` | Concrete 049 (1K JPG: color, normal, roughness) (1019 KB) | ambientCG (https://ambientcg.com/a/Concrete049) | CC0 1.0 | 2026-12-23 |
+| `assets/textures/concrete_02/` | Concrete 048 (1K JPG: color, normal, roughness) (551 KB) | ambientCG (https://ambientcg.com/a/Concrete048) | CC0 1.0 | 2026-12-23 |
+| `assets/textures/brick_01/` | Bricks 113 A (1K JPG: color, normal, roughness) (595 KB) | ambientCG (https://ambientcg.com/a/Bricks113A) | CC0 1.0 | 2026-12-23 |
+| `assets/textures/brick_02/` | Bricks 105 (1K JPG: color, normal, roughness) (289 KB) | ambientCG (https://ambientcg.com/a/Bricks105) | CC0 1.0 | 2026-12-23 |
+| `assets/textures/brick_03/` | Bricks 108 A (1K JPG: color, normal, roughness) (587 KB) | ambientCG (https://ambientcg.com/a/Bricks108A) | CC0 1.0 | 2026-12-23 |
+| `assets/textures/plaster_01/` | Plaster 001 (1K JPG: color, normal, roughness) (484 KB) | ambientCG (https://ambientcg.com/a/Plaster001) | CC0 1.0 | 2026-12-23 |
+| `assets/textures/plaster_02/` | Plaster 007 (1K JPG: color, normal, roughness) (667 KB) | ambientCG (https://ambientcg.com/a/Plaster007) | CC0 1.0 | 2026-12-23 |
+| `assets/textures/plaster_03/` | Painted Plaster 017 (1K JPG: color, normal, roughness) (257 KB) | ambientCG (https://ambientcg.com/a/PaintedPlaster017) | CC0 1.0 | 2026-12-23 |
+| `assets/textures/gravel_01/` | Gravel 043 (1K JPG: color, normal, roughness) (1027 KB) | ambientCG (https://ambientcg.com/a/Gravel043) | CC0 1.0 | 2026-12-23 |
+| `assets/textures/grass_01/` | Grass 005 (1K JPG: color, normal, roughness) (1012 KB) | ambientCG (https://ambientcg.com/a/Grass005) | CC0 1.0 | 2026-12-23 |
+| `assets/textures/grass_02/` | Grass 004 (1K JPG: color, normal, roughness) (1162 KB) | ambientCG (https://ambientcg.com/a/Grass004) | CC0 1.0 | 2026-12-23 |
+| `assets/textures/soil_01/` | Ground 037 (1K JPG: color, normal, roughness) (1181 KB) | ambientCG (https://ambientcg.com/a/Ground037) | CC0 1.0 | 2026-12-23 |
+| `assets/textures/rock_01/` | Rock 064 (1K JPG: color, normal, roughness) (751 KB) | ambientCG (https://ambientcg.com/a/Rock064) | CC0 1.0 | 2026-12-23 |
+| `assets/textures/sand_01/` | Ground 054 (1K JPG: color, normal, roughness) (736 KB) | ambientCG (https://ambientcg.com/a/Ground054) | CC0 1.0 | 2026-12-23 |
+| `assets/textures/bark_01/` | Bark 016 (1K JPG: color, normal, roughness) (870 KB) | ambientCG (https://ambientcg.com/a/Bark016) | CC0 1.0 | 2026-12-23 |
+| `assets/textures/bark_02/` | Bark 014 (1K JPG: color, normal, roughness) (829 KB) | ambientCG (https://ambientcg.com/a/Bark014) | CC0 1.0 | 2026-12-23 |
+| `assets/textures/tree_bark_ph_01/` | Poly Haven bark_brown_02 (1K JPG: color, normal, roughness) (817 KB) | Poly Haven (https://polyhaven.com/a/bark_brown_02) | CC0 1.0 | 2026-12-23 |
+| `assets/textures/tree_bark_ph_02/` | Poly Haven bark_willow (1K JPG: color, normal, roughness) (747 KB) | Poly Haven (https://polyhaven.com/a/bark_willow) | CC0 1.0 | 2026-12-23 |
+| `assets/textures/paving_01/` | Paving Stones 153 (1K JPG: color, normal, roughness) (359 KB) | ambientCG (https://ambientcg.com/a/PavingStones153) | CC0 1.0 | 2026-12-23 |
+| `assets/textures/paving_02/` | Paving Stones 152 (1K JPG: color, normal, roughness) (626 KB) | ambientCG (https://ambientcg.com/a/PavingStones152) | CC0 1.0 | 2026-12-23 |
+| `assets/textures/roof_tiles_01/` | Roofing Tiles 013 A (1K JPG: color, normal, roughness) (317 KB) | ambientCG (https://ambientcg.com/a/RoofingTiles013A) | CC0 1.0 | 2026-12-23 |
+| `assets/textures/roof_tiles_02/` | Roofing Tiles 014 A (1K JPG: color, normal, roughness) (377 KB) | ambientCG (https://ambientcg.com/a/RoofingTiles014A) | CC0 1.0 | 2026-12-23 |
+| `assets/textures/leaf_cutout_01/` | Leaf Set 010 (cut-out RGBA PNG, <=1024 px) (606 KB) | ambientCG (https://ambientcg.com/a/LeafSet010) | CC0 1.0 | 2026-12-23 |
+| `assets/textures/leaf_cutout_02/` | Leaf Set 009 (cut-out RGBA PNG, <=1024 px) (1016 KB) | ambientCG (https://ambientcg.com/a/LeafSet009) | CC0 1.0 | 2026-12-23 |
+
