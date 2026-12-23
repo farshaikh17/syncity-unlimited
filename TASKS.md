@@ -16,25 +16,28 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 | V3-120 | Better models for farm, mine and well upgrades | Helper | in-review | #171 |
 | V3-121 | Help topics for everything new since #120 | Helper | in-review | #172 |
 | V3-122 | Benches, bins, signs and fences that fit each style | Helper | in-review | #174 |
-| V3-125 | Help topics for what #157 to #175 added | Helper | todo | `sim/help_topics.gd`. Deep Wells, "Nowhere left to build", sky train, big maps, mods, music |
-| V3-126 | Cars look squashed near a crossing | Helper | todo | After #170 is merged. `game/car_sampler.gd` or the car drawing, a small fix only |
-| V3-127 | The road beside a disaster hole ends in a turning circle | Helper | todo | After #170 is merged |
+| V3-125 | Help topics for what #157 to #175 added | Helper | in-review | #188 |
+| V3-126 | Cars look squashed near a crossing | Helper | in-review | #189 |
+| V3-127 | The road beside a disaster hole ends in a turning circle | Helper | in-review | #192 |
+| V3-128 | Help topics for homes, slums, mega projects, land buying and the new menus | Helper | todo | `sim/help_topics.gd` |
+| V3-129 | Try the larger text sizes and fix text that is cut off | Helper | todo | Small fixes in `ui/` only, after V3-305 |
 
 ### GPT's tasks, from its review, in this order
 Saving comes first, because it can lose a player's city. If V3-300 and V3-301 are not claimed by 7:10 PM India time on 23 December, the Controls team takes them.
 
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
-| V3-300 | Loading the automatic copy overwrites it before reading it | GPT | todo | Release blocker. `scripts/main.gd` `_load_city` |
-| V3-301 | "Save and quit" closes even when saving failed | GPT | todo | Release blocker. `_quit_game`, `_leave_city` |
-| V3-302 | A recovery copy can overwrite a city with a similar name | GPT | todo | `sim/save_files.gd` `rescue_path` |
-| V3-303 | A metro cannot give people jobs across a gap in the roads | GPT | todo | `sim/traffic*.gd`. Tell the Roads team in the PR |
-| V3-304 | Cutting transit funding does not change the route choice | GPT | todo | `sim/transit_planner.gd` |
-| V3-305 | Keyboard use of menus, and a guide that can be resumed | GPT | todo | `ui/`, small changes. Interface is changing these screens |
-| V3-306 | Large cities stall now and then | GPT | todo | The two timing checks in `tests/test_performance.gd` |
+| V3-300 | Loading the automatic copy overwrites it before reading it | GPT | in-review | #185 |
+| V3-301 | "Save and quit" closes even when saving failed | GPT | in-review | #187 |
+| V3-302 | A recovery copy can overwrite a city with a similar name | GPT | in-review | #191 |
+| V3-303 | A metro cannot give people jobs across a gap in the roads | GPT | in-review | #193 |
+| V3-304 | Cutting transit funding does not change the route choice | GPT | in-review | #196 |
+| V3-305 | Keyboard use of menus, and a guide that can be resumed | GPT | in-review | #199 |
+| V3-306 | Large cities stall now and then | GPT | in-review | #200 |
 | V3-307 | Named checkpoints with a rolling history | GPT | todo | After V3-300 to V3-302 |
 | V3-308 | Before and after comparison for roads and lines | GPT | todo | After V3-303 and V3-304 |
 | V3-309 | Explain a resident's journey to work | GPT | todo | After V3-308 |
+| V3-310 | After loading another save, travelling back in the region opens older progress of the city that was left | GPT | todo | Follow-up to #185. The progress is in `before-load`, but `load_newest` does not look there. Do this before V3-307 |
 
 ### Graphics upgrade (Sim City project), in this order
 | Task | What | Owner | Status | Notes |
@@ -42,15 +45,15 @@ Saving comes first, because it can lose a player's city. If V3-300 and V3-301 ar
 | V3-102 | Speed and graphics settings | Graphics | in-progress | #88, #98, #109. Draw calls slightly over budget at 47,000 people. Not measured on the laptop |
 | V3-109 | Land, water and trees | Graphics | in-review | #158 |
 | V3-110 | Buildings look real, and no twins side by side | Graphics | in-review | #167 |
-| V3-111 | Roads and streets look finished | Graphics | in-progress | #170. The owner finds roads and infrastructure disappointing (2026-12-23) |
-| V3-112 | Blocks look full | Graphics | todo |  |
-| V3-113 | The city from far away | Graphics | todo |  |
-| V3-114 | Cars and people | Graphics | todo | Traffic light lamps are V3-118 |
-| V3-115 | Public buildings, plants and mines | Graphics | todo | Upgrades are V3-120 |
-| V3-103 | Futuristic buildings | Graphics | todo | Add each to `CityOptions.FUTURE_KEYS` |
-| V3-116 | Weather, seasons and damage can be seen | Graphics | todo | Broken roads are V3-119 |
+| V3-111 | Roads and streets look finished | Graphics | in-review | #170. New roads, rail, stations and power lines (#182) wait for the owner to judge |
+| V3-112 | Blocks look full | Graphics | in-review | #183 |
+| V3-113 | The city from far away | Graphics | in-review | #186 |
+| V3-114 | Cars and people | Graphics | in-review | #203 |
+| V3-115 | Public buildings, plants and mines | Graphics | in-review | #177, #182 |
+| V3-103 | Futuristic buildings | Graphics | in-review | #204 |
+| V3-116 | Weather, seasons and damage can be seen | Graphics | in-review | #206 |
 | V3-117 | Coal, oil and trade towns look different | Graphics | todo | Rest of V3-43 |
-| V3-104 | Indian style in depth | Graphics | todo | **Must be in the first version** |
+| V3-104 | Indian style in depth | Graphics | in-progress | #207 |
 | V3-123 | Models for the mega projects and wonders | Graphics | todo | With V3-215 and V3-216 |
 | V3-124 | How slums and affordable homes look, in each style | Graphics | todo | With V3-212 and V3-213 |
 
@@ -61,30 +64,30 @@ Saving comes first, because it can lose a player's city. If V3-300 and V3-301 ar
 | V3-201 | One new style, slim and modern, with our own icons | Interface | in-review | #155 |
 | V3-202 | Main screen: top bar, build menu, map views, messages | Interface | in-review | #155 |
 | V3-203 | Windows: city hall, buildings, traffic, lines, advisers | Interface | in-review | #166 |
-| V3-204 | Start menu, new city, load, settings, world map | Interface | todo | New City hides most options below the visible part |
-| V3-205 | First steps and help match the new screens | Interface | todo |  |
+| V3-204 | Start menu, new city, load, settings, world map | Interface | in-review | #181 |
+| V3-205 | First steps and help match the new screens | Interface | in-review | #181 |
 
 ### Game and testing (Sim City project)
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
 | V3-13 | Growth worth watching | City | in-review | #73, #81, #109, #140 |
 | V3-210 | Cities of 200,000 people | City | in-review | #157. Test cities reach about 200,000 |
-| V3-211 | Home prices and homeless people | City | todo |  |
-| V3-212 | Slums appear by themselves | City | todo | After V3-211. On by default, with an off switch and cheats |
-| V3-213 | Ways to solve homelessness and slums | City | todo | With V3-212 |
-| V3-218 | More map sizes, bigger maps, and maps that can grow | City | in-progress | #173: maps of 3 and 4 km. Buying land at the edge comes after |
-| V3-219 | Living space for each person | City | todo | With V3-211 |
+| V3-211 | Home prices and homeless people | City | in-review | #190 |
+| V3-212 | Slums appear by themselves | City | in-review | #195 |
+| V3-213 | Ways to solve homelessness and slums | City | in-review | #197 |
+| V3-218 | More map sizes, bigger maps, and maps that can grow | City | in-review | #173 maps of 3 and 4 km, #179 buying land at the edge |
+| V3-219 | Living space for each person | City | in-review | #190 |
 | V3-214 | Lend money to other cities, invest in the region | City | todo |  |
-| V3-215 | Regional and mega projects, such as a space elevator | City | todo | Builds on the region project in `sim/region.gd` |
-| V3-216 | Tourism wonders only one city can own | City | todo | With V3-215 |
+| V3-215 | Regional and mega projects, such as a space elevator | City | in-review | #202 |
+| V3-216 | Tourism wonders only one city can own | City | in-progress | #205 |
 | V3-217 | A game that never ends | City | todo | After V3-215 |
 | V3-78 | Balance for a long game | City | todo | Many numbers are first guesses |
 | V3-79 | Find out why many buildings empty at once | City | in-review | Not reproduced on 2026-12-23: three 30-year test cities never had 8 or more abandoned at once |
 | V3-70 | Options before a new game | City | in-review | #136. Page layout is V3-204 |
 | V3-87 | More bridges, tunnels and highways | Roads | in-review | #163 |
 | V3-88 | Transit and freight that reach everyone | Roads | in-review | #142, #149. Lines to cities next door are in #160 |
-| V3-86 | Futuristic transport | Roads | in-progress | #175 |
-| V3-89 | Big-city jams that can be solved | Roads | in-progress | #165. Journey to work is at its worst rating in both 200,000-person test cities |
+| V3-86 | Futuristic transport | Roads | in-review | #175 |
+| V3-89 | Big-city jams that can be solved | Roads | in-review | #165, #180. Jams at 200,000 people can be solved with through roads and transit |
 | V3-90 | Menus and controls fit and make sense | Controls | in-review | #112, #121, #124, #128 |
 | V3-91 | The owner's own test: the first 30 minutes | Controls | in-progress | Passed on 2026-12-23. Repeat after every batch |
 | V3-93 | A long game by hand to 50,000 people | Controls | in-progress | An automatic 30-year game reached 51,204 people without errors. Still to be played by hand |
@@ -121,12 +124,12 @@ The core game, its looks and the launch come first where they compete.
 | V3-12 | The look at playing height | Graphics | in-review | #79, #85 |
 | V3-14 | Undo and clear feedback | Controls | in-review | #71, #75, #80 |
 | V3-20 | Roads can cross over roads | Roads | in-review | #63 |
-| V3-21 | Real highways | Roads | in-progress | Diamond, cloverleaf and trumpet (#108). Rest is V3-80 and V3-87 |
+| V3-21 | Real highways | Roads | in-review | #108, #119, #163 |
 | V3-22 | Better curves | Roads | in-review | #103 |
 | V3-23 | All kinds of trips | Roads | in-review | #63, #77, #131 |
 | V3-24 | Junctions and queues | Roads | in-review | #61, #123, #131 |
 | V3-25 | Tools to solve traffic | Roads | in-review | #61, #77, #103 |
-| V3-26 | Public transport check | Roads | in-progress | Checked 2026-12-23. Rest is V3-88 |
+| V3-26 | Public transport check | Roads | in-review | #142, #149, #160 |
 | V3-30 | One landscape | City | in-review | #66, #89, #92 |
 | V3-31 | One neighbour system | City | in-review | #66, #89 |
 | V3-33 | Cities that affect each other | City | in-review | #72, #89, #91 |
