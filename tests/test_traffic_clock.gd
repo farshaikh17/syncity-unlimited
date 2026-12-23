@@ -25,6 +25,8 @@ static func run(assert_fn: Callable) -> void:
 	test_overpass(assert_fn)
 	test_vehicle_panel(assert_fn)
 	test_interchange(assert_fn)
+	test_cloverleaf(assert_fn)
+	test_trumpet(assert_fn)
 	test_truck_ban(assert_fn)
 	test_bend(assert_fn)
 	test_snap(assert_fn)
@@ -171,6 +173,73 @@ static func test_interchange(assert_fn: Callable) -> void:
 	var rebuilt: int = rg.edges.size()
 	rg.rebuild_graph()
 	assert_fn.call(rg.edges.size() == rebuilt, "The interchange gives the same network as a full rebuild")
+
+
+static func test_cloverleaf(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(5, 48, 48)
+	world.terrain.heights.fill(2.0)
+	world.funds = 5000000
+	world.milestones.enforce_unlocks = false
+	var rg: RoadGraph = world.road_graph
+	world.command_bus.place_road(Vector2i(24, 4), Vector2i(24, 44), "road")
+	var c: Vector2i = Vector2i(24, 24)
+	var info: Dictionary = RoadBuilder.check_interchange(world, c, 0, "cloverleaf")
+	assert_fn.call(bool(info["ok"]) and int(info["cost"]) > 0, "A cloverleaf fits over a straight road (%s)" % str(info["reason"]))
+	var before: int = world.funds
+	assert_fn.call(world.command_bus.place_interchange(c, 0, "cloverleaf"), "The cloverleaf can be built (%s)" % world.last_action_error)
+	assert_fn.call(world.funds == before - int(info["cost"]), "It costs what the preview said")
+	var west: Vector2i = c + Vector2i(-8, 0)
+	var east: Vector2i = c + Vector2i(8, 0)
+	var north: Vector2i = c + Vector2i(0, -10)
+	var south: Vector2i = c + Vector2i(0, 10)
+	assert_fn.call(not (rg.find_shortest_path(west, east).get("tiles", []) as Array).has(c), "Highway traffic passes over the road, not through it")
+	assert_fn.call(not (rg.find_shortest_path(north, south).get("tiles", []) as Array).is_empty(), "Traffic on the road still goes straight through under the highway")
+	for from_tile: Vector2i in [west, east]:
+		for to_tile: Vector2i in [north, south]:
+			assert_fn.call(bool(rg.find_shortest_path(from_tile, to_tile).get("reachable", false)), "A car on the highway at %s can turn onto the road at %s" % [from_tile, to_tile])
+			assert_fn.call(bool(rg.find_shortest_path(to_tile, from_tile).get("reachable", false)), "A car on the road at %s can join the highway at %s" % [to_tile, from_tile])
+	var one_ways: int = rg.extras.one_way.size()
+	assert_fn.call(one_ways >= 4 * 9 + 4 * 11, "The loops and ramps are one-way (%d tiles)" % one_ways)
+	var rebuilt: int = rg.edges.size()
+	rg.rebuild_graph()
+	assert_fn.call(rg.edges.size() == rebuilt, "The cloverleaf gives the same network as a full rebuild")
+	# A park in the way stops it.
+	var blocked: SimWorld = SimWorld.new(5, 48, 48)
+	blocked.terrain.heights.fill(2.0)
+	blocked.funds = 5000000
+	blocked.milestones.enforce_unlocks = false
+	blocked.command_bus.place_road(Vector2i(24, 4), Vector2i(24, 44), "road")
+	blocked.command_bus.place_service(Vector2i(30, 20), "park")
+	assert_fn.call(not bool(RoadBuilder.check_interchange(blocked, c, 0, "cloverleaf")["ok"]), "A cloverleaf cannot go over a park")
+
+
+static func test_trumpet(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(5, 64, 64)
+	world.terrain.heights.fill(2.0)
+	world.funds = 5000000
+	world.milestones.enforce_unlocks = false
+	var rg: RoadGraph = world.road_graph
+	world.command_bus.place_road(Vector2i(32, 8), Vector2i(32, 30), "highway")
+	var c: Vector2i = Vector2i(32, 30)
+	assert_fn.call(not bool(RoadBuilder.check_interchange(world, Vector2i(32, 20), 0, "trumpet")["ok"]), "A trumpet needs the end of a road, not a tile in the middle")
+	var info: Dictionary = RoadBuilder.check_interchange(world, c, 0, "trumpet")
+	assert_fn.call(bool(info["ok"]) and int(info["cost"]) > 0, "A trumpet fits at the end of a straight road (%s)" % str(info["reason"]))
+	var before: int = world.funds
+	assert_fn.call(world.command_bus.place_interchange(c, 0, "trumpet"), "The trumpet can be built (%s)" % world.last_action_error)
+	assert_fn.call(world.funds == before - int(info["cost"]), "It costs what the preview said (%d)" % (before - world.funds))
+	var west: Vector2i = Vector2i(20, 35)
+	var east: Vector2i = Vector2i(44, 35)
+	var stem: Vector2i = Vector2i(32, 10)
+	assert_fn.call(bool(rg.find_shortest_path(west, east).get("reachable", false)) and bool(rg.find_shortest_path(east, west).get("reachable", false)), "The through highway carries traffic both ways")
+	assert_fn.call(bool(rg.find_shortest_path(west, stem).get("reachable", false)), "Eastbound traffic can turn off onto the stem (right turn)")
+	assert_fn.call(bool(rg.find_shortest_path(stem, east).get("reachable", false)), "The stem can join the highway going east (right turn)")
+	assert_fn.call(bool(rg.find_shortest_path(east, stem).get("reachable", false)), "Westbound traffic can turn onto the stem (left turn, by the loop)")
+	assert_fn.call(bool(rg.find_shortest_path(stem, west).get("reachable", false)), "The stem can join the highway going west (left turn, by the loop)")
+	var left_off: Array = rg.find_shortest_path(east, stem).get("tiles", []) as Array
+	assert_fn.call(left_off.has(Vector2i(28, 39)) or left_off.has(Vector2i(28, 31)) or left_off.size() > 40, "The left turn goes round the loop, over the highway")
+	var rebuilt: int = rg.edges.size()
+	rg.rebuild_graph()
+	assert_fn.call(rg.edges.size() == rebuilt, "The trumpet gives the same network as a full rebuild")
 
 
 static func test_truck_ban(assert_fn: Callable) -> void:

@@ -905,6 +905,13 @@ func find_shortest_path(start_tile: Vector2i, end_tile: Vector2i, edge_volumes: 
 			prev_edge[n_pos] = int(anc["edge_id"])
 			open.append(n_pos)
 
+	# Once every place nearer than the best way in has been looked at, no shorter route can turn up and the search stops.
+	var end_anchors: Array[Dictionary] = _tile_anchors(e_road, edge_volumes, false)
+	var end_minutes: Dictionary = {}
+	for anc: Dictionary in end_anchors:
+		end_minutes[anc["node"]] = minf(float(anc["minutes"]), float(end_minutes.get(anc["node"], INF)))
+	var good_enough: float = INF
+
 	while not open.is_empty():
 		var best_idx: int = 0
 		var best_d: float = float(dist[open[0]])
@@ -915,6 +922,10 @@ func find_shortest_path(start_tile: Vector2i, end_tile: Vector2i, edge_volumes: 
 				best_idx = i
 		var u: Vector2i = open[best_idx]
 		open.remove_at(best_idx)
+		if best_d > good_enough:
+			break
+		if end_minutes.has(u):
+			good_enough = minf(good_enough, best_d + float(end_minutes[u]))
 
 		var adj_edges: Array = adjacency.get(u, []) as Array
 		for eid_v: Variant in adj_edges:
@@ -925,11 +936,13 @@ func find_shortest_path(start_tile: Vector2i, end_tile: Vector2i, edge_volumes: 
 			var v: Vector2i = edge["to"] as Vector2i if (edge["from"] as Vector2i) == u else (edge["from"] as Vector2i)
 			var w: float = _edge_minutes(edge, float(edge_volumes.get(eid, 0.0)))
 			var nd: float = best_d + w
-			if not dist.has(v) or nd < float(dist[v]):
+			var is_new: bool = not dist.has(v)
+			if is_new or nd < float(dist[v]):
 				dist[v] = nd
 				prev_tile[v] = u
 				prev_edge[v] = eid
-				open.append(v)
+				if is_new: # otherwise it is already waiting in the list
+					open.append(v)
 
 	# Handle same-edge direct route without crossing a node.
 	if _tile_to_edge.has(s_road) and _tile_to_edge.has(e_road) and int(_tile_to_edge[s_road]) == int(_tile_to_edge[e_road]) \
@@ -946,7 +959,7 @@ func find_shortest_path(start_tile: Vector2i, end_tile: Vector2i, edge_volumes: 
 	var best_end_cost: float = INF
 	var best_end_node: Vector2i = Vector2i(-1, -1)
 	var best_end_eid: int = -1
-	for anc: Dictionary in _tile_anchors(e_road, edge_volumes, false):
+	for anc: Dictionary in end_anchors:
 		var n_pos: Vector2i = anc["node"] as Vector2i
 		if dist.has(n_pos):
 			var total_m: float = float(dist[n_pos]) + float(anc["minutes"])

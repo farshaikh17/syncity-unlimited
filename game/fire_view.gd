@@ -19,6 +19,7 @@ var _glows: Array[OmniLight3D] = []
 var _time: float = 0.0
 var _shown: String = ""
 var _bag_level: int = -1
+var _bags_due: bool = false # a new month: look at the rubbish again as soon as a frame has room
 
 
 func setup(p_world: SimWorld) -> void:
@@ -27,7 +28,7 @@ func setup(p_world: SimWorld) -> void:
 	_shown = ""
 	_bag_level = -1
 	sim_world.tick_passed.connect(func(_t: int) -> void: refresh())
-	sim_world.month_passed.connect(func(_m: int, _t: int) -> void: _refresh_bags())
+	sim_world.month_passed.connect(func(_m: int, _t: int) -> void: _bags_due = true)
 	refresh()
 	_refresh_bags()
 
@@ -98,6 +99,9 @@ func refresh() -> void:
 
 
 func _process(delta: float) -> void:
+	if _bags_due and FrameShare.claim():
+		_bags_due = false
+		_refresh_bags()
 	if _shown.is_empty():
 		return
 	_time += delta

@@ -102,3 +102,7 @@ static func _test_staff_cost(assert_fn: Callable) -> void:
 	var cfg: Dictionary = SimWorld.new(1, 32, 32).tuning["economy"] as Dictionary
 	assert_fn.call(BudgetSystem.staff_cost(1000, cfg) == 0, "A town pays no city staff")
 	assert_fn.call(BudgetSystem.staff_cost(20000, cfg) > BudgetSystem.staff_cost(5000, cfg) * 3, "City staff costs grow with the city")
+	var real: Dictionary = SimWorld.new().tuning.get("economy", {}) as Dictionary
+	var in_town: int = BudgetSystem.staff_cost(11000, real) - BudgetSystem.staff_cost(10000, real)
+	var in_city: int = BudgetSystem.staff_cost(51000, real) - BudgetSystem.staff_cost(50000, real)
+	assert_fn.call(in_city > in_town, "A thousand more people cost a very big city more staff than a town (%d against %d)" % [in_city, in_town])

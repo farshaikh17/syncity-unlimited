@@ -65,7 +65,7 @@ Dijkstra from each service building over the road graph, max distance = radius. 
 
 ## 11. Budget
 Monthly. Tax income per building = residents_or_jobs * tier_rate * tax %, with tier_rate 8 / 17 / 30 for wealth tiers 1 to 3 (`economy.tier_rates`). Road upkeep per tile: street 1, road 2, avenue 4. Bankruptcy at -$100,000 for 12 months = game over warning (owner can turn off).
-- City staff: `economy.staff_per_person` a month for every person over `economy.staff_from_people`, so money stays useful in a large city.
+- City staff: `economy.staff_per_person` a month for every person over `economy.staff_from_people`, so money stays useful in a large city. Above `economy.big_city_from_people` every person costs `economy.big_city_staff_per_person` more, so a city of 50,000 keeps roughly 10% of its taxes instead of 25%.
 
 ## 12. Growth pass (monthly)
 A new zone drawn beside a road gets its own streets when its land is deeper than the plots along that road reach: one street for every two rows of plots, with a cross street every 16 tiles. They cost the normal street price, and Shift leaves them out.

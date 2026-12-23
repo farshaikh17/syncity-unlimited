@@ -485,9 +485,13 @@ func _process(delta: float) -> void:
 	# A slow computer lets the city run a little slower instead of piling up work it can never finish.
 	_days_due = minf(_days_due + delta / step_sec, 1.5)
 	# Each day is done in small parts spread over its time, so that heavy days don't freeze the picture.
+	var began: int = Time.get_ticks_usec()
 	while _days_due * float(SimWorld.DAY_PARTS) >= float(_parts_run + 1):
 		if sim_world.advance_part():
 			_days_due -= 1.0
 			_parts_run = 0
 		else:
 			_parts_run += 1
+	# After a heavy part of the day the views wait for the next frame with their own work.
+	if Time.get_ticks_usec() - began > 4000:
+		FrameShare.use_up()

@@ -86,7 +86,7 @@ func _unhandled_input(event: InputEvent) -> void:
 						built.emit(sim_world.command_bus.toggle_truck_ban(tool_state.hovered_tile))
 				elif tool_state.mode == ToolState.Mode.INTERCHANGE:
 					if tool_state.hovered_tile.x >= 0:
-						built.emit(sim_world.command_bus.place_interchange(tool_state.hovered_tile, tool_state.interchange_rotation))
+						built.emit(sim_world.command_bus.place_interchange(tool_state.hovered_tile, tool_state.interchange_rotation, tool_state.interchange_kind))
 				elif tool_state.mode == ToolState.Mode.JUNCTION or tool_state.mode == ToolState.Mode.FLIP:
 					if tool_state.hovered_tile.x >= 0:
 						var done: bool
@@ -311,7 +311,7 @@ func _preview_tiles(bounds: Rect2i) -> Array[Vector2i]:
 	if tool_state.mode == ToolState.Mode.TRANSIT:
 		return _transit_preview_tiles()
 	if tool_state.mode == ToolState.Mode.INTERCHANGE and bounds.has_point(tool_state.hovered_tile):
-		var plan: Dictionary = RoadBuilder.interchange_plan(tool_state.hovered_tile, tool_state.interchange_rotation)
+		var plan: Dictionary = RoadBuilder.plan_for(tool_state.interchange_kind, tool_state.hovered_tile, tool_state.interchange_rotation)
 		var shown: Array[Vector2i] = []
 		shown.append_array(plan["deck"] as Array[Vector2i])
 		for slip_v: Variant in (plan["slips"] as Array):
@@ -352,7 +352,7 @@ func _describe_preview(tiles: Array[Vector2i]) -> String:
 				return "Click a road between two junctions"
 			return "Trucks are banned here  ·  click to allow them" if sim_world.road_graph.extras.no_trucks.has(th) else "Click to ban trucks from this road"
 		ToolState.Mode.INTERCHANGE:
-			var info: Dictionary = RoadBuilder.check_interchange(sim_world, tool_state.hovered_tile, tool_state.interchange_rotation)
+			var info: Dictionary = RoadBuilder.check_interchange(sim_world, tool_state.hovered_tile, tool_state.interchange_rotation, tool_state.interchange_kind)
 			_preview_ok = bool(info["ok"]) and sim_world.funds >= int(info["cost"])
 			return ("%s  ·  R turns it" % UiTheme.money(int(info["cost"]))) if bool(info["ok"]) else str(info["reason"])
 		ToolState.Mode.JUNCTION:

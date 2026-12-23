@@ -9,6 +9,7 @@ var _chunk_nodes: Dictionary = {}
 var _zone_material: StandardMaterial3D
 var _unpowered_tiles: Dictionary = {} # Vector2i -> true
 var _dirty_chunks: Dictionary = {}
+var _marks_stale: bool = false # the no-power marks are only worked out again when somebody looks
 var _tool_active: bool = false
 var _view_active: bool = false
 
@@ -49,6 +50,7 @@ func is_showing() -> bool:
 
 
 func is_tile_marked_no_power(tx: int, ty: int) -> bool:
+	_update_marks()
 	return _unpowered_tiles.has(Vector2i(tx, ty))
 
 
@@ -66,17 +68,30 @@ func _process(_delta: float) -> void:
 func _flush_dirty() -> void:
 	if sim_world == null:
 		return
+	_update_marks()
 	for cc_v: Variant in _dirty_chunks.keys():
 		_rebuild_chunk(cc_v as Vector2i)
 	_dirty_chunks.clear()
 
 
 func _on_everything_changed() -> void:
-	_on_zones_changed(Rect2i(0, 0, sim_world.width, sim_world.height))
+	_marks_stale = true
+	_mark_chunks(Rect2i(0, 0, sim_world.width, sim_world.height))
+
+
+func _update_marks() -> void:
+	if _marks_stale:
+		_marks_stale = false
+		_refresh_power_marks(Rect2i(0, 0, sim_world.width, sim_world.height))
 
 
 func _on_zones_changed(rect: Rect2i) -> void:
-	_refresh_power_marks(rect)
+	if not _marks_stale:
+		_refresh_power_marks(rect)
+	_mark_chunks(rect)
+
+
+func _mark_chunks(rect: Rect2i) -> void:
 	var cs: int = sim_world.terrain.chunk_size
 	# Grow by the largest lot so lots starting in a neighbouring chunk are redrawn too.
 	var area: Rect2i = rect.grow(4).intersection(Rect2i(0, 0, sim_world.width, sim_world.height))

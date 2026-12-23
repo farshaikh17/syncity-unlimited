@@ -6,7 +6,6 @@ extends Node3D
 ## land around a change in zones, roads or buildings is new.
 
 const O := preload("res://game/buildinggen/building_mesh_ops.gd")
-const CHUNKS_PER_FRAME: int = 3
 const SMALL_BUILDING_M: float = 13.0 ## Lower than this is a house or a small shop, with a garden or a car park.
 const VISIBLE_M: float = 260.0
 const MAX_TREES_PER_CHUNK: int = 90
@@ -25,6 +24,7 @@ var sim_world: SimWorld
 var facade_material: Material
 var _chunks: Dictionary = {} # Vector2i -> MeshInstance3D
 var _dirty: Dictionary = {}
+var _job: Dictionary = {} # the chunk being drawn: {"chunk", "st", "i", "any", "trees"}
 var tile_count: int = 0
 var _rects: Dictionary = {} # building id -> Rect2i, because a removed building is already gone from the world when its signal arrives
 
@@ -35,6 +35,7 @@ func setup(p_world: SimWorld, p_facade_material: Material) -> void:
 	UtilityView.clear_children(self)
 	_chunks.clear()
 	_dirty.clear()
+	_job.clear()
 	_rects.clear()
 	for id_v: Variant in sim_world.buildings.keys():
 		var b: Dictionary = sim_world.buildings[id_v] as Dictionary
@@ -46,12 +47,13 @@ func setup(p_world: SimWorld, p_facade_material: Material) -> void:
 		sim_world.road_tiles_changed.connect(_on_roads_changed)
 		sim_world.building_state_changed.connect(_on_building_changed)
 	mark_all()
-	flush(0)
+	flush()
 
 
 func _process(_delta: float) -> void:
-	if not _dirty.is_empty():
-		flush(CHUNKS_PER_FRAME)
+	if (_dirty.is_empty() and _job.is_empty()) or not FrameShare.claim():
+		return
+	_draw_on(FrameShare.deadline())
 
 
 func mark_all() -> void:
@@ -90,29 +92,38 @@ func _on_roads_changed(tiles: Array[Vector2i]) -> void:
 		_mark_rect(Rect2i(t, Vector2i.ONE))
 
 
-## With a limit, the remaining chunks wait for the next frames.
-func flush(limit: int) -> void:
-	var coords: Array = _dirty.keys()
-	if limit > 0 and coords.size() > limit:
-		coords = coords.slice(0, limit)
-	for c_v: Variant in coords:
-		_rebuild(c_v as Vector2i)
-		_dirty.erase(c_v)
+## Draws everything that is out of date at once.
+func flush() -> void:
+	while not (_dirty.is_empty() and _job.is_empty()):
+		_draw_on(-1)
 
 
-func _rebuild(chunk: Vector2i) -> void:
+## Goes on drawing until the deadline (-1: until the current chunk is finished). A chunk can take several frames; what stood there stays visible.
+func _draw_on(deadline: int) -> void:
 	var cs: int = sim_world.terrain.chunk_size
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var any: bool = false
-	var trees: int = 0
-	for y: int in range(chunk.y * cs, mini(sim_world.height, (chunk.y + 1) * cs)):
-		for x: int in range(chunk.x * cs, mini(sim_world.width, (chunk.x + 1) * cs)):
+	if _job.is_empty():
+		var next: Vector2i = _dirty.keys()[0] as Vector2i
+		_dirty.erase(next)
+		var fresh: SurfaceTool = SurfaceTool.new()
+		fresh.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_job = {"chunk": next, "st": fresh, "i": 0, "any": false, "trees": 0}
+	var chunk: Vector2i = _job["chunk"] as Vector2i
+	var st: SurfaceTool = _job["st"] as SurfaceTool
+	var i: int = int(_job["i"])
+	while i < cs * cs:
+		var x: int = chunk.x * cs + i % cs
+		var y: int = chunk.y * cs + i / cs
+		i += 1
+		if x < sim_world.width and y < sim_world.height:
 			var lot: Dictionary = _lot_for_yard_tile(x, y)
-			if lot.is_empty():
-				continue
-			any = true
-			trees += _draw_tile(st, Vector2i(x, y), lot, trees < MAX_TREES_PER_CHUNK)
+			if not lot.is_empty():
+				_job["any"] = true
+				_job["trees"] = int(_job["trees"]) + _draw_tile(st, Vector2i(x, y), lot, int(_job["trees"]) < MAX_TREES_PER_CHUNK)
+		if deadline >= 0 and i % 8 == 0 and Time.get_ticks_usec() > deadline:
+			_job["i"] = i
+			return
+	var any: bool = bool(_job["any"])
+	_job.clear()
 	var old: MeshInstance3D = _chunks.get(chunk, null) as MeshInstance3D
 	if old != null:
 		old.queue_free()

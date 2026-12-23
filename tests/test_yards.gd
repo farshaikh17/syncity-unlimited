@@ -42,13 +42,13 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(verts > 0, "Yards: the meshes hold geometry (%d triangles)" % (verts / 3))
 	# Nothing is drawn on a road: bulldoze a tile of the street and the chunk is redrawn without errors.
 	world.command_bus.bulldoze(Rect2i(20, 10, 1, 1))
-	view.flush(0)
+	view.flush()
 	assert_fn.call(view.get_child_count() > 0, "Yards: the view is redrawn after a change")
 	# Removing one building redraws only the land around it, not the whole city.
 	var any_id: int = int(world.buildings.keys()[0])
 	world.remove_building(any_id)
 	assert_fn.call(view._dirty.size() > 0 and view._dirty.size() <= 4, "Yards: removing a building redraws only the land around it (%d chunks)" % view._dirty.size())
-	view.flush(0)
+	view.flush()
 	# Empty land has no yards.
 	var empty: SimWorld = SimWorld.new(3, 32, 32)
 	var v2: YardView = YardView.new()
