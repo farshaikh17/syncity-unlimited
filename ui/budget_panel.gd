@@ -417,7 +417,7 @@ func _add_ways() -> void:
 		_homes_box.add_child(_wrapped("Council Homes and Night Shelters (under Services) take people in. Job Training, Fair Pay and Rent Help (under City rules) stop more losing their homes.", UiTheme.MUTED))
 	if not slums.homes.is_empty():
 		var ready: int = slums.servable(w).size()
-		var better: Button = UiTheme.button("Improve %d slum homes for %s" % [ready, UiTheme.money(HousingSystem.improve_price(w))], func() -> void: _do("improve"))
+		var better: Button = UiTheme.button("Improve %d slum homes for %s" % [ready, UiTheme.money(HousingSystem.improve_price(w))] if ready > 0 else "Improve slum homes (needs a clinic near them)", func() -> void: _do("improve"))
 		better.disabled = ready == 0 or w.funds < HousingSystem.improve_price(w)
 		_homes_box.add_child(better)
 		_homes_box.add_child(_wrapped("Water, power and paths turn them into ordinary homes that stay. Only homes a clinic reaches can be improved.", UiTheme.MUTED))
