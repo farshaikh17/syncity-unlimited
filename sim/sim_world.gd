@@ -46,6 +46,7 @@ var neighbours: NeighbourSystem
 var civics: CivicsSystem
 var housing: HousingSystem
 var slums: SlumSystem
+var lending: Lending = Lending.new()
 var specialisations: Specialisations = Specialisations.new()
 var cheats: Cheats = Cheats.new()
 var options: CityOptions = CityOptions.new()
@@ -177,6 +178,13 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	)
 	command_bus.register_handler(CommandBus.CommandType.PROJECT, func(payload: Dictionary) -> bool:
 		var why: String = MegaProjects.start(self, str(payload.get("id", "")))
+		if not why.is_empty():
+			return _fail_action(why)
+		rules_changed.emit()
+		return true
+	)
+	command_bus.register_handler(CommandBus.CommandType.LEND, func(payload: Dictionary) -> bool:
+		var why: String = lending.act(self, str(payload.get("what", "")), str(payload.get("who", "")), int(payload.get("amount", 0)))
 		if not why.is_empty():
 			return _fail_action(why)
 		rules_changed.emit()

@@ -617,12 +617,11 @@ func record_world(world: SimWorld, save_path: String) -> void:
 		if rect.get_area() == 0:
 			rect = plots[id].get("first_rect", plots[id]["rect"]) as Rect2i
 		_set_rect(plots[id], rect)
-	for project: String in MegaProjects.ids(world):
-		if bool(world.services.get_def(project).get("shared", false)):
-			if MegaProjects.finished(world, project):
-				mega[project] = world.wide.plot_id
-			elif int(mega.get(project, -1)) == world.wide.plot_id:
-				mega.erase(project) # bulldozed
+	for project: String in MegaProjects.region_unique(world):
+		if MegaProjects.finished(world, project):
+			mega[project] = world.wide.plot_id
+		elif int(mega.get(project, -1)) == world.wide.plot_id:
+			mega.erase(project) # bulldozed
 	set_ports(world.wide.plot_id, collect_ports(world, world.wide.plot_id))
 	record_city(world.wide.plot_id, world.city_name, world.demand_model.pop_total, RegionMap.skyline_from_world(world), save_path, RegionMap.stats_of(world))
 	update_imports(world)

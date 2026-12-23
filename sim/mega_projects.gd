@@ -5,6 +5,16 @@ extends RefCounted
 ## Definitions in data/services.json: "stages", "shared", "needs_people", "income".
 
 
+## Buildings there is only one of in a whole region: shared projects and the tourism wonders (V3-216).
+static func region_unique(world: SimWorld) -> Array[String]:
+	var out: Array[String] = []
+	for id_v: Variant in world.services.defs.keys():
+		var def: Dictionary = world.services.defs[id_v] as Dictionary
+		if bool(def.get("shared", false)) or bool(def.get("wonder", false)):
+			out.append(str(id_v))
+	return out
+
+
 static func ids(world: SimWorld) -> Array[String]:
 	var out: Array[String] = []
 	for id_v: Variant in world.services.defs.keys():
@@ -39,10 +49,10 @@ static func elsewhere(world: SimWorld, id: String) -> bool:
 ## Why the site can't be placed yet, or "".
 static func site_problem(world: SimWorld, id: String) -> String:
 	var def: Dictionary = world.services.get_def(id)
-	if not def.has("stages"):
-		return ""
 	if elsewhere(world, id):
 		return "Another city of the region has built this already"
+	if not def.has("stages"):
+		return ""
 	if world.milestones.enforce_unlocks and world.demand_model.pop_total < int(def.get("needs_people", 0)):
 		return "Needs a city of %d people" % int(def["needs_people"])
 	return ""
@@ -112,5 +122,44 @@ static func step_month(world: SimWorld) -> int:
 static func shared_attraction(world: SimWorld) -> float:
 	var total: float = 0.0
 	for id: String in world.wide.region_projects:
-		total += float(world.services.get_def(id).get("attraction", 0.0)) * 0.5
+		var def: Dictionary = world.services.get_def(id)
+		if bool(def.get("shared", false)):
+			total += float(def.get("attraction", 0.0)) * 0.5
 	return total
+
+
+## The finished wonders of this city.
+static func wonders(world: SimWorld) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for s_v: Variant in world.services.service_buildings.values():
+		var s: Dictionary = s_v as Dictionary
+		if bool(world.services.get_def(str(s["def_id"])).get("wonder", false)) and not s.has("broken"):
+			out.append(s)
+	return out
+
+
+## Visitors' cars to the wonders: in from the nearest road out of the city, as trips like shopping trips.
+static func visitor_trips(world: SimWorld) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var list: Array[Dictionary] = wonders(world)
+	if list.is_empty():
+		return out
+	var gates: Array[Vector2i] = Freight.ways_out(world)
+	var visitors: float = float(world.specialisations.amounts.get("tourism", 0.0))
+	var cars: float = visitors * float((world.tuning.get("traffic", {}) as Dictionary).get("cars_per_visitor", 0.25))
+	if gates.is_empty() or cars <= 0.0:
+		return out
+	var total: float = 0.0
+	for s: Dictionary in list:
+		total += float(world.services.get_def(str(s["def_id"])).get("attraction", 0.0))
+	for s: Dictionary in list:
+		var at: Vector2i = world.traffic.road_beside(world, s["origin"] as Vector2i, s["size"] as Vector2i)
+		if at.x < 0:
+			continue
+		var from: Vector2i = gates[0]
+		for g: Vector2i in gates:
+			if (g - at).length_squared() < (from - at).length_squared():
+				from = g
+		var share: float = float(world.services.get_def(str(s["def_id"])).get("attraction", 0.0)) / maxf(1.0, total)
+		out.append({"src": from, "dst": at, "trucks": cars * share, "kind": "visit"})
+	return out

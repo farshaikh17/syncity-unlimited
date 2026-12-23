@@ -24,6 +24,8 @@ static func effect_lines(def: Dictionary) -> Array[String]:
 			continue
 		var text: String = str(e["text"])
 		out.append(text % roundi(v) if text.contains("%d") else text)
+	if bool(def.get("wonder", false)):
+		out.append("A wonder: only one in the whole region")
 	return out
 
 
