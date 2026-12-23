@@ -109,17 +109,17 @@ func _build_ui() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = UiTheme.get_theme()
 	add_child(root)
-	_button = UiTheme.icon_button("cheats", "Cheats", toggle_visible, "", true)
-	DockTip.attach(_button, func() -> String: return "" if _panel.visible else "Unlimited money, resources and more")
+	_button = UiTheme.icon_button("cheats", "Cheats", toggle_visible, "")
+	DockTip.attach(_button, func() -> String: return "" if _panel.visible else "Cheats — unlimited money, resources and more")
 	UiTheme.dock_button(_button)
 	_button.anchor_left = 1.0
 	_button.anchor_right = 1.0
 	_button.anchor_top = 1.0
 	_button.anchor_bottom = 1.0
-	_button.offset_left = -50.0
+	_button.offset_left = -40.0
 	_button.offset_right = -8.0
-	_button.offset_top = -UiTheme.DESK_HEIGHT
-	_button.offset_bottom = -UiTheme.DESK_HEIGHT + 56.0
+	_button.offset_top = -UiTheme.DESK_HEIGHT + 12.0
+	_button.offset_bottom = -UiTheme.DESK_HEIGHT + 44.0
 	root.add_child(_button)
 	_panel = PanelContainer.new()
 	_panel.anchor_left = 1.0
