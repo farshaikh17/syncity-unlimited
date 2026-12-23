@@ -60,6 +60,7 @@ var speed_test_panel: SpeedTestPanel
 var demand_panel: DemandPanel
 var windows: WindowKeeper = WindowKeeper.new()
 var resign_panel: ResignPanel
+var ai_player: AiPlayer
 var _sim_speed: int = 1
 ## Days that are due, including the part of the current day that has already run.
 var _days_due: float = 0.0
@@ -140,6 +141,11 @@ func _ready() -> void:
 	world_host.attach(self)
 	world_host.panel.weather_changed.connect(top_bar.set_weather)
 	top_bar.world_toggled.connect(world_host.panel.toggle)
+	ai_player = AiPlayer.new()
+	ai_player.name = "AiPlayer"
+	add_child(ai_player)
+	ai_player.setup(self)
+	main_menu.ai_player = ai_player
 	windows.name = "WindowKeeper"
 	add_child(windows)
 	windows.changed.connect(notices.make_room_for)
@@ -251,7 +257,7 @@ func set_ui_hidden(hide: bool) -> void:
 		return
 	_ui_hidden = hide
 	if hide:
-		_hidden_layers = UiHider.hide(self, [main_menu] as Array[CanvasLayer])
+		_hidden_layers = UiHider.hide(self, [main_menu, ai_player] as Array[CanvasLayer])
 	else:
 		UiHider.show(_hidden_layers)
 		_hidden_layers.clear()
@@ -378,6 +384,7 @@ func _keep_city() -> void:
 func _quit_game() -> void:
 	if _is_players_city:
 		save_city()
+	ai_player.switch_off()
 	SaveLoad.wait_for_write()
 	CrashLog.end()
 	if sound_bank != null:
@@ -598,6 +605,10 @@ func _process(delta: float) -> void:
 		_unsaved_seconds += delta
 		if _unsaved_seconds >= AUTOSAVE_SECONDS:
 			_autosave()
+	if ai_player != null and ai_player.runs_the_clock:
+		_days_due = 0.0
+		_parts_run = 0
+		return
 	if sim_world == null or _sim_speed <= 0 or main_menu.is_open() or resign_panel.is_open():
 		return
 	var time_cfg: Dictionary = sim_world.tuning.get("time", {}) as Dictionary

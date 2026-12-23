@@ -5,12 +5,13 @@ extends RefCounted
 static func run(assert_fn: Callable) -> void:
 	var menu: MainMenu = MainMenu.new()
 	menu.setup(GameSettings.new())
+	menu.ai_player = AiPlayer.new()
 	menu.city_name = func() -> String: return "Riverbend"
 	menu.city_options = func() -> Dictionary: return CityOptions.DEFAULTS.duplicate()
 	menu.show_start(true)
 	assert_fn.call(_find(menu, "Continue Riverbend") != null, "The start menu offers to go on with the last city by name")
 	var all_open: bool = true
-	for page: String in ["new", "options", "load", "settings", "controls", "help", "mods", "music"]:
+	for page: String in ["new", "options", "load", "settings", "controls", "help", "mods", "ai", "music"]:
 		menu._open(page)
 		all_open = all_open and _find(menu, "Back") != null
 	assert_fn.call(all_open, "Every page of the menu opens and has a way back")
@@ -31,6 +32,7 @@ static func run(assert_fn: Callable) -> void:
 	_find(menu, CityThemes.theme_name("indian")).pressed.emit()
 	assert_fn.call(MainMenu.new_city_theme == "indian", "Clicking a look picks it for the new city")
 	MainMenu.new_city_theme = before
+	menu.ai_player.free()
 	menu.free()
 
 

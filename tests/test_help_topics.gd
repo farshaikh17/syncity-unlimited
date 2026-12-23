@@ -14,6 +14,11 @@ static func run(assert_fn: Callable) -> void:
 		if str(t["title"]).is_empty() or str(t["text"]).length() < 30:
 			all_ok = false
 	assert_fn.call(all_ok, "Help: every topic has a title and real text")
+	var missing: PackedStringArray = PackedStringArray()
+	for word: String in ["turning lanes", "bus lane", "loan", "sell power", "city options", "worst junctions", "small streets", "greenhouse", "mods", "tax 10%"]:
+		if HelpTopics.search(word).is_empty():
+			missing.append(word)
+	assert_fn.call(missing.is_empty(), "Help: every newer feature is explained (missing: %s)" % ", ".join(missing))
 	var cams: Array[Dictionary] = HelpTopics.search("f6")
 	assert_fn.call(cams.size() == 1, "Help: the camera topic mentions the camera places")
 	var sights: Array[Dictionary] = HelpTopics.search("pyramid")

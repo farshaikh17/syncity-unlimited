@@ -26,7 +26,7 @@ signal closed()
 
 const CITY_NAMES: Array[String] = ["Riverbend", "Oakhaven", "Silverlake", "Maple Falls", "Brightwater", "Stonebridge", "Westmere", "Clearhill", "Fairview", "Pinecrest"]
 ## How wide each page is, in a screen of 1280.
-const PAGE_WIDTHS: Dictionary = {"home": 340.0, "new": 1120.0, "options": 520.0, "load": 560.0, "settings": 940.0, "controls": 820.0, "help": 680.0, "mods": 680.0, "music": 560.0}
+const PAGE_WIDTHS: Dictionary = {"home": 340.0, "new": 1120.0, "options": 520.0, "load": 560.0, "settings": 940.0, "controls": 820.0, "help": 680.0, "mods": 680.0, "ai": 680.0, "music": 560.0}
 const COLUMN_GAP: int = 36
 const TIME_LABELS: Array[String] = ["Day and night", "Always morning", "Always noon", "Always sunset", "Always night"]
 const TIME_IDS: Array[String] = ["cycle", "morning", "noon", "sunset", "night"]
@@ -38,6 +38,8 @@ var crashed_last_time: bool = false
 var settings: GameSettings
 ## Set by main when the game runs with sound.
 var music: MusicPlayer
+## The AI player its page switches on and off.
+var ai_player: AiPlayer
 var _root: Control
 var _panel: PanelContainer
 var _shade: ColorRect
@@ -148,6 +150,8 @@ func _show_page(page: String) -> void:
 	# The home page is a narrow strip. The others take the room they need, so nothing has to hide below the edge.
 	_panel.custom_minimum_size.x = float(PAGE_WIDTHS.get(page, 340.0))
 	_body.alignment = BoxContainer.ALIGNMENT_CENTER if page == "home" else BoxContainer.ALIGNMENT_BEGIN
+	# The home page has many lines, so they stand closer together and all fit on a 720 high screen.
+	_body.add_theme_constant_override("separation", 3 if page == "home" else 8)
 	for child: Node in _body.get_children():
 		_body.remove_child(child)
 		child.queue_free()
@@ -168,6 +172,8 @@ func _show_page(page: String) -> void:
 			_build_help_page()
 		"mods":
 			_build_mods_page()
+		"ai":
+			_build_ai_page()
 		_:
 			_build_home_page()
 	if not _message.is_empty():
@@ -175,7 +181,8 @@ func _show_page(page: String) -> void:
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_body.add_child(note)
 	# Once the old page is out, the panel shrinks to what the new one needs.
-	_panel.set_deferred("size", Vector2(0.0, _panel.size.y))
+	_panel.set_deferred("offset_right", 0.0)
+	_panel.set_deferred("offset_bottom", 0.0)
 
 
 func _build_home_page() -> void:
@@ -199,6 +206,7 @@ func _build_home_page() -> void:
 	_big_button("Load City", func() -> void: _open("load"))
 	_big_button("Settings", func() -> void: _open("settings"))
 	_big_button("Mods", func() -> void: _open("mods"))
+	_big_button("AI Player", func() -> void: _open("ai"))
 	_big_button("Help", func() -> void: _open("help"))
 	_big_button("Controls", func() -> void: _open("controls"))
 	_big_button("Quit" if _is_start else "Save and Quit", func() -> void: quit_requested.emit())
@@ -452,6 +460,18 @@ func _build_mods_page() -> void:
 	scroll.add_child(page)
 
 
+func _build_ai_page() -> void:
+	_head("AI Player")
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(0, _page_room())
+	_body.add_child(scroll)
+	var page: AiPage = AiPage.new()
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.setup(ai_player)
+	scroll.add_child(page)
+
+
 func _build_music_page() -> void:
 	_head("Music", "settings")
 	var page: MusicPage = MusicPage.new()
@@ -527,7 +547,7 @@ func _row() -> HBoxContainer:
 ## A line of the menu. The first one, which most people want, is filled.
 func _big_button(text: String, action: Callable, primary: bool = false) -> void:
 	var b: Button = UiTheme.button(text, action)
-	b.custom_minimum_size = Vector2(0, 40)
+	b.custom_minimum_size = Vector2(0, 36)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.add_theme_font_size_override("font_size", 17)
 	if primary:
