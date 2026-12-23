@@ -89,8 +89,8 @@ func step_day(world: SimWorld) -> void:
 		_settle(0.05)
 		return
 	var tick: int = world.tick_count
-	var month: int = (tick - 1) / world.ticks_per_month
-	var day: int = ((tick - 1) % world.ticks_per_month) + 1
+	# The month of the date on screen, so the season can never say something else than the calendar.
+	var month: int = world.month_count
 	var new_season: int = season_for_month(month)
 	if new_season != season:
 		season = new_season
