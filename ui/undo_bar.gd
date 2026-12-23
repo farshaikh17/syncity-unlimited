@@ -6,6 +6,7 @@ signal message(text: String)
 
 var _world: SimWorld
 var _undo_btn: Button
+var _undo_tip: String = ""
 var _redo_btn: Button
 
 
@@ -50,8 +51,7 @@ func _refresh() -> void:
 	_redo_btn.disabled = not h.can_redo()
 	for btn: Button in [_undo_btn, _redo_btn] as Array[Button]:
 		(btn.get_child(0) as Control).modulate = Color(1, 1, 1, 0.35 if btn.disabled else 1.0)
-	_undo_btn.tooltip_text = "Take back the last road, zone, building or lane change and get its money back (Ctrl+Z). %d step%s kept" % [h.undo_count(), "" if h.undo_count() == 1 else "s"]
-	_redo_btn.tooltip_text = "Build it again (Ctrl+Y)"
+	_undo_tip = "Take back the last road, zone, building or lane change and get its money back (Ctrl+Z). %d step%s kept" % [h.undo_count(), "" if h.undo_count() == 1 else "s"]
 
 
 func _build_ui() -> void:
@@ -75,5 +75,7 @@ func _build_ui() -> void:
 	for btn: Button in [_undo_btn, _redo_btn] as Array[Button]:
 		btn.custom_minimum_size = Vector2(42, 56)
 		UiTheme.dock_button(btn)
+	DockTip.attach(_undo_btn, func() -> String: return _undo_tip)
+	DockTip.attach(_redo_btn, func() -> String: return "Build it again (Ctrl+Y)")
 	box.add_child(_undo_btn)
 	box.add_child(_redo_btn)
