@@ -825,6 +825,8 @@ func get_placement_problem(def_id: String, tile: Vector2i) -> String:
 			var idx: int = y * width + x
 			if terrain.is_water_tile(x, y):
 				return "Can't build the %s on water" % def_name
+			if terrain.is_too_steep(x, y):
+				return "The land is too steep for the %s. Level it first" % def_name
 			if road_graph.has_road(Vector2i(x, y)):
 				return "A road is in the way"
 			if tile_to_building[idx] >= 0 or utilities.tile_to_utility[idx] >= 0 or services.tile_to_service[idx] >= 0:
@@ -835,6 +837,12 @@ func get_placement_problem(def_id: String, tile: Vector2i) -> String:
 	if bool(def.get("requires_water", false)) and not near_water:
 		return "The %s must be right beside water" % def_name
 	return ""
+
+
+## Land made since V3-500 has slopes too steep to build on.
+func apply_land_rules() -> void:
+	var modern: bool = not wide.land_gen.is_empty() or wide.region_land_version >= 2
+	terrain.max_build_rise = LandGen.MAX_BUILD_RISE if modern else INF
 
 
 func _handle_bulldoze(payload: Dictionary) -> bool:
@@ -1006,7 +1014,7 @@ func _paint_zone_rect(rect: Rect2i, zone_type: int) -> bool:
 	for y: int in range(clipped.position.y, clipped.end.y):
 		for x: int in range(clipped.position.x, clipped.end.x):
 			if zone_type != Zones.Type.NONE:
-				if terrain.is_water_tile(x, y) or road_graph.has_road(Vector2i(x, y)):
+				if terrain.is_water_tile(x, y) or terrain.is_too_steep(x, y) or road_graph.has_road(Vector2i(x, y)):
 					continue
 				if utilities.tile_to_utility[y * width + x] >= 0 or services.tile_to_service[y * width + x] >= 0:
 					continue

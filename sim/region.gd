@@ -25,6 +25,8 @@ var current_plot: int = -1
 var month: int = 0
 ## Off: only the player's own cities live in the region. The towns' land is empty and nobody there trades, visits or commutes.
 var computer_towns: bool = true
+## Which landscape new cities are cut from; a region with cities of the player on the first one keeps it.
+var land_version: int = 2
 
 
 func generate(p_seed: int) -> void:
@@ -675,7 +677,7 @@ func to_dict() -> Dictionary:
 	var arr: Array = []
 	for p: Dictionary in plots:
 		arr.append(p.duplicate(true))
-	return {"seed": seed_value, "plots": arr, "current": current_plot, "month": month, "computer_towns": computer_towns, "project_funded": project_funded, "project_players": project_players.duplicate(), "mega": mega.duplicate()}
+	return {"seed": seed_value, "plots": arr, "current": current_plot, "month": month, "computer_towns": computer_towns, "land_version": land_version, "project_funded": project_funded, "project_players": project_players.duplicate(), "mega": mega.duplicate()}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -691,6 +693,9 @@ func from_dict(d: Dictionary) -> void:
 	mega = (d.get("mega", {}) as Dictionary).duplicate()
 	for p: Dictionary in plots:
 		_set_dims(p)
+	# A region saved before V3-500 moves to the varied landscape only while the player has no city on it.
+	var built: bool = plots.any(func(p: Dictionary) -> bool: return str(p.get("status", "")) == "player")
+	land_version = int(d.get("land_version", 1 if built else 2))
 
 
 ## Plots made before the shared landscape only had a square "size"; the shape on the region map is what counts now.
