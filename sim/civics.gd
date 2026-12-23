@@ -195,7 +195,7 @@ func _step_dirty_water(world: SimWorld, pop: float) -> void:
 			dirty += float(int(u["capacity"])) * clampf(water_pollution_at(o.x, o.y) / 40.0, 0.0, 1.0)
 	# Sewage from the people themselves matters once a city is large.
 	var sewage: float = clampf(pop / 1000.0 * float(c.get("sewage_per_1000", 0.8)) / 20.0, 0.0, 0.5)
-	var cleaned: float = clampf(world.utilities.sum_flag("cleans") * 15000.0 * world.budget.get_funding("water") / maxf(1.0, pop), 0.0, 1.0)
+	var cleaned: float = clampf((world.utilities.sum_flag("cleans") * 15000.0 + world.utilities.sum_field("clean_people")) * world.budget.get_funding("water") / maxf(1.0, pop), 0.0, 1.0)
 	dirty_water = clampf(dirty / maxf(1.0, made) + sewage, 0.0, 1.0) * (1.0 - cleaned)
 
 

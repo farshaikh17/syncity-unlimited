@@ -57,6 +57,7 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-407 | Pedestrians walk where people really go, and a map view of foot traffic | Roads | done | #239. Changes where walkers stand, not their look. GitHub check only, not play-tested |
 | V3-408 | The cheat menu is tucked away: opened by a small icon or a hotkey, not shown openly | GPT | todo |  |
 | V3-409 | Models for the mega tower levels, crowns and spires | GPT | todo | After V3-406. Each level is its own stackable piece with a clear look and lit windows, so any order works: homes, shops, offices, industry, tourism, services, transport. Three crowns and sky bridges. City uses simple stand-ins until then |
+| V3-152 | Models for the upgrade annexes (one tile each): runway, terminal, cargo_cranes, cruise_berth, packing_line, clean_room, production_hall, stand, stadium_roof, hall_wing, research_wing, gallery_wing, playground, fountain, housing_block, filter_beds | GPT | todo | After #249 merges. Stand-ins are in `game/buildinggen/extension_models.gd` |
 | V3-410 | People on the streets look good. They need not look very human | GPT | todo | `game/pedestrian_view.gd`, `game/shaders/pedestrian.gdshader` |
 
 ### Product review findings (ranked)
