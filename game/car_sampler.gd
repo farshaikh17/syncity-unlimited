@@ -509,6 +509,17 @@ func _tiles_to_lane_points(tiles: Array[Vector2i], key: int) -> PackedVector3Arr
 	var n: int = tiles.size()
 	for i: int in range(n):
 		var centre: Vector2 = (Vector2(tiles[i]) + Vector2(0.5, 0.5)) * ts
+		# Round a roundabout cars follow the circle it is drawn as, not its staircase of tiles.
+		var circle: Vector3i = RoundaboutMesh.circle_at(sim_world.road_graph.extras, tiles[i])
+		if circle.z > 0:
+			var here: Vector2 = RoundaboutMesh.on_circle(circle, tiles[i], ts)
+			if i > 0 and RoundaboutMesh.circle_at(sim_world.road_graph.extras, tiles[i - 1]) == circle:
+				var mid: Vector2 = (Vector2(circle.x, circle.y) + Vector2(0.5, 0.5)) * ts
+				var before: Vector2 = RoundaboutMesh.on_circle(circle, tiles[i - 1], ts) - mid
+				for s: int in [1, 2]:
+					pts.append(_on_road(mid + before.rotated(before.angle_to(here - mid) * float(s) / 3.0)))
+			pts.append(_on_road(here))
+			continue
 		var din: Vector2 = Vector2(tiles[i] - tiles[i - 1]).normalized() if i > 0 else Vector2(tiles[1] - tiles[0]).normalized()
 		var dout: Vector2 = Vector2(tiles[i + 1] - tiles[i]).normalized() if i < n - 1 else din
 		var off: float = _lane_offset(tiles[i], ts, outer)
