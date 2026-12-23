@@ -99,7 +99,7 @@ func _rebuild() -> void:
 		child.queue_free()
 	var rows: Array[Dictionary] = worst_junctions(_world, MAX_ROWS)
 	if rows.is_empty():
-		_summary.text = "No traffic at junctions yet. Build roads between homes and jobs, then check back."
+		_summary.text = "Nothing counted yet. Cars are counted once a month, so let time run a little. A new town also needs roads between homes and jobs."
 		return
 	var jammed: int = 0
 	for r: Dictionary in rows:

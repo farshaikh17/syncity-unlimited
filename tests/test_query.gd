@@ -44,6 +44,12 @@ static func run(assert_fn: Callable) -> void:
 	var rq: Dictionary = Query.at(w, road_tile)
 	assert_fn.call(int(rq["kind"]) == Query.Kind.ROAD and (rq["route"] as Array).size() >= 2, "A road shows its traffic and highlights its whole stretch")
 
+	var unjoined: int = 0
+	for node_v: Variant in w.road_graph.nodes.keys():
+		if w.road_graph.is_junction(node_v as Vector2i) and str(Query.at(w, node_v as Vector2i)["verdict"]).contains("not part of"):
+			unjoined += 1
+	assert_fn.call(unjoined == 0, "A junction is never called cut off from the road network (%d are)" % unjoined)
+
 	var empty: Vector2i = Vector2i(-1, -1)
 	for ty: int in range(w.height):
 		for tx: int in range(w.width):
