@@ -164,6 +164,8 @@ static func building(w: SimWorld, tile: Vector2i) -> Dictionary:
 	var verdict: PackedStringArray = PackedStringArray()
 	if abandoned:
 		verdict.append("Abandoned. People left because:")
+	if w.goods.cut_off.has(int(b.get("id", -1))):
+		verdict.append("No deliveries can get through. Join this road to factories, shops or a road out of the city.")
 	if not bool(b.get("has_power", true)):
 		verdict.append("There is no power. Connect a power plant by road or power line.")
 	if density >= 2 and not bool(b.get("has_water", true)):

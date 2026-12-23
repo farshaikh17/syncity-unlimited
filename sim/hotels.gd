@@ -24,6 +24,9 @@ static func near_sight(world: SimWorld, tile: Vector2i) -> bool:
 ## Opens a hotel on this shop plot if one is wanted there. Returns true when it did.
 static func try_open(world: SimWorld, lot: Dictionary, density: int, existing: Dictionary, max_stage: int) -> bool:
 	var spec: Specialisations = world.specialisations
+	# Most towns have too few visitors to look any further.
+	if float(spec.amounts.get("tourism", 0.0)) * 0.6 < WANTED:
+		return false
 	var short: float = float(spec.amounts.get("tourism", 0.0)) * 0.6 - world.services.sum_bonus("hotel_beds") - spec.zoned_beds(world)
 	if short < WANTED or not near_sight(world, lot["origin"] as Vector2i):
 		return false
@@ -43,4 +46,5 @@ static func try_open(world: SimWorld, lot: Dictionary, density: int, existing: D
 	if best.is_empty() or not GrowthSystem._has_supply(world, best, existing):
 		return false
 	GrowthSystem._replace(world, int(lot["id"]), Zones.Category.COMMERCIAL, best, existing)
+	spec.add_beds(float(best["hotel_beds"]))
 	return true

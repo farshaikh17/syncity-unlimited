@@ -39,4 +39,4 @@ static func _test_water_bonus_and_police_crime(assert_fn: Callable) -> void:
 	world.tick(30)
 
 	assert_fn.call(world.land_value_layer.get_value(7, 5) > world.land_value_layer.get_value(25, 25), "Water adjacency raises land value")
-	assert_fn.call(world.crime_layer.get_value(20, 20) < world.crime_layer.get_value(28, 28), "Police coverage reduces crime")
+	assert_fn.call(world.coverage_police_layer.get_value(1, 1) == 0.0 and world.crime_layer.get_value(20, 20) < world.crime_layer.get_value(1, 1), "Police coverage reduces crime")

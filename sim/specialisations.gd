@@ -20,7 +20,7 @@ var promoted: String = ""
 var last_shoppers: int = 0 # shop jobs the neighbours' shoppers ask for, set by the world
 var last_income: int = 0
 var last_promote_cost: int = 0
-var _beds_key: Vector3i = Vector3i(-1, -1, -1)
+var _beds_month: int = -1
 var _beds: float = 0.0
 
 
@@ -138,15 +138,19 @@ func guests(world: SimWorld) -> float:
 
 ## Beds in the hotels that opened on shop zones.
 func zoned_beds(world: SimWorld) -> float:
-	var key: Vector3i = Vector3i(world.month_count, world.buildings.size(), world.get_next_building_id())
-	if key != _beds_key:
-		_beds_key = key
+	if world.month_count != _beds_month:
+		_beds_month = world.month_count
 		_beds = 0.0
 		for b_v: Variant in world.buildings.values():
 			var b: Dictionary = b_v as Dictionary
 			if int(b.get("zone_cat", 0)) == Zones.Category.COMMERCIAL and not bool(b.get("abandoned", false)):
 				_beds += float(world.building_registry.get_def(str(b["def_id"])).get("hotel_beds", 0.0))
 	return _beds
+
+
+## A hotel has just opened: counted at once, the rest is added up again next month.
+func add_beds(beds: float) -> void:
+	_beds += beds
 
 
 ## Shop and hotel jobs the visitors of last month ask for: they sleep, eat and shop in the city.

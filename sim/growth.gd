@@ -147,7 +147,7 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 		if density >= 2:
 			ok = ok and bool(b.get("has_water", true))
 		b["bad_area"] = desir < req_desir
-		ok = ok and desir >= req_desir
+		ok = ok and desir >= req_desir and not world.goods.cut_off.has(bid)
 
 		if bool(b.get("abandoned", false)):
 			var jobs_ok: bool = (cat != Zones.Category.RESIDENTIAL) or (not unemp_enforced) or free_jobs >= float(b["residents"]) * workers_ratio * 0.5
