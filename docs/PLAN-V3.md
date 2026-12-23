@@ -37,7 +37,7 @@ The game is ready when these first 30 minutes work without a problem:
 
 ## 2. Where the game stands
 
-Updated 2026-12-23, 01:00 UTC, for `main` at PR #111. **Built is not the same as finished:** roads, traffic and transport were tested in the running game (`docs/reviews/2026-12-23-roads-traffic-transport.md`). The other notes come from the builders' own pull requests, not from hands-on play.
+Updated 2026-12-23, 01:00 UTC, for `main` at PR #115. **Built is not the same as finished:** roads, traffic and transport were tested in the running game (`docs/reviews/2026-12-23-roads-traffic-transport.md`). The other notes come from the builders' own pull requests, not from hands-on play.
 
 | Wish | State | Still open |
 |---|---|---|
@@ -54,7 +54,7 @@ Updated 2026-12-23, 01:00 UTC, for `main` at PR #111. **Built is not the same as
 | Futuristic buildings | Built | Tower with sections. No lock/unlock choice before a game |
 | Options before a new game | Built in part | Land, size, name and look only |
 | Cheat menu | Built | To be checked in play |
-| Follow a person | In PR #113 | Camera jumps between stops. The person does not walk the route |
+| Follow a person | Built | Camera jumps between stops. The person does not walk the route |
 | Windows app | Builds on GitHub | Not known to have been opened on the owner's laptop |
 | Speed on the laptop | Test is in Settings | **Never measured** |
 

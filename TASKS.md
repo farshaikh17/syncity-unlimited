@@ -9,7 +9,7 @@ Owner: **City**, **Roads** and **Controls** are teams of the Sim City project. *
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
 | V3-91 | The owner's own test: the first 30 minutes | Controls | todo | Repeat after every batch |
-| V3-90 | Menus and controls fit and make sense | Controls | todo |  |
+| V3-90 | Menus and controls fit and make sense | Controls | todo | Build trays fit since #112 |
 | V3-70 | Options before a new game | City | todo |  |
 | V3-71 | Loans and being asked to resign | City | todo |  |
 | V3-74 | Taxes and happiness steer growth | City | todo |  |
@@ -34,13 +34,6 @@ Owner: **City**, **Roads** and **Controls** are teams of the Sim City project. *
 | V3-104 | Indian style in depth | Graphics | todo | After V3-100 and V3-101 |
 | V3-92 | Launch check | Controls | todo | Last |
 | V3-105 | Other continents | Graphics | todo | After the first full version |
-
-### Open pull requests
-| PR | What | Owner | Status | Notes |
-|---|---|---|---|---|
-| #112 | Menus fit the screen, smaller steps in big cities, softer staff cost | Graphics | in-progress | Also changes the build trays, like #114. Keep one of the two versions |
-| #113 | Click a person on foot (V3-61) | Graphics | in-progress |  |
-| #114 | Build trays fit and scroll | Graphics | in-progress | Overlaps #112 in `ui/toolbar.gd` |
 
 ### Built, from stages 0 to 6
 | Task | What | Owner | Status | Notes |
@@ -79,8 +72,9 @@ Owner: **City**, **Roads** and **Controls** are teams of the Sim City project. *
 | V3-57 | Landmarks | Graphics | in-review | #93, #100, #106 |
 | V3-58 | Supply-chain balance | City | in-review | #95 |
 | V3-60 | Cheat menu | City | in-review | #64. Refill is V3-73 |
-| V3-61 | Follow a person | Graphics | in-progress | #63 vehicles, #113 people |
+| V3-61 | Follow a person | Graphics | in-review | #63 vehicles, #115 people. Camera jumps between stops |
 | V3-62 | Weather and disasters check | City | in-progress | #89, #91. Rest is V3-75 |
+| V3-64 | Smaller steps in big cities, softer staff cost | Graphics | in-review | #112 |
 | V3-63 | Long play | Controls | in-review | #111. Four cities, 50 years, three runs |
 
 ---
