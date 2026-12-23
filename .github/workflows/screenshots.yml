@@ -5,7 +5,7 @@ name: Screenshots
 on:
   pull_request:
     branches: [main]
-    paths: ["game/**", "ui/**", "assets/**", "tools/capture.gd", "data/themes.json", "data/styles.json"]
+    paths: ["game/**", "ui/**", "assets/**", "tools/capture.gd", "tools/showcase_block.gd", ".github/workflows/screenshots.yml", "data/themes.json", "data/styles.json"]
   workflow_dispatch:
 
 concurrency:
@@ -51,6 +51,9 @@ jobs:
 
       - name: Take pictures
         run: xvfb-run -a -s "-screen 0 1280x720x24" ~/.local/bin/godot --path . --script res://tools/capture.gd -- ci 1280 "$SHOTS" medium
+
+      - name: Take showcase-block pictures
+        run: xvfb-run -a -s "-screen 0 1280x720x24" ~/.local/bin/godot --path . --script res://tools/capture.gd -- ci/block 1280 all medium european
 
       - uses: actions/upload-artifact@v4
         with:
