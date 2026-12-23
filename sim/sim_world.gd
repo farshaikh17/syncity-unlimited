@@ -179,11 +179,13 @@ func tick(steps: int = 1) -> void:
 	for _i: int in range(maxi(0, steps)):
 		while not advance_part():
 			pass
+	traffic.do_owed()
 
 
 ## Runs one slice of the current day and returns true when the day is over. The game calls this once per frame so that the heavy
 ## days don't freeze the picture; tick() runs all slices in one go with exactly the same result.
 func advance_part() -> bool:
+	traffic.do_owed()
 	if _day_part == 0:
 		tick_count += 1
 	var day_in_month: int = ((tick_count - 1) % ticks_per_month) + 1
@@ -193,7 +195,7 @@ func advance_part() -> bool:
 		# more slowly, so a new road or school shows within weeks.
 		if in_parts and ticks_per_month - day_in_month <= 20:
 			if traffic.is_stepping():
-				if traffic.step_chunk(self, DAY_PARTS * 3, _day_part):
+				if traffic.step_chunk(self, DAY_PARTS * 2, _day_part):
 					traffic_updated.emit()
 			elif services.is_recomputing():
 				services.step_recompute(self, DAY_PARTS * 3)
@@ -222,6 +224,12 @@ func advance_part() -> bool:
 func finish_day() -> void:
 	while _day_part != 0:
 		advance_part()
+	traffic.do_owed()
+
+
+## Pictures between two parts of a day are used to work ahead, so a part never has to do much at once.
+func work_ahead(usec: int) -> void:
+	traffic.do_owed(usec)
 
 
 func state_hash() -> String:

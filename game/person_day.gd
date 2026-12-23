@@ -15,7 +15,7 @@ static func plan(world: SimWorld, tile: Vector2i, seed_v: int) -> Dictionary:
 	if home.is_empty():
 		return {"ok": false, "why": "Nobody lives close enough to this spot to say where they go."}
 	var rg: RoadGraph = world.road_graph
-	var home_rt: Vector2i = world.traffic._building_road_tile(home, world)
+	var home_rt: Vector2i = world.traffic.building_road_tile(home, world)
 	var origin: Vector2i = home["origin"] as Vector2i
 	var home_edge: int = rg.get_edge_for_tile(home_rt) if home_rt.x >= 0 else -1
 	var work: Dictionary = {}
