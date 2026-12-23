@@ -4,6 +4,7 @@ extends RefCounted
 
 
 static func run(assert_fn: Callable) -> void:
+	_fog_from_above(assert_fn)
 	var world: SimWorld = SimWorld.new(42, 32, 32)
 	world.terrain.heights.fill(2.0)
 	world.command_bus.place_road(Vector2i(2, 5), Vector2i(10, 5), "street")
@@ -26,3 +27,12 @@ static func run(assert_fn: Callable) -> void:
 	dn.free()
 	sun.free()
 	env_node.free()
+
+
+## Fog covers the streets up close, but the whole city must stay readable from high up.
+static func _fog_from_above(assert_fn: Callable) -> void:
+	var seen: Array[float] = []
+	for zoom: float in CameraRig.CITY_ZOOMS:
+		seen.append(exp(-DayNightController.fog_density_at(0.00045, 6.5, zoom) * zoom))
+	assert_fn.call(seen[2] < 0.85, "Thick fog is easy to see near the streets (%.2f of the picture comes through)" % seen[2])
+	assert_fn.call(seen[4] > 0.7 and seen[5] > 0.7, "Thick fog leaves the city visible from high up (%.2f and %.2f)" % [seen[4], seen[5]])
