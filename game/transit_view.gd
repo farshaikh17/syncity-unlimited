@@ -8,7 +8,10 @@ const MAX_VISIBLE_VEHICLES: int = 8
 const VEHICLE_KPH_VISUAL: Dictionary = {"bus": 22.0, "tram": 24.0, "metro": 40.0, "train": 55.0, "ferry": 18.0, "skytrain": 95.0}
 
 var sim_world: SimWorld
+## Says whether the player is working on transit. The coloured route lines show only then; rails and track always.
+var routes_wanted: Callable
 var _route_mi: MeshInstance3D
+var _track_mi: MeshInstance3D
 var _stops_mi: MeshInstance3D
 var _vehicle_nodes: Array[Dictionary] = [] # {"node", "line", "offset", "length"}
 var _shared_mat: StandardMaterial3D
@@ -38,6 +41,10 @@ func _ensure_nodes() -> void:
 	_route_mi.name = "Routes"
 	_route_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_route_mi)
+	_track_mi = MeshInstance3D.new()
+	_track_mi.name = "Tracks"
+	_track_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_track_mi)
 	_stops_mi = MeshInstance3D.new()
 	_stops_mi.name = "Stops"
 	add_child(_stops_mi)
@@ -47,6 +54,7 @@ func _process(delta: float) -> void:
 	if sim_world == null:
 		return
 	_time += delta
+	_route_mi.visible = routes_wanted.is_valid() and bool(routes_wanted.call())
 	_rebuild_wait -= delta
 	if _rebuild_wait <= 0.0:
 		_rebuild_wait = 0.5
@@ -68,6 +76,10 @@ func _rebuild() -> void:
 	var route_st: SurfaceTool = SurfaceTool.new()
 	route_st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	route_st.set_smooth_group(-1)
+	var track_st: SurfaceTool = SurfaceTool.new()
+	track_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	track_st.set_smooth_group(-1)
+	var any_track: bool = false
 	var stop_st: SurfaceTool = SurfaceTool.new()
 	stop_st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	stop_st.set_smooth_group(-1)
@@ -93,6 +105,12 @@ func _rebuild() -> void:
 			_emit_sky_line(stop_st, line, pts, col)
 			any_stop = true
 		else:
+			if mode == "train":
+				TransitModels.railway(track_st, pts)
+				any_track = true
+			elif mode == "tram":
+				_emit_tram_rails(track_st, pts)
+				any_track = true
 			_emit_ribbon(route_st, pts, mode, col, bool(line.get("broken", false)))
 			any_route = true
 		var stops: Array = line["stops"] as Array
@@ -108,6 +126,12 @@ func _rebuild() -> void:
 		_route_mi.material_override = _shared_mat
 	else:
 		_route_mi.mesh = null
+	if any_track:
+		track_st.generate_normals()
+		_track_mi.mesh = track_st.commit()
+		_track_mi.material_override = _shared_mat
+	else:
+		_track_mi.mesh = null
 	if any_stop:
 		stop_st.generate_normals()
 		_stops_mi.mesh = stop_st.commit()
@@ -202,9 +226,6 @@ func _smooth(pts: PackedVector3Array) -> PackedVector3Array:
 
 
 func _emit_ribbon(st: SurfaceTool, pts: PackedVector3Array, mode: String, col: Color, broken: bool) -> void:
-	if mode == "train" and not broken:
-		TransitModels.railway(st, pts)
-		return
 	var half: float = 0.4 if mode == "bus" else (0.25 if mode == "tram" else 0.9)
 	if mode == "metro":
 		half = 0.6
@@ -227,12 +248,21 @@ func _emit_ribbon(st: SurfaceTool, pts: PackedVector3Array, mode: String, col: C
 		var c: Color = col
 		if mode == "metro":
 			c = Color(col.r, col.g, col.b, 1.0).lerp(Color(0.1, 0.1, 0.12), 0.25)
-		_quad(st, a - side * half, a + side * half, b + side * half, b - side * half, c)
-		if mode == "tram":
-			# Two steel rails along the route, on top of the road.
-			var lift: Vector3 = Vector3(0.0, 0.05, 0.0)
-			for sgn: float in [-0.72, 0.72]:
-				TransitModels.quad(st, a + side * (sgn - 0.07) + lift, a + side * (sgn + 0.07) + lift, b + side * (sgn + 0.07) + lift, b + side * (sgn - 0.07) + lift, Vector3.UP, Color(0.2, 0.2, 0.22))
+		_quad(st, a - side * half, b - side * half, b + side * half, a + side * half, c)
+
+
+## Two steel rails along a tram route, on top of the road.
+func _emit_tram_rails(st: SurfaceTool, pts: PackedVector3Array) -> void:
+	var lift: Vector3 = Vector3(0.0, 0.05, 0.0)
+	for i: int in range(1, pts.size()):
+		var a: Vector3 = pts[i - 1]
+		var b: Vector3 = pts[i]
+		if a.distance_to(b) < 0.001:
+			continue
+		var along: Vector3 = (b - a).normalized()
+		var side: Vector3 = Vector3(-along.z, 0.0, along.x)
+		for sgn: float in [-0.72, 0.72]:
+			TransitModels.quad(st, a + side * (sgn - 0.07) + lift, a + side * (sgn + 0.07) + lift, b + side * (sgn + 0.07) + lift, b + side * (sgn - 0.07) + lift, Vector3.UP, Color(0.2, 0.2, 0.22))
 
 
 func _quad(st: SurfaceTool, p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, col: Color) -> void:

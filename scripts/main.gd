@@ -276,6 +276,10 @@ func set_ui_hidden(hide: bool) -> void:
 		_hidden_layers.clear()
 
 
+func _working_on_transit() -> bool:
+	return tool_controller.tool_state.mode == ToolState.Mode.TRANSIT or (transit_panel != null and transit_panel.is_open())
+
+
 ## The menu hides everything else, pauses the city and takes over mouse and keyboard.
 func _set_playing(on: bool) -> void:
 	set_ui_hidden(false)
@@ -577,6 +581,7 @@ func bind_world(p_world: SimWorld) -> void:
 		transit_view = TransitView.new()
 		transit_view.name = "TransitView"
 		add_child(transit_view)
+		transit_view.routes_wanted = _working_on_transit
 	transit_view.setup(sim_world)
 	if ambient_view == null:
 		ambient_view = AmbientView.new()
