@@ -169,10 +169,10 @@ func _rail_tiles() -> Dictionary:
 	for line_v: Variant in sim_world.transit.lines.values():
 		var line: Dictionary = line_v as Dictionary
 		var mode: String = str(line["mode"])
-		if mode == "train":
+		if TransitSystem.RAILWAY_MODES.has(mode):
 			for t_v: Variant in (line["path"] as Array):
 				_transit_tiles[t_v as Vector2i] = true
-		if mode in ["train", "metro", "ferry"]:
+		if mode in ["train", "highspeed", "metro", "ferry"]:
 			for s_v: Variant in (line["stops"] as Array):
 				for dy: int in range(-1, 2):
 					for dx: int in range(-1, 2):
@@ -343,10 +343,14 @@ func _make_tree_entry(tx: int, ty: int, species: int, size_tier: int, scale_val:
 	var wz: float = c.z + oz
 	var ts: float = sim_world.terrain.tile_size
 	var gy: float = sim_world.terrain.get_tile_height(clampi(int(wx / ts), 0, sim_world.width - 1), clampi(int(wz / ts), 0, sim_world.height - 1))
+	## Independent height and crown-width variation without changing the seed stream, counts or positions.
+	var width_mul: float = lerpf(0.92, 1.08, 0.5 + 0.5 * sin(yaw * 2.0 + 0.6))
+	var height_mul: float = lerpf(0.88, 1.12, 0.5 + 0.5 * cos(yaw * 3.0 + 0.4))
+	var tree_scale: Vector3 = Vector3(width_mul, height_mul, width_mul) * scale_val
 	return {
 		"species": species,
 		"tier": size_tier,
-		"xform": Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale_val), Vector3(wx, maxf(gy, sim_world.terrain.sea_level) - 0.12, wz)),
+		"xform": Transform3D(Basis(Vector3.UP, yaw).scaled(tree_scale), Vector3(wx, maxf(gy, sim_world.terrain.sea_level) - 0.12, wz)),
 	}
 
 

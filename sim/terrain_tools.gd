@@ -9,7 +9,7 @@ enum Tool { RAISE, LOWER, LEVEL, SMOOTH, SLOPE, RIVER, LAKE, FOREST }
 const TOOL_IDS: Array[String] = ["raise", "lower", "level", "smooth", "slope", "river", "lake", "forest"]
 const TOOL_NAMES: Array[String] = ["Raise land", "Lower land", "Level land", "Smooth land", "Slope", "River", "Lake", "Plant forest"]
 const MIN_HEIGHT: float = -14.0
-const MAX_HEIGHT: float = 60.0
+const MAX_HEIGHT: float = 120.0
 
 const DEFAULT_RULES: Dictionary = {
 	"cost_per_tile": {"raise": 8, "lower": 8, "level": 6, "smooth": 4, "slope": 6, "river": 14, "lake": 14, "forest": 3},
@@ -36,6 +36,16 @@ static func rules(world: SimWorld) -> Dictionary:
 	for key: Variant in custom.keys():
 		out[key] = custom[key]
 	return out
+
+
+## Levels a new, empty map and clears its forests, so the player can shape the land from nothing.
+static func flatten(world: SimWorld) -> void:
+	var cfg: Dictionary = world.tuning.get("terrain", {}) as Dictionary
+	world.terrain.heights.fill(float(cfg.get("base_elevation", 2.0)))
+	for y: int in range(world.height):
+		for x: int in range(world.width):
+			world.wide.set_forest(Vector2i(x, y), false)
+	commit_change(world, {Vector2i(0, 0): true, Vector2i(world.width - 1, world.height - 1): true})
 
 
 ## Corners that touch a built tile stay as they are.

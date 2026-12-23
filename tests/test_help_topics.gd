@@ -15,7 +15,7 @@ static func run(assert_fn: Callable) -> void:
 			all_ok = false
 	assert_fn.call(all_ok, "Help: every topic has a title and real text")
 	var missing: PackedStringArray = PackedStringArray()
-	for word: String in ["turning lanes", "bus lane", "loan", "sell power", "city options", "worst junctions", "small streets", "greenhouse", "mods", "tax 10%", "deep wells", "nowhere left to build", "sky train", "4 km", "ai player", "own mp3", "slums", "council homes", "mega projects", "goals", "lends", "checkpoint", "resume guide", "before after"]:
+	for word: String in ["turning lanes", "bus lane", "loan", "sell power", "city options", "worst junctions", "small streets", "greenhouse", "mods", "tax 10%", "deep wells", "nowhere left to build", "sky train", "4 km", "ai player", "own mp3", "slums", "council homes", "mega projects", "goals", "lends", "checkpoint", "resume guide", "before after", "planning", "timeline", "keep this moment", "what next"]:
 		if HelpTopics.search(word).is_empty():
 			missing.append(word)
 	assert_fn.call(missing.is_empty(), "Help: every newer feature is explained (missing: %s)" % ", ".join(missing))

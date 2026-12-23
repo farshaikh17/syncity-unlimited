@@ -3,7 +3,7 @@ Status: todo / in-progress / in-review / done. `in-review` means built and merge
 
 **Before you start anything, read `docs/WORKING-TOGETHER.md`.** An open pull request with the task number in its title is the claim, and that list is newer than this file. Only the plan thread of the Sim City project edits this file.
 
-Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods** are teams of the Sim City project. **Helper** is the Claude in the original Syncity project, which has less weekly limit and takes only these small tasks. **GPT** joined on 2026-12-23 and takes only the tasks marked GPT. What each task needs is in `docs/PLAN-V3.md`.
+Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods** are teams of the Sim City project. **Helper** is the Claude in the original Syncity project, which has less weekly limit and takes only these small tasks. **Maps** is the Sim City thread for terrain and maps. **GPT** joined on 2026-12-23 and takes only the tasks marked GPT. What each task needs is in `docs/PLAN-V3.md`.
 
 ## Everything left before launch
 
@@ -21,24 +21,27 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 | V3-127 | The road beside a disaster hole ends in a turning circle | Helper | in-review | #192 |
 | V3-128 | Help topics for homes, slums, mega projects, land buying and the new menus | Helper | in-review | #233. `sim/help_topics.gd` |
 | V3-129 | Try the larger text sizes and fix text that is cut off | Helper | in-review | #234. Small fixes in `ui/` only, after V3-305 |
-| V3-150 | Help topics for planning mode, the timeline, checkpoints and before-and-after | Helper | todo | `sim/help_topics.gd` |
-| V3-151 | A short "How to play" page for a new player | Helper | todo | `docs/HOW-TO-PLAY.md`. Plain words, only what the game really does |
+| V3-150 | Help topics for planning mode, the timeline, checkpoints and before-and-after | Helper | done | #253 |
+| V3-151 | A short "How to play" page for a new player | Helper | done | #255 |
 
 ### Realism (the owner, 2026-12-23: realistic, not cartoonish, and a finished game)
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
 | V3-130 | Art guide: study SimCity 4 and its HD mods, list the gaps with pictures, set the rules for materials, colour and detail | Graphics | done | #221. `docs/ART-REALISM.md` |
 | V3-131 | Realistic light, shadows and colour | Graphics | done | #236 |
-| V3-132 | Realistic land, water and trees | GPT | todo | Can be claimed: V3-131 is merged. Read `docs/ART-REALISM.md` |
-| V3-133 | Realistic roads and street detail | GPT | todo | Can be claimed: V3-131 is merged. Read `docs/ART-REALISM.md` |
-| V3-134 | Realistic textures on walls, roofs and windows | GPT | in-progress | #225. First sample not approved yet: see the comments there (closer pictures, stronger change) |
-| V3-135 | Homes look like real buildings, in every style | GPT | todo | After V3-134. Indian, European and American first |
-| V3-136 | Shops, offices, industry and public buildings look real | GPT | todo | After V3-135 |
-| V3-137 | UI/UX design: a finished-game look for every screen, starting with the main screen | GPT | in-progress | #232. After V3-134. Update `docs/LOOK.md`, then build the main screen. Small PRs |
-| V3-138 | The other screens to the same design: menus, New City, load, settings, windows | GPT | todo | After V3-137 |
-| V3-139 | Screens feel alive: loading, transitions, hover and click, sounds in the right places | GPT | todo | After V3-136 |
+| V3-132 | Realistic land, water and trees | GPT | done | #258. Not yet seen in real pictures: check under V3-160 |
+| V3-133 | Realistic roads and street detail | GPT | done | #257. Not yet seen in real pictures: check under V3-160 |
+| V3-161 | **Top art task.** One showcase block: about 10 buildings, a street, gardens, a small park and trees, finished to the best quality you can reach. See section 0 of `docs/ART-REALISM.md` | GPT | todo | Before any city-wide art. Continue V3-134 (#225) inside it |
+| V3-134 | Realistic textures on walls, roofs and windows | GPT | in-progress | #225. Revised after the first review: needs stronger, closer pictures to be judged. Keep improving it |
+| V3-135 | Homes look like real buildings, in every style | GPT | todo | Can start now. Indian, European and American first |
+| V3-136 | Shops, offices, industry and public buildings look real | GPT | todo | Can start now |
+| V3-137 | UI/UX design: a finished-game look for every screen, starting with the main screen | GPT | done | #232. Not yet seen in real pictures: check under V3-160 |
+| V3-138 | The other screens to the same design: menus, New City, load, settings, windows | GPT | todo | Can start now: the main screen (#232) is merged |
+| V3-139 | Screens feel alive: loading, transitions, hover and click, sounds in the right places | GPT | todo | Can start now |
 
-**GPT's queue, top to bottom** (claim one, finish it, take the next): V3-134, V3-137, V3-145, V3-408, V3-410, V3-135, V3-133, V3-138, V3-136, V3-147, V3-132, V3-146, V3-409, V3-139, V3-149, V3-102, V3-98, V3-91, V3-93, V3-95, V3-92. All drawing files are yours now that V3-131 is merged. The product review's findings are V3-140 to V3-149.
+**Read `docs/briefs/README.md` and the brief of your task before you start.**
+
+**GPT's queue: visual work only, every hourly session** (the owner, 2026-12-23: a major overhaul of graphics, design, look and feel; the routine is in section 8 of `docs/WORKING-TOGETHER.md`). Make our own models, textures and templates from scratch and replace the stand-ins. Order: V3-165 (floating panels, a fault) and the showcase block V3-161 (with V3-134); roads and vehicles V3-166; land, trees and water V3-167; all building densities V3-135, V3-136, V3-147; continent styles V3-155; the full UI V3-138, V3-139, V3-149, V3-157; then V3-156, V3-146, and V3-177 as each transport part is merged. V3-183 goes the same way. V3-178 (icons) comes after all of that. V3-409, V3-168 and V3-152 are now Antigravity's: do not take them. The faults in V3-163 go with the tasks they belong to. **in-review** elsewhere on this page means built and merged: do not build it again, but its looks are yours to improve.
 
 Not wanted by the owner: transport challenges.
 
@@ -55,9 +58,45 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-405 | More achievements: first 100 residents, first 1,000 tourists and so on | Mods | in-review | #223. `data/achievements.json` has 26 already |
 | V3-406 | Mega towers as in SimCity 2013: several towers per city, stacked levels for homes, shops, offices, industry, tourism and services, with a choice of crowns and spires | City | done | #242. GitHub check only, not play-tested. Tower models are V3-409 |
 | V3-407 | Pedestrians walk where people really go, and a map view of foot traffic | Roads | done | #239. Changes where walkers stand, not their look. GitHub check only, not play-tested |
-| V3-408 | The cheat menu is tucked away: opened by a small icon or a hotkey, not shown openly | GPT | todo |  |
-| V3-409 | Models for the mega tower levels, crowns and spires | GPT | todo | After V3-406. Each level is its own stackable piece with a clear look and lit windows, so any order works: homes, shops, offices, industry, tourism, services, transport. Three crowns and sky bridges. City uses simple stand-ins until then |
-| V3-410 | People on the streets look good. They need not look very human | GPT | todo | `game/pedestrian_view.gd`, `game/shaders/pedestrian.gdshader` |
+| V3-408 | The cheat menu is tucked away: opened by a small icon or a hotkey, not shown openly | GPT | done | #252. Not yet seen in real pictures: check under V3-160 |
+| V3-409 | Models for the mega tower levels, crowns and spires | Antigravity | todo | Follow `docs/MEGA-TOWER-SIZES.md` (arrives with #280): 48 m square footprint, 170 m base, up to 12 levels of 20 m, 7 m sky bridges. Each level is its own stackable piece with lit windows: homes, shops, offices, industry, tourism, services, transport. Three crowns |
+| V3-152 | Models for the upgrade annexes (one tile each): runway, terminal, cargo_cranes, cruise_berth, packing_line, clean_room, production_hall, stand, stadium_roof, hall_wing, research_wing, gallery_wing, playground, fountain, housing_block, filter_beds | Antigravity | todo | Can start now (#249 is merged). Stand-ins are in `game/buildinggen/extension_models.gd` |
+| V3-410 | People on the streets look good. They need not look very human | GPT | done | #254. Not yet seen in real pictures: check under V3-160 |
+| V3-153 | The guide in `ui/guide_panel.gd` gives old milestone numbers (#256): police, schools and apartments open at 60; avenues, gas power and towers at 200 | Helper | done | Fixed by the plan thread. GitHub check only |
+| V3-154 | City events: festivals, concerts, big matches | City | done | #262. GitHub check only. Looks are V3-156 |
+| V3-155 | Building shapes for the East Asian, Middle Eastern, Latin American and African looks, with industry, street furniture and yards | GPT | todo | After the ids are merged. `game/buildinggen/theme_looks.gd` |
+| V3-156 | City events can be seen: crowds, stages and lights, match days | GPT | todo | After #262 |
+| V3-157 | Screens for city events, following a resident and photo mode look like the rest of the game | GPT | todo | Visual design only; the screens work already (#260, #261, #262) |
+| V3-158 | Photo mode, kept simple | Controls | done | #261. GitHub check only |
+| V3-159 | Map editor for making your own land: logic and screens. Lowest priority | Controls | in-review | #266 |
+| V3-160 | Test what was built on 2026-12-23: planning mode, advisor, happiness page, timeline, checkpoints, missions, mega towers, pedestrians, events, following, photo mode, and real pictures of the new art | Controls | done | Final round on 2026-12-23, passed after #275. Run in the cloud, not on the laptop |
+| V3-166 | Roads and vehicles rebuilt with our own models and textures: surfaces, markings, junctions, bridges, cars, buses, trains, trams | GPT | todo | After the showcase block. Replace stand-ins |
+| V3-167 | Land, trees and water rebuilt: terrain materials, hills, rivers, seas, tree species | GPT | todo | With the terrain from V3-173 |
+| V3-168 | Models for landmarks and world wonders | Antigravity | todo | Six new wonders: Great Arena, Great Lighthouse, Hanging Gardens, Grand Pagoda, Column Temple, Victory Arch; and a detailed model for the Crown Tower (our stepped 1930s skyscraper). Our own designs; no copy of a protected building, name or logo |
+| V3-169 | Mega towers are truly mega: far taller than every other building | City | done | #280. GitHub check only, not seen on screen |
+| V3-170 | Landmarks and world wonders that can be built (rules, unlocks, effects) | City | done | #280. GitHub check only, not seen on screen |
+| V3-171 | The season shown does not match the date | City | done | #280. GitHub check only, not seen on screen |
+| V3-172 | Roads that follow hills and slopes, bridges over water, transit above, below and on roads (overhead metro, metro on the road) | Roads | done | Merged, #278 and later. GitHub check only, not seen on screen |
+| V3-173 | Real terrain on every map, random ones too: hills, mountains, rivers, seas, and river navigation | Maps | done | #279. GitHub check only |
+| V3-174 | A map of the whole island of Mumbai | Maps | done | #279. Speed on this map: #308 |
+| V3-175 | Full set of road sizes, highways and ramps; rail in the middle of, above or below roads and bridges; one connected rail and subway system; stations on wide roads; terrain fixes offered with their cost | Roads | done | #283 to #290. GitHub check only, not seen on screen |
+| V3-176 | Highway toll booths, and upgrading them to automatic tolls that do not stop cars | Controls | done | Merged, #297 and earlier. GitHub check only, not seen on screen |
+| V3-177 | Models for the new road sizes, rail on roads and bridges, stations and toll booths | GPT | todo | Can start now: roads, rail, stations and tolls are merged |
+| V3-178 | A new set of our own icons | GPT | todo | After the main graphics overhaul |
+| V3-179 | One test round of the new parts only (terrain, Mumbai, rivers, roads, rail, tolls), when all of them are merged, V3-180 to V3-182 included | Controls | on-hold | On hold (the owner, 2026-12-23): no play testing yet. Start only when the owner says so, just before their own final test |
+| V3-180 | Three-storey roads (road, flyover, metro on top), crossing flyovers, parks and parking below them, wider footpaths and public space, walking streets, footbridges, cycle paths, bus stops on footpaths, high-speed rail | Roads | done | #293, #301 to #307. Slip ramps add room only, no cars drawn on them |
+| V3-181 | Commuters seen as traffic (also between cities), emergency vehicles that drive and work at the scene, SimCity 4 style coverage circles, hotels growing on commercial land, visible goods, parking with a switch (off by default; businesses provide it, better transit needs less) | City | done | #286, #289, #291, #294, #295. GitHub check only |
+| V3-182 | Tolls, fares and ticket prices, road wear and repairs and accidents with a switch, taxis and auto-rickshaws | Controls | done | Merged, #297 and earlier. GitHub check only, not seen on screen |
+| V3-183 | The looks for V3-180 to V3-182: flyover pillars, stacked stations, firefighters at work, emergency vehicles, goods, taxis, paths and public space | GPT | todo | Can start now: the rules for V3-180 to V3-182 are merged |
+| V3-184 | One simple "change this road" panel (lanes and turns, flyover, what goes below, footpath, median) and easier building for beginners | Controls | in-progress | The owner, 2026-12-23: features must be easy to find and not complicated |
+| V3-185 | The look of the "change this road" panel and the beginner building aids | GPT | todo | After V3-184 is merged. Follow `docs/briefs/11-screens.md` |
+| V3-186 | Beginner mode: advanced tools stay hidden until the city grows, with a switch to show everything | Controls | todo | The owner, 2026-12-23. After V3-184 |
+| V3-600 | Cars drive on slip ramps and flyover decks (brief 14) | Antigravity | todo | |
+| V3-601 | Game days stay fast in very big cities (brief 15) | Antigravity | todo | |
+| V3-163 | Visible faults in today's build, pictures in `docs/reviews/pictures-2026-12-23/`: (1) land outside the city is flat, bare and pale, no hills or water, at the map edge; (2) industry reads as toy blocks with identical chimneys and container stacks, waiting plots as a brown grid, landfill plots as one identical row; (3) mega towers look plain and cartoon-like; (4) balconies are plain dark boxes, home warning icons float over walls; (5) title screen background is faded and dull | GPT | todo | Fold into V3-161, V3-147, V3-136, V3-409 and V3-137 where they fit |
+| V3-165 | Dark flat panels with a pale side float in the air beside streets near mid-rise buildings at close zoom. They go when building meshes are hidden; nearby models `walkup_2_2_10_1_2` and `office_1930s_2_2_13_2_3`. Picture: `docs/reviews/pictures-2026-12-23/6-floating-panels.jpg` | GPT | todo | A model fault: fix first |
+| V3-164 | Two towers 7 tiles apart report one sky bridge, but none shows at 320 m. Check it | City | done | The bridge shows (final round) |
+| V3-162 | Test cities of 200,000 people have very long journeys to work (section 2 of the plan). Find the cause and improve it | Roads | done | #268: a Coordinated Traffic Lights city rule in the Traffic window. Press it in V3-160 |
 
 ### Product review findings (ranked)
 From the thread "Make Syncity feel like a finished game". Pictures: the project's `product-review/first-impressions.jpg`. `Product` is that thread.
@@ -69,17 +108,17 @@ From the thread "Make Syncity feel like a finished game". Pictures: the project'
 | V3-142 | Real sounds for building, demolishing, clicks, milestones and the city, instead of beeps | Product | done | #229. GitHub check only, not click-tested |
 | V3-143 | Warn when placing something that cannot work, such as a power plant away from any road | Product | done | #229. GitHub check only, not click-tested |
 | V3-144 | Season notices no longer stack up and cover the city | Product | done | #229. GitHub check only, not click-tested |
-| V3-145 | Locked build cards cut their text, and the news ticker is squeezed under the dock | GPT | todo | With V3-137 |
-| V3-146 | Neighbour towns look like towns, not dark boxes | GPT | todo | `game/map_view.gd`. After V3-131 |
-| V3-147 | Industry yard containers look like toy blocks, worst at night | GPT | todo | With V3-136 |
+| V3-145 | Locked build cards cut their text, and the news ticker is squeezed under the dock | GPT | done | #251. Not yet seen in real pictures: check under V3-160 |
+| V3-146 | Neighbour towns look like towns, not dark boxes | GPT | in-progress | #259. `game/map_view.gd` |
+| V3-147 | Industry yard containers look like toy blocks, worst at night | GPT | todo | Can start now |
 | V3-148 | Clicking a zoned tile can say "zone too small" when the zone is fine | City | in-review | #238. A bug |
-| V3-149 | A proper celebration card for milestones | GPT | todo | With V3-139 and V3-405 |
+| V3-149 | A proper celebration card for milestones | GPT | todo | Can start now |
 
 ### Camera and licences (the owner, 2026-12-23)
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
 | V3-97 | The free, modern camera is the normal one (turn, tilt, zoom as in Cities: Skylines) | Controls | done | #228. GitHub check only, not click-tested |
-| V3-98 | Check that every picture, model, sound and font in the game may be sold, with its source | GPT | todo | `assets/CREDITS.md`. Report anything doubtful, sign up for nothing |
+| V3-98 | Check that every picture, model, sound and font in the game may be sold, with its source | City | done | #270. GitHub check only, not looked at on screen |
 
 ### Checkpoints and explanations (were GPT's, moved on 2026-12-23)
 | Task | What | Owner | Status | Notes |
@@ -92,18 +131,18 @@ From the thread "Make Syncity feel like a finished game". Pictures: the project'
 ### GPT's first fixes
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
-| V3-300 | Loading the automatic copy overwrites it before reading it | GPT | in-review | #185 |
-| V3-301 | "Save and quit" closes even when saving failed | GPT | in-review | #187 |
-| V3-302 | A recovery copy can overwrite a city with a similar name | GPT | in-review | #191 |
-| V3-303 | A metro cannot give people jobs across a gap in the roads | GPT | in-review | #193 |
-| V3-304 | Cutting transit funding does not change the route choice | GPT | in-review | #196 |
-| V3-305 | Keyboard use of menus, and a guide that can be resumed | GPT | in-review | #199 |
-| V3-306 | Large cities stall now and then | GPT | in-review | #200 |
+| V3-300 | Loading the automatic copy overwrites it before reading it | GPT | done | #185 |
+| V3-301 | "Save and quit" closes even when saving failed | GPT | done | #187 |
+| V3-302 | A recovery copy can overwrite a city with a similar name | GPT | done | #191 |
+| V3-303 | A metro cannot give people jobs across a gap in the roads | GPT | done | #193 |
+| V3-304 | Cutting transit funding does not change the route choice | GPT | done | #196 |
+| V3-305 | Keyboard use of menus, and a guide that can be resumed | GPT | done | #199 |
+| V3-306 | Large cities stall now and then | GPT | done | #200 |
 
 ### Graphics upgrade (Sim City project), in this order
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
-| V3-102 | Graphics settings from Low to Very high | GPT | in-progress | #88, #98, #109, #198. Low must run on modest computers. High and Very high may use more |
+| V3-102 | Graphics settings from Low to Very high | City | done | #270. GitHub check only, not looked at on screen |
 | V3-109 | Land, water and trees | Graphics | in-review | #158 |
 | V3-110 | Buildings look real, and no twins side by side | Graphics | in-review | #167 |
 | V3-111 | Roads and streets look finished | Graphics | in-review | #170. New roads, rail, stations and power lines (#182) wait for the owner to judge |
@@ -150,11 +189,11 @@ From the thread "Make Syncity feel like a finished game". Pictures: the project'
 | V3-86 | Futuristic transport | Roads | in-review | #175 |
 | V3-89 | Big-city jams that can be solved | Roads | in-review | #165, #180. Jams at 200,000 people can be solved with through roads and transit |
 | V3-90 | Menus and controls fit and make sense | Controls | in-review | #112, #121, #124, #128 |
-| V3-91 | The owner's own test: the first 30 minutes | GPT | in-progress | Play the first 30 minutes. After GPT's building work |
-| V3-93 | A long game by hand to 50,000 people | GPT | in-progress | An automatic 30-year game reached 51,204 people. Still to be played by hand. After GPT's building work |
+| V3-91 | The owner's own test: the first 30 minutes | Controls | done | Final round on 2026-12-23, passed after #275. Run in the cloud, not on the laptop |
+| V3-93 | A long game by hand to 50,000 people | Controls | done | Final round: a 40-year automatic game reached 200,000 people and stayed stable. Not played by hand |
 | V3-94 | Calm background music with a choice of tracks | Controls | in-review | #159. Ten calm tracks. The owner has not judged them yet |
-| V3-95 | Saves, crashes and the Windows app | GPT | in-progress | #146. The Windows app has still to be opened on the owner's computer |
-| V3-92 | Launch check | GPT | todo | Last: the one final test of everything. The laptop speed test is not a condition |
+| V3-95 | Saves, crashes and the Windows app | Controls | done | Final round on 2026-12-23, passed after #275. Run in the cloud, not on the laptop |
+| V3-92 | Launch check | Controls | done | Final round on 2026-12-23, passed after #275. Run in the cloud, not on the laptop |
 
 ### Mods and AI players (Sim City project)
 The core game, its looks and the launch come first where they compete.
@@ -167,7 +206,7 @@ The core game, its looks and the launch come first where they compete.
 ### After the first full version
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
-| V3-105 | Other continents | Graphics | todo | Africa first |
+| V3-105 | Other continents | City | done | #262, #263: ids, colours, rules and pickers. Shapes are V3-155 |
 
 ### Built
 | Task | What | Owner | Status | Notes |
@@ -207,7 +246,7 @@ The core game, its looks and the launch come first where they compete.
 | V3-57 | Landmarks | Graphics | in-review | #93, #100, #106 |
 | V3-58 | Supply-chain balance | City | in-review | #95 |
 | V3-60 | Cheat menu | City | in-review | #64, #132, #133 |
-| V3-61 | Follow a person | Graphics | in-review | #63 vehicles, #115 people. Camera jumps between stops |
+| V3-61 | Follow a person | Roads | done | #260. GitHub check only, not play-tested |
 | V3-62 | Weather and disasters check | City | in-review | #89, #91, #129, #132 |
 | V3-64 | Smaller steps in big cities, softer staff cost | Graphics | in-review | #112 |
 | V3-63 | Long play | Controls | in-review | #111. Four cities, 50 years, three runs |
@@ -345,3 +384,9 @@ Acceptance: UI/logic tests covering all five clarity fixes.
 
 ## Phase 2: A game you can play from start to finish
 - **P2-1 Playable** (`in-review`, owner: Claude): start and pause menu, named saves, build menu with prices, tool hints, guide, warnings, new camera, roads carry power and water, stable growth and budget, exact saves, no month-end freezes.
+
+## Antigravity's queue
+In this order, one pull request each: V3-600, V3-601, V3-409 (brief 06), V3-168 (brief 07), V3-152 (brief 12). More technical work from the missing-features list is added here once the owner has picked. Rules: section 9 of `docs/WORKING-TOGETHER.md`.
+
+## Later (wanted by the owner, low priority)
+A solid general game that looks and feels good comes first. Then: Indian festivals; monsoon with flooding and drains; Mumbai style local trains and markets.

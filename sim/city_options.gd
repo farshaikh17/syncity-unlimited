@@ -12,7 +12,7 @@ const FUTURE_KEYS: Array[String] = ["fusion_plant", "holo_plaza", "skyspire", "s
 ## Every option with its value in a new city. The first page of a new city shows these, so Start works at once.
 const DEFAULTS: Dictionary = {
 	"growth": 1, "future": "later", "computer_towns": true, "disasters": 0, "weather": true, "resources_run_out": true,
-	"small_streets": true, "homelessness": true, "slums": true, "can_resign": true, "unlimited_money": false,
+	"small_streets": true, "homelessness": true, "slums": true, "road_wear": true, "parking": false, "can_resign": true, "unlimited_money": false,
 }
 
 ## 0 slow, 1 normal, 2 fast (see GrowthSystem.pick_lots).
@@ -26,12 +26,16 @@ var small_streets: bool = true
 var homelessness: bool = true
 ## Off: people without a home put up no slums.
 var slums: bool = true
+## Off: roads never wear out and there are no accidents.
+var road_wear: bool = true
+## On: businesses and the city must find room for the cars. Off by default.
+var parking: bool = false
 
 
 ## All options as they are now. The towns belong to the region, so the caller adds "computer_towns" when there is one.
 static func read(world: SimWorld) -> Dictionary:
 	var out: Dictionary = DEFAULTS.duplicate()
-	for key: String in ["growth", "future", "resources_run_out", "small_streets", "homelessness", "slums"]:
+	for key: String in ["growth", "future", "resources_run_out", "small_streets", "homelessness", "slums", "road_wear", "parking"]:
 		out[key] = world.options.get(key)
 	out["disasters"] = world.wide.disasters.frequency
 	out["weather"] = world.wide.weather.enabled
@@ -53,6 +57,13 @@ static func set_value(world: SimWorld, key: String, value: Variant) -> void:
 				world.housing.clear(world)
 			if key in ["homelessness", "slums"] and not bool(value):
 				world.slums.clear()
+		"parking":
+			world.options.parking = bool(value)
+			world.parking.step(world)
+		"road_wear":
+			world.options.road_wear = bool(value)
+			if not bool(value):
+				world.road_wear.clear(world)
 		"disasters":
 			world.wide.disasters.frequency = clampi(int(value), 0, DisasterSystem.FREQUENCY_NAMES.size() - 1)
 		"weather":

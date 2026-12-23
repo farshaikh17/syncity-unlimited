@@ -10,8 +10,8 @@ const MAX_PEOPLE: int = 3000
 ## One figure on a side of a tile for this many walkers a day.
 const WALKERS_PER_FIGURE: float = 14.0
 const CLOTHES: Array[Color] = [
-	Color(0.62, 0.20, 0.18), Color(0.18, 0.32, 0.52), Color(0.78, 0.74, 0.66), Color(0.26, 0.42, 0.30),
-	Color(0.20, 0.20, 0.23), Color(0.74, 0.56, 0.22), Color(0.48, 0.30, 0.46), Color(0.42, 0.52, 0.60),
+	Color(0.51, 0.29, 0.25), Color(0.26, 0.36, 0.48), Color(0.75, 0.70, 0.61), Color(0.34, 0.42, 0.31),
+	Color(0.25, 0.26, 0.28), Color(0.60, 0.49, 0.29), Color(0.44, 0.34, 0.42), Color(0.48, 0.53, 0.57),
 ]
 
 var sim_world: SimWorld
@@ -100,11 +100,11 @@ func _place_people(t: Vector2i) -> void:
 		return
 	var ts: float = sim_world.terrain.tile_size
 	var mask: int = sim_world.road_graph.get_neighbor_mask(t)
-	if (mask != 10 and mask != 5) or sim_world.terrain.is_water_tile(t.x, t.y) or sim_world.road_graph.get_level(t) != RoadGraph.LEVEL_GROUND or sim_world.road_graph.get_road_type(t) == "highway" or sim_world.road_graph.is_roundabout(t):
+	if (mask != 10 and mask != 5) or sim_world.terrain.is_water_tile(t.x, t.y) or sim_world.road_graph.get_level(t) != RoadGraph.LEVEL_GROUND or sim_world.road_graph.get_road_type(t) in RoadGraph.HIGHWAY_TYPES or sim_world.road_graph.is_roundabout(t):
 		return
 	var run: Vector2i = Vector2i(1, 0) if mask == 10 else Vector2i(0, 1)
 	var r_type: String = sim_world.road_graph.get_road_type(t)
-	var off: float = ts * (0.45 if r_type == "avenue" else (0.415 if r_type == "road" else 0.39))
+	var off: float = ts * (0.465 if RoadGraph.is_avenue(r_type) else (0.415 if r_type == "road" else 0.39))
 	for side: int in [-1, 1]:
 		var beside: Vector2i = t + Vector2i(run.y, run.x) * side
 		var people: int = _people_beside(beside, hash(t) + side, float(_foot.get(t, 0.0)))

@@ -1,0 +1,62 @@
+name: Material sample screenshots
+
+# Same camera and light, preview disabled/enabled; no dummy screenshots.
+on:
+  pull_request:
+    branches: [main]
+    paths: ["game/buildinggen/material_detail.gd", "game/shaders/building_facade.gdshader", "tools/material_sample.gd", "tools/capture_material_sample.gd", ".github/workflows/material-sample.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: material-sample-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.8-stable"
+
+jobs:
+  pictures:
+    name: Material sample (${{ matrix.quality }})
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'gpt/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        quality: [low, medium, high, ultra]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install a virtual display and a software renderer
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q xvfb mesa-vulkan-drivers libvulkan1
+
+      - name: Cache Godot binary
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/bin/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
+
+      - name: Download Godot ${{ env.GODOT_VERSION }}
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/.local/bin
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip -d /tmp/godot_extract
+          mv "/tmp/godot_extract/Godot_v${GODOT_VERSION}_linux.x86_64" ~/.local/bin/godot
+          chmod +x ~/.local/bin/godot
+
+      - name: Import project resources
+        run: ~/.local/bin/godot --headless --path . --import --quit
+
+      - name: Take pictures
+        run: xvfb-run -a -s "-screen 0 1280x720x24" ~/.local/bin/godot --path . --script res://tools/capture_material_sample.gd -- "${{ matrix.quality }}"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: material-sample-${{ matrix.quality }}
+          path: captures/v3-134-material-sample-${{ matrix.quality }}/
+          if-no-files-found: error

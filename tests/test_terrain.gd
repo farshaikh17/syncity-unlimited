@@ -7,6 +7,8 @@ static func run(assert_fn: Callable) -> void:
 	_test_tile_world_roundtrip(assert_fn)
 	_test_heightmap_and_chunks(assert_fn)
 	_test_map_view_builds_chunks(assert_fn)
+	_test_land_types(assert_fn)
+	_test_mumbai(assert_fn)
 
 
 static func _test_tile_world_roundtrip(assert_fn: Callable) -> void:
@@ -41,3 +43,31 @@ static func _test_map_view_builds_chunks(assert_fn: Callable) -> void:
 	view.build(terrain)
 	assert_fn.call(view.get_chunk_count() == 64, "MapView builds 64 chunks for 256x256 terrain")
 	view.free()
+
+
+static func _test_land_types(assert_fn: Callable) -> void:
+	for type: String in LandGen.TYPES:
+		var world: SimWorld = SimWorld.new(11, 256, 256)
+		LandGen.apply(world, type)
+		var share: float = LandGen.buildable_share(world.terrain)
+		assert_fn.call(share >= 0.4, "Land type %s leaves room to build (%.0f%%)" % [type, share * 100.0])
+		assert_fn.call(AmbientView.find_waterway(world.terrain).size() > 8, "Land type %s has a waterway ships can travel" % type)
+	var city: SimWorld = SimWorld.new(11, 128, 128)
+	LandGen.apply(city, "mountains")
+	var back: SimWorld = SaveLoad.load_from_dict(SaveLoad.save_to_dict(city))
+	assert_fn.call(back.terrain.heights == city.terrain.heights and back.terrain.max_build_rise == LandGen.MAX_BUILD_RISE, "A saved city keeps its land and its slope rule")
+	var old: SimWorld = SaveLoad.load_from_dict(SaveLoad.save_to_dict(SimWorld.new(11, 128, 128)))
+	assert_fn.call(old.terrain.max_build_rise == INF, "A city from before has no slope rule")
+	var grown: SimWorld = MapGrowth.grow(city, "west")
+	var origin: Vector2i = grown.wide.land_gen["origin"] as Vector2i
+	var h: float = float(LandGen.source(grown.wide.land_gen).call("height", 20 + origin.x, 60 + origin.y))
+	assert_fn.call(absf(grown.terrain.get_corner_height(20, 60) - h) < 0.01, "Bought land carries on the same landscape")
+
+
+static func _test_mumbai(assert_fn: Callable) -> void:
+	var land: MumbaiLand = MumbaiLand.shared()
+	assert_fn.call(land.size == Vector2i(512, 960), "The Mumbai map data loads")
+	var terrain: TerrainMap = TerrainMap.new(land.size.x, land.size.y)
+	land.fill(terrain, Vector2i.ZERO)
+	# The Arabian Sea in the west, Sanjay Gandhi National Park's hills in the north, the built-up south.
+	assert_fn.call(terrain.is_water_tile(20, 500) and terrain.get_tile_height(300, 150) > 20.0 and not terrain.is_water_tile(140, 780), "Mumbai has its sea, hills and south city where they belong")

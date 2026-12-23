@@ -66,7 +66,7 @@ func update_region(changed_rect: Rect2i, zone_layer: GridLayer, road_graph: Road
 			if tile_to_lot[y * width + x] >= 0:
 				continue
 			var z_type: int = int(zone_layer.get_value(x, y))
-			if z_type == Zones.Type.NONE or road_graph.has_road(t) or terrain.is_water_tile(x, y):
+			if z_type == Zones.Type.NONE or road_graph.has_road(t) or _blocked(terrain, x, y):
 				continue
 			var road_dir: Vector2i = _adjacent_road_dir(t, road_graph)
 			if road_dir == Vector2i.ZERO:
@@ -94,7 +94,7 @@ func update_yards(area: Rect2i, zone_layer: GridLayer, road_graph: RoadGraph, te
 		for x: int in range(rect.position.x, rect.end.x):
 			var i: int = y * width + x
 			tile_to_yard[i] = -1
-			if tile_to_lot[i] < 0 and int(zone_layer.get_value(x, y)) != Zones.Type.NONE and not road_graph.has_road(Vector2i(x, y)) and not terrain.is_water_tile(x, y):
+			if tile_to_lot[i] < 0 and int(zone_layer.get_value(x, y)) != Zones.Type.NONE and not road_graph.has_road(Vector2i(x, y)) and not _blocked(terrain, x, y):
 				open.append(Vector2i(x, y))
 	for step: int in range(YARD_DEPTH):
 		var found: Dictionary = {}
@@ -162,7 +162,7 @@ func _adjacent_road_dir(t: Vector2i, road_graph: RoadGraph) -> Vector2i:
 		if not road_graph.has_road(nb):
 			continue
 		var r_type: String = road_graph.get_road_type(nb)
-		var rank: int = 3 if r_type == "avenue" else (2 if r_type == "road" else 1)
+		var rank: int = 3 if RoadGraph.is_avenue(r_type) else (2 if r_type == "road" else 1)
 		if rank > best_rank:
 			best_rank = rank
 			best_dir = d
@@ -210,7 +210,7 @@ func _can_place_lot(rect: Rect2i, z_type: int, zone_layer: GridLayer, road_graph
 				return false
 			if int(zone_layer.get_value(x, y)) != z_type:
 				return false
-			if road_graph.has_road(Vector2i(x, y)) or terrain.is_water_tile(x, y):
+			if road_graph.has_road(Vector2i(x, y)) or _blocked(terrain, x, y):
 				return false
 	return true
 
@@ -220,7 +220,7 @@ func _is_lot_tiles_valid(rect: Rect2i, z_type: int, zone_layer: GridLayer, road_
 		for x: int in range(rect.position.x, rect.end.x):
 			if int(zone_layer.get_value(x, y)) != z_type:
 				return false
-			if road_graph.has_road(Vector2i(x, y)) or terrain.is_water_tile(x, y):
+			if road_graph.has_road(Vector2i(x, y)) or _blocked(terrain, x, y):
 				return false
 	return true
 
@@ -315,3 +315,8 @@ func get_next_id() -> int:
 
 func set_next_id(val: int) -> void:
 	_next_lot_id = val
+
+
+## Water, or a slope too steep to build on.
+func _blocked(terrain: TerrainMap, x: int, y: int) -> bool:
+	return terrain.is_water_tile(x, y) or terrain.is_too_steep(x, y)

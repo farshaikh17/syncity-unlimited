@@ -18,6 +18,7 @@ static func run(assert_fn: Callable) -> void:
 	_jobs(assert_fn)
 	_visitors(assert_fn)
 	_undo_materials(assert_fn)
+	_old_world(assert_fn)
 
 
 static func _models(assert_fn: Callable) -> void:
@@ -80,3 +81,15 @@ static func _undo_materials(assert_fn: Callable) -> void:
 	poor.command_bus.place_service(Vector2i(10, 12), "fusion_plant")
 	poor.undo_history.undo()
 	assert_fn.call(int(poor.deposits.stock["steel"]) == 50 and poor.funds == funds2, "Undo: a part-bought build gives back stock and money")
+
+
+static func _old_world(assert_fn: Callable) -> void:
+	var fallback: int = LandmarkBuilder.get_mesh("unknown", Vector2i(2, 2), 8.0).surface_get_array_len(0)
+	var world: SimWorld = _flat()
+	var x: int = 4
+	for id: String in ["great_arena", "great_lighthouse", "hanging_gardens", "grand_pagoda", "column_temple", "victory_arch"]:
+		var size: Array = world.services.get_def(id)["size"] as Array
+		var m: ArrayMesh = LandmarkBuilder.get_mesh(id, Vector2i(int(size[0]), int(size[1])), 8.0)
+		assert_fn.call(m.surface_get_array_len(0) > fallback * 2 and m.surface_get_array_len(0) / 3 < 9000, "Wonders: %s has its own model (%d triangles)" % [id, m.surface_get_array_len(0) / 3])
+		assert_fn.call(world.command_bus.place_service(Vector2i(x, 20), id), "Wonders: %s can be built" % id)
+		x += 8

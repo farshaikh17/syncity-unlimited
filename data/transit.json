@@ -44,8 +44,15 @@
       "name": "Train", "on_road": false, "min_stops": 2, "color": "#a05bd6",
       "stop_cost": 3000, "track_cost": 70, "vehicle_cost": 55000,
       "stop_upkeep": 90, "track_upkeep": 4, "vehicle_upkeep": 1800,
-      "capacity": 360, "speed_kph": 95, "dwell_min": 0.8,
+      "capacity": 360, "speed_kph": 95, "dwell_min": 0.8, "water_cost": 350,
       "walk_radius": 24, "fare": 0.60, "text": "Fast over long distances. Stations far apart."
+    },
+    "highspeed": {
+      "name": "High-speed train", "on_road": false, "min_stops": 2, "min_gap_tiles": 24, "color": "#f2f4f8",
+      "stop_cost": 12000, "track_cost": 180, "vehicle_cost": 180000,
+      "stop_upkeep": 260, "track_upkeep": 8, "vehicle_upkeep": 4200,
+      "capacity": 500, "speed_kph": 260, "dwell_min": 1.0, "water_cost": 600,
+      "walk_radius": 30, "fare": 1.20, "text": "Very fast, with stations far apart. A station at the edge of the map runs on to the city next door."
     },
     "skytrain": {
       "name": "Sky train", "on_road": true, "min_stops": 2, "color": "#35d0e0",
@@ -60,6 +67,13 @@
       "stop_upkeep": 40, "track_upkeep": 0, "vehicle_upkeep": 120,
       "capacity": 60, "speed_kph": 25, "dwell_min": 0.2, "min_leg_min": 0.1,
       "walk_radius": 14, "fare": 0.0, "text": "A walkway between two mega towers."
+    },
+    "monorail": {
+      "name": "Monorail", "on_road": false, "min_stops": 2, "color": "#e0587a",
+      "stop_cost": 3000, "track_cost": 130, "vehicle_cost": 45000, "water_cost": 250,
+      "stop_upkeep": 90, "track_upkeep": 6, "vehicle_upkeep": 1500,
+      "capacity": 240, "speed_kph": 70, "dwell_min": 0.4,
+      "walk_radius": 20, "fare": 0.45, "text": "A train on its own beam above the ground. Fits over wide roads."
     },
     "ferry": {
       "name": "Ferry", "on_road": false, "over_water": true, "min_stops": 2, "color": "#35b6d8",

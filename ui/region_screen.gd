@@ -271,7 +271,7 @@ func _make_landscape(region_seed: int) -> ImageTexture:
 	var w: int = RegionMap.COLS * RegionLand.CELL_TILES / step
 	var h: int = RegionMap.ROWS * RegionLand.CELL_TILES / step
 	var img: Image = Image.create(w, h, false, Image.FORMAT_RGB8)
-	var land: RegionLand = RegionLand.new(region_seed)
+	var land: RegionLand = RegionLand.new(region_seed, RegionMap.load_or_create(region_seed).land_version)
 	for y: int in range(h):
 		for x: int in range(w):
 			var v: float = land.height(x * step + step / 2, y * step + step / 2)

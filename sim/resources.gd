@@ -345,7 +345,7 @@ func _process(world: SimWorld, u: Dictionary, def: Dictionary) -> void:
 	var outs: Dictionary = recipe.get("out", {}) as Dictionary
 	if ins.is_empty() or outs.is_empty():
 		return
-	var runs: int = roundi(float(int(def.get("capacity", 0))) * world.utilities.wear(u, world.month_count))
+	var runs: int = roundi(float(int(u.get("capacity", def.get("capacity", 0)))) * world.utilities.wear(u, world.month_count))
 	for k: Variant in ins.keys():
 		runs = mini(runs, int(stock.get(str(k), 0)) / maxi(1, int(ins[k])))
 	for k: Variant in outs.keys():
@@ -358,7 +358,7 @@ func _process(world: SimWorld, u: Dictionary, def: Dictionary) -> void:
 				return
 		for k: Variant in ins.keys():
 			if int(stock.get(str(k), 0)) < int(ins[k]):
-				_warn(world, "idle_in:%s:%s" % [str(k), str(u["origin"])], "The %s stands idle: it has no %s. Mine or buy more." % [name, String(PRODUCT[str(k)])])
+				_warn(world, "idle_in:%s:%s" % [str(k), str(u["origin"])], "The %s stands idle: it has no %s. Mine more, or stop selling it." % [name, String(PRODUCT[str(k)])])
 				return
 		return
 	for k: Variant in ins.keys():

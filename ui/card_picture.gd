@@ -46,7 +46,7 @@ static func id_of(item: Dictionary) -> String:
 
 
 func has_picture() -> bool:
-	return _texture != null or picture_id in ["street", "road", "avenue", "highway", "ramp", "trumpet", "cloverleaf", "interchange", "roundabout", "junction_lights", "junction_stop", "lanes", "bus_lane", "trucks", "flip", "jams", "bus", "tram", "metro", "train", "ferry", "skytrain", "lines", "power_line", "water_pipe"]
+	return _texture != null or picture_id in ["street", "road", "avenue", "highway", "ramp", "trumpet", "cloverleaf", "interchange", "roundabout", "junction_lights", "junction_stop", "lanes", "footpath", "cycle_path", "footbridge", "flyover", "reshape", "bus_lane", "trucks", "flip", "jams", "toll", "bus", "tram", "metro", "train", "highspeed", "monorail", "ferry", "skytrain", "lines", "power_line", "water_pipe"]
 
 
 func _draw() -> void:
@@ -113,6 +113,38 @@ func _draw() -> void:
 			_arrow([29, 60, 29, 30, 20, 24], Vector2(-1, 0))
 			_arrow([59, 60, 59, 22], Vector2(0, -1))
 			_arrow([89, 60, 89, 30, 98, 24], Vector2(1, 0))
+		"footbridge":
+			draw_rect(Rect2(0, 48, 118, 18), ASPHALT)
+			draw_rect(Rect2(22, 22, 74, 7), Color("cfcac0"))
+			for x: float in [22.0, 90.0]:
+				draw_rect(Rect2(x, 29, 6, 22), Color("aeb8be"))
+			draw_circle(Vector2(58, 11), 4.0, Color("3f4a52"))
+			draw_rect(Rect2(55, 15, 6, 8), Color("a14f3f"))
+		"flyover":
+			draw_rect(Rect2(0, 52, 118, 14), ASPHALT)
+			draw_rect(Rect2(48, 40, 22, 30), ASPHALT)
+			for x: float in [30.0, 86.0]:
+				draw_rect(Rect2(x, 30, 5, 24), Color("aeb8be"))
+			draw_polyline(PackedVector2Array([Vector2(0, 50), Vector2(26, 28), Vector2(92, 28), Vector2(118, 50)]), Color("cfcac0"), 7.0)
+		"footpath":
+			draw_rect(Rect2(0, 18, 118, 34), Color("cfc6b2"))
+			for x: float in [20.0, 58.0, 96.0]:
+				draw_circle(Vector2(x, 14), 9.0, Color("5c8f45"))
+			for x: float in [34.0, 74.0]:
+				draw_circle(Vector2(x, 29), 4.0, Color("3f4a52"))
+				draw_rect(Rect2(x - 3, 33, 6, 12), Color("a14f3f"))
+		"cycle_path":
+			draw_rect(Rect2(0, 20, 118, 30), Color("33857a"))
+			for x: float in [40.0, 76.0]:
+				draw_arc(Vector2(x, 38), 10.0, 0.0, TAU, 20, Color.WHITE, 2.5)
+			draw_polyline(PackedVector2Array([Vector2(40, 38), Vector2(52, 24), Vector2(68, 24), Vector2(76, 38), Vector2(56, 38), Vector2(52, 24)]), Color.WHITE, 2.5)
+		"reshape":
+			draw_rect(Rect2(0, 6, 118, 58), ASPHALT)
+			draw_rect(Rect2(0, 26, 118, 18), Color("5c8f45"))
+			for x: float in [18.0, 46.0, 74.0, 102.0]:
+				draw_circle(Vector2(x, 35), 6.0, Color("3f6e2f"))
+			_dashes(Vector2(0, 16), Vector2(118, 16))
+			_dashes(Vector2(0, 54), Vector2(118, 54))
 		"bus_lane":
 			draw_rect(Rect2(0, 6, 118, 58), ASPHALT)
 			draw_rect(Rect2(0, 36, 118, 26), Color("a8443c"))
@@ -125,6 +157,10 @@ func _draw() -> void:
 			draw_circle(Vector2(49, 44), 3.2, Color("22282c"))
 			draw_circle(Vector2(69, 44), 3.2, Color("22282c"))
 			draw_line(Vector2(42, 18), Vector2(76, 52), SIGN_RED, 4)
+		"toll":
+			_road(30, 0)
+			draw_circle(Vector2(59, 34), 15, Color("e8b83a"))
+			draw_string(ThemeDB.fallback_font, Vector2(53, 42), "$", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("22282c"))
 		"flip":
 			_road(30, 0)
 			draw_rect(Rect2(22, 21, 74, 28), Color.WHITE)
@@ -149,6 +185,9 @@ func _draw() -> void:
 			draw_circle(Vector2(73, 52), 3, YELLOW)
 		"train":
 			_side_view(Color("2f6f9f"), 3, true)
+		"highspeed":
+			_side_view(Color("e8ecf2"), 3, true)
+			draw_rect(Rect2(8, 40, 102, 4), Color("c0392b"))
 		"skytrain":
 			draw_rect(Rect2(0, 0, 118, 70), SKY)
 			for b: Rect2 in [Rect2(8, 34, 16, 36), Rect2(28, 24, 14, 46), Rect2(76, 28, 18, 42), Rect2(98, 38, 14, 32)]:
@@ -161,6 +200,15 @@ func _draw() -> void:
 				draw_rect(Rect2(14 + i * 30, 20, 29, 20), Color.WHITE)
 				draw_rect(Rect2(17 + i * 30, 24, 23, 8), Color("26343c"))
 				draw_rect(Rect2(14 + i * 30, 34, 29, 3), Color("35d0e0"))
+		"monorail":
+			draw_rect(Rect2(0, 0, 118, 70), SKY)
+			draw_rect(Rect2(0, 62, 118, 8), ASPHALT)
+			for x: float in [28.0, 84.0]:
+				draw_rect(Rect2(x, 42, 6, 24), Color("aeb8be"))
+			draw_rect(Rect2(0, 38, 118, 6), Color("cfcac0"))
+			draw_rect(Rect2(30, 22, 60, 16), Color("e0587a"))
+			for x: int in range(5):
+				draw_rect(Rect2(34 + x * 11, 26, 8, 6), Color("26343c"))
 		"ferry":
 			draw_rect(Rect2(0, 0, 118, 70), SKY)
 			draw_rect(Rect2(0, 46, 118, 24), Color("3e7fa6"))

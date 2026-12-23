@@ -20,6 +20,8 @@ var promoted: String = ""
 var last_shoppers: int = 0 # shop jobs the neighbours' shoppers ask for, set by the world
 var last_income: int = 0
 var last_promote_cost: int = 0
+var _beds_month: int = -1
+var _beds: float = 0.0
 
 
 static func cfg() -> Dictionary:
@@ -108,7 +110,8 @@ func step_month(world: SimWorld) -> int:
 	amounts["trade"] = float(chain["chips_out"]) + float(chain["food_out"]) + float(chain["goods_out"])
 	amounts["learning"] = minf(sv.sum_bonus("college_places"), pop * 0.12 * clampf(world.civics.education / 50.0, 0.3, 1.5)) * _boost("learning")
 
-	incomes["tourism"] = float(amounts["tourism"]) * float(prices["visitor"])
+	# Visitors who find a bed stay the night, and spend as much again.
+	incomes["tourism"] = float(amounts["tourism"]) * float(prices["visitor"]) + guests(world) * float(prices["guest"])
 	incomes["food"] = (float(chain["food_local"]) + float(chain["food_out"])) * float(prices["food"]) + float(chain["crops_local"]) * float(prices["crops"])
 	incomes["high_tech"] = float(chain["chips_out"]) * float(prices["chips"])
 	incomes["trade"] = float(chain["goods_out"]) * float(prices["goods"])
@@ -126,6 +129,28 @@ func step_month(world: SimWorld) -> int:
 ## What the towns next door can buy of this a month, by their size. No limit outside a region.
 static func _market(world: SimWorld, what: String) -> float:
 	return float(world.wide.market_capacity.get(what, 1 << 30))
+
+
+## Visitors who sleep in the city's hotels this month: never more than 6 in 10 of them, and never more than there are beds.
+func guests(world: SimWorld) -> float:
+	return minf(float(amounts.get("tourism", 0.0)) * 0.6, world.services.sum_bonus("hotel_beds") + zoned_beds(world))
+
+
+## Beds in the hotels that opened on shop zones.
+func zoned_beds(world: SimWorld) -> float:
+	if world.month_count != _beds_month:
+		_beds_month = world.month_count
+		_beds = 0.0
+		for b_v: Variant in world.buildings.values():
+			var b: Dictionary = b_v as Dictionary
+			if int(b.get("zone_cat", 0)) == Zones.Category.COMMERCIAL and not bool(b.get("abandoned", false)):
+				_beds += float(world.building_registry.get_def(str(b["def_id"])).get("hotel_beds", 0.0))
+	return _beds
+
+
+## A hotel has just opened: counted at once, the rest is added up again next month.
+func add_beds(beds: float) -> void:
+	_beds += beds
 
 
 ## Shop and hotel jobs the visitors of last month ask for: they sleep, eat and shop in the city.
@@ -147,13 +172,14 @@ static func _level_for(id: String, amount: float) -> int:
 
 ## Sights bring people, but only if they can get in and like what they find.
 func _visitors(world: SimWorld, per_point: float) -> float:
-	var sights: float = world.services.sum_bonus("attraction") + MegaProjects.shared_attraction(world)
+	var sights: float = world.services.sum_bonus("attraction") + MegaProjects.shared_attraction(world) + world.events.sights
 	if sights <= 0.0:
 		return 0.0
 	var visitors: float = sights * per_point * access(world) * comfort(world)
 	# Visitors come from the people next door (1 in 100 each month) and, with the region's airport, from further away.
 	if world.wide.visitor_pool >= 0 and world.wide.empty_sides.is_empty():
-		visitors = minf(visitors, float(world.wide.visitor_pool) * 0.01 + (400.0 if world.wide.regional_airport else 0.0) + 300.0 * MegaProjects.wonders(world).size())
+		# Hotel beds let people from further away come and stay.
+		visitors = minf(visitors, float(world.wide.visitor_pool) * 0.01 + (400.0 if world.wide.regional_airport else 0.0) + 300.0 * MegaProjects.wonders(world).size() + (world.services.sum_bonus("hotel_beds") + zoned_beds(world)) * 0.5)
 	return visitors
 
 
@@ -188,6 +214,8 @@ func advice(world: SimWorld, id: String) -> String:
 				return "Build a road to the edge of the map, so visitors can drive in."
 			if comfort(world) < 0.8:
 				return "Visitors complain about smoke, crime or rubbish. Clean up first."
+			if sv.sum_bonus("hotel_beds") + zoned_beds(world) < float(amounts.get("tourism", 0.0)) * 0.3:
+				return "Build a hotel, so visitors can stay the night and spend more."
 			return "Add more sights, and an airport or public transport to bring more people in."
 		"food":
 			if int(jobs.get("farming", 0)) < 20:

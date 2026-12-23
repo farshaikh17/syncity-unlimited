@@ -76,6 +76,10 @@ static func grow(world: SimWorld, side: String, region_origin: Vector2i = Vector
 	districts["layer"] = _relay(districts["layer"] as PackedByteArray, old, size, by, 0)
 	var disasters: Dictionary = wide["disasters"] as Dictionary
 	disasters["flood"] = _relay(disasters["flood"] as PackedByteArray, old, size, by, 0)
+	if not world.wide.land_gen.is_empty():
+		var spec: Dictionary = world.wide.land_gen.duplicate()
+		spec["origin"] = (spec["origin"] as Vector2i) - by
+		wide["land_gen"] = spec
 	wide["border_stubs"] = _moved_stubs(wide["border_stubs"] as Dictionary, by)
 	var ground: Dictionary = wide["resources"] as Dictionary
 	if bool(ground.get("generated", false)):
@@ -162,12 +166,15 @@ static func _water_bonus(world: SimWorld, land: TerrainMap) -> GridLayer:
 ## The old land where it was, and beyond the old edge the landscape of the region (or, for a city on its own, of its seed).
 static func _new_land(world: SimWorld, size: Vector2i, by: Vector2i, region_origin: Vector2i) -> TerrainMap:
 	var origin: Vector2i = -by
-	var source: RegionLand = RegionLand.new(world.seed_value)
+	var source: RefCounted = RegionLand.new(world.seed_value)
 	if world.wide.land_from_region:
-		source = RegionLand.new(world.wide.region_seed)
+		source = RegionLand.new(world.wide.region_seed, world.wide.region_land_version)
 		origin += region_origin
+	elif not world.wide.land_gen.is_empty():
+		source = LandGen.source(world.wide.land_gen)
+		origin += world.wide.land_gen["origin"] as Vector2i
 	var out: TerrainMap = TerrainMap.new(size.x, size.y, world.terrain.tile_size, world.terrain.chunk_size, world.terrain.sea_level)
-	source.fill(out, origin)
+	source.call("fill", out, origin)
 	var stride: int = size.x + 1
 	var old_stride: int = world.width + 1
 	for y: int in range(size.y + 1):
@@ -178,7 +185,7 @@ static func _new_land(world: SimWorld, size: Vector2i, by: Vector2i, region_orig
 			if far == 0:
 				out.heights[y * stride + x] = world.terrain.heights[at.y * old_stride + at.x]
 			elif far < BLEND:
-				var gap: float = world.terrain.heights[edge.y * old_stride + edge.x] - source.height(edge.x + by.x + origin.x, edge.y + by.y + origin.y)
+				var gap: float = world.terrain.heights[edge.y * old_stride + edge.x] - float(source.call("height", edge.x + by.x + origin.x, edge.y + by.y + origin.y))
 				out.heights[y * stride + x] += gap * (1.0 - float(far) / float(BLEND))
 	return out
 

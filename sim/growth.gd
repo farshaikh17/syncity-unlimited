@@ -92,12 +92,16 @@ static func has_powered_job_zone(world: SimWorld) -> bool:
 	var z_bytes: PackedByteArray = world.zone_layer.raw_bytes()
 	var p_bytes: PackedByteArray = world.utilities.power_layer.raw_bytes()
 	var total: int = world.width * world.height
-	for i: int in range(total):
-		if p_bytes[i] == 0:
+	# Looks only at the tiles of each work zone, because going through a big map tile by tile is slow.
+	for zone: int in range(256):
+		var cat: Zones.Category = Zones.category_of(zone)
+		if cat != Zones.Category.COMMERCIAL and cat != Zones.Category.INDUSTRIAL:
 			continue
-		var cat: Zones.Category = Zones.category_of(int(z_bytes[i]))
-		if cat == Zones.Category.COMMERCIAL or cat == Zones.Category.INDUSTRIAL:
-			return true
+		var i: int = z_bytes.find(zone)
+		while i >= 0 and i < total:
+			if p_bytes[i] != 0:
+				return true
+			i = z_bytes.find(zone, i + 1)
 	for b_v: Variant in world.buildings.values():
 		var b: Dictionary = b_v as Dictionary
 		if bool(b.get("abandoned", false)) or not bool(b.get("has_power", true)):
@@ -109,10 +113,10 @@ static func has_powered_job_zone(world: SimWorld) -> bool:
 
 
 static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary, abandon_months: int, recovery_months: int, grace_months: int, keys: Array, start_idx: int, end_idx: int) -> void:
-	var unemp_enforced: bool = (world.month_count >= grace_months) or has_powered_job_zone(world)
 	# A few people between jobs is normal; homes only empty when the city as a whole is short of work.
 	var jobless_share: float = float(world.traffic.unemployed_workers) / float(maxi(1, world.traffic.total_workers))
-	unemp_enforced = unemp_enforced and jobless_share > float((world.tuning.get("growth", {}) as Dictionary).get("normal_unemployment", 0.08))
+	var unemp_enforced: bool = jobless_share > float((world.tuning.get("growth", {}) as Dictionary).get("normal_unemployment", 0.08))
+	unemp_enforced = unemp_enforced and ((world.month_count >= grace_months) or has_powered_job_zone(world))
 	var active_pop: int = 0
 	var active_jobs: int = 0
 	for b_v: Variant in world.buildings.values():
@@ -147,7 +151,7 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 		if density >= 2:
 			ok = ok and bool(b.get("has_water", true))
 		b["bad_area"] = desir < req_desir
-		ok = ok and desir >= req_desir
+		ok = ok and desir >= req_desir and not world.goods.cut_off.has(bid)
 
 		if bool(b.get("abandoned", false)):
 			var jobs_ok: bool = (cat != Zones.Category.RESIDENTIAL) or (not unemp_enforced) or free_jobs >= float(b["residents"]) * workers_ratio * 0.5
@@ -245,6 +249,9 @@ static func _try_grow_lot(world: SimWorld, lot: Dictionary, desir_cfg: Dictionar
 	var max_stage: int = max_stage_now(world)
 	# A zone says how dense a street may become. Until the area is good enough for that, smaller buildings make a start.
 	var lowest: int = 1 if existing.is_empty() else int(existing["density"])
+	# Near the sights a hotel can be worth more than another shop, when visitors have nowhere to sleep.
+	if cat == Zones.Category.COMMERCIAL and desir >= _required_desirability(target_density, 1, desir_cfg, crowding(world)) * float(desir_cfg.get("commerce_ease", 0.75)) and Hotels.try_open(world, lot, target_density, existing, max_stage):
+		return true
 	for density: int in range(target_density, lowest - 1, -1):
 		for wish: Dictionary in _wishes(world, cat, origin, desir, density, desir_cfg):
 			if _build_wish(world, lot, cat, density, wish, existing, max_stage):

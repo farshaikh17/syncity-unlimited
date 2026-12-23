@@ -1,7 +1,7 @@
 class_name PersonPanel
 extends CanvasLayer
 ## A clicked person on foot: their day (home, work or school, shops, home) and where they are now.
-## Follow takes the camera to the place they are at for the hour on the clock, so it moves on through the day. The text is worked out when clicked and when the hour changes; nothing is stored.
+## Follow plays their day: a marker goes from place to place along their roads and the camera goes with it (see PersonJourney). Nothing is stored.
 
 var _world: SimWorld
 var _camera: CameraRig
@@ -12,7 +12,9 @@ var _body: Label
 var _follow_btn: Button
 var _day: Dictionary = {}
 var _hour_shown: int = -1
-var _stop_shown: int = -1
+var _steps: Array[Dictionary] = []
+var _played: float = 0.0
+var _marker: MeshInstance3D
 var following: bool = false
 
 
@@ -31,7 +33,6 @@ func show_person(info: Dictionary) -> void:
 	_day = PersonDay.plan(_world, info["tile"] as Vector2i, int(info["seed"]))
 	_title.text = str(_day.get("name", "Someone on foot"))
 	_hour_shown = -1
-	_stop_shown = -1
 	_refresh()
 	_panel.visible = true
 	_set_follow(false)
@@ -50,16 +51,31 @@ func is_following() -> bool:
 	return following and bool(_day.get("ok", false))
 
 
-## Called every frame: refreshes the text when the hour changes and, while following, moves the camera when the person moves on.
-func update_follow() -> void:
+## Called every frame: while following, moves the person along their day; otherwise refreshes the text when the hour changes.
+func update_follow(delta: float = 0.0) -> void:
+	if _marker != null:
+		_marker.visible = visible and is_following()
 	if _panel == null or not _panel.visible:
 		return
-	_refresh()
-	if is_following():
-		var stop: int = PersonDay.stop_at(_day, _hour())
-		if stop != _stop_shown:
-			_stop_shown = stop
-			_look_at_stop(stop)
+	if not is_following():
+		_refresh()
+		return
+	_played += delta
+	var now: Dictionary = PersonJourney.sample(_steps, _played)
+	var at: Vector2 = now["at"] as Vector2
+	var point: Vector3 = _ground(at)
+	_camera.look_at_point(point)
+	_marker.position = point + Vector3.UP * _world.terrain.tile_size * 1.4
+	_body.text = PersonDay.describe(_day, float(now["hour"]), bool(now["go"]))
+	if bool(now["done"]):
+		_set_follow(false)
+
+
+## The world point of a position between tiles.
+func _ground(at: Vector2) -> Vector3:
+	var a: Vector2i = Vector2i(at.floor())
+	var b: Vector2i = Vector2i(at.ceil())
+	return _world.terrain.tile_to_world(a.x, a.y).lerp(_world.terrain.tile_to_world(b.x, b.y), maxf(at.x - floorf(at.x), at.y - floorf(at.y)))
 
 
 func _hour() -> float:
@@ -74,19 +90,42 @@ func _refresh() -> void:
 	_body.text = PersonDay.describe(_day, _hour())
 
 
-func _look_at_stop(stop: int) -> void:
-	var s: Dictionary = (_day["stops"] as Array)[stop] as Dictionary
-	var t: Vector2i = s["tile"] as Vector2i
-	_camera.look_at_point(_world.terrain.tile_to_world(t.x, t.y), 60.0)
-
-
 func _set_follow(on: bool) -> void:
 	following = on and bool(_day.get("ok", false))
-	_stop_shown = -1
 	if following:
+		_steps = PersonJourney.steps(_day)
+		_played = 0.0
+		_make_marker()
+		var start: Vector2 = PersonJourney.sample(_steps, 0.0)["at"] as Vector2
+		_camera.look_at_point(_ground(start), 60.0)
 		update_follow()
+	else:
+		_hour_shown = -1
+		if _marker != null:
+			_marker.visible = false
 	if _follow_btn != null:
 		_follow_btn.text = "Stop following" if following else "Follow through the day"
+
+
+## A pin that points down at the person, seen through buildings.
+func _make_marker() -> void:
+	if _marker != null:
+		return
+	var size: float = _world.terrain.tile_size
+	var cone: CylinderMesh = CylinderMesh.new()
+	cone.top_radius = size * 0.35
+	cone.bottom_radius = 0.0
+	cone.height = size
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 0.75, 0.15)
+	mat.no_depth_test = true
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA # drawn after everything solid
+	cone.material = mat
+	_marker = MeshInstance3D.new()
+	_marker.mesh = cone
+	_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_marker)
 
 
 func close() -> void:
@@ -96,6 +135,8 @@ func close() -> void:
 func _close() -> void:
 	following = false
 	_day = {}
+	if _marker != null:
+		_marker.visible = false
 	if _panel != null:
 		_panel.visible = false
 
@@ -122,6 +163,6 @@ func _build_ui() -> void:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	box.add_child(row)
-	_follow_btn = UiTheme.button("Follow through the day", func() -> void: _set_follow(not following), "The camera goes to where this person is for the hour on the clock")
+	_follow_btn = UiTheme.button("Follow through the day", func() -> void: _set_follow(not following), "Watch their day: the camera goes with them from home to work, the shops and back")
 	row.add_child(_follow_btn)
 	row.add_child(UiTheme.close_button(_close))

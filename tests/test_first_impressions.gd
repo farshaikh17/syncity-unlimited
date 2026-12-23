@@ -6,6 +6,7 @@ static func run(assert_fn: Callable) -> void:
 	var world: SimWorld = SimWorld.new(7, 64, 64)
 	world.begin_in_spring()
 	assert_fn.call(world.tick_count == 3 * world.ticks_per_month and not TerrainTools.is_founded(world), "A new city opens in April and its land is still free to shape")
+	assert_fn.call(UiTheme.date_text(world.month_count) == "Apr, Year 1", "The date on screen says April, like the season")
 	var back: SimWorld = SaveLoad.load_from_dict(SaveLoad.save_to_dict(world))
 	assert_fn.call(back.start_tick == world.start_tick and back.tick_count == world.tick_count, "The day a city opened on is saved")
 

@@ -13,7 +13,10 @@ var _city: Label
 var _widen: Button
 var _widest: Button
 var _since: Label
+var _lights: Button
 var _scroll: ScrollContainer
+var _tolls: HBoxContainer
+var _toll_price: OptionButton
 var _compare: TrafficCompare
 var _worst_road: Vector2i = Vector2i(-1, -1)
 var _refresh_wait: float = 0.0
@@ -46,6 +49,20 @@ func _process(delta: float) -> void:
 	if _refresh_wait <= 0.0:
 		_refresh_wait = 2.0
 		_rebuild()
+
+
+const LIGHTS_RULE: String = "coordinated_lights"
+
+
+## The monthly cost of timing the lights together, or -1 when there is nothing to offer: it is on, the city is too small, or no junction is over its limit.
+static func lights_offer(world: SimWorld, jammed: int) -> int:
+	var def: Dictionary = world.policies.get_def(LIGHTS_RULE)
+	var pop: int = world.demand_model.pop_total
+	if def.is_empty() or jammed <= 0 or world.policies.is_active(LIGHTS_RULE):
+		return -1
+	if pop < int(def.get("population", 0)) and world.milestones.enforce_unlocks:
+		return -1
+	return PolicySystem.monthly_cost_of(def, pop)
 
 
 ## The worst junctions, slowest first. Each entry: tile, control, volume, limit, ratio, delay_min.
@@ -98,6 +115,22 @@ func _build_ui() -> void:
 	_since.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_since.custom_minimum_size = Vector2(410, 0)
 	box.add_child(_since)
+	_lights = UiTheme.button("", func() -> void:
+		_world.command_bus.set_policy(LIGHTS_RULE, true)
+		_rebuild(),
+		"Busy junctions with lights pass far more cars. Counted again next month. Switch it off in City Hall, Rules.")
+	_lights.visible = false
+	box.add_child(_lights)
+	_tolls = HBoxContainer.new()
+	_tolls.add_theme_constant_override("separation", 8)
+	box.add_child(_tolls)
+	_tolls.add_child(UiTheme.label("Toll price", 14))
+	_toll_price = OptionButton.new()
+	for price: int in Tolls.PRICES:
+		_toll_price.add_item(UiTheme.money(price), price)
+	_toll_price.tooltip_text = "A dearer toll earns more from each car and sends more drivers another way."
+	_toll_price.item_selected.connect(func(i: int) -> void: _world.command_bus.set_toll_price(Tolls.PRICES[i]))
+	_tolls.add_child(_toll_price)
 	box.add_child(UiTheme.label("Worst junctions", 16))
 	_summary = UiTheme.label("", 13, UiTheme.MUTED)
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -118,10 +151,13 @@ func _rebuild() -> void:
 		return
 	_rebuild_city()
 	_rebuild_since()
+	_tolls.visible = not _world.road_graph.extras.toll.is_empty()
+	_toll_price.select(Tolls.PRICES.find(_world.road_graph.extras.toll_price))
 	for child: Node in _list.get_children():
 		child.queue_free()
 	var rows: Array[Dictionary] = worst_junctions(_world, MAX_ROWS)
 	if rows.is_empty():
+		_lights.visible = false
 		_summary.text = "Nothing counted yet. Cars are counted once a month, so let time run a little. A new town also needs roads between homes and jobs."
 		return
 	var jammed: int = 0
@@ -129,6 +165,9 @@ func _rebuild() -> void:
 		if float(r["ratio"]) > 1.0:
 			jammed += 1
 	_summary.text = "%d of these are over their limit. Where wider roads are not enough, a new road beside a full one helps most." % jammed if jammed > 0 else "Every junction is within its limit. These are the busiest ones."
+	var cost: int = lights_offer(_world, jammed)
+	_lights.visible = cost >= 0
+	_lights.text = "Time the traffic lights together, %s a month" % UiTheme.money(cost)
 	for r: Dictionary in rows:
 		_list.add_child(_row(r))
 

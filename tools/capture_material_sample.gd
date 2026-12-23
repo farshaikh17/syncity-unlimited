@@ -25,8 +25,14 @@ func _capture() -> void:
 	main.set("_sim_speed", 0)
 	(main.get_node("MainMenu") as MainMenu).close()
 	var settings: GameSettings = main.get("settings") as GameSettings
-	var low: bool = "low" in OS.get_cmdline_user_args()
-	settings.apply_preset(GameSettings.QualityPreset.LOW if low else GameSettings.QualityPreset.MEDIUM)
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var quality: String = args[0] if not args.is_empty() else "medium"
+	var preset: int = ["low", "medium", "high", "ultra"].find(quality)
+	if preset < 0:
+		printerr("Unknown quality: ", quality)
+		quit(1)
+		return
+	settings.apply_preset(preset as GameSettings.QualityPreset)
 	settings.auto_performance = false
 	main.call("_apply_settings", settings)
 	var sun: DayNightController = main.get_node("DayNightController") as DayNightController
@@ -40,7 +46,7 @@ func _capture() -> void:
 		if child is CanvasLayer:
 			(child as CanvasLayer).visible = false
 	var view: BuildingView = main.get_node("BuildingView") as BuildingView
-	var out: String = ProjectSettings.globalize_path("res://captures/v3-134-material-sample-" + ("low" if low else "medium"))
+	var out: String = ProjectSettings.globalize_path("res://captures/v3-134-material-sample-" + quality)
 	DirAccess.make_dir_recursive_absolute(out)
 	var within_budget: bool = true
 	camera.input_enabled = false

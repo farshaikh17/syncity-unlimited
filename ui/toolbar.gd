@@ -38,16 +38,22 @@ const ITEMS: Dictionary = {
 		{"label": "Stop signs", "tool": "junction_stop", "price": "$100", "text": "Cheap control for quiet junctions. Click a junction; click again for automatic."},
 		{"label": "Turning lanes", "tool": "lanes", "text": "Choose where each lane of a junction leads, or forbid a turn. Click a junction. Free."},
 		{"label": "Roundabout", "tool": "roundabout", "unlock": "roundabout", "price": "from $240", "text": "Keeps traffic moving without lights. Click to place."},
+		{"label": "Footbridge", "tool": "footbridge", "price": "$600", "text": "People cross a junction overhead, so more cars get through. Click a junction; click again to remove."},
+		{"label": "Flyover", "tool": "flyover", "price": "$400 a tile", "text": "Two lanes above a road. Drag along it, bends and all. Click the deck to add a slip ramp."},
+		{"label": "Reshape road", "tool": "reshape", "text": "Take lanes out of a quiet road for a park, trees, cycle path, pavement or parking."},
 		{"label": "Bus lane", "tool": "bus_lane", "text": "Buses pass the queue, cars lose a lane. Click or drag along a wide or one-way road. Free."},
 		{"label": "Truck ban", "tool": "trucks", "text": "Keeps trucks off a road. Click it again to let them back. Free."},
+		{"label": "Highway toll", "tool": "toll", "price": "$2,000", "text": "Earns money on a highway. Click for a booth, again to make it automatic (no stopping), again to remove. Set the price in the Traffic window."},
 		{"label": "Turn one-way", "tool": "flip", "price": "$50", "text": "Turns a one-way street around. Click it."},
 		{"label": "Worst junctions", "panel": "jams", "text": "The ten slowest junctions. Click one to go there."},
 	],
 	"transit": [
-		{"label": "Bus", "transit": "bus", "unlock": "bus", "text": "Cheap. Runs on your roads, so it gets stuck in traffic."},
+		{"label": "Bus", "transit": "bus", "unlock": "bus", "text": "Cheap. Runs on your roads. A stop beside a footpath pulls in off the road."},
 		{"label": "Tram", "transit": "tram", "unlock": "tram", "text": "Rails along a road. Carries more, never stuck in traffic."},
 		{"label": "Metro", "transit": "metro", "unlock": "metro", "text": "Underground and fast. Dear to build."},
 		{"label": "Train", "transit": "train", "unlock": "train", "text": "Fast over long distances. Stations far apart."},
+		{"label": "High-speed train", "transit": "highspeed", "unlock": "highspeed", "text": "Very fast between far stations. A station at the map's edge runs on to the city next door."},
+		{"label": "Monorail", "transit": "monorail", "unlock": "monorail", "text": "Rides its own beam above streets and water."},
 		{"label": "Sky Train", "transit": "skytrain", "unlock": "skytrain", "text": "Glides high above your streets, twice as fast as the metro. Needs no land."},
 		{"label": "Ferry", "transit": "ferry", "unlock": "ferry", "text": "Links two shores across the water."},
 		{"label": "Seaport", "service": "seaport", "text": "Ships carry goods in and out. Room for 1,500 more industry jobs."},
@@ -114,6 +120,8 @@ const ITEMS: Dictionary = {
 		{"label": "University", "service": "university", "text": "Students, and offices that follow them."},
 	],
 	"parks": [
+		{"label": "Footpath", "service": "footpath", "price": "$40 a tile", "text": "Drag beside a road to widen its pavement, or anywhere for a walk with no cars. People walk short trips."},
+		{"label": "Cycle path", "service": "cycle_path", "price": "$60 a tile", "text": "Drag it out. People living and working near it cycle longer trips."},
 		{"label": "Park", "service": "park", "text": "Makes the area nicer."},
 		{"label": "Plaza", "service": "plaza", "text": "Fountain and cafes. Good by shops."},
 		{"label": "Sports Field", "service": "sports_field", "text": "Loved by families."},
@@ -131,6 +139,12 @@ const ITEMS: Dictionary = {
 		{"label": "Crown Tower", "service": "crown_tower", "text": "A famous skyscraper: thousands of office jobs."},
 		{"label": "Iron Spire", "service": "iron_spire", "text": "A lattice tower with viewing decks: visitors and a few jobs."},
 		{"label": "Marble Dome", "service": "marble_dome", "text": "A white domed hall: visitors, pride and shops nearby."},
+		{"label": "Great Arena", "service": "great_arena", "text": "A ring of stone arches: great crowds and busy shops."},
+		{"label": "Great Lighthouse", "service": "great_lighthouse", "text": "A tall stone beacon that sailors and visitors look for."},
+		{"label": "Hanging Gardens", "service": "hanging_gardens", "text": "Terraces of trees and falling water: lovely to live near."},
+		{"label": "Grand Pagoda", "service": "grand_pagoda", "text": "Tier upon tier of curved roofs in a quiet court."},
+		{"label": "Column Temple", "service": "column_temple", "text": "A marble hall of columns on a rise: visitors and learning."},
+		{"label": "Victory Arch", "service": "victory_arch", "text": "A great stone arch that crowns an avenue."},
 		{"label": "Mind Campus", "service": "mind_campus", "text": "Mega project: research and skilled work, built in stages."},
 		{"label": "Glass Gardens", "service": "glass_gardens", "text": "Mega project: health and visitors, built in stages."},
 		{"label": "Sun Pyramid", "service": "sun_pyramid", "text": "A wonder of the world: tourists, shops and hotels."},
@@ -147,7 +161,11 @@ const ITEMS: Dictionary = {
 		{"label": "Skyspire Tower", "service": "skyspire", "text": "A mega tower you build level by level: homes, shops, offices, industry, visitors, services and transport, with a crown of your choice. Up to 8 towers."},
 	],
 	"special": [
+		{"label": "Car Park", "service": "car_park", "text": "Room for 80 cars. Needed when the Parking switch is on."},
+		{"label": "Parking Garage", "service": "parking_garage", "text": "Room for 400 cars on the same land."},
 		{"label": "Visitor Centre", "service": "visitor_centre", "text": "Tourism: helps people find your sights."},
+		{"label": "Hotel", "service": "hotel", "text": "Tourism: beds, so visitors can stay the night."},
+		{"label": "Grand Hotel", "service": "grand_hotel", "text": "Tourism: many beds, and visitors who travel further."},
 		{"label": "Theme Park", "service": "theme_park", "text": "Tourism: brings crowds of visitors."},
 		{"label": "Farmers' Market", "service": "farmers_market", "text": "Food: sells crops to the city."},
 		{"label": "Food Factory", "service": "food_plant", "text": "Food: packs what the farms grow."},
@@ -161,7 +179,7 @@ const ITEMS: Dictionary = {
 const GROUPS: Array[Array] = [["select"], ["roads", "traffic", "transit"], ["homes", "shops", "industry"], ["power", "water"], ["services", "schools", "parks"], ["rewards", "special", "future"], ["bulldoze"]]
 
 const CARDS_PER_ROW: int = 8
-const CARD_SIZE: Vector2 = Vector2(112, 98)
+const CARD_SIZE: Vector2 = Vector2(112, 116)
 const PICTURE_HEIGHT: float = 62.0
 const CARD_GAP: float = 6.0
 ## Narrower than this the name on a card no longer fits.
@@ -187,6 +205,8 @@ var _info_name: Label
 var _cards: Dictionary = {} # Button -> item Dictionary
 var _open_category: String = "select"
 var _road_options: RoadOptions
+var _rail_options: RailOptions
+var _reshape_options: ReshapeOptions
 var _zone_options: ZoneOptions
 var _options_panel: PanelContainer
 var _syncing: bool = false
@@ -256,6 +276,8 @@ func open_category(id: String) -> void:
 	var zones: bool = id in ["homes", "shops", "industry"] and _tool_controller != null
 	_options_panel.visible = id == "roads" or zones
 	_road_options.visible = id == "roads"
+	_rail_options.visible = false
+	_reshape_options.visible = false
 	_zone_options.visible = zones
 	if zones:
 		_zone_options.setup(_tool_controller.sim_world)
@@ -355,6 +377,12 @@ func _build_ui() -> void:
 	_options_panel.add_child(_road_options)
 	_zone_options = ZoneOptions.new()
 	_options_panel.add_child(_zone_options)
+	_rail_options = RailOptions.new()
+	_rail_options.visible = false
+	_options_panel.add_child(_rail_options)
+	_reshape_options = ReshapeOptions.new()
+	_reshape_options.visible = false
+	_options_panel.add_child(_reshape_options)
 	_options_panel.visible = false
 	root_box.add_child(_options_panel)
 
@@ -386,8 +414,9 @@ func _build_ui() -> void:
 	middle.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	middle.offset_left = LEFT_ROOM
 	middle.offset_right = -RIGHT_ROOM
-	middle.offset_top = -UiTheme.DESK_HEIGHT
-	middle.offset_bottom = -UiTheme.DESK_HEIGHT + 56.0
+	# Leave 22 points for the readable news strip plus a two-point gap.
+	middle.offset_top = -UiTheme.DESK_HEIGHT - 4.0
+	middle.offset_bottom = -UiTheme.DESK_HEIGHT + 52.0
 	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(middle)
 	var dock: PanelContainer = PanelContainer.new()
@@ -404,8 +433,8 @@ func _build_ui() -> void:
 			line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			var gap: MarginContainer = MarginContainer.new()
-			gap.add_theme_constant_override("margin_left", 5)
-			gap.add_theme_constant_override("margin_right", 5)
+			gap.add_theme_constant_override("margin_left", 3)
+			gap.add_theme_constant_override("margin_right", 3)
 			gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			gap.add_child(line)
 			row.add_child(gap)
@@ -421,12 +450,12 @@ func _category_button(cat: Dictionary) -> Button:
 		press_category(id))
 	btn.toggle_mode = true
 	btn.set_meta("label", str(cat["label"]))
-	btn.custom_minimum_size = Vector2(54, 48)
+	btn.custom_minimum_size = Vector2(51, 44)
 	UiTheme.flat(btn)
 	var box: VBoxContainer = _fill_box(btn, 1)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_child(ToolIcon.create(id, 24.0, cat["color"] as Color))
-	var lbl: Label = UiTheme.label(str(cat["label"]), 11)
+	box.add_child(ToolIcon.create(id, 22.0, cat["color"] as Color))
+	var lbl: Label = UiTheme.label(str(cat["label"]), 12)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(lbl)
@@ -441,7 +470,7 @@ func _paint_categories() -> void:
 		var btn: Button = _category_buttons[str(cat["id"])] as Button
 		var box: VBoxContainer = btn.get_child(0) as VBoxContainer
 		(box.get_child(0) as ToolIcon).set_tint(UiTheme.ON_PICKED if btn.button_pressed else cat["color"] as Color)
-		(box.get_child(1) as Label).add_theme_color_override("font_color", UiTheme.ON_PICKED if btn.button_pressed else UiTheme.TEXT)
+		(box.get_child(1) as Label).add_theme_color_override("font_color", UiTheme.ON_PICKED if btn.button_pressed else UiTheme.MUTED)
 
 
 func _fill_box(btn: Button, margin: int) -> VBoxContainer:
@@ -474,7 +503,9 @@ func _make_card(item: Dictionary) -> Button:
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.custom_minimum_size = CARD_SIZE
 	btn.set_meta("label", str(item["label"]))
-	btn.disabled = not _lock_reason(item).is_empty()
+	var lock_reason: String = _lock_reason(item)
+	btn.disabled = not lock_reason.is_empty()
+	btn.tooltip_text = "%s\n%s" % [str(item["label"]), lock_reason if btn.disabled else _price_text(item)]
 	UiTheme.flat(btn)
 	var box: VBoxContainer = _fill_box(btn, 3)
 	var picture: CardPicture = CardPicture.create(CardPicture.id_of(item), btn.disabled)
@@ -490,17 +521,31 @@ func _make_card(item: Dictionary) -> Button:
 	words.add_theme_constant_override("separation", -2)
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(words)
-	for text: String in [str(item["label"]), _short_lock(item) if btn.disabled else _price_text(item)] as Array[String]:
-		var lbl: Label = UiTheme.label(text, 13 if words.get_child_count() == 0 else 12)
-		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl.clip_text = true
-		# A long name gets slightly smaller letters instead of losing its last one.
-		var letters: int = lbl.get_theme_font_size("font_size")
-		while letters > 10 and UiTheme.FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > CARD_SIZE.x - 8.0:
-			letters -= 1
-		lbl.add_theme_font_size_override("font_size", letters)
-		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		words.add_child(lbl)
+	# Two lines at a stable, readable size; the narrower card width is real
+	# (the grid compresses cards when a category contains many entries).
+	var title: Label = UiTheme.label(str(item["label"]), 12)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.custom_minimum_size.y = 32.0
+	title.max_lines_visible = 2
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.add_child(title)
+	var detail: String = _short_lock(item) if btn.disabled else _price_text(item)
+	var caption: Label = UiTheme.label(detail, 12)
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.clip_text = true
+	# Preserve Helper's shrink fix for single-line captions, measured
+	# against the smallest card instead of the nominal 112-point card.
+	var letters: int = 12
+	while letters > 10 and UiTheme.FONT.get_string_size(detail, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > MIN_CARD_WIDTH - 8.0:
+		letters -= 1
+	caption.add_theme_font_size_override("font_size", letters)
+	caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.add_child(caption)
 	btn.mouse_entered.connect(_explain.bind(btn))
 	btn.pressed.connect(func() -> void:
 		clicked.emit()
@@ -531,7 +576,13 @@ func _paint_cards() -> void:
 
 func _short_lock(item: Dictionary) -> String:
 	var reason: String = _lock_reason(item)
-	return reason if reason.length() <= 24 else "Not yet"
+	if reason.begins_with("Opens at "):
+		return "At " + reason.trim_prefix("Opens at ")
+	if reason == "Switched off in City Options":
+		return "Disabled"
+	# Other requirements can be long; the entire reason remains in the
+	# description and the card's tooltip.
+	return reason if reason.length() <= 14 else "Locked"
 
 
 ## Lays the cards out in as few rows as the screen has room for, so none of them runs off the edge.
@@ -574,16 +625,32 @@ func _select_card(btn: Button) -> void:
 		else:
 			lines_panel_requested.emit()
 		return
+	if WalkPaths.KINDS.has(str(item.get("service", ""))):
+		state.path_kind = str(item["service"]) # paths are dragged out, not placed one at a time
+		_set_mode(ToolState.Mode.PATH)
+		return
 	if item.has("tool"):
 		var tool_id: String = str(item["tool"])
 		if tool_id == "roundabout":
 			_set_mode(ToolState.Mode.ROUNDABOUT)
+		elif tool_id == "footbridge":
+			_set_mode(ToolState.Mode.FOOTBRIDGE)
+		elif tool_id == "flyover":
+			_set_mode(ToolState.Mode.FLYOVER)
+		elif tool_id == "reshape":
+			_set_mode(ToolState.Mode.RESHAPE)
+			_road_options.visible = false
+			_reshape_options.visible = true
+			_reshape_options.setup(state)
+			_options_panel.visible = true
 		elif tool_id == "bus_lane":
 			_set_mode(ToolState.Mode.BUS_LANE)
 		elif tool_id == "lanes":
 			_set_mode(ToolState.Mode.LANES)
 		elif tool_id == "trucks":
 			_set_mode(ToolState.Mode.TRUCKS)
+		elif tool_id == "toll":
+			_set_mode(ToolState.Mode.TOLL)
 		elif tool_id == "interchange" or tool_id == "cloverleaf" or tool_id == "trumpet":
 			state.interchange_kind = tool_id if tool_id != "interchange" else "diamond"
 			_set_mode(ToolState.Mode.INTERCHANGE)
@@ -599,6 +666,10 @@ func _select_card(btn: Button) -> void:
 		state.transit_mode = str(item["transit"])
 		state.transit_stops.clear()
 		_set_mode(ToolState.Mode.TRANSIT)
+		_rail_options.visible = TransitSystem.RAILWAY_MODES.has(state.transit_mode)
+		if _rail_options.visible:
+			_rail_options.setup(state)
+		_options_panel.visible = _rail_options.visible
 		return
 	if item.has("road"):
 		state.road_type = str(item["road"])

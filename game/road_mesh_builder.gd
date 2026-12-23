@@ -7,15 +7,25 @@ var _chunk_nodes: Dictionary = {}
 var _road_material: ShaderMaterial
 var _furniture: RoadFurniture
 var _broken: Dictionary = {}
+## What the middle of a reshaped road looks like.
+const MIDDLE_COLORS: Dictionary = {
+	"park": Color(0.36, 0.56, 0.27, 1.0), "trees": Color(0.30, 0.46, 0.24, 1.0), "cycle": Color(0.20, 0.52, 0.46, 1.0),
+	"pavement": Color(0.74, 0.72, 0.68, 1.0), "parking": Color(0.19, 0.20, 0.22, 0.0),
+}
+## Gravel bed of a railway down the middle of a road.
+const BALLAST: Color = Color(0.36, 0.33, 0.30, 1.0)
 const ASPHALT: Dictionary = {
-	"street": Color(0.465, 0.452, 0.428, 0.0), "road": Color(0.42, 0.41, 0.39, 0.0),
-	"avenue": Color(0.395, 0.386, 0.368, 0.0), "highway": Color(0.375, 0.368, 0.354, 0.0),
+	"street": Color(0.326, 0.332, 0.348, 0.0), "road": Color(0.292, 0.298, 0.313, 0.0),
+	"avenue": Color(0.264, 0.270, 0.285, 0.0), "highway": Color(0.238, 0.242, 0.255, 0.0),
+	"boulevard": Color(0.264, 0.270, 0.285, 0.0), "grand_boulevard": Color(0.264, 0.270, 0.285, 0.0), "expressway": Color(0.238, 0.242, 0.255, 0.0),
 }
 const PAVING: Color = Color(0.66, 0.635, 0.59, 0.35)
-const KERB: Color = Color(0.76, 0.74, 0.70, 0.96)
+const KERB: Color = Color(0.69, 0.675, 0.65, 0.96)
 const VERGE: Color = Color(0.42, 0.52, 0.27, 0.96)
 const PAINT: Color = Color(0.90, 0.885, 0.84, 0.70)
 const CONCRETE: Color = Color(0.64, 0.625, 0.59, 0.96)
+const DRAIN_FRAME: Color = Color(0.24, 0.245, 0.25, 0.96)
+const DRAIN_SLOT: Color = Color(0.09, 0.095, 0.10, 0.96)
 const NOT_A_TILE: Vector2i = Vector2i(-1, -1) # as a tile for heights: whichever tile the point lies on
 const LOW_DECK_M: float = 2.6
 
@@ -192,12 +202,12 @@ func _emit_road_tile(st: SurfaceTool, t: Vector2i, ts: float) -> void:
 	_cur_ry = sim_world.road_graph.raised_y(t, sim_world.terrain)
 	var is_bridge: bool = not is_nan(_cur_ry)
 	# The road runs on to a hole that crews will mend, instead of ending in a turning circle.
-	var broken: Dictionary = _broken_arms(t, mask) if not is_bridge and r_type != "highway" else {}
+	var broken: Dictionary = _broken_arms(t, mask) if not is_bridge and not RoadGraph.is_highway(r_type) else {}
 	for i: int in broken.keys():
 		mask |= 1 << i
 		deg += 1
 	var sea: float = sim_world.terrain.sea_level
-	var highway: bool = r_type == "highway"
+	var highway: bool = RoadGraph.is_highway(r_type)
 
 	var asphalt_c: Color = ASPHALT.get(r_type, ASPHALT["street"]) as Color
 	var x0: float = float(t.x) * ts
@@ -226,7 +236,12 @@ func _emit_road_tile(st: SurfaceTool, t: Vector2i, ts: float) -> void:
 	if deg == 2 and bend_pivot.x > -1.0e8:
 		if highway:
 			_emit_arc(st, t, bend_pivot, cx, cz, ts * 0.5 - 0.35, ts * 0.5 + 0.35, 0.62, is_bridge, CONCRETE)
-		elif r_type == "avenue":
+		elif sim_world.road_graph.extras.middle.has(t):
+			var bend_half: float = 1.3 if RoadGraph.is_avenue(r_type) else 0.8
+			_emit_arc(st, t, bend_pivot, cx, cz, ts * 0.5 - bend_half, ts * 0.5 + bend_half, 0.30, is_bridge, MIDDLE_COLORS[sim_world.road_graph.extras.middle[t]])
+		elif sim_world.road_graph.extras.rail.has(t):
+			_emit_arc(st, t, bend_pivot, cx, cz, ts * 0.5 - 1.3, ts * 0.5 + 1.3, 0.30, is_bridge, BALLAST)
+		elif RoadGraph.is_avenue(r_type):
 			_emit_arc(st, t, bend_pivot, cx, cz, ts * 0.5 - 0.55, ts * 0.5 + 0.55, 0.30, is_bridge, KERB)
 			_emit_arc(st, t, bend_pivot, cx, cz, ts * 0.5 - 0.38, ts * 0.5 + 0.38, 0.36, is_bridge, VERGE)
 		elif r_type == "road":
@@ -241,18 +256,31 @@ func _emit_road_tile(st: SurfaceTool, t: Vector2i, ts: float) -> void:
 
 	# Lane markings and the planted middle of an avenue
 	if highway:
-		_emit_highway_marks(st, t, cx, cz, ts, mask, is_bridge)
+		_emit_highway_marks(st, t, cx, cz, ts, mask, is_bridge, r_type == "expressway")
 	elif straight_ew or straight_ns:
 		var along: Vector2 = Vector2(1.0, 0.0) if straight_ew else Vector2(0.0, 1.0)
 		var across: Vector2 = Vector2(along.y, along.x)
-		if r_type == "road":
+		if not is_bridge and posmod(t.x + t.y, 4) == 0:
+			_emit_storm_drain(st, t, Vector2(cx, cz), along, across, half_road)
+		if sim_world.road_graph.extras.middle.has(t):
+			_emit_middle(st, t, Vector2(cx, cz), along, across, 1.3 if RoadGraph.is_avenue(r_type) or RoadReshape.covered(sim_world.road_graph, t) else 0.8, is_bridge)
+			if RoadGraph.is_avenue(r_type):
+				for s_i: float in _lane_lines(r_type, half_road):
+					_add_strip(st, t, Vector2(cx, cz) + across * s_i, along, 1.0, 0.07, mark_off, is_bridge, PAINT)
+		elif r_type == "road":
 			for s_i: float in [-2.0, 2.0]:
 				_add_strip(st, t, Vector2(cx, cz) + along * s_i, along, 1.0, 0.08, mark_off, is_bridge, PAINT)
-		elif r_type == "avenue":
-			_add_strip(st, t, Vector2(cx, cz), along, ts * 0.5, 0.55, 0.30, is_bridge, KERB)
-			_add_strip(st, t, Vector2(cx, cz), along, ts * 0.5, 0.38, 0.36, is_bridge, VERGE)
-			for s_i: float in [-1.85, 1.85]:
+		elif RoadGraph.is_avenue(r_type):
+			if sim_world.road_graph.extras.rail.has(t):
+				_add_strip(st, t, Vector2(cx, cz), along, ts * 0.5, 1.3, 0.30, is_bridge, BALLAST)
+			else:
+				_add_strip(st, t, Vector2(cx, cz), along, ts * 0.5, 0.55, 0.30, is_bridge, KERB)
+				_add_strip(st, t, Vector2(cx, cz), along, ts * 0.5, 0.38, 0.36, is_bridge, VERGE)
+			for s_i: float in _lane_lines(r_type, half_road):
 				_add_strip(st, t, Vector2(cx, cz) + across * s_i, along, 1.0, 0.07, mark_off, is_bridge, PAINT)
+
+	if sim_world.road_graph.extras.side.has(t) and (straight_ew or straight_ns):
+		_emit_side_walks(st, t, Vector2(cx, cz), r_type, half_road, is_bridge)
 
 	# Zebra crossings and stop lines. A junction of small streets has none, so quiet neighbourhoods stay quiet.
 	if deg >= 3 and not highway:
@@ -267,6 +295,16 @@ func _emit_road_tile(st: SurfaceTool, t: Vector2i, ts: float) -> void:
 				_add_strip(st, t, mid + out * 3.45 + left * float(k) * 0.75, out, 0.5, 0.2, mark_off, is_bridge, PAINT)
 			_add_strip(st, t, mid + out * 4.3 - left * widths[i] * 0.5, left, widths[i] * 0.45, 0.12, mark_off, is_bridge, PAINT)
 	_finish_tile(st, t, cx, cz, ts, mask, is_bridge, level)
+
+
+## A recessed-looking cast-iron gutter grate, spaced 32 m apart on straight local roads.
+## It shares the road chunk surface; no separate meshes, textures or draw calls.
+func _emit_storm_drain(st: SurfaceTool, t: Vector2i, centre: Vector2, along: Vector2, across: Vector2, half_road: float) -> void:
+	var side: float = -1.0 if posmod(floori(float(t.x + t.y) / 4.0), 2) == 0 else 1.0
+	var at: Vector2 = centre + across * side * (half_road - 0.24)
+	_add_strip(st, t, at, along, 0.26, 0.16, StreetEdges.ROAD_TOP + 0.012, false, DRAIN_FRAME)
+	for offset: float in [-0.15, 0.0, 0.15]:
+		_add_strip(st, t, at + along * offset, along, 0.035, 0.125, StreetEdges.ROAD_TOP + 0.018, false, DRAIN_SLOT)
 
 
 ## The road surface of one tile. On a straight piece the shader gets the distance from the middle, for tyre tracks and gutters.
@@ -287,14 +325,14 @@ func _add_strip(st: SurfaceTool, t: Vector2i, at: Vector2, along: Vector2, half_
 
 ## A street corner has 7 points and is all paved. The kerb along `kerb` and the pavement behind it, out to `rim`. Residential streets get a strip of grass, highways a low wall.
 func _emit_edge(st: SurfaceTool, t: Vector2i, mid: Vector2, kerb: PackedVector2Array, rim: PackedVector2Array, r_type: String, is_bridge: bool) -> void:
-	var top: float = 0.62 if r_type == "highway" and kerb.size() != 7 else StreetEdges.WALK_TOP
+	var top: float = 0.62 if RoadGraph.is_highway(r_type) and kerb.size() != 7 else StreetEdges.WALK_TOP
 	var bands: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(StreetEdges.KERB_W, 0.0)] # x = metres from the kerb, y = share of the rest
 	var colors: Array[Color] = [KERB]
 	if r_type == "street" and kerb.size() != 7 and not is_bridge:
 		bands.append(Vector2(0.75, 0.0))
 		colors.append(VERGE)
 	bands.append(Vector2(0.0, 1.0))
-	colors.append(CONCRETE if r_type == "highway" else PAVING)
+	colors.append(CONCRETE if RoadGraph.is_highway(r_type) else PAVING)
 	var rows: Array[PackedVector3Array] = []
 	for i: int in range(kerb.size()):
 		var out: Vector2 = rim[i] - kerb[i]
@@ -357,6 +395,10 @@ func _emit_deck_over(st: SurfaceTool, t: Vector2i, ts: float) -> bool:
 ## One-way arrows and tunnel portals, on any kind of tile.
 func _finish_tile(st: SurfaceTool, t: Vector2i, cx: float, cz: float, ts: float, mask: int, is_bridge: bool, level: int) -> void:
 	_emit_bus_lane(st, t, cx, cz, ts, mask, is_bridge)
+	if sim_world.road_graph.extras.flyover.has(t):
+		_emit_flyover(st, t, ts)
+	if sim_world.road_graph.extras.footbridge.has(t):
+		_emit_footbridge(st, t, ts)
 	_emit_lane_arrows(st, t, cx, cz, ts, is_bridge)
 	var flow: int = sim_world.road_graph.get_one_way(t)
 	if flow >= 0 and not _by_player_lanes(t):
@@ -365,6 +407,100 @@ func _finish_tile(st: SurfaceTool, t: Vector2i, cx: float, cz: float, ts: float,
 		for i: int in range(RoadGraph.DIRS.size()):
 			if (mask & (1 << i)) != 0 and sim_world.road_graph.get_level(t + RoadGraph.DIRS[i]) == RoadGraph.LEVEL_TUNNEL:
 				_emit_portal(st, t, cx, cz, ts, RoadGraph.DIRS[i], is_bridge)
+
+
+## The decks of the flyovers over a tile: a slab with parapets and lane marks, and a pillar under every other tile clear of junctions.
+## A walkway on posts across the junction, with a stair block at each end.
+func _emit_footbridge(st: SurfaceTool, t: Vector2i, ts: float) -> void:
+	var ground: float = maxf(sim_world.terrain.get_tile_height(t.x, t.y), sim_world.terrain.sea_level) + 0.2
+	var mid: Vector3 = Vector3((float(t.x) + 0.5) * ts, ground, (float(t.y) + 0.5) * ts)
+	var corner: Vector3 = Vector3(ts * 0.45, 0.0, ts * 0.45)
+	var a: Vector3 = mid - corner + Vector3.UP * 4.6
+	var b: Vector3 = mid + corner + Vector3.UP * 4.6
+	var across: Vector3 = Vector3(-1.0, 0.0, 1.0).normalized()
+	_slab(st, a, b, across, 1.0, 0.25, CONCRETE)
+	for side: float in [-1.0, 1.0]:
+		_slab(st, a + across * side + Vector3.UP * 1.0, b + across * side + Vector3.UP * 1.0, across, 0.06, 0.1, PAINT)
+	for end: Vector3 in [mid - corner, mid + corner]:
+		_slab(st, end - Vector3(0.7, 0.0, 0.0) + Vector3.UP * 4.4, end + Vector3(0.7, 0.0, 0.0) + Vector3.UP * 4.4, Vector3(0, 0, 1), 0.7, 4.4, CONCRETE)
+
+
+func _emit_flyover(st: SurfaceTool, t: Vector2i, ts: float) -> void:
+	var rg: RoadGraph = sim_world.road_graph
+	var terrain: TerrainMap = sim_world.terrain
+	if Flyovers.is_turn(rg, t):
+		_emit_flyover_bend(st, t, ts)
+		return
+	if (int(rg.extras.flyover.get(t, 0)) & Flyovers.RAMP) != 0:
+		_emit_flyover_ramp(st, t, ts)
+	for axis: int in [Flyovers.EAST_WEST, Flyovers.NORTH_SOUTH]:
+		if Flyovers.level_at(rg, t, axis) == 0:
+			continue
+		var rise: Vector2 = Flyovers.deck_heights(rg, t, axis)
+		var along: Vector3 = Vector3(1, 0, 0) if axis == Flyovers.EAST_WEST else Vector3(0, 0, 1)
+		var across: Vector3 = Vector3(along.z, 0, along.x)
+		var ground: float = maxf(terrain.get_tile_height(t.x, t.y), terrain.sea_level)
+		var mid: Vector3 = Vector3((float(t.x) + 0.5) * ts, ground + 0.2, (float(t.y) + 0.5) * ts)
+		var a: Vector3 = mid - along * ts * 0.5 + Vector3.UP * rise.x
+		var b: Vector3 = mid + along * ts * 0.5 + Vector3.UP * rise.y
+		_slab(st, a, b, across, 2.4, 0.5, CONCRETE)
+		_slab(st, a + Vector3.UP * 0.04, b + Vector3.UP * 0.04, across, 2.0, 0.02, ASPHALT["highway"])
+		_slab(st, a + Vector3.UP * 0.06, b + Vector3.UP * 0.06, across, 0.06, 0.02, PAINT)
+		for side: float in [-2.3, 2.3]:
+			_slab(st, a + across * side + Vector3.UP * 0.6, b + across * side + Vector3.UP * 0.6, across, 0.12, 0.6, CONCRETE)
+		var top: float = (rise.x + rise.y) * 0.5 - 0.5
+		if top > 2.0 and not rg.is_junction(t) and posmod(t.x + t.y, 2) == 0:
+			_slab(st, mid - along * 0.4 + Vector3.UP * top, mid + along * 0.4 + Vector3.UP * top, across, 0.4, top, CONCRETE)
+
+
+## The deck turning: from each of its two sides to the middle of the tile.
+func _emit_flyover_bend(st: SurfaceTool, t: Vector2i, ts: float) -> void:
+	var rg: RoadGraph = sim_world.road_graph
+	var ground: float = maxf(sim_world.terrain.get_tile_height(t.x, t.y), sim_world.terrain.sea_level) + 0.2
+	var mid: Vector3 = Vector3((float(t.x) + 0.5) * ts, ground, (float(t.y) + 0.5) * ts)
+	var high: Vector3 = Vector3.UP * Flyovers.HEIGHT_M[Flyovers.level_at(rg, t, Flyovers.EAST_WEST)]
+	var value: int = int(rg.extras.flyover[t])
+	for dir: int in 4:
+		if (value >> (Flyovers.SIDES_SHIFT + dir)) & 1 == 0:
+			continue
+		var way: Vector3 = Vector3(float(RoadGraph.DIRS[dir].x), 0.0, float(RoadGraph.DIRS[dir].y))
+		var across: Vector3 = Vector3(absf(way.z), 0.0, absf(way.x))
+		var a: Vector3 = mid + high - way * 0.4
+		var b: Vector3 = mid + high + way * ts * 0.5
+		_slab(st, a, b, across, 2.4, 0.5, CONCRETE)
+		_slab(st, a + Vector3.UP * 0.04, b + Vector3.UP * 0.04, across, 2.0, 0.02, ASPHALT["highway"])
+	if not rg.is_junction(t):
+		var top: float = high.y - 0.5
+		_slab(st, mid + Vector3(-0.4, top, 0.0), mid + Vector3(0.4, top, 0.0), Vector3(0, 0, 1), 0.4, top, CONCRETE)
+
+
+## A narrow slip road from the side of the deck down to the ground.
+func _emit_flyover_ramp(st: SurfaceTool, t: Vector2i, ts: float) -> void:
+	var rg: RoadGraph = sim_world.road_graph
+	var axis: int = Flyovers.EAST_WEST if Flyovers.level_at(rg, t, Flyovers.EAST_WEST) > 0 else Flyovers.NORTH_SOUTH
+	var level: int = Flyovers.level_at(rg, t, axis)
+	var step: Vector2i = Flyovers.step_of(axis) * (-1 if (int(rg.extras.flyover[t]) & Flyovers.RAMP_BACK) != 0 else 1)
+	var way: Vector3 = Vector3(float(step.x), 0.0, float(step.y))
+	var across: Vector3 = Vector3(absf(way.z), 0.0, absf(way.x))
+	var ground: float = maxf(sim_world.terrain.get_tile_height(t.x, t.y), sim_world.terrain.sea_level) + 0.2
+	var side: Vector3 = Vector3((float(t.x) + 0.5) * ts, ground, (float(t.y) + 0.5) * ts) + across * 3.7
+	var a: Vector3 = side + Vector3.UP * Flyovers.HEIGHT_M[level]
+	var b: Vector3 = side + way * ts * float(Flyovers.RAMP_TILES[level]) + Vector3.UP * 0.1
+	_slab(st, a, b, across, 1.3, 0.3, CONCRETE)
+	_slab(st, a + Vector3.UP * 0.04, b + Vector3.UP * 0.04, across, 1.1, 0.02, ASPHALT["highway"])
+
+
+## A box from a to b, `half` wide to each side, hanging `deep` below the line.
+func _slab(st: SurfaceTool, a: Vector3, b: Vector3, across: Vector3, half: float, deep: float, col: Color) -> void:
+	var p: Array[Vector3] = []
+	for end: Vector3 in [a, b]:
+		for drop: float in [0.0, -deep]:
+			for side: float in [-half, half]:
+				p.append(end + across * side + Vector3.UP * drop)
+	for quad: Array in [[0, 1, 5, 4], [2, 6, 7, 3], [0, 4, 6, 2], [1, 3, 7, 5], [0, 2, 3, 1], [4, 5, 7, 6]]:
+		for i: int in [0, 1, 2, 0, 2, 3]:
+			st.set_color(col)
+			st.add_vertex(p[int(quad[i])])
 
 
 const BUS_LANE: Color = Color(0.46, 0.17, 0.13, 0.0)
@@ -548,12 +684,12 @@ func _emit_curvy_tile(st: SurfaceTool, t: Vector2i, ts: float, piece: Dictionary
 			for s2: float in [-1.0, 1.0]:
 				if one_way == 0 or signf(float(one_way)) == -s2:
 					_ribbon_seg(st, t, at, side, s, ts * 0.085, 0.215, BUS_LANE, lane * s2)
-		if r_type == "avenue":
+		if RoadGraph.is_avenue(r_type):
 			_ribbon_seg(st, t, at, side, s, 0.55, 0.30, KERB)
 			_ribbon_seg(st, t, at, side, s, 0.38, 0.36, VERGE)
 		elif r_type == "road" and s % 4 < 2:
 			_ribbon_seg(st, t, at, side, s, 0.08, 0.235, PAINT)
-		elif r_type == "highway":
+		elif RoadGraph.is_highway(r_type):
 			_ribbon_seg(st, t, at, side, s, 0.35, 0.62, CONCRETE)
 			for s2: float in [-1.0, 1.0]:
 				_ribbon_seg(st, t, at, side, s, 0.08, 0.235, PAINT, s2 * ts * 0.40)
@@ -562,6 +698,73 @@ func _emit_curvy_tile(st: SurfaceTool, t: Vector2i, ts: float, piece: Dictionary
 			var kerb: PackedVector2Array = PackedVector2Array([at[s] + side[s] * half_road * s2, at[s + 1] + side[s + 1] * half_road * s2])
 			var rim: PackedVector2Array = PackedVector2Array([at[s] + side[s] * ts * 0.5 * s2, at[s + 1] + side[s + 1] * ts * 0.5 * s2])
 			_emit_edge(st, t, Vector2.ZERO, kerb, rim, r_type, false)
+
+
+## A footpath widened over the outside lane, with what stands on it.
+func _emit_side_walks(st: SurfaceTool, t: Vector2i, c: Vector2, r_type: String, half_road: float, is_bridge: bool) -> void:
+	var value: int = int(sim_world.road_graph.extras.side[t])
+	var decor: String = SideWalks.decor_of(value)
+	var ts: float = sim_world.terrain.tile_size
+	var lane: float = (half_road - 0.55) / float(maxi(1, int(LaneControl.LANES_OF.get(r_type, 1))))
+	if not RoadGraph.is_avenue(r_type):
+		lane = half_road * 0.5
+	for dir: int in SideWalks.sides_of(sim_world.road_graph, t):
+		if (value & (1 << dir)) == 0:
+			continue
+		var out: Vector2 = Vector2(RoadGraph.DIRS[dir])
+		var along: Vector2 = Vector2(absf(out.y), absf(out.x))
+		var at: Vector2 = c + out * (half_road - lane * 0.5)
+		_add_strip(st, t, at, along, ts * 0.5, lane * 0.5, 0.36, is_bridge, MIDDLE_COLORS["pavement"])
+		_add_strip(st, t, c + out * (half_road - lane), along, ts * 0.5, 0.08, 0.38, is_bridge, KERB)
+		var flat: Vector3 = Vector3(along.x, 0.0, along.y)
+		var across: Vector3 = Vector3(out.x, 0.0, out.y)
+		var ground: Vector3 = Vector3(at.x, _sample_y(t, at.x, at.y, is_bridge) + 0.36, at.y)
+		match decor:
+			"trees":
+				for step: float in [-2.0, 2.0]:
+					var foot: Vector3 = ground + flat * step
+					_slab(st, foot - flat * 0.12 + Vector3.UP * 1.8, foot + flat * 0.12 + Vector3.UP * 1.8, across, 0.12, 1.8, Color(0.36, 0.26, 0.18, 1.0))
+					_slab(st, foot - flat * 0.8 + Vector3.UP * 3.2, foot + flat * 0.8 + Vector3.UP * 3.2, across, 0.8, 1.4, MIDDLE_COLORS["trees"])
+			"benches":
+				_slab(st, ground - flat * 0.9 + Vector3.UP * 0.5, ground + flat * 0.9 + Vector3.UP * 0.5, across, 0.28, 0.15, Color(0.48, 0.32, 0.18, 1.0))
+				_slab(st, ground - flat * 0.9 + across * 0.3 + Vector3.UP * 0.95, ground + flat * 0.9 + across * 0.3 + Vector3.UP * 0.95, across, 0.05, 0.45, Color(0.48, 0.32, 0.18, 1.0))
+			"statue":
+				if posmod(t.x + t.y, 3) == 0:
+					_slab(st, ground - flat * 0.5 + Vector3.UP * 1.0, ground + flat * 0.5 + Vector3.UP * 1.0, across, 0.5, 1.0, CONCRETE)
+					_slab(st, ground - flat * 0.22 + Vector3.UP * 2.6, ground + flat * 0.22 + Vector3.UP * 2.6, across, 0.2, 1.6, Color(0.27, 0.38, 0.33, 1.0))
+			"fountain":
+				if posmod(t.x + t.y, 3) == 0:
+					var rim: float = minf(lane * 0.5, 1.2)
+					_add_disc(st, ground.x, ground.y + 0.25, ground.z, rim, 14, CONCRETE)
+					_add_disc(st, ground.x, ground.y + 0.3, ground.z, rim * 0.75, 14, Color(0.24, 0.52, 0.76, 1.0))
+					_slab(st, ground - flat * 0.08 + Vector3.UP * 1.3, ground + flat * 0.08 + Vector3.UP * 1.3, across, 0.08, 1.0, Color(0.75, 0.88, 0.95, 1.0))
+
+
+## The middle strip of a reshaped road, with the marks that say what it is.
+func _emit_middle(st: SurfaceTool, t: Vector2i, c: Vector2, along: Vector2, across: Vector2, half: float, is_bridge: bool) -> void:
+	var use: String = str(sim_world.road_graph.extras.middle[t])
+	var ts: float = sim_world.terrain.tile_size
+	_add_strip(st, t, c, along, ts * 0.5, half, 0.30, is_bridge, MIDDLE_COLORS[use])
+	match use:
+		"park":
+			_add_strip(st, t, c, along, ts * 0.5, 0.22, 0.33, is_bridge, Color(0.72, 0.64, 0.48, 1.0))
+		"cycle":
+			for s_i: float in [-2.0, 2.0]:
+				_add_strip(st, t, c + along * s_i, along, 0.8, 0.05, 0.33, is_bridge, PAINT)
+		"parking":
+			for s_i: float in [-3.0, -1.0, 1.0, 3.0]:
+				_add_strip(st, t, c + along * s_i, across, half, 0.06, 0.33, is_bridge, PAINT)
+
+
+## Where the dashed lines between lanes going the same way lie, beside the middle of a road with a planted middle.
+static func _lane_lines(road_type: String, half_road: float) -> Array[float]:
+	var count: int = int(LaneControl.LANES_OF.get(road_type, 2))
+	var out: Array[float] = []
+	for k: int in range(1, count):
+		var off: float = 0.55 + (half_road - 0.55) * float(k) / float(count)
+		out.append(off)
+		out.append(-off)
+	return out
 
 
 ## One piece of a strip that follows a curve: `half` wide on both sides of a line `shift` metres beside the middle.
@@ -635,7 +838,7 @@ func _add_tri(st: SurfaceTool, t: Vector2i, a: Vector2, b: Vector2, c: Vector2, 
 		st.add_vertex(Vector3(p.x, _sample_y(t, p.x, p.y, is_bridge) + y_off, p.y))
 
 
-func _emit_highway_marks(st: SurfaceTool, t: Vector2i, cx: float, cz: float, ts: float, mask: int, is_bridge: bool) -> void:
+func _emit_highway_marks(st: SurfaceTool, t: Vector2i, cx: float, cz: float, ts: float, mask: int, is_bridge: bool, four_lanes: bool = false) -> void:
 	var white: Color = PAINT
 	var barrier: Color = CONCRETE
 	if mask == 10 or mask == 5:
@@ -644,16 +847,20 @@ func _emit_highway_marks(st: SurfaceTool, t: Vector2i, cx: float, cz: float, ts:
 		var hz: float = 0.45 if ew else ts * 0.5
 		_add_sloped_rect(st, t, cx, cz, hx if ew else 0.45, hz if not ew else 0.45, 0.62, is_bridge, barrier)
 		var edge: float = ts * 0.40
-		if ew:
-			_add_sloped_rect(st, t, cx, cz - edge, ts * 0.5, 0.09, 0.235, is_bridge, white)
-			_add_sloped_rect(st, t, cx, cz + edge, ts * 0.5, 0.09, 0.235, is_bridge, white)
-			_add_sloped_rect(st, t, cx, cz - ts * 0.2, ts * 0.12, 0.06, 0.235, is_bridge, white)
-			_add_sloped_rect(st, t, cx, cz + ts * 0.2, ts * 0.12, 0.06, 0.235, is_bridge, white)
-		else:
-			_add_sloped_rect(st, t, cx - edge, cz, 0.09, ts * 0.5, 0.235, is_bridge, white)
-			_add_sloped_rect(st, t, cx + edge, cz, 0.09, ts * 0.5, 0.235, is_bridge, white)
-			_add_sloped_rect(st, t, cx - ts * 0.2, cz, 0.06, ts * 0.12, 0.235, is_bridge, white)
-			_add_sloped_rect(st, t, cx + ts * 0.2, cz, 0.06, ts * 0.12, 0.235, is_bridge, white)
+		# Dashed lines between the lanes: three lanes each way, or four on the expressway.
+		var dashes: Array[float] = [ts * 0.2]
+		if four_lanes:
+			dashes = [ts * 0.15, ts * 0.27]
+		for side: float in [-1.0, 1.0]:
+			if ew:
+				_add_sloped_rect(st, t, cx, cz + edge * side, ts * 0.5, 0.09, 0.235, is_bridge, white)
+			else:
+				_add_sloped_rect(st, t, cx + edge * side, cz, 0.09, ts * 0.5, 0.235, is_bridge, white)
+			for off: float in dashes:
+				if ew:
+					_add_sloped_rect(st, t, cx, cz + off * side, ts * 0.12, 0.06, 0.235, is_bridge, white)
+				else:
+					_add_sloped_rect(st, t, cx + off * side, cz, 0.06, ts * 0.12, 0.235, is_bridge, white)
 
 
 func _emit_tunnel_trace(st: SurfaceTool, t: Vector2i, ts: float, mask: int) -> void:

@@ -142,6 +142,15 @@ func toggle() -> void:
 		_tools.set_none()
 
 
+## Opens the window on one of its pages, such as "Land".
+func show_page(page_name: String) -> void:
+	_tabs.current_tab = TABS.find(page_name)
+	if not _panel.visible:
+		toggle()
+	else:
+		_refresh_all()
+
+
 func close() -> void:
 	_panel.visible = false
 	if _tools != null and _tools.is_active():

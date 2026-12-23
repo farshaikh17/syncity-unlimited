@@ -39,8 +39,9 @@ A picture of the running game:
 
 **What makes it look cheap, so we don't do it:** thick outlines, big blocks of bright colour, a different colour for every icon, filled cartoon shapes, cartoon faces, heavy letters everywhere, and pale sticker backgrounds behind pictures.
 
-**Where things are.** A thin bar at the top and one floating dock at the bottom. Nothing else stays on the map: an adviser's badge comes up only when something is wrong, and messages leave by themselves.
-- Top: city, date, speed, money, next goal, demand, weather, and four buttons.
+**Where things are.** An inset command bar at the top and one floating dock at the bottom. They use the same dark glass, slim corners and hairlines, with the city visible around their edges. Nothing else stays on the map: an adviser's badge comes up only when something is wrong, and messages leave by themselves.
+- Top: separate the city identity, calendar/playback, treasury, next goal and demand with short hairlines. Money and population are the primary values; secondary readings are quiet. Give live readings stable columns so long city names, rich cities and weather descriptions cannot move the navigation. Large balances use M/B/T notation; the exact balance and full text are available on hover. Weather takes the remaining width before the four navigation buttons.
+- Keep the top safe region at 42 points. At the bottom, tighter 51 × 44 point category controls use 22-point original line icons and 12-point labels. Use a quiet label for inactive tools, light fill only for the selected tool, and slim separators between functional groups. Leave the minimap and undo/redo space clear.
 - Bottom left: a small map of the whole city. Click it to go there. The map views open from it.
 - Bottom middle: the build buttons in groups. Bottom right: undo, redo, cheats.
 

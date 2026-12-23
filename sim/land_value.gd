@@ -63,10 +63,23 @@ static func step_base_rows(world: SimWorld, y_start: int, y_end: int) -> void:
 		var tv: float = traf[i]
 		if tv > 0.0:
 			var noise: float = tv * noise_k
-			if rg.get_road_type(Vector2i(i % world.width, i / world.width)) == "avenue":
+			if RoadGraph.is_avenue(rg.get_road_type(Vector2i(i % world.width, i / world.width))):
 				noise *= tree_soft
+			var t: Vector2i = Vector2i(i % world.width, i / world.width)
+			if rg.extras.middle.has(t):
+				noise *= float((RoadReshape.USES[rg.extras.middle[t]] as Dictionary)["noise"])
 			val -= noise
 		lv[i] = clampf(val, 0.0, 255.0)
+	for t_v: Variant in rg.extras.side:
+		var beside: Vector2i = t_v as Vector2i
+		var b: int = beside.y * world.width + beside.x
+		if b >= start_i and b < end_i:
+			lv[b] = clampf(lv[b] + float((SideWalks.DECOR[SideWalks.decor_of(int(rg.extras.side[beside]))] as Dictionary)["value"]), 0.0, 255.0)
+	for t_v: Variant in rg.extras.middle:
+		var at: Vector2i = t_v as Vector2i
+		var j: int = at.y * world.width + at.x
+		if j >= start_i and j < end_i:
+			lv[j] = clampf(lv[j] + float((RoadReshape.USES[rg.extras.middle[at]] as Dictionary)["value"]), 0.0, 255.0)
 
 
 static func build_diffused_coarse(world: SimWorld) -> GridLayer:
