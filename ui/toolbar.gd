@@ -28,6 +28,7 @@ const ITEMS: Dictionary = {
 		{"label": "Highway", "road": "highway", "text": "Very fast. Cars join it at ramps only."},
 		{"label": "Roundabout", "tool": "roundabout", "unlock": "roundabout", "price": "from $240", "text": "Keeps traffic moving without lights. Click to place."},
 		{"label": "Ramp", "tool": "ramp", "unlock": "ramp", "price": "$400", "text": "Lets cars onto a highway or bridge. Click a tile."},
+		{"label": "Trumpet", "tool": "trumpet", "unlock": "ramp", "price": "from $7,200", "text": "A highway that ends at another highway: ramps and a loop over the road. Click the end of a straight road with nothing beyond it; press R to turn it."},
 		{"label": "Cloverleaf", "tool": "cloverleaf", "unlock": "ramp", "price": "from $7,200", "text": "A highway over a road with four loop ramps and four direct ramps. Needs 6 straight road tiles each side. Click the road; press R to turn it."},
 		{"label": "Diamond interchange", "tool": "interchange", "unlock": "ramp", "price": "from $4,000", "text": "A highway over a road with slip roads on and off. Click a road; press R to turn it."},
 		{"label": "Truck ban", "tool": "trucks", "text": "Keeps trucks off a road. Click it again to let them back. Free."},
@@ -381,8 +382,8 @@ func _select_card(btn: Button) -> void:
 			_set_mode(ToolState.Mode.ROUNDABOUT)
 		elif tool_id == "trucks":
 			_set_mode(ToolState.Mode.TRUCKS)
-		elif tool_id == "interchange" or tool_id == "cloverleaf":
-			state.interchange_kind = "cloverleaf" if tool_id == "cloverleaf" else "diamond"
+		elif tool_id == "interchange" or tool_id == "cloverleaf" or tool_id == "trumpet":
+			state.interchange_kind = tool_id if tool_id != "interchange" else "diamond"
 			_set_mode(ToolState.Mode.INTERCHANGE)
 		elif tool_id == "flip":
 			_set_mode(ToolState.Mode.FLIP)
