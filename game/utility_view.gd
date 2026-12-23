@@ -7,9 +7,11 @@ const POLE_SPACING: int = 4
 const WIRE_SEGMENTS: int = 6
 const PUFFS_PER_CHIMNEY: int = 12
 const WIRE_VISIBLE_M: float = 380.0
-const LANDMARK_CELL_M: float = 256.0
+const LANDMARK_CELL_M: float = 128.0
 const LANDMARK_FULL_M: float = 75.0
 const LANDMARK_SHADOW_M: float = 500.0
+## Parks are low and numerous: their shadows cost a lot of triangles and hardly show from above.
+const NO_SHADOW_DEFS: Array[String] = ["park", "large_park", "plaza"]
 const POLE_VISIBLE_M: float = 1100.0
 
 var sim_world: SimWorld
@@ -134,31 +136,61 @@ static func fill_multimesh(parent: Node3D, node_name: String, mesh: Mesh, mat: M
 
 
 ## Public buildings in squares of the map: the full model up close, the simple one from further away, and the simple one for shadows.
-static func add_landmarks(parent: Node3D, node_name: String, def_id: String, size: Vector2i, ts: float, variant: int, mat: Material, xforms: Array[Transform3D]) -> void:
-	var full: ArrayMesh = LandmarkBuilder.get_mesh(def_id, size, ts, variant)
-	var simple: ArrayMesh = LandmarkBuilder.get_far_mesh(def_id, size, ts, variant)
-	var cells: Dictionary = {} # Vector2i -> Array[Transform3D]
-	for xf: Transform3D in xforms:
-		var cell: Vector2i = Vector2i(floori(xf.origin.x / LANDMARK_CELL_M), floori(xf.origin.z / LANDMARK_CELL_M))
-		if not cells.has(cell):
-			var fresh: Array[Transform3D] = []
-			cells[cell] = fresh
-		(cells[cell] as Array[Transform3D]).append(xf)
+## The simple models of one square are joined into a single mesh, so a whole square costs one draw call from far away.
+## Each entry is {"def": String, "size": Vector2i, "variant": int, "xforms": Array[Transform3D]}.
+static func add_landmarks(parent: Node3D, node_name: String, entries: Array[Dictionary], ts: float, mat: Material) -> void:
+	var cells: Dictionary = {} # Vector2i -> {"near": Array[MultiMeshInstance3D], "far": SurfaceTool, "shade": SurfaceTool, "bounds": AABB}
+	for i: int in range(entries.size()):
+		var e: Dictionary = entries[i]
+		var def_id: String = str(e["def"])
+		var size: Vector2i = e["size"] as Vector2i
+		var variant: int = int(e["variant"])
+		var full: ArrayMesh = LandmarkBuilder.get_mesh(def_id, size, ts, variant)
+		var simple: ArrayMesh = LandmarkBuilder.get_far_mesh(def_id, size, ts, variant)
+		var by_cell: Dictionary = {} # Vector2i -> Array[Transform3D]
+		for xf: Transform3D in e["xforms"] as Array[Transform3D]:
+			var cell: Vector2i = Vector2i(floori(xf.origin.x / LANDMARK_CELL_M), floori(xf.origin.z / LANDMARK_CELL_M))
+			if not by_cell.has(cell):
+				var fresh: Array[Transform3D] = []
+				by_cell[cell] = fresh
+			(by_cell[cell] as Array[Transform3D]).append(xf)
+		for cell_v: Variant in by_cell.keys():
+			var near: MultiMeshInstance3D = fill_multimesh(parent, "%s_%d_%d_%d" % [node_name, i, (cell_v as Vector2i).x, (cell_v as Vector2i).y], full, mat, by_cell[cell_v] as Array[Transform3D])
+			near.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if not cells.has(cell_v):
+				var joined: SurfaceTool = SurfaceTool.new()
+				joined.begin(Mesh.PRIMITIVE_TRIANGLES)
+				var shade: SurfaceTool = SurfaceTool.new()
+				shade.begin(Mesh.PRIMITIVE_TRIANGLES)
+				var nodes: Array[MultiMeshInstance3D] = []
+				cells[cell_v] = {"near": nodes, "far": joined, "shade": shade, "bounds": near.get_aabb()}
+			var c: Dictionary = cells[cell_v] as Dictionary
+			(c["near"] as Array[MultiMeshInstance3D]).append(near)
+			c["bounds"] = (c["bounds"] as AABB).merge(near.get_aabb())
+			if simple.get_surface_count() > 0:
+				for xf: Transform3D in by_cell[cell_v] as Array[Transform3D]:
+					(c["far"] as SurfaceTool).append_from(simple, 0, xf)
+					if not def_id in NO_SHADOW_DEFS:
+						(c["shade"] as SurfaceTool).append_from(simple, 0, xf)
 	for cell_v: Variant in cells.keys():
-		var list: Array[Transform3D] = cells[cell_v] as Array[Transform3D]
-		var near: MultiMeshInstance3D = fill_multimesh(parent, node_name, full, mat, list)
-		near.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		ViewScale.set_range(near, 0.0, LANDMARK_FULL_M)
-		# The same bounds for every copy, so they all switch at exactly the same distance.
-		var bounds: AABB = near.get_aabb()
-		var far: MultiMeshInstance3D = fill_multimesh(parent, node_name + "_far", simple, mat, list)
-		far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		far.custom_aabb = bounds
-		ViewScale.set_range(far, LANDMARK_FULL_M, 0.0)
-		var shade: MultiMeshInstance3D = fill_multimesh(parent, node_name + "_shadow", simple, mat, list)
-		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		shade.custom_aabb = bounds
-		ViewScale.set_range(shade, 0.0, LANDMARK_SHADOW_M)
+		var c: Dictionary = cells[cell_v] as Dictionary
+		# The same bounds for everything in the square, so it all switches at exactly the same distance.
+		var bounds: AABB = c["bounds"] as AABB
+		for near: MultiMeshInstance3D in c["near"] as Array[MultiMeshInstance3D]:
+			near.custom_aabb = bounds
+			ViewScale.set_range(near, 0.0, LANDMARK_FULL_M)
+		for shadow: bool in [false, true]:
+			var mesh: ArrayMesh = (c["shade" if shadow else "far"] as SurfaceTool).commit()
+			if mesh.get_surface_count() == 0:
+				continue
+			var mi: MeshInstance3D = MeshInstance3D.new()
+			mi.name = "%s_%s_%d_%d" % [node_name, "shadow" if shadow else "far", (cell_v as Vector2i).x, (cell_v as Vector2i).y]
+			mi.mesh = mesh
+			mi.material_override = mat
+			mi.custom_aabb = bounds
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			ViewScale.set_range(mi, 0.0 if shadow else LANDMARK_FULL_M, LANDMARK_SHADOW_M if shadow else 0.0)
+			parent.add_child(mi)
 
 
 static func clear_children(node: Node3D) -> void:
@@ -197,10 +229,11 @@ func _rebuild_buildings() -> void:
 				var dark: float = 0.55 if def_id == "coal_plant" else 0.0
 				smoke_c.append(Color(float(k) / float(PUFFS_PER_CHIMNEY) + jitter, dark, 1.0 if def_id == "coal_plant" else 0.55, 34.0 if def_id == "coal_plant" else 18.0))
 
+	var entries: Array[Dictionary] = []
 	for def_v: Variant in by_def.keys():
 		var def_id: String = str(def_v)
 		var xforms: Array[Transform3D] = by_def[def_v] as Array[Transform3D]
-		add_landmarks(_buildings_root, "Utility_" + def_id, def_id, sizes[def_v] as Vector2i, ts, 0, facade_material, xforms)
+		entries.append({"def": def_id, "size": sizes[def_v], "variant": 0, "xforms": xforms})
 		if def_id == "wind_turbine":
 			var hubs: Array[Transform3D] = []
 			var phases: PackedColorArray = PackedColorArray()
@@ -208,6 +241,7 @@ func _rebuild_buildings() -> void:
 				hubs.append(xforms[i] * Transform3D(Basis.IDENTITY, Vector3(0.0, LandmarkBuilder.TURBINE_HUB_HEIGHT, 1.9)))
 				phases.append(Color(fposmod(float(i) * 0.371, 1.0), 0.0, 0.0, 0.0))
 			fill_multimesh(_buildings_root, "TurbineRotors", LandmarkBuilder.get_mesh("turbine_rotor", Vector2i.ONE, ts), _rotor_material, hubs, phases)
+	add_landmarks(_buildings_root, "Utility", entries, ts, facade_material)
 	if not smoke_x.is_empty():
 		var quad: QuadMesh = QuadMesh.new()
 		quad.size = Vector2.ONE
