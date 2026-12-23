@@ -715,14 +715,21 @@ func _process(delta: float) -> void:
 	_days_due = minf(_days_due + delta / step_sec, 1.5)
 	# Each day is done in small parts spread over its time, so that heavy days don't freeze the picture.
 	var began: int = Time.get_ticks_usec()
+	_advance_due_parts(began)
+	if Time.get_ticks_usec() - began < 2000:
+		sim_world.work_ahead(2500)
+	# After a heavy part of the day the views wait for the next frame with their own work.
+	if Time.get_ticks_usec() - began > 4000:
+		FrameShare.use_up()
+
+
+func _advance_due_parts(began: int) -> void:
 	while _days_due * float(SimWorld.DAY_PARTS) >= float(_parts_run + 1):
 		if sim_world.advance_part():
 			_days_due -= 1.0
 			_parts_run = 0
 		else:
 			_parts_run += 1
-	if Time.get_ticks_usec() - began < 2000:
-		sim_world.work_ahead(2500)
-	# After a heavy part of the day the views wait for the next frame with their own work.
-	if Time.get_ticks_usec() - began > 4000:
-		FrameShare.use_up()
+		# Always make progress, but leave remaining parts for the next picture after a heavy part.
+		if Time.get_ticks_usec() - began >= 4000:
+			break
