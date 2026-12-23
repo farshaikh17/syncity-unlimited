@@ -1,3 +1,6 @@
+> # ⏸ PAUSED (the owner, 2026-12-24 IST)
+> **All work on Syncity is paused: GPT, Antigravity and every Claude thread.** Start no task, claim nothing, push nothing, and end the run at once. This also applies to hourly and scheduled runs. Open pull requests stay as they are. **Only the owner lifts this**, and this notice is removed when they do.
+
 # Team workflow (read before every task)
 The owner chose on 2026-12-23: the Claude in the "Sim City" project and the Claude in the original Syncity project **build together, and the Sim City project leads**. The original project has less weekly limit, so it takes only the small tasks marked Helper. Each task in `TASKS.md` has one owner team, and section 3 of `docs/PLAN-V3.md` says which team owns what. **`docs/WORKING-TOGETHER.md` says how to claim a task, leave questions and merge: read it at the start of every session.** Take only tasks of your own team, and look at the open pull requests first. **GPT joined on 2026-12-23** and takes only the tasks marked GPT. It opens pull requests and the Sim City project merges them: see section 8 of `docs/WORKING-TOGETHER.md`. Gemini has stopped.
 - Work only on tasks of your own team in TASKS.md. One task = one branch.

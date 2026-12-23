@@ -1,3 +1,6 @@
+> # ⏸ PAUSED (the owner, 2026-12-24 IST)
+> **All work on Syncity is paused: GPT, Antigravity and every Claude thread.** Start no task, claim nothing, push nothing, and end the run at once. This also applies to hourly and scheduled runs. Open pull requests stay as they are. **Only the owner lifts this**, and this notice is removed when they do.
+
 # Task board
 Status: todo / in-progress / in-review / done. `in-review` means built and merged, and waiting to be played by the Controls team. `in-progress` means part of it is missing.
 

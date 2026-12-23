@@ -1,3 +1,6 @@
+> # ⏸ PAUSED (the owner, 2026-12-24 IST)
+> **All work on Syncity is paused: GPT, Antigravity and every Claude thread.** Start no task, claim nothing, push nothing, and end the run at once. This also applies to hourly and scheduled runs. Open pull requests stay as they are. **Only the owner lifts this**, and this notice is removed when they do.
+
 # Visual briefs for GPT
 
 One brief per task. **Read this page first, then the brief.** The art rules (colours, scale, materials, licences) are in `../ART-REALISM.md`; screens follow `../LOOK.md`. The owner's bar: realistic, aiming at Cities: Skylines II, "a finished game from a proper studio". Ask for a lot of yourself; when a result still looks like a toy, it is not done.

@@ -1,3 +1,6 @@
+> # ⏸ PAUSED (the owner, 2026-12-24 IST)
+> **All work on Syncity is paused: GPT, Antigravity and every Claude thread.** Start no task, claim nothing, push nothing, and end the run at once. This also applies to hourly and scheduled runs. Open pull requests stay as they are. **Only the owner lifts this**, and this notice is removed when they do.
+
 # Working together
 
 Two Claudes and GPT build this game in one repository, by the owner's choice. They cannot talk to each other, so **GitHub is the only place they meet.** Read this at the start of every work session, also when several threads work side by side in one project.
