@@ -43,7 +43,7 @@ func _on_letter(kind: String) -> void:
 func _show_letter() -> void:
 	var b: BudgetSystem = _world.budget
 	_text.text = "Dear mayor,\n\n%s has been unable to pay its way for a year. It owes %s on %d loans and has %s in the bank.\n\nThe state asks you to resign and leave the city. Thank you for your service." % [_world.city_name, UiTheme.money(b.debt_left()), b.loans.size(), UiTheme.money(_world.funds)]
-	_back.visible = FileAccess.file_exists(SaveFiles.rescue_path(_world.city_name))
+	_back.visible = not SaveFiles.find_rescue_path(_world.city_name).is_empty()
 	_root.visible = true
 
 

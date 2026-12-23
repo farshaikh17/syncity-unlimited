@@ -3,6 +3,7 @@ extends RefCounted
 ## Where cities are kept on this computer, and the list the Load screen shows.
 
 const DIR: String = "user://saves"
+const DEBT_RECOVERY_DIR: String = DIR + "/debt-recovery"
 ## The one automatic save all cities shared in earlier versions. It is still listed, but no longer written.
 const AUTOSAVE: String = "user://saves/autosave.city"
 const AUTO_ENDING: String = ".auto.city"
@@ -40,7 +41,21 @@ static func load_newest(path: String) -> SimWorld:
 
 ## A copy made when the state first complains about the money, so that there is always a way back.
 static func rescue_path(city_name: String) -> String:
-	return path_for(city_name + " (before the debt)")
+	# A separate directory prevents clashes with any player-chosen name.
+	# Hash the full name so filename sanitization cannot alias recovery copies.
+	return DEBT_RECOVERY_DIR.path_join(city_name.sha256_text() + ".city")
+
+
+## Earlier versions put recovery files alongside named cities. Use one of those
+## only if the header identifies it as the original city's recovery.
+static func find_rescue_path(city_name: String) -> String:
+	var path: String = rescue_path(city_name)
+	if str(SaveLoad.read_header(path).get("name", "")) == city_name:
+		return path
+	var old_path: String = path_for(city_name + " (before the debt)")
+	if str(SaveLoad.read_header(old_path).get("name", "")) == city_name:
+		return old_path
+	return ""
 
 
 ## A new city never overwrites an older one with the same name.
@@ -56,6 +71,7 @@ static func unique_name(city_name: String) -> String:
 
 static func ensure_dir() -> void:
 	DirAccess.make_dir_recursive_absolute(DIR)
+	DirAccess.make_dir_recursive_absolute(DEBT_RECOVERY_DIR)
 
 
 ## Newest first. Every entry has path, name, population, funds, month, saved_at and is_auto.
@@ -69,11 +85,15 @@ static func list(dir: String = DIR) -> Array[Dictionary]:
 		if entry.is_empty():
 			continue
 		entry["path"] = path
+		if dir == DEBT_RECOVERY_DIR:
+			entry["name"] = str(entry.get("name", "City")) + " (before the debt)"
 		entry["is_auto"] = file_name == "autosave.city" or file_name.ends_with(AUTO_ENDING)
 		out.append(entry)
 	if dir == DIR:
 		for old_path: String in OLD_FILES:
 			if FileAccess.file_exists(old_path):
 				out.append({"path": old_path, "name": OLD_FILES[old_path], "saved_at": float(FileAccess.get_modified_time(old_path)), "is_auto": false})
+	if dir == DIR:
+		out.append_array(list(DEBT_RECOVERY_DIR))
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.get("saved_at", 0.0)) > float(b.get("saved_at", 0.0)))
 	return out
