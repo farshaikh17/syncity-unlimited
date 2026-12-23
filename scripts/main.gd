@@ -270,6 +270,10 @@ func set_ui_hidden(hide: bool) -> void:
 		_hidden_layers.clear()
 
 
+func _working_on_transit() -> bool:
+	return tool_controller.tool_state.mode == ToolState.Mode.TRANSIT or (transit_panel != null and transit_panel.is_open())
+
+
 ## The menu hides everything else, pauses the city and takes over mouse and keyboard.
 func _set_playing(on: bool) -> void:
 	set_ui_hidden(false)
@@ -423,7 +427,12 @@ func _show_save_failure(action: Callable) -> void:
 	var name_edit: LineEdit = LineEdit.new()
 	name_edit.placeholder_text = "Another city name"
 	name_edit.text = SaveFiles.unique_name(sim_world.city_name + " copy")
-	dialog.add_child(name_edit)
+	# The name box sits under the message. Added by itself it would lie on top of the words.
+	var holder: VBoxContainer = VBoxContainer.new()
+	holder.alignment = BoxContainer.ALIGNMENT_END
+	holder.add_child(name_edit)
+	dialog.add_child(holder)
+	dialog.min_size = Vector2i(720, 190)
 	dialog.add_button("Save under another name", false, "save_as")
 	dialog.add_button("Leave without saving", false, "discard")
 	dialog.confirmed.connect(func() -> void:
@@ -533,7 +542,7 @@ func bind_world(p_world: SimWorld) -> void:
 		slum_view = SlumView.new()
 		slum_view.name = "SlumView"
 		add_child(slum_view)
-	slum_view.setup(sim_world)
+	slum_view.setup(sim_world, building_view.get_facade_material())
 	car_sampler.setup(sim_world)
 	car_sampler.day_night = day_night
 	car_sampler.camera_rig = camera_rig
@@ -546,6 +555,7 @@ func bind_world(p_world: SimWorld) -> void:
 		transit_view = TransitView.new()
 		transit_view.name = "TransitView"
 		add_child(transit_view)
+		transit_view.routes_wanted = _working_on_transit
 	transit_view.setup(sim_world)
 	if ambient_view == null:
 		ambient_view = AmbientView.new()

@@ -6,7 +6,7 @@ Two Claudes and GPT build this game in one repository, by the owner's choice. Th
 |---|---|
 | **Sim City project** (leads, takes the heavy work) | City, Roads, Controls, Interface, Graphics, Mods |
 | **Syncity project** (the original one) | Helper: small, light tasks |
-| **GPT** (added 2026-12-23) | GPT: the defects and features listed for it |
+| **GPT** (added 2026-12-23) | GPT: realistic buildings and textures, and the look and feel of the screens (UI/UX) |
 
 **Changed on 2026-12-23, by the owner's choice:** the Syncity project has much less weekly limit left. It finishes what it has already claimed (V3-108 in #151) and then takes only tasks marked **Helper** in `TASKS.md`. It leaves everything else to the Sim City project, also when that looks quicker to do itself. When no Helper task is left, it stops and says so in a `To plan:` issue.
 
@@ -44,12 +44,14 @@ gh api repos/farshaikh17/syncity-unlimited/pulls -f title="V3-110: buildings loo
 | Files | Owner |
 |---|---|
 | `TASKS.md`, `docs/PLAN-V3.md`, `AGENTS.md`, this file | The plan thread of the Sim City project, nobody else |
-| `ui/`, `game/camera_*.gd` | Interface and Controls |
+| `ui/` | GPT, from V3-137. Controls and Helper make small fixes only |
+| `game/camera_*.gd` | Controls |
 | `sim/road*.gd`, `sim/traffic*.gd`, `sim/transit.gd`, `sim/lane_control.gd`, `sim/bus_lanes.gd`, `game/car_sampler.gd`, `game/lane_places.gd`, `game/transit_view.gd` | Roads |
 | The rest of `sim/` | City |
 | `sim/mod_loader.gd`, `mods/`, `docs/MODDING.md`, a new `mcp/` folder | Mods |
 | `game/music*.gd`, `game/sfx.gd`, `assets/music/` | Controls |
-| `game/buildinggen/`, `game/shaders/`, the other drawing files in `game/`, `assets/models/`, `data/themes.json`, `data/styles.json` | Graphics |
+| `game/buildinggen/`, `game/shaders/building_facade.gdshader`, `assets/textures/buildings/`, `assets/models/` of buildings, `data/themes.json`, `data/styles.json` | GPT, under the art guide of the Graphics team |
+| The other shaders and drawing files in `game/` (light, sky, land, water, trees, roads, cars, speed, `game/building_view.gd`), the other assets | Graphics |
 | `scripts/main.gd`, `game/tool_controller.gd`, `game/world_host.gd`, `data/tuning.json`, `project.godot`, `tests/`, `tools/` | Shared |
 
 - **Shared files:** change only the lines you need, never tidy or reorder, and merge the same day.
@@ -58,7 +60,8 @@ gh api repos/farshaikh17/syncity-unlimited/pulls -f title="V3-110: buildings loo
 - Something that needs both sides (new rules and new models) is two tasks. The rules go first, with a simple stand-in model.
 
 ## 4. Merge
-- Merge `main` into your branch, run the full test suite, and mark the pull request ready.
+- **Testing is kept small since 2026-12-23,** by the owner's choice, to save usage. Claude teams do **no** play tests, long automatic games, repeated picture runs or full test runs on their own machine. Before a merge: the project loads without script errors, the tests for the files you changed pass, and the check on GitHub is green. One final test (V3-92) comes when everything is built. GPT does the testing meanwhile.
+- Merge `main` into your branch and mark the pull request ready.
 - Each Claude side merges its own pull requests when the check on GitHub is green. Never merge the other side's. The one exception: the Sim City project reviews and merges GPT's.
 - Merge small and often, at least once a day. Never let one branch wait on another.
 - If `main` is broken, whoever sees it first opens an issue "Main is broken", and the side whose change did it fixes it before anything else.
@@ -89,6 +92,19 @@ Merged is `in-review` in `TASKS.md`. It becomes `done` after the Controls team h
 ## 8. GPT
 The owner added GPT as a third builder on 2026-12-23, to share the work and the usage limits.
 
+- **Your work since 2026-12-23** is as much as you can take, by the owner's choice: **art** (buildings, textures, streets, people, land), **UI/UX design** (every screen, menu and window) and **testing**. The order is the queue in `TASKS.md`. The owner wants you to do a lot: when one task is handed over, claim the next in the same hour, and do not stop to wait for review. Claude teams build the game's logic.
+- **Look:** aim at Cities: Skylines 2 for the graphics. How the game plays and works follows SimCity 4. Study, never copy.
+- **Buildings:** the Graphics team leads the look. Read its art guide, `docs/ART-REALISM.md`, before you start. Until it is on `main`, begin with V3-134 and keep to realistic materials, true proportions and muted, natural colours.
+- **Your files** are `ui/`, `game/buildinggen/`, the facade and pedestrian shaders, building textures and models, and people on the streets from the start. Everything else under `game/shaders/` and the drawing files in `game/` become yours when the Graphics team's V3-131 is merged.
+- **Screens:** start from `docs/LOOK.md`, which you now own and may change. The owner said the first menus "feel like a cheap Android phone game" and wants a slim, modern, finished game from a proper studio. A product review is being written by the thread "Make Syncity feel like a finished game": when its findings are in `TASKS.md` (V3-140 onwards) or `docs/reviews/`, follow the ones marked GPT and fit the others in.
+- **The camera is free** (turn, tilt, zoom). Buildings must look real from every angle.
+- **Graphics settings:** Low and Medium keep the budget below, High and Very high may use more. This replaces anything you were told earlier about everything having to run on Intel UHD graphics. The owner's laptop speed test blocks nothing.
+- **The game may be sold later.** Every texture, icon, picture and font is made by you, or is CC0 (fonts: SIL OFL) with its source in `assets/CREDITS.md`. No signing up, publishing or paying.
+- **Your review's ideas:** the owner chose planning mode, the advisor, the happiness page and the history timeline. Claude teams build how they work (V3-400 to V3-403). Transport challenges are not wanted.
+- **Show it.** A pull request that changes what is seen has before and after pictures where you can make them (`tools/capture.gd` for the world, screenshots for screens). If you cannot, say so.
+- **Stay within the budget on Low and Medium:** 1,000 draw calls and 700,000 triangles for each picture (`tools/draw_budget.gd`).
+- **Copy nothing:** nothing from SimCity, its mods or any other game, and no AI pictures of their buildings.
+- **Do not change Graphics files before they are yours.** Until then, open a `To Graphics:` issue.
 - **Your tasks** are the ones marked **GPT** in `TASKS.md`. Take them from the top, one at a time. Take nothing else. When they are all claimed or done, say so in a `To plan:` issue.
 - **Claim** as in section 2, with a branch named `gpt/V3-300-short-name` and a draft pull request titled `V3-300: ...`. The first line of the body is `Claimed by: GPT`, then the files you expect to change. Sign issues and comments `From: GPT`.
 - **Follow `AGENTS.md` and section 3 of `docs/PLAN-V3.md`.** New rules go in `sim/`, player actions go through `CommandBus`, numbers go in `data/`, old saves must still open.

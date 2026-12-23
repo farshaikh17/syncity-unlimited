@@ -22,9 +22,56 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 | V3-128 | Help topics for homes, slums, mega projects, land buying and the new menus | Helper | todo | `sim/help_topics.gd` |
 | V3-129 | Try the larger text sizes and fix text that is cut off | Helper | todo | Small fixes in `ui/` only, after V3-305 |
 
-### GPT's tasks, from its review, in this order
-Saving comes first, because it can lose a player's city. If V3-300 and V3-301 are not claimed by 7:10 PM India time on 23 December, the Controls team takes them.
+### Realism (the owner, 2026-12-23: realistic, not cartoonish, and a finished game)
+| Task | What | Owner | Status | Notes |
+|---|---|---|---|---|
+| V3-130 | Art guide: study SimCity 4 and its HD mods, list the gaps with pictures, set the rules for materials, colour and detail | Graphics | todo | **First.** `docs/ART-REALISM.md`. Study only, copy nothing. Must hold from any camera angle |
+| V3-131 | Realistic light, shadows and colour | Graphics | todo | After V3-130. No ray tracing on the laptop |
+| V3-132 | Realistic land, water and trees | GPT | todo | After V3-130. Claim only when V3-131 is merged |
+| V3-133 | Realistic roads and street detail | GPT | todo | After V3-130. Claim only when V3-131 is merged |
+| V3-134 | Realistic textures on walls, roofs and windows | GPT | todo | Original or CC0 only |
+| V3-135 | Homes look like real buildings, in every style | GPT | todo | After V3-134. Indian, European and American first |
+| V3-136 | Shops, offices, industry and public buildings look real | GPT | todo | After V3-135 |
+| V3-137 | UI/UX design: a finished-game look for every screen, starting with the main screen | GPT | todo | After V3-134. Update `docs/LOOK.md`, then build the main screen. Small PRs |
+| V3-138 | The other screens to the same design: menus, New City, load, settings, windows | GPT | todo | After V3-137 |
+| V3-139 | Screens feel alive: loading, transitions, hover and click, sounds in the right places | GPT | todo | After V3-136 |
 
+**GPT's queue, top to bottom** (claim one, finish it, take the next): V3-134, V3-137, V3-408, V3-410, V3-135, V3-133, V3-138, V3-136, V3-132, V3-409, V3-139, V3-102, V3-98, V3-91, V3-93, V3-95, V3-92. V3-133 and V3-132 wait until V3-131 is merged. Findings of the product review ("Make Syncity feel like a finished game") get numbers from V3-140.
+
+Not wanted by the owner: transport challenges.
+
+### New features (the owner, 2026-12-23)
+Claude teams build how it works, with a plain screen. GPT makes the screens and models look right.
+
+| Task | What | Owner | Status | Notes |
+|---|---|---|---|---|
+| V3-400 | Planning mode: cost and effect shown before building, nothing spent until confirmed | Roads | todo | Builds on the cost hint and V3-308 |
+| V3-401 | Mayor's advisor: says what to fix next, and takes you there | Controls | todo | Builds on `ui/advisor_panel.gd` |
+| V3-402 | Neighbourhood happiness page | City | todo |  |
+| V3-403 | City history timeline: people, money, big events over the years | Mods | todo |  |
+| V3-404 | Optional missions with rewards. Free building stays | City | todo | Builds on `sim/scenarios.gd` |
+| V3-405 | More achievements: first 100 residents, first 1,000 tourists and so on | Mods | todo | `data/achievements.json` has 26 already |
+| V3-406 | Mega towers as in SimCity 2013: several towers per city, stacked levels for homes, shops, offices, industry, tourism and services, with a choice of crowns and spires | City | todo | The Skyspire exists: one tower, levels for homes, market, offices, garden and one crown. Extend it |
+| V3-407 | Pedestrians walk where people really go, and a map view of foot traffic | Roads | todo |  |
+| V3-408 | The cheat menu is tucked away: opened by a small icon or a hotkey, not shown openly | GPT | todo |  |
+| V3-409 | Models for the mega tower levels, crowns and spires | GPT | todo | After V3-406 |
+| V3-410 | People on the streets look good. They need not look very human | GPT | todo | `game/pedestrian_view.gd`, `game/shaders/pedestrian.gdshader` |
+
+### Camera and licences (the owner, 2026-12-23)
+| Task | What | Owner | Status | Notes |
+|---|---|---|---|---|
+| V3-97 | The free, modern camera is the normal one (turn, tilt, zoom as in Cities: Skylines) | Controls | todo | The fixed four views stay as a choice |
+| V3-98 | Check that every picture, model, sound and font in the game may be sold, with its source | GPT | todo | `assets/CREDITS.md`. Report anything doubtful, sign up for nothing |
+
+### Checkpoints and explanations (were GPT's, moved on 2026-12-23)
+| Task | What | Owner | Status | Notes |
+|---|---|---|---|---|
+| V3-310 | After loading another save, travelling back in the region opens older progress of the city that was left | Controls | todo | Follow-up to #185. The progress is in `before-load`, but `load_newest` does not look there. Do this first |
+| V3-307 | Named checkpoints with a rolling history | Controls | todo | After V3-300 to V3-302 |
+| V3-308 | Before and after comparison for roads and lines | Roads | in-review | #217 |
+| V3-309 | Explain a resident's journey to work | Roads | in-review | #220 |
+
+### GPT's first fixes
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
 | V3-300 | Loading the automatic copy overwrites it before reading it | GPT | in-review | #185 |
@@ -34,15 +81,11 @@ Saving comes first, because it can lose a player's city. If V3-300 and V3-301 ar
 | V3-304 | Cutting transit funding does not change the route choice | GPT | in-review | #196 |
 | V3-305 | Keyboard use of menus, and a guide that can be resumed | GPT | in-review | #199 |
 | V3-306 | Large cities stall now and then | GPT | in-review | #200 |
-| V3-307 | Named checkpoints with a rolling history | GPT | todo | After V3-300 to V3-302 |
-| V3-308 | Before and after comparison for roads and lines | GPT | todo | After V3-303 and V3-304 |
-| V3-309 | Explain a resident's journey to work | GPT | todo | After V3-308 |
-| V3-310 | After loading another save, travelling back in the region opens older progress of the city that was left | GPT | todo | Follow-up to #185. The progress is in `before-load`, but `load_newest` does not look there. Do this before V3-307 |
 
 ### Graphics upgrade (Sim City project), in this order
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
-| V3-102 | Speed and graphics settings | Graphics | in-progress | #88, #98, #109. Draw calls slightly over budget at 47,000 people. Not measured on the laptop |
+| V3-102 | Graphics settings from Low to Very high | GPT | in-progress | #88, #98, #109, #198. Low must run on modest computers. High and Very high may use more |
 | V3-109 | Land, water and trees | Graphics | in-review | #158 |
 | V3-110 | Buildings look real, and no twins side by side | Graphics | in-review | #167 |
 | V3-111 | Roads and streets look finished | Graphics | in-review | #170. New roads, rail, stations and power lines (#182) wait for the owner to judge |
@@ -52,10 +95,10 @@ Saving comes first, because it can lose a player's city. If V3-300 and V3-301 ar
 | V3-115 | Public buildings, plants and mines | Graphics | in-review | #177, #182 |
 | V3-103 | Futuristic buildings | Graphics | in-review | #204 |
 | V3-116 | Weather, seasons and damage can be seen | Graphics | in-review | #206 |
-| V3-117 | Coal, oil and trade towns look different | Graphics | todo | Rest of V3-43 |
-| V3-104 | Indian style in depth | Graphics | in-progress | #207 |
-| V3-123 | Models for the mega projects and wonders | Graphics | todo | With V3-215 and V3-216 |
-| V3-124 | How slums and affordable homes look, in each style | Graphics | todo | With V3-212 and V3-213 |
+| V3-117 | Coal, oil and trade towns look different | Graphics | in-review | #209 |
+| V3-104 | Indian style in depth | Graphics | in-review | #207 |
+| V3-123 | Models for the mega projects and wonders | Graphics | in-review | #211 |
+| V3-124 | How slums and affordable homes look, in each style | Graphics | in-review | #212 |
 
 ### New interface (Sim City project)
 | Task | What | Owner | Status | Notes |
@@ -77,10 +120,10 @@ Saving comes first, because it can lose a player's city. If V3-300 and V3-301 ar
 | V3-213 | Ways to solve homelessness and slums | City | in-review | #197 |
 | V3-218 | More map sizes, bigger maps, and maps that can grow | City | in-review | #173 maps of 3 and 4 km, #179 buying land at the edge |
 | V3-219 | Living space for each person | City | in-review | #190 |
-| V3-214 | Lend money to other cities, invest in the region | City | todo |  |
+| V3-214 | Lend money to other cities, invest in the region | City | in-review | #210 |
 | V3-215 | Regional and mega projects, such as a space elevator | City | in-review | #202 |
-| V3-216 | Tourism wonders only one city can own | City | in-progress | #205 |
-| V3-217 | A game that never ends | City | todo | After V3-215 |
+| V3-216 | Tourism wonders only one city can own | City | in-review | #205 |
+| V3-217 | A game that never ends | City | in-progress | #213 |
 | V3-78 | Balance for a long game | City | todo | Many numbers are first guesses |
 | V3-79 | Find out why many buildings empty at once | City | in-review | Not reproduced on 2026-12-23: three 30-year test cities never had 8 or more abandoned at once |
 | V3-70 | Options before a new game | City | in-review | #136. Page layout is V3-204 |
@@ -89,12 +132,11 @@ Saving comes first, because it can lose a player's city. If V3-300 and V3-301 ar
 | V3-86 | Futuristic transport | Roads | in-review | #175 |
 | V3-89 | Big-city jams that can be solved | Roads | in-review | #165, #180. Jams at 200,000 people can be solved with through roads and transit |
 | V3-90 | Menus and controls fit and make sense | Controls | in-review | #112, #121, #124, #128 |
-| V3-91 | The owner's own test: the first 30 minutes | Controls | in-progress | Passed on 2026-12-23. Repeat after every batch |
-| V3-93 | A long game by hand to 50,000 people | Controls | in-progress | An automatic 30-year game reached 51,204 people without errors. Still to be played by hand |
+| V3-91 | The owner's own test: the first 30 minutes | GPT | in-progress | Play the first 30 minutes. After GPT's building work |
+| V3-93 | A long game by hand to 50,000 people | GPT | in-progress | An automatic 30-year game reached 51,204 people. Still to be played by hand. After GPT's building work |
 | V3-94 | Calm background music with a choice of tracks | Controls | in-review | #159. Ten calm tracks. The owner has not judged them yet |
-| V3-95 | Saves, crashes and the Windows app | Controls | in-progress | #146: each city saves itself every 3 minutes, also on pause. The app has still to be opened on the laptop |
-| V3-96 | Fix what the owner's speed test shows | Graphics | todo | Waits for the owner's result |
-| V3-92 | Launch check | Controls | todo | Last |
+| V3-95 | Saves, crashes and the Windows app | GPT | in-progress | #146. The Windows app has still to be opened on the owner's computer |
+| V3-92 | Launch check | GPT | todo | Last: the one final test of everything. The laptop speed test is not a condition |
 
 ### Mods and AI players (Sim City project)
 The core game, its looks and the launch come first where they compete.
