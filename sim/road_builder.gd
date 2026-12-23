@@ -2,6 +2,11 @@ class_name RoadBuilder
 extends RefCounted
 ## The commands that build roads: what is checked, what it costs, and what has to be refreshed afterwards. Handles every road shape.
 
+const PROBLEM_OCCUPIED: String = "Cross roads straight on, with two free tiles before and after them. Another bridge can't be crossed"
+const PROBLEM_RAISED: String = "Something stands in the way here. Cross a bridge or tunnel straight on, away from its ends"
+const CARRIERS: Array[String] = ["power_line", "water_pipe"]
+const PROBLEM_BUILDING: String = "A public building is in the way. Go round it, or bulldoze it first"
+const PROBLEM_RING: String = "A roundabout is in the way. End the road at its edge"
 const ROUNDABOUT_RADII: Array[int] = [2, 3, 4]
 
 
@@ -28,13 +33,28 @@ static func place_roundabout(world: SimWorld, payload: Dictionary) -> bool:
 	var line: Array[Vector2i] = RoadShapes.ring(center, radius, Rect2i(0, 0, world.width, world.height))
 	if line.size() < 8:
 		return world._fail_action("A roundabout does not fit here")
-	var built: bool = _build(world, line, road_type, {"roundabout": true})
-	if built:
-		for entry_v: Variant in world.road_graph.extras.centers:
-			if (entry_v as Dictionary)["c"] == center:
-				return true
-		world.road_graph.extras.centers.append({"c": center, "r": radius})
-	return built
+	var centers: Array = world.road_graph.extras.centers
+	if centers.any(func(e: Dictionary) -> bool: return e["c"] == center and int(e["r"]) == radius):
+		return world._fail_action("There is already a roundabout here")
+	if not _build(world, line, road_type, {"roundabout": true}):
+		return false
+	centers.append({"c": center, "r": radius})
+	_clear_island(world, center, radius)
+	return true
+
+
+## A roundabout on a crossroads: the old roads and zones inside the ring go, so traffic has to drive round.
+static func _clear_island(world: SimWorld, center: Vector2i, radius: int) -> void:
+	var rg: RoadGraph = world.road_graph
+	var inside: Array[Vector2i] = []
+	for y: int in range(center.y - radius, center.y + radius + 1):
+		for x: int in range(center.x - radius, center.x + radius + 1):
+			var t: Vector2i = Vector2i(x, y)
+			if rg.extras.inside_roundabout(t) and rg.get_level(t) == RoadGraph.LEVEL_GROUND:
+				inside.append(t)
+				rg.remove_rect(Rect2i(t, Vector2i.ONE))
+	if not inside.is_empty():
+		refresh_after(inside, world)
 
 
 static func place_ramp(world: SimWorld, payload: Dictionary) -> bool:
@@ -50,7 +70,7 @@ static func place_ramp(world: SimWorld, payload: Dictionary) -> bool:
 	if not world.road_graph.place_ramp(tile):
 		return world._fail_action("Cannot build a ramp there")
 	world.funds -= RoadGraph.RAMP_COST
-	_after([tile] as Array[Vector2i], world)
+	refresh_after([tile] as Array[Vector2i], world)
 	return true
 
 
@@ -269,13 +289,22 @@ static func place_interchange(world: SimWorld, payload: Dictionary) -> bool:
 		var is_one_way: bool = n < one_way_flags.size() and bool(one_way_flags[n])
 		var sres: Dictionary = rg.place_tiles(slip, "highway" if n < plan_highway_lines else str(plan.get("ramp_road", ZoneStreets.STREET)), world.terrain, {"one_way": is_one_way, "level": RoadGraph.LEVEL_BRIDGE if (n < bridge_flags.size() and bool(bridge_flags[n])) else RoadGraph.LEVEL_GROUND})
 		changed.append_array(sres.get("changed", []) as Array[Vector2i])
+	# When the road underneath is a highway too, the slip roads need ramps on it as well.
+	var axis: Vector2i = plan["d"] as Vector2i
+	for k: int in range(-int(plan.get("reach", 3)), int(plan.get("reach", 3)) + 1):
+		var t: Vector2i = c + (plan["p"] as Vector2i) * k
+		if bool(plan.get("stem", false)) or rg.get_road_type(t) != "highway" or rg.get_level(t) != RoadGraph.LEVEL_GROUND:
+			continue
+		for side: Vector2i in [t + axis, t - axis]:
+			if rg.has_road(side) and rg.get_level(side) == RoadGraph.LEVEL_GROUND and rg.get_road_type(side) != "highway" and rg.place_ramp(t):
+				changed.append(t)
 	# Ramps go last: some of them sit on highway tiles laid just above.
 	for ramp: Vector2i in (plan["ramps"] as Array[Vector2i]):
 		if rg.place_ramp(ramp):
 			changed.append(ramp)
 	world.last_action_error = ""
 	world.funds -= cost
-	_after(changed, world)
+	refresh_after(changed, world)
 	return true
 
 
@@ -352,17 +381,32 @@ static func flip_one_way(world: SimWorld, payload: Dictionary) -> bool:
 	return true
 
 
+## Whether a line would run through a public building, a park or a power or water plant. Homes, shops and factories make way for a
+## road, and power lines and pipes can share a tile with one.
+static func building_in_way(world: SimWorld, line: Array[Vector2i]) -> bool:
+	for t: Vector2i in line:
+		var i: int = t.y * world.width + t.x
+		if world.services.tile_to_service[i] >= 0:
+			return true
+		var uid: int = world.utilities.tile_to_utility[i]
+		if uid >= 0 and not CARRIERS.has(str((world.utilities.utility_buildings[uid] as Dictionary)["def_id"])):
+			return true
+	return false
+
+
 ## Cost and problem of a drawn chain, for the hint beside the mouse. Returns {"problem": String, "cost": int}.
-static func check(world: SimWorld, line: Array[Vector2i], road_type: String, level: int) -> Dictionary:
-	var problem: String = world.road_graph.validate_road_line(line, road_type, world.terrain, level)
+static func check(world: SimWorld, line: Array[Vector2i], road_type: String, level: int, ring: bool = false) -> Dictionary:
+	var problem: String = world.road_graph.validate_road_line(line, road_type, world.terrain, level, ring)
+	if problem.is_empty() and building_in_way(world, line):
+		problem = "building"
 	if not problem.is_empty():
 		return {"problem": problem, "cost": -1}
-	return {"problem": "", "cost": world.road_graph.estimate_cost(line, road_type, world.terrain, level)}
+	return {"problem": "", "cost": world.road_graph.estimate_cost(line, road_type, world.terrain, level, ring)}
 
 
 static func _build(world: SimWorld, line: Array[Vector2i], road_type: String, opts: Dictionary) -> bool:
 	var level: int = int(opts.get("level", RoadGraph.LEVEL_GROUND))
-	var info: Dictionary = check(world, line, road_type, level)
+	var info: Dictionary = check(world, line, road_type, level, bool(opts.get("roundabout", false)))
 	match str(info["problem"]):
 		"":
 			pass
@@ -373,7 +417,13 @@ static func _build(world: SimWorld, line: Array[Vector2i], road_type: String, op
 		"short":
 			return world._fail_action("A bridge or tunnel needs at least three tiles")
 		"occupied":
-			return world._fail_action("A bridge or tunnel cannot cross an existing road")
+			return world._fail_action(PROBLEM_OCCUPIED)
+		"building":
+			return world._fail_action(PROBLEM_BUILDING)
+		"raised":
+			return world._fail_action(PROBLEM_RAISED)
+		"ring":
+			return world._fail_action(PROBLEM_RING)
 		_:
 			return world._fail_action("Cannot build road there")
 	var cost: int = int(info["cost"])
@@ -387,7 +437,7 @@ static func _build(world: SimWorld, line: Array[Vector2i], road_type: String, op
 		return world._fail_action("Road already exists there")
 	world.last_action_error = ""
 	world.funds -= int(res.get("cost", 0))
-	_after(changed, world)
+	refresh_after(changed, world)
 	return true
 
 
@@ -402,10 +452,11 @@ static func place_zone_streets(world: SimWorld, lines: Array[Array]) -> void:
 			world.funds -= int(res.get("cost", 0))
 			changed.append_array(res["changed"] as Array[Vector2i])
 	if not changed.is_empty():
-		_after(changed, world)
+		refresh_after(changed, world)
 
 
-static func _after(changed: Array[Vector2i], world: SimWorld) -> void:
+## Brings everything that depends on roads up to date after these tiles changed.
+static func refresh_after(changed: Array[Vector2i], world: SimWorld) -> void:
 	for t: Vector2i in changed:
 		if int(world.zone_layer.get_value(t.x, t.y)) != Zones.Type.NONE:
 			world.zone_layer.set_value(t.x, t.y, float(Zones.Type.NONE))

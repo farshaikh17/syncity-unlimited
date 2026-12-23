@@ -478,7 +478,7 @@ func _describe_transit() -> String:
 
 func _describe_road(tiles: Array[Vector2i]) -> String:
 	var level: int = _level_id()
-	match sim_world.road_graph.validate_road_line(tiles, tool_state.road_type, sim_world.terrain, level):
+	match str(RoadBuilder.check(sim_world, tiles, tool_state.road_type, level)["problem"]):
 		"":
 			pass
 		"water":
@@ -492,7 +492,16 @@ func _describe_road(tiles: Array[Vector2i]) -> String:
 			return "A bridge or tunnel needs at least three tiles"
 		"occupied":
 			_preview_ok = false
-			return "Can't cross an existing road"
+			return RoadBuilder.PROBLEM_OCCUPIED
+		"building":
+			_preview_ok = false
+			return RoadBuilder.PROBLEM_BUILDING
+		"raised":
+			_preview_ok = false
+			return RoadBuilder.PROBLEM_RAISED
+		"ring":
+			_preview_ok = false
+			return RoadBuilder.PROBLEM_RING
 		_:
 			_preview_ok = false
 			return "Can't build a road here"
@@ -501,6 +510,11 @@ func _describe_road(tiles: Array[Vector2i]) -> String:
 	if not tool_state.is_dragging:
 		return "Click where the road starts" if tool_state.road_shape == RoadShapes.Shape.BEND else "Hold the left button and drag to draw a road"
 	var extra: String = ""
+	var effects: Dictionary = sim_world.road_graph.line_effects(tiles, tool_state.road_type, level)
+	if int(effects["joins"]) > 0:
+		extra += "  ·  joins the %s with a ramp" % ("roads here" if tool_state.road_type == "highway" else "highway")
+	if int(effects["under"]) > 0:
+		extra += "  ·  passes the bridge or tunnel"
 	if tool_state.one_way:
 		extra += "  ·  one way"
 	if level == RoadGraph.LEVEL_BRIDGE:

@@ -88,31 +88,42 @@ func get_neighbor_mask(tile: Vector2i) -> int:
 	return mask
 
 
+## The most road tiles in a row that one deck or tunnel can pass.
+const MAX_SPAN: int = 6
 const NO_TILE: Vector2i = Vector2i(-99999, -99999)
 
 
-## The bridge tile on the far side of a deck that passes over one tile in direction i, or NO_TILE.
+## The raised or sunken tile on the far side of a deck (or tunnel) that passes over (or under) the roads next to this tile in
+## direction i, or NO_TILE.
 func _jump_to(tile: Vector2i, i: int) -> Vector2i:
-	if get_level(tile) != LEVEL_BRIDGE or not road_tiles.has(tile):
+	var level: int = get_level(tile)
+	if (level != LEVEL_BRIDGE and level != LEVEL_TUNNEL) or not road_tiles.has(tile):
 		return NO_TILE
-	var c: Vector2i = tile + DIRS[i]
-	if not extras.span.has(c) or (int(extras.span[c]) - i) % 2 != 0:
-		return NO_TILE
-	var far: Vector2i = c + DIRS[i]
-	if road_tiles.has(far) and get_level(far) == LEVEL_BRIDGE:
+	var far: Vector2i = _past_spans(tile, i)
+	if far != tile + DIRS[i] and road_tiles.has(far) and get_level(far) == level:
 		return far
 	return NO_TILE
 
 
-## The two bridge tiles either side of a deck over this tile, or empty when no deck passes over it.
+## The first tile from here in direction i that no deck running that way passes over.
+func _past_spans(tile: Vector2i, i: int) -> Vector2i:
+	var c: Vector2i = tile + DIRS[i]
+	for _k: int in range(MAX_SPAN):
+		if not extras.span.has(c) or (int(extras.span[c]) - i) % 2 != 0:
+			break
+		c += DIRS[i]
+	return c
+
+
+## The two bridge (or tunnel) tiles either side of a deck over this tile, or empty when nothing passes over or under it.
 func span_flanks(c: Vector2i) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	if not extras.span.has(c):
 		return out
 	var i: int = int(extras.span[c])
-	var a: Vector2i = c - DIRS[i]
-	var b: Vector2i = c + DIRS[i]
-	if road_tiles.has(a) and road_tiles.has(b) and get_level(a) == LEVEL_BRIDGE and get_level(b) == LEVEL_BRIDGE:
+	var a: Vector2i = _past_spans(c, (i + 2) % 4)
+	var b: Vector2i = _past_spans(c, i)
+	if road_tiles.has(a) and road_tiles.has(b) and get_level(a) == get_level(b) and (get_level(a) == LEVEL_BRIDGE or get_level(a) == LEVEL_TUNNEL):
 		out.append(a)
 		out.append(b)
 	return out
@@ -175,12 +186,105 @@ func connects(a: Vector2i, b: Vector2i) -> bool:
 	return (str(road_tiles.get(a, "")) == "highway") == (str(road_tiles.get(b, "")) == "highway")
 
 
-func validate_road_line(tiles: Array[Vector2i], road_type: String, terrain: TerrainMap = null, level: int = LEVEL_GROUND) -> String:
+## What drawing an ordinary ground road does to one tile of its line.
+enum Act {
+	BUILD, ## lay the road, or change the type of the road that is there
+	RETYPE, ## a bridge, tunnel or ramp the line runs along: new type, same height
+	UNDER, ## cross a bridge underneath, or a tunnel on top; both roads stay whole
+	JOIN, ## an ordinary road meets a highway: the tile becomes a ramp that joins them
+	KEEP, ## already does what the line needs
+	BLOCKED,
+}
+
+
+## Decides what happens on tile i of a ground road, so that a new road never silently cuts one that is already there.
+func ground_act(tiles: Array[Vector2i], i: int, road_type: String, in_line: Dictionary, ring: bool = false) -> Act:
+	var t: Vector2i = tiles[i]
+	if not road_tiles.has(t):
+		return Act.BLOCKED if not ring and extras.inside_roundabout(t) else Act.BUILD
+	var is_end: bool = i == 0 or i == tiles.size() - 1
+	var level: int = get_level(t)
+	var along: bool = false # the line follows the road that is here
+	for k: int in [i - 1, i + 1]:
+		if k >= 0 and k < tiles.size() and road_tiles.has(tiles[k]) and connects(t, tiles[k]):
+			along = true
+	if level == LEVEL_RAMP:
+		if ring:
+			return Act.BLOCKED
+		return Act.RETYPE if along and _same_way(tiles, i) else Act.KEEP
+	if level != LEVEL_GROUND:
+		if along and not ring:
+			return Act.RETYPE
+		if (is_end and not ring) or _deck_axis_across(tiles, i) < 0:
+			return Act.BLOCKED
+		return Act.UNDER
+	if extras.span.has(t) and not is_end and not ring:
+		var step: int = DIRS.find(tiles[i + 1] - t)
+		if step >= 0 and (int(extras.span[t]) - step) % 2 == 0 and not span_flanks(t).is_empty() and _past_spans(tiles[i - 1], step) != t:
+			return Act.KEEP # following a bridge over this road
+	if extras.roundabout.has(t) and not ring:
+		return Act.KEEP
+	if (str(road_tiles[t]) == "highway") != (road_type == "highway"):
+		if ring:
+			return Act.BLOCKED
+		for d: Vector2i in DIRS:
+			if road_tiles.has(t + d) and not in_line.has(t + d) and connects(t, t + d):
+				return Act.JOIN
+	return Act.BUILD
+
+
+## Whether the road already on tile i continues both ways along the line (at an end: the one way there is).
+func _same_way(tiles: Array[Vector2i], i: int) -> bool:
+	if i == 0 or i == tiles.size() - 1:
+		return false
+	return road_tiles.has(tiles[i - 1]) and road_tiles.has(tiles[i + 1]) and connects(tiles[i], tiles[i - 1]) and connects(tiles[i], tiles[i + 1])
+
+
+## Direction index of a straight bridge or tunnel on tile i that the line crosses squarely, or -1.
+func _deck_axis_across(tiles: Array[Vector2i], i: int) -> int:
+	var t: Vector2i = tiles[i]
+	var prev: Vector2i = tiles[(i - 1 + tiles.size()) % tiles.size()]
+	var next: Vector2i = tiles[(i + 1) % tiles.size()]
+	if next - t != t - prev:
+		return -1
+	var side: int = (DIRS.find(next - t) + 1) % 4
+	var level: int = get_level(t)
+	for far: Vector2i in [_past_spans(t, side), _past_spans(t, (side + 2) % 4)]:
+		if not road_tiles.has(far) or get_level(far) != level:
+			return -1
+	return side
+
+
+static func line_set(tiles: Array[Vector2i]) -> Dictionary:
+	var out: Dictionary = {}
+	for t: Vector2i in tiles:
+		out[t] = true
+	return out
+
+
+## What a line does to the roads already there, for the hint beside the mouse: {"joins": ramps added, "under": bridges or tunnels crossed}.
+func line_effects(tiles: Array[Vector2i], road_type: String, level: int) -> Dictionary:
+	var joins: int = 0
+	var under: int = 0
+	if level == LEVEL_GROUND:
+		var in_line: Dictionary = line_set(tiles)
+		for i: int in range(tiles.size()):
+			match ground_act(tiles, i, road_type, in_line):
+				Act.JOIN:
+					joins += 1
+				Act.UNDER:
+					under += 1
+	return {"joins": joins, "under": under}
+
+
+func validate_road_line(tiles: Array[Vector2i], road_type: String, terrain: TerrainMap = null, level: int = LEVEL_GROUND, ring: bool = false) -> String:
 	if tiles.is_empty() or not road_defs.has(road_type):
 		return "invalid"
 	var raised: bool = level == LEVEL_BRIDGE or level == LEVEL_TUNNEL
 	if raised and tiles.size() < 3:
 		return "short"
+	var in_line: Dictionary = line_set(tiles)
+	var follows: bool = false # the last tile keeps its height, so the ground under it does not matter
 	for i: int in range(tiles.size()):
 		var t: Vector2i = tiles[i]
 		var is_end: bool = i == 0 or i == tiles.size() - 1
@@ -192,12 +296,21 @@ func validate_road_line(tiles: Array[Vector2i], road_type: String, terrain: Terr
 			if level == LEVEL_TUNNEL and terrain != null and terrain.is_water_tile(t.x, t.y):
 				return "water"
 			continue
+		var follows_before: bool = follows
+		follows = false
+		if not raised:
+			var act: Act = ground_act(tiles, i, road_type, in_line, ring)
+			if act == Act.BLOCKED:
+				return "ring" if get_level(t) == LEVEL_GROUND else "raised"
+			follows = act == Act.RETYPE or (act == Act.KEEP and not extras.roundabout.has(t))
+			if follows:
+				continue
 		if terrain != null:
 			if terrain.is_water_tile(t.x, t.y):
 				return "water"
 			if _tile_slope(t, terrain) > MAX_ROAD_SLOPE and not raised:
 				return "slope"
-			if i > 0 and not raised:
+			if i > 0 and not raised and not follows_before:
 				var h_prev: float = terrain.get_tile_height(tiles[i - 1].x, tiles[i - 1].y)
 				var h_cur: float = terrain.get_tile_height(t.x, t.y)
 				if absf(h_cur - h_prev) > MAX_ROAD_SLOPE:
@@ -205,18 +318,27 @@ func validate_road_line(tiles: Array[Vector2i], road_type: String, terrain: Terr
 	return ""
 
 
-## Whether a raised line may pass over the ground road already on tile i: one tile of ordinary road, going straight, with room for
-## the deck's own tiles either side and no other deck over it.
-func _can_pass_over(tiles: Array[Vector2i], i: int, level: int) -> bool:
-	if level != LEVEL_BRIDGE or i < 2 or i > tiles.size() - 3:
+## Whether a raised or sunken line may pass the ground road already on tile i: at most MAX_SPAN road tiles in a row, going straight,
+## with room for the line's own tiles either side and nothing else passing there.
+func _can_pass_over(tiles: Array[Vector2i], i: int, _level: int) -> bool:
+	var first: int = i
+	while first > 0 and road_tiles.has(tiles[first - 1]):
+		first -= 1
+	var last: int = i
+	while last < tiles.size() - 1 and road_tiles.has(tiles[last + 1]):
+		last += 1
+	if first < 2 or last > tiles.size() - 3 or last - first + 1 > MAX_SPAN:
 		return false
 	var t: Vector2i = tiles[i]
-	if get_level(t) != LEVEL_GROUND or extras.span.has(t) or extras.roundabout.has(t):
+	if get_level(t) != LEVEL_GROUND or extras.roundabout.has(t) or not span_flanks(t).is_empty():
 		return false
-	var step: Vector2i = tiles[i] - tiles[i - 1]
-	if tiles[i + 1] - tiles[i] != step or DIRS.find(step) < 0:
+	var step: Vector2i = tiles[first] - tiles[first - 1]
+	if DIRS.find(step) < 0:
 		return false
-	return not road_tiles.has(tiles[i - 1]) and not road_tiles.has(tiles[i + 1])
+	for k: int in range(first, last + 2):
+		if tiles[k] - tiles[k - 1] != step:
+			return false
+	return true
 
 
 func _tile_slope(t: Vector2i, terrain: TerrainMap) -> float:
@@ -229,17 +351,30 @@ func _tile_slope(t: Vector2i, terrain: TerrainMap) -> float:
 	return hi - lo
 
 
-func estimate_cost(tiles: Array[Vector2i], road_type: String, terrain: TerrainMap = null, level: int = LEVEL_GROUND) -> int:
+func estimate_cost(tiles: Array[Vector2i], road_type: String, terrain: TerrainMap = null, level: int = LEVEL_GROUND, ring: bool = false) -> int:
 	var def: Dictionary = get_road_def(road_type)
 	if def.is_empty():
 		return -1
-	if not validate_road_line(tiles, road_type, terrain, level).is_empty():
+	if not validate_road_line(tiles, road_type, terrain, level, ring).is_empty():
 		return -1
 	var unit_cost: int = int(def.get("cost", 10))
+	var in_line: Dictionary = line_set(tiles)
 	var total: float = 0.0
 	for i: int in range(tiles.size()):
 		var t: Vector2i = tiles[i]
 		var tile_level: int = _level_of_index(level, i, tiles.size())
+		if tile_level == LEVEL_GROUND:
+			match ground_act(tiles, i, road_type, in_line, ring):
+				Act.KEEP:
+					continue
+				Act.RETYPE:
+					tile_level = get_level(t)
+				Act.UNDER:
+					total += float(unit_cost)
+					continue
+				Act.JOIN:
+					total += float(RAMP_COST) + (float(unit_cost) if road_type == "highway" else 0.0)
+					continue
 		if (get_road_type(t) != road_type or get_level(t) != tile_level):
 			total += float(unit_cost) * LEVEL_COST[tile_level]
 	return roundi(total)
@@ -262,23 +397,46 @@ func place_tiles(line: Array[Vector2i], road_type: String, terrain: TerrainMap =
 	var level: int = int(opts.get("level", LEVEL_GROUND))
 	var one_way_on: bool = bool(opts.get("one_way", false)) or bool(opts.get("roundabout", false))
 	var ring: bool = bool(opts.get("roundabout", false))
-	var reason: String = validate_road_line(line, road_type, terrain, level)
+	var reason: String = validate_road_line(line, road_type, terrain, level, ring)
 	if not reason.is_empty():
 		return {"changed": [], "cost": 0, "valid": false, "reason": reason}
-	var cost: int = estimate_cost(line, road_type, terrain, level)
+	var cost: int = estimate_cost(line, road_type, terrain, level, ring)
 	if cost < 0:
 		return {"changed": [], "cost": 0, "valid": false, "reason": "invalid"}
 
 	var def: Dictionary = get_road_def(road_type)
 	var type_id: int = int(def.get("id", 1))
 	var changed: Array[Vector2i] = []
+	# Decided before anything changes, so one tile's change can't alter what the next one does.
+	var acts: PackedInt32Array = PackedInt32Array()
+	if level == LEVEL_GROUND:
+		var in_line: Dictionary = line_set(line)
+		for i: int in range(line.size()):
+			acts.append(ground_act(line, i, road_type, in_line, ring))
 	for i: int in range(line.size()):
 		var t: Vector2i = line[i]
 		var tile_level: int = _level_of_index(level, i, line.size())
 		var touched: bool = false
+		if level == LEVEL_GROUND:
+			match acts[i]:
+				Act.KEEP:
+					continue
+				Act.RETYPE:
+					tile_level = get_level(t)
+				Act.UNDER:
+					extras.span[t] = _deck_axis_across(line, i)
+					extras.one_way.erase(t)
+				Act.JOIN:
+					if road_type == "highway":
+						road_tiles[t] = road_type
+						tile_layer.set_value(t.x, t.y, float(type_id))
+						extras.junction.erase(t)
+					extras.levels[t] = LEVEL_RAMP
+					changed.append(t)
+					continue
 		var retyped: bool = road_tiles.has(t) and str(road_tiles[t]) != road_type
-		if tile_level == LEVEL_BRIDGE and road_tiles.has(t) and get_level(t) == LEVEL_GROUND and i > 0 and i < line.size() - 1:
-			# The deck passes over this road: the road stays as it is and the tile only remembers the deck.
+		if (tile_level == LEVEL_BRIDGE or tile_level == LEVEL_TUNNEL) and road_tiles.has(t) and get_level(t) == LEVEL_GROUND and i > 0 and i < line.size() - 1:
+			# The deck (or tunnel) passes this road: the road stays as it is and the tile only remembers the deck.
 			extras.span[t] = DIRS.find(line[i + 1] - t)
 			changed.append(t)
 			continue
@@ -310,6 +468,16 @@ func place_tiles(line: Array[Vector2i], road_type: String, terrain: TerrainMap =
 	return {"changed": changed, "cost": cost, "valid": true, "reason": ""}
 
 
+## Sets one tile exactly, "" for no road. The caller rebuilds the graph afterwards. Used by undo.
+func set_tile(t: Vector2i, road_type: String, extras_state: Array) -> void:
+	if road_type.is_empty():
+		road_tiles.erase(t)
+	else:
+		road_tiles[t] = road_type
+	tile_layer.set_value(t.x, t.y, float(int(get_road_def(road_type).get("id", 0))))
+	extras.set_tile_state(t, extras_state)
+
+
 ## Turns a highway or bridge tile into a ramp, so traffic can join the streets beside it.
 func place_ramp(tile: Vector2i) -> bool:
 	if not road_tiles.has(tile) or get_level(tile) == LEVEL_RAMP:
@@ -333,8 +501,33 @@ func remove_rect(rect: Rect2i) -> Array[Vector2i]:
 				tile_layer.set_value(x, y, 0.0)
 				removed.append(t)
 	if not removed.is_empty():
-		update_local(removed)
+		extras.drop_broken_roundabouts()
+		var touched: Array[Vector2i] = removed.duplicate()
+		_settle_spans(touched)
+		update_local(touched)
 	return removed
+
+
+## After roads went: a bridge or tunnel whose crossing road is gone gets an ordinary tile of its own there, and a crossing whose
+## bridge is gone is forgotten. Every tile whose joins may differ is added to `touched`.
+func _settle_spans(touched: Array[Vector2i]) -> void:
+	for c_v: Variant in extras.span.keys():
+		var c: Vector2i = c_v as Vector2i
+		var i: int = int(extras.span[c])
+		var ends: Array[Vector2i] = [_past_spans(c, (i + 2) % 4), _past_spans(c, i)]
+		var flanks: Array[Vector2i] = span_flanks(c)
+		if not flanks.is_empty() and road_tiles.has(c):
+			continue
+		if not flanks.is_empty():
+			var deck_type: String = get_road_type(flanks[0])
+			road_tiles[c] = deck_type
+			tile_layer.set_value(c.x, c.y, float(int(get_road_def(deck_type).get("id", 1))))
+			extras.levels[c] = get_level(flanks[0])
+			if extras.one_way.has(flanks[0]):
+				extras.one_way[c] = extras.one_way[flanks[0]]
+		extras.span.erase(c)
+		touched.append(c)
+		touched.append_array(ends)
 
 
 func total_upkeep() -> int:
@@ -559,7 +752,7 @@ func update_local(changed: Array[Vector2i]) -> void:
 		for d: Vector2i in DIRS:
 			region[t + d] = true
 			if extras.span.has(t + d):
-				region[t + d + d] = true
+				region[_past_spans(t, DIRS.find(d))] = true
 	var affected: Dictionary = {}
 	for t_v: Variant in region.keys():
 		var rt: Vector2i = t_v as Vector2i
@@ -674,6 +867,11 @@ func update_local(changed: Array[Vector2i]) -> void:
 	_nbr_cache.clear()
 
 
+## Direction index from a tile to the next one of its road, which is further than one step away across a bridge's crossing.
+static func _dir_of(from: Vector2i, to: Vector2i) -> int:
+	return maxi(0, DIRS.find(Vector2i(signi(to.x - from.x), signi(to.y - from.y))))
+
+
 static func _tile_key(t: Vector2i) -> int:
 	return t.y * 65536 + t.x
 
@@ -689,7 +887,7 @@ func _canonical_order(first_new: int) -> void:
 		if a != b:
 			flip = _tile_key(a) > _tile_key(b)
 		else:
-			flip = DIRS.find(tiles[tiles.size() - 2] - a) < DIRS.find(tiles[1] - a)
+			flip = _dir_of(a, tiles[tiles.size() - 2]) < _dir_of(a, tiles[1])
 		if flip:
 			tiles.reverse()
 			e["from"] = b
@@ -708,7 +906,7 @@ func _canonical_order(first_new: int) -> void:
 		var e2: Dictionary = edges[i]
 		var f: Vector2i = e2["from"] as Vector2i
 		var tl: Array[Vector2i] = e2["tiles"] as Array[Vector2i]
-		keys.append((_tile_key(f) * 4 + maxi(0, DIRS.find(tl[1] - f))) * 65536 + i)
+		keys.append((_tile_key(f) * 4 + _dir_of(f, tl[1])) * 65536 + i)
 	keys.sort()
 	var moved: bool = false
 	for i: int in range(keys.size()):
