@@ -2,6 +2,9 @@ class_name RoadGraph
 extends RefCounted
 ## Pure simulation road tile map and intersection/edge graph with cost, upkeep, and shortest paths.
 
+## The stretches of road have new numbers, or there are new ones.
+signal renumbered()
+
 const DEFAULT_ROADS_PATH: String = "res://data/roads.json"
 const DIRS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
 const MAX_ROAD_SLOPE: float = 4.0
@@ -583,6 +586,18 @@ func set_tile(t: Vector2i, road_type: String, extras_state: Array) -> void:
 	extras.set_tile_state(t, extras_state)
 
 
+## Gives many tiles a wider type at once: {tile: type}. Height, direction, bus lanes and junction control stay as they are.
+func widen_tiles(types: Dictionary) -> void:
+	var changed: Array[Vector2i] = []
+	for t_v: Variant in types:
+		var t: Vector2i = t_v as Vector2i
+		road_tiles[t] = str(types[t_v])
+		tile_layer.set_value(t.x, t.y, float(int(get_road_def(str(types[t_v])).get("id", 0))))
+		changed.append(t)
+	if not changed.is_empty():
+		update_local(changed)
+
+
 ## Turns a highway or bridge tile into a ramp, so traffic can join the streets beside it.
 func place_ramp(tile: Vector2i) -> bool:
 	if not road_tiles.has(tile) or get_level(tile) == LEVEL_RAMP:
@@ -723,6 +738,7 @@ func rebuild_graph() -> void:
 	for edge: Dictionary in edges:
 		_set_junction(edge)
 	_nbr_cache.clear()
+	renumbered.emit()
 
 
 func _set_junction(edge: Dictionary) -> void:
@@ -1019,6 +1035,7 @@ func update_local(changed: Array[Vector2i]) -> void:
 		for e3_v: Variant in (adjacency[s2_v] as Array):
 			_set_junction(edges[int(e3_v)])
 	_nbr_cache.clear()
+	renumbered.emit()
 
 
 ## Direction index from a tile to the next one of its road, which is further than one step away across a bridge's crossing.
