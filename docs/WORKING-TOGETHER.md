@@ -98,7 +98,7 @@ The owner added GPT as a third builder on 2026-12-23, to share the work and the 
   2. Take in-game pictures: the **Screenshots** check runs on every `gpt/` pull request that touches what is seen, and can be started by hand (Actions, Screenshots). Download `screenshots` and look. It draws in software, so judge the look, not the speed. Add shots to `tools/capture.gd` for what it does not show (mega towers, wonders, menus).
   3. **If you cannot start it, download it or view the pictures, say so at once in a `To plan:` issue.** Never claim a look you have not seen.
   4. Compare with `docs/ART-REALISM.md` and improve the weakest thing already built. If it still looks poor, it goes back in the queue.
-  5. Then take the next task in the queue of `TASKS.md`. Make our own models, textures and templates from scratch, add them to the repository, and replace the simple stand-ins instead of adjusting them.
+  5. Then take the next task in the queue of `TASKS.md`, and read its brief in `docs/briefs/` first. Make our own models, textures and templates from scratch, add them to the repository, and replace the simple stand-ins instead of adjusting them.
   6. Every pull request has before and after pictures.
 - **Look:** aim at Cities: Skylines 2 for the graphics. How the game plays and works follows SimCity 4. Study, never copy.
 - **Buildings:** the Graphics team leads the look. Read its art guide, `docs/ART-REALISM.md`, before you start. Until it is on `main`, begin with V3-134 and keep to realistic materials, true proportions and muted, natural colours.
