@@ -9,7 +9,7 @@ signal changed()
 
 const MAX_STEPS: int = 50
 const TYPES: Array = [CommandBus.CommandType.PLACE_ROAD, CommandBus.CommandType.ZONE_AREA, CommandBus.CommandType.PLACE_SERVICE,
-	CommandBus.CommandType.PLACE_ROUNDABOUT, CommandBus.CommandType.PLACE_RAMP, CommandBus.CommandType.PLACE_INTERCHANGE]
+	CommandBus.CommandType.PLACE_ROUNDABOUT, CommandBus.CommandType.PLACE_RAMP, CommandBus.CommandType.PLACE_INTERCHANGE, CommandBus.CommandType.SET_LANES]
 
 var _world: SimWorld
 var _undo: Array[Dictionary] = []
@@ -132,6 +132,8 @@ static func _label(cmd: Dictionary) -> String:
 			return "ramp"
 		CommandBus.CommandType.PLACE_INTERCHANGE:
 			return "interchange"
+		CommandBus.CommandType.SET_LANES:
+			return "lane change"
 		CommandBus.CommandType.ZONE_AREA:
 			return "zone"
 	return "building"
@@ -158,7 +160,7 @@ func undo() -> String:
 	for k_v: Variant in used_back.keys():
 		_world.deposits.stock[k_v] = mini(ResourceSystem.STORE_CAP, int(_world.deposits.stock.get(k_v, 0)) + int(used_back[k_v]))
 	_redo.append(entry)
-	last_message = "Undid the %s. %s back." % [entry["label"], "$" + str(int(entry["cost"]))]
+	last_message = "Undid the %s." % entry["label"] + (" $%d back." % int(entry["cost"]) if int(entry["cost"]) != 0 else "")
 	changed.emit()
 	return last_message
 
