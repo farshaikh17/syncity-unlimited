@@ -33,3 +33,18 @@ static func run(assert_fn: Callable) -> void:
 	var over: Dictionary = rg.place_tiles(TilePicking.axis_line_to_tiles(Vector2i(16, 45), Vector2i(16, 63), Rect2i(0, 0, 64, 64)), "road", world.terrain, {"level": RoadGraph.LEVEL_BRIDGE})
 	assert_fn.call(bool(over["valid"]), "A bridge can run over a junction and along its own road: %s" % str(over.get("reason", "")))
 	assert_fn.call(rg.connects(Vector2i(16, 54), Vector2i(16, 55)) and rg.connects(Vector2i(15, 50), Vector2i(16, 50)), "The roads underneath still work")
+
+	# A river with a bend: the straight line between the docks crosses the land inside the bend.
+	world.terrain.heights.fill(2.0)
+	for x: int in range(2, 41):
+		for y: int in range(2, 41):
+			var river: bool = (y >= 5 and y <= 9 and x <= 34) or (x >= 30 and x <= 34 and y >= 5 and y <= 36)
+			if river:
+				world.terrain.set_corner_height(x, y, -10.0)
+	var way: Array[Vector2i] = TransitSystem.water_route(world.terrain, Vector2i(6, 10), Vector2i(28, 34))
+	assert_fn.call(way.size() > 40 and way[0] == Vector2i(6, 10) and way[way.size() - 1] == Vector2i(28, 34), "A ferry follows the river round its bend")
+	var dry: bool = false
+	for i: int in range(1, way.size() - 1):
+		dry = dry or not world.terrain.is_water_tile(way[i].x, way[i].y)
+	var boat: Dictionary = world.transit.plan(world, "ferry", [Vector2i(6, 10), Vector2i(28, 34)], 2)
+	assert_fn.call(not dry and bool(boat["ok"]), "and stays on the water all the way (dry %s, %s)" % [dry, str(boat.get("problem", ""))])

@@ -336,6 +336,12 @@ func _route(world: SimWorld, mode: String, stops: Array) -> Dictionary:
 		else:
 			leg_tiles = RoadShapes.free_line(a, b, bounds)
 			var problem: String = _leg_problem(world, def, leg_tiles)
+			if not problem.is_empty() and bool(def.get("over_water", false)):
+				# The straight way meets land: follow the water round, as a boat does up a winding river.
+				var round_tiles: Array[Vector2i] = water_route(world.terrain, a, b)
+				if not round_tiles.is_empty():
+					leg_tiles = round_tiles
+					problem = _leg_problem(world, def, leg_tiles)
 			if not problem.is_empty():
 				return {"ok": false, "problem": problem, "path": [], "legs": [], "stop_idx": []}
 			minutes = float(maxi(1, leg_tiles.size() - 1)) * tile_km / maxf(5.0, float(def.get("speed_kph", 30.0))) * 60.0
@@ -347,6 +353,45 @@ func _route(world: SimWorld, mode: String, stops: Array) -> Dictionary:
 		legs.append(minutes)
 		stop_idx.append(path.size() - 1)
 	return {"ok": true, "problem": "", "path": path, "legs": legs, "stop_idx": stop_idx}
+
+
+## The shortest way by water from one dock to another: the dock, water tiles side by side, the other dock. Empty when no water joins them.
+static func water_route(terrain: TerrainMap, a: Vector2i, b: Vector2i) -> Array[Vector2i]:
+	var goals: Dictionary = {}
+	for d: Vector2i in RoadGraph.DIRS:
+		if terrain.is_water_tile(b.x + d.x, b.y + d.y):
+			goals[b + d] = true
+	var came: Dictionary = {}
+	var steps: Dictionary = {}
+	var open: MinHeap = MinHeap.new()
+	for d: Vector2i in RoadGraph.DIRS:
+		var first: Vector2i = a + d
+		if terrain.is_water_tile(first.x, first.y):
+			came[first] = a
+			steps[first] = 1
+			open.push(float(1 + absi(first.x - b.x) + absi(first.y - b.y)), first)
+	var out: Array[Vector2i] = []
+	if goals.is_empty():
+		return out
+	while not open.is_empty():
+		var at: Vector2i = open.pop() as Vector2i
+		if goals.has(at):
+			out.append(b)
+			while at != a:
+				out.append(at)
+				at = came[at] as Vector2i
+			out.append(a)
+			out.reverse()
+			return out
+		var next_steps: int = int(steps[at]) + 1
+		for d: Vector2i in RoadGraph.DIRS:
+			var n: Vector2i = at + d
+			if not terrain.is_water_tile(n.x, n.y) or (steps.has(n) and int(steps[n]) <= next_steps):
+				continue
+			steps[n] = next_steps
+			came[n] = at
+			open.push(float(next_steps + absi(n.x - b.x) + absi(n.y - b.y)), n)
+	return out
 
 
 func _leg_problem(world: SimWorld, def: Dictionary, tiles: Array) -> String:
