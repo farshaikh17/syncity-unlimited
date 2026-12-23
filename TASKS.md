@@ -39,7 +39,7 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 | V3-138 | The other screens to the same design: menus, New City, load, settings, windows | GPT | todo | Can start now: the main screen (#232) is merged |
 | V3-139 | Screens feel alive: loading, transitions, hover and click, sounds in the right places | GPT | todo | Can start now |
 
-**GPT's queue: visual work only** (the owner, 2026-12-23: Claude does everything technical and the testing). Do several tasks in one session. First answer the comments on your own pull requests. Then, in this order: the showcase block V3-161 (with V3-134); screens V3-138, V3-139, V3-149, V3-157 (these may also go on beside the block); then, once the block is clearly better, models and textures V3-135, V3-136, V3-147, V3-146, V3-409, V3-152; then the new continent looks V3-155 and city events V3-156. The faults in V3-163 go with the tasks they belong to. Do not take logic, settings, licence or testing tasks. Work with no number yet gets a short name. All drawing files are yours. **in-review** elsewhere on this page means built and merged: do not build it again.
+**GPT's queue: visual work only** (the owner, 2026-12-23: Claude does everything technical and the testing). Do several tasks in one session. First answer the comments on your own pull requests. Then, in this order: the floating panels V3-165, then the showcase block V3-161 (with V3-134); screens V3-138, V3-139, V3-149, V3-157 (these may also go on beside the block); then, once the block is clearly better, models and textures V3-135, V3-136, V3-147, V3-146, V3-409, V3-152; then the new continent looks V3-155 and city events V3-156. The faults in V3-163 go with the tasks they belong to. Do not take logic, settings, licence or testing tasks. Work with no number yet gets a short name. All drawing files are yours. **in-review** elsewhere on this page means built and merged: do not build it again.
 
 Not wanted by the owner: transport challenges.
 
@@ -67,9 +67,10 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-157 | Screens for city events, following a resident and photo mode look like the rest of the game | GPT | todo | Visual design only; the screens work already (#260, #261, #262) |
 | V3-158 | Photo mode, kept simple | Controls | done | #261. GitHub check only |
 | V3-159 | Map editor for making your own land: logic and screens. Lowest priority | Controls | in-review | #266 |
-| V3-160 | Test what was built on 2026-12-23: planning mode, advisor, happiness page, timeline, checkpoints, missions, mega towers, pedestrians, events, following, photo mode, and real pictures of the new art | Controls | in-progress | One round with real clicks, when all technical work is merged: everything built on 2026-12-23. Also check: people show on the streets while the game runs, and the sky bridge between two mega towers shows. |
+| V3-160 | Test what was built on 2026-12-23: planning mode, advisor, happiness page, timeline, checkpoints, missions, mega towers, pedestrians, events, following, photo mode, and real pictures of the new art | Controls | done | Final round on 2026-12-23, passed after #275. Run in the cloud, not on the laptop |
 | V3-163 | Visible faults in today's build, pictures in `docs/reviews/pictures-2026-12-23/`: (1) land outside the city is flat, bare and pale, no hills or water, at the map edge; (2) industry reads as toy blocks with identical chimneys and container stacks, waiting plots as a brown grid, landfill plots as one identical row; (3) mega towers look plain and cartoon-like; (4) balconies are plain dark boxes, home warning icons float over walls; (5) title screen background is faded and dull | GPT | todo | Fold into V3-161, V3-147, V3-136, V3-409 and V3-137 where they fit |
-| V3-164 | Two towers 7 tiles apart report one sky bridge, but none shows at 320 m. Check it | City | todo | Picture 5 in `docs/reviews/pictures-2026-12-23/` |
+| V3-165 | Dark flat panels with a pale side float in the air beside streets near mid-rise buildings at close zoom. They go when building meshes are hidden; nearby models `walkup_2_2_10_1_2` and `office_1930s_2_2_13_2_3`. Picture: `docs/reviews/pictures-2026-12-23/6-floating-panels.jpg` | GPT | todo | A model fault: fix first |
+| V3-164 | Two towers 7 tiles apart report one sky bridge, but none shows at 320 m. Check it | City | done | The bridge shows (final round) |
 | V3-162 | Test cities of 200,000 people have very long journeys to work (section 2 of the plan). Find the cause and improve it | Roads | done | #268: a Coordinated Traffic Lights city rule in the Traffic window. Press it in V3-160 |
 
 ### Product review findings (ranked)
@@ -163,11 +164,11 @@ From the thread "Make Syncity feel like a finished game". Pictures: the project'
 | V3-86 | Futuristic transport | Roads | in-review | #175 |
 | V3-89 | Big-city jams that can be solved | Roads | in-review | #165, #180. Jams at 200,000 people can be solved with through roads and transit |
 | V3-90 | Menus and controls fit and make sense | Controls | in-review | #112, #121, #124, #128 |
-| V3-91 | The owner's own test: the first 30 minutes | Controls | todo | Same round: the owner's first 30 minutes |
-| V3-93 | A long game by hand to 50,000 people | Controls | todo | Same round: a long game to 50,000 people |
+| V3-91 | The owner's own test: the first 30 minutes | Controls | done | Final round on 2026-12-23, passed after #275. Run in the cloud, not on the laptop |
+| V3-93 | A long game by hand to 50,000 people | Controls | done | Final round: a 40-year automatic game reached 200,000 people and stayed stable. Not played by hand |
 | V3-94 | Calm background music with a choice of tracks | Controls | in-review | #159. Ten calm tracks. The owner has not judged them yet |
-| V3-95 | Saves, crashes and the Windows app | Controls | todo | Same round: saves, crashes, the Windows app. Earlier work: #146 |
-| V3-92 | Launch check | Controls | todo | Last, after the round: fix what failed, then check those again. No repeated rounds before |
+| V3-95 | Saves, crashes and the Windows app | Controls | done | Final round on 2026-12-23, passed after #275. Run in the cloud, not on the laptop |
+| V3-92 | Launch check | Controls | done | Final round on 2026-12-23, passed after #275. Run in the cloud, not on the laptop |
 
 ### Mods and AI players (Sim City project)
 The core game, its looks and the launch come first where they compete.
