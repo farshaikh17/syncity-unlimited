@@ -6,7 +6,11 @@ var sim_world: SimWorld
 var _chunk_nodes: Dictionary = {}
 var _road_material: ShaderMaterial
 var _furniture: RoadFurniture
+const NOT_A_TILE: Vector2i = Vector2i(-1, -1)
+
 var _cur_ry: float = NAN
+var _box_tile: Vector2i = NOT_A_TILE
+var _cur_flat: bool = false # a deck over other roads lies level; other raised tiles slope
 var _smooth_cache: Dictionary = {} # edge id -> PackedVector2Array of smoothed tile centres (world x, z), or empty when the edge stays square
 
 
@@ -247,7 +251,10 @@ func _emit_deck_over(st: SurfaceTool, t: Vector2i, ts: float) -> bool:
 	if flanks.is_empty():
 		return false
 	var r_type: String = rg.get_road_type(flanks[0])
-	_cur_ry = rg.raised_y(flanks[0], sim_world.terrain)
+	_cur_ry = (rg.raised_y(flanks[0], sim_world.terrain) + rg.raised_y(flanks[1], sim_world.terrain)) * 0.5
+	if is_nan(_cur_ry):
+		return false # a tunnel
+	_cur_flat = true
 	var ew: bool = int(rg.extras.span[t]) % 2 == 1
 	var highway: bool = r_type == "highway"
 	var half_road: float = ts * (0.46 if highway else (0.40 if r_type == "avenue" else (0.34 if r_type == "road" else 0.30)))
@@ -257,6 +264,7 @@ func _emit_deck_over(st: SurfaceTool, t: Vector2i, ts: float) -> bool:
 	_add_sloped_rect(st, t, cx, cz, ts * 0.5, ts * 0.5, 0.14, true, Color(0.58, 0.56, 0.53, 0.35))
 	_emit_bridge_structure(st, t, cx, cz, ts, 10 if ew else 5, Color(0.52, 0.51, 0.48, 0.96), true)
 	_add_sloped_rect(st, t, cx, cz, (ts * 0.5 + 0.05) if ew else half_road, half_road if ew else (ts * 0.5 + 0.05), 0.20, true, asphalt_c)
+	_cur_flat = false
 	return true
 
 
@@ -623,26 +631,28 @@ func _emit_bridge_structure(st: SurfaceTool, t: Vector2i, cx: float, cz: float, 
 	var hw: float = ts * 0.5
 	# Side parapets/railings along open edges
 	if (mask & 1) == 0:
-		_emit_box(st, Vector3(cx, deck_y + 0.65, cz - hw + 0.18), Vector3(ts, 1.1, 0.28), col)
+		_emit_beam(st, t, Vector3(cx, 0.65, cz - hw + 0.18), Vector3(ts, 1.1, 0.28), col)
 	if (mask & 4) == 0:
-		_emit_box(st, Vector3(cx, deck_y + 0.65, cz + hw - 0.18), Vector3(ts, 1.1, 0.28), col)
+		_emit_beam(st, t, Vector3(cx, 0.65, cz + hw - 0.18), Vector3(ts, 1.1, 0.28), col)
 	if (mask & 2) == 0:
-		_emit_box(st, Vector3(cx + hw - 0.18, deck_y + 0.65, cz), Vector3(0.28, 1.1, ts), col)
+		_emit_beam(st, t, Vector3(cx + hw - 0.18, 0.65, cz), Vector3(0.28, 1.1, ts), col)
 	if (mask & 8) == 0:
-		_emit_box(st, Vector3(cx - hw + 0.18, deck_y + 0.65, cz), Vector3(0.28, 1.1, ts), col)
+		_emit_beam(st, t, Vector3(cx - hw + 0.18, 0.65, cz), Vector3(0.28, 1.1, ts), col)
 	# Under-deck thickness + twin concrete support piers into seabed
-	_emit_box(st, Vector3(cx, deck_y - 0.35, cz), Vector3(ts, 0.9, ts), col.darkened(0.14))
+	_emit_beam(st, t, Vector3(cx, -0.35, cz), Vector3(ts, 0.9, ts), col.darkened(0.14))
 	if not is_ramp:
 		_emit_box(st, Vector3(cx - 2.2, (deck_y + bed_y) * 0.5, cz), Vector3(0.95, deck_y - bed_y, 0.95), col.darkened(0.22))
 		_emit_box(st, Vector3(cx + 2.2, (deck_y + bed_y) * 0.5, cz), Vector3(0.95, deck_y - bed_y, 0.95), col.darkened(0.22))
 
 
 func _sample_y(t: Vector2i, wx: float, wz: float, is_bridge: bool) -> float:
-	if is_bridge:
-		return _cur_ry
 	var ts: float = sim_world.terrain.tile_size
 	var u: float = clampf(wx / ts - float(t.x), 0.0, 1.0)
 	var v: float = clampf(wz / ts - float(t.y), 0.0, 1.0)
+	if is_bridge:
+		if _cur_flat:
+			return _cur_ry
+		return sim_world.road_graph.raised_at(t, u, v, sim_world.terrain)
 	var h00: float = sim_world.terrain.get_corner_height(t.x, t.y)
 	var h10: float = sim_world.terrain.get_corner_height(t.x + 1, t.y)
 	var h01: float = sim_world.terrain.get_corner_height(t.x, t.y + 1)
@@ -674,6 +684,13 @@ func _add_disc(st: SurfaceTool, cx: float, y: float, cz: float, rad: float, segs
 		st.set_color(col); st.add_vertex(Vector3(cx + cos(a1) * rad, y, cz + sin(a1) * rad))
 
 
+## A box that lies along the deck of a raised tile; its middle's height counts from the deck.
+func _emit_beam(st: SurfaceTool, t: Vector2i, center: Vector3, sz: Vector3, col: Color) -> void:
+	_box_tile = t
+	_emit_box(st, center, sz, col)
+	_box_tile = NOT_A_TILE
+
+
 func _emit_box(st: SurfaceTool, center: Vector3, sz: Vector3, col: Color) -> void:
 	var hx: float = sz.x * 0.5
 	var hy: float = sz.y * 0.5
@@ -684,6 +701,9 @@ func _emit_box(st: SurfaceTool, center: Vector3, sz: Vector3, col: Color) -> voi
 		center + Vector3(-hx, hy, -hz), center + Vector3(hx, hy, -hz),
 		center + Vector3(hx, hy, hz), center + Vector3(-hx, hy, hz),
 	]
+	if _box_tile != NOT_A_TILE:
+		for i: int in range(p.size()):
+			p[i].y += _sample_y(_box_tile, p[i].x, p[i].z, true)
 	for face: Array in [[4, 5, 6, 7], [3, 2, 6, 7], [1, 0, 4, 5], [2, 1, 5, 6], [0, 3, 7, 4]]:
 		st.set_color(col); st.add_vertex(p[face[0]])
 		st.set_color(col); st.add_vertex(p[face[1]])

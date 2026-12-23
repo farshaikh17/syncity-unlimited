@@ -10,6 +10,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_save_and_removal(assert_fn)
 	_test_changing_lines(assert_fn)
 	_test_shoppers_and_pupils(assert_fn)
+	_test_next_door(assert_fn)
 	assert_fn.call(TransitPanel.coverage_tip(0).contains("several lines") and TransitPanel.coverage_tip(2).contains("2 lines") and TransitPanel.coverage_tip(1).contains("1 line so far"), "The transit panel explains that a town needs several lines")
 
 
@@ -166,3 +167,23 @@ static func _test_shoppers_and_pupils(assert_fn: Callable) -> void:
 		assert_fn.call(cars[1] < cars[0] * 0.95, "A bus takes %s trips off the road (%.0f cars, was %.0f)" % [kind, cars[1], cars[0]])
 		world.transit.finish_traffic_step(world)
 		assert_fn.call(float((world.transit.lines[1] as Dictionary)["daily_riders"]) > 1.0, "And the line counts them")
+
+
+static func _test_next_door(assert_fn: Callable) -> void:
+	var world: SimWorld = _world()
+	world.command_bus.place_road(Vector2i(0, 20), Vector2i(80, 20), "road")
+	world.demand_model.pop_total = 10000
+	world.command_bus.build_transit_line("bus", [Vector2i(5, 20), Vector2i(40, 20)], 8)
+	assert_fn.call(world.transit.sides_reached(world) == 0, "A line that stops short of the edge does not reach the city next door")
+	var before: float = Specialisations.access(world)
+	world.command_bus.build_transit_line("bus", [Vector2i(1, 20), Vector2i(40, 20), Vector2i(60, 20)], 8)
+	assert_fn.call(str((world.transit.lines_next_door(world)[2] as Dictionary)["side"]) == "west", "A stop at the edge does")
+	assert_fn.call(Specialisations.access(world) > before, "Visitors reach the city more easily")
+	world.transit.finish_traffic_step(world)
+	var riders: float = float((world.transit.lines[2] as Dictionary)["daily_riders"])
+	assert_fn.call(riders > 10.0 and riders <= 45.0 and float((world.transit.lines[1] as Dictionary)["daily_riders"]) == 0.0, "And people travel to and from it (%.0f a day)" % riders)
+	world.command_bus.set_transit_line(2, {"fare": 2.0})
+	world.transit.finish_traffic_step(world)
+	assert_fn.call(float((world.transit.lines[2] as Dictionary)["daily_riders"]) < riders, "A dear ticket keeps them away")
+	world.wide.empty_sides = ["west"] as Array[String]
+	assert_fn.call(world.transit.lines_next_door(world).is_empty(), "With the neighbours switched off nobody lives there")
