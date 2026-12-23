@@ -22,33 +22,60 @@ static func part(world: SimWorld, key: String, fallback: Variant) -> Variant:
 	return (world.tuning.get("housing", {}) as Dictionary).get(key, fallback)
 
 
+## Everything about prices that is the same for every home, looked up once.
+class Prices:
+	var base: float
+	var market: float
+	var short: float
+	var help: float
+	var limit: float
+	var steep: float
+	var most: float
+	var dear: float
+	var by_tier: Array
+	var by_density: Array
+	var income: Array[float] = [0.0, 0.0, 0.0]
+
+	func _init(world: SimWorld) -> void:
+		var cfg: Dictionary = world.tuning.get("housing", {}) as Dictionary
+		var bar: float = world.demand_model.bar_r
+		base = float(cfg.get("rent_base", 30.0))
+		market = 1.0 + float(cfg.get("market_weight", 0.4)) * clampf(bar, -0.5, 1.0)
+		short = 1.0 + 0.25 * maxf(0.0, bar)
+		help = 1.0 - float(world.policies.points("rent_help"))
+		limit = float(cfg.get("affordable", 0.36))
+		steep = float(cfg.get("steepness", 1.5))
+		most = float(cfg.get("most_priced_out", 0.35))
+		dear = float(cfg.get("dear_space", 0.6))
+		by_tier = cfg.get("space", [22.0, 34.0, 60.0]) as Array
+		by_density = cfg.get("density_space", [1.2, 1.0, 0.75]) as Array
+		var pay: Array = cfg.get("income", [100.0, 200.0, 400.0]) as Array
+		for i: int in range(3):
+			income[i] = float(pay[i]) * (1.09 - world.demand_model.get_tax_rate(Zones.Category.RESIDENTIAL, i + 1) / 100.0)
+
+	func rent(tier: int, value: float) -> float:
+		return base * (0.4 + value / 100.0) * market * (help if tier < 3 else 1.0)
+
+	func space(tier: int, density: int, value: float) -> float:
+		return float(by_tier[tier - 1]) * float(by_density[density - 1]) / (1.0 + dear * maxf(0.0, value - 60.0) / 100.0) / short
+
+	func priced_out(tier: int, value: float) -> float:
+		return clampf((rent(tier, value) / income[tier - 1] - limit) * steep, 0.0, most)
+
+
+static func _value(world: SimWorld, b: Dictionary) -> float:
+	var o: Vector2i = b["origin"] as Vector2i
+	return world.land_value_layer.get_value(o.x, o.y)
+
+
 ## Rent for one person a month in this home.
 static func rent_of(world: SimWorld, b: Dictionary) -> float:
-	var o: Vector2i = b["origin"] as Vector2i
-	var lv: float = world.land_value_layer.get_value(o.x, o.y)
-	var market: float = 1.0 + float(part(world, "market_weight", 0.4)) * clampf(world.demand_model.bar_r, -0.5, 1.0)
-	var help: float = 1.0 - (float(world.policies.points("rent_help")) if int(b.get("tier", 1)) < 3 else 0.0)
-	return float(part(world, "rent_base", 30.0)) * (0.4 + lv / 100.0) * market * help
+	return Prices.new(world).rent(clampi(int(b.get("tier", 1)), 1, 3), _value(world, b))
 
 
 ## Square metres for one person in this home.
 static func space_of(world: SimWorld, b: Dictionary) -> float:
-	var o: Vector2i = b["origin"] as Vector2i
-	var lv: float = world.land_value_layer.get_value(o.x, o.y)
-	var by_tier: Array = part(world, "space", [22.0, 34.0, 60.0]) as Array
-	var by_density: Array = part(world, "density_space", [1.2, 1.0, 0.75]) as Array
-	var dear: float = 1.0 + float(part(world, "dear_space", 0.6)) * maxf(0.0, lv - 60.0) / 100.0
-	var short: float = 1.0 + 0.25 * maxf(0.0, world.demand_model.bar_r)
-	return float(by_tier[clampi(int(b.get("tier", 1)), 1, 3) - 1]) * float(by_density[clampi(int(b.get("density", 1)), 1, 3) - 1]) / dear / short
-
-
-## Share of this home's people who can't pay for it.
-static func priced_out(world: SimWorld, b: Dictionary) -> float:
-	var tier: int = clampi(int(b.get("tier", 1)), 1, 3)
-	var income: float = float((part(world, "income", [100.0, 200.0, 400.0]) as Array)[tier - 1])
-	income *= 1.09 - world.demand_model.get_tax_rate(Zones.Category.RESIDENTIAL, tier) / 100.0
-	var over: float = rent_of(world, b) / income - float(part(world, "affordable", 0.36))
-	return clampf(over * float(part(world, "steepness", 1.5)), 0.0, float(part(world, "most_priced_out", 0.35)))
+	return Prices.new(world).space(clampi(int(b.get("tier", 1)), 1, 3), clampi(int(b.get("density", 1)), 1, 3), _value(world, b))
 
 
 ## Share of the people who sleep rough, of all who live in the city or would.
@@ -73,6 +100,9 @@ func step(world: SimWorld) -> void:
 	var idle: float = float(part(world, "jobless_share", 0.2))
 	var most: float = float(part(world, "most_homeless", 0.5))
 	var tight: float = float(part(world, "crowded_under", 13.0))
+	var prices: Prices = Prices.new(world)
+	var values: PackedFloat32Array = world.land_value_layer.raw_floats()
+	var width: int = world.width
 	var rent_sum: float = 0.0
 	var space_sum: float = 0.0
 	var rent_out: float = 0.0
@@ -86,15 +116,18 @@ func step(world: SimWorld) -> void:
 		var priced: float = 0.0
 		var workless: float = 0.0
 		if people > 0:
-			var r: float = rent_of(world, b)
-			var s: float = space_of(world, b)
+			var o: Vector2i = b["origin"] as Vector2i
+			var value: float = values[o.y * width + o.x]
+			var tier: int = clampi(int(b.get("tier", 1)), 1, 3)
+			var r: float = prices.rent(tier, value)
+			var s: float = prices.space(tier, clampi(int(b.get("density", 1)), 1, 3), value)
 			rent_sum += r * people
 			space_sum += s * people
 			housed += people
 			if s < tight:
 				crowded += people
 			if on:
-				priced = priced_out(world, b)
+				priced = prices.priced_out(tier, value)
 				workless = float(b.get("unemployed_ratio", 0.0)) * idle
 		var had: float = float(b.get("homeless", 0.0))
 		var want: float = float(people) * minf(most, priced + workless)
