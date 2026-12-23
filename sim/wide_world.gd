@@ -245,6 +245,12 @@ func stat(world: SimWorld, name: String) -> float:
 			return world.civics.avg_air
 		"buildings":
 			return float(world.buildings.size())
+		"tourists":
+			return float(world.specialisations.amounts.get("tourism", 0.0))
+		"riders":
+			return world.transit.total_daily_riders
+		"wonders":
+			return float(MegaProjects.ids(world).filter(func(id: String) -> bool: return MegaProjects.finished(world, id)).size())
 		"years":
 			return float(world.month_count / 12)
 		"neighbours":

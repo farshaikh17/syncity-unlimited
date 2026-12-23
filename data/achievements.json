@@ -24,5 +24,17 @@
   {"id": "scenario_win", "name": "Scenario Winner", "text": "Win a scenario", "stat": "scenarios_won", "op": ">=", "value": 1},
   {"id": "scenario_5", "name": "Scenario Master", "text": "Win 5 scenarios", "stat": "scenarios_won", "op": ">=", "value": 5},
   {"id": "builder", "name": "Builder", "text": "Have 500 buildings", "stat": "buildings", "op": ">=", "value": 500},
-  {"id": "regional", "name": "Regional Player", "text": "Own cities on 3 region plots", "stat": "region_cities", "op": ">=", "value": 3}
+  {"id": "regional", "name": "Regional Player", "text": "Own cities on 3 region plots", "stat": "region_cities", "op": ">=", "value": 3},
+  {"id": "first_visitors", "name": "First Visitors", "text": "Draw 100 tourists", "stat": "tourists", "op": ">=", "value": 100},
+  {"id": "sights", "name": "Tourist Town", "text": "Draw 1,000 tourists", "stat": "tourists", "op": ">=", "value": 1000},
+  {"id": "world_famous", "name": "World Famous", "text": "Draw 10,000 tourists", "stat": "tourists", "op": ">=", "value": 10000},
+  {"id": "great_city", "name": "Great City", "text": "Reach 50,000 people", "stat": "population", "op": ">=", "value": 50000},
+  {"id": "hundred_thousand", "name": "Hundred Thousand", "text": "Reach 100,000 people", "stat": "population", "op": ">=", "value": 100000},
+  {"id": "two_hundred_thousand", "name": "Megacity", "text": "Reach 200,000 people", "stat": "population", "op": ">=", "value": 200000},
+  {"id": "first_riders", "name": "All Aboard", "text": "Carry 100 riders a day on public transport", "stat": "riders", "op": ">=", "value": 100},
+  {"id": "transit_city", "name": "City on the Move", "text": "Carry 5,000 riders a day", "stat": "riders", "op": ">=", "value": 5000},
+  {"id": "first_wonder", "name": "Wonder of the Region", "text": "Finish a mega project", "stat": "wonders", "op": ">=", "value": 1},
+  {"id": "half_century", "name": "Fifty Years", "text": "Run a city for 50 years", "stat": "years", "op": ">=", "value": 50},
+  {"id": "century", "name": "A Century", "text": "Run a city for 100 years", "stat": "years", "op": ">=", "value": 100},
+  {"id": "tycoon", "name": "City of Gold", "text": "Have $10,000,000", "stat": "funds", "op": ">=", "value": 10000000}
 ]
