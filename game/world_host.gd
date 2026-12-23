@@ -268,7 +268,11 @@ func travel_to_plot(plot_id: int) -> void:
 	var plot: Dictionary = region.plots[plot_id]
 	var next: SimWorld = null
 	if str(plot["status"]) == "player" and FileAccess.file_exists(str(plot["save"])):
-		next = SaveLoad.load_from_file(str(plot["save"]))
+		next = SaveFiles.load_newest(str(plot["save"]))
+		if next == null:
+			# Never put empty land in the place of a city whose save is damaged.
+			(main.get("notices") as Notices).show_notice("This city could not be opened", "Its save may be damaged. You are still in %s." % world.city_name, UiTheme.BAD)
+			return
 	if next == null:
 		var dims: Vector2i = region.plot_dims(plot_id)
 		next = SimWorld.new(int(plot["seed"]), dims.x, dims.y)

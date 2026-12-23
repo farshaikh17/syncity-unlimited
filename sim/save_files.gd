@@ -3,7 +3,9 @@ extends RefCounted
 ## Where cities are kept on this computer, and the list the Load screen shows.
 
 const DIR: String = "user://saves"
+## The one automatic save all cities shared in earlier versions. It is still listed, but no longer written.
 const AUTOSAVE: String = "user://saves/autosave.city"
+const AUTO_ENDING: String = ".auto.city"
 ## Saves from the first versions of the game.
 const OLD_FILES: Dictionary = {"user://quicksave.json": "Old quick save", "user://autosave.json": "Old automatic save"}
 
@@ -12,7 +14,28 @@ static func path_for(city_name: String) -> String:
 	var file_name: String = city_name.strip_edges().validate_filename().strip_edges()
 	if file_name.is_empty() or file_name.to_lower() == "autosave":
 		file_name = "city " + file_name
+	if file_name.to_lower().ends_with(".auto"):
+		file_name += " city"
 	return DIR.path_join(file_name.strip_edges() + ".city")
+
+
+## Every city has its own automatic save, so playing one city never costs another its copy.
+static func auto_path(city_name: String) -> String:
+	return path_for(city_name).trim_suffix(".city") + AUTO_ENDING
+
+
+## The city as it was last left: its save or its automatic copy, whichever is newer. The other one is used when that is damaged.
+static func load_newest(path: String) -> SimWorld:
+	SaveLoad.wait_for_write()
+	var auto: String = path.trim_suffix(".city") + AUTO_ENDING
+	var order: Array[String] = [path, auto]
+	if float(SaveLoad.read_header(auto).get("saved_at", 0.0)) > float(SaveLoad.read_header(path).get("saved_at", 0.0)):
+		order.reverse()
+	for candidate: String in order:
+		var world: SimWorld = SaveLoad.load_from_file(candidate)
+		if world != null:
+			return world
+	return null
 
 
 ## A copy made when the state first complains about the money, so that there is always a way back.
@@ -25,7 +48,7 @@ static func unique_name(city_name: String) -> String:
 	var base: String = city_name.strip_edges() if not city_name.strip_edges().is_empty() else "New City"
 	var out: String = base
 	var n: int = 2
-	while FileAccess.file_exists(path_for(out)):
+	while FileAccess.file_exists(path_for(out)) or FileAccess.file_exists(auto_path(out)):
 		out = "%s %d" % [base, n]
 		n += 1
 	return out
@@ -46,7 +69,7 @@ static func list(dir: String = DIR) -> Array[Dictionary]:
 		if entry.is_empty():
 			continue
 		entry["path"] = path
-		entry["is_auto"] = file_name == "autosave.city"
+		entry["is_auto"] = file_name == "autosave.city" or file_name.ends_with(AUTO_ENDING)
 		out.append(entry)
 	if dir == DIR:
 		for old_path: String in OLD_FILES:
