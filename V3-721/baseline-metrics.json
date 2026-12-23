@@ -1,0 +1,116 @@
+{
+  "block_theme": "european",
+  "buildings": 10,
+  "gpu": "llvmpipe (LLVM 22.1.2, 256 bits)",
+  "jobs": 41,
+  "pop": 160,
+  "problem_icons": 1,
+  "quality": 1,
+  "shots": {
+    "block_close": {
+      "asphalt_avg_luma": 65.5618776671408,
+      "draw_calls": 164,
+      "grass_avg_rgb": [
+        104,
+        122,
+        63
+      ],
+      "luma_p5": 51,
+      "luma_p99": 217,
+      "triangles": 218572,
+      "white_pct": 0.0
+    },
+    "block_evening": {
+      "asphalt_avg_luma": 60.5071763731714,
+      "draw_calls": 157,
+      "grass_avg_rgb": [
+        53,
+        64,
+        33
+      ],
+      "luma_p5": 38,
+      "luma_p99": 214,
+      "triangles": 195147,
+      "white_pct": 0.0
+    },
+    "block_far": {
+      "asphalt_avg_luma": 122.426716774855,
+      "draw_calls": 140,
+      "grass_avg_rgb": [
+        124,
+        140,
+        79
+      ],
+      "luma_p5": 119,
+      "luma_p99": 228,
+      "triangles": 162628,
+      "white_pct": 0.0
+    },
+    "block_house_detail": {
+      "asphalt_avg_luma": 109.051219512195,
+      "draw_calls": 168,
+      "grass_avg_rgb": [
+        131,
+        150,
+        87
+      ],
+      "luma_p5": 29,
+      "luma_p99": 240,
+      "triangles": 216814,
+      "white_pct": 0.0815972222222222
+    },
+    "block_night": {
+      "asphalt_avg_luma": 46.0068493150685,
+      "draw_calls": 159,
+      "grass_avg_rgb": [
+        25,
+        56,
+        39
+      ],
+      "luma_p5": 4,
+      "luma_p99": 121,
+      "triangles": 195099,
+      "white_pct": 0.0
+    },
+    "block_normal": {
+      "asphalt_avg_luma": 62.1778846153846,
+      "draw_calls": 150,
+      "grass_avg_rgb": [
+        105,
+        122,
+        65
+      ],
+      "luma_p5": 92,
+      "luma_p99": 222,
+      "triangles": 197526,
+      "white_pct": 0.0
+    },
+    "block_reverse": {
+      "asphalt_avg_luma": 61.1084598698482,
+      "draw_calls": 122,
+      "grass_avg_rgb": [
+        102,
+        121,
+        61
+      ],
+      "luma_p5": 46,
+      "luma_p99": 221,
+      "triangles": 175665,
+      "white_pct": 0.0
+    },
+    "block_shop_detail": {
+      "asphalt_avg_luma": 107.624378109453,
+      "draw_calls": 122,
+      "grass_avg_rgb": [
+        173,
+        188,
+        117
+      ],
+      "luma_p5": 47,
+      "luma_p99": 241,
+      "triangles": 192088,
+      "white_pct": 0.0
+    }
+  },
+  "task_id": "ci/block"
+}
