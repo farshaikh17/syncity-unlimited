@@ -11,9 +11,10 @@ Owner: **City**, **Roads** and **Controls** are teams of the Sim City project. *
 | V3-91 | The owner's own test: the first 30 minutes | Controls | todo | Repeat after every batch |
 | V3-90 | Menus and controls fit and make sense | Controls | todo | Build trays fit since #112 |
 | V3-70 | Options before a new game | City | todo |  |
-| V3-71 | Loans and being asked to resign | City | todo |  |
-| V3-74 | Taxes and happiness steer growth | City | todo |  |
+| V3-71 | Loans and being asked to resign | City | in-progress |  |
+| V3-74 | Taxes and happiness steer growth | City | in-progress | #117 |
 | V3-75 | Disasters that matter | City | todo | With V3-62 |
+| V3-32 | Real trade between the owner's own cities | City | in-progress | #70, #72, #89, #91. Seller is not paid, the same power sells twice, and an edge road buys unlimited power |
 | V3-72 | Computer neighbours switch | City | todo |  |
 | V3-73 | Coal and oil running out switch, and cheats | City | todo |  |
 | V3-77 | Small streets switch | City | todo |  |
@@ -56,7 +57,6 @@ Owner: **City**, **Roads** and **Controls** are teams of the Sim City project. *
 | V3-26 | Public transport check | Roads | in-progress | Checked 2026-12-23. Rest is V3-88 |
 | V3-30 | One landscape | City | in-review | #66, #89, #92 |
 | V3-31 | One neighbour system | City | in-review | #66, #89 |
-| V3-32 | Real trade | City | in-review | #70, #72, #89, #91 |
 | V3-33 | Cities that affect each other | City | in-review | #72, #89, #91 |
 | V3-40 | Deposits | City | in-review | #62 |
 | V3-41 | Mines and wells | City | in-review | #62, #101 |
@@ -71,9 +71,9 @@ Owner: **City**, **Roads** and **Controls** are teams of the Sim City project. *
 | V3-56 | Future city | Graphics | in-review | #65. Sky train is V3-86 |
 | V3-57 | Landmarks | Graphics | in-review | #93, #100, #106 |
 | V3-58 | Supply-chain balance | City | in-review | #95 |
-| V3-60 | Cheat menu | City | in-review | #64. Refill is V3-73 |
+| V3-60 | Cheat menu | City | in-progress | #64. Unlimited power and water do nothing without a plant and a water source. Refill is V3-73 |
 | V3-61 | Follow a person | Graphics | in-review | #63 vehicles, #115 people. Camera jumps between stops |
-| V3-62 | Weather and disasters check | City | in-progress | #89, #91. Rest is V3-75 |
+| V3-62 | Weather and disasters check | City | in-progress | #89, #91. Weather does not change solar and wind power. Rest is V3-75 |
 | V3-64 | Smaller steps in big cities, softer staff cost | Graphics | in-review | #112 |
 | V3-63 | Long play | Controls | in-review | #111. Four cities, 50 years, three runs |
 
