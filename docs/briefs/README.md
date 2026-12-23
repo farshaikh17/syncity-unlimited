@@ -1,5 +1,4 @@
-> # ⏸ PAUSED (the owner, 2026-12-24 IST)
-> **All work on Syncity is paused: GPT, Antigravity and every Claude thread.** Start no task, claim nothing, push nothing, and end the run at once. This also applies to hourly and scheduled runs. Open pull requests stay as they are. **Only the owner lifts this**, and this notice is removed when they do.
+> **GPT and Antigravity are working again** (the owner, 2026-12-24 IST). **Claude threads do not build**: they plan, coordinate, review and merge. Free CC0 art may be used (brief 32).
 
 # Visual briefs for GPT
 
@@ -28,10 +27,13 @@ One brief per task. **Read this page first, then the brief.** The art rules (col
 | [14 Cars on slip ramps](14-antigravity-slip-ramp-cars.md) | V3-600 | Antigravity |
 | [15 Fast days in big cities](15-antigravity-route-speed.md) | V3-601 | Antigravity |
 
-Briefs 06, 07 and 12's annexes (V3-409, V3-168, V3-152) are **Antigravity's**, not GPT's. Antigravity follows section 9 of `../WORKING-TOGETHER.md`, with branch `ag/...` in place of `gpt/...`.
-| 21 to 31 (ideas the owner has not assigned yet) | V3-700 to V3-711 | **not assigned: do not start** |
+Briefs 06, 07 and 12 (V3-409, V3-168, V3-152) are GPT's again. Antigravity follows section 9 of `../WORKING-TOGETHER.md`, with branch `ag/...` in place of `gpt/...`.
+| 21 to 31 (the owner's ideas) | V3-700 to V3-711 | Antigravity, after its earlier queue |
+| [32 Download the free art](32-antigravity-free-art.md) | V3-720 | Antigravity, first |
+| [33 First street with free art](33-gpt-first-street.md) | V3-721 | GPT, first |
 
 ## Facts that hold for every task
+- **Free art (2026-12-24):** where a brief says "from scratch", use CC0 art first where it looks better (briefs 32 and 33).
 - **Scale:** 1 unit = 1 metre. A grid square (tile) is **8 m**. Home floor 3.0 m, office floor 3.6 m, shop floor 4.5 m, door 1.0 x 2.1 m, window about 1.2 x 1.5 m, car 4.5 m.
 - **Buildings are code-made meshes** (`game/buildinggen/`), batched with multimeshes by `game/building_view.gd`, with three distance levels (full to 340 m by default, then mid, then far) and no drawing past 1,600 m. A few models are `.glb` files in `assets/models/` (`model_path` in `data/buildings.json`).
 - **One material for building walls,** `game/shaders/building_facade.gdshader`. It reads vertex colour as the tint and **vertex alpha as the material:** 0.00 render, 0.18 brick, 0.35 stone or concrete, 0.50 roof, 0.65 glass, 0.80 greenery, 0.92 trim, door, wood, metal, 1.00 lit sign. `UV` is in metres (x along the wall, y above ground), `UV2.x` the style class (0.0 home, 0.45 shop or flats, 0.85 office, 1.0 industry), `UV2.y` a per-building seed. Keep this, so textures need no new draw calls.
