@@ -8,6 +8,8 @@ var car_sampler: CarSampler
 signal preview_changed(text: String, ok: bool)
 signal built(ok: bool)
 signal menu_requested()
+## The player pressed the mouse on the map with a building tool in hand.
+signal drawing_started()
 
 const CLICK_SLOP_PX: float = 6.0
 const STREET_SHADE: Color = Color(0.12, 0.12, 0.13, 1.6)
@@ -73,6 +75,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_set_street_keys(mb.shift_pressed, mb.alt_pressed)
 			_update_hover_from_screen(mb.position)
 			if mb.pressed:
+				if tool_state.mode != ToolState.Mode.NONE:
+					drawing_started.emit()
 				if tool_state.mode == ToolState.Mode.NONE:
 					var car: int = car_sampler.pick_car(camera_rig.camera, mb.position) if car_sampler != null else -1
 					if car >= 0:

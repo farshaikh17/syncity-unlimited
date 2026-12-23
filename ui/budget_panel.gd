@@ -386,6 +386,15 @@ func _make_tax_row(cat: int, tier: int) -> HBoxContainer:
 	_percents[[cat, tier]] = percent
 	return row
 
+## The window that WindowKeeper opens and closes one at a time.
+func get_window_control() -> Control:
+	return _panel
+
+
+func close() -> void:
+	if _panel != null:
+		_panel.visible = false
+
 
 ## A line chart of the money in the bank for the next months.
 class ForecastChart extends Control:

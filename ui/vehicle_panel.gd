@@ -135,3 +135,7 @@ func _build_ui() -> void:
 	_follow_btn = UiTheme.button("Follow", func() -> void: _set_follow(not following), "The camera stays with this vehicle")
 	row.add_child(_follow_btn)
 	row.add_child(UiTheme.button("Close", _close))
+
+## The window that WindowKeeper opens and closes one at a time.
+func get_window_control() -> Control:
+	return _panel

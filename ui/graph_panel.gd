@@ -196,6 +196,15 @@ func _build_ui() -> void:
 	_summary.custom_minimum_size = Vector2(520, 0)
 	right.add_child(_summary)
 
+## The window that WindowKeeper opens and closes one at a time.
+func get_window_control() -> Control:
+	return _panel
+
+
+func close() -> void:
+	if _panel != null:
+		_panel.visible = false
+
 
 ## The big chart: grid, a filled line, labelled ends and a read-out under the mouse.
 class Chart extends Control:

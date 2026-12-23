@@ -204,6 +204,15 @@ func _build_ui() -> void:
 	_extensions.added.connect(inspect_tile)
 	vbox.add_child(_extensions)
 
+## The window that WindowKeeper opens and closes one at a time.
+func get_window_control() -> Control:
+	return _panel
+
+
+func close() -> void:
+	if _panel != null:
+		_hide()
+
 
 ## A small picture of the building: its size, colour and state, so a click shows what it is at a glance.
 class BuildingPicture extends Control:

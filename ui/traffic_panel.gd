@@ -136,3 +136,12 @@ func _show(tile: Vector2i) -> void:
 func _fit_lights(tile: Vector2i) -> void:
 	_world.command_bus.set_junction(tile, "lights")
 	_rebuild()
+
+## The window that WindowKeeper opens and closes one at a time.
+func get_window_control() -> Control:
+	return _panel
+
+
+func close() -> void:
+	if _panel != null:
+		_panel.visible = false

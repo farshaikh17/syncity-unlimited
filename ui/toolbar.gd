@@ -163,6 +163,8 @@ var _open_category: String = "select"
 var _road_options: RoadOptions
 var _options_panel: PanelContainer
 var _syncing: bool = false
+## The cards are tucked away while the player draws, so they do not cover the land.
+var _folded: bool = false
 
 
 func setup(p_controller: ToolController, p_utility_view: UtilityView = null) -> void:
@@ -222,6 +224,7 @@ func _process(delta: float) -> void:
 
 ## Opens a category and picks its first unlocked tool, so one click is enough to start building.
 func open_category(id: String) -> void:
+	_folded = false
 	_open_category = id
 	_options_panel.visible = id == "roads"
 	if id == "roads" and _tool_controller != null:
@@ -243,6 +246,29 @@ func open_category(id: String) -> void:
 				break
 
 
+## Tucks the cards away once the player has picked one or starts drawing. The tool stays in hand, and its button or key brings the cards back.
+func fold_tray() -> void:
+	if _tray == null or not _tray.visible:
+		return
+	_folded = true
+	_tray.visible = false
+
+
+func is_folded() -> bool:
+	return _folded
+
+
+## A click or key on a menu button: brings back tucked-away cards with the same tool still picked, or opens the menu.
+func press_category(id: String) -> void:
+	if _folded and id == _open_category:
+		_folded = false
+		_tray.visible = not _cards.is_empty()
+		(_category_buttons[id] as Button).set_pressed_no_signal(true)
+		_fit_cards()
+	else:
+		open_category(id)
+
+
 ## Picks a specific tool by its road, zone or building id, for the guide's "Show me" buttons.
 func open_tool(category: String, label_text: String) -> void:
 	for id_v: Variant in ITEMS.keys():
@@ -253,6 +279,7 @@ func open_tool(category: String, label_text: String) -> void:
 	for btn_v: Variant in _cards.keys():
 		if str((_cards[btn_v] as Dictionary)["label"]) == label_text and not (btn_v as Button).disabled:
 			_select_card(btn_v as Button)
+			fold_tray()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -260,14 +287,14 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if key == null or not key.pressed or key.echo or not visible or _category_buttons.is_empty():
 		return
 	if key.keycode == KEY_T:
-		open_category("transit")
+		press_category("transit")
 		return
 	if key.keycode == KEY_X:
-		open_category("bulldoze")
+		press_category("bulldoze")
 		return
 	var index: int = 9 if key.keycode == KEY_0 else int(key.keycode) - int(KEY_1)
 	if index >= 0 and index < 10:
-		open_category(str(CATEGORIES[index]["id"]))
+		press_category(str(CATEGORIES[index]["id"]))
 
 
 func _build_ui() -> void:
@@ -311,7 +338,7 @@ func _build_ui() -> void:
 		var id: String = str(cat["id"])
 		var btn: Button = UiTheme.button("", func() -> void:
 			clicked.emit()
-			open_category(id), str(cat["tip"]))
+			press_category(id), str(cat["tip"]))
 		btn.toggle_mode = true
 		btn.custom_minimum_size = Vector2(60, 60)
 		var box: VBoxContainer = _fill_box(btn, 5)
@@ -338,7 +365,7 @@ func _fill_tray(items: Array) -> void:
 	for btn_v: Variant in _cards.keys():
 		(btn_v as Button).queue_free()
 	_cards.clear()
-	_tray.visible = not items.is_empty()
+	_tray.visible = not items.is_empty() and not _folded
 	for item: Dictionary in items:
 		var btn: Button = Button.new()
 		btn.toggle_mode = true
@@ -362,7 +389,9 @@ func _fill_tray(items: Array) -> void:
 		box.add_child(info)
 		btn.pressed.connect(func() -> void:
 			clicked.emit()
-			_select_card(btn))
+			_select_card(btn)
+			if not item.has("panel"):
+				fold_tray())
 		_tray_row.add_child(btn)
 		_cards[btn] = item
 	_fit_cards()

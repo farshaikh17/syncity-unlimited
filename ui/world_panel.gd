@@ -129,6 +129,8 @@ func toggle() -> void:
 
 func close() -> void:
 	_panel.visible = false
+	if _tools != null and _tools.is_active():
+		_tools.set_none()
 	_sync_overlay()
 
 
@@ -533,3 +535,7 @@ func _fill_mods() -> void:
 		_text(box, "%s %s by %s: %s" % [str(m["name"]), str(m["version"]), str(m["author"]), str(m["description"])], UiTheme.TEXT, 13)
 	for e: String in ModLoader.errors:
 		_text(box, e, UiTheme.BAD, 12)
+
+## The window that WindowKeeper opens and closes one at a time.
+func get_window_control() -> Control:
+	return _panel
