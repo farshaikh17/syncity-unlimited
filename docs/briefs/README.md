@@ -29,6 +29,7 @@ One brief per task. **Read this page first, then the brief.** The art rules (col
 | [15 Fast days in big cities](15-antigravity-route-speed.md) | V3-601 | Antigravity |
 
 Briefs 06, 07 and 12's annexes (V3-409, V3-168, V3-152) are **Antigravity's**, not GPT's. Antigravity follows section 9 of `../WORKING-TOGETHER.md`, with branch `ag/...` in place of `gpt/...`.
+| 21 to 31 (ideas the owner has not assigned yet) | V3-700 to V3-711 | **not assigned: do not start** |
 
 ## Facts that hold for every task
 - **Scale:** 1 unit = 1 metre. A grid square (tile) is **8 m**. Home floor 3.0 m, office floor 3.6 m, shop floor 4.5 m, door 1.0 x 2.1 m, window about 1.2 x 1.5 m, car 4.5 m.
