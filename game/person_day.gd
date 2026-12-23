@@ -9,7 +9,7 @@ const LAST: Array[String] = ["Sharma", "Rossi", "Miller", "Kapoor", "Novak", "Si
 
 
 ## The day of whoever walks near `tile`. {"ok": false, "why": ...} when no occupied home is close.
-## Each stop is {"place": "Home"/"Work"/"School"/"Shops", "tile": Vector2i, "from": hour, "to": hour}.
+## Each stop is {"place": "Home"/"Work"/"School"/"Shops", "name": what stands there, "tile": Vector2i, "from": hour, "to": hour}.
 static func plan(world: SimWorld, tile: Vector2i, seed_v: int) -> Dictionary:
 	var home: Dictionary = _nearest_home(world, tile)
 	if home.is_empty():
@@ -57,6 +57,8 @@ static func plan(world: SimWorld, tile: Vector2i, seed_v: int) -> Dictionary:
 	elif student and not shop.is_empty():
 		stops.append({"place": "Shops", "tile": shop["tile"], "from": 15.0, "to": 17.0})
 	stops.append({"place": "Home", "tile": home_tile, "from": 19.0 if stops.size() > 1 else 8.0, "to": 24.0})
+	for s: Dictionary in stops:
+		s["name"] = str(home.get("name", "")) if str(s["place"]) == "Home" else _name_near(world, s["tile"] as Vector2i, str(s["place"]))
 	var note: String = ""
 	if stops.size() == 2:
 		note = "No trips from this street have been simulated yet, so this person stays at home."
@@ -89,8 +91,10 @@ static func describe(day: Dictionary, hour: float) -> String:
 	var stops: Array = day["stops"] as Array
 	for i: int in range(stops.size()):
 		var s: Dictionary = stops[i] as Dictionary
-		var t: Vector2i = s["tile"] as Vector2i
-		lines.append("%s %02d:00  %s at (%d, %d)" % [">" if i == now else " ", int(float(s["from"])), str(s["place"]), t.x, t.y])
+		var line: String = "%s %02d:00  %s" % [">" if i == now else " ", int(float(s["from"])), str(s["place"])]
+		if not str(s.get("name", "")).is_empty():
+			line += ": " + str(s["name"])
+		lines.append(line)
 	var out: String = "Now %s: %s\n%s" % [clock_text(hour), str((stops[now] as Dictionary)["place"]), "\n".join(lines)]
 	if str(day.get("note", "")) != "":
 		out += "\n" + str(day["note"])
@@ -134,3 +138,24 @@ static func _kind_of(world: SimWorld, end: Vector2i) -> String:
 					if cat != Zones.Category.RESIDENTIAL:
 						return "work"
 	return "other"
+
+
+## The name of the building a trip ends at, or "" when nothing stands close to it.
+static func _name_near(world: SimWorld, end: Vector2i, place: String) -> String:
+	for r: int in range(0, 4):
+		for y: int in range(maxi(0, end.y - r), mini(world.height, end.y + r + 1)):
+			for x: int in range(maxi(0, end.x - r), mini(world.width, end.x + r + 1)):
+				if place == "School":
+					var sid: int = world.services.tile_to_service[y * world.width + x]
+					if sid >= 0 and world.services.service_buildings.has(sid):
+						var def: Dictionary = world.services.get_def(str((world.services.service_buildings[sid] as Dictionary)["def_id"]))
+						if str(def.get("category", "")) == "education":
+							return str(def.get("name", ""))
+					continue
+				var b: Dictionary = world.get_building_at(x, y)
+				if b.is_empty():
+					continue
+				var cat: int = int(b["zone_cat"])
+				if cat == Zones.Category.COMMERCIAL or (place == "Work" and cat == Zones.Category.INDUSTRIAL):
+					return str(b.get("name", ""))
+	return ""

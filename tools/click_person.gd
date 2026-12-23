@@ -96,7 +96,7 @@ func _run() -> void:
 			tried += 1
 			panel.close()
 			var foot: Vector2 = cam.unproject_position(p)
-			print("[PERSON] direct pick=", pv.pick_person(cam, sp), " height_px=", foot.distance_to(sp) * 2.0, " mode=", tc.tool_state.mode, " set=", tc.pedestrian_view != null)
+			print("[PERSON] direct pick=", pv.pick_person(cam, sp, Vector2i(floori(p.x / ts), floori(p.z / ts))), " height_px=", foot.distance_to(sp) * 2.0, " mode=", tc.tool_state.mode, " set=", tc.pedestrian_view != null)
 			for pressed: bool in [true, false]:
 				var ev: InputEventMouseButton = InputEventMouseButton.new()
 				ev.button_index = MOUSE_BUTTON_LEFT
@@ -134,6 +134,6 @@ func _wait(frames: int) -> void:
 
 
 func _build_world() -> SimWorld:
-	var w: SimWorld = SaveLoad.load_from_file("/tmp/played_city.json")
+	var w: SimWorld = SaveLoad.load_from_file("/tmp/town.sav")
 	w.traffic.step(w)
 	return w

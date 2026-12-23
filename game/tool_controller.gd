@@ -79,7 +79,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					var car: int = car_sampler.pick_car(camera_rig.camera, mb.position) if car_sampler != null else -1
 					var person: Dictionary = {}
 					if car < 0 and pedestrian_view != null:
-						person = pedestrian_view.pick_person(camera_rig.camera, mb.position)
+						person = pedestrian_view.pick_person(camera_rig.camera, mb.position, tool_state.hovered_tile)
 					if car >= 0:
 						vehicle_clicked.emit(car)
 					elif not person.is_empty():
