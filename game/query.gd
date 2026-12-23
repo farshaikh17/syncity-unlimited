@@ -88,7 +88,7 @@ static func _split(factors: Array[Dictionary]) -> Dictionary:
 
 
 static func _required(w: SimWorld, density: int, tier: int) -> float:
-	return GrowthSystem._required_desirability(density, tier, w.tuning.get("desirability", {}) as Dictionary)
+	return GrowthSystem._required_desirability(density, tier, w.tuning.get("desirability", {}) as Dictionary, GrowthSystem.crowding(w))
 
 
 static func _service_word(v: float) -> String:

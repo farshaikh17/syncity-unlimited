@@ -69,6 +69,8 @@ Monthly. Tax income per building = residents_or_jobs * tier_rate * tax %, with t
 - City staff: `economy.staff_per_person` a month for every person over `economy.staff_from_people`, so money stays useful in a large city. Above `economy.big_city_from_people` every person costs `economy.big_city_staff_per_person` more, so money stays useful in a big city.
 
 ## 12. Growth pass (monthly)
+- Big cities: between 8,000 and 60,000 people (`crowding_population`) the extra desirability that medium and high density ask for falls to 35% (`crowded_share`), so an ordinary street in a metropolis gets flats and towers. The demand bars count about 4 people in 100 above 20,000 instead of 20, so they don't sink to nothing.
+- The game says why growth stops: no power or water, laboratories that want clean air (`growth_waits`), no empty plots (`demand.empty_plots`), or a limit (`held_back`).
 - Nothing is built that the power could not carry in the worst weather (`utilities.growth_room`), and medium and high density also wait for water. `growth_waits` says what is missing, and the notice tells the player.
 A new zone drawn beside a road gets its own streets when its land is deeper than the plots along that road reach: one street for every two rows of plots, with a cross street every 16 tiles. They cost the normal street price, and Shift leaves them out.
 

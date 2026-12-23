@@ -38,9 +38,15 @@ static func pick_lots(world: SimWorld) -> Array[int]:
 	var growth_cfg: Dictionary = world.tuning.get("growth", {}) as Dictionary
 	var max_lots: int = int(growth_cfg.get("max_lots_per_month", 200))
 	var candidates: Array[int] = []
+	var empty: Dictionary = {Zones.Category.RESIDENTIAL: 0, Zones.Category.COMMERCIAL: 0, Zones.Category.INDUSTRIAL: 0}
 	for lid_v: Variant in world.lot_subdivider.lots.keys():
 		var lid: int = int(lid_v)
 		candidates.append(lid)
+		var lot: Dictionary = world.lot_subdivider.lots[lid] as Dictionary
+		if int(lot.get("building_id", -1)) < 0:
+			var cat: int = Zones.category_of(int(lot["zone_type"]))
+			empty[cat] = int(empty.get(cat, 0)) + 1
+	world.demand_model.empty_plots = empty
 	candidates.sort()
 	_shuffle_deterministically(candidates, world.rng)
 	world.utilities.growth_waits.clear()
@@ -265,8 +271,9 @@ static func _wishes(world: SimWorld, cat: int, origin: Vector2i, desir: float, d
 	var best_tier: int = 0
 	# Shops and offices follow the traffic, so they need a less lovely spot than homes do.
 	var ease: float = float(cfg.get("commerce_ease", 0.75)) if cat == Zones.Category.COMMERCIAL else 1.0
+	var crowded: float = crowding(world)
 	for t: int in range(3, 0, -1):
-		if desir >= _required_desirability(density, t, cfg) * ease and demand.get_tier_demand(cat, t) > 0.0:
+		if desir >= _required_desirability(density, t, cfg, crowded) * ease and demand.get_tier_demand(cat, t) > 0.0:
 			best_tier = t
 			break
 	if cat == Zones.Category.RESIDENTIAL:
@@ -294,7 +301,11 @@ static func _industry_fits(world: SimWorld, kind: String, origin: Vector2i, dens
 		"farming":
 			return density == 1 and air < 30.0 and world.land_value_layer.get_value(origin.x, origin.y) < 110.0
 		"high_tech":
-			return density >= 2 and air < 70.0 and world.civics.education >= 40.0
+			if density < 2 or world.civics.education < 40.0:
+				return false
+			if air >= 70.0 and world.demand_model.get_kind_demand(kind) >= 100.0 and not world.utilities.growth_waits.has("clean_air"):
+				world.utilities.growth_waits.append("clean_air")
+			return air < 70.0
 		"heavy":
 			return density >= 2
 		_:
@@ -406,12 +417,20 @@ static func _try_merge(world: SimWorld, lot: Dictionary, cat: int, density: int,
 	return -1
 
 
-static func _required_desirability(density: int, tier: int, cfg: Dictionary) -> float:
-	var base: float = float(cfg.get("low_threshold", 40.0))
+## 0 in a town, 1 in a metropolis. Where many people want to live, they accept flats and towers in streets that are not special.
+static func crowding(world: SimWorld) -> float:
+	var steps: Array = (world.tuning.get("growth", {}) as Dictionary).get("crowding_population", [8000, 60000]) as Array
+	return clampf((float(world.demand_model.pop_total) - float(steps[0])) / maxf(1.0, float(steps[1]) - float(steps[0])), 0.0, 1.0)
+
+
+static func _required_desirability(density: int, tier: int, cfg: Dictionary, crowded: float = 0.0) -> float:
+	var low: float = float(cfg.get("low_threshold", 40.0))
+	var base: float = low
 	if density == 2:
 		base = float(cfg.get("medium_threshold", 90.0))
 	elif density >= 3:
 		base = float(cfg.get("high_threshold", 140.0))
+	base = lerpf(base, low + (base - low) * float(cfg.get("crowded_share", 0.35)), crowded)
 	if tier == 2:
 		base += float(cfg.get("wealth_mid_bonus", 30.0))
 	elif tier >= 3:
