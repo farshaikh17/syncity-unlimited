@@ -11,6 +11,7 @@ const VIEWS: Array[Dictionary] = [
 	{"label": "Land Value", "mode": InfoViewOverlay.ViewMode.LAND_VALUE, "text": "Brighter is worth more. Parks and services raise it", "key": [[InfoViewOverlay.VALUE_LOW, "Low"], [InfoViewOverlay.VALUE_HIGH, "High"]]},
 	{"label": "Pollution", "mode": InfoViewOverlay.ViewMode.POLLUTION, "text": "Smoke from industry, coal and traffic", "key": [[Color(0.2, 0.8, 0.3), "Clean"], [Color(0.65, 0.20, 0.10), "Dirty"]]},
 	{"label": "Traffic", "mode": InfoViewOverlay.ViewMode.TRAFFIC, "text": "Red roads are too full. Use wider roads or a second way", "key": [[Color(0.2, 0.85, 0.3), "Free"], [Color(0.95, 0.15, 0.15), "Full"]]},
+	{"label": "Walking", "mode": InfoViewOverlay.ViewMode.FOOT, "text": "Where people walk to shops, schools, parks and stops", "key": [[Color(0.75, 0.75, 0.75), "Quiet"], [Color(0.62, 0.16, 0.85), "Busy"]]},
 	{"label": "Crime", "mode": InfoViewOverlay.ViewMode.CRIME, "text": "Police stations bring it down", "key": [[Color(0.2, 0.5, 0.85), "Safe"], [Color(0.95, 0.15, 0.15), "High crime"]]},
 	{"label": "Police", "mode": InfoViewOverlay.ViewMode.POLICE, "text": "How well police reach each place", "key": [[Color(0.15, 0.45, 0.98), "Well covered"], [Color(0.25, 0.25, 0.25), "Not covered"]]},
 	{"label": "Fire", "mode": InfoViewOverlay.ViewMode.FIRE, "text": "How well the fire service reaches each place", "key": [[Color(0.98, 0.35, 0.15), "Well covered"], [Color(0.25, 0.25, 0.25), "Not covered"]]},

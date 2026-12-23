@@ -7,6 +7,8 @@ const VISIBLE_M: float = 190.0
 ## Beyond this people are drawn without separate arms and legs.
 const DETAIL_M: float = 70.0
 const MAX_PEOPLE: int = 3000
+## One figure on a side of a tile for this many walkers a day.
+const WALKERS_PER_FIGURE: float = 14.0
 const CLOTHES: Array[Color] = [
 	Color(0.62, 0.20, 0.18), Color(0.18, 0.32, 0.52), Color(0.78, 0.74, 0.66), Color(0.26, 0.42, 0.30),
 	Color(0.20, 0.20, 0.23), Color(0.74, 0.56, 0.22), Color(0.48, 0.30, 0.46), Color(0.42, 0.52, 0.60),
@@ -16,6 +18,7 @@ var sim_world: SimWorld
 var _material: ShaderMaterial
 var _count: int = 0
 var _walk_time: float = 0.0
+var _foot: Dictionary = {} # road tile -> walkers a day, from FootTraffic
 var _dirty: bool = false
 var _tiles: Array = [] # road tiles still to look at in a refresh that is spread over several frames
 var _next_tile: int = 0
@@ -61,6 +64,7 @@ func rebuild() -> void:
 func _begin() -> void:
 	_dirty = false
 	_refreshing = true
+	_foot = FootTraffic.of(sim_world)
 	_tiles = sim_world.road_graph.road_tiles.keys()
 	_next_tile = 0
 	_count = 0
@@ -103,7 +107,7 @@ func _place_people(t: Vector2i) -> void:
 	var off: float = ts * (0.45 if r_type == "avenue" else (0.415 if r_type == "road" else 0.39))
 	for side: int in [-1, 1]:
 		var beside: Vector2i = t + Vector2i(run.y, run.x) * side
-		var people: int = _people_beside(beside, hash(t) + side)
+		var people: int = _people_beside(beside, hash(t) + side, float(_foot.get(t, 0.0)))
 		for k: int in range(people):
 			var h: int = absi(hash(Vector3i(t.x, t.y, side * 10 + k)))
 			var a: Vector2 = (Vector2(t) + Vector2(0.5, 0.5) - Vector2(run) * 0.5) * ts
@@ -172,8 +176,8 @@ func _show_chunk(cc: Vector2i) -> void:
 	_shown[cc] = {"sum": sum, "nodes": nodes, "x": xforms, "k": custom}
 
 
-## Busier beside dense and commercial buildings and parks; nobody beside empty land or abandoned buildings.
-func _people_beside(tile: Vector2i, roll_seed: int) -> int:
+## Busiest where people walk to and from (FootTraffic), a few beside every lived-in building and park, nobody beside empty land.
+func _people_beside(tile: Vector2i, roll_seed: int, walkers: float = 0.0) -> int:
 	if tile.x < 0 or tile.y < 0 or tile.x >= sim_world.width or tile.y >= sim_world.height:
 		return 0
 	var idx: int = tile.y * sim_world.width + tile.x
@@ -189,14 +193,15 @@ func _people_beside(tile: Vector2i, roll_seed: int) -> int:
 		if bool(b.get("abandoned", false)):
 			return 0
 		var density: float = float(int(b.get("density", 1)))
+		# Footfall adds the crowd; the building alone gives only a few.
 		match int(b.get("zone_cat", 0)):
 			Zones.Category.COMMERCIAL:
-				expected = 0.7 * density
+				expected = 0.3 * density
 			Zones.Category.RESIDENTIAL:
-				expected = 0.35 * density
+				expected = 0.12 * density
 			_:
-				expected = 0.15
-	return floori(expected + roll)
+				expected = 0.05
+	return mini(5, floori(expected + walkers / WALKERS_PER_FIGURE + roll))
 
 
 func _ground(p: Vector2) -> float:

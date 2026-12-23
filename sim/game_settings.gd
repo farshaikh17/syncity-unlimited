@@ -57,7 +57,7 @@ func _init() -> void:
 
 func apply_preset(preset: QualityPreset) -> void:
 	quality_preset = preset
-	ssao_enabled = preset >= QualityPreset.HIGH
+	ssao_enabled = preset >= QualityPreset.MEDIUM
 	ssao_half_res = preset < QualityPreset.ULTRA
 	shadows_enabled = preset >= QualityPreset.MEDIUM
 	shadow_splits = 4 if preset >= QualityPreset.HIGH else 2
