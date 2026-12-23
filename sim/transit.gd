@@ -5,7 +5,10 @@ extends RefCounted
 ## keeps its riders, how full it gets, its income and its running costs.
 
 const DEFAULT_PATH: String = "res://data/transit.json"
-const MODES: Array[String] = ["bus", "tram", "metro", "train", "ferry", "skytrain", "skybridge"]
+const MODES: Array[String] = ["bus", "tram", "metro", "train", "monorail", "ferry", "skytrain", "skybridge"]
+## Kinds of transport whose stations can be one and the same building, so passengers change without walking.
+const STATION_MODES: Array[String] = ["metro", "train", "monorail", "skytrain"]
+const SHARE_TILES: int = 2
 const MAX_STOPS: int = 24
 ## Where a train line may run, and how much dearer each tile of new track is than plain track on the ground.
 const RAIL_PLACES: Dictionary = {"middle": 1.0, "raised": 2.5, "under": 3.0}
@@ -61,6 +64,25 @@ func handle(world: SimWorld, payload: Dictionary) -> bool:
 		"remove_line":
 			return _remove_line(world, payload)
 	return world._fail_action("Unknown transit command")
+
+
+## Where a station picked at `tile` should really go: onto the station of another line next to it, if this kind may stand there.
+func shared_station(world: SimWorld, mode: String, tile: Vector2i) -> Vector2i:
+	if not STATION_MODES.has(mode):
+		return tile
+	var best: Vector2i = tile
+	var best_d: float = float(SHARE_TILES) + 0.5
+	for line_v: Variant in lines.values():
+		var line: Dictionary = line_v as Dictionary
+		if str(line["mode"]) == mode or not STATION_MODES.has(str(line["mode"])):
+			continue
+		for s_v: Variant in line["stops"] as Array:
+			var s: Vector2i = s_v as Vector2i
+			var d: float = Vector2(s - tile).length()
+			if d < best_d and _stop_problem(world, mode, s).is_empty():
+				best = s
+				best_d = d
+	return best
 
 
 ## What a line would cost and whether it can be built. Used for the hint while the stops are being picked.
@@ -337,7 +359,7 @@ func _stop_problem(world: SimWorld, mode: String, tile: Vector2i) -> String:
 		return "Can't build a station on water"
 	if bool(def.get("underground", false)):
 		return ""
-	if mode == "train" and world.road_graph.has_road(tile):
+	if (mode == "train" or mode == "monorail") and world.road_graph.has_road(tile):
 		if wide_road(world.road_graph, tile) and not world.road_graph.is_junction(tile):
 			return ""
 		return "The station needs empty land, or the middle of a road with four lanes or more"
@@ -371,7 +393,7 @@ func _route(world: SimWorld, mode: String, stops: Array, rail_place: String = ""
 				minutes = float(res["minutes"]) * float(def.get("road_factor", 1.15))
 		else:
 			leg_tiles = RoadShapes.free_line(a, b, bounds)
-			if rail_place == "middle" or rail_place == "raised":
+			if rail_place != "" or mode == "monorail":
 				var along: Array = _along_road(world.road_graph, a, b)
 				if not along.is_empty():
 					leg_tiles = along

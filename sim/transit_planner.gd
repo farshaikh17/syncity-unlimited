@@ -85,7 +85,7 @@ func _reach(world: SimWorld, home: Vector2i) -> Dictionary:
 			for link_v: Variant in (_links[spot.x] as Array)[spot.y] as Array:
 				var link: Array = link_v as Array
 				var to: Vector2i = Vector2i(int(link[0]), int(link[1]))
-				var t: float = float(here[0]) + float(link[2]) + change_min
+				var t: float = float(here[0]) + float(link[2]) + change_min * (0.5 if float(link[2]) == 0.0 else 1.0) # a shared station: just another platform
 				if not next.has(to) or t < float((next[to] as Array)[2]):
 					next[to] = [to.x, to.y, t, here[1]]
 		boarding = next.values()
