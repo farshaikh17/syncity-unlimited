@@ -111,6 +111,12 @@ static func building(w: SimWorld, tile: Vector2i) -> Dictionary:
 	rows.append(_row("Type", "%s %s, %s wealth" % [DENSITY[density], CAT_WORD[cat], WEALTH[tier]]))
 	if cat == Zones.Category.RESIDENTIAL:
 		rows.append(_row("People living here", str(int(b["residents"]))))
+		rows.append(_row("Rent for one person", "%s a month" % UiTheme.money(roundi(HousingSystem.rent_of(w, b)))))
+		var room: float = HousingSystem.space_of(w, b)
+		var cramped: bool = room < float(HousingSystem.part(w, "crowded_under", 13.0))
+		rows.append(_row("Space for one person", "%d m²%s" % [roundi(room), ", cramped" if cramped else ""], UiTheme.WARN if cramped else UiTheme.TEXT))
+		if roundi(float(b.get("homeless", 0.0))) > 0:
+			rows.append(_row("Lost their home here", str(roundi(float(b["homeless"]))), UiTheme.BAD))
 	else:
 		rows.append(_row("Jobs", str(int(b["jobs"]))))
 	if b.has("built_month"):

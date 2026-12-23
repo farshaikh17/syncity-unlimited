@@ -44,6 +44,7 @@ var milestones: MilestonesSystem
 var policies: PolicySystem
 var neighbours: NeighbourSystem
 var civics: CivicsSystem
+var housing: HousingSystem
 var specialisations: Specialisations = Specialisations.new()
 var cheats: Cheats = Cheats.new()
 var options: CityOptions = CityOptions.new()
@@ -124,6 +125,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	neighbours = NeighbourSystem.new()
 	neighbours.setup(p_seed)
 	civics = CivicsSystem.new(width, height)
+	housing = HousingSystem.new()
 	fires = FireSystem.new()
 	fires.setup(p_seed)
 	history = CityHistory.new()

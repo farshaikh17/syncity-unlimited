@@ -2,7 +2,7 @@ class_name InfoViewOverlay
 extends Node3D
 ## Renders terrain-conforming heatmap overlays for power, water, land value, pollution, traffic, crime, and services.
 
-enum ViewMode { NONE, POWER, WATER, LAND_VALUE, POLLUTION, TRAFFIC, CRIME, POLICE, FIRE, HEALTH, EDUCATION, ZONES }
+enum ViewMode { NONE, POWER, WATER, LAND_VALUE, POLLUTION, TRAFFIC, CRIME, POLICE, FIRE, HEALTH, EDUCATION, ZONES, HOMES }
 
 const ROWS_PER_FRAME: int = 24
 ## While a land brush is being dragged the map waits for a short rest instead of following every stroke.
@@ -10,6 +10,9 @@ const RESHAPE_WAIT: float = 0.3
 ## Red is kept for places that need power or water and have none; empty land stays plain.
 const MISSING: Color = Color(0.92, 0.18, 0.16, 0.70)
 const EMPTY_LAND: Color = Color(0.1, 0.1, 0.1, 0.15)
+const HOMELESS: Color = Color(0.92, 0.18, 0.16, 0.80)
+const CRAMPED: Color = Color(0.95, 0.62, 0.15, 0.75)
+const ROOMY: Color = Color(0.25, 0.55, 0.95, 0.75)
 const VALUE_LOW: Color = Color(0.13, 0.17, 0.34, 0.60)
 const VALUE_HIGH: Color = Color(1.0, 0.86, 0.30, 0.80)
 
@@ -39,7 +42,7 @@ func setup(p_world: SimWorld) -> void:
 			_next_row = 0
 	)
 	sim_world.services_changed.connect(func() -> void:
-		if current_mode >= ViewMode.POLICE and current_mode != ViewMode.ZONES:
+		if current_mode >= ViewMode.POLICE and current_mode <= ViewMode.EDUCATION:
 			_next_row = 0
 	)
 	set_mode(ViewMode.NONE)
@@ -122,8 +125,22 @@ static func color_for_mode(mode: ViewMode, world: SimWorld, tx: int, ty: int) ->
 		ViewMode.EDUCATION:
 			var ce: float = clampf(world.coverage_education_layer.get_value(tx, ty) / 255.0, 0.0, 1.0)
 			return Color(0.2, 0.2, 0.2, 0.2).lerp(Color(0.98, 0.72, 0.15, 0.75), ce)
+		ViewMode.HOMES:
+			return _home_color(world, tx, ty)
 		_:
 			return Color(0, 0, 0, 0)
+
+
+## Homes by the room each person has; red where people have lost their home.
+static func _home_color(world: SimWorld, tx: int, ty: int) -> Color:
+	var id: int = world.tile_to_building[ty * world.width + tx]
+	var b: Dictionary = world.buildings.get(id, {}) as Dictionary
+	if b.is_empty() or int(b.get("zone_cat", Zones.Category.NONE)) != Zones.Category.RESIDENTIAL:
+		return EMPTY_LAND
+	if float(b.get("homeless", 0.0)) >= 1.0:
+		return HOMELESS
+	var t: float = clampf((HousingSystem.space_of(world, b) - 10.0) / 40.0, 0.0, 1.0)
+	return CRAMPED.lerp(ROOMY, t)
 
 
 static func _missing_color(world: SimWorld, tx: int, ty: int) -> Color:
