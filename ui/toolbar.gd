@@ -157,6 +157,8 @@ const ITEMS: Dictionary = {
 		{"label": "Skyspire Tower", "service": "skyspire", "text": "A mega tower you build level by level: homes, shops, offices, industry, visitors, services and transport, with a crown of your choice. Up to 8 towers."},
 	],
 	"special": [
+		{"label": "Car Park", "service": "car_park", "text": "Room for 80 cars. Needed when the Parking switch is on."},
+		{"label": "Parking Garage", "service": "parking_garage", "text": "Room for 400 cars on the same land."},
 		{"label": "Visitor Centre", "service": "visitor_centre", "text": "Tourism: helps people find your sights."},
 		{"label": "Hotel", "service": "hotel", "text": "Tourism: beds, so visitors can stay the night."},
 		{"label": "Grand Hotel", "service": "grand_hotel", "text": "Tourism: many beds, and visitors who travel further."},

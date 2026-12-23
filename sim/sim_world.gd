@@ -53,6 +53,7 @@ var civics: CivicsSystem
 var housing: HousingSystem
 var slums: SlumSystem
 var goods: Goods = Goods.new()
+var parking: Parking = Parking.new()
 var lending: Lending = Lending.new()
 var goals: CityGoals = CityGoals.new()
 var missions: CityMissions = CityMissions.new()
@@ -428,6 +429,8 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			_run_part(h2, h, part, _crime_rows)
 			return true
 		5:
+			if part == 0:
+				parking.step(self)
 			_run_part(0, h2, part, _desirability_rows)
 			return true
 		4:
@@ -564,6 +567,7 @@ func _step_monthly() -> void:
 	civics.step_month(self)
 	_update_demand_mods()
 	goods.step(self)
+	parking.step(self)
 	GrowthSystem.step_month(self)
 	_close_month()
 
