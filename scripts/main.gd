@@ -464,6 +464,7 @@ func bind_world(p_world: SimWorld) -> void:
 	problem_icons.setup(sim_world)
 	day_night.setup(sim_world, world_env, sun_light, camera_rig)
 	day_night.set_road_furniture(road_mesh_builder.get_furniture())
+	road_mesh_builder.get_furniture().lane_places = car_sampler.get_places()
 	day_night.register_terrain_material(map_view.get_terrain_material())
 	day_night.register_water_material(map_view.get_water_material())
 	day_night.register_facade_material(building_view.get_facade_material())
