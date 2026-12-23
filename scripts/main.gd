@@ -234,6 +234,9 @@ func _connect_ui() -> void:
 	main_menu.city_option_changed.connect(_set_city_option)
 	main_menu.save_requested.connect(func() -> void:
 		main_menu.show_message("City saved." if save_city() else "Saving failed. Is the disk full?"))
+	main_menu.photo_requested.connect(func() -> void:
+		main_menu.close()
+		take_photo())
 	main_menu.quit_requested.connect(_quit_game)
 	main_menu.restart_requested.connect(func() -> void:
 		OS.set_restart_on_exit(true)
@@ -282,6 +285,33 @@ var _hidden_layers: Array[CanvasLayer] = []
 ## H hides every panel and button for a clean picture, and brings them back.
 func _toggle_ui_hidden_key() -> void:
 	set_ui_hidden(not _ui_hidden)
+
+
+var _taking_photo: bool = false
+
+
+## Saves what the camera sees, without any panel or button, to the computer's picture folder.
+func take_photo() -> void:
+	if _taking_photo or _showcase:
+		return
+	_taking_photo = true
+	var was_hidden: bool = _ui_hidden
+	set_ui_hidden(true)
+	# Warning badges over buildings are part of the interface too.
+	var badges_shown: bool = problem_icons.visible
+	problem_icons.visible = false
+	# The frame after next is the first one certain to be drawn without the panels.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var path: String = Photo.save(get_viewport().get_texture().get_image(), sim_world.city_name)
+	set_ui_hidden(was_hidden)
+	problem_icons.visible = badges_shown
+	_taking_photo = false
+	if path.is_empty():
+		notices.show_notice("The photo was not saved", "Is the disk full?", UiTheme.BAD)
+	else:
+		notices.show_notice("Photo saved", path)
 
 
 func is_ui_hidden() -> bool:
@@ -567,6 +597,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if key.keycode == KEY_F5:
 		top_bar.show_status("City saved" if save_city() else "Saving failed. Is the disk full?")
+	elif key.keycode == KEY_F12:
+		take_photo()
+		get_viewport().set_input_as_handled()
 	elif key.keycode == KEY_H and not (key.ctrl_pressed or key.alt_pressed or key.meta_pressed):
 		_toggle_ui_hidden_key()
 		get_viewport().set_input_as_handled()

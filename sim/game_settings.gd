@@ -196,6 +196,7 @@ static func key_bindings() -> Array[Dictionary]:
 		{"keys": "F / O / R", "action": "Curve flip / one-way / turn"},
 		{"keys": "F6-F9 / Ctrl+F6-F9", "action": "Go to / save a camera place"},
 		{"keys": "H", "action": "Hide the interface"},
+		{"keys": "F12", "action": "Take a photo of the city"},
 		{"keys": "F5", "action": "Save the city"},
 		{"keys": "F3", "action": "Show frames per second"},
 		{"keys": "Esc / F10", "action": "Menu"},
