@@ -474,6 +474,8 @@ func _spawn_vehicles(line: Dictionary, mode: String, col: Color, length: float) 
 		mi.mesh = st.commit()
 		mi.material_override = _shared_mat
 		node.add_child(mi)
+		if mode != "ferry" and mode != "skybridge":
+			node.scale.z = 1.0 + 0.25 * float(TransitSystem.upgrade_level(line, "length"))
 		add_child(node)
 		_vehicle_nodes.append({"node": node, "line": int(line["id"]), "offset": float(i) / float(count), "length": length, "mode": mode})
 

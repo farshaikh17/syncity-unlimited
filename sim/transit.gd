@@ -9,6 +9,13 @@ const MODES: Array[String] = ["bus", "tram", "metro", "train", "monorail", "ferr
 ## Kinds of transport whose stations can be one and the same building, so passengers change without walking.
 const STATION_MODES: Array[String] = ["metro", "train", "monorail", "skytrain"]
 const SHARE_TILES: int = 2
+## What a line can be upgraded with, up to MAX_UPGRADE steps each. "price" is a share of the cost of its vehicles or stations.
+const UPGRADES: Dictionary = {
+	"speed": {"label": "Faster", "price": 0.4, "text": "A quarter quicker each step"},
+	"length": {"label": "Longer", "price": 0.5, "text": "Room for half as many again each step"},
+	"station": {"label": "Bigger stations", "price": 0.6, "text": "People walk further to them each step"},
+}
+const MAX_UPGRADE: int = 2
 const MAX_STOPS: int = 24
 ## Where a train line may run, and how much dearer each tile of new track is than plain track on the ground.
 const RAIL_PLACES: Dictionary = {"middle": 1.0, "raised": 2.5, "under": 3.0}
@@ -169,14 +176,69 @@ func _set_line(world: SimWorld, payload: Dictionary) -> bool:
 		var want: int = clampi(int(payload["vehicles"]), 1, int(cfg.get("max_vehicles", 40)))
 		var delta: int = want - int(line["vehicles"])
 		if delta > 0:
-			var cost: int = delta * int(def.get("vehicle_cost", 0))
+			var cost: int = roundi(float(delta * int(def.get("vehicle_cost", 0))) * _vehicle_worth(line))
 			if world.funds < cost:
 				return world._fail_action("Not enough funds (need $%d, have $%d)" % [cost, world.funds])
 			world.funds -= cost
 		line["vehicles"] = want
+	if payload.has("upgrade"):
+		var key: String = str(payload["upgrade"])
+		var problem: String = upgrade_problem(line, key)
+		if not problem.is_empty():
+			return world._fail_action(problem)
+		var price: int = upgrade_cost(line, key)
+		if world.funds < price:
+			return world._fail_action("Not enough funds (need $%d, have $%d)" % [price, world.funds])
+		world.funds -= price
+		var up: Dictionary = (line.get("up", {}) as Dictionary).duplicate()
+		up[key] = upgrade_level(line, key) + 1
+		line["up"] = up
+		_access_cache.clear()
 	_refresh_line(world, line)
 	_changed(world)
 	return true
+
+
+static func upgrade_level(line: Dictionary, key: String) -> int:
+	return int((line.get("up", {}) as Dictionary).get(key, 0))
+
+
+## Why this line cannot take this upgrade, or "" when it can.
+func upgrade_problem(line: Dictionary, key: String) -> String:
+	var mode: String = str(line["mode"])
+	if not UPGRADES.has(key):
+		return "No such upgrade"
+	if mode == "skybridge":
+		return "A sky bridge is upgraded with its tower"
+	if mode == "bus" and key == "speed":
+		return "A bus goes as fast as the traffic. Give it a bus lane"
+	if upgrade_level(line, key) >= MAX_UPGRADE:
+		return "Already as good as it gets"
+	return ""
+
+
+func upgrade_cost(line: Dictionary, key: String) -> int:
+	var def: Dictionary = get_def(str(line["mode"]))
+	var base: float = float(int(def.get("vehicle_cost", 0)) * int(line["vehicles"]))
+	if key == "station":
+		base = float(int(def.get("stop_cost", 0)) * (line["stops"] as Array).size())
+	return roundi(base * float((UPGRADES[key] as Dictionary)["price"]))
+
+
+## How much more than a plain one a vehicle of this line costs.
+static func _vehicle_worth(line: Dictionary) -> float:
+	return 1.0 + 0.4 * float(upgrade_level(line, "speed")) + 0.5 * float(upgrade_level(line, "length"))
+
+
+## Room in one vehicle of this line.
+func _room_of(line: Dictionary) -> float:
+	return float(get_def(str(line["mode"])).get("capacity", 40)) * (1.0 + 0.5 * float(upgrade_level(line, "length")))
+
+
+func _stop_and_vehicle_upkeep(line: Dictionary) -> float:
+	var def: Dictionary = get_def(str(line["mode"]))
+	return float((line["stops"] as Array).size()) * float(def.get("stop_upkeep", 0)) * (1.0 + 0.5 * float(upgrade_level(line, "station"))) \
+		+ float(line["vehicles"]) * float(def.get("vehicle_upkeep", 0)) * (1.0 + 0.25 * float(upgrade_level(line, "speed") + upgrade_level(line, "length")))
 
 
 func _remove_line(world: SimWorld, payload: Dictionary) -> bool:
@@ -511,7 +573,7 @@ func nearby(world: SimWorld, tile: Vector2i) -> Array:
 		var line: Dictionary = line_v as Dictionary
 		if bool(line.get("broken", false)):
 			continue
-		var radius: float = float(get_def(str(line["mode"])).get("walk_radius", 14))
+		var radius: float = float(get_def(str(line["mode"])).get("walk_radius", 14)) + 3.0 * float(upgrade_level(line, "station"))
 		var best: int = -1
 		var best_d: float = INF
 		var stops: Array = line["stops"] as Array
@@ -564,7 +626,7 @@ func commuter_capacity(world: SimWorld, rides: Array) -> int:
 		var line: Dictionary = lines[id] as Dictionary
 		var vehicles: float = maxf(1.0, float(line["vehicles"]) * funding)
 		var headway: float = float(line["round_trip"]) / vehicles
-		var hourly: float = float(get_def(str(line["mode"])).get("capacity", 40)) * 60.0 / maxf(1.0, headway)
+		var hourly: float = _room_of(line) * 60.0 / maxf(1.0, headway)
 		var booked: float = float((_acc.get(id, {}) as Dictionary).get("daily", 0.0))
 		var daily_room: float = maxf(0.0, maxf(1.0, hourly) / peak - booked)
 		room = mini(room, floori(daily_room / (trips_per_commuter_day() * float(per_line[id]))))
@@ -698,12 +760,12 @@ func _refresh_line(world: SimWorld, line: Dictionary) -> void:
 	var cum: Array = [0.0]
 	var total: float = 0.0
 	for i: int in range(legs.size()):
-		total += float(legs[i]) + dwell
+		total += float(legs[i]) / (1.0 + 0.25 * float(upgrade_level(line, "speed"))) + dwell
 		cum.append(total)
 	line["cum"] = cum
 	line["round_trip"] = maxf(2.0, total * 2.0)
 	var headway: float = service_headway(world, line)
-	var capacity_per_hour: float = float(def.get("capacity", 40)) * 60.0 / maxf(1.0, headway)
+	var capacity_per_hour: float = _room_of(line) * 60.0 / maxf(1.0, headway)
 	var peak: float = float(line["daily_riders"]) * float(cfg.get("peak_share_of_day", 0.14)) * float(cfg.get("peak_direction_share", 0.65))
 	line["load"] = peak / maxf(1.0, capacity_per_hour)
 	line["headway"] = headway
@@ -716,8 +778,7 @@ func upkeep() -> int:
 	var total: float = 0.0
 	for line_v: Variant in lines.values():
 		var line: Dictionary = line_v as Dictionary
-		var def: Dictionary = get_def(str(line["mode"]))
-		total += float((line["stops"] as Array).size()) * float(def.get("stop_upkeep", 0)) + float(line["vehicles"]) * float(def.get("vehicle_upkeep", 0))
+		total += _stop_and_vehicle_upkeep(line)
 	for mode_v: Variant in tracks.keys():
 		total += float((tracks[mode_v] as Dictionary).size()) * float(get_def(str(mode_v)).get("track_upkeep", 0))
 	return roundi(total)
@@ -725,7 +786,7 @@ func upkeep() -> int:
 
 func line_upkeep(line: Dictionary) -> int:
 	var def: Dictionary = get_def(str(line["mode"]))
-	return roundi(float((line["stops"] as Array).size()) * float(def.get("stop_upkeep", 0)) + float(line["vehicles"]) * float(def.get("vehicle_upkeep", 0)) \
+	return roundi(_stop_and_vehicle_upkeep(line) \
 		+ float((line["path"] as Array).size()) * float(def.get("track_upkeep", 0)))
 
 
