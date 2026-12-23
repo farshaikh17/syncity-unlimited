@@ -43,6 +43,9 @@ var _bushes: ChunkedMultiMesh
 var _rocks: ChunkedMultiMesh
 var _tufts: ChunkedMultiMesh
 
+var _transit_tiles: Dictionary = {}
+var _transit_revision: int = -1
+
 
 func setup(p_world: SimWorld) -> void:
 	sim_world = p_world
@@ -152,6 +155,29 @@ func _on_building_added(bid: int) -> void:
 func _on_services_or_utils() -> void:
 	_clear_new_footprints(sim_world.services.service_buildings, _seen_services)
 	_clear_new_footprints(sim_world.utilities.utility_buildings, _seen_utilities)
+	if sim_world.transit.revision() != _transit_revision:
+		for t: Vector2i in _rail_tiles():
+			_clear_tile(t)
+
+
+## Ground taken by railway track and by stations. Trees keep off it.
+func _rail_tiles() -> Dictionary:
+	if sim_world.transit.revision() == _transit_revision:
+		return _transit_tiles
+	_transit_revision = sim_world.transit.revision()
+	_transit_tiles = {}
+	for line_v: Variant in sim_world.transit.lines.values():
+		var line: Dictionary = line_v as Dictionary
+		var mode: String = str(line["mode"])
+		if mode == "train":
+			for t_v: Variant in (line["path"] as Array):
+				_transit_tiles[t_v as Vector2i] = true
+		if mode in ["train", "metro", "ferry"]:
+			for s_v: Variant in (line["stops"] as Array):
+				for dy: int in range(-1, 2):
+					for dx: int in range(-1, 2):
+						_transit_tiles[(s_v as Vector2i) + Vector2i(dx, dy)] = true
+	return _transit_tiles
 
 
 func _clear_new_footprints(source: Dictionary, seen: Dictionary) -> void:
@@ -197,7 +223,7 @@ func _is_tile_blocked(tx: int, ty: int) -> bool:
 		return true
 	if sim_world.services.tile_to_service[idx] >= 0:
 		return true
-	return false
+	return _rail_tiles().has(Vector2i(tx, ty))
 
 
 func _generate_initial_nature() -> void:

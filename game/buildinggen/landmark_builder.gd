@@ -553,6 +553,9 @@ static func _steel_pylon(st: SurfaceTool) -> void:
 	var waist: float = h * 0.62
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
+			OPS.add_box(st, Vector3(sx * 1.66, 0.05, sz * 1.66), Vector3(0.7, 0.5, 0.7), CONCRETE, STONE, 1.0, 0.2)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
 			add_beam(st, Vector3(sx * 1.7, -0.6, sz * 1.7), Vector3(sx * 0.45, waist, sz * 0.45), 0.17, STEEL)
 			add_beam(st, Vector3(sx * 0.45, waist, sz * 0.45), Vector3(sx * 0.12, h, sz * 0.12), 0.13, STEEL)
 	var levels: int = 5
