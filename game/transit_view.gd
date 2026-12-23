@@ -5,7 +5,7 @@ extends Node3D
 const ROUTE_LIFT_M: float = 0.55
 const TRAIN_LIFT_M: float = 0.45
 const MAX_VISIBLE_VEHICLES: int = 8
-const VEHICLE_KPH_VISUAL: Dictionary = {"bus": 22.0, "tram": 24.0, "metro": 40.0, "train": 55.0, "ferry": 18.0, "skytrain": 95.0}
+const VEHICLE_KPH_VISUAL: Dictionary = {"bus": 22.0, "tram": 24.0, "metro": 40.0, "train": 55.0, "ferry": 18.0, "skytrain": 95.0, "skybridge": 8.0}
 
 var sim_world: SimWorld
 ## Says whether the player is working on transit. The coloured route lines show only then; rails and track always.
@@ -101,7 +101,10 @@ func _rebuild() -> void:
 				total += pts[i].distance_to(pts[i - 1])
 			cum[i] = total
 		_routes[int(line["id"])] = {"pts": pts, "cum": cum}
-		if mode == "skytrain":
+		if mode == "skybridge":
+			_emit_ribbon(route_st, pts, mode, col, false)
+			any_route = true
+		elif mode == "skytrain":
 			_emit_sky_line(stop_st, line, pts, col)
 			any_stop = true
 		else:
@@ -115,7 +118,7 @@ func _rebuild() -> void:
 			any_route = true
 		var stops: Array = line["stops"] as Array
 		var riders: Array = line["stop_riders"] as Array
-		for i: int in range(stops.size()):
+		for i: int in range(stops.size() if mode != "skybridge" else 0):
 			var waiting: float = float(riders[i]) if i < riders.size() else 0.0
 			_emit_stop(stop_st, stops[i] as Vector2i, mode, col, waiting, i, _heading(line["path"] as Array, stops[i] as Vector2i))
 			any_stop = true
@@ -153,6 +156,11 @@ func _route_points(line: Dictionary) -> PackedVector3Array:
 	var pts: PackedVector3Array = PackedVector3Array()
 	if mode == "skytrain":
 		return _smooth(_rail_points(line))
+	if mode == "skybridge":
+		for s_v: Variant in (line["stops"] as Array):
+			var s: Vector2i = s_v as Vector2i
+			pts.append(Vector3((float(s.x) + 0.5) * ts, _tile_y(s) + _bridge_height(s), (float(s.y) + 0.5) * ts))
+		return pts
 	for t_v: Variant in (line["path"] as Array):
 		var t: Vector2i = t_v as Vector2i
 		var y: float = _tile_y(t) + (TRAIN_LIFT_M if mode == "train" else ROUTE_LIFT_M)
@@ -160,6 +168,13 @@ func _route_points(line: Dictionary) -> PackedVector3Array:
 			y = sim_world.terrain.sea_level + 0.2
 		pts.append(Vector3((float(t.x) + 0.5) * ts, y, (float(t.y) + 0.5) * ts))
 	return _smooth(pts)
+
+
+## How high up a tower its transport level is, where the sky bridge leaves it.
+func _bridge_height(t: Vector2i) -> float:
+	var levels: Array[int] = FutureLandmarks.unpack_levels(Extensions.stack_variant(Extensions.building_at(sim_world, t)))
+	var at: int = maxi(0, levels.find(FutureLandmarks.SECTIONS.find("sky_transport")))
+	return FutureLandmarks.PODIUM_H + (float(at) + 0.3) * FutureLandmarks.SECTION_H
 
 
 func _rail_points(line: Dictionary) -> PackedVector3Array:
@@ -226,7 +241,7 @@ func _smooth(pts: PackedVector3Array) -> PackedVector3Array:
 
 
 func _emit_ribbon(st: SurfaceTool, pts: PackedVector3Array, mode: String, col: Color, broken: bool) -> void:
-	var half: float = 0.4 if mode == "bus" else (0.25 if mode == "tram" else 0.9)
+	var half: float = 0.4 if mode == "bus" else (0.25 if mode == "tram" else (1.8 if mode == "skybridge" else 0.9))
 	if mode == "metro":
 		half = 0.6
 	if broken:
@@ -336,6 +351,8 @@ func _vehicle_body(st: SurfaceTool, mode: String, col: Color) -> void:
 			TransitModels.vehicle(st, mode, col)
 		"skytrain":
 			SkyTrain.train(st, col)
+		"skybridge":
+			TransitModels.box(st, Transform3D.IDENTITY, Vector3(0, 1.0, 0), Vector3(1.4, 1.8, 3.2), col)
 		"ferry":
 			var xf: Transform3D = Transform3D.IDENTITY
 			TransitModels.box(st, xf, Vector3(0, 0.9, 0), Vector3(4.0, 1.8, 14.0), TransitModels.WHITE)

@@ -5,7 +5,7 @@ extends RefCounted
 ## keeps its riders, how full it gets, its income and its running costs.
 
 const DEFAULT_PATH: String = "res://data/transit.json"
-const MODES: Array[String] = ["bus", "tram", "metro", "train", "ferry", "skytrain"]
+const MODES: Array[String] = ["bus", "tram", "metro", "train", "ferry", "skytrain", "skybridge"]
 const MAX_STOPS: int = 24
 
 var defs: Dictionary = {}
@@ -117,6 +117,15 @@ func _build_line(world: SimWorld, payload: Dictionary) -> bool:
 	return true
 
 
+## The sky bridge a tower's transport level builds. Its price is in the level, so it is not charged again.
+func add_bridge(world: SimWorld, a: Vector2i, b: Vector2i) -> bool:
+	return _build_line(world, {"mode": "skybridge", "stops": [a, b], "vehicles": 4})
+
+
+static func _tower_at(world: SimWorld, tile: Vector2i) -> bool:
+	return world.services.tile_to_service[tile.y * world.width + tile.x] >= 0
+
+
 func _set_line(world: SimWorld, payload: Dictionary) -> bool:
 	var id: int = int(payload.get("id", -1))
 	if not lines.has(id):
@@ -160,7 +169,7 @@ func remove_stops_in(world: SimWorld, rect: Rect2i) -> bool:
 		var stops: Array = line["stops"] as Array
 		var keep: Array = []
 		for s_v: Variant in stops:
-			if not rect.has_point(s_v as Vector2i):
+			if not rect.has_point(s_v as Vector2i) and (str(line["mode"]) != "skybridge" or _tower_at(world, s_v as Vector2i)):
 				keep.append(s_v)
 		if keep.size() == stops.size():
 			continue

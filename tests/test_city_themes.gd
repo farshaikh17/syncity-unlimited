@@ -114,7 +114,8 @@ static func _skyspire(assert_fn: Callable) -> void:
 				used_after += 1
 	assert_fn.call(used_after == used, "Skyspire: a section takes no extra land")
 	assert_fn.call(world.command_bus.extend(Vector2i(10, 12), "sky_homes"), "Skyspire: a second homes section fits")
-	assert_fn.call(not world.command_bus.extend(Vector2i(10, 12), "sky_homes"), "Skyspire: no third homes section")
+	assert_fn.call(world.command_bus.extend(Vector2i(10, 12), "sky_homes") and world.command_bus.extend(Vector2i(10, 12), "sky_homes"), "Skyspire: up to four homes sections")
+	assert_fn.call(not world.command_bus.extend(Vector2i(10, 12), "sky_homes"), "Skyspire: no fifth homes section")
 	assert_fn.call(world.command_bus.extend(Vector2i(10, 12), "sky_crown") and not world.command_bus.extend(Vector2i(10, 12), "sky_crown"), "Skyspire: the crown only once")
 	var counts: Array[int] = [2, 1, 0, 1, 1]
 	assert_fn.call(FutureLandmarks.unpack_sections(FutureLandmarks.pack_sections(counts)) == counts, "Skyspire: section counts pack and unpack")
@@ -123,7 +124,7 @@ static func _skyspire(assert_fn: Callable) -> void:
 	var loaded: SimWorld = SaveLoad.load_from_file(path)
 	DirAccess.remove_absolute(path)
 	var t2: Dictionary = Extensions.building_at(loaded, Vector2i(10, 12))
-	assert_fn.call(Extensions.stack_variant(t2) == Extensions.stack_variant(tower) and Extensions.count(t2, "sky_homes") == 2, "Skyspire: sections come back after loading")
+	assert_fn.call(Extensions.stack_variant(t2) == Extensions.stack_variant(tower) and Extensions.count(t2, "sky_homes") == 4, "Skyspire: sections come back after loading")
 	for variant in [0, FutureLandmarks.pack_sections(counts)]:
 		var m: Mesh = LandmarkBuilder.get_mesh("skyspire", Vector2i(3, 3), 8.0, variant)
 		assert_fn.call(m != null and m.get_surface_count() > 0, "Skyspire: mesh builds (variant %d)" % variant)

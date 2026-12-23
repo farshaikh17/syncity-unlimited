@@ -745,10 +745,11 @@ func clear_lots_in(area: Rect2i) -> void:
 ## Reward buildings can be built once, and only by a mayor people like. Empty when nothing stands in the way.
 func special_building_problem(def_id: String) -> String:
 	var def: Dictionary = services.get_def(def_id) if services.has_def(def_id) else {}
-	if not bool(def.get("once", false)):
+	var at_most: int = 1 if bool(def.get("once", false)) else int(def.get("at_most", 0))
+	if at_most <= 0:
 		return ""
-	if services.count_built(def_id) > 0:
-		return "You already have the %s" % str(def["name"])
+	if services.count_built(def_id) >= at_most:
+		return "You already have the %s" % str(def["name"]) if at_most == 1 else "A city has room for %d of these" % at_most
 	if milestones.enforce_unlocks and civics.rating < float(def.get("rating", 0)):
 		return "People must like you more first (%d of %d)" % [roundi(civics.rating), int(def["rating"])]
 	return ""
