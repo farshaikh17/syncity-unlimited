@@ -26,6 +26,7 @@ var _title: Label
 var _text: Label
 var _button: Button
 var _step: int = -1
+var _completed: int = -1
 var _timer: float = 0.0
 var _hidden: bool = false
 
@@ -34,6 +35,8 @@ func setup(p_world: SimWorld, p_show: bool) -> void:
 	_world = p_world
 	_build_ui()
 	_step = -1
+	_completed = -1
+	_timer = 0.0
 	# Someone who already has a running town doesn't need the first steps.
 	_hidden = not p_show or _world.demand_model.pop_total >= 400
 	_panel.visible = not _hidden
@@ -44,6 +47,18 @@ func setup(p_world: SimWorld, p_show: bool) -> void:
 
 func get_step() -> int:
 	return _step
+
+
+## Resume the actual city progress, even for a city that has grown past the
+## automatic first-time guide threshold.
+func resume() -> void:
+	if _world == null:
+		return
+	_hidden = false
+	_panel.visible = true
+	_step = -1
+	_completed = -1
+	_check()
 
 
 func _process(delta: float) -> void:
@@ -58,12 +73,17 @@ func _process(delta: float) -> void:
 func _check() -> void:
 	if _hidden:
 		return
-	var next: int = first_open_step(_world)
-	if next == _step:
+	var done: Array[bool] = _step_states(_world)
+	var next: int = done.find(false)
+	if next < 0:
+		next = STEPS.size()
+	var completed: int = done.count(true)
+	if next == _step and completed == _completed:
 		return
 	_step = next
+	_completed = completed
 	if _step >= STEPS.size():
-		_progress.text = "Guide finished"
+		_progress.text = "Guide finished · %d of %d complete" % [_completed, STEPS.size()]
 		_title.text = "Your town works!"
 		_text.text = "Keep an eye on the bars at the top, your money, and the warnings. Next goal: 400 people opens avenues, gas power and towers."
 		_button.visible = false
@@ -71,7 +91,7 @@ func _check() -> void:
 		return
 	var step: Dictionary = STEPS[_step]
 	step_changed.emit(str(step["category"]))
-	_progress.text = "Getting started  ·  step %d of %d" % [_step + 1, STEPS.size()]
+	_progress.text = "Getting started · %d of %d complete\nStep %d" % [_completed, STEPS.size(), _step + 1]
 	_title.text = str(step["title"])
 	_text.text = str(step["text"])
 	_button.visible = true
@@ -79,6 +99,11 @@ func _check() -> void:
 
 ## The first thing on the list this city doesn't have yet.
 static func first_open_step(world: SimWorld) -> int:
+	var first: int = _step_states(world).find(false)
+	return STEPS.size() if first < 0 else first
+
+
+static func _step_states(world: SimWorld) -> Array[bool]:
 	var lots: Array[int] = [0, 0, 0, 0]
 	for lot_v: Variant in world.lot_subdivider.lots.values():
 		lots[Zones.category_of(int((lot_v as Dictionary)["zone_type"]))] += 1
@@ -86,7 +111,7 @@ static func first_open_step(world: SimWorld) -> int:
 	for s_v: Variant in world.services.service_buildings.values():
 		if str((s_v as Dictionary).get("def_id", "")) != "park":
 			has_service = true
-	var done: Array[bool] = [
+	return [
 		world.road_graph.road_tiles.size() >= 12,
 		_has_connected(world, "power_plant"),
 		lots[Zones.Category.RESIDENTIAL] >= 6,
@@ -96,8 +121,6 @@ static func first_open_step(world: SimWorld) -> int:
 		world.demand_model.pop_total >= 150,
 		has_service,
 	]
-	var first: int = done.find(false)
-	return STEPS.size() if first < 0 else first
 
 
 ## True when a plant of this kind stands beside a road.
@@ -141,9 +164,12 @@ func _build_ui() -> void:
 	_button = UiTheme.button("Pick This Tool", func() -> void:
 		if _step >= 0 and _step < STEPS.size():
 			tool_requested.emit(str(STEPS[_step]["category"]), str(STEPS[_step]["item"])))
+	UiTheme.enable_keyboard(_button)
 	row.add_child(_button)
-	row.add_child(UiTheme.button("Hide Guide", func() -> void:
+	var hide: Button = UiTheme.button("Hide Guide", func() -> void:
 		_hidden = true
 		_panel.visible = false
 		step_changed.emit("")
-		hide_requested.emit()))
+		hide_requested.emit())
+	UiTheme.enable_keyboard(hide)
+	row.add_child(hide)

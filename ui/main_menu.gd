@@ -16,6 +16,7 @@ var city_options: Callable
 signal city_option_changed(key: String, value: Variant)
 signal load_city_requested(path: String)
 signal save_requested()
+signal resume_guide_requested()
 signal quit_requested()
 ## Save, close and open again, so that the chosen mods load.
 signal restart_requested()
@@ -190,6 +191,27 @@ func _show_page(page: String) -> void:
 	# Once the old page is out, the panel shrinks to what the new one needs.
 	_panel.set_deferred("offset_right", 0.0)
 	_panel.set_deferred("offset_bottom", 0.0)
+	var first: Control = _keyboard_controls(_body)
+	if first != null and first.is_inside_tree():
+		first.grab_focus.call_deferred()
+
+
+## Rebuilt pages, including nested music and option controls, are traversable
+## using Tab/Shift-Tab. Scrolled controls follow their keyboard focus.
+func _keyboard_controls(node: Node) -> Control:
+	var first: Control = null
+	if node is ScrollContainer:
+		(node as ScrollContainer).follow_focus = true
+	if node is BaseButton or node is LineEdit or node is Slider:
+		var control: Control = node as Control
+		UiTheme.enable_keyboard(control)
+		if control.visible and (not node is BaseButton or not (node as BaseButton).disabled):
+			first = control
+	for child: Node in node.get_children():
+		var nested: Control = _keyboard_controls(child)
+		if first == null and nested != null:
+			first = nested
+	return first
 
 
 func _build_home_page() -> void:
@@ -489,12 +511,17 @@ func _build_music_page() -> void:
 
 func _build_help_page() -> void:
 	_head("Help")
+	var can_resume: bool = not _is_start or _has_city
+	if can_resume:
+		_body.add_child(UiTheme.button("Resume Guide", func() -> void:
+			close()
+			resume_guide_requested.emit()))
 	var search: LineEdit = LineEdit.new()
 	search.placeholder_text = "Search: road, undo, camera, growth ..."
 	search.clear_button_enabled = true
 	_body.add_child(search)
 	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, _page_room() - 44.0)
+	scroll.custom_minimum_size = Vector2(0, _page_room() - 44.0 - (36.0 if can_resume else 0.0))
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_body.add_child(scroll)
 	var list: VBoxContainer = VBoxContainer.new()
