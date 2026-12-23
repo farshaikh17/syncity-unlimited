@@ -15,7 +15,7 @@ const STEPS: Array[Dictionary] = [
 	{"title": "Give people work", "text": "Drag Workshops along a road a little away from the homes, because they make smoke. They need power too.", "category": "industry", "item": "Workshops"},
 	{"title": "Add shops", "text": "Drag some Small Shops near the homes. The bars at the top show what the city wants next.", "category": "shops", "item": "Small Shops"},
 	{"title": "Bring water", "text": "Place a Water Tower beside a road. Bigger buildings can't grow without water.", "category": "water", "item": "Water Tower"},
-	{"title": "Grow to 150 people", "text": "Let time run, and speed it up at the top. Add more homes and power when the city asks. At 150 people you get police, schools and apartments.", "category": "homes", "item": "Small Homes"},
+	{"title": "Grow to 60 people", "text": "Let time run, and speed it up at the top. Add more homes and power when the city asks. At 60 people you get police, schools and apartments.", "category": "homes", "item": "Small Homes"},
 	{"title": "Add your first services", "text": "Build a police station, school, clinic or fire station beside a road. Land around it becomes worth more. Watch the monthly cost.", "category": "services", "item": "Police"},
 ]
 
@@ -85,7 +85,7 @@ func _check() -> void:
 	if _step >= STEPS.size():
 		_progress.text = "Guide finished · %d of %d complete" % [_completed, STEPS.size()]
 		_title.text = "Your town works!"
-		_text.text = "Keep an eye on the bars at the top, your money, and the warnings. Next goal: 400 people opens avenues, gas power and towers."
+		_text.text = "Keep an eye on the bars at the top, your money, and the warnings. Next goal: 200 people opens avenues, gas power and towers."
 		_button.visible = false
 		step_changed.emit("")
 		return
@@ -118,7 +118,7 @@ static func _step_states(world: SimWorld) -> Array[bool]:
 		lots[Zones.Category.INDUSTRIAL] >= 2,
 		lots[Zones.Category.COMMERCIAL] >= 2,
 		_has_connected(world, "water_source"),
-		world.demand_model.pop_total >= 150,
+		world.demand_model.pop_total >= 60,
 		has_service,
 	]
 
