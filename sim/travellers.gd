@@ -5,6 +5,9 @@ extends RefCounted
 
 const KIND: String = "visit"
 const CARS_PER_COMMUTER: float = 0.6
+## Some commute across the edge whether or not the mayor makes a deal of it: this share of residents out and of jobs filled in.
+const OWN_ACCORD_OUT: float = 0.03
+const OWN_ACCORD_IN: float = 0.05
 ## A few routes stand for many people, as with deliveries.
 const ROUTES: int = 12
 
@@ -33,8 +36,17 @@ static func trips(world: SimWorld) -> Array[Dictionary]:
 			works.append(b["origin"] as Vector2i)
 			if cat == Zones.Category.COMMERCIAL:
 				shops.append(b["origin"] as Vector2i)
-	_spread(world, out, homes, roads, going_out(world) * CARS_PER_COMMUTER, true)
-	_spread(world, out, works, roads, coming_in(world) * CARS_PER_COMMUTER, false)
+	var people: float = float(world.demand_model.pop_total) * OWN_ACCORD_OUT
+	if world.wide.neighbour_openings >= 0:
+		people = minf(people, float(world.wide.neighbour_openings))
+	var jobs: float = 0.0
+	for v: Variant in world.demand_model.jobs_by_kind.values():
+		jobs += float(v)
+	var workers: float = jobs * OWN_ACCORD_IN
+	if world.wide.neighbour_seekers >= 0:
+		workers = minf(workers, float(world.wide.neighbour_seekers))
+	_spread(world, out, homes, roads, maxf(going_out(world), people) * CARS_PER_COMMUTER, true)
+	_spread(world, out, works, roads, maxf(coming_in(world), workers) * CARS_PER_COMMUTER, false)
 	_spread(world, out, shops, roads, world.shoppers_next_door(), false)
 	return out
 

@@ -4,6 +4,7 @@ extends Node3D
 ## pavements when nobody collects them.
 
 const FLAMES_PER_FIRE: int = 14
+const CREW: int = 3
 const PUFFS_PER_FIRE: int = 9
 const MAX_GLOWS: int = 6
 const MAX_BAG_PILES: int = 400
@@ -14,6 +15,8 @@ var sim_world: SimWorld
 var _flames: MultiMeshInstance3D
 var _smoke: MultiMeshInstance3D
 var _engines: MultiMeshInstance3D
+var _crews: MultiMeshInstance3D
+var _water: MultiMeshInstance3D
 var _bags: ChunkedMultiMesh
 var _glows: Array[OmniLight3D] = []
 var _time: float = 0.0
@@ -37,6 +40,10 @@ func get_fire_count() -> int:
 	return _flames.multimesh.instance_count / FLAMES_PER_FIRE
 
 
+func get_crew_count() -> int:
+	return _crews.multimesh.instance_count
+
+
 func get_bag_count() -> int:
 	return _bags.get_instance_total()
 
@@ -55,6 +62,8 @@ func refresh() -> void:
 	var smoke_x: Array[Transform3D] = []
 	var smoke_c: Array[Color] = []
 	var engine_x: Array[Transform3D] = []
+	var crew_x: Array[Transform3D] = []
+	var water_x: Array[Transform3D] = []
 	var glow_at: Array[Vector3] = []
 	var ts: float = sim_world.terrain.tile_size
 	for bid_v: Variant in sim_world.fires.burning.keys():
@@ -89,9 +98,21 @@ func refresh() -> void:
 				var at: Vector3 = Vector3((float(road.x) + 0.5) * ts, 0.0, (float(road.y) + 0.5) * ts)
 				at.y = _ground(at.x, at.z) + 0.12
 				engine_x.append(Transform3D(Basis(Vector3.UP, PI * 0.5 if along_x else 0.0), at))
+				# The crew stands between the engine and the fire and plays water on it.
+				var toward: Vector3 = Vector3(mid.x - at.x, 0.0, mid.y - at.z).normalized()
+				var side: Vector3 = Vector3(-toward.z, 0.0, toward.x)
+				for n: int in range(CREW):
+					var p: Vector3 = at + toward * (ts * 0.45) + side * (float(n) - float(CREW - 1) * 0.5) * 2.6
+					p.y = _ground(p.x, p.z) + 0.1
+					var to: Vector3 = Vector3(mid.x, 0.0, mid.y) - Vector3(p.x, 0.0, p.z)
+					var face: Basis = Basis(Vector3.UP, atan2(to.x, to.z))
+					crew_x.append(Transform3D(face, p))
+					water_x.append(Transform3D(face * Basis.from_scale(Vector3(1.0, maxf(3.0, top * 0.9), maxf(2.0, to.length() * 0.8))), p + Vector3(0.0, 1.4, 0.0)))
 	_fill(_flames, flame_x, flame_c)
 	_fill(_smoke, smoke_x, smoke_c)
 	_fill(_engines, engine_x, [])
+	_fill(_crews, crew_x, [])
+	_fill(_water, water_x, [])
 	for i: int in range(_glows.size()):
 		_glows[i].visible = i < glow_at.size()
 		if i < glow_at.size():
@@ -180,6 +201,13 @@ func _ensure_nodes() -> void:
 	paint.vertex_color_is_srgb = true
 	paint.roughness = 0.5
 	_engines = _make("FireEngines", _engine_mesh(), paint, false)
+	_crews = _make("Firefighters", _firefighter_mesh(), paint, false)
+	var spray: StandardMaterial3D = StandardMaterial3D.new()
+	spray.albedo_color = Color(0.75, 0.88, 1.0, 0.6)
+	spray.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	spray.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	spray.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_water = _make("FireWater", _water_mesh(), spray, false)
 	_bags = ChunkedMultiMesh.create("RubbishBags", _bag_mesh(), paint, 0.0, BAG_VIEW_M, false)
 	add_child(_bags)
 	for i: int in range(MAX_GLOWS):
@@ -222,6 +250,33 @@ func _engine_mesh() -> ArrayMesh:
 	var red: Color = Color(0.70, 0.12, 0.09)
 	LandmarkBuilder._vehicle(st, Vector3.ZERO, 7.4, 2.4, 2.8, red, LandmarkBuilder.WHITE, Color(0.4, 0.6, 1.0))
 	LandmarkBuilder.add_beam(st, Vector3(0.0, 3.3, -3.0), Vector3(0.0, 5.6, 3.4), 0.34, LandmarkBuilder.STEEL)
+	return st.commit()
+
+
+## One firefighter in a dark coat and yellow helmet. A stand-in.
+func _firefighter_mesh() -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	LandmarkBuilder.OPS.add_box(st, Vector3(0.0, 0.9, 0.0), Vector3(0.6, 1.5, 0.45), Color(0.16, 0.15, 0.13), 0.92, 1.0, 0.2)
+	LandmarkBuilder.OPS.add_box(st, Vector3(0.0, 1.1, 0.0), Vector3(0.63, 0.16, 0.48), Color(0.90, 0.75, 0.10), 0.92, 1.0, 0.2)
+	LandmarkBuilder.OPS.add_box(st, Vector3(0.0, 1.9, 0.0), Vector3(0.42, 0.36, 0.42), Color(0.95, 0.80, 0.12), 0.92, 1.0, 0.2)
+	LandmarkBuilder.OPS.add_box(st, Vector3(0.0, 1.35, 0.42), Vector3(0.18, 0.18, 0.7), Color(0.55, 0.57, 0.60), 0.92, 1.0, 0.2)
+	return st.commit()
+
+
+## A jet of water arcing up and over, one unit long (+Z) and one unit high; scaled to each fire.
+func _water_mesh() -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var last: Vector3 = Vector3.ZERO
+	for i: int in range(1, 9):
+		var t: float = float(i) / 8.0
+		var p: Vector3 = Vector3(0.0, sin(t * PI * 0.6), t)
+		var w0: Vector3 = Vector3(0.08 + 0.45 * (t - 0.125), 0.0, 0.0)
+		var w1: Vector3 = Vector3(0.08 + 0.45 * t, 0.0, 0.0)
+		for v: Vector3 in [last - w0, p - w1, p + w1, last - w0, p + w1, last + w0]:
+			st.add_vertex(v)
+		last = p
 	return st.commit()
 
 
