@@ -25,6 +25,7 @@ No assets, textures, meshes, or formats were copied from EA, Maxis, Paradox, or 
 
 Pedestrian geometry in `game/vehicle_models.gd`, clothing palette in `game/pedestrian_view.gd`, and skin, hair, clothing and shoe shading in `game/shaders/pedestrian.gdshader` are original code-made art, created for Syncity Unlimited (CC0 1.0). No external meshes or textures.
 | `game/shaders/road_surface.gdshader`, `game/road_mesh_builder.gd` | Original procedural asphalt wear, concrete joints and gutter grates, 2026-12-23 | Syncity Unlimited | CC0 1.0 |
+| `game/shaders/terrain_ground.gdshader`, `game/shaders/water.gdshader`, `game/tree_models.gd` | Original landscape palette and terrain/shore material patterns, 2026-12-23 | Syncity Unlimited | CC0 1.0 |
 
 ## Music
 
