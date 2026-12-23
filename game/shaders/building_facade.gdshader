@@ -99,8 +99,17 @@ void fragment() {
 		rough = mix(0.42, 0.08, mullion);
 		metal = mix(0.50, 0.28, mullion);
 	} else if (kind < 0.86) {
-		float blade = noise2(v_world_pos.xz * 2.4) * 0.16 - 0.08;
-		base_c *= (1.0 + blade);
+		if (v_world_norm.y > 0.95) {
+			// Lawns: the same grass as the open land, a little more cared for.
+			float patches = noise2(v_world_pos.xz * 0.16) * 0.6 + noise2(v_world_pos.xz * 2.4) * 0.4;
+			base_c = mix(base_c * 1.7, vec3(0.165, 0.235, 0.062), 0.5) * (0.74 + patches * 0.52);
+		} else {
+			// Hedges and garden trees: light clumps of leaves with dark gaps between them, like the trees outside the plots.
+			vec2 leaf_uv = abs(v_world_norm.y) > 0.62 ? v_world_pos.xz : (abs(v_world_norm.x) > abs(v_world_norm.z) ? v_world_pos.zy : v_world_pos.xy);
+			float leaf = noise2(leaf_uv * 1.9) * 0.6 + noise2(leaf_uv * 5.1 + 11.3) * 0.4;
+			base_c = mix(base_c * 1.5, vec3(0.105, 0.175, 0.036), 0.35) * mix(0.40, 1.45, smoothstep(0.22, 0.78, leaf)) * mix(0.60, 1.12, v_world_norm.y * 0.5 + 0.5);
+			NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, 0.30));
+		}
 		if (abandoned_mode > 0.5) {
 			base_c = mix(base_c, vec3(0.14, 0.13, 0.05), 0.52);
 		}
