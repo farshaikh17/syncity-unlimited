@@ -405,8 +405,8 @@ func _build_ui() -> void:
 			line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			var gap: MarginContainer = MarginContainer.new()
-			gap.add_theme_constant_override("margin_left", 5)
-			gap.add_theme_constant_override("margin_right", 5)
+			gap.add_theme_constant_override("margin_left", 3)
+			gap.add_theme_constant_override("margin_right", 3)
 			gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			gap.add_child(line)
 			row.add_child(gap)
@@ -422,12 +422,12 @@ func _category_button(cat: Dictionary) -> Button:
 		press_category(id))
 	btn.toggle_mode = true
 	btn.set_meta("label", str(cat["label"]))
-	btn.custom_minimum_size = Vector2(54, 48)
+	btn.custom_minimum_size = Vector2(51, 44)
 	UiTheme.flat(btn)
 	var box: VBoxContainer = _fill_box(btn, 1)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_child(ToolIcon.create(id, 24.0, cat["color"] as Color))
-	var lbl: Label = UiTheme.label(str(cat["label"]), 11)
+	box.add_child(ToolIcon.create(id, 22.0, cat["color"] as Color))
+	var lbl: Label = UiTheme.label(str(cat["label"]), 12)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(lbl)
@@ -442,7 +442,7 @@ func _paint_categories() -> void:
 		var btn: Button = _category_buttons[str(cat["id"])] as Button
 		var box: VBoxContainer = btn.get_child(0) as VBoxContainer
 		(box.get_child(0) as ToolIcon).set_tint(UiTheme.ON_PICKED if btn.button_pressed else cat["color"] as Color)
-		(box.get_child(1) as Label).add_theme_color_override("font_color", UiTheme.ON_PICKED if btn.button_pressed else UiTheme.TEXT)
+		(box.get_child(1) as Label).add_theme_color_override("font_color", UiTheme.ON_PICKED if btn.button_pressed else UiTheme.MUTED)
 
 
 func _fill_box(btn: Button, margin: int) -> VBoxContainer:
