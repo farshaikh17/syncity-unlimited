@@ -71,8 +71,12 @@ static func step_base_rows(world: SimWorld, y_start: int, y_end: int) -> void:
 
 static func build_diffused_coarse(world: SimWorld) -> GridLayer:
 	var coarse: GridLayer = world.land_value_layer.downsample_mean(4)
-	coarse.blend_diffuse(0.35, 0.0)
+	diffuse(coarse)
 	return coarse
+
+
+static func diffuse(coarse: GridLayer) -> void:
+	coarse.blend_diffuse(0.35, 0.0)
 
 
 static func apply_coarse_rows(world: SimWorld, coarse: GridLayer, y_start: int, y_end: int) -> void:

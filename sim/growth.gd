@@ -29,26 +29,40 @@ static func evaluate_slice(world: SimWorld, start_idx: int, end_idx: int, recomp
 
 
 static func grow_month(world: SimWorld) -> void:
-	var growth_cfg: Dictionary = world.tuning.get("growth", {}) as Dictionary
-	var desir_cfg: Dictionary = world.tuning.get("desirability", {}) as Dictionary
-	var max_lots: int = int(growth_cfg.get("max_lots_per_month", 200))
+	var candidates: Array[int] = pick_lots(world)
+	finish_growth(world, grow_lots(world, candidates, 0, candidates.size()))
 
+
+## The lots that get a chance to grow this month, in a random order.
+static func pick_lots(world: SimWorld) -> Array[int]:
+	var growth_cfg: Dictionary = world.tuning.get("growth", {}) as Dictionary
+	var max_lots: int = int(growth_cfg.get("max_lots_per_month", 200))
 	var candidates: Array[int] = []
 	for lid_v: Variant in world.lot_subdivider.lots.keys():
 		var lid: int = int(lid_v)
 		candidates.append(lid)
 	candidates.sort()
 	_shuffle_deterministically(candidates, world.rng)
+	candidates.resize(mini(max_lots, candidates.size()))
+	return candidates
 
+
+## Tries a share of the picked lots. Returns true when anything was built.
+static func grow_lots(world: SimWorld, candidates: Array[int], first: int, last: int) -> bool:
+	var desir_cfg: Dictionary = world.tuning.get("desirability", {}) as Dictionary
 	var grew: bool = false
-	var budget: int = mini(max_lots, candidates.size())
-	for i: int in range(budget):
+	for i: int in range(first, last):
 		var lid: int = candidates[i]
 		if not world.lot_subdivider.lots.has(lid):
 			continue
 		var lot: Dictionary = world.lot_subdivider.lots[lid] as Dictionary
 		if _try_grow_lot(world, lot, desir_cfg):
 			grew = true
+	return grew
+
+
+## New buildings need power and water.
+static func finish_growth(world: SimWorld, grew: bool) -> void:
 	if grew and not world.utilities.utility_buildings.is_empty():
 		if world.time_slice_monthly:
 			world.utilities.dirty = true

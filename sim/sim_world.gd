@@ -75,6 +75,8 @@ var traffic_layer: GridLayer
 var water_bonus_layer: GridLayer
 var park_tiles: Array[Vector2i] = []
 var _poll_coarse: GridLayer
+var _grow_lots: Array[int] = []
+var _grew: bool = false
 var _lv_coarse: GridLayer
 var last_action_error: String = ""
 
@@ -283,7 +285,13 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 				_update_demand_mods()
 			return true
 		19:
-			_poll_coarse = PollutionSystem.begin_step(self)
+			if part == 0:
+				_poll_coarse = pollution_air_layer.new_coarse(4)
+			if part < DAY_PARTS - 1:
+				_coarse_part(pollution_air_layer, _poll_coarse, part)
+			elif _poll_coarse != null:
+				PollutionSystem.add_sources(self, _poll_coarse)
+			return true
 		18:
 			_run_part(0, h3_1, part, _add_traffic_pollution)
 			return true
@@ -313,7 +321,13 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			_run_part(h3_2, h, part, _land_value_rows)
 			return true
 		10:
-			_lv_coarse = LandValueSystem.build_diffused_coarse(self)
+			if part == 0:
+				_lv_coarse = land_value_layer.new_coarse(4)
+			if part < DAY_PARTS - 1:
+				_coarse_part(land_value_layer, _lv_coarse, part)
+			elif _lv_coarse != null:
+				LandValueSystem.diffuse(_lv_coarse)
+			return true
 		9:
 			_run_part(0, h2, part, _spread_land_value)
 			return true
@@ -341,15 +355,25 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			_evaluate_part(buildings.size() / 2, buildings.size(), part, true)
 			return true
 		1:
-			GrowthSystem.grow_month(self)
+			if part == 0:
+				_grow_lots = GrowthSystem.pick_lots(self)
+				_grew = false
+			else:
+				var lots: int = _grow_lots.size()
+				_grew = GrowthSystem.grow_lots(self, _grow_lots, lots * (part - 1) / 3, lots * part / 3) or _grew
+				if part == DAY_PARTS - 1:
+					GrowthSystem.finish_growth(self, _grew)
+					_grow_lots.clear()
+			return true
 		0:
 			if part == 0:
 				month_count += 1
-				budget.step_month(self)
+				budget.collect_taxes(self)
 			elif part == 1:
-				history.record(self)
+				budget.step_month(self, true)
 				utilities.dirty = true
 			elif part == 2:
+				history.record(self)
 				milestones.evaluate(demand_model.pop_total)
 				wide.step_month(self)
 			else:
@@ -357,7 +381,9 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			return true
 		_:
 			if part > 0:
-				if traffic.is_preparing():
+				if utilities.is_sharing():
+					utilities.step_share(self, part)
+				elif traffic.is_preparing():
 					traffic.prepare_next(self)
 				elif traffic.is_stepping():
 					if traffic.step_chunk(self, DAY_PARTS, part):
@@ -367,8 +393,8 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 				return true
 			# Fires change the power and water needs almost daily in a big city. They must not keep traffic and services waiting for ever.
 			var others_wait: bool = traffic.dirty or services.dirty or traffic.is_stepping() or services.is_recomputing()
-			if (utilities.is_halfway() or not others_wait or tick_count % 6 == 0) and utilities.step_if_dirty(self):
-				return false
+			if (utilities.is_halfway() or not others_wait or tick_count % 6 == 0) and utilities.begin_share_if_dirty(self):
+				return true
 			if traffic.is_stepping():
 				if traffic.step_chunk(self, DAY_PARTS, part):
 					traffic_updated.emit()
@@ -386,6 +412,11 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 func _evaluate_part(first: int, last: int, part: int, with_demand: bool) -> void:
 	var span: int = last - first
 	GrowthSystem.evaluate_slice(self, first + span * part / DAY_PARTS, first + span * (part + 1) / DAY_PARTS, with_demand and part == DAY_PARTS - 1)
+
+
+## A third of the rows of a map made four times coarser; the last part of the day is for what comes after.
+func _coarse_part(fine: GridLayer, coarse: GridLayer, part: int) -> void:
+	fine.downsample_rows(coarse, 4, coarse.height * part / 3, coarse.height * (part + 1) / 3)
 
 
 func _run_part(y_start: int, y_end: int, part: int, rows: Callable) -> void:

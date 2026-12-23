@@ -11,12 +11,18 @@ static func step_month(world: SimWorld) -> void:
 
 
 static func begin_step(world: SimWorld) -> GridLayer:
+	var coarse: GridLayer = world.pollution_air_layer.downsample_mean(4)
+	add_sources(world, coarse)
+	return coarse
+
+
+## The smoke of power plants, special buildings and factories, added to the coarse map.
+static func add_sources(world: SimWorld, coarse: GridLayer) -> void:
 	var p_cfg: Dictionary = world.tuning.get("pollution", {}) as Dictionary
 	var dirty_emit: float = float(p_cfg.get("dirty_industry", 60.0))
 	var mfg_emit: float = float(p_cfg.get("manufacturing", 30.0))
 	var farm_emit: float = float(p_cfg.get("farming", 0.0))
 	var tech_emit: float = float(p_cfg.get("high_tech", 6.0))
-	var coarse: GridLayer = world.pollution_air_layer.downsample_mean(4)
 	var cf: PackedFloat32Array = coarse.raw_floats()
 	var cw: int = coarse.width
 	var ch: int = coarse.height
@@ -57,7 +63,6 @@ static func begin_step(world: SimWorld) -> GridLayer:
 		var cx: int = clampi(origin.x / 4, 0, cw - 1)
 		var cy: int = clampi(origin.y / 4, 0, ch - 1)
 		cf[cy * cw + cx] = minf(255.0, cf[cy * cw + cx] + emit * 0.5)
-	return coarse
 
 
 static func add_traffic_rows(world: SimWorld, coarse: GridLayer, y_start: int, y_end: int) -> void:
