@@ -159,7 +159,7 @@ func _sun_rotation(sun_angle: float, elevation: float) -> Vector3:
 	if camera_rig == null or not camera_rig.city_view:
 		return Vector3(-sun_angle, deg_to_rad(32.0), 0.0)
 	var swing: float = (time_of_day - 0.5) * 80.0
-	return Vector3(-deg_to_rad(lerpf(4.0, 46.0, clampf(elevation, 0.0, 1.0))), camera_rig.view_yaw() + deg_to_rad(-72.0 - swing), 0.0)
+	return Vector3(-deg_to_rad(lerpf(12.0, 46.0, clampf(elevation, 0.0, 1.0))), camera_rig.view_yaw() + deg_to_rad(-72.0 - swing), 0.0)
 
 
 ## Turning the city moves the sun with it.
@@ -180,17 +180,17 @@ func apply_time(t: float) -> void:
 	if sun_light != null:
 		if elevation > -0.02:
 			sun_light.rotation = _sun_rotation(sun_angle, elevation)
-			var sun_e: float = lerpf(0.58, 1.38, clampf(elevation * 1.6, 0.0, 1.0))
+			var sun_e: float = lerpf(0.95, 1.95, clampf(elevation * 1.6, 0.0, 1.0))
 			sun_e *= lerpf(1.0, 0.50, overcast)
 			sun_light.light_energy = sun_e
-			var sun_c: Color = Color(1.0, 0.62, 0.36).lerp(Color(1.0, 0.96, 0.88), clampf(elevation * 2.2, 0.0, 1.0))
+			var sun_c: Color = Color(1.0, 0.75, 0.52).lerp(Color(1.0, 0.935, 0.82), clampf(elevation * 2.2, 0.0, 1.0))
 			sun_c = sun_c.lerp(Color(0.84, 0.86, 0.90), overcast * 0.7)
 			sun_light.light_color = sun_c
 		else:
 			# Readable moonlit blue night from high oblique angle.
 			sun_light.rotation = Vector3(-deg_to_rad(46.0), deg_to_rad(-140.0), 0.0)
 			sun_light.light_energy = 0.28
-			sun_light.light_color = Color(0.56, 0.72, 1.0)
+			sun_light.light_color = Color(0.50, 0.66, 1.0)
 
 	if _sky_mat != null:
 		var sky_sun_dir: Vector3 = Basis.from_euler(_sun_rotation(sun_angle, elevation)).z
@@ -205,9 +205,9 @@ func apply_time(t: float) -> void:
 
 	if world_env != null and world_env.environment != null:
 		var env: Environment = world_env.environment
-		env.ambient_light_energy = lerpf(2.3, 0.34, day_w) * lerpf(1.0, 1.32, overcast * day_w)
+		env.ambient_light_energy = lerpf(3.3, 0.36, day_w) * lerpf(1.0, 1.32, overcast * day_w)
 		env.ambient_light_sky_contribution = 0.65 if not night else 0.12
-		var amb_col: Color = Color(0.25, 0.30, 0.42).lerp(Color(0.62, 0.70, 0.80), day_w)
+		var amb_col: Color = Color(0.23, 0.29, 0.46).lerp(Color(0.62, 0.70, 0.80), day_w)
 		amb_col = amb_col.lerp(Color(0.86, 0.66, 0.56), sunset_w * 0.45)
 		amb_col = amb_col.lerp(Color(0.66, 0.69, 0.73), overcast * day_w * 0.75)
 		env.ambient_light_color = amb_col
@@ -221,7 +221,7 @@ func apply_time(t: float) -> void:
 		_update_fog_density()
 		env.fog_aerial_perspective = lerpf(0.24, 0.42, day_w)
 		env.fog_sun_scatter = lerpf(0.0, 0.20, day_w) * (1.0 - overcast * 0.7)
-		env.tonemap_exposure = lerpf(1.12, 0.72, day_w) * (1.0 + 0.4 * sunset_w)
+		env.tonemap_exposure = lerpf(1.12, 0.92, day_w) * (1.0 + 0.4 * sunset_w)
 
 	if _lamp_mat != null:
 		_lamp_mat.emission_enabled = night
@@ -254,7 +254,7 @@ func _update_fog_density() -> void:
 ## Fog lies on the ground: the higher the camera, the less of it is between the camera and the city. `zoom` is the distance with a normal lens.
 static func fog_density_at(clear_air: float, weather_mult: float, zoom: float) -> float:
 	var far: float = maxf(1.0, zoom)
-	var haze: float = clear_air * clampf(330.0 / far, 0.2, 1.0)
+	var haze: float = clear_air * clampf(pow(220.0 / far, 1.5), 0.04, 1.0)
 	return haze + clear_air * maxf(0.0, weather_mult - 1.0) * minf(1.0, pow(WEATHER_FOG_REACH / far, 2.0))
 
 
