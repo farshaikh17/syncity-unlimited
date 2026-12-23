@@ -88,9 +88,9 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-181 | Commuters seen as traffic (also between cities), emergency vehicles that drive and work at the scene, SimCity 4 style coverage circles, hotels growing on commercial land, visible goods, parking with a switch (off by default; businesses provide it, better transit needs less) | City | done | #286, #289, #291, #294, #295. GitHub check only |
 | V3-182 | Tolls, fares and ticket prices, road wear and repairs and accidents with a switch, taxis and auto-rickshaws | Controls | done | Merged, #297 and earlier. GitHub check only, not seen on screen |
 | V3-183 | The looks for V3-180 to V3-182: flyover pillars, stacked stations, firefighters at work, emergency vehicles, goods, taxis, paths and public space | GPT | todo | Can start now: the rules for V3-180 to V3-182 are merged |
-| V3-184 | One simple "change this road" panel (lanes and turns, flyover, what goes below, footpath, median) and easier building for beginners | Controls | in-progress | The owner, 2026-12-23: features must be easy to find and not complicated |
-| V3-185 | The look of the "change this road" panel and the beginner building aids | GPT | todo | After V3-184 is merged. Follow `docs/briefs/11-screens.md` |
-| V3-186 | Beginner mode: advanced tools stay hidden until the city grows, with a switch to show everything | Controls | todo | The owner, 2026-12-23. After V3-184 |
+| V3-184 | One simple "change this road" panel (lanes and turns, flyover, what goes below, footpath, median) and easier building for beginners | Controls | done | #313, #316, #319. Widening is by click, not by dragging. Not play-tested |
+| V3-185 | The look of the "change this road" panel and the beginner building aids | GPT | todo | Can start now. Panel `ui/road_actions.gd`, lane arrows `ui/lane_panel.gd`; the five middle-of-road cards share one picture, so do the footpath cards: give each its own. Follow `docs/briefs/11-screens.md` |
+| V3-186 | Beginner mode: advanced tools stay hidden until the city grows, with a switch to show everything | Controls | done | #322. Not play-tested |
 | V3-600 | Cars drive on slip ramps and flyover decks (brief 14) | Antigravity | todo | |
 | V3-601 | Game days stay fast in very big cities (brief 15) | Antigravity | todo | |
 | V3-602 | A real sewage system: sewer pipes, outlets, treatment plants, water pollution (brief 16) | Antigravity | todo | |
