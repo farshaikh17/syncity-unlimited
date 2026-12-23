@@ -30,6 +30,8 @@ const TIME_IDS: Array[String] = ["cycle", "morning", "noon", "sunset", "night"]
 ## Set by main when the last run never closed.
 var crashed_last_time: bool = false
 var settings: GameSettings
+## Set by main when the game runs with sound.
+var music: MusicPlayer
 var _root: Control
 var _shade: ColorRect
 var _body: VBoxContainer
@@ -149,6 +151,8 @@ func _show_page(page: String) -> void:
 			_build_settings_page()
 		"controls":
 			_build_controls_page()
+		"music":
+			_build_music_page()
 		"help":
 			_build_help_page()
 		_:
@@ -375,6 +379,7 @@ func _build_settings_page() -> void:
 	_check("Move the camera when the mouse touches the screen edge", settings.edge_pan, func(on: bool) -> void: settings.edge_pan = on)
 	_check("Sounds", settings.sound, func(on: bool) -> void: settings.sound = on)
 	_check("Music", settings.music_on, func(on: bool) -> void: settings.music_on = on)
+	_body.add_child(UiTheme.button("Choose the music", func() -> void: _open("music")))
 	_slider("Overall", settings.master_volume, func(v: float) -> void: settings.master_volume = v)
 	_slider("Music", settings.music_volume, func(v: float) -> void: settings.music_volume = v)
 	_slider("Street sounds", settings.ambience_volume, func(v: float) -> void: settings.ambience_volume = v)
@@ -401,6 +406,16 @@ func _build_settings_page() -> void:
 	_body = page_body
 	_gap(6)
 	_big_button("Back", func() -> void: _open("home"))
+
+
+func _build_music_page() -> void:
+	_body.add_child(UiTheme.label("Music", 28))
+	var page: MusicPage = MusicPage.new()
+	_body.add_child(page)
+	page.setup(settings, music)
+	page.changed.connect(func() -> void: settings_changed.emit(settings))
+	_gap(6)
+	_big_button("Back", func() -> void: _open("settings"))
 
 
 func _build_help_page() -> void:

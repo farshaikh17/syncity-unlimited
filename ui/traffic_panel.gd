@@ -77,7 +77,7 @@ func _build_ui() -> void:
 	var title: Label = UiTheme.label("Worst junctions", 18)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	head.add_child(UiTheme.button("Close", func() -> void: _panel.visible = false))
+	head.add_child(UiTheme.close_button(func() -> void: _panel.visible = false))
 	_summary = UiTheme.label("", 13, UiTheme.MUTED)
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_summary.custom_minimum_size = Vector2(410, 0)
@@ -115,12 +115,21 @@ func _row(info: Dictionary) -> Control:
 	var control: String = str(info["control"])
 	var ratio: float = float(info["ratio"])
 	var box: PanelContainer = PanelContainer.new()
+	box.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL_LIGHT, 5, 10))
 	var line: HBoxContainer = HBoxContainer.new()
 	line.add_theme_constant_override("separation", 8)
 	box.add_child(line)
 	var color: Color = UiTheme.GOOD if ratio < 0.7 else (UiTheme.WARN if ratio <= 1.0 else UiTheme.BAD)
-	var text: Label = UiTheme.label("(%d, %d)  %s\n%d%% full  ·  %d s wait" % [tile.x, tile.y, str((RoadGraph.CONTROLS[control] as Dictionary)["name"]), roundi(ratio * 100.0), roundi(float(info["delay_min"]) * 60.0)], 13, color)
+	var text: VBoxContainer = VBoxContainer.new()
+	text.add_theme_constant_override("separation", 0)
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.add_child(UiTheme.label(PlaceNames.of(_world, tile), 14))
+	var facts: HBoxContainer = HBoxContainer.new()
+	facts.add_theme_constant_override("separation", 12)
+	text.add_child(facts)
+	facts.add_child(UiTheme.label("%d%% full" % roundi(ratio * 100.0), 13, color))
+	facts.add_child(UiTheme.label("%d s wait" % roundi(float(info["delay_min"]) * 60.0), 13, UiTheme.MUTED))
+	facts.add_child(UiTheme.label(str((RoadGraph.CONTROLS[control] as Dictionary)["name"]), 13, UiTheme.MUTED))
 	line.add_child(text)
 	line.add_child(UiTheme.button("Show", func() -> void: _show(tile), "Fly the camera to this junction"))
 	if control == "stop":
