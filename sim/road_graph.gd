@@ -66,7 +66,7 @@ func _load_defs(path: String) -> void:
 		return
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	if typeof(parsed) == TYPE_DICTIONARY:
-		road_defs = parsed as Dictionary
+		road_defs = ModLoader.changed("roads", parsed) as Dictionary
 
 
 func has_road(tile: Vector2i) -> bool:

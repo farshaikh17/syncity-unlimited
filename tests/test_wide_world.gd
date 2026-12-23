@@ -248,7 +248,8 @@ static func _region(assert_fn: Callable) -> void:
 
 
 static func _mods(assert_fn: Callable) -> void:
-	ModLoader.reload()
+	ModLoader.read_again()
+	ModLoader.active_ids = ["example_mod"]
 	var mods: Array[Dictionary] = ModLoader.list_mods()
 	assert_fn.call(not mods.is_empty() and str(mods[0]["id"]) == "example_mod", "Mods: the example mod is found")
 	var reg: BuildingRegistry = BuildingRegistry.new()
@@ -265,6 +266,8 @@ static func _mods(assert_fn: Callable) -> void:
 	var def: Dictionary = world.building_registry.get_def("mod_corner_bakery")
 	var found: Dictionary = world.building_registry.find_best_match(Zones.Category.COMMERCIAL, 1, 1, Vector2i(1, 1), null)
 	assert_fn.call(not def.is_empty() and not found.is_empty(), "Mods: the game can pick the mod building for a lot")
+	ModLoader.active_ids = []
+	ModLoader.read_again()
 
 
 static func _saving(assert_fn: Callable) -> void:
