@@ -22,3 +22,53 @@ func erase_tile(t: Vector2i) -> void:
 
 func is_empty() -> bool:
 	return one_way.is_empty() and levels.is_empty() and roundabout.is_empty() and junction.is_empty() and span.is_empty() and no_trucks.is_empty() and centers.is_empty()
+
+
+## Whether a tile lies on the island of a roundabout.
+func inside_roundabout(t: Vector2i) -> bool:
+	for entry_v: Variant in centers:
+		var entry: Dictionary = entry_v as Dictionary
+		if Vector2(t - (entry["c"] as Vector2i)).length() < float(int(entry["r"])) - 0.5 and not roundabout.has(t):
+			return true
+	return false
+
+
+## Forgets the islands of roundabouts whose ring is no longer whole.
+func drop_broken_roundabouts() -> void:
+	var kept: Array = []
+	for entry_v: Variant in centers:
+		var entry: Dictionary = entry_v as Dictionary
+		var whole: bool = true
+		for t: Vector2i in RoadShapes.ring(entry["c"] as Vector2i, int(entry["r"]), Rect2i(-100000, -100000, 200000, 200000)):
+			if not roundabout.has(t):
+				whole = false
+				break
+		if whole:
+			kept.append(entry)
+	centers = kept
+
+
+## Everything this keeps about one tile, so undo can put it back exactly.
+func tile_state(t: Vector2i) -> Array:
+	return [one_way.get(t), levels.get(t), roundabout.get(t), junction.get(t), span.get(t), no_trucks.get(t)]
+
+
+func set_tile_state(t: Vector2i, state: Array) -> void:
+	var maps: Array[Dictionary] = [one_way, levels, roundabout, junction, span, no_trucks]
+	for i: int in range(maps.size()):
+		if state[i] == null:
+			maps[i].erase(t)
+		else:
+			maps[i][t] = state[i]
+
+
+func copy() -> RoadExtras:
+	var out: RoadExtras = RoadExtras.new()
+	out.one_way = one_way.duplicate()
+	out.levels = levels.duplicate()
+	out.roundabout = roundabout.duplicate()
+	out.junction = junction.duplicate()
+	out.span = span.duplicate()
+	out.no_trucks = no_trucks.duplicate()
+	out.centers = centers.duplicate(true)
+	return out
