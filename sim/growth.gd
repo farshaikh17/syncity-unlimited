@@ -113,6 +113,7 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 	var free_jobs: float = float(active_jobs) - float(active_pop) * workers_ratio
 	var may_leave: float = maxf(0.0, float(world.traffic.unemployed_workers)) * 0.5
 
+	var moving: MovingOut = MovingOut.new(world)
 	for idx_k: int in range(start_idx, end_idx):
 		var bid_v: Variant = keys[idx_k]
 		if not world.buildings.has(bid_v):
@@ -133,7 +134,7 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 
 		if bool(b.get("abandoned", false)):
 			var jobs_ok: bool = (cat != Zones.Category.RESIDENTIAL) or (not unemp_enforced) or free_jobs >= float(b["residents"]) * workers_ratio * 0.5
-			b["fed_up"] = MovingOut.has_had_enough(world, cat, origin, MovingOut.tax_at(world, origin, world.demand_model.tax_for(b)))
+			b["fed_up"] = moving.is_fed_up(b)
 			if ok and jobs_ok and not bool(b["fed_up"]):
 				var rec: int = int(b.get("recovery_months", 0)) + 1
 				b["recovery_months"] = rec
@@ -168,9 +169,11 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 				world.services.dirty = true
 				world.building_state_changed.emit(bid)
 				continue
-		b["fed_up"] = MovingOut.has_had_enough(world, cat, origin, MovingOut.tax_at(world, origin, world.demand_model.tax_for(b)))
-		b["fed_up_months"] = int(b.get("fed_up_months", 0)) + 1 if bool(b["fed_up"]) else 0
-		if int(b["fed_up_months"]) >= MovingOut.months_until_leaving(origin, abandon_months):
+		var fed_up: bool = moving.is_fed_up(b)
+		if fed_up or b.has("fed_up"):
+			b["fed_up"] = fed_up
+			b["fed_up_months"] = int(b.get("fed_up_months", 0)) + 1 if fed_up else 0
+		if fed_up and int(b["fed_up_months"]) >= MovingOut.months_until_leaving(origin, abandon_months):
 			b["abandoned"] = true
 			b["recovery_months"] = 0
 			world.traffic.dirty = true

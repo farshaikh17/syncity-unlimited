@@ -5,6 +5,34 @@ extends RefCounted
 ## Every plot has its own patience, fixed by where it lies. "Pressure" is the share of plots that has had enough: at 0.2 one home in
 ## five empties and stays empty until things get better. So bad choices cost a clear part of the city, and never all of it.
 
+## The monthly check goes past every building, so the pressure of every ordinary tax rate is looked up beforehand.
+var _world: SimWorld
+var _table: PackedFloat32Array = PackedFloat32Array()
+var _in_districts: bool = false
+var _calm: bool = true
+
+
+func _init(world: SimWorld) -> void:
+	_world = world
+	_in_districts = not world.wide.districts.districts.is_empty()
+	for cat: int in range(4):
+		for tier: int in range(4):
+			_table.append(pressure(world, cat, world.demand_model.get_tax_rate(cat, maxi(1, tier))) if cat > 0 else 0.0)
+			_calm = _calm and _table[-1] == 0.0
+	for kind_v: Variant in world.demand_model.kind_tax.values():
+		_calm = _calm and pressure(world, Zones.Category.COMMERCIAL, float(kind_v)) == 0.0
+
+
+## Has this building's owner had enough of the taxes or the mayor?
+func is_fed_up(b: Dictionary) -> bool:
+	if _calm and not _in_districts:
+		return false
+	var cat: int = b["zone_cat"]
+	var origin: Vector2i = b["origin"]
+	if _in_districts or _world.demand_model.kind_tax.has(b.get("kind", "")):
+		return has_had_enough(_world, cat, origin, tax_at(_world, origin, _world.demand_model.tax_for(b)))
+	return patience(origin) < _table[cat * 4 + clampi(b.get("tier", 1), 1, 3)]
+
 
 ## Share (0..max_share) of the people or companies paying this tax that stay away.
 static func pressure(world: SimWorld, cat: int, tax: float) -> float:
