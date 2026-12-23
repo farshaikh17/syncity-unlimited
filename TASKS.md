@@ -3,7 +3,7 @@ Status: todo / in-progress / in-review / done. `in-review` means built and merge
 
 **Before you start anything, read `docs/WORKING-TOGETHER.md`.** An open pull request with the task number in its title is the claim, and that list is newer than this file. Only the plan thread of the Sim City project edits this file.
 
-Owner: **City**, **Roads**, **Controls**, **Interface** and **Graphics** are teams of the Sim City project. **Helper** is the Claude in the original Syncity project, which has less weekly limit and takes only these small tasks. What each task needs is in `docs/PLAN-V3.md`.
+Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods** are teams of the Sim City project. **Helper** is the Claude in the original Syncity project, which has less weekly limit and takes only these small tasks. What each task needs is in `docs/PLAN-V3.md`.
 
 ## Everything left before launch
 
@@ -21,7 +21,7 @@ Owner: **City**, **Roads**, **Controls**, **Interface** and **Graphics** are tea
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
 | V3-102 | Speed and graphics settings | Graphics | in-progress | #88, #98, #109. Draw calls slightly over budget at 47,000 people. Not measured on the laptop |
-| V3-109 | Land, water and trees | Graphics | todo | Takes the place of the land and tree part of V3-107 |
+| V3-109 | Land, water and trees | Graphics | in-progress | #158. Takes the place of the land and tree part of V3-107 |
 | V3-110 | Buildings look real, and no twins side by side | Graphics | todo | Takes the place of the tower part of V3-107 |
 | V3-111 | Roads and streets look finished | Graphics | todo |  |
 | V3-112 | Blocks look full | Graphics | todo |  |
@@ -39,8 +39,8 @@ Owner: **City**, **Roads**, **Controls**, **Interface** and **Graphics** are tea
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
 | V3-200 | Direction for the look of the whole game, with mock-ups | Interface | in-review | #145, `docs/LOOK.md`. The owner wants it slimmer and modern |
-| V3-201 | One new style, slim and modern, with our own icons | Interface | todo | `docs/LOOK.md` |
-| V3-202 | Main screen: top bar, build menu, map views, messages | Interface | todo |  |
+| V3-201 | One new style, slim and modern, with our own icons | Interface | in-progress | #155. `docs/LOOK.md` |
+| V3-202 | Main screen: top bar, build menu, map views, messages | Interface | in-progress | #155. |
 | V3-203 | Windows: city hall, buildings, traffic, lines, advisers | Interface | todo |  |
 | V3-204 | Start menu, new city, load, settings, world map | Interface | todo | New City hides most options below the visible part |
 | V3-205 | First steps and help match the new screens | Interface | todo |  |
@@ -49,10 +49,12 @@ Owner: **City**, **Roads**, **Controls**, **Interface** and **Graphics** are tea
 | Task | What | Owner | Status | Notes |
 |---|---|---|---|---|
 | V3-13 | Growth worth watching | City | in-review | #73, #81, #109, #140 |
-| V3-210 | Cities far above 50,000 people | City | todo | **First.** Growth stood still near 50,000 for ten years. With V3-89 and V3-102 |
+| V3-210 | Cities of 200,000 people | City | in-progress | **First.** #157. Growth stood still near 50,000 for ten years. With V3-89 and V3-102 |
 | V3-211 | Home prices and homeless people | City | todo |  |
-| V3-212 | Slums appear by themselves | City | todo | After V3-211 |
+| V3-212 | Slums appear by themselves | City | todo | After V3-211. On by default, with an off switch and cheats |
 | V3-213 | Ways to solve homelessness and slums | City | todo | With V3-212 |
+| V3-218 | More map sizes, bigger maps, and maps that can grow | City | todo | With V3-210 and V3-102 |
+| V3-219 | Living space for each person | City | todo | With V3-211 |
 | V3-214 | Lend money to other cities, invest in the region | City | todo |  |
 | V3-215 | Regional and mega projects, such as a space elevator | City | todo | Builds on the region project in `sim/region.gd` |
 | V3-216 | Tourism wonders only one city can own | City | todo | With V3-215 |
@@ -61,16 +63,24 @@ Owner: **City**, **Roads**, **Controls**, **Interface** and **Graphics** are tea
 | V3-79 | Find out why many buildings empty at once | City | todo | Years 21, 24 and 26 of a 30-year test |
 | V3-70 | Options before a new game | City | in-review | #136. Page layout is V3-204 |
 | V3-87 | More bridges, tunnels and highways | Roads | todo |  |
-| V3-88 | Transit and freight that reach everyone | Roads | in-review | #142, #149 |
+| V3-88 | Transit and freight that reach everyone | Roads | in-review | #142, #149. Lines to cities next door are in #160 |
 | V3-86 | Futuristic transport | Roads | todo | Add it to `CityOptions.FUTURE_KEYS` |
 | V3-89 | Big-city jams that can be solved | Roads | todo | **First.** With V3-210. 986 of 1,814 road tiles full in a 20,000-person test city. Slowest work steps in big cities grew 2 to 3 times between `7139f20` and `3b17a56` |
 | V3-90 | Menus and controls fit and make sense | Controls | in-review | #112, #121, #124, #128 |
 | V3-91 | The owner's own test: the first 30 minutes | Controls | in-progress | Passed on 2026-12-23 at `e68e89d`. Repeat after every batch |
 | V3-93 | A long game by hand to 50,000 people | Controls | in-progress | An automatic 30-year game reached 51,204 people without errors. Still to be played by hand |
-| V3-94 | Calm background music with a choice of tracks | Controls | todo | Free music or our own. Six generated tracks exist |
+| V3-94 | Calm background music with a choice of tracks | Controls | in-progress | #159. Free music or our own. Six generated tracks exist |
 | V3-95 | Saves, crashes and the Windows app | Controls | in-progress | #146: each city saves itself every 3 minutes, also on pause. The app has still to be opened on the laptop |
 | V3-96 | Fix what the owner's speed test shows | Graphics | todo | Waits for the owner's result |
 | V3-92 | Launch check | Controls | todo | Last |
+
+### Mods and AI players (Sim City project)
+The core game, its looks and the launch come first where they compete.
+
+| Task | What | Owner | Status | Notes |
+|---|---|---|---|---|
+| V3-220 | Outside mods | Mods | todo | A first version exists: `docs/MODDING.md` |
+| V3-221 | An AI can play the game (MCP server) | Mods | todo |  |
 
 ### After the first full version
 | Task | What | Owner | Status | Notes |
