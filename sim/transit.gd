@@ -5,7 +5,7 @@ extends RefCounted
 ## keeps its riders, how full it gets, its income and its running costs.
 
 const DEFAULT_PATH: String = "res://data/transit.json"
-const MODES: Array[String] = ["bus", "tram", "metro", "train", "ferry"]
+const MODES: Array[String] = ["bus", "tram", "metro", "train", "ferry", "skytrain"]
 const MAX_STOPS: int = 24
 
 var defs: Dictionary = {}
@@ -326,7 +326,7 @@ func _route(world: SimWorld, mode: String, stops: Array) -> Dictionary:
 			if not problem.is_empty():
 				return {"ok": false, "problem": problem, "path": [], "legs": [], "stop_idx": []}
 			minutes = float(maxi(1, leg_tiles.size() - 1)) * tile_km / maxf(5.0, float(def.get("speed_kph", 30.0))) * 60.0
-		minutes = maxf(0.2, minutes)
+		minutes = maxf(float(def.get("min_leg_min", 0.2)), minutes)
 		for k: int in range(leg_tiles.size()):
 			if k == 0 and not path.is_empty() and path[path.size() - 1] == leg_tiles[0]:
 				continue
