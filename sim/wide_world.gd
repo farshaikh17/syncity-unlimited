@@ -229,6 +229,10 @@ func stat(world: SimWorld, name: String) -> float:
 	match name:
 		"population":
 			return pop
+		"homeless":
+			return float(world.housing.homeless)
+		"slum":
+			return float(world.slums.people())
 		"funds":
 			return float(world.funds)
 		"net":
@@ -278,6 +282,8 @@ func stat(world: SimWorld, name: String) -> float:
 			return float(scenarios_won_total + (1 if scenario.status == "won" else 0))
 		"region_cities":
 			return float(region_cities)
+	if name.begins_with("service:"):
+		return float(world.services.count_built(name.trim_prefix("service:")))
 	return 0.0
 
 

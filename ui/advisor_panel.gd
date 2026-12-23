@@ -1,12 +1,14 @@
 class_name AdvisorPanel
 extends CanvasLayer
-## The advisors down the left side. A badge shows up when something needs attention; the round button brings out all seven. Click one for specific advice,
+## The mayor's advisor at the top names what to fix next. Below it are the advisors down the left side. A badge shows up when something needs attention; the round button brings out all seven. Click one for specific advice,
 ## with a button to look at the place and another to open the right build tool.
 
 signal look_requested(tile: Vector2i)
 signal tool_requested(category: String, item_label: String)
 signal budget_requested()
 
+const NONE: int = -1
+const NEXT: int = -2
 const MOOD_COLORS: Array[Color] = [Color(0.46, 0.84, 0.52), Color(0.45, 0.70, 0.95), Color(1.0, 0.77, 0.32), Color(1.0, 0.42, 0.36)]
 const MOOD_WORDS: Array[String] = ["All is well", "Something to know", "Needs attention", "Urgent"]
 
@@ -17,7 +19,8 @@ var _faces: Array[AdvisorFace] = []
 var _panel: PanelContainer
 var _title: Label
 var _list: VBoxContainer
-var _open_id: int = -1
+## The advisor whose window is open, NONE, or NEXT for the mayor's advisor.
+var _open_id: int = NONE
 var _due: bool = false # a new month: ask the advisors again as soon as a frame has room
 var _column: VBoxContainer
 var _all: Button
@@ -47,6 +50,8 @@ func refresh() -> void:
 	_show_faces()
 	if _open_id >= 0:
 		_show_advisor(_open_id)
+	elif _open_id == NEXT:
+		_show_next()
 
 
 ## At most this many faces stay on the city, the most urgent ones first.
@@ -66,6 +71,14 @@ func toggle(id: int) -> void:
 		_close()
 	else:
 		_show_advisor(id)
+
+
+func toggle_next() -> void:
+	if _open_id == NEXT:
+		_close()
+	else:
+		refresh()
+		_show_next()
 
 
 func is_open() -> bool:
@@ -92,7 +105,7 @@ static func toolbar_card(tool: String) -> Array[String]:
 
 
 func _close() -> void:
-	_open_id = -1
+	_open_id = NONE
 	_panel.visible = false
 	_show_faces()
 
@@ -105,14 +118,40 @@ func _show_advisor(id: int) -> void:
 	var mood: int = Advisors.mood_of(advice, id)
 	_title.text = "%s, %s" % [Advisors.NAMES[id], Advisors.TITLES[id]]
 	_title.add_theme_color_override("font_color", MOOD_COLORS[mood])
-	for c: Node in _list.get_children():
-		_list.remove_child(c)
-		c.queue_free()
+	_clear_list()
 	_list.add_child(UiTheme.label(MOOD_WORDS[mood], 13, MOOD_COLORS[mood]))
 	if items.is_empty():
 		_list.add_child(_wrapped("I have nothing to report yet. Build something and ask me again."))
+	_fill(items, false)
+
+
+func _show_next() -> void:
+	_open_id = NEXT
+	_panel.visible = true
+	_show_faces()
+	_title.text = "Mayor's advisor"
+	_title.add_theme_color_override("font_color", UiTheme.TEXT)
+	_clear_list()
+	var steps: Array[Dictionary] = Advisors.next_steps(advice)
+	if steps.is_empty():
+		_list.add_child(_wrapped("Nothing needs fixing. Keep building."))
+	_fill(steps, true)
+
+
+func _clear_list() -> void:
+	for c: Node in _list.get_children():
+		_list.remove_child(c)
+		c.queue_free()
+
+
+func _fill(items: Array[Dictionary], numbered: bool) -> void:
 	var tall: float = 40.0
-	for a: Dictionary in items:
+	for n: int in range(items.size()):
+		var a: Dictionary = items[n]
+		if numbered:
+			var severity: int = int(a["severity"])
+			_list.add_child(UiTheme.label("%d. %s: %s" % [n + 1, Advisors.TITLES[int(a["advisor"])], MOOD_WORDS[severity]], 13, MOOD_COLORS[severity]))
+			tall += 22.0
 		_list.add_child(_advice_row(a))
 		tall += float(str(a["text"]).length() / 40 + 1) * 20.0 + 52.0
 	# Wrapped text has no height until it is on screen, so the space is worked out from the length of the words.
@@ -162,6 +201,10 @@ func _build_ui() -> void:
 	_column.add_theme_constant_override("separation", 6)
 	_column.position = Vector2(9, UiTheme.WINDOW_TOP)
 	root.add_child(_column)
+	var next: Button = UiTheme.icon_button("rewards", "What next?", toggle_next, "The mayor's advisor: what to fix next")
+	next.custom_minimum_size = Vector2(38, 28)
+	UiTheme.dock_button(next)
+	_column.add_child(next)
 	for i: int in range(Advisors.NAMES.size()):
 		var face: AdvisorFace = AdvisorFace.new()
 		face.advisor = i

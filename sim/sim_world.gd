@@ -13,6 +13,8 @@ signal utilities_changed()
 signal services_changed()
 signal traffic_updated()
 signal goal_reached(title: String, prize: int)
+## A mission was finished (with its prize) or ran out of time (prize 0).
+signal mission_news(title: String, prize: int)
 signal rules_changed()
 signal action_failed(reason: String)
 
@@ -23,6 +25,8 @@ var height: int
 var seed_value: int
 var city_name: String = "New City"
 var tick_count: int = 0
+## The day the city was founded on: 0 is 1 January, later for a city that opened in spring.
+var start_tick: int = 0
 var month_count: int = 0
 var ticks_per_month: int = 30
 var ticks_per_week: int = 7
@@ -49,6 +53,7 @@ var housing: HousingSystem
 var slums: SlumSystem
 var lending: Lending = Lending.new()
 var goals: CityGoals = CityGoals.new()
+var missions: CityMissions = CityMissions.new()
 var specialisations: Specialisations = Specialisations.new()
 var cheats: Cheats = Cheats.new()
 var options: CityOptions = CityOptions.new()
@@ -171,6 +176,9 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.TAKE_LOAN, _handle_take_loan)
 	command_bus.register_handler(CommandBus.CommandType.SET_DEAL, _handle_set_deal)
 	command_bus.register_handler(CommandBus.CommandType.PLACE_ROUNDABOUT, _handle_place_roundabout)
+	command_bus.register_handler(CommandBus.CommandType.MISSION, func(payload: Dictionary) -> bool:
+		var why: String = missions.take(self, str(payload["id"])) if str(payload.get("id", "")) != "" else missions.drop()
+		return _fail_action(why) if not why.is_empty() else true)
 	command_bus.register_handler(CommandBus.CommandType.HOMES, func(payload: Dictionary) -> bool:
 		var why: String = HousingSystem.act(self, str(payload.get("what", "")), int(payload.get("places", 0)))
 		if not why.is_empty():
@@ -202,6 +210,15 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.FLIP_ONE_WAY, func(payload: Dictionary) -> bool: return RoadBuilder.flip_one_way(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.TRANSIT, func(payload: Dictionary) -> bool: return transit.handle(self, payload))
 	wide.setup(self)
+
+
+## A new city opens in April, with leaves on the trees, not in bare January.
+func begin_in_spring() -> void:
+	if tick_count != 0:
+		return
+	start_tick = 3 * ticks_per_month
+	tick_count = start_tick
+	wide.weather.season = WeatherSystem.Season.SPRING
 
 
 func tick(steps: int = 1) -> void:
@@ -430,6 +447,7 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 				goals.step_month(self)
 				if goals.last_title != "":
 					goal_reached.emit(goals.last_title, goals.last_prize)
+				_step_mission()
 				wide.step_month(self)
 			else:
 				month_passed.emit(month_count, tick_count)
@@ -530,6 +548,7 @@ func _close_month() -> void:
 	goals.step_month(self)
 	if goals.last_title != "":
 		goal_reached.emit(goals.last_title, goals.last_prize)
+	_step_mission()
 	wide.step_month(self)
 
 
@@ -538,6 +557,12 @@ func shoppers_next_door() -> float:
 	if wide.visitor_pool <= 0 or neighbours.connected.is_empty():
 		return 0.0
 	return float(wide.visitor_pool) * 0.003
+
+
+func _step_mission() -> void:
+	missions.step_month(self)
+	if missions.last_title != "":
+		mission_news.emit(missions.last_title, missions.last_prize)
 
 
 ## Popularity, rules, landmarks and neighbours change how many people and companies want to come.
@@ -745,10 +770,11 @@ func clear_lots_in(area: Rect2i) -> void:
 ## Reward buildings can be built once, and only by a mayor people like. Empty when nothing stands in the way.
 func special_building_problem(def_id: String) -> String:
 	var def: Dictionary = services.get_def(def_id) if services.has_def(def_id) else {}
-	if not bool(def.get("once", false)):
+	var at_most: int = 1 if bool(def.get("once", false)) else int(def.get("at_most", 0))
+	if at_most <= 0:
 		return ""
-	if services.count_built(def_id) > 0:
-		return "You already have the %s" % str(def["name"])
+	if services.count_built(def_id) >= at_most:
+		return "You already have the %s" % str(def["name"]) if at_most == 1 else "A city has room for %d of these" % at_most
 	if milestones.enforce_unlocks and civics.rating < float(def.get("rating", 0)):
 		return "People must like you more first (%d of %d)" % [roundi(civics.rating), int(def["rating"])]
 	return ""

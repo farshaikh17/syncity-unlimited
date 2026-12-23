@@ -57,7 +57,7 @@ Planning mode, a mayor's advisor, a neighbourhood happiness page, a city history
 
 ## 2. Where the game stands
 
-Updated 2026-12-23, 11:00 UTC, for `main` at PR #206. **Built is not the same as finished:** roads, traffic and transport (`docs/reviews/2026-12-23-roads-traffic-transport.md`) and growth, money and neighbours (`docs/reviews/2026-12-23-growth-money-neighbours.md`) were tested by running the game's code, and most of what they found has been fixed since. The other notes come from the builders' own pull requests, not from hands-on play.
+Updated 2026-12-23, 14:15 UTC, for `main` at PR #234. Newer than the table: the game never ends (#213), checkpoints (#218), before-and-after and journey explanations (#217, #220), a city history timeline and more achievements (#223). **Built is not the same as finished:** roads, traffic and transport (`docs/reviews/2026-12-23-roads-traffic-transport.md`) and growth, money and neighbours (`docs/reviews/2026-12-23-growth-money-neighbours.md`) were tested by running the game's code, and most of what they found has been fixed since. The other notes come from the builders' own pull requests, not from hands-on play.
 
 | Wish | State | Still open |
 |---|---|---|

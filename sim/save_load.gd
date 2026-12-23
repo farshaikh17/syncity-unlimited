@@ -51,6 +51,7 @@ static func save_to_dict(world: SimWorld) -> Dictionary:
 		"width": world.width,
 		"height": world.height,
 		"tick": world.tick_count,
+		"start_tick": world.start_tick,
 		"month": world.month_count,
 		"funds": world.funds,
 		"rng_state": var_to_bytes(world.rng.state),
@@ -89,6 +90,7 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 	var h: int = int(data.get("height", 256))
 	var world: SimWorld = SimWorld.new(p_seed, w, h)
 	world.tick_count = int(data.get("tick", 0))
+	world.start_tick = int(data.get("start_tick", 0))
 	world.month_count = int(data.get("month", 0))
 	world.funds = int(data.get("funds", 0))
 	world.city_name = str(data.get("city_name", world.city_name))
@@ -285,6 +287,7 @@ static func _dump_runtime(world: SimWorld) -> Dictionary:
 		"slums": _dump_object(world.slums),
 		"lending": _dump_object(world.lending),
 		"goals": _dump_object(world.goals),
+		"missions": _dump_object(world.missions),
 		"specialisations": _dump_object(world.specialisations),
 		"fires": _dump_object(world.fires),
 		"history": _dump_object(world.history),
@@ -316,6 +319,7 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.slums, runtime.get("slums", {}) as Dictionary)
 	_restore_object(world.lending, runtime.get("lending", {}) as Dictionary)
 	_restore_object(world.goals, runtime.get("goals", {}) as Dictionary)
+	_restore_object(world.missions, runtime.get("missions", {}) as Dictionary)
 	_restore_object(world.specialisations, runtime.get("specialisations", {}) as Dictionary)
 	_restore_object(world.fires, runtime.get("fires", {}) as Dictionary)
 	_restore_object(world.history, runtime.get("history", {}) as Dictionary)

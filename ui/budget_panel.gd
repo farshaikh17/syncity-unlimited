@@ -11,7 +11,7 @@ const CATEGORIES: Array[Dictionary] = [
 ## How wide a page is, without its scroll bar.
 const PAGE_WIDTH: float = 690.0
 const WEALTH: Array[String] = ["Low wealth", "Middle wealth", "High wealth"]
-const TABS: Array[String] = ["Money", "Departments", "Loans", "Rules", "Neighbours", "Specialities", "Sights", "Land", "Homes", "Projects", "Goals"]
+const TABS: Array[String] = ["Money", "Departments", "Loans", "Rules", "Neighbours", "Specialities", "Sights", "Land", "Homes", "Projects", "Goals", "Areas"]
 const DEPARTMENT_LABELS: Dictionary = {
 	"roads": "Roads", "power": "Power", "water": "Water", "police": "Police", "fire": "Fire brigade",
 	"health": "Health", "education": "Schools", "park": "Parks", "garbage": "Rubbish collection", "transit": "Public transport",
@@ -25,6 +25,7 @@ signal place_requested(tile: Vector2i)
 var _homes_box: VBoxContainer
 var _projects_box: VBoxContainer
 var _goals_box: VBoxContainer
+var _areas_box: VBoxContainer
 
 var _land_box: VBoxContainer
 var _sim_world: SimWorld
@@ -114,6 +115,7 @@ func refresh() -> void:
 	_refresh_homes()
 	_refresh_projects()
 	_refresh_goals()
+	_refresh_areas()
 	_specialities.refresh(_sim_world)
 	_sights.refresh(_sim_world)
 
@@ -294,6 +296,8 @@ func _select_tab(index: int) -> void:
 	for i: int in range(_pages.size()):
 		_pages[i].visible = i == index
 		_tab_buttons[i].set_pressed_no_signal(i == index)
+	if _sim_world != null and _areas_box != null:
+		_refresh_areas()
 
 
 func _wrapped(text: String, color: Color = UiTheme.TEXT) -> Label:
@@ -357,7 +361,12 @@ func _build_ui() -> void:
 	box.add_child(scroll)
 	var pages: VBoxContainer = VBoxContainer.new()
 	pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(pages)
+	# Room beside the scroll bar, or the amounts at the right touch it.
+	var room: MarginContainer = MarginContainer.new()
+	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	room.add_theme_constant_override("margin_right", 14)
+	scroll.add_child(room)
+	room.add_child(pages)
 	for i: int in range(TABS.size()):
 		var page: VBoxContainer = VBoxContainer.new()
 		page.add_theme_constant_override("separation", 6)
@@ -390,6 +399,9 @@ func _build_ui() -> void:
 	_goals_box = VBoxContainer.new()
 	_goals_box.add_theme_constant_override("separation", 6)
 	_pages[10].add_child(_goals_box)
+	_areas_box = VBoxContainer.new()
+	_areas_box.add_theme_constant_override("separation", 6)
+	_pages[11].add_child(_areas_box)
 	_select_tab(0)
 
 
@@ -499,6 +511,9 @@ func _refresh_goals() -> void:
 		c.queue_free()
 	var w: SimWorld = _sim_world
 	var goals: CityGoals = w.goals
+	_add_missions()
+	_goals_box.add_child(_gap(10))
+	_goals_box.add_child(UiTheme.label("Goals", 18))
 	_goals_box.add_child(_wrapped("The game has no end. There is always something next to aim for, if you like. %d reached so far." % goals.reached, UiTheme.MUTED))
 	for kind: String in goals.open_goals(w):
 		_goals_box.add_child(_gap(6))
@@ -507,6 +522,62 @@ func _refresh_goals() -> void:
 		if CityGoals.is_hold(kind):
 			now += " %d of %d months." % [int(goals.held.get(kind, 0)), CityGoals.HOLD]
 		_goals_box.add_child(_wrapped("%s Prize: %s." % [now, UiTheme.money(goals.prize(w, kind))]))
+
+
+## How happy each neighbourhood is, the unhappiest first. Only worked out while this page is the open one.
+func _refresh_areas() -> void:
+	for c: Node in _areas_box.get_children():
+		_areas_box.remove_child(c)
+		c.queue_free()
+	if _tab != TABS.find("Areas"):
+		return
+	var areas: Array[Dictionary] = Neighbourhoods.report(_sim_world)
+	_areas_box.add_child(_wrapped("How people feel in each part of town. Paint districts to name your own neighbourhoods." if not areas.is_empty() else "Nobody lives here yet.", UiTheme.MUTED))
+	for a: Dictionary in areas:
+		_areas_box.add_child(_gap(6))
+		var color: Color = UiTheme.GOOD if int(a["score"]) >= Neighbourhoods.HAPPY else (UiTheme.WARN if int(a["score"]) >= Neighbourhoods.CONTENT else UiTheme.BAD)
+		_areas_box.add_child(UiTheme.label("%s: %s, %d of 100" % [str(a["name"]), str(a["word"]), int(a["score"])], 16, color))
+		var text: String = "%s people." % UiTheme.number(int(a["people"]))
+		if str(a["likes"]) != "":
+			text += " They like the %s." % str(a["likes"])
+		if str(a["dislikes"]) != "":
+			text += " Their biggest complaint is %s. %s" % [str(a["dislikes"]), str(a["help"])]
+		if int(a["unpowered"]) > 0:
+			text += " %s have no power." % UiTheme.number(int(a["unpowered"]))
+		if int(a["dry"]) > 0:
+			text += " %s have no water." % UiTheme.number(int(a["dry"]))
+		_areas_box.add_child(_wrapped(text))
+
+
+## The mission in hand, or the ones on offer, above the goals.
+func _add_missions() -> void:
+	var w: SimWorld = _sim_world
+	var m: CityMissions = w.missions
+	_goals_box.add_child(UiTheme.label("Missions", 18))
+	var list: Array[Dictionary] = []
+	if m.active.is_empty():
+		list = m.offered(w)
+		_goals_box.add_child(_wrapped("Take one if you like. You can always just build." if not list.is_empty() else "No mission on offer yet. More come as the city grows.", UiTheme.MUTED))
+	else:
+		list = [CityMissions.find(m.active)]
+	for d: Dictionary in list:
+		_goals_box.add_child(_gap(6))
+		_goals_box.add_child(UiTheme.label(str(d["name"]), 16))
+		var text: String = "%s Prize: %s." % [str(d["text"]), UiTheme.money(int(d["reward"]))]
+		var left: int = m.months_left(w) if not m.active.is_empty() else int(d["months"])
+		if int(d["months"]) > 0:
+			text += " %d months%s." % [left, " left" if not m.active.is_empty() else " to do it"]
+		_goals_box.add_child(_wrapped(text))
+		for g_v: Variant in (d["goals"] as Array):
+			var g: Dictionary = g_v as Dictionary
+			var ok: bool = CityMissions.met(w, g)
+			_goals_box.add_child(_wrapped(("Done: " if ok else "To do: ") + str(g["label"]), UiTheme.GOOD if ok else UiTheme.MUTED))
+		var id: String = "" if not m.active.is_empty() else str(d["id"])
+		var btn: Button = UiTheme.button("Drop mission" if id.is_empty() else "Take it on", func() -> void:
+			w.command_bus.mission(id)
+			_refresh_goals())
+		btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		_goals_box.add_child(btn)
 
 
 ## Lending to neighbours and shares in the region, under the deals.
@@ -749,12 +820,14 @@ class ForecastChart extends Control:
 		var span: float = maxf(1.0, float(hi - lo))
 		var pad: float = 8.0
 		var font: Font = UiTheme.FONT
+		# The amounts stand left of the line, so that a flat line does not run through them.
+		var left: float = pad * 2.0 + maxf(font.get_string_size(UiTheme.money(hi), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x, font.get_string_size(UiTheme.money(lo), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x)
 		if lo < 0:
 			var zero_y: float = size.y - pad - float(0 - lo) / span * (size.y - pad * 2.0)
-			draw_line(Vector2(0, zero_y), Vector2(size.x, zero_y), Color(1, 0.4, 0.35, 0.5), 1.0)
+			draw_line(Vector2(left, zero_y), Vector2(size.x, zero_y), Color(1, 0.4, 0.35, 0.5), 1.0)
 		var pts: PackedVector2Array = PackedVector2Array()
 		for i: int in range(values.size()):
-			var x: float = pad + float(i) / float(values.size() - 1) * (size.x - pad * 2.0)
+			var x: float = left + float(i) / float(values.size() - 1) * (size.x - pad - left)
 			var y: float = size.y - pad - float(values[i] - lo) / span * (size.y - pad * 2.0)
 			pts.append(Vector2(x, y))
 		var up: bool = values[values.size() - 1] >= values[0]

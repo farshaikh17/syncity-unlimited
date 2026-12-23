@@ -27,7 +27,7 @@ static func tool_from_id(id: String) -> int:
 
 ## True once anything has been built, so terrain work costs money.
 static func is_founded(world: SimWorld) -> bool:
-	return world.wide.founded or world.tick_count > 0 or not world.buildings.is_empty()
+	return world.wide.founded or world.tick_count > world.start_tick or not world.buildings.is_empty()
 
 
 static func rules(world: SimWorld) -> Dictionary:

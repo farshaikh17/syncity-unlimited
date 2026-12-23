@@ -2,7 +2,7 @@ class_name CommandBus
 extends RefCounted
 ## Central dispatcher for player commands so mutations are deterministic, recorded, and testable.
 
-enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY, PLACE_INTERCHANGE, TRUCK_BAN, BUS_LANE, SET_LANES, WIDEN_ROADS, HOMES, PROJECT, LEND }
+enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY, PLACE_INTERCHANGE, TRUCK_BAN, BUS_LANE, SET_LANES, WIDEN_ROADS, HOMES, PROJECT, LEND, MISSION }
 
 signal command_dispatched(command: Dictionary)
 ## Just before the handler runs, so a listener can note what is there (the undo history does).
@@ -10,6 +10,8 @@ signal command_about_to_run(command: Dictionary)
 
 ## Called before each command, so the city can finish the day it is in the middle of.
 var before_dispatch: Callable
+## While planning: takes a command before it reaches the city. null from it lets the command through.
+var interceptor: Callable
 
 var _handlers: Dictionary = {}
 var _history: Array[Dictionary] = []
@@ -23,6 +25,10 @@ func dispatch(command_type: CommandType, payload: Dictionary = {}) -> bool:
 	if not _handlers.has(command_type):
 		push_warning("CommandBus: no handler registered for command type %d" % command_type)
 		return false
+	if interceptor.is_valid():
+		var taken: Variant = interceptor.call(command_type, payload)
+		if taken != null:
+			return bool(taken)
 	var cmd: Dictionary = {
 		"type": command_type,
 		"payload": payload.duplicate(true),
@@ -137,6 +143,11 @@ func homes_action(what: String, places: int = 0) -> bool:
 ## Pay for the next stage of a mega project.
 func start_stage(project_id: String) -> bool:
 	return dispatch(CommandType.PROJECT, {"id": project_id})
+
+
+## Take a mission on; an empty id drops the one in hand.
+func mission(id: String) -> bool:
+	return dispatch(CommandType.MISSION, {"id": id})
 
 
 ## Lend to a city, or buy or sell a share of a regional venture.

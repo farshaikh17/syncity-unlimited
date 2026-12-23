@@ -82,7 +82,7 @@ func step_month(world: SimWorld) -> int:
 	var minds: float = float(jobs.get("high_tech", 0)) * float(c["chips_per_job"]) + sv.sum_bonus("research") * 0.5
 	var smart: float = clampf(world.civics.education / 60.0, 0.2, 1.4)
 	chain["chips"] = minf(sv.sum_bonus("chip_capacity"), minds * smart) * _boost("high_tech")
-	chain["chips_out"] = minf(ships, float(chain["chips"]))
+	chain["chips_out"] = minf(minf(ships, float(chain["chips"])), _market(world, "chips"))
 	ships -= float(chain["chips_out"])
 
 	# Food: field, factory, shop counter, and what is left goes out.
@@ -92,7 +92,7 @@ func step_month(world: SimWorld) -> int:
 	var stalls: float = sv.sum_bonus("food_sales")
 	chain["food_local"] = minf(float(chain["packed"]), pop * float(c["food_per_person"]) + stalls)
 	chain["crops_local"] = minf(crops - float(chain["packed"]), stalls)
-	chain["food_out"] = minf(ships, float(chain["packed"]) - float(chain["food_local"]))
+	chain["food_out"] = minf(minf(ships, float(chain["packed"]) - float(chain["food_local"])), _market(world, "food"))
 	ships -= float(chain["food_out"])
 
 	# Everything else the factories make beyond what the city uses.
@@ -121,6 +121,11 @@ func step_month(world: SimWorld) -> int:
 	last_promote_cost = promote_cost(world.demand_model.pop_total) if not promoted.is_empty() else 0
 	last_income = roundi(total)
 	return last_income - last_promote_cost
+
+
+## What the towns next door can buy of this a month, by their size. No limit outside a region.
+static func _market(world: SimWorld, what: String) -> float:
+	return float(world.wide.market_capacity.get(what, 1 << 30))
 
 
 ## Shop and hotel jobs the visitors of last month ask for: they sleep, eat and shop in the city.

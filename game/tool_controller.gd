@@ -10,6 +10,8 @@ var car_sampler: CarSampler
 var pedestrian_view: PedestrianView
 signal preview_changed(text: String, ok: bool)
 signal built(ok: bool)
+## Something was placed where it cannot work: no road, line or pipe reaches it.
+signal left_unconnected(title: String, text: String)
 signal menu_requested()
 ## The player pressed the mouse on the map with a building tool in hand.
 signal drawing_started()
@@ -248,7 +250,10 @@ func _commit_drag() -> void:
 			ok = sim_world.command_bus.place_service(t, tool_state.service_id) or ok
 	elif tool_state.mode == ToolState.Mode.SERVICE or tool_state.mode == ToolState.Mode.UTILITY:
 		# Buildings land where the mouse is let go, so a slipped click can be corrected.
+		var spot: Array[Vector2i] = _preview_tiles(bounds)
 		ok = sim_world.command_bus.place_service(tool_state.hovered_tile, tool_state.service_id)
+		if ok and not spot.is_empty() and not _touches_network(spot):
+			left_unconnected.emit(str(_building_def().get("name", "This building")) + " is not connected", _unconnected_text())
 	built.emit(ok)
 
 
@@ -382,6 +387,17 @@ func _describe_bus_lane() -> String:
 func _building_def() -> Dictionary:
 	var id: String = tool_state.service_id
 	return sim_world.utilities.get_def(id) if sim_world.utilities.has_def(id) else sim_world.services.get_def(id)
+
+
+## What to do about a building that was just placed out of reach of the city.
+func _unconnected_text() -> String:
+	match str(_building_def().get("kind", "")):
+		"power_plant":
+			return "It powers nothing yet. Build a road within %d tiles of it, or run a power line to it." % UtilitiesSystem.HOOKUP_TILES
+		"water_source":
+			return "It waters nobody yet. Build a road within %d tiles of it, or lay a water pipe to it." % UtilitiesSystem.HOOKUP_TILES
+		_:
+			return "It reaches nobody yet. Build a road right beside it."
 
 
 ## Text for the hint beside the mouse. Also sets _preview_ok.
