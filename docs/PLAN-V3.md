@@ -305,6 +305,10 @@ The Roads tasks below come from a hands-on review: `docs/reviews/2026-12-23-road
 
 **V3-104 Indian style in depth** (Graphics, after 100 and 101): bazaars, temples and mosques, chawls, auto-rickshaws.
 
+**V3-106 Fog and night roads from far away** (Graphics, first): fog thins out as the camera goes up, and busy roads at night are not white strips. See `docs/reviews/2026-12-23-look-and-speed.md`.
+
+**V3-107 Land, trees and repeated towers** (Graphics): richer land colours from far away, healthy trees, and no row of identical towers in the Classic look.
+
 **V3-105 Other continents** (Graphics, after the first full version): Africa first.
 
 ---
