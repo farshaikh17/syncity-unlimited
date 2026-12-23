@@ -55,6 +55,8 @@ var world_host: WorldHost
 var graph_panel: GraphPanel
 var cheat_panel: CheatPanel
 var undo_bar: UndoBar
+var plan_bar: PlanBar
+var plan_view: PlanView
 var city_map: CityMap
 var camera_bookmarks: CameraBookmarks
 var speed_test_panel: SpeedTestPanel
@@ -114,6 +116,13 @@ func _ready() -> void:
 	undo_bar.name = "UndoBar"
 	add_child(undo_bar)
 	undo_bar.message.connect(func(text: String) -> void: top_bar.show_status(text))
+	plan_view = PlanView.new()
+	plan_view.name = "PlanView"
+	add_child(plan_view)
+	plan_bar = PlanBar.new() # after the undo bar, so Ctrl+Z reaches the plan first
+	plan_bar.name = "PlanBar"
+	add_child(plan_bar)
+	plan_bar.message.connect(func(text: String) -> void: top_bar.show_status(text))
 	city_map = CityMap.new()
 	city_map.name = "CityMap"
 	add_child(city_map)
@@ -277,7 +286,7 @@ func _working_on_transit() -> bool:
 ## The menu hides everything else, pauses the city and takes over mouse and keyboard.
 func _set_playing(on: bool) -> void:
 	set_ui_hidden(false)
-	for layer: CanvasLayer in [top_bar, toolbar, info_view_bar, guide, notices, tool_hint, advisor_panel, news_ticker, graph_panel, demand_panel, cheat_panel, undo_bar, city_map] as Array[CanvasLayer]:
+	for layer: CanvasLayer in [top_bar, toolbar, info_view_bar, guide, notices, tool_hint, advisor_panel, news_ticker, graph_panel, demand_panel, cheat_panel, undo_bar, plan_bar, city_map] as Array[CanvasLayer]:
 		layer.visible = on
 	world_host.set_playing(on)
 	if not on:
@@ -635,6 +644,7 @@ func bind_world(p_world: SimWorld) -> void:
 	news_ticker.setup(sim_world, day_night)
 	graph_panel.setup(sim_world)
 	undo_bar.setup(sim_world)
+	plan_bar.setup(sim_world, tool_controller, camera_rig, plan_view)
 	city_map.setup(sim_world, camera_rig)
 	camera_bookmarks.setup(camera_rig, sim_world.seed_value)
 	cheat_panel.setup(sim_world, world_host.tools, building_view, camera_rig)
