@@ -6,6 +6,7 @@ extends RefCounted
 static func run(assert_fn: Callable) -> void:
 	_test_no_power_overlay_and_warning(assert_fn)
 	_test_toolbar_has_all_required_buttons(assert_fn)
+	_test_nothing_stays_locked(assert_fn)
 	_test_road_failure_reasons(assert_fn)
 	_test_rci_bar_scaling(assert_fn)
 	_test_milestone_label_format(assert_fn)
@@ -46,6 +47,22 @@ static func _test_toolbar_has_all_required_buttons(assert_fn: Callable) -> void:
 		if not toolbar.has_button_label(lbl):
 			missing.append(lbl)
 	assert_fn.call(missing.is_empty(), "Toolbar exposes all missing build buttons (missing: %s)" % str(missing))
+	toolbar.free()
+	tc.free()
+
+
+## Every card opens at some size of city. Traffic lights and stop signs once had no size to open at, so they never did.
+static func _test_nothing_stays_locked(assert_fn: Callable) -> void:
+	var toolbar: BottomToolbar = BottomToolbar.new()
+	var tc: ToolController = ToolController.new()
+	tc.sim_world = SimWorld.new(42, 16, 16)
+	toolbar.setup(tc)
+	var stuck: Array[String] = []
+	for tray_v: Variant in BottomToolbar.ITEMS.values():
+		for item: Dictionary in tray_v as Array:
+			if toolbar._lock_reason(item) == "Locked":
+				stuck.append(str(item["label"]))
+	assert_fn.call(stuck.is_empty(), "Every build card says when it opens (stuck: %s)" % str(stuck))
 	toolbar.free()
 	tc.free()
 

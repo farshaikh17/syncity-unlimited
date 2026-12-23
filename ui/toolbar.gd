@@ -390,8 +390,7 @@ func _fill_tray(items: Array) -> void:
 		btn.pressed.connect(func() -> void:
 			clicked.emit()
 			_select_card(btn)
-			if not item.has("panel"):
-				fold_tray())
+			fold_tray())
 		_tray_row.add_child(btn)
 		_cards[btn] = item
 	_fit_cards()
@@ -560,6 +559,8 @@ func _lock_reason(item: Dictionary) -> String:
 		if world.milestones.is_zone_unlocked(int(item["zone"])):
 			return ""
 		key = ["", "zone_low", "zone_medium", "zone_high"][Zones.density_of(int(item["zone"]))]
+	elif key.is_empty():
+		return "" # nothing to earn, like stop signs and traffic lights
 	elif world.milestones.is_unlocked(key):
 		return world.special_building_problem(key)
 	for m: Dictionary in world.milestones.milestones:

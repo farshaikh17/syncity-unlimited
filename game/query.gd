@@ -221,6 +221,17 @@ static func road(w: SimWorld, tile: Vector2i) -> Dictionary:
 			verdict = "Getting busy at %d%% full. A few more homes or shops nearby and it will jam." % load_pct
 		elif from_res > 0:
 			verdict = "Plenty of room. %d people use this road." % from_res
+	elif w.road_graph.nodes.has(tile) and w.road_graph.get_neighbor_mask(tile) != 0:
+		# Where roads meet or end the tile belongs to a node of the network, not to one road.
+		if w.road_graph.is_junction(tile):
+			var at: Dictionary = w.road_graph.junction_info(tile, w.traffic.node_volumes)
+			var full: float = float(at.get("ratio", 0.0))
+			ok = full <= 0.7
+			verdict = "This junction is quiet."
+			if full > 1.0:
+				verdict = "This junction is over its limit, so cars queue here. Traffic lights carry more than stop signs, and a roundabout flows well."
+			elif full > 0.7:
+				verdict = "This junction is getting busy."
 	else:
 		rows.append(_row("Connection", "not joined to the network", UiTheme.WARN))
 		verdict = "This piece is not part of a road network yet."

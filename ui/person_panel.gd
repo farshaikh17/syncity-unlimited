@@ -103,10 +103,11 @@ func _close() -> void:
 func _build_ui() -> void:
 	_panel = PanelContainer.new()
 	_panel.theme = UiTheme.get_theme()
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_panel.offset_left = 12.0
-	_panel.offset_bottom = -92.0
+	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_panel.offset_right = -12.0
+	_panel.offset_bottom = -100.0 # above Undo and Redo
 	_panel.custom_minimum_size = Vector2(300, 0)
 	add_child(_panel)
 	var box: VBoxContainer = VBoxContainer.new()
