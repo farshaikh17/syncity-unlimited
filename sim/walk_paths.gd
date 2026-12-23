@@ -68,8 +68,23 @@ static func near(world: SimWorld, t: Vector2i, kind: String) -> bool:
 	return false
 
 
+static var _any_key: Array = []
+static var _any: bool = false
+
+
+## Whether the city has a path at all. Asked for every trip in the traffic, so it is remembered until a building comes or goes.
+static func any(world: SimWorld) -> bool:
+	var key: Array = [world.get_instance_id(), world.services.get_next_id(), world.services.service_buildings.size()]
+	if key != _any_key:
+		_any_key = key
+		_any = world.services.service_buildings.values().any(func(s: Dictionary) -> bool: return KINDS.has(str(s["def_id"])))
+	return _any
+
+
 ## The share of the trips from one street to another that are made on foot or by bicycle.
 static func share(world: SimWorld, home: Vector2i, work: Vector2i) -> float:
+	if not any(world):
+		return 0.0
 	var far: int = absi(home.x - work.x) + absi(home.y - work.y)
 	for kind: String in KINDS:
 		if far <= int(REACH[kind]) and near(world, home, kind) and near(world, work, kind):
