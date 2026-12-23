@@ -141,6 +141,16 @@ const ITEMS: Dictionary = {
 }
 
 const CARDS_PER_ROW: int = 5
+const CARD_SIZE: Vector2 = Vector2(212, 106)
+const CARD_GAP: int = 8
+## Rows of cards shown at once; more than this scroll.
+const TRAY_ROWS: int = 2
+
+
+## How many cards fit side by side in a screen this wide, leaving room at the edges.
+static func columns_for(card_count: int, screen_width: float) -> int:
+	var fit: int = maxi(1, floori((screen_width - 60.0) / (CARD_SIZE.x + CARD_GAP)))
+	return clampi(ceili(float(card_count) / float(TRAY_ROWS)), 1, fit) if card_count > CARDS_PER_ROW else mini(maxi(1, card_count), fit)
 
 signal clicked()
 signal lines_panel_requested()
@@ -153,6 +163,7 @@ var _glow_id: String = ""
 var _glow_time: float = 0.0
 var _tray: PanelContainer
 var _tray_row: GridContainer
+var _tray_scroll: ScrollContainer
 var _cards: Dictionary = {} # Button -> item Dictionary
 var _open_category: String = "select"
 var _road_options: RoadOptions
@@ -289,10 +300,14 @@ func _build_ui() -> void:
 	_tray = PanelContainer.new()
 	_tray.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	root_box.add_child(_tray)
+	# More cards than fit scroll up and down instead of running off the edge of the screen.
+	_tray_scroll = ScrollContainer.new()
+	_tray_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_tray.add_child(_tray_scroll)
 	_tray_row = GridContainer.new()
-	_tray_row.add_theme_constant_override("h_separation", 8)
-	_tray_row.add_theme_constant_override("v_separation", 8)
-	_tray.add_child(_tray_row)
+	_tray_row.add_theme_constant_override("h_separation", CARD_GAP)
+	_tray_row.add_theme_constant_override("v_separation", CARD_GAP)
+	_tray_scroll.add_child(_tray_row)
 
 	var bar: PanelContainer = PanelContainer.new()
 	bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -333,12 +348,16 @@ func _fill_tray(items: Array) -> void:
 	_cards.clear()
 	_tray.visible = not items.is_empty()
 	# Two even rows once there are more cards than fit next to each other.
-	_tray_row.columns = maxi(1, items.size()) if items.size() <= CARDS_PER_ROW else ceili(float(items.size()) / 2.0)
+	var screen_w: float = get_viewport().get_visible_rect().size.x if get_viewport() != null else 1280.0
+	var cols: int = columns_for(items.size(), screen_w)
+	_tray_row.columns = cols
+	var rows: int = ceili(float(items.size()) / float(cols))
+	_tray_scroll.custom_minimum_size = Vector2(cols * (CARD_SIZE.x + CARD_GAP) - CARD_GAP, minf(rows, TRAY_ROWS) * (CARD_SIZE.y + CARD_GAP) - CARD_GAP)
 	for item: Dictionary in items:
 		var btn: Button = Button.new()
 		btn.toggle_mode = true
 		btn.focus_mode = Control.FOCUS_NONE
-		btn.custom_minimum_size = Vector2(212, 94)
+		btn.custom_minimum_size = CARD_SIZE
 		var lock_text: String = _lock_reason(item)
 		btn.disabled = not lock_text.is_empty()
 		var box: VBoxContainer = _fill_box(btn, 9)
@@ -349,6 +368,8 @@ func _fill_tray(items: Array) -> void:
 			head.add_child(ToolIcon.create("lock", 14.0, UiTheme.MUTED))
 		var name_lbl: Label = UiTheme.label(str(item["label"]), 15, UiTheme.MUTED if btn.disabled else UiTheme.TEXT)
 		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_lbl.clip_text = true
+		name_lbl.custom_minimum_size = Vector2(40, 0)
 		head.add_child(name_lbl)
 		head.add_child(UiTheme.label(_price_text(item), 14, UiTheme.MUTED if btn.disabled else UiTheme.GOOD))
 		var info: Label = UiTheme.label(lock_text if btn.disabled else _detail_text(item), 12, UiTheme.WARN if btn.disabled else UiTheme.MUTED)

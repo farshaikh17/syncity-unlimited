@@ -86,6 +86,9 @@ func _go() -> void:
 		var after: String = "%d %s %s" % [int(cfg.quality_preset), str(rig.position), str(rig.get("_zoom_distance"))]
 		print("RESTORED: ", before == after, " | ", before, " | ", after)
 		print(sp._report)
+	elif page.begins_with("tray_"):
+		menu.close()
+		(main.get_node("BottomToolbar") as BottomToolbar).open_category(page.substr(5))
 	elif page == "settings":
 		menu._open("settings")
 	elif page == "plotstart":
