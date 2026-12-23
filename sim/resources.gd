@@ -397,7 +397,8 @@ func price(world: SimWorld, kind: String) -> float:
 
 
 func ship_limit(world: SimWorld) -> int:
-	return 150 + 250 * (world.neighbours.connected.size() + world.wide.region_bonus)
+	# A mine makes 50 to 60 a month, so one road out should carry a handful of them: 17 coal mines used to pile up unsold.
+	return 200 + 500 * (world.neighbours.connected.size() + world.wide.region_bonus)
 
 
 ## What the towns next door can still take of one kind this month. Large when the city is not part of a region.
