@@ -314,10 +314,7 @@ func take_photo() -> void:
 	set_ui_hidden(was_hidden)
 	problem_icons.visible = badges_shown
 	_taking_photo = false
-	if path.is_empty():
-		notices.show_notice("The photo was not saved", "Is the disk full?", UiTheme.BAD)
-	else:
-		notices.show_notice("Photo saved", path)
+	notices.show_photo_result(path)
 
 
 func is_ui_hidden() -> bool:
