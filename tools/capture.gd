@@ -70,6 +70,8 @@ func _run_captures() -> void:
 		{"name": "suburb", "focus": Vector3(82.0 * ts, 2.5, 62.0 * ts), "dist": 120.0, "yaw": -35.0, "pitch": 40.0, "time": 0.36, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "suburb_noon", "focus": Vector3(82.0 * ts, 2.5, 62.0 * ts), "dist": 120.0, "yaw": -35.0, "pitch": 40.0, "time": 0.50, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "downtown", "focus": Vector3(68.0 * ts, 4.0, 62.0 * ts), "dist": 250.0, "yaw": 38.0, "pitch": 34.0, "time": 0.65, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "midrise_close", "focus": Vector3(68.0 * ts, 10.0, 62.0 * ts), "dist": 66.0, "yaw": 38.0, "pitch": 20.0, "time": 0.50, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "midrise_back", "focus": Vector3(68.0 * ts, 10.0, 62.0 * ts), "dist": 66.0, "yaw": 218.0, "pitch": 20.0, "time": 0.50, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "overview", "focus": Vector3(64.0 * ts, 2.0, 64.0 * ts), "dist": 900.0, "yaw": -30.0, "pitch": 48.0, "time": 0.46, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "waterfront", "focus": Vector3(66.0 * ts, 1.0, 84.0 * ts), "dist": 150.0, "yaw": 155.0, "pitch": 26.0, "time": 0.72, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "industry", "focus": Vector3(38.0 * ts, 2.5, 62.0 * ts), "dist": 180.0, "yaw": -125.0, "pitch": 34.0, "time": 0.56, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
