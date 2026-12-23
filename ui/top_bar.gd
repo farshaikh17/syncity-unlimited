@@ -109,13 +109,13 @@ func refresh() -> void:
 	if _sim_world == null or _funds_label == null:
 		return
 	var net: int = _sim_world.budget.last_net
-	_city_label.text = _sim_world.city_name
-	_funds_label.text = UiTheme.money(_sim_world.funds)
+	_set_metric(_city_label, _sim_world.city_name)
+	_set_metric(_funds_label, _compact_money(_sim_world.funds), UiTheme.money(_sim_world.funds))
 	_funds_label.add_theme_color_override("font_color", UiTheme.BAD if _sim_world.funds < 0 else UiTheme.TEXT)
-	_net_label.text = "%s%s a month" % ["+" if net >= 0 else "", UiTheme.money(net)]
+	_set_metric(_net_label, "%s%s / mo" % ["+" if net >= 0 else "", _compact_money(net)], "%s%s a month" % ["+" if net >= 0 else "", UiTheme.money(net)])
 	_net_label.add_theme_color_override("font_color", UiTheme.GOOD if net >= 0 else UiTheme.BAD)
 	var people: int = _sim_world.demand_model.pop_total
-	_pop_label.text = "Population " + UiTheme.number(people)
+	_set_metric(_pop_label, "Population " + UiTheme.number(people))
 	var next_m: Dictionary = _sim_world.milestones.next_milestone(people)
 	if next_m.is_empty():
 		_milestone_label.text = "%s (Max)" % _sim_world.milestones.current_name
@@ -123,9 +123,10 @@ func refresh() -> void:
 	else:
 		_milestone_label.text = "Next: %s at %d" % [str(next_m.get("name", "")), int(next_m.get("population", 0))]
 		_goal_bar.value = float(people) / maxf(1.0, float(next_m.get("population", 1)))
+	_milestone_label.tooltip_text = _milestone_label.text
 	var date: PackedStringArray = UiTheme.date_text(_sim_world.month_count).split(", ")
-	_date_label.text = "%d %s" % [(_sim_world.tick_count % _sim_world.ticks_per_month) + 1, date[0]]
-	_year_label.text = date[1]
+	_set_metric(_date_label, "%d %s" % [(_sim_world.tick_count % _sim_world.ticks_per_month) + 1, date[0]])
+	_set_metric(_year_label, date[1])
 	_bar_r.set_demand(_sim_world.demand_model.bar_r)
 	_bar_c.set_demand(_sim_world.demand_model.bar_c)
 	_bar_i.set_demand(_sim_world.demand_model.bar_i)
@@ -147,26 +148,35 @@ func _build_ui() -> void:
 		return
 	var panel: PanelContainer = PanelContainer.new()
 	panel.theme = UiTheme.get_theme()
-	panel.add_theme_stylebox_override("panel", UiTheme.bar_box())
 	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	panel.offset_left = 8.0
+	panel.offset_right = -8.0
+	panel.offset_top = 4.0
 	panel.offset_bottom = UiTheme.TOP_HEIGHT
+	var glass: StyleBoxFlat = UiTheme.dock_box()
+	glass.content_margin_top = 0.0
+	glass.content_margin_bottom = 0.0
+	panel.add_theme_stylebox_override("panel", glass)
 	add_child(panel)
 	var side_room: MarginContainer = MarginContainer.new()
-	side_room.add_theme_constant_override("margin_left", 14)
-	side_room.add_theme_constant_override("margin_right", 6)
+	side_room.add_theme_constant_override("margin_left", 6)
+	side_room.add_theme_constant_override("margin_right", 4)
 	panel.add_child(side_room)
 	var hbox: HBoxContainer = HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 18)
+	hbox.add_theme_constant_override("separation", 8)
 	side_room.add_child(hbox)
 
 	_build_name(hbox)
+	_divider(hbox)
 	_date_label = UiTheme.label("", 16)
 	_year_label = UiTheme.label("", 11, UiTheme.MUTED)
 	_stack(hbox, _date_label, _year_label, 62)
 	_build_speeds(hbox)
+	_divider(hbox)
 	_funds_label = UiTheme.label("", 16)
 	_net_label = UiTheme.label("", 11)
-	_stack(hbox, _funds_label, _net_label, 118).tooltip_text = "Money you have, and how it changes every month"
+	_stack(hbox, _funds_label, _net_label, 126).tooltip_text = "Money you have, and how it changes every month"
+	_divider(hbox)
 	_milestone_label = UiTheme.label("", 11, UiTheme.MUTED)
 	_goal_bar = ProgressBar.new()
 	_goal_bar.max_value = 1.0
@@ -180,15 +190,16 @@ func _build_ui() -> void:
 	goal.add_theme_constant_override("separation", 3)
 	goal.tooltip_text = "New buildings open as the city grows"
 
+	_divider(hbox)
 	_build_demand(hbox)
-	var spacer: Control = Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hbox.add_child(spacer)
 	_weather_label = UiTheme.label("", 13, UiTheme.MUTED)
+	_bound_label(_weather_label)
+	_weather_label.custom_minimum_size.x = 88.0
+	_weather_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_weather_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hbox.add_child(_weather_label)
 
+	_divider(hbox)
 	var buttons: HBoxContainer = HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 2)
 	hbox.add_child(buttons)
@@ -200,7 +211,7 @@ func _build_ui() -> void:
 	] as Array[Array]:
 		var b: Button = UiTheme.icon_button(str(entry[0]), str(entry[1]), entry[2] as Callable, str(entry[3]), true)
 		UiTheme.flat(b)
-		b.custom_minimum_size = Vector2(52, 38)
+		b.custom_minimum_size = Vector2(50, 34)
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		buttons.add_child(b)
 
@@ -222,13 +233,46 @@ func _build_ui() -> void:
 
 func _stack(parent: Control, top: Control, bottom: Control, min_width: int) -> VBoxContainer:
 	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", -3)
+	box.add_theme_constant_override("separation", -2)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.custom_minimum_size = Vector2(min_width, 0)
-	box.add_child(top)
-	box.add_child(bottom)
+	for control: Control in [top, bottom] as Array[Control]:
+		if control is Label:
+			_bound_label(control as Label)
+		box.add_child(control)
 	parent.add_child(box)
 	return box
+
+
+## Give the city information stable widths; changing simulation values must not move buttons.
+func _bound_label(label: Label) -> void:
+	label.clip_text = true
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	label.mouse_filter = Control.MOUSE_FILTER_PASS
+
+
+func _set_metric(label: Label, shown: String, full: String = "") -> void:
+	label.text = shown
+	label.tooltip_text = shown if full.is_empty() else full
+
+
+## Keep ordinary balances exact and exceptionally large ones readable at a glance.
+static func _compact_money(amount: int) -> String:
+	var magnitude: float = absf(float(amount))
+	if magnitude < 100000000.0:
+		return UiTheme.money(amount)
+	for unit: Array in [[1e12, "T"], [1e9, "B"], [1e6, "M"]] as Array[Array]:
+		if magnitude >= float(unit[0]):
+			return "%s$%.1f%s" % ["-" if amount < 0 else "", magnitude / float(unit[0]), str(unit[1])]
+	return UiTheme.money(amount)
+
+
+func _divider(parent: Control) -> void:
+	var line: VSeparator = VSeparator.new()
+	line.custom_minimum_size = Vector2(1, 22)
+	line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(line)
 
 
 func _banner(parent: Control, content: Label) -> PanelContainer:
@@ -273,8 +317,6 @@ func _make_demand_bar(parent: Control, icon_id: String, tint: Color) -> DemandBa
 ## The name of the city and how many people live there.
 func _build_name(parent: Control) -> void:
 	_city_label = UiTheme.label("", 16)
-	_city_label.clip_text = true
-	_city_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_pop_label = UiTheme.label("", 11, UiTheme.MUTED)
 	_stack(parent, _city_label, _pop_label, 138).tooltip_text = "Your city, and how many people live here"
 
@@ -304,7 +346,7 @@ func _paint_speeds() -> void:
 
 ## The weather is a quiet line in the bar. A disaster, or the warning for one, is a red message over the city.
 func set_weather(text: String, alarm: String) -> void:
-	_weather_label.text = text
+	_set_metric(_weather_label, text)
 	_alarm_label.text = alarm
 	_alarm_panel.visible = not alarm.is_empty()
 
