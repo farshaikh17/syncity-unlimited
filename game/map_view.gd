@@ -16,6 +16,7 @@ var _terrain_material: ShaderMaterial
 var _water_material: ShaderMaterial
 var _water_plane: MeshInstance3D
 var _horizon_skirt: MeshInstance3D
+var _horizon_noise: FastNoiseLite = FastNoiseLite.new()
 var _shadows: bool = true
 ## The landscape the map was cut from (height(x, y) in tiles) and where the map sits in it: the land around the map is then the
 ## real land beyond the edge. A region, a LandGen map or Mumbai.
@@ -35,13 +36,18 @@ func get_water_material() -> ShaderMaterial:
 func build(p_terrain: TerrainMap) -> void:
 	terrain = p_terrain
 	_region_land = null
+	_region_origin = Vector2i.ZERO
 	_neighbour_skyline = null
 	_clear_children()
 	if terrain == null:
 		return
 
 	_terrain_material = ShaderNoise.make_material("res://game/shaders/terrain_ground.gdshader")
+	_horizon_noise.seed = terrain.width * 173 + terrain.height * 277
+	_horizon_noise.frequency = 0.011
+	_horizon_noise.fractal_octaves = 3
 	_terrain_material.set_shader_parameter("sea_level", terrain.sea_level)
+	_terrain_material.set_shader_parameter("playable_extent", Vector2(terrain.width, terrain.height) * terrain.tile_size)
 	_terrain_material.set_shader_parameter("col_grass_lush", GRASS_LUSH)
 	_terrain_material.set_shader_parameter("col_grass_fresh", GRASS_FRESH)
 
@@ -367,6 +373,24 @@ func _apron_piece(vertices: PackedVector3Array, normals: PackedVector3Array, col
 	return mesh
 
 
+## Sample the same apron triangles used by the rendered ground, in world metres.
+func apron_ground_at(world_x: float, world_z: float) -> float:
+	var tile := Vector2(world_x, world_z) / terrain.tile_size
+	var extent := Vector2(terrain.width, terrain.height)
+	if tile.x < -extent.x or tile.y < -extent.y or tile.x >= extent.x * 2.0 or tile.y >= extent.y * 2.0:
+		return NAN
+	var grid_cell: Vector2 = (tile + extent) / float(APRON_STEP)
+	var start: Vector2i = Vector2i(grid_cell.floor() * float(APRON_STEP) - extent)
+	var frac: Vector2 = grid_cell - grid_cell.floor()
+	var nw: float = _apron_height(start.x, start.y)
+	var se: float = _apron_height(start.x + APRON_STEP, start.y + APRON_STEP)
+	if frac.x >= frac.y:
+		var ne: float = _apron_height(start.x + APRON_STEP, start.y)
+		return nw + (ne - nw) * frac.x + (se - ne) * frac.y
+	var sw: float = _apron_height(start.x, start.y + APRON_STEP)
+	return nw + (sw - nw) * frac.y + (se - sw) * frac.x
+
+
 ## Height at a corner outside the map (tile units, may be negative).
 func _apron_height(gx: int, gy: int) -> float:
 	if _region_land != null:
@@ -377,11 +401,17 @@ func _apron_height(gx: int, gy: int) -> float:
 	var h: float = terrain.get_corner_height(_mirror(gx, terrain.width), _mirror(gy, terrain.height))
 	var out_x: float = float(maxi(-gx, gx - terrain.width)) / float(terrain.width)
 	var out_y: float = float(maxi(-gy, gy - terrain.height)) / float(terrain.height)
-	var far: float = smoothstep(0.45, 0.95, maxf(out_x, out_y))
+	var far: float = smoothstep(0.20, 0.96, maxf(out_x, out_y))
 	if far <= 0.0:
 		return h
-	var hills: float = 12.0 + sin(float(gx) * 0.022) * 6.0 + cos(float(gy) * 0.025) * 5.0
-	return lerpf(h, terrain.sea_level + hills, far)
+	return lerpf(h, _horizon_height(Vector2i(gx, gy)), far)
+
+
+## Detached cities have no regional heightmap. Broad valleys and offset hills replace the flat backdrop.
+func _horizon_height(tile: Vector2i) -> float:
+	var terrain_noise: float = _horizon_noise.get_noise_2d(float(tile.x), float(tile.y))
+	var rise: float = _horizon_noise.get_noise_2d(float(tile.x) * 0.37 + 260.0, float(tile.y) * 0.37 - 90.0)
+	return terrain.sea_level + 5.0 + smoothstep(-0.25, 0.65, rise) * 16.0 + pow(smoothstep(-0.25, 0.65, terrain_noise), 1.6) * 82.0
 
 
 static func _mirror(v: int, size: int) -> int:
@@ -390,7 +420,7 @@ static func _mirror(v: int, size: int) -> int:
 	return size * 2 - v if v > size else v
 
 
-## Flat strips from the outer edge of the apron to the horizon, and a hidden wall under the map edge that closes small gaps.
+## Place ridges past the apron and close small gaps underneath the map edge.
 func _add_far_land(mesh: ArrayMesh, vertices: PackedVector3Array, cols: int, rows: int) -> void:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -405,18 +435,7 @@ func _add_far_land(mesh: ArrayMesh, vertices: PackedVector3Array, cols: int, row
 		ring.append(vertices[(rows - 1) * cols + x])
 	for y: int in range(rows - 1, 0, -1):
 		ring.append(vertices[y * cols])
-	var col: Color = Color(0.30, 0.345, 0.16)
-	if _region_land != null:
-		_add_far_hills(st, ring, middle)
-		ring = PackedVector3Array()
-	for i: int in range(ring.size()):
-		var a: Vector3 = ring[i]
-		var b: Vector3 = ring[(i + 1) % ring.size()]
-		var a_out: Vector3 = a + (a - middle).normalized() * FAR_LAND_M
-		var b_out: Vector3 = b + (b - middle).normalized() * FAR_LAND_M
-		a_out.y = 20.0
-		b_out.y = 20.0
-		_add_skirt_quad(st, a, a_out, b_out, b, col, col, col, col)
+	_add_far_hills(st, ring, middle)
 	for i: int in range(terrain.width):
 		_add_edge_wall(st, Vector2i(i, 0), Vector2i(i + 1, 0))
 		_add_edge_wall(st, Vector2i(i, terrain.height), Vector2i(i + 1, terrain.height))
@@ -445,6 +464,8 @@ func _add_far_hills(st: SurfaceTool, ring: PackedVector3Array, middle: Vector3) 
 
 ## Height for the coarse far rings. Out there a river or a pond would smear into a long stripe, so only wide water stays.
 func _far_height(g: Vector2i, broad_only: bool) -> float:
+	if _region_land == null:
+		return _horizon_height(g)
 	var h: float = float(_region_land.call("height", g.x, g.y))
 	if broad_only and h < terrain.sea_level:
 		for side: Vector2i in [Vector2i(16, 0), Vector2i(-16, 0), Vector2i(0, 16), Vector2i(0, -16)]:

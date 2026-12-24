@@ -21,6 +21,7 @@ const SPECIES_MID: Array[Vector2] = [Vector2(2.7, 5.6), Vector2(2.5, 5.0), Vecto
 const SPECIES_FAR: Array[Vector2] = [Vector2(2.3, 5.6), Vector2(2.2, 5.2), Vector2(1.7, 5.6), Vector2(1.7, 7.0), Vector2(1.0, 8.4), Vector2(2.5, 5.2)]
 
 var sim_world: SimWorld
+var _map_view: MapView
 var _foliage_mat: ShaderMaterial
 var _tree_count: int = 0
 var _tree_records: Dictionary = {} # Vector2i tile -> Array[Dictionary]
@@ -47,8 +48,9 @@ var _transit_tiles: Dictionary = {}
 var _transit_revision: int = -1
 
 
-func setup(p_world: SimWorld) -> void:
+func setup(p_world: SimWorld, map_view: MapView = null) -> void:
 	sim_world = p_world
+	_map_view = map_view
 	_ensure_assets()
 	_connect_signals()
 	_generate_initial_nature()
@@ -303,6 +305,8 @@ func refresh_terrain(rect: Rect2i) -> void:
 				moved.append(e)
 			_set_tile_trees(t, moved)
 	_dirty_cells_for_rect(area)
+	if area.position.x <= 1 or area.position.y <= 1 or area.end.x >= sim_world.width - 1 or area.end.y >= sim_world.height - 1:
+		_generate_outer_skirt_trees()
 
 
 func _dirty_cells_for_rect(area: Rect2i) -> void:
@@ -432,6 +436,8 @@ func _generate_outer_skirt_trees() -> void:
 	for cell_v: Variant in _skirt_records.keys():
 		_dirty_cells[cell_v] = true
 	_skirt_records.clear()
+	if _map_view == null:
+		return
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = sim_world.seed_value + 9101
 	var total_w: float = float(sim_world.width) * sim_world.terrain.tile_size
@@ -445,20 +451,15 @@ func _generate_outer_skirt_trees() -> void:
 		var wz: float = rng.randf_range(-520.0, total_h + 520.0)
 		if wx >= 0.0 and wx <= total_w and wz >= 0.0 and wz <= total_h:
 			continue
-		var gx: int = clampi(int(wx / sim_world.terrain.tile_size), 0, sim_world.width)
-		var gy: int = clampi(int(wz / sim_world.terrain.tile_size), 0, sim_world.height)
-		var edge_h: float = sim_world.terrain.get_corner_height(gx, gy)
-		if edge_h <= sea + 0.5:
-			continue
 		var clump: float = (n_clump.get_noise_2d(wx, wz) + 1.0) * 0.5
 		if clump < 0.34:
 			continue
-		var d_out: float = maxf(maxf(-wx, wx - total_w), maxf(-wz, wz - total_h))
-		var t_mid: float = clampf(d_out / 700.0, 0.0, 1.0)
-		var h_mid: float = maxf(3.2, 4.5 + sin(wx * 0.0028) * 10.0 + cos(wz * 0.0031) * 9.0)
-		var y_est: float = lerpf(edge_h, h_mid, t_mid)
 		var sc: float = rng.randf_range(0.85, 1.50)
-		var xf: Transform3D = Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc), Vector3(wx, y_est - 0.15, wz))
+		var yaw: float = rng.randf() * TAU
+		var ground: float = _map_view.apron_ground_at(wx, wz)
+		if is_nan(ground) or ground <= sea + 0.5:
+			continue
+		var xf: Transform3D = Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * sc), Vector3(wx, ground - 0.15, wz))
 		var cell: Vector2i = ChunkedMultiMesh.cell_of(xf.origin)
 		if not _skirt_records.has(cell):
 			_skirt_records[cell] = []

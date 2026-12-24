@@ -220,19 +220,50 @@ func _is_inside_block(x: int, y: int) -> bool:
 	return sides >= 3
 
 
-## Zoned land that waits for its building: turned earth inside corner pegs, sometimes with a delivery of sand or pipes.
+## The exposed sides of a waiting plot. Touching plots of the same zone read as one patch of earth.
+func _plot_edges(tile: Vector2i, category: int) -> int:
+	var mask: int = 0
+	for side: int in RoadGraph.DIRS.size():
+		var n: Vector2i = tile + RoadGraph.DIRS[side]
+		if not sim_world.terrain.in_tile_bounds(n.x, n.y) or not _is_open(n.x, n.y):
+			mask |= 1 << side
+		elif Zones.category_of(int(sim_world.zone_layer.get_value(n.x, n.y))) != category or not _lot_for_yard_tile(n.x, n.y).is_empty():
+			mask |= 1 << side
+	return mask
+
+
+## Waiting plots follow the corners of the terrain. Survey marks stand only on the edge of the group.
 func _draw_plot(st: SurfaceTool, t: Vector2i) -> void:
 	var ts: float = sim_world.terrain.tile_size
 	var base: Vector3 = Vector3((float(t.x) + 0.5) * ts, UtilityView.footprint_ground(sim_world, t, Vector2i.ONE), (float(t.y) + 0.5) * ts)
 	var sd: float = _rnd(t.x, t.y, 11)
 	var cat: int = Zones.category_of(int(sim_world.zone_layer.get_value(t.x, t.y)))
-	var earth: Color = Color(0.52, 0.42, 0.29).darkened(0.08 * sd)
-	var flag: Color = Color(0.36, 0.78, 0.40) if cat == Zones.Category.RESIDENTIAL else (Color(0.34, 0.62, 0.95) if cat == Zones.Category.COMMERCIAL else Color(0.95, 0.76, 0.25))
-	O.add_flat_slab(st, base + Vector3(0.0, 0.09, 0.0), ts - 0.7, ts - 0.7, earth, O.MAT_STONE, 1.0, sd)
-	for c: Vector2 in [Vector2(-1.0, -1.0), Vector2(1.0, -1.0), Vector2(1.0, 1.0), Vector2(-1.0, 1.0)]:
-		var peg: Vector3 = base + Vector3(c.x * (ts * 0.5 - 0.7), 0.45, c.y * (ts * 0.5 - 0.7))
-		O.add_box(st, peg, Vector3(0.14, 0.9, 0.14), Color(0.86, 0.80, 0.66), O.MAT_TRIM, 0.0, sd)
-		O.add_box(st, peg + Vector3(0.0, 0.45, 0.0), Vector3(0.36, 0.22, 0.36), flag, O.MAT_TRIM, 0.0, sd)
+	var edges: int = _plot_edges(t, cat)
+	var corners: Array[Vector2i] = [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.ONE, Vector2i.DOWN]
+	var points: PackedVector3Array = PackedVector3Array()
+	for corner: Vector2i in corners:
+		var g: Vector2i = t + corner
+		points.append(Vector3(float(g.x) * ts, sim_world.terrain.get_corner_height(g.x, g.y) + 0.04, float(g.y) * ts))
+	for face: Vector3i in [Vector3i(0, 1, 2), Vector3i(0, 2, 3)]:
+		var normal: Vector3 = (points[face.z] - points[face.x]).cross(points[face.y] - points[face.x]).normalized()
+		for index: int in [face.x, face.y, face.z]:
+			st.set_color(Color(0.47, 0.37, 0.25, 0.76))
+			st.set_normal(normal)
+			st.set_uv(Vector2(corners[index]))
+			st.set_uv2(Vector2(float(edges), 0.0))
+			st.add_vertex(points[index])
+	if edges == 0:
+		return
+	if sd < 0.25:
+		var side: Vector2i = Vector2i.ZERO
+		for i: int in RoadGraph.DIRS.size():
+			if edges & (1 << i):
+				side = RoadGraph.DIRS[i]
+				break
+		var offset: Vector3 = Vector3(side.x, 0, side.y) * (ts * 0.5 - 0.68)
+		var colors: Array[Color] = [Color(0.32, 0.56, 0.34), Color(0.36, 0.51, 0.71), Color(0.63, 0.51, 0.27)]
+		O.add_box(st, base + offset + Vector3.UP * 0.25, Vector3(0.095, 0.50, 0.095), Color(0.63, 0.57, 0.47), O.MAT_TRIM, 0.0, sd)
+		O.add_box(st, base + offset + Vector3.UP * 0.50, Vector3(0.24, 0.12, 0.15), colors[clampi(cat - 1, 0, 2)], O.MAT_TRIM, 0.0, sd)
 	var pick: float = _rnd(t.x, t.y, 12)
 	if pick < 0.12:
 		LandmarkBuilder.add_frustum(st, base + Vector3(1.2, 0.1, -0.8), 1.5, 0.15, 1.1, 8, Color(0.80, 0.68, 0.44), O.MAT_STONE)

@@ -651,7 +651,7 @@ func bind_world(p_world: SimWorld) -> void:
 	if not spec.is_empty():
 		map_view.set_region_land(LandGen.source(spec), spec["origin"] as Vector2i)
 	if nature_view != null:
-		nature_view.setup(sim_world)
+		nature_view.setup(sim_world, map_view)
 	road_mesh_builder.setup(sim_world)
 	road_mesh_builder.rebuild_all()
 	zone_overlay.setup(sim_world)

@@ -13,6 +13,7 @@ global uniform float season_autumn;
 global uniform float season_bare;
 uniform float cloud_shadow_strength = 0.24;
 uniform float sea_level = 0.0;
+uniform vec2 playable_extent;
 
 // Kinds of ground, as seen on screen in the sun.
 uniform vec3 col_grass_lush : source_color = vec3(0.31, 0.39, 0.20);
@@ -90,9 +91,16 @@ void fragment() {
 	col = mix(col, sand_c, clamp(sand_w, 0.0, 1.0));
 	rough = mix(rough, mix(0.88, 0.24, wet_w * smoothstep(-0.25, 0.0, rel_h)), clamp(sand_w, 0.0, 1.0));
 
+	// Beyond the playable edge, irregular woodland and pasture values break up the sunlit apron.
+	vec2 beyond = max(-xz, xz - playable_extent);
+	float apron = smoothstep(15.0, 285.0, max(beyond.x, beyond.y));
+	float heath = smoothstep(0.29, 0.57, n_macro * 0.53 + n_big * 0.42 + n_med * 0.09);
+	float cover = apron * (1.0 - sand_w) * (1.0 - 0.85 * rock_w);
+	col = mix(col, col * mix(vec3(0.87, 0.94, 0.78), vec3(0.40, 0.58, 0.44), heath), cover * 0.76);
+
 	// Subtle distant color softening to blend horizon skirt nicely
 	float dist_f = smoothstep(450.0, 1800.0, length(CAMERA_POSITION_WORLD - v_world_pos));
-	col = mix(col, mix(col_grass_lush, col_grass_fresh, 0.5), dist_f * 0.22 * (1.0 - clamp(sand_w, 0.0, 1.0)));
+	col = mix(col, mix(col_grass_lush, col_grass_fresh, 0.5), dist_f * mix(0.22, 0.10, apron) * (1.0 - clamp(sand_w, 0.0, 1.0)));
 
 	// Seasons: yellowing grass in autumn, dark wet ground in rain, snow that settles on flat land first.
 	col = mix(col, vec3(0.27, 0.25, 0.13), season_bare * 0.30 * (1.0 - rock_w) * (1.0 - clamp(sand_w, 0.0, 1.0)));

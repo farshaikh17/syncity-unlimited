@@ -71,6 +71,13 @@ static func _empty_land(assert_fn: Callable) -> void:
 	world.command_bus.zone_area(Rect2i(8, 8, 6, 6), Zones.Type.RESIDENTIAL_LOW)
 	view.flush()
 	assert_fn.call(not view._chunks.is_empty(), "Zoned land that waits for a building shows as a building plot")
+	assert_fn.call(view._plot_edges(Vector2i(10, 10), Zones.Category.RESIDENTIAL) == 0
+		and view._plot_edges(Vector2i(8, 8), Zones.Category.RESIDENTIAL) == 9,
+		"Waiting land joins through the middle and marks only its exposed sides")
+	var mesh: Mesh = (view._chunks.values()[0] as MeshInstance3D).mesh
+	var encoded_edges: PackedVector2Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+	assert_fn.call(Vector2(9.0, 0.0) in encoded_edges and Vector2.ZERO in encoded_edges,
+		"Waiting plot mesh encodes both the outer edge and uninterrupted interior")
 	for y: int in [30, 38]:
 		world.command_bus.place_road(Vector2i(20, y), Vector2i(30, y), "street")
 	for x: int in [20, 30]:

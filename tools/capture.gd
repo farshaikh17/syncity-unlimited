@@ -64,6 +64,9 @@ func _run_captures() -> void:
 	await _wait_frames(3)
 
 	_world = ShowcaseBuilder.build_showcase_world() if _block_theme.is_empty() else ShowcaseBlock.build(_block_theme)
+	if _only.has("waiting_plots"):
+		_world.command_bus.place_road(Vector2i(89, 62), Vector2i(99, 62), "street")
+		_world.command_bus.zone_area(Rect2i(90, 63, 8, 5), Zones.Type.RESIDENTIAL_LOW)
 	var gs: GameSettings = GameSettings.new()
 	gs.apply_preset(_preset)
 	gs.auto_performance = false
@@ -105,6 +108,8 @@ func _run_captures() -> void:
 		{"name": "downtown", "focus": Vector3(68.0 * ts, 4.0, 62.0 * ts), "dist": 250.0, "yaw": 38.0, "pitch": 34.0, "time": 0.65, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "midrise_close", "focus": Vector3(68.0 * ts, 10.0, 62.0 * ts), "dist": 66.0, "yaw": 38.0, "pitch": 20.0, "time": 0.50, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "midrise_back", "focus": Vector3(68.0 * ts, 10.0, 62.0 * ts), "dist": 66.0, "yaw": 218.0, "pitch": 20.0, "time": 0.50, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "map_edge", "focus": Vector3(116.0 * ts, 4.0, 73.0 * ts), "dist": 100.0, "yaw": -90.0, "pitch": 9.0, "time": 0.48, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "waiting_plots", "focus": Vector3(94.0 * ts, 0.6, 65.0 * ts), "dist": 46.0, "yaw": 25.0, "pitch": 52.0, "time": 0.50, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "overview", "focus": Vector3(64.0 * ts, 2.0, 64.0 * ts), "dist": 900.0, "yaw": -30.0, "pitch": 48.0, "time": 0.46, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "waterfront", "focus": Vector3(66.0 * ts, 1.0, 84.0 * ts), "dist": 150.0, "yaw": 155.0, "pitch": 26.0, "time": 0.72, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "industry", "focus": Vector3(38.0 * ts, 2.5, 62.0 * ts), "dist": 180.0, "yaw": -125.0, "pitch": 34.0, "time": 0.56, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},

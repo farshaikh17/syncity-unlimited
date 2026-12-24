@@ -161,6 +161,26 @@ void fragment() {
 		em = win_light_tint(hash21(cell + 7.1 + b_seed * 13.0)) * lit * night_factor * 1.25 * shade_grad;
 		rough = mix(0.42, 0.08, mullion);
 		metal = mix(0.50, 0.28, mullion);
+	} else if (kind < 0.78) {
+		// Prepared plots share the world-space soil pattern; only the outside gets a ragged grass edge.
+		int edges = int(round(UV2.x));
+		float border = 1.0;
+		if ((edges & 1) != 0) { border = min(border, UV.y); }
+		if ((edges & 2) != 0) { border = min(border, 1.0 - UV.x); }
+		if ((edges & 4) != 0) { border = min(border, 1.0 - UV.y); }
+		if ((edges & 8) != 0) { border = min(border, UV.x); }
+		vec2 ground = v_world_pos.xz;
+		float patch = noise2(ground * 0.19 + 18.7);
+		float chunks = noise2(ground * 2.3);
+		float margin = border + (noise2(ground * 1.3) - 0.5) * 0.10;
+		if (margin < 0.018) {
+			discard;
+		}
+		float cleared = smoothstep(0.018, 0.24, margin);
+		vec3 tufts = mix(vec3(0.075, 0.118, 0.032), vec3(0.126, 0.172, 0.052), patch);
+		vec3 earth = base_c * (0.69 + patch * 0.48 + (chunks - 0.5) * 0.27);
+		base_c = mix(tufts, earth, cleared * (0.78 + patch * 0.22));
+		rough = 0.96;
 	} else if (kind < 0.86) {
 		if (v_world_norm.y > 0.95) {
 			// Lawns: the same grass as the open land, a little more cared for.
