@@ -38,13 +38,21 @@ static func build() -> ArrayMesh:
 			var low_b: Vector3 = Vector3(side * tail.y * 0.94, _sill(tail.x), tail.x)
 			var belt_a: Vector3 = Vector3(a.x * 1.025, lerpf(low_a.y, a.y, 0.58), a.z)
 			var belt_b: Vector3 = Vector3(b.x * 1.025, lerpf(low_b.y, b.y, 0.58), b.z)
-			VehicleModels._face(st, [low_a, low_b, belt_b, belt_a], Vector3(side, -0.19, 0.0).normalized(), Part.PAINT)
-			VehicleModels._face(st, [belt_a, belt_b, b, a], Vector3(side, 0.20, 0.0).normalized(), Part.PAINT)
+			var side_a: Vector3 = _normal(lead.x, Vector3(side, 0.0, 0.0))
+			var side_b: Vector3 = _normal(tail.x, Vector3(side, 0.0, 0.0))
+			var low_normal_a: Vector3 = _normal(lead.x, Vector3(side, -0.30, 0.0))
+			var low_normal_b: Vector3 = _normal(tail.x, Vector3(side, -0.30, 0.0))
+			var high_normal_a: Vector3 = _normal(lead.x, Vector3(side, 0.34, 0.0))
+			var high_normal_b: Vector3 = _normal(tail.x, Vector3(side, 0.34, 0.0))
+			_panel(st, [low_a, low_b, belt_b, belt_a], [low_normal_a, low_normal_b, side_b, side_a])
+			_panel(st, [belt_a, belt_b, b, a], [side_a, side_b, high_normal_b, high_normal_a])
 			var deck_a: Vector3 = Vector3(a.x * 0.83, a.y + 0.07, a.z)
 			var deck_b: Vector3 = Vector3(b.x * 0.83, b.y + 0.07, b.z)
-			VehicleModels._face(st, [a, b, deck_b, deck_a], Vector3(side * 0.42, 0.90, 0.0), Part.PAINT)
-			VehicleModels._face(st, [deck_a, deck_b, Vector3(0, deck_b.y + 0.025, b.z),
-				Vector3(0, deck_a.y + 0.025, a.z)], Vector3.UP, Part.PAINT)
+			var deck_normal_a: Vector3 = _normal(lead.x, Vector3(side * 0.18, 1.0, 0.0))
+			var deck_normal_b: Vector3 = _normal(tail.x, Vector3(side * 0.18, 1.0, 0.0))
+			_panel(st, [a, b, deck_b, deck_a], [high_normal_a, high_normal_b, deck_normal_b, deck_normal_a])
+			_panel(st, [deck_a, deck_b, Vector3(0, deck_b.y + 0.025, b.z), Vector3(0, deck_a.y + 0.025, a.z)],
+				[deck_normal_a, deck_normal_b, _normal(tail.x, Vector3.UP), _normal(lead.x, Vector3.UP)])
 	for z: float in [stations.front(), stations.back()]:
 		var row: Vector3 = _section(z)
 		var facing: Vector3 = Vector3(0.0, 0.0, signf(z))
@@ -78,6 +86,24 @@ static func build() -> ArrayMesh:
 			VehicleModels._wheel(st, Vector3(side * 0.728, TYRE, axle), TYRE, side, 16)
 			_wheel_face(st, side, axle)
 	return st.commit()
+
+
+## Keep highlights continuous between the sampled sections of the sheet metal.
+static func _normal(z: float, transverse: Vector3) -> Vector3:
+	var from_z: float = maxf(PROFILE[0].x, z - 0.15)
+	var to_z: float = minf(PROFILE.back().x, z + 0.15)
+	var slope: Vector3 = (_section(to_z) - _section(from_z)) / (to_z - from_z)
+	var along: float = -absf(transverse.x) * slope.y - transverse.y * slope.z
+	return Vector3(transverse.x, transverse.y, along).normalized()
+
+
+static func _panel(st: SurfaceTool, vertices: Array[Vector3], normals: Array[Vector3]) -> void:
+	var inward: bool = (vertices[1] - vertices[0]).cross(vertices[2] - vertices[0]).dot(normals[0]) > 0.0
+	for i: int in ([0, 2, 1, 0, 3, 2] if inward else [0, 1, 2, 0, 2, 3]):
+		st.set_color(Color.WHITE)
+		st.set_uv2(Vector2.ZERO)
+		st.set_normal(normals[i])
+		st.add_vertex(vertices[i])
 
 
 static func _wheel_face(st: SurfaceTool, side: float, axle: float) -> void:
