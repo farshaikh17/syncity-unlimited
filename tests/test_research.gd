@@ -22,7 +22,7 @@ static func run(assert_fn: Callable) -> void:
 
 static func _loads(assert_fn: Callable) -> void:
 	var world: SimWorld = _world()
-	var r: ResearchSystem = world.research
+	var r = world.research
 	assert_fn.call(r.branches.has("nuclear") and r.branches.has("solar") and r.branches.has("wind") and r.branches.has("hydro") and r.branches.has("mining") and r.branches.has("oil") and r.branches.has("industry") and r.branches.has("water"), "Research: all eight branches load")
 	assert_fn.call(not r.is_researched("nuclear"), "Research: nothing is researched at the start")
 	assert_fn.call(r.researched_count() == 0, "Research: research count starts at zero")
