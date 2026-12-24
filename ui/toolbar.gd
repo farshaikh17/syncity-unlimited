@@ -99,6 +99,8 @@ const ITEMS: Dictionary = {
 		{"label": "Deep Wells", "service": "deep_wells", "text": "Much water, far from any shore."},
 		{"label": "Water Treatment", "service": "water_treatment", "text": "Cleans dirty tap water."},
 		{"label": "Water Pipe", "service": "water_pipe", "text": "Only for gaps without a road."},
+		{"label": "Sewage Outlet", "service": "sewage_outlet", "text": "Releases untreated sewage. Build at the shore."},
+		{"label": "Sewage Treatment Plant", "service": "sewage_plant", "text": "Cleans sewage up to its capacity."},
 	],
 	"services": [
 		{"label": "Police", "service": "police_station", "text": "Keeps crime down."},
