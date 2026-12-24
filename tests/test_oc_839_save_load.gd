@@ -28,6 +28,7 @@ static func run(assert_fn: Callable) -> void:
 
 static func _round_trip(assert_fn: Callable) -> void:
 	var world: SimWorld = _city()
+	var funds_before: int = world.funds
 	var hash_before: String = world.state_hash()
 	var paths: Array[String] = [
 		"user://test_839_named.city",
@@ -43,7 +44,7 @@ static func _round_trip(assert_fn: Callable) -> void:
 		assert_fn.call(back != null, "V3-839: %s loads" % path)
 		if back != null:
 			assert_fn.call(back.state_hash() == hash_before, "V3-839: %s loads back the exact city state" % path)
-			assert_fn.call(back.funds == 120000, "V3-839: %s funds restored" % path)
+			assert_fn.call(back.funds == funds_before, "V3-839: %s funds restored" % path)
 			assert_fn.call(int(back.deposits.stock["fuel"]) == 300, "V3-839: %s fuel stock restored" % path)
 			assert_fn.call(int(back.deposits.stock["oil"]) == 200, "V3-839: %s oil stock restored" % path)
 			assert_fn.call(str(back.deposits.sell_mode["fuel"]) == "reserve", "V3-839: %s sell mode restored" % path)
