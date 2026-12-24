@@ -43,7 +43,7 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 
 **Read `docs/briefs/README.md` and the brief of your task before you start.**
 
-## First release: progress (changed 24 December, 5:50 PM India time)
+## First release: progress (changed 24 December, 6:00 PM India time)
 
 The owner will install and play only when it looks and works finished. Everything not listed here comes after.
 
