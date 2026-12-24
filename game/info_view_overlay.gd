@@ -155,8 +155,6 @@ static func _home_color(world: SimWorld, tx: int, ty: int) -> Color:
 
 
 static func _parking_color(world: SimWorld, tx: int, ty: int) -> Color:
-		if not world.options.parking:
-			return Color(0.5, 0.5, 0.5, 0.6)
 		var id: int = world.tile_to_building[ty * world.width + tx]
 		var b: Dictionary = world.buildings.get(id, {}) as Dictionary
 		if b.is_empty():
@@ -180,7 +178,7 @@ static func _rubbish_color(world: SimWorld, tx: int, ty: int) -> Color:
 			var sz: Vector2i = Vector2i(int(sz_arr[0]), int(sz_arr[1]))
 			var origin: Vector2i = s["origin"] as Vector2i
 			if tx >= origin.x and tx < origin.x + sz.x and ty >= origin.y and ty < origin.y + sz.y:
-				return Color(0.2, 0.8, 0.3, 0.15).lerp(Color(0.65, 0.20, 0.10, 0.78), stress)
+				return Color(0.2, 0.8, 0.3, 0.15).lerp(Color(0.65, 0.20, 0.10, 0.78), clampf(stress * 1.5, 0.0, 1.0))
 		return EMPTY_LAND
 
 
