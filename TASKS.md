@@ -452,7 +452,7 @@ Acceptance: UI/logic tests covering all five clarity fixes.
 ## Antigravity's queue
 Rules: section 9 of `docs/WORKING-TOGETHER.md`. One small pull request each.
 
-**Graphics only** (24 December, 9:30 PM India time). The code tasks that were here are now GPT's. First: the single tree and ground patch of `docs/briefs/41-trees-ground.md`, then stop for review. After the yes, the order in that brief: trees, light and far views, streets, cars, then V3-819. V3-163 (bare land at the map edge) goes with the ground work. One Blender or Godot run at a time.
+**Graphics only** (24 December, 9:45 PM India time). The code tasks that were here are now GPT's. 1. Light and far views: deeper colour, no wash-out, a better horizon (`game/day_night.gd`, `game/graphics_applier.gd`, sky and water). 2. Streets close up (V3-817, from `gpt/V3-817-close-streets`). Then, after the plan thread reviews the two trials of `docs/briefs/41-trees-ground.md` (OpenCode chats 10 and 11): more trees and ground, cars, V3-819, V3-163. Do not edit `game/tree_models.gd` or `game/shaders/terrain_ground.gdshader` before that. One Blender or Godot run at a time.
 
 ## OpenCode's queue
 
@@ -464,6 +464,7 @@ Rules: section 9 of `docs/WORKING-TOGETHER.md`. One small pull request each.
 - Chat 6 (the only Blender chat): V3-811 (from `oc/V3-811-homes`), then V3-813, then V3-814.
 - Chat 7 (new): V3-606 (brief 20), V3-706 (brief 28), V3-602 (brief 16). Antigravity skips these, and V3-732/733.
 - Chat 8: V3-711 (brief 21), in four steps.
+- Chat 10: one Blender tree (brief 41), then stop. Chat 11: one patch of ground (brief 41), then stop.
 - Chat 9: hunt for faults in the release; failing tests only (`tests/test_oc_hunt_*.gd`), no game code.
 Rules: section 11 of `docs/WORKING-TOGETHER.md`. Each chat does only its own line, one branch and draft pull request per task.
 - **Chat 1** (a new DeepSeek chat, after 8:20 PM India time): V3-813, then V3-814 (brief 38), from `main` (V3-812 is merged). No wait for review.

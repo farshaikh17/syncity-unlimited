@@ -1,6 +1,6 @@
 # 41. Trees and ground that look finished (24 December)
 
-The owner rejected the look again: cone and blob trees, flat pale green ground, washed-out far views. ChatGPT is off graphics. **Antigravity** does this. Do it before any other graphics work.
+The owner rejected the look again: cone and blob trees, flat pale green ground, washed-out far views. ChatGPT is off graphics. **Two trials first** (changed 24 December, evening): OpenCode chat 10 does only the tree, chat 11 only the ground. Each opens a draft pull request and stops for review. A no-Godot rule does not apply to these two: they need Blender or Godot to show pictures, one run at a time. **Antigravity** meanwhile does light and far views, then streets, and leaves `tree_models.gd` and `terrain_ground.gdshader` alone until the trials are reviewed.
 
 ## What failed before (do not repeat)
 - V3-815 (branch `gpt/V3-815-trees`): flat see-through leaf cards with bare trunk and sticks showing. They read as paper fans or dead saplings, and parks looked empty.
