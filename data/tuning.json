@@ -112,6 +112,12 @@
     "fire_chance": 0.001,
     "clinic_reach": 50.0
   },
+  "sewage": {
+    "free_until_population": 2000.0,
+    "health_penalty": 12.0,
+    "desirability_penalty": 8.0,
+    "outlet_pollution": 12.0
+  },
   "economy": {
     "starting_funds": 50000,
     "default_tax_rate": 9,
