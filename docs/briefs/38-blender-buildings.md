@@ -33,3 +33,8 @@ Only GPT changes the loader and shaders. Until V3-810 is done, OpenCode shows it
 - Own designs only. Textures and models: our own or CC0.
 - Players and builds must not need Blender: finished `.glb` files (each with a `_mid` version) go in the game, listed in `assets/CREDITS.md`.
 - Keep Low and Medium within 1,000 draw calls and 700,000 triangles a picture. Say the numbers.
+
+## Running Godot on a shared laptop (Goose and OpenCode)
+
+- **Give your own copy's full path after `--path`** in every Godot command, and check `project.godot` is there first. Never run Godot from a parent folder.
+- **Never close Godot by name** (no `taskkill` by image name, no `Stop-Process -Name`). Stop only the process you started yourself, by its process id.
