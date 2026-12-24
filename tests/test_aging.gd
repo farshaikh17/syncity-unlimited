@@ -52,6 +52,22 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(aging.total_adults() >= 0, "Total adults is non-negative")
 	assert_fn.call(aging.total_adults() <= total_after, "Total adults <= total residents")
 
+	# 50-year stability: population should not collapse or explode over 600 months.
+	var stable: AgingSystem = AgingSystem.new()
+	stable.register_building(1, 1000)
+	stable.register_building(2, 500)
+	stable.register_building(3, 200)
+	mock.buildings[3] = {}
+	var total_before: int = stable.total_residents()
+	var month: int = 0
+	while month < 600:
+		stable.step_month(mock)
+		month += 1
+	var total_after: int = stable.total_residents()
+	# Population should stay within a reasonable band (not collapse to near zero, not explode).
+	assert_fn.call(total_after > 50, "Population does not collapse after 50 years (got %d)" % total_after)
+	assert_fn.call(total_after < 5000, "Population does not explode after 50 years (got %d)" % total_after)
+
 
 ## Mock world with just enough for AgingSystem.step_month.
 class_name MockWorld
