@@ -49,6 +49,21 @@ STYLES = {
         ground_h=4.4, wall="#e6c98c", base="#9c7a44", trim="#f0e6d2",
         frame="#5c4a3a", metal="#34383a", roof="#6b5c44", dome="#a87a3c",
         paving="#c7ad82", door="#4a3b2e", glass="#5a6a5a", plant="#6b7a44"),
+    "city_hall_eu": dict(
+        kind="city_hall_eu", width=30.0, depth=22.0, seed=301, floors=3,
+        ground_h=5.2, floor_h=4.0, wall="#d8cbb8", base="#a89a86", trim="#e8e2d6",
+        frame="#5c4a3a", metal="#34383a", roof="#7a6a54", tower="#8a7a64",
+        paving="#b8a896", door="#4a3b2e", glass="#4a5761", plant="#5e704a"),
+    "city_hall_us": dict(
+        kind="city_hall_us", width=34.0, depth=24.0, seed=302, floors=3,
+        ground_h=5.4, floor_h=4.2, wall="#e8dcc8", base="#8f5b46", trim="#d7d0c0",
+        frame="#4a4742", metal="#34383a", roof="#444038", tower="#6a6058", cross="#a42424",
+        paving="#9c8c7a", door="#3d2e26", glass="#4e5d68", plant="#4f6838"),
+    "city_hall_in": dict(
+        kind="city_hall_in", width=30.0, depth=22.0, seed=303, floors=3,
+        ground_h=5.0, floor_h=4.0, wall="#e6c98c", base="#9c7a44", trim="#f0e6d2",
+        frame="#5c4a3a", metal="#34383a", roof="#6b5c44", dome="#a87a3c",
+        paving="#c7ad82", door="#4a3b2e", glass="#5a6a5a", plant="#6b7a44"),
 }
 
 
@@ -292,10 +307,203 @@ def build_clinic_in(m, st, rng):
         com.bollard(m, x, d / 2 + 2.4)
 
 
+def build_city_hall_eu(m, st, rng):
+    """European HALL: classical block with a central clock tower and cupola."""
+    w, d = st["width"], st["depth"]
+    g = st["ground_h"]; fh = st["floor_h"]; floors = st["floors"]
+    top = g + (floors - 1) * fh
+    sides = com.sides_of(w, d)
+    front, back, right, left = sides[0], sides[2], sides[1], sides[3]
+    wall_col, base_col, trim = st["wall"], st["base"], st["trim"]
+    frame, metal, roof = st["frame"], st["metal"], st["roof"]
+    tower_col, door_col = st["tower"], st["door"]
+
+    for side in sides:
+        com.wall(m, side, -side.width / 2, side.width / 2, 0.0, g, wall_col, PLASTER)
+    com.perimeter_band(m, sides, 0.0, 0.55, 0.0, 0.14, shade(base_col, 0.9), STONE)
+
+    for fl in range(1, floors):
+        y0 = g + (fl - 1) * fh
+        y1 = y0 + fh
+        com.grid_floor(m, front, rng, y0, y1, 5, 0.5, 1.5, 1.0, 0.75, 0.26,
+                       wall_col, PLASTER, frame, trim, trim, STONE, leaves=2)
+        com.grid_floor(m, back, rng, y0, y1, 4, 0.6, 1.4, 1.0, 0.72, 0.26,
+                       wall_col, PLASTER, frame, trim, trim, STONE, leaves=2)
+        com.grid_floor(m, right, rng, y0, y1, 3, 1.0, 1.3, 1.0, 0.72, 0.26,
+                       wall_col, PLASTER, frame, trim, trim, STONE, leaves=2)
+        com.grid_floor(m, left, rng, y0, y1, 3, 1.0, 1.3, 1.0, 0.72, 0.26,
+                       wall_col, PLASTER, frame, trim, trim, STONE, leaves=2)
+
+    ent_w = 2.4; cx = 0.0
+    com.grid_floor(m, front, rng, 0.0, g, 3, 0.5, 1.6, 1.0, 0.75, 0.26,
+                   wall_col, PLASTER, frame, trim, trim, STONE, leaves=2,
+                   skip={1})
+    com.glazed_door(m, front, rng, cx - ent_w / 2, cx + ent_w / 2, 0.05, g - 0.05,
+                    0.34, frame, door_col, trim, transom_y=2.7, leaves=2,
+                    plain=True, kick=0.34, handle_col=rgb("#b79a5e"))
+    for i in range(4):
+        m.box((0.0, 0.14 + i * 0.15, d / 2 + 0.25 + i * 0.95),
+              (ent_w + 1.2, 0.15, 1.0), shade(base_col, 0.88), STONE)
+    m.box((0.0, 0.74, d / 2 + 4.1), (ent_w + 1.4, 0.10, 1.2), trim, STONE)
+    com.sign_board(m, front, cx - 3.0, cx + 3.0, metal, trim, "HALL", y0=g + 3.6, y1=g + 4.3)
+
+    com.roof_slab(m, w, d, top, roof, ROOF, cut=0.0)
+    com.parapet(m, w, d, top, 0.8, wall_col, trim, PLASTER)
+
+    tw = 5.6; th = 10.0; tz = d / 2 - tw / 2 - 0.55
+    m.box((0.0, top + th / 2.0, tz), (tw, th, tw), tower_col, STONE)
+    for yy in (top + th * 0.5, top + th * 0.8):
+        m.box((0.0, yy, tz + tw / 2 - 0.06), (tw - 0.2, 0.9, 0.12), st["glass"], GLASS)
+        m.box((0.0, yy, tz - tw / 2 + 0.06), (tw - 0.2, 0.9, 0.12), st["glass"], GLASS)
+        m.box((tw / 2 - 0.06, yy, tz), (0.12, 0.9, tw - 0.2), st["glass"], GLASS)
+        m.box((-tw / 2 + 0.06, yy, tz), (0.12, 0.9, tw - 0.2), st["glass"], GLASS)
+    dome(m, 0.0, top + th + 0.55, tz, 1.7, 1.6, tower_col, ROOF)
+
+    com.roof_clutter(m, w, d, top, st, rng, variant="clinic")
+    com.pavement(m, w, d / 2, st, rng, depth=3.4)
+    com.planter(m, rng, -w / 2 + 1.6, d / 2 + 0.8, 1.6, 0.82, 0.64,
+                shade(base_col, 0.9))
+    com.planter(m, rng, w / 2 - 1.6, d / 2 + 0.8, 1.6, 0.82, 0.64,
+                shade(base_col, 0.9))
+    for x in (-w / 2 + 0.5, w / 2 - 0.5):
+        com.bollard(m, x, d / 2 + 3.1)
+
+
+def build_city_hall_us(m, st, rng):
+    """American HALL: symmetrical flat-roof block, deep entrance canopy,
+    strong cornice and a flagpole."""
+    w, d = st["width"], st["depth"]
+    g = st["ground_h"]; fh = st["floor_h"]; floors = st["floors"]
+    top = g + (floors - 1) * fh
+    sides = com.sides_of(w, d)
+    front, back, right, left = sides[0], sides[2], sides[1], sides[3]
+    wall_col, base_col, trim = st["wall"], st["base"], st["trim"]
+    frame, metal, roof = st["frame"], st["metal"], st["roof"]
+    tower_col, door_col, cross_col = st["tower"], st["door"], st["cross"]
+
+    com.wall(m, front, -w / 2, w / 2, 0.0, 0.9, base_col, BRICK)
+    com.wall(m, front, -w / 2, w / 2, 0.9, g, wall_col, PLASTER)
+    com.wall(m, back, -w / 2, w / 2, 0.0, g, wall_col, PLASTER)
+    com.wall(m, right, -d / 2, d / 2, 0.0, g, wall_col, PLASTER)
+    com.wall(m, left, -d / 2, d / 2, 0.0, g, wall_col, PLASTER)
+    com.perimeter_band(m, sides, 0.0, 0.55, 0.0, 0.14, shade(base_col, 0.9), STONE)
+
+    for fl in range(1, floors):
+        y0 = g + (fl - 1) * fh
+        y1 = y0 + fh
+        com.grid_floor(m, front, rng, y0, y1, 5, 0.5, 1.6, 1.0, 0.75, 0.28,
+                       wall_col, PLASTER, frame, trim, trim, STONE, leaves=2)
+        com.grid_floor(m, back, rng, y0, y1, 4, 0.6, 1.5, 1.0, 0.72, 0.28,
+                       wall_col, PLASTER, frame, trim, trim, STONE, leaves=2)
+        com.grid_floor(m, right, rng, y0, y1, 3, 1.0, 1.4, 1.0, 0.74, 0.28,
+                       wall_col, PLASTER, frame, trim, trim, STONE, leaves=2)
+        com.grid_floor(m, left, rng, y0, y1, 3, 1.0, 1.4, 1.0, 0.74, 0.28,
+                       wall_col, PLASTER, frame, trim, trim, STONE, leaves=2)
+
+    ent_w = 2.6; cx = 0.0
+    com.grid_floor(m, front, rng, 0.9, g, 3, 0.55, 1.7, 1.0, 0.78, 0.30,
+                   wall_col, PLASTER, frame, trim, trim, STONE, leaves=2,
+                   skip={1})
+    com.glazed_door(m, front, rng, cx - ent_w / 2, cx + ent_w / 2, 0.05, g - 0.05,
+                    0.42, frame, door_col, trim, transom_y=2.8, leaves=2,
+                    plain=True, kick=0.36, handle_col=rgb("#c8b071"))
+    m.box((0.0, g + 0.25, d / 2 + 0.95), (ent_w + 2.4, 0.16, 2.6), metal, TRIM)
+    m.box((0.0, g + 0.44, d / 2 + 2.10), (ent_w + 2.6, 0.10, 0.16), trim, STONE)
+    s = 1.2; thk = 0.14
+    com.sign_stroke(m, front, cx - s / 2, g + 2.6, cx + s / 2, g + 2.6, thk, 0.15, 0.18, cross_col)
+    com.sign_stroke(m, front, cx, g + 2.6 - s / 2, cx, g + 2.6 + s / 2, thk, 0.15, 0.18, cross_col)
+    com.sign_board(m, front, cx - 3.2, cx + 3.2, metal, trim, "HALL", y0=g + 3.8, y1=g + 4.5)
+
+    com.roof_slab(m, w, d, top, roof, ROOF, cut=0.0)
+    com.parapet(m, w, d, top, 0.9, wall_col, trim, PLASTER)
+    # Flagpole at the front centre of the roof.
+    m.cylinder((0.0, top + 0.9 + 9.0 / 2.0, d / 2 - 1.4), 0.10, 9.0, tower_col, TRIM, sides=10)
+    m.box((0.0, top + 0.9 + 9.0 + 0.1, d / 2 - 1.4), (0.22, 0.22, 0.22), cross_col, TRIM)
+
+    com.roof_clutter(m, w, d, top, st, rng, variant="clinic")
+    com.pavement(m, w, d / 2, st, rng, depth=3.6)
+    com.planter(m, rng, -w / 2 + 1.8, d / 2 + 0.8, 1.7, 0.84, 0.66,
+                shade(base_col, 0.9))
+    com.planter(m, rng, w / 2 - 1.8, d / 2 + 0.8, 1.7, 0.84, 0.66,
+                shade(base_col, 0.9))
+    for x in (-w / 2 + 0.5, w / 2 - 0.5):
+        com.bollard(m, x, d / 2 + 3.3)
+
+
+def build_city_hall_in(m, st, rng):
+    """Indian HALL: flat-roof block with a central dome, corner chhatris
+    and an arcaded veranda on the front."""
+    w, d = st["width"], st["depth"]
+    g = st["ground_h"]; fh = st["floor_h"]; floors = st["floors"]
+    top = g + (floors - 1) * fh
+    sides = com.sides_of(w, d)
+    front, back, right, left = sides[0], sides[2], sides[1], sides[3]
+    wall_col, base_col, trim = st["wall"], st["base"], st["trim"]
+    frame, metal, roof = st["frame"], st["metal"], st["roof"]
+    dome_col, door_col = st["dome"], st["door"]
+
+    for side in sides:
+        com.wall(m, side, -side.width / 2, side.width / 2, 0.0, g, wall_col, PLASTER)
+    com.perimeter_band(m, sides, 0.0, 0.55, 0.0, 0.14, shade(base_col, 0.9), STONE)
+
+    for fl in range(1, floors):
+        y0 = g + (fl - 1) * fh
+        y1 = y0 + fh
+        com.grid_floor(m, front, rng, y0, y1, 4, 0.6, 1.5, 1.0, 0.78, 0.26,
+                       wall_col, PLASTER, frame, trim, trim, STONE, leaves=2)
+        com.grid_floor(m, back, rng, y0, y1, 4, 0.6, 1.4, 1.0, 0.72, 0.26,
+                       wall_col, PLASTER, frame, trim, trim, STONE, leaves=2)
+        com.grid_floor(m, right, rng, y0, y1, 3, 1.0, 1.3, 1.0, 0.72, 0.26,
+                       wall_col, PLASTER, frame, trim, trim, STONE, leaves=2)
+        com.grid_floor(m, left, rng, y0, y1, 3, 1.0, 1.3, 1.0, 0.72, 0.26,
+                       wall_col, PLASTER, frame, trim, trim, STONE, leaves=2)
+
+    ent_w = 2.0; cx = 0.0
+    # Arcaded veranda columns across the front.
+    for sx in (-1.0, 1.0):
+        x = cx + sx * 3.4
+        m.box((x, 1.7, d / 2 - 0.20), (0.66, 3.6, 0.66), shade(base_col, 0.88), STONE)
+        m.box((x, 0.2, d / 2 - 0.20), (0.88, 0.44, 0.88), shade(base_col, 0.78), STONE)
+        m.box((x, 3.85, d / 2 - 0.20), (0.90, 0.30, 0.90), trim, STONE)
+    com.grid_floor(m, front, rng, 0.0, g, 4, 0.6, 1.6, 1.0, 0.78, 0.26,
+                   wall_col, PLASTER, frame, trim, trim, STONE, leaves=2,
+                   skip={1, 2})
+    com.glazed_door(m, front, rng, cx - ent_w / 2, cx + ent_w / 2, 0.05, g - 0.05,
+                    0.30, frame, door_col, trim, transom_y=2.5, leaves=1,
+                    plain=True, kick=0.30, handle_col=rgb("#b79a5e"))
+    for sx in (-1.0, 1.0):
+        x = cx + sx * 1.3
+        for yy in (1.1, 2.1):
+            m.box((x, yy, d / 2 - 0.10), (0.10, 0.95, 0.09), trim, TRIM)
+    com.sign_board(m, front, cx - 2.6, cx + 2.6, metal, trim, "HALL", y0=g + 3.1, y1=g + 3.75)
+
+    com.roof_slab(m, w, d, top, roof, ROOF, cut=0.0)
+    com.parapet(m, w, d, top, 0.7, wall_col, trim, PLASTER)
+    # Central dome above the entrance, with four small corner chhatris.
+    dome(m, cx, top + 0.4, 0.0, 2.2, 2.4, dome_col, ROOF)
+    ch = 1.1; cr = 0.9
+    for sx in (-1.0, 1.0):
+        for sz in (-1.0, 1.0):
+            mx = sx * (w / 2 - 1.6); mz = sz * (d / 2 - 1.6) - 0.6
+            dome(m, mx, top + 0.3, mz, cr, ch, dome_col, ROOF)
+
+    com.roof_clutter(m, w, d, top, st, rng, variant="clinic")
+    com.pavement(m, w, d / 2, st, rng, depth=3.2)
+    com.planter(m, rng, -w / 2 + 1.5, d / 2 + 0.75, 1.5, 0.8, 0.62,
+                shade(base_col, 0.9))
+    com.planter(m, rng, w / 2 - 1.5, d / 2 + 0.75, 1.5, 0.8, 0.62,
+                shade(base_col, 0.9))
+    for x in (-w / 2 + 0.5, w / 2 - 0.5):
+        com.bollard(m, x, d / 2 + 2.9)
+
+
 BUILDERS = {
     "clinic_eu": build_clinic_eu,
     "clinic_us": build_clinic_us,
     "clinic_in": build_clinic_in,
+    "city_hall_eu": build_city_hall_eu,
+    "city_hall_us": build_city_hall_us,
+    "city_hall_in": build_city_hall_in,
 }
 
 
