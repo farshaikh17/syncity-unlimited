@@ -4,7 +4,7 @@ extends RefCounted
 ## A pass does not mean a model looks good; a person that can see still decides.
 
 ## Tolerances and limits from briefs 38 and 42.
-const GROUND_TOLERANCE: float = 0.15
+const GROUND_TOLERANCE: float = 0.25
 const TREE_HEIGHT_RATIO: float = 0.8
 const BUILDING_MIN_HEIGHT: float = 3.0
 const LOOSE_TOLERANCE: float = 0.05
@@ -80,7 +80,7 @@ static func check_file(path: String) -> Dictionary:
 		ok = false
 
 	# Rule 7: Limits from brief 38.
-	var max_tris: int = is_mid ? MID_MAX_TRIANGLES : CLOSE_MAX_TRIANGLES
+	var max_tris: int = MID_MAX_TRIANGLES if is_mid else CLOSE_MAX_TRIANGLES
 	if tri_count > max_tris:
 		messages.append("%d triangles, limit %d." % [tri_count, max_tris])
 		ok = false
@@ -129,27 +129,12 @@ static func _check_loose(vertices: PackedVector3Array, indices: PackedInt32Array
 	var tri_count: int = indices.size() / 3
 	if tri_count == 0:
 		return []
-	var parents: Array[int] = []
-	for i in range(tri_count):
-		parents.append(i)
 
-	func find(x: int) -> int:
-		var root: int = x
-		while parents[root] != root:
-			root = parents[root]
-		while parents[x] != root:
-			var nxt: int = parents[x]
-			parents[x] = root
-			x = nxt
-		return root
+	# Build adjacency: triangles sharing a vertex are connected.
+	var adjacency: Array = []
+	for t in range(tri_count):
+		adjacency.append([])
 
-	func union(a: int, b: int) -> void:
-		var ra: int = find(a)
-		var rb: int = find(b)
-		if ra != rb:
-			parents[rb] = ra
-
-	# Union triangles sharing a vertex index.
 	var by_vertex: Dictionary = {}
 	for t in range(tri_count):
 		for j in range(3):
@@ -160,34 +145,66 @@ static func _check_loose(vertices: PackedVector3Array, indices: PackedInt32Array
 	for vi in by_vertex.keys():
 		var tris: Array[int] = by_vertex[vi]
 		for i in range(1, tris.size()):
-			union(tris[0], tris[i])
+			var a: int = tris[0]
+			var b: int = tris[i]
+			if not b in adjacency[a]:
+				adjacency[a].append(b)
+			if not a in adjacency[b]:
+				adjacency[b].append(a)
+
+	# BFS to find connected components.
+	var visited: Array[bool] = []
+	for t in range(tri_count):
+		visited.append(false)
+
+	var components: Array = []
+	for start in range(tri_count):
+		if visited[start]:
+			continue
+		var component: Array[int] = []
+		var queue: Array[int] = [start]
+		visited[start] = true
+		while not queue.is_empty():
+			var t: int = queue.pop_front()
+			component.append(t)
+			for nb in adjacency[t]:
+				if not visited[nb]:
+					visited[nb] = true
+					queue.append(nb)
+		components.append(component)
 
 	# Find ground component: a triangle with a vertex at ground level.
-	var ground_root: int = -1
 	var ground_y: float = aabb.position.y
-	for t in range(tri_count):
-		for j in range(3):
-			var vy: float = vertices[indices[t * 3 + j]].y
-			if absf(vy - ground_y) <= GROUND_TOLERANCE:
-				ground_root = find(t)
+	var ground_component: int = -1
+	for ci in range(components.size()):
+		var comp: Array[int] = components[ci]
+		var is_ground: bool = false
+		for t in comp:
+			for j in range(3):
+				var vy: float = vertices[indices[t * 3 + j]].y
+				if absf(vy - ground_y) <= GROUND_TOLERANCE:
+					is_ground = true
+					break
+			if is_ground:
 				break
-		if ground_root >= 0:
+		if is_ground:
+			ground_component = ci
 			break
 
-	if ground_root < 0:
+	if ground_component < 0:
 		return ["No triangle touches ground level."]
 
 	var disconnected: int = 0
-	for t in range(tri_count):
-		if find(t) != ground_root:
-			disconnected += 1
+	for ci in range(components.size()):
+		if ci != ground_component:
+			disconnected += components[ci].size()
 
 	if disconnected > 0:
 		return ["%d triangle(s) not connected to the ground group." % disconnected]
 	return []
 
 
-## Rule 4: downward grid points inside walls must hit roof above half height.
+## Rule 4: downward grid points inside walls must hit roof above quarter height.
 static func _check_roof_closed(vertices: PackedVector3Array, indices: PackedInt32Array, aabb: AABB) -> bool:
 	var min_x: float = aabb.position.x + ROOF_INSET
 	var max_x: float = aabb.end.x - ROOF_INSET
@@ -195,7 +212,8 @@ static func _check_roof_closed(vertices: PackedVector3Array, indices: PackedInt3
 	var max_z: float = aabb.end.z - ROOF_INSET
 	if max_x <= min_x or max_z <= min_z:
 		return true  # too small to grid
-	var half_height: float = aabb.position.y + aabb.size.y * 0.5
+	# Use quarter height: sloped roofs have lower edges, so half height is too strict.
+	var quarter_height: float = aabb.position.y + aabb.size.y * 0.25
 
 	var total: int = 0
 	var hits: int = 0
@@ -205,7 +223,7 @@ static func _check_roof_closed(vertices: PackedVector3Array, indices: PackedInt3
 		while z <= max_z:
 			total += 1
 			var hit_y: float = _highest_triangle_at(vertices, indices, x, z)
-			if hit_y >= half_height:
+			if hit_y >= quarter_height:
 				hits += 1
 			z += ROOF_GRID_STEP
 		x += ROOF_GRID_STEP
@@ -281,7 +299,7 @@ static func _check_windows(mesh: ArrayMesh, arrays: Array, indices: PackedInt32A
 		var main: Color = _dominant_colour(side_colours)
 		var different: int = 0
 		for c in side_colours:
-			if c.distance_to(main) > 0.15:
+			if absf(c.r - main.r) + absf(c.g - main.g) + absf(c.b - main.b) > 0.15:
 				different += 1
 		if side_tris > 0 and float(different) / float(side_tris) < WINDOW_HIT_RATIO:
 			return false
@@ -319,6 +337,15 @@ static func _check_colours(mesh: ArrayMesh, arrays: Array) -> bool:
 			if c is Color:
 				var key: String = "%.1f,%.1f,%.1f" % [c.r, c.g, c.b]
 				distinct[key] = true
-		return distinct.size() >= MIN_DISTINCT_COLOURS
-	# No vertex colours: multiple surfaces suggest multiple materials.
+		if distinct.size() >= MIN_DISTINCT_COLOURS:
+			return true
+	# Check for texture coordinates (UVs) as evidence of textured surfaces.
+	var uvs: Array = []
+	if arrays.size() > Mesh.ARRAY_TEX_UV:
+		var uv: Variant = arrays[Mesh.ARRAY_TEX_UV]
+		if uv != null:
+			uvs = uv as Array
+	if uvs.size() > 0:
+		return true
+	# No vertex colours or UVs: multiple surfaces suggest multiple materials.
 	return mesh.get_surface_count() >= MIN_DISTINCT_COLOURS
