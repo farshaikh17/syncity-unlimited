@@ -7,6 +7,16 @@ var _failures: int = 0
 
 func _init() -> void:
 	print("Running Syncity Unlimited tests...")
+	# Load sim classes in dependency order so sim_world.gd can resolve every
+	# referenced class (e.g. NoiseSystem, Zones) when it compiles.
+	var _sim_dir = DirAccess.open("res://sim")
+	if _sim_dir != null:
+		load("res://sim/noise_pollution.gd")
+		for _f in _sim_dir.get_files():
+			if _f.ends_with(".gd") and _f != "noise_pollution.gd" and _f != "sim_world.gd":
+				load("res://sim/" + _f)
+		load("res://sim/sim_world.gd")
+		_sim_dir = null
 	_test_project_settings()
 	_test_main_scene_loads_and_instantiates()
 	for file_name: String in _find_test_files():

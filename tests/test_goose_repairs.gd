@@ -43,3 +43,4 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(crews.step_day(empty) == 0, "Repairs: step_day on empty world returns 0")
 	assert_fn.call(crews.count("road") == 0, "Repairs: count road jobs is 0 on empty world")
 	assert_fn.call(crews.total_cost() == 0, "Repairs: total_cost is 0 on empty world")
+

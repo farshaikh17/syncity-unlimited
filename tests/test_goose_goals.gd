@@ -41,3 +41,4 @@ static func run(assert_fn: Callable) -> void:
 	# step_month: on fresh world with low pop, does nothing and sets no title
 	goals.step_month(world)
 	assert_fn.call(goals.last_title == "", "Goals: step_month with low pop sets no last_title")
+

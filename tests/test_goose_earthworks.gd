@@ -29,3 +29,4 @@ static func run(assert_fn: Callable) -> void:
 	# apply: with plan heights returns a Dictionary of old heights
 	var before: Dictionary = Earthworks.apply(world, p["heights"])
 	assert_fn.call(before is Dictionary, "Earthworks: apply returns a Dictionary")
+

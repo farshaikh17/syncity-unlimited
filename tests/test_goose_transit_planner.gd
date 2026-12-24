@@ -45,3 +45,4 @@ static func run(assert_fn: Callable) -> void:
 	# rides is an array of [line, from_stop, to_stop] entries.
 	var rides: Array = journey3.get("rides", []) as Array
 	assert_fn.call(rides.size() >= 1, "Transit planner: rides array has at least one entry")
+

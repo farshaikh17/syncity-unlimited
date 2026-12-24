@@ -26,3 +26,4 @@ static func run(assert_fn: Callable) -> void:
 
 	# any: after apply, returns true
 	assert_fn.call(WalkPaths.any(world) == true, "Walk Paths: any returns true after apply")
+

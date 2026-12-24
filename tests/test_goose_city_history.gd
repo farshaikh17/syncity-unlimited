@@ -65,3 +65,4 @@ static func run(assert_fn: Callable) -> void:
 	# MAX_MONTHS and MAX_EVENTS are positive constants.
 	assert_fn.call(CityHistory.MAX_MONTHS > 0, "CityHistory: MAX_MONTHS is positive")
 	assert_fn.call(CityHistory.MAX_EVENTS > 0, "CityHistory: MAX_EVENTS is positive")
+

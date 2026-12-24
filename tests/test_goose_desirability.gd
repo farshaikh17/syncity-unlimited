@@ -48,3 +48,4 @@ static func run(assert_fn: Callable) -> void:
 	DesirabilitySystem.step_month(world)
 	dr = world.desirability_r_layer.raw_floats()
 	assert_fn.call(dr[0] > dr_before2, "Desirability: high park value raises residential desirability (%f -> %f)" % [dr_before2, dr[0]])
+

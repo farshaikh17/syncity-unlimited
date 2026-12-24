@@ -33,3 +33,4 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(civics.rating >= 0.0 and civics.rating <= 100.0, "Civics: step_month keeps rating in range")
 	assert_fn.call(civics.health >= 0.0 and civics.health <= 100.0, "Civics: step_month keeps health in range")
 	assert_fn.call(civics.education >= 0.0 and civics.education <= 100.0, "Civics: step_month keeps education in range")
+

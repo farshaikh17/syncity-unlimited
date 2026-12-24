@@ -54,3 +54,4 @@ static func run(assert_fn: Callable) -> void:
 		ey += 1
 		ex = 0
 	assert_fn.call(not any_positive, "Pollution: empty world stays at zero pollution")
+

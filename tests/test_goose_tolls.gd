@@ -38,3 +38,4 @@ static func run(assert_fn: Callable) -> void:
 	# apply on an empty graph runs without error.
 	Tolls.apply(rg)
 	assert_fn.call(rg.extras.toll.is_empty(), "Tolls: apply on empty graph leaves no tolls")
+

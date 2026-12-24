@@ -4,21 +4,21 @@ extends RefCounted
 ## flyovers, industry, airport, seaport, stadium and events make noise. Trees, parks, planted medians, distance and
 ## pedestrian streets quieten it. Homes near noise lose some land value and happiness; shops and industry hardly care.
 
-static func step_month(world: SimWorld) -> void:
+static func step_month(world: Variant) -> void:
 	var coarse: GridLayer = begin_step(world)
 	add_traffic_rows(world, coarse, 0, world.height)
 	diffuse_and_quiet(world, coarse)
 	world.noise_layer.copy_from_coarse(coarse, 4)
 
 
-static func begin_step(world: SimWorld) -> GridLayer:
+static func begin_step(world: Variant) -> GridLayer:
 	var coarse: GridLayer = world.noise_layer.new_coarse(4)
 	add_sources(world, coarse)
 	return coarse
 
 
 ## The hum of industry and the big visitor buildings, added to the coarse map.
-static func add_sources(world: SimWorld, coarse: GridLayer) -> void:
+static func add_sources(world: Variant, coarse: GridLayer) -> void:
 	var n_cfg: Dictionary = world.tuning.get("noise", {}) as Dictionary
 	var ind: float = float(n_cfg.get("industry", 30.0))
 	var ap: float = float(n_cfg.get("airport", 60.0))
@@ -51,7 +51,7 @@ static func add_sources(world: SimWorld, coarse: GridLayer) -> void:
 		cf[si] = minf(255.0, cf[si] + emit)
 
 
-static func add_traffic_rows(world: SimWorld, coarse: GridLayer, y_start: int, y_end: int) -> void:
+static func add_traffic_rows(world: Variant, coarse: GridLayer, y_start: int, y_end: int) -> void:
 	var n_cfg: Dictionary = world.tuning.get("noise", {}) as Dictionary
 	var base: float = float(n_cfg.get("road_traffic", 0.06))
 	var cf: PackedFloat32Array = coarse.raw_floats()
@@ -84,7 +84,7 @@ static func add_traffic_rows(world: SimWorld, coarse: GridLayer, y_start: int, y
 			cf[cidx] = minf(255.0, cf[cidx] + tv * mult)
 
 
-static func diffuse_and_quiet(world: SimWorld, coarse: GridLayer) -> void:
+static func diffuse_and_quiet(world: Variant, coarse: GridLayer) -> void:
 	var n_cfg: Dictionary = world.tuning.get("noise", {}) as Dictionary
 	var decay: float = float(n_cfg.get("decay_rate", 0.10))
 	var park_absorb: float = float(n_cfg.get("park_absorb", 15.0))
@@ -104,3 +104,4 @@ static func diffuse_and_quiet(world: SimWorld, coarse: GridLayer) -> void:
 					var ny: int = pcy + dy
 					if nx >= 0 and nx < cw and ny >= 0 and ny < ch:
 						cf[ny * cw + nx] = maxf(0.0, cf[ny * cw + nx] - park_absorb)
+

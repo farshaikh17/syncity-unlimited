@@ -52,3 +52,4 @@ static func run(assert_fn: Callable) -> void:
 	# Clean up: deactivate everything tested.
 	policies.set_active("neighbourhood_watch", false)
 	policies.set_active("speed_cameras", false)
+

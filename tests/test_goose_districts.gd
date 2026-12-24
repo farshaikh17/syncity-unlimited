@@ -55,3 +55,4 @@ static func run(assert_fn: Callable) -> void:
 	fresh.from_dict(saved)
 	assert_fn.call(fresh.district_at(Vector2i(11, 11)) == id3, "Districts: from_dict restores painted tiles")
 	assert_fn.call(fresh.district_at(Vector2i(1, 1)) == 0, "Districts: from_dict restores cleared tiles")
+

@@ -62,3 +62,4 @@ static func run(assert_fn: Callable) -> void:
 	ss.status = ""
 	ss.step_month(world)
 	assert_fn.call(ss.status == "", "ScenarioSystem: step_month does nothing when not playing")
+

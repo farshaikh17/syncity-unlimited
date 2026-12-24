@@ -35,3 +35,4 @@ static func run(assert_fn: Callable) -> void:
 	# low_tax_room is at least 1.0.
 	var room: float = MovingOut.low_tax_room(world, Zones.Category.RESIDENTIAL)
 	assert_fn.call(room >= 1.0, "Moving out: low_tax_room is at least 1.0")
+
