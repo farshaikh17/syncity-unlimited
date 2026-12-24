@@ -127,6 +127,73 @@ def bush(sh, radius=0.75, height=0.55):
     add_sphere(sh, Vector((-radius * 0.5, height * 0.3, -radius * 0.3)), radius * 0.55, GREEDY_GREEN, segs=8, rings=3)
 
 
+def bench(sh, length=1.5, height=0.8):
+    """A park bench: seat plank, backrest, four legs."""
+    seat_z = height * 0.45
+    # Seat plank
+    add_box(sh, Vector((0, seat_z, 0)), length, height * 0.08, height * 0.14, WOOD)
+    # Backrest plank
+    add_box(sh, Vector((0, seat_z + height * 0.3, -height * 0.07)), length, height * 0.25, height * 0.04, WOOD)
+    # Legs
+    for x in (-length * 0.35, length * 0.35):
+        add_box(sh, Vector((x, seat_z * 0.5, 0)), height * 0.05, seat_z, height * 0.05, WOOD)
+        add_box(sh, Vector((x, seat_z * 0.5, height * 0.09)), height * 0.05, seat_z, height * 0.05, WOOD)
+
+
+def street_lamp(sh, height=4.5):
+    """A street lamp: tapered pole with a lamp head."""
+    # Pole
+    add_box(sh, Vector((0, height * 0.5, 0)), height * 0.05, height * 0.9, height * 0.05, METAL)
+    # Arm
+    add_box(sh, Vector((height * 0.18, height * 0.85, 0)), height * 0.25, height * 0.04, height * 0.04, METAL)
+    # Lamp head
+    add_box(sh, Vector((height * 0.32, height * 0.85, 0)), height * 0.12, height * 0.09, height * 0.09, METAL)
+    add_sphere(sh, Vector((height * 0.32, height * 0.85, 0)), height * 0.06, METAL, segs=6, rings=3)
+
+
+def litter_bin(sh, radius=0.3, height=0.7):
+    """A litter bin: cylinder with a slightly domed lid."""
+    # Body
+    add_box(sh, Vector((0, height * 0.5, 0)), radius * 2, height * 0.85, radius * 2, METAL)
+    # Lid
+    add_box(sh, Vector((0, height * 0.92, 0)), radius * 2.2, height * 0.1, radius * 2.2, METAL)
+    add_box(sh, Vector((0, height * 0.97, 0)), radius * 1.8, height * 0.05, radius * 1.8, METAL)
+
+
+def bus_shelter(sh, width=2.2, depth=1.0, height=2.3):
+    """A bus shelter: back panel, roof, side panel."""
+    # Back panel
+    add_box(sh, Vector((0, height * 0.5, -depth * 0.5)), width, height, height * 0.04, WOOD)
+    # Side panel
+    add_box(sh, Vector((-width * 0.5, height * 0.5, 0)), height * 0.04, height, depth, WOOD)
+    # Roof
+    add_box(sh, Vector((0, height * 0.95, 0)), width * 1.1, height * 0.06, depth * 1.1, WOOD)
+    # Roof supports
+    for x in (-width * 0.4, width * 0.4):
+        add_box(sh, Vector((x, height * 0.47, -depth * 0.45)), height * 0.03, height * 0.47, height * 0.03, WOOD)
+
+
+def fence_section(sh, length=2.0, height=1.0):
+    """A fence section: posts with rails."""
+    post_count = 4
+    rail_y_top = height * 0.75
+    rail_y_bottom = height * 0.25
+    post_w = height * 0.05
+    rail_w = height * 0.03
+    rail_d = height * 0.04
+    # Posts and rails
+    for i in range(post_count):
+        t = float(i) / float(post_count - 1)
+        x = (t - 0.5) * length
+        # Post
+        add_box(sh, Vector((x, height * 0.5, 0)), post_w, height, post_w, WOOD)
+        # Top rail (between posts)
+        if i < post_count - 1:
+            x2 = (float(i + 1) / float(post_count - 1) - 0.5) * length
+            add_box(sh, Vector(((x + x2) / 2, rail_y_top, 0)), abs(x2 - x), rail_w, rail_d, WOOD)
+            add_box(sh, Vector(((x + x2) / 2, rail_y_bottom, 0)), abs(x2 - x), rail_w, rail_d, WOOD)
+
+
 def export(mesh, name):
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
@@ -141,20 +208,69 @@ def export(mesh, name):
 
 
 if __name__ == "__main__":
+    results = []
+
     # Hedge (2 m long)
     sh = Shell("hedge")
     hedge(sh, length=2.0, height=1.1, depth=0.5)
-    m1 = sh.build()
-    export(m1, "hedge")
+    m = sh.build()
+    export(m, "hedge")
+    results.append(("hedge", m))
 
     # Bush
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
     sh = Shell("bush")
     bush(sh, radius=0.75, height=0.55)
-    m2 = sh.build()
-    export(m2, "bush")
+    m = sh.build()
+    export(m, "bush")
+    results.append(("bush", m))
 
-    print("[PROPS] hedge.glb triangles: %d, bush.glb triangles: %d" % (
-        sum(len(p.vertices) - 2 for p in m1.polygons),
-        sum(len(p.vertices) - 2 for p in m2.polygons)))
+    # Bench
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+    sh = Shell("bench")
+    bench(sh, length=1.5, height=0.8)
+    m = sh.build()
+    export(m, "bench")
+    results.append(("bench", m))
+
+    # Street lamp
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+    sh = Shell("street_lamp")
+    street_lamp(sh, height=4.5)
+    m = sh.build()
+    export(m, "street_lamp")
+    results.append(("street_lamp", m))
+
+    # Litter bin
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+    sh = Shell("litter_bin")
+    litter_bin(sh, radius=0.3, height=0.7)
+    m = sh.build()
+    export(m, "litter_bin")
+    results.append(("litter_bin", m))
+
+    # Bus shelter
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+    sh = Shell("bus_shelter")
+    bus_shelter(sh, width=2.2, depth=1.0, height=2.3)
+    m = sh.build()
+    export(m, "bus_shelter")
+    results.append(("bus_shelter", m))
+
+    # Fence section
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+    sh = Shell("fence_section")
+    fence_section(sh, length=2.0, height=1.0)
+    m = sh.build()
+    export(m, "fence_section")
+    results.append(("fence_section", m))
+
+    print("[PROPS] Written: " + ", ".join(
+        "%s.glb (%d tris)" % (name, sum(len(p.vertices) - 2 for p in mesh.polygons))
+        for name, mesh in results))
