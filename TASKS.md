@@ -461,7 +461,7 @@ Rules: section 9 of `docs/WORKING-TOGETHER.md`. One small pull request each.
 One Blender or Godot run at a time.
 
 ## OpenCode's queue
-**Newest lists: 24 December, 11:45 PM India time. They replace everything said earlier.** Find your chat number and work down your list without stopping or asking. **OpenCode makes no new designs** (no models, textures or shaders): stop any you are doing and leave the pull request as it is.
+**Newest lists: 24 December, 11:45 PM India time. They replace everything said earlier.** Find your chat number and work down your list without stopping or asking. **OpenCode cannot see pictures, so it designs nothing visual** (no new models, textures or shaders): stop any you are doing and leave the pull request as it is. Never say how something looks.
 
 **Rules for every chat:** get the latest `main`; one branch `oc/<task>-<name>` and one draft pull request per task, commit and push after every step, never merge, never close Godot by name.
 - **A task is not done until GitHub's "Godot Headless Tests" is green on your pull request.** Look on GitHub before you say so.
