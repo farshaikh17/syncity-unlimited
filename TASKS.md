@@ -56,7 +56,7 @@ The owner will install and play only when it looks and works finished. Everythin
 | Bare land at the map edge and brown waiting plots (not industry) | V3-163 | GPT | waiting |
 | First sample city, residential | V3-801 | GPT | waiting |
 | Shops and offices in Blender | V3-812 | OpenCode | **done** (#375); not in the game until V3-819 |
-| Industry, then public buildings, in Blender | V3-813, V3-814 | OpenCode | next, after the 812 fixes |
+| Industry, then public buildings, in Blender | V3-813, V3-814 | OpenCode | next |
 | Trees | V3-815 | GPT | waiting |
 | Cars and buses | V3-816 | GPT | waiting |
 | Streets close up | V3-817 | GPT | waiting |
@@ -156,7 +156,7 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-811 | Blender buildings: houses and walk-ups (brief 38) | OpenCode | todo | Chat 2 |
 | V3-819 | The game uses the other Blender buildings (brief 38) | GPT | todo | First release, after V3-810 |
 | V3-812 | Blender buildings: shops and offices (brief 38) | OpenCode | todo | First task; the plan thread reviews it before the next |
-| V3-813, V3-814 | Blender buildings: industry, public buildings (brief 38) | OpenCode | todo | After the V3-812 fixes; no wait for review |
+| V3-813, V3-814 | Blender buildings: industry, public buildings (brief 38) | OpenCode | todo | Next for chat 1; no wait for review |
 | V3-815 to V3-817 | Trees, cars and streets that look finished (brief 39) | GPT | todo | First release |
 | V3-763 to V3-766 | Saving keeps everything (brief 37) | Antigravity | todo | First release |
 | V3-818 | Final test of the whole game | Claude | todo | When the rest of the first release is merged |
