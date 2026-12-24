@@ -1,5 +1,7 @@
 # 33. One finished street with free art (V3-721, continues V3-161), owner: GPT
 
+**24 December: no longer GPT's. Do not work on this.**
+
 One street of the showcase block (brief 02) as good as it can be. **Nothing is spread to the rest of the city until the owner approves the pictures.**
 
 1. Finish #320 (the fixed scene and cameras) and take **before** pictures.
