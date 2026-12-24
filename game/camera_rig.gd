@@ -420,6 +420,15 @@ func _keep_outside_buildings() -> void:
 		return
 	var eye: Vector3 = camera.global_position
 	var target: Vector3 = _pitch_pivot.global_position
+	var corrected: Vector3 = _clear_eye(eye, target)
+	if corrected.is_equal_approx(eye):
+		return
+	camera.global_position = corrected
+	var direction: Vector3 = (target - corrected).normalized()
+	camera.look_at(target, Vector3.FORWARD if absf(direction.y) > 0.999 else Vector3.UP)
+
+
+func _clear_eye(eye: Vector3, target: Vector3) -> Vector3:
 	var corrected: Vector3 = eye
 	for i: int in range(4):
 		var bounds: AABB = building_bounds_at.call(corrected)
@@ -436,8 +445,4 @@ func _keep_outside_buildings() -> void:
 		else:
 			corrected.y = bounds.end.y + BUILDING_CLEARANCE_M
 			break
-	if corrected.is_equal_approx(eye):
-		return
-	camera.global_position = corrected
-	var direction: Vector3 = (target - corrected).normalized()
-	camera.look_at(target, Vector3.FORWARD if absf(direction.y) > 0.999 else Vector3.UP)
+	return corrected
