@@ -295,7 +295,7 @@ static func _commercial_style(building: Dictionary, style_id: String, floors: in
 	if mini(size.x, size.y) < 2:
 		return ""
 	var theme: String = CityThemes.base_of(str(building.get("theme", "")))
-	if not theme.is_empty() and theme not in ["european", "american", "glass"]:
+	if not theme.is_empty() and theme not in ["european", "american"]:
 		return ""
 	var style: String = style_id.get_slice(":", 1) if style_id.contains(":") else style_id
 	match style:
