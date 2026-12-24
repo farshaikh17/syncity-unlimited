@@ -30,9 +30,9 @@ func _load(name: String) -> Variant:
 static func run(assert_fn: Callable) -> void:
 	var files: PackedStringArray = DirAccess.get_files_at(DATA_DIR)
 	var json_files: Array[String] = []
-	for f: String in files:
-		if f.ends_with(".json"):
-			json_files.push_back(f)
+	for f_name: String in files:
+		if f_name.ends_with(".json"):
+			json_files.push_back(f_name)
 	json_files.sort()
 	assert_fn.call(json_files.size() > 0, "Data links: there are data files to check")
 
@@ -63,28 +63,28 @@ static func run(assert_fn: Callable) -> void:
 				assert_fn.call(not str(entry.get("name", "")).is_empty(), "Data links: %s entry %s has a name" % [name, str(entry.get("id", ""))])
 
 	# Milestones: every unlock id names something that exists in game data.
-	var milestones: Variant = _load("milestones.json")
-	assert_fn.call(typeof(milestones) == TYPE_ARRAY, "Data links: milestones.json is an array")
-	if typeof(milestones) == TYPE_ARRAY:
+	var miles: Variant = _load("milestones.json")
+	assert_fn.call(typeof(miles) == TYPE_ARRAY, "Data links: milestones.json is an array")
+	if typeof(miles) == TYPE_ARRAY:
 		var road_keys: Array[String] = []
 		var service_keys: Array[String] = []
 		var utility_keys: Array[String] = []
 		var transit_modes: Array[String] = []
-		var r: Variant = _load("roads.json")
-		if typeof(r) == TYPE_DICTIONARY:
-			for k_v: Variant in (r as Dictionary).keys():
+		var roads: Variant = _load("roads.json")
+		if typeof(roads) == TYPE_DICTIONARY:
+			for k_v: Variant in (roads as Dictionary).keys():
 				road_keys.push_back(str(k_v))
-		var s: Variant = _load("services.json")
-		if typeof(s) == TYPE_DICTIONARY:
-			for k_v: Variant in (s as Dictionary).keys():
+		var servs: Variant = _load("services.json")
+		if typeof(servs) == TYPE_DICTIONARY:
+			for k_v: Variant in (servs as Dictionary).keys():
 				service_keys.push_back(str(k_v))
-		var u: Variant = _load("utilities.json")
-		if typeof(u) == TYPE_DICTIONARY:
-			for k_v: Variant in (u as Dictionary).keys():
+		var utils: Variant = _load("utilities.json")
+		if typeof(utils) == TYPE_DICTIONARY:
+			for k_v: Variant in (utils as Dictionary).keys():
 				utility_keys.push_back(str(k_v))
-		var t: Variant = _load("transit.json")
-		if typeof(t) == TYPE_DICTIONARY:
-			var modes: Variant = (t as Dictionary).get("modes", {}) as Dictionary
+		var trans: Variant = _load("transit.json")
+		if typeof(trans) == TYPE_DICTIONARY:
+			var modes: Variant = (trans as Dictionary).get("modes", {}) as Dictionary
 			if typeof(modes) == TYPE_DICTIONARY:
 				for k_v: Variant in modes.keys():
 					transit_modes.push_back(str(k_v))
@@ -92,15 +92,15 @@ static func run(assert_fn: Callable) -> void:
 		var road_features: Array[String] = ["bridge", "tunnel", "ramp", "roundabout", "one_way"]
 
 		var unlock_count: int = 0
-		for m_v: Variant in (milestones as Array):
+		for m_v: Variant in (miles as Array):
 			var m: Dictionary = m_v as Dictionary
 			for unlock_v: Variant in (m.get("unlocks", []) as Array):
-				var u: String = str(unlock_v)
+				var u_name: String = str(unlock_v)
 				unlock_count += 1
-				assert_fn.call(not u.is_empty(), "Data links: milestone %s unlocks a non-empty name" % str(m.get("id", "")))
-				var exists: bool = road_keys.has(u) or service_keys.has(u) or utility_keys.has(u) \
-					or transit_modes.has(u) or zone_unlocks.has(u) or road_features.has(u)
-				assert_fn.call(exists, "Data links: milestone %s unlock %s exists in game data" % [str(m.get("id", "")), u])
+				assert_fn.call(not u_name.is_empty(), "Data links: milestone %s unlocks a non-empty name" % str(m.get("id", "")))
+				var exists: bool = road_keys.has(u_name) or service_keys.has(u_name) or utility_keys.has(u_name) \
+					or transit_modes.has(u_name) or zone_unlocks.has(u_name) or road_features.has(u_name)
+				assert_fn.call(exists, "Data links: milestone %s unlock %s exists in game data" % [str(m.get("id", "")), u_name])
 		assert_fn.call(unlock_count > 0, "Data links: milestones unlock things (%d unlocks)" % unlock_count)
 
 	# Plain dictionaries parse.
