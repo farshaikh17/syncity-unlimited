@@ -717,6 +717,9 @@ func _describe_road(tiles: Array[Vector2i]) -> String:
 		"ring":
 			_preview_ok = false
 			return RoadBuilder.PROBLEM_RING
+		SanctuarySystem.PROTECTED:
+			_preview_ok = false
+			return SanctuarySystem.PROTECTED
 		_:
 			_preview_ok = false
 			return "Can't build a road here"

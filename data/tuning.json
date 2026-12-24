@@ -85,7 +85,9 @@
     "park_radius": 3
   },
   "sanctuary": {
-    "cost_per_tile": 50
+    "cost_per_tile": 50,
+    "attraction_per_tile": 0.25,
+    "attraction_limit": 20.0
   },
   "pollution": {
     "dirty_industry": 60.0,

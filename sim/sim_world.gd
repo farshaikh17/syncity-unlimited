@@ -235,16 +235,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.TOLL, func(payload: Dictionary) -> bool: return Tolls.handle(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.TRANSIT, func(payload: Dictionary) -> bool: return transit.handle(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.SANCTUARY, func(payload: Dictionary) -> bool:
-		var rect: Rect2i = payload.get("rect", Rect2i()) as Rect2i
-		var sanctuary_on: bool = bool(payload.get("sanctuary", true))
-		var tiles: int = world.sanctuary.paint(world.sanctuary_layer, world.width, world.height, rect, sanctuary_on)
-		var cost: int = tiles * world.sanctuary.cost_per_tile
-		if sanctuary_on and cost > 0 and world.funds < cost:
-			return _fail_action("Not enough funds to paint the sanctuary")
-		world.funds -= cost
-		if cost != 0:
-			world.utilities.dirty = true
-		return true)
+		return sanctuary.paint(self, payload["rect"] as Rect2i, bool(payload["sanctuary"])))
 	wide.setup(self)
 
 
@@ -774,6 +765,8 @@ func _handle_zone_area(payload: Dictionary) -> bool:
 		return false
 	if not milestones.is_zone_unlocked(zone_type):
 		return _fail_action("Locked: grow your city to unlock denser zones")
+	if zone_type != Zones.Type.NONE and sanctuary.blocks_area(sanctuary_layer, "", rect):
+		return _fail_action(SanctuarySystem.PROTECTED)
 	var streets: Array[Array] = []
 	if bool(payload.get("streets", false)):
 		streets = ZoneStreets.plan(self, rect, zone_type, bool(payload.get("turned", false)))
@@ -888,6 +881,8 @@ func get_placement_problem(def_id: String, tile: Vector2i) -> String:
 	var area: Rect2i = Rect2i(tile, Vector2i(int(sz_arr[0]), int(sz_arr[1])))
 	if not Rect2i(0, 0, width, height).encloses(area):
 		return "Too close to the edge of the map"
+	if sanctuary.blocks_area(sanctuary_layer, def_id, area):
+		return SanctuarySystem.PROTECTED
 	var kind: String = str(def.get("kind", ""))
 	if kind == "water_pipe":
 		return "There is already a pipe here" if int(utilities.water_pipes.get_value(tile.x, tile.y)) == 1 else ""
