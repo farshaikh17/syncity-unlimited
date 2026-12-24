@@ -123,8 +123,8 @@ class Mesh:
 
     def leaves(self, rng, centre, radius, count, colour, size=0.09):
         """A shrub or planter made of single leaves, so it has a ragged edge."""
-        stride = 16 if LITE else 4
-        size *= 2.5 if LITE else 1.4
+        stride = 32 if LITE else 8
+        size *= 3.0 if LITE else 1.75
         for index in range(count):
             while True:
                 d = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1)))
@@ -176,10 +176,10 @@ def bar(m, side, s0, s1, y0, y1, d0, d1, colour, kind=TRIM):
 
 def reveal(m, side, s0, s1, y0, y1, depth, colour, kind):
     d = -depth
-    m.quad(side.p(s0, y0), side.p(s0, y1), side.p(s0, y1, d), side.p(s0, y0, d), side.along, colour, kind, cut=0.08)
-    m.quad(side.p(s1, y0), side.p(s1, y1), side.p(s1, y1, d), side.p(s1, y0, d), -side.along, colour, kind, cut=0.08)
-    m.quad(side.p(s0, y0), side.p(s1, y0), side.p(s1, y0, d), side.p(s0, y0, d), (0, 1, 0), colour, kind, cut=0.08)
-    m.quad(side.p(s0, y1), side.p(s1, y1), side.p(s1, y1, d), side.p(s0, y1, d), (0, -1, 0), colour, kind, cut=0.08)
+    m.quad(side.p(s0, y0), side.p(s0, y1), side.p(s0, y1, d), side.p(s0, y0, d), side.along, colour, kind)
+    m.quad(side.p(s1, y0), side.p(s1, y1), side.p(s1, y1, d), side.p(s1, y0, d), -side.along, colour, kind)
+    m.quad(side.p(s0, y0), side.p(s1, y0), side.p(s1, y0, d), side.p(s0, y0, d), (0, 1, 0), colour, kind)
+    m.quad(side.p(s0, y1), side.p(s1, y1), side.p(s1, y1, d), side.p(s0, y1, d), (0, -1, 0), colour, kind)
 
 
 def glazing(m, side, rng, s0, s1, y0, y1, depth, frame, leaves=2, transom=True):
@@ -212,14 +212,14 @@ def balcony(m, side, rng, centre, floor_y, st, solid):
     if solid:
         bar(m, side, s0 + 0.05, s1 - 0.05, floor_y + 0.08, floor_y + 1.05, 1.15, 1.22, st["upper"], PLASTER)
     else:
-        for i in range(int((s1 - s0 - 0.1) / 0.13) + 1):
-            x = s0 + 0.05 + i * 0.13
+        for i in range(int((s1 - s0 - 0.1) / 0.24) + 1):
+            x = s0 + 0.05 + i * 0.24
             bar(m, side, x, x + 0.022, floor_y + 0.08, floor_y + 1.05, 1.19, 1.212, metal)
     bar(m, side, s0, s1, floor_y + 1.05, floor_y + 1.12, 1.15, 1.24, metal)
     for x in (s0, s1 - 0.04):
         bar(m, side, x, x + 0.04, floor_y + 1.05, floor_y + 1.11, 0.0, 1.2, metal)
-        for k in range(1, 9):
-            bar(m, side, x, x + 0.022, floor_y + 0.08, floor_y + 1.05, k * 0.135, k * 0.135 + 0.022, metal)
+        for k in range(1, 5):
+            bar(m, side, x, x + 0.022, floor_y + 0.08, floor_y + 1.05, k * 0.24, k * 0.24 + 0.022, metal)
     # What people keep on a balcony: never the same twice.
     roll = rng.random()
     x = centre + rng.choice((-1, 1)) * rng.uniform(0.7, 1.05)
@@ -253,6 +253,8 @@ def facade(m, index, st, rng):
         last = floor == floors - 1  # the top floor changes material
         colour = st["base"] if floor == 0 else (st["upper"] if last else st["wall"])
         kind = STONE if floor == 0 else (PLASTER if last else wall_kind)
+        if LITE:
+            wall(m, side, -side.width / 2 + pier, side.width / 2 - pier, y0, y1, 0, colour, kind)
         for bay in range(bays):
             left = -side.width / 2 + pier + bay * step
             right, mid = left + step, left + step / 2
@@ -271,6 +273,13 @@ def facade(m, index, st, rng):
                 half = 0.95 if (bay % 2 == 0 and front) else 0.72
                 sill, head, depth = y0 + 0.90, y1 - 0.62, 0.22
             s0, s1 = mid - half, mid + half
+            if LITE:
+                m.quad(side.p(s0, sill, 0.015), side.p(s1, sill, 0.015), side.p(s1, head, 0.015),
+                       side.p(s0, head, 0.015), side.out, rgb("#59636b"), GLASS, seed=rng.random())
+                if has_balcony:
+                    bar(m, side, mid - 1.45, mid + 1.45, y0 - 0.10, y0 + 0.08, 0, 1.25, st["trim"], STONE)
+                    wall(m, side, mid - 1.45, mid + 1.45, y0 + 0.08, y0 + 1.02, 1.24, st["metal"], TRIM)
+                continue
             wall(m, side, left, right, y0, sill, 0.0, colour, kind)
             wall(m, side, left, right, head, y1, 0.0, colour, kind)
             wall(m, side, left, s0, sill, head, 0.0, colour, kind)
@@ -299,8 +308,8 @@ def facade(m, index, st, rng):
     for k, (h, out) in enumerate(((0.10, 0.12), (0.12, 0.22), (0.10, 0.34))):
         y = top - FLOOR_H - 0.20 + sum((0.10, 0.12, 0.10)[:k])
         bar(m, side, -w - out, w + out, y, y + h, 0.0, out, st["trim"], STONE)
-    for i in range(0 if LITE else int(side.width / 0.42)):  # dentils
-        x = -w + 0.1 + i * 0.42
+    for i in range(0 if LITE else int(side.width / 0.80)):  # dentils
+        x = -w + 0.1 + i * 0.80
         bar(m, side, x, x + 0.17, top - FLOOR_H - 0.33, top - FLOOR_H - 0.20, 0.0, 0.10, st["trim"], STONE)
     # A downpipe near one corner.
     x = w - 0.28
@@ -364,6 +373,8 @@ def forecourt(m, st, rng):
     for row in range(3):
         for x in (-0.78, 0.78):
             m.box((x, 0.03, z + 1.75 + row * 0.62), (1.5, 0.07, 0.58), shade(st["base"], rng.uniform(0.9, 1.08)), STONE)
+    if LITE:
+        return
     for sign in (-1, 1):
         x = sign * 5.55
         m.box((x, 0.05, z + 1.85), (7.3, 0.10, 2.0), rgb("#5a4a38"), PLANT)
