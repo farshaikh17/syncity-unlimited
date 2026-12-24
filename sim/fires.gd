@@ -6,10 +6,11 @@ extends RefCounted
 signal fire_started(building_id: int)
 signal fire_ended(building_id: int, saved: bool)
 
-var burning: Dictionary = {} # building id -> {"days": int, "arrive": int (-1: nobody comes), "origin": Vector2i, "size": Vector2i, "height": float}
-var fires_total: int = 0
-var saved_total: int = 0
-var lost_total: int = 0
+## building id -> {"days": int, "arrive": int (-1: nobody comes), "origin": Vector2i, "size": Vector2i, "height": float}
+@export var burning: Dictionary = {}
+@export var fires_total: int = 0
+@export var saved_total: int = 0
+@export var lost_total: int = 0
 var _roll_state: int = 1
 
 
