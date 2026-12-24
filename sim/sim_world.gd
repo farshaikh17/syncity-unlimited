@@ -90,6 +90,7 @@ var coverage_health_layer: GridLayer
 var coverage_education_layer: GridLayer
 var park_layer: GridLayer
 var traffic_layer: GridLayer
+var noise_layer: GridLayer
 var water_bonus_layer: GridLayer
 var park_tiles: Array[Vector2i] = []
 var _poll_coarse: GridLayer
@@ -167,6 +168,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	coverage_education_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
 	park_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
 	traffic_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
+	noise_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
 	water_bonus_layer = LandValueSystem.build_water_bonus_layer(terrain, float(lv_cfg.get("water_bonus", 40.0)), int(lv_cfg.get("water_radius", 4)))
 
 	command_bus.before_dispatch = finish_day
@@ -463,6 +465,7 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			if part == 0:
 				month_count += 1
 				budget.collect_taxes(self)
+				NoiseSystem.step_month(self)
 			elif part == 1:
 				budget.step_month(self, true)
 				utilities.dirty = true
@@ -588,6 +591,7 @@ func _step_monthly() -> void:
 	traffic_updated.emit()
 	services.recompute_if_dirty(self)
 	PollutionSystem.step_month(self)
+	NoiseSystem.step_month(self)
 	LandValueSystem.step_month(self)
 	CrimeSystem.step_month(self)
 	DesirabilitySystem.step_month(self)
