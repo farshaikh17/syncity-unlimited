@@ -51,7 +51,8 @@ The owner will install and play only when it looks and works finished. Everythin
 |---|---|---|---|
 | Apartments made with Blender, in the game | V3-810 | GPT | being built (#373) |
 | Camera no longer goes inside buildings | V3-165 | GPT | waiting |
-| Houses and walk-ups in Blender | V3-811 | GPT | waiting |
+| Houses and walk-ups in Blender | V3-811 | OpenCode (chat 2) | waiting |
+| The new shops, offices, homes, industry and public buildings appear in the game | V3-819 | GPT | waiting |
 | Bare land at the map edge and brown waiting plots (not industry) | V3-163 | GPT | waiting |
 | First sample city, residential | V3-801 | GPT | waiting |
 | Shops and offices in Blender | V3-812 | OpenCode | built (#375), fixes asked |
@@ -77,7 +78,7 @@ First release, in this order:
 1. **V3-810** (#373): finish it, targeting the trial branch as now.
 2. **V3-165**: the camera goes inside a walk-up (your finding). Fix that.
 3. **V3-815** trees, 4. **V3-816** cars and buses, 5. **V3-817** streets close up (`docs/briefs/39-trees-cars-streets.md`; you now own all three).
-6. **V3-811**: houses and walk-ups in Blender.
+6. **V3-819**: use OpenCode's Blender buildings in the game, as your V3-810 does for apartments: shops and offices (#375) first, then homes (V3-811), industry and public buildings as each arrives. Do not remake their models. V3-811 is no longer yours.
 7. **V3-163**: only the land at the map edge and the brown waiting plots. Industry belongs to OpenCode.
 8. **V3-801**: the first sample city (brief 36).
 
@@ -140,7 +141,7 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-602 | A real sewage system: sewer pipes, outlets, treatment plants, water pollution (brief 16) | Antigravity | todo | |
 | V3-603 | Rubbish trucks that drive, and landfills that fill up (brief 17) | Antigravity | todo | |
 | V3-604 | Map views: water pollution, sewage, piled rubbish (brief 18) | Antigravity | todo | After V3-602, V3-603 and V3-733 |
-| V3-605 | Fuel refinery; ordinary factories use steel, plastics and fuel (brief 19) | Antigravity | todo | |
+| V3-605 | Fuel refinery; ordinary factories use steel, plastics and fuel (brief 19) | OpenCode | todo | |
 | V3-606 | Noise from roads, industry, rail and the airport, with its map view (brief 20) | Antigravity | todo | |
 | V3-720 | Download the free CC0 art (brief 32) | Antigravity | done | #330: 26 texture folders. No tree models, grass cut-outs or cars |
 | V3-721 | One finished street with the free art (brief 33) | GPT | in-progress | #331 draft; needs after pictures and the owner's approval |
@@ -151,7 +152,9 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-734 | Fix the Rubbish help text (brief 34) | Goose | done | #348 (Goose) |
 | V3-735 to V3-754 | Tests for twenty parts of the game logic, one file each (brief 34) | Goose | todo | |
 | V3-800 | Guided run through the game (brief 35) | unassigned | todo | Waits for the owner's yes |
-| V3-810, V3-811 | Blender buildings: the game uses them; homes (brief 38) | GPT | todo | Owner's choice, 24 December |
+| V3-810 | Blender buildings: the game uses the apartments (brief 38) | GPT | todo | Owner's choice, 24 December |
+| V3-811 | Blender buildings: houses and walk-ups (brief 38) | OpenCode | todo | Chat 2 |
+| V3-819 | The game uses the other Blender buildings (brief 38) | GPT | todo | First release, after V3-810 |
 | V3-812 | Blender buildings: shops and offices (brief 38) | OpenCode | todo | First task; the plan thread reviews it before the next |
 | V3-813, V3-814 | Blender buildings: industry, public buildings (brief 38) | OpenCode | todo | After the V3-812 fixes; no wait for review |
 | V3-815 to V3-817 | Trees, cars and streets that look finished (brief 39) | GPT | todo | First release |
@@ -457,10 +460,13 @@ Rules: section 9 of `docs/WORKING-TOGETHER.md`. One small pull request each.
 
 **First, for the release:** V3-600, V3-601, and V3-802 once V3-801 exists. Do not edit `game/vehicle_models.gd`, `game/tree_models.gd`, `game/road_mesh_builder.gd` or the road shader: GPT is rebuilding them. The list below comes after the release.
 
-**After the weekly refill:** V3-602 sewage, V3-603 rubbish trucks, V3-604, V3-605, V3-606, then V3-711, V3-708, V3-702, V3-709, V3-705, V3-703, V3-704, V3-700 and V3-701, V3-710, V3-707, V3-706, then V3-600 and V3-601.
+**After the weekly refill:** V3-602 sewage, V3-603 rubbish trucks, V3-604, V3-606, then V3-711, V3-708, V3-702, V3-709, V3-705, V3-703, V3-704, V3-700 and V3-701, V3-710, V3-707, V3-706, then V3-600 and V3-601.
 
 ## OpenCode's queue
-Rules: section 11 of `docs/WORKING-TOGETHER.md`. **V3-812 fixes (PR #375), then V3-813, then V3-814** (brief 38), one branch and draft pull request each. Carry on without waiting for review.
+Rules: section 11 of `docs/WORKING-TOGETHER.md`. Each chat does only its own line, one branch and draft pull request per task.
+- **Chat 1:** V3-812 fixes (PR #375), then V3-813, then V3-814 (brief 38). No wait for review.
+- **Chat 2:** V3-811, houses and walk-ups (brief 38), in new files `tools/blender/make_home_*.py` only. Then stop.
+- **Chat 3** (a model not tried yet): V3-605, the fuel refinery (brief 19). One task, then stop for review.
 
 ## Goose's queue
 Brief 34, section 10 of `docs/WORKING-TOGETHER.md`. V3-607, V3-730 and V3-731 are done. **Overnight:** N1 (V3-732 and V3-733), N2 (V3-734), then V3-735 to V3-754 in order, each on its own branch, without waiting for merges.
