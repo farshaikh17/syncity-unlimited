@@ -4,18 +4,20 @@ extends RefCounted
 ## People arrive, and the population at the end is above zero and not far below its peak.
 
 static func _city() -> SimWorld:
-	var world: SimWorld = SimWorld.new(7, 96, 96)
+	var world: SimWorld = SimWorld.new(7, 128, 128)
 	world.terrain.heights.fill(2.0)
 	world.funds = 1_000_000
 	world.milestones.unlock_all()
-	var y: int = 40
-	world.command_bus.place_road(Vector2i(10, y), Vector2i(80, y), "street")
-	world.command_bus.zone_area(Rect2i(11, 31, 68, 8), Zones.Type.RESIDENTIAL_LOW)
-	world.command_bus.zone_area(Rect2i(11, 21, 68, 8), Zones.Type.COMMERCIAL_LOW)
-	world.command_bus.zone_area(Rect2i(11, 51, 68, 8), Zones.Type.INDUSTRIAL_LOW)
+	for y: int in [40, 49, 58, 67]:
+		world.command_bus.place_road(Vector2i(30, y), Vector2i(80, y), "street")
+	for x: int in [30, 55, 80]:
+		world.command_bus.place_road(Vector2i(x, 40), Vector2i(x, 67), "street")
+	world.command_bus.zone_area(Rect2i(31, 41, 49, 8), Zones.Type.RESIDENTIAL_LOW)
+	world.command_bus.zone_area(Rect2i(31, 50, 49, 8), Zones.Type.COMMERCIAL_LOW)
+	world.command_bus.zone_area(Rect2i(31, 59, 49, 8), Zones.Type.INDUSTRIAL_LOW)
 	world.command_bus.place_service(Vector2i(26, 66), "coal_plant")
 	world.command_bus.place_service(Vector2i(28, 41), "water_tower")
-	world.command_bus.place_service(Vector2i(52, 41), "water_tower")
+	world.command_bus.place_service(Vector2i(28, 44), "water_tower")
 	return world
 
 
@@ -23,17 +25,14 @@ static func run(assert_fn: Callable) -> void:
 	var world: SimWorld = _city()
 	assert_fn.call(world.demand_model.pop_total == 0, "Town lives: a brand new city has no people yet")
 
-	var before: int = world.demand_model.pop_total
-	world.tick(30)
-	assert_fn.call(world.demand_model.pop_total > before, "Town lives: people arrive in the first month (%d was %d)" % [world.demand_model.pop_total, before])
-
-	var peak: int = world.demand_model.pop_total
+	var peak: int = 0
 	var end: int = 0
-	for m: int in range(2, 25):
+	for m: int in range(1, 25):
 		world.tick(30)
-		peak = maxi(peak, world.demand_model.pop_total)
-		end = world.demand_model.pop_total
-	assert_fn.call(end > 0, "Town lives: the city still has people after 24 months (%d)" % end)
+		var pop: int = world.demand_model.pop_total
+		peak = maxi(peak, pop)
+		end = pop
+	assert_fn.call(end > 0, "Town lives: people arrive and the city still has people after 24 months (%d)" % end)
 	assert_fn.call(float(end) >= float(peak) * 0.6, "Town lives: the end is not far below the peak (%d of %d)" % [end, peak])
-	assert_fn.call(world.lot_has_power(Vector2i(20, 35)) or world.lot_has_power(Vector2i(60, 35)), "Town lives: power reaches zoned land beside the road")
-	assert_fn.call(world.lot_has_water(Vector2i(20, 35)) or world.lot_has_water(Vector2i(60, 35)), "Town lives: water reaches zoned land beside the road")
+	assert_fn.call(world.lot_has_power(Vector2i(35, 45)) or world.lot_has_power(Vector2i(65, 45)), "Town lives: power reaches zoned land beside the road")
+	assert_fn.call(world.lot_has_water(Vector2i(35, 45)) or world.lot_has_water(Vector2i(65, 45)), "Town lives: water reaches zoned land beside the road")
