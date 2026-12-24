@@ -452,14 +452,18 @@ Acceptance: UI/logic tests covering all five clarity fixes.
 ## Antigravity's queue
 Rules: section 9 of `docs/WORKING-TOGETHER.md`. One small pull request each.
 
-**Graphics only** (24 December, 9:45 PM India time). The code tasks that were here are now GPT's. 1. Light and far views: deeper colour, no wash-out, a better horizon (`game/day_night.gd`, `game/graphics_applier.gd`, sky and water). 2. Streets close up (V3-817, from `gpt/V3-817-close-streets`). Then, after the plan thread reviews the two trials of `docs/briefs/41-trees-ground.md` (OpenCode chats 10 and 11): more trees and ground, cars, V3-819, V3-163. Do not edit `game/tree_models.gd` or `game/shaders/terrain_ground.gdshader` before that. One Blender or Godot run at a time.
+**Graphics only** (24 December, 11:30 PM India time). **One piece at a time: open a draft pull request with before and after pictures close, at play height and far, then stop until the plan thread has reviewed it.** In this order, by what changes the whole view most:
+1. Ground and distance: the land (brief 41, ground) together with light and far views, so nothing is flat, pale or washed out.
+2. Trees (brief 41, tree), used everywhere trees stand.
+3. Shops and offices in the game (V3-819, from `gpt/V3-819-commercial-buildings`): offices must not be near-black.
+4. Houses, industry and public buildings remade in Blender (V3-811, 813, 814).
+5. Streets close up (V3-817), then cars.
+One Blender or Godot run at a time.
 
 ## OpenCode's queue
-**Newest lists: 24 December, 10:30 PM India time. They replace everything said earlier.** Find your chat number and work down your list without stopping or asking. All chats 3 to 11 work again.
+**Newest lists: 24 December, 11:30 PM India time. They replace everything said earlier.** Find your chat number and work down your list without stopping or asking. **OpenCode makes no new designs** (no models, textures or shaders): stop any you are doing and leave the pull request as it is.
 
 **Rules for every chat:** get the latest `main`; one branch `oc/<task>-<name>` and one draft pull request per task, commit and push after every step, never merge, never close Godot by name. Fix a red GitHub check at most twice, then write why in the pull request and go on. A task is **claimed** once any pull request carries its number. When your list ends, take the top unclaimed task of the **Shared spare list** (code chats, top first): V3-604 (brief 18, once V3-602 and 603 have pull requests; branch from them) · V3-838 test: the automatic copy and named checkpoints load back the same city · V3-839 test: saves made by the current `main` still open after your branch's changes to saving · V3-840 test: every advisor message and warning appears in a city that has that problem.
-
-**Laptop slots (chats 6, 9, 10, 11).** Only two Blender or Godot runs fit at once. Before you start one, look at the running processes; if two `blender`, `godot` or Python-with-`bpy` renders are already running, do not start: write or fix your script meanwhile and look again in 2 minutes. Chats 6 and 9 go first. Never close another chat's process.
 
 **Chat 3 (code; no Godot).** 1. Fix #448 (V3-704). 2. Fix #437 (V3-603). 3. Fix #387 (V3-605): the help text says power plants and buses burn fuel, and the code does not do that; make the text say only what happens. 4. V3-703 (brief 26). 5. V3-700 and V3-701 (brief 31).
 
@@ -467,9 +471,29 @@ Rules: section 9 of `docs/WORKING-TOGETHER.md`. One small pull request each.
 
 **Chat 8 (code; no Godot).** 1. V3-711: the rest of the chain, #431, then #432, then #449 (#429 is merged): keep each building on the one before and get each green. 2. V3-702 (brief 23). 3. V3-707 (brief 27).
 
-**Chat 6 (graphics: Blender buildings).** **Look at your own pictures before pushing (brief 38, hard rule).** Start from the working helpers, not from bare boxes: `tools/blender/make_commercial.py` (on `main`) and `make_home_common.py` (`git show origin/oc/V3-811-homes:tools/blender/make_home_common.py`). Make **one building first**, render it in Blender from the front-left, the back and above, open the pictures, compare with the good Indian house (`home_house_in`), fix it, and only then start the next. Read "Do not open a pull request if" in brief 38. Push the pictures in `docs/captures/<task>/`. No game code. 1. #388 (V3-811): fix the scattered roofs of `home_house_euro`, `home_house_us` and `home_walkup_euro`; each roof is one closed surface sitting on the walls. Do not change the other three. 2. #426 (V3-813): redo the industry buildings with windows, doors, loading bays and roofs that fit; nothing stands in empty space. 3. Then V3-152 (brief 12), V3-168 (brief 07), V3-409 (brief 06).
+**Chat 6 (repair only).** 1. #388 (V3-811): make each roof of `home_house_euro`, `home_house_us` and `home_walkup_euro` one closed surface sitting on the walls, with no piece loose. Change nothing else. Check it by measuring the model (brief 42, points 3 and 4), not only by looking. 2. Then take the Shared spare list.
 
-**Chat 9 (graphics: public buildings).** **Look at your own pictures before pushing (brief 38, hard rule).** Start from the working helpers, not from bare boxes: `tools/blender/make_commercial.py` (on `main`) and `make_home_common.py` (`git show origin/oc/V3-811-homes:tools/blender/make_home_common.py`). Make **one building first**, render it in Blender from the front-left, the back and above, open the pictures, compare with the good Indian house (`home_house_in`), fix it, and only then start the next. Read "Do not open a pull request if" in brief 38. Push the pictures in `docs/captures/<task>/`. No game code. 1. #447 (V3-814), continue its branch: redo every building with windows on every wall, a closed roof, a real entrance, and three styles that differ in shape, not only colour.
+**Chat 9 (no Godot).** Hunt for faults a new player would hit, in this order: roads near water and hills; money running out and loans; power and water shortages and their warnings; saving, autosaving and loading; bulldozing and undo; a new city with each map and option. For each real fault, a failing test in `tests/test_oc_hunt_*.gd` and a plain explanation in a draft pull request. No game code. #447 is stopped.
+
+**Chat 4 (code; no Godot).** 1. Fix #444 and #445 (save tests); if something really is lost on saving, fix `sim/save_load.gd`. 2. V3-705 (brief 25, rules only). 3. V3-834: undo gives back money and map for every command in `sim/command_bus.gd` (`tests/test_oc_undo_all.gd`). 4. V3-835: every entry of `data/extensions.json` can be applied and survives saving. 5. V3-836: every milestone unlock names something that exists and can then be built. 6. V3-837: a 10-year city on each map type keeps people and money numbers sane.
+
+**Chat 5 (code; no Godot).** 1. Fix #414. 2. Fix #415: it must check that every build card has a help topic. 3. Strengthen #436 (build and check every transit mode), #438 (really grow buildings in each city style) and #441 (really load a mod and check what it changed). 4. V3-708 (brief 22).
+
+**Chat 10 (no Godot needed).** Build the automatic model check of `docs/briefs/42-model-check.md`. GitHub's check is the test run. #455 is stopped.
+
+**Chat 11 (no Godot).** V3-819, **shops only**: the two shop models already on `main` appear in the game. Take the loading, fitting and tests from `gpt/V3-819-commercial-buildings`; leave offices as they are today. A test shows that a shop lot uses the new model. #452 and #457 are stopped.
+
+**Shared spare list** (code chats, top first): V3-604 (brief 18, once V3-602 and 603 have pull requests; branch from them) · V3-838 test: the automatic copy and named checkpoints load back the same city · V3-839 test: saves made by the current `main` still open after your branch's changes to saving · V3-840 test: every advisor message and warning appears in a city that has that problem.
+
+**Chat 3 (code; no Godot).** 1. Fix #448 (V3-704). 2. Fix #437 (V3-603). 3. Fix #387 (V3-605): the help text says power plants and buses burn fuel, and the code does not do that; make the text say only what happens. 4. V3-703 (brief 26). 5. V3-700 and V3-701 (brief 31).
+
+**Chat 7 (code; no Godot).** 1. Fix #425 (V3-606). 2. Fix #443 (V3-706). 3. Fix #446 (V3-602). 4. V3-709 (brief 24, rules only). 5. V3-710 (brief 29).
+
+**Chat 8 (code; no Godot).** 1. V3-711: the rest of the chain, #431, then #432, then #449 (#429 is merged): keep each building on the one before and get each green. 2. V3-702 (brief 23). 3. V3-707 (brief 27).
+
+**Chat 6 (repair only).** 1. #388 (V3-811): make each roof of `home_house_euro`, `home_house_us` and `home_walkup_euro` one closed surface sitting on the walls, with no piece loose. Change nothing else. Check it by measuring the model (brief 42, points 3 and 4), not only by looking. 2. Then take the Shared spare list.
+
+**Chat 9 (no Godot).** Hunt for faults a new player would hit, in this order: roads near water and hills; money running out and loans; power and water shortages and their warnings; saving, autosaving and loading; bulldozing and undo; a new city with each map and option. For each real fault, a failing test in `tests/test_oc_hunt_*.gd` and a plain explanation in a draft pull request. No game code. #447 is stopped.
 
 **Chat 4 (code; no Godot).** 1. Fix #444 and #445 (save tests); if something really is lost on saving, fix `sim/save_load.gd`. 2. V3-705 (brief 25, rules only). 3. V3-834: undo gives back money and map for every command in `sim/command_bus.gd` (`tests/test_oc_undo_all.gd`). 4. V3-835: every entry of `data/extensions.json` can be applied and survives saving. 5. V3-836: every milestone unlock names something that exists and can then be built. 6. V3-837: a 10-year city on each map type keeps people and money numbers sane.
 
