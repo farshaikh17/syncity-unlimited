@@ -49,7 +49,7 @@ static func run(assert_fn: Callable) -> void:
 		var covered: bool = false
 		for w: String in words:
 			w = w.strip_edges()
-			if w.length() >= 3 and help_text.has_substring(w):
+			if w.length() >= 3 and help_text.find(w) >= 0:
 				covered = true
 				break
 		if not covered:
