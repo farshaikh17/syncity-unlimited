@@ -49,9 +49,9 @@ The owner will install and play only when it looks and works finished. Everythin
 
 | What | ID | Who | State |
 |---|---|---|---|
-| Apartments made with Blender, in the game | V3-810 | GPT | being built (#373) |
-| Camera no longer goes inside buildings | V3-165 | GPT | waiting |
-| Houses and walk-ups in Blender | V3-811 | OpenCode (chat 2) | waiting |
+| Apartments made with Blender, in the game | V3-810 | GPT | **done** (#394) |
+| Camera no longer goes inside buildings | V3-165 | GPT | **done** (#378) |
+| Houses and walk-ups in Blender | V3-811 | OpenCode (chat 2) | built, waiting for review (#388) |
 | The new shops, offices, homes, industry and public buildings appear in the game | V3-819 | GPT | waiting |
 | Bare land at the map edge and brown waiting plots (not industry) | V3-163 | GPT | waiting |
 | First sample city, residential | V3-801 | GPT | waiting |
@@ -74,7 +74,7 @@ Matching looks cover the European, American and Indian styles. The other styles 
 
 This is your only queue. Work down it, one branch and pull request each. **When one is ready, start the next in the same run: never wait for a review or a merge.** If a task needs an earlier one that is not merged, branch from that earlier branch and say so. If one is blocked, say why in its pull request and take the next.
 
-First release, in this order:
+First release, in this order (**1 and 2 are done and merged: start at 3**):
 1. **V3-810** (#373): finish it, targeting the trial branch as now.
 2. **V3-165**: the camera goes inside a walk-up (your finding). Fix that.
 3. **V3-815** trees, 4. **V3-816** cars and buses, 5. **V3-817** streets close up (`docs/briefs/39-trees-cars-streets.md`; you now own all three).
