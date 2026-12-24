@@ -146,6 +146,7 @@ Added by the owner on 2026-12-24: the Goose app on their laptop with a free NVID
 - **Branch** `goose/V3-xxx-short-name`, one **draft** pull request titled `V3-xxx: ...`, first line of the body `Claimed by: Goose`. Mark it ready when done.
 - **Change only the files the task names.** Nothing else, however small. Never a file an open GPT pull request changes.
 - **Never** push to `main`, merge, rewrite history, delete a branch, delete or weaken a test, or edit `TASKS.md`, `AGENTS.md`, this file or anything in `docs/`.
+- **If you cannot run the tests, stop.** Say what stops you and push no code. Use the **standard** Godot 4.8 download (on Windows, `Godot_v4.8-stable_win64`), not the `.NET`/`mono` one: this project needs no .NET. Run the two commands under **Test** in section 8.
 - **Two failed tries, then stop** and say in plain words what failed, with the error. Never claim a test passed unless you ran it and saw it pass.
 - **No play testing.** No spending or signing up. Never put a password or token in a file, commit or pull request.
 
