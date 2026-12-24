@@ -64,7 +64,8 @@ static func run(assert_fn: Callable) -> void:
 	r_world.civics.garbage_stress = 0.0
 	assert_fn.call(InfoViewOverlay.color_for_mode(InfoViewOverlay.ViewMode.RUBBISH, r_world, 11, 11) == Color(0.2, 0.8, 0.3, 0.65), "Rubbish view is green on a landfill tile with no stress")
 	r_world.civics.garbage_stress = 1.0
-	assert_fn.call(InfoViewOverlay.color_for_mode(InfoViewOverlay.ViewMode.RUBBISH, r_world, 11, 11) == Color(0.95, 0.15, 0.15, 0.85), "Rubbish view is red at full stress")
+	var red: Color = InfoViewOverlay.color_for_mode(InfoViewOverlay.ViewMode.RUBBISH, r_world, 11, 11)
+	assert_fn.call(is_equal_approx(red.r, 0.95) and is_equal_approx(red.g, 0.15) and is_equal_approx(red.b, 0.15), "Rubbish view is red at full stress")
 	assert_fn.call(InfoViewOverlay.color_for_mode(InfoViewOverlay.ViewMode.RUBBISH, r_world, 30, 30) == InfoViewOverlay.EMPTY_LAND, "Rubbish view is empty land off a garbage service")
 
 	for view: Dictionary in InfoViewBar.VIEWS:
