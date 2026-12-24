@@ -25,7 +25,13 @@ static func run(assert_fn: Callable) -> void:
 	for key: String in option_keys:
 		var before: Dictionary = CityOptions.read(world)
 		var old: Variant = before.get(key)
-		var new_value: Variant = not old if old is bool else (1 if int(old) == 0 else 0)
+		var new_value: Variant
+		if key == "future":
+			var modes: Array[String] = ["later", "now", "never"]
+			var idx: int = modes.find(old)
+			new_value = modes[(idx + 1) % 3]
+		else:
+			new_value = not old if old is bool else (1 if int(old) == 0 else 0)
 		CityOptions.set_value(world, key, new_value)
 		var after: Dictionary = CityOptions.read(world)
 		assert_fn.call(after.get(key) != old, "Options: %s flips (%s -> %s)" % [key, str(old), str(after.get(key))])
