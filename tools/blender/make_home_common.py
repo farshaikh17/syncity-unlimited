@@ -532,9 +532,10 @@ def gable_roof(m, width, depth, eaves_y, rise, roof_col, ridge_col, wall_col,
         m.quad(le_front_b, le_front, r_front, r_front_b, (0.0, 0.0, -1.0), roof_col, ROOF)  # front end cap
         # Ridge bottom connector: closes the V-gap between the two bottom edges
         m.quad(r_back_b, r_front_b, le_front_b, le_back_b, (0.0, -1.0, 0.0), roof_col, ROOF)
-        # Gable end triangles at both wall ends (one triangle per end)
+        # Gable end triangles at both wall ends (one triangle per end).
+        # Use span/2 (not depth/2) so the triangle reaches the roof eaves.
         for end in (-1, 1):
-            ez = z + end * depth / 2.0
+            ez = z + end * span / 2.0
             tri(m, Vector((x - run, eaves_y, ez)), Vector((x + run, eaves_y, ez)),
                   Vector((x, ridge_y, ez)),
                   (0.0, 0.0, float(end)), wall_col, wall_kind)
@@ -594,9 +595,10 @@ def gable_roof(m, width, depth, eaves_y, rise, roof_col, ridge_col, wall_col,
         m.quad(le_front_b, le_front, r_front, r_front_b, (-1.0, 0.0, 0.0), roof_col, ROOF)
         # Ridge bottom connector
         m.quad(r_back_b, r_front_b, le_front_b, le_back_b, (0.0, -1.0, 0.0), roof_col, ROOF)
-        # Gable end triangles at both wall ends (one triangle per end)
+        # Gable end triangles at both wall ends (one triangle per end).
+        # Use span/2 (not width/2) so the triangle reaches the roof eaves.
         for end in (-1, 1):
-            ex = x + end * width / 2.0
+            ex = x + end * span / 2.0
             tri(m, Vector((ex, eaves_y, z - run)), Vector((ex, eaves_y, z + run)),
                   Vector((ex, ridge_y, z)),
                   (float(end), 0.0, 0.0), wall_col, wall_kind)
