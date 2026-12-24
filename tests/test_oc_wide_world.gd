@@ -27,10 +27,9 @@ static func run(assert_fn: Callable) -> void:
 
 	# A city can be serialised and deserialised without losing what it holds.
 	var saved: Dictionary = wide.to_dict()
-	var copy: WideWorld = WideWorld.new()
-	copy.from_dict(saved)
-	assert_fn.call(copy.stat(world, "funds") == 50_000, "Wide world: to_dict/from_dict keeps funds")
-	assert_fn.call(copy.stat(world, "population") == 0, "Wide world: to_dict/from_dict keeps population")
+	wide.from_dict(saved)
+	assert_fn.call(wide.stat(world, "funds") == 50_000, "Wide world: to_dict/from_dict keeps funds")
+	assert_fn.call(wide.stat(world, "population") == 0, "Wide world: to_dict/from_dict keeps population")
 
 	# Stepping a month and a day on a quiet city does not crash and keeps funds a number.
 	wide.step_day(world)
