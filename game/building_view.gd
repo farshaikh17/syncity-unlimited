@@ -239,7 +239,14 @@ func _mesh_params(b: Dictionary, chunk: Vector2i, dense: bool) -> Dictionary:
 	var apartment: String = ""
 	var abandoned: bool = bool(b.get("abandoned", false))
 	if not abandoned and int(b.get("zone_cat", 0)) == Zones.Category.RESIDENTIAL and int(b.get("density", 1)) >= 2:
-		apartment = BlenderBuilding.STYLES[variant % BlenderBuilding.STYLES.size()]
+		# Keep storeys and doors close to authored proportions before fitting
+		# the whole silhouette to the existing lot and far mesh.
+		if floors >= 9:
+			apartment = "buff"
+		elif floors >= 7:
+			apartment = "white" if floors == 8 and variant % 2 == 0 else "red"
+		else:
+			apartment = "brown"
 	return {"style": style_id, "size": b["size"], "floors": floors, "tier": tier, "variant": variant,
 		"abandoned": abandoned, "apartment": apartment}
 
