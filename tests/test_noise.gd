@@ -58,6 +58,7 @@ static func run(assert_fn: Callable) -> void:
 
 	# Traffic adds noise beside a busy road (written to the coarse layer, then copied to the full layer).
 	var traf_world: SimWorld = SimWorld.new(42, 32, 32)
+	traf_world.command_bus.place_road(Vector2i(8, 10), Vector2i(12, 10), "street")
 	var traf: PackedFloat32Array = traf_world.traffic_layer.raw_floats()
 	traf[10 * 32 + 10] = 200.0
 	var traf_coarse: GridLayer = traf_world.noise_layer.downsample_mean(4)

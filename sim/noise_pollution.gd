@@ -7,7 +7,6 @@ extends RefCounted
 static func step_month(world: SimWorld) -> void:
 	var coarse: GridLayer = begin_step(world)
 	add_traffic_rows(world, coarse, 0, world.height)
-	add_sources(world, coarse)
 	diffuse_and_quiet(world, coarse)
 	world.noise_layer.copy_from_coarse(coarse, 4)
 
