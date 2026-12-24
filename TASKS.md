@@ -43,7 +43,7 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 
 **Read `docs/briefs/README.md` and the brief of your task before you start.**
 
-## First release: progress (changed 25 December, 12:00 AM India time)
+## First release: progress (changed 25 December, 4:10 AM India time)
 
 The owner will install and play only when it looks and works finished. Everything not listed here comes after.
 
@@ -51,20 +51,21 @@ The owner will install and play only when it looks and works finished. Everythin
 |---|---|---|---|
 | Apartments made with Blender, in the game | V3-810 | GPT | **done** (#394) |
 | Camera no longer goes inside buildings | V3-165 | GPT | **done** (#378) |
-| Houses and walk-ups in Blender | V3-811 | Antigravity (OpenCode chat 6 repairs roofs) | sent back: broken roofs |
-| The new shops, offices, homes, industry and public buildings appear in the game | V3-819 | OpenCode (chat 11: shops), Antigravity | shops in review (#468); rest redo |
-| Bare land at the map edge and brown waiting plots (not industry) | V3-163 | Antigravity | waiting |
-| First sample city, residential | V3-801 | OpenCode (chat 9) | next |
+| Houses and walk-ups in Blender | V3-811 | Antigravity (list B) | sent back: broken roofs |
+| The new shops, offices, homes, industry and public buildings appear in the game | V3-819 | Antigravity (list B) | to do (shops first try #468 is red) |
+| Bare land at the map edge and brown waiting plots (not industry) | V3-163 | Antigravity (list A) | waiting |
+| First sample city, residential | V3-801 | ChatGPT | pushed, not reviewed (#485) |
 | Shops and offices in Blender | V3-812 | OpenCode | **done** (#375); not in the game until V3-819 |
-| Industry, then public buildings, in Blender | V3-813, V3-814 | Antigravity | to remake (first tries not accepted) |
-| Trees | V3-815 | OpenCode (chat 12), then Antigravity | redo (brief 41) |
-| Cars and buses | V3-816 | Antigravity | **first pass in** (#401), still toy-like |
-| Streets close up | V3-817 | Antigravity | redo |
-| Cars drive on ramps and flyovers | V3-600 | OpenCode (chat 3) | next |
-| Big cities stay fast | V3-601 | OpenCode (chat 6) | next |
-| Check that sample cities load and run | V3-802 | OpenCode (chat 9) | waiting for V3-801 |
+| Industry, then public buildings, in Blender | V3-813, V3-814 | Antigravity (list B) | to remake (first tries not accepted) |
+| Trees | V3-815 | Antigravity (list named after review) | first try in (#503), not reviewed |
+| Cars and buses | V3-816 | Antigravity (list C) | **first pass in** (#401), still toy-like |
+| Streets close up | V3-817 | Antigravity (list C) | redo |
+| Cars drive on ramps and flyovers | V3-600 | ChatGPT | pushed, not reviewed (#489) |
+| Big cities stay fast | V3-601 | OpenCode | **done** (#486) |
+| Check that sample cities load and run | V3-802 | ChatGPT | pushed, not reviewed |
 | Saving keeps everything | V3-763 to V3-766 | OpenCode (chat 4) | **done** (#405, #407, #409, #410) |
 | Parking and Rubbish map views | V3-732, V3-733 | OpenCode (chat 4) | **done** (#424) |
+| Change zones: de-zone, raise or lower density, change type, bulldoze where needed | V3-803 | ChatGPT | next, after V3-802 |
 | Final test of the whole game | V3-818 | Claude | after all of the above |
 | Laptop speed test and play | | Owner | after the final test |
 
@@ -120,8 +121,8 @@ Claude teams build how it works, with a plain screen. Antigravity makes the scre
 | V3-184 | One simple "change this road" panel (lanes and turns, flyover, what goes below, footpath, median) and easier building for beginners | Controls | done | #313, #316, #319. Widening is by click, not by dragging. Not play-tested |
 | V3-185 | The look of the "change this road" panel and the beginner building aids | GPT | done | #332. Not yet tried in Windows |
 | V3-186 | Beginner mode: advanced tools stay hidden until the city grows, with a switch to show everything | Controls | done | #322. Not play-tested |
-| V3-600 | Cars drive on slip ramps and flyover decks (brief 14) | GPT | todo | |
-| V3-601 | Game days stay fast in very big cities (brief 15) | GPT | todo | |
+| V3-600 | Cars drive on slip ramps and flyover decks (brief 14) | ChatGPT | in-review | |
+| V3-601 | Game days stay fast in very big cities (brief 15) | OpenCode | done | |
 | V3-602 | A real sewage system: sewer pipes, outlets, treatment plants, water pollution (brief 16) | OpenCode | todo | |
 | V3-603 | Rubbish trucks that drive, and landfills that fill up (brief 17) | OpenCode | todo | |
 | V3-604 | Map views: water pollution, sewage, piled rubbish (brief 18) | Antigravity | todo | After V3-602, V3-603 and V3-733 |
@@ -137,9 +138,9 @@ Claude teams build how it works, with a plain screen. Antigravity makes the scre
 | V3-735 to V3-754 | Tests for twenty parts of the game logic, one file each (brief 34) | Goose | closed | The merged ones stay. 735 and 736: Goose again; 737: OpenCode chat 5; the rest dropped (24 December) |
 | V3-800 | Guided run through the game (brief 35) | unassigned | todo | Waits for the owner's yes |
 | V3-810 | Blender buildings: the game uses the apartments (brief 38) | GPT | done | Owner's choice, 24 December |
-| V3-811 | Blender buildings: houses and walk-ups (brief 38) | OpenCode | todo | Chat 2 |
+| V3-811 | Blender buildings: houses and walk-ups (brief 38) | Antigravity | todo | Chat 2 |
 | V3-819 | The game uses the other Blender buildings (brief 38) | Antigravity | todo | First release, after V3-810 |
-| V3-812 | Blender buildings: shops and offices (brief 38) | OpenCode | todo | First task; the plan thread reviews it before the next |
+| V3-812 | Blender buildings: shops and offices (brief 38) | OpenCode | done | First task; the plan thread reviews it before the next |
 | V3-813, V3-814 | Blender buildings: industry, public buildings (brief 38) | OpenCode | todo | Next for chat 1; no wait for review |
 | V3-815 to V3-817 | Trees, cars and streets that look finished (brief 39) | Antigravity | todo | First release |
 | V3-763 to V3-766 | Saving keeps everything (brief 37) | OpenCode | todo | First release. Chat 4 |
@@ -150,8 +151,9 @@ Claude teams build how it works, with a plain screen. Antigravity makes the scre
 | V3-831 | Release test: every city style grows buildings | OpenCode | todo | Chat 5 |
 | V3-832 | Release test: each cheat and city option works on and off | OpenCode | todo | Chat 5 |
 | V3-833 | Release test: the mod loader loads a mod | OpenCode | todo | Chat 5 |
-| V3-801 | Sample region with finished cities, residential first (brief 36) | GPT | todo | The owner said yes on 24 December |
-| V3-802 | Automatic check that every sample city loads and runs (brief 36) | GPT | todo | After V3-801 and its current queue |
+| V3-801 | Sample region with finished cities, residential first (brief 36) | ChatGPT | in-review | The owner said yes on 24 December |
+| V3-802 | Automatic check that every sample city loads and runs (brief 36) | ChatGPT | in-review | After V3-801 and its current queue |
+| V3-803 | Change zones (brief 46): de-zone tool, density up and down, change of type | ChatGPT | todo | First release, after V3-802 |
 | V3-755 to V3-762 | More logic tests (brief 37) | Goose | closed | 755 to 759 merged; 760 to 762 dropped |
 | V3-163 | Visible faults in today's build, pictures in `docs/reviews/pictures-2026-12-23/`: (1) land outside the city is flat, bare and pale, no hills or water, at the map edge; (2) industry reads as toy blocks with identical chimneys and container stacks, waiting plots as a brown grid, landfill plots as one identical row; (3) mega towers look plain and cartoon-like; (4) balconies are plain dark boxes, home warning icons float over walls; (5) title screen background is faded and dull | Antigravity | todo | Fold into V3-161, V3-147, V3-136, V3-409 and V3-137 where they fit |
 | V3-165 | Dark flat panels with a pale side float in the air beside streets near mid-rise buildings at close zoom. They go when building meshes are hidden; nearby models `walkup_2_2_10_1_2` and `office_1930s_2_2_13_2_3`. Picture: `docs/reviews/pictures-2026-12-23/6-floating-panels.jpg` | Antigravity | todo | A model fault: fix first |
@@ -502,7 +504,7 @@ Added 25 December, 1:00 AM: chat 1 takes V3-708 from chat 5, then the spare faul
 5. Help topics: each one says only what the code does.
 
 ## Goose's queue
-**One chat** (changed 25 December, 12:00 AM India time). The first list (V3-735 to 762) is **done and merged** (#471). Now do **brief 43** (`docs/briefs/43-goose-second-list.md`), V3-850 to V3-873, in order, without stopping. Push each branch; the plan thread opens the pull requests.
+**One chat** (changed 25 December, 4:10 AM India time). The first list (V3-735 to 762) is **done and merged** (#471). Now do **brief 43** (`docs/briefs/43-goose-second-list.md`), V3-850 to V3-873, in order, without stopping. Push each branch; the plan thread opens the pull requests.
 
 ## Later (wanted by the owner, low priority)
 A solid general game that looks and feels good comes first. Other ideas are in the table below. Then: Indian festivals; monsoon with flooding and drains; Mumbai style local trains and markets.
