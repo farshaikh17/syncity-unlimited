@@ -468,10 +468,10 @@ Rules: section 11 of `docs/WORKING-TOGETHER.md`. Each chat does only its own lin
 - **Chat 2:** V3-811, houses and walk-ups (brief 38), in new files `tools/blender/make_home_*.py` only. Then stop.
 - **Chat 3** (a model not tried yet): V3-605, the fuel refinery (brief 19). One task, then stop for review.
 - **Chat 4** (NVIDIA model): V3-763, 764, 765 and 766 (brief 37, "Saving tests"), one branch and draft pull request each, from `main`. **No Godot on the laptop:** the pull request's GitHub check is the test run.
-- **Chat 5** (not to be opened for now) (another untried model): V3-737, tests for `sim/bus_lanes.gd`, in `tests/test_oc_bus_lanes.gd` (at least 6 checks that each show a change). One task, then stop. **No Godot on the laptop**, as chat 4.
+- **Chat 5** (NVIDIA model): V3-737 done (#404). Then V3-820 to V3-827, tests that protect the release, in order and without stopping (brief 40). **No Godot on the laptop.**
 
 ## Goose's queue
-**One chat only** (24 December). Rules: section 10 of `docs/WORKING-TOGETHER.md` and brief 34's test tasks. In order, each on its own new branch from `main`: **V3-735** tests for `sim/fires.gd` (`goose/V3-735-fires-2`), then **V3-736** tests for `sim/milestones.gd` (`goose/V3-736-milestones-2`). Then stop.
+**One chat only** (24 December). Rules: section 10 of `docs/WORKING-TOGETHER.md` and **brief 40**, which has the whole queue: fix V3-735 on `goose/V3-735-fires-2`, then V3-736, 738, 748, 749, 752, 753, 754, 760, 761, 762. Push each branch and go straight on; the plan thread opens the pull requests.
 
 ## Later (wanted by the owner, low priority)
 A solid general game that looks and feels good comes first. Other ideas are in the table below. Then: Indian festivals; monsoon with flooding and drains; Mumbai style local trains and markets.
