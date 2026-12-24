@@ -24,6 +24,8 @@ var forest_count: int = 0
 var region_seed: int = 0
 var plot_id: int = -1
 var region_bonus: int = 0
+## The climate of this city's plot: temperate, cold, hot, wet or dry.
+var climate: String = "temperate"
 ## What the plots next door can really sell, per side (power, water). Empty when the city is not part of a region.
 var neighbour_supply: Dictionary = {}
 ## What the player's other cities in the region buy from this one: "power" and "water" -> units a month.
@@ -302,6 +304,7 @@ func to_dict() -> Dictionary:
 		"region_seed": region_seed, "plot_id": plot_id, "region_bonus": region_bonus, "neighbour_supply": neighbour_supply.duplicate(true), "region_exports": region_exports.duplicate(), "empty_sides": empty_sides.duplicate(), "market_capacity": market_capacity.duplicate(), "air_drift": air_drift, "regional_airport": regional_airport, "region_towns": region_towns, "region_projects": region_projects.duplicate(), "visitor_pool": visitor_pool, "goods_demand": goods_demand, "neighbour_openings": neighbour_openings, "neighbour_seekers": neighbour_seekers,
 		"commute_out": commute_out, "commute_in": commute_in,
 		"city_theme": city_theme, "waiting_zones": waiting_zones.duplicate(true), "theme_mix": theme_mix.duplicate(), "mono_colour": mono_colour,
+		"climate": climate,
 	}
 
 
@@ -314,6 +317,8 @@ func from_dict(d: Dictionary) -> void:
 	terrain_edits = int(d.get("terrain_edits", 0))
 	districts.from_dict(d.get("districts", {}) as Dictionary)
 	weather.from_dict(d.get("weather", {}) as Dictionary)
+	climate = str(d.get("climate", "temperate"))
+	weather.set_climate(climate)
 	disasters.from_dict(d.get("disasters", {}) as Dictionary)
 	resources.from_dict(d.get("resources", {}) as Dictionary)
 	land_from_region = bool(d.get("land_from_region", false))

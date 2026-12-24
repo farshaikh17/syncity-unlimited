@@ -30,10 +30,59 @@ var snow_cover: float = 0.0
 var temperature: float = 15.0
 var wind: float = 0.1
 var _period: int = -1
+## The climate of this map: temperate, cold, hot, wet or dry. It shifts the temperature and the weather chances.
+var climate: String = "temperate"
+## Monthly mean temperature for this climate, indexed by month of year.
+var _climate_temp: Array = []
+## Per-season weather chances [clear, cloudy, rain, storm, fog] for this climate.
+var _climate_weather: Dictionary = {}
 
 
 func _init(p_seed: int = 1) -> void:
 	seed_value = p_seed
+	set_climate("temperate")
+
+
+## Pick the climate of this map or region. temperate / cold / hot / wet / dry.
+func set_climate(id: String) -> void:
+	var climates: Dictionary = _climates()
+	if not climates.has(id):
+		id = "temperate"
+	climate = id
+	var data: Dictionary = climates.get(id) as Dictionary
+	_climate_temp = (data.get("temp", []) as Array).duplicate()
+	var w: Array = (data.get("weather", []) as Array).duplicate()
+	_climate_weather = {
+		Season.SPRING: w[0] if w.size() > 0 else CHANCES[0],
+		Season.SUMMER: w[1] if w.size() > 1 else CHANCES[1],
+		Season.AUTUMN: w[2] if w.size() > 2 else CHANCES[2],
+		Season.WINTER: w[3] if w.size() > 3 else CHANCES[3],
+	}
+
+
+## All climates with monthly mean temperature and per-season weather chances.
+func _climates() -> Dictionary:
+	var c: Dictionary = {
+		"temperate": {"name": "Temperate", "temp": [2, 4, 9, 14, 18, 21, 23, 22, 18, 13, 7, 3], "weather": CHANCES.duplicate()},
+		"cold": {"name": "Cold", "temp": [-6, -4, 1, 7, 13, 17, 20, 18, 13, 7, 1, -3], "weather": CHANCES.duplicate()},
+		"hot": {"name": "Hot", "temp": [22, 24, 28, 32, 35, 36, 35, 34, 32, 29, 25, 22], "weather": [[70, 15, 8, 4, 3], [80, 10, 5, 3, 2], [50, 20, 15, 5, 10], [60, 20, 10, 5, 5]]},
+		"wet": {"name": "Wet", "temp": [24, 26, 28, 31, 33, 31, 29, 29, 29, 31, 29, 26], "weather": [[30, 20, 30, 10, 10], [50, 15, 25, 5, 5], [20, 15, 35, 10, 20], [30, 20, 30, 10, 10]]},
+		"dry": {"name": "Dry", "temp": [18, 20, 25, 30, 34, 36, 35, 34, 32, 29, 23, 19], "weather": [[75, 15, 6, 3, 1], [85, 10, 3, 2, 0], [65, 20, 10, 4, 1], [70, 18, 8, 3, 1]]},
+	}
+	return c
+
+
+## Mean temperature for a month of this climate, in degrees Celsius.
+func climate_temperature(month: int) -> float:
+	if _climate_temp.is_empty():
+		return base_temperature(month)
+	var m: int = posmod(month, 12)
+	return float(_climate_temp[m])
+
+
+func base_temperature(month: int) -> float:
+	var year_pos: float = float(posmod(month, 12)) / 12.0
+	return 14.0 - 14.0 * cos((year_pos - 0.04) * TAU)
 
 
 static func season_for_month(month: int) -> int:
@@ -96,11 +145,13 @@ func step_day(world: SimWorld) -> void:
 		season = new_season
 		season_changed.emit(season)
 	var period: int = tick / PERIOD_DAYS
-	temperature = base_temperature(month) + 3.0 * sin(float(tick) * 0.9)
+	temperature = climate_temperature(month) + 3.0 * sin(float(tick) * 0.9)
 	if period != _period:
 		_period = period
 		var next: int = _roll(period)
 		wind = 0.1 + float(_hash(seed_value + 7, period) % 40) / 100.0
+		if climate == "cold" and temperature < 0.0:
+			wind = maxf(wind, 0.5)
 		if next != state:
 			state = next
 			weather_changed.emit(state)
@@ -138,7 +189,7 @@ func _settle(rate: float) -> void:
 
 func _roll(period: int) -> int:
 	var r: int = _hash(seed_value, period) % 100
-	var row: Array = CHANCES[season] as Array
+	var row: Array = _climate_weather.get(season, CHANCES[season]) as Array
 	var cold: bool = temperature < 1.5
 	var acc: int = 0
 	for i: int in range(row.size()):
@@ -223,7 +274,7 @@ func season_name() -> String:
 
 
 func to_dict() -> Dictionary:
-	return {"enabled": enabled, "state": state, "season": season, "wetness": wetness, "snow": snow_cover, "temp": temperature, "wind": wind, "period": _period}
+	return {"enabled": enabled, "state": state, "season": season, "wetness": wetness, "snow": snow_cover, "temp": temperature, "wind": wind, "period": _period, "climate": climate}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -235,3 +286,4 @@ func from_dict(d: Dictionary) -> void:
 	temperature = float(d.get("temp", 15.0))
 	wind = float(d.get("wind", 0.1))
 	_period = int(d.get("period", -1))
+	set_climate(str(d.get("climate", "temperate")))

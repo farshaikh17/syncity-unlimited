@@ -95,10 +95,18 @@ func fill(terrain: TerrainMap, origin: Vector2i) -> void:
 			terrain.heights[cy * stride + cx] = height(origin.x + cx, origin.y + cy)
 
 
+## The climate of a plot, drawn deterministically from the region seed.
+static func climate_for_seed(region_seed: int) -> String:
+	var climates: Array[String] = ["temperate", "cold", "hot", "wet", "dry"]
+	return climates[abs(region_seed) % climates.size()]
+
+
 ## Gives a brand new, still empty city the land of its plot.
 func apply(world: SimWorld, origin: Vector2i) -> void:
 	fill(world.terrain, origin)
 	world.wide.region_land_version = version
+	world.wide.climate = climate_for_seed(region_seed)
+	world.wide.weather.set_climate(world.wide.climate)
 	world.apply_land_rules()
 	TerrainTools.commit_change(world, {Vector2i(0, 0): true, Vector2i(world.width - 1, world.height - 1): true})
 	world.wide.terrain_changed.emit(Rect2i(0, 0, world.width, world.height))
