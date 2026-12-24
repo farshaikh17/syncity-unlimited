@@ -18,8 +18,9 @@ const MAX_PER_KIND: int = 5
 var city_names: Dictionary = {} # side -> name
 var connected: Array[String] = []
 ## Sides with a road over the map edge, whoever lives there: the wider world still buys goods and sends people and visitors.
-var roads_out: int = 0
-var deals: Dictionary = {} # kind -> count
+@export var roads_out: int = 0
+## kind -> count of active deals
+@export var deals: Dictionary = {} # kind -> count
 
 
 func setup(seed_value: int) -> void:
