@@ -4,7 +4,6 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 #include "res://game/shaders/noise.gdshaderinc"
 
 global uniform float sky_cloud_time;
-// 1 = everything, 0 = half the noise lookups, for slow graphics chips.
 global uniform float detail_level;
 global uniform float season_dry;
 global uniform float weather_wet;
@@ -14,13 +13,26 @@ global uniform float season_bare;
 uniform float cloud_shadow_strength = 0.24;
 uniform float sea_level = 0.0;
 
-// Kinds of ground, as seen on screen in the sun.
+// CC0 ground textures (ambientCG, V3-720), tiled over the terrain by world position so the
+// ground reads as grass, soil and bare patches instead of one flat plastic colour.
+// grass_01 / grass_02 = Grass 005 / Grass 004, soil_01 = Ground 037, sand_01 = Ground 054, rock_01 = Rock 064.
+uniform sampler2D tex_grass_lush : hint_albedo, filter_linear_mipmap, repeat_enable;
+uniform sampler2D tex_grass_fresh : hint_albedo, filter_linear_mipmap, repeat_enable;
+uniform sampler2D tex_grass_dry : hint_albedo, filter_linear_mipmap, repeat_enable;
+uniform sampler2D tex_soil : hint_albedo, filter_linear_mipmap, repeat_enable;
+uniform sampler2D tex_sand : hint_albedo, filter_linear_mipmap, repeat_enable;
+uniform sampler2D tex_rock : hint_albedo, filter_linear_mipmap, repeat_enable;
+
+// Old colour uniforms kept as season/fallback tints.
 uniform vec3 col_grass_lush : source_color = vec3(0.31, 0.39, 0.20);
 uniform vec3 col_grass_fresh : source_color = vec3(0.45, 0.53, 0.29);
 uniform vec3 col_grass_dry : source_color = vec3(0.56, 0.53, 0.34);
 uniform vec3 col_soil : source_color = vec3(0.47, 0.38, 0.26);
 uniform vec3 col_sand : source_color = vec3(0.76, 0.69, 0.52);
 uniform vec3 col_rock : source_color = vec3(0.50, 0.48, 0.45);
+
+// Metres covered by one texture tile. Larger = less obvious repetition, more stretch.
+uniform float tex_scale = 3.0;
 
 varying vec3 v_world_pos;
 varying vec3 v_world_norm;
@@ -54,45 +66,48 @@ void fragment() {
 	float n_fine = s_fine.x;
 	float n_micro = s_micro.x;
 
+	// Texture UVs from world position, jittered by fine noise so tiled textures never form obvious squares.
+	vec2 uv = xz / tex_scale + (s_fine.yz - 0.5) * 0.04;
+
 	// 1) Grass: lush in hollows and near water, fresh on open land.
 	float damp = 1.0 - smoothstep(1.2, 5.0, rel_h);
 	float fresh_w = smoothstep(0.30, 0.66, n_big * 0.45 + n_macro * 0.40 + n_med * 0.25 - damp * 0.10);
-	vec3 col = mix(col_grass_lush, col_grass_fresh, fresh_w);
+	vec3 col = mix(texture(tex_grass_lush, uv), texture(tex_grass_fresh, uv), fresh_w);
 	// 2) Dry grass on high land and in patches that follow the larger shapes.
 	float dry_w = smoothstep(0.39, 0.62, n_big * 0.30 + n_macro * 0.45 + n_med * 0.25) * 0.68 * (1.0 - damp) + smoothstep(10.0, 24.0, rel_h) * 0.40;
 	dry_w = clamp(dry_w, 0.0, 0.72);
-	col = mix(col, col_grass_dry, dry_w);
+	col = mix(col, texture(tex_grass_dry, uv), dry_w);
 	col *= 0.80 + n_med * 0.24 + (n_fine - 0.5) * 0.26 + (n_micro - 0.5) * 0.22;
 	float rough = mix(0.92, 0.96, dry_w);
 
 	// 3) Soil along moderate banks and disturbed noise pockets
-	vec3 soil_c = col_soil * (0.84 + n_fine * 0.26 + (n_micro - 0.5) * 0.10);
+	vec3 soil_c = texture(tex_soil, uv) * (0.84 + n_fine * 0.26 + (n_micro - 0.5) * 0.10);
 	float soil_w = smoothstep(0.06, 0.20, slope) * (1.0 - smoothstep(0.28, 0.44, slope));
 	soil_w = max(soil_w, smoothstep(0.62, 0.79, n_med) * smoothstep(0.3, 2.2, rel_h) * 0.52);
 	col = mix(col, soil_c, soil_w);
 	rough = mix(rough, 0.95, soil_w);
 
 	// 4) Stratified rock on steep slopes and high peaks
-	float strata = sin(v_world_pos.y * 1.15 + n_med * 2.5) * 0.08;
-	vec3 rock_c = col_rock * (0.82 + strata + n_fine * 0.22 + (n_micro - 0.5) * 0.10);
+	vec3 rock_c = texture(tex_rock, uv) * (0.82 + n_fine * 0.22 + (n_micro - 0.5) * 0.10);
 	float rock_w = smoothstep(0.34, 0.54, slope + (n_med - 0.5) * 0.08);
 	rock_w = max(rock_w, smoothstep(64.0, 82.0, rel_h + n_macro * 8.0));
 	col = mix(col, rock_c, rock_w);
 	rough = mix(rough, 0.82, rock_w);
 
 	// 5) Shoreline sand + darker wet sand band near water edge
-	vec3 sand_c = col_sand * (0.88 + n_fine * 0.16 + (n_micro - 0.5) * 0.08);
+	vec3 sand_c = texture(tex_sand, uv) * (0.88 + n_fine * 0.16 + (n_micro - 0.5) * 0.08);
 	float sand_w = 1.0 - smoothstep(0.55, 1.55 + n_macro * 0.65, rel_h);
 	sand_w *= (1.0 - rock_w * 0.75);
-	float wet_w = 1.0 - smoothstep(0.0, 0.95 + n_med * 0.28, rel_h);
 	vec3 wet_sand = sand_c * vec3(0.58, 0.55, 0.50);
+	float wet_w = 1.0 - smoothstep(0.0, 0.95 + n_med * 0.28, rel_h);
 	sand_c = mix(sand_c, wet_sand, clamp(wet_w, 0.0, 1.0));
 	col = mix(col, sand_c, clamp(sand_w, 0.0, 1.0));
 	rough = mix(rough, mix(0.88, 0.24, wet_w * smoothstep(-0.25, 0.0, rel_h)), clamp(sand_w, 0.0, 1.0));
 
-	// Subtle distant color softening to blend horizon skirt nicely
+	// Distant colour: deeper, warmer green with variation, not pale yellow; no wash-out.
 	float dist_f = smoothstep(450.0, 1800.0, length(CAMERA_POSITION_WORLD - v_world_pos));
-	col = mix(col, mix(col_grass_lush, col_grass_fresh, 0.5), dist_f * 0.22 * (1.0 - clamp(sand_w, 0.0, 1.0)));
+	vec3 far_col = vec3(0.20, 0.29, 0.12) * (0.85 + 0.15 * n_med);
+	col = mix(col, far_col, dist_f * 0.25 * (1.0 - clamp(sand_w, 0.0, 1.0)));
 
 	// Seasons: yellowing grass in autumn, dark wet ground in rain, snow that settles on flat land first.
 	col = mix(col, vec3(0.27, 0.25, 0.13), season_bare * 0.30 * (1.0 - rock_w) * (1.0 - clamp(sand_w, 0.0, 1.0)));

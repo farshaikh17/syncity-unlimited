@@ -44,6 +44,14 @@ func build(p_terrain: TerrainMap) -> void:
 	_terrain_material.set_shader_parameter("sea_level", terrain.sea_level)
 	_terrain_material.set_shader_parameter("col_grass_lush", GRASS_LUSH)
 	_terrain_material.set_shader_parameter("col_grass_fresh", GRASS_FRESH)
+	# CC0 ground textures (ambientCG, V3-720) sampled by terrain_ground.gdshader instead of flat colours.
+	_terrain_material.set_shader_parameter("tex_grass_lush", load("res://assets/textures/grass_01/color.jpg"))
+	_terrain_material.set_shader_parameter("tex_grass_fresh", load("res://assets/textures/grass_02/color.jpg"))
+	_terrain_material.set_shader_parameter("tex_grass_dry", load("res://assets/textures/grass_02/color.jpg"))
+	_terrain_material.set_shader_parameter("tex_soil", load("res://assets/textures/soil_01/color.jpg"))
+	_terrain_material.set_shader_parameter("tex_sand", load("res://assets/textures/sand_01/color.jpg"))
+	_terrain_material.set_shader_parameter("tex_rock", load("res://assets/textures/rock_01/color.jpg"))
+	_terrain_material.set_shader_parameter("tex_scale", 3.0)
 
 	var cx_count: int = terrain.get_chunk_count_x()
 	var cy_count: int = terrain.get_chunk_count_y()
