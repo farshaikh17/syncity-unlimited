@@ -12,6 +12,8 @@ const BASE: Color = Color("#79756e")
 const FRAME: Color = Color("#484743")
 const CAP: Color = Color("#9a958c")
 const GLAZING: Color = Color("#576168")
+const SOIL: Color = Color("#6b5f4b")
+const GROUNDCOVER: Color = Color("#58633f")
 const MAP_SIZE: int = 512
 
 
@@ -64,8 +66,30 @@ static func build(close: bool) -> ArrayMesh:
 		# Door canopy and landing meet the middle bay on the street side.
 		_box(st, Vector3(0, 3.70, DEPTH * 0.5 + 0.62), Vector3(3.1, 0.16, 1.44), FRAME)
 		_box(st, Vector3(0, 0.06, DEPTH * 0.5 + 0.54), Vector3(3.1, 0.12, 1.62), CAP)
-		_box(st, Vector3(0, 0.013, DEPTH * 0.5 + 2.3), Vector3(2.25, 0.034, 2.4), BASE)
+		_entry_forecourt(st)
 	return st.commit()
+
+
+static func _entry_forecourt(st: SurfaceTool) -> void:
+	var wall_z: float = DEPTH * 0.5
+	# Six pavers connect the landing to the public footway. The narrow
+	# joints stay visible in the close camera and share the building batch.
+	for row: int in range(3):
+		for side: float in [-1.0, 1.0]:
+			_box(st, Vector3(side * 0.555, 0.022, wall_z + 1.51 + float(row) * 0.79),
+				Vector3(1.095, 0.055, 0.775), BASE)
+	for side: float in [-1.0, 1.0]:
+		var x: float = side * 5.35
+		var z: float = wall_z + 1.93
+		_box(st, Vector3(x, 0.036, z), Vector3(7.4, 0.080, 2.32), SOIL)
+		for edge: float in [-1.0, 1.0]:
+			_box(st, Vector3(x, 0.058, z + edge * 1.16), Vector3(7.5, 0.14, 0.12), BASE)
+			_box(st, Vector3(x + edge * 3.71, 0.058, z), Vector3(0.12, 0.14, 2.28), BASE)
+		for patch: int in range(3):
+			var offset: float = float(patch - 1) * 2.04 + side * 0.19
+			var a: Vector3 = Vector3(x + offset, 0.088, z + 0.08 * float(patch - 1))
+			_quad(st, Basis.IDENTITY, a + Vector3(-0.93, 0, -0.65), a + Vector3(0.57, 0, -0.72),
+				a + Vector3(0.88, 0, 0.49), a + Vector3(-0.70, 0, 0.67), GROUNDCOVER)
 
 
 static func _facade(st: SurfaceTool, turn: Basis, width: float, face: float, front: bool) -> void:
