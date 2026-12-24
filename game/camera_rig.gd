@@ -7,6 +7,7 @@ extends Node3D
 
 const GLIDE: float = 11.0
 const MIN_CLEARANCE_M: float = 5.0
+const BUILDING_CLEARANCE_M: float = 0.4
 const WIDE_FOV: float = 75.0
 const CITY_FOV: float = 20.0
 ## Streets run diagonally across the screen in every direction.
@@ -30,6 +31,7 @@ signal view_changed(city_view: bool)
 
 var map_bounds_meters: Vector2 = Vector2(2048.0, 2048.0)
 var terrain: TerrainMap
+var building_bounds_at: Callable
 ## Off while a menu is open, so typing a city name doesn't move the camera.
 var input_enabled: bool = true
 ## Slow turn behind the start menu, in radians per second.
@@ -405,6 +407,37 @@ func _place_camera() -> void:
 	_pitch_pivot.rotation.x = -_pitch_rad
 	var away: float = camera_distance()
 	camera.position = Vector3(0.0, 0.0, away)
+	camera.rotation = Vector3.ZERO
+	_keep_outside_buildings()
+	away = camera.position.length()
 	# The empty air in front of a far camera is skipped, which keeps shadows and depth sharp.
 	camera.near = maxf(0.5, away - _zoom_distance * 1.7 - 260.0) if city_view else 0.05
 	camera.far = away + _zoom_distance * 3.0 + 2500.0 if city_view else 12000.0
+
+
+func _keep_outside_buildings() -> void:
+	if not building_bounds_at.is_valid() or not camera.is_inside_tree():
+		return
+	var eye: Vector3 = camera.global_position
+	var target: Vector3 = _pitch_pivot.global_position
+	var corrected: Vector3 = eye
+	for i: int in range(4):
+		var bounds: AABB = building_bounds_at.call(corrected)
+		if not bounds.has_volume():
+			break
+		bounds = bounds.grow(BUILDING_CLEARANCE_M)
+		if not bounds.has_point(corrected):
+			break
+		# Approach the same target from the first part of the orbit ray
+		# outside the building. If the target is inside too, clear the roof.
+		var exit: Variant = bounds.intersects_segment(target, corrected)
+		if not bounds.has_point(target) and exit is Vector3 and target.distance_to(exit) > 1.0:
+			corrected = (exit as Vector3).move_toward(target, BUILDING_CLEARANCE_M)
+		else:
+			corrected.y = bounds.end.y + BUILDING_CLEARANCE_M
+			break
+	if corrected.is_equal_approx(eye):
+		return
+	camera.global_position = corrected
+	var direction: Vector3 = (target - corrected).normalized()
+	camera.look_at(target, Vector3.FORWARD if absf(direction.y) > 0.999 else Vector3.UP)
