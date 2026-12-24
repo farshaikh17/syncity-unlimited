@@ -10,6 +10,7 @@ const VIEWS: Array[Dictionary] = [
 	{"label": "Homes", "mode": InfoViewOverlay.ViewMode.HOMES, "text": "Room for each person, and where people lost their home", "key": [[InfoViewOverlay.CRAMPED, "Cramped"], [InfoViewOverlay.ROOMY, "Roomy"], [InfoViewOverlay.HOMELESS, "Homes lost, slums"]]},
 	{"label": "Land Value", "mode": InfoViewOverlay.ViewMode.LAND_VALUE, "text": "Brighter is worth more. Parks and services raise it", "key": [[InfoViewOverlay.VALUE_LOW, "Low"], [InfoViewOverlay.VALUE_HIGH, "High"]]},
 	{"label": "Pollution", "mode": InfoViewOverlay.ViewMode.POLLUTION, "text": "Smoke from industry, coal and traffic", "key": [[Color(0.2, 0.8, 0.3), "Clean"], [Color(0.65, 0.20, 0.10), "Dirty"]]},
+	{"label": "Noise", "mode": InfoViewOverlay.ViewMode.NOISE, "text": "Roads, industry, the airport and events; quieter near parks and trees", "key": [[Color(0.2, 0.6, 0.95), "Quiet"], [Color(0.95, 0.2, 0.2), "Loud"]]},
 	{"label": "Traffic", "mode": InfoViewOverlay.ViewMode.TRAFFIC, "text": "Red roads are too full. Use wider roads or a second way", "key": [[Color(0.2, 0.85, 0.3), "Free"], [Color(0.95, 0.15, 0.15), "Full"]]},
 	{"label": "Walking", "mode": InfoViewOverlay.ViewMode.FOOT, "text": "Where people walk to shops, schools, parks and stops", "key": [[Color(0.75, 0.75, 0.75), "Quiet"], [Color(0.62, 0.16, 0.85), "Busy"]]},
 	{"label": "Crime", "mode": InfoViewOverlay.ViewMode.CRIME, "text": "Police stations bring it down", "key": [[Color(0.2, 0.5, 0.85), "Safe"], [Color(0.95, 0.15, 0.15), "High crime"]]},
