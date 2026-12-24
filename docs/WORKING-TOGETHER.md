@@ -92,39 +92,14 @@ gh api "repos/farshaikh17/syncity-unlimited/issues?state=open&per_page=100" --jq
 Merged is `in-review` in `TASKS.md`. It becomes `done` after the Controls team has played it. The plan thread updates the list from the merged pull requests, so a correct task number in the title is all that is needed.
 
 ## 8. GPT
+**Changed 24 December (the owner): technical work only. No graphics, models, textures, looks or screenshots rounds.** Anything you were told earlier about graphics, the hourly picture routine or looks no longer applies.
 
-**24 December: GPT does technical work only. Its queue is "GPT: start here" in `TASKS.md`; anything below about graphics no longer applies.**
-The owner added GPT as a third builder on 2026-12-23, to share the work and the usage limits.
-
-- **New chat? Start here:** read "Where GPT's work stands" in `TASKS.md`, then look at your own open pull requests and their comments. Do not start anything a pull request already covers.
-- **Your work is all graphics, environment and UI/UX** (the owner, 2026-12-24), in the order given in `TASKS.md`. Do several tasks in a session and never wait for a review or a merge (the owner, 24 December). No money is spent: only your own work and free assets that may be sold (CC0, see brief 32).
-- **The hourly routine** (the owner, 2026-12-23: a major overhaul of graphics, design, look and feel). Run it in **every** session, also a scheduled one:
-  1. Get the latest `main`. Answer the comments on your pull requests.
-  2. Take in-game pictures: the **Screenshots** check runs on every `gpt/` pull request that touches what is seen, and can be started by hand (Actions, Screenshots). Download `screenshots` and look. If your connection cannot take the zip (issue #314), read the small copies on the **`screenshots` branch**: `pr-<number>/contact-sheet.jpg` and one JPG per view (`latest/` for a run started by hand), or `text/*.jpg.b64` in the same folder, which you decode to a JPG (`base64 -d`) and open. It draws in software, so judge the look, not the speed. Add shots to `tools/capture.gd` for what it does not show (mega towers, wonders, menus).
-  3. **If you cannot start it, download it or view the pictures, say so at once in a `To plan:` issue.** Never claim a look you have not seen.
-  4. Compare with `docs/ART-REALISM.md` and improve the weakest thing already built. If it still looks poor, it goes back in the queue.
-  5. Then take the next task in the queue of `TASKS.md`, and read its brief in `docs/briefs/` first. Use free **CC0** art where it looks better than anything we can make (see `ART-REALISM.md`), make the rest ourselves, and replace the simple stand-ins instead of adjusting them.
-  6. Every pull request has before and after pictures.
-- **Look:** aim at Cities: Skylines 2 for the graphics. How the game plays and works follows SimCity 4. Study, never copy.
-- **Buildings:** the Graphics team leads the look. Read its art guide, `docs/ART-REALISM.md`, before you start. Until it is on `main`, begin with V3-134 and keep to realistic materials, true proportions and muted, natural colours.
-- **Your files** are `ui/`, `game/buildinggen/`, the facade and pedestrian shaders, building textures and models, and people on the streets from the start. Everything else under `game/shaders/` and the drawing files in `game/` become yours when the Graphics team's V3-131 is merged.
-- **Screens:** start from `docs/LOOK.md`, which you now own and may change. The owner said the first menus "feel like a cheap Android phone game" and wants a slim, modern, finished game from a proper studio. A product review is being written by the thread "Make Syncity feel like a finished game": when its findings are in `TASKS.md` (V3-140 onwards) or `docs/reviews/`, follow the ones marked GPT and fit the others in.
-- **The camera is free** (turn, tilt, zoom). Buildings must look real from every angle.
-- **Graphics settings:** Low and Medium keep the budget below, High and Very high may use more. This replaces anything you were told earlier about everything having to run on Intel UHD graphics. The owner's laptop speed test blocks nothing.
-- **The game may be sold later.** Every texture, icon, picture and font is made by you, or is CC0 (fonts: SIL OFL) with its source in `assets/CREDITS.md`. No signing up, publishing or paying.
-- **Your review's ideas:** the owner chose planning mode, the advisor, the happiness page and the history timeline. Claude teams build how they work (V3-400 to V3-403). Transport challenges are not wanted.
-- **Show it.** A pull request that changes what is seen has before and after pictures where you can make them (`tools/capture.gd` for the world, screenshots for screens). If you cannot, say so.
-- **Stay within the budget on Low and Medium:** 1,000 draw calls and 700,000 triangles for each picture (`tools/draw_budget.gd`).
-- **Copy nothing:** nothing from SimCity, its mods or any other game, and no AI pictures of their buildings.
-- **Do not change Graphics files before they are yours.** Until then, open a `To Graphics:` issue.
-- **Your tasks** are the ones marked **GPT** in `TASKS.md`. Follow the queue there: comments on your pull requests first. Take no logic or testing tasks, even if you saw them given to you earlier. When the visual work is all claimed or done, say so in a `To plan:` issue.
-- **Claim** as in section 2, with a branch named `gpt/V3-300-short-name` and a draft pull request titled `V3-300: ...`. The first line of the body is `Claimed by: GPT`, then the files you expect to change. Sign issues and comments `From: GPT`.
-- **Follow `AGENTS.md` and section 3 of `docs/PLAN-V3.md`.** New rules go in `sim/`, player actions go through `CommandBus`, numbers go in `data/`, old saves must still open.
-- **Other teams work in the same files.** Change only the lines your task needs, and name files of another team under "Other team's files".
+- **Each session, also a scheduled one:** get the latest `main`, read "GPT: start here" in `TASKS.md`, and work down that queue. Answer review comments only on your **technical** pull requests. Leave #398, #403, #406, #411 and #259 alone: graphics is Antigravity's now.
+- **Claim** as in section 2: branch `gpt/V3-600-short-name`, draft pull request `V3-600: ...`, first line `Claimed by: GPT`, then the files you expect to change. Do not edit files another open pull request or chat is changing. Push after every step and never wait for a review or a merge.
+- **Follow `AGENTS.md`.** Rules go in `sim/`, player actions through `CommandBus`, numbers in `data/`, old saves must still open. Copy nothing from other games.
 - **Test** with Godot 4.8: `godot --headless --path . --import --quit`, then `godot --headless --path . --script res://tests/test_runner.gd`. Add a test that fails before your fix and passes after it. Say what you could not run.
-- **Hand over:** merge the latest `main` into your branch, then mark the pull request ready. Write what changed, how to test it and what you did not check. **Do not merge it.** The Sim City project reviews it at its next check, merges it or writes what to change in a comment. Meanwhile start your next task.
-- **Never** push to `main`, rewrite history, delete a branch that is not yours, skip or weaken a test to get a green check, add a paid service or dependency, or edit `TASKS.md`, `docs/PLAN-V3.md`, `AGENTS.md` or this file.
-- **If you cannot push to GitHub,** tell the owner that in one line and ask for write access to this repository. Do not work around it.
+- **Hand over:** merge the latest `main` into your branch, mark the pull request ready, write what changed and what you did not check. **Do not merge it.** Then start the next task.
+- **Never** push to `main`, rewrite history, delete a branch that is not yours, skip or weaken a test, add a paid service, or edit `TASKS.md`, `docs/PLAN-V3.md`, `AGENTS.md` or this file.
 
 ## 9. Antigravity
 
