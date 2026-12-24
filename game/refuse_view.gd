@@ -11,7 +11,7 @@ var sim_world: SimWorld
 ## key -> {"node", "pts", "cum", "dist", "home": bool, "wait": float}
 var units: Dictionary = {}
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
-var _mesh: ArrayMesh = null
+var _truck_mesh: ArrayMesh = null
 var _paint_mat: StandardMaterial3D = null
 var _look: float = 0.0
 
@@ -137,12 +137,12 @@ func _drop(key: String) -> void:
 
 
 func _mesh() -> ArrayMesh:
-	if _mesh == null:
+	if _truck_mesh == null:
 		var st: SurfaceTool = SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		LandmarkBuilder._vehicle(st, Vector3.ZERO, 4.4, 1.8, 2.2, Color(0.62, 0.20, 0.10), Color(0.85, 0.85, 0.85), Color(0.3, 0.5, 0.9))
-		_mesh = st.commit()
-	return _mesh
+		_truck_mesh = st.commit()
+	return _truck_mesh
 
 
 func _paint() -> StandardMaterial3D:

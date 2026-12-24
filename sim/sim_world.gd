@@ -910,6 +910,10 @@ func _handle_bulldoze(payload: Dictionary) -> bool:
 	var rect: Rect2i = payload.get("rect", Rect2i()) as Rect2i
 	if rect.size.x <= 0 or rect.size.y <= 0:
 		return false
+	var clearance: int = services.landfill_clearance_cost(rect)
+	if clearance > 0 and funds < clearance:
+		return _fail_action("Clearing the full landfill costs $%d" % clearance)
+	funds -= clearance
 	var zoned_ok: bool = _paint_zone_rect(rect, Zones.Type.NONE)
 	var removed_roads: Array[Vector2i] = road_graph.remove_rect(rect)
 	var removed_util: bool = utilities.remove_rect(rect)

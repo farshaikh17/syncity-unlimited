@@ -162,13 +162,17 @@ func _public_text(def: Dictionary, building: Dictionary) -> String:
 		lines.append("Up to %d batches a month" % int(building.get("capacity", def["capacity"])))
 		return "\n".join(lines)
 	if str(def.get("id", "")) == "landfill":
-		var sid: int = int(building.get("id", 0))
-		var full: float = float(_sim_world.civics.landfill_fullness.get(sid, 0.0))
-		var stored: int = int(_sim_world.civics.landfill_fill.get(sid, 0))
-		var cap: int = int(def.get("fill_capacity", 0))
-		lines.append("Holds %s of %s rubbish" % [UiTheme.number(stored), UiTheme.number(cap)])
+		if not _sim_world.options.resources_run_out:
+			lines.append("This landfill does not fill up while running out is off.")
+			return "\n".join(lines)
+		var full: float = _sim_world.services.landfill_fraction(building)
+		var stored: int = int(building.get("landfill_fill", 0))
+		var capacity: int = int(def.get("fill_capacity", 0))
+		lines.append("Holds %s of %s rubbish (%d%% full)" % [UiTheme.number(stored), UiTheme.number(capacity), roundi(full * 100.0)])
+		if full >= 1.0:
+			lines.append("Full. Clearing this landfill costs %s." % UiTheme.money(int(def["full_clearance_cost"])))
 		if full >= 0.75:
-			lines.append("The landfill is %s full. Build another landfill or a recycling centre." % ["nearly" if full >= 1.0 else "over three quarters"])
+			lines.append("Build another landfill or a recycling centre.")
 		return "\n".join(lines)
 	if int(building.get("capacity", 0)) > 0:
 		lines.append("Can look after %s people" % UiTheme.number(int(building["capacity"])))
