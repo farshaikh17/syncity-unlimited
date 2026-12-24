@@ -51,6 +51,7 @@ var budget: BudgetSystem
 var milestones: MilestonesSystem
 var policies: PolicySystem
 var neighbours: NeighbourSystem
+var sanctuary: SanctuarySystem = SanctuarySystem.new()
 var civics: CivicsSystem
 var housing: HousingSystem
 var slums: SlumSystem
@@ -91,6 +92,7 @@ var coverage_education_layer: GridLayer
 var park_layer: GridLayer
 var traffic_layer: GridLayer
 var water_bonus_layer: GridLayer
+var sanctuary_layer: GridLayer
 var park_tiles: Array[Vector2i] = []
 var _poll_coarse: GridLayer
 var _grow_lots: Array[int] = []
@@ -168,6 +170,8 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	park_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
 	traffic_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
 	water_bonus_layer = LandValueSystem.build_water_bonus_layer(terrain, float(lv_cfg.get("water_bonus", 40.0)), int(lv_cfg.get("water_radius", 4)))
+	sanctuary_layer = GridLayer.new(width, height, GridLayer.DataType.BYTE, 0.0)
+	sanctuary.read_tuning(self)
 
 	command_bus.before_dispatch = finish_day
 	command_bus.register_handler(CommandBus.CommandType.PLACE_ROAD, _handle_place_road)
@@ -228,6 +232,17 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.FLIP_ONE_WAY, func(payload: Dictionary) -> bool: return RoadBuilder.flip_one_way(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.TOLL, func(payload: Dictionary) -> bool: return Tolls.handle(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.TRANSIT, func(payload: Dictionary) -> bool: return transit.handle(self, payload))
+	command_bus.register_handler(CommandBus.CommandType.SANCTUARY, func(payload: Dictionary) -> bool:
+		var rect: Rect2i = payload.get("rect", Rect2i()) as Rect2i
+		var sanctuary_on: bool = bool(payload.get("sanctuary", true))
+		var tiles: int = world.sanctuary.paint(world.sanctuary_layer, world.width, world.height, rect, sanctuary_on)
+		var cost: int = tiles * world.sanctuary.cost_per_tile
+		if sanctuary_on and cost > 0 and world.funds < cost:
+			return _fail_action("Not enough funds to paint the sanctuary")
+		world.funds -= cost
+		if cost != 0:
+			world.utilities.dirty = true
+		return true)
 	wide.setup(self)
 
 
