@@ -262,6 +262,10 @@ static func find_warnings(world: SimWorld) -> Array[Dictionary]:
 			out.append({"id": "jobs", "title": "Many people can't find work", "text": "%d jobs for %d workers. Zone more industry and shops." % [jobs, workers]})
 	if world.civics.garbage_stress > 0.25:
 		out.append({"id": "rubbish", "title": "Rubbish is piling up", "text": "Nobody collects all of it. Build a landfill away from homes, or a recycling centre."})
+	elif world.options.resources_run_out and world.services.active_landfills().any(
+		func(site: Dictionary) -> bool: return world.services.landfill_fraction(site) >= 0.75
+	):
+		out.append({"id": "landfill_full", "title": "A landfill is running out of room", "text": "Build a recycling centre or another landfill before it fills."})
 	if (pop >= 900 or (pop >= 100 and world.fires.fires_total > 0)) and engines_missing(world):
 		out.append({"id": "fire", "title": "No fire station", "text": "A single fire can burn down a whole street. Build a fire station."})
 	if world.civics.dirty_water > 0.3:
