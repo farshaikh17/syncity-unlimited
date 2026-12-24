@@ -168,7 +168,7 @@ void fragment() {
 			if (scan.a < 0.38) {
 				discard;
 			}
-			base_c *= mix(0.70, 1.60, scan.r);
+			base_c *= mix(0.38, 0.84, scan.r);
 			NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, 0.43));
 		} else if (v_world_norm.y > 0.95) {
 			// Lawns: the same grass as the open land, a little more cared for.

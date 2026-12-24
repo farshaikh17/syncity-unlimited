@@ -45,7 +45,7 @@ void fragment() {
 		if (scan.a < mix(0.45, 0.29, smoothstep(0.005, 0.06, max(fwidth(UV.x), fwidth(UV.y))))) {
 			discard;
 		}
-		col *= mix(0.87, 1.45, scan.r);
+		col *= mix(0.44, 0.91, scan.r);
 	}
 	vec3 up_v = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 
@@ -90,7 +90,7 @@ void fragment() {
 	vec3 rough_n = NORMAL + (VIEW_MATRIX * vec4(clump.y, 0.0, clump.z, 0.0)).xyz * 0.9 * leaves;
 	if (sprig) {
 		vec3 lit_n = dot(NORMAL, up_v) < 0.0 ? -NORMAL : NORMAL;
-		NORMAL = normalize(mix(lit_n, up_v, 0.73));
+		NORMAL = normalize(mix(lit_n, up_v, 0.52));
 	} else {
 		NORMAL = normalize(mix(rough_n, up_v, 0.30 * leaves));
 	}

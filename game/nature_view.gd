@@ -390,7 +390,6 @@ func _rebuild_cell(cell: Vector2i) -> void:
 		var e: Dictionary = e_v as Dictionary
 		var sp: int = int(e["species"])
 		var xf: Transform3D = e["xform"] as Transform3D
-		(full[sp] as Array[Transform3D]).append(xf)
 		if CONE_SPECIES.has(sp):
 			cone_x.append(_reshape(xf, SPECIES_MID[sp], MID_CONE))
 			cone_c.append(TreeModels.SPECIES_COLOR[sp])
