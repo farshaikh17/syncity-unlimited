@@ -13,6 +13,8 @@
   "water_works": {"id": "water_works", "name": "Water Works", "kind": "water_source", "cost": 14000, "upkeep": 320, "capacity": 1600, "size": [3, 3], "requires_water": true, "life_years": 50},
   "deep_wells": {"id": "deep_wells", "name": "Deep Wells", "kind": "water_source", "cost": 18000, "upkeep": 420, "capacity": 1200, "size": [3, 3], "requires_water": false, "life_years": 50},
   "water_treatment": {"id": "water_treatment", "name": "Water Treatment Plant", "kind": "treatment", "cost": 9000, "upkeep": 260, "capacity": 0, "size": [3, 3], "requires_water": false, "cleans": true},
+  "sewage_plant": {"id": "sewage_plant", "name": "Sewage Treatment Plant", "kind": "treatment", "cost": 14000, "upkeep": 320, "capacity": 1600, "size": [3, 3], "requires_water": true, "cleans_sewage": true, "pollution": 6.0, "life_years": 50},
+  "sewage_outlet": {"id": "sewage_outlet", "name": "Sewage Outlet", "kind": "outlet", "cost": 1500, "upkeep": 60, "capacity": 0, "size": [1, 1], "requires_water": true, "pollutes_water": true, "life_years": 40},
   "coal_mine": {"id": "coal_mine", "name": "Coal Mine", "kind": "extractor", "resource": "coal", "cost": 3000, "upkeep": 90, "capacity": 60, "size": [2, 2], "pollution": 40.0, "life_years": 40},
   "oil_well": {"id": "oil_well", "name": "Oil Well", "kind": "extractor", "resource": "oil", "cost": 5000, "upkeep": 140, "capacity": 35, "size": [2, 2], "pollution": 30.0, "life_years": 35},
   "ore_mine": {"id": "ore_mine", "name": "Ore Mine", "kind": "extractor", "resource": "ore", "cost": 4000, "upkeep": 110, "capacity": 50, "size": [3, 3], "pollution": 45.0, "life_years": 40},
@@ -21,5 +23,6 @@
   "fusion_plant": {"id": "fusion_plant", "name": "Fusion Power Plant", "kind": "power_plant", "cost": 90000, "upkeep": 1800, "capacity": 6000, "size": [3, 3], "pollution": 0.0, "life_years": 80, "materials": {"steel": 120, "plastics": 60, "electronics": 40}},
   "steel_mill": {"id": "steel_mill", "name": "Steel Mill", "kind": "processor", "tier": 1, "recipe": {"in": {"coal": 1, "ore": 1}, "out": {"steel": 1}}, "cost": 12000, "upkeep": 320, "capacity": 60, "size": [3, 3], "pollution": 55.0, "life_years": 40},
   "plastics_plant": {"id": "plastics_plant", "name": "Plastics Plant", "kind": "processor", "tier": 1, "recipe": {"in": {"oil": 3, "gas": 1}, "out": {"plastics": 4}}, "cost": 14000, "upkeep": 360, "capacity": 40, "size": [3, 3], "pollution": 35.0, "life_years": 40},
-  "electronics_factory": {"id": "electronics_factory", "name": "Electronics Factory", "kind": "processor", "tier": 2, "recipe": {"in": {"steel": 1, "plastics": 2}, "out": {"electronics": 2}}, "cost": 20000, "upkeep": 420, "capacity": 30, "size": [3, 3], "pollution": 8.0, "life_years": 40}
+  "electronics_factory": {"id": "electronics_factory", "name": "Electronics Factory", "kind": "processor", "tier": 2, "recipe": {"in": {"steel": 1, "plastics": 2}, "out": {"electronics": 2}}, "cost": 20000, "upkeep": 420, "capacity": 30, "size": [3, 3], "pollution": 8.0, "life_years": 40},
+  "fuel_refinery": {"id": "fuel_refinery", "name": "Fuel Refinery", "kind": "processor", "tier": 1, "recipe": {"in": {"oil": 2}, "out": {"fuel": 3}}, "cost": 16000, "upkeep": 380, "capacity": 45, "size": [3, 3], "pollution": 70.0, "life_years": 40}
 }

@@ -250,10 +250,10 @@ static func find_warnings(world: SimWorld) -> Array[Dictionary]:
 		out.append({"id": "money", "title": "Money is running out", "text": "At this rate it lasts less than a year. Add homes and jobs, or cut running costs."})
 	var power: Dictionary = world.utilities.get_balance(world, "power_plant")
 	var waits: Array[String] = world.utilities.growth_waits
-	if int(power["supply"]) > 0 and (waits.has("power") or int(power["use"]) > int(power["supply"]) * 9 / 10):
+	if waits.has("power") or int(power["use"]) > int(power["supply"]) * 9 / 10:
 		out.append({"id": "power", "title": "Not enough power" if int(power["use"]) > int(power["supply"]) else "Power is almost used up", "text": "%d used of %d.%s Build another power plant beside a road." % [int(power["use"]), int(power["supply"]), " New buildings wait for more." if waits.has("power") else ""]})
 	var water: Dictionary = world.utilities.get_balance(world, "water_source")
-	if int(water["supply"]) > 0 and (waits.has("water") or int(water["use"]) > int(water["supply"]) * 9 / 10):
+	if waits.has("water") or int(water["use"]) > int(water["supply"]) * 9 / 10:
 		out.append({"id": "water", "title": "Not enough water" if int(water["use"]) > int(water["supply"]) else "Water is almost used up", "text": "%d used of %d.%s Build another water tower or pump." % [int(water["use"]), int(water["supply"]), " New buildings wait for more." if waits.has("water") else ""]})
 	if pop >= 60:
 		var jobs: int = world.demand_model.jobs_c + world.demand_model.jobs_i
