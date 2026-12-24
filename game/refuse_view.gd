@@ -12,7 +12,7 @@ var sim_world: SimWorld
 var units: Dictionary = {}
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _mesh: ArrayMesh = null
-var _paint: StandardMaterial3D = null
+var _paint_mat: StandardMaterial3D = null
 var _look: float = 0.0
 
 
@@ -146,9 +146,9 @@ func _mesh() -> ArrayMesh:
 
 
 func _paint() -> StandardMaterial3D:
-	if _paint == null:
-		_paint = StandardMaterial3D.new()
-		_paint.vertex_color_use_as_albedo = true
-		_paint.vertex_color_is_srgb = true
-		_paint.roughness = 0.5
-	return _paint
+	if _paint_mat == null:
+		_paint_mat = StandardMaterial3D.new()
+		_paint_mat.vertex_color_use_as_albedo = true
+		_paint_mat.vertex_color_is_srgb = true
+		_paint_mat.roughness = 0.5
+	return _paint_mat
