@@ -162,7 +162,11 @@ static func _check_loose(vertices: PackedVector3Array, indices: PackedInt32Array
 	var group_boxes: Dictionary = {}
 	for t in range(tri_count):
 		var root: int = _uf_find(parents, t)
-		var box: AABB = group_boxes.has(root) ? group_boxes[root] : AABB(vertices[indices[t * 3]], Vector3.ZERO)
+		var box: AABB
+		if group_boxes.has(root):
+			box = group_boxes[root]
+		else:
+			box = AABB(vertices[indices[t * 3]], Vector3.ZERO)
 		for j in range(3):
 			box = box.expand(vertices[indices[t * 3 + j]])
 		group_boxes[root] = box
