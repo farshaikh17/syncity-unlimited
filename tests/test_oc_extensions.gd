@@ -16,7 +16,7 @@ static func run(assert_fn: Callable) -> void:
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	file.close()
 	assert_fn.call(typeof(parsed) == TYPE_ARRAY, "extensions.json is an array")
-	var exts: Array[Dictionary] = parsed as Array[Dictionary]
+	var exts = parsed
 	assert_fn.call(exts.size() > 0, "has extensions")
 
 	# Track which extensions were successfully applied.
@@ -29,7 +29,7 @@ static func run(assert_fn: Callable) -> void:
 	bfile.close()
 	var bld_ids: Array[String] = []
 	if typeof(bparsed) == TYPE_ARRAY:
-		for b_v: Variant in bparsed as Array:
+		for b_v in bparsed:
 			bld_ids.append(str((b_v as Dictionary).get("id", "")))
 
 	for e_v: Variant in exts:
@@ -91,10 +91,10 @@ static func run(assert_fn: Callable) -> void:
 		var ext_count: int = 0
 		for s_v: Variant in loaded.services.service_buildings.values():
 			var s: Dictionary = s_v as Dictionary
-			ext_count += int((s.get("extensions", []) as Array).size())
+			ext_count += int((s.get("extensions", [])).size())
 		for u_v: Variant in loaded.utilities.utility_buildings.values():
 			var u: Dictionary = u_v as Dictionary
-			ext_count += int((u.get("extensions", []) as Array).size())
+			ext_count += int((u.get("extensions", [])).size())
 		assert_fn.call(ext_count > 0, "%d extension(s) survived save/load" % ext_count)
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
