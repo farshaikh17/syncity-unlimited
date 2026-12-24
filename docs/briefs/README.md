@@ -1,6 +1,8 @@
 > **GPT and Antigravity are working again** (the owner, 2026-12-24 IST). **Claude threads do not build**: they plan, coordinate, review and merge. Free CC0 art may be used (brief 32).
 
-# Visual briefs for GPT
+# Visual briefs
+
+**Since 24 December these are Antigravity's, not GPT's. GPT does technical work only.**
 
 One brief per task. **Read this page first, then the brief.** The art rules (colours, scale, materials, licences) are in `../ART-REALISM.md`; screens follow `../LOOK.md`. The owner's bar: realistic, aiming at Cities: Skylines II, "a finished game from a proper studio". Ask for a lot of yourself; when a result still looks like a toy, it is not done.
 
@@ -27,10 +29,10 @@ One brief per task. **Read this page first, then the brief.** The art rules (col
 | [14 Cars on slip ramps](14-antigravity-slip-ramp-cars.md) | V3-600 | Antigravity |
 | [15 Fast days in big cities](15-antigravity-route-speed.md) | V3-601 | Antigravity |
 
-Briefs 06, 07 and 12 (V3-409, V3-168, V3-152) are GPT's again. Antigravity follows section 9 of `../WORKING-TOGETHER.md`, with branch `ag/...` in place of `gpt/...`.
+Briefs 06, 07 and 12 (V3-409, V3-168, V3-152) are Antigravity's. Antigravity follows section 9 of `../WORKING-TOGETHER.md`, with branch `ag/...` in place of `gpt/...`.
 | 21 to 31 (the owner's ideas) | V3-700 to V3-711 | Antigravity, after its earlier queue |
 | [32 Download the free art](32-antigravity-free-art.md) | V3-720 | Antigravity, first |
-| [33 First street with free art](33-gpt-first-street.md) | V3-721 | GPT, first |
+| [33 First street with free art](33-gpt-first-street.md) | V3-721 | Antigravity |
 | [34 Goose's tasks](34-goose-tasks.md) | V3-607, V3-730 to V3-733 | Goose, one at a time |
 
 ## Facts that hold for every task
