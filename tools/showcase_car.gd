@@ -122,16 +122,16 @@ static func _front(st: SurfaceTool, row: Vector3) -> void:
 
 static func _front_lamp(st: SurfaceTool, z: float, side: float) -> void:
 	var housing: Array[Vector3] = [
-		Vector3(side * 0.366, 0.467, _bumper_z(0.366, z) - 0.008),
-		Vector3(side * 0.584, 0.479, _bumper_z(0.584, z) - 0.008),
-		Vector3(side * 0.561, 0.558, _bumper_z(0.561, z) - 0.008),
-		Vector3(side * 0.349, 0.529, _bumper_z(0.349, z) - 0.008),
+		Vector3(side * 0.278, 0.467, _bumper_z(0.278, z) - 0.009),
+		Vector3(side * 0.615, 0.482, _bumper_z(0.615, z) - 0.010),
+		Vector3(side * 0.596, 0.568, _bumper_z(0.596, z) - 0.010),
+		Vector3(side * 0.266, 0.534, _bumper_z(0.266, z) - 0.009),
 	]
 	VehicleModels._face(st, housing, Vector3.FORWARD, Part.DARK)
 	var center: Vector3 = (housing[0] + housing[1] + housing[2] + housing[3]) * 0.25
 	var lens: Array[Vector3] = []
 	for point: Vector3 in housing:
-		lens.append(center.lerp(point, 0.76) + Vector3.FORWARD * 0.004)
+		lens.append(center.lerp(point, 0.80) + Vector3.FORWARD * 0.004)
 	VehicleModels._face(st, lens, Vector3.FORWARD, Part.HEADLIGHT)
 
 
