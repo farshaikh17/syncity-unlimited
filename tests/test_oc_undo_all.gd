@@ -48,9 +48,7 @@ static func run(assert_fn: Callable) -> void:
 
 	funds_before = world.funds
 
-	# 4. PLACE_ROUNDABOUT (needs a junction)
-	world.command_bus.place_road(Vector2i(10, 10), Vector2i(20, 10), "road")
-	world.command_bus.place_road(Vector2i(15, 5), Vector2i(15, 15), "road")
+	# 4. PLACE_ROUNDABOUT
 	assert_fn.call(world.command_bus.place_roundabout(Vector2i(15, 10), 3, "road"), "place roundabout")
 	var cost4: int = funds_before - world.funds
 	assert_fn.call(cost4 > 0, "roundabout costs money (%d)" % cost4)
