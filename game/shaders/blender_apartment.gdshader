@@ -73,6 +73,12 @@ void fragment() {
 	} else {
 		rough = 0.6;
 	}
+	if (commercial_glow && COLOR.a < 0.57) {
+		float facade = 1.0 - smoothstep(0.55, 0.92, abs(model_normal.y));
+		float daylight = smoothstep(-0.03, 0.25, sky_sun_elevation);
+		color *= mix(1.0, 1.21, facade * daylight);
+		shade = mix(shade, 1.0, facade * daylight * 0.18);
+	}
 	ALBEDO = color * mix(0.55, 1.0, shade);
 	ROUGHNESS = rough;
 	AO = shade;
