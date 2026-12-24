@@ -15,13 +15,14 @@ static func run(assert_fn: Callable) -> void:
 		world.funds = 1_000_000
 		world.milestones.unlock_all()
 		world.wide.set_city_theme(world, theme)
-		# A road beside the zone so lots are created and buildings can grow.
+		# Three roads with residential, commercial and industrial zones beside them.
 		world.command_bus.place_road(Vector2i(10, 40), Vector2i(40, 40), "street")
+		world.command_bus.place_road(Vector2i(10, 49), Vector2i(40, 49), "street")
+		world.command_bus.place_road(Vector2i(10, 58), Vector2i(40, 58), "street")
 		world.command_bus.zone_area(Rect2i(11, 41, 38, 8), Zones.Type.RESIDENTIAL_LOW)
-		# Power and water beside the road (1x1 buildings, no overlap with the road).
-		world.command_bus.place_service(Vector2i(26, 39), "wind_turbine")
-		world.command_bus.place_service(Vector2i(34, 39), "water_tower")
-		for m: int in range(24):
+		world.command_bus.zone_area(Rect2i(11, 50, 38, 8), Zones.Type.COMMERCIAL_LOW)
+		world.command_bus.zone_area(Rect2i(11, 59, 38, 8), Zones.Type.INDUSTRIAL_LOW)
+		for m: int in range(36):
 			world.tick(30)
 		assert_fn.call(world.buildings.size() > 0, "City styles: buildings grow in %s style (%d)" % [theme, world.buildings.size()])
 		assert_fn.call(world.demand_model.pop_total > 0, "City styles: people live in %s style (%d)" % [theme, world.demand_model.pop_total])
