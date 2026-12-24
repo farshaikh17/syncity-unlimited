@@ -7,6 +7,14 @@ Nothing is being merged yet, so branch from `origin/claude/project-thread-91b2xh
 
 Blender is free: `pip install bpy` (Python 3.13), or install Blender from blender.org and run `blender --background --python <script> -- <out folder>`.
 
+This brief replaces `tools/blender/BRIEF.md` on the trial branch.
+
+## V3-810 in detail
+- Use the apartments for medium and high density homes: close mesh near the camera, `_mid` farther out, a plain shape far away.
+- The close mesh is heavy (up to 98,000 triangles): make it lighter, and give the windows depth and variety.
+- The `.glb` files are about 50 MB today. Lighten them before committing; if they stay over 10 MB, say so in the pull request and propose how builds get them.
+- Trees and cars the same way come later, one done well before many. Not yet.
+
 ## Who makes what (no file is shared)
 
 | Task | Who | What | Files |
@@ -23,5 +31,5 @@ Only GPT changes the loader and shaders. Until V3-810 is done, Antigravity shows
 - One kind of building per pull request, with pictures: close, play height and far.
 - Compare each with real photographs before showing it, and write what is still wrong. The owner rejects anything that looks like AI slop (`docs/ART-REALISM.md`).
 - Own designs only. Textures and models: our own or CC0.
-- Commit the finished `.glb` files (players and builds must not need Blender), each with a `_mid` version; add them to `assets/CREDITS.md`.
+- Players and builds must not need Blender: finished `.glb` files (each with a `_mid` version) go in the game, listed in `assets/CREDITS.md`.
 - Keep Low and Medium within 1,000 draw calls and 700,000 triangles a picture. Say the numbers.
