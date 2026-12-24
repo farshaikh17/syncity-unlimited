@@ -2,7 +2,7 @@ class_name InfoViewOverlay
 extends Node3D
 ## Renders terrain-conforming heatmap overlays for power, water, land value, pollution, traffic, crime, and services.
 
-enum ViewMode { NONE, POWER, WATER, LAND_VALUE, POLLUTION, TRAFFIC, CRIME, POLICE, FIRE, HEALTH, EDUCATION, ZONES, HOMES, FOOT }
+enum ViewMode { NONE, POWER, WATER, LAND_VALUE, POLLUTION, TRAFFIC, CRIME, POLICE, FIRE, HEALTH, EDUCATION, ZONES, HOMES, FOOT, PARKING, RUBBISH }
 
 const ROWS_PER_FRAME: int = 24
 ## While a land brush is being dragged the map waits for a short rest instead of following every stroke.
@@ -15,6 +15,9 @@ const CRAMPED: Color = Color(0.95, 0.62, 0.15, 0.75)
 const ROOMY: Color = Color(0.25, 0.55, 0.95, 0.75)
 const VALUE_LOW: Color = Color(0.13, 0.17, 0.34, 0.60)
 const VALUE_HIGH: Color = Color(1.0, 0.86, 0.30, 0.80)
+const PARKING_OFF: Color = Color(0.50, 0.50, 0.50, 0.70)
+const PARKING_SHORT: Color = Color(0.95, 0.60, 0.15, 0.75)
+const PARKING_OK: Color = Color(0.25, 0.55, 0.95, 0.75)
 
 signal mode_changed(mode: ViewMode)
 
@@ -42,7 +45,7 @@ func setup(p_world: SimWorld) -> void:
 			_next_row = 0
 	)
 	sim_world.services_changed.connect(func() -> void:
-		if current_mode >= ViewMode.POLICE and current_mode <= ViewMode.EDUCATION:
+		if current_mode >= ViewMode.POLICE and current_mode <= ViewMode.EDUCATION or current_mode == ViewMode.PARKING or current_mode == ViewMode.RUBBISH:
 			_next_row = 0
 	)
 	set_mode(ViewMode.NONE)
@@ -132,6 +135,10 @@ static func color_for_mode(mode: ViewMode, world: SimWorld, tx: int, ty: int) ->
 				return Color(0.1, 0.1, 0.1, 0.15)
 			var walkers: float = float(FootTraffic.of(world).get(Vector2i(tx, ty), 0.0))
 			return Color(0.75, 0.75, 0.75, 0.45).lerp(Color(0.62, 0.16, 0.85, 0.9), clampf(sqrt(walkers / 150.0), 0.0, 1.0))
+		ViewMode.PARKING:
+			return _parking_color(world, tx, ty)
+		ViewMode.RUBBISH:
+			return _rubbish_color(world, tx, ty)
 		_:
 			return Color(0, 0, 0, 0)
 
@@ -148,6 +155,35 @@ static func _home_color(world: SimWorld, tx: int, ty: int) -> Color:
 		return HOMELESS
 	var t: float = clampf((HousingSystem.space_of(world, b) - 10.0) / 40.0, 0.0, 1.0)
 	return CRAMPED.lerp(ROOMY, t)
+
+
+## Parking colours only shop and industry plots: grey with the switch off,
+## orange where parking is short, blue where it is covered.
+static func _parking_color(world: SimWorld, tx: int, ty: int) -> Color:
+	var id: int = world.tile_to_building[ty * world.width + tx]
+	var b: Dictionary = world.buildings.get(id, {}) as Dictionary
+	if b.is_empty() or (int(b.get("zone_cat", Zones.Category.NONE)) != Zones.Category.COMMERCIAL and int(b.get("zone_cat", Zones.Category.NONE)) != Zones.Category.INDUSTRIAL):
+		return EMPTY_LAND
+	if not bool(world.options.parking):
+		return PARKING_OFF
+	if world.parking.short_at(Vector2i(tx, ty)):
+		return PARKING_SHORT
+	return PARKING_OK
+
+
+## Rubbish colours tiles covered by a garbage service, green to red as the
+## pile grows; everything else is empty land.
+static func _rubbish_color(world: SimWorld, tx: int, ty: int) -> Color:
+	for s_v: Variant in world.services.service_buildings.values():
+		var s: Dictionary = s_v as Dictionary
+		if str(s.get("category", "")) != "garbage":
+			continue
+		var origin: Vector2i = s["origin"] as Vector2i
+		var sz: Vector2i = s["size"] as Vector2i
+		if tx >= origin.x and tx < origin.x + sz.x and ty >= origin.y and ty < origin.y + sz.y:
+			var stress: float = clampf(world.civics.garbage_stress, 0.0, 1.0)
+			return Color(0.2, 0.8, 0.3, 0.65).lerp(Color(0.95, 0.15, 0.15, 0.85), stress)
+	return EMPTY_LAND
 
 
 static func _missing_color(world: SimWorld, tx: int, ty: int) -> Color:
