@@ -16,6 +16,11 @@ const SPECS: Dictionary = {
 }
 const LENGTHS: Dictionary = {Body.VAN: 5.2, Body.BUS: 9.6, Body.TRUCK: 7.2, Body.AUTO_RICKSHAW: 2.8, Body.SCOOTER: 1.9, Body.TANKER: 7.4}
 
+const BLENDER_BODIES: Dictionary = {
+	Body.HATCHBACK: "hatchback", Body.SEDAN: "sedan", Body.SUV: "suv", Body.ESTATE: "estate",
+	Body.PICKUP: "pickup", Body.TAXI: "taxi", Body.VAN: "van", Body.BUS: "bus",
+}
+
 static var _cache: Dictionary = {}
 
 
@@ -28,6 +33,12 @@ static func get_mesh(body: Body, detail: int = 0) -> ArrayMesh:
 	var key: int = body + detail * 100
 	if _cache.has(key):
 		return _cache[key] as ArrayMesh
+	if detail == 0 and BLENDER_BODIES.has(body):
+		var path: String = "res://assets/models/blender/vehicles/%s.glb" % BLENDER_BODIES[body]
+		var imported: ArrayMesh = BlenderApartment.load_mesh(path)
+		if imported != null:
+			_cache[key] = imported
+			return imported
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	if detail > 0:
