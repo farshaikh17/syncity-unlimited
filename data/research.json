@@ -1,0 +1,12 @@
+{
+  "branches": {
+    "nuclear": {"name": "Nuclear power", "unlocks": ["fusion_plant"], "cost": 60000, "months": 6, "opens_at": 8000, "text": "Unlocks the fusion power plant."},
+    "solar": {"name": "Solar power", "unlocks": ["solar_top"], "cost": 30000, "months": 4, "opens_at": 2000, "text": "Unlocks the top upgrade for solar farms."},
+    "wind": {"name": "Wind power", "unlocks": ["wind_top"], "cost": 30000, "months": 4, "opens_at": 2000, "text": "Unlocks the top upgrade for wind turbines."},
+    "hydro": {"name": "Hydro power", "unlocks": ["hydro_top"], "cost": 40000, "months": 5, "opens_at": 4000, "text": "Unlocks the top upgrade for hydro power."},
+    "mining": {"name": "Mining", "unlocks": ["coal_unlimited", "ore_unlimited"], "cost": 40000, "months": 6, "opens_at": 3000, "text": "Deep mines never run out of coal or ore."},
+    "oil": {"name": "Oil and gas", "unlocks": ["oil_unlimited"], "cost": 40000, "months": 6, "opens_at": 3000, "text": "Oil and gas wells never run dry."},
+    "industry": {"name": "Industry", "unlocks": [], "cost": 35000, "months": 5, "opens_at": 5000, "text": "Factories run more efficiently."},
+    "water": {"name": "Water", "unlocks": [], "cost": 35000, "months": 5, "opens_at": 5000, "text": "Water plants produce more."}
+  }
+}

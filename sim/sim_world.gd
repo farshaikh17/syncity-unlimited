@@ -67,6 +67,9 @@ var undo_history: UndoHistory
 var road_wear: RoadWear = RoadWear.new()
 var fires: FireSystem
 var wide: WideWorld
+## Technology research (V3-700, V3-701): branches such as nuclear, solar, wind, hydro,
+# mining, oil, industry and water, researched over months at a research centre.
+var research: ResearchSystem = ResearchSystem.new()
 ## Natural resources in the ground (coal, oil, ore, farmland): the same object as wide.resources.
 var deposits: ResourceSystem:
 	get:
