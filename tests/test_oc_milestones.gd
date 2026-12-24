@@ -40,6 +40,24 @@ static func run(assert_fn: Callable) -> void:
 		known[b_id] = true
 	for key: Variant in road_defs.keys():
 		known[str(key)] = true
+	# Zone densities are unlockable via milestones.
+	known["zone_low"] = true
+	known["zone_medium"] = true
+	known["zone_high"] = true
+	# Path kinds are buildable.
+	known["footpath"] = true
+	known["cycle_path"] = true
+	# Transit modes are unlockable.
+	var tdata: Variant = _load_json("res://data/transit.json")
+	if typeof(tdata) == TYPE_DICTIONARY:
+		var tmodes: Dictionary = tdata.get("modes", {}) as Dictionary
+		for key: Variant in tmodes.keys():
+			known[str(key)] = true
+	# Road tools that are always available.
+	known["one_way"] = true
+	known["bridge"] = true
+	known["tunnel"] = true
+	known["ramp"] = true
 
 	# Check every milestone unlock references something known.
 	var total_unlocks: int = 0
