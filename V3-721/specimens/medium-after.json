@@ -8,35 +8,35 @@
   "quality": 1,
   "shots": {
     "block_apartment_front": {
-      "asphalt_avg_luma": 103.216817676045,
+      "asphalt_avg_luma": 102.992411067194,
       "draw_calls": 106,
       "grass_avg_rgb": [
-        164,
-        179,
-        99
+        89,
+        102,
+        64
       ],
       "luma_p5": 52,
       "luma_p99": 239,
       "renderer_texture_memory_bytes": 61990912,
-      "triangles": 173711,
+      "triangles": 175615,
       "white_pct": 0.0
     },
     "block_apartment_roof": {
-      "asphalt_avg_luma": 73.9064539521392,
+      "asphalt_avg_luma": 74.2048104956268,
       "draw_calls": 154,
       "grass_avg_rgb": [
         112,
         129,
         69
       ],
-      "luma_p5": 59,
+      "luma_p5": 58,
       "luma_p99": 233,
       "renderer_texture_memory_bytes": 61990912,
-      "triangles": 221840,
+      "triangles": 223744,
       "white_pct": 0.0
     }
   },
   "showcase_art": true,
   "showcase_maps": true,
-  "task_id": "hourly/windows"
+  "task_id": "hourly/forecourt"
 }
