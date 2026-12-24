@@ -35,7 +35,7 @@ func is_sanctuary(layer: GridLayer, x: int, y: int) -> bool:
 
 ## Buildings that may be placed inside a sanctuary.
 static func allowed_in_sanctuary(def_id: String) -> bool:
-	var allowed: Array[String] = ["footpath", "cycle_path", "visitor_centre", "watch_tower", "ranger_station"]
+	var allowed: Array[String] = ["footpath", "cycle_path", "visitor_centre"]
 	return allowed.has(def_id)
 
 
