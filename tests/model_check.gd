@@ -311,14 +311,16 @@ static func _dominant_colour(colours: Array[Color]) -> Color:
 		var key: String = "%.2f,%.2f,%.2f" % [c.r, c.g, c.b]
 		if not counts.has(key):
 			counts[key] = [0, c]
-		counts[key][0] += 1
+		var entry: Array = counts[key] as Array
+		entry[0] = entry[0] + 1
+		counts[key] = entry
 	var best: Color = Color(1, 1, 1, 1)
 	var best_n: int = 0
 	for key in counts.keys():
-		var entry: Array = counts[key]
+		var entry: Array = counts[key] as Array
 		if entry[0] > best_n:
 			best_n = entry[0]
-			best = entry[1]
+			best = entry[1] as Color
 	return best
 
 
