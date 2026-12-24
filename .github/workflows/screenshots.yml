@@ -64,6 +64,9 @@ jobs:
         if: github.head_ref == 'gpt/V3-721-first-street' || inputs.showcase_comparison
         run: |
           xvfb-run -a -s "-screen 0 1280x720x24" ~/.local/bin/godot --path . --script res://tools/capture.gd -- ci/block-after 1280 block_apartment_front,block_apartment_roof,block_normal medium european after
+          xvfb-run -a -s "-screen 0 1280x720x24" ~/.local/bin/godot --path . --script res://tools/capture.gd -- ci/block-low 1280 block_apartment_front low european after
+          jq -e '.showcase_art and .showcase_maps and all(.shots[]; .draw_calls <= 1000 and .triangles <= 700000)' captures/ci/block-after/metrics.json
+          jq -e '.showcase_art and (.showcase_maps | not) and all(.shots[]; .draw_calls <= 1000 and .triangles <= 700000)' captures/ci/block-low/metrics.json
 
 
       - uses: actions/upload-artifact@v4

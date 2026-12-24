@@ -41,8 +41,10 @@ void fragment() {
 		vec2 u = dFdx(uv);
 		vec2 v = dFdy(uv);
 		float handed = sign(u.x * v.y - u.y * v.x);
-		vec3 tangent = normalize(dx * v.y - dy * u.y) * handed;
-		vec3 bitangent = normalize(dy * u.x - dx * v.x) * handed;
+		vec3 tangent = (dx * v.y - dy * u.y) * handed;
+		vec3 bitangent = (dy * u.x - dx * v.x) * handed;
+		tangent *= inversesqrt(max(dot(tangent, tangent), 1e-12));
+		bitangent *= inversesqrt(max(dot(bitangent, bitangent), 1e-12));
 		NORMAL = normalize(NORMAL + (tangent * (detail.r * 2.0 - 1.0) + bitangent * (detail.g * 2.0 - 1.0)) * 0.26);
 	}
 	ALBEDO = color;
