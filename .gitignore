@@ -12,4 +12,6 @@ mono_crash.*.json
 # OS files
 .DS_Store
 Thumbs.db
-assets/models/blender/
+assets/models/blender/*
+!assets/models/blender/apartment_*.glb
+!assets/models/blender/apartment_*.glb.import

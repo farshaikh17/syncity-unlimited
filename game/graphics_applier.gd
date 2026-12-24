@@ -29,6 +29,7 @@ func apply(s: GameSettings) -> void:
 	_warmup = WARMUP_SECONDS
 	day_night.apply_quality(s)
 	nature_view.set_lod_scale(s.tree_lod_scale)
+	building_view.set_apartment_maps(s.quality_preset != GameSettings.QualityPreset.LOW)
 	building_view.set_lod_distances(s.building_lod_full, s.building_lod_cull)
 	var vp: Viewport = get_viewport()
 	if vp != null:
