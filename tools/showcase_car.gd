@@ -64,7 +64,7 @@ static func build() -> ArrayMesh:
 	VehicleModels._box(st, Vector3(0, 0.43, -2.09), Vector3(0.59, 0.10, 0.06), Part.DARK)
 	VehicleModels._box(st, Vector3(0, 0.47, 2.03), Vector3(0.46, 0.10, 0.045), Part.TRIM)
 	for side: float in [-1.0, 1.0]:
-		VehicleModels._box(st, Vector3(side * 0.66, 1.10, 0.30), Vector3(0.055, 0.49, 0.095), Part.TRIM)
+		VehicleModels._box(st, Vector3(side * 0.66, 1.10, 0.30), Vector3(0.055, 0.49, 0.095), Part.DARK)
 		VehicleModels._box(st, Vector3(side * 0.92, 1.01, -0.60), Vector3(0.19, 0.11, 0.15), Part.PAINT)
 		for handle_z: float in [0.14, 0.93]:
 			VehicleModels._box(st, Vector3(side * 0.89, 0.75, handle_z), Vector3(0.024, 0.028, 0.15), Part.DARK)
@@ -72,7 +72,26 @@ static func build() -> ArrayMesh:
 			Vector3(side * 0.902, 0.79, 0.36), Vector3(side * 0.902, 0.24, 0.36)], Vector3(side, 0, 0), Part.DARK)
 		for axle: float in [-AXLE, AXLE]:
 			VehicleModels._wheel(st, Vector3(side * 0.728, TYRE, axle), TYRE, side, 16)
+			_wheel_face(st, side, axle)
 	return st.commit()
+
+
+static func _wheel_face(st: SurfaceTool, side: float, axle: float) -> void:
+	var axis: Vector3 = Vector3(side, 0, 0)
+	var center: Vector3 = Vector3(side * 0.858, TYRE, axle)
+	var inset: Array[Vector3] = []
+	for i: int in range(12):
+		var radial: Vector3 = Vector3(0, cos(TAU * i / 12.0), sin(TAU * i / 12.0))
+		inset.append(center + radial * 0.155)
+	VehicleModels._face(st, inset, axis, Part.DARK)
+	center += axis * 0.003
+	for i: int in range(5):
+		var angle: float = TAU * i / 5.0
+		var spoke: Vector3 = Vector3(0, cos(angle), sin(angle))
+		var edge: Vector3 = Vector3(0, -sin(angle), cos(angle))
+		VehicleModels._face(st, [center + spoke * 0.040 - edge * 0.017, center + spoke * 0.149 - edge * 0.010,
+			center + spoke * 0.149 + edge * 0.014, center + spoke * 0.040 + edge * 0.017], axis, Part.TRIM)
+	VehicleModels._box(st, center, Vector3(0.006, 0.086, 0.086), Part.TRIM)
 
 
 static func _section(z: float) -> Vector3:

@@ -84,7 +84,9 @@ func _capture() -> void:
 	for mode: String in modes:
 		instances.mesh = original_mesh if mode == "before" else prototype
 		subject.material_override = original if mode == "before" else study
-		if not car:
+		if car:
+			study.set_shader_parameter("showcase_glass", mode == "after")
+		else:
 			study.set_shader_parameter("use_leaf_maps", mode == "after")
 		await process_frame
 		await process_frame
