@@ -23,7 +23,8 @@ void fragment() {
 			float fresnel = mix(0.22, 0.69, pow(1.0 - facing, 2.2));
 			c = mix(c, surroundings, fresnel);
 			ROUGHNESS = 0.19;
-			METALLIC = 0.06;
+			METALLIC = 0.0;
+			SPECULAR = 0.17;
 		}
 	} else if (part == 2) {
 		c = vec3(0.022);
