@@ -567,6 +567,12 @@ func _describe_preview(tiles: Array[Vector2i]) -> String:
 		ToolState.Mode.ZONE:
 			return _describe_zone(tiles)
 		ToolState.Mode.BULLDOZE:
+			var bounds: Rect2i = Rect2i(0, 0, sim_world.width, sim_world.height)
+			var selected: Rect2i = TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], bounds)
+			var fee: int = sim_world.services.landfill_clearance_cost(selected)
+			if fee > 0:
+				_preview_ok = sim_world.funds >= fee
+				return "Clear the full landfill  ·  %s" % UiTheme.money(fee)
 			return "Drag over what you want to remove" if not tool_state.is_dragging else "Remove everything here"
 	if _is_line_tool():
 		return UiTheme.money(int(_building_def().get("cost", 0)) * tiles.size())

@@ -29,6 +29,20 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(world.services.landfill_fraction(sites[0]) == 1.0 and world.services.landfill_fraction(sites[1]) == 1.0
 		and is_equal_approx(world.civics.garbage_pile, 59.6), "Only the space left can take rubbish and the surplus piles up")
 
+	var view: RefuseView = RefuseView.new()
+	view.setup(world)
+	assert_fn.call(view._heaps.size() == 2 and is_equal_approx(view._heaps[int(sites[0]["id"])].scale.y, 1.0),
+		"The presentation draws both full heaps")
+	assert_fn.call(world.command_bus.place_road(Vector2i(5, 9), Vector2i(35, 9), "street"), "Build a road for the rubbish truck")
+	assert_fn.call(view._start("test", Vector2i(10, 9), Vector2i(25, 9)), "The rubbish truck can find its way out and back")
+	var unit: Dictionary = view.units.get("test", {})
+	if not unit.is_empty():
+		var out: PackedVector3Array = unit["pts"]
+		var back: PackedVector3Array = unit["back"]["pts"]
+		assert_fn.call(out[0].is_equal_approx(back[back.size() - 1]) and out[out.size() - 1].is_equal_approx(back[0]),
+			"The two road paths form a collection trip back to the facility")
+	view.free()
+
 	var loaded: SimWorld = SaveLoad.load_from_dict(SaveLoad.save_to_dict(world))
 	assert_fn.call(loaded.services.landfill_fraction(loaded.services.active_landfills()[0]) == 1.0,
 		"Landfill fills survive save and load")

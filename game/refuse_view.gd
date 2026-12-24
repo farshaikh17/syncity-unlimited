@@ -14,12 +14,18 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _truck_mesh: ArrayMesh = null
 var _paint_mat: StandardMaterial3D = null
 var _look: float = 0.0
+var _heaps: Dictionary[int, MeshInstance3D] = {}
+var _heap_mesh: ArrayMesh
 
 
 func setup(p_world: SimWorld) -> void:
 	sim_world = p_world
 	for key: Variant in units.keys():
 		_drop(str(key))
+	for heap: MeshInstance3D in _heaps.values():
+		heap.queue_free()
+	_heaps.clear()
+	_update_heaps()
 	_rng.seed = p_world.seed_value
 	_look = 0.0
 
@@ -30,88 +36,83 @@ func _process(delta: float) -> void:
 	_look -= delta
 	if _look <= 0.0:
 		_look = 2.0
+		_update_heaps()
 		_send_out()
 	for key_v: Variant in units.keys():
 		var key: String = str(key_v)
 		var u: Dictionary = units[key] as Dictionary
-		var cum: PackedFloat32Array = u["cum"] as PackedFloat32Array
+		var cum: PackedFloat32Array = u["cum"]
 		var end: float = cum[cum.size() - 1]
 		if float(u["wait"]) > 0.0:
 			u["wait"] = float(u["wait"]) - delta
 		else:
-			u["dist"] = float(u["dist"]) + SPEED_MPS * delta * (-1.0 if u["home"] else 1.0)
-		if not u["home"] and float(u["dist"]) >= end:
-			u["dist"] = end
+			u["dist"] = float(u["dist"]) + SPEED_MPS * delta
+		if float(u["dist"]) >= end:
+			if bool(u["home"]):
+				_drop(key)
+				continue
+			var back: Dictionary = u["back"]
+			u["pts"] = back["pts"]
+			u["cum"] = back["cum"]
+			u["dist"] = 0.0
 			u["home"] = true
 			u["wait"] = 4.0
-		elif u["home"] and float(u["dist"]) <= 0.0:
-			_drop(key)
-			continue
 		_place(u)
 
 
 ## Send one truck out from a landfill to a street and back, limited by funding and congestion.
 func _send_out() -> void:
 	var funding: float = sim_world.budget.get_funding("garbage")
-	var wanted: int = roundi(MAX_TRUCKS * funding)
-	if units.size() >= wanted or units.size() >= MAX_TRUCKS:
+	var congestion: float = clampf(sim_world.traffic.freight_late, 0.0, 1.0)
+	var wanted: int = clampi(roundi(MAX_TRUCKS * funding * (1.0 - 0.75 * congestion)), 0, MAX_TRUCKS)
+	if units.size() >= wanted:
 		return
-	for s_v: Variant in sim_world.services.service_buildings.values():
-		var s: Dictionary = s_v as Dictionary
-		if str(s["def_id"]) != "landfill" or s.has("broken") or s.has("unfinished"):
+	var facilities: Array = sim_world.services.service_buildings.values() + sim_world.utilities.utility_buildings.values()
+	for site: Dictionary in facilities:
+		var id: String = str(site["def_id"])
+		var def: Dictionary = sim_world.services.get_def(id) if sim_world.services.has_def(id) else sim_world.utilities.get_def(id)
+		if float(def.get("garbage", 0.0)) <= 0.0 or site.has("broken") or site.has("unfinished"):
 			continue
-		var key: String = "refuse:%d" % int(s["id"])
+		if id == "landfill" and sim_world.options.resources_run_out and sim_world.services.landfill_fraction(site) >= 1.0:
+			continue
+		var key: String = "%s:%d" % [id, int(site["id"])]
 		if units.has(key) or _rng.randf() > 0.35:
 			continue
-		var from: Vector2i = sim_world.traffic.road_beside(sim_world, s["origin"] as Vector2i, s["size"] as Vector2i)
+		var from: Vector2i = sim_world.traffic.road_beside(sim_world, site["origin"], site["size"])
 		if from.x < 0:
 			continue
-		var to: Vector2i = _random_street(from, int(s["radius_tiles"]) + 12)
-		if to.x < 0:
-			continue
-		if _start(key, from, to):
+		var to: Vector2i = _random_street(from)
+		if to.x >= 0 and _start(key, from, to):
 			return
 
 
-func _random_street(from: Vector2i, reach: int) -> Vector2i:
-	var best: Vector2i = Vector2i(-1, -1)
-	var road: PackedByteArray = sim_world.road_graph.tile_layer.raw_bytes()
-	var w: int = sim_world.width
-	for _i: int in range(10):
-		var x: int = _rng.randi_range(0, w - 1)
-		var y: int = _rng.randi_range(0, sim_world.height - 1)
-		var at: Vector2i = Vector2i(x, y)
-		if road[y * w + x] == 0:
-			continue
-		if at == from or absi(at.x - from.x) + absi(at.y - from.y) > reach:
-			continue
-		best = at
-		break
-	return best
+func _random_street(from: Vector2i) -> Vector2i:
+	var roads: RoadGraph = sim_world.road_graph
+	var region: Rect2i = Rect2i(from - Vector2i(16, 16), Vector2i(33, 33))
+	region = region.intersection(Rect2i(0, 0, sim_world.width, sim_world.height))
+	for attempt: int in range(20):
+		var at: Vector2i = Vector2i(
+			_rng.randi_range(region.position.x, region.end.x - 1),
+			_rng.randi_range(region.position.y, region.end.y - 1))
+		if at.distance_squared_to(from) >= 16 and roads.has_road(at):
+			return at
+	return Vector2i(-1, -1)
 
 
 func _start(key: String, from: Vector2i, to: Vector2i) -> bool:
-	var way: Dictionary = sim_world.road_graph.find_shortest_path(from, to)
-	var tiles: Array = way.get("tiles", []) as Array
-	if not bool(way.get("reachable", false)) or tiles.size() < 2:
+	var route: Dictionary = EmergencyView.road_path(sim_world, from, to)
+	if route.is_empty():
 		return false
-	var ts: float = sim_world.terrain.tile_size
-	var pts: PackedVector3Array = PackedVector3Array()
-	var cum: PackedFloat32Array = PackedFloat32Array()
-	for t_v: Variant in tiles:
-		var t: Vector2i = t_v as Vector2i
-		var y: float = sim_world.road_graph.raised_y(t, sim_world.terrain)
-		if is_nan(y):
-			y = sim_world.terrain.get_tile_height(t.x, t.y)
-		pts.append(Vector3((float(t.x) + 0.5) * ts, y + 0.15, (float(t.y) + 0.5) * ts))
-		cum.append(0.0 if pts.is_empty() else cum[cum.size() - 1] + pts[pts.size() - 1].distance_to(pts[pts.size() - 1]))
+	var back: Dictionary = EmergencyView.road_path(sim_world, to, from)
+	if back.is_empty():
+		return false
 	var node: MeshInstance3D = MeshInstance3D.new()
 	node.mesh = _mesh()
 	node.material_override = _paint()
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.visibility_range_end = 1200.0
 	add_child(node)
-	units[key] = {"node": node, "pts": pts, "cum": cum, "dist": 0.0, "home": false, "wait": 0.0}
+	units[key] = {"node": node, "pts": route["pts"], "cum": route["cum"], "back": back, "dist": 0.0, "home": false, "wait": 0.0}
 	_place(units[key] as Dictionary)
 	return true
 
@@ -122,9 +123,9 @@ func _place(u: Dictionary) -> void:
 	var d: float = float(u["dist"])
 	var i: int = clampi(cum.bsearch(d), 1, cum.size() - 1)
 	var at: Vector3 = pts[i - 1].lerp(pts[i], clampf((d - cum[i - 1]) / maxf(0.001, cum[i] - cum[i - 1]), 0.0, 1.0))
-	var ahead: Vector3 = (pts[i] - pts[i - 1]) * (-1.0 if u["home"] else 1.0)
+	var ahead: Vector3 = pts[i] - pts[i - 1]
 	var flat: Vector3 = Vector3(ahead.x, 0.0, ahead.z).normalized()
-	at += Vector3(-flat.z, 0.0, flat.x) * sim_world.terrain.tile_size * 0.2
+	at += Vector3(flat.z, 0.0, -flat.x) * sim_world.terrain.tile_size * 0.2
 	var node: Node3D = u["node"] as Node3D
 	node.transform = Transform3D(Basis(Vector3.UP, atan2(flat.x, flat.z)), at)
 
@@ -152,3 +153,38 @@ func _paint() -> StandardMaterial3D:
 		_paint_mat.vertex_color_is_srgb = true
 		_paint_mat.roughness = 0.5
 	return _paint_mat
+
+
+func _update_heaps() -> void:
+	var active: Dictionary[int, bool] = {}
+	for site: Dictionary in sim_world.services.active_landfills():
+		var id: int = int(site["id"])
+		var filled: float = sim_world.services.landfill_fraction(site)
+		if filled <= 0.0:
+			continue
+		active[id] = true
+		if not _heaps.has(id):
+			var heap: MeshInstance3D = MeshInstance3D.new()
+			heap.mesh = _fill_mesh()
+			heap.material_override = _paint()
+			heap.visibility_range_end = 1200.0
+			add_child(heap)
+			_heaps[id] = heap
+		var origin: Vector2i = site["origin"]
+		_heaps[id].position = sim_world.terrain.tile_to_world(origin.x + 1, origin.y + 1)
+		_heaps[id].scale.y = filled
+	for id: int in _heaps.keys():
+		if not active.has(id):
+			_heaps[id].queue_free()
+			_heaps.erase(id)
+
+
+func _fill_mesh() -> ArrayMesh:
+	if _heap_mesh == null:
+		var surface: SurfaceTool = SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var soil: Color = Color(0.36, 0.31, 0.24)
+		LandmarkBuilder.add_frustum(surface, Vector3.ZERO, 9.0, 6.0, 5.0, 13, soil, 0.0, false)
+		LandmarkBuilder.add_frustum(surface, Vector3.UP * 5.0, 6.0, 1.2, 3.0, 13, soil.lightened(0.06), 0.0)
+		_heap_mesh = surface.commit()
+	return _heap_mesh
