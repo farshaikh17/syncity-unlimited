@@ -54,8 +54,8 @@ The owner will install and play only when it looks and works finished. Everythin
 | Houses and walk-ups in Blender | V3-811 | GPT | waiting |
 | Bare land at the map edge and brown waiting plots (not industry) | V3-163 | GPT | waiting |
 | First sample city, residential | V3-801 | GPT | waiting |
-| Shops and offices in Blender | V3-812 | OpenCode | being built (#375) |
-| Industry, then public buildings, in Blender | V3-813, V3-814 | OpenCode | waiting for review of 812 |
+| Shops and offices in Blender | V3-812 | OpenCode | built (#375), fixes asked |
+| Industry, then public buildings, in Blender | V3-813, V3-814 | OpenCode | next, after the 812 fixes |
 | Trees | V3-815 | GPT | waiting |
 | Cars and buses | V3-816 | GPT | waiting |
 | Streets close up | V3-817 | GPT | waiting |
@@ -153,7 +153,7 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-800 | Guided run through the game (brief 35) | unassigned | todo | Waits for the owner's yes |
 | V3-810, V3-811 | Blender buildings: the game uses them; homes (brief 38) | GPT | todo | Owner's choice, 24 December |
 | V3-812 | Blender buildings: shops and offices (brief 38) | OpenCode | todo | First task; the plan thread reviews it before the next |
-| V3-813, V3-814 | Blender buildings: industry, public buildings (brief 38) | OpenCode | todo | After V3-812 passes review |
+| V3-813, V3-814 | Blender buildings: industry, public buildings (brief 38) | OpenCode | todo | After the V3-812 fixes; no wait for review |
 | V3-815 to V3-817 | Trees, cars and streets that look finished (brief 39) | GPT | todo | First release |
 | V3-763 to V3-766 | Saving keeps everything (brief 37) | Goose | todo | First release |
 | V3-818 | Final test of the whole game | Claude | todo | When the rest of the first release is merged |
@@ -460,7 +460,7 @@ Rules: section 9 of `docs/WORKING-TOGETHER.md`. One small pull request each.
 **After the weekly refill:** V3-602 sewage, V3-603 rubbish trucks, V3-604, V3-605, V3-606, then V3-711, V3-708, V3-702, V3-709, V3-705, V3-703, V3-704, V3-700 and V3-701, V3-710, V3-707, V3-706, then V3-600 and V3-601.
 
 ## OpenCode's queue
-Rules: section 11 of `docs/WORKING-TOGETHER.md`. **V3-812 only** (brief 38). Stop after it and wait for review; V3-813 and V3-814 follow.
+Rules: section 11 of `docs/WORKING-TOGETHER.md`. **V3-812 fixes (PR #375), then V3-813, then V3-814** (brief 38), one branch and draft pull request each. Carry on without waiting for review.
 
 ## Goose's queue
 Brief 34, section 10 of `docs/WORKING-TOGETHER.md`. V3-607, V3-730 and V3-731 are done. **Overnight:** N1 (V3-732 and V3-733), N2 (V3-734), then V3-735 to V3-754 in order, each on its own branch, without waiting for merges.
