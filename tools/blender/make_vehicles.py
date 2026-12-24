@@ -12,6 +12,7 @@ from mathutils import Vector
 
 OUT = Path(__file__).resolve().parents[2] / "assets/models/blender/vehicles"
 PAINT, GLASS, DARK, HEAD, TAIL, TRIM, SIGN = range(7)
+RIM, BAND = 9, 10
 # Length, width, beltline, roof, windshield foot, rear window foot.
 CARS = {
     "hatchback": (3.7, 1.66, 0.83, 1.43, 0.28, 0.97),
@@ -80,7 +81,13 @@ class Shell:
                 b = offset + row * sides + (i + 1) % sides
                 _, y, z = self.vertices[a]
                 self.face((a, b, b + sides, a + sides), DARK, (side * row, y - self.y(station), z - radius))
-        self.face(tuple(range(offset + sides * 2, offset + sides * 3)), TRIM, (side, 0, 0))
+        self.face(tuple(range(offset + sides * 2, offset + sides * 3)), DARK, (side, 0, 0))
+        for i in range(5 if sides == 10 else 4):
+            angle = math.tau * i / (5 if sides == 10 else 4)
+            spokes = [(0.14, angle - 0.37), (0.67, angle - 0.12), (0.67, angle + 0.13)]
+            x = side * (width + 0.026)
+            self.polygon([(x, self.y(station) + radius * r * math.cos(a), radius + radius * r * math.sin(a))
+                          for r, a in spokes], RIM, (side, 0, 0))
 
     def export(self, name):
         bpy.ops.object.select_all(action="SELECT")
@@ -133,16 +140,15 @@ def passenger_car(name, spec):
         (roof_start, roof_end, roof, roof, 0.69, 0.69, False),
         (roof_end, rear, roof, belt - 0.016, 0.69, 0.86, True),
     ):
-        low0 = belt - 0.02
-        low1 = belt - 0.02
+        low = belt - 0.02
         top0, top1 = lower, upper
         # The windshield follows the slope across the car, painted roof panels span the middle.
         shell.polygon([(-half * w0, shell.y(y0), top0), (half * w0, shell.y(y0), top0),
                        (half * w1, shell.y(y1), top1), (-half * w1, shell.y(y1), top1)],
                       GLASS if windshield else PAINT, (0, 0, 1))
         for sign in (-1, 1):
-            points = [(sign * half * 0.87, shell.y(y0), low0),
-                      (sign * half * 0.87, shell.y(y1), low1),
+            points = [(sign * half * 0.87, shell.y(y0), low),
+                      (sign * half * 0.87, shell.y(y1), low),
                       (sign * half * w1, shell.y(y1), top1),
                       (sign * half * w0, shell.y(y0), top0)]
             if windshield:
@@ -155,6 +161,11 @@ def passenger_car(name, spec):
                        (x * 0.88, shell.y(pillar + 0.014), belt),
                        (x * 0.70, shell.y(pillar + 0.014), roof - 0.006),
                        (x * 0.70, shell.y(pillar - 0.012), roof - 0.006)], DARK, (side, 0, 0))
+        mirror = shell.y(roof_start - 0.05)
+        shell.polygon([(x * 0.84, mirror + 0.08, belt + 0.16),
+                       (x * 1.075, mirror + 0.025, belt + 0.15),
+                       (x * 1.075, mirror - 0.12, belt + 0.14),
+                       (x * 0.84, mirror - 0.075, belt + 0.10)], PAINT, (side, 0, 1))
         for center in axle:
             shell.wheel(side, center, half * 0.972, tyre)
     if name == "pickup":
@@ -199,6 +210,10 @@ def city_bus():
         shell.polygon([(x, shell.y(0.012), 1.22), (x, shell.y(0.988), 1.22),
                        (x * 0.98, shell.y(0.976), 2.49), (x * 0.98, shell.y(0.024), 2.49)],
                       DARK, (side, 0, 0))
+        trim_x = side * half * 0.995
+        shell.polygon([(trim_x, shell.y(0.04), 1.13), (trim_x, shell.y(0.96), 1.13),
+                       (trim_x, shell.y(0.96), 1.205), (trim_x, shell.y(0.04), 1.205)],
+                      BAND, (side, 0, 0))
         for t in axle:
             shell.wheel(side, t, half * 0.968, tyre, sides=8)
         for i, (a, b) in enumerate(zip((0.035, 0.16, 0.31, 0.47, 0.64, 0.80),
@@ -213,8 +228,9 @@ def city_bus():
                        (half * 0.86, shell.y(t + end * 0.019), 2.48),
                        (-half * 0.86, shell.y(t + end * 0.019), 2.48)], GLASS, (0, end, 0))
     shell.loft([ring(shell.y(t), half * w, 2.48, 2.74, 2.90, 0.83)
-                for t, w in ((0.017, 0.91), (0.074, 1.0), (0.94, 1.0), (0.985, 0.91))], lambda edge: PAINT)
-    shell.face_at(shell.y(0.025), -0.63, 0.63, 2.57, 2.68, SIGN, 1)
+                for t, w in ((0.017, 0.91), (0.15, 1.0), (0.985, 0.91))], lambda edge: PAINT)
+    shell.face_at(shell.y(0.017) + 0.003, -0.69, 0.69, 2.55, 2.67, DARK, 1)
+    shell.face_at(shell.y(0.017) + 0.005, -0.46, 0.40, 2.59, 2.625, SIGN, 1)
     lights(shell, half, 0.81, 0.79)
     shell.export("bus")
 

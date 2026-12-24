@@ -4,11 +4,11 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 uniform float night_factor = 0.0;
 uniform bool showcase_glass = true;
 
-// UV2.x = part: 0 paint, 1 glass, 2 dark trim/tyre, 3 headlight, 4 tail light, 5 light trim, 6 taxi sign, 7 load or rider, 8 canvas roof
+// UV2.x = part: 0 paint, 1 glass, 2 dark trim/tyre, 3 headlight, 4 tail light, 5 light trim, 6 taxi sign, 7 load or rider, 8 canvas roof, 9 alloy wheel spokes, 10 bus belt trim
 void fragment() {
 	int part = int(UV2.x + 0.5);
 	vec3 c = pow(COLOR.rgb, vec3(2.2));
-	ROUGHNESS = 0.34;
+	ROUGHNESS = 0.41;
 	METALLIC = 0.15;
 	vec3 em = vec3(0.0);
 	if (part == 1) {
@@ -50,6 +50,15 @@ void fragment() {
 		c = vec3(0.80, 0.50, 0.03);
 		ROUGHNESS = 0.75;
 		METALLIC = 0.0;
+	}
+	if (part == 9) {
+		c = vec3(0.31, 0.32, 0.34);
+		ROUGHNESS = 0.37;
+		METALLIC = 0.50;
+	} else if (part == 10) {
+		c = mix(c * 0.38, vec3(0.065, 0.085, 0.090), 0.56);
+		ROUGHNESS = 0.61;
+		METALLIC = 0.04;
 	}
 	ALBEDO = c;
 	EMISSION = em;
