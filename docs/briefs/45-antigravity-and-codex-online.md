@@ -21,6 +21,13 @@ Open `assets/cards/fire_station.png` and write in your first pull request what i
 
 Trees (V3-815) belong to nobody until the plan thread names a list, after chat 12's trial.
 
+## Antigravity automation (about every 5 hours, a fresh conversation, next to chats A, B and C)
+1. Get the latest `main`. For lists A, B and C, find when each was last pushed (its open pull requests and branches).
+2. Take the list that has gone longest without a push, skipping any pushed in the last 2 hours, and continue its open work under its rules.
+3. If that list already has two pieces waiting for review, take the next one.
+4. If all three are waiting (or were pushed in the last 2 hours), take technical work from the **bottom** of the ChatGPT/Codex list below. Claim it with a draft pull request before starting.
+Push, report briefly, stop. Never merge.
+
 ## ChatGPT/Codex: technical only (list of 25 December, 3:30 AM India time)
 
 **The laptop is off and OpenCode and Goose have stopped. Every `oc/` and `goose/` branch is now yours: take them over, push to the same branch. Nothing is "claimed" by them any more, and there is no waiting rule.** This replaces every older "skip" or "claimed" line. No graphics, models, textures or looks. Work down the list without stopping; do several per run. A red pull request is done when "Godot Headless Tests" is green. Merge `main` into an old branch first. If a job is already on `main` or another pull request did it, say so and go on.
@@ -29,6 +36,8 @@ Trees (V3-815) belong to nobody until the plan thread names a list, after chat 1
 1. V3-600, cars on slip ramps and flyovers: #489 (red).
 2. V3-801, the residential sample city: #485 (red).
 3. V3-802, the check that sample cities load and run (after 801; new pull request).
+
+3b. **V3-803, changing zones** (brief 46), right after V3-802. First release.
 
 **Then finish features**
 4. #449 confirm before big things: show the card and connect Build and Cancel (see its comment).
