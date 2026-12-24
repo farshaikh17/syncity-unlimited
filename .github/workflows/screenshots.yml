@@ -7,6 +7,11 @@ on:
     branches: [main]
     paths: ["game/**", "ui/**", "assets/**", "tools/capture.gd", "tools/showcase_block.gd", ".github/workflows/screenshots.yml", "data/themes.json", "data/styles.json"]
   workflow_dispatch:
+    inputs:
+      showcase_comparison:
+        description: Render the apartment, maple and hatchback specimens
+        type: boolean
+        default: false
 
 concurrency:
   group: screenshots-${{ github.ref }}
@@ -55,6 +60,17 @@ jobs:
       - name: Take showcase-block pictures
         run: xvfb-run -a -s "-screen 0 1280x720x24" ~/.local/bin/godot --path . --script res://tools/capture.gd -- ci/block 1280 all medium european
 
+      - name: Capture the showcase specimens
+        if: github.head_ref == 'gpt/V3-721-first-street' || inputs.showcase_comparison
+        run: |
+          xvfb-run -a -s "-screen 0 1280x720x24" ~/.local/bin/godot --path . --script res://tools/capture.gd -- ci/block-after 1280 block_apartment_front,block_apartment_roof,block_normal medium european after
+          xvfb-run -a -s "-screen 0 1280x720x24" ~/.local/bin/godot --path . --script res://tools/capture.gd -- ci/block-low 1280 block_apartment_front low european after
+          jq -e '.showcase_art and .showcase_maps and all(.shots[]; .draw_calls <= 1000 and .triangles <= 700000)' captures/ci/block-after/metrics.json
+          jq -e '.showcase_art and (.showcase_maps | not) and all(.shots[]; .draw_calls <= 1000 and .triangles <= 700000)' captures/ci/block-low/metrics.json
+          xvfb-run -a -s "-screen 0 1280x720x24" ~/.local/bin/godot --path . --script res://tools/capture_subject.gd -- captures/ci/maple tree
+          xvfb-run -a -s "-screen 0 1280x720x24" ~/.local/bin/godot --path . --script res://tools/capture_subject.gd -- captures/ci/hatchback car
+
+
       - uses: actions/upload-artifact@v4
         with:
           name: screenshots
@@ -90,17 +106,30 @@ jobs:
           cd out
           git fetch -q --depth 1 "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" screenshots && git checkout -q FETCH_HEAD -- . || true
           rm -rf "$DIR"
-          mkdir -p "$DIR/text"
-          for f in ../shots/*.png; do
-            n=$(basename "$f" .png)
-            convert "$f" -strip -resize 1280x -quality 80 "$DIR/$n.jpg"
-            convert "$f" -strip -resize 640x -quality 70 /tmp/small.jpg
-            base64 -w 0 /tmp/small.jpg > "$DIR/text/$n.jpg.b64"
+          make_review_set() {
+            local source="$1" dest="$2"
+            local n f
+            mkdir -p "$dest/text"
+            for f in "$source"/*.png; do
+              n=$(basename "$f" .png)
+              convert "$f" -strip -resize 1280x -quality 80 "$dest/$n.jpg"
+              convert "$f" -strip -resize 640x -quality 70 /tmp/small.jpg
+              base64 -w 0 /tmp/small.jpg > "$dest/text/$n.jpg.b64"
+            done
+            montage -label '%t' -pointsize 18 "$dest"/*.jpg -tile 2x -geometry 640x360+6+6 -quality 75 "$dest/contact-sheet.jpg"
+            convert "$dest/contact-sheet.jpg" -resize 800x -quality 65 /tmp/sheet-small.jpg
+            base64 -w 0 /tmp/sheet-small.jpg > "$dest/text/contact-sheet.jpg.b64"
+            if [ -f "$source/metrics.json" ]; then
+              cp "$source/metrics.json" "$dest/metrics.json"
+            fi
+          }
+          make_review_set ../shots "$DIR"
+          make_review_set ../shots/block "$DIR/block"
+          for set in block-after block-low maple hatchback; do
+            if [ -d "../shots/$set" ]; then
+              make_review_set "../shots/$set" "$DIR/$set"
+            fi
           done
-          montage -label '%t' -pointsize 18 "$DIR"/*.jpg -tile 2x -geometry 640x360+6+6 -quality 75 /tmp/sheet.jpg
-          cp /tmp/sheet.jpg "$DIR/contact-sheet.jpg"
-          convert /tmp/sheet.jpg -resize 800x -quality 65 /tmp/sheet-small.jpg
-          base64 -w 0 /tmp/sheet-small.jpg > "$DIR/text/contact-sheet.jpg.b64"
           printf 'Pictures of commit %s\n' "$SOURCE" > "$DIR/README.txt"
           printf 'Game pictures for review, written by the Screenshots check. Never merge this branch.\n' > README.md
 

@@ -6,6 +6,7 @@ extends RefCounted
 static func run(assert_fn: Callable) -> void:
 	_test_credits_and_all_model_paths(assert_fn)
 	_test_lod_batches_and_culling(assert_fn)
+	_test_blender_apartments(assert_fn)
 
 
 static func _test_credits_and_all_model_paths(assert_fn: Callable) -> void:
@@ -30,6 +31,40 @@ static func _test_credits_and_all_model_paths(assert_fn: Callable) -> void:
 			missing.append(path)
 	assert_fn.call(unique_paths.size() == 11, "Registry references 11 distinct CC0 model paths (%d)" % unique_paths.size())
 	assert_fn.call(all_real, "All building model_paths load as real meshes (missing: %s)" % str(missing))
+	view.free()
+
+
+static func _test_blender_apartments(assert_fn: Callable) -> void:
+	var imports_ok: bool = true
+	for style: String in BlenderApartment.STYLES:
+		var pair: Dictionary = BlenderApartment.model_pair(style)
+		if pair.is_empty():
+			imports_ok = false
+			continue
+		var close: Mesh = pair["close"] as Mesh
+		var mid: Mesh = pair["mid"] as Mesh
+		imports_ok = imports_ok and close.get_surface_count() == 1 and mid.get_surface_count() == 1
+		imports_ok = imports_ok and close.surface_get_array_index_len(0) <= 90000
+		imports_ok = imports_ok and mid.surface_get_array_index_len(0) <= 7500
+	assert_fn.call(imports_ok, "Four Blender apartment pairs import as single-surface meshes within their triangle limits")
+	var view := BuildingView.new()
+	view.set_apartment_maps(false)
+	view.setup(ShowcaseBlock.build("european"))
+	var near_batches: int = 0
+	var middle_batches: int = 0
+	var plain_materials: bool = true
+	for child: Node in view.get_children():
+		var batch: MultiMeshInstance3D = child as MultiMeshInstance3D
+		if batch == null or not batch.has_meta("blender_apartment"):
+			continue
+		if str(batch.name).begins_with("BldMid_"):
+			middle_batches += 1
+		else:
+			near_batches += 1
+		var mat: ShaderMaterial = batch.material_override as ShaderMaterial
+		plain_materials = plain_materials and not bool(mat.get_shader_parameter("use_maps"))
+	assert_fn.call(near_batches > 0 and near_batches == middle_batches, "Normal building render batches use both Blender apartment distances")
+	assert_fn.call(plain_materials, "Low renders the apartments without surface maps")
 	view.free()
 
 
