@@ -172,6 +172,13 @@
     "shop_trips_per_person": 0.1,
     "school_trips_per_person": 0.05
   },
+  "industry_supply": {
+    "inputs": ["steel", "plastics", "fuel"],
+    "units_per_job": 0.02,
+    "tax_bonus_per_input": 0.04,
+    "max_tax_bonus": 0.12,
+    "import_saving": 0.5
+  },
   "limits": {
     "homes": 900.0,
     "shops": 260.0,
