@@ -36,7 +36,10 @@ static func build() -> ArrayMesh:
 			var b: Vector3 = Vector3(side * tail.y, tail.z, tail.x)
 			var low_a: Vector3 = Vector3(side * lead.y * 0.94, _sill(lead.x), lead.x)
 			var low_b: Vector3 = Vector3(side * tail.y * 0.94, _sill(tail.x), tail.x)
-			VehicleModels._face(st, [low_a, low_b, b, a], Vector3(side, 0.0, 0.0), Part.PAINT)
+			var belt_a: Vector3 = Vector3(a.x * 1.025, lerpf(low_a.y, a.y, 0.58), a.z)
+			var belt_b: Vector3 = Vector3(b.x * 1.025, lerpf(low_b.y, b.y, 0.58), b.z)
+			VehicleModels._face(st, [low_a, low_b, belt_b, belt_a], Vector3(side, -0.19, 0.0).normalized(), Part.PAINT)
+			VehicleModels._face(st, [belt_a, belt_b, b, a], Vector3(side, 0.20, 0.0).normalized(), Part.PAINT)
 			var deck_a: Vector3 = Vector3(a.x * 0.83, a.y + 0.07, a.z)
 			var deck_b: Vector3 = Vector3(b.x * 0.83, b.y + 0.07, b.z)
 			VehicleModels._face(st, [a, b, deck_b, deck_a], Vector3(side * 0.42, 0.90, 0.0), Part.PAINT)
@@ -50,8 +53,12 @@ static func build() -> ArrayMesh:
 			Vector3(-row.y * 0.83, row.z + 0.07, z), Vector3(-row.y, row.z, z)], facing, Part.PAINT)
 		var kind: VehicleModels.Part = Part.HEADLIGHT if z < 0.0 else Part.TAILLIGHT
 		for side: float in [-1.0, 1.0]:
-			VehicleModels._box(st, Vector3(side * 0.49, row.z - 0.075, z + facing.z * 0.012),
-				Vector3(0.26, 0.075, 0.065), kind)
+			var outer: float = side * 0.61
+			var inner: float = side * 0.34
+			var lamp: float = row.z - 0.08
+			var front: float = z + facing.z * 0.014
+			VehicleModels._face(st, [Vector3(inner, lamp - 0.035, front), Vector3(outer, lamp, front),
+				Vector3(outer, lamp + 0.062, front), Vector3(inner, lamp + 0.035, front)], facing, kind)
 	VehicleModels._hull(st, -1.03, 1.61, 0.74, 0.59, 0.88, 1.40, 0.70, 0.34, Part.GLASS)
 	VehicleModels._hull(st, -0.36, 1.29, 0.62, 0.58, 1.38, 1.49, 0.10, 0.09, Part.PAINT)
 	VehicleModels._box(st, Vector3(0, 0.43, -2.09), Vector3(0.59, 0.10, 0.06), Part.DARK)
@@ -59,8 +66,12 @@ static func build() -> ArrayMesh:
 	for side: float in [-1.0, 1.0]:
 		VehicleModels._box(st, Vector3(side * 0.66, 1.10, 0.30), Vector3(0.055, 0.49, 0.095), Part.TRIM)
 		VehicleModels._box(st, Vector3(side * 0.92, 1.01, -0.60), Vector3(0.19, 0.11, 0.15), Part.PAINT)
+		for handle_z: float in [0.14, 0.93]:
+			VehicleModels._box(st, Vector3(side * 0.89, 0.75, handle_z), Vector3(0.024, 0.028, 0.15), Part.DARK)
+		VehicleModels._face(st, [Vector3(side * 0.902, 0.24, 0.34), Vector3(side * 0.902, 0.79, 0.34),
+			Vector3(side * 0.902, 0.79, 0.36), Vector3(side * 0.902, 0.24, 0.36)], Vector3(side, 0, 0), Part.DARK)
 		for axle: float in [-AXLE, AXLE]:
-			VehicleModels._wheel(st, Vector3(side * 0.728, TYRE, axle), TYRE, side)
+			VehicleModels._wheel(st, Vector3(side * 0.728, TYRE, axle), TYRE, side, 16)
 	return st.commit()
 
 

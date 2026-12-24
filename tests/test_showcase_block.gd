@@ -45,3 +45,11 @@ static func run(check: Callable) -> void:
 	var bounds: AABB = close.get_aabb()
 	check.call(close.get_surface_count() == 1 and bounds.size.x < 24.0 and bounds.size.z < 24.0, "Apartment geometry stays within one surface and its three-tile lot")
 	check.call(bounds.size.y < 35.0 and close.surface_get_array_len(0) < 27000 and mid.surface_get_array_len(0) < 250, "Apartment stays within the full and mid geometry budgets")
+	var tree: ArrayMesh = ShowcaseTree.build()
+	var crown: AABB = tree.get_aabb()
+	check.call(tree.get_surface_count() == 1 and tree.surface_get_array_len(0) < 9000
+		and is_zero_approx(crown.position.y) and crown.size.y < 8.0, "Maple has one surface, a grounded trunk and fewer than 3,000 triangles")
+	var car: ArrayMesh = ShowcaseCar.build()
+	var car_bounds: AABB = car.get_aabb()
+	check.call(car.get_surface_count() == 1 and is_zero_approx(car_bounds.position.y)
+		and car_bounds.size.z > 4.0 and car_bounds.size.z < 4.3 and car_bounds.size.y < 1.6, "Hatchback keeps a grounded, compact single-surface envelope")

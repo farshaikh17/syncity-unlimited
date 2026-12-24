@@ -239,15 +239,14 @@ static func _lights_and_wheels(st: SurfaceTool, l: float, w: float, y: float, wh
 
 
 ## Only the outer side of a wheel can be seen, so the inner side is left out.
-static func _wheel(st: SurfaceTool, c: Vector3, r: float, side: float) -> void:
-	const SIDES: int = 8
+static func _wheel(st: SurfaceTool, c: Vector3, r: float, side: float, sides: int = 8) -> void:
 	var hx: Vector3 = Vector3(0.12, 0.0, 0.0)
 	var rim: Array[Vector3] = []
 	var hub: Array[Vector3] = []
-	for i: int in range(SIDES):
-		var a: float = float(i) / float(SIDES) * TAU
+	for i: int in range(sides):
+		var a: float = float(i) / float(sides) * TAU
 		var p: Vector3 = Vector3(0.0, cos(a), sin(a)) * r
-		var q: Vector3 = Vector3(0.0, cos(a + TAU / float(SIDES)), sin(a + TAU / float(SIDES))) * r
+		var q: Vector3 = Vector3(0.0, cos(a + TAU / float(sides)), sin(a + TAU / float(sides))) * r
 		_face(st, [c + p - hx, c + q - hx, c + q + hx, c + p + hx], (p + q).normalized(), Part.DARK)
 		rim.append(c + p + hx * side)
 		hub.append(c + p * 0.55 + hx * side * 1.06)

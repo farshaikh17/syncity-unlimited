@@ -24,6 +24,13 @@ func _capture() -> void:
 	world.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	world.environment.ambient_light_color = Color("#e6edf2")
 	world.environment.ambient_light_energy = 0.55
+	var sky: Sky = Sky.new()
+	var atmosphere: ProceduralSkyMaterial = ProceduralSkyMaterial.new()
+	atmosphere.sky_top_color = Color("#536b84")
+	atmosphere.sky_horizon_color = Color("#aebdcb")
+	sky.sky_material = atmosphere
+	world.environment.sky = sky
+	world.environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	vp.add_child(world)
 	var sun: DirectionalLight3D = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -36, 0)
@@ -38,7 +45,15 @@ func _capture() -> void:
 	pavement.albedo_color = Color("#85847a")
 	ground.material_override = pavement
 	vp.add_child(ground)
-	var subject: MeshInstance3D = MeshInstance3D.new()
+	var subject: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	var instances: MultiMesh = MultiMesh.new()
+	instances.transform_format = MultiMesh.TRANSFORM_3D
+	instances.use_colors = car
+	instances.instance_count = 1
+	instances.set_instance_transform(0, Transform3D.IDENTITY)
+	if car:
+		instances.set_instance_color(0, Color("#526d79"))
+	subject.multimesh = instances
 	vp.add_child(subject)
 	var camera: Camera3D = Camera3D.new()
 	camera.fov = 45
@@ -67,7 +82,7 @@ func _capture() -> void:
 		modes.insert(1, "shape")
 	print("Specimen triangles: %d" % floori(prototype.surface_get_array_len(0) / 3.0))
 	for mode: String in modes:
-		subject.mesh = original_mesh if mode == "before" else prototype
+		instances.mesh = original_mesh if mode == "before" else prototype
 		subject.material_override = original if mode == "before" else study
 		if not car:
 			study.set_shader_parameter("use_leaf_maps", mode == "after")

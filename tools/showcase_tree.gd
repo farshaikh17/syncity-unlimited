@@ -54,6 +54,9 @@ static func _wood(st: SurfaceTool, from: Vector3, to: Vector3, bottom: float, to
 		var u: Vector3 = right * cos(a) + forward * sin(a)
 		var v: Vector3 = right * cos(b) + forward * sin(b)
 		var points: Array[Vector3] = [from + u * bottom, from + v * bottom, to + v * top, to + u * top]
+		if from.is_zero_approx():
+			points[0].y = 0.0
+			points[1].y = 0.0
 		var normals: Array[Vector3] = [u, v, v, u]
 		for index: int in [0, 1, 2, 0, 2, 3]:
 			st.set_color(BARK)
