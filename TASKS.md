@@ -482,7 +482,7 @@ One Blender or Godot run at a time.
 
 **Chat 5 (code).** 1. #415: cards without a help topic (College, Column Temple, Expressway and others). 2. #441: parse error at line 7 of its test. 3. #438: nothing grows in the city-style test. 4. V3-708 (brief 22).
 
-**Chat 6 (code; no more models).** 1. **V3-601, big cities stay fast (release):** measure first, keep the limits in `tests/test_performance.gd` as they are. 2. Spare list.
+**Chat 6 (code; no more models).** 1. **V3-601, big cities stay fast (release):** measure first, keep the limits in `tests/test_performance.gd` as they are. **Start with this:** since the merges of 25 December (noise, casinos, sewage) the "slowest whole day stays under 50 ms" check fails on some GitHub runs (56 ms on one docs-only pull request). Until you fix it, other chats may see it red; it is not their fault. 2. Spare list.
 
 **Chat 7 (code).** 1. #477: make the sanctuary rules real (see the comment on it). 2. V3-710 (brief 29) if not done. 3. Spare list.
 
