@@ -74,7 +74,7 @@ Matching looks cover the European, American and Indian styles. The other styles 
 
 **Technical work only. No graphics, models, textures or looks** (the owner, 24 December). One branch and pull request each; push after every step; never wait for a review or a merge. Do not edit files another open pull request or chat is changing.
 
-1. V3-600 cars on slip ramps and flyovers (brief 14). 2. V3-601 speed in very big cities (brief 15). 3. V3-801 the first sample city (brief 36). 4. V3-802 the check that sample cities load and run. 5. Fix real faults reported by OpenCode chat 9 (draft pull requests with `tests/test_oc_hunt_*.gd`). 6. Then: V3-709, V3-702, V3-708, V3-705, V3-703, V3-700 and V3-701, V3-710, V3-707 (briefs 22 to 31). Start V3-709 only after V3-606 is merged.
+1. V3-600 cars on slip ramps and flyovers (brief 14). 2. V3-601 speed in very big cities (brief 15). 3. V3-801 the first sample city (brief 36). 4. V3-802 the check that sample cities load and run. 5. Fix real faults reported by OpenCode chat 9 (draft pull requests with `tests/test_oc_hunt_*.gd`). 6. Then V3-708 and V3-705 (briefs 22 and 25). The other logic features are OpenCode's now.
 
 Your graphics pull requests (#398, #403, #406, #411) now belong to Antigravity: do not push to them. Leave #259 alone.
 
@@ -92,8 +92,8 @@ Claude teams build how it works, with a plain screen. Antigravity makes the scre
 | V3-406 | Mega towers as in SimCity 2013: several towers per city, stacked levels for homes, shops, offices, industry, tourism and services, with a choice of crowns and spires | City | done | #242. GitHub check only, not play-tested. Tower models are V3-409 |
 | V3-407 | Pedestrians walk where people really go, and a map view of foot traffic | Roads | done | #239. Changes where walkers stand, not their look. GitHub check only, not play-tested |
 | V3-408 | The cheat menu is tucked away: opened by a small icon or a hotkey, not shown openly | GPT | done | #252. Not yet seen in real pictures: check under V3-160 |
-| V3-409 | Models for the mega tower levels, crowns and spires | Antigravity | todo | Follow `docs/MEGA-TOWER-SIZES.md` (arrives with #280): 48 m square footprint, 170 m base, up to 12 levels of 20 m, 7 m sky bridges. Each level is its own stackable piece with lit windows: homes, shops, offices, industry, tourism, services, transport. Three crowns |
-| V3-152 | Models for the upgrade annexes (one tile each): runway, terminal, cargo_cranes, cruise_berth, packing_line, clean_room, production_hall, stand, stadium_roof, hall_wing, research_wing, gallery_wing, playground, fountain, housing_block, filter_beds | Antigravity | todo | Can start now (#249 is merged). Stand-ins are in `game/buildinggen/extension_models.gd` |
+| V3-409 | Models for the mega tower levels, crowns and spires | OpenCode | todo | Follow `docs/MEGA-TOWER-SIZES.md` (arrives with #280): 48 m square footprint, 170 m base, up to 12 levels of 20 m, 7 m sky bridges. Each level is its own stackable piece with lit windows: homes, shops, offices, industry, tourism, services, transport. Three crowns |
+| V3-152 | Models for the upgrade annexes (one tile each): runway, terminal, cargo_cranes, cruise_berth, packing_line, clean_room, production_hall, stand, stadium_roof, hall_wing, research_wing, gallery_wing, playground, fountain, housing_block, filter_beds | OpenCode | todo | Can start now (#249 is merged). Stand-ins are in `game/buildinggen/extension_models.gd` |
 | V3-410 | People on the streets look good. They need not look very human | GPT | done | #254. Not yet seen in real pictures: check under V3-160 |
 | V3-153 | The guide in `ui/guide_panel.gd` gives old milestone numbers (#256): police, schools and apartments open at 60; avenues, gas power and towers at 200 | Helper | done | Fixed by the plan thread. GitHub check only |
 | V3-154 | City events: festivals, concerts, big matches | City | done | #262. GitHub check only. Looks are V3-156 |
@@ -105,7 +105,7 @@ Claude teams build how it works, with a plain screen. Antigravity makes the scre
 | V3-160 | Test what was built on 2026-12-23: planning mode, advisor, happiness page, timeline, checkpoints, missions, mega towers, pedestrians, events, following, photo mode, and real pictures of the new art | Controls | done | Final round on 2026-12-23, passed after #275. Run in the cloud, not on the laptop |
 | V3-166 | Roads and vehicles rebuilt with our own models and textures: surfaces, markings, junctions, bridges, cars, buses, trains, trams | Antigravity | todo | After the showcase block. Replace stand-ins |
 | V3-167 | Land, trees and water rebuilt: terrain materials, hills, rivers, seas, tree species | Antigravity | todo | With the terrain from V3-173 |
-| V3-168 | Models for landmarks and world wonders | Antigravity | todo | Six new wonders: Great Arena, Great Lighthouse, Hanging Gardens, Grand Pagoda, Column Temple, Victory Arch; and a detailed model for the Crown Tower (our stepped 1930s skyscraper). Our own designs; no copy of a protected building, name or logo |
+| V3-168 | Models for landmarks and world wonders | OpenCode | todo | Six new wonders: Great Arena, Great Lighthouse, Hanging Gardens, Grand Pagoda, Column Temple, Victory Arch; and a detailed model for the Crown Tower (our stepped 1930s skyscraper). Our own designs; no copy of a protected building, name or logo |
 | V3-169 | Mega towers are truly mega: far taller than every other building | City | done | #280. GitHub check only, not seen on screen |
 | V3-170 | Landmarks and world wonders that can be built (rules, unlocks, effects) | City | done | #280. GitHub check only, not seen on screen |
 | V3-171 | The season shown does not match the date | City | done | #280. GitHub check only, not seen on screen |
@@ -455,23 +455,23 @@ Rules: section 9 of `docs/WORKING-TOGETHER.md`. One small pull request each.
 **Graphics only** (24 December, 9:45 PM India time). The code tasks that were here are now GPT's. 1. Light and far views: deeper colour, no wash-out, a better horizon (`game/day_night.gd`, `game/graphics_applier.gd`, sky and water). 2. Streets close up (V3-817, from `gpt/V3-817-close-streets`). Then, after the plan thread reviews the two trials of `docs/briefs/41-trees-ground.md` (OpenCode chats 10 and 11): more trees and ground, cars, V3-819, V3-163. Do not edit `game/tree_models.gd` or `game/shaders/terrain_ground.gdshader` before that. One Blender or Godot run at a time.
 
 ## OpenCode's queue
+**Newest lists: 24 December, 10:10 PM India time. They replace everything said earlier.** Find your chat number and work down your list without stopping or asking. Running now: chats 3, 6, 7, 8, 10, 11. **Chats 4, 5 and 9 rest** (to go easy on the free NVIDIA service).
 
-**Queues of 24 December, 9 PM India time (these replace the chat lines below where they differ).** One branch and draft pull request per task, commit and push after every step, never stop to ask.
-- Chat 2: closed. Chat 6 takes V3-811.
-- Chat 3: fix #387, then V3-603 (brief 17), V3-704 (brief 30).
-- Chat 4: V3-732 and V3-733 (moved from Antigravity), then more saving tests (`tests/test_oc_save_*.gd`).
-- Chat 5: fix #413 and #414, then V3-828 scenarios, 829 map types, 830 transit modes, 831 city styles, 832 cheats and options, 833 mod loader.
-- Chat 6 (the only Blender chat): V3-811 (from `oc/V3-811-homes`), then V3-813, then V3-814.
-- Chat 7 (new): V3-606 (brief 20), V3-706 (brief 28), V3-602 (brief 16). Antigravity skips these, and V3-732/733.
-- Chat 8: V3-711 (brief 21), in four steps.
-- Chat 10: one Blender tree (brief 41), then stop. Chat 11: one patch of ground (brief 41), then stop.
-- Chat 9: hunt for faults in the release; failing tests only (`tests/test_oc_hunt_*.gd`), no game code.
-Rules: section 11 of `docs/WORKING-TOGETHER.md`. Each chat does only its own line, one branch and draft pull request per task.
-- **Chat 1** (a new DeepSeek chat, after 8:20 PM India time): V3-813, then V3-814 (brief 38), from `main` (V3-812 is merged). No wait for review.
-- **Chat 2:** V3-811, houses and walk-ups (brief 38), in new files `tools/blender/make_home_*.py` only. Then stop.
-- **Chat 3** (a model not tried yet): V3-605, the fuel refinery (brief 19). One task, then stop for review.
-- **Chat 4** (NVIDIA model): V3-763, 764, 765 and 766 (brief 37, "Saving tests"), one branch and draft pull request each, from `main`. **No Godot on the laptop:** the pull request's GitHub check is the test run.
-- **Chat 5** (NVIDIA model): V3-737 done (#404). Then V3-820 to V3-827, tests that protect the release, in order and without stopping (brief 40). **No Godot on the laptop.**
+**Rules for every chat:** get the latest `main`; one branch `oc/<task>-<name>` and one draft pull request per task, commit and push after every step, never merge, never close Godot by name. Fix a red GitHub check at most twice, then write why in the pull request and go on. A task is **claimed** once any pull request carries its number. When your list ends, take the top unclaimed task of the **Shared spare list**. If there is none, or your list is missing, check `main` again every 5 minutes for up to an hour.
+
+**Chat 3 (code; no Godot).** 1. Fix #448 (V3-704). 2. Fix #437 (V3-603). 3. Fix #414 (V3-822). 4. Fix #415 (V3-823): it must check that every build card has a help topic, not only that names exist. 5. V3-703 (brief 26). 6. V3-700 and V3-701 (brief 31).
+
+**Chat 7 (code; no Godot).** 1. Fix #425 (V3-606). 2. Fix #443 (V3-706). 3. Fix #446 (V3-602). 4. V3-709 (brief 24, rules only). 5. V3-710 (brief 29).
+
+**Chat 8 (code; no Godot).** 1. Fix #444 and #445 (save tests). If something really is lost on saving, fix the saving in `sim/save_load.gd`. 2. V3-711: the chain is #429, then #431, #432, #449. All four count, in that order: keep each building on the one before and get each green. 3. V3-702 (brief 23). 4. V3-707 (brief 27).
+
+**Chat 6 (graphics: Blender buildings, one run at a time).** 1. For V3-811 (#388), V3-813 (#426) and V3-814 (#447): render line-up pictures of every model, close and far, with `tools/blender/lineup_commercial.gd` as the pattern, save them in `docs/captures/<task>/` and push; fix gaps, floating parts, flat grey faces and unreadable signs you see in them. 2. V3-152 annex models (brief 12). 3. V3-168 landmarks and wonders (brief 07). 4. V3-409 mega tower pieces (brief 06). Models and pictures only: no game code.
+
+**Chat 10 (graphics: trees).** 1. The one-tree trial of `docs/briefs/41-trees-ground.md`: push it with its pictures and a draft pull request. 2. While it waits for review, do not make more trees. Make Blender models only, in `assets/models/blender/props/`, with line-up pictures: hedges and bushes (they are lumps today), then benches, street lamps, bins, bus shelters and fences. No game code.
+
+**Chat 11 (graphics: ground).** 1. The one-ground-patch trial of brief 41: push it with its pictures and a draft pull request. 2. While it waits for review, Blender models only, in `assets/models/blender/land/`, with line-up pictures: rocks, grass tufts, reeds, fallen logs, field rows and beach pieces. No game code.
+
+**Shared spare list** (top first): V3-604 (brief 18, once V3-602, 603 and 733 have pull requests; branch from them) · V3-834 test: undo gives back money and map for every command in `sim/command_bus.gd` (`tests/test_oc_undo_all.gd`) · V3-835 test: every entry of `data/extensions.json` can be applied and survives saving · V3-836 test: every milestone unlock names something that exists and can then be built · V3-837 test: a 10-year city on each map type keeps people and money numbers sane.
 
 ## Goose's queue
 **One chat only** (24 December). Rules: section 10 of `docs/WORKING-TOGETHER.md` and **brief 40**, which has the whole queue: fix V3-735 on `goose/V3-735-fires-2`, then V3-736, 738, 748, 749, 752, 753, 754, 760, 761, 762. Push each branch and go straight on; the plan thread opens the pull requests.
