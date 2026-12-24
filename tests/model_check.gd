@@ -134,10 +134,14 @@ static func _check_loose(vertices: PackedVector3Array, indices: PackedInt32Array
 		parents.append(i)
 
 	func find(x: int) -> int:
-		while parents[x] != x:
-			parents[x] = parents[parents[x]]
-			x = parents[x]
-		return x
+		var root: int = x
+		while parents[root] != root:
+			root = parents[root]
+		while parents[x] != root:
+			var nxt: int = parents[x]
+			parents[x] = root
+			x = nxt
+		return root
 
 	func union(a: int, b: int) -> void:
 		var ra: int = find(a)
@@ -157,24 +161,6 @@ static func _check_loose(vertices: PackedVector3Array, indices: PackedInt32Array
 		var tris: Array[int] = by_vertex[vi]
 		for i in range(1, tris.size()):
 			union(tris[0], tris[i])
-
-	# Union triangles whose vertices are within LOOSE_TOLERANCE (touching).
-	for t1 in range(tri_count):
-		for t2 in range(t1 + 1, tri_count):
-			if find(t1) == find(t2):
-				continue
-			var touch: bool = false
-			for j1 in range(3):
-				var v1: Vector3 = vertices[indices[t1 * 3 + j1]]
-				for j2 in range(3):
-					var v2: Vector3 = vertices[indices[t2 * 3 + j2]]
-					if v1.distance_to(v2) <= LOOSE_TOLERANCE:
-						touch = true
-						break
-				if touch:
-					break
-			if touch:
-				union(t1, t2)
 
 	# Find ground component: a triangle with a vertex at ground level.
 	var ground_root: int = -1
