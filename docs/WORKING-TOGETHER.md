@@ -92,6 +92,8 @@ gh api "repos/farshaikh17/syncity-unlimited/issues?state=open&per_page=100" --jq
 Merged is `in-review` in `TASKS.md`. It becomes `done` after the Controls team has played it. The plan thread updates the list from the merged pull requests, so a correct task number in the title is all that is needed.
 
 ## 8. GPT
+
+**24 December: GPT does technical work only. Its queue is "GPT: start here" in `TASKS.md`; anything below about graphics no longer applies.**
 The owner added GPT as a third builder on 2026-12-23, to share the work and the usage limits.
 
 - **New chat? Start here:** read "Where GPT's work stands" in `TASKS.md`, then look at your own open pull requests and their comments. Do not start anything a pull request already covers.
@@ -125,6 +127,8 @@ The owner added GPT as a third builder on 2026-12-23, to share the work and the 
 - **If you cannot push to GitHub,** tell the owner that in one line and ask for write access to this repository. Do not work around it.
 
 ## 9. Antigravity
+
+**24 December: Antigravity does graphics (brief 41, then the order there). Its queue is in `TASKS.md`.**
 
 The owner added Antigravity as a further builder from 2026-12-24, for technical work (graphics and screens are GPT's). It has limited credits: keep tasks small, commit and push early, and open the pull request before credits run out.
 
