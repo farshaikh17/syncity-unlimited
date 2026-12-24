@@ -16,6 +16,7 @@ static func run(assert_fn: Callable) -> void:
 	_loads(assert_fn)
 	_start(assert_fn)
 	_progress(assert_fn)
+	_live_clock(assert_fn)
 	_cheat(assert_fn)
 	_gates(assert_fn)
 
@@ -76,3 +77,17 @@ static func _gates(assert_fn: Callable) -> void:
 		world.research.step_month(world)
 	assert_fn.call(world.research.is_researched("nuclear"), "Research: nuclear finishes")
 	assert_fn.call(world.options.future == "now", "Research: nuclear opens futuristic buildings")
+
+
+static func _live_clock(assert_fn: Callable) -> void:
+	for sliced: bool in [false, true]:
+		var world: SimWorld = _world()
+		world.time_slice_monthly = sliced
+		assert_fn.call(world.research.start_research(world, "solar"), "Solar research starts before advancing the city")
+		world.tick(world.ticks_per_month)
+		assert_fn.call(world.research.research_months_left == 3, "One city month advances the project once (sliced %s)" % sliced)
+		var loaded: SimWorld = SaveLoad.load_from_dict(SaveLoad.save_to_dict(world))
+		loaded.time_slice_monthly = sliced
+		loaded.tick(loaded.ticks_per_month * 3)
+		assert_fn.call(loaded.research.is_researched("solar") and loaded.research.current_branch.is_empty(),
+			"Research resumes after saving and completes on the city clock (sliced %s)" % sliced)

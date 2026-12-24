@@ -483,6 +483,7 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 					goal_reached.emit(goals.last_title, goals.last_prize)
 				_step_mission()
 				wide.step_month(self)
+				research.step_month(self)
 			else:
 				month_passed.emit(month_count, tick_count)
 			return true
@@ -618,6 +619,7 @@ func _close_month() -> void:
 		goal_reached.emit(goals.last_title, goals.last_prize)
 	_step_mission()
 	wide.step_month(self)
+	research.step_month(self)
 
 
 ## Shop jobs the people of the plots next door ask for: they drive over to shop when a road leads there.
