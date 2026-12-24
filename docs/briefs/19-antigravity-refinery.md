@@ -1,4 +1,4 @@
-# 19. Fuel refinery, and factories that use our goods (V3-605), owner: Antigravity
+# 19. Fuel refinery, and factories that use our goods (V3-605), owner: OpenCode, chat 3 (moved 24 December)
 
 ## Today
 `sim/resources.gd`: stocks coal, oil, ore, farmland, gas, steel, plastics, electronics; `GOODS`; prices `BASE_PRICE`; sell modes `off`, `reserve`, `all`; `FUEL` for plants. Processors in `data/utilities.json` have `"recipe": {"in": {}, "out": {}}` (steel mill, plastics plant, electronics factory). Ordinary industry uses none of it. `sim/goods.gd` moves goods to shops.

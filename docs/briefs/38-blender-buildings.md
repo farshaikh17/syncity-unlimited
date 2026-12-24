@@ -20,7 +20,8 @@ This brief replaces `tools/blender/BRIEF.md` on the trial branch.
 | Task | Who | What | Files |
 |---|---|---|---|
 | V3-810 | GPT | The normal game uses the Blender apartments, swapping close and `_mid` versions by distance | the loader and shader in `game/` and `tools/blender/blender_building.*` |
-| V3-811 | GPT | Homes: houses, walk-ups, towers, in the existing styles | `tools/blender/make_apartment.py`, new `make_home_*.py` |
+| V3-811 | OpenCode (chat 2) | Homes: houses and walk-ups, in the European, American and Indian styles | new `tools/blender/make_home_*.py` only |
+| V3-819 | GPT | The game uses the shops, offices, homes, industry and public buildings | the loader and shader in `game/` |
 | V3-812 | OpenCode | Shops and offices | `tools/blender/make_commercial.py` |
 | V3-813 | OpenCode | Industry | `tools/blender/make_industry.py` |
 | V3-814 | OpenCode | Public buildings and services | `tools/blender/make_civic.py` |
