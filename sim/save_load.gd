@@ -345,8 +345,12 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	world.fires.burning = runtime.get("fires_burning", {}) as Dictionary
 	world.fires.fires_total = int(runtime.get("fires_total", 0))
 	world.neighbours.deals = runtime.get("neighbours_deals", {}) as Dictionary
-	world.lending.loans = runtime.get("lending_loans", []) as Array
-	world.lending.shares = runtime.get("lending_shares", {}) as Dictionary
+	var lending_data = runtime.get("lending", {}) as Dictionary
+	world.lending.loans.clear()
+	var loans_src = lending_data.get("loans", []) as Array
+	for i in range(loans_src.size()):
+		world.lending.loans.append(loans_src[i])
+	world.lending.shares = lending_data.get("shares", {}) as Dictionary
 	if not world.road_graph.extras.is_empty():
 		world.road_graph.rebuild_graph()
 	world.traffic.recount_junctions(world.road_graph)
