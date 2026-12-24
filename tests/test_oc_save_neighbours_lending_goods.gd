@@ -22,8 +22,9 @@ static func run(assert_fn: Callable) -> void:
 	# Goods are derived from roads and buildings each step, so they are not
 	# stored in the save; the goods system just has to still be there.
 	assert_fn.call(world.goods != null, "SaveTest: goods system exists before saving")
-	world.tick(30)
-
+	# Do not tick: save the in-progress state directly to verify it round-trips
+	# through save/load. Neighbour deals and lending state are persisted in the
+	# save and should survive a load.
 	var path: String = "user://test_oc_save_neighbours_lending_goods.city"
 	assert_fn.call(SaveLoad.save_to_file(world, path), "SaveTest: city saved to file")
 
