@@ -64,7 +64,7 @@ The owner will install and play only when it looks and works finished. Everythin
 | Big cities stay fast | V3-601 | GPT | next |
 | Check that sample cities load and run | V3-802 | GPT | waiting for V3-801 |
 | Saving keeps everything | V3-763 to V3-766 | OpenCode (chat 4) | **done** (#405, #407, #409, #410) |
-| Parking and Rubbish map views | V3-732, V3-733 | OpenCode (chat 4) | next |
+| Parking and Rubbish map views | V3-732, V3-733 | OpenCode (chat 4) | **done** (#424) |
 | Final test of the whole game | V3-818 | Claude | after all of the above |
 | Laptop speed test and play | | Owner | after the final test |
 
@@ -135,8 +135,8 @@ Claude teams build how it works, with a plain screen. Antigravity makes the scre
 | V3-721 | One finished street with the free art (brief 33) | Antigravity | in-progress | #331 draft; needs after pictures and the owner's approval |
 | V3-730 | Tests for the route-finding queue (brief 34) | Goose | done | #344 (Goose) |
 | V3-731 | Help topics for Parking and Rubbish (brief 34) | Goose | done | #345 (Goose) |
-| V3-732 | Parking map view (brief 34) | OpenCode | todo | Goose's try is on `goose/V3-732-map-views` (#347) |
-| V3-733 | Rubbish map view (brief 34) | OpenCode | todo | Same branch as V3-732 |
+| V3-732 | Parking map view (brief 34) | OpenCode | done | Goose's try is on `goose/V3-732-map-views` (#347) |
+| V3-733 | Rubbish map view (brief 34) | OpenCode | done | Same branch as V3-732 |
 | V3-734 | Fix the Rubbish help text (brief 34) | Goose | done | #348 (Goose) |
 | V3-735 to V3-754 | Tests for twenty parts of the game logic, one file each (brief 34) | Goose | closed | The merged ones stay. 735 and 736: Goose again; 737: OpenCode chat 5; the rest dropped (24 December) |
 | V3-800 | Guided run through the game (brief 35) | unassigned | todo | Waits for the owner's yes |
@@ -459,11 +459,11 @@ Rules: section 9 of `docs/WORKING-TOGETHER.md`. One small pull request each.
 
 **Rules for every chat:** get the latest `main`; one branch `oc/<task>-<name>` and one draft pull request per task, commit and push after every step, never merge, never close Godot by name. Fix a red GitHub check at most twice, then write why in the pull request and go on. A task is **claimed** once any pull request carries its number. When your list ends, take the top unclaimed task of the **Shared spare list**. If there is none, or your list is missing, check `main` again every 5 minutes for up to an hour.
 
-**Chat 3 (code; no Godot).** 1. Fix #448 (V3-704). 2. Fix #437 (V3-603). 3. Fix #414 (V3-822). 4. Fix #415 (V3-823): it must check that every build card has a help topic, not only that names exist. 5. V3-703 (brief 26). 6. V3-700 and V3-701 (brief 31).
+**Chat 3 (code; no Godot).** 1. Fix #448 (V3-704). 2. Fix #437 (V3-603). 3. Fix #414 (V3-822). 4. Fix #415 (V3-823): it must check that every build card has a help topic, not only that names exist. 5. Fix #387 (V3-605): the help text says power plants and buses burn fuel, and the code does not do that. Make the text say only what happens. 6. V3-703 (brief 26). 7. V3-700 and V3-701 (brief 31).
 
 **Chat 7 (code; no Godot).** 1. Fix #425 (V3-606). 2. Fix #443 (V3-706). 3. Fix #446 (V3-602). 4. V3-709 (brief 24, rules only). 5. V3-710 (brief 29).
 
-**Chat 8 (code; no Godot).** 1. Fix #444 and #445 (save tests). If something really is lost on saving, fix the saving in `sim/save_load.gd`. 2. V3-711: the chain is #429, then #431, #432, #449. All four count, in that order: keep each building on the one before and get each green. 3. V3-702 (brief 23). 4. V3-707 (brief 27).
+**Chat 8 (code; no Godot).** 1. Fix #444 and #445 (save tests). If something really is lost on saving, fix the saving in `sim/save_load.gd`. 2. V3-711: the chain is #429, then #431, #432, #449. All four count, in that order: keep each building on the one before and get each green. 3. Strengthen three weak tests: #436 builds and checks every transit mode, not only the bus; #438 really grows buildings in each city style; #441 really loads a mod and checks what it changed. 4. V3-702 (brief 23). 5. V3-707 (brief 27).
 
 **Chat 6 (graphics: Blender buildings, one run at a time).** Review of 24 December: not merged. Render every model from the front-left, above, and look at the picture before you push. 1. #388 (V3-811): the roofs of the European house, the American house and the European walk-up are scattered in pieces; each roof must be one closed surface sitting on the walls. The Indian house and the Indian and American walk-ups are good: do not change them. 2. #426 (V3-813): redo. The buildings are blank boxes with no windows, doors or loading bays, chimneys stand through empty space and roofs do not fit. Aim for the detail of `tools/blender/make_commercial.py`. 3. #447 (V3-814): redo the same way: windows on every wall, closed roofs, real entrances, and the three styles must differ in shape, not only colour. 4. Push line-up pictures in `docs/captures/<task>/` for all three. 5. Only then: V3-152 (brief 12), V3-168 (brief 07), V3-409 (brief 06). Models and pictures only: no game code.
 
