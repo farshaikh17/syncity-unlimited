@@ -4,15 +4,20 @@ extends RefCounted
 ## months afterwards with people in it.
 
 static func _city() -> SimWorld:
-	var world: SimWorld = SimWorld.new(11, 96, 96)
+	var world: SimWorld = SimWorld.new(11, 128, 128)
 	world.terrain.heights.fill(2.0)
 	world.funds = 1_000_000
 	world.milestones.unlock_all()
-	world.command_bus.place_road(Vector2i(10, 40), Vector2i(80, 40), "street")
-	world.command_bus.zone_area(Rect2i(11, 31, 68, 8), Zones.Type.RESIDENTIAL_LOW)
-	world.command_bus.zone_area(Rect2i(11, 21, 68, 8), Zones.Type.COMMERCIAL_LOW)
+	for y: int in [40, 49, 58, 67]:
+		world.command_bus.place_road(Vector2i(30, y), Vector2i(80, y), "street")
+	for x: int in [30, 55, 80]:
+		world.command_bus.place_road(Vector2i(x, 40), Vector2i(x, 67), "street")
+	world.command_bus.zone_area(Rect2i(31, 41, 49, 8), Zones.Type.RESIDENTIAL_LOW)
+	world.command_bus.zone_area(Rect2i(31, 50, 49, 8), Zones.Type.COMMERCIAL_LOW)
+	world.command_bus.zone_area(Rect2i(31, 59, 49, 8), Zones.Type.INDUSTRIAL_LOW)
 	world.command_bus.place_service(Vector2i(26, 66), "coal_plant")
 	world.command_bus.place_service(Vector2i(28, 41), "water_tower")
+	world.command_bus.place_service(Vector2i(28, 44), "water_tower")
 	return world
 
 
