@@ -87,6 +87,7 @@ var _unsaved_seconds: float = 0.0
 var _history_seconds: float = 0.0
 ## The first letter about the debt came today: a copy of the city is made at the end of the day.
 var _rescue_due: bool = false
+var consequence_card: ConsequenceCard
 var _save_failure_dialog: ConfirmationDialog
 
 
@@ -268,6 +269,13 @@ func _connect_ui() -> void:
 		if not windows.close_open():
 			main_menu.toggle_visible())
 	tool_controller.drawing_started.connect(toolbar.fold_tray)
+	consequence_card = ConsequenceCard.new()
+	consequence_card.name = "ConsequenceCard"
+	consequence_card.visible = false
+	add_child(consequence_card)
+	tool_controller.confirm_service.connect(consequence_card.present)
+	consequence_card.build_confirmed.connect(tool_controller.place_confirmed)
+	consequence_card.cancelled.connect(tool_controller.cancel_confirmed)
 	tool_controller.built.connect(func(ok: bool) -> void: sfx.play("build" if ok else "error"))
 	tool_controller.left_unconnected.connect(func(title: String, text: String) -> void:
 		notices.show_notice(title, text, UiTheme.WARN)
@@ -349,6 +357,8 @@ func _set_playing(on: bool) -> void:
 		layer.visible = on
 	world_host.set_playing(on)
 	if not on:
+		consequence_card.hide()
+		tool_controller.cancel_confirmed()
 		budget_panel.visible = false
 		building_info_panel.visible = false
 	else:
@@ -647,6 +657,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func bind_world(p_world: SimWorld) -> void:
+	consequence_card.hide()
 	sim_world = p_world
 	_showcase = false
 	_is_players_city = false
@@ -874,6 +885,8 @@ func _apply_settings(s: GameSettings) -> void:
 
 
 func _process(delta: float) -> void:
+	if consequence_card.visible:
+		return
 	if _save_failure_dialog != null and _save_failure_dialog.visible:
 		return
 	if vehicle_panel != null:
