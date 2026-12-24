@@ -458,16 +458,32 @@ func _load_city(path: String) -> void:
 	if world == null:
 		main_menu.show_message("This save could not be opened. It may be damaged or too old.")
 		return
+	var make_sample_copy: bool = path == SaveFiles.RESIDENTIAL_SAMPLE
+	if make_sample_copy:
+		var sample_region: RegionMap = RegionMap.load_or_create(world.wide.region_seed)
+		var copy_path: String = str(sample_region.plots[world.wide.plot_id].get("save", ""))
+		var existing: SimWorld = SaveFiles.load_newest(copy_path) if not copy_path.is_empty() else null
+		if existing != null:
+			world = existing
+			make_sample_copy = false
 	if _is_players_city and _unsaved_seconds > 0.0:
 		var recovery: String = SaveFiles.before_load_path(sim_world.city_name, path)
 		if not SaveLoad.save_to_file(sim_world, recovery, sim_world.city_name + " (before loading)"):
 			main_menu.show_message("Your current city could not be saved for recovery. Free some disk space and try again.")
+			return
+	if make_sample_copy:
+		world.city_name = SaveFiles.unique_name(world.city_name)
+		SaveFiles.ensure_dir()
+		if not SaveLoad.save_to_file(world, SaveFiles.path_for(world.city_name)):
+			main_menu.show_message("The sample city could not be copied to your saves.")
 			return
 	if not path.ends_with(".city"):
 		world.city_name = SaveFiles.unique_name("My First City")
 	var went_back: bool = _is_players_city and sim_world.city_name == world.city_name
 	bind_world(world)
 	_is_players_city = true
+	if make_sample_copy:
+		world_host.record_now()
 	if went_back:
 		# Going back within one city has to stick, even when the player leaves it again at once.
 		_unsaved_seconds = 0.001
