@@ -37,6 +37,11 @@ lights_and_shadows/directional_shadow/soft_shadow_filter_quality=1
 
 [shader_globals]
 
+street_surface_maps={
+"type": "float",
+"value": 1.0
+}
+
 detail_level={
 "type": "float",
 "value": 1.0
