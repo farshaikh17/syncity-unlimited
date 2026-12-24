@@ -47,14 +47,23 @@ static func run(check: Callable) -> void:
 	check.call(bounds.size.y < 35.0 and close.surface_get_array_len(0) < 27000 and mid.surface_get_array_len(0) < 250, "Apartment stays within the full and mid geometry budgets")
 	var detail_vertices: PackedVector3Array = close.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var detail_colors: PackedColorArray = close.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	var detail_uvs: PackedVector2Array = close.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+	var pane_corners: Dictionary = {}
+	var pane_uvs_local: bool = true
 	var bed_vertices: int = 0
 	var entry_clear: bool = true
 	for i: int in range(detail_vertices.size()):
+		# ArrayMesh stores colors at byte precision.
+		if absf(detail_colors[i].a - BuildingMeshOps.MAT_GLASS) < 1.0 / 255.0:
+			var uv: Vector2 = detail_uvs[i]
+			pane_uvs_local = pane_uvs_local and (uv.x == 0.0 or uv.x == 1.0) and (uv.y == 0.0 or uv.y == 1.0)
+			pane_corners[uv] = true
 		if not is_equal_approx(detail_colors[i].a, BuildingMeshOps.MAT_LAWN):
 			continue
 		bed_vertices += 1
 		entry_clear = entry_clear and absf(detail_vertices[i].x) > 1.2 and detail_vertices[i].z < 12.0
 	check.call(bed_vertices > 0 and entry_clear, "Apartment entry beds stop short of the lot edge and leave the footway clear")
+	check.call(pane_uvs_local and pane_corners.size() == 4, "Apartment glass uses local pane corners for sash and blind shading")
 	var tree: ArrayMesh = ShowcaseTree.build()
 	var crown: AABB = tree.get_aabb()
 	check.call(tree.get_surface_count() == 1 and tree.surface_get_array_len(0) < 9000
