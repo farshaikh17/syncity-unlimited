@@ -71,6 +71,8 @@ static func build(close: bool) -> ArrayMesh:
 
 static func _entry_forecourt(st: SurfaceTool) -> void:
 	var wall_z: float = DEPTH * 0.5
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 721
 	# Six pavers connect the landing to the public footway. The narrow
 	# joints stay visible in the close camera and share the building batch.
 	for row: int in range(3):
@@ -84,6 +86,30 @@ static func _entry_forecourt(st: SurfaceTool) -> void:
 		for edge: float in [-1.0, 1.0]:
 			_box(st, Vector3(x, 0.058, z + edge * 1.16), Vector3(7.5, 0.14, 0.12), BASE)
 			_box(st, Vector3(x + edge * 3.71, 0.058, z), Vector3(0.12, 0.14, 2.28), BASE)
+		# Leave breaks between the planted groups so the ground remains visible.
+		for offset: float in [-2.9, -2.2, -1.55, 0.15, 0.9, 2.25, 2.85]:
+			var root := Vector3(x + offset, 0.069, z + rng.randf_range(-0.42, 0.27))
+			_plant_tuft(st, root, rng.randf_range(0.39, 0.66), rng)
+
+
+static func _plant_tuft(st: SurfaceTool, root: Vector3, height: float, rng: RandomNumberGenerator) -> void:
+	for blade: int in range(17):
+		var yaw: float = float(blade) * 2.40 + rng.randf_range(-0.3, 0.3)
+		var outward := Vector3(cos(yaw), 0.0, sin(yaw))
+		var edge: Vector3 = outward.cross(Vector3.UP) * rng.randf_range(0.017, 0.035)
+		var base: Vector3 = root + outward * rng.randf_range(0.02, 0.17)
+		var length: float = height * rng.randf_range(0.53, 1.0)
+		var bend: Vector3 = base + Vector3.UP * length * 0.73 + outward * length * 0.26
+		var tip: Vector3 = base + Vector3.UP * length * 0.87 + outward * length * rng.randf_range(0.48, 0.79)
+		var tone: Color = Color("#4e5e38").lerp(Color("#85845a"), rng.randf())
+		var taper: Vector3 = edge * 0.08
+		# A bent, tapered ribbon casts a small shadow and reads from either side.
+		for facing: float in [-1.0, 1.0]:
+			var width: Vector3 = edge * facing
+			_quad(st, Basis.IDENTITY, base - width * 0.59, bend - width,
+				bend + width, base + width * 0.59, tone.darkened(0.12))
+			_quad(st, Basis.IDENTITY, bend - width, tip - taper * facing,
+				tip + taper * facing, bend + width, tone)
 
 
 static func _facade(st: SurfaceTool, turn: Basis, width: float, face: float, front: bool) -> void:
