@@ -25,11 +25,12 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_apartment as apt  # noqa: E402
 from make_home_common import (  # noqa: E402
-    BRICK, GLASS, PLASTER, PLANT, ROOF, STONE, TRIM, UP, Side, bar, cone_roof,
+    BRICK, GLASS, PLASTER, PLANT, ROOF, STONE, TRIM, UP, Side, bar, chajja,
+    cone_roof,
     drainpipe, export_style, gable_roof, glazed, glazed_door, grid_floor,
     louver_panel, mansard_roof, oriented_box, panel_door, parapet_ring,
     pavement_strip,
-    planter_bed, potted_plant, rgb, roof_slab, shade, shutter_pairs, sides_of,
+    planter_bed, potted_plant, railing, rgb, roof_slab, shade, shutter_pairs, sides_of,
     sign_board, sign_text, tri, wall, wall_openings, window_grill, window_unit)
 
 STYLES = {
@@ -44,16 +45,17 @@ STYLES = {
         kind="walkup_us", width=15.0, depth=11.4, seed=522,
         ground_h=4.0, floor_h=3.1, floors=4,
         wall="#8d4d3a", base="#a39c8e", trim="#cfc8b8", frame="#d9d6cc",
-        metal="#2c2f31", door="#5b3a2e", brick="#8d4d3a", upper="#7a4030",
-        paving="#9b968c", slab="#b0a695", tank="#6e7478", stand="#5a5f62",
-        board="#2c2f31", letter="#f0e8d4"),
+        roof="#4d5054", metal="#2c2f31", door="#5b3a2e", brick="#8d4d3a",
+        upper="#7a4030", paving="#9b968c", slab="#b0a695", tank="#6e7478",
+        stand="#5a5f62", board="#2c2f31", letter="#f0e8d4"),
     "in": dict(
         kind="walkup_in", width=16.0, depth=12.0, seed=533,
         ground_h=3.5, floor_h=3.0, floors=4, parapet=0.9,
         wall="#e8dcc4", base="#a89d8d", trim="#e6dfcf", band="#d9c7ae",
         frame="#eae4d8", door="#6e442c", metal="#3b4143", grill="#424a4c",
-        tank="#2a3032", steel="#8b9396", pastel1="#d8b4a0", pastel2="#bcd4c6",
+        roof="#85827b", tank="#2a3032", steel="#8b9396", pastel1="#d8b4a0", pastel2="#bcd4c6",
         pastel3="#c8c4d8", cloth1="#c96a5a", cloth2="#d8d2c2",
+        board="#3b4342", letter="#efe6cf",
         paving="#9a958b", slab="#b4aea2"),
 }
 
@@ -144,7 +146,7 @@ def build_walkup_euro(m, st, rng):
         shade(base, 0.94), STONE)
     bar(m, front, door_s1 + 0.02, hw + 0.04, 0.0, 0.55, 0.0, 0.08,
         shade(base, 0.94), STONE)
-    panel_door(m, front, door_s0, door_s1, door_y0, door_y1, 0.26, trim, door_col,
+    panel_door(m, front, rng, door_s0, door_s1, door_y0, door_y1, 0.26, trim, door_col,
                trim, STONE, panels=3, transom=True, transom_y=2.42)
     if not apt.LITE:
         for s0, s1 in ((door_s0 - 0.18, door_s0 - 0.02), (door_s1 + 0.02, door_s1 + 0.18)):
@@ -292,7 +294,7 @@ def build_walkup_us(m, st, rng):
             0.0, 0.18, trim, TRIM)
     for a, b in gw:
         window_unit(m, front, rng, a, b, win_y0, win_y1, 0.18, frame, trim, trim,
-                    STONE, leaves=2, transom=True, transom_at=0.46)
+                    STONE, leaves=2, transom=True)
     # name board
     sign_board(m, front, door_s0 - 0.55, door_s1 + 0.55, 3.02, 3.52,
                st["board"], trim, "CEDAR COURT", st["letter"], height=0.40)
@@ -318,7 +320,7 @@ def build_walkup_us(m, st, rng):
         wall_openings(m, front, -hw, hw, yb, yt, u_open, upper, BRICK)
         for a, b, oy0, oy1 in u_open:
             window_unit(m, front, rng, a, b, oy0, oy1, 0.18, frame, trim, trim,
-                        STONE, leaves=2, transom=True, transom_at=0.46)
+                        STONE, leaves=2, transom=True)
 
     # --- side wall with fire escape (right side) -------------------------
     sw = right.width / 2.0
@@ -328,7 +330,7 @@ def build_walkup_us(m, st, rng):
                   wall_col, BRICK)
     for a, b, oy0, oy1 in s_open:
         window_unit(m, right, rng, a, b, oy0, oy1, 0.18, frame, trim, trim,
-                    STONE, leaves=2, transom=True, transom_at=0.46)
+                    STONE, leaves=2, transom=True)
     # fire escape along the right side
     fire_escape(m, right, rng, 0.5, top - 0.4, hw - 0.55, hd + 0.10, metal)
     for fl in range(1, floors):
@@ -341,7 +343,7 @@ def build_walkup_us(m, st, rng):
                       upper, BRICK)
         for a, b, oy0, oy1 in s_open:
             window_unit(m, right, rng, a, b, oy0, oy1, 0.18, frame, trim, trim,
-                        STONE, leaves=2, transom=True, transom_at=0.46)
+                        STONE, leaves=2, transom=True)
 
     # --- left side wall --------------------------------------------------
     sw = left.width / 2.0
@@ -351,7 +353,7 @@ def build_walkup_us(m, st, rng):
                   wall_col, BRICK)
     for a, b, oy0, oy1 in s_open:
         window_unit(m, left, rng, a, b, oy0, oy1, 0.18, frame, trim, trim,
-                    STONE, leaves=2, transom=True, transom_at=0.46)
+                    STONE, leaves=2, transom=True)
     for fl in range(1, floors):
         yb = g + (fl - 1) * fh
         yt = yb + fh
@@ -362,7 +364,7 @@ def build_walkup_us(m, st, rng):
                       upper, BRICK)
         for a, b, oy0, oy1 in s_open:
             window_unit(m, left, rng, a, b, oy0, oy1, 0.18, frame, trim, trim,
-                        STONE, leaves=2, transom=True, transom_at=0.46)
+                        STONE, leaves=2, transom=True)
 
     # --- back wall -------------------------------------------------------
     bw = back.width / 2.0
@@ -372,7 +374,7 @@ def build_walkup_us(m, st, rng):
                   wall_col, BRICK)
     for a, b, oy0, oy1 in b_open:
         window_unit(m, back, rng, a, b, oy0, oy1, 0.18, frame, trim, trim,
-                    STONE, leaves=2, transom=True, transom_at=0.46)
+                    STONE, leaves=2, transom=True)
     for fl in range(1, floors):
         yb = g + (fl - 1) * fh
         yt = yb + fh
@@ -383,7 +385,7 @@ def build_walkup_us(m, st, rng):
                       upper, BRICK)
         for a, b, oy0, oy1 in b_open:
             window_unit(m, back, rng, a, b, oy0, oy1, 0.18, frame, trim, trim,
-                        STONE, leaves=2, transom=True, transom_at=0.46)
+                        STONE, leaves=2, transom=True)
 
     # --- bands and cornice -----------------------------------------------
     band_all(m, sides, g - 0.12, g + 0.10, 0.06, shade(trim, 0.96), STONE, 0.02)
@@ -428,6 +430,7 @@ def build_walkup_in(m, st, rng):
     front, right, back, left = sides
     wall_col, base, trim, band = st["wall"], st["base"], st["trim"], st["band"]
     frame, metal, grill = st["frame"], st["metal"], st["grill"]
+    door_col = st["door"]
     tank_col, steel, slab_col = st["tank"], st["steel"], st["slab"]
     pastel = [st["pastel1"], st["pastel2"], st["pastel3"]]
     hw, hd = w / 2.0, d / 2.0
@@ -448,7 +451,7 @@ def build_walkup_in(m, st, rng):
         shade(base, 0.94), STONE)
     bar(m, front, door_s1 + 0.02, hw + 0.04, 0.0, plinth, 0.0, 0.08,
         shade(base, 0.94), STONE)
-    panel_door(m, front, door_s0, door_s1, door_y0, door_y1, 0.24, frame, door_col,
+    panel_door(m, front, rng, door_s0, door_s1, door_y0, door_y1, 0.24, frame, door_col,
                trim, STONE, panels=3, transom=True, transom_y=2.22)
     if not apt.LITE:
         for s0, s1 in ((door_s0 - 0.16, door_s0 - 0.02), (door_s1 + 0.02, door_s1 + 0.16)):

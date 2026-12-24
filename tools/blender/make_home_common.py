@@ -212,6 +212,34 @@ def shutter_pairs(m, side, s0, s1, y0, y1, colour, width=0.42):
     louver_panel(m, side, s1 + 0.06, s1 + width + 0.06, y0, y1, colour, 0.015, 0.075)
 
 
+def chajja(m, side, s0, s1, y, colour, extend=0.16, out=0.56, thick=0.085,
+           drip=True):
+    """Indian sun-shade slab over a window or door (close mesh only)."""
+    if apt.LITE:
+        return
+    bar(m, side, s0 - extend, s1 + extend, y, y + thick, 0.0, out, colour, STONE)
+    if drip:
+        bar(m, side, s0 - extend, s1 + extend, y - 0.025, y, out - 0.05,
+            out + 0.018, shade(colour, 0.85), STONE)
+
+
+def railing(m, side, s0, s1, y, height, colour, bar_w=0.026, step=0.14,
+            rail=0.055, posts=0.05):
+    """An iron railing standing on a balcony edge: rails, posts and upright bars."""
+    if apt.LITE:
+        bar(m, side, s0, s1, y + height - rail, y + height, 0.0, 0.055, colour, TRIM)
+        return
+    for yy in (y + height - rail, y + 0.07):
+        bar(m, side, s0, s1, yy, yy + rail, 0.0, 0.055, colour, TRIM)
+    for x in (s0, s1 - rail):
+        bar(m, side, x, x + rail, y, y + height, 0.0, 0.055, colour, TRIM)
+    n = max(1, int(round((s1 - s0) / step)))
+    for i in range(1, n):
+        x = s0 + (s1 - s0) * i / n
+        bar(m, side, x - bar_w / 2.0, x + bar_w / 2.0, y + 0.07,
+            y + height - rail, 0.012, 0.045, colour, TRIM)
+
+
 def grid_floor(m, side, rng, y0, y1, bays, margin, win_w, sill_off, head_off,
                depth, wall_col, wall_kind, frame_col, trim_col,
                reveal_col=None, reveal_kind=STONE, leaves=2, transom=True,
@@ -252,7 +280,7 @@ def grid_floor(m, side, rng, y0, y1, bays, margin, win_w, sill_off, head_off,
     wall(m, side, last, w / 2.0, sill_y, head_y, wall_col, wall_kind)
 
 
-def panel_door(m, side, s0, s1, y0, y1, depth, frame_col, door_col, trim_col,
+def panel_door(m, side, rng, s0, s1, y0, y1, depth, frame_col, door_col, trim_col,
                reveal_kind=STONE, panels=2, transom=False, transom_y=None,
                handle_col="#b79a5e", frame_w=0.085, leaf_col=None):
     """A solid recessed panelled door with frame, raised stiles and a handle."""

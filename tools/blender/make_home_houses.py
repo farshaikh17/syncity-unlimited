@@ -180,7 +180,7 @@ def build_house_euro(m, st, rng):
     if not apt.LITE:
         for a, b in ((win_s0, win_s0 + 0.26), (win_s1 - 0.26, win_s1)):
             bar(m, front, a, b, win_y0 - 0.05, win_y0, 0.0, 0.14, trim, STONE)
-    panel_door(m, front, door_s0, door_s1, door_y0, door_y1, 0.26, trim, st["door"],
+    panel_door(m, front, rng, door_s0, door_s1, door_y0, door_y1, 0.26, trim, st["door"],
                trim, STONE, panels=2, transom=True, transom_y=2.62)
     # stone door surround: pilasters, entablature, small cornice
     for s0, s1 in ((door_s0 - 0.24, door_s0 - 0.03), (door_s1 + 0.03, door_s1 + 0.24)):
@@ -286,7 +286,7 @@ def build_house_euro(m, st, rng):
         shade(base, 0.94), STONE)
     bar(m, back, b_door[1] + 0.02, bw + 0.04, 0.06, 0.64, 0.0, 0.07,
         shade(base, 0.94), STONE)
-    panel_door(m, back, b_door[0], b_door[1], 0.06, 2.32, 0.18, frame, st["door"],
+    panel_door(m, back, rng, b_door[0], b_door[1], 0.06, 2.32, 0.18, frame, st["door"],
                trim, STONE, panels=3, transom=False)
     m.box(((b_door[0] + b_door[1]) / 2.0, 0.045, -hd - 0.35),
           (1.35, 0.09, 0.62), shade(base, 1.02), STONE)
@@ -356,8 +356,9 @@ def build_house_euro(m, st, rng):
         a0, a1 = ac - 0.42, ac + 0.42
         ay0, ay1 = top + 0.55, top + 1.48
         bar(m, side, a0 - 0.14, a1 + 0.14, ay0 - 0.14, ay1 + 0.14, 0.0, 0.10, trim, STONE)
-        bar(m, side, a0, a1, ay0, ay1, 0.10, 0.115, rgb("#59636b"), GLASS,
-            seed=0.4 * (1 if zsign > 0 else 0.5) + 0.2)
+        gseed = 0.4 * (1 if zsign > 0 else 0.5) + 0.2
+        m.quad(side.p(a0, ay0, 0.10), side.p(a1, ay0, 0.10), side.p(a1, ay1, 0.10),
+               side.p(a0, ay1, 0.10), side.out, rgb("#59636b"), GLASS, seed=gseed)
         if not apt.LITE:
             for a, b, c, e in ((a0, a1, ay0, ay0 + 0.055), (a0, a1, ay1 - 0.055, ay1),
                                (a0, a0 + 0.055, ay0 + 0.055, ay1 - 0.055),
@@ -432,7 +433,7 @@ def build_house_us(m, st, rng):
     clapboard_face(m, front, -hw, hw, 0.0, g, openings, wall_col, trim)
     for a, b in (left_w, right_w):
         window_unit(m, front, rng, a, b, win_y0, win_y1, 0.18, frame, trim, trim,
-                    STONE, leaves=2, transom=True, transom_at=0.46)
+                    STONE, leaves=2, transom=True)
         if not apt.LITE:
             bar(m, front, a - 0.12, b + 0.12, win_y0 - 0.11, win_y0, 0.0, 0.18,
                 trim, TRIM)
@@ -543,7 +544,7 @@ def build_house_us(m, st, rng):
         clapboard_face(m, side, -sw, sw, 0.0, g, openings, wall_col, trim)
         for a, b, oy0, oy1 in openings:
             window_unit(m, side, rng, a, b, oy0, oy1, 0.18, frame, trim, trim,
-                        STONE, leaves=2, transom=True, transom_at=0.46)
+                        STONE, leaves=2, transom=True)
         # side gable louver
         if not apt.LITE:
             bar(m, side, -0.40, 0.40, 3.80, 4.55, 0.0, 0.09, trim, TRIM)
@@ -559,8 +560,8 @@ def build_house_us(m, st, rng):
     clapboard_face(m, back, -bw, bw, 0.0, g, b_openings, wall_col, trim)
     for a, b in b_wins:
         window_unit(m, back, rng, a, b, win_y0, win_y1, 0.18, frame, trim, trim,
-                    STONE, leaves=2, transom=True, transom_at=0.46)
-    panel_door(m, back, b_door[0], b_door[1], porch_h + 0.04, 2.52, 0.16, frame,
+                    STONE, leaves=2, transom=True)
+    panel_door(m, back, rng, b_door[0], b_door[1], porch_h + 0.04, 2.52, 0.16, frame,
                st["door"], trim, STONE, panels=3, frame_w=0.075)
     m.box(((b_door[0] + b_door[1]) / 2.0, 0.19, -hd - 0.26),
           (1.30, 0.38, 0.50), shade(st["slab"], 0.96), STONE)
@@ -602,7 +603,7 @@ def build_house_us(m, st, rng):
            (-dhw, dom_eave, dom_d0), (-1, 0, 0), wall_col, PLASTER)
     for a, b, oy0, oy1 in d_open:
         window_unit(m, dom_front, rng, a, b, oy0, oy1, 0.16, frame, trim, trim,
-                    STONE, leaves=2, transom=True, transom_at=0.46)
+                    STONE, leaves=2, transom=True)
     # seal dormer back face inside the roof
     m.quad((-dhw, 3.38, dom_d0), (dhw, 3.38, dom_d0), (dhw, dom_eave, dom_d0),
            (-dhw, dom_eave, dom_d0), (0, 0, -1), wall_col, PLASTER)
@@ -670,7 +671,7 @@ def build_house_in(m, st, rng):
     f_open = [(door_s0, door_s1, door_y0, door_y1),
               (w1[0], w1[1], w_y0, w_y1), (w2[0], w2[1], w_y0, w_y1)]
     wall_openings(m, front, -hw, hw, 0.0, g, f_open, wall_col, PLASTER)
-    panel_door(m, front, door_s0, door_s1, door_y0, door_y1, 0.24, frame, st["door"],
+    panel_door(m, front, rng, door_s0, door_s1, door_y0, door_y1, 0.24, frame, st["door"],
                trim, STONE, panels=3, transom=True, transom_y=2.22)
     if not apt.LITE:
         for s0, s1 in ((door_s0 - 0.18, door_s0 - 0.02), (door_s1 + 0.02, door_s1 + 0.18)):
@@ -771,7 +772,7 @@ def build_house_in(m, st, rng):
     b_open_g = [(bd[0], bd[1], door_y0, 2.44),
                 (-2.60, -1.28, 1.10, 2.44), (-3.65, -3.05, 1.78, 2.50)]
     wall_openings(m, back, -bw, bw, 0.0, g, b_open_g, wall_col, PLASTER)
-    panel_door(m, back, bd[0], bd[1], door_y0, 2.44, 0.18, frame, st["door"], trim,
+    panel_door(m, back, rng, bd[0], bd[1], door_y0, 2.44, 0.18, frame, st["door"], trim,
                STONE, panels=3, frame_w=0.075)
     m.box(((bd[0] + bd[1]) / 2.0, 0.20, -hd - 0.24), (1.26, 0.40, 0.46),
           shade(base, 1.03), STONE)
