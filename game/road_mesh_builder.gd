@@ -19,15 +19,16 @@ const ASPHALT: Dictionary = {
 	"avenue": Color(0.264, 0.270, 0.285, 0.0), "highway": Color(0.238, 0.242, 0.255, 0.0),
 	"boulevard": Color(0.264, 0.270, 0.285, 0.0), "grand_boulevard": Color(0.264, 0.270, 0.285, 0.0), "expressway": Color(0.238, 0.242, 0.255, 0.0),
 }
-const PAVING: Color = Color(0.66, 0.635, 0.59, 0.35)
-const KERB: Color = Color(0.69, 0.675, 0.65, 0.96)
+const PAVING: Color = Color(0.56, 0.54, 0.50, 0.35)
+const KERB: Color = Color(0.51, 0.50, 0.48, 0.86)
 const VERGE: Color = Color(0.42, 0.52, 0.27, 0.96)
-const PAINT: Color = Color(0.90, 0.885, 0.84, 0.70)
-const CONCRETE: Color = Color(0.64, 0.625, 0.59, 0.96)
+const PAINT: Color = Color(0.90, 0.88, 0.82, 0.70)
+const CONCRETE: Color = Color(0.60, 0.58, 0.55, 0.96)
 const DRAIN_FRAME: Color = Color(0.24, 0.245, 0.25, 0.96)
 const DRAIN_SLOT: Color = Color(0.09, 0.095, 0.10, 0.96)
 const NOT_A_TILE: Vector2i = Vector2i(-1, -1) # as a tile for heights: whichever tile the point lies on
 const LOW_DECK_M: float = 2.6
+const SURFACE_MAPS: Dictionary = {"asphalt": "asphalt_02", "paving": "concrete_02", "stone": "concrete_01"}
 
 var _cur_ry: float = NAN
 var _box_tile: Vector2i = NOT_A_TILE
@@ -39,6 +40,10 @@ var _smooth_cache: Dictionary = {} # edge id -> PackedVector2Array of smoothed t
 func setup(p_world: SimWorld) -> void:
 	sim_world = p_world
 	_road_material = ShaderNoise.make_material("res://game/shaders/road_surface.gdshader")
+	for surface: String in SURFACE_MAPS:
+		for channel: String in ["color", "normal", "roughness"]:
+			var path: String = "res://assets/textures/%s/%s.jpg" % [SURFACE_MAPS[surface], channel]
+			_road_material.set_shader_parameter(surface + "_" + channel, load(path) as Texture2D)
 	if _furniture == null:
 		_furniture = RoadFurniture.new()
 		_furniture.name = "RoadFurniture"
@@ -266,10 +271,10 @@ func _emit_road_tile(st: SurfaceTool, t: Vector2i, ts: float) -> void:
 			_emit_middle(st, t, Vector2(cx, cz), along, across, 1.3 if RoadGraph.is_avenue(r_type) or RoadReshape.covered(sim_world.road_graph, t) else 0.8, is_bridge)
 			if RoadGraph.is_avenue(r_type):
 				for s_i: float in _lane_lines(r_type, half_road):
-					_add_strip(st, t, Vector2(cx, cz) + across * s_i, along, 1.0, 0.07, mark_off, is_bridge, PAINT)
+					_add_strip(st, t, Vector2(cx, cz) + across * s_i, along, 1.0, 0.08, mark_off, is_bridge, PAINT)
 		elif r_type == "road":
 			for s_i: float in [-2.0, 2.0]:
-				_add_strip(st, t, Vector2(cx, cz) + along * s_i, along, 1.0, 0.08, mark_off, is_bridge, PAINT)
+				_add_strip(st, t, Vector2(cx, cz) + along * s_i, along, 1.0, 0.10, mark_off, is_bridge, PAINT)
 		elif RoadGraph.is_avenue(r_type):
 			if sim_world.road_graph.extras.rail.has(t):
 				_add_strip(st, t, Vector2(cx, cz), along, ts * 0.5, 1.3, 0.30, is_bridge, BALLAST)
@@ -277,7 +282,7 @@ func _emit_road_tile(st: SurfaceTool, t: Vector2i, ts: float) -> void:
 				_add_strip(st, t, Vector2(cx, cz), along, ts * 0.5, 0.55, 0.30, is_bridge, KERB)
 				_add_strip(st, t, Vector2(cx, cz), along, ts * 0.5, 0.38, 0.36, is_bridge, VERGE)
 			for s_i: float in _lane_lines(r_type, half_road):
-				_add_strip(st, t, Vector2(cx, cz) + across * s_i, along, 1.0, 0.07, mark_off, is_bridge, PAINT)
+				_add_strip(st, t, Vector2(cx, cz) + across * s_i, along, 1.0, 0.08, mark_off, is_bridge, PAINT)
 
 	if sim_world.road_graph.extras.side.has(t) and (straight_ew or straight_ns):
 		_emit_side_walks(st, t, Vector2(cx, cz), r_type, half_road, is_bridge)
@@ -292,8 +297,8 @@ func _emit_road_tile(st: SurfaceTool, t: Vector2i, ts: float) -> void:
 			var mid: Vector2 = Vector2(cx, cz)
 			var stripes: int = floori((widths[i] - 0.3) / 0.75)
 			for k: int in range(-stripes, stripes + 1):
-				_add_strip(st, t, mid + out * 3.45 + left * float(k) * 0.75, out, 0.5, 0.2, mark_off, is_bridge, PAINT)
-			_add_strip(st, t, mid + out * 4.3 - left * widths[i] * 0.5, left, widths[i] * 0.45, 0.12, mark_off, is_bridge, PAINT)
+				_add_strip(st, t, mid + out * 3.45 + left * float(k) * 0.75, out, 0.56, 0.23, mark_off, is_bridge, PAINT)
+			_add_strip(st, t, mid + out * 4.3 - left * widths[i] * 0.5, left, widths[i] * 0.45, 0.15, mark_off, is_bridge, PAINT)
 	_finish_tile(st, t, cx, cz, ts, mask, is_bridge, level)
 
 
@@ -301,10 +306,10 @@ func _emit_road_tile(st: SurfaceTool, t: Vector2i, ts: float) -> void:
 ## It shares the road chunk surface; no separate meshes, textures or draw calls.
 func _emit_storm_drain(st: SurfaceTool, t: Vector2i, centre: Vector2, along: Vector2, across: Vector2, half_road: float) -> void:
 	var side: float = -1.0 if posmod(floori(float(t.x + t.y) / 4.0), 2) == 0 else 1.0
-	var at: Vector2 = centre + across * side * (half_road - 0.24)
-	_add_strip(st, t, at, along, 0.26, 0.16, StreetEdges.ROAD_TOP + 0.012, false, DRAIN_FRAME)
-	for offset: float in [-0.15, 0.0, 0.15]:
-		_add_strip(st, t, at + along * offset, along, 0.035, 0.125, StreetEdges.ROAD_TOP + 0.018, false, DRAIN_SLOT)
+	var at: Vector2 = centre + across * side * (half_road - 0.28)
+	_add_strip(st, t, at, along, 0.34, 0.21, StreetEdges.ROAD_TOP + 0.012, false, DRAIN_FRAME)
+	for offset: float in [-0.22, -0.11, 0.0, 0.11, 0.22]:
+		_add_strip(st, t, at + along * offset, along, 0.024, 0.16, StreetEdges.ROAD_TOP + 0.018, false, DRAIN_SLOT)
 
 
 ## The road surface of one tile. On a straight piece the shader gets the distance from the middle, for tyre tracks and gutters.
@@ -326,8 +331,8 @@ func _add_strip(st: SurfaceTool, t: Vector2i, at: Vector2, along: Vector2, half_
 ## A street corner has 7 points and is all paved. The kerb along `kerb` and the pavement behind it, out to `rim`. Residential streets get a strip of grass, highways a low wall.
 func _emit_edge(st: SurfaceTool, t: Vector2i, mid: Vector2, kerb: PackedVector2Array, rim: PackedVector2Array, r_type: String, is_bridge: bool) -> void:
 	var top: float = 0.62 if RoadGraph.is_highway(r_type) and kerb.size() != 7 else StreetEdges.WALK_TOP
-	var bands: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(StreetEdges.KERB_W, 0.0)] # x = metres from the kerb, y = share of the rest
-	var colors: Array[Color] = [KERB]
+	var bands: Array[Vector2] = [Vector2.ZERO, Vector2(0.048, 0.0), Vector2(StreetEdges.KERB_W + 0.08, 0.0)] # x = metres from the kerb, y = share of the rest
+	var colors: Array[Color] = [KERB.lightened(0.14), KERB]
 	if r_type == "street" and kerb.size() != 7 and not is_bridge:
 		bands.append(Vector2(0.75, 0.0))
 		colors.append(VERGE)
@@ -343,7 +348,8 @@ func _emit_edge(st: SurfaceTool, t: Vector2i, mid: Vector2, kerb: PackedVector2A
 		row.append(Vector3(foot.x, _sample_y(t, foot.x, foot.y, is_bridge) + StreetEdges.ROAD_TOP - 0.03, foot.y))
 		for b: Vector2 in bands:
 			var p: Vector2 = foot + out * (far if b.y > 0.0 else minf(b.x, far))
-			row.append(Vector3(p.x, _sample_y(t, p.x, p.y, is_bridge) + top, p.y))
+			var bevel: float = 0.036 if b == Vector2.ZERO else 0.0
+			row.append(Vector3(p.x, _sample_y(t, p.x, p.y, is_bridge) + top - bevel, p.y))
 		row.append(row[row.size() - 1] - Vector3(0.0, top, 0.0))
 		rows.append(row)
 	for i: int in range(rows.size() - 1):
@@ -351,15 +357,18 @@ func _emit_edge(st: SurfaceTool, t: Vector2i, mid: Vector2, kerb: PackedVector2A
 		var b: PackedVector3Array = rows[i + 1]
 		# Which way round the corners go decides from which side a face is seen: here from the road and from above.
 		var turn: float = (rim[i] + rim[i + 1] - kerb[i] - kerb[i + 1]).cross(kerb[i + 1] - kerb[i])
+		var heading: Vector2 = (kerb[i + 1] - kerb[i]).normalized()
 		for k: int in range(a.size() - 1):
-			var upright: bool = k == 0 or k == a.size() - 2
+			var upright: bool = k <= 1 or k == a.size() - 2
 			st.set_smooth_group(1 + k if upright else 0)
-			var col: Color = KERB.darkened(0.12) if k == 0 else colors[mini(k - 1, colors.size() - 1)]
+			var col: Color = KERB.darkened(0.32) if k == 0 else colors[mini(k - 1, colors.size() - 1)]
+			st.set_uv(heading if k < 3 else Vector2.ZERO)
 			if turn < 0.0:
 				_quad(st, a[k], b[k], b[k + 1], a[k + 1], col)
 			else:
 				_quad(st, a[k], a[k + 1], b[k + 1], b[k], col)
 	st.set_smooth_group(0)
+	st.set_uv(Vector2.ZERO)
 
 
 func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
