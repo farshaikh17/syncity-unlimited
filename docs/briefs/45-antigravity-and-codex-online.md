@@ -32,12 +32,14 @@ Trees (V3-815) belong to nobody until the plan thread names a list, after chat 1
 
 **Then finish features**
 4. #449 confirm before big things: show the card and connect Build and Cancel (see its comment).
-5. #437 rubbish (V3-603). 6. #477 sanctuaries: make the code do what its help text says. 7. #464 dams (V3-703). 8. #460 research (V3-700, 701). 9. #456 then #458, ages and cemeteries. 10. #448 seasons. 11. #488 advisors (V3-708). 12. #415 cards without help. 13. #469 the model check: it must pass on `main` and fail the three broken house roofs on `oc/V3-811-homes`.
+5. #437 rubbish (V3-603). 6. #477 sanctuaries: make the code do what its help text says (newer work may be on `laptop-backup/chat7-sanctuaries`; use what is good). 7. #464 dams (V3-703). 8. #460 research (V3-700, 701). 9. #456 then #458, ages and cemeteries. 10. #448 seasons. 11. #488 advisors (V3-708). 12. #415 cards without help. 13. #469 the model check: it must pass on `main` and fail the three broken house roofs on `oc/V3-811-homes`.
 
 **Then red tests and fault hunts** (a red hunt may be a real fault: fix the game if so, never weaken the check; close a duplicate by saying so in it)
 14. #459, #461, #462, #463 (or #493), #482, #472, #483. 15. #497, #500, #506, #509 (or #511), #508, #510, #514, #507.
 
 **Then new work**
 16. V3-604 (brief 18), V3-705 (brief 25), V3-710 (brief 29) if not on `main`.
-17. Tests V3-856 to V3-873 (`docs/briefs/43-goose-second-list.md`), as `tests/test_<name>.gd`, several per pull request.
+17. Tests V3-855 (`neighbourhoods`: the try on `goose/V3-855-neighbourhoods` expects 7 factors, `main` has 8) and V3-856 to V3-873 (`docs/briefs/43-goose-second-list.md`), as `tests/test_<name>.gd`, several per pull request.
 18. Fault hunts and speed: the Shared spare list in `TASKS.md`.
+
+The other `laptop-backup/` branches are old copies of work already on `main`: ignore them, delete nothing.
