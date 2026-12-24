@@ -21,10 +21,23 @@ Open `assets/cards/fire_station.png` and write in your first pull request what i
 
 Trees (V3-815) belong to nobody until the plan thread names a list, after chat 12's trial.
 
-## ChatGPT/Codex: technical only
-No graphics, models, textures or looks. In order:
-1. The unfinished release jobs: V3-600 (branch `oc/V3-600-flyover-cars`), V3-801 (#485, red), V3-802 (after 801). V3-601 is done (#486).
-2. Red or unfinished pull requests from `oc/` branches, oldest release need first. #449: show the confirm card and connect it (see its comment). #477: make the text and the code agree. #469: the model check must load, pass `main` and fail the three broken house roofs.
-3. Unclaimed tasks and real faults, one pull request each with a test.
+## ChatGPT/Codex: technical only (list of 25 December, 3:30 AM India time)
 
-**Collisions:** before touching an `oc/` branch, look at its last push. If it is less than an hour old, or it is before 3 AM India time and the branch was pushed tonight, leave it and take the next one.
+**The laptop is off and OpenCode and Goose have stopped. Every `oc/` and `goose/` branch is now yours: take them over, push to the same branch. Nothing is "claimed" by them any more, and there is no waiting rule.** This replaces every older "skip" or "claimed" line. No graphics, models, textures or looks. Work down the list without stopping; do several per run. A red pull request is done when "Godot Headless Tests" is green. Merge `main` into an old branch first. If a job is already on `main` or another pull request did it, say so and go on.
+
+**Release jobs first**
+1. V3-600, cars on slip ramps and flyovers: #489 (red).
+2. V3-801, the residential sample city: #485 (red).
+3. V3-802, the check that sample cities load and run (after 801; new pull request).
+
+**Then finish features**
+4. #449 confirm before big things: show the card and connect Build and Cancel (see its comment).
+5. #437 rubbish (V3-603). 6. #477 sanctuaries: make the code do what its help text says. 7. #464 dams (V3-703). 8. #460 research (V3-700, 701). 9. #456 then #458, ages and cemeteries. 10. #448 seasons. 11. #488 advisors (V3-708). 12. #415 cards without help. 13. #469 the model check: it must pass on `main` and fail the three broken house roofs on `oc/V3-811-homes`.
+
+**Then red tests and fault hunts** (a red hunt may be a real fault: fix the game if so, never weaken the check; close a duplicate by saying so in it)
+14. #459, #461, #462, #463 (or #493), #482, #472, #483. 15. #497, #500, #506, #509 (or #511), #508, #510, #514, #507.
+
+**Then new work**
+16. V3-604 (brief 18), V3-705 (brief 25), V3-710 (brief 29) if not on `main`.
+17. Tests V3-856 to V3-873 (`docs/briefs/43-goose-second-list.md`), as `tests/test_<name>.gd`, several per pull request.
+18. Fault hunts and speed: the Shared spare list in `TASKS.md`.
