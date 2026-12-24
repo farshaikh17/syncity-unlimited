@@ -43,26 +43,44 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 
 **Read `docs/briefs/README.md` and the brief of your task before you start.**
 
-## First playable release (the owner, 24 December)
+## First release: progress (changed 24 December, 5:50 PM India time)
 
-Only these come before the release. Everything else in this file comes after it.
+The owner will install and play only when it looks and works finished. Everything not listed here comes after.
 
-| Step | What | Who | Still missing |
+| What | ID | Who | State |
 |---|---|---|---|
-| R1 | V3-165: the camera no longer goes inside a walk-up | GPT | The fix |
-| R2 | V3-810: the game uses the Blender apartments | GPT | Loading, lighter close model, speed within budget |
-| R3 | One short test of what changed since the last full test | Claude | Waits for the owner's go-ahead, after R1 and R2 |
-| R4 | Open the Windows build on the laptop, run Settings > Speed test, play 30 minutes | Owner | Never done on the laptop |
-| R5 | Fix what R3 and R4 find | GPT, plan thread to assign | Depends on R3 and R4 |
+| Apartments made with Blender, in the game | V3-810 | GPT | being built (#373) |
+| Camera no longer goes inside buildings | V3-165 | GPT | waiting |
+| Houses and walk-ups in Blender | V3-811 | GPT | waiting |
+| Bare land at the map edge and brown waiting plots (not industry) | V3-163 | GPT | waiting |
+| First sample city, residential | V3-815 to V3-817 | Trees, cars and streets that look finished (brief 39) | Antigravity | todo | First release |
+| V3-763 to V3-766 | Saving keeps everything (brief 37) | Goose | todo | First release |
+| V3-818 | Final test of the whole game | Claude | todo | When the rest of the first release is merged |
+| V3-801 | GPT | waiting |
+| Shops and offices in Blender | V3-812 | OpenCode | being built (#375) |
+| Industry, then public buildings, in Blender | V3-813, V3-814 | OpenCode | waiting for review of 812 |
+| Trees | V3-815 | Antigravity | waiting |
+| Cars and buses | V3-816 | Antigravity | waiting |
+| Streets close up | V3-817 | Antigravity | waiting |
+| Cars drive on ramps and flyovers | V3-600 | Antigravity | waiting |
+| Big cities stay fast | V3-601 | Antigravity | waiting |
+| Check that sample cities load and run | V3-802 | Antigravity | waiting for V3-801 |
+| Logic tests, and saving keeps everything | V3-735 to V3-766 | Goose | being built |
+| Parking and Rubbish map views | V3-732, V3-733 | Goose | being fixed (#347) |
+| Final test of the whole game | V3-818 | Claude | after all of the above |
+| Laptop speed test and play | | Owner | after the final test |
+
+Matching looks cover the European, American and Indian styles. The other styles keep their present look until after the release.
 
 ### GPT: start here (changed 24 December, 5:00 PM India time)
 
 **The owner chose Blender for buildings.** Stop hand-building models in GDScript. Push what you have on #331 and leave it. Do these in order, one branch and pull request each:
 
-1. **V3-165** (R1): you traced the floating panels to the camera going inside a walk-up. Fix that.
-2. **V3-810** (R2): Blender apartments in the game (`docs/briefs/38-blender-buildings.md`; branch from `origin/claude/project-thread-91b2xh`).
-3. After the release list: **V3-801**, the first sample city (brief 36), then **V3-811**, more Blender homes.
-4. **V3-178** icons, then screen polish for planning, advisor, happiness, history and missions at 1366 x 768.
+1. **V3-810** (#373): finish it.
+2. **V3-165**: the camera goes inside a walk-up (your finding). Fix that.
+3. **V3-811**: houses and walk-ups in Blender.
+4. **V3-163**: only the land at the map edge and the brown waiting plots. Industry belongs to OpenCode.
+5. **V3-801**: the first sample city (brief 36).
 
 **GitHub's checks run again (24 December) and merging is on.** Branch from `main` unless a brief says otherwise; merge `main` into an older branch before asking for review.
 
@@ -434,6 +452,8 @@ Acceptance: UI/logic tests covering all five clarity fixes.
 
 ## Antigravity's queue
 Rules: section 9 of `docs/WORKING-TOGETHER.md`. One small pull request each.
+
+**First, for the release:** V3-815, V3-816, V3-817 (`docs/briefs/39-trees-cars-streets.md`), then V3-600, V3-601, and V3-802 once V3-801 exists. The list below comes after the release.
 
 **After the weekly refill:** V3-602 sewage, V3-603 rubbish trucks, V3-604, V3-605, V3-606, then V3-711, V3-708, V3-702, V3-709, V3-705, V3-703, V3-704, V3-700 and V3-701, V3-710, V3-707, V3-706, then V3-600 and V3-601.
 
