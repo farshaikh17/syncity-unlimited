@@ -17,8 +17,9 @@ static func run(assert_fn: Callable) -> void:
 	# Disaster rubble in progress on a tile.
 	world.wide.disasters.rubble[Vector2i(10, 10)] = 5
 	assert_fn.call(world.wide.disasters.rubble.has(Vector2i(10, 10)), "SaveTest: disaster rubble before saving")
-	world.tick(30)
-
+	# Do not tick: fires.step_day would erase a fire on a non-existent building,
+	# and disasters.step_day would advance rubble. Save the in-progress state
+	# directly to verify it round-trips through save/load.
 	var path: String = "user://test_oc_save_disasters_fires.city"
 	assert_fn.call(SaveLoad.save_to_file(world, path), "SaveTest: city saved to file")
 
