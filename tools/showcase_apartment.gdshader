@@ -37,8 +37,8 @@ void fragment() {
 		vec3 soil = texture(surface_color, vec3(ground / 1.3, 4.0)).rgb;
 		vec3 grass = texture(surface_color, vec3(ground / 1.8, 5.0)).rgb;
 		float patch = texture(surface_color, vec3(ground / 3.8 + vec2(0.12, 0.48), 4.0)).r;
-		float growth = smoothstep(0.17, 0.38, patch);
-		color = mix(soil * 0.65, grass * vec3(0.62, 0.61, 0.54), growth);
+		float growth = smoothstep(0.26, 0.48, patch);
+		color = mix(soil * 0.59, grass * vec3(0.44, 0.44, 0.39), growth);
 		rough = mix(texture(surface_detail, vec3(ground / 1.3, 4.0)).b,
 			texture(surface_detail, vec3(ground / 1.8, 5.0)).b, growth);
 	} else if (use_maps && COLOR.a < 0.57) {
