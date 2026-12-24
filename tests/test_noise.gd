@@ -60,9 +60,9 @@ static func run(assert_fn: Callable) -> void:
 	var traf_world: SimWorld = SimWorld.new(42, 32, 32)
 	var traf: PackedFloat32Array = traf_world.traffic_layer.raw_floats()
 	traf[10 * 32 + 10] = 200.0
-	var coarse: GridLayer = traf_world.noise_layer.downsample_mean(4)
-	NoiseSystem.add_traffic_rows(traf_world, coarse, 0, 32)
-	traf_world.noise_layer.copy_from_coarse(coarse, 4)
+	var traf_coarse: GridLayer = traf_world.noise_layer.downsample_mean(4)
+	NoiseSystem.add_traffic_rows(traf_world, traf_coarse, 0, 32)
+	traf_world.noise_layer.copy_from_coarse(traf_coarse, 4)
 	var traf_floats: PackedFloat32Array = traf_world.noise_layer.raw_floats()
 	var traffic_noisy: bool = false
 	for i: int in range(traf_floats.size()):
