@@ -56,7 +56,7 @@ const ITEMS: Dictionary = {
 		{"label": "Monorail", "transit": "monorail", "unlock": "monorail", "text": "Rides its own beam above streets and water."},
 		{"label": "Sky Train", "transit": "skytrain", "unlock": "skytrain", "text": "Glides high above your streets, twice as fast as the metro. Needs no land."},
 		{"label": "Ferry", "transit": "ferry", "unlock": "ferry", "text": "Links two shores across the water."},
-		{"label": "Seaport", "service": "seaport", "text": "Ships carry goods in and out. Room for 1,500 more industry jobs."},
+		{"label": "Seaport", "service": "seaport", "text": "On the shore. Ships carry goods in and out; room for 1,500 more industry jobs."},
 		{"label": "Airport", "service": "airport", "text": "Flights bring offices and shops. Room for 1,500 more offices."},
 		{"label": "Lines", "panel": "lines", "text": "See riders, load and profit. Set fares and vehicles."},
 	],
