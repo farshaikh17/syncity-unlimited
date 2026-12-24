@@ -51,11 +51,11 @@ The owner will install and play only when it looks and works finished. Everythin
 |---|---|---|---|
 | Apartments made with Blender, in the game | V3-810 | GPT | **done** (#394) |
 | Camera no longer goes inside buildings | V3-165 | GPT | **done** (#378) |
-| Houses and walk-ups in Blender | V3-811 | OpenCode (chat 2) | built, waiting for review (#388) |
+| Houses and walk-ups in Blender | V3-811 | OpenCode (chat 2) | claimed (#388), no houses on GitHub yet |
 | The new shops, offices, homes, industry and public buildings appear in the game | V3-819 | GPT | waiting |
 | Bare land at the map edge and brown waiting plots (not industry) | V3-163 | GPT | waiting |
 | First sample city, residential | V3-801 | GPT | waiting |
-| Shops and offices in Blender | V3-812 | OpenCode | built (#375), fixes asked |
+| Shops and offices in Blender | V3-812 | OpenCode | **done** (#375); not in the game until V3-819 |
 | Industry, then public buildings, in Blender | V3-813, V3-814 | OpenCode | next, after the 812 fixes |
 | Trees | V3-815 | GPT | waiting |
 | Cars and buses | V3-816 | GPT | waiting |
@@ -78,7 +78,7 @@ First release, in this order (**1 and 2 are done and merged: start at 3**):
 1. **V3-810** (#373): finish it, targeting the trial branch as now.
 2. **V3-165**: the camera goes inside a walk-up (your finding). Fix that.
 3. **V3-815** trees, 4. **V3-816** cars and buses, 5. **V3-817** streets close up (`docs/briefs/39-trees-cars-streets.md`; you now own all three).
-6. **V3-819**: use OpenCode's Blender buildings in the game, as your V3-810 does for apartments: shops and offices (#375) first, then homes (V3-811), industry and public buildings as each arrives. Do not remake their models. V3-811 is no longer yours.
+6. **V3-819**: use OpenCode's Blender buildings in the game, as your V3-810 does for apartments: shops and offices (#375) first, then homes (V3-811), industry and public buildings as each arrives. Do not remake their models. V3-811 is no longer yours. The shop and office `_mid` meshes are very plain: keep the close mesh visible far enough that the change does not show.
 7. **V3-163**: only the land at the map edge and the brown waiting plots. Industry belongs to OpenCode.
 8. **V3-801**: the first sample city (brief 36).
 
