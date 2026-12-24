@@ -43,6 +43,8 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 
 **Read `docs/briefs/README.md` and the brief of your task before you start.**
 
+**Who owns what: `docs/BOARD.md` (rules there; sign before you work).**
+
 ## First release: progress (changed 25 December, 4:10 AM India time)
 
 The owner will install and play only when it looks and works finished. Everything not listed here comes after.
@@ -66,10 +68,23 @@ The owner will install and play only when it looks and works finished. Everythin
 | Saving keeps everything | V3-763 to V3-766 | OpenCode (chat 4) | **done** (#405, #407, #409, #410) |
 | Parking and Rubbish map views | V3-732, V3-733 | OpenCode (chat 4) | **done** (#424) |
 | Change zones: de-zone, raise or lower density, change type, bulldoze where needed | V3-803 | ChatGPT | next, after V3-802 |
+| Confirm before placing big things | V3-711 | ChatGPT | sent back (#449) |
+| Rubbish trucks and landfills | V3-603 | ChatGPT | not reviewed (#437) |
+| Map views: water pollution, sewage, rubbish | V3-604 | ChatGPT | not started |
+| Research and technology | V3-700, V3-701 | ChatGPT | not reviewed (#460) |
+| Ageing | V3-702 | ChatGPT | red (#456) |
+| Dams, floods, geothermal | V3-703 | ChatGPT | not reviewed (#464) |
+| Seasons by region | V3-704 | ChatGPT | red (#448) |
+| Waterfront | V3-705 | ChatGPT | not started |
+| Cemeteries | V3-707 | ChatGPT | not tested (#458) |
+| Advisors with agendas | V3-708 | ChatGPT | unfinished (#488) |
+| Empty land value | V3-709 | ChatGPT | sent back (#477) |
+| Nature sanctuaries | V3-710 | ChatGPT | sent back (#477) |
+| Looks asked for earlier: building models, other continents, landmarks, events, road and rail models, icons | V3-135, 136, 147, 152, 155, 156, 168, 177, 178, 183, 409 | Antigravity (B, C) | after their first lists |
 | Final test of the whole game | V3-818 | Claude | after all of the above |
 | Laptop speed test and play | | Owner | after the final test |
 
-Matching looks cover the European, American and Indian styles. The other styles keep their present look until after the release.
+Matching looks cover the European, American and Indian styles. The other styles (V3-155) are part of the release too (the owner, 25 December).
 
 ### GPT: start here (changed 24 December, 9:30 PM India time)
 
@@ -123,11 +138,11 @@ Claude teams build how it works, with a plain screen. Antigravity makes the scre
 | V3-186 | Beginner mode: advanced tools stay hidden until the city grows, with a switch to show everything | Controls | done | #322. Not play-tested |
 | V3-600 | Cars drive on slip ramps and flyover decks (brief 14) | ChatGPT | in-review | |
 | V3-601 | Game days stay fast in very big cities (brief 15) | OpenCode | done | |
-| V3-602 | A real sewage system: sewer pipes, outlets, treatment plants, water pollution (brief 16) | OpenCode | todo | |
+| V3-602 | A real sewage system: sewer pipes, outlets, treatment plants, water pollution (brief 16) | OpenCode | done | |
 | V3-603 | Rubbish trucks that drive, and landfills that fill up (brief 17) | OpenCode | todo | |
 | V3-604 | Map views: water pollution, sewage, piled rubbish (brief 18) | Antigravity | todo | After V3-602, V3-603 and V3-733 |
-| V3-605 | Fuel refinery; ordinary factories use steel, plastics and fuel (brief 19) | OpenCode | todo | |
-| V3-606 | Noise from roads, industry, rail and the airport, with its map view (brief 20) | OpenCode | todo | |
+| V3-605 | Fuel refinery; ordinary factories use steel, plastics and fuel (brief 19) | OpenCode | done | |
+| V3-606 | Noise from roads, industry, rail and the airport, with its map view (brief 20) | OpenCode | done | |
 | V3-720 | Download the free CC0 art (brief 32) | Antigravity | done | #330: 26 texture folders. No tree models, grass cut-outs or cars |
 | V3-721 | One finished street with the free art (brief 33) | Antigravity | in-progress | #331 draft; needs after pictures and the owner's approval |
 | V3-730 | Tests for the route-finding queue (brief 34) | Goose | done | #344 (Goose) |
@@ -143,14 +158,14 @@ Claude teams build how it works, with a plain screen. Antigravity makes the scre
 | V3-812 | Blender buildings: shops and offices (brief 38) | OpenCode | done | First task; the plan thread reviews it before the next |
 | V3-813, V3-814 | Blender buildings: industry, public buildings (brief 38) | OpenCode | todo | Next for chat 1; no wait for review |
 | V3-815 to V3-817 | Trees, cars and streets that look finished (brief 39) | Antigravity | todo | First release |
-| V3-763 to V3-766 | Saving keeps everything (brief 37) | OpenCode | todo | First release. Chat 4 |
+| V3-763 to V3-766 | Saving keeps everything (brief 37) | OpenCode | done | First release. Chat 4 |
 | V3-818 | Final test of the whole game | Claude | todo | When the rest of the first release is merged |
-| V3-828 | Release test: every scenario runs 12 months | OpenCode | todo | Chat 5 |
-| V3-829 | Release test: every map type gives buildable land | OpenCode | todo | Chat 5 |
-| V3-830 | Release test: every transit mode can be built and carries riders | OpenCode | todo | Chat 5 |
-| V3-831 | Release test: every city style grows buildings | OpenCode | todo | Chat 5 |
-| V3-832 | Release test: each cheat and city option works on and off | OpenCode | todo | Chat 5 |
-| V3-833 | Release test: the mod loader loads a mod | OpenCode | todo | Chat 5 |
+| V3-828 | Release test: every scenario runs 12 months | OpenCode | done | Chat 5 |
+| V3-829 | Release test: every map type gives buildable land | OpenCode | done | Chat 5 |
+| V3-830 | Release test: every transit mode can be built and carries riders | OpenCode | done | Chat 5 |
+| V3-831 | Release test: every city style grows buildings | OpenCode | done | Chat 5 |
+| V3-832 | Release test: each cheat and city option works on and off | OpenCode | done | Chat 5 |
+| V3-833 | Release test: the mod loader loads a mod | OpenCode | done | Chat 5 |
 | V3-801 | Sample region with finished cities, residential first (brief 36) | ChatGPT | in-review | The owner said yes on 24 December |
 | V3-802 | Automatic check that every sample city loads and runs (brief 36) | ChatGPT | in-review | After V3-801 and its current queue |
 | V3-803 | Change zones (brief 46): de-zone tool, density up and down, change of type | ChatGPT | todo | First release, after V3-802 |
