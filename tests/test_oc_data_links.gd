@@ -20,7 +20,7 @@ const PLAIN_DICT_FILES: Array[String] = [
 	"specialisations.json", "civics.json",
 ]
 
-func _load(name: String) -> Variant:
+static func _load(name: String) -> Variant:
 	var f: FileAccess = FileAccess.open(DATA_DIR + "/" + name, FileAccess.READ)
 	var text: String = f.get_as_text()
 	f.close()
