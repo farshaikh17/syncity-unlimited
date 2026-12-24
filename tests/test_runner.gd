@@ -6,6 +6,10 @@ var _failures: int = 0
 
 
 func _init() -> void:
+	call_deferred("_run_tests")
+
+
+func _run_tests() -> void:
 	print("Running Syncity Unlimited tests...")
 	_test_project_settings()
 	_test_main_scene_loads_and_instantiates()
