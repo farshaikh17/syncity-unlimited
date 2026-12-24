@@ -45,6 +45,26 @@ func get_abandoned_facade_material() -> ShaderMaterial:
 	return _abandoned_material
 
 
+## A camera query uses the same simple walls and roofs as the shadow batch.
+func camera_bounds_at(point: Vector3) -> AABB:
+	if sim_world == null:
+		return AABB()
+	var terrain: TerrainMap = sim_world.terrain
+	var tile_size: float = terrain.tile_size
+	var building: Dictionary = sim_world.get_building_at(floori(point.x / tile_size), floori(point.z / tile_size))
+	if building.is_empty():
+		return AABB()
+	var origin: Vector2i = building["origin"] as Vector2i
+	var size: Vector2i = building["size"] as Vector2i
+	var ground: float = maxf(terrain.get_tile_height(origin.x, origin.y), terrain.sea_level)
+	var centre: Vector2 = (Vector2(origin) + Vector2(size) * 0.5) * tile_size
+	var chunk: Vector2i = origin / terrain.chunk_size
+	var dense: bool = sim_world.buildings.size() > DENSE_CITY_BUILDINGS
+	var mesh: Mesh = _mesh_pack_for(_mesh_params(building, chunk, dense), tile_size)["far"] as Mesh
+	var transform_at_lot := Transform3D(Basis(Vector3.UP, _facing_yaw(building)), Vector3(centre.x, ground, centre.y))
+	return transform_at_lot * mesh.get_aabb()
+
+
 func setup(p_world: SimWorld) -> void:
 	sim_world = p_world
 	_initialized_live = false
