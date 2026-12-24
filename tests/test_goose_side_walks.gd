@@ -47,3 +47,4 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(int(rg.extras.side.get(Vector2i(10, 10), 0)) & 1 == 0, "Side walks: remove clears the north side bit")
 	# apply: unknown use is refused.
 	assert_fn.call(not SideWalks.apply(w, {"from": Vector2i(10, 10), "dirs": [0], "use": "bogus"}), "Side walks: apply unknown use is refused")
+

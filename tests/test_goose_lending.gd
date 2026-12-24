@@ -29,3 +29,4 @@ static func run(assert_fn: Callable) -> void:
 	# act("invest") without neighbours reports the road requirement.
 	var invest_msg: String = lending.act(world, "invest", "rail", 0)
 	assert_fn.call(invest_msg == "Build a road to a neighbouring city first", "Lending: invest needs a neighbouring road first")
+

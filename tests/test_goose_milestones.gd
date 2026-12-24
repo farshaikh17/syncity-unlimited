@@ -37,3 +37,4 @@ static func run(assert_fn: Callable) -> void:
 	world.milestones.unlock_all()
 	assert_fn.call(world.milestones.is_unlocked("nuclear_plant"), "Milestones: unlock_all unlocks nuclear_plant (mega)")
 	assert_fn.call(world.milestones.is_unlocked("airport"), "Milestones: unlock_all unlocks airport (metro)")
+

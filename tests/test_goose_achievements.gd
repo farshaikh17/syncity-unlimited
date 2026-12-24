@@ -26,3 +26,4 @@ static func run(assert_fn: Callable) -> void:
 	# evaluate: skips already-unlocked achievements, stays true
 	achievements.evaluate(world)
 	assert_fn.call(achievements.is_unlocked("first_town") == true, "Achievements: is_unlocked stays true after evaluate")
+

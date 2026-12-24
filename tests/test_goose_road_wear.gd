@@ -49,3 +49,4 @@ static func run(assert_fn: Callable) -> void:
 	# Road wear off: step_month returns 0.
 	w.options.road_wear = false
 	assert_fn.call(wear.step_month(w) == 0, "Road wear: step_month returns 0 when road_wear is off")
+

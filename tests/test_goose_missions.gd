@@ -45,3 +45,4 @@ static func run(assert_fn: Callable) -> void:
 	missions.active = "sky_high"
 	missions.started = 0
 	assert_fn.call(missions.months_left(world) == -1, "Missions: months_left returns -1 for sky_high (no limit)")
+

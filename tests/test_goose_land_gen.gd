@@ -38,3 +38,4 @@ static func run(assert_fn: Callable) -> void:
 
 	# 8. Height varies across the map (real landscape, not a flat plane).
 	assert_fn.call(abs(lg.height(0, 0) - lg.height(31, 31)) > 0.001, "Land Gen: height() varies across the map")
+

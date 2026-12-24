@@ -72,3 +72,4 @@ static func run(assert_fn: Callable) -> void:
 	# apply_coarse_rows runs without crashing.
 	LandValueSystem.apply_coarse_rows(world, coarse, 0, 16)
 	assert_fn.call(true, "LandValueSystem: apply_coarse_rows runs without crashing")
+

@@ -28,3 +28,4 @@ static func run(assert_fn: Callable) -> void:
 		# The loaded city carries on exactly like the original.
 		assert_fn.call(loaded.state_hash() == world.state_hash(), "SaveTest: loaded city keeps the same state hash")
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+

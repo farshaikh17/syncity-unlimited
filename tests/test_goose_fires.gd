@@ -87,3 +87,4 @@ static func run(assert_fn: Callable) -> void:
 		world2.fires.step_day(world2)
 	assert_fn.call(world2.fires.lost_total == 1, "Fires: lost_total is 1 when no station saves the building")
 	assert_fn.call(not world2.buildings.has(bid2), "Fires: the burned building is gone")
+

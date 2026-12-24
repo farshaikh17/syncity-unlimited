@@ -49,3 +49,4 @@ static func run(assert_fn: Callable) -> void:
 	var changes: Dictionary = {}
 	ex.add_changes(copy2, changes)
 	assert_fn.call(changes.is_empty(), "Road extras: add_changes with identical copy reports no changes")
+

@@ -43,3 +43,4 @@ static func run(assert_fn: Callable) -> void:
 	# 10. settle_month() charges for the active buy deal.
 	var money: int = n.settle_month(world)
 	assert_fn.call(money < 0, "Neighbours: settle_month() charges for bought power (%d)" % money)
+

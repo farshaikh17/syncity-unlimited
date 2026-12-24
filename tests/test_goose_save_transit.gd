@@ -25,3 +25,4 @@ static func run(assert_fn: Callable) -> void:
 		var stops: Array = line.get("stops", []) as Array
 		assert_fn.call(stops.has(Vector2i(4, 10)) and stops.has(Vector2i(16, 10)), "SaveTest: the line's stops are still there after load")
 		assert_fn.call(int(loaded.transit.next_line_id) == 2, "SaveTest: the next line id is preserved after load")
+

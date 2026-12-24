@@ -35,3 +35,4 @@ static func run(assert_fn: Callable) -> void:
 	# find_best_match respects max_stage: tier 8 building is excluded when max_stage is lower.
 	var stage_limited: Dictionary = registry.find_best_match(Zones.Category.RESIDENTIAL, 3, 3, Vector2i(4, 4), null, "", 7)
 	assert_fn.call(stage_limited.is_empty() or int(stage_limited.get("stage", 99)) <= 7, "BuildingRegistry: find_best_match respects max_stage=7")
+

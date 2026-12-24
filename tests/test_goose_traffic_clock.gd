@@ -30,3 +30,4 @@ static func run(assert_fn: Callable) -> void:
 
 	# is_rush_hour: noon is not rush hour
 	assert_fn.call(TrafficClock.is_rush_hour(0.5) == false, "Traffic Clock: noon is not rush hour")
+
