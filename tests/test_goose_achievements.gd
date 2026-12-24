@@ -4,7 +4,7 @@ extends RefCounted
 
 static func run(assert_fn: Callable) -> void:
 	var world: SimWorld = SimWorld.new(42, 32, 32)
-	var achievements: AchievementSystem = world.achievements
+	var achievements: AchievementSystem = AchievementSystem.new()
 
 	# is_unlocked: not unlocked on fresh world
 	assert_fn.call(achievements.is_unlocked("first_town") == false, "Achievements: is_unlocked false on fresh world")
