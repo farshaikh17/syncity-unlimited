@@ -489,86 +489,142 @@ def gable_roof(m, width, depth, eaves_y, rise, roof_col, ridge_col, wall_col,
                wall_kind, x=0.0, z=0.0, ridge_along="z", overhang_eave=0.32,
                overhang_end=0.30, thickness=0.17, barge_col=None, tiles=None,
                gable_colour=None):
-    """A closed gable roof of two thick sloped panels, gable ends and ridge cap."""
+    """A closed gable roof of two thick sloped panels, gable ends and ridge cap.
+
+    Both slope panels share the same ridge vertices so the mesh is watertight.
+    """
     half = width / 2.0 if ridge_along == "z" else depth / 2.0
     angle = math.atan2(rise, half)
     ca, sa = math.cos(angle), math.sin(angle)
     run = half + overhang_eave
     length = run / ca
+
     if ridge_along == "z":
         span = depth + 2.0 * overhang_end
-        size = (length, thickness, span)
-        for sign in (1, -1):
-            rot = Matrix.Rotation(-sign * angle, 3, "Z")
-            normal = rot @ Vector((0.0, 1.0, 0.0))
-            mx = sign * (half + overhang_eave) / 2.0
-            my = eaves_y + rise - (half + overhang_eave) * math.tan(angle) / 2.0
-            centre = Vector((x + mx, my, z)) - normal * (thickness / 2.0)
-            oriented_box(m, centre, size, rot, roof_col, ROOF)
+        ridge_y = eaves_y + rise
+        # Shared corner points (top surface)
+        r_back = Vector((x, ridge_y, z - span / 2.0))
+        r_front = Vector((x, ridge_y, z + span / 2.0))
+        re_back = Vector((x + run, eaves_y, z - span / 2.0))
+        re_front = Vector((x + run, eaves_y, z + span / 2.0))
+        le_back = Vector((x - run, eaves_y, z - span / 2.0))
+        le_front = Vector((x - run, eaves_y, z + span / 2.0))
+        n_r = Vector((sa, ca, 0.0))
+        n_l = Vector((-sa, ca, 0.0))
+        # Bottom vertices (thickness offset along each panel's normal)
+        r_back_b = r_back - n_r * thickness
+        r_front_b = r_front - n_r * thickness
+        re_back_b = re_back - n_r * thickness
+        re_front_b = re_front - n_r * thickness
+        le_back_b = le_back - n_l * thickness
+        le_front_b = le_front - n_l * thickness
+        # Right slope panel: top, bottom, outer edge, end caps
+        m.quad(r_back, r_front, re_front, re_back, n_r, roof_col, ROOF)              # top
+        m.quad(r_back_b, r_front_b, re_front_b, re_back_b, -n_r, roof_col, ROOF)     # bottom
+        m.quad(r_front, r_front_b, re_front_b, re_front, (1.0, 0.0, 0.0), roof_col, ROOF)  # right outer edge
+        m.quad(r_back, r_back_b, r_front_b, r_front, (0.0, 0.0, 1.0), roof_col, ROOF)   # back end cap
+        m.quad(r_front_b, r_front, re_front, re_back_b, (0.0, 0.0, -1.0), roof_col, ROOF)  # front end cap
+        # Left slope panel: shares r_back, r_front with right panel
+        m.quad(le_back, le_front, r_front, r_back, n_l, roof_col, ROOF)              # top
+        m.quad(le_back_b, le_front_b, r_front_b, r_back_b, -n_l, roof_col, ROOF)       # bottom
+        m.quad(le_front, le_front_b, r_front_b, r_front, (-1.0, 0.0, 0.0), roof_col, ROOF)  # left outer edge
+        m.quad(le_back, le_back_b, r_back_b, r_back, (0.0, 0.0, 1.0), roof_col, ROOF)       # back end cap
+        m.quad(le_front_b, le_front, r_front, r_front_b, (0.0, 0.0, -1.0), roof_col, ROOF)  # front end cap
+        # Ridge bottom connector: closes the V-gap between the two bottom edges
+        m.quad(r_back_b, r_front_b, le_front_b, le_back_b, (0.0, -1.0, 0.0), roof_col, ROOF)
+        # Gable end triangles at both wall ends (one triangle per end)
+        for end in (-1, 1):
+            ez = z + end * depth / 2.0
+            tri(m, Vector((x - run, eaves_y, ez)), Vector((x + run, eaves_y, ez)),
+                  Vector((x, ridge_y, ez)),
+                  (0.0, 0.0, float(end)), wall_col, wall_kind)
+        # Ridge cap
+        m.box((x, ridge_y + 0.035, z), (0.42, 0.11, span + 0.04),
+              ridge_col, ROOF)
+        # Tiles
         if not apt.LITE and tiles:
-            # a few raised tile courses and staggered tone bands
             for sign in (1, -1):
                 rot = Matrix.Rotation(-sign * angle, 3, "Z")
                 normal = rot @ Vector((0.0, 1.0, 0.0))
                 for k in range(1, 5):
                     frac = k / 5.0
-                    px = x + sign * (half + overhang_eave) * frac
-                    py = eaves_y + rise - (half + overhang_eave) * math.tan(angle) * frac
+                    px = x + sign * run * frac
+                    py = ridge_y - run * math.tan(angle) * frac
                     c = Vector((px, py, z)) + normal * 0.012
                     oriented_box(m, c, (0.055, 0.035, span - 0.04), rot,
                                  shade(roof_col, 0.86), ROOF)
-        bar_z = (x, eaves_y + rise + 0.035, z)
-        m.box((bar_z[0], bar_z[1], bar_z[2]), (0.42, 0.11, span + 0.04),
-              ridge_col, ROOF)
-        # gable end triangles at both ends
-        for end in (-1, 1):
-            ez = z + end * depth / 2.0
-            tri(m, (x - width / 2.0, eaves_y, ez), (x + width / 2.0, eaves_y, ez),
-                (x, eaves_y + rise, ez), (0.0, 0.0, float(end)), wall_col, wall_kind)
-            if not apt.LITE and barge_col is not None:
+        # Barge boards
+        if not apt.LITE and barge_col is not None:
+            for end in (-1, 1):
+                ez = z + end * depth / 2.0
                 for sign in (1, -1):
                     rot = Matrix.Rotation(-sign * angle, 3, "Z")
-                    mx = sign * (half + overhang_eave) / 2.0
-                    my = eaves_y + rise - (half + overhang_eave) * math.tan(angle) / 2.0
+                    mx = sign * run / 2.0
+                    my = ridge_y - run * math.tan(angle) / 2.0
                     oriented_box(m, (x + mx, my, ez + end * 0.04),
                                  (length + 0.05, 0.10, 0.06), rot, barge_col, TRIM)
     else:
         span = width + 2.0 * overhang_end
-        size = (span, thickness, length)
-        for sign in (1, -1):
-            # sign 1 = front (+Z) slope, sign -1 = back (-Z) slope
-            rot = Matrix.Rotation(angle, 3, "X") if sign == 1 else Matrix.Rotation(-angle, 3, "X")
-            normal = rot @ Vector((0.0, 1.0, 0.0))
-            mz = sign * (half + overhang_eave) / 2.0
-            my = eaves_y + rise - (half + overhang_eave) * math.tan(angle) / 2.0
-            centre = Vector((x, my, z + mz)) - normal * (thickness / 2.0)
-            oriented_box(m, centre, size, rot, roof_col, ROOF)
+        ridge_y = eaves_y + rise
+        r_back = Vector((x - span / 2.0, ridge_y, z))
+        r_front = Vector((x + span / 2.0, ridge_y, z))
+        re_back = Vector((x - span / 2.0, eaves_y, z + run))
+        re_front = Vector((x + span / 2.0, eaves_y, z + run))
+        le_back = Vector((x - span / 2.0, eaves_y, z - run))
+        le_front = Vector((x + span / 2.0, eaves_y, z - run))
+        n_r = Vector((0.0, sa, ca))
+        n_l = Vector((0.0, -sa, ca))
+        r_back_b = r_back - n_r * thickness
+        r_front_b = r_front - n_r * thickness
+        re_back_b = re_back - n_r * thickness
+        re_front_b = re_front - n_r * thickness
+        le_back_b = le_back - n_l * thickness
+        le_front_b = le_front - n_l * thickness
+        # Front slope panel
+        m.quad(r_back, r_front, re_front, re_back, n_r, roof_col, ROOF)
+        m.quad(r_back_b, r_front_b, re_front_b, re_back_b, -n_r, roof_col, ROOF)
+        m.quad(r_front, r_front_b, re_front_b, re_front, (0.0, 1.0, 0.0), roof_col, ROOF)
+        m.quad(r_back, r_back_b, r_front_b, r_front, (1.0, 0.0, 0.0), roof_col, ROOF)
+        m.quad(r_front_b, r_front, re_front, re_back_b, (-1.0, 0.0, 0.0), roof_col, ROOF)
+        # Back slope panel (shares r_back, r_front)
+        m.quad(le_back, le_front, r_front, r_back, n_l, roof_col, ROOF)
+        m.quad(le_back_b, le_front_b, r_front_b, r_back_b, -n_l, roof_col, ROOF)
+        m.quad(le_front, le_front_b, r_front_b, r_front, (0.0, -1.0, 0.0), roof_col, ROOF)
+        m.quad(le_back, le_back_b, r_back_b, r_back, (1.0, 0.0, 0.0), roof_col, ROOF)
+        m.quad(le_front_b, le_front, r_front, r_front_b, (-1.0, 0.0, 0.0), roof_col, ROOF)
+        # Ridge bottom connector
+        m.quad(r_back_b, r_front_b, le_front_b, le_back_b, (0.0, -1.0, 0.0), roof_col, ROOF)
+        # Gable end triangles at both wall ends (one triangle per end)
+        for end in (-1, 1):
+            ex = x + end * width / 2.0
+            tri(m, Vector((ex, eaves_y, z - run)), Vector((ex, eaves_y, z + run)),
+                  Vector((ex, ridge_y, z)),
+                  (float(end), 0.0, 0.0), wall_col, wall_kind)
+        # Ridge cap
+        m.box((x, ridge_y + 0.035, z), (span + 0.04, 0.11, 0.42),
+              ridge_col, ROOF)
+        # Tiles
         if not apt.LITE and tiles:
             for sign in (1, -1):
                 rot = Matrix.Rotation(angle, 3, "X") if sign == 1 else Matrix.Rotation(-angle, 3, "X")
                 normal = rot @ Vector((0.0, 1.0, 0.0))
                 for k in range(1, 5):
                     frac = k / 5.0
-                    pz = z + sign * (half + overhang_eave) * frac
-                    py = eaves_y + rise - (half + overhang_eave) * math.tan(angle) * frac
+                    pz = z + sign * run * frac
+                    py = ridge_y - run * math.tan(angle) * frac
                     c = Vector((x, py, pz)) + normal * 0.012
                     oriented_box(m, c, (span - 0.04, 0.035, 0.055), rot,
                                  shade(roof_col, 0.86), ROOF)
-        m.box((x, eaves_y + rise + 0.035, z), (span + 0.04, 0.11, 0.42),
-              ridge_col, ROOF)
-        for end in (-1, 1):
-            ex = x + end * width / 2.0
-            tri(m, (ex, eaves_y, z - depth / 2.0), (ex, eaves_y, z + depth / 2.0),
-                (ex, eaves_y + rise, z), (float(end), 0.0, 0.0), wall_col, wall_kind)
-            if not apt.LITE and barge_col is not None:
+        # Barge boards
+        if not apt.LITE and barge_col is not None:
+            for end in (-1, 1):
+                ex = x + end * width / 2.0
                 for sign in (1, -1):
                     rot = Matrix.Rotation(angle, 3, "X") if sign == 1 else Matrix.Rotation(-angle, 3, "X")
-                    mz = sign * (half + overhang_eave) / 2.0
-                    my = eaves_y + rise - (half + overhang_eave) * math.tan(angle) / 2.0
+                    mz = sign * run / 2.0
+                    my = ridge_y - run * math.tan(angle) / 2.0
                     oriented_box(m, (ex + end * 0.04, my, z + mz),
                                  (0.06, 0.10, length + 0.05), rot, barge_col, TRIM)
-
-
 def mansard_roof(m, width, depth, eave_y, top_inset, rise, roof_col, kind=ROOF,
                  x=0.0, z=0.0, eave_over=0.26, seams=None, seam_col=None):
     """Four steep sloped faces, a flat soffit underneath and a flat top."""

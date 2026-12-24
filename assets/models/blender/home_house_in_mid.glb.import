@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://wal24pqdaijh"
-path="res://.godot/imported/home_house_in_mid.glb-647c16cabf0bac181228cdf5edc1b64a.scn"
+uid="uid://b8fe5e7ad49f4525bff1de937f122248"
+path="res://.godot/imported/home_house_in-5f718fcde5ad787eb4c662ead3387d3e.scn"
 
 [deps]
 
-source_file="res://assets/models/blender/home_house_in_mid.glb"
-dest_files=["res://.godot/imported/home_house_in_mid.glb-647c16cabf0bac181228cdf5edc1b64a.scn"]
+source_file="res://assets/models/blender/home_house_in"
+dest_files=["res://.godot/imported/home_house_in-5f718fcde5ad787eb4c662ead3387d3e.scn"]
 
 [params]
 
