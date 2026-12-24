@@ -61,6 +61,7 @@ static func build(close: bool) -> ArrayMesh:
 		# Door canopy and landing meet the middle bay on the street side.
 		_box(st, Vector3(0, 3.70, DEPTH * 0.5 + 0.62), Vector3(3.1, 0.16, 1.44), FRAME)
 		_box(st, Vector3(0, 0.06, DEPTH * 0.5 + 0.54), Vector3(3.1, 0.12, 1.62), CAP)
+		_box(st, Vector3(0, 0.013, DEPTH * 0.5 + 2.3), Vector3(2.25, 0.034, 2.4), BASE)
 	return st.commit()
 
 
@@ -93,7 +94,8 @@ static func _facade(st: SurfaceTool, turn: Basis, width: float, face: float, fro
 					Vector3(left, top_y, outer), Vector3(left, base_y, outer), CAP)
 				_quad(st, turn, Vector3(right, base_y, outer), Vector3(right, top_y, outer),
 					Vector3(right, top_y, face), Vector3(right, base_y, face), CAP)
-			_window(st, turn, opening_left, opening_right, sill, head, outer, entry or balcony)
+			var pane_seed: float = fposmod(sin(float(31 * bay + 17 * floor_index) + face) * 177.7, 1.0)
+			_window(st, turn, opening_left, opening_right, sill, head, outer, entry or balcony, pane_seed)
 			if balcony:
 				_balcony(st, center, base_y, face)
 
@@ -110,7 +112,7 @@ static func _balcony(st: SurfaceTool, center: float, floor_y: float, face: float
 		_box(st, Vector3(x, floor_y + 0.55, end), Vector3(0.035, 0.99, 0.035), FRAME)
 
 
-static func _window(st: SurfaceTool, turn: Basis, left: float, right: float, sill: float, head: float, face: float, door: bool) -> void:
+static func _window(st: SurfaceTool, turn: Basis, left: float, right: float, sill: float, head: float, face: float, door: bool, pane_seed: float) -> void:
 	var inset: float = face - 0.20
 	var reveal: Color = CAP
 	_quad(st, turn, Vector3(left, sill, face), Vector3(left, head, face), Vector3(left, head, inset), Vector3(left, sill, inset), reveal)
@@ -118,7 +120,7 @@ static func _window(st: SurfaceTool, turn: Basis, left: float, right: float, sil
 	_quad(st, turn, Vector3(left, sill, inset), Vector3(right, sill, inset), Vector3(right, sill, face), Vector3(left, sill, face), CAP)
 	_quad(st, turn, Vector3(left, head, face), Vector3(right, head, face), Vector3(right, head, inset), Vector3(left, head, inset), reveal)
 	_rect(st, turn, left, right, sill, head, inset, FRAME)
-	_rect(st, turn, left + 0.075, right - 0.075, sill + 0.075, head - 0.075, inset + 0.01, GLAZING)
+	_rect(st, turn, left + 0.075, right - 0.075, sill + 0.075, head - 0.075, inset + 0.01, GLAZING, pane_seed)
 	var mid: float = (left + right) * 0.5
 	_rect(st, turn, mid - 0.035, mid + 0.035, sill, head, inset + 0.025, FRAME)
 	if not door:
@@ -128,16 +130,16 @@ static func _window(st: SurfaceTool, turn: Basis, left: float, right: float, sil
 			Vector3(right + 0.08, ledge, face + 0.07), Vector3(left - 0.08, ledge, face + 0.07), CAP)
 
 
-static func _rect(st: SurfaceTool, turn: Basis, left: float, right: float, sill: float, head: float, z: float, color: Color) -> void:
-	_quad(st, turn, Vector3(left, sill, z), Vector3(left, head, z), Vector3(right, head, z), Vector3(right, sill, z), color)
+static func _rect(st: SurfaceTool, turn: Basis, left: float, right: float, sill: float, head: float, z: float, color: Color, pane_seed: float = 0.0) -> void:
+	_quad(st, turn, Vector3(left, sill, z), Vector3(left, head, z), Vector3(right, head, z), Vector3(right, sill, z), color, pane_seed)
 
 
-static func _quad(st: SurfaceTool, turn: Basis, a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color) -> void:
+static func _quad(st: SurfaceTool, turn: Basis, a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color, pane_seed: float = 0.0) -> void:
 	var normal: Vector3 = turn * (c - a).cross(b - a).normalized()
 	for point: Vector3 in [a, b, c, a, c, d]:
 		st.set_color(Color(color, _surface_kind(color)))
 		st.set_uv(Vector2(point.x, point.y))
-		st.set_uv2(Vector2(1.0, 0.0))
+		st.set_uv2(Vector2(1.0, pane_seed))
 		st.set_normal(normal)
 		st.add_vertex(turn * point)
 
@@ -185,10 +187,12 @@ static func _set_surface_maps(material: ShaderMaterial) -> bool:
 
 
 static func _read_map(path: String) -> Image:
-	var map: Image = Image.load_from_file(path)
-	if map == null or map.is_empty():
-		push_error("Missing apartment map: " + path)
+	var texture: Texture2D = load(path) as Texture2D
+	var map: Image = texture.get_image() if texture != null else null
+	if map == null or map.is_empty() or (map.is_compressed() and map.decompress() != OK):
+		push_error("Missing or unreadable apartment map: " + path)
 		return null
 	map.convert(Image.FORMAT_RGBA8)
+	map.clear_mipmaps()
 	map.resize(MAP_SIZE, MAP_SIZE, Image.INTERPOLATE_LANCZOS)
 	return map

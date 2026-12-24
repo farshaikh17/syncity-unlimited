@@ -20,7 +20,8 @@ void fragment() {
 	if (COLOR.a > 0.57 && COLOR.a < 0.72) {
 		// Opaque, shaded panes keep this in the same draw call as the wall.
 		float edge = pow(1.0 - max(dot(NORMAL, VIEW), 0.0), 3.0);
-		color = mix(color * 0.64, vec3(0.21, 0.23, 0.24), edge * 0.62);
+		float tint = mix(0.34, 0.76, UV2.y);
+		color = mix(color * tint, vec3(0.14, 0.17, 0.18), edge * 0.55);
 		rough = 0.20;
 	} else if (use_maps && COLOR.a < 0.57) {
 		vec3 axis = abs(model_normal);
@@ -32,7 +33,8 @@ void fragment() {
 		vec3 detail = texture(surface_detail, vec3(uv, kind)).rgb;
 		float stain = smoothstep(0.0, 0.35, model_pos.y);
 		float weight = mix(0.58, 0.83, stain);
-		color = mix(color, texel * (kind > 2.5 ? 0.60 : 0.77), weight);
+		float diffuse = kind > 2.5 ? 0.60 : (kind > 0.5 && kind < 1.5 ? 0.58 : 0.72);
+		color = mix(color, texel * diffuse, weight);
 		rough = mix(rough, detail.b, weight);
 		vec3 dx = dFdx(VERTEX);
 		vec3 dy = dFdy(VERTEX);
