@@ -1,0 +1,80 @@
+extends SceneTree
+## Matched model close-ups with the real renderer.
+## godot --path . --script res://tools/capture_subject.gd -- captures/subjects tree|car
+
+func _initialize() -> void:
+	_capture.call_deferred()
+
+
+func _capture() -> void:
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var output: String = args[0] if not args.is_empty() else "captures/subjects"
+	var car: bool = args.size() > 1 and args[1] == "car"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(output))
+	var vp: SubViewport = SubViewport.new()
+	vp.size = Vector2i(960, 720)
+	vp.own_world_3d = true
+	vp.msaa_3d = Viewport.MSAA_2X
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(vp)
+	var world: WorldEnvironment = WorldEnvironment.new()
+	world.environment = Environment.new()
+	world.environment.background_mode = Environment.BG_COLOR
+	world.environment.background_color = Color("#a8bac5")
+	world.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	world.environment.ambient_light_color = Color("#e6edf2")
+	world.environment.ambient_light_energy = 0.55
+	vp.add_child(world)
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48, -36, 0)
+	sun.light_energy = 1.6
+	sun.shadow_enabled = true
+	vp.add_child(sun)
+	var ground: MeshInstance3D = MeshInstance3D.new()
+	var plane: PlaneMesh = PlaneMesh.new()
+	plane.size = Vector2(100, 100)
+	ground.mesh = plane
+	var pavement: StandardMaterial3D = StandardMaterial3D.new()
+	pavement.albedo_color = Color("#85847a")
+	ground.material_override = pavement
+	vp.add_child(ground)
+	var subject: MeshInstance3D = MeshInstance3D.new()
+	vp.add_child(subject)
+	var camera: Camera3D = Camera3D.new()
+	camera.fov = 45
+	vp.add_child(camera)
+	camera.position = Vector3(4.9, 1.9, -6.4) if car else Vector3(4.0, 1.6, 10.4)
+	camera.look_at(Vector3(0, 0.64 if car else 3.1, 0))
+	var original: ShaderMaterial
+	var study: ShaderMaterial
+	var original_mesh: Mesh
+	var prototype: ArrayMesh
+	var modes: Array[String] = ["before", "after"]
+	if car:
+		original = ShaderNoise.make_material("res://game/shaders/vehicle.gdshader")
+		study = original
+		original_mesh = VehicleModels.get_mesh(VehicleModels.Body.HATCHBACK)
+		prototype = ShowcaseCar.build()
+	else:
+		original = ShaderNoise.make_material("res://game/shaders/foliage.gdshader")
+		original.set_shader_parameter("wind_strength", 0.0)
+		study = ShaderMaterial.new()
+		study.shader = load("res://tools/showcase_tree.gdshader") as Shader
+		study.set_shader_parameter("leaves", load("res://assets/textures/leaf_cutout_01/color_alpha.png"))
+		study.set_shader_parameter("bark", load("res://assets/textures/tree_bark_ph_02/color.jpg"))
+		original_mesh = TreeModels.species(0)
+		prototype = ShowcaseTree.build()
+		modes.insert(1, "shape")
+	print("Specimen triangles: %d" % floori(prototype.surface_get_array_len(0) / 3.0))
+	for mode: String in modes:
+		subject.mesh = original_mesh if mode == "before" else prototype
+		subject.material_override = original if mode == "before" else study
+		if not car:
+			study.set_shader_parameter("use_leaf_maps", mode == "after")
+		await process_frame
+		await process_frame
+		await RenderingServer.frame_post_draw
+		if vp.get_texture().get_image().save_png(output.path_join(mode + ".png")) != OK:
+			quit(1)
+			return
+	quit()
