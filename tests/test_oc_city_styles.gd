@@ -17,8 +17,9 @@ static func run(assert_fn: Callable) -> void:
 		world.wide.set_city_theme(world, theme)
 		world.command_bus.place_road(Vector2i(10, 40), Vector2i(40, 40), "street")
 		world.command_bus.zone_area(Rect2i(11, 31, 38, 8), Zones.Type.RESIDENTIAL_LOW)
-		world.command_bus.place_service(Vector2i(26, 66), "coal_plant")
+		world.command_bus.place_service(Vector2i(26, 41), "coal_plant")
 		world.command_bus.place_service(Vector2i(28, 41), "water_tower")
+		world.command_bus.place_service(Vector2i(34, 41), "water_tower")
 		for m: int in range(36):
 			world.tick(30)
 		assert_fn.call(world.buildings.size() > 0, "City styles: buildings grow in %s style (%d)" % [theme, world.buildings.size()])
