@@ -1,0 +1,56 @@
+{
+  "block_theme": "european",
+  "buildings": 10,
+  "gpu": "llvmpipe (LLVM 19.1.7, 256 bits)",
+  "jobs": 41,
+  "pop": 160,
+  "problem_icons": 1,
+  "quality": 1,
+  "shots": {
+    "block_apartment_front": {
+      "asphalt_avg_luma": 108.266666666667,
+      "draw_calls": 106,
+      "grass_avg_rgb": [
+        118,
+        143,
+        77
+      ],
+      "luma_p5": 68,
+      "luma_p99": 242,
+      "renderer_texture_memory_bytes": 45202432,
+      "triangles": 167910,
+      "white_pct": 0.0
+    },
+    "block_close": {
+      "asphalt_avg_luma": 66.2399103139013,
+      "draw_calls": 164,
+      "grass_avg_rgb": [
+        104,
+        122,
+        63
+      ],
+      "luma_p5": 53,
+      "luma_p99": 216,
+      "renderer_texture_memory_bytes": 45202432,
+      "triangles": 218572,
+      "white_pct": 0.0
+    },
+    "block_far": {
+      "asphalt_avg_luma": 122.042563521605,
+      "draw_calls": 114,
+      "grass_avg_rgb": [
+        144,
+        156,
+        105
+      ],
+      "luma_p5": 120,
+      "luma_p99": 224,
+      "renderer_texture_memory_bytes": 45202432,
+      "triangles": 82281,
+      "white_pct": 0.0
+    }
+  },
+  "showcase_art": false,
+  "showcase_maps": false,
+  "task_id": "apartment-review/before"
+}

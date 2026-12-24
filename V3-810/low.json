@@ -1,0 +1,56 @@
+{
+  "block_theme": "european",
+  "buildings": 10,
+  "gpu": "llvmpipe (LLVM 19.1.7, 256 bits)",
+  "jobs": 41,
+  "pop": 160,
+  "problem_icons": 1,
+  "quality": 0,
+  "shots": {
+    "block_apartment_front": {
+      "asphalt_avg_luma": 93.3510067114094,
+      "draw_calls": 88,
+      "grass_avg_rgb": [
+        82,
+        102,
+        50
+      ],
+      "luma_p5": 30,
+      "luma_p99": 238,
+      "renderer_texture_memory_bytes": 33138944,
+      "triangles": 178643,
+      "white_pct": 0.0
+    },
+    "block_close": {
+      "asphalt_avg_luma": 78.7288732394366,
+      "draw_calls": 133,
+      "grass_avg_rgb": [
+        104,
+        122,
+        59
+      ],
+      "luma_p5": 13,
+      "luma_p99": 215,
+      "renderer_texture_memory_bytes": 33138944,
+      "triangles": 139077,
+      "white_pct": 0.0
+    },
+    "block_far": {
+      "asphalt_avg_luma": 121.891489020676,
+      "draw_calls": 114,
+      "grass_avg_rgb": [
+        142,
+        154,
+        106
+      ],
+      "luma_p5": 119,
+      "luma_p99": 223,
+      "renderer_texture_memory_bytes": 33138944,
+      "triangles": 82259,
+      "white_pct": 0.0
+    }
+  },
+  "showcase_art": false,
+  "showcase_maps": false,
+  "task_id": "apartment-review/low"
+}
