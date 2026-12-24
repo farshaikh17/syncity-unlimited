@@ -2,6 +2,11 @@
 
 Rules: section 10 of `docs/WORKING-TOGETHER.md`.
 
+- Start every task from a fresh `main` (`git checkout main && git pull`, then the new branch).
+- Commit only the files the task names, plus the `.gd.uid` file Godot makes for a new script. Leave any other changed file out.
+- If you cannot open the pull request without the owner pressing something, push the branch and carry on: the Sim City project opens it.
+- On the owner's laptop two timing tests for a 50,000-person city can fail on `main` too. That is expected; any other failure is not.
+
 **Test command for every task** (from the repository folder; use the full path to the Godot 4.8 program if `godot` is not found):
 
     godot --headless --path . --import --quit

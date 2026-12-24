@@ -411,7 +411,7 @@ Rules: section 9 of `docs/WORKING-TOGETHER.md`. One small pull request each.
 **After the weekly refill:** V3-602 sewage, V3-603 rubbish trucks, V3-604, V3-605, V3-606, then V3-711, V3-708, V3-702, V3-709, V3-705, V3-703, V3-704, V3-700 and V3-701, V3-710, V3-707, V3-706, then V3-600 and V3-601.
 
 ## Goose's queue
-Brief 34, section 10 of `docs/WORKING-TOGETHER.md`. One at a time; the next only after the last is merged: **V3-607** (trial), V3-730, V3-731, V3-732, V3-733.
+Brief 34, section 10 of `docs/WORKING-TOGETHER.md`. V3-607 (trial) is done. **Now V3-730 and then V3-731**, each on its own branch from `main`, without waiting for a merge between them. Then V3-732 and V3-733, one at a time, after those are merged.
 
 ## Later (wanted by the owner, low priority)
 A solid general game that looks and feels good comes first. Other ideas are in the table below. Then: Indian festivals; monsoon with flooding and drains; Mumbai style local trains and markets.
@@ -441,4 +441,4 @@ The owner settled: a goal opens technology and a research centre researches it; 
 
 | ID | Fault | Owner | Status | Notes |
 |---|---|---|---|---|
-| V3-607 | A seaport can be placed inland: it must stand on the shore | Goose | todo | Written and tested: apply `docs/handoff/V3-607-seaport-on-shore.patch` |
+| V3-607 | A seaport can be placed inland: it must stand on the shore | Goose | done | #342 (Goose) |
