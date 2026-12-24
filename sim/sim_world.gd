@@ -367,6 +367,10 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 	var h3_2: int = (h * 2) / 3
 	var h2: int = h / 2
 	match offset:
+		21:
+			if part == 0:
+				NoiseSystem.step_month(self)
+			return true
 		20:
 			if part == 0:
 				civics.measure(self)
@@ -465,7 +469,6 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			if part == 0:
 				month_count += 1
 				budget.collect_taxes(self)
-				NoiseSystem.step_month(self)
 			elif part == 1:
 				budget.step_month(self, true)
 				utilities.dirty = true
