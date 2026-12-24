@@ -39,7 +39,7 @@ var beginner: bool = true
 ## All options as they are now. The towns belong to the region, so the caller adds "computer_towns" when there is one.
 static func read(world: SimWorld) -> Dictionary:
 	var out: Dictionary = DEFAULTS.duplicate()
-	for key: String in ["growth", "future", "resources_run_out", "small_streets", "homelessness", "slums", "road_wear", "parking", "beginner"]:
+	for key: String in ["growth", "future", "resources_run_out", "small_streets", "homelessness", "slums", "road_wear", "parking", "beginner", "casinos"]:
 		out[key] = world.options.get(key)
 	out["disasters"] = world.wide.disasters.frequency
 	out["weather"] = world.wide.weather.enabled
