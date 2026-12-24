@@ -84,10 +84,12 @@ static func run(check: Callable) -> void:
 		and car_bounds.size.z > 4.0 and car_bounds.size.z < 4.3 and car_bounds.size.y < 1.6, "Hatchback keeps a grounded, compact single-surface envelope")
 	var car_arrays: Array = car.surface_get_arrays(0)
 	var car_vertices: PackedVector3Array = car_arrays[Mesh.ARRAY_VERTEX]
+	var car_normals: PackedVector3Array = car_arrays[Mesh.ARRAY_NORMAL]
 	var car_parts: PackedVector2Array = car_arrays[Mesh.ARRAY_TEX_UV2]
 	var deepest_intake: float = -INF
 	var windshield_center: float = INF
 	var windshield_edge: float = INF
+	var rounded_rear_corners: Dictionary = {}
 	for i: int in range(car_vertices.size()):
 		var vertex: Vector3 = car_vertices[i]
 		if car_parts[i].x == float(VehicleModels.Part.DARK) and vertex.z < -2.0 and vertex.y < 0.36:
@@ -97,6 +99,11 @@ static func run(check: Callable) -> void:
 				windshield_center = minf(windshield_center, vertex.z)
 			elif absf(vertex.x) > 0.6:
 				windshield_edge = minf(windshield_edge, vertex.z)
+		if car_parts[i].x == float(VehicleModels.Part.PAINT) and vertex.z > 2.03:
+			var normal: Vector3 = car_normals[i]
+			if normal.z > 0.1 and absf(normal.x) > 0.14:
+				rounded_rear_corners[signf(normal.x)] = true
 	check.call(deepest_intake > car_bounds.position.z + 0.03, "Hatchback has a dark lower inlet recessed behind the bumper")
 	check.call(is_finite(windshield_edge) and windshield_center < windshield_edge - 0.04,
 		"Hatchback windshield bows forward between its outer edges")
+	check.call(rounded_rear_corners.size() == 2, "Hatchback rear bumper closes both corners with outward-facing bevels")

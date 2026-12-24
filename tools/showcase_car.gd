@@ -215,7 +215,7 @@ static func _rear(st: SurfaceTool, row: Vector3) -> void:
 		face.append(Vector3(point.x * 0.88, lerpf(0.44, point.y, 0.87), z + 0.047))
 	for i: int in range(rim.size()):
 		var next: int = (i + 1) % rim.size()
-		var outward: Vector3 = (face[i] - rim[i]).cross(rim[next] - rim[i]).normalized()
+		var outward: Vector3 = (rim[next] - rim[i]).cross(face[i] - rim[i]).normalized()
 		VehicleModels._face(st, [rim[i], rim[next], face[next], face[i]], outward, Part.PAINT)
 	VehicleModels._face(st, face, Vector3.BACK, Part.PAINT)
 	VehicleModels._box(st, Vector3(0, 0.43, z + 0.052), Vector3(0.43, 0.093, 0.010), Part.TRIM)
