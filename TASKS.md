@@ -43,11 +43,29 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 
 **Read `docs/briefs/README.md` and the brief of your task before you start.**
 
-### GPT: start here (24 December)
-Do these in order, without asking anyone. **After every task: pull the latest `main` and reread this block and the queue below.** All pushed work is on GitHub.
-1. #312 (V3-138 menus) is merged.
-2. **#331** (V3-721, the street). **The owner has seen the after pictures and rejected them: not realistic, "looks like AI slop".** Read the new last part of `docs/briefs/33-gpt-first-street.md` and follow it: one building, then one tree, then one car done really well, shapes before textures; check each view yourself before showing it. Also keep Medium within 700,000 triangles. **Do not spread the look beyond this street until the owner approves.** While you wait for approval, carry on with the queue below.
-3. Then the queue below, one small pull request each, marked ready when done. Read the brief in `docs/briefs/` first.
+## First playable release (the owner, 24 December)
+
+Only these come before the release. Everything else in this file comes after it.
+
+| Step | What | Who | Still missing |
+|---|---|---|---|
+| R1 | V3-165: the camera no longer goes inside a walk-up | GPT | The fix |
+| R2 | V3-810: the game uses the Blender apartments | GPT | Loading, lighter close model, speed within budget |
+| R3 | One short test of what changed since the last full test | Claude | Waits for the owner's go-ahead, after R1 and R2 |
+| R4 | Open the Windows build on the laptop, run Settings > Speed test, play 30 minutes | Owner | Never done on the laptop |
+| R5 | Fix what R3 and R4 find | GPT, plan thread to assign | Depends on R3 and R4 |
+
+### GPT: start here (changed 24 December, 5:00 PM India time)
+
+**The owner chose Blender for buildings.** Stop hand-building models in GDScript. Push what you have on #331 and leave it. Do these in order, one branch and pull request each:
+
+1. **V3-165** (R1): you traced the floating panels to the camera going inside a walk-up. Fix that.
+2. **V3-810** (R2): Blender apartments in the game (`docs/briefs/38-blender-buildings.md`; branch from `origin/claude/project-thread-91b2xh`).
+3. After the release list: **V3-801**, the first sample city (brief 36), then **V3-811**, more Blender homes.
+4. **V3-178** icons, then screen polish for planning, advisor, happiness, history and missions at 1366 x 768.
+
+**GitHub's checks run again (24 December) and merging is on.** Branch from `main` unless a brief says otherwise; merge `main` into an older branch before asking for review.
+
 **Leave #259 (V3-146) alone**, it waits. V3-134 (#225) is finished with. V3-139, V3-149, V3-157 and V3-185 are merged.
 
 **GPT's queue: all graphics, environment and UI/UX, every session** (the owner, 2026-12-24). Order: **V3-721 one finished street with free art (brief 33)**, nothing spread further until the owner approves; then V3-165 (check the panels), V3-166, V3-167, V3-135, V3-136, V3-147, V3-409, V3-168, V3-155, V3-152, V3-156, V3-177, V3-183; V3-178 (icons) last. Until Goose's V3-607, V3-732 and V3-733 pull requests are merged, do not edit `ui/toolbar.gd`, `ui/info_view_bar.gd` or `game/info_view_overlay.gd`. **V3-134 (#225) is replaced by free art: stop it and close that pull request.** V3-146 (#259) waits.
@@ -115,6 +133,13 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-733 | Rubbish map view (brief 34) | Goose | todo | |
 | V3-734 | Fix the Rubbish help text (brief 34) | Goose | done | #348 (Goose) |
 | V3-735 to V3-754 | Tests for twenty parts of the game logic, one file each (brief 34) | Goose | todo | |
+| V3-800 | Guided run through the game (brief 35) | unassigned | todo | Waits for the owner's yes |
+| V3-810, V3-811 | Blender buildings: the game uses them; homes (brief 38) | GPT | todo | Owner's choice, 24 December |
+| V3-812 | Blender buildings: shops and offices (brief 38) | OpenCode | todo | First task; the plan thread reviews it before the next |
+| V3-813, V3-814 | Blender buildings: industry, public buildings (brief 38) | OpenCode | todo | After V3-812 passes review |
+| V3-801 | Sample region with finished cities, residential first (brief 36) | GPT | todo | The owner said yes on 24 December |
+| V3-802 | Automatic check that every sample city loads and runs (brief 36) | Antigravity | todo | After V3-801 and its current queue |
+| V3-755 to V3-762 | More logic tests (brief 37, chat 3) | Goose | todo | |
 | V3-163 | Visible faults in today's build, pictures in `docs/reviews/pictures-2026-12-23/`: (1) land outside the city is flat, bare and pale, no hills or water, at the map edge; (2) industry reads as toy blocks with identical chimneys and container stacks, waiting plots as a brown grid, landfill plots as one identical row; (3) mega towers look plain and cartoon-like; (4) balconies are plain dark boxes, home warning icons float over walls; (5) title screen background is faded and dull | GPT | todo | Fold into V3-161, V3-147, V3-136, V3-409 and V3-137 where they fit |
 | V3-165 | Dark flat panels with a pale side float in the air beside streets near mid-rise buildings at close zoom. They go when building meshes are hidden; nearby models `walkup_2_2_10_1_2` and `office_1930s_2_2_13_2_3`. Picture: `docs/reviews/pictures-2026-12-23/6-floating-panels.jpg` | GPT | todo | A model fault: fix first |
 | V3-164 | Two towers 7 tiles apart report one sky bridge, but none shows at 320 m. Check it | City | done | The bridge shows (final round) |
@@ -411,6 +436,9 @@ Acceptance: UI/logic tests covering all five clarity fixes.
 Rules: section 9 of `docs/WORKING-TOGETHER.md`. One small pull request each.
 
 **After the weekly refill:** V3-602 sewage, V3-603 rubbish trucks, V3-604, V3-605, V3-606, then V3-711, V3-708, V3-702, V3-709, V3-705, V3-703, V3-704, V3-700 and V3-701, V3-710, V3-707, V3-706, then V3-600 and V3-601.
+
+## OpenCode's queue
+Rules: section 11 of `docs/WORKING-TOGETHER.md`. **V3-812 only** (brief 38). Stop after it and wait for review; V3-813 and V3-814 follow.
 
 ## Goose's queue
 Brief 34, section 10 of `docs/WORKING-TOGETHER.md`. V3-607, V3-730 and V3-731 are done. **Overnight:** N1 (V3-732 and V3-733), N2 (V3-734), then V3-735 to V3-754 in order, each on its own branch, without waiting for merges.
