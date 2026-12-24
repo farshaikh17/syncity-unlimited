@@ -38,14 +38,14 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 | V3-135 | Homes look like real buildings, in every style | GPT | todo | Can start now. Indian, European and American first |
 | V3-136 | Shops, offices, industry and public buildings look real | GPT | todo | Can start now |
 | V3-137 | UI/UX design: a finished-game look for every screen, starting with the main screen | GPT | done | #232. Not yet seen in real pictures: check under V3-160 |
-| V3-138 | The other screens to the same design: menus, New City, load, settings, windows | GPT | in-progress | #312 draft |
+| V3-138 | The other screens to the same design: menus, New City, load, settings, windows | GPT | done | #312. Not yet tried in Windows |
 | V3-139 | Screens feel alive: loading, transitions, hover and click, sounds in the right places | GPT | done | #333 |
 
 **Read `docs/briefs/README.md` and the brief of your task before you start.**
 
 ### GPT: start here (24 December)
 Do these in order, without asking anyone. **After every task: pull the latest `main` and reread this block and the queue below.** All pushed work is on GitHub.
-1. **#312** (V3-138 menus): merge `main` in (conflict in `ui/main_menu.gd`: keep the loading and page-fade code from #333), check, mark ready.
+1. #312 (V3-138 menus) is merged.
 2. **#331** (V3-721, the street). **The owner has seen the after pictures and rejected them: not realistic, "looks like AI slop".** Read the new last part of `docs/briefs/33-gpt-first-street.md` and follow it: one building, then one tree, then one car done really well, shapes before textures; check each view yourself before showing it. Also keep Medium within 700,000 triangles. **Do not spread the look beyond this street until the owner approves.** While you wait for approval, carry on with the queue below.
 3. Then the queue below, one small pull request each, marked ready when done. Read the brief in `docs/briefs/` first.
 **Leave #259 (V3-146) alone**, it waits. V3-134 (#225) is finished with. V3-139, V3-149, V3-157 and V3-185 are merged.
@@ -113,7 +113,7 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-731 | Help topics for Parking and Rubbish (brief 34) | Goose | done | #345 (Goose) |
 | V3-732 | Parking map view (brief 34) | Goose | todo | |
 | V3-733 | Rubbish map view (brief 34) | Goose | todo | |
-| V3-734 | Fix the Rubbish help text (brief 34) | Goose | todo | |
+| V3-734 | Fix the Rubbish help text (brief 34) | Goose | done | #348 (Goose) |
 | V3-735 to V3-754 | Tests for twenty parts of the game logic, one file each (brief 34) | Goose | todo | |
 | V3-163 | Visible faults in today's build, pictures in `docs/reviews/pictures-2026-12-23/`: (1) land outside the city is flat, bare and pale, no hills or water, at the map edge; (2) industry reads as toy blocks with identical chimneys and container stacks, waiting plots as a brown grid, landfill plots as one identical row; (3) mega towers look plain and cartoon-like; (4) balconies are plain dark boxes, home warning icons float over walls; (5) title screen background is faded and dull | GPT | todo | Fold into V3-161, V3-147, V3-136, V3-409 and V3-137 where they fit |
 | V3-165 | Dark flat panels with a pale side float in the air beside streets near mid-rise buildings at close zoom. They go when building meshes are hidden; nearby models `walkup_2_2_10_1_2` and `office_1930s_2_2_13_2_3`. Picture: `docs/reviews/pictures-2026-12-23/6-floating-panels.jpg` | GPT | todo | A model fault: fix first |
