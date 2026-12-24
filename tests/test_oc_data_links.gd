@@ -94,8 +94,8 @@ static func run(assert_fn: Callable) -> void:
 		var unlock_count: int = 0
 		for m_v: Variant in (milestones as Array):
 			var m: Dictionary = m_v as Dictionary
-			for u_v: Variant in (m.get("unlocks", []) as Array):
-				var u: String = str(u_v)
+			for unlock_v: Variant in (m.get("unlocks", []) as Array):
+				var u: String = str(unlock_v)
 				unlock_count += 1
 				assert_fn.call(not u.is_empty(), "Data links: milestone %s unlocks a non-empty name" % str(m.get("id", "")))
 				var exists: bool = road_keys.has(u) or service_keys.has(u) or utility_keys.has(u) \
