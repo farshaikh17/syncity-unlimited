@@ -9,4 +9,4 @@ The owner's idea (24 December): one region with finished cities that between the
 - A player opens a **copy**; the master is never written over.
 - **V3-802:** an automatic check loads every sample city, runs a year, and fails on an error, on a city that empties, or on a lost feature.
 - **Rule once it exists:** a new feature is not finished until it is added to the matching sample city.
-- Looks are GPT's; a finished city must also stay within the speed budgets.
+- Looks are Antigravity's; a finished city must also stay within the speed budgets.
