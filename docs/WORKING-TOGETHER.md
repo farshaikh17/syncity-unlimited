@@ -162,6 +162,7 @@ Added by the owner on 2026-12-24: OpenCode with the free DeepSeek V4.1 Flash mod
 - **Several chats may run at once** (the owner, 24 December), each on its own line of the queue and its own model. A model not tried before does one task and stops for review.
 - **Each chat has its own copy of the project** (`git clone` into its own folder), never one that another chat or builder works in.
 - **Branch** `oc/V3-xxx-short-name`, one **draft** pull request titled `V3-xxx: ...`, first line of the body `Claimed by: OpenCode`.
+- **A full test run is slow on the shared laptop** (5 minutes alone, longer beside other chats): give the command at least 15 minutes before calling it failed, and wait for it to finish.
 - **Change only what the task names.** Never push to `main`, merge, rewrite history, delete a branch, delete or weaken a test, or edit `TASKS.md`, `AGENTS.md` or anything in `docs/`.
 - Run the two commands under **Test** in section 8 before every push and write what you saw. If they cannot run, stop. Never claim a test passed unless you saw it pass.
 - Two failed tries, then stop and say what failed. No spending or signing up. No passwords or tokens in any file, commit or pull request: the repository is public.
