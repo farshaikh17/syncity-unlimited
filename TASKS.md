@@ -72,6 +72,8 @@ Matching looks cover the European, American and Indian styles. The other styles 
 
 ### GPT: start here (changed 24 December, 9:30 PM India time)
 
+**25 December, 1:20 AM: follow `docs/briefs/45-antigravity-and-codex-online.md`, section ChatGPT/Codex. It replaces the list below.**
+
 **25 December, 12:25 AM: V3-600, 601, 801 and 802 are now with OpenCode chats 3, 6 and 9. Skip them.** Take any other technical task no pull request carries, or fix a red one.
 
 **Technical work only. No graphics, models, textures or looks** (the owner, 24 December). One branch and pull request each; push after every step; never wait for a review or a merge. Do not edit files another open pull request or chat is changing.
@@ -452,6 +454,9 @@ Acceptance: UI/logic tests covering all five clarity fixes.
 - **P2-1 Playable** (`in-review`, owner: Claude): start and pause menu, named saves, build menu with prices, tool hints, guide, warnings, new camera, roads carry power and water, stable growth and budget, exact saves, no month-end freezes.
 
 ## Antigravity's queue
+
+**Online, on a schedule (25 December, 1:20 AM): `docs/briefs/45-antigravity-and-codex-online.md` is your list (A, B or C, as your prompt says). It replaces the order below.**
+
 Rules: section 9 of `docs/WORKING-TOGETHER.md`. One small pull request each.
 
 **You may be running on a cloud machine with only this repository.** If `godot` or Blender is missing: `pip install bpy`, and download Godot 4.8 for Linux from the official releases on GitHub. If either fails, say so and stop; never push a model or look you could not render and see.
@@ -466,6 +471,7 @@ Rules: section 9 of `docs/WORKING-TOGETHER.md`. One small pull request each.
 One Blender or Godot run at a time.
 
 ## OpenCode's queue
+Added 25 December, 1:00 AM: chat 1 takes V3-708 from chat 5, then the spare fault hunts from the top; chat 2 takes #463, #444, #445 from chat 8, then the hunts from the bottom. Chat 12 did its picture review (#484) and is making one tree. All chats stop when the laptop goes off, about 3 AM.
 **Night lists: 25 December, 12:25 AM India time. They replace everything said earlier and will not change before morning.** Find your chat number. Work down your list, then the Shared spare list, without stopping or asking. **Chats 3 to 11 design nothing visual** (no new models, textures or shaders) and never say how something looks. Only chat 12 does graphics.
 
 **Rules for every chat:** get the latest `main`; one branch `oc/<task>-<name>` and one draft pull request per task, commit and push after every step, never merge, never close Godot by name.
