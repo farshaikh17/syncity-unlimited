@@ -1,6 +1,6 @@
 extends SceneTree
 ## Matched model close-ups with the real renderer.
-## godot --path . --script res://tools/capture_subject.gd -- captures/subjects tree|car|car-rear
+## godot --path . --script res://tools/capture_subject.gd -- captures/subjects tree|tree-mid|car|car-rear
 
 func _initialize() -> void:
 	_capture.call_deferred()
@@ -81,7 +81,7 @@ func _capture() -> void:
 		study.set_shader_parameter("leaves", load("res://assets/textures/leaf_cutout_01/color_alpha.png"))
 		study.set_shader_parameter("bark", load("res://assets/textures/tree_bark_ph_02/color.jpg"))
 		original_mesh = TreeModels.species(0)
-		prototype = ShowcaseTree.build()
+		prototype = ShowcaseTree.build(subject_view == "tree-mid")
 		modes.insert(1, "shape")
 	print("Specimen triangles: %d" % floori(prototype.surface_get_array_len(0) / 3.0))
 	for mode: String in modes:
