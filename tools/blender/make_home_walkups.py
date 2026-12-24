@@ -608,7 +608,7 @@ def main():
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     out = args[0] if args else "."
     for name, style in STYLES.items():
-        export_style("home", name, style, BUILDERS[style["kind"]], out)
+        export_style("home_walkup", name, style, BUILDERS[style["kind"]], out)
 
 
 if __name__ == "__main__":
