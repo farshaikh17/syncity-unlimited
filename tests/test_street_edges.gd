@@ -106,6 +106,12 @@ static func _test_realistic_road_materials(assert_fn: Callable) -> void:
 	builder._emit_road_tile(st, Vector2i(8, 8), world.terrain.tile_size)
 	var mesh: ArrayMesh = st.commit()
 	var cols: PackedColorArray = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	var coordinates: PackedVector2Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+	var marked_kerb_vertices: int = 0
+	for i: int in cols.size():
+		if absf(cols[i].a - RoadMeshBuilder.KERB.a) < 0.005 and is_equal_approx(coordinates[i].length(), 1.0):
+			marked_kerb_vertices += 1
+	assert_fn.call(marked_kerb_vertices >= 36, "Straight road kerb faces, bevels and tops carry a unit heading for the joints")
 	var asphalt: Color = cols[0]
 	assert_fn.call(asphalt.r >= 0.23 and asphalt.r <= 0.34 and asphalt.b >= asphalt.r and asphalt.b <= 0.36 and asphalt.a < 0.01, "Road: actual asphalt uses the muted mineral-grey palette")
 	var frame_vertices: int = 0
@@ -115,7 +121,7 @@ static func _test_realistic_road_materials(assert_fn: Callable) -> void:
 			frame_vertices += 1
 		if _road_color_matches(c, Color(0.09, 0.095, 0.10, 0.96)):
 			slot_vertices += 1
-	assert_fn.call(frame_vertices == 6 and slot_vertices == 18 and mesh.get_surface_count() == 1, "Road: gutter grate and three slots use eight triangles in the existing road surface")
+	assert_fn.call(frame_vertices == 6 and slot_vertices == 30 and mesh.get_surface_count() == 1, "Road: gutter grate and five slots use twelve triangles in the existing road surface")
 	st = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_uv(Vector2.ZERO)

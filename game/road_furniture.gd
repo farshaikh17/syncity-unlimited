@@ -380,11 +380,31 @@ func _make_mmi(n: String, mesh: Mesh, mat: Material, v0: float, v1: float, shad:
 func _build_lamp_mesh() -> ArrayMesh:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var steel: Color = Color(0.22, 0.24, 0.26)
-	_box(st, Vector3(0.0, 2.25, 0.0), Vector3(0.14, 4.5, 0.14), steel)
-	_box(st, Vector3(0.0, 4.45, -0.52), Vector3(0.10, 0.10, 1.05), steel)
-	_box(st, Vector3(0.0, 4.45, -0.95), Vector3(0.50, 0.12, 0.34), steel.darkened(0.12))
-	_box(st, Vector3(0.0, 0.2, 0.0), Vector3(0.28, 0.4, 0.28), steel.darkened(0.15))
+	var steel: Color = Color(0.36, 0.38, 0.40)
+	var arm: PackedVector3Array = PackedVector3Array([
+		Vector3(0.0, 0.08, 0.0), Vector3(0.0, 0.46, 0.0), Vector3(0.0, 3.96, 0.0),
+		Vector3(0.0, 4.30, -0.10), Vector3(0.0, 4.46, -0.36), Vector3(0.0, 4.46, -0.98),
+	])
+	var radii: PackedFloat32Array = PackedFloat32Array([0.11, 0.092, 0.052, 0.044, 0.038, 0.033])
+	var rings: Array[PackedVector3Array] = []
+	const SIDES: int = 6
+	for i: int in range(arm.size()):
+		var axis: Vector3 = (arm[mini(i + 1, arm.size() - 1)] - arm[maxi(i - 1, 0)]).normalized()
+		var across: Vector3 = axis.cross(Vector3.RIGHT)
+		var ring: PackedVector3Array = PackedVector3Array()
+		for side: int in SIDES:
+			var angle: float = TAU * float(side) / float(SIDES)
+			ring.append(arm[i] + radii[i] * (Vector3.RIGHT * cos(angle) + across * sin(angle)))
+		rings.append(ring)
+	for i: int in range(rings.size() - 1):
+		for side: int in SIDES:
+			var next: int = (side + 1) % SIDES
+			_quad(st, rings[i][side], rings[i + 1][side], rings[i + 1][next], rings[i][next], steel)
+	st.set_smooth_group(-1)
+	_box(st, Vector3(0.0, 0.09, 0.0), Vector3(0.30, 0.18, 0.30), steel.darkened(0.22))
+	_box(st, Vector3(0.0, 0.42, 0.0), Vector3(0.23, 0.07, 0.23), steel.darkened(0.14))
+	_box(st, Vector3(0.0, 4.48, -0.96), Vector3(0.58, 0.13, 0.38), steel.darkened(0.16))
+	_box(st, Vector3(0.0, 4.40, -0.96), Vector3(0.46, 0.04, 0.28), Color(0.84, 0.84, 0.80))
 	st.generate_normals()
 	return st.commit()
 
