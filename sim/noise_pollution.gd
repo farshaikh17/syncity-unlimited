@@ -12,7 +12,7 @@ static func step_month(world: SimWorld) -> void:
 
 
 static func begin_step(world: SimWorld) -> GridLayer:
-	var coarse: GridLayer = world.noise_layer.downsample_mean(4)
+	var coarse: GridLayer = world.noise_layer.new_coarse(4)
 	add_sources(world, coarse)
 	return coarse
 
