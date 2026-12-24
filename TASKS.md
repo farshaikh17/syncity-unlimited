@@ -56,15 +56,15 @@ The owner will install and play only when it looks and works finished. Everythin
 | Bare land at the map edge and brown waiting plots (not industry) | V3-163 | GPT | waiting |
 | First sample city, residential | V3-801 | GPT | waiting |
 | Shops and offices in Blender | V3-812 | OpenCode | **done** (#375); not in the game until V3-819 |
-| Industry, then public buildings, in Blender | V3-813, V3-814 | OpenCode | next |
+| Industry, then public buildings, in Blender | V3-813, V3-814 | OpenCode (chat 6) | next |
 | Trees | V3-815 | GPT | waiting |
 | Cars and buses | V3-816 | GPT | waiting |
 | Streets close up | V3-817 | GPT | waiting |
 | Cars drive on ramps and flyovers | V3-600 | Antigravity | waiting |
 | Big cities stay fast | V3-601 | Antigravity | waiting |
 | Check that sample cities load and run | V3-802 | Antigravity | waiting for V3-801 |
-| Saving keeps everything | V3-763 to V3-766 | OpenCode (chat 4) | waiting |
-| Parking and Rubbish map views | V3-732, V3-733 | Antigravity | waiting |
+| Saving keeps everything | V3-763 to V3-766 | OpenCode (chat 4) | **done** (#405, #407, #409, #410) |
+| Parking and Rubbish map views | V3-732, V3-733 | OpenCode (chat 4) | next |
 | Final test of the whole game | V3-818 | Claude | after all of the above |
 | Laptop speed test and play | | Owner | after the final test |
 
@@ -147,8 +147,8 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-721 | One finished street with the free art (brief 33) | GPT | in-progress | #331 draft; needs after pictures and the owner's approval |
 | V3-730 | Tests for the route-finding queue (brief 34) | Goose | done | #344 (Goose) |
 | V3-731 | Help topics for Parking and Rubbish (brief 34) | Goose | done | #345 (Goose) |
-| V3-732 | Parking map view (brief 34) | Antigravity | todo | Goose's try is on `goose/V3-732-map-views` (#347) |
-| V3-733 | Rubbish map view (brief 34) | Antigravity | todo | Same branch as V3-732 |
+| V3-732 | Parking map view (brief 34) | OpenCode | todo | Goose's try is on `goose/V3-732-map-views` (#347) |
+| V3-733 | Rubbish map view (brief 34) | OpenCode | todo | Same branch as V3-732 |
 | V3-734 | Fix the Rubbish help text (brief 34) | Goose | done | #348 (Goose) |
 | V3-735 to V3-754 | Tests for twenty parts of the game logic, one file each (brief 34) | Goose | closed | The merged ones stay. 735 and 736: Goose again; 737: OpenCode chat 5; the rest dropped (24 December) |
 | V3-800 | Guided run through the game (brief 35) | unassigned | todo | Waits for the owner's yes |
@@ -458,11 +458,19 @@ Acceptance: UI/logic tests covering all five clarity fixes.
 ## Antigravity's queue
 Rules: section 9 of `docs/WORKING-TOGETHER.md`. One small pull request each.
 
-**First, for the release, in this order:** V3-732 and V3-733 together (brief 34, G4, G5 and N1; an earlier try is on `goose/V3-732-map-views`), then V3-600, V3-601, and V3-802 once V3-801 exists. Do not edit `game/vehicle_models.gd`, `game/tree_models.gd`, `game/road_mesh_builder.gd` or the road shader: GPT is rebuilding them. The list below comes after the release.
+**First, for the release, in this order:** V3-600, V3-601, and V3-802 once V3-801 exists. Do not edit `game/vehicle_models.gd`, `game/tree_models.gd`, `game/road_mesh_builder.gd` or the road shader: GPT is rebuilding them. The list below comes after the release.
 
 **After the weekly refill:** V3-602 sewage, V3-603 rubbish trucks, V3-604, V3-606, then V3-711, V3-708, V3-702, V3-709, V3-705, V3-703, V3-704, V3-700 and V3-701, V3-710, V3-707, V3-706, then V3-600 and V3-601.
 
 ## OpenCode's queue
+
+**Queues of 24 December, 9 PM India time (these replace the chat lines below where they differ).** One branch and draft pull request per task, commit and push after every step, never stop to ask.
+- Chat 2: V3-811, to the end.
+- Chat 3: fix #387, then V3-603 (brief 17), V3-704 (brief 30).
+- Chat 4: V3-732 and V3-733 (moved from Antigravity), then more saving tests (`tests/test_oc_save_*.gd`).
+- Chat 5: fix #413 and #414, then V3-828 to V3-833 (release tests).
+- Chat 6 (new, uses Blender): V3-813, then V3-814.
+- Chat 7 (new): V3-606 (brief 20), V3-706 (brief 28), V3-602 (brief 16). Antigravity skips these, and V3-732/733.
 Rules: section 11 of `docs/WORKING-TOGETHER.md`. Each chat does only its own line, one branch and draft pull request per task.
 - **Chat 1** (a new DeepSeek chat, after 8:20 PM India time): V3-813, then V3-814 (brief 38), from `main` (V3-812 is merged). No wait for review.
 - **Chat 2:** V3-811, houses and walk-ups (brief 38), in new files `tools/blender/make_home_*.py` only. Then stop.
