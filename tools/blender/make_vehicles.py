@@ -82,8 +82,8 @@ class Shell:
                 _, y, z = self.vertices[a]
                 self.face((a, b, b + sides, a + sides), DARK, (side * row, y - self.y(station), z - radius))
         self.face(tuple(range(offset + sides * 2, offset + sides * 3)), DARK, (side, 0, 0))
-        for i in range(5 if sides == 10 else 4):
-            angle = math.tau * i / (5 if sides == 10 else 4)
+        for i in range(5 if sides == 10 else 3):
+            angle = math.tau * i / (5 if sides == 10 else 3)
             spokes = [(0.14, angle - 0.37), (0.67, angle - 0.12), (0.67, angle + 0.13)]
             x = side * (width + 0.026)
             self.polygon([(x, self.y(station) + radius * r * math.cos(a), radius + radius * r * math.sin(a))
@@ -179,7 +179,7 @@ def passenger_car(name, spec):
                        (0.20, y + 0.03, roof + 0.15), (-0.20, y + 0.03, roof + 0.15)], SIGN, (0, 1, 0))
         shell.polygon([(-0.25, y - 0.10, roof), (0.25, y - 0.10, roof),
                        (0.20, y + 0.03, roof + 0.15), (-0.20, y + 0.03, roof + 0.15)], SIGN, (0, -1, 0))
-    lights(shell, half, belt - 0.32, belt - 0.27)
+    lights(shell, half, belt - 0.27, belt - 0.25)
     shell.export(name)
 
 
@@ -187,7 +187,10 @@ def lights(shell, half, head, tail):
     for station, height, part, end in ((0.0, head, HEAD, 1), (1.0, tail, TAIL, -1)):
         y = shell.y(station) + end * 0.006
         for side in (-1, 1):
-            shell.face_at(y, side * half * 0.43, side * half * 0.75, height - 0.05, height + 0.05, part, end)
+            inner, outer = side * half * 0.42, side * half * 0.75
+            shell.polygon([(inner, y, height - 0.045), (outer, y, height - 0.035),
+                           (outer, y, height + 0.055), (inner, y, height + 0.015)],
+                          part, (0, end, 0))
         shell.face_at(y + end * 0.001, -half * 0.36, half * 0.36, height - 0.14, height - 0.061, DARK, end)
         shell.face_at(y + end * 0.0018, -half * 0.15, half * 0.15, height - 0.117, height - 0.072, TRIM, end)
 
@@ -227,6 +230,12 @@ def city_bus():
         shell.polygon([(-half * 0.90, shell.y(t), 1.25), (half * 0.90, shell.y(t), 1.25),
                        (half * 0.86, shell.y(t + end * 0.019), 2.48),
                        (-half * 0.86, shell.y(t + end * 0.019), 2.48)], GLASS, (0, end, 0))
+        for side in (-1, 1):
+            shell.polygon([(side * half * 0.90, shell.y(t), 1.25),
+                           (side * (half - 0.015), shell.y(t + end * 0.035), 1.25),
+                           (side * (half - 0.015) * 0.975, shell.y(t + end * 0.035), 2.47),
+                           (side * half * 0.86, shell.y(t + end * 0.019), 2.48)],
+                          PAINT, (side, end, 0))
     shell.loft([ring(shell.y(t), half * w, 2.48, 2.74, 2.90, 0.83)
                 for t, w in ((0.017, 0.91), (0.15, 1.0), (0.985, 0.91))], lambda edge: PAINT)
     shell.face_at(shell.y(0.017) + 0.003, -0.69, 0.69, 2.55, 2.67, DARK, 1)

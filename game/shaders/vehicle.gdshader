@@ -21,7 +21,7 @@ void fragment() {
 			float sky = smoothstep(-0.16, 0.45, reflected.y);
 			vec3 surroundings = mix(vec3(0.115, 0.121, 0.115), vec3(0.23, 0.29, 0.34), sky);
 			float fresnel = mix(0.22, 0.69, pow(1.0 - facing, 2.2));
-			c = mix(c, surroundings, fresnel);
+			c = mix(c, surroundings * mix(1.0, 0.24, night_factor), fresnel);
 			ROUGHNESS = 0.19;
 			METALLIC = 0.0;
 			SPECULAR = 0.17;
