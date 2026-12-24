@@ -5,10 +5,26 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 global uniform float weather_wet;
 global uniform float weather_snow;
+global uniform float street_surface_maps;
+uniform sampler2D asphalt_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D asphalt_normal : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D asphalt_roughness : filter_linear_mipmap, repeat_enable;
+uniform sampler2D paving_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D paving_normal : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D paving_roughness : filter_linear_mipmap, repeat_enable;
+uniform sampler2D stone_color : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D stone_normal : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D stone_roughness : filter_linear_mipmap, repeat_enable;
 
-// Material kind encoded in COLOR.a (rounded): 0.0=asphalt, 0.35=sidewalk concrete, 0.7=marking/paint, 1.0=grass strips, kerbs, bridge concrete.
+// Material kind encoded in COLOR.a (rounded): 0.0=asphalt, 0.35=sidewalk concrete, 0.7=marking/paint, 0.86=kerb, 0.96=grass strips or concrete.
 // UV.x = metres from the middle of a straight road, UV.y = half its width (0 where traffic does not run straight)
+// On kerbs UV carries the direction along the kerb so its joints cross the stone, including on curving streets.
 varying vec3 v_world_pos;
+
+vec3 road_map_normal(vec3 normal, vec2 slope, vec3 world_u, vec3 world_v, mat3 view_rotation, float strength) {
+	vec3 relief = view_rotation * (world_u * slope.x + world_v * slope.y);
+	return normalize(normal + (relief - normal * dot(normal, relief)) * strength);
+}
 
 void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -24,6 +40,11 @@ void fragment() {
 	float px = max(length(dFdx(xz)), length(dFdy(xz)));
 	float fine = 1.0 - smoothstep(0.10, 0.45, px);
 	float broad = noise2(xz * 0.11 + 3.7);
+	float mapped = street_surface_maps * (1.0 - smoothstep(0.036, 0.22, px));
+	vec3 world_x = vec3(1.0, 0.0, 0.0);
+	vec3 world_z = vec3(0.0, 0.0, 1.0);
+	mat3 view_rotation = mat3(VIEW_MATRIX);
+	mat3 world_rotation = mat3(INV_VIEW_MATRIX);
 
 	if (kind < 0.2) {
 		// Asphalt: grey and a little warm, worn paler where wheels run, dark in the gutters, with a few repaired patches.
@@ -48,6 +69,13 @@ void fragment() {
 		float manhole = (1.0 - smoothstep(0.40, 0.40 + max(px, 0.05), length(f - vec2(1.1, 0.7)))) * step(0.72, hash21(cell));
 		base_c *= 1.0 - manhole * 0.45;
 		rough = mix(0.90, 0.70, max(seam * 0.4, manhole));
+		if (mapped > 0.0) {
+			vec2 tile = xz / 2.15;
+			vec3 scan = texture(asphalt_color, tile).rgb / vec3(0.091, 0.082, 0.061);
+			base_c *= mix(vec3(1.0), clamp(scan, vec3(0.45), vec3(1.82)), mapped * 0.69);
+			NORMAL = road_map_normal(NORMAL, texture(asphalt_normal, tile).xy * 2.0 - 1.0, world_x, world_z, view_rotation, mapped * 0.34);
+			rough = mix(rough, clamp(texture(asphalt_roughness, tile).r, 0.70, 0.98), mapped * 0.67);
+		}
 	} else if (kind < 0.5) {
 		// Paving slabs, each a slightly different shade.
 		vec2 slab = xz / 1.2;
@@ -55,10 +83,32 @@ void fragment() {
 		float joint = smoothstep(0.47 - min(px / 1.2, 0.10), 0.49, max(edge.x, edge.y)) * fine;
 		base_c *= 1.0 + (hash21(floor(slab)) - 0.5) * 0.16 * fine - joint * 0.30 + (broad - 0.5) * 0.24;
 		rough = 0.86;
+		if (mapped > 0.0) {
+			vec2 tile = xz / 2.4 + 0.5;
+			vec3 scan = texture(paving_color, tile).rgb / vec3(0.224, 0.177, 0.071);
+			base_c *= mix(vec3(1.0), clamp(scan, vec3(0.52), vec3(1.43)), mapped * 0.61);
+			NORMAL = road_map_normal(NORMAL, texture(paving_normal, tile).xy * 2.0 - 1.0, world_x, world_z, view_rotation, mapped * 0.23);
+			rough = mix(rough, clamp(texture(paving_roughness, tile).r, 0.65, 0.95), mapped * 0.58);
+		}
 	} else if (kind < 0.82) {
 		// Road paint, worn thin in places.
-		base_c *= 0.92 + 0.12 * noise2(xz * 2.2);
+		base_c *= 0.88 + 0.15 * noise2(xz * 2.2) - 0.31 * fine * smoothstep(0.61, 0.84, noise2(xz * 13.1));
 		rough = 0.72;
+	} else if (kind < 0.90) {
+		vec2 heading = length(UV) > 0.5 ? normalize(UV) : vec2(1.0, 0.0);
+		float along = dot(xz, heading);
+		float joint = 1.0 - smoothstep(0.007, 0.028 + px * 0.45, abs(fract(along / 1.1 + 0.5) - 0.5));
+		base_c *= (0.90 + hash21(vec2(floor(along / 1.1 + 0.5), 817.0)) * 0.19) * (1.0 - joint * fine * 0.36);
+		if (mapped > 0.0) {
+			vec3 world_u = vec3(heading.x, 0.0, heading.y);
+			bool upright = abs((world_rotation * NORMAL).y) < 0.6;
+			vec3 world_v = upright ? vec3(0.0, 1.0, 0.0) : vec3(-heading.y, 0.0, heading.x);
+			vec2 tile = vec2(along, dot(v_world_pos, world_v)) / 0.92;
+			vec3 scan = texture(stone_color, tile).rgb / vec3(0.369, 0.320, 0.247);
+			base_c *= mix(vec3(1.0), clamp(scan, vec3(0.58), vec3(1.35)), mapped * 0.48);
+			NORMAL = road_map_normal(NORMAL, texture(stone_normal, tile).xy * 2.0 - 1.0, world_u, world_v, view_rotation, mapped * 0.25);
+			rough = mix(rough, clamp(texture(stone_roughness, tile).r, 0.63, 0.95), mapped * 0.58);
+		}
 	} else {
 		// Grass strips, kerb stones and concrete.
 		float green = smoothstep(0.03, 0.12, base_c.g - max(base_c.r, base_c.b));
