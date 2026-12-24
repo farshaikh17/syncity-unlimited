@@ -45,6 +45,16 @@ static func run(check: Callable) -> void:
 	var bounds: AABB = close.get_aabb()
 	check.call(close.get_surface_count() == 1 and bounds.size.x < 24.0 and bounds.size.z < 24.0, "Apartment geometry stays within one surface and its three-tile lot")
 	check.call(bounds.size.y < 35.0 and close.surface_get_array_len(0) < 27000 and mid.surface_get_array_len(0) < 250, "Apartment stays within the full and mid geometry budgets")
+	var detail_vertices: PackedVector3Array = close.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var detail_colors: PackedColorArray = close.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	var bed_vertices: int = 0
+	var entry_clear: bool = true
+	for i: int in range(detail_vertices.size()):
+		if not is_equal_approx(detail_colors[i].a, BuildingMeshOps.MAT_LAWN):
+			continue
+		bed_vertices += 1
+		entry_clear = entry_clear and absf(detail_vertices[i].x) > 1.2 and detail_vertices[i].z < 12.0
+	check.call(bed_vertices > 0 and entry_clear, "Apartment entry beds stop short of the lot edge and leave the footway clear")
 	var tree: ArrayMesh = ShowcaseTree.build()
 	var crown: AABB = tree.get_aabb()
 	check.call(tree.get_surface_count() == 1 and tree.surface_get_array_len(0) < 9000
