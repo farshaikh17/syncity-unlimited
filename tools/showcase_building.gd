@@ -116,7 +116,8 @@ static func _facade(st: SurfaceTool, turn: Basis, width: float, face: float, fro
 				_quad(st, turn, Vector3(right, base_y, outer), Vector3(right, top_y, outer),
 					Vector3(right, top_y, face), Vector3(right, base_y, face), CAP)
 			var pane_seed: float = fposmod(sin(float(31 * bay + 17 * floor_index) + face) * 177.7, 1.0)
-			_window(st, turn, opening_left, opening_right, sill, head, outer, entry or balcony, pane_seed)
+			_window(st, turn, opening_left, opening_right, sill, head, outer,
+				entry or balcony, floor_index == 0, pane_seed)
 			if balcony:
 				_balcony(st, center, base_y, face)
 
@@ -133,7 +134,8 @@ static func _balcony(st: SurfaceTool, center: float, floor_y: float, face: float
 		_box(st, Vector3(x, floor_y + 0.55, end), Vector3(0.035, 0.99, 0.035), FRAME)
 
 
-static func _window(st: SurfaceTool, turn: Basis, left: float, right: float, sill: float, head: float, face: float, door: bool, pane_seed: float) -> void:
+static func _window(st: SurfaceTool, turn: Basis, left: float, right: float, sill: float, head: float, face: float,
+		door: bool, ground_floor: bool, pane_seed: float) -> void:
 	var inset: float = face - 0.20
 	var reveal: Color = CAP
 	_quad(st, turn, Vector3(left, sill, face), Vector3(left, head, face), Vector3(left, head, inset), Vector3(left, sill, inset), reveal)
@@ -144,6 +146,11 @@ static func _window(st: SurfaceTool, turn: Basis, left: float, right: float, sil
 	_rect(st, turn, left + 0.075, right - 0.075, sill + 0.075, head - 0.075, inset + 0.01, GLAZING, pane_seed)
 	var mid: float = (left + right) * 0.5
 	_rect(st, turn, mid - 0.035, mid + 0.035, sill, head, inset + 0.025, FRAME)
+	if ground_floor:
+		var transom: float = head - 0.68
+		_rect(st, turn, left, right, transom - 0.025, transom + 0.025, inset + 0.03, FRAME)
+		if door:
+			_rect(st, turn, left, right, sill, sill + 0.24, inset + 0.03, FRAME)
 	if not door:
 		var ledge: float = sill - 0.025
 		_rect(st, turn, left - 0.08, right + 0.08, ledge - 0.08, ledge, face + 0.07, CAP)
