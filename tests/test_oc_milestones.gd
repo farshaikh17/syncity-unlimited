@@ -58,6 +58,7 @@ static func run(assert_fn: Callable) -> void:
 	known["bridge"] = true
 	known["tunnel"] = true
 	known["ramp"] = true
+	known["roundabout"] = true
 
 	# Check every milestone unlock references something known.
 	var total_unlocks: int = 0
