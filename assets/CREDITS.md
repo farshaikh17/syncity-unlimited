@@ -81,3 +81,5 @@ Downloaded 2026-12-23 under **CC0 1.0 Universal** (no sign-up, no payment, comme
 
 
 Buildings made by `tools/blender/make_apartment.py` (trial): original geometry, Syncity Unlimited, CC0 1.0.
+
+Shops and offices made by `tools/blender/make_commercial.py` (V3-812): original geometry, Syncity Unlimited, CC0 1.0. Close and `_mid` files: `assets/models/blender/commercial_shop_brick.glb`, `assets/models/blender/commercial_shop_brick_mid.glb`, `assets/models/blender/commercial_shop_arcade.glb`, `assets/models/blender/commercial_shop_arcade_mid.glb`, `assets/models/blender/commercial_office_stone.glb`, `assets/models/blender/commercial_office_stone_mid.glb`, `assets/models/blender/commercial_office_glass.glb`, `assets/models/blender/commercial_office_glass_mid.glb`, `assets/models/blender/commercial_office_deco.glb`, `assets/models/blender/commercial_office_deco_mid.glb`.
