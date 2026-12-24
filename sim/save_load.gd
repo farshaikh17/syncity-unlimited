@@ -375,7 +375,10 @@ static func _restore_object(target: RefCounted, values: Dictionary) -> void:
 		var current: Variant = target.get(prop_name)
 		var value: Variant = _unpack_value(values[name_v])
 		if current is Array:
-			(current as Array).assign(value as Array)
+			var typed: Array = current as Array
+			typed.clear()
+			for item: Variant in (value as Array):
+				typed.append(item)
 		else:
 			target.set(prop_name, value)
 
