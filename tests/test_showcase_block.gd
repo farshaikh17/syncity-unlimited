@@ -53,3 +53,12 @@ static func run(check: Callable) -> void:
 	var car_bounds: AABB = car.get_aabb()
 	check.call(car.get_surface_count() == 1 and is_zero_approx(car_bounds.position.y)
 		and car_bounds.size.z > 4.0 and car_bounds.size.z < 4.3 and car_bounds.size.y < 1.6, "Hatchback keeps a grounded, compact single-surface envelope")
+	var car_arrays: Array = car.surface_get_arrays(0)
+	var car_vertices: PackedVector3Array = car_arrays[Mesh.ARRAY_VERTEX]
+	var car_parts: PackedVector2Array = car_arrays[Mesh.ARRAY_TEX_UV2]
+	var deepest_intake: float = -INF
+	for i: int in range(car_vertices.size()):
+		var vertex: Vector3 = car_vertices[i]
+		if car_parts[i].x == float(VehicleModels.Part.DARK) and vertex.z < -2.0 and vertex.y < 0.36:
+			deepest_intake = maxf(deepest_intake, vertex.z)
+	check.call(deepest_intake > car_bounds.position.z + 0.03, "Hatchback has a dark lower inlet recessed behind the bumper")
