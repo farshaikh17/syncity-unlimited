@@ -72,15 +72,7 @@ Matching looks cover the European, American and Indian styles. The other styles 
 
 ### GPT: start here (changed 24 December, 9:30 PM India time)
 
-**25 December, 1:20 AM: follow `docs/briefs/45-antigravity-and-codex-online.md`, section ChatGPT/Codex. It replaces the list below.**
-
-**25 December, 12:25 AM: V3-600, 601, 801 and 802 are now with OpenCode chats 3, 6 and 9. Skip them.** Take any other technical task no pull request carries, or fix a red one.
-
-**Technical work only. No graphics, models, textures or looks** (the owner, 24 December). One branch and pull request each; push after every step; never wait for a review or a merge. Do not edit files another open pull request or chat is changing.
-
-1. V3-600 cars on slip ramps and flyovers (brief 14). 2. V3-601 speed in very big cities (brief 15). 3. V3-801 the first sample city (brief 36). 4. V3-802 the check that sample cities load and run. 5. Fix real faults reported by OpenCode chat 9 (draft pull requests with `tests/test_oc_hunt_*.gd`). 6. The later logic features are OpenCode's now.
-
-Your graphics pull requests (#398, #403, #406, #411) now belong to Antigravity: do not push to them. Leave #259 alone.
+**25 December, 3:30 AM: your whole list is in `docs/briefs/45-antigravity-and-codex-online.md`, section ChatGPT/Codex. It is long. OpenCode and Goose have stopped and their unfinished work is yours.**
 
 ### New features (the owner, 2026-12-23)
 Claude teams build how it works, with a plain screen. Antigravity makes the screens and models look right.
