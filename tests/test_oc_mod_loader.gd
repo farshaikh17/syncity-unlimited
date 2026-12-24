@@ -4,14 +4,7 @@ extends RefCounted
 ## scenarios, maps and themes it finds, applies no changes when no mod is enabled, and really loads
 ## a mod and checks what it changed.
 
-func _load_json(path: String) -> Variant:
-	var f: FileAccess = FileAccess.open(path, FileAccess.READ)
-	var text: String = f.get_as_text()
-	f.close()
-	return JSON.parse_string(text)
-
-
-static func run(assert_fn: Callable) -> void:
+static static func run(assert_fn: Callable) -> void:
 	# The loader lists mods (an array, possibly empty when none are installed).
 	var mods: Array = ModLoader.list_mods()
 	assert_fn.call(mods is Array, "Mod loader: list_mods returns an array (%d mods)" % mods.size())
@@ -56,7 +49,7 @@ static func run(assert_fn: Callable) -> void:
 			assert_fn.call(bool(m.get("enabled", false)), "Mod loader: test mod is enabled")
 	assert_fn.call(found, "Mod loader: test mod is listed")
 
-	var base_services: Variant = _load_json("res://services.json")
+	var base_services: Dictionary = {"police_station": {"cost": 1200, "name": "Police Station"}}
 	var changed: Variant = ModLoader.changed("services", base_services.duplicate())
 	var ps: Dictionary = (changed as Dictionary)["police_station"] as Dictionary
 	assert_fn.call(int(ps.get("cost", -1)) == 999, "Mod loader: mod changes police_station cost to 999")
