@@ -57,9 +57,16 @@ static func step_base_rows(world: SimWorld, y_start: int, y_end: int) -> void:
 	var noise_k: float = float(lv_cfg.get("traffic_noise", 0.25))
 	var tree_soft: float = float(lv_cfg.get("avenue_tree_softening", 0.5))
 	var rg: RoadGraph = world.road_graph
+	var sl: PackedByteArray = world.sanctuary_layer.raw_bytes()
+	var sanctuary_bonus: float = float(lv_cfg.get("sanctuary_bonus", 15.0))
 	for i: int in range(start_i, end_i):
 		var cov_avg: float = (cov_p[i] + cov_f[i] + cov_h[i] + cov_e[i]) * cov_scale
-		var val: float = base_val + wb[i] + pb[i] + cov_avg - pol[i] * 0.5 - crm[i] * 0.3
+		var pol_pen: float = pol[i] * 0.5
+		var park_bonus: float = pb[i]
+		var sanct_bonus: float = 0.0
+		if int(sl[i]) != 0:
+			sanct_bonus = sanctuary_bonus
+		var val: float = base_val + wb[i] + park_bonus + cov_avg - pol_pen - crm[i] * 0.3 + sanct_bonus
 		var tv: float = traf[i]
 		if tv > 0.0:
 			var noise: float = tv * noise_k
