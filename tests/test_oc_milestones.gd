@@ -8,27 +8,27 @@ static func run(assert_fn: Callable) -> void:
 	# Load all game data.
 	var milestones: Variant = _load_json("res://data/milestones.json")
 	assert_fn.call(typeof(milestones) == TYPE_ARRAY, "milestones.json is an array")
-	var ms_list: Array[Dictionary] = milestones as Array[Dictionary]
+	var ms_list = milestones
 	assert_fn.call(ms_list.size() > 0, "has milestones")
 
 	var services: Variant = _load_json("res://data/services.json")
 	assert_fn.call(typeof(services) == TYPE_DICTIONARY, "services.json is a dictionary")
-	var svc_defs: Dictionary = services as Dictionary
+	var svc_defs = services
 
 	var utilities: Variant = _load_json("res://data/utilities.json")
 	assert_fn.call(typeof(utilities) == TYPE_DICTIONARY, "utilities.json is a dictionary")
-	var util_defs: Dictionary = utilities as Dictionary
+	var util_defs = utilities
 
 	var buildings: Variant = _load_json("res://data/buildings.json")
 	assert_fn.call(typeof(buildings) == TYPE_ARRAY, "buildings.json is an array")
-	var bld_list: Array[Dictionary] = buildings as Array[Dictionary]
+	var bld_list = buildings
 	var bld_ids: Array[String] = []
 	for b_v: Variant in bld_list:
 		bld_ids.append(str((b_v as Dictionary).get("id", "")))
 
 	var roads: Variant = _load_json("res://data/roads.json")
 	assert_fn.call(typeof(roads) == TYPE_DICTIONARY, "roads.json is a dictionary")
-	var road_defs: Dictionary = roads as Dictionary
+	var road_defs = roads
 
 	# Collect all known buildable IDs.
 	var known: Dictionary = {}
