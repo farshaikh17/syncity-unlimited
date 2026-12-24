@@ -599,7 +599,15 @@ func _step_monthly() -> void:
 	goods.step(self)
 	parking.step(self)
 	GrowthSystem.step_month(self)
-	aging.step_month(self)
+	var aging_result: Dictionary = aging.step_month(self)
+	var deaths: int = int(aging_result.get("deaths", 0))
+	var burial_shortage: bool = false
+	if self.services.burial_capacity > 0:
+		self.services.burial_used += deaths
+		if self.services.burial_used > self.services.burial_capacity:
+			burial_shortage = true
+	if burial_shortage:
+		civics.health = maxf(0.0, civics.health - 2.0)
 	_close_month()
 
 

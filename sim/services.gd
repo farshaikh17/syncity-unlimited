@@ -19,6 +19,11 @@ var _last_road_count: int = -1
 var _last_bld_count: int = -1
 var _last_lot_count: int = -1
 var _last_srv_count: int = -1
+## Burial capacity from cemeteries and crematoriums, and how much is used.
+var burial_capacity: int = 0
+var burial_used: int = 0
+## True when the last month had more deaths than burial capacity.
+var burial_shortage: bool = false
 var _slice_active: bool = false
 var _slice_sids: Array[int] = []
 var _slice_idx: int = 0
@@ -107,6 +112,9 @@ func place_service(tile: Vector2i, def_id: String, world: SimWorld) -> int:
 		site["months_left"] = 0
 		site["unfinished"] = true
 		site["upkeep"] = 0
+	# Cemetery and crematorium provide burial capacity.
+	if def.has("burial_capacity"):
+		burial_capacity += int(def["burial_capacity"])
 	dirty = true
 	return cost
 
@@ -471,4 +479,12 @@ func _erase_service(sid: int) -> void:
 			if tile_to_service[y * width + x] == sid:
 				tile_to_service[y * width + x] = -1
 	Extensions.release_tiles(s, tile_to_service, width)
+	# Remove burial capacity when a cemetery or crematorium is demolished.
+	var def_id: String = str(s["def_id"])
+	if defs.has(def_id) and int(defs[def_id].get("burial_capacity", 0)) > 0:
+		burial_capacity -= int(defs[def_id].get("burial_capacity", 0))
+		if burial_capacity < 0:
+			burial_capacity = 0
+		if burial_used > burial_capacity:
+			burial_used = burial_capacity
 	service_buildings.erase(sid)
