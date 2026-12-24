@@ -138,11 +138,11 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-186 | Beginner mode: advanced tools stay hidden until the city grows, with a switch to show everything | Controls | done | #322. Not play-tested |
 | V3-600 | Cars drive on slip ramps and flyover decks (brief 14) | Antigravity | todo | |
 | V3-601 | Game days stay fast in very big cities (brief 15) | Antigravity | todo | |
-| V3-602 | A real sewage system: sewer pipes, outlets, treatment plants, water pollution (brief 16) | Antigravity | todo | |
-| V3-603 | Rubbish trucks that drive, and landfills that fill up (brief 17) | Antigravity | todo | |
+| V3-602 | A real sewage system: sewer pipes, outlets, treatment plants, water pollution (brief 16) | OpenCode | todo | |
+| V3-603 | Rubbish trucks that drive, and landfills that fill up (brief 17) | OpenCode | todo | |
 | V3-604 | Map views: water pollution, sewage, piled rubbish (brief 18) | Antigravity | todo | After V3-602, V3-603 and V3-733 |
 | V3-605 | Fuel refinery; ordinary factories use steel, plastics and fuel (brief 19) | OpenCode | todo | |
-| V3-606 | Noise from roads, industry, rail and the airport, with its map view (brief 20) | Antigravity | todo | |
+| V3-606 | Noise from roads, industry, rail and the airport, with its map view (brief 20) | OpenCode | todo | |
 | V3-720 | Download the free CC0 art (brief 32) | Antigravity | done | #330: 26 texture folders. No tree models, grass cut-outs or cars |
 | V3-721 | One finished street with the free art (brief 33) | GPT | in-progress | #331 draft; needs after pictures and the owner's approval |
 | V3-730 | Tests for the route-finding queue (brief 34) | Goose | done | #344 (Goose) |
@@ -160,6 +160,12 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-815 to V3-817 | Trees, cars and streets that look finished (brief 39) | GPT | todo | First release |
 | V3-763 to V3-766 | Saving keeps everything (brief 37) | OpenCode | todo | First release. Chat 4 |
 | V3-818 | Final test of the whole game | Claude | todo | When the rest of the first release is merged |
+| V3-828 | Release test: every scenario runs 12 months | OpenCode | todo | Chat 5 |
+| V3-829 | Release test: every map type gives buildable land | OpenCode | todo | Chat 5 |
+| V3-830 | Release test: every transit mode can be built and carries riders | OpenCode | todo | Chat 5 |
+| V3-831 | Release test: every city style grows buildings | OpenCode | todo | Chat 5 |
+| V3-832 | Release test: each cheat and city option works on and off | OpenCode | todo | Chat 5 |
+| V3-833 | Release test: the mod loader loads a mod | OpenCode | todo | Chat 5 |
 | V3-801 | Sample region with finished cities, residential first (brief 36) | GPT | todo | The owner said yes on 24 December |
 | V3-802 | Automatic check that every sample city loads and runs (brief 36) | Antigravity | todo | After V3-801 and its current queue |
 | V3-755 to V3-762 | More logic tests (brief 37) | Goose | closed | 755 to 759 merged; 760 to 762 dropped |
@@ -460,7 +466,7 @@ Rules: section 9 of `docs/WORKING-TOGETHER.md`. One small pull request each.
 
 **First, for the release, in this order:** V3-600, V3-601, and V3-802 once V3-801 exists. Do not edit `game/vehicle_models.gd`, `game/tree_models.gd`, `game/road_mesh_builder.gd` or the road shader: GPT is rebuilding them. The list below comes after the release.
 
-**After the weekly refill:** V3-602 sewage, V3-603 rubbish trucks, V3-604, V3-606, then V3-711, V3-708, V3-702, V3-709, V3-705, V3-703, V3-704, V3-700 and V3-701, V3-710, V3-707, V3-706, then V3-600 and V3-601.
+**After the weekly refill:** V3-600 and V3-601 (release, above), then V3-711, V3-702, V3-708, V3-709, V3-705, V3-703, V3-700 and V3-701, V3-710, V3-707. V3-604 only once V3-602, V3-603 and V3-733 are merged. **Not yours any more:** V3-602, 603, 606, 704, 706, 732, 733 (OpenCode, 24 December).
 
 ## OpenCode's queue
 
@@ -468,7 +474,7 @@ Rules: section 9 of `docs/WORKING-TOGETHER.md`. One small pull request each.
 - Chat 2: V3-811, to the end.
 - Chat 3: fix #387, then V3-603 (brief 17), V3-704 (brief 30).
 - Chat 4: V3-732 and V3-733 (moved from Antigravity), then more saving tests (`tests/test_oc_save_*.gd`).
-- Chat 5: fix #413 and #414, then V3-828 to V3-833 (release tests).
+- Chat 5: fix #413 and #414, then V3-828 scenarios, 829 map types, 830 transit modes, 831 city styles, 832 cheats and options, 833 mod loader.
 - Chat 6 (new, uses Blender): V3-813, then V3-814.
 - Chat 7 (new): V3-606 (brief 20), V3-706 (brief 28), V3-602 (brief 16). Antigravity skips these, and V3-732/733.
 Rules: section 11 of `docs/WORKING-TOGETHER.md`. Each chat does only its own line, one branch and draft pull request per task.
