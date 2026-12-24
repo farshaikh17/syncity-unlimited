@@ -53,7 +53,7 @@ void fragment() {
 		float repair_noise = noise2(xz * 0.21 + 11.4);
 		float seam = smoothstep(0.58, 0.66, repair_noise);
 		float repair_edge = (smoothstep(0.57, 0.60, repair_noise) - smoothstep(0.64, 0.69, repair_noise)) * fine;
-		base_c *= 1.0 + grit + (broad - 0.5) * 0.38 - seam * 0.24 - repair_edge * 0.11;
+		base_c *= 1.0 + grit + (broad - 0.5) * 0.27 - seam * 0.24 - repair_edge * 0.11;
 		if (UV.y > 0.1) {
 			float x = abs(UV.x);
 			// Two lanes each way on wide roads, one on narrow ones. The oil line in the middle of a lane is dark, the wheel tracks are pale.
@@ -61,7 +61,7 @@ void fragment() {
 			float lane = fract(x / UV.y * lanes);
 			float tracks = 1.0 - smoothstep(0.0, 0.23, abs(abs(lane - 0.5) - 0.25));
 			float oil = 1.0 - smoothstep(0.0, 0.14, abs(lane - 0.5));
-			base_c *= 1.0 + tracks * 0.17 - oil * 0.16;
+			base_c *= 1.0 + tracks * 0.12 - oil * 0.12;
 			base_c *= 1.0 - 0.28 * smoothstep(UV.y - 0.55, UV.y - 0.05, x);
 		}
 		vec2 cell = floor(xz / 16.0);
@@ -84,10 +84,10 @@ void fragment() {
 		base_c *= 1.0 + (hash21(floor(slab)) - 0.5) * 0.16 * fine - joint * 0.30 + (broad - 0.5) * 0.24;
 		rough = 0.86;
 		if (mapped > 0.0) {
-			vec2 tile = xz / 2.4 + 0.5;
+			vec2 tile = xz / 1.8 + 0.5;
 			vec3 scan = texture(paving_color, tile).rgb / vec3(0.224, 0.177, 0.071);
-			base_c *= mix(vec3(1.0), clamp(scan, vec3(0.52), vec3(1.43)), mapped * 0.61);
-			NORMAL = road_map_normal(NORMAL, texture(paving_normal, tile).xy * 2.0 - 1.0, world_x, world_z, view_rotation, mapped * 0.23);
+			base_c *= mix(vec3(1.0), clamp(scan, vec3(0.52), vec3(1.43)), mapped * 0.44);
+			NORMAL = road_map_normal(NORMAL, texture(paving_normal, tile).xy * 2.0 - 1.0, world_x, world_z, view_rotation, mapped * 0.18);
 			rough = mix(rough, clamp(texture(paving_roughness, tile).r, 0.65, 0.95), mapped * 0.58);
 		}
 	} else if (kind < 0.82) {

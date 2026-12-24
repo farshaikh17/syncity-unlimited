@@ -243,7 +243,7 @@ func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 
 func _add_lamp(b: Dictionary, pos: Vector3, yaw: float) -> void:
 	b["lamps"].append(Transform3D(Basis(Vector3.UP, yaw), pos))
-	var bulb_pos: Vector3 = pos + Basis(Vector3.UP, yaw) * Vector3(0.0, 4.35, -0.95)
+	var bulb_pos: Vector3 = pos + Basis(Vector3.UP, yaw) * Vector3(0.0, 4.37, -0.95)
 	b["bulbs"].append(Transform3D(Basis.IDENTITY, bulb_pos))
 	b["pools"].append(Transform3D(Basis.IDENTITY.scaled(Vector3(13.5, 1.0, 13.5)), Vector3(bulb_pos.x, pos.y + 0.05, bulb_pos.z)))
 	b["lamp_pos"].append(bulb_pos)
