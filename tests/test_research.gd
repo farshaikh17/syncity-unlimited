@@ -30,10 +30,10 @@ static func _loads(assert_fn: Callable) -> void:
 
 static func _start(assert_fn: Callable) -> void:
 	# Too small: nuclear opens at 8,000 people.
-	var small: SimWorld = _world(funds: 100000, pop: 1000)
+	var small: SimWorld = _world(100000, 1000)
 	assert_fn.call(not small.research.start_research(small, "nuclear"), "Research: a small city cannot start nuclear")
 	# Cannot afford it.
-	var poor: SimWorld = _world(funds: 100, pop: 9000)
+	var poor: SimWorld = _world(100, 9000)
 	assert_fn.call(not poor.research.start_research(poor, "nuclear"), "Research: a city that cannot pay cannot start")
 	# Unknown branch.
 	var world: SimWorld = _world()
@@ -47,7 +47,7 @@ static func _start(assert_fn: Callable) -> void:
 
 
 static func _progress(assert_fn: Callable) -> void:
-	var world: SimWorld = _world(funds: 100000, pop: 9000)
+	var world: SimWorld = _world(100000, 9000)
 	world.research.start_research(world, "solar")  # 30000, four months
 	assert_fn.call(world.funds == 70000, "Research: starting solar deducts the cost")
 	for m: int in range(4):
@@ -69,7 +69,7 @@ static func _cheat(assert_fn: Callable) -> void:
 
 
 static func _gates(assert_fn: Callable) -> void:
-	var world: SimWorld = _world(funds: 100000, pop: 9000)
+	var world: SimWorld = _world(100000, 9000)
 	# After researching nuclear, fusion is flagged as unlocked.
 	world.research.start_research(world, "nuclear")
 	for m: int in range(6):
