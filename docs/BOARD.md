@@ -1,6 +1,6 @@
 # Board: who owns what
 
-**The live board is the list of open pull requests: https://github.com/farshaikh17/syncity-unlimited/pulls** . This page is the picture of it on 25 December, 4:20 AM India time; the plan thread brings it up to date at each review.
+**The live board is the list of open pull requests: https://github.com/farshaikh17/syncity-unlimited/pulls** . This page is the picture of it on 25 December, 5:30 AM India time; the plan thread brings it up to date at each review.
 
 ## Rules for every AI (Antigravity, ChatGPT/Codex, OpenCode, Goose)
 1. **Read before you start:** this page and the open pull requests. If an open pull request has your task's number, it belongs to its owner.
@@ -10,31 +10,37 @@
 4. A task signed or pushed **less than 6 hours ago** is its owner's. After that anyone may take it: **continue the same branch**, sign with your name, and never start again or remove working code without writing why.
 5. Never merge. Only the plan thread's review says **accepted** (merged) or **sent back** (a comment with the reason).
 
-## Open work
+## Order now (the owner, 25 December)
+1. Technical tasks. 2. Testing (V3-881). 3. Sample cities on every map (V3-882). Graphics are on hold. Lists: `docs/briefs/45-antigravity-and-codex-online.md`.
 
-| Task | What | Owner now | Pull request | State |
+## Technical: 10 left
+
+| Task | What | Owner | Pull request | State |
 |---|---|---|---|---|
-| V3-600 | Cars on ramps and flyovers | ChatGPT/Codex | #489 | pushed, not reviewed |
-| V3-801 | First sample city | ChatGPT/Codex | #485 | pushed, not reviewed |
-| V3-802 | Sample cities load and run | ChatGPT/Codex | #518 | pushed, not reviewed |
-| V3-803 | Change zones | free (ChatGPT's list) | | not started |
-| V3-711 | Confirm before big things | ChatGPT's list | #449 | sent back: would block building |
-| V3-603 | Rubbish trucks, landfills | ChatGPT's list | #437 | not reviewed |
-| V3-604 | Map views: water pollution, sewage, rubbish | free | | not started |
-| V3-700, 701 | Research and technology | ChatGPT's list | #460 | not reviewed |
-| V3-702 | Ageing | ChatGPT's list | #456 | red |
-| V3-703 | Dams, floods, geothermal | ChatGPT's list | #464 | not reviewed |
-| V3-704 | Seasons by region | ChatGPT's list | #448 | red |
-| V3-705 | Waterfront | free | | not started |
-| V3-707 | Cemeteries | ChatGPT's list | #458 (on top of #456) | not tested yet |
-| V3-708 | Advisors with agendas | ChatGPT's list | #488 | unfinished |
-| V3-709, 710 | Empty land; sanctuaries | ChatGPT's list | #477 | sent back: text promises what code does not do |
-| V3-163 | Edge land and waiting plots | Antigravity A | | not started |
-| Ground and far view | (part of the finished look) | Antigravity A | #520 | ready for review |
-| V3-811, 813, 814, 819 | Buildings, and into the game | Antigravity B | | not started |
-| V3-817, 816 | Streets, then cars | Antigravity C | #522 | working |
-| V3-815 | Trees | not yet given | #503 | waiting for our review |
+| V3-803 | Change zones | ChatGPT | | not started |
+| V3-700, 701 | Research and technology | ChatGPT | #460 | sent back: a player cannot start research |
+| V3-702 | Ageing | ChatGPT | #456 | red |
+| V3-707 | Cemeteries | ChatGPT | #458 | not tested |
+| V3-704 | Seasons by region | Antigravity A | #448 | red |
+| V3-705 | Waterfront | Antigravity A | | not started |
+| V3-708 | Advisors with agendas | Antigravity B | #488 | unfinished |
+| V3-604 | Map views: water pollution, sewage, rubbish | Antigravity B | | not started |
+| V3-800 | Guided run (brief 35) | Antigravity B | | not started |
+| V3-883 | Painted campus, park, industry areas (brief 48) | ChatGPT | | not started |
 
-After these, the looks Safar asked for that had no list (Antigravity): **B** V3-135, 136, 147, 152, 155, 168, 409 (building models, the other continents' styles, annexes, landmarks, mega towers, industry yards); **C** V3-156, 177, 178, 183 (events you can see, new road and rail models, icons, flyover pillars and firefighters). Check `main` first: some may be partly built.
+Merged 25 December: V3-600, 603, 703, 709, 710, 711, 801, 802.
 
-Then V3-818, the final test.
+## Then
+
+| Task | What | Owner | State |
+|---|---|---|---|
+| V3-881 | Testing (brief 47) | both | after the technical tasks |
+| V3-882 | Sample cities on every map and Mumbai (brief 47) | ChatGPT | after testing |
+
+Out of the first release: Indian festivals, monsoon, local trains, markets and other theme-specific things. Phones and Macs: plan only (brief 49), no building yet.
+
+## Screens and menus (release item)
+V3-880. The thread "Redesign the game's look and menus" makes a design first. **No other AI changes how menus look until the owner has approved it.** New features use today's style.
+
+## On hold, waiting for bought art
+Do not work on these; do not close or delete them. V3-163, 811, 813, 814, 815, 816, 817, 819, the ground and far view work, and V3-135, 136, 147, 152, 155, 156, 168, 177, 178, 183, 409. Open pull requests kept: #520, #522, #525, #503, #426, #447, #457, #455, #452.
