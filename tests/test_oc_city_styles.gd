@@ -15,14 +15,15 @@ static func run(assert_fn: Callable) -> void:
 		world.funds = 1_000_000
 		world.milestones.unlock_all()
 		world.wide.set_city_theme(world, theme)
-		# Three roads with residential, commercial and industrial zones beside them.
-		world.command_bus.place_road(Vector2i(10, 40), Vector2i(40, 40), "street")
-		world.command_bus.place_road(Vector2i(10, 49), Vector2i(40, 49), "street")
-		world.command_bus.place_road(Vector2i(10, 58), Vector2i(40, 58), "street")
-		world.command_bus.zone_area(Rect2i(11, 41, 38, 8), Zones.Type.RESIDENTIAL_LOW)
-		world.command_bus.zone_area(Rect2i(11, 50, 38, 8), Zones.Type.COMMERCIAL_LOW)
-		world.command_bus.zone_area(Rect2i(11, 59, 38, 8), Zones.Type.INDUSTRIAL_LOW)
-		for m: int in range(36):
+		# Grid of roads with residential, commercial and industrial zones beside them.
+		for y: int in [40, 49, 58]:
+			world.command_bus.place_road(Vector2i(30, y), Vector2i(80, y), "street")
+		for x: int in [30, 55, 80]:
+			world.command_bus.place_road(Vector2i(x, 40), Vector2i(x, 67), "street")
+		world.command_bus.zone_area(Rect2i(31, 41, 49, 8), Zones.Type.RESIDENTIAL_LOW)
+		world.command_bus.zone_area(Rect2i(31, 50, 49, 8), Zones.Type.COMMERCIAL_LOW)
+		world.command_bus.zone_area(Rect2i(31, 59, 49, 8), Zones.Type.INDUSTRIAL_LOW)
+		for m: int in range(24):
 			world.tick(30)
 		assert_fn.call(world.buildings.size() > 0, "City styles: buildings grow in %s style (%d)" % [theme, world.buildings.size()])
 		assert_fn.call(world.demand_model.pop_total > 0, "City styles: people live in %s style (%d)" % [theme, world.demand_model.pop_total])
