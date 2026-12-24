@@ -23,6 +23,15 @@ void fragment() {
 		float tint = mix(0.82, 1.24, UV2.y);
 		color = mix(color * tint, vec3(0.24, 0.24, 0.23), 0.28 + edge * 0.38);
 		rough = 0.20;
+	} else if (use_maps && COLOR.a > 0.76 && COLOR.a < 0.85) {
+		vec2 ground = model_pos.xz;
+		vec3 soil = texture(surface_color, vec3(ground / 1.3, 4.0)).rgb;
+		vec3 grass = texture(surface_color, vec3(ground / 1.8, 5.0)).rgb;
+		float patch = texture(surface_color, vec3(ground / 3.8 + vec2(0.12, 0.48), 4.0)).r;
+		float growth = smoothstep(0.17, 0.38, patch);
+		color = mix(soil * 0.65, grass * vec3(0.62, 0.61, 0.54), growth);
+		rough = mix(texture(surface_detail, vec3(ground / 1.3, 4.0)).b,
+			texture(surface_detail, vec3(ground / 1.8, 5.0)).b, growth);
 	} else if (use_maps && COLOR.a < 0.57) {
 		vec3 axis = abs(model_normal);
 		vec2 uv = axis.y > 0.5 ? model_pos.xz : vec2(axis.x > 0.5 ? model_pos.z : model_pos.x, -model_pos.y);

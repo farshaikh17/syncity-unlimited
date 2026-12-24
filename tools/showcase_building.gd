@@ -13,7 +13,6 @@ const FRAME: Color = Color("#484743")
 const CAP: Color = Color("#9a958c")
 const GLAZING: Color = Color("#576168")
 const SOIL: Color = Color("#6b5f4b")
-const GROUNDCOVER: Color = Color("#58633f")
 const MAP_SIZE: int = 512
 
 
@@ -85,11 +84,6 @@ static func _entry_forecourt(st: SurfaceTool) -> void:
 		for edge: float in [-1.0, 1.0]:
 			_box(st, Vector3(x, 0.058, z + edge * 1.16), Vector3(7.5, 0.14, 0.12), BASE)
 			_box(st, Vector3(x + edge * 3.71, 0.058, z), Vector3(0.12, 0.14, 2.28), BASE)
-		for patch: int in range(3):
-			var offset: float = float(patch - 1) * 2.04 + side * 0.19
-			var a: Vector3 = Vector3(x + offset, 0.088, z + 0.08 * float(patch - 1))
-			_quad(st, Basis.IDENTITY, a + Vector3(-0.93, 0, -0.65), a + Vector3(0.57, 0, -0.72),
-				a + Vector3(0.88, 0, 0.49), a + Vector3(-0.70, 0, 0.67), GROUNDCOVER)
 
 
 static func _facade(st: SurfaceTool, turn: Basis, width: float, face: float, front: bool) -> void:
@@ -181,13 +175,14 @@ static func _surface_kind(color: Color) -> float:
 		CAP: return BuildingMeshOps.MAT_WALL
 		BASE: return BuildingMeshOps.MAT_STONE
 		GLAZING: return BuildingMeshOps.MAT_GLASS
+		SOIL: return BuildingMeshOps.MAT_LAWN
 	return BuildingMeshOps.MAT_TRIM
 
 
 static func _set_surface_maps(material: ShaderMaterial) -> bool:
 	var colors: Array[Image] = []
 	var data: Array[Image] = []
-	for folder: String in ["brick_02", "plaster_02", "concrete_02", "gravel_01"]:
+	for folder: String in ["brick_02", "plaster_02", "concrete_02", "gravel_01", "soil_01", "grass_01"]:
 		var root: String = "res://assets/textures/".path_join(folder)
 		var albedo: Image = _read_map(root.path_join("color.jpg"))
 		var normal: Image = _read_map(root.path_join("normal.jpg"))
