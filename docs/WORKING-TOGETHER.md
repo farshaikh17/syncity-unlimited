@@ -95,7 +95,7 @@ Merged is `in-review` in `TASKS.md`. It becomes `done` after the Controls team h
 The owner added GPT as a third builder on 2026-12-23, to share the work and the usage limits.
 
 - **New chat? Start here:** read "Where GPT's work stands" in `TASKS.md`, then look at your own open pull requests and their comments. Do not start anything a pull request already covers.
-- **Your work is all graphics, environment and UI/UX** (the owner, 2026-12-24), in the order given in `TASKS.md`. Do several tasks in a session and do not wait for review, except that the new look is not spread beyond the one street (V3-721) until the owner approves the pictures. No money is spent: only your own work and free assets that may be sold (CC0, see brief 32).
+- **Your work is all graphics, environment and UI/UX** (the owner, 2026-12-24), in the order given in `TASKS.md`. Do several tasks in a session and never wait for a review or a merge (the owner, 24 December). No money is spent: only your own work and free assets that may be sold (CC0, see brief 32).
 - **The hourly routine** (the owner, 2026-12-23: a major overhaul of graphics, design, look and feel). Run it in **every** session, also a scheduled one:
   1. Get the latest `main`. Answer the comments on your pull requests.
   2. Take in-game pictures: the **Screenshots** check runs on every `gpt/` pull request that touches what is seen, and can be started by hand (Actions, Screenshots). Download `screenshots` and look. If your connection cannot take the zip (issue #314), read the small copies on the **`screenshots` branch**: `pr-<number>/contact-sheet.jpg` and one JPG per view (`latest/` for a run started by hand), or `text/*.jpg.b64` in the same folder, which you decode to a JPG (`base64 -d`) and open. It draws in software, so judge the look, not the speed. Add shots to `tools/capture.gd` for what it does not show (mega towers, wonders, menus).
@@ -149,6 +149,8 @@ Added by the owner on 2026-12-24: the Goose app on their laptop with a free NVID
 - **If you cannot run the tests, stop.** Say what stops you and push no code. Use the **standard** Godot 4.8 download (on Windows, `Godot_v4.8-stable_win64`), not the `.NET`/`mono` one: this project needs no .NET. Run the two commands under **Test** in section 8.
 - **Two failed tries, then stop** and say in plain words what failed, with the error. Never claim a test passed unless you ran it and saw it pass.
 - **No play testing.** No spending or signing up. Never put a password or token in a file, commit or pull request.
+- **Give your own copy's full path after `--path`** in every Godot command, and check `project.godot` is there first. Never run Godot from a parent folder.
+- **Never close Godot by name** (no `taskkill` by image name, no `Stop-Process -Name`). Stop only the process you started yourself, by its process id.
 
 ## 11. OpenCode
 
@@ -160,3 +162,5 @@ Added by the owner on 2026-12-24: OpenCode with the free DeepSeek V4.1 Flash mod
 - **Change only what the task names.** Never push to `main`, merge, rewrite history, delete a branch, delete or weaken a test, or edit `TASKS.md`, `AGENTS.md` or anything in `docs/`.
 - Run the two commands under **Test** in section 8 before every push and write what you saw. If they cannot run, stop. Never claim a test passed unless you saw it pass.
 - Two failed tries, then stop and say what failed. No spending or signing up. No passwords or tokens in any file, commit or pull request: the repository is public.
+- **Give your own copy's full path after `--path`** in every Godot command, and check `project.godot` is there first. Never run Godot from a parent folder.
+- **Never close Godot by name** (no `taskkill` by image name, no `Stop-Process -Name`). Stop only the process you started yourself, by its process id.

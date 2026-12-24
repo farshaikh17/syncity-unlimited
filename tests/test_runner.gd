@@ -10,7 +10,13 @@ func _init() -> void:
 	_test_project_settings()
 	_test_main_scene_loads_and_instantiates()
 	for file_name: String in _find_test_files():
-		(load("res://tests/" + file_name) as GDScript).call("run", _assert_true)
+		# A file that does not load must fail the run. Calling into it would stop
+		# this function before quit(), and Godot would then run for ever.
+		var script: GDScript = load("res://tests/" + file_name) as GDScript
+		if script == null or not script.can_instantiate():
+			_assert_true(false, file_name + " does not load (see the error above)")
+			continue
+		script.call("run", _assert_true)
 
 	if _failures > 0:
 		printerr("FAILED: %d test(s) failed." % _failures)
