@@ -347,7 +347,11 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	world.fires.burning = runtime.get("fires_burning", {}) as Dictionary
 	world.fires.fires_total = int(runtime.get("fires_total", 0))
 	world.neighbours.deals = runtime.get("neighbours_deals", {}) as Dictionary
-	world.lending.loans = runtime.get("lending_loans", []) as Array
+	# Typed arrays cannot be assigned directly in GDScript 4.8; rebuild element by element.
+	var loans_data: Array = runtime.get("lending_loans", []) as Array
+	world.lending.loans.clear()
+	for i in range(loans_data.size()):
+		world.lending.loans.append(loans_data[i])
 	world.lending.shares = runtime.get("lending_shares", {}) as Dictionary
 	if not world.road_graph.extras.is_empty():
 		world.road_graph.rebuild_graph()
