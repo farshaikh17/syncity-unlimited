@@ -49,6 +49,8 @@ It passes when the last line is `PASSED: All tests passed.` **and** the output h
 
 # Overnight queue (24 December)
 
+**If you cannot run the tests on this machine, stop: get them running first (section 10 of `docs/WORKING-TOGETHER.md`) and push no untested work.** **Run the whole test command and read the result before every push.** Five of the first eight overnight branches failed GitHub's tests (V3-732, 735, 736, 737, 738): they were not merged. A branch with a `[FAIL]` line is not finished. After the last row, go back and fix those five on their own branches (merge `main` in first). V3-734, 739 and 740 are merged.
+
 Do them in this order, **each on its own branch from a fresh `main`**, without waiting for merges. No two touch the same file. Commit and push each one before starting the next. If a pull request form needs the owner, push and carry on. **If a task fails twice, note why, leave it and go to the next.** At the end, list every task: branch, what passed, what failed.
 
 ## N1: V3-732 and V3-733 together, the Parking and Rubbish map views
@@ -90,3 +92,8 @@ For each row: branch `goose/<ID>-<name>-tests`, **one new file** `tests/test_goo
 | V3-752 | pollution | step_month |
 | V3-753 | transit_planner | best, forget |
 | V3-754 | desirability | step_month |
+
+## Running Godot on a shared laptop (Goose and OpenCode)
+
+- **Give your own copy's full path after `--path`** in every Godot command, and check `project.godot` is there first. Never run Godot from a parent folder.
+- **Never close Godot by name** (no `taskkill` by image name, no `Stop-Process -Name`). Stop only the process you started yourself, by its process id.

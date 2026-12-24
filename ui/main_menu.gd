@@ -34,7 +34,8 @@ signal closed()
 const CITY_NAMES: Array[String] = ["Riverbend", "Oakhaven", "Silverlake", "Maple Falls", "Brightwater", "Stonebridge", "Westmere", "Clearhill", "Fairview", "Pinecrest"]
 ## How wide each page is, in a screen of 1280.
 const PAGE_WIDTHS: Dictionary = {"home": 340.0, "new": 1120.0, "options": 520.0, "load": 560.0, "settings": 940.0, "controls": 820.0, "help": 680.0, "mods": 680.0, "ai": 680.0, "music": 560.0, "credits": 760.0}
-const COLUMN_GAP: int = 36
+const COLUMN_GAP: int = 24
+const PAGE_INSET: float = 20.0
 ## Tiles along one side -> what the New City page calls it.
 const MAP_SIZES: Dictionary = {
 	128: "Small, 1 km wide, fastest",
@@ -149,9 +150,8 @@ func _build_ui() -> void:
 	_root.add_child(_shade)
 
 	_panel = PanelContainer.new()
-	var glass: StyleBoxFlat = UiTheme.box(Color(UiTheme.PANEL, 0.9), 0, 36)
-	glass.border_color = UiTheme.HAIRLINE
-	glass.border_width_right = 1
+	var glass: StyleBoxFlat = UiTheme.window_box(16)
+	glass.set_content_margin_all(24.0)
 	_panel.add_theme_stylebox_override("panel", glass)
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	_root.add_child(_panel)
@@ -164,7 +164,10 @@ func _show_page(page: String) -> void:
 	var changed: bool = _page != page
 	_page = page
 	# The home page is a narrow strip. The others take the room they need, so nothing has to hide below the edge.
-	_panel.custom_minimum_size.x = float(PAGE_WIDTHS.get(page, 340.0))
+	var inset: float = 0.0 if page == "home" else PAGE_INSET
+	_panel.offset_left = inset
+	_panel.offset_top = inset
+	_panel.custom_minimum_size.x = minf(float(PAGE_WIDTHS.get(page, 560.0)), _root.size.x - 2.0 * inset) if _root.size.x > 0.0 else float(PAGE_WIDTHS.get(page, 560.0))
 	_body.alignment = BoxContainer.ALIGNMENT_CENTER if page == "home" else BoxContainer.ALIGNMENT_BEGIN
 	# The home page has many lines, so they stand closer together and all fit on a 720 high screen.
 	_body.add_theme_constant_override("separation", 3 if page == "home" else 8)
@@ -201,8 +204,8 @@ func _show_page(page: String) -> void:
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_body.add_child(note)
 	# Once the old page is out, the panel shrinks to what the new one needs.
-	_panel.set_deferred("offset_right", 0.0)
-	_panel.set_deferred("offset_bottom", 0.0)
+	_panel.set_deferred("offset_right", inset)
+	_panel.set_deferred("offset_bottom", -inset)
 	if changed and is_inside_tree():
 		if _page_fade != null:
 			_page_fade.kill()
@@ -284,12 +287,14 @@ func _add_version_and_crash_note() -> void:
 func _build_new_page() -> void:
 	_head("New City")
 	var page_body: VBoxContainer = _body
-	var columns: Array[VBoxContainer] = _columns([1.1, 1.0, 1.0])
+	var columns: Array[VBoxContainer] = _columns([1.15, 1.0, 1.0])
 	_body = columns[0]
 	_body.add_child(UiTheme.label("City name", 16))
 	var name_edit: LineEdit = LineEdit.new()
 	name_edit.text = _city_name
 	name_edit.max_length = 24
+	name_edit.placeholder_text = "City name"
+	name_edit.tooltip_text = "Name used for this city and its saves"
 	name_edit.text_changed.connect(func(t: String) -> void: _city_name = t)
 	_body.add_child(name_edit)
 	_gap(4)
@@ -302,7 +307,8 @@ func _build_new_page() -> void:
 			if str(pl["status"]) == want and (pl["rect"] as Rect2i).has_area():
 				free_ids.append(int(pl["id"]))
 	var mode_btn: OptionButton = OptionButton.new()
-	mode_btn.add_item("A plot of the region (neighbours, trade)")
+	mode_btn.add_item("Land in the region")
+	mode_btn.tooltip_text = "Choose regional land for neighbours and trade, or start on a separate map"
 	mode_btn.add_item("Random land on its own")
 	mode_btn.add_item("Shape my own land first")
 	mode_btn.add_item("Mumbai (real map)")
@@ -314,7 +320,9 @@ func _build_new_page() -> void:
 		var dims: Vector2i = region.plot_dims(id)
 		var share: float = land.buildable_share(region.plot_origin(id), dims)
 		var town: String = ", has a small town" if str(region.plots[id]["status"]) == "town" else ""
-		plot_btn.add_item("%s  %dx%d  %d%% buildable%s" % [str(region.plots[id]["name"]), dims.x, dims.y, roundi(share * 100.0), town], id)
+		var caption: String = "%s · %d%% buildable" % [str(region.plots[id]["name"]), roundi(share * 100.0)]
+		plot_btn.add_item(caption, id)
+		plot_btn.set_item_tooltip(plot_btn.item_count - 1, "%d × %d tiles%s" % [dims.x, dims.y, town])
 	if free_ids.has(new_city_plot):
 		plot_btn.selected = free_ids.find(new_city_plot)
 	_body.add_child(plot_btn)
@@ -325,7 +333,7 @@ func _build_new_page() -> void:
 	type_btn.selected = LandGen.TYPES.find(new_city_land) + 1
 	_body.add_child(type_btn)
 	var picture: TextureRect = TextureRect.new()
-	picture.custom_minimum_size = Vector2(0, 230)
+	picture.custom_minimum_size = Vector2(0, 192)
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_body.add_child(picture)
@@ -356,7 +364,7 @@ func _build_new_page() -> void:
 		row.visible = random or mode_btn.selected == 2
 		other_btn.visible = random
 		picture.visible = not new_city_own_land
-		legend.text = "You start with flat, dry land. Raise hills, dig rivers and lakes and plant forests for free, then build." if new_city_own_land else "Blue is water, darker green is higher"
+		legend.text = "You start with flat, dry land. Raise hills, dig rivers and lakes and plant forests for free, then build." if new_city_own_land else "Blue shows water. Dark green shows higher ground."
 		if real:
 			legend.text = "All of Mumbai island at about 1:6. Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme do not incur any liability for any use of the data."
 		if in_region:
@@ -403,7 +411,7 @@ func _build_look_list() -> void:
 			_paint_looks(ids, buttons))
 		b.toggle_mode = true
 		b.set_meta("label", CityThemes.theme_name(id))
-		b.custom_minimum_size = Vector2(0, 62)
+		b.custom_minimum_size = Vector2(0, 65)
 		b.tooltip_text = CityThemes.theme_text(id)
 		var words: VBoxContainer = VBoxContainer.new()
 		words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
@@ -412,7 +420,7 @@ func _build_look_list() -> void:
 		words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		words.add_theme_constant_override("separation", -2)
 		for text: String in [CityThemes.theme_name(id), CityThemes.theme_text(id)] as Array[String]:
-			var line: Label = UiTheme.label(text, 14 if words.get_child_count() == 0 else 12)
+			var line: Label = UiTheme.label(text, 14 if words.get_child_count() == 0 else 13)
 			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			line.max_lines_visible = 2
 			line.custom_minimum_size = Vector2(0, 0 if words.get_child_count() == 0 else 34)
@@ -452,8 +460,9 @@ func _build_load_page() -> void:
 	var entries: Array[Dictionary] = SaveFiles.list()
 	if entries.is_empty():
 		_body.add_child(UiTheme.label("No saved cities yet.", 15, UiTheme.MUTED))
+		return
 	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, _page_room())
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_body.add_child(scroll)
 	var box: VBoxContainer = VBoxContainer.new()
@@ -465,9 +474,19 @@ func _build_load_page() -> void:
 		var details: String = _local_time(float(entry.get("saved_at", 0.0)))
 		if entry.has("population"):
 			details = "%s people  ·  %s  ·  %s" % [UiTheme.number(int(entry["population"])), UiTheme.money(int(entry["funds"])), details]
-		var btn: Button = UiTheme.button("%s\n%s" % [text, details], func() -> void: load_city_requested.emit(path))
-		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.custom_minimum_size = Vector2(0, 56)
+		var btn: Button = UiTheme.button("", func() -> void: load_city_requested.emit(path), "Load " + text)
+		btn.set_meta("label", text)
+		btn.custom_minimum_size = Vector2(0, 58)
+		var words: VBoxContainer = VBoxContainer.new()
+		words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 9)
+		words.alignment = BoxContainer.ALIGNMENT_CENTER
+		words.add_theme_constant_override("separation", 2)
+		btn.add_child(words)
+		for label: Label in [UiTheme.label(text, 16), UiTheme.label(details, 13, UiTheme.MUTED)]:
+			label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			words.add_child(label)
 		box.add_child(btn)
 
 
@@ -481,7 +500,7 @@ func _build_checkpoints_page() -> void:
 	_body.add_child(name_edit)
 	_big_button("Keep this moment", func() -> void: checkpoint_requested.emit(name_edit.text), true)
 	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(380, maxf(160.0, _page_room() - 160.0))
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_body.add_child(scroll)
 	var box: VBoxContainer = VBoxContainer.new()
@@ -511,7 +530,7 @@ func _build_checkpoints_page() -> void:
 func _build_credits_page() -> void:
 	_head("Credits and licences")
 	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 480)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_body.add_child(scroll)
 	var words: Label = UiTheme.label(Licences.text(), 13, UiTheme.MUTED)
@@ -525,9 +544,10 @@ func _build_settings_page() -> void:
 	var page_body: VBoxContainer = _body
 	var columns: Array[VBoxContainer] = _columns([1.0, 1.0])
 	_body = columns[0]
-	_body.add_child(UiTheme.label("Picture", 16))
-	_body.add_child(UiTheme.label("Quality. Low is the fastest", 14, UiTheme.MUTED))
+	_body.add_child(UiTheme.label("Graphics", 16))
+	_body.add_child(UiTheme.label("Quality preset", 14, UiTheme.MUTED))
 	var quality: OptionButton = _options(SpeedTest.PRESETS, int(settings.quality_preset))
+	quality.tooltip_text = "Lower presets reduce rendering detail for slower computers"
 	quality.item_selected.connect(func(idx: int) -> void:
 		settings.apply_preset(idx as GameSettings.QualityPreset)
 		_commit_settings())
@@ -542,7 +562,7 @@ func _build_settings_page() -> void:
 	_body.add_child(UiTheme.button("Speed test: find the best quality for this computer", func() -> void: speed_test_requested.emit()))
 	_body.add_child(UiTheme.button("Credits and licences", func() -> void: _open("credits")))
 	_gap(8)
-	_body.add_child(UiTheme.label("Reading and help", 16))
+	_body.add_child(UiTheme.label("Accessibility and help", 16))
 	_body.add_child(UiTheme.label("Size of buttons and text", 14, UiTheme.MUTED))
 	var room: int = GameSettings.max_ui_scale(Vector2(DisplayServer.window_get_size()))
 	if room < 125:
@@ -581,7 +601,7 @@ func _build_mods_page() -> void:
 	_head("Mods")
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size = Vector2(0, _page_room())
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_body.add_child(scroll)
 	var page: ModsPage = ModsPage.new()
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -593,7 +613,7 @@ func _build_ai_page() -> void:
 	_head("AI Player")
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size = Vector2(0, _page_room())
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_body.add_child(scroll)
 	var page: AiPage = AiPage.new()
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -621,7 +641,7 @@ func _build_help_page() -> void:
 	search.clear_button_enabled = true
 	_body.add_child(search)
 	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, _page_room() - 44.0 - (36.0 if can_resume else 0.0))
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_body.add_child(scroll)
 	var list: VBoxContainer = VBoxContainer.new()
@@ -647,7 +667,12 @@ func _build_help_page() -> void:
 
 func _build_controls_page() -> void:
 	_head("Controls")
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_body.add_child(scroll)
 	var grid: GridContainer = GridContainer.new()
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 22)
 	grid.add_theme_constant_override("v_separation", 12)
@@ -655,9 +680,10 @@ func _build_controls_page() -> void:
 		grid.add_child(UiTheme.label(str(kb["keys"]), 14, UiTheme.TEXT))
 		var action: Label = UiTheme.label(str(kb["action"]), 14, UiTheme.MUTED)
 		action.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		action.custom_minimum_size = Vector2(200, 0)
+		action.custom_minimum_size = Vector2(145, 0)
+		action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(action)
-	_body.add_child(grid)
+	scroll.add_child(grid)
 
 
 func _commit_settings() -> void:
@@ -713,12 +739,6 @@ func _note(text: String) -> Label:
 	return l
 
 
-## The height left for the middle of a page, under its name.
-func _page_room() -> float:
-	var screen: float = get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0
-	return maxf(240.0, screen - 130.0)
-
-
 ## Columns next to each other, as wide as their shares. They scroll together when the screen is too low for them.
 func _columns(shares: Array[float]) -> Array[VBoxContainer]:
 	var scroll: ScrollContainer = ScrollContainer.new()
@@ -755,7 +775,7 @@ func _slider(text: String, value: float, change: Callable) -> void:
 	row.add_theme_constant_override("separation", 10)
 	_body.add_child(row)
 	var name_label: Label = UiTheme.label(text, 14, UiTheme.MUTED)
-	name_label.custom_minimum_size = Vector2(130, 0)
+	name_label.custom_minimum_size = Vector2(105, 0)
 	row.add_child(name_label)
 	var sl: HSlider = HSlider.new()
 	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -764,16 +784,23 @@ func _slider(text: String, value: float, change: Callable) -> void:
 	sl.max_value = 1.0
 	sl.step = 0.05
 	sl.value = value
+	sl.tooltip_text = text + " volume"
 	sl.custom_minimum_size = Vector2(0, 22)
+	row.add_child(sl)
+	var percentage: Label = UiTheme.label("%d%%" % roundi(value * 100.0), 13)
+	percentage.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	percentage.custom_minimum_size.x = 42.0
+	row.add_child(percentage)
 	sl.value_changed.connect(func(v: float) -> void:
+		percentage.text = "%d%%" % roundi(v * 100.0)
 		change.call(v)
 		_commit_settings())
-	row.add_child(sl)
 
 
 func _check(text: String, on: bool, change: Callable) -> void:
 	var c: CheckBox = CheckBox.new()
 	c.text = text
+	c.tooltip_text = text
 	c.button_pressed = on
 	c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	c.toggled.connect(func(value: bool) -> void:
