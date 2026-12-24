@@ -44,6 +44,8 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 **Read `docs/briefs/README.md` and the brief of your task before you start.**
 
 ### GPT: start here (24 December)
+**GitHub's checks are off and nothing is being merged** until the account's next billing month (the owner, 24 December). A red mark is not your fault. Keep working all day: each task on its own branch and pull request; build on an earlier branch only when the task needs it, and say which in the pull request. Run the tests yourself and write what you saw.
+
 Do these in order, without asking anyone. **After every task: pull the latest `main` and reread this block and the queue below.** All pushed work is on GitHub.
 1. #312 (V3-138 menus) is merged.
 2. **#331** (V3-721, the street). **The owner has seen the after pictures and rejected them: not realistic, "looks like AI slop".** Read the new last part of `docs/briefs/33-gpt-first-street.md` and follow it: one building, then one tree, then one car done really well, shapes before textures; check each view yourself before showing it. Also keep Medium within 700,000 triangles. **Do not spread the look beyond this street until the owner approves.** While you wait for approval, carry on with the queue below.
@@ -115,6 +117,9 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-733 | Rubbish map view (brief 34) | Goose | todo | |
 | V3-734 | Fix the Rubbish help text (brief 34) | Goose | done | #348 (Goose) |
 | V3-735 to V3-754 | Tests for twenty parts of the game logic, one file each (brief 34) | Goose | todo | |
+| V3-800 | Guided run through the game (brief 35) | unassigned | todo | Waits for the owner's yes |
+| V3-801, V3-802 | Sample region with finished cities, and its automatic check (brief 36) | unassigned | todo | Waits for the owner's yes |
+| V3-755 to V3-762 | More logic tests (brief 37, chat 3) | Goose | todo | |
 | V3-163 | Visible faults in today's build, pictures in `docs/reviews/pictures-2026-12-23/`: (1) land outside the city is flat, bare and pale, no hills or water, at the map edge; (2) industry reads as toy blocks with identical chimneys and container stacks, waiting plots as a brown grid, landfill plots as one identical row; (3) mega towers look plain and cartoon-like; (4) balconies are plain dark boxes, home warning icons float over walls; (5) title screen background is faded and dull | GPT | todo | Fold into V3-161, V3-147, V3-136, V3-409 and V3-137 where they fit |
 | V3-165 | Dark flat panels with a pale side float in the air beside streets near mid-rise buildings at close zoom. They go when building meshes are hidden; nearby models `walkup_2_2_10_1_2` and `office_1930s_2_2_13_2_3`. Picture: `docs/reviews/pictures-2026-12-23/6-floating-panels.jpg` | GPT | todo | A model fault: fix first |
 | V3-164 | Two towers 7 tiles apart report one sky bridge, but none shows at 320 m. Check it | City | done | The bridge shows (final round) |
