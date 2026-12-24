@@ -10,6 +10,24 @@ static func run(assert_fn: Callable) -> void:
 			worst[detail] = maxi(worst[detail], MeshThinner.triangle_count(VehicleModels.get_mesh(body as VehicleModels.Body, detail)))
 	assert_fn.call(worst[0] <= 400 and worst[1] <= 45 and worst[2] <= 32, "Vehicles get simpler with distance: %s triangles" % str(worst))
 
+	for body: int in VehicleModels.BLENDER_BODIES:
+		var vehicle: ArrayMesh = VehicleModels.get_mesh(body as VehicleModels.Body)
+		var geometry: Array = vehicle.surface_get_arrays(0)
+		var uv_parts: PackedVector2Array = geometry[Mesh.ARRAY_TEX_UV2]
+		var has_glass: bool = false
+		var has_front_light: bool = false
+		var has_rear_light: bool = false
+		for part: Vector2 in uv_parts:
+			has_glass = has_glass or roundi(part.x) == VehicleModels.Part.GLASS
+			has_front_light = has_front_light or roundi(part.x) == VehicleModels.Part.HEADLIGHT
+			has_rear_light = has_rear_light or roundi(part.x) == VehicleModels.Part.TAILLIGHT
+		var imported: bool = geometry[Mesh.ARRAY_INDEX] is PackedInt32Array and not (geometry[Mesh.ARRAY_INDEX] as PackedInt32Array).is_empty()
+		assert_fn.call(imported and has_glass and has_front_light and has_rear_light,
+			"Imported vehicle %d retains its glass and both light channels" % body)
+		var bounds: AABB = vehicle.get_aabb()
+		assert_fn.call(absf(bounds.position.y) < 0.025 and absf(bounds.size.z - VehicleModels.body_length(body as VehicleModels.Body)) < 0.03,
+			"Vehicle %d sits on its tyres and matches its simulator length" % body)
+
 	for id: String in ["park", "large_park", "landfill", "elementary_school", "gas_plant"]:
 		var full: int = MeshThinner.triangle_count(LandmarkBuilder.get_mesh(id, Vector2i(2, 2), 8.0))
 		var far: int = MeshThinner.triangle_count(LandmarkBuilder.get_far_mesh(id, Vector2i(2, 2), 8.0))
