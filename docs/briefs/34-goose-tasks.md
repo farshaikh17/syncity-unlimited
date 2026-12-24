@@ -46,3 +46,47 @@ It passes when the last line is `PASSED: All tests passed.` **and** the output h
 - **Also** repaint when services change: add the mode to the `services_changed` connection in `setup`.
 - **Test:** place a landfill in a test world as `tests/test_services.gd` places buildings, then check its colour and an empty tile.
 - **Finished:** tests pass.
+
+# Overnight queue (24 December)
+
+Do them in this order, **each on its own branch from a fresh `main`**, without waiting for merges. No two touch the same file. Commit and push each one before starting the next. If a pull request form needs the owner, push and carry on. **If a task fails twice, note why, leave it and go to the next.** At the end, list every task: branch, what passed, what failed.
+
+## N1: V3-732 and V3-733 together, the Parking and Rubbish map views
+Branch `goose/V3-732-map-views`. Follow G4 and then G5 above, both on this one branch, one pull request.
+
+## N2: V3-734, fix the Rubbish help text
+Branch `goose/V3-734-rubbish-help`. **File:** `sim/help_topics.gd` only. Replace the Rubbish entry's `text` with exactly:
+"Homes, shops and industry make rubbish. Landfills, Recycling Centres, Zero Waste Towers and Waste Plants take it away. A very small town manages by itself. When there is not enough room for it, rubbish piles up and hurts health and the mayor's rating."
+**Finished:** tests pass.
+
+## N3 onwards: tests, one new file per task
+For each row: branch `goose/<ID>-<name>-tests`, **one new file** `tests/test_goose_<name>.gd` (plus its `.uid`), `class_name TestGoose<Name>`. Change no other file.
+
+**How:** read `sim/<name>.gd` from top to bottom. Copy the shape of `tests/test_min_heap.gd`. Where a world is needed use `SimWorld.new(42, 32, 32)`, and see how another file in `tests/` places roads, zones and buildings (`tests/test_road_actions.gd`, `tests/test_services.gd`). Write **at least 6 checks** of what the listed functions really do: the normal case, the empty case and a refused case where there is one. Each check must be able to fail (no `true` checks, no checking a value against itself). Start every message with the file's name, like "Fires: ...".
+
+**If a check fails because the game code looks wrong:** do not change the game and do not bend the test to agree. Take that check out, and write in the pull request what you expected, what happened and the line in the code.
+
+**Finished:** the whole test run passes apart from the two timing tests, with no `SCRIPT ERROR`.
+
+| ID | name | functions to test |
+|---|---|---|
+| V3-735 | fires | ignite, step_day, engines |
+| V3-736 | milestones | evaluate, is_unlocked, next_milestone, unlock_all |
+| V3-737 | bus_lanes | plan, apply, stretches |
+| V3-738 | side_walks | plan, apply, sides_of, decor_of |
+| V3-739 | moving_out | rating_pressure, patience, average_tax, low_tax_room |
+| V3-740 | lending | monthly_of, act, step_month, lent_out |
+| V3-741 | districts | create, rename, remove, paint, district_at, to_dict and from_dict |
+| V3-742 | missions | offered, take, drop, months_left |
+| V3-743 | goals | title, met, open_goals, step_month |
+| V3-744 | achievements | evaluate, is_unlocked (not load_store or save_store: they touch files) |
+| V3-745 | traffic_clock | share, is_rush_hour |
+| V3-746 | walk_paths | plan, apply, near, any |
+| V3-747 | earthworks | plan, apply |
+| V3-748 | repairs | break_road, is_hole, count, total_cost, step_day |
+| V3-749 | road_wear | step_month, clear, apply |
+| V3-750 | tolls | on_stretch, problem, click_cost, apply, month_income |
+| V3-751 | civics | rating_word, life_expectancy, measure, step_month |
+| V3-752 | pollution | step_month |
+| V3-753 | transit_planner | best, forget |
+| V3-754 | desirability | step_month |
