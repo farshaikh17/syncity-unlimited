@@ -302,6 +302,13 @@ static func _dump_runtime(world: SimWorld) -> Dictionary:
 		"cheats": _dump_object(world.cheats),
 		"options": _dump_object(world.options),
 		"wide": world.wide.to_dict(),
+		# Dictionary/Array properties saved explicitly (not picked up by _dump_object):
+		"fires_burning": world.fires.burning,
+		"fires_total": world.fires.fires_total,
+		"neighbours_deals": world.neighbours.deals,
+		"lending_loans": world.lending.loans,
+		"lending_shares": world.lending.shares,
+		"ages": world.aging.ages,
 	}
 
 
@@ -335,6 +342,13 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.cheats, runtime.get("cheats", {}) as Dictionary)
 	_restore_object(world.options, runtime.get("options", {}) as Dictionary)
 	_restore_object(world.road_graph.extras, runtime.get("road_extras", {}) as Dictionary)
+	# Restore Dictionary/Array properties saved explicitly (see _dump_runtime):
+	world.fires.burning = runtime.get("fires_burning", {}) as Dictionary
+	world.fires.fires_total = int(runtime.get("fires_total", 0))
+	world.neighbours.deals = runtime.get("neighbours_deals", {}) as Dictionary
+	world.lending.loans = runtime.get("lending_loans", []) as Array
+	world.lending.shares = runtime.get("lending_shares", {}) as Dictionary
+	world.aging.ages = runtime.get("ages", {}) as Dictionary
 	if not world.road_graph.extras.is_empty():
 		world.road_graph.rebuild_graph()
 	world.traffic.recount_junctions(world.road_graph)

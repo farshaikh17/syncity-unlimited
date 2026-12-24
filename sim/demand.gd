@@ -29,6 +29,8 @@ var education: float = 25.0
 var trade_routes: int = 0
 ## Workers who found no job they can reach in time, although there are free ones. Newcomers hear about that and stay away.
 var stranded_workers: int = 0
+## Reference to the aging system, set by SimWorld so workers come from adults only.
+var aging: AgingSystem = null
 
 const KINDS_C: Array[String] = ["shops", "offices"]
 const KINDS_I: Array[String] = ["farming", "heavy", "manufacturing", "high_tech"]
@@ -217,7 +219,11 @@ func _recompute_from_totals(tuning: Dictionary, has_highway_conn: bool = false) 
 	# Newcomers looking for a fresh start fill a young town; a grown city only attracts people it has jobs for.
 	r_base_growth *= clampf(1.0 - float(pop_total) / maxf(1.0, float(d_cfg.get("residential_base_growth_until", 2000.0))), 0.0, 1.0)
 
-	var p_workers: float = float(pop_total) * workers_ratio
+	var p_workers: float
+	if aging != null:
+		p_workers = float(aging.total_adults())
+	else:
+		p_workers = float(pop_total) * workers_ratio
 	var base_r: float = float(jobs_c + jobs_i + landmark_jobs) * r_job_ratio * (1.0 - float(staying_away.get("homes", 0.0))) - p_workers + r_base_growth
 	base_r -= float(stranded_workers) * r_job_ratio
 	held_back.clear()
