@@ -46,7 +46,7 @@ static func id_of(item: Dictionary) -> String:
 
 
 func has_picture() -> bool:
-	return _texture != null or picture_id in ["street", "road", "avenue", "highway", "ramp", "trumpet", "cloverleaf", "interchange", "roundabout", "junction_lights", "junction_stop", "lanes", "footpath", "cycle_path", "footbridge", "flyover", "reshape", "bus_lane", "trucks", "flip", "jams", "toll", "bus", "tram", "metro", "train", "highspeed", "monorail", "ferry", "skytrain", "lines", "power_line", "water_pipe"]
+	return _texture != null or picture_id.begins_with("median_") or picture_id.begins_with("walk_") or picture_id in ["street", "road", "avenue", "highway", "ramp", "trumpet", "cloverleaf", "interchange", "roundabout", "junction_lights", "junction_stop", "lanes", "footpath", "cycle_path", "footbridge", "flyover", "reshape", "bus_lane", "trucks", "flip", "jams", "toll", "bus", "tram", "metro", "train", "highspeed", "monorail", "ferry", "skytrain", "lines", "power_line", "water_pipe"]
 
 
 func _draw() -> void:
@@ -57,6 +57,9 @@ func _draw() -> void:
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), GRASS)
 	draw_set_transform(Vector2.ZERO, 0.0, size / Vector2(118, 70))
+	if picture_id.begins_with("median_") or picture_id.begins_with("walk_"):
+		_road_option()
+		return
 	match picture_id:
 		"street":
 			_road(16, 0)
@@ -238,6 +241,60 @@ func _draw() -> void:
 
 
 ## A straight road across the card. `marks`: 0 none, 1 dashed middle, 2 a green middle with dashed lanes.
+## Draw the changed strip in context, at the same scale across each set.
+func _road_option() -> void:
+	var median: bool = picture_id.begins_with("median_")
+	var kind: String = picture_id.trim_prefix("median_" if median else "walk_")
+	draw_rect(Rect2(0, 4, 118, 62), ASPHALT)
+	_dashes(Vector2(0, 35), Vector2(118, 35))
+	if kind in ["open", "remove"]:
+		_arrow([42, 20, 76, 20], Vector2.RIGHT)
+		_arrow([76, 50, 42, 50], Vector2.LEFT)
+		return
+	var rows: Array[float] = [13.0]
+	if median:
+		rows[0] = 35.0
+	if kind == "both":
+		rows.append(57.0)
+	if kind.begins_with("side_") and int(kind.trim_prefix("side_")) >= 2:
+		rows[0] = 57.0
+	for y: float in rows:
+		var paving: Color = PAVEMENT
+		if kind in ["park", "trees"] and median:
+			paving = GRASS
+		elif kind == "cycle":
+			paving = Color("33857a")
+		draw_rect(Rect2(0, y - 8, 118, 16), paving)
+		for x: float in [18.0, 45.0, 73.0, 100.0]:
+			match kind:
+				"trees":
+					draw_circle(Vector2(x, y + 1), 6.7, Color("354d37"))
+					draw_circle(Vector2(x, y - 1), 5.3, Color("7a9469"))
+				"parking":
+					draw_rect(Rect2(x - 11, y - 7, 22, 14), ASPHALT)
+					draw_rect(Rect2(x - 11, y - 7, 22, 14), LINE, false, 1.2)
+					_vehicle(Rect2(x - 7, y - 4, 14, 8), Color("83aab9"))
+				"park":
+					draw_line(Vector2(x - 10, y + 4), Vector2(x + 10, y - 4), PAVEMENT, 3.0, true)
+				"cycle":
+					draw_arc(Vector2(x - 5, y + 1), 3.5, 0, TAU, 12, LINE, 1.2, true)
+					draw_arc(Vector2(x + 5, y + 1), 3.5, 0, TAU, 12, LINE, 1.2, true)
+					draw_polyline(PackedVector2Array([Vector2(x - 5, y + 1), Vector2(x - 1, y - 4), Vector2(x + 5, y + 1)]), LINE, 1.2, true)
+				"benches":
+					draw_rect(Rect2(x - 7, y - 4, 14, 8), Color("614632"))
+					draw_line(Vector2(x - 7, y), Vector2(x + 7, y), Color("ac8761"), 1.3)
+				"statue":
+					draw_rect(Rect2(x - 6, y - 6, 12, 12), Color("858783"))
+					draw_circle(Vector2(x, y - 1), 3.6, LINE)
+				"fountain":
+					draw_circle(Vector2(x, y), 7, Color("626e72"))
+					draw_circle(Vector2(x, y), 5, Color("63a9be"))
+					draw_circle(Vector2(x, y), 2, LINE)
+				_:
+					draw_line(Vector2(x, y - 8), Vector2(x, y + 8), Color("889394"), 1.3)
+
+
+
 func _road(wide: float, marks: int) -> void:
 	var top: float = 35.0 - wide * 0.5
 	draw_rect(Rect2(0, top - 5, 118, wide + 10), PAVEMENT)

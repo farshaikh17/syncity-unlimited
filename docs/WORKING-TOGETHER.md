@@ -94,7 +94,8 @@ Merged is `in-review` in `TASKS.md`. It becomes `done` after the Controls team h
 ## 8. GPT
 The owner added GPT as a third builder on 2026-12-23, to share the work and the usage limits.
 
-- **Your work is visual only** (the owner, 2026-12-23, latest): the showcase block first (V3-161), then screen design, models, textures and the continent looks, in the order of the queue in `TASKS.md`. Claude does everything technical and all testing of features. Check your own visual changes as far as you can (project loads, your tests pass, pictures). Do several tasks in a session: claim the next when one is handed over, and do not wait for review. No money is spent: only your own work and free assets that may be sold.
+- **New chat? Start here:** read "Where GPT's work stands" in `TASKS.md`, then look at your own open pull requests and their comments. Do not start anything a pull request already covers.
+- **Your work is all graphics, environment and UI/UX** (the owner, 2026-12-24), in the order given in `TASKS.md`. Do several tasks in a session and do not wait for review, except that the new look is not spread beyond the one street (V3-721) until the owner approves the pictures. No money is spent: only your own work and free assets that may be sold (CC0, see brief 32).
 - **The hourly routine** (the owner, 2026-12-23: a major overhaul of graphics, design, look and feel). Run it in **every** session, also a scheduled one:
   1. Get the latest `main`. Answer the comments on your pull requests.
   2. Take in-game pictures: the **Screenshots** check runs on every `gpt/` pull request that touches what is seen, and can be started by hand (Actions, Screenshots). Download `screenshots` and look. If your connection cannot take the zip (issue #314), read the small copies on the **`screenshots` branch**: `pr-<number>/contact-sheet.jpg` and one JPG per view (`latest/` for a run started by hand), or `text/*.jpg.b64` in the same folder, which you decode to a JPG (`base64 -d`) and open. It draws in software, so judge the look, not the speed. Add shots to `tools/capture.gd` for what it does not show (mega towers, wonders, menus).
@@ -136,3 +137,15 @@ The owner added Antigravity as a further builder from 2026-12-24, for technical 
 - **Never** push to `main`, rewrite history, delete another's branch, skip or weaken a test, or edit `TASKS.md`, `docs/PLAN-V3.md`, `AGENTS.md` or this file.
 - **No play testing**, long automatic games or picture runs unless a task says so.
 - If it cannot push to GitHub, it says so in one line and asks the owner for write access.
+
+## 10. Goose
+
+Added by the owner on 2026-12-24: the Goose app on their laptop with a free NVIDIA Nemotron model. Not yet proven, so it gets small, separate, low-risk tasks.
+
+- **Its tasks** are those in "Goose's queue" at the end of `TASKS.md`, **one at a time, in order**, from `docs/briefs/34-goose-tasks.md`. The next one starts only after the Sim City project has **merged** the one before, unless the queue in `TASKS.md` says two may be done in a row.
+- **Branch** `goose/V3-xxx-short-name`, one **draft** pull request titled `V3-xxx: ...`, first line of the body `Claimed by: Goose`. Mark it ready when done.
+- **Change only the files the task names.** Nothing else, however small. Never a file an open GPT pull request changes.
+- **Never** push to `main`, merge, rewrite history, delete a branch, delete or weaken a test, or edit `TASKS.md`, `AGENTS.md`, this file or anything in `docs/`.
+- **Two failed tries, then stop** and say in plain words what failed, with the error. Never claim a test passed unless you ran it and saw it pass.
+- **No play testing.** No spending or signing up. Never put a password or token in a file, commit or pull request.
+
