@@ -15,6 +15,8 @@ signal left_unconnected(title: String, text: String)
 signal menu_requested()
 ## The player pressed the mouse on the map with a building tool in hand.
 signal drawing_started()
+## A big or risky placement needs confirmation on the consequence card before it is built.
+signal confirm_service(service_id: String, tile: Vector2i, result: Dictionary)
 
 const CLICK_SLOP_PX: float = 6.0
 const STREET_SHADE: Color = Color(0.12, 0.12, 0.13, 1.6)
@@ -31,6 +33,9 @@ var _preview_ok: bool = true
 var _streets_off: bool = false
 var _streets_turned: bool = false
 var _zone_street_tiles: Dictionary = {}
+## A big service the player must confirm on the consequence card before it is built.
+var _pending_service: String = ""
+var _pending_tile: Vector2i = Vector2i(-1, -1)
 
 
 func setup(p_world: SimWorld, p_camera_rig: CameraRig) -> void:
@@ -270,10 +275,29 @@ func _commit_drag() -> void:
 	elif tool_state.mode == ToolState.Mode.SERVICE or tool_state.mode == ToolState.Mode.UTILITY:
 		# Buildings land where the mouse is let go, so a slipped click can be corrected.
 		var spot: Array[Vector2i] = _preview_tiles(bounds)
+		var result: Dictionary = Consequences.of(sim_world, tool_state.service_id, tool_state.hovered_tile)
+		if bool(result["big"]):
+			# A big or risky thing needs confirmation before anything is spent.
+			_pending_service = tool_state.service_id
+			_pending_tile = tool_state.hovered_tile
+			tool_state.cancel_drag()
+			_refresh_highlight()
+			confirm_service.emit(tool_state.service_id, tool_state.hovered_tile, result)
+			return
 		ok = sim_world.command_bus.place_service(tool_state.hovered_tile, tool_state.service_id)
 		if ok and not spot.is_empty() and not _touches_network(spot):
 			left_unconnected.emit(str(_building_def().get("name", "This building")) + " is not connected", _unconnected_text())
 	built.emit(ok)
+
+
+## Place a big service the player confirmed on the consequence card. Nothing is
+## spent until the player presses Build on the card.
+func place_confirmed(service_id: String, tile: Vector2i) -> bool:
+	var ok: bool = sim_world.command_bus.place_service(tile, service_id)
+	_pending_service = ""
+	_pending_tile = Vector2i(-1, -1)
+	built.emit(ok)
+	return ok
 
 
 func _add_transit_stop(tile: Vector2i) -> void:

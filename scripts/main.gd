@@ -72,6 +72,7 @@ var demand_panel: DemandPanel
 var windows: WindowKeeper = WindowKeeper.new()
 var resign_panel: ResignPanel
 var ai_player: AiPlayer
+var consequence_card: ConsequenceCard
 var _sim_speed: int = 1
 ## Days that are due, including the part of the current day that has already run.
 var _days_due: float = 0.0
@@ -135,6 +136,11 @@ func _ready() -> void:
 	plan_bar.name = "PlanBar"
 	add_child(plan_bar)
 	plan_bar.message.connect(func(text: String) -> void: top_bar.show_status(text))
+	consequence_card = ConsequenceCard.new()
+	consequence_card.name = "ConsequenceCard"
+	add_child(consequence_card)
+	consequence_card.build_confirmed.connect(func(sid: String, tile: Vector2i): tool_controller.place_confirmed(sid, tile))
+	tool_controller.confirm_service.connect(func(sid: String, tile: Vector2i, result: Dictionary): consequence_card.show(result, sid, tile))
 	city_map = CityMap.new()
 	city_map.name = "CityMap"
 	add_child(city_map)

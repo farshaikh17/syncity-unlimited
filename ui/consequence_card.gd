@@ -1,8 +1,10 @@
 class_name ConsequenceCard
-extends RefCounted
+extends Control
 ## A card shown before confirming a big or risky placement: what it costs,
 ## what it brings and what it could damage, with Build and Cancel. Cheap,
 ## risk-free things keep the one-line hover text and never show this card.
+## Built from code only, no .tscn scene, so it can be added to the tree
+## from main.gd without a scene file.
 
 signal build_confirmed(service_id: String, tile: Vector2i)
 signal cancelled()
@@ -12,16 +14,21 @@ var _tile: Vector2i = Vector2i(-1, -1)
 var _result: Dictionary = {}
 var _is_open: bool = false
 
+func _ready() -> void:
+	hide()
+
 
 func show(result: Dictionary, service_id: String, tile: Vector2i) -> void:
 	_result = result
 	_service_id = service_id
 	_tile = tile
 	_is_open = true
+	visible = true
 
 
 func hide() -> void:
 	_is_open = false
+	visible = false
 
 
 func is_open() -> bool:
