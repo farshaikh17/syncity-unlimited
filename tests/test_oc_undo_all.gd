@@ -73,6 +73,8 @@ static func run(assert_fn: Callable) -> void:
 	funds_before = world.funds
 
 	# 6. PLACE_INTERCHANGE
+	world.command_bus.place_road(Vector2i(20, 25), Vector2i(30, 25), "road")
+	world.command_bus.place_road(Vector2i(25, 20), Vector2i(25, 30), "road")
 	assert_fn.call(world.command_bus.place_interchange(Vector2i(25, 25), 0, "diamond"), "place interchange")
 	var cost6: int = funds_before - world.funds
 	assert_fn.call(cost6 > 0, "interchange costs money (%d)" % cost6)
@@ -97,6 +99,8 @@ static func run(assert_fn: Callable) -> void:
 	funds_before = world.funds
 
 	# 8. WIDEN_ROADS
+	world.command_bus.place_road(Vector2i(10, 10), Vector2i(20, 10), "road")
+	world.command_bus.place_road(Vector2i(10, 20), Vector2i(20, 20), "road")
 	assert_fn.call(world.command_bus.widen_full_roads(), "widen roads")
 	var cost8: int = funds_before - world.funds
 	assert_fn.call(cost8 >= 0, "widen cost >= 0")
