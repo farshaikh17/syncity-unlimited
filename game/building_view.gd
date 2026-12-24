@@ -5,6 +5,8 @@ extends Node3D
 const DEFAULT_LOD_FULL_DISTANCE: float = 340.0
 const DEFAULT_LOD_CULL_DISTANCE: float = 1600.0
 const APARTMENT_CLOSE_DISTANCE: float = 42.0
+const SHOP_CLOSE_DISTANCE: float = 92.0
+const OFFICE_CLOSE_DISTANCE: float = 142.0
 const CONSTRUCTION_DAYS: int = 12
 ## Past this many buildings each district shares fewer model variants, which cuts draw calls but keeps real architecture.
 const DENSE_CITY_BUILDINGS: int = 1800
@@ -28,6 +30,7 @@ var _generator: BuildingGenerator
 var _facade_material: ShaderMaterial
 var _abandoned_material: ShaderMaterial
 var _apartment_material: ShaderMaterial
+var _commercial_material: ShaderMaterial
 var _apartment_maps: bool = true
 var _scaffolding_mesh: ArrayMesh
 var _scaffolding_mmi: MultiMeshInstance3D
@@ -205,17 +208,30 @@ func set_apartment_maps(use_maps: bool) -> void:
 	if use_maps == _apartment_maps:
 		return
 	_apartment_maps = use_maps
-	if _apartment_material != null:
-		_apartment_material = BlenderApartment.material(use_maps)
-		for store: Dictionary in [_chunk_multimeshes, _chunk_mid_meshes]:
-			for batches: Dictionary in store.values():
-				for instance: MultiMeshInstance3D in batches.values():
-					if instance.has_meta("blender_apartment"):
-						instance.material_override = _apartment_material
+	if _apartment_material == null:
+		return
+	_apartment_material = BlenderApartment.material(use_maps)
+	if _commercial_material != null:
+		_commercial_material = _make_commercial_material()
+	for store: Dictionary in [_chunk_multimeshes, _chunk_mid_meshes]:
+		for batches: Dictionary in store.values():
+			for instance: MultiMeshInstance3D in batches.values():
+				if instance.has_meta("blender_apartment"):
+					instance.material_override = _apartment_material
+				elif instance.has_meta("blender_commercial"):
+					instance.material_override = _commercial_material
+
+
+func _make_commercial_material() -> ShaderMaterial:
+	var material: ShaderMaterial = _apartment_material.duplicate() as ShaderMaterial
+	material.set_shader_parameter("commercial_glow", true)
+	return material
 
 
 func _full_distance(instance: MultiMeshInstance3D) -> float:
-	return minf(lod_full_distance, APARTMENT_CLOSE_DISTANCE) if instance.has_meta("blender_apartment") else lod_full_distance
+	if instance.has_meta("blender_apartment"):
+		return minf(lod_full_distance, APARTMENT_CLOSE_DISTANCE)
+	return minf(lod_full_distance, float(instance.get_meta("commercial_close_distance", lod_full_distance)))
 
 
 func set_lod_distances(full_dist: float, cull_dist: float) -> void:
@@ -267,8 +283,30 @@ func _mesh_params(b: Dictionary, chunk: Vector2i, dense: bool) -> Dictionary:
 			apartment = "white" if floors == 8 and variant % 2 == 0 else "red"
 		else:
 			apartment = "brown"
+	var commercial: String = "" if abandoned else _commercial_style(b, style_id, floors)
 	return {"style": style_id, "size": b["size"], "floors": floors, "tier": tier, "variant": variant,
-		"abandoned": abandoned, "apartment": apartment}
+		"abandoned": abandoned, "apartment": apartment, "commercial": commercial}
+
+
+static func _commercial_style(building: Dictionary, style_id: String, floors: int) -> String:
+	if int(building.get("zone_cat", -1)) != Zones.Category.COMMERCIAL:
+		return ""
+	var size: Vector2i = building["size"] as Vector2i
+	if mini(size.x, size.y) < 2:
+		return ""
+	var theme: String = CityThemes.base_of(str(building.get("theme", "")))
+	if not theme.is_empty() and theme not in ["european", "american", "glass"]:
+		return ""
+	var style: String = style_id.get_slice(":", 1) if style_id.contains(":") else style_id
+	match style:
+		"main_street_shop":
+			if floors <= 4:
+				return "shop_brick" if floors <= 2 else "shop_arcade"
+		"office_1930s", "office_glass":
+			if floors <= 8:
+				return "office_stone"
+			return "office_glass" if style == "office_glass" else "office_deco"
+	return ""
 
 
 ## What one building picks for itself: wall colour, roof, windows, and how far its walls may leave the model's own colour.
@@ -284,8 +322,8 @@ static func own_look(building_id: int, theme: String, use_kind: int = 0) -> Colo
 
 func _batch_key_for(p: Dictionary) -> String:
 	var sz: Vector2i = p["size"] as Vector2i
-	return "%s|%d|%d|%d|%d|%d|%s|%s" % [p["style"], sz.x, sz.y, p["floors"], p["tier"], p["variant"],
-		"ab" if bool(p["abandoned"]) else "ok", p["apartment"]]
+	return "%s|%d|%d|%d|%d|%d|%s|%s|%s" % [p["style"], sz.x, sz.y, p["floors"], p["tier"], p["variant"],
+		"ab" if bool(p["abandoned"]) else "ok", p["apartment"], p["commercial"]]
 
 
 func _on_building_added(building_id: int) -> void:
@@ -384,17 +422,29 @@ func _rebuild_chunk(chunk: Vector2i, by_key: Dictionary, dense: bool) -> void:
 		var mid_mesh: Mesh = pack["mid"] as Mesh
 		var far_mesh: Mesh = pack["far"] as Mesh
 		var apartment: Dictionary = BlenderApartment.model_pair(params["apartment"])
+		var commercial: Dictionary = BlenderApartment.model_pair(params["commercial"], "commercial")
 		var near_mat: ShaderMaterial = mat
 		var close_distance: float = lod_full_distance
 		var source_bounds := AABB()
-		if not apartment.is_empty():
-			full_mesh = apartment["close"] as Mesh
-			mid_mesh = apartment["mid"] as Mesh
+		var imported: Dictionary = apartment if commercial.is_empty() else commercial
+		var commercial_limit: float = 0.0
+		if not imported.is_empty():
+			full_mesh = imported["close"] as Mesh
+			mid_mesh = imported["mid"] as Mesh
 			source_bounds = full_mesh.get_aabb().merge(mid_mesh.get_aabb())
 			if _apartment_material == null:
 				_apartment_material = BlenderApartment.material(_apartment_maps)
 			near_mat = _apartment_material
-			close_distance = minf(lod_full_distance, APARTMENT_CLOSE_DISTANCE)
+			if commercial.is_empty():
+				close_distance = minf(lod_full_distance, APARTMENT_CLOSE_DISTANCE)
+			else:
+				if _commercial_material == null:
+					_commercial_material = _make_commercial_material()
+				near_mat = _commercial_material
+				commercial_limit = SHOP_CLOSE_DISTANCE if str(params["commercial"]).begins_with("shop_") else OFFICE_CLOSE_DISTANCE
+				if dense:
+					commercial_limit *= 0.72
+				close_distance = minf(lod_full_distance, commercial_limit)
 		var short_name: String = b_key.replace("|", "_").get_file().get_basename()
 
 		var mmi: MultiMeshInstance3D = _get_or_create_mmi(existing, b_key, "Bld_%d_%d_%s" % [chunk.x, chunk.y, short_name], full_mesh, near_mat, 0.0, close_distance)
@@ -402,6 +452,12 @@ func _rebuild_chunk(chunk: Vector2i, by_key: Dictionary, dense: bool) -> void:
 		if not apartment.is_empty():
 			mmi.set_meta("blender_apartment", true)
 			mmmi.set_meta("blender_apartment", true)
+		if not commercial.is_empty():
+			for model: MultiMeshInstance3D in [mmi, mmmi]:
+				model.set_meta("blender_commercial", true)
+				model.set_meta("commercial_close_distance", commercial_limit)
+			ViewScale.set_range(mmi, 0.0, close_distance)
+			ViewScale.set_range(mmmi, close_distance, 0.0)
 		var smmi: MultiMeshInstance3D = _get_or_create_mmi(existing_shadow, b_key, "BldShadow_%d_%d_%s" % [chunk.x, chunk.y, short_name], far_mesh, mat, 0.0, lod_full_distance, true)
 
 		var mm_ref: MultiMesh = mmi.multimesh
@@ -427,13 +483,9 @@ func _rebuild_chunk(chunk: Vector2i, by_key: Dictionary, dense: bool) -> void:
 			var basis: Basis = Basis(Vector3.UP, yaw)
 			var xf: Transform3D = Transform3D(basis, Vector3(cx, gy, cz))
 			var near_transform: Transform3D = xf
-			if not apartment.is_empty():
-				var local_size: Vector2i = Vector2i(sz.y, sz.x) if absf(basis.z.x) > 0.5 else sz
-				var extent: Vector3 = source_bounds.position.abs().max(source_bounds.end.abs())
-				var factor := Vector3(float(local_size.x) * ts / (2.0 * extent.x),
-					far_mesh.get_aabb().size.y / source_bounds.size.y,
-					float(local_size.y) * ts / (2.0 * extent.z))
-				near_transform = xf.scaled_local(factor)
+			if not imported.is_empty():
+				near_transform = _fit_blender_model(xf, Vector2(sz) * ts, source_bounds,
+					far_mesh.get_aabb().size.y, not commercial.is_empty())
 			mm_ref.set_instance_transform(i, near_transform)
 			mmm_ref.set_instance_transform(i, near_transform)
 			(far_entry["xforms"] as Array[Transform3D]).append(xf)
@@ -447,6 +499,17 @@ func _rebuild_chunk(chunk: Vector2i, by_key: Dictionary, dense: bool) -> void:
 	_store_chunk_dict(_chunk_shadows, chunk, existing_shadow)
 	_store_chunk_dict(_chunk_mid_meshes, chunk, existing_mid)
 	_store_chunk_dict(_chunk_far, chunk, far)
+
+
+## Commercial exports have their own asymmetric paving. Center that footprint inside the lot.
+static func _fit_blender_model(lot: Transform3D, size: Vector2, bounds: AABB, height: float, recenter: bool) -> Transform3D:
+	var local_size: Vector2 = Vector2(size.y, size.x) if absf(lot.basis.z.x) > 0.5 else size
+	var span: Vector3 = bounds.size if recenter else bounds.position.abs().max(bounds.end.abs()) * 2.0
+	var fitted: Transform3D = lot.scaled_local(Vector3(local_size.x / span.x, height / bounds.size.y, local_size.y / span.z))
+	if recenter:
+		var center: Vector3 = bounds.get_center()
+		fitted.origin -= fitted.basis * Vector3(center.x, bounds.position.y, center.z)
+	return fitted
 
 
 ## The far shapes of a block of chunks. Its full and middle models hang on it (visibility parent), so the block switches as one and no

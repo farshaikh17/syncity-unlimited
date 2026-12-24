@@ -4,6 +4,8 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 // For the buildings made by make_apartment.py: vertex colour is the base colour,
 // alpha the material, UV2.x the corner shade baked in Blender, UV2.y a seed.
 uniform bool use_maps = true;
+uniform bool commercial_glow = false;
+global uniform float sky_sun_elevation;
 uniform sampler2DArray surface_color : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2DArray surface_detail : repeat_enable, filter_linear_mipmap_anisotropic;
 // Average brightness of each map, so a map adds pattern and the vertex colour sets the tone.
@@ -33,6 +35,12 @@ void fragment() {
 		float curtain = step(0.72, fract(seed * 3.77)) * step(abs(UV.x - 0.5), 0.5) * step(0.30, abs(UV.x - 0.5));
 		vec3 room = color * mix(0.10, 0.45, seed);
 		room = mix(room, vec3(0.42, 0.38, 0.30) * mix(0.5, 1.0, fract(seed * 9.1)), max(blind, curtain));
+		if (commercial_glow) {
+			float night = 1.0 - smoothstep(-0.12, 0.04, sky_sun_elevation);
+			float lights_on = step(0.68, fract(seed * 17.21));
+			outside *= mix(1.0, 0.22, night);
+			EMISSION = vec3(1.0, 0.74, 0.44) * night * lights_on * mix(0.32, 0.58, blind);
+		}
 		color = mix(room, outside, reflection);
 		rough = 0.08;
 		shade = 1.0;
