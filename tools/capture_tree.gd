@@ -14,6 +14,7 @@ func _capture() -> void:
 	var vp: SubViewport = SubViewport.new()
 	vp.size = Vector2i(960, 720)
 	vp.own_world_3d = true
+	vp.msaa_3d = Viewport.MSAA_2X
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(vp)
 	var world: WorldEnvironment = WorldEnvironment.new()
@@ -42,8 +43,8 @@ func _capture() -> void:
 	var camera: Camera3D = Camera3D.new()
 	camera.fov = 45
 	vp.add_child(camera)
-	camera.position = Vector3(4.0, 1.6, 9.4)
-	camera.look_at(Vector3(0, 2.8, 0))
+	camera.position = Vector3(4.0, 1.6, 10.4)
+	camera.look_at(Vector3(0, 3.1, 0))
 	var original: ShaderMaterial = ShaderNoise.make_material("res://game/shaders/foliage.gdshader")
 	original.set_shader_parameter("wind_strength", 0.0)
 	var study: ShaderMaterial = ShaderMaterial.new()
