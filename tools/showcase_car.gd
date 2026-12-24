@@ -54,19 +54,8 @@ static func build() -> ArrayMesh:
 			_panel(st, [deck_a, deck_b, Vector3(0, deck_b.y + 0.025, b.z), Vector3(0, deck_a.y + 0.025, a.z)],
 				[deck_normal_a, deck_normal_b, _normal(tail.x, Vector3.UP), _normal(lead.x, Vector3.UP)])
 	_front(st, PROFILE[0])
-	var rear: Vector3 = PROFILE.back()
-	var z: float = rear.x
-	VehicleModels._face(st, [Vector3(-rear.y * 0.94, 0.19, z), Vector3(rear.y * 0.94, 0.19, z),
-		Vector3(rear.y, rear.z, z), Vector3(rear.y * 0.83, rear.z + 0.07, z),
-		Vector3(0, rear.z + 0.095, z), Vector3(-rear.y * 0.83, rear.z + 0.07, z),
-		Vector3(-rear.y, rear.z, z)], Vector3.BACK, Part.PAINT)
-	for side: float in [-1.0, 1.0]:
-		VehicleModels._face(st, [Vector3(side * 0.34, rear.z - 0.115, z + 0.014),
-			Vector3(side * 0.61, rear.z - 0.08, z + 0.014), Vector3(side * 0.61, rear.z - 0.018, z + 0.014),
-			Vector3(side * 0.34, rear.z - 0.045, z + 0.014)], Vector3.BACK, Part.TAILLIGHT)
-
+	_rear(st, PROFILE.back())
 	_cabin(st)
-	VehicleModels._box(st, Vector3(0, 0.47, 2.03), Vector3(0.46, 0.10, 0.045), Part.TRIM)
 	for side: float in [-1.0, 1.0]:
 		VehicleModels._box(st, Vector3(side * 0.92, 1.01, -0.60), Vector3(0.19, 0.11, 0.15), Part.PAINT)
 		for handle_z: float in [0.14, 0.93]:
@@ -114,8 +103,9 @@ static func _cabin(st: SurfaceTool) -> void:
 
 static func _cabin_edge(across: float, height: float, front: bool) -> Vector3:
 	var bow: float = 1.0 - across * across
-	var belt: Vector3 = Vector3(across * 0.74, 0.87 + bow * 0.018,
-		-1.03 - bow * 0.09 if front else 1.56 + bow * 0.05)
+	var belt_y: float = 0.87 + bow * 0.018 if front else 0.831 + bow * 0.036
+	var belt: Vector3 = Vector3(across * 0.74, belt_y,
+		-1.03 - bow * 0.09 if front else 1.77 + bow * 0.035)
 	var header: Vector3 = Vector3(across * 0.585, 1.414 + bow * 0.038,
 		-0.38 - bow * 0.06 if front else 1.19 + bow * 0.045)
 	return belt.lerp(header, height)
@@ -206,6 +196,42 @@ static func _bumper_strip(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d
 	if normal.z > 0.0:
 		normal = -normal
 	VehicleModels._face(st, [a, b, c, d], normal, part)
+
+
+static func _rear(st: SurfaceTool, row: Vector3) -> void:
+	var z: float = row.x
+	var width: float = row.y
+	var shoulder: float = row.z
+	var belt: float = lerpf(0.19, shoulder, 0.58)
+	var rim: Array[Vector3] = [
+		Vector3(-width * 0.94, 0.19, z), Vector3(width * 0.94, 0.19, z),
+		Vector3(width * 1.025, belt, z), Vector3(width, shoulder, z),
+		Vector3(width * 0.83, shoulder + 0.07, z), Vector3(0, shoulder + 0.095, z),
+		Vector3(-width * 0.83, shoulder + 0.07, z), Vector3(-width, shoulder, z),
+		Vector3(-width * 1.025, belt, z),
+	]
+	var face: Array[Vector3] = []
+	for point: Vector3 in rim:
+		face.append(Vector3(point.x * 0.88, lerpf(0.44, point.y, 0.87), z + 0.047))
+	for i: int in range(rim.size()):
+		var next: int = (i + 1) % rim.size()
+		var outward: Vector3 = (face[i] - rim[i]).cross(rim[next] - rim[i]).normalized()
+		VehicleModels._face(st, [rim[i], rim[next], face[next], face[i]], outward, Part.PAINT)
+	VehicleModels._face(st, face, Vector3.BACK, Part.PAINT)
+	VehicleModels._box(st, Vector3(0, 0.43, z + 0.052), Vector3(0.43, 0.093, 0.010), Part.TRIM)
+	VehicleModels._face(st, [Vector3(-0.52, 0.237, z + 0.049), Vector3(0.52, 0.237, z + 0.049),
+		Vector3(0.56, 0.295, z + 0.049), Vector3(-0.56, 0.295, z + 0.049)], Vector3.BACK, Part.DARK)
+	for side: float in [-1.0, 1.0]:
+		var housing: Array[Vector3] = [
+			Vector3(side * 0.33, 0.535, z + 0.052), Vector3(side * 0.61, 0.52, z + 0.052),
+			Vector3(side * 0.58, 0.626, z + 0.052), Vector3(side * 0.34, 0.603, z + 0.052),
+		]
+		VehicleModels._face(st, housing, Vector3.BACK, Part.DARK)
+		var middle: Vector3 = (housing[0] + housing[1] + housing[2] + housing[3]) * 0.25
+		var lens: Array[Vector3] = []
+		for point: Vector3 in housing:
+			lens.append(middle.lerp(point, 0.84) + Vector3.BACK * 0.004)
+		VehicleModels._face(st, lens, Vector3.BACK, Part.TAILLIGHT)
 
 
 ## Keep highlights continuous between the sampled sections of the sheet metal.
