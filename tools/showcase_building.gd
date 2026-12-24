@@ -50,7 +50,10 @@ static func build(close: bool) -> ArrayMesh:
 		for x: float in [1.5, 4.2]:
 			_box(st, Vector3(x, HEIGHT + 0.36, -2.3), Vector3(1.45, 0.72, 1.05), CAP)
 		for y: float in [4.20, 31.78]:
-			_box(st, Vector3(0, y, 0), Vector3(WIDTH + 0.18, 0.16, DEPTH + 0.18), CAP)
+			_box(st, Vector3(0, y, 0), Vector3(WIDTH + 0.26, 0.24, DEPTH + 0.26), CAP)
+		# Door canopy and landing meet the middle bay on the street side.
+		_box(st, Vector3(0, 3.70, DEPTH * 0.5 + 0.62), Vector3(3.1, 0.16, 1.44), FRAME)
+		_box(st, Vector3(0, 0.06, DEPTH * 0.5 + 0.54), Vector3(3.1, 0.12, 1.62), CAP)
 	return st.commit()
 
 
@@ -63,41 +66,63 @@ static func _facade(st: SurfaceTool, turn: Basis, width: float, face: float, fro
 		for bay: int in range(bays):
 			var left: float = -width * 0.5 + float(bay) * step
 			var right: float = left + step
-			var half_opening: float = 1.28 if floor_index == 0 else 0.83
 			var center: float = (left + right) * 0.5
-			var entry: bool = front and floor_index == 0 and bay == bays / 2
-			var sill: float = base_y + (0.10 if entry else (0.60 if floor_index == 0 else 0.83))
-			var head: float = top_y - (0.70 if floor_index == 0 else 0.62)
+			var stair: bool = front and bay == 2 and floor_index > 0
+			var balcony: bool = front and bay == 1 and floor_index in [2, 3, 4, 5, 6, 7]
+			var entry: bool = front and floor_index == 0 and bay == 2
+			var half_opening: float = 1.16 if floor_index == 0 else (0.51 if stair else (0.92 if bay % 2 == 0 else 0.78))
+			var sill: float = base_y + (0.10 if entry or balcony else (1.18 if stair else 0.83))
+			var head: float = top_y - (1.05 if stair else 0.66)
 			var opening_left: float = center - half_opening
 			var opening_right: float = center + half_opening
 			var wall: Color = BASE if floor_index == 0 else WALL
-			_rect(st, turn, left, right, base_y, sill, face, wall)
-			_rect(st, turn, left, right, head, top_y, face, wall)
-			_rect(st, turn, left, opening_left, sill, head, face, wall)
-			_rect(st, turn, opening_right, right, sill, head, face, wall)
-			_window(st, turn, opening_left, opening_right, sill, head, face, entry)
+			var outer: float = face - (0.23 if stair else 0.0)
+			_rect(st, turn, left, right, base_y, sill, outer, wall)
+			_rect(st, turn, left, right, head, top_y, outer, wall)
+			_rect(st, turn, left, opening_left, sill, head, outer, wall)
+			_rect(st, turn, opening_right, right, sill, head, outer, wall)
+			if stair:
+				_quad(st, turn, Vector3(left, base_y, face), Vector3(left, top_y, face),
+					Vector3(left, top_y, outer), Vector3(left, base_y, outer), CAP)
+				_quad(st, turn, Vector3(right, base_y, outer), Vector3(right, top_y, outer),
+					Vector3(right, top_y, face), Vector3(right, base_y, face), CAP)
+			_window(st, turn, opening_left, opening_right, sill, head, outer, entry or balcony)
+			if balcony:
+				_balcony(st, center, base_y, face)
 
 
-static func _window(st: SurfaceTool, turn: Basis, l: float, r: float, s: float, h: float, face: float, entry: bool) -> void:
+static func _balcony(st: SurfaceTool, center: float, floor_y: float, face: float) -> void:
+	var end: float = face + 1.13
+	_box(st, Vector3(center, floor_y - 0.02, face + 0.53), Vector3(2.55, 0.16, 1.24), BASE)
+	_box(st, Vector3(center, floor_y + 1.03, end), Vector3(2.48, 0.06, 0.06), FRAME)
+	for edge: float in [-1.2, 1.2]:
+		_box(st, Vector3(center + edge, floor_y + 1.03, face + 0.55), Vector3(0.06, 0.06, 1.20), FRAME)
+		_box(st, Vector3(center + edge, floor_y + 0.55, face + 0.58), Vector3(0.06, 1.0, 0.06), FRAME)
+	for i: int in range(13):
+		var x: float = center - 1.2 + float(i) * 0.2
+		_box(st, Vector3(x, floor_y + 0.55, end), Vector3(0.035, 0.99, 0.035), FRAME)
+
+
+static func _window(st: SurfaceTool, turn: Basis, left: float, right: float, sill: float, head: float, face: float, door: bool) -> void:
 	var inset: float = face - 0.20
 	var reveal: Color = CAP.darkened(0.12)
-	_quad(st, turn, Vector3(l,s,face), Vector3(l,h,face), Vector3(l,h,inset), Vector3(l,s,inset), reveal)
-	_quad(st, turn, Vector3(r,s,inset), Vector3(r,h,inset), Vector3(r,h,face), Vector3(r,s,face), reveal)
-	_quad(st, turn, Vector3(l,s,inset), Vector3(r,s,inset), Vector3(r,s,face), Vector3(l,s,face), CAP)
-	_quad(st, turn, Vector3(l,h,face), Vector3(r,h,face), Vector3(r,h,inset), Vector3(l,h,inset), reveal)
-	_rect(st, turn, l, r, s, h, inset, FRAME)
-	_rect(st, turn, l + 0.075, r - 0.075, s + 0.075, h - 0.075, inset + 0.01, GLAZING)
-	var mid: float = (l + r) * 0.5
-	_rect(st, turn, mid - 0.035, mid + 0.035, s, h, inset + 0.025, FRAME)
-	if not entry:
-		var sill: float = s - 0.025
-		_rect(st, turn, l - 0.08, r + 0.08, sill - 0.08, sill, face + 0.07, CAP)
-		_quad(st, turn, Vector3(l-0.08,sill,face), Vector3(r+0.08,sill,face),
-			Vector3(r+0.08,sill,face+0.07), Vector3(l-0.08,sill,face+0.07), CAP)
+	_quad(st, turn, Vector3(left, sill, face), Vector3(left, head, face), Vector3(left, head, inset), Vector3(left, sill, inset), reveal)
+	_quad(st, turn, Vector3(right, sill, inset), Vector3(right, head, inset), Vector3(right, head, face), Vector3(right, sill, face), reveal)
+	_quad(st, turn, Vector3(left, sill, inset), Vector3(right, sill, inset), Vector3(right, sill, face), Vector3(left, sill, face), CAP)
+	_quad(st, turn, Vector3(left, head, face), Vector3(right, head, face), Vector3(right, head, inset), Vector3(left, head, inset), reveal)
+	_rect(st, turn, left, right, sill, head, inset, FRAME)
+	_rect(st, turn, left + 0.075, right - 0.075, sill + 0.075, head - 0.075, inset + 0.01, GLAZING)
+	var mid: float = (left + right) * 0.5
+	_rect(st, turn, mid - 0.035, mid + 0.035, sill, head, inset + 0.025, FRAME)
+	if not door:
+		var ledge: float = sill - 0.025
+		_rect(st, turn, left - 0.08, right + 0.08, ledge - 0.08, ledge, face + 0.07, CAP)
+		_quad(st, turn, Vector3(left - 0.08, ledge, face), Vector3(right + 0.08, ledge, face),
+			Vector3(right + 0.08, ledge, face + 0.07), Vector3(left - 0.08, ledge, face + 0.07), CAP)
 
 
-static func _rect(st: SurfaceTool, turn: Basis, l: float, r: float, s: float, h: float, z: float, color: Color) -> void:
-	_quad(st, turn, Vector3(l,s,z), Vector3(l,h,z), Vector3(r,h,z), Vector3(r,s,z), color)
+static func _rect(st: SurfaceTool, turn: Basis, left: float, right: float, sill: float, head: float, z: float, color: Color) -> void:
+	_quad(st, turn, Vector3(left, sill, z), Vector3(left, head, z), Vector3(right, head, z), Vector3(right, sill, z), color)
 
 
 static func _quad(st: SurfaceTool, turn: Basis, a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color) -> void:
