@@ -32,14 +32,14 @@ static func run(assert_fn: Callable) -> void:
 		# Build a basic road so services and zones can connect.
 		var mid: int = size / 2
 		world.command_bus.place_road(Vector2i(mid - 10, mid), Vector2i(mid + 10, mid), "road")
-		# Zone homes, shops and factories directly beside the road so people,
-		# jobs and tax income appear, and the city can stay solvent.
-		world.command_bus.zone_area(Rect2i(mid - 10, mid + 1, 20, 6), Zones.Type.RESIDENTIAL_LOW)
-		world.command_bus.zone_area(Rect2i(mid - 10, mid - 2, 10, 2), Zones.Type.COMMERCIAL_LOW)
-		world.command_bus.zone_area(Rect2i(mid, mid - 2, 10, 2), Zones.Type.INDUSTRIAL_LOW)
-		# Power and water, placed off the road and clear of the zones.
-		world.command_bus.place_service(Vector2i(mid - 8, mid + 8), "coal_plant")
-		world.command_bus.place_service(Vector2i(mid + 6, mid + 8), "water_tower")
+		# Tiny strips directly beside the road so every zoned tile is road-adjacent,
+		# letting homes, shops and factories appear and the city stay solvent.
+		world.command_bus.zone_area(Rect2i(mid - 10, mid + 1, 20, 1), Zones.Type.RESIDENTIAL_LOW)
+		world.command_bus.zone_area(Rect2i(mid - 10, mid - 1, 10, 1), Zones.Type.COMMERCIAL_LOW)
+		world.command_bus.zone_area(Rect2i(mid, mid - 1, 10, 1), Zones.Type.INDUSTRIAL_LOW)
+		# Power and water right beside the road and zones.
+		world.command_bus.place_service(Vector2i(mid - 10, mid - 2), "coal_plant")
+		world.command_bus.place_service(Vector2i(mid + 9, mid - 2), "water_tower")
 
 		# Run 10 years (120 months).
 		var months: int = 120
