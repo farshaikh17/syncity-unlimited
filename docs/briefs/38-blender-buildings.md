@@ -1,5 +1,7 @@
 # 38: Buildings made with Blender scripts
 
+**24 December, later: GPT does no graphics. Where this brief says GPT, read Antigravity.**
+
 The owner chose this on 24 December, after seeing a trial: buildings are made with Blender scripts from now on. **Stop hand-building them in GDScript.** GPT and OpenCode build; Claude only reviews.
 
 ## Start from the trial
