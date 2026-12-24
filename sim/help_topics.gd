@@ -64,6 +64,7 @@ const TOPICS: Array[Dictionary] = [
 	{"title": "Making the game faster", "tags": "slow lag fps quality speed test graphics", "text": "Settings has a picture quality setting and a speed test. The speed test tries each quality in three views and picks the highest one that stays smooth, then you choose Use that quality. F3 shows frames per second."},
 	{"title": "Parking", "tags": "parking car park garage switch city options", "text": "Parking is a switch in City Options. When it is on, shops and industry need spaces for their workers' cars beyond what fits on their own plot. Car Parks and Parking Garages provide spaces nearby. Public transport close by halves the need. A business with no parking at all loses some of its taxes."},
 	{"title": "Rubbish", "tags": "rubbish garbage landfill recycling waste health mayor", "text": "Homes, shops and industry make rubbish. Landfills, Recycling Centres, Zero Waste Towers and Waste Plants take it away. A very small town manages by itself. When there is not enough room for it, rubbish piles up and hurts health and the mayor's rating."},
+	{"title": "Empty plots", "tags": "empty plot zoned waiting land value surroundings", "text": "Empty zoned plots wait for a building. Their value is affected by what stands nearby: parks and water raise it, industry and pollution lower it. Keep empty plots near parks and away from factories to help them grow."},
 ]
 
 
