@@ -1,0 +1,42 @@
+{
+  "block_theme": "european",
+  "buildings": 10,
+  "gpu": "llvmpipe (LLVM 19.1.7, 256 bits)",
+  "jobs": 41,
+  "pop": 160,
+  "problem_icons": 1,
+  "quality": 1,
+  "shots": {
+    "block_apartment_front": {
+      "asphalt_avg_luma": 107.506345506346,
+      "draw_calls": 106,
+      "grass_avg_rgb": [
+        117,
+        134,
+        108
+      ],
+      "luma_p5": 54,
+      "luma_p99": 239,
+      "renderer_texture_memory_bytes": 56394752,
+      "triangles": 173523,
+      "white_pct": 0.0
+    },
+    "block_apartment_roof": {
+      "asphalt_avg_luma": 74.8294346978557,
+      "draw_calls": 154,
+      "grass_avg_rgb": [
+        112,
+        129,
+        70
+      ],
+      "luma_p5": 59,
+      "luma_p99": 233,
+      "renderer_texture_memory_bytes": 56394752,
+      "triangles": 221880,
+      "white_pct": 0.0
+    }
+  },
+  "showcase_art": true,
+  "showcase_maps": true,
+  "task_id": "specimen/final-local"
+}

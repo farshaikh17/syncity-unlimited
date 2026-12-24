@@ -1,0 +1,28 @@
+{
+  "block_theme": "european",
+  "buildings": 10,
+  "gpu": "llvmpipe (LLVM 19.1.7, 256 bits)",
+  "jobs": 41,
+  "pop": 160,
+  "problem_icons": 1,
+  "quality": 0,
+  "shots": {
+    "block_apartment_front": {
+      "asphalt_avg_luma": 107.68687825675,
+      "draw_calls": 88,
+      "grass_avg_rgb": [
+        185,
+        204,
+        164
+      ],
+      "luma_p5": 87,
+      "luma_p99": 239,
+      "renderer_texture_memory_bytes": 33138944,
+      "triangles": 151049,
+      "white_pct": 0.0
+    }
+  },
+  "showcase_art": true,
+  "showcase_maps": false,
+  "task_id": "specimen/low-local"
+}

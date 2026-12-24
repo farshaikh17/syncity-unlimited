@@ -1,0 +1,42 @@
+{
+  "block_theme": "european",
+  "buildings": 10,
+  "gpu": "llvmpipe (LLVM 19.1.7, 256 bits)",
+  "jobs": 41,
+  "pop": 160,
+  "problem_icons": 1,
+  "quality": 1,
+  "shots": {
+    "block_apartment_front": {
+      "asphalt_avg_luma": 108.244904458599,
+      "draw_calls": 106,
+      "grass_avg_rgb": [
+        118,
+        144,
+        77
+      ],
+      "luma_p5": 68,
+      "luma_p99": 242,
+      "renderer_texture_memory_bytes": 45202432,
+      "triangles": 167910,
+      "white_pct": 0.0
+    },
+    "block_apartment_roof": {
+      "asphalt_avg_luma": 64.8569230769231,
+      "draw_calls": 154,
+      "grass_avg_rgb": [
+        113,
+        130,
+        70
+      ],
+      "luma_p5": 55,
+      "luma_p99": 233,
+      "renderer_texture_memory_bytes": 45202432,
+      "triangles": 216039,
+      "white_pct": 0.0
+    }
+  },
+  "showcase_art": false,
+  "showcase_maps": false,
+  "task_id": "specimen/matched-before"
+}
