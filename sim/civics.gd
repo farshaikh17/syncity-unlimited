@@ -15,6 +15,11 @@ var garbage_pile: float = 0.0
 ## 0 = clean streets, 1 = the city is buried in rubbish.
 var garbage_stress: float = 0.0
 var dirty_water: float = 0.0 # 0..1, share of the tap water that is polluted
+## Sewage made this month, in the same units as water used, and the treatment capacity that cleans it.
+var sewage_made: float = 0.0
+var sewage_capacity: float = 0.0
+## True when the city is past the small-town exemption and its treatment capacity is exceeded.
+var sewage_warning: bool = false
 var avg_crime: float = 0.0
 var avg_air: float = 0.0
 var avg_land_value: float = 64.0
@@ -91,6 +96,8 @@ func step_people(world: SimWorld) -> void:
 	health_target += _share("hospital_places", pop * float(hc.get("hospital_share", 0.1))) * float(hc.get("hospital_weight", 25.0))
 	health_target += world.policies.points("health") + world.services.sum_bonus("health_bonus") - avg_air * float(hc.get("air_penalty", 0.35))
 	health_target -= dirty_water * float(hc.get("water_penalty", 30.0)) + garbage_stress * float(hc.get("garbage_penalty", 15.0))
+	if sewage_warning:
+		health_target -= float(world.tuning.get("sewage", {}).get("health_penalty", 12.0))
 	health_target -= world.housing.share() * float(hc.get("homeless_penalty", 100.0))
 	# A hamlet lives healthily enough without its own clinic.
 	health_target = lerpf(60.0, health_target, clampf(pop / 400.0, 0.0, 1.0))
@@ -183,6 +190,12 @@ func _step_dirty_water(world: SimWorld, pop: float) -> void:
 		if str(s["def_id"]) == "landfill":
 			var o: Vector2i = s["origin"] as Vector2i
 			f[(o.y / COARSE) * cw + o.x / COARSE] += float(c.get("landfill", 10.0))
+	# A sewage outlet pollutes the water around it.
+	for u_v: Variant in world.utilities.utility_buildings.values():
+		var u: Dictionary = u_v as Dictionary
+		if str(u["kind"]) == "outlet":
+			var o: Vector2i = u["origin"] as Vector2i
+			f[(o.y / COARSE) * cw + o.x / COARSE] += float(c.get("outlet_pollution", 12.0)) * policy
 	water_pollution.blend_diffuse(0.45, float(c.get("decay", 0.12)))
 
 	var made: float = 0.0
@@ -197,6 +210,19 @@ func _step_dirty_water(world: SimWorld, pop: float) -> void:
 	var sewage: float = clampf(pop / 1000.0 * float(c.get("sewage_per_1000", 0.8)) / 20.0, 0.0, 0.5)
 	var cleaned: float = clampf((world.utilities.sum_flag("cleans") * 15000.0 + world.utilities.sum_field("clean_people")) * world.budget.get_funding("water") / maxf(1.0, pop), 0.0, 1.0)
 	dirty_water = clampf(dirty / maxf(1.0, made) + sewage, 0.0, 1.0) * (1.0 - cleaned)
+	# Sewage: every occupied building makes sewage in the units of water it uses.
+	sewage_made = 0.0
+	for b_v: Variant in world.buildings.values():
+		var b: Dictionary = b_v as Dictionary
+		if bool(b.get("abandoned", false)) or int(b.get("residents", 0)) <= 0:
+			continue
+		sewage_made += float(int(b.get("water_use", 1)))
+	# Treatment capacity, shared like water capacity.
+	sewage_capacity = world.utilities.sum_flag("cleans_sewage") * 1600.0 * world.budget.get_funding("water")
+	# A small town manages its own sewage; the warning and penalty start once the city is bigger.
+	var s_cfg: Dictionary = world.tuning.get("sewage", {}) as Dictionary
+	var exempt: float = float(s_cfg.get("free_until_population", 2000.0))
+	sewage_warning = pop > exempt and sewage_made > sewage_capacity
 
 
 func _step_rating(world: SimWorld, pop: float, park_cover: float) -> void:

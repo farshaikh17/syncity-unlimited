@@ -67,6 +67,7 @@ const TOPICS: Array[Dictionary] = [
 	{"title": "Rubbish", "tags": "rubbish garbage landfill recycling waste health mayor", "text": "Homes, shops and industry make rubbish. Landfills, Recycling Centres, Zero Waste Towers and Waste Plants take it away. A very small town manages by itself. When there is not enough room for it, rubbish piles up and hurts health and the mayor's rating."},
 	{"title": "Noise", "tags": "noise loud quiet road industry airport park tree", "text": "Busy roads, industry, the airport and stadiums make noise. Homes near noise are worth less and less happy. Plant trees and parks beside noisy roads, and keep industry away from homes. The Noise map view (V) shows where it is loud."},
 	{"title": "Casinos", "tags": "casino resort visitors gambling crime police happiness", "text": "A Casino and a larger Casino Resort bring visitors, hotel beds, jobs and tax. They raise crime nearby unless police cover the area, and some residents dislike living close to one. Casinos unlock as the city grows, and City Options can switch them off. There is no playable gambling and no real brands."},
+	{"title": "Sewage", "tags": "sewage treatment outlet pollution water dirty", "text": "Homes and workplaces make sewage in the same units as the water they use. Water pipes carry both water and sewage. A sewage treatment plant cleans sewage up to its capacity; a cheap outlet on the shore releases untreated sewage and pollutes the water nearby. Without enough treatment, health and desirability fall. Small towns are exempt."},
 ]
 
 
