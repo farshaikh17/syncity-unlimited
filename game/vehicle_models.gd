@@ -24,9 +24,8 @@ static func body_length(body: Body) -> float:
 
 
 ## Detail 0 is the full model; 1 has the same outline and lights without wheels or trim; 2 is a plain body and cabin for far views.
-static func get_mesh(body: Body, detail: int = 0, showcase: bool = false) -> ArrayMesh:
-	var refined: bool = showcase and detail == 0 and SPECS.has(body)
-	var key: int = body + detail * 100 + (1000 if refined else 0)
+static func get_mesh(body: Body, detail: int = 0) -> ArrayMesh:
+	var key: int = body + detail * 100
 	if _cache.has(key):
 		return _cache[key] as ArrayMesh
 	var st: SurfaceTool = SurfaceTool.new()
@@ -49,7 +48,7 @@ static func get_mesh(body: Body, detail: int = 0, showcase: bool = false) -> Arr
 		Body.TANKER:
 			_tanker(st)
 		_:
-			_car(st, SPECS[body] as Array, body, refined)
+			_car(st, SPECS[body] as Array, body)
 	var mesh: ArrayMesh = st.commit()
 	_cache[key] = mesh
 	return mesh
@@ -114,7 +113,7 @@ static func _simple(st: SurfaceTool, body: Body, lights: bool) -> void:
 					Vector3(0.0, 0.0, end), Part.HEADLIGHT if end < 0.0 else Part.TAILLIGHT)
 
 
-static func _car(st: SurfaceTool, spec: Array, body: Body, refined: bool) -> void:
+static func _car(st: SurfaceTool, spec: Array, body: Body) -> void:
 	var l: float = float(spec[0])
 	var w: float = float(spec[1])
 	var bh: float = float(spec[2])
@@ -122,24 +121,15 @@ static func _car(st: SurfaceTool, spec: Array, body: Body, refined: bool) -> voi
 	var z0: float = -l * 0.5
 	var base: float = 0.26
 	var top: float = base + bh
-	# Keep the wheelbase and outer envelope. The review car has bevelled
-	# bumpers and a narrower shoulder instead of one flat-sided slab.
-	if refined:
-		_rounded_body(st, l, w, base, top)
-	else:
-		_hull(st, z0, z0 + l, w * 0.5, w * 0.46, base, top, 0.16, 0.10, Part.PAINT)
+	# Lower body with tapered nose and tail
+	_hull(st, z0, z0 + l, w * 0.5, w * 0.46, base, top, 0.16, 0.10, Part.PAINT)
 	# Glasshouse, then a painted roof cap
 	var c0: float = z0 + l * float(spec[4])
 	var c1: float = z0 + l * float(spec[5])
 	_hull(st, c0, c1, w * 0.46, w * 0.37, top, top + ch * 0.86, ch * 0.95, 0.20 if c1 > z0 + l * 0.9 else ch * 0.7, Part.GLASS)
 	var roof0: float = c0 + ch * 0.90
 	var roof1: float = c1 - (0.18 if c1 > z0 + l * 0.9 else ch * 0.62)
-	if refined:
-		_hull(st, roof0, roof1, w * 0.38, w * 0.31, top + ch * 0.85, top + ch * 0.96, 0.12, 0.08, Part.PAINT)
-		_box(st, Vector3(0, base + bh * 0.43, z0 + 0.035), Vector3(w * 0.39, 0.11, 0.08), Part.DARK)
-		_box(st, Vector3(0, base + bh * 0.38, -z0 - 0.035), Vector3(0.43, 0.12, 0.08), Part.TRIM)
-	else:
-		_box(st, Vector3(0.0, top + ch * 0.89, (roof0 + roof1) * 0.5), Vector3(w * 0.76, ch * 0.14, roof1 - roof0), Part.PAINT)
+	_box(st, Vector3(0.0, top + ch * 0.89, (roof0 + roof1) * 0.5), Vector3(w * 0.76, ch * 0.14, roof1 - roof0), Part.PAINT)
 	for sx: float in [-1.0, 1.0]:
 		_box(st, Vector3(sx * w * 0.415, top + ch * 0.40, (roof0 + roof1) * 0.5), Vector3(0.08, ch * 0.86, 0.10), Part.PAINT)
 	if body == Body.PICKUP:
@@ -148,29 +138,6 @@ static func _car(st: SurfaceTool, spec: Array, body: Body, refined: bool) -> voi
 	if body == Body.TAXI:
 		_box(st, Vector3(0.0, top + ch + 0.10, (roof0 + roof1) * 0.5), Vector3(0.62, 0.18, 0.24), Part.TAXI_SIGN)
 	_lights_and_wheels(st, l, w, base + bh * 0.58, 0.32, l * 0.31)
-
-
-static func _rounded_body(st: SurfaceTool, length: float, width: float, floor_y: float, top: float) -> void:
-	var rings: Array[PackedVector3Array] = []
-	for shape: Vector3 in [Vector3(0.47, 0.50, floor_y), Vector3(0.50, 0.50, lerpf(floor_y, top, 0.68)), Vector3(0.45, 0.47, top)]:
-		var x: float = width * shape.x
-		var z: float = length * shape.y
-		var y: float = shape.z
-		rings.append(PackedVector3Array([
-			Vector3(-x * 0.78, y, -z), Vector3(x * 0.78, y, -z),
-			Vector3(x, y, -z + 0.25), Vector3(x, y, z - 0.22),
-			Vector3(x * 0.85, y, z), Vector3(-x * 0.85, y, z),
-			Vector3(-x, y, z - 0.22), Vector3(-x, y, -z + 0.25),
-		]))
-	for ring: int in range(2):
-		for i: int in range(8):
-			var j: int = (i + 1) % 8
-			var a: Vector3 = rings[ring][i]
-			var b: Vector3 = rings[ring][j]
-			var c: Vector3 = rings[ring + 1][i]
-			var normal: Vector3 = (c - a).cross(b - a).normalized()
-			_face(st, [a, b, rings[ring + 1][j], c], normal, Part.PAINT)
-	_face(st, Array(rings[2]), Vector3.UP, Part.PAINT)
 
 
 static func _van(st: SurfaceTool) -> void:

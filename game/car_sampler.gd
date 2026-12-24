@@ -485,16 +485,7 @@ func _pick_detail() -> void:
 		return
 	_detail = want
 	for body_v: Variant in _mmis.keys():
-		(_mmis[body_v] as MultiMeshInstance3D).multimesh.mesh = VehicleModels.get_mesh(int(body_v) as VehicleModels.Body, _detail, _showcase_meshes)
-
-
-var _showcase_meshes: bool = false
-
-
-func enable_showcase_meshes() -> void:
-	_showcase_meshes = true
-	for body_v: Variant in _mmis.keys():
-		(_mmis[body_v] as MultiMeshInstance3D).multimesh.mesh = VehicleModels.get_mesh(int(body_v) as VehicleModels.Body, _detail, true)
+		(_mmis[body_v] as MultiMeshInstance3D).multimesh.mesh = VehicleModels.get_mesh(int(body_v) as VehicleModels.Body, _detail)
 
 
 ## Middle (x, z) and squared radius of the ground on screen. When the horizon is in view everything counts as seen.
@@ -712,7 +703,7 @@ func _ensure_nodes() -> void:
 		var mm: MultiMesh = MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
-		mm.mesh = VehicleModels.get_mesh(body as VehicleModels.Body, _detail, _showcase_meshes)
+		mm.mesh = VehicleModels.get_mesh(body as VehicleModels.Body, _detail)
 		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 		mmi.name = "Vehicles_%s" % str(VehicleModels.Body.keys()[body]).to_lower()
 		mmi.multimesh = mm

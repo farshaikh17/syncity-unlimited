@@ -2,7 +2,6 @@ shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 #include "res://game/shaders/noise.gdshaderinc"
-#include "res://game/shaders/showcase_surface.gdshaderinc"
 
 uniform float night_factor = 0.0;
 uniform float late_night = 0.0;
@@ -185,42 +184,6 @@ void fragment() {
 	} else {
 		em = base_c * mix(0.12, 0.95, night_factor) * (1.0 - abandoned_mode);
 		rough = 0.32;
-	}
-
-	// Keep the window and trim geometry and the production weather response.
-	// Only the material underneath them uses the credited texture arrays.
-	if (showcase_enabled && (kind < 0.57 || (kind > 0.72 && kind < 0.86 && v_world_norm.y > 0.65))) {
-		float layer = 0.0; // render, then yellow brick and stone
-		float repeats = 0.48;
-		float shade = 0.66;
-		vec2 uv = uv_m;
-		if (kind >= 0.10 && kind < 0.26) {
-			layer = 1.0;
-			repeats = 0.66;
-			shade = 0.68;
-		} else if (kind >= 0.26 && kind < 0.42) {
-			layer = 2.0;
-			repeats = 0.55;
-			shade = 0.88;
-		} else if (kind >= 0.42 && kind < 0.57) {
-			layer = v_world_norm.y > 0.97 ? 5.0 : (v_own.y < 0.55 ? 3.0 : 4.0);
-			repeats = 0.68;
-			shade = 0.84;
-		} else if (kind > 0.72) {
-			layer = 6.0;
-			repeats = 0.42;
-			uv = v_world_pos.xz;
-			shade = 0.77;
-		}
-		vec2 tex_uv = uv * repeats + vec2(b_seed, b_seed * 0.37);
-		float art = showcase_weight(v_world_pos.xz);
-		vec3 ground_surface = texture(showcase_surfaces, vec3(tex_uv, layer)).rgb;
-		vec3 color_sample = texture(showcase_colors, vec3(tex_uv, layer)).rgb;
-		float tone = mix(0.81, 1.12, n_wide) * mix(0.84, 1.11, v_own.x);
-		base_c = mix(base_c, color_sample * shade * tone, art * 0.72);
-		NORMAL = showcase_normal(NORMAL, VERTEX, tex_uv, ground_surface.rg * 2.0 - 1.0,
-			art * 0.38 * (1.0 - smoothstep(0.08, 0.50, dot_max)));
-		rough = mix(rough, ground_surface.b, art * 0.85);
 	}
 
 	if (is_wall > 0.5 && kind < 0.42 && uv_m.y > 0.35 && style_c < 0.98) {

@@ -2,7 +2,6 @@ shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 #include "res://game/shaders/noise.gdshaderinc"
-#include "res://game/shaders/showcase_surface.gdshaderinc"
 
 global uniform float sky_cloud_time;
 // 1 = everything, 0 = half the noise lookups, for slow graphics chips.
@@ -95,20 +94,6 @@ void fragment() {
 	float dist_f = smoothstep(450.0, 1800.0, length(CAMERA_POSITION_WORLD - v_world_pos));
 	col = mix(col, mix(col_grass_lush, col_grass_fresh, 0.5), dist_f * 0.22 * (1.0 - clamp(sand_w, 0.0, 1.0)));
 
-	vec2 art_bump = vec2(0.0);
-	if (showcase_enabled) {
-		float patch = showcase_weight(xz) * (1.0 - max(rock_w, sand_w));
-		vec2 uv = xz * 0.42;
-		float dry_patch = smoothstep(0.30, 0.70, n_med);
-		vec3 grass = mix(texture(showcase_colors, vec3(uv, 0.0)).rgb, texture(showcase_colors, vec3(uv, 1.0)).rgb, dry_patch);
-		vec3 ground = mix(grass, texture(showcase_colors, vec3(uv * 0.8, 2.0)).rgb, soil_w);
-		vec3 grass_pbr = mix(texture(showcase_surfaces, vec3(uv, 0.0)).rgb, texture(showcase_surfaces, vec3(uv, 1.0)).rgb, dry_patch);
-		vec3 ground_pbr = mix(grass_pbr, texture(showcase_surfaces, vec3(uv * 0.8, 2.0)).rgb, soil_w);
-		col = mix(col, ground * mix(0.78, 1.05, n_macro), patch * 0.78);
-		rough = mix(rough, ground_pbr.b, patch);
-		art_bump = (ground_pbr.rg * 2.0 - 1.0) * patch * 0.24;
-	}
-
 	// Seasons: yellowing grass in autumn, dark wet ground in rain, snow that settles on flat land first.
 	col = mix(col, vec3(0.27, 0.25, 0.13), season_bare * 0.30 * (1.0 - rock_w) * (1.0 - clamp(sand_w, 0.0, 1.0)));
 	col = mix(col, vec3(0.46, 0.34, 0.14), season_autumn * 0.30 * (1.0 - rock_w) * (1.0 - clamp(sand_w, 0.0, 1.0)));
@@ -131,7 +116,7 @@ void fragment() {
 
 	// Tactile bump, reusing the slopes of the two detail noises already fetched above.
 	float bump_str = mix(0.10, 0.24, max(rock_w, soil_w * 0.6));
-	vec2 bump = (s_fine.yz + s_micro.yz * 0.55) * bump_str + art_bump;
+	vec2 bump = (s_fine.yz + s_micro.yz * 0.55) * bump_str;
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(v_world_norm) + vec3(bump.x, 0.0, bump.y), 0.0)).xyz);
 
 	ALBEDO = clamp(col, vec3(0.0), vec3(1.0));

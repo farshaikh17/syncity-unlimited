@@ -65,11 +65,7 @@ func _run_captures() -> void:
 		printerr("[CAPTURE] Showcase art needs a block theme")
 		quit(1)
 		return
-	if _showcase_art and _preset != GameSettings.QualityPreset.LOW:
-		if not ShowcaseMaterials.apply(_main, _world.terrain.tile_size):
-			printerr("[CAPTURE] Could not bind showcase art")
-			quit(1)
-			return
+
 	(_main.get_node("MainMenu") as MainMenu).close()
 	_cam_rig = _main.get_node("CameraRig") as CameraRig
 	_day_night = _main.get_node("DayNightController") as DayNightController
@@ -117,7 +113,7 @@ func _run_captures() -> void:
 	var report: Dictionary = {
 		"task_id": _task_id,
 		"block_theme": _block_theme,
-		"showcase_art": _showcase_art and _preset != GameSettings.QualityPreset.LOW,
+		"showcase_art": false,
 		"quality": int(_preset),
 		"gpu": RenderingServer.get_video_adapter_name(),
 		"pop": _world.demand_model.pop_total,
