@@ -7,6 +7,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_credits_and_all_model_paths(assert_fn)
 	_test_lod_batches_and_culling(assert_fn)
 	_test_blender_apartments(assert_fn)
+	_test_blender_commercial_shops(assert_fn)
 
 
 static func _test_credits_and_all_model_paths(assert_fn: Callable) -> void:
@@ -65,6 +66,55 @@ static func _test_blender_apartments(assert_fn: Callable) -> void:
 		plain_materials = plain_materials and not bool(mat.get_shader_parameter("use_maps"))
 	assert_fn.call(near_batches > 0 and near_batches == middle_batches, "Normal building render batches use both Blender apartment distances")
 	assert_fn.call(plain_materials, "Low renders the apartments without surface maps")
+	view.free()
+
+
+static func _test_blender_commercial_shops(assert_fn: Callable) -> void:
+	for style: String in ["shop_brick", "shop_arcade"]:
+		var pair: Dictionary = BlenderApartment.model_pair(style, "commercial")
+		if pair.is_empty():
+			assert_fn.call(false, "OpenCode commercial shop model %s imports at both distances" % style)
+			continue
+		var near_mesh: ArrayMesh = pair["close"] as ArrayMesh
+		var far_mesh: ArrayMesh = pair["mid"] as ArrayMesh
+		assert_fn.call(near_mesh.get_surface_count() == 1 and near_mesh.surface_get_array_index_len(0) <= 84000
+			and far_mesh.get_surface_count() == 1 and far_mesh.surface_get_array_index_len(0) <= 7500,
+			"OpenCode commercial shop model %s fits both mesh budgets" % style)
+
+	var world: SimWorld = SimWorld.new(8, 48, 48)
+	world.terrain.heights.fill(2.0)
+	world.lot_subdivider.lots[1] = {"id": 1, "origin": Vector2i(5, 5), "size": Vector2i(2, 2), "zone_type": Zones.Type.COMMERCIAL_LOW,
+		"road_tile": Vector2i(7, 5), "facing": Vector2i(1, 0), "building_id": -1}
+	world.lot_subdivider.lots[2] = {"id": 2, "origin": Vector2i(10, 5), "size": Vector2i(2, 2), "zone_type": Zones.Type.COMMERCIAL_LOW,
+		"road_tile": Vector2i(10, 7), "facing": Vector2i(0, 1), "building_id": -1}
+	var shop_def: Dictionary = world.building_registry.get_def("com_m_t1_2x2")
+	world.spawn_building(1, shop_def, false)
+	world.spawn_building(2, shop_def, false)
+	var view: BuildingView = BuildingView.new()
+	view.setup(world)
+	view.flush_dirty_chunks()
+	view.set_apartment_maps(false)
+	var count: int = 0
+	var configured: bool = true
+	for child: Node in view.get_children():
+		var batch: MultiMeshInstance3D = child as MultiMeshInstance3D
+		if batch == null or not batch.has_meta("blender_commercial"):
+			continue
+		count += 1
+		var material: ShaderMaterial = batch.material_override as ShaderMaterial
+		configured = configured and not bool(material.get_shader_parameter("use_maps")) and bool(material.get_shader_parameter("commercial_glow"))
+	assert_fn.call(count == 2, "A live commercial shop lot uses imported close and middle render batches")
+	var pair: Dictionary = BlenderApartment.model_pair("shop_arcade", "commercial")
+	var near: ArrayMesh = pair["close"] as ArrayMesh
+	var medium: ArrayMesh = pair["mid"] as ArrayMesh
+	var exported: AABB = near.get_aabb().merge(medium.get_aabb())
+	var plot := Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(32.0, 2.0, 48.0))
+	var fitted: AABB = BuildingView._fit_blender_model(plot, Vector2(16.0, 24.0), exported, 19.0, true) * exported
+	assert_fn.call(fitted.position.is_equal_approx(Vector3(24.0, 2.0, 36.0)) and fitted.size.is_equal_approx(Vector3(16.0, 19.0, 24.0)),
+		"The rotated commercial footprint stays centered, grounded, and inside a rectangular lot")
+	assert_fn.call(count == 2 and configured, "Low disables commercial surface maps while retaining window lights")
+	var indian: Dictionary = {"zone_cat": Zones.Category.COMMERCIAL, "size": Vector2i(2, 2), "theme": "indian"}
+	assert_fn.call(BuildingView._commercial_style(indian, "indian:office_glass", 12).is_empty(), "The Indian commercial style keeps its theme-specific models")
 	view.free()
 
 
