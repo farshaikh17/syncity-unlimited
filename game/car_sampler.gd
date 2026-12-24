@@ -540,22 +540,31 @@ func _tiles_to_lane_points(tiles: Array[Vector2i], key: int) -> PackedVector3Arr
 		var leave: Vector2 = centre + dout * ts * 0.5 + left_out * off_out if i < n - 1 else centre + left_in * off
 		if i == 0:
 			pts.append(_on_road(enter))
+		# Flyover height at enter and leave points of this tile. deck_heights returns the
+		# height where the deck enters this tile (x) and where it leaves toward the next (y),
+		# ramping up/down over RAMP_TILES tiles at each end.
+		var enter_h: float = 0.0
+		var leave_h: float = 0.0
+		var axis: int = Flyovers.EAST_WEST if absf(dout.x) > absf(dout.y) else Flyovers.NORTH_SOUTH
+		if posmod(key, 3) != 0 and Flyovers.level_at(sim_world.road_graph, tiles[i], axis) > 0:
+			var rise: Vector2 = Flyovers.deck_heights(sim_world.road_graph, tiles[i], axis)
+			enter_h = rise.x
+			leave_h = rise.y
+		if i == 0:
+			pts.append(_on_road(enter) + Vector3(0.0, enter_h, 0.0))
 		if din.dot(dout) > 0.5:
 			var over: Vector3 = _on_road(leave)
-			var axis: int = Flyovers.EAST_WEST if absf(dout.x) > 0.5 else Flyovers.NORTH_SOUTH
-			# Two cars in three that go straight on take the flyover where there is one.
-			if posmod(key, 3) != 0 and Flyovers.level_at(sim_world.road_graph, tiles[i], axis) > 0:
-				var rise: Vector2 = Flyovers.deck_heights(sim_world.road_graph, tiles[i], axis)
-				over.y += rise.y if dout.x + dout.y > 0.0 else rise.x
+			over.y += leave_h
 			pts.append(over)
 			continue
 		var ctrl: Vector2 = centre + left_in * off + left_out * off
-		var up: float = 0.0 # cars on a flyover stay on it round the bend
+		var up: float = leave_h # cars on a flyover stay at deck height round the bend
 		if posmod(key, 3) != 0 and Flyovers.is_turn(sim_world.road_graph, tiles[i]):
-			up = Flyovers.HEIGHT_M[Flyovers.level_at(sim_world.road_graph, tiles[i], Flyovers.EAST_WEST)]
+			up = leave_h
 		for s: int in range(1, CORNER_STEPS + 1):
 			var f: float = float(s) / float(CORNER_STEPS)
-			pts.append(_on_road(enter.lerp(ctrl, f).lerp(ctrl.lerp(leave, f), f)) + Vector3(0.0, up, 0.0))
+			var h: float = lerpf(enter_h, leave_h, f)
+			pts.append(_on_road(enter.lerp(ctrl, f).lerp(ctrl.lerp(leave, f), f)) + Vector3(0.0, h, 0.0))
 	return pts
 
 
