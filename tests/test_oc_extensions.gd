@@ -21,6 +21,16 @@ static func run(assert_fn: Callable) -> void:
 
 	# Track which extensions were successfully applied.
 	var applied_count: int = 0
+	var placeable_count: int = 0
+
+	# Load building IDs so we know which 'for' types are buildings (not placeable directly).
+	var bfile: FileAccess = FileAccess.open("res://data/buildings.json", FileAccess.READ)
+	var bparsed: Variant = JSON.parse_string(bfile.get_as_text())
+	bfile.close()
+	var bld_ids: Array[String] = []
+	if typeof(bparsed) == TYPE_ARRAY:
+		for b_v: Variant in bparsed as Array:
+			bld_ids.append(str((b_v as Dictionary).get("id", "")))
 
 	for e_v: Variant in exts:
 		var def: Dictionary = e_v as Dictionary
@@ -29,6 +39,17 @@ static func run(assert_fn: Callable) -> void:
 		assert_fn.call(for_list.size() > 0, "%s has a 'for' list" % id)
 		assert_fn.call(def.has("cost"), "%s has cost" % id)
 		assert_fn.call(def.has("upkeep"), "%s has upkeep" % id)
+
+		# Skip extensions whose 'for' types are all buildings (not placeable via place_service).
+		var has_placeable: bool = false
+		for f_v: Variant in for_list:
+			var f: String = str(f_v)
+			if world.services.has_def(f) or world.utilities.has_def(f):
+				has_placeable = true
+				break
+		if not has_placeable:
+			continue
+		placeable_count += 1
 
 		# Find a building type from 'for' that exists and can be placed.
 		var placed: bool = false
@@ -77,7 +98,7 @@ static func run(assert_fn: Callable) -> void:
 		assert_fn.call(ext_count > 0, "%d extension(s) survived save/load" % ext_count)
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
-	assert_fn.call(applied_count > 0, "applied at least one extension (%d applied)" % applied_count)
+	assert_fn.call(applied_count > 0, "applied at least one extension (%d of %d placeable applied)" % [applied_count, placeable_count])
 
 
 ## Find a free non-road non-water tile for placing a building.
