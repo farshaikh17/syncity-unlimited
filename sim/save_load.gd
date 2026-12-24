@@ -372,6 +372,8 @@ static func _dump_object(source: RefCounted) -> Dictionary:
 static func _restore_object(target: RefCounted, values: Dictionary) -> void:
 	for name_v: Variant in values.keys():
 		var prop_name: String = str(name_v)
+		if prop_name == "loans":
+			continue # Typed arrays are restored explicitly in _restore_runtime
 		var current: Variant = target.get(prop_name)
 		var value: Variant = _unpack_value(values[name_v])
 		if current is Array:
@@ -379,7 +381,7 @@ static func _restore_object(target: RefCounted, values: Dictionary) -> void:
 			typed.clear()
 			var src: Array = value as Array
 			for i in range(src.size()):
-				typed.append(src[i] as Dictionary)
+				typed.append(src[i])
 		else:
 			target.set(prop_name, value)
 
