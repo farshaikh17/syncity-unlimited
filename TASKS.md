@@ -43,14 +43,14 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 
 **Read `docs/briefs/README.md` and the brief of your task before you start.**
 
-### GPT: start here (changed 24 December, 4:40 PM India time)
+### GPT: start here (changed 24 December, 5:00 PM India time)
 
-**Stop hand-making building, tree and car models** (V3-721 and every other model task) until the owner has seen the Blender trial. Push what you have on #331 and leave it. Do these instead, in order, one branch and pull request each:
+**The owner chose Blender for buildings.** Stop hand-building models in GDScript. Push what you have on #331 and leave it. Do these in order, one branch and pull request each:
 
-1. **V3-801, the first sample city: residential** (brief 36). A script builds it through the command bus; keep it to what the game can do today.
-2. **V3-165**: you traced the floating panels to the camera going inside a walk-up. Fix that.
-3. **V3-178**: our own icons.
-4. Screen polish for planning mode, the advisor, happiness, history and missions pages: clear, readable, no overlaps at 1366 x 768.
+1. **V3-810**, then **V3-811**: Blender buildings (`docs/briefs/38-blender-buildings.md`; branch from `origin/claude/project-thread-91b2xh`).
+2. **V3-801**, the first sample city: residential (brief 36, branch from `main`). Do it between 810 and 811.
+3. **V3-165**: the camera goes inside a walk-up (your finding). Fix that.
+4. **V3-178** icons, then screen polish for planning, advisor, happiness, history and missions at 1366 x 768.
 
 **GitHub's checks are off and nothing is being merged** until the owner changes that. A red mark is not your fault. Run the tests yourself and write what you saw.
 
@@ -122,6 +122,8 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-734 | Fix the Rubbish help text (brief 34) | Goose | done | #348 (Goose) |
 | V3-735 to V3-754 | Tests for twenty parts of the game logic, one file each (brief 34) | Goose | todo | |
 | V3-800 | Guided run through the game (brief 35) | unassigned | todo | Waits for the owner's yes |
+| V3-810, V3-811 | Blender buildings: the game uses them; homes (brief 38) | GPT | todo | Owner's choice, 24 December |
+| V3-812 to V3-814 | Blender buildings: shops and offices, industry, public (brief 38) | Antigravity | todo | |
 | V3-801 | Sample region with finished cities, residential first (brief 36) | GPT | todo | The owner said yes on 24 December |
 | V3-802 | Automatic check that every sample city loads and runs (brief 36) | Antigravity | todo | After V3-801 and its current queue |
 | V3-755 to V3-762 | More logic tests (brief 37, chat 3) | Goose | todo | |
@@ -419,6 +421,8 @@ Acceptance: UI/logic tests covering all five clarity fixes.
 
 ## Antigravity's queue
 Rules: section 9 of `docs/WORKING-TOGETHER.md`. One small pull request each.
+
+**First: V3-812, V3-813, V3-814**, Blender buildings (`docs/briefs/38-blender-buildings.md`). Then:
 
 **After the weekly refill:** V3-602 sewage, V3-603 rubbish trucks, V3-604, V3-605, V3-606, then V3-711, V3-708, V3-702, V3-709, V3-705, V3-703, V3-704, V3-700 and V3-701, V3-710, V3-707, V3-706, then V3-600 and V3-601.
 

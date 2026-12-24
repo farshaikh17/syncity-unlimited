@@ -1,0 +1,27 @@
+# 38: Buildings made with Blender scripts
+
+The owner chose this on 24 December, after seeing a trial: buildings are made with Blender scripts from now on. **Stop hand-building them in GDScript.** GPT and Antigravity build; Claude only reviews.
+
+## Start from the trial
+Nothing is being merged yet, so branch from `origin/claude/project-thread-91b2xh` (it holds the trial and GPT's street work). Read `tools/blender/README.md` and `tools/blender/make_apartment.py` first.
+
+Blender is free: `pip install bpy` (Python 3.13), or install Blender from blender.org and run `blender --background --python <script> -- <out folder>`.
+
+## Who makes what (no file is shared)
+
+| Task | Who | What | Files |
+|---|---|---|---|
+| V3-810 | GPT | The normal game uses the Blender apartments, swapping close and `_mid` versions by distance | the loader and shader in `game/` and `tools/blender/blender_building.*` |
+| V3-811 | GPT | Homes: houses, walk-ups, towers, in the existing styles | `tools/blender/make_apartment.py`, new `make_home_*.py` |
+| V3-812 | Antigravity | Shops and offices | `tools/blender/make_commercial.py` |
+| V3-813 | Antigravity | Industry | `tools/blender/make_industry.py` |
+| V3-814 | Antigravity | Public buildings and services | `tools/blender/make_civic.py` |
+
+Only GPT changes the loader and shaders. Until V3-810 is done, Antigravity shows its buildings with its own line-up script (copy of `tools/blender/lineup.gd`), and says in the pull request what the loader must do for them.
+
+## Rules
+- One kind of building per pull request, with pictures: close, play height and far.
+- Compare each with real photographs before showing it, and write what is still wrong. The owner rejects anything that looks like AI slop (`docs/ART-REALISM.md`).
+- Own designs only. Textures and models: our own or CC0.
+- Commit the finished `.glb` files (players and builds must not need Blender), each with a `_mid` version; add them to `assets/CREDITS.md`.
+- Keep Low and Medium within 1,000 draw calls and 700,000 triangles a picture. Say the numbers.
