@@ -286,6 +286,8 @@ def facade(m, index, st, rng):
             wall(m, side, s1, right, sill, head, 0.0, colour, kind)
             reveal(m, side, s0, s1, sill, head, depth, st["trim"] if floor == 0 else colour, kind)
             if entry:
+                for left_jamb, right_jamb in ((s0, s0 + 0.1), (s1 - 0.1, s1)):
+                    bar(m, side, left_jamb, right_jamb, sill, head, -depth, -depth + 0.10, st["metal"])
                 glazing(m, side, rng, s0 + 0.1, s1 - 0.1, sill, head, depth, st["metal"], leaves=3, transom=True)
                 for x in (mid - 0.22, mid + 0.14):  # door handles
                     bar(m, side, x, x + 0.06, sill + 0.95, sill + 1.55, -depth + 0.07, -depth + 0.13, rgb("#c9b27a"))
