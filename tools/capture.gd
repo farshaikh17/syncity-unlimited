@@ -191,6 +191,13 @@ func _apply_shot(shot: Dictionary) -> void:
 	_day_night.set_overcast(0.82 if str(shot["name"]) == "industry" else 0.0)
 	_day_night.apply_time(float(shot["time"]))
 	_day_night._update_shadow_distance()
+	# This camera reviews one building. Keep passing traffic and pedestrians
+	# out of both matched pictures; wider context views retain them.
+	var show_street_activity: bool = str(shot["name"]) != "block_apartment_front"
+	(_main.get_node("CarSampler") as Node3D).visible = show_street_activity
+	var people: Node3D = _main.get_node_or_null("PedestrianView") as Node3D
+	if people != null:
+		people.visible = show_street_activity
 	var show_ui: bool = bool(shot["ui"])
 	for child: CanvasLayer in _hud_visibility:
 		child.visible = show_ui and bool(_hud_visibility[child])

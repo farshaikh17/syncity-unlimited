@@ -20,8 +20,8 @@ void fragment() {
 	if (COLOR.a > 0.57 && COLOR.a < 0.72) {
 		// Opaque, shaded panes keep this in the same draw call as the wall.
 		float edge = pow(1.0 - max(dot(NORMAL, VIEW), 0.0), 3.0);
-		float tint = mix(0.34, 0.76, UV2.y);
-		color = mix(color * tint, vec3(0.14, 0.17, 0.18), edge * 0.55);
+		float tint = mix(0.82, 1.24, UV2.y);
+		color = mix(color * tint, vec3(0.24, 0.24, 0.23), 0.28 + edge * 0.38);
 		rough = 0.20;
 	} else if (use_maps && COLOR.a < 0.57) {
 		vec3 axis = abs(model_normal);

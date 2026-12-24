@@ -22,6 +22,8 @@ static func apply(view: BuildingView, tile_size: float, textured: bool) -> int:
 		return 0
 	var center: Vector2 = (Vector2(ShowcaseBlock.ORIGIN + PLOT) + Vector2(1.5, 1.5)) * tile_size
 	var changed: int = 0
+	var detailed_mesh: ArrayMesh = build(true)
+	var middle_mesh: ArrayMesh = build(false)
 	for child: Node in view.get_children():
 		var batch: MultiMeshInstance3D = child as MultiMeshInstance3D
 		if batch == null or batch.multimesh.instance_count != 1:
@@ -29,8 +31,9 @@ static func apply(view: BuildingView, tile_size: float, textured: bool) -> int:
 		var position: Vector3 = batch.multimesh.get_instance_transform(0).origin
 		if not Vector2(position.x, position.z).is_equal_approx(center):
 			continue
-		batch.multimesh.mesh = build(str(batch.name).begins_with("Bld_"))
-		if batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+		var casts_shadow: bool = batch.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		batch.multimesh.mesh = detailed_mesh if casts_shadow or str(batch.name).begins_with("Bld_") else middle_mesh
+		if not casts_shadow:
 			batch.material_override = material
 		changed += 1
 	return changed
