@@ -66,6 +66,7 @@ var options: CityOptions = CityOptions.new()
 var undo_history: UndoHistory
 var road_wear: RoadWear = RoadWear.new()
 var fires: FireSystem
+var aging: AgingSystem
 var wide: WideWorld
 ## Natural resources in the ground (coal, oil, ore, farmland): the same object as wide.resources.
 var deposits: ResourceSystem:
@@ -138,6 +139,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	tile_to_building.resize(width * height)
 	tile_to_building.fill(-1)
 	demand_model = DemandModel.new(float(econ_cfg.get("default_tax_rate", 9)))
+	demand_model.aging = aging
 	budget = BudgetSystem.new()
 	milestones = MilestonesSystem.new()
 	milestones.options = options
@@ -149,6 +151,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	slums = SlumSystem.new()
 	fires = FireSystem.new()
 	fires.setup(p_seed)
+	aging = AgingSystem.new()
 	history = CityHistory.new()
 	undo_history = UndoHistory.new(self)
 	wide = WideWorld.new()
@@ -603,6 +606,7 @@ func _step_monthly() -> void:
 	goods.step(self)
 	parking.step(self)
 	GrowthSystem.step_month(self)
+	aging.step_month(self)
 	_close_month()
 
 
@@ -979,6 +983,7 @@ func spawn_building(lot_id: int, def: Dictionary, recompute_utils: bool = true) 
 		for x: int in range(origin.x, origin.x + b_size.x):
 			if x >= 0 and x < width and y >= 0 and y < height:
 				tile_to_building[y * width + x] = bid
+	aging.register_building(bid, int(def.get("residents", 0)))
 	building_added.emit(bid)
 	traffic.dirty = true
 	services.dirty = true
@@ -1005,6 +1010,7 @@ func remove_building(bid: int, recompute_utils: bool = true) -> void:
 			lot["building_id"] = -1
 			lot["settled"] = true
 	buildings.erase(bid)
+	aging.remove_building(bid)
 	building_removed.emit(bid)
 	traffic.dirty = true
 	services.dirty = true
