@@ -46,27 +46,6 @@ func _init() -> void:
 	if cfg.has("hire_cost"):
 		pass  # adviser numbers are documented in data/civics.json under "advisers"; defaults above apply
 
-## A problem that one advisor is watching, with how long it has stayed open.
-class Problem:
-	var id: String = ""
-	var text: String = ""
-	var severity: int = Severity.GOOD
-	var months: int = 0
-	var tile: Vector2i = NO_PLACE
-	var tool: String = ""
-
-## One advisor's persisted state: mood, loyalty, agenda, the problems it watches,
-## whether it has been fired, and the proposal it is pushing (if any).
-class_name AdvisorState
-extends RefCounted
-var advisor: int = 0
-var loyalty: float = 70.0
-var dismissed: bool = false
-var proposals_enabled: bool = true
-var last_proposal_month: int = 0
-var proposal: Dictionary = {}
-var problems: Array[Problem] = []
-
 ## All advice for the city right now, grouped by advisor, most urgent first inside each.
 ## The buildings are looked at once, in one loop, so this stays cheap in a city of thousands of buildings.
 static func advise(w: SimWorld) -> Array[Dictionary]:
@@ -490,10 +469,10 @@ func _has_current(current: Array[Dictionary], pid: String) -> bool:
 			return true
 	return false
 
-## Mood of one advisor (worst severity of its open problems).
+## Mood of one advisor (worst severity of its open problems). A fired advisor is silent.
 func mood_of_state(id: int) -> int:
 	var s: AdvisorState = advisor_state(id)
-	if s == null:
+	if s == null or s.dismissed:
 		return Severity.GOOD
 	var mood: int = Severity.GOOD
 	for p: Problem in s.problems:

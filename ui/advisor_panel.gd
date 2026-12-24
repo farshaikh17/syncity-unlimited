@@ -15,6 +15,8 @@ const MOOD_WORDS: Array[String] = ["All is well", "Something to know", "Needs at
 var advice: Array[Dictionary] = []
 
 var _world: SimWorld
+var _advisers: Advisors
+var _last_month: int = 0
 var _faces: Array[AdvisorFace] = []
 var _panel: PanelContainer
 var _title: Label
@@ -29,8 +31,9 @@ var _scroll: ScrollContainer
 
 func setup(p_world: SimWorld) -> void:
 	_world = p_world
+	_advisers = p_world.advisors
 	_build_ui()
-	_world.month_passed.connect(func(_m: int, _t: int) -> void: _due = true)
+	_world.month_passed.connect(func(_m: int, _t: int) -> void: _due = true; _last_month = _m)
 	refresh()
 
 
@@ -43,9 +46,9 @@ func refresh() -> void:
 	_due = false
 	if _world == null:
 		return
-	advice = Advisors.advise(_world)
+	advice = _advisers.evaluate(_world, _last_month)
 	for i: int in range(_faces.size()):
-		_faces[i].mood = Advisors.mood_of(advice, i)
+		_faces[i].mood = _advisers.mood_of_state(i)
 		_faces[i].queue_redraw()
 	_show_faces()
 	if _open_id >= 0:
@@ -115,7 +118,7 @@ func _show_advisor(id: int) -> void:
 	_panel.visible = true
 	_show_faces()
 	var items: Array[Dictionary] = advice_for(id)
-	var mood: int = Advisors.mood_of(advice, id)
+	var mood: int = _advisers.mood_of_state(id)
 	_title.text = "%s, %s" % [Advisors.NAMES[id], Advisors.TITLES[id]]
 	_title.add_theme_color_override("font_color", MOOD_COLORS[mood])
 	_clear_list()
@@ -123,6 +126,20 @@ func _show_advisor(id: int) -> void:
 	if items.is_empty():
 		_list.add_child(_wrapped("I have nothing to report yet. Build something and ask me again."))
 	_fill(items, false)
+	_show_proposal_buttons(id)
+
+
+func _show_proposal_buttons(id: int) -> void:
+	var s: AdvisorState = _advisers.advisor_state(id)
+	if s == null or s.proposal.is_empty():
+		return
+	var prop: Dictionary = s.proposal
+	_list.add_child(UiTheme.label("Proposal: %s at %s" % [str(prop.get("what", "")), str(prop.get("where", ""))], 13))
+	_list.add_child(UiTheme.label("%s: %s" % [str(prop.get("kind", "")), str(prop.get("drawback", ""))], 12))
+	_list.add_child(UiTheme.button("Approve", func() -> void:
+		if _advisers.approve(id, _world):
+			refresh()
+		))
 
 
 func _show_next() -> void:
@@ -205,6 +222,11 @@ func _build_ui() -> void:
 	next.custom_minimum_size = Vector2(38, 28)
 	UiTheme.dock_button(next)
 	_column.add_child(next)
+	## Switch the adviser proposals (reward / bribe / fix it for me) on or off.
+	var proposals: Button = UiTheme.button("Adviser proposals", func() -> void: _advisers.set_proposals_enabled(proposals.button_pressed), "Switch adviser proposals on or off")
+	proposals.toggle_mode = true
+	proposals.button_pressed = _advisers.proposals_enabled
+	_column.add_child(proposals)
 	for i: int in range(Advisors.NAMES.size()):
 		var face: AdvisorFace = AdvisorFace.new()
 		face.advisor = i
