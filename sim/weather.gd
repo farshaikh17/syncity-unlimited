@@ -52,12 +52,11 @@ func set_climate(id: String) -> void:
 	var data: Dictionary = climates.get(id) as Dictionary
 	_climate_temp = (data.get("temp", []) as Array).duplicate()
 	var w: Array = (data.get("weather", []) as Array).duplicate()
-	_climate_weather = {
-		Season.SPRING: w[0] if w.size() > 0 else CHANCES[0],
-		Season.SUMMER: w[1] if w.size() > 1 else CHANCES[1],
-		Season.AUTUMN: w[2] if w.size() > 2 else CHANCES[2],
-		Season.WINTER: w[3] if w.size() > 3 else CHANCES[3],
-	}
+	_climate_weather = {}
+	_climate_weather[Season.SPRING] = w[0] if w.size() > 0 else CHANCES[0]
+	_climate_weather[Season.SUMMER] = w[1] if w.size() > 1 else CHANCES[1]
+	_climate_weather[Season.AUTUMN] = w[2] if w.size() > 2 else CHANCES[2]
+	_climate_weather[Season.WINTER] = w[3] if w.size() > 3 else CHANCES[3]
 
 
 ## All climates with monthly mean temperature and per-season weather chances.
