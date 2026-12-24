@@ -627,37 +627,43 @@ def gable_roof(m, width, depth, eaves_y, rise, roof_col, ridge_col, wall_col,
                                  (0.06, 0.10, length + 0.05), rot, barge_col, TRIM)
 def mansard_roof(m, width, depth, eave_y, top_inset, rise, roof_col, kind=ROOF,
                  x=0.0, z=0.0, eave_over=0.26, seams=None, seam_col=None):
-    """Four steep sloped faces, a flat soffit underneath and a flat top."""
+    """Four steep sloped faces, a flat soffit underneath and a flat top.
+
+    All four sloped faces share corner vertices so the mesh is watertight
+    (no gaps at the roof corners).
+    """
     ox, oz = width / 2.0 + eave_over, depth / 2.0 + eave_over
     ix, iz = width / 2.0 - top_inset, depth / 2.0 - top_inset
     y1 = eave_y + rise
-    outer = [(-ox, oz), (ox, oz), (ox, -oz), (-ox, -oz)]
-    inner = [(-ix, iz), (ix, iz), (ix, -iz), (-ix, -iz)]
-    sdirs = [Vector((0, 0, 1)), Vector((1, 0, 0)), Vector((0, 0, -1)), Vector((-1, 0, 0))]
-    for i in range(4):
-        j = (i + 1) % 4
-        a = Vector((x + outer[i][0], eave_y, z + outer[i][1]))
-        b = Vector((x + outer[j][0], eave_y, z + outer[j][1]))
-        c = Vector((x + inner[j][0], y1, z + inner[j][1]))
-        d = Vector((x + inner[i][0], y1, z + inner[i][1]))
-        out = sdirs[i] + UP * 0.35
-        m.quad(a, b, c, d, out, roof_col, kind)
-        if seams and not apt.LITE:
-            col = seam_col if seam_col is not None else shade(roof_col, 0.82)
-            n = max(2, int(round((outer[j][0] - outer[i][0] if i % 2 == 0 else outer[i][1] - outer[j][1]) / 0.55)))
-            for k in range(1, n):
-                t = k / float(n)
-                p0 = a.lerp(b, t)
-                p1 = d.lerp(c, t)
-                mid = (p0 + p1) / 2.0 + out.normalized() * 0.012
-                direction = (p1 - p0).normalized()
-                # thin standing seam as a narrow box along the slope
-                rot = direction.to_track_quat("Z", "Y").to_matrix()
-                oriented_box(m, mid, (0.045, 0.035, (p1 - p0).length), rot, col, kind)
-    # closed soffit under the overhang (faces down) and flat top roof (faces up)
-    m.quad((x - ox, eave_y, z - oz), (x + ox, eave_y, z - oz),
-           (x + ox, eave_y, z + oz), (x - ox, eave_y, z + oz), -UP,
+    # Shared corner points: 4 outer (eave level), 4 inner (top level)
+    o = [  # outer corners at eave_y
+        Vector((x - ox, eave_y, z + oz)),   # front-left
+        Vector((x + ox, eave_y, z + oz)),   # front-right
+        Vector((x + ox, eave_y, z - oz)),   # back-right
+        Vector((x - ox, eave_y, z - oz)),   # back-left
+    ]
+    i = [  # inner corners at y1
+        Vector((x - ix, y1, z + iz)),       # front-left
+        Vector((x + ix, y1, z + iz)),       # front-right
+        Vector((x + ix, y1, z - iz)),       # back-right
+        Vector((x - ix, y1, z - iz)),       # back-left
+    ]
+    # Four sloped faces: each face uses 2 triangles sharing edges with neighbors
+    # Face 0: front (z=+oz side), Face 1: right (x=+ox side),
+    # Face 2: back (z=-oz side), Face 3: left (x=-ox side)
+    for face in range(4):
+        next_f = (face + 1) % 4
+        # Outer bottom edge: o[face] -> o[next_f]
+        # Inner top edge: i[next_f] -> i[face] (note reversed for correct winding)
+        # Two triangles forming the sloped quad
+        m.tris.append(([o[face], o[next_f], i[next_f]], roof_col, kind,
+                       [(0, 0), (1, 0), (1, 1)], 0.5))
+        m.tris.append(([o[face], i[next_f], i[face]], roof_col, kind,
+                       [(0, 0), (1, 1), (0, 1)], 0.5))
+    # Closed soffit under the overhang (faces down)
+    m.quad(o[0], o[1], o[2], o[3], -UP,
            shade(roof_col, 0.7), kind)
+    # Flat top roof (faces up)
     roof_slab(m, ix * 2.0, iz * 2.0, y1, roof_col, x, z, kind)
 
 
