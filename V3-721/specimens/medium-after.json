@@ -8,35 +8,35 @@
   "quality": 1,
   "shots": {
     "block_apartment_front": {
-      "asphalt_avg_luma": 107.548487199379,
+      "asphalt_avg_luma": 103.216817676045,
       "draw_calls": 106,
       "grass_avg_rgb": [
-        165,
+        164,
         179,
         99
       ],
-      "luma_p5": 54,
+      "luma_p5": 52,
       "luma_p99": 239,
       "renderer_texture_memory_bytes": 61990912,
-      "triangles": 173673,
+      "triangles": 173711,
       "white_pct": 0.0
     },
     "block_apartment_roof": {
-      "asphalt_avg_luma": 74.7830739299611,
+      "asphalt_avg_luma": 73.9064539521392,
       "draw_calls": 154,
       "grass_avg_rgb": [
         112,
         129,
-        70
+        69
       ],
       "luma_p5": 59,
       "luma_p99": 233,
       "renderer_texture_memory_bytes": 61990912,
-      "triangles": 222030,
+      "triangles": 221840,
       "white_pct": 0.0
     }
   },
   "showcase_art": true,
   "showcase_maps": true,
-  "task_id": "hourly/verge-after"
+  "task_id": "hourly/windows"
 }
