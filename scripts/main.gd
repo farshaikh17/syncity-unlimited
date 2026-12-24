@@ -46,6 +46,7 @@ var person_panel: PersonPanel
 var ambient_view: AmbientView
 var fire_view: FireView
 var emergency_view: EmergencyView
+var refuse_view: RefuseView
 var goods_view: GoodsView
 var graphics: GraphicsApplier
 var settings: GameSettings = GameSettings.new()
@@ -712,6 +713,11 @@ func bind_world(p_world: SimWorld) -> void:
 		emergency_view.name = "EmergencyView"
 		add_child(emergency_view)
 	emergency_view.setup(sim_world)
+	if refuse_view == null:
+		refuse_view = RefuseView.new()
+		refuse_view.name = "RefuseView"
+		add_child(refuse_view)
+	refuse_view.setup(sim_world)
 	if goods_view == null:
 		goods_view = GoodsView.new()
 		goods_view.name = "GoodsView"

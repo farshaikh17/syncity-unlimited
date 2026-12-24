@@ -15,7 +15,7 @@
   "plaza": {"id": "plaza", "name": "Plaza", "category": "park", "cost": 900, "upkeep": 35, "radius_tiles": 9, "capacity": 0, "size": [2, 2], "bonus": 36, "limit_homes": 500, "attraction": 2},
   "sports_field": {"id": "sports_field", "name": "Sports Field", "category": "park", "cost": 1600, "upkeep": 60, "radius_tiles": 12, "capacity": 0, "size": [3, 3], "bonus": 34, "limit_homes": 800},
   "large_park": {"id": "large_park", "name": "Large Park", "category": "park", "cost": 3200, "upkeep": 90, "radius_tiles": 16, "capacity": 0, "size": [4, 4], "bonus": 44, "limit_homes": 1500, "attraction": 5},
-  "landfill": {"id": "landfill", "name": "Landfill", "category": "garbage", "cost": 2500, "upkeep": 110, "radius_tiles": 0, "capacity": 0, "size": [4, 4], "garbage": 55, "bad_radius": 9, "bad_bonus": -45, "pollution": 18},
+  "landfill": {"id": "landfill", "name": "Landfill", "category": "garbage", "cost": 2500, "upkeep": 110, "radius_tiles": 0, "capacity": 0, "size": [4, 4], "garbage": 55, "fill_capacity": 4000, "bad_radius": 9, "bad_bonus": -45, "pollution": 18},
   "recycling_center": {"id": "recycling_center", "name": "Recycling Centre", "category": "garbage", "cost": 7000, "upkeep": 260, "radius_tiles": 0, "capacity": 0, "size": [3, 3], "garbage": 200, "bad_radius": 4, "bad_bonus": -15},
   "night_shelter": {"id": "night_shelter", "name": "Night Shelter", "category": "landmark", "cost": 1200, "upkeep": 160, "radius_tiles": 0, "capacity": 0, "size": [2, 2], "shelter": 80},
   "council_homes": {"id": "council_homes", "name": "Council Homes", "category": "landmark", "cost": 9000, "upkeep": 220, "radius_tiles": 0, "capacity": 0, "size": [3, 3], "homes": 200},

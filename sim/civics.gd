@@ -14,6 +14,10 @@ var garbage_capacity: float = 0.0
 var garbage_pile: float = 0.0
 ## 0 = clean streets, 1 = the city is buried in rubbish.
 var garbage_stress: float = 0.0
+## How much rubbish each landfill currently holds, service id -> amount. Old saves start empty.
+var landfill_fill: Dictionary = {}
+## How full each landfill is, 0..1, refreshed every month. service id -> fraction.
+var landfill_fullness: Dictionary = {}
 var dirty_water: float = 0.0 # 0..1, share of the tap water that is polluted
 var avg_crime: float = 0.0
 var avg_air: float = 0.0
@@ -155,10 +159,68 @@ func _step_garbage(world: SimWorld, pop: float) -> void:
 	garbage_capacity = (world.services.sum_bonus("garbage") + world.utilities.sum_field("garbage")) * funding + float(world.neighbours.units("export_garbage"))
 	# A small town takes its own rubbish away; that help stays the same while the city grows.
 	var self_help: float = float(g.get("free_until_population", 500)) * float(g.get("per_resident", 0.011)) * 1.5
-	garbage_pile = maxf(0.0, garbage_pile + garbage_made - garbage_capacity - self_help)
+	# Landfills collect and store rubbish; recycling centres and waste-to-energy plants remove it without landfill.
+	var landfill_monthly: float = _landfill_monthly(world, funding) if world.options.resources_run_out else 0.0
+	var nonlandfill_monthly: float = garbage_capacity - _landfill_garbage_sum(world) * funding
+	var total_removal: float = landfill_monthly + nonlandfill_monthly + self_help
+	var collected: float = min(garbage_made, total_removal)
+	garbage_pile = maxf(0.0, garbage_pile + garbage_made - collected)
+	# Processing and export are dealt with first; the rest goes into landfill storage.
+	var processed: float = min(collected, nonlandfill_monthly + self_help)
+	var landfilled: float = collected - processed
+	var remaining: float = landfilled
+	for s in _landfills(world):
+		var sid: int = int(s["id"])
+		var def: Dictionary = world.services.get_def(str(s["def_id"]))
+		var cap: float = float(def.get("fill_capacity", 0.0))
+		var space: float = cap - float(landfill_fill.get(sid, 0.0))
+		if space <= 0.0:
+			continue
+		var take: float = min(space, remaining)
+		landfill_fill[sid] = float(landfill_fill.get(sid, 0.0)) + take
+		remaining -= take
+		if remaining <= 0.0:
+			break
+	garbage_pile = maxf(0.0, garbage_pile + remaining)
 	var full: float = maxf(5.0, garbage_made * float(g.get("pile_full_months", 6.0)))
 	garbage_pile = minf(garbage_pile, full * 1.5)
 	garbage_stress = clampf(garbage_pile / full, 0.0, 1.0)
+	_landfill_fullness(world)
+
+
+## All landfill services that are built and not broken or unfinished.
+func _landfills(world: SimWorld) -> Array:
+	var out: Array = []
+	for s_v: Variant in world.services.service_buildings.values():
+		var s: Dictionary = s_v as Dictionary
+		if str(s["def_id"]) == "landfill" and not s.has("broken") and not s.has("unfinished"):
+			out.append(s)
+	return out
+
+
+## Sum of the `garbage` field of every built landfill, before funding.
+func _landfill_garbage_sum(world: SimWorld) -> float:
+	var total: float = 0.0
+	var def: Dictionary = world.services.get_def("landfill")
+	var per: float = float(def.get("garbage", 0.0))
+	for s in _landfills(world):
+		total += per
+	return total
+
+
+## Monthly rubbish that landfills collect and store (after funding). Zero when running out is switched off.
+func _landfill_monthly(world: SimWorld, funding: float) -> float:
+	return _landfill_garbage_sum(world) * funding
+
+
+## Reworks landfill_fullness from the current fills, and notes any landfill past 75%.
+func _landfill_fullness(world: SimWorld) -> void:
+	landfill_fullness.clear()
+	for s in _landfills(world):
+		var sid: int = int(s["id"])
+		var def: Dictionary = world.services.get_def(str(s["def_id"]))
+		var cap: float = float(def.get("fill_capacity", 0.0))
+		landfill_fullness[sid] = clampf(float(landfill_fill.get(sid, 0.0)) / maxf(1.0, cap), 0.0, 1.0)
 
 
 func _step_dirty_water(world: SimWorld, pop: float) -> void:
