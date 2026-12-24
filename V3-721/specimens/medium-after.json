@@ -8,21 +8,21 @@
   "quality": 1,
   "shots": {
     "block_apartment_front": {
-      "asphalt_avg_luma": 107.506345506346,
+      "asphalt_avg_luma": 107.548487199379,
       "draw_calls": 106,
       "grass_avg_rgb": [
-        117,
-        134,
-        108
+        165,
+        179,
+        99
       ],
       "luma_p5": 54,
       "luma_p99": 239,
-      "renderer_texture_memory_bytes": 56394752,
-      "triangles": 173523,
+      "renderer_texture_memory_bytes": 61990912,
+      "triangles": 173673,
       "white_pct": 0.0
     },
     "block_apartment_roof": {
-      "asphalt_avg_luma": 74.8294346978557,
+      "asphalt_avg_luma": 74.7830739299611,
       "draw_calls": 154,
       "grass_avg_rgb": [
         112,
@@ -31,12 +31,12 @@
       ],
       "luma_p5": 59,
       "luma_p99": 233,
-      "renderer_texture_memory_bytes": 56394752,
-      "triangles": 221880,
+      "renderer_texture_memory_bytes": 61990912,
+      "triangles": 222030,
       "white_pct": 0.0
     }
   },
   "showcase_art": true,
   "showcase_maps": true,
-  "task_id": "specimen/final-local"
+  "task_id": "hourly/verge-after"
 }
