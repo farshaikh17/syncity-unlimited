@@ -154,9 +154,9 @@ Added by the owner on 2026-12-24: the Goose app on their laptop with a free NVID
 
 ## 11. OpenCode
 
-Added by the owner on 2026-12-24: OpenCode with the free DeepSeek V4.1 Flash model. Not yet proven, so one task at a time.
+Added by the owner on 2026-12-24: OpenCode with the free DeepSeek V4.1 Flash model. One task at a time, in the order of its queue.
 
-- **Its tasks** are those in "OpenCode's queue" in `TASKS.md`. Do the named task, then stop and wait for review.
+- **Its tasks** are those in "OpenCode's queue" in `TASKS.md`. Finish one, open its pull request, then start the next in the queue. Stop when the queue is empty.
 - **Its own copy of the project** (`git clone` into its own folder), never one that another builder works in.
 - **Branch** `oc/V3-xxx-short-name`, one **draft** pull request titled `V3-xxx: ...`, first line of the body `Claimed by: OpenCode`.
 - **Change only what the task names.** Never push to `main`, merge, rewrite history, delete a branch, delete or weaken a test, or edit `TASKS.md`, `AGENTS.md` or anything in `docs/`.

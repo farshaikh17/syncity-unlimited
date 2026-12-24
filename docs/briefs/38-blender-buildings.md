@@ -27,6 +27,11 @@ This brief replaces `tools/blender/BRIEF.md` on the trial branch.
 
 Only GPT changes the loader and shaders. Until V3-810 is done, OpenCode shows its buildings with its own line-up script (copy of `tools/blender/lineup.gd`), and says in the pull request what the loader must do for them.
 
+## Limits for each building (24 December)
+- Close mesh: at most 28,000 triangles. `_mid`: at most 2,500. Each file: at most 4.5 MB.
+- No gaps: no slit or hole you can see through, at doors, corners or where two parts meet.
+- Signs read in full and nothing stands in front of the words.
+
 ## Rules
 - One kind of building per pull request, with pictures: close, play height and far.
 - Compare each with real photographs before showing it, and write what is still wrong. The owner rejects anything that looks like AI slop (`docs/ART-REALISM.md`).
