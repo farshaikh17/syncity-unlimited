@@ -49,22 +49,22 @@ The owner will install and play only when it looks and works finished. Everythin
 
 | What | ID | Who | State |
 |---|---|---|---|
-| Apartments made with Blender, in the game | V3-810 | GPT | being built (#373) |
-| Camera no longer goes inside buildings | V3-165 | GPT | waiting |
-| Houses and walk-ups in Blender | V3-811 | OpenCode (chat 2) | waiting |
+| Apartments made with Blender, in the game | V3-810 | GPT | **done** (#394) |
+| Camera no longer goes inside buildings | V3-165 | GPT | **done** (#378) |
+| Houses and walk-ups in Blender | V3-811 | OpenCode (chat 2) | claimed (#388), no houses on GitHub yet |
 | The new shops, offices, homes, industry and public buildings appear in the game | V3-819 | GPT | waiting |
 | Bare land at the map edge and brown waiting plots (not industry) | V3-163 | GPT | waiting |
 | First sample city, residential | V3-801 | GPT | waiting |
-| Shops and offices in Blender | V3-812 | OpenCode | built (#375), fixes asked |
-| Industry, then public buildings, in Blender | V3-813, V3-814 | OpenCode | next, after the 812 fixes |
+| Shops and offices in Blender | V3-812 | OpenCode | **done** (#375); not in the game until V3-819 |
+| Industry, then public buildings, in Blender | V3-813, V3-814 | OpenCode (chat 6) | next |
 | Trees | V3-815 | GPT | waiting |
 | Cars and buses | V3-816 | GPT | waiting |
 | Streets close up | V3-817 | GPT | waiting |
 | Cars drive on ramps and flyovers | V3-600 | Antigravity | waiting |
 | Big cities stay fast | V3-601 | Antigravity | waiting |
 | Check that sample cities load and run | V3-802 | Antigravity | waiting for V3-801 |
-| Logic tests, and saving keeps everything | V3-735 to V3-766 | Goose | being built |
-| Parking and Rubbish map views | V3-732, V3-733 | Goose | being fixed (#347) |
+| Saving keeps everything | V3-763 to V3-766 | OpenCode (chat 4) | **done** (#405, #407, #409, #410) |
+| Parking and Rubbish map views | V3-732, V3-733 | OpenCode (chat 4) | next |
 | Final test of the whole game | V3-818 | Claude | after all of the above |
 | Laptop speed test and play | | Owner | after the final test |
 
@@ -74,11 +74,11 @@ Matching looks cover the European, American and Indian styles. The other styles 
 
 This is your only queue. Work down it, one branch and pull request each. **When one is ready, start the next in the same run: never wait for a review or a merge.** If a task needs an earlier one that is not merged, branch from that earlier branch and say so. If one is blocked, say why in its pull request and take the next.
 
-First release, in this order:
+First release, in this order (**1 and 2 are done and merged: start at 3**):
 1. **V3-810** (#373): finish it, targeting the trial branch as now.
 2. **V3-165**: the camera goes inside a walk-up (your finding). Fix that.
 3. **V3-815** trees, 4. **V3-816** cars and buses, 5. **V3-817** streets close up (`docs/briefs/39-trees-cars-streets.md`; you now own all three).
-6. **V3-819**: use OpenCode's Blender buildings in the game, as your V3-810 does for apartments: shops and offices (#375) first, then homes (V3-811), industry and public buildings as each arrives. Do not remake their models. V3-811 is no longer yours.
+6. **V3-819**: use OpenCode's Blender buildings in the game, as your V3-810 does for apartments: shops and offices (#375) first, then homes (V3-811), industry and public buildings as each arrives. Do not remake their models. V3-811 is no longer yours. The shop and office `_mid` meshes are very plain: keep the close mesh visible far enough that the change does not show.
 7. **V3-163**: only the land at the map edge and the brown waiting plots. Industry belongs to OpenCode.
 8. **V3-801**: the first sample city (brief 36).
 
@@ -147,22 +147,22 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-721 | One finished street with the free art (brief 33) | GPT | in-progress | #331 draft; needs after pictures and the owner's approval |
 | V3-730 | Tests for the route-finding queue (brief 34) | Goose | done | #344 (Goose) |
 | V3-731 | Help topics for Parking and Rubbish (brief 34) | Goose | done | #345 (Goose) |
-| V3-732 | Parking map view (brief 34) | Goose | todo | |
-| V3-733 | Rubbish map view (brief 34) | Goose | todo | |
+| V3-732 | Parking map view (brief 34) | OpenCode | todo | Goose's try is on `goose/V3-732-map-views` (#347) |
+| V3-733 | Rubbish map view (brief 34) | OpenCode | todo | Same branch as V3-732 |
 | V3-734 | Fix the Rubbish help text (brief 34) | Goose | done | #348 (Goose) |
-| V3-735 to V3-754 | Tests for twenty parts of the game logic, one file each (brief 34) | Goose | todo | |
+| V3-735 to V3-754 | Tests for twenty parts of the game logic, one file each (brief 34) | Goose | closed | The merged ones stay. 735 and 736: Goose again; 737: OpenCode chat 5; the rest dropped (24 December) |
 | V3-800 | Guided run through the game (brief 35) | unassigned | todo | Waits for the owner's yes |
 | V3-810 | Blender buildings: the game uses the apartments (brief 38) | GPT | todo | Owner's choice, 24 December |
 | V3-811 | Blender buildings: houses and walk-ups (brief 38) | OpenCode | todo | Chat 2 |
 | V3-819 | The game uses the other Blender buildings (brief 38) | GPT | todo | First release, after V3-810 |
 | V3-812 | Blender buildings: shops and offices (brief 38) | OpenCode | todo | First task; the plan thread reviews it before the next |
-| V3-813, V3-814 | Blender buildings: industry, public buildings (brief 38) | OpenCode | todo | After the V3-812 fixes; no wait for review |
+| V3-813, V3-814 | Blender buildings: industry, public buildings (brief 38) | OpenCode | todo | Next for chat 1; no wait for review |
 | V3-815 to V3-817 | Trees, cars and streets that look finished (brief 39) | GPT | todo | First release |
-| V3-763 to V3-766 | Saving keeps everything (brief 37) | Goose | todo | First release |
+| V3-763 to V3-766 | Saving keeps everything (brief 37) | OpenCode | todo | First release. Chat 4 |
 | V3-818 | Final test of the whole game | Claude | todo | When the rest of the first release is merged |
 | V3-801 | Sample region with finished cities, residential first (brief 36) | GPT | todo | The owner said yes on 24 December |
 | V3-802 | Automatic check that every sample city loads and runs (brief 36) | Antigravity | todo | After V3-801 and its current queue |
-| V3-755 to V3-762 | More logic tests (brief 37, chat 3) | Goose | todo | |
+| V3-755 to V3-762 | More logic tests (brief 37) | Goose | closed | 755 to 759 merged; 760 to 762 dropped |
 | V3-163 | Visible faults in today's build, pictures in `docs/reviews/pictures-2026-12-23/`: (1) land outside the city is flat, bare and pale, no hills or water, at the map edge; (2) industry reads as toy blocks with identical chimneys and container stacks, waiting plots as a brown grid, landfill plots as one identical row; (3) mega towers look plain and cartoon-like; (4) balconies are plain dark boxes, home warning icons float over walls; (5) title screen background is faded and dull | GPT | todo | Fold into V3-161, V3-147, V3-136, V3-409 and V3-137 where they fit |
 | V3-165 | Dark flat panels with a pale side float in the air beside streets near mid-rise buildings at close zoom. They go when building meshes are hidden; nearby models `walkup_2_2_10_1_2` and `office_1930s_2_2_13_2_3`. Picture: `docs/reviews/pictures-2026-12-23/6-floating-panels.jpg` | GPT | todo | A model fault: fix first |
 | V3-164 | Two towers 7 tiles apart report one sky bridge, but none shows at 320 m. Check it | City | done | The bridge shows (final round) |
@@ -458,18 +458,28 @@ Acceptance: UI/logic tests covering all five clarity fixes.
 ## Antigravity's queue
 Rules: section 9 of `docs/WORKING-TOGETHER.md`. One small pull request each.
 
-**First, for the release:** V3-600, V3-601, and V3-802 once V3-801 exists. Do not edit `game/vehicle_models.gd`, `game/tree_models.gd`, `game/road_mesh_builder.gd` or the road shader: GPT is rebuilding them. The list below comes after the release.
+**First, for the release, in this order:** V3-600, V3-601, and V3-802 once V3-801 exists. Do not edit `game/vehicle_models.gd`, `game/tree_models.gd`, `game/road_mesh_builder.gd` or the road shader: GPT is rebuilding them. The list below comes after the release.
 
 **After the weekly refill:** V3-602 sewage, V3-603 rubbish trucks, V3-604, V3-606, then V3-711, V3-708, V3-702, V3-709, V3-705, V3-703, V3-704, V3-700 and V3-701, V3-710, V3-707, V3-706, then V3-600 and V3-601.
 
 ## OpenCode's queue
+
+**Queues of 24 December, 9 PM India time (these replace the chat lines below where they differ).** One branch and draft pull request per task, commit and push after every step, never stop to ask.
+- Chat 2: V3-811, to the end.
+- Chat 3: fix #387, then V3-603 (brief 17), V3-704 (brief 30).
+- Chat 4: V3-732 and V3-733 (moved from Antigravity), then more saving tests (`tests/test_oc_save_*.gd`).
+- Chat 5: fix #413 and #414, then V3-828 to V3-833 (release tests).
+- Chat 6 (new, uses Blender): V3-813, then V3-814.
+- Chat 7 (new): V3-606 (brief 20), V3-706 (brief 28), V3-602 (brief 16). Antigravity skips these, and V3-732/733.
 Rules: section 11 of `docs/WORKING-TOGETHER.md`. Each chat does only its own line, one branch and draft pull request per task.
-- **Chat 1:** V3-812 fixes (PR #375), then V3-813, then V3-814 (brief 38). No wait for review.
+- **Chat 1** (a new DeepSeek chat, after 8:20 PM India time): V3-813, then V3-814 (brief 38), from `main` (V3-812 is merged). No wait for review.
 - **Chat 2:** V3-811, houses and walk-ups (brief 38), in new files `tools/blender/make_home_*.py` only. Then stop.
 - **Chat 3** (a model not tried yet): V3-605, the fuel refinery (brief 19). One task, then stop for review.
+- **Chat 4** (NVIDIA model): V3-763, 764, 765 and 766 (brief 37, "Saving tests"), one branch and draft pull request each, from `main`. **No Godot on the laptop:** the pull request's GitHub check is the test run.
+- **Chat 5** (NVIDIA model): V3-737 done (#404). Then V3-820 to V3-827, tests that protect the release, in order and without stopping (brief 40). **No Godot on the laptop.**
 
 ## Goose's queue
-Brief 34, section 10 of `docs/WORKING-TOGETHER.md`. V3-607, V3-730 and V3-731 are done. **Overnight:** N1 (V3-732 and V3-733), N2 (V3-734), then V3-735 to V3-754 in order, each on its own branch, without waiting for merges.
+**One chat only** (24 December). Rules: section 10 of `docs/WORKING-TOGETHER.md` and **brief 40**, which has the whole queue: fix V3-735 on `goose/V3-735-fires-2`, then V3-736, 738, 748, 749, 752, 753, 754, 760, 761, 762. Push each branch and go straight on; the plan thread opens the pull requests.
 
 ## Later (wanted by the owner, low priority)
 A solid general game that looks and feels good comes first. Other ideas are in the table below. Then: Indian festivals; monsoon with flooding and drains; Mumbai style local trains and markets.

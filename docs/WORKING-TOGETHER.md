@@ -140,6 +140,8 @@ The owner added Antigravity as a further builder from 2026-12-24, for technical 
 
 ## 10. Goose
 
+**Since 24 December: one chat only.** Give a full test run 900 seconds and wait for it to finish. Never close any Godot process. If a run times out, stop and tell the owner. Give the full path of your copy after `--path`.
+
 Added by the owner on 2026-12-24: the Goose app on their laptop with a free NVIDIA Nemotron model. Not yet proven, so it gets small, separate, low-risk tasks.
 
 - **Its tasks** are those in "Goose's queue" at the end of `TASKS.md`, **one at a time, in order**, from `docs/briefs/34-goose-tasks.md`. The next one starts only after the Sim City project has **merged** the one before, unless the queue in `TASKS.md` says two may be done in a row.
@@ -160,6 +162,8 @@ Added by the owner on 2026-12-24: OpenCode with the free DeepSeek V4.1 Flash mod
 - **Several chats may run at once** (the owner, 24 December), each on its own line of the queue and its own model. A model not tried before does one task and stops for review.
 - **Each chat has its own copy of the project** (`git clone` into its own folder), never one that another chat or builder works in.
 - **Branch** `oc/V3-xxx-short-name`, one **draft** pull request titled `V3-xxx: ...`, first line of the body `Claimed by: OpenCode`.
+- **If your line of the queue says "No Godot on the laptop"**, do not run the two commands. Push to your draft pull request: GitHub runs the full tests on it. Read the result there; the task is done only when it is green. Fix and push again if it is red (twice at most).
+- **A full test run is slow on the shared laptop** (5 minutes alone, longer beside other chats): give the command at least 15 minutes before calling it failed, and wait for it to finish.
 - **Change only what the task names.** Never push to `main`, merge, rewrite history, delete a branch, delete or weaken a test, or edit `TASKS.md`, `AGENTS.md` or anything in `docs/`.
 - Run the two commands under **Test** in section 8 before every push and write what you saw. If they cannot run, stop. Never claim a test passed unless you saw it pass.
 - Two failed tries, then stop and say what failed. No spending or signing up. No passwords or tokens in any file, commit or pull request: the repository is public.

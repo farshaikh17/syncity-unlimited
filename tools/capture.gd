@@ -1,6 +1,6 @@
 extends SceneTree
 ## Captures fixed 1920x1080 showcase screenshots using the real Forward+ renderer.
-## Run: godot --path . --script res://tools/capture.gd -- <task-id> [width] [comma-separated shot names, or all] [low|medium|high|ultra] [block theme, e.g. european]
+## Run: godot --path . --script res://tools/capture.gd -- <task-id> [width] [comma-separated shot names, or all] [low|medium|high|ultra] [block theme, e.g. european] [before|shape|after]
 
 ## The sky reflection is re-baked over about ten frames after the time of day jumps.
 const FRAMES_PER_SHOT: int = 14
@@ -10,6 +10,8 @@ var _width: int = 1920
 var _only: PackedStringArray = PackedStringArray()
 var _preset: GameSettings.QualityPreset = GameSettings.QualityPreset.HIGH
 var _block_theme: String = ""
+var _showcase_art: bool = false
+var _showcase_maps: bool = false
 var _out_png_dir: String = ""
 var _out_jpg_dir: String = ""
 var _vp: SubViewport
@@ -34,11 +36,19 @@ func _init() -> void:
 		_preset = maxi(0, ["low", "medium", "high", "ultra"].find(user_args[3])) as GameSettings.QualityPreset
 	if user_args.size() > 4:
 		_block_theme = user_args[4]
+	_showcase_art = user_args.size() > 5 and user_args[5] in ["shape", "after"]
+	_showcase_maps = user_args.size() > 5 and user_args[5] == "after" and _preset != GameSettings.QualityPreset.LOW
 	_out_png_dir = ProjectSettings.globalize_path("res://captures/%s" % _task_id)
 	_out_jpg_dir = ProjectSettings.globalize_path("res://docs/captures/%s" % _task_id)
 	DirAccess.make_dir_recursive_absolute(_out_png_dir)
 	DirAccess.make_dir_recursive_absolute(_out_jpg_dir)
 	call_deferred("_run_captures")
+
+
+## "blender:buff" as the sixth argument shows that Blender-made building.
+func user_args_style() -> String:
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	return args[5].trim_prefix("blender:") if args.size() > 5 and args[5].begins_with("blender:") else ""
 
 
 func _run_captures() -> void:
@@ -59,6 +69,19 @@ func _run_captures() -> void:
 	gs.auto_performance = false
 	_main.set("settings", gs)
 	_main.call("bind_world", _world)
+	if _showcase_art and _block_theme.is_empty():
+		printerr("[CAPTURE] Showcase art needs a block theme")
+		quit(1)
+		return
+
+	if _showcase_art and ShowcaseBuilding.apply(_main.get_node("BuildingView") as BuildingView, _world.terrain.tile_size, _showcase_maps) < 3:
+		printerr("[CAPTURE] Could not find all apartment specimen batches")
+		quit(1)
+		return
+	if user_args_style() != "" and BlenderBuilding.apply(_main.get_node("BuildingView") as BuildingView, _world.terrain.tile_size, user_args_style()) < 3:
+		printerr("[CAPTURE] Could not place the Blender building")
+		quit(1)
+		return
 	(_main.get_node("MainMenu") as MainMenu).close()
 	_cam_rig = _main.get_node("CameraRig") as CameraRig
 	_day_night = _main.get_node("DayNightController") as DayNightController
@@ -106,6 +129,8 @@ func _run_captures() -> void:
 	var report: Dictionary = {
 		"task_id": _task_id,
 		"block_theme": _block_theme,
+		"showcase_art": _showcase_art,
+		"showcase_maps": _showcase_maps,
 		"quality": int(_preset),
 		"gpu": RenderingServer.get_video_adapter_name(),
 		"pop": _world.demand_model.pop_total,
@@ -120,6 +145,7 @@ func _run_captures() -> void:
 			continue
 		_apply_shot(shot)
 		await _wait_frames(FRAMES_PER_SHOT)
+		await RenderingServer.frame_post_draw
 		var img: Image = _vp.get_texture().get_image()
 		var shot_name: String = str(shot["name"])
 		var png_path: String = _out_png_dir.path_join(shot_name + ".png")
@@ -132,6 +158,8 @@ func _run_captures() -> void:
 		var stats: Dictionary = _measure_exposure(img)
 		stats["draw_calls"] = RenderingServer.viewport_get_render_info(_vp.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
 		stats["triangles"] = RenderingServer.viewport_get_render_info(_vp.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
+		# Renderer-wide allocation includes all scene and render-target textures.
+		stats["renderer_texture_memory_bytes"] = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)
 		(report["shots"] as Dictionary)[shot_name] = stats
 		var g_arr: Array = stats["grass_avg_rgb"] as Array
 		var extra: String = ""
@@ -173,6 +201,13 @@ func _apply_shot(shot: Dictionary) -> void:
 	_day_night.set_overcast(0.82 if str(shot["name"]) == "industry" else 0.0)
 	_day_night.apply_time(float(shot["time"]))
 	_day_night._update_shadow_distance()
+	# This camera reviews one building. Keep passing traffic and pedestrians
+	# out of both matched pictures; wider context views retain them.
+	var show_street_activity: bool = str(shot["name"]) != "block_apartment_front"
+	(_main.get_node("CarSampler") as Node3D).visible = show_street_activity
+	var people: Node3D = _main.get_node_or_null("PedestrianView") as Node3D
+	if people != null:
+		people.visible = show_street_activity
 	var show_ui: bool = bool(shot["ui"])
 	for child: CanvasLayer in _hud_visibility:
 		child.visible = show_ui and bool(_hud_visibility[child])

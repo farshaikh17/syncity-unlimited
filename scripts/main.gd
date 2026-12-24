@@ -737,6 +737,7 @@ func bind_world(p_world: SimWorld) -> void:
 	var cam_cfg: Dictionary = sim_world.tuning.get("camera", {}) as Dictionary
 	var world_w: float = float(sim_world.width) * sim_world.terrain.tile_size
 	var world_h: float = float(sim_world.height) * sim_world.terrain.tile_size
+	camera_rig.building_bounds_at = building_view.camera_bounds_at
 	camera_rig.configure(world_w, world_h, cam_cfg, sim_world.terrain)
 	# New land starts one step closer, so the first streets are easy to see.
 	camera_rig.start_at(_city_middle(), 95.0 if sim_world.buildings.is_empty() else 300.0)

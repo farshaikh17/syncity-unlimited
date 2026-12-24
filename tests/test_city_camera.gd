@@ -65,4 +65,20 @@ static func run(assert_fn: Callable) -> void:
 
 	rig.set_city_view(false)
 	assert_fn.call(is_equal_approx(ViewScale.factor, 1.0) and is_equal_approx(tree_node.visibility_range_end, 400.0), "The free camera puts all distances back")
+	_test_building_clearance(rig, assert_fn)
 	holder.free()
+
+
+static func _test_building_clearance(rig: CameraRig, assert_fn: Callable) -> void:
+	var bounds := AABB(Vector3(10.0, 0.0, 12.0), Vector3(8.0, 30.0, 8.0))
+	rig.building_bounds_at = func(_point: Vector3) -> AABB: return bounds
+	var eye := Vector3(14.0, 24.0, 16.0)
+	var street := Vector3(2.0, 6.0, 16.0)
+	var cleared: Vector3 = rig._clear_eye(eye, street)
+	assert_fn.call(cleared.x < bounds.position.x and not bounds.has_point(cleared),
+		"An eye inside a walk-up moves onto the street side of the wall")
+	assert_fn.call((cleared - street).normalized().is_equal_approx((eye - street).normalized()),
+		"The camera preserves its line of sight when it can clear the wall along the orbit ray")
+	var roof: Vector3 = rig._clear_eye(eye, Vector3(14.0, 6.0, 16.0))
+	assert_fn.call(roof.y > bounds.end.y, "When the eye and target are inside, the camera clears the roof")
+	assert_fn.call(rig._clear_eye(street, eye).is_equal_approx(street), "An unobstructed camera keeps its original placement")
