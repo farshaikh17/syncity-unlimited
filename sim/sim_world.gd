@@ -51,6 +51,7 @@ var budget: BudgetSystem
 var milestones: MilestonesSystem
 var policies: PolicySystem
 var neighbours: NeighbourSystem
+var sanctuary: SanctuarySystem = SanctuarySystem.new()
 var civics: CivicsSystem
 var housing: HousingSystem
 var slums: SlumSystem
@@ -92,6 +93,7 @@ var park_layer: GridLayer
 var traffic_layer: GridLayer
 var noise_layer: GridLayer
 var water_bonus_layer: GridLayer
+var sanctuary_layer: GridLayer
 var park_tiles: Array[Vector2i] = []
 var _poll_coarse: GridLayer
 var _grow_lots: Array[int] = []
@@ -170,6 +172,8 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	traffic_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
 	noise_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
 	water_bonus_layer = LandValueSystem.build_water_bonus_layer(terrain, float(lv_cfg.get("water_bonus", 40.0)), int(lv_cfg.get("water_radius", 4)))
+	sanctuary_layer = GridLayer.new(width, height, GridLayer.DataType.BYTE, 0.0)
+	sanctuary.read_tuning(self)
 
 	command_bus.before_dispatch = finish_day
 	command_bus.register_handler(CommandBus.CommandType.PLACE_ROAD, _handle_place_road)
@@ -230,6 +234,8 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.FLIP_ONE_WAY, func(payload: Dictionary) -> bool: return RoadBuilder.flip_one_way(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.TOLL, func(payload: Dictionary) -> bool: return Tolls.handle(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.TRANSIT, func(payload: Dictionary) -> bool: return transit.handle(self, payload))
+	command_bus.register_handler(CommandBus.CommandType.SANCTUARY, func(payload: Dictionary) -> bool:
+		return sanctuary.paint(self, payload["rect"] as Rect2i, bool(payload["sanctuary"])))
 	wide.setup(self)
 
 
@@ -759,6 +765,8 @@ func _handle_zone_area(payload: Dictionary) -> bool:
 		return false
 	if not milestones.is_zone_unlocked(zone_type):
 		return _fail_action("Locked: grow your city to unlock denser zones")
+	if zone_type != Zones.Type.NONE and sanctuary.blocks_area(sanctuary_layer, "", rect):
+		return _fail_action(SanctuarySystem.PROTECTED)
 	var streets: Array[Array] = []
 	if bool(payload.get("streets", false)):
 		streets = ZoneStreets.plan(self, rect, zone_type, bool(payload.get("turned", false)))
@@ -873,6 +881,8 @@ func get_placement_problem(def_id: String, tile: Vector2i) -> String:
 	var area: Rect2i = Rect2i(tile, Vector2i(int(sz_arr[0]), int(sz_arr[1])))
 	if not Rect2i(0, 0, width, height).encloses(area):
 		return "Too close to the edge of the map"
+	if sanctuary.blocks_area(sanctuary_layer, def_id, area):
+		return SanctuarySystem.PROTECTED
 	var kind: String = str(def.get("kind", ""))
 	if kind == "water_pipe":
 		return "There is already a pipe here" if int(utilities.water_pipes.get_value(tile.x, tile.y)) == 1 else ""
