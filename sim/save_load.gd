@@ -304,12 +304,8 @@ static func _dump_runtime(world: SimWorld) -> Dictionary:
 		"cheats": _dump_object(world.cheats),
 		"options": _dump_object(world.options),
 		"wide": world.wide.to_dict(),
-		# Dictionary/Array properties saved explicitly (not picked up by _dump_object):
-		"fires_burning": world.fires.burning,
-		"fires_total": world.fires.fires_total,
-		"neighbours_deals": world.neighbours.deals,
+		# Typed arrays are saved explicitly so they restore cleanly on load:
 		"lending_loans": world.lending.loans,
-		"lending_shares": world.lending.shares,
 	}
 
 
@@ -343,16 +339,11 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.cheats, runtime.get("cheats", {}) as Dictionary)
 	_restore_object(world.options, runtime.get("options", {}) as Dictionary)
 	_restore_object(world.road_graph.extras, runtime.get("road_extras", {}) as Dictionary)
-	# Restore Dictionary/Array properties saved explicitly (see _dump_runtime):
-	world.fires.burning = runtime.get("fires_burning", {}) as Dictionary
-	world.fires.fires_total = int(runtime.get("fires_total", 0))
-	world.neighbours.deals = runtime.get("neighbours_deals", {}) as Dictionary
 	# Typed arrays cannot be assigned directly in GDScript 4.8; rebuild element by element.
 	var loans_data: Array = runtime.get("lending_loans", []) as Array
 	world.lending.loans.clear()
 	for i in range(loans_data.size()):
 		world.lending.loans.append(loans_data[i])
-	world.lending.shares = runtime.get("lending_shares", {}) as Dictionary
 	if not world.road_graph.extras.is_empty():
 		world.road_graph.rebuild_graph()
 	world.traffic.recount_junctions(world.road_graph)
@@ -383,11 +374,7 @@ static func _restore_object(target: RefCounted, values: Dictionary) -> void:
 		var current: Variant = target.get(prop_name)
 		var value: Variant = _unpack_value(values[name_v])
 		if current is Array:
-			var typed: Array = current as Array
-			typed.clear()
-			var src: Array = value as Array
-			for i in range(src.size()):
-				typed.append(src[i])
+			(current as Array).assign(value as Array)
 		else:
 			target.set(prop_name, value)
 
