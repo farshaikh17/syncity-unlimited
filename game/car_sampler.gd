@@ -67,6 +67,7 @@ var _rebuild_waiting: bool = false
 var _places: LanePlaces = LanePlaces.new()
 var _car_place: PackedInt32Array = PackedInt32Array() # the place each vehicle holds, or -1
 var _car_wait: PackedFloat32Array = PackedFloat32Array() # seconds spent waiting; below 0 while held up by a red light
+var _flyover_height: float = 0.0 # Current flyover height carried across tiles
 
 
 func setup(p_world: SimWorld) -> void:
@@ -514,6 +515,7 @@ func _seen_circle() -> Vector3:
 func _tiles_to_lane_points(tiles: Array[Vector2i], key: int) -> PackedVector3Array:
 	var pts: PackedVector3Array = PackedVector3Array()
 	var ts: float = sim_world.terrain.tile_size
+	_flyover_height = 0.0
 	var outer: bool = posmod(key / 7, 2) == 0
 	var n: int = tiles.size()
 	for i: int in range(n):
@@ -543,13 +545,25 @@ func _tiles_to_lane_points(tiles: Array[Vector2i], key: int) -> PackedVector3Arr
 		# Flyover height at enter and leave points of this tile. deck_heights returns the
 		# height where the deck enters this tile (x) and where it leaves toward the next (y),
 		# ramping up/down over RAMP_TILES tiles at each end.
+		# Cars only use the flyover if there's a ramp to get on/off; otherwise they stay at ground.
 		var enter_h: float = 0.0
 		var leave_h: float = 0.0
 		var axis: int = Flyovers.EAST_WEST if absf(dout.x) > absf(dout.y) else Flyovers.NORTH_SOUTH
-		if posmod(key, 3) != 0 and Flyovers.level_at(sim_world.road_graph, tiles[i], axis) > 0:
-			var rise: Vector2 = Flyovers.deck_heights(sim_world.road_graph, tiles[i], axis)
-			enter_h = rise.x
-			leave_h = rise.y
+		var level: int = Flyovers.level_at(sim_world.road_graph, tiles[i], axis)
+		var flyover_flags: int = int(sim_world.road_graph.extras.flyover.get(tiles[i], 0))
+		var has_ramp: bool = (flyover_flags & Flyovers.RAMP) != 0
+		if posmod(key, 3) != 0 and level > 0:
+			if has_ramp:
+				var rise: Vector2 = Flyovers.deck_heights(sim_world.road_graph, tiles[i], axis)
+				enter_h = rise.x
+				leave_h = rise.y
+				_flyover_height = leave_h
+			else:
+				# On flyover deck but not at a ramp: carry height from previous tile
+				enter_h = _flyover_height
+				leave_h = _flyover_height
+		else:
+			_flyover_height = 0.0
 		if i == 0:
 			pts.append(_on_road(enter) + Vector3(0.0, enter_h, 0.0))
 		if din.dot(dout) > 0.5:
