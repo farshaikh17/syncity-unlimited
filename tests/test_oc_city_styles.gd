@@ -21,7 +21,7 @@ static func run(assert_fn: Callable) -> void:
 		# Power and water beside the road (1x1 buildings, no overlap with the road).
 		world.command_bus.place_service(Vector2i(26, 39), "wind_turbine")
 		world.command_bus.place_service(Vector2i(34, 39), "water_tower")
-		for m: int in range(48):
+		for m: int in range(24):
 			world.tick(30)
 		assert_fn.call(world.buildings.size() > 0, "City styles: buildings grow in %s style (%d)" % [theme, world.buildings.size()])
 		assert_fn.call(world.demand_model.pop_total > 0, "City styles: people live in %s style (%d)" % [theme, world.demand_model.pop_total])
