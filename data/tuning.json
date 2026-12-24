@@ -206,5 +206,15 @@
     "shops_per_route": 500.0,
     "industry_per_route": 900.0,
     "offices_per_route": 250.0
+  },
+  "aging": {
+    "birth_rate": 0.6,
+    "child_to_adult": 0.4,
+    "adult_to_elderly": 0.15,
+    "elderly_death_rate": 0.8,
+    "newcomer_adult_share": 0.8,
+    "elderly_needs_care": true,
+    "care_home_places": 40,
+    "day_centre_places": 20
   }
 }
