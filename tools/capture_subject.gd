@@ -1,6 +1,6 @@
 extends SceneTree
 ## Matched model close-ups with the real renderer.
-## godot --path . --script res://tools/capture_subject.gd -- captures/subjects tree|car
+## godot --path . --script res://tools/capture_subject.gd -- captures/subjects tree|car|car-rear
 
 func _initialize() -> void:
 	_capture.call_deferred()
@@ -9,7 +9,8 @@ func _initialize() -> void:
 func _capture() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var output: String = args[0] if not args.is_empty() else "captures/subjects"
-	var car: bool = args.size() > 1 and args[1] == "car"
+	var subject_view: String = args[1] if args.size() > 1 else "tree"
+	var car: bool = subject_view in ["car", "car-rear"]
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(output))
 	var vp: SubViewport = SubViewport.new()
 	vp.size = Vector2i(960, 720)
@@ -59,6 +60,8 @@ func _capture() -> void:
 	camera.fov = 45
 	vp.add_child(camera)
 	camera.position = Vector3(4.9, 1.9, -6.4) if car else Vector3(4.0, 1.6, 10.4)
+	if subject_view == "car-rear":
+		camera.position.z = 6.4
 	camera.look_at(Vector3(0, 0.64 if car else 3.1, 0))
 	var original: ShaderMaterial
 	var study: ShaderMaterial
