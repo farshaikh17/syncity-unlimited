@@ -8,7 +8,7 @@
   "quality": 0,
   "shots": {
     "block_apartment_front": {
-      "asphalt_avg_luma": 107.68687825675,
+      "asphalt_avg_luma": 107.56920170052,
       "draw_calls": 88,
       "grass_avg_rgb": [
         185,
@@ -18,11 +18,11 @@
       "luma_p5": 87,
       "luma_p99": 239,
       "renderer_texture_memory_bytes": 33138944,
-      "triangles": 151049,
+      "triangles": 151199,
       "white_pct": 0.0
     }
   },
   "showcase_art": true,
   "showcase_maps": false,
-  "task_id": "specimen/low-local"
+  "task_id": "hourly/verge-low"
 }
