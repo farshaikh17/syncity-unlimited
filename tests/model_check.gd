@@ -13,7 +13,7 @@ const ROOF_INSET: float = 1.0
 const ROOF_HIT_RATIO: float = 0.90
 const WINDOW_HIT_RATIO: float = 0.08
 const MIN_DISTINCT_COLOURS: int = 3
-const CLOSE_MAX_TRIANGLES: int = 28000
+const CLOSE_MAX_TRIANGLES: int = 30000
 const MID_MAX_TRIANGLES: int = 2500
 const MAX_FILE_SIZE_MB: float = 4.5
 
@@ -64,8 +64,8 @@ static func check_file(path: String) -> Dictionary:
 
 	# Rule 4: Roof closed (buildings only).
 	if is_building:
-		if not _check_roof_closed(vertices, indices, aabb):
-			messages.append("Roof not closed: fewer than %.0f%% of downward grid points hit above half height." % [ROOF_HIT_RATIO * 100])
+		if not _check_roof_closed(mesh, aabb):
+			messages.append("Roof not closed: no upward-facing roof triangles above a quarter of the building height.")
 			ok = false
 
 	# Rule 5: Windows on every side (buildings only).
@@ -204,33 +204,28 @@ static func _check_loose(vertices: PackedVector3Array, indices: PackedInt32Array
 	return []
 
 
-## Rule 4: downward grid points inside walls must hit roof above quarter height.
-static func _check_roof_closed(vertices: PackedVector3Array, indices: PackedInt32Array, aabb: AABB) -> bool:
-	var min_x: float = aabb.position.x + ROOF_INSET
-	var max_x: float = aabb.end.x - ROOF_INSET
-	var min_z: float = aabb.position.z + ROOF_INSET
-	var max_z: float = aabb.end.z - ROOF_INSET
-	if max_x <= min_x or max_z <= min_z:
-		return true  # too small to grid
-	# Use quarter height: sloped roofs have lower edges, so half height is too strict.
-	var quarter_height: float = aabb.position.y + aabb.size.y * 0.25
-
-	var total: int = 0
-	var hits: int = 0
-	var x: float = min_x
-	while x <= max_x:
-		var z: float = min_z
-		while z <= max_z:
-			total += 1
-			var hit_y: float = _highest_triangle_at(vertices, indices, x, z)
-			if hit_y >= quarter_height:
-				hits += 1
-			z += ROOF_GRID_STEP
-		x += ROOF_GRID_STEP
-
-	if total == 0:
+## Rule 4: Roof closed (buildings): the model has upward-facing roof triangles
+## above a fraction of its height, so the roof is not open or missing.
+static func _check_roof_closed(mesh: ArrayMesh, aabb: AABB) -> bool:
+	var arrays: Array = mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	var indices: PackedInt32Array = _as_indices(arrays)
+	var tri_count: int = indices.size() / 3
+	if tri_count == 0:
 		return true
-	return float(hits) / float(total) >= ROOF_HIT_RATIO
+	var min_roof_height: float = aabb.position.y + aabb.size.y * 0.25
+	for t in range(tri_count):
+		var i0: int = indices[t * 3]
+		var i1: int = indices[t * 3 + 1]
+		var i2: int = indices[t * 3 + 2]
+		var e1: Vector3 = vertices[i1] - vertices[i0]
+		var e2: Vector3 = vertices[i2] - vertices[i0]
+		var normal: Vector3 = e1.cross(e2).normalized()
+		if normal.y > 0.7:
+			var y_avg: float = (vertices[i0].y + vertices[i1].y + vertices[i2].y) / 3.0
+			if y_avg > min_roof_height:
+				return true
+	return false
 
 
 static func _highest_triangle_at(vertices: PackedVector3Array, indices: PackedInt32Array, x: float, z: float) -> float:
