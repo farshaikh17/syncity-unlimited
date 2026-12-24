@@ -91,6 +91,7 @@ var coverage_health_layer: GridLayer
 var coverage_education_layer: GridLayer
 var park_layer: GridLayer
 var traffic_layer: GridLayer
+var noise_layer: GridLayer
 var water_bonus_layer: GridLayer
 var sanctuary_layer: GridLayer
 var park_tiles: Array[Vector2i] = []
@@ -169,6 +170,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	coverage_education_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
 	park_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
 	traffic_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
+	noise_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
 	water_bonus_layer = LandValueSystem.build_water_bonus_layer(terrain, float(lv_cfg.get("water_bonus", 40.0)), int(lv_cfg.get("water_radius", 4)))
 	sanctuary_layer = GridLayer.new(width, height, GridLayer.DataType.BYTE, 0.0)
 	sanctuary.read_tuning(self)
@@ -380,6 +382,10 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 	var h3_2: int = (h * 2) / 3
 	var h2: int = h / 2
 	match offset:
+		21:
+			if part == 0:
+				NoiseSystem.step_month(self)
+			return true
 		20:
 			if part == 0:
 				civics.measure(self)
@@ -603,6 +609,7 @@ func _step_monthly() -> void:
 	traffic_updated.emit()
 	services.recompute_if_dirty(self)
 	PollutionSystem.step_month(self)
+	NoiseSystem.step_month(self)
 	LandValueSystem.step_month(self)
 	CrimeSystem.step_month(self)
 	DesirabilitySystem.step_month(self)
@@ -790,6 +797,8 @@ func _handle_zone_area(payload: Dictionary) -> bool:
 func _handle_place_service(payload: Dictionary) -> bool:
 	var tile: Vector2i = payload.get("tile", Vector2i(-1, -1)) as Vector2i
 	var service_id: String = str(payload.get("service_id", ""))
+	if (service_id == "casino" or service_id == "casino_resort") and not bool(options.casinos):
+		return _fail_action("Casinos are switched off in City Options")
 	var problem: String = get_placement_problem(service_id, tile)
 	if not problem.is_empty():
 		return _fail_action(problem)

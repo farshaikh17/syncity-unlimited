@@ -25,6 +25,7 @@ static func save_to_dict(world: SimWorld) -> Dictionary:
 		"land_value": world.land_value_layer.to_bytes(),
 		"pollution_air": world.pollution_air_layer.to_bytes(),
 		"sanctuary": world.sanctuary_layer.to_bytes(),
+		"noise": world.noise_layer.to_bytes(),
 		"crime": world.crime_layer.to_bytes(),
 		"desirability_r": world.desirability_r_layer.to_bytes(),
 		"desirability_c": world.desirability_c_layer.to_bytes(),
@@ -105,6 +106,7 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 	world.land_value_layer.from_bytes(_bytes(layers.get("land_value")))
 	world.pollution_air_layer.from_bytes(_bytes(layers.get("pollution_air")))
 	world.sanctuary_layer.from_bytes(_bytes(layers.get("sanctuary")))
+	world.noise_layer.from_bytes(_bytes(layers.get("noise")))
 	world.crime_layer.from_bytes(_bytes(layers.get("crime")))
 	world.desirability_r_layer.from_bytes(_bytes(layers.get("desirability_r")))
 	world.desirability_c_layer.from_bytes(_bytes(layers.get("desirability_c")))
