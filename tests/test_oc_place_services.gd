@@ -40,13 +40,15 @@ static func run(assert_fn: Callable) -> void:
 		var h: int = int(sz[1])
 		var tile: Vector2i = Vector2i(40, 40 - h) # sits just above the road, touching it
 		var before: int = world.funds
-		var cost: int = int(world.services.get_def(id).get("cost", 0))
+		var def: Dictionary = world.services.get_def(id)
+		var cost: int = int(def.get("cost", 0))
+		var materials_cost: int = world.deposits.materials_bill(world, def)
 		var ok: bool = world.command_bus.place_service(tile, id)
 		if not ok:
 			skipped += 1
 			continue
 		placed += 1
-		assert_fn.call(world.funds == before - cost, "Place services: %s costs what it says (%d -> %d, cost %d)" % [id, before, world.funds, cost])
+		assert_fn.call(world.funds == before - cost - materials_cost, "Place services: %s costs what it says (%d -> %d, cost %d + materials %d)" % [id, before, world.funds, cost, materials_cost])
 		assert_fn.call(world.services.count_built(id) == 1, "Place services: %s is built" % id)
 		var undid: String = world.undo_history.undo()
 		assert_fn.call(not undid.begins_with("Buildings have grown"), "Place services: undo of %s ran (" + undid + ")" % id)
