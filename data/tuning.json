@@ -224,5 +224,15 @@
     "power_cool_threshold": 25.0,
     "water_hot_threshold": 20.0,
     "warn_months_ahead": 2
+  },
+  "aging": {
+    "birth_rate": 0.6,
+    "child_to_adult": 0.4,
+    "adult_to_elderly": 0.15,
+    "elderly_death_rate": 0.8,
+    "newcomer_adult_share": 0.8,
+    "elderly_needs_care": true,
+    "care_home_places": 40,
+    "day_centre_places": 20
   }
 }
