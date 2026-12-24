@@ -62,8 +62,6 @@ static func step_base_rows(world: SimWorld, y_start: int, y_end: int) -> void:
 	var empty_park_mult: float = float(lv_cfg.get("empty_plot_park_multiplier", 1.5))
 	var zl: PackedByteArray = world.zone_layer.raw_bytes()
 	var t2b: PackedInt32Array = world.tile_to_building
-	var sl: PackedByteArray = world.sanctuary_layer.raw_bytes()
-	var sanctuary_bonus: float = float(lv_cfg.get("sanctuary_bonus", 15.0))
 	for i: int in range(start_i, end_i):
 		var cov_avg: float = (cov_p[i] + cov_f[i] + cov_h[i] + cov_e[i]) * cov_scale
 		var pol_pen: float = pol[i] * 0.5
@@ -72,11 +70,7 @@ static func step_base_rows(world: SimWorld, y_start: int, y_end: int) -> void:
 		if int(zl[i]) != int(Zones.Type.NONE) and t2b[i] < 0:
 			pol_pen *= empty_poll_mult
 			park_bonus *= empty_park_mult
-		# Sanctuaries raise land value on their tiles.
-		var sanct_bonus: float = 0.0
-		if int(sl[i]) != 0:
-			sanct_bonus = sanctuary_bonus
-		var val: float = base_val + wb[i] + park_bonus + cov_avg - pol_pen - crm[i] * 0.3 + sanct_bonus
+		var val: float = base_val + wb[i] + park_bonus + cov_avg - pol_pen - crm[i] * 0.3
 		var tv: float = traf[i]
 		if tv > 0.0:
 			var noise: float = tv * noise_k

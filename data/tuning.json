@@ -68,11 +68,7 @@
     "traffic_noise": 0.25,
     "avenue_tree_softening": 0.5,
     "empty_plot_pollution_multiplier": 1.5,
-    "empty_plot_park_multiplier": 1.5,
-    "sanctuary_bonus": 15.0
-  },
-  "sanctuary": {
-    "cost_per_tile": 50
+    "empty_plot_park_multiplier": 1.5
   },
   "pollution": {
     "dirty_industry": 60.0,

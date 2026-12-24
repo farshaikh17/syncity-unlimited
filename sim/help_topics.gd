@@ -65,7 +65,6 @@ const TOPICS: Array[Dictionary] = [
 	{"title": "Parking", "tags": "parking car park garage switch city options", "text": "Parking is a switch in City Options. When it is on, shops and industry need spaces for their workers' cars beyond what fits on their own plot. Car Parks and Parking Garages provide spaces nearby. Public transport close by halves the need. A business with no parking at all loses some of its taxes."},
 	{"title": "Rubbish", "tags": "rubbish garbage landfill recycling waste health mayor", "text": "Homes, shops and industry make rubbish. Landfills, Recycling Centres, Zero Waste Towers and Waste Plants take it away. A very small town manages by itself. When there is not enough room for it, rubbish piles up and hurts health and the mayor's rating."},
 	{"title": "Empty plots", "tags": "empty plot zoned waiting land value surroundings", "text": "Empty zoned plots wait for a building. Their value is affected by what stands nearby: parks and water raise it, industry and pollution lower it. Keep empty plots near parks and away from factories to help them grow."},
-	{"title": "Nature sanctuaries", "tags": "sanctuary nature wildlife forestry painting", "text": "Paint an area as a nature sanctuary to protect it. Only paths, visitor centres, watch towers and ranger stations may be built inside a sanctuary. Sanctuaries raise nearby land value and attract visitors. Painting or removing a sanctuary costs money."},
 ]
 
 
