@@ -123,7 +123,8 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-735 to V3-754 | Tests for twenty parts of the game logic, one file each (brief 34) | Goose | todo | |
 | V3-800 | Guided run through the game (brief 35) | unassigned | todo | Waits for the owner's yes |
 | V3-810, V3-811 | Blender buildings: the game uses them; homes (brief 38) | GPT | todo | Owner's choice, 24 December |
-| V3-812 to V3-814 | Blender buildings: shops and offices, industry, public (brief 38) | Antigravity | todo | |
+| V3-812 | Blender buildings: shops and offices (brief 38) | OpenCode | todo | First task; the plan thread reviews it before the next |
+| V3-813, V3-814 | Blender buildings: industry, public buildings (brief 38) | OpenCode | todo | After V3-812 passes review |
 | V3-801 | Sample region with finished cities, residential first (brief 36) | GPT | todo | The owner said yes on 24 December |
 | V3-802 | Automatic check that every sample city loads and runs (brief 36) | Antigravity | todo | After V3-801 and its current queue |
 | V3-755 to V3-762 | More logic tests (brief 37, chat 3) | Goose | todo | |
@@ -422,9 +423,10 @@ Acceptance: UI/logic tests covering all five clarity fixes.
 ## Antigravity's queue
 Rules: section 9 of `docs/WORKING-TOGETHER.md`. One small pull request each.
 
-**First: V3-812, V3-813, V3-814**, Blender buildings (`docs/briefs/38-blender-buildings.md`). Then:
-
 **After the weekly refill:** V3-602 sewage, V3-603 rubbish trucks, V3-604, V3-605, V3-606, then V3-711, V3-708, V3-702, V3-709, V3-705, V3-703, V3-704, V3-700 and V3-701, V3-710, V3-707, V3-706, then V3-600 and V3-601.
+
+## OpenCode's queue
+Rules: section 11 of `docs/WORKING-TOGETHER.md`. **V3-812 only** (brief 38). Stop after it and wait for review; V3-813 and V3-814 follow.
 
 ## Goose's queue
 Brief 34, section 10 of `docs/WORKING-TOGETHER.md`. V3-607, V3-730 and V3-731 are done. **Overnight:** N1 (V3-732 and V3-733), N2 (V3-734), then V3-735 to V3-754 in order, each on its own branch, without waiting for merges.
