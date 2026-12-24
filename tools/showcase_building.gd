@@ -164,12 +164,15 @@ static func _rect(st: SurfaceTool, turn: Basis, left: float, right: float, sill:
 
 static func _quad(st: SurfaceTool, turn: Basis, a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color, pane_seed: float = 0.0) -> void:
 	var normal: Vector3 = turn * (c - a).cross(b - a).normalized()
-	for point: Vector3 in [a, b, c, a, c, d]:
+	var points: Array[Vector3] = [a, b, c, a, c, d]
+	var corners: Array[Vector2] = [Vector2.ZERO, Vector2.DOWN, Vector2.ONE,
+		Vector2.ZERO, Vector2.ONE, Vector2.RIGHT]
+	for i: int in range(points.size()):
 		st.set_color(Color(color, _surface_kind(color)))
-		st.set_uv(Vector2(point.x, point.y))
+		st.set_uv(corners[i])
 		st.set_uv2(Vector2(1.0, pane_seed))
 		st.set_normal(normal)
-		st.add_vertex(turn * point)
+		st.add_vertex(turn * points[i])
 
 
 static func _box(st: SurfaceTool, center: Vector3, extent: Vector3, color: Color) -> void:

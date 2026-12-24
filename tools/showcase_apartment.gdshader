@@ -18,11 +18,20 @@ void fragment() {
 	vec3 color = pow(COLOR.rgb, vec3(2.2));
 	float rough = 0.85;
 	if (COLOR.a > 0.57 && COLOR.a < 0.72) {
-		// Opaque, shaded panes keep this in the same draw call as the wall.
-		float edge = pow(1.0 - max(dot(NORMAL, VIEW), 0.0), 3.0);
-		float tint = mix(0.82, 1.24, UV2.y);
-		color = mix(color * tint, vec3(0.24, 0.24, 0.23), 0.28 + edge * 0.38);
-		rough = 0.20;
+		// Simulate a dark interior and muted sky in the façade's opaque batch.
+		float incidence = max(dot(NORMAL, VIEW), 0.0);
+		float reflection = mix(0.17, 0.57, pow(1.0 - incidence, 3.0));
+		vec3 reflected = mat3(INV_VIEW_MATRIX) * reflect(-VIEW, NORMAL);
+		float sky = smoothstep(-0.36, 0.34, reflected.y);
+		vec3 outside = mix(vec3(0.105, 0.098, 0.081), vec3(0.23, 0.26, 0.28), sky);
+		float sash = step(0.5, UV.x);
+		float shade_seed = fract(UV2.y * 5.31 + sash * 0.43);
+		float blind_edge = mix(0.38, 0.86, fract(UV2.y * 6.73 + sash * 0.28));
+		float pixel = max(fwidth(UV.y), 0.006);
+		float blind = step(0.64, shade_seed) * smoothstep(blind_edge - pixel, blind_edge + pixel, UV.y);
+		vec3 interior = mix(color * mix(0.30, 0.69, UV2.y), vec3(0.135, 0.127, 0.109), blind);
+		color = mix(interior, outside, reflection);
+		rough = 0.17;
 	} else if (use_maps && COLOR.a > 0.76 && COLOR.a < 0.85) {
 		vec2 ground = model_pos.xz;
 		vec3 soil = texture(surface_color, vec3(ground / 1.3, 4.0)).rgb;
