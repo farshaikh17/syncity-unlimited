@@ -7,7 +7,7 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 uniform float wind_strength = 0.16;
 // 1 = ragged leafy edges, 0 = plain crowns, for slow graphics chips.
 global uniform float detail_level;
-global uniform sampler2D tree_sprigs : filter_linear_mipmap, repeat_disable;
+uniform sampler2D tree_sprigs : filter_linear_mipmap, repeat_disable;
 global uniform float weather_snow;
 global uniform float season_autumn;
 global uniform float season_bare;
@@ -45,7 +45,7 @@ void fragment() {
 		if (scan.a < mix(0.45, 0.29, smoothstep(0.005, 0.06, max(fwidth(UV.x), fwidth(UV.y))))) {
 			discard;
 		}
-		col *= mix(0.65, 1.30, scan.r);
+		col *= mix(0.87, 1.45, scan.r);
 	}
 	vec3 up_v = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 
@@ -88,7 +88,12 @@ void fragment() {
 	ALBEDO = clamp(col, vec3(0.0), vec3(1.0));
 	// Leaves scatter light, so bend the normals toward the sky for a softer, brighter crown.
 	vec3 rough_n = NORMAL + (VIEW_MATRIX * vec4(clump.y, 0.0, clump.z, 0.0)).xyz * 0.9 * leaves;
-	NORMAL = normalize(mix(rough_n, up_v, 0.30 * leaves));
+	if (sprig) {
+		vec3 lit_n = dot(NORMAL, up_v) < 0.0 ? -NORMAL : NORMAL;
+		NORMAL = normalize(mix(lit_n, up_v, 0.73));
+	} else {
+		NORMAL = normalize(mix(rough_n, up_v, 0.30 * leaves));
+	}
 	ROUGHNESS = 0.90;
 	SPECULAR = 0.25;
 	METALLIC = 0.0;

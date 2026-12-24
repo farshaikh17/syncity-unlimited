@@ -8,7 +8,7 @@ uniform float late_night = 0.0;
 uniform float abandoned_mode = 0.0;
 global uniform float weather_wet;
 global uniform float weather_snow;
-global uniform sampler2D tree_sprigs : filter_linear_mipmap, repeat_disable;
+uniform sampler2D tree_sprigs : filter_linear_mipmap, repeat_disable;
 
 // Vertex encoding:
 // COLOR.rgb = base sRGB material tint

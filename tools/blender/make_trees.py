@@ -55,11 +55,11 @@ def make_atlas():
             rgba = np.empty(width * height * 4, dtype=np.float32)
             source.pixels.foreach_get(rgba)
             rgba = rgba.reshape(height, width, 4)
-            for i in range(13):
+            for i in range(18):
                 column, row = i % 2, i // 2 % 2
                 leaf = rgba[row * height // 2:(row + 1) * height // 2,
                             column * width // 2:(column + 1) * width // 2]
-                cx = -0.64 + i * 0.12 + rng.uniform(-0.065, 0.065)
+                cx = -0.72 + i * 0.084 + rng.uniform(-0.065, 0.065)
                 side = (-1) ** i
                 cy = side * rng.uniform(0.17, 0.52)
                 angle = side * rng.uniform(0.40, 1.28)
@@ -174,12 +174,13 @@ def build_tree(species, mid):
             side = (-1) ** j
             root = elbow.lerp(tip, j / shoots)
             root += up * (0.0 if mid else height * rng.uniform(-0.052, 0.038))
-            length = radius * (0.41 - t * 0.17) * rng.uniform(0.78, 1.24)
+            length = radius * (0.47 - t * 0.17) * rng.uniform(0.78, 1.24)
             lift = -0.43 if name == "willow" else (0.15 if cell >= 2 else 0.45)
             shoot = (radial * 0.56 + lateral * side * 0.83 + up * lift) * length
             if not mid and j % 2 == 0:
                 wood([root, root + shoot], [width * 0.26, width * 0.05])
-            sprig(root, shoot * 1.26, length * (0.48 if cell >= 2 else 0.61))
+            spread = 1.35 if mid else 1.0
+            sprig(root, shoot * 1.26 * spread, length * (0.48 if cell >= 2 else 0.61) * spread)
             cross = radial * (0.66 * length) - lateral * side * length * 0.55 + up * lift * length
             if not mid:
                 sprig(root + shoot * 0.48, cross + up * length * rng.uniform(-0.32, 0.54), length * 0.44)
