@@ -117,7 +117,7 @@ static func _homes_near(world: SimWorld, tile: Vector2i) -> bool:
 	return false
 
 ## Zoned building data by id, loaded once.
-static var _buildings: Array[Dictionary] = []
+static var _buildings: Array = []
 
 const BUILDINGS_PATH: String = "res://data/buildings.json"
 
@@ -127,9 +127,10 @@ static func _building_by_id(service_id: String) -> Dictionary:
 		if file != null:
 			var parsed: Variant = JSON.parse_string(file.get_as_text())
 			if typeof(parsed) == TYPE_ARRAY:
-				_buildings = parsed as Array[Dictionary]
+				_buildings = parsed as Array
 			file.close()
-	for b: Dictionary in _buildings:
-		if str(b.get("id", "")) == service_id:
+	for b_v: Variant in _buildings:
+		var b: Dictionary = b_v as Dictionary
+		if b.has("id") and str(b.get("id", "")) == service_id:
 			return b
 	return {}
