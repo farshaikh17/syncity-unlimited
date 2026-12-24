@@ -4,9 +4,21 @@ extends RefCounted
 # level, so there is no height difference to reservoir behind a dam yet; geothermal is a clean
 # power plant.
 
+static func _world() -> SimWorld:
+	var world: SimWorld = SimWorld.new(42, 64, 64)
+	world.milestones.unlock_all()
+	world.terrain.heights.fill(2.0)
+	world.funds = 500000
+	return world
+
+
 static func run(assert_fn: Callable) -> void:
 	_geothermal(assert_fn)
+	_cards(assert_fn)
+	_milestones(assert_fn)
+	_model(assert_fn)
 	_dams(assert_fn)
+	_dam_option_save(assert_fn)
 
 
 static func _geothermal(assert_fn: Callable) -> void:
@@ -22,6 +34,35 @@ static func _geothermal(assert_fn: Callable) -> void:
 	assert_fn.call(float(geothermal.get("capacity", 0.0)) > 0.0, "Dams: geothermal plant has capacity")
 
 
+## The geothermal plant has a build card in the power menu.
+static func _cards(assert_fn: Callable) -> void:
+	var found: bool = false
+	for item_v: Variant in BottomToolbar.ITEMS.get("power", []) as Array:
+		var item: Dictionary = item_v as Dictionary
+		if str(item.get("service", "")) == "geothermal_plant":
+			found = true
+	assert_fn.call(found, "Dams: geothermal plant has a build card in the power menu")
+
+
+## The geothermal plant unlocks at the big city milestone.
+static func _milestones(assert_fn: Callable) -> void:
+	var world: SimWorld = _world()
+	var found: bool = false
+	for m: Dictionary in world.milestones.milestones:
+		if str(m.get("id", "")) == "big_city":
+			for u: Variant in (m.get("unlocks", []) as Array):
+				if str(u) == "geothermal_plant":
+					found = true
+	assert_fn.call(found, "Dams: geothermal plant unlocks at the big city milestone")
+
+
+## The geothermal plant has a model entry.
+static func _model(assert_fn: Callable) -> void:
+	var mesh: ArrayMesh = LandmarkBuilder.get_mesh("geothermal_plant", Vector2i(3, 3), 8.0)
+	assert_fn.call(mesh.get_surface_count() > 0, "Dams: geothermal plant has a model")
+
+
+## Dams track fill risk.
 static func _dams(assert_fn: Callable) -> void:
 	var d: DamSystem = DamSystem.new()
 	assert_fn.call(not d.any_at_risk(), "Dams: no dams, nothing at risk")
@@ -34,3 +75,16 @@ static func _dams(assert_fn: Callable) -> void:
 	assert_fn.call(not d.any_at_risk(), "Dams: any_at_risk is false when no dam is at risk")
 	assert_fn.call(not d.can_hold_reservoir(2.0, 2.0), "Dams: flat ground (sea level rivers) cannot hold a reservoir")
 	assert_fn.call(d.can_hold_reservoir(5.0, 2.0), "Dams: a height difference can hold a reservoir")
+
+
+## The dam_failures city option saves and loads with the city.
+static func _dam_option_save(assert_fn: Callable) -> void:
+	var world: SimWorld = _world()
+	world.options.dam_failures = false
+	var path: String = "user://test_dams_option.city"
+	SaveLoad.save_to_file(world, path)
+	var loaded: SimWorld = SaveLoad.load_from_file(path)
+	DirAccess.remove_absolute(path)
+	assert_fn.call(loaded.options.dam_failures == false, "Dams: dam_failures option comes back after loading")
+	var fresh: SimWorld = _world()
+	assert_fn.call(fresh.options.dam_failures == true, "Dams: a fresh city has dam failures on")
