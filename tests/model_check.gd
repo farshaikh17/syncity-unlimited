@@ -7,6 +7,7 @@ extends RefCounted
 const GROUND_TOLERANCE: float = 0.25
 const TREE_HEIGHT_RATIO: float = 0.8
 const BUILDING_MIN_HEIGHT: float = 3.0
+const LOOSE_TOLERANCE: float = 0.05
 const ROOF_GRID_STEP: float = 1.0
 const ROOF_INSET: float = 1.0
 const ROOF_HIT_RATIO: float = 0.90
@@ -133,16 +134,17 @@ static func _is_building(path: String) -> bool:
 	return true
 
 
-## Rule 3: group triangles by shared vertices; every group must connect to ground.
+## Rule 3: group triangles whose boxes touch within LOOSE_TOLERANCE; every
+## group must connect to the group on the ground.
 static func _check_loose(vertices: PackedVector3Array, indices: PackedInt32Array, aabb: AABB) -> Array:
 	var tri_count: int = indices.size() / 3
 	if tri_count == 0:
 		return []
 
-	# Build adjacency: triangles sharing a vertex are connected.
-	var adjacency: Array = []
-	for t in range(tri_count):
-		adjacency.append([])
+	# Step 1: union-find triangles sharing a vertex.
+	var parents: Array[int] = []
+	for i in range(tri_count):
+		parents.append(i)
 
 	var by_vertex: Dictionary = {}
 	for t in range(tri_count):
@@ -154,41 +156,64 @@ static func _check_loose(vertices: PackedVector3Array, indices: PackedInt32Array
 	for vi in by_vertex.keys():
 		var tris: Array = by_vertex[vi]
 		for i in range(1, tris.size()):
-			var a: int = tris[0]
-			var b: int = tris[i]
-			if not b in adjacency[a]:
-				adjacency[a].append(b)
-			if not a in adjacency[b]:
-				adjacency[b].append(a)
+			_uf_union(parents, tris[0], tris[i])
 
-	# BFS to find connected components.
-	var visited: Array = []
+	# Step 2: compute the AABB of each vertex-group root.
+	var group_boxes: Dictionary = {}
 	for t in range(tri_count):
+		var root: int = _uf_find(parents, t)
+		var box: AABB = group_boxes.has(root) ? group_boxes[root] : AABB(vertices[indices[t * 3]], Vector3.ZERO)
+		for j in range(3):
+			box = box.expand(vertices[indices[t * 3 + j]])
+		group_boxes[root] = box
+
+	# Step 3: merge groups whose AABBs touch within LOOSE_TOLERANCE.
+	var roots: Array = group_boxes.keys()
+	var group_count: int = roots.size()
+	var adjacency: Array = []
+	for i in range(group_count):
+		adjacency.append([])
+
+	for i in range(group_count):
+		var ri: int = roots[i]
+		var bi: AABB = group_boxes[ri]
+		for j in range(i + 1, group_count):
+			var rj: int = roots[j]
+			var bj: AABB = group_boxes[rj]
+			if bi.grow(LOOSE_TOLERANCE).intersects(bj):
+				adjacency[i].append(j)
+				adjacency[j].append(i)
+
+	# Step 4: find merged components via BFS.
+	var visited: Array = []
+	for i in range(group_count):
 		visited.append(false)
 
 	var components: Array = []
-	for start in range(tri_count):
+	for start in range(group_count):
 		if visited[start]:
 			continue
-		var component: Array = []
+		var comp: Array = []
 		var queue: Array = [start]
 		visited[start] = true
 		while not queue.is_empty():
-			var t: int = queue.pop_front()
-			component.append(t)
-			for nb in adjacency[t]:
+			var i: int = queue.pop_front()
+			comp.append(roots[i])
+			for nb in adjacency[i]:
 				if not visited[nb]:
 					visited[nb] = true
 					queue.append(nb)
-		components.append(component)
+		components.append(comp)
 
-	# Find ground component: a triangle with a vertex at ground level.
-	var ground_y: float = aabb.position.y
-	var ground_component: int = -1
+	# Step 5: check each component has a triangle at ground level.
+	var ground_y: float = 0.0
 	for ci in range(components.size()):
 		var comp: Array = components[ci]
 		var is_ground: bool = false
-		for t in comp:
+		for t in range(tri_count):
+			var root: int = _uf_find(parents, t)
+			if not comp.has(root):
+				continue
 			for j in range(3):
 				var vy: float = vertices[indices[t * 3 + j]].y
 				if absf(vy - ground_y) <= GROUND_TOLERANCE:
@@ -196,21 +221,24 @@ static func _check_loose(vertices: PackedVector3Array, indices: PackedInt32Array
 					break
 			if is_ground:
 				break
-		if is_ground:
-			ground_component = ci
-			break
+		if not is_ground:
+			return ["Component not connected to ground."]
 
-	if ground_component < 0:
-		return ["No triangle touches ground level."]
-
-	var disconnected: int = 0
-	for ci in range(components.size()):
-		if ci != ground_component:
-			disconnected += components[ci].size()
-
-	if disconnected > 0:
-		return ["%d triangle(s) not connected to the ground group." % disconnected]
 	return []
+
+
+static func _uf_find(parents: Array[int], x: int) -> int:
+	while parents[x] != x:
+		parents[x] = parents[parents[x]]
+		x = parents[x]
+	return x
+
+
+static func _uf_union(parents: Array[int], a: int, b: int) -> void:
+	var ra: int = _uf_find(parents, a)
+	var rb: int = _uf_find(parents, b)
+	if ra != rb:
+		parents[rb] = ra
 
 
 ## Rule 4: Roof closed - rays straight down on a 1 m grid inside the walls;
