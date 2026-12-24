@@ -60,7 +60,7 @@ static func _small_streets(assert_fn: Callable) -> void:
 static func _all_options(assert_fn: Callable) -> void:
 	var w: SimWorld = SimWorld.new(9, 64, 64)
 	assert_fn.call(CityOptions.read(w) == CityOptions.DEFAULTS, "Options: a new city has exactly the values the first page shows")
-	var other: Dictionary = {"growth": 2, "future": "never", "computer_towns": true, "disasters": 2, "weather": false, "resources_run_out": false, "small_streets": false, "homelessness": false, "slums": false, "road_wear": false, "parking": true, "beginner": false, "can_resign": false, "unlimited_money": true, "casinos": true}
+	var other: Dictionary = {"growth": 2, "future": "never", "computer_towns": true, "disasters": 2, "weather": false, "resources_run_out": false, "dam_failures": false, "small_streets": false, "homelessness": false, "slums": false, "road_wear": false, "parking": true, "beginner": false, "can_resign": false, "unlimited_money": true, "casinos": true}
 	assert_fn.call(other.keys() == CityOptions.DEFAULTS.keys(), "Options: this test covers every option")
 	CityOptions.apply(w, other)
 	assert_fn.call(CityOptions.read(w) == other, "Options: every option can be changed")

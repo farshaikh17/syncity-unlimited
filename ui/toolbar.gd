@@ -91,6 +91,7 @@ const ITEMS: Dictionary = {
 		{"label": "Solar Farm", "service": "solar_farm", "text": "Clean. Needs a lot of room."},
 		{"label": "Waste Plant", "service": "waste_plant", "text": "Burns rubbish to make power."},
 		{"label": "Nuclear Plant", "service": "nuclear_plant", "text": "Clean power for a huge city."},
+		{"label": "Geothermal Plant", "service": "geothermal_plant", "text": "Clean steady power from hot ground."},
 		{"label": "Power Line", "service": "power_line", "text": "Only for gaps without a road."},
 	],
 	"water": [
