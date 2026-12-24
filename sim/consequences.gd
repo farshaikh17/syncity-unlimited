@@ -102,7 +102,7 @@ static func _risks(world: SimWorld, def: Dictionary, service_id: String, tile: V
 		risks.append(_risk("Fire", "medium", "the building and anything right beside it"))
 	return risks
 
-func _risk(name: String, chance: String, what: String) -> Dictionary:
+static func _risk(name: String, chance: String, what: String) -> Dictionary:
 	return {"name": name, "chance": chance, "what": what}
 
 ## True when any home stands within reach of the tile.
