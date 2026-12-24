@@ -45,6 +45,12 @@ func _init() -> void:
 	call_deferred("_run_captures")
 
 
+## "blender:buff" as the sixth argument shows that Blender-made building.
+func user_args_style() -> String:
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	return args[5].trim_prefix("blender:") if args.size() > 5 and args[5].begins_with("blender:") else ""
+
+
 func _run_captures() -> void:
 	_vp = SubViewport.new()
 	_vp.size = Vector2i(_width, _width * 9 / 16)
@@ -70,6 +76,10 @@ func _run_captures() -> void:
 
 	if _showcase_art and ShowcaseBuilding.apply(_main.get_node("BuildingView") as BuildingView, _world.terrain.tile_size, _showcase_maps) < 3:
 		printerr("[CAPTURE] Could not find all apartment specimen batches")
+		quit(1)
+		return
+	if user_args_style() != "" and BlenderBuilding.apply(_main.get_node("BuildingView") as BuildingView, _world.terrain.tile_size, user_args_style()) < 3:
+		printerr("[CAPTURE] Could not place the Blender building")
 		quit(1)
 		return
 	(_main.get_node("MainMenu") as MainMenu).close()

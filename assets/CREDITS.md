@@ -79,3 +79,5 @@ Downloaded 2026-12-23 under **CC0 1.0 Universal** (no sign-up, no payment, comme
 | `assets/textures/leaf_cutout_01/` | Leaf Set 010 (cut-out RGBA PNG, <=1024 px) (606 KB) | ambientCG (https://ambientcg.com/a/LeafSet010) | CC0 1.0 | 2026-12-23 |
 | `assets/textures/leaf_cutout_02/` | Leaf Set 009 (cut-out RGBA PNG, <=1024 px) (1016 KB) | ambientCG (https://ambientcg.com/a/LeafSet009) | CC0 1.0 | 2026-12-23 |
 
+
+Buildings made by `tools/blender/make_apartment.py` (trial): original geometry, Syncity Unlimited, CC0 1.0.

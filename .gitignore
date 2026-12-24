@@ -12,3 +12,4 @@ mono_crash.*.json
 # OS files
 .DS_Store
 Thumbs.db
+assets/models/blender/
