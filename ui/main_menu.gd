@@ -62,6 +62,7 @@ var _body: VBoxContainer
 var _message: String = ""
 var _is_start: bool = false
 var _has_city: bool = false
+var _page_fade: Tween
 var _page: String = "home"
 
 var _seed: int = 42
@@ -160,6 +161,7 @@ func _build_ui() -> void:
 
 
 func _show_page(page: String) -> void:
+	var changed: bool = _page != page
 	_page = page
 	# The home page is a narrow strip. The others take the room they need, so nothing has to hide below the edge.
 	var inset: float = 0.0 if page == "home" else PAGE_INSET
@@ -204,9 +206,18 @@ func _show_page(page: String) -> void:
 	# Once the old page is out, the panel shrinks to what the new one needs.
 	_panel.set_deferred("offset_right", inset)
 	_panel.set_deferred("offset_bottom", -inset)
+	if changed and is_inside_tree():
+		if _page_fade != null:
+			_page_fade.kill()
+		_body.modulate.a = 0.68
+		_page_fade = create_tween()
+		_page_fade.tween_property(_body, "modulate:a", 1.0, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	var first: Control = _keyboard_controls(_body)
 	if first != null and first.is_inside_tree():
-		first.grab_focus.call_deferred()
+		var focus_first: Callable = func() -> void:
+			if is_instance_valid(first) and first.is_visible_in_tree():
+				first.grab_focus()
+		focus_first.call_deferred()
 
 
 ## Rebuilt pages, including nested music and option controls, are traversable

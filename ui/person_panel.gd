@@ -9,6 +9,7 @@ var _day_night: DayNightController
 var _panel: PanelContainer
 var _title: Label
 var _body: Label
+var _tracking: Label
 var _follow_btn: Button
 var _day: Dictionary = {}
 var _hour_shown: int = -1
@@ -104,7 +105,10 @@ func _set_follow(on: bool) -> void:
 		if _marker != null:
 			_marker.visible = false
 	if _follow_btn != null:
-		_follow_btn.text = "Stop following" if following else "Follow through the day"
+		_follow_btn.text = "Stop following" if following else "Follow resident"
+		_follow_btn.disabled = not bool(_day.get("ok", false))
+		_tracking.text = "Following resident" if following else "Resident"
+		_tracking.add_theme_color_override("font_color", UiTheme.GOOD if following else UiTheme.MUTED)
 
 
 ## A pin that points down at the person, seen through buildings.
@@ -118,7 +122,7 @@ func _make_marker() -> void:
 	cone.height = size
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(1.0, 0.75, 0.15)
+	mat.albedo_color = UiTheme.PICKED
 	mat.no_depth_test = true
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA # drawn after everything solid
 	cone.material = mat
@@ -149,20 +153,35 @@ func _build_ui() -> void:
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_panel.offset_right = -12.0
 	_panel.offset_bottom = -100.0 # above the desk
-	_panel.custom_minimum_size = Vector2(300, 0)
+	_panel.custom_minimum_size = Vector2(320, 0)
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
 	add_child(_panel)
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
 	_panel.add_child(box)
-	_title = UiTheme.label("", 17)
-	box.add_child(_title)
-	_body = UiTheme.label("", 13, UiTheme.MUTED)
+	var head: HBoxContainer = HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	box.add_child(head)
+	head.add_child(ToolIcon.create("people", 20.0))
+	var title_stack: VBoxContainer = VBoxContainer.new()
+	title_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_stack.add_theme_constant_override("separation", 1)
+	head.add_child(title_stack)
+	_tracking = UiTheme.label("Resident", 13, UiTheme.MUTED)
+	title_stack.add_child(_tracking)
+	_title = UiTheme.label("", 18)
+	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title_stack.add_child(_title)
+	var close_button: Button = UiTheme.close_button(_close)
+	UiTheme.enable_keyboard(close_button)
+	close_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	head.add_child(close_button)
+	box.add_child(HSeparator.new())
+	_body = UiTheme.label("", 14)
 	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_body.custom_minimum_size = Vector2(280, 0)
+	_body.custom_minimum_size = Vector2(288, 0)
 	box.add_child(_body)
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	box.add_child(row)
-	_follow_btn = UiTheme.button("Follow through the day", func() -> void: _set_follow(not following), "Watch their day: the camera goes with them from home to work, the shops and back")
-	row.add_child(_follow_btn)
-	row.add_child(UiTheme.close_button(_close))
+	_follow_btn = UiTheme.button("Follow resident", func() -> void: _set_follow(not following), "Watch the resident travel between home, work and shops")
+	UiTheme.enable_keyboard(_follow_btn)
+	_follow_btn.custom_minimum_size.y = 32.0
+	box.add_child(_follow_btn)

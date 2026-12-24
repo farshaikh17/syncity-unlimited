@@ -23,16 +23,21 @@ class LaneButton:
 
 	func _draw() -> void:
 		var mid: Vector2 = size * 0.5
-		var foot: Vector2 = mid + Vector2(0, 15)
-		var tint: Color = UiTheme.TEXT
-		draw_line(foot, mid + Vector2(0, 2), tint, 3.0)
+		var joint: Vector2 = mid + Vector2(0, 2)
+		draw_line(mid + Vector2(0, 12), joint, UiTheme.TEXT, 2.0, true)
 		if (mask & LaneControl.AHEAD) != 0:
-			draw_line(mid + Vector2(0, 2), mid + Vector2(0, -9), tint, 3.0)
-			draw_colored_polygon(PackedVector2Array([mid + Vector2(-6, -8), mid + Vector2(6, -8), mid + Vector2(0, -17)]), tint)
-		for side: float in [-1.0, 1.0]:
-			if (mask & (LaneControl.LEFT if side < 0.0 else LaneControl.RIGHT)) != 0:
-				draw_line(mid + Vector2(0, 2), mid + Vector2(9 * side, 2), tint, 3.0)
-				draw_colored_polygon(PackedVector2Array([mid + Vector2(8 * side, -4), mid + Vector2(8 * side, 8), mid + Vector2(17 * side, 2)]), tint)
+			_arrow(joint, mid + Vector2(0, -12), Vector2.UP)
+		if (mask & LaneControl.LEFT) != 0:
+			_arrow(joint, joint + Vector2(-12, 0), Vector2.LEFT)
+		if (mask & LaneControl.RIGHT) != 0:
+			_arrow(joint, joint + Vector2(12, 0), Vector2.RIGHT)
+
+	func _arrow(start: Vector2, tip: Vector2, direction: Vector2) -> void:
+		var back: Vector2 = tip - direction * 5.0
+		var wing: Vector2 = direction.orthogonal() * 4.0
+		draw_line(start, tip, UiTheme.TEXT, 2.0, true)
+		draw_polyline(PackedVector2Array([back + wing, tip, back - wing]), UiTheme.TEXT, 2.0, true)
+
 
 
 func setup(p_world: SimWorld) -> void:
@@ -151,7 +156,7 @@ func _row(at: Dictionary, arm: int, turns: PackedFloat32Array) -> Control:
 		var btn: LaneButton = LaneButton.new()
 		btn.mask = int(lanes[i])
 		btn.custom_minimum_size = BUTTON_SIZE
-		btn.focus_mode = Control.FOCUS_NONE
+		UiTheme.enable_keyboard(btn)
 		btn.tooltip_text = "Click to change where this lane leads"
 		btn.pressed.connect(change_lane.bind(arm, i))
 		line.add_child(btn)
@@ -178,10 +183,17 @@ func _rebuild_on_road(at: Dictionary) -> void:
 			btn.focus_mode = Control.FOCUS_NONE
 			btn.tooltip_text = "Click to change where this lane leads"
 			var back: StyleBoxFlat = StyleBoxFlat.new()
-			back.bg_color = Color(0.08, 0.10, 0.13, 0.85)
-			back.set_corner_radius_all(8)
-			for state: String in ["normal", "hover", "pressed"]:
-				btn.add_theme_stylebox_override(state, back)
+			back.bg_color = Color(UiTheme.PANEL, 0.90)
+			back.set_corner_radius_all(5)
+			back.set_border_width_all(1)
+			back.border_color = UiTheme.HAIRLINE
+			btn.add_theme_stylebox_override("normal", back)
+			var hover: StyleBoxFlat = back.duplicate() as StyleBoxFlat
+			hover.bg_color = back.bg_color.lightened(0.12)
+			btn.add_theme_stylebox_override("hover", hover)
+			var pressed: StyleBoxFlat = back.duplicate() as StyleBoxFlat
+			pressed.bg_color = back.bg_color.lightened(0.22)
+			btn.add_theme_stylebox_override("pressed", pressed)
 			btn.pressed.connect(change_lane.bind(arm, i))
 			_arrows.add_child(btn)
 			_on_road.append({"button": btn, "arm": arm, "index": i, "count": lanes.size()})

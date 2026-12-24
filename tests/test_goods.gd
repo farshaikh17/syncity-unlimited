@@ -40,6 +40,7 @@ static func run(check: Callable) -> void:
 	view.setup(sea, null)
 	view.refresh()
 	check.call(view.ship_count() == 0, "Goods: no ships without a seaport")
+	check.call(sea.get_placement_problem("seaport", Vector2i(10, 2)).contains("water"), "Goods: a seaport cannot stand inland")
 	var placed: bool = false
 	for y: int in range(13, 17):
 		for x: int in range(5, 25):
