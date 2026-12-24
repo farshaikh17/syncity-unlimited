@@ -43,7 +43,7 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 
 **Read `docs/briefs/README.md` and the brief of your task before you start.**
 
-## First release: progress (changed 24 December, 6:00 PM India time)
+## First release: progress (changed 25 December, 12:00 AM India time)
 
 The owner will install and play only when it looks and works finished. Everything not listed here comes after.
 
@@ -51,13 +51,13 @@ The owner will install and play only when it looks and works finished. Everythin
 |---|---|---|---|
 | Apartments made with Blender, in the game | V3-810 | GPT | **done** (#394) |
 | Camera no longer goes inside buildings | V3-165 | GPT | **done** (#378) |
-| Houses and walk-ups in Blender | V3-811 | OpenCode (chat 6) | scripts pushed, no models yet |
-| The new shops, offices, homes, industry and public buildings appear in the game | V3-819 | Antigravity | redo |
+| Houses and walk-ups in Blender | V3-811 | Antigravity (OpenCode chat 6 repairs roofs) | sent back: broken roofs |
+| The new shops, offices, homes, industry and public buildings appear in the game | V3-819 | OpenCode (chat 11: shops), Antigravity | shops in review (#468); rest redo |
 | Bare land at the map edge and brown waiting plots (not industry) | V3-163 | Antigravity | waiting |
 | First sample city, residential | V3-801 | GPT | waiting |
 | Shops and offices in Blender | V3-812 | OpenCode | **done** (#375); not in the game until V3-819 |
-| Industry, then public buildings, in Blender | V3-813, V3-814 | OpenCode (chat 6) | next |
-| Trees | V3-815 | Antigravity | redo (brief 41) |
+| Industry, then public buildings, in Blender | V3-813, V3-814 | Antigravity | to remake (first tries not accepted) |
+| Trees | V3-815 | OpenCode (chat 12), then Antigravity | redo (brief 41) |
 | Cars and buses | V3-816 | Antigravity | **first pass in** (#401), still toy-like |
 | Streets close up | V3-817 | Antigravity | redo |
 | Cars drive on ramps and flyovers | V3-600 | GPT | next |
@@ -454,14 +454,14 @@ Rules: section 9 of `docs/WORKING-TOGETHER.md`. One small pull request each.
 
 **Graphics only** (24 December, 11:30 PM India time). **One piece at a time: open a draft pull request with before and after pictures close, at play height and far, then stop until the plan thread has reviewed it.** In this order, by what changes the whole view most:
 1. Ground and distance: the land (brief 41, ground) together with light and far views, so nothing is flat, pale or washed out.
-2. Trees (brief 41, tree), used everywhere trees stand.
+2. Trees used everywhere trees stand. Chat 12 is making the one tree (brief 44): do not make another; start from its tree once the plan thread has accepted it.
 3. Shops and offices in the game (V3-819, from `gpt/V3-819-commercial-buildings`): offices must not be near-black.
 4. Houses, industry and public buildings remade in Blender (V3-811, 813, 814).
 5. Streets close up (V3-817), then cars.
 One Blender or Godot run at a time.
 
 ## OpenCode's queue
-**Newest lists: 24 December, 11:45 PM India time. They replace everything said earlier.** Find your chat number and work down your list without stopping or asking. **OpenCode cannot see pictures, so it designs nothing visual** (no new models, textures or shaders): stop any you are doing and leave the pull request as it is. Never say how something looks.
+**Newest lists: 24 December, 11:45 PM India time. They replace everything said earlier.** Find your chat number and work down your list without stopping or asking. **Chats 3 to 11 design nothing visual** (no new models, textures or shaders), because it is not proven that their model can see pictures: stop any you are doing and leave the pull request as it is. Never say how something looks. Only chat 12 does graphics.
 
 **Rules for every chat:** get the latest `main`; one branch `oc/<task>-<name>` and one draft pull request per task, commit and push after every step, never merge, never close Godot by name.
 - **A task is not done until GitHub's "Godot Headless Tests" is green on your pull request.** Look on GitHub before you say so.
@@ -489,10 +489,12 @@ A task is **claimed** once any pull request carries its number. When your list e
 
 **Chat 11 (no Godot).** V3-819, **shops only**: the two shop models already on `main` appear in the game. Take the loading, fitting and tests from `gpt/V3-819-commercial-buildings`; leave offices as they are today. A test shows that a shop lot uses the new model. #452 and #457 are stopped.
 
+**Chat 12 (seeing chat, FreeLLMAPI).** `docs/briefs/44-seeing-chat.md`: review the pictures of the Blender models first; one tree only after the plan thread says go; then stop.
+
 **Shared spare list** (code chats, top first): V3-604 (brief 18, once V3-602 and 603 are green; branch from them) · V3-838 test: the automatic copy and named checkpoints load back the same city · V3-839 test: saves made by the current `main` still open after your branch's changes to saving · V3-840 test: every advisor message and warning appears in a city that has that problem.
 
 ## Goose's queue
-**One chat only** (24 December). Rules: section 10 of `docs/WORKING-TOGETHER.md` and **brief 40**, which has the whole queue: fix V3-735 on `goose/V3-735-fires-2`, then V3-736, 738, 748, 749, 752, 753, 754, 760, 761, 762. Push each branch and go straight on; the plan thread opens the pull requests.
+**One chat** (changed 25 December, 12:00 AM India time). The first list (V3-735 to 762) is **done and merged** (#471). Now do **brief 43** (`docs/briefs/43-goose-second-list.md`), V3-850 to V3-873, in order, without stopping. Push each branch; the plan thread opens the pull requests.
 
 ## Later (wanted by the owner, low priority)
 A solid general game that looks and feels good comes first. Other ideas are in the table below. Then: Indian festivals; monsoon with flooding and drains; Mumbai style local trains and markets.
