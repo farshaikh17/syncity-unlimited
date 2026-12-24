@@ -52,17 +52,27 @@ static func run(check: Callable) -> void:
 	var pane_uvs_local: bool = true
 	var bed_vertices: int = 0
 	var entry_clear: bool = true
+	var planted_sides: Dictionary = {}
+	var plants_within_beds: bool = true
+	var front_wall: float = ShowcaseBuilding.DEPTH * 0.5
 	for i: int in range(detail_vertices.size()):
+		var point: Vector3 = detail_vertices[i]
 		# ArrayMesh stores colors at byte precision.
 		if absf(detail_colors[i].a - BuildingMeshOps.MAT_GLASS) < 1.0 / 255.0:
 			var uv: Vector2 = detail_uvs[i]
 			pane_uvs_local = pane_uvs_local and (uv.x == 0.0 or uv.x == 1.0) and (uv.y == 0.0 or uv.y == 1.0)
 			pane_corners[uv] = true
+		if point.z > front_wall + 0.5 and point.y > 0.16 and point.y < 0.8:
+			planted_sides[signf(point.x)] = true
+			plants_within_beds = plants_within_beds and absf(point.x) > 1.65 \
+				and absf(point.x) < 9.05 and point.z < front_wall + 3.09
 		if not is_equal_approx(detail_colors[i].a, BuildingMeshOps.MAT_LAWN):
 			continue
 		bed_vertices += 1
-		entry_clear = entry_clear and absf(detail_vertices[i].x) > 1.2 and detail_vertices[i].z < 12.0
+		entry_clear = entry_clear and absf(point.x) > 1.2 and point.z < 12.0
 	check.call(bed_vertices > 0 and entry_clear, "Apartment entry beds stop short of the lot edge and leave the footway clear")
+	check.call(plants_within_beds and planted_sides.has(-1.0) and planted_sides.has(1.0),
+		"Raised planting stays inside both beds and leaves the apartment path clear")
 	check.call(pane_uvs_local and pane_corners.size() == 4, "Apartment glass uses local pane corners for sash and blind shading")
 	var tree: ArrayMesh = ShowcaseTree.build()
 	var crown: AABB = tree.get_aabb()
