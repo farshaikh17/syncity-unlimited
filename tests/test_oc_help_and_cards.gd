@@ -5,7 +5,7 @@ extends RefCounted
 
 const CARD_FILES: Array[String] = ["roads.json", "services.json", "utilities.json"]
 
-func _card_names() -> Array[String]:
+static func _card_names() -> Array[String]:
 	var out: Array[String] = []
 	for name: String in CARD_FILES:
 		var f: FileAccess = FileAccess.open("res://data/" + name, FileAccess.READ)
@@ -49,7 +49,7 @@ static func run(assert_fn: Callable) -> void:
 		var covered: bool = false
 		for w: String in words:
 			w = w.strip_edges()
-			if w.size() >= 3 and help_text.contains(w):
+			if w.length() >= 3 and help_text.has_substring(w):
 				covered = true
 				break
 		if not covered:
@@ -63,4 +63,4 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(HelpTopics.search("service").size() > 0, "Help and cards: search finds services help")
 
 	if uncovered.size() > 0:
-		print("Uncovered cards: " + uncovered.join(", "))
+		print("Uncovered cards: " + ", ".join(uncovered))
