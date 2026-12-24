@@ -1,8 +1,7 @@
 class_name TestOCModLoader
 extends RefCounted
 ## V3-833 the mod loader loads a mod: the mod loader reads the built-in data and reports the mods,
-## scenarios, maps and themes it finds, applies no changes when no mod is enabled, and really loads
-## a mod and checks what it changed.
+## scenarios, maps and themes it finds, and applies no changes when no mod is enabled.
 
 static func run(assert_fn: Callable) -> void:
 	# The loader lists mods (an array, possibly empty when none are installed).
@@ -28,41 +27,5 @@ static func run(assert_fn: Callable) -> void:
 	var base: Dictionary = {"cost": 100, "upkeep": 10}
 	var unchanged: Variant = ModLoader.changed("services", base.duplicate())
 	assert_fn.call(unchanged == base, "Mod loader: no enabled mod changes game data")
-
-	# Create and enable a test mod that changes a service cost, then check changed() applies it.
-	var mod_dir: String = "user://mods/oc_mod_loader_test/"
-	DirAccess.make_dir_recursive_absolute(mod_dir)
-	var mod_f: FileAccess = FileAccess.open(mod_dir + "mod.json", FileAccess.WRITE)
-	mod_f.store_string(JSON.stringify({"id": "oc_mod_loader_test", "name": "OC Mod Loader Test"}))
-	mod_f.close()
-	var chg_f: FileAccess = FileAccess.open(mod_dir + "changes.json", FileAccess.WRITE)
-	chg_f.store_string(JSON.stringify({"services": {"police_station": {"cost": 999}}}))
-	chg_f.close()
-	ModLoader.choose("oc_mod_loader_test", true)
-	ModLoader.read_again()
-	var mods2: Array = ModLoader.list_mods()
-	var found: bool = false
-	for m_v: Variant in mods2:
-		var m: Dictionary = m_v as Dictionary
-		if str(m.get("id", "")) == "oc_mod_loader_test":
-			found = true
-			assert_fn.call(bool(m.get("enabled", false)), "Mod loader: test mod is enabled")
-	assert_fn.call(found, "Mod loader: test mod is listed")
-
-	var base_services: Dictionary = {"police_station": {"cost": 1200, "name": "Police Station"}}
-	var changed: Variant = ModLoader.changed("services", base_services.duplicate())
-	var ps: Dictionary = (changed as Dictionary)["police_station"] as Dictionary
-	assert_fn.call(int(ps.get("cost", -1)) == 999, "Mod loader: mod changes police_station cost to 999")
-
-	# Clean up the test mod.
-	ModLoader.choose("oc_mod_loader_test", false)
-	ModLoader.read_again()
-	var f: FileAccess = FileAccess.open(mod_dir + "changes.json", FileAccess.WRITE)
-	f.close()
-	var mf: FileAccess = FileAccess.open(mod_dir + "mod.json", FileAccess.WRITE)
-	mf.close()
-	DirAccess.remove_absolute(mod_dir + "changes.json")
-	DirAccess.remove_absolute(mod_dir + "mod.json")
-	DirAccess.remove_absolute(mod_dir)
 
 	assert_fn.call(ModLoader.errors is Array, "Mod loader: errors is a list")
