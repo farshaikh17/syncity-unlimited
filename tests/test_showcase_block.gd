@@ -86,8 +86,17 @@ static func run(check: Callable) -> void:
 	var car_vertices: PackedVector3Array = car_arrays[Mesh.ARRAY_VERTEX]
 	var car_parts: PackedVector2Array = car_arrays[Mesh.ARRAY_TEX_UV2]
 	var deepest_intake: float = -INF
+	var windshield_center: float = INF
+	var windshield_edge: float = INF
 	for i: int in range(car_vertices.size()):
 		var vertex: Vector3 = car_vertices[i]
 		if car_parts[i].x == float(VehicleModels.Part.DARK) and vertex.z < -2.0 and vertex.y < 0.36:
 			deepest_intake = maxf(deepest_intake, vertex.z)
+		if car_parts[i].x == float(VehicleModels.Part.GLASS) and vertex.z < -0.6:
+			if is_zero_approx(vertex.x):
+				windshield_center = minf(windshield_center, vertex.z)
+			elif absf(vertex.x) > 0.6:
+				windshield_edge = minf(windshield_edge, vertex.z)
 	check.call(deepest_intake > car_bounds.position.z + 0.03, "Hatchback has a dark lower inlet recessed behind the bumper")
+	check.call(is_finite(windshield_edge) and windshield_center < windshield_edge - 0.04,
+		"Hatchback windshield bows forward between its outer edges")
