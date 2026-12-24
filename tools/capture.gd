@@ -1,6 +1,6 @@
 extends SceneTree
 ## Captures fixed 1920x1080 showcase screenshots using the real Forward+ renderer.
-## Run: godot --path . --script res://tools/capture.gd -- <task-id> [width] [comma-separated shot names, or all] [low|medium|high|ultra] [block theme, e.g. european] [before|after]
+## Run: godot --path . --script res://tools/capture.gd -- <task-id> [width] [comma-separated shot names, or all] [low|medium|high|ultra] [block theme, e.g. european] [before|shape|after]
 
 ## The sky reflection is re-baked over about ten frames after the time of day jumps.
 const FRAMES_PER_SHOT: int = 14
@@ -11,6 +11,7 @@ var _only: PackedStringArray = PackedStringArray()
 var _preset: GameSettings.QualityPreset = GameSettings.QualityPreset.HIGH
 var _block_theme: String = ""
 var _showcase_art: bool = false
+var _showcase_maps: bool = false
 var _out_png_dir: String = ""
 var _out_jpg_dir: String = ""
 var _vp: SubViewport
@@ -35,7 +36,8 @@ func _init() -> void:
 		_preset = maxi(0, ["low", "medium", "high", "ultra"].find(user_args[3])) as GameSettings.QualityPreset
 	if user_args.size() > 4:
 		_block_theme = user_args[4]
-	_showcase_art = user_args.size() > 5 and user_args[5] == "after"
+	_showcase_art = user_args.size() > 5 and user_args[5] in ["shape", "after"]
+	_showcase_maps = user_args.size() > 5 and user_args[5] == "after" and _preset != GameSettings.QualityPreset.LOW
 	_out_png_dir = ProjectSettings.globalize_path("res://captures/%s" % _task_id)
 	_out_jpg_dir = ProjectSettings.globalize_path("res://docs/captures/%s" % _task_id)
 	DirAccess.make_dir_recursive_absolute(_out_png_dir)
@@ -66,7 +68,7 @@ func _run_captures() -> void:
 		quit(1)
 		return
 
-	if _showcase_art and ShowcaseBuilding.apply(_main.get_node("BuildingView") as BuildingView, _world.terrain.tile_size) < 3:
+	if _showcase_art and ShowcaseBuilding.apply(_main.get_node("BuildingView") as BuildingView, _world.terrain.tile_size, _showcase_maps) < 3:
 		printerr("[CAPTURE] Could not find all apartment specimen batches")
 		quit(1)
 		return
@@ -118,6 +120,7 @@ func _run_captures() -> void:
 		"task_id": _task_id,
 		"block_theme": _block_theme,
 		"showcase_art": _showcase_art,
+		"showcase_maps": _showcase_maps,
 		"quality": int(_preset),
 		"gpu": RenderingServer.get_video_adapter_name(),
 		"pop": _world.demand_model.pop_total,

@@ -12,9 +12,14 @@ const BASE: Color = Color("#79756e")
 const FRAME: Color = Color("#484743")
 const CAP: Color = Color("#9a958c")
 const GLAZING: Color = Color("#576168")
+const MAP_SIZE: int = 512
 
 
-static func apply(view: BuildingView, tile_size: float) -> int:
+static func apply(view: BuildingView, tile_size: float, textured: bool) -> int:
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = load("res://tools/showcase_apartment.gdshader") as Shader
+	if textured and not _set_surface_maps(material):
+		return 0
 	var center: Vector2 = (Vector2(ShowcaseBlock.ORIGIN + PLOT) + Vector2(1.5, 1.5)) * tile_size
 	var changed: int = 0
 	for child: Node in view.get_children():
@@ -25,6 +30,8 @@ static func apply(view: BuildingView, tile_size: float) -> int:
 		if not Vector2(position.x, position.z).is_equal_approx(center):
 			continue
 		batch.multimesh.mesh = build(str(batch.name).begins_with("Bld_"))
+		if batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			batch.material_override = material
 		changed += 1
 	return changed
 
@@ -75,7 +82,7 @@ static func _facade(st: SurfaceTool, turn: Basis, width: float, face: float, fro
 			var head: float = top_y - (1.05 if stair else 0.66)
 			var opening_left: float = center - half_opening
 			var opening_right: float = center + half_opening
-			var wall: Color = BASE if floor_index == 0 else WALL
+			var wall: Color = BASE if floor_index == 0 else (CAP if stair else WALL)
 			var outer: float = face - (0.23 if stair else 0.0)
 			_rect(st, turn, left, right, base_y, sill, outer, wall)
 			_rect(st, turn, left, right, head, top_y, outer, wall)
@@ -105,7 +112,7 @@ static func _balcony(st: SurfaceTool, center: float, floor_y: float, face: float
 
 static func _window(st: SurfaceTool, turn: Basis, left: float, right: float, sill: float, head: float, face: float, door: bool) -> void:
 	var inset: float = face - 0.20
-	var reveal: Color = CAP.darkened(0.12)
+	var reveal: Color = CAP
 	_quad(st, turn, Vector3(left, sill, face), Vector3(left, head, face), Vector3(left, head, inset), Vector3(left, sill, inset), reveal)
 	_quad(st, turn, Vector3(right, sill, inset), Vector3(right, head, inset), Vector3(right, head, face), Vector3(right, sill, face), reveal)
 	_quad(st, turn, Vector3(left, sill, inset), Vector3(right, sill, inset), Vector3(right, sill, face), Vector3(left, sill, face), CAP)
@@ -128,7 +135,7 @@ static func _rect(st: SurfaceTool, turn: Basis, left: float, right: float, sill:
 static func _quad(st: SurfaceTool, turn: Basis, a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color) -> void:
 	var normal: Vector3 = turn * (c - a).cross(b - a).normalized()
 	for point: Vector3 in [a, b, c, a, c, d]:
-		st.set_color(Color(color, BuildingMeshOps.MAT_WALL))
+		st.set_color(Color(color, _surface_kind(color)))
 		st.set_uv(Vector2(point.x, point.y))
 		st.set_uv2(Vector2(1.0, 0.0))
 		st.set_normal(normal)
@@ -136,4 +143,52 @@ static func _quad(st: SurfaceTool, turn: Basis, a: Vector3, b: Vector3, c: Vecto
 
 
 static func _box(st: SurfaceTool, center: Vector3, extent: Vector3, color: Color) -> void:
-	BuildingMeshOps.add_box(st, center, extent, color, BuildingMeshOps.MAT_WALL, 1.0, 0.0)
+	BuildingMeshOps.add_box(st, center, extent, color, _surface_kind(color), 1.0, 0.0)
+
+
+static func _surface_kind(color: Color) -> float:
+	match color:
+		WALL: return BuildingMeshOps.MAT_BRICK
+		CAP: return BuildingMeshOps.MAT_WALL
+		BASE: return BuildingMeshOps.MAT_STONE
+		GLAZING: return BuildingMeshOps.MAT_GLASS
+	return BuildingMeshOps.MAT_TRIM
+
+
+static func _set_surface_maps(material: ShaderMaterial) -> bool:
+	var colors: Array[Image] = []
+	var data: Array[Image] = []
+	for folder: String in ["brick_02", "plaster_02", "concrete_02", "gravel_01"]:
+		var root: String = "res://assets/textures/".path_join(folder)
+		var albedo: Image = _read_map(root.path_join("color.jpg"))
+		var normal: Image = _read_map(root.path_join("normal.jpg"))
+		var roughness: Image = _read_map(root.path_join("roughness.jpg"))
+		if albedo == null or normal == null or roughness == null:
+			return false
+		albedo.generate_mipmaps()
+		colors.append(albedo)
+		var packed: PackedByteArray = normal.get_data()
+		var rough: PackedByteArray = roughness.get_data()
+		for i: int in range(0, packed.size(), 4):
+			packed[i + 2] = rough[i]
+		var detail: Image = Image.create_from_data(MAP_SIZE, MAP_SIZE, false, Image.FORMAT_RGBA8, packed)
+		detail.generate_mipmaps()
+		data.append(detail)
+	var albedo_array: Texture2DArray = Texture2DArray.new()
+	var detail_array: Texture2DArray = Texture2DArray.new()
+	if albedo_array.create_from_images(colors) != OK or detail_array.create_from_images(data) != OK:
+		return false
+	material.set_shader_parameter("surface_color", albedo_array)
+	material.set_shader_parameter("surface_detail", detail_array)
+	material.set_shader_parameter("use_maps", true)
+	return true
+
+
+static func _read_map(path: String) -> Image:
+	var map: Image = Image.load_from_file(path)
+	if map == null or map.is_empty():
+		push_error("Missing apartment map: " + path)
+		return null
+	map.convert(Image.FORMAT_RGBA8)
+	map.resize(MAP_SIZE, MAP_SIZE, Image.INTERPOLATE_LANCZOS)
+	return map

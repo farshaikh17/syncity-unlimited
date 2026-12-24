@@ -1,0 +1,48 @@
+shader_type spatial;
+render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+
+// Bound only to the apartment specimen's existing render batches.
+uniform bool use_maps = false;
+uniform sampler2DArray surface_color : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2DArray surface_detail : repeat_enable, filter_linear_mipmap_anisotropic;
+
+varying vec3 model_pos;
+varying vec3 model_normal;
+
+void vertex() {
+	model_pos = VERTEX;
+	model_normal = NORMAL;
+}
+
+void fragment() {
+	vec3 color = pow(COLOR.rgb, vec3(2.2));
+	float rough = 0.85;
+	if (COLOR.a > 0.57 && COLOR.a < 0.72) {
+		// Opaque, shaded panes keep this in the same draw call as the wall.
+		float edge = pow(1.0 - max(dot(NORMAL, VIEW), 0.0), 3.0);
+		color = mix(color * 0.64, vec3(0.21, 0.23, 0.24), edge * 0.62);
+		rough = 0.20;
+	} else if (use_maps && COLOR.a < 0.57) {
+		vec3 axis = abs(model_normal);
+		vec2 uv = axis.y > 0.5 ? model_pos.xz : vec2(axis.x > 0.5 ? model_pos.z : model_pos.x, -model_pos.y);
+		float kind = COLOR.a < 0.10 ? 1.0 : (COLOR.a < 0.26 ? 0.0 : (COLOR.a < 0.42 ? 2.0 : 3.0));
+		// Brick 02 has a 2:1 aspect. Give each brick about 22 cm of run.
+		uv /= kind < 0.5 ? vec2(2.6, 1.3) : vec2(2.0);
+		vec3 texel = texture(surface_color, vec3(uv, kind)).rgb;
+		vec3 detail = texture(surface_detail, vec3(uv, kind)).rgb;
+		float stain = smoothstep(0.0, 0.35, model_pos.y);
+		float weight = mix(0.58, 0.83, stain);
+		color = mix(color, texel * (kind > 2.5 ? 0.60 : 0.77), weight);
+		rough = mix(rough, detail.b, weight);
+		vec3 dx = dFdx(VERTEX);
+		vec3 dy = dFdy(VERTEX);
+		vec2 u = dFdx(uv);
+		vec2 v = dFdy(uv);
+		float handed = sign(u.x * v.y - u.y * v.x);
+		vec3 tangent = normalize(dx * v.y - dy * u.y) * handed;
+		vec3 bitangent = normalize(dy * u.x - dx * v.x) * handed;
+		NORMAL = normalize(NORMAL + (tangent * (detail.r * 2.0 - 1.0) + bitangent * (detail.g * 2.0 - 1.0)) * 0.26);
+	}
+	ALBEDO = color;
+	ROUGHNESS = rough;
+}
