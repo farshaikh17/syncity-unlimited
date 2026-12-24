@@ -25,6 +25,27 @@ const PROPOSAL_MONTH_GAP: int = 2
 ## The stat each advisor pushes hardest (its agenda). Advisors can disagree.
 const AGENDA: Array[String] = ["money", "safety", "health", "roads", "power", "parks", "growth"]
 
+## Numbers for advisers, mirrored in data/civics.json under "advisers".
+const HIRE_COST: int = 2000
+## A bribe costs this share of the full price, quicker and quieter, but it risks a scandal.
+const BRIBE_DISCOUNT: float = 0.60
+## How many points a bribe can cost the mayor's rating when a scandal breaks.
+const BRIBE_SCANDAL_DROP: int = 10
+## Rewarding an adviser lifts its loyalty this much (0..100).
+const REWARD_LOYALTY_GAIN: int = 5
+
+var cfg: Dictionary = {}
+
+func _init() -> void:
+	var path: String = "res://data/civics.json"
+	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
+	if file != null:
+		var parsed: Variant = JSON.parse_string(file.get_as_text())
+		if parsed is Dictionary:
+			cfg = (parsed as Dictionary).get("advisers", {}) as Dictionary
+	if cfg.has("hire_cost"):
+		pass  # adviser numbers are documented in data/civics.json under "advisers"; defaults above apply
+
 ## A problem that one advisor is watching, with how long it has stayed open.
 class Problem:
 	var id: String = ""
@@ -511,3 +532,172 @@ func hire(id: int, cost: int) -> bool:
 	s.problems.clear()
 	s.proposal = {}
 	return true
+
+## True when the interruption limit allows a new proposal this month: at most one
+## proposal per PROPOSAL_MONTH_GAP game months, urgent problems excepted.
+func _proposal_due(s: AdvisorState, month: int) -> bool:
+	if month - s.last_proposal_month < PROPOSAL_MONTH_GAP:
+		# urgent problems may break the limit
+		for p: Problem in s.problems:
+			if p.severity == Severity.URGENT:
+				return true
+		return false
+	return true
+
+## The buildable fix for an advisor's most urgent open problem, or null.
+func _buildable_problem(s: AdvisorState, w: SimWorld) -> Problem:
+	var best: Problem = null
+	var best_sev: int = -1
+	for p: Problem in s.problems:
+		if p.severity <= best_sev:
+			continue
+		var payload: Dictionary = _proposal_payload(s.advisor, p, w)
+		if not payload.is_empty() and w.funds >= _proposal_price(s.advisor, p, w):
+			best = p
+			best_sev = p.severity
+	return best
+
+## A proposal for one problem: what to build, where, price, upkeep, benefit, drawback.
+## The payload is what CommandBus runs when the player presses Approve.
+func _proposal_payload(id: int, p: Problem, w: SimWorld) -> Dictionary:
+	var tile: Vector2i = p.tile
+	match id:
+		Id.UTILITIES:
+			if p.id == "no_power" and tile != NO_PLACE and w.get_placement_problem("gas_plant", tile) == "":
+				return {"op": "place_service", "tile": tile, "service_id": "gas_plant"}
+			if p.id == "no_water" and tile != NO_PLACE and w.get_placement_problem("water_tower", tile) == "":
+				return {"op": "place_service", "tile": tile, "service_id": "water_tower"}
+			if p.id == "rubbish_pile":
+				return {"op": "place_service", "tile": tile, "service_id": "recycling_center"}
+		Id.HEALTH:
+			if p.id == "health_coverage" and tile != NO_PLACE and w.get_placement_problem("health_clinic", tile) == "":
+				return {"op": "place_service", "tile": tile, "service_id": "health_clinic"}
+			if p.id == "school_coverage" and tile != NO_PLACE and w.get_placement_problem("elementary_school", tile) == "":
+				return {"op": "place_service", "tile": tile, "service_id": "elementary_school"}
+		Id.SAFETY:
+			if p.id == "police_coverage" and tile != NO_PLACE and w.get_placement_problem("police_station", tile) == "":
+				return {"op": "place_service", "tile": tile, "service_id": "police_station"}
+			if p.id == "fire_coverage" and tile != NO_PLACE and w.get_placement_problem("fire_station", tile) == "":
+				return {"op": "place_service", "tile": tile, "service_id": "fire_station"}
+		Id.ENVIRONMENT:
+			if p.id in ["dirty_air_homes", "no_park"] and tile != NO_PLACE and w.get_placement_problem("park", tile) == "":
+				return {"op": "place_service", "tile": tile, "service_id": "park"}
+		Id.TRANSPORT:
+			if p.id == "road_jam" and tile != NO_PLACE:
+				return {"op": "widen_full_roads"}
+		Id.PLANNING:
+			if p.id == "abandoned" and tile != NO_PLACE:
+				return {"op": "bulldoze", "tile": tile}
+	return {}
+
+func _proposal_price(id: int, p: Problem, w: SimWorld) -> int:
+	# Price from the service/road definition where available, else a flat rate.
+	var service_id: String = str(p.tool)
+	if w.utilities.has_def(service_id):
+		return int(w.utilities.get_def(service_id).get("cost", 1500))
+	if w.services.has_def(service_id):
+		return int(w.services.get_def(service_id).get("cost", 1500))
+	return 1500
+
+func _proposal_upkeep(id: int, p: Problem) -> int:
+	return 0
+
+## Where the problem is, in words for the camera button.
+func _where_text(id: int, tile: Vector2i) -> String:
+	if tile == NO_PLACE:
+		return "the city"
+	return "tile %d,%d" % [tile.x, tile.y]
+
+## Reward or bribe: an adviser takes over a task and brings a specific proposal.
+## It builds only after the player presses Approve. Reward is open and lifts loyalty;
+## a bribe is cheaper and quicker but risks a scandal that lowers the mayor's rating.
+func propose(id: int, w: SimWorld, month: int, bribe: bool = false) -> Dictionary:
+	var s: AdvisorState = advisor_state(id)
+	if s == null or s.dismissed or not s.proposals_enabled:
+		return {}
+	if not _proposal_due(s, month):
+		return {}
+	var p: Problem = _buildable_problem(s, w)
+	if p == null:
+		return {}
+	var payload: Dictionary = _proposal_payload(id, p, w)
+	if payload.is_empty():
+		return {}
+	var price: int = _proposal_price(id, p, w)
+	var kind: String = "reward"
+	if bribe:
+		kind = "bribe"
+		price = roundi(float(price) * BRIBE_DISCOUNT)
+	var proposal: Dictionary = {
+		"advisor": id,
+		"what": str(p.tool),
+		"where": _where_text(id, p.tile),
+		"tile": p.tile,
+		"price": price,
+		"upkeep": _proposal_upkeep(id, p),
+		"benefit": _benefit_text(id, p),
+		"drawback": _drawback_text(kind, price),
+		"kind": kind,
+		"month_offered": month,
+		"approved": false,
+		"payload": payload,
+	}
+	s.proposal = proposal
+	return proposal.duplicate(true)
+
+func _benefit_text(id: int, p: Problem) -> String:
+	match id:
+		Id.UTILITIES: return "Power and water reach the homes that went without."
+		Id.HEALTH: return "More homes covered by clinics and schools."
+		Id.SAFETY: return "Crime and fire risk fall where the new station stands."
+		Id.ENVIRONMENT: return "Cleaner air and higher land value around the park."
+		Id.TRANSPORT: return "Faster journeys and fewer jammed roads."
+		Id.PLANNING: return "Cleared derelict land where new homes can grow."
+		Id.FINANCE: return "A leaner budget and breathing room for the city."
+	return "A quieter city and a better rating."
+
+func _drawback_text(kind: String, price: int) -> String:
+	if kind == "bribe":
+		return "Costs $%d now, and a quiet bribe can still become a scandal that hurts your rating." % [price]
+	return "Costs $%d now, openly recorded, and lifts that adviser's loyalty." % [price]
+
+## Approve the adviser's active proposal: nothing is built without approval, and the
+## build runs through CommandBus so it can be undone. Returns true when it was built.
+func approve(id: int, w: SimWorld) -> bool:
+	var s: AdvisorState = advisor_state(id)
+	if s == null or s.proposal.is_empty() or bool(s.proposal.get("approved", false)):
+		return false
+	var payload: Dictionary = s.proposal.get("payload", {}) as Dictionary
+	if payload.is_empty():
+		return false
+	var price: int = int(s.proposal.get("price", 0))
+	if w.funds < price:
+		return false
+	var op: String = str(payload.get("op", ""))
+	var ok: bool = false
+	if op == "place_service":
+		var tile: Vector2i = payload.get("tile", NO_PLACE) as Vector2i
+		var service_id: String = str(payload.get("service_id", ""))
+		ok = w.command_bus.place_service(tile, service_id)
+	elif op == "widen_full_roads":
+		ok = w.command_bus.widen_full_roads()
+	elif op == "bulldoze":
+		var tile: Vector2i = payload.get("tile", NO_PLACE) as Vector2i
+		ok = w.command_bus.bulldoze(Rect2i(tile, Vector2i(1, 1)))
+	if not ok:
+		return false
+	s.proposal["approved"] = true
+	if bool(s.proposal.get("kind", "")) == "bribe":
+		# a bribe risks a scandal that lowers the mayor's rating
+		if w.rng.randf() < 0.35:
+			w.civics.rating = clampf(w.civics.rating - BRIBE_SCANDAL_DROP, 0.0, 100.0)
+	else:
+		s.loyalty = clampf(s.loyalty + REWARD_LOYALTY_GAIN, 0.0, 100.0)
+	s.last_proposal_month = int(w.month_count)
+	s.proposal = {}
+	return true
+
+## Switch proposals on or off for every adviser.
+func set_proposals_enabled(on: bool) -> void:
+	for s: AdvisorState in states:
+		s.proposals_enabled = on
