@@ -24,6 +24,7 @@ static func save_to_dict(world: SimWorld) -> Dictionary:
 		"zone": world.zone_layer.to_bytes(),
 		"land_value": world.land_value_layer.to_bytes(),
 		"pollution_air": world.pollution_air_layer.to_bytes(),
+		"noise": world.noise_layer.to_bytes(),
 		"crime": world.crime_layer.to_bytes(),
 		"desirability_r": world.desirability_r_layer.to_bytes(),
 		"desirability_c": world.desirability_c_layer.to_bytes(),
@@ -108,6 +109,7 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 	world.zone_layer.from_bytes(_bytes(layers.get("zone")))
 	world.land_value_layer.from_bytes(_bytes(layers.get("land_value")))
 	world.pollution_air_layer.from_bytes(_bytes(layers.get("pollution_air")))
+	world.noise_layer.from_bytes(_bytes(layers.get("noise")))
 	world.crime_layer.from_bytes(_bytes(layers.get("crime")))
 	world.desirability_r_layer.from_bytes(_bytes(layers.get("desirability_r")))
 	world.desirability_c_layer.from_bytes(_bytes(layers.get("desirability_c")))
@@ -297,6 +299,7 @@ static func _dump_runtime(world: SimWorld) -> Dictionary:
 		"budget": _dump_object(world.budget),
 		"policies": _dump_object(world.policies),
 		"neighbours": _dump_object(world.neighbours),
+		"deposits": world.deposits.to_dict(),
 		"civics": _dump_object(world.civics),
 		"housing": _dump_object(world.housing),
 		"slums": _dump_object(world.slums),
@@ -331,6 +334,7 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.budget, runtime.get("budget", {}) as Dictionary)
 	_restore_object(world.policies, runtime.get("policies", {}) as Dictionary)
 	_restore_object(world.neighbours, runtime.get("neighbours", {}) as Dictionary)
+	world.deposits.from_dict(runtime.get("deposits", {}) as Dictionary)
 	_restore_object(world.civics, runtime.get("civics", {}) as Dictionary)
 	_restore_object(world.housing, runtime.get("housing", {}) as Dictionary)
 	_restore_object(world.slums, runtime.get("slums", {}) as Dictionary)
