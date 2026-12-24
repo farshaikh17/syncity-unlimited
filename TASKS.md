@@ -43,13 +43,25 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 
 **Read `docs/briefs/README.md` and the brief of your task before you start.**
 
+## First playable release (the owner, 24 December)
+
+Only these come before the release. Everything else in this file comes after it.
+
+| Step | What | Who | Still missing |
+|---|---|---|---|
+| R1 | V3-165: the camera no longer goes inside a walk-up | GPT | The fix |
+| R2 | V3-810: the game uses the Blender apartments | GPT | Loading, lighter close model, speed within budget |
+| R3 | One short test of what changed since the last full test | Claude | Waits for the owner's go-ahead, after R1 and R2 |
+| R4 | Open the Windows build on the laptop, run Settings > Speed test, play 30 minutes | Owner | Never done on the laptop |
+| R5 | Fix what R3 and R4 find | GPT, plan thread to assign | Depends on R3 and R4 |
+
 ### GPT: start here (changed 24 December, 5:00 PM India time)
 
 **The owner chose Blender for buildings.** Stop hand-building models in GDScript. Push what you have on #331 and leave it. Do these in order, one branch and pull request each:
 
-1. **V3-810**, then **V3-811**: Blender buildings (`docs/briefs/38-blender-buildings.md`; branch from `origin/claude/project-thread-91b2xh`).
-2. **V3-801**, the first sample city: residential (brief 36, branch from `main`). Do it between 810 and 811.
-3. **V3-165**: the camera goes inside a walk-up (your finding). Fix that.
+1. **V3-165** (R1): you traced the floating panels to the camera going inside a walk-up. Fix that.
+2. **V3-810** (R2): Blender apartments in the game (`docs/briefs/38-blender-buildings.md`; branch from `origin/claude/project-thread-91b2xh`).
+3. After the release list: **V3-801**, the first sample city (brief 36), then **V3-811**, more Blender homes.
 4. **V3-178** icons, then screen polish for planning, advisor, happiness, history and missions at 1366 x 768.
 
 **GitHub's checks run again (24 December) and merging is on.** Branch from `main` unless a brief says otherwise; merge `main` into an older branch before asking for review.
