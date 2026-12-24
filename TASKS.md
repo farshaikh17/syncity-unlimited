@@ -466,7 +466,7 @@ Rules: section 9 of `docs/WORKING-TOGETHER.md`. One small pull request each.
 
 **First, for the release, in this order:** V3-600, V3-601, and V3-802 once V3-801 exists. Do not edit `game/vehicle_models.gd`, `game/tree_models.gd`, `game/road_mesh_builder.gd` or the road shader: GPT is rebuilding them. The list below comes after the release.
 
-**After the weekly refill:** V3-600 and V3-601 (release, above), then V3-711, V3-702, V3-708, V3-709, V3-705, V3-703, V3-700 and V3-701, V3-710, V3-707. V3-604 only once V3-602, V3-603 and V3-733 are merged. **Not yours any more:** V3-602, 603, 606, 704, 706, 732, 733 (OpenCode, 24 December).
+**After the weekly refill:** V3-600 and V3-601 (release, above), then V3-702, V3-708, V3-709, V3-705, V3-703, V3-700 and V3-701, V3-710, V3-707. V3-604 only once V3-602, V3-603 and V3-733 are merged. **Not yours any more:** V3-602, 603, 606, 704, 706, 711, 732, 733 (OpenCode, 24 December).
 
 ## OpenCode's queue
 
@@ -477,6 +477,8 @@ Rules: section 9 of `docs/WORKING-TOGETHER.md`. One small pull request each.
 - Chat 5: fix #413 and #414, then V3-828 scenarios, 829 map types, 830 transit modes, 831 city styles, 832 cheats and options, 833 mod loader.
 - Chat 6 (new, uses Blender): V3-813, then V3-814.
 - Chat 7 (new): V3-606 (brief 20), V3-706 (brief 28), V3-602 (brief 16). Antigravity skips these, and V3-732/733.
+- Chat 8: V3-711 (brief 21), in four steps.
+- Chat 9: hunt for faults in the release; failing tests only (`tests/test_oc_hunt_*.gd`), no game code.
 Rules: section 11 of `docs/WORKING-TOGETHER.md`. Each chat does only its own line, one branch and draft pull request per task.
 - **Chat 1** (a new DeepSeek chat, after 8:20 PM India time): V3-813, then V3-814 (brief 38), from `main` (V3-812 is merged). No wait for review.
 - **Chat 2:** V3-811, houses and walk-ups (brief 38), in new files `tools/blender/make_home_*.py` only. Then stop.
