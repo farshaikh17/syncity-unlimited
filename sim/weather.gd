@@ -85,6 +85,34 @@ func base_temperature(month: int) -> float:
 	return 14.0 - 14.0 * cos((year_pos - 0.04) * TAU)
 
 
+## Tuning for the seasonal demand swing: heating in cold months, cooling in hot months, more water in heat.
+var _seasons: Dictionary = {}
+
+
+## The demand multiplier for `kind` ("power" or "water") in `month`, 1.0 .. 1.20.
+## Cold places need more power in winter (heating); hot places more in summer (cooling);
+## water use rises in hot months. The swing is moderate and starts at 20%.
+func demand_multiplier(month: int, kind: String) -> float:
+	if _seasons.is_empty():
+		_seasons = (Tuning.load_from_file().get("seasons", {}) as Dictionary)
+	var swing: float = float(_seasons.get("swing", 0.20))
+	var temp: float = climate_temperature(month)
+	var need: float = 0.0
+	match kind:
+		"power":
+			var heat: float = float(_seasons.get("power_heat_threshold", 15.0))
+			var cool: float = float(_seasons.get("power_cool_threshold", 25.0))
+			if temp < heat:
+				need = clampf((heat - temp) / maxf(1.0, heat), 0.0, 1.0)
+			elif temp > cool:
+				need = clampf((temp - cool) / maxf(1.0, cool - heat), 0.0, 1.0)
+		"water":
+			var hot: float = float(_seasons.get("water_hot_threshold", 20.0))
+			if temp > hot:
+				need = clampf((temp - hot) / maxf(1.0, 30.0 - hot), 0.0, 1.0)
+	return 1.0 + clampf(need, 0.0, 1.0) * swing
+
+
 static func season_for_month(month: int) -> int:
 	match posmod(month, 12):
 		2, 3, 4:
