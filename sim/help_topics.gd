@@ -66,6 +66,7 @@ const TOPICS: Array[Dictionary] = [
 	{"title": "Parking", "tags": "parking car park garage switch city options", "text": "Parking is a switch in City Options. When it is on, shops and industry need spaces for their workers' cars beyond what fits on their own plot. Car Parks and Parking Garages provide spaces nearby. Public transport close by halves the need. A business with no parking at all loses some of its taxes."},
 	{"title": "Rubbish", "tags": "rubbish garbage landfill recycling waste health mayor", "text": "Homes, shops and industry make rubbish. Landfills, Recycling Centres, Zero Waste Towers and Waste Plants take it away. A very small town manages by itself. When there is not enough room for it, rubbish piles up and hurts health and the mayor's rating."},
 	{"title": "Noise", "tags": "noise loud quiet road industry airport park tree", "text": "Busy roads, industry, the airport and stadiums make noise. Homes near noise are worth less and less happy. Plant trees and parks beside noisy roads, and keep industry away from homes. The Noise map view (V) shows where it is loud."},
+	{"title": "Casinos", "tags": "casino resort visitors gambling crime police happiness", "text": "A Casino and a larger Casino Resort bring visitors, hotel beds, jobs and tax. They raise crime nearby unless police cover the area, and some residents dislike living close to one. Casinos unlock as the city grows, and City Options can switch them off. There is no playable gambling and no real brands."},
 ]
 
 
