@@ -105,6 +105,9 @@ func _run_captures() -> void:
 		{"name": "downtown", "focus": Vector3(68.0 * ts, 4.0, 62.0 * ts), "dist": 250.0, "yaw": 38.0, "pitch": 34.0, "time": 0.65, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "midrise_close", "focus": Vector3(68.0 * ts, 10.0, 62.0 * ts), "dist": 66.0, "yaw": 38.0, "pitch": 20.0, "time": 0.50, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "midrise_back", "focus": Vector3(68.0 * ts, 10.0, 62.0 * ts), "dist": 66.0, "yaw": 218.0, "pitch": 20.0, "time": 0.50, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "commercial_shop", "focus": Vector3(70.0 * ts, 6.0, 54.95 * ts), "dist": 27.0, "yaw": 166.0, "pitch": 24.0, "time": 0.50, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "commercial_offices", "focus": Vector3(66.4 * ts, 24.0, 62.0 * ts), "dist": 79.0, "yaw": 205.0, "pitch": 24.0, "time": 0.50, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "commercial_night", "focus": Vector3(70.0 * ts, 6.0, 54.95 * ts), "dist": 27.0, "yaw": 166.0, "pitch": 24.0, "time": 0.04, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "overview", "focus": Vector3(64.0 * ts, 2.0, 64.0 * ts), "dist": 900.0, "yaw": -30.0, "pitch": 48.0, "time": 0.46, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "waterfront", "focus": Vector3(66.0 * ts, 1.0, 84.0 * ts), "dist": 150.0, "yaw": 155.0, "pitch": 26.0, "time": 0.72, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "industry", "focus": Vector3(38.0 * ts, 2.5, 62.0 * ts), "dist": 180.0, "yaw": -125.0, "pitch": 34.0, "time": 0.56, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
@@ -158,6 +161,8 @@ func _run_captures() -> void:
 		var stats: Dictionary = _measure_exposure(img)
 		stats["draw_calls"] = RenderingServer.viewport_get_render_info(_vp.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
 		stats["triangles"] = RenderingServer.viewport_get_render_info(_vp.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
+		stats["shadow_triangles"] = RenderingServer.viewport_get_render_info(_vp.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
+		stats["shadow_draw_calls"] = RenderingServer.viewport_get_render_info(_vp.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
 		# Renderer-wide allocation includes all scene and render-target textures.
 		stats["renderer_texture_memory_bytes"] = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)
 		(report["shots"] as Dictionary)[shot_name] = stats
