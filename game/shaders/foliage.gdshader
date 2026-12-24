@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
 #include "res://game/shaders/noise.gdshaderinc"
 
@@ -7,6 +7,7 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 uniform float wind_strength = 0.16;
 // 1 = ragged leafy edges, 0 = plain crowns, for slow graphics chips.
 global uniform float detail_level;
+global uniform sampler2D tree_sprigs : filter_linear_mipmap, repeat_disable;
 global uniform float weather_snow;
 global uniform float season_autumn;
 global uniform float season_bare;
@@ -35,6 +36,17 @@ void fragment() {
 	vec3 col = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
 	float leaves = step(0.25, COLOR.a);
 	float broad = step(0.75, COLOR.a);
+	bool sprig = leaves > 0.5 && UV.x > 0.0;
+	if (!FRONT_FACING) {
+		NORMAL = -NORMAL;
+	}
+	if (sprig) {
+		vec4 scan = texture(tree_sprigs, UV);
+		if (scan.a < mix(0.45, 0.29, smoothstep(0.005, 0.06, max(fwidth(UV.x), fwidth(UV.y))))) {
+			discard;
+		}
+		col *= mix(0.65, 1.30, scan.r);
+	}
 	vec3 up_v = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 
 	// Clumps of leaves: light tops, dark gaps between them. The noise fades to its middle value far away.
@@ -57,11 +69,11 @@ void fragment() {
 
 	// Two trees in five thin out in winter and turn a soft russet, with small gaps between dry leaves.
 	if (broad > 0.5 && season_bare * 0.4 > v_tint2) {
-		if (leaf > 0.64 || (detail_level > 0.5 && dot(NORMAL, VIEW) < (leaf - 0.30) * 1.4)) {
+		if (leaf > 0.64 || (!sprig && detail_level > 0.5 && dot(NORMAL, VIEW) < (leaf - 0.30) * 1.4)) {
 			discard;
 		}
 		col = mix(vec3(0.19, 0.125, 0.065), vec3(0.16, 0.15, 0.085), v_tint);
-	} else if (leaves > 0.5 && detail_level > 0.5) {
+	} else if (!sprig && leaves > 0.5 && detail_level > 0.5) {
 		// The rim of a crown is broken up by the leaves, so it never shows a smooth ball.
 		float facing = dot(NORMAL, VIEW);
 		if (facing < (leaf - 0.36) * 1.25) {
@@ -69,8 +81,8 @@ void fragment() {
 		}
 	}
 
-	float under = v_local_n.y * 0.5 + 0.5;
-	col *= mix(1.0, mix(0.55, 1.12, under) * mix(0.36, 1.34, smoothstep(0.22, 0.78, leaf)), leaves);
+	float under = (sprig ? abs(v_local_n.y) : v_local_n.y) * 0.5 + 0.5;
+	col *= mix(1.0, mix(0.55, 1.12, under) * mix(0.36, 1.34, smoothstep(0.22, 0.78, leaf)), leaves * (sprig ? 0.38 : 1.0));
 	col = mix(col, vec3(0.80, 0.84, 0.90), weather_snow * 0.75 * smoothstep(0.45, 0.85, under + (leaf - 0.5) * 0.5));
 
 	ALBEDO = clamp(col, vec3(0.0), vec3(1.0));

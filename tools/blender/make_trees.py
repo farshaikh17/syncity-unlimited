@@ -98,7 +98,7 @@ def build_tree(species, mid):
     vertices, faces, colors, uvs = [], [], [], []
     bark = (0.53, 0.50, 0.45) if name == "birch" else (0.39, 0.32, 0.25)
     leaf_kind = 0.5 if cell >= 2 else 1.0
-    sides = 4 if mid else 6
+    sides = 3 if mid else 5
     up = Vector((0, 0, 1))
 
     def face(indices, color, uv=None):
@@ -129,9 +129,8 @@ def build_tree(species, mid):
 
     def sprig(origin, direction, width):
         offset = len(vertices)
-        length = direction.length
         tangent = direction.cross(up).normalized()
-        side = (tangent.lerp(direction.normalized().cross(tangent), rng.uniform(-0.65, 0.65))).normalized()
+        side = (tangent.lerp(direction.normalized().cross(tangent), rng.uniform(-1.05, 1.05))).normalized()
         side *= width
         vertices.extend((origin - side * 0.74, origin + direction - side,
                          origin + direction + side, origin + side * 0.74))
@@ -140,15 +139,18 @@ def build_tree(species, mid):
         shade = rng.uniform(0.87, 1.14)
         color = (*[c * shade for c in foliage], leaf_kind)
         face(tuple(range(offset, offset + 4)), color, [(u0, 0.015), (u1, 0.015), (u1, 0.985), (u0, 0.985)])
-        # Alternate between rising and drooping tips, even where the texture is nearly horizontal.
-        assert length > 0.01
 
     trunk = [Vector((0, 0, 0)), Vector((0.02, -0.03, height * 0.09)),
              Vector((0.0, 0.04, height * 0.44)), Vector((0.13, 0.06, height * 0.67)),
              Vector((-0.04, -0.03, height * 0.86)), Vector((0.05, -0.10, height * 0.97))]
-    wood(trunk, [trunk_width * k for k in (1.43, 0.93, 0.64, 0.42, 0.23, 0.03)])
+    if mid:
+        wood([trunk[i] for i in (0, 1, 3, 5)], [trunk_width * k for k in (1.43, 0.93, 0.42, 0.03)])
+    else:
+        wood(trunk, [trunk_width * k for k in (1.43, 0.93, 0.64, 0.42, 0.23, 0.03)])
 
     limbs = 9 if name in ("oak", "maple", "willow") else 12
+    if mid:
+        limbs = 6
     for i in range(limbs):
         t = i / (limbs - 1)
         angle = i * 2.39996 + rng.uniform(-0.36, 0.36)
@@ -162,20 +164,26 @@ def build_tree(species, mid):
         tip = origin + radial * span + up * height * rise * (1.0 - t)
         elbow = origin.lerp(tip, 0.58) + lateral * span * rng.uniform(-0.22, 0.22)
         width = trunk_width * (0.43 - 0.31 * t)
-        wood([origin, elbow, tip], [width, width * 0.68, width * 0.10])
-        shoots = 3 if mid else 5
+        if mid:
+            if i < 3:
+                wood([origin, tip], [width, width * 0.12])
+        else:
+            wood([origin, elbow, tip], [width, width * 0.68, width * 0.10])
+        shoots = 2 if mid else 6
         for j in range(shoots):
             side = (-1) ** j
             root = elbow.lerp(tip, j / shoots)
+            root += up * (0.0 if mid else height * rng.uniform(-0.052, 0.038))
             length = radius * (0.41 - t * 0.17) * rng.uniform(0.78, 1.24)
             lift = -0.43 if name == "willow" else (0.15 if cell >= 2 else 0.45)
             shoot = (radial * 0.56 + lateral * side * 0.83 + up * lift) * length
-            if not mid:
+            if not mid and j % 2 == 0:
                 wood([root, root + shoot], [width * 0.26, width * 0.05])
-            sprig(root, shoot * 1.21, length * (0.38 if cell >= 2 else 0.53))
+            sprig(root, shoot * 1.26, length * (0.48 if cell >= 2 else 0.61))
             cross = radial * (0.66 * length) - lateral * side * length * 0.55 + up * lift * length
-            sprig(root.lerp(root + shoot, 0.4), cross, length * 0.39)
-    for i in range(4):
+            if not mid:
+                sprig(root + shoot * 0.48, cross + up * length * rng.uniform(-0.32, 0.54), length * 0.44)
+    for i in range(2 if mid else 6):
         angle = i * math.pi * 0.5
         sprig(trunk[-2], Vector((math.cos(angle) * radius * 0.24, math.sin(angle) * radius * 0.24, height * 0.14)), radius * 0.16)
 
