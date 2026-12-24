@@ -304,8 +304,6 @@ static func _dump_runtime(world: SimWorld) -> Dictionary:
 		"cheats": _dump_object(world.cheats),
 		"options": _dump_object(world.options),
 		"wide": world.wide.to_dict(),
-		# Typed arrays are saved explicitly so they restore cleanly on load:
-		"lending_loans": world.lending.loans,
 	}
 
 
@@ -339,11 +337,6 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.cheats, runtime.get("cheats", {}) as Dictionary)
 	_restore_object(world.options, runtime.get("options", {}) as Dictionary)
 	_restore_object(world.road_graph.extras, runtime.get("road_extras", {}) as Dictionary)
-	# Typed arrays cannot be assigned directly in GDScript 4.8; rebuild element by element.
-	var loans_data: Array = runtime.get("lending_loans", []) as Array
-	world.lending.loans.clear()
-	for i in range(loans_data.size()):
-		world.lending.loans.append(loans_data[i])
 	if not world.road_graph.extras.is_empty():
 		world.road_graph.rebuild_graph()
 	world.traffic.recount_junctions(world.road_graph)
@@ -369,8 +362,6 @@ static func _dump_object(source: RefCounted) -> Dictionary:
 static func _restore_object(target: RefCounted, values: Dictionary) -> void:
 	for name_v: Variant in values.keys():
 		var prop_name: String = str(name_v)
-		if prop_name == "loans":
-			continue # Typed arrays are restored explicitly in _restore_runtime
 		var current: Variant = target.get(prop_name)
 		var value: Variant = _unpack_value(values[name_v])
 		if current is Array:
