@@ -2,13 +2,13 @@ shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 uniform float night_factor = 0.0;
-uniform bool showcase_glass = false;
+uniform bool showcase_glass = true;
 
-// UV2.x = part: 0 paint, 1 glass, 2 dark trim/tyre, 3 headlight, 4 tail light, 5 light trim, 6 taxi sign, 7 load or rider, 8 canvas roof
+// UV2.x = part: 0 paint, 1 glass, 2 dark trim/tyre, 3 headlight, 4 tail light, 5 light trim, 6 taxi sign, 7 load or rider, 8 canvas roof, 9 alloy wheel spokes, 10 bus belt trim
 void fragment() {
 	int part = int(UV2.x + 0.5);
 	vec3 c = pow(COLOR.rgb, vec3(2.2));
-	ROUGHNESS = 0.34;
+	ROUGHNESS = 0.41;
 	METALLIC = 0.15;
 	vec3 em = vec3(0.0);
 	if (part == 1) {
@@ -19,9 +19,9 @@ void fragment() {
 			float facing = max(dot(NORMAL, VIEW), 0.0);
 			vec3 reflected = mat3(INV_VIEW_MATRIX) * reflect(-VIEW, NORMAL);
 			float sky = smoothstep(-0.16, 0.45, reflected.y);
-			vec3 surroundings = mix(vec3(0.115, 0.121, 0.115), vec3(0.29, 0.36, 0.41), sky);
+			vec3 surroundings = mix(vec3(0.115, 0.121, 0.115), vec3(0.23, 0.29, 0.34), sky);
 			float fresnel = mix(0.22, 0.69, pow(1.0 - facing, 2.2));
-			c = mix(c, surroundings, fresnel);
+			c = mix(c, surroundings * mix(1.0, 0.24, night_factor), fresnel);
 			ROUGHNESS = 0.19;
 			METALLIC = 0.0;
 			SPECULAR = 0.17;
@@ -50,6 +50,15 @@ void fragment() {
 		c = vec3(0.80, 0.50, 0.03);
 		ROUGHNESS = 0.75;
 		METALLIC = 0.0;
+	}
+	if (part == 9) {
+		c = vec3(0.31, 0.32, 0.34);
+		ROUGHNESS = 0.37;
+		METALLIC = 0.50;
+	} else if (part == 10) {
+		c = mix(c * 0.38, vec3(0.065, 0.085, 0.090), 0.56);
+		ROUGHNESS = 0.61;
+		METALLIC = 0.04;
 	}
 	ALBEDO = c;
 	EMISSION = em;
