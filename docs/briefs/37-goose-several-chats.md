@@ -34,3 +34,7 @@ Chat 3, same rules as brief 34's test tasks (`tests/test_goose_<name>.gd`, `clas
 
 Saving tests (`tests/test_goose_save_<name>.gd`): build something through the command bus, save, load into a new world, check it is still there. One file each: V3-763 roads and zones, V3-764 services and power and water, V3-765 money, loans and taxes, V3-766 transit lines. If something is lost, drop that check and report it: it is a real fault.
 
+## Running Godot on a shared laptop (Goose and OpenCode)
+
+- **Give your own copy's full path after `--path`** in every Godot command, and check `project.godot` is there first. Never run Godot from a parent folder.
+- **Never close Godot by name** (no `taskkill` by image name, no `Stop-Process -Name`). Stop only the process you started yourself, by its process id.

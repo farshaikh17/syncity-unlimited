@@ -92,3 +92,8 @@ For each row: branch `goose/<ID>-<name>-tests`, **one new file** `tests/test_goo
 | V3-752 | pollution | step_month |
 | V3-753 | transit_planner | best, forget |
 | V3-754 | desirability | step_month |
+
+## Running Godot on a shared laptop (Goose and OpenCode)
+
+- **Give your own copy's full path after `--path`** in every Godot command, and check `project.godot` is there first. Never run Godot from a parent folder.
+- **Never close Godot by name** (no `taskkill` by image name, no `Stop-Process -Name`). Stop only the process you started yourself, by its process id.

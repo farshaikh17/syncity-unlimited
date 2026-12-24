@@ -149,6 +149,8 @@ Added by the owner on 2026-12-24: the Goose app on their laptop with a free NVID
 - **If you cannot run the tests, stop.** Say what stops you and push no code. Use the **standard** Godot 4.8 download (on Windows, `Godot_v4.8-stable_win64`), not the `.NET`/`mono` one: this project needs no .NET. Run the two commands under **Test** in section 8.
 - **Two failed tries, then stop** and say in plain words what failed, with the error. Never claim a test passed unless you ran it and saw it pass.
 - **No play testing.** No spending or signing up. Never put a password or token in a file, commit or pull request.
+- **Give your own copy's full path after `--path`** in every Godot command, and check `project.godot` is there first. Never run Godot from a parent folder.
+- **Never close Godot by name** (no `taskkill` by image name, no `Stop-Process -Name`). Stop only the process you started yourself, by its process id.
 
 ## 11. OpenCode
 
@@ -160,3 +162,5 @@ Added by the owner on 2026-12-24: OpenCode with the free DeepSeek V4.1 Flash mod
 - **Change only what the task names.** Never push to `main`, merge, rewrite history, delete a branch, delete or weaken a test, or edit `TASKS.md`, `AGENTS.md` or anything in `docs/`.
 - Run the two commands under **Test** in section 8 before every push and write what you saw. If they cannot run, stop. Never claim a test passed unless you saw it pass.
 - Two failed tries, then stop and say what failed. No spending or signing up. No passwords or tokens in any file, commit or pull request: the repository is public.
+- **Give your own copy's full path after `--path`** in every Godot command, and check `project.godot` is there first. Never run Godot from a parent folder.
+- **Never close Godot by name** (no `taskkill` by image name, no `Stop-Process -Name`). Stop only the process you started yourself, by its process id.
