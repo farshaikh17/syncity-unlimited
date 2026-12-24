@@ -4,7 +4,8 @@ extends RefCounted
 
 static func run(assert_fn: Callable) -> void:
 	print("--- TestConsequenceCard ---")
-	var card: ConsequenceCard = ConsequenceCard.new()
+	var card = ConsequenceCard.new()
+	assert_fn.call(card != null, "ConsequenceCard can be instantiated")
 	assert_fn.call(not card.is_open(), "Card starts closed")
 	var result: Dictionary = {
 		"price": 50000,

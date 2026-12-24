@@ -18,7 +18,8 @@ func show(result: Dictionary, service_id: String, tile: Vector2i) -> void:
 	_service_id = service_id
 	_tile = tile
 	_refresh()
-	_root.visible = true
+	if _root != null:
+		_root.visible = true
 
 
 func hide() -> void:
@@ -71,10 +72,10 @@ func _build_ui() -> void:
 		var color: Color = UiTheme.GOOD if float(value) > 0 else UiTheme.TEXT
 		col.add_child(UiTheme.label("%s %s" % [label_text, _benefit_value(key, value)], 15, color))
 
-	var risks: Array[Dictionary] = _result.get("risks", []) as Array[Dictionary]
-	if not risks.is_empty():
+	var risks: Array = _result.get("risks", []) as Array
+	if risks.size() > 0:
 		col.add_child(UiTheme.label("Risks from this place", 16, UiTheme.BAD))
-		for r: Dictionary in risks:
+		for r in risks:
 			var chance: String = str(r.get("chance", "low"))
 			var chance_color: Color = UiTheme.GOOD if chance == "low" else (UiTheme.WARN if chance == "medium" else UiTheme.BAD)
 			col.add_child(UiTheme.label("%s: %s (%s chance) - %s" % [str(r.get("name", "")), str(r.get("what", "")), chance, chance], 15, chance_color))
@@ -94,33 +95,42 @@ func _build_ui() -> void:
 func _refresh() -> void:
 	if _root == null:
 		_build_ui()
-	# The labels were built from _result in _build_ui(); show() sets _result
-	# first, so a fresh card always reflects the current result.
 
 
-## A friendly name for a benefit key.
 func _benefit_label(key: String) -> String:
 	match key:
-		"power": return "Power"
-		"water": return "Water"
-		"jobs": return "Jobs"
-		"visitors": return "Visitors a month"
-		"land_value": return "Land value"
-		"happiness": return "Happiness"
-		"homes_reached": return "Homes reached"
+		"power":
+			return "Power"
+		"water":
+			return "Water"
+		"jobs":
+			return "Jobs"
+		"visitors":
+			return "Visitors a month"
+		"land_value":
+			return "Land value"
+		"happiness":
+			return "Happiness"
+		"homes_reached":
+			return "Homes reached"
 	return key
 
 
-## A value shown with its unit where it helps.
 func _benefit_value(key: String, value: Variant) -> String:
 	var n: float = float(value)
 	match key:
-		"power", "water":
+		"power":
 			return "%d" % int(n)
-		"jobs", "homes_reached":
+		"water":
+			return "%d" % int(n)
+		"jobs":
+			return "%d" % int(n)
+		"homes_reached":
 			return "%d" % int(n)
 		"visitors":
 			return "%d" % int(n)
-		"land_value", "happiness":
+		"land_value":
+			return "%d" % int(n)
+		"happiness":
 			return "%d" % int(n)
 	return str(value)
