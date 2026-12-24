@@ -186,7 +186,7 @@ func set_apartment_maps(use_maps: bool) -> void:
 		return
 	_apartment_maps = use_maps
 	if _apartment_material != null:
-		_apartment_material = BlenderBuilding.material(use_maps)
+		_apartment_material = BlenderApartment.material(use_maps)
 		for store: Dictionary in [_chunk_multimeshes, _chunk_mid_meshes]:
 			for batches: Dictionary in store.values():
 				for instance: MultiMeshInstance3D in batches.values():
@@ -363,7 +363,7 @@ func _rebuild_chunk(chunk: Vector2i, by_key: Dictionary, dense: bool) -> void:
 		var full_mesh: Mesh = pack["full"] as Mesh
 		var mid_mesh: Mesh = pack["mid"] as Mesh
 		var far_mesh: Mesh = pack["far"] as Mesh
-		var apartment: Dictionary = BlenderBuilding.model_pair(params["apartment"])
+		var apartment: Dictionary = BlenderApartment.model_pair(params["apartment"])
 		var near_mat: ShaderMaterial = mat
 		var close_distance: float = lod_full_distance
 		var source_bounds := AABB()
@@ -372,7 +372,7 @@ func _rebuild_chunk(chunk: Vector2i, by_key: Dictionary, dense: bool) -> void:
 			mid_mesh = apartment["mid"] as Mesh
 			source_bounds = full_mesh.get_aabb().merge(mid_mesh.get_aabb())
 			if _apartment_material == null:
-				_apartment_material = BlenderBuilding.material(_apartment_maps)
+				_apartment_material = BlenderApartment.material(_apartment_maps)
 			near_mat = _apartment_material
 			close_distance = minf(lod_full_distance, APARTMENT_CLOSE_DISTANCE)
 		var short_name: String = b_key.replace("|", "_").get_file().get_basename()

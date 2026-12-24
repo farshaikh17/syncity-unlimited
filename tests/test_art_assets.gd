@@ -36,8 +36,8 @@ static func _test_credits_and_all_model_paths(assert_fn: Callable) -> void:
 
 static func _test_blender_apartments(assert_fn: Callable) -> void:
 	var imports_ok: bool = true
-	for style: String in BlenderBuilding.STYLES:
-		var pair: Dictionary = BlenderBuilding.model_pair(style)
+	for style: String in BlenderApartment.STYLES:
+		var pair: Dictionary = BlenderApartment.model_pair(style)
 		if pair.is_empty():
 			imports_ok = false
 			continue

@@ -6,7 +6,7 @@ Run:  python tools/blender/make_apartment.py <out folder>      (needs `pip insta
 One entry in STYLES is one building. Everything is original geometry made here
 (CC0 1.0); the surface textures are added in the game from assets/textures/.
 
-Each vertex carries what tools/blender/blender_building.gdshader reads:
+Each vertex carries what game/shaders/blender_apartment.gdshader reads:
   colour rgb = base colour (sRGB), colour a = material kind,
   UV = position inside a window pane, UV2 = (baked corner shade, random seed).
 
