@@ -112,7 +112,7 @@ func _run_captures() -> void:
 		{"name": "night_overview", "focus": Vector3(64.0 * ts, 2.0, 64.0 * ts), "dist": 700.0, "yaw": -32.0, "pitch": 44.0, "time": 0.04, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_build", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_data", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 320.0, "yaw": -30.0, "pitch": 48.0, "time": 0.48, "ui": true, "info": InfoViewOverlay.ViewMode.LAND_VALUE},
-		{"name": "road_detail", "focus": Vector3(65.2 * ts, 0.35, 67.15 * ts), "dist": 17.0, "yaw": 34.0, "pitch": 55.0, "time": 0.50, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "road_detail", "focus": Vector3(61.5 * ts, 0.35, 67.5 * ts), "dist": 15.0, "yaw": 90.0, "pitch": 47.0, "time": 0.50, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "traffic", "focus": Vector3(64.5 * ts, 2.5, 67.5 * ts), "dist": 34.0, "yaw": -38.0, "pitch": 30.0, "time": 0.44, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "night_traffic", "focus": Vector3(64.5 * ts, 2.5, 60.5 * ts), "dist": 60.0, "yaw": -38.0, "pitch": 32.0, "time": 0.90, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "civic", "focus": Vector3(67.0 * ts, 3.0, 55.0 * ts), "dist": 46.0, "yaw": -32.0, "pitch": 28.0, "time": 0.42, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},

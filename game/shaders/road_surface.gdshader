@@ -53,7 +53,7 @@ void fragment() {
 		float repair_noise = noise2(xz * 0.21 + 11.4);
 		float seam = smoothstep(0.58, 0.66, repair_noise);
 		float repair_edge = (smoothstep(0.57, 0.60, repair_noise) - smoothstep(0.64, 0.69, repair_noise)) * fine;
-		base_c *= 1.0 + grit + (broad - 0.5) * 0.27 - seam * 0.24 - repair_edge * 0.11;
+		base_c *= 0.79 + grit + (broad - 0.5) * 0.24 - seam * 0.19 - repair_edge * 0.09;
 		if (UV.y > 0.1) {
 			float x = abs(UV.x);
 			// Two lanes each way on wide roads, one on narrow ones. The oil line in the middle of a lane is dark, the wheel tracks are pale.
