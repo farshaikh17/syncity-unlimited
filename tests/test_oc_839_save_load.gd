@@ -35,6 +35,10 @@ static func _round_trip(assert_fn: Callable) -> void:
 	]
 	for path: String in paths:
 		assert_fn.call(SaveLoad.save_to_file(world, path), "V3-839: %s saves" % path)
+	# Remember the funds at save time (building placement already spent some,
+	# and selling surplus fuel added some) so we can verify save/load preserves
+	# them exactly.
+	var saved_funds = world.funds
 	# Mutate the live city so a reload must not return it.
 	world.funds = 99999
 	world.deposits.stock["fuel"] = 1
@@ -43,7 +47,7 @@ static func _round_trip(assert_fn: Callable) -> void:
 		assert_fn.call(back != null, "V3-839: %s loads" % path)
 		if back != null:
 			assert_fn.call(back.state_hash() == hash_before, "V3-839: %s loads back the exact city state" % path)
-			assert_fn.call(back.funds >= 120000, "V3-839: %s funds restored (selling excess fuel only adds money)" % path)
+			assert_fn.call(back.funds == saved_funds, "V3-839: %s funds restored" % path)
 			assert_fn.call(int(back.deposits.stock["fuel"]) == 150, "V3-839: %s fuel stock restored (reserve keeps 150, excess 150 sold)" % path)
 			assert_fn.call(int(back.deposits.stock["oil"]) == 200, "V3-839: %s oil stock restored" % path)
 			assert_fn.call(str(back.deposits.sell_mode["fuel"]) == "reserve", "V3-839: %s sell mode restored" % path)
