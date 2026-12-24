@@ -6,6 +6,7 @@ extends SceneTree
 
 const NAMES: Array[String] = ["shop_brick", "shop_arcade", "office_stone", "office_glass", "office_deco"]
 const CENTRES: Array[float] = [-44.6, -24.4, -2.8, 19.4, 42.8]
+const HEIGHTS: Array[float] = [10.5, 15.2, 24.5, 66.0, 58.0]
 # camera position, look-at point and vertical field of view for one close building
 const CLOSE: Array = [
 	[Vector3(-37.6, 4.8, 34.0), Vector3(-44.6, 5.0, 4.0), 40.0],
@@ -84,6 +85,17 @@ func _run() -> void:
 		var shot: Array = CLOSE[focus_index]
 		camera.fov = shot[2]
 		camera.look_at_from_position(shot[0], shot[1])
+	elif focus_index >= 0 and view_mode in ["front", "right", "back", "left"]:
+		var cx: float = CENTRES[focus_index]
+		var h: float = HEIGHTS[focus_index]
+		var ty: float = h * 0.46
+		var dist: float = h * 1.55 + 8.0
+		var cam_y: float = ty + h * 0.12
+		var dirs: Dictionary = {
+			"front": Vector3(cx, cam_y, dist), "back": Vector3(cx, cam_y, -dist),
+			"right": Vector3(cx + dist, cam_y, 0.0), "left": Vector3(cx - dist, cam_y, 0.0)}
+		camera.fov = 38.0
+		camera.look_at_from_position(dirs[view_mode], Vector3(cx, ty, 0.0))
 	elif view_mode == "close":
 		camera.fov = 40.0
 		camera.look_at_from_position(Vector3(-72.0, 15.0, 92.0), Vector3(0.0, 17.0, 0.0))

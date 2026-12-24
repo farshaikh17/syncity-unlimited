@@ -101,6 +101,19 @@ def bay_wall(m, side, bx0, bx1, fy0, fy1, oy0, oy1, ox0, ox1, colour, kind):
     wall(m, side, ox1, bx1, oy0, oy1, colour, kind)
 
 
+def simple_reveal(m, side, s0, s1, y0, y1, depth, colour, kind):
+    """Lightweight window reveal: four plain quads instead of subdivided ones."""
+    d = -depth
+    m.quad(side.p(s0, y0), side.p(s0, y1), side.p(s0, y1, d), side.p(s0, y0, d),
+           side.along, colour, kind)
+    m.quad(side.p(s1, y0), side.p(s1, y1), side.p(s1, y1, d), side.p(s1, y0, d),
+           -side.along, colour, kind)
+    m.quad(side.p(s0, y0), side.p(s1, y0), side.p(s1, y0, d), side.p(s0, y0, d),
+           (0, 1, 0), colour, kind)
+    m.quad(side.p(s0, y1), side.p(s1, y1), side.p(s1, y1, d), side.p(s0, y1, d),
+           (0, -1, 0), colour, kind)
+
+
 def periodic_seed(rng, plain=False):
     """A glass seed; `plain` avoids the shader's blinds and curtains (shop windows)."""
     if not plain:
@@ -119,12 +132,14 @@ def glazed(m, side, rng, s0, s1, y0, y1, depth, frame_col, trim_col,
     """Recessed glass pane with a real frame and mullions."""
     if seed is None:
         seed = periodic_seed(rng, plain)
-    if reveal:
-        apt.reveal(m, side, s0, s1, y0, y1, depth,
-                   trim_col if reveal_col is None else reveal_col, reveal_kind)
     d = -depth
     m.quad(side.p(s0, y0, d), side.p(s1, y0, d), side.p(s1, y1, d), side.p(s0, y1, d),
            side.out, rgb("#59636b"), GLASS, seed=seed)
+    if apt.LITE:
+        return
+    if reveal:
+        simple_reveal(m, side, s0, s1, y0, y1, depth,
+                      trim_col if reveal_col is None else reveal_col, reveal_kind)
     fw, fd = frame_w, frame_depth
     for a, b, c, e in ((s0, s1, y0, y0 + fw), (s0, s1, y1 - fw, y1),
                        (s0, s0 + fw, y0 + fw, y1 - fw), (s1 - fw, s1, y0 + fw, y1 - fw)):
@@ -147,6 +162,8 @@ def window_unit(m, side, rng, s0, s1, y0, y1, depth, frame_col, trim_col,
     glazed(m, side, rng, s0, s1, y0, y1, depth, frame_col, trim_col,
            reveal_col, reveal_kind, leaves, transom, seed, plain or glass_seed_plain,
            frame_w, frame_depth, frame_kind)
+    if apt.LITE:
+        return
     if sill:
         apt.bar(m, side, s0 - 0.12, s1 + 0.12, y0 - 0.14, y0, -0.04, 0.16,
                 trim_col, trim_kind)
@@ -163,6 +180,20 @@ def grid_floor(m, side, rng, y0, y1, bays, margin, win_w, sill_off, head_off,
     """A floor of the facade: wall all around, with evenly spaced recessed windows."""
     sill_y, head_y = y0 + sill_off, y1 - head_off
     w = side.width
+    if apt.LITE:
+        # One plain wall quad with flush glass panels: cheap and still readable.
+        wall(m, side, -w / 2, w / 2, y0, y1, wall_col, wall_kind)
+        step = (w - 2.0 * margin) / bays
+        for i in range(bays):
+            if skip and i in skip:
+                continue
+            c = -w / 2 + margin + (i + 0.5) * step
+            s0, s1 = c - win_w / 2, c + win_w / 2
+            seed = periodic_seed(rng, plain)
+            m.quad(side.p(s0, sill_y, 0.03), side.p(s1, sill_y, 0.03),
+                   side.p(s1, head_y, 0.03), side.p(s0, head_y, 0.03),
+                   side.out, rgb("#59636b"), GLASS, seed=seed)
+        return
     wall(m, side, -w / 2, w / 2, y0, sill_y, wall_col, wall_kind)
     wall(m, side, -w / 2, w / 2, head_y, y1, wall_col, wall_kind)
     step = (w - 2.0 * margin) / bays
@@ -195,8 +226,17 @@ def glazed_door(m, side, rng, s0, s1, y0, y1, depth, frame_col, door_col,
     seed = periodic_seed(rng, plain)
     if isinstance(handle_col, str):
         handle_col = rgb(handle_col)
-    apt.reveal(m, side, s0, s1, y0, y1, depth, trim_col, reveal_kind)
     d = -depth
+    if apt.LITE:
+        for _ in range(leaves):
+            periodic_seed(rng, True)
+        m.quad(side.p(s0, y0, d), side.p(s1, y0, d), side.p(s1, y1, d),
+               side.p(s0, y1, d), side.out, rgb("#59636b"), GLASS, seed=seed)
+        m.quad(side.p(s0, y0, d + 0.02), side.p(s1, y0, d + 0.02),
+               side.p(s1, y0 + kick, d + 0.02), side.p(s0, y0 + kick, d + 0.02),
+               side.out, door_col, TRIM)
+        return
+    simple_reveal(m, side, s0, s1, y0, y1, depth, trim_col, reveal_kind)
     if transom_y is None:
         transom_y = y1 - 0.52
     # outer frame
@@ -238,6 +278,16 @@ def awning(m, side, s0, s1, y, out=1.18, drop=0.50, colour="#8a3b32",
            valance=0.22, stripes=7):
     """A fabric shop awning with alternating stripes, underside and valance."""
     c2 = shade(colour, 1.28)
+    if apt.LITE:
+        m.quad(side.p(s0, y, 0.03), side.p(s1, y, 0.03),
+               side.p(s1, y - drop, out), side.p(s0, y - drop, out),
+               side.out * 0.4 + Vector((0, 1, 0)), colour, TRIM)
+        m.quad(side.p(s0, y - 0.035, 0.03), side.p(s1, y - 0.035, 0.03),
+               side.p(s1, y - drop - 0.035, out), side.p(s0, y - drop - 0.035, out),
+               side.out * 0.4 + Vector((0, -1, 0)), shade(colour, 0.72), TRIM)
+        apt.bar(m, side, s0, s1, y - drop - valance, y - drop,
+                out - 0.025, out + 0.025, colour, TRIM)
+        return
     for i in range(stripes):
         a = s0 + (s1 - s0) * i / stripes
         b = s0 + (s1 - s0) * (i + 1) / stripes
@@ -264,60 +314,114 @@ def shop_window(m, side, rng, s0, s1, y0, y1, depth, frame_col, trim_col,
            plain=plain, frame_w=0.075, frame_depth=0.085, reveal=True)
 
 
-SIGN_FONT = {
-    "A": ("01110", "10001", "11111", "10001", "10001"),
-    "B": ("11110", "10001", "11110", "10001", "11110"),
-    "C": ("01111", "10000", "10000", "10000", "01111"),
-    "D": ("11110", "10001", "10001", "10001", "11110"),
-    "E": ("11111", "10000", "11110", "10000", "11111"),
-    "F": ("11111", "10000", "11110", "10000", "10000"),
-    "H": ("10001", "10001", "11111", "10001", "10001"),
-    "I": ("11111", "00100", "00100", "00100", "11111"),
-    "K": ("10001", "10010", "11100", "10010", "10001"),
-    "L": ("10000", "10000", "10000", "10000", "11111"),
-    "M": ("10001", "11011", "10101", "10001", "10001"),
-    "O": ("01110", "10001", "10001", "10001", "01110"),
-    "R": ("11110", "10001", "11110", "10010", "10001"),
-    "S": ("01111", "10000", "01110", "00001", "11110"),
-    "T": ("11111", "00100", "00100", "00100", "00100"),
+# Proportional stroke letters: width, then polylines in a 0..1 high box.
+SIGN_LETTERS = {
+    "A": (0.82, [[(0.02, 0.0), (0.41, 1.0), (0.80, 0.0)], [(0.16, 0.36), (0.66, 0.36)]]),
+    "B": (0.72, [[(0.05, 0.0), (0.05, 1.0)],
+                 [(0.05, 1.0), (0.42, 1.0), (0.62, 0.88), (0.64, 0.68), (0.44, 0.52), (0.05, 0.52)],
+                 [(0.05, 0.52), (0.50, 0.52), (0.69, 0.36), (0.69, 0.16), (0.48, 0.0), (0.05, 0.0)]]),
+    "C": (0.76, [[(0.70, 0.82), (0.58, 0.97), (0.32, 1.0), (0.12, 0.84), (0.04, 0.55),
+                  (0.12, 0.16), (0.32, 0.0), (0.58, 0.03), (0.70, 0.18)]]),
+    "D": (0.78, [[(0.05, 0.0), (0.05, 1.0)],
+                 [(0.05, 1.0), (0.40, 1.0), (0.64, 0.84), (0.73, 0.52), (0.64, 0.18), (0.40, 0.0), (0.05, 0.0)]]),
+    "E": (0.66, [[(0.05, 0.0), (0.05, 1.0)], [(0.05, 1.0), (0.63, 1.0)],
+                 [(0.05, 0.52), (0.53, 0.52)], [(0.05, 0.0), (0.63, 0.0)]]),
+    "F": (0.62, [[(0.05, 0.0), (0.05, 1.0)], [(0.05, 1.0), (0.60, 1.0)], [(0.05, 0.52), (0.50, 0.52)]]),
+    "H": (0.78, [[(0.05, 0.0), (0.05, 1.0)], [(0.73, 0.0), (0.73, 1.0)], [(0.05, 0.50), (0.73, 0.50)]]),
+    "I": (0.22, [[(0.11, 0.0), (0.11, 1.0)]]),
+    "K": (0.74, [[(0.05, 0.0), (0.05, 1.0)], [(0.68, 1.0), (0.10, 0.48)], [(0.28, 0.62), (0.72, 0.0)]]),
+    "L": (0.60, [[(0.05, 0.0), (0.05, 1.0)], [(0.05, 0.0), (0.57, 0.0)]]),
+    "M": (0.96, [[(0.05, 0.0), (0.05, 1.0)], [(0.05, 1.0), (0.48, 0.36)],
+                 [(0.48, 0.36), (0.91, 1.0)], [(0.91, 1.0), (0.91, 0.0)]]),
+    "O": (0.84, [[(0.30, 1.0), (0.54, 1.0), (0.74, 0.86), (0.82, 0.52), (0.74, 0.16),
+                  (0.54, 0.0), (0.30, 0.0), (0.10, 0.16), (0.02, 0.52), (0.10, 0.86), (0.30, 1.0)]]),
+    "R": (0.76, [[(0.05, 0.0), (0.05, 1.0)],
+                 [(0.05, 1.0), (0.42, 1.0), (0.64, 0.86), (0.66, 0.66), (0.44, 0.50), (0.05, 0.50)],
+                 [(0.36, 0.50), (0.72, 0.0)]]),
+    "S": (0.72, [[(0.68, 0.86), (0.54, 0.98), (0.28, 1.0), (0.08, 0.88), (0.05, 0.68),
+                  (0.18, 0.54), (0.54, 0.45), (0.68, 0.32), (0.66, 0.14), (0.50, 0.02),
+                  (0.24, 0.0), (0.04, 0.13)]]),
+    "T": (0.76, [[(0.01, 1.0), (0.75, 1.0)], [(0.38, 1.0), (0.38, 0.0)]]),
 }
 
 
-def sign_text(m, side, centre, y, text, colour, height=0.34, gap=0.11):
-    """Raised block letters on a shop fascia (close mesh only)."""
+def sign_stroke(m, side, x0, y0, x1, y1, thick, d0, d1, colour):
+    """One raised, bevelled-free stroke: front face plus four thin sides."""
+    dx, dy = x1 - x0, y1 - y0
+    length = math.hypot(dx, dy)
+    if length < 1e-5:
+        return
+    ux, uy = dx / length, dy / length
+    ext = thick * 0.38
+    x0, y0 = x0 - ux * ext, y0 - uy * ext
+    x1, y1 = x1 + ux * ext, y1 + uy * ext
+    nx, ny = -uy * thick / 2.0, ux * thick / 2.0
+    corners = [(x0 + nx, y0 + ny), (x1 + nx, y1 + ny),
+               (x1 - nx, y1 - ny), (x0 - nx, y0 - ny)]
+    front = [side.p(px, py, d1) for px, py in corners]
+    back = [side.p(px, py, d0) for px, py in corners]
+    m.quad(front[0], front[1], front[2], front[3], side.out, colour, TRIM)
+    cx = sum(px for px, _ in corners) / 4.0
+    cy = sum(py for _, py in corners) / 4.0
+    for i in range(4):
+        j = (i + 1) % 4
+        mx = (corners[i][0] + corners[j][0]) / 2.0 - cx
+        my = (corners[i][1] + corners[j][1]) / 2.0 - cy
+        outward = side.along * mx + Vector((0, 1, 0)) * my
+        m.quad(back[i], back[j], front[j], front[i], outward, colour, TRIM)
+
+
+def sign_text(m, side, centre, y, text, colour, height=0.34, gap=0.10,
+              d0=0.13, d1=0.162):
+    """Raised proportional stroke letters on a shop fascia (close mesh only)."""
     if apt.LITE:
         return
-    px = height / 5.0
-    char_w = px * 5.0
-    strip = px - 0.008
-    total = len(text) * char_w + (len(text) - 1) * gap
-    x0 = centre - total / 2.0
-    for i, ch in enumerate(text):
-        rows = SIGN_FONT[ch]
-        left = x0 + i * (char_w + gap)
-        for r, row in enumerate(rows):
-            for c, bit in enumerate(row):
-                if bit == "1":
-                    a = left + c * px + 0.004
-                    b = a + strip
-                    yy0 = y + height / 2.0 - (r + 1) * px + 0.004
-                    apt.bar(m, side, a, b, yy0, yy0 + strip, 0.13, 0.162,
-                            colour, TRIM)
+    thick = height * 0.085
+    widths = [SIGN_LETTERS[ch][0] * height for ch in text]
+    total = sum(widths) + (len(text) - 1) * gap
+    x = centre - total / 2.0
+    yb = y - height / 2.0
+    for ch, w in zip(text, widths):
+        for points in SIGN_LETTERS[ch][1]:
+            for (ax, ay), (bx, by) in zip(points, points[1:]):
+                sign_stroke(m, side, x + ax * w, yb + ay * height,
+                            x + bx * w, yb + by * height, thick, d0, d1, colour)
+        x += w + gap
+
+
+def sign_board(m, side, s0, s1, sign_col, trim_col, name="", y0=3.27, y1=3.97,
+               board_d=(0.02, 0.13), trim_d=(0.0, 0.17), text_d=(0.13, 0.162)):
+    """Framed fascia board with raised letters."""
+    apt.bar(m, side, s0, s1, y0, y1, board_d[0], board_d[1], sign_col, TRIM)
+    for a, b, c, e in ((s0 - 0.03, s1 + 0.03, y1 + 0.02, y1 + 0.08),
+                       (s0 - 0.03, s1 + 0.03, y0 - 0.08, y0 - 0.02),
+                       (s0 - 0.03, s0 + 0.03, y0 - 0.02, y1 + 0.02),
+                       (s1 - 0.03, s1 + 0.03, y0 - 0.02, y1 + 0.02)):
+        apt.bar(m, side, a, b, c, e, trim_d[0], trim_d[1], trim_col, STONE)
+    if name:
+        sign_text(m, side, (s0 + s1) / 2.0, (y0 + y1) / 2.0, name, rgb("#f2ead6"),
+                  d0=text_d[0], d1=text_d[1])
 
 
 def shop_unit(m, side, rng, s0, s1, ground_h, st, door_mode, sign_col,
-              awning_col=None, sign_name=""):
+              awning_col=None, sign_name="", board=True):
     """One ground-floor shopfront: bulkhead, display glass, glazed door, sign."""
     top = 3.12
     d = 0.30
     frame, metal, trim = st["frame"], st["metal"], st["trim"]
     bulk_col = st["bulkhead"]
+    if apt.LITE:
+        # One dark backing seals the opening; glass and boards sit in front.
+        m.quad(side.p(s0, 0.0, -d - 0.02), side.p(s1, 0.0, -d - 0.02),
+               side.p(s1, top, -d - 0.02), side.p(s0, top, -d - 0.02),
+               side.out, frame, TRIM)
     # dark frame around the whole opening, standing in the wall face
     for a, b, c, e in ((s0, s0 + 0.085, 0.0, top), (s1 - 0.085, s1, 0.0, top),
-                       (s0 + 0.085, s1 - 0.085, top - 0.09, top)):
+                       (s0 + 0.085, s1 - 0.085, top - 0.09, top),
+                       (s0, s1, 0.0, 0.055)):
         apt.bar(m, side, a, b, c, e, -d, 0.035, frame, TRIM)
     x0, x1 = s0 + 0.085, s1 - 0.085
-    door_w, gap, m0 = 1.02, 0.16, 0.08
+    door_w, gap = 1.02, 0.16
     spans = []
     if door_mode == "right":
         spans = [("window", x0, x1 - door_w - gap), ("door", x1 - door_w, x1)]
@@ -328,6 +432,11 @@ def shop_unit(m, side, rng, s0, s1, ground_h, st, door_mode, sign_col,
         a0, a1 = mid - door_w / 2, mid + door_w / 2
         spans = [("window", x0, a0 - gap), ("door", a0, a1),
                  ("window", a1 + gap, x1)]
+    # solid mullion piers fill the gaps beside the doors (no see-through slits)
+    for (_, _, prev_b), (_, next_a, _) in zip(spans, spans[1:]):
+        if next_a - prev_b > 0.02:
+            apt.bar(m, side, prev_b, next_a, 0.0, top, -d, 0.035,
+                    shade(frame, 0.86), TRIM)
     for kind, a, b in spans:
         if kind == "window":
             wy0 = 0.66
@@ -349,22 +458,16 @@ def shop_unit(m, side, rng, s0, s1, ground_h, st, door_mode, sign_col,
                     shade(frame, 0.9), TRIM)
             apt.bar(m, side, b - 0.02, b + 0.02, 0.0, top, -0.01, 0.09,
                     shade(frame, 0.9), TRIM)
-    # fascia sign board
-    apt.bar(m, side, s0 + 0.10, s1 - 0.10, 3.27, 3.97, 0.02, 0.13,
-            sign_col, TRIM)
-    for a, b, c, e in ((s0 + 0.07, s1 - 0.07, 3.99, 4.05),
-                       (s0 + 0.07, s1 - 0.07, 3.19, 3.25),
-                       (s0 + 0.07, s0 + 0.13, 3.25, 3.99),
-                       (s1 - 0.13, s1 - 0.07, 3.25, 3.99)):
-        apt.bar(m, side, a, b, c, e, 0.0, 0.17, trim, STONE)
-    if sign_name:
-        sign_text(m, side, (s0 + s1) / 2.0, 3.62, sign_name, rgb("#f2ead6"))
+    if board:
+        sign_board(m, side, s0 + 0.10, s1 - 0.10, sign_col, trim, sign_name)
     if awning_col is not None:
         awning(m, side, s0 + 0.12, s1 - 0.12, 3.13, out=1.16, drop=0.48,
                colour=awning_col, valance=0.23, stripes=7)
 
 
 def perimeter_band(m, sides, y0, y1, d0, d1, colour, kind=STONE, overhang=0.0):
+    if apt.LITE and y1 - y0 < 0.20:
+        return
     for side in sides:
         apt.bar(m, side, -side.width / 2 - overhang, side.width / 2 + overhang,
                 y0, y1, d0, d1, colour, kind)
@@ -395,6 +498,12 @@ def corner_piers(m, width, depth, y0, y1, size, out, colour, kind=STONE,
 
 def parapet(m, width, depth, y, height, colour, trim, kind=PLASTER,
             x=0.0, z=0.0, thickness=0.28, coping=True):
+    if apt.LITE:
+        for side in sides_of(width, depth, x, z):
+            m.quad(side.p(-side.width / 2, y, 0.0), side.p(side.width / 2, y, 0.0),
+                   side.p(side.width / 2, y + height, 0.0),
+                   side.p(-side.width / 2, y + height, 0.0), side.out, colour, kind)
+        return
     for side in sides_of(width, depth, x, z):
         apt.bar(m, side, -side.width / 2, side.width / 2, y, y + height,
                 -thickness, 0.0, colour, kind)
@@ -412,6 +521,8 @@ def roof_slab(m, width, depth, y, colour, x=0.0, z=0.0, kind=ROOF, cut=0.0):
 
 def planter(m, rng, x, z, w, d, h, stone_col, leaf_col="#4f6838"):
     """A stone planter; its leaves use their own fixed seed so `_mid` keeps the shape."""
+    if apt.LITE:
+        return
     if isinstance(leaf_col, str):
         leaf_col = rgb(leaf_col)
     m.box((x, h / 2.0, z), (w, h, d), stone_col, STONE)
@@ -429,6 +540,8 @@ def planter(m, rng, x, z, w, d, h, stone_col, leaf_col="#4f6838"):
 
 
 def bollard(m, x, z, colour="#3c4042"):
+    if apt.LITE:
+        return
     if isinstance(colour, str):
         colour = rgb(colour)
     m.cylinder((x, 0.43, z), 0.075, 0.86, colour, TRIM, sides=8)
@@ -440,6 +553,8 @@ def pavement(m, width, front_z, st, rng, depth=2.8):
     # dark joint bed then individually toned paving slabs
     m.box((0.0, 0.015, front_z + depth / 2.0), (width + 1.0, 0.05, depth),
           shade(col, 0.68), STONE)
+    if apt.LITE:
+        return
     cols = 5
     rows = 2
     for r in range(rows):
@@ -461,6 +576,23 @@ def roof_clutter(m, width, depth, top, st, rng, variant="shop"):
     upper = st.get("upper", st["wall"])
     trim = st["trim"]
     metal = st["metal"]
+    if apt.LITE:
+        bx, bz = -width * 0.22, -depth * 0.16
+        bsx, bsy, bsz = width * 0.26, 2.65, depth * 0.24
+        m.box((bx, top + bsy / 2.0, bz), (bsx, bsy, bsz), upper, PLASTER)
+        m.box((bx, top + bsy + 0.09, bz), (bsx + 0.18, 0.18, bsz + 0.18), trim, STONE)
+        cx, cz = width * 0.05, depth * 0.08
+        m.box((cx, top + 0.42 + 0.6, cz), (2.2, 1.2, 1.7), rgb("#a9aca8"), STONE)
+        m.box((width * 0.07, top + 0.28, -depth * 0.02),
+              (width * 0.20, 0.34, 0.42), rgb("#8d9193"), TRIM)
+        if variant in ("shop", "deco"):
+            tx, tz = width * 0.27, depth * 0.20
+            m.cylinder((tx, top + 1.90, tz), 0.86, 1.80, rgb("#858a8b"), STONE, sides=8)
+        if variant in ("glass", "deco"):
+            ax, az = width * 0.40, -depth * 0.36
+            h = 5.6 if variant == "glass" else 4.2
+            m.cylinder((ax, top + h / 2.0, az), 0.055, h, rgb("#8c9092"), TRIM, sides=4)
+        return
     # stair / lift head with a door
     bx, bz = -width * 0.22, -depth * 0.16
     bsx, bsy, bsz = width * 0.26, 2.65, depth * 0.24
@@ -630,9 +762,15 @@ def build_shop_arcade(m, st, rng):
     names = ("BOOKS", "DELI", "SHOES")
     for i, (a, b) in enumerate(openings):
         shop_unit(m, gfront, rng, a + 0.04, b - 0.04, g, st, modes[i], signs[i],
-                  sign_name=names[i])
-    # stone columns along the front edge
-    col_x = (-w / 2.0 + 0.31, -2.5, 2.5, w / 2.0 - 0.31)
+                  board=False)
+    # shop signs sit on the outer fascia, in front of the columns
+    for i, c in enumerate(centers):
+        half_w = half - 0.10
+        sign_board(m, front, c - half_w, c + half_w, signs[i], trim, names[i],
+                   board_d=(0.03, 0.19), trim_d=(0.0, 0.23), text_d=(0.19, 0.222))
+    # stone columns along the front edge, on the piers between the shops
+    col_x = (-w / 2.0 + 0.31, (openings[0][1] + openings[1][0]) / 2.0,
+             (openings[1][1] + openings[2][0]) / 2.0, w / 2.0 - 0.31)
     col_col = shade(base_col, 0.88)
     for x in col_x:
         z = d / 2.0 - 0.31
@@ -881,6 +1019,8 @@ def build_office_glass(m, st, rng):
     for side in (right, left):
         grid_floor(m, side, rng, g, podium_h, 4, 0.80, 1.85, 0.70, 0.70, 0.30,
                    wall_col, STONE, frame, trim, trim, STONE, leaves=3)
+    # stone corner piers seal the podium corners from ground to cornice
+    corner_piers(m, w, d, 0.0, podium_h, 0.74, 0.07, wall_col, STONE)
     # stone belt at lobby level and podium cornice
     perimeter_band(m, sides, g - 0.14, g + 0.14, 0.0, 0.14, trim, STONE, 0.04)
     for side in sides:
@@ -913,18 +1053,32 @@ def build_office_glass(m, st, rng):
         bays = 5 if side.index % 2 == 0 else 4
         margin = 0.72
         step = (side.width - 2.0 * margin) / bays
-        # continuous vertical fins at bay lines
-        for i in range(1, bays):
-            x = -side.width / 2.0 + margin + i * step
-            apt.bar(m, side, x - 0.085, x + 0.085, podium_h, top,
-                    -0.02, 0.20, shade(frame, 0.94), TRIM)
+        # continuous vertical fins at bay lines (skipped on the mid mesh)
+        if not apt.LITE:
+            for i in range(1, bays):
+                x = -side.width / 2.0 + margin + i * step
+                apt.bar(m, side, x - 0.085, x + 0.085, podium_h, top,
+                        -0.02, 0.20, shade(frame, 0.94), TRIM)
         for fl in range(floors):
             y0 = podium_h + fl * fh
             y1 = y0 + fh
-            gy0, gy1 = y0 + 1.02, y0 + 3.52
-            # spandrel band and slab edge
+            gy0, gy1 = y0 + 0.98, y0 + 3.56
+            if apt.LITE:
+                # one spandrel panel per floor, then flush glass panels
+                wall(m, side, -side.width / 2.0, side.width / 2.0, y0, y1,
+                     spandrel, TRIM)
+                for i in range(bays):
+                    c = -side.width / 2.0 + margin + (i + 0.5) * step
+                    a, b = c - step / 2.0 + 0.085, c + step / 2.0 - 0.085
+                    plain = rng.random() < 0.82
+                    seed = periodic_seed(rng, plain)
+                    m.quad(side.p(a, gy0, 0.03), side.p(b, gy0, 0.03),
+                           side.p(b, gy1, 0.03), side.p(a, gy1, 0.03),
+                           side.out, rgb("#59636b"), GLASS, seed=seed)
+                continue
+            # spandrel band and slab edge, sealed from floor line to floor line
             apt.bar(m, side, -side.width / 2.0 + 0.35, side.width / 2.0 - 0.35,
-                    y0 + 0.05, y0 + 0.96, -0.02, 0.12, spandrel, TRIM)
+                    y0, y0 + 0.96, -0.02, 0.12, spandrel, TRIM)
             apt.bar(m, side, -side.width / 2.0 + 0.35, side.width / 2.0 - 0.35,
                     y0 + 0.94, y0 + 1.02, -0.02, 0.155, shade(frame, 0.88), TRIM)
             apt.bar(m, side, -side.width / 2.0 + 0.35, side.width / 2.0 - 0.35,
@@ -932,15 +1086,15 @@ def build_office_glass(m, st, rng):
             for i in range(bays):
                 c = -side.width / 2.0 + margin + (i + 0.5) * step
                 a, b = c - step / 2.0 + 0.085, c + step / 2.0 - 0.085
-                mid = (a + b) / 2.0
                 plain = rng.random() < 0.82
-                for u0, u1 in ((a, mid - 0.035), (mid + 0.035, b)):
-                    glazed(m, side, rng, u0, u1, gy0, gy1, 0.12, frame, trim,
-                           leaves=1, transom=False, seed=None,
-                           plain=plain, frame_w=0.052, frame_depth=0.065,
-                           reveal=False)
+                seed = periodic_seed(rng, plain)
+                # flush glass between the fins and spandrels, plus one slim mullion
+                m.quad(side.p(a, gy0, -0.04), side.p(b, gy0, -0.04),
+                       side.p(b, gy1, -0.04), side.p(a, gy1, -0.04),
+                       side.out, rgb("#59636b"), GLASS, seed=seed)
+                mid = (a + b) / 2.0
                 apt.bar(m, side, mid - 0.03, mid + 0.03, gy0, gy1,
-                        -0.12, -0.05, shade(frame, 0.92), TRIM)
+                        -0.04, 0.02, shade(frame, 0.92), TRIM)
     # tower roof, mechanical screen and mast
     roof_slab(m, tw, td, top, st["roof"])
     parapet(m, tw, td, top, 1.05, wall_col, trim, STONE)
@@ -993,6 +1147,15 @@ def deco_floor(m, side, rng, y0, y1, bays, edge, pier_w, st,
         c = -width / 2.0 + edge + (i + 0.5) * step
         openings.append((c - half, c + half))
     win_y0, win_y1 = y0 + spandrel_h, y1 - head_off
+    if apt.LITE:
+        wall(m, side, -width / 2.0, width / 2.0, y0, y1, wall_col, STONE)
+        wall(m, side, -width / 2.0, width / 2.0, y0, win_y0, spandrel, BRICK, d=0.012)
+        for a, b in openings:
+            seed = periodic_seed(rng, False)
+            m.quad(side.p(a + 0.02, win_y0, 0.03), side.p(b - 0.02, win_y0, 0.03),
+                   side.p(b - 0.02, win_y1, 0.03), side.p(a + 0.02, win_y1, 0.03),
+                   side.out, rgb("#59636b"), GLASS, seed=seed)
+        return
     last = -width / 2.0
     for a, b in openings:
         wall(m, side, last, a, y0, win_y1, wall_col, STONE)
@@ -1001,11 +1164,12 @@ def deco_floor(m, side, rng, y0, y1, bays, edge, pier_w, st,
     wall(m, side, -width / 2.0, width / 2.0, win_y1, y1, wall_col, STONE)
     for a, b in openings:
         wall(m, side, a, b, y0, win_y0, spandrel, BRICK)
-        apt.bar(m, side, a + 0.04, b - 0.04, win_y0 - 0.20, win_y0 - 0.10,
-                0.0, 0.065, bronze, TRIM)
         window_unit(m, side, rng, a + 0.02, b - 0.02, win_y0, win_y1, depth,
-                    frame, trim, trim, STONE, leaves=leaves, transom=True,
-                    sill=True, lintel=True)
+                    frame, trim, trim, STONE, leaves=leaves, transom=False,
+                    sill=False, lintel=False)
+    # one continuous bronze sill line across the floor instead of a bar per window
+    apt.bar(m, side, -width / 2.0 + edge, width / 2.0 - edge, win_y0 - 0.20,
+            win_y0 - 0.10, 0.0, 0.065, bronze, TRIM)
 
 
 def build_office_deco(m, st, rng):
@@ -1181,20 +1345,36 @@ def build(name, style):
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
     mesh = bpy.data.meshes.new(name)
-    verts = []
-    for points, *_ in m.tris:
-        verts.extend((p.x, -p.z, p.y) for p in points)
-    mesh.from_pydata(verts, [], [(i, i + 1, i + 2) for i in range(0, len(verts), 3)])
+    verts, faces, corners = [], [], []
+    index = {}
+    for (points, c, kind, uvs, seed), ao in zip(m.tris, occlusion):
+        normal = (points[1] - points[0]).cross(points[2] - points[0]).normalized()
+        face = []
+        for i in range(3):
+            p = points[i]
+            position = (p.x, -p.z, p.y)
+            uv = (uvs[i][0], 1.0 - uvs[i][1])
+            uv2 = (ao[i], 1.0 - seed)
+            key = (round(position[0], 5), round(position[1], 5), round(position[2], 5),
+                   round(c[0], 4), round(c[1], 4), round(c[2], 4), round(kind, 4),
+                   round(uv[0], 4), round(uv[1], 4), round(uv2[0], 4), round(uv2[1], 4),
+                   round(normal.x, 3), round(normal.y, 3), round(normal.z, 3))
+            vi = index.get(key)
+            if vi is None:
+                vi = len(verts)
+                index[key] = vi
+                verts.append(position)
+            face.append(vi)
+            corners.append((c, kind, uv, uv2))
+        faces.append(tuple(face))
+    mesh.from_pydata(verts, [], faces)
     colour = mesh.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
     uv = mesh.uv_layers.new(name="pane")
     uv2 = mesh.uv_layers.new(name="shade")
-    loop = 0
-    for (points, c, kind, uvs, seed), ao in zip(m.tris, occlusion):
-        for i in range(3):
-            colour.data[loop].color = (*c, kind)
-            uv.data[loop].uv = (uvs[i][0], 1.0 - uvs[i][1])
-            uv2.data[loop].uv = (ao[i], 1.0 - seed)
-            loop += 1
+    for loop, (c, kind, pane, shade_uv) in enumerate(corners):
+        colour.data[loop].color = (*c, kind)
+        uv.data[loop].uv = pane
+        uv2.data[loop].uv = shade_uv
     mesh.color_attributes.active_color = colour
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(obj)
