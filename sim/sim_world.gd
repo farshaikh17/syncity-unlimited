@@ -775,6 +775,8 @@ func _handle_zone_area(payload: Dictionary) -> bool:
 func _handle_place_service(payload: Dictionary) -> bool:
 	var tile: Vector2i = payload.get("tile", Vector2i(-1, -1)) as Vector2i
 	var service_id: String = str(payload.get("service_id", ""))
+	if (service_id == "casino" or service_id == "casino_resort") and not bool(world.options.casinos):
+		return _fail_action("Casinos are switched off in City Options")
 	var problem: String = get_placement_problem(service_id, tile)
 	if not problem.is_empty():
 		return _fail_action(problem)

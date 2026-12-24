@@ -44,6 +44,8 @@ static func report(w: SimWorld) -> Array[Dictionary]:
 		var points: Array[float] = a["points"] as Array[float]
 		for i: int in range(factors.size()):
 			points[i] += float(factors[i]["points"]) * people
+		if _near_casino(w, at):
+			a["score"] = maxf(0.0, a["score"] - 8.0 * people)
 		a["unpowered"] = int(a["unpowered"]) + (0 if bool(b.get("has_power", true)) else people)
 		a["dry"] = int(a["dry"]) + (0 if bool(b.get("has_water", true)) else people)
 	var out: Array[Dictionary] = []
@@ -66,6 +68,22 @@ static func report(w: SimWorld) -> Array[Dictionary]:
 			"unpowered": int(a["unpowered"]), "dry": int(a["dry"])})
 	out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return int(x["score"]) < int(y["score"]))
 	return out
+
+
+## True when a tile lies within a casino's trouble radius.
+static func _near_casino(w: SimWorld, at: Vector2i) -> bool:
+	for s_v: Variant in w.services.service_buildings.values():
+		var s: Dictionary = s_v as Dictionary
+		var def_id: String = str(s["def_id"])
+		if def_id != "casino" and def_id != "casino_resort":
+			continue
+		var o: Vector2i = s["origin"] as Vector2i
+		var sz: Vector2i = s["size"] as Vector2i
+		var radius: int = 14 if def_id == "casino" else 24
+		var closest: Vector2i = at - at.clamp(o, o + sz - Vector2i.ONE)
+		if closest.length_squared() <= float(radius * radius):
+			return true
+	return false
 
 
 static func _name(w: SimWorld, at: Vector2i, lo: Vector2i, hi: Vector2i) -> String:

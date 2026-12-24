@@ -12,7 +12,7 @@ const FUTURE_KEYS: Array[String] = ["fusion_plant", "holo_plaza", "skyspire", "s
 ## Every option with its value in a new city. The first page of a new city shows these, so Start works at once.
 const DEFAULTS: Dictionary = {
 	"growth": 1, "future": "later", "computer_towns": true, "disasters": 0, "weather": true, "resources_run_out": true,
-	"small_streets": true, "homelessness": true, "slums": true, "road_wear": true, "parking": false, "beginner": true, "can_resign": true, "unlimited_money": false,
+	"small_streets": true, "homelessness": true, "slums": true, "road_wear": true, "parking": false, "beginner": true, "can_resign": true, "unlimited_money": false, "casinos": true,
 }
 
 ## 0 slow, 1 normal, 2 fast (see GrowthSystem.pick_lots).
@@ -30,6 +30,8 @@ var slums: bool = true
 var road_wear: bool = true
 ## On: businesses and the city must find room for the cars. Off by default.
 var parking: bool = false
+## On: casinos may be built. Off: no new casinos and the existing ones close.
+var casinos: bool = true
 ## On: tools the city has not grown into are left out of the menus, see Beginner.
 var beginner: bool = true
 
@@ -65,6 +67,8 @@ static func set_value(world: SimWorld, key: String, value: Variant) -> void:
 		"parking":
 			world.options.parking = bool(value)
 			world.parking.step(world)
+		"casinos":
+			world.options.casinos = bool(value)
 		"road_wear":
 			world.options.road_wear = bool(value)
 			if not bool(value):
