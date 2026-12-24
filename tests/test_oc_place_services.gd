@@ -32,7 +32,6 @@ static func run(assert_fn: Callable) -> void:
 	var skipped: int = 0
 	for id: String in ids:
 		var world: SimWorld = _fresh()
-		var cost: int = int(world.services.get_def(id).get("cost", 0))
 		var requires_water: bool = bool(world.services.get_def(id).get("requires_water", false))
 		if requires_water:
 			skipped += 1
