@@ -65,9 +65,11 @@ class Mesh:
             if LITE or cut <= 0 or length <= cut * 2.5:
                 return [0.0, 1.0]
             inner = cut / length
-            return [0.0, inner, 0.5, 1.0 - inner, 1.0]
+            return [0.0, inner, 1.0 - inner, 1.0]
 
-        us, vs = steps((b - a).length), steps((d - a).length)
+        width, height = (b - a).length, (d - a).length
+        us = steps(width) if width >= height else [0.0, 1.0]
+        vs = steps(height) if height > width else [0.0, 1.0]
 
         def at(u, v):
             return a.lerp(b, u).lerp(d.lerp(c, u), v)
@@ -81,8 +83,9 @@ class Mesh:
             for j in range(len(vs) - 1):
                 corner = [(us[i], vs[j]), (us[i + 1], vs[j]), (us[i + 1], vs[j + 1]), (us[i], vs[j + 1])]
                 for t in ((0, 1, 2), (0, 2, 3)):
-                    self.tris.append(([at(*corner[k]) for k in t], colour, kind,
-                                      [uv(*corner[k]) for k in t], seed))
+                    points = [at(*corner[k]) for k in t]
+                    if (points[1] - points[0]).cross(points[2] - points[0]).length_squared > 1e-12:
+                        self.tris.append((points, colour, kind, [uv(*corner[k]) for k in t], seed))
 
     def box(self, centre, size, colour, kind=TRIM, cut=0.0, seed=0.5, turn=None):
         cx, cy, cz = centre
@@ -120,9 +123,9 @@ class Mesh:
 
     def leaves(self, rng, centre, radius, count, colour, size=0.09):
         """A shrub or planter made of single leaves, so it has a ragged edge."""
-        if LITE:
-            count, size = max(2, count // 14), size * 2.8
-        for _ in range(count):
+        stride = 16 if LITE else 4
+        size *= 2.5 if LITE else 1.4
+        for index in range(count):
             while True:
                 d = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1)))
                 if 0.15 < d.length <= 1.0:
@@ -131,6 +134,8 @@ class Mesh:
             u = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))).normalized()
             v = u.orthogonal().normalized()
             tone = shade(colour, rng.uniform(0.75, 1.25) * (1.0 + 0.25 * d.y))
+            if index % stride:
+                continue
             n = u.cross(v)
             for side in (n, -n):  # both faces
                 self.quad(p - u * size, p - v * size * 0.55, p + u * size, p + v * size * 0.55,
@@ -184,15 +189,20 @@ def glazing(m, side, rng, s0, s1, y0, y1, depth, frame, leaves=2, transom=True):
     m.quad(side.p(s0, y0, d), side.p(s1, y0, d), side.p(s1, y1, d), side.p(s0, y1, d),
            side.out, rgb("#59636b"), GLASS, seed=seed)
     f = 0.065
+    # The reveal and sill have depth. Flat frame strips stand off the pane
+    # without emitting hidden faces behind each slender window member.
+    def strip(a, b, c, e):
+        wall(m, side, a, b, c, e, d + 0.055, frame, TRIM, cut=0.0)
+
     for a, b, c, e in ((s0, s1, y0, y0 + f), (s0, s1, y1 - f, y1), (s0, s0 + f, y0 + f, y1 - f),
                        (s1 - f, s1, y0 + f, y1 - f)):
-        bar(m, side, a, b, c, e, d, d + 0.07, frame)
+        strip(a, b, c, e)
     for i in range(1, leaves):
         x = s0 + (s1 - s0) * i / leaves
-        bar(m, side, x - 0.035, x + 0.035, y0 + f, y1 - f, d, d + 0.06, frame)
-    if transom:
+        strip(x - 0.035, x + 0.035, y0 + f, y1 - f)
+    if transom and not LITE:
         y = y1 - (y1 - y0) * 0.28
-        bar(m, side, s0 + f, s1 - f, y - 0.028, y + 0.028, d, d + 0.05, frame)
+        strip(s0 + f, s1 - f, y - 0.028, y + 0.028)
 
 
 def balcony(m, side, rng, centre, floor_y, st, solid):
