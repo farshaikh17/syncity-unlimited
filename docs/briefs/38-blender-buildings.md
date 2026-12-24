@@ -35,6 +35,15 @@ Only GPT changes the loader and shaders. Until V3-810 is done, OpenCode shows it
 - No gaps: no slit or hole you can see through, at doors, corners or where two parts meet.
 - Signs read in full and nothing stands in front of the words.
 
+## Do not open a pull request if
+Render each building from the front-left, the back and above and look. If any line below is true, fix it first.
+- Any piece is loose, floating or sticking out where nothing holds it.
+- Any wall is blank: no windows or doors.
+- A roof is open, missing, in pieces or does not sit on the walls.
+- Something stands in empty space or passes through another part (a chimney without a roof under it).
+- A sign covers a window or a door frame.
+- The three styles differ only in colour.
+
 ## Rules
 - One kind of building per pull request, with pictures: close, play height and far.
 - Compare each with real photographs before showing it, and write what is still wrong. The owner rejects anything that looks like AI slop (`docs/ART-REALISM.md`).
