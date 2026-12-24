@@ -1,6 +1,6 @@
 # 36: A sample region with finished cities (V3-801, V3-802)
 
-**Not assigned. Wait for the owner's yes to this plan.**
+**Approved by the owner, 24 December.** GPT builds the cities, the residential one first (V3-801). Antigravity writes the check (V3-802).
 
 The owner's idea (24 December): one region with finished cities that between them use every feature, plus empty plots for the player. It shows new players what is possible and lets us check changes without building from scratch.
 

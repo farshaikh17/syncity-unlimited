@@ -43,13 +43,17 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 
 **Read `docs/briefs/README.md` and the brief of your task before you start.**
 
-### GPT: start here (24 December)
-**GitHub's checks are off and nothing is being merged** until the account's next billing month (the owner, 24 December). A red mark is not your fault. Keep working all day: each task on its own branch and pull request; build on an earlier branch only when the task needs it, and say which in the pull request. Run the tests yourself and write what you saw.
+### GPT: start here (changed 24 December, 4:40 PM India time)
 
-Do these in order, without asking anyone. **After every task: pull the latest `main` and reread this block and the queue below.** All pushed work is on GitHub.
-1. #312 (V3-138 menus) is merged.
-2. **#331** (V3-721, the street). **The owner has seen the after pictures and rejected them: not realistic, "looks like AI slop".** Read the new last part of `docs/briefs/33-gpt-first-street.md` and follow it: one building, then one tree, then one car done really well, shapes before textures; check each view yourself before showing it. Also keep Medium within 700,000 triangles. **Do not spread the look beyond this street until the owner approves.** While you wait for approval, carry on with the queue below.
-3. Then the queue below, one small pull request each, marked ready when done. Read the brief in `docs/briefs/` first.
+**Stop hand-making building, tree and car models** (V3-721 and every other model task) until the owner has seen the Blender trial. Push what you have on #331 and leave it. Do these instead, in order, one branch and pull request each:
+
+1. **V3-801, the first sample city: residential** (brief 36). A script builds it through the command bus; keep it to what the game can do today.
+2. **V3-165**: you traced the floating panels to the camera going inside a walk-up. Fix that.
+3. **V3-178**: our own icons.
+4. Screen polish for planning mode, the advisor, happiness, history and missions pages: clear, readable, no overlaps at 1366 x 768.
+
+**GitHub's checks are off and nothing is being merged** until the owner changes that. A red mark is not your fault. Run the tests yourself and write what you saw.
+
 **Leave #259 (V3-146) alone**, it waits. V3-134 (#225) is finished with. V3-139, V3-149, V3-157 and V3-185 are merged.
 
 **GPT's queue: all graphics, environment and UI/UX, every session** (the owner, 2026-12-24). Order: **V3-721 one finished street with free art (brief 33)**, nothing spread further until the owner approves; then V3-165 (check the panels), V3-166, V3-167, V3-135, V3-136, V3-147, V3-409, V3-168, V3-155, V3-152, V3-156, V3-177, V3-183; V3-178 (icons) last. Until Goose's V3-607, V3-732 and V3-733 pull requests are merged, do not edit `ui/toolbar.gd`, `ui/info_view_bar.gd` or `game/info_view_overlay.gd`. **V3-134 (#225) is replaced by free art: stop it and close that pull request.** V3-146 (#259) waits.
@@ -118,7 +122,8 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-734 | Fix the Rubbish help text (brief 34) | Goose | done | #348 (Goose) |
 | V3-735 to V3-754 | Tests for twenty parts of the game logic, one file each (brief 34) | Goose | todo | |
 | V3-800 | Guided run through the game (brief 35) | unassigned | todo | Waits for the owner's yes |
-| V3-801, V3-802 | Sample region with finished cities, and its automatic check (brief 36) | unassigned | todo | Waits for the owner's yes |
+| V3-801 | Sample region with finished cities, residential first (brief 36) | GPT | todo | The owner said yes on 24 December |
+| V3-802 | Automatic check that every sample city loads and runs (brief 36) | Antigravity | todo | After V3-801 and its current queue |
 | V3-755 to V3-762 | More logic tests (brief 37, chat 3) | Goose | todo | |
 | V3-163 | Visible faults in today's build, pictures in `docs/reviews/pictures-2026-12-23/`: (1) land outside the city is flat, bare and pale, no hills or water, at the map edge; (2) industry reads as toy blocks with identical chimneys and container stacks, waiting plots as a brown grid, landfill plots as one identical row; (3) mega towers look plain and cartoon-like; (4) balconies are plain dark boxes, home warning icons float over walls; (5) title screen background is faded and dull | GPT | todo | Fold into V3-161, V3-147, V3-136, V3-409 and V3-137 where they fit |
 | V3-165 | Dark flat panels with a pale side float in the air beside streets near mid-rise buildings at close zoom. They go when building meshes are hidden; nearby models `walkup_2_2_10_1_2` and `office_1930s_2_2_13_2_3`. Picture: `docs/reviews/pictures-2026-12-23/6-floating-panels.jpg` | GPT | todo | A model fault: fix first |
