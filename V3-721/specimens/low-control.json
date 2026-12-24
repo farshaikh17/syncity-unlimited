@@ -8,21 +8,21 @@
   "quality": 0,
   "shots": {
     "block_apartment_front": {
-      "asphalt_avg_luma": 107.56920170052,
+      "asphalt_avg_luma": 96.6791379826399,
       "draw_calls": 88,
       "grass_avg_rgb": [
         185,
         204,
         164
       ],
-      "luma_p5": 87,
+      "luma_p5": 77,
       "luma_p99": 239,
       "renderer_texture_memory_bytes": 33138944,
-      "triangles": 151199,
+      "triangles": 151237,
       "white_pct": 0.0
     }
   },
   "showcase_art": true,
   "showcase_maps": false,
-  "task_id": "hourly/verge-low"
+  "task_id": "hourly/windows-low"
 }
