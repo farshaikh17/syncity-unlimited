@@ -50,7 +50,7 @@ static func build() -> ArrayMesh:
 		var facing: Vector3 = Vector3(0.0, 0.0, signf(z))
 		VehicleModels._face(st, [Vector3(-row.y * 0.94, 0.19, z), Vector3(row.y * 0.94, 0.19, z),
 			Vector3(row.y, row.z, z), Vector3(row.y * 0.83, row.z + 0.07, z),
-			Vector3(-row.y * 0.83, row.z + 0.07, z), Vector3(-row.y, row.z, z)], facing, Part.PAINT)
+			Vector3(0, row.z + 0.095, z), Vector3(-row.y * 0.83, row.z + 0.07, z), Vector3(-row.y, row.z, z)], facing, Part.PAINT)
 		var kind: VehicleModels.Part = Part.HEADLIGHT if z < 0.0 else Part.TAILLIGHT
 		for side: float in [-1.0, 1.0]:
 			var outer: float = side * 0.61
@@ -64,7 +64,11 @@ static func build() -> ArrayMesh:
 	VehicleModels._box(st, Vector3(0, 0.43, -2.09), Vector3(0.59, 0.10, 0.06), Part.DARK)
 	VehicleModels._box(st, Vector3(0, 0.47, 2.03), Vector3(0.46, 0.10, 0.045), Part.TRIM)
 	for side: float in [-1.0, 1.0]:
-		VehicleModels._box(st, Vector3(side * 0.66, 1.10, 0.30), Vector3(0.055, 0.49, 0.095), Part.DARK)
+		# Lean the pillar with the pane rather than putting a box outside it.
+		VehicleModels._face(st, [Vector3(side * 0.744, 0.885, 0.23), Vector3(side * 0.594, 1.40, 0.29),
+			Vector3(side * 0.594, 1.40, 0.39), Vector3(side * 0.744, 0.885, 0.34)], Vector3(side, 0.23, 0).normalized(), Part.DARK)
+		VehicleModels._face(st, [Vector3(side * 0.744, 0.885, -1.03), Vector3(side * 0.594, 1.40, -0.33),
+			Vector3(side * 0.559, 1.40, -0.332), Vector3(side * 0.700, 0.885, -1.032)], Vector3(side, 0.45, -0.52).normalized(), Part.TRIM)
 		VehicleModels._box(st, Vector3(side * 0.92, 1.01, -0.60), Vector3(0.19, 0.11, 0.15), Part.PAINT)
 		for handle_z: float in [0.14, 0.93]:
 			VehicleModels._box(st, Vector3(side * 0.89, 0.75, handle_z), Vector3(0.024, 0.028, 0.15), Part.DARK)

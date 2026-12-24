@@ -37,9 +37,9 @@ static func build() -> ArrayMesh:
 			var splay: Vector3 = direction.rotated(Vector3.UP, -0.92 if twig % 2 == 0 else 0.92)
 			var end: Vector3 = start + splay * rng.randf_range(0.32, 0.68) + Vector3.UP * rng.randf_range(0.28, 0.58)
 			_wood(st, start, end, radius * 0.29, 0.006, 4)
-			for leaves: int in range(15):
+			for leaves: int in range(17):
 				var offset: Vector3 = Vector3(rng.randf_range(-0.27, 0.27), rng.randf_range(-0.22, 0.25), rng.randf_range(-0.27, 0.27))
-				var point: Vector3 = start.lerp(end, rng.randf_range(0.44, 1.0)) + offset
+				var point: Vector3 = start.lerp(end, rng.randf_range(0.33, 1.0)) + offset
 				_leaf_pair(st, point, rng)
 	return st.commit()
 
