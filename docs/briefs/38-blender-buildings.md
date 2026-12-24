@@ -3,7 +3,7 @@
 The owner chose this on 24 December, after seeing a trial: buildings are made with Blender scripts from now on. **Stop hand-building them in GDScript.** GPT and Antigravity build; Claude only reviews.
 
 ## Start from the trial
-Nothing is being merged yet, so branch from `origin/claude/project-thread-91b2xh` (it holds the trial and GPT's street work). Read `tools/blender/README.md` and `tools/blender/make_apartment.py` first.
+The trial is not in `main` yet, so branch from `origin/claude/project-thread-91b2xh` (it holds the trial and GPT's street work). Read `tools/blender/README.md` and `tools/blender/make_apartment.py` first.
 
 Blender is free: `pip install bpy` (Python 3.13), or install Blender from blender.org and run `blender --background --python <script> -- <out folder>`.
 

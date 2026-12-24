@@ -52,7 +52,7 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 3. **V3-165**: the camera goes inside a walk-up (your finding). Fix that.
 4. **V3-178** icons, then screen polish for planning, advisor, happiness, history and missions at 1366 x 768.
 
-**GitHub's checks are off and nothing is being merged** until the owner changes that. A red mark is not your fault. Run the tests yourself and write what you saw.
+**GitHub's checks run again (24 December) and merging is on.** Branch from `main` unless a brief says otherwise; merge `main` into an older branch before asking for review.
 
 **Leave #259 (V3-146) alone**, it waits. V3-134 (#225) is finished with. V3-139, V3-149, V3-157 and V3-185 are merged.
 
