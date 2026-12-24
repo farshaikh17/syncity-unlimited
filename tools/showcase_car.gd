@@ -65,15 +65,9 @@ static func build() -> ArrayMesh:
 			Vector3(side * 0.61, rear.z - 0.08, z + 0.014), Vector3(side * 0.61, rear.z - 0.018, z + 0.014),
 			Vector3(side * 0.34, rear.z - 0.045, z + 0.014)], Vector3.BACK, Part.TAILLIGHT)
 
-	VehicleModels._hull(st, -1.03, 1.61, 0.74, 0.59, 0.88, 1.40, 0.70, 0.34, Part.GLASS)
-	VehicleModels._hull(st, -0.36, 1.29, 0.62, 0.58, 1.38, 1.49, 0.10, 0.09, Part.PAINT)
+	_cabin(st)
 	VehicleModels._box(st, Vector3(0, 0.47, 2.03), Vector3(0.46, 0.10, 0.045), Part.TRIM)
 	for side: float in [-1.0, 1.0]:
-		# Lean the pillar with the pane rather than putting a box outside it.
-		VehicleModels._face(st, [Vector3(side * 0.744, 0.885, 0.23), Vector3(side * 0.594, 1.40, 0.29),
-			Vector3(side * 0.594, 1.40, 0.39), Vector3(side * 0.744, 0.885, 0.34)], Vector3(side, 0.23, 0).normalized(), Part.DARK)
-		VehicleModels._face(st, [Vector3(side * 0.744, 0.885, -1.03), Vector3(side * 0.594, 1.40, -0.33),
-			Vector3(side * 0.559, 1.40, -0.332), Vector3(side * 0.700, 0.885, -1.032)], Vector3(side, 0.45, -0.52).normalized(), Part.TRIM)
 		VehicleModels._box(st, Vector3(side * 0.92, 1.01, -0.60), Vector3(0.19, 0.11, 0.15), Part.PAINT)
 		for handle_z: float in [0.14, 0.93]:
 			VehicleModels._box(st, Vector3(side * 0.89, 0.75, handle_z), Vector3(0.024, 0.028, 0.15), Part.DARK)
@@ -83,6 +77,74 @@ static func build() -> ArrayMesh:
 			VehicleModels._wheel(st, Vector3(side * 0.728, TYRE, axle), TYRE, side, 16)
 			_wheel_face(st, side, axle)
 	return st.commit()
+
+
+static func _cabin(st: SurfaceTool) -> void:
+	var sections: Array[float] = [-1.0, -0.91, -0.50, 0.0, 0.50, 0.91, 1.0]
+	# The glass and painted margins share the curved skin and its normals.
+	for i: int in range(sections.size() - 1):
+		var u: float = sections[i]
+		var v: float = sections[i + 1]
+		var front_u: Vector3 = _cabin_edge(u, 1.0, true)
+		var front_v: Vector3 = _cabin_edge(v, 1.0, true)
+		var back_u: Vector3 = _cabin_edge(u, 1.0, false)
+		var back_v: Vector3 = _cabin_edge(v, 1.0, false)
+		var crown_u: Vector3 = Vector3(u * 0.61, 1.47 - u * u * 0.043, 0.47)
+		var crown_v: Vector3 = Vector3(v * 0.61, 1.47 - v * v * 0.043, 0.47)
+		var normal_u: Vector3 = Vector3(u * 0.14, 1.0, 0.0).normalized()
+		var normal_v: Vector3 = Vector3(v * 0.14, 1.0, 0.0).normalized()
+		_panel(st, [front_u, front_v, crown_v, crown_u], [normal_u, normal_v, normal_v, normal_u])
+		_panel(st, [crown_u, crown_v, back_v, back_u], [normal_u, normal_v, normal_v, normal_u])
+		for front: bool in [true, false]:
+			var lengths: Array[float] = [0.0, 0.10, 0.94, 1.0]
+			var tilt: float = 1.22 if front else 0.66
+			var direction: float = -1.0 if front else 1.0
+			var end_u: Vector3 = Vector3(u * 0.23, tilt, direction).normalized()
+			var end_v: Vector3 = Vector3(v * 0.23, tilt, direction).normalized()
+			for row: int in range(lengths.size() - 1):
+				var lower: float = lengths[row]
+				var upper: float = lengths[row + 1]
+				var pane: bool = row == 1 and i > 0 and i < sections.size() - 2
+				_panel(st, [_cabin_edge(u, lower, front), _cabin_edge(v, lower, front),
+					_cabin_edge(v, upper, front), _cabin_edge(u, upper, front)],
+					[end_u, end_v, end_v, end_u], Part.GLASS if pane else Part.PAINT)
+	for side: float in [-1.0, 1.0]:
+		_cabin_side(st, side)
+
+
+static func _cabin_edge(across: float, height: float, front: bool) -> Vector3:
+	var bow: float = 1.0 - across * across
+	var belt: Vector3 = Vector3(across * 0.74, 0.87 + bow * 0.018,
+		-1.03 - bow * 0.09 if front else 1.56 + bow * 0.05)
+	var header: Vector3 = Vector3(across * 0.585, 1.414 + bow * 0.038,
+		-0.38 - bow * 0.06 if front else 1.19 + bow * 0.045)
+	return belt.lerp(header, height)
+
+
+static func _cabin_side(st: SurfaceTool, side: float) -> void:
+	var stations: Array[float] = [0.0, 0.058, 0.48, 0.52, 0.82, 1.0]
+	var elevations: Array[float] = [0.0, 0.10, 0.91, 1.0]
+	var side_normal: Vector3 = Vector3(side, 0.28, 0.0).normalized()
+	for i: int in range(stations.size() - 1):
+		for row: int in range(elevations.size() - 1):
+			var lower: float = elevations[row]
+			var upper: float = elevations[row + 1]
+			var belt: Vector3 = _cabin_edge(side, lower, true)
+			var rail: Vector3 = _cabin_edge(side, upper, true)
+			var back_belt: Vector3 = _cabin_edge(side, lower, false)
+			var back_rail: Vector3 = _cabin_edge(side, upper, false)
+			var front: float = stations[i]
+			var rear: float = stations[i + 1]
+			var part: Part = Part.PAINT
+			if row == 1 and i in [1, 3]:
+				part = Part.GLASS
+			elif row == 1 and i == 2:
+				part = Part.DARK
+			VehicleModels._face(st, [belt.lerp(back_belt, front), belt.lerp(back_belt, rear),
+				rail.lerp(back_rail, rear), rail.lerp(back_rail, front)], side_normal, part)
+	# Join the crowned roof's outboard edge to the straight upper door rail.
+	VehicleModels._face(st, [_cabin_edge(side, 1.0, true), _cabin_edge(side, 1.0, false),
+		Vector3(side * 0.61, 1.427, 0.47)], side_normal, Part.PAINT)
 
 
 static func _front(st: SurfaceTool, row: Vector3) -> void:
@@ -155,11 +217,11 @@ static func _normal(z: float, transverse: Vector3) -> Vector3:
 	return Vector3(transverse.x, transverse.y, along).normalized()
 
 
-static func _panel(st: SurfaceTool, vertices: Array[Vector3], normals: Array[Vector3]) -> void:
+static func _panel(st: SurfaceTool, vertices: Array[Vector3], normals: Array[Vector3], part: Part = Part.PAINT) -> void:
 	var inward: bool = (vertices[1] - vertices[0]).cross(vertices[2] - vertices[0]).dot(normals[0]) > 0.0
 	for i: int in ([0, 2, 1, 0, 3, 2] if inward else [0, 1, 2, 0, 2, 3]):
 		st.set_color(Color.WHITE)
-		st.set_uv2(Vector2.ZERO)
+		st.set_uv2(Vector2(float(part), 0.0))
 		st.set_normal(normals[i])
 		st.add_vertex(vertices[i])
 
