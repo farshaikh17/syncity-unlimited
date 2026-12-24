@@ -1,8 +1,8 @@
 class_name SanctuarySystem
 extends RefCounted
-## Nature sanctuaries (§29). The player paints an area as a sanctuary: only paths, visitor centre,
-## watch towers and ranger station may be built there. Removing a sanctuary costs money and upsets
-## people. Sanctuaries raise nearby land value and tourism demand.
+## Nature sanctuaries (§29). The player paints an area as a sanctuary: only paths and visitor
+## centres may be built there. Removing a sanctuary costs money and upsets people.
+## Sanctuaries raise nearby land value and tourism demand.
 
 const DEFAULT_PATH: String = "res://data/sanctuaries.json"
 
