@@ -17,6 +17,8 @@ const VIEWS: Array[Dictionary] = [
 	{"label": "Fire", "mode": InfoViewOverlay.ViewMode.FIRE, "text": "How well the fire service reaches each place", "key": [[Color(0.98, 0.35, 0.15), "Well covered"], [Color(0.25, 0.25, 0.25), "Not covered"]]},
 	{"label": "Health", "mode": InfoViewOverlay.ViewMode.HEALTH, "text": "How well clinics reach each place", "key": [[Color(0.95, 0.95, 0.95), "Well covered"], [Color(0.25, 0.25, 0.25), "Not covered"]]},
 	{"label": "Schools", "mode": InfoViewOverlay.ViewMode.EDUCATION, "text": "How well schools reach each place", "key": [[Color(0.98, 0.72, 0.15), "Well covered"], [Color(0.25, 0.25, 0.25), "Not covered"]]},
+	{"label": "Parking", "mode": InfoViewOverlay.ViewMode.PARKING, "text": "Shops and industry need parking spaces; switch Parking on in City Options", "key": [[InfoViewOverlay.PARKING_OFF, "Parking off"], [InfoViewOverlay.PARKING_SHORT, "Short"], [InfoViewOverlay.PARKING_OK, "Enough"]]},
+	{"label": "Rubbish", "mode": InfoViewOverlay.ViewMode.RUBBISH, "text": "Green to red as rubbish piles up where there is not enough room to take it away", "key": [[Color(0.2, 0.8, 0.3), "Clear"], [Color(0.95, 0.15, 0.15), "Piled up"]]},
 ]
 
 var _overlay: InfoViewOverlay

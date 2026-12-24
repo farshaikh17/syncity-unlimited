@@ -1,5 +1,7 @@
 # 39: Trees, cars and streets that look finished (V3-815 to V3-817)
 
+**24 December, later: Antigravity does these now, not GPT (brief 41).**
+
 **GPT builds all three** (changed 24 December).
 
 For the first release (the owner, 24 December: no half-finished look). Same way of working as `38-blender-buildings.md`: Blender scripts, finished `.glb` files in the game, own designs or CC0, compared with real photographs before you show it.
