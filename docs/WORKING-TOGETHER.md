@@ -140,6 +140,8 @@ The owner added Antigravity as a further builder from 2026-12-24, for technical 
 
 ## 10. Goose
 
+**Stopped on 24 December: its queue is empty. Do not start work unless `TASKS.md` names a task again.**
+
 Added by the owner on 2026-12-24: the Goose app on their laptop with a free NVIDIA Nemotron model. Not yet proven, so it gets small, separate, low-risk tasks.
 
 - **Its tasks** are those in "Goose's queue" at the end of `TASKS.md`, **one at a time, in order**, from `docs/briefs/34-goose-tasks.md`. The next one starts only after the Sim City project has **merged** the one before, unless the queue in `TASKS.md` says two may be done in a row.
