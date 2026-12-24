@@ -8,19 +8,21 @@ const LEAF: Color = Color("#647c46")
 const LEAF_UVS: Array[Vector2] = [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
 
 
-static func build() -> ArrayMesh:
+static func build(mid_distance: bool = false) -> ArrayMesh:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var fork: Vector3 = Vector3(0.07, 2.1, -0.06)
 	var stem: Vector3 = Vector3(-0.09, 3.9, 0.12)
 	var foot: Vector3 = Vector3(-0.03, 0.4, 0.04)
-	_wood(st, Vector3.ZERO, foot, 0.23, 0.145, 8)
-	_wood(st, foot, fork, 0.151, 0.12, 7)
-	_wood(st, fork, stem, 0.128, 0.074, 7)
+	_wood(st, Vector3.ZERO, foot, 0.23, 0.145, 5 if mid_distance else 8)
+	_wood(st, foot, fork, 0.151, 0.12, 5 if mid_distance else 7)
+	_wood(st, fork, stem, 0.128, 0.074, 5 if mid_distance else 7)
 	var leader: Vector3 = Vector3(-0.24, 5.07, 0.25)
-	_wood(st, stem, leader, 0.081, 0.026, 6)
+	_wood(st, stem, leader, 0.081, 0.026, 4 if mid_distance else 6)
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 721
+	var leaf_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	leaf_rng.seed = 724
 	for limb: int in range(8):
 		var fraction: float = float(limb) / 7.0
 		var angle: float = float(limb) * 2.40
@@ -30,17 +32,21 @@ static func build() -> ArrayMesh:
 		var elbow: Vector3 = origin + direction * spread * 0.59 + Vector3.UP * 0.65
 		var tip: Vector3 = origin + direction * spread + Vector3.UP * rng.randf_range(1.28, 1.85)
 		var radius: float = lerpf(0.092, 0.046, fraction)
-		_wood(st, origin, elbow, radius, radius * 0.57, 6)
-		_wood(st, elbow, tip, radius * 0.60, 0.012, 5)
+		_wood(st, origin, elbow, radius, radius * 0.57, 4 if mid_distance else 6)
+		_wood(st, elbow, tip, radius * 0.60, 0.012, 4 if mid_distance else 5)
 		for twig: int in range(4):
-			var start: Vector3 = elbow.lerp(tip, 0.08 + float(twig) * 0.23)
+			var start: Vector3 = origin.lerp(elbow, 0.78) if twig == 0 else elbow.lerp(tip, float(twig) * 0.24)
 			var splay: Vector3 = direction.rotated(Vector3.UP, -0.92 if twig % 2 == 0 else 0.92)
-			var end: Vector3 = start + splay * rng.randf_range(0.32, 0.68) + Vector3.UP * rng.randf_range(0.28, 0.58)
+			var end: Vector3 = start + splay * rng.randf_range(0.37, 0.71) + Vector3.UP * rng.randf_range(0.38, 0.68)
+			if mid_distance:
+				_leaf_pair(st, start.lerp(end, 0.69), leaf_rng, leaf_rng.randf_range(0.42, 0.54))
+				continue
 			_wood(st, start, end, radius * 0.29, 0.006, 4)
 			for leaves: int in range(17):
-				var offset: Vector3 = Vector3(rng.randf_range(-0.27, 0.27), rng.randf_range(-0.22, 0.25), rng.randf_range(-0.27, 0.27))
-				var point: Vector3 = start.lerp(end, rng.randf_range(0.33, 1.0)) + offset
-				_leaf_pair(st, point, rng)
+				var offset := Vector3(leaf_rng.randf_range(-0.33, 0.33),
+					leaf_rng.randf_range(-0.25, 0.29), leaf_rng.randf_range(-0.33, 0.33))
+				var point: Vector3 = start.lerp(end, leaf_rng.randf_range(0.26, 1.0)) + offset
+				_leaf_pair(st, point, leaf_rng, leaf_rng.randf_range(0.18, 0.27))
 	return st.commit()
 
 
@@ -66,8 +72,7 @@ static func _wood(st: SurfaceTool, from: Vector3, to: Vector3, bottom: float, to
 			st.add_vertex(points[index])
 
 
-static func _leaf_pair(st: SurfaceTool, point: Vector3, rng: RandomNumberGenerator) -> void:
-	var size: float = rng.randf_range(0.16, 0.24)
+static func _leaf_pair(st: SurfaceTool, point: Vector3, rng: RandomNumberGenerator, size: float) -> void:
 	var turn: float = rng.randf() * TAU
 	var tilt: float = rng.randf_range(-0.92, 0.92)
 	var tone: Color = LEAF.lerp(Color("#789755"), rng.randf())
