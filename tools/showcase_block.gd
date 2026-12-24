@@ -100,4 +100,9 @@ static func shots(tile_size: float) -> Array[Dictionary]:
 	list.append({"name": "block_street_level", "focus": Vector3(center.x, 4.1, center.z),
 		"dist": 32.0, "yaw": -90.0, "pitch": 0.0, "time": 0.50,
 		"ui": false, "info": InfoViewOverlay.ViewMode.NONE})
+	var specimen: Vector2 = (Vector2(ORIGIN + Vector2i(6, 3)) + Vector2(1.5, 1.5)) * tile_size
+	list.append({"name": "block_apartment_front", "focus": Vector3(specimen.x, 13.4, specimen.y - 6.0),
+		"dist": 36.0, "yaw": 156.0, "pitch": -15.0, "time": 0.50, "ui": false, "info": InfoViewOverlay.ViewMode.NONE})
+	list.append({"name": "block_apartment_roof", "focus": Vector3(specimen.x, 21.0, specimen.y),
+		"dist": 58.0, "yaw": -25.0, "pitch": 31.0, "time": 0.50, "ui": false, "info": InfoViewOverlay.ViewMode.NONE})
 	return list

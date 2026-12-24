@@ -35,8 +35,13 @@ static func run(check: Callable) -> void:
 	for shot: Dictionary in shots:
 		distances.append(float(shot["dist"]))
 		times.append(float(shot["time"]))
-	check.call(shots.size() == 9 and distances.count(25.0) == 2 and distances.has(60.0) and distances.has(150.0) and distances.has(320.0) and times.has(0.04), "Showcase: street details, close/reverse, normal, far, evening and night cameras")
+	check.call(shots.size() == 11 and distances.count(25.0) == 2 and distances.has(60.0) and distances.has(150.0) and distances.has(320.0) and times.has(0.04), "Showcase: street details, close/reverse, normal, far, evening and night cameras")
 	check.call(is_equal_approx(float(shots[1]["yaw"]) - float(shots[0]["yaw"]), 180.0), "Showcase: opposite close camera for all-side review")
-	var street: Dictionary = shots.back()
+	var street: Dictionary = shots[8]
 	var focus: Vector3 = street["focus"]
 	check.call(street["name"] == "block_street_level" and is_equal_approx(focus.y, 4.1) and is_zero_approx(float(street["pitch"])), "Showcase: an eye-level view on the street axis")
+	var close: ArrayMesh = ShowcaseBuilding.build(true)
+	var mid: ArrayMesh = ShowcaseBuilding.build(false)
+	var bounds: AABB = close.get_aabb()
+	check.call(close.get_surface_count() == 1 and bounds.size.x < 24.0 and bounds.size.z < 24.0, "Apartment geometry stays within one surface and its three-tile lot")
+	check.call(bounds.size.y < 35.0 and close.surface_get_array_len(0) < 27000 and mid.surface_get_array_len(0) < 250, "Apartment stays within the full and mid geometry budgets")

@@ -66,6 +66,10 @@ func _run_captures() -> void:
 		quit(1)
 		return
 
+	if _showcase_art and ShowcaseBuilding.apply(_main.get_node("BuildingView") as BuildingView, _world.terrain.tile_size) < 3:
+		printerr("[CAPTURE] Could not find all apartment specimen batches")
+		quit(1)
+		return
 	(_main.get_node("MainMenu") as MainMenu).close()
 	_cam_rig = _main.get_node("CameraRig") as CameraRig
 	_day_night = _main.get_node("DayNightController") as DayNightController
@@ -113,7 +117,7 @@ func _run_captures() -> void:
 	var report: Dictionary = {
 		"task_id": _task_id,
 		"block_theme": _block_theme,
-		"showcase_art": false,
+		"showcase_art": _showcase_art,
 		"quality": int(_preset),
 		"gpu": RenderingServer.get_video_adapter_name(),
 		"pop": _world.demand_model.pop_total,
