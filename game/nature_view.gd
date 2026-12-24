@@ -4,7 +4,8 @@ extends Node3D
 
 const SPECIES_COUNT: int = 6
 const SIZES_PER_SPECIES: int = 3
-const LOD_FULL_DIST: float = 210.0
+const LOD_FULL_DIST: float = 100.0
+const LOD_SPECIES_DIST: float = 220.0
 const LOD_MID_DIST: float = 700.0
 const LOD_BILLBOARD_DIST: float = 2600.0
 const DETAIL_DIST: float = 190.0
@@ -31,6 +32,7 @@ var _dirty_cells: Dictionary = {}
 var _seen_services: Dictionary = {}
 var _seen_utilities: Dictionary = {}
 var _full: Array[ChunkedMultiMesh] = []
+var _species_mid: Array[ChunkedMultiMesh] = []
 var _mid_crown: ChunkedMultiMesh
 var _mid_cone: ChunkedMultiMesh
 var _far: ChunkedMultiMesh
@@ -71,10 +73,12 @@ func set_lod_scale(lod: float) -> void:
 	_ensure_assets()
 	for f: ChunkedMultiMesh in _full:
 		f.set_range(0.0, LOD_FULL_DIST * s)
+	for mid: ChunkedMultiMesh in _species_mid:
+		mid.set_range(LOD_FULL_DIST * s, LOD_SPECIES_DIST * s)
 	for f: ChunkedMultiMesh in [_shade_crown, _shade_cone]:
 		f.set_range(0.0, LOD_FULL_DIST * s)
 	for m: ChunkedMultiMesh in [_mid_crown, _mid_cone]:
-		m.set_range(LOD_FULL_DIST * s, LOD_MID_DIST * s)
+		m.set_range(LOD_SPECIES_DIST * s, LOD_MID_DIST * s)
 	_far.set_range(LOD_MID_DIST * s, LOD_BILLBOARD_DIST)
 	_bushes.set_range(0.0, DETAIL_DIST * s)
 	_rocks.set_range(0.0, DETAIL_DIST * 1.4 * s)
@@ -399,6 +403,7 @@ func _rebuild_cell(cell: Vector2i) -> void:
 
 	for sp: int in range(SPECIES_COUNT):
 		_full[sp].set_cell(cell, full[sp] as Array[Transform3D])
+		_species_mid[sp].set_cell(cell, full[sp] as Array[Transform3D])
 	_mid_crown.set_cell(cell, crown_x, crown_c)
 	_mid_cone.set_cell(cell, cone_x, cone_c)
 	_shade_crown.set_cell(cell, crown_x)
@@ -500,8 +505,9 @@ func _ensure_assets() -> void:
 	_foliage_mat = ShaderNoise.make_material("res://game/shaders/foliage.gdshader")
 	for sp: int in range(SPECIES_COUNT):
 		_full.append(_add_layer("TreesFull_%d" % sp, TreeModels.species(sp), 0.0, LOD_FULL_DIST, false, false))
-	_mid_crown = _add_layer("TreesMidCrown", TreeModels.simple_crown(MID_CROWN.y, MID_CROWN.x), LOD_FULL_DIST, LOD_MID_DIST, false, true)
-	_mid_cone = _add_layer("TreesMidCone", TreeModels.simple_cone(MID_CONE.y, MID_CONE.x), LOD_FULL_DIST, LOD_MID_DIST, false, true)
+		_species_mid.append(_add_layer("TreesSpeciesMid_%d" % sp, TreeModels.species(sp, true), LOD_FULL_DIST, LOD_SPECIES_DIST, false, false))
+	_mid_crown = _add_layer("TreesMidCrown", TreeModels.simple_crown(MID_CROWN.y, MID_CROWN.x), LOD_SPECIES_DIST, LOD_MID_DIST, false, true)
+	_mid_cone = _add_layer("TreesMidCone", TreeModels.simple_cone(MID_CONE.y, MID_CONE.x), LOD_SPECIES_DIST, LOD_MID_DIST, false, true)
 	_far = _add_layer("TreesFar", TreeModels.far_crown(FAR_SHAPE.y, FAR_SHAPE.x * 2.0), LOD_MID_DIST, LOD_BILLBOARD_DIST, false, true)
 	_far.cell_m = ChunkedMultiMesh.CELL_M * float(FAR_GROUP)
 	# Detailed trees borrow the shadow of the simple ones: the difference can't be seen on the ground.

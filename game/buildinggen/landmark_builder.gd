@@ -207,14 +207,8 @@ static func _bench(st: SurfaceTool, p: Vector3) -> void:
 
 
 static func _tree(st: SurfaceTool, p: Vector3, h: float, col: Color = LEAF) -> void:
-	if OPS.rough:
-		OPS.add_gem(st, p + Vector3(0.0, h * 0.55, 0.0), h * 0.36, h * 0.38, col, LAWN, 0.37)
-		return
-	add_frustum(st, p, h * 0.045, h * 0.025, h * 0.45, 6, Color(0.31, 0.23, 0.16), TRIM, false)
-	var blobs: Array[Vector4] = [Vector4(0.0, 0.62, 0.0, 0.27), Vector4(0.15, 0.52, 0.07, 0.20), Vector4(-0.13, 0.54, -0.10, 0.20), Vector4(0.02, 0.50, 0.16, 0.18)]
-	for i: int in range(blobs.size()):
-		var b: Vector4 = blobs[i]
-		_blob(st, p + Vector3(b.x, b.y, b.z) * h, b.w * h, col.darkened(0.05 * float(i)), LAWN)
+	var seed: float = float(posmod(hash(p), 1024)) / 1024.0
+	OPS.add_mini_tree(st, p, h, col, seed)
 
 
 static func _blob(st: SurfaceTool, c: Vector3, r: float, col: Color, mat_id: float) -> void:

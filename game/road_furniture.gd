@@ -14,7 +14,7 @@ const PARKED_PALETTE: Array[Color] = [
 ]
 
 ## Street trees use a simple crown beyond this distance.
-const TREE_FULL_M: float = 110.0
+const TREE_FULL_M: float = 100.0
 var sim_world: SimWorld
 var _lamp_bulb_mat: StandardMaterial3D
 var _pool_mat: ShaderMaterial
@@ -340,7 +340,7 @@ func _ensure_nodes() -> void:
 	var tree_mat: ShaderMaterial = ShaderNoise.make_material("res://game/shaders/foliage.gdshader")
 	_mmi_trees = _make_mmi("MedianTrees", TreeModels.street_tree(), tree_mat, 0.0, TREE_FULL_M, false, false)
 	var simple: ArrayMesh = TreeModels.simple_street_tree()
-	_mmi_trees_far = _make_mmi("MedianTreesFar", simple, tree_mat, TREE_FULL_M, 480.0, false, false)
+	_mmi_trees_far = _make_mmi("MedianTreesFar", TreeModels.species(1, true), tree_mat, TREE_FULL_M, 480.0, false, false)
 	_mmi_tree_shadows = _make_mmi("MedianTreeShadows", simple, tree_mat, 0.0, 260.0, true, false)
 	_mmi_tree_shadows.shadow_only = true
 	_signal_mat = ShaderMaterial.new()

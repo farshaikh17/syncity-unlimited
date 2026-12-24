@@ -9,16 +9,40 @@ static func run(assert_fn: Callable) -> void:
 		var leaf: Color = TreeModels.SPECIES_COLOR[sp]
 		assert_fn.call(leaf.g > leaf.r * 1.1 and leaf.g > leaf.b * 1.3, "Tree kind %d has green leaves" % sp)
 		assert_fn.call((leaf.a < 0.75) == NatureView.CONE_SPECIES.has(sp), "Only needle trees keep their colour in autumn (kind %d)" % sp)
-		var arrays: Array = TreeModels.species(sp).surface_get_arrays(0)
-		var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR] as PackedColorArray
-		var bark: int = 0
-		for c: Color in colors:
-			if c.a < 0.1:
-				bark += 1
-		assert_fn.call(bark > 0 and bark < colors.size() / 2, "Tree kind %d has a trunk and mostly leaves" % sp)
-		assert_fn.call(colors.size() / 3 <= 140, "Tree kind %d is at most 140 triangles (%d)" % [sp, colors.size() / 3])
+		var close: ArrayMesh = TreeModels.species(sp)
+		var mid: ArrayMesh = TreeModels.species(sp, true)
+		if close == null or mid == null:
+			assert_fn.call(false, "Tree kind %d loads both meshes" % sp)
+			continue
+		var close_bounds: AABB = close.get_aabb()
+		var mid_bounds: AABB = mid.get_aabb()
+		assert_fn.call(absf(close_bounds.position.y) < 0.01 and absf(mid_bounds.position.y) < 0.01,
+			"Tree kind %d is rooted at ground at both distances" % sp)
+		assert_fn.call(absf(close_bounds.size.y - mid_bounds.size.y) < 0.65,
+			"Tree kind %d retains its height when switching detail" % sp)
+		_test_tree_surface(close, leaf.a, 1050, "%d close" % sp, assert_fn)
+		_test_tree_surface(mid, leaf.a, 140, "%d mid" % sp, assert_fn)
 	assert_fn.call(_all_kind(TreeModels.rock(), 0.0) and _all_kind(TreeModels.tuft(), 0.0), "Stones and grass never lose their leaves")
 	_test_natural_palette_and_variation(assert_fn)
+
+
+static func _test_tree_surface(mesh: ArrayMesh, leaf_kind: float, budget: int, label: String, assert_fn: Callable) -> void:
+	var arrays: Array = mesh.surface_get_arrays(0)
+	var tints: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var coordinates: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var has_bark: bool = false
+	var has_leaves: bool = false
+	var atlas_ok: bool = true
+	for i: int in range(tints.size()):
+		if tints[i].a < 0.02:
+			has_bark = true
+		else:
+			has_leaves = true
+			atlas_ok = atlas_ok and absf(tints[i].a - leaf_kind) < 0.02 and coordinates[i].x > 0.0
+	assert_fn.call(has_bark and has_leaves and atlas_ok, "Tree %s has bark and mapped, season-aware leaves" % label)
+	assert_fn.call(not indices.is_empty() and indices.size() / 3 <= budget,
+		"Tree %s uses %d indexed triangles within %d" % [label, indices.size() / 3, budget])
 
 
 static func _all_kind(mesh: ArrayMesh, alpha: float) -> bool:

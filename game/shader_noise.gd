@@ -38,4 +38,6 @@ static func make_material(shader_path: String) -> ShaderMaterial:
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = load(shader_path) as Shader
 	mat.set_shader_parameter("noise_tex", get_texture())
+	if shader_path in ["res://game/shaders/foliage.gdshader", "res://game/shaders/building_facade.gdshader"]:
+		mat.set_shader_parameter("tree_sprigs", preload("res://assets/textures/tree_sprigs/sprigs.png"))
 	return mat

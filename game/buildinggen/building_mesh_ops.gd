@@ -230,10 +230,7 @@ static func add_mini_tree(st: SurfaceTool, base: Vector3, h: float, col: Color, 
 	if rough:
 		add_gem(st, base + Vector3(0.0, h * 0.62, 0.0), h * 0.28, h * 0.27, col, MAT_LAWN, seed_f)
 		return
-	add_oct_prism(st, base, 0.16, h * 0.46, 6, Color(0.29, 0.22, 0.15), MAT_TRIM, 0.0, seed_f)
-	add_oct_prism(st, base + Vector3(0.0, h * 0.40, 0.0), h * 0.28, h * 0.34, 7, col.darkened(0.06), MAT_LAWN, 0.0, seed_f)
-	add_oct_prism(st, base + Vector3(h * 0.09, h * 0.56, h * 0.07), h * 0.22, h * 0.28, 6, col.lightened(0.05), MAT_LAWN, 0.0, seed_f)
-	add_oct_prism(st, base + Vector3(-h * 0.08, h * 0.52, -h * 0.06), h * 0.18, h * 0.25, 6, col, MAT_LAWN, 0.0, seed_f)
+	TreeModels.add_lot_tree(st, base, h, col, seed_f)
 
 
 ## Two five-sided cones joined at their bases: the cheapest shape that still reads as a tree crown from every side.

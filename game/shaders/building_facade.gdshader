@@ -8,6 +8,7 @@ uniform float late_night = 0.0;
 uniform float abandoned_mode = 0.0;
 global uniform float weather_wet;
 global uniform float weather_snow;
+uniform sampler2D tree_sprigs : filter_linear_mipmap, repeat_disable;
 
 // Vertex encoding:
 // COLOR.rgb = base sRGB material tint
@@ -17,7 +18,7 @@ global uniform float weather_snow;
 //   0.35 = stone/concrete/plaza
 //   0.50 = roof shingle/terracotta/slate/gravel
 //   0.65 = curtain glass / storefront window glass
-//   0.80 = lawn / hedge / foliage
+//   0.80 = lawn / hedge / foliage, 0.84 = tree sprig atlas
 //   0.92 = trim / awning / metal / door / wood
 //   1.00 = bright sign / accent / headlight
 // UV = real-world local coordinates in meters (x = along wall, y = height above ground)
@@ -162,7 +163,14 @@ void fragment() {
 		rough = mix(0.42, 0.08, mullion);
 		metal = mix(0.50, 0.28, mullion);
 	} else if (kind < 0.86) {
-		if (v_world_norm.y > 0.95) {
+		if (kind > 0.82) {
+			vec4 scan = texture(tree_sprigs, UV);
+			if (scan.a < 0.38) {
+				discard;
+			}
+			base_c *= mix(0.38, 0.84, scan.r);
+			NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, 0.43));
+		} else if (v_world_norm.y > 0.95) {
 			// Lawns: the same grass as the open land, a little more cared for.
 			float patches = noise2(v_world_pos.xz * 0.16) * 0.6 + noise2(v_world_pos.xz * 2.4) * 0.4;
 			base_c = mix(base_c * 1.7, vec3(0.165, 0.235, 0.062), 0.5) * (0.74 + patches * 0.52);

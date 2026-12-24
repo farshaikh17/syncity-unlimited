@@ -15,68 +15,59 @@ const SPECIES_COLOR: Array[Color] = [
 ]
 
 
-static func species(index: int) -> ArrayMesh:
-	var leaf: Color = SPECIES_COLOR[index]
-	match index:
-		0: return broadleaf(leaf, 5.8, 2.9)
-		1: return broadleaf(leaf, 5.2, 2.6)
-		2: return birch(leaf)
-		3: return pine(leaf)
-		4: return cypress(leaf)
-	return willow(leaf)
+const MODEL_NAMES: Array[String] = ["oak", "maple", "birch", "pine", "cypress", "willow"]
+const MODEL_ROOT: String = "res://assets/models/blender/trees/"
+const LOT_SPECIES: Array[int] = [0, 1, 2, 5]
+
+static var _lot_surfaces: Array[Array] = _load_lot_surfaces()
 
 
-static func broadleaf(leaf_col: Color, h: float, rad: float) -> ArrayMesh:
-	var st: SurfaceTool = _begin()
-	_add_cylinder(st, Vector3.ZERO, 0.32, 0.18, h * 0.50, 4, BARK)
-	# Three overlapping clusters keep an irregular silhouette at under half the triangles of the old five.
-	_add_blob(st, Vector3(0.0, h * 0.72, 0.0), Vector3(rad * 0.88, rad * 0.70, rad * 0.88), 9, leaf_col.lightened(0.05))
-	_add_blob(st, Vector3(rad * 0.50, h * 0.57, rad * 0.28), Vector3(rad * 0.64, rad * 0.52, rad * 0.60), 6, leaf_col, 3)
-	_add_blob(st, Vector3(-rad * 0.46, h * 0.56, -rad * 0.28), Vector3(rad * 0.62, rad * 0.50, rad * 0.58), 6, leaf_col.darkened(0.07), 3)
-	return _finish(st)
-
-
-static func birch(leaf_col: Color) -> ArrayMesh:
-	var st: SurfaceTool = _begin()
-	_add_cylinder(st, Vector3.ZERO, 0.22, 0.12, 5.2, 6, Color(0.80, 0.78, 0.74, SOLID))
-	_add_blob(st, Vector3(0.0, 4.4, 0.0), Vector3(1.6, 1.8, 1.6), 8, leaf_col)
-	_add_blob(st, Vector3(0.45, 5.7, 0.15), Vector3(1.15, 1.4, 1.15), 7, leaf_col.lightened(0.06))
-	return _finish(st)
-
-
-static func pine(leaf_col: Color) -> ArrayMesh:
-	var st: SurfaceTool = _begin()
-	_add_cylinder(st, Vector3.ZERO, 0.28, 0.12, 2.2, 6, BARK)
-	_add_cone(st, Vector3(0.0, 1.4, 0.0), 2.3, 3.2, 7, leaf_col.darkened(0.10))
-	_add_cone(st, Vector3(0.0, 3.1, 0.0), 1.85, 2.9, 7, leaf_col)
-	_add_cone(st, Vector3(0.0, 4.7, 0.0), 1.25, 2.6, 7, leaf_col.lightened(0.05))
-	return _finish(st)
-
-
-static func cypress(leaf_col: Color) -> ArrayMesh:
-	var st: SurfaceTool = _begin()
-	_add_cylinder(st, Vector3.ZERO, 0.20, 0.12, 1.4, 5, BARK)
-	_add_blob(st, Vector3(0.0, 4.5, 0.0), Vector3(1.05, 3.8, 1.05), 7, leaf_col)
-	return _finish(st)
-
-
-static func willow(leaf_col: Color) -> ArrayMesh:
-	var st: SurfaceTool = _begin()
-	_add_cylinder(st, Vector3.ZERO, 0.36, 0.22, 2.8, 6, BARK)
-	_add_blob(st, Vector3(0.0, 3.6, 0.0), Vector3(3.1, 2.0, 3.1), 9, leaf_col.lightened(0.04))
-	_add_blob(st, Vector3(1.2, 2.8, 0.8), Vector3(1.4, 1.8, 1.4), 6, leaf_col.darkened(0.06), 3)
-	_add_blob(st, Vector3(-1.2, 2.7, -0.7), Vector3(1.4, 1.8, 1.4), 6, leaf_col.darkened(0.06), 3)
-	return _finish(st)
+static func species(index: int, mid: bool = false) -> ArrayMesh:
+	var suffix: String = "_mid" if mid else ""
+	return BlenderApartment.load_mesh(MODEL_ROOT + MODEL_NAMES[index] + suffix + ".glb")
 
 
 static func street_tree() -> ArrayMesh:
-	var st: SurfaceTool = _begin()
-	var leaf: Color = SPECIES_COLOR[1]
-	_add_cylinder(st, Vector3.ZERO, 0.17, 0.12, 2.8, 5, BARK)
-	_add_blob(st, Vector3(0.0, 3.75, 0.0), Vector3(1.6, 1.35, 1.6), 8, leaf)
-	_add_blob(st, Vector3(0.55, 3.25, 0.45), Vector3(1.10, 0.95, 1.10), 6, leaf.lightened(0.04))
-	_add_blob(st, Vector3(-0.52, 3.18, -0.42), Vector3(1.05, 0.90, 1.02), 6, leaf.darkened(0.08))
-	return _finish(st)
+	return species(1)
+
+
+static func add_lot_tree(st: SurfaceTool, base: Vector3, height: float, tint: Color, seed: float) -> void:
+	var variation: float = fposmod(seed, 1.0)
+	var choice: int = mini(int(variation * LOT_SPECIES.size()), LOT_SPECIES.size() - 1)
+	var raw: Array = _lot_surfaces[choice]
+	if raw.is_empty():
+		return
+	var positions: PackedVector3Array = raw[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = raw[Mesh.ARRAY_NORMAL]
+	var tints: PackedColorArray = raw[Mesh.ARRAY_COLOR]
+	var uvs: PackedVector2Array = raw[Mesh.ARRAY_TEX_UV]
+	var indices: PackedInt32Array = raw[Mesh.ARRAY_INDEX]
+	var scale_factor: float = height / float(raw[Mesh.ARRAY_MAX])
+	var yaw: Basis = Basis(Vector3.UP, variation * TAU)
+	for triangle: int in range(0, indices.size(), 3):
+		var foliage: bool = tints[indices[triangle]].a > 0.25
+		# The facade shader culls back faces, so each leaf card has two sides in combined lot meshes.
+		for corner: int in (6 if foliage else 3):
+			var slot: int = corner if corner < 3 else 5 - corner
+			var i: int = indices[triangle + slot]
+			var color: Color = tints[i].lerp(tint, 0.26) if foliage else tints[i]
+			color.a = 0.84 if foliage else 0.92
+			st.set_color(color)
+			st.set_normal(yaw * normals[i] * (-1.0 if corner >= 3 else 1.0))
+			st.set_uv(uvs[i] if foliage else Vector2(positions[i].x, positions[i].y))
+			st.set_uv2(Vector2(0.0, variation))
+			st.add_vertex(base + yaw * positions[i] * scale_factor)
+
+
+static func _load_lot_surfaces() -> Array[Array]:
+	var surfaces: Array[Array] = []
+	for index: int in LOT_SPECIES:
+		var mesh: ArrayMesh = species(index, true)
+		var raw: Array = mesh.surface_get_arrays(0) if mesh != null else []
+		if not raw.is_empty():
+			raw.append(mesh.get_aabb().size.y)
+		surfaces.append(raw)
+	return surfaces
 
 
 ## One crown on a thin trunk: the same height and width as the full street tree.
