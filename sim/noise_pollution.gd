@@ -59,22 +59,30 @@ static func add_traffic_rows(world: SimWorld, coarse: GridLayer, y_start: int, y
 	var cw: int = coarse.width
 	var traf: PackedFloat32Array = world.traffic_layer.raw_floats()
 	var rg: RoadGraph = world.road_graph
+	var road_tiles: Dictionary = rg.road_tiles
+	# Precompute per-road-type multipliers so the inner loop avoids array scans.
+	var mult_by_type: Dictionary = {
+		"highway": base * float(n_cfg.get("highway", 1.5)),
+		"expressway": base * float(n_cfg.get("highway", 1.5)),
+		"avenue": base * float(n_cfg.get("avenue", 1.0)),
+		"boulevard": base * float(n_cfg.get("avenue", 1.0)),
+		"grand_boulevard": base * float(n_cfg.get("avenue", 1.0)),
+	}
 	var ys: int = clampi(y_start, 0, world.height)
 	var ye: int = clampi(y_end, ys, world.height)
-	for y: int in range(ys, ye):
-		var cy_off: int = (y / 4) * cw
-		var row_off: int = y * world.width
-		for x: int in range(world.width):
-			var tv: float = traf[row_off + x]
-			if tv > 0.0:
-				var mult: float = base
-				var rt: String = rg.get_road_type(Vector2i(x, y))
-				if RoadGraph.is_highway(rt):
-					mult *= float(n_cfg.get("highway", 1.5))
-				elif RoadGraph.is_avenue(rt):
-					mult *= float(n_cfg.get("avenue", 1.0))
-				var cidx: int = cy_off + (x / 4)
-				cf[cidx] = minf(255.0, cf[cidx] + tv * mult)
+	# Only tiles that have roads can have traffic noise: far fewer than every tile.
+	for key_v in road_tiles.keys():
+		var t: Vector2i = key_v as Vector2i
+		var x: int = t.x
+		var y: int = t.y
+		if y < ys or y >= ye:
+			continue
+		var tv: float = traf[y * world.width + x]
+		if tv > 0.0:
+			var rt: String = str(road_tiles[t])
+			var mult: float = mult_by_type.get(rt, base)
+			var cidx: int = (y / 4) * cw + (x / 4)
+			cf[cidx] = minf(255.0, cf[cidx] + tv * mult)
 
 
 static func diffuse_and_quiet(world: SimWorld, coarse: GridLayer) -> void:
