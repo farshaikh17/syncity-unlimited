@@ -4,7 +4,7 @@ extends RefCounted
 ## scenarios, maps and themes it finds, applies no changes when no mod is enabled, and really loads
 ## a mod and checks what it changed.
 
-static static func run(assert_fn: Callable) -> void:
+static func run(assert_fn: Callable) -> void:
 	# The loader lists mods (an array, possibly empty when none are installed).
 	var mods: Array = ModLoader.list_mods()
 	assert_fn.call(mods is Array, "Mod loader: list_mods returns an array (%d mods)" % mods.size())
