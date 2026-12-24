@@ -63,8 +63,8 @@ The owner will install and play only when it looks and works finished. Everythin
 | Cars drive on ramps and flyovers | V3-600 | Antigravity | waiting |
 | Big cities stay fast | V3-601 | Antigravity | waiting |
 | Check that sample cities load and run | V3-802 | Antigravity | waiting for V3-801 |
-| Saving keeps everything | V3-763 to V3-766 | OpenCode (chat 2, after houses) | waiting |
-| Parking and Rubbish map views | V3-732, V3-733 | OpenCode (chat 2, after houses) | waiting |
+| Saving keeps everything | V3-763 to V3-766 | OpenCode (chat 4) | waiting |
+| Parking and Rubbish map views | V3-732, V3-733 | OpenCode (chat 4) | waiting |
 | Final test of the whole game | V3-818 | Claude | after all of the above |
 | Laptop speed test and play | | Owner | after the final test |
 
@@ -147,10 +147,10 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-721 | One finished street with the free art (brief 33) | GPT | in-progress | #331 draft; needs after pictures and the owner's approval |
 | V3-730 | Tests for the route-finding queue (brief 34) | Goose | done | #344 (Goose) |
 | V3-731 | Help topics for Parking and Rubbish (brief 34) | Goose | done | #345 (Goose) |
-| V3-732 | Parking map view (brief 34) | OpenCode | todo | Chat 2, after V3-811. Goose's try is on `goose/V3-732-map-views` (#347) |
-| V3-733 | Rubbish map view (brief 34) | OpenCode | todo | Chat 2, same branch as V3-732 |
+| V3-732 | Parking map view (brief 34) | OpenCode | todo | Chat 4. Goose's try is on `goose/V3-732-map-views` (#347) |
+| V3-733 | Rubbish map view (brief 34) | OpenCode | todo | Chat 4, same branch as V3-732 |
 | V3-734 | Fix the Rubbish help text (brief 34) | Goose | done | #348 (Goose) |
-| V3-735 to V3-754 | Tests for twenty parts of the game logic, one file each (brief 34) | Goose | closed | The merged ones stay; the rest are dropped (24 December) |
+| V3-735 to V3-754 | Tests for twenty parts of the game logic, one file each (brief 34) | Goose | closed | The merged ones stay. 735 and 736: Goose again; 737: OpenCode chat 5; the rest dropped (24 December) |
 | V3-800 | Guided run through the game (brief 35) | unassigned | todo | Waits for the owner's yes |
 | V3-810 | Blender buildings: the game uses the apartments (brief 38) | GPT | todo | Owner's choice, 24 December |
 | V3-811 | Blender buildings: houses and walk-ups (brief 38) | OpenCode | todo | Chat 2 |
@@ -158,7 +158,7 @@ Claude teams build how it works, with a plain screen. GPT makes the screens and 
 | V3-812 | Blender buildings: shops and offices (brief 38) | OpenCode | todo | First task; the plan thread reviews it before the next |
 | V3-813, V3-814 | Blender buildings: industry, public buildings (brief 38) | OpenCode | todo | After the V3-812 fixes; no wait for review |
 | V3-815 to V3-817 | Trees, cars and streets that look finished (brief 39) | GPT | todo | First release |
-| V3-763 to V3-766 | Saving keeps everything (brief 37) | OpenCode | todo | First release. Chat 2, after V3-811 |
+| V3-763 to V3-766 | Saving keeps everything (brief 37) | OpenCode | todo | First release. Chat 4 |
 | V3-818 | Final test of the whole game | Claude | todo | When the rest of the first release is merged |
 | V3-801 | Sample region with finished cities, residential first (brief 36) | GPT | todo | The owner said yes on 24 December |
 | V3-802 | Automatic check that every sample city loads and runs (brief 36) | Antigravity | todo | After V3-801 and its current queue |
@@ -465,11 +465,13 @@ Rules: section 9 of `docs/WORKING-TOGETHER.md`. One small pull request each.
 ## OpenCode's queue
 Rules: section 11 of `docs/WORKING-TOGETHER.md`. Each chat does only its own line, one branch and draft pull request per task.
 - **Chat 1:** V3-812 fixes (PR #375), then V3-813, then V3-814 (brief 38). No wait for review.
-- **Chat 2:** V3-811, houses and walk-ups (brief 38), in new files `tools/blender/make_home_*.py` only. **Then, without waiting:** V3-732 and V3-733 together (brief 34, G4, G5 and N1), then V3-763, 764, 765 and 766 (brief 37, "Saving tests"), each from `main`.
+- **Chat 2:** V3-811, houses and walk-ups (brief 38), in new files `tools/blender/make_home_*.py` only. Then stop.
 - **Chat 3** (a model not tried yet): V3-605, the fuel refinery (brief 19). One task, then stop for review.
+- **Chat 4** (DeepSeek, first release): V3-732 and V3-733 together (brief 34, G4, G5 and N1), then V3-763, 764, 765 and 766 (brief 37, "Saving tests"), each from `main`. **No Godot on the laptop:** the draft pull request's GitHub check is the test run.
+- **Chat 5** (another untried model): V3-737, tests for `sim/bus_lanes.gd`, in `tests/test_oc_bus_lanes.gd` (at least 6 checks that each show a change). One task, then stop. **No Godot on the laptop**, as chat 4.
 
 ## Goose's queue
-**Empty. Goose is stopped** (24 December): its chats looped. Do not start a task; its unfinished release work moved to OpenCode.
+**One chat only** (24 December). Rules: section 10 of `docs/WORKING-TOGETHER.md` and brief 34's test tasks. In order, each on its own new branch from `main`: **V3-735** tests for `sim/fires.gd` (`goose/V3-735-fires-2`), then **V3-736** tests for `sim/milestones.gd` (`goose/V3-736-milestones-2`). Then stop.
 
 ## Later (wanted by the owner, low priority)
 A solid general game that looks and feels good comes first. Other ideas are in the table below. Then: Indian festivals; monsoon with flooding and drains; Mumbai style local trains and markets.
