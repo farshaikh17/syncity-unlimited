@@ -14,9 +14,12 @@ void fragment() {
 	if (part == 1) {
 		c = vec3(0.035, 0.05, 0.065);
 		if (showcase_glass) {
-			float grazing = pow(1.0 - max(dot(NORMAL, VIEW), 0.0), 2.0);
-			float sky = clamp((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y, 0.0, 1.0);
-			c = mix(c, vec3(0.27, 0.33, 0.38), 0.18 + max(grazing * 0.55, sky * 0.45));
+			float facing = max(dot(NORMAL, VIEW), 0.0);
+			vec3 reflected = mat3(INV_VIEW_MATRIX) * reflect(-VIEW, NORMAL);
+			float sky = smoothstep(-0.16, 0.45, reflected.y);
+			vec3 surroundings = mix(vec3(0.115, 0.121, 0.115), vec3(0.29, 0.36, 0.41), sky);
+			float fresnel = mix(0.22, 0.69, pow(1.0 - facing, 2.2));
+			c = mix(c, surroundings, fresnel);
 		}
 		ROUGHNESS = 0.1;
 		METALLIC = 0.3;
