@@ -876,69 +876,100 @@ func _find_open_jobs_ranked(start_rt: Vector2i, needed: int, job_slots: Dictiona
 		found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["minutes"]) < float(b["minutes"]))
 		return {"candidates": found, "prev_node": prev_node, "prev_edge": prev_edge}
 
+	# Dijkstra distances from start_rt, computed once per street per month and cached so every
+	# commuter share of the same street reuses the same search instead of repeating it.
+	var cache_key: String = str(start_rt.x) + "," + str(start_rt.y)
+	var cached: Dictionary = _job_tree_cache.get(cache_key, {})
 	var dist: Dictionary = {}
-	var open: MinHeap = MinHeap.new()
-	if rg.nodes.has(start_rt):
-		dist[start_rt] = 0.0
-		open.push(0.0, start_rt)
-	elif start_eid >= 0:
-		var edge: Dictionary = rg.edges[start_eid]
-		var pts: Array[Vector2i] = edge["tiles"] as Array[Vector2i]
-		var idx: int = pts.find(start_rt)
-		var denom: float = float(maxi(1, pts.size() - 1))
-		var full_m: float = _minutes_now(start_eid, rg)
-		var flow: int = int(edge.get("flow", 0))
-		var anchors: Array = []
-		if flow <= 0:
-			anchors.append([edge["from"], full_m * (float(idx) / denom)])
-		if flow >= 0:
-			anchors.append([edge["to"], full_m * (float(pts.size() - 1 - idx) / denom)])
-		for pair: Array in anchors:
-			var np: Vector2i = rg.place_after(pair[0] as Vector2i, start_eid)
-			var dm: float = float(pair[1])
-			if dm <= max_min and (not dist.has(np) or dm < float(dist[np])):
-				dist[np] = dm
-				prev_node[np] = start_rt
-				prev_edge[np] = start_eid
-				open.push(dm, np)
+	if cached.is_empty():
+		var open: MinHeap = MinHeap.new()
+		if rg.nodes.has(start_rt):
+			dist[start_rt] = 0.0
+			open.push(0.0, start_rt)
+		elif start_eid >= 0:
+			var edge: Dictionary = rg.edges[start_eid]
+			var pts: Array[Vector2i] = edge["tiles"] as Array[Vector2i]
+			var idx: int = pts.find(start_rt)
+			var denom: float = float(maxi(1, pts.size() - 1))
+			var full_m: float = _minutes_now(start_eid, rg)
+			var flow: int = int(edge.get("flow", 0))
+			var anchors: Array = []
+			if flow <= 0:
+				anchors.append([edge["from"], full_m * (float(idx) / denom)])
+			if flow >= 0:
+				anchors.append([edge["to"], full_m * (float(pts.size() - 1 - idx) / denom)])
+			for pair: Array in anchors:
+				var np: Vector2i = rg.place_after(pair[0] as Vector2i, start_eid)
+				var dm: float = float(pair[1])
+				if dm <= max_min and (not dist.has(np) or dm < float(dist[np])):
+					dist[np] = dm
+					prev_node[np] = start_rt
+					prev_edge[np] = start_eid
+					open.push(dm, np)
 
+		var some_banned: bool = rg.bans_turns()
+		while not open.is_empty():
+			var bd: float = open.peek_key()
+			var u: Vector2i = open.pop() as Vector2i
+			if bd > float(dist[u]) + 0.000001:
+				continue
+			if bd > max_min:
+				break
+
+			var node: Vector2i = RoadGraph.place_tile(u) if some_banned else u
+			var came_by: int = int(prev_edge.get(u, -1))
+			for eid_v: Variant in (rg.adjacency.get(node, []) as Array):
+				var eid: int = int(eid_v)
+				if eid == start_eid or eid == came_by:
+					continue
+				var edge: Dictionary = rg.edges[eid]
+				if not rg.edge_enterable(edge, node) or (some_banned and not rg.may_turn(node, came_by, eid)):
+					continue
+				var full_m: float = _cost[eid]
+				if full_m < 0.0:
+					full_m = _minutes_now(eid, rg)
+				var v: Vector2i = edge["to"] as Vector2i if (edge["from"] as Vector2i) == node else (edge["from"] as Vector2i)
+				if some_banned:
+					v = rg.place_after(v, eid)
+
+				var nd: float = bd + full_m
+				if nd <= max_min and (not dist.has(v) or nd < float(dist[v])):
+					dist[v] = nd
+					prev_node[v] = u
+					prev_edge[v] = eid
+					open.push(nd, v)
+
+		_job_tree_cache[cache_key] = {"dist": dist.duplicate(), "prev_node": prev_node.duplicate(), "prev_edge": prev_edge.duplicate()}
+	else:
+		dist = cached["dist"] as Dictionary
+		prev_node = cached["prev_node"] as Dictionary
+		prev_edge = cached["prev_edge"] as Dictionary
+
+	# Find jobs using cached distances, iterating in distance order (same order as Dijkstra).
 	var some_banned: bool = rg.bans_turns()
-	while not open.is_empty():
-		var bd: float = open.peek_key()
-		var u: Vector2i = open.pop() as Vector2i
-		if bd > float(dist[u]) + 0.000001:
-			continue
+	var sorted_nodes: Array = dist.keys()
+	sorted_nodes.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return float(dist[a]) < float(dist[b]))
+	for node: Vector2i in sorted_nodes:
+		var bd: float = float(dist[node])
 		if bd > max_min:
 			break
-
-		var node: Vector2i = RoadGraph.place_tile(u) if some_banned else u
-		var came_by: int = int(prev_edge.get(u, -1))
 		if node_has_jobs.has(node) and int(job_slots.get(node, 0)) > 0:
-			found.append({"job_tile": node, "minutes": bd, "via_node": u, "job_eid": -1, "same_edge": false})
+			found.append({"job_tile": node, "minutes": bd, "via_node": node, "job_eid": -1, "same_edge": false})
 			if not counted.has(node):
 				counted[node] = true
 				cap_found += int(job_slots[node])
-			if cap_found >= needed:
-				break
-
 		for eid_v: Variant in (rg.adjacency.get(node, []) as Array):
 			var eid: int = int(eid_v)
-			if eid == start_eid or eid == came_by:
+			if eid == start_eid:
 				continue
 			var edge: Dictionary = rg.edges[eid]
-			if not rg.edge_enterable(edge, node) or (some_banned and not rg.may_turn(node, came_by, eid)):
-				continue
 			var full_m: float = _cost[eid]
 			if full_m < 0.0:
 				full_m = _minutes_now(eid, rg)
-			var v: Vector2i = edge["to"] as Vector2i if (edge["from"] as Vector2i) == node else (edge["from"] as Vector2i)
-			if some_banned:
-				v = rg.place_after(v, eid)
-
 			if edge_to_jobs.has(eid):
 				var pts: Array[Vector2i] = edge["tiles"] as Array[Vector2i]
-				var u_at_start: bool = (pts[0] == node)
 				var denom: float = float(maxi(1, pts.size() - 1))
+				var u_at_start: bool = (pts[0] == node)
 				for jt: Vector2i in (edge_to_jobs[eid] as Array):
 					var avail: int = int(job_slots.get(jt, 0))
 					if avail <= 0:
@@ -947,19 +978,10 @@ func _find_open_jobs_ranked(start_rt: Vector2i, needed: int, job_slots: Dictiona
 					var steps: int = j_idx if u_at_start else (pts.size() - 1 - j_idx)
 					var jm: float = bd + full_m * (float(steps) / denom)
 					if jm <= max_min:
-						found.append({"job_tile": jt, "minutes": jm, "via_node": u, "job_eid": eid, "same_edge": false})
+						found.append({"job_tile": jt, "minutes": jm, "via_node": node, "job_eid": eid, "same_edge": false})
 						if not counted.has(jt):
 							counted[jt] = true
 							cap_found += avail
-
-			if cap_found >= needed:
-				break
-			var nd: float = bd + full_m
-			if nd <= max_min and (not dist.has(v) or nd < float(dist[v])):
-				dist[v] = nd
-				prev_node[v] = u
-				prev_edge[v] = eid
-				open.push(nd, v)
 
 	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["minutes"]) < float(b["minutes"]))
 	return {"candidates": found, "prev_node": prev_node, "prev_edge": prev_edge}
