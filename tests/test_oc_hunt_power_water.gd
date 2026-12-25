@@ -21,8 +21,8 @@ static func _test_power_and_water_layers(assert_fn: Callable) -> void:
 	world.command_bus.place_service(Vector2i(30, 32), "water_tower")
 	world.tick(30)
 
-	assert_fn.call(world.utilities.power_layer.get_size() > 0, "HuntPowerWater: power layer exists")
-	assert_fn.call(world.utilities.water_layer.get_size() > 0, "HuntPowerWater: water layer exists")
+	assert_fn.call(world.utilities.power_layer != null and world.utilities.power_layer.width > 0, "HuntPowerWater: power layer exists")
+	assert_fn.call(world.utilities.water_layer != null and world.utilities.water_layer.width > 0, "HuntPowerWater: water layer exists")
 
 	var path: String = "user://test_oc_hunt_power_water.city"
 	assert_fn.call(SaveLoad.save_to_file(world, path), "HuntPowerWater: city saved")
@@ -30,8 +30,8 @@ static func _test_power_and_water_layers(assert_fn: Callable) -> void:
 	var loaded: SimWorld = SaveLoad.load_from_file(path)
 	assert_fn.call(loaded != null, "HuntPowerWater: city loaded")
 	if loaded != null:
-		assert_fn.call(loaded.utilities.power_layer.get_size() > 0, "HuntPowerWater: power layer survived load")
-		assert_fn.call(loaded.utilities.water_layer.get_size() > 0, "HuntPowerWater: water layer survived load")
+		assert_fn.call(loaded.utilities.power_layer != null and loaded.utilities.power_layer.width > 0, "HuntPowerWater: power layer survived load")
+		assert_fn.call(loaded.utilities.water_layer != null and loaded.utilities.water_layer.width > 0, "HuntPowerWater: water layer survived load")
 		assert_fn.call(loaded.state_hash() == world.state_hash(), "HuntPowerWater: state hash matches after load")
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
