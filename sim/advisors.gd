@@ -428,54 +428,40 @@ func _reconcile(s: AdvisorState, advice: Array[Dictionary], month: int) -> void:
 	for a: Dictionary in advice:
 		if int(a["advisor"]) == id:
 			current.append(a)
-	# Find the most urgent current problem with a non-empty problem id.
-	var best_pid: String = ""
-	var best_sev: int = -1
-	var best_text: String = ""
-	var best_tile: Vector2i = NO_PLACE
-	var best_tool: String = ""
+	var open_ids: Array[String] = []
+	for p: Problem in s.problems:
+		open_ids.append(p.id)
+	# Update or escalate problems that are still present.
 	for a: Dictionary in current:
 		var pid: String = str(a.get("problem", ""))
 		if pid.is_empty():
 			continue
-		var sev: int = int(a["severity"])
-		if sev > best_sev:
-			best_sev = sev
-			best_pid = pid
-			best_text = str(a.get("text", ""))
-			best_tile = a.get("tile", NO_PLACE) as Vector2i
-			best_tool = str(a.get("tool", ""))
-	# No current problem: clear tracked problems (solved).
-	if best_pid.is_empty():
-		s.problems.clear()
-		return
-	# Check if this problem is already being tracked.
-	var existing: Problem = null
-	for p: Problem in s.problems:
-		if p.id == best_pid:
-			existing = p
-			break
-	if existing == null:
-		# New problem: replace all tracked problems with this one.
-		s.problems.clear()
-		var np: Problem = Problem.new()
-		np.id = best_pid
-		np.text = best_text
-		np.severity = best_sev
-		np.months = 0
-		np.tile = best_tile
-		np.tool = best_tool
-		s.problems.append(np)
-	else:
-		# Existing problem persists: update it.
-		existing.text = best_text
-		existing.severity = best_sev
-		existing.tile = best_tile
-		existing.tool = best_tool
-		existing.months += 1
-		if existing.months >= PROBLEM_ESCALATE_MONTHS and existing.severity < Severity.URGENT:
-			existing.severity += 1
-			existing.months = 0
+		var found: Problem = null
+		for p: Problem in s.problems:
+			if p.id == pid:
+				found = p
+				break
+		if found == null:
+			var np: Problem = Problem.new()
+			np.id = pid
+			np.text = str(a.get("text", ""))
+			np.severity = int(a["severity"])
+			np.months = 0
+			np.tile = a.get("tile", NO_PLACE) as Vector2i
+			np.tool = str(a.get("tool", ""))
+			s.problems.append(np)
+		else:
+			found.months += 1
+			found.text = str(a.get("text", ""))
+			if found.months >= PROBLEM_ESCALATE_MONTHS and found.severity < Severity.URGENT:
+				found.severity += 1
+				found.months = 0
+	# Drop problems that are no longer present (solved).
+	var i: int = s.problems.size() - 1
+	while i >= 0:
+		if not open_ids.has(s.problems[i].id) or not _has_current(current, s.problems[i].id):
+			s.problems.remove_at(i)
+		i -= 1
 
 func _has_current(current: Array[Dictionary], pid: String) -> bool:
 	for a: Dictionary in current:
