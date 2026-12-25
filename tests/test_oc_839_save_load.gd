@@ -14,11 +14,12 @@ static func _city() -> SimWorld:
 	world.command_bus.zone_area(Rect2i(5, 11, 12, 2), Zones.Type.RESIDENTIAL_LOW)
 	world.command_bus.place_service(Vector2i(2, 9), "coal_plant")
 	world.command_bus.place_service(Vector2i(6, 9), "water_tower")
+	world.tick(60)
 	# Fuel stock added by the refinery work (V3-605) must round-trip too.
+	# Set after tick() so values don't change during simulation.
 	world.deposits.stock["fuel"] = 300
 	world.deposits.stock["oil"] = 200
 	world.deposits.set_sell_mode("fuel", "reserve")
-	world.tick(60)
 	return world
 
 
