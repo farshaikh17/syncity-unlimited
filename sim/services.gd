@@ -129,6 +129,28 @@ func remove_rect(rect: Rect2i) -> bool:
 	return changed
 
 
+func active_landfills() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for site: Dictionary in service_buildings.values():
+		if str(site["def_id"]) == "landfill" and not site.has("broken") and not site.has("unfinished"):
+			result.append(site)
+	return result
+
+
+func landfill_fraction(site: Dictionary) -> float:
+	var capacity: float = float(get_def("landfill").get("fill_capacity", 0.0))
+	return clampf(float(site.get("landfill_fill", 0.0)) / maxf(1.0, capacity), 0.0, 1.0)
+
+
+func landfill_clearance_cost(rect: Rect2i) -> int:
+	var fee: int = int(get_def("landfill").get("full_clearance_cost", 0))
+	var total: int = 0
+	for site: Dictionary in service_buildings.values():
+		if str(site["def_id"]) == "landfill" and rect.intersects(Rect2i(site["origin"], site["size"])) and landfill_fraction(site) >= 1.0:
+			total += fee
+	return total
+
+
 func total_upkeep() -> int:
 	return upkeep_for("")
 

@@ -5,6 +5,7 @@ extends RefCounted
 signal districts_changed()
 
 const MAX_DISTRICTS: int = 32
+const KINDS: Array[String] = ["ordinary", "campus", "park", "industry"]
 const STYLES: Array[String] = ["default", "classic", "modern", "green", "industrial", "indian", "american", "european", "east_asian", "middle_eastern", "latin_american", "african", "glass", "future", "mono"]
 const PALETTE: Array[Color] = [
 	Color(0.95, 0.45, 0.35), Color(0.35, 0.65, 0.95), Color(0.55, 0.85, 0.40), Color(0.95, 0.80, 0.30),
@@ -24,6 +25,8 @@ var height: int
 var layer: GridLayer
 var districts: Dictionary = {} # int id -> {name, color(String html), tax_mod, style, max_density, policies Array}
 var _next_id: int = 1
+var active_kinds: Dictionary[int, String] = {}
+var area_settings: Dictionary = {}
 
 
 func _init(p_width: int = 256, p_height: int = 256) -> void:
@@ -43,6 +46,7 @@ func create(name: String) -> int:
 		"color": col.to_html(false),
 		"tax_mod": 0.0,
 		"style": "default",
+		"kind": "ordinary",
 		"max_density": 3,
 		"policies": [],
 	}
@@ -65,6 +69,7 @@ func remove(id: int) -> void:
 	for i: int in range(bytes.size()):
 		if bytes[i] == id:
 			bytes[i] = 0
+	active_kinds.erase(id)
 	districts.erase(id)
 	districts_changed.emit()
 
@@ -89,6 +94,69 @@ func district_at(tile: Vector2i) -> int:
 	if not layer.in_bounds(tile.x, tile.y):
 		return 0
 	return int(layer.get_value(tile.x, tile.y))
+
+
+func set_kind(id: int, kind: String) -> bool:
+	if not districts.has(id) or not KINDS.has(kind):
+		return false
+	var district: Dictionary = districts[id]
+	if str(district.get("kind", "ordinary")) != kind:
+		district["kind"] = kind
+		active_kinds.erase(id)
+		districts_changed.emit()
+	return true
+
+
+## Refresh once before the month's education, land and production calculations.
+func update_areas(world: SimWorld) -> void:
+	active_kinds.clear()
+	area_settings = world.tuning.get("district_areas", {})
+	if not districts.values().any(func(d: Dictionary) -> bool: return d.get("kind", "ordinary") != "ordinary"):
+		return
+	for service: Dictionary in world.services.service_buildings.values():
+		if service.has("broken") or service.has("unfinished"):
+			continue
+		var id: int = district_at(service["origin"])
+		var kind: String = str(districts.get(id, {}).get("kind", "ordinary"))
+		var definition: String = str(service["def_id"])
+		if kind == "campus" and definition in ["elementary_school", "high_school", "college", "university"]:
+			active_kinds[id] = kind
+		elif kind == "park" and (definition == "visitor_centre" or str(service["category"]) == "park" and not WalkPaths.KINDS.has(definition)):
+			active_kinds[id] = kind
+	var sources: Dictionary[int, bool] = {}
+	var factories: Dictionary[int, bool] = {}
+	for utility: Dictionary in world.utilities.utility_buildings.values():
+		if utility.has("broken") or utility.has("unfinished"):
+			continue
+		var id: int = district_at(utility["origin"])
+		if districts.get(id, {}).get("kind", "ordinary") != "industry":
+			continue
+		if utility["kind"] == "extractor":
+			sources[id] = true
+		elif utility["kind"] == "processor":
+			factories[id] = true
+	for id: int in sources:
+		if factories.has(id):
+			active_kinds[id] = "industry"
+
+
+func area_bonus(id: int, kind: String, field: String) -> float:
+	return float(area_settings.get(field, 0.0)) if active_kinds.get(id, "") == kind else 0.0
+
+
+func park_attraction() -> float:
+	return active_kinds.values().count("park") * float(area_settings.get("park_attraction", 0.0))
+
+
+func area_description(id: int) -> String:
+	match str(districts.get(id, {}).get("kind", "ordinary")):
+		"campus":
+			return "Education coverage is higher here." if active_kinds.has(id) else "Build a school, college or university inside to improve education."
+		"park":
+			return "This area raises land value and draws visitors." if active_kinds.has(id) else "Build a park or visitor centre inside to raise land value and draw visitors."
+		"industry":
+			return "Local extractors and processing plants can produce more." if active_kinds.has(id) else "Build an extractor and a processing plant inside to increase production."
+	return "Ordinary district."
 
 
 func set_style(id: int, style: String) -> bool:
@@ -226,7 +294,10 @@ func from_dict(d: Dictionary) -> void:
 	districts.clear()
 	var src: Dictionary = d.get("districts", {}) as Dictionary
 	for k: Variant in src.keys():
-		districts[int(k)] = (src[k] as Dictionary).duplicate(true)
+		var district: Dictionary = (src[k] as Dictionary).duplicate(true)
+		var kind: String = str(district.get("kind", "ordinary"))
+		district["kind"] = kind if KINDS.has(kind) else "ordinary"
+		districts[int(k)] = district
 	_next_id = int(d.get("next_id", districts.size() + 1))
 
 
