@@ -131,30 +131,38 @@ func _nearest_station(cat: String, to: Vector2i) -> Vector2i:
 
 
 func _start(key: String, cat: String, from: Vector2i, to: Vector2i) -> bool:
-	var way: Dictionary = sim_world.road_graph.find_shortest_path(from, to)
-	var tiles: Array = way.get("tiles", []) as Array
-	if not bool(way.get("reachable", false)) or tiles.size() < 2:
+	var route: Dictionary = road_path(sim_world, from, to)
+	if route.is_empty():
 		return false
-	var ts: float = sim_world.terrain.tile_size
-	var pts: PackedVector3Array = PackedVector3Array()
-	var cum: PackedFloat32Array = PackedFloat32Array()
-	for t_v: Variant in tiles:
-		var t: Vector2i = t_v as Vector2i
-		var y: float = sim_world.road_graph.raised_y(t, sim_world.terrain)
-		if is_nan(y):
-			y = sim_world.terrain.get_tile_height(t.x, t.y)
-		var p: Vector3 = Vector3((float(t.x) + 0.5) * ts, y + 0.15, (float(t.y) + 0.5) * ts)
-		cum.append(0.0 if pts.is_empty() else cum[cum.size() - 1] + pts[pts.size() - 1].distance_to(p))
-		pts.append(p)
 	var node: MeshInstance3D = MeshInstance3D.new()
 	node.mesh = _mesh(cat)
 	node.material_override = _paint
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.visibility_range_end = 1800.0
 	add_child(node)
-	units[key] = {"node": node, "pts": pts, "cum": cum, "dist": 0.0, "home": false, "wait": 0.0}
+	units[key] = {"node": node, "pts": route["pts"], "cum": route["cum"], "dist": 0.0, "home": false, "wait": 0.0}
 	_place(units[key] as Dictionary)
 	return true
+
+
+## The shared height and distance samples for road service vehicles.
+static func road_path(world: SimWorld, from: Vector2i, to: Vector2i) -> Dictionary:
+	var way: Dictionary = world.road_graph.find_shortest_path(from, to)
+	var tiles: Array = way.get("tiles", []) as Array
+	if not bool(way.get("reachable", false)) or tiles.size() < 2:
+		return {}
+	var ts: float = world.terrain.tile_size
+	var pts: PackedVector3Array = PackedVector3Array()
+	var cum: PackedFloat32Array = PackedFloat32Array()
+	for t_v: Variant in tiles:
+		var t: Vector2i = t_v as Vector2i
+		var y: float = world.road_graph.raised_y(t, world.terrain)
+		if is_nan(y):
+			y = world.terrain.get_tile_height(t.x, t.y)
+		var p: Vector3 = Vector3((float(t.x) + 0.5) * ts, y + 0.15, (float(t.y) + 0.5) * ts)
+		cum.append(0.0 if pts.is_empty() else cum[cum.size() - 1] + pts[pts.size() - 1].distance_to(p))
+		pts.append(p)
+	return {"pts": pts, "cum": cum}
 
 
 func _place(u: Dictionary) -> void:

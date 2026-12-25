@@ -461,6 +461,8 @@ func _build_load_page() -> void:
 	_head("Load City")
 	if not _is_start:
 		_big_button("Checkpoints of this city", func() -> void: _open("checkpoints"))
+	if FileAccess.file_exists(SaveFiles.RESIDENTIAL_SAMPLE):
+		_big_button("Open Alder Vale (sample city)", func() -> void: load_city_requested.emit(SaveFiles.RESIDENTIAL_SAMPLE))
 	var entries: Array[Dictionary] = SaveFiles.list()
 	if entries.is_empty():
 		_body.add_child(UiTheme.label("No saved cities yet.", 15, UiTheme.MUTED))
