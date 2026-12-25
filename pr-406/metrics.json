@@ -1,0 +1,174 @@
+{
+  "block_theme": "",
+  "buildings": 206,
+  "gpu": "llvmpipe (LLVM 22.1.2, 256 bits)",
+  "jobs": 3091,
+  "pop": 2051,
+  "problem_icons": 7,
+  "quality": 1,
+  "shots": {
+    "downtown": {
+      "asphalt_avg_luma": 86.3270909379464,
+      "draw_calls": 381,
+      "grass_avg_rgb": [
+        96,
+        113,
+        68
+      ],
+      "luma_p5": 33,
+      "luma_p99": 214,
+      "renderer_texture_memory_bytes": 53649408,
+      "shadow_draw_calls": 88,
+      "shadow_triangles": 43405,
+      "triangles": 327696,
+      "white_pct": 0.0
+    },
+    "industry": {
+      "asphalt_avg_luma": 97.891196834817,
+      "draw_calls": 373,
+      "grass_avg_rgb": [
+        117,
+        134,
+        74
+      ],
+      "luma_p5": 98,
+      "luma_p99": 226,
+      "renderer_texture_memory_bytes": 53649408,
+      "shadow_draw_calls": 70,
+      "shadow_triangles": 49763,
+      "triangles": 350704,
+      "white_pct": 0.0
+    },
+    "midrise_back": {
+      "asphalt_avg_luma": 70.3008385744235,
+      "draw_calls": 279,
+      "grass_avg_rgb": [
+        111,
+        129,
+        66
+      ],
+      "luma_p5": 25,
+      "luma_p99": 239,
+      "renderer_texture_memory_bytes": 53649408,
+      "shadow_draw_calls": 83,
+      "shadow_triangles": 31490,
+      "triangles": 565655,
+      "white_pct": 0.0
+    },
+    "midrise_close": {
+      "asphalt_avg_luma": 75.6594732991953,
+      "draw_calls": 307,
+      "grass_avg_rgb": [
+        103,
+        125,
+        71
+      ],
+      "luma_p5": 21,
+      "luma_p99": 241,
+      "renderer_texture_memory_bytes": 53649408,
+      "shadow_draw_calls": 75,
+      "shadow_triangles": 29590,
+      "triangles": 579751,
+      "white_pct": 0.0
+    },
+    "night_street": {
+      "asphalt_avg_luma": 60.6354056902002,
+      "draw_calls": 311,
+      "grass_avg_rgb": [
+        26,
+        68,
+        44
+      ],
+      "luma_p5": 1,
+      "luma_p99": 215,
+      "renderer_texture_memory_bytes": 53649408,
+      "shadow_draw_calls": 106,
+      "shadow_triangles": 39057,
+      "triangles": 527156,
+      "white_pct": 0.00694444444444444
+    },
+    "overview": {
+      "asphalt_avg_luma": 120.863881282572,
+      "draw_calls": 191,
+      "grass_avg_rgb": [
+        144,
+        155,
+        110
+      ],
+      "luma_p5": 118,
+      "luma_p99": 226,
+      "renderer_texture_memory_bytes": 53649408,
+      "shadow_draw_calls": 15,
+      "shadow_triangles": 30835,
+      "triangles": 157766,
+      "white_pct": 0.0
+    },
+    "street": {
+      "asphalt_avg_luma": 77.1654254118709,
+      "draw_calls": 233,
+      "grass_avg_rgb": [
+        152,
+        168,
+        95
+      ],
+      "luma_p5": 32,
+      "luma_p99": 240,
+      "renderer_texture_memory_bytes": 53649408,
+      "shadow_draw_calls": 42,
+      "shadow_triangles": 24329,
+      "triangles": 277064,
+      "white_pct": 0.0
+    },
+    "suburb": {
+      "asphalt_avg_luma": 90.2108645753634,
+      "draw_calls": 320,
+      "grass_avg_rgb": [
+        123,
+        141,
+        81
+      ],
+      "luma_p5": 31,
+      "luma_p99": 234,
+      "renderer_texture_memory_bytes": 53649408,
+      "shadow_draw_calls": 94,
+      "shadow_triangles": 32297,
+      "triangles": 415302,
+      "white_pct": 0.0
+    },
+    "ui_build": {
+      "asphalt_avg_luma": 64.1539668700959,
+      "draw_calls": 400,
+      "grass_avg_rgb": [
+        132,
+        148,
+        91
+      ],
+      "luma_p5": 40,
+      "luma_p99": 236,
+      "renderer_texture_memory_bytes": 53649408,
+      "shadow_draw_calls": 86,
+      "shadow_triangles": 35715,
+      "triangles": 332060,
+      "white_pct": 0.0121527777777778
+    },
+    "waterfront": {
+      "asphalt_avg_luma": 64.4244709826105,
+      "draw_calls": 197,
+      "grass_avg_rgb": [
+        54,
+        69,
+        46
+      ],
+      "luma_p5": 37,
+      "luma_p99": 225,
+      "renderer_texture_memory_bytes": 53649408,
+      "shadow_draw_calls": 121,
+      "shadow_triangles": 48347,
+      "triangles": 209637,
+      "white_pct": 0.0
+    }
+  },
+  "showcase_art": false,
+  "showcase_maps": false,
+  "task_id": "ci"
+}
