@@ -14,6 +14,7 @@ jobs:
     name: Godot Headless Tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions: write-all
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -64,3 +65,16 @@ jobs:
           if [ $RC -ne 0 ] || grep -q "SCRIPT ERROR" test.log; then
             exit 1
           fi
+
+      - name: Save test log
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -B debug-test-log
+          git add -f test.log
+          git commit -m "debug: add test.log" || true
+          git push -f origin debug-test-log || true
+
