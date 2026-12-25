@@ -50,9 +50,17 @@ jobs:
           set -o pipefail
           RC=0
           ~/.local/bin/godot --headless --path . --script res://tests/test_runner.gd 2>&1 | tee test.log || RC=$?
-          grep -E "(SCRIPT ERROR|Parse Error|Compile Error|error|Failed|does not load)" test.log | head -25 | while IFS= read -r line; do
+          grep -F "[FAIL]" test.log | head -10 | while IFS= read -r line; do
             echo "::error::$line"
           done
+          grep -F "SCRIPT ERROR" test.log | head -10 | while IFS= read -r line; do
+            echo "::error::$line"
+          done
+          if ! grep -q -F "[FAIL]" test.log && ! grep -q -F "SCRIPT ERROR" test.log; then
+            tail -10 test.log | while IFS= read -r line; do
+              echo "::error::$line"
+            done
+          fi
           if [ $RC -ne 0 ] || grep -q "SCRIPT ERROR" test.log; then
             exit 1
           fi
