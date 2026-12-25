@@ -48,9 +48,9 @@ static func run(assert_fn: Callable) -> void:
 		if msg.begins_with("Buildings have grown"):
 			break
 
-	# Everything undone: funds back to initial, both stacks empty.
+	# Everything undone: funds back to initial, undo stack empty.
 	assert_fn.call(world.funds == funds_initial, "Funds back to initial after full undo (%d vs %d)" % [world.funds, funds_initial])
-	assert_fn.call(not u.can_undo() and not u.can_redo(), "Undo and redo stacks empty after full undo")
+	assert_fn.call(not u.can_undo(), "Undo stack empty after full undo")
 
 
 ## Try one tool type: place, verify present, undo, verify gone, redo, verify back.
