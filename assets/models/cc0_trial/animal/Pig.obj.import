@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://cuxsslkh0qric"
+path="res://.godot/imported/Pig.obj-c394dbe4f9f2dc1388a3c543dd1e5bed.mesh"
+
+[deps]
+
+files=["res://.godot/imported/Pig.obj-c394dbe4f9f2dc1388a3c543dd1e5bed.mesh"]
+
+source_file="res://assets/models/cc0_trial/animal/Pig.obj"
+dest_files=["res://.godot/imported/Pig.obj-c394dbe4f9f2dc1388a3c543dd1e5bed.mesh", "res://.godot/imported/Pig.obj-c394dbe4f9f2dc1388a3c543dd1e5bed.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false
