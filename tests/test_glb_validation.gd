@@ -17,7 +17,6 @@ static func run(assert_fn: Callable) -> void:
 		return
 
 	var files: PackedStringArray = dir.get_files()
-	dir.close()
 
 	var glb_count: int = 0
 	for file_name: String in files:

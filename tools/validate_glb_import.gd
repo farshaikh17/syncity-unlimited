@@ -37,7 +37,6 @@ func _check() -> void:
 		return
 
 	var files: PackedStringArray = dir.get_files()
-	dir.close()
 
 	for file_name: String in files:
 		if not file_name.ends_with(".glb"):
