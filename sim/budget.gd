@@ -146,6 +146,20 @@ func step_month(world: SimWorld, taxes_done: bool = false) -> Dictionary:
 
 	if not taxes_done:
 		collect_taxes(world)
+	step_month_departments(world)
+	step_month_rest(world)
+
+	return {
+		"income": last_tax_income,
+		"road_upkeep": last_road_upkeep,
+		"utility_upkeep": last_utility_upkeep,
+		"service_upkeep": last_service_upkeep,
+		"net": last_net,
+	}
+
+
+## Department upkeep costs: iterates roads, utilities, transit, services — the most expensive part.
+func step_month_departments(world: SimWorld) -> void:
 	last_department_cost.clear()
 	last_utility_upkeep = 0
 	last_service_upkeep = 0
@@ -158,6 +172,13 @@ func step_month(world: SimWorld, taxes_done: bool = false) -> Dictionary:
 			last_utility_upkeep += cost
 		else:
 			last_service_upkeep += cost
+
+
+## Everything else in the monthly budget: loans, neighbours, resources, transit, tolls, road wear, specialisations, mega projects, lending.
+func step_month_rest(world: SimWorld) -> void:
+	var econ_cfg: Dictionary = world.tuning.get("economy", {}) as Dictionary
+	var limit: int = int(econ_cfg.get("bankruptcy_limit", -100000))
+	var max_months: int = int(econ_cfg.get("bankruptcy_months", 12))
 	last_policy_cost = world.policies.monthly_cost(world.demand_model.pop_total) + world.wide.districts.monthly_policy_cost()
 	last_staff_cost = staff_cost(world.demand_model.pop_total, econ_cfg)
 	last_loan_cost = 0
@@ -178,14 +199,6 @@ func step_month(world: SimWorld, taxes_done: bool = false) -> Dictionary:
 	world.funds += last_net
 
 	_step_trouble(world, limit, max_months)
-
-	return {
-		"income": last_tax_income,
-		"road_upkeep": last_road_upkeep,
-		"utility_upkeep": last_utility_upkeep,
-		"service_upkeep": last_service_upkeep,
-		"net": last_net,
-	}
 
 
 func collect_taxes(world: SimWorld) -> void:

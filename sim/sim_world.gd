@@ -265,7 +265,6 @@ func tick(steps: int = 1) -> void:
 ## Runs one slice of the current day and returns true when the day is over. The game calls this once per frame so that the heavy
 ## days don't freeze the picture; tick() runs all slices in one go with exactly the same result.
 func advance_part() -> bool:
-	traffic.do_owed()
 	if _day_part == 0:
 		tick_count += 1
 	var day_in_month: int = ((tick_count - 1) % ticks_per_month) + 1
@@ -380,17 +379,13 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 	match offset:
 		21:
 			if part == 0:
-				NoiseSystem.step_month(self)
+				budget.step_month_departments(self)
 			return true
 		20:
 			if part == 0:
 				wide.districts.update_areas(self)
 				civics.measure(self)
-			elif part == 1:
-				civics.step_environment(self)
-			elif part == 2:
-				civics.step_people(self)
-			else:
+			elif part == 3:
 				_update_demand_mods()
 			return true
 		19:
@@ -400,9 +395,21 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 				_coarse_part(pollution_air_layer, _poll_coarse, part)
 			elif _poll_coarse != null:
 				PollutionSystem.add_sources(self, _poll_coarse)
+			if part == 1:
+				civics.step_environment(self)
+			if part == 2:
+				milestones.evaluate(demand_model.pop_total)
+			if part == 3:
+				budget.collect_taxes(self)
 			return true
 		18:
 			_run_part(0, h3_1, part, _add_traffic_pollution)
+			if part == 1:
+				budget.step_month_rest(self)
+			if part == 2:
+				civics.step_people(self)
+			if part == 3:
+				goals.step_month(self)
 			return true
 		17:
 			_run_part(h3_1, h3_2, part, _add_traffic_pollution)
@@ -480,14 +487,10 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 		0:
 			if part == 0:
 				month_count += 1
-				budget.collect_taxes(self)
 			elif part == 1:
-				budget.step_month(self, true)
-				utilities.dirty = true
+				# budget.step_month moved to offset 21 part 0
 			elif part == 2:
 				history.record(self)
-				milestones.evaluate(demand_model.pop_total)
-				goals.step_month(self)
 				if goals.last_title != "":
 					goal_reached.emit(goals.last_title, goals.last_prize)
 				_step_mission()
@@ -621,7 +624,8 @@ func _step_monthly() -> void:
 
 
 func _close_month() -> void:
-	budget.step_month(self)
+	budget.step_month_departments(self)
+	budget.step_month_rest(self)
 	milestones.evaluate(demand_model.pop_total)
 	history.record(self)
 	goals.step_month(self)
