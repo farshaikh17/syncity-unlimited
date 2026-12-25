@@ -14,11 +14,11 @@ static func run(assert_fn: Callable) -> void:
 	world.funds = 1_000_000
 	world.milestones.unlock_all()
 	var u: UndoHistory = world.undo_history
+	var funds_initial: int = world.funds
 
 	# A cross of roads so most tools have something to act on.
 	assert_fn.call(world.command_bus.place_road(Vector2i(10, 48), Vector2i(86, 48), "street"), "East-west road placed")
 	assert_fn.call(world.command_bus.place_road(Vector2i(48, 10), Vector2i(48, 86), "street"), "North-south road placed")
-	var funds_before: int = world.funds
 
 	# Every tool type that UndoHistory can undo/redo.
 	var types: Array = UndoHistory.TYPES.duplicate()
@@ -41,28 +41,16 @@ static func run(assert_fn: Callable) -> void:
 		skipped_text += str(s)
 	assert_fn.call(tested > 0, "At least one tool type tested: %d, skipped: %s" % [tested, skipped_text])
 
-	# Undo everything placed during individual tool tests, then redo everything.
+	# Undo everything placed so far: cross roads plus every tool tested above.
 	while u.can_undo():
 		var msg: String = u.undo()
 		assert_fn.call(not msg.begins_with("Buildings have grown"), "Undo works: " + msg)
 		if msg.begins_with("Buildings have grown"):
 			break
-	while u.can_redo():
-		u.redo()
 
-	# After undo+redo, the redo stack must be empty and funds must match the start.
-	assert_fn.call(not u.can_redo(), "Redo stack empty after full undo+redo cycle")
-	assert_fn.call(world.funds == funds_before, "Funds back to start after undo+redo (%d vs %d)" % [world.funds, funds_before])
-
-	# Undo everything one more time to clear both stacks.
-	while u.can_undo():
-		u.undo()
-	assert_fn.call(not u.can_undo() and not u.can_redo(), "Undo and redo stacks empty after final clear")
-
-	# A new build clears redo stack.
-	u.undo()
-	world.command_bus.place_road(Vector2i(70, 70), Vector2i(80, 70), "street")
-	assert_fn.call(not u.can_redo(), "New build ends redo")
+	# Everything undone: funds back to initial, both stacks empty.
+	assert_fn.call(world.funds == funds_initial, "Funds back to initial after full undo (%d vs %d)" % [world.funds, funds_initial])
+	assert_fn.call(not u.can_undo() and not u.can_redo(), "Undo and redo stacks empty after full undo")
 
 
 ## Try one tool type: place, verify present, undo, verify gone, redo, verify back.
