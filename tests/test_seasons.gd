@@ -50,7 +50,7 @@ static func _balance(assert_fn: Callable) -> void:
 	var world: SimWorld = _world()
 	world.wide.weather.set_climate("cold")
 	world.month_count = 0
-	self._add_power_building(world, 100)
+	_add_power_building(world, 100)
 	# Big town: the swing applies.
 	world.demand_model.pop_total = 1000
 	var big: Dictionary = world.utilities.get_balance(world, "power_plant")
@@ -66,7 +66,7 @@ static func _warning(assert_fn: Callable) -> void:
 	world.wide.weather.set_climate("cold")
 	world.month_count = 0
 	world.demand_model.pop_total = 1000
-	self._add_power_building(world, 10000)  # far more demand than supply
+	_add_power_building(world, 10000)  # far more demand than supply
 	world.command_bus.place_service(Vector2i(10, 10), "coal_plant")  # small supply
 	world.wide.step_month(world)
 	var warn: String = world.wide.season_warning
@@ -82,7 +82,7 @@ static func _warning(assert_fn: Callable) -> void:
 
 static func _save(assert_fn: Callable) -> void:
 	var world: SimWorld = _world()
-	world.wide.weather.set_climate("wet")
+	world.wide.set_climate("wet")
 	world.wide.season_warning = "Shortage of power coming: build more power plants."
 	var path: String = "user://test_seasons.city"
 	SaveLoad.save_to_file(world, path)

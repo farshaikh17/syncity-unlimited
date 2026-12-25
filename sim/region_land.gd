@@ -98,7 +98,7 @@ func fill(terrain: TerrainMap, origin: Vector2i) -> void:
 ## The climate of a plot, drawn deterministically from the region seed.
 static func climate_for_seed(region_seed: int) -> String:
 	var climates: Array[String] = ["temperate", "cold", "hot", "wet", "dry"]
-	return climates[abs(region_seed) % climates.size()]
+	return climates[posmod(region_seed, climates.size())]
 
 
 ## Gives a brand new, still empty city the land of its plot.

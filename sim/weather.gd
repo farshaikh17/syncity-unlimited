@@ -59,16 +59,28 @@ func set_climate(id: String) -> void:
 	_climate_weather[Season.WINTER] = w[3] if w.size() > 3 else CHANCES[3]
 
 
+const CLIMATES_PATH: String = "res://data/climates.json"
+static var _cached_climates: Dictionary = {}
+
+
 ## All climates with monthly mean temperature and per-season weather chances.
-func _climates() -> Dictionary:
-	var c: Dictionary = {
+static func _climates() -> Dictionary:
+	if not _cached_climates.is_empty():
+		return _cached_climates
+	var file: FileAccess = FileAccess.open(CLIMATES_PATH, FileAccess.READ)
+	if file != null:
+		var parsed: Variant = JSON.parse_string(file.get_as_text())
+		if typeof(parsed) == TYPE_DICTIONARY:
+			_cached_climates = parsed as Dictionary
+			return _cached_climates
+	_cached_climates = {
 		"temperate": {"name": "Temperate", "temp": [2, 4, 9, 14, 18, 21, 23, 22, 18, 13, 7, 3], "weather": CHANCES.duplicate()},
-		"cold": {"name": "Cold", "temp": [-6, -4, 1, 7, 13, 17, 20, 18, 13, 7, 1, -3], "weather": CHANCES.duplicate()},
+		"cold": {"name": "Cold", "temp": [-6, -4, 1, 7, 13, 17, 20, 18, 13, 7, 1, -3], "weather": [[30, 22, 20, 5, 23], [55, 18, 12, 10, 5], [25, 24, 20, 5, 26], [20, 26, 18, 4, 32]]},
 		"hot": {"name": "Hot", "temp": [22, 24, 28, 32, 35, 36, 35, 34, 32, 29, 25, 22], "weather": [[70, 15, 8, 4, 3], [80, 10, 5, 3, 2], [50, 20, 15, 5, 10], [60, 20, 10, 5, 5]]},
 		"wet": {"name": "Wet", "temp": [24, 26, 28, 31, 33, 31, 29, 29, 29, 31, 29, 26], "weather": [[30, 20, 30, 10, 10], [50, 15, 25, 5, 5], [20, 15, 35, 10, 20], [30, 20, 30, 10, 10]]},
 		"dry": {"name": "Dry", "temp": [18, 20, 25, 30, 34, 36, 35, 34, 32, 29, 23, 19], "weather": [[75, 15, 6, 3, 1], [85, 10, 3, 2, 0], [65, 20, 10, 4, 1], [70, 18, 8, 3, 1]]},
 	}
-	return c
+	return _cached_climates
 
 
 ## Mean temperature for a month of this climate, in degrees Celsius.

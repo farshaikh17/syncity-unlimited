@@ -79,6 +79,7 @@ var mono_colour: String = ""
 func setup(world: SimWorld) -> void:
 	districts = DistrictsSystem.new(world.width, world.height)
 	weather = WeatherSystem.new(world.seed_value)
+	weather.set_climate(climate)
 	disasters = DisasterSystem.new()
 	disasters.setup(world.seed_value)
 	scenario = ScenarioSystem.new()
@@ -89,6 +90,12 @@ func setup(world: SimWorld) -> void:
 	world.command_bus.command_dispatched.connect(func(_cmd: Dictionary) -> void: founded = true)
 	world.building_added.connect(func(bid: int) -> void: _style_new_building(world, bid))
 	districts.districts_changed.connect(func() -> void: _restyle_all(world))
+
+
+func set_climate(id: String) -> void:
+	climate = id
+	if weather:
+		weather.set_climate(id)
 
 
 func set_forest(tile: Vector2i, on: bool) -> void:
