@@ -29,8 +29,9 @@ static func _water_pollution_colours(assert_fn: Callable) -> void:
 	var overlay: InfoViewOverlay = InfoViewOverlay.new()
 	overlay.setup(world)
 
-	# Place an oil well (pollutes water) and check the view mode works
+	# Place an oil well (pollutes water) and tick to let pollution spread
 	world.command_bus.place_service(Vector2i(10, 10), "oil_well")
+	world.tick(60)  # Let pollution spread
 
 	# Water pollution view should return a colour, not crash
 	var col: Color = overlay.color_for_mode(InfoViewOverlay.ViewMode.WATER_POLLUTION, world, 10, 10)
@@ -49,12 +50,12 @@ static func _sewage_colours(assert_fn: Callable) -> void:
 	var overlay: InfoViewOverlay = InfoViewOverlay.new()
 	overlay.setup(world)
 
-	# Provide power and water so homes grow and produce sewage
+	# Provide power and water so homes can grow and produce sewage
 	world.command_bus.place_service(Vector2i(8, 8), "coal_plant")
 	world.command_bus.place_service(Vector2i(26, 8), "water_tower")
 	world.command_bus.place_road(Vector2i(5, 8), Vector2i(30, 8), "street")
 	world.command_bus.zone_area(Rect2i(6, 9, 4, 2), Zones.Type.RESIDENTIAL_LOW)
-	world.tick(30)
+	world.tick(120)  # Let buildings grow and produce sewage
 
 	var found_building: bool = false
 	for x in range(6, 10):
