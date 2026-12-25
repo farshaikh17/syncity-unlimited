@@ -361,6 +361,21 @@ func lot_has_water(origin: Vector2i) -> bool:
 	return int(utilities.water_layer.get_value(origin.x, origin.y)) == 1
 
 
+## Marks hot ground tiles where geothermal plants can be built.
+## Computed from terrain features (elevated ridges) without changing terrain.
+## Called for new maps and on load so old saves get hot spots safely.
+func compute_hot_ground() -> void:
+	var t: TerrainMap = terrain
+	var w: int = t.width
+	var h: int = t.height
+	for y: int in range(h):
+		for x: int in range(w):
+			var ht: float = t.get_tile_height(x, y)
+			# Hot ground: elevated areas where geothermal energy is accessible.
+			if ht > t.sea_level + 1.0:
+				t.set_hot_ground(x, y, true)
+
+
 func get_next_building_id() -> int:
 	return _next_building_id
 
