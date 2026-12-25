@@ -4,7 +4,6 @@ extends RefCounted
 ## Reports real measured numbers (ms/tick) - no guessing.
 ## Builds one city, grows it to 50k pop, measures, keeps growing to 200k pop, measures again.
 
-
 static func _build_city(target_pop: int) -> SimWorld:
 	var world: SimWorld = SimWorld.new(42, 256, 256)
 	world.milestones.unlock_all()
@@ -54,32 +53,33 @@ static func _build_city(target_pop: int) -> SimWorld:
 	var def_c: Dictionary = world.building_registry.get_def("com_l_t2_2x2")
 	def_c["jobs"] = 28
 
-	# Zoned lots get buildings until target_pop reached. Strips are processed in order;
-	# residential fills first strips, commercial fills remaining strips / overflow.
+	# Zone residential zones on alternating strips (like test_performance.gd), commercial on others.
 	var current_pop: int = 0
 	var current_jobs: int = 0
 	for row_y in range(12, 252, 3):
 		var strip_idx: int = (row_y - 12) / 3
 		var is_res: bool = (strip_idx % 2 == 0)
-		if is_res and current_pop >= target_pop:
-			is_res = false
-		if not is_res and current_jobs >= target_pop / 2:
-			continue
 		var ry: int = row_y + 1
 		world.command_bus.zone_area(Rect2i(11, ry, 234, 2), Zones.Type.RESIDENTIAL_LOW if is_res else Zones.Type.COMMERCIAL_LOW)
 		for x_p in range(11, 248):
 			world.utilities.place_utility(Vector2i(x_p, ry), "power_line", world)
 			world.utilities.place_utility(Vector2i(x_p, ry), "water_pipe", world)
-		for x in range(11, 244, 2):
-			var lot: Dictionary = world.lot_subdivider.get_lot_at(x, ry)
-			if lot.is_empty() or int(lot.get("building_id", -1)) >= 0:
-				continue
-			if is_res and current_pop < target_pop:
-				world.spawn_building(int(lot["id"]), def_r, false)
-				current_pop += int(def_r["residents"])
-			elif not is_res and current_jobs < target_pop / 2:
-				world.spawn_building(int(lot["id"]), def_c, false)
-				current_jobs += int(def_c["jobs"])
+
+	# Spawn buildings on empty lots until target pop reached.
+	for lot_v in world.lot_subdivider.lots.values():
+		var lot: Dictionary = lot_v as Dictionary
+		if int(lot.get("building_id", -1)) >= 0:
+			continue
+		var lot_pos: Vector2i = lot["origin"] as Vector2i
+		var lot_sz: Vector2i = lot["size"] as Vector2i
+		var lot_area: int = lot_sz.x * lot_sz.y
+		var is_res_lot: bool = lot_pos.y % 6 < 3  # alternate strips: residential on y%6<3
+		if is_res and current_pop < target_pop:
+			world.spawn_building(int(lot["id"]), def_r, false)
+			current_pop += int(def_r["residents"])
+		elif not is_res and current_jobs < target_pop / 2:
+			world.spawn_building(int(lot["id"]), def_c, false)
+			current_jobs += int(def_c["jobs"])
 
 	world.utilities.recompute(world)
 	world.services.recompute(world)
@@ -124,7 +124,7 @@ static func run(assert_fn: Callable) -> void:
 	var city50: SimWorld = _build_city(50000)
 	var m50: Dictionary = _measure_tick_speed(city50, 360)
 	print("  [T13] 50k pop 256x256 (pop=%d, jobs=%d, blds=%d): 360 ticks in %.2f ms (avg %.3f ms/tick, worst %.2f ms at t=%d)" % [
-		m50["pop_end"], m50["jobs"], m50["buildings"], m50["total_ms"], m50["avg_tick_ms"], m50["max_tick_ms"], m50["worst_tick_idx"]
+		m50["pop_end"], m50["jobs"], m50["buildings"], m50["total_ms"], m200["avg_tick_ms"], m200["max_tick_ms"], m200["max_tick_ms"], m200["worst_tick_idx"]
 	])
 
 	# --- 200k city: keep growing the SAME city from 50k up to 200k, then measure again ---
@@ -134,18 +134,17 @@ static func run(assert_fn: Callable) -> void:
 	def_r["residents"] = 24
 	while current_pop < 200000:
 		var grew: bool = false
-		for row_y in range(12, 252, 3):
-			var ry: int = row_y + 1
-			for x in range(11, 244, 2):
-				var lot: Dictionary = city200.lot_subdivider.get_lot_at(x, ry)
-				if lot.is_empty() or int(lot.get("building_id", -1)) >= 0:
-					continue
+		for lot_v in city200.lot_subdivider.lots.values():
+			var lot: Dictionary = lot_v as Dictionary
+			if int(lot.get("building_id", -1)) >= 0:
+				continue
+			var lot_pos: Vector2i = lot["origin"] as Vector2i
+			var is_res_lot: bool = lot_pos.y % 6 < 3
+			if is_res_lot:
 				city200.spawn_building(int(lot["id"]), def_r, false)
 				current_pop += int(def_r["residents"])
 				if current_pop >= 200000:
 					break
-			if current_pop >= 200000:
-				break
 		if current_pop >= 200000:
 			break
 		# If a full pass didn't reach 200k (shouldn't happen with enough lots), stop to avoid infinite loop.
@@ -156,7 +155,7 @@ static func run(assert_fn: Callable) -> void:
 
 	var m200: Dictionary = _measure_tick_speed(city200, 360)
 	print("  [T13] 200k pop 256x256 (pop=%d, jobs=%d, blds=%d): 360 ticks in %.2f ms (avg %.3f ms/tick, worst %.2f ms at t=%d)" % [
-		m200["pop_end"], m200["jobs"], m200["buildings"], m200["total_ms"], m200["avg_tick_ms"], m200["max_tick_ms"], m200["worst_tick_ms"], m200["worst_tick_idx"]
+		m200["pop_end"], m200["jobs"], m200["buildings"], m200["total_ms"], m200["avg_tick_ms"], m200["max_tick_ms"], m200["max_tick_ms"], m200["worst_tick_idx"]
 	])
 
 	var avg_delta: float = m200["avg_tick_ms"] - m50["avg_tick_ms"]
@@ -177,9 +176,3 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(bld_delta >= 0, "V3-881 T13: building count grows from %d (50k) to %d (200k), +%d buildings" % [m50["buildings"], m200["buildings"], bld_delta])
 	print("  [T13] Memory proxy: buildings %d -> %d (+%d buildings) as pop grows 50k -> 200k" % [m50["buildings"], m200["buildings"], bld_delta])
 	print("  [T13] NOTE: Godot GDScript does not expose a direct byte-memory monitor; building/entity count is reported as the memory-growth proxy.")
-
-
-## Below are the project's own budget limits (from test_performance.gd) used as reference only,
-## not as hard assertions for T13 (T13 is a measurement task, not a pass/fail gate).
-## - 50k pop: avg < 50 ms/tick, worst day (middle of 3) < 50 ms
-## - 200k pop: no project budget defined; report measured numbers honestly.
