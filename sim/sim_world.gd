@@ -381,8 +381,6 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			if part == 0:
 				wide.districts.update_areas(self)
 				civics.measure(self)
-			elif part == 1:
-				budget.collect_taxes(self)
 			elif part == 3:
 				_update_demand_mods()
 			return true
@@ -397,6 +395,8 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 				civics.step_environment(self)
 			if part == 2:
 				milestones.evaluate(demand_model.pop_total)
+			if part == 3:
+				budget.collect_taxes(self)
 			return true
 		18:
 			_run_part(0, h3_1, part, _add_traffic_pollution)
