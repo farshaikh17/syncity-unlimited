@@ -23,6 +23,18 @@ const CATEGORIES: Array[Dictionary] = [
 	{"id": "waterfront", "label": "Waterfront", "tip": "Beach, promenade, pier and marina drawn along the shore (W)", "color": UiTheme.TEXT},
 ]
 
+## String kind id -> WaterfrontSystem enum value, so toolbar buttons set the
+## right kind instead of turning everything into NONE (0).
+const WATERFRONT_KINDS: Dictionary = {
+	"beach": WaterfrontSystem.BEACH,
+	"promenade": WaterfrontSystem.PROMENADE,
+	"riverfront_walk": WaterfrontSystem.RIVERFRONT,
+	"marina": WaterfrontSystem.MARINA,
+	"pier": WaterfrontSystem.PIER,
+	"lifeguard_post": WaterfrontSystem.LIFEGUARD,
+	"cafe": WaterfrontSystem.CAFE,
+}
+
 const ITEMS: Dictionary = {
 	"roads": [
 		{"label": "Street", "road": "street", "text": "Cheap and slow. Good for homes."},
@@ -728,7 +740,7 @@ func _select_card(btn: Button) -> void:
 		state.zone_type = int(item["zone"])
 		_set_mode(ToolState.Mode.ZONE)
 	elif item.has("waterfront"):
-		state.waterfront_kind = int(item["waterfront"])
+		state.waterfront_kind = WATERFRONT_KINDS[str(item["waterfront"])]
 		_set_mode(ToolState.Mode.WATERFRONT)
 	else:
 		state.service_id = str(item["service"])
