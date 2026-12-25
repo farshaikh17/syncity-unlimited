@@ -37,6 +37,8 @@ func show_id(p_id: String, dim: bool = false) -> void:
 
 ## The picture that belongs to an entry of the build menu.
 static func id_of(item: Dictionary) -> String:
+	if item.has("picture"):
+		return str(item["picture"])
 	if item.has("zone"):
 		return "zone_%d" % int(item["zone"])
 	for key: String in ["service", "road", "tool", "transit", "panel", "waterfront"]:
