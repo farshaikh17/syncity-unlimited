@@ -379,6 +379,7 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			return true
 		20:
 			if part == 0:
+				wide.districts.update_areas(self)
 				civics.measure(self)
 			elif part == 1:
 				civics.step_environment(self)
@@ -599,6 +600,7 @@ func _step_monthly() -> void:
 	traffic.step_if_dirty(self)
 	traffic_updated.emit()
 	services.recompute_if_dirty(self)
+	wide.districts.update_areas(self)
 	PollutionSystem.step_month(self)
 	NoiseSystem.step_month(self)
 	LandValueSystem.step_month(self)

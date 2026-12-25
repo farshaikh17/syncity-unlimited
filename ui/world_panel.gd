@@ -351,6 +351,17 @@ func _fill_district_editor(box: VBoxContainer, id: int) -> void:
 	var info: Dictionary = d.districts[id] as Dictionary
 	box.add_child(HSeparator.new())
 	_text(box, "Settings for %s" % str(info["name"]), UiTheme.TEXT, 15)
+	d.update_areas(_world)
+	var kind: OptionButton = OptionButton.new()
+	for name: String in ["Ordinary", "Campus", "Park", "Industry area"]:
+		kind.add_item(name)
+	kind.select(DistrictsSystem.KINDS.find(str(info.get("kind", "ordinary"))))
+	kind.item_selected.connect(func(i: int) -> void: d.set_kind(id, DistrictsSystem.KINDS[i]))
+	var kind_row: HBoxContainer = HBoxContainer.new()
+	kind_row.add_child(UiTheme.label("Area kind", 14))
+	kind_row.add_child(kind)
+	box.add_child(kind_row)
+	_text(box, d.area_description(id))
 	var style: OptionButton = OptionButton.new()
 	for s: String in DistrictsSystem.STYLES:
 		style.add_item(CityThemes.theme_name(s) if CityThemes.is_theme(s) else s.capitalize())
