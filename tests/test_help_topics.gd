@@ -79,7 +79,7 @@ static func run(assert_fn: Callable) -> void:
 		"reportedly": true, "supposedly": true, "ostensibly": true, "seemingly": true,
 		"evidently": true, "manifestly": true, "plainly": true, "simply": true,
 		"purely": true, "merely": true, "barely": true, "hardly": true,
-		"scarcely": true, "rarely": true, "seldom": true, "infrequently": true,
+		"scarcely": true, "rarely": true, "infrequently": true,
 		"occasionally": true, "frequently": true, "constantly": true, "continually": true,
 		"continuously": true, "perpetually": true, "eternally": true, "forever": true,
 		"generally": true, "normally": true, "typically": true, "ordinarily": true,
