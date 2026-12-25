@@ -15,3 +15,7 @@ Thumbs.db
 assets/models/blender/*
 !assets/models/blender/apartment_*.glb
 !assets/models/blender/apartment_*.glb.import
+
+# Python cache
+__pycache__/
+*.py[cod]

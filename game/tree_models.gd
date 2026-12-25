@@ -1,10 +1,10 @@
 class_name TreeModels
 extends RefCounted
 ## The shapes of all trees, bushes, rocks and grass, for the wild land and for the streets.
-## Close trees use tapered forking trunks with real bark UVs and layered cupped leaf-spray cards
-## mapped to the shared 512px CC0 foliage atlas (assets/textures/foliage_atlas_512.png).
-## Vertex alpha tells the foliage shader what it draws: BROAD leaves, EVERGREEN needles or SOLID bark and stone.
-## UV2.x = 1.0 marks an atlas leaf-spray card; UV2.y carries crown ambient occlusion (0.45 inner -> 1.0 outer).
+## Trees use stylized low-poly geometry in the clean Quaternius art style:
+## volumetric puffy foliage lobes, tiered conifer skirts, slender birch trunks,
+## flame-spindle cypresses, and neat clearance street trees.
+## Vertex alpha tells the foliage shader what it draws: BROAD leaves (1.0), EVERGREEN needles (0.5), or SOLID bark and stone (0.0).
 
 const BROAD: float = 1.0
 const EVERGREEN: float = 0.5
@@ -16,7 +16,7 @@ const PINE_BARK: Color = Color(0.30, 0.22, 0.16, SOLID)
 const ATLAS_PATH: String = "res://assets/textures/foliage_atlas_512.png"
 const BARK_PATH: String = "res://assets/textures/tree_bark_ph_01/color.jpg"
 
-## Quadrant origins inside the 2x2 shared 512px leaf-spray atlas.
+## Quadrant origins retained for backwards compatibility.
 const Q_MAPLE: Vector2 = Vector2(0.0, 0.0)
 const Q_BIRCH: Vector2 = Vector2(0.5, 0.0)
 const Q_PINE: Vector2 = Vector2(0.0, 0.5)
@@ -29,17 +29,9 @@ const SPECIES_COLOR: Array[Color] = [
 ]
 
 
-## Shared foliage ShaderMaterial with the 512px leaf-spray atlas and Poly Haven CC0 bark texture.
+## Foliage ShaderMaterial using clean vertex colours and stylized shading.
 static func make_material() -> ShaderMaterial:
-	var mat: ShaderMaterial = ShaderNoise.make_material("res://game/shaders/foliage.gdshader")
-	var has_atlas: bool = ResourceLoader.exists(ATLAS_PATH)
-	var has_bark: bool = ResourceLoader.exists(BARK_PATH)
-	if has_atlas:
-		mat.set_shader_parameter("leaf_atlas", load(ATLAS_PATH) as Texture2D)
-	if has_bark:
-		mat.set_shader_parameter("bark_tex", load(BARK_PATH) as Texture2D)
-	mat.set_shader_parameter("has_textures", has_atlas and has_bark)
-	return mat
+	return ShaderNoise.make_material("res://game/shaders/foliage.gdshader")
 
 
 static func species(index: int) -> ArrayMesh:
@@ -53,209 +45,139 @@ static func species(index: int) -> ArrayMesh:
 	return willow(leaf)
 
 
-static func broadleaf(leaf_col: Color, h: float, rad: float, atlas_q: Vector2 = Q_MAPLE, seed_val: int = 101) -> ArrayMesh:
+static func broadleaf(leaf_col: Color, h: float, rad: float, _atlas_q: Vector2 = Q_MAPLE, _seed_val: int = 101) -> ArrayMesh:
 	var st: SurfaceTool = _begin()
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = seed_val
-	# Flared root collar -> main stem -> fork into crown.
-	var p0: Vector3 = Vector3.ZERO
-	var p1: Vector3 = Vector3(rng.randf_range(-0.04, 0.04), h * 0.10, rng.randf_range(-0.04, 0.04))
-	var fork: Vector3 = Vector3(rng.randf_range(-0.08, 0.08), h * 0.36, rng.randf_range(-0.08, 0.08))
-	_add_branch(st, p0, p1, 0.34, 0.24, 7, BARK)
-	_add_branch(st, p1, fork, 0.24, 0.18, 7, BARK)
+	var fork: Vector3 = Vector3(0.04, h * 0.38, -0.02)
+	_add_branch(st, Vector3.ZERO, Vector3(0.0, h * 0.15, 0.0), 0.32, 0.22, 6, BARK)
+	_add_branch(st, Vector3(0.0, h * 0.15, 0.0), fork, 0.22, 0.18, 6, BARK)
 
-	var crown_center: Vector3 = Vector3(0.0, h * 0.64, 0.0)
-	var bough_count: int = 5
-	var sub_centers: Array[Vector3] = [Vector3(0.0, h * 0.72, 0.0)]
-	for i: int in range(bough_count):
-		var a: float = float(i) / float(bough_count) * TAU + rng.randf_range(-0.22, 0.22)
-		var dir: Vector3 = Vector3(cos(a), 0.0, sin(a))
-		var b_len: float = rad * rng.randf_range(0.56, 0.74)
-		var elbow: Vector3 = fork + dir * (b_len * 0.55) + Vector3.UP * (h * rng.randf_range(0.16, 0.24))
-		var tip: Vector3 = fork + dir * b_len + Vector3.UP * (h * rng.randf_range(0.28, 0.38))
-		_add_branch(st, fork, elbow, 0.135, 0.085, 5, BARK)
-		_add_branch(st, elbow, tip, 0.085, 0.036, 4, BARK)
-		sub_centers.append(tip + Vector3.UP * 0.18)
+	var limbs: Array[Vector3] = [
+		fork + Vector3(rad * 0.45, h * 0.18, rad * 0.25),
+		fork + Vector3(-rad * 0.40, h * 0.16, rad * 0.35),
+		fork + Vector3(rad * 0.20, h * 0.20, -rad * 0.42),
+		fork + Vector3(-rad * 0.35, h * 0.17, -rad * 0.28),
+	]
+	for tip: Vector3 in limbs:
+		_add_branch(st, fork, tip, 0.12, 0.06, 5, BARK)
 
-	# Upper central leader inside the crown so the silhouette peaks organically.
-	var leader_top: Vector3 = fork + Vector3(rng.randf_range(-0.14, 0.14), h * 0.42, rng.randf_range(-0.14, 0.14))
-	_add_branch(st, fork, leader_top, 0.125, 0.042, 5, BARK)
-	sub_centers.append(leader_top + Vector3.UP * 0.15)
+	# Low-poly volumetric puffy lobes
+	# Central dome
+	_add_blob(st, Vector3(0.0, h * 0.68, 0.0), Vector3(rad * 0.85, rad * 0.65, rad * 0.85), 6, leaf_col, 4)
 
-	# Inner dark foliage core: blocks see-through stick gaps from every angle.
-	_add_cluster_shell(st, rng, crown_center, Vector3(rad * 0.62, h * 0.20, rad * 0.62), 20, rad * 0.72, rad * 0.90, leaf_col, atlas_q, 0.46, 0.64, crown_center, false)
-	# Outer overlapping sub-crowns around every bough tip.
-	for sc: Vector3 in sub_centers:
-		_add_cluster_shell(st, rng, sc, Vector3(rad * 0.46, rad * 0.36, rad * 0.46), 11, rad * 0.60, rad * 0.80, leaf_col, atlas_q, 0.68, 1.02, crown_center, true)
-	# Subtle dome cap cards for clean top-down aerial play-height views.
-	_add_cluster_shell(st, rng, Vector3(0.0, h * 0.80, 0.0), Vector3(rad * 0.56, h * 0.10, rad * 0.56), 12, rad * 0.58, rad * 0.78, leaf_col, atlas_q, 0.84, 1.04, crown_center, true)
-	return _finish_keep_normals(st)
+	# Perimeter puffs around each limb tip + top
+	var puffs: Array[Dictionary] = [
+		{"pos": Vector3(rad * 0.60, h * 0.58, rad * 0.32), "sz": Vector3(rad * 0.55, rad * 0.48, rad * 0.55)},
+		{"pos": Vector3(-rad * 0.55, h * 0.56, rad * 0.42), "sz": Vector3(rad * 0.52, rad * 0.46, rad * 0.52)},
+		{"pos": Vector3(rad * 0.28, h * 0.62, -rad * 0.56), "sz": Vector3(rad * 0.54, rad * 0.48, rad * 0.54)},
+		{"pos": Vector3(-rad * 0.48, h * 0.58, -rad * 0.38), "sz": Vector3(rad * 0.50, rad * 0.44, rad * 0.50)},
+		{"pos": Vector3(0.0, h * 0.85, 0.0), "sz": Vector3(rad * 0.62, rad * 0.48, rad * 0.62)},
+	]
+	for puff: Dictionary in puffs:
+		var p_col: Color = Color(minf(1.0, leaf_col.r * 1.05), minf(1.0, leaf_col.g * 1.03), minf(1.0, leaf_col.b * 0.98), leaf_col.a)
+		_add_blob(st, puff["pos"] as Vector3, puff["sz"] as Vector3, 6, p_col, 3)
+	return _finish(st)
 
 
 static func birch(leaf_col: Color) -> ArrayMesh:
 	var st: SurfaceTool = _begin()
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 309
 	var p0: Vector3 = Vector3.ZERO
-	var p1: Vector3 = Vector3(0.08, 2.3, -0.05)
-	var p2: Vector3 = Vector3(0.18, 4.5, 0.06)
-	var p3: Vector3 = Vector3(0.06, 6.2, -0.04)
-	_add_branch(st, p0, p1, 0.20, 0.145, 7, BIRCH_BARK)
-	_add_branch(st, p1, p2, 0.145, 0.095, 6, BIRCH_BARK)
-	_add_branch(st, p2, p3, 0.095, 0.036, 5, BIRCH_BARK)
+	var p1: Vector3 = Vector3(0.08, 2.2, -0.06)
+	var p2: Vector3 = Vector3(0.16, 4.2, 0.08)
+	var p3: Vector3 = Vector3(0.06, 6.0, -0.04)
+	_add_branch(st, p0, p1, 0.18, 0.13, 6, BIRCH_BARK)
+	_add_branch(st, p1, p2, 0.13, 0.09, 5, BIRCH_BARK)
+	_add_branch(st, p2, p3, 0.09, 0.04, 5, BIRCH_BARK)
 
-	var fork2: Vector3 = p1 + Vector3(-0.78, 2.1, 0.45)
-	_add_branch(st, p1, fork2, 0.105, 0.040, 5, BIRCH_BARK)
+	var b1: Vector3 = Vector3(0.75, 4.3, 0.45)
+	var b2: Vector3 = Vector3(-0.65, 4.6, -0.40)
+	_add_branch(st, p1, b1, 0.07, 0.03, 4, BIRCH_BARK)
+	_add_branch(st, p2, b2, 0.06, 0.03, 4, BIRCH_BARK)
 
-	var crown_center: Vector3 = Vector3(0.0, 4.9, 0.0)
-	var hubs: Array[Vector3] = [
-		Vector3(0.15, 4.3, 0.10),
-		Vector3(-0.55, 4.4, 0.42),
-		Vector3(0.58, 5.2, -0.35),
-		Vector3(-0.32, 5.5, -0.22),
-		Vector3(0.10, 6.3, 0.0),
+	var puffs: Array[Dictionary] = [
+		{"pos": Vector3(0.10, 4.8, 0.05), "sz": Vector3(1.15, 0.95, 1.15)},
+		{"pos": Vector3(0.85, 4.4, 0.50), "sz": Vector3(0.85, 0.75, 0.85)},
+		{"pos": Vector3(-0.75, 4.7, -0.45), "sz": Vector3(0.85, 0.75, 0.85)},
+		{"pos": Vector3(0.25, 5.8, -0.20), "sz": Vector3(0.95, 0.85, 0.95)},
+		{"pos": Vector3(0.06, 6.4, 0.0), "sz": Vector3(0.75, 0.65, 0.75)},
 	]
-	for hub: Vector3 in hubs:
-		_add_branch(st, p1 if hub.y < 4.6 else p2, hub, 0.06, 0.025, 4, BIRCH_BARK)
-		_add_cluster_shell(st, rng, hub, Vector3(1.05, 0.85, 1.05), 14, 1.35, 1.75, leaf_col, Q_BIRCH, 0.56, 1.0, crown_center, true)
-	# Core volume so birch never turns see-through.
-	_add_cluster_shell(st, rng, Vector3(0.0, 4.9, 0.0), Vector3(0.95, 1.15, 0.95), 16, 1.30, 1.70, leaf_col, Q_BIRCH, 0.48, 0.72, crown_center, false)
-	return _finish_keep_normals(st)
+	for puff: Dictionary in puffs:
+		_add_blob(st, puff["pos"] as Vector3, puff["sz"] as Vector3, 5, leaf_col, 3)
+	return _finish(st)
 
 
 static func pine(leaf_col: Color) -> ArrayMesh:
 	var st: SurfaceTool = _begin()
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 411
-	var h: float = 8.4
-	# Tapered dark evergreen trunk with flared base.
-	_add_branch(st, Vector3.ZERO, Vector3(0.0, 1.2, 0.0), 0.30, 0.22, 7, PINE_BARK)
-	_add_branch(st, Vector3(0.0, 1.2, 0.0), Vector3(0.04, 4.6, -0.02), 0.22, 0.13, 6, PINE_BARK)
-	_add_branch(st, Vector3(0.04, 4.6, -0.02), Vector3(0.0, h - 0.6, 0.0), 0.13, 0.03, 5, PINE_BARK)
+	var h: float = 8.2
+	_add_branch(st, Vector3.ZERO, Vector3(0.0, 2.5, 0.0), 0.26, 0.18, 6, PINE_BARK)
+	_add_branch(st, Vector3(0.0, 2.5, 0.0), Vector3(0.0, h - 0.5, 0.0), 0.18, 0.04, 5, PINE_BARK)
 
-	var crown_center: Vector3 = Vector3(0.0, 4.5, 0.0)
-	var tiers: int = 7
-	for t: int in range(tiers):
-		var frac: float = float(t) / float(tiers - 1)
-		var y: float = lerpf(1.75, h - 1.35, frac)
-		var span: float = lerpf(2.85, 0.85, pow(frac, 0.92))
-		var boughs: int = 7 if t < 3 else (6 if t < 5 else 5)
-		var phase: float = float(t) * 1.15
-		for b: int in range(boughs):
-			var a: float = phase + (float(b) / float(boughs)) * TAU + rng.randf_range(-0.18, 0.18)
-			var dir: Vector3 = Vector3(cos(a), 0.0, sin(a))
-			var base: Vector3 = Vector3(0.0, y, 0.0)
-			var droop: float = lerpf(-0.55, -0.18, frac)
-			var b_len: float = span * rng.randf_range(0.86, 1.10)
-			var tip: Vector3 = base + dir * b_len + Vector3.UP * droop
-			var mid: Vector3 = base.lerp(tip, 0.56) + Vector3.UP * 0.14
-			var normal: Vector3 = (dir * 0.65 + Vector3.UP * 0.76).normalized()
-			var ao_in: float = lerpf(0.46, 0.72, frac)
-			var ao_out: float = lerpf(0.76, 1.02, frac)
-			var b_w: float = lerpf(1.75, 0.82, frac)
-			_add_directional_frond(st, mid, (tip - base).normalized(), Vector3(0.0, 1.0, 0.0), b_len * 0.98, b_w, 0.22, leaf_col, Q_PINE, ao_in, ao_out, crown_center)
-			# Vertical cross-tuft near outer tip so conifer whorls never flatten when viewed edge-on.
-			var side_vec: Vector3 = Vector3(-dir.z, 0.0, dir.x)
-			_add_directional_frond(st, mid + Vector3.UP * 0.18, (dir * 0.85 + Vector3.UP * 0.45).normalized(), side_vec, b_len * 0.82, b_w * 0.72, 0.16, leaf_col, Q_PINE, ao_in * 0.92, ao_out, crown_center)
-			if normal.y < -10.0:
-				continue
-
-	# Upright leader plume at the very top.
-	for i: int in range(3):
-		var a: float = float(i) * (PI / 3.0)
-		var side_v: Vector3 = Vector3(cos(a), 0.0, sin(a))
-		_add_directional_frond(st, Vector3(0.0, h - 0.65, 0.0), Vector3.UP, side_v, 1.55, 1.05, 0.12, leaf_col, Q_PINE, 0.82, 1.02, crown_center)
-	return _finish_keep_normals(st)
+	var tiers: Array[Vector4] = [
+		Vector4(1.6, 3.2, 2.75, 0.40),
+		Vector4(3.0, 4.6, 2.25, 0.35),
+		Vector4(4.4, 5.9, 1.75, 0.30),
+		Vector4(5.7, 7.0, 1.25, 0.25),
+		Vector4(6.8, 8.2, 0.75, 0.02),
+	]
+	for t: Vector4 in tiers:
+		_add_conifer_tier(st, t.x, t.y, t.z, t.w, 6, leaf_col)
+	return _finish(st)
 
 
 static func cypress(leaf_col: Color) -> ArrayMesh:
 	var st: SurfaceTool = _begin()
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 521
-	var h: float = 9.0
-	_add_branch(st, Vector3.ZERO, Vector3(0.0, 2.2, 0.0), 0.21, 0.12, 6, PINE_BARK)
-	_add_branch(st, Vector3(0.0, 2.2, 0.0), Vector3(0.0, h - 0.8, 0.0), 0.12, 0.03, 5, PINE_BARK)
-
-	var crown_center: Vector3 = Vector3(0.0, h * 0.50, 0.0)
-	var tiers: int = 8
-	for t: int in range(tiers):
-		var frac: float = float(t) / float(tiers - 1)
-		var y: float = lerpf(1.65, h - 1.15, frac)
-		var radius: float = sin(clampf(frac * 0.92 + 0.14, 0.0, 1.0) * PI) * 1.12
-		radius = maxf(0.32, radius)
-		var plumes: int = 6 if t < 6 else 4
-		var phase: float = float(t) * 0.95
-		for p: int in range(plumes):
-			var a: float = phase + (float(p) / float(plumes)) * TAU + rng.randf_range(-0.18, 0.18)
-			var dir: Vector3 = Vector3(cos(a), 0.0, sin(a))
-			var pos: Vector3 = dir * (radius * 0.42) + Vector3.UP * y
-			var up_dir: Vector3 = (Vector3.UP * 0.90 + dir * 0.25).normalized()
-			var ao: float = lerpf(0.56, 0.96, frac)
-			_add_directional_frond(st, pos, up_dir, dir, lerpf(2.25, 1.35, frac), radius * 1.55, 0.22, leaf_col, Q_PINE, ao * 0.78, ao * 1.04, crown_center)
-	_add_directional_frond(st, Vector3(0.0, h - 0.55, 0.0), Vector3.UP, Vector3.RIGHT, 1.45, 0.85, 0.10, leaf_col, Q_PINE, 0.86, 1.02, crown_center)
-	_add_directional_frond(st, Vector3(0.0, h - 0.55, 0.0), Vector3.UP, Vector3.FORWARD, 1.45, 0.85, 0.10, leaf_col, Q_PINE, 0.86, 1.02, crown_center)
-	return _finish_keep_normals(st)
+	var h: float = 8.8
+	_add_branch(st, Vector3.ZERO, Vector3(0.0, 1.8, 0.0), 0.20, 0.13, 6, PINE_BARK)
+	_add_cypress_spindle(st, 1.6, h - 1.6, 1.10, 6, leaf_col)
+	return _finish(st)
 
 
 static func willow(leaf_col: Color) -> ArrayMesh:
 	var st: SurfaceTool = _begin()
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 617
-	var p0: Vector3 = Vector3.ZERO
-	var fork: Vector3 = Vector3(0.05, 2.35, -0.04)
-	_add_branch(st, p0, Vector3(0.02, 0.9, 0.02), 0.38, 0.28, 7, BARK)
-	_add_branch(st, Vector3(0.02, 0.9, 0.02), fork, 0.28, 0.22, 6, BARK)
+	var fork: Vector3 = Vector3(0.04, 2.2, -0.03)
+	_add_branch(st, Vector3.ZERO, Vector3(0.0, 1.0, 0.0), 0.36, 0.26, 6, BARK)
+	_add_branch(st, Vector3(0.0, 1.0, 0.0), fork, 0.26, 0.20, 6, BARK)
 
-	var crown_center: Vector3 = Vector3(0.0, 3.8, 0.0)
-	var limbs: int = 5
-	for i: int in range(limbs):
-		var a: float = float(i) / float(limbs) * TAU + rng.randf_range(-0.18, 0.18)
-		var dir: Vector3 = Vector3(cos(a), 0.0, sin(a))
-		var elbow: Vector3 = fork + dir * 1.45 + Vector3.UP * 1.25
-		var tip: Vector3 = fork + dir * 2.55 + Vector3.UP * 0.85
-		_add_branch(st, fork, elbow, 0.14, 0.09, 5, BARK)
-		_add_branch(st, elbow, tip, 0.09, 0.04, 4, BARK)
-		# Upper broad dome foliage around each arching limb.
-		_add_cluster_shell(st, rng, elbow + Vector3.UP * 0.45, Vector3(1.15, 0.85, 1.15), 8, 1.55, 2.05, leaf_col, Q_BIRCH, 0.62, 1.0, crown_center, true)
-		# Cascading hanging willow curtains draping downward from each limb.
-		for k: int in range(4):
-			var da: float = a + rng.randf_range(-0.48, 0.48)
-			var dr: float = rng.randf_range(2.05, 2.85)
-			var top_pt: Vector3 = Vector3(cos(da) * dr, rng.randf_range(2.65, 3.65), sin(da) * dr)
-			var out_n: Vector3 = Vector3(cos(da), 0.0, sin(da))
-			_add_directional_frond(st, top_pt - Vector3.UP * 1.05, Vector3.DOWN, out_n, rng.randf_range(2.45, 3.25), rng.randf_range(1.65, 2.25), 0.28, leaf_col, Q_WILLOW, 0.62, 0.96, crown_center)
+	var limbs: Array[Vector3] = [
+		Vector3(1.4, 3.2, 0.8),
+		Vector3(-1.3, 3.1, 0.9),
+		Vector3(0.7, 3.3, -1.3),
+		Vector3(-1.0, 3.0, -1.1),
+	]
+	for tip: Vector3 in limbs:
+		_add_branch(st, fork, tip, 0.13, 0.06, 5, BARK)
 
-	# Full central dome cap so top-down play height reads as lush weeping willow.
-	_add_cluster_shell(st, rng, Vector3(0.0, 4.35, 0.0), Vector3(1.85, 0.95, 1.85), 18, 1.65, 2.20, leaf_col, Q_BIRCH, 0.56, 1.02, crown_center, true)
-	return _finish_keep_normals(st)
+	# Broad dome
+	_add_blob(st, Vector3(0.0, 3.8, 0.0), Vector3(2.2, 1.2, 2.2), 6, leaf_col, 4)
+
+	# Cascading drooping lobes
+	for tip: Vector3 in limbs:
+		var droop_center: Vector3 = Vector3(tip.x * 1.15, 2.2, tip.z * 1.15)
+		_add_blob(st, droop_center, Vector3(0.75, 1.45, 0.75), 5, leaf_col, 3)
+	return _finish(st)
 
 
 static func street_tree() -> ArrayMesh:
 	var st: SurfaceTool = _begin()
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 733
 	var leaf: Color = SPECIES_COLOR[1]
-	# Clear straight trunk (~2.6 m) so pedestrians and vehicles pass underneath cleanly.
-	var p0: Vector3 = Vector3.ZERO
-	var fork: Vector3 = Vector3(0.03, 2.55, -0.02)
-	_add_branch(st, p0, Vector3(0.0, 0.6, 0.0), 0.21, 0.16, 7, BARK)
-	_add_branch(st, Vector3(0.0, 0.6, 0.0), fork, 0.16, 0.125, 6, BARK)
+	# Clean clearance trunk (2.8m) so pedestrians and vehicles pass cleanly underneath.
+	var fork: Vector3 = Vector3(0.0, 2.7, 0.0)
+	_add_branch(st, Vector3.ZERO, Vector3(0.0, 1.4, 0.0), 0.18, 0.14, 6, BARK)
+	_add_branch(st, Vector3(0.0, 1.4, 0.0), fork, 0.14, 0.11, 6, BARK)
 
-	var crown_center: Vector3 = Vector3(0.0, 3.95, 0.0)
-	var hubs: Array[Vector3] = [Vector3(0.0, 4.55, 0.0)]
-	for i: int in range(4):
-		var a: float = float(i) * (TAU * 0.25) + 0.35
-		var dir: Vector3 = Vector3(cos(a), 0.0, sin(a))
-		var tip: Vector3 = fork + dir * 1.05 + Vector3.UP * rng.randf_range(0.95, 1.25)
-		_add_branch(st, fork, tip, 0.085, 0.032, 4, BARK)
-		hubs.append(tip + Vector3.UP * 0.15)
-	_add_branch(st, fork, Vector3(0.0, 4.35, 0.0), 0.095, 0.035, 4, BARK)
+	var boughs: Array[Vector3] = [
+		Vector3(0.65, 3.6, 0.35),
+		Vector3(-0.60, 3.5, 0.40),
+		Vector3(0.30, 3.7, -0.65),
+		Vector3(-0.45, 3.5, -0.50),
+	]
+	for tip: Vector3 in boughs:
+		_add_branch(st, fork, tip, 0.08, 0.04, 4, BARK)
 
-	# Dense inner core + rounded outer maple sprays.
-	_add_cluster_shell(st, rng, crown_center, Vector3(0.95, 0.85, 0.95), 14, 1.25, 1.55, leaf, Q_MAPLE, 0.48, 0.68, crown_center, false)
-	for hub: Vector3 in hubs:
-		_add_cluster_shell(st, rng, hub, Vector3(0.75, 0.65, 0.75), 9, 1.15, 1.45, leaf, Q_MAPLE, 0.68, 1.02, crown_center, true)
-	return _finish_keep_normals(st)
+	# Neat rounded crown
+	_add_blob(st, Vector3(0.0, 4.1, 0.0), Vector3(1.45, 1.25, 1.45), 6, leaf, 4)
+	for tip: Vector3 in boughs:
+		_add_blob(st, tip, Vector3(0.70, 0.60, 0.70), 5, leaf, 3)
+	return _finish(st)
 
 
 ## One crown on a thin trunk: the same height and width as the full street tree.
@@ -329,179 +251,60 @@ static func _finish_keep_normals(st: SurfaceTool) -> ArrayMesh:
 	return st.commit()
 
 
-static func _add_cluster_shell(
-	st: SurfaceTool,
-	rng: RandomNumberGenerator,
-	center: Vector3,
-	radii: Vector3,
-	count: int,
-	min_size: float,
-	max_size: float,
-	col: Color,
-	atlas_q: Vector2,
-	ao_min: float,
-	ao_max: float,
-	crown_center: Vector3,
-	vary_angle: bool
-) -> void:
-	var golden_angle: float = 2.39996323
-	for i: int in range(count):
-		var t: float = (float(i) + 0.5) / float(maxi(count, 1))
-		var y_unit: float = lerpf(-0.78, 0.96, t)
-		var ring_r: float = sqrt(maxf(0.0, 1.0 - y_unit * y_unit))
-		var theta: float = float(i) * golden_angle + rng.randf_range(-0.35, 0.35)
-		var dir: Vector3 = Vector3(cos(theta) * ring_r, y_unit, sin(theta) * ring_r)
-		var r_mul: float = rng.randf_range(0.32, 0.84)
-		var pos: Vector3 = center + Vector3(dir.x * radii.x, dir.y * radii.y, dir.z * radii.z) * r_mul
-		var sz: float = rng.randf_range(min_size, max_size)
-		var out_n: Vector3 = (pos - crown_center).normalized()
-		if out_n.length_squared() < 0.01:
-			out_n = Vector3.UP
-		# Perturb card orientation away from a pure sphere tangent so cards read as branching leaf sprays, not floating shells.
-		var tilt: Vector3 = Vector3(rng.randf_range(-0.68, 0.68), rng.randf_range(-0.42, 0.62), rng.randf_range(-0.68, 0.68))
-		var card_n: Vector3 = (out_n + tilt).normalized()
-		if card_n.length_squared() < 0.01:
-			card_n = out_n
-		var ref_up: Vector3 = Vector3.UP if absf(card_n.y) < 0.90 else Vector3.RIGHT
-		var right: Vector3 = ref_up.cross(card_n).normalized()
-		var up: Vector3 = card_n.cross(right).normalized()
-		if vary_angle:
-			var roll: float = rng.randf_range(0.0, TAU)
-			var cr: float = cos(roll)
-			var sr: float = sin(roll)
-			var nr: Vector3 = right * cr + up * sr
-			var nu: Vector3 = -right * sr + up * cr
-			right = nr
-			up = nu
-		var ao: float = lerpf(ao_min, ao_max, clampf(y_unit * 0.5 + 0.5, 0.0, 1.0)) * rng.randf_range(0.90, 1.06)
-		_add_cupped_card(st, pos, right, up, card_n, sz, sz * rng.randf_range(0.88, 1.12), sz * 0.14, col, atlas_q, ao, crown_center)
+## Low-poly tiered conical bell with underhang skirt (Quaternius evergreen style).
+static func _add_conifer_tier(st: SurfaceTool, y_base: float, y_top: float, r_bot: float, r_top: float, segs: int, col: Color) -> void:
+	for i: int in range(segs):
+		var a0: float = (float(i) / float(segs)) * TAU
+		var a1: float = (float(i + 1) / float(segs)) * TAU
+		var b0: Vector3 = Vector3(cos(a0) * r_bot, y_base, sin(a0) * r_bot)
+		var b1: Vector3 = Vector3(cos(a1) * r_bot, y_base, sin(a1) * r_bot)
+		var t0: Vector3 = Vector3(cos(a0) * r_top, y_top, sin(a0) * r_top)
+		var t1: Vector3 = Vector3(cos(a1) * r_top, y_top, sin(a1) * r_top)
+		# Side of conical bell
+		st.set_color(col); st.set_uv(Vector2.ZERO); st.set_uv2(Vector2.ZERO); st.add_vertex(b0)
+		st.set_color(col); st.set_uv(Vector2.ZERO); st.set_uv2(Vector2.ZERO); st.add_vertex(b1)
+		st.set_color(col); st.set_uv(Vector2.ZERO); st.set_uv2(Vector2.ZERO); st.add_vertex(t1)
+		st.set_color(col); st.set_uv(Vector2.ZERO); st.set_uv2(Vector2.ZERO); st.add_vertex(b0)
+		st.set_color(col); st.set_uv(Vector2.ZERO); st.set_uv2(Vector2.ZERO); st.add_vertex(t1)
+		st.set_color(col); st.set_uv(Vector2.ZERO); st.set_uv2(Vector2.ZERO); st.add_vertex(t0)
+		# Underhang skirt
+		var under_col: Color = Color(col.r * 0.72, col.g * 0.72, col.b * 0.72, col.a)
+		var center_pt: Vector3 = Vector3(0.0, y_base + 0.15, 0.0)
+		st.set_color(under_col); st.set_uv(Vector2.ZERO); st.set_uv2(Vector2.ZERO); st.add_vertex(b0)
+		st.set_color(under_col); st.set_uv(Vector2.ZERO); st.set_uv2(Vector2.ZERO); st.add_vertex(center_pt)
+		st.set_color(under_col); st.set_uv(Vector2.ZERO); st.set_uv2(Vector2.ZERO); st.add_vertex(b1)
 
 
-## Gently cupped 4-triangle leaf-spray card with smooth outward crown normals.
-static func _add_cupped_card(
-	st: SurfaceTool,
-	center: Vector3,
-	right: Vector3,
-	up: Vector3,
-	normal_hint: Vector3,
-	w: float,
-	h: float,
-	cup: float,
-	col: Color,
-	atlas_q: Vector2,
-	ao: float,
-	crown_center: Vector3
-) -> void:
-	var hw: float = w * 0.5
-	var hh: float = h * 0.5
-	var p_c: Vector3 = center + normal_hint * cup
-	var p_bl: Vector3 = center - right * hw - up * hh - normal_hint * (cup * 0.35)
-	var p_br: Vector3 = center + right * hw - up * hh - normal_hint * (cup * 0.35)
-	var p_tr: Vector3 = center + right * hw + up * hh - normal_hint * (cup * 0.35)
-	var p_tl: Vector3 = center - right * hw + up * hh - normal_hint * (cup * 0.35)
-
-	var pad: float = 0.008
-	var u0: float = atlas_q.x + pad
-	var u1: float = atlas_q.x + 0.5 - pad
-	var v0: float = atlas_q.y + pad
-	var v1: float = atlas_q.y + 0.5 - pad
-	var uc: float = (u0 + u1) * 0.5
-	var vc: float = (v0 + v1) * 0.5
-
-	var uv_c: Vector2 = Vector2(uc, vc)
-	var uv_bl: Vector2 = Vector2(u0, v1)
-	var uv_br: Vector2 = Vector2(u1, v1)
-	var uv_tr: Vector2 = Vector2(u1, v0)
-	var uv_tl: Vector2 = Vector2(u0, v0)
-
-	var ao_c: Vector2 = Vector2(1.0, clampf(ao * 1.08, 0.40, 1.05))
-	var ao_e: Vector2 = Vector2(1.0, clampf(ao * 0.90, 0.38, 1.00))
-
-	_emit_card_tri(st, p_bl, p_br, p_c, uv_bl, uv_br, uv_c, ao_e, ao_e, ao_c, col, crown_center)
-	_emit_card_tri(st, p_br, p_tr, p_c, uv_br, uv_tr, uv_c, ao_e, ao_e, ao_c, col, crown_center)
-	_emit_card_tri(st, p_tr, p_tl, p_c, uv_tr, uv_tl, uv_c, ao_e, ao_e, ao_c, col, crown_center)
-	_emit_card_tri(st, p_tl, p_bl, p_c, uv_tl, uv_bl, uv_c, ao_e, ao_e, ao_c, col, crown_center)
+## Slender multi-tiered spindle for Mediterranean cypress trees.
+static func _add_cypress_spindle(st: SurfaceTool, base_y: float, h: float, r_max: float, segs: int, col: Color) -> void:
+	var levels: Array[Vector2] = [
+		Vector2(base_y, 0.25),
+		Vector2(base_y + h * 0.22, r_max * 0.85),
+		Vector2(base_y + h * 0.50, r_max),
+		Vector2(base_y + h * 0.78, r_max * 0.68),
+		Vector2(base_y + h, 0.04),
+	]
+	for lev: int in range(levels.size() - 1):
+		var y0: float = levels[lev].x
+		var r0: float = levels[lev].y
+		var y1: float = levels[lev + 1].x
+		var r1: float = levels[lev + 1].y
+		for i: int in range(segs):
+			var a0: float = (float(i) / float(segs)) * TAU + float(lev) * 0.25
+			var a1: float = (float(i + 1) / float(segs)) * TAU + float(lev) * 0.25
+			var b0: Vector3 = Vector3(cos(a0) * r0, y0, sin(a0) * r0)
+			var b1: Vector3 = Vector3(cos(a1) * r0, y0, sin(a1) * r0)
+			var t0: Vector3 = Vector3(cos(a0) * r1, y1, sin(a0) * r1)
+			var t1: Vector3 = Vector3(cos(a1) * r1, y1, sin(a1) * r1)
+			st.set_color(col); st.set_uv(Vector2.ZERO); st.set_uv2(Vector2.ZERO); st.add_vertex(b0)
+			st.set_color(col); st.set_uv(Vector2.ZERO); st.set_uv2(Vector2.ZERO); st.add_vertex(b1)
+			st.set_color(col); st.set_uv(Vector2.ZERO); st.set_uv2(Vector2.ZERO); st.add_vertex(t1)
+			st.set_color(col); st.set_uv(Vector2.ZERO); st.set_uv2(Vector2.ZERO); st.add_vertex(b0)
+			st.set_color(col); st.set_uv(Vector2.ZERO); st.set_uv2(Vector2.ZERO); st.add_vertex(t1)
+			st.set_color(col); st.set_uv(Vector2.ZERO); st.set_uv2(Vector2.ZERO); st.add_vertex(t0)
 
 
-## Directional cupped frond for conifer boughs, cypress plumes, and hanging willow curtains.
-static func _add_directional_frond(
-	st: SurfaceTool,
-	center: Vector3,
-	axis_up: Vector3,
-	normal_hint: Vector3,
-	length: float,
-	width: float,
-	cup: float,
-	col: Color,
-	atlas_q: Vector2,
-	ao_base: float,
-	ao_tip: float,
-	crown_center: Vector3
-) -> void:
-	var up: Vector3 = axis_up.normalized()
-	var n: Vector3 = (normal_hint - up * normal_hint.dot(up)).normalized()
-	if n.length_squared() < 0.01:
-		n = Vector3.RIGHT.cross(up).normalized()
-	var right: Vector3 = up.cross(n).normalized()
-	var hw: float = width * 0.5
-	var hh: float = length * 0.5
-
-	var p_c: Vector3 = center + n * cup
-	var p_bl: Vector3 = center - right * hw - up * hh
-	var p_br: Vector3 = center + right * hw - up * hh
-	var p_tr: Vector3 = center + right * hw + up * hh - n * (cup * 0.45)
-	var p_tl: Vector3 = center - right * hw + up * hh - n * (cup * 0.45)
-
-	var pad: float = 0.008
-	var u0: float = atlas_q.x + pad
-	var u1: float = atlas_q.x + 0.5 - pad
-	var v0: float = atlas_q.y + pad
-	var v1: float = atlas_q.y + 0.5 - pad
-	var uv_c: Vector2 = Vector2((u0 + u1) * 0.5, (v0 + v1) * 0.5)
-	var uv_bl: Vector2 = Vector2(u0, v1)
-	var uv_br: Vector2 = Vector2(u1, v1)
-	var uv_tr: Vector2 = Vector2(u1, v0)
-	var uv_tl: Vector2 = Vector2(u0, v0)
-
-	var ao_b: Vector2 = Vector2(1.0, clampf(ao_base, 0.38, 1.05))
-	var ao_t: Vector2 = Vector2(1.0, clampf(ao_tip, 0.38, 1.05))
-	var ao_m: Vector2 = Vector2(1.0, clampf((ao_base + ao_tip) * 0.52, 0.38, 1.05))
-
-	_emit_card_tri(st, p_bl, p_br, p_c, uv_bl, uv_br, uv_c, ao_b, ao_b, ao_m, col, crown_center)
-	_emit_card_tri(st, p_br, p_tr, p_c, uv_br, uv_tr, uv_c, ao_b, ao_t, ao_m, col, crown_center)
-	_emit_card_tri(st, p_tr, p_tl, p_c, uv_tr, uv_tl, uv_c, ao_t, ao_t, ao_m, col, crown_center)
-	_emit_card_tri(st, p_tl, p_bl, p_c, uv_tl, uv_bl, uv_c, ao_t, ao_b, ao_m, col, crown_center)
-
-
-static func _emit_card_tri(
-	st: SurfaceTool,
-	p0: Vector3,
-	p1: Vector3,
-	p2: Vector3,
-	uv0: Vector2,
-	uv1: Vector2,
-	uv2: Vector2,
-	uv2_0: Vector2,
-	uv2_1: Vector2,
-	uv2_2: Vector2,
-	col: Color,
-	crown_center: Vector3
-) -> void:
-	var pts: Array[Vector3] = [p0, p1, p2]
-	var uvs: Array[Vector2] = [uv0, uv1, uv2]
-	var uv2s: Array[Vector2] = [uv2_0, uv2_1, uv2_2]
-	for k: int in range(3):
-		var n: Vector3 = (pts[k] - crown_center).normalized()
-		if n.length_squared() < 0.01:
-			n = Vector3.UP
-		st.set_color(col)
-		st.set_normal(n)
-		st.set_uv(uvs[k])
-		st.set_uv2(uv2s[k])
-		st.add_vertex(pts[k])
-
-
-## Tapered wooden trunk or limb segment with cylindrical bark UVs and outward radial normals.
+## Tapered wooden trunk or limb segment.
 static func _add_branch(st: SurfaceTool, from: Vector3, to: Vector3, r_bot: float, r_top: float, segs: int, col: Color) -> void:
 	var span: Vector3 = to - from
 	var length: float = span.length()
@@ -511,8 +314,6 @@ static func _add_branch(st: SurfaceTool, from: Vector3, to: Vector3, r_bot: floa
 	var ref: Vector3 = Vector3.FORWARD if absf(axis.z) < 0.9 else Vector3.RIGHT
 	var right: Vector3 = axis.cross(ref).normalized()
 	var forward: Vector3 = axis.cross(right).normalized()
-	var v_bot: float = from.y * 0.65
-	var v_top: float = to.y * 0.65
 	for i: int in range(segs):
 		var u0: float = float(i) / float(segs)
 		var u1: float = float(i + 1) / float(segs)
@@ -525,12 +326,9 @@ static func _add_branch(st: SurfaceTool, from: Vector3, to: Vector3, r_bot: floa
 		var t0: Vector3 = to + n0 * r_top
 		var t1: Vector3 = to + n1 * r_top
 		var pts: Array[Vector3] = [b0, b1, t1, b0, t1, t0]
-		var nms: Array[Vector3] = [n0, n1, n1, n0, n1, n0]
-		var uvs: Array[Vector2] = [Vector2(u0, v_bot), Vector2(u1, v_bot), Vector2(u1, v_top), Vector2(u0, v_bot), Vector2(u1, v_top), Vector2(u0, v_top)]
 		for k: int in range(6):
 			st.set_color(col)
-			st.set_normal(nms[k])
-			st.set_uv(uvs[k])
+			st.set_uv(Vector2.ZERO)
 			st.set_uv2(Vector2.ZERO)
 			st.add_vertex(pts[k])
 
@@ -569,7 +367,7 @@ static func _add_cone(st: SurfaceTool, base: Vector3, rad: float, h: float, segs
 		st.set_color(col.lightened(0.06)); st.set_uv(Vector2.ZERO); st.set_uv2(Vector2.ZERO); st.add_vertex(apex)
 
 
-## A crown: a ball with dents and bumps, so no two sides look alike.
+## A crown lobe: a volumetric low-poly sphere with organic radius variations.
 static func _add_blob(st: SurfaceTool, center: Vector3, radii: Vector3, segs: int, col: Color, rings: int = 4) -> void:
 	for r_i: int in range(rings):
 		for s_i: int in range(segs):
@@ -577,21 +375,21 @@ static func _add_blob(st: SurfaceTool, center: Vector3, radii: Vector3, segs: in
 			var v10: Vector3 = _blob_point(center, radii, r_i, s_i + 1, rings, segs)
 			var v01: Vector3 = _blob_point(center, radii, r_i + 1, s_i, rings, segs)
 			var v11: Vector3 = _blob_point(center, radii, r_i + 1, s_i + 1, rings, segs)
-			st.set_color(col)
-			st.set_uv(Vector2.ZERO)
-			st.set_uv2(Vector2.ZERO)
-			# At the poles one of the two triangles would be a line, so it is left out.
 			if r_i > 0:
-				for v: Vector3 in [v00, v10, v11]:
-					st.add_vertex(v)
+				st.set_color(col); st.set_uv(Vector2.ZERO); st.set_uv2(Vector2.ZERO); st.add_vertex(v00)
+				st.set_color(col); st.set_uv(Vector2.ZERO); st.set_uv2(Vector2.ZERO); st.add_vertex(v10)
+				st.set_color(col); st.set_uv(Vector2.ZERO); st.set_uv2(Vector2.ZERO); st.add_vertex(v11)
 			if r_i < rings - 1:
-				for v: Vector3 in [v00, v11, v01]:
-					st.add_vertex(v)
+				st.set_color(col); st.set_uv(Vector2.ZERO); st.set_uv2(Vector2.ZERO); st.add_vertex(v00)
+				st.set_color(col); st.set_uv(Vector2.ZERO); st.set_uv2(Vector2.ZERO); st.add_vertex(v11)
+				st.set_color(col); st.set_uv(Vector2.ZERO); st.set_uv2(Vector2.ZERO); st.add_vertex(v01)
 
 
 static func _blob_point(center: Vector3, radii: Vector3, ring: int, seg: int, rings: int, segs: int) -> Vector3:
-	if ring == 0 or ring == rings:
-		return center + Vector3(0.0, radii.y * (-1.0 if ring == 0 else 1.0), 0.0)
+	if ring == 0:
+		return center + Vector3(0.0, -radii.y, 0.0)
+	if ring == rings:
+		return center + Vector3(0.0, radii.y, 0.0)
 	var up: float = float(ring) / float(rings) * PI - PI * 0.5
 	var around: float = float(seg % segs) / float(segs) * TAU + float(ring) * 0.4
 	var bump: float = 0.90 + 0.22 * fposmod(sin(float(ring * 17 + (seg % segs) * 31) + center.x * 7.0 + center.y * 3.0) * 437.58, 1.0)

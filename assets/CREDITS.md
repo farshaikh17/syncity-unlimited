@@ -87,7 +87,8 @@ Shops and offices made by `tools/blender/make_commercial.py` (V3-812): original 
 
 The hatchback, sedan, SUV, estate, pickup, taxi, van and city bus GLBs in `assets/models/blender/vehicles/` were made for Syncity Unlimited with `tools/blender/make_vehicles.py` on 2026-12-24 (CC0 1.0).
 
-`assets/textures/foliage_atlas_512.png` (512x512 RGBA shared leaf-spray atlas, V3-815) is composed by `tools/make_leaf_atlas.py` from the CC0 `leaf_cutout_01` and `leaf_cutout_02` ambientCG leaf sets above plus procedural conifer needles. Syncity Unlimited, CC0 1.0.
+`game/tree_models.gd` (V3-815) generates procedural stylized low-poly tree geometry (broadleaf, birch, pine, cypress, willow, street tree) in the Quaternius aesthetic using clean volumetric vertex colors and zero texture reads. Original procedural geometry for Syncity Unlimited, CC0 1.0.
+`assets/textures/foliage_atlas_512.png` is composed by `tools/make_leaf_atlas.py` from CC0 `leaf_cutout_01` and `leaf_cutout_02` ambientCG leaf sets plus procedural needles. Syncity Unlimited, CC0 1.0.
 
 ## Quaternius CC0 3D Model Packs (V3-926)
 
