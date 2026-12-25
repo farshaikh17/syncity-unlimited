@@ -98,6 +98,8 @@ func step_people(world: SimWorld) -> void:
 	health_target -= dirty_water * float(hc.get("water_penalty", 30.0)) + garbage_stress * float(hc.get("garbage_penalty", 15.0))
 	if sewage_warning:
 		health_target -= float(world.tuning.get("sewage", {}).get("health_penalty", 12.0))
+	if pop >= 1500.0:
+		health_target += minf(world.services.sum_bonus("elderly_places") / (pop * 0.05), 1.0) * 4.0
 	health_target -= world.housing.share() * float(hc.get("homeless_penalty", 100.0))
 	# A hamlet lives healthily enough without its own clinic.
 	health_target = lerpf(60.0, health_target, clampf(pop / 400.0, 0.0, 1.0))
