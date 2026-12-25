@@ -10,8 +10,7 @@ static func run(assert_fn: Callable) -> void:
 	var world: SimWorld = SimWorld.new(42, 64, 64)
 	world.terrain.heights.fill(2.0)  # flat land, easy to build on
 	world.funds = 100000
-	# All zone types and basic utilities are available from the start (hamlet milestone).
-	world.milestones.enforce_unlocks = false
+	world.milestones.unlock_all()  # all zone types and utilities available
 
 	# Load the guide panel class so its static step-state checker is available.
 	var guide: GDScript = load("res://ui/guide_panel.gd")
@@ -20,8 +19,9 @@ static func run(assert_fn: Callable) -> void:
 	# The guide starts at the road step.
 	assert_fn.call(_next_step(world) == 0, "Guide starts at the road step")
 
-	# Step 0: Build a road - about 15 tiles long along y=8.
-	var road_ok: bool = world.command_bus.place_road(Vector2i(2, 8), Vector2i(22, 8), "street")
+	# Step 0: Build a road - about 40 tiles long along y=8, so the lot subdivider
+	# can create 6+ lots of each zone type along its frontage.
+	var road_ok: bool = world.command_bus.place_road(Vector2i(2, 8), Vector2i(42, 8), "street")
 	assert_fn.call(road_ok, "Road placed through command bus")
 	assert_fn.call(_next_step(world) > 0, "Road step complete: %d road tiles down" % world.road_graph.road_tiles.size())
 
@@ -31,21 +31,21 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(_next_step(world) > 1, "Power step complete: power plant connected beside road")
 
 	# Steps 2-4: Zone low-density residential, industrial, commercial directly beside the road
-	# (north side y=7, south side y=9, one tile deep so every tile is beside the road).
-	var res_ok: bool = world.command_bus.zone_area(Rect2i(4, 7, 8, 1), Zones.Type.RESIDENTIAL_LOW)
+	# (2 tiles deep so the lot subdivider can create 6+ lots of each type).
+	var res_ok: bool = world.command_bus.zone_area(Rect2i(2, 6, 24, 2), Zones.Type.RESIDENTIAL_LOW)
 	assert_fn.call(res_ok, "Residential zone placed through command bus")
 	assert_fn.call(_next_step(world) > 2, "Homes step complete: residential lots exist")
 
-	var ind_ok: bool = world.command_bus.zone_area(Rect2i(14, 7, 8, 1), Zones.Type.INDUSTRIAL_LOW)
+	var ind_ok: bool = world.command_bus.zone_area(Rect2i(26, 6, 24, 2), Zones.Type.INDUSTRIAL_LOW)
 	assert_fn.call(ind_ok, "Industrial zone placed through command bus")
 	assert_fn.call(_next_step(world) > 3, "Work step complete: industrial lots exist")
 
-	var com_ok: bool = world.command_bus.zone_area(Rect2i(4, 9, 8, 1), Zones.Type.COMMERCIAL_LOW)
+	var com_ok: bool = world.command_bus.zone_area(Rect2i(2, 9, 40, 2), Zones.Type.COMMERCIAL_LOW)
 	assert_fn.call(com_ok, "Commercial zone placed through command bus")
 	assert_fn.call(_next_step(world) > 4, "Shops step complete: commercial lots exist")
 
-	# Step 5: Bring water - water tower beside the road at (12, 9).
-	var water_ok: bool = world.command_bus.place_service(Vector2i(12, 9), "water_tower")
+	# Step 5: Bring water - water tower beside the road at (42, 9), just outside the zoned areas.
+	var water_ok: bool = world.command_bus.place_service(Vector2i(42, 9), "water_tower")
 	assert_fn.call(water_ok, "Water tower placed through command bus")
 	assert_fn.call(_next_step(world) > 5, "Water step complete: water source connected beside road")
 
