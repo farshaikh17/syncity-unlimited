@@ -453,7 +453,7 @@ func _fill_resources() -> void:
 		var ground: String = ("   (%s)" % (UiTheme.number(dep.total(kind)) + " left in the ground" if ResourceSystem.runs_out(_world, kind) else "never runs out")) if ResourceSystem.KINDS.has(kind) else ("   (made in plants)" if ResourceSystem.GOODS.has(kind) else "   (from oil wells)")
 		var room: int = dep.market_room(_world, kind)
 		if room < (1 << 30):
-			_text(box, "The towns next door take about %s %s a month." % [UiTheme.number(room), String(ResourceSystem.PRODUCT[kind]).to_lower()], UiTheme.MUTED, 13)
+			_text(box, "The towns next door buy up to %s %s a month." % [UiTheme.number(room), String(ResourceSystem.PRODUCT[kind]).to_lower()], UiTheme.MUTED, 13)
 		_text(box, "%s: %s in stock, %+d last month, worth %s each%s" % [title, UiTheme.number(int(dep.stock[kind])), int(dep.made_last[kind]) - int(dep.sold_last[kind]), UiTheme.money(roundi(dep.price(_world, kind))), ground], UiTheme.TEXT, 14)
 		var row: HBoxContainer = HBoxContainer.new()
 		var mode: OptionButton = OptionButton.new()
