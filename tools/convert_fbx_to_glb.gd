@@ -1,15 +1,16 @@
-## Converts an FBX model to GLB using Godot's importer.
+## Converts a 3D model (OBJ, glTF) to GLB using Godot's importer.
 ## Usage: godot --headless --path <repo> --script res://tools/convert_fbx_to_glb.gd --quit
-## The script expects the FBX file at res://assets/models/cc0_trial/<category>/<name>.fbx
+##   --category <category> --name <name>
+## The script expects the source file at res://assets/models/cc0_trial/<category>/<name>.<ext>
 ## and writes the GLB to res://assets/models/cc0_trial/<category>/<name>.glb
 
 class_name ConvertFbxToGlb
-extends RefCounted
+extends MainLoop
 
-static func _main() -> void:
-	var args: Array[String] = OS.get_cmdline_args()
-	var category: String = ""
-	var name: String = ""
+func _initialize() -> void:
+	var args = OS.get_cmdline_args()
+	var category = ""
+	var name = ""
 	for i in range(args.size()):
 		if args[i] == "--category" and i + 1 < args.size():
 			category = args[i + 1]
@@ -18,34 +19,41 @@ static func _main() -> void:
 
 	if category == "" or name == "":
 		print("Usage: godot --headless --path <repo> --script res://tools/convert_fbx_to_glb.gd --quit --category <category> --name <name>")
-		print("Categories: car, train, citizen, animal")
+		print("Categories: building, car, train, citizen, animal")
 		return
 
-	var fbx_path: String = "res://assets/models/cc0_trial/%s/%s.fbx" % [category, name]
-	var glb_path: String = "res://assets/models/cc0_trial/%s/%s.glb" % [category, name]
+	# Try common extensions in order
+	var source_path = ""
+	for e in ["gltf", "fbx", "obj"]:
+		var p = "res://assets/models/cc0_trial/%s/%s.%s" % [category, name, e]
+		if FileAccess.file_exists(p):
+			source_path = p
+			break
 
-	print("Converting %s -> %s" % [fbx_path, glb_path])
-
-	var scene: PackedScene = load(fbx_path)
-	if scene == null:
-		push_error("Failed to load FBX: %s" % fbx_path)
+	if source_path == "":
+		push_error("No source file found for %s/%s" % [category, name])
 		return
 
-	# Instance the scene to verify it loads cleanly
-	var instance: Node = scene.instantiate()
-	if instance == null:
-		push_error("Failed to instantiate FBX scene: %s" % fbx_path)
-		return
-	instance.queue_free()
+	var glb_path = "res://assets/models/cc0_trial/%s/%s.glb" % [category, name]
 
-	# Save as GLB
-	var error: Error = ResourceSaver.save(scene, glb_path, ResourceSaver.FLAG_COMPRESS)
+	print("Converting %s -> %s" % [source_path, glb_path])
+
+	var res = load(source_path)
+	if res == null:
+		push_error("Failed to load model: %s" % source_path)
+		return
+	print("Loaded: %s (type: %s)" % [source_path, res.get_class()])
+
+	# Save mesh resource directly as GLB
+	var error = ResourceSaver.save(res, glb_path, 0)
 	if error != OK:
 		push_error("Failed to save GLB: %s (error: %d)" % [glb_path, error])
 		return
 
-	print("Successfully converted %s to %s" % [fbx_path, glb_path])
+	print("Successfully converted %s to %s" % [source_path, glb_path])
 
-# Allow running as a standalone script
-if Engine.editor_hint:
-	_main()
+func _iteration(delta: float) -> bool:
+	return false
+
+func _finalize() -> void:
+	pass

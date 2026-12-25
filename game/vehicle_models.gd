@@ -65,6 +65,32 @@ static func get_mesh(body: Body, detail: int = 0) -> ArrayMesh:
 	return mesh
 
 
+## CC0 trial model loaders (V3-816). Loads Quaternius CC0 1.0 models from assets/models/cc0_trial/.
+static func get_cc0_car_mesh() -> ArrayMesh:
+	var path: String = "res://assets/models/cc0_trial/car/NormalCar1.glb"
+	return BlenderApartment.load_mesh(path)
+
+
+static func get_cc0_train_mesh() -> ArrayMesh:
+	var path: String = "res://assets/models/cc0_trial/train/CargoTrain_Wagon.glb"
+	return BlenderApartment.load_mesh(path)
+
+
+static func get_cc0_citizen_mesh() -> ArrayMesh:
+	var path: String = "res://assets/models/cc0_trial/citizen/Male_Casual.glb"
+	return BlenderApartment.load_mesh(path)
+
+
+static func get_cc0_animal_mesh(name: String) -> ArrayMesh:
+	var path: String = "res://assets/models/cc0_trial/animal/%s.glb" % name
+	return BlenderApartment.load_mesh(path)
+
+
+static func get_cc0_building_mesh(name: String) -> ArrayMesh:
+	var path: String = "res://assets/models/cc0_trial/building/%s.gltf" % name
+	return BlenderApartment.load_mesh(path)
+
+
 static func _simple(st: SurfaceTool, body: Body, lights: bool) -> void:
 	var l: float = body_length(body)
 	var w: float = 2.2
