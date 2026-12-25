@@ -97,7 +97,7 @@ func is_hot_ground(tx: int, ty: int) -> bool:
 func set_hot_ground(tx: int, ty: int, value: bool) -> void:
 	if tx < 0 or tx > width or ty < 0 or ty > height:
 		return
-	hot_ground[ty * (width + 1) + tx] = value ? 1 : 0
+	hot_ground[ty * (width + 1) + tx] = 1 if value else 0
 
 
 func tile_to_world(tx: int, ty: int, sample_height: bool = true) -> Vector3:
