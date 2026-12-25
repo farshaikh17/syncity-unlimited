@@ -472,11 +472,12 @@ func _prepare_errands(world: SimWorld) -> void:
 func _prepare_commuters(world: SimWorld) -> void:
 	if world.road_graph.road_tiles.is_empty() or world.buildings.is_empty():
 		return
-	var workers_ratio: float = float((world.tuning.get("demand", {}) as Dictionary).get("workers_per_resident", 1.0))
 	var rg: RoadGraph = world.road_graph
 	for bid: int in _st_homes:
-		var b: Dictionary = world.buildings[bid] as Dictionary
-		var workers: int = roundi(float(b.get("residents", 0)) * workers_ratio)
+		var b: Dictionary = world.buildings.get(bid, {}) as Dictionary
+		if b.is_empty() or bool(b.get("abandoned", false)):
+			continue
+		var workers: int = world.aging.workers_at(b, world.tuning)
 		if workers <= 0:
 			_st_bld_updates.append({"bid": bid, "unemp": 0.0, "mins": 0.0})
 			continue
