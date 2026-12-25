@@ -12,7 +12,7 @@ static func _maps(assert_fn: Callable) -> void:
 	for t: String in LandGen.TYPES:
 		var world: SimWorld = SimWorld.new(11, 48, 48)
 		LandGen.apply(world, t)
-		before: int = world.tick_count
+		var before: int = world.tick_count
 		world.tick(world.ticks_per_month)
 		assert_fn.call(world.tick_count > before, "Hunt new city: map %s runs a month" % t)
 		assert_fn.call(world.wide.land_gen.has("type"), "Hunt new city: map %s records its type" % t)
