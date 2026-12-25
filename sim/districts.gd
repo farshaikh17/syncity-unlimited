@@ -5,6 +5,7 @@ extends RefCounted
 signal districts_changed()
 
 const MAX_DISTRICTS: int = 32
+const KINDS: Array[String] = ["ordinary", "campus", "park", "industry"]
 const STYLES: Array[String] = ["default", "classic", "modern", "green", "industrial", "indian", "american", "european", "east_asian", "middle_eastern", "latin_american", "african", "glass", "future", "mono"]
 const PALETTE: Array[Color] = [
 	Color(0.95, 0.45, 0.35), Color(0.35, 0.65, 0.95), Color(0.55, 0.85, 0.40), Color(0.95, 0.80, 0.30),
@@ -43,6 +44,7 @@ func create(name: String) -> int:
 		"color": col.to_html(false),
 		"tax_mod": 0.0,
 		"style": "default",
+		"kind": "ordinary",
 		"max_density": 3,
 		"policies": [],
 	}
@@ -89,6 +91,16 @@ func district_at(tile: Vector2i) -> int:
 	if not layer.in_bounds(tile.x, tile.y):
 		return 0
 	return int(layer.get_value(tile.x, tile.y))
+
+
+func set_kind(id: int, kind: String) -> bool:
+	if not districts.has(id) or not KINDS.has(kind):
+		return false
+	var district: Dictionary = districts[id]
+	if str(district.get("kind", "ordinary")) != kind:
+		district["kind"] = kind
+		districts_changed.emit()
+	return true
 
 
 func set_style(id: int, style: String) -> bool:
@@ -226,7 +238,10 @@ func from_dict(d: Dictionary) -> void:
 	districts.clear()
 	var src: Dictionary = d.get("districts", {}) as Dictionary
 	for k: Variant in src.keys():
-		districts[int(k)] = (src[k] as Dictionary).duplicate(true)
+		var district: Dictionary = (src[k] as Dictionary).duplicate(true)
+		var kind: String = str(district.get("kind", "ordinary"))
+		district["kind"] = kind if KINDS.has(kind) else "ordinary"
+		districts[int(k)] = district
 	_next_id = int(d.get("next_id", districts.size() + 1))
 
 
