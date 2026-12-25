@@ -42,6 +42,10 @@ var _st_spent: Dictionary = {} # home -> minutes of all of them together
 var _slice_shares: Array[int] = [] # which share of its street each unit of work is, beside _slice_keys
 var _st_trips: Array[Dictionary] = [] # commutes placed so far, timed again once every car is on the road
 var _st_max_min: float = 60.0
+## Cached Dijkstra trees from each street tile, computed once per month and reused by
+## every commuter share of that street. Distances never change within a month (road
+## network is fixed); only job availability changes, which is filtered on each share.
+var _job_tree_cache: Dictionary = {} # "x,y" -> {dist: Dictionary, prev_node: Dictionary, prev_edge: Dictionary}
 var _world: SimWorld
 var _cost: PackedFloat64Array = PackedFloat64Array() # minutes along each road as it is now, or -1 when not worked out since cars were added; not saved
 var _seen_roads: Array[Dictionary] = [] # the roads as they were numbered when the counts were made; not saved
@@ -389,6 +393,7 @@ func _clear_jobs(world: SimWorld) -> void:
 	_st_total_workers = 0
 	_st_unemp_workers = 0
 	_world = world
+	_job_tree_cache.clear()
 	# Rules can lower the share of trips made by car, or widen the roads.
 	_car_share = minf(1.0, world.policies.factor("traffic"))
 	world.road_graph.capacity_mult = clampf(world.policies.factor("traffic_capacity"), 0.5, 1.5)
