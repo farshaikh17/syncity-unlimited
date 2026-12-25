@@ -168,7 +168,32 @@ def sign(m):
     prism("Directional arrow", arrow, -.109, -.106, m["milk"])
 
 
-def export(name, builder, materials):
+def batch_materials(mesh, opaque, glass):
+    """Keep opaque parts in one surface while letting shelter glass blend."""
+    source = list(mesh.materials)
+    colors = mesh.color_attributes.new(name="Prop colors", type="BYTE_COLOR", domain="CORNER")
+    mesh.color_attributes.active_color = colors
+    glazed_faces = []
+    for face in mesh.polygons:
+        original = source[face.material_index]
+        tint = original.diffuse_color
+        if original == glass:
+            glazed_faces.append(face.index)
+            # Blender exports the active color layer for the glass as well.
+            # White leaves its material color and alpha unchanged in glTF.
+            tint = (1.0, 1.0, 1.0, 1.0)
+        for corner in face.loop_indices:
+            colors.data[corner].color = tint
+
+    mesh.materials.clear()
+    mesh.materials.append(opaque)
+    if glazed_faces:
+        mesh.materials.append(glass)
+        for index in glazed_faces:
+            mesh.polygons[index].material_index = 1
+
+
+def export(name, builder, materials, opaque):
     builder(materials)
     bpy.ops.object.select_all(action="SELECT")
     bpy.context.view_layer.objects.active = next(iter(bpy.context.selected_objects))
@@ -176,6 +201,7 @@ def export(name, builder, materials):
     obj = bpy.context.object
     obj.name = name
     obj.data.name = name
+    batch_materials(obj.data, opaque, materials["glass"])
     bpy.context.scene.cursor.location = (0, 0, 0)
     bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
     bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
@@ -201,11 +227,16 @@ def main():
         "signals": [material(name, color, .34) for name, color in
                     (("Red lens", "A33430"), ("Amber lens", "C58935"), ("Green lens", "397B57"))],
     }
+    opaque = material("Street prop vertex colors", "FFFFFF", .64, .15)
+    vertex_colors = opaque.node_tree.nodes.new("ShaderNodeVertexColor")
+    vertex_colors.layer_name = "Prop colors"
+    shader = opaque.node_tree.nodes.get("Principled BSDF")
+    opaque.node_tree.links.new(vertex_colors.outputs["Color"], shader.inputs["Base Color"])
     for name, builder in (
         ("park_bench", bench), ("street_lamp", lamp), ("bus_stop", bus_stop),
         ("trash_bin", bin_prop), ("traffic_light", light), ("road_sign", sign),
     ):
-        export(name, builder, mats)
+        export(name, builder, mats, opaque)
 
 
 if __name__ == "__main__":

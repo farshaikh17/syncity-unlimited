@@ -34,6 +34,12 @@ static func run(check: Callable) -> void:
 		if nodes.size() == 1:
 			var instance: MeshInstance3D = nodes[0] as MeshInstance3D
 			var mesh: ArrayMesh = instance.mesh as ArrayMesh
+			var surface_count: int = 2 if id == "bus_stop" else 1
+			check.call(mesh.get_surface_count() == surface_count,
+				"%s uses one opaque surface and only adds a surface for shelter glazing" % id)
+			var opaque: BaseMaterial3D = mesh.surface_get_material(0) as BaseMaterial3D
+			check.call(opaque != null and opaque.vertex_color_use_as_albedo,
+				"%s retains its opaque finish colors in vertex data" % id)
 			var triangles: int = mesh.get_faces().size() / 3
 			var bounds: AABB = instance.transform * mesh.get_aabb()
 			var height: Vector2 = MODELS[id]
