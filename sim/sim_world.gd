@@ -71,6 +71,9 @@ var wide: WideWorld
 ## Technology research (V3-700, V3-701): branches such as nuclear, solar, wind, hydro,
 # mining, oil, industry and water, researched over months at a research centre.
 var research: ResearchSystem = ResearchSystem.new()
+## Waterfront drawn along the shore (V3-705): beach, promenade, marina, pier and the like.
+var waterfront: WaterfrontSystem = WaterfrontSystem.new()
+var waterfront_layer: GridLayer
 ## Natural resources in the ground (coal, oil, ore, farmland): the same object as wide.resources.
 var deposits: ResourceSystem:
 	get:
@@ -177,6 +180,8 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	water_bonus_layer = LandValueSystem.build_water_bonus_layer(terrain, float(lv_cfg.get("water_bonus", 40.0)), int(lv_cfg.get("water_radius", 4)))
 	sanctuary_layer = GridLayer.new(width, height, GridLayer.DataType.BYTE, 0.0)
 	sanctuary.read_tuning(self)
+	waterfront_layer = GridLayer.new(width, height, GridLayer.DataType.BYTE, 0.0)
+	waterfront.setup(self)
 
 	command_bus.before_dispatch = finish_day
 	command_bus.register_handler(CommandBus.CommandType.PLACE_ROAD, _handle_place_road)
@@ -241,6 +246,9 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 		return research.start_research(self, str(payload.get("branch", ""))))
 	command_bus.register_handler(CommandBus.CommandType.SANCTUARY, func(payload: Dictionary) -> bool:
 		return sanctuary.paint(self, payload["rect"] as Rect2i, bool(payload["sanctuary"])))
+	command_bus.register_handler(CommandBus.CommandType.WATERFRONT, func(payload: Dictionary) -> bool:
+		return waterfront.place(self, payload["tile"] as Vector2i, int(payload.get("kind", 0)))
+	)
 	wide.setup(self)
 
 
@@ -610,6 +618,7 @@ func _step_monthly() -> void:
 	PollutionSystem.step_month(self)
 	NoiseSystem.step_month(self)
 	LandValueSystem.step_month(self)
+	waterfront.step_month(self)
 	CrimeSystem.step_month(self)
 	DesirabilitySystem.step_month(self)
 	civics.step_month(self)

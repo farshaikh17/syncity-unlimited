@@ -11,7 +11,8 @@ const MAX_STEPS: int = 50
 const TYPES: Array = [CommandBus.CommandType.PLACE_ROAD, CommandBus.CommandType.ZONE_AREA, CommandBus.CommandType.PLACE_SERVICE,
 	CommandBus.CommandType.PLACE_ROUNDABOUT, CommandBus.CommandType.PLACE_RAMP, CommandBus.CommandType.PLACE_INTERCHANGE, CommandBus.CommandType.SET_LANES,
 	CommandBus.CommandType.WIDEN_ROADS, CommandBus.CommandType.RESHAPE, CommandBus.CommandType.FLYOVER, CommandBus.CommandType.PATH, CommandBus.CommandType.FOOTBRIDGE,
-	CommandBus.CommandType.SANCTUARY]
+	CommandBus.CommandType.SANCTUARY,
+	CommandBus.CommandType.WATERFRONT]
 
 var _world: SimWorld
 var _undo: Array[Dictionary] = []
@@ -65,6 +66,8 @@ func _on_about_to_run(cmd: Dictionary) -> void:
 	_before = _snapshot() if TYPES.has(int(cmd["type"])) else {}
 	if int(cmd["type"]) == CommandBus.CommandType.SANCTUARY:
 		_before["sanctuary"] = _world.sanctuary_layer.to_bytes().duplicate()
+	if int(cmd["type"]) == CommandBus.CommandType.WATERFRONT:
+		_before["waterfront"] = _world.waterfront_layer.raw_bytes().duplicate()
 	if int(cmd["type"]) == CommandBus.CommandType.ZONE_AREA:
 		_before["occupied"] = _world.tile_to_building.duplicate()
 	_world.last_land_change = {}
@@ -115,10 +118,12 @@ func _on_dispatched(cmd: Dictionary) -> void:
 	for uid_v: Variant in _world.utilities.utility_buildings.keys():
 		if not (b["utilities"] as Array).has(uid_v):
 			new_srv.append((_world.utilities.utility_buildings[uid_v] as Dictionary)["origin"])
-	if zone_changes.is_empty() and road_changes.is_empty() and new_srv.is_empty() and not b.has("sanctuary"):
+	if zone_changes.is_empty() and road_changes.is_empty() and new_srv.is_empty() and not b.has("sanctuary") and not b.has("waterfront"):
 		return
 	if b.has("sanctuary"):
 		entry["sanctuary"] = b["sanctuary"]
+	if b.has("waterfront"):
+		entry["waterfront"] = b["waterfront"]
 	if b.has("occupied"):
 		var occupied: PackedInt32Array = b["occupied"]
 		var old_ids: Dictionary[int, int] = {}
@@ -165,6 +170,8 @@ static func _label(cmd: Dictionary) -> String:
 			return "footpath"
 		CommandBus.CommandType.SANCTUARY:
 			return "sanctuary change"
+		CommandBus.CommandType.WATERFRONT:
+			return "waterfront"
 		CommandBus.CommandType.ZONE_AREA:
 			return "zone"
 	return "building"
@@ -192,6 +199,8 @@ func undo() -> String:
 	_restore_zones(zones)
 	if entry.has("sanctuary"):
 		_world.sanctuary_layer.from_bytes(entry["sanctuary"])
+	if entry.has("waterfront"):
+		_world.waterfront_layer.from_bytes(entry["waterfront"] as PackedByteArray)
 	_world.funds += int(entry["cost"])
 	var used_back: Dictionary = entry.get("materials", {}) as Dictionary
 	for k_v: Variant in used_back.keys():
