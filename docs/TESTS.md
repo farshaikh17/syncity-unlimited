@@ -24,7 +24,7 @@ Rules:
 | T10 | Research | `sim/research.gd` | ChatGPT | | | |
 | T11 | Ages (after V3-702) | ageing files | ChatGPT | | | |
 | T12 | Seasons and disasters | `sim/weather.gd`, disaster files | ChatGPT | | | |
-| T13 | Speed at 50,000 and 200,000 people | `sim/` | ChatGPT | | | |
+| T13 | Speed at 50,000 and 200,000 people | `sim/` | OpenCode | 8559ed2 | fail | |
 
 ## Already covered by automatic tests (do not repeat)
 V3-828 to V3-833 (scenarios, buildable land, transit modes, city styles, cheats, mod loader), V3-802 (sample city runs a year), V3-850 to V3-862 and V3-871 to V3-873 (module tests). V3-863 to V3-870 are claimed by ChatGPT (#533, #534).
