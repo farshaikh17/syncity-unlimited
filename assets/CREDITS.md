@@ -86,3 +86,17 @@ The buff, red, white and brown apartments and their `_mid` meshes in `assets/mod
 Shops and offices made by `tools/blender/make_commercial.py` (V3-812): original geometry, Syncity Unlimited, CC0 1.0. Close and `_mid` files: `assets/models/blender/commercial_shop_brick.glb`, `assets/models/blender/commercial_shop_brick_mid.glb`, `assets/models/blender/commercial_shop_arcade.glb`, `assets/models/blender/commercial_shop_arcade_mid.glb`, `assets/models/blender/commercial_office_stone.glb`, `assets/models/blender/commercial_office_stone_mid.glb`, `assets/models/blender/commercial_office_glass.glb`, `assets/models/blender/commercial_office_glass_mid.glb`, `assets/models/blender/commercial_office_deco.glb`, `assets/models/blender/commercial_office_deco_mid.glb`.
 
 The hatchback, sedan, SUV, estate, pickup, taxi, van and city bus GLBs in `assets/models/blender/vehicles/` were made for Syncity Unlimited with `tools/blender/make_vehicles.py` on 2026-12-24 (CC0 1.0).
+
+## Quaternius CC0 3D Model Packs (V3-926)
+
+Added 2026-12-26 under **CC0 1.0 Universal** (public domain, commercial use allowed). Each folder includes its original licence file. Textures in `downtown_city/` are capped at <= 1024 px. Total staged size: 44.15 MB.
+
+| Folder | Pack & Contents | Author | Licence | Date |
+| --- | --- | --- | --- | --- |
+| `assets/models/quaternius/downtown_city/` | Downtown City MegaKit (Standard) — 153 glTF buildings & city props + 29 PNG textures (<=1024 px) (36.29 MB) | Quaternius (https://quaternius.com) | CC0 1.0 (`License_Standard.txt`) | 2026-12-26 |
+| `assets/models/quaternius/cars/` | Realistic Car Pack — 7 OBJ vehicles (Cop, NormalCar1/2, SportsCar/2, SUV, Taxi) (0.95 MB) | Quaternius (https://quaternius.com) | CC0 1.0 (`License.txt`) | 2026-12-26 |
+| `assets/models/quaternius/trains/` | Train Pack — 14 OBJ train cars & track pieces (2.67 MB) | Quaternius (https://quaternius.com) | CC0 1.0 (`License.txt`) | 2026-12-26 |
+| `assets/models/quaternius/farm_animals/` | Farm Animals Pack — 7 OBJ animals (Cow, Horse, Llama, Pig, Pug, Sheep, Zebra) (0.24 MB) | Quaternius (https://quaternius.com) | CC0 1.0 (`License.txt`) | 2026-12-26 |
+| `assets/models/quaternius/men/` | Animated Men Characters (OBJ static set) — 8 OBJ characters (2.11 MB) | Quaternius (https://quaternius.com) | CC0 1.0 (`License.txt`) | 2026-12-26 |
+| `assets/models/quaternius/women/` | Animated Women Characters (OBJ static set) — 8 OBJ characters (1.90 MB) | Quaternius (https://quaternius.com) | CC0 1.0 (`License.txt`) | 2026-12-26 |
+| `assets/models/quaternius/public_transport/` | Public Transport / More Cars Pack — 12 OBJ vehicles & street signs (Ambulance, Bus, SchoolBus, Bicycle, Taxi, Train, TrafficLight/Signs) (0.53 MB) | Quaternius (https://quaternius.com) | CC0 1.0 (`License.txt`) | 2026-12-26 |
