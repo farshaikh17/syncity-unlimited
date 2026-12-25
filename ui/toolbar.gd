@@ -20,7 +20,20 @@ const CATEGORIES: Array[Dictionary] = [
 	{"id": "bulldoze", "label": "Bulldoze", "tip": "Drag over anything to remove it (X)", "color": UiTheme.LIGHT_INK},
 	{"id": "traffic", "label": "Traffic", "tip": "Everything that untangles a jam: lights, lanes, roundabouts and bans (J)", "color": UiTheme.LIGHT_INK},
 	{"id": "transit", "label": "Transit", "tip": "Buses, trams, metro, trains and ferries (T)", "color": UiTheme.LIGHT_INK},
+	{"id": "waterfront", "label": "Waterfront", "tip": "Beach, promenade, pier and marina drawn along the shore (W)", "color": UiTheme.TEXT},
 ]
+
+## String kind id -> WaterfrontSystem enum value, so toolbar buttons set the
+## right kind instead of turning everything into NONE (0).
+const WATERFRONT_KINDS: Dictionary = {
+	"beach": WaterfrontSystem.BEACH,
+	"promenade": WaterfrontSystem.PROMENADE,
+	"riverfront_walk": WaterfrontSystem.RIVERFRONT,
+	"marina": WaterfrontSystem.MARINA,
+	"pier": WaterfrontSystem.PIER,
+	"lifeguard_post": WaterfrontSystem.LIFEGUARD,
+	"cafe": WaterfrontSystem.CAFE,
+}
 
 const ITEMS: Dictionary = {
 	"roads": [
@@ -59,6 +72,15 @@ const ITEMS: Dictionary = {
 		{"label": "Seaport", "service": "seaport", "text": "On the shore. Ships carry goods in and out; room for 1,500 more industry jobs."},
 		{"label": "Airport", "service": "airport", "text": "Flights bring offices and shops. Room for 1,500 more offices."},
 		{"label": "Lines", "panel": "lines", "text": "See riders, load and profit. Set fares and vehicles."},
+	],
+	"waterfront": [
+		{"label": "Beach", "waterfront": "beach", "text": "Sandy shore beside the water. Draws visitors, more in summer."},
+		{"label": "Promenade", "waterfront": "promenade", "text": "Paved walk along the shore. Draws more visitors than a beach."},
+		{"label": "Riverfront Walk", "waterfront": "riverfront_walk", "text": "Quiet walk along a riverbank. Draws visitors."},
+		{"label": "Marina", "waterfront": "marina", "text": "Berths for boats on the shore. Draws visitors and helps hotels."},
+		{"label": "Pier", "waterfront": "pier", "text": "Juts out over the water. Draws visitors and helps hotels."},
+		{"label": "Lifeguard Post", "waterfront": "lifeguard_post", "text": "Keeps the beach safe. Small visitor draw."},
+		{"label": "Cafe", "waterfront": "cafe", "text": "Seaside cafe. Draws visitors and adds attraction."},
 	],
 	"homes": [
 		{"label": "Small Homes", "zone": Zones.Type.RESIDENTIAL_LOW, "text": "Houses. Needs power."},
@@ -116,6 +138,8 @@ const ITEMS: Dictionary = {
 		{"label": "Hospital", "service": "hospital", "text": "Beds for the seriously ill."},
 		{"label": "Day Centre", "service": "day_centre", "picture": "health_clinic", "text": "Daytime care for older residents."},
 		{"label": "Care Home", "service": "care_home", "picture": "health_clinic", "text": "Residential care for older residents."},
+		{"label": "Cemetery", "service": "cemetery", "picture": "park", "text": "Burial grounds with 800 places. A city needs more when it fills."},
+		{"label": "Crematorium", "service": "crematorium", "picture": "health_clinic", "text": "Handles deaths every month without filling up. Produces a little smoke."},
 		{"label": "Landfill", "service": "landfill", "text": "Takes rubbish. Smells badly."},
 		{"label": "Recycling Centre", "service": "recycling_center", "text": "Takes rubbish without the smell."},
 		{"label": "Night Shelter", "service": "night_shelter", "text": "Beds for people who have no home."},
@@ -186,7 +210,6 @@ const ITEMS: Dictionary = {
 	],
 }
 
-## How the 16 internal categories group under the 9 Daylight dock buttons (brief 50).
 const GROUPS: Array[Array] = [
 	["select"],
 	["roads", "traffic"],
@@ -827,6 +850,9 @@ func _select_card(btn: Button) -> void:
 	elif item.has("zone"):
 		state.zone_type = int(item["zone"])
 		_set_mode(ToolState.Mode.ZONE)
+	elif item.has("waterfront"):
+		state.waterfront_kind = WATERFRONT_KINDS[str(item["waterfront"])]
+		_set_mode(ToolState.Mode.WATERFRONT)
 	else:
 		state.service_id = str(item["service"])
 		var world: SimWorld = _tool_controller.sim_world

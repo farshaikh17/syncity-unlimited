@@ -30,3 +30,19 @@ static func run(assert_fn: Callable) -> void:
 	var text: String = SpeedTest.report_text("Intel UHD Graphics", "forward_plus", "1280x720", 1200, mid, 1)
 	assert_fn.call(text.contains("Intel UHD Graphics") and text.contains("Medium") and text.contains("Best choice: Medium"), "The report names the graphics chip and the best choice")
 	assert_fn.call(SpeedTest.report_text("x", "y", "z", 1, weak, 0).contains("below 30 fps"), "A weak result says the city is heavy for this computer")
+
+	_details(assert_fn)
+
+
+static func _details(assert_fn: Callable) -> void:
+	assert_fn.call(PerfSwitches.ids().size() == PerfSwitches.SWITCHES.size() and PerfSwitches.ids().has("trees") and PerfSwitches.ids().has("ground"), "Details: every heavy part has a switch")
+	assert_fn.call(PerfSwitches.label_of("ssr").contains("reflections") and PerfSwitches.label_of("nope") == "nope", "Details: parts have readable names")
+	var row_on: Dictionary = {"fps": 20.0, "low1": 15.0, "draws": 900, "triangles": 600000}
+	var view: Dictionary = {"base": row_on, "off": {
+		"trees": {"fps": 26.0, "low1": 20.0, "draws": 700, "triangles": 400000},
+		"fog": {"fps": 20.5, "low1": 15.0, "draws": 900, "triangles": 600000}}}
+	var details: Dictionary = {"quality": 1, "views": {"street": view, "neighbourhood": view}}
+	var text: String = SpeedTest.details_text("Test chip", "forward_plus", "1920x1009", 500, details)
+	assert_fn.call(text.contains("Medium quality") and text.contains("Test chip") and text.contains("+6.0"), "Details: the report shows the frames gained")
+	assert_fn.call(text.find("trees") < text.find("fog"), "Details: the biggest cost comes first")
+	assert_fn.call(text.contains("200000"), "Details: it shows the triangles a part costs")
