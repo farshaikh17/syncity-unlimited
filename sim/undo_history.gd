@@ -130,7 +130,6 @@ func _on_dispatched(cmd: Dictionary) -> void:
 	entry["centers"] = old_extras.centers
 	entry["buildings"] = new_srv
 	entry["land"] = _world.last_land_change
-	_world.last_land_change = {}
 	_undo.append(entry)
 	while _undo.size() > MAX_STEPS:
 		_undo.pop_front()
