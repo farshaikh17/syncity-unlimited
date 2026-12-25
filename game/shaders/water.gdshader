@@ -12,7 +12,7 @@ uniform float has_height_tex = 0.0;
 uniform sampler2D apron_tex : filter_linear, repeat_disable;
 uniform float has_apron_tex = 0.0;
 uniform float night_factor = 0.0;
-uniform vec3 shallow_col : source_color = vec3(0.14, 0.42, 0.46);
+uniform vec3 shallow_col : source_color = vec3(0.14, 0.38, 0.44);
 uniform vec3 deep_col : source_color = vec3(0.06, 0.16, 0.28);
 uniform vec3 foam_col : source_color = vec3(0.92, 0.95, 0.96);
 

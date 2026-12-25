@@ -7,7 +7,7 @@ const APRON_STEP: int = 4
 const FAR_LAND_M: float = 7000.0
 const GRASS_LUSH: Color = Color(0.18, 0.30, 0.11)
 const GRASS_FRESH: Color = Color(0.25, 0.36, 0.14)
-const WATER_SHALLOW: Color = Color(0.14, 0.42, 0.46)
+const WATER_SHALLOW: Color = Color(0.14, 0.38, 0.44)
 const WATER_DEEP: Color = Color(0.06, 0.16, 0.28)
 
 static var _terrain_tex_cache: Dictionary = {}
