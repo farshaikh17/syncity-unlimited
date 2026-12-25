@@ -275,10 +275,12 @@ static func load_from_file(path: String) -> SimWorld:
 		parsed = bytes_to_var(raw)
 	else:
 		file.seek(0)
-		var result: Dictionary = JSON.parse_string(file.get_as_text())
-		if result.get("error", OK) != OK:
-			return null
-		parsed = result.get("result")
+		var result = JSON.parse_string(file.get_as_text())
+		if result is Dictionary:
+			var err: int = int(result.get("error", -1))
+			if err != 0:
+				return null
+			parsed = result.get("result")
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return null
 	return load_from_dict(parsed as Dictionary)
