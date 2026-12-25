@@ -291,6 +291,13 @@ func _commit_drag() -> void:
 			confirm_service.emit(service_id, tile, result)
 			return
 		ok = _place_building(service_id, tile)
+	elif tool_state.mode == ToolState.Mode.WATERFRONT:
+		var tile: Vector2i = tool_state.hovered_tile
+		var kind: int = tool_state.waterfront_kind
+		if not bounds.has_point(tile):
+			built.emit(false)
+			return
+		ok = sim_world.command_bus.place_waterfront(tile, kind)
 	built.emit(ok)
 
 
@@ -636,6 +643,8 @@ func _describe_preview(tiles: Array[Vector2i]) -> String:
 			return _describe_flip()
 		ToolState.Mode.TRANSIT:
 			return _describe_transit()
+		ToolState.Mode.WATERFRONT:
+			return "Build on the shore"
 		ToolState.Mode.ZONE:
 			return _describe_zone(tiles)
 		ToolState.Mode.BULLDOZE:
