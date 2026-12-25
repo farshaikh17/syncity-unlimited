@@ -83,8 +83,8 @@ static func _count_triangles(mesh: Mesh) -> int:
 	var tris: int = 0
 	var surface_count: int = mesh.get_surface_count()
 	for i: int in range(surface_count):
-		var arrays: Array = mesh.surface_get_arrays(i)
-		if arrays.size() < 9:
+		var arrays = mesh.surface_get_arrays(i)
+		if arrays == null or arrays.size() < 9:
 			continue
 		var indices: Array = arrays[8]
 		if indices.size() > 0:
