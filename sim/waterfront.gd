@@ -44,6 +44,16 @@ const UPKEEP: Dictionary = {
 	BEACH: 2, PROMENADE: 5, RIVERFRONT: 4,
 	MARINA: 180, PIER: 70, LIFEGUARD: 30, CAFE: 90,
 }
+## Visitors drawn per tile per month for each waterfront kind.
+const VISITOR_DRAW: Dictionary = {
+	BEACH: 6, PROMENADE: 10, RIVERFRONT: 8,
+	MARINA: 14, PIER: 10, LIFEGUARD: 2, CAFE: 12,
+}
+## Tourism points per tile per month for each waterfront kind.
+const TOURISM: Dictionary = {
+	BEACH: 1, PROMENADE: 2, RIVERFRONT: 1,
+	MARINA: 6, PIER: 3, LIFEGUARD: 0, CAFE: 2,
+}
 
 func _init() -> void:
 	pass
@@ -63,8 +73,7 @@ func problem(world: SimWorld, tile: Vector2i, kind: int) -> String:
 	if kind == NONE:
 		return "No waterfront kind"
 	var name: String = KIND_DEF.get(kind, "")
-	var def: Dictionary = world.services.get_def(name) if world.services.has_def(name) else {}
-	var cost: int = int(def.get("cost", 0))
+	var cost: int = COST[kind]
 	var x: int = tile.x
 	var y: int = tile.y
 	if not layer.in_bounds(x, y):
@@ -159,9 +168,8 @@ func step_month(world: SimWorld) -> void:
 			var kind: int = int(layer.get_value(x, y))
 			if kind == NONE:
 				continue
-			var def: Dictionary = world.services.get_def(KIND_DEF[kind])
-			var draw: float = float(def.get("visitor_draw", 0))
-			var tour: float = float(def.get("tourism", 0.0))
+			var draw: float = float(VISITOR_DRAW[kind])
+			var tour: float = float(TOURISM[kind])
 			if kind == BEACH and water_polluted:
 				closed_beaches += 1
 				continue # a polluted beach draws nobody
