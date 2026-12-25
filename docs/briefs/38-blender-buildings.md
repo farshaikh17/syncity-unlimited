@@ -35,6 +35,18 @@ Only GPT changes the loader and shaders. Until V3-810 is done, OpenCode shows it
 - No gaps: no slit or hole you can see through, at doors, corners or where two parts meet.
 - Signs read in full and nothing stands in front of the words.
 
+## Hard rule: only an AI that can see designs models
+**It is not proven that the model behind OpenCode chats 3 to 11 can see pictures**, so they design nothing visual (no models, textures or shaders). Their one exception is a repair that a measurement can prove (brief 42); the plan thread then looks at the result. Builders that can see (Antigravity, and OpenCode chat 12, brief 44) open every picture before pushing and write what they see in it.
+
+## Do not open a pull request if
+Render each building from the front-left, the back and above and check. If any line below is true, fix it first.
+- Any piece is loose, floating or sticking out where nothing holds it.
+- Any wall is blank: no windows or doors.
+- A roof is open, missing, in pieces or does not sit on the walls.
+- Something stands in empty space or passes through another part (a chimney without a roof under it).
+- A sign covers a window or a door frame.
+- The three styles differ only in colour.
+
 ## Rules
 - One kind of building per pull request, with pictures: close, play height and far.
 - Compare each with real photographs before showing it, and write what is still wrong. The owner rejects anything that looks like AI slop (`docs/ART-REALISM.md`).

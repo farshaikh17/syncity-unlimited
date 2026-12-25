@@ -220,6 +220,8 @@ static func check_interchange(world: SimWorld, c: Vector2i, rotation: int, kind:
 				return {"ok": false, "reason": "The road needs %d straight tiles on each side of the highway" % reach, "cost": 0}
 	var deck: Array[Vector2i] = plan["deck"] as Array[Vector2i]
 	for dt: Vector2i in deck:
+		if not world.sanctuary.can_build(world.sanctuary_layer, "", dt):
+			return {"ok": false, "reason": SanctuarySystem.PROTECTED, "cost": 0}
 		if dt != c and not world.terrain.in_tile_bounds(dt.x, dt.y):
 			return {"ok": false, "reason": "The highway would run off the map", "cost": 0}
 	var cost: int = 0
@@ -241,6 +243,8 @@ static func check_interchange(world: SimWorld, c: Vector2i, rotation: int, kind:
 		slip.assign(slip_v as Array)
 		var on_bridge: bool = slip_index < bridge_flags.size() and bool(bridge_flags[slip_index])
 		for t: Vector2i in slip:
+			if not world.sanctuary.can_build(world.sanctuary_layer, "", t):
+				return {"ok": false, "reason": SanctuarySystem.PROTECTED, "cost": 0}
 			if world.terrain != null and (not world.terrain.in_tile_bounds(t.x, t.y) or world.terrain.is_water_tile(t.x, t.y)):
 				return {"ok": false, "reason": "There is not enough room for the slip roads", "cost": 0}
 			if rg.has_road(t):
@@ -396,6 +400,9 @@ static func building_in_way(world: SimWorld, line: Array[Vector2i]) -> bool:
 
 ## Cost and problem of a drawn chain, for the hint beside the mouse. Returns {"problem": String, "cost": int}.
 static func check(world: SimWorld, line: Array[Vector2i], road_type: String, level: int, ring: bool = false) -> Dictionary:
+	for tile: Vector2i in line:
+		if not world.sanctuary.can_build(world.sanctuary_layer, "", tile):
+			return {"problem": SanctuarySystem.PROTECTED, "cost": 0}
 	# A ground road over rough land is judged on the land as it will be once shaped.
 	var earth: Dictionary = Earthworks.plan(world, line) if level == RoadGraph.LEVEL_GROUND and not ring else {"heights": {}, "cost": 0}
 	var before: Dictionary = Earthworks.apply(world, earth["heights"] as Dictionary)
@@ -436,6 +443,8 @@ static func _build(world: SimWorld, line: Array[Vector2i], road_type: String, op
 			return world._fail_action(PROBLEM_RAISED)
 		"ring":
 			return world._fail_action(PROBLEM_RING)
+		SanctuarySystem.PROTECTED:
+			return world._fail_action(SanctuarySystem.PROTECTED)
 		_:
 			return world._fail_action("Cannot build road there")
 	var cost: int = int(info["cost"])
