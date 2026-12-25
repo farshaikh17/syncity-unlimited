@@ -31,10 +31,8 @@ var trade_routes: int = 0
 var stranded_workers: int = 0
 ## Reference to the aging system, set by SimWorld so workers come from adults only.
 var aging: AgingSystem = null
-<<<<<<< HEAD
-=======
+var aging: AgingSystem = null
 var worker_total: int = 0
->>>>>>> origin/main
 
 const KINDS_C: Array[String] = ["shops", "offices"]
 const KINDS_I: Array[String] = ["farming", "heavy", "manufacturing", "high_tech"]

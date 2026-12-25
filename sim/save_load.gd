@@ -324,10 +324,7 @@ static func _dump_runtime(world: SimWorld) -> Dictionary:
 		"options": _dump_object(world.options),
 		"wide": world.wide.to_dict(),
 		"ages": world.aging.ages.duplicate(true),
-<<<<<<< HEAD
-=======
 		"age_deaths_last": world.aging.deaths_last,
->>>>>>> origin/main
 	}
 
 
