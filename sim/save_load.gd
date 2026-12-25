@@ -24,6 +24,8 @@ static func save_to_dict(world: SimWorld) -> Dictionary:
 		"zone": world.zone_layer.to_bytes(),
 		"land_value": world.land_value_layer.to_bytes(),
 		"pollution_air": world.pollution_air_layer.to_bytes(),
+		"sanctuary": world.sanctuary_layer.to_bytes(),
+		"noise": world.noise_layer.to_bytes(),
 		"crime": world.crime_layer.to_bytes(),
 		"desirability_r": world.desirability_r_layer.to_bytes(),
 		"desirability_c": world.desirability_c_layer.to_bytes(),
@@ -80,6 +82,11 @@ static func save_to_dict(world: SimWorld) -> Dictionary:
 			"enforce_unlocks": world.milestones.enforce_unlocks,
 			"current_name": world.milestones.current_name,
 		},
+		"research": {
+			"current_branch": world.research.current_branch,
+			"months_left": world.research.research_months_left,
+			"researched": world.research.researched.duplicate(),
+		},
 		"runtime": _dump_runtime(world),
 	}
 
@@ -103,6 +110,8 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 	world.zone_layer.from_bytes(_bytes(layers.get("zone")))
 	world.land_value_layer.from_bytes(_bytes(layers.get("land_value")))
 	world.pollution_air_layer.from_bytes(_bytes(layers.get("pollution_air")))
+	world.sanctuary_layer.from_bytes(_bytes(layers.get("sanctuary")))
+	world.noise_layer.from_bytes(_bytes(layers.get("noise")))
 	world.crime_layer.from_bytes(_bytes(layers.get("crime")))
 	world.desirability_r_layer.from_bytes(_bytes(layers.get("desirability_r")))
 	world.desirability_c_layer.from_bytes(_bytes(layers.get("desirability_c")))
@@ -175,6 +184,12 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 				for k_v: Variant in (m.get("unlocks", []) as Array):
 					world.milestones.unlocked_keys[str(k_v)] = true
 	world.milestones.current_name = str(m_data.get("current_name", "Hamlet"))
+	var r_data: Dictionary = data.get("research", {}) as Dictionary
+	world.research.current_branch = str(r_data.get("current_branch", ""))
+	world.research.research_months_left = int(r_data.get("months_left", 0))
+	world.research.researched.clear()
+	for r_v: Variant in (r_data.get("researched", {}) as Dictionary).keys():
+		world.research.researched[str(r_v)] = true
 	if data.has("runtime"):
 		_restore_runtime(world, data["runtime"] as Dictionary)
 	world.apply_land_rules()
@@ -286,6 +301,7 @@ static func _dump_runtime(world: SimWorld) -> Dictionary:
 		"budget": _dump_object(world.budget),
 		"policies": _dump_object(world.policies),
 		"neighbours": _dump_object(world.neighbours),
+		"deposits": world.deposits.to_dict(),
 		"civics": _dump_object(world.civics),
 		"housing": _dump_object(world.housing),
 		"slums": _dump_object(world.slums),
@@ -320,6 +336,7 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.budget, runtime.get("budget", {}) as Dictionary)
 	_restore_object(world.policies, runtime.get("policies", {}) as Dictionary)
 	_restore_object(world.neighbours, runtime.get("neighbours", {}) as Dictionary)
+	world.deposits.from_dict(runtime.get("deposits", {}) as Dictionary)
 	_restore_object(world.civics, runtime.get("civics", {}) as Dictionary)
 	_restore_object(world.housing, runtime.get("housing", {}) as Dictionary)
 	_restore_object(world.slums, runtime.get("slums", {}) as Dictionary)
