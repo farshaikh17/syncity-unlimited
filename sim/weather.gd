@@ -94,11 +94,6 @@ func climate_temperature(month: int) -> float:
 	return float(_climate_temp[m])
 
 
-func base_temperature(month: int) -> float:
-	var year_pos: float = float(posmod(month, 12)) / 12.0
-	return 14.0 - 14.0 * cos((year_pos - 0.04) * TAU)
-
-
 ## The demand multiplier for `kind` ("power" or "water") in `month`, 1.0 .. 1.20.
 ## Cold places need more power in winter (heating); hot places more in summer (cooling);
 ## water use rises in hot months. The swing is moderate and starts at 20%.
