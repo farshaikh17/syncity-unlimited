@@ -386,11 +386,7 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			if part == 0:
 				wide.districts.update_areas(self)
 				civics.measure(self)
-			elif part == 1:
-				civics.step_environment(self)
-			elif part == 2:
-				civics.step_people(self)
-			else:
+			elif part == 3:
 				_update_demand_mods()
 			return true
 		19:
@@ -400,9 +396,13 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 				_coarse_part(pollution_air_layer, _poll_coarse, part)
 			elif _poll_coarse != null:
 				PollutionSystem.add_sources(self, _poll_coarse)
+			if part == 1:
+				civics.step_environment(self)
 			return true
 		18:
 			_run_part(0, h3_1, part, _add_traffic_pollution)
+			if part == 2:
+				civics.step_people(self)
 			return true
 		17:
 			_run_part(h3_1, h3_2, part, _add_traffic_pollution)
