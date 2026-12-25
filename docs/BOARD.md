@@ -21,10 +21,36 @@
 | V3-707 | Cemeteries | ChatGPT | #458 | waits for #456 |
 | V3-708 | Advisors with agendas | OpenCode 1 | #488 | unfinished |
 | V3-705 | Waterfront | OpenCode 2 | | not started |
-| V3-604 | Map views: water pollution, sewage, rubbish | OpenCode 3 | | not started |
+| V3-604 | Map views: water pollution, sewage, rubbish | OpenCode 3 | #551 | in draft review — CI green |
 | V3-800 | Guided run (brief 35) | OpenCode 4 | | not started |
 
 Merged 25 December: V3-600, 603, 700/701, 703, 704, 709, 710, 711, 801, 802, 803, 883.
+
+## Open green draft PRs
+
+All PRs below are open drafts with GitHub Headless Tests green. None are merged or passed before merge.
+
+| Pull request | State |
+|---|---|
+| #459 | in draft review — CI green |
+| #482 | in draft review — CI green |
+| #497 | in draft review — CI green |
+| #500 | in draft review — CI green |
+| #506 | in draft review — CI green |
+| #509 | in draft review — CI green |
+| #545 | in draft review — CI green |
+| #547 | in draft review — CI green |
+| #548 | in draft review — CI green |
+| #550 | in draft review — CI green |
+| #551 | in draft review — CI green |
+| #552 | in draft review — CI green |
+| #553 | in draft review — CI green |
+| #554 | in draft review — CI green |
+| #555 | in draft review — CI green |
+| #556 | in draft review — CI green |
+| #557 | in draft review — CI green |
+| #558 | in draft review — CI green |
+| #559 | in draft review — CI green |
 
 ## Graphics and menus
 
