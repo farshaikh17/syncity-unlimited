@@ -359,7 +359,7 @@ static func _check_windows(mesh: ArrayMesh, arrays: Array, indices: PackedInt32A
 				var c: Variant = colors[i0]
 				if c is Color:
 					side_colours.append(c)
-		if side_tris == 0:
+		if side_tris == 0 or side_colours.is_empty():
 			continue
 		var main: Color = _dominant_colour(side_colours)
 		var different: int = 0
