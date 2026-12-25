@@ -99,3 +99,4 @@ Added 2026-12-26 under **CC0 1.0 Universal** (public domain, commercial use allo
 | `assets/models/quaternius/farm_animals/` | Farm Animals Pack — 7 OBJ animals (Cow, Horse, Llama, Pig, Pug, Sheep, Zebra) (0.24 MB) | Quaternius (https://quaternius.com) | CC0 1.0 (`License.txt`) | 2026-12-26 |
 | `assets/models/quaternius/men/` | Animated Men Characters (OBJ static set) — 8 OBJ characters (2.11 MB) | Quaternius (https://quaternius.com) | CC0 1.0 (`License.txt`) | 2026-12-26 |
 | `assets/models/quaternius/women/` | Animated Women Characters (OBJ static set) — 8 OBJ characters (1.90 MB) | Quaternius (https://quaternius.com) | CC0 1.0 (`License.txt`) | 2026-12-26 |
+| `assets/models/quaternius/public_transport/` | Public Transport / More Cars Pack — 12 OBJ vehicles & street signs (Ambulance, Bus, SchoolBus, Bicycle, Taxi, Train, TrafficLight/Signs) (0.53 MB) | Quaternius (https://quaternius.com) | CC0 1.0 (`License.txt`) | 2026-12-26 |
