@@ -119,7 +119,7 @@ static func step_base_rows(world: SimWorld, y_start: int, y_end: int) -> void:
 			if beside:
 				view += waterfront_bonus * (0.4 if taller_beside else 1.0)
 		val += view
-	lv[i] = clampf(val, 0.0, 255.0)
+		lv[i] = clampf(val, 0.0, 255.0)
 	for t_v: Variant in rg.extras.side:
 		var beside: Vector2i = t_v as Vector2i
 		var b: int = beside.y * world.width + beside.x
