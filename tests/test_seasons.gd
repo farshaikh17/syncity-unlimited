@@ -12,7 +12,7 @@ static func _world() -> SimWorld:
 
 
 static func _add_power_building(world: SimWorld, use: int) -> void:
-	world.buildings[1] = {"power_use": use, "water_use": 0, "zone_cat": 2, "tier": 1, "jobs": 0, "residents": 0}
+	world.buildings[1] = {"id": 1, "origin": Vector2i(5, 5), "power_use": use, "water_use": 0, "zone_cat": 2, "tier": 1, "jobs": 0, "residents": 0}
 
 
 static func run(assert_fn: Callable) -> void:

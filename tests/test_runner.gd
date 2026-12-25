@@ -42,7 +42,6 @@ func _find_test_files() -> PackedStringArray:
 
 func _assert_true(condition: bool, message: String) -> void:
 	if not condition:
-		printerr("::error::" + message)
 		printerr("  [FAIL] " + message)
 		_failures += 1
 	else:

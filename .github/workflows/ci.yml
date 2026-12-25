@@ -14,7 +14,6 @@ jobs:
     name: Godot Headless Tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    permissions: write-all
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -49,32 +48,8 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          RC=0
-          ~/.local/bin/godot --headless --path . --script res://tests/test_runner.gd 2>&1 | tee test.log || RC=$?
-          grep -F "[FAIL]" test.log | head -10 | while IFS= read -r line; do
-            echo "::error::$line"
-          done
-          grep -F "SCRIPT ERROR" test.log | head -10 | while IFS= read -r line; do
-            echo "::error::$line"
-          done
-          if ! grep -q -F "[FAIL]" test.log && ! grep -q -F "SCRIPT ERROR" test.log; then
-            tail -10 test.log | while IFS= read -r line; do
-              echo "::error::$line"
-            done
-          fi
-          if [ $RC -ne 0 ] || grep -q "SCRIPT ERROR" test.log; then
+          ~/.local/bin/godot --headless --path . --script res://tests/test_runner.gd 2>&1 | tee test.log
+          if grep -n -A3 "SCRIPT ERROR" test.log; then
+            echo "The tests passed, but the game's code reported an error while running."
             exit 1
           fi
-
-      - name: Save test log
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git checkout -B debug-test-log
-          git add -f test.log
-          git commit -m "debug: add test.log" || true
-          git push -f origin debug-test-log || true
-
