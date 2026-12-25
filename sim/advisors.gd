@@ -492,6 +492,14 @@ func dismiss_problem(id: int, pid: String) -> bool:
 		i -= 1
 	return false
 
+## Reject the adviser's active proposal: it is cleared without building.
+func reject_proposal(id: int) -> bool:
+	var s: AdvisorState = advisor_state(id)
+	if s == null or s.proposal.is_empty():
+		return false
+	s.proposal = {}
+	return true
+
 ## Fire an advisor: it falls silent until a new one is hired.
 func fire(id: int) -> bool:
 	var s: AdvisorState = advisor_state(id)

@@ -244,6 +244,15 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 		return research.start_research(self, str(payload.get("branch", ""))))
 	command_bus.register_handler(CommandBus.CommandType.SANCTUARY, func(payload: Dictionary) -> bool:
 		return sanctuary.paint(self, payload["rect"] as Rect2i, bool(payload["sanctuary"])))
+	command_bus.register_handler(CommandBus.CommandType.FIRE_ADVISOR, func(payload: Dictionary) -> bool:
+		return advisors.fire(int(payload.get("id", 0))))
+	command_bus.register_handler(CommandBus.CommandType.HIRE_ADVISOR, func(payload: Dictionary) -> bool:
+		var id: int = int(payload.get("id", 0))
+		var cost: int = int(payload.get("cost", 0))
+		if funds < cost:
+			return _fail_action("Not enough funds to hire an adviser")
+		funds -= cost
+		return advisors.hire(id, cost))
 	wide.setup(self)
 
 

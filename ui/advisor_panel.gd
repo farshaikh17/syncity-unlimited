@@ -118,11 +118,43 @@ func _show_advisor(id: int) -> void:
 	_panel.visible = true
 	_show_faces()
 	var items: Array[Dictionary] = advice_for(id)
+	var s: AdvisorState = _advisers.advisor_state(id)
 	var mood: int = _advisers.mood_of_state(id)
 	_title.text = "%s, %s" % [Advisors.NAMES[id], Advisors.TITLES[id]]
 	_title.add_theme_color_override("font_color", MOOD_COLORS[mood])
 	_clear_list()
 	_list.add_child(UiTheme.label(MOOD_WORDS[mood], 13, MOOD_COLORS[mood]))
+	# Agenda: what this adviser cares about most.
+	_list.add_child(UiTheme.label("Agenda: %s" % [Advisors.AGENDA[id]], 12))
+	# Interruption limit: at most one proposal per PROPOSAL_MONTH_GAP game months,
+	# urgent problems excepted.
+	if s != null:
+		var gap: int = _advisers.PROPOSAL_MONTH_GAP
+		var wait: int = gap - (_last_month - s.last_proposal_month)
+		var due: bool = wait <= 0
+		var urgent: bool = false
+		for p in s.problems:
+			if p.severity == Advisors.Severity.URGENT:
+				urgent = true
+				break
+		var limit_text: String
+		if not s.proposals_enabled:
+			limit_text = "Proposals: off"
+		elif due or urgent:
+			limit_text = "Proposals: allowed now"
+		else:
+			limit_text = "Proposals: next in %d month(s)" % [wait]
+		_list.add_child(UiTheme.label(limit_text, 12))
+	# Fire or hire the adviser.
+	if s != null:
+		if s.dismissed:
+			_list.add_child(UiTheme.button("Hire adviser ($%d)" % [Advisors.HIRE_COST], func() -> void:
+				if _world.command_bus.hire_advisor(id, Advisors.HIRE_COST):
+					refresh())))
+		else:
+			_list.add_child(UiTheme.button("Fire adviser", func() -> void:
+				if _world.command_bus.fire_advisor(id):
+					refresh())))
 	if items.is_empty():
 		_list.add_child(_wrapped("I have nothing to report yet. Build something and ask me again."))
 	_fill(items, false)
@@ -140,6 +172,9 @@ func _show_proposal_buttons(id: int) -> void:
 		if _advisers.approve(id, _world):
 			refresh()
 		))
+	_list.add_child(UiTheme.button("Reject", func() -> void:
+		if _advisers.reject_proposal(id):
+			refresh()))
 
 
 func _show_next() -> void:
