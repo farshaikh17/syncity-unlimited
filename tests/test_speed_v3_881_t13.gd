@@ -50,8 +50,6 @@ static func _build_city(target_pop: int) -> SimWorld:
 	# Residential building def: 24 residents per 2x2 home (matches test_performance.gd).
 	var def_r: Dictionary = world.building_registry.get_def("res_l_t2_2x2")
 	def_r["residents"] = 24
-	var def_c: Dictionary = world.building_registry.get_def("com_l_t2_2x2")
-	def_c["jobs"] = 28
 
 	# Zone ALL strips as residential to maximize building count.
 	for row_y in range(12, 252, 3):
@@ -61,22 +59,16 @@ static func _build_city(target_pop: int) -> SimWorld:
 			world.utilities.place_utility(Vector2i(x_p, ry), "power_line", world)
 			world.utilities.place_utility(Vector2i(x_p, ry), "water_pipe", world)
 
-	# Spawn buildings on empty lots until target_pop reached or no empty lots remain.
+	# Spawn residential buildings on ALL empty lots until target_pop reached.
 	var current_pop: int = 0
-	var current_jobs: int = 0
 	for lot_v in world.lot_subdivider.lots.values():
 		var lot: Dictionary = lot_v as Dictionary
 		if int(lot.get("building_id", -1)) >= 0:
 			continue
-		var lot_pos: Vector2i = lot["origin"] as Vector2i
-		var lot_sz: Vector2i = lot["size"] as Vector2i
-		var is_res_lot: bool = lot_pos.y % 6 < 3  # alternate strips: residential on y%6<3
-		if is_res_lot and current_pop < target_pop:
-			world.spawn_building(int(lot["id"]), def_r, false)
-			current_pop += int(def_r["residents"])
-		elif not is_res_lot and current_jobs < target_pop / 2:
-			world.spawn_building(int(lot["id"]), def_c, false)
-			current_jobs += int(def_c["jobs"])
+		world.spawn_building(int(lot["id"]), def_r, false)
+		current_pop += int(def_r["residents"])
+		if current_pop >= target_pop:
+			break
 
 	world.utilities.recompute(world)
 	world.services.recompute(world)
@@ -129,25 +121,15 @@ static func run(assert_fn: Callable) -> void:
 	var current_pop: int = m50["pop_end"]
 	var def_r: Dictionary = city200.building_registry.get_def("res_l_t2_2x2")
 	def_r["residents"] = 24
-	while current_pop < 200000:
-		var grew: bool = false
-		for lot_v in city200.lot_subdivider.lots.values():
-			var lot: Dictionary = lot_v as Dictionary
-			if int(lot.get("building_id", -1)) >= 0:
-				continue
-			var lot_pos: Vector2i = lot["origin"] as Vector2i
-			var is_res_lot: bool = lot_pos.y % 6 < 3  # alternate strips: residential on y%6<3
-			if is_res_lot and current_pop < 200000:
-				city200.spawn_building(int(lot["id"]), def_r, false)
-				current_pop += int(def_r["residents"])
-				if current_pop >= 200000:
-					break
-			if current_pop >= 200000:
-				break
+	# Spawn additional residential buildings on all remaining empty lots until 200k pop.
+	for lot_v in city200.lot_subdivider.lots.values():
+		var lot: Dictionary = lot_v as Dictionary
+		if int(lot.get("building_id", -1)) >= 0:
+			continue
+		city200.spawn_building(int(lot["id"]), def_r, false)
+		current_pop += int(def_r["residents"])
 		if current_pop >= 200000:
 			break
-		# If a full pass didn't reach 200k (shouldn't happen with enough lots), stop to avoid infinite loop.
-		break
 	city200.utilities.recompute(city200)
 	city200.services.recompute(city200)
 	city200.demand_model.recompute(city200.buildings, city200.tuning)
