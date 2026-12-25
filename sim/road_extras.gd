@@ -21,7 +21,6 @@ var footbridge: Dictionary = {} # Vector2i junction -> true, see Footbridges
 var side: Dictionary = {} # Vector2i -> int, widened footpaths, see SideWalks
 var flyover: Dictionary = {} # Vector2i tile -> levels of the flyovers over it, see Flyovers
 var centers: Array = [] # [{"c": Vector2i, "r": int}] of built roundabouts, for drawing the island
-var land_shaped: Dictionary = {} # Vector2i corner -> before-height, for bulldoze restoration
 
 
 func erase_tile(t: Vector2i) -> void:
@@ -40,11 +39,10 @@ func erase_tile(t: Vector2i) -> void:
 	lanes.erase(t)
 	lane_fit.erase(t)
 	turned_away.erase(t)
-	land_shaped.erase(t)
 
 
 func is_empty() -> bool:
-	return one_way.is_empty() and levels.is_empty() and roundabout.is_empty() and junction.is_empty() and span.is_empty() and no_trucks.is_empty() and bus_lane.is_empty() and rail.is_empty() and middle.is_empty() and toll.is_empty() and flyover.is_empty() and footbridge.is_empty() and side.is_empty() and lanes.is_empty() and centers.is_empty() and land_shaped.is_empty()
+	return one_way.is_empty() and levels.is_empty() and roundabout.is_empty() and junction.is_empty() and span.is_empty() and no_trucks.is_empty() and bus_lane.is_empty() and rail.is_empty() and middle.is_empty() and toll.is_empty() and flyover.is_empty() and footbridge.is_empty() and side.is_empty() and lanes.is_empty() and centers.is_empty()
 
 
 ## Whether a tile lies on the island of a roundabout.
@@ -73,13 +71,13 @@ func drop_broken_roundabouts() -> void:
 
 ## Everything this keeps about one tile, so undo can put it back exactly.
 func tile_state(t: Vector2i) -> Array:
-	return [one_way.get(t), levels.get(t), roundabout.get(t), junction.get(t), span.get(t), no_trucks.get(t), bus_lane.get(t), lanes.get(t), middle.get(t), toll.get(t), flyover.get(t), footbridge.get(t), side.get(t), land_shaped.get(t)]
+	return [one_way.get(t), levels.get(t), roundabout.get(t), junction.get(t), span.get(t), no_trucks.get(t), bus_lane.get(t), lanes.get(t), middle.get(t), toll.get(t), flyover.get(t), footbridge.get(t), side.get(t)]
 
 
 ## Adds every tile where this and an older copy differ to `into`. Maps that are the same cost almost nothing.
 func add_changes(old: RoadExtras, into: Dictionary) -> void:
-	var now: Array[Dictionary] = [one_way, levels, roundabout, junction, span, no_trucks, bus_lane, lanes, middle, toll, flyover, footbridge, side, land_shaped]
-	var before: Array[Dictionary] = [old.one_way, old.levels, old.roundabout, old.junction, old.span, old.no_trucks, old.bus_lane, old.lanes, old.middle, old.toll, old.flyover, old.footbridge, old.side, old.land_shaped]
+	var now: Array[Dictionary] = [one_way, levels, roundabout, junction, span, no_trucks, bus_lane, lanes, middle, toll, flyover, footbridge, side]
+	var before: Array[Dictionary] = [old.one_way, old.levels, old.roundabout, old.junction, old.span, old.no_trucks, old.bus_lane, old.lanes, old.middle, old.toll, old.flyover, old.footbridge, old.side]
 	for i: int in range(now.size()):
 		if now[i] == before[i]:
 			continue
@@ -92,7 +90,7 @@ func add_changes(old: RoadExtras, into: Dictionary) -> void:
 
 
 func set_tile_state(t: Vector2i, state: Array) -> void:
-	var maps: Array[Dictionary] = [one_way, levels, roundabout, junction, span, no_trucks, bus_lane, lanes, middle, toll, flyover, footbridge, side, land_shaped]
+	var maps: Array[Dictionary] = [one_way, levels, roundabout, junction, span, no_trucks, bus_lane, lanes, middle, toll, flyover, footbridge, side]
 	for i: int in range(maps.size()):
 		if state[i] == null:
 			maps[i].erase(t)
@@ -123,5 +121,4 @@ func copy() -> RoadExtras:
 	out.lane_fit = lane_fit.duplicate()
 	out.turned_away = turned_away.duplicate()
 	out.centers = centers.duplicate(true)
-	out.land_shaped = land_shaped.duplicate()
 	return out
