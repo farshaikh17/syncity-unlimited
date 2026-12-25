@@ -422,9 +422,11 @@ func _apron_height(gx: int, gy: int) -> float:
 
 
 static func _mirror(v: int, size: int) -> int:
-	if v < 0:
-		return -v
-	return size * 2 - v if v > size else v
+	if size <= 0:
+		return 0
+	var period: int = size * 2
+	var m: int = posmod(v, period)
+	return (period - m) if m > size else m
 
 
 ## Flat strips from the outer edge of the apron to the horizon, and a hidden wall under the map edge that closes small gaps.
@@ -478,14 +480,17 @@ func _far_height(g: Vector2i, broad_only: bool, reach: float = 0.0) -> float:
 				if float(_region_land.call("height", g.x + side.x, g.y + side.y)) >= terrain.sea_level:
 					return terrain.sea_level + 1.9
 		return h
-	# Procedural terrain continuation when no multi-city region is attached
-	var edge_h: float = _apron_height(g.x, g.y)
+	# Procedural terrain continuation when no multi-city region is attached:
+	# Project to nearest map edge to determine sector topography
+	var cx: int = clampi(g.x, 0, terrain.width)
+	var cy: int = clampi(g.y, 0, terrain.height)
+	var edge_h: float = terrain.get_corner_height(cx, cy)
 	if edge_h < terrain.sea_level:
 		# Water continues open to the horizon
 		return terrain.sea_level - 8.0
 	var dist_weight: float = clampf(reach / FAR_LAND_M, 0.0, 1.0)
 	var mountain_ridge: float = sin(float(g.x) * 0.005) * 22.0 + cos(float(g.y) * 0.006) * 18.0 + sin(float(g.x + g.y) * 0.0025) * 32.0
-	var base_elev: float = lerpf(edge_h, terrain.sea_level + 28.0, dist_weight)
+	var base_elev: float = lerpf(maxf(edge_h, terrain.sea_level + 4.0), terrain.sea_level + 28.0, dist_weight)
 	return base_elev + absf(mountain_ridge) * (0.4 + 0.6 * dist_weight)
 
 

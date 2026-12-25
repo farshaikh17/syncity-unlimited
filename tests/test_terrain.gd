@@ -49,7 +49,7 @@ static func _test_map_view_builds_chunks(assert_fn: Callable) -> void:
 static func _test_water_and_far_views(assert_fn: Callable) -> void:
 	var terrain: TerrainMap = TerrainMap.new(128, 128, 8.0, 32, 0.0)
 	for x: int in range(129):
-		for y: int in range(100, 129):
+		for y: int in range(60, 129):
 			terrain.set_corner_height(x, y, -6.0)
 	var view: MapView = MapView.new()
 	view.build(terrain)
