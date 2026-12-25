@@ -203,7 +203,7 @@ static func run_market(assert_fn: Callable) -> void:
 			best = cap
 	assert_fn.call(not best.is_empty() and int(best["coal"]) > 0, "Market: towns next door can take in coal and other goods")
 	var w: SimWorld = SimWorld.new(5, 128, 128)
-	assert_fn.call(w.deposits.market_room(w, "coal") > 100000, "Market: a city outside a region has no cap on what it sells")
+	assert_fn.call(w.deposits.market_room(w, "coal") == 1000, "Market: a city outside a region is capped by data")
 	w.wide.market_capacity = {"coal": 100, "oil": 0, "ore": 50, "farmland": 10, "gas": 0}
 	w.deposits.stock["coal"] = 1000
 	w.deposits.stock["oil"] = 400
