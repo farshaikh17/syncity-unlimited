@@ -155,6 +155,8 @@ func get_balance(world: SimWorld, source_kind: String) -> Dictionary:
 	for b_v: Variant in world.buildings.values():
 		use += int((b_v as Dictionary).get(use_key, 0))
 	use = ceili(float(use) * world.policies.factor("power" if source_kind == "power_plant" else "water"))
+	if source_kind == "power_plant":
+		use += world.research.power_needed(world.research.current_branch)
 	return {"supply": supply, "use": use}
 
 
@@ -163,7 +165,8 @@ func plant_output(u: Dictionary, world: SimWorld) -> int:
 	var department: String = "power" if str(u["kind"]) == "power_plant" else "water"
 	var level: float = world.budget.get_funding(department)
 	var share: float = lerpf(1.0, 1.08, (level - 1.0) / 0.2) if level >= 1.0 else lerpf(0.6, 1.0, (level - 0.5) / 0.5)
-	return roundi(float(int(u["capacity"])) * share * wear(u, world.month_count) * weather_share(u, world))
+	var technology: float = world.research.capacity_factor("water") if department == "water" else 1.0
+	return roundi(float(int(u["capacity"])) * share * wear(u, world.month_count) * weather_share(u, world) * technology)
 
 
 ## New weather: share the power out again, but only if the weather can decide who gets some. With enough power nobody notices,

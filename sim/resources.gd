@@ -304,7 +304,7 @@ func _extract(world: SimWorld, u: Dictionary, def: Dictionary) -> void:
 	var arr: PackedByteArray = layers[kind] as PackedByteArray
 	var rect: Rect2i = catchment(u["origin"] as Vector2i, u["size"] as Vector2i, roundi(Extensions.extra(u, "reach")))
 	var got: int = 0
-	var empties: bool = runs_out(world, kind)
+	var empties: bool = runs_out(world, kind) and Extensions.extra(u, "deep_supply") <= 0.0
 	# With a deep drill less of what is dug up is lost, so the ground gives more.
 	var keeps: float = 1.0 - clampf(Extensions.extra(u, "saving"), 0.0, 0.9)
 	var left: int = ceili(float(want) * keeps)
@@ -350,7 +350,7 @@ func _process(world: SimWorld, u: Dictionary, def: Dictionary) -> void:
 	var outs: Dictionary = recipe.get("out", {}) as Dictionary
 	if ins.is_empty() or outs.is_empty():
 		return
-	var runs: int = roundi(float(int(u.get("capacity", def.get("capacity", 0)))) * world.utilities.wear(u, world.month_count))
+	var runs: int = roundi(float(int(u.get("capacity", def.get("capacity", 0)))) * world.utilities.wear(u, world.month_count) * world.research.capacity_factor("industry"))
 	for k: Variant in ins.keys():
 		runs = mini(runs, int(stock.get(str(k), 0)) / maxi(1, int(ins[k])))
 	for k: Variant in outs.keys():
