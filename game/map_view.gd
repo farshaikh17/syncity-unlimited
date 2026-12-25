@@ -7,8 +7,8 @@ const APRON_STEP: int = 4
 const FAR_LAND_M: float = 7000.0
 const GRASS_LUSH: Color = Color(0.18, 0.30, 0.11)
 const GRASS_FRESH: Color = Color(0.25, 0.36, 0.14)
-const WATER_SHALLOW: Color = Color(0.24, 0.35, 0.37)
-const WATER_DEEP: Color = Color(0.14, 0.22, 0.25)
+const WATER_SHALLOW: Color = Color(0.14, 0.42, 0.46)
+const WATER_DEEP: Color = Color(0.06, 0.16, 0.28)
 
 static var _terrain_tex_cache: Dictionary = {}
 
@@ -410,11 +410,15 @@ func _apron_height(gx: int, gy: int) -> float:
 	var h: float = terrain.get_corner_height(_mirror(gx, terrain.width), _mirror(gy, terrain.height))
 	var out_x: float = float(maxi(-gx, gx - terrain.width)) / float(terrain.width)
 	var out_y: float = float(maxi(-gy, gy - terrain.height)) / float(terrain.height)
-	var far: float = smoothstep(0.45, 0.95, maxf(out_x, out_y))
+	var far: float = smoothstep(0.35, 0.95, maxf(out_x, out_y))
 	if far <= 0.0:
 		return h
-	var hills: float = 12.0 + sin(float(gx) * 0.022) * 6.0 + cos(float(gy) * 0.025) * 5.0
-	return lerpf(h, terrain.sea_level + hills, far)
+	if h < terrain.sea_level:
+		# Water continues open into the ocean/bay rather than turning into land.
+		var water_bed: float = minf(h, terrain.sea_level - 6.0)
+		return lerpf(h, water_bed, far)
+	var hills: float = 14.0 + sin(float(gx) * 0.019) * 8.0 + cos(float(gy) * 0.023) * 7.0 + sin(float(gx + gy) * 0.010) * 10.0
+	return lerpf(h, terrain.sea_level + maxf(2.0, hills), far)
 
 
 static func _mirror(v: int, size: int) -> int:
@@ -438,18 +442,7 @@ func _add_far_land(mesh: ArrayMesh, vertices: PackedVector3Array, cols: int, row
 		ring.append(vertices[(rows - 1) * cols + x])
 	for y: int in range(rows - 1, 0, -1):
 		ring.append(vertices[y * cols])
-	var col: Color = Color(0.30, 0.345, 0.16)
-	if _region_land != null:
-		_add_far_hills(st, ring, middle)
-		ring = PackedVector3Array()
-	for i: int in range(ring.size()):
-		var a: Vector3 = ring[i]
-		var b: Vector3 = ring[(i + 1) % ring.size()]
-		var a_out: Vector3 = a + (a - middle).normalized() * FAR_LAND_M
-		var b_out: Vector3 = b + (b - middle).normalized() * FAR_LAND_M
-		a_out.y = 20.0
-		b_out.y = 20.0
-		_add_skirt_quad(st, a, a_out, b_out, b, col, col, col, col)
+	_add_far_hills(st, ring, middle)
 	for i: int in range(terrain.width):
 		_add_edge_wall(st, Vector2i(i, 0), Vector2i(i + 1, 0))
 		_add_edge_wall(st, Vector2i(i, terrain.height), Vector2i(i + 1, terrain.height))
@@ -460,15 +453,15 @@ func _add_far_land(mesh: ArrayMesh, vertices: PackedVector3Array, cols: int, row
 	st.commit(mesh)
 
 
-## The country beyond the near apron, out to the horizon, shaped by the same landscape, in rings that get coarser.
+## The country beyond the near apron, out to the horizon, shaped in rings that get coarser.
 func _add_far_hills(st: SurfaceTool, ring: PackedVector3Array, middle: Vector3) -> void:
 	var inner: PackedVector3Array = ring.duplicate()
-	for reach: float in [350.0, 900.0, 1800.0, 3200.0, 5000.0, FAR_LAND_M]:
+	for reach: float in [400.0, 1100.0, 2400.0, 4800.0, 8500.0, FAR_LAND_M]:
 		var outer: PackedVector3Array = PackedVector3Array()
 		for a: Vector3 in ring:
 			var p: Vector3 = a + (a - middle).normalized() * reach
 			var g: Vector2i = _region_origin + Vector2i(roundi(p.x / terrain.tile_size), roundi(p.z / terrain.tile_size))
-			p.y = _far_height(g, reach >= 900.0)
+			p.y = _far_height(g, reach >= 1100.0, reach)
 			outer.append(p)
 		for i: int in range(ring.size()):
 			var j: int = (i + 1) % ring.size()
@@ -477,13 +470,23 @@ func _add_far_hills(st: SurfaceTool, ring: PackedVector3Array, middle: Vector3) 
 
 
 ## Height for the coarse far rings. Out there a river or a pond would smear into a long stripe, so only wide water stays.
-func _far_height(g: Vector2i, broad_only: bool) -> float:
-	var h: float = float(_region_land.call("height", g.x, g.y))
-	if broad_only and h < terrain.sea_level:
-		for side: Vector2i in [Vector2i(16, 0), Vector2i(-16, 0), Vector2i(0, 16), Vector2i(0, -16)]:
-			if float(_region_land.call("height", g.x + side.x, g.y + side.y)) >= terrain.sea_level:
-				return terrain.sea_level + 1.9
-	return h
+func _far_height(g: Vector2i, broad_only: bool, reach: float = 0.0) -> float:
+	if _region_land != null:
+		var h: float = float(_region_land.call("height", g.x, g.y))
+		if broad_only and h < terrain.sea_level:
+			for side: Vector2i in [Vector2i(16, 0), Vector2i(-16, 0), Vector2i(0, 16), Vector2i(0, -16)]:
+				if float(_region_land.call("height", g.x + side.x, g.y + side.y)) >= terrain.sea_level:
+					return terrain.sea_level + 1.9
+		return h
+	# Procedural terrain continuation when no multi-city region is attached
+	var edge_h: float = _apron_height(g.x, g.y)
+	if edge_h < terrain.sea_level:
+		# Water continues open to the horizon
+		return terrain.sea_level - 8.0
+	var dist_weight: float = clampf(reach / FAR_LAND_M, 0.0, 1.0)
+	var mountain_ridge: float = sin(float(g.x) * 0.005) * 22.0 + cos(float(g.y) * 0.006) * 18.0 + sin(float(g.x + g.y) * 0.0025) * 32.0
+	var base_elev: float = lerpf(edge_h, terrain.sea_level + 28.0, dist_weight)
+	return base_elev + absf(mountain_ridge) * (0.4 + 0.6 * dist_weight)
 
 
 func _add_edge_wall(st: SurfaceTool, a: Vector2i, b: Vector2i) -> void:

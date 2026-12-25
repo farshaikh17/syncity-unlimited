@@ -220,25 +220,65 @@ func _is_inside_block(x: int, y: int) -> bool:
 	return sides >= 3
 
 
-## Zoned land that waits for its building: turned earth inside corner pegs, sometimes with a delivery of sand or pipes.
+func _is_waiting_plot(x: int, y: int) -> bool:
+	if x < 0 or y < 0 or x >= sim_world.width or y >= sim_world.height:
+		return false
+	return _is_open(x, y) and int(sim_world.zone_layer.get_value(x, y)) != Zones.Type.NONE
+
+
+## Zoned land that waits for its building: turned earth joining seamlessly across contiguous zoned tiles,
+## with perimeter surveyor stakes, boundary frames, and deliveries of sand or drainage pipes.
 func _draw_plot(st: SurfaceTool, t: Vector2i) -> void:
 	var ts: float = sim_world.terrain.tile_size
 	var base: Vector3 = Vector3((float(t.x) + 0.5) * ts, UtilityView.footprint_ground(sim_world, t, Vector2i.ONE), (float(t.y) + 0.5) * ts)
 	var sd: float = _rnd(t.x, t.y, 11)
 	var cat: int = Zones.category_of(int(sim_world.zone_layer.get_value(t.x, t.y)))
-	var earth: Color = Color(0.52, 0.42, 0.29).darkened(0.08 * sd)
+	var earth: Color = Color(0.46, 0.36, 0.24).darkened(0.08 * sd)
+	if cat == Zones.Category.COMMERCIAL:
+		earth = Color(0.48, 0.41, 0.30).darkened(0.06 * sd)
+	elif cat == Zones.Category.INDUSTRIAL:
+		earth = Color(0.44, 0.42, 0.38).darkened(0.06 * sd)
 	var flag: Color = Color(0.36, 0.78, 0.40) if cat == Zones.Category.RESIDENTIAL else (Color(0.34, 0.62, 0.95) if cat == Zones.Category.COMMERCIAL else Color(0.95, 0.76, 0.25))
-	O.add_flat_slab(st, base + Vector3(0.0, 0.09, 0.0), ts - 0.7, ts - 0.7, earth, O.MAT_STONE, 1.0, sd)
-	for c: Vector2 in [Vector2(-1.0, -1.0), Vector2(1.0, -1.0), Vector2(1.0, 1.0), Vector2(-1.0, 1.0)]:
-		var peg: Vector3 = base + Vector3(c.x * (ts * 0.5 - 0.7), 0.45, c.y * (ts * 0.5 - 0.7))
-		O.add_box(st, peg, Vector3(0.14, 0.9, 0.14), Color(0.86, 0.80, 0.66), O.MAT_TRIM, 0.0, sd)
-		O.add_box(st, peg + Vector3(0.0, 0.45, 0.0), Vector3(0.36, 0.22, 0.36), flag, O.MAT_TRIM, 0.0, sd)
+
+	var has_w: bool = _is_waiting_plot(t.x - 1, t.y)
+	var has_e: bool = _is_waiting_plot(t.x + 1, t.y)
+	var has_n: bool = _is_waiting_plot(t.x, t.y - 1)
+	var has_s: bool = _is_waiting_plot(t.x, t.y + 1)
+
+	# Join adjacent waiting tiles into a unified plot rather than an isolated brown grid.
+	var span_x: float = (ts + 0.06) if (has_w and has_e) else (ts - 0.28)
+	var span_z: float = (ts + 0.06) if (has_n and has_s) else (ts - 0.28)
+	var off_x: float = 0.0 if (has_w == has_e) else (0.14 if has_w else -0.14)
+	var off_z: float = 0.0 if (has_n == has_s) else (0.14 if has_n else -0.14)
+	O.add_flat_slab(st, base + Vector3(off_x, 0.09, off_z), span_x, span_z, earth, O.MAT_STONE, 1.0, sd)
+
+	# Surveyor stakes with zone ribbons: place only on actual perimeter corners/edges, avoiding cluttering internal fields.
+	var corners: Array[Dictionary] = [
+		{"dir": Vector2(-1.0, -1.0), "is_corner": (!has_w and !has_n) or (has_w and has_n and !_is_waiting_plot(t.x - 1, t.y - 1))},
+		{"dir": Vector2(1.0, -1.0), "is_corner": (!has_e and !has_n) or (has_e and has_n and !_is_waiting_plot(t.x + 1, t.y - 1))},
+		{"dir": Vector2(1.0, 1.0), "is_corner": (!has_e and !has_s) or (has_e and has_s and !_is_waiting_plot(t.x + 1, t.y + 1))},
+		{"dir": Vector2(-1.0, 1.0), "is_corner": (!has_w and !has_s) or (has_w and has_s and !_is_waiting_plot(t.x - 1, t.y + 1))},
+	]
+	for c_data: Dictionary in corners:
+		if bool(c_data["is_corner"]):
+			var c: Vector2 = c_data["dir"] as Vector2
+			var peg: Vector3 = base + Vector3(c.x * (ts * 0.5 - 0.55), 0.45, c.y * (ts * 0.5 - 0.55))
+			O.add_box(st, peg, Vector3(0.12, 0.9, 0.12), Color(0.86, 0.80, 0.66), O.MAT_TRIM, 0.0, sd)
+			O.add_box(st, peg + Vector3(0.0, 0.45, 0.0), Vector3(0.32, 0.20, 0.32), flag, O.MAT_TRIM, 0.0, sd)
+
+	# Site materials and groundwork details
 	var pick: float = _rnd(t.x, t.y, 12)
-	if pick < 0.12:
-		LandmarkBuilder.add_frustum(st, base + Vector3(1.2, 0.1, -0.8), 1.5, 0.15, 1.1, 8, Color(0.80, 0.68, 0.44), O.MAT_STONE)
-	elif pick < 0.2:
-		for k: int in range(4):
-			O.add_box(st, base + Vector3(-1.4 + 0.55 * float(k), 0.32, 1.1), Vector3(0.4, 0.4, 2.6), Color(0.62, 0.63, 0.64), O.MAT_TRIM, 0.0, sd)
+	if pick < 0.14:
+		# Excavated sand/gravel pile
+		LandmarkBuilder.add_frustum(st, base + Vector3(1.2, 0.1, -0.8), 1.6, 0.2, 1.2, 8, Color(0.76, 0.66, 0.46), O.MAT_STONE)
+	elif pick < 0.24:
+		# Stack of precast drainage pipes
+		for k: int in range(3):
+			O.add_box(st, base + Vector3(-1.2 + 0.6 * float(k), 0.32, 1.0), Vector3(0.42, 0.42, 2.8), Color(0.66, 0.66, 0.64), O.MAT_TRIM, 0.0, sd)
+	elif pick < 0.32:
+		# Stack of foundation masonry blocks with protective yellow tarp
+		O.add_box(st, base + Vector3(0.8, 0.42, 0.9), Vector3(1.6, 0.65, 1.4), Color(0.58, 0.54, 0.48), O.MAT_TRIM, 0.0, sd)
+		O.add_box(st, base + Vector3(0.8, 0.78, 0.9), Vector3(1.4, 0.08, 1.2), Color(0.90, 0.75, 0.22), O.MAT_TRIM, 0.0, sd)
 
 
 ## The middle of a block: a path that runs on from tile to tile, flower beds, hedges, benches and vegetable patches.
