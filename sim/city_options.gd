@@ -12,7 +12,8 @@ const FUTURE_KEYS: Array[String] = ["fusion_plant", "holo_plaza", "skyspire", "s
 ## Every option with its value in a new city. The first page of a new city shows these, so Start works at once.
 const DEFAULTS: Dictionary = {
 	"growth": 1, "future": "later", "computer_towns": true, "disasters": 0, "weather": true, "resources_run_out": true,
-	"small_streets": true, "homelessness": true, "slums": true, "road_wear": true, "parking": false, "beginner": true, "can_resign": true, "unlimited_money": false,
+	"dam_failures": true,
+	"small_streets": true, "homelessness": true, "slums": true, "road_wear": true, "parking": false, "beginner": true, "can_resign": true, "unlimited_money": false, "casinos": true,
 }
 
 ## 0 slow, 1 normal, 2 fast (see GrowthSystem.pick_lots).
@@ -20,6 +21,8 @@ var growth: int = 1
 var future: String = "later"
 ## Off: mines and wells never empty the ground.
 var resources_run_out: bool = true
+## Off: dam failures are switched off and dams never flood downstream.
+var dam_failures: bool = true
 ## Large new zones get their own small streets.
 var small_streets: bool = true
 ## Off: nobody ever loses their home.
@@ -30,6 +33,8 @@ var slums: bool = true
 var road_wear: bool = true
 ## On: businesses and the city must find room for the cars. Off by default.
 var parking: bool = false
+## On: casinos may be built. Off: no new casinos and the existing ones close.
+var casinos: bool = true
 ## On: tools the city has not grown into are left out of the menus, see Beginner.
 var beginner: bool = true
 
@@ -37,7 +42,7 @@ var beginner: bool = true
 ## All options as they are now. The towns belong to the region, so the caller adds "computer_towns" when there is one.
 static func read(world: SimWorld) -> Dictionary:
 	var out: Dictionary = DEFAULTS.duplicate()
-	for key: String in ["growth", "future", "resources_run_out", "small_streets", "homelessness", "slums", "road_wear", "parking", "beginner"]:
+	for key: String in ["growth", "future", "resources_run_out", "dam_failures", "small_streets", "homelessness", "slums", "road_wear", "parking", "beginner", "casinos"]:
 		out[key] = world.options.get(key)
 	out["disasters"] = world.wide.disasters.frequency
 	out["weather"] = world.wide.weather.enabled
@@ -53,7 +58,7 @@ static func set_value(world: SimWorld, key: String, value: Variant) -> void:
 		"future":
 			world.options.future = str(value) if FUTURE_MODES.has(str(value)) else "later"
 			world.rules_changed.emit()
-		"resources_run_out", "small_streets", "homelessness", "slums":
+		"resources_run_out", "dam_failures", "small_streets", "homelessness", "slums":
 			world.options.set(key, bool(value))
 			if key == "homelessness" and not bool(value):
 				world.housing.clear(world)
@@ -65,6 +70,8 @@ static func set_value(world: SimWorld, key: String, value: Variant) -> void:
 		"parking":
 			world.options.parking = bool(value)
 			world.parking.step(world)
+		"casinos":
+			world.options.casinos = bool(value)
 		"road_wear":
 			world.options.road_wear = bool(value)
 			if not bool(value):

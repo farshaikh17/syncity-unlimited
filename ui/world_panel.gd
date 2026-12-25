@@ -9,7 +9,7 @@ signal opened()
 ## A line about the weather, and a warning ("" when there is none).
 signal weather_changed(text: String, alarm: String)
 
-const TABS: Array[String] = ["Land", "Districts", "Look", "Sky", "Resources", "Scenarios", "Region", "Trophies", "Mods"]
+const TABS: Array[String] = ["Land", "Districts", "Look", "Sky", "Resources", "Research", "Scenarios", "Region", "Trophies", "Mods"]
 
 var _world: SimWorld
 var _tools: WorldTools
@@ -38,6 +38,9 @@ func setup(p_world: SimWorld, p_tools: WorldTools, p_district_view: DistrictView
 	layer = 6
 	if _panel == null:
 		_build()
+	_world.month_passed.connect(func(_month: int, _tick: int) -> void:
+		if _panel.visible and _tabs.current_tab == TABS.find("Research"):
+			_fill_research())
 	_world.wide.districts.districts_changed.connect(func() -> void: _rebuild_districts = true)
 	if not _tools.hint_changed.is_connected(_on_hint):
 		_tools.hint_changed.connect(_on_hint)
@@ -226,6 +229,9 @@ func _refresh_all() -> void:
 				_fill_sky()
 			"Resources":
 				_fill_resources()
+			"Research":
+				if _tabs.current_tab == TABS.find("Research"):
+					_fill_research()
 			"Scenarios":
 				_fill_scenarios()
 			"Region":
@@ -234,6 +240,34 @@ func _refresh_all() -> void:
 				_fill_trophies()
 			"Mods":
 				_fill_mods()
+
+
+func _fill_research() -> void:
+	var box: VBoxContainer = _tab_boxes["Research"]
+	_clear(box)
+	var research: ResearchSystem = _world.research
+	for branch: String in research.branches:
+		var definition: Dictionary = research.branch_def(branch)
+		_text(box, str(definition["name"]), UiTheme.TEXT, 16)
+		_text(box, str(definition["text"]))
+		if research.current_branch == branch:
+			_text(box, "%d months left" % research.research_months_left, UiTheme.GOOD)
+			var pause_reason: String = research.facility_problem(_world, branch)
+			if not pause_reason.is_empty():
+				_text(box, pause_reason, UiTheme.WARN)
+		else:
+			var problem: String = research.start_problem(_world, branch)
+			var label: String = "Start research · %s · %d months · %d power" % [
+				UiTheme.money(int(definition["cost"])), int(definition["months"]), research.power_needed(branch)]
+			var button: Button = UiTheme.button(label if problem.is_empty() else problem, _start_research.bind(branch))
+			button.disabled = not problem.is_empty()
+			box.add_child(button)
+		box.add_child(HSeparator.new())
+
+
+func _start_research(branch: String) -> void:
+	_world.command_bus.start_research(branch)
+	_fill_research()
 
 
 func _fill_look() -> void:
@@ -285,6 +319,9 @@ func _fill_land() -> void:
 	row.add_child(s)
 	_text(box, "Rivers and slopes: press at one point, drag, and let go at the other. Press Esc or right-click to put the tool away.")
 	_text(box, "Founded: %s" % ("yes, work costs money" if TerrainTools.is_founded(_world) else "not yet, work is free"), UiTheme.WARN if TerrainTools.is_founded(_world) else UiTheme.GOOD)
+	box.add_child(UiTheme.button("Paint nature sanctuary", _tools.use_sanctuary.bind(true)))
+	box.add_child(UiTheme.button("Remove sanctuary protection", _tools.use_sanctuary.bind(false)))
+
 
 
 func _pick_terrain(tool_id: int) -> void:
@@ -348,6 +385,17 @@ func _fill_district_editor(box: VBoxContainer, id: int) -> void:
 	var info: Dictionary = d.districts[id] as Dictionary
 	box.add_child(HSeparator.new())
 	_text(box, "Settings for %s" % str(info["name"]), UiTheme.TEXT, 15)
+	d.update_areas(_world)
+	var kind: OptionButton = OptionButton.new()
+	for name: String in ["Ordinary", "Campus", "Park", "Industry area"]:
+		kind.add_item(name)
+	kind.select(DistrictsSystem.KINDS.find(str(info.get("kind", "ordinary"))))
+	kind.item_selected.connect(func(i: int) -> void: d.set_kind(id, DistrictsSystem.KINDS[i]))
+	var kind_row: HBoxContainer = HBoxContainer.new()
+	kind_row.add_child(UiTheme.label("Area kind", 14))
+	kind_row.add_child(kind)
+	box.add_child(kind_row)
+	_text(box, d.area_description(id))
 	var style: OptionButton = OptionButton.new()
 	for s: String in DistrictsSystem.STYLES:
 		style.add_item(CityThemes.theme_name(s) if CityThemes.is_theme(s) else s.capitalize())
@@ -405,7 +453,7 @@ func _fill_resources() -> void:
 		var ground: String = ("   (%s)" % (UiTheme.number(dep.total(kind)) + " left in the ground" if ResourceSystem.runs_out(_world, kind) else "never runs out")) if ResourceSystem.KINDS.has(kind) else ("   (made in plants)" if ResourceSystem.GOODS.has(kind) else "   (from oil wells)")
 		var room: int = dep.market_room(_world, kind)
 		if room < (1 << 30):
-			_text(box, "The towns next door take about %s %s a month." % [UiTheme.number(room), String(ResourceSystem.PRODUCT[kind]).to_lower()], UiTheme.MUTED, 13)
+			_text(box, "The towns next door buy up to %s %s a month." % [UiTheme.number(room), String(ResourceSystem.PRODUCT[kind]).to_lower()], UiTheme.MUTED, 13)
 		_text(box, "%s: %s in stock, %+d last month, worth %s each%s" % [title, UiTheme.number(int(dep.stock[kind])), int(dep.made_last[kind]) - int(dep.sold_last[kind]), UiTheme.money(roundi(dep.price(_world, kind))), ground], UiTheme.TEXT, 14)
 		var row: HBoxContainer = HBoxContainer.new()
 		var mode: OptionButton = OptionButton.new()

@@ -154,6 +154,13 @@ func fill(terrain: TerrainMap, origin: Vector2i) -> void:
 
 
 ## Gives a brand new, still empty city this land. `p_type` is one of TYPES, "" to let the seed choose, or "mumbai".
+## The climate of a generated map: Mumbai is wet, everything else follows the seed.
+static func climate_for_type(type: String, p_seed: int) -> String:
+	if type == "mumbai":
+		return "wet"
+	return RegionLand.climate_for_seed(p_seed)
+
+
 static func apply(world: SimWorld, p_type: String) -> void:
 	var t: String = p_type
 	if t != "mumbai" and not TYPES.has(t):
@@ -161,6 +168,8 @@ static func apply(world: SimWorld, p_type: String) -> void:
 	world.wide.land_gen = {"type": t, "seed": world.seed_value, "size": Vector2i(world.width, world.height), "origin": Vector2i.ZERO}
 	var land: RefCounted = source(world.wide.land_gen)
 	land.call("fill", world.terrain, Vector2i.ZERO)
+	world.wide.climate = climate_for_type(t, world.seed_value)
+	world.wide.weather.set_climate(world.wide.climate)
 	world.apply_land_rules()
 	TerrainTools.commit_change(world, {Vector2i(0, 0): true, Vector2i(world.width - 1, world.height - 1): true})
 

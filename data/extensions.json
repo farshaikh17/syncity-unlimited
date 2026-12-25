@@ -44,8 +44,14 @@
   {"id": "hall_wing", "name": "Office Wing", "for": ["city_hall"], "cost": 4000, "upkeep": 90, "share": {}, "add": {"limit_offices": 300, "bonus": 4}, "max": 2, "text": "More room for offices, and the land around is worth more"},
   {"id": "research_wing", "name": "Research Wing", "for": ["research_institute"], "cost": 7000, "upkeep": 190, "share": {"research": 0.4}, "add": {"limit_offices": 200}, "max": 2, "text": "More research"},
   {"id": "gallery_wing", "name": "Gallery Wing", "for": ["museum"], "cost": 6000, "upkeep": 140, "share": {}, "add": {"attraction": 6, "education_bonus": 1}, "max": 2, "text": "More to see and to learn"},
-  {"id": "playground", "name": "Playground", "for": ["park", "plaza", "sports_field", "large_park"], "cost": 300, "upkeep": 15, "share": {"radius_tiles": 0.25}, "add": {"limit_homes": 100}, "max": 1, "text": "The park is used from further away"},
+  {"id": "playground", "name": "Playground", "for": ["park", "plaza", "sports_field", "large_park"], "cost": 300, "upkeep": 15, "share": {"radius_tiles": 0.25}, "add": {"limit_homes": 100, "child_play_places": 90}, "max": 1, "text": "The park is used from further away"},
   {"id": "fountain", "name": "Fountain Garden", "for": ["park", "plaza", "sports_field", "large_park"], "cost": 600, "upkeep": 20, "share": {}, "add": {"bonus": 8, "attraction": 2}, "max": 1, "text": "A prettier park: land around is worth more"},
   {"id": "housing_block", "name": "Extra Housing Block", "for": ["council_homes"], "cost": 3200, "upkeep": 80, "share": {"homes": 0.35}, "add": {}, "max": 3, "text": "Homes for more people"},
-  {"id": "filter_beds", "name": "Filter Beds", "for": ["water_treatment"], "cost": 3500, "upkeep": 90, "share": {}, "add": {"clean_people": 7500}, "max": 2, "text": "Cleans the water of 7,500 more people"}
+  {"id": "filter_beds", "name": "Filter Beds", "for": ["water_treatment"], "cost": 3500, "upkeep": 90, "share": {}, "add": {"clean_people": 7500}, "max": 2, "text": "Cleans the water of 7,500 more people"},
+  {"id": "solar_top", "name": "High-efficiency Panels", "for": ["solar_farm"], "research": "solar", "cost": 8000, "upkeep": 80, "share": {"capacity": 0.5}, "add": {}, "max": 1, "text": "50% more solar output"},
+  {"id": "wind_top", "name": "Advanced Rotor", "for": ["wind_turbine"], "research": "wind", "cost": 4000, "upkeep": 40, "share": {"capacity": 0.5}, "add": {}, "max": 1, "text": "50% more wind output"},
+  {"id": "hydro_top", "name": "High-flow Intake", "for": ["water_pump"], "research": "hydro", "cost": 6000, "upkeep": 60, "share": {"capacity": 0.4}, "add": {}, "max": 1, "text": "40% more water from a shoreline pump"},
+  {"id": "mantle_shaft", "name": "Deep Mantle Shaft", "for": ["coal_mine", "ore_mine"], "research": "mining", "cost": 30000, "upkeep": 300, "share": {}, "add": {"deep_supply": 1}, "max": 1, "text": "The mine stops using up deposits"},
+  {"id": "mantle_well", "name": "Deep Mantle Well", "for": ["oil_well"], "research": "oil", "cost": 35000, "upkeep": 350, "share": {}, "add": {"deep_supply": 1}, "max": 1, "text": "The well stops using up deposits"},
+  {"id":"fusion_top","name":"High-output Core","for":["fusion_plant"],"research":"nuclear","cost":40000,"upkeep":400,"share":{"capacity":0.35},"add":{},"max":1,"text":"35% more fusion power"}
 ]

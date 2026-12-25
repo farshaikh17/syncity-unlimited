@@ -29,6 +29,9 @@ var education: float = 25.0
 var trade_routes: int = 0
 ## Workers who found no job they can reach in time, although there are free ones. Newcomers hear about that and stay away.
 var stranded_workers: int = 0
+## Reference to the aging system, set by SimWorld so workers come from adults only.
+var aging: AgingSystem = null
+var worker_total: int = 0
 
 const KINDS_C: Array[String] = ["shops", "offices"]
 const KINDS_I: Array[String] = ["farming", "heavy", "manufacturing", "high_tech"]
@@ -49,6 +52,9 @@ var limits: Dictionary = {}
 var pull: Dictionary = {}
 ## Set by the cheat menu: every part of the city wants more.
 var force_high: bool = false
+## Share of what factories would have paid for imports that stays in the city when they use our own steel, plastics and fuel
+## (0.0 .. 1.0). Raised by the Fuel Refinery and the processing plants; makes industry fill more jobs.
+var industry_supply_bonus: float = 0.0
 var held_back: Array[String] = [] # keys of `limits` that stop growth right now
 ## Kinds that have a tax of their own; the others pay the tax of their wealth level.
 var kind_tax: Dictionary = {"offices": 9.0, "farming": 9.0}
@@ -108,6 +114,7 @@ func get_kind_demand(kind: String) -> float:
 
 func recompute(buildings: Dictionary, tuning: Dictionary, has_highway_conn: bool = false) -> void:
 	pop_total = 0
+	worker_total = 0
 	pop_by_tier = [0, 0, 0]
 	jobs_c = 0
 	jobs_i = 0
@@ -121,6 +128,8 @@ func recompute(buildings: Dictionary, tuning: Dictionary, has_highway_conn: bool
 		var tier: int = clampi(int(b.get("tier", 1)), 1, 3)
 		if cat == Zones.Category.RESIDENTIAL:
 			var res: int = int(b.get("residents", 0))
+			if aging != null:
+				worker_total += aging.workers_at(b, tuning)
 			pop_total += res
 			pop_by_tier[tier - 1] += res
 		elif cat == Zones.Category.COMMERCIAL:
@@ -133,9 +142,10 @@ func recompute(buildings: Dictionary, tuning: Dictionary, has_highway_conn: bool
 	_recompute_from_totals(tuning, has_highway_conn)
 
 
-func apply_building_delta(cat: int, tier: int, res_delta: int, job_delta: int, tuning: Dictionary, has_highway_conn: bool = false, kind: String = "") -> void:
+func apply_building_delta(cat: int, tier: int, res_delta: int, job_delta: int, tuning: Dictionary, has_highway_conn: bool = false, kind: String = "", worker_delta: int = 0) -> void:
 	var t_clamped: int = clampi(tier, 1, 3)
 	if cat == Zones.Category.RESIDENTIAL:
+		worker_total += worker_delta
 		pop_total += res_delta
 		pop_by_tier[t_clamped - 1] += res_delta
 	elif cat == Zones.Category.COMMERCIAL:
@@ -217,7 +227,11 @@ func _recompute_from_totals(tuning: Dictionary, has_highway_conn: bool = false) 
 	# Newcomers looking for a fresh start fill a young town; a grown city only attracts people it has jobs for.
 	r_base_growth *= clampf(1.0 - float(pop_total) / maxf(1.0, float(d_cfg.get("residential_base_growth_until", 2000.0))), 0.0, 1.0)
 
-	var p_workers: float = float(pop_total) * workers_ratio
+	var p_workers: float
+	if aging != null:
+		p_workers = float(worker_total)
+	else:
+		p_workers = float(pop_total) * workers_ratio
 	var base_r: float = float(jobs_c + jobs_i + landmark_jobs) * r_job_ratio * (1.0 - float(staying_away.get("homes", 0.0))) - p_workers + r_base_growth
 	base_r -= float(stranded_workers) * r_job_ratio
 	held_back.clear()
@@ -232,6 +246,10 @@ func _recompute_from_totals(tuning: Dictionary, has_highway_conn: bool = false) 
 			if float(demand_by_kind[kind]) > 0.0:
 				demand_by_kind[kind] = float(demand_by_kind[kind]) * room_i / base_i
 		base_i = room_i
+	# With our own steel, plastics and fuel in stock, factories fill more jobs: the bonus stays in the city instead of going
+	# out to pay for imports.
+	if base_i > 0.0 and industry_supply_bonus > 0.0:
+		base_i *= 1.0 + industry_supply_bonus
 
 	var shares: Array[float] = _tier_shares()
 	raw_r = _apply_tiers(Zones.Category.RESIDENTIAL, base_r, shares, d_cfg)

@@ -66,7 +66,28 @@
     "park_radius": 6,
     "service_bonus": 20.0,
     "traffic_noise": 0.25,
-    "avenue_tree_softening": 0.5
+    "avenue_tree_softening": 0.5,
+    "empty_plot_pollution_multiplier": 1.5,
+    "empty_plot_park_multiplier": 1.5,
+    "sanctuary_bonus": 15.0,
+    "noise_penalty": 0.3
+  },
+  "noise": {
+    "road_traffic": 0.06,
+    "avenue": 1.0,
+    "highway": 1.5,
+    "industry": 30.0,
+    "airport": 60.0,
+    "seaport": 45.0,
+    "stadium": 40.0,
+    "decay_rate": 0.10,
+    "park_absorb": 15.0,
+    "park_radius": 3
+  },
+  "sanctuary": {
+    "cost_per_tile": 50,
+    "attraction_per_tile": 0.25,
+    "attraction_limit": 20.0
   },
   "pollution": {
     "dirty_industry": 60.0,
@@ -111,6 +132,12 @@
     "from_work": 16,
     "fire_chance": 0.001,
     "clinic_reach": 50.0
+  },
+  "sewage": {
+    "free_until_population": 2000.0,
+    "health_penalty": 12.0,
+    "desirability_penalty": 8.0,
+    "outlet_pollution": 12.0
   },
   "economy": {
     "starting_funds": 50000,
@@ -172,6 +199,13 @@
     "shop_trips_per_person": 0.1,
     "school_trips_per_person": 0.05
   },
+  "industry_supply": {
+    "inputs": ["steel", "plastics", "fuel"],
+    "units_per_job": 0.02,
+    "tax_bonus_per_input": 0.04,
+    "max_tax_bonus": 0.12,
+    "import_saving": 0.5
+  },
   "limits": {
     "homes": 900.0,
     "shops": 260.0,
@@ -180,5 +214,53 @@
     "shops_per_route": 500.0,
     "industry_per_route": 900.0,
     "offices_per_route": 250.0
+  },
+  "aging": {
+    "birth_rate": 0.69,
+    "child_to_adult": 1.39,
+    "adult_to_elderly": 0.69,
+    "elderly_death_rate": 4.17,
+    "initial_adult_share": 0.60,
+    "initial_child_share": 0.25,
+    "newcomer_adult_share": 0.80,
+    "newcomer_child_share": 0.20,
+    "adult_workforce_share": 0.8333,
+    "health_mortality_effect": 0.4,
+    "needs_start_population": 500,
+    "needs_full_population": 3000,
+    "elderly_care_start_population": 3000,
+    "elderly_care_share": 0.33,
+    "care_health_bonus": 4.0,
+    "high_school_child_share": 0.36,
+    "children_play_places_per_child": 0.25,
+    "adult_leisure_places_per_adult": 0.1,
+    "event_cheer_for_full_leisure": 8.0,
+    "quiet_park_places_per_elder": 0.25,
+    "happiness_penalty": 20.0,
+    "rating_penalty": 4.0,
+    "needs_warning_below": 0.5
+  },
+  "district_areas": {"campus_education": 0.15, "park_land_value": 8.0, "park_attraction": 5.0, "industry_capacity": 0.2},
+  "seasons": {
+    "swing": 0.20,
+    "comfort_temp": 18.0,
+    "small_town_population": 400,
+    "power_heat_threshold": 15.0,
+    "power_cool_threshold": 25.0,
+    "water_hot_threshold": 20.0,
+    "warn_months_ahead": 2
+  },
+  "market_capacity": {
+    "coal": 1000,
+    "oil": 1000,
+    "ore": 750,
+    "farmland": 1500,
+    "gas": 1000,
+    "steel": 300,
+    "plastics": 300,
+    "electronics": 200,
+    "fuel": 1000,
+    "food": 1000,
+    "chips": 200
   }
 }

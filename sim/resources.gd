@@ -11,9 +11,11 @@ signal warning(key: String, text: String)
 
 const KINDS: Array[String] = ["coal", "oil", "ore", "farmland"]
 ## Everything that can sit in stock: the four deposits plus gas, which comes out of oil wells as a by-product.
-const STOCKS: Array[String] = ["coal", "oil", "ore", "farmland", "gas", "steel", "plastics", "electronics"]
+const STOCKS: Array[String] = ["coal", "oil", "ore", "farmland", "gas", "steel", "plastics", "electronics", "fuel"]
 ## Made in processing plants from the raw stocks (see "recipe" in data/utilities.json). The futuristic buildings are built from them.
 const GOODS: Array[String] = ["steel", "plastics", "electronics"]
+## Refined stock that ordinary factories use as well: sold above a small reserve, never a new requirement to build.
+const REFINED: Array[String] = GOODS + ["fuel"]
 const GAS_SHARE: float = 0.3
 const BUY_MARKUP: float = 1.5
 const MAX_AMOUNT: int = 255
@@ -23,8 +25,8 @@ const MIN_CATCH_TOTAL: int = 60
 const SELL_MODES: Array[String] = ["off", "reserve", "all"]
 const RESERVE: int = 150
 ## What one unit is called in the stock list.
-const PRODUCT: Dictionary = {"coal": "coal", "oil": "oil", "ore": "ore", "farmland": "crops", "gas": "gas", "steel": "steel", "plastics": "plastics", "electronics": "electronics"}
-const BASE_PRICE: Dictionary = {"coal": 6.0, "oil": 14.0, "ore": 9.0, "farmland": 4.0, "gas": 8.0, "steel": 22.0, "plastics": 20.0, "electronics": 55.0}
+const PRODUCT: Dictionary = {"coal": "coal", "oil": "oil", "ore": "ore", "farmland": "crops", "gas": "gas", "steel": "steel", "plastics": "plastics", "electronics": "electronics", "fuel": "fuel"}
+const BASE_PRICE: Dictionary = {"coal": 6.0, "oil": 14.0, "ore": 9.0, "farmland": 4.0, "gas": 8.0, "steel": 22.0, "plastics": 20.0, "electronics": 55.0, "fuel": 16.0}
 ## Plants that need fuel: stock kind and units burnt per month for each unit of capacity. Own stock is used first; what is
 ## missing is bought at once at BUY_MARKUP times the market price.
 const FUEL: Dictionary = {
@@ -43,6 +45,7 @@ var sell_mode: Dictionary = {}
 var made_last: Dictionary = {}
 var sold_last: Dictionary = {}
 var income_last: int = 0
+var supply_saved_last: int = 0 # money factories saved by using our own steel, plastics and fuel instead of importing
 var fuel_saved_last: int = 0
 var fuel_bought_last: int = 0
 var upkeep_last: int = 0
@@ -60,7 +63,7 @@ func setup(world: SimWorld) -> void:
 	for k: String in STOCKS:
 		stock[k] = 0
 		# Finished goods are sold above a small reserve from the start, or the plants fill the store and stop; raw stuff is kept.
-		sell_mode[k] = "reserve" if GOODS.has(k) else "off"
+		sell_mode[k] = "reserve" if REFINED.has(k) else "off"
 		made_last[k] = 0
 		sold_last[k] = 0
 
@@ -236,6 +239,7 @@ func settle_month(world: SimWorld) -> int:
 		made_last[k] = 0
 		sold_last[k] = 0
 	income_last = 0
+	supply_saved_last = 0
 	fuel_saved_last = 0
 	fuel_bought_last = 0
 	upkeep_last = 0
@@ -260,9 +264,10 @@ func settle_month(world: SimWorld) -> int:
 		var fuel: Dictionary = FUEL.get(str(u2["def_id"]), {}) as Dictionary
 		if not fuel.is_empty():
 			_burn(world, u2, fuel)
+	_supply_industry(world)
 	if has_extractors or _any_stock():
 		_sell(world)
-	return income_last - fuel_bought_last - upkeep_last
+	return income_last + supply_saved_last - fuel_bought_last - upkeep_last
 
 
 func _warn(world: SimWorld, key: String, text: String) -> void:
@@ -284,6 +289,11 @@ static func runs_out(world: SimWorld, kind: String) -> bool:
 	return kind != "farmland" and world.options.resources_run_out
 
 
+func _district_production(world: SimWorld, tile: Vector2i) -> float:
+	var districts: DistrictsSystem = world.wide.districts
+	return 1.0 + districts.area_bonus(districts.district_at(tile), "industry", "industry_capacity")
+
+
 func _extract(world: SimWorld, u: Dictionary, def: Dictionary) -> void:
 	var kind: String = str(def.get("resource", ""))
 	if not layers.has(kind) and _generated == false:
@@ -291,7 +301,7 @@ func _extract(world: SimWorld, u: Dictionary, def: Dictionary) -> void:
 	if not layers.has(kind):
 		return
 	var room: int = STORE_CAP - int(stock[kind])
-	var want: int = mini(roundi(float(int(u.get("capacity", def.get("capacity", 0)))) * world.utilities.wear(u, world.month_count)), room)
+	var want: int = mini(roundi(float(int(u.get("capacity", def.get("capacity", 0)))) * world.utilities.wear(u, world.month_count) * _district_production(world, u["origin"])), room)
 	if want <= 0:
 		if room <= 0:
 			_warn(world, "full:%s:%s" % [kind, str(u["origin"])], "The %s store is full, so the %s stops. Sell some in World > Resources." % [String(PRODUCT[kind]), str(def.get("name", "mine")).to_lower()])
@@ -299,7 +309,7 @@ func _extract(world: SimWorld, u: Dictionary, def: Dictionary) -> void:
 	var arr: PackedByteArray = layers[kind] as PackedByteArray
 	var rect: Rect2i = catchment(u["origin"] as Vector2i, u["size"] as Vector2i, roundi(Extensions.extra(u, "reach")))
 	var got: int = 0
-	var empties: bool = runs_out(world, kind)
+	var empties: bool = runs_out(world, kind) and Extensions.extra(u, "deep_supply") <= 0.0
 	# With a deep drill less of what is dug up is lost, so the ground gives more.
 	var keeps: float = 1.0 - clampf(Extensions.extra(u, "saving"), 0.0, 0.9)
 	var left: int = ceili(float(want) * keeps)
@@ -345,7 +355,7 @@ func _process(world: SimWorld, u: Dictionary, def: Dictionary) -> void:
 	var outs: Dictionary = recipe.get("out", {}) as Dictionary
 	if ins.is_empty() or outs.is_empty():
 		return
-	var runs: int = roundi(float(int(u.get("capacity", def.get("capacity", 0)))) * world.utilities.wear(u, world.month_count))
+	var runs: int = roundi(float(int(u.get("capacity", def.get("capacity", 0)))) * world.utilities.wear(u, world.month_count) * _district_production(world, u["origin"])) * world.research.capacity_factor("industry")
 	for k: Variant in ins.keys():
 		runs = mini(runs, int(stock.get(str(k), 0)) / maxi(1, int(ins[k])))
 	for k: Variant in outs.keys():
@@ -366,6 +376,37 @@ func _process(world: SimWorld, u: Dictionary, def: Dictionary) -> void:
 	for k: Variant in outs.keys():
 		stock[str(k)] = int(stock[str(k)]) + runs * int(outs[k])
 		made_last[str(k)] = int(made_last[str(k)]) + runs * int(outs[k])
+
+## Ordinary industry may use our own steel, plastics and fuel instead of importing them: when the city has them in stock, a
+## share of what factories would have paid for imports stays in the city instead. Nothing here is a new requirement: a city
+## with none loses nothing.
+func _supply_industry(world: SimWorld) -> void:
+	var tuning: Dictionary = world.tuning.get("industry_supply", {}) as Dictionary
+	var inputs_raw: Array = tuning.get("inputs", ["steel", "plastics", "fuel"]) as Array
+	var units_per_job: float = float(tuning.get("units_per_job", 0.02))
+	var bonus_per_input: float = float(tuning.get("tax_bonus_per_input", 0.04))
+	var max_bonus: float = float(tuning.get("max_tax_bonus", 0.12))
+	var import_saving: float = float(tuning.get("import_saving", 0.5))
+	var dm: DemandModel = world.demand_model
+	var bonus: float = 0.0
+	var saved_total: int = 0
+	var jobs: int = int(dm.jobs_i) # ordinary industrial jobs that would otherwise import their inputs
+	if jobs > 0:
+		for raw: Variant in inputs_raw:
+			var kind: String = str(raw)
+			var want: int = maxi(1, roundi(float(jobs) * units_per_job))
+			var have: int = int(stock.get(kind, 0))
+			var take: int = mini(want, have)
+			if take <= 0:
+				continue
+			var price: float = market_price(world, kind)
+			var saved: int = roundi(float(take) * price * import_saving)
+			stock[kind] = int(stock[kind]) - take
+			saved_total += saved
+			bonus += bonus_per_input
+	bonus = clampf(bonus, 0.0, max_bonus)
+	supply_saved_last = saved_total
+	world.demand_model.industry_supply_bonus = bonus
 
 
 ## What the missing part of a building's materials would cost right now, bought at once at BUY_MARKUP times the market price.
@@ -430,11 +471,13 @@ func ship_limit(world: SimWorld) -> int:
 	return 200 + 500 * (world.neighbours.roads_out + world.wide.region_bonus)
 
 
-## What the towns next door can still take of one kind this month. Large when the city is not part of a region.
+## What the towns next door can still take of one kind this month. Falls back to the data-driven cap
+## from data/tuning.json when no neighbour town has a computed capacity, so selling is never unlimited.
 func market_room(world: SimWorld, kind: String) -> int:
 	var cap: Dictionary = world.wide.market_capacity
 	if cap.is_empty() or not cap.has(kind):
-		return 1 << 30
+		var tuning: Dictionary = world.tuning.get("market_capacity", {}) as Dictionary
+		return maxi(0, int(tuning.get(kind, 0)))
 	return maxi(0, int(cap[kind]))
 
 
@@ -478,7 +521,7 @@ func set_sell_mode(kind: String, mode: String) -> bool:
 func to_dict() -> Dictionary:
 	var out: Dictionary = {
 		"stock": stock.duplicate(), "sell": sell_mode.duplicate(), "made": made_last.duplicate(), "sold": sold_last.duplicate(),
-		"income": income_last, "saved": fuel_saved_last, "bought": fuel_bought_last, "upkeep": upkeep_last, "rich": richness.duplicate(), "generated": _generated,
+		"income": income_last, "saved": fuel_saved_last, "bought": fuel_bought_last, "upkeep": upkeep_last, "supply": supply_saved_last, "rich": richness.duplicate(), "generated": _generated,
 	}
 	if _generated:
 		var l: Dictionary = {}
@@ -497,6 +540,7 @@ func from_dict(d: Dictionary) -> void:
 	income_last = int(d.get("income", 0))
 	fuel_saved_last = int(d.get("saved", 0))
 	fuel_bought_last = int(d.get("bought", 0))
+	supply_saved_last = int(d.get("supply", 0))
 	upkeep_last = int(d.get("upkeep", 0))
 	richness = (d.get("rich", {}) as Dictionary).duplicate()
 	_generated = bool(d.get("generated", false))

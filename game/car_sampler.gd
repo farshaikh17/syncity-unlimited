@@ -510,13 +510,84 @@ func _seen_circle() -> Vector3:
 	return Vector3(c.x, c.z, (r + EDGE_M) * (r + EDGE_M))
 
 
+## Slip ramps use the same axis, length, offset and height as the road mesh.
+## Indices are route-local, so a crossing deck never inherits another route's height.
+func _slip_ramp_points(tiles: Array[Vector2i], ground: Dictionary[int, bool]) -> Dictionary[int, Vector3]:
+	var samples: Dictionary[int, Vector3] = {}
+	var rg: RoadGraph = sim_world.road_graph
+	var terrain: TerrainMap = sim_world.terrain
+	var ts: float = terrain.tile_size
+	for top: int in range(1, tiles.size() - 1):
+		var tile: Vector2i = tiles[top]
+		var flags: int = int(rg.extras.flyover.get(tile, 0))
+		if (flags & Flyovers.RAMP) == 0:
+			continue
+		var axis: int = Flyovers.EAST_WEST if Flyovers.level_at(rg, tile, Flyovers.EAST_WEST) > 0 else Flyovers.NORTH_SOUTH
+		var level: int = Flyovers.level_at(rg, tile, axis)
+		if level == 0:
+			continue
+		var down: Vector2i = Flyovers.step_of(axis) * (-1 if (flags & Flyovers.RAMP_BACK) != 0 else 1)
+		var direction: int = 1 if tiles[top + 1] == tile + down else -1
+		var steps: int = Flyovers.RAMP_TILES[level]
+		var bottom: int = top + direction * steps
+		if bottom < 0 or bottom >= tiles.size() or tiles[top - direction] != tile - down:
+			continue
+		if Flyovers.level_at(rg, tiles[top - direction], axis) == 0:
+			continue
+		var clear: bool = true
+		for step: int in range(steps + 1):
+			var index: int = top + direction * step
+			if tiles[index] != tile + down * step or samples.has(index):
+				clear = false
+				break
+		if not clear:
+			continue
+		var end: int = _slip_ground_end(tiles, bottom, direction, down)
+		if end < 0:
+			continue
+		var center: Vector3 = terrain.tile_to_world(tile.x, tile.y)
+		center.y = maxf(terrain.get_tile_height(tile.x, tile.y), terrain.sea_level) + 0.24
+		center += Vector3(absf(float(down.y)), 0.0, absf(float(down.x))) * 3.7
+		for step: int in range(steps + 1):
+			var index: int = top + direction * step
+			var y: float = lerpf(Flyovers.HEIGHT_M[level], 0.1, float(step) / float(steps))
+			samples[index] = center + Vector3(float(down.x) * ts * step, y, float(down.y) * ts * step)
+		for index: int in range(bottom + direction, end + direction, direction):
+			ground[index] = true
+	return samples
+
+
+## A ramp is useful when it lands just before a turn or the route's destination.
+func _slip_ground_end(tiles: Array[Vector2i], bottom: int, direction: int, down: Vector2i) -> int:
+	for offset: int in range(3):
+		var index: int = bottom + direction * offset
+		var next: int = index + direction
+		if next < 0 or next >= tiles.size():
+			return index
+		if tiles[next] - tiles[index] != down:
+			return -1 if Flyovers.is_turn(sim_world.road_graph, tiles[index]) else index
+	return -1
+
+
 ## Lane-offset polyline through a tile path. Traffic keeps left, matching the painted stop lines.
 func _tiles_to_lane_points(tiles: Array[Vector2i], key: int) -> PackedVector3Array:
 	var pts: PackedVector3Array = PackedVector3Array()
 	var ts: float = sim_world.terrain.tile_size
 	var outer: bool = posmod(key / 7, 2) == 0
 	var n: int = tiles.size()
+	if n < 2:
+		return pts
+	var rg: RoadGraph = sim_world.road_graph
+	var takes_flyover: bool = posmod(key, 3) != 0
+	var ground: Dictionary[int, bool] = {}
+	var ramps: Dictionary[int, Vector3] = {}
+	if takes_flyover and not rg.extras.flyover.is_empty():
+		ramps = _slip_ramp_points(tiles, ground)
 	for i: int in range(n):
+		if ramps.has(i):
+			pts.append(ramps[i])
+			continue
+		var on_deck: bool = takes_flyover and not ground.has(i)
 		var centre: Vector2 = (Vector2(tiles[i]) + Vector2(0.5, 0.5)) * ts
 		# Round a roundabout cars follow the circle it is drawn as, not its staircase of tiles.
 		var circle: Vector3i = RoundaboutMesh.circle_at(sim_world.road_graph.extras, tiles[i])
@@ -544,14 +615,14 @@ func _tiles_to_lane_points(tiles: Array[Vector2i], key: int) -> PackedVector3Arr
 			var over: Vector3 = _on_road(leave)
 			var axis: int = Flyovers.EAST_WEST if absf(dout.x) > 0.5 else Flyovers.NORTH_SOUTH
 			# Two cars in three that go straight on take the flyover where there is one.
-			if posmod(key, 3) != 0 and Flyovers.level_at(sim_world.road_graph, tiles[i], axis) > 0:
+			if on_deck and Flyovers.level_at(sim_world.road_graph, tiles[i], axis) > 0:
 				var rise: Vector2 = Flyovers.deck_heights(sim_world.road_graph, tiles[i], axis)
 				over.y += rise.y if dout.x + dout.y > 0.0 else rise.x
 			pts.append(over)
 			continue
 		var ctrl: Vector2 = centre + left_in * off + left_out * off
 		var up: float = 0.0 # cars on a flyover stay on it round the bend
-		if posmod(key, 3) != 0 and Flyovers.is_turn(sim_world.road_graph, tiles[i]):
+		if on_deck and Flyovers.is_turn(sim_world.road_graph, tiles[i]):
 			up = Flyovers.HEIGHT_M[Flyovers.level_at(sim_world.road_graph, tiles[i], Flyovers.EAST_WEST)]
 		for s: int in range(1, CORNER_STEPS + 1):
 			var f: float = float(s) / float(CORNER_STEPS)
