@@ -147,7 +147,7 @@ func step_month(world: SimWorld, taxes_done: bool = false) -> Dictionary:
 	if not taxes_done:
 		collect_taxes(world)
 	step_month_departments(world)
-	step_month_rest(world, econ_cfg, limit, max_months)
+	step_month_rest(world)
 
 	return {
 		"income": last_tax_income,

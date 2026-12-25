@@ -624,7 +624,8 @@ func _step_monthly() -> void:
 
 
 func _close_month() -> void:
-	budget.step_month(self)
+	budget.step_month_departments(self)
+	budget.step_month_rest(self)
 	milestones.evaluate(demand_model.pop_total)
 	history.record(self)
 	goals.step_month(self)
