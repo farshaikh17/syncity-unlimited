@@ -378,10 +378,6 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 	var h3_2: int = (h * 2) / 3
 	var h2: int = h / 2
 	match offset:
-		21:
-			if part == 0:
-				NoiseSystem.step_month(self)
-			return true
 		20:
 			if part == 0:
 				wide.districts.update_areas(self)
@@ -491,7 +487,6 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 				budget.collect_taxes(self)
 			elif part == 1:
 				budget.step_month(self, true)
-				utilities.dirty = true
 			elif part == 2:
 				history.record(self)
 				if goals.last_title != "":
