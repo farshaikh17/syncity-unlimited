@@ -361,6 +361,8 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	world.road_graph.set_lights_mult(world.policies.factor("junction_capacity"))
 	if not (runtime.get("neighbours", {}) as Dictionary).has("roads_out"):
 		world.neighbours.refresh_connections(world)
+	# Old saves don't have hot_ground data: compute it from terrain without changing terrain.
+	world.compute_hot_ground()
 
 
 ## Every script variable of a system except caches; new variables are saved without having to be listed here.

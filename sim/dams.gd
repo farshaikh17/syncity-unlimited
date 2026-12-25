@@ -38,3 +38,18 @@ func any_at_risk() -> bool:
 ## height difference to hold water behind it.
 func can_hold_reservoir(upstream_height: float, downstream_height: float) -> bool:
 	return upstream_height > downstream_height + 1.0
+
+
+## Whether a dam at this tile would hold back water: upstream is higher than downstream.
+## Checks the four neighbouring tiles: if any side drops enough, water can pool behind it.
+func valid_dam_site(world: SimWorld, tile: Vector2i) -> bool:
+	var t: float = world.terrain.get_tile_height(tile.x, tile.y)
+	for d in world.road_graph.DIRS:
+		var n: Vector2i = tile + d
+		if not world.terrain.in_tile_bounds(n.x, n.y):
+			continue
+		var nh: float = world.terrain.get_tile_height(n.x, n.y)
+		# Water pools behind the dam: the dam tile must be higher than the downstream side.
+		if can_hold_reservoir(t, nh):
+			return true
+	return false

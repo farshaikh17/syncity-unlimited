@@ -10,6 +10,9 @@ var sea_level: float
 var heights: PackedFloat32Array = PackedFloat32Array()
 ## Tiles that rise more than this cannot be built on. Endless for land made before V3-500, so old cities keep every plot.
 var max_build_rise: float = INF
+## Hot ground tiles where geothermal plants can be built. Computed from terrain features,
+## not stored in saves: old saves get it added on load without terrain changes.
+var hot_ground: PackedByteArray = PackedByteArray()
 
 
 func _init(p_width: int = 256, p_height: int = 256, p_tile_size: float = 8.0, p_chunk_size: int = 32, p_sea_level: float = 0.0) -> void:
@@ -20,6 +23,8 @@ func _init(p_width: int = 256, p_height: int = 256, p_tile_size: float = 8.0, p_
 	sea_level = p_sea_level
 	heights.resize((width + 1) * (height + 1))
 	heights.fill(2.0)
+	hot_ground.resize((width + 1) * (height + 1))
+	hot_ground.fill(0)
 
 
 func generate_from_seed(p_seed: int, cfg: Dictionary = {}) -> void:
@@ -79,6 +84,20 @@ func is_water_tile(tx: int, ty: int) -> bool:
 	if not in_tile_bounds(tx, ty):
 		return false
 	return get_tile_height(tx, ty) < sea_level
+
+
+## True when this tile is hot ground where a geothermal plant can be built.
+func is_hot_ground(tx: int, ty: int) -> bool:
+	if not in_tile_bounds(tx, ty):
+		return false
+	return hot_ground[ty * (width + 1) + tx] == 1
+
+
+## Mark this tile as hot ground (or not).
+func set_hot_ground(tx: int, ty: int, value: bool) -> void:
+	if tx < 0 or tx > width or ty < 0 or ty > height:
+		return
+	hot_ground[ty * (width + 1) + tx] = value ? 1 : 0
 
 
 func tile_to_world(tx: int, ty: int, sample_height: bool = true) -> Vector3:

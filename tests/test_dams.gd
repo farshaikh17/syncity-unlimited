@@ -19,6 +19,9 @@ static func run(assert_fn: Callable) -> void:
 	_model(assert_fn)
 	_dams(assert_fn)
 	_dam_option_save(assert_fn)
+	_hot_ground(assert_fn)
+	_valid_dam_site(assert_fn)
+	_old_save_hot_ground(assert_fn)
 
 
 static func _geothermal(assert_fn: Callable) -> void:
@@ -88,3 +91,72 @@ static func _dam_option_save(assert_fn: Callable) -> void:
 	assert_fn.call(loaded.options.dam_failures == false, "Dams: dam_failures option comes back after loading")
 	var fresh: SimWorld = _world()
 	assert_fn.call(fresh.options.dam_failures == true, "Dams: a fresh city has dam failures on")
+
+
+## Hot ground is computed on new maps from terrain features without changing terrain.
+static func _hot_ground(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(7, 64, 64)
+	world.milestones.unlock_all()
+	world.funds = 500000
+	# Hot ground should exist somewhere on a generated map.
+	var found: bool = false
+	var total: int = 0
+	for y: int in range(world.height):
+		for x: int in range(world.width):
+			if world.terrain.is_hot_ground(x, y):
+				found = true
+				total += 1
+	assert_fn.call(found, "Dams: a new map has hot ground tiles (%d found)" % total)
+
+
+## Dam valid site detection: needs upstream higher than downstream.
+static func _valid_dam_site(assert_fn: Callable) -> void:
+	var d: DamSystem = DamSystem.new()
+	var world: SimWorld = SimWorld.new(7, 64, 64)
+	world.milestones.unlock_all()
+	world.funds = 500000
+	# Flat terrain: no valid dam sites.
+	var flat_ok: bool = true
+	for y: int in range(world.height):
+		for x: int in range(world.width):
+			if d.valid_dam_site(world, Vector2i(x, y)):
+				flat_ok = false
+				break
+		if not flat_ok:
+			break
+	assert_fn.call(not flat_ok, "Dams: flat terrain has no valid dam sites")
+	# Create height difference: make one tile higher than its neighbour.
+	world.terrain.set_corner_height(20, 20, 10.0)
+	world.terrain.set_corner_height(21, 20, 10.0)
+	world.terrain.set_corner_height(20, 21, 10.0)
+	world.terrain.set_corner_height(21, 21, 10.0)
+	world.terrain.set_corner_height(22, 20, 2.0)
+	world.terrain.set_corner_height(23, 20, 2.0)
+	world.terrain.set_corner_height(22, 21, 2.0)
+	world.terrain.set_corner_height(23, 21, 2.0)
+	# The tile at (20,20) is now higher than (22,20): valid dam site.
+	assert_fn.call(d.valid_dam_site(world, Vector2i(20, 20)), "Dams: height difference makes a valid dam site")
+
+
+## Old saves get hot ground added on load without terrain changes.
+static func _old_save_hot_ground(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(7, 64, 64)
+	world.milestones.unlock_all()
+	world.funds = 500000
+	var before: float = world.terrain.get_tile_height(30, 30)
+	var path: String = "user://test_dams_hot_ground.city"
+	SaveLoad.save_to_file(world, path)
+	var loaded: SimWorld = SaveLoad.load_from_file(path)
+	DirAccess.remove_absolute(path)
+	assert_fn.call(loaded != null, "Dams: old save loads")
+	assert_fn.call(loaded.terrain.get_tile_height(30, 30) == before, "Dams: old save terrain unchanged after load")
+	# Hot ground should be computed on load.
+	var found: bool = false
+	for y: int in range(loaded.height):
+		for x: int in range(loaded.width):
+			if loaded.terrain.is_hot_ground(x, y):
+				found = true
+				break
+		if found:
+			break
+	assert_fn.call(found, "Dams: old save gets hot ground computed on load")

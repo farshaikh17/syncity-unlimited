@@ -130,6 +130,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	rng.seed = p_seed
 	terrain = TerrainMap.new(width, height, tile_size, chunk_size, sea_level)
 	terrain.generate_from_seed(p_seed, terrain_cfg)
+	compute_hot_ground()
 	road_graph = RoadGraph.new(width, height, tile_size)
 	lot_subdivider = LotSubdivider.new(width, height)
 	building_registry = BuildingRegistry.new()
@@ -356,6 +357,29 @@ func lot_has_power(origin: Vector2i) -> bool:
 
 func lot_has_water(origin: Vector2i) -> bool:
 	return int(utilities.water_layer.get_value(origin.x, origin.y)) == 1
+
+
+## Marks hot ground tiles where geothermal plants can be built.
+## Computed from terrain features (ridge tops, high ground) without changing terrain.
+## Called for new maps and on load so old saves get hot spots safely.
+func compute_hot_ground() -> void:
+	var t: TerrainMap = terrain
+	var w: int = t.width
+	var h: int = t.height
+	for y: int in range(h):
+		for x: int in range(w):
+			var ht: float = t.get_tile_height(x, y)
+			# Hot ground: elevated areas above sea level where geothermal energy is accessible.
+			# Look at the four corners for a height spike (ridge/volcanic feature).
+			var c00: float = t.get_corner_height(x, y)
+			var c10: float = t.get_corner_height(x + 1, y)
+			var c01: float = t.get_corner_height(x, y + 1)
+			var c11: float = t.get_corner_height(x + 1, y + 1)
+			var max_c: float = maxf(maxf(c00, c10), maxf(c01, c11))
+			var min_c: float = minf(minf(c00, c10), minf(c01, c11))
+			# A tile is hot ground if it's elevated and has a sharp corner variation (geothermal feature).
+			if ht > t.sea_level + 2.0 and max_c - min_c > 1.5:
+				t.set_hot_ground(x, y, true)
 
 
 func get_next_building_id() -> int:
