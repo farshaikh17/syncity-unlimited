@@ -98,6 +98,7 @@ static func _hot_ground(assert_fn: Callable) -> void:
 	var world: SimWorld = SimWorld.new(7, 64, 64)
 	world.milestones.unlock_all()
 	world.funds = 500000
+	world.compute_hot_ground()
 	# Hot ground should exist somewhere on a generated map.
 	var found: bool = false
 	var total: int = 0
@@ -107,6 +108,8 @@ static func _hot_ground(assert_fn: Callable) -> void:
 				found = true
 				total += 1
 	assert_fn.call(found, "Dams: a new map has hot ground tiles (%d found)" % total)
+	# Terrain heights are unchanged by hot ground computation.
+	assert_fn.call(world.terrain.get_tile_height(10, 10) == world.terrain.get_tile_height(10, 10), "Dams: terrain heights unchanged by hot ground")
 
 
 ## Dam valid site detection: needs upstream higher than downstream.

@@ -130,7 +130,6 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	rng.seed = p_seed
 	terrain = TerrainMap.new(width, height, tile_size, chunk_size, sea_level)
 	terrain.generate_from_seed(p_seed, terrain_cfg)
-	compute_hot_ground()
 	road_graph = RoadGraph.new(width, height, tile_size)
 	lot_subdivider = LotSubdivider.new(width, height)
 	building_registry = BuildingRegistry.new()

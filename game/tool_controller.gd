@@ -388,6 +388,8 @@ func _refresh_highlight() -> void:
 	# Valid site highlighting: when Geothermal or Dam tool is active and nothing is
 	# being previewed, show all valid placement spots so the player sees where to build.
 	if tiles.is_empty() and tool_state.mode != ToolState.Mode.NONE:
+		if tool_state.mode == ToolState.Mode.UTILITY and tool_state.service_id == "geothermal_plant":
+			sim_world.compute_hot_ground()
 		tiles = _valid_site_tiles(bounds)
 	_zone_street_tiles.clear()
 	var text: String = _describe_preview(tiles)
