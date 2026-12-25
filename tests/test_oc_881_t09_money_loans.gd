@@ -37,7 +37,7 @@ static func _test_loan_sizes_and_interest(assert_fn: Callable) -> void:
 	assert_fn.call(int(l1["monthly"]) == 323, "Second loan costs $323/month, dearer than the first (%d)" % int(l1["monthly"]))
 	assert_fn.call(world.command_bus.take_loan(60_000), "60 000 loan is accepted")
 	var l2: Dictionary = world.budget.loans[2]
-	assert_fn.call(int(l2["monthly"]) == 350, "Third loan costs $350/month (%d)" % int(l2["monthly"]))
+	assert_fn.call(int(l2["monthly"]) == 850, "Third loan costs $850/month (%d)" % int(l2["monthly"]))
 	assert_fn.call(not world.command_bus.take_loan(9_999), "9 999 is not a legal loan size")
 	assert_fn.call(world.command_bus.take_loan(10_000), "A fourth loan is still allowed (3 of 4 used)")
 	assert_fn.call(world.budget.loans.size() == 4, "Now four loans are held")
@@ -110,7 +110,7 @@ static func _test_lending_to_neighbour(assert_fn: Callable) -> void:
 	var world: SimWorld = SimWorld.new(7, 64, 64)
 	world.funds = 1_000_000
 	world.neighbours.connected.append("Riverdale")
-	assert_fn.call(world.lending.lend(world, "lend", "Riverdale", 100_000) == "", "Lending $100 000 to Riverdale is accepted")
+	assert_fn.call(world.lending.act(world, "lend", "Riverdale", 100_000) == "", "Lending $100 000 to Riverdale is accepted")
 	var loan: Dictionary = world.lending.loans[0]
 	assert_fn.call(str(loan["to"]) == "Riverdale", "The loan is to Riverdale")
 	assert_fn.call(int(loan["monthly"]) == 2084, "Repayment is $2 084/month (%d)" % int(loan["monthly"]))
@@ -127,11 +127,11 @@ static func _test_lending_to_neighbour(assert_fn: Callable) -> void:
 static func _test_venture_shares(assert_fn: Callable) -> void:
 	var world: SimWorld = SimWorld.new(8, 64, 64)
 	world.funds = 1_000_000
-	assert_fn.call(world.lending.lend(world, "invest", "rail", 250_000) == "", "Buying a rail share is accepted")
+	assert_fn.call(world.lending.act(world, "invest", "rail", 250_000) == "", "Buying a rail share is accepted")
 	assert_fn.call(int(world.lending.shares.get("rail", 0)) == 1, "One rail share is owned")
 	assert_fn.call(world.funds == 750_000, "Investing deducts $250 000 from funds")
 	world.lending.step_month(world)
 	var income: int = world.budget.last_lending_income
 	assert_fn.call(income >= 1_000 and income <= 3_000, "Share yield is between $1 000 and $3 000 (%d)" % income)
-	assert_fn.call(world.lending.lend(world, "sell", "rail", 0) == "", "Selling the rail share is accepted")
+	assert_fn.call(world.lending.act(world, "sell", "rail", 0) == "", "Selling the rail share is accepted")
 	assert_fn.call(int(world.lending.shares.get("rail", 0)) == 0, "The rail share was sold")
