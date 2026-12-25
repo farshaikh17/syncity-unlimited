@@ -21,7 +21,17 @@ const BLENDER_BODIES: Dictionary = {
 	Body.PICKUP: "pickup", Body.TAXI: "taxi", Body.VAN: "van", Body.BUS: "bus",
 }
 
+## Quaternius CC0 car and public_transport models, one per Body where a close match exists.
+const QUATERNIUS_BODIES: Dictionary = {
+	Body.HATCHBACK: "res://assets/models/quaternius/cars/NormalCar1.obj",
+	Body.SEDAN: "res://assets/models/quaternius/cars/NormalCar2.obj",
+	Body.SUV: "res://assets/models/quaternius/cars/SUV.obj",
+	Body.TAXI: "res://assets/models/quaternius/cars/Taxi.obj",
+	Body.BUS: "res://assets/models/quaternius/public_transport/Bus.obj",
+}
+
 static var _cache: Dictionary = {}
+static var _quaternius_cache: Dictionary = {}
 
 
 static func body_length(body: Body) -> float:
@@ -33,6 +43,15 @@ static func get_mesh(body: Body, detail: int = 0) -> ArrayMesh:
 	var key: int = body + detail * 100
 	if _cache.has(key):
 		return _cache[key] as ArrayMesh
+	# Quaternius CC0 models take priority when available and not Low quality.
+	if detail == 0 and QUATERNIUS_BODIES.has(body):
+		var path: String = QUATERNIUS_BODIES[body]
+		if not _quaternius_cache.has(path):
+			_quaternius_cache[path] = _load_quaternius_obj(path)
+		var imported: ArrayMesh = _quaternius_cache[path] as ArrayMesh
+		if imported != null:
+			_cache[key] = imported
+			return imported
 	if detail == 0 and BLENDER_BODIES.has(body):
 		var path: String = "res://assets/models/blender/vehicles/%s.glb" % BLENDER_BODIES[body]
 		var imported: ArrayMesh = BlenderApartment.load_mesh(path)
@@ -304,7 +323,18 @@ static func _face(st: SurfaceTool, pts: Array, n: Vector3, part: Part, swing: fl
 
 
 ## Original pedestrian, 1.75 m tall. Parts: 0 clothes, 1 head, 2 trousers, 4 sleeves/hands.
-static func get_pedestrian_mesh(simple: bool = false) -> ArrayMesh:
+static func get_pedestrian_mesh(simple: bool = false, quality: int = 1) -> ArrayMesh:
+	# Quaternius CC0 pedestrian models for near views on Medium+ quality.
+	if not simple and quality >= 2:
+		var key: String = "quaternius_pedestrian"
+		if _cache.has(key):
+			return _cache[key] as ArrayMesh
+		var path: String = _quaternius_pedestrian_path()
+		if not path.is_empty():
+			var m: ArrayMesh = _load_quaternius_obj(path)
+			if m != null:
+				_cache[key] = m
+				return m
 	var key: String = "pedestrian_simple" if simple else "pedestrian"
 	if _cache.has(key):
 		return _cache[key] as ArrayMesh
@@ -344,3 +374,39 @@ static func _person_taper(st: SurfaceTool, x: float, y0: float, y1: float, size0
 		_face(st, [low[i], low[j], high[j], high[i]], normal, part, swing)
 	_face(st, low, Vector3.DOWN, part, swing)
 	_face(st, high, Vector3.UP, part, swing)
+
+
+## Loads a Quaternius .obj model and returns its first ArrayMesh, or null on failure.
+static func _load_quaternius_obj(path: String) -> ArrayMesh:
+	if not ResourceLoader.exists(path, "PackedScene") and not FileAccess.file_exists(path):
+		return null
+	var scene: PackedScene = load(path) as PackedScene
+	if scene == null:
+		return null
+	var root: Node = scene.instantiate()
+	var instance: MeshInstance3D = root as MeshInstance3D
+	if instance == null:
+		var children: Array[Node] = root.find_children("*", "MeshInstance3D", true, false)
+		if not children.is_empty():
+			instance = children[0] as MeshInstance3D
+	var mesh: ArrayMesh = instance.mesh as ArrayMesh if instance != null else null
+	root.free()
+	return mesh
+
+
+## Picks a Quaternius men/women pedestrian model path, or empty string if none available.
+static func _quaternius_pedestrian_path() -> String:
+	var dirs: Array[String] = [
+		"res://assets/models/quaternius/men/",
+		"res://assets/models/quaternius/women/",
+	]
+	var names: Array[String] = []
+	var da: DirAccess = DirAccess.open("res://")
+	for d: String in dirs:
+		if da.dir_exists(d):
+			var files = da.get_files_at(d)
+			for i: int in range(files.size()):
+				var f: String = files[i]
+				if f.get_extension().to_lower() == "obj" and not f.get_file().begins_with("Smooth_"):
+					names.append(d + f)
+	return names[0] if not names.is_empty() else ""

@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://bgyc81ey2xcm6"
+path="res://.godot/imported/CargoTrain_WagonEmpty.obj-3e083386c387704e203414268b2eac5e.mesh"
+
+[deps]
+
+files=["res://.godot/imported/CargoTrain_WagonEmpty.obj-3e083386c387704e203414268b2eac5e.mesh"]
+
+source_file="res://assets/models/quaternius/trains/CargoTrain_WagonEmpty.obj"
+dest_files=["res://.godot/imported/CargoTrain_WagonEmpty.obj-3e083386c387704e203414268b2eac5e.mesh", "res://.godot/imported/CargoTrain_WagonEmpty.obj-3e083386c387704e203414268b2eac5e.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

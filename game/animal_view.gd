@@ -15,7 +15,22 @@ const ANIMAL_LIFE_SEC: float = 90.0
 const KIND_COW: int = 0
 const KIND_SHEEP: int = 1
 const KIND_PIG: int = 2
-const KIND_COUNT: int = 3
+const KIND_HORSE: int = 3
+const KIND_LLAMA: int = 4
+const KIND_PUG: int = 5
+const KIND_ZEBRA: int = 6
+const KIND_COUNT: int = 7
+
+const ANIMAL_MODEL_DIR: String = "res://assets/models/quaternius/farm_animals/"
+const ANIMAL_MODEL_PATHS: Array[String] = [
+	ANIMAL_MODEL_DIR + "Cow.obj",
+	ANIMAL_MODEL_DIR + "Sheep.obj",
+	ANIMAL_MODEL_DIR + "Pig.obj",
+	ANIMAL_MODEL_DIR + "Horse.obj",
+	ANIMAL_MODEL_DIR + "Llama.obj",
+	ANIMAL_MODEL_DIR + "Pug.obj",
+	ANIMAL_MODEL_DIR + "Zebra.obj",
+]
 
 var sim_world: SimWorld
 var _enabled: bool = true
@@ -30,7 +45,7 @@ var _next_id: int = 0
 func setup(p_world: SimWorld, p_settings: GameSettings = null) -> void:
 	sim_world = p_world
 	_rng.seed = p_world.seed_value
-	_ensure_meshes()
+	_ensure_meshes(p_settings)
 	var settings: GameSettings
 	if p_settings != null:
 		settings = p_settings
@@ -143,7 +158,7 @@ func _wander_offset() -> Vector3:
 	)
 
 
-func _ensure_meshes() -> void:
+func _ensure_meshes(p_settings: GameSettings = null) -> void:
 	if _meshes.size() > 0:
 		return
 	if _paint_mat == null:
@@ -153,9 +168,22 @@ func _ensure_meshes() -> void:
 		_paint_mat.roughness = 0.6
 		_paint_mat.shading_mode = StandardMaterial3D.SHADING_MODE_UNSHADED
 	_meshes.resize(KIND_COUNT)
-	_meshes[KIND_COW] = _animal_mesh(Color(0.22, 0.17, 0.14), 1.0)
-	_meshes[KIND_SHEEP] = _animal_mesh(Color(0.84, 0.82, 0.79), 0.72)
-	_meshes[KIND_PIG] = _animal_mesh(Color(0.78, 0.50, 0.47), 0.70)
+	var settings: GameSettings
+	if p_settings != null:
+		settings = p_settings
+	else:
+		settings = GameSettings.new()
+		settings.load_from_file()
+	# Animals cost frames, so they stay off on Low quality.
+	_enabled = settings.quality_preset != GameSettings.QualityPreset.LOW
+	# On Low or when Quaternius models fail to load, fall back to cheap procedural boxes.
+	var use_quaternius: bool = _enabled and settings.quality_preset >= GameSettings.QualityPreset.MEDIUM
+	for i: int in range(KIND_COUNT):
+		if use_quaternius:
+			var m: ArrayMesh = _load_quaternius_mesh(ANIMAL_MODEL_PATHS[i])
+			_meshes[i] = m if m != null else _animal_mesh(Color(0.8, 0.8, 0.8), 1.0)
+		else:
+			_meshes[i] = _procedural_animal(i)
 
 
 func _animal_mesh(col: Color, scale: float) -> ArrayMesh:
@@ -195,3 +223,64 @@ func _box(st: SurfaceTool, center: Vector3, size: Vector3, col: Color) -> void:
 func _finish(st: SurfaceTool) -> ArrayMesh:
 	st.generate_normals()
 	return st.commit()
+
+
+## Loads a Quaternius .obj/.gltf model and returns its first ArrayMesh, or null on failure.
+func _load_quaternius_mesh(path: String) -> ArrayMesh:
+	if not ResourceLoader.exists(path, "PackedScene") and not FileAccess.file_exists(path):
+		return null
+	var scene: PackedScene = load(path) as PackedScene
+	if scene == null:
+		return null
+	var root: Node = scene.instantiate()
+	var instance: MeshInstance3D = root as MeshInstance3D
+	if instance == null:
+		var children: Array[Node] = root.find_children("*", "MeshInstance3D", true, false)
+		if not children.is_empty():
+			instance = children[0] as MeshInstance3D
+	var mesh: ArrayMesh = instance.mesh as ArrayMesh if instance != null else null
+	root.free()
+	return mesh
+
+
+## Cheap procedural box animal, used as fallback on Low quality or when Quaternius models fail to load.
+func _procedural_animal(kind: int) -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var s: float = 1.0
+	var col: Color
+	match kind:
+		KIND_COW:
+			col = Color(0.22, 0.17, 0.14)
+			s = 1.0
+		KIND_SHEEP:
+			col = Color(0.84, 0.82, 0.79)
+			s = 0.72
+		KIND_PIG:
+			col = Color(0.78, 0.50, 0.47)
+			s = 0.70
+		KIND_HORSE:
+			col = Color(0.50, 0.40, 0.35)
+			s = 1.1
+		KIND_LLAMA:
+			col = Color(0.60, 0.55, 0.50)
+			s = 0.9
+		KIND_PUG:
+			col = Color(0.45, 0.35, 0.30)
+			s = 0.45
+		KIND_ZEBRA:
+			col = Color(0.25, 0.25, 0.30)
+			s = 0.95
+		_:
+			col = Color(0.8, 0.8, 0.8)
+	var body: Vector3 = Vector3(1.6, 0.75, 0.95) * s
+	_box(st, Vector3(0.0, 0.78, 0.0) * s, body, col)
+	var leg: Vector3 = Vector3(0.16, 0.6, 0.16) * s
+	var leg_col: Color = col.darkened(0.12)
+	_box(st, Vector3(-0.66, 0.34, -0.44) * s, leg, leg_col)
+	_box(st, Vector3(0.66, 0.34, -0.44) * s, leg, leg_col)
+	_box(st, Vector3(-0.66, 0.34, 0.44) * s, leg, leg_col)
+	_box(st, Vector3(0.66, 0.34, 0.44) * s, leg, leg_col)
+	var head: Vector3 = Vector3(0.55, 0.45, 0.55) * s
+	_box(st, Vector3(1.0, 1.0, 0.0) * s, head, col.lightened(0.10))
+	return _finish(st)

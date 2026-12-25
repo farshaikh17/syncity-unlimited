@@ -26,6 +26,7 @@ var _refreshing: bool = false
 var _buckets: Dictionary = {} # Vector2i -> {"x": Array[Transform3D], "c": PackedColorArray, "k": PackedColorArray}
 var _to_show: Array = [] # chunks whose people still have to be put in place
 var _shown: Dictionary = {} # chunk -> {"sum": int, "nodes": Array[Node]}
+var _quality: int = 1 # GameSettings.QualityPreset, loaded at setup
 
 
 func setup(p_world: SimWorld) -> void:
@@ -35,6 +36,9 @@ func setup(p_world: SimWorld) -> void:
 		_material.shader = load("res://game/shaders/pedestrian.gdshader") as Shader
 	sim_world.month_passed.connect(func(_m: int, _t: int) -> void: _dirty = true)
 	sim_world.road_tiles_changed.connect(func(_tiles: Array[Vector2i]) -> void: _dirty = true)
+	var settings: GameSettings = GameSettings.new()
+	settings.load_from_file()
+	_quality = int(settings.quality_preset)
 	rebuild()
 
 
@@ -158,7 +162,7 @@ func _show_chunk(cc: Vector2i) -> void:
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
 		mm.use_custom_data = true
-		mm.mesh = VehicleModels.get_pedestrian_mesh(simple)
+		mm.mesh = VehicleModels.get_pedestrian_mesh(simple, _quality)
 		mm.instance_count = xforms.size()
 		for i: int in range(xforms.size()):
 			mm.set_instance_transform(i, xforms[i])
