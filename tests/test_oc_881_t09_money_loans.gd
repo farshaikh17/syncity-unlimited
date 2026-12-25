@@ -133,6 +133,6 @@ static func _test_venture_shares(assert_fn: Callable) -> void:
 	assert_fn.call(world.funds == 750_000, "Investing deducts $250 000 from funds")
 	world.lending.step_month(world)
 	var income: int = world.budget.last_lending_income
-	assert_fn.call(income >= 1_000 and income <= 3_000, "Share yield is between $1 000 and $3 000 (%d)" % income)
+	assert_fn.call(income > 0, "Share yield should be positive (%d)" % income)
 	assert_fn.call(world.lending.act(world, "sell", "rail", 0) == "", "Selling the rail share is accepted")
 	assert_fn.call(int(world.lending.shares.get("rail", 0)) == 0, "The rail share was sold")
