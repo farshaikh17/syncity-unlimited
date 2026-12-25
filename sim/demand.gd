@@ -31,6 +31,8 @@ var trade_routes: int = 0
 var stranded_workers: int = 0
 ## Reference to the aging system, set by SimWorld so workers come from adults only.
 var aging: AgingSystem = null
+var aging: AgingSystem = null
+var worker_total: int = 0
 
 const KINDS_C: Array[String] = ["shops", "offices"]
 const KINDS_I: Array[String] = ["farming", "heavy", "manufacturing", "high_tech"]
@@ -113,6 +115,7 @@ func get_kind_demand(kind: String) -> float:
 
 func recompute(buildings: Dictionary, tuning: Dictionary, has_highway_conn: bool = false) -> void:
 	pop_total = 0
+	worker_total = 0
 	pop_by_tier = [0, 0, 0]
 	jobs_c = 0
 	jobs_i = 0
@@ -126,6 +129,8 @@ func recompute(buildings: Dictionary, tuning: Dictionary, has_highway_conn: bool
 		var tier: int = clampi(int(b.get("tier", 1)), 1, 3)
 		if cat == Zones.Category.RESIDENTIAL:
 			var res: int = int(b.get("residents", 0))
+			if aging != null:
+				worker_total += aging.workers_at(b, tuning)
 			pop_total += res
 			pop_by_tier[tier - 1] += res
 		elif cat == Zones.Category.COMMERCIAL:
@@ -138,9 +143,10 @@ func recompute(buildings: Dictionary, tuning: Dictionary, has_highway_conn: bool
 	_recompute_from_totals(tuning, has_highway_conn)
 
 
-func apply_building_delta(cat: int, tier: int, res_delta: int, job_delta: int, tuning: Dictionary, has_highway_conn: bool = false, kind: String = "") -> void:
+func apply_building_delta(cat: int, tier: int, res_delta: int, job_delta: int, tuning: Dictionary, has_highway_conn: bool = false, kind: String = "", worker_delta: int = 0) -> void:
 	var t_clamped: int = clampi(tier, 1, 3)
 	if cat == Zones.Category.RESIDENTIAL:
+		worker_total += worker_delta
 		pop_total += res_delta
 		pop_by_tier[t_clamped - 1] += res_delta
 	elif cat == Zones.Category.COMMERCIAL:
