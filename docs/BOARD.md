@@ -8,7 +8,7 @@
 3. **Keep the top of its description true**, on every push and before you stop:
    `Owner:` · `Status: claimed / working / ready for review` · `Updated:` (date and time) · `Done:` · `Left:`
 4. A task signed or pushed **less than 6 hours ago** is its owner's. After that anyone may take it: **continue the same branch**, sign with your name, and never start again or remove working code without writing why.
-5. Never merge. Only the plan thread's review says **accepted** (merged) or **sent back** (a comment with the reason).
+5. Never merge. Since 25 December, 4:30 PM India time, **Gemini coordinates** (`docs/HANDOFF.md`): the owner reviews and merges, guided by Gemini. Where any file says the plan thread reviews or assigns, this applies instead.
 
 ## Order now (the owner, 25 December)
 1. Technical tasks. 2. Testing (V3-881, register `docs/TESTS.md`). 3. Sample cities on every map (V3-882). Lists: `docs/briefs/45-antigravity-and-codex-online.md`.
@@ -33,7 +33,7 @@ Merged 25 December: V3-600, 603, 700/701, 703, 704, 709, 710, 711, 801, 802, 803
 | Ground (brief 41) | #520 merged, the base | Antigravity | improve |
 | V3-163 | Water and far views | Antigravity | next |
 | V3-815 | Trees | Antigravity | after that; #503 is an earlier try |
-| V3-880 | New menus (brief 50), light, dark and automatic | Antigravity builds, thread "Redesign the game's look and menus" reviews | after the environment; design approved |
+| V3-880 | New menus (brief 50), light, dark and automatic | Antigravity builds; Gemini and the owner review | after the environment; design approved |
 
 **On hold, the owner is finding these:** buildings, cars and props (V3-811, 813, 814, 816, 819, 135, 136, 147, 152, 155, 156, 168, 177, 178, 183, 409) and streets (V3-817). Keep open, do not work on them: #522, #525, #426, #447, #457, #455, #452.
 
