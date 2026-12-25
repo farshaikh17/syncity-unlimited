@@ -51,18 +51,15 @@ The game's words are set in **Overpass** (Regular and SemiBold), in `assets/font
 
 The owner provided 10 folders of CC0-licensed 3D models and textures in `C:\Users\admin\Downloads\3D/`. These were converted to GLB format using Blender headless (December 2026) and imported into `res://assets/models/owner_packs/`. All are CC0 1.0 Universal, owner-verified.
 
+Packs not converted: `cultural_center` (.3ds import unsupported in Blender 4.2), `obj_city` (city block too large at 11.5 MB), `san_francisco_city`, `dallas_city`, `sydney_city_skyline` (city models too complex for direct game use without significant remeshing).
+
 | File | Description | Source | License | Date |
 |------|-------------|--------|---------|------|
-| `assets/models/owner_packs/buildings/` | Commercial and industrial building models (small, medium, large, skyscraper) | Owner-provided (`Downloads/3D/Buildings`) | CC0 1.0 | 2026-12-25 |
-| `assets/models/owner_packs/gledista_triacanthos/` | Honey locust tree models (6 variants) with bark and leaf textures | Owner-provided (`Downloads/3D/Gledista_Triacanthos_OBJ`) | CC0 1.0 | 2026-12-25 |
-| `assets/models/owner_packs/cultural_center/` | Cultural center landmark building (.3ds converted to GLB) | Owner-provided (`Downloads/3D/CULTURAL+CENTER`) | CC0 1.0 | 2026-12-25 |
-| `assets/models/owner_packs/fuel_tank_4_x/` | Fuel tank and pipe industrial model | Owner-provided (`Downloads/3D/_Fuel_Tank_4-X_+_pipe`) | CC0 1.0 | 2026-12-25 |
-| `assets/models/owner_packs/dried_vegetation/` | Dried vegetation models (low-poly) | Owner-provided (`Downloads/3D/Dried+obj+mtl`) | CC0 1.0 | 2026-12-25 |
-| `assets/models/owner_packs/obj_city/` | City model (CIT.obj) with building textures | Owner-provided (`Downloads/3D/OBJ`) | CC0 1.0 | 2026-12-25 |
-| `assets/models/owner_packs/sci_fi_blocks/` | Sci-fi industrial block models | Owner-provided (`Downloads/3D/sci-fi_blocks_`) | CC0 1.0 | 2026-12-25 |
-| `assets/models/owner_packs/san_francisco_city/` | San Francisco city model | Owner-provided (`Downloads/3D/SanFrancisco_City.OBJ`) | CC0 1.0 | 2026-12-25 |
-| `assets/models/owner_packs/dallas_city.obj` | Dallas city model | Owner-provided (`Downloads/3D/Dallas_City.obj`) | CC0 1.0 | 2026-12-25 |
-| `assets/models/owner_packs/sydney_city_skyline/` | Sydney city skyline model | Owner-provided (`Downloads/3D/Sydney_City+Skyline.obj`) | CC0 1.0 | 2026-12-25 |
+| `assets/models/owner_packs/buildings/` | Commercial and industrial building models (small, medium, skyscraper) | Owner-provided (`Downloads/3D/Buildings`) | CC0 1.0 | 2026-12-26 |
+| `assets/models/owner_packs/gledista_triacanthos/` | Honey locust tree model with bark and leaf textures | Owner-provided (`Downloads/3D/Gledista_Triacanthos_OBJ`) | CC0 1.0 | 2026-12-26 |
+| `assets/models/owner_packs/fuel_tank_4_x/` | Fuel tank and pipe industrial model | Owner-provided (`Downloads/3D/_Fuel_Tank_4-X_+_pipe`) | CC0 1.0 | 2026-12-26 |
+| `assets/models/owner_packs/dried_vegetation/` | Dried vegetation models (low-poly) | Owner-provided (`Downloads/3D/Dried+obj+mtl`) | CC0 1.0 | 2026-12-26 |
+| `assets/models/owner_packs/sci_fi_blocks/` | Sci-fi industrial block models | Owner-provided (`Downloads/3D/sci-fi_blocks_`) | CC0 1.0 | 2026-12-26 |
 
 ## Free CC0 PBR Surfaces and Nature Textures (V3-720)
 
