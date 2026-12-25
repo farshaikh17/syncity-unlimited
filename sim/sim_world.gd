@@ -398,11 +398,15 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 				PollutionSystem.add_sources(self, _poll_coarse)
 			if part == 1:
 				civics.step_environment(self)
+			if part == 2:
+				milestones.evaluate(demand_model.pop_total)
 			return true
 		18:
 			_run_part(0, h3_1, part, _add_traffic_pollution)
 			if part == 2:
 				civics.step_people(self)
+			if part == 3:
+				goals.step_month(self)
 			return true
 		17:
 			_run_part(h3_1, h3_2, part, _add_traffic_pollution)
@@ -459,9 +463,13 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			return true
 		4:
 			_run_shared(h2, h, part, _desirability_rows)
+			if part == 1:
+				wide.step_month(self)
 			return true
 		3:
 			_evaluate_part(0, buildings.size() / 2, part, false)
+			if part == 1:
+				research.step_month(self)
 			return true
 		2:
 			_evaluate_part(buildings.size() / 2, buildings.size(), part, true)
@@ -486,13 +494,9 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 				utilities.dirty = true
 			elif part == 2:
 				history.record(self)
-				milestones.evaluate(demand_model.pop_total)
-				goals.step_month(self)
 				if goals.last_title != "":
 					goal_reached.emit(goals.last_title, goals.last_prize)
 				_step_mission()
-				wide.step_month(self)
-				research.step_month(self)
 			else:
 				month_passed.emit(month_count, tick_count)
 			return true
