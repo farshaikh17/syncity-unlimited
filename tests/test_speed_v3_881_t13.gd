@@ -76,7 +76,7 @@ static func _build_city(target_pop: int) -> SimWorld:
 		if is_res_lot and current_pop < target_pop:
 			world.spawn_building(int(lot["id"]), def_r, false)
 			current_pop += int(def_r["residents"])
-		elif not is_res and current_jobs < target_pop / 2:
+		elif not is_res_lot and current_jobs < target_pop / 2:
 			world.spawn_building(int(lot["id"]), def_c, false)
 			current_jobs += int(def_c["jobs"])
 
