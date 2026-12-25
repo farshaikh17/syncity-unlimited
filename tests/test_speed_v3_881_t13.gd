@@ -137,7 +137,7 @@ static func run(assert_fn: Callable) -> void:
 				continue
 			var lot_pos: Vector2i = lot["origin"] as Vector2i
 			var is_res_lot: bool = lot_pos.y % 6 < 3  # alternate strips: residential on y%6<3
-			if is_res_lot and current_pop < target_pop:
+			if is_res_lot and current_pop < 200000:
 				city200.spawn_building(int(lot["id"]), def_r, false)
 				current_pop += int(def_r["residents"])
 				if current_pop >= 200000:
