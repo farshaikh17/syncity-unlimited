@@ -285,6 +285,9 @@ func _fill_land() -> void:
 	row.add_child(s)
 	_text(box, "Rivers and slopes: press at one point, drag, and let go at the other. Press Esc or right-click to put the tool away.")
 	_text(box, "Founded: %s" % ("yes, work costs money" if TerrainTools.is_founded(_world) else "not yet, work is free"), UiTheme.WARN if TerrainTools.is_founded(_world) else UiTheme.GOOD)
+	box.add_child(UiTheme.button("Paint nature sanctuary", _tools.use_sanctuary.bind(true)))
+	box.add_child(UiTheme.button("Remove sanctuary protection", _tools.use_sanctuary.bind(false)))
+
 
 
 func _pick_terrain(tool_id: int) -> void:
