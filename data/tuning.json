@@ -89,6 +89,12 @@
     "attraction_per_tile": 0.25,
     "attraction_limit": 20.0
   },
+  "waterfront": {
+    "land_bonus": 10.0,
+    "view_radius": 3,
+    "season_summer": 1.5,
+    "unhappiness_when_closed": 4.0
+  },
   "pollution": {
     "dirty_industry": 60.0,
     "manufacturing": 30.0,
@@ -249,5 +255,18 @@
     "power_cool_threshold": 25.0,
     "water_hot_threshold": 20.0,
     "warn_months_ahead": 2
+  },
+  "market_capacity": {
+    "coal": 1000,
+    "oil": 1000,
+    "ore": 750,
+    "farmland": 1500,
+    "gas": 1000,
+    "steel": 300,
+    "plastics": 300,
+    "electronics": 200,
+    "fuel": 1000,
+    "food": 1000,
+    "chips": 200
   }
 }
