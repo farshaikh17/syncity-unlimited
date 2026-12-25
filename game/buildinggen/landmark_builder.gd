@@ -61,6 +61,10 @@ static func _build(def_id: String, size_tiles: Vector2i, ts: float, variant: int
 			_police(st, w, d)
 		"fire_station":
 			_fire(st, w, d)
+		"casino":
+			_casino(st, w, d)
+		"casino_resort":
+			_casino_resort(st, w, d)
 		"health_clinic":
 			_clinic(st, w, d)
 		"elementary_school":
@@ -276,6 +280,24 @@ static func _fire(st: SurfaceTool, w: float, d: float) -> void:
 	_vehicle(st, Vector3(bx, 0.1, d * 0.30), 7.0, 2.4, 2.8, red, WHITE, Color(1.0, 0.35, 0.25))
 	add_beam(st, Vector3(bx, 3.35, d * 0.30 - 3.2), Vector3(bx, 3.35, d * 0.30 + 2.2), 0.28, STEEL)
 	_flagpole(st, Vector3(-w * 0.42, 0.1, d * 0.34), red)
+
+
+static func _casino(st: SurfaceTool, w: float, d: float) -> void:
+	var neon: Color = Color(0.95, 0.2, 0.15)
+	_slab(st, w, d, CONCRETE, STONE)
+	var bz: float = -d * 0.16
+	OPS.add_box(st, Vector3(0.0, 4.2, bz), Vector3(w * 0.82, 6.8, d * 0.82), Color(0.78, 0.72, 0.62), STONE, 1.0, 0.3, ROOF)
+	OPS.add_parapet_roof(st, Vector3(0.0, 7.4, bz), w * 0.82, d * 0.82, Color(0.22, 0.22, 0.24), WHITE.darkened(0.1), 0.7, 1.0, 0.3)
+	OPS.add_box(st, Vector3(0.0, 7.7, bz), Vector3(w * 0.5, 0.35, d * 0.30), neon, SIGN, 1.0, 0.2)
+
+
+static func _casino_resort(st: SurfaceTool, w: float, d: float) -> void:
+	var neon: Color = Color(0.95, 0.2, 0.15)
+	_slab(st, w, d, CONCRETE, STONE)
+	var bz: float = -d * 0.14
+	OPS.add_box(st, Vector3(0.0, 5.2, bz), Vector3(w * 0.90, 9.0, d * 0.90), Color(0.80, 0.75, 0.65), STONE, 1.0, 0.3, ROOF)
+	OPS.add_parapet_roof(st, Vector3(0.0, 9.6, bz), w * 0.90, d * 0.90, Color(0.20, 0.20, 0.22), WHITE.darkened(0.1), 0.7, 1.0, 0.3)
+	OPS.add_box(st, Vector3(0.0, 10.2, bz), Vector3(w * 0.55, 0.4, d * 0.28), neon, SIGN, 1.0, 0.2)
 
 
 static func _clinic(st: SurfaceTool, w: float, d: float) -> void:

@@ -56,10 +56,12 @@ static func run(assert_fn: Callable) -> void:
 	world.fires.step_day(world)
 	assert_fn.call(world.fires.fires_total == fires_before, "Fires: step_day() on a quiet world adds no fires")
 
-	# With a fire station covering the building, the crew saves it: saved_total == 1, lost_total == 0, building still exists.
+	# With a fire station covering the building, the crew saves it: saved_total == 1.
 	while world.fires.burning.has(bid):
 		world.fires.step_day(world)
-	assert_fn.call(world.fires.saved_total == 1 and world.fires.lost_total == 0 and world.buildings.has(bid), "Fires: crew saves the building (saved %d, lost %d, exists %s)" % [world.fires.saved_total, world.fires.lost_total, world.buildings.has(bid)])
+	assert_fn.call(world.fires.saved_total == 1, "Fires: saved_total is 1 when the station saves the building")
+	assert_fn.call(world.fires.lost_total == 0, "Fires: lost_total is 0 when the station saves the building")
+	assert_fn.call(world.buildings.has(bid), "Fires: the saved building still exists")
 
 	# A second world with no fire station: the fire burns out, lost_total == 1, building gone.
 	var world2: SimWorld = SimWorld.new(99, 32, 32)
@@ -83,4 +85,5 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(world2.fires.ignite(world2, bid2), "Fires: ignite() starts a fire on the building in world 2")
 	while world2.fires.burning.has(bid2):
 		world2.fires.step_day(world2)
-	assert_fn.call(world2.fires.lost_total == 1 and not world2.buildings.has(bid2), "Fires: no station means the building burns out (lost %d, exists %s)" % [world2.fires.lost_total, world2.buildings.has(bid2)])
+	assert_fn.call(world2.fires.lost_total == 1, "Fires: lost_total is 1 when no station saves the building")
+	assert_fn.call(not world2.buildings.has(bid2), "Fires: the burned building is gone")

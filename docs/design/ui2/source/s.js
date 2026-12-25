@@ -1,0 +1,1 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1366,height:768}});for(const n of ['main-dark','hall-dark']){await p.goto('file:///tmp/mk/'+n+'.html');await p.evaluate(()=>document.fonts.ready);await p.screenshot({path:'/tmp/mk/'+n+'.shot.png'})}await b.close()})();

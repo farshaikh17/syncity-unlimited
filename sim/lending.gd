@@ -25,7 +25,7 @@ const YIELD_HIGH: float = 0.012
 const RESALE: float = 0.9
 
 ## {"to": city, "amount": lent, "monthly": due, "left": payments still to come, "late": months paid late}
-var loans: Array[Dictionary] = []
+var loans: Array = []
 var shares: Dictionary = {} # venture id -> count
 var last_income: int = 0
 var last_late: String = ""

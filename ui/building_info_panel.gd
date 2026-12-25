@@ -161,6 +161,19 @@ func _public_text(def: Dictionary, building: Dictionary) -> String:
 	if kind == "processor":
 		lines.append("Up to %d batches a month" % int(building.get("capacity", def["capacity"])))
 		return "\n".join(lines)
+	if str(def.get("id", "")) == "landfill":
+		if not _sim_world.options.resources_run_out:
+			lines.append("This landfill does not fill up while running out is off.")
+			return "\n".join(lines)
+		var full: float = _sim_world.services.landfill_fraction(building)
+		var stored: int = int(building.get("landfill_fill", 0))
+		var capacity: int = int(def.get("fill_capacity", 0))
+		lines.append("Holds %s of %s rubbish (%d%% full)" % [UiTheme.number(stored), UiTheme.number(capacity), roundi(full * 100.0)])
+		if full >= 1.0:
+			lines.append("Full. Clearing this landfill costs %s." % UiTheme.money(int(def["full_clearance_cost"])))
+		if full >= 0.75:
+			lines.append("Build another landfill or a recycling centre.")
+		return "\n".join(lines)
 	if int(building.get("capacity", 0)) > 0:
 		lines.append("Can look after %s people" % UiTheme.number(int(building["capacity"])))
 	if int(building.get("radius_tiles", 0)) > 0:

@@ -5,10 +5,12 @@ extends Node3D
 ## Grid spacing, in tiles, of the land drawn around the map.
 const APRON_STEP: int = 4
 const FAR_LAND_M: float = 7000.0
-const GRASS_LUSH: Color = Color(0.31, 0.39, 0.20)
-const GRASS_FRESH: Color = Color(0.45, 0.53, 0.29)
+const GRASS_LUSH: Color = Color(0.18, 0.30, 0.11)
+const GRASS_FRESH: Color = Color(0.25, 0.36, 0.14)
 const WATER_SHALLOW: Color = Color(0.24, 0.35, 0.37)
 const WATER_DEEP: Color = Color(0.14, 0.22, 0.25)
+
+static var _terrain_tex_cache: Dictionary = {}
 
 var terrain: TerrainMap
 var _chunk_meshes: Dictionary = {}
@@ -32,6 +34,36 @@ func get_water_material() -> ShaderMaterial:
 	return _water_material
 
 
+static func _load_terrain_tex(path: String) -> Texture2D:
+	if _terrain_tex_cache.has(path):
+		return _terrain_tex_cache[path] as Texture2D
+	var tex: Texture2D = load(path) as Texture2D
+	_terrain_tex_cache[path] = tex
+	return tex
+
+
+func _bind_terrain_textures(mat: ShaderMaterial) -> void:
+	var bindings: Dictionary = {
+		"grass_lush_tex": "res://assets/textures/grass_01/color.jpg",
+		"grass_lush_norm": "res://assets/textures/grass_01/normal.jpg",
+		"grass_lush_rough": "res://assets/textures/grass_01/roughness.jpg",
+		"grass_dry_tex": "res://assets/textures/grass_02/color.jpg",
+		"grass_dry_norm": "res://assets/textures/grass_02/normal.jpg",
+		"grass_dry_rough": "res://assets/textures/grass_02/roughness.jpg",
+		"soil_tex": "res://assets/textures/soil_01/color.jpg",
+		"soil_norm": "res://assets/textures/soil_01/normal.jpg",
+		"soil_rough": "res://assets/textures/soil_01/roughness.jpg",
+		"sand_tex": "res://assets/textures/sand_01/color.jpg",
+		"sand_norm": "res://assets/textures/sand_01/normal.jpg",
+		"gravel_tex": "res://assets/textures/gravel_01/color.jpg",
+		"gravel_norm": "res://assets/textures/gravel_01/normal.jpg",
+	}
+	for param: String in bindings:
+		var tex: Texture2D = _load_terrain_tex(str(bindings[param]))
+		if tex != null:
+			mat.set_shader_parameter(param, tex)
+
+
 func build(p_terrain: TerrainMap) -> void:
 	terrain = p_terrain
 	_region_land = null
@@ -44,6 +76,7 @@ func build(p_terrain: TerrainMap) -> void:
 	_terrain_material.set_shader_parameter("sea_level", terrain.sea_level)
 	_terrain_material.set_shader_parameter("col_grass_lush", GRASS_LUSH)
 	_terrain_material.set_shader_parameter("col_grass_fresh", GRASS_FRESH)
+	_bind_terrain_textures(_terrain_material)
 
 	var cx_count: int = terrain.get_chunk_count_x()
 	var cy_count: int = terrain.get_chunk_count_y()

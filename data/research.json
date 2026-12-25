@@ -1,0 +1,12 @@
+{
+  "branches": {
+    "nuclear": {"name": "Nuclear power", "cost": 60000, "months": 6, "opens_at": 8000, "text": "Unlocks the High-output Core upgrade for fusion power plants.", "power": 50},
+    "solar": {"name": "Solar power", "cost": 30000, "months": 4, "opens_at": 2000, "text": "Unlocks the High-efficiency Panels upgrade for solar farms.", "power": 50},
+    "wind": {"name": "Wind power", "cost": 30000, "months": 4, "opens_at": 2000, "text": "Unlocks the Advanced Rotor upgrade for wind turbines.", "power": 50},
+    "hydro": {"name": "Hydro power", "cost": 40000, "months": 5, "opens_at": 4000, "text": "Unlocks the High-flow Intake upgrade for shoreline water pumps.", "power": 50},
+    "mining": {"name": "Mining", "cost": 40000, "months": 6, "opens_at": 3000, "text": "Unlocks Deep Mantle Shafts. Upgraded coal and ore mines stop depleting deposits.", "power": 50},
+    "oil": {"name": "Oil and gas", "cost": 40000, "months": 6, "opens_at": 3000, "text": "Unlocks Deep Mantle Wells. Upgraded oil wells produce oil and gas without depleting deposits.", "power": 50},
+    "industry": {"name": "Industry", "cost": 35000, "months": 5, "opens_at": 5000, "text": "Processing plants can run 25% more batches a month when they have supplies and storage.", "power": 50, "capacity_factor": 1.25},
+    "water": {"name": "Water", "cost": 35000, "months": 5, "opens_at": 5000, "text": "Water sources can supply 20% more water.", "power": 50, "capacity_factor": 1.2}
+  }
+}

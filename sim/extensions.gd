@@ -63,6 +63,9 @@ static func problem(world: SimWorld, tile: Vector2i, id: String) -> String:
 	var def: Dictionary = defs()[id] as Dictionary
 	if not (def["for"] as Array).has(str(b["def_id"])):
 		return "%s doesn't fit this building" % str(def["name"])
+	var research: String = str(def.get("research", ""))
+	if not research.is_empty() and not world.research.is_researched(research):
+		return "Complete the %s research first" % str(world.research.branch_def(research).get("name", research))
 	if count(b, id) >= int(def["max"]):
 		return "This building has all the space for that it can use"
 	if def.has("group"):

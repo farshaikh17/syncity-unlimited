@@ -50,3 +50,7 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(tether["big"] == true, "A sky tether is big")
 	assert_fn.call(tether["price"] == 500000, "Sky tether price matches data")
 	assert_fn.call(Consequences.of(world, "police_station", Vector2i(10, 10))["big"] == false, "A police station is not big")
+	# The planner reports the same consequence on its draft: one estimator, not two.
+	var plan: PlanMode = PlanMode.new(world)
+	assert_fn.call(plan.consequences("coal_plant", Vector2i(10, 10))["price"] == 4000, "Plan mode reports the coal plant price")
+	assert_fn.call(plan.consequences("coal_plant", Vector2i(10, 10))["big"] == false, "Plan mode reuses Consequences for big")

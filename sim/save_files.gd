@@ -3,6 +3,7 @@ extends RefCounted
 ## Where cities are kept on this computer, and the list the Load screen shows.
 
 const DIR: String = "user://saves"
+const RESIDENTIAL_SAMPLE: String = "res://assets/showcase/sample_residential.city"
 const DEBT_RECOVERY_DIR: String = DIR + "/debt-recovery"
 const BEFORE_LOAD_DIR: String = DIR + "/before-load"
 ## Moments the player, or the game every few minutes, set aside to go back to. One folder per city.

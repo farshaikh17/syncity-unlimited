@@ -215,6 +215,8 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 
 
 static func _try_grow_lot(world: SimWorld, lot: Dictionary, desir_cfg: Dictionary) -> bool:
+	if bool(lot.get("zoning_mismatch", false)):
+		return false
 	var z_type: int = int(lot["zone_type"])
 	var cat: int = Zones.category_of(z_type)
 	var target_density: int = Zones.density_of(z_type)

@@ -23,7 +23,7 @@ static func run(assert_fn: Callable) -> void:
 	tc.setup(back, rig)
 	var told: Array[String] = []
 	tc.left_unconnected.connect(func(title: String, _text: String) -> void: told.append(title))
-	back.terrain.heights.fill(2.0)
+	back.terrain.heights.fill(12.0) # Keep this connection check on a site without flood risk.
 	tc.tool_state.service_id = "wind_turbine"
 	tc.tool_state.set_mode(ToolState.Mode.UTILITY)
 	tc.tool_state.update_hover(Vector2i(20, 20))

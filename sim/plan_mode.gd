@@ -22,6 +22,11 @@ func _init(world: SimWorld) -> void:
 static func is_planned(type: CommandBus.CommandType) -> bool:
 	return TrafficCompare.CHANGES.has(type) or EXTRA.has(type)
 
+## What placing `service_id` at `tile` would cost, bring and risk on the draft
+## city, without spending anything. Reuses Consequences: one estimator, not two.
+func consequences(service_id: String, tile: Vector2i) -> Dictionary:
+	return Consequences.of(draft, service_id, tile)
+
 
 func cost() -> int:
 	return _start_funds - draft.funds

@@ -20,6 +20,7 @@ No assets, textures, meshes, or formats were copied from EA, Maxis, Paradox, or 
 | `assets/icon/icon.png`, `assets/icon/icon.ico` | Game icon, drawn in code for this game | Syncity Unlimited | CC0 1.0 |
 | `assets/cards/*.png` | Pictures for the build menu, drawn from the game's own models by `tools/make_card_pictures.gd` | Syncity Unlimited | CC0 1.0 |
 | `assets/showcase/title.city` | The city behind the main menu, built with the game itself | Syncity Unlimited | CC0 1.0 |
+| `assets/showcase/sample_residential.city` | Alder Vale, built through the game command bus by `tools/sample_city.gd` | Syncity Unlimited | CC0 1.0 |
 | `assets/fonts/Overpass-*.ttf` | Overpass typeface, from github.com/RedHatOfficial/Overpass | Red Hat and the Overpass authors | SIL Open Font License 1.1 (`assets/fonts/OFL.txt`) |
 
 ## Original procedural street art

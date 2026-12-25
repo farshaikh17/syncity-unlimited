@@ -36,7 +36,7 @@ Only GPT changes the loader and shaders. Until V3-810 is done, OpenCode shows it
 - Signs read in full and nothing stands in front of the words.
 
 ## Hard rule: only an AI that can see designs models
-Tested on 24 December: **the OpenCode chats cannot see pictures**, so they design nothing visual (no models, textures or shaders). Their one exception is a repair that a measurement can prove (brief 42); the plan thread then looks at the result. Builders that can see (Antigravity) open every picture before pushing and write what they see in it.
+**It is not proven that the model behind OpenCode chats 3 to 11 can see pictures**, so they design nothing visual (no models, textures or shaders). Their one exception is a repair that a measurement can prove (brief 42); the plan thread then looks at the result. Builders that can see (Antigravity, and OpenCode chat 12, brief 44) open every picture before pushing and write what they see in it.
 
 ## Do not open a pull request if
 Render each building from the front-left, the back and above and check. If any line below is true, fix it first.

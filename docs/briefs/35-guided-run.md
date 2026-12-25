@@ -1,6 +1,6 @@
 # 35: A guided run through the game (V3-800)
 
-**Not assigned. Wait for the owner's yes to this plan.**
+**In the first release (the owner, 25 December).** Owner: Antigravity B, after V3-604. Use today's menu style.
 
 A short walk through one ready map that shows what each thing does and how a city gets built. Not a full tutorial.
 

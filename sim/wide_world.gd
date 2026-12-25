@@ -24,6 +24,10 @@ var forest_count: int = 0
 var region_seed: int = 0
 var plot_id: int = -1
 var region_bonus: int = 0
+## The climate of this city's plot: temperate, cold, hot, wet or dry.
+var climate: String = "temperate"
+## A plain warning about a coming power or water shortage, set two months ahead, or "" when none.
+var season_warning: String = ""
 ## What the plots next door can really sell, per side (power, water). Empty when the city is not part of a region.
 var neighbour_supply: Dictionary = {}
 ## What the player's other cities in the region buy from this one: "power" and "water" -> units a month.
@@ -75,6 +79,7 @@ var mono_colour: String = ""
 func setup(world: SimWorld) -> void:
 	districts = DistrictsSystem.new(world.width, world.height)
 	weather = WeatherSystem.new(world.seed_value)
+	weather.set_climate(climate)
 	disasters = DisasterSystem.new()
 	disasters.setup(world.seed_value)
 	scenario = ScenarioSystem.new()
@@ -85,6 +90,12 @@ func setup(world: SimWorld) -> void:
 	world.command_bus.command_dispatched.connect(func(_cmd: Dictionary) -> void: founded = true)
 	world.building_added.connect(func(bid: int) -> void: _style_new_building(world, bid))
 	districts.districts_changed.connect(func() -> void: _restyle_all(world))
+
+
+func set_climate(id: String) -> void:
+	climate = id
+	if weather:
+		weather.set_climate(id)
 
 
 func set_forest(tile: Vector2i, on: bool) -> void:
@@ -165,6 +176,7 @@ func step_month(world: SimWorld) -> void:
 	if not scenario.active_id.is_empty():
 		scenario.step_month(world)
 	achievements.evaluate(world)
+	season_warning = world.utilities.season_demand_warning(world)
 
 
 func _settle_commuters(world: SimWorld) -> void:
@@ -302,6 +314,7 @@ func to_dict() -> Dictionary:
 		"region_seed": region_seed, "plot_id": plot_id, "region_bonus": region_bonus, "neighbour_supply": neighbour_supply.duplicate(true), "region_exports": region_exports.duplicate(), "empty_sides": empty_sides.duplicate(), "market_capacity": market_capacity.duplicate(), "air_drift": air_drift, "regional_airport": regional_airport, "region_towns": region_towns, "region_projects": region_projects.duplicate(), "visitor_pool": visitor_pool, "goods_demand": goods_demand, "neighbour_openings": neighbour_openings, "neighbour_seekers": neighbour_seekers,
 		"commute_out": commute_out, "commute_in": commute_in,
 		"city_theme": city_theme, "waiting_zones": waiting_zones.duplicate(true), "theme_mix": theme_mix.duplicate(), "mono_colour": mono_colour,
+		"climate": climate, "season_warning": season_warning,
 	}
 
 
@@ -314,6 +327,9 @@ func from_dict(d: Dictionary) -> void:
 	terrain_edits = int(d.get("terrain_edits", 0))
 	districts.from_dict(d.get("districts", {}) as Dictionary)
 	weather.from_dict(d.get("weather", {}) as Dictionary)
+	climate = str(d.get("climate", "temperate"))
+	weather.set_climate(climate)
+	season_warning = str(d.get("season_warning", ""))
 	disasters.from_dict(d.get("disasters", {}) as Dictionary)
 	resources.from_dict(d.get("resources", {}) as Dictionary)
 	land_from_region = bool(d.get("land_from_region", false))

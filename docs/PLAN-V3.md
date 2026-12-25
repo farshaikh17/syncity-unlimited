@@ -43,7 +43,9 @@ The game is ready when these first 30 minutes work without a problem:
 4. Un-pause, change the speed, watch the traffic flow and the city grow.
 5. Keep expanding.
 
-**Not needed:** Mac, Linux, phone, selling, multiplayer, difficulty levels.
+**Also wanted (25 December):** Mac and phones; plan in `docs/briefs/49-phones-and-mac.md`, first-release platforms not yet decided.
+
+**Not needed:** Linux, multiplayer, difficulty levels.
 
 ### The look, decided 2026-12-23
 The owner wants a **realistic** city, not a cartoon, and a game that feels finished, like one from a large studio. They judge today's graphics at about half of the way there. The graphics aim at Cities: Skylines 2; how the game plays and works follows SimCity 4. SimCity 4 and its HD building mods are also worth studying. Study them, never copy them. Ray tracing is out: the laptop's graphics chip has no hardware for it, so the realism comes from textures, shapes, light and detail that run on it. This replaces "clean low-poly" in `docs/ART.md`.
