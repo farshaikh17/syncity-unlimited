@@ -82,6 +82,11 @@ static func save_to_dict(world: SimWorld) -> Dictionary:
 			"enforce_unlocks": world.milestones.enforce_unlocks,
 			"current_name": world.milestones.current_name,
 		},
+		"research": {
+			"current_branch": world.research.current_branch,
+			"months_left": world.research.research_months_left,
+			"researched": world.research.researched.duplicate(),
+		},
 		"runtime": _dump_runtime(world),
 	}
 
@@ -179,6 +184,12 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 				for k_v: Variant in (m.get("unlocks", []) as Array):
 					world.milestones.unlocked_keys[str(k_v)] = true
 	world.milestones.current_name = str(m_data.get("current_name", "Hamlet"))
+	var r_data: Dictionary = data.get("research", {}) as Dictionary
+	world.research.current_branch = str(r_data.get("current_branch", ""))
+	world.research.research_months_left = int(r_data.get("months_left", 0))
+	world.research.researched.clear()
+	for r_v: Variant in (r_data.get("researched", {}) as Dictionary).keys():
+		world.research.researched[str(r_v)] = true
 	if data.has("runtime"):
 		_restore_runtime(world, data["runtime"] as Dictionary)
 	world.apply_land_rules()

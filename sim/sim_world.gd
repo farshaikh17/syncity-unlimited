@@ -68,6 +68,9 @@ var undo_history: UndoHistory
 var road_wear: RoadWear = RoadWear.new()
 var fires: FireSystem
 var wide: WideWorld
+## Technology research (V3-700, V3-701): branches such as nuclear, solar, wind, hydro,
+# mining, oil, industry and water, researched over months at a research centre.
+var research: ResearchSystem = ResearchSystem.new()
 ## Natural resources in the ground (coal, oil, ore, farmland): the same object as wide.resources.
 var deposits: ResourceSystem:
 	get:
@@ -234,6 +237,8 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.FLIP_ONE_WAY, func(payload: Dictionary) -> bool: return RoadBuilder.flip_one_way(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.TOLL, func(payload: Dictionary) -> bool: return Tolls.handle(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.TRANSIT, func(payload: Dictionary) -> bool: return transit.handle(self, payload))
+	command_bus.register_handler(CommandBus.CommandType.RESEARCH, func(payload: Dictionary) -> bool:
+		return research.start_research(self, str(payload.get("branch", ""))))
 	command_bus.register_handler(CommandBus.CommandType.SANCTUARY, func(payload: Dictionary) -> bool:
 		return sanctuary.paint(self, payload["rect"] as Rect2i, bool(payload["sanctuary"])))
 	wide.setup(self)
@@ -487,6 +492,7 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 					goal_reached.emit(goals.last_title, goals.last_prize)
 				_step_mission()
 				wide.step_month(self)
+				research.step_month(self)
 			else:
 				month_passed.emit(month_count, tick_count)
 			return true
@@ -623,6 +629,7 @@ func _close_month() -> void:
 		goal_reached.emit(goals.last_title, goals.last_prize)
 	_step_mission()
 	wide.step_month(self)
+	research.step_month(self)
 
 
 ## Shop jobs the people of the plots next door ask for: they drive over to shop when a road leads there.

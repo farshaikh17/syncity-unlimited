@@ -9,7 +9,7 @@ signal opened()
 ## A line about the weather, and a warning ("" when there is none).
 signal weather_changed(text: String, alarm: String)
 
-const TABS: Array[String] = ["Land", "Districts", "Look", "Sky", "Resources", "Scenarios", "Region", "Trophies", "Mods"]
+const TABS: Array[String] = ["Land", "Districts", "Look", "Sky", "Resources", "Research", "Scenarios", "Region", "Trophies", "Mods"]
 
 var _world: SimWorld
 var _tools: WorldTools
@@ -38,6 +38,9 @@ func setup(p_world: SimWorld, p_tools: WorldTools, p_district_view: DistrictView
 	layer = 6
 	if _panel == null:
 		_build()
+	_world.month_passed.connect(func(_month: int, _tick: int) -> void:
+		if _panel.visible and _tabs.current_tab == TABS.find("Research"):
+			_fill_research())
 	_world.wide.districts.districts_changed.connect(func() -> void: _rebuild_districts = true)
 	if not _tools.hint_changed.is_connected(_on_hint):
 		_tools.hint_changed.connect(_on_hint)
@@ -226,6 +229,9 @@ func _refresh_all() -> void:
 				_fill_sky()
 			"Resources":
 				_fill_resources()
+			"Research":
+				if _tabs.current_tab == TABS.find("Research"):
+					_fill_research()
 			"Scenarios":
 				_fill_scenarios()
 			"Region":
@@ -234,6 +240,34 @@ func _refresh_all() -> void:
 				_fill_trophies()
 			"Mods":
 				_fill_mods()
+
+
+func _fill_research() -> void:
+	var box: VBoxContainer = _tab_boxes["Research"]
+	_clear(box)
+	var research: ResearchSystem = _world.research
+	for branch: String in research.branches:
+		var definition: Dictionary = research.branch_def(branch)
+		_text(box, str(definition["name"]), UiTheme.TEXT, 16)
+		_text(box, str(definition["text"]))
+		if research.current_branch == branch:
+			_text(box, "%d months left" % research.research_months_left, UiTheme.GOOD)
+			var pause_reason: String = research.facility_problem(_world, branch)
+			if not pause_reason.is_empty():
+				_text(box, pause_reason, UiTheme.WARN)
+		else:
+			var problem: String = research.start_problem(_world, branch)
+			var label: String = "Start research · %s · %d months · %d power" % [
+				UiTheme.money(int(definition["cost"])), int(definition["months"]), research.power_needed(branch)]
+			var button: Button = UiTheme.button(label if problem.is_empty() else problem, _start_research.bind(branch))
+			button.disabled = not problem.is_empty()
+			box.add_child(button)
+		box.add_child(HSeparator.new())
+
+
+func _start_research(branch: String) -> void:
+	_world.command_bus.start_research(branch)
+	_fill_research()
 
 
 func _fill_look() -> void:
