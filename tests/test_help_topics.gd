@@ -116,7 +116,7 @@ static func run(assert_fn: Callable) -> void:
 		words.append_array(tags.split(" ", false))
 		var entity_names: Array[String] = []
 		for w: String in words:
-			var w_clean: String = w.strip_edges(".,!?;:\"'()[]{}")
+			var w_clean: String = _strip_chars(w, ".,!?;:'\"()[]{}")
 			if w_clean.is_empty():
 				continue
 			if common.has(w_clean.to_lower()):
@@ -168,3 +168,11 @@ func _load_json(path: String) -> Variant:
 	var text: String = file.get_as_text()
 	file.close()
 	return JSON.parse_string(text)
+
+
+func _strip_chars(s: String, chars: String) -> String:
+	var result: String = ""
+	for c: String in s:
+		if not chars.has(c):
+			result += c
+	return result
