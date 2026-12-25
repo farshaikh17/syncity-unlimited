@@ -145,11 +145,11 @@ static func run(assert_fn: Callable) -> void:
 
 		# Report unmatched entity names from this topic.
 		if entity_names.size() > 0 and not found_any:
-			assert_fn.call(false, "Topic '%s' references no known game entities (%s)" % [title, entity_names.join(", ")])
+			assert_fn.call(false, "Topic '%s' references no known game entities (%s)" % [title, _array_join(entity_names, ", ")])
 
 	print("Checked %d topics, %d entity references." % [checked, referenced_entities])
 	if unmatched.size() > 0:
-		print("Unmatched entity names: %s" % unmatched.join(", "))
+		print("Unmatched entity names: %s" % _array_join(unmatched, ", "))
 
 
 static func _add_dict_names(target: Dictionary, defs: Dictionary) -> void:
@@ -173,7 +173,16 @@ static func _load_json(path: String) -> Variant:
 static func _strip_chars(s: String, chars: String) -> String:
 	var result: String = ""
 	for i: int in range(s.length()):
-		var c: String = s.get_char(i)
+		var c: String = s[i]
 		if chars.find(c) < 0:
 			result += c
+	return result
+
+
+static func _array_join(arr: Array, sep: String) -> String:
+	var result: String = ""
+	for i: int in range(arr.size()):
+		if i > 0:
+			result += sep
+		result += arr[i]
 	return result
