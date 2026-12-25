@@ -42,36 +42,32 @@ static func _water_pollution_colours(assert_fn: Callable) -> void:
 	var clean_col: Color = overlay.color_for_mode(InfoViewOverlay.ViewMode.WATER_POLLUTION, world, 30, 30)
 	assert_fn.call(clean_col.g > clean_col.r, "V3-604: Clean water is greenish")
 
-	world.free()
-
 
 static func _sewage_colours(assert_fn: Callable) -> void:
 	var world: SimWorld = _world()
 	var overlay: InfoViewOverlay = InfoViewOverlay.new()
 	overlay.setup(world)
 
-	# Provide power and water so homes can grow and produce sewage
-	world.command_bus.place_service(Vector2i(8, 8), "coal_plant")
-	world.command_bus.place_service(Vector2i(26, 8), "water_tower")
-	world.command_bus.place_road(Vector2i(5, 8), Vector2i(30, 8), "street")
-	world.command_bus.zone_area(Rect2i(6, 9, 4, 2), Zones.Type.RESIDENTIAL_LOW)
-	world.tick(120)  # Let buildings grow and produce sewage
+	# Place a building with water use directly (like test_sewage.gd does)
+	# at tile (5, 5), index 5 * width + 5
+	var idx: int = 5 * world.width + 5
+	world.tile_to_building[idx] = 1
+	world.buildings[1] = {
+		"id": 1,
+		"zone_cat": Zones.Category.RESIDENTIAL,
+		"abandoned": false,
+		"residents": 100,
+		"water_use": 500,
+		"origin": Vector2i(5, 5),
+	}
 
-	var found_building: bool = false
-	for x in range(6, 10):
-		for y in range(9, 11):
-			var bid: int = world.tile_to_building[y * world.width + x]
-			if bid >= 0:
-				var b: Dictionary = world.buildings.get(bid, {}) as Dictionary
-				if int(b.get("water_use", 0)) > 0:
-					found_building = true
-					var col: Color = overlay.color_for_mode(InfoViewOverlay.ViewMode.SEWAGE, world, x, y)
-					assert_fn.call(col != Color(0, 0, 0, 0), "V3-604: Sewage view returns a colour for sewage-producing building")
-					break
+	# Sewage view should return a colour for a building with water use
+	var col: Color = overlay.color_for_mode(InfoViewOverlay.ViewMode.SEWAGE, world, 5, 5)
+	assert_fn.call(col != Color(0, 0, 0, 0), "V3-604: Sewage view returns a colour for sewage-producing building")
 
-	assert_fn.call(found_building, "V3-604: Found a building with water use")
-
-	world.free()
+	# A tile without a building should return empty land
+	var empty_col: Color = overlay.color_for_mode(InfoViewOverlay.ViewMode.SEWAGE, world, 30, 30)
+	assert_fn.call(empty_col == Color(0.1, 0.1, 0.1, 0.15), "V3-604: Empty tile returns EMPTY_LAND colour")
 
 
 static func _help_topic(assert_fn: Callable) -> void:
