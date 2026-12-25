@@ -9,7 +9,10 @@ static func run(assert_fn: Callable) -> void:
 	world.terrain.heights.fill(2.0)
 	world.funds = 100000
 	world.milestones.unlock_all()
-	world.command_bus.place_road(Vector2i(10, 30), Vector2i(50, 30), "road")
+	world.command_bus.place_road(Vector2i(0, 30), Vector2i(63, 30), "road")
+	# Power plants to have spare power to sell.
+	world.command_bus.place_service(Vector2i(10, 10), "coal_plant")
+	world.command_bus.place_service(Vector2i(20, 10), "coal_plant")
 
 	assert_fn.call(world.command_bus.set_deal("sell_power", 3), "HuntNeighbourDeals: sell power deal set")
 	assert_fn.call(world.command_bus.set_deal("buy_water", 2), "HuntNeighbourDeals: buy water deal set")
