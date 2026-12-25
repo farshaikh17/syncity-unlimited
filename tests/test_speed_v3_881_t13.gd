@@ -15,7 +15,7 @@ static func _build_city(target_pop: int) -> SimWorld:
 			world.terrain.set_corner_height(x_w, y_w, -4.0)
 	world.water_bonus_layer = LandValueSystem.build_water_bonus_layer(world.terrain, 40.0, 4)
 
-	# Avenues every 3rd row (step 3) and every 28th column - keeps police reachability low
+	# Avenues every 3rd row and every 28th column - keeps police reachability low
 	# and gives plenty of road frontage for lots.
 	for row_y in range(12, 252, 3):
 		world.road_graph.place_road_line(Vector2i(10, row_y), Vector2i(248, row_y), "avenue", world.terrain)
@@ -53,19 +53,17 @@ static func _build_city(target_pop: int) -> SimWorld:
 	var def_c: Dictionary = world.building_registry.get_def("com_l_t2_2x2")
 	def_c["jobs"] = 28
 
-	# Zone residential zones on alternating strips (like test_performance.gd), commercial on others.
-	var current_pop: int = 0
-	var current_jobs: int = 0
+	# Zone ALL strips as residential to maximize building count.
 	for row_y in range(12, 252, 3):
-		var strip_idx: int = (row_y - 12) / 3
-		var is_res: bool = (strip_idx % 2 == 0)
 		var ry: int = row_y + 1
-		world.command_bus.zone_area(Rect2i(11, ry, 234, 2), Zones.Type.RESIDENTIAL_LOW if is_res else Zones.Type.COMMERCIAL_LOW)
+		world.command_bus.zone_area(Rect2i(11, ry, 234, 2), Zones.Type.RESIDENTIAL_LOW)
 		for x_p in range(11, 248):
 			world.utilities.place_utility(Vector2i(x_p, ry), "power_line", world)
 			world.utilities.place_utility(Vector2i(x_p, ry), "water_pipe", world)
 
-	# Spawn buildings on empty lots until target pop reached.
+	# Spawn buildings on empty lots until target_pop reached or no empty lots remain.
+	var current_pop: int = 0
+	var current_jobs: int = 0
 	for lot_v in world.lot_subdivider.lots.values():
 		var lot: Dictionary = lot_v as Dictionary
 		if int(lot.get("building_id", -1)) >= 0:
@@ -138,12 +136,14 @@ static func run(assert_fn: Callable) -> void:
 			if int(lot.get("building_id", -1)) >= 0:
 				continue
 			var lot_pos: Vector2i = lot["origin"] as Vector2i
-			var is_res_lot: bool = lot_pos.y % 6 < 3
-			if is_res_lot:
+			var is_res_lot: bool = lot_pos.y % 6 < 3  # alternate strips: residential on y%6<3
+			if is_res_lot and current_pop < target_pop:
 				city200.spawn_building(int(lot["id"]), def_r, false)
 				current_pop += int(def_r["residents"])
 				if current_pop >= 200000:
 					break
+			if current_pop >= 200000:
+				break
 		if current_pop >= 200000:
 			break
 		# If a full pass didn't reach 200k (shouldn't happen with enough lots), stop to avoid infinite loop.
