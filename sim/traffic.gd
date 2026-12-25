@@ -88,7 +88,7 @@ func after_load() -> void:
 
 ## Cars through each junction are not saved. They follow from the roads, so the list of worst junctions is right straight after loading.
 func recount_junctions(rg: RoadGraph) -> void:
-	_seen_roads = rg.edges.duplicate()
+	_seen_roads = rg.edges.duplicate() as Array[Dictionary]
 	node_volumes.clear()
 	for eid_v: Variant in edge_volumes:
 		if int(eid_v) < rg.edges.size():
@@ -100,7 +100,7 @@ func recount_junctions(rg: RoadGraph) -> void:
 ## Building or bulldozing gives roads new numbers. Moves every count to the road it belongs to, also those of a month half worked out.
 func follow_roads(rg: RoadGraph) -> void:
 	var before: Array[Dictionary] = _seen_roads
-	_seen_roads = rg.edges.duplicate()
+	_seen_roads = rg.edges.duplicate() as Array[Dictionary]
 	if before.is_empty():
 		return
 	var moved: Dictionary = {} # old number -> the numbers of the roads that stand there now
