@@ -123,7 +123,7 @@ static func run(assert_fn: Callable) -> void:
 	var city50: SimWorld = _build_city(50000)
 	var m50: Dictionary = _measure_tick_speed(city50, 360)
 	print("  [T13] 50k pop 256x256 (pop=%d, jobs=%d, blds=%d): 360 ticks in %.2f ms (avg %.3f ms/tick, worst %.2f ms at t=%d)" % [
-		m50["pop_end"], m50["jobs"], m50["buildings"], m50["total_ms"], m200["avg_tick_ms"], m200["max_tick_ms"], m200["max_tick_ms"], m200["worst_tick_idx"]
+		m50["pop_end"], m50["jobs"], m50["buildings"], m50["total_ms"], m50["avg_tick_ms"], m50["max_tick_ms"], m50["max_tick_ms"], m50["worst_tick_idx"]
 	])
 
 	# --- 200k city: keep growing the SAME city from 50k up to 200k, then measure again ---
