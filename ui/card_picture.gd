@@ -46,7 +46,7 @@ static func id_of(item: Dictionary) -> String:
 
 
 func has_picture() -> bool:
-	return _texture != null or picture_id.begins_with("median_") or picture_id.begins_with("walk_") or picture_id in ["street", "road", "avenue", "highway", "ramp", "trumpet", "cloverleaf", "interchange", "roundabout", "junction_lights", "junction_stop", "lanes", "footpath", "cycle_path", "footbridge", "flyover", "reshape", "bus_lane", "trucks", "flip", "jams", "toll", "bus", "tram", "metro", "train", "highspeed", "monorail", "ferry", "skytrain", "lines", "power_line", "water_pipe", "geothermal_plant", "casino", "casino_resort", "sewage_plant", "sewage_outlet"]
+	return _texture != null or picture_id.begins_with("median_") or picture_id.begins_with("walk_") or picture_id in ["zone_0", "street", "road", "avenue", "highway", "ramp", "trumpet", "cloverleaf", "interchange", "roundabout", "junction_lights", "junction_stop", "lanes", "footpath", "cycle_path", "footbridge", "flyover", "reshape", "bus_lane", "trucks", "flip", "jams", "toll", "bus", "tram", "metro", "train", "highspeed", "monorail", "ferry", "skytrain", "lines", "power_line", "water_pipe", "geothermal_plant", "casino", "casino_resort", "sewage_plant", "sewage_outlet"]
 
 
 func _draw() -> void:
@@ -61,6 +61,9 @@ func _draw() -> void:
 		_road_option()
 		return
 	match picture_id:
+		"zone_0":
+			draw_rect(Rect2(41, 17, 36, 36), LINE, false, 2.0)
+			draw_line(Vector2(44, 50), Vector2(74, 20), LINE, 2.5, true)
 		"street":
 			_road(16, 0)
 		"road":
