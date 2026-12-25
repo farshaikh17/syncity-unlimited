@@ -18,11 +18,35 @@ const MID_MAX_TRIANGLES: int = 2500
 const MAX_FILE_SIZE_MB: float = 4.5
 
 
+## Load a .glb file and return its first ArrayMesh.
+static func load_mesh(path: String) -> ArrayMesh:
+	var scene: PackedScene = load(path) as PackedScene
+	if scene == null:
+		return null
+	var root: Node = scene.instantiate()
+	var mesh_instances: Array = []
+	_collect_mesh_instances(root, mesh_instances)
+	if mesh_instances.is_empty():
+		return null
+	var mesh_instance: MeshInstance3D = mesh_instances[0] as MeshInstance3D
+	var mesh: Mesh = mesh_instance.get_mesh()
+	if mesh == null:
+		return null
+	return mesh as ArrayMesh
+
+
+static func _collect_mesh_instances(node: Node, out: Array):
+	if node is MeshInstance3D:
+		out.append(node)
+	for child in node.get_children():
+		_collect_mesh_instances(child, out)
+
+
 ## Check one glb file. Returns {passed: bool, messages: Array[String]}.
 static func check_file(path: String) -> Dictionary:
 	var messages: Array = []
 	var ok: bool = true
-	var mesh: ArrayMesh = BlenderApartment.load_mesh(path)
+	var mesh: ArrayMesh = ModelCheck.load_mesh(path)
 	if mesh == null:
 		return {"passed": false, "messages": ["Could not load mesh from " + path]}
 
