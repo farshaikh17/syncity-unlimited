@@ -225,6 +225,7 @@ func do_owed(usec: int = -1) -> void:
 		return
 	var began: int = Time.get_ticks_usec()
 	_forget_costs(_world.road_graph)
+	_effort = 0 # reset effort each call so the budget is fresh every time
 	while _slice_idx < _owed_to:
 		_process_unit(_slice_idx, _world.road_graph)
 		_slice_idx += 1
