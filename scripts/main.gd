@@ -46,6 +46,7 @@ var person_panel: PersonPanel
 var ambient_view: AmbientView
 var fire_view: FireView
 var emergency_view: EmergencyView
+var refuse_view: RefuseView
 var goods_view: GoodsView
 var graphics: GraphicsApplier
 var settings: GameSettings = GameSettings.new()
@@ -86,6 +87,7 @@ var _unsaved_seconds: float = 0.0
 var _history_seconds: float = 0.0
 ## The first letter about the debt came today: a copy of the city is made at the end of the day.
 var _rescue_due: bool = false
+var consequence_card: ConsequenceCard
 var _save_failure_dialog: ConfirmationDialog
 
 
@@ -267,6 +269,13 @@ func _connect_ui() -> void:
 		if not windows.close_open():
 			main_menu.toggle_visible())
 	tool_controller.drawing_started.connect(toolbar.fold_tray)
+	consequence_card = ConsequenceCard.new()
+	consequence_card.name = "ConsequenceCard"
+	consequence_card.visible = false
+	add_child(consequence_card)
+	tool_controller.confirm_service.connect(consequence_card.present)
+	consequence_card.build_confirmed.connect(tool_controller.place_confirmed)
+	consequence_card.cancelled.connect(tool_controller.cancel_confirmed)
 	tool_controller.built.connect(func(ok: bool) -> void: sfx.play("build" if ok else "error"))
 	tool_controller.left_unconnected.connect(func(title: String, text: String) -> void:
 		notices.show_notice(title, text, UiTheme.WARN)
@@ -348,6 +357,8 @@ func _set_playing(on: bool) -> void:
 		layer.visible = on
 	world_host.set_playing(on)
 	if not on:
+		consequence_card.hide()
+		tool_controller.cancel_confirmed()
 		budget_panel.visible = false
 		building_info_panel.visible = false
 	else:
@@ -458,16 +469,32 @@ func _load_city(path: String) -> void:
 	if world == null:
 		main_menu.show_message("This save could not be opened. It may be damaged or too old.")
 		return
+	var make_sample_copy: bool = path == SaveFiles.RESIDENTIAL_SAMPLE
+	if make_sample_copy:
+		var sample_region: RegionMap = RegionMap.load_or_create(world.wide.region_seed)
+		var copy_path: String = str(sample_region.plots[world.wide.plot_id].get("save", ""))
+		var existing: SimWorld = SaveFiles.load_newest(copy_path) if not copy_path.is_empty() else null
+		if existing != null:
+			world = existing
+			make_sample_copy = false
 	if _is_players_city and _unsaved_seconds > 0.0:
 		var recovery: String = SaveFiles.before_load_path(sim_world.city_name, path)
 		if not SaveLoad.save_to_file(sim_world, recovery, sim_world.city_name + " (before loading)"):
 			main_menu.show_message("Your current city could not be saved for recovery. Free some disk space and try again.")
+			return
+	if make_sample_copy:
+		world.city_name = SaveFiles.unique_name(world.city_name)
+		SaveFiles.ensure_dir()
+		if not SaveLoad.save_to_file(world, SaveFiles.path_for(world.city_name)):
+			main_menu.show_message("The sample city could not be copied to your saves.")
 			return
 	if not path.ends_with(".city"):
 		world.city_name = SaveFiles.unique_name("My First City")
 	var went_back: bool = _is_players_city and sim_world.city_name == world.city_name
 	bind_world(world)
 	_is_players_city = true
+	if make_sample_copy:
+		world_host.record_now()
 	if went_back:
 		# Going back within one city has to stick, even when the player leaves it again at once.
 		_unsaved_seconds = 0.001
@@ -630,6 +657,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func bind_world(p_world: SimWorld) -> void:
+	consequence_card.hide()
 	sim_world = p_world
 	_showcase = false
 	_is_players_city = false
@@ -712,6 +740,11 @@ func bind_world(p_world: SimWorld) -> void:
 		emergency_view.name = "EmergencyView"
 		add_child(emergency_view)
 	emergency_view.setup(sim_world)
+	if refuse_view == null:
+		refuse_view = RefuseView.new()
+		refuse_view.name = "RefuseView"
+		add_child(refuse_view)
+	refuse_view.setup(sim_world)
 	if goods_view == null:
 		goods_view = GoodsView.new()
 		goods_view.name = "GoodsView"
@@ -852,6 +885,8 @@ func _apply_settings(s: GameSettings) -> void:
 
 
 func _process(delta: float) -> void:
+	if consequence_card.visible:
+		return
 	if _save_failure_dialog != null and _save_failure_dialog.visible:
 		return
 	if vehicle_panel != null:

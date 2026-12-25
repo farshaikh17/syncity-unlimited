@@ -81,6 +81,7 @@ const ITEMS: Dictionary = {
 		{"label": "Steel Mill", "service": "steel_mill", "text": "Makes steel from your coal and ore."},
 		{"label": "Plastics Plant", "service": "plastics_plant", "text": "Makes plastics from your oil and gas."},
 		{"label": "Electronics", "service": "electronics_factory", "text": "Makes electronics from steel and plastics."},
+		{"label": "Fuel Refinery", "service": "fuel_refinery", "text": "Turns oil into fuel. Polluting."},
 	],
 	"power": [
 		{"label": "Wind Turbine", "service": "wind_turbine", "text": "Clean, but small."},
@@ -90,6 +91,7 @@ const ITEMS: Dictionary = {
 		{"label": "Solar Farm", "service": "solar_farm", "text": "Clean. Needs a lot of room."},
 		{"label": "Waste Plant", "service": "waste_plant", "text": "Burns rubbish to make power."},
 		{"label": "Nuclear Plant", "service": "nuclear_plant", "text": "Clean power for a huge city."},
+		{"label": "Geothermal Plant", "service": "geothermal_plant", "text": "Clean steady power from hot ground."},
 		{"label": "Power Line", "service": "power_line", "text": "Only for gaps without a road."},
 	],
 	"water": [
@@ -99,6 +101,8 @@ const ITEMS: Dictionary = {
 		{"label": "Deep Wells", "service": "deep_wells", "text": "Much water, far from any shore."},
 		{"label": "Water Treatment", "service": "water_treatment", "text": "Cleans dirty tap water."},
 		{"label": "Water Pipe", "service": "water_pipe", "text": "Only for gaps without a road."},
+		{"label": "Sewage Outlet", "service": "sewage_outlet", "text": "Releases untreated sewage. Build at the shore."},
+		{"label": "Sewage Treatment Plant", "service": "sewage_plant", "text": "Cleans sewage up to its capacity."},
 	],
 	"services": [
 		{"label": "Police", "service": "police_station", "text": "Keeps crime down."},
@@ -148,6 +152,8 @@ const ITEMS: Dictionary = {
 		{"label": "Mind Campus", "service": "mind_campus", "text": "Mega project: research and skilled work, built in stages."},
 		{"label": "Glass Gardens", "service": "glass_gardens", "text": "Mega project: health and visitors, built in stages."},
 		{"label": "Sun Pyramid", "service": "sun_pyramid", "text": "A wonder of the world: tourists, shops and hotels."},
+		{"label": "Casino", "service": "casino", "text": "Visitors, hotel beds and jobs. Raises crime nearby unless policed."},
+		{"label": "Casino Resort", "service": "casino_resort", "text": "A larger casino with more beds, jobs and visitors."},
 	],
 	"future": [
 		{"label": "Sky Train", "transit": "skytrain", "unlock": "skytrain", "text": "Glides high above your streets, twice as fast as the metro. Needs no land."},

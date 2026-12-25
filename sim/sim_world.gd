@@ -51,6 +51,7 @@ var budget: BudgetSystem
 var milestones: MilestonesSystem
 var policies: PolicySystem
 var neighbours: NeighbourSystem
+var sanctuary: SanctuarySystem = SanctuarySystem.new()
 var civics: CivicsSystem
 var housing: HousingSystem
 var slums: SlumSystem
@@ -91,7 +92,9 @@ var coverage_health_layer: GridLayer
 var coverage_education_layer: GridLayer
 var park_layer: GridLayer
 var traffic_layer: GridLayer
+var noise_layer: GridLayer
 var water_bonus_layer: GridLayer
+var sanctuary_layer: GridLayer
 var park_tiles: Array[Vector2i] = []
 var _poll_coarse: GridLayer
 var _grow_lots: Array[int] = []
@@ -170,7 +173,10 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	coverage_education_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
 	park_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
 	traffic_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
+	noise_layer = GridLayer.new(width, height, GridLayer.DataType.FLOAT, 0.0)
 	water_bonus_layer = LandValueSystem.build_water_bonus_layer(terrain, float(lv_cfg.get("water_bonus", 40.0)), int(lv_cfg.get("water_radius", 4)))
+	sanctuary_layer = GridLayer.new(width, height, GridLayer.DataType.BYTE, 0.0)
+	sanctuary.read_tuning(self)
 
 	command_bus.before_dispatch = finish_day
 	command_bus.register_handler(CommandBus.CommandType.PLACE_ROAD, _handle_place_road)
@@ -231,6 +237,8 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.FLIP_ONE_WAY, func(payload: Dictionary) -> bool: return RoadBuilder.flip_one_way(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.TOLL, func(payload: Dictionary) -> bool: return Tolls.handle(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.TRANSIT, func(payload: Dictionary) -> bool: return transit.handle(self, payload))
+	command_bus.register_handler(CommandBus.CommandType.SANCTUARY, func(payload: Dictionary) -> bool:
+		return sanctuary.paint(self, payload["rect"] as Rect2i, bool(payload["sanctuary"])))
 	wide.setup(self)
 
 
@@ -368,6 +376,10 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 	var h3_2: int = (h * 2) / 3
 	var h2: int = h / 2
 	match offset:
+		21:
+			if part == 0:
+				NoiseSystem.step_month(self)
+			return true
 		20:
 			if part == 0:
 				civics.measure(self)
@@ -477,6 +489,7 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 					goal_reached.emit(goals.last_title, goals.last_prize)
 				_step_mission()
 				wide.step_month(self)
+				_age_and_bury()
 			else:
 				month_passed.emit(month_count, tick_count)
 			return true
@@ -591,6 +604,7 @@ func _step_monthly() -> void:
 	traffic_updated.emit()
 	services.recompute_if_dirty(self)
 	PollutionSystem.step_month(self)
+	NoiseSystem.step_month(self)
 	LandValueSystem.step_month(self)
 	CrimeSystem.step_month(self)
 	DesirabilitySystem.step_month(self)
@@ -599,16 +613,15 @@ func _step_monthly() -> void:
 	goods.step(self)
 	parking.step(self)
 	GrowthSystem.step_month(self)
-	var aging_result: Dictionary = aging.step_month(self)
-	var deaths: int = int(aging_result.get("deaths", 0))
-	var burial_shortage: bool = false
-	if self.services.burial_capacity > 0:
-		self.services.burial_used += deaths
-		if self.services.burial_used > self.services.burial_capacity:
-			burial_shortage = true
-	if burial_shortage:
-		civics.health = maxf(0.0, civics.health - 2.0)
+	_age_and_bury()
 	_close_month()
+
+
+func _age_and_bury() -> void:
+	var result: Dictionary = aging.step_month(self)
+	services.collect_deaths(int(result["deaths"]), demand_model.pop_total)
+	if services.burial_shortage:
+		civics.health = maxf(0.0, civics.health - 2.0)
 
 
 func _close_month() -> void:
@@ -764,6 +777,8 @@ func _handle_zone_area(payload: Dictionary) -> bool:
 		return false
 	if not milestones.is_zone_unlocked(zone_type):
 		return _fail_action("Locked: grow your city to unlock denser zones")
+	if zone_type != Zones.Type.NONE and sanctuary.blocks_area(sanctuary_layer, "", rect):
+		return _fail_action(SanctuarySystem.PROTECTED)
 	var streets: Array[Array] = []
 	if bool(payload.get("streets", false)):
 		streets = ZoneStreets.plan(self, rect, zone_type, bool(payload.get("turned", false)))
@@ -787,6 +802,8 @@ func _handle_zone_area(payload: Dictionary) -> bool:
 func _handle_place_service(payload: Dictionary) -> bool:
 	var tile: Vector2i = payload.get("tile", Vector2i(-1, -1)) as Vector2i
 	var service_id: String = str(payload.get("service_id", ""))
+	if (service_id == "casino" or service_id == "casino_resort") and not bool(options.casinos):
+		return _fail_action("Casinos are switched off in City Options")
 	var problem: String = get_placement_problem(service_id, tile)
 	if not problem.is_empty():
 		return _fail_action(problem)
@@ -876,6 +893,8 @@ func get_placement_problem(def_id: String, tile: Vector2i) -> String:
 	var area: Rect2i = Rect2i(tile, Vector2i(int(sz_arr[0]), int(sz_arr[1])))
 	if not Rect2i(0, 0, width, height).encloses(area):
 		return "Too close to the edge of the map"
+	if sanctuary.blocks_area(sanctuary_layer, def_id, area):
+		return SanctuarySystem.PROTECTED
 	var kind: String = str(def.get("kind", ""))
 	if kind == "water_pipe":
 		return "There is already a pipe here" if int(utilities.water_pipes.get_value(tile.x, tile.y)) == 1 else ""
@@ -913,6 +932,10 @@ func _handle_bulldoze(payload: Dictionary) -> bool:
 	var rect: Rect2i = payload.get("rect", Rect2i()) as Rect2i
 	if rect.size.x <= 0 or rect.size.y <= 0:
 		return false
+	var clearance: int = services.landfill_clearance_cost(rect)
+	if clearance > 0 and funds < clearance:
+		return _fail_action("Clearing the full landfill costs $%d" % clearance)
+	funds -= clearance
 	var zoned_ok: bool = _paint_zone_rect(rect, Zones.Type.NONE)
 	var removed_roads: Array[Vector2i] = road_graph.remove_rect(rect)
 	var removed_util: bool = utilities.remove_rect(rect)
@@ -982,7 +1005,8 @@ func spawn_building(lot_id: int, def: Dictionary, recompute_utils: bool = true) 
 		for x: int in range(origin.x, origin.x + b_size.x):
 			if x >= 0 and x < width and y >= 0 and y < height:
 				tile_to_building[y * width + x] = bid
-	aging.register_building(bid, int(def.get("residents", 0)))
+	if int(buildings[bid]["zone_cat"]) == Zones.Category.RESIDENTIAL:
+		aging.register_building(bid, int(def.get("residents", 0)))
 	building_added.emit(bid)
 	traffic.dirty = true
 	services.dirty = true

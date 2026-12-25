@@ -19,10 +19,7 @@ var _last_road_count: int = -1
 var _last_bld_count: int = -1
 var _last_lot_count: int = -1
 var _last_srv_count: int = -1
-## Burial capacity from cemeteries and crematoriums, and how much is used.
-var burial_capacity: int = 0
-var burial_used: int = 0
-## True when the last month had more deaths than burial capacity.
+## Deaths that could not be handled during the last month.
 var burial_shortage: bool = false
 var _slice_active: bool = false
 var _slice_sids: Array[int] = []
@@ -112,9 +109,6 @@ func place_service(tile: Vector2i, def_id: String, world: SimWorld) -> int:
 		site["months_left"] = 0
 		site["unfinished"] = true
 		site["upkeep"] = 0
-	# Cemetery and crematorium provide burial capacity.
-	if def.has("burial_capacity"):
-		burial_capacity += int(def["burial_capacity"])
 	dirty = true
 	return cost
 
@@ -135,6 +129,46 @@ func remove_rect(rect: Rect2i) -> bool:
 	if changed:
 		dirty = true
 	return changed
+
+
+func active_landfills() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for site: Dictionary in service_buildings.values():
+		if str(site["def_id"]) == "landfill" and not site.has("broken") and not site.has("unfinished"):
+			result.append(site)
+	return result
+
+
+func landfill_fraction(site: Dictionary) -> float:
+	var capacity: float = float(get_def("landfill").get("fill_capacity", 0.0))
+	return clampf(float(site.get("landfill_fill", 0.0)) / maxf(1.0, capacity), 0.0, 1.0)
+
+
+func landfill_clearance_cost(rect: Rect2i) -> int:
+	var fee: int = int(get_def("landfill").get("full_clearance_cost", 0))
+	var total: int = 0
+	for site: Dictionary in service_buildings.values():
+		if str(site["def_id"]) == "landfill" and rect.intersects(Rect2i(site["origin"], site["size"])) and landfill_fraction(site) >= 1.0:
+			total += fee
+	return total
+
+
+func collect_deaths(deaths: int, population: int) -> void:
+	burial_shortage = false
+	if population < 1000:
+		return
+	var remaining: int = maxi(0, deaths - int(sum_bonus("cremation_per_month")))
+	for site: Dictionary in service_buildings.values():
+		if str(site["def_id"]) != "cemetery" or site.has("broken") or site.has("unfinished"):
+			continue
+		var limit: int = int(get_def("cemetery").get("burial_capacity", 0))
+		var used: int = int(site.get("buried", 0))
+		var take: int = mini(remaining, maxi(0, limit - used))
+		site["buried"] = used + take
+		remaining -= take
+		if remaining == 0:
+			break
+	burial_shortage = remaining > 0
 
 
 func total_upkeep() -> int:
@@ -479,12 +513,4 @@ func _erase_service(sid: int) -> void:
 			if tile_to_service[y * width + x] == sid:
 				tile_to_service[y * width + x] = -1
 	Extensions.release_tiles(s, tile_to_service, width)
-	# Remove burial capacity when a cemetery or crematorium is demolished.
-	var def_id: String = str(s["def_id"])
-	if defs.has(def_id) and int(defs[def_id].get("burial_capacity", 0)) > 0:
-		burial_capacity -= int(defs[def_id].get("burial_capacity", 0))
-		if burial_capacity < 0:
-			burial_capacity = 0
-		if burial_used > burial_capacity:
-			burial_used = burial_capacity
 	service_buildings.erase(sid)

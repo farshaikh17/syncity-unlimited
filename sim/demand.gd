@@ -51,6 +51,9 @@ var limits: Dictionary = {}
 var pull: Dictionary = {}
 ## Set by the cheat menu: every part of the city wants more.
 var force_high: bool = false
+## Share of what factories would have paid for imports that stays in the city when they use our own steel, plastics and fuel
+## (0.0 .. 1.0). Raised by the Fuel Refinery and the processing plants; makes industry fill more jobs.
+var industry_supply_bonus: float = 0.0
 var held_back: Array[String] = [] # keys of `limits` that stop growth right now
 ## Kinds that have a tax of their own; the others pay the tax of their wealth level.
 var kind_tax: Dictionary = {"offices": 9.0, "farming": 9.0}
@@ -238,6 +241,10 @@ func _recompute_from_totals(tuning: Dictionary, has_highway_conn: bool = false) 
 			if float(demand_by_kind[kind]) > 0.0:
 				demand_by_kind[kind] = float(demand_by_kind[kind]) * room_i / base_i
 		base_i = room_i
+	# With our own steel, plastics and fuel in stock, factories fill more jobs: the bonus stays in the city instead of going
+	# out to pay for imports.
+	if base_i > 0.0 and industry_supply_bonus > 0.0:
+		base_i *= 1.0 + industry_supply_bonus
 
 	var shares: Array[float] = _tier_shares()
 	raw_r = _apply_tiers(Zones.Category.RESIDENTIAL, base_r, shares, d_cfg)
