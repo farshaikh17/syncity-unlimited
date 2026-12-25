@@ -1,0 +1,69 @@
+class_name TestOcV3_800GuidedRun
+extends RefCounted
+
+## V3-800 Guided run: plays the first-steps guide through the command bus,
+## checking each step of the guide panel completes. Technical test only, no UI changes.
+## Builds on the existing guide in ui/guide_panel.gd (Interface domain - not modified here).
+## The scenario is "first_steps" in data/scenarios.json (already present).
+
+static func run(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(42, 64, 64)
+	world.terrain.heights.fill(2.0)  # flat land, easy to build on
+	world.funds = 100000
+	# All zone types and basic utilities are available from the start (hamlet milestone).
+	world.milestones.enforce_unlocks = false
+
+	# Load the guide panel class so its static step-state checker is available.
+	var guide: GDScript = load("res://ui/guide_panel.gd")
+	assert_fn.call(guide != null, "Guide panel script loads")
+
+	# Which guide step is open next: 0 = first step, STEPS.size() = all done.
+	func next_step() -> int:
+		return GuidePanel.first_open_step(world)
+
+	# The guide starts at the road step.
+	assert_fn.call(next_step() == 0, "Guide starts at the road step")
+
+	# Step 0: Build a road - about 15 tiles long.
+	var road_ok: bool = world.command_bus.place_road(Vector2i(2, 8), Vector2i(22, 8), "street")
+	assert_fn.call(road_ok, "Road placed through command bus")
+	assert_fn.call(next_step() > 0, "Road step complete: %d road tiles down" % world.road_graph.road_tiles.size())
+
+	# Step 1: Add power - wind turbine right beside the road.
+	var power_ok: bool = world.command_bus.place_service(Vector2i(12, 7), "wind_turbine")
+	assert_fn.call(power_ok, "Wind turbine placed through command bus")
+	assert_fn.call(next_step() > 1, "Power step complete: power plant connected beside road")
+
+	# Steps 2-4: Zone low-density residential, industrial, commercial beside the road.
+	var res_ok: bool = world.command_bus.zone_area(Rect2i(4, 6, 4, 4), Zones.Type.RESIDENTIAL_LOW)
+	assert_fn.call(res_ok, "Residential zone placed through command bus")
+	assert_fn.call(next_step() > 2, "Homes step complete: residential lots exist")
+
+	var ind_ok: bool = world.command_bus.zone_area(Rect2i(10, 6, 4, 4), Zones.Type.INDUSTRIAL_LOW)
+	assert_fn.call(ind_ok, "Industrial zone placed through command bus")
+	assert_fn.call(next_step() > 3, "Work step complete: industrial lots exist")
+
+	var com_ok: bool = world.command_bus.zone_area(Rect2i(4, 12, 4, 4), Zones.Type.COMMERCIAL_LOW)
+	assert_fn.call(com_ok, "Commercial zone placed through command bus")
+	assert_fn.call(next_step() > 4, "Shops step complete: commercial lots exist")
+
+	# Step 5: Bring water - water tower beside the road.
+	var water_ok: bool = world.command_bus.place_service(Vector2i(12, 9), "water_tower")
+	assert_fn.call(water_ok, "Water tower placed through command bus")
+	assert_fn.call(next_step() > 5, "Water step complete: water source connected beside road")
+
+	# Step 6: Grow to 60 people - run months until the city reaches 60 people.
+	var months: int = 0
+	while world.demand_model.pop_total < 60 and months < 72:
+		world.tick(30)  # one month
+		months += 1
+	assert_fn.call(world.demand_model.pop_total >= 60, "City grew to %d people within %d months" % [world.demand_model.pop_total, months])
+	assert_fn.call(next_step() > 6, "Growth step complete: 60+ people reached")
+
+	# Step 7: Add first services - police station beside the road.
+	var service_ok: bool = world.command_bus.place_service(Vector2i(16, 7), "police_station")
+	assert_fn.call(service_ok, "Police station placed through command bus")
+	assert_fn.call(next_step() >= GuidePanel.STEPS.size(), "All %d guide steps complete" % GuidePanel.STEPS.size())
+
+	# Final check: no open steps remain.
+	assert_fn.call(next_step() >= GuidePanel.STEPS.size(), "Guided run finished: no open steps remain")
