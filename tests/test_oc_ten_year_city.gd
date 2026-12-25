@@ -6,7 +6,7 @@ static func run(assert_fn: Callable) -> void:
 
 	var scenarios: Variant = _load_json("res://data/scenarios.json")
 	assert_fn.call(typeof(scenarios) == TYPE_ARRAY, "scenarios.json is an array")
-	var scenario_list: Array[Dictionary] = scenarios as Array[Dictionary]
+	var scenario_list: Array = scenarios
 	assert_fn.call(scenario_list.size() > 0, "has scenarios")
 
 	var economies_cfg: Variant = _load_json("res://data/tuning.json")
