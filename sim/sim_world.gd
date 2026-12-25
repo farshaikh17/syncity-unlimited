@@ -69,6 +69,7 @@ var road_wear: RoadWear = RoadWear.new()
 var fires: FireSystem
 var aging: AgingSystem
 var wide: WideWorld
+var advisors: Advisors
 ## Technology research (V3-700, V3-701): branches such as nuclear, solar, wind, hydro,
 # mining, oil, industry and water, researched over months at a research centre.
 var research: ResearchSystem = ResearchSystem.new()
@@ -158,6 +159,8 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	slums = SlumSystem.new()
 	fires = FireSystem.new()
 	fires.setup(p_seed)
+	advisors = Advisors.new()
+	advisors.setup()
 	aging = AgingSystem.new(tuning.get("aging", {}) as Dictionary)
 	demand_model.aging = aging
 	history = CityHistory.new()
@@ -248,9 +251,17 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 		return research.start_research(self, str(payload.get("branch", ""))))
 	command_bus.register_handler(CommandBus.CommandType.SANCTUARY, func(payload: Dictionary) -> bool:
 		return sanctuary.paint(self, payload["rect"] as Rect2i, bool(payload["sanctuary"])))
+	command_bus.register_handler(CommandBus.CommandType.FIRE_ADVISOR, func(payload: Dictionary) -> bool:
+		return advisors.fire(int(payload.get("id", 0))))
+	command_bus.register_handler(CommandBus.CommandType.HIRE_ADVISOR, func(payload: Dictionary) -> bool:
+		var id: int = int(payload.get("id", 0))
+		var cost: int = int(payload.get("cost", 0))
+		if funds < cost:
+			return _fail_action("Not enough funds to hire an adviser")
+		funds -= cost
+		return advisors.hire(id, cost))
 	command_bus.register_handler(CommandBus.CommandType.WATERFRONT, func(payload: Dictionary) -> bool:
-		return waterfront.place(self, payload["tile"] as Vector2i, int(payload.get("kind", 0)))
-	)
+		return waterfront.place(self, payload["tile"] as Vector2i, int(payload.get("kind", 0))))
 	wide.setup(self)
 
 
@@ -676,6 +687,7 @@ func _close_month() -> void:
 		goal_reached.emit(goals.last_title, goals.last_prize)
 	_step_mission()
 	wide.step_month(self)
+	advisors.evaluate(self, month_count)
 	research.step_month(self)
 
 
