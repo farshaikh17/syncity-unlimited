@@ -15,7 +15,7 @@ const NEIGHBOUR_REACH: int = 2
 ## `world` may be the real city or the planner's draft.
 static func of(world: SimWorld, service_id: String, tile: Vector2i) -> Dictionary:
 	var def: Dictionary = _definition(world, service_id)
-	var price: int = int(def.get("cost", 0))
+	var price: int = int(def.get("cost", 0)) + world.deposits.materials_bill(world, def)
 	var upkeep: int = int(def.get("upkeep", 0))
 	return {
 		"price": price,
@@ -59,9 +59,7 @@ static func _benefits(def: Dictionary, service_id: String) -> Dictionary:
 	var happiness: int = int(def.get("bonus", 0))
 	if def.has("rating"):
 		happiness = maxi(happiness, int(def.get("rating")))
-	var homes_reached: int = int(def.get("capacity", 0))
-	if building.has("residents"):
-		homes_reached = int(building.get("residents"))
+	var homes_reached: int = int(building.get("residents", 0))
 	return {
 		"power": power,
 		"water": water,
