@@ -213,6 +213,22 @@ static func _check_loose(vertices: PackedVector3Array, indices: PackedInt32Array
 		for i in range(1, tris.size()):
 			_uf_union(parents, tris[0], tris[i])
 
+	# Step 1b: also union-find triangles sharing a vertex position (handles
+	# unwelded GLB exports where each triangle has unique indices but adjacent
+	# triangles still occupy the same point in space).
+	var by_pos: Dictionary = {}
+	for t in range(tri_count):
+		for j in range(3):
+			var v: Vector3 = vertices[indices[t * 3 + j]]
+			var key: String = "%.4f,%.4f,%.4f" % [v.x, v.y, v.z]
+			if not by_pos.has(key):
+				by_pos[key] = []
+			by_pos[key].append(t)
+	for key in by_pos.keys():
+		var tris: Array = by_pos[key]
+		for i in range(1, tris.size()):
+			_uf_union(parents, tris[0], tris[i])
+
 	# Step 2: compute the AABB of each vertex-group root.
 	var group_boxes: Dictionary = {}
 	for t in range(tri_count):
