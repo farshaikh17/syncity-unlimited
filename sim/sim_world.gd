@@ -466,8 +466,6 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			return true
 		4:
 			_run_shared(h2, h, part, _desirability_rows)
-			if part == 1:
-				wide.step_month(self)
 			return true
 		3:
 			_evaluate_part(0, buildings.size() / 2, part, false)
@@ -498,6 +496,8 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 				if goals.last_title != "":
 					goal_reached.emit(goals.last_title, goals.last_prize)
 				_step_mission()
+				wide.step_month(self)
+				research.step_month(self)
 			else:
 				month_passed.emit(month_count, tick_count)
 			return true
