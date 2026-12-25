@@ -36,7 +36,7 @@ func any_at_risk() -> bool:
 ## Whether a dam at these heights could hold back a reservoir. Returns false when the ground
 ## is flat: the current terrain has rivers at sea level with gentle valleys, so a dam has no
 ## height difference to hold water behind it.
-func can_hold_reservoir(upstream_height: float, downstream_height: float) -> bool:
+static func can_hold_reservoir(upstream_height: float, downstream_height: float) -> bool:
 	return upstream_height > downstream_height + 1.0
 
 
