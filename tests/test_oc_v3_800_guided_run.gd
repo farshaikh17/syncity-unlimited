@@ -17,40 +17,36 @@ static func run(assert_fn: Callable) -> void:
 	var guide: GDScript = load("res://ui/guide_panel.gd")
 	assert_fn.call(guide != null, "Guide panel script loads")
 
-	# Which guide step is open next: 0 = first step, STEPS.size() = all done.
-	func next_step() -> int:
-		return GuidePanel.first_open_step(world)
-
 	# The guide starts at the road step.
-	assert_fn.call(next_step() == 0, "Guide starts at the road step")
+	assert_fn.call(_next_step(world) == 0, "Guide starts at the road step")
 
 	# Step 0: Build a road - about 15 tiles long.
 	var road_ok: bool = world.command_bus.place_road(Vector2i(2, 8), Vector2i(22, 8), "street")
 	assert_fn.call(road_ok, "Road placed through command bus")
-	assert_fn.call(next_step() > 0, "Road step complete: %d road tiles down" % world.road_graph.road_tiles.size())
+	assert_fn.call(_next_step(world) > 0, "Road step complete: %d road tiles down" % world.road_graph.road_tiles.size())
 
 	# Step 1: Add power - wind turbine right beside the road.
 	var power_ok: bool = world.command_bus.place_service(Vector2i(12, 7), "wind_turbine")
 	assert_fn.call(power_ok, "Wind turbine placed through command bus")
-	assert_fn.call(next_step() > 1, "Power step complete: power plant connected beside road")
+	assert_fn.call(_next_step(world) > 1, "Power step complete: power plant connected beside road")
 
 	# Steps 2-4: Zone low-density residential, industrial, commercial beside the road.
 	var res_ok: bool = world.command_bus.zone_area(Rect2i(4, 6, 4, 4), Zones.Type.RESIDENTIAL_LOW)
 	assert_fn.call(res_ok, "Residential zone placed through command bus")
-	assert_fn.call(next_step() > 2, "Homes step complete: residential lots exist")
+	assert_fn.call(_next_step(world) > 2, "Homes step complete: residential lots exist")
 
 	var ind_ok: bool = world.command_bus.zone_area(Rect2i(10, 6, 4, 4), Zones.Type.INDUSTRIAL_LOW)
 	assert_fn.call(ind_ok, "Industrial zone placed through command bus")
-	assert_fn.call(next_step() > 3, "Work step complete: industrial lots exist")
+	assert_fn.call(_next_step(world) > 3, "Work step complete: industrial lots exist")
 
 	var com_ok: bool = world.command_bus.zone_area(Rect2i(4, 12, 4, 4), Zones.Type.COMMERCIAL_LOW)
 	assert_fn.call(com_ok, "Commercial zone placed through command bus")
-	assert_fn.call(next_step() > 4, "Shops step complete: commercial lots exist")
+	assert_fn.call(_next_step(world) > 4, "Shops step complete: commercial lots exist")
 
 	# Step 5: Bring water - water tower beside the road.
 	var water_ok: bool = world.command_bus.place_service(Vector2i(12, 9), "water_tower")
 	assert_fn.call(water_ok, "Water tower placed through command bus")
-	assert_fn.call(next_step() > 5, "Water step complete: water source connected beside road")
+	assert_fn.call(_next_step(world) > 5, "Water step complete: water source connected beside road")
 
 	# Step 6: Grow to 60 people - run months until the city reaches 60 people.
 	var months: int = 0
@@ -58,12 +54,17 @@ static func run(assert_fn: Callable) -> void:
 		world.tick(30)  # one month
 		months += 1
 	assert_fn.call(world.demand_model.pop_total >= 60, "City grew to %d people within %d months" % [world.demand_model.pop_total, months])
-	assert_fn.call(next_step() > 6, "Growth step complete: 60+ people reached")
+	assert_fn.call(_next_step(world) > 6, "Growth step complete: 60+ people reached")
 
 	# Step 7: Add first services - police station beside the road.
 	var service_ok: bool = world.command_bus.place_service(Vector2i(16, 7), "police_station")
 	assert_fn.call(service_ok, "Police station placed through command bus")
-	assert_fn.call(next_step() >= GuidePanel.STEPS.size(), "All %d guide steps complete" % GuidePanel.STEPS.size())
+	assert_fn.call(_next_step(world) >= GuidePanel.STEPS.size(), "All %d guide steps complete" % GuidePanel.STEPS.size())
 
 	# Final check: no open steps remain.
-	assert_fn.call(next_step() >= GuidePanel.STEPS.size(), "Guided run finished: no open steps remain")
+	assert_fn.call(_next_step(world) >= GuidePanel.STEPS.size(), "Guided run finished: no open steps remain")
+
+
+## Which guide step is open next: 0 = first step, STEPS.size() = all done.
+static func _next_step(world: SimWorld) -> int:
+	return GuidePanel.first_open_step(world)
