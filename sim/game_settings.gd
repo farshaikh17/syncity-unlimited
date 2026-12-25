@@ -76,13 +76,13 @@ func apply_preset(preset: QualityPreset) -> void:
 			_set_shadows(512, 0, 0.4)
 		QualityPreset.MEDIUM:
 			_set_scales(0.67, 0, 0.75, 260.0, 1300.0)
-			_set_shadows(2048, 1, 0.6)
+			_set_shadows(1024, 1, 0.6)
 		QualityPreset.HIGH:
 			_set_scales(1.0, 1, 1.0, 340.0, 1600.0)
-			_set_shadows(2048, 1, 0.8)
+			_set_shadows(2048, 2, 0.8)
 		QualityPreset.ULTRA:
 			_set_scales(1.0, 1, 1.2, 520.0, 2200.0)
-			_set_shadows(4096, 2, 1.2)
+			_set_shadows(4096, 3, 1.2)
 
 
 func _set_scales(p_render: float, p_msaa: int, p_trees: float, p_lod_full: float, p_lod_cull: float) -> void:
