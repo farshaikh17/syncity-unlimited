@@ -9,6 +9,7 @@ static func run(assert_fn: Callable) -> void:
 static func _bulldoze_under_flyover(assert_fn: Callable) -> void:
 	var world: SimWorld = SimWorld.new(1, 96, 48)
 	world.funds = 1000000
+	world.milestones.unlock_all()
 	# A straight east-west avenue across the middle of the map.
 	var start: Vector2i = Vector2i(10, 24)
 	var end: Vector2i = Vector2i(86, 24)
