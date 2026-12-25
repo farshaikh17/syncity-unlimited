@@ -380,8 +380,6 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 		21:
 			if part == 0:
 				budget.step_month_departments(self)
-			elif part == 1:
-				budget.step_month_rest(self)
 			return true
 		20:
 			if part == 0:
@@ -406,6 +404,8 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			return true
 		18:
 			_run_part(0, h3_1, part, _add_traffic_pollution)
+			if part == 1:
+				budget.step_month_rest(self)
 			if part == 2:
 				civics.step_people(self)
 			if part == 3:
