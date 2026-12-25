@@ -768,7 +768,7 @@ func _handle_zone_area(payload: Dictionary) -> bool:
 	if zone_type != Zones.Type.NONE and sanctuary.blocks_area(sanctuary_layer, "", rect):
 		return _fail_action(SanctuarySystem.PROTECTED)
 	var streets: Array[Array] = []
-	if bool(payload.get("streets", false)):
+	if zone_type != Zones.Type.NONE and bool(payload.get("streets", false)) and not _has_zoning(rect):
 		streets = ZoneStreets.plan(self, rect, zone_type, bool(payload.get("turned", false)))
 		if streets.is_empty():
 			ZoneStreets.wait_for_road(self, rect, zone_type, bool(payload.get("turned", false)))
@@ -780,11 +780,20 @@ func _handle_zone_area(payload: Dictionary) -> bool:
 	if not ok:
 		return _fail_action("Nothing to zone here: drag over empty land beside a road")
 	if ok:
-		_refresh_lots_in_rect(rect)
+		_refresh_lots_in_rect(rect, true)
 		utilities.recompute(self)
 		zones_changed.emit(rect)
 		utilities_changed.emit()
 	return ok
+
+
+func _has_zoning(rect: Rect2i) -> bool:
+	var clipped: Rect2i = rect.intersection(Rect2i(0, 0, width, height))
+	for y: int in range(clipped.position.y, clipped.end.y):
+		for x: int in range(clipped.position.x, clipped.end.x):
+			if int(zone_layer.get_value(x, y)) != Zones.Type.NONE or tile_to_building[y * width + x] >= 0:
+				return true
+	return false
 
 
 func _handle_place_service(payload: Dictionary) -> bool:
@@ -925,6 +934,18 @@ func _handle_bulldoze(payload: Dictionary) -> bool:
 		return _fail_action("Clearing the full landfill costs $%d" % clearance)
 	funds -= clearance
 	var zoned_ok: bool = _paint_zone_rect(rect, Zones.Type.NONE)
+	var clipped: Rect2i = rect.intersection(Rect2i(0, 0, width, height))
+	var retained: Dictionary[int, bool] = {}
+	for y: int in range(clipped.position.y, clipped.end.y):
+		for x: int in range(clipped.position.x, clipped.end.x):
+			var bid: int = tile_to_building[y * width + x]
+			if bid >= 0:
+				var lot: Dictionary = lot_subdivider.lots[buildings[bid]["lot_id"]]
+				if bool(lot.get("zoning_mismatch", false)):
+					retained[bid] = true
+	for bid: int in retained:
+		remove_building(bid)
+		zoned_ok = true
 	var removed_roads: Array[Vector2i] = road_graph.remove_rect(rect)
 	var removed_util: bool = utilities.remove_rect(rect)
 	var removed_srv: bool = services.remove_rect(rect)
@@ -1074,8 +1095,8 @@ func get_building_inspection(tx: int, ty: int) -> Dictionary:
 	}
 
 
-func _refresh_lots_in_rect(rect: Rect2i) -> void:
-	var removed_bids: Array[int] = lot_subdivider.update_region(rect, zone_layer, road_graph, terrain)
+func _refresh_lots_in_rect(rect: Rect2i, keep_buildings: bool = false) -> void:
+	var removed_bids: Array[int] = lot_subdivider.update_region(rect, zone_layer, road_graph, terrain, keep_buildings)
 	for bid: int in removed_bids:
 		remove_building(bid)
 
