@@ -29,6 +29,10 @@ static func build(st: SurfaceTool, def_id: String, w: float, d: float) -> bool:
 			_hospital(st, w, d)
 		"care_home", "day_centre":
 			_care_building(st, w, d, def_id == "care_home")
+		"cemetery":
+			_cemetery(st, w, d)
+		"crematorium":
+			_crematorium(st, w, d)
 		"library":
 			_library(st, w, d)
 		"high_school":
@@ -128,6 +132,33 @@ static func fountain(st: SurfaceTool, c: Vector3, r: float) -> void:
 	LB.add_frustum(st, c + Vector3(0.0, 0.6, 0.0), r * 0.16, r * 0.10, 1.4, 10, SANDSTONE, STONE)
 	LB.add_frustum(st, c + Vector3(0.0, 1.9, 0.0), r * 0.10, r * 0.46, 0.3, 14, SANDSTONE, STONE)
 	LB.add_frustum(st, c + Vector3(0.0, 2.2, 0.0), r * 0.07, r * 0.03, 1.1, 8, Color(0.80, 0.88, 0.92), TRIM)
+
+
+static func _cemetery(st: SurfaceTool, w: float, d: float) -> void:
+	LB._slab(st, w, d, Color(0.37, 0.43, 0.29), LAWN)
+	OPS.add_flat_slab(st, Vector3(0.0, 0.12, 0.0), w * 0.13, d * 0.96, PAVING, STONE, 1.0, 0.2)
+	for side: float in [-1.0, 1.0]:
+		var gate_x: float = side * w * 0.09
+		OPS.add_box(st, Vector3(gate_x, 0.72, d * 0.44), Vector3(0.32, 1.35, 0.36), SANDSTONE, STONE, 1.0, 0.2)
+		for row: int in range(4):
+			for column: int in range(3):
+				var x: float = side * w * (0.17 + float(column) * 0.10)
+				var z: float = d * (-0.33 + float(row) * 0.18)
+				var stone: Color = SANDSTONE.lerp(ROOF_GREY, float((row + column) % 3) * 0.25)
+				OPS.add_box(st, Vector3(x, 0.17, z), Vector3(0.68, 0.18, 1.5), stone, STONE, 1.0, 0.2)
+				OPS.add_box(st, Vector3(x, 0.45, z - 0.59), Vector3(0.58, 0.76, 0.16), stone, STONE, 1.0, 0.2)
+	tree_row(st, Vector3(-w * 0.38, 0.05, -d * 0.43), Vector3(w * 0.38, 0.05, -d * 0.43), 4, 3.5)
+
+
+static func _crematorium(st: SurfaceTool, w: float, d: float) -> void:
+	var brick: Color = Color(0.52, 0.35, 0.28)
+	LB._slab(st, w, d, Color(0.39, 0.45, 0.32), LAWN)
+	wing(st, Vector3(-w * 0.08, 0.0, -d * 0.13), Vector3(w * 0.63, 4.1, d * 0.58), brick, BRICK, SANDSTONE)
+	wing(st, Vector3(w * 0.30, 0.0, -d * 0.25), Vector3(w * 0.24, 3.3, d * 0.38), brick.darkened(0.12), BRICK, SANDSTONE)
+	OPS.add_flat_slab(st, Vector3(0.0, 0.12, d * 0.32), w * 0.40, d * 0.34, PAVING, STONE, 1.0, 0.2)
+	OPS.add_box(st, Vector3(0.0, 1.28, d * 0.165), Vector3(2.3, 2.48, 0.18), Color(0.24, 0.31, 0.31), GLASS, 0.5, 0.4)
+	OPS.add_box(st, Vector3(w * 0.30, 4.45, -d * 0.29), Vector3(0.75, 2.5, 0.75), brick, BRICK, 1.0, 0.2)
+	OPS.add_box(st, Vector3(w * 0.30, 5.76, -d * 0.29), Vector3(0.91, 0.20, 0.91), ROOF_GREY, ROOF, 1.0, 0.2)
 
 
 static func _care_building(st: SurfaceTool, w: float, d: float, overnight: bool) -> void:
