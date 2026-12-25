@@ -38,7 +38,7 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(world.undo_history.can_undo(), "Waterfront: the placement can be undone")
 	world.undo_history.undo()
 	assert_fn.call(not world.waterfront.is_waterfront(shore), "Waterfront: undo removes the beach")
-	assert_fn.call(world.funds == 100000, "Waterfront: undo refunds the price")
+	assert_fn.call(world.funds == 100000 - 2, "Waterfront: undo refunds placement cost (upkeep of 2 already charged)")
 
 	# A polluted beach closes with a plain warning that says what to do.
 	world.command_bus.place_waterfront(shore, WaterfrontSystem.BEACH)

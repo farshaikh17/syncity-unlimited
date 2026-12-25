@@ -35,6 +35,16 @@ var last_warning: String = ""
 ## True when the water is polluted (set by sewage/water pollution). Closes beaches.
 var water_polluted: bool = false
 
+## Price and upkeep per tile for each waterfront kind.
+const COST: Dictionary = {
+	BEACH: 60, PROMENADE: 140, RIVERFRONT: 100,
+	MARINA: 9000, PIER: 4000, LIFEGUARD: 1500, CAFE: 3000,
+}
+const UPKEEP: Dictionary = {
+	BEACH: 2, PROMENADE: 5, RIVERFRONT: 4,
+	MARINA: 180, PIER: 70, LIFEGUARD: 30, CAFE: 90,
+}
+
 func _init() -> void:
 	pass
 
@@ -83,10 +93,9 @@ func place(world: SimWorld, tile: Vector2i, kind: int) -> bool:
 		return false
 	var x: int = tile.x
 	var y: int = tile.y
-	var def: Dictionary = world.services.get_def(KIND_DEF[kind])
-	var cost: int = int(def.get("cost", 0))
+	var cost: int = COST[kind]
 	layer.set_value(x, y, float(kind))
-	upkeep_per_month += int(def.get("upkeep", 0))
+	upkeep_per_month += UPKEEP[kind]
 	world.funds -= cost
 	world.services_changed.emit()
 	return true
@@ -101,11 +110,9 @@ func remove(world: SimWorld, tile: Vector2i) -> bool:
 	var kind: int = int(layer.get_value(x, y))
 	if kind == NONE:
 		return false
-	var def: Dictionary = world.services.get_def(KIND_DEF[kind])
-	var cost: int = int(def.get("cost", 0))
 	layer.set_value(x, y, 0.0)
-	upkeep_per_month -= int(def.get("upkeep", 0))
-	world.funds += cost
+	upkeep_per_month -= UPKEEP[kind]
+	world.funds += COST[kind]
 	world.services_changed.emit()
 	return true
 

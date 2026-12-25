@@ -67,7 +67,7 @@ func _on_about_to_run(cmd: Dictionary) -> void:
 	if int(cmd["type"]) == CommandBus.CommandType.SANCTUARY:
 		_before["sanctuary"] = _world.sanctuary_layer.to_bytes().duplicate()
 	if int(cmd["type"]) == CommandBus.CommandType.WATERFRONT:
-		_before["waterfront"] = _world.waterfront_layer.raw_bytes().duplicate()
+		_before["waterfront"] = _world.waterfront.layer.raw_bytes().duplicate()
 	if int(cmd["type"]) == CommandBus.CommandType.ZONE_AREA:
 		_before["occupied"] = _world.tile_to_building.duplicate()
 	_world.last_land_change = {}
@@ -200,7 +200,7 @@ func undo() -> String:
 	if entry.has("sanctuary"):
 		_world.sanctuary_layer.from_bytes(entry["sanctuary"])
 	if entry.has("waterfront"):
-		_world.waterfront_layer.from_bytes(entry["waterfront"] as PackedByteArray)
+		_world.waterfront.layer.from_bytes(entry["waterfront"] as PackedByteArray)
 	_world.funds += int(entry["cost"])
 	var used_back: Dictionary = entry.get("materials", {}) as Dictionary
 	for k_v: Variant in used_back.keys():

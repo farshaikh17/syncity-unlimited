@@ -65,7 +65,7 @@ static func step_base_rows(world: SimWorld, y_start: int, y_end: int) -> void:
 	var zl: PackedByteArray = world.zone_layer.raw_bytes()
 	var t2b: PackedInt32Array = world.tile_to_building
 	var sl: PackedByteArray = world.sanctuary_layer.raw_bytes()
-	var wf: PackedByteArray = world.waterfront_layer.raw_bytes()
+	var wf: PackedByteArray = world.waterfront.layer.raw_bytes()
 	var sanctuary_bonus: float = float(lv_cfg.get("sanctuary_bonus", 15.0))
 	var waterfront_bonus: float = float((world.tuning.get("waterfront", {}) as Dictionary).get("land_bonus", 10.0))
 	var districts: DistrictsSystem = world.wide.districts

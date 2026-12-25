@@ -2,7 +2,7 @@ class_name ToolState
 extends RefCounted
 ## Pure tool state machine: active tool mode, hover tile, and drag rect/line previews.
 
-enum Mode { NONE, ROAD, ZONE, BULLDOZE, UTILITY, SERVICE, ROUNDABOUT, RAMP, TRANSIT, JUNCTION, FLIP, INTERCHANGE, TRUCKS, BUS_LANE, LANES, RESHAPE, TOLL, FLYOVER, PATH, FOOTBRIDGE }
+enum Mode { NONE, ROAD, ZONE, BULLDOZE, UTILITY, SERVICE, ROUNDABOUT, RAMP, TRANSIT, JUNCTION, FLIP, INTERCHANGE, TRUCKS, BUS_LANE, LANES, RESHAPE, TOLL, FLYOVER, PATH, FOOTBRIDGE, WATERFRONT }
 
 signal mode_changed(new_mode: Mode)
 
@@ -26,6 +26,7 @@ var rail_place: String = "middle" # where the next train line runs, see TransitS
 var transit_stops: Array[Vector2i] = []
 var zone_type: int = Zones.Type.RESIDENTIAL_LOW
 var service_id: String = ""
+var waterfront_kind: int = WaterfrontSystem.NONE
 var hovered_tile: Vector2i = Vector2i(-1, -1)
 var drag_start: Vector2i = Vector2i(-1, -1)
 var is_dragging: bool = false
