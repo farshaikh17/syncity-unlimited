@@ -289,6 +289,11 @@ static func runs_out(world: SimWorld, kind: String) -> bool:
 	return kind != "farmland" and world.options.resources_run_out
 
 
+func _district_production(world: SimWorld, tile: Vector2i) -> float:
+	var districts: DistrictsSystem = world.wide.districts
+	return 1.0 + districts.area_bonus(districts.district_at(tile), "industry", "industry_capacity")
+
+
 func _extract(world: SimWorld, u: Dictionary, def: Dictionary) -> void:
 	var kind: String = str(def.get("resource", ""))
 	if not layers.has(kind) and _generated == false:
@@ -296,7 +301,7 @@ func _extract(world: SimWorld, u: Dictionary, def: Dictionary) -> void:
 	if not layers.has(kind):
 		return
 	var room: int = STORE_CAP - int(stock[kind])
-	var want: int = mini(roundi(float(int(u.get("capacity", def.get("capacity", 0)))) * world.utilities.wear(u, world.month_count)), room)
+	var want: int = mini(roundi(float(int(u.get("capacity", def.get("capacity", 0)))) * world.utilities.wear(u, world.month_count) * _district_production(world, u["origin"])), room)
 	if want <= 0:
 		if room <= 0:
 			_warn(world, "full:%s:%s" % [kind, str(u["origin"])], "The %s store is full, so the %s stops. Sell some in World > Resources." % [String(PRODUCT[kind]), str(def.get("name", "mine")).to_lower()])
@@ -304,7 +309,7 @@ func _extract(world: SimWorld, u: Dictionary, def: Dictionary) -> void:
 	var arr: PackedByteArray = layers[kind] as PackedByteArray
 	var rect: Rect2i = catchment(u["origin"] as Vector2i, u["size"] as Vector2i, roundi(Extensions.extra(u, "reach")))
 	var got: int = 0
-	var empties: bool = runs_out(world, kind)
+	var empties: bool = runs_out(world, kind) and Extensions.extra(u, "deep_supply") <= 0.0
 	# With a deep drill less of what is dug up is lost, so the ground gives more.
 	var keeps: float = 1.0 - clampf(Extensions.extra(u, "saving"), 0.0, 0.9)
 	var left: int = ceili(float(want) * keeps)
@@ -350,7 +355,7 @@ func _process(world: SimWorld, u: Dictionary, def: Dictionary) -> void:
 	var outs: Dictionary = recipe.get("out", {}) as Dictionary
 	if ins.is_empty() or outs.is_empty():
 		return
-	var runs: int = roundi(float(int(u.get("capacity", def.get("capacity", 0)))) * world.utilities.wear(u, world.month_count))
+	var runs: int = roundi(float(int(u.get("capacity", def.get("capacity", 0)))) * world.utilities.wear(u, world.month_count) * _district_production(world, u["origin"])) * world.research.capacity_factor("industry")
 	for k: Variant in ins.keys():
 		runs = mini(runs, int(stock.get(str(k), 0)) / maxi(1, int(ins[k])))
 	for k: Variant in outs.keys():
