@@ -58,6 +58,18 @@ func unlock_everything(world: SimWorld) -> void:
 	world.rules_changed.emit()
 
 
+## Cheat: unlock one research branch on its own, as if it had been researched.
+func unlock_branch(world: SimWorld, branch: String) -> bool:
+	used = true
+	return world.research.unlock_branch(world, branch)
+
+
+## Cheat: unlock every research branch at once.
+func unlock_all_research(world: SimWorld) -> void:
+	used = true
+	world.research.unlock_all(world)
+
+
 func set_disasters(world: SimWorld, on: bool) -> void:
 	used = true
 	world.wide.disasters.enabled = on
