@@ -62,5 +62,9 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(HelpTopics.search("zone").size() > 0, "Help and cards: search finds zoning help")
 	assert_fn.call(HelpTopics.search("service").size() > 0, "Help and cards: search finds services help")
 
+	var market_results: Array[Dictionary] = HelpTopics.search("farmers market")
+	assert_fn.call(market_results.size() > 0 and market_results[0]["title"] == "Farmers' Market",
+		"Help and cards: searching the market card name finds its dedicated help")
+
 	if uncovered.size() > 0:
 		print("Uncovered cards: " + ", ".join(uncovered))
