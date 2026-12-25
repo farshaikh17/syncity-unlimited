@@ -7,6 +7,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_tile_world_roundtrip(assert_fn)
 	_test_heightmap_and_chunks(assert_fn)
 	_test_map_view_builds_chunks(assert_fn)
+	_test_water_and_far_views(assert_fn)
 	_test_land_types(assert_fn)
 	_test_mumbai(assert_fn)
 
@@ -42,6 +43,24 @@ static func _test_map_view_builds_chunks(assert_fn: Callable) -> void:
 	var view: MapView = MapView.new()
 	view.build(terrain)
 	assert_fn.call(view.get_chunk_count() == 64, "MapView builds 64 chunks for 256x256 terrain")
+	view.free()
+
+
+static func _test_water_and_far_views(assert_fn: Callable) -> void:
+	var terrain: TerrainMap = TerrainMap.new(128, 128, 8.0, 32, 0.0)
+	for x: int in range(129):
+		for y: int in range(60, 129):
+			terrain.set_corner_height(x, y, -6.0)
+	var view: MapView = MapView.new()
+	view.build(terrain)
+	var water_apron_h: float = view._apron_height(64, 160)
+	assert_fn.call(water_apron_h < terrain.sea_level, "Water continues below sea level outside the map (%0.1f < %0.1f)" % [water_apron_h, terrain.sea_level])
+	var far_water_h: float = view._far_height(Vector2i(64, 200), false, 4000.0)
+	assert_fn.call(far_water_h < terrain.sea_level, "Far water reaches the horizon below sea level (%0.1f)" % far_water_h)
+	var land_apron_h: float = view._apron_height(64, -20)
+	assert_fn.call(land_apron_h >= terrain.sea_level, "Land forms hills above sea level (%0.1f)" % land_apron_h)
+	var far_mountain_h: float = view._far_height(Vector2i(64, -200), false, 7000.0)
+	assert_fn.call(far_mountain_h > land_apron_h, "Distant ridges rise toward the horizon (%0.1f > %0.1f)" % [far_mountain_h, land_apron_h])
 	view.free()
 
 

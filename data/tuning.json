@@ -249,5 +249,18 @@
     "power_cool_threshold": 25.0,
     "water_hot_threshold": 20.0,
     "warn_months_ahead": 2
+  },
+  "market_capacity": {
+    "coal": 1000,
+    "oil": 1000,
+    "ore": 750,
+    "farmland": 1500,
+    "gas": 1000,
+    "steel": 300,
+    "plastics": 300,
+    "electronics": 200,
+    "fuel": 1000,
+    "food": 1000,
+    "chips": 200
   }
 }
