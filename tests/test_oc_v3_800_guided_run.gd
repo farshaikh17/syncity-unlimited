@@ -25,10 +25,20 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(road_ok, "Road placed through command bus")
 	assert_fn.call(_next_step(world) > 0, "Road step complete: %d road tiles down" % world.road_graph.road_tiles.size())
 
-	# Step 1: Add power - wind turbine right beside the road at (12, 7).
-	var power_ok: bool = world.command_bus.place_service(Vector2i(12, 7), "wind_turbine")
-	assert_fn.call(power_ok, "Wind turbine placed through command bus")
+	# Step 1: Add power - coal plant right beside the road, with power lines
+	# along the road so power reaches every zoned tile.
+	var power_ok: bool = world.command_bus.place_service(Vector2i(12, 7), "coal_plant")
+	assert_fn.call(power_ok, "Coal plant placed through command bus")
 	assert_fn.call(_next_step(world) > 1, "Power step complete: power plant connected beside road")
+	# Power lines distribute power along the road frontage (skip x=12=coal plant).
+	for x: int in range(4, 48, 4):
+		if x != 12:
+			world.command_bus.place_service(Vector2i(x, 7), "power_line")
+
+	# Step 7 (placed early, before buildings grow): Add first services -
+	# police station at (44, 6), beside the road end, outside the power line spots.
+	var service_ok: bool = world.command_bus.place_service(Vector2i(44, 6), "police_station")
+	assert_fn.call(service_ok, "Police station placed through command bus")
 
 	# Steps 2-4: Zone low-density residential, industrial, commercial directly beside the road
 	# (2 tiles deep so the lot subdivider can create 6+ lots of each type).
@@ -57,13 +67,8 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(world.demand_model.pop_total >= 60, "City grew to %d people within %d months" % [world.demand_model.pop_total, months])
 	assert_fn.call(_next_step(world) > 6, "Growth step complete: 60+ people reached")
 
-	# Step 7: Add first services - police station beside the road at (44, 7),
-	# beside the extended road end, outside the main zoned areas.
-	var service_ok: bool = world.command_bus.place_service(Vector2i(44, 7), "police_station")
-	assert_fn.call(service_ok, "Police station placed through command bus")
+	# Final check: all steps complete, no open steps remain.
 	assert_fn.call(_next_step(world) >= GuidePanel.STEPS.size(), "All %d guide steps complete" % GuidePanel.STEPS.size())
-
-	# Final check: no open steps remain.
 	assert_fn.call(_next_step(world) >= GuidePanel.STEPS.size(), "Guided run finished: no open steps remain")
 
 
