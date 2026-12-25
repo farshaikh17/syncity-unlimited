@@ -35,6 +35,37 @@ static func load_mesh(path: String) -> ArrayMesh:
 	return mesh as ArrayMesh
 
 
+## Make a box mesh sitting on the ground (bottom at y=0).
+static func make_grid_mesh(w: float, h: float, d: float) -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var corners: Array = [
+		Vector3(-w * 0.5, 0, -d * 0.5),
+		Vector3(w * 0.5, 0, -d * 0.5),
+		Vector3(w * 0.5, h, -d * 0.5),
+		Vector3(-w * 0.5, h, -d * 0.5),
+		Vector3(-w * 0.5, 0, d * 0.5),
+		Vector3(w * 0.5, 0, d * 0.5),
+		Vector3(w * 0.5, h, d * 0.5),
+		Vector3(-w * 0.5, h, d * 0.5),
+	]
+	var faces: Array = [
+		0, 1, 2, 0, 2, 3, # bottom
+		4, 5, 6, 4, 6, 7, # top
+		0, 1, 5, 0, 5, 4, # front
+		2, 3, 7, 2, 7, 6, # back
+		0, 3, 7, 0, 7, 4, # left
+		1, 2, 6, 1, 6, 5, # right
+	]
+	for p in corners:
+		st.add_vertex(p)
+	for i in range(0, faces.size(), 3):
+		st.add_index(faces[i])
+		st.add_index(faces[i + 1])
+		st.add_index(faces[i + 2])
+	return st.commit()
+
+
 static func _collect_mesh_instances(node: Node, out: Array):
 	if node is MeshInstance3D:
 		out.append(node)
