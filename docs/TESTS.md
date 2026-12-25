@@ -17,7 +17,7 @@ Rules:
 | T03 | Undo and redo of every tool | `sim/undo_history.gd`, `sim/command_bus.gd` | OpenCode | | | |
 | T04 | Every menu button and card does what it says | `ui/` | free, **wait for the new menus** (V3-880) | | | |
 | T05 | Help topics match the game | `sim/help_topics.gd` and what each topic names | OpenCode | | | |
-| T06 | Zoning and density over 10 game years | `sim/growth.gd`, `sim/lot_subdivider.gd` | ChatGPT | | | |
+| T06 | Zoning and density over 10 game years | `sim/growth.gd`, `sim/lot_subdivider.gd` | ChatGPT | `108e505` (25 December) | pass ([#541](https://github.com/farshaikh17/syncity-unlimited/pull/541)) | |
 | T07 | Roads and transit over 10 game years | `sim/road_*`, `sim/transit*` | ChatGPT | | | |
 | T08 | Utilities and services over 10 game years | `sim/utilities.gd`, `sim/services.gd`, `sim/civics.gd` | ChatGPT | | | |
 | T09 | Money and loans | `sim/budget*`, `sim/lending.gd` | ChatGPT | | | |
