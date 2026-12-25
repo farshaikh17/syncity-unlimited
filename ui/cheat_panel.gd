@@ -120,6 +120,7 @@ func _build_ui() -> void:
 	_button.offset_right = -8.0
 	_button.offset_top = -UiTheme.DESK_HEIGHT + 12.0
 	_button.offset_bottom = -UiTheme.DESK_HEIGHT + 44.0
+	_button.visible = false
 	root.add_child(_button)
 	_panel = PanelContainer.new()
 	_panel.anchor_left = 1.0

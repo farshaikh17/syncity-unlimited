@@ -4,9 +4,9 @@ extends CanvasLayer
 ## loans, city rules and deals with the neighbouring cities.
 
 const CATEGORIES: Array[Dictionary] = [
-	{"cat": Zones.Category.RESIDENTIAL, "label": "Homes", "color": UiTheme.RESIDENTIAL},
-	{"cat": Zones.Category.COMMERCIAL, "label": "Shops", "color": UiTheme.COMMERCIAL},
-	{"cat": Zones.Category.INDUSTRIAL, "label": "Industry", "color": UiTheme.INDUSTRIAL},
+	{"cat": Zones.Category.RESIDENTIAL, "label": "Homes", "color": UiTheme.LIGHT_HOME},
+	{"cat": Zones.Category.COMMERCIAL, "label": "Shops", "color": UiTheme.LIGHT_SHOP},
+	{"cat": Zones.Category.INDUSTRIAL, "label": "Industry", "color": UiTheme.LIGHT_IND},
 ]
 ## How wide a page is, without its scroll bar.
 const PAGE_WIDTH: float = 690.0

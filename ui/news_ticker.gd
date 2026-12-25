@@ -46,6 +46,7 @@ func _build_ui() -> void:
 	_strip = PanelContainer.new()
 	_strip.theme = UiTheme.get_theme()
 	_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_strip.visible = false
 	_strip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	_strip.offset_left = BottomToolbar.LEFT_ROOM
 	_strip.offset_right = -BottomToolbar.RIGHT_ROOM

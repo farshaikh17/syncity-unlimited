@@ -116,17 +116,23 @@ func _build_ui() -> void:
 	layer = 3
 	_button = UiTheme.button("Plan", start, "Try changes first: see cost and effect, then build or discard (P)")
 	_button.theme = UiTheme.get_theme()
-	UiTheme.dock_button(_button)
-	_button.custom_minimum_size = Vector2(64, 40)
+	UiTheme.dock_button(_button, UiTheme.RADIUS_BUTTON)
+	_button.custom_minimum_size = Vector2(78, 36)
 	_button.anchor_left = 1.0
 	_button.anchor_right = 1.0
 	_button.anchor_top = 1.0
 	_button.anchor_bottom = 1.0
 	_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_button.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_button.offset_right = -12.0 # above Undo, Redo and Cheats
-	_button.offset_bottom = -UiTheme.DESK_HEIGHT - 8.0
+	_button.offset_right = -UiTheme.SCREEN_EDGE
+	_button.offset_bottom = -UiTheme.SCREEN_EDGE - 70.0
 	add_child(_button)
+	var btn_ref: WeakRef = weakref(_button)
+	UiTheme.add_listener(func() -> void:
+		var b: Button = btn_ref.get_ref() as Button
+		if b != null:
+			b.theme = UiTheme.get_theme()
+			UiTheme.dock_button(b, UiTheme.RADIUS_BUTTON))
 	_panel = PanelContainer.new()
 	_panel.theme = UiTheme.get_theme()
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)

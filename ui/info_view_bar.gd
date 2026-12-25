@@ -4,7 +4,7 @@ extends CanvasLayer
 
 const VIEWS: Array[Dictionary] = [
 	{"label": "Normal", "mode": InfoViewOverlay.ViewMode.NONE, "text": ""},
-	{"label": "Zones", "mode": InfoViewOverlay.ViewMode.ZONES, "text": "What each block is planned for", "key": [[UiTheme.RESIDENTIAL, "Homes"], [UiTheme.COMMERCIAL, "Shops"], [UiTheme.INDUSTRIAL, "Industry"], [InfoViewOverlay.MISSING, "No power"]]},
+	{"label": "Zones", "mode": InfoViewOverlay.ViewMode.ZONES, "text": "What each block is planned for", "key": [[UiTheme.LIGHT_HOME, "Homes"], [UiTheme.LIGHT_SHOP, "Shops"], [UiTheme.LIGHT_IND, "Industry"], [InfoViewOverlay.MISSING, "No power"]]},
 	{"label": "Power", "mode": InfoViewOverlay.ViewMode.POWER, "text": "Where electricity reaches", "key": [[Color(0.20, 0.90, 0.30), "Has power"], [InfoViewOverlay.MISSING, "Needs power"]]},
 	{"label": "Water", "mode": InfoViewOverlay.ViewMode.WATER, "text": "Where water reaches", "key": [[Color(0.20, 0.70, 0.95), "Has water"], [InfoViewOverlay.MISSING, "Needs water"]]},
 	{"label": "Homes", "mode": InfoViewOverlay.ViewMode.HOMES, "text": "Room for each person, and where people lost their home", "key": [[InfoViewOverlay.CRAMPED, "Cramped"], [InfoViewOverlay.ROOMY, "Roomy"], [InfoViewOverlay.HOMELESS, "Homes lost, slums"]]},
@@ -59,25 +59,29 @@ func _build_ui() -> void:
 	box.theme = UiTheme.get_theme()
 	box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	box.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	box.offset_left = CityMap.SIDE + CityMap.FRAME
-	box.offset_bottom = -CityMap.SIDE - CityMap.FRAME * 2.0 - CityMap.MAP_SIZE.y
-	box.add_theme_constant_override("separation", 10)
+	box.offset_left = UiTheme.SCREEN_EDGE
+	box.offset_bottom = -UiTheme.SCREEN_EDGE - 70.0
+	box.add_theme_constant_override("separation", 8)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(box)
 
 	_list = PanelContainer.new()
 	_list.visible = false
 	_list.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_list.add_theme_stylebox_override("panel", UiTheme.dock_box(UiTheme.RADIUS_PANEL, 12.0))
+	UiTheme.apply_frost(_list, UiTheme.RADIUS_PANEL, false)
 	box.add_child(_list)
 	var column: GridContainer = GridContainer.new()
 	column.columns = 2
+	column.add_theme_constant_override("h_separation", 6)
+	column.add_theme_constant_override("v_separation", 6)
 	_list.add_child(column)
 	for view: Dictionary in VIEWS:
 		var btn: Button = UiTheme.button(str(view["label"]), func() -> void:
 			_list.visible = false
 			_select(view), str(view["text"]))
 		btn.toggle_mode = true
-		btn.custom_minimum_size = Vector2(116, 0)
+		btn.custom_minimum_size = Vector2(124, 34)
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		column.add_child(btn)
 		_buttons[int(view["mode"])] = btn
@@ -85,6 +89,8 @@ func _build_ui() -> void:
 	_legend_box = PanelContainer.new()
 	_legend_box.visible = false
 	_legend_box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_legend_box.add_theme_stylebox_override("panel", UiTheme.dock_box(UiTheme.RADIUS_PANEL, 12.0))
+	UiTheme.apply_frost(_legend_box, UiTheme.RADIUS_PANEL, false)
 	box.add_child(_legend_box)
 	var legend_column: VBoxContainer = VBoxContainer.new()
 	_legend_box.add_child(legend_column)
@@ -97,8 +103,8 @@ func _build_ui() -> void:
 	legend_column.add_child(_legend_key)
 
 	_toggle = UiTheme.button("Map views", toggle_list, "Colour the map by power, traffic, crime and more (V)")
-	_toggle.custom_minimum_size = Vector2(CityMap.MAP_SIZE.x, 26)
-	UiTheme.flat(_toggle, 8)
+	_toggle.custom_minimum_size = Vector2(0, 32)
+	_toggle.visible = false
 	_toggle.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_toggle.toggle_mode = true
 	box.add_child(_toggle)
