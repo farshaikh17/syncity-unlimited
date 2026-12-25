@@ -72,9 +72,8 @@ static func _build_city(target_pop: int) -> SimWorld:
 			continue
 		var lot_pos: Vector2i = lot["origin"] as Vector2i
 		var lot_sz: Vector2i = lot["size"] as Vector2i
-		var lot_area: int = lot_sz.x * lot_sz.y
 		var is_res_lot: bool = lot_pos.y % 6 < 3  # alternate strips: residential on y%6<3
-		if is_res and current_pop < target_pop:
+		if is_res_lot and current_pop < target_pop:
 			world.spawn_building(int(lot["id"]), def_r, false)
 			current_pop += int(def_r["residents"])
 		elif not is_res and current_jobs < target_pop / 2:
