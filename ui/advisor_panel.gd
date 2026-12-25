@@ -150,11 +150,11 @@ func _show_advisor(id: int) -> void:
 		if s.dismissed:
 			_list.add_child(UiTheme.button("Hire adviser ($%d)" % [Advisors.HIRE_COST], func() -> void:
 				if _world.command_bus.hire_advisor(id, Advisors.HIRE_COST):
-					refresh())))
+					refresh()))
 		else:
 			_list.add_child(UiTheme.button("Fire adviser", func() -> void:
 				if _world.command_bus.fire_advisor(id):
-					refresh())))
+					refresh()))
 	if items.is_empty():
 		_list.add_child(_wrapped("I have nothing to report yet. Build something and ask me again."))
 	_fill(items, false)
@@ -258,9 +258,9 @@ func _build_ui() -> void:
 	UiTheme.dock_button(next)
 	_column.add_child(next)
 	## Switch the adviser proposals (reward / bribe / fix it for me) on or off.
-	var proposals: Button = UiTheme.button("Adviser proposals", func() -> void: _advisers.set_proposals_enabled(proposals.button_pressed), "Switch adviser proposals on or off")
+	var proposals: Button = UiTheme.button("Adviser proposals", func() -> void: _advisers.set_proposals_enabled(not _advisers.all_proposals_enabled()), "Switch adviser proposals on or off")
 	proposals.toggle_mode = true
-	proposals.button_pressed = _advisers.proposals_enabled
+	proposals.button_pressed = _advisers.all_proposals_enabled()
 	_column.add_child(proposals)
 	for i: int in range(Advisors.NAMES.size()):
 		var face: AdvisorFace = AdvisorFace.new()

@@ -215,7 +215,7 @@ static func _money(v: int) -> String:
 		n /= 1000
 	var s: String = str(n)
 	for p: String in parts:
-		s = p + s
+		s = s + p
 	if neg:
 		s = "-" + s
 	return "$" + s
@@ -457,9 +457,13 @@ func _reconcile(s: AdvisorState, advice: Array[Dictionary], month: int) -> void:
 				found.severity += 1
 				found.months = 0
 	# Drop problems that are no longer present (solved).
+	# Rebuild open_ids from the final state (includes newly added problems).
+	var open_ids_new: Array[String] = []
+	for p: Problem in s.problems:
+		open_ids_new.append(p.id)
 	var i: int = s.problems.size() - 1
 	while i >= 0:
-		if not open_ids.has(s.problems[i].id) or not _has_current(current, s.problems[i].id):
+		if not open_ids_new.has(s.problems[i].id) or not _has_current(current, s.problems[i].id):
 			s.problems.remove_at(i)
 		i -= 1
 
@@ -523,7 +527,7 @@ func hire(id: int, cost: int) -> bool:
 ## True when the interruption limit allows a new proposal this month: at most one
 ## proposal per PROPOSAL_MONTH_GAP game months, urgent problems excepted.
 func _proposal_due(s: AdvisorState, month: int) -> bool:
-	if month - s.last_proposal_month < PROPOSAL_MONTH_GAP:
+	if s.last_proposal_month > 0 and month - s.last_proposal_month < PROPOSAL_MONTH_GAP:
 		# urgent problems may break the limit
 		for p: Problem in s.problems:
 			if p.severity == Severity.URGENT:
@@ -630,7 +634,7 @@ func propose(id: int, w: SimWorld, month: int, bribe: bool = false) -> Dictionar
 		"payload": payload,
 	}
 	s.proposal = proposal
-	return proposal.duplicate(true)
+	return s.proposal
 
 func _benefit_text(id: int, p: Problem) -> String:
 	match id:
@@ -674,7 +678,7 @@ func approve(id: int, w: SimWorld) -> bool:
 	if not ok:
 		return false
 	s.proposal["approved"] = true
-	if bool(s.proposal.get("kind", "")) == "bribe":
+	if str(s.proposal.get("kind", "")) == "bribe":
 		# a bribe risks a scandal that lowers the mayor's rating
 		if w.rng.randf() < 0.35:
 			w.civics.rating = clampf(w.civics.rating - BRIBE_SCANDAL_DROP, 0.0, 100.0)
@@ -688,3 +692,10 @@ func approve(id: int, w: SimWorld) -> bool:
 func set_proposals_enabled(on: bool) -> void:
 	for s: AdvisorState in states:
 		s.proposals_enabled = on
+
+## True when proposals are enabled for every adviser.
+func all_proposals_enabled() -> bool:
+	for s: AdvisorState in states:
+		if not s.proposals_enabled:
+			return false
+	return true
