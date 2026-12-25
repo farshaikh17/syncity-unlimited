@@ -197,7 +197,7 @@ func undo() -> String:
 	for k_v: Variant in used_back.keys():
 		_world.deposits.stock[k_v] = mini(ResourceSystem.STORE_CAP, int(_world.deposits.stock.get(k_v, 0)) + int(used_back[k_v]))
 	_redo.append(entry)
-	last_message = "Undid the %s." % entry["label"] + (" $%d back." % int(entry["cost"]) if int(entry["cost"]) != 0 else "")
+	last_message = "Undid the %s." % entry["label"] + (" $%d back." % int(entry["cost"]) if int(entry["cost"]) != 0 and entry["label"] != "lane change" else "")
 	changed.emit()
 	return last_message
 
