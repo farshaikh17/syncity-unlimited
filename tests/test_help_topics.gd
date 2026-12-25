@@ -116,13 +116,13 @@ static func run(assert_fn: Callable) -> void:
 		words.append_array(tags.split(" ", false))
 		var entity_names: Array[String] = []
 		for w: String in words:
-			var w_clean: String = _strip_chars(w, ".,!?;:'\"()[]{}")
+			var w_clean: String = _strip_chars(w, ".,!?;:\"'()[]{}")
 			if w_clean.is_empty():
 				continue
 			if common.has(w_clean.to_lower()):
 				continue
 			# Keep words that start with a capital or look like IDs (with underscores).
-			if w_clean.length() > 0 and (w_clean[0].is_upper() or w_clean.contains("_")):
+			if w_clean.length() > 0 and (w_clean[0] >= "A" and w_clean[0] <= "Z" or w_clean.find("_") >= 0):
 				if not entity_names.has(w_clean):
 					entity_names.append(w_clean)
 
@@ -131,7 +131,7 @@ static func run(assert_fn: Callable) -> void:
 		# Check each entity name exists in known game data.
 		var found_any: bool = false
 		for en: String in entity_names:
-			en = en.trim_prefix("\"").trim_prefix("'").trim_suffix("\"").trim_suffix("'")
+			en = _strip_chars(en, "\"'")
 			if en.is_empty() or common.has(en.to_lower()):
 				continue
 			if known.has(en):
@@ -152,7 +152,7 @@ static func run(assert_fn: Callable) -> void:
 		print("Unmatched entity names: %s" % unmatched.join(", "))
 
 
-func _add_dict_names(target: Dictionary, defs: Dictionary) -> void:
+static func _add_dict_names(target: Dictionary, defs: Dictionary) -> void:
 	for key: Variant in defs.keys():
 		var d: Dictionary = defs[key] as Dictionary
 		target[str(key)] = true
@@ -161,7 +161,7 @@ func _add_dict_names(target: Dictionary, defs: Dictionary) -> void:
 			target[name] = true
 
 
-func _load_json(path: String) -> Variant:
+static func _load_json(path: String) -> Variant:
 	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
 	if file == null:
 		return null
@@ -170,9 +170,10 @@ func _load_json(path: String) -> Variant:
 	return JSON.parse_string(text)
 
 
-func _strip_chars(s: String, chars: String) -> String:
+static func _strip_chars(s: String, chars: String) -> String:
 	var result: String = ""
-	for c: String in s:
-		if not chars.has(c):
+	for i: int in range(s.length()):
+		var c: String = s.get_char(i)
+		if chars.find(c) < 0:
 			result += c
 	return result
