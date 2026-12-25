@@ -1,67 +1,66 @@
 class_name ConsequenceCard
-extends RefCounted
-## A card shown before confirming a big or risky placement: what it costs,
-## what it brings and what it could damage, with Build and Cancel. Cheap,
-## risk-free things keep the one-line hover text and never show this card.
+extends ConfirmationDialog
+## Shows the proposed placement before it can spend any money.
 
 signal build_confirmed(service_id: String, tile: Vector2i)
 signal cancelled()
 
-var _service_id: String = ""
-var _tile: Vector2i = Vector2i(-1, -1)
-var _result: Dictionary = {}
-var _is_open: bool = false
+const BENEFIT_LABELS: Dictionary = {
+	"power": "Power",
+	"water": "Water",
+	"jobs": "Jobs",
+	"visitors": "Visitors a month",
+	"land_value": "Land value",
+	"happiness": "Happiness",
+	"homes_reached": "Homes reached",
+}
+
+var _service_id: String
+var _tile: Vector2i
 
 
-func show(result: Dictionary, service_id: String, tile: Vector2i) -> void:
-	_result = result
+func _ready() -> void:
+	title = "Confirm placement"
+	ok_button_text = "Build"
+	cancel_button_text = "Cancel"
+	dialog_autowrap = true
+	exclusive = true
+	force_native = false
+	confirmed.connect(_confirm)
+	canceled.connect(_cancel)
+	get_cancel_button().pressed.connect(_cancel)
+
+
+func present(service_id: String, tile: Vector2i, result: Dictionary) -> void:
 	_service_id = service_id
 	_tile = tile
-	_is_open = true
+	title = "Build " + str(result.get("name", "building"))
+	var lines: PackedStringArray = [
+		"Cost  " + UiTheme.money(int(result["price"])),
+		"Monthly upkeep  " + UiTheme.money(int(result["monthly_upkeep"])),
+	]
+	for key: String in BENEFIT_LABELS:
+		var amount: int = int(result["benefits"].get(key, 0))
+		if amount != 0:
+			lines.append("%s  %s" % [BENEFIT_LABELS[key], UiTheme.number(amount)])
+	for risk: Dictionary in result["risks"]:
+		lines.append("%s (%s) could damage %s." % [risk["name"], risk["chance"], risk["what"]])
+	dialog_text = "\n".join(lines)
+	popup_centered(Vector2i(460, 0))
+	get_cancel_button().grab_focus()
 
 
-func hide() -> void:
-	_is_open = false
+func _confirm() -> void:
+	if _service_id.is_empty():
+		return
+	var service_id: String = _service_id
+	_service_id = ""
+	build_confirmed.emit(service_id, _tile)
 
 
-func is_open() -> bool:
-	return _is_open
-
-
-func _benefit_label(key: String) -> String:
-	match key:
-		"power":
-			return "Power"
-		"water":
-			return "Water"
-		"jobs":
-			return "Jobs"
-		"visitors":
-			return "Visitors a month"
-		"land_value":
-			return "Land value"
-		"happiness":
-			return "Happiness"
-		"homes_reached":
-			return "Homes reached"
-	return key
-
-
-func _benefit_value(key: String, value: Variant) -> String:
-	var n: float = float(value)
-	match key:
-		"power":
-			return "%d" % int(n)
-		"water":
-			return "%d" % int(n)
-		"jobs":
-			return "%d" % int(n)
-		"homes_reached":
-			return "%d" % int(n)
-		"visitors":
-			return "%d" % int(n)
-		"land_value":
-			return "%d" % int(n)
-		"happiness":
-			return "%d" % int(n)
-	return str(value)
+func _cancel() -> void:
+	if _service_id.is_empty():
+		return
+	_service_id = ""
+	hide()
+	cancelled.emit()

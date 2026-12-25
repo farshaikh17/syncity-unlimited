@@ -1,30 +1,42 @@
-# 45. Antigravity and ChatGPT/Codex online, on schedules (25 December)
+# 45. Who does what (25 December, 12:30 PM India time)
 
-Around 3 AM India time the laptop goes off, so OpenCode and Goose stop. From then on only Antigravity and ChatGPT/Codex build, both from GitHub.
+**Read `docs/BOARD.md` first and sign your task as it says.** Testing: read `docs/TESTS.md` before you test.
 
-## Every run (all of them)
+## Every run
 1. Get the latest `main`. Read this brief and your list.
-2. If you have an open draft pull request with unfinished work or a review comment, continue that. Otherwise take the next task in your list.
-3. Commit and push after every step. Draft pull request per task, body starts with your list name (`Claimed by: Antigravity A`). Never merge. Push, write one short report, stop. If nothing is left to do, say so and stop.
-4. Never edit a file that belongs to another list.
+2. Continue your own open draft pull request (unfinished work or a review comment) before taking a new task.
+3. Commit and push after every step. One draft pull request per task. Never merge. Push, write one short report, stop.
+4. Never work on another AI's task or files.
 
-## Antigravity: first prove you can see
-Open `assets/cards/fire_station.png` and write in your first pull request what is in it (shapes, colours). If you cannot, write "I cannot see images" and stop. On a cloud machine: `pip install bpy` for Blender and the official Godot 4.8 Linux download. If either fails, say so and stop. Every picture claim says what is in the picture.
+## ChatGPT/Codex: technical and testing. One run every 4 hours, **one task per run**, then stop.
+1. V3-702, ageing: #456 (red).
+2. V3-707, cemeteries: #458, on top of #456.
+3. Tests V3-863 to V3-870 (#533, #534; brief 43).
+4. Testing rows marked ChatGPT in `docs/TESTS.md`, one row per run.
+5. Sample cities, V3-882 (brief 47).
 
-**Review gate:** finish your first piece (before and after pictures: close, play height, far), then you may start **one** next piece in a separate branch while you wait. Do not wire it into the game or copy the look elsewhere. Then wait: never more than two unreviewed pieces.
+## Antigravity: environment graphics, then the new menus
+In this order, one task at a time. Its pictures are its check: before and after at close, play height and far, and say what is in them.
+1. **Ground** (brief 41): #520 is on `main` and is the base; the owner liked its zoomed-out before and after. Improve from there.
+2. **Water and far views** (V3-163).
+3. **Trees** (V3-815). #503 is an earlier try to look at.
+4. **New menus** (V3-880, brief 50): step 1, then stop for review.
 
-| List | First piece | While waiting, then after | Only these files |
-|---|---|---|---|
-| **A** | Ground and far view: land not flat, pale or washed out (brief 41, ground) | V3-163 distant land and waiting plots; then light and sky | `game/shaders/terrain_ground|water|sky.gdshader`, `game/day_night.gd`, `game/graphics_applier.gd`, the land and map view code, `tools/blender/make_land_*`, `assets/models/blender/land/` |
-| **B** | Houses and walk-ups with whole, closed roofs (#388's three are broken; V3-811) | Industry (V3-813), then public buildings (V3-814), then V3-819: approved buildings appear in the game, offices not near-black | `tools/blender/make_home_*`, `make_commercial.py`, new `make_industry*`/`make_civic*`, `assets/models/blender/` (not `land/`), `game/blender_building.gd`, `game/building_view.gd` |
-| **C** | Streets close up (V3-817, from `gpt/V3-817-close-streets`) | Cars and buses (V3-816) | road shaders and `game/road_*`, `game/street_*`, `game/vehicle_models.gd`, `tools/blender/make_vehicles.py` |
+Files: land, water, sky, light, map view, trees; then `ui/` as brief 50 says. **No buildings, cars or props**: the owner is finding those. After each task's first piece you may start the next in a separate branch; never more than two unreviewed.
 
-Trees (V3-815) belong to nobody until the plan thread names a list, after chat 12's trial.
+**Automation** (about every 5 hours): get `main`; continue your open pull request that has a review comment, else the next task in the list. If two pieces wait for review, report that and stop.
 
-## ChatGPT/Codex: technical only
-No graphics, models, textures or looks. In order:
-1. The unfinished release jobs: V3-600 (branch `oc/V3-600-flyover-cars`), V3-801 (#485, red), V3-802 (after 801). V3-601 is done (#486).
-2. Red or unfinished pull requests from `oc/` branches, oldest release need first. #449: show the confirm card and connect it (see its comment). #477: make the text and the code agree. #469: the model check must load, pass `main` and fail the three broken house roofs.
-3. Unclaimed tasks and real faults, one pull request each with a test.
+## OpenCode and Goose: only when the laptop is on
+Technical only; OpenCode's NVIDIA chats cannot see pictures. Branches `oc/` and `goose/`.
 
-**Collisions:** before touching an `oc/` branch, look at its last push. If it is less than an hour old, or it is before 3 AM India time and the branch was pushed tonight, leave it and take the next one.
+| Chat | Tasks |
+|---|---|
+| OpenCode 1 | V3-708 advisors: #488 |
+| OpenCode 2 | V3-705 waterfront (brief 25; rules only, no new art) |
+| OpenCode 3 | V3-604 map views (brief 18) |
+| OpenCode 4 | V3-800 guided run (brief 35) |
+| OpenCode 5 | Red hunts #497, #500, #506, #509 (or #511), then testing rows T01 to T03 |
+| OpenCode 6 | Red hunts #508, #510, #514, #507, then testing row T05 |
+| Goose | #459, #461, #463 (or #493), #482, #472, #483, in that order |
+
+A red test may be a real fault: fix the game if so, never weaken the check. Close a duplicate by saying so in it.
