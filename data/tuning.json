@@ -214,5 +214,6 @@
     "shops_per_route": 500.0,
     "industry_per_route": 900.0,
     "offices_per_route": 250.0
-  }
+  },
+  "district_areas": {"campus_education": 0.15, "park_land_value": 8.0, "park_attraction": 5.0, "industry_capacity": 0.2}
 }

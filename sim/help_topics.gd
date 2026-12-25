@@ -3,6 +3,7 @@ extends RefCounted
 ## What the Help page says. Every line describes something the game really does. Search matches the title, the words and the tags.
 
 const TOPICS: Array[Dictionary] = [
+	{"title": "Special district areas", "tags": "district campus park industry painted area", "text": "In World, open Districts and choose an area kind in the district settings. A campus with a school, college or university improves education coverage for residents there. A park area with a park or visitor centre raises local land value and attracts visitors. An industry area with an extractor and a processing plant raises the production capacity of both. Ordinary districts keep their usual settings."},
 	{"title": "Roads, power and water", "tags": "road street electricity pipe", "text": "Roads carry power and water to everything beside them. Build a road, then put a power plant and a water tower right next to it. Buildings with no road beside them get nothing."},
 	{"title": "Zoning homes, shops and industry", "tags": "zone residential commercial factory", "text": "Pick Homes, Shops or Industry and drag a block beside a road. People build the houses and shops themselves. Keep Industry away from homes because it makes smoke and noise."},
 	{"title": "The demand bars", "tags": "wish want homes shops industry top", "text": "The three bars at the top show what the city wants next: homes, shops or industry. A bar growing upwards means more is wanted, downwards means there is too much. Click the bars, or press N, for the numbers."},
