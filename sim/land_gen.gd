@@ -155,10 +155,10 @@ func fill(terrain: TerrainMap, origin: Vector2i) -> void:
 
 ## Gives a brand new, still empty city this land. `p_type` is one of TYPES, "" to let the seed choose, or "mumbai".
 ## The climate of a generated map: Mumbai is wet, everything else follows the seed.
-static func climate_for_type(type: String, seed: int) -> String:
+static func climate_for_type(type: String, p_seed: int) -> String:
 	if type == "mumbai":
 		return "wet"
-	return RegionLand.climate_for_seed(seed)
+	return RegionLand.climate_for_seed(p_seed)
 
 
 static func apply(world: SimWorld, p_type: String) -> void:
