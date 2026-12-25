@@ -7,7 +7,7 @@ signal hint_changed(text: String, ok: bool)
 signal tool_changed(active: bool)
 signal acted()
 
-enum Kind { NONE, TERRAIN, DISTRICT }
+enum Kind { NONE, TERRAIN, DISTRICT, SANCTUARY }
 
 const REPEAT_SECONDS: float = 0.14
 
@@ -15,6 +15,7 @@ var kind: int = Kind.NONE
 var terrain_tool: int = TerrainTools.Tool.RAISE
 var radius: int = 3
 var district_id: int = 0 # 0 erases
+var protect_sanctuary: bool = true
 
 var _world: SimWorld
 var _camera_rig: CameraRig
@@ -59,6 +60,12 @@ func use_terrain(tool_id: int, p_radius: int) -> void:
 func use_district(id: int) -> void:
 	kind = Kind.DISTRICT
 	district_id = id
+	_activate()
+
+
+func use_sanctuary(protect: bool) -> void:
+	kind = Kind.SANCTUARY
+	protect_sanctuary = protect
 	_activate()
 
 
@@ -160,6 +167,12 @@ func _finish_drag() -> void:
 		_world.finish_day()
 		_world.wide.districts.paint(rect, district_id)
 		acted.emit()
+	elif kind == Kind.SANCTUARY:
+		var rect: Rect2i = TilePicking.rect_between(_drag_start, _hover, Rect2i(0, 0, _world.width, _world.height))
+		if _world.command_bus.paint_sanctuary(rect, protect_sanctuary):
+			acted.emit()
+		else:
+			hint_changed.emit(_world.last_action_error, false)
 
 
 func _after_apply(res: Dictionary) -> void:
@@ -179,7 +192,7 @@ func _preview_tiles() -> Array[Vector2i]:
 		if _pressing and _drag_start.x >= 0 and (terrain_tool == TerrainTools.Tool.RIVER or terrain_tool == TerrainTools.Tool.SLOPE):
 			return TerrainTools._line_tiles(_world, _drag_start, _hover, 1 if terrain_tool == TerrainTools.Tool.RIVER else 2)
 		return TerrainTools.brush_tiles(_world, _hover, radius)
-	if kind == Kind.DISTRICT:
+	if kind in [Kind.DISTRICT, Kind.SANCTUARY]:
 		if _pressing and bounds.has_point(_drag_start):
 			return TilePicking.rect_to_tiles(_drag_start, _hover, bounds)
 		return [_hover]
@@ -211,6 +224,15 @@ func _refresh() -> void:
 		col.a = 0.5
 		text = ("Paint " + str(d.get("name", "district"))) if district_id != 0 else "Remove district paint"
 		text += "\nDrag over an area"
+	elif kind == Kind.SANCTUARY:
+		col = Color(0.35, 0.75, 0.40, 0.5) if protect_sanctuary else Color(0.9, 0.4, 0.25, 0.5)
+		var count: int = 0
+		for tile: Vector2i in tiles:
+			if (_world.sanctuary_layer.get_value(tile.x, tile.y) != 0.0) != protect_sanctuary:
+				count += 1
+		var fee: int = count * _world.sanctuary.cost_per_tile
+		text = "%s  ·  %s" % ["Protect sanctuary" if protect_sanctuary else "Remove sanctuary protection", UiTheme.money(fee)]
+		ok = fee <= _world.funds
 	_mat.albedo_color = col if ok else Color(1.0, 0.28, 0.22, 0.55)
 	for i: int in range(tiles.size()):
 		var t: Vector2i = tiles[i]

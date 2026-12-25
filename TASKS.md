@@ -43,7 +43,20 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 
 **Read `docs/briefs/README.md` and the brief of your task before you start.**
 
-## First release: progress (changed 24 December, 6:00 PM India time)
+**Who owns what: `docs/BOARD.md` (rules there; sign before you work).**
+
+## Now (the owner, 25 December, 5:30 AM India time)
+Technical work first, then testing, then sample cities on every map. **Graphics are on hold until the owner brings bought art**; every graphics row below is parked. Screens and menus are part of the release. Who does what: `docs/BOARD.md`.
+
+| What | ID | Who | State |
+|---|---|---|---|
+| Screens and menus redesigned (design first, the owner approves) | V3-880 | Thread "Redesign the game's look and menus" | design to come |
+| Testing (brief 47) | V3-881 | ChatGPT, Antigravity | todo |
+| Sample cities on every map type and Mumbai (brief 47) | V3-882 | ChatGPT | todo |
+| Painted campus, park and industry areas (brief 48) | V3-883 | ChatGPT | todo |
+| Guided run through the game (brief 35) | V3-800 | Antigravity B | todo |
+
+## First release: progress (changed 25 December, 4:10 AM India time)
 
 The owner will install and play only when it looks and works finished. Everything not listed here comes after.
 
@@ -51,32 +64,42 @@ The owner will install and play only when it looks and works finished. Everythin
 |---|---|---|---|
 | Apartments made with Blender, in the game | V3-810 | GPT | **done** (#394) |
 | Camera no longer goes inside buildings | V3-165 | GPT | **done** (#378) |
-| Houses and walk-ups in Blender | V3-811 | OpenCode (chat 6) | scripts pushed, no models yet |
-| The new shops, offices, homes, industry and public buildings appear in the game | V3-819 | Antigravity | redo |
-| Bare land at the map edge and brown waiting plots (not industry) | V3-163 | Antigravity | waiting |
-| First sample city, residential | V3-801 | GPT | waiting |
+| Houses and walk-ups in Blender | V3-811 | Antigravity (list B) | sent back: broken roofs |
+| The new shops, offices, homes, industry and public buildings appear in the game | V3-819 | Antigravity (list B) | to do (shops first try #468 is red) |
+| Bare land at the map edge and brown waiting plots (not industry) | V3-163 | Antigravity (list A) | waiting |
+| First sample city, residential | V3-801 | ChatGPT | **done** (25 December) |
 | Shops and offices in Blender | V3-812 | OpenCode | **done** (#375); not in the game until V3-819 |
-| Industry, then public buildings, in Blender | V3-813, V3-814 | OpenCode (chat 6) | next |
-| Trees | V3-815 | Antigravity | redo (brief 41) |
-| Cars and buses | V3-816 | Antigravity | **first pass in** (#401), still toy-like |
-| Streets close up | V3-817 | Antigravity | redo |
-| Cars drive on ramps and flyovers | V3-600 | GPT | next |
-| Big cities stay fast | V3-601 | GPT | next |
-| Check that sample cities load and run | V3-802 | GPT | waiting for V3-801 |
+| Industry, then public buildings, in Blender | V3-813, V3-814 | Antigravity (list B) | to remake (first tries not accepted) |
+| Trees | V3-815 | Antigravity (list named after review) | first try in (#503), not reviewed |
+| Cars and buses | V3-816 | Antigravity (list C) | **first pass in** (#401), still toy-like |
+| Streets close up | V3-817 | Antigravity (list C) | redo |
+| Cars drive on ramps and flyovers | V3-600 | ChatGPT | **done** (25 December) |
+| Big cities stay fast | V3-601 | OpenCode | **done** (#486) |
+| Check that sample cities load and run | V3-802 | ChatGPT | **done** (25 December) |
 | Saving keeps everything | V3-763 to V3-766 | OpenCode (chat 4) | **done** (#405, #407, #409, #410) |
 | Parking and Rubbish map views | V3-732, V3-733 | OpenCode (chat 4) | **done** (#424) |
+| Change zones: de-zone, raise or lower density, change type, bulldoze where needed | V3-803 | ChatGPT | next, after V3-802 |
+| Confirm before placing big things | V3-711 | ChatGPT | **done** (25 December) |
+| Rubbish trucks and landfills | V3-603 | ChatGPT | **done** (25 December) |
+| Map views: water pollution, sewage, rubbish | V3-604 | ChatGPT | not started |
+| Research and technology | V3-700, V3-701 | ChatGPT | not reviewed (#460) |
+| Ageing | V3-702 | ChatGPT | red (#456) |
+| Dams, floods, geothermal | V3-703 | ChatGPT | **done** (25 December) |
+| Seasons by region | V3-704 | ChatGPT | red (#448) |
+| Waterfront | V3-705 | ChatGPT | not started |
+| Cemeteries | V3-707 | ChatGPT | not tested (#458) |
+| Advisors with agendas | V3-708 | ChatGPT | unfinished (#488) |
+| Empty land value | V3-709 | ChatGPT | **done** (25 December) |
+| Nature sanctuaries | V3-710 | ChatGPT | **done** (25 December) |
+| Looks asked for earlier: building models, other continents, landmarks, events, road and rail models, icons | V3-135, 136, 147, 152, 155, 156, 168, 177, 178, 183, 409 | Antigravity (B, C) | after their first lists |
 | Final test of the whole game | V3-818 | Claude | after all of the above |
 | Laptop speed test and play | | Owner | after the final test |
 
-Matching looks cover the European, American and Indian styles. The other styles keep their present look until after the release.
+Matching looks cover the European, American and Indian styles. The other styles (V3-155) are part of the release too (the owner, 25 December).
 
 ### GPT: start here (changed 24 December, 9:30 PM India time)
 
-**Technical work only. No graphics, models, textures or looks** (the owner, 24 December). One branch and pull request each; push after every step; never wait for a review or a merge. Do not edit files another open pull request or chat is changing.
-
-1. V3-600 cars on slip ramps and flyovers (brief 14). 2. V3-601 speed in very big cities (brief 15). 3. V3-801 the first sample city (brief 36). 4. V3-802 the check that sample cities load and run. 5. Fix real faults reported by OpenCode chat 9 (draft pull requests with `tests/test_oc_hunt_*.gd`). 6. The later logic features are OpenCode's now.
-
-Your graphics pull requests (#398, #403, #406, #411) now belong to Antigravity: do not push to them. Leave #259 alone.
+**25 December, 3:30 AM: your whole list is in `docs/briefs/45-antigravity-and-codex-online.md`, section ChatGPT/Codex. It is long. OpenCode and Goose have stopped and their unfinished work is yours.**
 
 ### New features (the owner, 2026-12-23)
 Claude teams build how it works, with a plain screen. Antigravity makes the screens and models look right.
@@ -124,13 +147,13 @@ Claude teams build how it works, with a plain screen. Antigravity makes the scre
 | V3-184 | One simple "change this road" panel (lanes and turns, flyover, what goes below, footpath, median) and easier building for beginners | Controls | done | #313, #316, #319. Widening is by click, not by dragging. Not play-tested |
 | V3-185 | The look of the "change this road" panel and the beginner building aids | GPT | done | #332. Not yet tried in Windows |
 | V3-186 | Beginner mode: advanced tools stay hidden until the city grows, with a switch to show everything | Controls | done | #322. Not play-tested |
-| V3-600 | Cars drive on slip ramps and flyover decks (brief 14) | GPT | todo | |
-| V3-601 | Game days stay fast in very big cities (brief 15) | GPT | todo | |
-| V3-602 | A real sewage system: sewer pipes, outlets, treatment plants, water pollution (brief 16) | OpenCode | todo | |
-| V3-603 | Rubbish trucks that drive, and landfills that fill up (brief 17) | OpenCode | todo | |
+| V3-600 | Cars drive on slip ramps and flyover decks (brief 14) | ChatGPT | done | |
+| V3-601 | Game days stay fast in very big cities (brief 15) | OpenCode | done | |
+| V3-602 | A real sewage system: sewer pipes, outlets, treatment plants, water pollution (brief 16) | OpenCode | done | |
+| V3-603 | Rubbish trucks that drive, and landfills that fill up (brief 17) | OpenCode | done | |
 | V3-604 | Map views: water pollution, sewage, piled rubbish (brief 18) | Antigravity | todo | After V3-602, V3-603 and V3-733 |
-| V3-605 | Fuel refinery; ordinary factories use steel, plastics and fuel (brief 19) | OpenCode | todo | |
-| V3-606 | Noise from roads, industry, rail and the airport, with its map view (brief 20) | OpenCode | todo | |
+| V3-605 | Fuel refinery; ordinary factories use steel, plastics and fuel (brief 19) | OpenCode | done | |
+| V3-606 | Noise from roads, industry, rail and the airport, with its map view (brief 20) | OpenCode | done | |
 | V3-720 | Download the free CC0 art (brief 32) | Antigravity | done | #330: 26 texture folders. No tree models, grass cut-outs or cars |
 | V3-721 | One finished street with the free art (brief 33) | Antigravity | in-progress | #331 draft; needs after pictures and the owner's approval |
 | V3-730 | Tests for the route-finding queue (brief 34) | Goose | done | #344 (Goose) |
@@ -139,23 +162,24 @@ Claude teams build how it works, with a plain screen. Antigravity makes the scre
 | V3-733 | Rubbish map view (brief 34) | OpenCode | done | Same branch as V3-732 |
 | V3-734 | Fix the Rubbish help text (brief 34) | Goose | done | #348 (Goose) |
 | V3-735 to V3-754 | Tests for twenty parts of the game logic, one file each (brief 34) | Goose | closed | The merged ones stay. 735 and 736: Goose again; 737: OpenCode chat 5; the rest dropped (24 December) |
-| V3-800 | Guided run through the game (brief 35) | unassigned | todo | Waits for the owner's yes |
+| V3-800 | Guided run through the game (brief 35) | Antigravity B | todo | First release (the owner, 25 December) |
 | V3-810 | Blender buildings: the game uses the apartments (brief 38) | GPT | done | Owner's choice, 24 December |
-| V3-811 | Blender buildings: houses and walk-ups (brief 38) | OpenCode | todo | Chat 2 |
+| V3-811 | Blender buildings: houses and walk-ups (brief 38) | Antigravity | todo | Chat 2 |
 | V3-819 | The game uses the other Blender buildings (brief 38) | Antigravity | todo | First release, after V3-810 |
-| V3-812 | Blender buildings: shops and offices (brief 38) | OpenCode | todo | First task; the plan thread reviews it before the next |
+| V3-812 | Blender buildings: shops and offices (brief 38) | OpenCode | done | First task; the plan thread reviews it before the next |
 | V3-813, V3-814 | Blender buildings: industry, public buildings (brief 38) | OpenCode | todo | Next for chat 1; no wait for review |
 | V3-815 to V3-817 | Trees, cars and streets that look finished (brief 39) | Antigravity | todo | First release |
-| V3-763 to V3-766 | Saving keeps everything (brief 37) | OpenCode | todo | First release. Chat 4 |
+| V3-763 to V3-766 | Saving keeps everything (brief 37) | OpenCode | done | First release. Chat 4 |
 | V3-818 | Final test of the whole game | Claude | todo | When the rest of the first release is merged |
-| V3-828 | Release test: every scenario runs 12 months | OpenCode | todo | Chat 5 |
-| V3-829 | Release test: every map type gives buildable land | OpenCode | todo | Chat 5 |
-| V3-830 | Release test: every transit mode can be built and carries riders | OpenCode | todo | Chat 5 |
-| V3-831 | Release test: every city style grows buildings | OpenCode | todo | Chat 5 |
-| V3-832 | Release test: each cheat and city option works on and off | OpenCode | todo | Chat 5 |
-| V3-833 | Release test: the mod loader loads a mod | OpenCode | todo | Chat 5 |
-| V3-801 | Sample region with finished cities, residential first (brief 36) | GPT | todo | The owner said yes on 24 December |
-| V3-802 | Automatic check that every sample city loads and runs (brief 36) | GPT | todo | After V3-801 and its current queue |
+| V3-828 | Release test: every scenario runs 12 months | OpenCode | done | Chat 5 |
+| V3-829 | Release test: every map type gives buildable land | OpenCode | done | Chat 5 |
+| V3-830 | Release test: every transit mode can be built and carries riders | OpenCode | done | Chat 5 |
+| V3-831 | Release test: every city style grows buildings | OpenCode | done | Chat 5 |
+| V3-832 | Release test: each cheat and city option works on and off | OpenCode | done | Chat 5 |
+| V3-833 | Release test: the mod loader loads a mod | OpenCode | done | Chat 5 |
+| V3-801 | Sample region with finished cities, residential first (brief 36) | ChatGPT | done | The owner said yes on 24 December |
+| V3-802 | Automatic check that every sample city loads and runs (brief 36) | ChatGPT | done | After V3-801 and its current queue |
+| V3-803 | Change zones (brief 46): de-zone tool, density up and down, change of type | ChatGPT | todo | First release, after V3-802 |
 | V3-755 to V3-762 | More logic tests (brief 37) | Goose | closed | 755 to 759 merged; 760 to 762 dropped |
 | V3-163 | Visible faults in today's build, pictures in `docs/reviews/pictures-2026-12-23/`: (1) land outside the city is flat, bare and pale, no hills or water, at the map edge; (2) industry reads as toy blocks with identical chimneys and container stacks, waiting plots as a brown grid, landfill plots as one identical row; (3) mega towers look plain and cartoon-like; (4) balconies are plain dark boxes, home warning icons float over walls; (5) title screen background is faded and dull | Antigravity | todo | Fold into V3-161, V3-147, V3-136, V3-409 and V3-137 where they fit |
 | V3-165 | Dark flat panels with a pale side float in the air beside streets near mid-rise buildings at close zoom. They go when building meshes are hidden; nearby models `walkup_2_2_10_1_2` and `office_1930s_2_2_13_2_3`. Picture: `docs/reviews/pictures-2026-12-23/6-floating-panels.jpg` | Antigravity | todo | A model fault: fix first |
@@ -450,52 +474,66 @@ Acceptance: UI/logic tests covering all five clarity fixes.
 - **P2-1 Playable** (`in-review`, owner: Claude): start and pause menu, named saves, build menu with prices, tool hints, guide, warnings, new camera, roads carry power and water, stable growth and budget, exact saves, no month-end freezes.
 
 ## Antigravity's queue
+
+**Online, on a schedule (25 December, 1:20 AM): `docs/briefs/45-antigravity-and-codex-online.md` is your list (A, B or C, as your prompt says). It replaces the order below.**
+
 Rules: section 9 of `docs/WORKING-TOGETHER.md`. One small pull request each.
+
+**You may be running on a cloud machine with only this repository.** If `godot` or Blender is missing: `pip install bpy`, and download Godot 4.8 for Linux from the official releases on GitHub. If either fails, say so and stop; never push a model or look you could not render and see.
+**First piece tonight:** ground and far view. Open a draft pull request and stop for review. You also take houses (V3-811) from OpenCode: after ground, in order below.
 
 **Graphics only** (24 December, 11:30 PM India time). **One piece at a time: open a draft pull request with before and after pictures close, at play height and far, then stop until the plan thread has reviewed it.** In this order, by what changes the whole view most:
 1. Ground and distance: the land (brief 41, ground) together with light and far views, so nothing is flat, pale or washed out.
-2. Trees (brief 41, tree), used everywhere trees stand.
+2. Trees used everywhere trees stand. Chat 12 is making the one tree (brief 44): do not make another; start from its tree once the plan thread has accepted it.
 3. Shops and offices in the game (V3-819, from `gpt/V3-819-commercial-buildings`): offices must not be near-black.
 4. Houses, industry and public buildings remade in Blender (V3-811, 813, 814).
 5. Streets close up (V3-817), then cars.
 One Blender or Godot run at a time.
 
 ## OpenCode's queue
-**Newest lists: 24 December, 11:45 PM India time. They replace everything said earlier.** Find your chat number and work down your list without stopping or asking. **OpenCode cannot see pictures, so it designs nothing visual** (no new models, textures or shaders): stop any you are doing and leave the pull request as it is. Never say how something looks.
+Added 25 December, 1:00 AM: chat 1 takes V3-708 from chat 5, then the spare fault hunts from the top; chat 2 takes #463, #444, #445 from chat 8, then the hunts from the bottom. Chat 12 did its picture review (#484) and is making one tree. All chats stop when the laptop goes off, about 3 AM.
+**Night lists: 25 December, 12:25 AM India time. They replace everything said earlier and will not change before morning.** Find your chat number. Work down your list, then the Shared spare list, without stopping or asking. **Chats 3 to 11 design nothing visual** (no new models, textures or shaders) and never say how something looks. Only chat 12 does graphics.
 
 **Rules for every chat:** get the latest `main`; one branch `oc/<task>-<name>` and one draft pull request per task, commit and push after every step, never merge, never close Godot by name.
 - **A task is not done until GitHub's "Godot Headless Tests" is green on your pull request.** Look on GitHub before you say so.
-- **`main` is healthy.** A red pull request is a fault in that branch. The `at: cleanup` and `mp3` lines in the log are noise; look for `[FAIL]`, `SCRIPT ERROR` and `Parse Error`.
-- Never say a pull request is merged, or that `main` is broken, without looking on GitHub.
-- Fix a red check at most twice, then write why in the pull request and go on.
+- `main` is healthy. A red pull request is a fault in that branch: look for `[FAIL]`, `SCRIPT ERROR` and `Parse Error` (the `at: cleanup` and `mp3` lines are noise).
+- Fix a red check at most three times, then write why in the pull request and go on.
+- Merge `main` into an old branch before fixing it.
+- A task is **claimed** once any pull request carries its number. Read `TASKS.md` and the open pull requests before starting one.
+- If the model service says you have reached a limit, stop and write it in your report. Do not retry in a loop.
 
-A task is **claimed** once any pull request carries its number. When your list ends, take the top unclaimed task of the Shared spare list.
+**Chat 3 (code).** 1. **V3-600, cars drive on ramps and flyovers (release).** 2. Then your red ones: #448, #437, #464, #460.
 
-**Chat 3 (code; no Godot).** 1. #448: `WeatherSystem` does not parse. 2. #437: `game/refuse_view.gd` does not parse. 3. #464: geothermal plant has no build card, unlock size or model entry, and the new option is not saved or covered. 4. #460: parse error in `tests/test_research.gd`. 5. #387: the help text says power plants and buses burn fuel, and the code does not do that.
+**Chat 4 (code).** 1. Fix the missing warnings for a city with no power or no water, starting from the branch of #433. 2. V3-705 (brief 25, rules only).
 
-**Chat 4 (code; no Godot).** Skip #444, #445 and V3-834 to 837: chat 8 has them. 1. #433 found a real fault: a city with no power or no water gives no warning. Fix the game so that test passes, starting from that branch. 2. V3-705 (brief 25, rules only).
+**Chat 5 (code).** 1. #415: cards without a help topic (College, Column Temple, Expressway and others). 2. #441: parse error at line 7 of its test. 3. #438: nothing grows in the city-style test. 4. V3-708 (brief 22).
 
-**Chat 5 (code; no Godot).** 1. #415: the cards College, Column Temple, Expressway and others have no help topic. 2. #441: parse error at line 7 of `tests/test_oc_mod_loader.gd`. 3. #438: nothing grows in the city-style test. 4. Strengthen #436. 5. V3-708 (brief 22).
+**Chat 6 (code; no more models).** 1. **V3-601, big cities stay fast (release):** measure first, keep the limits in `tests/test_performance.gd` as they are. **Start with this:** since the merges of 25 December (noise, casinos, sewage) the "slowest whole day stays under 50 ms" check fails on some GitHub runs (56 ms on one docs-only pull request). Until you fix it, other chats may see it red; it is not their fault. 2. Spare list.
 
-**Chat 6 (repair only).** 1. #388 (V3-811): make each roof of `home_house_euro`, `home_house_us` and `home_walkup_euro` one closed surface sitting on the walls, with no piece loose. Change nothing else. Check it by measuring the model (brief 42, points 3 and 4), not only by looking. 2. Then the Shared spare list.
+**Chat 7 (code).** 1. #477: make the sanctuary rules real (see the comment on it). 2. V3-710 (brief 29) if not done. 3. Spare list.
 
-**Chat 7 (code; no Godot).** 1. #425: the 50,000-people speed test fails (81 ms against a limit of 50); make the noise code cheaper, do not change the limit. 2. #443: Casino and Casino Resort have no build card picture. 3. #446: Sewage Outlet and Treatment Plant have no build card picture. 4. V3-709 (brief 24, rules only). 5. V3-710 (brief 29).
+**Chat 8 (code).** 1. #449, then #456, then #458 (#431 and #432 are merged). 2. Your red #459, #461, #462, #463, #444, #445.
 
-**Chat 8 (code; no Godot).** #431, #432 and #449 are **not** merged, and GitHub has not tested them because they are stacked on each other. 1. In the order #431, #432, #449, then #456, then #458: merge the branch below (or `main`) into it, push, and get it green. #456 declares `total_after` twice in `tests/test_aging.gd`. Do not open new tasks before these. 2. #461, #462, #463: a plain `Array` is put into an `Array[Dictionary]`. 3. #459: the test's flyover, path and interchange cost 0, so it does not build them properly; fix the test, or the game if the game is wrong. 4. #444 and #445: loading `loans` fails with a type error, and the opened city differs from the original.
+**Chat 9 (code).** 1. **V3-801, the first sample city, residential (release):** as GPT's list describes it, with a test that loads it and runs 12 months with people in it. 2. **V3-802:** sample cities load and run. 3. Fault hunting from the Shared spare list.
 
-**Chat 9 (no Godot).** Hunt for faults a new player would hit, in this order: roads near water and hills; money running out and loans; saving, autosaving and loading; bulldozing and undo; a new city with each map and option. For each real fault, a failing test in `tests/test_oc_hunt_*.gd` and a plain explanation in a draft pull request. No game code. #447 is stopped.
+**Chat 10.** 1. #469, the model check (brief 42): `tests/test_models.gd` does not load (parse error in `ModelCheck`). It must pass on `main` and must **fail** the three house roofs of `oc/V3-811-homes`, which are still broken. 2. Spare list.
 
-**Chat 10 (no Godot needed).** Build the automatic model check of `docs/briefs/42-model-check.md`. GitHub's check is the test run. #455 is stopped.
+**Chat 11 (code).** 1. **V3-819, shops only (release):** #468 has no changes yet, only the claim. 2. Spare list.
 
-**Chat 11 (no Godot).** V3-819, **shops only**: the two shop models already on `main` appear in the game. Take the loading, fitting and tests from `gpt/V3-819-commercial-buildings`; leave offices as they are today. A test shows that a shop lot uses the new model. #452 and #457 are stopped.
+**Chat 12 (seeing chat, FreeLLMAPI).** `docs/briefs/44-seeing-chat.md`: review pictures first; one tree only after the plan thread says go; then stop. After that, review the pictures of any new graphics pull request (Antigravity's included) as they appear.
 
-**Shared spare list** (code chats, top first): V3-604 (brief 18, once V3-602 and 603 are green; branch from them) · V3-838 test: the automatic copy and named checkpoints load back the same city · V3-839 test: saves made by the current `main` still open after your branch's changes to saving · V3-840 test: every advisor message and warning appears in a city that has that problem.
+**Shared spare list** (chats 3 to 11; top first, one at a time)
+1. V3-604 (brief 18, once V3-602 and 603 are on `main`).
+2. Any red pull request older than an hour that its chat is not working on: fix it.
+3. Fault hunts, one pull request each with a failing test in `tests/test_oc_hunt_<area>.gd` and a plain explanation, then fix the fault if it is small: new city with every map and option · saving and loading every system · undo of every tool · money and loans · power and water · roads on hills and water · bulldozing under bridges and flyovers · public transport lines · disasters and recovery · every menu button does something · every build card can be unlocked and placed · numbers shown in panels match the city's real numbers · neighbour deals · a city left alone for 20 years · two cities saved and opened after each other.
+4. Speed: measure one slow part of a 50,000-people city and make it cheaper without changing results, with the numbers before and after.
+5. Help topics: each one says only what the code does.
 
 ## Goose's queue
-**One chat only** (24 December). Rules: section 10 of `docs/WORKING-TOGETHER.md` and **brief 40**, which has the whole queue: fix V3-735 on `goose/V3-735-fires-2`, then V3-736, 738, 748, 749, 752, 753, 754, 760, 761, 762. Push each branch and go straight on; the plan thread opens the pull requests.
+**One chat** (changed 25 December, 4:10 AM India time). The first list (V3-735 to 762) is **done and merged** (#471). Now do **brief 43** (`docs/briefs/43-goose-second-list.md`), V3-850 to V3-873, in order, without stopping. Push each branch; the plan thread opens the pull requests.
 
-## Later (wanted by the owner, low priority)
-A solid general game that looks and feels good comes first. Other ideas are in the table below. Then: Indian festivals; monsoon with flooding and drains; Mumbai style local trains and markets.
+## After the first release (the owner, 25 December)
+A generic game first; then an Indian version of its own, with Indian festivals, monsoon with flooding and drains, Mumbai style local trains and markets, and other theme-specific things. Do not build these now. New graphic themes also wait.
 
 ## Ideas waiting to be assigned
 The owner's answers of 2026-12-23. Assigned to Antigravity on 2026-12-24, after its earlier queue. Listed by what the game gains most. Sizes are estimates: S about one pull request, M two or three, L more.
@@ -516,9 +554,9 @@ The owner's answers of 2026-12-23. Assigned to Antigravity on 2026-12-24, after 
 
 The owner settled: a goal opens technology and a research centre researches it; top resource steps are unlimited, costly and risky; dams can flood the city, with a preview, warning and off switch; seasonal looks only if they cost little speed and memory; ageing is real; advisors have agendas; waterfront is drawn along the shore; sea-view homes grow dear.
 
-**Still open:** painted campus, park and industry areas (undecided; until then one extractor and one refinery with upgrades should meet demand).
+**Decided 25 December:** painted campus, park and industry areas are in (V3-883, brief 48).
 
-**Left out:** long goods chains and elections (not wanted); running your own freight routes (unsure). Monsoon stays under "Later".
+**Left out:** long goods chains and elections (not wanted); running your own freight routes (unsure).
 
 | ID | Fault | Owner | Status | Notes |
 |---|---|---|---|---|

@@ -9,7 +9,7 @@ const OPS := preload("res://game/buildinggen/building_mesh_ops.gd")
 ## Plants, works, mines and factories get a wire fence with a gate.
 const WORKS: Array[String] = ["coal_plant", "gas_plant", "oil_plant", "waste_plant", "nuclear_plant", "fusion_plant", "sky_well", "water_pump",
 	"water_works", "deep_wells", "water_treatment", "landfill", "recycling_center", "coal_mine", "oil_well", "ore_mine", "steel_mill",
-	"plastics_plant", "electronics_factory", "chip_factory", "food_plant", "trade_depot", "research_institute"]
+	"plastics_plant", "electronics_factory", "fuel_refinery", "chip_factory", "food_plant", "trade_depot", "research_institute"]
 ## Public buildings get a hedge at the back and sides, and lamps and shrubs; the front stays open to the street.
 const CIVIC: Array[String] = ["police_station", "police_hq", "fire_station", "fire_hq", "health_clinic", "hospital", "elementary_school",
 	"library", "high_school", "college", "university", "mayor_house", "city_hall", "museum", "opera_house", "visitor_centre", "farmers_market"]
