@@ -45,16 +45,18 @@ Owner: **City**, **Roads**, **Controls**, **Interface**, **Graphics** and **Mods
 
 **Who owns what: `docs/BOARD.md` (rules there; sign before you work).**
 
-## Now (the owner, 25 December, 5:30 AM India time)
-Technical work first, then testing, then sample cities on every map. **Graphics are on hold until the owner brings bought art**; every graphics row below is parked. Screens and menus are part of the release. Who does what: `docs/BOARD.md`.
+## Now (25 December, 12:30 PM India time)
+Technical, then testing (`docs/TESTS.md`), then sample cities. Environment graphics are in house again (Antigravity); buildings, cars and props wait for the owner. Who does what: `docs/BOARD.md` and brief 45.
 
 | What | ID | Who | State |
 |---|---|---|---|
-| Screens and menus redesigned (design first, the owner approves) | V3-880 | Thread "Redesign the game's look and menus" | design to come |
-| Testing (brief 47) | V3-881 | ChatGPT, Antigravity | todo |
-| Sample cities on every map type and Mumbai (brief 47) | V3-882 | ChatGPT | todo |
-| Painted campus, park and industry areas (brief 48) | V3-883 | ChatGPT | todo |
-| Guided run through the game (brief 35) | V3-800 | Antigravity B | todo |
+| Ageing; cemeteries | V3-702, V3-707 | ChatGPT | #456 red |
+| Advisors, waterfront, map views, guided run | V3-708, 705, 604, 800 | OpenCode | todo |
+| Change zones; research; seasons; painted areas | V3-803, 700/701, 704, 883 | | **done** (25 December) |
+| Ground, water and far views, trees | V3-163, 815 | Antigravity | in-progress |
+| New menus (brief 50; design approved) | V3-880 | Antigravity | after the environment |
+| Testing | V3-881 | by row in `docs/TESTS.md` | todo |
+| Sample cities on every map type and Mumbai | V3-882 | ChatGPT | after testing |
 
 ## First release: progress (changed 25 December, 4:10 AM India time)
 
@@ -78,14 +80,14 @@ The owner will install and play only when it looks and works finished. Everythin
 | Check that sample cities load and run | V3-802 | ChatGPT | **done** (25 December) |
 | Saving keeps everything | V3-763 to V3-766 | OpenCode (chat 4) | **done** (#405, #407, #409, #410) |
 | Parking and Rubbish map views | V3-732, V3-733 | OpenCode (chat 4) | **done** (#424) |
-| Change zones: de-zone, raise or lower density, change type, bulldoze where needed | V3-803 | ChatGPT | next, after V3-802 |
+| Change zones: de-zone, raise or lower density, change type, bulldoze where needed | V3-803 | ChatGPT | **done** (25 December) |
 | Confirm before placing big things | V3-711 | ChatGPT | **done** (25 December) |
 | Rubbish trucks and landfills | V3-603 | ChatGPT | **done** (25 December) |
 | Map views: water pollution, sewage, rubbish | V3-604 | ChatGPT | not started |
-| Research and technology | V3-700, V3-701 | ChatGPT | not reviewed (#460) |
+| Research and technology | V3-700, V3-701 | ChatGPT | **done** (25 December) |
 | Ageing | V3-702 | ChatGPT | red (#456) |
 | Dams, floods, geothermal | V3-703 | ChatGPT | **done** (25 December) |
-| Seasons by region | V3-704 | ChatGPT | red (#448) |
+| Seasons by region | V3-704 | ChatGPT | **done** (25 December) |
 | Waterfront | V3-705 | ChatGPT | not started |
 | Cemeteries | V3-707 | ChatGPT | not tested (#458) |
 | Advisors with agendas | V3-708 | ChatGPT | unfinished (#488) |
@@ -179,7 +181,7 @@ Claude teams build how it works, with a plain screen. Antigravity makes the scre
 | V3-833 | Release test: the mod loader loads a mod | OpenCode | done | Chat 5 |
 | V3-801 | Sample region with finished cities, residential first (brief 36) | ChatGPT | done | The owner said yes on 24 December |
 | V3-802 | Automatic check that every sample city loads and runs (brief 36) | ChatGPT | done | After V3-801 and its current queue |
-| V3-803 | Change zones (brief 46): de-zone tool, density up and down, change of type | ChatGPT | todo | First release, after V3-802 |
+| V3-803 | Change zones (brief 46): de-zone tool, density up and down, change of type | ChatGPT | done | First release, after V3-802 |
 | V3-755 to V3-762 | More logic tests (brief 37) | Goose | closed | 755 to 759 merged; 760 to 762 dropped |
 | V3-163 | Visible faults in today's build, pictures in `docs/reviews/pictures-2026-12-23/`: (1) land outside the city is flat, bare and pale, no hills or water, at the map edge; (2) industry reads as toy blocks with identical chimneys and container stacks, waiting plots as a brown grid, landfill plots as one identical row; (3) mega towers look plain and cartoon-like; (4) balconies are plain dark boxes, home warning icons float over walls; (5) title screen background is faded and dull | Antigravity | todo | Fold into V3-161, V3-147, V3-136, V3-409 and V3-137 where they fit |
 | V3-165 | Dark flat panels with a pale side float in the air beside streets near mid-rise buildings at close zoom. They go when building meshes are hidden; nearby models `walkup_2_2_10_1_2` and `office_1930s_2_2_13_2_3`. Picture: `docs/reviews/pictures-2026-12-23/6-floating-panels.jpg` | Antigravity | todo | A model fault: fix first |
