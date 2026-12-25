@@ -136,12 +136,12 @@ func apply_quality(s: GameSettings) -> void:
 ## Light the higher settings can afford: colour bounced off nearby surfaces and reflections (High), and light that bounces
 ## across the whole city (Very high). None of this needs ray tracing hardware.
 func _apply_high_light(env: Environment, preset: GameSettings.QualityPreset) -> void:
-	env.ssil_enabled = preset >= GameSettings.QualityPreset.HIGH
+	env.ssil_enabled = false
 	env.ssil_radius = 6.0
 	env.ssil_intensity = 0.8
-	env.ssr_enabled = preset >= GameSettings.QualityPreset.HIGH
+	env.ssr_enabled = false
 	env.ssr_max_steps = 48
-	env.sdfgi_enabled = preset >= GameSettings.QualityPreset.ULTRA
+	env.sdfgi_enabled = false
 	env.sdfgi_use_occlusion = true
 	env.sdfgi_min_cell_size = 1.0
 	env.sdfgi_energy = 0.8
