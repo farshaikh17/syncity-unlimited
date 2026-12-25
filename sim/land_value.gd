@@ -59,9 +59,30 @@ static func step_base_rows(world: SimWorld, y_start: int, y_end: int) -> void:
 	var tree_soft: float = float(lv_cfg.get("avenue_tree_softening", 0.5))
 	var noise_pen: float = float(lv_cfg.get("noise_penalty", 0.3))
 	var rg: RoadGraph = world.road_graph
+	# Empty zoned plots (waiting for a building) are more sensitive to their surroundings.
+	var empty_poll_mult: float = float(lv_cfg.get("empty_plot_pollution_multiplier", 1.5))
+	var empty_park_mult: float = float(lv_cfg.get("empty_plot_park_multiplier", 1.5))
+	var zl: PackedByteArray = world.zone_layer.raw_bytes()
+	var t2b: PackedInt32Array = world.tile_to_building
+	var sl: PackedByteArray = world.sanctuary_layer.raw_bytes()
+	var sanctuary_bonus: float = float(lv_cfg.get("sanctuary_bonus", 15.0))
+	var districts: DistrictsSystem = world.wide.districts
+	var has_area_bonus: bool = not districts.active_kinds.is_empty()
+	var district_ids: PackedByteArray = districts.layer.raw_bytes() if has_area_bonus else PackedByteArray()
 	for i: int in range(start_i, end_i):
 		var cov_avg: float = (cov_p[i] + cov_f[i] + cov_h[i] + cov_e[i]) * cov_scale
-		var val: float = base_val + wb[i] + pb[i] + cov_avg - pol[i] * 0.5 - crm[i] * 0.3 - nz[i] * noise_pen
+		var pol_pen: float = pol[i] * 0.5
+		var park_bonus: float = pb[i]
+		var sanct_bonus: float = 0.0
+		if int(sl[i]) != 0:
+			sanct_bonus = sanctuary_bonus
+		# An empty zoned plot feels pollution more and values parks more.
+		if int(zl[i]) != int(Zones.Type.NONE) and t2b[i] < 0:
+			pol_pen *= empty_poll_mult
+			park_bonus *= empty_park_mult
+		var val: float = base_val + wb[i] + park_bonus + cov_avg - pol_pen - crm[i] * 0.3 + sanct_bonus - nz[i] * noise_pen
+		if has_area_bonus:
+			val += districts.area_bonus(district_ids[i], "park", "park_land_value")
 		var tv: float = traf[i]
 		if tv > 0.0:
 			var noise: float = tv * noise_k

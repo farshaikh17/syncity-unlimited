@@ -10,7 +10,8 @@ signal changed()
 const MAX_STEPS: int = 50
 const TYPES: Array = [CommandBus.CommandType.PLACE_ROAD, CommandBus.CommandType.ZONE_AREA, CommandBus.CommandType.PLACE_SERVICE,
 	CommandBus.CommandType.PLACE_ROUNDABOUT, CommandBus.CommandType.PLACE_RAMP, CommandBus.CommandType.PLACE_INTERCHANGE, CommandBus.CommandType.SET_LANES,
-	CommandBus.CommandType.WIDEN_ROADS, CommandBus.CommandType.RESHAPE, CommandBus.CommandType.FLYOVER, CommandBus.CommandType.PATH, CommandBus.CommandType.FOOTBRIDGE]
+	CommandBus.CommandType.WIDEN_ROADS, CommandBus.CommandType.RESHAPE, CommandBus.CommandType.FLYOVER, CommandBus.CommandType.PATH, CommandBus.CommandType.FOOTBRIDGE,
+	CommandBus.CommandType.SANCTUARY]
 
 var _world: SimWorld
 var _undo: Array[Dictionary] = []
@@ -62,6 +63,10 @@ func _snapshot() -> Dictionary:
 
 func _on_about_to_run(cmd: Dictionary) -> void:
 	_before = _snapshot() if TYPES.has(int(cmd["type"])) else {}
+	if int(cmd["type"]) == CommandBus.CommandType.SANCTUARY:
+		_before["sanctuary"] = _world.sanctuary_layer.to_bytes().duplicate()
+	if int(cmd["type"]) == CommandBus.CommandType.ZONE_AREA:
+		_before["occupied"] = _world.tile_to_building.duplicate()
 	_world.last_land_change = {}
 
 
@@ -110,8 +115,17 @@ func _on_dispatched(cmd: Dictionary) -> void:
 	for uid_v: Variant in _world.utilities.utility_buildings.keys():
 		if not (b["utilities"] as Array).has(uid_v):
 			new_srv.append((_world.utilities.utility_buildings[uid_v] as Dictionary)["origin"])
-	if zone_changes.is_empty() and road_changes.is_empty() and new_srv.is_empty():
+	if zone_changes.is_empty() and road_changes.is_empty() and new_srv.is_empty() and not b.has("sanctuary"):
 		return
+	if b.has("sanctuary"):
+		entry["sanctuary"] = b["sanctuary"]
+	if b.has("occupied"):
+		var occupied: PackedInt32Array = b["occupied"]
+		var old_ids: Dictionary[int, int] = {}
+		for index: int in zone_changes:
+			if occupied[index] >= 0:
+				old_ids[index] = occupied[index]
+		entry["occupied"] = old_ids
 	entry["zones"] = zone_changes
 	entry["roads"] = road_changes
 	entry["centers"] = old_extras.centers
@@ -149,6 +163,8 @@ static func _label(cmd: Dictionary) -> String:
 			return "footbridge"
 		CommandBus.CommandType.SIDEWALK:
 			return "footpath"
+		CommandBus.CommandType.SANCTUARY:
+			return "sanctuary change"
 		CommandBus.CommandType.ZONE_AREA:
 			return "zone"
 	return "building"
@@ -174,6 +190,8 @@ func undo() -> String:
 		TerrainTools.commit_change(_world, land)
 	var zones: Dictionary = entry["zones"] as Dictionary
 	_restore_zones(zones)
+	if entry.has("sanctuary"):
+		_world.sanctuary_layer.from_bytes(entry["sanctuary"])
 	_world.funds += int(entry["cost"])
 	var used_back: Dictionary = entry.get("materials", {}) as Dictionary
 	for k_v: Variant in used_back.keys():
@@ -206,7 +224,8 @@ func redo() -> String:
 ## Something stops an undo when a building has grown on land the command zoned, or a road it laid is now in use by other things.
 func _blocked(entry: Dictionary) -> String:
 	for idx_v: Variant in (entry["zones"] as Dictionary).keys():
-		if _world.tile_to_building[int(idx_v)] >= 0:
+		var bid: int = _world.tile_to_building[int(idx_v)]
+		if bid >= 0 and bid != int(entry.get("occupied", {}).get(idx_v, -1)):
 			return "Buildings have grown on this zone. Bulldoze them first."
 	return ""
 
@@ -256,7 +275,7 @@ func _restore_zones(zones: Dictionary) -> void:
 			var run: Rect2i = Rect2i(int((cells[i] as Array)[0]), int(y_v), j - i + 1, 1)
 			_world._paint_zone_rect(run, int((cells[i] as Array)[1]))
 			i = j + 1
-	_world._refresh_lots_in_rect(bounds)
+	_world._refresh_lots_in_rect(bounds, true)
 	_world.utilities.recompute(_world)
 	_world.zones_changed.emit(bounds)
 	_world.utilities_changed.emit()
