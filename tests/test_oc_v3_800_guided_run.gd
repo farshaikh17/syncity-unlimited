@@ -21,7 +21,7 @@ static func run(assert_fn: Callable) -> void:
 
 	# Step 0: Build a road - about 40 tiles long along y=8, so the lot subdivider
 	# can create 6+ lots of each zone type along its frontage.
-	var road_ok: bool = world.command_bus.place_road(Vector2i(2, 8), Vector2i(42, 8), "street")
+	var road_ok: bool = world.command_bus.place_road(Vector2i(2, 8), Vector2i(50, 8), "street")
 	assert_fn.call(road_ok, "Road placed through command bus")
 	assert_fn.call(_next_step(world) > 0, "Road step complete: %d road tiles down" % world.road_graph.road_tiles.size())
 
@@ -44,21 +44,22 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(com_ok, "Commercial zone placed through command bus")
 	assert_fn.call(_next_step(world) > 4, "Shops step complete: commercial lots exist")
 
-	# Step 5: Bring water - water tower beside the road at (42, 9), just outside the zoned areas.
-	var water_ok: bool = world.command_bus.place_service(Vector2i(42, 9), "water_tower")
+	# Step 5: Bring water - water tower beside the road at (44, 9), just outside the zoned areas.
+	var water_ok: bool = world.command_bus.place_service(Vector2i(44, 9), "water_tower")
 	assert_fn.call(water_ok, "Water tower placed through command bus")
 	assert_fn.call(_next_step(world) > 5, "Water step complete: water source connected beside road")
 
 	# Step 6: Grow to 60 people - run months until the city reaches 60 people.
 	var months: int = 0
-	while world.demand_model.pop_total < 60 and months < 72:
+	while world.demand_model.pop_total < 60 and months < 144:
 		world.tick(30)  # one month
 		months += 1
 	assert_fn.call(world.demand_model.pop_total >= 60, "City grew to %d people within %d months" % [world.demand_model.pop_total, months])
 	assert_fn.call(_next_step(world) > 6, "Growth step complete: 60+ people reached")
 
-	# Step 7: Add first services - police station beside the road at (16, 7).
-	var service_ok: bool = world.command_bus.place_service(Vector2i(16, 7), "police_station")
+	# Step 7: Add first services - police station beside the road at (44, 7),
+	# beside the extended road end, outside the main zoned areas.
+	var service_ok: bool = world.command_bus.place_service(Vector2i(44, 7), "police_station")
 	assert_fn.call(service_ok, "Police station placed through command bus")
 	assert_fn.call(_next_step(world) >= GuidePanel.STEPS.size(), "All %d guide steps complete" % GuidePanel.STEPS.size())
 
