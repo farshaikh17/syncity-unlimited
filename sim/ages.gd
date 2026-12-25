@@ -83,7 +83,9 @@ func step_month(world: SimWorld) -> Dictionary:
 	var elderly_death_rate: float = float(rates.get("elderly_death_rate", 4.17))
 	var births: int = 0
 	var deaths: int = 0
-	for bid_v: Variant in ages.keys():
+	var building_ids: Array = ages.keys()
+	building_ids.sort()
+	for bid_v: Variant in building_ids:
 		var bid: int = int(bid_v)
 		var a: Dictionary = ages[bid] as Dictionary
 		if not world.buildings.has(bid):
