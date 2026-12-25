@@ -1,6 +1,6 @@
 # Handoff: Gemini is the coordinator
 
-Updated 25 December, 4:30 PM India time. **Where this and the repository disagree, the repository is right.** A newer decision of the owner beats anything written here.
+Updated 26 December, 12:50 AM India time. **Where this and the repository disagree, the repository is right.** A newer decision of the owner beats anything written here.
 
 ## 0. Read this first
 
@@ -40,6 +40,8 @@ Updated 25 December, 4:30 PM India time. **Where this and the repository disagre
 
 Key points (full text in PLAN-V3): block zoning with automatic small streets; lane control, traffic lights, one-way roads, roundabouts and bus lanes; curved roads, highways, public transport, rail; 200,000 people as the first size goal; several map sizes and a Mumbai island map; neighbours, trade, coal and oil that run out; weather, disasters; loans, and a mayor who is asked to resign after too many; homes people can afford, slums with an off switch; a never-ending game with mega projects and wonders; a tucked-away cheat menu; options before a new game; calm music; outside mods and an AI player; no difficulty levels, no elections, no transport challenges.
 
+**26 December, newest, wins over anything below:** speed first (at least 30 fps on Medium in a busy city, as fast as possible); the style is **clean, slightly cartoonish Quaternius, not realistic**, using the owner's downloaded packs; other AIs review those; new menus and ground and water at once, by different AIs; animals roam for looks only; Windows only.
+
 **Decisions newer than the plan (all from the owner):**
 - Every generic feature that was discussed is in the first release, including painted campus, park and industry areas and the guided run. Nothing is "after the release".
 - **Out until a separate Indian version later:** Indian festivals, monsoon, local trains, markets and other theme-only things. The European, American and Indian building styles stay part of the game.
@@ -51,113 +53,33 @@ Key points (full text in PLAN-V3): block zoning with automatic small streets; la
 - Phones and Macs are wanted, but there is a plan only (brief 49). No building tasks yet.
 - The name stays. "Sync City" was suggested and is undecided (it is close to "SimCity"). Rename nothing.
 
-## 3. Where things stand (4:30 PM, 25 December)
+## 3. Where things stand (26 December, 12:10 AM, from your own update)
+Merged on 25 December (main at 7eedc51): #533, #534, #541, #544, #540, #456, #550, #551, #552, #559.
 
-**Technical, 6 tasks left on the board:**
-| Task | What | Who | Pull request | State |
-|---|---|---|---|---|
-| V3-702 | Ageing | ChatGPT | #456 | red on the 12:30 board; its newest check has since passed, ready to look at |
-| V3-707 | Cemeteries | ChatGPT | #458 | waits for #456; no check result yet |
-| V3-708 | Advisors with agendas | OpenCode 1 | #488 | unfinished; last check cancelled |
-| V3-705 | Waterfront | OpenCode 2 | none | not started |
-| V3-604 | Map views: water pollution, sewage, rubbish | OpenCode 3 | none | not started |
-| V3-800 | Guided run | OpenCode 4 | none | not started |
+**Ready for review:** #458, #545, #547, #548, #549, #554, #555, #556, #557, #558, #560, #561, #563, #564, #459, #461, #472, #482, #483, #493, #497, #500, #506, #509, #510, #514. #567 (sample cities) was pending. #553, #562, #566 wait for the pack review (V3-926).
 
-Merged on 25 December: V3-600, 603, 700/701, 703, 704, 709, 710, 711, 801, 802, 803, 883, and the ground work (#520).
+**Unfinished:** #546, #488, #565, #508, #469, test T05; T04 waits for the new menus.
 
-**Waiting or open, with a passing check:** #540 (water and far views, Antigravity), #541 (test T06, ChatGPT), #533 and #534 (tests V3-863 to 870, ChatGPT). Whether each is finished was not looked at. Also open: many older test and hunt pull requests (lists in section 4).
+**Speed, the main problem** (empty map, owner's laptop): Low 26 to 35 fps, Medium 18 to 23, High 6 to 7, Very high 2 to 4. Details and suspects: [brief 51](briefs/51-speed.md).
 
-**Then:** testing (`docs/TESTS.md`, T01 to T13), sample cities (V3-882), graphics, new menus (V3-880), the final test (V3-818), and the owner's own play test on the laptop.
+## 4. The jobs now, and their prompts
+The table is in [BOARD.md](BOARD.md); briefs [50](briefs/50-new-interface.md), [51](briefs/51-speed.md), [52](briefs/52-ground-and-water.md), [53](briefs/53-quaternius-models.md). No two jobs share files; keep it so. The owner pastes each prompt, one per chat.
 
-**Not proven:** "merged" means GitHub's automatic check passed. Much has not been seen on screen or played. One cloud test round passed on 23 December and a lot was added since. Speed on the owner's laptop (16 GB, Intel UHD, no graphics card) has not been measured.
+**Order of merging:** green test and fix pull requests; then V3-920, after which the owner builds, runs the speed test and pastes you the result; then speed jobs one at a time, with a speed test after each two or three; then ground and water, menus, models, animals. A speed job that shows no gain on the laptop is not finished. After V3-920, send the biggest costs to the job that owns those files.
 
-**A playable Windows build:** GitHub, Actions, "Windows build", Run workflow on `main`; a few minutes later download "Syncity-Windows", extract all, open Syncity.
+**Prompts** (ChatGPT and each chat; the start of each is the same: "Repo farshaikh17/syncity-unlimited. Get the latest main, read docs/BOARD.md and docs/briefs/. Sign with a draft pull request before working. Change only your job's files. Run the tests, push, never merge, never weaken a test, report what passed, what you measured and what is left, then stop.")
+| Chat | Then add |
+|---|---|
+| ChatGPT/Codex | Your job: V3-920, brief 51. |
+| Antigravity A | Your job: V3-921, briefs 52 and 51. Attach before and after pictures. |
+| Antigravity B | Your job: V3-880 step 1, brief 50. Light and dark side by side, then stop. |
+| Antigravity C (laptop) | Your job: V3-926, brief 53. The packs are in my Downloads 3D folder. |
+| OpenCode 1 / 2 / 3 | Your job: V3-923 / V3-924 / V3-925, brief 51. You cannot judge looks; change nothing visible without saying so. |
+| OpenCode 4 / 5 / 6 | Your job: #546 / #488 / #508, then #469, then T05 of docs/TESTS.md. |
+| Goose | Your job: #565, merge main first. |
+| Second Claude | Your job: V3-928, then V3-927, brief 53, only after I say V3-926 and V3-925 are merged. |
 
-**Open points**
-- Issue #519: how maps mark places for dams and geothermal.
-- Old red "Hunt:" and test pull requests: each may point at a real fault.
-- Selling goods to a computer-run town has no upper limit.
-- On hold because the owner is finding them: buildings, cars, props and streets. Keep their pull requests (#522, #525, #426, #447, #457, #455, #452) open and untouched.
-
-## 4. Operating guides
-
-Every prompt below is complete. The owner copies it as it is.
-
-**What a good report looks like (all of them):** task number, pull request link, the commit pushed, what was run and its real result ("PASSED", or the failing lines), what is left, what they did not check. "Should work", "looks good" or no link is not a report: ask again.
-
-### ChatGPT / Codex (online)
-- **Good at:** technical rules and tests. **Bad at / limits:** runs out of usage often. Graphics are not its job.
-- **Start:** a scheduled run **every 4 hours, one task per run**. The owner sets that schedule in ChatGPT.
-- **Order:** 1. V3-702 (#456). 2. V3-707 (#458, on top of #456). 3. V3-863 to 870 (#533, #534). 4. One testing row marked ChatGPT per run (T06 to T13; T11 only after V3-702). 5. Sample cities (brief 47).
-- **Prompt:**
-```
-Repo farshaikh17/syncity-unlimited. Get the latest main, read docs/BOARD.md and follow the ChatGPT/Codex section of docs/briefs/45-antigravity-and-codex-online.md. Do one task only: continue your open draft pull request, or take the next one and sign it first. Run the tests, push, never merge. Report the task, the link, what passed or failed and what is left, then stop.
-```
-- **Stuck:** limit reached, wait for the next run. Red check: the next run continues the same branch. Same failure three times: give the task and the error to OpenCode or Antigravity, same branch.
-
-### Antigravity (online and laptop)
-- **Good at:** graphics and screens, because it can see its own pictures. **Bad at / limits:** weekly credits; its street pictures were judged not good enough and its first ground only a small gain, so check pictures yourself.
-- **Start:** one chat, plus its automation about every 5 hours (set to 9, 14, 19, 0 and 5 o'clock India time, Medium). Older "list A, B, C" technical prompts are out of date.
-- **Order:** 1. Ground (improve on #520). 2. Water and far views (V3-163, #540). 3. Trees (V3-815; #503 is an earlier try). 4. New menus (brief 50), step 1, then stop for approval. No buildings, cars or props. Never more than two unreviewed pieces.
-- **Prompt (chat):**
-```
-Repo farshaikh17/syncity-unlimited. Get the latest main, read docs/BOARD.md and the Antigravity section of docs/briefs/45-antigravity-and-codex-online.md. Continue your open pull request if it has a comment, else take the next task and sign it. Add before and after pictures (close, play height, far) to the pull request and say what is in each. Run the tests, push, never merge, report and stop.
-```
-- **Automation prompt:** the same text, with this added at the end: `If two of your pull requests already wait for review, only say so and stop.`
-- **Stuck:** out of credits, wait for the weekly refill and do not hand graphics to an AI that cannot see. It cannot render: it must say so and push no model or look. Failed check: it fixes the same branch.
-
-### OpenCode (laptop only, free models)
-- **Good at:** small, clearly described code and test tasks, in parallel. **Bad at:** visual work, vague tasks, claiming success without looking. Its free NVIDIA chats **cannot be trusted with pictures**, so they never design or judge anything visual.
-- **Limits:** at most 12 chats (memory); they share one free limit; stop all when the laptop is off. No paid models, no extra accounts, do not run a service into its limit.
-- **Start:** open the OpenCode app, project "Claude", one chat per number, each with its own copy of the project (folder `syncity-opencode-<number>`). Paste that chat's prompt.
-- **Order:** chat 1 V3-708 · chat 2 V3-705 · chat 3 V3-604 · chat 4 V3-800 · chat 5 the hunts, then tests T01 to T03 · chat 6 the other hunts, then T05. Start chat 5's T02 and T03 only after chat 6 has finished #510 and #508, which cover the same ground.
-- **Prompts.** Each starts with the same rules; here they are written out in full.
-
-Chat 1:
-```
-Repo farshaikh17/syncity-unlimited, in your own copy. Get the latest main, read docs/BOARD.md, docs/WORKING-TOGETHER.md (section 11) and the OpenCode table in docs/briefs/45-antigravity-and-codex-online.md. You are OpenCode chat 1. Sign with a draft pull request before working. Technical work only, nothing visual. Never merge, never weaken a test, never close Godot by name. Run the tests and check GitHub before saying it passed. Push, report the link, result and what is left, then stop. Your task: V3-708, advisors with agendas. Continue the branch of pull request #488.
-```
-
-Chat 2:
-```
-Repo farshaikh17/syncity-unlimited, in your own copy. Get the latest main, read docs/BOARD.md, docs/WORKING-TOGETHER.md (section 11) and the OpenCode table in docs/briefs/45-antigravity-and-codex-online.md. You are OpenCode chat 2. Sign with a draft pull request before working. Technical work only, nothing visual. Never merge, never weaken a test, never close Godot by name. Run the tests and check GitHub before saying it passed. Push, report the link, result and what is left, then stop. Your task: V3-705, waterfront. Read docs/briefs/25-waterfront.md. Rules only, no new art.
-```
-
-Chat 3:
-```
-Repo farshaikh17/syncity-unlimited, in your own copy. Get the latest main, read docs/BOARD.md, docs/WORKING-TOGETHER.md (section 11) and the OpenCode table in docs/briefs/45-antigravity-and-codex-online.md. You are OpenCode chat 3. Sign with a draft pull request before working. Technical work only, nothing visual. Never merge, never weaken a test, never close Godot by name. Run the tests and check GitHub before saying it passed. Push, report the link, result and what is left, then stop. Your task: V3-604, map views for water pollution, sewage and rubbish. Read docs/briefs/18-antigravity-map-views.md; the task is yours now.
-```
-
-Chat 4:
-```
-Repo farshaikh17/syncity-unlimited, in your own copy. Get the latest main, read docs/BOARD.md, docs/WORKING-TOGETHER.md (section 11) and the OpenCode table in docs/briefs/45-antigravity-and-codex-online.md. You are OpenCode chat 4. Sign with a draft pull request before working. Technical work only, nothing visual. Never merge, never weaken a test, never close Godot by name. Run the tests and check GitHub before saying it passed. Push, report the link, result and what is left, then stop. Your task: V3-800, the guided run. Read docs/briefs/35-guided-run.md.
-```
-
-Chat 5:
-```
-Repo farshaikh17/syncity-unlimited, in your own copy. Get the latest main, read docs/BOARD.md, docs/WORKING-TOGETHER.md (section 11) and the OpenCode table in docs/briefs/45-antigravity-and-codex-online.md. You are OpenCode chat 5. Sign with a draft pull request before working. Technical work only, nothing visual. Never merge, never weaken a test, never close Godot by name. Run the tests and check GitHub before saying it passed. Push, report the link, result and what is left, then stop. Your tasks: the red pull requests #497, #500, #506 and #509 (or #511; close the duplicate saying so). Merge main into each first; a red test may be a real fault, so fix the game. Then rows T01, T02 and T03 of docs/TESTS.md (do T02 and T03 only if #510 and #508 are finished).
-```
-
-Chat 6:
-```
-Repo farshaikh17/syncity-unlimited, in your own copy. Get the latest main, read docs/BOARD.md, docs/WORKING-TOGETHER.md (section 11) and the OpenCode table in docs/briefs/45-antigravity-and-codex-online.md. You are OpenCode chat 6. Sign with a draft pull request before working. Technical work only, nothing visual. Never merge, never weaken a test, never close Godot by name. Run the tests and check GitHub before saying it passed. Push, report the link, result and what is left, then stop. Your tasks: the red pull requests #508, #510, #514 and #507. Merge main into each first; a red test may be a real fault, so fix the game. Then row T05 of docs/TESTS.md.
-```
-
-- **Seeing chat (chat 12, FreeLLMAPI "auto"):** can look at pictures, but only while the FreeLLMAPI app is open on the laptop, and its quality can vary. Use it as a second pair of eyes (brief 44): it must describe what it sees, or say it cannot.
-- **Stuck:** *stops early:* paste "Continue your task; check git status and your pull request first." *Loops or repeats the same error:* stop it, start a new chat with the same number and prompt. *Red check:* "Read the failing lines of Godot Headless Tests, fix, push" (three tries, then give it to ChatGPT). *Limit reached:* stop; do not retry in a loop. *Godot pop-ups or a slow laptop:* stop the extra chats; never end all Godot processes at once.
-
-### Goose (laptop only, free NVIDIA model)
-- **Good at:** fast small fixes and tests. **Bad at:** it once pushed without running tests; it loops when its 5 minute tool limit cuts a test run; it cannot be relied on for anything visual. Its free limit may be shared with OpenCode's NVIDIA chats.
-- **Start:** one chat only, in its own copy of the project. The owner pastes the prompt.
-- **Order:** #459, #461, #463 (or #493), #482, #472, #483. None of these is on an OpenCode list.
-- **Prompt:**
-```
-Repo farshaikh17/syncity-unlimited, in your own copy. Get the latest main, read docs/BOARD.md and section 10 of docs/WORKING-TOGETHER.md. Fix these pull requests one at a time, in order: #459, #461, #463 (or #493), #482, #472, #483. Merge main into each first. A red test may be a real fault: fix the game, never weaken the test. Give a full test run 900 seconds and wait. Push only after you saw PASSED. Never merge. Report each one with its result, then stop.
-```
-- **Stuck:** cannot run tests: stop, push nothing. Loops: close the chat and paste the prompt into a new one, naming only the pull requests still open. Two failed tries on one: skip it and report.
-
-### The second Claude
-A second Claude run by the owner helps for a short while with small tasks (issue #428 and whatever the owner asks). Same rules: read the board, sign first, never start something already signed.
+**Habits to remember:** OpenCode's NVIDIA chats cannot be trusted with pictures; at most 12 chats. Goose: one chat, give a test run 900 seconds, it has skipped tests before. ChatGPT runs out often: one task per run. A report without a pull request link and a real test result is not a report. Stuck or looping: new chat, same prompt. A limit reached: stop, do not retry. A green check does not prove it looks right or is fast.
 
 ## 5. Rules every AI follows
 
@@ -191,6 +113,7 @@ If you cannot read the changes or see the pictures, do not say it is fine. Ask a
 If `main` turns red, fixing it comes before everything else.
 
 ## 7. Graphics plan (yours to coordinate)
+**Replaced in part on 26 December:** the style and packs are in brief 53, and Quaternius is the one family of models. The licence rules below still hold.
 
 **Split**
 - **Owner:** finds buildings, cars and props, free or paid.
@@ -253,12 +176,9 @@ If `main` turns red, fixing it comes before everything else.
 6. After merges, keep BOARD.md and TESTS.md true. If you cannot write to GitHub, give the owner the exact lines, or ask ChatGPT to make that one documents change.
 
 **Order to release**
-1. The 6 technical tasks.
-2. Testing rows T01 to T13 (T04 waits for the new menus). Faults become V3-9xx tasks and are fixed first.
-3. Sample cities on every map and Mumbai.
-4. Alongside 1 to 3: environment graphics, then the new menus (the owner approves step 1), then T04.
-5. The owner's models, trial first, then by category.
-6. Final test of the whole game (V3-818): planned for Claude, a good use of its limit after Sunday.
-7. The owner builds for Windows, tests speed on the laptop and plays. Fix what they find.
+1. Speed (V3-920 to V3-925) until the owner's laptop gives 30 fps or more on Medium in a busy city.
+2. Ground and water, new menus (the owner approves step 1), the pack models, animals.
+3. Remaining technical work, testing rows, sample cities.
+4. Final test (V3-818), then the owner builds for Windows, plays, and you fix what they find.
 
 **Log.** Keep `docs/COORDINATOR-LOG.md` (date, merged, sent back, assigned, the owner's decisions in their words, money spent). If you cannot write to GitHub, keep the same as a running summary the owner can paste to Claude.

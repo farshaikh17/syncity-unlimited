@@ -1,5 +1,7 @@
 # 45. Who does what (25 December, 12:30 PM India time)
 
+**26 December: speed first. Your tasks are now in the "Now" table of `docs/BOARD.md`; the lists below are older.** Run when the owner or your schedule starts you.
+
 **Read `docs/BOARD.md` first and sign your task as it says.** Testing: read `docs/TESTS.md` before you test.
 
 ## Every run
