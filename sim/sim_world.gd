@@ -469,8 +469,6 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			return true
 		3:
 			_evaluate_part(0, buildings.size() / 2, part, false)
-			if part == 1:
-				research.step_month(self)
 			return true
 		2:
 			_evaluate_part(buildings.size() / 2, buildings.size(), part, true)
