@@ -50,6 +50,13 @@ var tree_lod_scale: float = 1.0
 var building_lod_full: float = 340.0
 var building_lod_cull: float = 1600.0
 
+# Expensive effects (SSIL, SSR, SDFGI) are applied per-preset in _apply_high_light
+# in day_night.gd. They are disabled at HIGH and above because they cost more
+# than they show on laptop hardware.
+var ssil_enabled: bool = false
+var ssr_enabled: bool = false
+var sdfgi_enabled: bool = false
+
 
 func _init() -> void:
 	apply_preset(quality_preset)
@@ -65,17 +72,17 @@ func apply_preset(preset: QualityPreset) -> void:
 	glow_enabled = preset >= QualityPreset.HIGH
 	match preset:
 		QualityPreset.LOW:
-			_set_scales(0.6, 0, 0.5, 180.0, 1000.0)
-			_set_shadows(1024, 0, 0.5)
+			_set_scales(0.5, 0, 0.4, 120.0, 700.0)
+			_set_shadows(512, 0, 0.4)
 		QualityPreset.MEDIUM:
 			_set_scales(0.67, 0, 0.75, 260.0, 1300.0)
-			_set_shadows(2048, 1, 0.6)
+			_set_shadows(1024, 1, 0.6)
 		QualityPreset.HIGH:
 			_set_scales(1.0, 1, 1.0, 340.0, 1600.0)
-			_set_shadows(4096, 2, 1.0)
+			_set_shadows(2048, 2, 0.8)
 		QualityPreset.ULTRA:
-			_set_scales(1.0, 2, 1.35, 520.0, 2200.0)
-			_set_shadows(8192, 3, 1.4)
+			_set_scales(1.0, 1, 1.2, 520.0, 2200.0)
+			_set_shadows(4096, 3, 1.2)
 
 
 func _set_scales(p_render: float, p_msaa: int, p_trees: float, p_lod_full: float, p_lod_cull: float) -> void:

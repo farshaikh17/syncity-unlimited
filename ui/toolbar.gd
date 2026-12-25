@@ -20,6 +20,7 @@ const CATEGORIES: Array[Dictionary] = [
 	{"id": "bulldoze", "label": "Bulldoze", "tip": "Drag over anything to remove it (X)", "color": UiTheme.TEXT},
 	{"id": "traffic", "label": "Traffic", "tip": "Everything that untangles a jam: lights, lanes, roundabouts and bans (J)", "color": UiTheme.TEXT},
 	{"id": "transit", "label": "Transit", "tip": "Buses, trams, metro, trains and ferries (T)", "color": UiTheme.TEXT},
+	{"id": "waterfront", "label": "Waterfront", "tip": "Beach, promenade, pier and marina drawn along the shore (W)", "color": UiTheme.TEXT},
 ]
 
 const ITEMS: Dictionary = {
@@ -59,6 +60,15 @@ const ITEMS: Dictionary = {
 		{"label": "Seaport", "service": "seaport", "text": "On the shore. Ships carry goods in and out; room for 1,500 more industry jobs."},
 		{"label": "Airport", "service": "airport", "text": "Flights bring offices and shops. Room for 1,500 more offices."},
 		{"label": "Lines", "panel": "lines", "text": "See riders, load and profit. Set fares and vehicles."},
+	],
+	"waterfront": [
+		{"label": "Beach", "waterfront": "beach", "text": "Sandy shore beside the water. Draws visitors, more in summer."},
+		{"label": "Promenade", "waterfront": "promenade", "text": "Paved walk along the shore. Draws more visitors than a beach."},
+		{"label": "Riverfront Walk", "waterfront": "riverfront_walk", "text": "Quiet walk along a riverbank. Draws visitors."},
+		{"label": "Marina", "waterfront": "marina", "text": "Berths for boats on the shore. Draws visitors and helps hotels."},
+		{"label": "Pier", "waterfront": "pier", "text": "Juts out over the water. Draws visitors and helps hotels."},
+		{"label": "Lifeguard Post", "waterfront": "lifeguard_post", "text": "Keeps the beach safe. Small visitor draw."},
+		{"label": "Cafe", "waterfront": "cafe", "text": "Seaside cafe. Draws visitors and adds attraction."},
 	],
 	"homes": [
 		{"label": "Small Homes", "zone": Zones.Type.RESIDENTIAL_LOW, "text": "Houses. Needs power."},
@@ -187,7 +197,7 @@ const ITEMS: Dictionary = {
 }
 
 ## How the buttons stand together. The number keys follow the order of CATEGORIES.
-const GROUPS: Array[Array] = [["select"], ["roads", "traffic", "transit"], ["homes", "shops", "industry"], ["power", "water"], ["services", "schools", "parks"], ["rewards", "special", "future"], ["bulldoze"]]
+const GROUPS: Array[Array] = [["select"], ["roads", "traffic", "transit"], ["homes", "shops", "industry"], ["power", "water", "waterfront"], ["services", "schools", "parks"], ["rewards", "special", "future"], ["bulldoze"]]
 
 const CARDS_PER_ROW: int = 8
 const CARD_SIZE: Vector2 = Vector2(112, 116)
@@ -719,6 +729,9 @@ func _select_card(btn: Button) -> void:
 	elif item.has("zone"):
 		state.zone_type = int(item["zone"])
 		_set_mode(ToolState.Mode.ZONE)
+	elif item.has("waterfront"):
+		state.waterfront_kind = int(item["waterfront"])
+		_set_mode(ToolState.Mode.WATERFRONT)
 	else:
 		state.service_id = str(item["service"])
 		var world: SimWorld = _tool_controller.sim_world
