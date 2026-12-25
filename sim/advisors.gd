@@ -428,9 +428,11 @@ func _reconcile(s: AdvisorState, advice: Array[Dictionary], month: int) -> void:
 	for a: Dictionary in advice:
 		if int(a["advisor"]) == id:
 			current.append(a)
-	var open_ids: Array[String] = []
+	# Remember which problems were already open, so we only drop those
+	# that are no longer present (not newly added ones).
+	var existing_ids: Array[String] = []
 	for p: Problem in s.problems:
-		open_ids.append(p.id)
+		existing_ids.append(p.id)
 	# Update or escalate problems that are still present.
 	for a: Dictionary in current:
 		var pid: String = str(a.get("problem", ""))
@@ -459,7 +461,7 @@ func _reconcile(s: AdvisorState, advice: Array[Dictionary], month: int) -> void:
 	# Drop problems that are no longer present (solved).
 	var i: int = s.problems.size() - 1
 	while i >= 0:
-		if not open_ids.has(s.problems[i].id) or not _has_current(current, s.problems[i].id):
+		if existing_ids.has(s.problems[i].id) and not _has_current(current, s.problems[i].id):
 			s.problems.remove_at(i)
 		i -= 1
 
