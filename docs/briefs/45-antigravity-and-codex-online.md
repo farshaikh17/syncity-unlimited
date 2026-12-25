@@ -1,42 +1,42 @@
-# 45. Antigravity and ChatGPT/Codex online, on schedules (25 December)
+# 45. Who does what (25 December, 12:30 PM India time)
 
-**Changed 25 December, 5:30 AM India time (the owner): technical work only until further notice.** Nobody makes or changes models, textures, looks or menu looks. Graphics are on hold: the owner will buy finished art (`docs/BOARD.md`, "On hold"). Order: finish the technical tasks, then testing, then sample cities (`docs/briefs/47-testing-and-sample-cities.md`).
+**Read `docs/BOARD.md` first and sign your task as it says.** Testing: read `docs/TESTS.md` before you test.
 
-**First read `docs/BOARD.md` and sign your task as it says.**
-
-## Every run (all of them)
+## Every run
 1. Get the latest `main`. Read this brief and your list.
-2. If you have an open draft pull request with unfinished work or a review comment, continue that. Otherwise take the next task in your list.
-3. Commit and push after every step. Draft pull request per task, body starts with your list name (`Claimed by: Antigravity A`). Never merge. Push, write one short report, stop. If nothing is left to do, say so and stop.
-4. Never edit a file that belongs to another list.
+2. Continue your own open draft pull request (unfinished work or a review comment) before taking a new task.
+3. Commit and push after every step. One draft pull request per task. Never merge. Push, write one short report, stop.
+4. Never work on another AI's task or files.
 
-## Antigravity: technical lists A, B and C
-Do the tasks in your row, in order. One draft pull request per task, signed as `docs/BOARD.md` says. Never wait for a review: go on to the next. Godot: the official 4.8 Linux download.
+## ChatGPT/Codex: technical and testing. One run every 4 hours, **one task per run**, then stop.
+1. V3-702, ageing: #456 (red).
+2. V3-707, cemeteries: #458, on top of #456.
+3. Tests V3-863 to V3-870 (#533, #534; brief 43).
+4. Testing rows marked ChatGPT in `docs/TESTS.md`, one row per run.
+5. Sample cities, V3-882 (brief 47).
 
-| List | Tasks, in order |
+## Antigravity: environment graphics, then the new menus
+In this order, one task at a time. Its pictures are its check: before and after at close, play height and far, and say what is in them.
+1. **Ground** (brief 41): #520 is on `main` and is the base; the owner liked its zoomed-out before and after. Improve from there.
+2. **Water and far views** (V3-163).
+3. **Trees** (V3-815). #503 is an earlier try to look at.
+4. **New menus** (V3-880, brief 50): step 1, then stop for review.
+
+Files: land, water, sky, light, map view, trees; then `ui/` as brief 50 says. **No buildings, cars or props**: the owner is finding those. After each task's first piece you may start the next in a separate branch; never more than two unreviewed.
+
+**Automation** (about every 5 hours): get `main`; continue your open pull request that has a review comment, else the next task in the list. If two pieces wait for review, report that and stop.
+
+## OpenCode and Goose: only when the laptop is on
+Technical only; OpenCode's NVIDIA chats cannot see pictures. Branches `oc/` and `goose/`.
+
+| Chat | Tasks |
 |---|---|
-| **A** | V3-704 seasons by region (`oc/V3-704-seasons`, #448, red), then V3-705 waterfront (brief 25; rules only, no new art) |
-| **B** | V3-708 advisors with agendas (`oc/V3-708-advisors`, #488, unfinished), then V3-604 map views: water pollution, sewage, rubbish (brief 18), then V3-800 guided run (brief 35) |
-| **C** | Red tests and fault hunts: #459, #461, #463 (or #493), #482, #472, #483, then #497, #500, #506, #509 (or #511), #508, #510, #514, #507 |
+| OpenCode 1 | V3-708 advisors: #488 |
+| OpenCode 2 | V3-705 waterfront (brief 25; rules only, no new art) |
+| OpenCode 3 | V3-604 map views (brief 18) |
+| OpenCode 4 | V3-800 guided run (brief 35) |
+| OpenCode 5 | Red hunts #497, #500, #506, #509 (or #511), then testing rows T01 to T03 |
+| OpenCode 6 | Red hunts #508, #510, #514, #507, then testing row T05 |
+| Goose | #459, #461, #463 (or #493), #482, #472, #483, in that order |
 
-A red hunt may be a real fault: fix the game if so, never weaken the check. Close a duplicate by saying so in it. After your row, take the testing jobs in brief 47. Antigravity touches nothing in ChatGPT's list.
-
-## Antigravity automation (about every 5 hours, a fresh conversation, next to chats A, B and C)
-1. Get the latest `main`. For lists A, B and C, find when each was last pushed.
-2. Take the list that has gone longest without a push, skipping any pushed in the last 2 hours, and continue its work.
-3. If nothing is left in any list, take the testing jobs in brief 47.
-Push, report briefly, stop. Never merge.
-
-## ChatGPT/Codex: technical only
-Work down without stopping. A red pull request is done when "Godot Headless Tests" is green. Merge `main` into an old branch first.
-
-1. **V3-803, changing zones** (brief 46).
-2. V3-700, 701, research: #460. **A player must be able to start research**: a screen or panel using today's menu style, and every branch must do what its text says.
-3. V3-702, ageing: #456 (red).
-4. V3-707, cemeteries: #458, on top of #456.
-5. **V3-883, painted areas** (brief 48).
-5b. #415, cards without help.
-6. Tests V3-856 to V3-873 (brief 43), several per pull request.
-7. Testing jobs in brief 47, then the sample cities there.
-
-Antigravity owns V3-604, 704, 705, 708 and the red tests and hunts.
+A red test may be a real fault: fix the game if so, never weaken the check. Close a duplicate by saying so in it.
