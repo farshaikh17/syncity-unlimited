@@ -464,6 +464,7 @@ static func _build(world: SimWorld, line: Array[Vector2i], road_type: String, op
 	world.funds -= int(res.get("cost", 0)) + int(earth["cost"])
 	if not land.is_empty():
 		world.last_land_change = land
+		world.road_graph.extras.land_shaped = land
 		TerrainTools.commit_change(world, land)
 	refresh_after(changed, world)
 	return true
