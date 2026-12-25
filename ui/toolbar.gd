@@ -64,11 +64,13 @@ const ITEMS: Dictionary = {
 		{"label": "Small Homes", "zone": Zones.Type.RESIDENTIAL_LOW, "text": "Houses. Needs power."},
 		{"label": "Apartments", "zone": Zones.Type.RESIDENTIAL_MEDIUM, "text": "Needs water and services."},
 		{"label": "Towers", "zone": Zones.Type.RESIDENTIAL_HIGH, "text": "Needs a very nice area."},
+		{"label": "Remove Zone", "zone": Zones.Type.NONE, "text": "Clears zoning. Buildings, roads and utilities stay."},
 	],
 	"shops": [
 		{"label": "Small Shops", "zone": Zones.Type.COMMERCIAL_LOW, "text": "Corner shops. Needs power."},
 		{"label": "Shopping Centre", "zone": Zones.Type.COMMERCIAL_MEDIUM, "text": "Needs water and customers."},
 		{"label": "Offices", "zone": Zones.Type.COMMERCIAL_HIGH, "text": "Needs a very nice area."},
+		{"label": "Remove Zone", "zone": Zones.Type.NONE, "text": "Clears zoning. Buildings, roads and utilities stay."},
 	],
 	"industry": [
 		{"label": "Workshops", "zone": Zones.Type.INDUSTRIAL_LOW, "text": "Jobs with a little smoke."},
@@ -82,6 +84,7 @@ const ITEMS: Dictionary = {
 		{"label": "Plastics Plant", "service": "plastics_plant", "text": "Makes plastics from your oil and gas."},
 		{"label": "Electronics", "service": "electronics_factory", "text": "Makes electronics from steel and plastics."},
 		{"label": "Fuel Refinery", "service": "fuel_refinery", "text": "Turns oil into fuel. Polluting."},
+		{"label": "Remove Zone", "zone": Zones.Type.NONE, "text": "Clears zoning. Buildings, roads and utilities stay."},
 	],
 	"power": [
 		{"label": "Wind Turbine", "service": "wind_turbine", "text": "Clean, but small."},
@@ -91,6 +94,7 @@ const ITEMS: Dictionary = {
 		{"label": "Solar Farm", "service": "solar_farm", "text": "Clean. Needs a lot of room."},
 		{"label": "Waste Plant", "service": "waste_plant", "text": "Burns rubbish to make power."},
 		{"label": "Nuclear Plant", "service": "nuclear_plant", "text": "Clean power for a huge city."},
+		{"label": "Geothermal Plant", "service": "geothermal_plant", "text": "Clean steady power from hot ground."},
 		{"label": "Power Line", "service": "power_line", "text": "Only for gaps without a road."},
 	],
 	"water": [
