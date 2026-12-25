@@ -51,7 +51,7 @@ const HOMES_PER_ERRAND_ROUTE: int = 25 # more homes, more routes, so one street 
 const MAX_ROUTES_PER_DAY: int = 8
 ## The workers of one street set off in up to this many shares. Each share sees the cars already on the roads, so when the
 ## shortest way fills up the next share takes another.
-const MAX_EFFORT: int = 30 # junctions a share may look at, about 2-3 ms. A big city takes some more days instead of longer ones
+const MAX_EFFORT: int = 150 # junctions a share may look at, about 1-2 ms. A big city takes some more days instead of longer ones
 const EFFORT_PER_STREET: int = 40 # sending the workers on their way costs time too, however near the jobs are
 const DAYS_TO_WORK_OUT: int = 7 # a new road should show in the traffic within weeks, not months
 const MAX_SHARES: int = 5
