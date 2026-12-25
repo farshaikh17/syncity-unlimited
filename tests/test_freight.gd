@@ -88,7 +88,7 @@ static func _test_work_ahead(assert_fn: Callable) -> void:
 		for i: int in range(8):
 			_add(world, 6 + i * 4, Zones.Type.INDUSTRIAL_LOW, "ind_l_t1_2x2", 30)
 			_add(world, 42 + i * 4, Zones.Type.RESIDENTIAL_LOW, "res_l_t1_2x2", 0)
-			(world.buildings[world.buildings.keys()[-1]] as Dictionary)["residents"] = 40
+			world.aging.set_mix(world.buildings[world.buildings.keys()[-1]], world.aging.split_residents(40))
 		var days: int = 0
 		while days < 45:
 			if usec < 0:

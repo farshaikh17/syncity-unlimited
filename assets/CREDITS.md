@@ -20,7 +20,7 @@ No assets, textures, meshes, or formats were copied from EA, Maxis, Paradox, or 
 | `assets/icon/icon.png`, `assets/icon/icon.ico` | Game icon, drawn in code for this game | Syncity Unlimited | CC0 1.0 |
 | `assets/cards/*.png` | Pictures for the build menu, drawn from the game's own models by `tools/make_card_pictures.gd` | Syncity Unlimited | CC0 1.0 |
 | `assets/showcase/title.city` | The city behind the main menu, built with the game itself | Syncity Unlimited | CC0 1.0 |
-| `assets/showcase/sample_residential.city` | Alder Vale, built through the game command bus by `tools/sample_city.gd` | Syncity Unlimited | CC0 1.0 |
+| `assets/showcase/sample_*.city` | Sample cities for every map type and Mumbai, built through the game command bus by `tools/sample_city.gd` | Syncity Unlimited | CC0 1.0 |
 | `assets/fonts/Overpass-*.ttf` | Overpass typeface, from github.com/RedHatOfficial/Overpass | Red Hat and the Overpass authors | SIL Open Font License 1.1 (`assets/fonts/OFL.txt`) |
 
 ## Original procedural street art
@@ -89,3 +89,16 @@ The hatchback, sedan, SUV, estate, pickup, taxi, van and city bus GLBs in `asset
 
 `assets/textures/foliage_atlas_512.png` (512x512 RGBA shared leaf-spray atlas, V3-815) is composed by `tools/make_leaf_atlas.py` from the CC0 `leaf_cutout_01` and `leaf_cutout_02` ambientCG leaf sets above plus procedural conifer needles. Syncity Unlimited, CC0 1.0.
 
+## Quaternius CC0 3D Model Packs (V3-926)
+
+Added 2026-12-26 under **CC0 1.0 Universal** (public domain, commercial use allowed). Each folder includes its original licence file. Textures in `downtown_city/` are capped at <= 1024 px. Total staged size: 44.15 MB.
+
+| Folder | Pack & Contents | Author | Licence | Date |
+| --- | --- | --- | --- | --- |
+| `assets/models/quaternius/downtown_city/` | Downtown City MegaKit (Standard) — 153 glTF buildings & city props + 29 PNG textures (<=1024 px) (36.29 MB) | Quaternius (https://quaternius.com) | CC0 1.0 (`License_Standard.txt`) | 2026-12-26 |
+| `assets/models/quaternius/cars/` | Realistic Car Pack — 7 OBJ vehicles (Cop, NormalCar1/2, SportsCar/2, SUV, Taxi) (0.95 MB) | Quaternius (https://quaternius.com) | CC0 1.0 (`License.txt`) | 2026-12-26 |
+| `assets/models/quaternius/trains/` | Train Pack — 14 OBJ train cars & track pieces (2.67 MB) | Quaternius (https://quaternius.com) | CC0 1.0 (`License.txt`) | 2026-12-26 |
+| `assets/models/quaternius/farm_animals/` | Farm Animals Pack — 7 OBJ animals (Cow, Horse, Llama, Pig, Pug, Sheep, Zebra) (0.24 MB) | Quaternius (https://quaternius.com) | CC0 1.0 (`License.txt`) | 2026-12-26 |
+| `assets/models/quaternius/men/` | Animated Men Characters (OBJ static set) — 8 OBJ characters (2.11 MB) | Quaternius (https://quaternius.com) | CC0 1.0 (`License.txt`) | 2026-12-26 |
+| `assets/models/quaternius/women/` | Animated Women Characters (OBJ static set) — 8 OBJ characters (1.90 MB) | Quaternius (https://quaternius.com) | CC0 1.0 (`License.txt`) | 2026-12-26 |
+| `assets/models/quaternius/public_transport/` | Public Transport / More Cars Pack — 12 OBJ vehicles & street signs (Ambulance, Bus, SchoolBus, Bicycle, Taxi, Train, TrafficLight/Signs) (0.53 MB) | Quaternius (https://quaternius.com) | CC0 1.0 (`License.txt`) | 2026-12-26 |

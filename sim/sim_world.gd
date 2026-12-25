@@ -67,10 +67,14 @@ var options: CityOptions = CityOptions.new()
 var undo_history: UndoHistory
 var road_wear: RoadWear = RoadWear.new()
 var fires: FireSystem
+var aging: AgingSystem
 var wide: WideWorld
+var advisors: Advisors
 ## Technology research (V3-700, V3-701): branches such as nuclear, solar, wind, hydro,
 # mining, oil, industry and water, researched over months at a research centre.
 var research: ResearchSystem = ResearchSystem.new()
+## Waterfront drawn along the shore (V3-705): beach, promenade, marina, pier and the like.
+var waterfront: WaterfrontSystem = WaterfrontSystem.new()
 ## Natural resources in the ground (coal, oil, ore, farmland): the same object as wide.resources.
 var deposits: ResourceSystem:
 	get:
@@ -143,6 +147,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	tile_to_building.resize(width * height)
 	tile_to_building.fill(-1)
 	demand_model = DemandModel.new(float(econ_cfg.get("default_tax_rate", 9)))
+	demand_model.aging = aging
 	budget = BudgetSystem.new()
 	milestones = MilestonesSystem.new()
 	milestones.options = options
@@ -154,6 +159,10 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	slums = SlumSystem.new()
 	fires = FireSystem.new()
 	fires.setup(p_seed)
+	advisors = Advisors.new()
+	advisors.setup()
+	aging = AgingSystem.new(tuning.get("aging", {}) as Dictionary)
+	demand_model.aging = aging
 	history = CityHistory.new()
 	undo_history = UndoHistory.new(self)
 	wide = WideWorld.new()
@@ -177,6 +186,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	water_bonus_layer = LandValueSystem.build_water_bonus_layer(terrain, float(lv_cfg.get("water_bonus", 40.0)), int(lv_cfg.get("water_radius", 4)))
 	sanctuary_layer = GridLayer.new(width, height, GridLayer.DataType.BYTE, 0.0)
 	sanctuary.read_tuning(self)
+	waterfront.setup(self)
 
 	command_bus.before_dispatch = finish_day
 	command_bus.register_handler(CommandBus.CommandType.PLACE_ROAD, _handle_place_road)
@@ -241,6 +251,17 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 		return research.start_research(self, str(payload.get("branch", ""))))
 	command_bus.register_handler(CommandBus.CommandType.SANCTUARY, func(payload: Dictionary) -> bool:
 		return sanctuary.paint(self, payload["rect"] as Rect2i, bool(payload["sanctuary"])))
+	command_bus.register_handler(CommandBus.CommandType.FIRE_ADVISOR, func(payload: Dictionary) -> bool:
+		return advisors.fire(int(payload.get("id", 0))))
+	command_bus.register_handler(CommandBus.CommandType.HIRE_ADVISOR, func(payload: Dictionary) -> bool:
+		var id: int = int(payload.get("id", 0))
+		var cost: int = int(payload.get("cost", 0))
+		if funds < cost:
+			return _fail_action("Not enough funds to hire an adviser")
+		funds -= cost
+		return advisors.hire(id, cost))
+	command_bus.register_handler(CommandBus.CommandType.WATERFRONT, func(payload: Dictionary) -> bool:
+		return waterfront.place(self, payload["tile"] as Vector2i, int(payload.get("kind", 0))))
 	wide.setup(self)
 
 
@@ -358,6 +379,21 @@ func lot_has_water(origin: Vector2i) -> bool:
 	return int(utilities.water_layer.get_value(origin.x, origin.y)) == 1
 
 
+## Marks hot ground tiles where geothermal plants can be built.
+## Computed from terrain features (elevated ridges) without changing terrain.
+## Called for new maps and on load so old saves get hot spots safely.
+func compute_hot_ground() -> void:
+	var t: TerrainMap = terrain
+	var w: int = t.width
+	var h: int = t.height
+	for y: int in range(h):
+		for x: int in range(w):
+			var ht: float = t.get_tile_height(x, y)
+			# Hot ground: elevated areas where geothermal energy is accessible.
+			if ht > t.sea_level + 1.0:
+				t.set_hot_ground(x, y, true)
+
+
 func get_next_building_id() -> int:
 	return _next_building_id
 
@@ -381,6 +417,9 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 		21:
 			if part == 0:
 				NoiseSystem.step_month(self)
+			elif part == 1:
+				# Finish ageing before the census and keep it off the month-end budget day.
+				_step_aging(month_count + 1)
 			return true
 		20:
 			if part == 0:
@@ -461,13 +500,14 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			_run_shared(h2, h, part, _desirability_rows)
 			return true
 		3:
-			_evaluate_part(0, buildings.size() / 2, part, false)
+			_evaluate_part(0, buildings.size() / 2, part)
 			return true
 		2:
-			_evaluate_part(buildings.size() / 2, buildings.size(), part, true)
+			_evaluate_part(buildings.size() / 2, buildings.size(), part)
 			return true
 		1:
 			if part == 0:
+				demand_model.recompute(buildings, tuning)
 				_grow_lots = GrowthSystem.pick_lots(self)
 				_grew = false
 			else:
@@ -480,6 +520,7 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 		0:
 			if part == 0:
 				month_count += 1
+				waterfront.step_month(self)
 				budget.collect_taxes(self)
 			elif part == 1:
 				budget.step_month(self, true)
@@ -492,6 +533,7 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 					goal_reached.emit(goals.last_title, goals.last_prize)
 				_step_mission()
 				wide.step_month(self)
+				_collect_burials()
 				research.step_month(self)
 			else:
 				month_passed.emit(month_count, tick_count)
@@ -530,10 +572,10 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 	return false
 
 
-## A share of the month's check of existing buildings. The new demand is worked out with the last share.
-func _evaluate_part(first: int, last: int, part: int, with_demand: bool) -> void:
+## A share of the month's check of existing buildings. Demand is refreshed before growing lots.
+func _evaluate_part(first: int, last: int, part: int) -> void:
 	var span: int = last - first
-	GrowthSystem.evaluate_slice(self, first + span * part / DAY_PARTS, first + span * (part + 1) / DAY_PARTS, with_demand and part == DAY_PARTS - 1)
+	GrowthSystem.evaluate_slice(self, first + span * part / DAY_PARTS, first + span * (part + 1) / DAY_PARTS, false)
 
 
 ## A third of the rows of a map made four times coarser; the last part of the day is for what comes after.
@@ -602,6 +644,7 @@ func _apply_tolls() -> void:
 
 
 func _step_monthly() -> void:
+	_step_aging(month_count)
 	_apply_tolls()
 	traffic.step_if_dirty(self)
 	traffic_updated.emit()
@@ -610,6 +653,7 @@ func _step_monthly() -> void:
 	PollutionSystem.step_month(self)
 	NoiseSystem.step_month(self)
 	LandValueSystem.step_month(self)
+	waterfront.step_month(self)
 	CrimeSystem.step_month(self)
 	DesirabilitySystem.step_month(self)
 	civics.step_month(self)
@@ -617,7 +661,21 @@ func _step_monthly() -> void:
 	goods.step(self)
 	parking.step(self)
 	GrowthSystem.step_month(self)
+	_collect_burials()
 	_close_month()
+
+
+func _step_aging(month: int) -> void:
+	var changes: Dictionary = aging.step_month(self, month)
+	if int(changes["births"]) > 0 or int(changes["deaths"]) > 0 or bool(changes["workers_changed"]):
+		demand_model.recompute(buildings, tuning)
+
+
+## Ageing has already counted deaths this month, before the census.
+func _collect_burials() -> void:
+	services.collect_deaths(aging.deaths_last, demand_model.pop_total)
+	if services.burial_shortage:
+		civics.health = maxf(0.0, civics.health - 2.0)
 
 
 func _close_month() -> void:
@@ -629,6 +687,7 @@ func _close_month() -> void:
 		goal_reached.emit(goals.last_title, goals.last_prize)
 	_step_mission()
 	wide.step_month(self)
+	advisors.evaluate(self, month_count)
 	research.step_month(self)
 
 
@@ -956,6 +1015,9 @@ func _handle_bulldoze(payload: Dictionary) -> bool:
 		remove_building(bid)
 		zoned_ok = true
 	var removed_roads: Array[Vector2i] = road_graph.remove_rect(rect)
+	if not removed_roads.is_empty() and not last_land_change.is_empty():
+		Earthworks.apply(self, last_land_change)
+		last_land_change = {}
 	var removed_util: bool = utilities.remove_rect(rect)
 	var removed_srv: bool = services.remove_rect(rect)
 	var removed_stops: bool = transit.remove_stops_in(self, rect)
@@ -979,7 +1041,7 @@ func _handle_bulldoze(payload: Dictionary) -> bool:
 	return zoned_ok or removed_util or removed_srv or removed_stops or not removed_roads.is_empty()
 
 
-func spawn_building(lot_id: int, def: Dictionary, recompute_utils: bool = true) -> int:
+func spawn_building(lot_id: int, def: Dictionary, recompute_utils: bool = true, household: Dictionary = {}) -> int:
 	if not lot_subdivider.lots.has(lot_id) or def.is_empty():
 		return -1
 	var lot: Dictionary = lot_subdivider.lots[lot_id] as Dictionary
@@ -1023,6 +1085,13 @@ func spawn_building(lot_id: int, def: Dictionary, recompute_utils: bool = true) 
 		for x: int in range(origin.x, origin.x + b_size.x):
 			if x >= 0 and x < width and y >= 0 and y < height:
 				tile_to_building[y * width + x] = bid
+	if int(buildings[bid]["zone_cat"]) == Zones.Category.RESIDENTIAL:
+		var capacity: int = int(def.get("residents", 0))
+		buildings[bid]["resident_capacity"] = capacity
+		if household.is_empty():
+			aging.register_building(bid, capacity)
+		else:
+			aging.set_mix(buildings[bid], household)
 	building_added.emit(bid)
 	traffic.dirty = true
 	services.dirty = true
@@ -1049,6 +1118,7 @@ func remove_building(bid: int, recompute_utils: bool = true) -> void:
 			lot["building_id"] = -1
 			lot["settled"] = true
 	buildings.erase(bid)
+	aging.remove_building(bid)
 	building_removed.emit(bid)
 	traffic.dirty = true
 	services.dirty = true

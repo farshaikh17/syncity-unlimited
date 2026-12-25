@@ -29,7 +29,7 @@ static func _town(world: SimWorld) -> Array[int]:
 	world.command_bus.zone_area(Rect2i(76, 18, 2, 2), Zones.Type.INDUSTRIAL_LOW)
 	var home: int = world.spawn_building(int(world.lot_subdivider.get_lot_at(4, 18)["id"]), world.building_registry.get_def("res_l_t1_2x2"), false)
 	var work: int = world.spawn_building(int(world.lot_subdivider.get_lot_at(76, 18)["id"]), world.building_registry.get_def("ind_l_t1_2x2"), false)
-	(world.buildings[home] as Dictionary)["residents"] = 800
+	world.aging.set_mix(world.buildings[home], world.aging.split_residents(800))
 	(world.buildings[work] as Dictionary)["jobs"] = 900
 	return [home, work]
 

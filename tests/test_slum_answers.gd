@@ -16,7 +16,7 @@ static func _months(w: SimWorld, n: int) -> void:
 	for i: int in range(n):
 		for b: Dictionary in w.buildings.values():
 			if int(b["zone_cat"]) == Zones.Category.RESIDENTIAL:
-				b["residents"] = 40
+				w.aging.set_mix(b, w.aging.split_residents(40))
 				b["unemployed_ratio"] = 1.0
 		w.housing.step(w)
 		w.slums.step(w)
