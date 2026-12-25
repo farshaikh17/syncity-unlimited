@@ -16,7 +16,12 @@ static func run(assert_fn: Callable) -> void:
 			if c.a < 0.1:
 				bark += 1
 		assert_fn.call(bark > 0 and bark < colors.size() / 2, "Tree kind %d has a trunk and mostly leaves" % sp)
-		assert_fn.call(colors.size() / 3 <= 140, "Tree kind %d is at most 140 triangles (%d)" % [sp, colors.size() / 3])
+		assert_fn.call(colors.size() / 3 <= 2500, "Tree kind %d close mesh is at most 2500 triangles (%d)" % [sp, colors.size() / 3])
+	var street_tris: int = (TreeModels.street_tree().surface_get_arrays(0)[Mesh.ARRAY_COLOR] as PackedColorArray).size() / 3
+	assert_fn.call(street_tris <= 2500, "Street tree close mesh is at most 2500 triangles (%d)" % street_tris)
+	for mid_mesh: ArrayMesh in [TreeModels.simple_crown(5.6, 2.7), TreeModels.simple_cone(6.8, 2.1), TreeModels.simple_street_tree()]:
+		var mid_tris: int = (mid_mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR] as PackedColorArray).size() / 3
+		assert_fn.call(mid_tris <= 140, "Mid-distance tree mesh is at most 140 triangles (%d)" % mid_tris)
 	assert_fn.call(_all_kind(TreeModels.rock(), 0.0) and _all_kind(TreeModels.tuft(), 0.0), "Stones and grass never lose their leaves")
 	_test_natural_palette_and_variation(assert_fn)
 

@@ -497,7 +497,7 @@ func _scatter(rng: RandomNumberGenerator, c: Vector3, y: float, spread: float, s
 func _ensure_assets() -> void:
 	if _foliage_mat != null:
 		return
-	_foliage_mat = ShaderNoise.make_material("res://game/shaders/foliage.gdshader")
+	_foliage_mat = TreeModels.make_material()
 	for sp: int in range(SPECIES_COUNT):
 		_full.append(_add_layer("TreesFull_%d" % sp, TreeModels.species(sp), 0.0, LOD_FULL_DIST, false, false))
 	_mid_crown = _add_layer("TreesMidCrown", TreeModels.simple_crown(MID_CROWN.y, MID_CROWN.x), LOD_FULL_DIST, LOD_MID_DIST, false, true)

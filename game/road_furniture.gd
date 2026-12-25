@@ -337,7 +337,7 @@ func _ensure_nodes() -> void:
 	bulb_box.size = Vector3(0.42, 0.16, 0.28)
 	_mmi_bulbs = _make_mmi("LampBulbs", bulb_box, _lamp_bulb_mat, 0.0, 750.0, false, false)
 
-	var tree_mat: ShaderMaterial = ShaderNoise.make_material("res://game/shaders/foliage.gdshader")
+	var tree_mat: ShaderMaterial = TreeModels.make_material()
 	_mmi_trees = _make_mmi("MedianTrees", TreeModels.street_tree(), tree_mat, 0.0, TREE_FULL_M, false, false)
 	var simple: ArrayMesh = TreeModels.simple_street_tree()
 	_mmi_trees_far = _make_mmi("MedianTreesFar", simple, tree_mat, TREE_FULL_M, 480.0, false, false)
