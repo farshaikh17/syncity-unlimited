@@ -146,6 +146,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	tile_to_building.resize(width * height)
 	tile_to_building.fill(-1)
 	demand_model = DemandModel.new(float(econ_cfg.get("default_tax_rate", 9)))
+	demand_model.aging = aging
 	budget = BudgetSystem.new()
 	milestones = MilestonesSystem.new()
 	milestones.options = options
@@ -521,6 +522,7 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 					goal_reached.emit(goals.last_title, goals.last_prize)
 				_step_mission()
 				wide.step_month(self)
+				_collect_burials()
 				research.step_month(self)
 			else:
 				month_passed.emit(month_count, tick_count)
@@ -648,6 +650,7 @@ func _step_monthly() -> void:
 	goods.step(self)
 	parking.step(self)
 	GrowthSystem.step_month(self)
+	_collect_burials()
 	_close_month()
 
 
@@ -655,6 +658,13 @@ func _step_aging(month: int) -> void:
 	var changes: Dictionary = aging.step_month(self, month)
 	if int(changes["births"]) > 0 or int(changes["deaths"]) > 0 or bool(changes["workers_changed"]):
 		demand_model.recompute(buildings, tuning)
+
+
+## Ageing has already counted deaths this month, before the census.
+func _collect_burials() -> void:
+	services.collect_deaths(aging.deaths_last, demand_model.pop_total)
+	if services.burial_shortage:
+		civics.health = maxf(0.0, civics.health - 2.0)
 
 
 func _close_month() -> void:

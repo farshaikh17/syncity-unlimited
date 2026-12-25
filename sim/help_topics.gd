@@ -3,6 +3,7 @@ extends RefCounted
 ## What the Help page says. Every line describes something the game really does. Search matches the title, the words and the tags.
 
 const TOPICS: Array[Dictionary] = [
+	{"title": "Cemeteries and crematoriums", "tags": "cemetery crematorium burial deaths health", "text": "Small towns handle deaths themselves. Larger cities need a cemetery or a crematorium. Cemeteries fill over time. Crematoriums handle deaths each month without filling up. Click a cemetery to see how many places are left."},
 	{"title": "Special district areas", "tags": "district campus park industry painted area", "text": "In World, open Districts and choose an area kind in the district settings. A campus with a school, college or university improves education coverage for residents there. A park area with a park or visitor centre raises local land value and attracts visitors. An industry area with an extractor and a processing plant raises the production capacity of both. Ordinary districts keep their usual settings."},
 	{"title": "Roads, power and water", "tags": "road street electricity pipe", "text": "Roads carry power and water to everything beside them. Build a road, then put a power plant and a water tower right next to it. Buildings with no road beside them get nothing."},
 	{"title": "Zoning homes, shops and industry", "tags": "zone residential commercial factory", "text": "Pick Homes, Shops or Industry and drag a block beside a road. People build the houses and shops themselves. Keep Industry away from homes because it makes smoke and noise."},
