@@ -27,8 +27,6 @@ static func build(st: SurfaceTool, def_id: String, w: float, d: float) -> bool:
 			_fire_hq(st, w, d)
 		"hospital":
 			_hospital(st, w, d)
-		"care_home", "day_centre":
-			_care_building(st, w, d, def_id == "care_home")
 		"library":
 			_library(st, w, d)
 		"high_school":
@@ -128,28 +126,6 @@ static func fountain(st: SurfaceTool, c: Vector3, r: float) -> void:
 	LB.add_frustum(st, c + Vector3(0.0, 0.6, 0.0), r * 0.16, r * 0.10, 1.4, 10, SANDSTONE, STONE)
 	LB.add_frustum(st, c + Vector3(0.0, 1.9, 0.0), r * 0.10, r * 0.46, 0.3, 14, SANDSTONE, STONE)
 	LB.add_frustum(st, c + Vector3(0.0, 2.2, 0.0), r * 0.07, r * 0.03, 1.1, 8, Color(0.80, 0.88, 0.92), TRIM)
-
-
-static func _care_building(st: SurfaceTool, w: float, d: float, overnight: bool) -> void:
-	var brick: Color = Color(0.56, 0.36, 0.27)
-	var trim: Color = Color(0.59, 0.62, 0.57)
-	var height: float = 6.5 if overnight else 3.6
-	var front: float = d * 0.16
-	LB._slab(st, w, d, Color(0.36, 0.43, 0.29), LAWN)
-	wing(st, Vector3(-w * 0.09, 0.0, -d * 0.12), Vector3(w * 0.66, height, d * 0.56), brick, BRICK, trim)
-	wing(st, Vector3(w * 0.26, 0.0, -d * 0.18), Vector3(w * 0.25, 3.6, d * 0.44), SANDSTONE, STONE, trim)
-	OPS.add_flat_slab(st, Vector3(0.0, 0.12, d * 0.33), w * 0.18, d * 0.33, PAVING, STONE, 1.0, 0.2)
-	OPS.add_box(st, Vector3(0.0, 1.2, front + 0.08), Vector3(1.8, 2.35, 0.18), Color(0.22, 0.32, 0.38), GLASS, 0.5, 0.4)
-	var canopy_depth: float = minf(d * 0.16, 2.4)
-	OPS.add_box(st, Vector3(0.0, 2.7, front + canopy_depth * 0.5), Vector3(w * 0.24, 0.24, canopy_depth), trim, TRIM, 1.0, 0.2)
-	for side: float in [-1.0, 1.0]:
-		OPS.add_box(st, Vector3(side * w * 0.10, 1.34, front + canopy_depth * 0.88), Vector3(0.13, 2.65, 0.13), trim, TRIM, 1.0, 0.2)
-	var garden_z: float = d * 0.34
-	if overnight:
-		tree_row(st, Vector3(-w * 0.35, 0.05, garden_z), Vector3(-w * 0.16, 0.05, garden_z), 2, 3.2)
-	else:
-		OPS.add_flat_slab(st, Vector3(-w * 0.26, 0.12, garden_z), w * 0.25, d * 0.20, PAVING, STONE, 1.0, 0.2)
-		OPS.add_box(st, Vector3(-w * 0.26, 0.43, garden_z), Vector3(w * 0.16, 0.42, 0.40), Color(0.43, 0.32, 0.21), TRIM, 1.0, 0.2)
 
 
 static func _police_hq(st: SurfaceTool, w: float, d: float) -> void:
