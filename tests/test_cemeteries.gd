@@ -33,6 +33,8 @@ static func run(check: Callable) -> void:
 		"Cremation capacity renews without using the cemetery's remaining graves")
 
 
+	_check_nearby_land_value(check)
+
 	for sliced: bool in [false, true]:
 		_check_monthly_burials(check, sliced)
 
@@ -67,3 +69,31 @@ static func _check_monthly_burials(check: Callable, sliced: bool) -> void:
 	var buried: int = int(Extensions.building_at(world, cemetery).get("buried", 0))
 	check.call(world.month_count == 1 and buried > 0 and buried == world.aging.deaths_last,
 		"The %s clock allocates exactly one month's deaths to the cemetery" % ("sliced" if sliced else "whole-month"))
+
+
+static func _check_nearby_land_value(check: Callable) -> void:
+	var world: SimWorld = SimWorld.new(73, 32, 32)
+	world.terrain.heights.fill(12.0)
+	world.funds = 100000
+	world.milestones.unlock_all()
+	var near_tile: Vector2i = Vector2i(13, 11)
+	var far_tile: Vector2i = Vector2i(20, 11)
+	LandValueSystem.step_base_rows(world, 0, world.height)
+	var prior: float = world.land_value_layer.get_value(near_tile.x, near_tile.y)
+	var distant: float = world.land_value_layer.get_value(far_tile.x, far_tile.y)
+	world.command_bus.place_road(Vector2i(4, 9), Vector2i(26, 9), "street")
+	world.command_bus.place_service(Vector2i(10, 10), "cemetery")
+	world.services.recompute(world)
+	LandValueSystem.step_base_rows(world, 0, world.height)
+	var changed: float = world.land_value_layer.get_value(near_tile.x, near_tile.y)
+	check.call(changed < prior and is_equal_approx(world.land_value_layer.get_value(far_tile.x, far_tile.y), distant),
+		"The cemetery lowers nearby land value and leaves the distant plot alone")
+	check.call(is_zero_approx(world.coverage_health_layer.get_value(near_tile.x, near_tile.y)) and world.park_tiles.is_empty(),
+		"Cemetery grounds provide neither clinic coverage nor recreational park benefits")
+	world.services.dirty = true
+	world.services.begin_recompute_if_dirty(world)
+	while world.services.is_recomputing():
+		world.services.step_recompute(world)
+	LandValueSystem.step_base_rows(world, 0, world.height)
+	check.call(is_equal_approx(world.land_value_layer.get_value(near_tile.x, near_tile.y), changed),
+		"Sliced service recomputation keeps the same cemetery effect")

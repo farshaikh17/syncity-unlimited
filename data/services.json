@@ -63,6 +63,6 @@
   "casino_resort": {"id": "casino_resort", "name": "Casino Resort", "category": "landmark", "cost": 35000, "upkeep": 900, "radius_tiles": 0, "capacity": 0, "size": [5, 5], "attraction": 40, "hotel_beds": 900, "jobs": 450, "population": 3000, "demand_c": 0.10, "limit_shops": 900},
   "care_home": {"id": "care_home", "name": "Care Home", "category": "health", "cost": 12000, "upkeep": 400, "radius_tiles": 20, "capacity": 0, "size": [3, 3], "elderly_care": true, "elderly_places": 40, "bonus": 25, "population": 2000},
   "day_centre": {"id": "day_centre", "name": "Day Centre", "category": "health", "cost": 6000, "upkeep": 150, "radius_tiles": 15, "capacity": 0, "size": [2, 2], "elderly_care": true, "elderly_places": 20, "bonus": 15, "population": 1500},
-  "cemetery": {"id": "cemetery", "name": "Cemetery", "category": "health", "cost": 4000, "upkeep": 80, "radius_tiles": 16, "capacity": 0, "size": [3, 3], "burial_capacity": 800, "bonus": -5, "population": 1000},
-  "crematorium": {"id": "crematorium", "name": "Crematorium", "category": "health", "cost": 18000, "upkeep": 300, "radius_tiles": 24, "capacity": 0, "size": [2, 2], "cremation_per_month": 1200, "pollution": 8, "bonus": -3, "population": 2000}
+  "cemetery": {"id": "cemetery", "name": "Cemetery", "category": "health", "cost": 4000, "upkeep": 80, "radius_tiles": 16, "capacity": 0, "size": [3, 3], "burial_capacity": 800, "bad_radius": 4, "bad_bonus": -5, "population": 1000},
+  "crematorium": {"id": "crematorium", "name": "Crematorium", "category": "health", "cost": 18000, "upkeep": 300, "radius_tiles": 24, "capacity": 0, "size": [2, 2], "cremation_per_month": 1200, "pollution": 8, "bad_radius": 4, "bad_bonus": -3, "population": 2000}
 }

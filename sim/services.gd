@@ -272,7 +272,7 @@ func step_recompute(world: SimWorld, parts: int = 1) -> bool:
 			continue
 		var s: Dictionary = service_buildings[sid] as Dictionary
 		var cat: String = str(s["category"])
-		if cat == "park" or cat == "landmark" or cat == "garbage":
+		if _affects_land_value(s, cat):
 			_apply_park_to(s, _st_park, _st_park_tiles, park_bonus)
 		else:
 			var layer: GridLayer = _staging_layer_for_category(cat)
@@ -319,7 +319,7 @@ func add_coverage_of(sid: int, world: SimWorld) -> void:
 		return
 	var s: Dictionary = service_buildings[sid] as Dictionary
 	var cat: String = str(s["category"])
-	if cat == "park" or cat == "landmark" or cat == "garbage":
+	if _affects_land_value(s, cat):
 		_apply_park_to(s, world.park_layer, world.park_tiles, float((world.tuning.get("land_value", {}) as Dictionary).get("park_bonus", 30.0)))
 	else:
 		_apply_road_service(s, world, _layer_for_category(world, cat))
@@ -356,12 +356,18 @@ func recompute(world: SimWorld) -> void:
 	for s_v: Variant in service_buildings.values():
 		var s: Dictionary = s_v as Dictionary
 		var cat: String = str(s["category"])
-		if cat == "park" or cat == "landmark" or cat == "garbage":
+		if _affects_land_value(s, cat):
 			_apply_park_to(s, world.park_layer, world.park_tiles, park_bonus)
 		else:
 			var layer: GridLayer = _layer_for_category(world, cat)
 			if layer != null:
 				_apply_road_service(s, world, layer)
+
+
+## Some facilities affect nearby land value even though they use another budget department.
+func _affects_land_value(service: Dictionary, category: String) -> bool:
+	return category == "park" or category == "landmark" or category == "garbage" \
+		or get_def(str(service["def_id"])).has("bad_bonus")
 
 
 func _apply_park_to(s: Dictionary, park_layer: GridLayer, park_tiles_out: Array[Vector2i], park_bonus: float) -> void:
