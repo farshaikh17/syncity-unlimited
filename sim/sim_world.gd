@@ -485,7 +485,6 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 		0:
 			if part == 0:
 				month_count += 1
-				budget.collect_taxes(self)
 			elif part == 1:
 				budget.step_month(self, true)
 			elif part == 2:
