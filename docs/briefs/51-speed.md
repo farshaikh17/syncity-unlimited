@@ -1,25 +1,37 @@
-# 51. Game-day speed measurement (V3-925), owner: OpenCode 3
+# 51. Speed first (the owner, 26 December)
 
-## In the game
+**Goal: as fast as possible in a very busy city. At least 30 frames per second on Medium on the owner's laptop** (Intel UHD, no graphics card, window 1920x1009). This comes before looks. Windows only.
 
-The goal is to measure how long one game day takes at different city sizes, so the team knows whether traffic, growth, and other monthly systems stay within budget as cities grow. `sim/traffic.gd`, `sim/road_graph.gd`, `sim/min_heap.gd`, and `sim/traffic_clock.gd` are the route-finding and traffic files; `tools/benchmark.gd` measures rendering. Game-day simulation time is not yet measured.
+## Measured by the owner, empty map (0 buildings), 26 December
+| Quality | Street | Neighbourhood | Whole city |
+|---|---|---|---|
+| Low | 27.4 | 25.9 | 35.0 |
+| Medium | 20.0 | 18.4 | 23.4 |
+| High | 5.6 | 5.8 | 6.9 |
+| Very high | 1.8 | 3.6 | 3.5 |
 
-## What to do
+So the empty land alone is too heavy. Low already draws at 60% sharpness with no shadows, SSAO or MSAA, so lower settings will not fix it.
 
-1. Measure first: time per game day, split by major system, for a small town (~1,000 people), a mid city (~10,000 people), and a large city (~50,000 people). Put the table in the pull request.
-2. Use `Time.get_ticks_usec()` around `world.tick()` calls, same as `traffic.do_owed()` already does internally.
-3. Report hash of world state before and after so results are reproducible, as PR #308 did.
+## Suspects (read in the code, **not measured**)
+| Suspect | Where | How to measure it |
+|---|---|---|
+| Renderer is Forward+, the heaviest of Godot's three | `project.godot` (no rendering method set) | Start the build with `--rendering-method mobile`, then `gl_compatibility`; run the speed test; note broken shaders |
+| Ground shader: many texture reads and noise on every pixel, rewritten in #520 | `game/shaders/terrain_ground.gdshader` | Swap in one flat colour; compare |
+| Trees: six detailed kinds, plus trees beyond the map edge | `game/nature_view.gd`, `game/tree_models.gd`, `game/shaders/foliage.gdshader` | Hide the node; compare; record draw calls and triangles |
+| Water: see-through, with noise, foam and reflection | `game/shaders/water.gdshader` | Hide it; compare |
+| Sky clouds and sky lighting | `game/shaders/sky.gdshader`, `game/day_night.gd` | Plain sky; compare |
+| Fog, colour adjustment, FXAA, distant land | `game/day_night.gd`, `game/map_view.gd` | One at a time |
+| High and Very high: SSIL, SSR, SDFGI, 4-part shadows, full sharpness, MSAA | `game/day_night.gd`, `sim/game_settings.gd` | One at a time |
 
-## Files you may change
+The speed test switches automatic quality off (`game/speed_test.gd`), so normal play may be somewhat faster than it shows.
 
-`tests/` — add a speed measurement test. `sim/sim_world.gd` — only if adding an optional timing hook. Other files: open a `To plan:` issue first.
+## Jobs (no two share a file)
+- **V3-920, measure (first).** The speed test gets a "details" run that switches each suspect off in turn and prints the frames gained; also draw calls and triangles; also works with the other two renderers. Add a busy test city (use `tools/sample_city.gd`, larger) as a second run. Files: `game/speed_test.gd`, `ui/speed_test_panel.gd`, new `game/perf_switches.gd`, `tools/`. Do not change how anything looks.
+- **V3-921, ground and water** (brief 52). Files: `game/shaders/terrain_ground.gdshader`, `game/shaders/water.gdshader`, `game/map_view.gd`.
+- **V3-923, trees and nature cheaper.** Fewer draw calls and triangles, simpler trees at distance, cheaper leaves. Files: `game/nature_view.gd`, `game/tree_models.gd`, `game/chunked_multimesh.gd`, `game/shaders/foliage.gdshader`.
+- **V3-924, settings and renderer.** Low as cheap as it can be; cheaper effects so High and Very high are playable (drop SDFGI, SSIL or SSR if they cost more than they show); try the Mobile renderer and switch only if pictures and tests hold. Files: `sim/game_settings.gd`, `game/day_night.gd`, `game/graphics_applier.gd`, `game/quality_governor.gd`, `game/shaders/sky.gdshader`, `project.godot`.
+- **V3-925, busy city.** Buildings, cars, people and the simulation at 50,000 and 200,000 people: distance levels, culling, fewer draw calls, work spread over frames. Look at #564 and test T13 first. Files: `game/building_view.gd`, `game/car_sampler.gd`, `game/pedestrian_view.gd`, `sim/`.
 
-## Not this task
+A shared chunk or helper file may change only in the job that lists it. Every pull request states what was measured, on what machine, before and after. **A cloud machine's frames per second mean nothing for the laptop:** report draw calls, triangles and shader work there, and let the owner run the speed test.
 
-No code optimisation in this task — measurement only. Optimisation is a follow-up task.
-
-## Done
-
-- [ ] Before table: ms per game day at small / mid / large city sizes
-- [ ] State hash included for reproducibility
-- [ ] All tests pass
+Ray tracing is not possible here: the chip has no hardware for it, and it would be slower.
