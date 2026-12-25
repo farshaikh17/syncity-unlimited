@@ -34,7 +34,12 @@ static func run(assert_fn: Callable) -> void:
 			continue
 		tested += 1
 
-	assert_fn.call(tested > 0, "At least one tool type tested: %d skipped: %s" % [tested, skipped.join(", ")])
+	var skipped_text: String = ""
+	for s: Variant in skipped:
+		if not skipped_text.is_empty():
+			skipped_text += ", "
+		skipped_text += str(s)
+	assert_fn.call(tested > 0, "At least one tool type tested: %d skipped: %s" % [tested, skipped_text])
 
 	# After every tool, nothing is left half-done: all roads/zones/services still consistent.
 	assert_fn.call(world.road_graph.road_tiles.size() == road_before or world.road_graph.road_tiles.size() > road_before
