@@ -127,6 +127,7 @@ static func _test_lending_to_neighbour(assert_fn: Callable) -> void:
 static func _test_venture_shares(assert_fn: Callable) -> void:
 	var world: SimWorld = SimWorld.new(8, 64, 64)
 	world.funds = 1_000_000
+	world.neighbours.connected.append("Riverdale")
 	assert_fn.call(world.lending.act(world, "invest", "rail", 250_000) == "", "Buying a rail share is accepted")
 	assert_fn.call(int(world.lending.shares.get("rail", 0)) == 1, "One rail share is owned")
 	assert_fn.call(world.funds == 750_000, "Investing deducts $250 000 from funds")
