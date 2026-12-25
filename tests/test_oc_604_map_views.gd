@@ -16,11 +16,13 @@ static func _world() -> SimWorld:
 	world.funds = 1000000
 	return world
 
+
 static func _view_modes_exist(assert_fn: Callable) -> void:
 	# V3-604: Water Pollution and Sewage view modes must exist in the enum
 	assert_fn.call(InfoViewOverlay.ViewMode.SEWAGE != InfoViewOverlay.ViewMode.NONE, "V3-604: SEWAGE view mode exists")
 	assert_fn.call(InfoViewOverlay.ViewMode.WATER_POLLUTION != InfoViewOverlay.ViewMode.NONE, "V3-604: WATER_POLLUTION view mode exists")
 	assert_fn.call(InfoViewOverlay.ViewMode.SEWAGE != InfoViewOverlay.ViewMode.WATER_POLLUTION, "V3-604: SEWAGE and WATER_POLLUTION are different")
+
 
 static func _water_pollution_colours(assert_fn: Callable) -> void:
 	var world: SimWorld = _world()
@@ -41,18 +43,22 @@ static func _water_pollution_colours(assert_fn: Callable) -> void:
 
 	world.free()
 
+
 static func _sewage_colours(assert_fn: Callable) -> void:
 	var world: SimWorld = _world()
 	var overlay: InfoViewOverlay = InfoViewOverlay.new()
 	overlay.setup(world)
 
-	# Place a home (produces sewage via water_use)
-	world.command_bus.zone_area(Rect2i(8, 8, 4, 4), Zones.Type.RESIDENTIAL_LOW)
-	world.tick(30)  # Let buildings grow
+	# Provide power and water so homes grow and produce sewage
+	world.command_bus.place_service(Vector2i(8, 8), "coal_plant")
+	world.command_bus.place_service(Vector2i(26, 8), "water_tower")
+	world.command_bus.place_road(Vector2i(5, 8), Vector2i(30, 8), "street")
+	world.command_bus.zone_area(Rect2i(6, 9, 4, 2), Zones.Type.RESIDENTIAL_LOW)
+	world.tick(30)
 
 	var found_building: bool = false
-	for x in range(8, 12):
-		for y in range(8, 12):
+	for x in range(6, 10):
+		for y in range(9, 11):
 			var bid: int = world.tile_to_building[y * world.width + x]
 			if bid >= 0:
 				var b: Dictionary = world.buildings.get(bid, {}) as Dictionary
@@ -65,6 +71,7 @@ static func _sewage_colours(assert_fn: Callable) -> void:
 	assert_fn.call(found_building, "V3-604: Found a building with water use")
 
 	world.free()
+
 
 static func _help_topic(assert_fn: Callable) -> void:
 	# V3-604: Help topics exist for water pollution and sewage
