@@ -136,6 +136,8 @@ const ITEMS: Dictionary = {
 		{"label": "Large Fire Station", "service": "fire_hq", "text": "More engines, longer reach."},
 		{"label": "Clinic", "service": "health_clinic", "text": "Keeps the area healthy."},
 		{"label": "Hospital", "service": "hospital", "text": "Beds for the seriously ill."},
+		{"label": "Day Centre", "service": "day_centre", "picture": "health_clinic", "text": "Daytime care for older residents."},
+		{"label": "Care Home", "service": "care_home", "picture": "health_clinic", "text": "Residential care for older residents."},
 		{"label": "Landfill", "service": "landfill", "text": "Takes rubbish. Smells badly."},
 		{"label": "Recycling Centre", "service": "recycling_center", "text": "Takes rubbish without the smell."},
 		{"label": "Night Shelter", "service": "night_shelter", "text": "Beds for people who have no home."},
@@ -817,6 +819,8 @@ func _detail_text(item: Dictionary) -> String:
 		if str(def.get("kind", "")) == "processor":
 			var rc: Dictionary = def.get("recipe", {}) as Dictionary
 			text += "\n%s" % _recipe_text(rc, int(def.get("capacity", 0)))
+	if int(def.get("elderly_places", 0)) > 0:
+		text += "\n%d care places" % int(def["elderly_places"])
 	if item.has("service") and def.has("materials") and _tool_controller != null:
 		text += "\n" + _tool_controller.sim_world.deposits.materials_text(_tool_controller.sim_world, def)
 	return text

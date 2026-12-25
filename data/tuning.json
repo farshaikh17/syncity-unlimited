@@ -221,6 +221,31 @@
     "industry_per_route": 900.0,
     "offices_per_route": 250.0
   },
+  "aging": {
+    "birth_rate": 0.69,
+    "child_to_adult": 1.39,
+    "adult_to_elderly": 0.69,
+    "elderly_death_rate": 4.17,
+    "initial_adult_share": 0.60,
+    "initial_child_share": 0.25,
+    "newcomer_adult_share": 0.80,
+    "newcomer_child_share": 0.20,
+    "adult_workforce_share": 0.8333,
+    "health_mortality_effect": 0.4,
+    "needs_start_population": 500,
+    "needs_full_population": 3000,
+    "elderly_care_start_population": 3000,
+    "elderly_care_share": 0.33,
+    "care_health_bonus": 4.0,
+    "high_school_child_share": 0.36,
+    "children_play_places_per_child": 0.25,
+    "adult_leisure_places_per_adult": 0.1,
+    "event_cheer_for_full_leisure": 8.0,
+    "quiet_park_places_per_elder": 0.25,
+    "happiness_penalty": 20.0,
+    "rating_penalty": 4.0,
+    "needs_warning_below": 0.5
+  },
   "district_areas": {"campus_education": 0.15, "park_land_value": 8.0, "park_attraction": 5.0, "industry_capacity": 0.2},
   "seasons": {
     "swing": 0.20,
@@ -230,5 +255,18 @@
     "power_cool_threshold": 25.0,
     "water_hot_threshold": 20.0,
     "warn_months_ahead": 2
+  },
+  "market_capacity": {
+    "coal": 1000,
+    "oil": 1000,
+    "ore": 750,
+    "farmland": 1500,
+    "gas": 1000,
+    "steel": 300,
+    "plastics": 300,
+    "electronics": 200,
+    "fuel": 1000,
+    "food": 1000,
+    "chips": 200
   }
 }
