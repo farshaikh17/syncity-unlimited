@@ -399,8 +399,7 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 				civics.step_environment(self)
 			if part == 2:
 				milestones.evaluate(demand_model.pop_total)
-			if part == 3:
-				budget.collect_taxes(self)
+			budget.collect_taxes_part(self, part)
 			return true
 		18:
 			_run_part(0, h3_1, part, _add_traffic_pollution)
@@ -490,8 +489,12 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 		0:
 			if part == 0:
 				month_count += 1
+				# Sum up tax accumulator from offset 19 parts 0-3
+				last_tax_income = 0
+				for i: int in range(4):
+					last_tax_income += int(budget.tax_accumulator[i])
+				budget.tax_accumulator = [0.0, 0.0, 0.0]
 			elif part == 1:
-				pass
 			elif part == 2:
 				history.record(self)
 				if goals.last_title != "":

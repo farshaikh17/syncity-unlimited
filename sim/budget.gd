@@ -28,6 +28,8 @@ var bankruptcy_enabled: bool = true
 var bankruptcy_triggered: bool = false
 
 var last_tax_by_cat: Array[int] = [0, 0, 0]
+## Per-part tax accumulator for spreading collection across 4 day-parts.
+var tax_accumulator: Array[float] = [0.0, 0.0, 0.0]
 var last_policy_cost: int = 0
 var last_loan_cost: int = 0
 var last_staff_cost: int = 0
@@ -139,23 +141,43 @@ static func staff_cost(people: int, econ_cfg: Dictionary) -> int:
 
 
 ## The game collects the taxes one step earlier, because going past every building takes a while in a big city.
-func step_month(world: SimWorld, taxes_done: bool = false) -> Dictionary:
+## Collects taxes for one share of buildings (part 0-3) so the per-building work is spread across 4 day-parts.
+func collect_taxes_part(world: SimWorld, part: int) -> void:
 	var econ_cfg: Dictionary = world.tuning.get("economy", {}) as Dictionary
-	var limit: int = int(econ_cfg.get("bankruptcy_limit", -100000))
-	var max_months: int = int(econ_cfg.get("bankruptcy_months", 12))
-
-	if not taxes_done:
-		collect_taxes(world)
-	step_month_departments(world)
-	step_month_rest(world)
-
-	return {
-		"income": last_tax_income,
-		"road_upkeep": last_road_upkeep,
-		"utility_upkeep": last_utility_upkeep,
-		"service_upkeep": last_service_upkeep,
-		"net": last_net,
-	}
+	var land_rates: Array = econ_cfg.get("land_rates", [0.0, 0.0, 0.0]) as Array
+	var tier_rates: Array = econ_cfg.get("tier_rates", [3.0, 4.5, 7.0]) as Array
+	var sums: Array[float] = [0.0, 0.0, 0.0]
+	var dm: DemandModel = world.demand_model
+	var rates: PackedFloat64Array = PackedFloat64Array()
+	for cat: int in range(4):
+		for tier: int in range(4):
+			rates.append(dm.get_tax_rate(cat, maxi(1, tier)) if cat > 0 else 0.0)
+	var special: Dictionary = dm.kind_tax
+	var districts: DistrictsSystem = world.wide.districts
+	var in_districts: bool = not districts.districts.is_empty()
+	var ids: Array = world.buildings.keys()
+	var start_idx = (ids.size() * part) / 4
+	var end_idx = (ids.size() * (part + 1)) / 4
+	for i: int in range(start_idx, end_idx):
+		var b: Dictionary = world.buildings[int(ids[i])] as Dictionary
+		if b.get("abandoned", false):
+			continue
+		var cat: int = b.get("zone_cat", Zones.Category.NONE)
+		if cat < Zones.Category.RESIDENTIAL or cat > Zones.Category.INDUSTRIAL:
+			continue
+		var tier: int = clampi(b.get("tier", 1), 1, 3)
+		var occupants: int = b.get("residents" if cat == Zones.Category.RESIDENTIAL else "jobs", 0)
+		var rate: float = rates[cat * 4 + tier]
+		if cat != Zones.Category.RESIDENTIAL and special.has(b.get("kind", "")):
+			rate = float(special[b["kind"]])
+		if in_districts:
+			rate = maxf(0.0, rate + districts.tax_mod_at(b["origin"] as Vector2i))
+		var plot: Vector2i = b["size"]
+		sums[cat - 1] += (float(occupants) * float(tier_rates[tier - 1]) + float(plot.x * plot.y) * float(land_rates[tier - 1])) * rate * 0.01
+	var work: float = world.housing.work_factor(world.slums.people())
+	tax_accumulator[part] = roundi(sums[0] + (sums[1] + sums[2]) * work * Goods.earnings(world) * world.parking.earnings())
+	for i: int in range(3):
+		last_tax_by_cat[i] += roundi(sums[i])
 
 
 ## Department upkeep costs: iterates roads, utilities, transit, services — the most expensive part.
@@ -199,43 +221,6 @@ func step_month_rest(world: SimWorld) -> void:
 	world.funds += last_net
 
 	_step_trouble(world, limit, max_months)
-
-
-func collect_taxes(world: SimWorld) -> void:
-	var econ_cfg: Dictionary = world.tuning.get("economy", {}) as Dictionary
-	var land_rates: Array = econ_cfg.get("land_rates", [0.0, 0.0, 0.0]) as Array
-	var tier_rates: Array = econ_cfg.get("tier_rates", [3.0, 4.5, 7.0]) as Array
-	var sums: Array[float] = [0.0, 0.0, 0.0]
-	# This runs over every building at once, so the rates are looked up beforehand.
-	var dm: DemandModel = world.demand_model
-	var rates: PackedFloat64Array = PackedFloat64Array()
-	for cat: int in range(4):
-		for tier: int in range(4):
-			rates.append(dm.get_tax_rate(cat, maxi(1, tier)) if cat > 0 else 0.0)
-	var special: Dictionary = dm.kind_tax
-	var districts: DistrictsSystem = world.wide.districts
-	var in_districts: bool = not districts.districts.is_empty()
-	for b_v: Variant in world.buildings.values():
-		var b: Dictionary = b_v as Dictionary
-		if b.get("abandoned", false):
-			continue
-		var cat: int = b.get("zone_cat", Zones.Category.NONE)
-		if cat < Zones.Category.RESIDENTIAL or cat > Zones.Category.INDUSTRIAL:
-			continue
-		var tier: int = clampi(b.get("tier", 1), 1, 3)
-		var occupants: int = b.get("residents" if cat == Zones.Category.RESIDENTIAL else "jobs", 0)
-		var rate: float = rates[cat * 4 + tier]
-		if cat != Zones.Category.RESIDENTIAL and special.has(b.get("kind", "")):
-			rate = float(special[b["kind"]])
-		if in_districts:
-			rate = maxf(0.0, rate + districts.tax_mod_at(b["origin"] as Vector2i))
-		# People and jobs pay, and so does the land a building stands on: a street of houses must be worth its road.
-		var plot: Vector2i = b["size"]
-		sums[cat - 1] += (float(occupants) * float(tier_rates[tier - 1]) + float(plot.x * plot.y) * float(land_rates[tier - 1])) * rate * 0.01
-	var work: float = world.housing.work_factor(world.slums.people())
-	last_tax_income = roundi(sums[0] + (sums[1] + sums[2]) * work * Goods.earnings(world) * world.parking.earnings())
-	for i: int in range(3):
-		last_tax_by_cat[i] = roundi(sums[i])
 
 
 ## Money at the end of each of the next months if nothing changes: used for the forecast line in the budget.
