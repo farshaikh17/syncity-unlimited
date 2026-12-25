@@ -69,6 +69,7 @@ var road_wear: RoadWear = RoadWear.new()
 var fires: FireSystem
 var aging: AgingSystem
 var wide: WideWorld
+var advisors: Advisors
 ## Technology research (V3-700, V3-701): branches such as nuclear, solar, wind, hydro,
 # mining, oil, industry and water, researched over months at a research centre.
 var research: ResearchSystem = ResearchSystem.new()
@@ -146,6 +147,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	tile_to_building.resize(width * height)
 	tile_to_building.fill(-1)
 	demand_model = DemandModel.new(float(econ_cfg.get("default_tax_rate", 9)))
+	demand_model.aging = aging
 	budget = BudgetSystem.new()
 	milestones = MilestonesSystem.new()
 	milestones.options = options
@@ -157,6 +159,8 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	slums = SlumSystem.new()
 	fires = FireSystem.new()
 	fires.setup(p_seed)
+	advisors = Advisors.new()
+	advisors.setup()
 	aging = AgingSystem.new(tuning.get("aging", {}) as Dictionary)
 	demand_model.aging = aging
 	history = CityHistory.new()
@@ -247,9 +251,17 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 		return research.start_research(self, str(payload.get("branch", ""))))
 	command_bus.register_handler(CommandBus.CommandType.SANCTUARY, func(payload: Dictionary) -> bool:
 		return sanctuary.paint(self, payload["rect"] as Rect2i, bool(payload["sanctuary"])))
+	command_bus.register_handler(CommandBus.CommandType.FIRE_ADVISOR, func(payload: Dictionary) -> bool:
+		return advisors.fire(int(payload.get("id", 0))))
+	command_bus.register_handler(CommandBus.CommandType.HIRE_ADVISOR, func(payload: Dictionary) -> bool:
+		var id: int = int(payload.get("id", 0))
+		var cost: int = int(payload.get("cost", 0))
+		if funds < cost:
+			return _fail_action("Not enough funds to hire an adviser")
+		funds -= cost
+		return advisors.hire(id, cost))
 	command_bus.register_handler(CommandBus.CommandType.WATERFRONT, func(payload: Dictionary) -> bool:
-		return waterfront.place(self, payload["tile"] as Vector2i, int(payload.get("kind", 0)))
-	)
+		return waterfront.place(self, payload["tile"] as Vector2i, int(payload.get("kind", 0))))
 	wide.setup(self)
 
 
@@ -521,6 +533,7 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 					goal_reached.emit(goals.last_title, goals.last_prize)
 				_step_mission()
 				wide.step_month(self)
+				_collect_burials()
 				research.step_month(self)
 			else:
 				month_passed.emit(month_count, tick_count)
@@ -648,6 +661,7 @@ func _step_monthly() -> void:
 	goods.step(self)
 	parking.step(self)
 	GrowthSystem.step_month(self)
+	_collect_burials()
 	_close_month()
 
 
@@ -655,6 +669,13 @@ func _step_aging(month: int) -> void:
 	var changes: Dictionary = aging.step_month(self, month)
 	if int(changes["births"]) > 0 or int(changes["deaths"]) > 0 or bool(changes["workers_changed"]):
 		demand_model.recompute(buildings, tuning)
+
+
+## Ageing has already counted deaths this month, before the census.
+func _collect_burials() -> void:
+	services.collect_deaths(aging.deaths_last, demand_model.pop_total)
+	if services.burial_shortage:
+		civics.health = maxf(0.0, civics.health - 2.0)
 
 
 func _close_month() -> void:
@@ -666,6 +687,7 @@ func _close_month() -> void:
 		goal_reached.emit(goals.last_title, goals.last_prize)
 	_step_mission()
 	wide.step_month(self)
+	advisors.evaluate(self, month_count)
 	research.step_month(self)
 
 
@@ -993,6 +1015,9 @@ func _handle_bulldoze(payload: Dictionary) -> bool:
 		remove_building(bid)
 		zoned_ok = true
 	var removed_roads: Array[Vector2i] = road_graph.remove_rect(rect)
+	if not removed_roads.is_empty() and not last_land_change.is_empty():
+		Earthworks.apply(self, last_land_change)
+		last_land_change = {}
 	var removed_util: bool = utilities.remove_rect(rect)
 	var removed_srv: bool = services.remove_rect(rect)
 	var removed_stops: bool = transit.remove_stops_in(self, rect)

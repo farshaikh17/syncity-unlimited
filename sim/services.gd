@@ -19,6 +19,8 @@ var _last_road_count: int = -1
 var _last_bld_count: int = -1
 var _last_lot_count: int = -1
 var _last_srv_count: int = -1
+## Deaths that could not be handled during the last month.
+var burial_shortage: bool = false
 var _slice_active: bool = false
 var _slice_sids: Array[int] = []
 var _slice_idx: int = 0
@@ -151,6 +153,24 @@ func landfill_clearance_cost(rect: Rect2i) -> int:
 	return total
 
 
+func collect_deaths(deaths: int, population: int) -> void:
+	burial_shortage = false
+	if population < 1000:
+		return
+	var remaining: int = maxi(0, deaths - int(sum_bonus("cremation_per_month")))
+	for site: Dictionary in service_buildings.values():
+		if str(site["def_id"]) != "cemetery" or site.has("broken") or site.has("unfinished"):
+			continue
+		var limit: int = int(get_def("cemetery").get("burial_capacity", 0))
+		var used: int = int(site.get("buried", 0))
+		var take: int = mini(remaining, maxi(0, limit - used))
+		site["buried"] = used + take
+		remaining -= take
+		if remaining == 0:
+			break
+	burial_shortage = remaining > 0
+
+
 func total_upkeep() -> int:
 	return upkeep_for("")
 
@@ -252,7 +272,7 @@ func step_recompute(world: SimWorld, parts: int = 1) -> bool:
 			continue
 		var s: Dictionary = service_buildings[sid] as Dictionary
 		var cat: String = str(s["category"])
-		if cat == "park" or cat == "landmark" or cat == "garbage":
+		if _affects_land_value(s, cat):
 			_apply_park_to(s, _st_park, _st_park_tiles, park_bonus)
 		else:
 			var layer: GridLayer = _staging_layer_for_category(cat)
@@ -299,7 +319,7 @@ func add_coverage_of(sid: int, world: SimWorld) -> void:
 		return
 	var s: Dictionary = service_buildings[sid] as Dictionary
 	var cat: String = str(s["category"])
-	if cat == "park" or cat == "landmark" or cat == "garbage":
+	if _affects_land_value(s, cat):
 		_apply_park_to(s, world.park_layer, world.park_tiles, float((world.tuning.get("land_value", {}) as Dictionary).get("park_bonus", 30.0)))
 	else:
 		_apply_road_service(s, world, _layer_for_category(world, cat))
@@ -336,12 +356,18 @@ func recompute(world: SimWorld) -> void:
 	for s_v: Variant in service_buildings.values():
 		var s: Dictionary = s_v as Dictionary
 		var cat: String = str(s["category"])
-		if cat == "park" or cat == "landmark" or cat == "garbage":
+		if _affects_land_value(s, cat):
 			_apply_park_to(s, world.park_layer, world.park_tiles, park_bonus)
 		else:
 			var layer: GridLayer = _layer_for_category(world, cat)
 			if layer != null:
 				_apply_road_service(s, world, layer)
+
+
+## Some facilities affect nearby land value even though they use another budget department.
+func _affects_land_value(service: Dictionary, category: String) -> bool:
+	return category == "park" or category == "landmark" or category == "garbage" \
+		or get_def(str(service["def_id"])).has("bad_bonus")
 
 
 func _apply_park_to(s: Dictionary, park_layer: GridLayer, park_tiles_out: Array[Vector2i], park_bonus: float) -> void:

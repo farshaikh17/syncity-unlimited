@@ -260,6 +260,8 @@ static func find_warnings(world: SimWorld) -> Array[Dictionary]:
 		var workers: int = world.demand_model.worker_total
 		if jobs < workers * 8 / 10:
 			out.append({"id": "jobs", "title": "Many people can't find work", "text": "%d jobs for %d workers. Zone more industry and shops." % [jobs, workers]})
+	if world.services.burial_shortage:
+		out.append({"id": "burial", "title": "The city needs more burial places", "text": "Build a cemetery or crematorium to protect public health."})
 	var age_group: String = world.aging.needs_warning(world.civics.age_need_shortfalls)
 	if not age_group.is_empty():
 		var advice: Dictionary = {
