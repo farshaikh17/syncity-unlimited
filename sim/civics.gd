@@ -136,10 +136,10 @@ func measure(world: SimWorld) -> void:
 	var lv: PackedFloat32Array = world.land_value_layer.raw_floats()
 	for b_v: Variant in world.buildings.values():
 		var b: Dictionary = b_v as Dictionary
-		var n: float = float(int(b["residents"]))
-		if n <= 0.0 or bool(b["abandoned"]):
+		var n: float = float(b["residents"])
+		if n <= 0.0 or not b["abandoned"]:
 			continue
-		var o: Vector2i = b["origin"] as Vector2i
+		var o: Vector2i = b["origin"]
 		var i: int = o.y * w + o.x
 		people += n
 		# Half coverage is already good service.

@@ -122,22 +122,22 @@ func recompute(buildings: Dictionary, tuning: Dictionary, has_highway_conn: bool
 
 	for b_v: Variant in buildings.values():
 		var b: Dictionary = b_v as Dictionary
-		if bool(b.get("abandoned", false)):
+		if b.get("abandoned", false):
 			continue
-		var cat: int = int(b.get("zone_cat", Zones.Category.NONE))
-		var tier: int = clampi(int(b.get("tier", 1)), 1, 3)
+		var cat: int = b.get("zone_cat", Zones.Category.NONE)
+		var tier: int = clampi(b.get("tier", 1), 1, 3)
 		if cat == Zones.Category.RESIDENTIAL:
-			var res: int = int(b.get("residents", 0))
+			var res: int = b.get("residents", 0)
 			if aging != null:
 				worker_total += aging.workers_at(b, tuning)
 			pop_total += res
 			pop_by_tier[tier - 1] += res
 		elif cat == Zones.Category.COMMERCIAL:
-			jobs_c += int(b.get("jobs", 0))
-			_add_kind_jobs(kind_of(b, cat), int(b.get("jobs", 0)))
+			jobs_c += b.get("jobs", 0)
+			_add_kind_jobs(kind_of(b, cat), b.get("jobs", 0))
 		elif cat == Zones.Category.INDUSTRIAL:
-			jobs_i += int(b.get("jobs", 0))
-			_add_kind_jobs(kind_of(b, cat), int(b.get("jobs", 0)))
+			jobs_i += b.get("jobs", 0)
+			_add_kind_jobs(kind_of(b, cat), b.get("jobs", 0))
 
 	_recompute_from_totals(tuning, has_highway_conn)
 
