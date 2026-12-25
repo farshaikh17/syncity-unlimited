@@ -377,6 +377,10 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 	var h3_2: int = (h * 2) / 3
 	var h2: int = h / 2
 	match offset:
+		21:
+			if part == 0:
+				budget.step_month(self, true)
+			return true
 		20:
 			if part == 0:
 				wide.districts.update_areas(self)
@@ -486,7 +490,7 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			if part == 0:
 				month_count += 1
 			elif part == 1:
-				budget.step_month(self, true)
+				# budget.step_month moved to offset 21 part 0
 			elif part == 2:
 				history.record(self)
 				if goals.last_title != "":
