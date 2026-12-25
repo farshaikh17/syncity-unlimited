@@ -121,6 +121,8 @@ func measure(world: SimWorld) -> void:
 	var commute: float = 0.0
 	var commuters: float = 0.0
 	var w: int = world.width
+	var districts: DistrictsSystem = world.wide.districts
+	var education_bonus: bool = not districts.active_kinds.is_empty()
 	var ce: PackedFloat32Array = world.coverage_education_layer.raw_floats()
 	var ch: PackedFloat32Array = world.coverage_health_layer.raw_floats()
 	var pk: PackedFloat32Array = world.park_layer.raw_floats()
@@ -136,7 +138,8 @@ func measure(world: SimWorld) -> void:
 		var i: int = o.y * w + o.x
 		people += n
 		# Half coverage is already good service.
-		edu += n * minf(1.0, ce[i] / 128.0)
+		var campus: float = districts.area_bonus(districts.district_at(o), "campus", "campus_education") if education_bonus else 0.0
+		edu += n * minf(1.0, ce[i] / 128.0 + campus)
 		hea += n * minf(1.0, ch[i] / 128.0)
 		park += n * minf(1.0, maxf(0.0, pk[i]) / 20.0)
 		crime += n * cr[i]
@@ -162,10 +165,41 @@ func _step_garbage(world: SimWorld, pop: float) -> void:
 	garbage_capacity = (world.services.sum_bonus("garbage") + world.utilities.sum_field("garbage")) * funding + float(world.neighbours.units("export_garbage"))
 	# A small town takes its own rubbish away; that help stays the same while the city grows.
 	var self_help: float = float(g.get("free_until_population", 500)) * float(g.get("per_resident", 0.011)) * 1.5
-	garbage_pile = maxf(0.0, garbage_pile + garbage_made - garbage_capacity - self_help)
+	var available: float = garbage_pile + garbage_made
+	if world.options.resources_run_out:
+		garbage_pile = _fill_landfills(world, available, funding, self_help)
+	else:
+		garbage_pile = maxf(0.0, available - garbage_capacity - self_help)
 	var full: float = maxf(5.0, garbage_made * float(g.get("pile_full_months", 6.0)))
 	garbage_pile = minf(garbage_pile, full * 1.5)
 	garbage_stress = clampf(garbage_pile / full, 0.0, 1.0)
+
+
+## Processing, export and the town's own collection have first claim on the rubbish.
+func _fill_landfills(world: SimWorld, available: float, funding: float, self_help: float) -> float:
+	var landfills: Array[Dictionary] = world.services.active_landfills()
+	var definition: Dictionary = world.services.get_def("landfill")
+	var capacity: float = float(definition.get("fill_capacity", 0.0))
+	var intake: float = float(definition.get("garbage", 0.0))
+	var exports: float = float(world.neighbours.units("export_garbage"))
+	var treatment: float = garbage_capacity - exports
+	for site: Dictionary in landfills:
+		treatment -= (intake + Extensions.extra(site, "garbage")) * funding
+	treatment = maxf(0.0, treatment)
+	var remaining: float = maxf(0.0, available - exports - self_help - treatment)
+	var drawdown: float = maxf(0.0, treatment - maxf(0.0, available - exports - self_help))
+	garbage_capacity = treatment + exports
+	for site: Dictionary in landfills:
+		var stored: float = float(site.get("landfill_fill", 0.0))
+		var room: float = maxf(0.0, capacity - stored)
+		var limit: float = minf(room, (intake + Extensions.extra(site, "garbage")) * funding)
+		garbage_capacity += limit
+		var added: float = minf(limit, remaining)
+		remaining -= added
+		var removed: float = minf(minf(drawdown, stored), float(definition.get("drawdown_per_month", 0.0)))
+		drawdown -= removed
+		site["landfill_fill"] = stored + added - removed
+	return remaining
 
 
 func _step_dirty_water(world: SimWorld, pop: float) -> void:

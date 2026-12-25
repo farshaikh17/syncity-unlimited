@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://0ycxzl80jfuedjfqck3xb5"
-path="res://.godot/imported/fuel_refinery.png-a01a7c57680580e90694bd6372ae2a49.ctex"
+uid="uid://coca0dblv3ncu"
+path="res://.godot/imported/fuel_refinery.png-566c1d3d0acd363e7bfc3df692676d70.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/cards/fuel_refinery.png"
-dest_files=["res://.godot/imported/fuel_refinery.png-a01a7c57680580e90694bd6372ae2a49.ctex"]
+dest_files=["res://.godot/imported/fuel_refinery.png-566c1d3d0acd363e7bfc3df692676d70.ctex"]
 
 [params]
 

@@ -62,7 +62,7 @@ func set_funding(department: String, level: float) -> bool:
 
 
 func take_loan(world: SimWorld, amount: int) -> bool:
-	if not LOAN_SIZES.has(amount) or loans.size() >= MAX_LOANS:
+	if bankruptcy_triggered or not LOAN_SIZES.has(amount) or loans.size() >= MAX_LOANS:
 		return false
 	loans.append({"amount": amount, "monthly": loan_monthly(amount, next_interest()), "months_left": LOAN_MONTHS})
 	world.funds += amount

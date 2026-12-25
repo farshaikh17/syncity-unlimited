@@ -36,6 +36,8 @@ static func build(st: SurfaceTool, def_id: String, w: float, d: float) -> bool:
 			_plastics_plant(st, w, d)
 		"electronics_factory":
 			_electronics_factory(st, w, d)
+		"geothermal_plant":
+			_geothermal_plant(st, w, d)
 		"fuel_refinery":
 			_fuel_refinery(st, w, d)
 		_:
@@ -152,6 +154,18 @@ static func _electronics_factory(st: SurfaceTool, w: float, d: float) -> void:
 	for i: int in range(3):
 		LB.add_frustum(st, Vector3(-w * 0.28 + float(i) * 3.4, 6.2, -d * 0.28), 1.2, 1.2, 1.2, 10, Color(0.70, 0.72, 0.74), TRIM)
 	LB.add_frustum(st, Vector3(w * 0.36, 0.0, -d * 0.32), 1.6, 1.6, 8.0, 12, Color(0.90, 0.91, 0.92), STONE)
+
+
+## Geothermal plant: a small generator hall with cooling towers and pipes. Clean steady power.
+static func _geothermal_plant(st: SurfaceTool, w: float, d: float) -> void:
+	_yard(st, w, d, Color(0.34, 0.35, 0.36))
+	OPS.add_box(st, Vector3(w * 0.1, 0.0, d * 0.1), Vector3(w * 0.6, 5.0, d * 0.3), Color(0.88, 0.89, 0.90), STONE, 0.85, 0.3, ROOF)
+	OPS.add_box(st, Vector3(0.0, 5.0, -d * 0.05), Vector3(w * 0.5, 4.0, d * 0.6), Color(0.92, 0.93, 0.94), STONE, 0.85, 0.3, ROOF)
+	for i: int in range(3):
+		var p: Vector3 = Vector3(-w * 0.25 + float(i) * w * 0.25, 0.0, -d * 0.2)
+		LB.add_frustum(st, p, 1.2, 0.8, 7.0, 8, Color(0.70, 0.72, 0.74), TRIM)
+		LB.add_frustum(st, Vector3(p.x, 7.0, p.z), 0.6, 0.3, 4.0, 8, Color(0.55, 0.56, 0.58), TRIM)
+	OPS.add_box(st, Vector3(w * 0.05, 2.0, d * 0.15), Vector3(w * 0.4, 0.3, 0.4), Color(0.20, 0.46, 0.62), TRIM, 1.0, 0.3)
 
 
 ## Fuel Refinery: a pipe rack, round tanks and a tall cracking tower turning oil into fuel. Polluting.
