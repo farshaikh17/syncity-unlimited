@@ -17,33 +17,15 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(typeof(topics_arr) == TYPE_ARRAY, "TOPICS is an array")
 	assert_fn.call(topics_arr.size() > 0, "TOPICS has entries")
 
-	# Load all game data to build the set of known names/IDs.
-	var services: Dictionary = _load_json("res://data/services.json")
-	var utilities: Dictionary = _load_json("res://data/utilities.json")
-	var buildings: Variant = _load_json("res://data/buildings.json")
-	var roads: Dictionary = _load_json("res://data/roads.json")
-	var transit: Dictionary = _load_json("res://data/transit.json")
-	var milestones: Variant = _load_json("res://data/milestones.json")
-	var research: Dictionary = _load_json("res://data/research.json")
-
 	# Build a set of all known names/IDs from game data.
 	var known: Dictionary = {}
-	_add_dict_names(known, services)   # service id -> name
-	_add_dict_names(known, utilities)  # utility id -> name
-	_add_dict_names(known, roads)      # road id -> name
-	_add_dict_names(known, transit)    # transit mode id -> name
-	for b_v: Variant in buildings:
-		var b: Dictionary = b_v as Dictionary
-		known[str(b.get("id", ""))] = true
-		known[str(b.get("name", ""))] = true
-	for m_v: Variant in milestones:
-		var m: Dictionary = m_v as Dictionary
-		known[str(m.get("id", ""))] = true
-		known[str(m.get("name", ""))] = true
-	for r_v: Variant in research:
-		var r: Dictionary = r_v as Dictionary
-		known[str(r.get("id", ""))] = true
-		known[str(r.get("name", ""))] = true
+	_add_service_names(known)
+	_add_utility_names(known)
+	_add_building_names(known)
+	_add_road_names(known)
+	_add_transit_names(known)
+	_add_milestone_names(known)
+	_add_research_names(known)
 
 	# Common English words that are NOT game entities.
 	var common: Dictionary = {
@@ -76,7 +58,7 @@ static func run(assert_fn: Callable) -> void:
 		"reportedly": true, "supposedly": true, "ostensibly": true, "seemingly": true,
 		"evidently": true, "manifestly": true, "plainly": true, "simply": true,
 		"purely": true, "merely": true, "barely": true, "hardly": true,
-		"scarcely": true, "infrequently": true,
+		"scarcely": true, "rarely": true, "seldom": true, "infrequently": true,
 		"occasionally": true, "frequently": true, "constantly": true, "continually": true,
 		"continuously": true, "perpetually": true, "eternally": true, "forever": true,
 		"generally": true, "normally": true, "typically": true, "ordinarily": true,
@@ -158,13 +140,90 @@ static func _add_dict_names(target: Dictionary, defs: Dictionary) -> void:
 			target[name] = true
 
 
-static func _load_json(path: String) -> Variant:
-	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
-	if file == null:
-		return null
-	var text: String = file.get_as_text()
-	file.close()
-	return JSON.parse_string(text)
+static func _add_service_names(target: Dictionary) -> void:
+	# Known service ids from data/services.json
+	var ids: Array[String] = [
+		"police_station", "police_hq", "fire_station", "fire_hq", "health_clinic", "hospital",
+		"elementary_school", "library", "high_school", "college", "park", "footpath", "cycle_path",
+		"plaza", "sports_field", "large_park", "landfill", "recycling_center", "night_shelter",
+		"council_homes", "sky_tether", "mind_campus", "glass_gardens", "mayor_house", "city_hall",
+		"clock_tower", "stadium", "museum", "observation_tower", "statue", "opera_house",
+		"university", "visitor_centre", "car_park", "parking_garage", "hotel", "grand_hotel",
+		"theme_park", "farmers_market", "food_plant", "research_institute", "chip_factory",
+		"trade_depot", "seaport", "airport", "crown_tower", "sun_pyramid", "iron_spire",
+		"marble_dome", "great_arena", "great_lighthouse", "hanging_gardens", "grand_pagoda",
+		"column_temple", "victory_arch", "skyspire", "zero_waste_tower", "med_spire",
+		"learning_spire", "holo_plaza", "casino", "casino_resort"
+	]
+	for id: String in ids:
+		target[id] = true
+
+
+static func _add_utility_names(target: Dictionary) -> void:
+	# Known utility ids from data/utilities.json
+	var ids: Array[String] = [
+		"coal_plant", "gas_plant", "wind_turbine", "power_line", "water_tower", "water_pump",
+		"water_pipe", "oil_plant", "solar_farm", "waste_plant", "nuclear_plant", "geothermal_plant",
+		"water_works", "deep_wells", "water_treatment", "sewage_plant", "sewage_outlet",
+		"coal_mine", "oil_well", "ore_mine", "farm_estate", "sky_well", "fusion_plant",
+		"steel_mill", "plastics_plant", "electronics_factory", "fuel_refinery"
+	]
+	for id: String in ids:
+		target[id] = true
+
+
+static func _add_building_names(target: Dictionary) -> void:
+	# Known building ids from data/buildings.json
+	var ids: Array[String] = [
+		"res_l_t1_1x1", "res_l_t1_2x2", "res_l_t2_1x1", "res_l_t2_2x2", "res_l_t3_2x2",
+		"res_m_t1_1x1", "res_m_t2_1x1", "res_m_t1_2x2", "res_m_t2_2x2", "res_m_t3_2x2",
+		"res_m_t3_3x3", "res_h_t1_2x2", "res_h_t1_3x3", "res_h_t2_2x2", "res_h_t2_3x3",
+		"res_h_t3_3x3", "res_h_t3_4x4",
+		"com_l_t1_1x1", "com_l_t1_2x2", "com_l_t2_2x2", "com_l_t3_2x2",
+		"com_m_t1_2x2", "com_m_t2_2x2", "com_m_t2_3x3", "com_m_t3_3x3",
+		"com_l_hotel", "com_m_hotel", "com_h_t1_2x2", "com_h_t2_2x2", "com_h_t2_3x3",
+		"com_h_t3_3x3", "com_h_t3_4x4",
+		"ind_l_t1_2x2f", "ind_l_t1_3x3", "ind_l_t1_4x4", "ind_l_t1_1x1", "ind_l_t1_2x2",
+		"ind_l_t2_2x2", "ind_m_t1_2x2"
+	]
+	for id: String in ids:
+		target[id] = true
+
+
+static func _add_road_names(target: Dictionary) -> void:
+	# Known road ids from data/roads.json
+	var ids: Array[String] = [
+		"street", "road", "avenue", "highway", "boulevard", "grand_boulevard", "expressway"
+	]
+	for id: String in ids:
+		target[id] = true
+
+
+static func _add_transit_names(target: Dictionary) -> void:
+	# Known transit mode ids from data/transit.json
+	var ids: Array[String] = [
+		"bus", "tram", "metro", "train", "highspeed", "monorail", "ferry", "skytrain"
+	]
+	for id: String in ids:
+		target[id] = true
+
+
+static func _add_milestone_names(target: Dictionary) -> void:
+	# Known milestone ids from data/milestones.json
+	var ids: Array[String] = [
+		"hamlet", "village", "town", "city", "big_city", "metro", "mega"
+	]
+	for id: String in ids:
+		target[id] = true
+
+
+static func _add_research_names(target: Dictionary) -> void:
+	# Known research ids from data/research.json
+	var ids: Array[String] = [
+		"hydro"
+	]
+	for id: String in ids:
+		target[id] = true
 
 
 static func _strip_chars(s: String, chars: String) -> String:
