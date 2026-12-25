@@ -8,15 +8,12 @@ extends RefCounted
 static func run(assert_fn: Callable) -> void:
 	print("--- TestHelpTopics ---")
 
-	# Load help topics.
-	var topics_file: FileAccess = FileAccess.open("res://sim/help_topics.gd", FileAccess.READ)
-	assert_fn.call(topics_file != null, "help_topics.gd loads")
-	var topics_text: String = topics_file.get_as_text()
-	topics_file.close()
-	var topics_parsed: Variant = JSON.parse_string(topics_text)
-	assert_fn.call(typeof(topics_parsed) == TYPE_DICTIONARY, "help_topics.gd parses as dictionary")
-	var topics: Dictionary = topics_parsed
-	var topics_arr: Array = topics.get("TOPICS", [])
+	# Load help topics GDScript file.
+	var topics_script: GDScript = load("res://sim/help_topics.gd") as GDScript
+	assert_fn.call(topics_script != null, "help_topics.gd loads")
+	var topics_obj: RefCounted = topics_script.new()
+	assert_fn.call(topics_obj != null, "help_topics.gd instantiates")
+	var topics_arr: Array = topics_obj.get("TOPICS")
 	assert_fn.call(typeof(topics_arr) == TYPE_ARRAY, "TOPICS is an array")
 	assert_fn.call(topics_arr.size() > 0, "TOPICS has entries")
 
@@ -71,7 +68,7 @@ static func run(assert_fn: Callable) -> void:
 		"too": true, "very": true, "just": true, "now": true, "here": true,
 		"there": true, "today": true, "tomorrow": true, "yesterday": true,
 		"always": true, "never": true, "often": true, "sometimes": true, "usually": true,
-		"seldom": true, "already": true, "still": true, "also": true,
+		"rarely": true, "seldom": true, "already": true, "still": true, "also": true,
 		"even": true, "only": true, "quite": true, "rather": true, "pretty": true,
 		"really": true, "actually": true, "certainly": true, "probably": true,
 		"possibly": true, "perhaps": true, "maybe": true, "surely": true, "clearly": true,
@@ -79,7 +76,7 @@ static func run(assert_fn: Callable) -> void:
 		"reportedly": true, "supposedly": true, "ostensibly": true, "seemingly": true,
 		"evidently": true, "manifestly": true, "plainly": true, "simply": true,
 		"purely": true, "merely": true, "barely": true, "hardly": true,
-		"scarcely": true, "rarely": true, "infrequently": true,
+		"scarcely": true, "rarely": true, "seldom": true, "infrequently": true,
 		"occasionally": true, "frequently": true, "constantly": true, "continually": true,
 		"continuously": true, "perpetually": true, "eternally": true, "forever": true,
 		"generally": true, "normally": true, "typically": true, "ordinarily": true,
