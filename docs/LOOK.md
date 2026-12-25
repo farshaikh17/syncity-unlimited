@@ -33,6 +33,8 @@ So the first job is light and colour, not more triangles. What the studio does t
 
 ## 2. The interface
 
+**Being replaced.** The owner approved a new design on 2026-12-25: build from [brief 50](briefs/50-new-interface.md). The text below describes today's game.
+
 A picture of the running game:
 
 ![Main screen](images/look/main-screen.jpg)
