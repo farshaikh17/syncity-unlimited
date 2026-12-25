@@ -7,7 +7,7 @@ static func run(assert_fn: Callable) -> void:
 
 	var scenarios: Variant = _load_json("res://data/scenarios.json")
 	assert_fn.call(typeof(scenarios) == TYPE_ARRAY, "scenarios.json is an array")
-	var scenario_list: Array[Dictionary] = scenarios as Array[Dictionary]
+	var scenario_list: Array = scenarios
 	assert_fn.call(scenario_list.size() > 0, "has scenarios")
 
 	var economies_cfg: Variant = _load_json("res://data/tuning.json")
@@ -32,9 +32,17 @@ static func run(assert_fn: Callable) -> void:
 
 		# Build a basic road so services can connect.
 		var mid: int = size / 2
-		world.command_bus.place_road(Vector2i(mid - 10, mid), Vector2i(mid + 10, mid), "road")
+		world.command_bus.place_road(Vector2i(mid - 20, mid), Vector2i(mid + 20, mid), "road")
 		world.command_bus.place_service(Vector2i(mid, mid + 2), "coal_plant")
 		world.command_bus.place_service(Vector2i(mid, mid + 4), "water_tower")
+		# Zone mixed strips along the road so population can grow and have jobs.
+		# Residential on the left, commercial and industrial on the right provide jobs.
+		world.command_bus.zone_area(Rect2i(mid - 20, mid - 2, 10, 2), Zones.Type.RESIDENTIAL_LOW)
+		world.command_bus.zone_area(Rect2i(mid - 20, mid + 1, 10, 2), Zones.Type.RESIDENTIAL_LOW)
+		world.command_bus.zone_area(Rect2i(mid - 10, mid - 2, 20, 2), Zones.Type.RESIDENTIAL_LOW)
+		world.command_bus.zone_area(Rect2i(mid - 10, mid + 1, 20, 2), Zones.Type.RESIDENTIAL_LOW)
+		world.command_bus.zone_area(Rect2i(mid + 10, mid - 2, 10, 2), Zones.Type.COMMERCIAL_LOW)
+		world.command_bus.zone_area(Rect2i(mid + 10, mid + 1, 10, 2), Zones.Type.INDUSTRIAL_LOW)
 
 		# Run 10 years (120 months).
 		var months: int = 120
