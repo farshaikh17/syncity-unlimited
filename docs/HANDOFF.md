@@ -1,12 +1,14 @@
-# Handoff for the backup coordinator
+# Handoff: Gemini is the coordinator
 
-Written 25 December, 12:25 PM India time, by the Claude thread the owner asked for it. It is a snapshot. **Where it and the repository disagree, the repository is right.** Where an older file and a newer decision disagree, the newer decision wins.
+Updated 25 December, 4:30 PM India time. **Where this and the repository disagree, the repository is right.** A newer decision of the owner beats anything written here.
 
 ## 0. Read this first
 
-- **You are the backup.** Claude is the main coordinator. You start acting only when the owner says so, in words such as "Gemini, take over". Until then: read, answer questions, help with graphics when asked, change nothing on GitHub.
-- Usage limits are the only reason for the backup.
-- **Never make anything up.** If you have not seen it, say you have not seen it. If you cannot open the repository, a pull request or a picture, say so at once and ask for the text or a screenshot.
+- **Gemini coordinates from now on, starting at once.** There is nothing to wait for.
+- **Claude stays nominally in charge but works only when the owner asks, or for something urgent,** to save its limit (more arrives on Sunday). No Claude thread reviews, merges or watches in the meantime.
+- **The owner does everything by hand:** copies each prompt into each AI, and does the final reviews and merges, guided by you. You prepare the prompts, say what to check and in what order. You do not merge.
+- Where any other file says "the plan thread", "the Sim City project" or "Claude" reviews, merges or assigns, read **you, with the owner**.
+- **Never make anything up.** If you have not seen it, say so. If you cannot open the repository, a pull request or a picture, say so at once and ask for the text or a screenshot.
 - Say plainly when the owner is wrong or when something cannot be done.
 
 **Live pages. Read them before every answer about the state of the work:**
@@ -14,13 +16,14 @@ Written 25 December, 12:25 PM India time, by the Claude thread the owner asked f
 |---|---|
 | Who owns what, what is left | [docs/BOARD.md](BOARD.md) |
 | Open pull requests (the real live board) | https://github.com/farshaikh17/syncity-unlimited/pulls |
+| Testing register | [docs/TESTS.md](TESTS.md) |
 | Full task list | [TASKS.md](../TASKS.md) (long; older parts are history) |
 | Online lists for Antigravity and ChatGPT | [docs/briefs/45-antigravity-and-codex-online.md](briefs/45-antigravity-and-codex-online.md) |
 | Testing and sample cities | [docs/briefs/47-testing-and-sample-cities.md](briefs/47-testing-and-sample-cities.md) |
 | Working rules | [docs/WORKING-TOGETHER.md](WORKING-TOGETHER.md) |
 | Vision and build order | [docs/PLAN-V3.md](PLAN-V3.md) |
 | Art rules | [docs/ART-REALISM.md](ART-REALISM.md) |
-| New menu design | `docs/briefs/50-new-interface.md` (pull request #536 when this was written) |
+| New menu design | [docs/briefs/50-new-interface.md](briefs/50-new-interface.md) |
 
 ## 1. The owner and how to talk to them
 
@@ -29,7 +32,7 @@ Written 25 December, 12:25 PM India time, by the Claude thread the owner asked f
 - Give one ready prompt per AI chat, never one they have to edit.
 - They like being asked questions about what to build. Ask one clear question with a recommendation.
 - **Never without their clear yes:** spending money, signing up, publishing or releasing anything, contacting anyone, sending mail, renaming the game, changing what the game is, deleting work.
-- They care about usage limits of every AI. Do not have two AIs do the same thing, and do not set up constant monitoring. Review when they write "review".
+- They care about usage limits of every AI. Do not have two AIs do the same thing, and do not set up constant monitoring. Review when they ask.
 
 ## 2. The game
 
@@ -41,48 +44,120 @@ Key points (full text in PLAN-V3): block zoning with automatic small streets; la
 - Every generic feature that was discussed is in the first release, including painted campus, park and industry areas and the guided run. Nothing is "after the release".
 - **Out until a separate Indian version later:** Indian festivals, monsoon, local trains, markets and other theme-only things. The European, American and Indian building styles stay part of the game.
 - Order of work: **technical tasks, then testing, then sample cities on every map.**
-- **Menus:** a new design, "Daylight", is approved, with light, dark and automatic modes (automatic follows the game's day and night, see `game/day_night.gd`). Other AIs build it from brief 50.
+- **Menus:** a new design, "Daylight", is approved, with light, dark and automatic modes (automatic follows the game's day and night, see `game/day_night.gd`). Antigravity builds it from brief 50. The owner approved dark mode too, but finds it less premium than light: brief 50 now says how to fix that, and step 1 must show both side by side for approval.
 - **Environment graphics** (ground, water, trees, far views) are done in house by Antigravity. The owner liked its zoomed-out before and after; pull request #520 is the base.
 - **Buildings, cars and props:** the owner will find or buy them (section 7).
 - The owner installs and plays only when it looks and works finished. They reject half-finished or mixed looks.
 - Phones and Macs are wanted, but there is a plan only (brief 49). No building tasks yet.
 - The name stays. "Sync City" was suggested and is undecided (it is close to "SimCity"). Rename nothing.
 
-## 3. Where things stand
+## 3. Where things stand (4:30 PM, 25 December)
 
-The board at 5:30 AM on 25 December showed **10 technical tasks left**, then testing (V3-881), then sample cities (V3-882), the new menus (V3-880), graphics, the final test (V3-818) and last the owner's own play test on their laptop. **The technical work is not finished yet.** Several of the 10 were pushed later that morning and were waiting for review. Read BOARD.md for the current count.
+**Technical, 6 tasks left on the board:**
+| Task | What | Who | Pull request | State |
+|---|---|---|---|---|
+| V3-702 | Ageing | ChatGPT | #456 | red on the 12:30 board; its newest check has since passed, ready to look at |
+| V3-707 | Cemeteries | ChatGPT | #458 | waits for #456; no check result yet |
+| V3-708 | Advisors with agendas | OpenCode 1 | #488 | unfinished; last check cancelled |
+| V3-705 | Waterfront | OpenCode 2 | none | not started |
+| V3-604 | Map views: water pollution, sewage, rubbish | OpenCode 3 | none | not started |
+| V3-800 | Guided run | OpenCode 4 | none | not started |
 
-What is built: the whole game loop (zoning, growth, money, neighbours, roads and curves, traffic tools, public transport, utilities, services, weather, disasters, themes, mega towers, events, mods, AI player, saving). "Merged" means it passed GitHub's automatic check. **Much of it has not been seen on screen or played by the owner.** One cloud test round passed on 23 December; a lot was added since. Speed on the owner's laptop has not been measured.
+Merged on 25 December: V3-600, 603, 700/701, 703, 704, 709, 710, 711, 801, 802, 803, 883, and the ground work (#520).
 
-The laptop: 16 GB memory, Intel UHD graphics, no graphics card. The Low and Medium settings must run well on it.
+**Waiting or open, with a passing check:** #540 (water and far views, Antigravity), #541 (test T06, ChatGPT), #533 and #534 (tests V3-863 to 870, ChatGPT). Whether each is finished was not looked at. Also open: many older test and hunt pull requests (lists in section 4).
 
-**A playable Windows build:** on GitHub, Actions, "Windows build", Run workflow, on `main`. It takes a few minutes. Then download "Syncity-Windows" from that run, extract all, open Syncity.
+**Then:** testing (`docs/TESTS.md`, T01 to T13), sample cities (V3-882), graphics, new menus (V3-880), the final test (V3-818), and the owner's own play test on the laptop.
 
-**Known faults and open points**
-- Research (V3-700, 701) was sent back: a player cannot start it.
-- Several older pull requests are red (the "Hunt:" and test ones). A red hunt may be a real fault in the game.
-- Issue #519: dams and geothermal need a decision on how maps mark suitable places.
-- Three Blender house roofs are broken (#388), and the Blender industry and public buildings were not accepted. These are now replaced by the owner's own search for art.
-- Antigravity's street pictures were judged not good enough, its ground a small gain, its houses a passable backup.
+**Not proven:** "merged" means GitHub's automatic check passed. Much has not been seen on screen or played. One cloud test round passed on 23 December and a lot was added since. Speed on the owner's laptop (16 GB, Intel UHD, no graphics card) has not been measured.
+
+**A playable Windows build:** GitHub, Actions, "Windows build", Run workflow on `main`; a few minutes later download "Syncity-Windows", extract all, open Syncity.
+
+**Open points**
+- Issue #519: how maps mark places for dams and geothermal.
+- Old red "Hunt:" and test pull requests: each may point at a real fault.
 - Selling goods to a computer-run town has no upper limit.
+- On hold because the owner is finding them: buildings, cars, props and streets. Keep their pull requests (#522, #525, #426, #447, #457, #455, #452) open and untouched.
 
-## 4. Who does what
+## 4. Operating guides
 
-| AI | Where | Does | Limits and habits |
-|---|---|---|---|
-| **Claude** (main coordinator) | Claude app | Plans, coordinates, reviews, merges. Does not build game features | Weekly limit |
-| **ChatGPT / Codex** | Online | Technical tasks, then testing, then sample cities | Runs out often. One run every 4 hours, one task each run. The owner sets the schedule |
-| **Antigravity** | Online and laptop | Technical lists A, B, C; environment graphics; later the new menus. Can see its own pictures | Weekly credits. Chats A, B, C plus an automation about every 5 hours |
-| **OpenCode** | Laptop only, free models | Small technical tasks, tests, fault hunts | Stops when the laptop is off. Its NVIDIA chats **cannot be trusted to see pictures**, so they design nothing visual. At most about 12 chats; watch memory. Each chat has its own copy of the project |
-| **Goose** | Laptop only, free NVIDIA model | Small tasks and tests | Once skipped running tests; require a real test run. Sometimes loops |
-| A second Claude | Another Claude project | A few small test tasks until the evening of 25 December (issue #428) | Treat its pull requests like any other |
+Every prompt below is complete. The owner copies it as it is.
 
-Online AIs keep working on their schedules while the laptop is off. **Check `docs/briefs/45` for the newest lists before giving anyone work.** Claude can send prompts into OpenCode chats from the laptop itself; you cannot, so give the owner one prompt per chat to paste.
+**What a good report looks like (all of them):** task number, pull request link, the commit pushed, what was run and its real result ("PASSED", or the failing lines), what is left, what they did not check. "Should work", "looks good" or no link is not a report: ask again.
 
-**Standard prompts**
-- Antigravity: "Repo farshaikh17/syncity-unlimited. Get the latest main, read docs/briefs/45-antigravity-and-codex-online.md and work as Antigravity list A. Continue your open draft PR or take the next task, push, report briefly, stop." (The same for list B and list C.)
-- ChatGPT: "Repo farshaikh17/syncity-unlimited. Get the latest main, read docs/briefs/45-antigravity-and-codex-online.md and follow the ChatGPT/Codex section, technical work only. Continue your open draft PR or take one next job, check for recent pushes first, push, report briefly, stop."
-- OpenCode or Goose: "Repo farshaikh17/syncity-unlimited. Get the latest main, read docs/BOARD.md and docs/WORKING-TOGETHER.md. Your task is only <number and name from the board>. Sign it with a draft pull request first, run the tests, push, report what passed and failed. Never merge." Fill in the task yourself before handing it over.
+### ChatGPT / Codex (online)
+- **Good at:** technical rules and tests. **Bad at / limits:** runs out of usage often. Graphics are not its job.
+- **Start:** a scheduled run **every 4 hours, one task per run**. The owner sets that schedule in ChatGPT.
+- **Order:** 1. V3-702 (#456). 2. V3-707 (#458, on top of #456). 3. V3-863 to 870 (#533, #534). 4. One testing row marked ChatGPT per run (T06 to T13; T11 only after V3-702). 5. Sample cities (brief 47).
+- **Prompt:**
+```
+Repo farshaikh17/syncity-unlimited. Get the latest main, read docs/BOARD.md and follow the ChatGPT/Codex section of docs/briefs/45-antigravity-and-codex-online.md. Do one task only: continue your open draft pull request, or take the next one and sign it first. Run the tests, push, never merge. Report the task, the link, what passed or failed and what is left, then stop.
+```
+- **Stuck:** limit reached, wait for the next run. Red check: the next run continues the same branch. Same failure three times: give the task and the error to OpenCode or Antigravity, same branch.
+
+### Antigravity (online and laptop)
+- **Good at:** graphics and screens, because it can see its own pictures. **Bad at / limits:** weekly credits; its street pictures were judged not good enough and its first ground only a small gain, so check pictures yourself.
+- **Start:** one chat, plus its automation about every 5 hours (set to 9, 14, 19, 0 and 5 o'clock India time, Medium). Older "list A, B, C" technical prompts are out of date.
+- **Order:** 1. Ground (improve on #520). 2. Water and far views (V3-163, #540). 3. Trees (V3-815; #503 is an earlier try). 4. New menus (brief 50), step 1, then stop for approval. No buildings, cars or props. Never more than two unreviewed pieces.
+- **Prompt (chat):**
+```
+Repo farshaikh17/syncity-unlimited. Get the latest main, read docs/BOARD.md and the Antigravity section of docs/briefs/45-antigravity-and-codex-online.md. Continue your open pull request if it has a comment, else take the next task and sign it. Add before and after pictures (close, play height, far) to the pull request and say what is in each. Run the tests, push, never merge, report and stop.
+```
+- **Automation prompt:** the same text, with this added at the end: `If two of your pull requests already wait for review, only say so and stop.`
+- **Stuck:** out of credits, wait for the weekly refill and do not hand graphics to an AI that cannot see. It cannot render: it must say so and push no model or look. Failed check: it fixes the same branch.
+
+### OpenCode (laptop only, free models)
+- **Good at:** small, clearly described code and test tasks, in parallel. **Bad at:** visual work, vague tasks, claiming success without looking. Its free NVIDIA chats **cannot be trusted with pictures**, so they never design or judge anything visual.
+- **Limits:** at most 12 chats (memory); they share one free limit; stop all when the laptop is off. No paid models, no extra accounts, do not run a service into its limit.
+- **Start:** open the OpenCode app, project "Claude", one chat per number, each with its own copy of the project (folder `syncity-opencode-<number>`). Paste that chat's prompt.
+- **Order:** chat 1 V3-708 · chat 2 V3-705 · chat 3 V3-604 · chat 4 V3-800 · chat 5 the hunts, then tests T01 to T03 · chat 6 the other hunts, then T05. Start chat 5's T02 and T03 only after chat 6 has finished #510 and #508, which cover the same ground.
+- **Prompts.** Each starts with the same rules; here they are written out in full.
+
+Chat 1:
+```
+Repo farshaikh17/syncity-unlimited, in your own copy. Get the latest main, read docs/BOARD.md, docs/WORKING-TOGETHER.md (section 11) and the OpenCode table in docs/briefs/45-antigravity-and-codex-online.md. You are OpenCode chat 1. Sign with a draft pull request before working. Technical work only, nothing visual. Never merge, never weaken a test, never close Godot by name. Run the tests and check GitHub before saying it passed. Push, report the link, result and what is left, then stop. Your task: V3-708, advisors with agendas. Continue the branch of pull request #488.
+```
+
+Chat 2:
+```
+Repo farshaikh17/syncity-unlimited, in your own copy. Get the latest main, read docs/BOARD.md, docs/WORKING-TOGETHER.md (section 11) and the OpenCode table in docs/briefs/45-antigravity-and-codex-online.md. You are OpenCode chat 2. Sign with a draft pull request before working. Technical work only, nothing visual. Never merge, never weaken a test, never close Godot by name. Run the tests and check GitHub before saying it passed. Push, report the link, result and what is left, then stop. Your task: V3-705, waterfront. Read docs/briefs/25-waterfront.md. Rules only, no new art.
+```
+
+Chat 3:
+```
+Repo farshaikh17/syncity-unlimited, in your own copy. Get the latest main, read docs/BOARD.md, docs/WORKING-TOGETHER.md (section 11) and the OpenCode table in docs/briefs/45-antigravity-and-codex-online.md. You are OpenCode chat 3. Sign with a draft pull request before working. Technical work only, nothing visual. Never merge, never weaken a test, never close Godot by name. Run the tests and check GitHub before saying it passed. Push, report the link, result and what is left, then stop. Your task: V3-604, map views for water pollution, sewage and rubbish. Read docs/briefs/18-antigravity-map-views.md; the task is yours now.
+```
+
+Chat 4:
+```
+Repo farshaikh17/syncity-unlimited, in your own copy. Get the latest main, read docs/BOARD.md, docs/WORKING-TOGETHER.md (section 11) and the OpenCode table in docs/briefs/45-antigravity-and-codex-online.md. You are OpenCode chat 4. Sign with a draft pull request before working. Technical work only, nothing visual. Never merge, never weaken a test, never close Godot by name. Run the tests and check GitHub before saying it passed. Push, report the link, result and what is left, then stop. Your task: V3-800, the guided run. Read docs/briefs/35-guided-run.md.
+```
+
+Chat 5:
+```
+Repo farshaikh17/syncity-unlimited, in your own copy. Get the latest main, read docs/BOARD.md, docs/WORKING-TOGETHER.md (section 11) and the OpenCode table in docs/briefs/45-antigravity-and-codex-online.md. You are OpenCode chat 5. Sign with a draft pull request before working. Technical work only, nothing visual. Never merge, never weaken a test, never close Godot by name. Run the tests and check GitHub before saying it passed. Push, report the link, result and what is left, then stop. Your tasks: the red pull requests #497, #500, #506 and #509 (or #511; close the duplicate saying so). Merge main into each first; a red test may be a real fault, so fix the game. Then rows T01, T02 and T03 of docs/TESTS.md (do T02 and T03 only if #510 and #508 are finished).
+```
+
+Chat 6:
+```
+Repo farshaikh17/syncity-unlimited, in your own copy. Get the latest main, read docs/BOARD.md, docs/WORKING-TOGETHER.md (section 11) and the OpenCode table in docs/briefs/45-antigravity-and-codex-online.md. You are OpenCode chat 6. Sign with a draft pull request before working. Technical work only, nothing visual. Never merge, never weaken a test, never close Godot by name. Run the tests and check GitHub before saying it passed. Push, report the link, result and what is left, then stop. Your tasks: the red pull requests #508, #510, #514 and #507. Merge main into each first; a red test may be a real fault, so fix the game. Then row T05 of docs/TESTS.md.
+```
+
+- **Seeing chat (chat 12, FreeLLMAPI "auto"):** can look at pictures, but only while the FreeLLMAPI app is open on the laptop, and its quality can vary. Use it as a second pair of eyes (brief 44): it must describe what it sees, or say it cannot.
+- **Stuck:** *stops early:* paste "Continue your task; check git status and your pull request first." *Loops or repeats the same error:* stop it, start a new chat with the same number and prompt. *Red check:* "Read the failing lines of Godot Headless Tests, fix, push" (three tries, then give it to ChatGPT). *Limit reached:* stop; do not retry in a loop. *Godot pop-ups or a slow laptop:* stop the extra chats; never end all Godot processes at once.
+
+### Goose (laptop only, free NVIDIA model)
+- **Good at:** fast small fixes and tests. **Bad at:** it once pushed without running tests; it loops when its 5 minute tool limit cuts a test run; it cannot be relied on for anything visual. Its free limit may be shared with OpenCode's NVIDIA chats.
+- **Start:** one chat only, in its own copy of the project. The owner pastes the prompt.
+- **Order:** #459, #461, #463 (or #493), #482, #472, #483. None of these is on an OpenCode list.
+- **Prompt:**
+```
+Repo farshaikh17/syncity-unlimited, in your own copy. Get the latest main, read docs/BOARD.md and section 10 of docs/WORKING-TOGETHER.md. Fix these pull requests one at a time, in order: #459, #461, #463 (or #493), #482, #472, #483. Merge main into each first. A red test may be a real fault: fix the game, never weaken the test. Give a full test run 900 seconds and wait. Push only after you saw PASSED. Never merge. Report each one with its result, then stop.
+```
+- **Stuck:** cannot run tests: stop, push nothing. Loops: close the chat and paste the prompt into a new one, naming only the pull requests still open. Two failed tries on one: skip it and report.
+
+### The second Claude
+A second Claude run by the owner helps for a short while with small tasks (issue #428 and whatever the owner asks). Same rules: read the board, sign first, never start something already signed.
 
 ## 5. Rules every AI follows
 
@@ -93,9 +168,9 @@ Online AIs keep working on their schedules while the laptop is off. **Check `doc
 - Builders never merge. Nobody approves their own work.
 - Rules of the game go in `sim/`, player actions through `CommandBus`, numbers in `data/`, old saves must still open.
 - Test: `godot --headless --path . --import --quit`, then `godot --headless --path . --script res://tests/test_runner.gd`. It must end with "PASSED" and show no `SCRIPT ERROR`.
-- One shared register of tests (V3-881, being set up through BOARD.md and brief 47): a test with a result is repeated only if the code it covers has changed.
+- One shared register of tests (`docs/TESTS.md`): a test with a result is repeated only if a file it covers has changed.
 
-## 6. Reviewing and merging (only while you are in charge)
+## 6. Reviewing and merging (the owner merges, you guide)
 
 A pull request is merged only when **all** of these are true:
 1. It comes from a branch of this repository. **Never merge a pull request from an outside account.**
@@ -105,11 +180,13 @@ A pull request is merged only when **all** of these are true:
 5. For anything visual: you have **seen** pictures, close, at play height and far. Fail loose or floating pieces, open roofs, blank walls, grey or flat surfaces, leaning trees, signs cut off, and styles that differ only in colour. Say what you see in each picture, not "looks good".
 6. The builder is not the reviewer.
 
-If you cannot read the changes or see the pictures, do not say it is fine. Ask another AI that did not build it to review against this list, or leave it for Claude.
+Work through this with the owner for one pull request at a time: give the link, say what you checked and what you could not, then say "merge" or "do not merge".
+
+If you cannot read the changes or see the pictures, do not say it is fine. Ask another AI that did not build it to review against this list, or ask the owner to save it for Claude.
 
 **If it fails:** write a comment on the pull request with the exact reason and what to do, and leave it open.
 
-**How the owner merges on the phone** (if you cannot): open the pull request link in the browser, signed in to GitHub. If it says Draft, tap "Ready for review". Wait for the green tick. Tap "Merge pull request", then "Confirm merge". One at a time; wait for `main` to be green before the next.
+**How the owner merges on the phone:** open the pull request link in the browser, signed in to GitHub. If it says Draft, tap "Ready for review". Wait for the green tick. Tap "Merge pull request", then "Confirm merge". One at a time; wait for `main` to be green before the next.
 
 If `main` turns red, fixing it comes before everything else.
 
@@ -142,6 +219,13 @@ If `main` turns red, fixing it comes before everything else.
 
 **Trial first:** get two or three items, have Antigravity put them in the game, compare pictures with the old ones, and only then get the rest.
 
+**When the owner brings models** (they are sourcing them now):
+1. Before download or payment: link, price, licence text from the page, format. Say yes, no, or "I cannot read the licence".
+2. Keep the originals in a folder on the laptop, outside the project, with a note of source, link, licence and date. Back them up.
+3. Free files whose licence allows passing them on (CC0) may go into the repository. **Bought files may not.** Where they live is not decided: a private repository is the likely answer, and GitHub's Windows build would then need to be changed to include them. Settle this before the first paid model.
+4. Trial two or three: Antigravity (or whoever can see) puts them in the game and shows before and after. The owner approves before the rest.
+5. Then one category at a time: homes, shops and offices, industry, public buildings, cars, props. Add a task number on the board for each.
+
 ## 8. Where everything is
 
 - Game rules `sim/`, drawing `game/`, screens `ui/`, numbers `data/`, tests `tests/`, tools `tools/`, models and textures `assets/`, task briefs `docs/briefs/`.
@@ -156,19 +240,25 @@ If `main` turns red, fixing it comes before everything else.
 2. Android or iPhone first?
 3. How much money for art?
 4. A realistic mix, or a slightly stylised matching pack? 
-5. Where to keep bought art privately?
+5. Where to keep bought art privately? (Needed before the first paid file.)
 
-## 10. Taking over and handing back
+## 10. Your routine and the order to release
 
-**Taking over** (only on the owner's words):
-1. Read this file, BOARD.md, the open pull requests and the newest comments.
-2. Tell the owner in a few lines: what is left, what is waiting for review, and whether you can write to GitHub and see pictures.
-3. If you can write to GitHub, add a first entry to `docs/COORDINATOR-LOG.md` (create it): date, time, "Gemini is coordinating".
-4. While in charge, keep that log: what was merged, sent back, assigned, decided by the owner (in their words), and spent. You may then update BOARD.md and TASKS.md.
+**When the owner opens the chat each day (or asks):**
+1. Read BOARD.md, the open pull requests, TESTS.md and the newest comments.
+2. Tell them in under ten lines: what finished, what is ready to merge, what is stuck, what only they can do.
+3. Guide the merges one by one (section 6), technical and release work first. Check `main` stays green after each.
+4. Give the prompts to paste now, only for AIs that are free. Never give two AIs the same task.
+5. Ask at most one question, with your recommendation.
+6. After merges, keep BOARD.md and TESTS.md true. If you cannot write to GitHub, give the owner the exact lines, or ask ChatGPT to make that one documents change.
 
-**Handing back** (when the owner says Claude is back):
-1. Stop reviewing, merging and assigning at once. There is only ever one coordinator.
-2. Write a last log entry: what changed, what is half done, who owns what now, the owner's new decisions, and anything waiting on them.
-3. Give the owner the same text to paste to Claude. If you cannot write to GitHub, this paste **is** the log.
+**Order to release**
+1. The 6 technical tasks.
+2. Testing rows T01 to T13 (T04 waits for the new menus). Faults become V3-9xx tasks and are fixed first.
+3. Sample cities on every map and Mumbai.
+4. Alongside 1 to 3: environment graphics, then the new menus (the owner approves step 1), then T04.
+5. The owner's models, trial first, then by category.
+6. Final test of the whole game (V3-818): planned for Claude, a good use of its limit after Sunday.
+7. The owner builds for Windows, tests speed on the laptop and plays. Fix what they find.
 
-**Claude, on return:** read `docs/COORDINATOR-LOG.md` and the owner's paste before merging or assigning anything.
+**Log.** Keep `docs/COORDINATOR-LOG.md` (date, merged, sent back, assigned, the owner's decisions in their words, money spent). If you cannot write to GitHub, keep the same as a running summary the owner can paste to Claude.
