@@ -26,13 +26,14 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(_next_step(world) > 0, "Road step complete: %d road tiles down" % world.road_graph.road_tiles.size())
 
 	# Step 1: Add power - coal plant right beside the road, with power lines
-	# along the road so power reaches every zoned tile.
-	var power_ok: bool = world.command_bus.place_service(Vector2i(12, 7), "coal_plant")
+	# along the road so power reaches every zoned tile. Coal plant is 2x2, so
+	# place it at y=6 to avoid overlapping the road at y=8.
+	var power_ok: bool = world.command_bus.place_service(Vector2i(12, 6), "coal_plant")
 	assert_fn.call(power_ok, "Coal plant placed through command bus")
 	assert_fn.call(_next_step(world) > 1, "Power step complete: power plant connected beside road")
-	# Power lines distribute power along the road frontage (skip x=12=coal plant).
+	# Power lines distribute power along the road frontage (skip x=12-13=coal plant footprint).
 	for x: int in range(4, 48, 4):
-		if x != 12:
+		if x < 12 or x > 13:
 			world.command_bus.place_service(Vector2i(x, 7), "power_line")
 
 	# Step 7 (placed early, before buildings grow): Add first services -
