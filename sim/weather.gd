@@ -17,6 +17,8 @@ const CHANCES: Array = [
 	[28, 26, 22, 6, 18],
 	[24, 28, 20, 4, 12],
 ]
+## No weather makes a solar or wind plant fall below this share of its number.
+const WORST_FOR_POWER: float = 0.8
 
 signal weather_changed(state: int)
 signal season_changed(season: int)
@@ -36,6 +38,11 @@ var climate: String = "temperate"
 var _climate_temp: Array = []
 ## Per-season weather chances [clear, cloudy, rain, storm, fog] for this climate.
 var _climate_weather: Dictionary = {}
+## Tuning for the seasonal demand swing: heating in cold months, cooling in hot months, more water in heat.
+var _seasons: Dictionary = {}
+
+const CLIMATES_PATH: String = "res://data/climates.json"
+static var _cached_climates: Dictionary = {}
 
 
 func _init(p_seed: int = 1) -> void:
@@ -57,10 +64,6 @@ func set_climate(id: String) -> void:
 	_climate_weather[Season.SUMMER] = w[1] if w.size() > 1 else CHANCES[1]
 	_climate_weather[Season.AUTUMN] = w[2] if w.size() > 2 else CHANCES[2]
 	_climate_weather[Season.WINTER] = w[3] if w.size() > 3 else CHANCES[3]
-
-
-const CLIMATES_PATH: String = "res://data/climates.json"
-static var _cached_climates: Dictionary = {}
 
 
 ## All climates with monthly mean temperature and per-season weather chances.
@@ -94,10 +97,6 @@ func climate_temperature(month: int) -> float:
 func base_temperature(month: int) -> float:
 	var year_pos: float = float(posmod(month, 12)) / 12.0
 	return 14.0 - 14.0 * cos((year_pos - 0.04) * TAU)
-
-
-## Tuning for the seasonal demand swing: heating in cold months, cooling in hot months, more water in heat.
-var _seasons: Dictionary = {}
 
 
 ## The demand multiplier for `kind` ("power" or "water") in `month`, 1.0 .. 1.20.
@@ -280,10 +279,6 @@ func traffic_factor() -> float:
 	if state == State.FOG:
 		f -= 0.05
 	return f
-
-
-## No weather makes a solar or wind plant fall below this share of its number.
-const WORST_FOR_POWER: float = 0.8
 
 
 ## Sunlight for solar plants. Around 0.97 over a year, so a plant's number on its card stays honest.
