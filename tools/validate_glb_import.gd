@@ -152,12 +152,13 @@ func _count_triangles(mesh: Mesh) -> int:
 		var arrays = mesh.surface_get_arrays(i)
 		if arrays == null or arrays.size() < 9:
 			continue
-		var indices: Array = arrays[8]
-		if indices.size() > 0:
+		var indices = arrays[8]
+		if indices != null and indices.size() > 0:
 			tris += indices.size() / 3
 		else:
-			var vertices: Array = arrays[0]
-			tris += vertices.size() / 3
+			var vertices = arrays[0]
+			if vertices != null:
+				tris += vertices.size() / 3
 	return tris
 
 
