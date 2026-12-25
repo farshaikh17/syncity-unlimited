@@ -379,7 +379,9 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 	match offset:
 		21:
 			if part == 0:
-				budget.step_month(self, true)
+				budget.step_month_departments(self)
+			elif part == 1:
+				budget.step_month_rest(self)
 			return true
 		20:
 			if part == 0:
