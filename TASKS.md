@@ -1,6 +1,8 @@
 > **GPT and Antigravity are working again** (the owner, 2026-12-24 IST). **Claude threads do not build**: they plan, coordinate, review and merge. Free CC0 art may be used (brief 32).
 
 # Task board
+
+**26 December: speed first. The current tasks (V3-920 to V3-928 and V3-880) are in `docs/BOARD.md`; briefs 50 to 53. Older rows and lists below are history where they disagree.**
 Status: todo / in-progress / in-review / done. `in-review` means built and merged, and waiting to be played by the Controls team. `in-progress` means part of it is missing.
 
 **Before you start anything, read `docs/WORKING-TOGETHER.md`.** An open pull request with the task number in its title is the claim, and that list is newer than this file. Only the plan thread of the Sim City project edits this file.
