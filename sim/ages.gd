@@ -4,20 +4,9 @@ extends RefCounted
 ## population in three groups: children, adults, elderly. Numbers only, never
 ## individual people, so the system stays cheap for 200,000 people.
 
-## Monthly: share of adults who have children (per 100 adults per month).
-const BIRTH_RATE: float = 0.6
-## Monthly: share of children who become adults (per 100 children per month).
-const CHILD_TO_ADULT: float = 0.4
-## Monthly: share of adults who become elderly (per 100 adults per month).
-const ADULT_TO_ELDERLY: float = 0.15
-## Monthly: share of elderly who die (per 100 elderly per month).
-const ELDERLY_DEATH_RATE: float = 0.8
-## Newcomers are mostly adults with some children.
-const NEWCOMER_ADULT_SHARE: float = 0.8
-## A generation takes about 20 game years (~240 months): children~6y, adults~12y, elderly~2y.
-
 var ages: Dictionary = {} # building id -> {"children": int, "adults": int, "elderly": int}
 var _rng: RandomNumberGenerator
+var deaths_last: int = 0
 
 func _init() -> void:
 	_rng = RandomNumberGenerator.new()
@@ -86,6 +75,12 @@ func total_adults() -> int:
 ## One month of aging: births, children become adults, adults become elderly,
 ## elderly die. Returns the number of births and deaths this month.
 func step_month(world: SimWorld) -> Dictionary:
+	_rng.seed = hash([world.seed_value, world.month_count])
+	var rates: Dictionary = world.tuning.get("aging", {})
+	var birth_rate: float = float(rates.get("birth_rate", 0.69))
+	var child_to_adult: float = float(rates.get("child_to_adult", 1.39))
+	var adult_to_elderly: float = float(rates.get("adult_to_elderly", 0.69))
+	var elderly_death_rate: float = float(rates.get("elderly_death_rate", 4.17))
 	var births: int = 0
 	var deaths: int = 0
 	for bid_v: Variant in ages.keys():
@@ -100,37 +95,38 @@ func step_month(world: SimWorld) -> Dictionary:
 		# Births from adults.
 		var new_born: int = 0
 		if ad > 0:
-			new_born = int(float(ad) * BIRTH_RATE / 100.0)
-			if _rng.randf() < float(ad) * BIRTH_RATE / 100.0 - float(new_born):
+			new_born = int(float(ad) * birth_rate / 100.0)
+			if _rng.randf() < float(ad) * birth_rate / 100.0 - float(new_born):
 				new_born += 1
 		births += new_born
 		c += new_born
 		# Children become adults.
-		var grow_up: int = int(float(c) * CHILD_TO_ADULT / 100.0)
-		if _rng.randf() < float(c) * CHILD_TO_ADULT / 100.0 - float(grow_up):
+		var grow_up: int = int(float(c) * child_to_adult / 100.0)
+		if _rng.randf() < float(c) * child_to_adult / 100.0 - float(grow_up):
 			grow_up += 1
 		c -= grow_up
 		ad += grow_up
 		# Adults become elderly.
-		var age_up: int = int(float(ad) * ADULT_TO_ELDERLY / 100.0)
-		if _rng.randf() < float(ad) * ADULT_TO_ELDERLY / 100.0 - float(age_up):
+		var age_up: int = int(float(ad) * adult_to_elderly / 100.0)
+		if _rng.randf() < float(ad) * adult_to_elderly / 100.0 - float(age_up):
 			age_up += 1
 		ad -= age_up
 		el += age_up
 		# Elderly die.
-		var pass_on: int = int(float(el) * ELDERLY_DEATH_RATE / 100.0)
-		if _rng.randf() < float(el) * ELDERLY_DEATH_RATE / 100.0 - float(pass_on):
+		var pass_on: int = int(float(el) * elderly_death_rate / 100.0)
+		if _rng.randf() < float(el) * elderly_death_rate / 100.0 - float(pass_on):
 			pass_on += 1
 		deaths += pass_on
 		el -= pass_on
 		a["children"] = c
 		a["adults"] = ad
 		a["elderly"] = el
+	deaths_last = deaths
 	return {"births": births, "deaths": deaths}
 
 
 ## Add newcomers to a building (growth). Mostly adults with some children.
-func add_newcomers(building_id: int, count: int) -> void:
+func add_newcomers(building_id: int, count: int, adult_share: float = 0.8) -> void:
 	if count <= 0:
 		return
 	var a: Dictionary = ages.get(building_id, {}) as Dictionary
@@ -138,7 +134,13 @@ func add_newcomers(building_id: int, count: int) -> void:
 		a = split_residents(count)
 		ages[building_id] = a
 		return
-	var adults: int = int(float(count) * NEWCOMER_ADULT_SHARE)
+	var adults: int = int(float(count) * adult_share)
 	var children: int = count - adults
 	a["adults"] = int(a.get("adults", 0)) + adults
 	a["children"] = int(a.get("children", 0)) + children
+
+
+func seed_missing_homes(buildings: Dictionary) -> void:
+	for building: Dictionary in buildings.values():
+		if int(building.get("zone_cat", Zones.Category.NONE)) == Zones.Category.RESIDENTIAL:
+			register_building(int(building["id"]), int(building.get("residents", 0)))

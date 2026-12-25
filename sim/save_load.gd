@@ -192,6 +192,7 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 		world.research.researched[str(r_v)] = true
 	if data.has("runtime"):
 		_restore_runtime(world, data["runtime"] as Dictionary)
+	world.aging.seed_missing_homes(world.buildings)
 	world.apply_land_rules()
 	if world.terrain.max_build_rise < INF:
 		world.lot_subdivider.update_yards(Rect2i(0, 0, world.width, world.height), world.zone_layer, world.road_graph, world.terrain)
