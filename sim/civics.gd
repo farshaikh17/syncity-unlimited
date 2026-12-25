@@ -15,6 +15,11 @@ var garbage_pile: float = 0.0
 ## 0 = clean streets, 1 = the city is buried in rubbish.
 var garbage_stress: float = 0.0
 var dirty_water: float = 0.0 # 0..1, share of the tap water that is polluted
+## Sewage made this month, in the same units as water used, and the treatment capacity that cleans it.
+var sewage_made: float = 0.0
+var sewage_capacity: float = 0.0
+## True when the city is past the small-town exemption and its treatment capacity is exceeded.
+var sewage_warning: bool = false
 var avg_crime: float = 0.0
 var avg_air: float = 0.0
 var avg_land_value: float = 64.0
@@ -24,6 +29,7 @@ var seats: Dictionary = {} # "high_places", "college_places", "hospital_places" 
 var opinions: Dictionary = {}
 ## Share of people reached by each service, 0..1.
 var cover: Dictionary = {"education": 0.0, "health": 0.0, "park": 0.0}
+var age_need_shortfalls: Dictionary = {}
 var water_pollution: GridLayer
 
 
@@ -78,10 +84,13 @@ func step_people(world: SimWorld) -> void:
 	world.housing.step(world)
 	world.slums.step(world)
 	var pop: float = float(world.demand_model.pop_total)
+	var mix: Dictionary = world.aging.city_mix()
+	var care: float = world.aging.care_coverage(world, mix)
+	age_need_shortfalls = world.aging.needs(world, mix, care)
 	seats = world.services.count_places(world.budget)
 	var edu: Dictionary = _part("education")
 	var edu_target: float = float(cover["education"]) * float(edu.get("local_weight", 50.0))
-	edu_target += _share("high_places", pop * float(edu.get("high_share", 0.09))) * float(edu.get("high_weight", 30.0))
+	edu_target += _share("high_places", world.aging.high_school_demand(int(mix["children"]))) * float(edu.get("high_weight", 30.0))
 	edu_target += _share("college_places", pop * float(edu.get("college_share", 0.05))) * float(edu.get("college_weight", 20.0))
 	edu_target += world.policies.points("education") + world.services.sum_bonus("education_bonus")
 	education = move_toward(education, clampf(edu_target, 0.0, 100.0), float(edu.get("monthly_change", 1.2)))
@@ -91,11 +100,14 @@ func step_people(world: SimWorld) -> void:
 	health_target += _share("hospital_places", pop * float(hc.get("hospital_share", 0.1))) * float(hc.get("hospital_weight", 25.0))
 	health_target += world.policies.points("health") + world.services.sum_bonus("health_bonus") - avg_air * float(hc.get("air_penalty", 0.35))
 	health_target -= dirty_water * float(hc.get("water_penalty", 30.0)) + garbage_stress * float(hc.get("garbage_penalty", 15.0))
+	if sewage_warning:
+		health_target -= float(world.tuning.get("sewage", {}).get("health_penalty", 12.0))
+	health_target += world.aging.care_health_bonus(mix, care)
 	health_target -= world.housing.share() * float(hc.get("homeless_penalty", 100.0))
 	# A hamlet lives healthily enough without its own clinic.
 	health_target = lerpf(60.0, health_target, clampf(pop / 400.0, 0.0, 1.0))
 	health = move_toward(health, clampf(health_target, 0.0, 100.0), float(hc.get("monthly_change", 2.0)))
-	_step_rating(world, pop, float(cover["park"]))
+	_step_rating(world, pop, float(cover["park"]), world.aging.rating_penalty(mix, age_need_shortfalls))
 
 
 func _share(kind: String, wanted: float) -> float:
@@ -114,6 +126,8 @@ func measure(world: SimWorld) -> void:
 	var commute: float = 0.0
 	var commuters: float = 0.0
 	var w: int = world.width
+	var districts: DistrictsSystem = world.wide.districts
+	var education_bonus: bool = not districts.active_kinds.is_empty()
 	var ce: PackedFloat32Array = world.coverage_education_layer.raw_floats()
 	var ch: PackedFloat32Array = world.coverage_health_layer.raw_floats()
 	var pk: PackedFloat32Array = world.park_layer.raw_floats()
@@ -129,7 +143,8 @@ func measure(world: SimWorld) -> void:
 		var i: int = o.y * w + o.x
 		people += n
 		# Half coverage is already good service.
-		edu += n * minf(1.0, ce[i] / 128.0)
+		var campus: float = districts.area_bonus(districts.district_at(o), "campus", "campus_education") if education_bonus else 0.0
+		edu += n * minf(1.0, ce[i] / 128.0 + campus)
 		hea += n * minf(1.0, ch[i] / 128.0)
 		park += n * minf(1.0, maxf(0.0, pk[i]) / 20.0)
 		crime += n * cr[i]
@@ -155,10 +170,41 @@ func _step_garbage(world: SimWorld, pop: float) -> void:
 	garbage_capacity = (world.services.sum_bonus("garbage") + world.utilities.sum_field("garbage")) * funding + float(world.neighbours.units("export_garbage"))
 	# A small town takes its own rubbish away; that help stays the same while the city grows.
 	var self_help: float = float(g.get("free_until_population", 500)) * float(g.get("per_resident", 0.011)) * 1.5
-	garbage_pile = maxf(0.0, garbage_pile + garbage_made - garbage_capacity - self_help)
+	var available: float = garbage_pile + garbage_made
+	if world.options.resources_run_out:
+		garbage_pile = _fill_landfills(world, available, funding, self_help)
+	else:
+		garbage_pile = maxf(0.0, available - garbage_capacity - self_help)
 	var full: float = maxf(5.0, garbage_made * float(g.get("pile_full_months", 6.0)))
 	garbage_pile = minf(garbage_pile, full * 1.5)
 	garbage_stress = clampf(garbage_pile / full, 0.0, 1.0)
+
+
+## Processing, export and the town's own collection have first claim on the rubbish.
+func _fill_landfills(world: SimWorld, available: float, funding: float, self_help: float) -> float:
+	var landfills: Array[Dictionary] = world.services.active_landfills()
+	var definition: Dictionary = world.services.get_def("landfill")
+	var capacity: float = float(definition.get("fill_capacity", 0.0))
+	var intake: float = float(definition.get("garbage", 0.0))
+	var exports: float = float(world.neighbours.units("export_garbage"))
+	var treatment: float = garbage_capacity - exports
+	for site: Dictionary in landfills:
+		treatment -= (intake + Extensions.extra(site, "garbage")) * funding
+	treatment = maxf(0.0, treatment)
+	var remaining: float = maxf(0.0, available - exports - self_help - treatment)
+	var drawdown: float = maxf(0.0, treatment - maxf(0.0, available - exports - self_help))
+	garbage_capacity = treatment + exports
+	for site: Dictionary in landfills:
+		var stored: float = float(site.get("landfill_fill", 0.0))
+		var room: float = maxf(0.0, capacity - stored)
+		var limit: float = minf(room, (intake + Extensions.extra(site, "garbage")) * funding)
+		garbage_capacity += limit
+		var added: float = minf(limit, remaining)
+		remaining -= added
+		var removed: float = minf(minf(drawdown, stored), float(definition.get("drawdown_per_month", 0.0)))
+		drawdown -= removed
+		site["landfill_fill"] = stored + added - removed
+	return remaining
 
 
 func _step_dirty_water(world: SimWorld, pop: float) -> void:
@@ -183,6 +229,12 @@ func _step_dirty_water(world: SimWorld, pop: float) -> void:
 		if str(s["def_id"]) == "landfill":
 			var o: Vector2i = s["origin"] as Vector2i
 			f[(o.y / COARSE) * cw + o.x / COARSE] += float(c.get("landfill", 10.0))
+	# A sewage outlet pollutes the water around it.
+	for u_v: Variant in world.utilities.utility_buildings.values():
+		var u: Dictionary = u_v as Dictionary
+		if str(u["kind"]) == "outlet":
+			var o: Vector2i = u["origin"] as Vector2i
+			f[(o.y / COARSE) * cw + o.x / COARSE] += float(c.get("outlet_pollution", 12.0)) * policy
 	water_pollution.blend_diffuse(0.45, float(c.get("decay", 0.12)))
 
 	var made: float = 0.0
@@ -197,9 +249,22 @@ func _step_dirty_water(world: SimWorld, pop: float) -> void:
 	var sewage: float = clampf(pop / 1000.0 * float(c.get("sewage_per_1000", 0.8)) / 20.0, 0.0, 0.5)
 	var cleaned: float = clampf((world.utilities.sum_flag("cleans") * 15000.0 + world.utilities.sum_field("clean_people")) * world.budget.get_funding("water") / maxf(1.0, pop), 0.0, 1.0)
 	dirty_water = clampf(dirty / maxf(1.0, made) + sewage, 0.0, 1.0) * (1.0 - cleaned)
+	# Sewage: every occupied building makes sewage in the units of water it uses.
+	sewage_made = 0.0
+	for b_v: Variant in world.buildings.values():
+		var b: Dictionary = b_v as Dictionary
+		if bool(b.get("abandoned", false)) or int(b.get("residents", 0)) <= 0:
+			continue
+		sewage_made += float(int(b.get("water_use", 1)))
+	# Treatment capacity, shared like water capacity.
+	sewage_capacity = world.utilities.sum_flag("cleans_sewage") * 1600.0 * world.budget.get_funding("water")
+	# A small town manages its own sewage; the warning and penalty start once the city is bigger.
+	var s_cfg: Dictionary = world.tuning.get("sewage", {}) as Dictionary
+	var exempt: float = float(s_cfg.get("free_until_population", 2000.0))
+	sewage_warning = pop > exempt and sewage_made > sewage_capacity
 
 
-func _step_rating(world: SimWorld, pop: float, park_cover: float) -> void:
+func _step_rating(world: SimWorld, pop: float, park_cover: float, needs_penalty: float) -> void:
 	var jobless: float = float(world.traffic.unemployed_workers) / float(maxi(1, world.traffic.total_workers))
 	var tax: float = 0.0
 	for tier: int in range(1, 4):
@@ -226,6 +291,8 @@ func _step_rating(world: SimWorld, pop: float, park_cover: float) -> void:
 		opinions["Cramped homes"] = -10.0 * float(homes.crowded) / float(maxi(1, homes.housed))
 	if world.events.cheer > 0.0:
 		opinions["Events"] = world.events.cheer
+	if needs_penalty > 0.0:
+		opinions["Age-group needs"] = -needs_penalty
 	var target: float = 52.0
 	for v: Variant in opinions.values():
 		target += float(v)

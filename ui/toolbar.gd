@@ -64,11 +64,13 @@ const ITEMS: Dictionary = {
 		{"label": "Small Homes", "zone": Zones.Type.RESIDENTIAL_LOW, "text": "Houses. Needs power."},
 		{"label": "Apartments", "zone": Zones.Type.RESIDENTIAL_MEDIUM, "text": "Needs water and services."},
 		{"label": "Towers", "zone": Zones.Type.RESIDENTIAL_HIGH, "text": "Needs a very nice area."},
+		{"label": "Remove Zone", "zone": Zones.Type.NONE, "text": "Clears zoning. Buildings, roads and utilities stay."},
 	],
 	"shops": [
 		{"label": "Small Shops", "zone": Zones.Type.COMMERCIAL_LOW, "text": "Corner shops. Needs power."},
 		{"label": "Shopping Centre", "zone": Zones.Type.COMMERCIAL_MEDIUM, "text": "Needs water and customers."},
 		{"label": "Offices", "zone": Zones.Type.COMMERCIAL_HIGH, "text": "Needs a very nice area."},
+		{"label": "Remove Zone", "zone": Zones.Type.NONE, "text": "Clears zoning. Buildings, roads and utilities stay."},
 	],
 	"industry": [
 		{"label": "Workshops", "zone": Zones.Type.INDUSTRIAL_LOW, "text": "Jobs with a little smoke."},
@@ -81,6 +83,8 @@ const ITEMS: Dictionary = {
 		{"label": "Steel Mill", "service": "steel_mill", "text": "Makes steel from your coal and ore."},
 		{"label": "Plastics Plant", "service": "plastics_plant", "text": "Makes plastics from your oil and gas."},
 		{"label": "Electronics", "service": "electronics_factory", "text": "Makes electronics from steel and plastics."},
+		{"label": "Fuel Refinery", "service": "fuel_refinery", "text": "Turns oil into fuel. Polluting."},
+		{"label": "Remove Zone", "zone": Zones.Type.NONE, "text": "Clears zoning. Buildings, roads and utilities stay."},
 	],
 	"power": [
 		{"label": "Wind Turbine", "service": "wind_turbine", "text": "Clean, but small."},
@@ -90,6 +94,7 @@ const ITEMS: Dictionary = {
 		{"label": "Solar Farm", "service": "solar_farm", "text": "Clean. Needs a lot of room."},
 		{"label": "Waste Plant", "service": "waste_plant", "text": "Burns rubbish to make power."},
 		{"label": "Nuclear Plant", "service": "nuclear_plant", "text": "Clean power for a huge city."},
+		{"label": "Geothermal Plant", "service": "geothermal_plant", "text": "Clean steady power from hot ground."},
 		{"label": "Power Line", "service": "power_line", "text": "Only for gaps without a road."},
 	],
 	"water": [
@@ -99,6 +104,8 @@ const ITEMS: Dictionary = {
 		{"label": "Deep Wells", "service": "deep_wells", "text": "Much water, far from any shore."},
 		{"label": "Water Treatment", "service": "water_treatment", "text": "Cleans dirty tap water."},
 		{"label": "Water Pipe", "service": "water_pipe", "text": "Only for gaps without a road."},
+		{"label": "Sewage Outlet", "service": "sewage_outlet", "text": "Releases untreated sewage. Build at the shore."},
+		{"label": "Sewage Treatment Plant", "service": "sewage_plant", "text": "Cleans sewage up to its capacity."},
 	],
 	"services": [
 		{"label": "Police", "service": "police_station", "text": "Keeps crime down."},
@@ -107,6 +114,8 @@ const ITEMS: Dictionary = {
 		{"label": "Large Fire Station", "service": "fire_hq", "text": "More engines, longer reach."},
 		{"label": "Clinic", "service": "health_clinic", "text": "Keeps the area healthy."},
 		{"label": "Hospital", "service": "hospital", "text": "Beds for the seriously ill."},
+		{"label": "Day Centre", "service": "day_centre", "picture": "health_clinic", "text": "Daytime care for older residents."},
+		{"label": "Care Home", "service": "care_home", "picture": "health_clinic", "text": "Residential care for older residents."},
 		{"label": "Landfill", "service": "landfill", "text": "Takes rubbish. Smells badly."},
 		{"label": "Recycling Centre", "service": "recycling_center", "text": "Takes rubbish without the smell."},
 		{"label": "Night Shelter", "service": "night_shelter", "text": "Beds for people who have no home."},
@@ -148,6 +157,8 @@ const ITEMS: Dictionary = {
 		{"label": "Mind Campus", "service": "mind_campus", "text": "Mega project: research and skilled work, built in stages."},
 		{"label": "Glass Gardens", "service": "glass_gardens", "text": "Mega project: health and visitors, built in stages."},
 		{"label": "Sun Pyramid", "service": "sun_pyramid", "text": "A wonder of the world: tourists, shops and hotels."},
+		{"label": "Casino", "service": "casino", "text": "Visitors, hotel beds and jobs. Raises crime nearby unless policed."},
+		{"label": "Casino Resort", "service": "casino_resort", "text": "A larger casino with more beds, jobs and visitors."},
 	],
 	"future": [
 		{"label": "Sky Train", "transit": "skytrain", "unlock": "skytrain", "text": "Glides high above your streets, twice as fast as the metro. Needs no land."},
@@ -783,6 +794,8 @@ func _detail_text(item: Dictionary) -> String:
 		if str(def.get("kind", "")) == "processor":
 			var rc: Dictionary = def.get("recipe", {}) as Dictionary
 			text += "\n%s" % _recipe_text(rc, int(def.get("capacity", 0)))
+	if int(def.get("elderly_places", 0)) > 0:
+		text += "\n%d care places" % int(def["elderly_places"])
 	if item.has("service") and def.has("materials") and _tool_controller != null:
 		text += "\n" + _tool_controller.sim_world.deposits.materials_text(_tool_controller.sim_world, def)
 	return text

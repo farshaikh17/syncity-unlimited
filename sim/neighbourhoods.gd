@@ -6,9 +6,9 @@ extends RefCounted
 const HAPPY: int = 70
 const CONTENT: int = 45
 ## The things that please or bother people at home, in the order Query.desirability_factors gives them.
-const WHAT: Array[String] = ["land value", "police, fire, clinic and school cover", "parks", "dirty air", "crime", "traffic", "rubbish"]
+const WHAT: Array[String] = ["land value", "police, fire, clinic and school cover", "parks", "dirty air", "crime", "traffic", "rubbish", "noise"]
 const HELP: Array[String] = ["Land value rises with parks, services and clean air.", "Add police, fire, a clinic and a school nearby.", "Put a park or plaza nearby.",
-	"Move dirty industry and power away, or use cleaner power.", "Add a police station nearby.", "Widen or add roads, or add public transport.", "Add a landfill or recycling centre."]
+	"Move dirty industry and power away, or use cleaner power.", "Add a police station nearby.", "Widen or add roads, or add public transport.", "Add a landfill or recycling centre.", "Plant trees and parks beside noisy roads and industry."]
 const PLACES: Array[String] = ["North west", "North", "North east", "West", "Centre", "East", "South west", "South", "South east"]
 
 
@@ -35,15 +35,20 @@ static func report(w: SimWorld) -> Array[Dictionary]:
 			var none: Array[float] = []
 			none.resize(WHAT.size())
 			none.fill(0.0)
-			areas[name] = {"people": 0, "score": 0.0, "points": none, "unpowered": 0, "dry": 0}
+			areas[name] = {"people": 0, "score": 0.0, "points": none, "ages": {}, "unpowered": 0, "dry": 0}
 		var a: Dictionary = areas[name] as Dictionary
 		var people: int = int(b["residents"])
 		a["people"] = int(a["people"]) + people
+		AgingSystem.add_mix(a["ages"], w.aging.ages.get(int(b.get("id", -1)), {}))
 		a["score"] = float(a["score"]) + clampf(w.desirability_r_layer.get_value(at.x, at.y) / full, 0.0, 1.0) * 100.0 * people
 		var factors: Array[Dictionary] = Query.desirability_factors(w, at, Zones.Category.RESIDENTIAL)
 		var points: Array[float] = a["points"] as Array[float]
 		for i: int in range(factors.size()):
 			points[i] += float(factors[i]["points"]) * people
+		var noise: float = w.noise_layer.get_value(at.x, at.y)
+		points[WHAT.size() - 1] += noise * 0.10 * people
+		if _near_casino(w, at):
+			a["score"] = maxf(0.0, a["score"] - 8.0 * people)
 		a["unpowered"] = int(a["unpowered"]) + (0 if bool(b.get("has_power", true)) else people)
 		a["dry"] = int(a["dry"]) + (0 if bool(b.get("has_water", true)) else people)
 	var out: Array[Dictionary] = []
@@ -63,9 +68,25 @@ static func report(w: SimWorld) -> Array[Dictionary]:
 		out.append({"name": str(name_v), "people": people, "score": score,
 			"word": "happy" if score >= HAPPY else ("content" if score >= CONTENT else "unhappy"),
 			"likes": WHAT[best] if best >= 0 else "", "dislikes": WHAT[worst] if worst >= 0 else "", "help": HELP[worst] if worst >= 0 else "",
-			"unpowered": int(a["unpowered"]), "dry": int(a["dry"])})
+			"unpowered": int(a["unpowered"]), "dry": int(a["dry"]), "ages": a["ages"]})
 	out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return int(x["score"]) < int(y["score"]))
 	return out
+
+
+## True when a tile lies within a casino's trouble radius.
+static func _near_casino(w: SimWorld, at: Vector2i) -> bool:
+	for s_v: Variant in w.services.service_buildings.values():
+		var s: Dictionary = s_v as Dictionary
+		var def_id: String = str(s["def_id"])
+		if def_id != "casino" and def_id != "casino_resort":
+			continue
+		var o: Vector2i = s["origin"] as Vector2i
+		var sz: Vector2i = s["size"] as Vector2i
+		var radius: int = 14 if def_id == "casino" else 24
+		var closest: Vector2i = at - at.clamp(o, o + sz - Vector2i.ONE)
+		if closest.length_squared() <= float(radius * radius):
+			return true
+	return false
 
 
 static func _name(w: SimWorld, at: Vector2i, lo: Vector2i, hi: Vector2i) -> String:

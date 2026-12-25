@@ -35,3 +35,21 @@ static func step_rows(world: SimWorld, y_start: int, y_end: int) -> void:
 			for x: int in range(maxi(0, t.x - 2), mini(world.width, t.x + 3)):
 				var i: int = y * world.width + x
 				crm[i] = minf(255.0, crm[i] + 3.0 * policy)
+	# Casinos raise crime nearby unless the police cover them.
+	for s_v: Variant in world.services.service_buildings.values():
+		var s: Dictionary = s_v as Dictionary
+		var def_id: String = str(s["def_id"])
+		if def_id != "casino" and def_id != "casino_resort":
+			continue
+		var o: Vector2i = s["origin"] as Vector2i
+		var sz: Vector2i = s["size"] as Vector2i
+		var radius: int = 12 if def_id == "casino" else 20
+		var y0: int = maxi(ys, o.y - radius)
+		var y1: int = mini(ye - 1, o.y + sz.y + radius - 1)
+		var x0: int = maxi(0, o.x - radius)
+		var x1: int = mini(world.width - 1, o.x + sz.x + radius - 1)
+		for y: int in range(y0, y1 + 1):
+			for x: int in range(x0, x1 + 1):
+				var i: int = y * world.width + x
+				var covered: float = pol_cov[i]
+				crm[i] = minf(255.0, crm[i] + maxf(0.0, 8.0 - covered * 0.04) * policy)

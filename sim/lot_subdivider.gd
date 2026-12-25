@@ -40,7 +40,7 @@ func lot_touches_road(lot: Dictionary, road_graph: RoadGraph) -> bool:
 	return false
 
 
-func update_region(changed_rect: Rect2i, zone_layer: GridLayer, road_graph: RoadGraph, terrain: TerrainMap) -> Array[int]:
+func update_region(changed_rect: Rect2i, zone_layer: GridLayer, road_graph: RoadGraph, terrain: TerrainMap, keep_buildings: bool = false) -> Array[int]:
 	var bounds: Rect2i = Rect2i(0, 0, width, height)
 	var scan_rect: Rect2i = changed_rect.grow(4).intersection(bounds)
 	var removed_buildings: Array[int] = []
@@ -49,8 +49,22 @@ func update_region(changed_rect: Rect2i, zone_layer: GridLayer, road_graph: Road
 	for lid: int in _lots_near(scan_rect):
 		var lot: Dictionary = lots[lid] as Dictionary
 		var lot_rect: Rect2i = Rect2i(lot["origin"] as Vector2i, lot["size"] as Vector2i)
-		var still_valid: bool = _is_lot_tiles_valid(lot_rect, int(lot["zone_type"]), zone_layer, road_graph, terrain) and lot_touches_road(lot, road_graph)
 		var is_empty: bool = int(lot.get("building_id", -1)) < 0
+		var zone: int = int(lot["zone_type"])
+		var keep: bool = not is_empty and (keep_buildings or bool(lot.get("zoning_mismatch", false)))
+		var still_valid: bool = false
+		if keep:
+			var painted: int = int(zone_layer.get_value(lot_rect.position.x, lot_rect.position.y))
+			if painted != Zones.Type.NONE and Zones.category_of(painted) == Zones.category_of(zone) 					and _is_lot_tiles_valid(lot_rect, painted, zone_layer, road_graph, terrain):
+				lot["zone_type"] = painted
+				lot.erase("zoning_mismatch")
+				still_valid = true
+			else:
+				lot["zoning_mismatch"] = true
+				still_valid = _is_lot_tiles_valid(lot_rect, -1, zone_layer, road_graph, terrain)
+		else:
+			still_valid = _is_lot_tiles_valid(lot_rect, zone, zone_layer, road_graph, terrain)
+		still_valid = still_valid and lot_touches_road(lot, road_graph)
 		if not still_valid or (is_empty and lot_rect.intersects(scan_rect)):
 			var bid: int = int(lot.get("building_id", -1))
 			if bid >= 0:
@@ -218,7 +232,7 @@ func _can_place_lot(rect: Rect2i, z_type: int, zone_layer: GridLayer, road_graph
 func _is_lot_tiles_valid(rect: Rect2i, z_type: int, zone_layer: GridLayer, road_graph: RoadGraph, terrain: TerrainMap) -> bool:
 	for y: int in range(rect.position.y, rect.end.y):
 		for x: int in range(rect.position.x, rect.end.x):
-			if int(zone_layer.get_value(x, y)) != z_type:
+			if z_type >= 0 and int(zone_layer.get_value(x, y)) != z_type:
 				return false
 			if road_graph.has_road(Vector2i(x, y)) or _blocked(terrain, x, y):
 				return false

@@ -10,6 +10,7 @@ const VIEWS: Array[Dictionary] = [
 	{"label": "Homes", "mode": InfoViewOverlay.ViewMode.HOMES, "text": "Room for each person, and where people lost their home", "key": [[InfoViewOverlay.CRAMPED, "Cramped"], [InfoViewOverlay.ROOMY, "Roomy"], [InfoViewOverlay.HOMELESS, "Homes lost, slums"]]},
 	{"label": "Land Value", "mode": InfoViewOverlay.ViewMode.LAND_VALUE, "text": "Brighter is worth more. Parks and services raise it", "key": [[InfoViewOverlay.VALUE_LOW, "Low"], [InfoViewOverlay.VALUE_HIGH, "High"]]},
 	{"label": "Pollution", "mode": InfoViewOverlay.ViewMode.POLLUTION, "text": "Smoke from industry, coal and traffic", "key": [[Color(0.2, 0.8, 0.3), "Clean"], [Color(0.65, 0.20, 0.10), "Dirty"]]},
+	{"label": "Noise", "mode": InfoViewOverlay.ViewMode.NOISE, "text": "Roads, industry, the airport and events; quieter near parks and trees", "key": [[Color(0.2, 0.6, 0.95), "Quiet"], [Color(0.95, 0.2, 0.2), "Loud"]]},
 	{"label": "Traffic", "mode": InfoViewOverlay.ViewMode.TRAFFIC, "text": "Red roads are too full. Use wider roads or a second way", "key": [[Color(0.2, 0.85, 0.3), "Free"], [Color(0.95, 0.15, 0.15), "Full"]]},
 	{"label": "Walking", "mode": InfoViewOverlay.ViewMode.FOOT, "text": "Where people walk to shops, schools, parks and stops", "key": [[Color(0.75, 0.75, 0.75), "Quiet"], [Color(0.62, 0.16, 0.85), "Busy"]]},
 	{"label": "Crime", "mode": InfoViewOverlay.ViewMode.CRIME, "text": "Police stations bring it down", "key": [[Color(0.2, 0.5, 0.85), "Safe"], [Color(0.95, 0.15, 0.15), "High crime"]]},
@@ -19,6 +20,8 @@ const VIEWS: Array[Dictionary] = [
 	{"label": "Schools", "mode": InfoViewOverlay.ViewMode.EDUCATION, "text": "How well schools reach each place", "key": [[Color(0.98, 0.72, 0.15), "Well covered"], [Color(0.25, 0.25, 0.25), "Not covered"]]},
 	{"label": "Parking", "mode": InfoViewOverlay.ViewMode.PARKING, "text": "Shops and industry need parking spaces; switch Parking on in City Options", "key": [[InfoViewOverlay.PARKING_OFF, "Parking off"], [InfoViewOverlay.PARKING_SHORT, "Short"], [InfoViewOverlay.PARKING_OK, "Enough"]]},
 	{"label": "Rubbish", "mode": InfoViewOverlay.ViewMode.RUBBISH, "text": "Green to red as rubbish piles up where there is not enough room to take it away", "key": [[Color(0.2, 0.8, 0.3), "Clear"], [Color(0.95, 0.15, 0.15), "Piled up"]]},
+	{"label": "Sewage", "mode": InfoViewOverlay.ViewMode.SEWAGE, "text": "Buildings that produce sewage, red when treatment capacity is full", "key": [[Color(0.2, 0.8, 0.3), "Treated"], [Color(0.95, 0.15, 0.15), "Overflow"]]},
+	{"label": "Water Pollution", "mode": InfoViewOverlay.ViewMode.WATER_POLLUTION, "text": "Water pollution from industry, sewage outlets and landfills", "key": [[Color(0.2, 0.8, 0.3), "Clean"], [Color(0.65, 0.20, 0.10), "Polluted"]]},
 ]
 
 var _overlay: InfoViewOverlay
