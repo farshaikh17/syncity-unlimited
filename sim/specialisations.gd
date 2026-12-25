@@ -126,9 +126,11 @@ func step_month(world: SimWorld) -> int:
 	return last_income - last_promote_cost
 
 
-## What the towns next door can buy of this a month, by their size. No limit outside a region.
+## What the towns next door can buy of this a month, by their size. Falls back to the data-driven cap
+## from data/tuning.json when no neighbour town has a computed capacity, so selling is never unlimited.
 static func _market(world: SimWorld, what: String) -> float:
-	return float(world.wide.market_capacity.get(what, 1 << 30))
+	var tuning: Dictionary = world.tuning.get("market_capacity", {}) as Dictionary
+	return float(world.wide.market_capacity.get(what, int(tuning.get(what, 0))))
 
 
 ## Visitors who sleep in the city's hotels this month: never more than 6 in 10 of them, and never more than there are beds.
@@ -172,7 +174,7 @@ static func _level_for(id: String, amount: float) -> int:
 
 ## Sights bring people, but only if they can get in and like what they find.
 func _visitors(world: SimWorld, per_point: float) -> float:
-	var sights: float = world.services.sum_bonus("attraction") + MegaProjects.shared_attraction(world) + world.events.sights
+	var sights: float = world.services.sum_bonus("attraction") + MegaProjects.shared_attraction(world) + world.events.sights + world.sanctuary.attraction(world.sanctuary_layer) + world.wide.districts.park_attraction()
 	if sights <= 0.0:
 		return 0.0
 	var visitors: float = sights * per_point * access(world) * comfort(world)

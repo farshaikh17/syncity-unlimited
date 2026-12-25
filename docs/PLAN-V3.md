@@ -1,5 +1,7 @@
 # Syncity Unlimited: Plan V3
 
+> **26 December (the owner): speed comes first and the style is the clean, slightly cartoonish Quaternius one, not realistic. See `docs/briefs/51-speed.md` and `53-quaternius-models.md`.**
+
 Written 2026-12-22 from the owner's own answers. Updated 2026-12-23 with their second and third sets of answers. **This is the current plan.** Where it disagrees with any other file in `docs/`, this file wins. From `BUILD-SPEC-V2.md`, sections 1 (how to work), 2 (art direction), 9 (technical rules) and 10 (definition of done) still apply, except its "stop after Phase 1" rule and the changes listed here.
 
 ## 1. The game the owner wants
@@ -43,7 +45,9 @@ The game is ready when these first 30 minutes work without a problem:
 4. Un-pause, change the speed, watch the traffic flow and the city grow.
 5. Keep expanding.
 
-**Not needed:** Mac, Linux, phone, selling, multiplayer, difficulty levels.
+**Also wanted (25 December):** Mac and phones; plan in `docs/briefs/49-phones-and-mac.md`, first-release platforms not yet decided.
+
+**Not needed:** Linux, multiplayer, difficulty levels.
 
 ### The look, decided 2026-12-23
 The owner wants a **realistic** city, not a cartoon, and a game that feels finished, like one from a large studio. They judge today's graphics at about half of the way there. The graphics aim at Cities: Skylines 2; how the game plays and works follows SimCity 4. SimCity 4 and its HD building mods are also worth studying. Study them, never copy them. Ray tracing is out: the laptop's graphics chip has no hardware for it, so the realism comes from textures, shapes, light and detail that run on it. This replaces "clean low-poly" in `docs/ART.md`.

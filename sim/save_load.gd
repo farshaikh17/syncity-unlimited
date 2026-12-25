@@ -1,12 +1,12 @@
 class_name SaveLoad
 extends RefCounted
-## City saves: compressed binary (v2) holding the full simulation state, including work spread over the days of a month, so a
+## City saves: compressed binary (v2 onwards) holding the full simulation state, including work spread over the days of a month, so a
 ## loaded city carries on exactly like the original (§13). JSON v1 saves still load.
 
-const SAVE_VERSION: int = 2
+const SAVE_VERSION: int = 3
 const FILE_MAGIC: String = "SYNCITY2"
 ## Caches that are rebuilt from scratch, and settings read from data files.
-const RUNTIME_SKIP: Array[String] = ["defs", "cfg", "width", "height", "utility_buildings", "service_buildings", "tile_to_utility", "tile_to_service",
+const RUNTIME_SKIP: Array[String] = ["aging", "defs", "cfg", "width", "height", "utility_buildings", "service_buildings", "tile_to_utility", "tile_to_service",
 	"_visited_stamp", "_access_cache", "_planner", "_seen_roads", "_cost", "_acc_journeys", "_acc", "node_volumes", "_dist_arr", "_stamp_id", "_bfs_queue", "_reach", "_seen_bid_stamp", "_seen_lid_stamp",
 	"_cov_lots", "_cov_lot_d", "_cov_direct", "_cov_direct_d", "_cov_lut",
 	"power_lines", "water_pipes", "power_layer", "water_layer", "_next_uid", "_next_sid", "tax_rates"]
@@ -24,6 +24,7 @@ static func save_to_dict(world: SimWorld) -> Dictionary:
 		"zone": world.zone_layer.to_bytes(),
 		"land_value": world.land_value_layer.to_bytes(),
 		"pollution_air": world.pollution_air_layer.to_bytes(),
+		"sanctuary": world.sanctuary_layer.to_bytes(),
 		"noise": world.noise_layer.to_bytes(),
 		"crime": world.crime_layer.to_bytes(),
 		"desirability_r": world.desirability_r_layer.to_bytes(),
@@ -81,6 +82,11 @@ static func save_to_dict(world: SimWorld) -> Dictionary:
 			"enforce_unlocks": world.milestones.enforce_unlocks,
 			"current_name": world.milestones.current_name,
 		},
+		"research": {
+			"current_branch": world.research.current_branch,
+			"months_left": world.research.research_months_left,
+			"researched": world.research.researched.duplicate(),
+		},
 		"runtime": _dump_runtime(world),
 	}
 
@@ -104,6 +110,7 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 	world.zone_layer.from_bytes(_bytes(layers.get("zone")))
 	world.land_value_layer.from_bytes(_bytes(layers.get("land_value")))
 	world.pollution_air_layer.from_bytes(_bytes(layers.get("pollution_air")))
+	world.sanctuary_layer.from_bytes(_bytes(layers.get("sanctuary")))
 	world.noise_layer.from_bytes(_bytes(layers.get("noise")))
 	world.crime_layer.from_bytes(_bytes(layers.get("crime")))
 	world.desirability_r_layer.from_bytes(_bytes(layers.get("desirability_r")))
@@ -177,8 +184,19 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 				for k_v: Variant in (m.get("unlocks", []) as Array):
 					world.milestones.unlocked_keys[str(k_v)] = true
 	world.milestones.current_name = str(m_data.get("current_name", "Hamlet"))
+	var r_data: Dictionary = data.get("research", {}) as Dictionary
+	world.research.current_branch = str(r_data.get("current_branch", ""))
+	world.research.research_months_left = int(r_data.get("months_left", 0))
+	world.research.researched.clear()
+	for r_v: Variant in (r_data.get("researched", {}) as Dictionary).keys():
+		world.research.researched[str(r_v)] = true
 	if data.has("runtime"):
 		_restore_runtime(world, data["runtime"] as Dictionary)
+	var runtime: Dictionary = data.get("runtime", {}) as Dictionary
+	world.aging.restore_homes(world.buildings, runtime.get("ages", {}), world.building_registry)
+	if int(data.get("version", 1)) < SAVE_VERSION or not runtime.has("ages"):
+		world.demand_model.recompute(world.buildings, world.tuning)
+		world.traffic.dirty = true
 	world.apply_land_rules()
 	if world.terrain.max_build_rise < INF:
 		world.lot_subdivider.update_yards(Rect2i(0, 0, world.width, world.height), world.zone_layer, world.road_graph, world.terrain)
@@ -288,6 +306,7 @@ static func _dump_runtime(world: SimWorld) -> Dictionary:
 		"budget": _dump_object(world.budget),
 		"policies": _dump_object(world.policies),
 		"neighbours": _dump_object(world.neighbours),
+		"deposits": world.deposits.to_dict(),
 		"civics": _dump_object(world.civics),
 		"housing": _dump_object(world.housing),
 		"slums": _dump_object(world.slums),
@@ -304,6 +323,8 @@ static func _dump_runtime(world: SimWorld) -> Dictionary:
 		"cheats": _dump_object(world.cheats),
 		"options": _dump_object(world.options),
 		"wide": world.wide.to_dict(),
+		"ages": world.aging.ages.duplicate(true),
+		"age_deaths_last": world.aging.deaths_last,
 	}
 
 
@@ -322,6 +343,7 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.budget, runtime.get("budget", {}) as Dictionary)
 	_restore_object(world.policies, runtime.get("policies", {}) as Dictionary)
 	_restore_object(world.neighbours, runtime.get("neighbours", {}) as Dictionary)
+	world.deposits.from_dict(runtime.get("deposits", {}) as Dictionary)
 	_restore_object(world.civics, runtime.get("civics", {}) as Dictionary)
 	_restore_object(world.housing, runtime.get("housing", {}) as Dictionary)
 	_restore_object(world.slums, runtime.get("slums", {}) as Dictionary)
@@ -337,6 +359,7 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.cheats, runtime.get("cheats", {}) as Dictionary)
 	_restore_object(world.options, runtime.get("options", {}) as Dictionary)
 	_restore_object(world.road_graph.extras, runtime.get("road_extras", {}) as Dictionary)
+	world.aging.deaths_last = int(runtime.get("age_deaths_last", 0))
 	if not world.road_graph.extras.is_empty():
 		world.road_graph.rebuild_graph()
 	world.traffic.recount_junctions(world.road_graph)
@@ -346,6 +369,8 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	world.road_graph.set_lights_mult(world.policies.factor("junction_capacity"))
 	if not (runtime.get("neighbours", {}) as Dictionary).has("roads_out"):
 		world.neighbours.refresh_connections(world)
+	# Old saves don't have hot_ground data: compute it from terrain without changing terrain.
+	world.compute_hot_ground()
 
 
 ## Every script variable of a system except caches; new variables are saved without having to be listed here.
@@ -362,6 +387,8 @@ static func _dump_object(source: RefCounted) -> Dictionary:
 static func _restore_object(target: RefCounted, values: Dictionary) -> void:
 	for name_v: Variant in values.keys():
 		var prop_name: String = str(name_v)
+		if prop_name == "aging": # Older draft saves could include a null DemandModel reference.
+			continue
 		var current: Variant = target.get(prop_name)
 		var value: Variant = _unpack_value(values[name_v])
 		if current is Array:
@@ -409,7 +436,7 @@ static func _restore_items(src: Dictionary) -> Dictionary:
 			if typeof(val) == TYPE_DICTIONARY and (val as Dictionary).has("__v2i"):
 				var arr: Array = (val as Dictionary)["__v2i"] as Array
 				item[fk_v] = Vector2i(int(arr[0]), int(arr[1]))
-			elif typeof(val) == TYPE_FLOAT and String(fk_v) in ["id", "lot_id", "zone_type", "building_id", "zone_cat", "density", "tier", "residents", "jobs", "power_use", "water_use", "fail_months", "unemployed_months", "fed_up_months", "built_month", "recovery_months", "capacity", "upkeep", "radius_tiles"]:
+			elif typeof(val) == TYPE_FLOAT and String(fk_v) in ["id", "lot_id", "zone_type", "building_id", "zone_cat", "density", "tier", "residents", "resident_capacity", "jobs", "power_use", "water_use", "fail_months", "unemployed_months", "fed_up_months", "built_month", "recovery_months", "capacity", "upkeep", "radius_tiles"]:
 				item[fk_v] = int(val)
 		out[int(id_v)] = item
 	return out
