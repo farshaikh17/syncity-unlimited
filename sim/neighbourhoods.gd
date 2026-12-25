@@ -35,10 +35,11 @@ static func report(w: SimWorld) -> Array[Dictionary]:
 			var none: Array[float] = []
 			none.resize(WHAT.size())
 			none.fill(0.0)
-			areas[name] = {"people": 0, "score": 0.0, "points": none, "unpowered": 0, "dry": 0}
+			areas[name] = {"people": 0, "score": 0.0, "points": none, "ages": {}, "unpowered": 0, "dry": 0}
 		var a: Dictionary = areas[name] as Dictionary
 		var people: int = int(b["residents"])
 		a["people"] = int(a["people"]) + people
+		AgingSystem.add_mix(a["ages"], w.aging.ages.get(int(b.get("id", -1)), {}))
 		a["score"] = float(a["score"]) + clampf(w.desirability_r_layer.get_value(at.x, at.y) / full, 0.0, 1.0) * 100.0 * people
 		var factors: Array[Dictionary] = Query.desirability_factors(w, at, Zones.Category.RESIDENTIAL)
 		var points: Array[float] = a["points"] as Array[float]
@@ -67,7 +68,7 @@ static func report(w: SimWorld) -> Array[Dictionary]:
 		out.append({"name": str(name_v), "people": people, "score": score,
 			"word": "happy" if score >= HAPPY else ("content" if score >= CONTENT else "unhappy"),
 			"likes": WHAT[best] if best >= 0 else "", "dislikes": WHAT[worst] if worst >= 0 else "", "help": HELP[worst] if worst >= 0 else "",
-			"unpowered": int(a["unpowered"]), "dry": int(a["dry"])})
+			"unpowered": int(a["unpowered"]), "dry": int(a["dry"]), "ages": a["ages"]})
 	out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return int(x["score"]) < int(y["score"]))
 	return out
 

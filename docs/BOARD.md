@@ -10,7 +10,29 @@
 4. A task signed or pushed **less than 6 hours ago** is its owner's. After that anyone may take it: **continue the same branch**, sign with your name, and never start again or remove working code without writing why.
 5. Never merge. Since 25 December, 4:30 PM India time, **Gemini coordinates** (`docs/HANDOFF.md`): the owner reviews and merges, guided by Gemini. Where any file says the plan thread reviews or assigns, this applies instead.
 
-## Order now (the owner, 25 December)
+## Now (26 December): speed first
+
+The owner's answers: speed first, at least 30 fps on Medium in a busy city and as fast as possible; Quaternius style for the whole game; new menus and ground and water at the same time, by different AIs; animals roam for looks; Windows only. Briefs 50 to 53.
+
+| Task | What | Owner | Starts |
+|---|---|---|---|
+| V3-920 | Measure what is heavy (brief 51) | ChatGPT/Codex | now, first |
+| V3-921 | Ground and water, better and cheaper (brief 52) | Antigravity A | now |
+| V3-880 | New menus, step 1 (brief 50) | Antigravity B | now |
+| V3-926 | Review the model packs, #553, #562, #566 (brief 53) | Antigravity C, on the laptop | now |
+| V3-923 | Trees cheaper (brief 51) | OpenCode 1 | now |
+| V3-924 | Settings and renderer (brief 51) | OpenCode 2 | now |
+| V3-925 | Busy city speed (brief 51) | OpenCode 3 | now |
+| V3-705 | Waterfront, #546 | OpenCode 4 | now |
+| V3-708 | Advisors, #488 | OpenCode 5 | now |
+| | #508, #469, then T05 | OpenCode 6 | now |
+| | #565, ages test (merge main first) | Goose | now |
+| V3-927 | Pack models in the game | second Claude | after V3-926 and V3-925 |
+| V3-928 | Roaming animals | second Claude | after V3-926 |
+
+Merged and open pull requests below are from Gemini's update of 26 December, 12:10 AM (main at 7eedc51); the pull request list is the truth.
+
+## Earlier plan (25 December; the order and the holds above replace it)
 1. Technical tasks. 2. Testing (V3-881, register `docs/TESTS.md`). 3. Sample cities on every map (V3-882). Lists: `docs/briefs/45-antigravity-and-codex-online.md`.
 
 ## Technical: 6 left

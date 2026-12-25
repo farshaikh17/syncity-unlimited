@@ -46,5 +46,12 @@
  "rating": {
   "start": 55.0,
   "monthly_change": 3.0
+ },
+ "advisers": {
+  "hire_cost": 2000,
+  "bribe_discount": 0.60,
+  "bribe_scandal_rating_drop": 10,
+  "reward_loyalty_gain": 5,
+  "proposal_month_gap": 2
  }
 }

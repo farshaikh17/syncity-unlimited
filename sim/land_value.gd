@@ -65,7 +65,9 @@ static func step_base_rows(world: SimWorld, y_start: int, y_end: int) -> void:
 	var zl: PackedByteArray = world.zone_layer.raw_bytes()
 	var t2b: PackedInt32Array = world.tile_to_building
 	var sl: PackedByteArray = world.sanctuary_layer.raw_bytes()
+	var wf: PackedByteArray = world.waterfront.layer.raw_bytes()
 	var sanctuary_bonus: float = float(lv_cfg.get("sanctuary_bonus", 15.0))
+	var waterfront_bonus: float = float((world.tuning.get("waterfront", {}) as Dictionary).get("land_bonus", 10.0))
 	var districts: DistrictsSystem = world.wide.districts
 	var has_area_bonus: bool = not districts.active_kinds.is_empty()
 	var district_ids: PackedByteArray = districts.layer.raw_bytes() if has_area_bonus else PackedByteArray()
@@ -92,6 +94,31 @@ static func step_base_rows(world: SimWorld, y_start: int, y_end: int) -> void:
 			if rg.extras.middle.has(t):
 				noise *= float((RoadReshape.USES[rg.extras.middle[t]] as Dictionary)["noise"])
 			val -= noise
+		# Sea view: drawn waterfront raises value beside it; a tall structure on the shore cuts the view.
+		var view: float = 0.0
+		if int(wf[i]) != 0:
+			view += waterfront_bonus
+		else:
+			var beside: bool = false
+			var taller_beside: bool = false
+			var xi: int = i % world.width
+			var yi: int = i / world.width
+			for dy2: int in range(-1, 2):
+				for dx2: int in range(-1, 2):
+					if dx2 == 0 and dy2 == 0:
+						continue
+					var nx2: int = xi + dx2
+					var ny2: int = yi + dy2
+					if nx2 < 0 or nx2 >= world.width or ny2 < 0 or ny2 >= world.height:
+						continue
+					var ni2: int = ny2 * world.width + nx2
+					if int(wf[ni2]) != 0:
+						beside = true
+						if int(wf[ni2]) == WaterfrontSystem.MARINA or int(wf[ni2]) == WaterfrontSystem.PIER:
+							taller_beside = true
+			if beside:
+				view += waterfront_bonus * (0.4 if taller_beside else 1.0)
+		val += view
 		lv[i] = clampf(val, 0.0, 255.0)
 	for t_v: Variant in rg.extras.side:
 		var beside: Vector2i = t_v as Vector2i

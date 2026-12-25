@@ -51,7 +51,7 @@ static func run(assert_fn: Callable) -> void:
 		assert_fn.call(world.funds == before - cost - materials_cost, "Place services: %s costs what it says (%d -> %d, cost %d + materials %d)" % [id, before, world.funds, cost, materials_cost])
 		assert_fn.call(world.services.count_built(id) == 1, "Place services: %s is built" % id)
 		var undid: String = world.undo_history.undo()
-		assert_fn.call(not undid.begins_with("Buildings have grown"), "Place services: undo of %s ran (" + undid + ")" % id)
+		assert_fn.call(not undid.begins_with("Buildings have grown"), ("Place services: undo of %s ran (" + undid + ")") % id)
 		assert_fn.call(world.funds == before, "Place services: undo of %s gives the money back (%d vs %d)" % [id, world.funds, before])
 		assert_fn.call(world.services.count_built(id) == 0, "Place services: undo of %s removes it" % id)
 
