@@ -70,6 +70,7 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(population_after < 5000, "Population does not explode after 50 years (got %d)" % population_after)
 
 	check_real_city(assert_fn)
+	check_reoccupied_home(assert_fn)
 
 
 static func check_real_city(assert_fn: Callable) -> void:
@@ -86,3 +87,34 @@ static func check_real_city(assert_fn: Callable) -> void:
 	world.tick(world.ticks_per_month * 12)
 	copy.tick(copy.ticks_per_month * 12)
 	assert_fn.call(world.aging.ages == copy.aging.ages, "Ages follow the same city clock after reloading")
+
+
+static func check_reoccupied_home(check: Callable) -> void:
+	var world: SimWorld = SimWorld.new(42, 32, 32)
+	world.terrain.heights.fill(12.0)
+	world.command_bus.place_road(Vector2i(4, 10), Vector2i(25, 10), "street")
+	world.command_bus.zone_area(Rect2i(9, 11, 2, 2), Zones.Type.RESIDENTIAL_LOW)
+	var lot: Dictionary = world.lot_subdivider.get_lot_at(9, 11)
+	var home: Dictionary = world.building_registry.get_def("res_l_t1_2x2").duplicate()
+	home["residents"] = 10
+	var bid: int = world.spawn_building(int(lot["id"]), home)
+	var building: Dictionary = world.buildings[bid]
+	building["has_power"] = false
+	for month: int in range(12):
+		GrowthSystem.evaluate_month(world)
+	check.call(bool(building["abandoned"]) and not world.aging.ages.has(bid),
+		"An abandoned house stops contributing age cohorts")
+
+	world.aging.register_building(bid, 10)
+	world = SaveLoad.load_from_dict(SaveLoad.save_to_dict(world))
+	check.call(not world.aging.ages.has(bid), "Loading removes stale cohorts from already abandoned homes")
+	building = world.buildings[bid]
+	building["has_power"] = true
+	world.desirability_r_layer.fill(100.0)
+	for month: int in range(12):
+		GrowthSystem.evaluate_month(world)
+	check.call(not bool(building["abandoned"]) and world.aging.adults(bid) == 8
+		and world.aging.children(bid) == 2 and world.aging.elderly(bid) == 0,
+		"Reoccupying a home creates an adult-majority household")
+	world.building_state_changed.emit(bid)
+	check.call(world.aging.total_residents() == 10, "A repeated update does not add another household")

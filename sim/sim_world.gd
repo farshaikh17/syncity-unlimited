@@ -156,6 +156,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	fires = FireSystem.new()
 	fires.setup(p_seed)
 	aging = AgingSystem.new()
+	building_state_changed.connect(_update_home_occupancy)
 	history = CityHistory.new()
 	undo_history = UndoHistory.new(self)
 	wide = WideWorld.new()
@@ -1036,6 +1037,18 @@ func spawn_building(lot_id: int, def: Dictionary, recompute_utils: bool = true) 
 		utilities.recompute(self)
 		utilities_changed.emit()
 	return bid
+
+
+func _update_home_occupancy(bid: int) -> void:
+	var building: Dictionary = buildings.get(bid, {})
+	if int(building.get("zone_cat", Zones.Category.NONE)) != Zones.Category.RESIDENTIAL:
+		return
+	if bool(building.get("abandoned", false)):
+		aging.remove_building(bid)
+	elif not aging.ages.has(bid):
+		var rules: Dictionary = tuning.get("aging", {})
+		var adult_share: float = float(rules.get("newcomer_adult_share", 0.8))
+		aging.add_newcomers(bid, int(building.get("residents", 0)), adult_share)
 
 
 func remove_building(bid: int, recompute_utils: bool = true) -> void:

@@ -88,7 +88,7 @@ func step_month(world: SimWorld) -> Dictionary:
 	for bid_v: Variant in building_ids:
 		var bid: int = int(bid_v)
 		var a: Dictionary = ages[bid] as Dictionary
-		if not world.buildings.has(bid):
+		if not world.buildings.has(bid) or bool(world.buildings[bid].get("abandoned", false)):
 			ages.erase(bid)
 			continue
 		var c: int = int(a.get("children", 0))
@@ -132,17 +132,20 @@ func add_newcomers(building_id: int, count: int, adult_share: float = 0.8) -> vo
 	if count <= 0:
 		return
 	var a: Dictionary = ages.get(building_id, {}) as Dictionary
-	if a.is_empty():
-		a = split_residents(count)
-		ages[building_id] = a
-		return
-	var adults: int = int(float(count) * adult_share)
+	var adults: int = roundi(float(count) * clampf(adult_share, 0.0, 1.0))
 	var children: int = count - adults
 	a["adults"] = int(a.get("adults", 0)) + adults
 	a["children"] = int(a.get("children", 0)) + children
+	a["elderly"] = int(a.get("elderly", 0))
+	ages[building_id] = a
 
 
 func seed_missing_homes(buildings: Dictionary) -> void:
 	for building: Dictionary in buildings.values():
-		if int(building.get("zone_cat", Zones.Category.NONE)) == Zones.Category.RESIDENTIAL:
-			register_building(int(building["id"]), int(building.get("residents", 0)))
+		if int(building.get("zone_cat", Zones.Category.NONE)) != Zones.Category.RESIDENTIAL:
+			continue
+		var id: int = int(building["id"])
+		if bool(building.get("abandoned", false)):
+			remove_building(id)
+		else:
+			register_building(id, int(building.get("residents", 0)))
