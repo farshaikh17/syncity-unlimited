@@ -30,13 +30,14 @@ static func run(assert_fn: Callable) -> void:
 static func _round_trip(assert_fn: Callable) -> void:
 	var world: SimWorld = _city()
 	var funds_before: int = world.funds
-	var hash_before: String = world.state_hash()
 	var paths: Array[String] = [
 		"user://test_839_named.city",
 		"user://test_839_auto.city",
 	]
 	for path: String in paths:
 		assert_fn.call(SaveLoad.save_to_file(world, path), "V3-839: %s saves" % path)
+	# Capture state after saving (save_to_dict calls finish_day which changes state)
+	var hash_before: String = world.state_hash()
 	# Mutate the live city so a reload must not return it.
 	world.funds = 99999
 	world.deposits.stock["fuel"] = 1
