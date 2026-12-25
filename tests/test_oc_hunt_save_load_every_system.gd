@@ -15,7 +15,7 @@ static func run(assert_fn: Callable) -> void:
 	world.command_bus.zone_area(Rect2i(mid - 12, mid - 3, 12, 2), Zones.Type.COMMERCIAL_LOW)
 	world.command_bus.place_service(Vector2i(mid - 10, mid + 8), "coal_plant")
 	world.command_bus.place_service(Vector2i(mid + 2, mid + 8), "water_tower")
-	assert_fn.call(world.command_bus.take_loan(20000), "HuntSaveLoadEverySystem: loan taken")
+	assert_fn.call(world.command_bus.take_loan(25000), "HuntSaveLoadEverySystem: loan taken")
 	world.tick(30)
 
 	var path: String = "user://test_oc_hunt_save_load_every_system.city"
