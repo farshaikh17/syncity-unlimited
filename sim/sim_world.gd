@@ -958,9 +958,9 @@ func _handle_bulldoze(payload: Dictionary) -> bool:
 	var removed_roads: Array[Vector2i] = road_graph.remove_rect(rect)
 	# Restore land shaped by earthworks when the road was built, so bulldozing
 	# a road over hills puts the terrain back as it was.
-	if not removed_roads.is_empty() and not road_graph.extras.land_shaped.is_empty():
-		Earthworks.apply(self, road_graph.extras.land_shaped)
-		road_graph.extras.land_shaped = {}
+	if not removed_roads.is_empty() and not last_land_change.is_empty():
+		Earthworks.apply(self, last_land_change)
+		last_land_change = {}
 	var removed_util: bool = utilities.remove_rect(rect)
 	var removed_srv: bool = services.remove_rect(rect)
 	var removed_stops: bool = transit.remove_stops_in(self, rect)
