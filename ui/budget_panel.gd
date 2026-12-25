@@ -540,10 +540,24 @@ func _refresh_areas() -> void:
 		return
 	var areas: Array[Dictionary] = Neighbourhoods.report(_sim_world)
 	_areas_box.add_child(_wrapped("How people feel in each part of town. Paint districts to name your own neighbourhoods." if not areas.is_empty() else "Nobody lives here yet.", UiTheme.MUTED))
+	if not areas.is_empty():
+		_areas_box.add_child(UiTheme.label("City age mix", 16))
+		var mix: Dictionary = _sim_world.aging.city_mix()
+		var civics: CivicsSystem = _sim_world.civics
+		for group: String in AgingSystem.GROUPS:
+			var count: int = int(mix[group])
+			var line: String = "%s · %s" % [group.capitalize(), UiTheme.number(count)]
+			if count > 0 and civics.age_need_shortfalls.has(group):
+				var score: int = _sim_world.aging.happiness(civics.rating, float(civics.age_need_shortfalls[group]))
+				line += " · %d of 100 happiness" % score
+			_areas_box.add_child(_wrapped(line))
 	for a: Dictionary in areas:
 		_areas_box.add_child(_gap(6))
 		var color: Color = UiTheme.GOOD if int(a["score"]) >= Neighbourhoods.HAPPY else (UiTheme.WARN if int(a["score"]) >= Neighbourhoods.CONTENT else UiTheme.BAD)
 		_areas_box.add_child(UiTheme.label("%s: %s, %d of 100" % [str(a["name"]), str(a["word"]), int(a["score"])], 16, color))
+		var mix: Dictionary = a["ages"]
+		_areas_box.add_child(_wrapped("%s children · %s adults · %s elderly" % [
+			UiTheme.number(int(mix["children"])), UiTheme.number(int(mix["adults"])), UiTheme.number(int(mix["elderly"]))], UiTheme.MUTED))
 		var text: String = "%s people." % UiTheme.number(int(a["people"]))
 		if str(a["likes"]) != "":
 			text += " They like the %s." % str(a["likes"])
