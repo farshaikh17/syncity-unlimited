@@ -495,6 +495,7 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 					last_tax_income += int(budget.tax_accumulator[i])
 				budget.tax_accumulator = [0.0, 0.0, 0.0]
 			elif part == 1:
+				pass
 			elif part == 2:
 				history.record(self)
 				if goals.last_title != "":
