@@ -158,13 +158,10 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	slums = SlumSystem.new()
 	fires = FireSystem.new()
 	fires.setup(p_seed)
-<<<<<<< HEAD
 	advisors = Advisors.new()
 	advisors.setup()
-=======
 	aging = AgingSystem.new(tuning.get("aging", {}) as Dictionary)
 	demand_model.aging = aging
->>>>>>> origin/main
 	history = CityHistory.new()
 	undo_history = UndoHistory.new(self)
 	wide = WideWorld.new()
@@ -263,8 +260,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 		funds -= cost
 		return advisors.hire(id, cost))
 	command_bus.register_handler(CommandBus.CommandType.WATERFRONT, func(payload: Dictionary) -> bool:
-		return waterfront.place(self, payload["tile"] as Vector2i, int(payload.get("kind", 0)))
-	)
+		return waterfront.place(self, payload["tile"] as Vector2i, int(payload.get("kind", 0))))
 	wide.setup(self)
 
 
