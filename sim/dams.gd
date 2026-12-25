@@ -42,7 +42,7 @@ func can_hold_reservoir(upstream_height: float, downstream_height: float) -> boo
 
 ## Whether a dam at this tile would hold back water: upstream is higher than downstream.
 ## Checks the four neighbouring tiles: if any side drops enough, water can pool behind it.
-func valid_dam_site(world: SimWorld, tile: Vector2i) -> bool:
+static func valid_dam_site(world: SimWorld, tile: Vector2i) -> bool:
 	var t: float = world.terrain.get_tile_height(tile.x, tile.y)
 	for d in world.road_graph.DIRS:
 		var n: Vector2i = tile + d

@@ -114,7 +114,6 @@ static func _hot_ground(assert_fn: Callable) -> void:
 
 ## Dam valid site detection: needs upstream higher than downstream.
 static func _valid_dam_site(assert_fn: Callable) -> void:
-	var d: DamSystem = DamSystem.new()
 	var world: SimWorld = SimWorld.new(7, 64, 64)
 	world.milestones.unlock_all()
 	world.funds = 500000
@@ -122,7 +121,7 @@ static func _valid_dam_site(assert_fn: Callable) -> void:
 	var flat_ok: bool = true
 	for y: int in range(world.height):
 		for x: int in range(world.width):
-			if d.valid_dam_site(world, Vector2i(x, y)):
+			if DamSystem.valid_dam_site(world, Vector2i(x, y)):
 				flat_ok = false
 				break
 		if not flat_ok:
@@ -138,7 +137,7 @@ static func _valid_dam_site(assert_fn: Callable) -> void:
 	world.terrain.set_corner_height(22, 21, 2.0)
 	world.terrain.set_corner_height(23, 21, 2.0)
 	# The tile at (20,20) is now higher than (22,20): valid dam site.
-	assert_fn.call(d.valid_dam_site(world, Vector2i(20, 20)), "Dams: height difference makes a valid dam site")
+	assert_fn.call(DamSystem.valid_dam_site(world, Vector2i(20, 20)), "Dams: height difference makes a valid dam site")
 
 
 ## Old saves get hot ground added on load without terrain changes.
