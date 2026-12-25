@@ -29,6 +29,7 @@ var seats: Dictionary = {} # "high_places", "college_places", "hospital_places" 
 var opinions: Dictionary = {}
 ## Share of people reached by each service, 0..1.
 var cover: Dictionary = {"education": 0.0, "health": 0.0, "park": 0.0}
+var age_need_shortfalls: Dictionary = {}
 var water_pollution: GridLayer
 
 
@@ -83,10 +84,13 @@ func step_people(world: SimWorld) -> void:
 	world.housing.step(world)
 	world.slums.step(world)
 	var pop: float = float(world.demand_model.pop_total)
+	var mix: Dictionary = world.aging.city_mix()
+	var care: float = world.aging.care_coverage(world, mix)
+	age_need_shortfalls = world.aging.needs(world, mix, care)
 	seats = world.services.count_places(world.budget)
 	var edu: Dictionary = _part("education")
 	var edu_target: float = float(cover["education"]) * float(edu.get("local_weight", 50.0))
-	edu_target += _share("high_places", pop * float(edu.get("high_share", 0.09))) * float(edu.get("high_weight", 30.0))
+	edu_target += _share("high_places", world.aging.high_school_demand(int(mix["children"]))) * float(edu.get("high_weight", 30.0))
 	edu_target += _share("college_places", pop * float(edu.get("college_share", 0.05))) * float(edu.get("college_weight", 20.0))
 	edu_target += world.policies.points("education") + world.services.sum_bonus("education_bonus")
 	education = move_toward(education, clampf(edu_target, 0.0, 100.0), float(edu.get("monthly_change", 1.2)))
@@ -98,13 +102,12 @@ func step_people(world: SimWorld) -> void:
 	health_target -= dirty_water * float(hc.get("water_penalty", 30.0)) + garbage_stress * float(hc.get("garbage_penalty", 15.0))
 	if sewage_warning:
 		health_target -= float(world.tuning.get("sewage", {}).get("health_penalty", 12.0))
-	if pop >= 1500.0:
-		health_target += minf(world.services.sum_bonus("elderly_places") / (pop * 0.05), 1.0) * 4.0
+	health_target += world.aging.care_health_bonus(mix, care)
 	health_target -= world.housing.share() * float(hc.get("homeless_penalty", 100.0))
 	# A hamlet lives healthily enough without its own clinic.
 	health_target = lerpf(60.0, health_target, clampf(pop / 400.0, 0.0, 1.0))
 	health = move_toward(health, clampf(health_target, 0.0, 100.0), float(hc.get("monthly_change", 2.0)))
-	_step_rating(world, pop, float(cover["park"]))
+	_step_rating(world, pop, float(cover["park"]), world.aging.rating_penalty(mix, age_need_shortfalls))
 
 
 func _share(kind: String, wanted: float) -> float:
@@ -261,7 +264,7 @@ func _step_dirty_water(world: SimWorld, pop: float) -> void:
 	sewage_warning = pop > exempt and sewage_made > sewage_capacity
 
 
-func _step_rating(world: SimWorld, pop: float, park_cover: float) -> void:
+func _step_rating(world: SimWorld, pop: float, park_cover: float, needs_penalty: float) -> void:
 	var jobless: float = float(world.traffic.unemployed_workers) / float(maxi(1, world.traffic.total_workers))
 	var tax: float = 0.0
 	for tier: int in range(1, 4):
@@ -288,6 +291,8 @@ func _step_rating(world: SimWorld, pop: float, park_cover: float) -> void:
 		opinions["Cramped homes"] = -10.0 * float(homes.crowded) / float(maxi(1, homes.housed))
 	if world.events.cheer > 0.0:
 		opinions["Events"] = world.events.cheer
+	if needs_penalty > 0.0:
+		opinions["Age-group needs"] = -needs_penalty
 	var target: float = 52.0
 	for v: Variant in opinions.values():
 		target += float(v)

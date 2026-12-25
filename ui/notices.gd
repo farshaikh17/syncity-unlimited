@@ -256,12 +256,20 @@ static func find_warnings(world: SimWorld) -> Array[Dictionary]:
 	if waits.has("water") or int(water["use"]) > int(water["supply"]) * 9 / 10:
 		out.append({"id": "water", "title": "Not enough water" if int(water["use"]) > int(water["supply"]) else "Water is almost used up", "text": "%d used of %d.%s Build another water tower or pump." % [int(water["use"]), int(water["supply"]), " New buildings wait for more." if waits.has("water") else ""]})
 	if pop >= 60:
-		var jobs: int = world.demand_model.jobs_c + world.demand_model.jobs_i
-		var workers: int = int(float(pop) * float((world.tuning.get("demand", {}) as Dictionary).get("workers_per_resident", 0.5)))
+		var jobs: int = world.demand_model.jobs_c + world.demand_model.jobs_i + world.demand_model.landmark_jobs
+		var workers: int = world.demand_model.worker_total
 		if jobs < workers * 8 / 10:
 			out.append({"id": "jobs", "title": "Many people can't find work", "text": "%d jobs for %d workers. Zone more industry and shops." % [jobs, workers]})
 	if world.services.burial_shortage:
 		out.append({"id": "burial", "title": "The city needs more burial places", "text": "Build a cemetery or crematorium to protect public health."})
+	var age_group: String = world.aging.needs_warning(world.civics.age_need_shortfalls)
+	if not age_group.is_empty():
+		var advice: Dictionary = {
+			"children": "Build schools and add playgrounds or sports fields.",
+			"adults": "Make jobs easier to reach and add entertainment venues or hold an event.",
+			"elderly": "Build clinics and quiet parks. Add day centres or care homes when available.",
+		}
+		out.append({"id": "age_needs", "title": "%s need more support" % age_group.capitalize(), "text": advice[age_group]})
 	if world.civics.garbage_stress > 0.25:
 		out.append({"id": "rubbish", "title": "Rubbish is piling up", "text": "Nobody collects all of it. Build a landfill away from homes, or a recycling centre."})
 	elif world.options.resources_run_out and world.services.active_landfills().any(

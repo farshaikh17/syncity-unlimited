@@ -114,8 +114,8 @@ const ITEMS: Dictionary = {
 		{"label": "Large Fire Station", "service": "fire_hq", "text": "More engines, longer reach."},
 		{"label": "Clinic", "service": "health_clinic", "text": "Keeps the area healthy."},
 		{"label": "Hospital", "service": "hospital", "text": "Beds for the seriously ill."},
-		{"label": "Day Centre", "service": "day_centre", "picture": "health_clinic", "text": "Provides 20 places for older residents."},
-		{"label": "Care Home", "service": "care_home", "picture": "health_clinic", "text": "Provides 40 places for older residents."},
+		{"label": "Day Centre", "service": "day_centre", "picture": "health_clinic", "text": "Daytime care for older residents."},
+		{"label": "Care Home", "service": "care_home", "picture": "health_clinic", "text": "Residential care for older residents."},
 		{"label": "Cemetery", "service": "cemetery", "picture": "park", "text": "Burial grounds with 800 places. A city needs more when it fills."},
 		{"label": "Crematorium", "service": "crematorium", "picture": "health_clinic", "text": "Handles deaths every month without filling up. Produces a little smoke."},
 		{"label": "Landfill", "service": "landfill", "text": "Takes rubbish. Smells badly."},
@@ -796,6 +796,8 @@ func _detail_text(item: Dictionary) -> String:
 		if str(def.get("kind", "")) == "processor":
 			var rc: Dictionary = def.get("recipe", {}) as Dictionary
 			text += "\n%s" % _recipe_text(rc, int(def.get("capacity", 0)))
+	if int(def.get("elderly_places", 0)) > 0:
+		text += "\n%d care places" % int(def["elderly_places"])
 	if item.has("service") and def.has("materials") and _tool_controller != null:
 		text += "\n" + _tool_controller.sim_world.deposits.materials_text(_tool_controller.sim_world, def)
 	return text

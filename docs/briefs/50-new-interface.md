@@ -2,14 +2,25 @@
 
 The owner approved this design on 2026-12-25 and asked that other AIs build it. It replaces the dark look in `docs/LOOK.md` section 2 for all screens. You do not need to ask anything to start: if something is not covered, follow the nearest screen in the pictures.
 
-**Suggested builder:** Antigravity, after its environment work, because it can look at its own pictures. **Reviewer:** Claude (thread "Redesign the game's look and menus").
+**Suggested builder:** Antigravity, after its environment work, because it can look at its own pictures. **Reviewer:** Gemini and the owner.
 
-**Stop rule:** do step 1 only, open its pull request, and wait for the review before step 2.
+**Stop rule:** do step 1 only, open its pull request with **light and dark side by side**, and wait for the owner's approval before step 2.
 
 ## The pictures
 In `docs/design/ui2/`. The mock-up source is `source/m.py` (HTML, with every size in its CSS) and `source/s.js`. Where this text and the CSS differ, this text wins. Text, numbers and the city in the pictures are examples; show what the game really knows, and do not invent a figure the game does not have (leave it out and say so in the pull request).
 
 `1-main-screen.jpg`, `2-build-menu.jpg`, `3-city-hall.jpg`, `4-building.jpg`, `5-start-menu.jpg`, `6-dark-mode.jpg` (dark mode; its night city is faked by darkening a day picture).
+
+## Dark mode direction (the owner, 25 December)
+Dark is approved, but it looks a little off and less premium than light. Where this section differs from the table, the picture or the rules below, **this wins**, for dark mode only.
+- **Neutral graphite, not navy.** Three clear layers: floating panel `#16181D` at 78% with the blur, window `#1B1E24`, cards `#252932`.
+- A thin bright line along each panel's top edge (white, about 18%) and a softer, wider shadow (offset 0,18, blur 48, black 40%).
+- Headline figures white `#FFFFFF`; labels a quieter grey `#A3ABB9`.
+- Blue only on the selected item and the main button, a little brighter (`#3D68F0`, white text).
+- Fuller bars: homes `#3DD67F`, shops `#4A9BFF`, industry `#FFB524`.
+- More empty space than in the picture.
+- The city behind stays clear: no grey wash or dimming over it.
+- Text must still reach 4.5 to 1 over a bright city. If it does not, raise panel opacity (up to 84%) or lighten the grey, and say which.
 
 ## Rules
 - Bright or dark frosted panels float over the city with a lot of room around them. One strong blue marks what is selected and the main button, nothing else.
@@ -23,20 +34,20 @@ In `docs/design/ui2/`. The mock-up source is `source/m.py` (HTML, with every siz
 ## Colours
 | Name | Light | Dark | Use |
 |---|---|---|---|
-| Panel | `#F8FAFD` 86% | `#121A28` 84% | floating panels, over a 22 px blur |
-| Window | `#F8FAFD` 95% | `#121A28` 95% | City Hall and other large windows |
+| Panel | `#F8FAFD` 86% | `#16181D` 78% | floating panels, over a 22 px blur |
+| Window | `#F8FAFD` 95% | `#1B1E24` | City Hall and other large windows |
 | Panel edge | white 90% | white 10% | 1 px |
-| Card | `#FFFFFF` | white 6% | cards and inner blocks |
+| Card | `#FFFFFF` | `#252932` | cards and inner blocks |
 | Ink | `#142033` | `#EEF2F8` | text, icons |
-| Quiet ink | `#56667E` | `#A7B4C8` | secondary text |
+| Quiet ink | `#56667E` | `#A3ABB9` | secondary text |
 | Well | ink 7% | white 9% | secondary buttons |
 | Track, divider | ink 11% | white 12% | |
-| Blue (fill) | `#2F5BEA`, white text | `#3A63E8`, white text | selected, main button |
+| Blue (fill) | `#2F5BEA`, white text | `#3D68F0`, white text | selected, main button |
 | Blue text | `#2F5BEA` | `#8AA8FF` | links |
 | Hover wash | blue 12% | `#5B82FF` 22%, text `#A9BFFF` | |
 | Good | `#177A4F` | `#5FD39A` | always with a word or icon |
 | Problem | `#B8401A` | `#FF9878` | always with a word or icon |
-| Homes, Shops, Industry | `#2E9E57` `#2F7DE1` `#C98A10` | `#4CC477` `#5A9CF2` `#E6AB38` | zones only |
+| Homes, Shops, Industry | `#2E9E57` `#2F7DE1` `#C98A10` | `#3DD67F` `#4A9BFF` `#FFB524` | zones only |
 
 The colour-blind setting keeps swapping good and problem to blue and orange, in both modes. Text on a panel must reach a contrast of 4.5 to 1 over both a bright and a dark city.
 

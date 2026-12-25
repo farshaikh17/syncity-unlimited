@@ -31,3 +31,39 @@ static func run(check: Callable) -> void:
 	loaded.services.collect_deaths(800, 3000)
 	check.call(int(Extensions.building_at(loaded, second).get("buried", 0)) == 1 and not loaded.services.burial_shortage,
 		"Cremation capacity renews without using the cemetery's remaining graves")
+
+
+	for sliced: bool in [false, true]:
+		_check_monthly_burials(check, sliced)
+
+
+static func _check_monthly_burials(check: Callable, sliced: bool) -> void:
+	var world: SimWorld = SimWorld.new(72, 32, 32)
+	world.terrain.heights.fill(12.0)
+	world.funds = 100000
+	world.milestones.unlock_all()
+	world.cheats.set_flag(world, "unlimited_power", true)
+	world.cheats.set_flag(world, "unlimited_water", true)
+	world.time_slice_monthly = sliced
+	world.command_bus.place_road(Vector2i(4, 10), Vector2i(28, 10), "road")
+	var cemetery: Vector2i = Vector2i(6, 11)
+	world.command_bus.place_service(cemetery, "cemetery")
+	world.command_bus.zone_area(Rect2i(15, 11, 3, 3), Zones.Type.RESIDENTIAL_HIGH)
+	var lot: Dictionary = world.lot_subdivider.get_lot_at(15, 11)
+	var home: Dictionary = world.building_registry.get_def("res_h_t1_2x2").duplicate()
+	home["residents"] = 1500
+	var bid: int = world.spawn_building(int(lot["id"]), home)
+	world.aging.set_mix(world.buildings[bid], {"children": 200, "adults": 1000, "elderly": 300})
+	var days: int = world.ticks_per_month
+	if sliced:
+		world.tick(15)
+		var deaths: int = world.aging.deaths_last
+		world = SaveLoad.load_from_dict(SaveLoad.save_to_dict(world))
+		check.call(deaths > 0 and world.aging.deaths_last == deaths
+			and int(Extensions.building_at(world, cemetery).get("buried", 0)) == 0,
+			"Reloading after ageing preserves the deaths still awaiting burial")
+		days -= 15
+	world.tick(days)
+	var buried: int = int(Extensions.building_at(world, cemetery).get("buried", 0))
+	check.call(world.month_count == 1 and buried > 0 and buried == world.aging.deaths_last,
+		"The %s clock allocates exactly one month's deaths to the cemetery" % ("sliced" if sliced else "whole-month"))
