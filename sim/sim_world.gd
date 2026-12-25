@@ -382,6 +382,8 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			if part == 0:
 				wide.districts.update_areas(self)
 				civics.measure(self)
+			elif part == 1:
+				budget.collect_taxes(self)
 			elif part == 3:
 				_update_demand_mods()
 			return true
