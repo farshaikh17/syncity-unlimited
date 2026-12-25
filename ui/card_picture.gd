@@ -46,7 +46,7 @@ static func id_of(item: Dictionary) -> String:
 
 
 func has_picture() -> bool:
-	return _texture != null or picture_id.begins_with("median_") or picture_id.begins_with("walk_") or picture_id in ["day_centre", "care_home", "cemetery", "crematorium", "street", "road", "avenue", "highway", "ramp", "trumpet", "cloverleaf", "interchange", "roundabout", "junction_lights", "junction_stop", "lanes", "footpath", "cycle_path", "footbridge", "flyover", "reshape", "bus_lane", "trucks", "flip", "jams", "toll", "bus", "tram", "metro", "train", "highspeed", "monorail", "ferry", "skytrain", "lines", "power_line", "water_pipe", "geothermal_plant", "casino", "casino_resort", "sewage_plant", "sewage_outlet"]
+	return _texture != null or picture_id.begins_with("median_") or picture_id.begins_with("walk_") or picture_id in ["street", "road", "avenue", "highway", "ramp", "trumpet", "cloverleaf", "interchange", "roundabout", "junction_lights", "junction_stop", "lanes", "footpath", "cycle_path", "footbridge", "flyover", "reshape", "bus_lane", "trucks", "flip", "jams", "toll", "bus", "tram", "metro", "train", "highspeed", "monorail", "ferry", "skytrain", "lines", "power_line", "water_pipe", "geothermal_plant", "casino", "casino_resort", "sewage_plant", "sewage_outlet"]
 
 
 func _draw() -> void:
@@ -61,16 +61,6 @@ func _draw() -> void:
 		_road_option()
 		return
 	match picture_id:
-		"day_centre", "care_home":
-			draw_rect(Rect2(35, 20, 48, 30), Color("c3bba5"))
-			draw_rect(Rect2(49, 31, 20, 7), Color("5c746c"))
-			draw_rect(Rect2(55, 25, 8, 19), Color("5c746c"))
-		"cemetery":
-			for x: float in [42.0, 59.0, 76.0]:
-				draw_rect(Rect2(x - 5.0, 22, 10, 24), Color("b2ac9c"))
-		"crematorium":
-			draw_rect(Rect2(36, 27, 46, 23), Color("9c8c7a"))
-			draw_rect(Rect2(70, 16, 8, 17), Color("746659"))
 		"street":
 			_road(16, 0)
 		"road":
