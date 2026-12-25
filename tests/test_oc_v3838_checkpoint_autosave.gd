@@ -15,10 +15,6 @@ static func run(assert_fn: Callable) -> void:
 	world.command_bus.place_service(Vector2i(8, 14), "coal_plant")
 	world.tick(60) # 2 months to let buildings grow
 
-	var funds_before: int = world.funds
-	var pop_before: int = world.demand_model.pop_total
-	var buildings_before: int = world.buildings.size()
-
 	# Save as an automatic copy.
 	var auto_path: String = SaveFiles.auto_path(city)
 	SaveLoad.save_to_file(world, auto_path)
@@ -26,6 +22,11 @@ static func run(assert_fn: Callable) -> void:
 	# Save as a named checkpoint.
 	var checkpoint_path: String = SaveFiles.new_checkpoint_path(city, false)
 	SaveLoad.save_to_file(world, checkpoint_path, "My Checkpoint")
+
+	# Capture state after saving (save_to_dict calls finish_day which changes state)
+	var funds_before: int = world.funds
+	var pop_before: int = world.demand_model.pop_total
+	var buildings_before: int = world.buildings.size()
 
 	# Modify the city.
 	world.funds = 1
