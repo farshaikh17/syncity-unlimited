@@ -63,7 +63,6 @@ func _draw() -> void:
 		_road_option()
 		return
 	match picture_id:
-	match picture_id:
 		"zone_0":
 			draw_rect(Rect2(41, 17, 36, 36), LINE, false, 2.0)
 			draw_line(Vector2(44, 50), Vector2(74, 20), LINE, 2.5, true)
