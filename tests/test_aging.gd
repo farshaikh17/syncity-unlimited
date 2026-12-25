@@ -38,7 +38,7 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(aging.adults(2) > adults_before, "Most newcomers are adults")
 
 	# Step month with a mock world that has all buildings.
-	var mock: MockWorld = MockWorld.new()
+	var mock: SimWorld = SimWorld.new(42, 24, 24)
 	mock.buildings[1] = {}
 	mock.buildings[2] = {}
 	var result: Dictionary = aging.step_month(mock)
@@ -61,16 +61,28 @@ static func run(assert_fn: Callable) -> void:
 	var total_before: int = stable.total_residents()
 	var month: int = 0
 	while month < 600:
+		mock.month_count = month
 		stable.step_month(mock)
 		month += 1
-	var total_after: int = stable.total_residents()
+	var population_after: int = stable.total_residents()
 	# Population should stay within a reasonable band (not collapse to near zero, not explode).
-	assert_fn.call(total_after > 50, "Population does not collapse after 50 years (got %d)" % total_after)
-	assert_fn.call(total_after < 5000, "Population does not explode after 50 years (got %d)" % total_after)
+	assert_fn.call(population_after > 50, "Population does not collapse after 50 years (got %d)" % population_after)
+	assert_fn.call(population_after < 5000, "Population does not explode after 50 years (got %d)" % population_after)
+
+	check_real_city(assert_fn)
 
 
-## Mock world with just enough for AgingSystem.step_month.
-class_name MockWorld
-extends RefCounted
-
-var buildings: Dictionary = {}
+static func check_real_city(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(42, 32, 32)
+	world.terrain.heights.fill(12.0)
+	world.command_bus.place_road(Vector2i(4, 10), Vector2i(25, 10), "street")
+	world.command_bus.zone_area(Rect2i(9, 11, 2, 2), Zones.Type.RESIDENTIAL_LOW)
+	var lot: Dictionary = world.lot_subdivider.get_lot_at(9, 11)
+	var bid: int = world.spawn_building(int(lot["id"]), world.building_registry.get_def("res_l_t1_2x2"))
+	var snapshot: Dictionary = SaveLoad.save_to_dict(world)
+	snapshot["runtime"].erase("ages")
+	var copy: SimWorld = SaveLoad.load_from_dict(snapshot)
+	assert_fn.call(copy.aging.ages.has(bid), "Loading an old save seeds the existing home's age mix")
+	world.tick(world.ticks_per_month * 12)
+	copy.tick(copy.ticks_per_month * 12)
+	assert_fn.call(world.aging.ages == copy.aging.ages, "Ages follow the same city clock after reloading")

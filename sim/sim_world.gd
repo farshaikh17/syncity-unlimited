@@ -141,7 +141,6 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	tile_to_building.resize(width * height)
 	tile_to_building.fill(-1)
 	demand_model = DemandModel.new(float(econ_cfg.get("default_tax_rate", 9)))
-	demand_model.aging = aging
 	budget = BudgetSystem.new()
 	milestones = MilestonesSystem.new()
 	milestones.options = options
@@ -489,6 +488,7 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 					goal_reached.emit(goals.last_title, goals.last_prize)
 				_step_mission()
 				wide.step_month(self)
+				aging.step_month(self)
 			else:
 				month_passed.emit(month_count, tick_count)
 			return true
@@ -997,7 +997,8 @@ func spawn_building(lot_id: int, def: Dictionary, recompute_utils: bool = true) 
 		for x: int in range(origin.x, origin.x + b_size.x):
 			if x >= 0 and x < width and y >= 0 and y < height:
 				tile_to_building[y * width + x] = bid
-	aging.register_building(bid, int(def.get("residents", 0)))
+	if int(buildings[bid]["zone_cat"]) == Zones.Category.RESIDENTIAL:
+		aging.register_building(bid, int(def.get("residents", 0)))
 	building_added.emit(bid)
 	traffic.dirty = true
 	services.dirty = true
