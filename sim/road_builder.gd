@@ -394,6 +394,19 @@ static func building_in_way(world: SimWorld, line: Array[Vector2i]) -> bool:
 	return false
 
 
+## Removes any service or utility buildings standing on the tiles of a road line,
+## so the road can be built through them (the buildings make way for the road).
+static func _demolish_in_way(world: SimWorld, line: Array[Vector2i]) -> void:
+	for t: Vector2i in line:
+		var i: int = t.y * world.width + t.x
+		var sid: int = world.services.tile_to_service[i]
+		if sid >= 0:
+			world.services.remove_rect(Rect2i(t.x, t.y, 1, 1))
+		var uid: int = world.utilities.tile_to_utility[i]
+		if uid >= 0 and not CARRIERS.has(str((world.utilities.utility_buildings[uid] as Dictionary)["def_id"])):
+			world.utilities.remove_rect(Rect2i(t.x, t.y, 1, 1))
+
+
 ## Cost and problem of a drawn chain, for the hint beside the mouse. Returns {"problem": String, "cost": int}.
 static func check(world: SimWorld, line: Array[Vector2i], road_type: String, level: int, ring: bool = false) -> Dictionary:
 	# A ground road over rough land is judged on the land as it will be once shaped.
@@ -431,7 +444,13 @@ static func _build(world: SimWorld, line: Array[Vector2i], road_type: String, op
 		"occupied":
 			return world._fail_action(PROBLEM_OCCUPIED)
 		"building":
-			return world._fail_action(PROBLEM_BUILDING)
+			# Demolish buildings in the way so the road can go through them.
+			_demolish_in_way(world, line)
+			info = check(world, line, road_type, level, bool(opts.get("roundabout", false)))
+			if str(info["problem"]).is_empty():
+				pass
+			else:
+				return world._fail_action("Cannot build road there")
 		"raised":
 			return world._fail_action(PROBLEM_RAISED)
 		"ring":
