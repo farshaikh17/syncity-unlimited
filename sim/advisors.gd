@@ -472,8 +472,9 @@ func mood_of_state(id: int) -> int:
 	if s == null or s.dismissed:
 		return Severity.GOOD
 	var mood: int = Severity.GOOD
-	for p: Problem in s.problems:
-		mood = maxi(mood, p.severity)
+	for p in s.problems:
+		if p.severity > mood:
+			mood = p.severity
 	return mood
 
 ## Dismiss one open problem of an advisor without fixing it.
