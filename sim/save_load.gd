@@ -18,7 +18,7 @@ static var _write_task: int = -1
 static var last_write_ok: bool = true
 
 
-static func save_to_dict(world: SimWorld) -> Dictionary:
+static func save_to_dict(world) -> Dictionary:
 	world.finish_day()
 	var layers: Dictionary = {
 		"zone": world.zone_layer.to_bytes(),
@@ -91,11 +91,11 @@ static func save_to_dict(world: SimWorld) -> Dictionary:
 	}
 
 
-static func load_from_dict(data: Dictionary) -> SimWorld:
+static func load_from_dict(data: Dictionary):
 	var p_seed: int = int(data.get("seed", 1))
 	var w: int = int(data.get("width", 256))
 	var h: int = int(data.get("height", 256))
-	var world: SimWorld = SimWorld.new(p_seed, w, h)
+	var world = ResourceLoader.load("res://sim/sim_world.gd").new(p_seed, w, h)
 	world.tick_count = int(data.get("tick", 0))
 	world.start_tick = int(data.get("start_tick", 0))
 	world.month_count = int(data.get("month", 0))
@@ -204,13 +204,13 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 	return world
 
 
-static func save_to_file(world: SimWorld, path: String, city_name: String = "") -> bool:
+static func save_to_file(world, path: String, city_name: String = "") -> bool:
 	wait_for_write()
 	return _write_file(make_header(world, city_name), save_to_dict(world), path)
 
 
 ## Takes the snapshot now but compresses and writes it on a worker thread, so autosaves don't freeze the picture.
-static func save_in_background(world: SimWorld, path: String, city_name: String = "") -> void:
+static func save_in_background(world, path: String, city_name: String = "") -> void:
 	wait_for_write()
 	_write_task = WorkerThreadPool.add_task(_write_file.bind(make_header(world, city_name), save_to_dict(world), path))
 
@@ -221,7 +221,7 @@ static func wait_for_write() -> void:
 		_write_task = -1
 
 
-static func make_header(world: SimWorld, city_name: String = "") -> Dictionary:
+static func make_header(world, city_name: String = "") -> Dictionary:
 	return {
 		"name": city_name if not city_name.is_empty() else world.city_name,
 		"population": world.demand_model.pop_total,
@@ -263,7 +263,7 @@ static func _write_and_swap(header: Dictionary, data: Dictionary, path: String) 
 	return DirAccess.rename_absolute(temp_path, path) == OK
 
 
-static func load_from_file(path: String) -> SimWorld:
+static func load_from_file(path: String):
 	wait_for_write()
 	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
 	if file == null:
@@ -292,7 +292,7 @@ static func _bytes(value: Variant) -> PackedByteArray:
 	return Marshalls.base64_to_raw(str(value)) if value is String else PackedByteArray()
 
 
-static func _dump_runtime(world: SimWorld) -> Dictionary:
+static func _dump_runtime(world) -> Dictionary:
 	var grids: Dictionary = {}
 	for grid_name: String in WORLD_GRIDS:
 		grids[grid_name] = _pack_value(world.get(grid_name))
@@ -328,7 +328,7 @@ static func _dump_runtime(world: SimWorld) -> Dictionary:
 	}
 
 
-static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
+static func _restore_runtime(world, runtime: Dictionary) -> void:
 	var grids: Dictionary = runtime.get("grids", {}) as Dictionary
 	for grid_name: String in WORLD_GRIDS:
 		if grids.has(grid_name):
@@ -359,8 +359,8 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.cheats, runtime.get("cheats", {}) as Dictionary)
 	_restore_object(world.options, runtime.get("options", {}) as Dictionary)
 	_restore_object(world.road_graph.extras, runtime.get("road_extras", {}) as Dictionary)
-		world.aging.ages = (runtime.get("ages", {}) as Dictionary).duplicate(true)
-		world.aging.deaths_last = int(runtime.get("age_deaths_last", 0))
+	world.aging.ages = (runtime.get("ages", {}) as Dictionary).duplicate(true)
+	world.aging.deaths_last = int(runtime.get("age_deaths_last", 0))
 	if not world.road_graph.extras.is_empty():
 		world.road_graph.rebuild_graph()
 	world.traffic.recount_junctions(world.road_graph)

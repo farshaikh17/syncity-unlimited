@@ -13,7 +13,9 @@ var deaths_last: int = 0
 
 
 func _init(cfg: Dictionary = {}) -> void:
-	_cfg = (Tuning.load_from_file().get("aging", {}) as Dictionary).merged(cfg, true)
+	if cfg.is_empty():
+		cfg = Tuning.load_from_file().get("aging", {})
+	_cfg = cfg
 
 
 ## Round cumulative shares to keep the exact headcount, including small households.
@@ -101,7 +103,7 @@ func workers_at(building: Dictionary, tuning: Dictionary) -> int:
 
 ## One month of aging: births, children become adults, adults become elderly,
 ## elderly die. Returns the number of births and deaths this month.
-func step_month(world: SimWorld, month: int = -1) -> Dictionary:
+func step_month(world, month: int = -1) -> Dictionary:
 	_rng.seed = hash([world.seed_value, world.month_count if month < 0 else month])
 	var birth_rate: float = float(_cfg["birth_rate"])
 	var child_to_adult: float = float(_cfg["child_to_adult"])
@@ -168,7 +170,7 @@ func add_newcomers(building_id: int, count: int) -> void:
 
 
 ## The share of older residents who can get a care place, once the city can build them.
-func care_coverage(world: SimWorld, mix: Dictionary) -> float:
+func care_coverage(world, mix: Dictionary) -> float:
 	var wanted: float = int(mix["elderly"]) * float(_cfg["elderly_care_share"])
 	if wanted <= 0.0 or headcount(mix) < int(_cfg["elderly_care_start_population"]):
 		return 1.0
@@ -179,7 +181,7 @@ func high_school_demand(children_count: int) -> float:
 	return children_count * float(_cfg["high_school_child_share"])
 
 
-func needs(world: SimWorld, mix: Dictionary, care: float) -> Dictionary:
+func needs(world, mix: Dictionary, care: float) -> Dictionary:
 	var child_count: int = int(mix["children"])
 	var adult_count: int = int(mix["adults"])
 	var elder_count: int = int(mix["elderly"])
