@@ -29,7 +29,7 @@ var bankruptcy_triggered: bool = false
 
 var last_tax_by_cat: Array[int] = [0, 0, 0]
 ## Per-part tax accumulator for spreading collection across 4 day-parts.
-var tax_accumulator: Array[float] = [0.0, 0.0, 0.0]
+var tax_accumulator: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var last_policy_cost: int = 0
 var last_loan_cost: int = 0
 var last_staff_cost: int = 0
