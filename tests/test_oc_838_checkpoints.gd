@@ -22,16 +22,17 @@ static func _save_and_load(assert_fn: Callable) -> void:
 	SaveFiles.ensure_dir()
 	var city: String = world.city_name
 	var funds_before: int = world.funds
-	var hash_before: String = world.state_hash()
 	var paths: Array[String] = [
 		SaveFiles.path_for(city),
 		SaveFiles.auto_path(city),
 		SaveFiles.new_checkpoint_path(city, false),
 		SaveFiles.new_checkpoint_path(city, true),
 	]
-	# Save the same city state into every slot.
+	# Save the same city state into every slot. save_to_dict calls finish_day
+	# which changes state, so hash must be taken after saving.
 	for path: String in paths:
 		assert_fn.call(SaveLoad.save_to_file(world, path), "V3-838: %s saves" % path)
+	var hash_before: String = world.state_hash()
 	# Mutate the live city so a reload must not return it.
 	world.funds = 99999
 	for path: String in paths:
