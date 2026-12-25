@@ -35,6 +35,7 @@ var ticks_per_month: int = 30
 var ticks_per_week: int = 7
 var time_slice_monthly: bool = true
 var funds: int = 0
+var last_tax_income: int = 0
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var tuning: Dictionary = {}
 var command_bus: CommandBus = CommandBus.new()
@@ -67,7 +68,7 @@ var options: CityOptions = CityOptions.new()
 var undo_history: UndoHistory
 var road_wear: RoadWear = RoadWear.new()
 var fires: FireSystem
-var aging: AgingSystem
+var aging
 var wide: WideWorld
 ## Technology research (V3-700, V3-701): branches such as nuclear, solar, wind, hydro,
 # mining, oil, industry and water, researched over months at a research centre.
@@ -155,7 +156,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	slums = SlumSystem.new()
 	fires = FireSystem.new()
 	fires.setup(p_seed)
-	aging = AgingSystem.new(tuning.get("aging", {}) as Dictionary)
+	aging = load("res://sim/ages.gd").new(tuning.get("aging", {}) as Dictionary)
 	demand_model.aging = aging
 	history = CityHistory.new()
 	undo_history = UndoHistory.new(self)
@@ -516,7 +517,7 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 				last_tax_income = 0
 				for i: int in range(4):
 					last_tax_income += int(budget.tax_accumulator[i])
-				budget.tax_accumulator = [0.0, 0.0, 0.0]
+				budget.tax_accumulator = [0.0, 0.0, 0.0, 0.0]
 			elif part == 1:
 				pass
 			elif part == 2:
