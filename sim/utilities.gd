@@ -155,9 +155,48 @@ func get_balance(world: SimWorld, source_kind: String) -> Dictionary:
 	for b_v: Variant in world.buildings.values():
 		use += int((b_v as Dictionary).get(use_key, 0))
 	use = ceili(float(use) * world.policies.factor("power" if source_kind == "power_plant" else "water"))
+	# Seasonal demand swing: cold places heat in winter, hot places cool in summer, water rises in heat.
+	# Small towns are exempt: they never feel the swing.
+	var seasons: Dictionary = world.tuning.get("seasons", {}) as Dictionary
+	if int(world.demand_model.pop_total) >= int(seasons.get("small_town_population", 400)):
+		var kind: String = "power" if source_kind == "power_plant" else "water"
+		var mult: float = world.wide.weather.demand_multiplier(world.month_count, kind)
+		use = ceili(float(use) * mult)
 	if source_kind == "power_plant":
 		use += world.research.power_needed(world.research.current_branch)
 	return {"supply": supply, "use": use}
+
+
+## Base building use of one kind, with policy factor but no seasonal swing.
+func _base_use(world: SimWorld, kind: String) -> int:
+	var use: int = 0
+	var use_key: String = "power_use" if kind == "power_plant" else "water_use"
+	for b_v: Variant in world.buildings.values():
+		use += int((b_v as Dictionary).get(use_key, 0))
+	return ceili(float(use) * world.policies.factor("power" if kind == "power_plant" else "water"))
+
+
+## A plain warning two months ahead when climate-driven demand will outstrip supply, or "".
+## Small towns are exempt and never get the warning.
+func season_demand_warning(world: SimWorld) -> String:
+	var seasons: Dictionary = world.tuning.get("seasons", {}) as Dictionary
+	var ahead: int = int(seasons.get("warn_months_ahead", 2))
+	if int(world.demand_model.pop_total) < int(seasons.get("small_town_population", 400)):
+		return ""
+	for kind: String in ["power_plant", "water_source"]:
+		var label: String = "power" if kind == "power_plant" else "water"
+		var balance: Dictionary = get_balance(world, kind)
+		var supply: int = int(balance["supply"])
+		if supply <= 0:
+			continue
+		var base_use: int = _base_use(world, kind)
+		if base_use <= 0:
+			continue
+		var mult: float = world.wide.weather.demand_multiplier(world.month_count + ahead, label)
+		var proj: int = ceili(float(base_use) * mult)
+		if proj > supply:
+			return "Shortage of %s coming: build more %s plants." % [label, label]
+	return ""
 
 
 ## What one plant makes now. Old plants wear out, and money below the full budget means less maintenance.

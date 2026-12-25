@@ -215,5 +215,14 @@
     "industry_per_route": 900.0,
     "offices_per_route": 250.0
   },
-  "district_areas": {"campus_education": 0.15, "park_land_value": 8.0, "park_attraction": 5.0, "industry_capacity": 0.2}
+  "district_areas": {"campus_education": 0.15, "park_land_value": 8.0, "park_attraction": 5.0, "industry_capacity": 0.2},
+  "seasons": {
+    "swing": 0.20,
+    "comfort_temp": 18.0,
+    "small_town_population": 400,
+    "power_heat_threshold": 15.0,
+    "power_cool_threshold": 25.0,
+    "water_hot_threshold": 20.0,
+    "warn_months_ahead": 2
+  }
 }
