@@ -66,6 +66,9 @@ static func step_base_rows(world: SimWorld, y_start: int, y_end: int) -> void:
 	var t2b: PackedInt32Array = world.tile_to_building
 	var sl: PackedByteArray = world.sanctuary_layer.raw_bytes()
 	var sanctuary_bonus: float = float(lv_cfg.get("sanctuary_bonus", 15.0))
+	var districts: DistrictsSystem = world.wide.districts
+	var has_area_bonus: bool = not districts.active_kinds.is_empty()
+	var district_ids: PackedByteArray = districts.layer.raw_bytes() if has_area_bonus else PackedByteArray()
 	for i: int in range(start_i, end_i):
 		var cov_avg: float = (cov_p[i] + cov_f[i] + cov_h[i] + cov_e[i]) * cov_scale
 		var pol_pen: float = pol[i] * 0.5
@@ -78,6 +81,8 @@ static func step_base_rows(world: SimWorld, y_start: int, y_end: int) -> void:
 			pol_pen *= empty_poll_mult
 			park_bonus *= empty_park_mult
 		var val: float = base_val + wb[i] + park_bonus + cov_avg - pol_pen - crm[i] * 0.3 + sanct_bonus - nz[i] * noise_pen
+		if has_area_bonus:
+			val += districts.area_bonus(district_ids[i], "park", "park_land_value")
 		var tv: float = traf[i]
 		if tv > 0.0:
 			var noise: float = tv * noise_k

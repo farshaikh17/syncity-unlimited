@@ -123,6 +123,8 @@ func measure(world: SimWorld) -> void:
 	var commute: float = 0.0
 	var commuters: float = 0.0
 	var w: int = world.width
+	var districts: DistrictsSystem = world.wide.districts
+	var education_bonus: bool = not districts.active_kinds.is_empty()
 	var ce: PackedFloat32Array = world.coverage_education_layer.raw_floats()
 	var ch: PackedFloat32Array = world.coverage_health_layer.raw_floats()
 	var pk: PackedFloat32Array = world.park_layer.raw_floats()
@@ -138,7 +140,8 @@ func measure(world: SimWorld) -> void:
 		var i: int = o.y * w + o.x
 		people += n
 		# Half coverage is already good service.
-		edu += n * minf(1.0, ce[i] / 128.0)
+		var campus: float = districts.area_bonus(districts.district_at(o), "campus", "campus_education") if education_bonus else 0.0
+		edu += n * minf(1.0, ce[i] / 128.0 + campus)
 		hea += n * minf(1.0, ch[i] / 128.0)
 		park += n * minf(1.0, maxf(0.0, pk[i]) / 20.0)
 		crime += n * cr[i]

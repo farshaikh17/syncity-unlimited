@@ -22,3 +22,12 @@ static func run(check: Callable) -> void:
 	for month: int in range(3):
 		loaded.services.collect_deaths(900, 3000)
 		check.call(not loaded.services.burial_shortage, "Cremation capacity renews each month")
+
+	var second: Vector2i = Vector2i(21, 10)
+	check.call(loaded.command_bus.place_service(second, "cemetery"), "A second cemetery adds a separate burial site")
+	loaded.services.collect_deaths(1201, 3000)
+	check.call(int(Extensions.building_at(loaded, second).get("buried", 0)) == 1,
+		"Cemeteries receive only the deaths above monthly cremation capacity")
+	loaded.services.collect_deaths(800, 3000)
+	check.call(int(Extensions.building_at(loaded, second).get("buried", 0)) == 1 and not loaded.services.burial_shortage,
+		"Cremation capacity renews without using the cemetery's remaining graves")

@@ -162,9 +162,10 @@ func _wants_streets() -> bool:
 
 ## The streets that come with the zone being drawn. Shift leaves them out, Alt turns them.
 func _planned_streets(tiles: Array[Vector2i]) -> Array[Array]:
-	if not _wants_streets() or not tool_state.is_dragging or tiles.size() < 9:
+	if tool_state.zone_type == Zones.Type.NONE or not _wants_streets() or not tool_state.is_dragging or tiles.size() < 9:
 		return []
-	return ZoneStreets.plan(sim_world, TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], Rect2i(0, 0, sim_world.width, sim_world.height)), tool_state.zone_type, _streets_turned)
+	var rect: Rect2i = TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], Rect2i(0, 0, sim_world.width, sim_world.height))
+	return [] if sim_world._has_zoning(rect) else ZoneStreets.plan(sim_world, rect, tool_state.zone_type, _streets_turned)
 
 
 ## Cancels the current drag, or the tool itself. Returns false when there was nothing to put away.
@@ -796,8 +797,13 @@ func _describe_road(tiles: Array[Vector2i]) -> String:
 
 ## Only land within a lot's depth of a road can be built on, so the hint says how much of the area that is.
 func _describe_zone(tiles: Array[Vector2i]) -> String:
+	if tool_state.zone_type == Zones.Type.NONE:
+		return "Clear zoning only. Buildings stay until bulldozed or lost."
 	if not tool_state.is_dragging:
 		return "Drag over land beside a road"
+	var area: Rect2i = TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], Rect2i(0, 0, sim_world.width, sim_world.height))
+	if sim_world._has_zoning(area):
+		return "Buildings stay. Higher density can grow over time. Clear buildings that don't fit the new zone to redevelop."
 	var lines: Array[Array] = _planned_streets(tiles)
 	_zone_street_tiles = ZoneStreets.tiles_of(lines)
 	var streets: String = ""

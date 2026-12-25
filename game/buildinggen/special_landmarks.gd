@@ -21,7 +21,8 @@ static func build(st: SurfaceTool, def_id: String, w: float, d: float) -> bool:
 	match def_id:
 		"council_homes":
 			_council_homes(st, w, d)
-		"night_shelter":
+		# The crematorium temporarily uses this existing civic building.
+		"night_shelter", "crematorium":
 			_night_shelter(st, w, d)
 		"opera_house":
 			_opera_house(st, w, d)
@@ -33,7 +34,8 @@ static func build(st: SurfaceTool, def_id: String, w: float, d: float) -> bool:
 			_car_park(st, w, d, 0)
 		"parking_garage":
 			_car_park(st, w, d, 4)
-		"hotel":
+		# The Care Home uses the existing hotel mesh while its art is on hold.
+		"hotel", "care_home":
 			_hotel(st, w, d, 6)
 		"grand_hotel":
 			_hotel(st, w, d, 12)
