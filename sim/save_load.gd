@@ -406,7 +406,17 @@ static func _unpack_value(value: Variant) -> Variant:
 
 
 static func _copy_items(src: Dictionary) -> Dictionary:
-	return src.duplicate(true)
+	# Sort keys by integer ID to match _restore_items, so save/load round-trips
+	# produce identical dictionaries (var_to_bytes is key-order dependent).
+	var keys_by_id: Dictionary = {}
+	for k_v: Variant in src.keys():
+		keys_by_id[int(str(k_v))] = k_v
+	var ids: Array = keys_by_id.keys()
+	ids.sort()
+	var out: Dictionary = {}
+	for id_v: Variant in ids:
+		out[int(id_v)] = (src[keys_by_id[id_v]] as Dictionary).duplicate(true)
+	return out
 
 
 ## Ids come back in ascending order, the order they were created in, because some results depend on it.
