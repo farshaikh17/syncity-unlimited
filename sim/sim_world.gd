@@ -265,7 +265,6 @@ func tick(steps: int = 1) -> void:
 ## Runs one slice of the current day and returns true when the day is over. The game calls this once per frame so that the heavy
 ## days don't freeze the picture; tick() runs all slices in one go with exactly the same result.
 func advance_part() -> bool:
-	traffic.do_owed()
 	if _day_part == 0:
 		tick_count += 1
 	var day_in_month: int = ((tick_count - 1) % ticks_per_month) + 1
