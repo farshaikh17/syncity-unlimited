@@ -92,22 +92,20 @@ func supply_limit(world: SimWorld, what: String) -> int:
 
 
 func set_deal(kind: String, amount: int, world: SimWorld = null) -> bool:
-	if not DEALS.has(kind):
+	if not DEALS.has(kind) or connected.is_empty():
 		return false
 	var wanted: int = clampi(amount, 0, MAX_PER_KIND)
-	# Spare/supply checks only matter when a road reaches the edge and the deal is active.
-	if not connected.is_empty():
-		# You can only sell what you really have left over.
-		if world != null and wanted > count(kind) and (kind == "sell_power" or kind == "sell_water"):
-			var source: String = "power_plant" if kind == "sell_power" else "water_source"
-			var extra_units: int = (wanted - count(kind)) * int((DEALS[kind] as Dictionary)["unit"])
-			if real_spare(world, source) < extra_units:
-				return false
-		# And you can only buy what the cities next door really have to spare.
-		if world != null and wanted > count(kind) and (kind == "buy_power" or kind == "buy_water"):
-			var cap: int = supply_limit(world, kind.trim_prefix("buy_"))
-			if cap >= 0 and wanted * int((DEALS[kind] as Dictionary)["unit"]) > cap:
-				return false
+	# You can only sell what you really have left over.
+	if world != null and wanted > count(kind) and (kind == "sell_power" or kind == "sell_water"):
+		var source: String = "power_plant" if kind == "sell_power" else "water_source"
+		var extra_units: int = (wanted - count(kind)) * int((DEALS[kind] as Dictionary)["unit"])
+		if real_spare(world, source) < extra_units:
+			return false
+	# And you can only buy what the cities next door really have to spare.
+	if world != null and wanted > count(kind) and (kind == "buy_power" or kind == "buy_water"):
+		var cap: int = supply_limit(world, kind.trim_prefix("buy_"))
+		if cap >= 0 and wanted * int((DEALS[kind] as Dictionary)["unit"]) > cap:
+			return false
 	deals[kind] = wanted
 	# Buying and selling the same thing at once would only cost money.
 	var opposite: String = kind.replace("buy_", "sell_") if kind.begins_with("buy_") else kind.replace("sell_", "buy_")
