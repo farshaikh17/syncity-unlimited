@@ -91,6 +91,7 @@ var _history_seconds: float = 0.0
 var _rescue_due: bool = false
 var consequence_card: ConsequenceCard
 var _save_failure_dialog: ConfirmationDialog
+var _quit_dialog: ConfirmationDialog
 
 
 func _ready() -> void:
@@ -563,12 +564,40 @@ func _keep_city() -> void:
 
 
 func _quit_game() -> void:
-	if _save_failure_dialog != null and _save_failure_dialog.visible:
+	if _quit_dialog != null or (_save_failure_dialog != null and _save_failure_dialog.visible):
 		return
-	if _is_players_city and not save_city():
-		_show_save_failure(_finish_quit)
+	var dialog := ConfirmationDialog.new()
+	_quit_dialog = dialog
+	dialog.title = "Quit Syncity Unlimited?"
+	dialog.dialog_text = "Save this city before quitting?" if _is_players_city else "Quit the game?"
+	dialog.ok_button_text = "Save and quit" if _is_players_city else "Quit"
+	dialog.cancel_button_text = "Keep playing" if _is_players_city else "Cancel"
+	dialog.theme = UiTheme.get_theme()
+	dialog.exclusive = true
+	dialog.confirmed.connect(func() -> void:
+		_dismiss_quit(dialog)
+		if _is_players_city and not save_city():
+			_show_save_failure(_finish_quit)
+		else:
+			_finish_quit())
+	if _is_players_city:
+		dialog.add_button("Quit without saving", false, "discard")
+		dialog.custom_action.connect(func(choice: StringName) -> void:
+			if choice == &"discard":
+				_dismiss_quit(dialog)
+				_finish_quit())
+	dialog.canceled.connect(_dismiss_quit.bind(dialog))
+	dialog.close_requested.connect(_dismiss_quit.bind(dialog))
+	add_child(dialog)
+	dialog.popup_centered(Vector2i(444, 0))
+
+
+func _dismiss_quit(dialog: ConfirmationDialog) -> void:
+	if _quit_dialog != dialog:
 		return
-	_finish_quit()
+	_quit_dialog = null
+	dialog.hide()
+	dialog.queue_free()
 
 
 ## The player decides what to do with unsaved progress before we change cities or quit.
@@ -903,6 +932,8 @@ func _apply_settings(s: GameSettings) -> void:
 
 
 func _process(delta: float) -> void:
+	if _quit_dialog != null:
+		return
 	if consequence_card.visible:
 		return
 	if _save_failure_dialog != null and _save_failure_dialog.visible:
