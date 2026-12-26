@@ -785,6 +785,8 @@ func bind_world(p_world: SimWorld) -> void:
 	var world_h: float = float(sim_world.height) * sim_world.terrain.tile_size
 	camera_rig.building_bounds_at = building_view.camera_bounds_at
 	camera_rig.configure(world_w, world_h, cam_cfg, sim_world.terrain)
+	# Map tuning supplies a default. The player's preference wins after binding a city.
+	camera_rig.edge_pan_enabled = settings.edge_pan
 	# New land starts one step closer, so the first streets are easy to see.
 	camera_rig.start_at(_city_middle(), 95.0 if sim_world.buildings.is_empty() else 300.0)
 	tool_controller.setup(sim_world, camera_rig)
