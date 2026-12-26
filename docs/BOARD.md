@@ -18,7 +18,7 @@
 
 **State, 27 December, 4:20 AM India time:** #591 and #595 are merged. #596 (owner models) is on hold because of recolouring. #597 (maps look): pictures being checked. OpenCode is also running 2.1, 2.3 and 2.4. Gemini cannot reach GitHub (it commits on the laptop and the laptop session pushes) and is out of its limit until about 7:40 AM. ChatGPT stays every 2 hours, on its 13 playtest items only.
 
-**Every AI:** tests always run with `--headless`. When the game has to be opened, use one window with `--audio-driver Dummy`, take the pictures and close it.
+**Every AI:** on the owner's laptop, Godot runs only with `--headless`; never open the game there. Finish the code and open the pull request. Pictures come from GitHub's picture run (`.github/workflows/screenshots.yml`): it starts by itself for `gpt/` branches, and for any other branch it is started by hand (`gh workflow run screenshots.yml --ref <branch>`). Claude looks at them. It takes fixed views only, so what it cannot show (clicks, freezes, movement) is written as "not seen" in the pull request and the owner checks it in the latest build. ChatGPT may also take pictures on its own online machine.
 
 ### Who did what
 **Rule:** each AI changes only its own row, in its own pull request. State: open (draft or unfinished), ready (marked ready for review), merged. Result: good, needs work, or not checked. Write "good" only when someone has checked it.
@@ -66,7 +66,9 @@ Details are in [PLAYTEST-1.md](PLAYTEST-1.md). **Nobody takes another owner's it
 | Owner | Items, in this order |
 |---|---|
 | ChatGPT | 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 2.2, 2.8, 4.1, 4.2, 4.4, 4.5 |
-| Gemini ([GEMINI.md](GEMINI.md)) | 2.5, 2.6, 2.7, 2.9, 4.3, then 5.1 (the owner's models into the game) |
+| Gemini Code Night ([GEMINI.md](GEMINI.md)) | 2.5, 2.7, then the lights and signs part of 2.9, and 5.1 (the owner's models into the game) |
+| Second Claude (starts later on 27 December) | 4.3, 2.6 |
+| OpenCode, clean undo pull request | the undo part of 2.9 |
 | Gemini chat 3 | 3.1, 3.2, 3.3, 3.4 |
 | OpenCode | 2.1, 2.3, 2.4, 6.1 (main test city); and finishing its open pull requests above |
 | Gemini chat 4 | brings the approved model files into the repo |
@@ -74,7 +76,7 @@ Details are in [PLAYTEST-1.md](PLAYTEST-1.md). **Nobody takes another owner's it
 
 **ChatGPT, read this: do your 13 playtest items above and nothing else.** This replaces the order in your scheduled prompt. Skip items that already have a pull request.
 
-**Every pull request needs a screenshot or short clip from the running game**, taken in the main test city once it exists (item 6.1). A green test is not enough. If you cannot run the game or take one, say so and mark it "Not ready". Title: `[PT1-1.1][your name] what it is`. Nobody merges but the owner.
+**A green test is not enough.** Proof is a picture from GitHub's picture run (rule above), from the main test city once it exists (item 6.1). Title: `[PT1-1.1][your name] what it is`. Nobody merges but the owner.
 
 ### Lighting
 Done: V3-930 (#586) is merged.
