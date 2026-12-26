@@ -13,7 +13,7 @@ Rules:
 | ID | What | Covers | Owner | Version | Result | Fault |
 |---|---|---|---|---|---|---|
 | T01 | New city on every map type and Mumbai, each start option | `sim/land_gen.gd`, `sim/map_types.gd`, `sim/city_options.gd` | OpenCode | | | |
-| T02 | Save, load, autosave, checkpoints | `sim/save_load.gd`, `sim/save_files.gd` | OpenCode | | | |
+| T02 | Save, load, autosave, checkpoints | `sim/save_load.gd`, `sim/save_files.gd` | OpenCode chat 10 | 184cfc8 | pass | |
 | T03 | Undo and redo of every tool | `sim/undo_history.gd`, `sim/command_bus.gd` | OpenCode | | | |
 | T04 | Every menu button and card does what it says | `ui/` | free, **wait for the new menus** (V3-880) | | | |
 | T05 | Help topics match the game | `sim/help_topics.gd` and what each topic names | OpenCode | | | |
