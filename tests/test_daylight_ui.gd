@@ -3,7 +3,7 @@ extends RefCounted
 ## settings persistence, and 9-group dock coverage.
 
 
-func run(assert_fn: Callable) -> void:
+static func run(assert_fn: Callable) -> void:
 	_test_auto_mode_dusk_dawn(assert_fn)
 	_test_cooldown_and_blocking(assert_fn)
 	_test_fixed_time_and_settings(assert_fn)
