@@ -10,6 +10,8 @@
 4. A task signed or pushed **less than 6 hours ago** is its owner's. After that anyone may take it: **continue the same branch**, sign with your name, and never start again or remove working code without writing why.
 5. Never merge. **The owner merges on GitHub. Since the night of 26 December, Claude coordinates again** (`docs/HANDOFF.md`).
 
+> **First: [PLAYTEST-1.md](PLAYTEST-1.md)**, the fix list from the owner's first play. It comes before the older queues.
+
 ## Now (27 December, 12:40 AM India time): graphics first, speed after
 
 `main` is green since #585. Only the owner merges. Every AI ends with `Ready to merge: <link>` or `Not ready: <why>`. Nobody takes a job listed for someone else.
@@ -55,12 +57,10 @@
 | #577 pack models in the game | OpenCode | ready (held) | not checked |
 
 ### ChatGPT (every 2 hours; several jobs per run are fine, one pull request each)
-In this order:
-1. New menus: V3-880 steps 2 to 9 (brief 50).
-2. Testing: rows in `docs/TESTS.md`. Nothing is tested twice, and rows with a pull request in the table above are taken.
-3. Speed (brief 51), only what is not already in #571, #575, #558 or #561.
+1. PLAYTEST-1.md groups 1, 2, 3, then 4, in order.
+2. Then what is left of the new menus (V3-880, brief 50), testing (`docs/TESTS.md`, nothing tested twice) and speed (brief 51, not what is in #571, #575, #558 or #561).
 
-ChatGPT may make new branches and pull requests freely. It never merges.
+ChatGPT may make new branches and pull requests freely. It never merges. OpenCode is down to about 3 chats and finishes its open pull requests.
 
 ### Lighting
 V3-930 is #586. Nobody else does lighting. It must not stop `tests/test_models.gd` from failing on a bad building.
