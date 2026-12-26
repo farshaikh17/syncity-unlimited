@@ -15,7 +15,7 @@ Rules:
 | T01 | New city on every map type and Mumbai, each start option | `sim/land_gen.gd`, `sim/map_types.gd`, `sim/city_options.gd` | OpenCode | | | |
 | T02 | Save, load, autosave, checkpoints | `sim/save_load.gd`, `sim/save_files.gd` | OpenCode | | | |
 | T03 | Undo and redo of every tool | `sim/undo_history.gd`, `sim/command_bus.gd` | OpenCode | | | |
-| T04 | Every menu button and card does what it says | `ui/` | Antigravity | | | |
+| T04 | Every menu button and card does what it says | `ui/` | Antigravity | `7e8873e` (26 December) | pass ([#581](https://github.com/farshaikh17/syncity-unlimited/pull/581)) | |
 | T05 | Help topics match the game | `sim/help_topics.gd` and what each topic names | OpenCode | | | |
 | T06 | Zoning and density over 10 game years | `sim/growth.gd`, `sim/lot_subdivider.gd` | ChatGPT | `108e505` (25 December) | pass ([#541](https://github.com/farshaikh17/syncity-unlimited/pull/541)) | |
 | T07 | Roads and transit over 10 game years | `sim/road_*`, `sim/transit*` | ChatGPT | `108e505` (25 December) | pass ([#544](https://github.com/farshaikh17/syncity-unlimited/pull/544)) | |
