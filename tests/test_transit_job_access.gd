@@ -61,7 +61,7 @@ static func _test_gap(assert_fn: Callable, mode: String) -> void:
 static func _test_capacity(assert_fn: Callable) -> void:
 	var world: SimWorld = TestTransit._world()
 	var ids: Array[int] = _gap(world)
-	(world.buildings[ids[0]] as Dictionary)["residents"] = 200000
+	world.aging.set_mix(world.buildings[ids[0]], world.aging.split_residents(200000))
 	(world.buildings[ids[1]] as Dictionary)["jobs"] = 200000
 	world.command_bus.build_transit_line("metro", [Vector2i(6, 20), Vector2i(77, 20)], 1)
 	world.command_bus.set_transit_line(1, {"fare": 0.0})

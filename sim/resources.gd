@@ -471,11 +471,13 @@ func ship_limit(world: SimWorld) -> int:
 	return 200 + 500 * (world.neighbours.roads_out + world.wide.region_bonus)
 
 
-## What the towns next door can still take of one kind this month. Large when the city is not part of a region.
+## What the towns next door can still take of one kind this month. Falls back to the data-driven cap
+## from data/tuning.json when no neighbour town has a computed capacity, so selling is never unlimited.
 func market_room(world: SimWorld, kind: String) -> int:
 	var cap: Dictionary = world.wide.market_capacity
 	if cap.is_empty() or not cap.has(kind):
-		return 1 << 30
+		var tuning: Dictionary = world.tuning.get("market_capacity", {}) as Dictionary
+		return maxi(0, int(tuning.get(kind, 0)))
 	return maxi(0, int(cap[kind]))
 
 

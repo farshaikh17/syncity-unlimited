@@ -20,6 +20,8 @@ const VIEWS: Array[Dictionary] = [
 	{"label": "Schools", "mode": InfoViewOverlay.ViewMode.EDUCATION, "text": "How well schools reach each place", "key": [[Color(0.98, 0.72, 0.15), "Well covered"], [Color(0.25, 0.25, 0.25), "Not covered"]]},
 	{"label": "Parking", "mode": InfoViewOverlay.ViewMode.PARKING, "text": "Shops and industry need parking spaces; switch Parking on in City Options", "key": [[InfoViewOverlay.PARKING_OFF, "Parking off"], [InfoViewOverlay.PARKING_SHORT, "Short"], [InfoViewOverlay.PARKING_OK, "Enough"]]},
 	{"label": "Rubbish", "mode": InfoViewOverlay.ViewMode.RUBBISH, "text": "Green to red as rubbish piles up where there is not enough room to take it away", "key": [[Color(0.2, 0.8, 0.3), "Clear"], [Color(0.95, 0.15, 0.15), "Piled up"]]},
+	{"label": "Sewage", "mode": InfoViewOverlay.ViewMode.SEWAGE, "text": "Buildings that produce sewage, red when treatment capacity is full", "key": [[Color(0.2, 0.8, 0.3), "Treated"], [Color(0.95, 0.15, 0.15), "Overflow"]]},
+	{"label": "Water Pollution", "mode": InfoViewOverlay.ViewMode.WATER_POLLUTION, "text": "Water pollution from industry, sewage outlets and landfills", "key": [[Color(0.2, 0.8, 0.3), "Clean"], [Color(0.65, 0.20, 0.10), "Polluted"]]},
 ]
 
 var _overlay: InfoViewOverlay
