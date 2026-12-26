@@ -71,6 +71,10 @@ var _map_size: int = 256
 var _city_name: String = ""
 
 
+func _init() -> void:
+	_build_ui()
+
+
 func setup(p_settings: GameSettings) -> void:
 	settings = p_settings
 	_build_ui()
