@@ -18,6 +18,8 @@ var sim_world: SimWorld
 var _material: ShaderMaterial
 var _count: int = 0
 var _walk_time: float = 0.0
+var _motion_speed: float = 1.0
+var _motion_blend: float = 1.0
 var _foot: Dictionary = {} # road tile -> walkers a day, from FootTraffic
 var _dirty: bool = false
 var _tiles: Array = [] # road tiles still to look at in a refresh that is spread over several frames
@@ -33,6 +35,7 @@ func setup(p_world: SimWorld) -> void:
 	if _material == null:
 		_material = ShaderMaterial.new()
 		_material.shader = load("res://game/shaders/pedestrian.gdshader") as Shader
+		_material.set_shader_parameter("motion_scale", _motion_blend)
 	sim_world.month_passed.connect(func(_m: int, _t: int) -> void: _dirty = true)
 	sim_world.road_tiles_changed.connect(func(_tiles: Array[Vector2i]) -> void: _dirty = true)
 	rebuild()
@@ -42,10 +45,22 @@ func get_person_count() -> int:
 	return _count
 
 
+func set_motion_speed(scale: float) -> void:
+	_motion_speed = maxf(scale, 0.0)
+
+
+func update_citizen_node(node: Node3D, state: Dictionary, speed: float, delta: float, move_dir: Vector3 = Vector3.ZERO) -> void:
+	LivingMotion.update_node(node, state, speed, delta, move_dir)
+
+
 func _process(delta: float) -> void:
-	_walk_time += delta
+	var dt: float = maxf(delta, 0.0)
+	_walk_time += dt * _motion_speed
+	var target_blend: float = 1.0 if _motion_speed > 0.01 else 0.0
+	_motion_blend = move_toward(_motion_blend, target_blend, dt * LivingMotion.BLEND_RATE)
 	if _material != null:
 		_material.set_shader_parameter("walk_time", _walk_time)
+		_material.set_shader_parameter("motion_scale", _motion_blend)
 	if sim_world == null or (not _dirty and not _refreshing) or not FrameShare.claim():
 		return
 	if not _refreshing:

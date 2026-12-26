@@ -6,6 +6,7 @@ render_mode cull_back, diffuse_lambert, specular_disabled;
 uniform float night_factor = 0.0;
 // Seconds of walking so far. Set by the view, so that a click can work out exactly where somebody is.
 uniform float walk_time = 0.0;
+uniform float motion_scale = 1.0;
 
 varying flat int v_part;
 varying flat float v_seed;
@@ -22,7 +23,7 @@ void vertex() {
 	float along = back ? 2.0 * len - cycle : cycle;
 	float step_phase = travelled * 4.4;
 	float pivot = v_part == 2 ? 0.86 : 1.38;
-	float swing = sin(step_phase) * UV2.y * (v_part == 2 ? 0.45 : 0.30);
+	float swing = sin(step_phase) * UV2.y * (v_part == 2 ? 0.45 : 0.30) * motion_scale;
 	float c = cos(swing);
 	float s = sin(swing);
 	// Rotate around the hip or shoulder rather than shearing the limbs.
@@ -30,7 +31,8 @@ void vertex() {
 	VERTEX.yz = vec2(c * limb.x - s * limb.y + pivot, s * limb.x + c * limb.y);
 	NORMAL.yz = vec2(c * NORMAL.y - s * NORMAL.z, s * NORMAL.y + c * NORMAL.z);
 	VERTEX.y = max(VERTEX.y, 0.0);
-	VERTEX.y += abs(cos(step_phase)) * 0.023 * smoothstep(0.10, 0.86, v_local.y);
+	VERTEX.y += abs(cos(step_phase)) * 0.023 * smoothstep(0.10, 0.86, v_local.y) * motion_scale;
+	VERTEX.x += sin(step_phase) * 0.028 * smoothstep(0.65, 1.55, v_local.y) * motion_scale;
 	if (back) {
 		VERTEX.xz = -VERTEX.xz;
 		NORMAL.xz = -NORMAL.xz;

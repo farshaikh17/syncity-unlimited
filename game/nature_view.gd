@@ -20,8 +20,11 @@ const FAR_SHAPE: Vector2 = Vector2(2.3, 5.6)
 const SPECIES_MID: Array[Vector2] = [Vector2(2.7, 5.6), Vector2(2.5, 5.0), Vector2(1.9, 5.4), Vector2(2.1, 6.8), Vector2(1.1, 8.2), Vector2(3.0, 5.1)]
 const SPECIES_FAR: Array[Vector2] = [Vector2(2.3, 5.6), Vector2(2.2, 5.2), Vector2(1.7, 5.6), Vector2(1.7, 7.0), Vector2(1.0, 8.4), Vector2(2.5, 5.2)]
 
+const DEFAULT_WIND_STRENGTH: float = 0.16
+
 var sim_world: SimWorld
 var _foliage_mat: ShaderMaterial
+var _wind_enabled: bool = true
 var _tree_count: int = 0
 var _tree_records: Dictionary = {} # Vector2i tile -> Array[Dictionary]
 var _cell_tiles: Dictionary = {} # Vector2i cell -> Dictionary of tiles that hold trees
@@ -64,6 +67,17 @@ func get_tree_count() -> int:
 
 func get_species_count() -> int:
 	return SPECIES_COUNT
+
+
+func set_wind_enabled(enabled: bool) -> void:
+	_wind_enabled = enabled
+	_ensure_assets()
+	if _foliage_mat != null:
+		_foliage_mat.set_shader_parameter("wind_strength", DEFAULT_WIND_STRENGTH if enabled else 0.0)
+
+
+func is_wind_enabled() -> bool:
+	return _wind_enabled
 
 
 func set_lod_scale(lod: float) -> void:

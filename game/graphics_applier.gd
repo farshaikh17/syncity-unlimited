@@ -27,8 +27,11 @@ func apply(s: GameSettings) -> void:
 	settings = s
 	governor.reset()
 	_warmup = WARMUP_SECONDS
+	var wind_on: bool = s.quality_preset != GameSettings.QualityPreset.LOW
 	day_night.apply_quality(s)
 	nature_view.set_lod_scale(s.tree_lod_scale)
+	nature_view.set_wind_enabled(wind_on)
+	RenderingServer.global_shader_parameter_set("tree_wind_enabled", 1.0 if wind_on else 0.0)
 	building_view.set_apartment_maps(s.quality_preset != GameSettings.QualityPreset.LOW)
 	building_view.set_lod_distances(s.building_lod_full, s.building_lod_cull)
 	var vp: Viewport = get_viewport()

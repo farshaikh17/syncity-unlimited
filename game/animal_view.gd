@@ -10,6 +10,8 @@ const SPAWN_INTERVAL_SEC: float = 2.5
 const WANDER_RADIUS_TILES: float = 6.0
 const WANDER_SPEED_MPS: float = 1.8
 const WANDER_CHANGE_SEC: float = 4.0
+const PAUSE_MIN_SEC: float = 0.8
+const PAUSE_MAX_SEC: float = 2.0
 const ANIMAL_LIFE_SEC: float = 90.0
 
 const KIND_COW: int = 0
@@ -44,6 +46,17 @@ func setup(p_world: SimWorld, p_settings: GameSettings = null) -> void:
 	_next_id = 0
 
 
+func set_quality_enabled(enabled: bool) -> void:
+	_enabled = enabled
+	if not _enabled:
+		for u_v: Variant in _animals:
+			var u: Dictionary = u_v as Dictionary
+			var node: Node3D = u.get("node", null) as Node3D
+			if node != null and is_instance_valid(node):
+				node.queue_free()
+		_animals.clear()
+
+
 func _process(delta: float) -> void:
 	if sim_world == null or not _enabled:
 		return
@@ -54,8 +67,9 @@ func _process(delta: float) -> void:
 	for i: int in range(_animals.size() - 1, -1, -1):
 		var u: Dictionary = _animals[i]
 		if not _update_animal(u, delta):
-			var node: Node3D = u["node"] as Node3D
-			node.queue_free()
+			var node: Node3D = u.get("node", null) as Node3D
+			if node != null and is_instance_valid(node):
+				node.queue_free()
 			_animals.remove_at(i)
 
 
@@ -82,6 +96,8 @@ func _try_spawn() -> void:
 	pos.y = sim_world.terrain.get_tile_height(home.x, home.y) + 0.5
 	node.position = pos
 	var target: Vector3 = pos + _wander_offset()
+	var motion: Dictionary = LivingMotion.make_state(pos.y, 3.4, 0.07, 0.08, true)
+	motion["phase"] = _rng.randf_range(0.0, TAU)
 	_animals.append({
 		"id": _next_id,
 		"node": node,
@@ -90,29 +106,51 @@ func _try_spawn() -> void:
 		"pos": pos,
 		"target": target,
 		"timer": 0.0,
+		"pause": 0.0,
 		"life": 0.0,
+		"motion": motion,
 	})
 	_next_id += 1
 
 
 func _update_animal(u: Dictionary, delta: float) -> bool:
-	var node: MeshInstance3D = u["node"] as MeshInstance3D
+	var node: Node3D = u.get("node", null) as Node3D
+	if node == null or not is_instance_valid(node):
+		return false
 	var home: Vector2i = u["home"] as Vector2i
 	var pos: Vector3 = u["pos"] as Vector3
 	var target: Vector3 = u["target"] as Vector3
+	var motion: Dictionary = u.get("motion", LivingMotion.make_state(pos.y, 3.4, 0.07, 0.08, true)) as Dictionary
+	u["motion"] = motion
 	u["timer"] = float(u["timer"]) + delta
 	u["life"] = float(u["life"]) + delta
-	if float(u["timer"]) >= WANDER_CHANGE_SEC or pos.distance_to(target) < 0.7:
-		u["timer"] = 0.0
-		var home_pos: Vector3 = sim_world.terrain.tile_to_world(home.x, home.y)
-		target = home_pos + _wander_offset()
-		u["target"] = target
-	var dir: Vector3 = (target - pos)
-	if dir.length_squared() > 0.01:
-		dir = dir.normalized()
-	pos = pos + dir * WANDER_SPEED_MPS * delta
-	u["pos"] = pos
-	node.position = pos
+	var pause_left: float = float(u.get("pause", 0.0))
+	var speed: float = 0.0
+	var move_dir: Vector3 = Vector3.ZERO
+
+	if pause_left > 0.0:
+		u["pause"] = maxf(0.0, pause_left - delta)
+	else:
+		if float(u["timer"]) >= WANDER_CHANGE_SEC or pos.distance_to(target) < 0.7:
+			u["timer"] = 0.0
+			var home_pos_next: Vector3 = sim_world.terrain.tile_to_world(home.x, home.y)
+			target = home_pos_next + _wander_offset()
+			u["target"] = target
+			u["pause"] = _rng.randf_range(PAUSE_MIN_SEC, PAUSE_MAX_SEC)
+		else:
+			var dir: Vector3 = target - pos
+			dir.y = 0.0
+			if dir.length_squared() > 0.01:
+				move_dir = dir.normalized()
+				speed = WANDER_SPEED_MPS
+				pos = pos + move_dir * speed * delta
+				u["pos"] = pos
+
+	node.position.x = pos.x
+	node.position.z = pos.z
+	motion["base_y"] = pos.y
+	LivingMotion.update_node(node, motion, speed, delta, move_dir)
+
 	var home_pos: Vector3 = sim_world.terrain.tile_to_world(home.x, home.y)
 	# None far away: keep animals close to their farm or park.
 	if pos.distance_to(home_pos) > WANDER_RADIUS_TILES * sim_world.terrain.tile_size * 2.0:
