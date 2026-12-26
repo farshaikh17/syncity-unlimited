@@ -137,7 +137,7 @@ func measure(world: SimWorld) -> void:
 	for b_v: Variant in world.buildings.values():
 		var b: Dictionary = b_v as Dictionary
 		var n: float = float(b["residents"])
-		if n <= 0.0 or not b["abandoned"]:
+		if n <= 0.0 or b["abandoned"]:
 			continue
 		var o: Vector2i = b["origin"]
 		var i: int = o.y * w + o.x
