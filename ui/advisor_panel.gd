@@ -9,6 +9,7 @@ signal budget_requested()
 
 const NONE: int = -1
 const NEXT: int = -2
+const CHANGE_REFRESH_DELAY: float = 0.25
 const MOOD_COLORS: Array[Color] = [Color(0.46, 0.84, 0.52), Color(0.45, 0.70, 0.95), Color(1.0, 0.77, 0.32), Color(1.0, 0.42, 0.36)]
 const MOOD_WORDS: Array[String] = ["All is well", "Something to know", "Needs attention", "Urgent"]
 
@@ -23,7 +24,8 @@ var _title: Label
 var _list: VBoxContainer
 ## The advisor whose window is open, NONE, or NEXT for the mayor's advisor.
 var _open_id: int = NONE
-var _due: bool = false # a new month: ask the advisors again as soon as a frame has room
+var _due: bool = false
+var _refresh_delay: float = 0.0
 var _column: VBoxContainer
 var _all: Button
 var _scroll: ScrollContainer
@@ -33,15 +35,46 @@ var _chip_icon: ToolIcon
 
 
 func setup(p_world: SimWorld) -> void:
+	if _world != null:
+		_watch_world(false)
 	_world = p_world
 	_advisers = p_world.advisors
+	_last_month = p_world.month_count
 	_build_ui()
-	_world.month_passed.connect(func(_m: int, _t: int) -> void: _due = true; _last_month = _m)
+	_watch_world(true)
 	refresh()
 
 
-func _process(_delta: float) -> void:
-	if _due and FrameShare.claim():
+func _watch_world(connect_signals: bool) -> void:
+	var changes: Array[Signal] = [_world.road_tiles_changed, _world.zones_changed, _world.building_state_changed,
+		_world.utilities_changed, _world.services_changed, _world.rules_changed]
+	if connect_signals:
+		_world.month_passed.connect(_on_month_passed)
+		for changed: Signal in changes:
+			changed.connect(_queue_refresh)
+	else:
+		_world.month_passed.disconnect(_on_month_passed)
+		for changed: Signal in changes:
+			changed.disconnect(_queue_refresh)
+
+
+func _on_month_passed(month: int, _tick: int) -> void:
+	_last_month = month
+	_due = true
+	_refresh_delay = 0.0
+
+
+func _queue_refresh(_change: Variant = null) -> void:
+	if not _due:
+		_due = true
+		_refresh_delay = CHANGE_REFRESH_DELAY
+
+
+func _process(delta: float) -> void:
+	if not _due:
+		return
+	_refresh_delay -= delta
+	if _refresh_delay <= 0.0 and FrameShare.claim():
 		refresh()
 
 
@@ -65,7 +98,7 @@ const FACES_SHOWN: int = 3
 
 
 func _show_faces() -> void:
-	var count: int = advice.size()
+	var count: int = Advisors.actionable(advice).size()
 	if _chip_label != null:
 		if count == 0:
 			_chip_label.text = "All looks good"
