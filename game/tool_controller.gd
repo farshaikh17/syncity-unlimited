@@ -291,6 +291,13 @@ func _commit_drag() -> void:
 			confirm_service.emit(service_id, tile, result)
 			return
 		ok = _place_building(service_id, tile)
+	elif tool_state.mode == ToolState.Mode.WATERFRONT:
+		var tile: Vector2i = tool_state.hovered_tile
+		var kind: int = tool_state.waterfront_kind
+		if not bounds.has_point(tile):
+			built.emit(false)
+			return
+		ok = sim_world.command_bus.place_waterfront(tile, kind)
 	built.emit(ok)
 
 
@@ -385,6 +392,12 @@ func _refresh_highlight() -> void:
 		return
 	var bounds: Rect2i = Rect2i(0, 0, sim_world.width, sim_world.height)
 	var tiles: Array[Vector2i] = _preview_tiles(bounds)
+	# Valid site highlighting: when Geothermal or Dam tool is active and nothing is
+	# being previewed, show all valid placement spots so the player sees where to build.
+	if tiles.is_empty() and tool_state.mode != ToolState.Mode.NONE:
+		if tool_state.mode == ToolState.Mode.UTILITY and tool_state.service_id == "geothermal_plant":
+			sim_world.compute_hot_ground()
+		tiles = _valid_site_tiles(bounds)
 	_zone_street_tiles.clear()
 	var text: String = _describe_preview(tiles)
 	var mm: MultiMesh = _highlight_mm.multimesh
@@ -398,6 +411,25 @@ func _refresh_highlight() -> void:
 		mm.set_instance_color(i, STREET_SHADE if _zone_street_tiles.has(t) else Color.WHITE)
 	_refresh_reach()
 	preview_changed.emit(text, _preview_ok)
+
+
+## All tiles where the currently selected Geothermal or Dam tool can build.
+## Highlighted when the tool is active and the player is not hovering a specific tile.
+func _valid_site_tiles(bounds: Rect2i) -> Array[Vector2i]:
+	var tiles: Array[Vector2i] = []
+	# Geothermal plant: only on hot ground.
+	if tool_state.mode == ToolState.Mode.UTILITY and tool_state.service_id == "geothermal_plant":
+		for y: int in range(bounds.position.y, bounds.end.y):
+			for x: int in range(bounds.position.x, bounds.end.x):
+				if sim_world.terrain.is_hot_ground(x, y):
+					tiles.append(Vector2i(x, y))
+	# Dam: where upstream is higher than downstream so water can pool behind it.
+	elif tool_state.mode == ToolState.Mode.UTILITY and tool_state.service_id == "hydro_dam":
+		for y: int in range(bounds.position.y, bounds.end.y):
+			for x: int in range(bounds.position.x, bounds.end.x):
+				if DamSystem.valid_dam_site(sim_world, Vector2i(x, y)):
+					tiles.append(Vector2i(x, y))
+	return tiles
 
 
 ## A station, school or hospital shows its circle while it is being placed.
@@ -611,6 +643,8 @@ func _describe_preview(tiles: Array[Vector2i]) -> String:
 			return _describe_flip()
 		ToolState.Mode.TRANSIT:
 			return _describe_transit()
+		ToolState.Mode.WATERFRONT:
+			return "Build on the shore"
 		ToolState.Mode.ZONE:
 			return _describe_zone(tiles)
 		ToolState.Mode.BULLDOZE:
