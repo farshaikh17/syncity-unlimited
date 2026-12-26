@@ -101,11 +101,13 @@ func _draw() -> void:
 			_line([15.5, 5, 15.5, 19], false, 3.0)
 		"play1", "play2", "play3":
 			var count: int = int(icon_id.right(1))
-			var wide: float = [12.0, 9.5, 7.5][count - 1]
-			var left: float = 12.0 - wide * float(count) * 0.5 + (1.0 if count == 1 else 0.0)
+			var wide: float = [10.0, 7.6, 5.8][count - 1]
+			var gap: float = [0.0, 1.0, 0.8][count - 1]
+			var total: float = wide * float(count) + gap * float(count - 1)
+			var left: float = 12.0 - total * 0.5 + (0.8 if count == 1 else 0.0)
 			for i: int in range(count):
-				var x: float = left + float(i) * wide
-				_fill([x, 12.0 - wide * 0.66, x + wide * 0.92, 12, x, 12.0 + wide * 0.66])
+				var x: float = left + float(i) * (wide + gap)
+				_line([x, 12.0 - wide * 0.68, x + wide * 0.92, 12, x, 12.0 + wide * 0.68], true)
 		"graphs":
 			_line([3.5, 3.5, 3.5, 20.5, 20.5, 20.5])
 			_line([7, 15.5, 11, 10.5, 14.5, 13, 20, 6])
@@ -171,6 +173,20 @@ func _draw() -> void:
 			_line([3.8, 10, 11, 10, 11, 20.2])
 			_line([11, 14.5, 20.2, 14.5])
 			_line([14.5, 3.8, 14.5, 14.2])
+		"sun":
+			_ring(12, 12, 4)
+			for ray: Array in [[12, 2, 12, 5], [12, 19, 12, 22], [2, 12, 5, 12], [19, 12, 22, 12], [5, 5, 7, 7], [17, 17, 19, 19], [19, 5, 17, 7], [7, 17, 5, 19]] as Array[Array]:
+				_line(ray)
+		"bulb":
+			_line([9, 18, 15, 18])
+			_line([10, 21, 14, 21])
+			_curve(12, 9.5, 6.2, -205, 25)
+			_line([6.4, 12.1, 8.8, 15.2, 15.2, 15.2, 17.6, 12.1])
+		"zones":
+			_line([4, 4, 11, 4, 11, 11, 4, 11], true)
+			_line([13, 4, 20, 4, 20, 11, 13, 11], true)
+			_line([4, 13, 11, 13, 11, 20, 4, 20], true)
+			_line([13, 13, 20, 13, 20, 20, 13, 20], true)
 
 
 ## A line with round ends and corners. The points lie on the 24x24 grid.

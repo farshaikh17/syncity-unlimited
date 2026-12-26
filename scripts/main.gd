@@ -68,6 +68,7 @@ var undo_bar: UndoBar
 var plan_bar: PlanBar
 var plan_view: PlanView
 var city_map: CityMap
+var ui_mode: UiMode
 var camera_bookmarks: CameraBookmarks
 var speed_test_panel: SpeedTestPanel
 var demand_panel: DemandPanel
@@ -141,6 +142,12 @@ func _ready() -> void:
 	city_map = CityMap.new()
 	city_map.name = "CityMap"
 	add_child(city_map)
+	ui_mode = UiMode.new()
+	ui_mode.name = "UiMode"
+	add_child(ui_mode)
+	ui_mode.setup(day_night, settings, func() -> bool:
+		return (main_menu != null and main_menu.is_open()) or (toolbar != null and toolbar.is_tray_open()) or (windows != null and windows.open_window() != null))
+	main_menu.cheats_requested.connect(cheat_panel.toggle_visible)
 	camera_bookmarks = CameraBookmarks.new()
 	camera_bookmarks.name = "CameraBookmarks"
 	add_child(camera_bookmarks)
@@ -877,6 +884,11 @@ func _apply_settings(s: GameSettings) -> void:
 		day_night.set_cycle_enabled(s.day_night_enabled)
 	graphics.apply(s)
 	UiTheme.set_colour_blind(s.colour_blind)
+	UiTheme.set_frosted_panels(s.frosted_panels and s.quality_preset > GameSettings.QualityPreset.LOW)
+	UiTheme.set_reduce_motion(s.reduce_motion)
+	if ui_mode != null:
+		ui_mode.settings = s
+		ui_mode.apply_immediate()
 	_apply_ui_scale(s)
 	camera_rig.edge_pan_enabled = s.edge_pan
 	camera_rig.set_city_view(s.city_view)
