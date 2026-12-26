@@ -116,6 +116,8 @@ func set_deal(kind: String, amount: int, world: SimWorld = null) -> bool:
 
 ## Money from deals this month: positive when the city earns. Deals you can no longer supply end by themselves.
 func settle_month(world: SimWorld) -> int:
+	if connected.is_empty():
+		return 0
 	while count("sell_power") > 0 and real_spare(world, "power_plant") < 0:
 		deals["sell_power"] = count("sell_power") - 1
 		world.utilities.dirty = true
