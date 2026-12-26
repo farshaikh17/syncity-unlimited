@@ -15,6 +15,8 @@ const MOOD_WORDS: Array[String] = ["All is well", "Something to know", "Needs at
 var advice: Array[Dictionary] = []
 
 var _world: SimWorld
+var _advisers: Advisors
+var _last_month: int = 0
 var _faces: Array[AdvisorFace] = []
 var _panel: PanelContainer
 var _title: Label
@@ -25,12 +27,16 @@ var _due: bool = false # a new month: ask the advisors again as soon as a frame 
 var _column: VBoxContainer
 var _all: Button
 var _scroll: ScrollContainer
+var _chip: PanelContainer
+var _chip_label: Label
+var _chip_icon: ToolIcon
 
 
 func setup(p_world: SimWorld) -> void:
 	_world = p_world
+	_advisers = p_world.advisors
 	_build_ui()
-	_world.month_passed.connect(func(_m: int, _t: int) -> void: _due = true)
+	_world.month_passed.connect(func(_m: int, _t: int) -> void: _due = true; _last_month = _m)
 	refresh()
 
 
@@ -43,9 +49,9 @@ func refresh() -> void:
 	_due = false
 	if _world == null:
 		return
-	advice = Advisors.advise(_world)
+	advice = _advisers.evaluate(_world, _last_month)
 	for i: int in range(_faces.size()):
-		_faces[i].mood = Advisors.mood_of(advice, i)
+		_faces[i].mood = _advisers.mood_of_state(i)
 		_faces[i].queue_redraw()
 	_show_faces()
 	if _open_id >= 0:
@@ -59,11 +65,16 @@ const FACES_SHOWN: int = 3
 
 
 func _show_faces() -> void:
-	var worried: Array[AdvisorFace] = _faces.filter(func(f: AdvisorFace) -> bool: return f.mood >= 2)
-	worried.sort_custom(func(a: AdvisorFace, b: AdvisorFace) -> bool: return a.mood > b.mood or (a.mood == b.mood and a.advisor < b.advisor))
-	worried = worried.slice(0, FACES_SHOWN)
+	var count: int = advice.size()
+	if _chip_label != null:
+		if count == 0:
+			_chip_label.text = "All looks good"
+		elif count == 1:
+			_chip_label.text = "1 tip from your advisers"
+		else:
+			_chip_label.text = "%d tips from your advisers" % count
 	for i: int in range(_faces.size()):
-		_faces[i].visible = _all.button_pressed or worried.has(_faces[i]) or i == _open_id
+		_faces[i].visible = false
 
 
 func toggle(id: int) -> void:
@@ -115,14 +126,63 @@ func _show_advisor(id: int) -> void:
 	_panel.visible = true
 	_show_faces()
 	var items: Array[Dictionary] = advice_for(id)
-	var mood: int = Advisors.mood_of(advice, id)
+	var s: AdvisorState = _advisers.advisor_state(id)
+	var mood: int = _advisers.mood_of_state(id)
 	_title.text = "%s, %s" % [Advisors.NAMES[id], Advisors.TITLES[id]]
 	_title.add_theme_color_override("font_color", MOOD_COLORS[mood])
 	_clear_list()
 	_list.add_child(UiTheme.label(MOOD_WORDS[mood], 13, MOOD_COLORS[mood]))
+	# Agenda: what this adviser cares about most.
+	_list.add_child(UiTheme.label("Agenda: %s" % [Advisors.AGENDA[id]], 12))
+	# Interruption limit: at most one proposal per PROPOSAL_MONTH_GAP game months,
+	# urgent problems excepted.
+	if s != null:
+		var gap: int = _advisers.PROPOSAL_MONTH_GAP
+		var wait: int = gap - (_last_month - s.last_proposal_month)
+		var due: bool = wait <= 0
+		var urgent: bool = false
+		for p in s.problems:
+			if p.severity == Advisors.Severity.URGENT:
+				urgent = true
+				break
+		var limit_text: String
+		if not s.proposals_enabled:
+			limit_text = "Proposals: off"
+		elif due or urgent:
+			limit_text = "Proposals: allowed now"
+		else:
+			limit_text = "Proposals: next in %d month(s)" % [wait]
+		_list.add_child(UiTheme.label(limit_text, 12))
+	# Fire or hire the adviser.
+	if s != null:
+		if s.dismissed:
+			_list.add_child(UiTheme.button("Hire adviser ($%d)" % [Advisors.HIRE_COST], func() -> void:
+				if _world.command_bus.hire_advisor(id, Advisors.HIRE_COST):
+					refresh()))
+		else:
+			_list.add_child(UiTheme.button("Fire adviser", func() -> void:
+				if _world.command_bus.fire_advisor(id):
+					refresh()))
 	if items.is_empty():
 		_list.add_child(_wrapped("I have nothing to report yet. Build something and ask me again."))
 	_fill(items, false)
+	_show_proposal_buttons(id)
+
+
+func _show_proposal_buttons(id: int) -> void:
+	var s: AdvisorState = _advisers.advisor_state(id)
+	if s == null or s.proposal.is_empty():
+		return
+	var prop: Dictionary = s.proposal
+	_list.add_child(UiTheme.label("Proposal: %s at %s" % [str(prop.get("what", "")), str(prop.get("where", ""))], 13))
+	_list.add_child(UiTheme.label("%s: %s" % [str(prop.get("kind", "")), str(prop.get("drawback", ""))], 12))
+	_list.add_child(UiTheme.button("Approve", func() -> void:
+		if _advisers.approve(id, _world):
+			refresh()
+		))
+	_list.add_child(UiTheme.button("Reject", func() -> void:
+		if _advisers.reject_proposal(id):
+			refresh()))
 
 
 func _show_next() -> void:
@@ -198,36 +258,62 @@ func _build_ui() -> void:
 	root.theme = UiTheme.get_theme()
 	add_child(root)
 	_column = VBoxContainer.new()
-	_column.add_theme_constant_override("separation", 6)
-	_column.position = Vector2(9, UiTheme.WINDOW_TOP)
+	_column.visible = false
 	root.add_child(_column)
+
+	var chip_pair: Array = UiTheme.make_frosted_panel(12.0, 0.0, 16.0, 0.0, UiTheme.RADIUS_PANEL, false)
+	_chip = chip_pair[0] as PanelContainer
+	var chip_body: MarginContainer = chip_pair[1] as MarginContainer
+	_chip.position = Vector2(UiTheme.SCREEN_EDGE, UiTheme.SCREEN_EDGE + 64.0 + 10.0 + 56.0 + 10.0)
+	_chip.custom_minimum_size = Vector2(0.0, 44.0)
+	_chip.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_chip.tooltip_text = "Tips from your advisers: click to see what to do next"
+	_chip.gui_input.connect(func(ev: InputEvent) -> void:
+		var mb: InputEventMouseButton = ev as InputEventMouseButton
+		if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			toggle_next())
+	root.add_child(_chip)
+	var chip_row: HBoxContainer = HBoxContainer.new()
+	chip_row.add_theme_constant_override("separation", 8)
+	chip_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	chip_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip_body.add_child(chip_row)
+	_chip_icon = ToolIcon.create("bulb", 20.0, UiTheme.ACCENT)
+	chip_row.add_child(_chip_icon)
+	_chip_label = UiTheme.label("Tips from your advisers", 14, UiTheme.HEADLINE)
+	_chip_label.add_theme_font_override("font", UiTheme.FONT_BOLD)
+	_chip_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip_row.add_child(_chip_label)
+
 	var next: Button = UiTheme.icon_button("rewards", "What next?", toggle_next, "The mayor's advisor: what to fix next")
 	next.custom_minimum_size = Vector2(38, 28)
 	UiTheme.dock_button(next)
 	_column.add_child(next)
+	## Switch the adviser proposals (reward / bribe / fix it for me) on or off.
+	var proposals: Button = UiTheme.button("Adviser proposals", func() -> void: _advisers.set_proposals_enabled(not _advisers.all_proposals_enabled()), "Switch adviser proposals on or off")
+	proposals.toggle_mode = true
+	proposals.button_pressed = _advisers.all_proposals_enabled()
+	_column.add_child(proposals)
 	for i: int in range(Advisors.NAMES.size()):
 		var face: AdvisorFace = AdvisorFace.new()
 		face.advisor = i
-		face.tooltip_text = "%s, %s" % [Advisors.NAMES[i], Advisors.TITLES[i]]
-		face.custom_minimum_size = Vector2(38, 38)
-		face.gui_input.connect(func(ev: InputEvent) -> void:
-			var mb: InputEventMouseButton = ev as InputEventMouseButton
-			if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-				toggle(i))
+		face.visible = false
 		_column.add_child(face)
 		_faces.append(face)
 	_all = UiTheme.icon_button("people", "Advisers", func() -> void: _show_faces(), "Show all seven advisers")
 	_all.toggle_mode = true
-	_all.custom_minimum_size = Vector2(38, 28)
-	UiTheme.dock_button(_all)
+	_all.visible = false
 	_column.add_child(_all)
-	_panel = PanelContainer.new()
+
+	var panel_pair: Array = UiTheme.make_frosted_panel(14.0, 14.0, 14.0, 14.0, UiTheme.RADIUS_PANEL, false)
+	_panel = panel_pair[0] as PanelContainer
+	var panel_body: MarginContainer = panel_pair[1] as MarginContainer
 	_panel.visible = false
-	_panel.position = Vector2(56, UiTheme.WINDOW_TOP)
+	_panel.position = Vector2(UiTheme.SCREEN_EDGE, UiTheme.SCREEN_EDGE + 64.0 + 10.0 + 56.0 + 10.0 + 52.0)
 	root.add_child(_panel)
 	var vb: VBoxContainer = VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 6)
-	_panel.add_child(vb)
+	panel_body.add_child(vb)
 	var header: HBoxContainer = HBoxContainer.new()
 	vb.add_child(header)
 	_title = UiTheme.label("", 16)
@@ -243,6 +329,13 @@ func _build_ui() -> void:
 	_list.add_theme_constant_override("separation", 8)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list)
+
+	UiTheme.add_listener(func() -> void:
+		if is_instance_valid(_chip):
+			_chip.theme = UiTheme.get_theme()
+			_panel.theme = UiTheme.get_theme()
+			_chip_icon.set_tint(UiTheme.ACCENT)
+			_chip_label.add_theme_color_override("font_color", UiTheme.HEADLINE))
 
 ## The window that WindowKeeper opens and closes one at a time.
 func get_window_control() -> Control:

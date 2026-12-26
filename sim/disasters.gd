@@ -210,6 +210,7 @@ func _wreck(world: SimWorld, ev: Dictionary, bid: int, destroy: bool) -> void:
 		ev["lost"] = int(ev["lost"]) + 1
 		ev["cost"] = int(ev["cost"]) + value
 	elif not bool(b.get("abandoned", false)):
+		world.aging.vacate(b)
 		b["abandoned"] = true
 		b["recovery_months"] = 0
 		world.building_state_changed.emit(bid)
