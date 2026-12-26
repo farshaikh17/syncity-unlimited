@@ -220,6 +220,7 @@ static func _test_every_build_card(check: Callable) -> void:
 
 	# Verify card locking with milestones enforced
 	world.milestones.enforce_unlocks = true
+	world.options.beginner = false
 	bar.open_category("future")
 	var locked_found: bool = false
 	for btn_v: Variant in bar._cards.keys():
