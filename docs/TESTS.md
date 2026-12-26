@@ -23,7 +23,7 @@ Rules:
 | T09 | Money and loans | `sim/budget*`, `sim/lending.gd` | ChatGPT | | | |
 | T10 | Research | `sim/research.gd` | ChatGPT | | | |
 | T11 | Ages (after V3-702) | ageing files | ChatGPT | | | |
-| T12 | Seasons and disasters | `sim/weather.gd`, disaster files | ChatGPT | | | |
+| T12 | Seasons and disasters | `sim/weather.gd`, disaster files | ChatGPT | `8559ed2` (25 December) | pass ([#556](https://github.com/farshaikh17/syncity-unlimited/pull/556)) | |
 | T13 | Speed at 50,000 and 200,000 people | `sim/` | ChatGPT | | | |
 
 ## Already covered by automatic tests (do not repeat)
