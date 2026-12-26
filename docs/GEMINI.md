@@ -5,10 +5,10 @@ One list for Gemini chats and a scheduled Gemini run. No pasted prompt is needed
 ## Rules
 1. Read this file on `main`, plus the open pull requests and the branches, before doing anything.
 2. Finish an unfinished job of your own first. Otherwise take the first job nobody has started.
-3. Sign by pushing your branch and opening a draft pull request titled `[G-01][Gemini, chat name] what it is`.
+3. Gemini cannot reach GitHub: commit on your own local branch and write the title `[G-01][Gemini, chat name] what it is` in your report. The laptop session pushes it and opens the draft pull request.
 4. One job per run. Only one scheduled run at a time.
-5. Run `godot --headless --path . --import --quit` before the tests (`godot --headless --path . --script res://tests/test_runner.gd`). One Godot at a time on the laptop.
-6. At the end, open the game once and put a screenshot in the pull request. If you cannot, say so and mark it "Not ready".
+5. Tests always run with `--headless`: `godot --headless --path . --import --quit`, then `godot --headless --path . --script res://tests/test_runner.gd`. One Godot at a time on the laptop.
+6. At the end, open the game in one window with `--audio-driver Dummy`, take the pictures, close it, and put them with the work. If you cannot, say so and mark it "Not ready".
 7. Never weaken a test, force-push, merge, delete anyone's work or spend money. Only the owner merges.
 8. End with: `Status:`, `PR link:`, `Summary:`, `What is left:`.
 
