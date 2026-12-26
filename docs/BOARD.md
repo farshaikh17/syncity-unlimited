@@ -57,10 +57,17 @@
 | #577 pack models in the game | OpenCode | ready (held) | not checked |
 
 ### ChatGPT (every 2 hours; several jobs per run are fine, one pull request each)
-1. PLAYTEST-1.md groups 1, 2, 3, then 4, in order.
-2. Then what is left of the new menus (V3-880, brief 50), testing (`docs/TESTS.md`, nothing tested twice) and speed (brief 51, not what is in #571, #575, #558 or #561).
+**ChatGPT, read this: the order below replaces the order in your scheduled prompt** ("menus first, then tests, then speed"), because the owner has played the game since. Details for each item are in [PLAYTEST-1.md](PLAYTEST-1.md). Work item by item, top first, skipping items that already have a pull request.
 
-ChatGPT may make new branches and pull requests freely. It never merges. OpenCode is down to about 3 chats and finishes its open pull requests.
+1. Broken feel: 1.1 freezes on settings clicks, 1.2 pause and game speed, 1.3 edge scrolling, 1.4 cheat menu hover, 1.5 ask before quitting, 1.6 finished adviser tips, 1.7 zoomed-out blobs and water slash.
+2. Building things: 2.1 select and preview from adviser, 2.2 build pop-up, 2.3 building stage, 2.4 coal mine, 2.5 road bends and diagonals, 2.6 automatic bridges and tunnels, 2.7 small roundabout, 2.8 visible upgrades, 2.9 lights, signs and undo.
+3. Finding things: 3.1 show locked tools, 3.2 low, medium and high zoning, 3.3 what "free" means, 3.4 landmarks.
+4. Simpler screens: 4.1 hide plan mode, 4.2 short adviser texts with portraits, 4.3 simple transport, 4.4 graphs, World and City Hall, 4.5 UI overall.
+5. After group 4: the remaining menu steps (V3-880, brief 50), then testing (`docs/TESTS.md`, nothing tested twice) and speed (brief 51, not what is in #571, #575, #558 or #561). A menu step may go earlier together with an item that touches the same screen.
+
+**Every pull request needs a screenshot or short clip from the running game showing the thing works.** A green test is not enough. If you cannot run the game or take one, say so and mark it "Not ready". Title: `[PT1-1.1][ChatGPT] what it is`. You may make new branches and pull requests freely. You never merge.
+
+OpenCode runs only a few chats (the NVIDIA service limits requests) and finishes its open pull requests.
 
 ### Lighting
 V3-930 is #586. Nobody else does lighting. It must not stop `tests/test_models.gd` from failing on a bad building.
