@@ -156,7 +156,7 @@ static func test_person_day(assert_fn: Callable) -> void:
 		var def_id: String = "res_l_t1_1x1" if (lot["origin"] as Vector2i).x < 13 else "com_l_t1_1x1"
 		var bid: int = world.spawn_building(int(lid_v), world.building_registry.get_def(def_id), false)
 		if bid >= 0 and def_id.begins_with("res"):
-			world.buildings[bid]["residents"] = 6
+			world.aging.set_mix(world.buildings[bid], world.aging.split_residents(6))
 	world.traffic.step(world)
 	var day: Dictionary = PersonDay.plan(world, Vector2i(6, 10), 5)
 	assert_fn.call(bool(day.get("ok", false)), "A person on a street beside homes has a day: %s" % str(day.get("why", "")))

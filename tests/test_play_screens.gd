@@ -74,6 +74,7 @@ static func _test_warnings(assert_fn: Callable) -> void:
 	assert_fn.call(Notices.find_warnings(world).is_empty(), "A new city has no warnings")
 	world.funds = -10
 	world.demand_model.pop_total = 400
+	world.demand_model.worker_total = 200
 	var ids: Array = Notices.find_warnings(world).map(func(w: Dictionary) -> String: return str(w["id"]))
 	assert_fn.call(ids == ["debt", "jobs"], "Debt and missing jobs are reported, most urgent first (%s)" % str(ids))
 	assert_fn.call(Notices.names_for(["zone_medium", "school", "police_station"]).has("Apartments"), "Goals list what they open in the build menu's words")
