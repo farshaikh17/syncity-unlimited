@@ -20,6 +20,7 @@ static func run(assert_fn: Callable) -> void:
 		scheduled_cost += w.budget.department_cost(w, department)
 	assert_fn.call((panel._section_answers[1] as Label).text == UiTheme.money(scheduled_cost), "Services shows the real monthly funding total")
 	assert_fn.call((panel._section_answers[4] as Label).text == UiTheme.number(w.neighbours.connected.size()), "Neighbours shows road connections to other cities")
+	assert_fn.call(panel._pages[4].is_ancestor_of(panel._section_answers[4] as Label), "Refreshing deals keeps the Neighbours summary on its page")
 	assert_fn.call((panel._section_answers[8] as Label).text == UiTheme.number(w.housing.homeless), "Homes shows the number of people without a home")
 
 	# A slider announces a new value at the end of the frame, so the test announces it by hand.

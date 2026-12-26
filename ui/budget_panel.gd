@@ -514,7 +514,9 @@ func _build_ui() -> void:
 	_pages[3].add_child(_rules_summary)
 	_rules_box = VBoxContainer.new()
 	_pages[3].add_child(_rules_box)
-	_deals_box = _pages[4]
+	_deals_box = VBoxContainer.new()
+	_deals_box.add_theme_constant_override("separation", 6)
+	_pages[4].add_child(_deals_box)
 	_specialities = SpecialityPage.new()
 	_specialities.add_theme_constant_override("separation", 6)
 	_pages[5].add_child(_specialities)
