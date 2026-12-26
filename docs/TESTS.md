@@ -21,7 +21,7 @@ Rules:
 | T07 | Roads and transit over 10 game years | `sim/road_*`, `sim/transit*` | ChatGPT | `108e505` (25 December) | pass ([#544](https://github.com/farshaikh17/syncity-unlimited/pull/544)) | |
 | T08 | Utilities and services over 10 game years | `sim/utilities.gd`, `sim/services.gd`, `sim/civics.gd` | ChatGPT | | | |
 | T09 | Money and loans | `sim/budget*`, `sim/lending.gd` | ChatGPT | | | |
-| T10 | Research | `sim/research.gd` | ChatGPT | | | |
+| T10 | Research | `sim/research.gd` | OpenCode chat 10 | 3dc9dfe | pass | |
 | T11 | Ages (after V3-702) | ageing files | ChatGPT | | | |
 | T12 | Seasons and disasters | `sim/weather.gd`, disaster files | ChatGPT | | | |
 | T13 | Speed at 50,000 and 200,000 people | `sim/` | ChatGPT | | | |
