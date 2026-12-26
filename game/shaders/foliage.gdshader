@@ -7,6 +7,7 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 uniform float wind_strength = 0.16;
 // 1 = ragged leafy edges, 0 = plain crowns, for slow graphics chips.
 global uniform float detail_level;
+global uniform float tree_wind_enabled;
 global uniform float weather_snow;
 global uniform float season_autumn;
 global uniform float season_bare;
@@ -24,11 +25,14 @@ void vertex() {
 	v_tint2 = fract(sin(dot(inst_pos.xz, vec2(39.3468, 11.135))) * 24634.6345);
 	v_local = VERTEX + vec3(v_tint * 37.0, 0.0, v_tint2 * 53.0);
 	v_local_n = NORMAL;
-	float phase = inst_pos.x * 0.13 + inst_pos.z * 0.17 + TIME * 1.45;
-	float gust = sin(phase) * 0.65 + cos(phase * 0.63 + 1.4) * 0.35;
-	float sway = v_height * v_height * wind_strength * gust;
-	VERTEX.x += sway;
-	VERTEX.z += sway * 0.6;
+	if (wind_strength > 0.001 && tree_wind_enabled > 0.5) {
+		float phase = inst_pos.x * 0.13 + inst_pos.z * 0.17 + TIME * 1.45;
+		float gust = sin(phase) * 0.65 + cos(phase * 0.63 + 1.4) * 0.35;
+		float crown_weight = mix(0.45, 1.0, step(0.25, COLOR.a));
+		float sway = v_height * v_height * wind_strength * crown_weight * gust;
+		VERTEX.x += sway;
+		VERTEX.z += sway * 0.6;
+	}
 }
 
 void fragment() {

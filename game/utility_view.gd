@@ -14,6 +14,8 @@ const LANDMARK_SHADOW_M: float = 500.0
 const NO_SHADOW_DEFS: Array[String] = ["park", "large_park", "plaza"]
 const POLE_VISIBLE_M: float = 1100.0
 
+const DEFAULT_ROTOR_SPEED: float = 1.3
+
 var sim_world: SimWorld
 var underground_mode: bool = false
 var facade_material: Material
@@ -23,6 +25,8 @@ var _underground_pipes: MultiMeshInstance3D
 var _wire_material: StandardMaterial3D
 var _rotor_material: ShaderMaterial
 var _smoke_material: ShaderMaterial
+var _rotor_speed: float = DEFAULT_ROTOR_SPEED
+var _rotor_time: float = 0.0
 var _last_buildings_key: int = 0
 var _last_lines_key: int = 0
 var _last_pipes_key: int = 0
@@ -46,6 +50,23 @@ func setup(p_world: SimWorld, p_facade_material: Material = null) -> void:
 	_last_lines_key = 0
 	_last_pipes_key = 0
 	rebuild()
+
+
+func _process(delta: float) -> void:
+	if _rotor_material == null or _rotor_speed <= 0.0:
+		return
+	_rotor_time = fposmod(_rotor_time + maxf(delta, 0.0) * _rotor_speed, TAU * 1000.0)
+	_rotor_material.set_shader_parameter("spin_time", _rotor_time)
+
+
+func set_rotor_speed(speed: float) -> void:
+	_rotor_speed = maxf(speed, 0.0)
+	if _rotor_material != null:
+		_rotor_material.set_shader_parameter("spin_speed", _rotor_speed)
+
+
+func get_rotor_time() -> float:
+	return _rotor_time
 
 
 func set_underground_mode(enabled: bool) -> void:

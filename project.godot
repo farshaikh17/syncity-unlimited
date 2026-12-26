@@ -41,6 +41,10 @@ detail_level={
 "type": "float",
 "value": 1.0
 }
+tree_wind_enabled={
+"type": "float",
+"value": 1.0
+}
 sky_cloud_time={
 "type": "float",
 "value": 0.0
