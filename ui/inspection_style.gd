@@ -12,7 +12,7 @@ static func panel(width: float, above_dock: bool = false) -> PanelContainer:
 	window.grow_vertical = Control.GROW_DIRECTION_BEGIN if above_dock else Control.GROW_DIRECTION_END
 	window.offset_right = -UiTheme.SCREEN_EDGE
 	if above_dock:
-		window.offset_bottom = -100.0
+		window.offset_bottom = -128.0
 	else:
 		window.offset_top = UiTheme.WINDOW_TOP
 	return window
