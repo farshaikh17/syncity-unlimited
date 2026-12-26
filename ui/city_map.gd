@@ -1,17 +1,16 @@
 class_name CityMap
 extends CanvasLayer
-## The small map of the whole city at the bottom left. The white frame is what the camera sees. Click or drag to go there.
+## Daylight bottom-left Map button and pop-up small map of the whole city.
+## Click or drag inside the open map to jump the camera there.
 
-const SIDE: float = 8.0
-const FRAME: float = 3.0
-const MAP_SIZE: Vector2 = Vector2(144, 130)
-## The "Map views" button sits between the frame and the map.
-const HEAD: float = 30.0
+const SIDE: float = 14.0
+const FRAME: float = 8.0
+const MAP_SIZE: Vector2 = Vector2(180, 160)
+const HEAD: float = 0.0
 const ROAD: Color = Color("1d2226")
 const LAND: Color = Color("66755a")
 const WATER: Color = Color("2c5873")
 const PUBLIC: Color = Color("e9eef0")
-## At most this many times a second the white frame is worked out again.
 const VIEW_SECONDS: float = 0.1
 
 var _world: SimWorld
@@ -19,14 +18,15 @@ var _rig: CameraRig
 var _image: Image
 var _texture: ImageTexture
 var _picture: MapPicture
-## Rows still to be painted. The picture is made a few rows at a time, so it never stops the game.
+var _map_panel: PanelContainer
+var _button_panel: PanelContainer
+var _map_btn: Button
 var _row: int = -1
 var _again: bool = false
 var _view_wait: float = 0.0
 
 
 func setup(p_world: SimWorld, p_rig: CameraRig) -> void:
-	# A map still being painted for the last city starts again from the top.
 	_row = -1
 	_again = false
 	_world = p_world
@@ -45,7 +45,6 @@ func setup(p_world: SimWorld, p_rig: CameraRig) -> void:
 	refresh()
 
 
-## Paints the map again, a few rows in each frame.
 func refresh() -> void:
 	if _row < 0:
 		_row = 0
@@ -55,6 +54,17 @@ func refresh() -> void:
 
 func is_painting() -> bool:
 	return _row >= 0
+
+
+func is_map_open() -> bool:
+	return _map_panel != null and _map_panel.visible
+
+
+func toggle_map() -> void:
+	if _map_panel == null:
+		return
+	_map_panel.visible = not _map_panel.visible
+	_paint_button()
 
 
 func _process(delta: float) -> void:
@@ -107,7 +117,6 @@ func _paint_public_buildings() -> void:
 			_image.fill_rect(area.intersection(Rect2i(0, 0, _world.width, _world.height)), PUBLIC)
 
 
-## The four corners of the screen on the ground, as shares of the map (0 to 1).
 func seen_corners() -> PackedVector2Array:
 	var out: PackedVector2Array = PackedVector2Array()
 	if _rig == null or _rig.camera == null or not _rig.camera.is_inside_tree():
@@ -119,7 +128,6 @@ func seen_corners() -> PackedVector2Array:
 	for corner: Vector2 in [Vector2.ZERO, Vector2(screen.x, 0), screen, Vector2(0, screen.y)] as Array[Vector2]:
 		var from: Vector3 = cam.project_ray_origin(corner)
 		var dir: Vector3 = cam.project_ray_normal(corner)
-		# Near the horizon a corner never meets the ground, so it is taken from far away instead.
 		var reach: float = (ground - from.y) / dir.y if dir.y < -0.02 else 4000.0
 		var hit: Vector3 = from + dir * minf(reach, 4000.0)
 		out.append(Vector2(hit.x, hit.z) / land)
@@ -131,27 +139,68 @@ func _go_to(share: Vector2) -> void:
 	_rig.look_at_point(_world.terrain.tile_to_world(tile.x, tile.y))
 
 
+func _paint_button() -> void:
+	if _map_btn == null:
+		return
+	var on: bool = is_map_open()
+	_map_btn.set_pressed_no_signal(on)
+	_map_btn.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PICKED if on else UiTheme.CLEAR, UiTheme.RADIUS_BUTTON, 0))
+	_map_btn.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.PICKED.lightened(0.08) if on else UiTheme.HOVER, UiTheme.RADIUS_BUTTON, 0))
+	var col: VBoxContainer = _map_btn.get_child(0) as VBoxContainer
+	(col.get_child(0) as ToolIcon).set_tint(UiTheme.ON_PICKED if on else UiTheme.TEXT)
+	(col.get_child(1) as Label).add_theme_color_override("font_color", UiTheme.ON_PICKED if on else UiTheme.TEXT)
+
+
+func _restyle() -> void:
+	if _button_panel == null:
+		return
+	_button_panel.theme = UiTheme.get_theme()
+	_map_panel.theme = UiTheme.get_theme()
+	_paint_button()
+
+
 func _build_ui() -> void:
 	if _picture != null:
 		return
 	layer = 2
-	var panel: PanelContainer = PanelContainer.new()
-	var back: StyleBoxFlat = UiTheme.window_box(0)
-	back.set_content_margin_all(FRAME)
-	panel.add_theme_stylebox_override("panel", back)
-	panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	panel.offset_left = SIDE
-	panel.offset_right = SIDE + MAP_SIZE.x + FRAME * 2.0
-	panel.offset_bottom = -SIDE
-	panel.offset_top = -SIDE - MAP_SIZE.y - FRAME * 2.0 - HEAD
-	add_child(panel)
+	var edge: float = UiTheme.SCREEN_EDGE
+
+	# Floating "Map" button at bottom left (matches Daylight mockup).
+	var btn_pair: Array = UiTheme.make_frosted_panel(8.0, 8.0, 8.0, 8.0, UiTheme.RADIUS_PANEL, false)
+	_button_panel = btn_pair[0] as PanelContainer
+	var btn_body: MarginContainer = btn_pair[1] as MarginContainer
+	_button_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_button_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_button_panel.offset_left = edge
+	_button_panel.offset_bottom = -edge
+	add_child(_button_panel)
+	_map_btn = UiTheme.icon_button("views", "Map", toggle_map, "Open the city map and map views (V)", true, 24.0)
+	_map_btn.toggle_mode = true
+	_map_btn.custom_minimum_size = Vector2(62, 46)
+	UiTheme.flat(_map_btn)
+	UiTheme.attach_motion(_map_btn, false)
+	btn_body.add_child(_map_btn)
+
+	# Pop-up small map panel (closed by default so the bottom-left corner stays uncluttered).
+	var map_pair: Array = UiTheme.make_frosted_panel(FRAME, FRAME, FRAME, FRAME, UiTheme.RADIUS_PANEL, false)
+	_map_panel = map_pair[0] as PanelContainer
+	var map_body: MarginContainer = map_pair[1] as MarginContainer
+	_map_panel.visible = false
+	_map_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_map_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_map_panel.offset_left = edge
+	_map_panel.offset_bottom = -edge - 70.0
+	add_child(_map_panel)
+
 	_picture = MapPicture.new()
 	_picture.custom_minimum_size = MAP_SIZE
 	_picture.size_flags_vertical = Control.SIZE_SHRINK_END
 	_picture.clip_contents = true
 	_picture.tooltip_text = "Click to go there"
 	_picture.picked.connect(_go_to)
-	panel.add_child(_picture)
+	map_body.add_child(_picture)
+	UiTheme.add_listener(_restyle)
+	_restyle()
 
 
 class MapPicture extends Control:

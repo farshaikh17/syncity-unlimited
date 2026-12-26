@@ -11,6 +11,7 @@ var _use_btn: Button
 var _copy_btn: Button
 var _close_btn: Button
 var _stop_btn: Button
+var _details_btn: Button
 var _report: String = ""
 var _best: int = 0
 
@@ -36,6 +37,7 @@ func start() -> void:
 	_use_btn.visible = false
 	_copy_btn.visible = false
 	_close_btn.visible = false
+	_details_btn.visible = false
 	_stop_btn.visible = true
 	_panel.visible = true
 	_test.start(_main)
@@ -51,8 +53,46 @@ func show_results(results: Dictionary, best: int, gpu: String, renderer: String,
 	_use_btn.visible = current != best
 	_copy_btn.visible = true
 	_close_btn.visible = true
+	_details_btn.visible = true
 	_stop_btn.visible = false
 	_panel.visible = true
+
+
+## The "what is slow" run: switches each heavy part off in turn at Medium and shows the frames each one costs.
+func start_details() -> void:
+	if _panel == null or (_test != null and _test.running):
+		return
+	_test = SpeedTest.new()
+	add_child(_test)
+	_test.progress.connect(func(t: String) -> void: _text.text = t)
+	_test.details_finished.connect(_on_details_finished)
+	_title.text = "Speed test: what is slow"
+	_text.text = "Starting. This takes about a minute and the view changes by itself. Please do not touch anything."
+	for b: Button in [_use_btn, _copy_btn, _close_btn, _details_btn]:
+		b.visible = false
+	_stop_btn.visible = true
+	_panel.visible = true
+	_test.start_details(_main, 1)
+
+
+func _on_details_finished(details: Dictionary) -> void:
+	if _test != null:
+		_test.queue_free()
+		_test = null
+	if details.is_empty():
+		_panel.visible = false
+		return
+	var world: SimWorld = _main.get("sim_world") as SimWorld
+	var win: Vector2i = get_window().size
+	_report = SpeedTest.details_text(RenderingServer.get_video_adapter_name(), RenderingServer.get_current_rendering_method(),
+			"%dx%d" % [win.x, win.y], world.buildings.size(), details)
+	_title.text = "What is slow"
+	_text.text = _report
+	_use_btn.visible = false
+	_copy_btn.visible = true
+	_close_btn.visible = true
+	_details_btn.visible = true
+	_stop_btn.visible = false
 
 
 func _on_finished(results: Dictionary, best: int) -> void:
@@ -108,8 +148,10 @@ func _build_ui() -> void:
 	_close_btn = UiTheme.button("Close", func() -> void:
 		_copy_btn.text = "Copy result"
 		_panel.visible = false)
+	_details_btn = UiTheme.button("Show what is slow", func() -> void: start_details())
+	_details_btn.visible = false
 	_stop_btn = UiTheme.button("Stop", func() -> void:
 		if _test != null:
 			_test.cancel())
-	for b: Button in [_use_btn, _copy_btn, _close_btn, _stop_btn]:
+	for b: Button in [_use_btn, _copy_btn, _details_btn, _close_btn, _stop_btn]:
 		row.add_child(b)
