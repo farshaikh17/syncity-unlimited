@@ -19,28 +19,24 @@
 |---|---|
 | 1 | Repair `main` (`docs/HANDOFF.md` section 4, job A) |
 | 2 | #583 (V3-931 living animations, pushed, draft): merge repaired `main` into it, green, mark ready |
-| 3 | Art trial with untouched originals (section 4, job B), then the rest after the owner approves |
+| 3 | Art trial with untouched originals (section 4, job B): **waits for the model pick list** from the Claude thread "Pick the best 3D models" |
 
 ### ChatGPT (every 2 hours, one job per run, top unfinished first)
-| Order | Job |
-|---|---|
-| 1 | V3-880 menus step 2 (brief 50) |
-| 2 | Lighting (`docs/ART-REALISM.md`, Light; `game/day_night.gd`), after #583 is merged |
-| 3 | V3-880 step 3 |
-| 4 | Finish draft fixes, one per run: #493, #497, #500, #506, #507 |
-| 5 | V3-880 steps 4, 5 |
-| 6 | Finish drafts, one per run: #509, #510, #514, #459, #461, #463, #482 |
-| 7 | V3-880 steps 6 to 9 |
-| 8 | Finish test drafts, one per run: #547, #548, #549, #554, #555, #556, #557 |
+Only the new menus: V3-880 steps 2 to 9 (brief 50), in order.
+
+### Lighting
+V3-930 is already built (branch `oc/V3-930-lighting-visual-polish`, being pushed). Nobody else does lighting. Merge it after the repair of `main`, and keep the repair's `tests/test_models.gd` and `tests/model_check.gd`, so the model check still fails on a bad building.
 
 ### OpenCode (extra chats, as many as useful; one Godot test at a time on the laptop)
-#508 (conflicts), then #565, #574, #581. Gemini hands them out.
+- #508 (conflicts), then #565, #574, #581.
+- Draft fixes, one chat each: #493, #497, #500, #506, #507, #509, #510, #514, #459, #461, #463, #482.
+- Test drafts: #547, #548, #549, #554, #555, #556, #557.
 
 ### Held
 - #580 and #577: built on processed models the owner is not happy with. Do not merge or close; wait for the art trial.
 - #553, #562, #566: wait for the art trial.
 - Speed: #571, #575, #558, #561 and brief 51 wait until the graphics are done.
-- Goose is off. Antigravity has little left: use it only to look at the game and judge pictures.
+- Goose is off. Antigravity is out of its weekly limit.
 
 Already merged: #458, #469, #472, #483, #488, #545, #546, #563, #564, #567, #569, #570, #572, #573, #576, #578, #579.
 
