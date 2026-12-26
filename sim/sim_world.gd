@@ -67,7 +67,7 @@ var options: CityOptions = CityOptions.new()
 var undo_history: UndoHistory
 var road_wear: RoadWear = RoadWear.new()
 var fires: FireSystem
-var aging: AgingSystem
+var aging
 var wide: WideWorld
 var advisors: Advisors
 ## Technology research (V3-700, V3-701): branches such as nuclear, solar, wind, hydro,
@@ -161,7 +161,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	fires.setup(p_seed)
 	advisors = Advisors.new()
 	advisors.setup()
-	aging = AgingSystem.new(tuning.get("aging", {}) as Dictionary)
+	aging = load("res://sim/ages.gd").new(tuning.get("aging", {}) as Dictionary)
 	demand_model.aging = aging
 	history = CityHistory.new()
 	undo_history = UndoHistory.new(self)
