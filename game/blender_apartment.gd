@@ -39,10 +39,10 @@ static func load_mesh(path: String) -> ArrayMesh:
 	return mesh
 
 
-static func model_pair(style: String) -> Dictionary:
+static func model_pair(style: String, family: String = "apartment") -> Dictionary:
 	if style.is_empty():
 		return {}
-	var prefix: String = MODEL_DIR + "apartment_" + style
+	var prefix: String = MODEL_DIR + family + "_" + style
 	var close: ArrayMesh = load_mesh(prefix + ".glb")
 	var mid: ArrayMesh = load_mesh(prefix + "_mid.glb")
 	return {"close": close, "mid": mid} if close != null and mid != null else {}
