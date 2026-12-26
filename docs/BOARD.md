@@ -10,18 +10,37 @@
 4. A task signed or pushed **less than 6 hours ago** is its owner's. After that anyone may take it: **continue the same branch**, sign with your name, and never start again or remove working code without writing why.
 5. Never merge. **The owner merges on GitHub. Since the night of 26 December, Claude coordinates again** (`docs/HANDOFF.md`).
 
-## Now (26 December, 10:40 PM India time): build everything first, speed after
+## Now (26 December, 11:30 PM India time): graphics first, speed after
 
-**`main` is red. Fix it before merging anything else.** Order:
+**`main` is red. Gemini's two workers repair it before anything is merged.** Only the owner merges. Every AI ends with `Ready to merge: <link>` or `Not ready: <why>`. Nobody takes a job listed for someone else.
 
-| Step | What | State on GitHub |
-|---|---|---|
-| 1 | V3-931 living animations: push it and open a pull request | branch `oc/V3-931-living-animations` exists but holds no commit of its own |
-| 2 | Repair `main` (three faults, `docs/HANDOFF.md` section 3) | not started |
-| 3 | Merge V3-931, with the repaired `main` in it | after 1 and 2 |
-| 4 | V3-926 art pull request (approved previews only, no raw skylines) | #580 is open with an earlier, smaller conversion; the newer batch is not pushed |
-| 5 | #577 (conflicts, no checks), then #508 (conflicts, draft) | open |
-| 6 | Everything else still being built, then the speed pass (brief 51) | |
+### Gemini (coordinator) and its two workers
+| Order | Job |
+|---|---|
+| 1 | Repair `main` (`docs/HANDOFF.md` section 4, job A) |
+| 2 | #583 (V3-931 living animations, pushed, draft): merge repaired `main` into it, green, mark ready |
+| 3 | Art trial with untouched originals (section 4, job B), then the rest after the owner approves |
+
+### ChatGPT (every 2 hours, one job per run, top unfinished first)
+| Order | Job |
+|---|---|
+| 1 | V3-880 menus step 2 (brief 50) |
+| 2 | Lighting (`docs/ART-REALISM.md`, Light; `game/day_night.gd`), after #583 is merged |
+| 3 | V3-880 step 3 |
+| 4 | Finish draft fixes, one per run: #493, #497, #500, #506, #507 |
+| 5 | V3-880 steps 4, 5 |
+| 6 | Finish drafts, one per run: #509, #510, #514, #459, #461, #463, #482 |
+| 7 | V3-880 steps 6 to 9 |
+| 8 | Finish test drafts, one per run: #547, #548, #549, #554, #555, #556, #557 |
+
+### OpenCode (extra chats, as many as useful; one Godot test at a time on the laptop)
+#508 (conflicts), then #565, #574, #581. Gemini hands them out.
+
+### Held
+- #580 and #577: built on processed models the owner is not happy with. Do not merge or close; wait for the art trial.
+- #553, #562, #566: wait for the art trial.
+- Speed: #571, #575, #558, #561 and brief 51 wait until the graphics are done.
+- Goose is off. Antigravity has little left: use it only to look at the game and judge pictures.
 
 Already merged: #458, #469, #472, #483, #488, #545, #546, #563, #564, #567, #569, #570, #572, #573, #576, #578, #579.
 
