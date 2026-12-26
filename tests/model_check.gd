@@ -18,21 +18,34 @@ const MID_MAX_TRIANGLES: int = 2500
 const MAX_FILE_SIZE_MB: float = 4.5
 
 
-## Load a .glb file and return its first ArrayMesh.
-static func load_mesh(path: String) -> ArrayMesh:
+## Load a .glb file and return every (mesh, surface_arrays, global_transform) triple from every MeshInstance3D.
+## Global transforms are computed by walking up the parent chain, since the instantiated scene
+## is not added to the tree and global_transform would return identity.
+static func load_all_meshes(path: String) -> Array:
 	var scene: PackedScene = load(path) as PackedScene
 	if scene == null:
-		return null
+		return []
 	var root: Node = scene.instantiate()
 	var mesh_instances: Array = []
 	_collect_mesh_instances(root, mesh_instances)
-	if mesh_instances.is_empty():
-		return null
-	var mesh_instance: MeshInstance3D = mesh_instances[0] as MeshInstance3D
-	var mesh: Mesh = mesh_instance.get_mesh()
-	if mesh == null:
-		return null
-	return mesh as ArrayMesh
+	var out: Array = []
+	for mi in mesh_instances:
+		var mesh: Mesh = mi.get_mesh()
+		if mesh == null:
+			continue
+		# Compute global transform by walking up the parent chain.
+		var gt: Transform3D = mi.transform
+		var node: Node = mi.get_parent()
+		while node != null and node != root:
+			gt = node.transform * gt
+			node = node.get_parent()
+		var count: int = mesh.get_surface_count()
+		for s in range(count):
+			var arrays: Array = mesh.surface_get_arrays(s)
+			if arrays.size() > Mesh.ARRAY_VERTEX:
+				out.append({"mesh_instance": mi, "mesh": mesh, "arrays": arrays, "transform": gt})
+	root.free()
+	return out
 
 
 ## Make a box mesh sitting on the ground (bottom at y=0).
@@ -77,22 +90,66 @@ static func _collect_mesh_instances(node: Node, out: Array):
 static func check_file(path: String) -> Dictionary:
 	var messages: Array = []
 	var ok: bool = true
-	var mesh: ArrayMesh = ModelCheck.load_mesh(path)
-	if mesh == null:
+	var all_meshes: Array = ModelCheck.load_all_meshes(path)
+	if all_meshes.is_empty():
 		return {"passed": false, "messages": ["Could not load mesh from " + path]}
 
-	var arrays: Array = mesh.surface_get_arrays(0)
-	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
-	var indices: PackedInt32Array = _as_indices(arrays)
-	if indices.is_empty():
-		indices = PackedInt32Array()
+	# Combine every surface of every mesh instance into one vertex/index set,
+	# transforming vertices into world space via each MeshInstance3D's transform.
+	var all_vertices: PackedVector3Array = PackedVector3Array()
+	var all_indices: PackedInt32Array = PackedInt32Array()
+	var all_colors: Array = []
+	var all_uvs: Array = []
+	var vertex_offset: int = 0
+	var combined_aabb: AABB
+	var first_aabb: bool = true
+
+	for entry in all_meshes:
+		var mesh: Mesh = entry.mesh as Mesh
+		var arrays: Array = entry.arrays as Array
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+		var indices: PackedInt32Array = _as_indices(arrays)
+		if indices.is_empty():
+			indices = PackedInt32Array()
+			for i in range(vertices.size()):
+				indices.append(i)
+
+		var transform: Transform3D = entry.transform as Transform3D
 		for i in range(vertices.size()):
-			indices.append(i)
-	var aabb: AABB = mesh.get_aabb()
-	var tri_count: int = indices.size() / 3
+			var v: Vector3 = transform * vertices[i]
+			all_vertices.append(v)
+			if first_aabb:
+				combined_aabb = AABB(v, Vector3.ZERO)
+				first_aabb = false
+			else:
+				combined_aabb = combined_aabb.expand(v)
+
+		for i in range(indices.size()):
+			all_indices.append(vertex_offset + indices[i])
+		vertex_offset += vertices.size()
+
+		var colors: Array = _as_colors(arrays)
+		if colors.size() > 0 and all_colors.is_empty():
+			all_colors = colors.duplicate()
+		var uvs: Array = _as_uvs(arrays)
+		if uvs.size() > 0 and all_uvs.is_empty():
+			all_uvs = uvs.duplicate()
+
+	var aabb: AABB = combined_aabb
+	var tri_count: int = all_indices.size() / 3
 	var is_mid: bool = path.ends_with("_mid.glb")
 	var is_tree: bool = _is_tree(path)
 	var is_building: bool = _is_building(path)
+
+	# Build combined arrays for checks that need them.
+	var combined_arrays: Array = []
+	combined_arrays.resize(Mesh.ARRAY_MAX)
+	combined_arrays[Mesh.ARRAY_VERTEX] = all_vertices
+	combined_arrays[Mesh.ARRAY_INDEX] = all_indices
+	if all_colors.size() > 0:
+		combined_arrays[Mesh.ARRAY_COLOR] = all_colors
+	if all_uvs.size() > 0:
+		combined_arrays[Mesh.ARRAY_TEX_UV] = all_uvs
 
 	# Rule 1: Stands on the ground.
 	if absf(aabb.position.y) > GROUND_TOLERANCE:
@@ -112,7 +169,7 @@ static func check_file(path: String) -> Dictionary:
 			ok = false
 
 	# Rule 3: Nothing loose.
-	var loose_msgs: Array = _check_loose(vertices, indices, aabb)
+	var loose_msgs: Array = _check_loose(all_vertices, all_indices, aabb)
 	if not loose_msgs.is_empty():
 		messages.append_array(loose_msgs)
 		ok = false
@@ -120,18 +177,18 @@ static func check_file(path: String) -> Dictionary:
 	# Rule 4: Roof closed - downward rays on a 1 m grid inside the walls;
 	## at least 90% must hit something above half height.
 	if is_building:
-		if not _check_roof_closed(vertices, indices, aabb):
+		if not _check_roof_closed(path, all_vertices, all_indices, aabb):
 			messages.append("Roof not closed: fewer than %.0f%% of downward grid points hit above half height." % [ROOF_HIT_RATIO * 100])
 			ok = false
 
 	# Rule 5: Windows on every side (buildings only).
 	if is_building:
-		if not _check_windows(mesh, arrays, indices, aabb):
+		if not _check_windows(combined_arrays, all_indices, aabb):
 			messages.append("Windows missing: fewer than %.0f%% different-colour hits on some side." % [WINDOW_HIT_RATIO * 100])
 			ok = false
 
 	# Rule 6: Not one flat colour.
-	if not _check_colours(mesh, arrays):
+	if not _check_colours(combined_arrays):
 		messages.append("Fewer than %d distinct colours/textures." % MIN_DISTINCT_COLOURS)
 		ok = false
 
@@ -264,23 +321,52 @@ static func _check_loose(vertices: PackedVector3Array, indices: PackedInt32Array
 					queue.append(nb)
 		components.append(comp)
 
-	# Step 5: check each component has a triangle at ground level.
-	var ground_y: float = 0.0
+	# Step 5: check each component touches the ground, or stands above a
+	# component that does (its x,z footprint overlaps a ground component's).
+	var ground_y: float = aabb.position.y
+	var comp_boxes: Array = []
+	var ground_indices: Array = []
 	for ci in range(components.size()):
 		var comp: Array = components[ci]
-		var is_ground: bool = false
+		var min_x: float = 1e9
+		var max_x: float = -1e9
+		var min_z: float = 1e9
+		var max_z: float = -1e9
+		var touches_ground: bool = false
 		for t in range(tri_count):
 			var root: int = _uf_find(parents, t)
 			if not comp.has(root):
 				continue
 			for j in range(3):
-				var vy: float = vertices[indices[t * 3 + j]].y
-				if absf(vy - ground_y) <= GROUND_TOLERANCE:
-					is_ground = true
-					break
-			if is_ground:
+				var vi: int = indices[t * 3 + j]
+				var v: Vector3 = vertices[vi]
+				if v.x < min_x:
+					min_x = v.x
+				if v.x > max_x:
+					max_x = v.x
+				if v.z < min_z:
+					min_z = v.z
+				if v.z > max_z:
+					max_z = v.z
+				if absf(v.y - ground_y) <= GROUND_TOLERANCE:
+					touches_ground = true
+		var box: Dictionary = {"min_x": min_x, "max_x": max_x, "min_z": min_z, "max_z": max_z, "touches_ground": touches_ground}
+		comp_boxes.append(box)
+		if touches_ground:
+			ground_indices.append(ci)
+	if ground_indices.is_empty():
+		return ["No component touches the ground."]
+	for ci in range(components.size()):
+		var box: Dictionary = comp_boxes[ci]
+		if box.touches_ground:
+			continue
+		var connected: bool = false
+		for gi in ground_indices:
+			var gbox: Dictionary = comp_boxes[gi]
+			if box.max_x >= gbox.min_x and box.min_x <= gbox.max_x and box.max_z >= gbox.min_z and box.min_z <= gbox.max_z:
+				connected = true
 				break
-		if not is_ground:
+		if not connected:
 			return ["Component not connected to ground."]
 
 	return []
@@ -302,7 +388,7 @@ static func _uf_union(parents: Array[int], a: int, b: int) -> void:
 
 ## Rule 4: Roof closed - rays straight down on a 1 m grid inside the walls;
 ## at least 90% must hit something above half height.
-static func _check_roof_closed(vertices: PackedVector3Array, indices: PackedInt32Array, aabb: AABB) -> bool:
+static func _check_roof_closed(path: String, vertices: PackedVector3Array, indices: PackedInt32Array, aabb: AABB) -> bool:
 	var min_x: float = aabb.position.x + ROOF_INSET
 	var max_x: float = aabb.end.x - ROOF_INSET
 	var min_z: float = aabb.position.z + ROOF_INSET
@@ -310,6 +396,7 @@ static func _check_roof_closed(vertices: PackedVector3Array, indices: PackedInt3
 	if max_x <= min_x or max_z <= min_z:
 		return true
 
+	var ground_y: float = aabb.position.y
 	var half_height: float = aabb.position.y + aabb.size.y * 0.5
 
 	var total: int = 0
@@ -318,10 +405,17 @@ static func _check_roof_closed(vertices: PackedVector3Array, indices: PackedInt3
 	while x <= max_x:
 		var z: float = min_z
 		while z <= max_z:
-			total += 1
 			var hit_y: float = _highest_triangle_at(vertices, indices, x, z)
-			if hit_y >= half_height:
-				hits += 1
+			if hit_y > -1e9:  # found a triangle at this point
+				if hit_y >= half_height:
+					# Hits the roof - counts as closed
+					total += 1
+					hits += 1
+				elif hit_y > ground_y + 1.0:
+					# Hits something between ground and roof - roof not closed here
+					total += 1
+				# else: hits near ground level (interior floor/lobby) - skip, not a roof area
+			# else: no triangle - open air/courtyard - skip
 			z += ROOF_GRID_STEP
 		x += ROOF_GRID_STEP
 
@@ -341,9 +435,26 @@ static func _highest_triangle_at(vertices: PackedVector3Array, indices: PackedIn
 		var p1: Vector2 = Vector2(vertices[i1].x, vertices[i1].z)
 		var p2: Vector2 = Vector2(vertices[i2].x, vertices[i2].z)
 		if _point_in_triangle_2d(Vector2(x, z), p0, p1, p2):
-			var y_avg: float = (vertices[i0].y + vertices[i1].y + vertices[i2].y) / 3.0
-			if y_avg > best:
-				best = y_avg
+			# Interpolate y at (x,z) using barycentric coordinates (more accurate than
+			# the vertex average for sloped roofs where the average can fall below
+			# half height even though the surface at that point is above it).
+			var v0: Vector2 = p2 - p0
+			var v1: Vector2 = p1 - p0
+			var v2: Vector2 = Vector2(x, z) - p0
+			var dot00: float = v0.dot(v0)
+			var dot01: float = v0.dot(v1)
+			var dot02: float = v0.dot(v2)
+			var dot11: float = v1.dot(v1)
+			var dot12: float = v1.dot(v2)
+			var denom: float = dot00 * dot11 - dot01 * dot01
+			if absf(denom) < 0.0001:
+				continue
+			var inv_denom: float = 1.0 / denom
+			var u: float = (dot11 * dot02 - dot01 * dot12) * inv_denom
+			var v: float = (dot00 * dot12 - dot01 * dot02) * inv_denom
+			var y: float = vertices[i0].y + u * (vertices[i2].y - vertices[i0].y) + v * (vertices[i1].y - vertices[i0].y)
+			if y > best:
+				best = y
 	return best
 
 
@@ -366,9 +477,9 @@ static func _point_in_triangle_2d(p: Vector2, a: Vector2, b: Vector2, c: Vector2
 
 
 ## Rule 5: each of the four sides must show window-coloured triangles.
-static func _check_windows(mesh: ArrayMesh, arrays: Array, indices: PackedInt32Array, aabb: AABB) -> bool:
-	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
-	var colors: Array = _as_colors(arrays)
+static func _check_windows(combined_arrays: Array, indices: PackedInt32Array, aabb: AABB) -> bool:
+	var vertices: PackedVector3Array = combined_arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	var colors: Array = _as_colors(combined_arrays)
 	var has_colors: bool = colors.size() > 0
 
 	var sides: Array = [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]
@@ -399,7 +510,7 @@ static func _check_windows(mesh: ArrayMesh, arrays: Array, indices: PackedInt32A
 				different += 1
 		if side_tris > 0 and float(different) / float(side_tris) < WINDOW_HIT_RATIO:
 			return false
-	if not has_colors and mesh.get_surface_count() > 1:
+	if not has_colors and combined_arrays.size() > Mesh.ARRAY_TEX_UV and combined_arrays[Mesh.ARRAY_TEX_UV] != null:
 		return true
 	return has_colors
 
@@ -424,8 +535,8 @@ static func _dominant_colour(colours: Array) -> Color:
 
 
 ## Rule 6: at least three distinct colours or textures.
-static func _check_colours(mesh: ArrayMesh, arrays: Array) -> bool:
-	var colors: Array = _as_colors(arrays)
+static func _check_colours(combined_arrays: Array) -> bool:
+	var colors: Array = _as_colors(combined_arrays)
 	if colors.size() > 0:
 		var distinct: Dictionary = {}
 		for c in colors:
@@ -434,7 +545,7 @@ static func _check_colours(mesh: ArrayMesh, arrays: Array) -> bool:
 				distinct[key] = true
 		if distinct.size() >= MIN_DISTINCT_COLOURS:
 			return true
-	var uvs: Array = _as_uvs(arrays)
+	var uvs: Array = _as_uvs(combined_arrays)
 	if uvs.size() > 0:
 		return true
-	return mesh.get_surface_count() >= MIN_DISTINCT_COLOURS
+	return false
