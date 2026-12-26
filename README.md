@@ -2,15 +2,33 @@
 
 Pictures of the designs, newest group first.
 
-[Services](#services) · [Advisers](#advisers) · [Houses](#houses) · [Trees](#trees) · [Street buildings](#street-buildings) · [Target look](#target-look) · [Towers](#towers) · [Street items](#street-items) · [Vehicles](#vehicles)
-
-## Services
-
-**services group1**
-
-![services group1](pictures/services_services_group1.jpg)
+[Advisers](#advisers) · [Services](#services) · [Industry and farms](#industry-and-farms) · [Trees](#trees) · [In the game showcase](#in-the-game-showcase) · [Houses](#houses) · [Street buildings](#street-buildings) · [Target look](#target-look) · [Towers](#towers) · [Street items](#street-items) · [Vehicles](#vehicles) · [Earlier work](#earlier-work)
 
 ## Advisers
+
+**adviser health preview**
+
+![adviser health preview](pictures/advisers_adviser_health_preview.gif)
+
+**adviser health sheet**
+
+![adviser health sheet](pictures/advisers_adviser_health_sheet.jpg)
+
+**adviser safety preview**
+
+![adviser safety preview](pictures/advisers_adviser_safety_preview.gif)
+
+**adviser safety sheet**
+
+![adviser safety sheet](pictures/advisers_adviser_safety_sheet.jpg)
+
+**adviser roads preview**
+
+![adviser roads preview](pictures/advisers_adviser_roads_preview.gif)
+
+**adviser roads sheet**
+
+![adviser roads sheet](pictures/advisers_adviser_roads_sheet.jpg)
 
 **adviser money preview**
 
@@ -48,19 +66,29 @@ Pictures of the designs, newest group first.
 
 ![money](pictures/advisers_money.jpg)
 
-## Houses
+## Services
 
-**all 8 suburban houses 1k check**
+**services group4**
 
-![all 8 suburban houses 1k check](pictures/houses_all_8_suburban_houses_1k_check.jpg)
+![services group4](pictures/services_services_group4.jpg)
 
-**all 8 suburban houses sheet**
+**services group3**
 
-![all 8 suburban houses sheet](pictures/houses_all_8_suburban_houses_sheet.jpg)
+![services group3](pictures/services_services_group3.jpg)
 
-**suburban house 01 preview**
+**services group2**
 
-![suburban house 01 preview](pictures/houses_suburban_house_01_preview.jpg)
+![services group2](pictures/services_services_group2.jpg)
+
+**services group1**
+
+![services group1](pictures/services_services_group1.jpg)
+
+## Industry and farms
+
+**industry farms sheet**
+
+![industry farms sheet](pictures/industry_industry_farms_sheet.jpg)
 
 ## Trees
 
@@ -75,6 +103,46 @@ Pictures of the designs, newest group first.
 **comparison closeup**
 
 ![comparison closeup](pictures/trees_comparison_closeup.jpg)
+
+## In the game showcase
+
+**06 street buildings rows**
+
+![06 street buildings rows](pictures/showcase_06_street_buildings_rows.jpg)
+
+**05 street buildings corners**
+
+![05 street buildings corners](pictures/showcase_05_street_buildings_corners.jpg)
+
+**04 trees**
+
+![04 trees](pictures/showcase_04_trees.jpg)
+
+**03 vehicles**
+
+![03 vehicles](pictures/showcase_03_vehicles.jpg)
+
+**02 street items**
+
+![02 street items](pictures/showcase_02_street_items.jpg)
+
+**01 overview**
+
+![01 overview](pictures/showcase_01_overview.jpg)
+
+## Houses
+
+**all 8 suburban houses 1k check**
+
+![all 8 suburban houses 1k check](pictures/houses_all_8_suburban_houses_1k_check.jpg)
+
+**all 8 suburban houses sheet**
+
+![all 8 suburban houses sheet](pictures/houses_all_8_suburban_houses_sheet.jpg)
+
+**suburban house 01 preview**
+
+![suburban house 01 preview](pictures/houses_suburban_house_01_preview.jpg)
 
 ## Street buildings
 
@@ -177,3 +245,13 @@ Pictures of the designs, newest group first.
 **batch4 sheet 2**
 
 ![batch4 sheet 2](pictures/batch4_sheet_2.jpg)
+
+## Earlier work
+
+**models-in-good-light**
+
+![models-in-good-light](pictures/earlier_models-in-good-light.jpg)
+
+**owner packs preview**
+
+![owner packs preview](pictures/earlier_owner_packs_preview.jpg)
