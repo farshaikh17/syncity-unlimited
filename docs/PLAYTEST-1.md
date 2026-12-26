@@ -4,6 +4,10 @@
 
 **Proof rule for every item:** a green test is not enough. The pull request carries a screenshot or short clip from the running game showing it work, and someone other than the builder looks at it (Gemini or the owner). Fix in the order below, one pull request per item or small cluster, titled `[PT1-1.1][AI] ...`.
 
+**The target look is Style B** (approved pictures; `docs/STYLE-B.md` when written): dark see-through bars with labels, amber for the selected tool. City Hall and graphs open at the left or right side, never the centre; graphs are large and wide; settings stay in the centre. City Hall tax: pick an income group from a drop-down and set its own rate. Build cards show the real building's picture, and the coverage area shows on the map.
+
+**Testing:** use the sample cities made by `tools/sample_city.gd` (8 map types), not every map. Every new feature is added to one main test city, and its proof picture is taken there.
+
 SimCity 4 may be studied for how it plays, and we may match that. We never copy its code, files or art.
 
 Code notes marked "look at" are starting points from a quick read. The causes are not measured.
@@ -46,8 +50,8 @@ A new city hides locked tools (`sim/beginner.gd`), so the owner thought highways
 |---|---|---|---|
 | 4.1 | Plan mode is buggy and confusing (bus stop in plan mode) | Hide its button until it is redone | Screenshot |
 | 4.2 | Adviser texts too long, no faces | Two short lines, a portrait or animation | Screenshots |
-| 4.3 | Transport is only bus stops and lines, unclear | Just place bus stops; lines manage themselves; manual lines stay as an option | Clip |
-| 4.4 | Graphs look cheap; World and new-district screen confusing; City Hall plain | Clear charts and layout (with V3-880 menus) | Screenshots |
+| 4.3 | Transport is only bus stops and lines, unclear | No route drawing anywhere. Buses run by themselves once stops are placed, as in SimCity 4. Trams, trains and metro run wherever track and stations are built, and share one connected rail network | Clip |
+| 4.4 | Graphs look cheap; World and new-district screen confusing; City Hall plain | Style B: City Hall and graphs at a side, graphs large and wide, tax by income group from a drop-down | Screenshots |
 | 4.5 | UI in general looks bad; the owner likes neither light nor dark yet | Finish V3-880, then show both again | Screenshots |
 
 ## 5. Look
@@ -57,10 +61,14 @@ A new city hides locked tools (`sim/beginner.gd`), so the owner thought highways
 | 5.2 | Many more buildings for services, power, water and sewage | Gemini picks models; wired in after 5.1 |
 | 5.3 | The maps look bad | Proposal with pictures first, then build |
 | 5.4 | Paths and footpaths look poor | With 5.3 |
+| 5.5 | Before the final playthrough: advisers with a 3D, animated look instead of flat portraits that look AI-made | Owner not decided |
+
+## 6. Testing
+| Id | What | Good looks like | Prove it |
+|---|---|---|---|
+| 6.1 | One main test city | Holds every kind of building, road and transport; built by the sample city tool, so every new feature can be added to it | Screenshots |
 
 **Keep:** clicking buildings and cars is quick, road information reads well, curved roads look great, likes and dislikes are good, small traders can be switched on and off.
 
 ## Who does what
-- **ChatGPT:** groups 1, 2, 3, then 4, in order.
-- **OpenCode** (about 3 chats, the NVIDIA service is refusing requests): finishes the open pull requests in the BOARD table.
-- **Gemini:** models and pictures (5), and looks at the proof pictures.
+One owner per item: see the table in [BOARD.md](BOARD.md).

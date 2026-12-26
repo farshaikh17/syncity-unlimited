@@ -12,7 +12,7 @@
 
 > **First: [PLAYTEST-1.md](PLAYTEST-1.md)**, the fix list from the owner's first play. It comes before the older queues.
 
-## Now (27 December, 12:40 AM India time): graphics first, speed after
+## Now (27 December, 3:00 AM India time): graphics first, speed after
 
 `main` is green since #585. Only the owner merges. Every AI ends with `Ready to merge: <link>` or `Not ready: <why>`. Nobody takes a job listed for someone else.
 
@@ -29,45 +29,48 @@
 | #583 V3-931 | OpenCode 3 | open | not checked |
 | #586 V3-930 | OpenCode 3 | open | not checked |
 | #547 | OpenCode 3 | open | not checked |
-| #493 | OpenCode 4 | open | not checked |
-| #497 | OpenCode 4 | open | not checked |
-| #500 | OpenCode 4 | open | not checked |
-| #506 | OpenCode 5 | ready | not checked |
-| #507 | OpenCode 5 | ready | not checked |
-| #509 | OpenCode 5 | ready | not checked |
+| #493 | OpenCode 4 | merged | not checked |
+| #497 | OpenCode 4 | merged | not checked |
+| #500 | OpenCode 4 | merged | not checked |
+| #506 | OpenCode 5 | merged | not checked |
+| #507 | OpenCode 5 | merged | not checked |
+| #509 | OpenCode 5 | merged | not checked |
 | #510 | OpenCode 6 | open | not checked |
 | #514 | OpenCode 6 | open | not checked |
 | #459 | OpenCode 6 | open | not checked |
 | #461 | OpenCode 7 | open | not checked |
-| #463 | OpenCode 7 | open | not checked |
+| #463 | OpenCode 7 | closed | not checked |
 | #482 | OpenCode 7 | open | not checked |
 | #548 | OpenCode 8 | open | not checked |
-| #549 | OpenCode 8 | open | not checked |
-| #554 | OpenCode 8 | open | not checked |
-| #555 | OpenCode 9 | open | not checked |
-| #556 | OpenCode 9 | open | not checked |
-| #557 | OpenCode 9 | open | not checked |
+| #549 | OpenCode 8 | ready | not checked |
+| #554 | OpenCode 8 | ready | not checked |
+| #555 | OpenCode 9 | merged | not checked |
+| #556 | OpenCode 9 | merged | not checked |
+| #557 | OpenCode 9 | merged | not checked |
 | Art trial, Downtown kit (no pull request yet) | OpenCode 10 | open | not checked |
 | #571 | OpenCode 11 | open | not checked |
 | #575 | OpenCode 11 | open | not checked |
-| #558 | OpenCode 12 | open | not checked |
+| #558 | OpenCode 12 | ready | not checked |
 | #561 | OpenCode 12 | open | not checked |
 | Colouring the owner's white models (outside Git) | Gemini | open | small items: good (approved by the owner); buildings next |
 | #580 processed art packs | OpenCode | open (held) | needs work (the owner is not happy with the models) |
 | #577 pack models in the game | OpenCode | ready (held) | not checked |
 
-### ChatGPT (every 2 hours; several jobs per run are fine, one pull request each)
-**ChatGPT, read this: the order below replaces the order in your scheduled prompt** ("menus first, then tests, then speed"), because the owner has played the game since. Details for each item are in [PLAYTEST-1.md](PLAYTEST-1.md). Work item by item, top first, skipping items that already have a pull request.
+### Playtest jobs: one owner each
+Details are in [PLAYTEST-1.md](PLAYTEST-1.md). **Nobody takes another owner's item.**
 
-1. Broken feel: 1.1 freezes on settings clicks, 1.2 pause and game speed, 1.3 edge scrolling, 1.4 cheat menu hover, 1.5 ask before quitting, 1.6 finished adviser tips, 1.7 zoomed-out blobs and water slash.
-2. Building things: 2.1 select and preview from adviser, 2.2 build pop-up, 2.3 building stage, 2.4 coal mine, 2.5 road bends and diagonals, 2.6 automatic bridges and tunnels, 2.7 small roundabout, 2.8 visible upgrades, 2.9 lights, signs and undo.
-3. Finding things: 3.1 show locked tools, 3.2 low, medium and high zoning, 3.3 what "free" means, 3.4 landmarks.
-4. Simpler screens: 4.1 hide plan mode, 4.2 short adviser texts with portraits, 4.3 simple transport, 4.4 graphs, World and City Hall, 4.5 UI overall.
-5. After group 4: the remaining menu steps (V3-880, brief 50), then testing (`docs/TESTS.md`, nothing tested twice) and speed (brief 51, not what is in #571, #575, #558 or #561). A menu step may go earlier together with an item that touches the same screen.
+| Owner | Items, in this order |
+|---|---|
+| ChatGPT | 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 2.2, 2.8, 4.1, 4.2, 4.4, 4.5 |
+| Second Claude | 2.5, 2.6, 2.7, 2.9, 4.3, then 5.1 (the owner's models into the game) |
+| Gemini chat 3 | 3.1, 3.2, 3.3, 3.4 |
+| OpenCode | 2.1, 2.3, 2.4, 6.1 (main test city); and finishing its open pull requests above |
+| Gemini chat 4 | brings the approved model files into the repo |
+| Gemini chat 6 | target pictures and `docs/STYLE-B.md` |
 
-**Every pull request needs a screenshot or short clip from the running game showing the thing works.** A green test is not enough. If you cannot run the game or take one, say so and mark it "Not ready". Title: `[PT1-1.1][ChatGPT] what it is`. You may make new branches and pull requests freely. You never merge.
+**ChatGPT, read this: your row above replaces the order in your scheduled prompt** ("menus first, then tests, then speed"), because the owner has played the game since. Skip items that already have a pull request. After your row: the remaining menu steps (V3-880, brief 50), then testing (`docs/TESTS.md`, nothing tested twice) and speed (brief 51, not what is in #571, #575, #558 or #561).
 
-OpenCode runs only a few chats (the NVIDIA service limits requests) and finishes its open pull requests.
+**Every pull request needs a screenshot or short clip from the running game**, taken in the main test city once it exists (item 6.1). A green test is not enough. If you cannot run the game or take one, say so and mark it "Not ready". Title: `[PT1-1.1][your name] what it is`. Nobody merges but the owner.
 
 ### Lighting
 V3-930 is #586. Nobody else does lighting. It must not stop `tests/test_models.gd` from failing on a bad building.
@@ -83,18 +86,8 @@ Far away: buildings as flat pictures. Middle distance: lighter 3D. Close up: ful
 ## Earlier plan (25 December, out of date; kept for history)
 1. Technical tasks. 2. Testing (V3-881, register `docs/TESTS.md`). 3. Sample cities on every map (V3-882). Lists: `docs/briefs/45-antigravity-and-codex-online.md`.
 
-## Technical: 6 left
-
-| Task | What | Owner | Pull request | State |
-|---|---|---|---|---|
-| V3-702 | Ageing | ChatGPT | #456 | red |
-| V3-707 | Cemeteries | ChatGPT | #458 | waits for #456 |
-| V3-708 | Advisors with agendas | OpenCode 1 | #488 | unfinished |
-| V3-705 | Waterfront | OpenCode 2 | | not started |
-| V3-604 | Map views: water pollution, sewage, rubbish | OpenCode 3 | | not started |
-| V3-800 | Guided run (brief 35) | OpenCode 4 | | not started |
-
-Merged 25 December: V3-600, 603, 700/701, 703, 704, 709, 710, 711, 801, 802, 803, 883.
+## Technical: done
+V3-702, 707, 708, 705, 604, 800 and 882 are merged on `main`, as are V3-600, 603, 700/701, 703, 704, 709, 710, 711, 801, 802, 803 and 883.
 
 ## Graphics and menus
 
