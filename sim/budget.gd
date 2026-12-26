@@ -223,6 +223,29 @@ func step_month_rest(world: SimWorld) -> void:
 	_step_trouble(world, limit, max_months)
 
 
+## Collect taxes for all four building shares, then reset accumulators.
+func collect_taxes(world: SimWorld) -> void:
+	for i in range(4):
+		collect_taxes_part(world, i)
+	last_tax_income = 0
+	for i in range(4):
+		last_tax_income += int(tax_accumulator[i])
+	tax_accumulator = [0.0, 0.0, 0.0, 0.0]
+
+## Run all monthly budget steps: departments, rest, and tax collection.
+func step_month(world: SimWorld) -> Dictionary:
+	collect_taxes(world)
+	step_month_departments(world)
+	step_month_rest(world)
+	return {
+		"income": last_tax_income,
+		"net": last_net,
+		"road_upkeep": last_road_upkeep,
+		"utility_upkeep": last_utility_upkeep,
+		"service_upkeep": last_service_upkeep,
+	}
+
+
 ## Money at the end of each of the next months if nothing changes: used for the forecast line in the budget.
 func forecast(world: SimWorld, months: int = 12) -> PackedInt32Array:
 	var out: PackedInt32Array = PackedInt32Array()

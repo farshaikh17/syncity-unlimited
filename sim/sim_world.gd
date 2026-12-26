@@ -532,7 +532,12 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			if part == 0:
 				month_count += 1
 				waterfront.step_month(self)
-				budget.collect_taxes(self)
+				for i in range(4):
+					budget.collect_taxes_part(self, i)
+				last_tax_income = 0
+				for i in range(4):
+					last_tax_income += int(budget.tax_accumulator[i])
+				budget.tax_accumulator = [0.0, 0.0, 0.0, 0.0]
 			elif part == 1:
 				pass
 			elif part == 2:
