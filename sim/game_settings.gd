@@ -21,6 +21,12 @@ var fullscreen: bool = false
 var show_guide: bool = true
 ## Blue and orange instead of green and red for good and bad.
 var colour_blind: bool = false
+## Menu colour mode: "auto" (follows day/night), "light", or "dark".
+var menu_colours: String = "auto"
+## Frosted glass blur behind floating panels (off on lowest graphics quality).
+var frosted_panels: bool = true
+## Turns off interface movement and money counting animations.
+var reduce_motion: bool = false
 ## How big the interface is, in percent of normal: 100, 125 or 150.
 var ui_scale_percent: int = 100
 var sound: bool = true
@@ -108,6 +114,9 @@ func save_to_file(path: String = DEFAULT_PATH) -> bool:
 		"fullscreen": fullscreen,
 		"show_guide": show_guide,
 		"colour_blind": colour_blind,
+		"menu_colours": menu_colours,
+		"frosted_panels": frosted_panels,
+		"reduce_motion": reduce_motion,
 		"ui_scale_percent": ui_scale_percent,
 		"sound": sound,
 		"master_volume": master_volume,
@@ -140,6 +149,10 @@ func load_from_file(path: String = DEFAULT_PATH) -> bool:
 	fullscreen = bool(d.get("fullscreen", false))
 	show_guide = bool(d.get("show_guide", true))
 	colour_blind = bool(d.get("colour_blind", false))
+	var mc: String = str(d.get("menu_colours", "auto"))
+	menu_colours = mc if mc in ["auto", "light", "dark"] else "auto"
+	frosted_panels = bool(d.get("frosted_panels", true))
+	reduce_motion = bool(d.get("reduce_motion", false))
 	ui_scale_percent = clampi(int(d.get("ui_scale_percent", 100)), 100, 150)
 	sound = bool(d.get("sound", true))
 	master_volume = clampf(float(d.get("master_volume", 0.8)), 0.0, 1.0)

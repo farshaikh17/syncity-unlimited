@@ -46,7 +46,7 @@ static func _two_roads(residents: int, second: bool, kind: String = "street") ->
 	world.command_bus.zone_area(Rect2i(38, 8, 2, 2), Zones.Type.INDUSTRIAL_LOW)
 	var home: int = world.spawn_building(int(world.lot_subdivider.get_lot_at(2, 8)["id"]), world.building_registry.get_def("res_l_t1_2x2"), false)
 	var work: int = world.spawn_building(int(world.lot_subdivider.get_lot_at(38, 8)["id"]), world.building_registry.get_def("ind_l_t1_2x2"), false)
-	world.buildings[home]["residents"] = residents
+	world.aging.set_mix(world.buildings[home], world.aging.split_residents(residents))
 	world.buildings[work]["jobs"] = residents
 	world.traffic.step(world)
 	return world
