@@ -4,9 +4,9 @@ extends CanvasLayer
 ## loans, city rules and deals with the neighbouring cities.
 
 const CATEGORIES: Array[Dictionary] = [
-	{"cat": Zones.Category.RESIDENTIAL, "label": "Homes", "color": UiTheme.LIGHT_HOME},
-	{"cat": Zones.Category.COMMERCIAL, "label": "Shops", "color": UiTheme.LIGHT_SHOP},
-	{"cat": Zones.Category.INDUSTRIAL, "label": "Industry", "color": UiTheme.LIGHT_IND},
+	{"cat": Zones.Category.RESIDENTIAL, "label": "Homes"},
+	{"cat": Zones.Category.COMMERCIAL, "label": "Shops"},
+	{"cat": Zones.Category.INDUSTRIAL, "label": "Industry"},
 ]
 ## How wide a page is, without its scroll bar.
 const PAGE_WIDTH: float = 788.0
@@ -133,8 +133,7 @@ func refresh() -> void:
 	_forecast.values = b.forecast(_sim_world, 12)
 	_forecast.queue_redraw()
 	if not _forecast.values.is_empty():
-		_forecast_note.text = "If nothing changes: %s in a year" % UiTheme.money(_forecast.values[_forecast.values.size() - 1])
-		_result_note.text += ". " + _forecast_note.text + "."
+		_forecast_note.text = "Projected balance in a year: %s" % UiTheme.money(_forecast.values[_forecast.values.size() - 1])
 	_refresh_departments()
 	_refresh_loans()
 	_refresh_rules()
@@ -169,7 +168,7 @@ func _show_result(net: int) -> void:
 		came_in += maxi(0, amount)
 		went_out += maxi(0, -amount)
 		most = maxi(most, absi(amount))
-	_result_note.text = "%s came in and %s went out" % [UiTheme.money(came_in), UiTheme.money(went_out)]
+	_result_note.text = "%s came in and %s went out." % [UiTheme.money(came_in), UiTheme.money(went_out)]
 	var zero_income: int = 0
 	var zero_cost: int = 0
 	for row_name: String in _amount_bars:
@@ -506,7 +505,14 @@ func _style_section_buttons() -> void:
 func _restyle() -> void:
 	_panel.theme = UiTheme.get_theme()
 	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(24))
-	_tax_card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL, UiTheme.RADIUS_PANEL, 14))
+	_tax_card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.CARD, UiTheme.RADIUS_PANEL, 14))
+	var zone_colors: Array[Color] = [UiTheme.RESIDENTIAL, UiTheme.COMMERCIAL, UiTheme.INDUSTRIAL]
+	for i: int in range(_tax_totals.size()):
+		var tax: Dictionary = _tax_totals[i]
+		var color: Color = zone_colors[i]
+		var slider: HSlider = tax["slider"] as HSlider
+		slider.add_theme_stylebox_override("grabber_area", UiTheme.box(color, 3, 0))
+		slider.add_theme_stylebox_override("grabber_area_highlight", UiTheme.box(color.lightened(0.12), 3, 0))
 	for label: Label in _money_labels:
 		label.add_theme_color_override("font_color", UiTheme.TEXT)
 	for label: Label in _muted_money_labels:
@@ -823,8 +829,14 @@ func _build_money(page: VBoxContainer) -> void:
 	var breakdown := HBoxContainer.new()
 	breakdown.add_theme_constant_override("separation", 18)
 	page.add_child(breakdown)
-	_income_rows = _money_column(breakdown, "Money in")
-	_cost_rows = _money_column(breakdown, "Money out")
+	var overview := VBoxContainer.new()
+	overview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	breakdown.add_child(overview)
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 18)
+	overview.add_child(columns)
+	_income_rows = _money_column(columns, "Money in")
+	_cost_rows = _money_column(columns, "Money out")
 	var regular_income: Array[String] = ["Taxes", "Mines, factories and fuel", "Buses, trams and trains", "Highway tolls", "Specialities", "Mega projects", "Loans and shares"]
 	for row_name: String in regular_income:
 		_add_money_row(row_name, _income_rows)
@@ -836,13 +848,13 @@ func _build_money(page: VBoxContainer) -> void:
 	_cost_rows.add_child(_zero_cost)
 	_build_taxes(breakdown)
 
-	page.add_child(_gap(8))
-	page.add_child(_money_label("Money in the bank over the next year", 17))
+	overview.add_child(_gap(16))
+	overview.add_child(_money_label("Money in the bank over the next year", 17))
 	_forecast_note = _money_label("", 13, true)
-	page.add_child(_forecast_note)
+	overview.add_child(_forecast_note)
 	_forecast = ForecastChart.new()
 	_forecast.custom_minimum_size = Vector2(0, 76)
-	page.add_child(_forecast)
+	overview.add_child(_forecast)
 
 
 func _money_label(words: String, font_size: int, muted: bool = false) -> Label:
@@ -884,6 +896,7 @@ func _add_money_row(row_name: String, column: VBoxContainer) -> void:
 func _build_taxes(parent: HBoxContainer) -> void:
 	_tax_card = PanelContainer.new()
 	_tax_card.custom_minimum_size.x = 282
+	_tax_card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	parent.add_child(_tax_card)
 	var taxes := VBoxContainer.new()
 	taxes.add_theme_constant_override("separation", 6)
@@ -896,7 +909,7 @@ func _build_taxes(parent: HBoxContainer) -> void:
 		var cat: int = int(c["cat"])
 		taxes.add_child(_gap(4))
 		var head := HBoxContainer.new()
-		var name_label: Label = UiTheme.label(str(c["label"]), 14, c["color"] as Color)
+		var name_label: Label = _money_label(str(c["label"]), 14)
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		head.add_child(name_label)
 		var rate: Label = _money_label("", 18)
