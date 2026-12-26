@@ -89,6 +89,12 @@
     "attraction_per_tile": 0.25,
     "attraction_limit": 20.0
   },
+  "waterfront": {
+    "land_bonus": 10.0,
+    "view_radius": 3,
+    "season_summer": 1.5,
+    "unhappiness_when_closed": 4.0
+  },
   "pollution": {
     "dirty_industry": 60.0,
     "manufacturing": 30.0,
