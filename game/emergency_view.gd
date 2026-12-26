@@ -135,8 +135,13 @@ func _start(key: String, cat: String, from: Vector2i, to: Vector2i) -> bool:
 	if route.is_empty():
 		return false
 	var node: MeshInstance3D = MeshInstance3D.new()
-	node.mesh = _mesh(cat)
-	node.material_override = _paint
+	var owner_mesh: ArrayMesh = OwnerModels.vehicle_mesh("vehicles/Ambulance.glb", 5.6, 0.0) if cat == "health" else null
+	if owner_mesh != null:
+		node.mesh = owner_mesh
+		node.material_override = null
+	else:
+		node.mesh = _mesh(cat)
+		node.material_override = _paint
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.visibility_range_end = 1800.0
 	add_child(node)

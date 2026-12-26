@@ -499,26 +499,46 @@ func _ensure_assets() -> void:
 		return
 	_foliage_mat = ShaderNoise.make_material("res://game/shaders/foliage.gdshader")
 	for sp: int in range(SPECIES_COUNT):
-		_full.append(_add_layer("TreesFull_%d" % sp, TreeModels.species(sp), 0.0, LOD_FULL_DIST, false, false))
-	_mid_crown = _add_layer("TreesMidCrown", TreeModels.simple_crown(MID_CROWN.y, MID_CROWN.x), LOD_FULL_DIST, LOD_MID_DIST, false, true)
-	_mid_cone = _add_layer("TreesMidCone", TreeModels.simple_cone(MID_CONE.y, MID_CONE.x), LOD_FULL_DIST, LOD_MID_DIST, false, true)
+		var pair: Dictionary = OwnerModels.tree_species(sp)
+		if not pair.is_empty():
+			_full.append(_add_layer_mat("TreesFull_%d" % sp, pair["near"] as Mesh, null, 0.0, LOD_FULL_DIST, false, false))
+		else:
+			_full.append(_add_layer("TreesFull_%d" % sp, TreeModels.species(sp), 0.0, LOD_FULL_DIST, false, false))
+	var crown_pair: Dictionary = OwnerModels.tree_species(1)
+	var cone_pair: Dictionary = OwnerModels.tree_species(0)
+	if not crown_pair.is_empty():
+		_mid_crown = _add_layer_mat("TreesMidCrown", crown_pair["mid"] as Mesh, null, LOD_FULL_DIST, LOD_MID_DIST, false, false)
+	else:
+		_mid_crown = _add_layer("TreesMidCrown", TreeModels.simple_crown(MID_CROWN.y, MID_CROWN.x), LOD_FULL_DIST, LOD_MID_DIST, false, true)
+	if not cone_pair.is_empty():
+		_mid_cone = _add_layer_mat("TreesMidCone", cone_pair["mid"] as Mesh, null, LOD_FULL_DIST, LOD_MID_DIST, false, false)
+	else:
+		_mid_cone = _add_layer("TreesMidCone", TreeModels.simple_cone(MID_CONE.y, MID_CONE.x), LOD_FULL_DIST, LOD_MID_DIST, false, true)
 	_far = _add_layer("TreesFar", TreeModels.far_crown(FAR_SHAPE.y, FAR_SHAPE.x * 2.0), LOD_MID_DIST, LOD_BILLBOARD_DIST, false, true)
 	_far.cell_m = ChunkedMultiMesh.CELL_M * float(FAR_GROUP)
 	# Detailed trees borrow the shadow of the simple ones: the difference can't be seen on the ground.
-	_shade_crown = _add_layer("TreeShadowsCrown", _mid_crown.mesh, 0.0, LOD_FULL_DIST, true, false)
-	_shade_cone = _add_layer("TreeShadowsCone", _mid_cone.mesh, 0.0, LOD_FULL_DIST, true, false)
+	_shade_crown = _add_layer("TreeShadowsCrown", TreeModels.simple_crown(MID_CROWN.y, MID_CROWN.x), 0.0, LOD_FULL_DIST, true, false)
+	_shade_cone = _add_layer("TreeShadowsCone", TreeModels.simple_cone(MID_CONE.y, MID_CONE.x), 0.0, LOD_FULL_DIST, true, false)
 	# A plain material: a shadow needs no leaves or wind.
 	var shade_mat: StandardMaterial3D = StandardMaterial3D.new()
 	_shade_crown.material = shade_mat
 	_shade_cone.material = shade_mat
 	_shade_crown.shadow_only = true
 	_shade_cone.shadow_only = true
-	_bushes = _add_layer("Bushes", TreeModels.bush(), 0.0, DETAIL_DIST, false, false)
+	var bush_pair: Dictionary = OwnerModels.bush_pair()
+	if not bush_pair.is_empty():
+		_bushes = _add_layer_mat("Bushes", bush_pair["near"] as Mesh, null, 0.0, DETAIL_DIST, false, false)
+	else:
+		_bushes = _add_layer("Bushes", TreeModels.bush(), 0.0, DETAIL_DIST, false, false)
 	_rocks = _add_layer("Rocks", TreeModels.rock(), 0.0, DETAIL_DIST * 1.4, false, false)
 	_tufts = _add_layer("GrassTufts", TreeModels.tuft(), 0.0, TUFT_DIST, false, false)
 
 
 func _add_layer(n_name: String, mesh: Mesh, v_begin: float, v_end: float, shadows: bool, colors: bool) -> ChunkedMultiMesh:
-	var layer: ChunkedMultiMesh = ChunkedMultiMesh.create(n_name, mesh, _foliage_mat, v_begin, v_end, shadows, colors)
+	return _add_layer_mat(n_name, mesh, _foliage_mat, v_begin, v_end, shadows, colors)
+
+
+func _add_layer_mat(n_name: String, mesh: Mesh, mat: Material, v_begin: float, v_end: float, shadows: bool, colors: bool) -> ChunkedMultiMesh:
+	var layer: ChunkedMultiMesh = ChunkedMultiMesh.create(n_name, mesh, mat, v_begin, v_end, shadows, colors)
 	add_child(layer)
 	return layer

@@ -5,6 +5,7 @@ extends Node3D
 const DEFAULT_LOD_FULL_DISTANCE: float = 340.0
 const DEFAULT_LOD_CULL_DISTANCE: float = 1600.0
 const APARTMENT_CLOSE_DISTANCE: float = 42.0
+const OWNER_CLOSE_DISTANCE: float = 95.0
 const CONSTRUCTION_DAYS: int = 12
 ## Past this many buildings each district shares fewer model variants, which cuts draw calls but keeps real architecture.
 const DENSE_CITY_BUILDINGS: int = 1800
@@ -215,7 +216,11 @@ func set_apartment_maps(use_maps: bool) -> void:
 
 
 func _full_distance(instance: MultiMeshInstance3D) -> float:
-	return minf(lod_full_distance, APARTMENT_CLOSE_DISTANCE) if instance.has_meta("blender_apartment") else lod_full_distance
+	if instance.has_meta("blender_apartment"):
+		return minf(lod_full_distance, APARTMENT_CLOSE_DISTANCE)
+	if instance.has_meta("owner_building"):
+		return minf(lod_full_distance, OWNER_CLOSE_DISTANCE)
+	return lod_full_distance
 
 
 func set_lod_distances(full_dist: float, cull_dist: float) -> void:
@@ -257,8 +262,12 @@ func _mesh_params(b: Dictionary, chunk: Vector2i, dense: bool) -> Dictionary:
 		if floors > 5:
 			floors = floors / 3 * 3
 	var apartment: String = ""
+	var owner_building: String = ""
 	var abandoned: bool = bool(b.get("abandoned", false))
-	if not abandoned and int(b.get("zone_cat", 0)) == Zones.Category.RESIDENTIAL and int(b.get("density", 1)) >= 2:
+	var zone_cat: int = int(b.get("zone_cat", 0))
+	var density: int = int(b.get("density", 1))
+	var sz: Vector2i = b["size"] as Vector2i
+	if not abandoned and zone_cat == Zones.Category.RESIDENTIAL and density >= 2 and (sz.x >= 3 or sz.y >= 3):
 		# Keep storeys and doors close to authored proportions before fitting
 		# the whole silhouette to the existing lot and far mesh.
 		if floors >= 9:
@@ -267,8 +276,56 @@ func _mesh_params(b: Dictionary, chunk: Vector2i, dense: bool) -> Dictionary:
 			apartment = "white" if floors == 8 and variant % 2 == 0 else "red"
 		else:
 			apartment = "brown"
+	elif not abandoned and (zone_cat == Zones.Category.RESIDENTIAL or zone_cat == Zones.Category.COMMERCIAL):
+		owner_building = _pick_owner_building(b, floors, variant, dense)
 	return {"style": style_id, "size": b["size"], "floors": floors, "tier": tier, "variant": variant,
-		"abandoned": abandoned, "apartment": apartment}
+		"abandoned": abandoned, "apartment": apartment, "owner_building": owner_building}
+
+
+func _pick_owner_building(b: Dictionary, floors: int, variant: int, dense: bool) -> String:
+	var zone_cat: int = int(b.get("zone_cat", 0))
+	var density: int = int(b.get("density", 1))
+	var kind: String = str(b.get("kind", ""))
+	if dense:
+		if zone_cat == Zones.Category.RESIDENTIAL:
+			return "Street_Row_01"
+		return "Street_Row_05" if density >= 3 or kind == "offices" else "Street_Row_04"
+	var corner: bool = _is_corner_lot(b)
+	if corner:
+		if zone_cat == Zones.Category.COMMERCIAL and (density >= 3 or kind == "offices" or floors >= 6):
+			return "Street_Corner_02"
+		if zone_cat == Zones.Category.COMMERCIAL or density >= 2:
+			return "Street_Corner_03" if variant % 2 == 0 else "Street_Corner_01"
+		return "Street_Corner_01"
+	if zone_cat == Zones.Category.RESIDENTIAL:
+		if density <= 1:
+			return "Street_Row_01" if variant % 2 == 0 else "Street_Row_04"
+		var mid_res: Array[String] = ["Street_Row_03", "Street_Row_02", "Street_Row_05"]
+		return mid_res[posmod(variant, mid_res.size())]
+	if kind == "offices" or density >= 3:
+		return "Street_Row_05" if variant % 2 == 0 else "Street_Row_02"
+	if density == 2:
+		return "Street_Row_02" if variant % 2 == 0 else "Street_Row_03"
+	return "Street_Row_04" if variant % 2 == 0 else "Street_Row_01"
+
+
+func _is_corner_lot(b: Dictionary) -> bool:
+	if sim_world == null:
+		return false
+	var origin: Vector2i = b["origin"] as Vector2i
+	var sz: Vector2i = b["size"] as Vector2i
+	var rg: RoadGraph = sim_world.road_graph
+	var has_x: bool = false
+	var has_z: bool = false
+	for dx: int in range(sz.x):
+		if rg.has_road(Vector2i(origin.x + dx, origin.y - 1)) or rg.has_road(Vector2i(origin.x + dx, origin.y + sz.y)):
+			has_z = true
+			break
+	for dy: int in range(sz.y):
+		if rg.has_road(Vector2i(origin.x - 1, origin.y + dy)) or rg.has_road(Vector2i(origin.x + sz.x, origin.y + dy)):
+			has_x = true
+			break
+	return has_x and has_z
 
 
 ## What one building picks for itself: wall colour, roof, windows, and how far its walls may leave the model's own colour.
@@ -284,6 +341,9 @@ static func own_look(building_id: int, theme: String, use_kind: int = 0) -> Colo
 
 func _batch_key_for(p: Dictionary) -> String:
 	var sz: Vector2i = p["size"] as Vector2i
+	var owner_id: String = str(p.get("owner_building", ""))
+	if not owner_id.is_empty():
+		return "owner|%s|%d|%d" % [owner_id, sz.x, sz.y]
 	return "%s|%d|%d|%d|%d|%d|%s|%s" % [p["style"], sz.x, sz.y, p["floors"], p["tier"], p["variant"],
 		"ab" if bool(p["abandoned"]) else "ok", p["apartment"]]
 
@@ -379,22 +439,39 @@ func _rebuild_chunk(chunk: Vector2i, by_key: Dictionary, dense: bool) -> void:
 		var is_abandoned: bool = bool(sample.get("abandoned", false))
 		var mat: ShaderMaterial = _abandoned_material if is_abandoned else _facade_material
 		var params: Dictionary = _mesh_params(sample, chunk, dense)
-		var pack: Dictionary = _mesh_pack_for(params, ts)
-		var full_mesh: Mesh = pack["full"] as Mesh
-		var mid_mesh: Mesh = pack["mid"] as Mesh
-		var far_mesh: Mesh = pack["far"] as Mesh
-		var apartment: Dictionary = BlenderApartment.model_pair(params["apartment"])
-		var near_mat: ShaderMaterial = mat
+		var owner_id: String = str(params.get("owner_building", ""))
+		var owner_pack: Dictionary = OwnerModels.street_building(owner_id) if not owner_id.is_empty() else {}
+		var full_mesh: Mesh
+		var mid_mesh: Mesh
+		var far_mesh: Mesh
+		var apartment: Dictionary = {}
+		var near_mat: Material = mat
+		var far_mat: Material = mat
 		var close_distance: float = lod_full_distance
 		var source_bounds := AABB()
-		if not apartment.is_empty():
-			full_mesh = apartment["close"] as Mesh
-			mid_mesh = apartment["mid"] as Mesh
-			source_bounds = full_mesh.get_aabb().merge(mid_mesh.get_aabb())
-			if _apartment_material == null:
-				_apartment_material = BlenderApartment.material(_apartment_maps)
-			near_mat = _apartment_material
-			close_distance = minf(lod_full_distance, APARTMENT_CLOSE_DISTANCE)
+		var owner_base: Vector3 = Vector3.ONE
+		if not owner_pack.is_empty():
+			full_mesh = owner_pack["near"] as Mesh
+			mid_mesh = owner_pack["mid"] as Mesh
+			far_mesh = owner_pack["far"] as Mesh
+			owner_base = owner_pack["base_size"] as Vector3
+			near_mat = null
+			far_mat = null
+			close_distance = minf(lod_full_distance, OWNER_CLOSE_DISTANCE)
+		else:
+			var pack: Dictionary = _mesh_pack_for(params, ts)
+			full_mesh = pack["full"] as Mesh
+			mid_mesh = pack["mid"] as Mesh
+			far_mesh = pack["far"] as Mesh
+			apartment = BlenderApartment.model_pair(params["apartment"])
+			if not apartment.is_empty():
+				full_mesh = apartment["close"] as Mesh
+				mid_mesh = apartment["mid"] as Mesh
+				source_bounds = full_mesh.get_aabb().merge(mid_mesh.get_aabb())
+				if _apartment_material == null:
+					_apartment_material = BlenderApartment.material(_apartment_maps)
+				near_mat = _apartment_material
+				close_distance = minf(lod_full_distance, APARTMENT_CLOSE_DISTANCE)
 		var short_name: String = b_key.replace("|", "_").get_file().get_basename()
 
 		var mmi: MultiMeshInstance3D = _get_or_create_mmi(existing, b_key, "Bld_%d_%d_%s" % [chunk.x, chunk.y, short_name], full_mesh, near_mat, 0.0, close_distance)
@@ -402,16 +479,19 @@ func _rebuild_chunk(chunk: Vector2i, by_key: Dictionary, dense: bool) -> void:
 		if not apartment.is_empty():
 			mmi.set_meta("blender_apartment", true)
 			mmmi.set_meta("blender_apartment", true)
+		elif not owner_pack.is_empty():
+			mmi.set_meta("owner_building", true)
+			mmmi.set_meta("owner_building", true)
 		var smmi: MultiMeshInstance3D = _get_or_create_mmi(existing_shadow, b_key, "BldShadow_%d_%d_%s" % [chunk.x, chunk.y, short_name], far_mesh, mat, 0.0, lod_full_distance, true)
 
 		var mm_ref: MultiMesh = mmi.multimesh
 		var mmm_ref: MultiMesh = mmmi.multimesh
 		# From far away the variants and tiers of one style and height look the same, so they share a batch.
-		var far_key: String = "%s|%d|%d|%d|%s" % [b_key.get_slice("|", 0), int(b_key.get_slice("|", 1)), int(b_key.get_slice("|", 2)), int(b_key.get_slice("|", 3)) / 3, b_key.get_slice("|", 6)]
+		var far_key: String = b_key if not owner_pack.is_empty() else "%s|%d|%d|%d|%s" % [b_key.get_slice("|", 0), int(b_key.get_slice("|", 1)), int(b_key.get_slice("|", 2)), int(b_key.get_slice("|", 3)) / 3, b_key.get_slice("|", 6)]
 		if not far.has(far_key):
 			var xforms: Array[Transform3D] = []
 			var owns: Array[Color] = []
-			far[far_key] = {"mesh": far_mesh, "mat": mat, "xforms": xforms, "own": owns}
+			far[far_key] = {"mesh": far_mesh, "mat": far_mat, "xforms": xforms, "own": owns}
 		var far_entry: Dictionary = far[far_key] as Dictionary
 		mm_ref.instance_count = list.size()
 		mmm_ref.instance_count = list.size()
@@ -427,7 +507,16 @@ func _rebuild_chunk(chunk: Vector2i, by_key: Dictionary, dense: bool) -> void:
 			var basis: Basis = Basis(Vector3.UP, yaw)
 			var xf: Transform3D = Transform3D(basis, Vector3(cx, gy, cz))
 			var near_transform: Transform3D = xf
-			if not apartment.is_empty():
+			var far_transform: Transform3D = xf
+			if not owner_pack.is_empty():
+				var local_size: Vector2i = Vector2i(sz.y, sz.x) if absf(basis.z.x) > 0.5 else sz
+				var sx: float = (float(local_size.x) * ts * 0.96) / maxf(0.1, owner_base.x)
+				var sz_scale: float = (float(local_size.y) * ts * 0.96) / maxf(0.1, owner_base.z)
+				var target_h: float = float(b.get("height_m", owner_base.y))
+				var sy: float = clampf(target_h / maxf(0.1, owner_base.y), 0.55, 2.2)
+				near_transform = xf.scaled_local(Vector3(sx, sy, sz_scale))
+				far_transform = near_transform
+			elif not apartment.is_empty():
 				var local_size: Vector2i = Vector2i(sz.y, sz.x) if absf(basis.z.x) > 0.5 else sz
 				var extent: Vector3 = source_bounds.position.abs().max(source_bounds.end.abs())
 				var factor := Vector3(float(local_size.x) * ts / (2.0 * extent.x),
@@ -436,8 +525,8 @@ func _rebuild_chunk(chunk: Vector2i, by_key: Dictionary, dense: bool) -> void:
 				near_transform = xf.scaled_local(factor)
 			mm_ref.set_instance_transform(i, near_transform)
 			mmm_ref.set_instance_transform(i, near_transform)
-			(far_entry["xforms"] as Array[Transform3D]).append(xf)
-			smmi.multimesh.set_instance_transform(i, xf)
+			(far_entry["xforms"] as Array[Transform3D]).append(far_transform)
+			smmi.multimesh.set_instance_transform(i, far_transform)
 			var own: Color = own_look(int(b.get("id", 0)), str(b.get("theme", "")), int(b.get("zone_cat", 0)))
 			mm_ref.set_instance_custom_data(i, own)
 			mmm_ref.set_instance_custom_data(i, own)
@@ -475,7 +564,7 @@ func _rebuild_far_block(block: Vector2i) -> void:
 	var nodes: Array[MultiMeshInstance3D] = []
 	for key: Variant in merged.keys():
 		var e: Dictionary = merged[key] as Dictionary
-		var mmi: MultiMeshInstance3D = _get_or_create_mmi(existing, str(key), "BldFar_%d_%d_%d" % [block.x, block.y, nodes.size()], e["mesh"] as Mesh, e["mat"] as ShaderMaterial, mid_dist, lod_cull_distance)
+		var mmi: MultiMeshInstance3D = _get_or_create_mmi(existing, str(key), "BldFar_%d_%d_%d" % [block.x, block.y, nodes.size()], e["mesh"] as Mesh, e["mat"] as Material, mid_dist, lod_cull_distance)
 		var xforms: Array[Transform3D] = e["xforms"] as Array[Transform3D]
 		mmi.multimesh.mesh = e["mesh"] as Mesh
 		mmi.multimesh.instance_count = xforms.size()
@@ -510,7 +599,7 @@ func _store_chunk_dict(store: Dictionary, chunk: Vector2i, existing: Dictionary)
 		store[chunk] = existing
 
 
-func _get_or_create_mmi(dict: Dictionary, key: String, node_name: String, mesh: Mesh, mat: ShaderMaterial, r_begin: float, r_end: float, shadow_only: bool = false) -> MultiMeshInstance3D:
+func _get_or_create_mmi(dict: Dictionary, key: String, node_name: String, mesh: Mesh, mat: Material, r_begin: float, r_end: float, shadow_only: bool = false) -> MultiMeshInstance3D:
 	var mmi: MultiMeshInstance3D = dict.get(key) as MultiMeshInstance3D
 	if mmi == null:
 		var mm: MultiMesh = MultiMesh.new()
