@@ -378,6 +378,8 @@ static func _test_main_menu_actions(check: Callable) -> void:
 		quit_btn.pressed.emit()
 		check.call(signals["quit"], "T04 MainMenu: 'Quit' button emits quit_requested")
 
+	if menu.ai_player != null:
+		menu.ai_player.free()
 	menu.free()
 
 
