@@ -40,7 +40,7 @@ static func _test_spawn_near_homes(assert_fn: Callable) -> void:
 	for step: int in range(600):
 		view._process(0.1)
 	assert_fn.call(view._animals.size() > 0, "Animals spawn near farms and parks (%d)" % view._animals.size())
-	world.free()
+	view.free()
 
 
 static func _test_cap_respected(assert_fn: Callable) -> void:
@@ -50,7 +50,7 @@ static func _test_cap_respected(assert_fn: Callable) -> void:
 	for step: int in range(600):
 		view._process(0.1)
 	assert_fn.call(view._animals.size() <= AnimalView.MAX_ANIMALS, "Animal count stays within the cap (%d of %d)" % [view._animals.size(), AnimalView.MAX_ANIMALS])
-	world.free()
+	view.free()
 
 
 static func _test_stay_near_home(assert_fn: Callable) -> void:
@@ -65,7 +65,7 @@ static func _test_stay_near_home(assert_fn: Callable) -> void:
 		var pos: Vector3 = u["pos"] as Vector3
 		var home_pos: Vector3 = world.terrain.tile_to_world(home.x, home.y)
 		assert_fn.call(pos.distance_to(home_pos) < limit, "Animal stays near its home (%.1f m < %.1f m)" % [pos.distance_to(home_pos), limit])
-	world.free()
+	view.free()
 
 
 static func _test_off_on_low(assert_fn: Callable) -> void:
@@ -78,4 +78,4 @@ static func _test_off_on_low(assert_fn: Callable) -> void:
 	for step: int in range(200):
 		view._process(0.1)
 	assert_fn.call(view._animals.size() == 0, "No animals spawn on Low quality (%d)" % view._animals.size())
-	world.free()
+	view.free()
