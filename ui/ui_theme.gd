@@ -410,7 +410,7 @@ static func _update_frost_entry(entry: Dictionary) -> void:
 static func _refresh_frost_materials() -> void:
 	var alive: Array[Dictionary] = []
 	for entry: Dictionary in _frost_materials:
-		if is_instance_valid(entry["panel"] as Object):
+		if is_instance_valid(entry["panel"]):
 			_update_frost_entry(entry)
 			alive.append(entry)
 	_frost_materials = alive
