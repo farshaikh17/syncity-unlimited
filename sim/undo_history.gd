@@ -70,7 +70,6 @@ func _on_about_to_run(cmd: Dictionary) -> void:
 		_before["waterfront"] = _world.waterfront.layer.raw_bytes().duplicate()
 	if int(cmd["type"]) == CommandBus.CommandType.ZONE_AREA:
 		_before["occupied"] = _world.tile_to_building.duplicate()
-	_world.last_land_change = {}
 
 
 func _on_dispatched(cmd: Dictionary) -> void:
