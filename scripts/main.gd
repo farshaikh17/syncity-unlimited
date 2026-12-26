@@ -572,7 +572,16 @@ func _quit_game() -> void:
 	dialog.dialog_text = "Save this city before quitting?" if _is_players_city else "Quit the game?"
 	dialog.ok_button_text = "Save and quit" if _is_players_city else "Quit"
 	dialog.cancel_button_text = "Keep playing" if _is_players_city else "Cancel"
-	dialog.theme = UiTheme.get_theme()
+	var prompt_theme: Theme = UiTheme.get_theme().duplicate() as Theme
+	prompt_theme.set_stylebox("panel", "AcceptDialog", UiTheme.box(UiTheme.WINDOW_BG, 0, 16))
+	prompt_theme.set_color("font_focus_color", "Button", UiTheme.TEXT)
+	dialog.theme = prompt_theme
+	var confirm: Button = dialog.get_ok_button()
+	confirm.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PICKED, UiTheme.RADIUS_BUTTON, 12))
+	confirm.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.PICKED.lightened(0.08), UiTheme.RADIUS_BUTTON, 12))
+	confirm.add_theme_color_override("font_color", UiTheme.ON_PICKED)
+	confirm.add_theme_color_override("font_hover_color", UiTheme.ON_PICKED)
+	UiTheme.enable_keyboard(confirm)
 	dialog.exclusive = true
 	dialog.confirmed.connect(func() -> void:
 		_dismiss_quit(dialog)
