@@ -83,22 +83,23 @@ const ITEMS: Dictionary = {
 		{"label": "Cafe", "waterfront": "cafe", "text": "Seaside cafe. Draws visitors and adds attraction."},
 	],
 	"homes": [
-		{"label": "Small Homes", "zone": Zones.Type.RESIDENTIAL_LOW, "text": "Houses. Needs power."},
-		{"label": "Apartments", "zone": Zones.Type.RESIDENTIAL_MEDIUM, "text": "Needs water and services."},
-		{"label": "Towers", "zone": Zones.Type.RESIDENTIAL_HIGH, "text": "Needs a very nice area."},
+		{"label": "Small Homes", "display_label": "Low Density Homes", "density": "Low", "zone": Zones.Type.RESIDENTIAL_LOW, "text": "Houses and cottages. Needs power. Zoning costs nothing — homes grow here by themselves."},
+		{"label": "Apartments", "display_label": "Medium Density Homes", "density": "Medium", "zone": Zones.Type.RESIDENTIAL_MEDIUM, "text": "Apartments and townhouses. Needs water and services. Zoning costs nothing — buildings grow by themselves."},
+		{"label": "Towers", "display_label": "High Density Homes", "density": "High", "zone": Zones.Type.RESIDENTIAL_HIGH, "text": "High-rise residential towers. Needs a very nice area. Zoning costs nothing — buildings grow by themselves."},
 		{"label": "Remove Zone", "zone": Zones.Type.NONE, "text": "Clears zoning. Buildings, roads and utilities stay."},
 	],
 	"shops": [
-		{"label": "Small Shops", "zone": Zones.Type.COMMERCIAL_LOW, "text": "Corner shops. Needs power."},
-		{"label": "Shopping Centre", "zone": Zones.Type.COMMERCIAL_MEDIUM, "text": "Needs water and customers."},
-		{"label": "Offices", "zone": Zones.Type.COMMERCIAL_HIGH, "text": "Needs a very nice area."},
+		{"label": "Small Shops", "display_label": "Low Density Shops", "density": "Low", "zone": Zones.Type.COMMERCIAL_LOW, "text": "Corner shops. Needs power. Zoning costs nothing — shops grow here by themselves."},
+		{"label": "Shopping Centre", "display_label": "Medium Density Shops", "density": "Medium", "zone": Zones.Type.COMMERCIAL_MEDIUM, "text": "Mid-rise shops and centres. Needs water and customers. Zoning costs nothing — buildings grow by themselves."},
+		{"label": "Offices", "display_label": "High Density Shops", "density": "High", "zone": Zones.Type.COMMERCIAL_HIGH, "text": "High-rise offices and towers. Needs a very nice area. Zoning costs nothing — buildings grow by themselves."},
 		{"label": "Remove Zone", "zone": Zones.Type.NONE, "text": "Clears zoning. Buildings, roads and utilities stay."},
 	],
 	"industry": [
-		{"label": "Workshops", "zone": Zones.Type.INDUSTRIAL_LOW, "text": "Jobs with a little smoke."},
-		{"label": "Factories", "zone": Zones.Type.INDUSTRIAL_MEDIUM, "text": "Many jobs, dirty air."},
-		{"label": "Heavy Industry", "zone": Zones.Type.INDUSTRIAL_HIGH, "text": "Most jobs. Needs cheap land."},
-		{"label": "Farm Estate", "service": "farm_estate", "text": "Grows crops. Build on fertile land."},
+		{"label": "Workshops", "display_label": "Low Density Industry", "density": "Low", "zone": Zones.Type.INDUSTRIAL_LOW, "text": "Small workshops. Jobs with a little smoke. Zoning costs nothing — workshops grow here by themselves."},
+		{"label": "Factories", "display_label": "Medium Density Industry", "density": "Medium", "zone": Zones.Type.INDUSTRIAL_MEDIUM, "text": "Medium factories. Many jobs, dirty air. Zoning costs nothing — factories grow here by themselves."},
+		{"label": "Heavy Industry", "display_label": "High Density Industry", "density": "High", "zone": Zones.Type.INDUSTRIAL_HIGH, "text": "Heavy industry. Most jobs, needs cheap land. Zoning costs nothing — buildings grow by themselves."},
+		{"label": "Remove Zone", "zone": Zones.Type.NONE, "text": "Clears zoning. Buildings, roads and utilities stay."},
+		{"label": "Farm Estate", "service": "farm_estate", "text": "Grows crops. Build on fertile land. Placed directly (costs money to build and run)."},
 		{"label": "Coal Mine", "service": "coal_mine", "text": "Digs coal. Build on a coal deposit."},
 		{"label": "Oil Well", "service": "oil_well", "text": "Pumps oil and gas. Build on an oil field."},
 		{"label": "Ore Mine", "service": "ore_mine", "text": "Digs ore to sell. Build on an ore deposit."},
@@ -106,7 +107,6 @@ const ITEMS: Dictionary = {
 		{"label": "Plastics Plant", "service": "plastics_plant", "text": "Makes plastics from your oil and gas."},
 		{"label": "Electronics", "service": "electronics_factory", "text": "Makes electronics from steel and plastics."},
 		{"label": "Fuel Refinery", "service": "fuel_refinery", "text": "Turns oil into fuel. Polluting."},
-		{"label": "Remove Zone", "zone": Zones.Type.NONE, "text": "Clears zoning. Buildings, roads and utilities stay."},
 	],
 	"power": [
 		{"label": "Wind Turbine", "service": "wind_turbine", "text": "Clean, but small."},
@@ -303,9 +303,13 @@ func setup(p_controller: ToolController, p_utility_view: UtilityView = null) -> 
 func has_button_label(label_text: String) -> bool:
 	for items_v: Variant in ITEMS.values():
 		for item: Dictionary in (items_v as Array):
-			if str(item["label"]) == label_text:
+			if str(item["label"]) == label_text or str(item.get("display_label", "")) == label_text:
 				return true
 	return false
+
+
+static func _card_title(item: Dictionary) -> String:
+	return str(item.get("display_label", item["label"]))
 
 
 func get_open_category() -> String:
@@ -496,13 +500,14 @@ func press_category(id: String) -> void:
 func open_tool(category: String, label_text: String) -> void:
 	for id_v: Variant in ITEMS.keys():
 		for item: Dictionary in (ITEMS[id_v] as Array):
-			if str(item["label"]) == label_text:
+			if str(item["label"]) == label_text or str(item.get("display_label", "")) == label_text:
 				category = str(id_v)
 	open_category(category)
 	for btn_v: Variant in _cards.keys():
-		if str((_cards[btn_v] as Dictionary)["label"]) == label_text and not (btn_v as Button).disabled:
+		var card_item: Dictionary = _cards[btn_v] as Dictionary
+		if (str(card_item["label"]) == label_text or str(card_item.get("display_label", "")) == label_text) and not (btn_v as Button).disabled:
 			if _open_category == "services":
-				_service_tab = service_tab(_cards[btn_v])
+				_service_tab = service_tab(card_item)
 				_rebuild_subtabs("services", "services")
 			var index: int = _page_cards().find(btn_v)
 			_page = maxi(0, floori(float(index) / CARDS_PER_PAGE))
@@ -760,50 +765,61 @@ func _fill_tray(items: Array) -> void:
 		btn.queue_free()
 	_cards.clear()
 	var waiting: Dictionary = {}
+	var disabled_by_option: bool = false
 	_tray.visible = not items.is_empty() and not _folded
 	_tray_heading.text = str(_group_def(group_of_category(_open_category))["label"])
 	for item: Dictionary in items:
-		var opens: int = _hidden_until(item)
-		if opens > 0:
-			waiting[str(item["label"])] = opens
-			continue
 		var btn: Button = _make_card(item)
 		_tray_row.add_child(btn)
 		_cards[btn] = item
-	_coming_note.visible = not waiting.is_empty()
-	_coming_note.text = Beginner.coming(waiting) if not waiting.is_empty() else ""
+		if btn.disabled:
+			var pop: int = _unlock_population(item)
+			if pop > 0:
+				waiting[_card_title(item)] = pop
+			elif _lock_reason(item) == "Switched off in City Options":
+				disabled_by_option = true
+	if not waiting.is_empty():
+		_coming_note.visible = true
+		_coming_note.text = "Next to unlock — " + Beginner.coming(waiting)
+	elif disabled_by_option:
+		_coming_note.visible = true
+		_coming_note.text = "Switched off in City Options (enable Future buildings to unlock)."
+	else:
+		_coming_note.visible = false
+		_coming_note.text = ""
 	_show_page()
 	_paint_cards()
 
 
-## In beginner mode, the people needed before this entry shows; 0 when it shows now.
-func _hidden_until(item: Dictionary) -> int:
-	var world: SimWorld = _tool_controller.sim_world if _tool_controller != null else null
-	if world == null or not world.options.beginner:
-		return 0
-	var later: int = Beginner.opens_at(world, str(item["label"]))
-	if later > 0:
-		return later
+## Every tool shows from the start (locked ones appear greyed out with how to unlock them).
+func _hidden_until(_item: Dictionary) -> int:
+	return 0
+
+
+func _unlock_population(item: Dictionary) -> int:
 	var reason: String = _lock_reason(item)
 	if not reason.begins_with("Opens at "):
-		return 0 # open, or locked for another reason, which the card explains
+		return 0
 	return int(reason.trim_prefix("Opens at ").trim_suffix(" people").replace(",", ""))
 
 
-## A card: the picture, then the name and the price.
+## A card: the picture, then the name and the price (or unlock threshold when locked).
 func _make_card(item: Dictionary) -> Button:
 	var btn: Button = Button.new()
 	btn.toggle_mode = true
 	btn.custom_minimum_size = Vector2(MIN_CARD_WIDTH, 128)
 	btn.set_meta("label", str(item["label"]))
+	var title_text: String = _card_title(item)
 	var lock_reason: String = _lock_reason(item)
 	btn.disabled = not lock_reason.is_empty()
-	btn.tooltip_text = "%s\n%s" % [str(item["label"]), lock_reason if btn.disabled else _price_text(item)]
+	btn.tooltip_text = "%s\n%s" % [title_text, _unlock_details(item) if btn.disabled else _price_text(item)]
 	UiTheme.flat(btn)
 	var box: VBoxContainer = _fill_box(btn, 5)
 	var picture: CardPicture = CardPicture.create(CardPicture.id_of(item), btn.disabled)
 	picture.custom_minimum_size = Vector2(0, 76)
 	box.add_child(picture)
+	if item.has("density"):
+		picture.add_child(_density_badge(item, btn.disabled))
 	if btn.disabled:
 		var lock: ToolIcon = ToolIcon.create("lock", 22.0, UiTheme.AMBER)
 		lock.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -814,7 +830,7 @@ func _make_card(item: Dictionary) -> Button:
 	box.add_child(words)
 	# Two lines at a stable, readable size; the narrower card width is real
 	# (the grid compresses cards when a category contains many entries).
-	var title: Label = UiTheme.label(str(item["label"]), 12)
+	var title: Label = UiTheme.label(title_text, 12)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -850,18 +866,51 @@ func _make_card(item: Dictionary) -> Button:
 	return btn
 
 
+static func _density_badge(item: Dictionary, is_locked: bool) -> PanelContainer:
+	var pill := PanelContainer.new()
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.position = Vector2(4, 4)
+	var z: int = int(item.get("zone", Zones.Type.NONE))
+	var bg: Color = UiTheme.LIGHT_HOME
+	if z in [Zones.Type.COMMERCIAL_LOW, Zones.Type.COMMERCIAL_MEDIUM, Zones.Type.COMMERCIAL_HIGH]:
+		bg = UiTheme.LIGHT_SHOP
+	elif z in [Zones.Type.INDUSTRIAL_LOW, Zones.Type.INDUSTRIAL_MEDIUM, Zones.Type.INDUSTRIAL_HIGH]:
+		bg = UiTheme.LIGHT_IND
+	if is_locked:
+		bg = Color(0.32, 0.34, 0.38, 0.92)
+	else:
+		bg = Color(bg.r, bg.g, bg.b, 0.94)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 5
+	sb.content_margin_right = 5
+	sb.content_margin_top = 1
+	sb.content_margin_bottom = 1
+	pill.add_theme_stylebox_override("panel", sb)
+	var d: String = str(item.get("density", ""))
+	var short_d: String = "MED" if d == "Medium" else d.to_upper()
+	var lbl: Label = UiTheme.label(short_d, 10, Color.WHITE)
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_child(lbl)
+	return pill
+
+
 ## Preview a tool without changing the active selection.
 func _explain(btn: Button) -> void:
 	if not _cards.has(btn):
 		return
 	var item: Dictionary = _cards[btn] as Dictionary
-	_info_name.text = str(item["label"])
+	_info_name.text = _card_title(item)
 	_info.text = _detail_text(item)
 	var rows: PackedStringArray = []
 	if btn.disabled:
-		rows.append(_lock_reason(item))
+		var prefix: String = "How to earn    " if _open_category in ["rewards", "special", "future"] else "How to unlock    "
+		rows.append(prefix + _unlock_details(item))
 	var cost: String = _price_text(item)
-	if not cost.is_empty():
+	if item.has("zone") and int(item["zone"]) != Zones.Type.NONE:
+		rows.append("Cost    Free to zone (buildings grow by themselves)")
+	elif not cost.is_empty():
 		rows.append("To build    " + cost)
 	var def: Dictionary = _get_def(item)
 	if int(def.get("upkeep", 0)) > 0:
@@ -1042,7 +1091,7 @@ func _get_def(item: Dictionary) -> Dictionary:
 
 func _price_text(item: Dictionary) -> String:
 	if item.has("zone"):
-		return "Free"
+		return "Free" if int(item["zone"]) == Zones.Type.NONE else "Free to zone"
 	if item.has("price"):
 		return str(item["price"])
 	if item.has("panel"):
@@ -1054,7 +1103,7 @@ func _price_text(item: Dictionary) -> String:
 	if def.is_empty():
 		return ""
 	if int(def.get("cost", 0)) == 0:
-		return "Free"
+		return "Free gift" if str(item.get("service", "")) == "mayor_house" else "Free"
 	return UiTheme.money(int(def.get("cost", 0))) + ("/tile" if item.has("road") or str(item.get("service", "")) in ["power_line", "water_pipe"] else "")
 
 
@@ -1094,7 +1143,8 @@ func _lock_reason(item: Dictionary) -> String:
 			return ""
 		key = ["", "zone_low", "zone_medium", "zone_high"][Zones.density_of(int(item["zone"]))]
 	elif key.is_empty():
-		return "" # nothing to earn, like stop signs and traffic lights
+		var later: int = Beginner.opens_at(world, str(item["label"]))
+		return "Opens at %s people" % UiTheme.number(later) if later > 0 else ""
 	elif world.milestones.is_unlocked(key):
 		return world.special_building_problem(key)
 	if world.options.future == "never" and CityOptions.FUTURE_KEYS.has(key):
@@ -1103,3 +1153,24 @@ func _lock_reason(item: Dictionary) -> String:
 		if (m.get("unlocks", []) as Array).has(key):
 			return "Opens at %s people" % UiTheme.number(int(m["population"]))
 	return "Locked"
+
+
+## Full unlock explanation for tooltips and the detail column, including rating or mega-project requirements.
+func _unlock_details(item: Dictionary) -> String:
+	var base: String = _lock_reason(item)
+	if base.is_empty() or base == "Switched off in City Options":
+		return base
+	var def: Dictionary = _get_def(item)
+	var extras: PackedStringArray = PackedStringArray()
+	var rating_req: int = int(def.get("rating", 0))
+	if rating_req > 0 and not base.contains("like you"):
+		extras.append("mayor rating %d+" % rating_req)
+	var needs_pop: int = int(def.get("needs_people", 0))
+	var milestone_pop: int = _unlock_population(item)
+	if needs_pop > milestone_pop:
+		extras.append("%s people to start" % UiTheme.number(needs_pop))
+	if bool(def.get("wonder", false)):
+		extras.append("one per region")
+	if extras.is_empty():
+		return base
+	return "%s (%s)" % [base, ", ".join(extras)]
