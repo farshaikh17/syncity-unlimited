@@ -5,10 +5,10 @@ extends Node3D
 ## Grid spacing, in tiles, of the land drawn around the map.
 const APRON_STEP: int = 4
 const FAR_LAND_M: float = 7000.0
-const GRASS_LUSH: Color = Color(0.18, 0.30, 0.11)
-const GRASS_FRESH: Color = Color(0.25, 0.36, 0.14)
-const WATER_SHALLOW: Color = Color(0.14, 0.38, 0.44)
-const WATER_DEEP: Color = Color(0.06, 0.16, 0.28)
+const GRASS_LUSH: Color = Color(0.14, 0.34, 0.08)
+const GRASS_FRESH: Color = Color(0.20, 0.43, 0.11)
+const WATER_SHALLOW: Color = Color(0.10, 0.38, 0.58)
+const WATER_DEEP: Color = Color(0.03, 0.16, 0.42)
 
 static var _terrain_tex_cache: Dictionary = {}
 
@@ -43,25 +43,10 @@ static func _load_terrain_tex(path: String) -> Texture2D:
 
 
 func _bind_terrain_textures(mat: ShaderMaterial) -> void:
-	var bindings: Dictionary = {
-		"grass_lush_tex": "res://assets/textures/grass_01/color.jpg",
-		"grass_lush_norm": "res://assets/textures/grass_01/normal.jpg",
-		"grass_lush_rough": "res://assets/textures/grass_01/roughness.jpg",
-		"grass_dry_tex": "res://assets/textures/grass_02/color.jpg",
-		"grass_dry_norm": "res://assets/textures/grass_02/normal.jpg",
-		"grass_dry_rough": "res://assets/textures/grass_02/roughness.jpg",
-		"soil_tex": "res://assets/textures/soil_01/color.jpg",
-		"soil_norm": "res://assets/textures/soil_01/normal.jpg",
-		"soil_rough": "res://assets/textures/soil_01/roughness.jpg",
-		"sand_tex": "res://assets/textures/sand_01/color.jpg",
-		"sand_norm": "res://assets/textures/sand_01/normal.jpg",
-		"gravel_tex": "res://assets/textures/gravel_01/color.jpg",
-		"gravel_norm": "res://assets/textures/gravel_01/normal.jpg",
-	}
-	for param: String in bindings:
-		var tex: Texture2D = _load_terrain_tex(str(bindings[param]))
-		if tex != null:
-			mat.set_shader_parameter(param, tex)
+	# Only bind the single close-up grass albedo map; normal/roughness/extra layers were dropped in V3-921 for Intel UHD speed.
+	var tex: Texture2D = _load_terrain_tex("res://assets/textures/grass_01/color.jpg")
+	if tex != null:
+		mat.set_shader_parameter("grass_lush_tex", tex)
 
 
 func build(p_terrain: TerrainMap) -> void:
@@ -458,7 +443,7 @@ func _add_far_land(mesh: ArrayMesh, vertices: PackedVector3Array, cols: int, row
 ## The country beyond the near apron, out to the horizon, shaped in rings that get coarser.
 func _add_far_hills(st: SurfaceTool, ring: PackedVector3Array, middle: Vector3) -> void:
 	var inner: PackedVector3Array = ring.duplicate()
-	for reach: float in [400.0, 1100.0, 2400.0, 4800.0, 8500.0, FAR_LAND_M]:
+	for reach: float in [400.0, 1100.0, 2400.0, 4500.0, FAR_LAND_M]:
 		var outer: PackedVector3Array = PackedVector3Array()
 		for a: Vector3 in ring:
 			var p: Vector3 = a + (a - middle).normalized() * reach
