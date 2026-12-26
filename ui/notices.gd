@@ -49,10 +49,11 @@ func show_notice(title: String, text: String, color: Color = UiTheme.ACCENT.ligh
 	var panel: PanelContainer = PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.set_meta("title", title)
-	var look: StyleBoxFlat = UiTheme.window_box(12)
-	look.border_width_left = 2 if not category.is_empty() else 5
-	look.border_color = Color(color, 0.45) if not category.is_empty() else color
+	var look: StyleBoxFlat = UiTheme.dock_box(UiTheme.RADIUS_PANEL, 14.0)
+	look.border_width_left = 3
+	look.border_color = color
 	panel.add_theme_stylebox_override("panel", look)
+	UiTheme.apply_frost(panel, UiTheme.RADIUS_PANEL, false)
 	var col: VBoxContainer = VBoxContainer.new()
 	col.add_theme_constant_override("separation", 2)
 	panel.add_child(col)

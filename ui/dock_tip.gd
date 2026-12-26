@@ -1,16 +1,15 @@
 class_name DockTip
 extends PanelContainer
-## The words that come up over a button at the bottom of the screen. The usual tip opens at the mouse and would cover the other buttons there.
+## Floating pill tooltip above a bottom-dock button, following Daylight light/dark colours.
 
 const DELAY: float = 0.35
-const GAP: float = 8.0
+const GAP: float = 10.0
 
 var _label: Label
 var _timer: Timer
 var _words: Callable
 
 
-## `words` gives the text when the mouse rests on the button; an empty text shows nothing.
 static func attach(button: Button, words: Callable) -> DockTip:
 	var tip: DockTip = DockTip.new()
 	tip._words = words
@@ -26,13 +25,27 @@ func _init() -> void:
 	visible = false
 	z_index = 20
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL, 5, 9))
 	_label = UiTheme.label("", 13)
 	add_child(_label)
 	_timer = Timer.new()
 	_timer.one_shot = true
 	_timer.timeout.connect(open)
 	add_child(_timer)
+	_restyle()
+	UiTheme.add_listener(_restyle)
+
+
+func _restyle() -> void:
+	if not is_instance_valid(self):
+		return
+	var sb: StyleBoxFlat = UiTheme.dock_box(12, 0.0)
+	sb.content_margin_left = 14.0
+	sb.content_margin_right = 14.0
+	sb.content_margin_top = 8.0
+	sb.content_margin_bottom = 8.0
+	add_theme_stylebox_override("panel", sb)
+	if _label != null:
+		_label.add_theme_color_override("font_color", UiTheme.TEXT)
 
 
 func open() -> void:
@@ -40,6 +53,7 @@ func open() -> void:
 	var button: Control = get_parent() as Control
 	if text.is_empty() or not button.is_visible_in_tree():
 		return
+	_restyle()
 	_label.text = text
 	size = get_combined_minimum_size()
 	var room: float = get_viewport_rect().size.x - size.x - GAP

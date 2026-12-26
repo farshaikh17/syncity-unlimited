@@ -87,6 +87,8 @@ Shops and offices made by `tools/blender/make_commercial.py` (V3-812): original 
 
 The hatchback, sedan, SUV, estate, pickup, taxi, van and city bus GLBs in `assets/models/blender/vehicles/` were made for Syncity Unlimited with `tools/blender/make_vehicles.py` on 2026-12-24 (CC0 1.0).
 
+`assets/fonts/Figtree.ttf` (with licence `assets/fonts/OFL-figtree.txt`): Figtree variable font, Erik Kennedy / Google Fonts, SIL Open Font License 1.1 (allows commercial distribution with the game), copied from `docs/design/ui2/source/figtree.ttf` on 2026-12-25.
+
 ## Quaternius CC0 3D Model Packs (V3-926)
 
 Added 2026-12-26 under **CC0 1.0 Universal** (public domain, commercial use allowed). Each folder includes its original licence file. Textures in `downtown_city/` are capped at <= 1024 px. Total staged size: 44.15 MB.
