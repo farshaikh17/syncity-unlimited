@@ -13,7 +13,7 @@ Rules:
 | ID | What | Covers | Owner | Version | Result | Fault |
 |---|---|---|---|---|---|---|
 | T01 | New city on every map type and Mumbai, each start option | `sim/land_gen.gd`, `sim/map_types.gd`, `sim/city_options.gd` | OpenCode | | | |
-| T02 | Save, load, autosave, checkpoints | `sim/save_load.gd`, `sim/save_files.gd` | OpenCode | | | |
+| T02 | Save, load, autosave, checkpoints | `sim/save_load.gd`, `sim/save_files.gd` | OpenCode chat 10 | 184cfc8 | pass | |
 | T03 | Undo and redo of every tool | `sim/undo_history.gd`, `sim/command_bus.gd` | OpenCode | | | |
 | T04 | Every menu button and card does what it says | `ui/` | Antigravity | `7e8873e` (26 December) | pass ([#581](https://github.com/farshaikh17/syncity-unlimited/pull/581)) | |
 | T05 | Help topics match the game | `sim/help_topics.gd` and what each topic names | OpenCode | | | |
@@ -23,7 +23,7 @@ Rules:
 | T09 | Money and loans | `sim/budget*`, `sim/lending.gd` | ChatGPT | | | |
 | T10 | Research | `sim/research.gd` | ChatGPT | | | |
 | T11 | Ages (after V3-702) | ageing files | ChatGPT | | | |
-| T12 | Seasons and disasters | `sim/weather.gd`, disaster files | ChatGPT | | | |
+| T12 | Seasons and disasters | `sim/weather.gd`, disaster files | ChatGPT | `8559ed2` (25 December) | pass ([#556](https://github.com/farshaikh17/syncity-unlimited/pull/556)) | |
 | T13 | Speed at 50,000 and 200,000 people | `sim/` | ChatGPT | | | |
 
 ## Already covered by automatic tests (do not repeat)

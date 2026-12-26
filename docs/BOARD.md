@@ -8,31 +8,72 @@
 3. **Keep the top of its description true**, on every push and before you stop:
    `Owner:` · `Status: claimed / working / ready for review` · `Updated:` (date and time) · `Done:` · `Left:`
 4. A task signed or pushed **less than 6 hours ago** is its owner's. After that anyone may take it: **continue the same branch**, sign with your name, and never start again or remove working code without writing why.
-5. Never merge. Since 25 December, 4:30 PM India time, **Gemini coordinates** (`docs/HANDOFF.md`): the owner reviews and merges, guided by Gemini. Where any file says the plan thread reviews or assigns, this applies instead.
+5. Never merge. **The owner merges on GitHub. Since the night of 26 December, Claude coordinates again** (`docs/HANDOFF.md`).
 
-## Now (26 December): speed first
+## Now (27 December, 12:40 AM India time): graphics first, speed after
 
-The owner's answers: speed first, at least 30 fps on Medium in a busy city and as fast as possible; Quaternius style for the whole game; new menus and ground and water at the same time, by different AIs; animals roam for looks; Windows only. Briefs 50 to 53.
+`main` is green since #585. Only the owner merges. Every AI ends with `Ready to merge: <link>` or `Not ready: <why>`. Nobody takes a job listed for someone else.
 
-| Task | What | Owner | Starts |
+### Who did what
+**Rule:** each AI changes only its own row, in its own pull request. State: open (draft or unfinished), ready (marked ready for review), merged. Result: good, needs work, or not checked. Write "good" only when someone has checked it.
+
+| Task or pull request | AI | State | Result |
 |---|---|---|---|
-| V3-920 | Measure what is heavy (brief 51) | ChatGPT/Codex | now, first |
-| V3-921 | Ground and water, better and cheaper (brief 52) | Antigravity A | now |
-| V3-880 | New menus, step 1 (brief 50) | Antigravity B | now |
-| V3-926 | Review the model packs, #553, #562, #566 (brief 53) | Antigravity C, on the laptop | now |
-| V3-923 | Trees cheaper (brief 51) | OpenCode 1 | now |
-| V3-924 | Settings and renderer (brief 51) | OpenCode 2 | now |
-| V3-925 | Busy city speed (brief 51) | OpenCode 3 | now |
-| V3-705 | Waterfront, #546 | OpenCode 4 | now |
-| V3-708 | Advisors, #488 | OpenCode 5 | now |
-| | #508, #469, then T05 | OpenCode 6 | now |
-| | #565, ages test (merge main first) | Goose | now |
-| V3-927 | Pack models in the game | second Claude | after V3-926 and V3-925 |
-| V3-928 | Roaming animals | second Claude | after V3-926 |
+| #585 repair `main` | OpenCode | merged | good (GitHub checks pass on `main`) |
+| #508 | OpenCode 1 | open | not checked |
+| #565 | OpenCode 1 | open | not checked |
+| #574 | OpenCode 2 | open | not checked |
+| #581 | OpenCode 2 | open | not checked |
+| #583 V3-931 | OpenCode 3 | open | not checked |
+| #586 V3-930 | OpenCode 3 | open | not checked |
+| #547 | OpenCode 3 | open | not checked |
+| #493 | OpenCode 4 | open | not checked |
+| #497 | OpenCode 4 | open | not checked |
+| #500 | OpenCode 4 | open | not checked |
+| #506 | OpenCode 5 | ready | not checked |
+| #507 | OpenCode 5 | ready | not checked |
+| #509 | OpenCode 5 | ready | not checked |
+| #510 | OpenCode 6 | open | not checked |
+| #514 | OpenCode 6 | open | not checked |
+| #459 | OpenCode 6 | open | not checked |
+| #461 | OpenCode 7 | open | not checked |
+| #463 | OpenCode 7 | open | not checked |
+| #482 | OpenCode 7 | open | not checked |
+| #548 | OpenCode 8 | open | not checked |
+| #549 | OpenCode 8 | open | not checked |
+| #554 | OpenCode 8 | open | not checked |
+| #555 | OpenCode 9 | open | not checked |
+| #556 | OpenCode 9 | open | not checked |
+| #557 | OpenCode 9 | open | not checked |
+| Art trial, Downtown kit (no pull request yet) | OpenCode 10 | open | not checked |
+| #571 | OpenCode 11 | open | not checked |
+| #575 | OpenCode 11 | open | not checked |
+| #558 | OpenCode 12 | open | not checked |
+| #561 | OpenCode 12 | open | not checked |
+| Colouring the owner's white models (outside Git) | Gemini | open | small items: good (approved by the owner); buildings next |
+| #580 processed art packs | OpenCode | open (held) | needs work (the owner is not happy with the models) |
+| #577 pack models in the game | OpenCode | ready (held) | not checked |
 
-Merged and open pull requests below are from Gemini's update of 26 December, 12:10 AM (main at 7eedc51); the pull request list is the truth.
+### ChatGPT (every 2 hours; several jobs per run are fine, one pull request each)
+In this order:
+1. New menus: V3-880 steps 2 to 9 (brief 50).
+2. Testing: rows in `docs/TESTS.md`. Nothing is tested twice, and rows with a pull request in the table above are taken.
+3. Speed (brief 51), only what is not already in #571, #575, #558 or #561.
 
-## Earlier plan (25 December; the order and the holds above replace it)
+ChatGPT may make new branches and pull requests freely. It never merges.
+
+### Lighting
+V3-930 is #586. Nobody else does lighting. It must not stop `tests/test_models.gd` from failing on a bad building.
+
+### Speed list, for later
+Far away: buildings as flat pictures. Middle distance: lighter 3D. Close up: full 3D. Approved by the owner.
+
+### Held
+- #580 and #577: processed models. Do not merge or close; wait for the art trial.
+- #553, #562, #566: wait for the art trial.
+- Goose is off. Antigravity is out of its weekly limit.
+
+## Earlier plan (25 December, out of date; kept for history)
 1. Technical tasks. 2. Testing (V3-881, register `docs/TESTS.md`). 3. Sample cities on every map (V3-882). Lists: `docs/briefs/45-antigravity-and-codex-online.md`.
 
 ## Technical: 6 left
