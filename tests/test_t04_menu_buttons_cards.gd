@@ -75,7 +75,6 @@ static func _test_top_bar(check: Callable) -> void:
 	check.call(bar.get_status_message() == "Road connected", "T04 TopBar: show_status updates status banner")
 
 	bar.free()
-	world.free()
 
 
 static func _test_dock_groups_and_subtabs(check: Callable) -> void:
@@ -108,7 +107,8 @@ static func _test_dock_groups_and_subtabs(check: Callable) -> void:
 				check.call(sub_btn != null, "T04 BottomToolbar: sub-tab '%s' exists in group '%s'" % [cid, gid])
 				sub_btn.pressed.emit()
 				check.call(bar.get_open_category() == cid, "T04 BottomToolbar: sub-tab '%s' opens category" % cid)
-				check.call(sub_btn.button_pressed, "T04 BottomToolbar: sub-tab '%s' is pressed" % cid)
+				var active_sub: Button = bar._subtab_buttons.get(cid, null) as Button
+				check.call(active_sub != null and active_sub.button_pressed, "T04 BottomToolbar: sub-tab '%s' is pressed" % cid)
 
 	# Category direct modes: select and bulldoze
 	bar.open_category("select")
@@ -126,7 +126,6 @@ static func _test_dock_groups_and_subtabs(check: Callable) -> void:
 
 	bar.free()
 	tool.free()
-	world.free()
 
 
 static func _test_every_build_card(check: Callable) -> void:
@@ -221,7 +220,6 @@ static func _test_every_build_card(check: Callable) -> void:
 
 	# Verify card locking with milestones enforced
 	world.milestones.enforce_unlocks = true
-	world.population = 0
 	bar.open_category("future")
 	var locked_found: bool = false
 	for btn_v: Variant in bar._cards.keys():
@@ -234,7 +232,6 @@ static func _test_every_build_card(check: Callable) -> void:
 
 	bar.free()
 	tool.free()
-	world.free()
 
 
 static func _test_undo_redo_bar(check: Callable) -> void:
@@ -268,7 +265,6 @@ static func _test_undo_redo_bar(check: Callable) -> void:
 	check.call(not bar._redo_btn.visible or bar._redo_btn.disabled, "T04 UndoBar: redo finished")
 
 	bar.free()
-	world.free()
 
 
 static func _test_plan_bar(check: Callable) -> void:
@@ -317,7 +313,6 @@ static func _test_plan_bar(check: Callable) -> void:
 	view.free()
 	camera.free()
 	tool.free()
-	world.free()
 
 
 static func _test_main_menu_actions(check: Callable) -> void:
@@ -382,7 +377,6 @@ static func _test_main_menu_actions(check: Callable) -> void:
 		quit_btn.pressed.emit()
 		check.call(signals["quit"], "T04 MainMenu: 'Quit' button emits quit_requested")
 
-	menu.ai_player.free()
 	menu.free()
 
 

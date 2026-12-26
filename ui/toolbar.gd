@@ -217,7 +217,7 @@ const GROUPS: Array[Array] = [
 	["power", "water"],
 	["services", "schools"],
 	["transit"],
-	["parks"],
+	["parks", "waterfront"],
 	["rewards", "special", "future"],
 	["bulldoze"],
 ]
@@ -229,7 +229,7 @@ const DOCK_GROUPS: Array[Dictionary] = [
 	{"id": "utilities", "icon": "power", "label": "Utilities", "tip": "Power and water · press 6 or 7", "cats": ["power", "water"]},
 	{"id": "services", "icon": "services", "label": "Services", "tip": "Police, fire, health, rubbish and schools · press 8 or 9", "cats": ["services", "schools"]},
 	{"id": "transport", "icon": "transit", "label": "Transport", "tip": "Buses, trams, metro, trains and ferries · press T", "cats": ["transit"]},
-	{"id": "parks", "icon": "parks", "label": "Parks", "tip": "Parks make homes nearby worth more · press 0", "cats": ["parks"]},
+	{"id": "parks", "icon": "parks", "label": "Parks", "tip": "Parks make homes nearby worth more · press 0", "cats": ["parks", "waterfront"]},
 	{"id": "landmarks", "icon": "rewards", "label": "Landmarks", "tip": "Rewards, specialities and future towers", "cats": ["rewards", "special", "future"]},
 	{"id": "bulldoze", "icon": "bulldoze", "label": "Bulldoze", "tip": "Remove roads, zones or buildings · press X", "cats": ["bulldoze"]},
 ]
