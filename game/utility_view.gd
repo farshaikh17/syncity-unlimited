@@ -13,6 +13,7 @@ const LANDMARK_SHADOW_M: float = 500.0
 ## Parks are low and numerous: their shadows cost a lot of triangles and hardly show from above.
 const NO_SHADOW_DEFS: Array[String] = ["park", "large_park", "plaza"]
 const POLE_VISIBLE_M: float = 1100.0
+const ROTOR_RADIANS_PER_SECOND: float = 1.3
 
 var sim_world: SimWorld
 var underground_mode: bool = false
@@ -22,6 +23,7 @@ var _lines_root: Node3D
 var _underground_pipes: MultiMeshInstance3D
 var _wire_material: StandardMaterial3D
 var _rotor_material: ShaderMaterial
+var _rotor_angle: float = 0.0
 var _smoke_material: ShaderMaterial
 var _last_buildings_key: int = 0
 var _last_lines_key: int = 0
@@ -52,6 +54,13 @@ func set_underground_mode(enabled: bool) -> void:
 	underground_mode = enabled
 	if _underground_pipes != null:
 		_underground_pipes.visible = underground_mode
+
+
+func advance_turbines(scaled_delta: float) -> void:
+	if scaled_delta <= 0.0 or _rotor_material == null:
+		return
+	_rotor_angle = fposmod(_rotor_angle + scaled_delta * ROTOR_RADIANS_PER_SECOND, TAU)
+	_rotor_material.set_shader_parameter("rotor_angle", _rotor_angle)
 
 
 func get_landmark_count() -> int:

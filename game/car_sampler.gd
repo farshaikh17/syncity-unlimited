@@ -49,6 +49,7 @@ var _mmis: Dictionary = {} # Body -> MultiMeshInstance3D
 var _pool_mmi: MultiMeshInstance3D
 var _material: ShaderMaterial
 var _pool_material: ShaderMaterial
+var animation_speed: float = 1.0
 var _routes: Array[Dictionary] = [] # {"pts", "dirs", "cum", "speed", "key"}
 var _car_route: PackedInt32Array = PackedInt32Array()
 var _car_seg: PackedInt32Array = PackedInt32Array()
@@ -320,7 +321,7 @@ func _process(delta: float) -> void:
 	if _rebuild_waiting:
 		_prepare_waiting_routes()
 	if not _car_route.is_empty():
-		step_animation(delta)
+		step_animation(delta * animation_speed)
 
 
 ## Slow computers skip the small shadows under cars.
