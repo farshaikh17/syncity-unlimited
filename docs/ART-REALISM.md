@@ -1,5 +1,7 @@
 # Art guide: a realistic city (V3-130)
 
+> **26 December (the owner): speed comes first and the style is the clean, slightly cartoonish Quaternius one, not realistic. See `docs/briefs/51-speed.md` and `53-quaternius-models.md`.**
+
 One look for everybody who draws the world (the Graphics team and GPT). It replaces `docs/ART.md` and section 1 of `docs/LOOK.md` for the world. Screens and menus stay in `docs/LOOK.md`.
 
 **The goal, in the owner's words:** realistic, not cartoonish; the picture quality of Cities: Skylines II with the way SimCity 4 plays; a finished game from a proper studio. The camera is free, so everything must look real **from every angle**. The game may be sold.
