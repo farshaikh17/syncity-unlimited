@@ -62,6 +62,7 @@ var _panel: PanelContainer
 var _shade: ColorRect
 var _body: VBoxContainer
 var _crash_notice: PanelContainer
+var _continue_picture: TextureRect
 var _message: String = ""
 var _is_start: bool = false
 var _has_city: bool = false
@@ -151,6 +152,7 @@ func _build_ui() -> void:
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.visible = false
 	add_child(_root)
+	_root.resized.connect(_fit_continue_picture)
 	_shade = ColorRect.new()
 	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(_shade)
@@ -176,6 +178,7 @@ func _restyle_shell() -> void:
 func _show_page(page: String) -> void:
 	var changed: bool = _page != page
 	_page = page
+	_continue_picture = null
 	# The home page is a narrow strip. The others take the room they need, so nothing has to hide below the edge.
 	var inset: float = 24.0 if page == "home" and _is_start else (0.0 if page == "home" else PAGE_INSET)
 	_shade.color.a = 0.0 if _is_start else 0.38
@@ -300,7 +303,8 @@ func _playing_name() -> String:
 func _build_continue_card() -> void:
 	var box: VBoxContainer = _menu_card(_body, 10)
 	var picture := TextureRect.new()
-	picture.custom_minimum_size.y = 112.0
+	_continue_picture = picture
+	_fit_continue_picture()
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -323,6 +327,13 @@ func _build_continue_card() -> void:
 	play.custom_minimum_size.x = 112.0
 	play.tooltip_text = "Continue " + _playing_name()
 	row.add_child(play)
+
+
+func _fit_continue_picture() -> void:
+	if not is_instance_valid(_continue_picture):
+		return
+	var height: float = get_viewport().get_visible_rect().size.y if is_inside_tree() else 768.0
+	_continue_picture.custom_minimum_size.y = clampf(height - 650.0, 70.0, 112.0)
 
 
 ## Render a single small picture of the city already loaded behind the start menu.
