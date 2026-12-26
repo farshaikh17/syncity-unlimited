@@ -2,9 +2,101 @@
 
 Pictures of the designs, newest group first.
 
-[Advisers](#advisers) · [Services](#services) · [Industry and farms](#industry-and-farms) · [Trees](#trees) · [In the game showcase](#in-the-game-showcase) · [Houses](#houses) · [Street buildings](#street-buildings) · [Target look](#target-look) · [Towers](#towers) · [Street items](#street-items) · [Vehicles](#vehicles) · [Earlier work](#earlier-work)
+[In the game](#in-the-game) · [Services](#services) · [Advisers](#advisers) · [Industry and farms](#industry-and-farms) · [Trees](#trees) · [Houses](#houses) · [Street buildings](#street-buildings) · [Target look](#target-look) · [Towers](#towers) · [Street items](#street-items) · [Vehicles](#vehicles) · [Earlier work](#earlier-work)
+
+## In the game
+
+**maps overview 1 before**
+
+![maps overview 1 before](pictures/showcase_maps_overview_1_before.jpg)
+
+**maps waterfront 1 before**
+
+![maps waterfront 1 before](pictures/showcase_maps_waterfront_1_before.jpg)
+
+**maps waterfront 2 after**
+
+![maps waterfront 2 after](pictures/showcase_maps_waterfront_2_after.jpg)
+
+**maps street 1 before**
+
+![maps street 1 before](pictures/showcase_maps_street_1_before.jpg)
+
+**maps street 2 after**
+
+![maps street 2 after](pictures/showcase_maps_street_2_after.jpg)
+
+**maps overview 2 after**
+
+![maps overview 2 after](pictures/showcase_maps_overview_2_after.jpg)
+
+**06 street buildings rows**
+
+![06 street buildings rows](pictures/showcase_06_street_buildings_rows.jpg)
+
+**05 street buildings corners**
+
+![05 street buildings corners](pictures/showcase_05_street_buildings_corners.jpg)
+
+**04 trees**
+
+![04 trees](pictures/showcase_04_trees.jpg)
+
+**03 vehicles**
+
+![03 vehicles](pictures/showcase_03_vehicles.jpg)
+
+**02 street items**
+
+![02 street items](pictures/showcase_02_street_items.jpg)
+
+**01 overview**
+
+![01 overview](pictures/showcase_01_overview.jpg)
+
+## Services
+
+**services group4**
+
+![services group4](pictures/services_services_group4.jpg)
+
+**services group3**
+
+![services group3](pictures/services_services_group3.jpg)
+
+**services group2**
+
+![services group2](pictures/services_services_group2.jpg)
+
+**services group1**
+
+![services group1](pictures/services_services_group1.jpg)
 
 ## Advisers
+
+**adviser environment preview**
+
+![adviser environment preview](pictures/advisers_adviser_environment_preview.gif)
+
+**adviser environment sheet**
+
+![adviser environment sheet](pictures/advisers_adviser_environment_sheet.jpg)
+
+**adviser power water preview**
+
+![adviser power water preview](pictures/advisers_adviser_power_water_preview.gif)
+
+**adviser power water sheet**
+
+![adviser power water sheet](pictures/advisers_adviser_power_water_sheet.jpg)
+
+**adviser schools preview**
+
+![adviser schools preview](pictures/advisers_adviser_schools_preview.gif)
+
+**adviser schools sheet**
+
+![adviser schools sheet](pictures/advisers_adviser_schools_sheet.jpg)
 
 **adviser health preview**
 
@@ -66,24 +158,6 @@ Pictures of the designs, newest group first.
 
 ![money](pictures/advisers_money.jpg)
 
-## Services
-
-**services group4**
-
-![services group4](pictures/services_services_group4.jpg)
-
-**services group3**
-
-![services group3](pictures/services_services_group3.jpg)
-
-**services group2**
-
-![services group2](pictures/services_services_group2.jpg)
-
-**services group1**
-
-![services group1](pictures/services_services_group1.jpg)
-
 ## Industry and farms
 
 **industry farms sheet**
@@ -103,32 +177,6 @@ Pictures of the designs, newest group first.
 **comparison closeup**
 
 ![comparison closeup](pictures/trees_comparison_closeup.jpg)
-
-## In the game showcase
-
-**06 street buildings rows**
-
-![06 street buildings rows](pictures/showcase_06_street_buildings_rows.jpg)
-
-**05 street buildings corners**
-
-![05 street buildings corners](pictures/showcase_05_street_buildings_corners.jpg)
-
-**04 trees**
-
-![04 trees](pictures/showcase_04_trees.jpg)
-
-**03 vehicles**
-
-![03 vehicles](pictures/showcase_03_vehicles.jpg)
-
-**02 street items**
-
-![02 street items](pictures/showcase_02_street_items.jpg)
-
-**01 overview**
-
-![01 overview](pictures/showcase_01_overview.jpg)
 
 ## Houses
 
