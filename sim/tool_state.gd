@@ -74,8 +74,11 @@ func get_drag_rect(bounds: Rect2i) -> Rect2i:
 
 
 func get_preview_tiles(bounds: Rect2i) -> Array[Vector2i]:
+	var empty: Array[Vector2i] = []
 	if mode == Mode.ROUNDABOUT:
-		return RoadShapes.ring(hovered_tile, roundabout_radius, bounds) if bounds.has_point(hovered_tile) else []
+		if bounds.has_point(hovered_tile):
+			return RoadShapes.ring(hovered_tile, roundabout_radius, bounds)
+		return empty
 	if is_dragging and bounds.has_point(drag_start):
 		var end_pt: Vector2i = hovered_tile if bounds.has_point(hovered_tile) else drag_start
 		if mode == Mode.ROAD:
@@ -84,7 +87,10 @@ func get_preview_tiles(bounds: Rect2i) -> Array[Vector2i]:
 			return TilePicking.axis_line_to_tiles(drag_start, end_pt, bounds)
 		if mode == Mode.ZONE or mode == Mode.BULLDOZE:
 			return TilePicking.rect_to_tiles(drag_start, end_pt, bounds)
-		return [drag_start]
+		var single_drag: Array[Vector2i] = [drag_start]
+		return single_drag
 	if bounds.has_point(hovered_tile):
-		return [hovered_tile]
-	return []
+		var single_hover: Array[Vector2i] = [hovered_tile]
+		return single_hover
+	return empty
+
