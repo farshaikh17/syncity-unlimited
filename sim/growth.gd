@@ -117,7 +117,7 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 	var jobless_share: float = float(world.traffic.unemployed_workers) / float(maxi(1, world.traffic.total_workers))
 	var unemp_enforced: bool = jobless_share > float((world.tuning.get("growth", {}) as Dictionary).get("normal_unemployment", 0.08))
 	unemp_enforced = unemp_enforced and ((world.month_count >= grace_months) or has_powered_job_zone(world))
-	var active_pop: int = 0
+	var active_workers: int = 0
 	var active_jobs: int = 0
 	for b_v: Variant in world.buildings.values():
 		var bs: Dictionary = b_v as Dictionary
@@ -125,13 +125,12 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 			continue
 		var b_cat: int = int(bs.get("zone_cat", Zones.Category.NONE))
 		if b_cat == Zones.Category.RESIDENTIAL:
-			active_pop += int(bs.get("residents", 0))
+			active_workers += world.aging.workers_at(bs, world.tuning)
 		else:
 			active_jobs += int(bs.get("jobs", 0))
 	# Families return only while there are free jobs, and only as many leave as there are people without work. Without these two
 	# limits a town keeps emptying and refilling all at once.
-	var workers_ratio: float = float((world.tuning.get("demand", {}) as Dictionary).get("workers_per_resident", 0.5))
-	var free_jobs: float = float(active_jobs) - float(active_pop) * workers_ratio
+	var free_jobs: float = active_jobs + world.demand_model.landmark_jobs - active_workers
 	var may_leave: float = maxf(0.0, float(world.traffic.unemployed_workers)) * 0.5
 
 	var moving: MovingOut = MovingOut.new(world)
@@ -154,14 +153,18 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 		ok = ok and desir >= req_desir and not world.goods.cut_off.has(bid)
 
 		if bool(b.get("abandoned", false)):
-			var jobs_ok: bool = (cat != Zones.Category.RESIDENTIAL) or (not unemp_enforced) or free_jobs >= float(b["residents"]) * workers_ratio * 0.5
+			var arrivals: Dictionary = world.aging.newcomers(int(b.get("resident_capacity", b["residents"])))
+			var returning_workers: int = world.aging.workers(int(arrivals["adults"]))
+			var jobs_ok: bool = (cat != Zones.Category.RESIDENTIAL) or (not unemp_enforced) or free_jobs >= returning_workers * 0.5
 			b["fed_up"] = moving.is_fed_up(b)
 			if ok and jobs_ok and not bool(b["fed_up"]):
 				var rec: int = int(b.get("recovery_months", 0)) + 1
 				b["recovery_months"] = rec
 				if rec >= recovery_months:
 					b["abandoned"] = false
-					free_jobs -= float(b["residents"]) * workers_ratio
+					if cat == Zones.Category.RESIDENTIAL:
+						world.aging.set_mix(b, arrivals)
+						free_jobs -= returning_workers
 					b["fail_months"] = 0
 					b["unemployed_months"] = 0
 					b["recovery_months"] = 0
@@ -183,7 +186,8 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 			else:
 				b["unemployed_months"] = 0
 			if int(b.get("unemployed_months", 0)) >= abandon_months and may_leave > 0.0:
-				may_leave -= float(b["residents"]) * workers_ratio
+				may_leave -= world.aging.workers_at(b, world.tuning)
+				world.aging.vacate(b)
 				b["abandoned"] = true
 				b["recovery_months"] = 0
 				world.traffic.dirty = true
@@ -195,6 +199,7 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 			b["fed_up"] = fed_up
 			b["fed_up_months"] = int(b.get("fed_up_months", 0)) + 1 if fed_up else 0
 		if fed_up and int(b["fed_up_months"]) >= MovingOut.months_until_leaving(origin, abandon_months):
+			world.aging.vacate(b)
 			b["abandoned"] = true
 			b["recovery_months"] = 0
 			world.traffic.dirty = true
@@ -203,10 +208,23 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 			continue
 		if ok:
 			b["fail_months"] = 0
+			# A home with spare rooms can take newcomers even when there is no empty lot to develop.
+			if cat == Zones.Category.RESIDENTIAL and not fed_up and free_jobs > 0.0 and world.demand_model.raw_r > 0.0:
+				var room: int = int(b.get("resident_capacity", b["residents"])) - int(b["residents"])
+				var arrivals: int = mini(room, floori(free_jobs))
+				if arrivals > 0 and float(b.get("unemployed_ratio", 0.0)) <= 0.5:
+					var workers_before: int = world.aging.workers_at(b, world.tuning)
+					world.aging.add_newcomers(bid, arrivals)
+					b["residents"] += arrivals
+					var jobs_used: int = world.aging.workers_at(b, world.tuning) - workers_before
+					free_jobs -= jobs_used
+					world.traffic.dirty = world.traffic.dirty or jobs_used > 0
+					world.services.dirty = true
 		else:
 			var fails: int = int(b.get("fail_months", 0)) + 1
 			b["fail_months"] = fails
 			if fails >= abandon_months:
+				world.aging.vacate(b)
 				b["abandoned"] = true
 				b["recovery_months"] = 0
 				world.traffic.dirty = true
@@ -370,17 +388,23 @@ static func _has_supply(world: SimWorld, def: Dictionary, existing: Dictionary) 
 	return true
 
 
-static func _replace(world: SimWorld, lot_id: int, cat: int, def: Dictionary, existing: Dictionary) -> void:
-	if not existing.is_empty():
+static func _replace(world: SimWorld, lot_id: int, cat: int, def: Dictionary, existing: Dictionary, household: Dictionary = {}) -> void:
+	if not existing.is_empty() and not bool(existing.get("abandoned", false)):
+		AgingSystem.add_mix(household, world.aging.ages.get(int(existing["id"]), {}))
 		_count(world, cat, existing, -1)
-	world.spawn_building(lot_id, def, false)
+	if cat == Zones.Category.RESIDENTIAL:
+		var room: int = maxi(0, int(def["residents"]) - AgingSystem.headcount(household))
+		AgingSystem.add_mix(household, world.aging.newcomers(room))
+	var bid: int = world.spawn_building(lot_id, def, false, household)
 	for what: String in ["power", "water"]:
 		world.utilities.growth_room[what] = int(world.utilities.growth_room[what]) - _extra_use(what, def, existing)
-	_count(world, cat, def, 1)
+	_count(world, cat, world.buildings[bid], 1)
 
 
 static func _count(world: SimWorld, cat: int, b: Dictionary, sign_i: int) -> void:
-	world.demand_model.apply_building_delta(cat, int(b.get("tier", 1)), sign_i * int(b.get("residents", 0)), sign_i * int(b.get("jobs", 0)), world.tuning, false, str(b.get("kind", "")))
+	var workers: int = world.aging.workers_at(b, world.tuning) if cat == Zones.Category.RESIDENTIAL else 0
+	world.demand_model.apply_building_delta(cat, int(b.get("tier", 1)), sign_i * int(b.get("residents", 0)),
+		sign_i * int(b.get("jobs", 0)), world.tuning, false, str(b.get("kind", "")), sign_i * workers)
 
 
 ## Joins the plots around this one into a larger square one for a bigger building. Returns the new lot, or -1.
@@ -408,15 +432,17 @@ static func _try_merge(world: SimWorld, lot: Dictionary, cat: int, density: int,
 				lost += int(b["residents"]) + int(b["jobs"])
 		if float(lost) * 1.4 > float(int(def["residents"]) + int(def["jobs"])):
 			continue
+		var household: Dictionary = {}
 		for lid: int in inner:
 			var bid: int = int((world.lot_subdivider.lots[lid] as Dictionary)["building_id"])
 			if world.buildings.has(bid):
 				var old_b: Dictionary = world.buildings[bid] as Dictionary
 				if not bool(old_b.get("abandoned", false)):
+					AgingSystem.add_mix(household, world.aging.ages.get(bid, {}))
 					_count(world, cat, old_b, -1)
 				world.remove_building(bid, false)
 		var new_id: int = world.lot_subdivider.merge(rect, lot)
-		_replace(world, new_id, cat, def, {})
+		_replace(world, new_id, cat, def, {}, household)
 		# Corners of plots that were cut become small plots of their own, and the yards behind find a new owner.
 		if cut:
 			world._refresh_lots_in_rect(rect)
