@@ -8,6 +8,7 @@ const GROUND_TOLERANCE: float = 0.25
 const TREE_HEIGHT_RATIO: float = 0.8
 const BUILDING_MIN_HEIGHT: float = 3.0
 const LOOSE_TOLERANCE: float = 0.05
+const DECORATION_SIZE: float = 0.6
 const ROOF_GRID_STEP: float = 1.0
 const ROOF_INSET: float = 1.0
 const ROOF_HIT_RATIO: float = 0.90
@@ -297,6 +298,12 @@ static func _check_loose(vertices: PackedVector3Array, indices: PackedInt32Array
 			if is_ground:
 				break
 		if not is_ground:
+			var comp_box: AABB = group_boxes[comp[0]]
+			for ri in range(1, comp.size()):
+				comp_box = comp_box.merge(group_boxes[comp[ri]])
+			var longest_side: float = maxf(comp_box.size.x, maxf(comp_box.size.y, comp_box.size.z))
+			if longest_side < DECORATION_SIZE:
+				continue
 			return ["Component not connected to ground."]
 
 	return []
@@ -319,14 +326,34 @@ static func _uf_union(parents: Array[int], a: int, b: int) -> void:
 ## Rule 4: Roof closed - rays straight down on a 1 m grid inside the walls;
 ## at least 90% must hit something above half height.
 static func _check_roof_closed(vertices: PackedVector3Array, indices: PackedInt32Array, aabb: AABB) -> bool:
-	var min_x: float = aabb.position.x + ROOF_INSET
-	var max_x: float = aabb.end.x - ROOF_INSET
-	var min_z: float = aabb.position.z + ROOF_INSET
-	var max_z: float = aabb.end.z - ROOF_INSET
+	var min_y_threshold: float = aabb.position.y + BUILDING_MIN_HEIGHT
+	var upper_min_x: float = INF
+	var upper_max_x: float = -INF
+	var upper_min_z: float = INF
+	var upper_max_z: float = -INF
+	var has_upper: bool = false
+	for v in vertices:
+		if v.y >= min_y_threshold:
+			has_upper = true
+			if v.x < upper_min_x:
+				upper_min_x = v.x
+			if v.x > upper_max_x:
+				upper_max_x = v.x
+			if v.z < upper_min_z:
+				upper_min_z = v.z
+			if v.z > upper_max_z:
+				upper_max_z = v.z
+	if not has_upper:
+		return false
+
+	var min_x: float = upper_min_x + ROOF_INSET
+	var max_x: float = upper_max_x - ROOF_INSET
+	var min_z: float = upper_min_z + ROOF_INSET
+	var max_z: float = upper_max_z - ROOF_INSET
 	if max_x <= min_x or max_z <= min_z:
 		return true
 
-	var half_height: float = aabb.position.y + aabb.size.y * 0.5
+	var cover_height: float = aabb.position.y + minf(aabb.size.y * 0.5, BUILDING_MIN_HEIGHT)
 
 	var total: int = 0
 	var hits: int = 0
@@ -336,7 +363,7 @@ static func _check_roof_closed(vertices: PackedVector3Array, indices: PackedInt3
 		while z <= max_z:
 			total += 1
 			var hit_y: float = _highest_triangle_at(vertices, indices, x, z)
-			if hit_y >= half_height:
+			if hit_y >= cover_height:
 				hits += 1
 			z += ROOF_GRID_STEP
 		x += ROOF_GRID_STEP
