@@ -5,10 +5,10 @@ extends Node3D
 ## Grid spacing, in tiles, of the land drawn around the map.
 const APRON_STEP: int = 4
 const FAR_LAND_M: float = 7000.0
-const GRASS_LUSH: Color = Color(0.14, 0.34, 0.08)
-const GRASS_FRESH: Color = Color(0.20, 0.43, 0.11)
-const WATER_SHALLOW: Color = Color(0.10, 0.38, 0.58)
-const WATER_DEEP: Color = Color(0.03, 0.16, 0.42)
+const GRASS_LUSH: Color = Color(0.18, 0.31, 0.09)
+const GRASS_FRESH: Color = Color(0.27, 0.39, 0.13)
+const WATER_SHALLOW: Color = Color(0.12, 0.34, 0.39)
+const WATER_DEEP: Color = Color(0.05, 0.18, 0.28)
 
 static var _terrain_tex_cache: Dictionary = {}
 
@@ -43,10 +43,16 @@ static func _load_terrain_tex(path: String) -> Texture2D:
 
 
 func _bind_terrain_textures(mat: ShaderMaterial) -> void:
-	# Only bind the single close-up grass albedo map; normal/roughness/extra layers were dropped in V3-921 for Intel UHD speed.
-	var tex: Texture2D = _load_terrain_tex("res://assets/textures/grass_01/color.jpg")
-	if tex != null:
-		mat.set_shader_parameter("grass_lush_tex", tex)
+	# Bind lightweight albedo-only CC0 maps; each is distance- and weight-gated in terrain_ground.gdshader for Intel UHD speed.
+	var grass_tex: Texture2D = _load_terrain_tex("res://assets/textures/grass_01/color.jpg")
+	if grass_tex != null:
+		mat.set_shader_parameter("grass_lush_tex", grass_tex)
+	var sand_tex: Texture2D = _load_terrain_tex("res://assets/textures/sand_01/color.jpg")
+	if sand_tex != null:
+		mat.set_shader_parameter("sand_tex", sand_tex)
+	var soil_tex: Texture2D = _load_terrain_tex("res://assets/textures/soil_01/color.jpg")
+	if soil_tex != null:
+		mat.set_shader_parameter("soil_tex", soil_tex)
 
 
 func build(p_terrain: TerrainMap) -> void:
