@@ -4,7 +4,7 @@ extends CanvasLayer
 
 const ARM_NAMES: Array[String] = ["north", "east", "south", "west"]
 const BUTTON_SIZE: Vector2 = Vector2(48, 48)
-const ROAD_BUTTON: Vector2 = Vector2(40, 40)
+const ROAD_BUTTON: Vector2 = Vector2(44, 44)
 
 var node: Vector2i = Vector2i(-1, -1)
 var _world: SimWorld
@@ -73,39 +73,29 @@ func _build_ui() -> void:
 	_arrows.theme = UiTheme.get_theme()
 	_arrows.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_arrows)
-	_panel = PanelContainer.new()
-	_panel.theme = UiTheme.get_theme()
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_panel.offset_top = UiTheme.WINDOW_TOP
-	_panel.offset_right = -12.0
-	_panel.custom_minimum_size = Vector2(380, 0)
+	_panel = InspectionStyle.panel(396)
 	add_child(_panel)
-	var box: VBoxContainer = VBoxContainer.new()
+	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	_panel.add_child(box)
-	var head: HBoxContainer = HBoxContainer.new()
-	box.add_child(head)
-	var title: Label = UiTheme.label("Turning lanes", 18)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(title)
-	head.add_child(UiTheme.close_button(close))
-	_summary = UiTheme.label("", 13, UiTheme.MUTED)
-	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_summary.custom_minimum_size = Vector2(360, 0)
+	InspectionStyle.heading(box, InspectionStyle.label("Turning lanes", 22), close)
+	_summary = InspectionStyle.label("", 14)
+	_summary.custom_minimum_size.x = 352
 	box.add_child(_summary)
+	box.add_child(HSeparator.new())
 	_rows = VBoxContainer.new()
 	_rows.add_theme_constant_override("separation", 6)
 	box.add_child(_rows)
 	var foot: HBoxContainer = HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 8)
 	box.add_child(foot)
-	foot.add_child(UiTheme.button("Best for this traffic", use_best, "Picks the lanes that pass the most of today's cars. Every turn stays allowed"))
-	foot.add_child(UiTheme.button("Back to automatic", func() -> void: _world.command_bus.set_lanes(node, []), "Gives the junction back to the game"))
+	foot.add_child(InspectionStyle.action("Best for this traffic", use_best, "Picks the lanes that pass the most of today's cars. Every turn stays allowed"))
+	foot.add_child(InspectionStyle.action("Back to automatic", func() -> void: _world.command_bus.set_lanes(node, []), "Gives the junction back to the game"))
 
 
 func _rebuild() -> void:
 	for child: Node in _rows.get_children():
+		_rows.remove_child(child)
 		child.queue_free()
 	var rg: RoadGraph = _world.road_graph
 	var turns: PackedFloat32Array = LaneControl.count_turns(_world, node)
@@ -149,7 +139,7 @@ func _row(at: Dictionary, arm: int, turns: PackedFloat32Array) -> Control:
 			missing.append(str(way[1]))
 	if not missing.is_empty():
 		text += "\nNot allowed: " + ", ".join(missing)
-	var label: Label = UiTheme.label(text, 13, UiTheme.TEXT if missing.is_empty() else UiTheme.WARN)
+	var label: Label = InspectionStyle.label(text, 13)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(label)
 	for i: int in range(lanes.size()):

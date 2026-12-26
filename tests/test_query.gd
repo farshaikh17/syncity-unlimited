@@ -27,6 +27,16 @@ static func run(assert_fn: Callable) -> void:
 	home["has_power"] = false
 	var q2: Dictionary = Query.at(w, o)
 	assert_fn.call(str(q2["verdict"]).contains("no power") and not bool(q2["verdict_ok"]), "A home without power says so")
+	var controller := ToolController.new()
+	var inspector := BuildingInfoPanel.new()
+	inspector.setup(w, controller)
+	inspector.inspect_tile(o)
+	var meter: ProgressBar = inspector._facts.get_child(0).get_child(1) as ProgressBar
+	assert_fn.call(is_equal_approx(meter.value, w.desirability_r_layer.get_value(o.x, o.y)) and meter.max_value == 255.0, "The building meter uses the existing desirability scale")
+	var actions: Array[String] = []
+	inspector.tool_wanted.connect(func(tool: String) -> void: actions.append(tool))
+	(inspector._improvement.get_child(1) as Button).pressed.emit()
+	assert_fn.call(actions == ["Power Line"] and not inspector.get_window_control().visible, "A disconnected building can pick up the power-line tool")
 	home["has_power"] = true
 	home["abandoned"] = true
 	assert_fn.call(str(Query.at(w, o)["verdict"]).begins_with("Abandoned"), "An abandoned building says it is abandoned and why")
@@ -43,6 +53,13 @@ static func run(assert_fn: Callable) -> void:
 			break
 	var rq: Dictionary = Query.at(w, road_tile)
 	assert_fn.call(int(rq["kind"]) == Query.Kind.ROAD and (rq["route"] as Array).size() >= 2, "A road shows its traffic and highlights its whole stretch")
+	inspector.inspect_tile(road_tile)
+	assert_fn.call(inspector._road_actions.visible and inspector._details.visible and not inspector._facts.visible, "Road inspection replaces building facts with the existing road actions")
+	inspector._details.pressed.emit()
+	assert_fn.call(inspector._rows.visible, "Road details remain available")
+	inspector.free()
+	controller.reach_ring.free()
+	controller.free()
 
 	var unjoined: int = 0
 	for node_v: Variant in w.road_graph.nodes.keys():
