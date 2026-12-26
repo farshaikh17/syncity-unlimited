@@ -15,6 +15,8 @@ var map_view: MapView
 var _warmup: float = WARMUP_SECONDS
 var _elapsed: float = 0.0
 var _frames: int = 0
+var _applied_quality: Array = []
+var _applied_auto: bool = false
 
 
 func setup(p_day_night: DayNightController, p_nature: NatureView, p_buildings: BuildingView) -> void:
@@ -23,10 +25,22 @@ func setup(p_day_night: DayNightController, p_nature: NatureView, p_buildings: B
 	building_view = p_buildings
 
 
-func apply(s: GameSettings) -> void:
+func apply(s: GameSettings, force: bool = false) -> void:
 	settings = s
+	var quality: Array = [s.quality_preset, s.ssao_enabled, s.ssao_half_res, s.shadows_enabled,
+		s.shadow_splits, s.shadow_map_size, s.shadow_filter, s.shadow_distance_scale,
+		s.reflections_enabled, s.glow_enabled, s.render_scale, s.msaa_mode, s.tree_lod_scale,
+		s.building_lod_full, s.building_lod_cull]
+	var quality_changed: bool = force or quality != _applied_quality
+	if not quality_changed and s.auto_performance == _applied_auto:
+		return
+	_applied_quality = quality
+	_applied_auto = s.auto_performance
 	governor.reset()
 	_warmup = WARMUP_SECONDS
+	if not quality_changed:
+		_apply_level()
+		return
 	day_night.apply_quality(s)
 	nature_view.set_lod_scale(s.tree_lod_scale)
 	building_view.set_apartment_maps(s.quality_preset != GameSettings.QualityPreset.LOW)

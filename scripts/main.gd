@@ -51,6 +51,7 @@ var refuse_view: RefuseView
 var goods_view: GoodsView
 var graphics: GraphicsApplier
 var settings: GameSettings = GameSettings.new()
+var _applied_settings: Dictionary = {}
 var guide: GuidePanel
 var notices: Notices
 var tool_hint: ToolHint
@@ -779,7 +780,7 @@ func bind_world(p_world: SimWorld) -> void:
 	day_night.register_facade_material(building_view.get_abandoned_facade_material())
 	for mat: ShaderMaterial in car_sampler.get_night_materials():
 		day_night.register_facade_material(mat)
-	_apply_settings(settings)
+	_apply_settings(settings, true)
 	var cam_cfg: Dictionary = sim_world.tuning.get("camera", {}) as Dictionary
 	var world_w: float = float(sim_world.width) * sim_world.terrain.tile_size
 	var world_h: float = float(sim_world.height) * sim_world.terrain.tile_size
@@ -878,28 +879,64 @@ func _on_window_resized() -> void:
 		_apply_ui_scale(settings)
 
 
-func _apply_settings(s: GameSettings) -> void:
-	if day_night != null:
+func _apply_settings(s: GameSettings, force: bool = false) -> void:
+	var current: Dictionary = _settings_snapshot(s)
+	var previous: Dictionary = {} if force else _applied_settings
+	_applied_settings = current
+	var time_changed: bool = previous.get("time") != current["time"]
+	if day_night != null and time_changed:
 		day_night.apply_time_mode(s.time_of_day_mode)
 		day_night.set_cycle_enabled(s.day_night_enabled)
-	graphics.apply(s)
-	UiTheme.set_colour_blind(s.colour_blind)
-	UiTheme.set_frosted_panels(s.frosted_panels and s.quality_preset > GameSettings.QualityPreset.LOW)
-	UiTheme.set_reduce_motion(s.reduce_motion)
+	graphics.apply(s, force)
+	if previous.get("colour_blind") != current["colour_blind"]:
+		UiTheme.set_colour_blind(s.colour_blind)
+	if previous.get("frosted") != current["frosted"]:
+		UiTheme.set_frosted_panels(bool(current["frosted"]))
+	if previous.get("reduce_motion") != current["reduce_motion"]:
+		UiTheme.set_reduce_motion(s.reduce_motion)
 	if ui_mode != null:
 		ui_mode.settings = s
-		ui_mode.apply_immediate()
-	_apply_ui_scale(s)
-	camera_rig.edge_pan_enabled = s.edge_pan
-	camera_rig.set_city_view(s.city_view)
-	sfx.enabled = s.sound
-	AudioMixer.apply(s)
+		if time_changed or previous.get("menu_mode") != current["menu_mode"]:
+			ui_mode.apply_immediate()
+	if previous.get("ui_scale") != current["ui_scale"]:
+		_apply_ui_scale(s)
+	if previous.get("edge_pan") != current["edge_pan"]:
+		camera_rig.edge_pan_enabled = s.edge_pan
+	if previous.get("city_view") != current["city_view"]:
+		camera_rig.set_city_view(s.city_view)
+	if previous.get("sound") != current["sound"]:
+		sfx.enabled = s.sound
+	if previous.get("audio") != current["audio"]:
+		AudioMixer.apply(s)
 	if music != null:
-		music.enabled = s.music_on and s.sound
-		music.choose(s.music_choice, s.music_skipped)
-	var is_full: bool = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-	if s.fullscreen != is_full:
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if s.fullscreen else DisplayServer.WINDOW_MODE_MAXIMIZED)
+		if previous.get("music_enabled") != current["music_enabled"]:
+			music.enabled = bool(current["music_enabled"])
+		if previous.get("playlist") != current["playlist"]:
+			music.choose(s.music_choice, s.music_skipped)
+	if previous.get("fullscreen") != current["fullscreen"]:
+		var is_full: bool = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+		if s.fullscreen != is_full:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if s.fullscreen else DisplayServer.WINDOW_MODE_MAXIMIZED)
+
+
+## Settings are edited in place. Keep values from the last application so subsequent clicks
+## can compare them even when the settings object itself has not changed.
+static func _settings_snapshot(s: GameSettings) -> Dictionary:
+	return {
+		"time": [s.time_of_day_mode, s.day_night_enabled],
+		"colour_blind": s.colour_blind,
+		"frosted": s.frosted_panels and s.quality_preset > GameSettings.QualityPreset.LOW,
+		"reduce_motion": s.reduce_motion,
+		"menu_mode": s.menu_colours,
+		"ui_scale": s.ui_scale_percent,
+		"edge_pan": s.edge_pan,
+		"city_view": s.city_view,
+		"sound": s.sound,
+		"audio": [s.sound, s.master_volume, s.music_volume, s.ambience_volume, s.effects_volume],
+		"music_enabled": s.music_on and s.sound,
+		"playlist": [s.music_choice, s.music_skipped.duplicate()],
+		"fullscreen": s.fullscreen,
+	}
 
 
 func _process(delta: float) -> void:
