@@ -20,7 +20,7 @@ Rules:
 | T06 | Zoning and density over 10 game years | `sim/growth.gd`, `sim/lot_subdivider.gd` | ChatGPT | `108e505` (25 December) | pass ([#541](https://github.com/farshaikh17/syncity-unlimited/pull/541)) | |
 | T07 | Roads and transit over 10 game years | `sim/road_*`, `sim/transit*` | ChatGPT | `108e505` (25 December) | pass ([#544](https://github.com/farshaikh17/syncity-unlimited/pull/544)) | |
 | T08 | Utilities and services over 10 game years | `sim/utilities.gd`, `sim/services.gd`, `sim/civics.gd` | ChatGPT | | | |
-| T09 | Money and loans | `sim/budget*`, `sim/lending.gd` | ChatGPT | | | |
+| T09 | Money and loans | `sim/budget*`, `sim/lending.gd` | OpenCode chat 9 | 9903775 | pass (2026-12-25) | |
 | T10 | Research | `sim/research.gd` | ChatGPT | | | |
 | T11 | Ages (after V3-702) | ageing files | ChatGPT | | | |
 | T12 | Seasons and disasters | `sim/weather.gd`, disaster files | ChatGPT | | | |
