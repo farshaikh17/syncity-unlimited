@@ -385,15 +385,12 @@ static func flip_one_way(world: SimWorld, payload: Dictionary) -> bool:
 	return true
 
 
-## Whether a line would run through a public building, a park or a power or water plant. Homes, shops and factories make way for a
-## road, and power lines and pipes can share a tile with one.
+## Whether a line would run through a public building or a park. Homes, shops and factories make way for a
+## road, and power and water infrastructure can share a tile with one.
 static func building_in_way(world: SimWorld, line: Array[Vector2i]) -> bool:
 	for t: Vector2i in line:
 		var i: int = t.y * world.width + t.x
 		if world.services.tile_to_service[i] >= 0:
-			return true
-		var uid: int = world.utilities.tile_to_utility[i]
-		if uid >= 0 and not CARRIERS.has(str((world.utilities.utility_buildings[uid] as Dictionary)["def_id"])):
 			return true
 	return false
 

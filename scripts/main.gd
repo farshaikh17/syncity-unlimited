@@ -35,6 +35,7 @@ var slum_view: SlumView
 @onready var main_menu: MainMenu = $MainMenu
 
 var pedestrian_view: PedestrianView
+var animal_view: AnimalView
 var toll_view: TollView
 var wear_view: WearView
 var transit_view: TransitView
@@ -67,6 +68,7 @@ var undo_bar: UndoBar
 var plan_bar: PlanBar
 var plan_view: PlanView
 var city_map: CityMap
+var ui_mode: UiMode
 var camera_bookmarks: CameraBookmarks
 var speed_test_panel: SpeedTestPanel
 var demand_panel: DemandPanel
@@ -140,6 +142,12 @@ func _ready() -> void:
 	city_map = CityMap.new()
 	city_map.name = "CityMap"
 	add_child(city_map)
+	ui_mode = UiMode.new()
+	ui_mode.name = "UiMode"
+	add_child(ui_mode)
+	ui_mode.setup(day_night, settings, func() -> bool:
+		return (main_menu != null and main_menu.is_open()) or (toolbar != null and toolbar.is_tray_open()) or (windows != null and windows.open_window() != null))
+	main_menu.cheats_requested.connect(cheat_panel.toggle_visible)
 	camera_bookmarks = CameraBookmarks.new()
 	camera_bookmarks.name = "CameraBookmarks"
 	add_child(camera_bookmarks)
@@ -709,6 +717,11 @@ func bind_world(p_world: SimWorld) -> void:
 		pedestrian_view.name = "PedestrianView"
 		add_child(pedestrian_view)
 	pedestrian_view.setup(sim_world)
+	if animal_view == null:
+		animal_view = AnimalView.new()
+		animal_view.name = "AnimalView"
+		add_child(animal_view)
+	animal_view.setup(sim_world)
 	if toll_view == null:
 		toll_view = TollView.new()
 		toll_view.name = "TollView"
@@ -871,6 +884,11 @@ func _apply_settings(s: GameSettings) -> void:
 		day_night.set_cycle_enabled(s.day_night_enabled)
 	graphics.apply(s)
 	UiTheme.set_colour_blind(s.colour_blind)
+	UiTheme.set_frosted_panels(s.frosted_panels and s.quality_preset > GameSettings.QualityPreset.LOW)
+	UiTheme.set_reduce_motion(s.reduce_motion)
+	if ui_mode != null:
+		ui_mode.settings = s
+		ui_mode.apply_immediate()
 	_apply_ui_scale(s)
 	camera_rig.edge_pan_enabled = s.edge_pan
 	camera_rig.set_city_view(s.city_view)

@@ -1,26 +1,39 @@
 class_name BottomToolbar
 extends CanvasLayer
 ## Build menu: the desk along the bottom with a button for each kind of thing, and cards with a picture and a price above it.
-## The line over the cards explains the one under the mouse.
+## The detail column follows the highlighted build card.
 
 const CATEGORIES: Array[Dictionary] = [
-	{"id": "select", "label": "Select", "tip": "Click buildings to see how they are doing (1)", "color": UiTheme.TEXT},
-	{"id": "roads", "label": "Roads", "tip": "Roads also carry power and water (2)", "color": UiTheme.TEXT},
-	{"id": "homes", "label": "Homes", "tip": "Zones where people live (3)", "color": UiTheme.RESIDENTIAL},
-	{"id": "shops", "label": "Shops", "tip": "Zones for shops and offices (4)", "color": UiTheme.COMMERCIAL},
-	{"id": "industry", "label": "Industry", "tip": "Zones for factories. Keep them away from homes (5)", "color": UiTheme.INDUSTRIAL},
-	{"id": "power", "label": "Power", "tip": "Power plants (6)", "color": UiTheme.TEXT},
-	{"id": "water", "label": "Water", "tip": "Water towers and pumps (7)", "color": UiTheme.TEXT},
-	{"id": "services", "label": "Services", "tip": "Police, fire, health and rubbish (8)", "color": UiTheme.TEXT},
-	{"id": "schools", "label": "Schools", "tip": "Educated people earn more and work in cleaner factories (9)", "color": UiTheme.TEXT},
-	{"id": "parks", "label": "Parks", "tip": "Green places make people happy and land valuable (0)", "color": UiTheme.TEXT},
-	{"id": "rewards", "label": "Rewards", "tip": "Special buildings that you earn", "color": UiTheme.TEXT},
-	{"id": "special", "label": "Special", "tip": "Make the city known for tourism, food, technology or trade", "color": UiTheme.TEXT},
-	{"id": "future", "label": "Future", "tip": "Late-game buildings: fusion power, a holo plaza and the Skyspire tower you build up section by section", "color": UiTheme.TEXT},
-	{"id": "bulldoze", "label": "Bulldoze", "tip": "Drag over anything to remove it (X)", "color": UiTheme.TEXT},
-	{"id": "traffic", "label": "Traffic", "tip": "Everything that untangles a jam: lights, lanes, roundabouts and bans (J)", "color": UiTheme.TEXT},
-	{"id": "transit", "label": "Transit", "tip": "Buses, trams, metro, trains and ferries (T)", "color": UiTheme.TEXT},
+	{"id": "select", "label": "Select", "tip": "Click buildings to see how they are doing (1)", "color": UiTheme.LIGHT_INK},
+	{"id": "roads", "label": "Roads", "tip": "Roads also carry power and water (2)", "color": UiTheme.LIGHT_INK},
+	{"id": "homes", "label": "Homes", "tip": "Zones where people live (3)", "color": UiTheme.LIGHT_HOME},
+	{"id": "shops", "label": "Shops", "tip": "Zones for shops and offices (4)", "color": UiTheme.LIGHT_SHOP},
+	{"id": "industry", "label": "Industry", "tip": "Zones for factories. Keep them away from homes (5)", "color": UiTheme.LIGHT_IND},
+	{"id": "power", "label": "Power", "tip": "Power plants (6)", "color": UiTheme.LIGHT_INK},
+	{"id": "water", "label": "Water", "tip": "Water towers and pumps (7)", "color": UiTheme.LIGHT_INK},
+	{"id": "services", "label": "Services", "tip": "Police, fire, health and rubbish (8)", "color": UiTheme.LIGHT_INK},
+	{"id": "schools", "label": "Schools", "tip": "Educated people earn more and work in cleaner factories (9)", "color": UiTheme.LIGHT_INK},
+	{"id": "parks", "label": "Parks", "tip": "Green places make people happy and land valuable (0)", "color": UiTheme.LIGHT_INK},
+	{"id": "rewards", "label": "Rewards", "tip": "Special buildings that you earn", "color": UiTheme.LIGHT_INK},
+	{"id": "special", "label": "Special", "tip": "Make the city known for tourism, food, technology or trade", "color": UiTheme.LIGHT_INK},
+	{"id": "future", "label": "Future", "tip": "Late-game buildings: fusion power, a holo plaza and the Skyspire tower you build up section by section", "color": UiTheme.LIGHT_INK},
+	{"id": "bulldoze", "label": "Bulldoze", "tip": "Drag over anything to remove it (X)", "color": UiTheme.LIGHT_INK},
+	{"id": "traffic", "label": "Traffic", "tip": "Everything that untangles a jam: lights, lanes, roundabouts and bans (J)", "color": UiTheme.LIGHT_INK},
+	{"id": "transit", "label": "Transit", "tip": "Buses, trams, metro, trains and ferries (T)", "color": UiTheme.LIGHT_INK},
+	{"id": "waterfront", "label": "Waterfront", "tip": "Beach, promenade, pier and marina drawn along the shore (W)", "color": UiTheme.LIGHT_INK},
 ]
+
+## String kind id -> WaterfrontSystem enum value, so toolbar buttons set the
+## right kind instead of turning everything into NONE (0).
+const WATERFRONT_KINDS: Dictionary = {
+	"beach": WaterfrontSystem.BEACH,
+	"promenade": WaterfrontSystem.PROMENADE,
+	"riverfront_walk": WaterfrontSystem.RIVERFRONT,
+	"marina": WaterfrontSystem.MARINA,
+	"pier": WaterfrontSystem.PIER,
+	"lifeguard_post": WaterfrontSystem.LIFEGUARD,
+	"cafe": WaterfrontSystem.CAFE,
+}
 
 const ITEMS: Dictionary = {
 	"roads": [
@@ -59,6 +72,15 @@ const ITEMS: Dictionary = {
 		{"label": "Seaport", "service": "seaport", "text": "On the shore. Ships carry goods in and out; room for 1,500 more industry jobs."},
 		{"label": "Airport", "service": "airport", "text": "Flights bring offices and shops. Room for 1,500 more offices."},
 		{"label": "Lines", "panel": "lines", "text": "See riders, load and profit. Set fares and vehicles."},
+	],
+	"waterfront": [
+		{"label": "Beach", "waterfront": "beach", "text": "Sandy shore beside the water. Draws visitors, more in summer."},
+		{"label": "Promenade", "waterfront": "promenade", "text": "Paved walk along the shore. Draws more visitors than a beach."},
+		{"label": "Riverfront Walk", "waterfront": "riverfront_walk", "text": "Quiet walk along a riverbank. Draws visitors."},
+		{"label": "Marina", "waterfront": "marina", "text": "Berths for boats on the shore. Draws visitors and helps hotels."},
+		{"label": "Pier", "waterfront": "pier", "text": "Juts out over the water. Draws visitors and helps hotels."},
+		{"label": "Lifeguard Post", "waterfront": "lifeguard_post", "text": "Keeps the beach safe. Small visitor draw."},
+		{"label": "Cafe", "waterfront": "cafe", "text": "Seaside cafe. Draws visitors and adds attraction."},
 	],
 	"homes": [
 		{"label": "Small Homes", "zone": Zones.Type.RESIDENTIAL_LOW, "text": "Houses. Needs power."},
@@ -116,6 +138,8 @@ const ITEMS: Dictionary = {
 		{"label": "Hospital", "service": "hospital", "text": "Beds for the seriously ill."},
 		{"label": "Day Centre", "service": "day_centre", "picture": "health_clinic", "text": "Daytime care for older residents."},
 		{"label": "Care Home", "service": "care_home", "picture": "health_clinic", "text": "Residential care for older residents."},
+		{"label": "Cemetery", "service": "cemetery", "picture": "park", "text": "Burial grounds with 800 places. A city needs more when it fills."},
+		{"label": "Crematorium", "service": "crematorium", "picture": "health_clinic", "text": "Handles deaths every month without filling up. Produces a little smoke."},
 		{"label": "Landfill", "service": "landfill", "text": "Takes rubbish. Smells badly."},
 		{"label": "Recycling Centre", "service": "recycling_center", "text": "Takes rubbish without the smell."},
 		{"label": "Night Shelter", "service": "night_shelter", "text": "Beds for people who have no home."},
@@ -186,18 +210,43 @@ const ITEMS: Dictionary = {
 	],
 }
 
-## How the buttons stand together. The number keys follow the order of CATEGORIES.
-const GROUPS: Array[Array] = [["select"], ["roads", "traffic", "transit"], ["homes", "shops", "industry"], ["power", "water"], ["services", "schools", "parks"], ["rewards", "special", "future"], ["bulldoze"]]
+const GROUPS: Array[Array] = [
+	["select"],
+	["roads", "traffic"],
+	["homes", "shops", "industry"],
+	["power", "water"],
+	["services", "schools"],
+	["transit"],
+	["parks", "waterfront"],
+	["rewards", "special", "future"],
+	["bulldoze"],
+]
 
+const DOCK_GROUPS: Array[Dictionary] = [
+	{"id": "select", "icon": "select", "label": "Select", "tip": "Select buildings to inspect them · press 1", "cats": ["select"]},
+	{"id": "roads", "icon": "roads", "label": "Roads", "tip": "Roads, ramps and traffic tools · press 2 or J", "cats": ["roads", "traffic"]},
+	{"id": "zones", "icon": "zones", "label": "Zones", "tip": "Homes, shops and industry · press 3, 4 or 5", "cats": ["homes", "shops", "industry"]},
+	{"id": "utilities", "icon": "power", "label": "Utilities", "tip": "Power and water · press 6 or 7", "cats": ["power", "water"]},
+	{"id": "services", "icon": "services", "label": "Services", "tip": "Police, fire, health, rubbish and schools · press 8 or 9", "cats": ["services", "schools"]},
+	{"id": "transport", "icon": "transit", "label": "Transport", "tip": "Buses, trams, metro, trains and ferries · press T", "cats": ["transit"]},
+	{"id": "parks", "icon": "parks", "label": "Parks", "tip": "Parks and waterfronts make homes nearby worth more · press 0 or W", "cats": ["parks", "waterfront"]},
+	{"id": "landmarks", "icon": "rewards", "label": "Landmarks", "tip": "Rewards, specialities and future towers", "cats": ["rewards", "special", "future"]},
+	{"id": "bulldoze", "icon": "bulldoze", "label": "Bulldoze", "tip": "Remove roads, zones or buildings · press X", "cats": ["bulldoze"]},
+]
+
+const SERVICE_TABS: Array[String] = ["Safety and health", "Rubbish", "Housing"]
+const SERVICE_RUBBISH: Array[String] = ["landfill", "recycling_center"]
+const SERVICE_HOUSING: Array[String] = ["night_shelter", "council_homes"]
+const CARDS_PER_PAGE: int = 6
+const DETAIL_WIDTH: float = 228.0
 const CARDS_PER_ROW: int = 8
 const CARD_SIZE: Vector2 = Vector2(112, 116)
-const PICTURE_HEIGHT: float = 62.0
 const CARD_GAP: float = 6.0
 ## Narrower than this the name on a card no longer fits.
 const MIN_CARD_WIDTH: float = 104.0
-## Room on the desk for the small map on the left, and for undo and cheats on the right.
-const LEFT_ROOM: float = 170.0
-const RIGHT_ROOM: float = 146.0
+## Room on the desk for the Map button on the left, and Undo/Redo on the right.
+const LEFT_ROOM: float = 104.0
+const RIGHT_ROOM: float = 148.0
 
 signal clicked()
 signal lines_panel_requested()
@@ -205,7 +254,12 @@ signal jams_panel_requested()
 
 var _tool_controller: ToolController
 var _utility_view: UtilityView
-var _category_buttons: Dictionary = {}
+var _category_buttons: Dictionary = {} # dock group id -> Button
+var _group_last_cat: Dictionary = {} # dock group id -> last opened category id
+var _dock_panel: PanelContainer
+var _subtab_row: HBoxContainer
+var _tray_close_icon: ToolIcon
+var _subtab_buttons: Dictionary = {} # category id -> Button
 var _glow_id: String = ""
 var _glow_time: float = 0.0
 var _root_box: VBoxContainer
@@ -213,6 +267,15 @@ var _tray: PanelContainer
 var _tray_row: GridContainer
 var _info: Label
 var _info_name: Label
+var _info_stats: Label
+var _tray_heading: Label
+var _page_row: HBoxContainer
+var _previous_page: Button
+var _next_page: Button
+var _page_label: Label
+var _coming_note: Label
+var _page: int = 0
+var _service_tab: String = "Safety and health"
 var _cards: Dictionary = {} # Button -> item Dictionary
 var _open_category: String = "select"
 var _road_options: RoadOptions
@@ -262,10 +325,33 @@ func glowing_category() -> String:
 	return _glow_id
 
 
+static func group_of_category(cat_id: String) -> String:
+	for g: Dictionary in DOCK_GROUPS:
+		if (g["cats"] as Array).has(cat_id):
+			return str(g["id"])
+	return "select"
+
+
+static func _group_def(group_id: String) -> Dictionary:
+	for g: Dictionary in DOCK_GROUPS:
+		if str(g["id"]) == group_id:
+			return g
+	return DOCK_GROUPS[0]
+
+
+static func _category_label(cat_id: String) -> String:
+	for cat: Dictionary in CATEGORIES:
+		if str(cat["id"]) == cat_id:
+			return str(cat["label"])
+	return cat_id.capitalize()
+
+
 func _apply_glow() -> void:
+	var glow_group: String = "" if _glow_id.is_empty() else group_of_category(_glow_id)
+	var open_group: String = group_of_category(_open_category)
 	for key_v: Variant in _category_buttons.keys():
 		var btn: Button = _category_buttons[key_v] as Button
-		var on: bool = str(key_v) == _glow_id and _open_category != _glow_id
+		var on: bool = not glow_group.is_empty() and str(key_v) == glow_group and open_group != glow_group
 		if on:
 			var pulse: float = 0.5 + 0.5 * sin(_glow_time * 5.0)
 			btn.modulate = Color(1.0, 1.0, 1.0).lerp(Color(1.0, 0.68, 0.18), pulse)
@@ -280,10 +366,20 @@ func _process(delta: float) -> void:
 	_apply_glow()
 
 
+## Returns true while a build tray or options panel is visible (used by UiMode auto-switch guard).
+func is_tray_open() -> bool:
+	return (_tray != null and _tray.visible) or (_options_panel != null and _options_panel.visible)
+
+
 ## Opens a category and picks its first unlocked tool, so one click is enough to start building.
 func open_category(id: String) -> void:
 	_folded = false
+	_page = 0
+	if id != _open_category:
+		_service_tab = SERVICE_TABS[0]
 	_open_category = id
+	var gid: String = group_of_category(id)
+	_group_last_cat[gid] = id
 	var zones: bool = id in ["homes", "shops", "industry"] and _tool_controller != null
 	_options_panel.visible = id == "roads" or zones
 	_road_options.visible = id == "roads"
@@ -295,8 +391,9 @@ func open_category(id: String) -> void:
 	if id == "roads" and _tool_controller != null:
 		_road_options.setup(_tool_controller.tool_state, _tool_controller.sim_world)
 	for key_v: Variant in _category_buttons.keys():
-		(_category_buttons[key_v] as Button).set_pressed_no_signal(str(key_v) == id)
+		(_category_buttons[key_v] as Button).set_pressed_no_signal(str(key_v) == gid)
 	_paint_categories()
+	_rebuild_subtabs(gid, id)
 	_fill_tray(ITEMS.get(id, []) as Array)
 	_apply_glow()
 	if _utility_view != null:
@@ -306,10 +403,68 @@ func open_category(id: String) -> void:
 	elif id == "bulldoze":
 		_set_mode(ToolState.Mode.BULLDOZE)
 	else:
-		for btn_v: Variant in _cards.keys():
-			if not (btn_v as Button).disabled:
-				_select_card(btn_v as Button)
+		for btn: Button in _page_cards():
+			if not btn.disabled:
+				_select_card(btn)
 				break
+
+
+func _rebuild_subtabs(group_id: String, active_cat: String) -> void:
+	if _subtab_row == null:
+		return
+	for child: Node in _subtab_row.get_children():
+		_subtab_row.remove_child(child)
+		child.queue_free()
+	_subtab_buttons.clear()
+	var cats: Array = _group_def(group_id)["cats"] as Array
+	if cats.size() <= 1:
+		return
+	for cat_v: Variant in cats:
+		var cid: String = str(cat_v)
+		if cid == "services":
+			_subtab_buttons[cid] = _add_tray_tab(SERVICE_TABS[0], active_cat == "services" and _service_tab == SERVICE_TABS[0],
+				_open_service_tab.bind(SERVICE_TABS[0]))
+		else:
+			_subtab_buttons[cid] = _add_tray_tab(_category_label(cid), cid == active_cat, open_category.bind(cid))
+		if cid == "schools":
+			for section: String in [SERVICE_TABS[1], SERVICE_TABS[2]]:
+				_add_tray_tab(section, active_cat == "services" and _service_tab == section,
+					_open_service_tab.bind(section))
+
+
+func _open_service_tab(section: String) -> void:
+	if _open_category != "services":
+		open_category("services")
+	_service_tab = section
+	_page = 0
+	_rebuild_subtabs("services", "services")
+	_show_page()
+
+
+func _add_tray_tab(label: String, is_on: bool, action: Callable) -> Button:
+	var b: Button = UiTheme.button(label, func() -> void:
+		clicked.emit()
+		action.call())
+	b.toggle_mode = true
+	b.set_pressed_no_signal(is_on)
+	b.custom_minimum_size.y = 44.0
+	b.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PICKED if is_on else UiTheme.WELL, UiTheme.RADIUS_BUTTON, 12))
+	b.add_theme_stylebox_override("pressed", UiTheme.box(UiTheme.PICKED, UiTheme.RADIUS_BUTTON, 12))
+	b.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.PICKED if is_on else UiTheme.HOVER, UiTheme.RADIUS_BUTTON, 12))
+	b.add_theme_color_override("font_color", UiTheme.ON_PICKED if is_on else UiTheme.TEXT)
+	b.add_theme_color_override("font_pressed_color", UiTheme.ON_PICKED)
+	b.add_theme_color_override("font_hover_color", UiTheme.ON_PICKED if is_on else UiTheme.HOVER_TEXT)
+	_subtab_row.add_child(b)
+	return b
+
+
+static func service_tab(item: Dictionary) -> String:
+	var service: String = str(item.get("service", ""))
+	if service in SERVICE_RUBBISH:
+		return SERVICE_TABS[1]
+	if service in SERVICE_HOUSING:
+		return SERVICE_TABS[2]
+	return SERVICE_TABS[0]
 
 
 ## Tucks the cards away once the player has picked one or starts drawing. The tool stays in hand, and its button or key brings the cards back.
@@ -326,10 +481,12 @@ func is_folded() -> bool:
 
 ## A click or key on a menu button: brings back tucked-away cards with the same tool still picked, or opens the menu.
 func press_category(id: String) -> void:
+	var gid: String = group_of_category(id)
 	if _folded and id == _open_category:
 		_folded = false
 		_tray.visible = not _cards.is_empty()
-		(_category_buttons[id] as Button).set_pressed_no_signal(true)
+		if _category_buttons.has(gid):
+			(_category_buttons[gid] as Button).set_pressed_no_signal(true)
 		_fit_cards()
 	else:
 		open_category(id)
@@ -344,6 +501,12 @@ func open_tool(category: String, label_text: String) -> void:
 	open_category(category)
 	for btn_v: Variant in _cards.keys():
 		if str((_cards[btn_v] as Dictionary)["label"]) == label_text and not (btn_v as Button).disabled:
+			if _open_category == "services":
+				_service_tab = service_tab(_cards[btn_v])
+				_rebuild_subtabs("services", "services")
+			var index: int = _page_cards().find(btn_v)
+			_page = maxi(0, floori(float(index) / CARDS_PER_PAGE))
+			_show_page()
 			_select_card(btn_v as Button)
 			fold_tray()
 
@@ -373,115 +536,172 @@ func _build_ui() -> void:
 	root_box.theme = UiTheme.get_theme()
 	root_box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	root_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	root_box.offset_bottom = -UiTheme.DESK_HEIGHT - 8.0
+	root_box.offset_bottom = -UiTheme.DESK_HEIGHT - 12.0
 	root_box.offset_left = LEFT_ROOM
-	root_box.offset_right = -8.0
-	root_box.add_theme_constant_override("separation", 6)
+	root_box.offset_right = -UiTheme.SCREEN_EDGE
+	root_box.add_theme_constant_override("separation", 8)
 	root_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root_box)
 	_root_box = root_box
 	root_box.resized.connect(_fit_cards)
 
-	_options_panel = PanelContainer.new()
+	var opt_pair: Array = UiTheme.make_frosted_panel(12.0, 10.0, 12.0, 10.0, UiTheme.RADIUS_PANEL, false)
+	_options_panel = opt_pair[0] as PanelContainer
+	var opt_body: MarginContainer = opt_pair[1] as MarginContainer
 	_options_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_road_options = RoadOptions.new()
-	_options_panel.add_child(_road_options)
+	opt_body.add_child(_road_options)
 	_zone_options = ZoneOptions.new()
-	_options_panel.add_child(_zone_options)
+	opt_body.add_child(_zone_options)
 	_rail_options = RailOptions.new()
 	_rail_options.visible = false
-	_options_panel.add_child(_rail_options)
+	opt_body.add_child(_rail_options)
 	_reshape_options = ReshapeOptions.new()
 	_reshape_options.visible = false
-	_options_panel.add_child(_reshape_options)
+	opt_body.add_child(_reshape_options)
 	_options_panel.visible = false
 	root_box.add_child(_options_panel)
 
-	_tray = PanelContainer.new()
-	_tray.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var tray_pair: Array = UiTheme.make_frosted_panel(16.0, 14.0, 16.0, 14.0, UiTheme.RADIUS_PANEL, false)
+	_tray = tray_pair[0] as PanelContainer
+	var tray_body: MarginContainer = tray_pair[1] as MarginContainer
+	_tray.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	root_box.add_child(_tray)
 	var tray_box: VBoxContainer = VBoxContainer.new()
-	tray_box.add_theme_constant_override("separation", 7)
-	_tray.add_child(tray_box)
-	var info_row: HBoxContainer = HBoxContainer.new()
-	info_row.add_theme_constant_override("separation", 10)
-	tray_box.add_child(info_row)
-	_info_name = UiTheme.label("", 16)
-	_info_name.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	info_row.add_child(_info_name)
-	_info = UiTheme.label("", 14, UiTheme.TEXT.lerp(UiTheme.MUTED, 0.4))
-	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	info_row.add_child(_info)
+	tray_box.add_theme_constant_override("separation", 10)
+	tray_body.add_child(tray_box)
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 12)
+	tray_box.add_child(header)
+	_tray_heading = UiTheme.label("", 22)
+	header.add_child(_tray_heading)
+	_subtab_row = HBoxContainer.new()
+	_subtab_row.add_theme_constant_override("separation", 6)
+	_subtab_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(_subtab_row)
+	var close: Button = UiTheme.close_button(fold_tray)
+	close.custom_minimum_size = Vector2(44, 44)
+	close.tooltip_text = "Close build tray"
+	header.add_child(close)
+	_tray_close_icon = close.get_child(0) as ToolIcon
+
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override("separation", 14)
+	tray_box.add_child(body)
+	var grid := VBoxContainer.new()
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(grid)
 	_tray_row = GridContainer.new()
 	_tray_row.add_theme_constant_override("h_separation", int(CARD_GAP))
 	_tray_row.add_theme_constant_override("v_separation", int(CARD_GAP))
-	tray_box.add_child(_tray_row)
+	grid.add_child(_tray_row)
+	_coming_note = UiTheme.label("", 13)
+	_coming_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	grid.add_child(_coming_note)
+	_page_row = HBoxContainer.new()
+	_page_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	grid.add_child(_page_row)
+	_previous_page = _page_button("‹", "Previous page", -1)
+	_page_label = UiTheme.label("", 13)
+	_page_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_page_row.add_child(_page_label)
+	_next_page = _page_button("›", "Next page", 1)
 
-	# The dock keeps to the middle of the room between the small map and the undo buttons.
+	body.add_child(VSeparator.new())
+	var details := ScrollContainer.new()
+	details.custom_minimum_size = Vector2(DETAIL_WIDTH, 150)
+	details.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body.add_child(details)
+	var detail_column := VBoxContainer.new()
+	detail_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	detail_column.add_theme_constant_override("separation", 8)
+	details.add_child(detail_column)
+	_info_name = UiTheme.label("", 22, UiTheme.HEADLINE)
+	_info = UiTheme.label("", 14, UiTheme.MUTED)
+	_info_stats = UiTheme.label("", 14)
+	for label: Label in [_info_name, _info, _info_stats]:
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		detail_column.add_child(label)
+
+	# 9-group Daylight floating dock centred along the bottom edge (14 px margin).
 	var middle: CenterContainer = CenterContainer.new()
 	middle.theme = UiTheme.get_theme()
 	middle.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	middle.offset_left = LEFT_ROOM
 	middle.offset_right = -RIGHT_ROOM
-	# Leave 22 points for the readable news strip plus a two-point gap.
-	middle.offset_top = -UiTheme.DESK_HEIGHT - 4.0
-	middle.offset_bottom = -UiTheme.DESK_HEIGHT + 52.0
+	middle.offset_top = -UiTheme.SCREEN_EDGE - 78.0
+	middle.offset_bottom = -UiTheme.SCREEN_EDGE
 	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(middle)
-	var dock: PanelContainer = PanelContainer.new()
-	dock.add_theme_stylebox_override("panel", UiTheme.dock_box())
-	middle.add_child(dock)
+	var dock_pair: Array = UiTheme.make_frosted_panel(8.0, 8.0, 8.0, 8.0, UiTheme.RADIUS_PANEL, false)
+	_dock_panel = dock_pair[0] as PanelContainer
+	var dock_body: MarginContainer = dock_pair[1] as MarginContainer
+	middle.add_child(_dock_panel)
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 1)
-	dock.add_child(row)
-	for group: Array in GROUPS:
-		if row.get_child_count() > 0:
-			var line: ColorRect = ColorRect.new()
-			line.color = UiTheme.HAIRLINE
-			line.custom_minimum_size = Vector2(1, 28)
-			line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var gap: MarginContainer = MarginContainer.new()
-			gap.add_theme_constant_override("margin_left", 3)
-			gap.add_theme_constant_override("margin_right", 3)
-			gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			gap.add_child(line)
-			row.add_child(gap)
-		for cat: Dictionary in CATEGORIES:
-			if group.has(cat["id"]):
-				row.add_child(_category_button(cat))
+	row.add_theme_constant_override("separation", 2)
+	dock_body.add_child(row)
+	for g: Dictionary in DOCK_GROUPS:
+		row.add_child(_dock_button(g))
+	UiTheme.add_listener(_restyle)
 
 
-func _category_button(cat: Dictionary) -> Button:
-	var id: String = str(cat["id"])
+func _dock_button(g: Dictionary) -> Button:
+	var gid: String = str(g["id"])
 	var btn: Button = UiTheme.button("", func() -> void:
 		clicked.emit()
-		press_category(id))
+		var target_cat: String = str(_group_last_cat.get(gid, (g["cats"] as Array)[0]))
+		press_category(target_cat))
 	btn.toggle_mode = true
-	btn.set_meta("label", str(cat["label"]))
-	btn.custom_minimum_size = Vector2(51, 44)
+	btn.set_meta("label", str(g["label"]))
+	btn.custom_minimum_size = Vector2(82, 62)
 	UiTheme.flat(btn)
-	var box: VBoxContainer = _fill_box(btn, 1)
+	var box: VBoxContainer = _fill_box(btn, 4)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_child(ToolIcon.create(id, 22.0, cat["color"] as Color))
-	var lbl: Label = UiTheme.label(str(cat["label"]), 12)
+	box.add_theme_constant_override("separation", 4)
+	box.add_child(ToolIcon.create(str(g["icon"]), 28.0, UiTheme.TEXT))
+	var lbl: Label = UiTheme.label(str(g["label"]), 13, UiTheme.TEXT)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(lbl)
-	DockTip.attach(btn, func() -> String: return "" if _tray.visible else str(cat["tip"]))
-	_category_buttons[id] = btn
+	UiTheme.attach_motion(btn, true)
+	DockTip.attach(btn, func() -> String: return "" if _tray.visible else str(g["tip"]))
+	_category_buttons[gid] = btn
 	return btn
 
 
-## Dark picture and words on the light button, light ones on the others. Only the three zones have a colour of their own.
+func _restyle() -> void:
+	if _dock_panel == null:
+		return
+	_root_box.theme = UiTheme.get_theme()
+	_dock_panel.theme = UiTheme.get_theme()
+	_tray_heading.add_theme_color_override("font_color", UiTheme.HEADLINE)
+	_coming_note.add_theme_color_override("font_color", UiTheme.MUTED)
+	_page_label.add_theme_color_override("font_color", UiTheme.TEXT)
+	_tray_close_icon.set_tint(UiTheme.TEXT)
+	if _info_name != null:
+		_info_name.add_theme_color_override("font_color", UiTheme.HEADLINE)
+	if _info != null:
+		_info.add_theme_color_override("font_color", UiTheme.MUTED)
+	_info_stats.add_theme_color_override("font_color", UiTheme.TEXT)
+	_paint_categories()
+	_rebuild_subtabs(group_of_category(_open_category), _open_category)
+	_paint_cards()
+
+
+## Active dock group is solid Daylight blue with white icon/text; inactive uses ink and blue hover wash.
 func _paint_categories() -> void:
-	for cat: Dictionary in CATEGORIES:
-		var btn: Button = _category_buttons[str(cat["id"])] as Button
+	for g: Dictionary in DOCK_GROUPS:
+		var gid: String = str(g["id"])
+		if not _category_buttons.has(gid):
+			continue
+		var btn: Button = _category_buttons[gid] as Button
+		var on: bool = btn.button_pressed
+		btn.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PICKED if on else UiTheme.CLEAR, UiTheme.RADIUS_BUTTON, 0))
+		btn.add_theme_stylebox_override("pressed", UiTheme.box(UiTheme.PICKED, UiTheme.RADIUS_BUTTON, 0))
+		btn.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.PICKED.lightened(0.08) if on else UiTheme.HOVER, UiTheme.RADIUS_BUTTON, 0))
 		var box: VBoxContainer = btn.get_child(0) as VBoxContainer
-		(box.get_child(0) as ToolIcon).set_tint(UiTheme.ON_PICKED if btn.button_pressed else cat["color"] as Color)
-		(box.get_child(1) as Label).add_theme_color_override("font_color", UiTheme.ON_PICKED if btn.button_pressed else UiTheme.MUTED)
+		(box.get_child(0) as ToolIcon).set_tint(UiTheme.ON_PICKED if on else UiTheme.TEXT)
+		(box.get_child(1) as Label).add_theme_color_override("font_color", UiTheme.ON_PICKED if on else UiTheme.TEXT)
 
 
 func _fill_box(btn: Button, margin: int) -> VBoxContainer:
@@ -493,16 +713,55 @@ func _fill_box(btn: Button, margin: int) -> VBoxContainer:
 	return box
 
 
+func _page_button(label: String, tip: String, direction: int) -> Button:
+	var b: Button = UiTheme.button(label, func() -> void:
+		clicked.emit()
+		_page += direction
+		_show_page(), tip)
+	b.custom_minimum_size = Vector2(44, 44)
+	_page_row.add_child(b)
+	return b
+
+
+func _page_cards() -> Array:
+	var cards: Array = []
+	for btn: Button in _cards:
+		if _open_category != "services" or service_tab(_cards[btn]) == _service_tab:
+			cards.append(btn)
+	return cards
+
+
+func _show_page() -> void:
+	var cards: Array = _page_cards()
+	var page_count: int = maxi(1, ceili(float(cards.size()) / CARDS_PER_PAGE))
+	_page = clampi(_page, 0, page_count - 1)
+	var visible_cards: Array = cards.slice(_page * CARDS_PER_PAGE, (_page + 1) * CARDS_PER_PAGE)
+	for btn: Button in _cards:
+		btn.visible = visible_cards.has(btn)
+	_page_row.visible = page_count > 1
+	_previous_page.disabled = _page == 0
+	_next_page.disabled = _page == page_count - 1
+	_page_label.text = "%d / %d" % [_page + 1, page_count]
+	_fit_cards()
+	_info_name.text = ""
+	_info.text = ""
+	_info_stats.text = ""
+	if not visible_cards.is_empty():
+		_explain(visible_cards[0] as Button)
+		for btn: Button in visible_cards:
+			if btn.button_pressed:
+				_explain(btn)
+				break
+
+
 func _fill_tray(items: Array) -> void:
-	for btn_v: Variant in _cards.keys():
-		(btn_v as Button).queue_free()
+	for btn: Button in _cards:
+		_tray_row.remove_child(btn)
+		btn.queue_free()
 	_cards.clear()
-	for child: Node in _tray_row.get_children():
-		if child.has_meta("coming"):
-			_tray_row.remove_child(child)
-			child.queue_free()
 	var waiting: Dictionary = {}
 	_tray.visible = not items.is_empty() and not _folded
+	_tray_heading.text = str(_group_def(group_of_category(_open_category))["label"])
 	for item: Dictionary in items:
 		var opens: int = _hidden_until(item)
 		if opens > 0:
@@ -511,16 +770,10 @@ func _fill_tray(items: Array) -> void:
 		var btn: Button = _make_card(item)
 		_tray_row.add_child(btn)
 		_cards[btn] = item
-	if not waiting.is_empty():
-		var note: Label = UiTheme.label(Beginner.coming(waiting), 12, UiTheme.MUTED)
-		note.set_meta("coming", true)
-		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		note.custom_minimum_size = Vector2(150, 0)
-		note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_tray_row.add_child(note)
-	_fit_cards()
-	if not _cards.is_empty():
-		_explain(_cards.keys()[0] as Button)
+	_coming_note.visible = not waiting.is_empty()
+	_coming_note.text = Beginner.coming(waiting) if not waiting.is_empty() else ""
+	_show_page()
+	_paint_cards()
 
 
 ## In beginner mode, the people needed before this entry shows; 0 when it shows now.
@@ -541,23 +794,20 @@ func _hidden_until(item: Dictionary) -> int:
 func _make_card(item: Dictionary) -> Button:
 	var btn: Button = Button.new()
 	btn.toggle_mode = true
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.custom_minimum_size = CARD_SIZE
+	btn.custom_minimum_size = Vector2(MIN_CARD_WIDTH, 128)
 	btn.set_meta("label", str(item["label"]))
 	var lock_reason: String = _lock_reason(item)
 	btn.disabled = not lock_reason.is_empty()
 	btn.tooltip_text = "%s\n%s" % [str(item["label"]), lock_reason if btn.disabled else _price_text(item)]
 	UiTheme.flat(btn)
-	var box: VBoxContainer = _fill_box(btn, 3)
+	var box: VBoxContainer = _fill_box(btn, 5)
 	var picture: CardPicture = CardPicture.create(CardPicture.id_of(item), btn.disabled)
-	picture.custom_minimum_size = Vector2(0, PICTURE_HEIGHT)
+	picture.custom_minimum_size = Vector2(0, 76)
 	box.add_child(picture)
 	if btn.disabled:
 		var lock: ToolIcon = ToolIcon.create("lock", 22.0, UiTheme.AMBER)
 		lock.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 		picture.add_child(lock)
-		picture.modulate = Color.WHITE
-		picture.self_modulate = Color(0.50, 0.55, 0.60)
 	var words: VBoxContainer = VBoxContainer.new()
 	words.add_theme_constant_override("separation", -2)
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -565,7 +815,7 @@ func _make_card(item: Dictionary) -> Button:
 	# Two lines at a stable, readable size; the narrower card width is real
 	# (the grid compresses cards when a category contains many entries).
 	var title: Label = UiTheme.label(str(item["label"]), 12)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title.custom_minimum_size.y = 32.0
@@ -576,7 +826,7 @@ func _make_card(item: Dictionary) -> Button:
 	words.add_child(title)
 	var detail: String = _short_lock(item) if btn.disabled else _price_text(item)
 	var caption: Label = UiTheme.label(detail, 12)
-	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	caption.clip_text = true
 	# Preserve Helper's shrink fix for single-line captions, measured
 	# against the smallest card instead of the nominal 112-point card.
@@ -588,6 +838,11 @@ func _make_card(item: Dictionary) -> Button:
 	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.add_child(caption)
 	btn.mouse_entered.connect(_explain.bind(btn))
+	btn.focus_entered.connect(_explain.bind(btn))
+	btn.gui_input.connect(func(event: InputEvent) -> void:
+		if btn.disabled and (event is InputEventScreenTouch or event is InputEventMouseButton) and event.is_pressed():
+			_explain(btn))
+	UiTheme.attach_motion(btn)
 	btn.pressed.connect(func() -> void:
 		clicked.emit()
 		_select_card(btn)
@@ -595,23 +850,39 @@ func _make_card(item: Dictionary) -> Button:
 	return btn
 
 
-## The line over the cards: what this one does and what it costs to run, or what is needed to get it.
+## Preview a tool without changing the active selection.
 func _explain(btn: Button) -> void:
 	if not _cards.has(btn):
 		return
 	var item: Dictionary = _cards[btn] as Dictionary
 	_info_name.text = str(item["label"])
-	var text: String = _detail_text(item).replace(".\n", ". ").replace("\n", ". ")
-	_info.text = "%s. %s" % [_lock_reason(item).trim_suffix("."), text] if btn.disabled else text
+	_info.text = _detail_text(item)
+	var rows: PackedStringArray = []
+	if btn.disabled:
+		rows.append(_lock_reason(item))
+	var cost: String = _price_text(item)
+	if not cost.is_empty():
+		rows.append("To build    " + cost)
+	var def: Dictionary = _get_def(item)
+	if int(def.get("upkeep", 0)) > 0:
+		rows.append("Each month    " + UiTheme.money(int(def["upkeep"])))
+	if int(def.get("radius_tiles", 0)) > 0:
+		rows.append("Reach    %d tiles" % int(def["radius_tiles"]))
+	_info_stats.text = "\n".join(rows)
 
 
 func _paint_cards() -> void:
-	for btn_v: Variant in _cards.keys():
-		var btn: Button = btn_v as Button
+	for btn: Button in _cards:
 		var words: Node = btn.get_child(0).get_child(1)
-		(words.get_child(0) as Label).add_theme_color_override("font_color", UiTheme.ON_PICKED if btn.button_pressed else (UiTheme.MUTED if btn.disabled else UiTheme.TEXT))
-		(words.get_child(1) as Label).add_theme_color_override("font_color", UiTheme.ON_PICKED if btn.button_pressed else (UiTheme.AMBER if btn.disabled else UiTheme.MUTED))
-		if btn.button_pressed:
+		(words.get_child(0) as Label).add_theme_color_override("font_color", UiTheme.MUTED if btn.disabled else UiTheme.TEXT)
+		(words.get_child(1) as Label).add_theme_color_override("font_color", UiTheme.MUTED)
+		for state: String in ["normal", "disabled", "pressed", "hover", "hover_pressed"]:
+			var style: StyleBoxFlat = UiTheme.box(UiTheme.CARD if state != "disabled" else UiTheme.WELL, UiTheme.RADIUS_CARD, 0)
+			var lit: bool = btn.button_pressed or state in ["pressed", "hover_pressed"]
+			style.border_color = UiTheme.PICKED if lit else (UiTheme.ACCENT if state == "hover" else UiTheme.EDGE)
+			style.set_border_width_all(2 if lit else 1)
+			btn.add_theme_stylebox_override(state, style)
+		if btn.visible and btn.button_pressed:
 			_explain(btn)
 
 
@@ -630,12 +901,12 @@ func _short_lock(item: Dictionary) -> String:
 func _fit_cards() -> void:
 	if _cards.is_empty() or not is_inside_tree():
 		return
-	# The box itself grows with its cards, so the room is measured from the screen.
-	var room: float = get_viewport().get_visible_rect().size.x - _root_box.offset_left + _root_box.offset_right - _tray.get_theme_stylebox("panel").get_minimum_size().x
-	var layout: Vector2 = card_layout(_cards.size(), room)
-	_tray_row.columns = int(layout.x)
-	for btn_v: Variant in _cards.keys():
-		(btn_v as Button).custom_minimum_size = Vector2(layout.y, CARD_SIZE.y)
+	var room: float = get_viewport().get_visible_rect().size.x - _root_box.offset_left + _root_box.offset_right - DETAIL_WIDTH - 68.0
+	var columns: int = clampi(floori((room + CARD_GAP) / (MIN_CARD_WIDTH + CARD_GAP)), 1, 3)
+	_tray_row.columns = columns
+	var width: float = clampf(floorf((room - (columns - 1) * CARD_GAP) / columns), MIN_CARD_WIDTH, 192.0)
+	for btn: Button in _cards:
+		btn.custom_minimum_size = Vector2(width, 128.0)
 
 
 ## How many cards go next to each other (x) and how wide each one is (y) when there is `room` for the whole row.
@@ -719,6 +990,9 @@ func _select_card(btn: Button) -> void:
 	elif item.has("zone"):
 		state.zone_type = int(item["zone"])
 		_set_mode(ToolState.Mode.ZONE)
+	elif item.has("waterfront"):
+		state.waterfront_kind = WATERFRONT_KINDS[str(item["waterfront"])]
+		_set_mode(ToolState.Mode.WATERFRONT)
 	else:
 		state.service_id = str(item["service"])
 		var world: SimWorld = _tool_controller.sim_world
@@ -788,9 +1062,8 @@ func _detail_text(item: Dictionary) -> String:
 	var def: Dictionary = _get_def(item)
 	var text: String = str(item["text"])
 	if item.has("service") and int(def.get("upkeep", 0)) > 0:
-		text += "\n%s a month to run" % UiTheme.money(int(def["upkeep"]))
 		if str(def.get("kind", "")) in ["power_plant", "water_source"]:
-			text += ", makes %d" % int(def["capacity"])
+			text += "\nMakes %d" % int(def["capacity"])
 		if str(def.get("kind", "")) == "processor":
 			var rc: Dictionary = def.get("recipe", {}) as Dictionary
 			text += "\n%s" % _recipe_text(rc, int(def.get("capacity", 0)))
