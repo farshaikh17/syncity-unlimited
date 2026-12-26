@@ -1,5 +1,7 @@
 # 53. The Quaternius style and the owner's model packs
 
+> **Newer, 26 December night:** the art rules and trial in `docs/HANDOFF.md` section 7 replace V3-926 and V3-927 here, and speed no longer comes first.
+
 **The owner, 26 December: the whole game takes the clean, slightly cartoonish Quaternius style.** This replaces "realistic" in PLAN-V3, ART-REALISM and earlier briefs. One style only; do not mix it with realistic models. Mixing packs of this style is fine.
 
 The packs are in the owner's `Downloads\3D` folder on the laptop: Downtown City MegaKit Standard (153 .gltf, reported by Gemini), cars, trains, a man, women, farm animals. Reported as CC0 1.0; **not yet confirmed**.

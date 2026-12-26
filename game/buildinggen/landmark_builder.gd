@@ -70,7 +70,8 @@ static func _build(def_id: String, size_tiles: Vector2i, ts: float, variant: int
 			_clinic(st, w, d)
 		"elementary_school":
 			_school(st, w, d)
-		"park":
+		# Cemetery grounds reuse the existing park geometry until dedicated art is available.
+		"park", "cemetery":
 			_park(st, w, d, variant)
 		"footpath":
 			_footpath(st, w, d)
