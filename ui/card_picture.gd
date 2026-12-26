@@ -41,14 +41,14 @@ static func id_of(item: Dictionary) -> String:
 		return str(item["picture"])
 	if item.has("zone"):
 		return "zone_%d" % int(item["zone"])
-	for key: String in ["service", "road", "tool", "transit", "panel"]:
+	for key: String in ["service", "road", "tool", "transit", "panel", "waterfront"]:
 		if item.has(key):
 			return str(item[key])
 	return ""
 
 
 func has_picture() -> bool:
-	return _texture != null or picture_id.begins_with("median_") or picture_id.begins_with("walk_") or picture_id in ["zone_0", "street", "road", "avenue", "highway", "ramp", "trumpet", "cloverleaf", "interchange", "roundabout", "junction_lights", "junction_stop", "lanes", "footpath", "cycle_path", "footbridge", "flyover", "reshape", "bus_lane", "trucks", "flip", "jams", "toll", "bus", "tram", "metro", "train", "highspeed", "monorail", "ferry", "skytrain", "lines", "power_line", "water_pipe", "geothermal_plant", "casino", "casino_resort", "sewage_plant", "sewage_outlet"]
+	return _texture != null or picture_id.begins_with("median_") or picture_id.begins_with("walk_") or picture_id in ["zone_0", "street", "road", "avenue", "highway", "ramp", "trumpet", "cloverleaf", "interchange", "roundabout", "junction_lights", "junction_stop", "lanes", "footpath", "cycle_path", "footbridge", "flyover", "reshape", "bus_lane", "trucks", "flip", "jams", "toll", "bus", "tram", "metro", "train", "highspeed", "monorail", "ferry", "skytrain", "lines", "power_line", "water_pipe", "geothermal_plant", "casino", "casino_resort", "sewage_plant", "sewage_outlet", "beach", "promenade", "riverfront_walk", "marina", "pier", "lifeguard_post", "cafe"]
 
 
 func _draw() -> void:

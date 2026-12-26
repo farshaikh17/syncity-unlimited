@@ -1,5 +1,7 @@
 # Syncity Unlimited: Plan V3
 
+> **26 December (the owner): speed comes first and the style is the clean, slightly cartoonish Quaternius one, not realistic. See `docs/briefs/51-speed.md` and `53-quaternius-models.md`.**
+
 Written 2026-12-22 from the owner's own answers. Updated 2026-12-23 with their second and third sets of answers. **This is the current plan.** Where it disagrees with any other file in `docs/`, this file wins. From `BUILD-SPEC-V2.md`, sections 1 (how to work), 2 (art direction), 9 (technical rules) and 10 (definition of done) still apply, except its "stop after Phase 1" rule and the changes listed here.
 
 ## 1. The game the owner wants

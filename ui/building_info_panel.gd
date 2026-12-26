@@ -161,6 +161,10 @@ func _public_text(def: Dictionary, building: Dictionary) -> String:
 	if kind == "processor":
 		lines.append("Up to %d batches a month" % int(building.get("capacity", def["capacity"])))
 		return "\n".join(lines)
+	if def.has("burial_capacity"):
+		lines.append("%d of %d burial places used" % [int(building.get("buried", 0)), int(def["burial_capacity"])])
+	if def.has("cremation_per_month"):
+		lines.append("Can serve up to %d deaths a month" % int(def["cremation_per_month"]))
 	if str(def.get("id", "")) == "landfill":
 		if not _sim_world.options.resources_run_out:
 			lines.append("This landfill does not fill up while running out is off.")
