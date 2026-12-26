@@ -3,7 +3,7 @@ extends RefCounted
 ## settings persistence, and 9-group dock coverage.
 
 
-func run(assert_fn: Callable) -> void:
+static func run(assert_fn: Callable) -> void:
 	_test_auto_mode_dusk_dawn(assert_fn)
 	_test_cooldown_and_blocking(assert_fn)
 	_test_fixed_time_and_settings(assert_fn)
@@ -13,7 +13,7 @@ func run(assert_fn: Callable) -> void:
 	UiTheme.set_dark_mode(false)
 
 
-func _test_auto_mode_dusk_dawn(assert_fn: Callable) -> void:
+static func _test_auto_mode_dusk_dawn(assert_fn: Callable) -> void:
 	assert_fn.call(not UiMode.desired_dark_for_time(0.27, true), "Dawn (0.27) switches to light")
 	assert_fn.call(not UiMode.desired_dark_for_time(0.50, false), "Noon (0.50) stays light")
 	assert_fn.call(not UiMode.desired_dark_for_time(0.75, false), "Just before dusk (0.75) stays light")
@@ -44,7 +44,7 @@ func _test_auto_mode_dusk_dawn(assert_fn: Callable) -> void:
 	dn.free()
 
 
-func _test_cooldown_and_blocking(assert_fn: Callable) -> void:
+static func _test_cooldown_and_blocking(assert_fn: Callable) -> void:
 	var dn: DayNightController = DayNightController.new()
 	dn.time_of_day_mode = "cycle"
 	dn.time_of_day = 0.50
@@ -71,7 +71,7 @@ func _test_cooldown_and_blocking(assert_fn: Callable) -> void:
 	dn.free()
 
 
-func _test_fixed_time_and_settings(assert_fn: Callable) -> void:
+static func _test_fixed_time_and_settings(assert_fn: Callable) -> void:
 	var dn: DayNightController = DayNightController.new()
 	var s: GameSettings = GameSettings.new()
 	s.menu_colours = "auto"
@@ -96,7 +96,7 @@ func _test_fixed_time_and_settings(assert_fn: Callable) -> void:
 	assert_fn.call(loaded.reduce_motion, "reduce_motion persists")
 
 
-func _test_colour_blind_both_modes(assert_fn: Callable) -> void:
+static func _test_colour_blind_both_modes(assert_fn: Callable) -> void:
 	for dark: bool in [false, true] as Array[bool]:
 		UiTheme.set_colour_blind(false)
 		UiTheme.set_dark_mode(dark)
@@ -106,7 +106,7 @@ func _test_colour_blind_both_modes(assert_fn: Callable) -> void:
 		assert_fn.call(normal_good != safe_good, "Colour-blind mode swaps good/problem in %s mode" % ("dark" if dark else "light"))
 
 
-func _test_nine_dock_groups_reach_all_categories(assert_fn: Callable) -> void:
+static func _test_nine_dock_groups_reach_all_categories(assert_fn: Callable) -> void:
 	assert_fn.call(BottomToolbar.DOCK_GROUPS.size() == 9, "Dock has exactly 9 top-level groups (%d)" % BottomToolbar.DOCK_GROUPS.size())
 	var covered: Dictionary = {}
 	for g: Dictionary in BottomToolbar.DOCK_GROUPS:
