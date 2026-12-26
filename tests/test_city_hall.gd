@@ -42,4 +42,20 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(BudgetPanel._funding_note("police", 0.5).begins_with("Deep cut") and BudgetPanel._funding_note("police", 1.0) == "Normal.", "Funding levels are explained in words")
 	panel.open_tab(2)
 	assert_fn.call(panel._pages[2].visible and not panel._pages[0].visible, "Tabs switch pages")
+	var reachable: Array[int] = []
+	for button: Button in panel._tab_buttons:
+		button.pressed.emit()
+		for item: int in range(panel._section_pages.item_count):
+			var page: int = panel._section_pages.get_item_id(item)
+			panel._section_pages.item_selected.emit(item)
+			if panel._pages[page].visible and page not in reachable:
+				reachable.append(page)
+	assert_fn.call(panel._tab_buttons.size() == 6 and reachable.size() == BudgetPanel.TABS.size(), "All City Hall pages remain reachable through six sections")
+	panel.open_tab(0)
+	var cat: int = Zones.Category.RESIDENTIAL
+	var taxes: Dictionary = panel._tax_totals[0]
+	(taxes["slider"] as HSlider).value_changed.emit(8.0)
+	assert_fn.call(w.demand_model.get_tax_rate(cat, 1) == 8.0 and w.demand_model.get_tax_rate(cat, 2) == 8.0 and w.demand_model.get_tax_rate(cat, 3) == 8.0, "The Homes slider sets the rate for every wealth level")
+	(panel._sliders[[cat, 1]] as HSlider).value_changed.emit(7.0)
+	assert_fn.call((taxes["rate"] as Label).text == "Mixed" and w.demand_model.get_tax_rate(cat, 2) == 8.0, "A wealth-specific rate leaves the others alone and shows Mixed")
 	panel.free()

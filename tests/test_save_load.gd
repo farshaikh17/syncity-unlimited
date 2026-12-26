@@ -32,6 +32,9 @@ static func run(assert_fn: Callable) -> void:
 	_test_every_day_of_the_month(assert_fn)
 	_test_headers_and_old_saves(assert_fn)
 	_test_old_half_done_traffic(assert_fn)
+	_test_autosave(assert_fn)
+	_test_checkpoints(assert_fn)
+	_test_old_v1_save(assert_fn)
 
 
 ## Saving part-way through a month must not change what happens next (the monthly work is spread over many days).
@@ -104,3 +107,156 @@ static func _test_old_half_done_traffic(assert_fn: Callable) -> void:
 	for node_v: Variant in loaded.traffic.node_volumes:
 		same = same and absf(float(again.traffic.node_volumes.get(node_v, 0.0)) - float(loaded.traffic.node_volumes[node_v])) < 0.01
 	assert_fn.call(same, "The worst junctions are known straight after loading")
+
+
+## Autosave: writing to the .auto.city path must load back unchanged.
+static func _test_autosave(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(7, 24, 24)
+	world.milestones.unlock_all()
+	world.terrain.heights.fill(2.0)
+	world.command_bus.place_road(Vector2i(4, 10), Vector2i(20, 10), "road")
+	world.command_bus.place_service(Vector2i(6, 12), "coal_plant")
+	world.command_bus.place_service(Vector2i(8, 12), "water_tower")
+	world.tick(60)
+
+	var hash_before: String = world.state_hash()
+	var auto_path: String = SaveFiles.auto_path("Autosave Test City")
+	assert_fn.call(SaveLoad.save_to_file(world, auto_path), "SaveLoad writes an autosave file")
+
+	var loaded: SimWorld = SaveLoad.load_from_file(auto_path)
+	assert_fn.call(loaded != null, "SaveLoad loads an autosave file")
+	if loaded != null:
+		assert_fn.call(loaded.state_hash() == hash_before, "Loaded autosave preserves exact state_hash()")
+		loaded.tick(30)
+		world.tick(30)
+		assert_fn.call(loaded.state_hash() == world.state_hash(), "Autosave remains deterministic after ticks")
+
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(auto_path))
+
+
+## Checkpoints: named checkpoints are listed, trimmed, and loaded back unchanged.
+static func _test_checkpoints(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(9, 24, 24)
+	world.milestones.unlock_all()
+	world.terrain.heights.fill(2.0)
+	world.command_bus.place_road(Vector2i(2, 8), Vector2i(22, 8), "road")
+	world.command_bus.place_service(Vector2i(4, 10), "coal_plant")
+	world.tick(50)
+
+	var hash_before: String = world.state_hash()
+	var city_name: String = "Checkpoint Test City"
+
+	var path_a: String = SaveFiles.new_checkpoint_path(city_name, false)
+	assert_fn.call(SaveLoad.save_to_file(world, path_a), "Save writes a named checkpoint")
+	world.tick(10)
+	var hash_after_tick: String = world.state_hash()
+	var path_b: String = SaveFiles.new_checkpoint_path(city_name, false)
+	assert_fn.call(SaveLoad.save_to_file(world, path_b), "Save writes a second named checkpoint")
+
+	var listed: Array[Dictionary] = SaveFiles.checkpoints(city_name)
+	assert_fn.call(listed.size() >= 2, "Checkpoints lists at least two entries (%d)" % listed.size())
+
+	var loaded_a: SimWorld = SaveLoad.load_from_file(path_a)
+	assert_fn.call(loaded_a != null, "Checkpoint A loads")
+	if loaded_a != null:
+		assert_fn.call(loaded_a.state_hash() == hash_before, "Checkpoint A preserves the earlier state_hash()")
+
+	var loaded_b: SimWorld = SaveLoad.load_from_file(path_b)
+	assert_fn.call(loaded_b != null, "Checkpoint B loads")
+	if loaded_b != null:
+		assert_fn.call(loaded_b.state_hash() == hash_after_tick, "Checkpoint B preserves the later state_hash()")
+
+	SaveFiles.trim_history(city_name)
+	var still_listed: Array[Dictionary] = SaveFiles.checkpoints(city_name)
+	assert_fn.call(still_listed.size() >= 2, "trim_history keeps existing checkpoints (%d remain)" % still_listed.size())
+
+	for entry: Dictionary in SaveFiles.checkpoints(city_name):
+		DirAccess.remove_absolute(str(entry["path"]))
+
+
+## Old v1 JSON saves still load cleanly.
+static func _test_old_v1_save(assert_fn: Callable) -> void:
+	var old_json: String = """{
+		\"version\": 1,
+		\"seed\": 3,
+		\"city_name\": \"Old Town\",
+		\"width\": 16,
+		\"height\": 16,
+		\"tick\": 100,
+		\"start_tick\": 0,
+		\"month\": 2,
+		\"funds\": 50000,
+		\"rng_state\": \"\",
+		\"layers\": {},
+		\"lots\": {},
+		\"next_lot_id\": 1,
+		\"buildings\": {},
+		\"next_building_id\": 1,
+		\"utility_buildings\": {},
+		\"next_utility_id\": 1,
+		\"service_buildings\": {},
+		\"next_service_id\": 1,
+		\"taxes\": {},
+		\"budget\": {
+			\"last_tax_income\": 0,
+			\"last_road_upkeep\": 0,
+			\"last_utility_upkeep\": 0,
+			\"last_service_upkeep\": 0,
+			\"last_net\": 0,
+			\"months_in_bankruptcy\": 0,
+			\"bankruptcy_enabled\": true,
+			\"bankruptcy_triggered\": false
+		},
+		\"milestones\": {
+			\"unlocked_milestones\": [],
+			\"enforce_unlocks\": true,
+			\"current_name\": \"Hamlet\"
+		},
+		\"research\": {
+			\"current_branch\": \"\",
+			\"months_left\": 0,
+			\"researched\": {}
+		},
+		\"runtime\": {
+			\"grids\": {},
+			\"park_tiles\": [],
+			\"traffic\": {},
+			\"services\": {},
+			\"utilities\": {},
+			\"demand\": {},
+			\"budget\": {},
+			\"policies\": {},
+			\"neighbours\": {},
+			\"deposits\": {},
+			\"civics\": {},
+			\"housing\": {},
+			\"slums\": {},
+			\"lending\": {},
+			\"goals\": {},
+			\"missions\": {},
+			\"events\": {},
+			\"specialisations\": {},
+			\"fires\": {},
+			\"road_wear\": {},
+			\"history\": {},
+			\"road_extras\": {},
+			\"transit\": {},
+			\"cheats\": {},
+			\"options\": {},
+			\"wide\": {}
+		}
+	}"""
+
+	var path: String = "user://test_old_v1_save.city"
+	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(old_json)
+	file.close()
+
+	var loaded: SimWorld = SaveLoad.load_from_file(path)
+	assert_fn.call(loaded != null, "Old v1 JSON save loads")
+	if loaded != null:
+		assert_fn.call(loaded.city_name == "Old Town", "Old save preserves city name")
+		assert_fn.call(loaded.funds == 50000, "Old save preserves funds")
+		assert_fn.call(loaded.month_count == 2, "Old save preserves month count")
+
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

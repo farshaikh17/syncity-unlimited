@@ -4,14 +4,22 @@ extends CanvasLayer
 ## loans, city rules and deals with the neighbouring cities.
 
 const CATEGORIES: Array[Dictionary] = [
-	{"cat": Zones.Category.RESIDENTIAL, "label": "Homes", "color": UiTheme.LIGHT_HOME},
-	{"cat": Zones.Category.COMMERCIAL, "label": "Shops", "color": UiTheme.LIGHT_SHOP},
-	{"cat": Zones.Category.INDUSTRIAL, "label": "Industry", "color": UiTheme.LIGHT_IND},
+	{"cat": Zones.Category.RESIDENTIAL, "label": "Homes"},
+	{"cat": Zones.Category.COMMERCIAL, "label": "Shops"},
+	{"cat": Zones.Category.INDUSTRIAL, "label": "Industry"},
 ]
 ## How wide a page is, without its scroll bar.
-const PAGE_WIDTH: float = 690.0
+const PAGE_WIDTH: float = 788.0
 const WEALTH: Array[String] = ["Low wealth", "Middle wealth", "High wealth"]
 const TABS: Array[String] = ["Money", "Departments", "Loans", "Rules", "Neighbours", "Specialities", "Sights", "Land", "Homes", "Projects", "Goals", "Areas", "Events"]
+const SECTIONS: Array[Dictionary] = [
+	{"name": "Money", "icon": "graphs", "pages": [0, 2]},
+	{"name": "Services", "icon": "services", "pages": [1]},
+	{"name": "City rules", "icon": "hall", "pages": [3]},
+	{"name": "Neighbours", "icon": "world", "pages": [4]},
+	{"name": "Homes and land", "icon": "homes", "pages": [8, 7, 11]},
+	{"name": "Projects and goals", "icon": "rewards", "pages": [9, 10, 5, 6, 12]},
+]
 const DEPARTMENT_LABELS: Dictionary = {
 	"roads": "Roads", "power": "Power", "water": "Water", "police": "Police", "fire": "Fire brigade",
 	"health": "Health", "education": "Schools", "park": "Parks", "garbage": "Rubbish collection", "transit": "Public transport",
@@ -35,6 +43,21 @@ var _amounts: Dictionary = {} # row name -> Label
 var _sliders: Dictionary = {} # [category, tier] -> HSlider
 var _percents: Dictionary = {} # [category, tier] -> Label
 var _tab_buttons: Array[Button] = []
+var _section_pages: OptionButton
+var _scroll: ScrollContainer
+var _hall_title: Label
+var _close_icon: ToolIcon
+var _money_labels: Array[Label] = []
+var _muted_money_labels: Array[Label] = []
+var _tax_card: PanelContainer
+var _tax_totals: Array[Dictionary] = []
+var _wealth_controls: Array[VBoxContainer] = []
+var _income_rows: VBoxContainer
+var _cost_rows: VBoxContainer
+var _money_rows: Dictionary = {}
+var _zero_income: Label
+var _zero_cost: Label
+var _result_caption: Label
 var _pages: Array[VBoxContainer] = []
 var _tab: int = 0
 var _forecast: ForecastChart
@@ -106,10 +129,11 @@ func refresh() -> void:
 		var rate: float = _sim_world.demand_model.get_tax_rate(int(pair[0]), int(pair[1]))
 		(_sliders[key_v] as HSlider).set_value_no_signal(rate)
 		(_percents[key_v] as Label).text = "%d%%" % int(rate)
+	_refresh_tax_totals()
 	_forecast.values = b.forecast(_sim_world, 12)
 	_forecast.queue_redraw()
 	if not _forecast.values.is_empty():
-		_forecast_note.text = "If nothing changes: %s in a year" % UiTheme.money(_forecast.values[_forecast.values.size() - 1])
+		_forecast_note.text = "Projected balance in a year: %s" % UiTheme.money(_forecast.values[_forecast.values.size() - 1])
 	_refresh_departments()
 	_refresh_loans()
 	_refresh_rules()
@@ -133,6 +157,7 @@ func _set_amount(row: String, amount: int) -> void:
 
 ## The big number, the sentence under it, and bars that can be compared with each other.
 func _show_result(net: int) -> void:
+	_result_caption.text = "Last month you earned" if net > 0 else ("Last month you lost" if net < 0 else "Last month you broke even")
 	_result.text = ("+" if net > 0 else "") + UiTheme.money(net)
 	_result.add_theme_color_override("font_color", UiTheme.GOOD if net >= 0 else UiTheme.BAD)
 	var came_in: int = 0
@@ -143,10 +168,30 @@ func _show_result(net: int) -> void:
 		came_in += maxi(0, amount)
 		went_out += maxi(0, -amount)
 		most = maxi(most, absi(amount))
-	_result_note.text = "last month: %s in, %s out" % [UiTheme.money(came_in), UiTheme.money(went_out)]
-	for bar_v: Variant in _amount_bars.values():
-		(bar_v as AmountBar).most = most
-		(bar_v as AmountBar).queue_redraw()
+	_result_note.text = "%s came in and %s went out." % [UiTheme.money(came_in), UiTheme.money(went_out)]
+	var zero_income: int = 0
+	var zero_cost: int = 0
+	for row_name: String in _amount_bars:
+		var bar: AmountBar = _amount_bars[row_name] as AmountBar
+		var row: VBoxContainer = _money_rows[row_name] as VBoxContainer
+		var income: bool = bar.amount > 0 or (bar.amount == 0 and bool(row.get_meta("income")))
+		var column: VBoxContainer = _income_rows if income else _cost_rows
+		if row.get_parent() != column:
+			row.reparent(column)
+		row.visible = bar.amount != 0
+		if not row.visible:
+			if income:
+				zero_income += 1
+			else:
+				zero_cost += 1
+		bar.most = most
+		bar.queue_redraw()
+	_zero_income.text = "%d sources brought in nothing" % zero_income
+	_zero_cost.text = "%d cost categories had no spending" % zero_cost
+	_zero_income.visible = zero_income > 0
+	_zero_cost.visible = zero_cost > 0
+	_income_rows.move_child(_zero_income, -1)
+	_cost_rows.move_child(_zero_cost, -1)
 
 
 # ------------------------------------------------------------------ departments
@@ -296,10 +341,22 @@ func _refresh_deals() -> void:
 
 func _select_tab(index: int) -> void:
 	_tab = index
-	_page_title.text = TABS[index]
+	_page_title.text = TABS[index] if index != 0 else ""
+	_page_title.visible = index != 0
 	for i: int in range(_pages.size()):
 		_pages[i].visible = i == index
-		_tab_buttons[i].set_pressed_no_signal(i == index)
+	_section_pages.clear()
+	for i: int in range(SECTIONS.size()):
+		var pages: Array = SECTIONS[i]["pages"]
+		var active: bool = index in pages
+		_tab_buttons[i].set_pressed_no_signal(active)
+		if active:
+			for page: int in pages:
+				_section_pages.add_item(TABS[page], page)
+			_section_pages.select(pages.find(index))
+	_section_pages.visible = _section_pages.item_count > 1
+	_scroll.set_deferred("scroll_vertical", 0)
+	_style_section_buttons()
 	if _sim_world != null and _areas_box != null:
 		_refresh_areas()
 
@@ -317,7 +374,7 @@ func _build_ui() -> void:
 	layer = 5
 	_panel = PanelContainer.new()
 	_panel.theme = UiTheme.get_theme()
-	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(16))
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(24))
 	_panel.visible = false
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_panel.offset_top = (UiTheme.TOP_HEIGHT - UiTheme.DESK_HEIGHT) * 0.5
@@ -331,19 +388,28 @@ func _build_ui() -> void:
 
 	# The list of pages down the left side.
 	var side: VBoxContainer = VBoxContainer.new()
-	side.custom_minimum_size = Vector2(136, 0)
-	side.add_theme_constant_override("separation", 2)
+	side.custom_minimum_size = Vector2(202, 0)
+	side.add_theme_constant_override("separation", 4)
 	halves.add_child(side)
-	var title: Label = UiTheme.label("City Hall", 20)
-	title.custom_minimum_size = Vector2(0, 34)
-	side.add_child(title)
-	for i: int in range(TABS.size()):
-		var idx: int = i
-		var btn: Button = UiTheme.button(TABS[i], func() -> void: _select_tab(idx))
+	_hall_title = UiTheme.label("City Hall", 24)
+	_hall_title.custom_minimum_size = Vector2(0, 45)
+	side.add_child(_hall_title)
+	for section: Dictionary in SECTIONS:
+		var first_page: int = int(section["pages"][0])
+		var btn: Button = UiTheme.button("", _select_tab.bind(first_page), str(section["name"]))
 		btn.toggle_mode = true
-		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		UiTheme.flat(btn, 9)
-		btn.custom_minimum_size = Vector2(0, 32)
+		btn.custom_minimum_size = Vector2(0, 44)
+		var label_row := HBoxContainer.new()
+		label_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		label_row.offset_left = 12
+		label_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label_row.add_theme_constant_override("separation", 10)
+		label_row.add_child(ToolIcon.create(str(section["icon"]), 18))
+		var name_label: Label = UiTheme.label(str(section["name"]), 14)
+		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label_row.add_child(name_label)
+		btn.add_child(label_row)
+		UiTheme.enable_keyboard(btn)
 		side.add_child(btn)
 		_tab_buttons.append(btn)
 	halves.add_child(VSeparator.new())
@@ -355,21 +421,31 @@ func _build_ui() -> void:
 	var head: HBoxContainer = HBoxContainer.new()
 	box.add_child(head)
 	_page_title = UiTheme.label("", 20)
-	_page_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_page_title)
-	head.add_child(UiTheme.close_button(toggle_visible))
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(spacer)
+	_section_pages = OptionButton.new()
+	_section_pages.custom_minimum_size.y = 44
+	_section_pages.item_selected.connect(func(item: int) -> void: _select_tab(_section_pages.get_item_id(item)))
+	head.add_child(_section_pages)
+	var close_button: Button = UiTheme.close_button(close)
+	close_button.custom_minimum_size = Vector2(44, 44)
+	UiTheme.enable_keyboard(close_button)
+	head.add_child(close_button)
+	_close_icon = close_button.get_child(0) as ToolIcon
 
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, clampf((get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0) - 228.0, 280.0, 560.0))
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	box.add_child(scroll)
+	_scroll = ScrollContainer.new()
+	_scroll.custom_minimum_size.y = clampf((get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0) - 228.0, 280.0, 560.0)
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(_scroll)
 	var pages: VBoxContainer = VBoxContainer.new()
 	pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Room beside the scroll bar, or the amounts at the right touch it.
 	var room: MarginContainer = MarginContainer.new()
 	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	room.add_theme_constant_override("margin_right", 14)
-	scroll.add_child(room)
+	_scroll.add_child(room)
 	room.add_child(pages)
 	for i: int in range(TABS.size()):
 		var page: VBoxContainer = VBoxContainer.new()
@@ -410,6 +486,48 @@ func _build_ui() -> void:
 	_events_box.add_theme_constant_override("separation", 6)
 	_pages[12].add_child(_events_box)
 	_select_tab(0)
+	_restyle()
+	UiTheme.add_listener(_restyle)
+
+
+func _style_section_buttons() -> void:
+	for button: Button in _tab_buttons:
+		var row: HBoxContainer = button.get_child(0) as HBoxContainer
+		var color: Color = UiTheme.ON_PICKED if button.button_pressed else UiTheme.TEXT
+		(row.get_child(0) as ToolIcon).set_tint(color)
+		(row.get_child(1) as Label).add_theme_color_override("font_color", color)
+		UiTheme.flat(button)
+		button.add_theme_stylebox_override("pressed", UiTheme.box(UiTheme.PICKED, UiTheme.RADIUS_BUTTON, 0))
+		button.add_theme_stylebox_override("hover_pressed", UiTheme.box(UiTheme.PICKED, UiTheme.RADIUS_BUTTON, 0))
+		UiTheme.enable_keyboard(button)
+
+
+func _restyle() -> void:
+	_panel.theme = UiTheme.get_theme()
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(24))
+	_tax_card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.CARD, UiTheme.RADIUS_PANEL, 14))
+	var zone_colors: Array[Color] = [UiTheme.RESIDENTIAL, UiTheme.COMMERCIAL, UiTheme.INDUSTRIAL]
+	for i: int in range(_tax_totals.size()):
+		var tax: Dictionary = _tax_totals[i]
+		var color: Color = zone_colors[i]
+		var slider: HSlider = tax["slider"] as HSlider
+		slider.add_theme_stylebox_override("grabber_area", UiTheme.box(color, 3, 0))
+		slider.add_theme_stylebox_override("grabber_area_highlight", UiTheme.box(color.lightened(0.12), 3, 0))
+	for label: Label in _money_labels:
+		label.add_theme_color_override("font_color", UiTheme.TEXT)
+	for label: Label in _muted_money_labels:
+		label.add_theme_color_override("font_color", UiTheme.MUTED)
+	_hall_title.add_theme_color_override("font_color", UiTheme.HEADLINE)
+	_page_title.add_theme_color_override("font_color", UiTheme.HEADLINE)
+	_close_icon.set_tint(UiTheme.TEXT)
+	_style_section_buttons()
+	if is_open():
+		_result.add_theme_color_override("font_color", UiTheme.GOOD if _sim_world.budget.last_net >= 0 else UiTheme.BAD)
+		for row_name: String in _amount_bars:
+			var bar: AmountBar = _amount_bars[row_name] as AmountBar
+			_set_amount(row_name, bar.amount)
+			bar.queue_redraw()
+		_forecast.queue_redraw()
 
 
 ## Who has a home, what it costs, and where people have lost theirs.
@@ -700,62 +818,145 @@ func _refresh_land() -> void:
 
 ## The answer first: what last month brought. Under it what came in and what went out, with taxes beside it.
 func _build_money(page: VBoxContainer) -> void:
-	var halves: HBoxContainer = HBoxContainer.new()
-	halves.add_theme_constant_override("separation", 28)
-	page.add_child(halves)
-	var left: VBoxContainer = _column(halves)
-	var right: VBoxContainer = _column(halves)
+	_result_caption = _money_label("Last month", 14, true)
+	page.add_child(_result_caption)
+	_result = UiTheme.label("", 40)
+	page.add_child(_result)
+	_result_note = _money_label("", 14, true)
+	page.add_child(_result_note)
+	page.add_child(_gap(8))
 
-	_result = UiTheme.label("", 30)
-	left.add_child(_result)
-	_result_note = UiTheme.label("", 13, UiTheme.MUTED)
-	left.add_child(_result_note)
-	left.add_child(_gap(4))
-	for row_name: String in ["Taxes", "Mines, factories and fuel", "Buses, trams and trains", "Highway tolls", "Specialities", "Mega projects", "Loans and shares", "Deals with neighbours", "Running costs of departments", "City staff", "Road repairs", "City rules", "Loan repayments"]:
-		var row: HBoxContainer = HBoxContainer.new()
-		var lbl: Label = UiTheme.label(row_name, 14)
-		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(lbl)
-		var amount: Label = UiTheme.label("", 14)
-		row.add_child(amount)
-		_amounts[row_name] = amount
-		left.add_child(row)
-		var bar: AmountBar = AmountBar.new()
-		bar.custom_minimum_size = Vector2(0, 3)
-		left.add_child(bar)
-		_amount_bars[row_name] = bar
-	left.add_child(_gap(4))
-	_forecast_note = UiTheme.label("", 13, UiTheme.MUTED)
-	left.add_child(_forecast_note)
+	var breakdown := HBoxContainer.new()
+	breakdown.add_theme_constant_override("separation", 18)
+	page.add_child(breakdown)
+	var overview := VBoxContainer.new()
+	overview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	breakdown.add_child(overview)
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 18)
+	overview.add_child(columns)
+	_income_rows = _money_column(columns, "Money in")
+	_cost_rows = _money_column(columns, "Money out")
+	var regular_income: Array[String] = ["Taxes", "Mines, factories and fuel", "Buses, trams and trains", "Highway tolls", "Specialities", "Mega projects", "Loans and shares"]
+	for row_name: String in regular_income:
+		_add_money_row(row_name, _income_rows)
+	for row_name: String in ["Deals with neighbours", "Running costs of departments", "City staff", "Road repairs", "City rules", "Loan repayments"]:
+		_add_money_row(row_name, _cost_rows)
+	_zero_income = _money_label("", 13, true)
+	_income_rows.add_child(_zero_income)
+	_zero_cost = _money_label("", 13, true)
+	_cost_rows.add_child(_zero_cost)
+	_build_taxes(breakdown)
+
+	overview.add_child(_gap(16))
+	overview.add_child(_money_label("Money in the bank over the next year", 17))
+	_forecast_note = _money_label("", 13, true)
+	overview.add_child(_forecast_note)
 	_forecast = ForecastChart.new()
 	_forecast.custom_minimum_size = Vector2(0, 76)
-	left.add_child(_forecast)
+	overview.add_child(_forecast)
 
-	right.add_child(UiTheme.label("Taxes", 16))
-	var advice: Label = _wrapped("Up to 10% nobody minds. Every point above that empties about 1 in 30 of the buildings that pay it. Lower taxes help the city grow.", UiTheme.MUTED)
-	advice.custom_minimum_size.x = 0
-	right.add_child(advice)
+
+func _money_label(words: String, font_size: int, muted: bool = false) -> Label:
+	var label: Label = UiTheme.label(words, font_size, UiTheme.MUTED if muted else UiTheme.TEXT)
+	var labels: Array[Label] = _muted_money_labels if muted else _money_labels
+	labels.append(label)
+	return label
+
+
+func _money_column(parent: Control, heading: String) -> VBoxContainer:
+	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation", 8)
+	parent.add_child(column)
+	column.add_child(_money_label(heading, 17))
+	return column
+
+
+func _add_money_row(row_name: String, column: VBoxContainer) -> void:
+	var entry := VBoxContainer.new()
+	entry.set_meta("income", column == _income_rows)
+	column.add_child(entry)
+	_money_rows[row_name] = entry
+	var row := HBoxContainer.new()
+	entry.add_child(row)
+	var label: Label = _money_label(row_name, 13)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	var amount: Label = UiTheme.label("", 13)
+	row.add_child(amount)
+	_amounts[row_name] = amount
+	var bar := AmountBar.new()
+	bar.custom_minimum_size = Vector2(0, 4)
+	entry.add_child(bar)
+	_amount_bars[row_name] = bar
+
+
+func _build_taxes(parent: HBoxContainer) -> void:
+	_tax_card = PanelContainer.new()
+	_tax_card.custom_minimum_size.x = 282
+	_tax_card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	parent.add_child(_tax_card)
+	var taxes := VBoxContainer.new()
+	taxes.add_theme_constant_override("separation", 6)
+	_tax_card.add_child(taxes)
+	taxes.add_child(_money_label("Taxes", 17))
+	var advice: Label = _money_label("Up to 10% nobody minds. Every point above that empties about 1 in 30 buildings that pay it.", 13, true)
+	advice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	taxes.add_child(advice)
 	for c: Dictionary in CATEGORIES:
-		right.add_child(_gap(4))
-		var head: HBoxContainer = HBoxContainer.new()
-		var name_label: Label = UiTheme.label(str(c["label"]), 15, c["color"] as Color)
+		var cat: int = int(c["cat"])
+		taxes.add_child(_gap(4))
+		var head := HBoxContainer.new()
+		var name_label: Label = _money_label(str(c["label"]), 14)
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		head.add_child(name_label)
-		var earned: Label = UiTheme.label("", 13, UiTheme.MUTED)
-		head.add_child(earned)
+		var rate: Label = _money_label("", 18)
+		head.add_child(rate)
+		taxes.add_child(head)
+		var slider := HSlider.new()
+		slider.custom_minimum_size.y = 26
+		slider.max_value = 20.0
+		slider.step = 1.0
+		slider.tooltip_text = "Sets the same rate for all three wealth levels"
+		slider.value_changed.connect(_set_category_tax.bind(cat))
+		UiTheme.enable_keyboard(slider)
+		taxes.add_child(slider)
+		_tax_totals.append({"category": cat, "rate": rate, "slider": slider})
+		var earned: Label = _money_label("", 13, true)
 		_tax_income_labels.append(earned)
-		right.add_child(head)
+		taxes.add_child(earned)
+		var wealth := VBoxContainer.new()
+		wealth.visible = false
+		_wealth_controls.append(wealth)
+		taxes.add_child(wealth)
 		for tier: int in range(1, 4):
-			right.add_child(_make_tax_row(int(c["cat"]), tier))
+			wealth.add_child(_make_tax_row(cat, tier))
+	var separate: Button = UiTheme.button("Set each wealth level", func() -> void:
+		for wealth: VBoxContainer in _wealth_controls:
+			wealth.visible = not wealth.visible)
+	separate.custom_minimum_size.y = 44
+	UiTheme.enable_keyboard(separate)
+	taxes.add_child(separate)
 
 
-func _column(parent: Control) -> VBoxContainer:
-	var column: VBoxContainer = VBoxContainer.new()
-	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	column.custom_minimum_size = Vector2((PAGE_WIDTH - 28.0) * 0.5, 0)
-	column.add_theme_constant_override("separation", 5)
-	parent.add_child(column)
-	return column
+func _refresh_tax_totals() -> void:
+	for total: Dictionary in _tax_totals:
+		var cat: int = int(total["category"])
+		var base: float = _sim_world.demand_model.get_tax_rate(cat, 2)
+		var mixed: bool = not is_equal_approx(base, _sim_world.demand_model.get_tax_rate(cat, 1)) or not is_equal_approx(base, _sim_world.demand_model.get_tax_rate(cat, 3))
+		(total["slider"] as HSlider).set_value_no_signal(base)
+		(total["rate"] as Label).text = "Mixed" if mixed else "%d%%" % int(base)
+
+
+func _set_category_tax(rate: float, cat: int) -> void:
+	for tier: int in range(1, 4):
+		_sim_world.command_bus.set_tax_rate(cat, tier, rate)
+		var actual: float = _sim_world.demand_model.get_tax_rate(cat, tier)
+		(_sliders[[cat, tier]] as HSlider).set_value_no_signal(actual)
+		(_percents[[cat, tier]] as Label).text = "%d%%" % int(actual)
+	_refresh_tax_totals()
 
 
 func _gap(height: int) -> Control:
@@ -812,22 +1013,23 @@ func _show_note(note: Label, department: String, level: float) -> void:
 func _make_tax_row(cat: int, tier: int) -> HBoxContainer:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
-	var lbl: Label = UiTheme.label(WEALTH[tier - 1], 13, UiTheme.MUTED)
+	var lbl: Label = _money_label(WEALTH[tier - 1], 13, true)
 	lbl.custom_minimum_size = Vector2(98, 0)
 	row.add_child(lbl)
 	var slider: HSlider = HSlider.new()
 	slider.custom_minimum_size = Vector2(120, 20)
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	slider.focus_mode = Control.FOCUS_NONE
+	UiTheme.enable_keyboard(slider)
 	slider.max_value = 20.0
 	slider.step = 1.0
-	var percent: Label = UiTheme.label("9%", 14)
+	var percent: Label = _money_label("", 14)
 	percent.custom_minimum_size = Vector2(42, 0)
 	slider.value_changed.connect(func(val: float) -> void:
 		percent.text = "%d%%" % int(val)
 		if _sim_world != null:
-			_sim_world.command_bus.set_tax_rate(cat, tier, val))
+			_sim_world.command_bus.set_tax_rate(cat, tier, val)
+			_refresh_tax_totals())
 	row.add_child(slider)
 	row.add_child(percent)
 	_sliders[[cat, tier]] = slider
