@@ -56,3 +56,15 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(beside > away, "Waterfront: the sea view raises land value (%f vs %f)" % [beside, away])
 
 	assert_fn.call(HousingSystem.council_near(world, shore) == false, "Waterfront: the council-homes check runs (none near yet)")
+
+	# Each toolbar item's waterfront string maps to the right WaterfrontSystem enum.
+	# (Bug: int("beach") returns 0 in GDScript, so every button used to set NONE.)
+	var kinds: Dictionary = BottomToolbar.WATERFRONT_KINDS
+	assert_fn.call(kinds.has("beach") and kinds["beach"] == WaterfrontSystem.BEACH, "Waterfront: toolbar beach maps to BEACH enum")
+	assert_fn.call(kinds.has("promenade") and kinds["promenade"] == WaterfrontSystem.PROMENADE, "Waterfront: toolbar promenade maps to PROMENADE enum")
+	assert_fn.call(kinds.has("riverfront_walk") and kinds["riverfront_walk"] == WaterfrontSystem.RIVERFRONT, "Waterfront: toolbar riverfront maps to RIVERFRONT enum")
+	assert_fn.call(kinds.has("marina") and kinds["marina"] == WaterfrontSystem.MARINA, "Waterfront: toolbar marina maps to MARINA enum")
+	assert_fn.call(kinds.has("pier") and kinds["pier"] == WaterfrontSystem.PIER, "Waterfront: toolbar pier maps to PIER enum")
+	assert_fn.call(kinds.has("lifeguard_post") and kinds["lifeguard_post"] == WaterfrontSystem.LIFEGUARD, "Waterfront: toolbar lifeguard_post maps to LIFEGUARD enum")
+	assert_fn.call(kinds.has("cafe") and kinds["cafe"] == WaterfrontSystem.CAFE, "Waterfront: toolbar cafe maps to CAFE enum")
+	assert_fn.call(kinds.size() == 7, "Waterfront: all seven toolbar items map to a kind enum")

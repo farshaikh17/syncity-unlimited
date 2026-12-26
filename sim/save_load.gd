@@ -82,6 +82,7 @@ static func save_to_dict(world: SimWorld) -> Dictionary:
 			"enforce_unlocks": world.milestones.enforce_unlocks,
 			"current_name": world.milestones.current_name,
 		},
+		"advisers": _dump_advisers(world.advisors),
 		"research": {
 			"current_branch": world.research.current_branch,
 			"months_left": world.research.research_months_left,
@@ -184,6 +185,7 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 				for k_v: Variant in (m.get("unlocks", []) as Array):
 					world.milestones.unlocked_keys[str(k_v)] = true
 	world.milestones.current_name = str(m_data.get("current_name", "Hamlet"))
+	_restore_advisers(world, data.get("advisers", {}) as Dictionary)
 	var r_data: Dictionary = data.get("research", {}) as Dictionary
 	world.research.current_branch = str(r_data.get("current_branch", ""))
 	world.research.research_months_left = int(r_data.get("months_left", 0))
@@ -419,6 +421,58 @@ static func _unpack_value(value: Variant) -> Variant:
 
 static func _copy_items(src: Dictionary) -> Dictionary:
 	return src.duplicate(true)
+
+## Adviser state is plain data (no rendering), so it serializes as dictionaries and
+## survives saving and loading. An old save has no "advisers" key, so advisers start
+## fresh with no problems: no nagging storm.
+static func _dump_advisers(a: Advisors) -> Dictionary:
+	var states: Array = []
+	for s: AdvisorState in a.states:
+		var problems: Array = []
+		for p: Problem in s.problems:
+			problems.append({
+				"id": p.id,
+				"text": p.text,
+				"severity": int(p.severity),
+				"months": int(p.months),
+				"tile": p.tile,
+				"tool": p.tool,
+			})
+		states.append({
+			"advisor": int(s.advisor),
+			"loyalty": float(s.loyalty),
+			"dismissed": bool(s.dismissed),
+			"proposals_enabled": bool(s.proposals_enabled),
+			"last_proposal_month": int(s.last_proposal_month),
+			"proposal": s.proposal.duplicate(true),
+			"problems": problems,
+		})
+	return {"states": states}
+
+static func _restore_advisers(world: SimWorld, data: Dictionary) -> void:
+	var states: Array = data.get("states", []) as Array
+	for st_v: Variant in states:
+		var st: Dictionary = st_v as Dictionary
+		var sid: int = int(st.get("advisor", 0))
+		var s: AdvisorState = world.advisors.advisor_state(sid)
+		if s == null:
+			continue
+		s.loyalty = float(st.get("loyalty", 70.0))
+		s.dismissed = bool(st.get("dismissed", false))
+		s.proposals_enabled = bool(st.get("proposals_enabled", true))
+		s.last_proposal_month = int(st.get("last_proposal_month", 0))
+		s.proposal = st.get("proposal", {}) as Dictionary
+		s.problems.clear()
+		for pr_v: Variant in (st.get("problems", []) as Array):
+			var pr: Dictionary = pr_v as Dictionary
+			var np: Problem = Problem.new()
+			np.id = str(pr.get("id", ""))
+			np.text = str(pr.get("text", ""))
+			np.severity = int(pr.get("severity", 0))
+			np.months = int(pr.get("months", 0))
+			np.tile = pr.get("tile", Advisors.NO_PLACE) as Vector2i
+			np.tool = str(pr.get("tool", ""))
+			s.problems.append(np)
 
 
 ## Ids come back in ascending order, the order they were created in, because some results depend on it.
