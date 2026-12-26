@@ -62,7 +62,7 @@ Details are in [PLAYTEST-1.md](PLAYTEST-1.md). **Nobody takes another owner's it
 | Owner | Items, in this order |
 |---|---|
 | ChatGPT | 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 2.2, 2.8, 4.1, 4.2, 4.4, 4.5 |
-| Second Claude | 2.5, 2.6, 2.7, 2.9, 4.3, then 5.1 (the owner's models into the game) |
+| Gemini ([GEMINI.md](GEMINI.md)) | 2.5, 2.6, 2.7, 2.9, 4.3, then 5.1 (the owner's models into the game) |
 | Gemini chat 3 | 3.1, 3.2, 3.3, 3.4 |
 | OpenCode | 2.1, 2.3, 2.4, 6.1 (main test city); and finishing its open pull requests above |
 | Gemini chat 4 | brings the approved model files into the repo |
