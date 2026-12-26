@@ -607,6 +607,7 @@ func _build_load_page() -> void:
 		btn.add_child(words)
 		for label: Label in [_menu_label(text, 18), _note(" · ".join(detail_parts)), _note("%s · %s" % [save_kind(entry), date])]:
 			label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			label.autowrap_mode = TextServer.AUTOWRAP_OFF
 			label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			if not label.text.is_empty():
 				words.add_child(label)
