@@ -60,6 +60,7 @@ func _process(delta: float) -> void:
 func _apply_level() -> void:
 	var fine: bool = settings.quality_preset >= GameSettings.QualityPreset.HIGH and governor.allows_fine_detail()
 	RenderingServer.global_shader_parameter_set("detail_level", 1.0 if fine else 0.0)
+	RenderingServer.global_shader_parameter_set("street_surface_maps", 0.0 if settings.quality_preset == GameSettings.QualityPreset.LOW else 1.0)
 	if cars != null:
 		cars.set_shadows(settings.quality_preset >= GameSettings.QualityPreset.HIGH)
 	if map_view != null:
