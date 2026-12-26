@@ -1,12 +1,12 @@
 class_name SaveLoad
 extends RefCounted
-## City saves: compressed binary (v2) holding the full simulation state, including work spread over the days of a month, so a
+## City saves: compressed binary (v2 onwards) holding the full simulation state, including work spread over the days of a month, so a
 ## loaded city carries on exactly like the original (§13). JSON v1 saves still load.
 
-const SAVE_VERSION: int = 2
+const SAVE_VERSION: int = 3
 const FILE_MAGIC: String = "SYNCITY2"
 ## Caches that are rebuilt from scratch, and settings read from data files.
-const RUNTIME_SKIP: Array[String] = ["defs", "cfg", "width", "height", "utility_buildings", "service_buildings", "tile_to_utility", "tile_to_service",
+const RUNTIME_SKIP: Array[String] = ["aging", "defs", "cfg", "width", "height", "utility_buildings", "service_buildings", "tile_to_utility", "tile_to_service",
 	"_visited_stamp", "_access_cache", "_planner", "_seen_roads", "_cost", "_acc_journeys", "_acc", "node_volumes", "_dist_arr", "_stamp_id", "_bfs_queue", "_reach", "_seen_bid_stamp", "_seen_lid_stamp",
 	"_cov_lots", "_cov_lot_d", "_cov_direct", "_cov_direct_d", "_cov_lut",
 	"power_lines", "water_pipes", "power_layer", "water_layer", "_next_uid", "_next_sid", "tax_rates"]
@@ -82,6 +82,7 @@ static func save_to_dict(world: SimWorld) -> Dictionary:
 			"enforce_unlocks": world.milestones.enforce_unlocks,
 			"current_name": world.milestones.current_name,
 		},
+		"advisers": _dump_advisers(world.advisors),
 		"research": {
 			"current_branch": world.research.current_branch,
 			"months_left": world.research.research_months_left,
@@ -184,6 +185,7 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 				for k_v: Variant in (m.get("unlocks", []) as Array):
 					world.milestones.unlocked_keys[str(k_v)] = true
 	world.milestones.current_name = str(m_data.get("current_name", "Hamlet"))
+	_restore_advisers(world, data.get("advisers", {}) as Dictionary)
 	var r_data: Dictionary = data.get("research", {}) as Dictionary
 	world.research.current_branch = str(r_data.get("current_branch", ""))
 	world.research.research_months_left = int(r_data.get("months_left", 0))
@@ -192,6 +194,11 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 		world.research.researched[str(r_v)] = true
 	if data.has("runtime"):
 		_restore_runtime(world, data["runtime"] as Dictionary)
+	var runtime: Dictionary = data.get("runtime", {}) as Dictionary
+	world.aging.restore_homes(world.buildings, runtime.get("ages", {}), world.building_registry)
+	if int(data.get("version", 1)) < SAVE_VERSION or not runtime.has("ages"):
+		world.demand_model.recompute(world.buildings, world.tuning)
+		world.traffic.dirty = true
 	world.apply_land_rules()
 	if world.terrain.max_build_rise < INF:
 		world.lot_subdivider.update_yards(Rect2i(0, 0, world.width, world.height), world.zone_layer, world.road_graph, world.terrain)
@@ -318,6 +325,8 @@ static func _dump_runtime(world: SimWorld) -> Dictionary:
 		"cheats": _dump_object(world.cheats),
 		"options": _dump_object(world.options),
 		"wide": world.wide.to_dict(),
+		"ages": world.aging.ages.duplicate(true),
+		"age_deaths_last": world.aging.deaths_last,
 	}
 
 
@@ -352,6 +361,7 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.cheats, runtime.get("cheats", {}) as Dictionary)
 	_restore_object(world.options, runtime.get("options", {}) as Dictionary)
 	_restore_object(world.road_graph.extras, runtime.get("road_extras", {}) as Dictionary)
+	world.aging.deaths_last = int(runtime.get("age_deaths_last", 0))
 	if not world.road_graph.extras.is_empty():
 		world.road_graph.rebuild_graph()
 	world.traffic.recount_junctions(world.road_graph)
@@ -361,6 +371,8 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	world.road_graph.set_lights_mult(world.policies.factor("junction_capacity"))
 	if not (runtime.get("neighbours", {}) as Dictionary).has("roads_out"):
 		world.neighbours.refresh_connections(world)
+	# Old saves don't have hot_ground data: compute it from terrain without changing terrain.
+	world.compute_hot_ground()
 
 
 ## Every script variable of a system except caches; new variables are saved without having to be listed here.
@@ -377,6 +389,8 @@ static func _dump_object(source: RefCounted) -> Dictionary:
 static func _restore_object(target: RefCounted, values: Dictionary) -> void:
 	for name_v: Variant in values.keys():
 		var prop_name: String = str(name_v)
+		if prop_name == "aging": # Older draft saves could include a null DemandModel reference.
+			continue
 		var current: Variant = target.get(prop_name)
 		var value: Variant = _unpack_value(values[name_v])
 		if current is Array:
@@ -408,6 +422,58 @@ static func _unpack_value(value: Variant) -> Variant:
 static func _copy_items(src: Dictionary) -> Dictionary:
 	return src.duplicate(true)
 
+## Adviser state is plain data (no rendering), so it serializes as dictionaries and
+## survives saving and loading. An old save has no "advisers" key, so advisers start
+## fresh with no problems: no nagging storm.
+static func _dump_advisers(a: Advisors) -> Dictionary:
+	var states: Array = []
+	for s: AdvisorState in a.states:
+		var problems: Array = []
+		for p: Problem in s.problems:
+			problems.append({
+				"id": p.id,
+				"text": p.text,
+				"severity": int(p.severity),
+				"months": int(p.months),
+				"tile": p.tile,
+				"tool": p.tool,
+			})
+		states.append({
+			"advisor": int(s.advisor),
+			"loyalty": float(s.loyalty),
+			"dismissed": bool(s.dismissed),
+			"proposals_enabled": bool(s.proposals_enabled),
+			"last_proposal_month": int(s.last_proposal_month),
+			"proposal": s.proposal.duplicate(true),
+			"problems": problems,
+		})
+	return {"states": states}
+
+static func _restore_advisers(world: SimWorld, data: Dictionary) -> void:
+	var states: Array = data.get("states", []) as Array
+	for st_v: Variant in states:
+		var st: Dictionary = st_v as Dictionary
+		var sid: int = int(st.get("advisor", 0))
+		var s: AdvisorState = world.advisors.advisor_state(sid)
+		if s == null:
+			continue
+		s.loyalty = float(st.get("loyalty", 70.0))
+		s.dismissed = bool(st.get("dismissed", false))
+		s.proposals_enabled = bool(st.get("proposals_enabled", true))
+		s.last_proposal_month = int(st.get("last_proposal_month", 0))
+		s.proposal = st.get("proposal", {}) as Dictionary
+		s.problems.clear()
+		for pr_v: Variant in (st.get("problems", []) as Array):
+			var pr: Dictionary = pr_v as Dictionary
+			var np: Problem = Problem.new()
+			np.id = str(pr.get("id", ""))
+			np.text = str(pr.get("text", ""))
+			np.severity = int(pr.get("severity", 0))
+			np.months = int(pr.get("months", 0))
+			np.tile = pr.get("tile", Advisors.NO_PLACE) as Vector2i
+			np.tool = str(pr.get("tool", ""))
+			s.problems.append(np)
+
 
 ## Ids come back in ascending order, the order they were created in, because some results depend on it.
 static func _restore_items(src: Dictionary) -> Dictionary:
@@ -424,7 +490,7 @@ static func _restore_items(src: Dictionary) -> Dictionary:
 			if typeof(val) == TYPE_DICTIONARY and (val as Dictionary).has("__v2i"):
 				var arr: Array = (val as Dictionary)["__v2i"] as Array
 				item[fk_v] = Vector2i(int(arr[0]), int(arr[1]))
-			elif typeof(val) == TYPE_FLOAT and String(fk_v) in ["id", "lot_id", "zone_type", "building_id", "zone_cat", "density", "tier", "residents", "jobs", "power_use", "water_use", "fail_months", "unemployed_months", "fed_up_months", "built_month", "recovery_months", "capacity", "upkeep", "radius_tiles"]:
+			elif typeof(val) == TYPE_FLOAT and String(fk_v) in ["id", "lot_id", "zone_type", "building_id", "zone_cat", "density", "tier", "residents", "resident_capacity", "jobs", "power_use", "water_use", "fail_months", "unemployed_months", "fed_up_months", "built_month", "recovery_months", "capacity", "upkeep", "radius_tiles"]:
 				item[fk_v] = int(val)
 		out[int(id_v)] = item
 	return out

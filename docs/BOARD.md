@@ -8,9 +8,39 @@
 3. **Keep the top of its description true**, on every push and before you stop:
    `Owner:` · `Status: claimed / working / ready for review` · `Updated:` (date and time) · `Done:` · `Left:`
 4. A task signed or pushed **less than 6 hours ago** is its owner's. After that anyone may take it: **continue the same branch**, sign with your name, and never start again or remove working code without writing why.
-5. Never merge. Since 25 December, 4:30 PM India time, **Gemini coordinates** (`docs/HANDOFF.md`): the owner reviews and merges, guided by Gemini. Where any file says the plan thread reviews or assigns, this applies instead.
+5. Never merge. **The owner merges on GitHub. Since the night of 26 December, Claude coordinates again** (`docs/HANDOFF.md`).
 
-## Order now (the owner, 25 December)
+## Now (26 December, 11:30 PM India time): graphics first, speed after
+
+**`main` is red. Gemini's two workers repair it before anything is merged.** Only the owner merges. Every AI ends with `Ready to merge: <link>` or `Not ready: <why>`. Nobody takes a job listed for someone else.
+
+### Gemini (coordinator) and its two workers
+| Order | Job |
+|---|---|
+| 1 | Repair `main` (`docs/HANDOFF.md` section 4, job A) |
+| 2 | #583 (V3-931 living animations, pushed, draft): merge repaired `main` into it, green, mark ready |
+| 3 | Art trial with untouched originals (section 4, job B): **waits for the model pick list** from the Claude thread "Pick the best 3D models" |
+
+### ChatGPT (every 2 hours, one job per run, top unfinished first)
+Only the new menus: V3-880 steps 2 to 9 (brief 50), in order.
+
+### Lighting
+V3-930 is already built (branch `oc/V3-930-lighting-visual-polish`, being pushed). Nobody else does lighting. Merge it after the repair of `main`, and keep the repair's `tests/test_models.gd` and `tests/model_check.gd`, so the model check still fails on a bad building.
+
+### OpenCode (extra chats, as many as useful; one Godot test at a time on the laptop)
+- #508 (conflicts), then #565, #574, #581.
+- Draft fixes, one chat each: #493, #497, #500, #506, #507, #509, #510, #514, #459, #461, #463, #482.
+- Test drafts: #547, #548, #549, #554, #555, #556, #557.
+
+### Held
+- #580 and #577: built on processed models the owner is not happy with. Do not merge or close; wait for the art trial.
+- #553, #562, #566: wait for the art trial.
+- Speed: #571, #575, #558, #561 and brief 51 wait until the graphics are done.
+- Goose is off. Antigravity is out of its weekly limit.
+
+Already merged: #458, #469, #472, #483, #488, #545, #546, #563, #564, #567, #569, #570, #572, #573, #576, #578, #579.
+
+## Earlier plan (25 December, out of date; kept for history)
 1. Technical tasks. 2. Testing (V3-881, register `docs/TESTS.md`). 3. Sample cities on every map (V3-882). Lists: `docs/briefs/45-antigravity-and-codex-online.md`.
 
 ## Technical: 6 left
