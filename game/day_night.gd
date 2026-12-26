@@ -22,7 +22,7 @@ var cycle_enabled: bool = true
 var ssao_enabled: bool = true
 var shadow_distance_scale: float = 1.0
 var time_of_day_mode: String = "cycle"
-var time_of_day: float = 0.44 # 0.0=midnight, 0.25=sunrise, 0.5=noon, 0.75=sunset
+var time_of_day: float = 0.42 # 0.0=midnight, 0.25=sunrise, 0.5=noon, 0.75=sunset (warm late-morning default)
 var overcast: float = 0.0
 ## Set by the weather: 1 is normal air, more is fog and rain haze.
 var weather_fog_mult: float = 1.0
@@ -126,6 +126,7 @@ func apply_quality(s: GameSettings) -> void:
 		sun_light.shadow_enabled = s.shadows_enabled
 		sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if s.shadow_splits >= 4 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 		sun_light.directional_shadow_blend_splits = s.shadow_splits >= 4
+		sun_light.shadow_blur = 1.8 if s.quality_preset >= GameSettings.QualityPreset.ULTRA else (1.55 if s.quality_preset >= GameSettings.QualityPreset.HIGH else 1.25)
 	if world_env != null and world_env.environment != null:
 		world_env.environment.glow_enabled = s.glow_enabled
 		world_env.environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if s.reflections_enabled else Environment.REFLECTION_SOURCE_DISABLED
@@ -169,12 +170,16 @@ func _process(delta: float) -> void:
 
 
 ## In the city view the sun always stands to the side, so every building shows a lit and a shaded wall and throws a shadow you can see.
-## The free camera has a sun that crosses the sky.
+## The free camera keeps a flattering 3/4 daylight sun angle so noon never flattens stylized buildings.
 func _sun_rotation(sun_angle: float, elevation: float) -> Vector3:
 	if camera_rig == null or not camera_rig.city_view:
-		return Vector3(-sun_angle, deg_to_rad(32.0), 0.0)
-	var swing: float = (time_of_day - 0.5) * 80.0
-	return Vector3(-deg_to_rad(lerpf(12.0, 46.0, clampf(elevation, 0.0, 1.0))), camera_rig.view_yaw() + deg_to_rad(-72.0 - swing), 0.0)
+		if elevation >= 0.0:
+			var pitch: float = deg_to_rad(lerpf(15.0, 52.0, clampf(elevation, 0.0, 1.0)))
+			var azimuth: float = deg_to_rad(38.0 - (time_of_day - 0.5) * 70.0)
+			return Vector3(-pitch, azimuth, 0.0)
+		return Vector3(-sun_angle, deg_to_rad(38.0), 0.0)
+	var swing: float = (time_of_day - 0.5) * 76.0
+	return Vector3(-deg_to_rad(lerpf(16.0, 48.0, clampf(elevation, 0.0, 1.0))), camera_rig.view_yaw() + deg_to_rad(-68.0 - swing), 0.0)
 
 
 ## Turning the city moves the sun with it.
@@ -195,17 +200,17 @@ func apply_time(t: float) -> void:
 	if sun_light != null:
 		if elevation > -0.02:
 			sun_light.rotation = _sun_rotation(sun_angle, elevation)
-			var sun_e: float = lerpf(1.1, 2.7, clampf(elevation * 1.6, 0.0, 1.0))
-			sun_e *= lerpf(1.0, 0.50, overcast)
+			var sun_e: float = lerpf(1.25, 2.55, clampf(elevation * 1.5, 0.0, 1.0))
+			sun_e *= lerpf(1.0, 0.52, overcast)
 			sun_light.light_energy = sun_e
-			var sun_c: Color = Color(1.0, 0.70, 0.45).lerp(Color(1.0, 0.92, 0.79), clampf(elevation * 2.2, 0.0, 1.0))
-			sun_c = sun_c.lerp(Color(0.84, 0.86, 0.90), overcast * 0.7)
+			var sun_c: Color = Color(1.0, 0.72, 0.46).lerp(Color(1.0, 0.95, 0.84), clampf(elevation * 2.0, 0.0, 1.0))
+			sun_c = sun_c.lerp(Color(0.86, 0.88, 0.92), overcast * 0.68)
 			sun_light.light_color = sun_c
 		else:
 			# Readable moonlit blue night from high oblique angle.
 			sun_light.rotation = Vector3(-deg_to_rad(46.0), deg_to_rad(-140.0), 0.0)
-			sun_light.light_energy = 0.28
-			sun_light.light_color = Color(0.50, 0.66, 1.0)
+			sun_light.light_energy = 0.26
+			sun_light.light_color = Color(0.52, 0.68, 1.0)
 
 	if _sky_mat != null:
 		var sky_sun_dir: Vector3 = Basis.from_euler(_sun_rotation(sun_angle, elevation)).z
@@ -220,23 +225,24 @@ func apply_time(t: float) -> void:
 
 	if world_env != null and world_env.environment != null:
 		var env: Environment = world_env.environment
-		env.ambient_light_energy = lerpf(3.3, 0.27, day_w) * lerpf(1.0, 1.32, overcast * day_w)
-		env.ambient_light_sky_contribution = 0.45 if not night else 0.12
-		var amb_col: Color = Color(0.23, 0.29, 0.46).lerp(Color(0.50, 0.63, 0.86), day_w)
-		amb_col = amb_col.lerp(Color(0.86, 0.66, 0.56), sunset_w * 0.45)
-		amb_col = amb_col.lerp(Color(0.66, 0.69, 0.73), overcast * day_w * 0.75)
+		env.ambient_light_energy = lerpf(2.8, 0.42, day_w) * lerpf(1.0, 1.25, overcast * day_w)
+		env.ambient_light_sky_contribution = 0.65 if not night else 0.16
+		var amb_col: Color = Color(0.24, 0.30, 0.48).lerp(Color(0.56, 0.72, 0.94), day_w)
+		amb_col = amb_col.lerp(Color(0.92, 0.70, 0.56), sunset_w * 0.45)
+		amb_col = amb_col.lerp(Color(0.68, 0.71, 0.76), overcast * day_w * 0.72)
 		env.ambient_light_color = amb_col
-		var fog_col: Color = Color(0.04, 0.08, 0.18).lerp(Color(0.68, 0.79, 0.90), day_w)
-		fog_col = fog_col.lerp(Color(0.90, 0.58, 0.38), sunset_w * 0.80)
-		fog_col = fog_col.lerp(Color(0.62, 0.65, 0.69), overcast * day_w * 0.85)
+		var fog_col: Color = Color(0.05, 0.09, 0.20).lerp(Color(0.74, 0.86, 0.95), day_w)
+		fog_col = fog_col.lerp(Color(0.95, 0.62, 0.40), sunset_w * 0.78)
+		fog_col = fog_col.lerp(Color(0.66, 0.69, 0.73), overcast * day_w * 0.82)
 		env.fog_light_color = fog_col
-		_fog_density = lerpf(0.00011, 0.00045, overcast) if not night else 0.00032
+		env.fog_light_energy = lerpf(0.65, 1.05, day_w)
+		_fog_density = lerpf(0.00018, 0.00045, overcast) if not night else 0.00030
 		if sunset_w > 0.1 and not night:
-			_fog_density = maxf(_fog_density, 0.00036)
+			_fog_density = maxf(_fog_density, 0.00034)
 		_update_fog_density()
-		env.fog_aerial_perspective = lerpf(0.24, 0.22, day_w) + 0.2 * overcast
-		env.fog_sun_scatter = lerpf(0.0, 0.10, day_w) * (1.0 - overcast * 0.7)
-		env.tonemap_exposure = lerpf(1.12, 0.90, day_w) * (1.0 + 0.4 * sunset_w)
+		env.fog_aerial_perspective = lerpf(0.25, 0.36, day_w) + 0.18 * overcast
+		env.fog_sun_scatter = lerpf(0.0, 0.16, day_w) * (1.0 - overcast * 0.7)
+		env.tonemap_exposure = lerpf(1.08, 1.02, day_w) * (1.0 + 0.22 * sunset_w)
 
 	if _lamp_mat != null:
 		_lamp_mat.emission_enabled = night
@@ -300,9 +306,11 @@ func _configure_sun_shadows() -> void:
 	sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun_light.directional_shadow_blend_splits = true
 	sun_light.directional_shadow_max_distance = 620.0
-	sun_light.shadow_bias = 0.06
-	sun_light.shadow_normal_bias = 2.0
-	sun_light.shadow_blur = 1.8
+	sun_light.directional_shadow_fade_start = 0.82
+	sun_light.directional_shadow_pancake_size = 24.0
+	sun_light.shadow_bias = 0.03
+	sun_light.shadow_normal_bias = 1.2
+	sun_light.shadow_blur = 1.55
 
 
 func _configure_environment() -> void:
@@ -322,31 +330,33 @@ func _configure_environment() -> void:
 		env.sky = sky
 		env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_sky_contribution = 0.75
+	env.ambient_light_sky_contribution = 0.65
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 0.74
+	env.tonemap_exposure = 1.02
 	env.tonemap_white = 6.0
 	env.ssao_enabled = ssao_enabled
-	env.ssao_radius = 3.0
-	env.ssao_intensity = 2.2
-	env.ssao_power = 1.6
-	# Contact shade also darkens a little of the direct light, so walls sit on the ground.
-	env.ssao_light_affect = 0.15
-	env.glow_enabled = true
-	env.glow_hdr_threshold = 1.25
-	env.glow_intensity = 0.25
-	env.glow_bloom = 0.04
+	env.ssao_radius = 2.0
+	env.ssao_intensity = 1.35
+	env.ssao_power = 1.5
+	# Subtle contact shade anchors stylized buildings and props to the ground.
+	env.ssao_light_affect = 0.12
+	env.glow_enabled = false
+	env.glow_hdr_threshold = 1.15
+	env.glow_intensity = 0.22
+	env.glow_bloom = 0.03
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	env.fog_light_color = Color(0.68, 0.79, 0.90)
-	env.fog_density = 0.00028
-	env.fog_aerial_perspective = 0.40
-	env.fog_sky_affect = 0.08
-	env.fog_sun_scatter = 0.18
+	env.fog_light_color = Color(0.74, 0.86, 0.95)
+	env.fog_light_energy = 1.05
+	env.fog_density = 0.00018
+	env.fog_aerial_perspective = 0.36
+	env.fog_sky_affect = 0.06
+	env.fog_sun_scatter = 0.16
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.10
-	env.adjustment_saturation = 0.90
+	env.adjustment_brightness = 1.02
+	env.adjustment_contrast = 1.08
+	env.adjustment_saturation = 1.08
 
 
 func _ensure_street_lights() -> void:
