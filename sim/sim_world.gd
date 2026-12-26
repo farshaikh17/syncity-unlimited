@@ -35,6 +35,7 @@ var ticks_per_month: int = 30
 var ticks_per_week: int = 7
 var time_slice_monthly: bool = true
 var funds: int = 0
+var last_tax_income: int = 0
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var tuning: Dictionary = {}
 var command_bus: CommandBus = CommandBus.new()
@@ -286,7 +287,6 @@ func tick(steps: int = 1) -> void:
 ## Runs one slice of the current day and returns true when the day is over. The game calls this once per frame so that the heavy
 ## days don't freeze the picture; tick() runs all slices in one go with exactly the same result.
 func advance_part() -> bool:
-	traffic.do_owed()
 	if _day_part == 0:
 		tick_count += 1
 	var day_in_month: int = ((tick_count - 1) % ticks_per_month) + 1
@@ -416,6 +416,7 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 	match offset:
 		21:
 			if part == 0:
+				budget.step_month_departments(self)
 				NoiseSystem.step_month(self)
 			elif part == 1:
 				# Finish ageing before the census and keep it off the month-end budget day.
@@ -425,11 +426,7 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			if part == 0:
 				wide.districts.update_areas(self)
 				civics.measure(self)
-			elif part == 1:
-				civics.step_environment(self)
-			elif part == 2:
-				civics.step_people(self)
-			else:
+			elif part == 3:
 				_update_demand_mods()
 			return true
 		19:
@@ -439,9 +436,20 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 				_coarse_part(pollution_air_layer, _poll_coarse, part)
 			elif _poll_coarse != null:
 				PollutionSystem.add_sources(self, _poll_coarse)
+			if part == 1:
+				civics.step_environment(self)
+			if part == 2:
+				milestones.evaluate(demand_model.pop_total)
+			budget.collect_taxes_part(self, part)
 			return true
 		18:
 			_run_part(0, h3_1, part, _add_traffic_pollution)
+			if part == 1:
+				budget.step_month_rest(self)
+			if part == 2:
+				civics.step_people(self)
+			if part == 3:
+				goals.step_month(self)
 			return true
 		17:
 			_run_part(h3_1, h3_2, part, _add_traffic_pollution)
@@ -498,6 +506,9 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			return true
 		4:
 			_run_shared(h2, h, part, _desirability_rows)
+			if part == 0:
+				wide.step_month(self)
+				research.step_month(self)
 			return true
 		3:
 			_evaluate_part(0, buildings.size() / 2, part)
@@ -521,14 +532,16 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			if part == 0:
 				month_count += 1
 				waterfront.step_month(self)
-				budget.collect_taxes(self)
+				for i in range(4):
+					budget.collect_taxes_part(self, i)
+				last_tax_income = 0
+				for i in range(4):
+					last_tax_income += int(budget.tax_accumulator[i])
+				budget.tax_accumulator = [0.0, 0.0, 0.0, 0.0]
 			elif part == 1:
-				budget.step_month(self, true)
-				utilities.dirty = true
+				pass
 			elif part == 2:
 				history.record(self)
-				milestones.evaluate(demand_model.pop_total)
-				goals.step_month(self)
 				if goals.last_title != "":
 					goal_reached.emit(goals.last_title, goals.last_prize)
 				_step_mission()
@@ -679,7 +692,8 @@ func _collect_burials() -> void:
 
 
 func _close_month() -> void:
-	budget.step_month(self)
+	budget.step_month_departments(self)
+	budget.step_month_rest(self)
 	milestones.evaluate(demand_model.pop_total)
 	history.record(self)
 	goals.step_month(self)

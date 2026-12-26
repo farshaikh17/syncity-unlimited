@@ -4,7 +4,8 @@ extends RefCounted
 
 static func run(assert_fn: Callable) -> void:
 	print("--- TestAging ---")
-	var aging: AgingSystem = AgingSystem.new()
+	var aging_script = load("res://sim/ages.gd")
+	var aging = aging_script.new()
 
 	# Split 100 residents into a balanced mix.
 	var split: Dictionary = aging.split_residents(100)
@@ -53,7 +54,7 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(aging.total_adults() <= total_after, "Total adults <= total residents")
 
 	# 50-year stability: population should not collapse or explode over 600 months.
-	var stable: AgingSystem = AgingSystem.new()
+	var stable = aging_script.new()
 	stable.register_building(1, 1000)
 	stable.register_building(2, 500)
 	stable.register_building(3, 200)
@@ -74,6 +75,7 @@ static func run(assert_fn: Callable) -> void:
 
 
 static func check_real_city(assert_fn: Callable) -> void:
+	var AgingSystem = load("res://sim/ages.gd")
 	var world: SimWorld = SimWorld.new(42, 32, 32)
 	world.terrain.heights.fill(12.0)
 	world.command_bus.place_road(Vector2i(4, 10), Vector2i(25, 10), "street")
@@ -143,6 +145,7 @@ static func check_real_city(assert_fn: Callable) -> void:
 
 
 static func check_needs(assert_fn: Callable) -> void:
+	var AgingSystem = load("res://sim/ages.gd")
 	var world: SimWorld = SimWorld.new(9, 32, 32)
 	world.milestones.unlock_all()
 	world.terrain.heights.fill(12.0)

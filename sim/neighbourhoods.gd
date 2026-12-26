@@ -39,7 +39,7 @@ static func report(w: SimWorld) -> Array[Dictionary]:
 		var a: Dictionary = areas[name] as Dictionary
 		var people: int = int(b["residents"])
 		a["people"] = int(a["people"]) + people
-		AgingSystem.add_mix(a["ages"], w.aging.ages.get(int(b.get("id", -1)), {}))
+		w.aging.add_mix(a["ages"], w.aging.ages.get(int(b.get("id", -1)), {}))
 		a["score"] = float(a["score"]) + clampf(w.desirability_r_layer.get_value(at.x, at.y) / full, 0.0, 1.0) * 100.0 * people
 		var factors: Array[Dictionary] = Query.desirability_factors(w, at, Zones.Category.RESIDENTIAL)
 		var points: Array[float] = a["points"] as Array[float]

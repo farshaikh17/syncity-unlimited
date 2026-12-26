@@ -11,6 +11,8 @@ func _init() -> void:
 
 func _run_tests() -> void:
 	print("Running Syncity Unlimited tests...")
+	# Pre-load aging so its class_name is registered before sim_world.gd compiles.
+	load("res://sim/ages.gd")
 	_test_project_settings()
 	_test_main_scene_loads_and_instantiates()
 	for file_name: String in _find_test_files():

@@ -390,11 +390,11 @@ static func _has_supply(world: SimWorld, def: Dictionary, existing: Dictionary) 
 
 static func _replace(world: SimWorld, lot_id: int, cat: int, def: Dictionary, existing: Dictionary, household: Dictionary = {}) -> void:
 	if not existing.is_empty() and not bool(existing.get("abandoned", false)):
-		AgingSystem.add_mix(household, world.aging.ages.get(int(existing["id"]), {}))
+		world.aging.add_mix(household, world.aging.ages.get(int(existing["id"]), {}))
 		_count(world, cat, existing, -1)
 	if cat == Zones.Category.RESIDENTIAL:
-		var room: int = maxi(0, int(def["residents"]) - AgingSystem.headcount(household))
-		AgingSystem.add_mix(household, world.aging.newcomers(room))
+		var room: int = maxi(0, int(def["residents"]) - world.aging.headcount(household))
+		world.aging.add_mix(household, world.aging.newcomers(room))
 	var bid: int = world.spawn_building(lot_id, def, false, household)
 	for what: String in ["power", "water"]:
 		world.utilities.growth_room[what] = int(world.utilities.growth_room[what]) - _extra_use(what, def, existing)
@@ -438,7 +438,7 @@ static func _try_merge(world: SimWorld, lot: Dictionary, cat: int, density: int,
 			if world.buildings.has(bid):
 				var old_b: Dictionary = world.buildings[bid] as Dictionary
 				if not bool(old_b.get("abandoned", false)):
-					AgingSystem.add_mix(household, world.aging.ages.get(bid, {}))
+					world.aging.add_mix(household, world.aging.ages.get(bid, {}))
 					_count(world, cat, old_b, -1)
 				world.remove_building(bid, false)
 		var new_id: int = world.lot_subdivider.merge(rect, lot)
