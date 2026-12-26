@@ -1,15 +1,15 @@
-# Handoff: Gemini is the coordinator
+# Handoff: Gemini coordinates day to day
 
-Updated 26 December, 12:50 AM India time. **Where this and the repository disagree, the repository is right.** A newer decision of the owner beats anything written here.
+Updated 26 December, 11:30 PM India time. **Where this and the repository disagree, the repository is right.** A newer decision of the owner beats anything written here.
 
 ## 0. Read this first
 
-- **Gemini coordinates from now on, starting at once.** There is nothing to wait for.
-- **Claude stays nominally in charge but works only when the owner asks, or for something urgent,** to save its limit (more arrives on Sunday). No Claude thread reviews, merges or watches in the meantime.
-- **The owner does everything by hand:** copies each prompt into each AI, and does the final reviews and merges, guided by you. You prepare the prompts, say what to check and in what order. You do not merge.
-- Where any other file says "the plan thread", "the Sim City project" or "Claude" reviews, merges or assigns, read **you, with the owner**.
-- **Never make anything up.** If you have not seen it, say so. If you cannot open the repository, a pull request or a picture, say so at once and ask for the text or a screenshot.
-- Say plainly when the owner is wrong or when something cannot be done.
+- **Gemini is the main coordinator day to day**, with two worker chats of its own. Claude keeps the plan and task list, and helps with problems Gemini cannot solve, on a tight usage limit.
+- **Only the owner merges.** No AI merges anything. Say which pull request is ready and let the owner do it.
+- **Order: finish the features and graphics, then speed and performance** (testing includes a speed test).
+- ChatGPT runs every 2 hours, one job per run, from its queue in BOARD.md. OpenCode chats are extra hands, as many as useful. Goose is off. Antigravity has little left.
+- The laptop has 16 GB of memory: run one Godot test at a time.
+- **Never make anything up.** If you have not seen it, say so. Say plainly when the owner is wrong or when something cannot be done.
 
 **Live pages. Read them before every answer about the state of the work:**
 | What | Where |
@@ -40,12 +40,12 @@ Updated 26 December, 12:50 AM India time. **Where this and the repository disagr
 
 Key points (full text in PLAN-V3): block zoning with automatic small streets; lane control, traffic lights, one-way roads, roundabouts and bus lanes; curved roads, highways, public transport, rail; 200,000 people as the first size goal; several map sizes and a Mumbai island map; neighbours, trade, coal and oil that run out; weather, disasters; loans, and a mayor who is asked to resign after too many; homes people can afford, slums with an off switch; a never-ending game with mega projects and wonders; a tucked-away cheat menu; options before a new game; calm music; outside mods and an AI player; no difficulty levels, no elections, no transport challenges.
 
-**26 December, newest, wins over anything below:** speed first (at least 30 fps on Medium in a busy city, as fast as possible); the style is **clean, slightly cartoonish Quaternius, not realistic**, using the owner's downloaded packs; other AIs review those; new menus and ground and water at once, by different AIs; animals roam for looks only; Windows only.
+**26 December, newest, wins over anything below:** build the graphics first, speed after (the target stays at least 30 fps on Medium in a busy city); use the owner's downloaded models, as they look in the originals; the owner now asks for "proper realistic graphics" while the 25 December choice was the clean Quaternius style, so **this is open** and the art trial shows both; animals roam for looks only; Windows only.
 
 **Decisions newer than the plan (all from the owner):**
 - Every generic feature that was discussed is in the first release, including painted campus, park and industry areas and the guided run. Nothing is "after the release".
 - **Out until a separate Indian version later:** Indian festivals, monsoon, local trains, markets and other theme-only things. The European, American and Indian building styles stay part of the game.
-- Order of work: **technical tasks, then testing, then sample cities on every map.**
+- Order of work: **features and graphics, then speed, testing and sample cities.**
 - **Menus:** a new design, "Daylight", is approved, with light, dark and automatic modes (automatic follows the game's day and night, see `game/day_night.gd`). Antigravity builds it from brief 50. The owner approved dark mode too, but finds it less premium than light: brief 50 now says how to fix that, and step 1 must show both side by side for approval.
 - **Environment graphics** (ground, water, trees, far views) are done in house by Antigravity. The owner liked its zoomed-out before and after; pull request #520 is the base.
 - **Buildings, cars and props:** the owner will find or buy them (section 7).
@@ -53,33 +53,33 @@ Key points (full text in PLAN-V3): block zoning with automatic small streets; la
 - Phones and Macs are wanted, but there is a plan only (brief 49). No building tasks yet.
 - The name stays. "Sync City" was suggested and is undecided (it is close to "SimCity"). Rename nothing.
 
-## 3. Where things stand (26 December, 12:10 AM, from your own update)
-Merged on 25 December (main at 7eedc51): #533, #534, #541, #544, #540, #456, #550, #551, #552, #559.
+## 3. Where things stand (26 December, 10:40 PM, checked on GitHub)
 
-**Ready for review:** #458, #545, #547, #548, #549, #554, #555, #556, #557, #558, #560, #561, #563, #564, #459, #461, #472, #482, #483, #493, #497, #500, #506, #509, #510, #514. #567 (sample cities) was pending. #553, #562, #566 wait for the pack review (V3-926).
+**Merged:** #458, #469, #472, #483, #488, #545, #546, #563, #564, #567, #569, #570 (Daylight menus, step 1), #572, #573, #576, #578, #579.
 
-**Unfinished:** #546, #488, #565, #508, #469, test T05; T04 waits for the new menus.
+**Open and next** (queues and held pull requests are in BOARD.md):
+- #583, V3-931 living animations: now on GitHub, draft, waiting for `main` to be repaired.
+- #580 and #577: held. The owner is not happy with the processed models.
 
-**Speed, the main problem** (empty map, owner's laptop): Low 26 to 35 fps, Medium 18 to 23, High 6 to 7, Very high 2 to 4. Details and suspects: [brief 51](briefs/51-speed.md).
+**Why `main` is red (three faults):**
+1. `tests/test_daylight_ui.gd`: `run` and its helpers are not `static`. The test runner stops there, hangs, and GitHub cancels the run after 20 minutes. Every test after that file has not run since #570.
+2. `tests/test_animal_view.gd`: four `world.free()` lines. `SimWorld` frees itself, so each line is a `SCRIPT ERROR`, which fails the check by itself.
+3. The model check fails 8 of the Blender buildings (since #469 was merged). The roofs are not open. The roof rule casts rays over the pavement in front and over the low base of a tower. The "not connected" messages are small details, at most 0.54 m across and under 0.2 m from the building.
 
-## 4. The jobs now, and their prompts
-The table is in [BOARD.md](BOARD.md); briefs [50](briefs/50-new-interface.md), [51](briefs/51-speed.md), [52](briefs/52-ground-and-water.md), [53](briefs/53-quaternius-models.md). No two jobs share files; keep it so. The owner pastes each prompt, one per chat.
+**Art and the checks:** the model check reads only `assets/models/blender/`, so its 4.5 MB limit does not apply to `quaternius/` or `owner_packs/`. What does apply: `tests/test_licences.gd` needs every new asset file or folder listed in `assets/CREDITS.md` in backticks, and `tests/test_art_assets.gd` expects exactly 11 building model paths, so a pull request that adds buildings must update that number.
 
-**Order of merging:** green test and fix pull requests; then V3-920, after which the owner builds, runs the speed test and pastes you the result; then speed jobs one at a time, with a speed test after each two or three; then ground and water, menus, models, animals. A speed job that shows no gain on the laptop is not finished. After V3-920, send the biggest costs to the job that owns those files.
+## 4. Gemini's first jobs
 
-**Prompts** (ChatGPT and each chat; the start of each is the same: "Repo farshaikh17/syncity-unlimited. Get the latest main, read docs/BOARD.md and docs/briefs/. Sign with a draft pull request before working. Change only your job's files. Run the tests, push, never merge, never weaken a test, report what passed, what you measured and what is left, then stop.")
-| Chat | Then add |
-|---|---|
-| ChatGPT/Codex | Your job: V3-920, brief 51. |
-| Antigravity A | Your job: V3-921, briefs 52 and 51. Attach before and after pictures. |
-| Antigravity B | Your job: V3-880 step 1, brief 50. Light and dark side by side, then stop. |
-| Antigravity C (laptop) | Your job: V3-926, brief 53. The packs are in my Downloads 3D folder. |
-| OpenCode 1 / 2 / 3 | Your job: V3-923 / V3-924 / V3-925, brief 51. You cannot judge looks; change nothing visible without saying so. |
-| OpenCode 4 / 5 / 6 | Your job: #546 / #488 / #508, then #469, then T05 of docs/TESTS.md. |
-| Goose | Your job: #565, merge main first. |
-| Second Claude | Your job: V3-928, then V3-927, brief 53, only after I say V3-926 and V3-925 are merged. |
+The owner does not carry these prompts around: give them to your two workers. Every worker: never `--force`, never merge, never delete work, never weaken a test beyond what is written here; run `godot --headless --path . --import --quit` before `godot --headless --path . --script res://tests/test_runner.gd`; end with four lines: `Status:`, `PR link:`, `Summary (2 lines max):`, `What is left or blocked:`.
 
-**Habits to remember:** OpenCode's NVIDIA chats cannot be trusted with pictures; at most 12 chats. Goose: one chat, give a test run 900 seconds, it has skipped tests before. ChatGPT runs out often: one task per run. A report without a pull request link and a real test result is not a report. Stuck or looping: new chat, same prompt. A limit reached: stop, do not retry. A green check does not prove it looks right or is fast.
+**Job A (worker 1): make `main` green.** New branch `oc/fix-main` from `origin/main`, only:
+1. `tests/test_daylight_ui.gd`: make `run` and every helper function `static func`.
+2. `tests/test_animal_view.gd`: delete the four `world.free()` lines.
+3. `tests/model_check.gd`, roof rule: take the x/z grid limits only from vertices at least `BUILDING_MIN_HEIGHT` above the lowest point (return false if there are none), and count a ray as covered if it hits at or above lowest point + min(half the height, `BUILDING_MIN_HEIGHT`).
+4. `tests/model_check.gd`, loose rule: add `const DECORATION_SIZE = 0.6` and ignore an unconnected group whose longest side is smaller than that.
+Tests after `test_daylight_ui` have not run since #570, so new failures may appear: fix small, clear ones, report the rest. Pull request title: `[fix] Make main green`. After the owner merges it, merge `origin/main` into #583, get it green and mark it ready.
+
+**Job B (worker 2): art trial.** The originals are in the owner's `Downloads\3D` folder. See section 7. Pull request title: `[V3-926][OpenCode] Art trial: originals in the game`.
 
 ## 5. Rules every AI follows
 
@@ -92,7 +92,7 @@ The table is in [BOARD.md](BOARD.md); briefs [50](briefs/50-new-interface.md), [
 - Test: `godot --headless --path . --import --quit`, then `godot --headless --path . --script res://tests/test_runner.gd`. It must end with "PASSED" and show no `SCRIPT ERROR`.
 - One shared register of tests (`docs/TESTS.md`): a test with a result is repeated only if a file it covers has changed.
 
-## 6. Reviewing and merging (the owner merges, you guide)
+## 6. Reviewing and merging (the owner merges)
 
 A pull request is merged only when **all** of these are true:
 1. It comes from a branch of this repository. **Never merge a pull request from an outside account.**
@@ -112,42 +112,20 @@ If you cannot read the changes or see the pictures, do not say it is fine. Ask a
 
 If `main` turns red, fixing it comes before everything else.
 
-## 7. Graphics plan (yours to coordinate)
-**Replaced in part on 26 December:** the style and packs are in brief 53, and Quaternius is the one family of models. The licence rules below still hold.
+## 7. Graphics: use the owner's models without losing their look
 
-**Split**
-- **Owner:** finds buildings, cars and props, free or paid.
-- **Antigravity:** ground, water, trees, far views, and the new menus.
-- **Nobody else** designs anything visual without the owner asking.
-- Older building, vehicle and street tasks are on hold on the board. Do not close or delete them.
+The owner has about 1.5 GB of downloaded models, confirms all of them may be used and redistributed openly, and wants every suitable one in the game. They are not happy with what AI processing did to them.
 
-**Before the owner downloads or pays, ask for the link and check the licence on the page itself:**
-- Selling a game that contains it is allowed.
-- Changing it is allowed (we will resize, recolour and simplify).
-- No "non-commercial", "personal use", "editorial" or "no derivatives" terms. No ripped models from other games. No copied real brands or logos.
-- CC0 is simplest. CC BY is possible only if we add the credit it asks for. Fonts: SIL OFL.
-- Paying needs the owner's yes every time. Never tell them it is safe if you could not read the licence.
+**Rules**
+- Start again from the untouched originals, never from an already processed copy.
+- Keep each model's own shape, materials and textures. No redrawing, recolouring, merging of materials or generic replacement textures. Resize only to the game's scale (1 unit = 1 metre, a tile is 8 m).
+- Godot imports glTF, GLB and FBX directly and makes lighter levels of detail on import. Use that first. A lighter copy is for distant views only; close up the player sees the original.
+- Keep `assets/CREDITS.md` complete (every new file or folder in backticks, with source and licence); a test needs it and some licences ask for credit. A test expects exactly 11 building model paths (`tests/test_art_assets.gd`): update the number to the true one when adding buildings.
+- The repository is public and cannot hold everything: GitHub refuses files over 100 MB, and a 1.5 GB repository would be a problem. Report the sizes before adding a large set.
 
-**Bought files must not go into this public repository.** Most shop licences forbid passing the files on, and a public repository does that. The private place for them is **not decided yet**. Raise it before the first paid download, and keep the files on the laptop, backed up, until then. Every file that enters the game gets a line in `assets/CREDITS.md` (source, link, licence, date).
+**Trial first:** 4 to 6 different models (a house, a tower, a shop, a tree, a car, a person) placed in the game. For each, a picture of the original and one of it in the game, side by side, in the same light. Include at least one realistic and one Quaternius-style model so the owner can choose. **Stop and wait for the owner's yes.** OpenCode chats cannot judge pictures: the owner does, with Gemini or Antigravity.
 
-**Formats:** ask for **GLB or glTF** first; FBX or OBJ can work. Avoid files that only open in one paid program. Textures PNG or JPG.
-
-**Matching one style:** choose one family of packs from as few makers as possible, all realistic or all slightly stylised, never a mix (which of the two is an open question). Same real-world scale, similar detail and colour strength.
-
-**Sizes and limits** (from ART-REALISM and brief 38; game models today):
-- 1 unit = 1 metre. A tile is 8 m. Home floor 3.0 m, shop floor 4.5 m, office floor 3.6 m, door 1 by 2.1 m, car 4.5 m.
-- A building: close version at most 28,000 triangles, a lighter "mid" version at most 2,500, each file at most 4.5 MB. Heavier models must be reduced first.
-- Textures at most 1024 px. Low and Medium: at most 1,000 draw calls and 700,000 triangles in a picture.
-- Buildings must fit the game's lots (1x1 to 4x4 tiles; heights in brief 05) and look finished from every side.
-
-**Trial first:** get two or three items, have Antigravity put them in the game, compare pictures with the old ones, and only then get the rest.
-
-**When the owner brings models** (they are sourcing them now):
-1. Before download or payment: link, price, licence text from the page, format. Say yes, no, or "I cannot read the licence".
-2. Keep the originals in a folder on the laptop, outside the project, with a note of source, link, licence and date. Back them up.
-3. Free files whose licence allows passing them on (CC0) may go into the repository. **Bought files may not.** Where they live is not decided: a private repository is the likely answer, and GitHub's Windows build would then need to be changed to include them. Settle this before the first paid model.
-4. Trial two or three: Antigravity (or whoever can see) puts them in the game and shows before and after. The owner approves before the rest.
-5. Then one category at a time: homes, shops and offices, industry, public buildings, cars, props. Add a task number on the board for each.
+**Then** the rest, one group per pull request: homes, shops and offices, industry, public buildings, trees and props, vehicles, people and animals.
 
 ## 8. Where everything is
 
@@ -159,11 +137,8 @@ If `main` turns red, fixing it comes before everything else.
 
 ## 9. Open questions for the owner
 
-1. Which phones and Macs are in the first release, if any? (Advice given: Windows, then Mac, then phones.)
-2. Android or iPhone first?
-3. How much money for art?
-4. A realistic mix, or a slightly stylised matching pack? 
-5. Where to keep bought art privately? (Needed before the first paid file.)
+1. Realistic, or clean Quaternius style? (Decide from the art trial.)
+2. Which phones and Macs are in the first release, if any? (Advice given: Windows, then Mac, then phones.)
 
 ## 10. Your routine and the order to release
 
@@ -176,9 +151,9 @@ If `main` turns red, fixing it comes before everything else.
 6. After merges, keep BOARD.md and TESTS.md true. If you cannot write to GitHub, give the owner the exact lines, or ask ChatGPT to make that one documents change.
 
 **Order to release**
-1. Speed (V3-920 to V3-925) until the owner's laptop gives 30 fps or more on Medium in a busy city.
-2. Ground and water, new menus (the owner approves step 1), the pack models, animals.
-3. Remaining technical work, testing rows, sample cities.
-4. Final test (V3-818), then the owner builds for Windows, plays, and you fix what they find.
+1. `main` green.
+2. Art trial approved, then all suitable models in the game; menus, lighting, living animations.
+3. Speed pass (brief 51): 30 fps or more on Medium in a busy city on the owner's laptop.
+4. Testing rows and sample cities, then the final test (V3-818); the owner builds for Windows and plays.
 
 **Log.** Keep `docs/COORDINATOR-LOG.md` (date, merged, sent back, assigned, the owner's decisions in their words, money spent). If you cannot write to GitHub, keep the same as a running summary the owner can paste to Claude.
