@@ -363,12 +363,14 @@ func _build_ui() -> void:
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list)
 
-	UiTheme.add_listener(func() -> void:
-		if is_instance_valid(_chip):
-			_chip.theme = UiTheme.get_theme()
-			_panel.theme = UiTheme.get_theme()
-			_chip_icon.set_tint(UiTheme.ACCENT)
-			_chip_label.add_theme_color_override("font_color", UiTheme.HEADLINE))
+	UiTheme.add_listener(_restyle_advisers)
+
+
+func _restyle_advisers() -> void:
+	_chip.theme = UiTheme.get_theme()
+	_panel.theme = UiTheme.get_theme()
+	_chip_icon.set_tint(UiTheme.ACCENT)
+	_chip_label.add_theme_color_override("font_color", UiTheme.HEADLINE)
 
 ## The window that WindowKeeper opens and closes one at a time.
 func get_window_control() -> Control:

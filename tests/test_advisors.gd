@@ -78,6 +78,10 @@ static func _test_live_tips(world: SimWorld, victim: Dictionary, check: Callable
 	check.call(not panel.advice.any(func(item: Dictionary) -> bool: return item["problem"] == "no_power"), "Solved power advice disappears after the city change")
 	check.call(Advisors.actionable(panel.advice).size() < tips_before and panel._chip_label.text.begins_with(str(Advisors.actionable(panel.advice).size())), "The visible tip count decreases with the resolved advice")
 	panel.free()
+	var previous_colour_blind: bool = UiTheme.colour_blind
+	UiTheme.set_colour_blind(not previous_colour_blind)
+	check.call(UiTheme.colour_blind != previous_colour_blind, "The theme can change after an adviser panel is freed")
+	UiTheme.set_colour_blind(previous_colour_blind)
 
 
 static func run_new_topics(assert_fn: Callable) -> void:
