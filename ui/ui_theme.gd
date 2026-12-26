@@ -1,91 +1,263 @@
 class_name UiTheme
 extends RefCounted
-## One look for every panel, button and label, built in code so no image files are needed.
+## Daylight dual-mode interface theme (brief 50): light and dark frosted panels,
+## Figtree font, one strong blue for selection and primary actions, and live
+## colour-mode cross-fading. All panels and controls read colours from here.
 
-## The colours and sizes are explained in docs/LOOK.md.
-const PANEL: Color = Color("11171c")
-## Bars and docks let the city through a little; windows, which are read for longer, almost not.
-const BAR_ALPHA: float = 0.84
-const WINDOW_ALPHA: float = 0.94
-## Buttons, lines and wells are light or shade laid over the panel, so they suit any see-through panel.
-const PANEL_LIGHT: Color = Color(1, 1, 1, 0.08)
-const HOVER: Color = Color(1, 1, 1, 0.17)
-const CLEAR: Color = Color(1, 1, 1, 0)
-const WELL: Color = Color(0, 0, 0, 0.38)
-const HAIRLINE: Color = Color(1, 1, 1, 0.11)
-## What is picked: a light button with dark text on it.
-const PICKED: Color = Color("eef2f3")
-const ON_PICKED: Color = Color("11171c")
-## Small signs only: locked, look here.
-const AMBER: Color = Color("f2b950")
-const ACCENT: Color = Color("7cc4e0")
-const TEXT: Color = Color("f1f4f5")
-const MUTED: Color = Color("a3b0b8")
-const DEFAULT_GOOD: Color = Color("7ed29a")
-const DEFAULT_BAD: Color = Color("ff8a73")
+const LIGHT_PANEL: Color = Color("#F8FAFD")
+const DARK_PANEL: Color = Color("#16181D")
+const LIGHT_WINDOW: Color = Color("#F8FAFD")
+const DARK_WINDOW: Color = Color("#1B1E24")
+const LIGHT_CARD: Color = Color("#FFFFFF")
+const DARK_CARD: Color = Color("#252932")
+const LIGHT_INK: Color = Color("#142033")
+const DARK_INK: Color = Color("#EEF2F8")
+const DARK_HEADLINE: Color = Color("#FFFFFF")
+const LIGHT_QUIET: Color = Color("#56667E")
+const DARK_QUIET: Color = Color("#A3ABB9")
+const LIGHT_BLUE: Color = Color("#2F5BEA")
+const DARK_BLUE: Color = Color("#3D68F0")
+const LIGHT_BLUE_TEXT: Color = Color("#2F5BEA")
+const DARK_BLUE_TEXT: Color = Color("#8AA8FF")
+const LIGHT_HOVER: Color = Color(0.184, 0.357, 0.918, 0.12)
+const DARK_HOVER: Color = Color(0.357, 0.510, 1.0, 0.22)
+const DARK_HOVER_TEXT: Color = Color("#A9BFFF")
+const LIGHT_GOOD: Color = Color("#177A4F")
+const DARK_GOOD: Color = Color("#5FD39A")
+const LIGHT_BAD: Color = Color("#B8401A")
+const DARK_BAD: Color = Color("#FF9878")
+const LIGHT_HOME: Color = Color("#2E9E57")
+const DARK_HOME: Color = Color("#3DD67F")
+const LIGHT_SHOP: Color = Color("#2F7DE1")
+const DARK_SHOP: Color = Color("#4A9BFF")
+const LIGHT_IND: Color = Color("#C98A10")
+const DARK_IND: Color = Color("#FFB524")
+const LIGHT_EDGE: Color = Color(1.0, 1.0, 1.0, 0.90)
+const DARK_EDGE: Color = Color(1.0, 1.0, 1.0, 0.10)
+const DARK_TOP_EDGE: Color = Color(1.0, 1.0, 1.0, 0.18)
+const LIGHT_SHADOW: Color = Color(0.055, 0.110, 0.204, 0.22)
+const DARK_SHADOW: Color = Color(0.0, 0.0, 0.0, 0.40)
+
 ## Blue and orange stay apart for people who can't tell red from green.
-const SAFE_GOOD: Color = Color(0.36, 0.68, 1.0)
-const SAFE_BAD: Color = Color(1.0, 0.56, 0.12)
-static var GOOD: Color = DEFAULT_GOOD
-const WARN: Color = Color(1.0, 0.77, 0.32)
-static var BAD: Color = DEFAULT_BAD
+const SAFE_GOOD: Color = Color(0.16, 0.48, 0.92)
+const SAFE_GOOD_DARK: Color = Color(0.36, 0.68, 1.0)
+const SAFE_BAD: Color = Color(0.84, 0.40, 0.05)
+const SAFE_BAD_DARK: Color = Color(1.0, 0.56, 0.12)
+const DEFAULT_GOOD: Color = LIGHT_GOOD
+const DEFAULT_BAD: Color = LIGHT_BAD
 
-const RESIDENTIAL: Color = Color(0.36, 0.78, 0.40)
-const COMMERCIAL: Color = Color(0.34, 0.62, 0.95)
-const INDUSTRIAL: Color = Color(0.95, 0.76, 0.25)
+const RADIUS_START: int = 24
+const RADIUS_PANEL: int = 18
+const RADIUS_BUTTON: int = 12
+const RADIUS_CARD: int = 14
+const SCREEN_EDGE: float = 14.0
 
-## Room taken by the bar at the top and the desk at the bottom. Windows and messages start below the one and end above the other.
-const TOP_HEIGHT: float = 42.0
-const DESK_HEIGHT: float = 76.0
-const WINDOW_TOP: float = 52.0
+## Room taken by the bar at the top and the dock at the bottom.
+const TOP_HEIGHT: float = 78.0
+const DESK_HEIGHT: float = 92.0
+const WINDOW_TOP: float = 90.0
 
-const FONT: FontFile = preload("res://assets/fonts/Overpass-Regular.ttf")
-const FONT_BOLD: FontFile = preload("res://assets/fonts/Overpass-SemiBold.ttf")
+const CLEAR: Color = Color(1, 1, 1, 0)
+const AMBER: Color = Color("#C98A10")
+const WARN: Color = Color("#C98A10")
 
+const FONT_FILE: FontFile = preload("res://assets/fonts/Figtree.ttf")
+const FROST_SHADER: Shader = preload("res://ui/shaders/frosted_panel.gdshader")
+
+## Live palette tokens updated smoothly whenever dark_blend (0 = light, 1 = dark) changes.
+static var dark_blend: float = 0.0
+static var is_dark: bool = false
+static var colour_blind: bool = false
+static var frosted_enabled: bool = true
+static var reduce_motion: bool = false
+
+static var PANEL: Color = LIGHT_PANEL
+static var WINDOW_BG: Color = LIGHT_WINDOW
+static var CARD: Color = LIGHT_CARD
+static var BAR_ALPHA: float = 0.86
+static var WINDOW_ALPHA: float = 0.95
+static var PANEL_LIGHT: Color = Color(0.078, 0.125, 0.200, 0.07)
+static var HOVER: Color = LIGHT_HOVER
+static var WELL: Color = Color(0.078, 0.125, 0.200, 0.07)
+static var HAIRLINE: Color = Color(0.078, 0.125, 0.200, 0.11)
+static var EDGE: Color = LIGHT_EDGE
+static var TOP_EDGE: Color = LIGHT_EDGE
+static var SHADOW: Color = LIGHT_SHADOW
+static var PICKED: Color = LIGHT_BLUE
+static var ON_PICKED: Color = Color.WHITE
+static var ACCENT: Color = LIGHT_BLUE_TEXT
+static var TEXT: Color = LIGHT_INK
+static var HEADLINE: Color = LIGHT_INK
+static var MUTED: Color = LIGHT_QUIET
+static var HOVER_TEXT: Color = LIGHT_BLUE_TEXT
+static var GOOD: Color = LIGHT_GOOD
+static var BAD: Color = LIGHT_BAD
+static var RESIDENTIAL: Color = LIGHT_HOME
+static var COMMERCIAL: Color = LIGHT_SHOP
+static var INDUSTRIAL: Color = LIGHT_IND
+
+static var FONT: Font
+static var FONT_BOLD: Font
 static var _theme: Theme
+static var _frost_materials: Array[Dictionary] = []
+static var _theme_listeners: Array[Callable] = []
+
+
+static func _ensure_fonts() -> void:
+	if FONT != null:
+		return
+	var reg: FontVariation = FontVariation.new()
+	reg.base_font = FONT_FILE
+	reg.variation_opentype = {2003265652: 500} # wght 500
+	FONT = reg
+	var bold: FontVariation = FontVariation.new()
+	bold.base_font = FONT_FILE
+	bold.variation_opentype = {2003265652: 700} # wght 700
+	FONT_BOLD = bold
+
+
+static func add_listener(callback: Callable) -> void:
+	if not _theme_listeners.has(callback):
+		_theme_listeners.append(callback)
+
+
+static func remove_listener(callback: Callable) -> void:
+	_theme_listeners.erase(callback)
+
+
+static func _notify_listeners() -> void:
+	var alive: Array[Callable] = []
+	for cb: Callable in _theme_listeners:
+		if cb.is_valid():
+			cb.call()
+			alive.append(cb)
+	_theme_listeners = alive
+
+
+## Sets the theme blend factor (0.0 = Daylight light, 1.0 = Graphite dark) and refreshes live tokens.
+static func set_dark_blend(blend: float) -> void:
+	var clamped: float = clampf(blend, 0.0, 1.0)
+	if is_equal_approx(clamped, dark_blend) and _theme != null:
+		return
+	dark_blend = clamped
+	is_dark = clamped >= 0.5
+	_apply_palette()
+	_refresh_theme()
+	_refresh_frost_materials()
+	_notify_listeners()
+
+
+static func set_dark_mode(dark: bool) -> void:
+	set_dark_blend(1.0 if dark else 0.0)
+
+
+static func set_frosted_panels(on: bool) -> void:
+	if frosted_enabled == on:
+		return
+	frosted_enabled = on
+	_refresh_frost_materials()
+	_refresh_theme()
+	_notify_listeners()
+
+
+static func set_reduce_motion(on: bool) -> void:
+	reduce_motion = on
+
+
+## Switches good/bad colours between green/red and blue/orange in both light and dark modes.
+static func set_colour_blind(on: bool) -> void:
+	colour_blind = on
+	_apply_palette()
+	if _theme != null:
+		_refresh_theme()
+	_notify_listeners()
+
+
+static func _apply_palette() -> void:
+	var t: float = dark_blend
+	PANEL = LIGHT_PANEL.lerp(DARK_PANEL, t)
+	WINDOW_BG = LIGHT_WINDOW.lerp(DARK_WINDOW, t)
+	CARD = LIGHT_CARD.lerp(DARK_CARD, t)
+	BAR_ALPHA = lerpf(0.86, 0.80, t)
+	WINDOW_ALPHA = 0.95
+	TEXT = LIGHT_INK.lerp(DARK_INK, t)
+	HEADLINE = LIGHT_INK.lerp(DARK_HEADLINE, t)
+	MUTED = LIGHT_QUIET.lerp(DARK_QUIET, t)
+	WELL = Color(LIGHT_INK, 0.07).lerp(Color(1.0, 1.0, 1.0, 0.09), t)
+	PANEL_LIGHT = WELL
+	HAIRLINE = Color(LIGHT_INK, 0.11).lerp(Color(1.0, 1.0, 1.0, 0.12), t)
+	EDGE = LIGHT_EDGE.lerp(DARK_EDGE, t)
+	TOP_EDGE = LIGHT_EDGE.lerp(DARK_TOP_EDGE, t)
+	SHADOW = LIGHT_SHADOW.lerp(DARK_SHADOW, t)
+	PICKED = LIGHT_BLUE.lerp(DARK_BLUE, t)
+	ON_PICKED = Color.WHITE
+	ACCENT = LIGHT_BLUE_TEXT.lerp(DARK_BLUE_TEXT, t)
+	HOVER = LIGHT_HOVER.lerp(DARK_HOVER, t)
+	HOVER_TEXT = LIGHT_BLUE_TEXT.lerp(DARK_HOVER_TEXT, t)
+	if colour_blind:
+		GOOD = SAFE_GOOD.lerp(SAFE_GOOD_DARK, t)
+		BAD = SAFE_BAD.lerp(SAFE_BAD_DARK, t)
+	else:
+		GOOD = LIGHT_GOOD.lerp(DARK_GOOD, t)
+		BAD = LIGHT_BAD.lerp(DARK_BAD, t)
+	RESIDENTIAL = LIGHT_HOME.lerp(DARK_HOME, t)
+	COMMERCIAL = LIGHT_SHOP.lerp(DARK_SHOP, t)
+	INDUSTRIAL = LIGHT_IND.lerp(DARK_IND, t)
 
 
 static func get_theme() -> Theme:
-	if _theme != null:
-		return _theme
-	_theme = Theme.new()
+	_ensure_fonts()
+	if _theme == null:
+		_theme = Theme.new()
+		_apply_palette()
+		_refresh_theme()
+	return _theme
+
+
+static func _refresh_theme() -> void:
+	if _theme == null:
+		return
 	_theme.default_font = FONT
 	_theme.default_font_size = 14
 	_theme.set_stylebox("panel", "PanelContainer", window_box())
 	for type_name: String in ["Button", "OptionButton"]:
-		_theme.set_stylebox("normal", type_name, box(PANEL_LIGHT, 5, 9))
-		_theme.set_stylebox("hover", type_name, box(HOVER, 5, 9))
-		_theme.set_stylebox("pressed", type_name, box(PICKED, 5, 9))
-		_theme.set_stylebox("hover_pressed", type_name, box(PICKED.lightened(0.15), 5, 9))
-		_theme.set_stylebox("disabled", type_name, box(Color(1, 1, 1, 0.03), 5, 9))
+		_theme.set_stylebox("normal", type_name, box(WELL, RADIUS_BUTTON, 12))
+		_theme.set_stylebox("hover", type_name, box(HOVER, RADIUS_BUTTON, 12))
+		_theme.set_stylebox("pressed", type_name, box(PICKED, RADIUS_BUTTON, 12))
+		_theme.set_stylebox("hover_pressed", type_name, box(PICKED.lightened(0.08), RADIUS_BUTTON, 12))
+		_theme.set_stylebox("disabled", type_name, box(Color(TEXT, 0.04), RADIUS_BUTTON, 12))
 		_theme.set_stylebox("focus", type_name, StyleBoxEmpty.new())
 		_theme.set_color("font_color", type_name, TEXT)
-		_theme.set_color("font_hover_color", type_name, Color.WHITE)
+		_theme.set_color("font_hover_color", type_name, HOVER_TEXT)
 		_theme.set_color("font_pressed_color", type_name, ON_PICKED)
 		_theme.set_color("font_hover_pressed_color", type_name, ON_PICKED)
 		_theme.set_color("font_disabled_color", type_name, Color(MUTED, 0.6))
 	_theme.set_stylebox("panel", "TabContainer", StyleBoxEmpty.new())
-	_theme.set_stylebox("tab_selected", "TabContainer", box(PICKED, 5, 9))
-	_theme.set_stylebox("tab_unselected", "TabContainer", box(PANEL_LIGHT, 5, 9))
-	_theme.set_stylebox("tab_hovered", "TabContainer", box(HOVER, 5, 9))
+	_theme.set_stylebox("tab_selected", "TabContainer", box(PICKED, RADIUS_BUTTON, 12))
+	_theme.set_stylebox("tab_unselected", "TabContainer", box(WELL, RADIUS_BUTTON, 12))
+	_theme.set_stylebox("tab_hovered", "TabContainer", box(HOVER, RADIUS_BUTTON, 12))
 	_theme.set_color("font_selected_color", "TabContainer", ON_PICKED)
 	_theme.set_color("font_unselected_color", "TabContainer", TEXT)
 	_theme.set_stylebox("panel", "PopupMenu", window_box())
-	_theme.set_stylebox("hover", "PopupMenu", box(HOVER, 4, 6))
+	_theme.set_stylebox("hover", "PopupMenu", box(HOVER, 8, 8))
+	_theme.set_color("font_color", "PopupMenu", TEXT)
+	_theme.set_color("font_hover_color", "PopupMenu", HOVER_TEXT)
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
 		_theme.set_stylebox(state, "CheckBox", StyleBoxEmpty.new())
 	_theme.set_icon("unchecked", "CheckBox", _check_icon(false))
 	_theme.set_icon("checked", "CheckBox", _check_icon(true))
 	_theme.set_color("font_color", "CheckBox", TEXT)
+	_theme.set_color("font_hover_color", "CheckBox", TEXT)
 	_theme.set_color("font_pressed_color", "CheckBox", TEXT)
-	_theme.set_stylebox("normal", "LineEdit", box(WELL, 5, 9))
-	_theme.set_stylebox("focus", "LineEdit", outline(PICKED, 5))
-	var track: StyleBoxFlat = box(WELL, 3, 0)
+	_theme.set_stylebox("normal", "LineEdit", box(WELL, RADIUS_BUTTON, 10))
+	_theme.set_stylebox("focus", "LineEdit", focus_ring(RADIUS_BUTTON))
+	_theme.set_color("font_color", "LineEdit", TEXT)
+	var track: StyleBoxFlat = box(HAIRLINE, 3, 0)
 	track.content_margin_top = 3.0
 	track.content_margin_bottom = 3.0
 	_theme.set_stylebox("slider", "HSlider", track)
 	_theme.set_stylebox("grabber_area", "HSlider", box(PICKED, 3, 0))
-	_theme.set_stylebox("grabber_area_highlight", "HSlider", box(PICKED.lightened(0.2), 3, 0))
+	_theme.set_stylebox("grabber_area_highlight", "HSlider", box(PICKED.lightened(0.12), 3, 0))
 	_theme.set_color("font_color", "Label", TEXT)
 	for kind: String in ["HSeparator", "VSeparator"]:
 		var line: StyleBoxLine = StyleBoxLine.new()
@@ -94,14 +266,13 @@ static func get_theme() -> Theme:
 		_theme.set_stylebox("separator", kind, line)
 	for bar: String in ["VScrollBar", "HScrollBar"]:
 		_theme.set_stylebox("scroll", bar, box(CLEAR, 3, 3))
-		_theme.set_stylebox("grabber", bar, box(Color(1, 1, 1, 0.22), 3, 3))
-		_theme.set_stylebox("grabber_highlight", bar, box(Color(1, 1, 1, 0.4), 3, 3))
-		_theme.set_stylebox("grabber_pressed", bar, box(Color(1, 1, 1, 0.5), 3, 3))
-	_theme.set_stylebox("panel", "TooltipPanel", box(PANEL, 5, 9))
-	return _theme
+		_theme.set_stylebox("grabber", bar, box(Color(TEXT, 0.22), 3, 3))
+		_theme.set_stylebox("grabber_highlight", bar, box(Color(TEXT, 0.36), 3, 3))
+		_theme.set_stylebox("grabber_pressed", bar, box(Color(TEXT, 0.48), 3, 3))
+	_theme.set_stylebox("panel", "TooltipPanel", box(Color(PANEL, 0.96), 10, 10))
+	_theme.set_color("font_color", "TooltipLabel", TEXT)
 
 
-## A round-cornered tick box drawn in code, so unticked boxes are visible on the dark panels.
 static func _check_icon(on: bool) -> ImageTexture:
 	var n: int = 20
 	var img: Image = Image.create(n, n, false, Image.FORMAT_RGBA8)
@@ -112,9 +283,7 @@ static func _check_icon(on: bool) -> ImageTexture:
 			var d: float = sqrt(dx * dx + dy * dy)
 			if d < 3.0:
 				var edge: bool = d > 1.3
-				var c: Color = PICKED if edge or on else WELL
-				if edge and not on:
-					c = MUTED
+				var c: Color = PICKED if on else (MUTED if edge else WELL)
 				img.set_pixel(x, y, c)
 	if on:
 		for t: int in range(5):
@@ -137,19 +306,117 @@ static func box(color: Color, radius: int, margin: int) -> StyleBoxFlat:
 	return sb
 
 
-## A window or a menu lying on the city: dark glass with a hairline edge and a soft shadow.
-static func window_box(margin: int = 10) -> StyleBoxFlat:
-	var sb: StyleBoxFlat = box(Color(PANEL, WINDOW_ALPHA), 8, margin)
-	sb.content_margin_top = float(margin) * 0.8
-	sb.content_margin_bottom = float(margin) * 0.8
-	sb.border_color = HAIRLINE
+## A large window (City Hall, Settings, etc.): opaque enough for comfortable reading.
+static func window_box(margin: int = 16) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = box(Color(WINDOW_BG, WINDOW_ALPHA if frosted_enabled else 0.97), RADIUS_PANEL, margin)
+	sb.border_color = EDGE
 	sb.set_border_width_all(1)
-	sb.shadow_color = Color(0, 0, 0, 0.22)
-	sb.shadow_size = 10
+	sb.shadow_color = SHADOW
+	sb.shadow_size = int(lerpf(16.0, 24.0, dark_blend))
+	sb.shadow_offset = Vector2(0.0, lerpf(12.0, 18.0, dark_blend))
 	return sb
 
 
-## The bar along the top of the screen.
+## Floating panel backing with shadow and padding (frost shader is attached separately via apply_frost).
+static func dock_box(radius: int = RADIUS_PANEL, margin: float = 8.0) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = box(Color(PANEL, BAR_ALPHA if frosted_enabled else 0.97), radius, 0)
+	sb.set_content_margin_all(margin)
+	sb.border_color = EDGE
+	sb.set_border_width_all(1)
+	sb.shadow_color = SHADOW
+	sb.shadow_size = int(lerpf(14.0, 22.0, dark_blend))
+	sb.shadow_offset = Vector2(0.0, lerpf(10.0, 16.0, dark_blend))
+	return sb
+
+
+## Attaches a full-bleed frosted-glass blur shader behind a PanelContainer.
+## For flush alignment, pass a StyleBoxFlat with 0 content margins on `panel` and put padding
+## on a MarginContainer inside (see `frosted_card()`).
+static func apply_frost(panel: PanelContainer, radius: int = RADIUS_PANEL, is_window: bool = false) -> void:
+	var existing: Node = panel.get_node_or_null("FrostBacking")
+	if existing != null:
+		return
+	var backing: ColorRect = ColorRect.new()
+	backing.name = "FrostBacking"
+	backing.show_behind_parent = true
+	backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	backing.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backing.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	backing.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = FROST_SHADER
+	mat.set_shader_parameter("corner_radius", float(radius))
+	mat.set_shader_parameter("border_width", 1.0)
+	backing.material = mat
+	panel.add_child(backing)
+	panel.move_child(backing, 0)
+	var backing_ref: WeakRef = weakref(backing)
+	var panel_ref: WeakRef = weakref(panel)
+	var sync_size: Callable = func() -> void:
+		var b: Control = backing_ref.get_ref() as Control
+		var p: Control = panel_ref.get_ref() as Control
+		if b != null and p != null:
+			mat.set_shader_parameter("rect_size", p.size)
+	panel.resized.connect(sync_size)
+	var entry: Dictionary = {"mat": mat, "panel": panel, "radius": radius, "window": is_window}
+	_frost_materials.append(entry)
+	_update_frost_entry(entry)
+	sync_size.call_deferred()
+
+
+## Wraps `child` in a MarginContainer inside a zero-margin frosted PanelContainer so the blur,
+## rounded corners, 1 px border and drop shadow align flush with the panel edges.
+static func make_frosted_panel(pad_left: float, pad_top: float, pad_right: float, pad_bottom: float, radius: int = RADIUS_PANEL, is_window: bool = false) -> Array:
+	var panel: PanelContainer = PanelContainer.new()
+	panel.theme = get_theme()
+	var sb: StyleBoxFlat = dock_box(radius, 0.0)
+	panel.add_theme_stylebox_override("panel", sb)
+	apply_frost(panel, radius, is_window)
+	var margin: MarginContainer = MarginContainer.new()
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_theme_constant_override("margin_left", int(pad_left))
+	margin.add_theme_constant_override("margin_top", int(pad_top))
+	margin.add_theme_constant_override("margin_right", int(pad_right))
+	margin.add_theme_constant_override("margin_bottom", int(pad_bottom))
+	panel.add_child(margin)
+	return [panel, margin]
+
+
+static func _update_frost_entry(entry: Dictionary) -> void:
+	var mat: ShaderMaterial = entry["mat"] as ShaderMaterial
+	var panel: PanelContainer = entry["panel"] as PanelContainer
+	if not is_instance_valid(panel) or mat == null:
+		return
+	var is_win: bool = bool(entry["window"])
+	var alpha: float = (WINDOW_ALPHA if is_win else BAR_ALPHA) if frosted_enabled else 0.97
+	var base: Color = WINDOW_BG if is_win else PANEL
+	mat.set_shader_parameter("panel_color", Color(base.r, base.g, base.b, alpha))
+	mat.set_shader_parameter("border_color", EDGE)
+	mat.set_shader_parameter("top_edge_color", TOP_EDGE)
+	mat.set_shader_parameter("blur_radius", 22.0)
+	mat.set_shader_parameter("blur_strength", 1.0 if frosted_enabled else 0.0)
+	mat.set_shader_parameter("saturation", lerpf(1.3, 1.1, dark_blend))
+	var sb: StyleBoxFlat = panel.get_theme_stylebox("panel") as StyleBoxFlat
+	if sb != null:
+		var copy: StyleBoxFlat = sb.duplicate() as StyleBoxFlat
+		copy.bg_color = Color(base.r, base.g, base.b, 0.0 if frosted_enabled else 0.97)
+		copy.border_color = Color.TRANSPARENT if frosted_enabled else EDGE
+		copy.shadow_color = SHADOW
+		copy.shadow_size = int(lerpf(12.0, 20.0, dark_blend))
+		copy.shadow_offset = Vector2(0.0, lerpf(8.0, 14.0, dark_blend))
+		panel.add_theme_stylebox_override("panel", copy)
+
+
+static func _refresh_frost_materials() -> void:
+	var alive: Array[Dictionary] = []
+	for entry: Dictionary in _frost_materials:
+		if is_instance_valid(entry["panel"] as Object):
+			_update_frost_entry(entry)
+			alive.append(entry)
+	_frost_materials = alive
+
+
+## The old top-bar stylebox (kept for any legacy caller).
 static func bar_box() -> StyleBoxFlat:
 	var sb: StyleBoxFlat = box(Color(PANEL, BAR_ALPHA), 0, 0)
 	sb.border_color = HAIRLINE
@@ -157,33 +424,23 @@ static func bar_box() -> StyleBoxFlat:
 	return sb
 
 
-## A group of buttons floating over the city.
-static func dock_box() -> StyleBoxFlat:
-	var sb: StyleBoxFlat = window_box(0)
-	sb.bg_color = Color(PANEL, BAR_ALPHA)
-	sb.set_content_margin_all(4.0)
-	return sb
-
-
-## A button that shows only its picture until the mouse is over it.
 static func flat(b: Button, margin: int = 0) -> void:
-	b.add_theme_stylebox_override("normal", box(CLEAR, 5, margin))
-	b.add_theme_stylebox_override("disabled", box(CLEAR, 5, margin))
+	b.add_theme_stylebox_override("normal", box(CLEAR, RADIUS_BUTTON, margin))
+	b.add_theme_stylebox_override("disabled", box(CLEAR, RADIUS_BUTTON, margin))
 
 
-## A small picture button. The words come up under the mouse; `caption` also puts them under the picture.
-static func icon_button(icon_id: String, words: String, action: Callable, tip: String, caption: bool = false) -> Button:
+static func icon_button(icon_id: String, words: String, action: Callable, tip: String, caption: bool = false, icon_size: float = 22.0) -> Button:
 	var b: Button = button("", action, tip)
 	b.set_meta("label", words)
-	var icon: ToolIcon = ToolIcon.create(icon_id, 19.0)
+	var icon: ToolIcon = ToolIcon.create(icon_id, icon_size)
 	if caption:
 		var col: VBoxContainer = VBoxContainer.new()
 		col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		col.alignment = BoxContainer.ALIGNMENT_CENTER
 		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		col.add_theme_constant_override("separation", 0)
+		col.add_theme_constant_override("separation", 2)
 		col.add_child(icon)
-		var words_label: Label = label(words, 11)
+		var words_label: Label = label(words, 12)
 		words_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		words_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(words_label)
@@ -194,20 +451,73 @@ static func icon_button(icon_id: String, words: String, action: Callable, tip: S
 	return b
 
 
-## A button that floats over the city by itself.
-static func dock_button(b: Button) -> void:
+## A floating button styled with Daylight surface + optional hover/press motion.
+static func dock_button(b: Button, radius: int = RADIUS_PANEL) -> void:
 	for state: String in ["normal", "disabled"]:
-		b.add_theme_stylebox_override(state, dock_box())
-	var over: StyleBoxFlat = dock_box()
-	over.bg_color = Color(PANEL.lerp(Color.WHITE, 0.17), BAR_ALPHA)
+		b.add_theme_stylebox_override(state, dock_box(radius, 6.0))
+	var over: StyleBoxFlat = dock_box(radius, 6.0)
+	over.bg_color = Color(PANEL.lerp(PICKED, 0.12), BAR_ALPHA if frosted_enabled else 0.97)
 	b.add_theme_stylebox_override("hover", over)
+	b.add_theme_color_override("font_color", TEXT)
+	b.add_theme_color_override("font_hover_color", HOVER_TEXT)
+	attach_motion(b, true)
 
 
-## The cross in the corner of a window.
+## Hover rise (3 px, 120 ms ease-out) and press scale (97%, 60 ms). Respects reduce_motion.
+static func attach_motion(control: Control, lift: bool = true) -> void:
+	if control.has_meta("daylight_motion"):
+		return
+	control.set_meta("daylight_motion", true)
+	var cref: WeakRef = weakref(control)
+	var update_pivot: Callable = func() -> void:
+		var c: Control = cref.get_ref() as Control
+		if c != null:
+			c.pivot_offset = c.size * 0.5
+	control.resized.connect(update_pivot)
+	update_pivot.call_deferred()
+	if lift:
+		control.mouse_entered.connect(func() -> void:
+			var c: Control = cref.get_ref() as Control
+			if c == null or reduce_motion or not c.is_inside_tree():
+				return
+			if c is Button and (c as Button).disabled:
+				return
+			var tw: Tween = c.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tw.tween_property(c, "position:y", float(c.get_meta("rest_y", c.position.y)) - 3.0, 0.12))
+		control.mouse_exited.connect(func() -> void:
+			var c: Control = cref.get_ref() as Control
+			if c == null or not c.is_inside_tree():
+				return
+			var rest: float = float(c.get_meta("rest_y", c.position.y))
+			if reduce_motion:
+				c.position.y = rest
+				return
+			var tw: Tween = c.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tw.tween_property(c, "position:y", rest, 0.12))
+	if control is BaseButton:
+		var bb: BaseButton = control as BaseButton
+		bb.button_down.connect(func() -> void:
+			var c: Control = cref.get_ref() as Control
+			if c == null or reduce_motion or not c.is_inside_tree():
+				return
+			c.pivot_offset = c.size * 0.5
+			var tw: Tween = c.create_tween()
+			tw.tween_property(c, "scale", Vector2(0.97, 0.97), 0.06))
+		bb.button_up.connect(func() -> void:
+			var c: Control = cref.get_ref() as Control
+			if c == null or not c.is_inside_tree():
+				return
+			if reduce_motion:
+				c.scale = Vector2.ONE
+				return
+			var tw: Tween = c.create_tween()
+			tw.tween_property(c, "scale", Vector2.ONE, 0.08))
+
+
 static func close_button(action: Callable) -> Button:
-	var b: Button = icon_button("close", "Close", action, "Close (Esc)")
+	var b: Button = icon_button("close", "Close", action, "Close (Esc)", false, 18.0)
 	flat(b)
-	b.custom_minimum_size = Vector2(30, 30)
+	b.custom_minimum_size = Vector2(36, 36)
 	b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	return b
 
@@ -220,13 +530,26 @@ static func outline(color: Color, radius: int) -> StyleBoxFlat:
 	return sb
 
 
-static func label(text: String, font_size: int = 15, color: Color = TEXT) -> Label:
+## 2 px blue focus ring, 2 px outside the control.
+static func focus_ring(radius: int) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = outline(PICKED, radius + 2)
+	sb.expand_margin_left = 2.0
+	sb.expand_margin_right = 2.0
+	sb.expand_margin_top = 2.0
+	sb.expand_margin_bottom = 2.0
+	return sb
+
+
+static func label(text: String, font_size: int = 14, color: Color = Color(-1, -1, -1, -1)) -> Label:
+	_ensure_fonts()
 	var l: Label = Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", font_size)
 	if font_size >= 16:
 		l.add_theme_font_override("font", FONT_BOLD)
-	l.add_theme_color_override("font_color", color)
+	else:
+		l.add_theme_font_override("font", FONT)
+	l.add_theme_color_override("font_color", TEXT if color.r < 0.0 else color)
 	return l
 
 
@@ -239,17 +562,15 @@ static func button(text: String, action: Callable, tip: String = "") -> Button:
 	return b
 
 
-## Opt the menu and guide into keyboard focus without stealing game shortcuts
-## from unrelated toolbar buttons.
 static func enable_keyboard(control: Control) -> void:
 	control.focus_mode = Control.FOCUS_ALL
-	control.add_theme_stylebox_override("focus", outline(PICKED.lightened(0.3), 5))
-	# A focused button must keep its own text colour, or a white button gets white text.
-	if control is Button and control.has_theme_color_override("font_color"):
-		control.add_theme_color_override("font_focus_color", control.get_theme_color("font_color"))
+	control.add_theme_stylebox_override("focus", focus_ring(RADIUS_BUTTON))
+	if control is Button:
+		var btn: Button = control as Button
+		var keep: Color = btn.get_theme_color("font_color") if btn.has_theme_color_override("font_color") else TEXT
+		btn.add_theme_color_override("font_focus_color", keep)
 
 
-## 1234567 -> "$1,234,567"
 static func money(amount: int) -> String:
 	return ("-$" if amount < 0 else "$") + number(absi(amount))
 
@@ -266,9 +587,3 @@ static func number(value: int) -> String:
 static func date_text(month_count: int) -> String:
 	const NAMES: Array[String] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 	return "%s, Year %d" % [NAMES[month_count % 12], month_count / 12 + 1]
-
-
-## Switches good/bad colours between green/red and blue/orange. Panels built afterwards use them.
-static func set_colour_blind(on: bool) -> void:
-	GOOD = SAFE_GOOD if on else DEFAULT_GOOD
-	BAD = SAFE_BAD if on else DEFAULT_BAD

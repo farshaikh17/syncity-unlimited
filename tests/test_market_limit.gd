@@ -19,6 +19,6 @@ static func run(check: Callable) -> void:
 	var w: SimWorld = TestMapGrowth._town()
 	w.wide.market_capacity = {"steel": 5}
 	check.call(w.wide.resources.market_room(w, "steel") == 5, "Market: goods stop at what the towns can take")
-	check.call(Specialisations._market(w, "food") > 1000000.0, "Market: outside a region there is no limit")
+	check.call(Specialisations._market(w, "food") == 1000.0, "Market: outside a region is capped by data")
 	w.wide.market_capacity = {"food": 0}
 	check.call(Specialisations._market(w, "food") == 0.0, "Market: food too")
