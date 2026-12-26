@@ -8,6 +8,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_build_menu(assert_fn)
 	_test_guide(assert_fn)
 	_test_warnings(assert_fn)
+	_test_start_menu(assert_fn)
 	_test_save_list(assert_fn)
 	_test_hints(assert_fn)
 	_test_start_tile(assert_fn)
@@ -78,6 +79,26 @@ static func _test_warnings(assert_fn: Callable) -> void:
 	var ids: Array = Notices.find_warnings(world).map(func(w: Dictionary) -> String: return str(w["id"]))
 	assert_fn.call(ids == ["debt", "jobs"], "Debt and missing jobs are reported, most urgent first (%s)" % str(ids))
 	assert_fn.call(Notices.names_for(["zone_medium", "school", "police_station"]).has("Apartments"), "Goals list what they open in the build menu's words")
+
+
+static func _test_start_menu(assert_fn: Callable) -> void:
+	var menu := MainMenu.new()
+	menu.city_name = func() -> String: return "Oakhaven"
+	menu.city_snapshot = func() -> Dictionary: return {"population": 460, "year": 3}
+	menu.show_start(true)
+	var labels: Array[String] = []
+	for child: Node in menu._body.find_children("*", "Label", true, false):
+		labels.append((child as Label).text)
+	assert_fn.call("Oakhaven" in labels and "460 people · Year 3" in labels, "Continue shows the actual city's name, population and year")
+	var continued: Array[bool] = []
+	menu.closed.connect(func() -> void: continued.append(true))
+	for child: Node in menu._body.find_children("*", "Button", true, false):
+		if (child as Button).text == "Continue":
+			(child as Button).pressed.emit()
+			break
+	assert_fn.call(continued.size() == 1 and not menu.is_open(), "Continue returns to the city already open")
+	assert_fn.call(MainMenu.save_kind({"path": "user://saves/town.auto.city", "is_auto": true}) == "Autosave" and MainMenu.save_kind({"path": SaveFiles.BEFORE_LOAD_DIR.path_join("town.city")}) == "Recovery copy", "Load distinguishes autosaves from recovery copies")
+	menu.free()
 
 
 static func _test_save_list(assert_fn: Callable) -> void:

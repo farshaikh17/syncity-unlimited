@@ -243,6 +243,8 @@ func _connect_ui() -> void:
 	main_menu.checkpoint_requested.connect(func(label: String) -> void:
 		main_menu.show_message("Checkpoint kept." if _keep_checkpoint(label, false) else "The checkpoint could not be saved. Is the disk full?"))
 	main_menu.city_name = func() -> String: return sim_world.city_name
+	main_menu.city_snapshot = func() -> Dictionary:
+		return {"population": sim_world.demand_model.pop_total, "year": sim_world.month_count / 12 + 1}
 	main_menu.city_options = func() -> Dictionary:
 		var values: Dictionary = CityOptions.read(sim_world)
 		values["computer_towns"] = world_host.region.computer_towns
