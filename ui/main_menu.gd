@@ -320,6 +320,7 @@ func _build_continue_card() -> void:
 		var snapshot: Dictionary = city_snapshot.call()
 		words.add_child(_note("%s people · Year %d" % [UiTheme.number(int(snapshot["population"])), int(snapshot["year"])]))
 	var play: Button = _menu_button("Continue", close, true)
+	play.custom_minimum_size.x = 112.0
 	play.tooltip_text = "Continue " + _playing_name()
 	row.add_child(play)
 
@@ -369,6 +370,7 @@ func _build_start_footer() -> void:
 	row.add_theme_constant_override("separation", 8)
 	_crash_notice.add_child(row)
 	var note: Label = _note("The game didn't close properly. Your last saved city is safe.")
+	note.custom_minimum_size.x = 340.0
 	note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(note)
 	row.add_child(_menu_button("Show report", CrashLog.open_folder))
