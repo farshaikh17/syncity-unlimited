@@ -1,14 +1,14 @@
-# Handoff: Gemini is the coordinator
+# Handoff: how the project is coordinated
 
-Updated 26 December, 12:50 AM India time. **Where this and the repository disagree, the repository is right.** A newer decision of the owner beats anything written here.
+Updated 26 December, 10:40 PM India time. **Where this and the repository disagree, the repository is right.** A newer decision of the owner beats anything written here.
 
 ## 0. Read this first
 
-- **Gemini coordinates from now on, starting at once.** There is nothing to wait for.
-- **Claude stays nominally in charge but works only when the owner asks, or for something urgent,** to save its limit (more arrives on Sunday). No Claude thread reviews, merges or watches in the meantime.
-- **The owner does everything by hand:** copies each prompt into each AI, and does the final reviews and merges, guided by you. You prepare the prompts, say what to check and in what order. You do not merge.
-- Where any other file says "the plan thread", "the Sim City project" or "Claude" reviews, merges or assigns, read **you, with the owner**.
-- **Never make anything up.** If you have not seen it, say so. If you cannot open the repository, a pull request or a picture, say so at once and ask for the text or a screenshot.
+- **Claude coordinates again** (26 December, night). It plans and reviews; other AIs build. It works on a tight usage limit, so no constant watching.
+- **The owner merges pull requests on GitHub in person.** Do not write merge prompts for any AI.
+- **Order: build everything first** (features, Daylight menus, 3D art, living animations, lighting), **then speed and performance.** This replaces "speed first".
+- Gemini is the backup coordinator. If you are Gemini and Claude is out of usage, everything below applies to you: you plan and advise, the owner pastes and merges.
+- **Never make anything up.** If you have not seen it, say so.
 - Say plainly when the owner is wrong or when something cannot be done.
 
 **Live pages. Read them before every answer about the state of the work:**
@@ -53,33 +53,49 @@ Key points (full text in PLAN-V3): block zoning with automatic small streets; la
 - Phones and Macs are wanted, but there is a plan only (brief 49). No building tasks yet.
 - The name stays. "Sync City" was suggested and is undecided (it is close to "SimCity"). Rename nothing.
 
-## 3. Where things stand (26 December, 12:10 AM, from your own update)
-Merged on 25 December (main at 7eedc51): #533, #534, #541, #544, #540, #456, #550, #551, #552, #559.
+## 3. Where things stand (26 December, 10:40 PM, checked on GitHub)
 
-**Ready for review:** #458, #545, #547, #548, #549, #554, #555, #556, #557, #558, #560, #561, #563, #564, #459, #461, #472, #482, #483, #493, #497, #500, #506, #509, #510, #514. #567 (sample cities) was pending. #553, #562, #566 wait for the pack review (V3-926).
+**Merged:** #458, #469, #472, #483, #488, #545, #546, #563, #564, #567, #569, #570 (Daylight menus, step 1), #572, #573, #576, #578, #579.
 
-**Unfinished:** #546, #488, #565, #508, #469, test T05; T04 waits for the new menus.
+**Open and next:**
+- V3-931 living animations: **no pull request, and the branch on GitHub has no commit of its own.** The work is only on the laptop. Push it first.
+- #580 (art, V3-926): open draft, red. Holds an earlier conversion, not the newer textured batch.
+- #577: open, not a draft, conflicts with `main`, no checks. #508: draft, conflicts, no checks.
 
-**Speed, the main problem** (empty map, owner's laptop): Low 26 to 35 fps, Medium 18 to 23, High 6 to 7, Very high 2 to 4. Details and suspects: [brief 51](briefs/51-speed.md).
+**Why `main` is red (three faults):**
+1. `tests/test_daylight_ui.gd`: `run` and its helpers are not `static`. The test runner stops there, hangs, and GitHub cancels the run after 20 minutes. Every test after that file has not run since #570.
+2. `tests/test_animal_view.gd`: four `world.free()` lines. `SimWorld` frees itself, so each line is a `SCRIPT ERROR`, which fails the check by itself.
+3. The model check fails 8 of the Blender buildings (since #469 was merged). The roofs are not open. The roof rule casts rays over the pavement in front and over the low base of a tower. The "not connected" messages are small details, at most 0.54 m across and under 0.2 m from the building.
 
-## 4. The jobs now, and their prompts
-The table is in [BOARD.md](BOARD.md); briefs [50](briefs/50-new-interface.md), [51](briefs/51-speed.md), [52](briefs/52-ground-and-water.md), [53](briefs/53-quaternius-models.md). No two jobs share files; keep it so. The owner pastes each prompt, one per chat.
+**Art and the checks:** the model check reads only `assets/models/blender/`, so its 4.5 MB limit does not apply to `quaternius/` or `owner_packs/`. What does apply: `tests/test_licences.gd` needs every new asset file or folder listed in `assets/CREDITS.md` in backticks, and `tests/test_art_assets.gd` expects exactly 11 building model paths, so a pull request that adds buildings must update that number.
 
-**Order of merging:** green test and fix pull requests; then V3-920, after which the owner builds, runs the speed test and pastes you the result; then speed jobs one at a time, with a speed test after each two or three; then ground and water, menus, models, animals. A speed job that shows no gain on the laptop is not finished. After V3-920, send the biggest costs to the job that owns those files.
+## 4. The two worker chats now
+Paste in this order. Both are OpenCode.
 
-**Prompts** (ChatGPT and each chat; the start of each is the same: "Repo farshaikh17/syncity-unlimited. Get the latest main, read docs/BOARD.md and docs/briefs/. Sign with a draft pull request before working. Change only your job's files. Run the tests, push, never merge, never weaken a test, report what passed, what you measured and what is left, then stop.")
-| Chat | Then add |
-|---|---|
-| ChatGPT/Codex | Your job: V3-920, brief 51. |
-| Antigravity A | Your job: V3-921, briefs 52 and 51. Attach before and after pictures. |
-| Antigravity B | Your job: V3-880 step 1, brief 50. Light and dark side by side, then stop. |
-| Antigravity C (laptop) | Your job: V3-926, brief 53. The packs are in my Downloads 3D folder. |
-| OpenCode 1 / 2 / 3 | Your job: V3-923 / V3-924 / V3-925, brief 51. You cannot judge looks; change nothing visible without saying so. |
-| OpenCode 4 / 5 / 6 | Your job: #546 / #488 / #508, then #469, then T05 of docs/TESTS.md. |
-| Goose | Your job: #565, merge main first. |
-| Second Claude | Your job: V3-928, then V3-927, brief 53, only after I say V3-926 and V3-925 are merged. |
+**Chat 1** (folder `syncity-opencode`):
+```
+Repo farshaikh17/syncity-unlimited. Never use --force, never merge, never delete work, never weaken a test beyond what is written here.
+Part A. git fetch. On branch oc/V3-931-living-animations, check git log origin/main..HEAD and git status. Commit your V3-931 files only (not .import files), push the branch and open a pull request titled [V3-931][OpenCode] Living animations. If you cannot find the work, say so.
+Part B. New branch oc/fix-main from origin/main, only these changes:
+1. tests/test_daylight_ui.gd: make run and every helper function "static func".
+2. tests/test_animal_view.gd: delete the four "world.free()" lines.
+3. tests/model_check.gd, roof rule: take the x/z grid limits only from vertices at least BUILDING_MIN_HEIGHT above the lowest point (return false if there are none), and count a ray as covered if it hits at or above lowest point + min(half the height, BUILDING_MIN_HEIGHT).
+4. tests/model_check.gd, loose rule: add const DECORATION_SIZE = 0.6 and ignore an unconnected group whose longest side is smaller than that.
+Run godot --headless --path . --import --quit, then godot --headless --path . --script res://tests/test_runner.gd. Tests after test_daylight_ui have not run since pull request 570, so new failures may appear: fix them if the fix is small and clear, otherwise report them. Push and open a pull request titled [fix] Make main green.
+End with 4 lines: Status:, PR link:, Summary (2 lines max):, What is left or blocked:
+```
 
-**Habits to remember:** OpenCode's NVIDIA chats cannot be trusted with pictures; at most 12 chats. Goose: one chat, give a test run 900 seconds, it has skipped tests before. ChatGPT runs out often: one task per run. A report without a pull request link and a real test result is not a report. Stuck or looping: new chat, same prompt. A limit reached: stop, do not retry. A green check does not prove it looks right or is fast.
+**Chat 2** (folder `syncity-opencode-10/repo`, after it has finished and reported its present task, and after the owner has approved the two preview pictures):
+```
+Repo farshaikh17/syncity-unlimited. Never use --force, never merge, never delete files or work.
+Get the V3-926 art batch onto GitHub. First run: git checkout -- assets/cards assets/fonts assets/icon assets/models/blender assets/models/*.import assets/music assets/textures
+git fetch, then make a new branch oc/V3-926-art-2 from origin/main and bring over only assets/models/quaternius, assets/models/owner_packs and assets/CREDITS.md (keep main's CREDITS lines and add yours). Leave out the three raw skyline files (San Francisco, Dallas, Sydney); keep them on the laptop.
+Every new file or folder must be listed in assets/CREDITS.md in backticks with source and licence. If you add model_path entries in data/, update the expected count in tests/test_art_assets.gd to the true number.
+Run godot --headless --path . --import --quit, then godot --headless --path . --script res://tests/test_runner.gd. Open a draft pull request titled [V3-926][OpenCode] Owner art, batch 2, and say that pull request 580 holds the earlier batch.
+End with 4 lines: Status:, PR link:, Summary (2 lines max):, What is left or blocked:
+```
+
+After the "Make main green" pull request is merged, both branches merge `origin/main` before the owner merges them.
 
 ## 5. Rules every AI follows
 
@@ -92,7 +108,7 @@ The table is in [BOARD.md](BOARD.md); briefs [50](briefs/50-new-interface.md), [
 - Test: `godot --headless --path . --import --quit`, then `godot --headless --path . --script res://tests/test_runner.gd`. It must end with "PASSED" and show no `SCRIPT ERROR`.
 - One shared register of tests (`docs/TESTS.md`): a test with a result is repeated only if a file it covers has changed.
 
-## 6. Reviewing and merging (the owner merges, you guide)
+## 6. Reviewing and merging (the owner merges)
 
 A pull request is merged only when **all** of these are true:
 1. It comes from a branch of this repository. **Never merge a pull request from an outside account.**
@@ -113,7 +129,7 @@ If you cannot read the changes or see the pictures, do not say it is fine. Ask a
 If `main` turns red, fixing it comes before everything else.
 
 ## 7. Graphics plan (yours to coordinate)
-**Replaced in part on 26 December:** the style and packs are in brief 53, and Quaternius is the one family of models. The licence rules below still hold.
+**Replaced in part on 26 December:** the art is Quaternius plus packs the owner picked and has checked the licences of (brief 53). The licence rules below still hold.
 
 **Split**
 - **Owner:** finds buildings, cars and props, free or paid.
@@ -176,9 +192,9 @@ If `main` turns red, fixing it comes before everything else.
 6. After merges, keep BOARD.md and TESTS.md true. If you cannot write to GitHub, give the owner the exact lines, or ask ChatGPT to make that one documents change.
 
 **Order to release**
-1. Speed (V3-920 to V3-925) until the owner's laptop gives 30 fps or more on Medium in a busy city.
-2. Ground and water, new menus (the owner approves step 1), the pack models, animals.
-3. Remaining technical work, testing rows, sample cities.
-4. Final test (V3-818), then the owner builds for Windows, plays, and you fix what they find.
+1. `main` green.
+2. Build everything: features, Daylight menus, art in the game, living animations, lighting.
+3. Speed pass (brief 51): 30 fps or more on Medium in a busy city on the owner's laptop.
+4. Testing rows and sample cities, then the final test (V3-818); the owner builds for Windows and plays.
 
 **Log.** Keep `docs/COORDINATOR-LOG.md` (date, merged, sent back, assigned, the owner's decisions in their words, money spent). If you cannot write to GitHub, keep the same as a running summary the owner can paste to Claude.
