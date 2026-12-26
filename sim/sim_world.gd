@@ -535,7 +535,6 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 				wide.step_month(self)
 				_collect_burials()
 				research.step_month(self)
-				aging.step_month(self)
 			else:
 				month_passed.emit(month_count, tick_count)
 			return true

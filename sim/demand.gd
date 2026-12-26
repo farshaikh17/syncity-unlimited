@@ -229,7 +229,7 @@ func _recompute_from_totals(tuning: Dictionary, has_highway_conn: bool = false) 
 
 	var p_workers: float
 	if aging != null:
-		p_workers = float(aging.total_adults())
+		p_workers = float(worker_total)
 	else:
 		p_workers = float(pop_total) * workers_ratio
 	var base_r: float = float(jobs_c + jobs_i + landmark_jobs) * r_job_ratio * (1.0 - float(staying_away.get("homes", 0.0))) - p_workers + r_base_growth
