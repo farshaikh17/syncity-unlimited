@@ -28,6 +28,7 @@ signal quit_requested()
 signal restart_requested()
 signal settings_changed(settings: GameSettings)
 signal speed_test_requested()
+signal cheats_requested()
 signal opened()
 signal closed()
 
@@ -259,6 +260,9 @@ func _build_home_page() -> void:
 	_big_button("Load City", func() -> void: _open("load"))
 	if not _is_start:
 		_big_button("Take a Photo", func() -> void: photo_requested.emit())
+		_big_button("Cheats", func() -> void:
+			close()
+			cheats_requested.emit())
 	_big_button("Settings", func() -> void: _open("settings"))
 	_big_button("Mods", func() -> void: _open("mods"))
 	_big_button("AI Player", func() -> void: _open("ai"))
@@ -580,6 +584,15 @@ func _build_settings_page() -> void:
 			settings.ui_scale_percent = 100 + idx * 25
 			_commit_settings())
 	_check("Blue and orange instead of green and red", settings.colour_blind, func(on: bool) -> void: settings.colour_blind = on)
+	_body.add_child(UiTheme.label("Menu colours", 14, UiTheme.MUTED))
+	const MENU_MODES: Array[String] = ["auto", "light", "dark"]
+	const MENU_LABELS: Array[String] = ["Automatic", "Light", "Dark"]
+	var menu_pick: OptionButton = _options(MENU_LABELS, maxi(0, MENU_MODES.find(settings.menu_colours)))
+	menu_pick.item_selected.connect(func(idx: int) -> void:
+		settings.menu_colours = MENU_MODES[idx]
+		_commit_settings())
+	_check("Frosted panels", settings.frosted_panels, func(on: bool) -> void: settings.frosted_panels = on)
+	_check("Reduce motion", settings.reduce_motion, func(on: bool) -> void: settings.reduce_motion = on)
 	_check("Show the guide in new cities", settings.show_guide, func(on: bool) -> void: settings.show_guide = on)
 	_body = columns[1]
 	_body.add_child(UiTheme.label("Sound", 16))

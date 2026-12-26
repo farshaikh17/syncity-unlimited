@@ -74,6 +74,18 @@ static func _value(world: SimWorld, b: Dictionary) -> float:
 	return world.land_value_layer.get_value(o.x, o.y)
 
 
+## True when council homes stand near this tile, so sea-view homes do not push poorer households out.
+static func council_near(world: SimWorld, tile: Vector2i, radius: int = 8) -> bool:
+	for s_v: Variant in world.services.service_buildings.values():
+		var s: Dictionary = s_v as Dictionary
+		if str(s.get("def_id", "")) != "council_homes":
+			continue
+		var o: Vector2i = s["origin"] as Vector2i
+		if o.distance_squared_to(tile) <= radius * radius:
+			return true
+	return false
+
+
 ## Rent for one person a month in this home.
 static func rent_of(world: SimWorld, b: Dictionary) -> float:
 	return Prices.new(world).rent(clampi(int(b.get("tier", 1)), 1, 3), _value(world, b))
