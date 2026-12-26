@@ -38,7 +38,7 @@ func _world(kind: String) -> SimWorld:
 	w.command_bus.zone_area(Rect2i(30, 55, 2, 2), Zones.Type.INDUSTRIAL_LOW)
 	for p: Vector2i in [Vector2i(9, 30), Vector2i(53, 30)]:
 		var h: int = w.spawn_building(int(w.lot_subdivider.get_lot_at(p.x, p.y)["id"]), w.building_registry.get_def("res_l_t1_2x2"), false)
-		(w.buildings[h] as Dictionary)["residents"] = 3000
+		w.aging.set_mix(w.buildings[h], w.aging.split_residents(3000))
 	for p: Vector2i in [Vector2i(30, 7), Vector2i(30, 55)]:
 		var j: int = w.spawn_building(int(w.lot_subdivider.get_lot_at(p.x, p.y)["id"]), w.building_registry.get_def("ind_l_t1_2x2"), false)
 		(w.buildings[j] as Dictionary)["jobs"] = 3000

@@ -2,7 +2,7 @@ class_name InfoViewOverlay
 extends Node3D
 ## Renders terrain-conforming heatmap overlays for power, water, land value, pollution, traffic, crime, and services.
 
-enum ViewMode { NONE, POWER, WATER, LAND_VALUE, POLLUTION, NOISE, TRAFFIC, CRIME, POLICE, FIRE, HEALTH, EDUCATION, ZONES, HOMES, FOOT, PARKING, RUBBISH }
+enum ViewMode { NONE, POWER, WATER, LAND_VALUE, POLLUTION, NOISE, TRAFFIC, CRIME, POLICE, FIRE, HEALTH, EDUCATION, ZONES, HOMES, FOOT, PARKING, RUBBISH, SEWAGE, WATER_POLLUTION }
 
 const ROWS_PER_FRAME: int = 24
 ## While a land brush is being dragged the map waits for a short rest instead of following every stroke.
@@ -43,9 +43,11 @@ func setup(p_world: SimWorld) -> void:
 	sim_world.utilities_changed.connect(func() -> void:
 		if current_mode == ViewMode.POWER or current_mode == ViewMode.WATER:
 			_next_row = 0
+		if current_mode == ViewMode.SEWAGE or current_mode == ViewMode.WATER_POLLUTION:
+			_next_row = 0
 	)
 	sim_world.services_changed.connect(func() -> void:
-		if current_mode >= ViewMode.POLICE and current_mode <= ViewMode.EDUCATION or current_mode == ViewMode.PARKING or current_mode == ViewMode.RUBBISH:
+		if current_mode >= ViewMode.POLICE and current_mode <= ViewMode.EDUCATION or current_mode == ViewMode.PARKING or current_mode == ViewMode.RUBBISH or current_mode == ViewMode.SEWAGE:
 			_next_row = 0
 	)
 	set_mode(ViewMode.NONE)
@@ -142,6 +144,10 @@ static func color_for_mode(mode: ViewMode, world: SimWorld, tx: int, ty: int) ->
 			return _parking_color(world, tx, ty)
 		ViewMode.RUBBISH:
 			return _rubbish_color(world, tx, ty)
+		ViewMode.SEWAGE:
+			return _sewage_color(world, tx, ty)
+		ViewMode.WATER_POLLUTION:
+			return _water_pollution_color(world, tx, ty)
 		_:
 			return Color(0, 0, 0, 0)
 
@@ -174,7 +180,7 @@ static func _parking_color(world: SimWorld, tx: int, ty: int) -> Color:
 	return PARKING_OK
 
 
-## Rubbish colours tiles covered by a garbage service, green to red as the
+## Rubbish colours tiles covered by a landfill, green to red as the
 ## pile grows; everything else is empty land.
 static func _rubbish_color(world: SimWorld, tx: int, ty: int) -> Color:
 	for s_v: Variant in world.services.service_buildings.values():
@@ -187,6 +193,29 @@ static func _rubbish_color(world: SimWorld, tx: int, ty: int) -> Color:
 			var stress: float = clampf(world.civics.garbage_stress, 0.0, 1.0)
 			return Color(0.2, 0.8, 0.3, 0.65).lerp(Color(0.95, 0.15, 0.15, 0.85), stress)
 	return EMPTY_LAND
+
+## Sewage colours buildings that produce sewage (have water use).
+## Green when the city treats all its sewage; red when the treatment
+## capacity is exceeded.
+static func _sewage_color(world: SimWorld, tx: int, ty: int) -> Color:
+	var id: int = world.tile_to_building[ty * world.width + tx]
+	var b: Dictionary = world.buildings.get(id, {}) as Dictionary
+	if b.is_empty() or bool(b.get("abandoned", false)):
+		return EMPTY_LAND
+	if int(b.get("water_use", 0)) <= 0:
+		return EMPTY_LAND
+	var civics: CivicsSystem = world.civics
+	var made: float = civics.sewage_made
+	var cap: float = civics.sewage_capacity
+	var stress: float = clampf(made / maxf(1.0, cap), 0.0, 1.0)
+	return Color(0.2, 0.8, 0.3, 0.65).lerp(Color(0.95, 0.15, 0.15, 0.85), stress)
+
+## Water pollution colours each tile by how polluted the local water is,
+## from green (clean) to red (polluted). The data comes from the pollution
+## layer, which is a coarse 4x4 grid.
+static func _water_pollution_color(world: SimWorld, tx: int, ty: int) -> Color:
+	var p: float = clampf(world.civics.water_pollution_at(tx, ty), 0.0, 1.0)
+	return Color(0.2, 0.8, 0.3, 0.65).lerp(Color(0.95, 0.15, 0.15, 0.85), p)
 
 
 static func _missing_color(world: SimWorld, tx: int, ty: int) -> Color:
