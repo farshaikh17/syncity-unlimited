@@ -25,6 +25,8 @@ var _last_half: float = 70.0
 var _snow: GPUParticles3D
 var _rain_until: float = 0.0
 var _snow_until: float = 0.0
+var _weather_time: float = 0.0
+var _animation_speed: float = 1.0
 var _flash: ColorRect
 var _wet: float = 0.0
 var _snow_cover: float = 0.0
@@ -54,6 +56,11 @@ func setup(p_world: SimWorld, p_camera_rig: CameraRig, p_day_night: DayNightCont
 		_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
 		layer.add_child(_flash)
 		add_child(layer)
+	_rain_until = 0.0
+	_snow_until = 0.0
+	_weather_time = 0.0
+	_rain.speed_scale = _animation_speed
+	_snow.speed_scale = _animation_speed
 	_wet = world.wide.weather.wetness
 	_snow_cover = world.wide.weather.snow_cover
 	_push_globals()
@@ -125,6 +132,8 @@ func _make_snow() -> GPUParticles3D:
 func _process(delta: float) -> void:
 	if world == null:
 		return
+	delta *= _animation_speed
+	_weather_time += delta
 	var w: WeatherSystem = world.wide.weather
 	var k: float = clampf(delta * 0.8, 0.0, 1.0)
 	_wet = lerpf(_wet, w.wetness if enabled else 0.0, k)
@@ -143,7 +152,17 @@ func _process(delta: float) -> void:
 		if absf(day_night.overcast - _overcast) > 0.03:
 			day_night.set_overcast(_overcast)
 	_update_particles(w)
-	_update_lightning(w, delta)
+	if delta > 0.0:
+		_update_lightning(w, delta)
+
+
+func set_animation_speed(speed: float) -> void:
+	if _animation_speed == speed:
+		return
+	_animation_speed = speed
+	if _rain != null:
+		_rain.speed_scale = speed
+		_snow.speed_scale = speed
 
 
 ## How parched the grass is: builds up through summer, is strongest at its end and washes away with rain.
@@ -177,13 +196,12 @@ func _update_particles(w: WeatherSystem) -> void:
 	_rain.emitting = rain_on
 	_snow.emitting = snow_on
 	# Particles cost as much to draw in dry weather as in rain, so they are taken away once the last ones have landed.
-	var now: float = float(Time.get_ticks_msec()) / 1000.0
 	if rain_on:
-		_rain_until = now + _rain.lifetime
+		_rain_until = _weather_time + _rain.lifetime
 	if snow_on:
-		_snow_until = now + _snow.lifetime
-	_rain.visible = now < _rain_until and not map_view_open
-	_snow.visible = now < _snow_until and not map_view_open
+		_snow_until = _weather_time + _snow.lifetime
+	_rain.visible = _weather_time < _rain_until and not map_view_open
+	_snow.visible = _weather_time < _snow_until and not map_view_open
 	# The box follows what the camera sees (the narrow lens shows a wide piece of ground); the box is about twice what is on screen at every zoom,
 	# so the same number of drops looks equally thick at every zoom.
 	var half: float = clampf(camera_rig._zoom_distance * 1.3, 70.0, PRECIP_MAX_HALF)

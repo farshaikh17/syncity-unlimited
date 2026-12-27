@@ -9,6 +9,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_overlay_visibility(assert_fn)
 	_test_traffic_keeps_left_and_curves(assert_fn)
 	_test_traffic_survives_update(assert_fn)
+	_test_visual_clock(assert_fn)
 	_test_pedestrians(assert_fn)
 	_test_icon_grouping(assert_fn)
 	_test_big_city_keeps_real_models(assert_fn)
@@ -90,6 +91,35 @@ static func _test_traffic_keeps_left_and_curves(assert_fn: Callable) -> void:
 		sharpest = minf(sharpest, dirs[i].dot(dirs[i - 1]))
 	assert_fn.call(sharpest > 0.85, "Vehicles steer through a 90 degree corner gradually (sharpest step %.0f deg)" % rad_to_deg(acos(sharpest)))
 	sampler.free()
+
+
+static func _test_visual_clock(assert_fn: Callable) -> void:
+	var world: SimWorld = _flat_world(32)
+	var cars: CarSampler = _corner_sampler(world)
+	var start: Vector3 = cars.get_car_position(0)
+	cars.animation_speed = 0.0
+	cars._process(0.1)
+	assert_fn.call(start.is_equal_approx(cars.get_car_position(0)), "Paused traffic keeps its position")
+	cars.animation_speed = 4.0
+	cars._process(0.1)
+	assert_fn.call(not start.is_equal_approx(cars.get_car_position(0)), "Traffic moves again at the selected speed")
+	var weather := WeatherView.new()
+	weather.setup(world, null, null)
+	weather.set_animation_speed(0.0)
+	weather._process(0.5)
+	assert_fn.call(weather._weather_time == 0.0 and weather._rain.speed_scale == 0.0 and weather._snow.speed_scale == 0.0, "Pause freezes rain and snow, including the particle lifetime clock")
+	weather.set_animation_speed(4.0)
+	weather._process(0.5)
+	assert_fn.call(weather._weather_time == 2.0 and weather._rain.speed_scale == 4.0 and weather._snow.speed_scale == 4.0, "The fastest speed advances precipitation four times as fast")
+	var utilities := UtilityView.new()
+	utilities.setup(world)
+	utilities.advance_turbines(0.0)
+	assert_fn.call(utilities._rotor_angle == 0.0, "Windmill blades stay at the same angle while paused")
+	utilities.advance_turbines(0.4)
+	assert_fn.call(is_equal_approx(utilities._rotor_angle, 0.4 * UtilityView.ROTOR_RADIANS_PER_SECOND), "Windmill rotation uses scaled time without jumps")
+	utilities.free()
+	weather.free()
+	cars.free()
 
 
 static func _test_traffic_survives_update(assert_fn: Callable) -> void:

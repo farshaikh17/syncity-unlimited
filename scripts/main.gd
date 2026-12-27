@@ -939,7 +939,32 @@ static func _settings_snapshot(s: GameSettings) -> Dictionary:
 	}
 
 
+## Give traffic, rain and turbine rotors the same speed as a game day.
+func _step_visual_clock(delta: float) -> float:
+	var day_seconds: float = 0.0
+	var speed: float = 0.0
+	if sim_world != null and _sim_speed > 0 and not main_menu.is_open() and not resign_panel.is_open() and not consequence_card.visible and (_save_failure_dialog == null or not _save_failure_dialog.visible):
+		var timing: Dictionary = sim_world.tuning.get("time", {}) as Dictionary
+		day_seconds = seconds_per_day(timing, _sim_speed)
+		speed = seconds_per_day(timing, 1) / day_seconds
+	car_sampler.animation_speed = speed
+	world_host.weather_view.set_animation_speed(speed)
+	utility_view.advance_turbines(delta * speed)
+	return day_seconds
+
+
+static func seconds_per_day(timing: Dictionary, speed: int) -> float:
+	match speed:
+		2:
+			return float(timing.get("tick_seconds_2x", 0.25))
+		3:
+			return float(timing.get("tick_seconds_4x", 0.125))
+		_:
+			return float(timing.get("tick_seconds_1x", 0.5))
+
+
 func _process(delta: float) -> void:
+	var step_sec: float = _step_visual_clock(delta)
 	if consequence_card.visible:
 		return
 	if _save_failure_dialog != null and _save_failure_dialog.visible:
@@ -959,14 +984,8 @@ func _process(delta: float) -> void:
 		_days_due = 0.0
 		_parts_run = 0
 		return
-	if sim_world == null or _sim_speed <= 0 or main_menu.is_open() or resign_panel.is_open():
+	if step_sec <= 0.0:
 		return
-	var time_cfg: Dictionary = sim_world.tuning.get("time", {}) as Dictionary
-	var step_sec: float = float(time_cfg.get("tick_seconds_1x", 0.5))
-	if _sim_speed == 2:
-		step_sec = float(time_cfg.get("tick_seconds_2x", 0.25))
-	elif _sim_speed >= 3:
-		step_sec = float(time_cfg.get("tick_seconds_4x", 0.125))
 	# A slow computer lets the city run a little slower instead of piling up work it can never finish.
 	_days_due = minf(_days_due + delta / step_sec, 1.5)
 	# Each day is done in small parts spread over its time, so that heavy days don't freeze the picture.
