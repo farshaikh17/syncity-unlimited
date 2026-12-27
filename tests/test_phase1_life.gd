@@ -144,6 +144,7 @@ static func _test_big_city_keeps_real_models(assert_fn: Callable) -> void:
 			world.lot_subdivider.lots[made] = {"id": made, "origin": Vector2i(x, y), "size": Vector2i(1, 1), "zone_type": Zones.Type.RESIDENTIAL_LOW, "road_tile": Vector2i(x, y + 1), "facing": Vector2i(0, 1), "building_id": -1}
 			world.spawn_building(made, def)
 	var view: BuildingView = BuildingView.new()
+	view.use_owner_buildings = false
 	view.setup(world)
 	var smallest: int = 1 << 30
 	for by_key_v: Variant in view._chunk_multimeshes.values():
