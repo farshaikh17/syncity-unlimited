@@ -2,7 +2,21 @@
 
 Pictures of the designs, newest group first.
 
-[Advisers](#advisers) · [Services](#services) · [Street buildings](#street-buildings) · [Towers](#towers) · [Houses](#houses) · [In the game](#in-the-game) · [Industry and farms](#industry-and-farms) · [Trees](#trees) · [Target look](#target-look) · [Street items](#street-items) · [Vehicles](#vehicles) · [Earlier work](#earlier-work)
+[Industry and farms](#industry-and-farms) · [Advisers](#advisers) · [Services](#services) · [Street buildings](#street-buildings) · [Towers](#towers) · [Houses](#houses) · [In the game](#in-the-game) · [Trees](#trees) · [Target look](#target-look) · [Street items](#street-items) · [Vehicles](#vehicles) · [Earlier work](#earlier-work)
+
+## Industry and farms
+
+**industry 8 sheet**
+
+![industry 8 sheet](pictures/industry_industry_8_sheet.jpg)
+
+**farms 4 sheet**
+
+![farms 4 sheet](pictures/industry_farms_4_sheet.jpg)
+
+**industry farms sheet**
+
+![industry farms sheet](pictures/industry_industry_farms_sheet.jpg)
 
 ## Advisers
 
@@ -255,12 +269,6 @@ Pictures of the designs, newest group first.
 **01 overview**
 
 ![01 overview](pictures/showcase_01_overview.jpg)
-
-## Industry and farms
-
-**industry farms sheet**
-
-![industry farms sheet](pictures/industry_industry_farms_sheet.jpg)
 
 ## Trees
 
