@@ -7,7 +7,6 @@ var facade_material: Material
 var _instance_count: int = 0
 ## The new park models (owner art): five little parks, one picked for each park by where it stands.
 const PARK_MODELS: Array[String] = ["park_small_green", "park_flower_garden", "park_fountain_plaza", "park_playground", "park_pond"]
-const PARK_MID_M: float = 110.0
 static var _park_far: Dictionary = {}
 
 
@@ -87,7 +86,8 @@ func _add_park_models(batches: Dictionary) -> void:
 		# The far box of a park has 20 to 60 little surfaces; joined into two it costs two draw calls, not sixty.
 		if not _park_far.has(pk):
 			_park_far[pk] = OwnerBuildingBake.bake(pack["far"] as ArrayMesh)
-		var levels: Array = [["near", 0.0, 55.0, pack["near"]], ["mid", 55.0, PARK_MID_M, pack["mid"]], ["far", PARK_MID_M, 0.0, _park_far[pk]]]
+		# The model's own near level has up to 14,000 triangles, too many for thirty parks at once: its middle level (4,000) serves close up.
+		var levels: Array = [["near", 0.0, 30.0, pack["mid"]], ["far", 30.0, 0.0, _park_far[pk]]]
 		for lv: Array in levels:
 			var mmi: MultiMeshInstance3D = UtilityView.fill_multimesh(self, "Park_%s_%s" % [pk, str(lv[0])], lv[3] as Mesh, null, xforms)
 			mmi.material_override = null

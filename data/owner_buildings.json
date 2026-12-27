@@ -9,8 +9,8 @@
  "lod": {
   "near_m": 48.0,
   "mid_m": 120.0,
-  "near_tri_budget": 36000,
-  "mid_tri_budget": 120000,
+  "near_tri_budget": 32000,
+  "mid_tri_budget": 100000,
   "low_quality_factor": 0.5,
   "refresh_move_m": 3.0
  },
