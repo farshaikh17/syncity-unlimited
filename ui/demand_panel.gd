@@ -22,6 +22,7 @@ const STAGE_NAMES: Array[String] = ["", "hamlet", "village", "small town", "town
 
 var _world: SimWorld
 var _panel: PanelContainer
+var _close_icon: ToolIcon
 var _body: VBoxContainer
 var _timer: float = 0.0
 var _slider_busy: bool = false
@@ -200,14 +201,18 @@ func _build_ui() -> void:
 	head.add_child(title)
 	var close_button: Button = UiTheme.close_button(close)
 	head.add_child(close_button)
-	UiTheme.add_listener(func() -> void:
-		if is_instance_valid(close_button):
-			(close_button.get_child(0) as ToolIcon).set_tint(UiTheme.TEXT))
+	_close_icon = close_button.get_child(0) as ToolIcon
+	UiTheme.add_listener(_restyle)
 	root.add_child(head)
 	_body = VBoxContainer.new()
 	_body.add_theme_constant_override("separation", 8)
 	_body.custom_minimum_size = Vector2(600, 0)
 	root.add_child(_body)
+
+func _restyle() -> void:
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(16))
+	_close_icon.set_tint(UiTheme.TEXT)
+
 
 ## The window that WindowKeeper opens and closes one at a time.
 func get_window_control() -> Control:

@@ -128,6 +128,8 @@ func _run_captures() -> void:
 	else:
 		shots.append({"name": "ui_upgrade_preview", "focus": Vector3(66.0 * ts, 3.0, 55.0 * ts), "dist": 76.0, "yaw": -32.0, "pitch": 38.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_upgrade_built", "focus": Vector3(66.0 * ts, 3.0, 55.0 * ts), "dist": 76.0, "yaw": -32.0, "pitch": 38.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_taxes", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_graphs", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 
 	var report: Dictionary = {
 		"task_id": _task_id,
@@ -144,7 +146,7 @@ func _run_captures() -> void:
 	}
 
 	for shot: Dictionary in shots:
-		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and str(shot["name"]).begins_with("ui_upgrade_")):
+		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]) in ["ui_taxes", "ui_graphs"])):
 			continue
 		_apply_shot(shot)
 		await _wait_frames(FRAMES_PER_SHOT)
@@ -218,6 +220,8 @@ func _apply_shot(shot: Dictionary) -> void:
 	_info_overlay.set_mode(int(shot["info"]) as InfoViewOverlay.ViewMode)
 	if str(shot["name"]).begins_with("ui_upgrade_"):
 		_capture_upgrade(str(shot["name"]) == "ui_upgrade_built")
+	elif str(shot["name"]) in ["ui_taxes", "ui_graphs"]:
+		_capture_finances(str(shot["name"]))
 
 
 ## Exercise the real upgrade row's hover and purchase signals for the review pictures.
@@ -241,6 +245,25 @@ func _capture_upgrade(buy: bool) -> void:
 				button.mouse_entered.emit()
 			return
 	push_warning("No available police upgrade for the capture")
+
+
+## Review the real finance controls and the graph with actual simulated monthly history.
+func _capture_finances(shot_name: String) -> void:
+	(_main.get_node("BuildingInfoPanel") as BuildingInfoPanel).close()
+	var budget: BudgetPanel = _main.get_node("BudgetPanel") as BudgetPanel
+	var graph: GraphPanel = _main.get_node("GraphPanel") as GraphPanel
+	budget.close()
+	graph.close()
+	if _world.history.size() < 3:
+		_world.tick(_world.ticks_per_month * 3)
+	if shot_name == "ui_taxes":
+		budget.visible = true
+		budget.open_tab(0)
+		budget._tax_group.item_selected.emit(3)
+	else:
+		graph.visible = true
+		graph.toggle_visible()
+		graph.select_stat("funds")
 
 
 func _measure_exposure(img: Image) -> Dictionary:

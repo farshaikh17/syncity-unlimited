@@ -10,7 +10,7 @@ const CATEGORIES: Array[Dictionary] = [
 ]
 ## How wide a page is, without its scroll bar.
 const PAGE_WIDTH: float = 788.0
-const WEALTH: Array[String] = ["Low income", "Middle income", "High income"]
+const WEALTH: Array[String] = ["Poor (low income)", "Middle income", "Rich (high income)"]
 const TABS: Array[String] = ["Money", "Departments", "Loans", "Rules", "Neighbours", "Specialities", "Sights", "Land", "Homes", "Projects", "Goals", "Areas", "Events"]
 const SECTIONS: Array[Dictionary] = [
 	{"name": "Money", "icon": "graphs", "pages": [0, 2]},
@@ -50,6 +50,8 @@ var _close_icon: ToolIcon
 var _money_labels: Array[Label] = []
 var _muted_money_labels: Array[Label] = []
 var _tax_card: PanelContainer
+var _tax_group: OptionButton
+var _tax_scope: Label
 var _tax_totals: Array[Dictionary] = []
 var _wealth_controls: Array[VBoxContainer] = []
 var _income_rows: VBoxContainer
@@ -124,7 +126,7 @@ func refresh() -> void:
 	_set_amount("Specialities", b.last_special_income)
 	_show_result(b.last_net)
 	for i: int in range(3):
-		_tax_income_labels[i].text = "brings in " + UiTheme.money(b.last_tax_by_cat[i]) + " a month"
+		_tax_income_labels[i].text = "All incomes last month: " + UiTheme.money(b.last_tax_by_cat[i])
 	for key_v: Variant in _sliders.keys():
 		var pair: Array = key_v as Array
 		var rate: float = _sim_world.demand_model.get_tax_rate(int(pair[0]), int(pair[1]))
@@ -905,14 +907,20 @@ func _build_taxes(parent: HBoxContainer) -> void:
 	taxes.add_theme_constant_override("separation", 6)
 	_tax_card.add_child(taxes)
 	taxes.add_child(_money_label("Taxes", 17))
-	var income := OptionButton.new()
-	income.name = "TaxIncomeGroup"
-	income.tooltip_text = "Choose which income group the tax sliders change"
-	income.add_item("All income groups")
+	taxes.add_child(_money_label("Choose income group", 13))
+	_tax_group = OptionButton.new()
+	_tax_group.name = "TaxIncomeGroup"
+	_tax_group.custom_minimum_size.y = 38
+	_tax_group.tooltip_text = "Choose a wealth group, then change its Homes, Shops or Industry rate."
+	_tax_group.add_item("All income groups")
 	for group: String in WEALTH:
-		income.add_item(group)
-	income.item_selected.connect(_show_tax_group)
-	taxes.add_child(income)
+		_tax_group.add_item(group)
+	_tax_group.item_selected.connect(_show_tax_group)
+	UiTheme.enable_keyboard(_tax_group)
+	taxes.add_child(_tax_group)
+	_tax_scope = _money_label("", 13, true)
+	_tax_scope.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	taxes.add_child(_tax_scope)
 	var advice: Label = _money_label("Up to 10% nobody minds. Every point above that empties about 1 in 30 buildings that pay it.", 13, true)
 	advice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	taxes.add_child(advice)
@@ -937,17 +945,24 @@ func _build_taxes(parent: HBoxContainer) -> void:
 		_tax_totals.append({"category": cat, "rate": rate, "slider": slider})
 		var earned: Label = _money_label("", 13, true)
 		_tax_income_labels.append(earned)
-		taxes.add_child(earned)
 		var wealth := VBoxContainer.new()
 		wealth.visible = false
 		_wealth_controls.append(wealth)
 		taxes.add_child(wealth)
 		for tier: int in range(1, 4):
 			wealth.add_child(_make_tax_row(cat, tier))
+		taxes.add_child(earned)
+	var separate: Label = _money_label("Offices and farming have separate rates. Click the demand bars to change them.", 12, true)
+	separate.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	taxes.add_child(separate)
 	_show_tax_group(0)
 
 
 func _show_tax_group(group: int) -> void:
+	if group < 0 or group > WEALTH.size():
+		return
+	_tax_group.select(group)
+	_tax_scope.text = "Changing a slider sets all three wealth rates in that category." if group == 0 else "Editing %s only. Other wealth rates stay unchanged." % WEALTH[group - 1].to_lower()
 	for i: int in range(_tax_totals.size()):
 		var category: Dictionary = _tax_totals[i]
 		(category["rate"] as Label).visible = group == 0
@@ -1032,7 +1047,7 @@ func _make_tax_row(cat: int, tier: int) -> HBoxContainer:
 	row.add_theme_constant_override("separation", 10)
 	var slider: HSlider = HSlider.new()
 	slider.custom_minimum_size = Vector2(120, 20)
-	slider.tooltip_text = "%s tax rate" % WEALTH[tier - 1]
+	slider.tooltip_text = "%s: %s tax rate only" % [CATEGORIES[cat - 1]["label"], WEALTH[tier - 1]]
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	UiTheme.enable_keyboard(slider)
