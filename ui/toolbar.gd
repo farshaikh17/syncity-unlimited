@@ -153,6 +153,7 @@ const ITEMS: Dictionary = {
 		{"label": "University", "service": "university", "text": "Students, and offices that follow them."},
 	],
 	"parks": [
+		{"label": "Plant Trees", "tool": "trees", "picture": "park", "price": "$3 a tree", "text": "Plant a single tree, drag a row, or paint a small forest."},
 		{"label": "Footpath", "service": "footpath", "price": "$40 a tile", "text": "Drag beside a road to widen its pavement, or anywhere for a walk with no cars. People walk short trips."},
 		{"label": "Cycle path", "service": "cycle_path", "price": "$60 a tile", "text": "Drag it out. People living and working near it cycle longer trips."},
 		{"label": "Park", "service": "park", "text": "Makes the area nicer."},
@@ -281,6 +282,7 @@ var _open_category: String = "select"
 var _road_options: RoadOptions
 var _rail_options: RailOptions
 var _reshape_options: ReshapeOptions
+var _tree_options: TreeOptions
 var _zone_options: ZoneOptions
 var _options_panel: PanelContainer
 var _syncing: bool = false
@@ -385,6 +387,7 @@ func open_category(id: String) -> void:
 	_road_options.visible = id == "roads"
 	_rail_options.visible = false
 	_reshape_options.visible = false
+	_tree_options.visible = false
 	_zone_options.visible = zones
 	if zones:
 		_zone_options.setup(_tool_controller.sim_world)
@@ -559,6 +562,9 @@ func _build_ui() -> void:
 	_reshape_options = ReshapeOptions.new()
 	_reshape_options.visible = false
 	opt_body.add_child(_reshape_options)
+	_tree_options = TreeOptions.new()
+	_tree_options.visible = false
+	opt_body.add_child(_tree_options)
 	_options_panel.visible = false
 	root_box.add_child(_options_panel)
 
@@ -954,8 +960,18 @@ func _select_card(btn: Button) -> void:
 		elif tool_id == "reshape":
 			_set_mode(ToolState.Mode.RESHAPE)
 			_road_options.visible = false
+			_tree_options.visible = false
 			_reshape_options.visible = true
 			_reshape_options.setup(state)
+			_options_panel.visible = true
+		elif tool_id == "trees":
+			_set_mode(ToolState.Mode.PLANT_TREES)
+			_road_options.visible = false
+			_reshape_options.visible = false
+			_rail_options.visible = false
+			_zone_options.visible = false
+			_tree_options.visible = true
+			_tree_options.setup(state)
 			_options_panel.visible = true
 		elif tool_id == "bus_lane":
 			_set_mode(ToolState.Mode.BUS_LANE)
@@ -996,6 +1012,9 @@ func _select_card(btn: Button) -> void:
 		state.waterfront_kind = WATERFRONT_KINDS[str(item["waterfront"])]
 		_set_mode(ToolState.Mode.WATERFRONT)
 	else:
+		_tree_options.visible = false
+		if _open_category == "parks":
+			_options_panel.visible = false
 		state.service_id = str(item["service"])
 		var world: SimWorld = _tool_controller.sim_world
 		_set_mode(ToolState.Mode.UTILITY if world != null and world.utilities.has_def(state.service_id) else ToolState.Mode.SERVICE)

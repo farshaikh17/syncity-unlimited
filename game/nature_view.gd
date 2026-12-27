@@ -24,6 +24,7 @@ var sim_world: SimWorld
 var _foliage_mat: ShaderMaterial
 var _tree_count: int = 0
 var _tree_records: Dictionary = {} # Vector2i tile -> Array[Dictionary]
+var _planted_tiles: Dictionary = {} # Vector2i tile -> int WideWorld.TREE_*
 var _cell_tiles: Dictionary = {} # Vector2i cell -> Dictionary of tiles that hold trees
 var _skirt_records: Dictionary = {} # Vector2i cell -> Array[Dictionary], decorative trees outside the map
 var _cleared_tiles: Dictionary = {} # Vector2i tile -> int months_empty
@@ -117,6 +118,7 @@ func _connect_signals() -> void:
 
 
 func _clear_tile(t: Vector2i) -> void:
+	_planted_tiles.erase(t)
 	if _tree_records.has(t):
 		_set_tile_trees(t, [])
 		_cleared_tiles[t] = 0
@@ -235,6 +237,7 @@ func _generate_initial_nature() -> void:
 		_dirty_cells[cell_v] = true
 	_tree_count = 0
 	_tree_records.clear()
+	_planted_tiles.clear()
 	_cell_tiles.clear()
 	_cleared_tiles.clear()
 	_seen_services.clear()
@@ -315,29 +318,42 @@ func _dirty_cells_for_rect(area: Rect2i) -> void:
 			_dirty_cells[ChunkedMultiMesh.cell_of(sim_world.terrain.tile_to_world(x, y))] = true
 
 
-## Player-planted forest: thick mixed trees on every tile of the forest layer inside the rectangle.
+## Player-planted trees: single/row trees (1 per tile) or thick mixed forest (4 per tile), and clears undone tiles.
 func plant_forest(rect: Rect2i) -> void:
 	var area: Rect2i = rect.intersection(Rect2i(0, 0, sim_world.width, sim_world.height))
 	var ts: float = sim_world.terrain.tile_size
 	for y: int in range(area.position.y, area.end.y):
 		for x: int in range(area.position.x, area.end.x):
 			var t: Vector2i = Vector2i(x, y)
-			if not sim_world.wide.is_forest(t) or _is_tile_blocked(x, y):
-				if _is_tile_blocked(x, y) and sim_world.wide.is_forest(t):
-					sim_world.wide.set_forest(t, false)
+			var kind: int = sim_world.wide.tree_kind(t)
+			if kind == WideWorld.TREE_NONE or _is_tile_blocked(x, y):
+				if _is_tile_blocked(x, y) and kind > WideWorld.TREE_NONE:
+					sim_world.wide.set_tree_kind(t, WideWorld.TREE_NONE)
+				if _planted_tiles.has(t):
+					_planted_tiles.erase(t)
+					_set_tile_trees(t, [])
 				continue
-			if _tree_records.has(t) and (_tree_records[t] as Array).size() >= 3:
+			if int(_planted_tiles.get(t, WideWorld.TREE_NONE)) == kind and _tree_records.has(t):
 				continue
 			var h: int = absi(x * 7919 + y * 104729 + sim_world.seed_value)
 			var list: Array[Dictionary] = []
-			for k: int in range(4):
-				var hk: int = absi(h * (k + 3) + k * 31)
-				var sp: int = 3 + (hk % 2) if (hk / 7) % 3 != 0 else hk % 3
-				var tier: int = (hk / 13) % SIZES_PER_SPECIES
-				var sc: float = [0.8, 1.0, 1.25][tier] * (0.92 + float(hk % 17) / 100.0)
-				var ox: float = (float((hk / 3) % 100) / 100.0 - 0.5) * ts * 0.85
-				var oz: float = (float((hk / 5) % 100) / 100.0 - 0.5) * ts * 0.85
-				list.append(_make_tree_entry(x, y, sp, tier, sc, float(hk % 628) / 100.0, ox, oz))
+			if kind == WideWorld.TREE_SINGLE:
+				var sp: int = h % 5
+				var tier: int = (h / 13) % SIZES_PER_SPECIES
+				var sc: float = [0.85, 1.0, 1.2][tier] * (0.94 + float(h % 13) / 100.0)
+				var ox: float = (float((h / 3) % 100) / 100.0 - 0.5) * ts * 0.24
+				var oz: float = (float((h / 5) % 100) / 100.0 - 0.5) * ts * 0.24
+				list.append(_make_tree_entry(x, y, sp, tier, sc, float(h % 628) / 100.0, ox, oz))
+			else:
+				for k: int in range(4):
+					var hk: int = absi(h * (k + 3) + k * 31)
+					var sp: int = 3 + (hk % 2) if (hk / 7) % 3 != 0 else hk % 3
+					var tier: int = (hk / 13) % SIZES_PER_SPECIES
+					var sc: float = [0.8, 1.0, 1.25][tier] * (0.92 + float(hk % 17) / 100.0)
+					var ox: float = (float((hk / 3) % 100) / 100.0 - 0.5) * ts * 0.85
+					var oz: float = (float((hk / 5) % 100) / 100.0 - 0.5) * ts * 0.85
+					list.append(_make_tree_entry(x, y, sp, tier, sc, float(hk % 628) / 100.0, ox, oz))
+			_planted_tiles[t] = kind
 			_set_tile_trees(t, list)
 
 

@@ -262,6 +262,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 		return advisors.hire(id, cost))
 	command_bus.register_handler(CommandBus.CommandType.WATERFRONT, func(payload: Dictionary) -> bool:
 		return waterfront.place(self, payload["tile"] as Vector2i, int(payload.get("kind", 0))))
+	command_bus.register_handler(CommandBus.CommandType.PLANT_TREES, _handle_plant_trees)
 	wide.setup(self)
 
 
@@ -895,6 +896,20 @@ func _handle_place_service(payload: Dictionary) -> bool:
 	return false
 
 
+func _handle_plant_trees(payload: Dictionary) -> bool:
+	var raw: Variant = payload.get("tiles", [])
+	var tiles: Array[Vector2i] = []
+	if raw is Array:
+		for v: Variant in (raw as Array):
+			if v is Vector2i:
+				tiles.append(v as Vector2i)
+	var kind: int = int(payload.get("kind", WideWorld.TREE_SINGLE))
+	var res: Dictionary = TerrainTools.apply_trees(self, tiles, kind)
+	if not bool(res["ok"]):
+		return _fail_action(str(res["reason"]))
+	return true
+
+
 func _handle_extend(payload: Dictionary) -> bool:
 	var tile: Vector2i = payload.get("tile", Vector2i(-1, -1)) as Vector2i
 	var problem: String = Extensions.build(self, tile, str(payload.get("id", "")))
@@ -915,6 +930,7 @@ func _clear_lots_under(tile: Vector2i, def: Dictionary) -> void:
 		return
 	var sz: Array = def.get("size", [1, 1]) as Array
 	var area: Rect2i = Rect2i(tile, Vector2i(int(sz[0]), int(sz[1])))
+	wide.clear_trees_in_rect(area)
 	clear_lots_in(area)
 
 
@@ -1085,6 +1101,7 @@ func spawn_building(lot_id: int, def: Dictionary, recompute_utils: bool = true, 
 		for x: int in range(origin.x, origin.x + b_size.x):
 			if x >= 0 and x < width and y >= 0 and y < height:
 				tile_to_building[y * width + x] = bid
+	wide.clear_trees_in_rect(Rect2i(origin, b_size))
 	if int(buildings[bid]["zone_cat"]) == Zones.Category.RESIDENTIAL:
 		var capacity: int = int(def.get("residents", 0))
 		buildings[bid]["resident_capacity"] = capacity

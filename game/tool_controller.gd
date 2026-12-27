@@ -75,6 +75,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif kev.pressed and not kev.echo and tool_state.mode == ToolState.Mode.INTERCHANGE and kev.keycode == KEY_R:
 			tool_state.interchange_rotation = (tool_state.interchange_rotation + 1) % 2
 			_refresh_highlight()
+		elif kev.pressed and not kev.echo and tool_state.mode == ToolState.Mode.PLANT_TREES and kev.keycode == KEY_R:
+			var idx: int = TerrainTools.TREE_MODES.find(tool_state.tree_mode)
+			tool_state.tree_mode = TerrainTools.TREE_MODES[(idx + 1) % TerrainTools.TREE_MODES.size()]
+			_refresh_highlight()
 		elif kev.pressed and not kev.echo and tool_state.mode == ToolState.Mode.ROAD and kev.keycode == KEY_O:
 			tool_state.one_way = not tool_state.one_way
 			_refresh_highlight()
@@ -138,6 +142,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					_bend_click()
 				else:
 					tool_state.begin_drag(tool_state.hovered_tile)
+					if tool_state.mode == ToolState.Mode.PLANT_TREES and tool_state.tree_mode == "forest":
+						_append_tree_paint(tool_state.hovered_tile)
 			elif tool_state.is_dragging and not (tool_state.mode == ToolState.Mode.ROAD and tool_state.road_shape == RoadShapes.Shape.BEND):
 				_commit_drag()
 			_refresh_highlight()
@@ -219,6 +225,8 @@ func _update_hover_from_screen(screen_pos: Vector2) -> void:
 		inline_with_road = false
 	if tile != tool_state.hovered_tile:
 		tool_state.update_hover(tile)
+		if tool_state.is_dragging and tool_state.mode == ToolState.Mode.PLANT_TREES and tool_state.tree_mode == "forest":
+			_append_tree_paint(tile)
 		_refresh_highlight()
 
 
@@ -261,6 +269,12 @@ func _commit_drag() -> void:
 	if tool_state.mode == ToolState.Mode.RESHAPE:
 		tool_state.cancel_drag()
 		built.emit(sim_world.command_bus.reshape_road(start, tool_state.hovered_tile, tool_state.middle_use))
+		return
+	if tool_state.mode == ToolState.Mode.PLANT_TREES:
+		var tree_tiles: Array[Vector2i] = _tree_preview_tiles(bounds)
+		var kind: int = WideWorld.TREE_FOREST if tool_state.tree_mode == "forest" else WideWorld.TREE_SINGLE
+		tool_state.cancel_drag()
+		built.emit(sim_world.command_bus.plant_trees(tree_tiles, kind))
 		return
 	var tiles: Array[Vector2i] = tool_state.end_drag(bounds)
 	if tiles.is_empty():
@@ -485,6 +499,8 @@ func _preview_tiles(bounds: Rect2i) -> Array[Vector2i]:
 			for st: Vector2i in (slip_v as Array):
 				shown.append(st)
 		return shown
+	if tool_state.mode == ToolState.Mode.PLANT_TREES:
+		return _tree_preview_tiles(bounds)
 	var is_building: bool = (tool_state.mode == ToolState.Mode.SERVICE or tool_state.mode == ToolState.Mode.UTILITY) and not _is_line_tool()
 	if not is_building or not bounds.has_point(tool_state.hovered_tile):
 		return tool_state.get_preview_tiles(bounds)
@@ -649,6 +665,8 @@ func _describe_preview(tiles: Array[Vector2i]) -> String:
 			return _describe_transit()
 		ToolState.Mode.WATERFRONT:
 			return "Build on the shore"
+		ToolState.Mode.PLANT_TREES:
+			return _describe_trees(tiles)
 		ToolState.Mode.ZONE:
 			return _describe_zone(tiles)
 		ToolState.Mode.BULLDOZE:
@@ -694,6 +712,53 @@ func _describe_ramp() -> String:
 	if not sim_world.road_graph.has_road(t):
 		return "Click a highway or bridge tile to add a ramp"
 	return "%s  ·  a ramp lets traffic on and off" % UiTheme.money(RoadGraph.RAMP_COST)
+
+
+func _append_tree_paint(center: Vector2i) -> void:
+	if sim_world == null or not sim_world.terrain.in_tile_bounds(center.x, center.y):
+		return
+	var seen: Dictionary = {}
+	for existing: Vector2i in tool_state.paint_tiles:
+		seen[existing] = true
+	for t: Vector2i in TerrainTools.brush_tiles(sim_world, center, tool_state.tree_brush_radius):
+		if not seen.has(t):
+			seen[t] = true
+			tool_state.paint_tiles.append(t)
+
+
+func _tree_preview_tiles(bounds: Rect2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	if tool_state.tree_mode == "forest":
+		if tool_state.is_dragging and not tool_state.paint_tiles.is_empty():
+			out.assign(tool_state.paint_tiles)
+			return out
+		if bounds.has_point(tool_state.hovered_tile):
+			return TerrainTools.brush_tiles(sim_world, tool_state.hovered_tile, tool_state.tree_brush_radius)
+		return out
+	if tool_state.tree_mode == "row":
+		if tool_state.is_dragging and bounds.has_point(tool_state.drag_start):
+			var end_pt: Vector2i = tool_state.hovered_tile if bounds.has_point(tool_state.hovered_tile) else tool_state.drag_start
+			return TerrainTools.tree_line_tiles(sim_world, tool_state.drag_start, end_pt)
+		if bounds.has_point(tool_state.hovered_tile):
+			out.append(tool_state.hovered_tile)
+		return out
+	if bounds.has_point(tool_state.hovered_tile):
+		out.append(tool_state.hovered_tile)
+	return out
+
+
+func _describe_trees(tiles: Array[Vector2i]) -> String:
+	var kind: int = WideWorld.TREE_FOREST if tool_state.tree_mode == "forest" else WideWorld.TREE_SINGLE
+	var plan: Dictionary = TerrainTools.plan_trees(sim_world, tiles, kind)
+	var count: int = (plan["tiles"] as Array).size()
+	var cost: int = int(plan["cost"])
+	_preview_ok = bool(plan["ok"])
+	if count == 0:
+		return str(plan["reason"])
+	var label: String = "Small forest" if tool_state.tree_mode == "forest" else ("Tree row" if tool_state.tree_mode == "row" else "Plant tree")
+	var price: String = "free until you found the city" if cost == 0 and not TerrainTools.is_founded(sim_world) else UiTheme.money(cost)
+	var tail: String = "\nNot enough money" if cost > sim_world.funds else "  ·  R changes brush"
+	return "%s (%d)  ·  %s%s" % [label, count, price, tail]
 
 
 ## The control a click gives the junction. A second click with the same tool gives it back to automatic.
