@@ -1,9 +1,9 @@
-# Syncity Unlimited — Worker I, Job 6 (Improved): DemandModel
+# Syncity Unlimited — Worker I, Job 6 (Improved): DistrictDemand
 # GDScript not run in Godot.
 # Pure deterministic logic (extends RefCounted, no scenes, nodes, or files).
 # Tabs for indentation, static types on every variable, argument, and return value.
 
-class_name DemandModel
+class_name DistrictDemand
 extends RefCounted
 
 # --- Designer-tunable constants ---
