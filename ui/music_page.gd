@@ -48,13 +48,9 @@ func setup(settings: GameSettings, player: MusicPlayer) -> void:
 		_commit()
 		_fill())
 	add_child(choice)
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size = Vector2(0, 300)
-	add_child(scroll)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_list)
+	add_child(_list)
 	add_child(UiTheme.button("Open the folder for my own music", func() -> void:
 		DirAccess.make_dir_recursive_absolute(MusicLibrary.OWN_DIR)
 		OS.shell_open(ProjectSettings.globalize_path(MusicLibrary.OWN_DIR))))
@@ -75,7 +71,7 @@ func _fill() -> void:
 		var here: Array[Dictionary] = all.filter(func(t: Dictionary) -> bool: return str(t["mood"]) == str(mood["id"]))
 		if here.is_empty() and _settings.music_choice == MusicLibrary.ALL:
 			continue
-		_list.add_child(UiTheme.label(str(mood["name"]), 14, UiTheme.ACCENT.lightened(0.3)))
+		_list.add_child(UiTheme.label(str(mood["name"]), 15, UiTheme.TEXT))
 		if here.is_empty():
 			_list.add_child(UiTheme.label("There are no music files in your folder yet.", 13, UiTheme.MUTED))
 		for track: Dictionary in here:
