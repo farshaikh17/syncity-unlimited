@@ -809,14 +809,18 @@ func _refresh_land() -> void:
 	var km: float = w.terrain.tile_size / 1000.0
 	_land_box.add_child(_wrapped("Your map is %.0f x %.0f km. You can buy a strip 1 km deep along one side, up to 4 km. Roads, power lines and pipes that reach that edge carry on to the new one. Buying can't be undone." % [w.width * km, w.height * km], UiTheme.MUTED))
 	var region: RegionMap = RegionMap.load_or_create(w.wide.region_seed) if w.wide.land_from_region else null
-	for side: String in MapGrowth.SIDES:
-		var why: String = MapGrowth.why_not(w, side, region)
+	for info: Dictionary in MapGrowth.sides_summary(w, region):
+		var side: String = str(info["side"])
+		var why: String = str(info["reason"])
 		var chosen: String = side
-		var btn: Button = UiTheme.button("Buy land to the %s for %s" % [side, UiTheme.money(MapGrowth.price(w, side))], func() -> void: land_requested.emit(chosen))
-		btn.disabled = why != ""
+		var btn: Button = UiTheme.button("Buy land to the %s for %s" % [side, UiTheme.money(int(info["price"]))], func() -> void: land_requested.emit(chosen))
+		btn.disabled = not bool(info["can_buy"])
 		_land_box.add_child(btn)
 		if why != "":
-			_land_box.add_child(_wrapped(why, UiTheme.MUTED))
+			var note: String = why
+			if bool(info["blocked_by_city"]):
+				note += ". Growth stops here — you can buy another highway or railway connection to the %s edge in World -> Region instead." % side
+			_land_box.add_child(_wrapped(note, UiTheme.MUTED))
 
 
 ## The answer first: what last month brought. Under it what came in and what went out, with taxes beside it.
