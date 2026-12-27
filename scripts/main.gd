@@ -51,6 +51,7 @@ var refuse_view: RefuseView
 var goods_view: GoodsView
 var graphics: GraphicsApplier
 var settings: GameSettings = GameSettings.new()
+var _applied_settings: Dictionary = {}
 var guide: GuidePanel
 var notices: Notices
 var tool_hint: ToolHint
@@ -91,6 +92,7 @@ var _history_seconds: float = 0.0
 var _rescue_due: bool = false
 var consequence_card: ConsequenceCard
 var _save_failure_dialog: ConfirmationDialog
+var _quit_dialog: ConfirmationDialog
 
 
 func _ready() -> void:
@@ -563,12 +565,49 @@ func _keep_city() -> void:
 
 
 func _quit_game() -> void:
-	if _save_failure_dialog != null and _save_failure_dialog.visible:
+	if _quit_dialog != null or (_save_failure_dialog != null and _save_failure_dialog.visible):
 		return
-	if _is_players_city and not save_city():
-		_show_save_failure(_finish_quit)
+	var dialog := ConfirmationDialog.new()
+	_quit_dialog = dialog
+	dialog.title = "Quit Syncity Unlimited?"
+	dialog.dialog_text = "Save this city before quitting?" if _is_players_city else "Quit the game?"
+	dialog.ok_button_text = "Save and quit" if _is_players_city else "Quit"
+	dialog.cancel_button_text = "Keep playing" if _is_players_city else "Cancel"
+	var prompt_theme: Theme = UiTheme.get_theme().duplicate() as Theme
+	prompt_theme.set_stylebox("panel", "AcceptDialog", UiTheme.box(UiTheme.WINDOW_BG, 0, 16))
+	prompt_theme.set_color("font_focus_color", "Button", UiTheme.TEXT)
+	dialog.theme = prompt_theme
+	var confirm: Button = dialog.get_ok_button()
+	confirm.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PICKED, UiTheme.RADIUS_BUTTON, 12))
+	confirm.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.PICKED.lightened(0.08), UiTheme.RADIUS_BUTTON, 12))
+	confirm.add_theme_color_override("font_color", UiTheme.ON_PICKED)
+	confirm.add_theme_color_override("font_hover_color", UiTheme.ON_PICKED)
+	UiTheme.enable_keyboard(confirm)
+	dialog.exclusive = true
+	dialog.confirmed.connect(func() -> void:
+		_dismiss_quit(dialog)
+		if _is_players_city and not save_city():
+			_show_save_failure(_finish_quit)
+		else:
+			_finish_quit())
+	if _is_players_city:
+		dialog.add_button("Quit without saving", false, "discard")
+		dialog.custom_action.connect(func(choice: StringName) -> void:
+			if choice == &"discard":
+				_dismiss_quit(dialog)
+				_finish_quit())
+	dialog.canceled.connect(_dismiss_quit.bind(dialog))
+	dialog.close_requested.connect(_dismiss_quit.bind(dialog))
+	add_child(dialog)
+	dialog.popup_centered(Vector2i(444, 0))
+
+
+func _dismiss_quit(dialog: ConfirmationDialog) -> void:
+	if _quit_dialog != dialog:
 		return
-	_finish_quit()
+	_quit_dialog = null
+	dialog.hide()
+	dialog.queue_free()
 
 
 ## The player decides what to do with unsaved progress before we change cities or quit.
@@ -687,7 +726,7 @@ func bind_world(p_world: SimWorld) -> void:
 	if not spec.is_empty():
 		map_view.set_region_land(LandGen.source(spec), spec["origin"] as Vector2i)
 	if nature_view != null:
-		nature_view.setup(sim_world)
+		nature_view.setup(sim_world, map_view)
 	road_mesh_builder.setup(sim_world)
 	road_mesh_builder.rebuild_all()
 	zone_overlay.setup(sim_world)
@@ -779,12 +818,14 @@ func bind_world(p_world: SimWorld) -> void:
 	day_night.register_facade_material(building_view.get_abandoned_facade_material())
 	for mat: ShaderMaterial in car_sampler.get_night_materials():
 		day_night.register_facade_material(mat)
-	_apply_settings(settings)
+	_apply_settings(settings, true)
 	var cam_cfg: Dictionary = sim_world.tuning.get("camera", {}) as Dictionary
 	var world_w: float = float(sim_world.width) * sim_world.terrain.tile_size
 	var world_h: float = float(sim_world.height) * sim_world.terrain.tile_size
 	camera_rig.building_bounds_at = building_view.camera_bounds_at
 	camera_rig.configure(world_w, world_h, cam_cfg, sim_world.terrain)
+	# Map tuning supplies a default. The player's preference wins after binding a city.
+	camera_rig.edge_pan_enabled = settings.edge_pan
 	# New land starts one step closer, so the first streets are easy to see.
 	camera_rig.start_at(_city_middle(), 95.0 if sim_world.buildings.is_empty() else 300.0)
 	tool_controller.setup(sim_world, camera_rig)
@@ -878,31 +919,94 @@ func _on_window_resized() -> void:
 		_apply_ui_scale(settings)
 
 
-func _apply_settings(s: GameSettings) -> void:
-	if day_night != null:
+func _apply_settings(s: GameSettings, force: bool = false) -> void:
+	var current: Dictionary = _settings_snapshot(s)
+	var previous: Dictionary = {} if force else _applied_settings
+	_applied_settings = current
+	var time_changed: bool = previous.get("time") != current["time"]
+	if day_night != null and time_changed:
 		day_night.apply_time_mode(s.time_of_day_mode)
 		day_night.set_cycle_enabled(s.day_night_enabled)
-	graphics.apply(s)
-	UiTheme.set_colour_blind(s.colour_blind)
-	UiTheme.set_frosted_panels(s.frosted_panels and s.quality_preset > GameSettings.QualityPreset.LOW)
-	UiTheme.set_reduce_motion(s.reduce_motion)
+	graphics.apply(s, force)
+	if previous.get("colour_blind") != current["colour_blind"]:
+		UiTheme.set_colour_blind(s.colour_blind)
+	if previous.get("frosted") != current["frosted"]:
+		UiTheme.set_frosted_panels(bool(current["frosted"]))
+	if previous.get("reduce_motion") != current["reduce_motion"]:
+		UiTheme.set_reduce_motion(s.reduce_motion)
 	if ui_mode != null:
 		ui_mode.settings = s
-		ui_mode.apply_immediate()
-	_apply_ui_scale(s)
-	camera_rig.edge_pan_enabled = s.edge_pan
-	camera_rig.set_city_view(s.city_view)
-	sfx.enabled = s.sound
-	AudioMixer.apply(s)
+		if time_changed or previous.get("menu_mode") != current["menu_mode"]:
+			ui_mode.apply_immediate()
+	if previous.get("ui_scale") != current["ui_scale"]:
+		_apply_ui_scale(s)
+	if previous.get("edge_pan") != current["edge_pan"]:
+		camera_rig.edge_pan_enabled = s.edge_pan
+	if previous.get("city_view") != current["city_view"]:
+		camera_rig.set_city_view(s.city_view)
+	if previous.get("sound") != current["sound"]:
+		sfx.enabled = s.sound
+	if previous.get("audio") != current["audio"]:
+		AudioMixer.apply(s)
 	if music != null:
-		music.enabled = s.music_on and s.sound
-		music.choose(s.music_choice, s.music_skipped)
-	var is_full: bool = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-	if s.fullscreen != is_full:
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if s.fullscreen else DisplayServer.WINDOW_MODE_MAXIMIZED)
+		if previous.get("music_enabled") != current["music_enabled"]:
+			music.enabled = bool(current["music_enabled"])
+		if previous.get("playlist") != current["playlist"]:
+			music.choose(s.music_choice, s.music_skipped)
+	if previous.get("fullscreen") != current["fullscreen"]:
+		var is_full: bool = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+		if s.fullscreen != is_full:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if s.fullscreen else DisplayServer.WINDOW_MODE_MAXIMIZED)
+
+
+## Settings are edited in place. Keep values from the last application so subsequent clicks
+## can compare them even when the settings object itself has not changed.
+static func _settings_snapshot(s: GameSettings) -> Dictionary:
+	return {
+		"time": [s.time_of_day_mode, s.day_night_enabled],
+		"colour_blind": s.colour_blind,
+		"frosted": s.frosted_panels and s.quality_preset > GameSettings.QualityPreset.LOW,
+		"reduce_motion": s.reduce_motion,
+		"menu_mode": s.menu_colours,
+		"ui_scale": s.ui_scale_percent,
+		"edge_pan": s.edge_pan,
+		"city_view": s.city_view,
+		"sound": s.sound,
+		"audio": [s.sound, s.master_volume, s.music_volume, s.ambience_volume, s.effects_volume],
+		"music_enabled": s.music_on and s.sound,
+		"playlist": [s.music_choice, s.music_skipped.duplicate()],
+		"fullscreen": s.fullscreen,
+	}
+
+
+## Give traffic, rain and turbine rotors the same speed as a game day.
+func _step_visual_clock(delta: float) -> float:
+	var day_seconds: float = 0.0
+	var speed: float = 0.0
+	if sim_world != null and _sim_speed > 0 and _quit_dialog == null and not main_menu.is_open() and not resign_panel.is_open() and not consequence_card.visible and (_save_failure_dialog == null or not _save_failure_dialog.visible):
+		var timing: Dictionary = sim_world.tuning.get("time", {}) as Dictionary
+		day_seconds = seconds_per_day(timing, _sim_speed)
+		speed = seconds_per_day(timing, 1) / day_seconds
+	car_sampler.animation_speed = speed
+	world_host.weather_view.set_animation_speed(speed)
+	utility_view.advance_turbines(delta * speed)
+	return day_seconds
+
+
+static func seconds_per_day(timing: Dictionary, speed: int) -> float:
+	match speed:
+		2:
+			return float(timing.get("tick_seconds_2x", 0.25))
+		3:
+			return float(timing.get("tick_seconds_4x", 0.125))
+		_:
+			return float(timing.get("tick_seconds_1x", 0.5))
 
 
 func _process(delta: float) -> void:
+	var step_sec: float = _step_visual_clock(delta)
+	if _quit_dialog != null:
+		return
 	if consequence_card.visible:
 		return
 	if _save_failure_dialog != null and _save_failure_dialog.visible:
@@ -922,14 +1026,8 @@ func _process(delta: float) -> void:
 		_days_due = 0.0
 		_parts_run = 0
 		return
-	if sim_world == null or _sim_speed <= 0 or main_menu.is_open() or resign_panel.is_open():
+	if step_sec <= 0.0:
 		return
-	var time_cfg: Dictionary = sim_world.tuning.get("time", {}) as Dictionary
-	var step_sec: float = float(time_cfg.get("tick_seconds_1x", 0.5))
-	if _sim_speed == 2:
-		step_sec = float(time_cfg.get("tick_seconds_2x", 0.25))
-	elif _sim_speed >= 3:
-		step_sec = float(time_cfg.get("tick_seconds_4x", 0.125))
 	# A slow computer lets the city run a little slower instead of piling up work it can never finish.
 	_days_due = minf(_days_due + delta / step_sec, 1.5)
 	# Each day is done in small parts spread over its time, so that heavy days don't freeze the picture.

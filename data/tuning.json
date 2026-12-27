@@ -16,7 +16,7 @@
   "camera": {
     "pan_speed": 180.0,
     "edge_pan_margin": 3,
-    "edge_pan_enabled": false,
+    "edge_pan_enabled": true,
     "zoom_min": 24.0,
     "zoom_max": 2400.0,
     "zoom_step_ratio": 1.18,

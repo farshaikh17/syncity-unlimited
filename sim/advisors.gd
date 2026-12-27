@@ -195,12 +195,16 @@ static func mood_of(advice: Array[Dictionary], advisor: int) -> int:
 
 ## What to do next, the most pressing first, taken from everything the advisors say. Good news is left out.
 static func next_steps(advice: Array[Dictionary]) -> Array[Dictionary]:
-	var out: Array[Dictionary] = advice.filter(func(a: Dictionary) -> bool: return int(a["severity"]) > Severity.GOOD)
+	var out: Array[Dictionary] = actionable(advice)
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if int(a["severity"]) != int(b["severity"]):
 			return int(a["severity"]) > int(b["severity"])
 		return FIRST_TO_FIX.find(int(a["advisor"])) < FIRST_TO_FIX.find(int(b["advisor"])))
 	return out.slice(0, NEXT_STEPS)
+
+
+static func actionable(advice: Array[Dictionary]) -> Array[Dictionary]:
+	return advice.filter(func(a: Dictionary) -> bool: return int(a["severity"]) > Severity.GOOD)
 
 static func _item(advisor: int, severity: int, text: String, tile: Vector2i = NO_PLACE, tool: String = "", problem: String = "") -> Dictionary:
 	return {"advisor": advisor, "severity": severity, "text": text, "tile": tile, "tool": tool, "problem": problem}
@@ -396,6 +400,7 @@ static func _planning(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 ### ---- Stateful advisor layer (agenda, persistence, mood, fire/replace, proposals) ----
 
 var states: Array[AdvisorState] = []
+var _last_evaluated_month: int = -1
 
 func setup() -> void:
 	states.clear()
@@ -416,13 +421,15 @@ func advisor_state(id: int) -> AdvisorState:
 ## stronger each month until it is solved or dismissed. Mood is the worst severity.
 func evaluate(w: SimWorld, month: int) -> Array[Dictionary]:
 	var advice: Array[Dictionary] = advise(w)
+	var new_month: bool = _last_evaluated_month >= 0 and month > _last_evaluated_month
+	_last_evaluated_month = month
 	for s: AdvisorState in states:
 		if s.dismissed:
 			continue
-		_reconcile(s, advice, month)
+		_reconcile(s, advice, new_month)
 	return advice
 
-func _reconcile(s: AdvisorState, advice: Array[Dictionary], month: int) -> void:
+func _reconcile(s: AdvisorState, advice: Array[Dictionary], new_month: bool) -> void:
 	var id: int = s.advisor
 	var current: Array[Dictionary] = []
 	for a: Dictionary in advice:
@@ -448,7 +455,8 @@ func _reconcile(s: AdvisorState, advice: Array[Dictionary], month: int) -> void:
 			np.tool = str(a.get("tool", ""))
 			s.problems.append(np)
 		else:
-			found.months += 1
+			if new_month:
+				found.months += 1
 			found.text = str(a.get("text", ""))
 			if found.months >= PROBLEM_ESCALATE_MONTHS and found.severity < Severity.URGENT:
 				found.severity += 1
