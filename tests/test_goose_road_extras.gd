@@ -24,7 +24,7 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(state[0] == 1, "Road extras: tile_state shows one_way direction")
 
 	# set_tile_state can change the one_way value.
-	ex.set_tile_state(Vector2i(10, 10), [2, null, null, null, null, null, null, null, null, null, null, null, null])
+	ex.set_tile_state(Vector2i(10, 10), [2, null, null, null, null, null, null, null, null, null, null, null, null, null])
 	state = ex.tile_state(Vector2i(10, 10))
 	assert_fn.call(state[0] == 2, "Road extras: set_tile_state changes one_way direction")
 
