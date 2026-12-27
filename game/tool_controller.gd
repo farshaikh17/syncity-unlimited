@@ -601,7 +601,9 @@ func _unconnected_text(kind: String) -> String:
 ## Text for the hint beside the mouse. Also sets _preview_ok.
 func _describe_preview(tiles: Array[Vector2i]) -> String:
 	_preview_ok = true
-	if tiles.is_empty() or tool_state.mode == ToolState.Mode.NONE:
+	if tool_state.mode == ToolState.Mode.NONE:
+		return _describe_stop(tool_state.hovered_tile) if tool_state.hovered_tile.x >= 0 else ""
+	if tiles.is_empty():
 		return ""
 	match tool_state.mode:
 		ToolState.Mode.ROAD:
@@ -748,6 +750,14 @@ func _transit_preview_tiles() -> Array[Vector2i]:
 	if hover.x >= 0 and not tiles.has(hover):
 		tiles.append(hover)
 	return tiles
+
+
+## Pointing at a stop or station with the select tool: how many use it, how many live within walking distance, and how many it can carry.
+func _describe_stop(tile: Vector2i) -> String:
+	var report: Dictionary = sim_world.transit.stop_report(sim_world, tile)
+	if report.is_empty():
+		return ""
+	return "%s\n%s people use it a day  ·  %s live within walking distance  ·  room for %s an hour" % [", ".join(report["names"] as Array), UiTheme.number(int(report["users"])), UiTheme.number(int(report["walkers"])), UiTheme.number(int(report["capacity"]))]
 
 
 func _describe_transit() -> String:

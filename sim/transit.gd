@@ -458,6 +458,37 @@ func stop_at(tile: Vector2i) -> Array[int]:
 	return out
 
 
+## What the player sees when pointing at a stop or station: {} when no stop stands on the tile, else
+## {"names": [line names], "modes": [kinds], "users": riders a day, "walkers": homes' residents within walking distance, "capacity": people an hour}.
+func stop_report(world: SimWorld, tile: Vector2i) -> Dictionary:
+	var ids: Array[int] = stop_at(tile)
+	if ids.is_empty():
+		return {}
+	var names: Array[String] = []
+	var modes: Array[String] = []
+	var users: float = 0.0
+	var capacity: float = 0.0
+	var radius: float = 0.0
+	for id: int in ids:
+		var line: Dictionary = lines[id] as Dictionary
+		var at: int = (line["stops"] as Array).find(tile)
+		names.append(str(line["name"]))
+		var mode: String = str(line["mode"])
+		if not modes.has(mode):
+			modes.append(mode)
+		var riders: Array = line.get("stop_riders", []) as Array
+		if at >= 0 and at < riders.size():
+			users += float(riders[at])
+		capacity += _room_of(line) * 60.0 / maxf(1.0, float(line.get("headway", 10.0)))
+		radius = maxf(radius, float(get_def(mode).get("walk_radius", 14)) + 3.0 * float(upgrade_level(line, "station")))
+	var walkers: int = 0
+	for b_v: Variant in world.buildings.values():
+		var b: Dictionary = b_v as Dictionary
+		if int(b.get("residents", 0)) > 0 and Vector2((b["origin"] as Vector2i) - tile).length() <= radius:
+			walkers += int(b["residents"])
+	return {"names": names, "modes": modes, "users": roundi(users), "walkers": walkers, "capacity": roundi(capacity)}
+
+
 func _stop_problem(world: SimWorld, mode: String, tile: Vector2i) -> String:
 	var def: Dictionary = get_def(mode)
 	if tile.x < 0 or tile.y < 0 or tile.x >= world.width or tile.y >= world.height:
