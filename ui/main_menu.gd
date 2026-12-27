@@ -550,6 +550,7 @@ func _build_credits_page() -> void:
 
 
 func _build_settings_page() -> void:
+	_update_support_surface()
 	_head("Settings")
 	if not _root.resized.is_connected(_center_settings_page):
 		_root.resized.connect(_center_settings_page, CONNECT_DEFERRED)
@@ -696,6 +697,7 @@ func _build_controls_page() -> void:
 
 
 func _support_scroll() -> VBoxContainer:
+	_update_support_surface()
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -705,6 +707,13 @@ func _support_scroll() -> VBoxContainer:
 	contents.add_theme_constant_override("separation", 10)
 	scroll.add_child(contents)
 	return contents
+
+
+
+func _update_support_surface() -> void:
+	var surface: StyleBoxFlat = UiTheme.window_box(16)
+	surface.set_content_margin_all(24.0)
+	_panel.add_theme_stylebox_override("panel", surface)
 
 
 func _support_card(parent: Container, title: String) -> VBoxContainer:
