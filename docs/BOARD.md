@@ -24,17 +24,15 @@ Only the owner merges. Every AI ends with `Ready to merge: <link>` or `Not ready
 | ChatGPT | All menus and screens (Style B, City Hall, graphs, advisers, map views, disaster and policy screens, cheats): 1. Style B main screen, 2. Style B everywhere else, 3. upgrade previews, 4. City Hall and graphs, 5. adviser to-do list, 6. map views, 7. disaster choices, 8. policies with stamp duty, 9. cheats block achievements | `gpt/style-b` |
 | Second Claude | The look of the city in the game (models placed, ground, water, light; 5.1, 5.3, 5.4) | `claude/look-leap` |
 | Second Claude | Transport with bridges (2.6, 4.3) | its own branch |
-| Gemini Blender 1 | Towers and houses | outside Git |
+| Gemini Blender 1 | Towers and houses, then industry and farm models | outside Git |
 | Gemini Blender 2 | Street buildings, services, parks, landmarks (5.2) | outside Git |
 | Gemini Blender 3 | Advisers' 3D pictures (5.5) | outside Git |
 | Gemini Code 1 Tools | Finding tools (3.1 to 3.4) | [GEMINI.md](GEMINI.md) |
 | Gemini hourly E | Textures | Drive |
-| Gemini hourly F | Road and traffic logic (2.5, 2.7, 2.9 lights and signs) | Drive |
+| Gemini hourly F | Road and traffic logic (2.5, 2.7, 2.9 lights and signs); Claude (this project) puts it in the game | Drive |
 | Gemini hourly G | Sample cities and the main test city (6.1) | Drive |
-| OpenCode Build 1 | Placing buildings (2.1, 2.3). No other job | |
+| OpenCode Build 1 | Placing buildings (2.1, 2.3), then the coal mine (2.4) and undo (part of 2.9) | |
 | Claude (this project) | Testing, and bringing Gemini's Drive work into the game | |
-
-**No owner yet (ask the owner of the project):** 2.4 coal mine, undo (part of 2.9), industry and farm models.
 
 ### Waiting for the owner's merge
 Nothing after #598 is merged yet. Order: #610 (tap "Ready for review"), #606, #607, #608, #609, #611, #612, #613, then #614 and #616 if their pictures are liked. #616 replaces #615 and #597. #610 holds #599 to #605 (items 1.1 to 1.7 and 2.2); #606 is 2.8, #607 4.1, #608 4.2, #609 4.4.

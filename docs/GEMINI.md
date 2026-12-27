@@ -21,7 +21,7 @@ A job keeps its owner until it is finished or the owner of the project moves it.
 |---|---|---|
 | G-01 | Finding tools (3.1 to 3.4) | Code 1 Tools |
 | G-02, G-03, G-04 | Models in the game, look of the maps | **not Gemini**: the second Claude |
-| G-05, G-07, G-08 | Road bends (2.5), small roundabout (2.7), lights and signs (2.9) | hourly F, saved in Drive |
+| G-05, G-07, G-08 | Road bends (2.5), small roundabout (2.7), lights and signs (2.9) | hourly F writes the logic, saved in Drive; Claude in this project puts it in the game |
 | G-06, G-09 | Bridges and tunnels (2.6), transport (4.3) | **not Gemini**: the second Claude |
 | G-10 | Gemini's finished buildings into the game | Claude in this project |
 | E | Textures | hourly E, saved in Drive |
@@ -34,6 +34,6 @@ At most 3 chats use Blender at once. The hourly tasks never take these. Work out
 
 | Chat | Job |
 |---|---|
-| Blender 1 | Towers and houses |
+| Blender 1 | Towers and houses, then industry and farms |
 | Blender 2 | Street buildings, services, parks, landmarks |
 | Blender 3 | Advisers' 3D pictures |

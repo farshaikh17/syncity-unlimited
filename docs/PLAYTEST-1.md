@@ -76,8 +76,7 @@ A job keeps its owner until it is finished or the owner of the project moves it.
 | Items | Owner |
 |---|---|
 | 1.1 to 1.7, 2.2, 2.8, 4.1, 4.2, 4.4, 4.5 | ChatGPT |
-| 2.1, 2.3 | OpenCode Build 1 |
-| 2.4, undo in 2.9 | no owner yet |
+| 2.1, 2.3, then 2.4 and undo in 2.9 | OpenCode Build 1 |
 | 2.5, 2.7, lights and signs in 2.9 | Gemini hourly F |
 | 2.6, 4.3 | Second Claude |
 | 3.1 to 3.4 | Gemini Code 1 Tools |
