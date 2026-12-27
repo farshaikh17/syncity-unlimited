@@ -2,7 +2,7 @@
 
 **This list comes before the older queues.** The owner played a real build and was very disappointed: freezes, confusing screens, tools that seem missing, a look far behind a 20-year-old city builder.
 
-**Proof rule for every item:** a green test is not enough. The pull request carries a screenshot or short clip from the running game showing it work, and someone other than the builder looks at it (Gemini or the owner). Fix in the order below, one pull request per item or small cluster, titled `[PT1-1.1][AI] ...`.
+**Proof rule for every item:** a green test is not enough. Never open the game on the owner's laptop (Godot only with `--headless` there). Proof is a picture from GitHub's picture run (`screenshots.yml`; started by hand for branches other than `gpt/`), looked at by Claude; where a column below says clip, or a fixed view cannot show it, write "not seen" and the owner checks it in the latest build. ChatGPT may take pictures on its own online machine. Fix in the order below, one pull request per item or small cluster, titled `[PT1-1.1][AI] ...`.
 
 **The target look is Style B** (approved pictures; `docs/STYLE-B.md` when written): dark see-through bars with labels, amber for the selected tool. City Hall and graphs open at the left or right side, never the centre; graphs are large and wide; settings stay in the centre. City Hall tax: pick an income group from a drop-down and set its own rate. Build cards show the real building's picture, and the coverage area shows on the map.
 

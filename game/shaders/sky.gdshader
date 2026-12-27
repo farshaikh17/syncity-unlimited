@@ -8,10 +8,10 @@ global uniform vec3 sky_sun_direction;
 uniform float bake_stamp = 0.0;
 uniform sampler2D noise_tex : filter_linear, repeat_enable, hint_default_white;
 uniform float overcast = 0.0;
-uniform vec3 zenith_day : source_color = vec3(0.20, 0.44, 0.78);
-uniform vec3 horizon_day : source_color = vec3(0.68, 0.79, 0.90);
-uniform vec3 zenith_sunset : source_color = vec3(0.20, 0.25, 0.48);
-uniform vec3 horizon_sunset : source_color = vec3(0.92, 0.56, 0.34);
+uniform vec3 zenith_day : source_color = vec3(0.22, 0.54, 0.90);
+uniform vec3 horizon_day : source_color = vec3(0.76, 0.88, 0.96);
+uniform vec3 zenith_sunset : source_color = vec3(0.24, 0.28, 0.56);
+uniform vec3 horizon_sunset : source_color = vec3(0.98, 0.62, 0.38);
 uniform vec3 zenith_night : source_color = vec3(0.03, 0.06, 0.14);
 uniform vec3 horizon_night : source_color = vec3(0.08, 0.14, 0.25);
 
@@ -62,13 +62,14 @@ void sky() {
 
 	vec3 sky_col = mix(z_col, h_col, h_curve);
 
-	// Soft Mie sun halo & crisp solar/lunar disc
+	// Soft Mie sun halo, warm horizon glow & crisp solar/lunar disc
 	float sun_dot = max(dot(dir, sun_dir), 0.0);
-	float mie = pow(sun_dot, 8.0) * 0.28 * mix(0.2, 1.0, day_w) * (1.0 - overcast * 0.75);
+	float horizon_warmth = pow(1.0 - up, 4.0) * pow(sun_dot, 2.0) * 0.14 * day_w * (1.0 - overcast * 0.8);
+	float mie = pow(sun_dot, 8.0) * 0.26 * mix(0.2, 1.0, day_w) * (1.0 - overcast * 0.75);
 	float sun_disc = smoothstep(0.99935, 0.99968, sun_dot) * (1.0 - overcast * 0.85);
-	vec3 sun_tint = mix(vec3(1.0, 0.58, 0.32), vec3(1.0, 0.97, 0.90), smoothstep(0.0, 0.35, sun_y));
-	sky_col += sun_tint * mie * day_w;
-	sky_col += sun_tint * sun_disc * 3.5 * smoothstep(-0.04, 0.05, sun_y);
+	vec3 sun_tint = mix(vec3(1.0, 0.62, 0.34), vec3(1.0, 0.97, 0.89), smoothstep(0.0, 0.35, sun_y));
+	sky_col += sun_tint * (mie + horizon_warmth) * day_w;
+	sky_col += sun_tint * sun_disc * 3.4 * smoothstep(-0.04, 0.05, sun_y);
 
 	// Subtle night moon & stars
 	float night_w = 1.0 - day_w;
@@ -94,10 +95,10 @@ void sky() {
 		float horizon_fade = smoothstep(0.015, 0.18, dir.y);
 		density *= horizon_fade * mix(0.68, 0.92, overcast);
 
-		vec3 cloud_lit = mix(vec3(0.18, 0.24, 0.36), vec3(0.98, 0.97, 0.95), day_w);
-		cloud_lit = mix(cloud_lit, vec3(1.0, 0.68, 0.46), sunset_w * 0.75);
-		cloud_lit = mix(cloud_lit, vec3(0.74, 0.76, 0.80), overcast * day_w * 0.7);
-		vec3 cloud_shade = mix(vec3(0.06, 0.10, 0.18), vec3(0.56, 0.63, 0.74), day_w);
+		vec3 cloud_lit = mix(vec3(0.18, 0.24, 0.36), vec3(1.0, 0.99, 0.96), day_w);
+		cloud_lit = mix(cloud_lit, vec3(1.0, 0.72, 0.48), sunset_w * 0.75);
+		cloud_lit = mix(cloud_lit, vec3(0.78, 0.80, 0.84), overcast * day_w * 0.7);
+		vec3 cloud_shade = mix(vec3(0.06, 0.10, 0.18), vec3(0.64, 0.74, 0.86), day_w);
 		cloud_shade = mix(cloud_shade, vec3(0.42, 0.34, 0.42), sunset_w * 0.6);
 		float lit_fac = smoothstep(0.35, 0.75, fbm(cuv + sun_dir.xz * 0.18));
 		vec3 cloud_col = mix(cloud_shade, cloud_lit, 0.45 + 0.55 * lit_fac);
