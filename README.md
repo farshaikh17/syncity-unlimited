@@ -2,7 +2,57 @@
 
 Pictures of the designs, newest group first.
 
-[In the game](#in-the-game) · [Services](#services) · [Advisers](#advisers) · [Industry and farms](#industry-and-farms) · [Trees](#trees) · [Houses](#houses) · [Street buildings](#street-buildings) · [Target look](#target-look) · [Towers](#towers) · [Street items](#street-items) · [Vehicles](#vehicles) · [Earlier work](#earlier-work)
+[Street buildings](#street-buildings) · [Towers](#towers) · [Houses](#houses) · [In the game](#in-the-game) · [Services](#services) · [Advisers](#advisers) · [Industry and farms](#industry-and-farms) · [Trees](#trees) · [Target look](#target-look) · [Street items](#street-items) · [Vehicles](#vehicles) · [Earlier work](#earlier-work)
+
+## Street buildings
+
+**street sheet**
+
+![street sheet](pictures/street_street_sheet.jpg)
+
+**street lineup**
+
+![street lineup](pictures/street_street_lineup.jpg)
+
+## Towers
+
+**all16 buildings sheet**
+
+![all16 buildings sheet](pictures/all16_buildings_sheet.jpg)
+
+**lod pilot sheet**
+
+![lod pilot sheet](pictures/lod_pilot_sheet.jpg)
+
+**batch4 sheet 1**
+
+![batch4 sheet 1](pictures/batch4_sheet_1.jpg)
+
+**batch3 sheet 2**
+
+![batch3 sheet 2](pictures/batch3_sheet_2.jpg)
+
+**batch3 sheet 1**
+
+![batch3 sheet 1](pictures/batch3_sheet_1.jpg)
+
+**batch2 sheet**
+
+![batch2 sheet](pictures/batch2_sheet.jpg)
+
+## Houses
+
+**all 8 suburban houses sheet**
+
+![all 8 suburban houses sheet](pictures/houses_all_8_suburban_houses_sheet.jpg)
+
+**all 8 suburban houses 1k check**
+
+![all 8 suburban houses 1k check](pictures/houses_all_8_suburban_houses_1k_check.jpg)
+
+**suburban house 01 preview**
+
+![suburban house 01 preview](pictures/houses_suburban_house_01_preview.jpg)
 
 ## In the game
 
@@ -178,30 +228,6 @@ Pictures of the designs, newest group first.
 
 ![comparison closeup](pictures/trees_comparison_closeup.jpg)
 
-## Houses
-
-**all 8 suburban houses 1k check**
-
-![all 8 suburban houses 1k check](pictures/houses_all_8_suburban_houses_1k_check.jpg)
-
-**all 8 suburban houses sheet**
-
-![all 8 suburban houses sheet](pictures/houses_all_8_suburban_houses_sheet.jpg)
-
-**suburban house 01 preview**
-
-![suburban house 01 preview](pictures/houses_suburban_house_01_preview.jpg)
-
-## Street buildings
-
-**street sheet**
-
-![street sheet](pictures/street_street_sheet.jpg)
-
-**street lineup**
-
-![street lineup](pictures/street_street_lineup.jpg)
-
 ## Target look
 
 **09 bus transport**
@@ -243,32 +269,6 @@ Pictures of the designs, newest group first.
 **01 normal play**
 
 ![01 normal play](pictures/target-look_01_normal_play.jpg)
-
-## Towers
-
-**all16 buildings sheet**
-
-![all16 buildings sheet](pictures/all16_buildings_sheet.jpg)
-
-**lod pilot sheet**
-
-![lod pilot sheet](pictures/lod_pilot_sheet.jpg)
-
-**batch4 sheet 1**
-
-![batch4 sheet 1](pictures/batch4_sheet_1.jpg)
-
-**batch3 sheet 2**
-
-![batch3 sheet 2](pictures/batch3_sheet_2.jpg)
-
-**batch3 sheet 1**
-
-![batch3 sheet 1](pictures/batch3_sheet_1.jpg)
-
-**batch2 sheet**
-
-![batch2 sheet](pictures/batch2_sheet.jpg)
 
 ## Street items
 
