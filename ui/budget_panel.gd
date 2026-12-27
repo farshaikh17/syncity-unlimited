@@ -9,7 +9,7 @@ const CATEGORIES: Array[Dictionary] = [
 	{"cat": Zones.Category.INDUSTRIAL, "label": "Industry"},
 ]
 ## How wide a page is, without its scroll bar.
-const PAGE_WIDTH: float = 788.0
+const PAGE_WIDTH: float = 620.0
 const WEALTH: Array[String] = ["Poor (low income)", "Middle income", "Rich (high income)"]
 const TABS: Array[String] = ["Money", "Departments", "Loans", "Rules", "Neighbours", "Specialities", "Sights", "Land", "Homes", "Projects", "Goals", "Areas", "Events"]
 const SECTIONS: Array[Dictionary] = [
@@ -377,15 +377,15 @@ func _build_ui() -> void:
 	layer = 5
 	_panel = PanelContainer.new()
 	_panel.theme = UiTheme.get_theme()
-	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(24))
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(16))
 	_panel.visible = false
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_panel.offset_left = -UiTheme.SCREEN_EDGE
 	_panel.offset_right = -UiTheme.SCREEN_EDGE
-	_panel.offset_top = (UiTheme.TOP_HEIGHT - UiTheme.DESK_HEIGHT) * 0.5
+	_panel.offset_top = UiTheme.WINDOW_TOP
 	_panel.offset_bottom = _panel.offset_top
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_panel.grow_vertical = Control.GROW_DIRECTION_END
 	add_child(_panel)
 	var halves: HBoxContainer = HBoxContainer.new()
 	halves.add_theme_constant_override("separation", 18)
@@ -393,7 +393,7 @@ func _build_ui() -> void:
 
 	# The list of pages down the left side.
 	var side: VBoxContainer = VBoxContainer.new()
-	side.custom_minimum_size = Vector2(202, 0)
+	side.custom_minimum_size = Vector2(174, 0)
 	side.add_theme_constant_override("separation", 4)
 	halves.add_child(side)
 	_hall_title = UiTheme.label("City Hall", 24)
@@ -441,7 +441,9 @@ func _build_ui() -> void:
 	_close_icon = close_button.get_child(0) as ToolIcon
 
 	_scroll = ScrollContainer.new()
-	_scroll.custom_minimum_size.y = clampf((get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0) - 228.0, 280.0, 560.0)
+	_resize_dock()
+	if is_inside_tree():
+		get_viewport().size_changed.connect(_resize_dock)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(_scroll)
 	var pages: VBoxContainer = VBoxContainer.new()
@@ -495,6 +497,13 @@ func _build_ui() -> void:
 	UiTheme.add_listener(_restyle)
 
 
+## Leave a clear city view to the left and keep both HUD bars usable.
+func _resize_dock() -> void:
+	var height: float = get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0
+	_scroll.custom_minimum_size.y = clampf(height - UiTheme.WINDOW_TOP - UiTheme.DESK_HEIGHT - UiTheme.SCREEN_EDGE - 82.0, 260.0, 650.0)
+	_panel.set_deferred("size", Vector2.ZERO)
+
+
 func _style_section_buttons() -> void:
 	for button: Button in _tab_buttons:
 		var row: HBoxContainer = button.get_child(0) as HBoxContainer
@@ -509,7 +518,7 @@ func _style_section_buttons() -> void:
 
 func _restyle() -> void:
 	_panel.theme = UiTheme.get_theme()
-	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(24))
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(16))
 	_tax_card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.CARD, UiTheme.RADIUS_PANEL, 14))
 	var zone_colors: Array[Color] = [UiTheme.RESIDENTIAL, UiTheme.COMMERCIAL, UiTheme.INDUSTRIAL]
 	for i: int in range(_tax_totals.size()):
