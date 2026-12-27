@@ -846,6 +846,9 @@ func _handle_zone_area(payload: Dictionary) -> bool:
 	if ok:
 		RoadBuilder.place_zone_streets(self, streets)
 	if not ok:
+		var historic_msg: String = CityStart.historic_rect_problem(self, rect)
+		if not historic_msg.is_empty():
+			return _fail_action(historic_msg)
 		return _fail_action("Nothing to zone here: drag over empty land beside a road")
 	if ok:
 		_refresh_lots_in_rect(rect, true)
@@ -958,6 +961,9 @@ func get_placement_problem(def_id: String, tile: Vector2i) -> String:
 	var area: Rect2i = Rect2i(tile, Vector2i(int(sz_arr[0]), int(sz_arr[1])))
 	if not Rect2i(0, 0, width, height).encloses(area):
 		return "Too close to the edge of the map"
+	var historic_msg: String = CityStart.historic_rect_problem(self, area)
+	if not historic_msg.is_empty():
+		return historic_msg
 	if sanctuary.blocks_area(sanctuary_layer, def_id, area):
 		return SanctuarySystem.PROTECTED
 	var kind: String = str(def.get("kind", ""))
@@ -1038,7 +1044,12 @@ func _handle_bulldoze(payload: Dictionary) -> bool:
 	if not removed_roads.is_empty():
 		road_tiles_changed.emit(removed_roads)
 		traffic.dirty = true
-	return zoned_ok or removed_util or removed_srv or removed_stops or not removed_roads.is_empty()
+	var did_any: bool = zoned_ok or removed_util or removed_srv or removed_stops or not removed_roads.is_empty()
+	if not did_any:
+		var historic_msg: String = CityStart.historic_rect_problem(self, rect)
+		if not historic_msg.is_empty():
+			return _fail_action(historic_msg)
+	return did_any
 
 
 func spawn_building(lot_id: int, def: Dictionary, recompute_utils: bool = true, household: Dictionary = {}) -> int:
@@ -1189,7 +1200,8 @@ func _paint_zone_rect(rect: Rect2i, zone_type: int) -> bool:
 	for y: int in range(clipped.position.y, clipped.end.y):
 		for x: int in range(clipped.position.x, clipped.end.x):
 			if zone_type != Zones.Type.NONE:
-				if terrain.is_water_tile(x, y) or terrain.is_too_steep(x, y) or road_graph.has_road(Vector2i(x, y)):
+				var t: Vector2i = Vector2i(x, y)
+				if terrain.is_water_tile(x, y) or terrain.is_too_steep(x, y) or road_graph.has_road(t) or transit.is_historic_rail(t):
 					continue
 				if utilities.tile_to_utility[y * width + x] >= 0 or services.tile_to_service[y * width + x] >= 0:
 					continue

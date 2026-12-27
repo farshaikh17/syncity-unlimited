@@ -220,6 +220,7 @@ func new_world_on_plot(plot_id: int, city_name: String) -> SimWorld:
 	next.wide.land_from_region = true
 	next.wide.region_seed = DEFAULT_REGION_SEED
 	next.wide.plot_id = plot_id
+	CityStart.setup(next)
 	return next
 
 
@@ -306,6 +307,7 @@ func travel_to_plot(plot_id: int) -> void:
 		# New land is cut from the one landscape of the region, so borders match the neighbours.
 		RegionLand.new(world.wide.region_seed, region.land_version).apply(next, region.plot_origin(plot_id))
 		next.wide.land_from_region = true
+		CityStart.setup(next)
 	next.wide.region_seed = world.wide.region_seed
 	next.wide.plot_id = plot_id
 	region.current_plot = plot_id
