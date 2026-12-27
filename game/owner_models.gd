@@ -89,6 +89,11 @@ static func street_building(building_id: String) -> Dictionary:
 		var hue: float = float(building_id.hash() % 3)
 		for mesh: ArrayMesh in [near_mesh, mid_mesh, far_mesh]:
 			OwnerBuildingBake.apply_facade(mesh, 1 if glass_tower else 0, far_box.size, hue)
+		# Roof things (real boxes) on the tower models at the near and middle levels. The far box stays a plain box of 12 triangles;
+		# its roof gets its objects from the shader.
+		if not building_id.begins_with("Street_"):
+			for mesh2: ArrayMesh in [near_mesh, mid_mesh]:
+				OwnerBuildingBake.add_roof_props(mesh2, far_box.size, building_id.hash())
 	var pack: Dictionary = {
 		"near": near_mesh,
 		"mid": mid_mesh,

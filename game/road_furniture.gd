@@ -237,6 +237,18 @@ func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 			b["hydrants"].append(Transform3D(Basis(Vector3.UP, road_yaw), base + Vector3(-(half_w - 0.25), 0.0, half_w - 0.25)))
 		return
 
+	# A park beside the street becomes a square: market stalls and cafe tables line the pavement on that side.
+	if deg == 2 and (mask == 10 or mask == 5):
+		for side_p: int in [-1, 1]:
+			var nb: Vector2i = t + (Vector2i(0, side_p) if horiz else Vector2i(side_p, 0))
+			if _is_park_tile(nb):
+				var spos: Vector3 = base + side_vec * (float(side_p) * (half_w + 0.9))
+				var turn: float = road_yaw + (PI if side_p < 0 else 0.0)
+				if (t.x + t.y) % 2 == 0:
+					b["stalls"].append(Transform3D(Basis(Vector3.UP, turn), spos))
+				else:
+					b["cafes"].append(Transform3D(Basis(Vector3.UP, turn), spos))
+
 	# Street props (street tree, bench + bin, planter/bike rack/cafe/stall, bus shelter, parked car) along sidewalks
 	var roll: float = rng.randf()
 	if r_type != "street" and roll < 0.14 and deg == 2:
@@ -277,6 +289,15 @@ func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 			"col": PARKED_PALETTE[rng.randi_range(0, PARKED_PALETTE.size() - 1)],
 			"kind": rng.randi_range(0, PARKED_BODIES.size() - 1),
 		})
+
+
+func _is_park_tile(t: Vector2i) -> bool:
+	if t.x < 0 or t.y < 0 or t.x >= sim_world.width or t.y >= sim_world.height:
+		return false
+	var sid: int = sim_world.services.tile_to_service[t.y * sim_world.width + t.x]
+	if sid < 0 or not sim_world.services.service_buildings.has(sid):
+		return false
+	return str((sim_world.services.service_buildings[sid] as Dictionary).get("def_id", "")) == "park"
 
 
 func _add_lamp(b: Dictionary, pos: Vector3, yaw: float) -> void:

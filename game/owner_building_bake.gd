@@ -121,6 +121,73 @@ static func far_material(src: BaseMaterial3D) -> StandardMaterial3D:
 static var _facades: Dictionary = {}
 
 
+## Adds real things on the roof of a model (air units, a plant room, a water tank, solar panels) as one more surface of flat colour,
+## so the far boxes and the plain tower models read as busy roofs. Same model, same roof. About 60 triangles.
+static func add_roof_props(mesh: ArrayMesh, size: Vector3, seed_id: int) -> void:
+	var g: Dictionary = _new_group()
+	var w: float = size.x
+	var d: float = size.z
+	var top: float = size.y
+	var unit: float = minf(w, d)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = seed_id
+	var count: int = 3 + rng.randi() % 3
+	for i: int in range(count):
+		var kind: int = rng.randi() % 4
+		var sx: float = unit * rng.randf_range(0.12, 0.22)
+		var sz: float = unit * rng.randf_range(0.12, 0.22)
+		var sy: float = unit * rng.randf_range(0.06, 0.12)
+		var col: Color = Color(0.62, 0.62, 0.60)
+		if kind == 1:
+			sy *= 2.4
+			col = Color(0.55, 0.52, 0.48) # plant room
+		elif kind == 2:
+			sx *= 1.6
+			sz *= 1.3
+			sy *= 0.35
+			col = Color(0.14, 0.20, 0.32) # solar panels
+		elif kind == 3:
+			sx = sz
+			sy *= 2.0
+			col = Color(0.50, 0.33, 0.22) # water tank
+		var cx: float = rng.randf_range(-w * 0.32, w * 0.32)
+		var cz: float = rng.randf_range(-d * 0.32, d * 0.32)
+		_add_box(g, Vector3(cx, top + sy * 0.5, cz), Vector3(sx, sy, sz), col)
+	_flush(mesh, g, flat_material())
+
+
+static func _add_box(group: Dictionary, c: Vector3, sz: Vector3, colour: Color) -> void:
+	var h: Vector3 = sz * 0.5
+	var faces: Array = [
+		[Vector3(0, 1, 0), Vector3(-1, 1, -1), Vector3(1, 1, -1), Vector3(1, 1, 1), Vector3(-1, 1, 1)],
+		[Vector3(0, 0, 1), Vector3(-1, -1, 1), Vector3(1, -1, 1), Vector3(1, 1, 1), Vector3(-1, 1, 1)],
+		[Vector3(0, 0, -1), Vector3(1, -1, -1), Vector3(-1, -1, -1), Vector3(-1, 1, -1), Vector3(1, 1, -1)],
+		[Vector3(1, 0, 0), Vector3(1, -1, 1), Vector3(1, -1, -1), Vector3(1, 1, -1), Vector3(1, 1, 1)],
+		[Vector3(-1, 0, 0), Vector3(-1, -1, -1), Vector3(-1, -1, 1), Vector3(-1, 1, 1), Vector3(-1, 1, -1)],
+	]
+	var gv: PackedVector3Array = group["v"] as PackedVector3Array
+	var gn: PackedVector3Array = group["n"] as PackedVector3Array
+	var gc: PackedColorArray = group["c"] as PackedColorArray
+	var gi: PackedInt32Array = group["i"] as PackedInt32Array
+	for f: Array in faces:
+		var base: int = gv.size()
+		for k: int in range(1, 5):
+			gv.append(c + (f[k] as Vector3) * h)
+			gn.append(f[0] as Vector3)
+			gc.append(colour)
+		# Wound so the outside faces the camera whichever way the corners were listed.
+		var a: Vector3 = gv[base + 1] - gv[base]
+		var b: Vector3 = gv[base + 2] - gv[base]
+		if a.cross(b).dot(f[0] as Vector3) > 0.0:
+			gi.append_array(PackedInt32Array([base, base + 1, base + 2, base, base + 2, base + 3]))
+		else:
+			gi.append_array(PackedInt32Array([base, base + 2, base + 1, base, base + 3, base + 2]))
+	group["v"] = gv
+	group["n"] = gn
+	group["c"] = gc
+	group["i"] = gi
+
+
 ## The wall and roof shader (owner_facade.gdshader) for one texture and one kind of building. mode 0 keeps the baked wall pattern and
 ## recolours it per building; mode 1 draws the windows of a glass tower itself. Shared by every building that uses the same texture.
 static func facade_material(src: BaseMaterial3D, mode: int, base_size: Vector3, glass_hue: float) -> ShaderMaterial:
