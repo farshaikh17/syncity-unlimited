@@ -61,10 +61,16 @@ func _build_ui() -> void:
 	var head: HBoxContainer = HBoxContainer.new()
 	box.add_child(head)
 	var title: Label = UiTheme.label("Public transport", 22)
+	title.remove_theme_color_override("font_color")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	head.add_child(UiTheme.close_button(func() -> void: _panel.visible = false))
-	_summary = UiTheme.label("", 13, UiTheme.MUTED)
+	var close_button: Button = UiTheme.close_button(close)
+	head.add_child(close_button)
+	UiTheme.add_listener(func() -> void:
+		if is_instance_valid(close_button):
+			(close_button.get_child(0) as ToolIcon).set_tint(UiTheme.TEXT))
+	_summary = UiTheme.label("", 13)
+	_summary.remove_theme_color_override("font_color")
 	box.add_child(_summary)
 	var scroll: ScrollContainer = ScrollContainer.new()
 	_scroll = scroll

@@ -104,21 +104,30 @@ func _build_ui() -> void:
 	var head: HBoxContainer = HBoxContainer.new()
 	box.add_child(head)
 	var title: Label = UiTheme.label("Traffic", 22)
+	title.remove_theme_color_override("font_color")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	head.add_child(UiTheme.close_button(func() -> void: _panel.visible = false))
+	var close_button: Button = UiTheme.close_button(close)
+	head.add_child(close_button)
+	UiTheme.add_listener(func() -> void:
+		if is_instance_valid(close_button):
+			(close_button.get_child(0) as ToolIcon).set_tint(UiTheme.TEXT))
 	_city = UiTheme.label("", 14)
 	_city.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_city.custom_minimum_size = Vector2(410, 0)
 	var overview := PanelContainer.new()
 	overview.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.CARD, UiTheme.RADIUS_PANEL, 10))
 	box.add_child(overview)
+	UiTheme.add_listener(func() -> void:
+		if is_instance_valid(overview):
+			overview.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.CARD, UiTheme.RADIUS_PANEL, 10)))
 	overview.add_child(_city)
 	_widen = UiTheme.button("", func() -> void: _widen_roads(), "Streets and roads that are full become wider, the fullest first. Nothing is knocked down, and Undo takes it back")
 	box.add_child(_widen)
 	_widest = UiTheme.button("Show the fullest main road", func() -> void: _show(_worst_road), "It is as wide as it goes. Give its drivers another way: a road beside it, a highway, or a tram or metro line along it")
 	box.add_child(_widest)
 	_since = UiTheme.label("", 13)
+	_since.remove_theme_color_override("font_color")
 	_since.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_since.custom_minimum_size = Vector2(410, 0)
 	box.add_child(_since)
@@ -131,15 +140,20 @@ func _build_ui() -> void:
 	_tolls = HBoxContainer.new()
 	_tolls.add_theme_constant_override("separation", 8)
 	box.add_child(_tolls)
-	_tolls.add_child(UiTheme.label("Toll price", 14))
+	var toll_label: Label = UiTheme.label("Toll price", 14)
+	toll_label.remove_theme_color_override("font_color")
+	_tolls.add_child(toll_label)
 	_toll_price = OptionButton.new()
 	for price: int in Tolls.PRICES:
 		_toll_price.add_item(UiTheme.money(price), price)
 	_toll_price.tooltip_text = "A dearer toll earns more from each car and sends more drivers another way."
 	_toll_price.item_selected.connect(func(i: int) -> void: _world.command_bus.set_toll_price(Tolls.PRICES[i]))
 	_tolls.add_child(_toll_price)
-	box.add_child(UiTheme.label("Worst junctions", 16))
-	_summary = UiTheme.label("", 13, UiTheme.MUTED)
+	var junctions_title: Label = UiTheme.label("Worst junctions", 16)
+	junctions_title.remove_theme_color_override("font_color")
+	box.add_child(junctions_title)
+	_summary = UiTheme.label("", 13)
+	_summary.remove_theme_color_override("font_color")
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_summary.custom_minimum_size = Vector2(410, 0)
 	box.add_child(_summary)
