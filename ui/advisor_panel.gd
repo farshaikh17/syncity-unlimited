@@ -173,9 +173,9 @@ func _show_advisor(id: int) -> void:
 	var s: AdvisorState = _advisers.advisor_state(id)
 	var mood: int = _advisers.mood_of_state(id)
 	_title.text = "%s, %s" % [Advisors.NAMES[id], Advisors.TITLES[id]]
-	_title.add_theme_color_override("font_color", MOOD_COLORS[mood])
+	_title.add_theme_color_override("font_color", UiTheme.TEXT)
 	_clear_list()
-	_list.add_child(UiTheme.label(MOOD_WORDS[mood], 13, MOOD_COLORS[mood]))
+	_list.add_child(UiTheme.label(MOOD_WORDS[mood], 13, UiTheme.MUTED))
 	# Agenda: what this adviser cares about most.
 	_list.add_child(UiTheme.label("Agenda: %s" % [Advisors.AGENDA[id]], 12))
 	# Interruption limit: at most one proposal per PROPOSAL_MONTH_GAP game months,
@@ -249,11 +249,11 @@ func _clear_list() -> void:
 
 
 func _fill(items: Array[Dictionary], numbered: bool) -> void:
-	var tall: float = 40.0
+	var tall: float = 14.0 if numbered else 138.0
 	for n: int in range(items.size()):
 		var a: Dictionary = items[n]
 		_list.add_child(_advice_row(a, n + 1 if numbered else 0))
-		tall += 126.0 if a["tile"] != Advisors.NO_PLACE or not str(a["tool"]).is_empty() else 86.0
+		tall += 112.0 if a["tile"] != Advisors.NO_PLACE or not str(a["tool"]).is_empty() else 78.0
 	_scroll.custom_minimum_size.y = clampf(tall, 90.0, 430.0)
 
 
@@ -277,7 +277,8 @@ func _advice_row(a: Dictionary, number: int) -> Control:
 	var role: String = Advisors.TITLES[adviser]
 	if number > 0:
 		role = "%d. %s" % [number, role]
-	words.add_child(UiTheme.label(role, 13, MOOD_COLORS[int(a["severity"])]))
+		role += " · " + MOOD_WORDS[int(a["severity"])]
+	words.add_child(UiTheme.label(role, 13, UiTheme.MUTED))
 	var brief: Array = TIP_SUMMARIES.get(str(a["problem"]), [])
 	if brief.is_empty():
 		words.add_child(_wrapped(str(a["text"])))
