@@ -14,6 +14,7 @@ const SIZES: Array = [
 	[{"id": "highway", "label": "6 lanes"}, {"id": "expressway", "label": "8 lanes"}],
 ]
 const LEVELS: Array[Dictionary] = [
+	{"id": "auto", "label": "Auto", "tip": "On the ground, and a bridge over water or a tunnel through a hill by itself. The price is shown before you build"},
 	{"id": "ground", "label": "Ground", "tip": "On the ground"},
 	{"id": "bridge", "label": "Bridge", "tip": "Raised over water, valleys or steep land. Needs three tiles or more. Costs 4 times as much"},
 	{"id": "tunnel", "label": "Tunnel", "tip": "Under steep land. Needs three tiles or more. Costs 6 times as much"},

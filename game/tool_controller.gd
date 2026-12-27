@@ -670,7 +670,9 @@ func _describe_preview(tiles: Array[Vector2i]) -> String:
 	return ""
 
 
-func _level_id() -> int:
+func _level_id(tiles: Array[Vector2i] = [] as Array[Vector2i]) -> int:
+	if tool_state.road_level == "auto":
+		return RoadBuilder.resolve_level(sim_world, tiles, tool_state.road_type, "auto")
 	return RoadGraph.LEVEL_BRIDGE if tool_state.road_level == "bridge" else (RoadGraph.LEVEL_TUNNEL if tool_state.road_level == "tunnel" else RoadGraph.LEVEL_GROUND)
 
 
@@ -782,7 +784,7 @@ func _describe_transit() -> String:
 
 
 func _describe_road(tiles: Array[Vector2i]) -> String:
-	var level: int = _level_id()
+	var level: int = _level_id(tiles)
 	match str(RoadBuilder.check(sim_world, tiles, tool_state.road_type, level)["problem"]):
 		"":
 			pass
@@ -826,9 +828,9 @@ func _describe_road(tiles: Array[Vector2i]) -> String:
 	if tool_state.one_way:
 		extra += "  ·  one way"
 	if level == RoadGraph.LEVEL_BRIDGE:
-		extra += "  ·  bridge"
+		extra += "  ·  bridge (built for you)" if tool_state.road_level == "auto" else "  ·  bridge"
 	elif level == RoadGraph.LEVEL_TUNNEL:
-		extra += "  ·  tunnel"
+		extra += "  ·  tunnel (built for you)" if tool_state.road_level == "auto" else "  ·  tunnel"
 	return "%s  ·  %d tiles%s%s" % [UiTheme.money(cost), tiles.size(), extra, "" if _preview_ok else "\nNot enough money"]
 
 
