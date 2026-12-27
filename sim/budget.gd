@@ -29,6 +29,7 @@ var bankruptcy_triggered: bool = false
 
 var last_tax_by_cat: Array[int] = [0, 0, 0]
 var last_policy_cost: int = 0
+var last_stamp_duty: int = 0
 var last_loan_cost: int = 0
 var last_staff_cost: int = 0
 var last_deal_net: int = 0
@@ -174,13 +175,14 @@ func step_month(world: SimWorld, taxes_done: bool = false) -> Dictionary:
 	last_special_income = world.specialisations.step_month(world)
 	last_project_income = MegaProjects.step_month(world)
 	last_lending_income = world.lending.step_month(world)
-	last_net = last_lending_income + last_project_income + last_tax_income + last_deal_net + last_resource_net + last_transit_income + last_toll_income + last_special_income - (last_road_upkeep + last_utility_upkeep + last_service_upkeep + last_policy_cost + last_loan_cost + last_staff_cost + last_repair_cost)
+	last_stamp_duty = world.policies.settle_stamp_duty()
+	last_net = last_stamp_duty + last_lending_income + last_project_income + last_tax_income + last_deal_net + last_resource_net + last_transit_income + last_toll_income + last_special_income - (last_road_upkeep + last_utility_upkeep + last_service_upkeep + last_policy_cost + last_loan_cost + last_staff_cost + last_repair_cost)
 	world.funds += last_net
 
 	_step_trouble(world, limit, max_months)
 
 	return {
-		"income": last_tax_income,
+		"income": last_tax_income + last_stamp_duty,
 		"road_upkeep": last_road_upkeep,
 		"utility_upkeep": last_utility_upkeep,
 		"service_upkeep": last_service_upkeep,

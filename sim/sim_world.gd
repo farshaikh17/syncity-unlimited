@@ -201,6 +201,12 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	)
 	command_bus.register_handler(CommandBus.CommandType.SET_TAX, _handle_set_tax)
 	command_bus.register_handler(CommandBus.CommandType.SET_POLICY, _handle_set_policy)
+	command_bus.register_handler(CommandBus.CommandType.STAMP_DUTY, func(payload: Dictionary) -> bool:
+		var rate: int = clampi(int(payload.get("rate", 0)), 0, PolicySystem.MAX_STAMP_DUTY)
+		if rate == policies.stamp_duty_rate:
+			return false
+		policies.stamp_duty_rate = rate
+		return true)
 	command_bus.register_handler(CommandBus.CommandType.SET_FUNDING, _handle_set_funding)
 	command_bus.register_handler(CommandBus.CommandType.TAKE_LOAN, _handle_take_loan)
 	command_bus.register_handler(CommandBus.CommandType.SET_DEAL, _handle_set_deal)
@@ -375,7 +381,7 @@ func state_hash() -> String:
 	ctx.update(var_to_bytes(milestones.unlocked_milestones))
 	ctx.update(var_to_bytes([wide.weather.to_dict(), wide.disasters.to_dict(), wide.founded, wide.terrain_edits, wide.districts.districts]))
 	ctx.update(wide.districts.layer.to_bytes())
-	ctx.update(var_to_bytes([policies.active, budget.funding, budget.loans, neighbours.deals, fires.burning, fires.fires_total]))
+	ctx.update(var_to_bytes([policies.active, policies.stamp_duty_rate, policies.stamp_duty_pending, budget.last_stamp_duty, budget.funding, budget.loans, neighbours.deals, fires.burning, fires.fires_total]))
 	ctx.update(PackedFloat32Array([civics.education, civics.health, civics.rating, civics.garbage_pile]).to_byte_array())
 	return ctx.finish().hex_encode()
 

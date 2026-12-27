@@ -153,7 +153,11 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 		ok = ok and desir >= req_desir and not world.goods.cut_off.has(bid)
 
 		if bool(b.get("abandoned", false)):
-			var arrivals: Dictionary = world.aging.newcomers(int(b.get("resident_capacity", b["residents"])))
+			var prospective: int = int(b.get("resident_capacity", b["residents"]))
+			var tier: int = int(b.get("tier", 1))
+			if cat == Zones.Category.RESIDENTIAL:
+				prospective = world.policies.stamp_arrivals(tier, prospective)
+			var arrivals: Dictionary = world.aging.newcomers(prospective)
 			var returning_workers: int = world.aging.workers(int(arrivals["adults"]))
 			var jobs_ok: bool = (cat != Zones.Category.RESIDENTIAL) or (not unemp_enforced) or free_jobs >= returning_workers * 0.5
 			b["fed_up"] = moving.is_fed_up(b)
@@ -164,6 +168,7 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 					b["abandoned"] = false
 					if cat == Zones.Category.RESIDENTIAL:
 						world.aging.set_mix(b, arrivals)
+						world.policies.record_stamp_arrivals(tier, AgingSystem.headcount(arrivals))
 						free_jobs -= returning_workers
 					b["fail_months"] = 0
 					b["unemployed_months"] = 0
@@ -211,10 +216,12 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 			# A home with spare rooms can take newcomers even when there is no empty lot to develop.
 			if cat == Zones.Category.RESIDENTIAL and not fed_up and free_jobs > 0.0 and world.demand_model.raw_r > 0.0:
 				var room: int = int(b.get("resident_capacity", b["residents"])) - int(b["residents"])
-				var arrivals: int = mini(room, floori(free_jobs))
+				var tier: int = int(b.get("tier", 1))
+				var arrivals: int = world.policies.stamp_arrivals(tier, mini(room, floori(free_jobs)))
 				if arrivals > 0 and float(b.get("unemployed_ratio", 0.0)) <= 0.5:
 					var workers_before: int = world.aging.workers_at(b, world.tuning)
 					world.aging.add_newcomers(bid, arrivals)
+					world.policies.record_stamp_arrivals(tier, arrivals)
 					b["residents"] += arrivals
 					var jobs_used: int = world.aging.workers_at(b, world.tuning) - workers_before
 					free_jobs -= jobs_used
@@ -392,10 +399,15 @@ static func _replace(world: SimWorld, lot_id: int, cat: int, def: Dictionary, ex
 	if not existing.is_empty() and not bool(existing.get("abandoned", false)):
 		AgingSystem.add_mix(household, world.aging.ages.get(int(existing["id"]), {}))
 		_count(world, cat, existing, -1)
+	var arrivals: int = 0
+	var tier: int = int(def.get("tier", 1))
 	if cat == Zones.Category.RESIDENTIAL:
 		var room: int = maxi(0, int(def["residents"]) - AgingSystem.headcount(household))
-		AgingSystem.add_mix(household, world.aging.newcomers(room))
+		arrivals = world.policies.stamp_arrivals(tier, room)
+		AgingSystem.add_mix(household, world.aging.newcomers(arrivals))
 	var bid: int = world.spawn_building(lot_id, def, false, household)
+	if cat == Zones.Category.RESIDENTIAL and bid >= 0:
+		world.policies.record_stamp_arrivals(tier, arrivals)
 	for what: String in ["power", "water"]:
 		world.utilities.growth_room[what] = int(world.utilities.growth_room[what]) - _extra_use(what, def, existing)
 	_count(world, cat, world.buildings[bid], 1)

@@ -11,11 +11,11 @@ const CATEGORIES: Array[Dictionary] = [
 ## How wide a page is, without its scroll bar.
 const PAGE_WIDTH: float = 620.0
 const WEALTH: Array[String] = ["Poor (low income)", "Middle income", "Rich (high income)"]
-const TABS: Array[String] = ["Money", "Departments", "Loans", "Rules", "Neighbours", "Specialities", "Sights", "Land", "Homes", "Projects", "Goals", "Areas", "Events"]
+const TABS: Array[String] = ["Money", "Departments", "Loans", "Policies", "Neighbours", "Specialities", "Sights", "Land", "Homes", "Projects", "Goals", "Areas", "Events"]
 const SECTIONS: Array[Dictionary] = [
 	{"name": "Money", "icon": "graphs", "pages": [0, 2]},
 	{"name": "Services", "icon": "services", "pages": [1]},
-	{"name": "City rules", "icon": "hall", "pages": [3]},
+	{"name": "Policies", "icon": "hall", "pages": [3]},
 	{"name": "Neighbours", "icon": "world", "pages": [4]},
 	{"name": "Homes and land", "icon": "homes", "pages": [8, 7, 11]},
 	{"name": "Projects and goals", "icon": "rewards", "pages": [9, 10, 5, 6, 12]},
@@ -74,6 +74,11 @@ var _loan_box: VBoxContainer
 var _rules_box: VBoxContainer
 var _deals_box: VBoxContainer
 var _rules_summary: Label
+var _stamp_slider: HSlider
+var _stamp_amount: Label
+var _stamp_receipts: Label
+var _stamp_dragging: bool = false
+var _policy_group: String = ""
 var _specialities: SpecialityPage
 var _sights: SightsPage
 
@@ -112,6 +117,7 @@ func refresh() -> void:
 		return
 	var b: BudgetSystem = _sim_world.budget
 	_set_amount("Taxes", b.last_tax_income)
+	_set_amount("Stamp duty", b.last_stamp_duty)
 	_set_amount("Running costs of departments", -(b.last_road_upkeep + b.last_utility_upkeep + b.last_service_upkeep))
 	_set_amount("Road repairs", -b.last_repair_cost)
 	_set_amount("City staff", -b.last_staff_cost)
@@ -254,41 +260,159 @@ func _refresh_loans() -> void:
 
 # ------------------------------------------------------------------ rules
 
+## Effects come from the same data the simulation uses, rather than inventing benefits.
+const POLICY_LABELS: Dictionary = {
+	"crime": "crime", "fire": "fire risk", "pollution": "air pollution", "water_pollution": "water pollution",
+	"traffic_pollution": "traffic pollution", "garbage": "rubbish", "water": "water demand", "power": "power demand",
+	"traffic": "car use modifier", "traffic_capacity": "road capacity", "junction_capacity": "junction capacity",
+	"rating": "city rating", "health": "health", "education": "education",
+	"demand_r": "home demand", "demand_c": "shop demand", "demand_i": "industry demand",
+	"high_tech": "high-tech share", "rent_help": "rent help", "pay": "wages", "jobless_homes": "job-related homelessness",
+}
+const LOWER_IS_GOOD: Array[String] = ["crime", "fire", "pollution", "water_pollution", "traffic_pollution",
+	"garbage", "water", "power", "traffic", "jobless_homes"]
+const POLICY_POINTS: Array[String] = ["health", "education", "rating"]
+
+
+static func policy_effects(def: Dictionary) -> Dictionary:
+	var good: PackedStringArray = []
+	var bad: PackedStringArray = []
+	var other: PackedStringArray = []
+	var effects: Dictionary = def.get("effects", {})
+	for key_v: Variant in effects:
+		var key: String = str(key_v)
+		var value: float = float(effects[key_v])
+		if is_zero_approx(value):
+			continue
+		var label: String = str(POLICY_LABELS.get(key, key.replace("_", " ")))
+		var amount: String = "%+.1f points" % value if POLICY_POINTS.has(key) else "%+.0f%%" % (value * 100.0)
+		if key in ["high_tech", "rent_help"]:
+			amount = "%+.0f percentage points" % (value * 100.0)
+		var line: String = "%s %s" % [amount, label]
+		if not POLICY_LABELS.has(key):
+			other.append(line)
+		elif (value < 0.0) == LOWER_IS_GOOD.has(key):
+			good.append(line)
+		else:
+			bad.append(line)
+	return {"good": ", ".join(good), "bad": ", ".join(bad), "other": ", ".join(other)}
+
+
+func _build_stamp_duty(page: VBoxContainer) -> void:
+	page.add_child(UiTheme.label("Stamp duty on rich home arrivals", 17))
+	page.add_child(_wrapped("A one-time charge for each new resident moving into a rich home. Existing residents and poorer households are not charged.", UiTheme.MUTED))
+	_stamp_amount = UiTheme.label("", 16)
+	page.add_child(_stamp_amount)
+	_stamp_slider = HSlider.new()
+	_stamp_slider.max_value = PolicySystem.MAX_STAMP_DUTY
+	_stamp_slider.step = 25
+	_stamp_slider.custom_minimum_size.y = 32
+	_stamp_slider.drag_started.connect(func() -> void: _stamp_dragging = true)
+	_stamp_slider.drag_ended.connect(func(changed: bool) -> void:
+		_stamp_dragging = false
+		if changed:
+			_sim_world.command_bus.set_stamp_duty(roundi(_stamp_slider.value)))
+	_stamp_slider.value_changed.connect(func(value: float) -> void:
+		_update_stamp_label(roundi(value))
+		if not _stamp_dragging:
+			_sim_world.command_bus.set_stamp_duty(roundi(value)))
+	page.add_child(_stamp_slider)
+	_stamp_receipts = _wrapped("", UiTheme.MUTED)
+	page.add_child(_stamp_receipts)
+	page.add_child(HSeparator.new())
+
+
+func _update_stamp_label(rate: int) -> void:
+	_stamp_amount.text = "%s per arrival  •  up to %.1f%% fewer rich arrivals (before rounding)" % [UiTheme.money(rate), 50.0 * rate / PolicySystem.MAX_STAMP_DUTY]
+
+
 func _refresh_rules() -> void:
+	var pol: PolicySystem = _sim_world.policies
+	var pop: int = _sim_world.demand_model.pop_total
+	if not _stamp_dragging:
+		_stamp_slider.set_value_no_signal(pol.stamp_duty_rate)
+		_update_stamp_label(pol.stamp_duty_rate)
+	_stamp_receipts.text = "Collected last month: %s. Accrued this month: %s." % [UiTheme.money(_sim_world.budget.last_stamp_duty), UiTheme.money(pol.stamp_duty_pending)]
+	var cost_total: int = pol.monthly_cost(pop)
+	_rules_summary.text = "%d rules on • %s per month" % [pol.active.size(), ("earns " + UiTheme.money(-cost_total)) if cost_total < 0 else ("costs " + UiTheme.money(cost_total))]
+	if _tab != 3:
+		return
 	for c: Node in _rules_box.get_children():
 		_rules_box.remove_child(c)
 		c.queue_free()
-	var pol: PolicySystem = _sim_world.policies
-	var pop: int = _sim_world.demand_model.pop_total
-	_rules_summary.text = "%d rules on, costing %s a month in total" % [pol.active.size(), UiTheme.money(pol.monthly_cost(pop))]
-	var group: String = ""
-	var grid: GridContainer = null
+	var groups: Dictionary = {}
 	for d: Dictionary in pol.defs:
-		if str(d.get("group", "")) != group:
-			group = str(d.get("group", ""))
-			_rules_box.add_child(UiTheme.label(group, 16))
-			grid = GridContainer.new()
-			grid.columns = 2
-			grid.add_theme_constant_override("h_separation", 20)
-			grid.add_theme_constant_override("v_separation", 8)
-			_rules_box.add_child(grid)
-			_rules_box.add_child(_gap(6))
-		var id: String = str(d["id"])
-		var cost: int = PolicySystem.monthly_cost_of(d, pop)
-		var check: CheckBox = CheckBox.new()
-		check.text = "%s  (%s a month)" % [str(d["name"]), ("saves " + UiTheme.money(-cost)) if cost < 0 else UiTheme.money(cost)]
-		check.tooltip_text = str(d.get("text", ""))
-		check.button_pressed = pol.is_active(id)
-		check.toggled.connect(func(on: bool) -> void:
-			_sim_world.command_bus.set_policy(id, on))
-		var cell: VBoxContainer = VBoxContainer.new()
-		cell.add_theme_constant_override("separation", 0)
-		grid.add_child(cell)
-		cell.add_child(check)
-		var desc: Label = _wrapped(str(d.get("text", "")), UiTheme.MUTED)
-		desc.add_theme_font_size_override("font_size", 12)
-		desc.custom_minimum_size.x = (PAGE_WIDTH - 40.0) * 0.5
-		cell.add_child(desc)
+		var group: String = str(d.get("group", "Other"))
+		if not groups.has(group):
+			groups[group] = []
+		groups[group].append(d)
+	var filter_row: HBoxContainer = HBoxContainer.new()
+	filter_row.add_child(UiTheme.label("Policy group", 14))
+	var filter: OptionButton = OptionButton.new()
+	filter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	filter.add_item("All groups")
+	filter.set_item_metadata(0, "")
+	for group: String in groups:
+		filter.add_item(group)
+		filter.set_item_metadata(filter.item_count - 1, group)
+		if group == _policy_group:
+			filter.select(filter.item_count - 1)
+	filter.item_selected.connect(func(index: int) -> void:
+		_policy_group = str(filter.get_item_metadata(index))
+		_refresh_rules())
+	filter_row.add_child(filter)
+	_rules_box.add_child(filter_row)
+	for group: String in groups:
+		if not _policy_group.is_empty() and _policy_group != group:
+			continue
+		_rules_box.add_child(UiTheme.label(group, 20))
+		for d: Dictionary in groups[group]:
+			var id: String = str(d["id"])
+			var cost: int = PolicySystem.monthly_cost_of(d, pop)
+			var card: PanelContainer = PanelContainer.new()
+			card.add_theme_stylebox_override("panel", UiTheme.window_box(8))
+			var cell: VBoxContainer = VBoxContainer.new()
+			card.add_child(cell)
+			var header: HBoxContainer = HBoxContainer.new()
+			var title: Label = UiTheme.label(str(d["name"]), 16)
+			title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			header.add_child(title)
+			var check: CheckButton = CheckButton.new()
+			check.text = "On" if pol.is_active(id) else "Off"
+			check.button_pressed = pol.is_active(id)
+			var unlock_pop: int = int(d.get("population", 0))
+			check.disabled = not check.button_pressed and _sim_world.milestones.enforce_unlocks and pop < unlock_pop
+			check.toggled.connect(func(on: bool) -> void:
+				_sim_world.command_bus.set_policy(id, on))
+			header.add_child(check)
+			cell.add_child(header)
+			var price: String = ("Earns " + UiTheme.money(-cost)) if cost < 0 else ("Costs " + UiTheme.money(cost))
+			if check.disabled:
+				price += " per month  •  Unlocks at %d people" % unlock_pop
+			var desc: Label = _wrapped(price + " per month" if not check.disabled else price, UiTheme.TEXT)
+			desc.custom_minimum_size.x = 0
+			cell.add_child(desc)
+			var description: Label = _wrapped(str(d.get("text", "")), UiTheme.MUTED)
+			description.custom_minimum_size.x = 0
+			cell.add_child(description)
+			var effects: Dictionary = policy_effects(d)
+			var upside: String = str(effects["good"])
+			if cost < 0:
+				upside = ("City earns money; " + upside) if not upside.is_empty() else "City earns money"
+			var downside: String = str(effects["bad"])
+			if cost > 0:
+				downside = ("Monthly cost; " + downside) if not downside.is_empty() else "Monthly cost"
+			for entry: Array in [["Good side: " + (upside if not upside.is_empty() else "No additional modeled benefit"), UiTheme.GOOD],
+				["Bad side: " + (downside if not downside.is_empty() else "No additional modeled downside"), UiTheme.WARN]]:
+				var detail: Label = _wrapped(str(entry[0]), entry[1])
+				detail.custom_minimum_size.x = 0
+				cell.add_child(detail)
+			if not str(effects["other"]).is_empty():
+				var other: Label = _wrapped("Other effects: " + str(effects["other"]), UiTheme.MUTED)
+				other.custom_minimum_size.x = 0
+				cell.add_child(other)
+			_rules_box.add_child(card)
 
 
 # ------------------------------------------------------------------ neighbours
@@ -362,6 +486,8 @@ func _select_tab(index: int) -> void:
 	_style_section_buttons()
 	if _sim_world != null and _areas_box != null:
 		_refresh_areas()
+	if _sim_world != null and _rules_box != null and _tab == 3:
+		_refresh_rules()
 
 
 func _wrapped(text: String, color: Color = UiTheme.TEXT) -> Label:
@@ -465,6 +591,7 @@ func _build_ui() -> void:
 	_loan_box = _pages[2]
 	_rules_summary = UiTheme.label("", 14, UiTheme.MUTED)
 	_pages[3].add_child(_rules_summary)
+	_build_stamp_duty(_pages[3])
 	_rules_box = VBoxContainer.new()
 	_pages[3].add_child(_rules_box)
 	_deals_box = _pages[4]
@@ -579,7 +706,7 @@ func _add_ways() -> void:
 	var h: HousingSystem = w.housing
 	var slums: SlumSystem = w.slums
 	if h.homeless > 0:
-		_homes_box.add_child(_wrapped("Council Homes and Night Shelters (under Services) take people in. Job Training, Fair Pay and Rent Help (under City rules) stop more losing their homes.", UiTheme.MUTED))
+		_homes_box.add_child(_wrapped("Council Homes and Night Shelters (under Services) take people in. Job Training, Fair Pay and Rent Help (under Policies) stop more losing their homes.", UiTheme.MUTED))
 	if not slums.homes.is_empty():
 		var ready: int = slums.servable(w).size()
 		var better: Button = UiTheme.button("Improve %d slum homes for %s" % [ready, UiTheme.money(HousingSystem.improve_price(w))] if ready > 0 else "Improve slum homes (needs a clinic near them)", func() -> void: _do("improve"))
@@ -851,7 +978,7 @@ func _build_money(page: VBoxContainer) -> void:
 	overview.add_child(columns)
 	_income_rows = _money_column(columns, "Money in")
 	_cost_rows = _money_column(columns, "Money out")
-	var regular_income: Array[String] = ["Taxes", "Mines, factories and fuel", "Buses, trams and trains", "Highway tolls", "Specialities", "Mega projects", "Loans and shares"]
+	var regular_income: Array[String] = ["Taxes", "Stamp duty", "Mines, factories and fuel", "Buses, trams and trains", "Highway tolls", "Specialities", "Mega projects", "Loans and shares"]
 	for row_name: String in regular_income:
 		_add_money_row(row_name, _income_rows)
 	for row_name: String in ["Deals with neighbours", "Running costs of departments", "City staff", "Road repairs", "City rules", "Loan repayments"]:
