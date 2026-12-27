@@ -220,7 +220,9 @@ static func _is_glass(m: BaseMaterial3D) -> bool:
 
 
 static func _is_window(m: BaseMaterial3D) -> bool:
-	return m.resource_name.contains("FakeInterior")
+	# The panes of the brick rows ("FakeInterior"), of the suburban houses ("Window") and of the new homes ("glass_dark") light up at night.
+	var n: String = m.resource_name
+	return n.contains("FakeInterior") or n.contains("Window") or n.begins_with("glass_dark")
 
 
 static func _flat_colour(m: BaseMaterial3D) -> Color:

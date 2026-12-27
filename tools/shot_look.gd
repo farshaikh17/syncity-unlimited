@@ -25,7 +25,7 @@ func _go() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var out_dir: String = args[0] if args.size() > 0 else "/tmp/owner_shots"
 	var views: PackedStringArray = (args[1] if args.size() > 1 else "high,mid,close,night").split(",")
-	var world: SimWorld = LookCity.build()
+	var world: SimWorld = LookCity.build(args.size() > 3 and args[3] == "small")
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	_vp = SubViewport.new()
 	_vp.size = Vector2i(1280, 720)
