@@ -35,6 +35,7 @@ func setup(controller: ToolController) -> void:
 	_card.custom_minimum_size.x = 248.0
 	_card.add_theme_constant_override("separation", 5)
 	_panel.add_child(_card)
+	_card.minimum_size_changed.connect(_panel.reset_size, CONNECT_DEFERRED)
 	_name = _add_card_label(18)
 	_cost = _add_card_label(14)
 	_purpose = _add_card_label(14)
@@ -53,6 +54,9 @@ func _on_preview_changed(text: String, ok: bool) -> void:
 	var building: Dictionary = _controller.preview_building
 	var is_building: bool = not building.is_empty()
 	_has_preview = is_building or not text.is_empty()
+	if not _has_preview:
+		_panel.hide()
+		return
 	_card.visible = is_building
 	_label.visible = not is_building
 	_label.text = text
