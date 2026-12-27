@@ -3,7 +3,13 @@ extends SceneTree
 ## Run: VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --script res://tools/shot_look.gd -- <out folder> [views: high,mid,close,night] [quality 0-3]
 ## Prints draw calls and triangles per view (picture plus shadows) and the owner-building counts.
 
-const FOCUS_TILE: Vector2i = Vector2i(66, 70)
+## Three fixed cameras: the tile in the middle of the picture and the distance. They look at the downtown blocks and the sea promenade.
+const CAMERAS: Dictionary = {
+	"high": {"tile": Vector2i(66, 72), "zoom": 340.0},
+	"mid": {"tile": Vector2i(70, 77), "zoom": 140.0},
+	"close": {"tile": Vector2i(68, 79), "zoom": 55.0},
+	"night": {"tile": Vector2i(70, 77), "zoom": 140.0},
+}
 
 var _vp: SubViewport
 var _main: Node3D
@@ -43,11 +49,12 @@ func _go() -> void:
 	var icons: Node = _main.get_node_or_null("ProblemIcons")
 	if icons != null:
 		icons.set("visible", false)
-	var focus: Vector3 = world.terrain.tile_to_world(FOCUS_TILE.x, FOCUS_TILE.y)
 	print("| View | Draw calls | Triangles |")
 	print("|---|---:|---:|")
 	for view: String in views:
-		var zoom: float = {"high": 340.0, "mid": 140.0, "close": 60.0, "night": 140.0}.get(view, 95.0)
+		var cam_cfg: Dictionary = CAMERAS.get(view, CAMERAS["mid"]) as Dictionary
+		var zoom: float = float(cam_cfg["zoom"])
+		var focus: Vector3 = world.terrain.tile_to_world((cam_cfg["tile"] as Vector2i).x, (cam_cfg["tile"] as Vector2i).y)
 		day_night.apply_time(0.04 if view == "night" else 0.42)
 		rig.start_at(focus, zoom)
 		for i: int in range(10):

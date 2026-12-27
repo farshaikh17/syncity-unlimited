@@ -22,9 +22,15 @@ static func _test_table(assert_fn: Callable) -> void:
 	assert_fn.call(rows.size() >= 8, "The table has a row for every building model")
 	var all_files: bool = true
 	for row_v: Variant in rows:
+		var id: String = str((row_v as Dictionary)["id"])
+		var folder: String = OwnerModels.model_folder(id)
 		for tier: String in ["near", "mid", "far"]:
-			all_files = all_files and ResourceLoader.exists("res://assets/models/owner/street_buildings/%s_%s.glb" % [str((row_v as Dictionary)["id"]), tier])
-	assert_fn.call(all_files, "Every row of the table has its near, mid and far file")
+			# The suburban houses come as a near and a far file; the near one serves as the middle level.
+			if tier == "mid" and folder == "houses":
+				continue
+			all_files = all_files and ResourceLoader.exists("res://assets/models/owner/%s/%s_%s.glb" % [folder, id, tier])
+		all_files = all_files and not OwnerModels.street_building(id).is_empty()
+	assert_fn.call(all_files, "Every row of the table has its files and loads")
 	assert_fn.call(OwnerBuildingTable.theme_allowed("") and OwnerBuildingTable.theme_allowed("european") and not OwnerBuildingTable.theme_allowed("indian"), "Only the plain, European and American looks use the brick buildings")
 
 
@@ -44,13 +50,19 @@ static func _test_choice(assert_fn: Callable) -> void:
 	assert_fn.call(seen.size() >= 2, "Neighbouring homes get different models (%d kinds)" % seen.size())
 	# Wealth and density are separate: a dense poor area gets plain towers, a rich low-density area gets houses.
 	var poor_dense: Array[String] = _ids(1, 3, 1)
+	var rich_dense: Array[String] = _ids(1, 3, 3)
 	var rich_sparse: Array[String] = _ids(1, 1, 3)
-	assert_fn.call(poor_dense.has("Street_Row_05") and not poor_dense.has("Street_Row_01"), "Dense poor homes get towers, not houses")
-	assert_fn.call(not rich_sparse.is_empty() and not rich_sparse.has("Street_Row_05") and not rich_sparse.has("Street_Row_02"), "Rich low-density homes get low buildings, not towers")
-	assert_fn.call(_ids(1, 3, 3) == poor_dense, "Wealth alone does not change a dense tower choice")
-	assert_fn.call(_ids(1, 1, 1) != _ids(1, 1, 3), "At the same density, wealth changes the choice")
-	assert_fn.call(_ids(2, 3, 2, false, "offices").has("Street_Row_05"), "Offices get a tall model")
+	var poor_sparse: Array[String] = _ids(1, 1, 1)
+	var no_house: Callable = func(id: String) -> bool: return not id.begins_with("suburban_house") and not id.begins_with("Street_")
+	assert_fn.call(not poor_dense.is_empty() and poor_dense.all(no_house), "Dense poor homes get towers, not houses or low rows")
+	assert_fn.call(not rich_dense.is_empty() and rich_dense.all(no_house), "Dense rich homes get towers too: wealth does not turn a tower into a house")
+	assert_fn.call(not rich_sparse.is_empty() and rich_sparse.all(func(id: String) -> bool: return id.begins_with("suburban_house")), "Rich low-density homes get houses with gardens, never towers")
+	assert_fn.call(not poor_sparse.is_empty() and poor_sparse.all(func(id: String) -> bool: return id.begins_with("suburban_house")), "Poor low-density homes get houses too: density decides the kind of building")
+	assert_fn.call(_ids(1, 2, 2).all(func(id: String) -> bool: return id.begins_with("Street_Row") or id.begins_with("Building-")), "The middle density gets the brick buildings")
+	assert_fn.call(_ids(2, 3, 2, false, "offices").has("Skyscraper-01"), "Offices downtown get a tall model")
+	assert_fn.call(not OwnerBuildingTable.candidates(2, 3, 2, "offices", false, 20.0).any(func(r: Dictionary) -> bool: return str(r["id"]).begins_with("Skyscraper")), "A low plot does not get a skyscraper")
 	assert_fn.call(_ids(1, 2, 2, true).all(func(id: String) -> bool: return id.begins_with("Street_Corner")), "Corner plots get corner models")
+	assert_fn.call(OwnerBuildingTable.pick(1, 3, 2, "flats", true, 3).begins_with("Building-") or OwnerBuildingTable.pick(1, 3, 2, "flats", true, 3).begins_with("Skyscraper"), "A dense corner plot with no corner tower falls back to a tower")
 	assert_fn.call(OwnerBuildingTable.pick(3, 2, 1, "heavy", false, 5) == "", "Industry keeps its old model until a row is added for it")
 	assert_fn.call(OwnerBuildingTable.slots_for(16.0, 1, "home") == 2 and OwnerBuildingTable.slots_for(8.0, 1, "home") == 1 and OwnerBuildingTable.slots_for(16.0, 3, "flats") == 1, "Wide plots take two houses, towers take the whole plot")
 

@@ -213,6 +213,13 @@ func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 		if (t.x + t.y) % 4 == 1:
 			b["double_lamps"].append(Transform3D(Basis(Vector3.UP, road_yaw + PI * 0.5), base + along_vec * 2.4))
 
+	# Rows of street trees: every other tile on the side with no lamp, and on roads both sides, so a street reads as a tree-lined street.
+	if deg == 2 and (mask == 10 or mask == 5) and not planted and (r_type == "street" or r_type == "road") and not sim_world.road_graph.extras.rail.has(t):
+		var lane_tree: float = -1.0 if (t.x + t.y) % 2 == 0 else (1.0 if r_type == "road" else 0.0)
+		if lane_tree != 0.0:
+			var tree_scale: float = rng.randf_range(0.66, 0.84)
+			b["trees"].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * tree_scale), base + side_vec * (lane_tree * (half_w + 0.3)) + Vector3(0.0, 0.04, 0.0)))
+
 	# Intersections: traffic lights on road/avenue, stop signs on streets, fire hydrants at corners
 	if deg >= 3:
 		var sp_pos: Vector3 = base + Vector3(half_w - 0.2, 0.0, half_w - 0.2)

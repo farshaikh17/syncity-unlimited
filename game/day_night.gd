@@ -308,8 +308,8 @@ func _configure_sun_shadows() -> void:
 	sun_light.directional_shadow_max_distance = 620.0
 	sun_light.directional_shadow_fade_start = 0.82
 	sun_light.directional_shadow_pancake_size = 24.0
-	sun_light.shadow_bias = 0.03
-	sun_light.shadow_normal_bias = 1.2
+	sun_light.shadow_bias = 0.05
+	sun_light.shadow_normal_bias = 2.2
 	sun_light.shadow_blur = 1.05
 
 

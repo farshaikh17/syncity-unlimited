@@ -86,7 +86,7 @@ static func street_building(building_id: String) -> Dictionary:
 	if folder != "houses":
 		# Glass towers get windows drawn by the shader at every level; brick rows keep their pattern and get their own colours.
 		var glass_tower: bool = building_id.begins_with("Skyscraper") or building_id.begins_with("Building-Big-Wide")
-		var hue: float = float(building_id.hash() % 4)
+		var hue: float = float(building_id.hash() % 3)
 		for mesh: ArrayMesh in [near_mesh, mid_mesh, far_mesh]:
 			OwnerBuildingBake.apply_facade(mesh, 1 if glass_tower else 0, far_box.size, hue)
 	var pack: Dictionary = {

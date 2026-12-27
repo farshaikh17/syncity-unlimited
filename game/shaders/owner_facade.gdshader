@@ -111,9 +111,9 @@ void fragment() {
 		float fv = fract(v / floor_m);
 		float bay = floor((u + 200.0) / bay_m);
 		vec3 base = vec3(0.10, 0.20, 0.32);
-		if (glass_hue > 0.5 && glass_hue < 1.5) base = vec3(0.08, 0.24, 0.22);
-		if (glass_hue >= 1.5 && glass_hue < 2.5) base = vec3(0.20, 0.23, 0.27);
-		if (glass_hue >= 2.5) base = vec3(0.26, 0.20, 0.15);
+		float gh = floor(idh2 * 3.0);
+		if (gh > 0.5 && gh < 1.5) base = vec3(0.08, 0.24, 0.22);
+		if (gh >= 1.5) base = vec3(0.20, 0.23, 0.27);
 		// Sky in the glass: brighter higher up, with a slow shimmer from floor to floor.
 		float sky = 0.62 + 0.38 * clamp(v / 80.0, 0.0, 1.0) + 0.12 * (h21(vec2(fl, bay)) - 0.5);
 		vec3 glass = base * sky;
