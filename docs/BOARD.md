@@ -27,15 +27,17 @@ Only the owner merges. Every AI ends with `Ready to merge: <link>` or `Not ready
 | Gemini Blender 1 | Towers and houses, then industry and farm models | outside Git |
 | Gemini Blender 2 | Street buildings, services, parks, landmarks (5.2) | outside Git |
 | Gemini Blender 3 | Advisers' 3D pictures (5.5) | outside Git |
-| Gemini Code 1 Tools | Finding tools (3.1 to 3.4) | [GEMINI.md](GEMINI.md) |
+| Gemini Code 1 Tools | Finding tools (3.1 to 3.4) | `gemini/finding-tools` |
+| Gemini Code 2 | How a city starts: historic highway and railway, buying connections, buying land up to the next city | `gemini/city-start` |
+| Gemini Code 3 | Planting trees, living farms, camera tilt and zoom limit | `gemini/trees-farms-camera` |
 | Gemini hourly E | Textures | Drive |
 | Gemini hourly F | Road and traffic logic (2.5, 2.7, 2.9 lights and signs); Claude (this project) puts it in the game | Drive |
 | Gemini hourly G | Sample cities and the main test city (6.1) | Drive |
 | OpenCode Build 1 | Placing buildings (2.1, 2.3), then the coal mine (2.4) and undo (part of 2.9) | |
 | Claude (this project) | Testing, and bringing Gemini's Drive work into the game | |
 
-### Waiting for the owner's merge
-Nothing after #598 is merged yet. Order: #610 (tap "Ready for review"), #606, #607, #608, #609, #611, #612, #613, then #614 and #616 if their pictures are liked. #616 replaces #615 and #597. #610 holds #599 to #605 (items 1.1 to 1.7 and 2.2); #606 is 2.8, #607 4.1, #608 4.2, #609 4.4.
+### Merged on 27 December
+#606 to #613, #615 (with #597) and #616 are merged, and the checks on `main` pass. #614 (new brick buildings) waits for the owner's decision on its pictures.
 
 ### Other open pull requests
 - #617 (more owner models, draft, not yet used by the game) goes with the second Claude's look job. #596: on hold.

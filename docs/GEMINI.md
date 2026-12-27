@@ -19,7 +19,9 @@ A job keeps its owner until it is finished or the owner of the project moves it.
 
 | Id | Job | Owner |
 |---|---|---|
-| G-01 | Finding tools (3.1 to 3.4) | Code 1 Tools |
+| G-01 | Finding tools (3.1 to 3.4), branch `gemini/finding-tools` | Code 1 Tools |
+| G-11 | How a city starts: historic highway and railway, buying connections, buying land up to the next city, branch `gemini/city-start` | Code 2 |
+| G-12 | Planting trees, living farms, camera tilt and zoom limit, branch `gemini/trees-farms-camera` | Code 3 |
 | G-02, G-03, G-04 | Models in the game, look of the maps | **not Gemini**: the second Claude |
 | G-05, G-07, G-08 | Road bends (2.5), small roundabout (2.7), lights and signs (2.9) | hourly F writes the logic, saved in Drive; Claude in this project puts it in the game |
 | G-06, G-09 | Bridges and tunnels (2.6), transport (4.3) | **not Gemini**: the second Claude |
