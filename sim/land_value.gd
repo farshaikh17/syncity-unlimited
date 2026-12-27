@@ -66,6 +66,11 @@ static func step_base_rows(world: SimWorld, y_start: int, y_end: int) -> void:
 	var t2b: PackedInt32Array = world.tile_to_building
 	var sl: PackedByteArray = world.sanctuary_layer.raw_bytes()
 	var wf: PackedByteArray = world.waterfront.layer.raw_bytes()
+	var fb: PackedByteArray = world.wide.forest.raw_bytes()
+	var has_trees: bool = world.wide.forest_count > 0
+	var tree_per: float = float(lv_cfg.get("tree_bonus_per_tile", 2.0))
+	var tree_cap: float = float(lv_cfg.get("tree_bonus_cap", 10.0))
+	var tree_rad: int = maxi(1, int(lv_cfg.get("tree_radius", 2)))
 	var sanctuary_bonus: float = float(lv_cfg.get("sanctuary_bonus", 15.0))
 	var waterfront_bonus: float = float((world.tuning.get("waterfront", {}) as Dictionary).get("land_bonus", 10.0))
 	var districts: DistrictsSystem = world.wide.districts
@@ -119,6 +124,26 @@ static func step_base_rows(world: SimWorld, y_start: int, y_end: int) -> void:
 			if beside:
 				view += waterfront_bonus * (0.4 if taller_beside else 1.0)
 		val += view
+		# Planted trees gently lift nearby land value up to a modest cap.
+		if has_trees and tree_per > 0.0 and tree_cap > 0.0:
+			var t_bonus: float = 0.0
+			var xi3: int = i % world.width
+			var yi3: int = i / world.width
+			var y0: int = maxi(0, yi3 - tree_rad)
+			var y1: int = mini(world.height - 1, yi3 + tree_rad)
+			var x0: int = maxi(0, xi3 - tree_rad)
+			var x1: int = mini(world.width - 1, xi3 + tree_rad)
+			for ty3: int in range(y0, y1 + 1):
+				var row3: int = ty3 * world.width
+				for tx3: int in range(x0, x1 + 1):
+					if fb[row3 + tx3] > 0:
+						t_bonus += tree_per
+						if t_bonus >= tree_cap:
+							t_bonus = tree_cap
+							break
+				if t_bonus >= tree_cap:
+					break
+			val += t_bonus
 		lv[i] = clampf(val, 0.0, 255.0)
 	for t_v: Variant in rg.extras.side:
 		var beside: Vector2i = t_v as Vector2i
