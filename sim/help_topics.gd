@@ -89,11 +89,29 @@ const TOPICS: Array[Dictionary] = [
 ]
 
 
+const MORE_PATH: String = "res://data/help_extra.json"
+
+static var _all: Array[Dictionary] = []
+
+
+## The topics above and the question-and-answer ones in data/help_extra.json, read once.
+static func all_topics() -> Array[Dictionary]:
+	if _all.is_empty():
+		_all.assign(TOPICS)
+		var file: FileAccess = FileAccess.open(MORE_PATH, FileAccess.READ)
+		if file != null:
+			var parsed: Variant = JSON.parse_string(file.get_as_text())
+			if parsed is Array:
+				for t_v: Variant in (parsed as Array):
+					_all.append(t_v as Dictionary)
+	return _all
+
+
 ## Topics that match every word of the query. An empty query gives all of them.
 static func search(query: String) -> Array[Dictionary]:
 	var words: PackedStringArray = query.strip_edges().to_lower().split(" ", false)
 	var out: Array[Dictionary] = []
-	for t: Dictionary in TOPICS:
+	for t: Dictionary in all_topics():
 		var hay: String = ("%s %s %s" % [t["title"], t["tags"], t["text"]]).to_lower()
 		var ok: bool = true
 		for w: String in words:

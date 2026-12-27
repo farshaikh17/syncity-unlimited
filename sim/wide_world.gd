@@ -300,9 +300,49 @@ func stat(world: SimWorld, name: String) -> float:
 			return float(scenarios_won_total + (1 if scenario.status == "won" else 0))
 		"region_cities":
 			return float(region_cities)
+		"months":
+			return float(world.month_count)
+		"loans":
+			return float(world.budget.loans.size())
+		"upkeep":
+			return float(world.budget.last_road_upkeep + world.budget.last_utility_upkeep + world.budget.last_service_upkeep)
+		"life_expectancy":
+			return world.civics.life_expectancy()
+		"policies":
+			return float(world.policies.active.size())
+		"max_tax":
+			var highest: float = 0.0
+			for cat: int in [Zones.Category.RESIDENTIAL, Zones.Category.COMMERCIAL, Zones.Category.INDUSTRIAL]:
+				for tier: int in [1, 2, 3]:
+					highest = maxf(highest, world.demand_model.get_tax_rate(cat, tier))
+			return highest
+		"abandoned", "poor_towers", "rich_villas", "taller_homes", "heavy_industry":
+			return float(_count_buildings(world, name))
 	if name.begins_with("service:"):
 		return float(world.services.count_built(name.trim_prefix("service:")))
 	return 0.0
+
+
+func _count_buildings(world: SimWorld, kind: String) -> int:
+	var n: int = 0
+	for b_v: Variant in world.buildings.values():
+		var b: Dictionary = b_v as Dictionary
+		var cat: int = int(b.get("zone_cat", 0))
+		var density: int = int(b.get("density", 1))
+		var tier: int = int(b.get("tier", 1))
+		var home: bool = cat == Zones.Category.RESIDENTIAL
+		match kind:
+			"abandoned":
+				n += int(bool(b.get("abandoned", false)))
+			"poor_towers":
+				n += int(home and density == 3 and tier == 1)
+			"rich_villas":
+				n += int(home and density == 1 and tier == 3)
+			"taller_homes":
+				n += int(home and density >= 2)
+			"heavy_industry":
+				n += int(cat == Zones.Category.INDUSTRIAL and density == 3)
+	return n
 
 
 func to_dict() -> Dictionary:

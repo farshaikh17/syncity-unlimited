@@ -1,0 +1,192 @@
+[
+ {
+  "title": "Why does nobody move in?",
+  "tags": "homes growth jobs roads",
+  "text": "Homes need zoned land touching a road that carries both power and water. Make sure you also zone nearby shops or industry so newcomers have jobs."
+ },
+ {
+  "title": "How do I start my city?",
+  "tags": "start begin tutorial zones",
+  "text": "Build a road loop, place power and water beside it, and paint R, C, and I zones. Buildings grow automatically within months."
+ },
+ {
+  "title": "How does game time work?",
+  "tags": "month speed pause time",
+  "text": "A month is the normal step for budgets, growth, and trade deals. You can pause or change speed anytime while planning new blocks."
+ },
+ {
+  "title": "Do I place houses myself?",
+  "tags": "zones houses automatic growth",
+  "text": "No, homes, shops, and factories grow automatically inside the zones you paint. You only place roads, utilities, parks, transit stops, and public buildings."
+ },
+ {
+  "title": "What do the demand bars show?",
+  "tags": "demand RCI bars zoning",
+  "text": "The bars show what the city wants: homes, shops or industry. Zone more of a kind whose bar is up, and hold back on one whose bar is down."
+ },
+ {
+  "title": "How do I clear a lot?",
+  "tags": "bulldozer clear demolish unzone",
+  "text": "Select the bulldozer tool to clear roads, zones, or worn-out buildings. Clearing a zoned lot leaves the zone painted unless you also unzone it."
+ },
+ {
+  "title": "Should I follow every adviser tip?",
+  "tags": "advisers tips warnings alerts",
+  "text": "Advisers warn you early when roads, services, or budgets need care. Fix urgent shortages first and add extras once income is green."
+ },
+ {
+  "title": "Do cheats turn off achievements?",
+  "tags": "cheats achievements sandbox locked",
+  "text": "Yes, enabling any cheat blocks achievements for that city permanently. Keep cheats off if you want to unlock milestones on that save."
+ },
+ {
+  "title": "Why does this block lack power?",
+  "tags": "blackout power unpowered road",
+  "text": "Check that the street links cleanly to the road touching your power plant. If linked, add power capacity or raise power funding."
+ },
+ {
+  "title": "Why are these taps dry?",
+  "tags": "dry water taps pump",
+  "text": "Make sure the block's road connects to a road with a water pump or tower. If the grid is joined, add water capacity or raise water funding."
+ },
+ {
+  "title": "Why did power use jump?",
+  "tags": "seasons power water spike",
+  "text": "Seasons shift how much power and water people use. Keep a small spare margin so peak summers and winters never cause outages."
+ },
+ {
+  "title": "Why is my water polluted?",
+  "tags": "water pollution pump treatment",
+  "text": "A pump placed near heavy industry or dirty runoff pulls pollution into your water. Move pumps to clean ground or add water treatment."
+ },
+ {
+  "title": "Coal or clean power first?",
+  "tags": "coal wind solar smog",
+  "text": "Fossil plants give cheap early power but add smog that hurts health. Switch to wind, solar, or hydro once monthly income allows."
+ },
+ {
+  "title": "Why are there poor towers?",
+  "tags": "density wealth towers villas",
+  "text": "Density and wealth are separate, so poor towers and rich villas both exist. Add parks and services to lift local wealth."
+ },
+ {
+  "title": "How do I grow rich villas?",
+  "tags": "villas wealth parks land value",
+  "text": "Keep low-density homes clean, quiet, and covered by parks, clinics, schools, and police. Wealthy families move in as land value rises."
+ },
+ {
+  "title": "How do I grow tall buildings?",
+  "tags": "towers skyscrapers density avenues",
+  "text": "Zone higher density near wide avenues, transit stops, and strong services. Tall towers grow once demand and road capacity support them."
+ },
+ {
+  "title": "Why are buildings turning empty?",
+  "tags": "abandoned empty commute taxes",
+  "text": "People leave over long commutes, high taxes, or missing power, water, or safety. Fix the local issue and empty lots refill naturally."
+ },
+ {
+  "title": "Why are my zones still empty?",
+  "tags": "empty zones demand unzone",
+  "text": "Empty zones mean low demand, high taxes, or missing road utilities. Unzone extra blocks and build where demand bars are positive."
+ },
+ {
+  "title": "Where should I zone shops?",
+  "tags": "shops commercial avenues traffic",
+  "text": "Place commercial zones along busy avenues and between homes and workplaces. Shops thrive on steady foot traffic, transit stops, and low crime."
+ },
+ {
+  "title": "Where should I place industry?",
+  "tags": "industry factories downwind freight",
+  "text": "Place heavy industry downwind of homes and water pumps, buffered by trees or shops. Give factories direct avenue or rail links for freight."
+ },
+ {
+  "title": "Do rich districts need modest homes?",
+  "tags": "workers wealth villas affordable",
+  "text": "Shops and services need workers from every wealth tier, not only rich villas. Keep modest homes linked by transit so jobs stay filled."
+ },
+ {
+  "title": "How do I clear traffic jams?",
+  "tags": "traffic jams avenues intersections",
+  "text": "Upgrade jammed streets to avenues, add parallel routes, and place transit stops nearby. Spacing intersections further apart also helps."
+ },
+ {
+  "title": "How do I shorten long commutes?",
+  "tags": "commute jobs transit distance",
+  "text": "Zone shops and clean jobs closer to homes instead of across the map. Adding bus stops or rail stations along corridors cuts travel time."
+ },
+ {
+  "title": "Why are my roads deteriorating?",
+  "tags": "potholes roads maintenance slider",
+  "text": "Low transport funding slows maintenance and wears down busy streets. Raise the transport slider to restore smooth speeds and buses."
+ },
+ {
+  "title": "Are dead-end streets bad?",
+  "tags": "dead-end loops cul-de-sac traffic",
+  "text": "Short cul-de-sacs suit quiet villas, but dense blocks jam with only one exit. Connect busy neighbourhoods into loops for smooth access."
+ },
+ {
+  "title": "Why am I losing money monthly?",
+  "tags": "deficit budget upkeep money",
+  "text": "Monthly upkeep for roads, services, policies, or imports exceeds tax income. Trim underused sliders, pause building, or nudge taxes up."
+ },
+ {
+  "title": "Are there cents or decimals?",
+  "tags": "money whole numbers decimals currency",
+  "text": "No, all city money is counted in plain whole numbers. Every monthly tax receipt, upkeep bill, and trade payment settles cleanly without fractions."
+ },
+ {
+  "title": "What tax rate works best?",
+  "tags": "tax rate demand budget",
+  "text": "Keep taxes near the middle while growing, adjusting one notch at a time. High taxes cool demand, while very low taxes drain cash."
+ },
+ {
+  "title": "How do service funding sliders work?",
+  "tags": "sliders funding budget capacity",
+  "text": "Each slider scales capacity, reach, and monthly cost together. Match funding to real usage so you never pay for empty rooms."
+ },
+ {
+  "title": "When should I take a loan?",
+  "tags": "loan debt interest cash",
+  "text": "Borrow only to fix an urgent shortage or fund income-making growth. Repay loans once monthly cash turns green to keep interest small."
+ },
+ {
+  "title": "Are city policies worth the cost?",
+  "tags": "policies ordinances perks upkeep",
+  "text": "Policies grant targeted perks for a monthly fee and trade-off. Enable them only when your monthly surplus covers the upkeep."
+ },
+ {
+  "title": "How do I reduce city crime?",
+  "tags": "crime police safety jobs",
+  "text": "Place or upgrade police stations near homes and shops, and fund them well. Steady jobs and strong education also lower crime over time."
+ },
+ {
+  "title": "How do I prevent big fires?",
+  "tags": "fire stations towers industry",
+  "text": "Cover tall towers and factories with well-funded fire stations on clear roads. Fast engine access stops small sparks from spreading."
+ },
+ {
+  "title": "Why should I build schools?",
+  "tags": "schools education libraries college",
+  "text": "Schools, libraries, and colleges unlock cleaner businesses, better wages, and lower crime. Start with elementary schools and expand upward."
+ },
+ {
+  "title": "Why are citizens getting sick?",
+  "tags": "sick health pollution clinics",
+  "text": "Low health comes from missing clinics, polluted air or water, or piling rubbish. Fix pollution first, then add or upgrade nearby clinics."
+ },
+ {
+  "title": "Can my city recover from disasters?",
+  "tags": "disasters rebuild recovery ruins",
+  "text": "Yes, every city can rebuild step by step after a major disaster. Clear ruined lots, restore utilities, and keep emergency funding steady."
+ },
+ {
+  "title": "How do I clear air smog?",
+  "tags": "smog air pollution trees",
+  "text": "Move dirty factories downwind, plant tree buffers, and adopt clean power. Strong public transit also cuts exhaust on busy avenues."
+ },
+ {
+  "title": "What do parks actually do?",
+  "tags": "parks land value noise happiness",
+  "text": "Parks lift nearby land value, soften road noise, and boost citizen health and happiness. Tuck small parks near both modest towers and rich villas."
+ }
+]
