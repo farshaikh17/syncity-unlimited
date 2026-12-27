@@ -251,6 +251,8 @@ static func _refresh_theme() -> void:
 	_theme.set_color("font_color", "CheckBox", TEXT)
 	_theme.set_color("font_hover_color", "CheckBox", TEXT)
 	_theme.set_color("font_pressed_color", "CheckBox", TEXT)
+	_theme.set_color("font_hover_pressed_color", "CheckBox", TEXT)
+	_theme.set_color("font_focus_color", "CheckBox", TEXT)
 	_theme.set_stylebox("normal", "LineEdit", box(WELL, RADIUS_BUTTON, 10))
 	_theme.set_stylebox("focus", "LineEdit", focus_ring(RADIUS_BUTTON))
 	_theme.set_color("font_color", "LineEdit", TEXT)

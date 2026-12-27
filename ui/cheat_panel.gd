@@ -16,6 +16,7 @@ var _button: Button
 var _panel: PanelContainer
 var _checks: Dictionary = {} # flag -> CheckBox
 var _note: Label
+var _quiet_labels: Array[Label] = []
 var _brush_box: VBoxContainer
 var _brush_kind: String = ""
 var _brush_radius: int = 3
@@ -137,8 +138,10 @@ func _build_ui() -> void:
 	box.add_theme_constant_override("separation", 6)
 	box.custom_minimum_size = Vector2(300, 0)
 	_panel.add_child(box)
-	box.add_child(UiTheme.label("Cheats", 20))
-	_note = UiTheme.label("", 13, UiTheme.MUTED)
+	var title: Label = UiTheme.label("Cheats", 20)
+	title.remove_theme_color_override("font_color")
+	box.add_child(title)
+	_note = _quiet_label("", 13)
 	box.add_child(_note)
 	var money: HBoxContainer = HBoxContainer.new()
 	for amount: int in [100_000, 1_000_000, 10_000_000]:
@@ -170,14 +173,14 @@ func _build_ui() -> void:
 		if _buildings != null:
 			_buildings.finish_construction()))
 	var water: HBoxContainer = HBoxContainer.new()
-	water.add_child(UiTheme.label("Dig a", 15, UiTheme.MUTED))
+	water.add_child(_quiet_label("Dig a", 15))
 	water.add_child(UiTheme.button("Pond", func() -> void: _use_terrain(TerrainTools.Tool.LAKE), "Click the map to dig a lake"))
 	water.add_child(UiTheme.button("River", func() -> void: _use_terrain(TerrainTools.Tool.RIVER), "Drag on the map to dig a river"))
 	box.add_child(water)
 	_brush_box = VBoxContainer.new()
 	_brush_box.add_theme_constant_override("separation", 4)
 	var res: HBoxContainer = HBoxContainer.new()
-	res.add_child(UiTheme.label("Add", 15, UiTheme.MUTED))
+	res.add_child(_quiet_label("Add", 15))
 	for pair: Array in RESOURCES:
 		var kind: String = str(pair[0])
 		res.add_child(UiTheme.button(str(pair[1]), func() -> void:
@@ -197,6 +200,18 @@ func _build_ui() -> void:
 		_world.deposits.refill()
 		_note.text = "Coal, oil and ore are back as they were at the start.", "Puts back the coal, oil and ore your mines and wells took out"))
 	box.add_child(_brush_box)
+	UiTheme.add_listener(_refresh_label_colours)
+
+
+func _quiet_label(text: String, font_size: int) -> Label:
+	var label: Label = UiTheme.label(text, font_size, UiTheme.MUTED)
+	_quiet_labels.append(label)
+	return label
+
+
+func _refresh_label_colours() -> void:
+	for label: Label in _quiet_labels:
+		label.add_theme_color_override("font_color", UiTheme.MUTED)
 
 
 func _use_terrain(tool_id: int) -> void:
