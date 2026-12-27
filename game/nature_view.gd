@@ -5,6 +5,11 @@ extends Node3D
 const SPECIES_COUNT: int = 6
 const SIZES_PER_SPECIES: int = 3
 const LOD_FULL_DIST: float = 210.0
+## Trees closer than this (cell middle) are the 500-triangle owner models; further out the cheap shapes. Cells with a very thick forest keep the cheap shape too.
+const OWNER_TREE_DIST: float = 50.0
+const OWNER_TREE_MAX_PER_CELL: int = 90
+## Bushes: the 500-triangle owner bush only very close, a cheap one further out.
+const OWNER_BUSH_DIST: float = 40.0
 const LOD_MID_DIST: float = 700.0
 const LOD_BILLBOARD_DIST: float = 2600.0
 const DETAIL_DIST: float = 190.0
@@ -31,6 +36,7 @@ var _dirty_cells: Dictionary = {}
 var _seen_services: Dictionary = {}
 var _seen_utilities: Dictionary = {}
 var _full: Array[ChunkedMultiMesh] = []
+var _owner_full: Array[ChunkedMultiMesh] = []
 var _mid_crown: ChunkedMultiMesh
 var _mid_cone: ChunkedMultiMesh
 var _far: ChunkedMultiMesh
@@ -40,6 +46,7 @@ var _far_xforms: Dictionary = {} # Vector2i cell -> Array[Transform3D]
 var _far_colors: Dictionary = {} # Vector2i cell -> PackedColorArray
 var _dirty_far: Dictionary = {} # Vector2i group of 2 x 2 cells
 var _bushes: ChunkedMultiMesh
+var _owner_bushes: ChunkedMultiMesh
 var _rocks: ChunkedMultiMesh
 var _tufts: ChunkedMultiMesh
 
@@ -70,13 +77,17 @@ func set_lod_scale(lod: float) -> void:
 	var s: float = maxf(0.35, lod)
 	_ensure_assets()
 	for f: ChunkedMultiMesh in _full:
-		f.set_range(0.0, LOD_FULL_DIST * s)
+		f.set_range(OWNER_TREE_DIST * s if not _owner_full.is_empty() else 0.0, LOD_FULL_DIST * s)
+	for f: ChunkedMultiMesh in _owner_full:
+		f.set_range(0.0, OWNER_TREE_DIST * s)
 	for f: ChunkedMultiMesh in [_shade_crown, _shade_cone]:
 		f.set_range(0.0, LOD_FULL_DIST * s)
 	for m: ChunkedMultiMesh in [_mid_crown, _mid_cone]:
 		m.set_range(LOD_FULL_DIST * s, LOD_MID_DIST * s)
 	_far.set_range(LOD_MID_DIST * s, LOD_BILLBOARD_DIST)
-	_bushes.set_range(0.0, DETAIL_DIST * s)
+	_bushes.set_range(OWNER_BUSH_DIST * s if _owner_bushes != null else 0.0, DETAIL_DIST * s)
+	if _owner_bushes != null:
+		_owner_bushes.set_range(0.0, OWNER_BUSH_DIST * s)
 	_rocks.set_range(0.0, DETAIL_DIST * 1.4 * s)
 	_tufts.set_range(0.0, TUFT_DIST * s)
 
@@ -397,8 +408,16 @@ func _rebuild_cell(cell: Vector2i) -> void:
 			far_x.append(_reshape(xf, SPECIES_FAR[sp] * FAR_GROW, FAR_SHAPE))
 			far_c.append(TreeModels.SPECIES_COLOR[sp])
 
+	var in_cell: int = 0
+	for sp: int in range(SPECIES_COUNT):
+		in_cell += (full[sp] as Array[Transform3D]).size()
 	for sp: int in range(SPECIES_COUNT):
 		_full[sp].set_cell(cell, full[sp] as Array[Transform3D])
+		if not _owner_full.is_empty():
+			var crowd: bool = in_cell > OWNER_TREE_MAX_PER_CELL
+			_owner_full[sp].set_cell(cell, full[sp] as Array[Transform3D])
+			if crowd:
+				_owner_full[sp].set_cell_look(cell, _full[sp].mesh, _foliage_mat)
 	_mid_crown.set_cell(cell, crown_x, crown_c)
 	_mid_cone.set_cell(cell, cone_x, cone_c)
 	_shade_crown.set_cell(cell, crown_x)
@@ -485,6 +504,8 @@ func _rebuild_ground_details(cell: Vector2i, tiles: Dictionary) -> void:
 		if rng.randf() < 0.35:
 			tufts.append(_scatter(rng, c, gy - 0.02, 3.4, Vector3.ONE * rng.randf_range(0.75, 1.25)))
 	_bushes.set_cell(cell, bushes)
+	if _owner_bushes != null:
+		_owner_bushes.set_cell(cell, bushes)
 	_rocks.set_cell(cell, rocks)
 	_tufts.set_cell(cell, tufts)
 
@@ -499,37 +520,29 @@ func _ensure_assets() -> void:
 		return
 	_foliage_mat = ShaderNoise.make_material("res://game/shaders/foliage.gdshader")
 	for sp: int in range(SPECIES_COUNT):
+		_full.append(_add_layer("TreesFull_%d" % sp, TreeModels.species(sp), OWNER_TREE_DIST, LOD_FULL_DIST, false, false))
 		var pair: Dictionary = OwnerModels.tree_species(sp)
 		if not pair.is_empty():
-			_full.append(_add_layer_mat("TreesFull_%d" % sp, pair["near"] as Mesh, null, 0.0, LOD_FULL_DIST, false, false))
-		else:
-			_full.append(_add_layer("TreesFull_%d" % sp, TreeModels.species(sp), 0.0, LOD_FULL_DIST, false, false))
-	var crown_pair: Dictionary = OwnerModels.tree_species(1)
-	var cone_pair: Dictionary = OwnerModels.tree_species(0)
-	if not crown_pair.is_empty():
-		_mid_crown = _add_layer_mat("TreesMidCrown", crown_pair["mid"] as Mesh, null, LOD_FULL_DIST, LOD_MID_DIST, false, false)
-	else:
-		_mid_crown = _add_layer("TreesMidCrown", TreeModels.simple_crown(MID_CROWN.y, MID_CROWN.x), LOD_FULL_DIST, LOD_MID_DIST, false, true)
-	if not cone_pair.is_empty():
-		_mid_cone = _add_layer_mat("TreesMidCone", cone_pair["mid"] as Mesh, null, LOD_FULL_DIST, LOD_MID_DIST, false, false)
-	else:
-		_mid_cone = _add_layer("TreesMidCone", TreeModels.simple_cone(MID_CONE.y, MID_CONE.x), LOD_FULL_DIST, LOD_MID_DIST, false, true)
+			_owner_full.append(_add_layer_mat("TreesOwner_%d" % sp, pair["mid"] as Mesh, null, 0.0, OWNER_TREE_DIST, false, false))
+	_mid_crown = _add_layer("TreesMidCrown", TreeModels.simple_crown(MID_CROWN.y, MID_CROWN.x), LOD_FULL_DIST, LOD_MID_DIST, false, true)
+	_mid_cone = _add_layer("TreesMidCone", TreeModels.simple_cone(MID_CONE.y, MID_CONE.x), LOD_FULL_DIST, LOD_MID_DIST, false, true)
 	_far = _add_layer("TreesFar", TreeModels.far_crown(FAR_SHAPE.y, FAR_SHAPE.x * 2.0), LOD_MID_DIST, LOD_BILLBOARD_DIST, false, true)
 	_far.cell_m = ChunkedMultiMesh.CELL_M * float(FAR_GROUP)
 	# Detailed trees borrow the shadow of the simple ones: the difference can't be seen on the ground.
-	_shade_crown = _add_layer("TreeShadowsCrown", TreeModels.simple_crown(MID_CROWN.y, MID_CROWN.x), 0.0, LOD_FULL_DIST, true, false)
-	_shade_cone = _add_layer("TreeShadowsCone", TreeModels.simple_cone(MID_CONE.y, MID_CONE.x), 0.0, LOD_FULL_DIST, true, false)
+	_shade_crown = _add_layer("TreeShadowsCrown", _mid_crown.mesh, 0.0, LOD_FULL_DIST, true, false)
+	_shade_cone = _add_layer("TreeShadowsCone", _mid_cone.mesh, 0.0, LOD_FULL_DIST, true, false)
 	# A plain material: a shadow needs no leaves or wind.
 	var shade_mat: StandardMaterial3D = StandardMaterial3D.new()
 	_shade_crown.material = shade_mat
 	_shade_cone.material = shade_mat
 	_shade_crown.shadow_only = true
 	_shade_cone.shadow_only = true
+	_bushes = _add_layer("Bushes", TreeModels.bush(), OWNER_BUSH_DIST, DETAIL_DIST, false, false)
 	var bush_pair: Dictionary = OwnerModels.bush_pair()
 	if not bush_pair.is_empty():
-		_bushes = _add_layer_mat("Bushes", bush_pair["near"] as Mesh, null, 0.0, DETAIL_DIST, false, false)
+		_owner_bushes = _add_layer_mat("BushesOwner", bush_pair["mid"] as Mesh, null, 0.0, OWNER_BUSH_DIST, false, false)
 	else:
-		_bushes = _add_layer("Bushes", TreeModels.bush(), 0.0, DETAIL_DIST, false, false)
+		_bushes.set_range(0.0, DETAIL_DIST)
 	_rocks = _add_layer("Rocks", TreeModels.rock(), 0.0, DETAIL_DIST * 1.4, false, false)
 	_tufts = _add_layer("GrassTufts", TreeModels.tuft(), 0.0, TUFT_DIST, false, false)
 

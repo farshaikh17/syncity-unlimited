@@ -1,0 +1,150 @@
+class_name TestOwnerBuildings
+extends RefCounted
+## The new brick buildings: which model a plot gets, how it fits, which detail level it is drawn at, and what it costs.
+
+const MODELS: Array[String] = ["Street_Row_01", "Street_Row_02", "Street_Row_03", "Street_Row_04", "Street_Row_05", "Street_Corner_01", "Street_Corner_02", "Street_Corner_03"]
+
+
+static func run(assert_fn: Callable) -> void:
+	print("--- TestOwnerBuildings ---")
+	_test_table(assert_fn)
+	_test_choice(assert_fn)
+	_test_fit(assert_fn)
+	_test_distance(assert_fn)
+	_test_models(assert_fn)
+	_test_layer(assert_fn)
+	_test_trees(assert_fn)
+
+
+static func _test_table(assert_fn: Callable) -> void:
+	var rows: Array = OwnerBuildingTable.models()
+	assert_fn.call(rows.size() >= 8, "The table has a row for every building model")
+	var all_files: bool = true
+	for row_v: Variant in rows:
+		for tier: String in ["near", "mid", "far"]:
+			all_files = all_files and ResourceLoader.exists("res://assets/models/owner/street_buildings/%s_%s.glb" % [str((row_v as Dictionary)["id"]), tier])
+	assert_fn.call(all_files, "Every row of the table has its near, mid and far file")
+	assert_fn.call(OwnerBuildingTable.theme_allowed("") and OwnerBuildingTable.theme_allowed("european") and not OwnerBuildingTable.theme_allowed("indian"), "Only the plain, European and American looks use the brick buildings")
+
+
+static func _ids(zone: int, density: int, tier: int, corner: bool = false, kind: String = "") -> Array[String]:
+	var out: Array[String] = []
+	for r: Dictionary in OwnerBuildingTable.candidates(zone, density, tier, kind, corner):
+		out.append(str(r["id"]))
+	return out
+
+
+static func _test_choice(assert_fn: Callable) -> void:
+	var a: String = OwnerBuildingTable.pick(1, 2, 2, "flats", false, 77)
+	assert_fn.call(a == OwnerBuildingTable.pick(1, 2, 2, "flats", false, 77), "The same building always gets the same model")
+	var seen: Dictionary = {}
+	for bid: int in range(60):
+		seen[OwnerBuildingTable.pick(1, 1, 2, "home", false, bid)] = true
+	assert_fn.call(seen.size() >= 2, "Neighbouring homes get different models (%d kinds)" % seen.size())
+	# Wealth and density are separate: a dense poor area gets plain towers, a rich low-density area gets houses.
+	var poor_dense: Array[String] = _ids(1, 3, 1)
+	var rich_sparse: Array[String] = _ids(1, 1, 3)
+	assert_fn.call(poor_dense.has("Street_Row_05") and not poor_dense.has("Street_Row_01"), "Dense poor homes get towers, not houses")
+	assert_fn.call(not rich_sparse.is_empty() and not rich_sparse.has("Street_Row_05") and not rich_sparse.has("Street_Row_02"), "Rich low-density homes get low buildings, not towers")
+	assert_fn.call(_ids(1, 3, 3) == poor_dense, "Wealth alone does not change a dense tower choice")
+	assert_fn.call(_ids(1, 1, 1) != _ids(1, 1, 3), "At the same density, wealth changes the choice")
+	assert_fn.call(_ids(2, 3, 2, false, "offices").has("Street_Row_05"), "Offices get a tall model")
+	assert_fn.call(_ids(1, 2, 2, true).all(func(id: String) -> bool: return id.begins_with("Street_Corner")), "Corner plots get corner models")
+	assert_fn.call(OwnerBuildingTable.pick(3, 2, 1, "heavy", false, 5) == "", "Industry keeps its old model until a row is added for it")
+	assert_fn.call(OwnerBuildingTable.slots_for(16.0, 1, "home") == 2 and OwnerBuildingTable.slots_for(8.0, 1, "home") == 1 and OwnerBuildingTable.slots_for(16.0, 3, "flats") == 1, "Wide plots take two houses, towers take the whole plot")
+
+
+static func _test_fit(assert_fn: Callable) -> void:
+	var ok: bool = true
+	var min_ok: bool = true
+	for model: String in MODELS:
+		var pack: Dictionary = OwnerModels.street_building(model)
+		var base: Vector3 = pack["base_size"] as Vector3
+		for plot: Vector2 in [Vector2(8, 8), Vector2(16, 16), Vector2(8, 16), Vector2(16, 8)]:
+			var f: Dictionary = OwnerBuildingTable.fit(plot.x, plot.y, base, base.y)
+			var fp: Vector2 = f["footprint"] as Vector2
+			ok = ok and fp.x <= plot.x + 0.001 and fp.y <= plot.y + 0.001
+			if plot.x <= 16.0 and plot.y >= 8.0:
+				min_ok = min_ok and bool(f["fits"])
+	assert_fn.call(ok, "A fitted building never leaves its plot")
+	assert_fn.call(min_ok, "Every model fits an 8 m or 16 m plot without shrinking below the minimum scale")
+	var tall: Dictionary = OwnerBuildingTable.fit(16.0, 16.0, Vector3(10, 24.9, 10), 200.0)
+	assert_fn.call(float(tall["height_scale"]) <= float(tall["scale"]) * 1.31, "Height is stretched only a little")
+
+
+static func _test_distance(assert_fn: Callable) -> void:
+	assert_fn.call(OwnerBuildingTable.tier_for_distance(5.0) == "near" and OwnerBuildingTable.tier_for_distance(80.0) == "mid" and OwnerBuildingTable.tier_for_distance(400.0) == "far", "Near, mid and far by distance")
+	var order: Dictionary = {"near": 0, "mid": 1, "far": 2}
+	var last: int = 0
+	var monotone: bool = true
+	for d: int in range(0, 600, 5):
+		var t: int = int(order[OwnerBuildingTable.tier_for_distance(float(d))])
+		monotone = monotone and t >= last
+		last = t
+	assert_fn.call(monotone, "Detail never goes up with distance")
+	assert_fn.call(OwnerBuildingTable.tier_for_distance(30.0, 0.5) == "mid" and OwnerBuildingTable.tier_for_distance(70.0, 0.5) == "far", "Low quality switches to less detail sooner")
+
+
+static func _test_models(assert_fn: Callable) -> void:
+	var few: bool = true
+	var cheap_far: bool = true
+	var mid_ok: bool = true
+	for model: String in MODELS:
+		var pack: Dictionary = OwnerModels.street_building(model)
+		few = few and (pack["near"] as Mesh).get_surface_count() <= 6 and (pack["mid"] as Mesh).get_surface_count() <= 6
+		cheap_far = cheap_far and OwnerModels.triangle_count(pack["far"] as Mesh) <= 24
+		mid_ok = mid_ok and int(pack["mid_tris"]) <= 4000 and int(pack["near_tris"]) <= 9500
+	assert_fn.call(few, "Each building draws in at most 6 calls per level (the files had 15 to 17)")
+	assert_fn.call(cheap_far, "The far box is at most 24 triangles")
+	assert_fn.call(mid_ok, "Mid is at most 4,000 and near at most 9,500 triangles")
+	# Calm materials: nothing metal, nothing see-through, glass dark.
+	var calm: bool = true
+	var pack1: Dictionary = OwnerModels.street_building("Street_Row_01")
+	for s: int in range((pack1["mid"] as Mesh).get_surface_count()):
+		var m: Material = (pack1["mid"] as Mesh).surface_get_material(s)
+		if m is BaseMaterial3D:
+			var b: BaseMaterial3D = m as BaseMaterial3D
+			calm = calm and b.metallic < 0.05 and b.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and b.roughness >= 0.1
+	assert_fn.call(calm, "Materials are not metal or see-through")
+	var glass: Color = OwnerBuildingBake.GLASS_COLOUR
+	assert_fn.call(glass.v < 0.15 and OwnerBuildingBake.glass_material().roughness < 0.3, "Window glass is dark with a soft shine")
+	var tint_ok: bool = true
+	for i: int in range(40):
+		var c: Color = BuildingView.owner_tint(i)
+		tint_ok = tint_ok and c.v >= 0.8 and c.v <= 1.1
+	assert_fn.call(tint_ok and BuildingView.owner_tint(3) != BuildingView.owner_tint(4), "Neighbours differ a little in colour")
+
+
+static func _test_layer(assert_fn: Callable) -> void:
+	var layer: OwnerBuildingLayer = OwnerBuildingLayer.new()
+	var parts: Array = []
+	for i: int in range(400):
+		var xf: Transform3D = Transform3D(Basis.IDENTITY, Vector3(float(i % 20) * 12.0, 0.0, float(i / 20) * 12.0))
+		parts.append({"id": MODELS[i % 5], "xf": xf, "col": Color.WHITE})
+	layer.set_chunk_parts(Vector2i(0, 0), parts)
+	layer.commit()
+	layer.refresh(Vector3(20.0, 25.0, 20.0), Vector3(0, -1, 0.001).normalized())
+	var near: int = int(layer.stats["near"])
+	var mid: int = int(layer.stats["mid"])
+	var far: int = int(layer.stats["far"])
+	assert_fn.call(near > 0 and mid > 0 and far > 0 and near + mid + far == 400, "Close buildings get detail, the rest are boxes (%d/%d/%d)" % [near, mid, far])
+	var l: Dictionary = OwnerBuildingTable.lod()
+	assert_fn.call(float(layer.stats["near_tris"]) <= float(l["near_tri_budget"]) and float(layer.stats["mid_tris"]) <= float(l["mid_tri_budget"]), "Triangle budgets hold")
+	layer.refresh(Vector3(5000.0, 60.0, 5000.0), Vector3(0, -1, 0.001).normalized())
+	assert_fn.call(int(layer.stats["near"]) == 0 and int(layer.stats["mid"]) == 0, "Far from the city everything is a box")
+	layer.quality_factor = 0.5
+	layer.refresh(Vector3(20.0, 25.0, 20.0), Vector3(0, -1, 0.001).normalized())
+	assert_fn.call(int(layer.stats["mid"]) + int(layer.stats["near"]) < near + mid, "Low quality draws fewer detailed buildings")
+	layer.free()
+
+
+static func _test_trees(assert_fn: Callable) -> void:
+	var ok: bool = true
+	for sp: int in range(NatureView.SPECIES_COUNT):
+		var pack: Dictionary = OwnerModels.tree_species(sp)
+		var h: float = (pack["mid"] as Mesh).get_aabb().size.y
+		# Trees are scaled by at most about 1.4 in the game (growth and variation).
+		ok = ok and h >= 5.0 and h * 1.4 <= 15.0 + 0.001 and OwnerModels.triangle_count(pack["mid"] as Mesh) <= 1100
+	assert_fn.call(ok, "Trees are 5 to 15 m tall and at most 1,100 triangles at their cheaper level")
+	var bush: float = (OwnerModels.bush_pair()["mid"] as Mesh).get_aabb().size.y
+	assert_fn.call(bush > 0.8 and bush < 1.3, "Bushes are about 1 m")

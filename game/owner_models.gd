@@ -20,12 +20,12 @@ const STREET_CORNERS: Array[String] = [
 
 # Maps NatureView's 6 tree species (0..5) to owner GLB near/mid pairs + target heights (m).
 const TREE_SPECIES: Array[Dictionary] = [
-	{"near": "trees/tree_pine_2500.glb", "mid": "trees/tree_pine_500.glb", "height": 12.5},
-	{"near": "trees/street_tree_round_2500.glb", "mid": "trees/street_tree_round_500.glb", "height": 9.5},
-	{"near": "trees/tree_tall_narrow_2500.glb", "mid": "trees/tree_tall_narrow_500.glb", "height": 12.0},
-	{"near": "trees/tree_small_flowering_2500.glb", "mid": "trees/tree_small_flowering_500.glb", "height": 7.2},
-	{"near": "trees/gleditsia_triacanthos_5k.glb", "mid": "trees/gleditsia_triacanthos_1k.glb", "height": 11.0},
-	{"near": "trees/street_tree_round_2500.glb", "mid": "trees/street_tree_round_500.glb", "height": 10.2},
+	{"near": "trees/tree_pine_2500.glb", "mid": "trees/tree_pine_500.glb", "height": 10.5},
+	{"near": "trees/street_tree_round_2500.glb", "mid": "trees/street_tree_round_500.glb", "height": 8.0},
+	{"near": "trees/tree_tall_narrow_2500.glb", "mid": "trees/tree_tall_narrow_500.glb", "height": 10.0},
+	{"near": "trees/tree_small_flowering_2500.glb", "mid": "trees/tree_small_flowering_500.glb", "height": 6.0},
+	{"near": "trees/gleditsia_triacanthos_5k.glb", "mid": "trees/gleditsia_triacanthos_1k.glb", "height": 9.0},
+	{"near": "trees/street_tree_round_2500.glb", "mid": "trees/street_tree_round_500.glb", "height": 8.5},
 ]
 
 static var _building_cache: Dictionary = {} # building_id -> {"near", "mid", "far", "base_size"}
@@ -57,20 +57,37 @@ static func street_building(building_id: String) -> Dictionary:
 		-(far_box.position.z + far_box.size.z * 0.5)
 	)
 	var xf: Transform3D = Transform3D(Basis.IDENTITY, offset)
-	var near_mesh: ArrayMesh = _load_transformed_mesh(near_path, xf)
-	var mid_mesh: ArrayMesh = _load_transformed_mesh(mid_path, xf)
+	var near_raw: ArrayMesh = _load_transformed_mesh(near_path, xf)
+	var mid_raw: ArrayMesh = _load_transformed_mesh(mid_path, xf)
 	var far_mesh: ArrayMesh = _load_transformed_mesh(far_path, xf)
-	if near_mesh == null or mid_mesh == null or far_mesh == null:
+	if near_raw == null or mid_raw == null or far_mesh == null:
 		_building_cache[building_id] = {}
 		return {}
+	# Few surfaces, shared calm materials (see OwnerBuildingBake). Shapes are untouched.
+	var near_mesh: ArrayMesh = OwnerBuildingBake.bake(near_raw)
+	var mid_mesh: ArrayMesh = OwnerBuildingBake.bake(mid_raw)
+	for s: int in range(far_mesh.get_surface_count()):
+		var fm: BaseMaterial3D = far_mesh.surface_get_material(s) as BaseMaterial3D
+		if fm != null and fm.albedo_texture != null:
+			far_mesh.surface_set_material(s, OwnerBuildingBake.far_material(fm))
 	var pack: Dictionary = {
 		"near": near_mesh,
 		"mid": mid_mesh,
 		"far": far_mesh,
 		"base_size": far_box.size,
+		"near_tris": triangle_count(near_mesh),
+		"mid_tris": triangle_count(mid_mesh),
 	}
 	_building_cache[building_id] = pack
 	return pack
+
+
+static func triangle_count(mesh: Mesh) -> int:
+	var n: int = 0
+	for s: int in range(mesh.get_surface_count()):
+		var a: Array = mesh.surface_get_arrays(s)
+		n += (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3 if a[Mesh.ARRAY_INDEX] is PackedInt32Array else (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+	return n
 
 
 ## Returns {"near": ArrayMesh, "mid": ArrayMesh} for a NatureView tree species (0..5),
@@ -90,7 +107,7 @@ static func tree_species(species_idx: int) -> Dictionary:
 static func bush_pair() -> Dictionary:
 	if _tree_cache.has("bush"):
 		return _tree_cache["bush"] as Dictionary
-	var pack: Dictionary = _load_tree_pair("trees/bush_round_2500.glb", "trees/bush_round_500.glb", 1.55)
+	var pack: Dictionary = _load_tree_pair("trees/bush_round_2500.glb", "trees/bush_round_500.glb", 1.0)
 	_tree_cache["bush"] = pack
 	return pack
 
@@ -99,7 +116,7 @@ static func bush_pair() -> Dictionary:
 static func street_tree_pair() -> Dictionary:
 	if _tree_cache.has("street_tree"):
 		return _tree_cache["street_tree"] as Dictionary
-	var pack: Dictionary = _load_tree_pair("trees/street_tree_round_2500.glb", "trees/street_tree_round_500.glb", 8.2)
+	var pack: Dictionary = _load_tree_pair("trees/street_tree_round_2500.glb", "trees/street_tree_round_500.glb", 7.0)
 	_tree_cache["street_tree"] = pack
 	return pack
 
@@ -136,6 +153,8 @@ static func item_mesh(rel_path: String, yaw_rad: float = 0.0, uniform_scale: flo
 	var xf: Transform3D = Transform3D(Basis(Vector3.UP, yaw_rad).scaled(Vector3.ONE * uniform_scale), Vector3.ZERO) * Transform3D(Basis.IDENTITY, offset)
 	var result: ArrayMesh = _load_transformed_mesh(full_path, xf)
 	if result != null:
+		# Small props have many little surfaces; merging them keeps every prop to a few draw calls.
+		result = OwnerBuildingBake.bake(result)
 		_mesh_cache[key] = result
 	return result
 
@@ -163,6 +182,7 @@ static func vehicle_mesh(rel_path: String, target_length: float, yaw_rad: float 
 	var xf: Transform3D = Transform3D(Basis(Vector3.UP, yaw_rad).scaled(Vector3.ONE * sc), Vector3.ZERO) * Transform3D(Basis.IDENTITY, offset)
 	var result: ArrayMesh = _load_transformed_mesh(full_path, xf)
 	if result != null:
+		result = OwnerBuildingBake.bake(result)
 		_mesh_cache[key] = result
 	return result
 

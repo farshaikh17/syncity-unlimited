@@ -814,8 +814,6 @@ static func _owner_vehicle_mesh(body: VehicleModels.Body) -> ArrayMesh:
 			return OwnerModels.vehicle_mesh("vehicles/Taxi.glb", VehicleModels.body_length(body), PI)
 		VehicleModels.Body.BUS:
 			return OwnerModels.vehicle_mesh("vehicles/Bus.glb", VehicleModels.body_length(body), PI)
-		VehicleModels.Body.SCOOTER:
-			return OwnerModels.vehicle_mesh("vehicles/Bicycle.glb", VehicleModels.body_length(body), PI)
 	return null
 
 

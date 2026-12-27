@@ -98,6 +98,14 @@ func set_cell(cell: Vector2i, xforms: Array[Transform3D], colors: PackedColorArr
 	_instance_total += xforms.size()
 
 
+## One cell draws another shape and material than the rest (a crowded cell keeps the cheap shape).
+func set_cell_look(cell: Vector2i, p_mesh: Mesh, p_mat: Material) -> void:
+	var mmi: MultiMeshInstance3D = _cells.get(cell) as MultiMeshInstance3D
+	if mmi != null:
+		mmi.multimesh.mesh = p_mesh
+		mmi.material_override = p_mat
+
+
 ## Gives every prop of this kind another shape, where it stands.
 func set_mesh(p_mesh: Mesh) -> void:
 	mesh = p_mesh
