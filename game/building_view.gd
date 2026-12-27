@@ -294,7 +294,7 @@ func _owner_model_for(b: Dictionary) -> String:
 	var zone_cat: int = int(b.get("zone_cat", 0))
 	if zone_cat != Zones.Category.RESIDENTIAL and zone_cat != Zones.Category.COMMERCIAL:
 		return ""
-	return OwnerBuildingTable.pick(zone_cat, int(b.get("density", 1)), int(b.get("tier", 1)), str(b.get("kind", "")), _is_corner_lot(b), int(b.get("id", 0)))
+	return OwnerBuildingTable.pick(zone_cat, int(b.get("density", 1)), int(b.get("tier", 1)), str(b.get("kind", "")), _is_corner_lot(b), int(b.get("id", 0)), 0, float(b.get("height_m", -1.0)))
 
 
 func _is_corner_lot(b: Dictionary) -> bool:
@@ -338,7 +338,7 @@ func owner_parts_for(b: Dictionary, model_id: String) -> Array[Dictionary]:
 	for k: int in range(slots):
 		var id: String = model_id
 		if k > 0:
-			id = OwnerBuildingTable.pick(int(b.get("zone_cat", 1)), density, int(b.get("tier", 1)), kind, false, bid, k + 1)
+			id = OwnerBuildingTable.pick(int(b.get("zone_cat", 1)), density, int(b.get("tier", 1)), kind, false, bid, k + 1, float(b.get("height_m", -1.0)))
 			if id.is_empty():
 				id = model_id
 		var pack: Dictionary = OwnerModels.street_building(id)

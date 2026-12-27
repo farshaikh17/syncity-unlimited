@@ -1,26 +1,623 @@
 {
-  "_help": "One row per building model. To add services, houses, towers, industry or rare heritage buildings, add a row; no code changes. Files are assets/models/owner/street_buildings/<id>_near|_mid|_far.glb. zone: 1 homes, 2 shops/offices, 3 industry. density 1..3, tier = wealth 1..3 (separate from density). kinds: optional list of building kinds the row is only for. corner: true only for corner lots. rare: heritage rows are used only when 'heritage' is asked for.",
-  "themes": ["", "default", "european", "american"],
-  "lod": {
-    "near_m": 48.0,
-    "mid_m": 120.0,
-    "near_tri_budget": 80000,
-    "mid_tri_budget": 160000,
-    "low_quality_factor": 0.5,
-    "refresh_move_m": 3.0
+ "_help": "One row per building model. To add services, houses, towers, industry or rare heritage buildings, add a row; no code changes. Files are assets/models/owner/street_buildings/<id>_near|_mid|_far.glb. zone: 1 homes, 2 shops/offices, 3 industry. density 1..3, tier = wealth 1..3 (separate from density). kinds: optional list of building kinds the row is only for. corner: true only for corner lots. rare: heritage rows are used only when 'heritage' is asked for.",
+ "themes": [
+  "",
+  "default",
+  "european",
+  "american"
+ ],
+ "lod": {
+  "near_m": 48.0,
+  "mid_m": 120.0,
+  "near_tri_budget": 80000,
+  "mid_tri_budget": 160000,
+  "low_quality_factor": 0.5,
+  "refresh_move_m": 3.0
+ },
+ "fit": {
+  "width_fill": 0.96,
+  "depth_fill": 0.92,
+  "front_gap_m": 0.5,
+  "min_scale": 0.6,
+  "max_scale": 1.6,
+  "min_height_stretch": 0.85,
+  "max_height_stretch": 1.3,
+  "slot_m": 8.0
+ },
+ "models": [
+  {
+   "id": "Street_Row_01",
+   "corner": false,
+   "zone": [
+    2
+   ],
+   "density": [
+    1,
+    2
+   ],
+   "tier": [
+    1,
+    2
+   ],
+   "weight": 3
   },
-  "fit": {"width_fill": 0.96, "depth_fill": 0.92, "front_gap_m": 0.5, "min_scale": 0.6, "max_scale": 1.6, "min_height_stretch": 0.85, "max_height_stretch": 1.3, "slot_m": 8.0},
-  "models": [
-    {"id": "Street_Row_01", "corner": false, "zone": [1, 2], "density": [1, 2], "tier": [1, 2], "weight": 3},
-    {"id": "Street_Row_04", "corner": false, "zone": [1, 2], "density": [1, 2], "tier": [1, 3], "weight": 3},
-    {"id": "Street_Row_03", "corner": false, "zone": [1, 2], "density": [2, 2], "tier": [1, 3], "weight": 3},
-    {"id": "Street_Row_03", "corner": false, "zone": [1], "density": [1, 1], "tier": [3, 3], "weight": 2},
-    {"id": "Street_Row_02", "corner": false, "zone": [1, 2], "density": [2, 3], "tier": [1, 3], "weight": 3},
-    {"id": "Street_Row_05", "corner": false, "zone": [1, 2], "density": [3, 3], "tier": [1, 3], "weight": 3},
-    {"id": "Street_Row_05", "corner": false, "zone": [2], "density": [2, 2], "kinds": ["offices"], "tier": [1, 3], "weight": 2},
-    {"id": "Street_Corner_01", "corner": true, "zone": [1, 2], "density": [1, 2], "tier": [1, 3], "weight": 3},
-    {"id": "Street_Corner_03", "corner": true, "zone": [1, 2], "density": [2, 3], "tier": [1, 3], "weight": 3},
-    {"id": "Street_Corner_02", "corner": true, "zone": [1, 2], "density": [3, 3], "tier": [1, 3], "weight": 3},
-    {"id": "Street_Corner_02", "corner": true, "zone": [2], "density": [2, 2], "kinds": ["offices"], "tier": [1, 3], "weight": 2}
-  ]
+  {
+   "id": "Street_Row_04",
+   "corner": false,
+   "zone": [
+    2
+   ],
+   "density": [
+    1,
+    2
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 3
+  },
+  {
+   "id": "Street_Row_01",
+   "corner": false,
+   "zone": [
+    1
+   ],
+   "density": [
+    2,
+    2
+   ],
+   "tier": [
+    1,
+    2
+   ],
+   "weight": 3
+  },
+  {
+   "id": "Street_Row_04",
+   "corner": false,
+   "zone": [
+    1
+   ],
+   "density": [
+    2,
+    2
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 3
+  },
+  {
+   "id": "Street_Row_03",
+   "corner": false,
+   "zone": [
+    1,
+    2
+   ],
+   "density": [
+    2,
+    2
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 3
+  },
+  {
+   "id": "Street_Row_02",
+   "corner": false,
+   "zone": [
+    1,
+    2
+   ],
+   "density": [
+    2,
+    2
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 3
+  },
+  {
+   "id": "Street_Row_05",
+   "corner": false,
+   "zone": [
+    2
+   ],
+   "density": [
+    2,
+    2
+   ],
+   "kinds": [
+    "offices"
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 2
+  },
+  {
+   "id": "Street_Corner_01",
+   "corner": true,
+   "zone": [
+    1,
+    2
+   ],
+   "density": [
+    1,
+    2
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 3
+  },
+  {
+   "id": "Street_Corner_03",
+   "corner": true,
+   "zone": [
+    1,
+    2
+   ],
+   "density": [
+    2,
+    2
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 3
+  },
+  {
+   "id": "Street_Corner_02",
+   "corner": true,
+   "zone": [
+    2
+   ],
+   "density": [
+    2,
+    2
+   ],
+   "kinds": [
+    "offices"
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 2
+  },
+  {
+   "id": "suburban_house_01",
+   "corner": false,
+   "zone": [
+    1
+   ],
+   "density": [
+    1,
+    1
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 3
+  },
+  {
+   "id": "suburban_house_01",
+   "corner": true,
+   "zone": [
+    1
+   ],
+   "density": [
+    1,
+    1
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 2
+  },
+  {
+   "id": "suburban_house_02",
+   "corner": false,
+   "zone": [
+    1
+   ],
+   "density": [
+    1,
+    1
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 3
+  },
+  {
+   "id": "suburban_house_02",
+   "corner": true,
+   "zone": [
+    1
+   ],
+   "density": [
+    1,
+    1
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 2
+  },
+  {
+   "id": "suburban_house_03",
+   "corner": false,
+   "zone": [
+    1
+   ],
+   "density": [
+    1,
+    1
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 3
+  },
+  {
+   "id": "suburban_house_03",
+   "corner": true,
+   "zone": [
+    1
+   ],
+   "density": [
+    1,
+    1
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 2
+  },
+  {
+   "id": "suburban_house_04",
+   "corner": false,
+   "zone": [
+    1
+   ],
+   "density": [
+    1,
+    1
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 3
+  },
+  {
+   "id": "suburban_house_04",
+   "corner": true,
+   "zone": [
+    1
+   ],
+   "density": [
+    1,
+    1
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 2
+  },
+  {
+   "id": "suburban_house_05",
+   "corner": false,
+   "zone": [
+    1
+   ],
+   "density": [
+    1,
+    1
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 3
+  },
+  {
+   "id": "suburban_house_05",
+   "corner": true,
+   "zone": [
+    1
+   ],
+   "density": [
+    1,
+    1
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 2
+  },
+  {
+   "id": "suburban_house_06",
+   "corner": false,
+   "zone": [
+    1
+   ],
+   "density": [
+    1,
+    1
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 3
+  },
+  {
+   "id": "suburban_house_06",
+   "corner": true,
+   "zone": [
+    1
+   ],
+   "density": [
+    1,
+    1
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 2
+  },
+  {
+   "id": "suburban_house_07",
+   "corner": false,
+   "zone": [
+    1
+   ],
+   "density": [
+    1,
+    1
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 3
+  },
+  {
+   "id": "suburban_house_07",
+   "corner": true,
+   "zone": [
+    1
+   ],
+   "density": [
+    1,
+    1
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 2
+  },
+  {
+   "id": "suburban_house_08",
+   "corner": false,
+   "zone": [
+    1
+   ],
+   "density": [
+    1,
+    1
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 3
+  },
+  {
+   "id": "suburban_house_08",
+   "corner": true,
+   "zone": [
+    1
+   ],
+   "density": [
+    1,
+    1
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 2
+  },
+  {
+   "id": "Building-Small",
+   "corner": false,
+   "zone": [
+    1,
+    2
+   ],
+   "density": [
+    2,
+    3
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "height": [
+    0,
+    34
+   ],
+   "weight": 2
+  },
+  {
+   "id": "Building-Medium-01",
+   "corner": false,
+   "zone": [
+    1,
+    2
+   ],
+   "density": [
+    2,
+    3
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "height": [
+    0,
+    34
+   ],
+   "weight": 2
+  },
+  {
+   "id": "Building-Medium-02",
+   "corner": false,
+   "zone": [
+    1,
+    2
+   ],
+   "density": [
+    3,
+    3
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "height": [
+    0,
+    60
+   ],
+   "weight": 3
+  },
+  {
+   "id": "Building-Medium-01",
+   "corner": false,
+   "zone": [
+    1,
+    2
+   ],
+   "density": [
+    3,
+    3
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "height": [
+    30,
+    60
+   ],
+   "weight": 3
+  },
+  {
+   "id": "Building-Big-Wide-01",
+   "corner": false,
+   "zone": [
+    1,
+    2
+   ],
+   "density": [
+    3,
+    3
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "height": [
+    28,
+    99
+   ],
+   "weight": 3
+  },
+  {
+   "id": "Building-Big-Wide-02",
+   "corner": false,
+   "zone": [
+    1,
+    2
+   ],
+   "density": [
+    3,
+    3
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "height": [
+    28,
+    99
+   ],
+   "weight": 3
+  },
+  {
+   "id": "Skyscraper-01",
+   "corner": false,
+   "zone": [
+    1,
+    2
+   ],
+   "density": [
+    3,
+    3
+   ],
+   "tier": [
+    2,
+    3
+   ],
+   "height": [
+    34,
+    99
+   ],
+   "weight": 3
+  },
+  {
+   "id": "Skyscraper-02",
+   "corner": false,
+   "zone": [
+    1,
+    2
+   ],
+   "density": [
+    3,
+    3
+   ],
+   "tier": [
+    2,
+    3
+   ],
+   "height": [
+    34,
+    99
+   ],
+   "weight": 3
+  }
+ ]
 }

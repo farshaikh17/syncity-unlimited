@@ -44,7 +44,7 @@ static func _has_int(arr: Array, v: int) -> bool:
 
 
 ## The ids of all rows that fit this building, before any dice are rolled. Tests use it to check wealth and density are independent.
-static func candidates(zone: int, density: int, tier: int, kind: String, corner: bool) -> Array[Dictionary]:
+static func candidates(zone: int, density: int, tier: int, kind: String, corner: bool, height_m: float = -1.0) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for row_v: Variant in models():
 		var row: Dictionary = row_v as Dictionary
@@ -59,15 +59,22 @@ static func candidates(zone: int, density: int, tier: int, kind: String, corner:
 		var kinds: Array = row.get("kinds", []) as Array
 		if not kinds.is_empty() and not kinds.has(kind):
 			continue
+		# Optional "height": [lowest, highest] in metres, so a 28 m tower is not picked for a 48 m plot and the other way round.
+		if height_m >= 0.0 and row.has("height"):
+			var hr: Array = row["height"] as Array
+			if height_m < float(hr[0]) or height_m > float(hr[1]):
+				continue
 		out.append(row)
 	return out
 
 
 ## The model for a building, or "" when it keeps its old model. Same building, same answer, always.
-static func pick(zone: int, density: int, tier: int, kind: String, corner: bool, building_id: int, salt: int = 0) -> String:
-	var rows: Array[Dictionary] = candidates(zone, density, tier, kind, corner)
+static func pick(zone: int, density: int, tier: int, kind: String, corner: bool, building_id: int, salt: int = 0, height_m: float = -1.0) -> String:
+	var rows: Array[Dictionary] = candidates(zone, density, tier, kind, corner, height_m)
+	if rows.is_empty() and height_m >= 0.0:
+		rows = candidates(zone, density, tier, kind, corner)
 	if rows.is_empty() and corner:
-		rows = candidates(zone, density, tier, kind, false)
+		rows = candidates(zone, density, tier, kind, false, height_m)
 	if rows.is_empty():
 		return ""
 	var total: float = 0.0

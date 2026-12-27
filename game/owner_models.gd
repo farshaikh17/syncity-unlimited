@@ -33,6 +33,15 @@ static var _tree_cache: Dictionary = {} # key -> {"near", "mid"}
 static var _mesh_cache: Dictionary = {} # key -> ArrayMesh
 
 
+## The folder of an owner building model: brick rows and corners, towers, or suburban houses.
+static func model_folder(building_id: String) -> String:
+	if building_id.begins_with("Street_"):
+		return "street_buildings"
+	if building_id.begins_with("suburban_house"):
+		return "houses"
+	return "towers"
+
+
 ## Returns {"near": ArrayMesh, "mid": ArrayMesh, "far": ArrayMesh, "base_size": Vector3}
 ## centered in X/Z on the _far footprint with y = 0 at the base and front facade facing +Z.
 static func street_building(building_id: String) -> Dictionary:
@@ -40,10 +49,14 @@ static func street_building(building_id: String) -> Dictionary:
 		return {}
 	if _building_cache.has(building_id):
 		return _building_cache[building_id] as Dictionary
-	var far_path: String = "%sstreet_buildings/%s_far.glb" % [ROOT, building_id]
-	var mid_path: String = "%sstreet_buildings/%s_mid.glb" % [ROOT, building_id]
-	var near_path: String = "%sstreet_buildings/%s_near.glb" % [ROOT, building_id]
-	if not ResourceLoader.exists(near_path) or not ResourceLoader.exists(mid_path) or not ResourceLoader.exists(far_path):
+	var folder: String = model_folder(building_id)
+	var far_path: String = "%s%s/%s_far.glb" % [ROOT, folder, building_id]
+	var mid_path: String = "%s%s/%s_mid.glb" % [ROOT, folder, building_id]
+	var near_path: String = "%s%s/%s_near.glb" % [ROOT, folder, building_id]
+	if not ResourceLoader.exists(mid_path):
+		# The suburban houses come as a near and a far file only: the near one serves as the middle level too.
+		mid_path = near_path
+	if not ResourceLoader.exists(near_path) or not ResourceLoader.exists(far_path):
 		_building_cache[building_id] = {}
 		return {}
 	var far_raw: ArrayMesh = _load_raw_mesh(far_path)
@@ -70,6 +83,12 @@ static func street_building(building_id: String) -> Dictionary:
 		var fm: BaseMaterial3D = far_mesh.surface_get_material(s) as BaseMaterial3D
 		if fm != null and fm.albedo_texture != null:
 			far_mesh.surface_set_material(s, OwnerBuildingBake.far_material(fm))
+	if folder != "houses":
+		# Glass towers get windows drawn by the shader at every level; brick rows keep their pattern and get their own colours.
+		var glass_tower: bool = building_id.begins_with("Skyscraper") or building_id.begins_with("Building-Big-Wide")
+		var hue: float = float(building_id.hash() % 4)
+		for mesh: ArrayMesh in [near_mesh, mid_mesh, far_mesh]:
+			OwnerBuildingBake.apply_facade(mesh, 1 if glass_tower else 0, far_box.size, hue)
 	var pack: Dictionary = {
 		"near": near_mesh,
 		"mid": mid_mesh,
@@ -217,6 +236,15 @@ static func _load_transformed_mesh(full_path: String, extra_xf: Transform3D) -> 
 		root.free()
 		return null
 	var out: ArrayMesh = ArrayMesh.new()
+	# Files with hundreds of little parts (the suburban houses with their grass and fences) are joined per material,
+	# because one mesh holds at most 256 surfaces.
+	var total_surfaces: int = 0
+	for mi0: MeshInstance3D in nodes:
+		if mi0.mesh != null:
+			total_surfaces += mi0.mesh.get_surface_count()
+	var join: bool = total_surfaces > 120
+	var buckets: Dictionary = {} # Material -> Array of surface arrays
+	var bucket_order: Array[Material] = []
 	for mi: MeshInstance3D in nodes:
 		var src: Mesh = mi.mesh
 		if src == null:
@@ -246,15 +274,72 @@ static func _load_transformed_mesh(full_path: String, extra_xf: Transform3D) -> 
 					tans[ti + 2] = tvec.z
 					ti += 4
 				arrays[Mesh.ARRAY_TANGENT] = tans
-			var surf_idx: int = out.get_surface_count()
-			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 			var mat: Material = mi.get_active_material(s)
 			if mat == null:
 				mat = src.surface_get_material(s)
+			if join:
+				if not buckets.has(mat):
+					buckets[mat] = []
+					bucket_order.append(mat)
+				(buckets[mat] as Array).append(arrays)
+				continue
+			var surf_idx: int = out.get_surface_count()
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 			if mat != null:
 				out.surface_set_material(surf_idx, mat)
+	for mat_key: Material in bucket_order:
+		var joined: Array = _join_arrays(buckets[mat_key] as Array)
+		var idx: int = out.get_surface_count()
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, joined)
+		if mat_key != null:
+			out.surface_set_material(idx, mat_key)
 	root.free()
 	return out if out.get_surface_count() > 0 else null
+
+
+## Joins several surfaces that share one material into one (positions, normals, tangents, texture coordinates and indices).
+static func _join_arrays(list: Array) -> Array:
+	var verts: PackedVector3Array = PackedVector3Array()
+	var norms: PackedVector3Array = PackedVector3Array()
+	var tans: PackedFloat32Array = PackedFloat32Array()
+	var uvs: PackedVector2Array = PackedVector2Array()
+	var idx: PackedInt32Array = PackedInt32Array()
+	var has_n: bool = true
+	var has_t: bool = true
+	var has_uv: bool = true
+	for a_v: Variant in list:
+		var a: Array = a_v as Array
+		has_n = has_n and a[Mesh.ARRAY_NORMAL] is PackedVector3Array
+		has_t = has_t and a[Mesh.ARRAY_TANGENT] is PackedFloat32Array
+		has_uv = has_uv and a[Mesh.ARRAY_TEX_UV] is PackedVector2Array
+	for a_v: Variant in list:
+		var a: Array = a_v as Array
+		var base: int = verts.size()
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX] as PackedVector3Array
+		verts.append_array(v)
+		if has_n:
+			norms.append_array(a[Mesh.ARRAY_NORMAL] as PackedVector3Array)
+		if has_t:
+			tans.append_array(a[Mesh.ARRAY_TANGENT] as PackedFloat32Array)
+		if has_uv:
+			uvs.append_array(a[Mesh.ARRAY_TEX_UV] as PackedVector2Array)
+		if a[Mesh.ARRAY_INDEX] is PackedInt32Array:
+			for i: int in a[Mesh.ARRAY_INDEX] as PackedInt32Array:
+				idx.append(i + base)
+		else:
+			for i: int in range(v.size()):
+				idx.append(base + i)
+	var out: Array = []
+	out.resize(Mesh.ARRAY_MAX)
+	out[Mesh.ARRAY_VERTEX] = verts
+	if has_n:
+		out[Mesh.ARRAY_NORMAL] = norms
+	if has_t:
+		out[Mesh.ARRAY_TANGENT] = tans
+	if has_uv:
+		out[Mesh.ARRAY_TEX_UV] = uvs
+	out[Mesh.ARRAY_INDEX] = idx
+	return out
 
 
 static func _collect_meshes(node: Node, out: Array[MeshInstance3D]) -> void:

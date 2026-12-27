@@ -118,6 +118,36 @@ static func far_material(src: BaseMaterial3D) -> StandardMaterial3D:
 	return textured_material(src)
 
 
+static var _facades: Dictionary = {}
+
+
+## The wall and roof shader (owner_facade.gdshader) for one texture and one kind of building. mode 0 keeps the baked wall pattern and
+## recolours it per building; mode 1 draws the windows of a glass tower itself. Shared by every building that uses the same texture.
+static func facade_material(src: BaseMaterial3D, mode: int, base_size: Vector3, glass_hue: float) -> ShaderMaterial:
+	var key: String = "%d|%s|%.2f" % [mode, src.albedo_texture.resource_path if src.albedo_texture != null else "-", glass_hue]
+	if _facades.has(key):
+		return _facades[key] as ShaderMaterial
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = load("res://game/shaders/owner_facade.gdshader") as Shader
+	m.set_shader_parameter("mode", mode)
+	m.set_shader_parameter("has_tex", src.albedo_texture != null)
+	if src.albedo_texture != null:
+		m.set_shader_parameter("albedo_tex", src.albedo_texture)
+	m.set_shader_parameter("half_size", Vector2(base_size.x * 0.5, base_size.z * 0.5))
+	m.set_shader_parameter("glass_hue", glass_hue)
+	m.resource_name = "owner_facade_" + key.get_slice("|", 1).get_file().get_basename()
+	_facades[key] = m
+	return m
+
+
+## Gives the wall surfaces of a model the facade shader (their baked texture stays as the pattern for masonry).
+static func apply_facade(mesh: ArrayMesh, mode: int, base_size: Vector3, glass_hue: float) -> void:
+	for s: int in range(mesh.get_surface_count()):
+		var m: BaseMaterial3D = mesh.surface_get_material(s) as BaseMaterial3D
+		if m != null and m.albedo_texture != null and not _is_glass(m) and not _is_window(m):
+			mesh.surface_set_material(s, facade_material(m, mode, base_size, glass_hue))
+
+
 static func _is_glass(m: BaseMaterial3D) -> bool:
 	return m.resource_name.contains("Glass") or m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED
 

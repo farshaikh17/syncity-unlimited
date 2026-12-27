@@ -179,7 +179,7 @@ func _sun_rotation(sun_angle: float, elevation: float) -> Vector3:
 			return Vector3(-pitch, azimuth, 0.0)
 		return Vector3(-sun_angle, deg_to_rad(38.0), 0.0)
 	var swing: float = (time_of_day - 0.5) * 76.0
-	return Vector3(-deg_to_rad(lerpf(16.0, 48.0, clampf(elevation, 0.0, 1.0))), camera_rig.view_yaw() + deg_to_rad(-68.0 - swing), 0.0)
+	return Vector3(-deg_to_rad(lerpf(14.0, 34.0, clampf(elevation, 0.0, 1.0))), camera_rig.view_yaw() + deg_to_rad(-62.0 - swing), 0.0)
 
 
 ## Turning the city moves the sun with it.
@@ -200,10 +200,10 @@ func apply_time(t: float) -> void:
 	if sun_light != null:
 		if elevation > -0.02:
 			sun_light.rotation = _sun_rotation(sun_angle, elevation)
-			var sun_e: float = lerpf(1.15, 1.95, clampf(elevation * 1.5, 0.0, 1.0))
+			var sun_e: float = lerpf(1.3, 2.35, clampf(elevation * 1.5, 0.0, 1.0))
 			sun_e *= lerpf(1.0, 0.52, overcast)
 			sun_light.light_energy = sun_e
-			var sun_c: Color = Color(1.0, 0.72, 0.46).lerp(Color(1.0, 0.95, 0.84), clampf(elevation * 2.0, 0.0, 1.0))
+			var sun_c: Color = Color(1.0, 0.70, 0.42).lerp(Color(1.0, 0.89, 0.70), clampf(elevation * 2.0, 0.0, 1.0))
 			sun_c = sun_c.lerp(Color(0.86, 0.88, 0.92), overcast * 0.68)
 			sun_light.light_color = sun_c
 		else:
@@ -240,7 +240,7 @@ func apply_time(t: float) -> void:
 		if sunset_w > 0.1 and not night:
 			_fog_density = maxf(_fog_density, 0.00034)
 		_update_fog_density()
-		env.fog_aerial_perspective = lerpf(0.25, 0.44, day_w) + 0.18 * overcast
+		env.fog_aerial_perspective = lerpf(0.25, 0.16, day_w) + 0.18 * overcast
 		env.fog_sun_scatter = lerpf(0.0, 0.16, day_w) * (1.0 - overcast * 0.7)
 		env.tonemap_exposure = lerpf(1.08, 0.94, day_w) * (1.0 + 0.22 * sunset_w)
 
@@ -355,8 +355,8 @@ func _configure_environment() -> void:
 	env.fog_sun_scatter = 0.16
 	env.adjustment_enabled = true
 	env.adjustment_brightness = 1.02
-	env.adjustment_contrast = 1.08
-	env.adjustment_saturation = 1.08
+	env.adjustment_contrast = 1.17
+	env.adjustment_saturation = 1.22
 
 
 func _ensure_street_lights() -> void:
