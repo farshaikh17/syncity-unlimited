@@ -58,8 +58,8 @@ func show_notice(title: String, text: String, color: Color = UiTheme.ACCENT.ligh
 	col.add_theme_constant_override("separation", 2)
 	panel.add_child(col)
 	if not category.is_empty():
-		col.add_child(UiTheme.label(category, 13, color))
-	var headline: Label = UiTheme.label(title, 16, UiTheme.TEXT if not category.is_empty() else color)
+		col.add_child(UiTheme.label(category, 13, UiTheme.MUTED))
+	var headline: Label = UiTheme.label(title, 16)
 	headline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	headline.custom_minimum_size.x = 270
 	col.add_child(headline)
@@ -71,7 +71,8 @@ func show_notice(title: String, text: String, color: Color = UiTheme.ACCENT.ligh
 	if is_inside_tree():
 		var tween: Tween = panel.create_tween()
 		tween.tween_interval(SHOW_SECONDS)
-		tween.tween_property(panel, "modulate:a", 0.0, 0.6)
+		if not UiTheme.reduce_motion:
+			tween.tween_property(panel, "modulate:a", 0.0, 0.6)
 		tween.tween_callback(panel.queue_free)
 
 
@@ -130,7 +131,7 @@ func _on_milestone(id: String, title: String) -> void:
 	_celebration.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var glass: StyleBoxFlat = UiTheme.window_box(12)
 	glass.border_width_top = 2
-	glass.border_color = Color(UiTheme.GOOD, 0.65)
+	glass.border_color = Color(UiTheme.AMBER, 0.85)
 	_celebration.add_theme_stylebox_override("panel", glass)
 	var column: VBoxContainer = VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -140,6 +141,8 @@ func _on_milestone(id: String, title: String) -> void:
 	var header: HBoxContainer = HBoxContainer.new()
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(header)
+	var award: ToolIcon = ToolIcon.create("rewards", 22.0, UiTheme.AMBER)
+	header.add_child(award)
 	var title_label: Label = UiTheme.label(title, 19)
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title_label)
@@ -174,11 +177,13 @@ func _on_milestone(id: String, title: String) -> void:
 		_box.remove_child(oldest)
 		oldest.queue_free()
 	_box.add_child(_celebration)
-	_celebration.modulate.a = 0.0
 	var tween: Tween = _celebration.create_tween()
-	tween.tween_property(_celebration, "modulate:a", 1.0, 0.20)
+	if not UiTheme.reduce_motion:
+		_celebration.modulate.a = 0.0
+		tween.tween_property(_celebration, "modulate:a", 1.0, 0.20)
 	tween.tween_interval(SHOW_SECONDS)
-	tween.tween_property(_celebration, "modulate:a", 0.0, 0.30)
+	if not UiTheme.reduce_motion:
+		tween.tween_property(_celebration, "modulate:a", 0.0, 0.30)
 	var shown: PanelContainer = _celebration
 	tween.tween_callback(func() -> void:
 		if _celebration == shown:
