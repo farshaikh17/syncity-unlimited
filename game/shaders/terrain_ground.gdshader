@@ -14,17 +14,21 @@ global uniform float season_bare;
 uniform float cloud_shadow_strength = 0.24;
 uniform float sea_level = 0.0;
 
-// Single CC0 grass albedo texture (ambientCG Grass005, credited in assets/CREDITS.md) for close-up blade detail.
-// Drops 12 other texture bindings, 5 normal maps, 3 roughness maps and all anisotropic fetches for Intel UHD speed.
+// Lightweight CC0 albedo maps (ambientCG, credited in assets/CREDITS.md) gated by distance and surface weight
+// so integrated GPUs (Intel UHD) only fetch the texture actually visible on each pixel.
 uniform sampler2D grass_lush_tex : source_color, filter_linear_mipmap, repeat_enable, hint_default_white;
+uniform sampler2D sand_tex : source_color, filter_linear_mipmap, repeat_enable, hint_default_white;
+uniform sampler2D soil_tex : source_color, filter_linear_mipmap, repeat_enable, hint_default_white;
+uniform sampler2D rock_tex : source_color, filter_linear_mipmap, repeat_enable, hint_default_white;
 
-// Palette uniforms (kept for MapView and tests; col_grass_lush.g stays < 0.45).
-uniform vec3 col_grass_lush : source_color = vec3(0.14, 0.34, 0.08);
-uniform vec3 col_grass_fresh : source_color = vec3(0.20, 0.43, 0.11);
-uniform vec3 col_grass_dry : source_color = vec3(0.28, 0.40, 0.12);
-uniform vec3 col_soil : source_color = vec3(0.28, 0.22, 0.14);
-uniform vec3 col_sand : source_color = vec3(0.54, 0.46, 0.32);
-uniform vec3 col_rock : source_color = vec3(0.35, 0.36, 0.37);
+// Natural sunlit meadow-olive grass, warm loamy soil, golden beach sand, and weathered rock
+// (col_grass_lush.g stays < 0.45 for MapView and landscape palette tests).
+uniform vec3 col_grass_lush : source_color = vec3(0.18, 0.31, 0.09);
+uniform vec3 col_grass_fresh : source_color = vec3(0.27, 0.39, 0.13);
+uniform vec3 col_grass_dry : source_color = vec3(0.36, 0.40, 0.17);
+uniform vec3 col_soil : source_color = vec3(0.29, 0.21, 0.13);
+uniform vec3 col_sand : source_color = vec3(0.62, 0.54, 0.39);
+uniform vec3 col_rock : source_color = vec3(0.37, 0.36, 0.34);
 
 varying vec3 v_world_pos;
 varying vec3 v_world_norm;
@@ -41,69 +45,116 @@ void fragment() {
 	float slope = clamp(1.0 - max(wn.y, 0.0), 0.0, 1.0);
 	float cam_dist = length(CAMERA_POSITION_WORLD - v_world_pos);
 
-	// 3 cheap value-noise reads drive all broad fields, meadows, forest hollows, shoreline break-up and snow.
-	// Down from ~24-28 texture fetches/pixel (with anisotropic filtering) to 3-5 bilinear fetches/pixel.
-	float n_field = noise2(xz * 0.0020 + vec2(11.7, -6.3));
-	float n_macro = noise2(xz * 0.0115 + vec2(5.3, 2.9));
-	float n_patch = noise2(xz * 0.056 + vec2(31.0, -17.0));
+	// 4 cheap value-noise reads drive broad fields, meadow patches, organic soil/beach edges, and micro breakup
+	// at every distance without tiling or heavy anisotropic fetches.
+	float n_field = noise2(xz * 0.0022 + vec2(11.7, -6.3));
+	float n_macro = noise2(xz * 0.0125 + vec2(5.3, 2.9));
+	float n_patch = noise2(xz * 0.058 + vec2(31.0, -17.0));
+	float n_fine = noise2(xz * 0.24 + vec2(-13.4, 22.8));
 
-	// 1) Grass palette: clearly green across meadows, fields, and shaded woodland hollows.
-	float damp = 1.0 - smoothstep(1.0, 5.5, rel_h);
-	float fresh_w = smoothstep(0.26, 0.70, n_field * 0.44 + n_macro * 0.38 + n_patch * 0.22 - damp * 0.14);
+	// 1) Grass: natural warm sunlit olive-meadow green with shaded woodland hollows and dry golden-olive crests.
+	float damp = 1.0 - smoothstep(1.2, 6.0, rel_h);
+	float fresh_w = smoothstep(0.24, 0.72, n_field * 0.42 + n_macro * 0.36 + n_patch * 0.22 - damp * 0.16);
 	vec3 col = mix(col_grass_lush, col_grass_fresh, fresh_w);
 
-	// Distinct sunlit meadow bands & darker forest-floor hollows so open land never reads as one flat plain.
-	float meadow_w = smoothstep(0.56, 0.80, n_field * 0.50 + n_macro * 0.35 + n_patch * 0.15) * 0.36;
-	col = mix(col, col_grass_dry, meadow_w * (1.0 - damp * 0.65));
-	float forest_hollow = smoothstep(0.55, 0.84, (1.0 - n_field) * 0.60 + (1.0 - n_macro) * 0.40);
-	col *= mix(1.0, 0.78, forest_hollow * 0.75);
+	// Warm sunlit meadow sweeps and subtle earthy grass variation so hills and flats never look airbrushed.
+	float meadow_w = smoothstep(0.48, 0.80, n_field * 0.46 + n_macro * 0.36 + n_patch * 0.18) * 0.48;
+	col = mix(col, col_grass_dry, meadow_w * (1.0 - damp * 0.55));
+	float forest_hollow = smoothstep(0.50, 0.84, (1.0 - n_field) * 0.55 + (1.0 - n_macro) * 0.45);
+	col *= mix(1.0, 0.76, forest_hollow * 0.78);
 
-	// Macro tonal variation + subtle relief boost from slope so hills read clearly at every distance.
-	float field_var = 0.80 + 0.36 * (n_field * 0.42 + n_macro * 0.38 + n_patch * 0.20);
-	float relief_shade = mix(1.0, 0.80, smoothstep(0.04, 0.30, slope));
+	// Big fields outside the city: woodland floor, dry ochre meadow and bare earth, 300 to 1,200 m across, so the land is never one even colour.
+	float n_big = noise2(xz * 0.00085 + vec2(-3.1, 8.4));
+	float n_mid = noise2(xz * 0.0031 + vec2(17.2, 4.6));
+	col = mix(col, col_grass_dry * vec3(1.02, 0.96, 0.82), smoothstep(0.56, 0.80, n_big * 0.7 + n_mid * 0.3) * 0.62 * (1.0 - damp * 0.5));
+	col *= mix(1.0, 0.70, smoothstep(0.52, 0.78, noise2(xz * 0.0019 + vec2(2.2, -9.1))) * 0.6);
+	float field_soil = smoothstep(0.74, 0.86, n_big * 0.55 + n_mid * 0.45) * 0.5;
+
+	// Multi-scale tonal breakup + subtle slope relief shading so contours read naturally up close and from far away.
+	float field_var = 0.76 + 0.34 * (n_field * 0.34 + n_macro * 0.32 + n_patch * 0.20 + n_fine * 0.14);
+	float relief_shade = mix(1.0, 0.80, smoothstep(0.03, 0.28, slope));
 	col *= field_var * relief_shade;
 
-	// Close/mid photo grain (faded out by 420m so distant terrain and horizon skirt skip the photo fetch completely).
-	float tex_fade = 1.0 - smoothstep(140.0, 420.0, cam_dist);
-	if (tex_fade > 0.01) {
-		// Single non-anisotropic sample; macro noise breaks up tiling without a second rotated fetch.
-		vec3 g_raw = texture(grass_lush_tex, xz * 0.125 + (n_macro - 0.5) * 0.08).rgb;
-		float g_luma = dot(g_raw, vec3(0.299, 0.587, 0.114));
-		float grain = mix(1.0, clamp(0.68 + (g_luma / 0.18) * 0.32, 0.72, 1.24), tex_fade);
-		col *= grain;
-	}
+	float rough = mix(0.86, 0.95, n_patch * 0.6 + n_fine * 0.4);
 
-	float rough = 0.90;
+	// Distance fade for close/mid photo grain (skips photo fetches completely on distant hills and horizon skirt).
+	float tex_fade = 1.0 - smoothstep(250.0, 700.0, cam_dist);
 
-	// 2) Subtle earth on steep banks & occasional small patches (kept modest so hills stay green, not dusty brown).
-	float soil_w = smoothstep(0.14, 0.30, slope) * (1.0 - smoothstep(0.34, 0.48, slope)) * 0.65;
-	soil_w = clamp(soil_w, 0.0, 0.65);
-	col = mix(col, col_soil * (0.86 + n_patch * 0.24), soil_w);
+	// 2) Soil: warm loamy earth on banks, hillside shoulders, and scattered natural earth patches.
+	float slope_soil = smoothstep(0.08, 0.24, slope + (n_patch - 0.5) * 0.09) * (1.0 - smoothstep(0.34, 0.50, slope));
+	float earth_patch = smoothstep(0.74, 0.89, n_macro * 0.52 + n_patch * 0.48) * smoothstep(2.0, 9.0, rel_h) * 0.38;
+	float soil_w = clamp(max(max(slope_soil * 0.82, earth_patch), field_soil), 0.0, 0.86);
 
-	// 3) Clean rock faces on steep cliffs and high peaks.
+	// 3) Rock faces on steep cliffs and high peaks.
 	float rock_w = clamp(max(
 		smoothstep(0.28, 0.46, slope + (n_patch - 0.5) * 0.08),
 		smoothstep(58.0, 78.0, rel_h + n_macro * 8.0)
 	), 0.0, 1.0);
-	float strata = sin(v_world_pos.y * 0.85 + n_macro * 2.0) * 0.08;
-	col = mix(col, col_rock * (0.88 + strata + n_patch * 0.18), rock_w);
-	rough = mix(rough, 0.82, rock_w);
 
-	// 4) Clear sandy shoreline with a crisp darker wet rim at sea level.
-	float sand_w = clamp((1.0 - smoothstep(0.45, 1.35 + n_macro * 0.50, rel_h)) * (1.0 - rock_w * 0.78), 0.0, 1.0);
-	float wet_w = clamp(1.0 - smoothstep(-0.05, 0.65 + n_patch * 0.20, rel_h), 0.0, 1.0);
-	vec3 sand_c = mix(col_sand, col_sand * vec3(0.50, 0.47, 0.42), wet_w) * (0.90 + n_patch * 0.16);
-	col = mix(col, sand_c, sand_w);
-	rough = mix(rough, mix(0.86, 0.28, wet_w * smoothstep(-0.25, 0.0, rel_h)), sand_w);
+	// 4) Sandy shoreline: organic beach width modulated by macro/patch/fine noise + crisp wet-sand rim at sea level.
+	float beach_top = 1.05 + n_field * 0.50 + n_macro * 0.52 + (n_patch - 0.5) * 0.42 + (n_fine - 0.5) * 0.24;
+	float sand_w = clamp((1.0 - smoothstep(0.45, beach_top, rel_h)) * (1.0 - rock_w * 0.82), 0.0, 1.0);
+	float wet_w = clamp(1.0 - smoothstep(-0.08, 0.52 + n_patch * 0.22 + (n_fine - 0.5) * 0.12, rel_h), 0.0, 1.0);
 
-	// 5) Seasons stay clearly green except snow (autumn is gently warmer olive-gold, never brown mud or pale straw).
+	// The real grass photo gives the colour variation at every distance: two scales, mixed by a field noise so that no repeat shows.
+	// Far away the mip levels average it out, so distant land keeps the photo's natural colour without any extra work.
+	if (sand_w < 0.92 && rock_w < 0.92) {
+		vec3 g_avg = max(textureLod(grass_lush_tex, vec2(0.5), 10.0).rgb, vec3(0.02));
+		vec3 g_a = texture(grass_lush_tex, xz * 0.0105 + vec2(n_macro - 0.5, n_field - 0.5) * 0.10).rgb;
+		vec3 g_norm = g_a / g_avg;
+		if (detail_level > 0.5) {
+			vec3 g_b = texture(grass_lush_tex, xz.yx * 0.0027 + vec2(0.37, 0.61)).rgb;
+			g_norm = mix(g_norm, g_b / g_avg, smoothstep(0.30, 0.70, n_field));
+		}
+		float g_luma = dot(g_a, vec3(0.299, 0.587, 0.114));
+		col *= mix(vec3(1.0), clamp(g_norm, vec3(0.55), vec3(1.55)), 0.62);
+		float close_w = 1.0 - smoothstep(60.0, 260.0, cam_dist);
+		rough = clamp(rough + (0.20 - g_luma) * 0.24 * close_w, 0.78, 0.96);
+	}
+
+	// Apply textured loamy soil with warm clay/humus variation.
+	if (soil_w > 0.01) {
+		vec3 soil_c = mix(col_soil * vec3(0.76, 0.72, 0.68), col_soil * vec3(1.22, 1.15, 1.06), n_patch * 0.58 + n_fine * 0.42);
+		{
+			vec3 s_raw = texture(soil_tex, xz * 0.16 + (n_macro - 0.5) * 0.08).rgb;
+			float s_luma = dot(s_raw, vec3(0.299, 0.587, 0.114));
+			soil_c *= clamp(0.64 + (s_luma / 0.24) * 0.46, 0.66, 1.32);
+		}
+		col = mix(col, soil_c, soil_w);
+		rough = mix(rough, 0.93, soil_w);
+	}
+
+	// Apply stratified rock faces.
+	if (rock_w > 0.01) {
+		float strata = sin(v_world_pos.y * 0.85 + n_macro * 2.2) * 0.08 + (n_fine - 0.5) * 0.10;
+		vec3 r_raw = texture(rock_tex, xz * 0.05 + v_world_pos.y * 0.02).rgb;
+		float r_luma = dot(r_raw, vec3(0.299, 0.587, 0.114));
+		col = mix(col, col_rock * (0.86 + strata + n_patch * 0.18) * clamp(0.6 + r_luma * 1.1, 0.7, 1.35), rock_w);
+		rough = mix(rough, 0.84, rock_w);
+	}
+
+	// Apply textured natural beach sand (dry sunlit cream-gold -> damp warm tan -> glossy dark wet shore).
+	if (sand_w > 0.01) {
+		vec3 sand_dry = col_sand * (0.84 + n_patch * 0.22 + (n_fine - 0.5) * 0.14);
+		vec3 sand_wet = col_sand * vec3(0.48, 0.44, 0.38) * (0.88 + n_fine * 0.18);
+		vec3 sand_c = mix(sand_dry, sand_wet, wet_w);
+		if (tex_fade > 0.01) {
+			vec3 sd_raw = texture(sand_tex, xz * 0.16 + vec2(n_macro, n_patch) * 0.07).rgb;
+			float sd_luma = dot(sd_raw, vec3(0.299, 0.587, 0.114));
+			sand_c *= mix(1.0, clamp(0.68 + (sd_luma / 0.46) * 0.44, 0.70, 1.28), tex_fade);
+		}
+		// Subtle wind-ripple modulation across dry beach flats.
+		float ripple = sin(xz.x * 1.6 + xz.y * 1.1 + n_patch * 4.5) * 0.032 * (1.0 - wet_w) * tex_fade;
+		sand_c *= (1.0 + ripple);
+		col = mix(col, sand_c, sand_w);
+		rough = mix(rough, mix(0.88, 0.24, wet_w * smoothstep(-0.25, 0.02, rel_h)), sand_w);
+	}
+
+	// 5) Seasons stay natural and cohesive (autumn shifts toward warm olive-ochre, never muddy brown).
 	float non_mineral = (1.0 - rock_w) * (1.0 - sand_w);
-	// Bare (late winter / early spring): soft cool sage tint, still green.
-	col = mix(col, vec3(0.14, 0.25, 0.10), season_bare * 0.18 * non_mineral);
-	// Autumn: gentle warm golden-olive on meadow patches, keeping the base green.
-	col = mix(col, vec3(0.28, 0.30, 0.09), season_autumn * (0.12 + 0.16 * meadow_w + 0.08 * n_macro) * non_mineral);
-	// Summer dry: sunlit warm lime-olive on dry patches, never bleached beige.
-	col = mix(col, vec3(0.27, 0.35, 0.10), season_dry * (0.10 + 0.24 * n_macro) * non_mineral);
+	col = mix(col, vec3(0.18, 0.26, 0.12), season_bare * 0.18 * non_mineral);
+	col = mix(col, vec3(0.32, 0.31, 0.12), season_autumn * (0.14 + 0.18 * meadow_w + 0.08 * n_macro) * non_mineral);
+	col = mix(col, vec3(0.32, 0.36, 0.14), season_dry * (0.12 + 0.22 * n_macro) * non_mineral);
 
 	// Rain darkening & patchy snow on flat land.
 	col *= 1.0 - 0.22 * weather_wet;

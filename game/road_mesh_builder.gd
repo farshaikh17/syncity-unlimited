@@ -9,8 +9,8 @@ var _furniture: RoadFurniture
 var _broken: Dictionary = {}
 ## What the middle of a reshaped road looks like.
 const MIDDLE_COLORS: Dictionary = {
-	"park": Color(0.36, 0.56, 0.27, 1.0), "trees": Color(0.30, 0.46, 0.24, 1.0), "cycle": Color(0.20, 0.52, 0.46, 1.0),
-	"pavement": Color(0.74, 0.72, 0.68, 1.0), "parking": Color(0.19, 0.20, 0.22, 0.0),
+	"park": Color(0.34, 0.48, 0.22, 1.0), "trees": Color(0.28, 0.41, 0.19, 1.0), "cycle": Color(0.20, 0.52, 0.46, 1.0),
+	"pavement": Color(0.64, 0.605, 0.55, 0.35), "parking": Color(0.19, 0.20, 0.22, 0.0),
 }
 ## Gravel bed of a railway down the middle of a road.
 const BALLAST: Color = Color(0.36, 0.33, 0.30, 1.0)
@@ -19,9 +19,9 @@ const ASPHALT: Dictionary = {
 	"avenue": Color(0.264, 0.270, 0.285, 0.0), "highway": Color(0.238, 0.242, 0.255, 0.0),
 	"boulevard": Color(0.264, 0.270, 0.285, 0.0), "grand_boulevard": Color(0.264, 0.270, 0.285, 0.0), "expressway": Color(0.238, 0.242, 0.255, 0.0),
 }
-const PAVING: Color = Color(0.66, 0.635, 0.59, 0.35)
-const KERB: Color = Color(0.69, 0.675, 0.65, 0.96)
-const VERGE: Color = Color(0.42, 0.52, 0.27, 0.96)
+const PAVING: Color = Color(0.62, 0.585, 0.535, 0.35)
+const KERB: Color = Color(0.65, 0.625, 0.585, 0.96)
+const VERGE: Color = Color(0.35, 0.44, 0.21, 0.96)
 const PAINT: Color = Color(0.90, 0.885, 0.84, 0.70)
 const CONCRETE: Color = Color(0.64, 0.625, 0.59, 0.96)
 const DRAIN_FRAME: Color = Color(0.24, 0.245, 0.25, 0.96)

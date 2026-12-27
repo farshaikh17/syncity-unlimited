@@ -4,7 +4,7 @@ extends RefCounted
 
 
 static func run(assert_fn: Callable) -> void:
-	assert_fn.call(HelpTopics.search("").size() == HelpTopics.TOPICS.size(), "Help: an empty search shows every topic")
+	assert_fn.call(HelpTopics.search("").size() == HelpTopics.all_topics().size(), "Help: an empty search shows every topic")
 	var undo: Array[Dictionary] = HelpTopics.search("undo")
 	assert_fn.call(undo.size() >= 1 and "Undo" in str(undo[0]["title"]), "Help: searching undo finds the undo topic")
 	assert_fn.call(HelpTopics.search("UNDO redo").size() >= 1, "Help: search ignores case and wants every word")

@@ -200,7 +200,7 @@ func apply_time(t: float) -> void:
 	if sun_light != null:
 		if elevation > -0.02:
 			sun_light.rotation = _sun_rotation(sun_angle, elevation)
-			var sun_e: float = lerpf(1.25, 2.55, clampf(elevation * 1.5, 0.0, 1.0))
+			var sun_e: float = lerpf(1.15, 1.95, clampf(elevation * 1.5, 0.0, 1.0))
 			sun_e *= lerpf(1.0, 0.52, overcast)
 			sun_light.light_energy = sun_e
 			var sun_c: Color = Color(1.0, 0.72, 0.46).lerp(Color(1.0, 0.95, 0.84), clampf(elevation * 2.0, 0.0, 1.0))
@@ -225,9 +225,9 @@ func apply_time(t: float) -> void:
 
 	if world_env != null and world_env.environment != null:
 		var env: Environment = world_env.environment
-		env.ambient_light_energy = lerpf(2.8, 0.42, day_w) * lerpf(1.0, 1.25, overcast * day_w)
+		env.ambient_light_energy = lerpf(2.8, 0.36, day_w) * lerpf(1.0, 1.25, overcast * day_w)
 		env.ambient_light_sky_contribution = 0.65 if not night else 0.16
-		var amb_col: Color = Color(0.24, 0.30, 0.48).lerp(Color(0.56, 0.72, 0.94), day_w)
+		var amb_col: Color = Color(0.24, 0.30, 0.48).lerp(Color(0.62, 0.72, 0.86), day_w)
 		amb_col = amb_col.lerp(Color(0.92, 0.70, 0.56), sunset_w * 0.45)
 		amb_col = amb_col.lerp(Color(0.68, 0.71, 0.76), overcast * day_w * 0.72)
 		env.ambient_light_color = amb_col
@@ -236,13 +236,13 @@ func apply_time(t: float) -> void:
 		fog_col = fog_col.lerp(Color(0.66, 0.69, 0.73), overcast * day_w * 0.82)
 		env.fog_light_color = fog_col
 		env.fog_light_energy = lerpf(0.65, 1.05, day_w)
-		_fog_density = lerpf(0.00018, 0.00045, overcast) if not night else 0.00030
+		_fog_density = lerpf(0.00026, 0.00050, overcast) if not night else 0.00030
 		if sunset_w > 0.1 and not night:
 			_fog_density = maxf(_fog_density, 0.00034)
 		_update_fog_density()
-		env.fog_aerial_perspective = lerpf(0.25, 0.36, day_w) + 0.18 * overcast
+		env.fog_aerial_perspective = lerpf(0.25, 0.44, day_w) + 0.18 * overcast
 		env.fog_sun_scatter = lerpf(0.0, 0.16, day_w) * (1.0 - overcast * 0.7)
-		env.tonemap_exposure = lerpf(1.08, 1.02, day_w) * (1.0 + 0.22 * sunset_w)
+		env.tonemap_exposure = lerpf(1.08, 0.94, day_w) * (1.0 + 0.22 * sunset_w)
 
 	if _lamp_mat != null:
 		_lamp_mat.emission_enabled = night
@@ -310,7 +310,7 @@ func _configure_sun_shadows() -> void:
 	sun_light.directional_shadow_pancake_size = 24.0
 	sun_light.shadow_bias = 0.03
 	sun_light.shadow_normal_bias = 1.2
-	sun_light.shadow_blur = 1.55
+	sun_light.shadow_blur = 1.05
 
 
 func _configure_environment() -> void:

@@ -49,12 +49,23 @@ void fragment() {
 		base_c *= 1.0 - manhole * 0.45;
 		rough = mix(0.90, 0.70, max(seam * 0.4, manhole));
 	} else if (kind < 0.5) {
-		// Paving slabs, each a slightly different shade.
-		vec2 slab = xz / 1.2;
-		vec2 edge = abs(fract(slab) - 0.5);
-		float joint = smoothstep(0.47 - min(px / 1.2, 0.10), 0.49, max(edge.x, edge.y)) * fine;
-		base_c *= 1.0 + (hash21(floor(slab)) - 0.5) * 0.16 * fine - joint * 0.30 + (broad - 0.5) * 0.24;
-		rough = 0.86;
+		// Footpaths & sidewalks: warm staggered stone/concrete paving slabs with soft mortar joints and subtle stone grain.
+		vec2 slab_uv = vec2(xz.x / 1.05, xz.y / 0.70);
+		float row_id = floor(slab_uv.y);
+		slab_uv.x += mod(row_id, 2.0) * 0.5;
+		vec2 cell_id = floor(slab_uv);
+		vec2 edge = abs(fract(slab_uv) - 0.5);
+		float jw = min(px * 0.85, 0.08);
+		float jx = smoothstep(0.465 - jw, 0.492, edge.x);
+		float jy = smoothstep(0.455 - jw, 0.490, edge.y);
+		float joint = max(jx, jy) * fine;
+		float slab_tint = (hash21(cell_id) - 0.5) * 0.14;
+		float stone_grain = (noise2(xz * 6.5) - 0.5) * 0.10 * fine;
+		float wear = (broad - 0.5) * 0.18;
+		base_c *= 1.0 + slab_tint * (0.45 + 0.55 * fine) + stone_grain + wear - joint * 0.19;
+		// Subtle warm-vs-cool mineral shift per stone slab.
+		base_c *= mix(vec3(1.02, 1.00, 0.97), vec3(0.97, 0.99, 1.01), hash21(cell_id + vec2(7.3, -4.1)) * fine);
+		rough = mix(0.84, 0.93, clamp(joint * 0.8 + (1.0 - broad) * 0.3, 0.0, 1.0));
 	} else if (kind < 0.82) {
 		// Road paint, worn thin in places.
 		base_c *= 0.92 + 0.12 * noise2(xz * 2.2);

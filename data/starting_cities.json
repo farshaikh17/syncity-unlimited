@@ -1,0 +1,358 @@
+[
+ {
+  "id": "sunlit_valley",
+  "name": "Sunlit Valley",
+  "difficulty": "easy",
+  "starting_money": 100000,
+  "climate": "mild",
+  "land": "flat_river_valley",
+  "neighbours": {
+   "count": 3,
+   "summary": "Three active trade neighbours buying food and power, selling coal and ore at steady prices.",
+   "exports_wanted": [
+    "food",
+    "power"
+   ],
+   "imports_offered": [
+    "coal",
+    "ore"
+   ]
+  },
+  "special_rule": {
+   "name": "Gentle Starter Charter",
+   "effect_summary": "Public service upkeep is 15 percent lower for the first 36 months.",
+   "params": {
+    "service_upkeep_mult_first_36m": 0.85
+   }
+  },
+  "short_text": "Wide flat riverbanks, mild seasons, and a forgiving treasury make this the calmest place to lay your first loop of streets.",
+  "who_it_is_for": "Brand-new players or anyone wanting a relaxed, postcard-style first city."
+ },
+ {
+  "id": "harbour_breeze",
+  "name": "Harbour Breeze",
+  "difficulty": "easy",
+  "starting_money": 95000,
+  "climate": "mild",
+  "land": "coastal_bay",
+  "neighbours": {
+   "count": 4,
+   "summary": "Four coastal trade partners with strong demand for manufactured goods and surplus power.",
+   "exports_wanted": [
+    "power",
+    "ore"
+   ],
+   "imports_offered": [
+    "food",
+    "oil"
+   ]
+  },
+  "special_rule": {
+   "name": "Maritime Trade Bonus",
+   "effect_summary": "Export deals pay 10 percent more whole coins each month.",
+   "params": {
+    "export_income_mult": 1.1
+   }
+  },
+  "short_text": "A sheltered crescent bay with breezy shorelines and four eager trading neighbours ready to buy surplus power and goods.",
+  "who_it_is_for": "Players who enjoy waterfront promenades and steady neighbour trade income."
+ },
+ {
+  "id": "golden_orchards",
+  "name": "Golden Orchards",
+  "difficulty": "easy",
+  "starting_money": 85000,
+  "climate": "hot",
+  "land": "fertile_plains",
+  "neighbours": {
+   "count": 3,
+   "summary": "Three regional neighbours hungry for local food exports and offering cheap water and power.",
+   "exports_wanted": [
+    "food"
+   ],
+   "imports_offered": [
+    "water",
+    "power"
+   ]
+  },
+  "special_rule": {
+   "name": "Bountiful Soil",
+   "effect_summary": "Farms produce 25 percent more harvest and start with extra food export demand.",
+   "params": {
+    "farm_yield_mult": 1.25,
+    "food_export_bonus": 220
+   }
+  },
+  "short_text": "Warm sunshine and fertile plains turn quiet fields into a dependable food basket while your town grows at its own pace.",
+  "who_it_is_for": "Builders who love rural scenery, seasonal farms, and slow low-density charm."
+ },
+ {
+  "id": "garden_trust",
+  "name": "Garden Trust",
+  "difficulty": "easy",
+  "starting_money": 110000,
+  "climate": "mild",
+  "land": "wooded_peninsula",
+  "neighbours": {
+   "count": 2,
+   "summary": "Two affluent neighbours buying clean power and selling raw materials.",
+   "exports_wanted": [
+    "power"
+   ],
+   "imports_offered": [
+    "coal",
+    "ore"
+   ]
+  },
+  "special_rule": {
+   "name": "Civic Parks Endowment",
+   "effect_summary": "Parks and plazas cost 50 percent less to build and maintain, lifting land value early.",
+   "params": {
+    "park_cost_mult": 0.5,
+    "tax_bonus_mult": 1.05
+   }
+  },
+  "short_text": "A leafy peninsula backed by a civic grant that makes parks, plazas, and rich villas effortless to weave together.",
+  "who_it_is_for": "Aesthetic planners who want lush green neighbourhoods and high land value from year one."
+ },
+ {
+  "id": "iron_river",
+  "name": "Iron River",
+  "difficulty": "normal",
+  "starting_money": 75000,
+  "climate": "mild",
+  "land": "rolling_hills",
+  "neighbours": {
+   "count": 3,
+   "summary": "Three industrial neighbours buying ore, coal, and power while selling food.",
+   "exports_wanted": [
+    "ore",
+    "coal",
+    "power"
+   ],
+   "imports_offered": [
+    "food"
+   ]
+  },
+  "special_rule": {
+   "name": "Heavy Industry Boom",
+   "effect_summary": "Industrial tax revenue is 15 percent higher, though factories create 15 percent more smog.",
+   "params": {
+    "ind_tax_mult": 1.15,
+    "smog_mult": 1.15
+   }
+  },
+  "short_text": "Rolling hills rich in ore reward brisk industrial growth, provided you keep smokestacks downwind of homes and pumps.",
+  "who_it_is_for": "Classic SimCity-style builders who enjoy balancing factories, freight rail, and clean buffers."
+ },
+ {
+  "id": "twin_isles",
+  "name": "Twin Isles",
+  "difficulty": "normal",
+  "starting_money": 80000,
+  "climate": "cold",
+  "land": "twin_islands",
+  "neighbours": {
+   "count": 3,
+   "summary": "Three sea-lane neighbours trading power, oil, and food at normal regional rates.",
+   "exports_wanted": [
+    "power",
+    "food"
+   ],
+   "imports_offered": [
+    "oil",
+    "ore"
+   ]
+  },
+  "special_rule": {
+   "name": "Bridge Builder Rebate",
+   "effect_summary": "Road and rail bridges cost 30 percent less to build, encouraging multi-crossing layouts.",
+   "params": {
+    "bridge_cost_mult": 0.7,
+    "starter_build_extra": 4000
+   }
+  },
+  "short_text": "Two crisp northern islands split by a wide channel test your bridge planning and winter power headroom.",
+  "who_it_is_for": "Transport fans who love designing bridges, transit hubs, and distinct island quarters."
+ },
+ {
+  "id": "frostpine_basin",
+  "name": "Frostpine Basin",
+  "difficulty": "normal",
+  "starting_money": 75000,
+  "climate": "cold",
+  "land": "mountain_basin",
+  "neighbours": {
+   "count": 2,
+   "summary": "Two highland neighbours buying surplus power in winter and selling food year-round.",
+   "exports_wanted": [
+    "power"
+   ],
+   "imports_offered": [
+    "food",
+    "oil"
+   ]
+  },
+  "special_rule": {
+   "name": "Winter Heating Surge",
+   "effect_summary": "Winter power demand peaks 25 percent higher, while winter tourism adds 8 percent commercial tax.",
+   "params": {
+    "winter_power_extra": 0.25,
+    "winter_comm_bonus": 1.08
+   }
+  },
+  "short_text": "Crisp mountain air and snowy winters push your power grid each December while cosy ski-season shops keep coffers warm.",
+  "who_it_is_for": "Players who enjoy seasonal utility planning and compact alpine town layouts."
+ },
+ {
+  "id": "delta_crossroads",
+  "name": "Delta Crossroads",
+  "difficulty": "normal",
+  "starting_money": 70000,
+  "climate": "hot",
+  "land": "river_delta",
+  "neighbours": {
+   "count": 4,
+   "summary": "Four desert-and-delta neighbours trading water, solar power, oil, and grain.",
+   "exports_wanted": [
+    "power",
+    "food"
+   ],
+   "imports_offered": [
+    "water",
+    "oil"
+   ]
+  },
+  "special_rule": {
+   "name": "Solar Abundance",
+   "effect_summary": "Solar power plants generate 25 percent more electricity, offsetting hot summer cooling demand.",
+   "params": {
+    "solar_output_mult": 1.25,
+    "summer_water_extra": 0.2
+   }
+  },
+  "short_text": "Fertile delta channels meet bright desert sun, rewarding solar grids and careful water pump placement.",
+  "who_it_is_for": "Planners who like warm climates, clean solar power, and active 4-neighbour trading."
+ },
+ {
+  "id": "penny_charter",
+  "name": "Penny Charter",
+  "difficulty": "hard",
+  "starting_money": 45000,
+  "climate": "mild",
+  "land": "highland_plateau",
+  "neighbours": {
+   "count": 2,
+   "summary": "Two cautious neighbours offering fair but tight trade margins on power and food.",
+   "exports_wanted": [
+    "power",
+    "food"
+   ],
+   "imports_offered": [
+    "coal",
+    "ore"
+   ]
+  },
+  "special_rule": {
+   "name": "No Easy Loans",
+   "effect_summary": "Loan interest is doubled, but debt-free cities earn a 10 percent monthly civic efficiency bonus.",
+   "params": {
+    "loan_interest_mult": 2.0,
+    "debt_free_upkeep_mult": 0.9
+   }
+  },
+  "short_text": "A lean starting purse on a windy plateau rewards measured block-by-block growth and disciplined service sliders.",
+  "who_it_is_for": "Budget-minded strategists who love turning a tight starting balance into a thriving surplus."
+ },
+ {
+  "id": "dry_oasis",
+  "name": "Dry Oasis",
+  "difficulty": "hard",
+  "starting_money": 62000,
+  "climate": "hot",
+  "land": "arid_oasis",
+  "neighbours": {
+   "count": 2,
+   "summary": "Two distant neighbours willing to sell water at a premium and buy solar power and ore.",
+   "exports_wanted": [
+    "power",
+    "ore"
+   ],
+   "imports_offered": [
+    "water",
+    "food"
+   ]
+  },
+  "special_rule": {
+   "name": "Precious Water",
+   "effect_summary": "Water pumps cost 25 percent more upkeep and summer water use spikes, while water-saving policies are 30 percent cheaper.",
+   "params": {
+    "water_upkeep_mult": 1.25,
+    "summer_water_extra": 0.3,
+    "policy_discount": 0.7
+   }
+  },
+  "short_text": "Centred on a single clean spring under blazing skies, every drop of water and shade tree matters.",
+  "who_it_is_for": "Experienced players looking for a resource-conservation puzzle in a hot climate."
+ },
+ {
+  "id": "northern_fjord",
+  "name": "Northern Fjord",
+  "difficulty": "hard",
+  "starting_money": 58000,
+  "climate": "cold",
+  "land": "fjord_inlet",
+  "neighbours": {
+   "count": 1,
+   "summary": "One remote trading partner buying ore and power with limited food imports.",
+   "exports_wanted": [
+    "ore",
+    "power"
+   ],
+   "imports_offered": [
+    "food"
+   ]
+  },
+  "special_rule": {
+   "name": "Long Frost, Clean Hydro",
+   "effect_summary": "Hydro power is 25 percent cheaper to run and exports surplus power, offsetting a 5-month winter heating surge.",
+   "params": {
+    "hydro_upkeep_mult": 0.75,
+    "winter_power_extra": 0.25,
+    "hydro_export_bonus": 180
+   }
+  },
+  "short_text": "Steep fjord walls leave narrow strips of buildable land where vertical towers, tunnels, and hydro dams shine.",
+  "who_it_is_for": "Veterans who enjoy tight terrain, dramatic skylines, and harsh winter utility peaks."
+ },
+ {
+  "id": "old_stone_terrace",
+  "name": "Old Stone Terrace",
+  "difficulty": "hard",
+  "starting_money": 52000,
+  "climate": "mild",
+  "land": "terrace_canyon",
+  "neighbours": {
+   "count": 2,
+   "summary": "Two regional trade partners buying local food and surplus power while selling ore and water.",
+   "exports_wanted": [
+    "food",
+    "power"
+   ],
+   "imports_offered": [
+    "ore",
+    "water"
+   ]
+  },
+  "special_rule": {
+   "name": "Historic Preservation Pact",
+   "effect_summary": "Demolishing buildings costs triple, but heritage buildings appear twice as often and boost nearby shop taxes by 12 percent.",
+   "params": {
+    "bulldoze_cost_mult": 3.0,
+    "heritage_tax_bonus": 1.12
+   }
+  },
+  "short_text": "Stepped stone terraces reward thoughtful first-try layouts where old blocks become prized landmarks instead of rubble.",
+  "who_it_is_for": "Deliberate, patient city crafters who prefer organic renewal over bulldozing."
+ }
+]

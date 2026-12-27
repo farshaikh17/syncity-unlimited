@@ -222,46 +222,102 @@ static func _refresh_theme() -> void:
 	_theme.default_font = FONT
 	_theme.default_font_size = 14
 	_theme.set_stylebox("panel", "PanelContainer", window_box())
-	for type_name: String in ["Button", "OptionButton"]:
+	for type_name: String in ["Panel", "PopupPanel"]:
+		_theme.set_stylebox("panel", type_name, window_box())
+	for type_name: String in ["Button", "OptionButton", "ColorPickerButton"]:
 		_theme.set_stylebox("normal", type_name, box(WELL, RADIUS_BUTTON, 12))
 		_theme.set_stylebox("hover", type_name, box(HOVER, RADIUS_BUTTON, 12))
 		_theme.set_stylebox("pressed", type_name, box(PICKED, RADIUS_BUTTON, 12))
 		_theme.set_stylebox("hover_pressed", type_name, box(PICKED.lightened(0.08), RADIUS_BUTTON, 12))
 		_theme.set_stylebox("disabled", type_name, box(Color(TEXT, 0.04), RADIUS_BUTTON, 12))
-		_theme.set_stylebox("focus", type_name, StyleBoxEmpty.new())
+		_theme.set_stylebox("focus", type_name, focus_ring(RADIUS_BUTTON))
 		_theme.set_color("font_color", type_name, TEXT)
 		_theme.set_color("font_hover_color", type_name, HOVER_TEXT)
 		_theme.set_color("font_pressed_color", type_name, ON_PICKED)
 		_theme.set_color("font_hover_pressed_color", type_name, ON_PICKED)
 		_theme.set_color("font_disabled_color", type_name, Color(MUTED, 0.6))
+		_theme.set_color("font_focus_color", type_name, TEXT)
+	# Explicitly theme mirrored drop-downs rather than falling back to engine grey.
+	for state: String in ["normal", "hover", "pressed", "disabled"]:
+		_theme.set_stylebox(state + "_mirrored", "OptionButton", _theme.get_stylebox(state, "OptionButton"))
+	_theme.set_stylebox("embedded_border", "Window", window_box())
+	_theme.set_stylebox("embedded_unfocused_border", "Window", window_box())
+	_theme.set_color("title_color", "Window", TEXT)
 	_theme.set_stylebox("panel", "TabContainer", StyleBoxEmpty.new())
 	_theme.set_stylebox("tab_selected", "TabContainer", box(PICKED, RADIUS_BUTTON, 12))
 	_theme.set_stylebox("tab_unselected", "TabContainer", box(WELL, RADIUS_BUTTON, 12))
 	_theme.set_stylebox("tab_hovered", "TabContainer", box(HOVER, RADIUS_BUTTON, 12))
 	_theme.set_color("font_selected_color", "TabContainer", ON_PICKED)
 	_theme.set_color("font_unselected_color", "TabContainer", TEXT)
+	_theme.set_color("font_hovered_color", "TabContainer", HOVER_TEXT)
+	_theme.set_color("font_disabled_color", "TabContainer", MUTED)
+	_theme.set_stylebox("tab_disabled", "TabContainer", box(Color(TEXT, 0.04), RADIUS_BUTTON, 12))
+	_theme.set_stylebox("tab_focus", "TabContainer", focus_ring(RADIUS_BUTTON))
+	_theme.set_stylebox("tabbar_background", "TabContainer", box(CLEAR, RADIUS_BUTTON, 0))
 	_theme.set_stylebox("panel", "PopupMenu", window_box())
 	_theme.set_stylebox("hover", "PopupMenu", box(HOVER, 8, 8))
 	_theme.set_color("font_color", "PopupMenu", TEXT)
 	_theme.set_color("font_hover_color", "PopupMenu", HOVER_TEXT)
-	for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
+	_theme.set_color("font_disabled_color", "PopupMenu", Color(MUTED, 0.6))
+	_theme.set_color("font_accelerator_color", "PopupMenu", MUTED)
+	_theme.set_color("font_separator_color", "PopupMenu", MUTED)
+	for type_name: String in ["CheckBox", "PopupMenu"]:
+		for on: bool in [false, true]:
+			var key: String = "checked" if on else "unchecked"
+			_theme.set_icon(key, type_name, _check_icon(on))
+			_theme.set_icon(key + "_disabled", type_name, _check_icon(on, true))
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		_theme.set_stylebox(state, "CheckButton", StyleBoxEmpty.new())
+	_theme.set_stylebox("focus", "CheckButton", focus_ring(RADIUS_BUTTON))
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		_theme.set_color(state, "CheckButton", TEXT)
+	_theme.set_color("font_disabled_color", "CheckButton", Color(MUTED, 0.6))
+	for on: bool in [false, true]:
+		var key: String = "checked" if on else "unchecked"
+		for disabled: bool in [false, true]:
+			var state: String = key + ("_disabled" if disabled else "")
+			_theme.set_icon(state, "CheckButton", _switch_icon(on, disabled))
+			_theme.set_icon(state + "_mirrored", "CheckButton", _switch_icon(on, disabled, true))
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		_theme.set_stylebox(state, "CheckBox", StyleBoxEmpty.new())
-	_theme.set_icon("unchecked", "CheckBox", _check_icon(false))
-	_theme.set_icon("checked", "CheckBox", _check_icon(true))
+	_theme.set_stylebox("focus", "CheckBox", focus_ring(RADIUS_BUTTON))
 	_theme.set_color("font_color", "CheckBox", TEXT)
 	_theme.set_color("font_hover_color", "CheckBox", TEXT)
 	_theme.set_color("font_pressed_color", "CheckBox", TEXT)
 	_theme.set_color("font_hover_pressed_color", "CheckBox", TEXT)
 	_theme.set_color("font_focus_color", "CheckBox", TEXT)
+	_theme.set_color("font_disabled_color", "CheckBox", Color(MUTED, 0.6))
 	_theme.set_stylebox("normal", "LineEdit", box(WELL, RADIUS_BUTTON, 10))
 	_theme.set_stylebox("focus", "LineEdit", focus_ring(RADIUS_BUTTON))
 	_theme.set_color("font_color", "LineEdit", TEXT)
+	_theme.set_stylebox("read_only", "LineEdit", box(WELL, RADIUS_BUTTON, 10))
+	_theme.set_color("font_uneditable_color", "LineEdit", MUTED)
+	_theme.set_color("font_placeholder_color", "LineEdit", MUTED)
+	_theme.set_color("caret_color", "LineEdit", PICKED)
+	_theme.set_color("selection_color", "LineEdit", PICKED)
+	_theme.set_color("font_selected_color", "LineEdit", ON_PICKED)
+	_theme.set_color("clear_button_color", "LineEdit", MUTED)
+	_theme.set_color("clear_button_color_pressed", "LineEdit", PICKED)
+	for direction: String in ["up", "down"]:
+		for state: String in ["", "_hovered", "_pressed", "_disabled"]:
+			var ink: Color = PICKED if state == "_pressed" else (HOVER if state == "_hovered" else WELL)
+			_theme.set_stylebox(direction + "_background" + state, "SpinBox", box(ink, 3, 0))
+		for state: String in ["", "_hover", "_pressed", "_disabled"]:
+			_theme.set_color(direction + state + "_icon_modulate", "SpinBox", ON_PICKED if state == "_pressed" else MUTED)
+	_theme.set_stylebox("background", "ProgressBar", box(WELL, 5, 0))
+	_theme.set_stylebox("fill", "ProgressBar", box(PICKED, 5, 0))
+	_theme.set_color("font_color", "ProgressBar", TEXT)
+	_theme.set_color("font_outline_color", "ProgressBar", PANEL)
+	_theme.set_constant("outline_size", "ProgressBar", 3)
 	var track: StyleBoxFlat = box(HAIRLINE, 3, 0)
 	track.content_margin_top = 3.0
 	track.content_margin_bottom = 3.0
 	_theme.set_stylebox("slider", "HSlider", track)
 	_theme.set_stylebox("grabber_area", "HSlider", box(PICKED, 3, 0))
 	_theme.set_stylebox("grabber_area_highlight", "HSlider", box(PICKED.lightened(0.12), 3, 0))
+	_theme.set_icon("grabber", "HSlider", _slider_thumb(PICKED))
+	_theme.set_icon("grabber_highlight", "HSlider", _slider_thumb(PICKED.lightened(0.12)))
+	_theme.set_icon("grabber_disabled", "HSlider", _slider_thumb(Color(MUTED, 0.6)))
 	_theme.set_color("font_color", "Label", TEXT)
 	for kind: String in ["HSeparator", "VSeparator"]:
 		var line: StyleBoxLine = StyleBoxLine.new()
@@ -277,7 +333,7 @@ static func _refresh_theme() -> void:
 	_theme.set_color("font_color", "TooltipLabel", TEXT)
 
 
-static func _check_icon(on: bool) -> ImageTexture:
+static func _check_icon(on: bool, disabled: bool = false) -> ImageTexture:
 	var n: int = 20
 	var img: Image = Image.create(n, n, false, Image.FORMAT_RGBA8)
 	for y: int in range(n):
@@ -296,6 +352,40 @@ static func _check_icon(on: bool) -> ImageTexture:
 		for t: int in range(8):
 			img.set_pixel(9 + t, 14 - t, ON_PICKED)
 			img.set_pixel(9 + t, 15 - t, ON_PICKED)
+	if disabled:
+		for y: int in range(n):
+			for x: int in range(n):
+				var c: Color = img.get_pixel(x, y)
+				img.set_pixel(x, y, Color(c, c.a * 0.45))
+	return ImageTexture.create_from_image(img)
+
+
+## Programmatic original icons keep switch and slider states consistent with the palette.
+static func _switch_icon(on: bool, disabled: bool, mirrored: bool = false) -> ImageTexture:
+	var img: Image = Image.create(36, 20, false, Image.FORMAT_RGBA8)
+	var dot_x: float = 25.5 if on != mirrored else 9.5
+	for y: int in range(20):
+		for x: int in range(36):
+			var p: Vector2 = Vector2(float(x), float(y))
+			var center: Vector2 = Vector2(clampf(p.x, 9.5, 25.5), 9.5)
+			var d: float = p.distance_to(center)
+			var ink: Color = Color.TRANSPARENT
+			if d <= 9.5:
+				ink = PICKED if on else (MUTED if d >= 8.0 else CARD)
+			if p.distance_to(Vector2(dot_x, 9.5)) <= 6.5:
+				ink = ON_PICKED if on else TEXT
+			if disabled:
+				ink.a *= 0.45
+			img.set_pixel(x, y, ink)
+	return ImageTexture.create_from_image(img)
+
+
+static func _slider_thumb(tint: Color) -> ImageTexture:
+	var img: Image = Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	for y: int in range(16):
+		for x: int in range(16):
+			if Vector2(x, y).distance_to(Vector2(7.5, 7.5)) <= 7.5:
+				img.set_pixel(x, y, tint)
 	return ImageTexture.create_from_image(img)
 
 

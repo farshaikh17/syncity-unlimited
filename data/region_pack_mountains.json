@@ -1,0 +1,2466 @@
+{
+ "region_id": "region_02_mountains_v2",
+ "region_name": "Mountains (improved)",
+ "grid_size": [
+  256,
+  256
+ ],
+ "goods": [
+  "power",
+  "water",
+  "coal",
+  "oil",
+  "ore",
+  "food"
+ ],
+ "seasonal_modifiers_pct": {
+  "spring": {
+   "power": 100,
+   "water": 95
+  },
+  "summer": {
+   "power": 95,
+   "water": 115
+  },
+  "autumn": {
+   "power": 105,
+   "water": 100
+  },
+  "winter": {
+   "power": 135,
+   "water": 90
+  }
+ },
+ "cities": [
+  {
+   "id": "ironpeak",
+   "name": "Ironpeak",
+   "role": "mines",
+   "story": [
+    "Carved into steep granite ledges, Ironpeak pulls rich coal seams and iron ore from the high ridges to supply every neighbour.",
+    "Sturdy worker towers share the lower terraces with pithead yards, while winter snows push heating power demand sharply upward."
+   ],
+   "population": 34000,
+   "makes": {
+    "power": 160,
+    "water": 180,
+    "coal": 920,
+    "oil": 0,
+    "ore": 860,
+    "food": 40
+   },
+   "needs": {
+    "power": 560,
+    "water": 380,
+    "coal": 100,
+    "oil": 180,
+    "ore": 120,
+    "food": 320
+   },
+   "landmarks": [
+    {
+     "id": "ip_lm1",
+     "name": "Granite Shaft No. 4 Headframe",
+     "category": "industrial",
+     "upgradeable": true,
+     "auto_transit_stop": false,
+     "rect": [
+      26,
+      20,
+      56,
+      35
+     ]
+    },
+    {
+     "id": "ip_lm2",
+     "name": "Ironpeak Miners' Union Hall",
+     "category": "civic",
+     "upgradeable": true,
+     "auto_transit_stop": true,
+     "rect": [
+      125,
+      117,
+      150,
+      134
+     ]
+    },
+    {
+     "id": "ip_lm3",
+     "name": "Ore Crusher Terrace",
+     "category": "industrial",
+     "upgradeable": false,
+     "auto_transit_stop": false,
+     "rect": [
+      175,
+      20,
+      206,
+      35
+     ]
+    },
+    {
+     "id": "ip_lm4",
+     "name": "Timberline Cable-Car Station",
+     "category": "transit",
+     "upgradeable": true,
+     "auto_transit_stop": true,
+     "rect": [
+      75,
+      117,
+      100,
+      134
+     ]
+    }
+   ],
+   "roads": [
+    {
+     "id": "ip_r1",
+     "name": "Pithead Ridge Road",
+     "type": "avenue",
+     "start": [
+      24,
+      36
+     ],
+     "end": [
+      224,
+      36
+     ]
+    },
+    {
+     "id": "ip_r2",
+     "name": "Smelter Bench Avenue",
+     "type": "avenue",
+     "start": [
+      24,
+      80
+     ],
+     "end": [
+      224,
+      80
+     ]
+    },
+    {
+     "id": "ip_r3",
+     "name": "Granite Terrace Way",
+     "type": "avenue",
+     "start": [
+      24,
+      116
+     ],
+     "end": [
+      224,
+      116
+     ]
+    },
+    {
+     "id": "ip_r4",
+     "name": "Collier Street",
+     "type": "street",
+     "start": [
+      24,
+      160
+     ],
+     "end": [
+      224,
+      160
+     ]
+    },
+    {
+     "id": "ip_r5",
+     "name": "Pine Slope Drive",
+     "type": "street",
+     "start": [
+      74,
+      204
+     ],
+     "end": [
+      224,
+      204
+     ]
+    },
+    {
+     "id": "ip_r6",
+     "name": "West Shaft Road",
+     "type": "avenue",
+     "start": [
+      24,
+      36
+     ],
+     "end": [
+      24,
+      160
+     ]
+    },
+    {
+     "id": "ip_r7",
+     "name": "Cable-Car Approach",
+     "type": "avenue",
+     "start": [
+      74,
+      36
+     ],
+     "end": [
+      74,
+      204
+     ]
+    },
+    {
+     "id": "ip_r8",
+     "name": "Union Hall Avenue",
+     "type": "avenue",
+     "start": [
+      124,
+      36
+     ],
+     "end": [
+      124,
+      204
+     ]
+    },
+    {
+     "id": "ip_r9",
+     "name": "Crusher Way",
+     "type": "street",
+     "start": [
+      174,
+      36
+     ],
+     "end": [
+      174,
+      204
+     ]
+    },
+    {
+     "id": "ip_r10",
+     "name": "East Ledge Track",
+     "type": "street",
+     "start": [
+      224,
+      36
+     ],
+     "end": [
+      224,
+      204
+     ]
+    }
+   ],
+   "zones": [
+    {
+     "id": "ip_z1",
+     "zone_type": "industrial",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      25,
+      37,
+      73,
+      79
+     ]
+    },
+    {
+     "id": "ip_z2",
+     "zone_type": "industrial",
+     "density": "high",
+     "wealth": "medium",
+     "rect": [
+      75,
+      37,
+      123,
+      79
+     ]
+    },
+    {
+     "id": "ip_z3",
+     "zone_type": "industrial",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      125,
+      37,
+      173,
+      79
+     ]
+    },
+    {
+     "id": "ip_z4",
+     "zone_type": "industrial",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      175,
+      37,
+      223,
+      79
+     ]
+    },
+    {
+     "id": "ip_z5",
+     "zone_type": "industrial",
+     "density": "medium",
+     "wealth": "low",
+     "rect": [
+      25,
+      81,
+      73,
+      115
+     ]
+    },
+    {
+     "id": "ip_z6",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "low",
+     "rect": [
+      75,
+      81,
+      123,
+      115
+     ]
+    },
+    {
+     "id": "ip_z7",
+     "zone_type": "commercial",
+     "density": "medium",
+     "wealth": "low",
+     "rect": [
+      125,
+      81,
+      173,
+      115
+     ]
+    },
+    {
+     "id": "ip_z8",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "low",
+     "rect": [
+      175,
+      81,
+      223,
+      115
+     ]
+    },
+    {
+     "id": "ip_z9",
+     "zone_type": "residential",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      25,
+      117,
+      73,
+      159
+     ]
+    },
+    {
+     "id": "ip_z10",
+     "zone_type": "commercial",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      75,
+      136,
+      123,
+      159
+     ]
+    },
+    {
+     "id": "ip_z11",
+     "zone_type": "civic",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      125,
+      136,
+      173,
+      159
+     ]
+    },
+    {
+     "id": "ip_z12",
+     "zone_type": "residential",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      175,
+      117,
+      223,
+      159
+     ]
+    },
+    {
+     "id": "ip_z13",
+     "zone_type": "residential",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      75,
+      161,
+      123,
+      203
+     ]
+    },
+    {
+     "id": "ip_z14",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      125,
+      161,
+      173,
+      203
+     ]
+    },
+    {
+     "id": "ip_z15",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      175,
+      161,
+      223,
+      203
+     ]
+    }
+   ]
+  },
+  {
+   "id": "highwall_dam",
+   "name": "Highwall Dam",
+   "role": "dam",
+   "story": [
+    "Anchored across a narrow glacial gorge, Highwall Dam turns spring snowmelt into clean hydroelectricity and vast drinking-water reserves.",
+    "Engineers' cottages and turbine workshops line the calm reservoir rim, trading surplus power and water for food and fuel."
+   ],
+   "population": 14500,
+   "makes": {
+    "power": 1760,
+    "water": 1630,
+    "coal": 0,
+    "oil": 0,
+    "ore": 80,
+    "food": 60
+   },
+   "needs": {
+    "power": 180,
+    "water": 210,
+    "coal": 20,
+    "oil": 60,
+    "ore": 60,
+    "food": 180
+   },
+   "landmarks": [
+    {
+     "id": "hd_lm1",
+     "name": "Highwall Arch Hydroelectric Dam",
+     "category": "utility",
+     "upgradeable": true,
+     "auto_transit_stop": false,
+     "rect": [
+      86,
+      20,
+      156,
+      39
+     ]
+    },
+    {
+     "id": "hd_lm2",
+     "name": "Glacial Spillway Overlook",
+     "category": "park",
+     "upgradeable": false,
+     "auto_transit_stop": true,
+     "rect": [
+      176,
+      20,
+      210,
+      39
+     ]
+    },
+    {
+     "id": "hd_lm3",
+     "name": "Hydro Control & Turbine Hall",
+     "category": "utility",
+     "upgradeable": true,
+     "auto_transit_stop": false,
+     "rect": [
+      86,
+      41,
+      118,
+      60
+     ]
+    },
+    {
+     "id": "hd_lm4",
+     "name": "Reservoir Engineers' Club",
+     "category": "civic",
+     "upgradeable": true,
+     "auto_transit_stop": true,
+     "rect": [
+      141,
+      101,
+      168,
+      120
+     ]
+    }
+   ],
+   "roads": [
+    {
+     "id": "hd_r1",
+     "name": "Dam Crest Road",
+     "type": "avenue",
+     "start": [
+      36,
+      40
+     ],
+     "end": [
+      220,
+      40
+     ]
+    },
+    {
+     "id": "hd_r2",
+     "name": "Turbine Yard Way",
+     "type": "avenue",
+     "start": [
+      36,
+      100
+     ],
+     "end": [
+      220,
+      100
+     ]
+    },
+    {
+     "id": "hd_r3",
+     "name": "Reservoir Rim Street",
+     "type": "street",
+     "start": [
+      36,
+      156
+     ],
+     "end": [
+      220,
+      156
+     ]
+    },
+    {
+     "id": "hd_r4",
+     "name": "Cottage Lane",
+     "type": "street",
+     "start": [
+      85,
+      206
+     ],
+     "end": [
+      175,
+      206
+     ]
+    },
+    {
+     "id": "hd_r5",
+     "name": "West Gorge Road",
+     "type": "street",
+     "start": [
+      36,
+      40
+     ],
+     "end": [
+      36,
+      156
+     ]
+    },
+    {
+     "id": "hd_r6",
+     "name": "Penstock Avenue",
+     "type": "avenue",
+     "start": [
+      85,
+      40
+     ],
+     "end": [
+      85,
+      206
+     ]
+    },
+    {
+     "id": "hd_r7",
+     "name": "Engineers Walk",
+     "type": "avenue",
+     "start": [
+      140,
+      40
+     ],
+     "end": [
+      140,
+      206
+     ]
+    },
+    {
+     "id": "hd_r8",
+     "name": "Spillway Street",
+     "type": "street",
+     "start": [
+      175,
+      40
+     ],
+     "end": [
+      175,
+      206
+     ]
+    },
+    {
+     "id": "hd_r9",
+     "name": "East Rim Drive",
+     "type": "street",
+     "start": [
+      220,
+      40
+     ],
+     "end": [
+      220,
+      156
+     ]
+    }
+   ],
+   "zones": [
+    {
+     "id": "hd_z1",
+     "zone_type": "industrial",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      37,
+      41,
+      84,
+      99
+     ]
+    },
+    {
+     "id": "hd_z2",
+     "zone_type": "industrial",
+     "density": "medium",
+     "wealth": "high",
+     "rect": [
+      86,
+      62,
+      139,
+      99
+     ]
+    },
+    {
+     "id": "hd_z3",
+     "zone_type": "civic",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      141,
+      41,
+      174,
+      99
+     ]
+    },
+    {
+     "id": "hd_z4",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      176,
+      41,
+      219,
+      99
+     ]
+    },
+    {
+     "id": "hd_z5",
+     "zone_type": "commercial",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      37,
+      101,
+      84,
+      155
+     ]
+    },
+    {
+     "id": "hd_z6",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      86,
+      101,
+      139,
+      155
+     ]
+    },
+    {
+     "id": "hd_z7",
+     "zone_type": "commercial",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      141,
+      122,
+      174,
+      155
+     ]
+    },
+    {
+     "id": "hd_z8",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      176,
+      101,
+      219,
+      155
+     ]
+    },
+    {
+     "id": "hd_z9",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      86,
+      157,
+      139,
+      205
+     ]
+    },
+    {
+     "id": "hd_z10",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      141,
+      157,
+      174,
+      205
+     ]
+    }
+   ]
+  },
+  {
+   "id": "frostpine",
+   "name": "Frostpine",
+   "role": "ski_town",
+   "story": [
+    "Tucked beneath snow-laden pine slopes, Frostpine thrives on winter ski visitors, timber lodges, and crisp alpine promenades.",
+    "Rich hillside villas and lively village shops draw heavy seasonal power for heating while sending clean mountain spring water downstream."
+   ],
+   "population": 22000,
+   "makes": {
+    "power": 140,
+    "water": 350,
+    "coal": 0,
+    "oil": 0,
+    "ore": 0,
+    "food": 90
+   },
+   "needs": {
+    "power": 520,
+    "water": 270,
+    "coal": 40,
+    "oil": 80,
+    "ore": 20,
+    "food": 310
+   },
+   "landmarks": [
+    {
+     "id": "fp_lm1",
+     "name": "Frostpine Grand Alpine Hotel",
+     "category": "commercial",
+     "upgradeable": true,
+     "auto_transit_stop": true,
+     "rect": [
+      81,
+      45,
+      114,
+      66
+     ]
+    },
+    {
+     "id": "fp_lm2",
+     "name": "Summit Gondola Base Station",
+     "category": "transit",
+     "upgradeable": true,
+     "auto_transit_stop": true,
+     "rect": [
+      131,
+      22,
+      166,
+      43
+     ]
+    },
+    {
+     "id": "fp_lm3",
+     "name": "Carved Timber Clock Tower",
+     "category": "heritage",
+     "upgradeable": false,
+     "auto_transit_stop": false,
+     "rect": [
+      131,
+      101,
+      152,
+      118
+     ]
+    },
+    {
+     "id": "fp_lm4",
+     "name": "Snowmelt Skating Plaza",
+     "category": "park",
+     "upgradeable": false,
+     "auto_transit_stop": true,
+     "rect": [
+      81,
+      101,
+      106,
+      120
+     ]
+    }
+   ],
+   "roads": [
+    {
+     "id": "fp_r1",
+     "name": "Gondola Base Road",
+     "type": "avenue",
+     "start": [
+      30,
+      44
+     ],
+     "end": [
+      224,
+      44
+     ]
+    },
+    {
+     "id": "fp_r2",
+     "name": "Alpine Promenade",
+     "type": "avenue",
+     "start": [
+      30,
+      100
+     ],
+     "end": [
+      224,
+      100
+     ]
+    },
+    {
+     "id": "fp_r3",
+     "name": "Chalet Terrace",
+     "type": "street",
+     "start": [
+      30,
+      156
+     ],
+     "end": [
+      224,
+      156
+     ]
+    },
+    {
+     "id": "fp_r4",
+     "name": "Snowline Drive",
+     "type": "street",
+     "start": [
+      80,
+      206
+     ],
+     "end": [
+      180,
+      206
+     ]
+    },
+    {
+     "id": "fp_r5",
+     "name": "West Piste Lane",
+     "type": "street",
+     "start": [
+      30,
+      44
+     ],
+     "end": [
+      30,
+      156
+     ]
+    },
+    {
+     "id": "fp_r6",
+     "name": "Lodge Avenue",
+     "type": "avenue",
+     "start": [
+      80,
+      44
+     ],
+     "end": [
+      80,
+      206
+     ]
+    },
+    {
+     "id": "fp_r7",
+     "name": "Clocktower Way",
+     "type": "avenue",
+     "start": [
+      130,
+      44
+     ],
+     "end": [
+      130,
+      206
+     ]
+    },
+    {
+     "id": "fp_r8",
+     "name": "Pinecrest Street",
+     "type": "street",
+     "start": [
+      180,
+      44
+     ],
+     "end": [
+      180,
+      206
+     ]
+    },
+    {
+     "id": "fp_r9",
+     "name": "East Timber Road",
+     "type": "street",
+     "start": [
+      224,
+      44
+     ],
+     "end": [
+      224,
+      156
+     ]
+    }
+   ],
+   "zones": [
+    {
+     "id": "fp_z1",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      31,
+      22,
+      129,
+      43
+     ]
+    },
+    {
+     "id": "fp_z2",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      168,
+      22,
+      223,
+      43
+     ]
+    },
+    {
+     "id": "fp_z3",
+     "zone_type": "commercial",
+     "density": "medium",
+     "wealth": "high",
+     "rect": [
+      31,
+      45,
+      79,
+      99
+     ]
+    },
+    {
+     "id": "fp_z4",
+     "zone_type": "commercial",
+     "density": "high",
+     "wealth": "high",
+     "rect": [
+      81,
+      68,
+      129,
+      99
+     ]
+    },
+    {
+     "id": "fp_z5",
+     "zone_type": "commercial",
+     "density": "medium",
+     "wealth": "high",
+     "rect": [
+      131,
+      45,
+      179,
+      99
+     ]
+    },
+    {
+     "id": "fp_z6",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      181,
+      45,
+      223,
+      99
+     ]
+    },
+    {
+     "id": "fp_z7",
+     "zone_type": "residential",
+     "density": "medium",
+     "wealth": "low",
+     "rect": [
+      31,
+      101,
+      79,
+      155
+     ]
+    },
+    {
+     "id": "fp_z8",
+     "zone_type": "commercial",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      81,
+      122,
+      129,
+      155
+     ]
+    },
+    {
+     "id": "fp_z9",
+     "zone_type": "civic",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      131,
+      120,
+      179,
+      155
+     ]
+    },
+    {
+     "id": "fp_z10",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      181,
+      101,
+      223,
+      155
+     ]
+    },
+    {
+     "id": "fp_z11",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      81,
+      157,
+      129,
+      205
+     ]
+    },
+    {
+     "id": "fp_z12",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      131,
+      157,
+      179,
+      205
+     ]
+    }
+   ]
+  },
+  {
+   "id": "clearwater_springs",
+   "name": "Clearwater Springs",
+   "role": "spa",
+   "story": [
+    "Built around steaming mineral pools in a cedar-lined hollow, Clearwater Springs is a calm retreat of grand bathhouses and garden walks.",
+    "Its pure artesian springs and deep geothermal heat export clean water and steady power to the valley while guests enjoy quiet tram stops."
+   ],
+   "population": 16500,
+   "makes": {
+    "power": 520,
+    "water": 740,
+    "coal": 0,
+    "oil": 0,
+    "ore": 0,
+    "food": 120
+   },
+   "needs": {
+    "power": 320,
+    "water": 260,
+    "coal": 20,
+    "oil": 40,
+    "ore": 20,
+    "food": 300
+   },
+   "landmarks": [
+    {
+     "id": "cs_lm1",
+     "name": "Clearwater Grand Thermal Bathhouse",
+     "category": "civic",
+     "upgradeable": true,
+     "auto_transit_stop": true,
+     "rect": [
+      91,
+      49,
+      122,
+      70
+     ]
+    },
+    {
+     "id": "cs_lm2",
+     "name": "Cedar Hollow Botanical Conservatory",
+     "category": "park",
+     "upgradeable": false,
+     "auto_transit_stop": false,
+     "rect": [
+      151,
+      49,
+      179,
+      70
+     ]
+    },
+    {
+     "id": "cs_lm3",
+     "name": "Mineral Pavilion & Concert Rotunda",
+     "category": "heritage",
+     "upgradeable": false,
+     "auto_transit_stop": true,
+     "rect": [
+      91,
+      109,
+      118,
+      128
+     ]
+    },
+    {
+     "id": "cs_lm4",
+     "name": "Old Stone Spa Library",
+     "category": "civic",
+     "upgradeable": true,
+     "auto_transit_stop": false,
+     "rect": [
+      151,
+      109,
+      176,
+      128
+     ]
+    }
+   ],
+   "roads": [
+    {
+     "id": "cs_r1",
+     "name": "Thermal Spring Avenue",
+     "type": "avenue",
+     "start": [
+      38,
+      48
+     ],
+     "end": [
+      216,
+      48
+     ]
+    },
+    {
+     "id": "cs_r2",
+     "name": "Cedar Garden Promenade",
+     "type": "avenue",
+     "start": [
+      38,
+      108
+     ],
+     "end": [
+      216,
+      108
+     ]
+    },
+    {
+     "id": "cs_r3",
+     "name": "Villa Hollow Road",
+     "type": "street",
+     "start": [
+      38,
+      166
+     ],
+     "end": [
+      216,
+      166
+     ]
+    },
+    {
+     "id": "cs_r4",
+     "name": "Quiet Ridge Lane",
+     "type": "street",
+     "start": [
+      90,
+      214
+     ],
+     "end": [
+      180,
+      214
+     ]
+    },
+    {
+     "id": "cs_r5",
+     "name": "West Cedar Street",
+     "type": "street",
+     "start": [
+      38,
+      48
+     ],
+     "end": [
+      38,
+      166
+     ]
+    },
+    {
+     "id": "cs_r6",
+     "name": "Bathhouse Walk",
+     "type": "avenue",
+     "start": [
+      90,
+      48
+     ],
+     "end": [
+      90,
+      214
+     ]
+    },
+    {
+     "id": "cs_r7",
+     "name": "Rotunda Avenue",
+     "type": "avenue",
+     "start": [
+      150,
+      48
+     ],
+     "end": [
+      150,
+      214
+     ]
+    },
+    {
+     "id": "cs_r8",
+     "name": "Artesian Way",
+     "type": "street",
+     "start": [
+      180,
+      48
+     ],
+     "end": [
+      180,
+      214
+     ]
+    },
+    {
+     "id": "cs_r9",
+     "name": "East Hollow Track",
+     "type": "street",
+     "start": [
+      216,
+      48
+     ],
+     "end": [
+      216,
+      166
+     ]
+    }
+   ],
+   "zones": [
+    {
+     "id": "cs_z1",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      39,
+      49,
+      89,
+      107
+     ]
+    },
+    {
+     "id": "cs_z2",
+     "zone_type": "commercial",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      91,
+      72,
+      149,
+      107
+     ]
+    },
+    {
+     "id": "cs_z3",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      151,
+      72,
+      179,
+      107
+     ]
+    },
+    {
+     "id": "cs_z4",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      181,
+      49,
+      215,
+      107
+     ]
+    },
+    {
+     "id": "cs_z5",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      39,
+      109,
+      89,
+      165
+     ]
+    },
+    {
+     "id": "cs_z6",
+     "zone_type": "commercial",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      91,
+      130,
+      149,
+      165
+     ]
+    },
+    {
+     "id": "cs_z7",
+     "zone_type": "civic",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      151,
+      130,
+      179,
+      165
+     ]
+    },
+    {
+     "id": "cs_z8",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      181,
+      109,
+      215,
+      165
+     ]
+    },
+    {
+     "id": "cs_z9",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      91,
+      167,
+      149,
+      213
+     ]
+    },
+    {
+     "id": "cs_z10",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      151,
+      167,
+      179,
+      213
+     ]
+    }
+   ]
+  },
+  {
+   "id": "crestvale",
+   "name": "Crestvale",
+   "role": "valley_city",
+   "story": [
+    "Set on the wide, sun-warmed floor of the central valley, Crestvale is the region's cultural heart and agricultural breadbasket.",
+    "Upgraded civic halls, terraced apartment blocks, and fertile valley orchards feed the highlands in exchange for hydro power, water, and ore."
+   ],
+   "population": 118000,
+   "makes": {
+    "power": 540,
+    "water": 500,
+    "coal": 0,
+    "oil": 0,
+    "ore": 0,
+    "food": 1420
+   },
+   "needs": {
+    "power": 1240,
+    "water": 1480,
+    "coal": 360,
+    "oil": 280,
+    "ore": 400,
+    "food": 720
+   },
+   "landmarks": [
+    {
+     "id": "cv_lm1",
+     "name": "Crestvale Old Stone Town Hall",
+     "category": "civic",
+     "upgradeable": true,
+     "auto_transit_stop": false,
+     "rect": [
+      81,
+      41,
+      102,
+      58
+     ]
+    },
+    {
+     "id": "cv_lm2",
+     "name": "Valley Opera House & Market Square",
+     "category": "heritage",
+     "upgradeable": true,
+     "auto_transit_stop": true,
+     "rect": [
+      121,
+      41,
+      144,
+      58
+     ]
+    },
+    {
+     "id": "cv_lm3",
+     "name": "Crestvale Central Bus & Rail Terminal",
+     "category": "transit",
+     "upgradeable": true,
+     "auto_transit_stop": true,
+     "rect": [
+      161,
+      81,
+      184,
+      98
+     ]
+    },
+    {
+     "id": "cv_lm4",
+     "name": "South Meadow Agricultural Guild",
+     "category": "commercial",
+     "upgradeable": true,
+     "auto_transit_stop": false,
+     "rect": [
+      81,
+      161,
+      106,
+      178
+     ]
+    }
+   ],
+   "roads": [
+    {
+     "id": "cv_r1",
+     "name": "North Valley Boulevard",
+     "type": "avenue",
+     "start": [
+      20,
+      40
+     ],
+     "end": [
+      230,
+      40
+     ]
+    },
+    {
+     "id": "cv_r2",
+     "name": "Opera Avenue",
+     "type": "avenue",
+     "start": [
+      20,
+      80
+     ],
+     "end": [
+      230,
+      80
+     ]
+    },
+    {
+     "id": "cv_r3",
+     "name": "Midvalley Street",
+     "type": "avenue",
+     "start": [
+      20,
+      120
+     ],
+     "end": [
+      230,
+      120
+     ]
+    },
+    {
+     "id": "cv_r4",
+     "name": "Orchard Cross Road",
+     "type": "avenue",
+     "start": [
+      20,
+      160
+     ],
+     "end": [
+      230,
+      160
+     ]
+    },
+    {
+     "id": "cv_r5",
+     "name": "South Meadow Lane",
+     "type": "street",
+     "start": [
+      20,
+      204
+     ],
+     "end": [
+      230,
+      204
+     ]
+    },
+    {
+     "id": "cv_r6",
+     "name": "West Terrace Road",
+     "type": "avenue",
+     "start": [
+      20,
+      40
+     ],
+     "end": [
+      20,
+      204
+     ]
+    },
+    {
+     "id": "cv_r7",
+     "name": "Riverbend Street",
+     "type": "street",
+     "start": [
+      50,
+      40
+     ],
+     "end": [
+      50,
+      204
+     ]
+    },
+    {
+     "id": "cv_r8",
+     "name": "Town Hall Spine",
+     "type": "avenue",
+     "start": [
+      80,
+      40
+     ],
+     "end": [
+      80,
+      204
+     ]
+    },
+    {
+     "id": "cv_r9",
+     "name": "Market Way",
+     "type": "avenue",
+     "start": [
+      120,
+      40
+     ],
+     "end": [
+      120,
+      204
+     ]
+    },
+    {
+     "id": "cv_r10",
+     "name": "Station Avenue",
+     "type": "avenue",
+     "start": [
+      160,
+      40
+     ],
+     "end": [
+      160,
+      204
+     ]
+    },
+    {
+     "id": "cv_r11",
+     "name": "East Orchard Road",
+     "type": "street",
+     "start": [
+      200,
+      40
+     ],
+     "end": [
+      200,
+      204
+     ]
+    },
+    {
+     "id": "cv_r12",
+     "name": "Valley Rim Road",
+     "type": "street",
+     "start": [
+      230,
+      40
+     ],
+     "end": [
+      230,
+      204
+     ]
+    }
+   ],
+   "zones": [
+    {
+     "id": "cv_z1",
+     "zone_type": "commercial",
+     "density": "high",
+     "wealth": "medium",
+     "rect": [
+      21,
+      41,
+      49,
+      79
+     ]
+    },
+    {
+     "id": "cv_z2",
+     "zone_type": "commercial",
+     "density": "high",
+     "wealth": "high",
+     "rect": [
+      51,
+      41,
+      79,
+      79
+     ]
+    },
+    {
+     "id": "cv_z3",
+     "zone_type": "civic",
+     "density": "high",
+     "wealth": "high",
+     "rect": [
+      81,
+      60,
+      119,
+      79
+     ]
+    },
+    {
+     "id": "cv_z4",
+     "zone_type": "commercial",
+     "density": "high",
+     "wealth": "high",
+     "rect": [
+      121,
+      60,
+      159,
+      79
+     ]
+    },
+    {
+     "id": "cv_z5",
+     "zone_type": "commercial",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      161,
+      41,
+      199,
+      79
+     ]
+    },
+    {
+     "id": "cv_z6",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      201,
+      41,
+      229,
+      79
+     ]
+    },
+    {
+     "id": "cv_z7",
+     "zone_type": "residential",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      21,
+      81,
+      49,
+      119
+     ]
+    },
+    {
+     "id": "cv_z8",
+     "zone_type": "residential",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      51,
+      81,
+      79,
+      119
+     ]
+    },
+    {
+     "id": "cv_z9",
+     "zone_type": "residential",
+     "density": "high",
+     "wealth": "medium",
+     "rect": [
+      81,
+      81,
+      119,
+      119
+     ]
+    },
+    {
+     "id": "cv_z10",
+     "zone_type": "residential",
+     "density": "high",
+     "wealth": "medium",
+     "rect": [
+      121,
+      81,
+      159,
+      119
+     ]
+    },
+    {
+     "id": "cv_z11",
+     "zone_type": "commercial",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      161,
+      100,
+      199,
+      119
+     ]
+    },
+    {
+     "id": "cv_z12",
+     "zone_type": "residential",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      201,
+      81,
+      229,
+      119
+     ]
+    },
+    {
+     "id": "cv_z13",
+     "zone_type": "residential",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      21,
+      121,
+      49,
+      159
+     ]
+    },
+    {
+     "id": "cv_z14",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      51,
+      121,
+      79,
+      159
+     ]
+    },
+    {
+     "id": "cv_z15",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      81,
+      121,
+      119,
+      159
+     ]
+    },
+    {
+     "id": "cv_z16",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      121,
+      121,
+      159,
+      159
+     ]
+    },
+    {
+     "id": "cv_z17",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      161,
+      121,
+      199,
+      159
+     ]
+    },
+    {
+     "id": "cv_z18",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      201,
+      121,
+      229,
+      159
+     ]
+    },
+    {
+     "id": "cv_z19",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      21,
+      161,
+      49,
+      203
+     ]
+    },
+    {
+     "id": "cv_z20",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      51,
+      161,
+      79,
+      203
+     ]
+    },
+    {
+     "id": "cv_z21",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      81,
+      180,
+      119,
+      203
+     ]
+    },
+    {
+     "id": "cv_z22",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      121,
+      161,
+      159,
+      203
+     ]
+    },
+    {
+     "id": "cv_z23",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      161,
+      161,
+      199,
+      203
+     ]
+    },
+    {
+     "id": "cv_z24",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      201,
+      161,
+      229,
+      203
+     ]
+    }
+   ]
+  },
+  {
+   "id": "switchback",
+   "name": "Switchback",
+   "role": "rail_junction",
+   "story": [
+    "Positioned at the low mountain saddle where lowland rail lines meet the highland pass, Switchback brings oil and lower-valley crops into the Mountains region.",
+    "Roundhouses, freight yards, and dense worker flats run like clockwork while automatic commuter trains link its uphill neighbourhoods."
+   ],
+   "population": 46000,
+   "makes": {
+    "power": 300,
+    "water": 140,
+    "coal": 0,
+    "oil": 800,
+    "ore": 0,
+    "food": 360
+   },
+   "needs": {
+    "power": 600,
+    "water": 940,
+    "coal": 380,
+    "oil": 160,
+    "ore": 320,
+    "food": 260
+   },
+   "landmarks": [
+    {
+     "id": "sb_lm1",
+     "name": "Switchback Brick Roundhouse & Turntable",
+     "category": "industrial",
+     "upgradeable": true,
+     "auto_transit_stop": false,
+     "rect": [
+      25,
+      20,
+      62,
+      35
+     ]
+    },
+    {
+     "id": "sb_lm2",
+     "name": "High Pass Freight Classification Yard",
+     "category": "industrial",
+     "upgradeable": true,
+     "auto_transit_stop": false,
+     "rect": [
+      125,
+      20,
+      168,
+      35
+     ]
+    },
+    {
+     "id": "sb_lm3",
+     "name": "Junction Grand Railway Station",
+     "category": "transit",
+     "upgradeable": true,
+     "auto_transit_stop": true,
+     "rect": [
+      75,
+      97,
+      106,
+      114
+     ]
+    },
+    {
+     "id": "sb_lm4",
+     "name": "Signalman's Clock Tower",
+     "category": "heritage",
+     "upgradeable": false,
+     "auto_transit_stop": true,
+     "rect": [
+      125,
+      97,
+      146,
+      114
+     ]
+    }
+   ],
+   "roads": [
+    {
+     "id": "sb_r1",
+     "name": "Roundhouse Mainline Road",
+     "type": "avenue",
+     "start": [
+      24,
+      36
+     ],
+     "end": [
+      224,
+      36
+     ]
+    },
+    {
+     "id": "sb_r2",
+     "name": "Station Plaza Avenue",
+     "type": "avenue",
+     "start": [
+      24,
+      96
+     ],
+     "end": [
+      224,
+      96
+     ]
+    },
+    {
+     "id": "sb_r3",
+     "name": "Depot Street",
+     "type": "avenue",
+     "start": [
+      24,
+      152
+     ],
+     "end": [
+      224,
+      152
+     ]
+    },
+    {
+     "id": "sb_r4",
+     "name": "Saddle Ridge Road",
+     "type": "street",
+     "start": [
+      24,
+      204
+     ],
+     "end": [
+      224,
+      204
+     ]
+    },
+    {
+     "id": "sb_r5",
+     "name": "West Yard Avenue",
+     "type": "avenue",
+     "start": [
+      24,
+      36
+     ],
+     "end": [
+      24,
+      204
+     ]
+    },
+    {
+     "id": "sb_r6",
+     "name": "Turntable Way",
+     "type": "avenue",
+     "start": [
+      74,
+      36
+     ],
+     "end": [
+      74,
+      204
+     ]
+    },
+    {
+     "id": "sb_r7",
+     "name": "Signal Spine Road",
+     "type": "avenue",
+     "start": [
+      124,
+      36
+     ],
+     "end": [
+      124,
+      204
+     ]
+    },
+    {
+     "id": "sb_r8",
+     "name": "Freight Crossing",
+     "type": "street",
+     "start": [
+      174,
+      36
+     ],
+     "end": [
+      174,
+      204
+     ]
+    },
+    {
+     "id": "sb_r9",
+     "name": "East Pass Road",
+     "type": "street",
+     "start": [
+      224,
+      36
+     ],
+     "end": [
+      224,
+      204
+     ]
+    }
+   ],
+   "zones": [
+    {
+     "id": "sb_z1",
+     "zone_type": "industrial",
+     "density": "high",
+     "wealth": "medium",
+     "rect": [
+      25,
+      37,
+      73,
+      95
+     ]
+    },
+    {
+     "id": "sb_z2",
+     "zone_type": "industrial",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      75,
+      37,
+      123,
+      95
+     ]
+    },
+    {
+     "id": "sb_z3",
+     "zone_type": "industrial",
+     "density": "high",
+     "wealth": "medium",
+     "rect": [
+      125,
+      37,
+      173,
+      95
+     ]
+    },
+    {
+     "id": "sb_z4",
+     "zone_type": "industrial",
+     "density": "medium",
+     "wealth": "low",
+     "rect": [
+      175,
+      37,
+      223,
+      95
+     ]
+    },
+    {
+     "id": "sb_z5",
+     "zone_type": "commercial",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      25,
+      97,
+      73,
+      151
+     ]
+    },
+    {
+     "id": "sb_z6",
+     "zone_type": "commercial",
+     "density": "high",
+     "wealth": "medium",
+     "rect": [
+      75,
+      116,
+      123,
+      151
+     ]
+    },
+    {
+     "id": "sb_z7",
+     "zone_type": "civic",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      125,
+      116,
+      173,
+      151
+     ]
+    },
+    {
+     "id": "sb_z8",
+     "zone_type": "residential",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      175,
+      97,
+      223,
+      151
+     ]
+    },
+    {
+     "id": "sb_z9",
+     "zone_type": "residential",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      25,
+      153,
+      73,
+      203
+     ]
+    },
+    {
+     "id": "sb_z10",
+     "zone_type": "residential",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      75,
+      153,
+      123,
+      203
+     ]
+    },
+    {
+     "id": "sb_z11",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      125,
+      153,
+      173,
+      203
+     ]
+    },
+    {
+     "id": "sb_z12",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      175,
+      153,
+      223,
+      203
+     ]
+    }
+   ]
+  }
+ ],
+ "trade_deals": [
+  {
+   "from": "highwall_dam",
+   "to": "ironpeak",
+   "good": "power",
+   "amount": 400
+  },
+  {
+   "from": "highwall_dam",
+   "to": "frostpine",
+   "good": "power",
+   "amount": 380
+  },
+  {
+   "from": "highwall_dam",
+   "to": "crestvale",
+   "good": "power",
+   "amount": 500
+  },
+  {
+   "from": "highwall_dam",
+   "to": "switchback",
+   "good": "power",
+   "amount": 300
+  },
+  {
+   "from": "clearwater_springs",
+   "to": "crestvale",
+   "good": "power",
+   "amount": 200
+  },
+  {
+   "from": "highwall_dam",
+   "to": "ironpeak",
+   "good": "water",
+   "amount": 200
+  },
+  {
+   "from": "highwall_dam",
+   "to": "crestvale",
+   "good": "water",
+   "amount": 420
+  },
+  {
+   "from": "highwall_dam",
+   "to": "switchback",
+   "good": "water",
+   "amount": 800
+  },
+  {
+   "from": "clearwater_springs",
+   "to": "crestvale",
+   "good": "water",
+   "amount": 480
+  },
+  {
+   "from": "frostpine",
+   "to": "crestvale",
+   "good": "water",
+   "amount": 80
+  },
+  {
+   "from": "ironpeak",
+   "to": "highwall_dam",
+   "good": "coal",
+   "amount": 20
+  },
+  {
+   "from": "ironpeak",
+   "to": "frostpine",
+   "good": "coal",
+   "amount": 40
+  },
+  {
+   "from": "ironpeak",
+   "to": "clearwater_springs",
+   "good": "coal",
+   "amount": 20
+  },
+  {
+   "from": "ironpeak",
+   "to": "crestvale",
+   "good": "coal",
+   "amount": 360
+  },
+  {
+   "from": "ironpeak",
+   "to": "switchback",
+   "good": "coal",
+   "amount": 380
+  },
+  {
+   "from": "switchback",
+   "to": "ironpeak",
+   "good": "oil",
+   "amount": 180
+  },
+  {
+   "from": "switchback",
+   "to": "highwall_dam",
+   "good": "oil",
+   "amount": 60
+  },
+  {
+   "from": "switchback",
+   "to": "frostpine",
+   "good": "oil",
+   "amount": 80
+  },
+  {
+   "from": "switchback",
+   "to": "clearwater_springs",
+   "good": "oil",
+   "amount": 40
+  },
+  {
+   "from": "switchback",
+   "to": "crestvale",
+   "good": "oil",
+   "amount": 280
+  },
+  {
+   "from": "ironpeak",
+   "to": "frostpine",
+   "good": "ore",
+   "amount": 20
+  },
+  {
+   "from": "ironpeak",
+   "to": "crestvale",
+   "good": "ore",
+   "amount": 400
+  },
+  {
+   "from": "ironpeak",
+   "to": "switchback",
+   "good": "ore",
+   "amount": 320
+  },
+  {
+   "from": "highwall_dam",
+   "to": "clearwater_springs",
+   "good": "ore",
+   "amount": 20
+  },
+  {
+   "from": "crestvale",
+   "to": "ironpeak",
+   "good": "food",
+   "amount": 180
+  },
+  {
+   "from": "switchback",
+   "to": "ironpeak",
+   "good": "food",
+   "amount": 100
+  },
+  {
+   "from": "crestvale",
+   "to": "highwall_dam",
+   "good": "food",
+   "amount": 120
+  },
+  {
+   "from": "crestvale",
+   "to": "frostpine",
+   "good": "food",
+   "amount": 220
+  },
+  {
+   "from": "crestvale",
+   "to": "clearwater_springs",
+   "good": "food",
+   "amount": 180
+  }
+ ]
+}

@@ -72,6 +72,59 @@
   }
  },
  {
+  "id": "fireproof_roofing_code",
+  "name": "Fireproof Roofing Code",
+  "group": "Safety",
+  "cost_per_1000": 34,
+  "population": 150,
+  "text": "Mandates flame-resistant tiles and sprinkler valves in dense blocks and warehouses.",
+  "effects": {
+   "fire": -0.26,
+   "water": 0.06,
+   "demand_i": -0.04
+  }
+ },
+ {
+  "id": "street_lighting_upgrade",
+  "name": "Bright Street Lighting",
+  "group": "Safety",
+  "cost_per_1000": 28,
+  "population": 0,
+  "text": "Installs warm, full-coverage lamps along alleys, bus stops, and pedestrian crossings.",
+  "effects": {
+   "crime": -0.18,
+   "rating": 1.0,
+   "power": 0.14
+  }
+ },
+ {
+  "id": "youth_mentorship_corps",
+  "name": "Youth Mentorship Corps",
+  "group": "Safety",
+  "cost_per_1000": 38,
+  "population": 350,
+  "text": "Pairs young adults with tradespeople and civic mentors for paid apprenticeships.",
+  "effects": {
+   "crime": -0.16,
+   "education": 1.5,
+   "power": 0.04,
+   "water": 0.04
+  }
+ },
+ {
+  "id": "industrial_safety_board",
+  "name": "Industrial Safety Board",
+  "group": "Safety",
+  "cost_per_1000": 24,
+  "population": 0,
+  "text": "Enforces strict storage rules for fuels, chemicals, and heavy machinery in factory zones.",
+  "effects": {
+   "fire": -0.18,
+   "pollution": -0.1,
+   "demand_i": -0.06
+  }
+ },
+ {
   "id": "clean_air",
   "name": "Clean Air Rules",
   "group": "Environment",
@@ -164,6 +217,89 @@
   }
  },
  {
+  "id": "roof_gardens",
+  "name": "Roof Gardens",
+  "group": "Environment",
+  "cost_per_1000": 28,
+  "population": 0,
+  "text": "Requires new medium and high buildings to plant green roofs that cool streets and filter urban smog.",
+  "effects": {
+   "pollution": -0.14,
+   "health": 1.5,
+   "water": 0.08,
+   "demand_c": -0.02
+  }
+ },
+ {
+  "id": "green_belt_ring",
+  "name": "Green Belt Ring",
+  "group": "Environment",
+  "cost_per_1000": 40,
+  "population": 350,
+  "text": "Preserves a wide strip of woods and meadows around developed districts to keep air fresh.",
+  "effects": {
+   "pollution": -0.18,
+   "rating": 2.0,
+   "demand_r": -0.04,
+   "demand_i": -0.05
+  }
+ },
+ {
+  "id": "clean_smokestack_filters",
+  "name": "Clean Smokestack Filters",
+  "group": "Environment",
+  "cost_per_1000": 34,
+  "population": 150,
+  "text": "Mandates modern scrubbers on factory chimneys and power plants across the city.",
+  "effects": {
+   "pollution": -0.24,
+   "health": 1.0,
+   "demand_i": -0.08,
+   "power": 0.06
+  }
+ },
+ {
+  "id": "compost_mandate",
+  "name": "Citywide Compost Mandate",
+  "group": "Environment",
+  "cost_per_1000": 35,
+  "population": 150,
+  "text": "Separates food scraps and yard trimmings from regular rubbish for municipal composting.",
+  "effects": {
+   "garbage": -0.22,
+   "pollution": -0.08,
+   "traffic": 0.06,
+   "rating": -0.5
+  }
+ },
+ {
+  "id": "district_solar_mandate",
+  "name": "District Solar Mandate",
+  "group": "Environment",
+  "cost_per_1000": 31,
+  "population": 150,
+  "text": "Co-funds rooftop solar panels and efficient heat pumps to cut peak seasonal power demand.",
+  "effects": {
+   "power": -0.22,
+   "pollution": -0.08,
+   "demand_r": -0.03,
+   "demand_c": -0.02
+  }
+ },
+ {
+  "id": "greywater_recycling",
+  "name": "Greywater Recycling",
+  "group": "Environment",
+  "cost_per_1000": 21,
+  "population": 0,
+  "text": "Installs building-level filters that reuse sink and shower water for toilets and lawns.",
+  "effects": {
+   "water": -0.22,
+   "power": 0.08,
+   "demand_r": -0.02
+  }
+ },
+ {
   "id": "free_clinics",
   "name": "Free Health Checks",
   "group": "People",
@@ -219,6 +355,87 @@
   "effects": {
    "health": 4,
    "crime": -0.04
+  }
+ },
+ {
+  "id": "night_quiet",
+  "name": "Night Quiet",
+  "group": "People",
+  "cost_per_1000": 35,
+  "population": 150,
+  "text": "Bans loud deliveries, late construction, and amplified street noise between 10 PM and 6 AM.",
+  "effects": {
+   "health": 2.0,
+   "rating": 2.0,
+   "demand_c": -0.05,
+   "demand_i": -0.04
+  }
+ },
+ {
+  "id": "heritage_protection",
+  "name": "Heritage Protection",
+  "group": "People",
+  "cost_per_1000": 42,
+  "population": 350,
+  "text": "Preserves historic facades, old town squares, and classic stonework from rapid demolition.",
+  "effects": {
+   "rating": 2.5,
+   "education": 1.5,
+   "demand_r": -0.04,
+   "demand_c": -0.04
+  }
+ },
+ {
+  "id": "free_public_libraries",
+  "name": "Free Public Libraries",
+  "group": "People",
+  "cost_per_1000": 46,
+  "population": 350,
+  "text": "Keeps branch libraries open seven days a week with free books, workshops, and quiet study rooms.",
+  "effects": {
+   "education": 2.5,
+   "rating": 1.0,
+   "power": 0.06
+  }
+ },
+ {
+  "id": "preventive_health_campaign",
+  "name": "Preventive Health Campaign",
+  "group": "People",
+  "cost_per_1000": 30,
+  "population": 150,
+  "text": "Funds seasonal checkups, vaccination drives, and nutrition classes at neighborhood halls.",
+  "effects": {
+   "health": 2.5,
+   "garbage": 0.06,
+   "water": 0.04
+  }
+ },
+ {
+  "id": "after_school_tutoring",
+  "name": "After-School Tutoring",
+  "group": "People",
+  "cost_per_1000": 34,
+  "population": 150,
+  "text": "Keeps classrooms open until early evening for mentored homework, music, and sports clubs.",
+  "effects": {
+   "education": 2.0,
+   "crime": -0.1,
+   "power": 0.08
+  }
+ },
+ {
+  "id": "first_home_welcome_grant",
+  "name": "First-Home Welcome Grant",
+  "group": "People",
+  "cost_per_1000": 37,
+  "population": 150,
+  "text": "Helps young families settle into newly zoned neighborhoods with modest moving credits.",
+  "effects": {
+   "demand_r": 0.08,
+   "rating": 1.0,
+   "water": 0.06,
+   "garbage": 0.06
   }
  },
  {
@@ -303,6 +520,111 @@
   }
  },
  {
+  "id": "job_training",
+  "name": "Job Training",
+  "group": "Money",
+  "cost_per_1000": 40,
+  "population": 300,
+  "text": "Courses for people out of work. Half as many lose their home for want of a job.",
+  "effects": {
+   "jobless_homes": -0.5
+  }
+ },
+ {
+  "id": "fair_pay",
+  "name": "Fair Pay",
+  "group": "Money",
+  "cost_per_1000": 10,
+  "population": 300,
+  "text": "A higher lowest wage. Fewer priced out of their homes; shops and factories grow a little slower.",
+  "effects": {
+   "pay": 0.12,
+   "demand_c": -0.03,
+   "demand_i": -0.04
+  }
+ },
+ {
+  "id": "tourist_tax",
+  "name": "Tourist Tax",
+  "group": "Money",
+  "cost_per_1000": 15,
+  "population": 0,
+  "text": "Collects a modest nightly visitor levy and funds dedicated street-cleaning and heritage stewards.",
+  "effects": {
+   "garbage": -0.1,
+   "rating": 1.5,
+   "demand_c": -0.05
+  }
+ },
+ {
+  "id": "small_business_grants",
+  "name": "Small Business Grants",
+  "group": "Money",
+  "cost_per_1000": 41,
+  "population": 350,
+  "text": "Offers low-paperwork startup stipends to neighborhood cafes, tailors, and independent shops.",
+  "effects": {
+   "demand_c": 0.09,
+   "rating": 1.0,
+   "traffic": 0.08,
+   "garbage": 0.06
+  }
+ },
+ {
+  "id": "industrial_export_rebates",
+  "name": "Industrial Export Rebates",
+  "group": "Money",
+  "cost_per_1000": 29,
+  "population": 0,
+  "text": "Rewards local workshops and factories that ship finished goods to neighbouring cities.",
+  "effects": {
+   "demand_i": 0.11,
+   "pollution": 0.12,
+   "traffic": 0.08,
+   "power": 0.08
+  }
+ },
+ {
+  "id": "luxury_property_levy",
+  "name": "Luxury Property Levy",
+  "group": "Money",
+  "cost_per_1000": 16,
+  "population": 0,
+  "text": "Channels a surtax on grand villas and penthouses into neighborhood schools and clinics.",
+  "effects": {
+   "education": 1.5,
+   "health": 1.0,
+   "demand_r": -0.04
+  }
+ },
+ {
+  "id": "artisan_market_charter",
+  "name": "Artisan Market Charter",
+  "group": "Money",
+  "cost_per_1000": 22,
+  "population": 0,
+  "text": "Opens weekend plazas for local bakers, crafters, and growers with low stall fees.",
+  "effects": {
+   "demand_c": 0.06,
+   "demand_r": 0.04,
+   "garbage": 0.08,
+   "traffic": 0.06
+  }
+ },
+ {
+  "id": "night_sign_dimming",
+  "name": "Late-Night Sign Dimming",
+  "group": "Money",
+  "cost_per_1000": 4,
+  "population": 0,
+  "text": "Turns off empty billboard and shopfront floodlights after midnight to trim municipal energy bills.",
+  "effects": {
+   "power": -0.12,
+   "demand_c": -0.02,
+   "crime": 0.04
+  }
+ },
+ {
   "id": "car_sharing",
   "name": "Car Sharing",
   "group": "Traffic",
@@ -338,27 +660,84 @@
   }
  },
  {
-  "id": "job_training",
-  "name": "Job Training",
-  "group": "Money",
-  "cost_per_1000": 40,
-  "population": 300,
-  "text": "Courses for people out of work. Half as many lose their home for want of a job.",
+  "id": "car_free_streets",
+  "name": "Car-Free Streets",
+  "group": "Traffic",
+  "cost_per_1000": 64,
+  "population": 900,
+  "text": "Turns busy shopping avenues and historic lanes into calm pedestrian-only promenades.",
   "effects": {
-   "jobless_homes": -0.5
+   "traffic": -0.2,
+   "pollution": -0.12,
+   "rating": 1.5,
+   "demand_i": -0.05
   }
  },
  {
-  "id": "fair_pay",
-  "name": "Fair Pay",
-  "group": "Money",
-  "cost_per_1000": 10,
-  "population": 300,
-  "text": "A higher lowest wage. Fewer priced out of their homes; shops and factories grow a little slower.",
+  "id": "free_buses",
+  "name": "Free Buses",
+  "group": "Traffic",
+  "cost_per_1000": 101,
+  "population": 900,
+  "text": "Removes fares on all municipal buses so commuters leave private cars at home.",
   "effects": {
-   "pay": 0.12,
-   "demand_c": -0.03,
-   "demand_i": -0.04
+   "traffic": -0.26,
+   "pollution": -0.1,
+   "rating": 2.0,
+   "power": 0.08
+  }
+ },
+ {
+  "id": "congestion_pricing",
+  "name": "Downtown Congestion Pricing",
+  "group": "Traffic",
+  "cost_per_1000": 42,
+  "population": 350,
+  "text": "Charges peak-hour drivers entering the central district to keep avenues moving smoothly.",
+  "effects": {
+   "traffic": -0.26,
+   "pollution": -0.1,
+   "rating": -1.5,
+   "demand_c": -0.04
+  }
+ },
+ {
+  "id": "protected_bike_lanes",
+  "name": "Protected Bike Network",
+  "group": "Traffic",
+  "cost_per_1000": 30,
+  "population": 150,
+  "text": "Builds curb-separated cycling lanes linking homes, schools, and downtown offices.",
+  "effects": {
+   "traffic": -0.14,
+   "health": 1.5,
+   "demand_i": -0.03
+  }
+ },
+ {
+  "id": "off_peak_freight",
+  "name": "Off-Peak Freight Delivery",
+  "group": "Traffic",
+  "cost_per_1000": 5,
+  "population": 0,
+  "text": "Schedules heavy delivery lorries outside morning and evening commuter rush hours.",
+  "effects": {
+   "traffic": -0.12,
+   "demand_i": -0.03,
+   "rating": -0.5
+  }
+ },
+ {
+  "id": "commuter_shuttle_pass",
+  "name": "Commuter Shuttle Pass",
+  "group": "Traffic",
+  "cost_per_1000": 37,
+  "population": 150,
+  "text": "Subsidizes employer transit passes connecting residential neighborhoods to job hubs.",
+  "effects": {
+   "traffic": -0.16,
+   "demand_r": 0.05,
+   "power": 0.06
   }
  }
 ]

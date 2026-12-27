@@ -12,6 +12,9 @@ const MARGIN: float = 48.0
 var _region: RegionMap
 var _world: SimWorld
 var _canvas: Control
+var _backdrop: ColorRect
+var _title: Label
+var _details: PanelContainer
 var _info: Label
 var _go: Button
 var _found: Button
@@ -28,6 +31,10 @@ func open(p_region: RegionMap, p_world: SimWorld) -> void:
 	layer = 20
 	if _canvas == null:
 		_build()
+	_backdrop.color = UiTheme.WINDOW_BG
+	_title.add_theme_color_override("font_color", UiTheme.TEXT)
+	_info.add_theme_color_override("font_color", UiTheme.TEXT)
+	_details.add_theme_stylebox_override("panel", UiTheme.window_box(12))
 	_landscape = _make_landscape(p_region.seed_value)
 	_selected = p_region.current_plot
 	_update_buttons()
@@ -45,10 +52,9 @@ func _build() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.theme = UiTheme.get_theme()
 	add_child(root)
-	var dim: ColorRect = ColorRect.new()
-	dim.color = Color(0.03, 0.05, 0.07, 0.96)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(dim)
+	_backdrop = ColorRect.new()
+	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(_backdrop)
 	_canvas = Control.new()
 	_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_canvas.offset_bottom = -156
@@ -56,19 +62,21 @@ func _build() -> void:
 	_canvas.gui_input.connect(_on_gui_input)
 	_canvas.resized.connect(_canvas.queue_redraw)
 	root.add_child(_canvas)
-	var title: Label = UiTheme.label("The region", 22)
-	title.position = Vector2(24, 14)
-	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(title)
-	# The words have the whole width and the buttons their own row, so a plot with a lot to say stays on the screen.
-	var foot: VBoxContainer = VBoxContainer.new()
-	foot.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	foot.offset_top = -152
-	foot.offset_left = 24
-	foot.offset_right = -24
-	foot.offset_bottom = -12
-	foot.alignment = BoxContainer.ALIGNMENT_END
-	root.add_child(foot)
+	_title = UiTheme.label("Region", 24)
+	_title.position = Vector2(24, 14)
+	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_title)
+	_details = PanelContainer.new()
+	_details.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_details.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_details.offset_top = -12.0
+	_details.offset_left = 24.0
+	_details.offset_right = -24.0
+	_details.offset_bottom = -12.0
+	root.add_child(_details)
+	var foot := VBoxContainer.new()
+	foot.add_theme_constant_override("separation", 8)
+	_details.add_child(foot)
 	_info = UiTheme.label("", 14)
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	foot.add_child(_info)
@@ -231,7 +239,7 @@ func _draw_map() -> void:
 		_canvas.draw_string(font, r.position + Vector2(6, 16), str(p["name"]), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 8, letters, name_col)
 		if status != "free":
 			_canvas.draw_string_outline(font, r.position + Vector2(6, 32), UiTheme.number(int(p["pop"])), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 12, 3, Color(0, 0, 0, 0.8))
-			_canvas.draw_string(font, r.position + Vector2(6, 32), UiTheme.number(int(p["pop"])), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 12, UiTheme.MUTED.lightened(0.2))
+			_canvas.draw_string(font, r.position + Vector2(6, 32), UiTheme.number(int(p["pop"])), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 12, UiTheme.TEXT)
 
 
 ## One dot per resource the plot is rich in; bigger dot, richer ground.
@@ -257,7 +265,7 @@ func _draw_skyline(p: Dictionary, r: Rect2) -> void:
 	var base_y: float = r.end.y - 6.0
 	var max_h: float = (r.size.y - 50.0) * 0.9
 	var w: float = (r.size.x - 12.0) / float(sky.size())
-	var col: Color = Color(0.07, 0.10, 0.14, 0.92) if str(p["status"]) == "player" else Color(0.11, 0.14, 0.18, 0.85)
+	var col: Color = Color(UiTheme.PANEL, 0.92) if str(p["status"]) == "player" else Color(UiTheme.CARD, 0.85)
 	for i: int in range(sky.size()):
 		var h: float = maxf(2.0, sky[i] * max_h)
 		_canvas.draw_rect(Rect2(r.position.x + 6.0 + float(i) * w, base_y - h, w - 1.0, h), col, true)

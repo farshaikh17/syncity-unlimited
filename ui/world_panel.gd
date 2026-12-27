@@ -74,6 +74,7 @@ func _build() -> void:
 	_panel = PanelContainer.new()
 	_panel.anchor_left = 1.0
 	_panel.anchor_right = 1.0
+	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_panel.custom_minimum_size = Vector2(536, 470)
 	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
 	_panel.offset_left = -546.0
@@ -91,6 +92,7 @@ func _build() -> void:
 	side.add_theme_constant_override("separation", 2)
 	halves.add_child(side)
 	var title: Label = UiTheme.label("World", 20)
+	title.remove_theme_color_override("font_color")
 	title.custom_minimum_size = Vector2(0, 34)
 	side.add_child(title)
 	halves.add_child(VSeparator.new())
@@ -100,9 +102,16 @@ func _build() -> void:
 	var head: HBoxContainer = HBoxContainer.new()
 	right.add_child(head)
 	_page_title = UiTheme.label("", 18)
+	_page_title.remove_theme_color_override("font_color")
 	_page_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_page_title)
-	head.add_child(UiTheme.close_button(toggle))
+	var close_button: Button = UiTheme.close_button(toggle)
+	head.add_child(close_button)
+	var close_icon: ToolIcon = close_button.get_child(0) as ToolIcon
+	UiTheme.add_listener(func() -> void:
+		if is_instance_valid(close_icon):
+			close_icon.set_tint(UiTheme.TEXT)
+			_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14)))
 	_tabs = TabContainer.new()
 	_tabs.tabs_visible = false
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -334,19 +343,32 @@ func _fill_districts() -> void:
 	var box: VBoxContainer = _tab_boxes["Districts"] as VBoxContainer
 	_clear(box)
 	var d: DistrictsSystem = _world.wide.districts
-	_text(box, "Paint areas, name them and give each its own taxes, look, height limit and rules.")
+	_text(box, "Create a district, then drag on the city map to mark its area.")
+	var create_row := HBoxContainer.new()
+	box.add_child(create_row)
+	var district_name := LineEdit.new()
+	district_name.placeholder_text = "District name (optional)"
+	district_name.add_theme_color_override("font_placeholder_color", UiTheme.MUTED)
+	district_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	create_row.add_child(district_name)
+	var create_and_paint := func() -> void:
+		var id: int = d.create(district_name.text.strip_edges())
+		if id <= 0:
+			return
+		_selected_district = id
+		_district_view.set_overlay(true)
+		_overlay_check.set_pressed_no_signal(true)
+		_tools.use_district(id)
+		_fill_districts()
+	var create: Button = UiTheme.button("Create and paint", create_and_paint)
+	create_row.add_child(create)
+	district_name.text_submitted.connect(func(_text_value: String) -> void: create_and_paint.call())
 	_overlay_check = CheckBox.new()
 	_overlay_check.text = "Show district colours on the map"
 	_overlay_check.button_pressed = _district_view.overlay_on
 	_overlay_check.toggled.connect(func(on: bool) -> void: _district_view.set_overlay(on))
 	box.add_child(_overlay_check)
-	box.add_child(UiTheme.button("New district", func() -> void:
-		var id: int = d.create("")
-		if id > 0:
-			_selected_district = id
-			_district_view.set_overlay(true)
-			_overlay_check.button_pressed = true
-			_tools.use_district(id)))
+	box.add_child(HSeparator.new())
 	for id_v: Variant in d.districts.keys():
 		var id: int = int(id_v)
 		var info: Dictionary = d.districts[id] as Dictionary
@@ -357,7 +379,8 @@ func _fill_districts() -> void:
 		row.add_child(sw)
 		var name_edit: LineEdit = LineEdit.new()
 		name_edit.text = str(info["name"])
-		name_edit.custom_minimum_size = Vector2(150, 0)
+		name_edit.custom_minimum_size = Vector2(100, 0)
+		name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name_edit.text_submitted.connect(func(t: String) -> void: d.rename(id, t))
 		name_edit.focus_exited.connect(func() -> void: d.rename(id, name_edit.text))
 		row.add_child(name_edit)

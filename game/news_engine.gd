@@ -5,6 +5,10 @@ extends RefCounted
 
 const NO_REPEAT: int = 40
 
+const MORE_PATH: String = "res://data/city_news.json"
+
+static var _all: Array = []
+
 var _history: Array[int] = []
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -14,6 +18,18 @@ func _init(seed_value: int = 0) -> void:
 		_rng.randomize()
 	else:
 		_rng.seed = seed_value
+
+
+## The built-in lines and the extra ones in data/city_news.json, read once.
+static func all_lines() -> Array:
+	if _all.is_empty():
+		_all = NewsLines.LINES.duplicate()
+		var file: FileAccess = FileAccess.open(MORE_PATH, FileAccess.READ)
+		if file != null:
+			var parsed: Variant = JSON.parse_string(file.get_as_text())
+			if parsed is Array:
+				_all.append_array(parsed as Array)
+	return _all
 
 
 ## The set of things that are true about the city right now.
@@ -137,8 +153,9 @@ func next_line(w: SimWorld, night: bool) -> String:
 	var pool: Array[int] = []
 	var weights: Array[float] = []
 	var total: float = 0.0
-	for i: int in range(NewsLines.LINES.size()):
-		var line: Array = NewsLines.LINES[i]
+	var lines: Array = all_lines()
+	for i: int in range(lines.size()):
+		var line: Array = lines[i]
 		if _history.has(i) or not eligible(line, tags):
 			continue
 		var wt: float = 1.0 if str(line[0]) == "any" else 3.0
@@ -158,4 +175,4 @@ func next_line(w: SimWorld, night: bool) -> String:
 	_history.append(chosen)
 	while _history.size() > NO_REPEAT:
 		_history.pop_front()
-	return fill(str(NewsLines.LINES[chosen][1]), w)
+	return fill(str(lines[chosen][1]), w)
