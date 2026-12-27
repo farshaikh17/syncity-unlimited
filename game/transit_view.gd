@@ -478,16 +478,25 @@ func _spawn_vehicles(line: Dictionary, mode: String, col: Color, length: float) 
 	if length < 4.0 or bool(line.get("broken", false)) or mode == "metro" or str(line.get("place", "")) == "under":
 		return
 	var count: int = mini(int(line["vehicles"]), MAX_VISIBLE_VEHICLES)
+	var owner_veh: ArrayMesh = null
+	if mode == "bus":
+		owner_veh = OwnerModels.vehicle_mesh("vehicles/Bus.glb", 9.0, 0.0)
+	elif mode == "train" or mode == "highspeed":
+		owner_veh = OwnerModels.vehicle_mesh("vehicles/Train.glb", 14.0, 0.0)
 	for i: int in range(count):
 		var node: Node3D = Node3D.new()
-		var st: SurfaceTool = SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		st.set_smooth_group(-1)
-		_vehicle_body(st, mode, col)
-		st.generate_normals()
 		var mi: MeshInstance3D = MeshInstance3D.new()
-		mi.mesh = st.commit()
-		mi.material_override = _shared_mat
+		if owner_veh != null:
+			mi.mesh = owner_veh
+			mi.material_override = null
+		else:
+			var st: SurfaceTool = SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			st.set_smooth_group(-1)
+			_vehicle_body(st, mode, col)
+			st.generate_normals()
+			mi.mesh = st.commit()
+			mi.material_override = _shared_mat
 		node.add_child(mi)
 		if mode != "ferry" and mode != "skybridge":
 			node.scale.z = 1.0 + 0.25 * float(TransitSystem.upgrade_level(line, "length"))

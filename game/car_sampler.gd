@@ -486,7 +486,7 @@ func _pick_detail() -> void:
 		return
 	_detail = want
 	for body_v: Variant in _mmis.keys():
-		(_mmis[body_v] as MultiMeshInstance3D).multimesh.mesh = VehicleModels.get_mesh(int(body_v) as VehicleModels.Body, _detail)
+		_apply_vehicle_mesh(_mmis[body_v] as MultiMeshInstance3D, int(body_v) as VehicleModels.Body, _detail)
 
 
 ## Middle (x, z) and squared radius of the ground on screen. When the horizon is in view everything counts as seen.
@@ -775,11 +775,10 @@ func _ensure_nodes() -> void:
 		var mm: MultiMesh = MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
-		mm.mesh = VehicleModels.get_mesh(body as VehicleModels.Body, _detail)
 		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 		mmi.name = "Vehicles_%s" % str(VehicleModels.Body.keys()[body]).to_lower()
 		mmi.multimesh = mm
-		mmi.material_override = _material
+		_apply_vehicle_mesh(mmi, body as VehicleModels.Body, _detail)
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)
 		_mmis[body] = mmi
@@ -797,6 +796,26 @@ func _ensure_nodes() -> void:
 	_pool_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_pool_mmi.visible = false
 	add_child(_pool_mmi)
+
+
+func _apply_vehicle_mesh(mmi: MultiMeshInstance3D, body: VehicleModels.Body, detail: int) -> void:
+	if detail == 0:
+		var owner_mesh: ArrayMesh = _owner_vehicle_mesh(body)
+		if owner_mesh != null:
+			mmi.multimesh.mesh = owner_mesh
+			mmi.material_override = null
+			return
+	mmi.multimesh.mesh = VehicleModels.get_mesh(body, detail)
+	mmi.material_override = _material
+
+
+static func _owner_vehicle_mesh(body: VehicleModels.Body) -> ArrayMesh:
+	match body:
+		VehicleModels.Body.TAXI:
+			return OwnerModels.vehicle_mesh("vehicles/Taxi.glb", VehicleModels.body_length(body), PI)
+		VehicleModels.Body.BUS:
+			return OwnerModels.vehicle_mesh("vehicles/Bus.glb", VehicleModels.body_length(body), PI)
+	return null
 
 
 ## PlaneMesh UV.y grows toward +Z; the beam shader wants it to grow away from the bumper (-Z).

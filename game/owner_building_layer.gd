@@ -1,0 +1,255 @@
+class_name OwnerBuildingLayer
+extends Node3D
+## Draws every owner building in groups (MultiMesh), one group per model and detail level, not one per street.
+## Each building is drawn at one of three levels, picked from its distance to the camera:
+##   near (little detail), mid, and far (a textured box of 12 triangles).
+## Closest buildings get the detail first, up to a triangle budget per level, so the picture stays inside the draw limits
+## in a city of any size. Only the buildings near the camera are touched when the camera moves, so it is cheap to keep up to date.
+
+const CELL_M: float = 48.0
+const SHADOW_RANGE_END: float = 600.0
+const SHADOW_SHRINK_XZ: float = 0.94
+const SHADOW_SHRINK_Y: float = 0.92
+
+## Set by BuildingView from the quality preset (1 = Medium and up, less on Low).
+var quality_factor: float = 1.0
+
+var _parts_by_chunk: Dictionary = {} # Vector2i -> Array[Dictionary]
+var _slots: Dictionary = {} # model id -> slot Dictionary
+var _grid: Dictionary = {} # Vector2i -> Array[Vector2i(slot_index, part_index)]
+var _slot_list: Array[Dictionary] = []
+var _dirty: bool = false
+var _last_cam: Vector3 = Vector3(1e9, 1e9, 1e9)
+var _last_fwd: Vector3 = Vector3.ZERO
+var _force: bool = true
+var stats: Dictionary = {"near": 0, "mid": 0, "far": 0, "near_tris": 0, "mid_tris": 0}
+
+
+## Replaces the parts of one chunk. A part is {"id": model, "xf": Transform3D, "col": Color}.
+func set_chunk_parts(chunk: Vector2i, parts: Array) -> void:
+	if parts.is_empty() and not _parts_by_chunk.has(chunk):
+		return
+	if parts.is_empty():
+		_parts_by_chunk.erase(chunk)
+	else:
+		_parts_by_chunk[chunk] = parts
+	_dirty = true
+
+
+## How many buildings (not parts) are in the layer.
+func building_count() -> int:
+	var seen: Dictionary = {}
+	for chunk_v: Variant in _parts_by_chunk.keys():
+		for p_v: Variant in (_parts_by_chunk[chunk_v] as Array):
+			seen[int((p_v as Dictionary).get("bid", -1))] = true
+	return seen.size()
+
+
+func clear_all() -> void:
+	_parts_by_chunk.clear()
+	_dirty = true
+	commit()
+
+
+## Rebuilds the groups of models whose parts changed. Called once after a batch of chunks changed.
+func commit() -> void:
+	if not _dirty:
+		return
+	_dirty = false
+	var by_model: Dictionary = {}
+	for chunk_v: Variant in _parts_by_chunk.keys():
+		for p_v: Variant in (_parts_by_chunk[chunk_v] as Array):
+			var p: Dictionary = p_v as Dictionary
+			var id: String = str(p["id"])
+			if not by_model.has(id):
+				by_model[id] = []
+			(by_model[id] as Array).append(p)
+	for id_v: Variant in _slots.keys():
+		if not by_model.has(id_v):
+			_free_slot(_slots[id_v] as Dictionary)
+			_slots.erase(id_v)
+	for id_v: Variant in by_model.keys():
+		var id: String = str(id_v)
+		var pack: Dictionary = OwnerModels.street_building(id)
+		if pack.is_empty():
+			continue
+		var slot: Dictionary = _slots.get(id, {}) as Dictionary
+		if slot.is_empty():
+			slot = _make_slot(id, pack)
+			_slots[id] = slot
+		_fill_slot(slot, by_model[id] as Array)
+	_slot_list.clear()
+	for s_v: Variant in _slots.values():
+		_slot_list.append(s_v as Dictionary)
+	_grid.clear()
+	for si: int in range(_slot_list.size()):
+		var parts: Array = _slot_list[si]["parts"] as Array
+		for pi: int in range(parts.size()):
+			var o: Vector3 = (parts[pi] as Dictionary)["xf"].origin as Vector3
+			var cell: Vector2i = Vector2i(floori(o.x / CELL_M), floori(o.z / CELL_M))
+			if not _grid.has(cell):
+				_grid[cell] = []
+			(_grid[cell] as Array).append(Vector2i(si, pi))
+	_force = true
+
+
+func _make_slot(id: String, pack: Dictionary) -> Dictionary:
+	var slot: Dictionary = {"id": id, "pack": pack, "parts": []}
+	slot["far"] = _make_mmi("OwnerFar_" + id, pack["far"] as Mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	slot["shadow"] = _make_mmi("OwnerShadow_" + id, pack["far"] as Mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+	slot["mid"] = _make_mmi("OwnerMid_" + id, pack["mid"] as Mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	slot["near"] = _make_mmi("OwnerNear_" + id, pack["near"] as Mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	(slot["shadow"] as MultiMeshInstance3D).visibility_range_end = SHADOW_RANGE_END
+	return slot
+
+
+func _make_mmi(n: String, mesh: Mesh, shadows: int) -> MultiMeshInstance3D:
+	var mm: MultiMesh = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = mesh
+	mm.instance_count = 0
+	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	mmi.name = n
+	mmi.multimesh = mm
+	mmi.cast_shadow = shadows as GeometryInstance3D.ShadowCastingSetting
+	# The whole layer moves with the camera's choice; a generous box stops the groups being culled by their own tiny bounds.
+	mmi.extra_cull_margin = 16384.0
+	add_child(mmi)
+	return mmi
+
+
+func _fill_slot(slot: Dictionary, parts: Array) -> void:
+	slot["parts"] = parts
+	slot["hidden_set"] = {}
+	slot["near_list"] = PackedInt32Array()
+	slot["mid_list"] = PackedInt32Array()
+	for key: String in ["far", "shadow"]:
+		var mm: MultiMesh = (slot[key] as MultiMeshInstance3D).multimesh
+		mm.instance_count = parts.size()
+		for i: int in range(parts.size()):
+			var p: Dictionary = parts[i] as Dictionary
+			var xf: Transform3D = p["xf"] as Transform3D
+			if key == "shadow":
+				# The shadow box sits just inside the real walls and roof, so the building does not shade itself.
+				xf = xf.scaled_local(Vector3(SHADOW_SHRINK_XZ, SHADOW_SHRINK_Y, SHADOW_SHRINK_XZ))
+			mm.set_instance_transform(i, xf)
+			mm.set_instance_color(i, p["col"] as Color)
+	for key: String in ["mid", "near"]:
+		var mm: MultiMesh = (slot[key] as MultiMeshInstance3D).multimesh
+		mm.instance_count = parts.size()
+		mm.visible_instance_count = 0
+
+
+func _free_slot(slot: Dictionary) -> void:
+	for key: String in ["far", "shadow", "mid", "near"]:
+		(slot[key] as MultiMeshInstance3D).queue_free()
+
+
+func _process(_delta: float) -> void:
+	if _dirty:
+		commit()
+	if _slot_list.is_empty():
+		return
+	var cam: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null:
+		return
+	var pos: Vector3 = cam.global_position
+	var fwd: Vector3 = -cam.global_transform.basis.z
+	var move: float = float(OwnerBuildingTable.lod().get("refresh_move_m", 3.0))
+	if not _force and pos.distance_to(_last_cam) < move and fwd.dot(_last_fwd) > 0.99:
+		return
+	refresh(pos, fwd)
+
+
+## Chooses the detail level of every building near the camera and writes it into the groups.
+func refresh(cam_pos: Vector3, cam_fwd: Vector3) -> void:
+	_force = false
+	_last_cam = cam_pos
+	_last_fwd = cam_fwd
+	var l: Dictionary = OwnerBuildingTable.lod()
+	var mid_m: float = float(l.get("mid_m", 120.0)) * quality_factor
+	var near_m: float = float(l.get("near_m", 48.0)) * quality_factor
+	var near_budget: float = float(l.get("near_tri_budget", 150000)) * quality_factor
+	var mid_budget: float = float(l.get("mid_tri_budget", 300000)) * quality_factor
+	# Candidates: every building inside the mid radius, in front of the camera (or very close).
+	var found: Array[Vector3] = []
+	var cx: int = floori(cam_pos.x / CELL_M)
+	var cz: int = floori(cam_pos.z / CELL_M)
+	# The city camera looks through a narrow lens from far away (see ViewScale): distances count as if it had the normal lens.
+	var lens: float = maxf(ViewScale.factor, 0.05)
+	var r: int = int(ceil(mid_m * lens / CELL_M)) + 1
+	for dz: int in range(-r, r + 1):
+		for dx: int in range(-r, r + 1):
+			var cell_v: Variant = _grid.get(Vector2i(cx + dx, cz + dz))
+			if cell_v == null:
+				continue
+			for ref_v: Variant in (cell_v as Array):
+				var ref: Vector2i = ref_v as Vector2i
+				var o: Vector3 = ((_slot_list[ref.x]["parts"] as Array)[ref.y] as Dictionary)["xf"].origin as Vector3
+				var to: Vector3 = o + Vector3.UP * 6.0 - cam_pos
+				var d: float = to.length() / lens
+				if d >= mid_m:
+					continue
+				if d > 14.0 and to.normalized().dot(cam_fwd) < 0.15:
+					continue
+				found.append(Vector3(d, float(ref.x), float(ref.y)))
+	found.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.x < b.x)
+	var near_lists: Array[PackedInt32Array] = []
+	var mid_lists: Array[PackedInt32Array] = []
+	for i: int in range(_slot_list.size()):
+		near_lists.append(PackedInt32Array())
+		mid_lists.append(PackedInt32Array())
+	var near_tris: float = 0.0
+	var mid_tris: float = 0.0
+	var n_near: int = 0
+	var n_mid: int = 0
+	for f: Vector3 in found:
+		var si: int = int(f.y)
+		var pack: Dictionary = _slot_list[si]["pack"] as Dictionary
+		var nt: float = float(pack.get("near_tris", 6000))
+		var mt: float = float(pack.get("mid_tris", 3400))
+		if f.x < near_m and near_tris + nt <= near_budget:
+			near_lists[si].append(int(f.z))
+			near_tris += nt
+			n_near += 1
+		elif mid_tris + mt <= mid_budget:
+			mid_lists[si].append(int(f.z))
+			mid_tris += mt
+			n_mid += 1
+	var total: int = 0
+	for si: int in range(_slot_list.size()):
+		var slot: Dictionary = _slot_list[si]
+		total += (slot["parts"] as Array).size()
+		_apply_slot(slot, near_lists[si], mid_lists[si])
+	stats = {"near": n_near, "mid": n_mid, "far": total - n_near - n_mid, "near_tris": int(near_tris), "mid_tris": int(mid_tris)}
+
+
+func _apply_slot(slot: Dictionary, near_list: PackedInt32Array, mid_list: PackedInt32Array) -> void:
+	var parts: Array = slot["parts"] as Array
+	var far_mm: MultiMesh = (slot["far"] as MultiMeshInstance3D).multimesh
+	var now_hidden: Dictionary = {}
+	for k: String in ["near", "mid"]:
+		var list: PackedInt32Array = near_list if k == "near" else mid_list
+		var prev: PackedInt32Array = slot[k + "_list"] as PackedInt32Array
+		if prev != list:
+			var mm: MultiMesh = (slot[k] as MultiMeshInstance3D).multimesh
+			mm.visible_instance_count = list.size()
+			for j: int in range(list.size()):
+				var p: Dictionary = parts[list[j]] as Dictionary
+				mm.set_instance_transform(j, p["xf"] as Transform3D)
+				mm.set_instance_color(j, p["col"] as Color)
+			slot[k + "_list"] = list
+		for pi: int in list:
+			now_hidden[pi] = true
+	# Far boxes of buildings drawn in detail are shrunk to nothing (so nothing is drawn twice) and restored when they leave.
+	var prev_hidden: Dictionary = slot["hidden_set"] as Dictionary
+	for pi_v: Variant in prev_hidden.keys():
+		if not now_hidden.has(pi_v):
+			var pr: Dictionary = parts[int(pi_v)] as Dictionary
+			far_mm.set_instance_transform(int(pi_v), pr["xf"] as Transform3D)
+	for pi_v: Variant in now_hidden.keys():
+		if not prev_hidden.has(pi_v):
+			var pn: Dictionary = parts[int(pi_v)] as Dictionary
+			far_mm.set_instance_transform(int(pi_v), Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), (pn["xf"] as Transform3D).origin))
+	slot["hidden_set"] = now_hidden

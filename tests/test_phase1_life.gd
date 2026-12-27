@@ -179,5 +179,19 @@ static func _test_big_city_keeps_real_models(assert_fn: Callable) -> void:
 	for by_key_v: Variant in view._chunk_multimeshes.values():
 		for mmi_v: Variant in (by_key_v as Dictionary).values():
 			smallest = mini(smallest, (mmi_v as MultiMeshInstance3D).multimesh.mesh.surface_get_array_len(0))
-	assert_fn.call(view.get_rendered_instance_count() == made and smallest > 100, "Cities past %d buildings keep detailed models, not boxes (%d vertices)" % [BuildingView.DENSE_CITY_BUILDINGS, smallest])
+	# The new owner buildings are not in the chunk groups but in their own layer, so count and check them there too:
+	# every one of them must have a middle and a near model with real detail, and only the far level may be a box.
+	var owner_count: int = view.get_owner_building_count()
+	var layer: OwnerBuildingLayer = view._owner_layer
+	if layer != null:
+		layer.commit()
+		for slot_v: Variant in layer._slots.values():
+			var pack: Dictionary = (slot_v as Dictionary)["pack"] as Dictionary
+			for level: String in ["near", "mid"]:
+				var mesh: Mesh = pack[level] as Mesh
+				var verts: int = 0
+				for s: int in range(mesh.get_surface_count()):
+					verts += mesh.surface_get_array_len(s)
+				smallest = mini(smallest, verts)
+	assert_fn.call(view.get_rendered_instance_count() + owner_count == made and smallest > 100, "Cities past %d buildings keep detailed models, not boxes (%d buildings, %d vertices)" % [BuildingView.DENSE_CITY_BUILDINGS, view.get_rendered_instance_count() + owner_count, smallest])
 	view.free()

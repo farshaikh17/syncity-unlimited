@@ -14,7 +14,7 @@ const PARKED_PALETTE: Array[Color] = [
 ]
 
 ## Street trees use a simple crown beyond this distance.
-const TREE_FULL_M: float = 110.0
+const TREE_FULL_M: float = 36.0
 var sim_world: SimWorld
 var _lamp_bulb_mat: StandardMaterial3D
 var _pool_mat: ShaderMaterial
@@ -29,6 +29,15 @@ var _mmi_signs: ChunkedMultiMesh
 var _mmi_props: ChunkedMultiMesh
 var _mmi_shelters: ChunkedMultiMesh
 var _mmi_rails: ChunkedMultiMesh
+var _mmi_double_lamps: ChunkedMultiMesh
+var _mmi_bins: ChunkedMultiMesh
+var _mmi_hydrants: ChunkedMultiMesh
+var _mmi_planters: ChunkedMultiMesh
+var _mmi_bike_racks: ChunkedMultiMesh
+var _mmi_cafes: ChunkedMultiMesh
+var _mmi_stalls: ChunkedMultiMesh
+var _mmi_fountains: ChunkedMultiMesh
+var _owner_props_meshes: Dictionary = {}
 var _look: String = "default"
 var _mmi_parked: Array[Array] = [] # one [near, far] pair for each of PARKED_BODIES
 var _near_lights: Array[OmniLight3D] = []
@@ -61,9 +70,12 @@ func set_look(look: String) -> void:
 	if look == _look or _mmi_props == null:
 		return
 	_look = look
-	_mmi_signs.set_mesh(StreetStyle.stop_sign(look))
-	_mmi_props.set_mesh(StreetStyle.bench_and_bin(look))
-	_mmi_shelters.set_mesh(StreetStyle.bus_shelter(look))
+	if _owner_props_meshes.is_empty():
+		_mmi_signs.set_mesh(StreetStyle.stop_sign(look))
+		_mmi_props.set_mesh(StreetStyle.bench_and_bin(look))
+		_mmi_shelters.set_mesh(StreetStyle.bus_shelter(look))
+	else:
+		_mmi_props.set_mesh(_owner_prop_mesh_for_look(look))
 	_mmi_rails.set_mesh(StreetStyle.railing(look))
 
 
@@ -150,9 +162,11 @@ func rebuild_near(changed: Array[Vector2i]) -> void:
 
 func _new_buffers() -> Dictionary:
 	var lamp_pos: Array[Vector3] = []
-	return {"lamps": [] as Array[Transform3D], "bulbs": [] as Array[Transform3D], "pools": [] as Array[Transform3D], "trees": [] as Array[Transform3D],
+	return {"lamps": [] as Array[Transform3D], "double_lamps": [] as Array[Transform3D], "bulbs": [] as Array[Transform3D], "pools": [] as Array[Transform3D], "trees": [] as Array[Transform3D],
 		"signals": [] as Array[Transform3D], "signs": [] as Array[Transform3D], "props": [] as Array[Transform3D], "shelters": [] as Array[Transform3D],
-		"rails": [] as Array[Transform3D], "parked": [] as Array[Dictionary], "lamp_pos": lamp_pos}
+		"rails": [] as Array[Transform3D], "bins": [] as Array[Transform3D], "hydrants": [] as Array[Transform3D], "planters": [] as Array[Transform3D],
+		"bike_racks": [] as Array[Transform3D], "cafes": [] as Array[Transform3D], "stalls": [] as Array[Transform3D], "fountains": [] as Array[Transform3D],
+		"parked": [] as Array[Dictionary], "lamp_pos": lamp_pos}
 
 
 ## Everything standing beside one road tile. Chance is decided per tile, so redrawing one part of the city never changes another.
@@ -191,13 +205,22 @@ func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 	if is_bridge:
 		return
 
-	# Planted median trees on straight avenues
+	# Planted median trees & double street lamps on straight avenues
 	var middle: String = str(sim_world.road_graph.extras.middle.get(t, ""))
 	var planted: bool = middle in ["park", "trees"] or (middle.is_empty() and RoadGraph.is_avenue(r_type))
 	if planted and deg == 2 and ((mask == 10) or (mask == 5)) and not sim_world.road_graph.extras.rail.has(t):
 		b["trees"].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.62, 0.80)), base + Vector3(0.0, 0.04, 0.0)))
+		if (t.x + t.y) % 4 == 1:
+			b["double_lamps"].append(Transform3D(Basis(Vector3.UP, road_yaw + PI * 0.5), base + along_vec * 2.4))
 
-	# Intersections: traffic lights on road/avenue, stop signs on streets
+	# Rows of street trees: every other tile on the side with no lamp, and on roads both sides, so a street reads as a tree-lined street.
+	if deg == 2 and (mask == 10 or mask == 5) and not planted and (r_type == "street" or r_type == "road") and not sim_world.road_graph.extras.rail.has(t):
+		var lane_tree: float = -1.0 if (t.x + t.y) % 2 == 0 else (1.0 if r_type == "road" else 0.0)
+		if lane_tree != 0.0:
+			var tree_scale: float = rng.randf_range(0.66, 0.84)
+			b["trees"].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * tree_scale), base + side_vec * (lane_tree * (half_w + 0.3)) + Vector3(0.0, 0.04, 0.0)))
+
+	# Intersections: traffic lights on road/avenue, stop signs on streets, fire hydrants at corners
 	if deg >= 3:
 		var sp_pos: Vector3 = base + Vector3(half_w - 0.2, 0.0, half_w - 0.2)
 		var control: String = sim_world.road_graph.junction_control(t)
@@ -210,9 +233,23 @@ func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 			for i: int in range(4): # from the north, east, south and west
 				if (mask & (1 << i)) != 0:
 					b["signals"].append(Transform3D(Basis(Vector3.UP, PI * 0.5 * float(3 - i)), base + corners[i]))
+		if (t.x + t.y) % 2 == 0:
+			b["hydrants"].append(Transform3D(Basis(Vector3.UP, road_yaw), base + Vector3(-(half_w - 0.25), 0.0, half_w - 0.25)))
 		return
 
-	# Street props (street tree, bench/bin/hydrant, bus shelter, parked car) along sidewalks
+	# A park beside the street becomes a square: market stalls and cafe tables line the pavement on that side.
+	if deg == 2 and (mask == 10 or mask == 5):
+		for side_p: int in [-1, 1]:
+			var nb: Vector2i = t + (Vector2i(0, side_p) if horiz else Vector2i(side_p, 0))
+			if _is_park_tile(nb):
+				var spos: Vector3 = base + side_vec * (float(side_p) * (half_w + 0.9))
+				var turn: float = road_yaw + (PI if side_p < 0 else 0.0)
+				if (t.x + t.y) % 2 == 0:
+					b["stalls"].append(Transform3D(Basis(Vector3.UP, turn), spos))
+				else:
+					b["cafes"].append(Transform3D(Basis(Vector3.UP, turn), spos))
+
+	# Street props (street tree, bench + bin, planter/bike rack/cafe/stall, bus shelter, parked car) along sidewalks
 	var roll: float = rng.randf()
 	if r_type != "street" and roll < 0.14 and deg == 2:
 		var bpos: Vector3 = base - side_vec * (half_w + 0.05)
@@ -221,12 +258,25 @@ func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 		var side_s: float = -1.0 if rng.randf() < 0.5 else 1.0
 		var ppos: Vector3 = base + side_vec * (side_s * (half_w - 0.18)) + along_vec * rng.randf_range(-2.0, 2.0)
 		b["props"].append(Transform3D(Basis(Vector3.UP, road_yaw), ppos))
+		b["bins"].append(Transform3D(Basis(Vector3.UP, road_yaw), ppos + along_vec * 1.25))
 	elif r_type == "road" and roll < 0.56 and deg == 2:
 		var side_t: float = 1.0 if rng.randf() < 0.5 else -1.0
 		b["trees"].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.55, 0.72)), base + side_vec * (side_t * (half_w + 0.2))))
+		if rng.randf() < 0.45:
+			b["planters"].append(Transform3D(Basis(Vector3.UP, road_yaw), base + side_vec * (-side_t * (half_w - 0.15))))
 	elif r_type != "street" and roll >= 0.56 and roll < 0.70 and (mask == 10 or mask == 5):
 		var side_r: float = 1.0 if rng.randf() < 0.5 else -1.0
 		b["rails"].append(Transform3D(Basis(Vector3.UP, road_yaw), base + side_vec * (side_r * (half_w - 0.12))))
+		var extra_pos: Vector3 = base + side_vec * (-side_r * (half_w + 0.15))
+		var extra_roll: int = posmod(t.x * 7 + t.y * 13, 4)
+		if extra_roll == 0:
+			b["bike_racks"].append(Transform3D(Basis(Vector3.UP, road_yaw), extra_pos))
+		elif extra_roll == 1:
+			b["cafes"].append(Transform3D(Basis(Vector3.UP, road_yaw), extra_pos))
+		elif extra_roll == 2:
+			b["stalls"].append(Transform3D(Basis(Vector3.UP, road_yaw), extra_pos))
+		else:
+			b["planters"].append(Transform3D(Basis(Vector3.UP, road_yaw), extra_pos))
 
 	# Parked cars: half on the pavement, out of the way of the traffic, where no lamp, tree or bench stands.
 	if deg == 2 and (mask == 10 or mask == 5) and (r_type == "street" or r_type == "road") and (t.x + t.y) % 2 != 0 and roll >= (0.56 if r_type == "street" else 0.70) and rng.randf() < 0.8:
@@ -241,6 +291,15 @@ func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 		})
 
 
+func _is_park_tile(t: Vector2i) -> bool:
+	if t.x < 0 or t.y < 0 or t.x >= sim_world.width or t.y >= sim_world.height:
+		return false
+	var sid: int = sim_world.services.tile_to_service[t.y * sim_world.width + t.x]
+	if sid < 0 or not sim_world.services.service_buildings.has(sid):
+		return false
+	return str((sim_world.services.service_buildings[sid] as Dictionary).get("def_id", "")) == "park"
+
+
 func _add_lamp(b: Dictionary, pos: Vector3, yaw: float) -> void:
 	b["lamps"].append(Transform3D(Basis(Vector3.UP, yaw), pos))
 	var bulb_pos: Vector3 = pos + Basis(Vector3.UP, yaw) * Vector3(0.0, 4.35, -0.95)
@@ -249,11 +308,15 @@ func _add_lamp(b: Dictionary, pos: Vector3, yaw: float) -> void:
 	b["lamp_pos"].append(bulb_pos)
 
 
-## A roundabout has lamps on its island, turned towards the road.
+## A roundabout has lamps on its island, turned towards the road, plus a central fountain.
 func _collect_round(t: Vector2i, circle: Vector3i, b: Dictionary) -> void:
+	var ts: float = sim_world.terrain.tile_size
+	if t == Vector2i(circle.x + circle.z, circle.y):
+		var fc: Vector3 = sim_world.terrain.tile_to_world(circle.x, circle.y)
+		var fy: float = maxf(fc.y, sim_world.terrain.sea_level) + StreetEdges.WALK_TOP
+		b["fountains"].append(Transform3D(Basis.IDENTITY, Vector3(fc.x, fy, fc.z)))
 	if (t.x + t.y) % 3 != 0:
 		return
-	var ts: float = sim_world.terrain.tile_size
 	var out: Vector2 = Vector2(t - Vector2i(circle.x, circle.y)).normalized()
 	var p: Vector2 = RoundaboutMesh.on_circle(circle, t, ts) - out * (StreetEdges.half_width(sim_world.road_graph.get_road_type(t), ts) + 0.6)
 	var y: float = maxf(sim_world.terrain.get_tile_height(t.x, t.y), sim_world.terrain.sea_level) + StreetEdges.WALK_TOP
@@ -268,8 +331,10 @@ func parked_total() -> int:
 
 
 func _apply(b: Dictionary, dirty: Variant) -> void:
-	var sets: Array = [[_mmi_lamps, "lamps"], [_mmi_bulbs, "bulbs"], [_mmi_pools, "pools"], [_mmi_trees, "trees"], [_mmi_trees_far, "trees"], [_mmi_tree_shadows, "trees"], [_mmi_signals, "signals"],
-		[_mmi_signs, "signs"], [_mmi_props, "props"], [_mmi_shelters, "shelters"], [_mmi_rails, "rails"]]
+	var sets: Array = [[_mmi_lamps, "lamps"], [_mmi_double_lamps, "double_lamps"], [_mmi_bulbs, "bulbs"], [_mmi_pools, "pools"], [_mmi_trees, "trees"], [_mmi_trees_far, "trees"], [_mmi_tree_shadows, "trees"], [_mmi_signals, "signals"],
+		[_mmi_signs, "signs"], [_mmi_props, "props"], [_mmi_shelters, "shelters"], [_mmi_rails, "rails"],
+		[_mmi_bins, "bins"], [_mmi_hydrants, "hydrants"], [_mmi_planters, "planters"], [_mmi_bike_racks, "bike_racks"],
+		[_mmi_cafes, "cafes"], [_mmi_stalls, "stalls"], [_mmi_fountains, "fountains"]]
 	for pair_v: Variant in sets:
 		var pair: Array = pair_v as Array
 		_apply_one(pair[0] as ChunkedMultiMesh, b[pair[1]] as Array[Transform3D], PackedColorArray(), dirty)
@@ -332,24 +397,50 @@ func _ensure_nodes() -> void:
 	_mmi_pools = _make_mmi("LightPools", pool_quad, _pool_mat, 0.0, 520.0, false, false)
 	_mmi_pools.visible = false
 
-	_mmi_lamps = _make_mmi("LampPosts", _build_lamp_mesh(), vcol_mat, 0.0, 420.0, false, false)
+	var owner_lamp: ArrayMesh = OwnerModels.item_mesh("street_items/street_lamp.glb", PI * 0.5, 1.0, false)
+	_mmi_lamps = _make_mmi("LampPosts", owner_lamp if owner_lamp != null else _build_lamp_mesh(), null if owner_lamp != null else vcol_mat, 0.0, 260.0, false, false)
+	var owner_double_lamp: ArrayMesh = OwnerModels.item_mesh("street_items/double_street_lamp.glb", 0.0, 1.0, true)
+	_mmi_double_lamps = _make_mmi("DoubleLampPosts", owner_double_lamp if owner_double_lamp != null else _build_lamp_mesh(), null if owner_double_lamp != null else vcol_mat, 0.0, 260.0, false, false)
 	var bulb_box: BoxMesh = BoxMesh.new()
 	bulb_box.size = Vector3(0.42, 0.16, 0.28)
 	_mmi_bulbs = _make_mmi("LampBulbs", bulb_box, _lamp_bulb_mat, 0.0, 750.0, false, false)
 
 	var tree_mat: ShaderMaterial = ShaderNoise.make_material("res://game/shaders/foliage.gdshader")
-	_mmi_trees = _make_mmi("MedianTrees", TreeModels.street_tree(), tree_mat, 0.0, TREE_FULL_M, false, false)
+	var street_trees: Dictionary = OwnerModels.street_tree_pair()
 	var simple: ArrayMesh = TreeModels.simple_street_tree()
-	_mmi_trees_far = _make_mmi("MedianTreesFar", simple, tree_mat, TREE_FULL_M, 480.0, false, false)
+	if not street_trees.is_empty():
+		# The 500-triangle model is plenty for street trees: there are hundreds of them in view, so the 2,500-triangle one is not used.
+		_mmi_trees = _make_mmi("MedianTrees", street_trees["mid"] as Mesh, null, 0.0, TREE_FULL_M, false, false)
+		_mmi_trees_far = _make_mmi("MedianTreesFar", simple, tree_mat, TREE_FULL_M, 480.0, false, false)
+	else:
+		_mmi_trees = _make_mmi("MedianTrees", TreeModels.street_tree(), tree_mat, 0.0, TREE_FULL_M, false, false)
+		_mmi_trees_far = _make_mmi("MedianTreesFar", simple, tree_mat, TREE_FULL_M, 480.0, false, false)
 	_mmi_tree_shadows = _make_mmi("MedianTreeShadows", simple, tree_mat, 0.0, 260.0, true, false)
 	_mmi_tree_shadows.shadow_only = true
 	_signal_mat = ShaderMaterial.new()
 	_signal_mat.shader = load("res://game/shaders/traffic_light.gdshader") as Shader
 	_mmi_signals = _make_mmi("TrafficLights", _build_traffic_light(), _signal_mat, 0.0, 320.0, false, false)
-	_mmi_signs = _make_mmi("StopSigns", StreetStyle.stop_sign(_look), vcol_mat, 0.0, 260.0, false, false)
-	_mmi_props = _make_mmi("StreetProps", StreetStyle.bench_and_bin(_look), vcol_mat, 0.0, 220.0, false, false)
-	_mmi_shelters = _make_mmi("BusShelters", StreetStyle.bus_shelter(_look), vcol_mat, 0.0, 320.0, false, false)
+	var owner_sign: ArrayMesh = OwnerModels.item_mesh("vehicles/TrafficSign1.glb", 0.0, 1.0, true)
+	_mmi_signs = _make_mmi("StopSigns", owner_sign if owner_sign != null else StreetStyle.stop_sign(_look), null if owner_sign != null else vcol_mat, 0.0, 260.0, false, false)
+	var owner_bench: ArrayMesh = _owner_prop_mesh_for_look(_look)
+	_mmi_props = _make_mmi("StreetProps", owner_bench if owner_bench != null else StreetStyle.bench_and_bin(_look), null if owner_bench != null else vcol_mat, 0.0, 90.0, false, false)
+	var owner_shelter: ArrayMesh = OwnerModels.item_mesh("street_items/bus_stop.glb", 0.0, 1.0, true)
+	_mmi_shelters = _make_mmi("BusShelters", owner_shelter if owner_shelter != null else StreetStyle.bus_shelter(_look), null if owner_shelter != null else vcol_mat, 0.0, 200.0, false, false)
 	_mmi_rails = _make_mmi("KerbRails", StreetStyle.railing(_look), vcol_mat, 0.0, 220.0, false, false)
+	var owner_bin: ArrayMesh = OwnerModels.item_mesh("street_items/bin.glb", 0.0, 1.0, true)
+	_mmi_bins = _make_mmi("StreetBins", owner_bin if owner_bin != null else StreetStyle.bench_and_bin(_look), null if owner_bin != null else vcol_mat, 0.0, 70.0, false, false)
+	var owner_hydrant: ArrayMesh = OwnerModels.item_mesh("street_items/fire_hydrant.glb", 0.0, 1.0, true)
+	_mmi_hydrants = _make_mmi("FireHydrants", owner_hydrant if owner_hydrant != null else StreetStyle.bench_and_bin(_look), null if owner_hydrant != null else vcol_mat, 0.0, 60.0, false, false)
+	var owner_planter: ArrayMesh = OwnerModels.item_mesh("street_items/planter.glb", 0.0, 1.0, true)
+	_mmi_planters = _make_mmi("StreetPlanters", owner_planter if owner_planter != null else StreetStyle.bench_and_bin(_look), null if owner_planter != null else vcol_mat, 0.0, 70.0, false, false)
+	var owner_rack: ArrayMesh = OwnerModels.item_mesh("street_items/bicycle_rack.glb", 0.0, 1.0, true)
+	_mmi_bike_racks = _make_mmi("BicycleRacks", owner_rack if owner_rack != null else StreetStyle.bench_and_bin(_look), null if owner_rack != null else vcol_mat, 0.0, 60.0, false, false)
+	var owner_cafe: ArrayMesh = OwnerModels.item_mesh("street_items/cafe_table_umbrella.glb", 0.0, 1.0, true)
+	_mmi_cafes = _make_mmi("CafeTables", owner_cafe if owner_cafe != null else StreetStyle.bench_and_bin(_look), null if owner_cafe != null else vcol_mat, 0.0, 70.0, false, false)
+	var owner_stall: ArrayMesh = OwnerModels.item_mesh("street_items/market_stall.glb", 0.0, 1.0, true)
+	_mmi_stalls = _make_mmi("MarketStalls", owner_stall if owner_stall != null else StreetStyle.bench_and_bin(_look), null if owner_stall != null else vcol_mat, 0.0, 70.0, false, false)
+	var owner_fountain: ArrayMesh = OwnerModels.item_mesh("street_items/round_fountain.glb", 0.0, 1.0, true)
+	_mmi_fountains = _make_mmi("RoundFountains", owner_fountain if owner_fountain != null else StreetStyle.bench_and_bin(_look), null if owner_fountain != null else vcol_mat, 0.0, 160.0, false, false)
 
 	# The same models as the cars that drive, with their lights off.
 	var car_mat: ShaderMaterial = ShaderMaterial.new()
@@ -369,6 +460,17 @@ func _ensure_nodes() -> void:
 		l.visible = false
 		add_child(l)
 		_near_lights.append(l)
+
+
+func _owner_prop_mesh_for_look(look: String) -> ArrayMesh:
+	if _owner_props_meshes.has(look):
+		return _owner_props_meshes[look] as ArrayMesh
+	var base: ArrayMesh = OwnerModels.item_mesh("street_items/bench.glb", 0.0, 1.0, true)
+	if base == null:
+		return null
+	var copy: ArrayMesh = base.duplicate() as ArrayMesh
+	_owner_props_meshes[look] = copy
+	return copy
 
 
 func _make_mmi(n: String, mesh: Mesh, mat: Material, v0: float, v1: float, shad: bool, use_col: bool) -> ChunkedMultiMesh:

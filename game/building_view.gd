@@ -25,6 +25,9 @@ var _chunk_far: Dictionary = {} # chunk Vector2i -> Dictionary(far_key -> {"mesh
 var _chunk_shadows: Dictionary = {} # Vector2i -> Dictionary(batch_key -> MultiMeshInstance3D), the plain shape that throws the shadow
 var _dirty_chunks: Dictionary = {}
 var _generator: BuildingGenerator
+var _owner_layer: OwnerBuildingLayer
+## False draws every building with the older generated models (used by tests of that path).
+var use_owner_buildings: bool = true
 var _facade_material: ShaderMaterial
 var _abandoned_material: ShaderMaterial
 var _apartment_material: ShaderMaterial
@@ -82,6 +85,8 @@ func setup(p_world: SimWorld) -> void:
 		sim_world.building_state_changed.connect(_on_building_changed)
 	if not sim_world.tick_passed.is_connected(_on_tick_passed):
 		sim_world.tick_passed.connect(_on_tick_passed)
+	if _owner_layer != null:
+		_owner_layer.clear_all()
 	_cache_positions()
 	mark_all_dirty()
 	flush_dirty_chunks()
@@ -134,6 +139,8 @@ func flush_dirty_chunks(limit: int = 0) -> void:
 		blocks[(chunk_v as Vector2i) / FAR_BLOCK_CHUNKS] = true
 	for block_v: Variant in blocks.keys():
 		_rebuild_far_block(block_v as Vector2i)
+	if _owner_layer != null:
+		_owner_layer.commit()
 	_refresh_scaffolding()
 
 
@@ -141,7 +148,8 @@ func _bucket_building(b: Dictionary, chunk: Vector2i, chunk_buckets: Dictionary,
 	if not chunk_buckets.has(chunk):
 		return
 	var by_key: Dictionary = chunk_buckets[chunk] as Dictionary
-	var batch_key: String = _batch_key_for(_mesh_params(b, chunk, dense))
+	var params: Dictionary = _mesh_params(b, chunk, dense)
+	var batch_key: String = "@owner" if not str(params["owner_building"]).is_empty() else _batch_key_for(params)
 	if not by_key.has(batch_key):
 		by_key[batch_key] = []
 	(by_key[batch_key] as Array).append(b)
@@ -158,6 +166,11 @@ func _buildings_in_chunk(chunk: Vector2i, cs: int) -> Array[Dictionary]:
 				if (b["origin"] as Vector2i) == Vector2i(x, y):
 					found.append(b)
 	return found
+
+
+## Buildings drawn with the new brick models (a plot with two houses counts once).
+func get_owner_building_count() -> int:
+	return _owner_layer.building_count() if _owner_layer != null else 0
 
 
 func get_rendered_instance_count() -> int:
@@ -220,6 +233,8 @@ func _full_distance(instance: MultiMeshInstance3D) -> float:
 
 func set_lod_distances(full_dist: float, cull_dist: float) -> void:
 	lod_full_distance = maxf(1.0, full_dist)
+	if _owner_layer != null:
+		_owner_layer.quality_factor = clampf(lod_full_distance / 260.0, 0.55, 1.6)
 	lod_cull_distance = maxf(lod_full_distance + 2.0, cull_dist)
 	var mid_dist: float = lerpf(lod_full_distance, lod_cull_distance, 0.45)
 	for store: Dictionary in [_chunk_multimeshes, _chunk_shadows]:
@@ -258,7 +273,8 @@ func _mesh_params(b: Dictionary, chunk: Vector2i, dense: bool) -> Dictionary:
 			floors = floors / 3 * 3
 	var apartment: String = ""
 	var abandoned: bool = bool(b.get("abandoned", false))
-	if not abandoned and int(b.get("zone_cat", 0)) == Zones.Category.RESIDENTIAL and int(b.get("density", 1)) >= 2:
+	var owner_building: String = _owner_model_for(b)
+	if owner_building.is_empty() and not abandoned and int(b.get("zone_cat", 0)) == Zones.Category.RESIDENTIAL and int(b.get("density", 1)) >= 2:
 		# Keep storeys and doors close to authored proportions before fitting
 		# the whole silhouette to the existing lot and far mesh.
 		if floors >= 9:
@@ -268,7 +284,81 @@ func _mesh_params(b: Dictionary, chunk: Vector2i, dense: bool) -> Dictionary:
 		else:
 			apartment = "brown"
 	return {"style": style_id, "size": b["size"], "floors": floors, "tier": tier, "variant": variant,
-		"abandoned": abandoned, "apartment": apartment}
+		"abandoned": abandoned, "apartment": apartment, "owner_building": owner_building}
+
+
+## The new brick model a home, shop or office gets, or "" when it keeps its old model (other city looks, industry, services, abandoned).
+func _owner_model_for(b: Dictionary) -> String:
+	if not use_owner_buildings or bool(b.get("abandoned", false)) or not OwnerBuildingTable.theme_allowed(str(b.get("theme", ""))):
+		return ""
+	var zone_cat: int = int(b.get("zone_cat", 0))
+	if zone_cat != Zones.Category.RESIDENTIAL and zone_cat != Zones.Category.COMMERCIAL:
+		return ""
+	return OwnerBuildingTable.pick(zone_cat, int(b.get("density", 1)), int(b.get("tier", 1)), str(b.get("kind", "")), _is_corner_lot(b), int(b.get("id", 0)), 0, float(b.get("height_m", -1.0)))
+
+
+func _is_corner_lot(b: Dictionary) -> bool:
+	if sim_world == null:
+		return false
+	var origin: Vector2i = b["origin"] as Vector2i
+	var sz: Vector2i = b["size"] as Vector2i
+	var rg: RoadGraph = sim_world.road_graph
+	var has_x: bool = false
+	var has_z: bool = false
+	for dx: int in range(sz.x):
+		if rg.has_road(Vector2i(origin.x + dx, origin.y - 1)) or rg.has_road(Vector2i(origin.x + dx, origin.y + sz.y)):
+			has_z = true
+			break
+	for dy: int in range(sz.y):
+		if rg.has_road(Vector2i(origin.x - 1, origin.y + dy)) or rg.has_road(Vector2i(origin.x + sz.x, origin.y + dy)):
+			has_x = true
+			break
+	return has_x and has_z
+
+
+## Where the new buildings of one plot stand: one or two side by side, fitted inside the plot, front to the street, flat on the ground.
+## Returns [{"id", "xf", "col"}].
+func owner_parts_for(b: Dictionary, model_id: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var ts: float = sim_world.terrain.tile_size
+	var origin: Vector2i = b["origin"] as Vector2i
+	var sz: Vector2i = b["size"] as Vector2i
+	var yaw: float = _facing_yaw(b)
+	var basis: Basis = Basis(Vector3.UP, yaw)
+	var turned: bool = absf(basis.z.x) > 0.5
+	var width_m: float = float(sz.y if turned else sz.x) * ts
+	var depth_m: float = float(sz.x if turned else sz.y) * ts
+	var centre: Vector3 = Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, maxf(sim_world.terrain.get_tile_height(origin.x, origin.y), sim_world.terrain.sea_level), (float(origin.y) + float(sz.y) * 0.5) * ts)
+	var kind: String = str(b.get("kind", ""))
+	var density: int = int(b.get("density", 1))
+	var bid: int = int(b.get("id", 0))
+	var slots: int = OwnerBuildingTable.slots_for(width_m, density, kind)
+	var slot_w: float = width_m / float(slots)
+	var gap: float = float(OwnerBuildingTable.fit_cfg().get("front_gap_m", 0.5))
+	for k: int in range(slots):
+		var id: String = model_id
+		if k > 0:
+			id = OwnerBuildingTable.pick(int(b.get("zone_cat", 1)), density, int(b.get("tier", 1)), kind, false, bid, k + 1, float(b.get("height_m", -1.0)))
+			if id.is_empty():
+				id = model_id
+		var pack: Dictionary = OwnerModels.street_building(id)
+		if pack.is_empty():
+			continue
+		var base: Vector3 = pack["base_size"] as Vector3
+		var f: Dictionary = OwnerBuildingTable.fit(slot_w, depth_m, base, float(b.get("height_m", base.y)))
+		var s: float = float(f["scale"])
+		var local: Vector3 = Vector3(-width_m * 0.5 + slot_w * (float(k) + 0.5), 0.0, depth_m * 0.5 - gap - base.z * s * 0.5)
+		var xf: Transform3D = Transform3D(basis * Basis.from_scale(Vector3(s, float(f["height_scale"]), s)), centre + basis * local)
+		out.append({"id": id, "bid": bid, "xf": xf, "col": owner_tint(bid * 13 + k)})
+	return out
+
+
+## A small colour difference per building (lightness, warmth) so neighbours with the same model do not look alike.
+static func owner_tint(seed_id: int) -> Color:
+	var a: float = fposmod(float(seed_id) * 0.61803398875, 1.0)
+	var b: float = fposmod(float(seed_id) * 0.75487766625 + 0.2, 1.0)
+	var v: float = 0.88 + a * 0.16
+	return Color(v * (0.97 + b * 0.06), v, v * (1.03 - b * 0.06), 1.0)
 
 
 ## What one building picks for itself: wall colour, roof, windows, and how far its walls may leave the model's own colour.
@@ -363,6 +453,13 @@ func _cache_positions() -> void:
 
 
 func _rebuild_chunk(chunk: Vector2i, by_key: Dictionary, dense: bool) -> void:
+	var owner_parts: Array = []
+	if by_key.has("@owner"):
+		for ob: Dictionary in (by_key["@owner"] as Array):
+			owner_parts.append_array(owner_parts_for(ob, _owner_model_for(ob)))
+		by_key.erase("@owner")
+	if _owner_layer != null:
+		_owner_layer.set_chunk_parts(chunk, owner_parts)
 	var existing: Dictionary = _chunk_multimeshes.get(chunk, {}) as Dictionary
 	var existing_mid: Dictionary = _chunk_mid_meshes.get(chunk, {}) as Dictionary
 	var existing_shadow: Dictionary = _chunk_shadows.get(chunk, {}) as Dictionary
@@ -609,6 +706,10 @@ func _facing_yaw(b: Dictionary) -> float:
 
 
 func _ensure_shared_resources() -> void:
+	if _owner_layer == null:
+		_owner_layer = OwnerBuildingLayer.new()
+		_owner_layer.name = "OwnerBuildings"
+		add_child(_owner_layer)
 	if _generator == null:
 		_generator = BuildingGenerator.new()
 	if _facade_material == null:
