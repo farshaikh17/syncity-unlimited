@@ -36,6 +36,15 @@ func set_chunk_parts(chunk: Vector2i, parts: Array) -> void:
 	_dirty = true
 
 
+## How many buildings (not parts) are in the layer.
+func building_count() -> int:
+	var seen: Dictionary = {}
+	for chunk_v: Variant in _parts_by_chunk.keys():
+		for p_v: Variant in (_parts_by_chunk[chunk_v] as Array):
+			seen[int((p_v as Dictionary).get("bid", -1))] = true
+	return seen.size()
+
+
 func clear_all() -> void:
 	_parts_by_chunk.clear()
 	_dirty = true

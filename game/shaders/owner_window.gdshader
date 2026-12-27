@@ -7,7 +7,7 @@ global uniform float sky_sun_elevation;
 
 uniform vec3 day_colour : source_color = vec3(0.17, 0.16, 0.15);
 uniform vec3 glow_colour : source_color = vec3(1.0, 0.72, 0.38);
-uniform float glow_energy = 1.1;
+uniform float glow_energy = 1.8;
 
 varying vec3 v_world;
 
@@ -24,7 +24,7 @@ void vertex() {
 void fragment() {
 	float night = smoothstep(0.10, -0.05, sky_sun_elevation);
 	float r = h31(floor(v_world * vec3(0.8, 0.45, 0.8)));
-	float lit = step(0.62, r) * night;
+	float lit = step(0.5, r) * night;
 	ALBEDO = day_colour * COLOR.rgb;
 	ROUGHNESS = 0.35;
 	SPECULAR = 0.5;

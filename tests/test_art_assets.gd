@@ -16,6 +16,7 @@ static func _test_credits_and_all_model_paths(assert_fn: Callable) -> void:
 
 	var reg: BuildingRegistry = BuildingRegistry.new()
 	var view: BuildingView = BuildingView.new()
+	view.use_owner_buildings = false
 	var unique_paths: Dictionary = {}
 	for def_v: Variant in reg.ordered_defs:
 		var path: String = str((def_v as Dictionary).get("model_path", ""))
@@ -48,6 +49,7 @@ static func _test_blender_apartments(assert_fn: Callable) -> void:
 		imports_ok = imports_ok and mid.surface_get_array_index_len(0) <= 7500
 	assert_fn.call(imports_ok, "Four Blender apartment pairs import as single-surface meshes within their triangle limits")
 	var view := BuildingView.new()
+	view.use_owner_buildings = false
 	view.set_apartment_maps(false)
 	view.setup(ShowcaseBlock.build("european"))
 	var near_batches: int = 0
@@ -72,6 +74,7 @@ static func _test_lod_batches_and_culling(assert_fn: Callable) -> void:
 	var world: SimWorld = SimWorld.new(7, 64, 64)
 	world.terrain.heights.fill(2.0)
 	var view: BuildingView = BuildingView.new()
+	view.use_owner_buildings = false
 	view.setup(world)
 
 	var def_r: Dictionary = world.building_registry.get_def("res_l_t1_2x2")

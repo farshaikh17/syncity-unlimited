@@ -13,6 +13,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_distance(assert_fn)
 	_test_models(assert_fn)
 	_test_layer(assert_fn)
+	_test_in_city(assert_fn)
 	_test_trees(assert_fn)
 
 
@@ -148,3 +149,33 @@ static func _test_trees(assert_fn: Callable) -> void:
 	assert_fn.call(ok, "Trees are 5 to 15 m tall and at most 1,100 triangles at their cheaper level")
 	var bush: float = (OwnerModels.bush_pair()["mid"] as Mesh).get_aabb().size.y
 	assert_fn.call(bush > 0.8 and bush < 1.3, "Bushes are about 1 m")
+
+
+static func _test_in_city(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(42, 64, 64)
+	world.terrain.heights.fill(2.0)
+	var view: BuildingView = BuildingView.new()
+	view.setup(world)
+	var def_r: Dictionary = world.building_registry.get_def("res_l_t1_2x2")
+	var def_c: Dictionary = world.building_registry.get_def("com_h_t1_2x2")
+	var def_i: Dictionary = world.building_registry.get_def("ind_m_t2_2x2")
+	var kinds: Array[Dictionary] = [def_r, def_c, def_i]
+	var zones: Array[int] = [Zones.Type.RESIDENTIAL_LOW, Zones.Type.COMMERCIAL_HIGH, Zones.Type.INDUSTRIAL_MEDIUM]
+	for i: int in range(3):
+		world.lot_subdivider.lots[i + 1] = {"id": i + 1, "origin": Vector2i(4 + i * 6, 4), "size": Vector2i(2, 2), "zone_type": zones[i], "road_tile": Vector2i(4 + i * 6, 6), "facing": Vector2i(0, 1), "building_id": -1}
+		world.spawn_building(i + 1, kinds[i], false)
+	view.flush_dirty_chunks()
+	assert_fn.call(view.get_owner_building_count() == 2, "Homes and shops use the new buildings, industry keeps its old model (%d)" % view.get_owner_building_count())
+	# Every new building stands inside its plot, on the ground, facing the road.
+	var inside: bool = true
+	for p_v: Variant in view._owner_layer._parts_by_chunk.get(Vector2i(0, 0), []) as Array:
+		var xf: Transform3D = (p_v as Dictionary)["xf"] as Transform3D
+		var pack: Dictionary = OwnerModels.street_building(str((p_v as Dictionary)["id"]))
+		var base: Vector3 = pack["base_size"] as Vector3
+		var half: Vector2 = Vector2(base.x * xf.basis.x.length(), base.z * xf.basis.z.length()) * 0.5
+		inside = inside and absf(xf.origin.y - 2.0) < 0.01 and xf.origin.x - half.x >= 32.0 - 0.01 and xf.origin.z + half.y <= 48.0 + 0.01 and xf.origin.z - half.y >= 32.0 - 0.01 and xf.basis.z.normalized().is_equal_approx(Vector3.BACK)
+	assert_fn.call(inside, "New buildings stand flat on the ground, inside their plot, front to the street")
+	world.remove_building(1)
+	view.flush_dirty_chunks()
+	assert_fn.call(view.get_owner_building_count() == 1, "Removing a building removes its new model")
+	view.free()

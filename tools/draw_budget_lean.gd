@@ -44,9 +44,9 @@ func _go() -> void:
 	print("%d people, %d buildings, quality %d, 1920x1080" % [world.demand_model.pop_total, world.buildings.size(), int(settings.quality_preset)])
 	print("| Zoom step | Draw calls | of which shadows | Triangles | of which shadows | Within budget |")
 	print("|---|---:|---:|---:|---:|---|")
-	for step: int in [1, 0]:
+	for step: int in [2, 3, 4, 5]:
 		var worst: Array[int] = [0, 0, 0, 0]
-		for turn: int in range(1):
+		for turn: int in range(2):
 			rig.start_at(focus, CameraRig.CITY_ZOOMS[step])
 			rig._goal_yaw += PI * 0.5 * float(turn)
 			rig._yaw_rad = rig._goal_yaw

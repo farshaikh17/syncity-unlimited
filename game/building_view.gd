@@ -26,6 +26,8 @@ var _chunk_shadows: Dictionary = {} # Vector2i -> Dictionary(batch_key -> MultiM
 var _dirty_chunks: Dictionary = {}
 var _generator: BuildingGenerator
 var _owner_layer: OwnerBuildingLayer
+## False draws every building with the older generated models (used by tests of that path).
+var use_owner_buildings: bool = true
 var _facade_material: ShaderMaterial
 var _abandoned_material: ShaderMaterial
 var _apartment_material: ShaderMaterial
@@ -166,6 +168,11 @@ func _buildings_in_chunk(chunk: Vector2i, cs: int) -> Array[Dictionary]:
 	return found
 
 
+## Buildings drawn with the new brick models (a plot with two houses counts once).
+func get_owner_building_count() -> int:
+	return _owner_layer.building_count() if _owner_layer != null else 0
+
+
 func get_rendered_instance_count() -> int:
 	var total: int = 0
 	for by_key_v: Variant in _chunk_multimeshes.values():
@@ -282,7 +289,7 @@ func _mesh_params(b: Dictionary, chunk: Vector2i, dense: bool) -> Dictionary:
 
 ## The new brick model a home, shop or office gets, or "" when it keeps its old model (other city looks, industry, services, abandoned).
 func _owner_model_for(b: Dictionary) -> String:
-	if bool(b.get("abandoned", false)) or not OwnerBuildingTable.theme_allowed(str(b.get("theme", ""))):
+	if not use_owner_buildings or bool(b.get("abandoned", false)) or not OwnerBuildingTable.theme_allowed(str(b.get("theme", ""))):
 		return ""
 	var zone_cat: int = int(b.get("zone_cat", 0))
 	if zone_cat != Zones.Category.RESIDENTIAL and zone_cat != Zones.Category.COMMERCIAL:
@@ -342,7 +349,7 @@ func owner_parts_for(b: Dictionary, model_id: String) -> Array[Dictionary]:
 		var s: float = float(f["scale"])
 		var local: Vector3 = Vector3(-width_m * 0.5 + slot_w * (float(k) + 0.5), 0.0, depth_m * 0.5 - gap - base.z * s * 0.5)
 		var xf: Transform3D = Transform3D(basis * Basis.from_scale(Vector3(s, float(f["height_scale"]), s)), centre + basis * local)
-		out.append({"id": id, "xf": xf, "col": owner_tint(bid * 13 + k)})
+		out.append({"id": id, "bid": bid, "xf": xf, "col": owner_tint(bid * 13 + k)})
 	return out
 
 
