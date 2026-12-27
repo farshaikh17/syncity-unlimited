@@ -7,17 +7,25 @@ static func run(assert_fn: Callable) -> void:
 	var path: String = "user://test_camera_settings.json"
 	var fresh: GameSettings = GameSettings.new()
 	assert_fn.call(not fresh.city_view, "A new player starts with the free camera")
+	assert_fn.call(fresh.edge_pan, "Edge scrolling starts enabled")
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	file.store_string(JSON.stringify({"city_view": true}))
 	file.close()
 	fresh.load_from_file(path)
 	assert_fn.call(not fresh.city_view, "Settings from before the free camera became normal move over to it")
+	assert_fn.call(fresh.edge_pan, "An older settings file without an edge scrolling preference uses the default")
 	fresh.city_view = true
+	fresh.edge_pan = false
 	fresh.save_to_file(path)
 	var again: GameSettings = GameSettings.new()
 	again.load_from_file(path)
 	assert_fn.call(again.city_view, "Choosing the fixed views is remembered")
+	assert_fn.call(not again.edge_pan, "An explicit edge scrolling opt-out is remembered")
 	DirAccess.remove_absolute(path)
+	for size: Vector2 in [Vector2(1280, 720), Vector2(1920, 1080)]:
+		var area := Rect2(Vector2.ZERO, size)
+		assert_fn.call(CameraRig.edge_pan_direction(Vector2(size.x - 3, size.y * 0.5), area, 3.0) == Vector2.RIGHT and CameraRig.edge_pan_direction(Vector2(0, 0), area, 3.0) == Vector2(-1, -1), "The inside edge pans at %s" % size)
+		assert_fn.call(CameraRig.edge_pan_direction(size, area, 3.0) == Vector2.ZERO and CameraRig.edge_pan_direction(size * 0.5, area, 3.0) == Vector2.ZERO, "The centre and points outside the window do not pan at %s" % size)
 
 	var world: SimWorld = SimWorld.new(5, 64, 64)
 	world.terrain.heights.fill(2.0)
