@@ -938,7 +938,7 @@ func _apply_settings(s: GameSettings, force: bool = false) -> void:
 		day_night.set_cycle_enabled(s.day_night_enabled)
 	graphics.apply(s, force)
 	if previous.get("colour_blind") != current["colour_blind"]:
-		UiTheme.set_colour_blind(s.colour_blind)
+		UiTheme.set_colour_blind(s.colour_blind, not force, self)
 	if previous.get("frosted") != current["frosted"]:
 		UiTheme.set_frosted_panels(bool(current["frosted"]))
 	if previous.get("reduce_motion") != current["reduce_motion"]:
@@ -1013,6 +1013,10 @@ static func seconds_per_day(timing: Dictionary, speed: int) -> float:
 
 
 func _process(delta: float) -> void:
+	if UiTheme.palette_pending():
+		UiTheme.step_palette()
+	if graphics != null:
+		main_menu.set_applying(graphics.is_applying() or UiTheme.palette_pending())
 	var step_sec: float = _step_visual_clock(delta)
 	if _quit_dialog != null:
 		return

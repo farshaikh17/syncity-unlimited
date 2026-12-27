@@ -136,6 +136,7 @@ func _run_captures() -> void:
 		shots.append({"name": "ui_disaster_choices", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_policies", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_cheat_warning", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_settings_applying", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 
 	var report: Dictionary = {
 		"task_id": _task_id,
@@ -152,10 +153,10 @@ func _run_captures() -> void:
 	}
 
 	for shot: Dictionary in shots:
-		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]) in ["ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning"])):
+		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]) in ["ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_settings_applying"])):
 			continue
 		_apply_shot(shot)
-		await _wait_frames(FRAMES_PER_SHOT)
+		await _wait_frames(2 if str(shot["name"]) == "ui_settings_applying" else FRAMES_PER_SHOT)
 		await RenderingServer.frame_post_draw
 		var img: Image = _vp.get_texture().get_image()
 		var shot_name: String = str(shot["name"])
@@ -236,6 +237,14 @@ func _apply_shot(shot: Dictionary) -> void:
 		if not map.is_map_open():
 			map.toggle_map()
 		_info_overlay.set_mode(InfoViewOverlay.ViewMode.POWER)
+	elif str(shot["name"]) == "ui_settings_applying":
+		(_main.get_node("CheatPanel") as CheatPanel).close()
+		var menu: MainMenu = _main.get_node("MainMenu") as MainMenu
+		menu.visible = true
+		menu._open("settings")
+		var s: GameSettings = _main.get("settings")
+		s.apply_preset(GameSettings.QualityPreset.HIGH if s.quality_preset != GameSettings.QualityPreset.HIGH else GameSettings.QualityPreset.MEDIUM)
+		_main.call("_apply_settings", s)
 	elif str(shot["name"]) == "ui_cheat_warning":
 		(_main.get_node("BudgetPanel") as BudgetPanel).close()
 		var cheats: CheatPanel = _main.get_node("CheatPanel") as CheatPanel

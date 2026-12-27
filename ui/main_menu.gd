@@ -65,6 +65,8 @@ var _is_start: bool = false
 var _has_city: bool = false
 var _page_fade: Tween
 var _page: String = "home"
+var _applying_note: Label
+var _applying: bool = false
 
 var _seed: int = 42
 var _map_size: int = 256
@@ -549,9 +551,21 @@ func _build_credits_page() -> void:
 	scroll.add_child(words)
 
 
+func set_applying(on: bool) -> void:
+	if _applying == on:
+		return
+	_applying = on
+	if is_instance_valid(_applying_note):
+		_applying_note.text = "Applying…" if on else ""
+		_applying_note.visible = on
+
+
 func _build_settings_page() -> void:
 	_update_support_surface()
 	_head("Settings")
+	_applying_note = UiTheme.label("Applying…", 13, UiTheme.WARN)
+	_applying_note.visible = _applying
+	_body.add_child(_applying_note)
 	if not _root.resized.is_connected(_center_settings_page):
 		_root.resized.connect(_center_settings_page, CONNECT_DEFERRED)
 	_center_settings_page.call_deferred()
