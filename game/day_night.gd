@@ -179,7 +179,7 @@ func _sun_rotation(sun_angle: float, elevation: float) -> Vector3:
 			return Vector3(-pitch, azimuth, 0.0)
 		return Vector3(-sun_angle, deg_to_rad(38.0), 0.0)
 	var swing: float = (time_of_day - 0.5) * 76.0
-	return Vector3(-deg_to_rad(lerpf(14.0, 34.0, clampf(elevation, 0.0, 1.0))), camera_rig.view_yaw() + deg_to_rad(-62.0 - swing), 0.0)
+	return Vector3(-deg_to_rad(lerpf(17.0, 34.0, clampf(elevation, 0.0, 1.0))), camera_rig.view_yaw() + deg_to_rad(-62.0 - swing), 0.0)
 
 
 ## Turning the city moves the sun with it.
@@ -240,7 +240,7 @@ func apply_time(t: float) -> void:
 		if sunset_w > 0.1 and not night:
 			_fog_density = maxf(_fog_density, 0.00034)
 		_update_fog_density()
-		env.fog_aerial_perspective = lerpf(0.25, 0.16, day_w) + 0.18 * overcast
+		env.fog_aerial_perspective = lerpf(0.25, 0.21, day_w) + 0.18 * overcast
 		env.fog_sun_scatter = lerpf(0.0, 0.16, day_w) * (1.0 - overcast * 0.7)
 		env.tonemap_exposure = lerpf(1.08, 0.94, day_w) * (1.0 + 0.22 * sunset_w)
 
@@ -308,8 +308,8 @@ func _configure_sun_shadows() -> void:
 	sun_light.directional_shadow_max_distance = 620.0
 	sun_light.directional_shadow_fade_start = 0.82
 	sun_light.directional_shadow_pancake_size = 24.0
-	sun_light.shadow_bias = 0.05
-	sun_light.shadow_normal_bias = 2.2
+	sun_light.shadow_bias = 0.04
+	sun_light.shadow_normal_bias = 1.5
 	sun_light.shadow_blur = 1.05
 
 
@@ -355,8 +355,8 @@ func _configure_environment() -> void:
 	env.fog_sun_scatter = 0.16
 	env.adjustment_enabled = true
 	env.adjustment_brightness = 1.02
-	env.adjustment_contrast = 1.17
-	env.adjustment_saturation = 1.22
+	env.adjustment_contrast = 1.15
+	env.adjustment_saturation = 1.15
 
 
 func _ensure_street_lights() -> void:
