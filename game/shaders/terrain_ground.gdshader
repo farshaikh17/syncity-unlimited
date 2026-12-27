@@ -19,6 +19,7 @@ uniform float sea_level = 0.0;
 uniform sampler2D grass_lush_tex : source_color, filter_linear_mipmap, repeat_enable, hint_default_white;
 uniform sampler2D sand_tex : source_color, filter_linear_mipmap, repeat_enable, hint_default_white;
 uniform sampler2D soil_tex : source_color, filter_linear_mipmap, repeat_enable, hint_default_white;
+uniform sampler2D rock_tex : source_color, filter_linear_mipmap, repeat_enable, hint_default_white;
 
 // Natural sunlit meadow-olive grass, warm loamy soil, golden beach sand, and weathered rock
 // (col_grass_lush.g stays < 0.45 for MapView and landscape palette tests).
@@ -62,6 +63,13 @@ void fragment() {
 	float forest_hollow = smoothstep(0.50, 0.84, (1.0 - n_field) * 0.55 + (1.0 - n_macro) * 0.45);
 	col *= mix(1.0, 0.76, forest_hollow * 0.78);
 
+	// Big fields outside the city: woodland floor, dry ochre meadow and bare earth, 300 to 1,200 m across, so the land is never one even colour.
+	float n_big = noise2(xz * 0.00085 + vec2(-3.1, 8.4));
+	float n_mid = noise2(xz * 0.0031 + vec2(17.2, 4.6));
+	col = mix(col, col_grass_dry * vec3(1.02, 0.96, 0.82), smoothstep(0.56, 0.80, n_big * 0.7 + n_mid * 0.3) * 0.62 * (1.0 - damp * 0.5));
+	col *= mix(1.0, 0.70, smoothstep(0.52, 0.78, noise2(xz * 0.0019 + vec2(2.2, -9.1))) * 0.6);
+	float field_soil = smoothstep(0.74, 0.86, n_big * 0.55 + n_mid * 0.45) * 0.5;
+
 	// Multi-scale tonal breakup + subtle slope relief shading so contours read naturally up close and from far away.
 	float field_var = 0.76 + 0.34 * (n_field * 0.34 + n_macro * 0.32 + n_patch * 0.20 + n_fine * 0.14);
 	float relief_shade = mix(1.0, 0.80, smoothstep(0.03, 0.28, slope));
@@ -70,12 +78,12 @@ void fragment() {
 	float rough = mix(0.86, 0.95, n_patch * 0.6 + n_fine * 0.4);
 
 	// Distance fade for close/mid photo grain (skips photo fetches completely on distant hills and horizon skirt).
-	float tex_fade = 1.0 - smoothstep(150.0, 420.0, cam_dist);
+	float tex_fade = 1.0 - smoothstep(250.0, 700.0, cam_dist);
 
 	// 2) Soil: warm loamy earth on banks, hillside shoulders, and scattered natural earth patches.
 	float slope_soil = smoothstep(0.08, 0.24, slope + (n_patch - 0.5) * 0.09) * (1.0 - smoothstep(0.34, 0.50, slope));
 	float earth_patch = smoothstep(0.74, 0.89, n_macro * 0.52 + n_patch * 0.48) * smoothstep(2.0, 9.0, rel_h) * 0.38;
-	float soil_w = clamp(max(slope_soil * 0.82, earth_patch), 0.0, 0.86);
+	float soil_w = clamp(max(max(slope_soil * 0.82, earth_patch), field_soil), 0.0, 0.86);
 
 	// 3) Rock faces on steep cliffs and high peaks.
 	float rock_w = clamp(max(
@@ -88,23 +96,29 @@ void fragment() {
 	float sand_w = clamp((1.0 - smoothstep(0.45, beach_top, rel_h)) * (1.0 - rock_w * 0.82), 0.0, 1.0);
 	float wet_w = clamp(1.0 - smoothstep(-0.08, 0.52 + n_patch * 0.22 + (n_fine - 0.5) * 0.12, rel_h), 0.0, 1.0);
 
-	// Close/mid grass blade detail (only fetched where grass is actually visible).
-	if (tex_fade > 0.01 && sand_w < 0.92 && rock_w < 0.92) {
-		vec2 g_uv = xz * 0.14 + vec2(n_macro - 0.5, n_field - 0.5) * 0.12;
-		vec3 g_raw = texture(grass_lush_tex, g_uv).rgb;
-		float g_luma = dot(g_raw, vec3(0.299, 0.587, 0.114));
-		float grain = mix(1.0, clamp(0.64 + (g_luma / 0.19) * 0.40, 0.68, 1.30), tex_fade);
-		col *= grain;
-		rough = clamp(rough + (0.20 - g_luma) * 0.24 * tex_fade, 0.78, 0.96);
+	// The real grass photo gives the colour variation at every distance: two scales, mixed by a field noise so that no repeat shows.
+	// Far away the mip levels average it out, so distant land keeps the photo's natural colour without any extra work.
+	if (sand_w < 0.92 && rock_w < 0.92) {
+		vec3 g_avg = max(textureLod(grass_lush_tex, vec2(0.5), 10.0).rgb, vec3(0.02));
+		vec3 g_a = texture(grass_lush_tex, xz * 0.0105 + vec2(n_macro - 0.5, n_field - 0.5) * 0.10).rgb;
+		vec3 g_norm = g_a / g_avg;
+		if (detail_level > 0.5) {
+			vec3 g_b = texture(grass_lush_tex, xz.yx * 0.0027 + vec2(0.37, 0.61)).rgb;
+			g_norm = mix(g_norm, g_b / g_avg, smoothstep(0.30, 0.70, n_field));
+		}
+		float g_luma = dot(g_a, vec3(0.299, 0.587, 0.114));
+		col *= mix(vec3(1.0), clamp(g_norm, vec3(0.55), vec3(1.55)), 0.62);
+		float close_w = 1.0 - smoothstep(60.0, 260.0, cam_dist);
+		rough = clamp(rough + (0.20 - g_luma) * 0.24 * close_w, 0.78, 0.96);
 	}
 
 	// Apply textured loamy soil with warm clay/humus variation.
 	if (soil_w > 0.01) {
 		vec3 soil_c = mix(col_soil * vec3(0.76, 0.72, 0.68), col_soil * vec3(1.22, 1.15, 1.06), n_patch * 0.58 + n_fine * 0.42);
-		if (tex_fade > 0.01) {
+		{
 			vec3 s_raw = texture(soil_tex, xz * 0.16 + (n_macro - 0.5) * 0.08).rgb;
 			float s_luma = dot(s_raw, vec3(0.299, 0.587, 0.114));
-			soil_c *= mix(1.0, clamp(0.64 + (s_luma / 0.24) * 0.46, 0.66, 1.32), tex_fade);
+			soil_c *= clamp(0.64 + (s_luma / 0.24) * 0.46, 0.66, 1.32);
 		}
 		col = mix(col, soil_c, soil_w);
 		rough = mix(rough, 0.93, soil_w);
@@ -113,7 +127,9 @@ void fragment() {
 	// Apply stratified rock faces.
 	if (rock_w > 0.01) {
 		float strata = sin(v_world_pos.y * 0.85 + n_macro * 2.2) * 0.08 + (n_fine - 0.5) * 0.10;
-		col = mix(col, col_rock * (0.86 + strata + n_patch * 0.18), rock_w);
+		vec3 r_raw = texture(rock_tex, xz * 0.05 + v_world_pos.y * 0.02).rgb;
+		float r_luma = dot(r_raw, vec3(0.299, 0.587, 0.114));
+		col = mix(col, col_rock * (0.86 + strata + n_patch * 0.18) * clamp(0.6 + r_luma * 1.1, 0.7, 1.35), rock_w);
 		rough = mix(rough, 0.84, rock_w);
 	}
 
