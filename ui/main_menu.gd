@@ -150,7 +150,7 @@ func _build_ui() -> void:
 	_root.visible = false
 	add_child(_root)
 	_shade = ColorRect.new()
-	_shade.color = Color(0.02, 0.04, 0.06, 0.45)
+	_shade.color = Color(0.03, 0.03, 0.02, 0.45)
 	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(_shade)
 
@@ -592,7 +592,7 @@ func _build_settings_page() -> void:
 	_check("Blue and orange instead of green and red", settings.colour_blind, func(on: bool) -> void: settings.colour_blind = on)
 	_body.add_child(UiTheme.label("Menu colours", 14, UiTheme.MUTED))
 	const MENU_MODES: Array[String] = ["auto", "light", "dark"]
-	const MENU_LABELS: Array[String] = ["Automatic", "Light", "Dark"]
+	const MENU_LABELS: Array[String] = ["Automatic", "Day charcoal", "Night graphite"]
 	var menu_pick: OptionButton = _options(MENU_LABELS, maxi(0, MENU_MODES.find(settings.menu_colours)))
 	menu_pick.item_selected.connect(func(idx: int) -> void:
 		settings.menu_colours = MENU_MODES[idx]
@@ -755,7 +755,7 @@ func _big_button(text: String, action: Callable, primary: bool = false) -> void:
 		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		b.add_theme_font_override("font", UiTheme.FONT_BOLD)
 		b.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PICKED, 5, 14))
-		b.add_theme_stylebox_override("hover", UiTheme.box(Color.WHITE, 5, 14))
+		b.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.PICKED.lightened(0.12), 5, 14))
 		b.add_theme_color_override("font_color", UiTheme.ON_PICKED)
 		b.add_theme_color_override("font_hover_color", UiTheme.ON_PICKED)
 	else:

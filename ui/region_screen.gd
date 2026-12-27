@@ -239,7 +239,7 @@ func _draw_map() -> void:
 		_canvas.draw_string(font, r.position + Vector2(6, 16), str(p["name"]), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 8, letters, name_col)
 		if status != "free":
 			_canvas.draw_string_outline(font, r.position + Vector2(6, 32), UiTheme.number(int(p["pop"])), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 12, 3, Color(0, 0, 0, 0.8))
-			_canvas.draw_string(font, r.position + Vector2(6, 32), UiTheme.number(int(p["pop"])), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 12, Color("#e3ecf3"))
+			_canvas.draw_string(font, r.position + Vector2(6, 32), UiTheme.number(int(p["pop"])), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 12, UiTheme.TEXT)
 
 
 ## One dot per resource the plot is rich in; bigger dot, richer ground.
@@ -265,7 +265,7 @@ func _draw_skyline(p: Dictionary, r: Rect2) -> void:
 	var base_y: float = r.end.y - 6.0
 	var max_h: float = (r.size.y - 50.0) * 0.9
 	var w: float = (r.size.x - 12.0) / float(sky.size())
-	var col: Color = Color(0.07, 0.10, 0.14, 0.92) if str(p["status"]) == "player" else Color(0.11, 0.14, 0.18, 0.85)
+	var col: Color = Color(UiTheme.PANEL, 0.92) if str(p["status"]) == "player" else Color(UiTheme.CARD, 0.85)
 	for i: int in range(sky.size()):
 		var h: float = maxf(2.0, sky[i] * max_h)
 		_canvas.draw_rect(Rect2(r.position.x + 6.0 + float(i) * w, base_y - h, w - 1.0, h), col, true)

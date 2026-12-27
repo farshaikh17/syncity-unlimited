@@ -463,13 +463,13 @@ func _build_speeds(parent: Control) -> void:
 	speeds.add_theme_constant_override("separation", 2)
 	speeds.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	parent.add_child(speeds)
-	var words: Array[String] = ["||", "1x", "2x", "4x"]
+	var words: Array[String] = ["Pause", "1x", "2x", "4x"]
 	for i: int in range(words.size()):
 		var spd: int = i
-		var btn: Button = UiTheme.icon_button("pause" if i == 0 else "play%d" % i, words[i], func() -> void: select_speed(spd), "Pause (Space)" if i == 0 else "Speed %s ( , and . )" % words[i], false, 18.0)
+		var btn: Button = UiTheme.icon_button("pause" if i == 0 else "play%d" % i, words[i], func() -> void: select_speed(spd), "Pause (Space)" if i == 0 else "Speed %s ( , and . )" % words[i], true, 16.0)
 		btn.toggle_mode = true
 		UiTheme.flat(btn)
-		btn.custom_minimum_size = Vector2(36, 36)
+		btn.custom_minimum_size = Vector2(36, 39)
 		UiTheme.attach_motion(btn, false)
 		speeds.add_child(btn)
 		_speed_buttons.append(btn)
@@ -483,10 +483,13 @@ func _paint_speeds() -> void:
 			continue
 		var on: bool = i == _speed
 		b.set_pressed_no_signal(on)
-		b.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PICKED if on else UiTheme.CLEAR, UiTheme.RADIUS_BUTTON, 0))
-		b.add_theme_stylebox_override("pressed", UiTheme.box(UiTheme.PICKED, UiTheme.RADIUS_BUTTON, 0))
-		b.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.PICKED.lightened(0.08) if on else UiTheme.HOVER, UiTheme.RADIUS_BUTTON, 0))
-		(b.get_child(0) as ToolIcon).set_tint(UiTheme.ON_PICKED if on else UiTheme.TEXT)
+		b.add_theme_stylebox_override("normal", UiTheme.hud_selection() if on else UiTheme.box(UiTheme.CLEAR, UiTheme.RADIUS_BUTTON, 0))
+		b.add_theme_stylebox_override("pressed", UiTheme.hud_selection())
+		b.add_theme_stylebox_override("hover_pressed", UiTheme.hud_selection(true))
+		b.add_theme_stylebox_override("hover", UiTheme.hud_selection(true) if on else UiTheme.box(UiTheme.HOVER, UiTheme.RADIUS_BUTTON, 0))
+		var col: VBoxContainer = b.get_child(0) as VBoxContainer
+		(col.get_child(0) as ToolIcon).set_tint(UiTheme.ACCENT if on else UiTheme.TEXT)
+		(col.get_child(1) as Label).add_theme_color_override("font_color", UiTheme.ACCENT if on else UiTheme.TEXT)
 
 
 func set_weather(text: String, alarm: String) -> void:

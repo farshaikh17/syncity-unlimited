@@ -688,22 +688,21 @@ func _restyle() -> void:
 	_paint_cards()
 
 
-## Amber marks the active tool group in either menu colour mode.
+## Active dock group has an amber outline, warm backing and amber icon/text.
 func _paint_categories() -> void:
-	var active: Color = Color("#F2BD61")
-	var active_ink: Color = UiTheme.LIGHT_INK
 	for g: Dictionary in DOCK_GROUPS:
 		var gid: String = str(g["id"])
 		if not _category_buttons.has(gid):
 			continue
 		var btn: Button = _category_buttons[gid] as Button
 		var on: bool = btn.button_pressed
-		btn.add_theme_stylebox_override("normal", UiTheme.box(active if on else UiTheme.CLEAR, UiTheme.RADIUS_BUTTON, 0))
-		btn.add_theme_stylebox_override("pressed", UiTheme.box(active, UiTheme.RADIUS_BUTTON, 0))
-		btn.add_theme_stylebox_override("hover", UiTheme.box(active.lightened(0.08) if on else UiTheme.HOVER, UiTheme.RADIUS_BUTTON, 0))
+		btn.add_theme_stylebox_override("normal", UiTheme.hud_selection() if on else UiTheme.box(UiTheme.CLEAR, UiTheme.RADIUS_BUTTON, 0))
+		btn.add_theme_stylebox_override("pressed", UiTheme.hud_selection())
+		btn.add_theme_stylebox_override("hover_pressed", UiTheme.hud_selection(true))
+		btn.add_theme_stylebox_override("hover", UiTheme.hud_selection(true) if on else UiTheme.box(UiTheme.HOVER, UiTheme.RADIUS_BUTTON, 0))
 		var box: VBoxContainer = btn.get_child(0) as VBoxContainer
-		(box.get_child(0) as ToolIcon).set_tint(active_ink if on else UiTheme.TEXT)
-		(box.get_child(1) as Label).add_theme_color_override("font_color", active_ink if on else UiTheme.TEXT)
+		(box.get_child(0) as ToolIcon).set_tint(UiTheme.ACCENT if on else UiTheme.TEXT)
+		(box.get_child(1) as Label).add_theme_color_override("font_color", UiTheme.ACCENT if on else UiTheme.TEXT)
 
 
 func _fill_box(btn: Button, margin: int) -> VBoxContainer:
