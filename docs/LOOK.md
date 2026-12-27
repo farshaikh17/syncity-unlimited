@@ -33,39 +33,10 @@ So the first job is light and colour, not more triangles. What the studio does t
 
 ## 2. The interface
 
-**Being replaced.** The owner approved a new design on 2026-12-25: build from [brief 50](briefs/50-new-interface.md). The text below describes today's game.
+[Brief 50](briefs/50-new-interface.md) describes the shared menus. Style B in [the first playtest](PLAYTEST-1.md) sets the map HUD and city report layout.
 
-A picture of the running game:
-
-![Main screen](images/look/main-screen.jpg)
-
-**What makes it look cheap, so we don't do it:** thick outlines, big blocks of bright colour, a different colour for every icon, filled cartoon shapes, cartoon faces, heavy letters everywhere, and pale sticker backgrounds behind pictures.
-
-**Where things are.** An inset command bar at the top and one floating dock at the bottom. They use the same dark glass, slim corners and hairlines, with the city visible around their edges. Nothing else stays on the map: an adviser's badge comes up only when something is wrong, and messages leave by themselves.
-- Top: separate the city identity, calendar/playback, treasury, next goal and demand with short hairlines. Money and population are the primary values; secondary readings are quiet. Give live readings stable columns so long city names, rich cities and weather descriptions cannot move the navigation. Large balances use M/B/T notation; the exact balance and full text are available on hover. Weather takes the remaining width before the four navigation buttons.
-- Keep the top safe region at 42 points. At the bottom, tighter 51 × 44 point category controls use 22-point original line icons and 12-point labels. Use a quiet label for inactive tools, light fill only for the selected tool, and slim separators between functional groups. Leave the minimap and undo/redo space clear.
-- Bottom left: a small map of the whole city. Click it to go there. The map views open from it.
-- Bottom middle: the build buttons in groups. Bottom right: undo, redo, cheats.
-
-**Colours** (`ui/ui_theme.gd`)
-
-| Name | Value | For |
-|---|---|---|
-| Glass | `#11171C`, 84% for bars, 94% for windows | Everything that lies over the city |
-| Raised, hover | White at 8% and 17% | Buttons |
-| Hairline | White at 11% | Edges and lines, always one point thin |
-| Well | Black at 38% | Tracks and charts |
-| Picked | `#EEF2F3` with dark text `#11171C` | The one thing that is picked. Nothing else is this bright |
-| Amber | `#F2B950` | Small signs only: locked, look here |
-| Text, quiet text | `#F1F4F5`, `#A3B0B8` | |
-| Good, bad | `#7ED29A`, `#FF8A73` | Blue and orange with the colour-blind setting |
-
-Colour carries meaning or it is left out. Homes, shops and industry keep their zone colours; every other icon is white.
-
-**Icons** are our own, drawn in code in `ui/tool_icon.gd`: lines of one thickness (1.8 on a grid of 24) with round ends, and no fills. A new icon follows the same rules.
-
-**Letters:** Overpass, a free typeface drawn from the lettering on American road signs. Regular for reading, SemiBold for names and numbers that matter. 16 for headings and numbers, 14 for text, 11 for the words under an icon. Sentence case.
-
-**Pictures before words.** A building's card shows the building, on slate, so the building is the bright part. Roads and traffic tools show a small drawing. The explanation is one line above the cards, for the card under the mouse.
-
-**Windows** give the answer first and the details below. One window is open at a time, and Esc closes it. City Hall, the World window and Traffic have their pages down the left side. The start menu is a narrow strip of lines at the left; its other pages take the width they need, so that every choice is in sight, and have a back button at the top left.
+- The top left shows the city name, population, money and demand, with adviser tips below. The clock and speed controls sit in the middle. City Hall, Graphs, World and Menu sit at the top right.
+- The bottom dock carries the build tools. Map views open from the bottom left and Undo and Redo are on the right. Amber marks the active tool group. Cheats opens from Menu.
+- City Hall, Graphs and World open at the side. City Hall lets players edit taxes for all income groups or choose one group. Graphs dedicate most of the window to the plot. Settings stays centered. Start, New City and Load leave the city visible behind them.
+- Build cards show the actual building where a preview exists. Placement shows its purpose, price, upkeep and any problem with the site. Milestones show newly available tools and event notices stay near the map edge.
+- Figtree and the original line icons are shared across the interface. Light and dark colours come from `ui/ui_theme.gd`. Players can choose a fixed theme or let it follow the time of day, turn off frosted panels, or reduce motion.

@@ -123,6 +123,7 @@ func _build_ui() -> void:
 	_button.visible = false
 	root.add_child(_button)
 	_panel = PanelContainer.new()
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
 	_panel.anchor_left = 1.0
 	_panel.anchor_right = 1.0
 	_panel.anchor_top = 1.0
@@ -133,6 +134,9 @@ func _build_ui() -> void:
 	_panel.offset_bottom = -UiTheme.DESK_HEIGHT - 8.0
 	_panel.visible = false
 	root.add_child(_panel)
+	_panel.visibility_changed.connect(func() -> void:
+		if _panel.visible:
+			_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14)))
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
 	box.custom_minimum_size = Vector2(300, 0)

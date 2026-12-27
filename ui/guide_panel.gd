@@ -143,19 +143,21 @@ func _build_ui() -> void:
 		return
 	_panel = PanelContainer.new()
 	_panel.theme = UiTheme.get_theme()
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	_panel.offset_left = 62
 	_panel.offset_top = UiTheme.WINDOW_TOP
 	_panel.custom_minimum_size = Vector2(290, 0)
 	add_child(_panel)
+	_panel.visibility_changed.connect(_apply_theme)
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override("separation", 5)
 	_panel.add_child(box)
-	_progress = UiTheme.label("", 12, UiTheme.ACCENT.lightened(0.3))
+	_progress = UiTheme.label("", 13, UiTheme.MUTED)
 	box.add_child(_progress)
 	_title = UiTheme.label("", 18)
 	box.add_child(_title)
-	_text = UiTheme.label("", 14, Color(0.82, 0.87, 0.90))
+	_text = UiTheme.label("", 14)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.custom_minimum_size = Vector2(270, 0)
 	box.add_child(_text)
@@ -173,3 +175,13 @@ func _build_ui() -> void:
 		hide_requested.emit())
 	UiTheme.enable_keyboard(hide)
 	row.add_child(hide)
+
+
+
+func _apply_theme() -> void:
+	if not _panel.visible or _progress == null:
+		return
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
+	_progress.add_theme_color_override("font_color", UiTheme.MUTED)
+	_title.add_theme_color_override("font_color", UiTheme.TEXT)
+	_text.add_theme_color_override("font_color", UiTheme.TEXT)
