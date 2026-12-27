@@ -170,11 +170,7 @@ func _show_page(page: String) -> void:
 	_page = page
 	# The home page is a narrow strip. The others take the room they need, so nothing has to hide below the edge.
 	var inset: float = 0.0 if page == "home" else PAGE_INSET
-	var centered: bool = page == "settings"
-	_panel.anchor_left = 0.5 if centered else 0.0
-	_panel.anchor_right = _panel.anchor_left
-	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH if centered else Control.GROW_DIRECTION_END
-	_panel.offset_left = 0.0 if centered else inset
+	_panel.offset_left = inset
 	_panel.offset_top = inset
 	_panel.custom_minimum_size.x = minf(float(PAGE_WIDTHS.get(page, 560.0)), _root.size.x - 2.0 * inset) if _root.size.x > 0.0 else float(PAGE_WIDTHS.get(page, 560.0))
 	_body.alignment = BoxContainer.ALIGNMENT_CENTER if page == "home" else BoxContainer.ALIGNMENT_BEGIN
@@ -213,7 +209,7 @@ func _show_page(page: String) -> void:
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_body.add_child(note)
 	# Once the old page is out, the panel shrinks to what the new one needs.
-	_panel.set_deferred("offset_right", 0.0 if centered else inset)
+	_panel.set_deferred("offset_right", inset)
 	_panel.set_deferred("offset_bottom", -inset)
 	if changed and is_inside_tree():
 		if _page_fade != null:
@@ -555,6 +551,9 @@ func _build_credits_page() -> void:
 
 func _build_settings_page() -> void:
 	_head("Settings")
+	if not _root.resized.is_connected(_center_settings_page):
+		_root.resized.connect(_center_settings_page, CONNECT_DEFERRED)
+	_center_settings_page.call_deferred()
 	var page_body: VBoxContainer = _body
 	var columns: Array[VBoxContainer] = _columns([1.0, 1.0])
 	_body = _support_card(columns[0], "Graphics")
@@ -614,6 +613,12 @@ func _build_settings_page() -> void:
 	_gap(8)
 	_body.add_child(UiTheme.button("Open the folder with saved cities and logs", CrashLog.open_folder))
 	_body = page_body
+
+
+
+func _center_settings_page() -> void:
+	if _page == "settings":
+		_panel.position.x = maxf(PAGE_INSET, (_root.size.x - _panel.size.x) * 0.5)
 
 
 func _build_mods_page() -> void:
