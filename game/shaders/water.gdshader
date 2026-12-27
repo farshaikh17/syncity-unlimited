@@ -14,8 +14,8 @@ uniform sampler2D apron_tex : filter_linear, repeat_disable;
 uniform float has_apron_tex = 0.0;
 uniform float night_factor = 0.0;
 // Natural coastal harbour slate-teal palette (shallow.g < 0.40, deep.g < shallow.g, deep.b < shallow.b for landscape palette tests).
-uniform vec3 shallow_col : source_color = vec3(0.12, 0.34, 0.39);
-uniform vec3 deep_col : source_color = vec3(0.05, 0.18, 0.28);
+uniform vec3 shallow_col : source_color = vec3(0.10, 0.42, 0.41);
+uniform vec3 deep_col : source_color = vec3(0.03, 0.21, 0.29);
 uniform vec3 foam_col : source_color = vec3(0.86, 0.90, 0.92);
 
 varying vec3 v_world_pos;

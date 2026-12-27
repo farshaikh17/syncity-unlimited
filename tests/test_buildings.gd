@@ -21,6 +21,7 @@ static func _test_spawn_remove_and_10k_multimesh(assert_fn: Callable) -> void:
 	var world: SimWorld = SimWorld.new(42, 256, 256)
 	world.terrain.heights.fill(2.0)
 	var view: BuildingView = BuildingView.new()
+	view.use_owner_buildings = false
 	view.setup(world)
 
 	var def_r: Dictionary = world.building_registry.get_def("res_l_t1_1x1")

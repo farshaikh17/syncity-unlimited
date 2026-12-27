@@ -50,7 +50,7 @@ const ITEMS: Dictionary = {
 		{"label": "Traffic lights", "tool": "junction_lights", "price": "$800", "text": "Passes far more cars than stop signs. Click a junction; click again for automatic."},
 		{"label": "Stop signs", "tool": "junction_stop", "price": "$100", "text": "Cheap control for quiet junctions. Click a junction; click again for automatic."},
 		{"label": "Turning lanes", "tool": "lanes", "text": "Choose where each lane of a junction leads, or forbid a turn. Click a junction. Free."},
-		{"label": "Roundabout", "tool": "roundabout", "unlock": "roundabout", "price": "from $240", "text": "Keeps traffic moving without lights. Click to place."},
+		{"label": "Roundabout", "tool": "roundabout", "unlock": "roundabout", "price": "from $80", "text": "A small one-way roundabout. Click a crossroads or open ground."},
 		{"label": "Footbridge", "tool": "footbridge", "price": "$600", "text": "People cross a junction overhead, so more cars get through. Click a junction; click again to remove."},
 		{"label": "Flyover", "tool": "flyover", "price": "$400 a tile", "text": "Two lanes above a road. Drag along it, bends and all. Click the deck to add a slip ramp."},
 		{"label": "Reshape road", "tool": "reshape", "text": "Take lanes out of a quiet road for a park, trees, cycle path, pavement or parking."},

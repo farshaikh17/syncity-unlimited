@@ -486,7 +486,7 @@ func _pick_detail() -> void:
 		return
 	_detail = want
 	for body_v: Variant in _mmis.keys():
-		(_mmis[body_v] as MultiMeshInstance3D).multimesh.mesh = VehicleModels.get_mesh(int(body_v) as VehicleModels.Body, _detail)
+		_apply_vehicle_mesh(_mmis[body_v] as MultiMeshInstance3D, int(body_v) as VehicleModels.Body, _detail)
 
 
 ## Middle (x, z) and squared radius of the ground on screen. When the horizon is in view everything counts as seen.
@@ -601,6 +601,25 @@ func _tiles_to_lane_points(tiles: Array[Vector2i], key: int) -> PackedVector3Arr
 					pts.append(_on_road(mid + before.rotated(before.angle_to(here - mid) * float(s) / 3.0)))
 			pts.append(_on_road(here))
 			continue
+		# On a road drawn at an angle or with a bend, cars follow its true line.
+		if not rg.extras.line.is_empty() and (rg.extras.line.has(tiles[i]) or (i > 0 and rg.extras.line.has(tiles[i - 1])) or (i < n - 1 and rg.extras.line.has(tiles[i + 1]))):
+			var here: Vector2 = _on_line(tiles[i], ts)
+			var before: Vector2 = _on_line(tiles[i - 1], ts) if i > 0 else here
+			var after: Vector2 = _on_line(tiles[i + 1], ts) if i < n - 1 else here
+			var d_in: Vector2 = (here - before if i > 0 else after - here).normalized()
+			var d_out: Vector2 = (after - here if i < n - 1 else here - before).normalized()
+			var keep: float = _lane_offset(tiles[i], ts, outer)
+			var l_in: Vector2 = Vector2(d_in.y, -d_in.x)
+			var l_out: Vector2 = Vector2(d_out.y, -d_out.x)
+			if i == 0:
+				pts.append(_on_road(here + l_in * keep))
+			else:
+				pts.append(_on_road((before + here) * 0.5 + l_in * keep))
+			if i > 0 and i < n - 1:
+				pts.append(_on_road(here + (l_in + l_out).normalized() * keep))
+			if i == n - 1:
+				pts.append(_on_road(here + l_in * keep))
+			continue
 		var din: Vector2 = Vector2(tiles[i] - tiles[i - 1]).normalized() if i > 0 else Vector2(tiles[1] - tiles[0]).normalized()
 		var dout: Vector2 = Vector2(tiles[i + 1] - tiles[i]).normalized() if i < n - 1 else din
 		var off: float = _lane_offset(tiles[i], ts, outer)
@@ -629,6 +648,11 @@ func _tiles_to_lane_points(tiles: Array[Vector2i], key: int) -> PackedVector3Arr
 			var f: float = float(s) / float(CORNER_STEPS)
 			pts.append(_on_road(enter.lerp(ctrl, f).lerp(ctrl.lerp(leave, f), f)) + Vector3(0.0, up, 0.0))
 	return pts
+
+
+## The point of a tile that its road really passes, in metres.
+func _on_line(tile: Vector2i, ts: float) -> Vector2:
+	return (Vector2(tile) + Vector2(0.5, 0.5) + (sim_world.road_graph.extras.line.get(tile, Vector2.ZERO) as Vector2)) * ts
 
 
 func _lane_offset(tile: Vector2i, ts: float, outer: bool) -> float:
@@ -775,11 +799,10 @@ func _ensure_nodes() -> void:
 		var mm: MultiMesh = MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
-		mm.mesh = VehicleModels.get_mesh(body as VehicleModels.Body, _detail)
 		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 		mmi.name = "Vehicles_%s" % str(VehicleModels.Body.keys()[body]).to_lower()
 		mmi.multimesh = mm
-		mmi.material_override = _material
+		_apply_vehicle_mesh(mmi, body as VehicleModels.Body, _detail)
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)
 		_mmis[body] = mmi
@@ -797,6 +820,26 @@ func _ensure_nodes() -> void:
 	_pool_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_pool_mmi.visible = false
 	add_child(_pool_mmi)
+
+
+func _apply_vehicle_mesh(mmi: MultiMeshInstance3D, body: VehicleModels.Body, detail: int) -> void:
+	if detail == 0:
+		var owner_mesh: ArrayMesh = _owner_vehicle_mesh(body)
+		if owner_mesh != null:
+			mmi.multimesh.mesh = owner_mesh
+			mmi.material_override = null
+			return
+	mmi.multimesh.mesh = VehicleModels.get_mesh(body, detail)
+	mmi.material_override = _material
+
+
+static func _owner_vehicle_mesh(body: VehicleModels.Body) -> ArrayMesh:
+	match body:
+		VehicleModels.Body.TAXI:
+			return OwnerModels.vehicle_mesh("vehicles/Taxi.glb", VehicleModels.body_length(body), PI)
+		VehicleModels.Body.BUS:
+			return OwnerModels.vehicle_mesh("vehicles/Bus.glb", VehicleModels.body_length(body), PI)
+	return null
 
 
 ## PlaneMesh UV.y grows toward +Z; the beam shader wants it to grow away from the bumper (-Z).
