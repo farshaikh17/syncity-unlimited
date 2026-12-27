@@ -102,3 +102,7 @@ Added 2026-12-26 under **CC0 1.0 Universal** (public domain, commercial use allo
 | `assets/models/quaternius/men/` | Animated Men Characters (OBJ static set) — 8 OBJ characters (2.11 MB) | Quaternius (https://quaternius.com) | CC0 1.0 (`License.txt`) | 2026-12-26 |
 | `assets/models/quaternius/women/` | Animated Women Characters (OBJ static set) — 8 OBJ characters (1.90 MB) | Quaternius (https://quaternius.com) | CC0 1.0 (`License.txt`) | 2026-12-26 |
 | `assets/models/quaternius/public_transport/` | Public Transport / More Cars Pack — 12 OBJ vehicles & street signs (Ambulance, Bus, SchoolBus, Bicycle, Taxi, Train, TrafficLight/Signs) (0.53 MB) | Quaternius (https://quaternius.com) | CC0 1.0 (`License.txt`) | 2026-12-26 |
+
+## Owner models, part 2 (`assets/models/owner/`)
+
+- `towers/`, `houses/`, `services/`, `industry/`: models supplied by the owner and coloured in Blender by Gemini for Syncity Unlimited. The source and licence of the original uncoloured packs are not recorded here.
