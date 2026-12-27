@@ -262,6 +262,15 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 		return advisors.hire(id, cost))
 	command_bus.register_handler(CommandBus.CommandType.WATERFRONT, func(payload: Dictionary) -> bool:
 		return waterfront.place(self, payload["tile"] as Vector2i, int(payload.get("kind", 0))))
+	command_bus.register_handler(CommandBus.CommandType.DISASTER, func(payload: Dictionary) -> bool:
+		if not wide.disasters.events.is_empty():
+			return _fail_action("A disaster is already underway.")
+		var target: Vector2i = payload["tile"] as Vector2i
+		if target != Vector2i(-1, -1) and not terrain.in_tile_bounds(target.x, target.y):
+			return _fail_action("Choose a place inside the city.")
+		if not wide.disasters.schedule(self, str(payload["kind"]), target, int(payload["radius"]), float(payload["magnitude"])):
+			return _fail_action("Build part of the city first, or choose a place on the map.")
+		return true)
 	wide.setup(self)
 
 

@@ -9,7 +9,7 @@ signal opened()
 ## A line about the weather, and a warning ("" when there is none).
 signal weather_changed(text: String, alarm: String)
 
-const TABS: Array[String] = ["Land", "Districts", "Look", "Sky", "Resources", "Research", "Scenarios", "Region", "Trophies", "Mods"]
+const TABS: Array[String] = ["Land", "Districts", "Look", "Sky", "Disasters", "Resources", "Research", "Scenarios", "Region", "Trophies", "Mods"]
 
 var _world: SimWorld
 var _tools: WorldTools
@@ -28,6 +28,10 @@ var _radius: int = 3
 var _rebuild_districts: bool = true
 var _tab_boxes: Dictionary = {}
 var _suspend: bool = false
+var _disaster_kind: String = "meteor"
+var _disaster_sizes: Dictionary = {"meteor": DisasterSystem.METEOR_RADIUS, "earthquake": 12, "fire": DisasterSystem.FIRE_RADIUS}
+var _disaster_magnitude: float = 6.0
+var _disaster_notice: Label
 
 
 func setup(p_world: SimWorld, p_tools: WorldTools, p_district_view: DistrictView, p_weather_view: WeatherView) -> void:
@@ -42,6 +46,9 @@ func setup(p_world: SimWorld, p_tools: WorldTools, p_district_view: DistrictView
 		if _panel.visible and _tabs.current_tab == TABS.find("Research"):
 			_fill_research())
 	_world.wide.districts.districts_changed.connect(func() -> void: _rebuild_districts = true)
+	_world.wide.disasters.disaster_warning.connect(func(_kind: String, _days: int, _message: String) -> void: _refresh_disasters_if_open())
+	_world.wide.disasters.disaster_started.connect(func(_kind: String, _tile: Vector2i) -> void: _refresh_disasters_if_open())
+	_world.wide.disasters.disaster_ended.connect(func(_kind: String, _report: Dictionary) -> void: _refresh_disasters_if_open())
 	if not _tools.hint_changed.is_connected(_on_hint):
 		_tools.hint_changed.connect(_on_hint)
 		_tools.tool_changed.connect(func(active: bool) -> void:
@@ -83,6 +90,8 @@ func _build() -> void:
 	_panel.offset_bottom = 540.0
 	_panel.visible = false
 	root.add_child(_panel)
+	if is_inside_tree():
+		get_viewport().size_changed.connect(_resize_disaster_page)
 	var halves: HBoxContainer = HBoxContainer.new()
 	halves.add_theme_constant_override("separation", 14)
 	_panel.add_child(halves)
@@ -136,7 +145,10 @@ func _build() -> void:
 		UiTheme.flat(btn, 9)
 		side.add_child(btn)
 		_page_buttons.append(btn)
-	_tabs.tab_changed.connect(func(_i: int) -> void: _refresh_all())
+	_tabs.tab_changed.connect(func(i: int) -> void:
+		if _tools != null and _tools.kind == WorldTools.Kind.DISASTER and TABS[i] != "Disasters":
+			_tools.set_none()
+		_refresh_all())
 	_goal_box = PanelContainer.new()
 	_goal_box.position = Vector2(66, UiTheme.WINDOW_TOP)
 	_goal_box.visible = false
@@ -223,6 +235,7 @@ func _refresh_all() -> void:
 	for i: int in range(_page_buttons.size()):
 		_page_buttons[i].set_pressed_no_signal(i == _tabs.current_tab)
 	_page_title.text = TABS[_tabs.current_tab]
+	_resize_disaster_page()
 	if _world == null:
 		return
 	_sync_overlay()
@@ -236,6 +249,8 @@ func _refresh_all() -> void:
 				_fill_look()
 			"Sky":
 				_fill_sky()
+			"Disasters":
+				_fill_disasters()
 			"Resources":
 				_fill_resources()
 			"Research":
@@ -513,32 +528,113 @@ func _fill_sky() -> void:
 	rain_q.toggled.connect(func(on: bool) -> void: _weather_view.particle_quality = 1 if on else 2)
 	box.add_child(rain_q)
 	box.add_child(HSeparator.new())
-	_text(box, "Disasters", UiTheme.TEXT, 16)
-	_text(box, "You get a warning first. Fire stations and hospitals lower the damage, crews repair broken roads and plants, and the country pays part of the bill. They need at least 250 people.")
+	box.add_child(UiTheme.button("Disasters · frequency and practice", show_page.bind("Disasters")))
+
+
+## Keep the main choices above the fold where there is room, without covering the build dock.
+func _resize_disaster_page() -> void:
+	if _tabs == null or _panel == null:
+		return
+	var height: float = get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0
+	_panel.offset_bottom = maxf(540.0, minf(height - UiTheme.DESK_HEIGHT - UiTheme.SCREEN_EDGE, 720.0)) if _tabs.current_tab == TABS.find("Disasters") else 540.0
+
+
+func _refresh_disasters_if_open() -> void:
+	if _panel.visible and _tabs.current_tab == TABS.find("Disasters"):
+		_fill_disasters()
+
+
+func _fill_disasters() -> void:
+	var box: VBoxContainer = _tab_boxes["Disasters"] as VBoxContainer
+	_clear(box)
+	var system: DisasterSystem = _world.wide.disasters
+	_text(box, "Natural disasters", UiTheme.TEXT, 16)
+	_text(box, "Random disasters need at least 250 people. Fire stations and hospitals lower the damage; crews and relief help afterwards.")
+
 	var freq: OptionButton = OptionButton.new()
 	for n: String in DisasterSystem.FREQUENCY_NAMES:
 		freq.add_item(n)
-	freq.select(_world.wide.disasters.frequency)
+	freq.select(system.frequency)
 	freq.item_selected.connect(func(i: int) -> void: _world.wide.disasters.frequency = i)
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_child(UiTheme.label("How often  ", 14))
 	row.add_child(freq)
 	box.add_child(row)
-	_text(box, "Try one now (practice):", UiTheme.MUTED)
-	var grid: GridContainer = GridContainer.new()
-	grid.columns = 3
-	box.add_child(grid)
+	box.add_child(HSeparator.new())
+	_text(box, "Start a disaster", UiTheme.TEXT, 16)
+	_text(box, "Practice affects this real city. Select a disaster and its size, then choose a place on the map or let the game pick one.", UiTheme.WARN)
+	var picker: OptionButton = OptionButton.new()
 	for kind: String in DisasterSystem.KINDS:
-		grid.add_child(UiTheme.button(str(DisasterSystem.KIND_NAMES[kind]), func() -> void:
-			_world.finish_day()
-			if _world.wide.disasters.events.is_empty():
-				_world.wide.disasters.schedule(_world, kind)))
+		picker.add_item(str(DisasterSystem.KIND_NAMES[kind]))
+	picker.select(DisasterSystem.KINDS.find(_disaster_kind))
+	picker.custom_minimum_size.y = 36
+	picker.item_selected.connect(func(index: int) -> void:
+		_tools.set_none()
+		_disaster_kind = DisasterSystem.KINDS[index]
+		_fill_disasters())
+	box.add_child(picker)
+	if _disaster_sizes.has(_disaster_kind):
+		var size_name: String = "Crater radius" if _disaster_kind == "meteor" else ("Initial fire radius" if _disaster_kind == "fire" else "Affected radius")
+		var size_label: Label = _text(box, "%s: %d tiles" % [size_name, int(_disaster_sizes[_disaster_kind])], UiTheme.TEXT)
+		var size: HSlider = HSlider.new()
+		size.min_value = 1
+		size.max_value = DisasterSystem.MAX_RADIUS
+		size.step = 1
+		size.value = float(_disaster_sizes[_disaster_kind])
+		size.custom_minimum_size.y = 28
+		size.value_changed.connect(func(value: float) -> void:
+			_tools.set_none()
+			_disaster_sizes[_disaster_kind] = int(value)
+			size_label.text = "%s: %d tiles" % [size_name, int(value)])
+		box.add_child(size)
+		if _disaster_kind in ["meteor", "fire"]:
+			_text(box, "Fire can spread beyond the initial area.", UiTheme.MUTED, 13)
+	if _disaster_kind == "earthquake":
+		var magnitude_label: Label = _text(box, "Strength: %.1f" % _disaster_magnitude, UiTheme.TEXT)
+		var magnitude: HSlider = HSlider.new()
+		magnitude.min_value = DisasterSystem.MIN_MAGNITUDE
+		magnitude.max_value = DisasterSystem.MAX_MAGNITUDE
+		magnitude.step = 0.5
+		magnitude.value = _disaster_magnitude
+		magnitude.custom_minimum_size.y = 28
+		magnitude.value_changed.connect(func(value: float) -> void:
+			_tools.set_none()
+			_disaster_magnitude = value
+			magnitude_label.text = "Strength: %.1f" % value)
+		box.add_child(magnitude)
+	var busy: bool = not system.events.is_empty()
+	if _disaster_kind != "flood":
+		var target: Button = UiTheme.button("Choose place on map", _pick_disaster)
+		target.disabled = busy
+		box.add_child(target)
+	else:
+		_text(box, "Floods spread from the water across low land; they do not have a chosen impact point.")
+	var random: Button = UiTheme.button("Start at random place" if _disaster_kind != "flood" else "Start flood now", _start_random_disaster)
+	random.disabled = busy or _world.buildings.is_empty()
+	box.add_child(random)
+	var cancel: Button = UiTheme.button("Cancel map selection", func() -> void:
+		_tools.set_none()
+		if is_instance_valid(_disaster_notice):
+			_disaster_notice.text = "Selection cancelled. No disaster started.")
+	box.add_child(cancel)
+	_disaster_notice = _text(box, "A disaster is already underway." if busy else "Choose a place, then click the highlighted land to start. Esc or right-click cancels.", UiTheme.MUTED)
 	var hist: Array[Dictionary] = _world.wide.disasters.history
 	if not hist.is_empty():
 		box.add_child(HSeparator.new())
 		for i: int in range(hist.size() - 1, maxi(-1, hist.size() - 6), -1):
 			var h: Dictionary = hist[i]
 			_text(box, "%s: %d lost, %d damaged, cost the city %s" % [str(h["name"]), int(h["lost"]), int(h["damaged"]), UiTheme.money(maxi(0, int(h.get("cost", 0)) - int(h["relief"])) + int(h.get("repairs", 0)))], UiTheme.MUTED, 13)
+
+
+func _pick_disaster() -> void:
+	_tools.use_disaster(_disaster_kind, int(_disaster_sizes.get(_disaster_kind, 1)), _disaster_magnitude)
+	_disaster_notice.text = "Click the highlighted land to start. Esc or right-click cancels."
+
+
+func _start_random_disaster() -> void:
+	_tools.set_none()
+	_world.command_bus.schedule_disaster(_disaster_kind, Vector2i(-1, -1), int(_disaster_sizes.get(_disaster_kind, -1)), _disaster_magnitude)
+	_fill_disasters()
 
 
 # ---------------------------------------------------------------- Scenarios
