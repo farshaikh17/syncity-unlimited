@@ -1,6 +1,6 @@
 class_name PlanBar
 extends CanvasLayer
-## The Plan button (key P) and, while planning, what the plan costs and does, with Build and Discard.
+## Shows the cost and effects of a plan, with Build and Discard controls.
 
 signal message(text: String)
 
@@ -9,7 +9,6 @@ var _world: SimWorld
 var _tool: ToolController
 var _camera: CameraRig
 var _view: PlanView
-var _button: Button
 var _panel: PanelContainer
 var _text: Label
 var _effect: Label
@@ -95,7 +94,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _refresh() -> void:
 	if _panel == null:
 		return
-	_button.visible = plan == null
 	_panel.visible = plan != null
 	_effect.visible = false
 	if plan == null:
@@ -114,25 +112,6 @@ func _build_ui() -> void:
 	if _panel != null:
 		return
 	layer = 3
-	_button = UiTheme.button("Plan", start, "Try changes first: see cost and effect, then build or discard (P)")
-	_button.theme = UiTheme.get_theme()
-	UiTheme.dock_button(_button, UiTheme.RADIUS_BUTTON)
-	_button.custom_minimum_size = Vector2(78, 36)
-	_button.anchor_left = 1.0
-	_button.anchor_right = 1.0
-	_button.anchor_top = 1.0
-	_button.anchor_bottom = 1.0
-	_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_button.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_button.offset_right = -UiTheme.SCREEN_EDGE
-	_button.offset_bottom = -UiTheme.SCREEN_EDGE - 70.0
-	add_child(_button)
-	var btn_ref: WeakRef = weakref(_button)
-	UiTheme.add_listener(func() -> void:
-		var b: Button = btn_ref.get_ref() as Button
-		if b != null:
-			b.theme = UiTheme.get_theme()
-			UiTheme.dock_button(b, UiTheme.RADIUS_BUTTON))
 	_panel = PanelContainer.new()
 	_panel.theme = UiTheme.get_theme()
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
