@@ -183,7 +183,7 @@ func _show_page(page: String) -> void:
 	var inset: float = 24.0 if page == "home" and _is_start else (0.0 if page == "home" else PAGE_INSET)
 	_shade.color.a = 0.0 if _is_start else 0.38
 	if is_instance_valid(_crash_notice):
-		_crash_notice.hide()
+		_root.remove_child(_crash_notice)
 		_crash_notice.queue_free()
 		_crash_notice = null
 	_panel.offset_left = inset
@@ -325,7 +325,8 @@ func _build_continue_card() -> void:
 		words.add_child(_note("%s people · Year %d" % [UiTheme.number(int(snapshot["population"])), int(snapshot["year"])]))
 	var play: Button = _menu_button("Continue", close, true)
 	play.custom_minimum_size.x = 112.0
-	play.tooltip_text = "Continue " + _playing_name()
+	play.set_meta("label", "Continue " + _playing_name())
+	play.tooltip_text = str(play.get_meta("label"))
 	row.add_child(play)
 
 
@@ -384,7 +385,7 @@ func _build_start_footer() -> void:
 	note.custom_minimum_size.x = 340.0
 	note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(note)
-	row.add_child(_menu_button("Show report", CrashLog.open_folder))
+	row.add_child(_menu_button("Show the report", CrashLog.open_folder))
 	row.add_child(_menu_button("Dismiss", func() -> void:
 		crashed_last_time = false
 		_crash_notice.hide()))
