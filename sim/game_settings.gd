@@ -14,7 +14,7 @@ var quality_preset: QualityPreset = QualityPreset.MEDIUM
 var auto_performance: bool = true
 var day_night_enabled: bool = true
 var time_of_day_mode: String = "cycle"
-var edge_pan: bool = false
+var edge_pan: bool = true
 ## The fixed city view with four directions and six zoom steps; off, the normal choice, gives the free 3D camera.
 var city_view: bool = false
 var fullscreen: bool = false
@@ -143,7 +143,7 @@ func load_from_file(path: String = DEFAULT_PATH) -> bool:
 	var d: Dictionary = parsed as Dictionary
 	day_night_enabled = bool(d.get("day_night_enabled", true))
 	time_of_day_mode = str(d.get("time_of_day_mode", "cycle"))
-	edge_pan = bool(d.get("edge_pan", false))
+	edge_pan = bool(d.get("edge_pan", true))
 	# A choice saved while the fixed views were the normal camera was mostly never made by the player, so it is dropped once.
 	city_view = bool(d.get("city_view", false)) and int(d.get("camera_version", 1)) >= CAMERA_VERSION
 	fullscreen = bool(d.get("fullscreen", false))
