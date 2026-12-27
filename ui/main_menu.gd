@@ -272,7 +272,7 @@ func _build_home_page() -> void:
 	_big_button("AI Player", func() -> void: _open("ai"))
 	_big_button("Help", func() -> void: _open("help"))
 	_big_button("Controls", func() -> void: _open("controls"))
-	_big_button("Quit" if _is_start else "Save and Quit", func() -> void: quit_requested.emit())
+	_big_button("Quit", func() -> void: quit_requested.emit())
 	_add_version_and_crash_note()
 
 

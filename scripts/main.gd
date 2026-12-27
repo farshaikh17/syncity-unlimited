@@ -92,6 +92,7 @@ var _history_seconds: float = 0.0
 var _rescue_due: bool = false
 var consequence_card: ConsequenceCard
 var _save_failure_dialog: ConfirmationDialog
+var _quit_dialog: ConfirmationDialog
 
 
 func _ready() -> void:
@@ -564,12 +565,49 @@ func _keep_city() -> void:
 
 
 func _quit_game() -> void:
-	if _save_failure_dialog != null and _save_failure_dialog.visible:
+	if _quit_dialog != null or (_save_failure_dialog != null and _save_failure_dialog.visible):
 		return
-	if _is_players_city and not save_city():
-		_show_save_failure(_finish_quit)
+	var dialog := ConfirmationDialog.new()
+	_quit_dialog = dialog
+	dialog.title = "Quit Syncity Unlimited?"
+	dialog.dialog_text = "Save this city before quitting?" if _is_players_city else "Quit the game?"
+	dialog.ok_button_text = "Save and quit" if _is_players_city else "Quit"
+	dialog.cancel_button_text = "Keep playing" if _is_players_city else "Cancel"
+	var prompt_theme: Theme = UiTheme.get_theme().duplicate() as Theme
+	prompt_theme.set_stylebox("panel", "AcceptDialog", UiTheme.box(UiTheme.WINDOW_BG, 0, 16))
+	prompt_theme.set_color("font_focus_color", "Button", UiTheme.TEXT)
+	dialog.theme = prompt_theme
+	var confirm: Button = dialog.get_ok_button()
+	confirm.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PICKED, UiTheme.RADIUS_BUTTON, 12))
+	confirm.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.PICKED.lightened(0.08), UiTheme.RADIUS_BUTTON, 12))
+	confirm.add_theme_color_override("font_color", UiTheme.ON_PICKED)
+	confirm.add_theme_color_override("font_hover_color", UiTheme.ON_PICKED)
+	UiTheme.enable_keyboard(confirm)
+	dialog.exclusive = true
+	dialog.confirmed.connect(func() -> void:
+		_dismiss_quit(dialog)
+		if _is_players_city and not save_city():
+			_show_save_failure(_finish_quit)
+		else:
+			_finish_quit())
+	if _is_players_city:
+		dialog.add_button("Quit without saving", false, "discard")
+		dialog.custom_action.connect(func(choice: StringName) -> void:
+			if choice == &"discard":
+				_dismiss_quit(dialog)
+				_finish_quit())
+	dialog.canceled.connect(_dismiss_quit.bind(dialog))
+	dialog.close_requested.connect(_dismiss_quit.bind(dialog))
+	add_child(dialog)
+	dialog.popup_centered(Vector2i(444, 0))
+
+
+func _dismiss_quit(dialog: ConfirmationDialog) -> void:
+	if _quit_dialog != dialog:
 		return
-	_finish_quit()
+	_quit_dialog = null
+	dialog.hide()
+	dialog.queue_free()
 
 
 ## The player decides what to do with unsaved progress before we change cities or quit.
@@ -945,7 +983,7 @@ static func _settings_snapshot(s: GameSettings) -> Dictionary:
 func _step_visual_clock(delta: float) -> float:
 	var day_seconds: float = 0.0
 	var speed: float = 0.0
-	if sim_world != null and _sim_speed > 0 and not main_menu.is_open() and not resign_panel.is_open() and not consequence_card.visible and (_save_failure_dialog == null or not _save_failure_dialog.visible):
+	if sim_world != null and _sim_speed > 0 and _quit_dialog == null and not main_menu.is_open() and not resign_panel.is_open() and not consequence_card.visible and (_save_failure_dialog == null or not _save_failure_dialog.visible):
 		var timing: Dictionary = sim_world.tuning.get("time", {}) as Dictionary
 		day_seconds = seconds_per_day(timing, _sim_speed)
 		speed = seconds_per_day(timing, 1) / day_seconds
@@ -967,6 +1005,8 @@ static func seconds_per_day(timing: Dictionary, speed: int) -> float:
 
 func _process(delta: float) -> void:
 	var step_sec: float = _step_visual_clock(delta)
+	if _quit_dialog != null:
+		return
 	if consequence_card.visible:
 		return
 	if _save_failure_dialog != null and _save_failure_dialog.visible:
