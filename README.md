@@ -2,7 +2,25 @@
 
 Pictures of the designs, newest group first.
 
-[Industry and farms](#industry-and-farms) · [Advisers](#advisers) · [Services](#services) · [Street buildings](#street-buildings) · [Towers](#towers) · [Houses](#houses) · [In the game](#in-the-game) · [Trees](#trees) · [Target look](#target-look) · [Street items](#street-items) · [Vehicles](#vehicles) · [Earlier work](#earlier-work)
+[Decorations](#decorations) · [Industry and farms](#industry-and-farms) · [Advisers](#advisers) · [Services](#services) · [Street buildings](#street-buildings) · [Towers](#towers) · [Houses](#houses) · [In the game](#in-the-game) · [Trees](#trees) · [Target look](#target-look) · [Street items](#street-items) · [Vehicles](#vehicles) · [Earlier work](#earlier-work)
+
+## Decorations
+
+**decorations group4**
+
+![decorations group4](pictures/decorations_decorations_group4.jpg)
+
+**decorations group3**
+
+![decorations group3](pictures/decorations_decorations_group3.jpg)
+
+**decorations group2**
+
+![decorations group2](pictures/decorations_decorations_group2.jpg)
+
+**decorations group1**
+
+![decorations group1](pictures/decorations_decorations_group1.jpg)
 
 ## Industry and farms
 
