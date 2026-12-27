@@ -204,6 +204,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.SET_FUNDING, _handle_set_funding)
 	command_bus.register_handler(CommandBus.CommandType.TAKE_LOAN, _handle_take_loan)
 	command_bus.register_handler(CommandBus.CommandType.SET_DEAL, _handle_set_deal)
+	command_bus.register_handler(CommandBus.CommandType.BUY_CONNECTION, _handle_buy_connection)
 	command_bus.register_handler(CommandBus.CommandType.PLACE_ROUNDABOUT, _handle_place_roundabout)
 	command_bus.register_handler(CommandBus.CommandType.EVENT, func(payload: Dictionary) -> bool:
 		var why: String = events.hold(self, str(payload.get("id", "")))
@@ -777,6 +778,16 @@ func _handle_set_deal(payload: Dictionary) -> bool:
 		return false
 	utilities.recompute(self)
 	utilities_changed.emit()
+	rules_changed.emit()
+	return true
+
+
+func _handle_buy_connection(payload: Dictionary) -> bool:
+	var kind: String = str(payload.get("kind", ""))
+	var side: String = str(payload.get("side", ""))
+	var res: Dictionary = neighbours.buy_connection(self, kind, side)
+	if not bool(res.get("ok", false)):
+		return _fail_action(str(res.get("problem", "Could not build connection")))
 	rules_changed.emit()
 	return true
 
