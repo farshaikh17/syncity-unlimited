@@ -91,7 +91,8 @@ func setup(p_world: SimWorld) -> void:
 func toggle_visible() -> void:
 	if _panel != null:
 		_panel.visible = not _panel.visible
-		refresh()
+		if _panel.visible:
+			refresh()
 
 
 func is_open() -> bool:

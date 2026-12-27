@@ -55,12 +55,36 @@ static func _test_water_and_far_views(assert_fn: Callable) -> void:
 	view.build(terrain)
 	var water_apron_h: float = view._apron_height(64, 160)
 	assert_fn.call(water_apron_h < terrain.sea_level, "Water continues below sea level outside the map (%0.1f < %0.1f)" % [water_apron_h, terrain.sea_level])
-	var far_water_h: float = view._far_height(Vector2i(64, 200), false, 4000.0)
-	assert_fn.call(far_water_h < terrain.sea_level, "Far water reaches the horizon below sea level (%0.1f)" % far_water_h)
 	var land_apron_h: float = view._apron_height(64, -20)
 	assert_fn.call(land_apron_h >= terrain.sea_level, "Land forms hills above sea level (%0.1f)" % land_apron_h)
-	var far_mountain_h: float = view._far_height(Vector2i(64, -200), false, 7000.0)
+	var skirt: MeshInstance3D = view.get_node("HorizonSkirt") as MeshInstance3D
+	var vertices: PackedVector3Array = skirt.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var far_water_h: float = INF
+	var far_mountain_h: float = -INF
+	for p: Vector3 in vertices:
+		if not is_equal_approx(p.x, 512.0):
+			continue
+		if p.z > 6000.0:
+			far_water_h = minf(far_water_h, p.y)
+		elif p.z < -6000.0:
+			far_mountain_h = maxf(far_mountain_h, p.y)
+	assert_fn.call(far_water_h < terrain.sea_level, "Far water reaches the horizon below sea level (%0.1f)" % far_water_h)
 	assert_fn.call(far_mountain_h > land_apron_h, "Distant ridges rise toward the horizon (%0.1f > %0.1f)" % [far_mountain_h, land_apron_h])
+	var water: MeshInstance3D = view.get_node("WaterPlane") as MeshInstance3D
+	var plane: PlaneMesh = water.mesh as PlaneMesh
+	assert_fn.call(plane.size.x * 0.5 - 512.0 >= 14400.0 and plane.size.y * 0.5 - 512.0 >= 14400.0,
+		"The water reaches beyond the far plane at maximum free zoom")
+	var water_bed: float = view.apron_surface_height(Vector2(514.0, 1282.0))
+	assert_fn.call(water_bed < terrain.sea_level, "Apron decorations can distinguish dry land from the rendered seabed")
+	view.set_region_land(LandGen.new(97, "islands", Vector2i(128, 128)), Vector2i.ZERO)
+	var islands_skirt: MeshInstance3D = view._horizon_skirt
+	var island_vertices: PackedVector3Array = islands_skirt.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var far_island_land: bool = false
+	for p: Vector3 in island_vertices:
+		var beyond_apron: bool = p.x < -2024.0 or p.x > 3048.0 or p.z < -2024.0 or p.z > 3048.0
+		if beyond_apron and p.y > terrain.sea_level:
+			far_island_land = true
+	assert_fn.call(not far_island_land, "Island maps stay open sea beyond the near islands")
 	view.free()
 
 

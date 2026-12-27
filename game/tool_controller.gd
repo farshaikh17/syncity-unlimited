@@ -25,6 +25,7 @@ const BLOCKED_COLOR: Color = Color(1.0, 0.28, 0.22, 0.55)
 var sim_world: SimWorld
 var camera_rig: CameraRig
 var tool_state: ToolState = ToolState.new()
+var preview_building: Dictionary = {}
 var _highlight_mm: MultiMeshInstance3D
 var reach_ring: ReachRing = ReachRing.new()
 var _highlight_mat: StandardMaterial3D
@@ -410,6 +411,9 @@ func _refresh_highlight() -> void:
 		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, pos))
 		mm.set_instance_color(i, STREET_SHADE if _zone_street_tiles.has(t) else Color.WHITE)
 	_refresh_reach()
+	preview_building = {}
+	if not tiles.is_empty() and tool_state.mode in [ToolState.Mode.SERVICE, ToolState.Mode.UTILITY] and not _is_line_tool():
+		preview_building = _building_def()
 	preview_changed.emit(text, _preview_ok)
 
 
@@ -439,7 +443,7 @@ func _refresh_reach() -> void:
 		return
 	var def: Dictionary = sim_world.services.get_def(tool_state.service_id)
 	var sz: Array = def.get("size", [1, 1]) as Array
-	reach_ring.show_for(sim_world, tool_state.hovered_tile, Vector2i(int(sz[0]), int(sz[1])), str(def.get("category", "")), int(def.get("radius_tiles", 0)))
+	reach_ring.show_definition(sim_world, tool_state.hovered_tile, Vector2i(int(sz[0]), int(sz[1])), def)
 
 
 ## The circle of the service building the player has clicked on.
@@ -661,10 +665,9 @@ func _describe_preview(tiles: Array[Vector2i]) -> String:
 	if not problem.is_empty():
 		_preview_ok = false
 		return problem
-	var text: String = UiTheme.money(int(_building_def().get("cost", 0)))
 	if not _touches_network(tiles, str(_building_def().get("kind", ""))):
-		text += "\nNot beside a road yet, so it won't reach anyone"
-	return text
+		return "Not beside a road yet, so it won't reach anyone"
+	return ""
 
 
 func _level_id() -> int:

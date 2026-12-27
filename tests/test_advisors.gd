@@ -48,6 +48,40 @@ static func run(assert_fn: Callable) -> void:
 
 	assert_fn.call(AdvisorPanel.toolbar_card("police_station").size() == 2, "A tool name finds its build-menu card")
 	assert_fn.call(AdvisorPanel.toolbar_card("nonsense").is_empty(), "An unknown tool finds no card")
+	_test_live_tips(w, victim, assert_fn)
+
+
+static func _test_live_tips(world: SimWorld, victim: Dictionary, check: Callable) -> void:
+	for building: Dictionary in world.buildings.values():
+		building["has_power"] = building != victim
+	var panel := AdvisorPanel.new()
+	panel.setup(world)
+	panel.toggle_next()
+	var tips_before: int = Advisors.actionable(panel.advice).size()
+	var utility_adviser: AdvisorState = world.advisors.advisor_state(Advisors.Id.UTILITIES)
+	var power_problem: Problem
+	for problem: Problem in utility_adviser.problems:
+		if problem.id == "no_power":
+			power_problem = problem
+			break
+	check.call(power_problem != null, "The adviser knows the unpowered building is unresolved")
+	var previous_age: int = power_problem.months if power_problem != null else -1
+	panel.refresh()
+	check.call(power_problem != null and power_problem.months == previous_age, "Reopening or refreshing a tip does not age it within the same month")
+	victim["has_power"] = true
+	world.utilities_changed.emit()
+	check.call(panel._due, "A utility change queues a refresh without requiring a new month")
+	var previously_taken: int = FrameShare._taken_frame
+	FrameShare._taken_frame = -1
+	panel._process(AdvisorPanel.CHANGE_REFRESH_DELAY)
+	FrameShare._taken_frame = previously_taken
+	check.call(not panel.advice.any(func(item: Dictionary) -> bool: return item["problem"] == "no_power"), "Solved power advice disappears after the city change")
+	check.call(Advisors.actionable(panel.advice).size() < tips_before and panel._chip_label.text.begins_with(str(Advisors.actionable(panel.advice).size())), "The visible tip count decreases with the resolved advice")
+	panel.free()
+	var previous_colour_blind: bool = UiTheme.colour_blind
+	UiTheme.set_colour_blind(not previous_colour_blind)
+	check.call(UiTheme.colour_blind != previous_colour_blind, "The theme can change after an adviser panel is freed")
+	UiTheme.set_colour_blind(previous_colour_blind)
 
 
 static func run_new_topics(assert_fn: Callable) -> void:

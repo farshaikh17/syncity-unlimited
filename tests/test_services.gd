@@ -6,6 +6,7 @@ extends RefCounted
 static func run(assert_fn: Callable) -> void:
 	_test_coverage_circle(assert_fn)
 	_test_service_capacity_scaling(assert_fn)
+	_test_build_preview(assert_fn)
 
 
 static func _test_coverage_circle(assert_fn: Callable) -> void:
@@ -59,3 +60,28 @@ static func _test_service_capacity_scaling(assert_fn: Callable) -> void:
 	ring.show_for(world, Vector2i(2, 3), Vector2i(2, 2), "park", 6)
 	assert_fn.call(not ring.visible, "A park has no circle")
 	ring.free()
+
+
+static func _test_build_preview(assert_fn: Callable) -> void:
+	var world := SimWorld.new(42, 48, 48)
+	world.milestones.unlock_all()
+	var controller := ToolController.new()
+	controller.setup(world, null)
+	var hint := ToolHint.new()
+	hint.setup(controller)
+	controller.tool_state.service_id = "police_station"
+	controller.tool_state.update_hover(Vector2i(12, 14))
+	controller.tool_state.set_mode(ToolState.Mode.SERVICE)
+	assert_fn.call(hint._picture.picture_id == "police_station" and hint._picture.has_picture(),
+		"The placement card uses the same police station picture as the build tray")
+	assert_fn.call(hint._name.text == "Police Station" and hint._cost.text.contains(UiTheme.money(1200))
+		and hint._cost.text.contains(UiTheme.money(80)) and not hint._purpose.text.is_empty(),
+		"The placement card shows the name, cost, monthly upkeep and purpose")
+	assert_fn.call(controller.reach_ring.visible and controller.reach_ring.shown_tiles == 24 and hint._coverage.visible,
+		"The selected station shows its projected reach on the map and on the card")
+	controller.reach_ring.show_definition(world, Vector2i(12, 14), Vector2i(4, 4), world.services.get_def("landfill"))
+	assert_fn.call(controller.reach_ring.shown_tiles == 9, "Landfills preview the actual land-value radius")
+	controller.reach_ring.show_definition(world, Vector2i(12, 14), Vector2i(2, 2), world.services.get_def("car_park"))
+	assert_fn.call(not controller.reach_ring.visible, "Car parks have no land-value coverage")
+	hint.free()
+	controller.free()
