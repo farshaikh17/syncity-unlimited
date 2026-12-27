@@ -123,8 +123,8 @@ void fragment() {
 		albedo = mix(glass, spandrel, clamp(spand + frame * 0.6, 0.0, 1.0));
 		rough = mix(0.45, 0.75, clamp(spand + frame, 0.0, 1.0));
 		spec = 0.10;
-		float lit = step(0.55, h21(vec2(fl * 1.7, bay * 3.1) + idh * 50.0)) * night * (1.0 - spand);
-		emit = vec3(1.0, 0.74, 0.42) * 1.4 * lit;
+		float lit = step(0.62, h21(vec2(fl * 1.7, bay * 3.1) + idh * 50.0)) * night * (1.0 - spand) * (1.0 - frame);
+		emit = vec3(1.0, 0.70, 0.38) * 0.75 * lit;
 		// Shop front: a lit window band with a coloured awning on the street side.
 		if (v < floor_m * 1.2) {
 			float awn = step(0.78, fv) * step(fv, 0.98);
@@ -132,7 +132,7 @@ void fragment() {
 			if (n.z > 0.5 || n.z < -0.5) {
 				albedo = mix(vec3(0.10, 0.12, 0.15), albedo, step(0.82, fv));
 				albedo = mix(albedo, aw, awn);
-				emit = vec3(1.0, 0.82, 0.55) * 1.2 * night * (1.0 - awn);
+				emit = vec3(1.0, 0.78, 0.50) * 0.7 * night * (1.0 - awn);
 			}
 		}
 	}

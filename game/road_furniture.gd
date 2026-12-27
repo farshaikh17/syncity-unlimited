@@ -14,7 +14,7 @@ const PARKED_PALETTE: Array[Color] = [
 ]
 
 ## Street trees use a simple crown beyond this distance.
-const TREE_FULL_M: float = 110.0
+const TREE_FULL_M: float = 36.0
 var sim_world: SimWorld
 var _lamp_bulb_mat: StandardMaterial3D
 var _pool_mat: ShaderMaterial

@@ -196,9 +196,9 @@ func _people_beside(tile: Vector2i, roll_seed: int, walkers: float = 0.0) -> int
 		# Footfall adds the crowd; the building alone gives only a few.
 		match int(b.get("zone_cat", 0)):
 			Zones.Category.COMMERCIAL:
-				expected = 0.6 * density
+				expected = 0.45 * density
 			Zones.Category.RESIDENTIAL:
-				expected = 0.24 * density
+				expected = 0.18 * density
 			_:
 				expected = 0.05
 	return mini(5, floori(expected + walkers / WALKERS_PER_FIGURE + roll))
