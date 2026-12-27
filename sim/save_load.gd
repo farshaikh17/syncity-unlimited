@@ -359,6 +359,7 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.road_wear, runtime.get("road_wear", {}) as Dictionary)
 	_restore_object(world.transit, runtime.get("transit", {}) as Dictionary)
 	_restore_object(world.cheats, runtime.get("cheats", {}) as Dictionary)
+	world.cheats.used = world.cheats.has_used()
 	_restore_object(world.options, runtime.get("options", {}) as Dictionary)
 	_restore_object(world.road_graph.extras, runtime.get("road_extras", {}) as Dictionary)
 	world.aging.deaths_last = int(runtime.get("age_deaths_last", 0))

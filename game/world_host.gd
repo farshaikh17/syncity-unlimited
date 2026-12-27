@@ -99,12 +99,12 @@ func bind(p_world: SimWorld) -> void:
 		AchievementSystem.save_store(world.wide.achievements.unlocked))
 	var sc: ScenarioSystem = world.wide.scenario
 	sc.scenario_won.connect(func(id: String) -> void:
-		notices.show_notice("Scenario won!", "You reached every goal. Well done, mayor!", UiTheme.GOOD)
+		var practice_only: bool = world.cheats.has_used()
+		notices.show_notice("Scenario won!", "You reached every goal. No new trophy: this city has used cheats." if practice_only else "You reached every goal. Well done, mayor!", UiTheme.GOOD)
 		sfx.play("goal")
-		if not world.wide.achievements.unlocked.has("scenario:" + id):
-			world.wide.achievements.unlocked.append("scenario:" + id)
+		if world.wide.achievements.award_scenario(world, id):
 			world.wide.scenarios_won_total += 1
-		AchievementSystem.save_store(world.wide.achievements.unlocked))
+			AchievementSystem.save_store(world.wide.achievements.unlocked))
 	sc.scenario_lost.connect(func(_id: String) -> void:
 		notices.show_notice("Scenario over", "The time ran out or the city went broke. You can keep playing, or start again from World, Scenarios.", UiTheme.BAD)
 		sfx.play("error"))

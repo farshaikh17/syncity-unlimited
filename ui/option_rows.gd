@@ -15,7 +15,7 @@ const CHECKS: Array[Dictionary] = [
 	{"key": "slums", "text": "Slums can appear", "tip": "People without a home put up simple homes near work. Off: none appear"},
 	{"key": "weather", "text": "Weather changes: rain, snow, storms", "tip": "Off: always clear, and solar and wind plants make the same every day"},
 	{"key": "can_resign", "text": "The state can ask you to resign over debt", "tip": "After two warning letters you may be asked to leave the city"},
-	{"key": "unlimited_money", "text": "Unlimited money", "tip": "A cheat. The Cheats button in the game has more"},
+	{"key": "unlimited_money", "text": "Unlimited money (cheat: permanently blocks new achievements in this city)", "tip": "Previously earned achievements stay. Turning this off cannot restore eligibility."},
 ]
 
 

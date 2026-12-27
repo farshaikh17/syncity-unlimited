@@ -16,6 +16,9 @@ var _button: Button
 var _panel: PanelContainer
 var _checks: Dictionary = {} # flag -> CheckBox
 var _note: Label
+var _eligibility: Label
+var _actions: VBoxContainer
+var _scroll: ScrollContainer
 var _quiet_labels: Array[Label] = []
 var _brush_box: VBoxContainer
 var _brush_kind: String = ""
@@ -58,6 +61,7 @@ func paint_at(tile: Vector2i) -> bool:
 	if _brush_kind == "" or not has_deposits():
 		return false
 	_world.cheats.used = true
+	_update_eligibility()
 	return bool((_world.get("deposits") as Object).call("paint", _brush_kind, tile, _brush_radius, 150.0))
 
 
@@ -88,7 +92,8 @@ func _sync() -> void:
 	(_checks["disasters"] as CheckBox).set_pressed_no_signal(_world.wide.disasters.enabled)
 	(_checks["lasting"] as CheckBox).set_pressed_no_signal(not _world.options.resources_run_out)
 	_brush_box.visible = has_deposits()
-	_note.text = "Cheats used in this city." if c.used else "Nothing is switched on."
+	_note.text = "Cheats used in this city." if c.has_used() else "No cheat has been used."
+	_update_eligibility()
 
 
 func _flag(flag: String, text: String) -> void:
@@ -98,7 +103,7 @@ func _flag(flag: String, text: String) -> void:
 		_world.cheats.set_flag(_world, flag, on)
 		_sync())
 	_checks[flag] = cb
-	(_panel.get_child(0) as VBoxContainer).add_child(cb)
+	_actions.add_child(cb)
 
 
 func _build_ui() -> void:
@@ -140,19 +145,33 @@ func _build_ui() -> void:
 			_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14)))
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
-	box.custom_minimum_size = Vector2(300, 0)
+	box.custom_minimum_size = Vector2(400, 0)
 	_panel.add_child(box)
 	var title: Label = UiTheme.label("Cheats", 20)
 	title.remove_theme_color_override("font_color")
 	box.add_child(title)
+	_eligibility = UiTheme.label("", 14, UiTheme.WARN)
+	_eligibility.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(_eligibility)
 	_note = _quiet_label("", 13)
+	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_note)
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(_scroll)
+	_actions = VBoxContainer.new()
+	_actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_actions.add_theme_constant_override("separation", 6)
+	_scroll.add_child(_actions)
+	_resize_scroll()
+	if is_inside_tree():
+		get_viewport().size_changed.connect(_resize_scroll)
 	var money: HBoxContainer = HBoxContainer.new()
 	for amount: int in [100_000, 1_000_000, 10_000_000]:
 		money.add_child(UiTheme.button("+" + UiTheme.money(amount), func() -> void:
 			_world.cheats.add_money(_world, amount)
 			_sync()))
-	box.add_child(money)
+	_actions.add_child(money)
 	_flag("unlimited_money", "Unlimited money")
 	_flag("unlimited_power", "Power never runs short")
 	_flag("unlimited_water", "Water never runs short")
@@ -163,24 +182,27 @@ func _build_ui() -> void:
 		_world.cheats.set_disasters(_world, on)
 		_sync())
 	_checks["disasters"] = dis
-	box.add_child(dis)
-	box.add_child(UiTheme.button("Clear slums, homes for everyone", func() -> void:
+	_actions.add_child(dis)
+	_actions.add_child(UiTheme.button("Clear slums, homes for everyone", func() -> void:
 		_world.cheats.used = true
 		_world.housing.clear(_world)
 		_world.slums.clear()
+		_update_eligibility()
 		_note.text = "Everyone has a home again. They can lose it again if nothing changes."))
-	box.add_child(UiTheme.button("Unlock everything", func() -> void:
+	_actions.add_child(UiTheme.button("Unlock everything", func() -> void:
 		_world.cheats.unlock_everything(_world)
+		_update_eligibility()
 		_note.text = "Everything is unlocked."))
-	box.add_child(UiTheme.button("Finish all building at once", func() -> void:
+	_actions.add_child(UiTheme.button("Finish all building at once", func() -> void:
 		_world.cheats.used = true
+		_update_eligibility()
 		if _buildings != null:
 			_buildings.finish_construction()))
 	var water: HBoxContainer = HBoxContainer.new()
 	water.add_child(_quiet_label("Dig a", 15))
 	water.add_child(UiTheme.button("Pond", func() -> void: _use_terrain(TerrainTools.Tool.LAKE), "Click the map to dig a lake"))
 	water.add_child(UiTheme.button("River", func() -> void: _use_terrain(TerrainTools.Tool.RIVER), "Drag on the map to dig a river"))
-	box.add_child(water)
+	_actions.add_child(water)
 	_brush_box = VBoxContainer.new()
 	_brush_box.add_theme_constant_override("separation", 4)
 	var res: HBoxContainer = HBoxContainer.new()
@@ -196,15 +218,29 @@ func _build_ui() -> void:
 	_brush_box.add_child(res)
 	var lasting: CheckBox = CheckBox.new()
 	lasting.text = "Coal, oil and ore never run out"
-	lasting.toggled.connect(func(on: bool) -> void: _world.options.resources_run_out = not on)
+	lasting.toggled.connect(func(on: bool) -> void:
+		_world.cheats.set_resources_lasting(_world, on)
+		_sync())
 	_checks["lasting"] = lasting
 	_brush_box.add_child(lasting)
 	_brush_box.add_child(UiTheme.button("Fill the ground again", func() -> void:
 		_world.cheats.used = true
 		_world.deposits.refill()
+		_update_eligibility()
 		_note.text = "Coal, oil and ore are back as they were at the start.", "Puts back the coal, oil and ore your mines and wells took out"))
-	box.add_child(_brush_box)
+	_actions.add_child(_brush_box)
 	UiTheme.add_listener(_refresh_label_colours)
+	tree_exited.connect(func() -> void: UiTheme.remove_listener(_refresh_label_colours))
+
+
+func _update_eligibility() -> void:
+	_eligibility.text = ("New achievements are permanently disabled in this city. Previously earned achievements stay." if _world.cheats.has_used()
+		else "Using any cheat permanently blocks new achievements in this city. Previously earned achievements stay.")
+
+
+func _resize_scroll() -> void:
+	var height: float = get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0
+	_scroll.custom_minimum_size.y = clampf(height - UiTheme.TOP_HEIGHT - UiTheme.DESK_HEIGHT - 165.0, 150.0, 510.0)
 
 
 func _quiet_label(text: String, font_size: int) -> Label:
@@ -214,6 +250,7 @@ func _quiet_label(text: String, font_size: int) -> Label:
 
 
 func _refresh_label_colours() -> void:
+	_eligibility.add_theme_color_override("font_color", UiTheme.WARN)
 	for label: Label in _quiet_labels:
 		label.add_theme_color_override("font_color", UiTheme.MUTED)
 
@@ -222,6 +259,7 @@ func _use_terrain(tool_id: int) -> void:
 	if _tools != null:
 		_world.cheats.used = true
 		_tools.use_terrain(tool_id, _brush_radius)
+		_update_eligibility()
 
 ## The window that WindowKeeper opens and closes one at a time.
 func get_window_control() -> Control:

@@ -706,6 +706,8 @@ func _fill_trophies() -> void:
 	var box: VBoxContainer = _tab_boxes["Trophies"] as VBoxContainer
 	_clear(box)
 	var a: AchievementSystem = _world.wide.achievements
+	if _world.cheats.has_used():
+		_text(box, "New achievements are permanently disabled in this city because a cheat was used. Previously earned trophies stay.", UiTheme.WARN)
 	var have: int = 0
 	for d: Dictionary in a.defs:
 		have += 1 if a.is_unlocked(str(d["id"])) else 0

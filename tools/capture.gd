@@ -135,6 +135,7 @@ func _run_captures() -> void:
 		shots.append({"name": "ui_minimap_views", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_disaster_choices", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_policies", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_cheat_warning", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 
 	var report: Dictionary = {
 		"task_id": _task_id,
@@ -151,7 +152,7 @@ func _run_captures() -> void:
 	}
 
 	for shot: Dictionary in shots:
-		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]) in ["ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies"])):
+		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]) in ["ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning"])):
 			continue
 		_apply_shot(shot)
 		await _wait_frames(FRAMES_PER_SHOT)
@@ -235,6 +236,11 @@ func _apply_shot(shot: Dictionary) -> void:
 		if not map.is_map_open():
 			map.toggle_map()
 		_info_overlay.set_mode(InfoViewOverlay.ViewMode.POWER)
+	elif str(shot["name"]) == "ui_cheat_warning":
+		(_main.get_node("BudgetPanel") as BudgetPanel).close()
+		var cheats: CheatPanel = _main.get_node("CheatPanel") as CheatPanel
+		if not cheats.is_open():
+			cheats.toggle_visible()
 	elif str(shot["name"]) == "ui_policies":
 		var world_panel: WorldPanel = (_main.get("world_host") as WorldHost).panel
 		world_panel.close()
