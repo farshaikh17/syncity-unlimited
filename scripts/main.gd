@@ -260,6 +260,11 @@ func _connect_ui() -> void:
 		OS.set_restart_on_exit(true)
 		_quit_game())
 	main_menu.settings_changed.connect(_apply_settings)
+	city_map.time_mode_requested.connect(func(mode: String) -> void:
+		settings.time_of_day_mode = mode
+		settings.day_night_enabled = mode == "cycle"
+		settings.save_to_file()
+		_apply_settings(settings))
 	main_menu.speed_test_requested.connect(func() -> void:
 		main_menu.close()
 		speed_test_panel.start())
@@ -875,7 +880,9 @@ func bind_world(p_world: SimWorld) -> void:
 	graph_panel.setup(sim_world)
 	undo_bar.setup(sim_world)
 	plan_bar.setup(sim_world, tool_controller, camera_rig, plan_view)
-	city_map.setup(sim_world, camera_rig)
+	city_map.setup(sim_world, camera_rig, info_view_overlay)
+	info_view_bar.map_toggle = city_map.toggle_map
+	city_map.set_time_mode(settings.time_of_day_mode)
 	camera_bookmarks.setup(camera_rig, sim_world.seed_value)
 	cheat_panel.setup(sim_world, world_host.tools, building_view, camera_rig)
 	demand_panel.setup(sim_world)
@@ -924,6 +931,8 @@ func _apply_settings(s: GameSettings, force: bool = false) -> void:
 	var previous: Dictionary = {} if force else _applied_settings
 	_applied_settings = current
 	var time_changed: bool = previous.get("time") != current["time"]
+	if city_map != null and time_changed:
+		city_map.set_time_mode(s.time_of_day_mode)
 	if day_night != null and time_changed:
 		day_night.apply_time_mode(s.time_of_day_mode)
 		day_night.set_cycle_enabled(s.day_night_enabled)

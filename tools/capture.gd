@@ -132,6 +132,7 @@ func _run_captures() -> void:
 		shots.append({"name": "ui_graphs", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_adviser_new", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_adviser_todo", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_minimap_views", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 
 	var report: Dictionary = {
 		"task_id": _task_id,
@@ -148,7 +149,7 @@ func _run_captures() -> void:
 	}
 
 	for shot: Dictionary in shots:
-		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]) in ["ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo"])):
+		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]) in ["ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views"])):
 			continue
 		_apply_shot(shot)
 		await _wait_frames(FRAMES_PER_SHOT)
@@ -226,6 +227,12 @@ func _apply_shot(shot: Dictionary) -> void:
 		_capture_finances(str(shot["name"]))
 	elif str(shot["name"]).begins_with("ui_adviser_"):
 		_capture_advisers(str(shot["name"]))
+	elif str(shot["name"]) == "ui_minimap_views":
+		(_main.get_node("AdvisorPanel") as AdvisorPanel).close()
+		var map: CityMap = _main.get_node("CityMap") as CityMap
+		if not map.is_map_open():
+			map.toggle_map()
+		_info_overlay.set_mode(InfoViewOverlay.ViewMode.POWER)
 
 
 ## Exercise the real upgrade row's hover and purchase signals for the review pictures.
