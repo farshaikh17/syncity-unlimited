@@ -176,6 +176,7 @@ func _build_ui() -> void:
 		hide_requested.emit())
 	UiTheme.enable_keyboard(hide)
 	row.add_child(hide)
+	UiTheme.add_listener(_apply_theme)
 
 
 
