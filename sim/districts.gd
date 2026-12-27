@@ -35,6 +35,11 @@ func _init(p_width: int = 256, p_height: int = 256) -> void:
 	layer = GridLayer.new(width, height, GridLayer.DataType.BYTE, 0.0)
 
 
+func _default_name(id: int) -> String:
+	var picked: String = NamePools.pick("districts", id)
+	return picked if not picked.is_empty() else "District %d" % id
+
+
 func create(name: String) -> int:
 	if districts.size() >= MAX_DISTRICTS:
 		return -1
@@ -42,7 +47,7 @@ func create(name: String) -> int:
 	_next_id += 1
 	var col: Color = PALETTE[(id - 1) % PALETTE.size()]
 	districts[id] = {
-		"name": name if not name.strip_edges().is_empty() else "District %d" % id,
+		"name": name if not name.strip_edges().is_empty() else _default_name(id),
 		"color": col.to_html(false),
 		"tax_mod": 0.0,
 		"style": "default",
