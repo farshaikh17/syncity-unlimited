@@ -5,6 +5,7 @@ extends RefCounted
 
 const HISTORIC_HIGHWAY_MSG: String = "This is the historic highway. You can connect roads to it, not change or remove it"
 const HISTORIC_RAIL_MSG: String = "This is the historic railway. It cannot be changed or removed"
+const NO_HIGHWAY_CONNECTION_MSG: String = "Connect a road to the highway so people and goods can reach your city."
 const EDGE_MARGIN: int = 4
 const RAIL_SEPARATION: int = 6
 const TOWN_RAIL_OFFSET: int = 4
@@ -15,6 +16,103 @@ const DIRS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), 
 
 static func is_historic_highway(world: SimWorld, tile: Vector2i) -> bool:
 	return world != null and world.road_graph != null and world.road_graph.extras.historic.has(tile)
+
+
+static func requires_highway_connection(world: SimWorld) -> bool:
+	return world != null and world.road_graph != null and not world.road_graph.extras.historic.is_empty()
+
+
+## All road tiles reachable from the historic highway (or any edge highway connection) via valid road links.
+static func reachable_from_highway(world: SimWorld) -> Dictionary:
+	var visited: Dictionary = {}
+	if world == null or world.road_graph == null:
+		return visited
+	var rg: RoadGraph = world.road_graph
+	var queue: Array[Vector2i] = []
+	for t_v: Variant in rg.extras.historic.keys():
+		var t: Vector2i = t_v as Vector2i
+		if rg.has_road(t) and not visited.has(t):
+			visited[t] = true
+			queue.append(t)
+	var w: int = world.width
+	var h: int = world.height
+	for t_v: Variant in rg.road_tiles.keys():
+		var t: Vector2i = t_v as Vector2i
+		if str(rg.road_tiles[t]) != "highway":
+			continue
+		if t.x == 0 or t.x == w - 1 or t.y == 0 or t.y == h - 1:
+			if not visited.has(t):
+				visited[t] = true
+				queue.append(t)
+	var head: int = 0
+	while head < queue.size():
+		var cur: Vector2i = queue[head]
+		head += 1
+		for d: Vector2i in DIRS:
+			var nt: Vector2i = cur + d
+			if visited.has(nt) or not rg.has_road(nt):
+				continue
+			if rg.connects(cur, nt):
+				visited[nt] = true
+				queue.append(nt)
+	return visited
+
+
+static func has_highway_connection(world: SimWorld) -> bool:
+	if not requires_highway_connection(world):
+		return true
+	var reachable: Dictionary = reachable_from_highway(world)
+	for t_v: Variant in reachable.keys():
+		var t: Vector2i = t_v as Vector2i
+		if not is_historic_highway(world, t):
+			return true
+	return false
+
+
+static func lot_reaches_highway(world: SimWorld, lot: Dictionary, reachable: Dictionary = {}) -> bool:
+	if not requires_highway_connection(world):
+		return true
+	var reach: Dictionary = reachable if not reachable.is_empty() else reachable_from_highway(world)
+	if reach.is_empty():
+		return false
+	var origin: Vector2i = lot["origin"] as Vector2i
+	var size: Vector2i = lot["size"] as Vector2i
+	for x: int in range(origin.x, origin.x + size.x):
+		var north: Vector2i = Vector2i(x, origin.y - 1)
+		if reach.has(north) and not is_historic_highway(world, north):
+			return true
+		var south: Vector2i = Vector2i(x, origin.y + size.y)
+		if reach.has(south) and not is_historic_highway(world, south):
+			return true
+	for y: int in range(origin.y, origin.y + size.y):
+		var west: Vector2i = Vector2i(origin.x - 1, y)
+		if reach.has(west) and not is_historic_highway(world, west):
+			return true
+		var east: Vector2i = Vector2i(origin.x + size.x, y)
+		if reach.has(east) and not is_historic_highway(world, east):
+			return true
+	return false
+
+
+static func connection_status_line(world: SimWorld) -> String:
+	if requires_highway_connection(world) and not has_highway_connection(world):
+		return NO_HIGHWAY_CONNECTION_MSG
+	return ""
+
+
+static func highway_anchor_tile(world: SimWorld) -> Vector2i:
+	if world == null or world.road_graph == null or world.road_graph.extras.historic.is_empty():
+		return Vector2i(-1, -1)
+	var center: Vector2 = Vector2(float(world.width) * 0.5, float(world.height) * 0.5)
+	var best: Vector2i = Vector2i(-1, -1)
+	var best_d: float = INF
+	for t_v: Variant in world.road_graph.extras.historic.keys():
+		var t: Vector2i = t_v as Vector2i
+		var d: float = Vector2(float(t.x), float(t.y)).distance_to(center)
+		if d < best_d:
+			best_d = d
+			best = t
+	return best
 
 
 static func is_historic_rail(world: SimWorld, tile: Vector2i) -> bool:

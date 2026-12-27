@@ -27,7 +27,7 @@ func step_part(world: SimWorld, part: int, parts: int) -> void:
 	var w: int = world.width
 	if part == 0:
 		# Roads change far less often than months pass.
-		var now: int = hash(world.road_graph.tile_layer.raw_bytes())
+		var now: int = hash([world.road_graph.tile_layer.raw_bytes(), world.road_graph.extras.levels.size(), world.road_graph.edges.size()])
 		if now != _roads or _area.is_empty():
 			_roads = now
 			_area = _areas(world)
@@ -93,8 +93,11 @@ static func _areas(world: SimWorld) -> PackedInt32Array:
 			var i: int = queue[head]
 			head += 1
 			var x: int = i % w
+			var y: int = i / w
+			var a: Vector2i = Vector2i(x, y)
 			for j: int in [i - w, i + w, i - 1 if x > 0 else -1, i + 1 if x < w - 1 else -1]:
 				if j >= 0 and j < road.size() and road[j] != 0 and area[j] == 0:
-					area[j] = next
-					queue.append(j)
+					if world.road_graph.connects(a, Vector2i(j % w, j / w)):
+						area[j] = next
+						queue.append(j)
 	return area

@@ -391,7 +391,10 @@ static func _planning(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 		cold.append("industry")
 	if not cold.is_empty():
 		out.append(_item(Id.PLANNING, Severity.INFO, "Nobody wants more " + " or ".join(cold) + " right now. Wait, or fix what scares people away.", NO_PLACE, "", "demand_low"))
-	if w.buildings.is_empty() and stalled.is_empty():
+	var hw_line: String = CityStart.connection_status_line(w)
+	if not hw_line.is_empty():
+		out.append(_item(Id.PLANNING, Severity.WARN, hw_line, CityStart.highway_anchor_tile(w), "road", "no_highway_connection"))
+	if w.buildings.is_empty() and stalled.is_empty() and hw_line.is_empty():
 		out.append(_item(Id.PLANNING, Severity.INFO, "The land is empty. Lay a road, zone beside it, and add power and water. The Guide shows how.", NO_PLACE, "", "empty_land"))
 	elif out.is_empty():
 		out.append(_item(Id.PLANNING, Severity.GOOD, "Growth is steady and balanced. Keep adding zones beside roads that have power and water.", NO_PLACE, "", "balanced"))
