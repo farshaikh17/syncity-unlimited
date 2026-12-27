@@ -29,6 +29,9 @@ var preview_building: Dictionary = {}
 var _highlight_mm: MultiMeshInstance3D
 var reach_ring: ReachRing = ReachRing.new()
 var _highlight_mat: StandardMaterial3D
+## A see-through copy of the building under the mouse, coloured by whether it fits.
+var _ghost: MeshInstance3D
+var _ghost_mat: StandardMaterial3D
 var _right_press: Vector2 = Vector2.INF
 var _preview_ok: bool = true
 var _streets_off: bool = false
@@ -386,6 +389,22 @@ func _ensure_highlight_mesh() -> void:
 	_highlight_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_highlight_mm)
 	add_child(reach_ring)
+
+	_ghost = MeshInstance3D.new()
+	_ghost.name = "BuildingGhost"
+	var ghost_box: BoxMesh = BoxMesh.new()
+	ghost_box.size = Vector3(1.0, 1.0, 1.0)
+	_ghost.mesh = ghost_box
+	_ghost.material_override = _ghost_mat
+	_ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ghost.visible = false
+	add_child(_ghost)
+
+
+	_ghost_mat = StandardMaterial3D.new()
+	_ghost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_ghost_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_ghost_mat.albedo_color = Color(0.5, 0.6, 1.0, 0.35)
 
 
 func _refresh_highlight() -> void:
