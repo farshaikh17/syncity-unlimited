@@ -166,6 +166,8 @@ static func set_reduce_motion(on: bool) -> void:
 
 ## Switches good/bad colours between green/red and blue/orange in both light and dark modes.
 static func set_colour_blind(on: bool) -> void:
+	if colour_blind == on:
+		return
 	colour_blind = on
 	_apply_palette()
 	if _theme != null:
