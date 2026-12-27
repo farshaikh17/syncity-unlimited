@@ -34,7 +34,7 @@ signal closed()
 
 const CITY_NAMES: Array[String] = ["Riverbend", "Oakhaven", "Silverlake", "Maple Falls", "Brightwater", "Stonebridge", "Westmere", "Clearhill", "Fairview", "Pinecrest"]
 ## How wide each page is, in a screen of 1280.
-const PAGE_WIDTHS: Dictionary = {"home": 340.0, "new": 1120.0, "options": 520.0, "load": 560.0, "settings": 940.0, "controls": 820.0, "help": 680.0, "mods": 680.0, "ai": 680.0, "music": 560.0, "credits": 760.0}
+const PAGE_WIDTHS: Dictionary = {"home": 380.0, "new": 1120.0, "options": 520.0, "load": 600.0, "settings": 940.0, "controls": 820.0, "help": 680.0, "mods": 680.0, "ai": 680.0, "music": 560.0, "credits": 760.0}
 const COLUMN_GAP: int = 24
 const PAGE_INSET: float = 20.0
 ## Tiles along one side -> what the New City page calls it.
@@ -49,6 +49,7 @@ const TIME_IDS: Array[String] = ["cycle", "morning", "noon", "sunset", "night"]
 
 ## The name of the city behind the menu, for "Continue Riverbend".
 var city_name: Callable
+var city_snapshot: Callable
 ## Set by main when the last run never closed.
 var crashed_last_time: bool = false
 var settings: GameSettings
@@ -60,6 +61,8 @@ var _root: Control
 var _panel: PanelContainer
 var _shade: ColorRect
 var _body: VBoxContainer
+var _crash_notice: PanelContainer
+var _continue_picture: TextureRect
 var _message: String = ""
 var _is_start: bool = false
 var _has_city: bool = false
@@ -149,27 +152,40 @@ func _build_ui() -> void:
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.visible = false
 	add_child(_root)
+	_root.resized.connect(_fit_continue_picture)
 	_shade = ColorRect.new()
-	_shade.color = Color(0.02, 0.04, 0.06, 0.45)
 	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(_shade)
 
 	_panel = PanelContainer.new()
-	var glass: StyleBoxFlat = UiTheme.window_box(16)
-	glass.set_content_margin_all(24.0)
-	_panel.add_theme_stylebox_override("panel", glass)
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	_root.add_child(_panel)
 	_body = VBoxContainer.new()
 	_body.add_theme_constant_override("separation", 8)
 	_panel.add_child(_body)
+	_restyle_shell()
+	UiTheme.add_listener(_restyle_shell)
+
+
+func _restyle_shell() -> void:
+	var glass: StyleBoxFlat = UiTheme.window_box(16)
+	glass.set_content_margin_all(24.0)
+	glass.set_corner_radius_all(24)
+	_panel.add_theme_stylebox_override("panel", glass)
+	_shade.color = Color(UiTheme.WINDOW_BG.darkened(0.65), 0.0 if _is_start else 0.38)
 
 
 func _show_page(page: String) -> void:
 	var changed: bool = _page != page
 	_page = page
+	_continue_picture = null
 	# The home page is a narrow strip. The others take the room they need, so nothing has to hide below the edge.
-	var inset: float = 0.0 if page == "home" else PAGE_INSET
+	var inset: float = 24.0 if page == "home" and _is_start else (0.0 if page == "home" else PAGE_INSET)
+	_shade.color.a = 0.0 if _is_start else 0.38
+	if is_instance_valid(_crash_notice):
+		_root.remove_child(_crash_notice)
+		_crash_notice.queue_free()
+		_crash_notice = null
 	_panel.offset_left = inset
 	_panel.offset_top = inset
 	_panel.custom_minimum_size.x = minf(float(PAGE_WIDTHS.get(page, 560.0)), _root.size.x - 2.0 * inset) if _root.size.x > 0.0 else float(PAGE_WIDTHS.get(page, 560.0))
@@ -211,9 +227,10 @@ func _show_page(page: String) -> void:
 	# Once the old page is out, the panel shrinks to what the new one needs.
 	_panel.set_deferred("offset_right", inset)
 	_panel.set_deferred("offset_bottom", -inset)
-	if changed and is_inside_tree():
-		if _page_fade != null:
-			_page_fade.kill()
+	if _page_fade != null:
+		_page_fade.kill()
+	_body.modulate.a = 1.0
+	if changed and is_inside_tree() and not UiTheme.reduce_motion:
 		_body.modulate.a = 0.68
 		_page_fade = create_tween()
 		_page_fade.tween_property(_body, "modulate:a", 1.0, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -244,17 +261,17 @@ func _keyboard_controls(node: Node) -> Control:
 
 
 func _build_home_page() -> void:
-	var title: Label = UiTheme.label("Syncity", 46)
+	var title: Label = _menu_label("Syncity", 52 if _is_start else 46)
 	title.add_theme_constant_override("line_spacing", 0)
 	_body.add_child(title)
 	_body.add_child(UiTheme.label("Unlimited", 16, UiTheme.MUTED))
-	_gap(22)
+	_gap(12 if _is_start else 22)
 	if not _is_start:
 		_big_button("Back to " + _playing_name(), close, true)
 		_big_button("Save City", func() -> void: save_requested.emit())
 		_big_button("City Options", func() -> void: _open("options"))
 	elif _has_city:
-		_big_button("Continue " + _playing_name(), close, true)
+		_build_continue_card()
 	_big_button("New City", func() -> void:
 		_seed = randi_range(1, 999999)
 		_city_name = CITY_NAMES[randi() % CITY_NAMES.size()]
@@ -272,30 +289,130 @@ func _build_home_page() -> void:
 	_big_button("AI Player", func() -> void: _open("ai"))
 	_big_button("Help", func() -> void: _open("help"))
 	_big_button("Controls", func() -> void: _open("controls"))
-	_big_button("Quit" if _is_start else "Save and Quit", func() -> void: quit_requested.emit())
-	_add_version_and_crash_note()
+	if _is_start:
+		_build_start_footer()
+	else:
+		_big_button("Save and Quit", func() -> void: quit_requested.emit())
+		_body.add_child(_note("Version " + CrashLog.version()))
 
 
 func _playing_name() -> String:
 	return str(city_name.call()) if city_name.is_valid() else "City"
 
 
-func _add_version_and_crash_note() -> void:
-	_gap(10)
-	if crashed_last_time and _is_start:
-		var note: Label = UiTheme.label("The game didn't close properly last time. Your last saved city is safe. A report is in last_crash.txt.", 13, UiTheme.WARN)
-		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		note.custom_minimum_size = Vector2(240, 0)
-		_body.add_child(note)
-		_body.add_child(UiTheme.button("Show the report", CrashLog.open_folder))
-	_body.add_child(UiTheme.label("Version " + CrashLog.version(), 12, UiTheme.MUTED))
+func _build_continue_card() -> void:
+	var box: VBoxContainer = _menu_card(_body, 10)
+	var picture := TextureRect.new()
+	_continue_picture = picture
+	_fit_continue_picture()
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(picture)
+	_city_picture(picture)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	box.add_child(row)
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(words)
+	var name_label: Label = _menu_label(_playing_name(), 16)
+	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_label.tooltip_text = _playing_name()
+	words.add_child(name_label)
+	if city_snapshot.is_valid():
+		var snapshot: Dictionary = city_snapshot.call()
+		words.add_child(_note("%s people · Year %d" % [UiTheme.number(int(snapshot["population"])), int(snapshot["year"])]))
+	var play: Button = _menu_button("Continue", close, true)
+	play.custom_minimum_size.x = 112.0
+	play.set_meta("label", "Continue " + _playing_name())
+	play.tooltip_text = str(play.get_meta("label"))
+	row.add_child(play)
+
+
+func _fit_continue_picture() -> void:
+	if not is_instance_valid(_continue_picture):
+		return
+	var height: float = get_viewport().get_visible_rect().size.y if is_inside_tree() else 768.0
+	_continue_picture.custom_minimum_size.y = clampf(height - 650.0, 70.0, 112.0)
+
+
+## Render a single small picture of the city already loaded behind the start menu.
+func _city_picture(picture: TextureRect) -> void:
+	var current: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	if current == null or DisplayServer.get_name() == "headless":
+		picture.hide()
+		return
+	var preview := SubViewport.new()
+	preview.size = Vector2i(640, 228)
+	preview.world_3d = get_viewport().find_world_3d()
+	preview.render_target_update_mode = SubViewport.UPDATE_ONCE
+	picture.add_child(preview)
+	var camera := Camera3D.new()
+	camera.projection = current.projection
+	camera.fov = current.fov
+	camera.size = current.size
+	camera.near = current.near
+	camera.far = current.far
+	camera.cull_mask = current.cull_mask
+	preview.add_child(camera)
+	camera.global_transform = current.global_transform
+	camera.make_current()
+	picture.texture = preview.get_texture()
+
+
+func _build_start_footer() -> void:
+	var foot: HBoxContainer = _row()
+	foot.add_child(_menu_button("Quit", func() -> void: quit_requested.emit()))
+	var version: Label = _note("Version " + CrashLog.version())
+	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	version.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	version.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(version)
+	if not crashed_last_time:
+		return
+	_crash_notice = PanelContainer.new()
+	_crash_notice.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_crash_notice.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_crash_notice.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_crash_notice.offset_right = -UiTheme.SCREEN_EDGE
+	_crash_notice.offset_bottom = -UiTheme.SCREEN_EDGE
+	_root.add_child(_crash_notice)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	_crash_notice.add_child(row)
+	var note: Label = _note("The game didn't close properly. Your last saved city is safe.")
+	note.custom_minimum_size.x = 340.0
+	note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(note)
+	row.add_child(_menu_button("Show the report", CrashLog.open_folder))
+	row.add_child(_menu_button("Dismiss", func() -> void:
+		crashed_last_time = false
+		_crash_notice.hide()))
+
+
+func _menu_card(parent: Container, inset: int = 14) -> VBoxContainer:
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.CARD, UiTheme.RADIUS_CARD, inset))
+	parent.add_child(card)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 8)
+	card.add_child(stack)
+	return stack
+
+
+func _menu_label(words: String, font_size: int) -> Label:
+	var label: Label = UiTheme.label(words, font_size)
+	label.remove_theme_color_override("font_color")
+	return label
 
 
 ## Everything there is to choose stands next to each other: the land, the look and how the city works.
 func _build_new_page() -> void:
 	_head("New City")
 	var page_body: VBoxContainer = _body
-	var columns: Array[VBoxContainer] = _columns([1.15, 1.0, 1.0])
+	var columns: Array[VBoxContainer] = _columns([1.15, 1.0, 1.0], true)
 	_body = columns[0]
 	_body.add_child(UiTheme.label("City name", 16))
 	var name_edit: LineEdit = LineEdit.new()
@@ -469,8 +586,9 @@ func _build_load_page() -> void:
 		_big_button("Open Alder Vale (sample city)", func() -> void: load_city_requested.emit(SaveFiles.RESIDENTIAL_SAMPLE))
 	var entries: Array[Dictionary] = SaveFiles.list()
 	if entries.is_empty():
-		_body.add_child(UiTheme.label("No saved cities yet.", 15, UiTheme.MUTED))
+		_menu_card(_body).add_child(_note("No saved cities yet."))
 		return
+	_body.add_child(_menu_label("Saved cities", 18))
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -480,24 +598,43 @@ func _build_load_page() -> void:
 	scroll.add_child(box)
 	for entry: Dictionary in entries:
 		var path: String = str(entry["path"])
-		var text: String = str(entry.get("name", "City")) + ("  (saved automatically)" if bool(entry["is_auto"]) else "")
-		var details: String = _local_time(float(entry.get("saved_at", 0.0)))
+		var text: String = str(entry.get("name", "City"))
+		var detail_parts: PackedStringArray = []
 		if entry.has("population"):
-			details = "%s people  ·  %s  ·  %s" % [UiTheme.number(int(entry["population"])), UiTheme.money(int(entry["funds"])), details]
+			detail_parts.append("%s people" % UiTheme.number(int(entry["population"])))
+		if entry.has("month"):
+			detail_parts.append("Year %d" % (int(entry["month"]) / 12 + 1))
+		if entry.has("funds"):
+			detail_parts.append(UiTheme.money(int(entry["funds"])))
+		var date: String = _local_time(float(entry.get("saved_at", 0.0)))
 		var btn: Button = UiTheme.button("", func() -> void: load_city_requested.emit(path), "Load " + text)
 		btn.set_meta("label", text)
-		btn.custom_minimum_size = Vector2(0, 58)
+		btn.custom_minimum_size = Vector2(0, 78)
+		btn.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.CARD, UiTheme.RADIUS_CARD, 14))
 		var words: VBoxContainer = VBoxContainer.new()
 		words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 9)
 		words.alignment = BoxContainer.ALIGNMENT_CENTER
 		words.add_theme_constant_override("separation", 2)
 		btn.add_child(words)
-		for label: Label in [UiTheme.label(text, 16), UiTheme.label(details, 13, UiTheme.MUTED)]:
+		for label: Label in [_menu_label(text, 18), _note(" · ".join(detail_parts)), _note("%s · %s" % [save_kind(entry), date])]:
 			label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			label.autowrap_mode = TextServer.AUTOWRAP_OFF
 			label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			words.add_child(label)
+			if not label.text.is_empty():
+				words.add_child(label)
+			else:
+				label.free()
 		box.add_child(btn)
+
+
+static func save_kind(entry: Dictionary) -> String:
+	var folder: String = str(entry.get("path", "")).get_base_dir()
+	if folder == SaveFiles.BEFORE_LOAD_DIR or folder == SaveFiles.DEBT_RECOVERY_DIR:
+		return "Recovery copy"
+	if bool(entry.get("is_auto", false)):
+		return "Autosave"
+	return "Saved city"
 
 
 ## Moments of the city being played that can be gone back to.
@@ -725,30 +862,34 @@ func _row() -> HBoxContainer:
 
 ## A line of the menu. The first one, which most people want, is filled.
 func _big_button(text: String, action: Callable, primary: bool = false) -> void:
+	_body.add_child(_menu_button(text, action, primary))
+
+
+func _menu_button(text: String, action: Callable, primary: bool = false) -> Button:
 	var b: Button = UiTheme.button(text, action)
-	b.custom_minimum_size = Vector2(0, 36)
+	b.custom_minimum_size = Vector2(0, 44 if _is_start or _page != "home" else 36)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.add_theme_font_size_override("font_size", 17)
+	b.add_theme_font_size_override("font_size", 15)
 	if primary:
 		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		b.add_theme_font_override("font", UiTheme.FONT_BOLD)
-		b.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PICKED, 5, 14))
-		b.add_theme_stylebox_override("hover", UiTheme.box(Color.WHITE, 5, 14))
+		b.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PICKED, UiTheme.RADIUS_BUTTON, 14))
+		b.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.PICKED.lightened(0.12), UiTheme.RADIUS_BUTTON, 14))
 		b.add_theme_color_override("font_color", UiTheme.ON_PICKED)
 		b.add_theme_color_override("font_hover_color", UiTheme.ON_PICKED)
 	else:
 		UiTheme.flat(b, 14)
-		b.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.HOVER, 5, 14))
-	_body.add_child(b)
+	UiTheme.enable_keyboard(b)
+	return b
 
 
 ## The top of a page: the way back, then its name.
 func _head(title: String, back_to: String = "home") -> void:
 	var row: HBoxContainer = _row()
 	var back: Button = UiTheme.icon_button("back", "Back", func() -> void: _open(back_to), "Back (Esc)")
-	back.custom_minimum_size = Vector2(36, 36)
+	back.custom_minimum_size = Vector2(44, 44)
 	row.add_child(back)
-	row.add_child(UiTheme.label(title, 26))
+	row.add_child(_menu_label(title, 26))
 	_gap(6)
 
 
@@ -759,7 +900,7 @@ func _note(text: String) -> Label:
 
 
 ## Columns next to each other, as wide as their shares. They scroll together when the screen is too low for them.
-func _columns(shares: Array[float]) -> Array[VBoxContainer]:
+func _columns(shares: Array[float], cards: bool = false) -> Array[VBoxContainer]:
 	var scroll: ScrollContainer = ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -776,7 +917,7 @@ func _columns(shares: Array[float]) -> Array[VBoxContainer]:
 		column.custom_minimum_size = Vector2(100, 0)
 		column.add_theme_constant_override("separation", 7)
 		row.add_child(column)
-		out.append(column)
+		out.append(_menu_card(column) if cards else column)
 	return out
 
 
