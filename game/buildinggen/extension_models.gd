@@ -211,13 +211,22 @@ static func _smoke_filter(st: SurfaceTool, w: float, d: float) -> void:
 
 static func _battery(st: SurfaceTool, w: float, d: float) -> void:
 	LB._slab(st, w, d, LB.CONCRETE.darkened(0.1), STONE)
-	for row: int in range(3):
-		for sx: float in [-0.24, 0.24]:
-			var c: Vector3 = Vector3(sx * w, 1.4, (float(row) - 1.0) * d * 0.29)
-			OPS.add_box(st, c, Vector3(w * 0.40, 2.6, 1.5), LB.WHITE, TRIM, 1.0, 0.3)
-			OPS.add_box(st, c + Vector3(0.0, 0.9, 0.78), Vector3(w * 0.34, 0.22, 0.06), Color(0.36, 0.95, 0.55), SIGN, 1.0, 0.3)
-			for k: int in range(4):
-				OPS.add_box(st, c + Vector3((float(k) - 1.5) * 0.7, -0.2, 0.77), Vector3(0.5, 1.4, 0.05), LB.STEEL, TRIM, 1.0, 0.3)
+	var housing: Color = Color(0.27, 0.40, 0.44)
+	var frame: Color = Color(0.16, 0.22, 0.24)
+	var door: Color = Color(0.72, 0.77, 0.76)
+	var stripe: Color = Color(0.78, 0.64, 0.24)
+	var front: float = d * 0.23
+	# A single equipment hall with three accessible cabinet bays and a clear service apron.
+	OPS.add_box(st, Vector3(0.0, 1.95, -d * 0.10), Vector3(w * 0.86, 3.6, d * 0.66), housing, TRIM, 1.0, 0.3)
+	OPS.add_box(st, Vector3(0.0, 3.85, -d * 0.10), Vector3(w * 0.91, 0.25, d * 0.71), frame, ROOF, 1.0, 0.3)
+	for bay: int in range(3):
+		var x: float = (float(bay) - 1.0) * w * 0.26
+		OPS.add_box(st, Vector3(x, 1.72, front), Vector3(w * 0.22, 2.72, 0.18), door, TRIM, 1.0, 0.3)
+		OPS.add_box(st, Vector3(x, 2.55, front + 0.11), Vector3(w * 0.16, 0.38, 0.05), frame, TRIM, 1.0, 0.3)
+		OPS.add_box(st, Vector3(x, 0.64, front + 0.11), Vector3(w * 0.22, 0.14, 0.05), stripe, SIGN, 1.0, 0.3)
+		OPS.add_box(st, Vector3(x + w * 0.07, 1.47, front + 0.13), Vector3(0.09, 0.30, 0.08), frame, TRIM, 1.0, 0.3)
+	for side: float in [-1.0, 1.0]:
+		LB.add_frustum(st, Vector3(side * w * 0.41, 0.15, d * 0.42), 0.13, 0.13, 0.85, 8, stripe, TRIM)
 
 
 static func _pump_house(st: SurfaceTool, w: float, d: float) -> void:
