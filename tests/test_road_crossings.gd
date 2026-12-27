@@ -124,7 +124,8 @@ static func _test_roundabout_on_crossroads(assert_fn: Callable) -> void:
 				inside += 1
 		assert_fn.call(inside == 0, "No road is left on the island (%d tiles)" % inside)
 		assert_fn.call(_joined(world, Vector2i(5, 30), Vector2i(55, 30)) and _joined(world, Vector2i(30, 5), Vector2i(5, 30)), "All four roads still meet at the roundabout")
-		assert_fn.call(not _road(world, Vector2i(5, 31), Vector2i(55, 31)), "A road cannot be drawn through the island")
+		var row: int = 31 if radius > 1 else 30 # the small one has only its middle tile for an island
+		assert_fn.call(not _road(world, Vector2i(5, row), Vector2i(55, row)), "A road cannot be drawn through the island")
 		world.command_bus.bulldoze(Rect2i(24, 24, 13, 13))
 		assert_fn.call(world.road_graph.extras.centers.is_empty(), "Bulldozing the ring removes its island")
 

@@ -181,6 +181,9 @@ func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 	if circle.z > 0:
 		_collect_round(t, circle, b)
 		return
+	if sim_world.road_graph.extras.line.has(t):
+		_collect_lined(t, b)
+		return
 	# Lamps spaced every 2 tiles on straight/corner pieces + bridges
 	if (t.x + t.y) % 2 == 0:
 		var side_sign: float = 1.0 if ((t.x * 3 + t.y * 5) % 2 == 0) else -1.0
@@ -258,6 +261,33 @@ func _collect_round(t: Vector2i, circle: Vector3i, b: Dictionary) -> void:
 	var p: Vector2 = RoundaboutMesh.on_circle(circle, t, ts) - out * (StreetEdges.half_width(sim_world.road_graph.get_road_type(t), ts) + 0.6)
 	var y: float = maxf(sim_world.terrain.get_tile_height(t.x, t.y), sim_world.terrain.sea_level) + StreetEdges.WALK_TOP
 	_add_lamp(b, Vector3(p.x, y, p.y), atan2(-out.x, -out.y))
+
+
+## A road drawn at an angle or with a bend has lamps beside its true line. The square-set street things would stand on the asphalt.
+func _collect_lined(t: Vector2i, b: Dictionary) -> void:
+	if (t.x + t.y) % 2 != 0:
+		return
+	var rg: RoadGraph = sim_world.road_graph
+	var ts: float = sim_world.terrain.tile_size
+	var along: Vector2 = Vector2.ZERO
+	for i: int in range(4):
+		var n: Vector2i = t + RoadGraph.DIRS[i]
+		if (rg.get_neighbor_mask(t) & (1 << i)) == 0:
+			continue
+		for j: int in range(4):
+			var far: Vector2i = n + RoadGraph.DIRS[j]
+			if far != t and (rg.get_neighbor_mask(n) & (1 << j)) != 0:
+				along += Vector2(far - t).normalized() * (1.0 if along.dot(Vector2(far - t)) >= 0.0 else -1.0)
+	if along.is_zero_approx():
+		return
+	var side: Vector2 = along.normalized().orthogonal() * (1.0 if (t.x * 3 + t.y * 5) % 2 == 0 else -1.0)
+	var at: Vector2 = (Vector2(t) + Vector2(0.5, 0.5) + (rg.extras.line[t] as Vector2)) * ts
+	var p: Vector2 = at + side * (StreetEdges.half_width(rg.get_road_type(t), ts) + 0.6)
+	# A tile that is road itself has no room for a post.
+	if rg.has_road(Vector2i(floori(p.x / ts), floori(p.y / ts))) and Vector2i(floori(p.x / ts), floori(p.y / ts)) != t:
+		return
+	var y: float = maxf(sim_world.terrain.get_tile_height(t.x, t.y), sim_world.terrain.sea_level) + StreetEdges.WALK_TOP
+	_add_lamp(b, Vector3(p.x, y, p.y), atan2(side.x, side.y))
 
 
 func parked_total() -> int:

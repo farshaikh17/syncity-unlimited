@@ -13,9 +13,9 @@ static func run(assert_fn: Callable) -> void:
 	# Place a road tile.
 	assert_fn.call(world.command_bus.place_road(Vector2i(10, 10), Vector2i(20, 10), "road"), "Road extras: road placed")
 
-	# tile_state returns an array of 13 values for a tile with no extras.
+	# tile_state returns an array of 14 values for a tile with no extras.
 	var state: Array = ex.tile_state(Vector2i(10, 10))
-	assert_fn.call(state.size() == 13, "Road extras: tile_state returns 13 values")
+	assert_fn.call(state.size() == 14, "Road extras: tile_state returns 14 values")
 	assert_fn.call(state[0] == null, "Road extras: one_way is null on a plain tile")
 
 	# Set one_way on a tile and verify it shows in tile_state.
