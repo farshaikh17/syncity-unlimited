@@ -123,8 +123,14 @@ void fragment() {
 		albedo = mix(glass, spandrel, clamp(spand + frame * 0.6, 0.0, 1.0));
 		rough = mix(0.45, 0.75, clamp(spand + frame, 0.0, 1.0));
 		spec = 0.10;
-		float lit = step(0.62, h21(vec2(fl * 1.7, bay * 3.1) + idh * 50.0)) * night * (1.0 - spand) * (1.0 - frame);
-		emit = vec3(1.0, 0.70, 0.38) * 0.75 * lit;
+		// Some windows only: each building has its own share (about a fifth to half), each lit window its own strength and warm tone,
+		// and they come on one by one as the evening falls.
+		float wr = h21(vec2(fl * 1.7, bay * 3.1) + idh * 50.0);
+		float occ = mix(0.18, 0.50, idh);
+		float lit = step(wr, night * occ) * (1.0 - spand) * (1.0 - frame);
+		float wstr = mix(0.12, 0.36, h21(vec2(fl * 5.3 + 1.0, bay * 2.7) + idh * 31.0));
+		vec3 wtone = mix(vec3(1.0, 0.50, 0.16), vec3(1.0, 0.70, 0.34), h21(vec2(bay * 1.3, fl * 4.1) + idh2 * 7.0));
+		emit = wtone * wstr * lit;
 		// Shop front: a lit window band with a coloured awning on the street side.
 		if (v < floor_m * 1.2) {
 			float awn = step(0.78, fv) * step(fv, 0.98);
@@ -132,7 +138,7 @@ void fragment() {
 			if (n.z > 0.5 || n.z < -0.5) {
 				albedo = mix(vec3(0.10, 0.12, 0.15), albedo, step(0.82, fv));
 				albedo = mix(albedo, aw, awn);
-				emit = vec3(1.0, 0.78, 0.50) * 0.7 * night * (1.0 - awn);
+				emit = vec3(1.0, 0.66, 0.32) * 0.6 * night * (1.0 - awn);
 			}
 		}
 	}

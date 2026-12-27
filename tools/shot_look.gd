@@ -52,17 +52,20 @@ func _go() -> void:
 	print("| View | Draw calls | Triangles |")
 	print("|---|---:|---:|")
 	for view: String in views:
-		var cam_cfg: Dictionary = CAMERAS.get(view, CAMERAS["mid"]) as Dictionary
+		# "mid@0.72" = the mid camera at time of day 0.72 (file mid_0.72.png); plain names keep their old time.
+		var cam_name: String = view.get_slice("@", 0)
+		var t_of_day: float = float(view.get_slice("@", 1)) if view.contains("@") else (0.04 if view == "night" else 0.42)
+		var cam_cfg: Dictionary = CAMERAS.get(cam_name, CAMERAS["mid"]) as Dictionary
 		var zoom: float = float(cam_cfg["zoom"])
 		var focus: Vector3 = world.terrain.tile_to_world((cam_cfg["tile"] as Vector2i).x, (cam_cfg["tile"] as Vector2i).y)
-		day_night.apply_time(0.04 if view == "night" else 0.42)
+		day_night.apply_time(t_of_day)
 		rig.start_at(focus, zoom)
 		for i: int in range(10):
 			await process_frame
 		var c: Array[int] = _count()
 		print("| %s (%d m) | %d | %d |" % [view, int(zoom), c[0], c[2]])
 		await RenderingServer.frame_post_draw
-		_vp.get_texture().get_image().save_png("%s/%s.png" % [out_dir, view])
+		_vp.get_texture().get_image().save_png("%s/%s.png" % [out_dir, view.replace("@", "_")])
 	quit(0)
 
 

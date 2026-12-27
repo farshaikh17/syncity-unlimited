@@ -43,6 +43,7 @@ var _mmi_parked: Array[Array] = [] # one [near, far] pair for each of PARKED_BOD
 var _near_lights: Array[OmniLight3D] = []
 var _lamp_world_positions: Array[Vector3] = []
 var _night_active: bool = false
+var _lamp_strength: float = 1.0
 ## The lights the cars obey. Without it every lamp stays red.
 var lane_places: LanePlaces
 var _signal_lamps: SignalLamps = SignalLamps.new()
@@ -79,13 +80,15 @@ func set_look(look: String) -> void:
 	_mmi_rails.set_mesh(StreetStyle.railing(look))
 
 
-func set_night(is_night: bool, camera_pos: Vector3 = Vector3.ZERO) -> void:
+## strength is 0 to 1: the lamps warm up through dusk instead of switching on at once.
+func set_night(is_night: bool, camera_pos: Vector3 = Vector3.ZERO, strength: float = 1.0) -> void:
 	_night_active = is_night
+	_lamp_strength = strength
 	if _lamp_bulb_mat != null:
 		_lamp_bulb_mat.emission_enabled = is_night
 		_lamp_bulb_mat.albedo_color = Color(1.0, 0.88, 0.52) if is_night else Color(0.65, 0.66, 0.62)
 	if _pool_mat != null:
-		_pool_mat.set_shader_parameter("intensity", 0.72 if is_night else 0.0)
+		_pool_mat.set_shader_parameter("intensity", 1.0 * strength if is_night else 0.0)
 	if _mmi_pools != null:
 		_mmi_pools.visible = is_night
 	_update_near_lights(camera_pos)
@@ -107,6 +110,7 @@ func _update_near_lights(cam_pos: Vector3) -> void:
 	for i: int in range(_near_lights.size()):
 		if i < ranked.size():
 			_near_lights[i].position = (ranked[i]["p"] as Vector3) + Vector3(0.0, -0.4, 0.0)
+			_near_lights[i].light_energy = 1.6 * _lamp_strength
 			_near_lights[i].visible = true
 		else:
 			_near_lights[i].visible = false
