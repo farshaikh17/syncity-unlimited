@@ -2,41 +2,93 @@
 
 Pictures of the designs, newest group first.
 
-[Decorations](#decorations) · [Industry and farms](#industry-and-farms) · [Advisers](#advisers) · [Services](#services) · [Street buildings](#street-buildings) · [Towers](#towers) · [Houses](#houses) · [In the game](#in-the-game) · [Trees](#trees) · [Target look](#target-look) · [Street items](#street-items) · [Vehicles](#vehicles) · [Earlier work](#earlier-work)
-
-## Decorations
-
-**decorations group4**
-
-![decorations group4](pictures/decorations_decorations_group4.jpg)
-
-**decorations group3**
-
-![decorations group3](pictures/decorations_decorations_group3.jpg)
-
-**decorations group2**
-
-![decorations group2](pictures/decorations_decorations_group2.jpg)
-
-**decorations group1**
-
-![decorations group1](pictures/decorations_decorations_group1.jpg)
-
-## Industry and farms
-
-**industry 8 sheet**
-
-![industry 8 sheet](pictures/industry_industry_8_sheet.jpg)
-
-**farms 4 sheet**
-
-![farms 4 sheet](pictures/industry_farms_4_sheet.jpg)
-
-**industry farms sheet**
-
-![industry farms sheet](pictures/industry_industry_farms_sheet.jpg)
+[Advisers](#advisers) · [Parks](#parks) · [Decorations](#decorations) · [Homes](#homes) · [Industry and farms](#industry-and-farms) · [Services](#services) · [Street buildings](#street-buildings) · [Towers](#towers) · [Houses](#houses) · [In the game](#in-the-game) · [Trees](#trees) · [Target look](#target-look) · [Street items](#street-items) · [Vehicles](#vehicles) · [Earlier work](#earlier-work)
 
 ## Advisers
+
+**adviser health worried strip**
+
+![adviser health worried strip](pictures/advisers_v3_adviser_health_worried_strip.jpg)
+
+**adviser health talking strip**
+
+![adviser health talking strip](pictures/advisers_v3_adviser_health_talking_strip.jpg)
+
+**adviser health calm strip**
+
+![adviser health calm strip](pictures/advisers_v3_adviser_health_calm_strip.jpg)
+
+**adviser safety preview 96px**
+
+![adviser safety preview 96px](pictures/advisers_v3_adviser_safety_preview_96px.gif)
+
+**adviser safety sheet 4states**
+
+![adviser safety sheet 4states](pictures/advisers_v3_adviser_safety_sheet_4states.jpg)
+
+**adviser safety happy strip**
+
+![adviser safety happy strip](pictures/advisers_v3_adviser_safety_happy_strip.jpg)
+
+**adviser safety worried strip**
+
+![adviser safety worried strip](pictures/advisers_v3_adviser_safety_worried_strip.jpg)
+
+**adviser safety talking strip**
+
+![adviser safety talking strip](pictures/advisers_v3_adviser_safety_talking_strip.jpg)
+
+**adviser safety calm strip**
+
+![adviser safety calm strip](pictures/advisers_v3_adviser_safety_calm_strip.jpg)
+
+**adviser roads preview 96px**
+
+![adviser roads preview 96px](pictures/advisers_v3_adviser_roads_preview_96px.gif)
+
+**adviser roads sheet 4states**
+
+![adviser roads sheet 4states](pictures/advisers_v3_adviser_roads_sheet_4states.jpg)
+
+**adviser roads happy strip**
+
+![adviser roads happy strip](pictures/advisers_v3_adviser_roads_happy_strip.jpg)
+
+**adviser roads worried strip**
+
+![adviser roads worried strip](pictures/advisers_v3_adviser_roads_worried_strip.jpg)
+
+**adviser roads talking strip**
+
+![adviser roads talking strip](pictures/advisers_v3_adviser_roads_talking_strip.jpg)
+
+**adviser roads calm strip**
+
+![adviser roads calm strip](pictures/advisers_v3_adviser_roads_calm_strip.jpg)
+
+**adviser money preview 96px**
+
+![adviser money preview 96px](pictures/advisers_v3_adviser_money_preview_96px.gif)
+
+**adviser money sheet 4states**
+
+![adviser money sheet 4states](pictures/advisers_v3_adviser_money_sheet_4states.jpg)
+
+**adviser money happy strip**
+
+![adviser money happy strip](pictures/advisers_v3_adviser_money_happy_strip.jpg)
+
+**adviser money worried strip**
+
+![adviser money worried strip](pictures/advisers_v3_adviser_money_worried_strip.jpg)
+
+**adviser money talking strip**
+
+![adviser money talking strip](pictures/advisers_v3_adviser_money_talking_strip.jpg)
+
+**adviser money calm strip**
+
+![adviser money calm strip](pictures/advisers_v3_adviser_money_calm_strip.jpg)
 
 **adviser money compare**
 
@@ -165,6 +217,66 @@ Pictures of the designs, newest group first.
 **money**
 
 ![money](pictures/advisers_money.jpg)
+
+## Parks
+
+**parks 5 lod sheet**
+
+![parks 5 lod sheet](pictures/parks_parks_5_lod_sheet.jpg)
+
+**parks 5 closeup sheet**
+
+![parks 5 closeup sheet](pictures/parks_parks_5_closeup_sheet.jpg)
+
+## Decorations
+
+**decorations group4**
+
+![decorations group4](pictures/decorations_decorations_group4.jpg)
+
+**decorations group3**
+
+![decorations group3](pictures/decorations_decorations_group3.jpg)
+
+**decorations group2**
+
+![decorations group2](pictures/decorations_decorations_group2.jpg)
+
+**decorations group1**
+
+![decorations group1](pictures/decorations_decorations_group1.jpg)
+
+## Homes
+
+**homes cheap sheet**
+
+![homes cheap sheet](pictures/homes_homes_cheap_sheet.jpg)
+
+**homes villas sheet**
+
+![homes villas sheet](pictures/homes_homes_villas_sheet.jpg)
+
+**homes apartments sheet**
+
+![homes apartments sheet](pictures/homes_homes_apartments_sheet.jpg)
+
+**homes rowhouses sheet**
+
+![homes rowhouses sheet](pictures/homes_homes_rowhouses_sheet.jpg)
+
+## Industry and farms
+
+**industry 8 sheet**
+
+![industry 8 sheet](pictures/industry_industry_8_sheet.jpg)
+
+**farms 4 sheet**
+
+![farms 4 sheet](pictures/industry_farms_4_sheet.jpg)
+
+**industry farms sheet**
+
+![industry farms sheet](pictures/industry_industry_farms_sheet.jpg)
 
 ## Services
 
