@@ -21,7 +21,7 @@ Only the owner merges. Every AI ends with `Ready to merge: <link>` or `Not ready
 ### Owners
 | Owner | Area and jobs, in order | Branch or place |
 |---|---|---|
-| ChatGPT | All menus and screens. Done: Style B, upgrade previews. Now, in order: 1. City Hall and graphs at the side, with tax per income group, 2. adviser to-do list, 3. map views, 4. disaster choices, 5. policies with stamp duty, 6. cheats block achievements, 7. freezes on graphics quality and blue/orange, 8. "why isn't this growing", 9. new city page, 10. money warnings, 11. trade page, 12. ticket prices, 13. save and load page, 14. controls page and small-screen check, 15. city news and names, 16. a walk through every screen | `gpt/style-b` (#618) |
+| ChatGPT | All menus and screens. Done: Style B (on `main`), upgrade previews (still in #618, not on `main`). Now, in order: 1. City Hall and graphs at the side, with tax per income group, 2. adviser to-do list, 3. map views, 4. disaster choices, 5. policies with stamp duty, 6. cheats block achievements, 7. freezes on graphics quality and blue/orange, 8. "why isn't this growing", 9. new city page, 10. money warnings, 11. trade page, 12. ticket prices, 13. save and load page, 14. controls page and small-screen check, 15. city news and names, 16. a walk through every screen | `gpt/style-b` (#618) |
 | Second Claude | The look of the city in the game: night too blue, roofs, new homes, parks, decorations and industry from the part 2 models, variety | `claude/look-night` |
 | Second Claude | Transport and bridges (2.6, 4.3): finished, being tested | #623 |
 | Gemini hourly E and F | Textures, road and traffic logic: finished | Drive |
@@ -38,7 +38,7 @@ Only the owner merges. Every AI ends with `Ready to merge: <link>` or `Not ready
 | Claude (this project) | Connecting Gemini's F, H and I work; testing #623, #626, #627 | `claude/project-thread-mr2nqw` |
 
 ### Merged on 27 December
-#606 to #617 (#615 included #597), #619 to #622 and #624 are on `main`.
+#606 to #617 (#615 included #597), #619 to #622 and #624 are on `main`. #618 stays open for ChatGPT's newest work.
 
 ### Other open pull requests
 - #596: on hold.
