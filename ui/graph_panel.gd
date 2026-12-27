@@ -214,7 +214,7 @@ func _build_ui() -> void:
 	_timeline.add_child(_timeline_list)
 
 	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(250, clampf((get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0) - 220.0, 260.0, 520.0))
+	scroll.custom_minimum_size = Vector2(283, clampf((get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0) - 220.0, 260.0, 520.0))
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(scroll)
 	_list = VBoxContainer.new()
@@ -227,13 +227,14 @@ func _build_ui() -> void:
 		var info: Array = CityHistory.STATS[stat] as Array
 		if str(info[1]) != group:
 			group = str(info[1])
-			_list.add_child(UiTheme.label(group, 14, GROUP_COLORS.get(group, UiTheme.MUTED) as Color))
+			_list.add_child(UiTheme.label(group, 14))
 		var row: HBoxContainer = HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
 		var btn: Button = UiTheme.button(str(info[0]), func() -> void: select_stat(stat))
 		btn.toggle_mode = true
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.custom_minimum_size = Vector2(126, 0)
+		btn.custom_minimum_size = Vector2(155, 0)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.clip_text = true
 		btn.add_theme_font_size_override("font_size", 13)
 		UiTheme.flat(btn, 7)

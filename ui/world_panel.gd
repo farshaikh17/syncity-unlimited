@@ -74,6 +74,7 @@ func _build() -> void:
 	_panel = PanelContainer.new()
 	_panel.anchor_left = 1.0
 	_panel.anchor_right = 1.0
+	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_panel.custom_minimum_size = Vector2(536, 470)
 	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
 	_panel.offset_left = -546.0
@@ -339,6 +340,7 @@ func _fill_districts() -> void:
 	box.add_child(create_row)
 	var district_name := LineEdit.new()
 	district_name.placeholder_text = "District name (optional)"
+	district_name.add_theme_color_override("font_placeholder_color", UiTheme.MUTED)
 	district_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	create_row.add_child(district_name)
 	var create_and_paint := func() -> void:

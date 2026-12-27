@@ -10,7 +10,7 @@ const CATEGORIES: Array[Dictionary] = [
 ]
 ## How wide a page is, without its scroll bar.
 const PAGE_WIDTH: float = 788.0
-const WEALTH: Array[String] = ["Low wealth", "Middle wealth", "High wealth"]
+const WEALTH: Array[String] = ["Low income", "Middle income", "High income"]
 const TABS: Array[String] = ["Money", "Departments", "Loans", "Rules", "Neighbours", "Specialities", "Sights", "Land", "Homes", "Projects", "Goals", "Areas", "Events"]
 const SECTIONS: Array[Dictionary] = [
 	{"name": "Money", "icon": "graphs", "pages": [0, 2]},
@@ -908,7 +908,7 @@ func _build_taxes(parent: HBoxContainer) -> void:
 	income.name = "TaxIncomeGroup"
 	income.tooltip_text = "Choose which income group the tax sliders change"
 	income.add_item("All income groups")
-	for group: String in ["Low income", "Middle income", "High income"]:
+	for group: String in WEALTH:
 		income.add_item(group)
 	income.item_selected.connect(_show_tax_group)
 	taxes.add_child(income)
@@ -1029,11 +1029,9 @@ func _show_note(note: Label, department: String, level: float) -> void:
 func _make_tax_row(cat: int, tier: int) -> HBoxContainer:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
-	var lbl: Label = _money_label(WEALTH[tier - 1], 13, true)
-	lbl.custom_minimum_size = Vector2(98, 0)
-	row.add_child(lbl)
 	var slider: HSlider = HSlider.new()
 	slider.custom_minimum_size = Vector2(120, 20)
+	slider.tooltip_text = "%s tax rate" % WEALTH[tier - 1]
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	UiTheme.enable_keyboard(slider)
