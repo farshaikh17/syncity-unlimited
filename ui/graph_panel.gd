@@ -173,10 +173,12 @@ func _build_ui() -> void:
 	_panel.theme = UiTheme.get_theme()
 	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
 	_panel.visible = false
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	_panel.offset_left = -UiTheme.SCREEN_EDGE
+	_panel.offset_right = -UiTheme.SCREEN_EDGE
 	_panel.offset_top = (UiTheme.TOP_HEIGHT - UiTheme.DESK_HEIGHT) * 0.5
 	_panel.offset_bottom = _panel.offset_top
-	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	add_child(_panel)
 	var root: VBoxContainer = VBoxContainer.new()
@@ -185,7 +187,7 @@ func _build_ui() -> void:
 	var head: HBoxContainer = HBoxContainer.new()
 	head.add_theme_constant_override("separation", 6)
 	root.add_child(head)
-	var title: Label = UiTheme.label("How the city is doing", 22)
+	var title: Label = UiTheme.label("City trends", 22)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	for i: int in range(RANGES.size()):
@@ -254,11 +256,11 @@ func _build_ui() -> void:
 	_title = UiTheme.label("", 18)
 	right.add_child(_title)
 	_chart = Chart.new()
-	_chart.custom_minimum_size = Vector2(520, 300)
+	_chart.custom_minimum_size = Vector2(620, 360)
 	right.add_child(_chart)
 	_summary = UiTheme.label("", 13, UiTheme.MUTED)
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_summary.custom_minimum_size = Vector2(520, 0)
+	_summary.custom_minimum_size = Vector2(620, 0)
 	right.add_child(_summary)
 
 ## The window that WindowKeeper opens and closes one at a time.
@@ -273,6 +275,8 @@ func close() -> void:
 
 ## The big chart: grid, a filled line, labelled ends and a read-out under the mouse.
 class Chart extends Control:
+	const AXIS_INK: Color = Color("#bac9d6")
+
 	var values: PackedFloat32Array = PackedFloat32Array()
 	var stat: String = "population"
 	var first_month: int = 0
@@ -308,9 +312,9 @@ class Chart extends Control:
 
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.06, 0.08, 0.95))
-		var font: Font = ThemeDB.fallback_font
+		var font: Font = UiTheme.FONT
 		if values.size() < 2:
-			draw_string(font, Vector2(20, size.y * 0.5), "Not enough history yet", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiTheme.MUTED)
+			draw_string(font, Vector2(20, size.y * 0.5), "Not enough history yet", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, AXIS_INK)
 			return
 		var lo: float = values[0]
 		var hi: float = values[0]
@@ -328,8 +332,8 @@ class Chart extends Control:
 		for g: int in range(5):
 			var f: float = float(g) / 4.0
 			var y: float = lerpf(bottom, top, f)
-			draw_line(Vector2(left, y), Vector2(right, y), Color(1, 1, 1, 0.08), 1.0)
-			draw_string(font, Vector2(4, y + 4), GraphPanel.format_value(stat, bounds.x + span * f), HORIZONTAL_ALIGNMENT_LEFT, 56, 11, UiTheme.MUTED)
+			draw_line(Vector2(left, y), Vector2(right, y), Color(1, 1, 1, 0.14), 1.0)
+			draw_string(font, Vector2(4, y + 4), GraphPanel.format_value(stat, bounds.x + span * f), HORIZONTAL_ALIGNMENT_LEFT, 56, 12, AXIS_INK)
 		var pts: PackedVector2Array = PackedVector2Array()
 		var n: int = values.size()
 		var stride: int = maxi(1, n / 600)
@@ -352,8 +356,8 @@ class Chart extends Control:
 			var month: int = first_month + m_i
 			if month % 12 == 0 and (month / 12 - first_year) % every == 0:
 				var x: float = lerpf(left, right, float(m_i) / float(n - 1))
-				draw_line(Vector2(x, bottom), Vector2(x, bottom + 4), UiTheme.MUTED, 1.0)
-				draw_string(font, Vector2(x - 14, bottom + 18), "Yr %d" % (month / 12 + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTheme.MUTED)
+				draw_line(Vector2(x, bottom), Vector2(x, bottom + 4), AXIS_INK, 1.0)
+				draw_string(font, Vector2(x - 14, bottom + 18), "Yr %d" % (month / 12 + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, AXIS_INK)
 		if _hover >= 0 and _hover < n:
 			var hx: float = lerpf(left, right, float(_hover) / float(n - 1))
 			var hy: float = lerpf(bottom, top, (values[_hover] - bounds.x) / span)
