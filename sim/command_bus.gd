@@ -96,7 +96,7 @@ func place_shaped_road(start: Vector2i, end: Vector2i, road_type: String, shape:
 	return dispatch(CommandType.PLACE_ROAD, {"start": start, "end": end, "road_type": road_type, "shape": shape, "one_way": one_way, "level": level, "via": via, "upgrade": upgrade})
 
 
-func place_roundabout(center: Vector2i, radius: int = 3, road_type: String = "road") -> bool:
+func place_roundabout(center: Vector2i, radius: int = 1, road_type: String = "road") -> bool:
 	return dispatch(CommandType.PLACE_ROUNDABOUT, {"center": center, "radius": radius, "road_type": road_type})
 
 

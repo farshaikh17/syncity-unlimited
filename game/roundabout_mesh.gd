@@ -90,6 +90,20 @@ static func emit(b: RoadMeshBuilder, st: SurfaceTool, c: Vector2i, radius: int, 
 				var rim: PackedVector2Array = PackedVector2Array([out * start + across * (wide + s * 0.4), out * edge + across * (lane + s * ts * 0.5)])
 				b._emit_edge(st, nowhere, mid, kerb, rim, "road", false)
 
+	# Give-way lines where each arm meets the circle (traffic keeps left, so on the arm's `across` side)
+	for m: Array in mouths:
+		var out: Vector2 = m[0] as Vector2
+		var across: Vector2 = m[1] as Vector2
+		var lane: float = float(m[2])
+		var width: float = float(m[3])
+		var mouth_mid: float = lane + width * 0.5
+		var line_at: float = sqrt(maxf(pow(r + half, 2.0) - mouth_mid * mouth_mid, 0.0)) + 0.35
+		var x: float = 0.25
+		while x + 0.5 <= width:
+			var from: Vector2 = mid + out * line_at + across * (lane + x)
+			b._ribbon_seg(st, nowhere, PackedVector2Array([from, from + across * 0.5]), PackedVector2Array([-out, -out]), 0, 0.18, 0.235, RoadMeshBuilder.PAINT)
+			x += 0.9
+
 	# The pavement round the outside, open where an arm comes in
 	for i: int in range(STEPS):
 		var k0: Vector2 = side[i] * (r + half)

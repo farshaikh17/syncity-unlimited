@@ -601,6 +601,25 @@ func _tiles_to_lane_points(tiles: Array[Vector2i], key: int) -> PackedVector3Arr
 					pts.append(_on_road(mid + before.rotated(before.angle_to(here - mid) * float(s) / 3.0)))
 			pts.append(_on_road(here))
 			continue
+		# On a road drawn at an angle or with a bend, cars follow its true line.
+		if not rg.extras.line.is_empty() and (rg.extras.line.has(tiles[i]) or (i > 0 and rg.extras.line.has(tiles[i - 1])) or (i < n - 1 and rg.extras.line.has(tiles[i + 1]))):
+			var here: Vector2 = _on_line(tiles[i], ts)
+			var before: Vector2 = _on_line(tiles[i - 1], ts) if i > 0 else here
+			var after: Vector2 = _on_line(tiles[i + 1], ts) if i < n - 1 else here
+			var d_in: Vector2 = (here - before if i > 0 else after - here).normalized()
+			var d_out: Vector2 = (after - here if i < n - 1 else here - before).normalized()
+			var keep: float = _lane_offset(tiles[i], ts, outer)
+			var l_in: Vector2 = Vector2(d_in.y, -d_in.x)
+			var l_out: Vector2 = Vector2(d_out.y, -d_out.x)
+			if i == 0:
+				pts.append(_on_road(here + l_in * keep))
+			else:
+				pts.append(_on_road((before + here) * 0.5 + l_in * keep))
+			if i > 0 and i < n - 1:
+				pts.append(_on_road(here + (l_in + l_out).normalized() * keep))
+			if i == n - 1:
+				pts.append(_on_road(here + l_in * keep))
+			continue
 		var din: Vector2 = Vector2(tiles[i] - tiles[i - 1]).normalized() if i > 0 else Vector2(tiles[1] - tiles[0]).normalized()
 		var dout: Vector2 = Vector2(tiles[i + 1] - tiles[i]).normalized() if i < n - 1 else din
 		var off: float = _lane_offset(tiles[i], ts, outer)
@@ -629,6 +648,11 @@ func _tiles_to_lane_points(tiles: Array[Vector2i], key: int) -> PackedVector3Arr
 			var f: float = float(s) / float(CORNER_STEPS)
 			pts.append(_on_road(enter.lerp(ctrl, f).lerp(ctrl.lerp(leave, f), f)) + Vector3(0.0, up, 0.0))
 	return pts
+
+
+## The point of a tile that its road really passes, in metres.
+func _on_line(tile: Vector2i, ts: float) -> Vector2:
+	return (Vector2(tile) + Vector2(0.5, 0.5) + (sim_world.road_graph.extras.line.get(tile, Vector2.ZERO) as Vector2)) * ts
 
 
 func _lane_offset(tile: Vector2i, ts: float, outer: bool) -> float:
