@@ -57,11 +57,11 @@ A new city hides locked tools (`sim/beginner.gd`), so the owner thought highways
 ## 5. Look
 | Id | What | Who |
 |---|---|---|
-| 5.1 | The owner's own models in the game, looking like the originals (`docs/HANDOFF.md` section 7) | Gemini |
-| 5.2 | Many more buildings for services, power, water and sewage | Gemini picks models; wired in after 5.1 |
-| 5.3 | The maps look bad | Proposal with pictures first, then build |
-| 5.4 | Paths and footpaths look poor | With 5.3 |
-| 5.5 | Before the final playthrough: advisers with a 3D, animated look instead of flat portraits that look AI-made | Owner not decided |
+| 5.1 | The owner's own models in the game, looking like the originals (`docs/HANDOFF.md` section 7) | Second Claude |
+| 5.2 | Many more buildings for services, power, water and sewage | Gemini Blender 2 |
+| 5.3 | The maps look bad | Second Claude |
+| 5.4 | Paths and footpaths look poor | Second Claude |
+| 5.5 | Before the final playthrough: advisers with a 3D, animated look instead of flat portraits that look AI-made | Gemini Blender 3 (pictures); ChatGPT (screens) |
 
 ## 6. Testing
 | Id | What | Good looks like | Prove it |
@@ -71,4 +71,14 @@ A new city hides locked tools (`sim/beginner.gd`), so the owner thought highways
 **Keep:** clicking buildings and cars is quick, road information reads well, curved roads look great, likes and dislikes are good, small traders can be switched on and off.
 
 ## Who does what
-One owner per item: see the table in [BOARD.md](BOARD.md).
+A job keeps its owner until it is finished or the owner of the project moves it. Full table: [BOARD.md](BOARD.md).
+
+| Items | Owner |
+|---|---|
+| 1.1 to 1.7, 2.2, 2.8, 4.1, 4.2, 4.4, 4.5 | ChatGPT |
+| 2.1, 2.3 | OpenCode Build 1 |
+| 2.4, undo in 2.9 | no owner yet |
+| 2.5, 2.7, lights and signs in 2.9 | Gemini hourly F |
+| 2.6, 4.3 | Second Claude |
+| 3.1 to 3.4 | Gemini Code 1 Tools |
+| 6.1 | Gemini hourly G |

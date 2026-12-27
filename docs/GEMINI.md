@@ -14,28 +14,26 @@ One list for Gemini chats and a scheduled Gemini run. No pasted prompt is needed
 
 Item numbers in brackets are in [PLAYTEST-1.md](PLAYTEST-1.md).
 
-## Code queue, in this order
-| Id | Job | Now |
+## Code jobs, one owner each
+A job keeps its owner until it is finished or the owner of the project moves it.
+
+| Id | Job | Owner |
 |---|---|---|
-| G-01 | Finding tools (3.1 to 3.4) | Chat 3, running or next |
-| G-02 | Approved models into `assets/models/owner`, listed in `assets/CREDITS.md` | Chat 4, running |
-| G-03 | The look of the maps (5.3) | Chat 5, running |
-| G-04 | Use the approved models in the game with near, middle and far versions; homes and shops first (5.1) | |
-| G-05 | Road bends and diagonals (2.5) | |
-| G-06 | Automatic bridges and tunnels (2.6): **not Gemini**, the second Claude does it | taken |
-| G-07 | Small roundabout: it exists, the size is wrong (2.7) | |
-| G-08 | Traffic lights and stop signs (2.9; undo is OpenCode's clean undo pull request) | |
-| G-09 | Automatic buses and one shared rail network (4.3): **not Gemini**, the second Claude does it | taken |
-| G-10 | Service buildings and advisers into the game, once they are made (5.2, 5.5) | |
+| G-01 | Finding tools (3.1 to 3.4) | Code 1 Tools |
+| G-02, G-03, G-04 | Models in the game, look of the maps | **not Gemini**: the second Claude |
+| G-05, G-07, G-08 | Road bends (2.5), small roundabout (2.7), lights and signs (2.9) | hourly F, saved in Drive |
+| G-06, G-09 | Bridges and tunnels (2.6), transport (4.3) | **not Gemini**: the second Claude |
+| G-10 | Gemini's finished buildings into the game | Claude in this project |
+| E | Textures | hourly E, saved in Drive |
+| G | Sample cities and the main test city (6.1) | hourly G, saved in Drive |
 
-## Blender queue
-At most 3 chats use Blender at once. **The scheduled run never takes these.** Work outside the repository; the owner approves pictures first.
+Hourly tasks save their work in Drive; rules 3 and 6 above apply only to work committed on the laptop.
 
-| Id | Job |
+## Blender jobs
+At most 3 chats use Blender at once. The hourly tasks never take these. Work outside the repository; the owner approves pictures first.
+
+| Chat | Job |
 |---|---|
-| B-01 | The rest of the numbered and named buildings |
-| B-02 | 16 service buildings |
-| B-03 | 7 animated advisers |
-| B-04 | Industry and farms |
-| B-05 | Landmarks and rewards |
-| B-06 | Parks and playgrounds |
+| Blender 1 | Towers and houses |
+| Blender 2 | Street buildings, services, parks, landmarks |
+| Blender 3 | Advisers' 3D pictures |
