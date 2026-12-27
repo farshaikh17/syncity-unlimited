@@ -16,14 +16,18 @@ static func at(w: SimWorld, tile: Vector2i) -> Dictionary:
 	if not w.terrain.in_tile_bounds(tile.x, tile.y):
 		return {"kind": Kind.NONE}
 	if not w.get_building_at(tile.x, tile.y).is_empty():
-		return building(w, tile)
+		var result: Dictionary = building(w, tile)
+		result["growth"] = GrowthDiagnosis.at(w, tile)
+		return result
 	if w.road_graph.has_road(tile):
 		return road(w, tile)
 	if w.slums.homes.has(tile):
 		return slum(w, tile)
 	if w.slums.improved.has(tile):
 		return improved_home(w, tile)
-	return land(w, tile)
+	var result: Dictionary = land(w, tile)
+	result["growth"] = GrowthDiagnosis.at(w, tile)
+	return result
 
 
 ## A slum home the city has put right.

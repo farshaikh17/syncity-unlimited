@@ -136,6 +136,7 @@ func _run_captures() -> void:
 		shots.append({"name": "ui_disaster_choices", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_policies", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_cheat_warning", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_growth_reason", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_settings_applying", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 
 	var report: Dictionary = {
@@ -153,7 +154,7 @@ func _run_captures() -> void:
 	}
 
 	for shot: Dictionary in shots:
-		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]) in ["ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_settings_applying"])):
+		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]) in ["ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying"])):
 			continue
 		_apply_shot(shot)
 		await _wait_frames(2 if str(shot["name"]) == "ui_settings_applying" else FRAMES_PER_SHOT)
@@ -237,8 +238,11 @@ func _apply_shot(shot: Dictionary) -> void:
 		if not map.is_map_open():
 			map.toggle_map()
 		_info_overlay.set_mode(InfoViewOverlay.ViewMode.POWER)
+	elif str(shot["name"]) == "ui_growth_reason":
+		_capture_growth_reason()
 	elif str(shot["name"]) == "ui_settings_applying":
 		(_main.get_node("CheatPanel") as CheatPanel).close()
+		(_main.get_node("BuildingInfoPanel") as BuildingInfoPanel).close()
 		var menu: MainMenu = _main.get_node("MainMenu") as MainMenu
 		menu.visible = true
 		menu._open("settings")
@@ -263,6 +267,28 @@ func _apply_shot(shot: Dictionary) -> void:
 		var panel: WorldPanel = (_main.get("world_host") as WorldHost).panel
 		panel._disaster_kind = "earthquake"
 		panel.show_page("Disasters")
+
+
+## Inspect a real occupied or empty lot through the same signal used by the mouse.
+func _capture_growth_reason() -> void:
+	(_main.get_node("CheatPanel") as CheatPanel).close()
+	var tile: Vector2i = Vector2i(-1, -1)
+	for b: Dictionary in _world.buildings.values():
+		var origin: Vector2i = b["origin"]
+		var q: Dictionary = GrowthDiagnosis.at(_world, origin)
+		if tile.x < 0:
+			tile = origin
+		if str(q.get("code", "")) in ["power", "water", "jobs", "deliveries", "desirability"]:
+			tile = origin
+			break
+	if tile.x < 0:
+		push_warning("No developed lot for growth reason capture")
+		return
+	var panel: BuildingInfoPanel = _main.get_node("BuildingInfoPanel") as BuildingInfoPanel
+	panel.visible = true
+	(_main.get("tool_controller") as ToolController).tile_clicked.emit(tile)
+	_cam_rig.position = _world.terrain.tile_to_world(tile.x, tile.y)
+	_cam_rig._apply_transform()
 
 
 ## Exercise the real upgrade row's hover and purchase signals for the review pictures.
