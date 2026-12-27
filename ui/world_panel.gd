@@ -92,6 +92,7 @@ func _build() -> void:
 	side.add_theme_constant_override("separation", 2)
 	halves.add_child(side)
 	var title: Label = UiTheme.label("World", 20)
+	title.remove_theme_color_override("font_color")
 	title.custom_minimum_size = Vector2(0, 34)
 	side.add_child(title)
 	halves.add_child(VSeparator.new())
@@ -101,9 +102,16 @@ func _build() -> void:
 	var head: HBoxContainer = HBoxContainer.new()
 	right.add_child(head)
 	_page_title = UiTheme.label("", 18)
+	_page_title.remove_theme_color_override("font_color")
 	_page_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_page_title)
-	head.add_child(UiTheme.close_button(toggle))
+	var close_button: Button = UiTheme.close_button(toggle)
+	head.add_child(close_button)
+	var close_icon: ToolIcon = close_button.get_child(0) as ToolIcon
+	UiTheme.add_listener(func() -> void:
+		if is_instance_valid(close_icon):
+			close_icon.set_tint(UiTheme.TEXT)
+			_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14)))
 	_tabs = TabContainer.new()
 	_tabs.tabs_visible = false
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
