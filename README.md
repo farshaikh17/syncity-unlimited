@@ -2,7 +2,159 @@
 
 Pictures of the designs, newest group first.
 
-[Street buildings](#street-buildings) · [Towers](#towers) · [Houses](#houses) · [In the game](#in-the-game) · [Services](#services) · [Advisers](#advisers) · [Industry and farms](#industry-and-farms) · [Trees](#trees) · [Target look](#target-look) · [Street items](#street-items) · [Vehicles](#vehicles) · [Earlier work](#earlier-work)
+[Advisers](#advisers) · [Services](#services) · [Street buildings](#street-buildings) · [Towers](#towers) · [Houses](#houses) · [In the game](#in-the-game) · [Industry and farms](#industry-and-farms) · [Trees](#trees) · [Target look](#target-look) · [Street items](#street-items) · [Vehicles](#vehicles) · [Earlier work](#earlier-work)
+
+## Advisers
+
+**adviser money compare**
+
+![adviser money compare](pictures/advisers_v2_adviser_money_compare.jpg)
+
+**adviser money happy sheet**
+
+![adviser money happy sheet](pictures/advisers_v2_adviser_money_happy_sheet.jpg)
+
+**adviser money worried sheet**
+
+![adviser money worried sheet](pictures/advisers_v2_adviser_money_worried_sheet.jpg)
+
+**adviser money talking sheet**
+
+![adviser money talking sheet](pictures/advisers_v2_adviser_money_talking_sheet.jpg)
+
+**adviser money calm sheet**
+
+![adviser money calm sheet](pictures/advisers_v2_adviser_money_calm_sheet.jpg)
+
+**adviser money preview 96px**
+
+![adviser money preview 96px](pictures/advisers_v2_adviser_money_preview_96px.gif)
+
+**adviser money sheet 4states**
+
+![adviser money sheet 4states](pictures/advisers_v2_adviser_money_sheet_4states.jpg)
+
+**adviser money happy strip**
+
+![adviser money happy strip](pictures/advisers_v2_adviser_money_happy_strip.jpg)
+
+**adviser money worried strip**
+
+![adviser money worried strip](pictures/advisers_v2_adviser_money_worried_strip.jpg)
+
+**adviser money talking strip**
+
+![adviser money talking strip](pictures/advisers_v2_adviser_money_talking_strip.jpg)
+
+**adviser money idle strip**
+
+![adviser money idle strip](pictures/advisers_v2_adviser_money_idle_strip.jpg)
+
+**adviser environment preview**
+
+![adviser environment preview](pictures/advisers_adviser_environment_preview.gif)
+
+**adviser environment sheet**
+
+![adviser environment sheet](pictures/advisers_adviser_environment_sheet.jpg)
+
+**adviser power water preview**
+
+![adviser power water preview](pictures/advisers_adviser_power_water_preview.gif)
+
+**adviser power water sheet**
+
+![adviser power water sheet](pictures/advisers_adviser_power_water_sheet.jpg)
+
+**adviser schools preview**
+
+![adviser schools preview](pictures/advisers_adviser_schools_preview.gif)
+
+**adviser schools sheet**
+
+![adviser schools sheet](pictures/advisers_adviser_schools_sheet.jpg)
+
+**adviser health preview**
+
+![adviser health preview](pictures/advisers_adviser_health_preview.gif)
+
+**adviser health sheet**
+
+![adviser health sheet](pictures/advisers_adviser_health_sheet.jpg)
+
+**adviser safety preview**
+
+![adviser safety preview](pictures/advisers_adviser_safety_preview.gif)
+
+**adviser safety sheet**
+
+![adviser safety sheet](pictures/advisers_adviser_safety_sheet.jpg)
+
+**adviser roads preview**
+
+![adviser roads preview](pictures/advisers_adviser_roads_preview.gif)
+
+**adviser roads sheet**
+
+![adviser roads sheet](pictures/advisers_adviser_roads_sheet.jpg)
+
+**adviser money preview**
+
+![adviser money preview](pictures/advisers_adviser_money_preview.gif)
+
+**adviser money sheet**
+
+![adviser money sheet](pictures/advisers_adviser_money_sheet.jpg)
+
+**utilities**
+
+![utilities](pictures/advisers_utilities.jpg)
+
+**environment**
+
+![environment](pictures/advisers_environment.jpg)
+
+**transport**
+
+![transport](pictures/advisers_transport.jpg)
+
+**education**
+
+![education](pictures/advisers_education.jpg)
+
+**health**
+
+![health](pictures/advisers_health.jpg)
+
+**safety**
+
+![safety](pictures/advisers_safety.jpg)
+
+**money**
+
+![money](pictures/advisers_money.jpg)
+
+## Services
+
+**check Police Small**
+
+![check Police Small](pictures/services_check_Police_Small.jpg)
+
+**services group4**
+
+![services group4](pictures/services_services_group4.jpg)
+
+**services group3**
+
+![services group3](pictures/services_services_group3.jpg)
+
+**services group2**
+
+![services group2](pictures/services_services_group2.jpg)
+
+**services group1**
+
+![services group1](pictures/services_services_group1.jpg)
 
 ## Street buildings
 
@@ -103,110 +255,6 @@ Pictures of the designs, newest group first.
 **01 overview**
 
 ![01 overview](pictures/showcase_01_overview.jpg)
-
-## Services
-
-**services group4**
-
-![services group4](pictures/services_services_group4.jpg)
-
-**services group3**
-
-![services group3](pictures/services_services_group3.jpg)
-
-**services group2**
-
-![services group2](pictures/services_services_group2.jpg)
-
-**services group1**
-
-![services group1](pictures/services_services_group1.jpg)
-
-## Advisers
-
-**adviser environment preview**
-
-![adviser environment preview](pictures/advisers_adviser_environment_preview.gif)
-
-**adviser environment sheet**
-
-![adviser environment sheet](pictures/advisers_adviser_environment_sheet.jpg)
-
-**adviser power water preview**
-
-![adviser power water preview](pictures/advisers_adviser_power_water_preview.gif)
-
-**adviser power water sheet**
-
-![adviser power water sheet](pictures/advisers_adviser_power_water_sheet.jpg)
-
-**adviser schools preview**
-
-![adviser schools preview](pictures/advisers_adviser_schools_preview.gif)
-
-**adviser schools sheet**
-
-![adviser schools sheet](pictures/advisers_adviser_schools_sheet.jpg)
-
-**adviser health preview**
-
-![adviser health preview](pictures/advisers_adviser_health_preview.gif)
-
-**adviser health sheet**
-
-![adviser health sheet](pictures/advisers_adviser_health_sheet.jpg)
-
-**adviser safety preview**
-
-![adviser safety preview](pictures/advisers_adviser_safety_preview.gif)
-
-**adviser safety sheet**
-
-![adviser safety sheet](pictures/advisers_adviser_safety_sheet.jpg)
-
-**adviser roads preview**
-
-![adviser roads preview](pictures/advisers_adviser_roads_preview.gif)
-
-**adviser roads sheet**
-
-![adviser roads sheet](pictures/advisers_adviser_roads_sheet.jpg)
-
-**adviser money preview**
-
-![adviser money preview](pictures/advisers_adviser_money_preview.gif)
-
-**adviser money sheet**
-
-![adviser money sheet](pictures/advisers_adviser_money_sheet.jpg)
-
-**utilities**
-
-![utilities](pictures/advisers_utilities.jpg)
-
-**environment**
-
-![environment](pictures/advisers_environment.jpg)
-
-**transport**
-
-![transport](pictures/advisers_transport.jpg)
-
-**education**
-
-![education](pictures/advisers_education.jpg)
-
-**health**
-
-![health](pictures/advisers_health.jpg)
-
-**safety**
-
-![safety](pictures/advisers_safety.jpg)
-
-**money**
-
-![money](pictures/advisers_money.jpg)
 
 ## Industry and farms
 
