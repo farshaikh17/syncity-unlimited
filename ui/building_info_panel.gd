@@ -16,6 +16,7 @@ var _likes_box: VBoxContainer
 var _dislikes_box: VBoxContainer
 var _problem_label: Label
 var _extensions: ExtensionList
+var _extension_view: ExtensionView
 var _road_actions: RoadActions
 var _details: Button
 var _details_tile: Vector2i = Vector2i(-1, -1)
@@ -23,7 +24,8 @@ var _selected_tile: Vector2i = Vector2i(-1, -1)
 var _controller: ToolController
 
 
-func setup(p_world: SimWorld, p_controller: ToolController) -> void:
+func setup(p_world: SimWorld, p_controller: ToolController, p_extension_view: ExtensionView = null) -> void:
+	_extension_view = p_extension_view
 	_sim_world = p_world
 	_controller = p_controller
 	_build_ui()
@@ -192,6 +194,7 @@ func _show(tile: Vector2i, title: String) -> void:
 	_shrink_later()
 	_body_label.visible = false
 	_extensions.visible = false
+	_clear_upgrade_preview()
 	_road_actions.visible = false
 	_details.visible = false
 	_rows.visible = true
@@ -207,6 +210,7 @@ func _shrink_later() -> void:
 
 
 func _hide() -> void:
+	_clear_upgrade_preview()
 	_clear_reach()
 	_panel.visible = false
 	route_changed.emit([])
@@ -293,6 +297,15 @@ func _build_ui() -> void:
 	_extensions = ExtensionList.new()
 	_extensions.visible = false
 	_extensions.added.connect(inspect_tile)
+	_extensions.preview_requested.connect(func(tile: Vector2i, id: String, spot: Vector2i) -> void:
+		if is_instance_valid(_extension_view):
+			_extension_view.show_preview(tile, id, spot)
+	)
+	_extensions.preview_cleared.connect(_clear_upgrade_preview)
+	_panel.visibility_changed.connect(func() -> void:
+		if not _panel.is_visible_in_tree():
+			_clear_upgrade_preview()
+	)
 	vbox.add_child(_extensions)
 
 ## The window that WindowKeeper opens and closes one at a time.
@@ -303,3 +316,8 @@ func get_window_control() -> Control:
 func close() -> void:
 	if _panel != null:
 		_hide()
+
+
+func _clear_upgrade_preview() -> void:
+	if is_instance_valid(_extension_view):
+		_extension_view.clear_preview()

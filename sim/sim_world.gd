@@ -897,7 +897,7 @@ func _handle_place_service(payload: Dictionary) -> bool:
 
 func _handle_extend(payload: Dictionary) -> bool:
 	var tile: Vector2i = payload.get("tile", Vector2i(-1, -1)) as Vector2i
-	var problem: String = Extensions.build(self, tile, str(payload.get("id", "")))
+	var problem: String = Extensions.build(self, tile, str(payload.get("id", "")), payload.get("spot", Extensions.AUTO_SPOT) as Vector2i)
 	if not problem.is_empty():
 		return _fail_action(problem)
 	if Extensions.is_utility(self, tile):

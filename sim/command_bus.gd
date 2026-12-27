@@ -63,8 +63,8 @@ func place_service(tile: Vector2i, service_id: String) -> bool:
 
 
 ## Adds an extension to the public building that stands on this tile.
-func extend(tile: Vector2i, extension_id: String) -> bool:
-	return dispatch(CommandType.EXTEND, {"tile": tile, "id": extension_id})
+func extend(tile: Vector2i, extension_id: String, spot: Vector2i = Extensions.AUTO_SPOT) -> bool:
+	return dispatch(CommandType.EXTEND, {"tile": tile, "id": extension_id, "spot": spot})
 
 
 ## Pays to promote one thing the city is known for; an empty name stops it.

@@ -125,6 +125,9 @@ func _run_captures() -> void:
 
 	if not _block_theme.is_empty():
 		shots = ShowcaseBlock.shots(ts)
+	else:
+		shots.append({"name": "ui_upgrade_preview", "focus": Vector3(66.0 * ts, 3.0, 55.0 * ts), "dist": 76.0, "yaw": -32.0, "pitch": 38.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_upgrade_built", "focus": Vector3(66.0 * ts, 3.0, 55.0 * ts), "dist": 76.0, "yaw": -32.0, "pitch": 38.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 
 	var report: Dictionary = {
 		"task_id": _task_id,
@@ -141,7 +144,7 @@ func _run_captures() -> void:
 	}
 
 	for shot: Dictionary in shots:
-		if not _only.is_empty() and not _only.has(str(shot["name"])):
+		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and str(shot["name"]).begins_with("ui_upgrade_")):
 			continue
 		_apply_shot(shot)
 		await _wait_frames(FRAMES_PER_SHOT)
@@ -213,6 +216,31 @@ func _apply_shot(shot: Dictionary) -> void:
 		child.visible = show_ui and bool(_hud_visibility[child])
 	(_main.get_node("ProblemIcons") as Node3D).visible = show_ui
 	_info_overlay.set_mode(int(shot["info"]) as InfoViewOverlay.ViewMode)
+	if str(shot["name"]).begins_with("ui_upgrade_"):
+		_capture_upgrade(str(shot["name"]) == "ui_upgrade_built")
+
+
+## Exercise the real upgrade row's hover and purchase signals for the review pictures.
+func _capture_upgrade(buy: bool) -> void:
+	var tile: Vector2i = Vector2i(65, 54)
+	var panel: BuildingInfoPanel = _main.get_node("BuildingInfoPanel") as BuildingInfoPanel
+	panel.visible = true
+	panel.inspect_tile(tile)
+	for node: Node in panel.get_window_control().find_children("*", "OptionButton", true, false):
+		var side: OptionButton = node as OptionButton
+		if not side.disabled and side.item_count > 1:
+			side.select(1)
+			side.item_selected.emit(1)
+			break
+	for node: Node in panel.get_window_control().find_children("*", "Button", true, false):
+		var button: Button = node as Button
+		if button.text.begins_with("Buy") and not button.disabled:
+			if buy:
+				button.pressed.emit()
+			else:
+				button.mouse_entered.emit()
+			return
+	push_warning("No available police upgrade for the capture")
 
 
 func _measure_exposure(img: Image) -> Dictionary:

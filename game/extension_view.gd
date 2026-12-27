@@ -6,9 +6,11 @@ var sim_world: SimWorld
 var facade_material: Material
 var _instance_count: int = 0
 var _last_key: int = 0
+var _preview: Node3D
 
 
 func setup(p_world: SimWorld, p_facade_material: Material) -> void:
+	clear_preview()
 	sim_world = p_world
 	facade_material = p_facade_material
 	_last_key = 0
@@ -42,6 +44,7 @@ func rebuild() -> void:
 	if key == _last_key:
 		return
 	_last_key = key
+	clear_preview()
 	UtilityView.clear_children(self)
 	_instance_count = found.size()
 	var ts: float = sim_world.terrain.tile_size
@@ -54,11 +57,8 @@ func rebuild() -> void:
 		var tile: Vector2i = f["tile"] as Vector2i
 		var origin: Vector2i = f["origin"] as Vector2i
 		var size: Vector2i = f["size"] as Vector2i
-		var yaw: float = UtilityView.yaw_toward_road(sim_world, tile, Vector2i.ONE)
-		if not _touches_road(tile):
-			yaw = UtilityView.yaw_toward_road(sim_world, origin, size)
-		var pos: Vector3 = Vector3((float(tile.x) + 0.5) * ts, UtilityView.footprint_ground(sim_world, tile, Vector2i.ONE), (float(tile.y) + 0.5) * ts)
-		(by_id[id] as Array[Transform3D]).append(Transform3D(Basis(Vector3.UP, yaw), pos))
+		(by_id[id] as Array[Transform3D]).append(_extension_transform(tile, origin, size))
+
 	for id_v: Variant in by_id.keys():
 		var mesh: ArrayMesh = LandmarkBuilder.get_mesh(str(id_v), Vector2i.ONE, ts)
 		UtilityView.fill_multimesh(self, "Extension_" + str(id_v), mesh, facade_material, by_id[id_v] as Array[Transform3D])
@@ -69,3 +69,62 @@ func _touches_road(tile: Vector2i) -> bool:
 		if sim_world.road_graph.has_road(tile + d):
 			return true
 	return false
+
+func _extension_transform(tile: Vector2i, origin: Vector2i, size: Vector2i) -> Transform3D:
+	var ts: float = sim_world.terrain.tile_size
+	var yaw: float = UtilityView.yaw_toward_road(sim_world, tile, Vector2i.ONE)
+	if not _touches_road(tile):
+		yaw = UtilityView.yaw_toward_road(sim_world, origin, size)
+	var pos: Vector3 = Vector3((float(tile.x) + 0.5) * ts, UtilityView.footprint_ground(sim_world, tile, Vector2i.ONE), (float(tile.y) + 0.5) * ts)
+	return Transform3D(Basis(Vector3.UP, yaw), pos)
+
+
+## The actual upgrade geometry, at exactly the selected position. Never changes the simulation.
+func show_preview(tile: Vector2i, id: String, spot: Vector2i) -> void:
+	clear_preview()
+	if sim_world == null or not Extensions.defs().has(id):
+		return
+	var b: Dictionary = Extensions.building_at(sim_world, tile)
+	var def: Dictionary = Extensions.defs()[id]
+	if b.is_empty() or not (def["for"] as Array).has(str(b["def_id"])):
+		return
+	var origin: Vector2i = b["origin"]
+	var size: Vector2i = b["size"]
+	var ts: float = sim_world.terrain.tile_size
+	if not bool(def.get("stack", false)) and not Extensions.side_spots(sim_world, b).values().has(spot):
+		return
+	var part: MeshInstance3D = MeshInstance3D.new()
+	if bool(def.get("stack", false)):
+		part.mesh = FutureLandmarks.upgrade_mesh(id, size, ts, Extensions.levels(b))
+		var pos: Vector3 = Vector3((origin.x + size.x * 0.5) * ts, UtilityView.footprint_ground(sim_world, origin, size), (origin.y + size.y * 0.5) * ts)
+		part.transform = Transform3D(Basis(Vector3.UP, UtilityView.yaw_toward_road(sim_world, origin, size)), pos)
+	else:
+		part.mesh = LandmarkBuilder.get_mesh(id, Vector2i.ONE, ts)
+		part.transform = _extension_transform(spot, origin, size)
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(1.0, 0.72, 0.28, 0.48)
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	part.material_override = mat
+	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_preview = Node3D.new()
+	_preview.name = "UpgradePreview"
+	add_child(_preview)
+	_preview.add_child(part)
+	var price: Label3D = Label3D.new()
+	price.text = "%s • $%d" % [str(def["name"]), int(def["cost"]) + sim_world.deposits.materials_bill(sim_world, def)]
+	price.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	price.no_depth_test = true
+	price.fixed_size = true
+	price.pixel_size = 0.005
+	price.font_size = 32
+	price.modulate = Color(1.0, 0.84, 0.53)
+	price.position = part.position + Vector3.UP * (part.mesh.get_aabb().end.y + 2.0)
+	_preview.add_child(price)
+
+
+func clear_preview() -> void:
+	if is_instance_valid(_preview):
+		remove_child(_preview)
+		_preview.queue_free()
+	_preview = null

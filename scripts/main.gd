@@ -807,7 +807,7 @@ func bind_world(p_world: SimWorld) -> void:
 		ambience.set_world(sim_world)
 	info_view_bar.setup(info_view_overlay)
 	route_overlay.setup(sim_world.terrain)
-	building_info_panel.setup(sim_world, tool_controller)
+	building_info_panel.setup(sim_world, tool_controller, extension_view)
 	problem_icons.setup(sim_world)
 	day_night.setup(sim_world, world_env, sun_light, camera_rig)
 	day_night.set_road_furniture(road_mesh_builder.get_furniture())
