@@ -50,7 +50,7 @@ const ITEMS: Dictionary = {
 		{"label": "Traffic lights", "tool": "junction_lights", "price": "$800", "text": "Passes far more cars than stop signs. Click a junction; click again for automatic."},
 		{"label": "Stop signs", "tool": "junction_stop", "price": "$100", "text": "Cheap control for quiet junctions. Click a junction; click again for automatic."},
 		{"label": "Turning lanes", "tool": "lanes", "text": "Choose where each lane of a junction leads, or forbid a turn. Click a junction. Free."},
-		{"label": "Roundabout", "tool": "roundabout", "unlock": "roundabout", "price": "from $240", "text": "Keeps traffic moving without lights. Click to place."},
+		{"label": "Roundabout", "tool": "roundabout", "unlock": "roundabout", "price": "from $80", "text": "A small one-way roundabout. Click a crossroads or open ground."},
 		{"label": "Footbridge", "tool": "footbridge", "price": "$600", "text": "People cross a junction overhead, so more cars get through. Click a junction; click again to remove."},
 		{"label": "Flyover", "tool": "flyover", "price": "$400 a tile", "text": "Two lanes above a road. Drag along it, bends and all. Click the deck to add a slip ramp."},
 		{"label": "Reshape road", "tool": "reshape", "text": "Take lanes out of a quiet road for a park, trees, cycle path, pavement or parking."},
@@ -688,22 +688,21 @@ func _restyle() -> void:
 	_paint_cards()
 
 
-## Amber marks the active tool group in either menu colour mode.
+## Active dock group has an amber outline, warm backing and amber icon/text.
 func _paint_categories() -> void:
-	var active: Color = Color("#F2BD61")
-	var active_ink: Color = UiTheme.LIGHT_INK
 	for g: Dictionary in DOCK_GROUPS:
 		var gid: String = str(g["id"])
 		if not _category_buttons.has(gid):
 			continue
 		var btn: Button = _category_buttons[gid] as Button
 		var on: bool = btn.button_pressed
-		btn.add_theme_stylebox_override("normal", UiTheme.box(active if on else UiTheme.CLEAR, UiTheme.RADIUS_BUTTON, 0))
-		btn.add_theme_stylebox_override("pressed", UiTheme.box(active, UiTheme.RADIUS_BUTTON, 0))
-		btn.add_theme_stylebox_override("hover", UiTheme.box(active.lightened(0.08) if on else UiTheme.HOVER, UiTheme.RADIUS_BUTTON, 0))
+		btn.add_theme_stylebox_override("normal", UiTheme.hud_selection() if on else UiTheme.box(UiTheme.CLEAR, UiTheme.RADIUS_BUTTON, 0))
+		btn.add_theme_stylebox_override("pressed", UiTheme.hud_selection())
+		btn.add_theme_stylebox_override("hover_pressed", UiTheme.hud_selection(true))
+		btn.add_theme_stylebox_override("hover", UiTheme.hud_selection(true) if on else UiTheme.box(UiTheme.HOVER, UiTheme.RADIUS_BUTTON, 0))
 		var box: VBoxContainer = btn.get_child(0) as VBoxContainer
-		(box.get_child(0) as ToolIcon).set_tint(active_ink if on else UiTheme.TEXT)
-		(box.get_child(1) as Label).add_theme_color_override("font_color", active_ink if on else UiTheme.TEXT)
+		(box.get_child(0) as ToolIcon).set_tint(UiTheme.ACCENT if on else UiTheme.TEXT)
+		(box.get_child(1) as Label).add_theme_color_override("font_color", UiTheme.ACCENT if on else UiTheme.TEXT)
 
 
 func _fill_box(btn: Button, margin: int) -> VBoxContainer:

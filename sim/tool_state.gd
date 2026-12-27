@@ -12,7 +12,7 @@ var road_shape: RoadShapes.Shape = RoadShapes.Shape.STRAIGHT
 ## "ground", "bridge" or "tunnel".
 var road_level: String = "ground"
 var one_way: bool = false
-var roundabout_radius: int = 3
+var roundabout_radius: int = 1
 var interchange_rotation: int = 0
 ## "diamond" or "cloverleaf".
 var interchange_kind: String = "diamond"
