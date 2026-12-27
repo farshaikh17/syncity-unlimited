@@ -15,6 +15,8 @@ static func run(assert_fn: Callable) -> void:
 	dn.setup(world, env_node, sun)
 
 	assert_fn.call(env_node.environment.tonemap_mode == Environment.TONE_MAPPER_ACES, "WorldEnvironment uses ACES tone mapping")
+	assert_fn.call(sun.shadow_bias <= 0.04 and sun.shadow_normal_bias <= 1.5, "Sun shadow bias is tuned against acne and peter-panning")
+	assert_fn.call(env_node.environment.fog_enabled and env_node.environment.fog_aerial_perspective > 0.2, "Atmospheric distance fog is enabled")
 	dn.apply_time(0.5)
 	assert_fn.call(not dn.is_night() and sun.light_energy > 1.0, "Midday has strong sun energy and is daytime")
 	dn.apply_time(0.05)
@@ -23,6 +25,17 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(not env_node.environment.ssao_enabled, "SSAO toggle updates environment")
 	dn.set_cycle_enabled(false)
 	assert_fn.call(not dn.is_night(), "Disabling day/night cycle locks daytime")
+
+	var s: GameSettings = GameSettings.new()
+	s.apply_preset(GameSettings.QualityPreset.LOW)
+	dn.apply_quality(s)
+	assert_fn.call(not env_node.environment.ssao_enabled and not env_node.environment.glow_enabled and not env_node.environment.sdfgi_enabled, "Low quality disables SSAO, glow, and SDFGI")
+	s.apply_preset(GameSettings.QualityPreset.HIGH)
+	dn.apply_quality(s)
+	assert_fn.call(env_node.environment.ssao_enabled and env_node.environment.glow_enabled and not env_node.environment.sdfgi_enabled, "High quality enables subtle SSAO and glow without SDFGI")
+	s.apply_preset(GameSettings.QualityPreset.ULTRA)
+	dn.apply_quality(s)
+	assert_fn.call(env_node.environment.ssao_enabled and env_node.environment.glow_enabled and env_node.environment.sdfgi_enabled, "Very high quality enables SSAO, glow, and SDFGI")
 
 	dn.free()
 	sun.free()

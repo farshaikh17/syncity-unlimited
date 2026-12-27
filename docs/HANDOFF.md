@@ -2,6 +2,8 @@
 
 Updated 26 December, 11:30 PM India time. **Where this and the repository disagree, the repository is right.** A newer decision of the owner beats anything written here.
 
+> **First: [PLAYTEST-1.md](PLAYTEST-1.md)**, the fix list from the owner's first play (27 December). It comes before the older order below.
+
 ## 0. Read this first
 
 - **Gemini is the main coordinator day to day**, with two worker chats of its own. Claude keeps the plan and task list, and helps with problems Gemini cannot solve, on a tight usage limit.
