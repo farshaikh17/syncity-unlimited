@@ -9,8 +9,8 @@ signal mode_changed(new_mode: Mode)
 var mode: Mode = Mode.NONE
 var road_type: String = "street"
 var road_shape: RoadShapes.Shape = RoadShapes.Shape.STRAIGHT
-## "ground", "bridge" or "tunnel".
-var road_level: String = "ground"
+## "auto" (bridge over water, tunnel through a hill, ground otherwise), "ground", "bridge" or "tunnel".
+var road_level: String = "auto"
 var one_way: bool = false
 var roundabout_radius: int = 3
 var interchange_rotation: int = 0
