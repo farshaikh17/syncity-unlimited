@@ -173,10 +173,12 @@ func _build_ui() -> void:
 	_panel.theme = UiTheme.get_theme()
 	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
 	_panel.visible = false
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	_panel.offset_left = -UiTheme.SCREEN_EDGE
+	_panel.offset_right = -UiTheme.SCREEN_EDGE
 	_panel.offset_top = (UiTheme.TOP_HEIGHT - UiTheme.DESK_HEIGHT) * 0.5
 	_panel.offset_bottom = _panel.offset_top
-	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	add_child(_panel)
 	var root: VBoxContainer = VBoxContainer.new()
@@ -185,7 +187,7 @@ func _build_ui() -> void:
 	var head: HBoxContainer = HBoxContainer.new()
 	head.add_theme_constant_override("separation", 6)
 	root.add_child(head)
-	var title: Label = UiTheme.label("How the city is doing", 22)
+	var title: Label = UiTheme.label("City trends", 22)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	for i: int in range(RANGES.size()):
@@ -212,7 +214,7 @@ func _build_ui() -> void:
 	_timeline.add_child(_timeline_list)
 
 	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(250, clampf((get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0) - 220.0, 260.0, 520.0))
+	scroll.custom_minimum_size = Vector2(283, clampf((get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0) - 220.0, 260.0, 520.0))
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(scroll)
 	_list = VBoxContainer.new()
@@ -225,13 +227,14 @@ func _build_ui() -> void:
 		var info: Array = CityHistory.STATS[stat] as Array
 		if str(info[1]) != group:
 			group = str(info[1])
-			_list.add_child(UiTheme.label(group, 14, GROUP_COLORS.get(group, UiTheme.MUTED) as Color))
+			_list.add_child(UiTheme.label(group, 14))
 		var row: HBoxContainer = HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
 		var btn: Button = UiTheme.button(str(info[0]), func() -> void: select_stat(stat))
 		btn.toggle_mode = true
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.custom_minimum_size = Vector2(126, 0)
+		btn.custom_minimum_size = Vector2(155, 0)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.clip_text = true
 		btn.add_theme_font_size_override("font_size", 13)
 		UiTheme.flat(btn, 7)
@@ -254,12 +257,29 @@ func _build_ui() -> void:
 	_title = UiTheme.label("", 18)
 	right.add_child(_title)
 	_chart = Chart.new()
-	_chart.custom_minimum_size = Vector2(520, 300)
+	_chart.custom_minimum_size = Vector2(620, 360)
 	right.add_child(_chart)
 	_summary = UiTheme.label("", 13, UiTheme.MUTED)
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_summary.custom_minimum_size = Vector2(520, 0)
+	_summary.custom_minimum_size = Vector2(620, 0)
 	right.add_child(_summary)
+
+	UiTheme.add_listener(_refresh_palette)
+	_refresh_palette()
+
+
+func _refresh_palette() -> void:
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
+	_title.add_theme_color_override("font_color", UiTheme.TEXT)
+	_summary.add_theme_color_override("font_color", UiTheme.MUTED)
+	for row: Dictionary in _rows.values():
+		(row["value"] as Label).add_theme_color_override("font_color", UiTheme.MUTED)
+	for node: Node in _panel.find_children("*", "", true, false):
+		if node is ToolIcon:
+			(node as ToolIcon).set_tint(UiTheme.TEXT)
+		elif node is Label and not node in [_title, _summary] and node.get_parent() in [_list, _panel.get_child(0).get_child(0)]:
+			(node as Label).remove_theme_color_override("font_color")
+
 
 ## The window that WindowKeeper opens and closes one at a time.
 func get_window_control() -> Control:
@@ -273,6 +293,8 @@ func close() -> void:
 
 ## The big chart: grid, a filled line, labelled ends and a read-out under the mouse.
 class Chart extends Control:
+	const AXIS_INK: Color = Color("#bac9d6")
+
 	var values: PackedFloat32Array = PackedFloat32Array()
 	var stat: String = "population"
 	var first_month: int = 0
@@ -308,9 +330,9 @@ class Chart extends Control:
 
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.06, 0.08, 0.95))
-		var font: Font = ThemeDB.fallback_font
+		var font: Font = UiTheme.FONT
 		if values.size() < 2:
-			draw_string(font, Vector2(20, size.y * 0.5), "Not enough history yet", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiTheme.MUTED)
+			draw_string(font, Vector2(20, size.y * 0.5), "Not enough history yet", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, AXIS_INK)
 			return
 		var lo: float = values[0]
 		var hi: float = values[0]
@@ -328,8 +350,8 @@ class Chart extends Control:
 		for g: int in range(5):
 			var f: float = float(g) / 4.0
 			var y: float = lerpf(bottom, top, f)
-			draw_line(Vector2(left, y), Vector2(right, y), Color(1, 1, 1, 0.08), 1.0)
-			draw_string(font, Vector2(4, y + 4), GraphPanel.format_value(stat, bounds.x + span * f), HORIZONTAL_ALIGNMENT_LEFT, 56, 11, UiTheme.MUTED)
+			draw_line(Vector2(left, y), Vector2(right, y), Color(1, 1, 1, 0.14), 1.0)
+			draw_string(font, Vector2(4, y + 4), GraphPanel.format_value(stat, bounds.x + span * f), HORIZONTAL_ALIGNMENT_LEFT, 56, 12, AXIS_INK)
 		var pts: PackedVector2Array = PackedVector2Array()
 		var n: int = values.size()
 		var stride: int = maxi(1, n / 600)
@@ -352,8 +374,8 @@ class Chart extends Control:
 			var month: int = first_month + m_i
 			if month % 12 == 0 and (month / 12 - first_year) % every == 0:
 				var x: float = lerpf(left, right, float(m_i) / float(n - 1))
-				draw_line(Vector2(x, bottom), Vector2(x, bottom + 4), UiTheme.MUTED, 1.0)
-				draw_string(font, Vector2(x - 14, bottom + 18), "Yr %d" % (month / 12 + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiTheme.MUTED)
+				draw_line(Vector2(x, bottom), Vector2(x, bottom + 4), AXIS_INK, 1.0)
+				draw_string(font, Vector2(x - 14, bottom + 18), "Yr %d" % (month / 12 + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, AXIS_INK)
 		if _hover >= 0 and _hover < n:
 			var hx: float = lerpf(left, right, float(_hover) / float(n - 1))
 			var hy: float = lerpf(bottom, top, (values[_hover] - bounds.x) / span)
