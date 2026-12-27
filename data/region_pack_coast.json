@@ -1,0 +1,2583 @@
+{
+ "region_id": "region_01_coast_v2",
+ "region_name": "Coast (improved)",
+ "grid_size": [
+  256,
+  256
+ ],
+ "goods": [
+  "power",
+  "water",
+  "coal",
+  "oil",
+  "ore",
+  "food"
+ ],
+ "seasonal_modifiers_pct": {
+  "spring": {
+   "power": 100,
+   "water": 100
+  },
+  "summer": {
+   "power": 115,
+   "water": 125
+  },
+  "autumn": {
+   "power": 100,
+   "water": 95
+  },
+  "winter": {
+   "power": 120,
+   "water": 90
+  }
+ },
+ "cities": [
+  {
+   "id": "bayview",
+   "name": "Bayview",
+   "role": "big_city",
+   "story": [
+    "Founded where the sheltered western bay meets the old coast road, Bayview grew from a ferry landing into the region's bustling capital.",
+    "Poor high-density commuter towers and rich cliffside villas share avenues that carry power and water to upgraded civic halls and auto-routed rail hubs."
+   ],
+   "population": 142000,
+   "makes": {
+    "power": 520,
+    "water": 1460,
+    "coal": 0,
+    "oil": 0,
+    "ore": 0,
+    "food": 120
+   },
+   "needs": {
+    "power": 1120,
+    "water": 920,
+    "coal": 80,
+    "oil": 220,
+    "ore": 60,
+    "food": 760
+   },
+   "landmarks": [
+    {
+     "id": "bv_lm1",
+     "name": "Bayview Grand Town Hall",
+     "category": "civic",
+     "upgradeable": true,
+     "auto_transit_stop": false,
+     "rect": [
+      81,
+      41,
+      98,
+      56
+     ]
+    },
+    {
+     "id": "bv_lm2",
+     "name": "Western Bay Promenade Pier",
+     "category": "park",
+     "upgradeable": false,
+     "auto_transit_stop": true,
+     "rect": [
+      22,
+      22,
+      56,
+      39
+     ]
+    },
+    {
+     "id": "bv_lm3",
+     "name": "Bayview Central Rail Terminal",
+     "category": "transit",
+     "upgradeable": true,
+     "auto_transit_stop": true,
+     "rect": [
+      121,
+      41,
+      138,
+      56
+     ]
+    },
+    {
+     "id": "bv_lm4",
+     "name": "Tidal Desalination Works",
+     "category": "utility",
+     "upgradeable": true,
+     "auto_transit_stop": false,
+     "rect": [
+      182,
+      22,
+      210,
+      39
+     ]
+    }
+   ],
+   "roads": [
+    {
+     "id": "bv_r1",
+     "name": "Bayshore Boulevard",
+     "type": "avenue",
+     "start": [
+      20,
+      40
+     ],
+     "end": [
+      230,
+      40
+     ]
+    },
+    {
+     "id": "bv_r2",
+     "name": "Market Avenue",
+     "type": "avenue",
+     "start": [
+      20,
+      80
+     ],
+     "end": [
+      230,
+      80
+     ]
+    },
+    {
+     "id": "bv_r3",
+     "name": "Midtown Avenue",
+     "type": "avenue",
+     "start": [
+      20,
+      120
+     ],
+     "end": [
+      230,
+      120
+     ]
+    },
+    {
+     "id": "bv_r4",
+     "name": "Terrace Street",
+     "type": "street",
+     "start": [
+      20,
+      160
+     ],
+     "end": [
+      230,
+      160
+     ]
+    },
+    {
+     "id": "bv_r5",
+     "name": "Hillcrest Drive",
+     "type": "street",
+     "start": [
+      50,
+      200
+     ],
+     "end": [
+      200,
+      200
+     ]
+    },
+    {
+     "id": "bv_r6",
+     "name": "Westgate Road",
+     "type": "avenue",
+     "start": [
+      20,
+      40
+     ],
+     "end": [
+      20,
+      160
+     ]
+    },
+    {
+     "id": "bv_r7",
+     "name": "Harbor North Road",
+     "type": "avenue",
+     "start": [
+      50,
+      40
+     ],
+     "end": [
+      50,
+      200
+     ]
+    },
+    {
+     "id": "bv_r8",
+     "name": "Town Hall Way",
+     "type": "avenue",
+     "start": [
+      80,
+      40
+     ],
+     "end": [
+      80,
+      200
+     ]
+    },
+    {
+     "id": "bv_r9",
+     "name": "Civic Spine Avenue",
+     "type": "avenue",
+     "start": [
+      120,
+      40
+     ],
+     "end": [
+      120,
+      200
+     ]
+    },
+    {
+     "id": "bv_r10",
+     "name": "Station Street",
+     "type": "street",
+     "start": [
+      160,
+      40
+     ],
+     "end": [
+      160,
+      200
+     ]
+    },
+    {
+     "id": "bv_r11",
+     "name": "Eastside Avenue",
+     "type": "avenue",
+     "start": [
+      200,
+      40
+     ],
+     "end": [
+      200,
+      200
+     ]
+    },
+    {
+     "id": "bv_r12",
+     "name": "Point Road",
+     "type": "street",
+     "start": [
+      230,
+      40
+     ],
+     "end": [
+      230,
+      160
+     ]
+    }
+   ],
+   "zones": [
+    {
+     "id": "bv_z1",
+     "zone_type": "commercial",
+     "density": "high",
+     "wealth": "high",
+     "rect": [
+      21,
+      41,
+      49,
+      79
+     ]
+    },
+    {
+     "id": "bv_z2",
+     "zone_type": "commercial",
+     "density": "high",
+     "wealth": "high",
+     "rect": [
+      51,
+      41,
+      79,
+      79
+     ]
+    },
+    {
+     "id": "bv_z3",
+     "zone_type": "civic",
+     "density": "high",
+     "wealth": "high",
+     "rect": [
+      81,
+      58,
+      119,
+      79
+     ]
+    },
+    {
+     "id": "bv_z4",
+     "zone_type": "commercial",
+     "density": "high",
+     "wealth": "medium",
+     "rect": [
+      121,
+      58,
+      159,
+      79
+     ]
+    },
+    {
+     "id": "bv_z5",
+     "zone_type": "commercial",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      161,
+      41,
+      199,
+      79
+     ]
+    },
+    {
+     "id": "bv_z6",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      201,
+      41,
+      229,
+      79
+     ]
+    },
+    {
+     "id": "bv_z7",
+     "zone_type": "residential",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      21,
+      81,
+      49,
+      119
+     ]
+    },
+    {
+     "id": "bv_z8",
+     "zone_type": "residential",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      51,
+      81,
+      79,
+      119
+     ]
+    },
+    {
+     "id": "bv_z9",
+     "zone_type": "residential",
+     "density": "high",
+     "wealth": "medium",
+     "rect": [
+      81,
+      81,
+      119,
+      119
+     ]
+    },
+    {
+     "id": "bv_z10",
+     "zone_type": "residential",
+     "density": "high",
+     "wealth": "medium",
+     "rect": [
+      121,
+      81,
+      159,
+      119
+     ]
+    },
+    {
+     "id": "bv_z11",
+     "zone_type": "commercial",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      161,
+      81,
+      199,
+      119
+     ]
+    },
+    {
+     "id": "bv_z12",
+     "zone_type": "residential",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      201,
+      81,
+      229,
+      119
+     ]
+    },
+    {
+     "id": "bv_z13",
+     "zone_type": "residential",
+     "density": "medium",
+     "wealth": "low",
+     "rect": [
+      21,
+      121,
+      49,
+      159
+     ]
+    },
+    {
+     "id": "bv_z14",
+     "zone_type": "residential",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      51,
+      121,
+      79,
+      159
+     ]
+    },
+    {
+     "id": "bv_z15",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      81,
+      121,
+      119,
+      159
+     ]
+    },
+    {
+     "id": "bv_z16",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      121,
+      121,
+      159,
+      159
+     ]
+    },
+    {
+     "id": "bv_z17",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      161,
+      121,
+      199,
+      159
+     ]
+    },
+    {
+     "id": "bv_z18",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      201,
+      121,
+      229,
+      159
+     ]
+    },
+    {
+     "id": "bv_z19",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      51,
+      161,
+      79,
+      199
+     ]
+    },
+    {
+     "id": "bv_z20",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      81,
+      161,
+      119,
+      199
+     ]
+    },
+    {
+     "id": "bv_z21",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      121,
+      161,
+      159,
+      199
+     ]
+    },
+    {
+     "id": "bv_z22",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      161,
+      161,
+      199,
+      199
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ironhaven",
+   "name": "Ironhaven",
+   "role": "industry",
+   "story": [
+    "Built along the deep eastern estuary, Ironhaven turns regional coal, oil, and ore into the power and steel that keep the coast running.",
+    "Smokestacks and turbine halls hum beside an inland ore pit, separated from dense worker towers and hillside manager villas by a long greenbelt."
+   ],
+   "population": 68000,
+   "makes": {
+    "power": 1760,
+    "water": 260,
+    "coal": 160,
+    "oil": 0,
+    "ore": 260,
+    "food": 40
+   },
+   "needs": {
+    "power": 620,
+    "water": 640,
+    "coal": 520,
+    "oil": 340,
+    "ore": 420,
+    "food": 360
+   },
+   "landmarks": [
+    {
+     "id": "ih_lm1",
+     "name": "Estuary Thermal Power Station",
+     "category": "utility",
+     "upgradeable": true,
+     "auto_transit_stop": false,
+     "rect": [
+      26,
+      18,
+      56,
+      35
+     ]
+    },
+    {
+     "id": "ih_lm2",
+     "name": "Ironhaven Foundry Row",
+     "category": "industrial",
+     "upgradeable": false,
+     "auto_transit_stop": false,
+     "rect": [
+      106,
+      18,
+      136,
+      35
+     ]
+    },
+    {
+     "id": "ih_lm3",
+     "name": "Workers' Clocktower Hall",
+     "category": "civic",
+     "upgradeable": true,
+     "auto_transit_stop": true,
+     "rect": [
+      125,
+      97,
+      146,
+      114
+     ]
+    },
+    {
+     "id": "ih_lm4",
+     "name": "Greenbelt Buffer Pavilion",
+     "category": "park",
+     "upgradeable": false,
+     "auto_transit_stop": true,
+     "rect": [
+      46,
+      97,
+      66,
+      114
+     ]
+    }
+   ],
+   "roads": [
+    {
+     "id": "ih_r1",
+     "name": "Foundry Parkway",
+     "type": "avenue",
+     "start": [
+      24,
+      36
+     ],
+     "end": [
+      224,
+      36
+     ]
+    },
+    {
+     "id": "ih_r2",
+     "name": "Smelter Road",
+     "type": "avenue",
+     "start": [
+      24,
+      96
+     ],
+     "end": [
+      224,
+      96
+     ]
+    },
+    {
+     "id": "ih_r3",
+     "name": "Greenbelt Lane",
+     "type": "street",
+     "start": [
+      24,
+      136
+     ],
+     "end": [
+      224,
+      136
+     ]
+    },
+    {
+     "id": "ih_r4",
+     "name": "Tenement Avenue",
+     "type": "avenue",
+     "start": [
+      24,
+      176
+     ],
+     "end": [
+      224,
+      176
+     ]
+    },
+    {
+     "id": "ih_r5",
+     "name": "Ridge Villa Road",
+     "type": "street",
+     "start": [
+      24,
+      216
+     ],
+     "end": [
+      224,
+      216
+     ]
+    },
+    {
+     "id": "ih_r6",
+     "name": "West Works Avenue",
+     "type": "avenue",
+     "start": [
+      24,
+      36
+     ],
+     "end": [
+      24,
+      216
+     ]
+    },
+    {
+     "id": "ih_r7",
+     "name": "Turbine Road",
+     "type": "avenue",
+     "start": [
+      74,
+      36
+     ],
+     "end": [
+      74,
+      216
+     ]
+    },
+    {
+     "id": "ih_r8",
+     "name": "Steelway Avenue",
+     "type": "avenue",
+     "start": [
+      124,
+      36
+     ],
+     "end": [
+      124,
+      216
+     ]
+    },
+    {
+     "id": "ih_r9",
+     "name": "Colliery Street",
+     "type": "street",
+     "start": [
+      174,
+      36
+     ],
+     "end": [
+      174,
+      216
+     ]
+    },
+    {
+     "id": "ih_r10",
+     "name": "East Quay Road",
+     "type": "street",
+     "start": [
+      224,
+      36
+     ],
+     "end": [
+      224,
+      216
+     ]
+    }
+   ],
+   "zones": [
+    {
+     "id": "ih_z1",
+     "zone_type": "industrial",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      25,
+      37,
+      73,
+      95
+     ]
+    },
+    {
+     "id": "ih_z2",
+     "zone_type": "industrial",
+     "density": "high",
+     "wealth": "medium",
+     "rect": [
+      75,
+      37,
+      123,
+      95
+     ]
+    },
+    {
+     "id": "ih_z3",
+     "zone_type": "industrial",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      125,
+      37,
+      173,
+      95
+     ]
+    },
+    {
+     "id": "ih_z4",
+     "zone_type": "industrial",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      175,
+      37,
+      223,
+      95
+     ]
+    },
+    {
+     "id": "ih_z5",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "low",
+     "rect": [
+      25,
+      116,
+      73,
+      135
+     ]
+    },
+    {
+     "id": "ih_z6",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "low",
+     "rect": [
+      75,
+      97,
+      123,
+      135
+     ]
+    },
+    {
+     "id": "ih_z7",
+     "zone_type": "civic",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      125,
+      116,
+      173,
+      135
+     ]
+    },
+    {
+     "id": "ih_z8",
+     "zone_type": "commercial",
+     "density": "medium",
+     "wealth": "low",
+     "rect": [
+      175,
+      97,
+      223,
+      135
+     ]
+    },
+    {
+     "id": "ih_z9",
+     "zone_type": "residential",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      25,
+      137,
+      73,
+      175
+     ]
+    },
+    {
+     "id": "ih_z10",
+     "zone_type": "residential",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      75,
+      137,
+      123,
+      175
+     ]
+    },
+    {
+     "id": "ih_z11",
+     "zone_type": "commercial",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      125,
+      137,
+      173,
+      175
+     ]
+    },
+    {
+     "id": "ih_z12",
+     "zone_type": "residential",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      175,
+      137,
+      223,
+      175
+     ]
+    },
+    {
+     "id": "ih_z13",
+     "zone_type": "residential",
+     "density": "medium",
+     "wealth": "low",
+     "rect": [
+      25,
+      177,
+      73,
+      215
+     ]
+    },
+    {
+     "id": "ih_z14",
+     "zone_type": "residential",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      75,
+      177,
+      123,
+      215
+     ]
+    },
+    {
+     "id": "ih_z15",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      125,
+      177,
+      173,
+      215
+     ]
+    },
+    {
+     "id": "ih_z16",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      175,
+      177,
+      223,
+      215
+     ]
+    }
+   ]
+  },
+  {
+   "id": "greenmeadow",
+   "name": "Greenmeadow",
+   "role": "farming",
+   "story": [
+    "Spread across rich coastal river flats, Greenmeadow feeds the bay with wheat fields, orchards, and dairy farms irrigated by spring-fed streams.",
+    "Quiet country lanes carry power and water right to barn doors, while seasonal harvests and biogas digesters steady monthly output."
+   ],
+   "population": 19500,
+   "makes": {
+    "power": 110,
+    "water": 640,
+    "coal": 0,
+    "oil": 0,
+    "ore": 0,
+    "food": 1320
+   },
+   "needs": {
+    "power": 240,
+    "water": 410,
+    "coal": 20,
+    "oil": 140,
+    "ore": 20,
+    "food": 160
+   },
+   "landmarks": [
+    {
+     "id": "gm_lm1",
+     "name": "Old Stone Grain Mill",
+     "category": "heritage",
+     "upgradeable": false,
+     "auto_transit_stop": false,
+     "rect": [
+      111,
+      92,
+      128,
+      108
+     ]
+    },
+    {
+     "id": "gm_lm2",
+     "name": "Greenmeadow Cooperative Market",
+     "category": "commercial",
+     "upgradeable": true,
+     "auto_transit_stop": true,
+     "rect": [
+      111,
+      121,
+      130,
+      136
+     ]
+    },
+    {
+     "id": "gm_lm3",
+     "name": "Riverbend Waterworks",
+     "category": "utility",
+     "upgradeable": true,
+     "auto_transit_stop": false,
+     "rect": [
+      202,
+      121,
+      222,
+      136
+     ]
+    },
+    {
+     "id": "gm_lm4",
+     "name": "Heritage Orchard Pavilion",
+     "category": "park",
+     "upgradeable": false,
+     "auto_transit_stop": false,
+     "rect": [
+      171,
+      181,
+      192,
+      198
+     ]
+    }
+   ],
+   "roads": [
+    {
+     "id": "gm_r1",
+     "name": "North Pasture Road",
+     "type": "street",
+     "start": [
+      20,
+      30
+     ],
+     "end": [
+      230,
+      30
+     ]
+    },
+    {
+     "id": "gm_r2",
+     "name": "Furrow Cross Lane",
+     "type": "street",
+     "start": [
+      20,
+      75
+     ],
+     "end": [
+      230,
+      75
+     ]
+    },
+    {
+     "id": "gm_r3",
+     "name": "Millstream Avenue",
+     "type": "avenue",
+     "start": [
+      20,
+      120
+     ],
+     "end": [
+      230,
+      120
+     ]
+    },
+    {
+     "id": "gm_r4",
+     "name": "Orchard Way",
+     "type": "street",
+     "start": [
+      20,
+      180
+     ],
+     "end": [
+      230,
+      180
+     ]
+    },
+    {
+     "id": "gm_r5",
+     "name": "South Barn Lane",
+     "type": "street",
+     "start": [
+      20,
+      230
+     ],
+     "end": [
+      230,
+      230
+     ]
+    },
+    {
+     "id": "gm_r6",
+     "name": "West Furrow Road",
+     "type": "street",
+     "start": [
+      20,
+      30
+     ],
+     "end": [
+      20,
+      230
+     ]
+    },
+    {
+     "id": "gm_r7",
+     "name": "Silo Road",
+     "type": "street",
+     "start": [
+      65,
+      30
+     ],
+     "end": [
+      65,
+      230
+     ]
+    },
+    {
+     "id": "gm_r8",
+     "name": "Village High Street",
+     "type": "avenue",
+     "start": [
+      110,
+      30
+     ],
+     "end": [
+      110,
+      230
+     ]
+    },
+    {
+     "id": "gm_r9",
+     "name": "East Meadow Road",
+     "type": "street",
+     "start": [
+      170,
+      30
+     ],
+     "end": [
+      170,
+      230
+     ]
+    },
+    {
+     "id": "gm_r10",
+     "name": "Riverbank Track",
+     "type": "street",
+     "start": [
+      230,
+      30
+     ],
+     "end": [
+      230,
+      230
+     ]
+    }
+   ],
+   "zones": [
+    {
+     "id": "gm_z1",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      21,
+      31,
+      64,
+      74
+     ]
+    },
+    {
+     "id": "gm_z2",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      66,
+      31,
+      109,
+      74
+     ]
+    },
+    {
+     "id": "gm_z3",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      111,
+      31,
+      169,
+      74
+     ]
+    },
+    {
+     "id": "gm_z4",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      171,
+      31,
+      229,
+      74
+     ]
+    },
+    {
+     "id": "gm_z5",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      21,
+      76,
+      64,
+      119
+     ]
+    },
+    {
+     "id": "gm_z6",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      66,
+      76,
+      109,
+      119
+     ]
+    },
+    {
+     "id": "gm_z7",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      132,
+      76,
+      169,
+      119
+     ]
+    },
+    {
+     "id": "gm_z8",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      171,
+      76,
+      229,
+      119
+     ]
+    },
+    {
+     "id": "gm_z9",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "low",
+     "rect": [
+      21,
+      121,
+      64,
+      179
+     ]
+    },
+    {
+     "id": "gm_z10",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      66,
+      121,
+      109,
+      179
+     ]
+    },
+    {
+     "id": "gm_z11",
+     "zone_type": "commercial",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      111,
+      138,
+      169,
+      179
+     ]
+    },
+    {
+     "id": "gm_z12",
+     "zone_type": "civic",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      171,
+      138,
+      229,
+      179
+     ]
+    },
+    {
+     "id": "gm_z13",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      21,
+      181,
+      64,
+      229
+     ]
+    },
+    {
+     "id": "gm_z16",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      66,
+      181,
+      109,
+      229
+     ]
+    },
+    {
+     "id": "gm_z14",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      111,
+      181,
+      169,
+      229
+     ]
+    },
+    {
+     "id": "gm_z15",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      171,
+      200,
+      229,
+      229
+     ]
+    }
+   ]
+  },
+  {
+   "id": "port_sterling",
+   "name": "Port Sterling",
+   "role": "port",
+   "story": [
+    "Anchored beside a natural deep-water channel, Port Sterling is the maritime gateway bringing coal, oil, and ore into the Coast region.",
+    "Gantry cranes line the northern docks while dense sailor tenements, customs arches, and hilltop captains' villas rise up the headland."
+   ],
+   "population": 54000,
+   "makes": {
+    "power": 280,
+    "water": 210,
+    "coal": 540,
+    "oil": 840,
+    "ore": 340,
+    "food": 80
+   },
+   "needs": {
+    "power": 460,
+    "water": 420,
+    "coal": 60,
+    "oil": 100,
+    "ore": 80,
+    "food": 280
+   },
+   "landmarks": [
+    {
+     "id": "ps_lm1",
+     "name": "Sterling Deep-Water Container Terminal",
+     "category": "industrial",
+     "upgradeable": true,
+     "auto_transit_stop": false,
+     "rect": [
+      20,
+      14,
+      62,
+      31
+     ]
+    },
+    {
+     "id": "ps_lm2",
+     "name": "Old Customs House",
+     "category": "civic",
+     "upgradeable": true,
+     "auto_transit_stop": true,
+     "rect": [
+      97,
+      93,
+      118,
+      110
+     ]
+    },
+    {
+     "id": "ps_lm3",
+     "name": "Breakwater Lighthouse",
+     "category": "heritage",
+     "upgradeable": false,
+     "auto_transit_stop": false,
+     "rect": [
+      208,
+      14,
+      228,
+      31
+     ]
+    },
+    {
+     "id": "ps_lm4",
+     "name": "Harbor Rail Freight & Ferry Depot",
+     "category": "transit",
+     "upgradeable": true,
+     "auto_transit_stop": true,
+     "rect": [
+      167,
+      93,
+      188,
+      110
+     ]
+    }
+   ],
+   "roads": [
+    {
+     "id": "ps_r1",
+     "name": "Quayside Wharf Road",
+     "type": "avenue",
+     "start": [
+      16,
+      32
+     ],
+     "end": [
+      236,
+      32
+     ]
+    },
+    {
+     "id": "ps_r2",
+     "name": "Customs Avenue",
+     "type": "avenue",
+     "start": [
+      16,
+      92
+     ],
+     "end": [
+      236,
+      92
+     ]
+    },
+    {
+     "id": "ps_r3",
+     "name": "Sailor Street",
+     "type": "street",
+     "start": [
+      16,
+      152
+     ],
+     "end": [
+      236,
+      152
+     ]
+    },
+    {
+     "id": "ps_r4",
+     "name": "Beacon Ridge Road",
+     "type": "street",
+     "start": [
+      56,
+      208
+     ],
+     "end": [
+      196,
+      208
+     ]
+    },
+    {
+     "id": "ps_r5",
+     "name": "West Pier Way",
+     "type": "avenue",
+     "start": [
+      16,
+      32
+     ],
+     "end": [
+      16,
+      152
+     ]
+    },
+    {
+     "id": "ps_r6",
+     "name": "Dockyard Lane",
+     "type": "street",
+     "start": [
+      56,
+      32
+     ],
+     "end": [
+      56,
+      208
+     ]
+    },
+    {
+     "id": "ps_r7",
+     "name": "Cargo Spine Road",
+     "type": "avenue",
+     "start": [
+      96,
+      32
+     ],
+     "end": [
+      96,
+      208
+     ]
+    },
+    {
+     "id": "ps_r8",
+     "name": "Captains Walk",
+     "type": "street",
+     "start": [
+      136,
+      32
+     ],
+     "end": [
+      136,
+      208
+     ]
+    },
+    {
+     "id": "ps_r9",
+     "name": "Lighthouse Avenue",
+     "type": "avenue",
+     "start": [
+      166,
+      32
+     ],
+     "end": [
+      166,
+      208
+     ]
+    },
+    {
+     "id": "ps_r10",
+     "name": "East Breakwater Road",
+     "type": "street",
+     "start": [
+      236,
+      32
+     ],
+     "end": [
+      236,
+      152
+     ]
+    }
+   ],
+   "zones": [
+    {
+     "id": "ps_z1",
+     "zone_type": "industrial",
+     "density": "high",
+     "wealth": "medium",
+     "rect": [
+      17,
+      33,
+      55,
+      91
+     ]
+    },
+    {
+     "id": "ps_z2",
+     "zone_type": "industrial",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      57,
+      33,
+      95,
+      91
+     ]
+    },
+    {
+     "id": "ps_z3",
+     "zone_type": "industrial",
+     "density": "high",
+     "wealth": "medium",
+     "rect": [
+      97,
+      33,
+      135,
+      91
+     ]
+    },
+    {
+     "id": "ps_z4",
+     "zone_type": "commercial",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      137,
+      33,
+      165,
+      91
+     ]
+    },
+    {
+     "id": "ps_z5",
+     "zone_type": "commercial",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      167,
+      33,
+      235,
+      91
+     ]
+    },
+    {
+     "id": "ps_z6",
+     "zone_type": "commercial",
+     "density": "high",
+     "wealth": "medium",
+     "rect": [
+      17,
+      93,
+      55,
+      151
+     ]
+    },
+    {
+     "id": "ps_z7",
+     "zone_type": "commercial",
+     "density": "medium",
+     "wealth": "low",
+     "rect": [
+      57,
+      93,
+      95,
+      151
+     ]
+    },
+    {
+     "id": "ps_z8",
+     "zone_type": "civic",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      97,
+      112,
+      135,
+      151
+     ]
+    },
+    {
+     "id": "ps_z9",
+     "zone_type": "residential",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      137,
+      93,
+      165,
+      151
+     ]
+    },
+    {
+     "id": "ps_z10",
+     "zone_type": "residential",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      167,
+      112,
+      235,
+      151
+     ]
+    },
+    {
+     "id": "ps_z11",
+     "zone_type": "residential",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      57,
+      153,
+      95,
+      207
+     ]
+    },
+    {
+     "id": "ps_z12",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      97,
+      153,
+      135,
+      207
+     ]
+    },
+    {
+     "id": "ps_z13",
+     "zone_type": "residential",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      137,
+      153,
+      165,
+      207
+     ]
+    },
+    {
+     "id": "ps_z14",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      97,
+      209,
+      165,
+      235
+     ]
+    }
+   ]
+  },
+  {
+   "id": "suncrest_sands",
+   "name": "Suncrest Sands",
+   "role": "tourist_coast",
+   "story": [
+    "Famed for its golden crescent beaches and grand seaside hotels, Suncrest Sands welcomes holidaymakers across sunny summers and mild winters.",
+    "An offshore wind landing sends clean power inland, while clifftop villas and modest staff flats sit within easy reach of automatic tram stops."
+   ],
+   "population": 28000,
+   "makes": {
+    "power": 540,
+    "water": 110,
+    "coal": 0,
+    "oil": 0,
+    "ore": 0,
+    "food": 70
+   },
+   "needs": {
+    "power": 380,
+    "water": 410,
+    "coal": 0,
+    "oil": 20,
+    "ore": 10,
+    "food": 290
+   },
+   "landmarks": [
+    {
+     "id": "ss_lm1",
+     "name": "Suncrest Grand Boardwalk Hotel",
+     "category": "commercial",
+     "upgradeable": true,
+     "auto_transit_stop": true,
+     "rect": [
+      91,
+      45,
+      118,
+      62
+     ]
+    },
+    {
+     "id": "ss_lm2",
+     "name": "Cliffside Amphitheatre",
+     "category": "civic",
+     "upgradeable": true,
+     "auto_transit_stop": false,
+     "rect": [
+      161,
+      45,
+      188,
+      62
+     ]
+    },
+    {
+     "id": "ss_lm3",
+     "name": "Offshore Wind Farm Landing",
+     "category": "utility",
+     "upgradeable": true,
+     "auto_transit_stop": false,
+     "rect": [
+      22,
+      18,
+      48,
+      43
+     ]
+    },
+    {
+     "id": "ss_lm4",
+     "name": "Golden Crescent Beach Pavilion",
+     "category": "park",
+     "upgradeable": false,
+     "auto_transit_stop": true,
+     "rect": [
+      110,
+      18,
+      146,
+      43
+     ]
+    }
+   ],
+   "roads": [
+    {
+     "id": "ss_r1",
+     "name": "Boardwalk Promenade",
+     "type": "avenue",
+     "start": [
+      20,
+      44
+     ],
+     "end": [
+      230,
+      44
+     ]
+    },
+    {
+     "id": "ss_r2",
+     "name": "Coral Avenue",
+     "type": "avenue",
+     "start": [
+      20,
+      100
+     ],
+     "end": [
+      230,
+      100
+     ]
+    },
+    {
+     "id": "ss_r3",
+     "name": "Villa Terrace",
+     "type": "street",
+     "start": [
+      20,
+      160
+     ],
+     "end": [
+      230,
+      160
+     ]
+    },
+    {
+     "id": "ss_r4",
+     "name": "Headland Road",
+     "type": "street",
+     "start": [
+      55,
+      210
+     ],
+     "end": [
+      195,
+      210
+     ]
+    },
+    {
+     "id": "ss_r5",
+     "name": "West Dune Road",
+     "type": "street",
+     "start": [
+      20,
+      44
+     ],
+     "end": [
+      20,
+      160
+     ]
+    },
+    {
+     "id": "ss_r6",
+     "name": "Surfside Street",
+     "type": "street",
+     "start": [
+      55,
+      44
+     ],
+     "end": [
+      55,
+      210
+     ]
+    },
+    {
+     "id": "ss_r7",
+     "name": "Pier Approach",
+     "type": "avenue",
+     "start": [
+      90,
+      44
+     ],
+     "end": [
+      90,
+      210
+     ]
+    },
+    {
+     "id": "ss_r8",
+     "name": "Pavilion Way",
+     "type": "avenue",
+     "start": [
+      160,
+      44
+     ],
+     "end": [
+      160,
+      210
+     ]
+    },
+    {
+     "id": "ss_r9",
+     "name": "Clifftop Drive",
+     "type": "street",
+     "start": [
+      195,
+      44
+     ],
+     "end": [
+      195,
+      210
+     ]
+    },
+    {
+     "id": "ss_r10",
+     "name": "East Cape Drive",
+     "type": "street",
+     "start": [
+      230,
+      44
+     ],
+     "end": [
+      230,
+      160
+     ]
+    }
+   ],
+   "zones": [
+    {
+     "id": "ss_z1",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      55,
+      18,
+      108,
+      43
+     ]
+    },
+    {
+     "id": "ss_z2",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      148,
+      18,
+      229,
+      43
+     ]
+    },
+    {
+     "id": "ss_z3",
+     "zone_type": "commercial",
+     "density": "medium",
+     "wealth": "high",
+     "rect": [
+      21,
+      45,
+      54,
+      99
+     ]
+    },
+    {
+     "id": "ss_z4",
+     "zone_type": "commercial",
+     "density": "high",
+     "wealth": "high",
+     "rect": [
+      56,
+      45,
+      89,
+      99
+     ]
+    },
+    {
+     "id": "ss_z5",
+     "zone_type": "commercial",
+     "density": "high",
+     "wealth": "high",
+     "rect": [
+      91,
+      64,
+      159,
+      99
+     ]
+    },
+    {
+     "id": "ss_z6",
+     "zone_type": "civic",
+     "density": "medium",
+     "wealth": "high",
+     "rect": [
+      161,
+      64,
+      194,
+      99
+     ]
+    },
+    {
+     "id": "ss_z7",
+     "zone_type": "commercial",
+     "density": "medium",
+     "wealth": "high",
+     "rect": [
+      196,
+      45,
+      229,
+      99
+     ]
+    },
+    {
+     "id": "ss_z8",
+     "zone_type": "residential",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      21,
+      101,
+      54,
+      159
+     ]
+    },
+    {
+     "id": "ss_z9",
+     "zone_type": "residential",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      56,
+      101,
+      89,
+      159
+     ]
+    },
+    {
+     "id": "ss_z10",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      91,
+      101,
+      159,
+      159
+     ]
+    },
+    {
+     "id": "ss_z11",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      161,
+      101,
+      194,
+      159
+     ]
+    },
+    {
+     "id": "ss_z12",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      196,
+      101,
+      229,
+      159
+     ]
+    },
+    {
+     "id": "ss_z13",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      91,
+      161,
+      159,
+      209
+     ]
+    }
+   ]
+  },
+  {
+   "id": "alderwick",
+   "name": "Alderwick",
+   "role": "small_town",
+   "story": [
+    "Tucked into the breezy hills behind the coast, Alderwick is a calm market town built around a stone clock tower and spring-fed wells.",
+    "Local orchards, a micro-hydro weir, and clean springs yield a steady surplus to trade, keeping its small-town treasury comfortably in the black."
+   ],
+   "population": 11200,
+   "makes": {
+    "power": 60,
+    "water": 380,
+    "coal": 0,
+    "oil": 0,
+    "ore": 0,
+    "food": 320
+   },
+   "needs": {
+    "power": 450,
+    "water": 260,
+    "coal": 20,
+    "oil": 20,
+    "ore": 10,
+    "food": 100
+   },
+   "landmarks": [
+    {
+     "id": "aw_lm1",
+     "name": "Alderwick Stone Clock Tower",
+     "category": "heritage",
+     "upgradeable": false,
+     "auto_transit_stop": true,
+     "rect": [
+      111,
+      111,
+      126,
+      126
+     ]
+    },
+    {
+     "id": "aw_lm2",
+     "name": "Springhead Public Baths & Weir",
+     "category": "utility",
+     "upgradeable": true,
+     "auto_transit_stop": false,
+     "rect": [
+      111,
+      171,
+      128,
+      188
+     ]
+    },
+    {
+     "id": "aw_lm3",
+     "name": "Saturday Produce Square",
+     "category": "commercial",
+     "upgradeable": false,
+     "auto_transit_stop": false,
+     "rect": [
+      132,
+      111,
+      148,
+      126
+     ]
+    },
+    {
+     "id": "aw_lm4",
+     "name": "Hilltop Community Library",
+     "category": "civic",
+     "upgradeable": true,
+     "auto_transit_stop": false,
+     "rect": [
+      111,
+      51,
+      128,
+      68
+     ]
+    }
+   ],
+   "roads": [
+    {
+     "id": "aw_r1",
+     "name": "North Orchard Lane",
+     "type": "street",
+     "start": [
+      46,
+      50
+     ],
+     "end": [
+      204,
+      50
+     ]
+    },
+    {
+     "id": "aw_r2",
+     "name": "Clocktower Main Street",
+     "type": "avenue",
+     "start": [
+      46,
+      110
+     ],
+     "end": [
+      204,
+      110
+     ]
+    },
+    {
+     "id": "aw_r3",
+     "name": "Meadowbrook Street",
+     "type": "street",
+     "start": [
+      46,
+      170
+     ],
+     "end": [
+      204,
+      170
+     ]
+    },
+    {
+     "id": "aw_r4",
+     "name": "West Hill Road",
+     "type": "street",
+     "start": [
+      46,
+      50
+     ],
+     "end": [
+      46,
+      170
+     ]
+    },
+    {
+     "id": "aw_r5",
+     "name": "Bakers Lane",
+     "type": "street",
+     "start": [
+      80,
+      50
+     ],
+     "end": [
+      80,
+      170
+     ]
+    },
+    {
+     "id": "aw_r6",
+     "name": "Market Cross Street",
+     "type": "avenue",
+     "start": [
+      110,
+      50
+     ],
+     "end": [
+      110,
+      210
+     ]
+    },
+    {
+     "id": "aw_r7",
+     "name": "Spring Road",
+     "type": "street",
+     "start": [
+      150,
+      50
+     ],
+     "end": [
+      150,
+      210
+     ]
+    },
+    {
+     "id": "aw_r8",
+     "name": "East Common Lane",
+     "type": "street",
+     "start": [
+      204,
+      50
+     ],
+     "end": [
+      204,
+      170
+     ]
+    },
+    {
+     "id": "aw_r9",
+     "name": "South Spring Way",
+     "type": "street",
+     "start": [
+      110,
+      210
+     ],
+     "end": [
+      150,
+      210
+     ]
+    }
+   ],
+   "zones": [
+    {
+     "id": "aw_z1",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      47,
+      51,
+      79,
+      109
+     ]
+    },
+    {
+     "id": "aw_z2",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      81,
+      51,
+      109,
+      109
+     ]
+    },
+    {
+     "id": "aw_z3",
+     "zone_type": "civic",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      111,
+      70,
+      149,
+      109
+     ]
+    },
+    {
+     "id": "aw_z4",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      151,
+      51,
+      203,
+      109
+     ]
+    },
+    {
+     "id": "aw_z5",
+     "zone_type": "residential",
+     "density": "medium",
+     "wealth": "low",
+     "rect": [
+      47,
+      111,
+      79,
+      169
+     ]
+    },
+    {
+     "id": "aw_z6",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      81,
+      111,
+      109,
+      169
+     ]
+    },
+    {
+     "id": "aw_z7",
+     "zone_type": "commercial",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      111,
+      128,
+      149,
+      169
+     ]
+    },
+    {
+     "id": "aw_z8",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      151,
+      111,
+      203,
+      169
+     ]
+    },
+    {
+     "id": "aw_z9",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      111,
+      190,
+      149,
+      209
+     ]
+    }
+   ]
+  }
+ ],
+ "trade_deals": [
+  {
+   "from": "ironhaven",
+   "to": "bayview",
+   "good": "power",
+   "amount": 600
+  },
+  {
+   "from": "ironhaven",
+   "to": "port_sterling",
+   "good": "power",
+   "amount": 180
+  },
+  {
+   "from": "ironhaven",
+   "to": "alderwick",
+   "good": "power",
+   "amount": 360
+  },
+  {
+   "from": "suncrest_sands",
+   "to": "greenmeadow",
+   "good": "power",
+   "amount": 130
+  },
+  {
+   "from": "suncrest_sands",
+   "to": "alderwick",
+   "good": "power",
+   "amount": 30
+  },
+  {
+   "from": "bayview",
+   "to": "ironhaven",
+   "good": "water",
+   "amount": 330
+  },
+  {
+   "from": "bayview",
+   "to": "port_sterling",
+   "good": "water",
+   "amount": 210
+  },
+  {
+   "from": "greenmeadow",
+   "to": "suncrest_sands",
+   "good": "water",
+   "amount": 230
+  },
+  {
+   "from": "alderwick",
+   "to": "suncrest_sands",
+   "good": "water",
+   "amount": 70
+  },
+  {
+   "from": "alderwick",
+   "to": "ironhaven",
+   "good": "water",
+   "amount": 50
+  },
+  {
+   "from": "port_sterling",
+   "to": "ironhaven",
+   "good": "coal",
+   "amount": 360
+  },
+  {
+   "from": "port_sterling",
+   "to": "bayview",
+   "good": "coal",
+   "amount": 80
+  },
+  {
+   "from": "port_sterling",
+   "to": "greenmeadow",
+   "good": "coal",
+   "amount": 20
+  },
+  {
+   "from": "port_sterling",
+   "to": "alderwick",
+   "good": "coal",
+   "amount": 20
+  },
+  {
+   "from": "port_sterling",
+   "to": "ironhaven",
+   "good": "oil",
+   "amount": 340
+  },
+  {
+   "from": "port_sterling",
+   "to": "bayview",
+   "good": "oil",
+   "amount": 220
+  },
+  {
+   "from": "port_sterling",
+   "to": "greenmeadow",
+   "good": "oil",
+   "amount": 140
+  },
+  {
+   "from": "port_sterling",
+   "to": "suncrest_sands",
+   "good": "oil",
+   "amount": 20
+  },
+  {
+   "from": "port_sterling",
+   "to": "alderwick",
+   "good": "oil",
+   "amount": 20
+  },
+  {
+   "from": "port_sterling",
+   "to": "ironhaven",
+   "good": "ore",
+   "amount": 160
+  },
+  {
+   "from": "port_sterling",
+   "to": "bayview",
+   "good": "ore",
+   "amount": 60
+  },
+  {
+   "from": "port_sterling",
+   "to": "greenmeadow",
+   "good": "ore",
+   "amount": 20
+  },
+  {
+   "from": "port_sterling",
+   "to": "suncrest_sands",
+   "good": "ore",
+   "amount": 10
+  },
+  {
+   "from": "port_sterling",
+   "to": "alderwick",
+   "good": "ore",
+   "amount": 10
+  },
+  {
+   "from": "greenmeadow",
+   "to": "bayview",
+   "good": "food",
+   "amount": 640
+  },
+  {
+   "from": "greenmeadow",
+   "to": "ironhaven",
+   "good": "food",
+   "amount": 320
+  },
+  {
+   "from": "greenmeadow",
+   "to": "port_sterling",
+   "good": "food",
+   "amount": 200
+  },
+  {
+   "from": "alderwick",
+   "to": "suncrest_sands",
+   "good": "food",
+   "amount": 220
+  }
+ ]
+}
