@@ -202,8 +202,8 @@ func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 	if sim_world.road_graph.extras.line.has(t):
 		_collect_lined(t, b)
 		return
-	# Lamps spaced every 2 tiles on straight/corner pieces + bridges
-	if (t.x + t.y) % 2 == 0:
+	# Lamps spaced every 2 tiles on straight/corner pieces + bridges, never in the middle of a crossing
+	if (t.x + t.y) % 2 == 0 and deg < 3:
 		var side_sign: float = 1.0 if ((t.x * 3 + t.y * 5) % 2 == 0) else -1.0
 		var lpos: Vector3 = base + side_vec * (side_sign * (half_w - 0.15))
 		var lyaw: float = (PI * 0.5 if side_sign > 0.0 else -PI * 0.5) + (0.0 if horiz else PI * 0.5)
@@ -261,11 +261,16 @@ func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 	if r_type != "street" and roll < 0.14 and deg == 2:
 		var bpos: Vector3 = base - side_vec * (half_w + 0.05)
 		b["shelters"].append(Transform3D(Basis(Vector3.UP, road_yaw), bpos))
-	elif roll < 0.36:
-		var side_s: float = -1.0 if rng.randf() < 0.5 else 1.0
-		var ppos: Vector3 = base + side_vec * (side_s * (half_w - 0.18)) + along_vec * rng.randf_range(-2.0, 2.0)
+	elif roll < 0.36 and deg == 2 and (_bench_side(t, horiz) != 0 or RoadGraph.is_avenue(r_type)):
+		# Benches stand beside parks, homes and water (and along the wide pavements of avenues), at the edge of a tile:
+		# between two front doors, never in front of one.
+		var side_s: float = float(_bench_side(t, horiz))
+		if side_s == 0.0:
+			side_s = -1.0 if rng.randf() < 0.5 else 1.0
+		var edge_dir: float = -1.0 if rng.randf() < 0.5 else 1.0
+		var ppos: Vector3 = base + side_vec * (side_s * (half_w - 0.18)) + along_vec * (edge_dir * (ts * 0.5 - 1.1))
 		b["props"].append(Transform3D(Basis(Vector3.UP, road_yaw), ppos))
-		b["bins"].append(Transform3D(Basis(Vector3.UP, road_yaw), ppos + along_vec * 1.25))
+		b["bins"].append(Transform3D(Basis(Vector3.UP, road_yaw), ppos + along_vec * (edge_dir * 1.25)))
 	elif r_type == "road" and roll < 0.56 and deg == 2:
 		var side_t: float = 1.0 if rng.randf() < 0.5 else -1.0
 		b["trees"].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.55, 0.72)), base + side_vec * (side_t * (half_w + 0.2))))
@@ -296,6 +301,20 @@ func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 			"col": PARKED_PALETTE[rng.randi_range(0, PARKED_PALETTE.size() - 1)],
 			"kind": rng.randi_range(0, PARKED_BODIES.size() - 1),
 		})
+
+
+## Which side of a straight street has a park, water or homes beside it: -1 or 1, or 0 if neither side has.
+func _bench_side(t: Vector2i, horiz: bool) -> int:
+	for side_p: int in [-1, 1]:
+		var nb: Vector2i = t + (Vector2i(0, side_p) if horiz else Vector2i(side_p, 0))
+		if nb.x < 0 or nb.y < 0 or nb.x >= sim_world.width or nb.y >= sim_world.height:
+			continue
+		if _is_park_tile(nb) or sim_world.terrain.get_tile_height(nb.x, nb.y) < sim_world.terrain.sea_level:
+			return side_p
+		var bid: int = sim_world.tile_to_building[nb.y * sim_world.width + nb.x]
+		if bid >= 0 and sim_world.buildings.has(bid) and int((sim_world.buildings[bid] as Dictionary).get("zone_cat", 0)) == Zones.Category.RESIDENTIAL:
+			return side_p
+	return 0
 
 
 func _is_park_tile(t: Vector2i) -> bool:
@@ -465,7 +484,7 @@ func _ensure_nodes() -> void:
 	_mmi_bins = _make_mmi("StreetBins", owner_bin if owner_bin != null else StreetStyle.bench_and_bin(_look), null if owner_bin != null else vcol_mat, 0.0, 70.0, false, false)
 	var owner_hydrant: ArrayMesh = OwnerModels.item_mesh("street_items/fire_hydrant.glb", 0.0, 1.0, true)
 	_mmi_hydrants = _make_mmi("FireHydrants", owner_hydrant if owner_hydrant != null else StreetStyle.bench_and_bin(_look), null if owner_hydrant != null else vcol_mat, 0.0, 60.0, false, false)
-	var owner_planter: ArrayMesh = OwnerModels.item_mesh("street_items/planter.glb", 0.0, 1.0, true)
+	var owner_planter: ArrayMesh = OwnerModels.item_mesh("decorations/flower_bed_01_near.glb", 0.0, 1.0, true)
 	_mmi_planters = _make_mmi("StreetPlanters", owner_planter if owner_planter != null else StreetStyle.bench_and_bin(_look), null if owner_planter != null else vcol_mat, 0.0, 70.0, false, false)
 	var owner_rack: ArrayMesh = OwnerModels.item_mesh("street_items/bicycle_rack.glb", 0.0, 1.0, true)
 	_mmi_bike_racks = _make_mmi("BicycleRacks", owner_rack if owner_rack != null else StreetStyle.bench_and_bin(_look), null if owner_rack != null else vcol_mat, 0.0, 60.0, false, false)

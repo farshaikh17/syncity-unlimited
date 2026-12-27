@@ -122,11 +122,6 @@ void fragment() {
 		vec2 hs = half_size * v_sc.xz;
 		float edge = min(hs.x - abs(v_pos.x), hs.y - abs(v_pos.z));
 		rc = roof_things(rc, v_pos.xz, idh, edge);
-		// Roof finish: clay tiles in fine rows, metal in standing seams.
-		float seam = step(fract(v_pos.x * 1.6 + v_pos.z * 0.0), 0.12);
-		float row = step(fract(v_pos.z * 2.2), 0.14);
-		if (idh2 > 0.38 && idh2 < 0.68) rc *= 1.0 - 0.14 * row;
-		else if (idh2 > 0.68 && idh2 < 0.85) rc *= 1.0 - 0.12 * seam;
 		// Low parapet round the edge in a darker shade of the roof, never white.
 		float par = step(edge, 0.55);
 		rc = mix(rc, rc * 0.62 + vec3(0.06), par);

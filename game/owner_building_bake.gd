@@ -131,16 +131,16 @@ static func add_roof_props(mesh: ArrayMesh, size: Vector3, seed_id: int) -> void
 	var unit: float = minf(w, d)
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = seed_id
-	var count: int = 3 + rng.randi() % 3
+	var count: int = 2 + rng.randi() % 2
 	for i: int in range(count):
 		var kind: int = rng.randi() % 4
 		var sx: float = unit * rng.randf_range(0.12, 0.22)
 		var sz: float = unit * rng.randf_range(0.12, 0.22)
 		var sy: float = unit * rng.randf_range(0.06, 0.12)
-		var col: Color = Color(0.62, 0.62, 0.60)
+		var col: Color = Color(0.50, 0.50, 0.49)
 		if kind == 1:
-			sy *= 2.4
-			col = Color(0.55, 0.52, 0.48) # plant room
+			sy *= 1.7
+			col = Color(0.47, 0.45, 0.41) # plant room
 		elif kind == 2:
 			sx *= 1.6
 			sz *= 1.3

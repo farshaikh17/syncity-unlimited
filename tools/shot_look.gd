@@ -9,6 +9,8 @@ const CAMERAS: Dictionary = {
 	"mid": {"tile": Vector2i(70, 77), "zoom": 140.0},
 	"close": {"tile": Vector2i(68, 79), "zoom": 55.0},
 	"night": {"tile": Vector2i(70, 77), "zoom": 140.0},
+	"homes": {"tile": Vector2i(70, 77), "zoom": 60.0},
+	"park": {"tile": Vector2i(57, 54), "zoom": 20.0},
 }
 
 var _vp: SubViewport
@@ -58,10 +60,20 @@ func _go() -> void:
 		var cam_cfg: Dictionary = CAMERAS.get(cam_name, CAMERAS["mid"]) as Dictionary
 		var zoom: float = float(cam_cfg["zoom"])
 		var focus: Vector3 = world.terrain.tile_to_world((cam_cfg["tile"] as Vector2i).x, (cam_cfg["tile"] as Vector2i).y)
+		if cam_name == "homes":
+			focus = _low_density_spot(world)
 		day_night.apply_time(t_of_day)
 		rig.start_at(focus, zoom)
 		for i: int in range(10):
 			await process_frame
+		if cam_name == "park":
+			var sv: Node = _main.find_child("ServiceView", true, false)
+			if sv != null:
+				for ch: Node in sv.get_children():
+					if ch.name.begins_with("Park_"):
+						print("PARKNODE ", ch.name, " ", (ch as MultiMeshInstance3D).multimesh.instance_count, " vis ", ch.visible, " ", (ch as MultiMeshInstance3D).visibility_range_end)
+			else:
+				print("NO ServiceView")
 		var c: Array[int] = _count()
 		print("| %s (%d m) | %d | %d |" % [view, int(zoom), c[0], c[2]])
 		await RenderingServer.frame_post_draw
@@ -89,3 +101,29 @@ func _densest(world: SimWorld) -> Vector3:
 		if float(sums[cell_v]) > float(sums.get(best, 0.0)):
 			best = cell_v as Vector2i
 	return world.terrain.tile_to_world(best.x * 24 + 12, best.y * 24 + 12)
+
+
+## The middle of the low density homes, for the homes camera.
+func _low_density_spot(world: SimWorld) -> Vector3:
+	var sum: Vector2 = Vector2.ZERO
+	var n: int = 0
+	for b_v: Variant in world.buildings.values():
+		var b: Dictionary = b_v as Dictionary
+		if int(b.get("density", 1)) == 1 and int(b.get("zone_cat", 0)) == Zones.Category.RESIDENTIAL:
+			sum += Vector2((b["origin"] as Vector2i).x, (b["origin"] as Vector2i).y)
+			n += 1
+	if n == 0:
+		return world.terrain.tile_to_world(70, 77)
+	# The low density home closest to the middle of them all.
+	var mid: Vector2 = sum / float(n)
+	var best: Vector2i = Vector2i(int(mid.x), int(mid.y))
+	var best_d: float = INF
+	for b_v: Variant in world.buildings.values():
+		var b: Dictionary = b_v as Dictionary
+		if int(b.get("density", 1)) == 1 and int(b.get("zone_cat", 0)) == Zones.Category.RESIDENTIAL:
+			var o: Vector2i = b["origin"] as Vector2i
+			var d: float = -float(o.x) # the easternmost one: the villas and cheap homes stand at the edge of town
+			if d < best_d:
+				best_d = d
+				best = o
+	return world.terrain.tile_to_world(best.x, best.y)
