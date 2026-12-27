@@ -330,6 +330,11 @@ func _place_building(service_id: String, tile: Vector2i) -> bool:
 func _add_transit_stop(tile: Vector2i) -> void:
 	if tile.x < 0:
 		return
+	if tool_state.transit_mode == "bus" and tool_state.transit_stops.is_empty() and not Input.is_key_pressed(KEY_SHIFT):
+		# One click, one bus stop: the buses find their own route. Hold Shift to draw a line by hand as before.
+		built.emit(sim_world.command_bus.place_bus_stop(tile))
+		_refresh_highlight()
+		return
 	tile = sim_world.transit.shared_station(sim_world, tool_state.transit_mode, tile)
 	var stops: Array[Vector2i] = tool_state.transit_stops
 	if not stops.is_empty() and stops[stops.size() - 1] == tile:
@@ -764,6 +769,9 @@ func _describe_transit() -> String:
 	var def: Dictionary = sim_world.transit.get_def(tool_state.transit_mode)
 	var stops: Array[Vector2i] = tool_state.transit_stops
 	var name_text: String = str(def.get("name", "Line"))
+	if stops.is_empty() and tool_state.transit_mode == "bus":
+		var cost: int = int(def.get("stop_cost", 0))
+		return "Click a road to put a bus stop here  ·  %s  ·  buses find their own route. Hold Shift to draw a line by hand" % UiTheme.money(cost)
 	if stops.is_empty():
 		return "Click a place for the first %s stop" % name_text.to_lower()
 	var shown: Array = stops.duplicate()

@@ -193,6 +193,11 @@ func build_transit_line(mode: String, stops: Array, vehicles: int = -1, line_nam
 	return dispatch(CommandType.TRANSIT, {"op": "build_line", "place": place, "mode": mode, "stops": stops, "vehicles": vehicles if vehicles > 0 else 2, "name": line_name})
 
 
+## A bus stop on its own: buses find their own route between stops, nothing is drawn.
+func place_bus_stop(tile: Vector2i) -> bool:
+	return dispatch(CommandType.TRANSIT, {"op": "bus_stop", "tile": tile})
+
+
 func set_transit_line(id: int, changes: Dictionary) -> bool:
 	var payload: Dictionary = changes.duplicate()
 	payload["op"] = "set_line"

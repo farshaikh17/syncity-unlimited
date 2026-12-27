@@ -4,6 +4,7 @@ extends RefCounted
 
 
 static func run(assert_fn: Callable) -> void:
+	test_auto_stops(assert_fn)
 	var world: SimWorld = SimWorld.new(5, 64, 64)
 	world.milestones.unlock_all()
 	world.terrain.heights.fill(2.0)
@@ -16,3 +17,22 @@ static func run(assert_fn: Callable) -> void:
 	var r: Dictionary = t.stop_report(world, Vector2i(10, 10))
 	assert_fn.call(not r.is_empty() and int(r["capacity"]) > 0, "A stop reports its capacity: %s" % str(r))
 	assert_fn.call(r.has("users") and r.has("walkers"), "and how many use it and walk to it")
+
+
+static func test_auto_stops(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(5, 64, 64)
+	world.milestones.unlock_all()
+	world.terrain.heights.fill(2.0)
+	world.funds = 5000000
+	world.command_bus.place_road(Vector2i(8, 10), Vector2i(50, 10), "road")
+	world.command_bus.place_road(Vector2i(30, 10), Vector2i(30, 40), "road")
+	var t: TransitSystem = world.transit
+	assert_fn.call(world.command_bus.place_bus_stop(Vector2i(10, 10)) and t.lines.is_empty() and t.pending_stops.size() == 1, "A first lone stop waits for a partner")
+	assert_fn.call(not world.command_bus.place_bus_stop(Vector2i(10, 10)), "The same stop twice is refused")
+	assert_fn.call(not world.command_bus.place_bus_stop(Vector2i(10, 14)), "A stop off the road is refused")
+	assert_fn.call(world.command_bus.place_bus_stop(Vector2i(48, 10)) and t.lines.size() == 1 and t.pending_stops.is_empty(), "The second stop makes a line by itself: %s" % world.last_action_error)
+	var line: Dictionary = t.lines.values()[0] as Dictionary
+	assert_fn.call(bool(line.get("auto", false)) and (line["stops"] as Array).size() == 2, "and that line is automatic")
+	assert_fn.call(world.command_bus.place_bus_stop(Vector2i(30, 30)) and t.lines.size() == 1 and (line["stops"] as Array).size() == 3, "A third stop joins the same line")
+	assert_fn.call((line["stops"] as Array).find(Vector2i(30, 30)) == 1, "at the place that adds the least detour")
+	assert_fn.call(not (line["path"] as Array).is_empty() and float(line["daily_riders"]) >= 0.0, "and the buses have a route")

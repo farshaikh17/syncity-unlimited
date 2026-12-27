@@ -28,6 +28,7 @@ var cfg: Dictionary = {}
 var lines: Dictionary = {} # int line id -> Dictionary, see _new_line
 var tracks: Dictionary = {} # mode -> {tile -> number of lines using it}
 var next_line_id: int = 1
+var pending_stops: Array = [] # bus stops placed one at a time that wait for a second stop before buses can run between them
 var mode_fares: Dictionary = {} # mode -> the ticket price of that kind of transport, once the player has set one
 var last_income: int = 0
 var last_cost: int = 0
@@ -76,7 +77,91 @@ func handle(world: SimWorld, payload: Dictionary) -> bool:
 			return _remove_line(world, payload)
 		"ticket_price":
 			return _set_ticket_price(world, str(payload.get("mode", "")), float(payload.get("fare", 0.0)))
+		"bus_stop":
+			return _place_bus_stop(world, payload.get("tile", Vector2i(-1, -1)) as Vector2i)
 	return world._fail_action("Unknown transit command")
+
+
+## A bus stop on its own. The player never draws a route: the stop joins the network's line where it adds the least detour, and when the
+## first line is full a new one starts. A lone first stop waits until a second one is placed. Costs the stop, and a bus for every six stops.
+func _place_bus_stop(world: SimWorld, tile: Vector2i) -> bool:
+	if not world.milestones.is_unlocked("bus"):
+		return world._fail_action("Locked: reach the next milestone to unlock Bus")
+	var problem: String = _stop_problem(world, "bus", tile)
+	if not problem.is_empty():
+		return world._fail_action(problem)
+	if _has_stop("bus", tile) or pending_stops.has(tile):
+		return world._fail_action("There is a bus stop here already")
+	var def: Dictionary = get_def("bus")
+	var stop_cost: int = int(def.get("stop_cost", 0))
+	if world.funds < stop_cost:
+		return world._fail_action("Not enough funds (need $%d, have $%d)" % [stop_cost, world.funds])
+	# Every auto line that still has room, shortest added detour first.
+	var open_lines: Array = []
+	for line_v: Variant in lines.values():
+		var line: Dictionary = line_v as Dictionary
+		if bool(line.get("auto", false)) and not bool(line.get("broken", false)) and (line["stops"] as Array).size() < MAX_STOPS:
+			open_lines.append(line)
+	var best_line: Dictionary = {}
+	var best_stops: Array = []
+	var best_added: float = INF
+	for line_v: Variant in open_lines:
+		var line: Dictionary = line_v as Dictionary
+		var stops: Array = line["stops"] as Array
+		for at: int in range(stops.size() + 1):
+			var added: float = 0.0
+			if at > 0:
+				added += Vector2((stops[at - 1] as Vector2i) - tile).length()
+			if at < stops.size():
+				added += Vector2((stops[at] as Vector2i) - tile).length()
+			if at > 0 and at < stops.size():
+				added -= Vector2((stops[at - 1] as Vector2i) - (stops[at] as Vector2i)).length()
+			if added >= best_added:
+				continue
+			var tried: Array = stops.duplicate()
+			tried.insert(at, tile)
+			if bool(plan(world, "bus", tried, int(line["vehicles"]))["ok"]):
+				best_added = added
+				best_line = line
+				best_stops = tried
+	if not best_line.is_empty():
+		var vehicles: int = int(best_line["vehicles"])
+		var want: int = maxi(vehicles, 1 + best_stops.size() / 6)
+		var extra: int = (want - vehicles) * int(def.get("vehicle_cost", 0))
+		if world.funds < stop_cost + extra:
+			return world._fail_action("Not enough funds (need $%d, have $%d)" % [stop_cost + extra, world.funds])
+		var info: Dictionary = plan(world, "bus", best_stops, want)
+		world.funds -= stop_cost + extra
+		best_line["stops"] = best_stops
+		best_line["path"] = info["path"]
+		best_line["legs"] = info["legs"]
+		best_line["stop_idx"] = info["stop_idx"]
+		best_line["vehicles"] = want
+		_refresh_line(world, best_line)
+		_changed(world)
+		return true
+	# No line to join: pair it with a waiting stop it can be routed to, else wait for a partner.
+	for other_v: Variant in pending_stops:
+		var pair: Array = [other_v, tile]
+		var made: Dictionary = plan(world, "bus", pair, -1)
+		if not bool(made["ok"]):
+			continue
+		var count: int = int(cfg.get("default_vehicles", 2))
+		var total: int = stop_cost + count * int(def.get("vehicle_cost", 0))
+		if world.funds < total:
+			return world._fail_action("Not enough funds (need $%d, have $%d)" % [total, world.funds])
+		world.funds -= total
+		pending_stops.erase(other_v)
+		var line: Dictionary = _new_line("bus", pair, made, count, "")
+		line["auto"] = true
+		lines[int(line["id"])] = line
+		_refresh_line(world, line)
+		_changed(world)
+		return true
+	world.funds -= stop_cost
+	pending_stops.append(tile)
+	_changed(world)
+	return true
 
 
 ## One price for every line of a kind, also for the lines built later.
@@ -287,6 +372,10 @@ func _remove_line(world: SimWorld, payload: Dictionary) -> bool:
 ## A stop or its road went: lines that lost their stops go too, and bus or tram lines whose road was cut are marked broken.
 func remove_stops_in(world: SimWorld, rect: Rect2i) -> bool:
 	var any: bool = false
+	for waiting_v: Variant in pending_stops.duplicate():
+		if rect.has_point(waiting_v as Vector2i):
+			pending_stops.erase(waiting_v)
+			any = true
 	for id_v: Variant in lines.keys():
 		var line: Dictionary = lines[id_v] as Dictionary
 		var stops: Array = line["stops"] as Array
