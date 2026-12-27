@@ -443,7 +443,7 @@ func _refresh_reach() -> void:
 		return
 	var def: Dictionary = sim_world.services.get_def(tool_state.service_id)
 	var sz: Array = def.get("size", [1, 1]) as Array
-	reach_ring.show_for(sim_world, tool_state.hovered_tile, Vector2i(int(sz[0]), int(sz[1])), str(def.get("category", "")), int(def.get("radius_tiles", 0)))
+	reach_ring.show_definition(sim_world, tool_state.hovered_tile, Vector2i(int(sz[0]), int(sz[1])), def)
 
 
 ## The circle of the service building the player has clicked on.
