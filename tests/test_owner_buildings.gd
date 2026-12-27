@@ -123,10 +123,15 @@ static func _test_models(assert_fn: Callable) -> void:
 	var glass: Color = OwnerBuildingBake.GLASS_COLOUR
 	assert_fn.call(glass.v < 0.15 and OwnerBuildingBake.glass_material().roughness < 0.3, "Window glass is dark with a soft shine")
 	var tint_ok: bool = true
+	var clearly: int = 0
 	for i: int in range(40):
 		var c: Color = BuildingView.owner_tint(i)
-		tint_ok = tint_ok and c.v >= 0.8 and c.v <= 1.1
-	assert_fn.call(tint_ok and BuildingView.owner_tint(3) != BuildingView.owner_tint(4), "Neighbours differ a little in colour")
+		var n: Color = BuildingView.owner_tint(i + 1)
+		tint_ok = tint_ok and c.v >= 0.75 and c.v <= 1.25
+		if absf(c.r - n.r) + absf(c.g - n.g) + absf(c.b - n.b) > 0.12:
+			clearly += 1
+	assert_fn.call(tint_ok and BuildingView.owner_tint(3) != BuildingView.owner_tint(4), "Tints are never dark or blown out, and neighbours differ")
+	assert_fn.call(clearly >= 34, "Neighbouring buildings differ clearly in colour (%d of 40 pairs)" % clearly)
 
 
 static func _test_layer(assert_fn: Callable) -> void:

@@ -139,6 +139,8 @@ void fragment() {
 		vec3 pal = wall_palette(idh);
 		// Plain wall (pale or low colour) takes the new colour; dark panes, trim and strongly coloured awnings stay as they are.
 		float wallness = smoothstep(0.16, 0.34, lum) * (1.0 - smoothstep(0.10, 0.26, sat));
+		// Every building its own shade of the palette colour: lightness and a little hue, from where it stands.
+		pal *= vec3(0.90 + 0.20 * idh2, 0.93 + 0.14 * h11(idh * 91.7), 0.90 + 0.20 * h11(idh2 * 53.1));
 		vec3 wall = pal * (0.62 + 0.62 * lum);
 		albedo = mix(t * 0.95, wall, wallness);
 		rough = mix(0.35, 0.92, wallness);

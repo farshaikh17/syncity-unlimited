@@ -335,10 +335,15 @@ func owner_parts_for(b: Dictionary, model_id: String) -> Array[Dictionary]:
 	var slots: int = OwnerBuildingTable.slots_for(width_m, density, kind)
 	var slot_w: float = width_m / float(slots)
 	var gap: float = float(OwnerBuildingTable.fit_cfg().get("front_gap_m", 0.5))
+	var previous_id: String = ""
 	for k: int in range(slots):
 		var id: String = model_id
 		if k > 0:
-			id = OwnerBuildingTable.pick(int(b.get("zone_cat", 1)), density, int(b.get("tier", 1)), kind, false, bid, k + 1, float(b.get("height_m", -1.0)))
+			# The same model is never put twice side by side: pick again (a few tries) when it would be.
+			for attempt: int in range(5):
+				id = OwnerBuildingTable.pick(int(b.get("zone_cat", 1)), density, int(b.get("tier", 1)), kind, false, bid, k + 1 + attempt * 17, float(b.get("height_m", -1.0)))
+				if not id.is_empty() and id != previous_id:
+					break
 			if id.is_empty():
 				id = model_id
 		var pack: Dictionary = OwnerModels.street_building(id)
@@ -350,15 +355,21 @@ func owner_parts_for(b: Dictionary, model_id: String) -> Array[Dictionary]:
 		var local: Vector3 = Vector3(-width_m * 0.5 + slot_w * (float(k) + 0.5), 0.0, depth_m * 0.5 - gap - base.z * s * 0.5)
 		var xf: Transform3D = Transform3D(basis * Basis.from_scale(Vector3(s, float(f["height_scale"]), s)), centre + basis * local)
 		out.append({"id": id, "bid": bid, "xf": xf, "col": owner_tint(bid * 13 + k)})
+		previous_id = id
 	return out
 
 
-## A small colour difference per building (lightness, warmth) so neighbours with the same model do not look alike.
+## A clear colour difference per building: one of seven warm and cool tones and its own lightness, so two buildings
+## with the same model standing side by side never look alike. Numbers that follow each other land on different tones.
+const TINTS: Array[Color] = [Color(1.0, 1.0, 1.0), Color(1.10, 0.98, 0.86), Color(0.88, 0.97, 1.09), Color(1.06, 1.06, 0.84), Color(1.05, 0.88, 0.88), Color(0.88, 1.06, 0.90), Color(0.96, 0.90, 1.08)]
+
+
 static func owner_tint(seed_id: int) -> Color:
 	var a: float = fposmod(float(seed_id) * 0.61803398875, 1.0)
 	var b: float = fposmod(float(seed_id) * 0.75487766625 + 0.2, 1.0)
-	var v: float = 0.88 + a * 0.16
-	return Color(v * (0.97 + b * 0.06), v, v * (1.03 - b * 0.06), 1.0)
+	var base: Color = TINTS[int(a * float(TINTS.size())) % TINTS.size()]
+	var v: float = 0.84 + b * 0.28
+	return Color(base.r * v, base.g * v, base.b * v, 1.0)
 
 
 ## What one building picks for itself: wall colour, roof, windows, and how far its walls may leave the model's own colour.
