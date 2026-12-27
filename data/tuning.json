@@ -276,5 +276,11 @@
     "fuel": 1000,
     "food": 1000,
     "chips": 200
+  },
+  "living_farms": {
+    "income_per_farm_tile": 4.0,
+    "shop_bonus_radius": 10,
+    "shop_bonus_per_farm": 6.0,
+    "shop_bonus_cap": 12.0
   }
 }
