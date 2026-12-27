@@ -5,10 +5,11 @@ extends Node3D
 ## Grid spacing, in tiles, of the land drawn around the map.
 const APRON_STEP: int = 4
 const FAR_LAND_M: float = 7000.0
-const GRASS_LUSH: Color = Color(0.14, 0.34, 0.08)
-const GRASS_FRESH: Color = Color(0.20, 0.43, 0.11)
-const WATER_SHALLOW: Color = Color(0.10, 0.38, 0.58)
-const WATER_DEEP: Color = Color(0.03, 0.16, 0.42)
+const WATER_REACH_M: float = 15000.0
+const GRASS_LUSH: Color = Color(0.18, 0.31, 0.09)
+const GRASS_FRESH: Color = Color(0.27, 0.39, 0.13)
+const WATER_SHALLOW: Color = Color(0.12, 0.34, 0.39)
+const WATER_DEEP: Color = Color(0.05, 0.18, 0.28)
 
 static var _terrain_tex_cache: Dictionary = {}
 
@@ -24,6 +25,8 @@ var _shadows: bool = true
 var _region_land: RefCounted
 var _region_origin: Vector2i = Vector2i.ZERO
 var _neighbour_skyline: MultiMeshInstance3D
+
+signal apron_changed
 
 
 func get_terrain_material() -> ShaderMaterial:
@@ -43,10 +46,19 @@ static func _load_terrain_tex(path: String) -> Texture2D:
 
 
 func _bind_terrain_textures(mat: ShaderMaterial) -> void:
-	# Only bind the single close-up grass albedo map; normal/roughness/extra layers were dropped in V3-921 for Intel UHD speed.
-	var tex: Texture2D = _load_terrain_tex("res://assets/textures/grass_01/color.jpg")
-	if tex != null:
-		mat.set_shader_parameter("grass_lush_tex", tex)
+	# Bind lightweight albedo-only CC0 maps; each is distance- and weight-gated in terrain_ground.gdshader for Intel UHD speed.
+	var grass_tex: Texture2D = _load_terrain_tex("res://assets/textures/grass_01/color.jpg")
+	if grass_tex != null:
+		mat.set_shader_parameter("grass_lush_tex", grass_tex)
+	var sand_tex: Texture2D = _load_terrain_tex("res://assets/textures/sand_01/color.jpg")
+	if sand_tex != null:
+		mat.set_shader_parameter("sand_tex", sand_tex)
+	var soil_tex: Texture2D = _load_terrain_tex("res://assets/textures/soil_01/color.jpg")
+	if soil_tex != null:
+		mat.set_shader_parameter("soil_tex", soil_tex)
+	var rock_tex: Texture2D = _load_terrain_tex("res://assets/textures/rock_01/color.jpg")
+	if rock_tex != null:
+		mat.set_shader_parameter("rock_tex", rock_tex)
 
 
 func build(p_terrain: TerrainMap) -> void:
@@ -85,12 +97,10 @@ func set_region_land(land: RefCounted, origin: Vector2i) -> void:
 	_region_land = land
 	_region_origin = origin
 	_update_apron_texture()
-	if _water_plane != null and terrain != null and land != null:
-		# The far land is shaped now, so the water has to reach as far as it does.
-		(_water_plane.mesh as PlaneMesh).size = Vector2(terrain.width, terrain.height) * terrain.tile_size * 3.0 + Vector2(14000.0, 14000.0)
 	if terrain != null and _horizon_skirt != null:
 		_horizon_skirt.queue_free()
 		_build_horizon_skirt()
+		apron_changed.emit()
 
 
 ## Simple far blocks for the cities next door, built from the skyline each of them recorded (24 columns of tallest building, as a
@@ -198,6 +208,7 @@ func refresh_region(rect: Rect2i) -> void:
 	if at_edge and _horizon_skirt != null:
 		_horizon_skirt.queue_free()
 		_build_horizon_skirt()
+		apron_changed.emit()
 
 
 func get_chunk_count() -> int:
@@ -398,12 +409,28 @@ func _apron_height(gx: int, gy: int) -> float:
 	var far: float = smoothstep(0.35, 0.95, maxf(out_x, out_y))
 	if far <= 0.0:
 		return h
-	if h < terrain.sea_level:
+	var edge: float = terrain.get_corner_height(clampi(gx, 0, terrain.width), clampi(gy, 0, terrain.height))
+	if edge < terrain.sea_level:
 		# Water continues open into the ocean/bay rather than turning into land.
-		var water_bed: float = minf(h, terrain.sea_level - 6.0)
+		var water_bed: float = minf(edge, terrain.sea_level - 6.0)
 		return lerpf(h, water_bed, far)
 	var hills: float = 14.0 + sin(float(gx) * 0.019) * 8.0 + cos(float(gy) * 0.023) * 7.0 + sin(float(gx + gy) * 0.010) * 10.0
 	return lerpf(h, terrain.sea_level + maxf(2.0, hills), far)
+
+
+## Match the two triangles used by the apron mesh, including their shared diagonal.
+func apron_surface_height(world_xz: Vector2) -> float:
+	var offset := Vector2(terrain.width, terrain.height)
+	var grid: Vector2 = (world_xz / terrain.tile_size + offset) / float(APRON_STEP)
+	var corner := Vector2i(grid.floor()) * APRON_STEP - Vector2i(offset)
+	var f: Vector2 = grid - grid.floor()
+	var a: float = _apron_height(corner.x, corner.y)
+	var d: float = _apron_height(corner.x + APRON_STEP, corner.y + APRON_STEP)
+	if f.x >= f.y:
+		var b: float = _apron_height(corner.x + APRON_STEP, corner.y)
+		return a + (b - a) * f.x + (d - b) * f.y
+	var c: float = _apron_height(corner.x, corner.y + APRON_STEP)
+	return a + (d - c) * f.x + (c - a) * f.y
 
 
 static func _mirror(v: int, size: int) -> int:
@@ -443,12 +470,17 @@ func _add_far_land(mesh: ArrayMesh, vertices: PackedVector3Array, cols: int, row
 ## The country beyond the near apron, out to the horizon, shaped in rings that get coarser.
 func _add_far_hills(st: SurfaceTool, ring: PackedVector3Array, middle: Vector3) -> void:
 	var inner: PackedVector3Array = ring.duplicate()
-	for reach: float in [400.0, 1100.0, 2400.0, 4500.0, FAR_LAND_M]:
+	var land_share: PackedFloat32Array = _far_land_share(ring)
+	for reach: float in [180.0, 480.0, 1100.0, 2400.0, 4500.0, FAR_LAND_M]:
 		var outer: PackedVector3Array = PackedVector3Array()
-		for a: Vector3 in ring:
-			var p: Vector3 = a + (a - middle).normalized() * reach
-			var g: Vector2i = _region_origin + Vector2i(roundi(p.x / terrain.tile_size), roundi(p.z / terrain.tile_size))
-			p.y = _far_height(g, reach >= 1100.0, reach)
+		for i: int in range(ring.size()):
+			var a: Vector3 = ring[i]
+			var radial: Vector3 = Vector3(a.x - middle.x, 0.0, a.z - middle.z)
+			var p: Vector3 = a + radial.normalized() * reach
+			var hills: float = 15.0 + 5.0 * sin(p.x * 0.002) + 6.0 * cos(p.z * 0.0018)
+			var coast: float = smoothstep(0.35, 0.70, land_share[i])
+			var backdrop: float = terrain.sea_level + lerpf(-10.0, hills, coast)
+			p.y = lerpf(a.y, backdrop, smoothstep(0.0, 480.0, reach))
 			outer.append(p)
 		for i: int in range(ring.size()):
 			var j: int = (i + 1) % ring.size()
@@ -456,27 +488,21 @@ func _add_far_hills(st: SurfaceTool, ring: PackedVector3Array, middle: Vector3) 
 		inner = outer
 
 
-## Height for the coarse far rings. Out there a river or a pond would smear into a long stripe, so only wide water stays.
-func _far_height(g: Vector2i, broad_only: bool, reach: float = 0.0) -> float:
-	if _region_land != null:
-		var h: float = float(_region_land.call("height", g.x, g.y))
-		if broad_only and h < terrain.sea_level:
-			for side: Vector2i in [Vector2i(16, 0), Vector2i(-16, 0), Vector2i(0, 16), Vector2i(0, -16)]:
-				if float(_region_land.call("height", g.x + side.x, g.y + side.y)) >= terrain.sea_level:
-					return terrain.sea_level + 1.9
-		return h
-	# Procedural terrain continuation when no multi-city region is attached:
-	# Project to nearest map edge to determine sector topography
-	var cx: int = clampi(g.x, 0, terrain.width)
-	var cy: int = clampi(g.y, 0, terrain.height)
-	var edge_h: float = terrain.get_corner_height(cx, cy)
-	if edge_h < terrain.sea_level:
-		# Water continues open to the horizon
-		return terrain.sea_level - 8.0
-	var dist_weight: float = clampf(reach / FAR_LAND_M, 0.0, 1.0)
-	var mountain_ridge: float = sin(float(g.x) * 0.005) * 22.0 + cos(float(g.y) * 0.006) * 18.0 + sin(float(g.x + g.y) * 0.0025) * 32.0
-	var base_elev: float = lerpf(maxf(edge_h, terrain.sea_level + 4.0), terrain.sea_level + 28.0, dist_weight)
-	return base_elev + absf(mountain_ridge) * (0.4 + 0.6 * dist_weight)
+## Keep broad coastal sectors. Resampling individual islands and channels on each
+## coarse ring stretches them into wedges as the distance between rings grows.
+func _far_land_share(ring: PackedVector3Array) -> PackedFloat32Array:
+	var shares := PackedFloat32Array()
+	shares.resize(ring.size())
+	if _region_land is LandGen and (_region_land as LandGen).type == "islands":
+		return shares
+	var radius: int = mini(16, ring.size() / 8)
+	for i: int in range(ring.size()):
+		var land: int = 0
+		for offset: int in range(-radius, radius + 1):
+			if ring[posmod(i + offset, ring.size())].y > terrain.sea_level:
+				land += 1
+		shares[i] = float(land) / float(radius * 2 + 1)
+	return shares
 
 
 func _add_edge_wall(st: SurfaceTool, a: Vector2i, b: Vector2i) -> void:
@@ -504,7 +530,8 @@ func _build_water_plane() -> void:
 	var total_w: float = float(terrain.width) * terrain.tile_size
 	var total_h: float = float(terrain.height) * terrain.tile_size
 	var plane: PlaneMesh = PlaneMesh.new()
-	plane.size = Vector2(total_w + 14000.0, total_h + 14000.0)
+	# The sea must outlast the camera's far plane even when looking out from a map edge.
+	plane.size = Vector2(total_w, total_h) + Vector2.ONE * (2.0 * WATER_REACH_M)
 
 	_water_material = ShaderNoise.make_material("res://game/shaders/water.gdshader")
 	_water_material.set_shader_parameter("sea_level", terrain.sea_level)

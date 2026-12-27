@@ -45,22 +45,32 @@ func _process(delta: float) -> void:
 func _build_ui() -> void:
 	_panel = PanelContainer.new()
 	_panel.theme = UiTheme.get_theme()
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_panel.offset_top = UiTheme.WINDOW_TOP
 	_panel.offset_right = -12.0
 	_panel.custom_minimum_size = Vector2(430, 0)
 	add_child(_panel)
+	_panel.visibility_changed.connect(func() -> void:
+		if _panel.visible:
+			_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14)))
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	_panel.add_child(box)
 	var head: HBoxContainer = HBoxContainer.new()
 	box.add_child(head)
-	var title: Label = UiTheme.label("Transit lines", 18)
+	var title: Label = UiTheme.label("Public transport", 22)
+	title.remove_theme_color_override("font_color")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	head.add_child(UiTheme.close_button(func() -> void: _panel.visible = false))
-	_summary = UiTheme.label("", 13, UiTheme.MUTED)
+	var close_button: Button = UiTheme.close_button(close)
+	head.add_child(close_button)
+	UiTheme.add_listener(func() -> void:
+		if is_instance_valid(close_button):
+			(close_button.get_child(0) as ToolIcon).set_tint(UiTheme.TEXT))
+	_summary = UiTheme.label("", 13)
+	_summary.remove_theme_color_override("font_color")
 	box.add_child(_summary)
 	var scroll: ScrollContainer = ScrollContainer.new()
 	_scroll = scroll
@@ -149,6 +159,7 @@ func _line_card(line: Dictionary) -> Control:
 	var def: Dictionary = _world.transit.get_def(str(line["mode"]))
 	var card: PanelContainer = PanelContainer.new()
 	card.name = "Line%d" % id
+	card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.CARD, UiTheme.RADIUS_PANEL, 10))
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)
 	card.add_child(box)

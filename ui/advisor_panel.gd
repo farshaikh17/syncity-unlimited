@@ -9,8 +9,53 @@ signal budget_requested()
 
 const NONE: int = -1
 const NEXT: int = -2
+const CHANGE_REFRESH_DELAY: float = 0.25
 const MOOD_COLORS: Array[Color] = [Color(0.46, 0.84, 0.52), Color(0.45, 0.70, 0.95), Color(1.0, 0.77, 0.32), Color(1.0, 0.42, 0.36)]
 const MOOD_WORDS: Array[String] = ["All is well", "Something to know", "Needs attention", "Urgent"]
+
+const TIP_SUMMARIES: Dictionary = {
+	"no_power_plots": ["Empty plots need power.", "Connect them to a plant."],
+	"no_water_plots": ["Empty plots need water.", "Add a tower or pump."],
+	"zones_no_road": ["Some zones have no road.", "Build along the edge."],
+	"debt": ["The city is in debt.", "Raise taxes or trim spending."],
+	"net_loss": ["The city loses money each month.", "Review the budget."],
+	"net_gain": ["The city has a surplus.", "See income and costs in the budget."],
+	"loans": ["Loans are still outstanding.", "Pay them down when you can."],
+	"low_funds": ["Cash is running low.", "A loan can fund more building."],
+	"service_cost_high": ["Services cost a lot for this city.", "Expand them as the city grows."],
+	"police_coverage": ["Some buildings lack police coverage.", "Build a station near the marked area."],
+	"fire_coverage": ["Some buildings lack fire coverage.", "Build a station near the marked area."],
+	"burning": ["Buildings are on fire.", "Add a fire station nearby."],
+	"fire_loss": ["Fires have destroyed buildings.", "Add engines or closer stations."],
+	"crime_high": ["Crime is high in this area.", "Add police coverage nearby."],
+	"safe": ["The streets are quiet.", "Police and fire coverage is good."],
+	"health_coverage": ["Some homes are far from a clinic.", "Build a clinic nearby."],
+	"school_coverage": ["Some homes lack a nearby school.", "Build a school nearby."],
+	"low_health": ["Public health is low.", "Improve care, air and water."],
+	"low_education": ["Education levels are low.", "Build a high school."],
+	"dirty_water": ["Tap water is polluted.", "Add treatment and protect water sources."],
+	"healthy": ["Clinics and schools serve the city.", "Check their coverage as the city grows."],
+	"slow_commute": ["Commutes are slow.", "Improve links between homes and jobs."],
+	"road_jam": ["A road is congested.", "Widen it or add another route."],
+	"unemployment": ["Some workers can't reach jobs.", "Connect jobs or zone them closer."],
+	"flowing": ["Traffic is flowing.", "No roads are jammed."],
+	"no_power": ["Some buildings have no power.", "Connect them to a power plant."],
+	"no_water": ["Some tall buildings have no water.", "Connect a tower or pump."],
+	"power_near_capacity": ["Power supply is nearly full.", "Build another plant."],
+	"water_near_capacity": ["Water supply is nearly full.", "Add a tower or pump."],
+	"rubbish_pile": ["Rubbish is piling up.", "Add a landfill or recycling centre."],
+	"rubbish_capacity": ["Rubbish capacity is too low.", "Add a landfill or recycling centre."],
+	"connected": ["Utilities are keeping up.", "Buildings have power and water."],
+	"dirty_air_homes": ["Pollution is reaching homes.", "Add parks and separate heavy industry."],
+	"air_pollution": ["Air pollution is building up.", "Plant parks and trees nearby."],
+	"no_park": ["The city has no parks.", "Build one to improve the area."],
+	"clean_air": ["The air is clean.", "Keep pollution away from homes."],
+	"abandoned": ["Some buildings are abandoned.", "Inspect one to see what went wrong."],
+	"demand_high": ["Demand is strong in some zones.", "Check demand and zone by serviced roads."],
+	"demand_low": ["Some zones have little demand.", "Check demand before adding more."],
+	"empty_land": ["The city is empty.", "Lay roads, zone and add utilities."],
+	"balanced": ["Growth is steady.", "Zone beside serviced roads."],
+}
 
 var advice: Array[Dictionary] = []
 
@@ -23,7 +68,8 @@ var _title: Label
 var _list: VBoxContainer
 ## The advisor whose window is open, NONE, or NEXT for the mayor's advisor.
 var _open_id: int = NONE
-var _due: bool = false # a new month: ask the advisors again as soon as a frame has room
+var _due: bool = false
+var _refresh_delay: float = 0.0
 var _column: VBoxContainer
 var _all: Button
 var _scroll: ScrollContainer
@@ -33,15 +79,46 @@ var _chip_icon: ToolIcon
 
 
 func setup(p_world: SimWorld) -> void:
+	if _world != null:
+		_watch_world(false)
 	_world = p_world
 	_advisers = p_world.advisors
+	_last_month = p_world.month_count
 	_build_ui()
-	_world.month_passed.connect(func(_m: int, _t: int) -> void: _due = true; _last_month = _m)
+	_watch_world(true)
 	refresh()
 
 
-func _process(_delta: float) -> void:
-	if _due and FrameShare.claim():
+func _watch_world(connect_signals: bool) -> void:
+	var changes: Array[Signal] = [_world.road_tiles_changed, _world.zones_changed, _world.building_state_changed,
+		_world.utilities_changed, _world.services_changed, _world.rules_changed]
+	if connect_signals:
+		_world.month_passed.connect(_on_month_passed)
+		for changed: Signal in changes:
+			changed.connect(_queue_refresh)
+	else:
+		_world.month_passed.disconnect(_on_month_passed)
+		for changed: Signal in changes:
+			changed.disconnect(_queue_refresh)
+
+
+func _on_month_passed(month: int, _tick: int) -> void:
+	_last_month = month
+	_due = true
+	_refresh_delay = 0.0
+
+
+func _queue_refresh(_change: Variant = null) -> void:
+	if not _due:
+		_due = true
+		_refresh_delay = CHANGE_REFRESH_DELAY
+
+
+func _process(delta: float) -> void:
+	if not _due:
+		return
+	_refresh_delay -= delta
+	if _refresh_delay <= 0.0 and FrameShare.claim():
 		refresh()
 
 
@@ -65,7 +142,7 @@ const FACES_SHOWN: int = 3
 
 
 func _show_faces() -> void:
-	var count: int = advice.size()
+	var count: int = Advisors.actionable(advice).size()
 	if _chip_label != null:
 		if count == 0:
 			_chip_label.text = "All looks good"
@@ -129,9 +206,9 @@ func _show_advisor(id: int) -> void:
 	var s: AdvisorState = _advisers.advisor_state(id)
 	var mood: int = _advisers.mood_of_state(id)
 	_title.text = "%s, %s" % [Advisors.NAMES[id], Advisors.TITLES[id]]
-	_title.add_theme_color_override("font_color", MOOD_COLORS[mood])
+	_title.add_theme_color_override("font_color", UiTheme.TEXT)
 	_clear_list()
-	_list.add_child(UiTheme.label(MOOD_WORDS[mood], 13, MOOD_COLORS[mood]))
+	_list.add_child(UiTheme.label(MOOD_WORDS[mood], 13, UiTheme.MUTED))
 	# Agenda: what this adviser cares about most.
 	_list.add_child(UiTheme.label("Agenda: %s" % [Advisors.AGENDA[id]], 12))
 	# Interruption limit: at most one proposal per PROPOSAL_MONTH_GAP game months,
@@ -205,23 +282,42 @@ func _clear_list() -> void:
 
 
 func _fill(items: Array[Dictionary], numbered: bool) -> void:
-	var tall: float = 40.0
+	var tall: float = 14.0 if numbered else 138.0
 	for n: int in range(items.size()):
 		var a: Dictionary = items[n]
-		if numbered:
-			var severity: int = int(a["severity"])
-			_list.add_child(UiTheme.label("%d. %s: %s" % [n + 1, Advisors.TITLES[int(a["advisor"])], MOOD_WORDS[severity]], 13, MOOD_COLORS[severity]))
-			tall += 22.0
-		_list.add_child(_advice_row(a))
-		tall += float(str(a["text"]).length() / 40 + 1) * 20.0 + 52.0
-	# Wrapped text has no height until it is on screen, so the space is worked out from the length of the words.
+		_list.add_child(_advice_row(a, n + 1 if numbered else 0))
+		tall += 112.0 if a["tile"] != Advisors.NO_PLACE or not str(a["tool"]).is_empty() else 78.0
 	_scroll.custom_minimum_size.y = clampf(tall, 90.0, 430.0)
 
 
-func _advice_row(a: Dictionary) -> Control:
+func _advice_row(a: Dictionary, number: int) -> Control:
 	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 4)
-	box.add_child(_wrapped(str(a["text"])))
+	box.add_theme_constant_override("separation", 5)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	box.add_child(row)
+	var adviser: int = int(a["advisor"])
+	var portrait := AdvisorPortrait.new()
+	portrait.adviser = adviser
+	portrait.custom_minimum_size = Vector2(44, 44)
+	portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(portrait)
+	var words: VBoxContainer = VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.tooltip_text = str(a["text"])
+	row.add_child(words)
+	var role: String = Advisors.TITLES[adviser]
+	if number > 0:
+		role = "%d. %s" % [number, role]
+		role += " · " + MOOD_WORDS[int(a["severity"])]
+	words.add_child(UiTheme.label(role, 13, UiTheme.MUTED))
+	var brief: Array = TIP_SUMMARIES.get(str(a["problem"]), [])
+	if brief.is_empty():
+		words.add_child(_wrapped(str(a["text"])))
+	else:
+		words.add_child(UiTheme.label(str(brief[0]), 14))
+		words.add_child(UiTheme.label(str(brief[1]), 13))
 	var buttons: HBoxContainer = HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 6)
 	var tile: Vector2i = a["tile"] as Vector2i
@@ -330,12 +426,14 @@ func _build_ui() -> void:
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list)
 
-	UiTheme.add_listener(func() -> void:
-		if is_instance_valid(_chip):
-			_chip.theme = UiTheme.get_theme()
-			_panel.theme = UiTheme.get_theme()
-			_chip_icon.set_tint(UiTheme.ACCENT)
-			_chip_label.add_theme_color_override("font_color", UiTheme.HEADLINE))
+	UiTheme.add_listener(_restyle_advisers)
+
+
+func _restyle_advisers() -> void:
+	_chip.theme = UiTheme.get_theme()
+	_panel.theme = UiTheme.get_theme()
+	_chip_icon.set_tint(UiTheme.ACCENT)
+	_chip_label.add_theme_color_override("font_color", UiTheme.HEADLINE)
 
 ## The window that WindowKeeper opens and closes one at a time.
 func get_window_control() -> Control:
@@ -345,6 +443,41 @@ func get_window_control() -> Control:
 func close() -> void:
 	if _panel != null:
 		_close()
+
+
+## Small original illustrated adviser portraits, drawn at a fixed logical size.
+class AdvisorPortrait extends Control:
+	const SKIN: Array[Color] = [
+		Color("#b57458"), Color("#e5ad86"), Color("#8e5439"), Color("#dda382"),
+		Color("#a2664e"), Color("#edbd9f"), Color("#cb8a64"),
+	]
+	const HAIR: Array[Color] = [
+		Color("#25232e"), Color("#654139"), Color("#27202b"), Color("#323036"),
+		Color("#b3b2aa"), Color("#704b3e"), Color("#413037"),
+	]
+	const COAT: Array[Color] = [
+		Color("#5d5596"), Color("#365a81"), Color("#24786c"), Color("#955233"),
+		Color("#3a6683"), Color("#4d7149"), Color("#8c4c63"),
+	]
+
+	var adviser: int
+
+	func _draw() -> void:
+		var center := size * 0.5
+		var skin: Color = SKIN[adviser]
+		var hair: Color = HAIR[adviser]
+		var coat: Color = COAT[adviser]
+		draw_circle(center, 21.0, coat.lightened(0.53), true, -1.0, true)
+		draw_circle(center + Vector2(0, 11), 10.0, coat, true, -1.0, true)
+		draw_rect(Rect2(center + Vector2(-3, 6), Vector2(6, 7)), skin.darkened(0.16))
+		draw_circle(center + Vector2(0, -5), 10.0 + float(adviser % 2), hair, true, -1.0, true)
+		draw_circle(center + Vector2(0, 0), 8.4, skin, true, -1.0, true)
+		draw_circle(center + Vector2(float(adviser % 3 - 1) * 3.0, -8), 6.5, hair, true, -1.0, true)
+		for side: float in [-1.0, 1.0]:
+			draw_circle(center + Vector2(side * 3.2, -0.5), 0.85, Color("#302832"), true, -1.0, true)
+			if adviser in [0, 4]:
+				draw_arc(center + Vector2(side * 3.4, -0.5), 2.6, 0, TAU, 12, hair, 0.8, true)
+		draw_arc(center + Vector2(0, 2.0), 2.8, 0.3, PI - 0.3, 8, skin.darkened(0.40), 0.9, true)
 
 
 ## A round badge with the sign of what the adviser looks after. The dot tells how things are.

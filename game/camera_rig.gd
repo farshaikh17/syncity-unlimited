@@ -20,7 +20,7 @@ signal view_changed(city_view: bool)
 
 @export var pan_speed: float = 180.0
 @export var edge_pan_margin: int = 3
-@export var edge_pan_enabled: bool = false
+@export var edge_pan_enabled: bool = true
 @export var zoom_min: float = 24.0
 @export var zoom_max: float = 2400.0
 @export var zoom_step_ratio: float = 1.18
@@ -323,17 +323,19 @@ func _pan_from_keys_and_edges(dt: float) -> void:
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
 		pan_input.x += 1.0
 
-	if edge_pan_enabled and get_window().has_focus():
+	if edge_pan_enabled and is_inside_tree() and get_window().has_focus():
 		var vp: Viewport = get_viewport()
-		var vp_size: Vector2 = vp.get_visible_rect().size
-		var mouse: Vector2 = vp.get_mouse_position()
-		var margin: float = float(edge_pan_margin)
-		if Rect2(Vector2.ZERO, vp_size).has_point(mouse):
-			pan_input.x += float(mouse.x > vp_size.x - margin) - float(mouse.x < margin)
-			pan_input.y += float(mouse.y > vp_size.y - margin) - float(mouse.y < margin)
+		pan_input += edge_pan_direction(vp.get_mouse_position(), vp.get_visible_rect(), float(edge_pan_margin))
 
 	if pan_input != Vector2.ZERO:
 		_move_goal(pan_input.normalized() * pan_speed * clampf(_goal_zoom / 280.0, 0.25, 5.0) * dt)
+
+
+static func edge_pan_direction(mouse: Vector2, area: Rect2, margin: float) -> Vector2:
+	if not area.has_point(mouse):
+		return Vector2.ZERO
+	return Vector2(float(mouse.x >= area.end.x - margin) - float(mouse.x < area.position.x + margin),
+		float(mouse.y >= area.end.y - margin) - float(mouse.y < area.position.y + margin))
 
 
 ## Moves by metres right (x) and toward the viewer (y), whichever way the camera is turned.

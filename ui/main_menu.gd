@@ -272,7 +272,7 @@ func _build_home_page() -> void:
 	_big_button("AI Player", func() -> void: _open("ai"))
 	_big_button("Help", func() -> void: _open("help"))
 	_big_button("Controls", func() -> void: _open("controls"))
-	_big_button("Quit" if _is_start else "Save and Quit", func() -> void: quit_requested.emit())
+	_big_button("Quit", func() -> void: quit_requested.emit())
 	_add_version_and_crash_note()
 
 
@@ -550,11 +550,14 @@ func _build_credits_page() -> void:
 
 
 func _build_settings_page() -> void:
+	_update_support_surface()
 	_head("Settings")
+	if not _root.resized.is_connected(_center_settings_page):
+		_root.resized.connect(_center_settings_page, CONNECT_DEFERRED)
+	_center_settings_page.call_deferred()
 	var page_body: VBoxContainer = _body
 	var columns: Array[VBoxContainer] = _columns([1.0, 1.0])
-	_body = columns[0]
-	_body.add_child(UiTheme.label("Graphics", 16))
+	_body = _support_card(columns[0], "Graphics")
 	_body.add_child(UiTheme.label("Quality preset", 14, UiTheme.MUTED))
 	var quality: OptionButton = _options(SpeedTest.PRESETS, int(settings.quality_preset))
 	quality.tooltip_text = "Lower presets reduce rendering detail for slower computers"
@@ -571,8 +574,7 @@ func _build_settings_page() -> void:
 	_check("Full screen", settings.fullscreen, func(on: bool) -> void: settings.fullscreen = on)
 	_body.add_child(UiTheme.button("Speed test: find the best quality for this computer", func() -> void: speed_test_requested.emit()))
 	_body.add_child(UiTheme.button("Credits and licences", func() -> void: _open("credits")))
-	_gap(8)
-	_body.add_child(UiTheme.label("Accessibility and help", 16))
+	_body = _support_card(columns[0], "Accessibility and help")
 	_body.add_child(UiTheme.label("Size of buttons and text", 14, UiTheme.MUTED))
 	var room: int = GameSettings.max_ui_scale(Vector2(DisplayServer.window_get_size()))
 	if room < 125:
@@ -598,8 +600,7 @@ func _build_settings_page() -> void:
 	_check("Frosted panels", settings.frosted_panels, func(on: bool) -> void: settings.frosted_panels = on)
 	_check("Reduce motion", settings.reduce_motion, func(on: bool) -> void: settings.reduce_motion = on)
 	_check("Show the guide in new cities", settings.show_guide, func(on: bool) -> void: settings.show_guide = on)
-	_body = columns[1]
-	_body.add_child(UiTheme.label("Sound", 16))
+	_body = _support_card(columns[1], "Sound")
 	_check("Sounds", settings.sound, func(on: bool) -> void: settings.sound = on)
 	_check("Music", settings.music_on, func(on: bool) -> void: settings.music_on = on)
 	_body.add_child(UiTheme.button("Choose the music", func() -> void: _open("music")))
@@ -607,8 +608,7 @@ func _build_settings_page() -> void:
 	_slider("Music", settings.music_volume, func(v: float) -> void: settings.music_volume = v)
 	_slider("Street sounds", settings.ambience_volume, func(v: float) -> void: settings.ambience_volume = v)
 	_slider("Effects", settings.effects_volume, func(v: float) -> void: settings.effects_volume = v)
-	_gap(8)
-	_body.add_child(UiTheme.label("Camera", 16))
+	_body = _support_card(columns[1], "Camera")
 	_check("Four fixed views and six zoom steps, instead of the free camera (C switches)", settings.city_view, func(on: bool) -> void: settings.city_view = on)
 	_check("Move the camera when the mouse touches the screen edge", settings.edge_pan, func(on: bool) -> void: settings.edge_pan = on)
 	_gap(8)
@@ -616,34 +616,34 @@ func _build_settings_page() -> void:
 	_body = page_body
 
 
+
+func _center_settings_page() -> void:
+	if _page == "settings":
+		_panel.position.x = maxf(PAGE_INSET, (_root.size.x - _panel.size.x) * 0.5)
+
+
 func _build_mods_page() -> void:
 	_head("Mods")
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_body.add_child(scroll)
+	var contents: VBoxContainer = _support_card(_support_scroll(), "Installed mods")
 	var page: ModsPage = ModsPage.new()
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	page.restart_requested.connect(func() -> void: restart_requested.emit())
-	scroll.add_child(page)
+	contents.add_child(page)
 
 
 func _build_ai_page() -> void:
 	_head("AI Player")
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_body.add_child(scroll)
+	var contents: VBoxContainer = _support_card(_support_scroll(), "Connection and setup")
 	var page: AiPage = AiPage.new()
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	page.setup(ai_player)
-	scroll.add_child(page)
+	contents.add_child(page)
 
 
 func _build_music_page() -> void:
 	_head("Music", "settings")
 	var page: MusicPage = MusicPage.new()
-	_body.add_child(page)
+	_support_card(_support_scroll(), "Playback and track selection").add_child(page)
 	page.setup(settings, music)
 	page.changed.connect(func() -> void: settings_changed.emit(settings))
 
@@ -659,14 +659,7 @@ func _build_help_page() -> void:
 	search.placeholder_text = "Search: road, undo, camera, growth ..."
 	search.clear_button_enabled = true
 	_body.add_child(search)
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_body.add_child(scroll)
-	var list: VBoxContainer = VBoxContainer.new()
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 10)
-	scroll.add_child(list)
+	var list: VBoxContainer = _support_scroll()
 	var show: Callable = func(q: String) -> void:
 		for c: Node in list.get_children():
 			list.remove_child(c)
@@ -675,34 +668,63 @@ func _build_help_page() -> void:
 		if found.is_empty():
 			list.add_child(UiTheme.label("Nothing matches. Try one word, like road or money.", 14, UiTheme.MUTED))
 		for t: Dictionary in found:
-			list.add_child(UiTheme.label(str(t["title"]), 16, UiTheme.TEXT))
+			var topic: VBoxContainer = _support_card(list, str(t["title"]))
 			var body: Label = UiTheme.label(str(t["text"]), 14)
 			body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			body.custom_minimum_size = Vector2(560, 0)
-			list.add_child(body)
+			topic.add_child(body)
 	search.text_changed.connect(show)
 	show.call("")
 
 
 func _build_controls_page() -> void:
 	_head("Controls")
-	var scroll: ScrollContainer = ScrollContainer.new()
+	var contents: VBoxContainer = _support_card(_support_scroll(), "Keyboard and mouse")
+	var grid := GridContainer.new()
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 7)
+	contents.add_child(grid)
+	for kb: Dictionary in GameSettings.key_bindings():
+		var keycap := PanelContainer.new()
+		keycap.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.WELL, UiTheme.RADIUS_BUTTON, 7))
+		keycap.add_child(UiTheme.label(str(kb["keys"]), 13))
+		grid.add_child(keycap)
+		var action: Label = UiTheme.label(str(kb["action"]), 14)
+		action.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(action)
+
+
+func _support_scroll() -> VBoxContainer:
+	_update_support_surface()
+	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_body.add_child(scroll)
-	var grid: GridContainer = GridContainer.new()
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.columns = 4
-	grid.add_theme_constant_override("h_separation", 22)
-	grid.add_theme_constant_override("v_separation", 12)
-	for kb: Dictionary in GameSettings.key_bindings():
-		grid.add_child(UiTheme.label(str(kb["keys"]), 14, UiTheme.TEXT))
-		var action: Label = UiTheme.label(str(kb["action"]), 14, UiTheme.MUTED)
-		action.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		action.custom_minimum_size = Vector2(145, 0)
-		action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		grid.add_child(action)
-	scroll.add_child(grid)
+	var contents := VBoxContainer.new()
+	contents.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	contents.add_theme_constant_override("separation", 10)
+	scroll.add_child(contents)
+	return contents
+
+
+
+func _update_support_surface() -> void:
+	var surface: StyleBoxFlat = UiTheme.window_box(16)
+	surface.set_content_margin_all(24.0)
+	_panel.add_theme_stylebox_override("panel", surface)
+
+
+func _support_card(parent: Container, title: String) -> VBoxContainer:
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.CARD, UiTheme.RADIUS_PANEL, 14))
+	parent.add_child(card)
+	var contents := VBoxContainer.new()
+	contents.add_theme_constant_override("separation", 7)
+	card.add_child(contents)
+	contents.add_child(UiTheme.label(title, 16))
+	return contents
 
 
 func _commit_settings() -> void:

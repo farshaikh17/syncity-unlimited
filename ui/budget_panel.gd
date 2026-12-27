@@ -10,7 +10,7 @@ const CATEGORIES: Array[Dictionary] = [
 ]
 ## How wide a page is, without its scroll bar.
 const PAGE_WIDTH: float = 788.0
-const WEALTH: Array[String] = ["Low wealth", "Middle wealth", "High wealth"]
+const WEALTH: Array[String] = ["Low income", "Middle income", "High income"]
 const TABS: Array[String] = ["Money", "Departments", "Loans", "Rules", "Neighbours", "Specialities", "Sights", "Land", "Homes", "Projects", "Goals", "Areas", "Events"]
 const SECTIONS: Array[Dictionary] = [
 	{"name": "Money", "icon": "graphs", "pages": [0, 2]},
@@ -91,7 +91,8 @@ func setup(p_world: SimWorld) -> void:
 func toggle_visible() -> void:
 	if _panel != null:
 		_panel.visible = not _panel.visible
-		refresh()
+		if _panel.visible:
+			refresh()
 
 
 func is_open() -> bool:
@@ -376,10 +377,12 @@ func _build_ui() -> void:
 	_panel.theme = UiTheme.get_theme()
 	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(24))
 	_panel.visible = false
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	_panel.offset_left = -UiTheme.SCREEN_EDGE
+	_panel.offset_right = -UiTheme.SCREEN_EDGE
 	_panel.offset_top = (UiTheme.TOP_HEIGHT - UiTheme.DESK_HEIGHT) * 0.5
 	_panel.offset_bottom = _panel.offset_top
-	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	add_child(_panel)
 	var halves: HBoxContainer = HBoxContainer.new()
@@ -902,6 +905,14 @@ func _build_taxes(parent: HBoxContainer) -> void:
 	taxes.add_theme_constant_override("separation", 6)
 	_tax_card.add_child(taxes)
 	taxes.add_child(_money_label("Taxes", 17))
+	var income := OptionButton.new()
+	income.name = "TaxIncomeGroup"
+	income.tooltip_text = "Choose which income group the tax sliders change"
+	income.add_item("All income groups")
+	for group: String in WEALTH:
+		income.add_item(group)
+	income.item_selected.connect(_show_tax_group)
+	taxes.add_child(income)
 	var advice: Label = _money_label("Up to 10% nobody minds. Every point above that empties about 1 in 30 buildings that pay it.", 13, true)
 	advice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	taxes.add_child(advice)
@@ -933,12 +944,18 @@ func _build_taxes(parent: HBoxContainer) -> void:
 		taxes.add_child(wealth)
 		for tier: int in range(1, 4):
 			wealth.add_child(_make_tax_row(cat, tier))
-	var separate: Button = UiTheme.button("Set each wealth level", func() -> void:
-		for wealth: VBoxContainer in _wealth_controls:
-			wealth.visible = not wealth.visible)
-	separate.custom_minimum_size.y = 44
-	UiTheme.enable_keyboard(separate)
-	taxes.add_child(separate)
+	_show_tax_group(0)
+
+
+func _show_tax_group(group: int) -> void:
+	for i: int in range(_tax_totals.size()):
+		var category: Dictionary = _tax_totals[i]
+		(category["rate"] as Label).visible = group == 0
+		(category["slider"] as HSlider).visible = group == 0
+		var controls: VBoxContainer = _wealth_controls[i]
+		controls.visible = group > 0
+		for tier: int in range(1, controls.get_child_count() + 1):
+			(controls.get_child(tier - 1) as Control).visible = tier == group
 
 
 func _refresh_tax_totals() -> void:
@@ -1013,11 +1030,9 @@ func _show_note(note: Label, department: String, level: float) -> void:
 func _make_tax_row(cat: int, tier: int) -> HBoxContainer:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
-	var lbl: Label = _money_label(WEALTH[tier - 1], 13, true)
-	lbl.custom_minimum_size = Vector2(98, 0)
-	row.add_child(lbl)
 	var slider: HSlider = HSlider.new()
 	slider.custom_minimum_size = Vector2(120, 20)
+	slider.tooltip_text = "%s tax rate" % WEALTH[tier - 1]
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	UiTheme.enable_keyboard(slider)

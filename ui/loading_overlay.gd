@@ -5,7 +5,10 @@ extends CanvasLayer
 const FADE_SECONDS: float = 0.20
 
 var _cover: ColorRect
+var _card: PanelContainer
 var _heading: Label
+var _progress: ProgressBar
+var _mark: ToolIcon
 var _transition: Tween
 
 
@@ -21,26 +24,35 @@ func _ready() -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_cover.add_child(center)
+	_card = PanelContainer.new()
+	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.add_child(_card)
 	var content: VBoxContainer = VBoxContainer.new()
 	content.custom_minimum_size.x = 360.0
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_theme_constant_override("separation", 14)
-	center.add_child(content)
-	var mark: ToolIcon = ToolIcon.create("hall", 34.0)
-	mark.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	content.add_child(mark)
+	_card.add_child(content)
+	_mark = ToolIcon.create("hall", 34.0)
+	_mark.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	content.add_child(_mark)
 	_heading = UiTheme.label("", 22)
 	_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	content.add_child(_heading)
-	var tip: Label = UiTheme.label("You can plan and build while the city is paused.", 14, UiTheme.MUTED)
-	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	content.add_child(tip)
-
+	_progress = ProgressBar.new()
+	_progress.indeterminate = true
+	_progress.show_percentage = false
+	_progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(_progress)
 
 func begin(message: String) -> void:
 	if _transition != null:
 		_transition.kill()
+	_cover.color = Color(UiTheme.PANEL, 0.98)
+	_card.add_theme_stylebox_override("panel", UiTheme.window_box(20))
+	_mark.set_tint(UiTheme.TEXT)
+	_heading.add_theme_color_override("font_color", UiTheme.TEXT)
 	_heading.text = message
+	_progress.visible = not UiTheme.reduce_motion
 	_cover.modulate.a = 1.0
 	_cover.show()
 	set_process_input(true)
@@ -49,6 +61,10 @@ func begin(message: String) -> void:
 func finish() -> void:
 	if _transition != null:
 		_transition.kill()
+	if UiTheme.reduce_motion:
+		_cover.hide()
+		set_process_input(false)
+		return
 	_transition = create_tween()
 	_transition.tween_property(_cover, "modulate:a", 0.0, FADE_SECONDS)
 	_transition.tween_callback(_cover.hide)
