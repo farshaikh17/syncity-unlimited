@@ -42,12 +42,16 @@ void fragment() {
 		bool outside = any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)));
 		if (has_apron_tex > 0.5 && outside) {
 			if (all(greaterThan(uv, vec2(-1.0))) && all(lessThan(uv, vec2(2.0)))) {
-				depth = max(0.0, sea_level - texture(apron_tex, (uv + 1.0) / 3.0).r);
+				vec2 apron_uv = (uv + 1.0) / 3.0;
+				float outer = max(abs(apron_uv.x - 0.5), abs(apron_uv.y - 0.5));
+				float shore_depth = max(0.0, sea_level - texture(apron_tex, apron_uv).r);
+				depth = mix(shore_depth, depth, smoothstep(0.43, 0.50, outer));
 			}
 		} else if (all(greaterThan(uv, vec2(-0.5))) && all(lessThan(uv, vec2(1.5)))) {
 			vec2 mirrored = 1.0 - abs(1.0 - mod(uv + 2.0, 2.0));
 			float bed_h = texture(height_tex, mirrored).r;
-			depth = max(0.0, sea_level - bed_h);
+			float outer = max(abs(uv.x - 0.5), abs(uv.y - 0.5));
+			depth = mix(max(0.0, sea_level - bed_h), depth, smoothstep(0.85, 1.0, outer));
 		}
 	}
 

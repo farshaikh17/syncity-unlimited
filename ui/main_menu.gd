@@ -272,7 +272,7 @@ func _build_home_page() -> void:
 	_big_button("AI Player", func() -> void: _open("ai"))
 	_big_button("Help", func() -> void: _open("help"))
 	_big_button("Controls", func() -> void: _open("controls"))
-	_big_button("Quit" if _is_start else "Save and Quit", func() -> void: quit_requested.emit())
+	_big_button("Quit", func() -> void: quit_requested.emit())
 	_add_version_and_crash_note()
 
 
@@ -590,7 +590,7 @@ func _build_settings_page() -> void:
 	_check("Blue and orange instead of green and red", settings.colour_blind, func(on: bool) -> void: settings.colour_blind = on)
 	_body.add_child(UiTheme.label("Menu colours", 14, UiTheme.MUTED))
 	const MENU_MODES: Array[String] = ["auto", "light", "dark"]
-	const MENU_LABELS: Array[String] = ["Automatic", "Light", "Dark"]
+	const MENU_LABELS: Array[String] = ["Automatic", "Day charcoal", "Night graphite"]
 	var menu_pick: OptionButton = _options(MENU_LABELS, maxi(0, MENU_MODES.find(settings.menu_colours)))
 	menu_pick.item_selected.connect(func(idx: int) -> void:
 		settings.menu_colours = MENU_MODES[idx]
@@ -733,7 +733,7 @@ func _big_button(text: String, action: Callable, primary: bool = false) -> void:
 		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		b.add_theme_font_override("font", UiTheme.FONT_BOLD)
 		b.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PICKED, 5, 14))
-		b.add_theme_stylebox_override("hover", UiTheme.box(Color.WHITE, 5, 14))
+		b.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.PICKED.lightened(0.12), 5, 14))
 		b.add_theme_color_override("font_color", UiTheme.ON_PICKED)
 		b.add_theme_color_override("font_hover_color", UiTheme.ON_PICKED)
 	else:

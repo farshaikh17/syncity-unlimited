@@ -6,6 +6,12 @@ class ExitHarness extends "res://scripts/main.gd":
 	var pending_exit: Callable
 	var quit_finished: bool = false
 
+	func _ready() -> void:
+		pass
+
+	func _process(_delta: float) -> void:
+		pass
+
 	func save_city() -> bool:
 		return save_ok
 
@@ -17,8 +23,11 @@ class ExitHarness extends "res://scripts/main.gd":
 
 
 static func run(assert_fn: Callable) -> void:
-	var main: ExitHarness = ExitHarness.new()
-	main.main_menu = MainMenu.new()
+	var scene: Node3D = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	scene.set_script(ExitHarness)
+	var main: ExitHarness = scene as ExitHarness
+	(Engine.get_main_loop() as SceneTree).root.add_child(main)
+	main.remove_child(main.main_menu)
 	main.main_menu.setup(GameSettings.new())
 	main.sim_world = SimWorld.new(42, 48, 48)
 	main._is_players_city = true
@@ -28,15 +37,20 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(main.pending_exit.is_valid(), "A failed leave offers recovery choices")
 	main.pending_exit = Callable()
 	main._quit_game()
+	assert_fn.call(main._quit_dialog != null and not main.pending_exit.is_valid(), "The menu waits for confirmation before it attempts to save")
+	main._quit_dialog.confirmed.emit()
 	assert_fn.call(not main.quit_finished and main._is_players_city and main.pending_exit.is_valid(), "A failed Save and Quit offers recovery choices without closing")
 	main.pending_exit = Callable()
 	main.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	assert_fn.call(main._quit_dialog != null and not main.pending_exit.is_valid(), "Window close also waits for the player to confirm")
+	main._quit_dialog.confirmed.emit()
 	assert_fn.call(not main.quit_finished and main.pending_exit.is_valid(), "Closing the window also waits for recovery choices")
 	var old_name: String = main.sim_world.city_name
 	assert_fn.call(not main._save_city_under_name("Another test name") and main.sim_world.city_name == old_name, "A failed Save As retains the existing city name")
 	main.save_ok = true
 	assert_fn.call(main._save_city_under_name("Another test name") and main.sim_world.city_name == "Another test name", "Successful Save As uses the new city name")
 	main._quit_game()
+	main._quit_dialog.confirmed.emit()
 	assert_fn.call(main.quit_finished, "A successful Save and Quit closes normally")
 	main._leave_city()
 	assert_fn.call(not main._is_players_city, "A successful save allows leaving the city")
