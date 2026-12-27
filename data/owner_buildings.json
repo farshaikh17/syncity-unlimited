@@ -1002,6 +1002,310 @@
     2
    ],
    "weight": 3
+  },
+  {
+   "id": "workshop_small_01",
+   "corner": false,
+   "zone": [
+    3
+   ],
+   "density": [
+    1,
+    1
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 3
+  },
+  {
+   "id": "workshop_small_02",
+   "corner": false,
+   "zone": [
+    3
+   ],
+   "density": [
+    1,
+    1
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 3
+  },
+  {
+   "id": "farm_barn_01",
+   "corner": false,
+   "zone": [
+    3
+   ],
+   "density": [
+    1,
+    1
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 1
+  },
+  {
+   "id": "farm_house_01",
+   "corner": false,
+   "zone": [
+    3
+   ],
+   "density": [
+    1,
+    1
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 1
+  },
+  {
+   "id": "farm_greenhouse_01",
+   "corner": false,
+   "zone": [
+    3
+   ],
+   "density": [
+    1,
+    1
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 1
+  },
+  {
+   "id": "farm_silo_01",
+   "corner": false,
+   "zone": [
+    3
+   ],
+   "density": [
+    1,
+    1
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 1
+  },
+  {
+   "id": "wood_yard_01",
+   "corner": false,
+   "zone": [
+    3
+   ],
+   "density": [
+    1,
+    1
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 1
+  },
+  {
+   "id": "warehouse_01",
+   "corner": false,
+   "zone": [
+    3
+   ],
+   "density": [
+    1,
+    1
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 2
+  },
+  {
+   "id": "warehouse_01",
+   "corner": false,
+   "zone": [
+    3
+   ],
+   "density": [
+    2,
+    2
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 3
+  },
+  {
+   "id": "warehouse_02",
+   "corner": false,
+   "zone": [
+    3
+   ],
+   "density": [
+    2,
+    2
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 3
+  },
+  {
+   "id": "factory_brick_01",
+   "corner": false,
+   "zone": [
+    3
+   ],
+   "density": [
+    2,
+    2
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 3
+  },
+  {
+   "id": "factory_food_01",
+   "corner": false,
+   "zone": [
+    3
+   ],
+   "density": [
+    2,
+    2
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 3
+  },
+  {
+   "id": "factory_modern_02",
+   "corner": false,
+   "zone": [
+    3
+   ],
+   "density": [
+    2,
+    2
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 3
+  },
+  {
+   "id": "workshop_small_02",
+   "corner": false,
+   "zone": [
+    3
+   ],
+   "density": [
+    2,
+    2
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 1
+  },
+  {
+   "id": "factory_chemical_03",
+   "corner": false,
+   "zone": [
+    3
+   ],
+   "density": [
+    3,
+    3
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 3
+  },
+  {
+   "id": "factory_foundry_04",
+   "corner": false,
+   "zone": [
+    3
+   ],
+   "density": [
+    3,
+    3
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 3
+  },
+  {
+   "id": "factory_hightech_01",
+   "corner": false,
+   "zone": [
+    3
+   ],
+   "density": [
+    3,
+    3
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 3
+  },
+  {
+   "id": "factory_modern_02",
+   "corner": false,
+   "zone": [
+    3
+   ],
+   "density": [
+    3,
+    3
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 2
+  },
+  {
+   "id": "storage_tanks_01",
+   "corner": false,
+   "zone": [
+    3
+   ],
+   "density": [
+    3,
+    3
+   ],
+   "tier": [
+    1,
+    3
+   ],
+   "weight": 2
   }
  ]
 }

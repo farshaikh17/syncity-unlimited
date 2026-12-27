@@ -490,7 +490,7 @@ func _ensure_nodes() -> void:
 	_mmi_bike_racks = _make_mmi("BicycleRacks", owner_rack if owner_rack != null else StreetStyle.bench_and_bin(_look), null if owner_rack != null else vcol_mat, 0.0, 60.0, false, false)
 	var owner_cafe: ArrayMesh = OwnerModels.item_mesh("street_items/cafe_table_umbrella.glb", 0.0, 1.0, true)
 	_mmi_cafes = _make_mmi("CafeTables", owner_cafe if owner_cafe != null else StreetStyle.bench_and_bin(_look), null if owner_cafe != null else vcol_mat, 0.0, 70.0, false, false)
-	var owner_stall: ArrayMesh = OwnerModels.item_mesh("street_items/market_stall.glb", 0.0, 1.0, true)
+	var owner_stall: ArrayMesh = OwnerModels.item_mesh("decorations/market_stall_01_near.glb", 0.0, 1.0, true)
 	_mmi_stalls = _make_mmi("MarketStalls", owner_stall if owner_stall != null else StreetStyle.bench_and_bin(_look), null if owner_stall != null else vcol_mat, 0.0, 70.0, false, false)
 	var owner_fountain: ArrayMesh = OwnerModels.item_mesh("street_items/round_fountain.glb", 0.0, 1.0, true)
 	_mmi_fountains = _make_mmi("RoundFountains", owner_fountain if owner_fountain != null else StreetStyle.bench_and_bin(_look), null if owner_fountain != null else vcol_mat, 0.0, 160.0, false, false)

@@ -292,7 +292,7 @@ func _owner_model_for(b: Dictionary) -> String:
 	if not use_owner_buildings or bool(b.get("abandoned", false)) or not OwnerBuildingTable.theme_allowed(str(b.get("theme", ""))):
 		return ""
 	var zone_cat: int = int(b.get("zone_cat", 0))
-	if zone_cat != Zones.Category.RESIDENTIAL and zone_cat != Zones.Category.COMMERCIAL:
+	if zone_cat != Zones.Category.RESIDENTIAL and zone_cat != Zones.Category.COMMERCIAL and zone_cat != Zones.Category.INDUSTRIAL:
 		return ""
 	return OwnerBuildingTable.pick(zone_cat, int(b.get("density", 1)), int(b.get("tier", 1)), str(b.get("kind", "")), _is_corner_lot(b), int(b.get("id", 0)), 0, float(b.get("height_m", -1.0)))
 
@@ -332,7 +332,7 @@ func owner_parts_for(b: Dictionary, model_id: String) -> Array[Dictionary]:
 	var kind: String = str(b.get("kind", ""))
 	var density: int = int(b.get("density", 1))
 	var bid: int = int(b.get("id", 0))
-	var slots: int = OwnerBuildingTable.slots_for(width_m, density, kind)
+	var slots: int = OwnerBuildingTable.slots_for(width_m, density, kind) if int(b.get("zone_cat", 1)) != Zones.Category.INDUSTRIAL else 1
 	var slot_w: float = width_m / float(slots)
 	var gap: float = float(OwnerBuildingTable.fit_cfg().get("front_gap_m", 0.5))
 	var previous_id: String = ""

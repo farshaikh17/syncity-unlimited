@@ -91,6 +91,9 @@ static func street_building(building_id: String) -> Dictionary:
 		var fm: BaseMaterial3D = far_mesh.surface_get_material(s) as BaseMaterial3D
 		if fm != null and fm.albedo_texture != null:
 			far_mesh.surface_set_material(s, OwnerBuildingBake.far_material(fm))
+	if folder == "houses" or folder == "homes" or folder == "industry":
+		# The far boxes of houses and industry have six to twenty little surfaces; joined, each model costs two or three draw calls, not eight.
+		far_mesh = OwnerBuildingBake.bake(far_mesh)
 	if folder == "street_buildings" or folder == "towers":
 		# Glass towers get windows drawn by the shader at every level; brick rows keep their pattern and get their own colours.
 		var glass_tower: bool = building_id.begins_with("Skyscraper") or building_id.begins_with("Building-Big-Wide")

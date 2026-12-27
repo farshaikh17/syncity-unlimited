@@ -64,7 +64,12 @@ static func _test_choice(assert_fn: Callable) -> void:
 	assert_fn.call(not OwnerBuildingTable.candidates(2, 3, 2, "offices", false, 20.0).any(func(r: Dictionary) -> bool: return str(r["id"]).begins_with("Skyscraper")), "A low plot does not get a skyscraper")
 	assert_fn.call(_ids(1, 2, 2, true).all(func(id: String) -> bool: return id.begins_with("Street_Corner")), "Corner plots get corner models")
 	assert_fn.call(OwnerBuildingTable.pick(1, 3, 2, "flats", true, 3).begins_with("Building-") or OwnerBuildingTable.pick(1, 3, 2, "flats", true, 3).begins_with("Skyscraper"), "A dense corner plot with no corner tower falls back to a tower")
-	assert_fn.call(OwnerBuildingTable.pick(3, 2, 1, "heavy", false, 5) == "", "Industry keeps its old model until a row is added for it")
+	var ind_ok: bool = true
+	for den: int in range(1, 4):
+		for bid: int in range(20):
+			var iid: String = OwnerBuildingTable.pick(3, den, 1, "heavy", false, bid)
+			ind_ok = ind_ok and not iid.is_empty() and OwnerModels.model_folder(iid) == "industry"
+	assert_fn.call(ind_ok, "Industry gets the new factory, warehouse, workshop and farm models at every density")
 	assert_fn.call(OwnerBuildingTable.slots_for(16.0, 1, "home") == 2 and OwnerBuildingTable.slots_for(8.0, 1, "home") == 1 and OwnerBuildingTable.slots_for(16.0, 3, "flats") == 1, "Wide plots take two houses, towers take the whole plot")
 
 
@@ -183,7 +188,7 @@ static func _test_in_city(assert_fn: Callable) -> void:
 		world.lot_subdivider.lots[i + 1] = {"id": i + 1, "origin": Vector2i(4 + i * 6, 4), "size": Vector2i(2, 2), "zone_type": zones[i], "road_tile": Vector2i(4 + i * 6, 6), "facing": Vector2i(0, 1), "building_id": -1}
 		world.spawn_building(i + 1, kinds[i], false)
 	view.flush_dirty_chunks()
-	assert_fn.call(view.get_owner_building_count() == 2, "Homes and shops use the new buildings, industry keeps its old model (%d)" % view.get_owner_building_count())
+	assert_fn.call(view.get_owner_building_count() == 3, "Homes, shops and industry use the new buildings (%d)" % view.get_owner_building_count())
 	# Every new building stands inside its plot, on the ground, facing the road.
 	var inside: bool = true
 	for p_v: Variant in view._owner_layer._parts_by_chunk.get(Vector2i(0, 0), []) as Array:
@@ -195,5 +200,5 @@ static func _test_in_city(assert_fn: Callable) -> void:
 	assert_fn.call(inside, "New buildings stand flat on the ground, inside their plot, front to the street")
 	world.remove_building(1)
 	view.flush_dirty_chunks()
-	assert_fn.call(view.get_owner_building_count() == 1, "Removing a building removes its new model")
+	assert_fn.call(view.get_owner_building_count() == 2, "Removing a building removes its new model")
 	view.free()
