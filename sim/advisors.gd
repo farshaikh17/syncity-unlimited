@@ -400,10 +400,51 @@ static func _planning(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 ### ---- Stateful advisor layer (agenda, persistence, mood, fire/replace, proposals) ----
 
 var states: Array[AdvisorState] = []
+## Presentation history belongs to the city. Stable problem IDs prevent repeated tips
+## even when its numbers, location or severity change.
+var tip_seen: Dictionary = {}
+var tips_silenced: bool = false
+
+
+static func tip_key(item: Dictionary) -> String:
+	var problem: String = str(item.get("problem", ""))
+	return "%d:%s" % [int(item["advisor"]), problem if not problem.is_empty() else str(item["text"])]
+
+
+func new_tips(items: Array[Dictionary]) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if tips_silenced:
+		return result
+	for item: Dictionary in actionable(items):
+		var state: AdvisorState = advisor_state(int(item["advisor"]))
+		if (state == null or not state.dismissed) and not tip_seen.has(tip_key(item)):
+			result.append(item)
+	return result
+
+
+func remember_tip(item: Dictionary) -> void:
+	tip_seen[tip_key(item)] = true
+
+
+## Resolved tasks leave the live list, but the seen key stays forever.
+## Quiet mode permits manually consulting every unresolved problem, without new tips.
+func todo_tips(items: Array[Dictionary]) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for item: Dictionary in actionable(items):
+		if tips_silenced or tip_seen.has(tip_key(item)):
+			result.append(item)
+	return result
+
+
+func silence_tips() -> void:
+	tips_silenced = true
+
 var _last_evaluated_month: int = -1
 
 func setup() -> void:
 	states.clear()
+	tip_seen.clear()
+	tips_silenced = false
 	for i: int in range(NAMES.size()):
 		var s: AdvisorState = AdvisorState.new()
 		s.advisor = i

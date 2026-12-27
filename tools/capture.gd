@@ -130,6 +130,8 @@ func _run_captures() -> void:
 		shots.append({"name": "ui_upgrade_built", "focus": Vector3(66.0 * ts, 3.0, 55.0 * ts), "dist": 76.0, "yaw": -32.0, "pitch": 38.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_taxes", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_graphs", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_adviser_new", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_adviser_todo", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 
 	var report: Dictionary = {
 		"task_id": _task_id,
@@ -146,7 +148,7 @@ func _run_captures() -> void:
 	}
 
 	for shot: Dictionary in shots:
-		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]) in ["ui_taxes", "ui_graphs"])):
+		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]) in ["ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo"])):
 			continue
 		_apply_shot(shot)
 		await _wait_frames(FRAMES_PER_SHOT)
@@ -222,6 +224,8 @@ func _apply_shot(shot: Dictionary) -> void:
 		_capture_upgrade(str(shot["name"]) == "ui_upgrade_built")
 	elif str(shot["name"]) in ["ui_taxes", "ui_graphs"]:
 		_capture_finances(str(shot["name"]))
+	elif str(shot["name"]).begins_with("ui_adviser_"):
+		_capture_advisers(str(shot["name"]))
 
 
 ## Exercise the real upgrade row's hover and purchase signals for the review pictures.
@@ -264,6 +268,23 @@ func _capture_finances(shot_name: String) -> void:
 		graph.visible = true
 		graph.toggle_visible()
 		graph.select_stat("funds")
+
+
+func _capture_advisers(shot_name: String) -> void:
+	(_main.get_node("BudgetPanel") as BudgetPanel).close()
+	(_main.get_node("GraphPanel") as GraphPanel).close()
+	(_main.get_node("BuildingInfoPanel") as BuildingInfoPanel).close()
+	var panel: AdvisorPanel = _main.get_node("AdvisorPanel") as AdvisorPanel
+	panel.visible = true
+	panel.refresh()
+	if shot_name == "ui_adviser_new":
+		panel._open_new()
+	else:
+		# Close the new list, then reopen using the actual to-do control.
+		if panel._open_id != AdvisorPanel.NEXT:
+			panel._open_new()
+		panel.close()
+		panel.toggle_next()
 
 
 func _measure_exposure(img: Image) -> Dictionary:

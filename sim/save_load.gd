@@ -447,9 +447,11 @@ static func _dump_advisers(a: Advisors) -> Dictionary:
 			"proposal": s.proposal.duplicate(true),
 			"problems": problems,
 		})
-	return {"states": states}
+	return {"states": states, "tip_seen": a.tip_seen.duplicate(), "tips_silenced": a.tips_silenced}
 
 static func _restore_advisers(world: SimWorld, data: Dictionary) -> void:
+	world.advisors.tip_seen = (data.get("tip_seen", {}) as Dictionary).duplicate()
+	world.advisors.tips_silenced = bool(data.get("tips_silenced", false))
 	var states: Array = data.get("states", []) as Array
 	for st_v: Variant in states:
 		var st: Dictionary = st_v as Dictionary
