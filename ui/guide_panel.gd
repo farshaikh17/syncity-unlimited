@@ -145,8 +145,9 @@ func _build_ui() -> void:
 	_panel.theme = UiTheme.get_theme()
 	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	_panel.offset_left = 62
-	_panel.offset_top = UiTheme.WINDOW_TOP
+	_panel.offset_left = UiTheme.SCREEN_EDGE
+	# Leave room for the city summary, demand and the adviser chip.
+	_panel.offset_top = UiTheme.WINDOW_TOP + 140.0
 	_panel.custom_minimum_size = Vector2(290, 0)
 	add_child(_panel)
 	_panel.visibility_changed.connect(_apply_theme)
