@@ -164,6 +164,21 @@ func _place_bus_stop(world: SimWorld, tile: Vector2i) -> bool:
 	return true
 
 
+## The one Railway tool picks the kind of railway from where it runs: a tram along a street, a train over open land, an elevated line
+## (sky train above streets, monorail on its own beam over open land) when raised, a metro underground.
+static func railway_kind(world: SimWorld, stops: Array, place: String) -> String:
+	var on_streets: bool = not stops.is_empty()
+	for s_v: Variant in stops:
+		if not world.road_graph.has_road(s_v as Vector2i):
+			on_streets = false
+	match place:
+		"under":
+			return "metro"
+		"raised":
+			return "skytrain" if on_streets else "monorail"
+	return "tram" if on_streets else "train"
+
+
 ## One price for every line of a kind, also for the lines built later.
 func _set_ticket_price(world: SimWorld, mode: String, fare: float) -> bool:
 	if not MODES.has(mode):

@@ -5,6 +5,7 @@ extends RefCounted
 
 static func run(assert_fn: Callable) -> void:
 	test_auto_stops(assert_fn)
+	test_railway(assert_fn)
 	var world: SimWorld = SimWorld.new(5, 64, 64)
 	world.milestones.unlock_all()
 	world.terrain.heights.fill(2.0)
@@ -36,3 +37,15 @@ static func test_auto_stops(assert_fn: Callable) -> void:
 	assert_fn.call(world.command_bus.place_bus_stop(Vector2i(30, 30)) and t.lines.size() == 1 and (line["stops"] as Array).size() == 3, "A third stop joins the same line")
 	assert_fn.call((line["stops"] as Array).find(Vector2i(30, 30)) == 1, "at the place that adds the least detour")
 	assert_fn.call(not (line["path"] as Array).is_empty() and float(line["daily_riders"]) >= 0.0, "and the buses have a route")
+
+
+static func test_railway(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(5, 64, 64)
+	world.milestones.unlock_all()
+	world.terrain.heights.fill(2.0)
+	world.command_bus.place_road(Vector2i(8, 10), Vector2i(50, 10), "road")
+	assert_fn.call(TransitSystem.railway_kind(world, [Vector2i(10, 10), Vector2i(40, 10)], "middle") == "tram", "Railway along a street is a tram")
+	assert_fn.call(TransitSystem.railway_kind(world, [Vector2i(10, 20), Vector2i(40, 30)], "middle") == "train", "over open land a train")
+	assert_fn.call(TransitSystem.railway_kind(world, [Vector2i(10, 10), Vector2i(40, 10)], "raised") == "skytrain", "raised above a street an elevated line")
+	assert_fn.call(TransitSystem.railway_kind(world, [Vector2i(10, 20), Vector2i(40, 30)], "raised") == "monorail", "raised over land a monorail")
+	assert_fn.call(TransitSystem.railway_kind(world, [Vector2i(10, 20), Vector2i(40, 30)], "under") == "metro", "underground a metro")

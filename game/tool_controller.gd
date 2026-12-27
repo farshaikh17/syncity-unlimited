@@ -327,6 +327,16 @@ func _place_building(service_id: String, tile: Vector2i) -> bool:
 	return ok
 
 
+## The kind of transport the current tool builds. The Railway tool decides from the stops and where the track runs.
+func _tmode(extra: Vector2i = Vector2i(-1, -1)) -> String:
+	if tool_state.transit_mode != "railway":
+		return tool_state.transit_mode
+	var stops: Array = tool_state.transit_stops.duplicate()
+	if extra.x >= 0 and not stops.has(extra):
+		stops.append(extra)
+	return TransitSystem.railway_kind(sim_world, stops, tool_state.rail_place)
+
+
 func _add_transit_stop(tile: Vector2i) -> void:
 	if tile.x < 0:
 		return
@@ -335,15 +345,15 @@ func _add_transit_stop(tile: Vector2i) -> void:
 		built.emit(sim_world.command_bus.place_bus_stop(tile))
 		_refresh_highlight()
 		return
-	tile = sim_world.transit.shared_station(sim_world, tool_state.transit_mode, tile)
+	tile = sim_world.transit.shared_station(sim_world, _tmode(tile), tile)
 	var stops: Array[Vector2i] = tool_state.transit_stops
 	if not stops.is_empty() and stops[stops.size() - 1] == tile:
 		_finish_transit_line()
 		return
 	if stops.has(tile):
 		return
-	var def: Dictionary = sim_world.transit.get_def(tool_state.transit_mode)
-	var problem: String = sim_world.transit._stop_problem(sim_world, tool_state.transit_mode, tile)
+	var def: Dictionary = sim_world.transit.get_def(_tmode(tile))
+	var problem: String = sim_world.transit._stop_problem(sim_world, _tmode(tile), tile)
 	if not problem.is_empty():
 		sim_world.action_failed.emit(problem)
 		built.emit(false)
@@ -360,7 +370,7 @@ func _finish_transit_line() -> void:
 	var stops: Array[Vector2i] = tool_state.transit_stops
 	if stops.size() < 2:
 		return
-	var ok: bool = sim_world.command_bus.build_transit_line(tool_state.transit_mode, stops.duplicate(), -1, "", tool_state.rail_place)
+	var ok: bool = sim_world.command_bus.build_transit_line(_tmode(), stops.duplicate(), -1, "", tool_state.rail_place)
 	if ok:
 		tool_state.transit_stops.clear()
 	built.emit(ok)
@@ -741,11 +751,11 @@ func _transit_preview_tiles() -> Array[Vector2i]:
 	var shown: Array = stops.duplicate()
 	var hover: Vector2i = tool_state.hovered_tile
 	if hover.x >= 0:
-		hover = sim_world.transit.shared_station(sim_world, tool_state.transit_mode, hover)
+		hover = sim_world.transit.shared_station(sim_world, _tmode(hover), hover)
 	if hover.x >= 0 and not stops.has(hover):
 		shown.append(hover)
 	if shown.size() >= 2:
-		var info: Dictionary = sim_world.transit.plan(sim_world, tool_state.transit_mode, shown, -1, tool_state.rail_place)
+		var info: Dictionary = sim_world.transit.plan(sim_world, _tmode(hover), shown, -1, tool_state.rail_place)
 		if bool(info["ok"]):
 			for t_v: Variant in (info["path"] as Array):
 				tiles.append(t_v as Vector2i)
@@ -766,7 +776,7 @@ func _describe_stop(tile: Vector2i) -> String:
 
 
 func _describe_transit() -> String:
-	var def: Dictionary = sim_world.transit.get_def(tool_state.transit_mode)
+	var def: Dictionary = sim_world.transit.get_def(_tmode())
 	var stops: Array[Vector2i] = tool_state.transit_stops
 	var name_text: String = str(def.get("name", "Line"))
 	if stops.is_empty() and tool_state.transit_mode == "bus":
@@ -777,18 +787,18 @@ func _describe_transit() -> String:
 	var shown: Array = stops.duplicate()
 	var hover: Vector2i = tool_state.hovered_tile
 	if hover.x >= 0:
-		hover = sim_world.transit.shared_station(sim_world, tool_state.transit_mode, hover)
+		hover = sim_world.transit.shared_station(sim_world, _tmode(hover), hover)
 	var hover_problem: String = ""
 	if hover.x >= 0 and not stops.has(hover):
-		hover_problem = sim_world.transit._stop_problem(sim_world, tool_state.transit_mode, hover)
+		hover_problem = sim_world.transit._stop_problem(sim_world, _tmode(hover), hover)
 		if hover_problem.is_empty():
 			shown.append(hover)
-	var info: Dictionary = sim_world.transit.plan(sim_world, tool_state.transit_mode, stops, -1, tool_state.rail_place)
+	var info: Dictionary = sim_world.transit.plan(sim_world, _tmode(), stops, -1, tool_state.rail_place)
 	if not hover_problem.is_empty():
 		_preview_ok = false
 		return hover_problem
 	if shown.size() > stops.size():
-		var with_next: Dictionary = sim_world.transit.plan(sim_world, tool_state.transit_mode, shown, -1, tool_state.rail_place)
+		var with_next: Dictionary = sim_world.transit.plan(sim_world, _tmode(hover), shown, -1, tool_state.rail_place)
 		if not bool(with_next["ok"]):
 			_preview_ok = false
 			return str(with_next["problem"])
