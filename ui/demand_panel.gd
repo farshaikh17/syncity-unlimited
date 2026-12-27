@@ -181,17 +181,19 @@ func _build_ui() -> void:
 	_panel.theme = UiTheme.get_theme()
 	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(16))
 	_panel.visible = false
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+	_panel.offset_left = UiTheme.SCREEN_EDGE
+	_panel.offset_right = UiTheme.SCREEN_EDGE
 	_panel.offset_top = (UiTheme.TOP_HEIGHT - UiTheme.DESK_HEIGHT) * 0.5
 	_panel.offset_bottom = _panel.offset_top
-	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_panel.grow_horizontal = Control.GROW_DIRECTION_END
 	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	add_child(_panel)
 	var root: VBoxContainer = VBoxContainer.new()
 	root.add_theme_constant_override("separation", 8)
 	_panel.add_child(root)
 	var head: HBoxContainer = HBoxContainer.new()
-	var title: Label = UiTheme.label("What the city wants", 22)
+	var title: Label = UiTheme.label("City demand", 22)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	head.add_child(UiTheme.close_button(close))

@@ -88,25 +88,32 @@ static func worst_junctions(world: SimWorld, count: int) -> Array[Dictionary]:
 func _build_ui() -> void:
 	_panel = PanelContainer.new()
 	_panel.theme = UiTheme.get_theme()
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_panel.offset_top = UiTheme.WINDOW_TOP
 	_panel.offset_right = -12.0
 	_panel.custom_minimum_size = Vector2(430, 0)
 	add_child(_panel)
+	_panel.visibility_changed.connect(func() -> void:
+		if _panel.visible:
+			_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14)))
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	_panel.add_child(box)
 	var head: HBoxContainer = HBoxContainer.new()
 	box.add_child(head)
-	var title: Label = UiTheme.label("Traffic in the city", 18)
+	var title: Label = UiTheme.label("Traffic", 22)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	head.add_child(UiTheme.close_button(func() -> void: _panel.visible = false))
 	_city = UiTheme.label("", 14)
 	_city.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_city.custom_minimum_size = Vector2(410, 0)
-	box.add_child(_city)
+	var overview := PanelContainer.new()
+	overview.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.CARD, UiTheme.RADIUS_PANEL, 10))
+	box.add_child(overview)
+	overview.add_child(_city)
 	_widen = UiTheme.button("", func() -> void: _widen_roads(), "Streets and roads that are full become wider, the fullest first. Nothing is knocked down, and Undo takes it back")
 	box.add_child(_widen)
 	_widest = UiTheme.button("Show the fullest main road", func() -> void: _show(_worst_road), "It is as wide as it goes. Give its drivers another way: a road beside it, a highway, or a tram or metro line along it")
@@ -219,7 +226,7 @@ func _row(info: Dictionary) -> Control:
 	var control: String = str(info["control"])
 	var ratio: float = float(info["ratio"])
 	var box: PanelContainer = PanelContainer.new()
-	box.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.PANEL_LIGHT, 5, 10))
+	box.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.CARD, UiTheme.RADIUS_PANEL, 10))
 	var line: HBoxContainer = HBoxContainer.new()
 	line.add_theme_constant_override("separation", 8)
 	box.add_child(line)
