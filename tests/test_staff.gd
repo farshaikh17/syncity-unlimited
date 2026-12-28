@@ -1,6 +1,6 @@
 class_name TestStaff
 extends RefCounted
-## Staff of police, fire, health and school buildings: who is asked for, how they are filled, and what a shortage does.
+## Staff of public and utility buildings: who is asked for, how they are filled, and what a shortage does.
 
 const AT: Vector2i = Vector2i(10, 8)
 
@@ -9,6 +9,7 @@ static func run(check: Callable) -> void:
 	_test_needed(check)
 	_test_shortage(check)
 	_test_commute(check)
+	_test_other_buildings(check)
 
 
 static func _city() -> SimWorld:
@@ -65,3 +66,37 @@ static func _test_commute(check: Callable) -> void:
 	check.call(share == 1.0, "Staff: people nearby fill the posts (%d%%)" % roundi(share * 100.0))
 	var lonely: Dictionary = Extensions.building_at(world, cut)
 	check.call(float(lonely.get("staffed", 1.0)) == 0.0, "Staff: nobody can get to the cut-off station")
+
+
+static func _test_other_buildings(check: Callable) -> void:
+	var world: SimWorld = _city()
+	check.call(world.utilities.place_utility(Vector2i(20, 8), "coal_plant", world) >= 0, "Staff: a power plant is built")
+	check.call(world.command_bus.place_service(Vector2i(24, 7), "recycling_center"), "Staff: a recycling centre is built")
+	var cemetery: Vector2i = Vector2i(34, 7)
+	check.call(world.command_bus.place_service(cemetery, "cemetery"), "Staff: a cemetery is built")
+	var plant: Dictionary = world.utilities.utility_buildings.values()[0] as Dictionary
+	var recycling: Dictionary = Extensions.building_at(world, Vector2i(24, 7))
+	var graves: Dictionary = Extensions.building_at(world, cemetery)
+	check.call(ServicesSystem.staff_needed(plant, 5000) == 30 and ServicesSystem.staff_needed(recycling, 5000) == 15 \
+			and ServicesSystem.staff_needed(graves, 5000) == 4 and ServicesSystem.staff_needed(plant, 999) == 0, "Staff: utilities, rubbish and burial ask for workers")
+	check.call(world.services.staff_jobs(5000, world.utilities.utility_buildings) == 15 + 30 + 15 + 4, "Staff: their posts are city jobs")
+	var output: int = world.utilities.plant_output(plant, world)
+	var rubbish: float = world.services.sum_bonus("garbage")
+	ServicesSystem.apply_staffing(world.utilities.utility_buildings, {int(plant["id"]): 0.0})
+	world.services.set_staffing({int(recycling["id"]): 0.0, int(graves["id"]): 0.0})
+	check.call(absi(world.utilities.plant_output(plant, world) - roundi(float(output) * 0.75)) <= 1, "Staff: an empty power plant still makes three quarters")
+	check.call(is_equal_approx(world.services.sum_bonus("garbage"), rubbish * 0.4), "Staff: an empty recycling centre takes away less")
+	world.services.collect_deaths(10, 5000)
+	check.call(int(graves.get("buried", 0)) == 4 and world.services.burial_shortage, "Staff: an empty cemetery buries fewer")
+	var gaps: ServiceGaps = ServiceGaps.new()
+	world.command_bus.zone_area(Rect2i(34, 11, 2, 2), Zones.Type.RESIDENTIAL_LOW)
+	world.spawn_building(int(world.lot_subdivider.get_lot_at(34, 11)["id"]), world.building_registry.get_def("res_l_t1_2x2"), false)
+	world.services.remove_rect(Rect2i(AT, Vector2i(2, 2)))
+	world.services.recompute(world)
+	gaps.prepare(world, "health")
+	check.call(gaps.reason_at(world, 34, 11) == ServiceGaps.Reason.TOO_FAR, "Staff: a cemetery is not a full hospital in the health view")
+
+	# The month's commute fills a utility's posts too.
+	world.demand_model.pop_total = 5000
+	world.traffic.step(world)
+	check.call(float(plant.get("staffed", 1.0)) == 0.0, "Staff: a plant nobody travels to is empty (%.1f)" % float(plant.get("staffed", 1.0)))

@@ -48,7 +48,7 @@ func begin(world: SimWorld, p_kind: String) -> void:
 	_waiting.clear()
 	for s_v: Variant in world.services.service_buildings.values():
 		var s: Dictionary = s_v as Dictionary
-		if str(s["category"]) == kind and not s.has("broken") and not s.has("unfinished"):
+		if str(s["category"]) == kind and int(s.get("capacity", 0)) > 0 and not s.has("broken") and not s.has("unfinished"):
 			_waiting.append(s)
 
 
@@ -152,7 +152,7 @@ func _look_at(world: SimWorld, s: Dictionary) -> void:
 static func typical_minutes(world: SimWorld, s: Dictionary) -> float:
 	var origin: Vector2i = s["origin"] as Vector2i
 	var sz: Vector2i = s["size"] as Vector2i
-	if not ResponseTimes.KINDS.has(str(s["category"])) or not world.services._beside_road(world, origin, sz):
+	if not ResponseTimes.KINDS.has(str(s["category"])) or int(s.get("capacity", 0)) <= 0 or not world.services._beside_road(world, origin, sz):
 		return -1.0
 	world.services.response.prepare(world)
 	var door: Vector2i = world.traffic.road_beside(world, origin, sz)

@@ -11,6 +11,18 @@ const PLACES_PER_WORKER: float = 40.0
 const MIN_STAFF: int = 4
 const STAFF_FLOOR: float = 0.4 ## strength of a building with no staff at all
 const STAFFED_KINDS: Array[String] = ["police", "fire", "health", "education"]
+## Care, burial, rubbish and utility buildings have no places to count, so each asks for a fixed number of workers.
+const STAFF_POSTS: Dictionary = {
+	"care_home": 12, "day_centre": 6, "cemetery": 4, "crematorium": 6,
+	"landfill": 8, "recycling_center": 15, "zero_waste_tower": 40,
+	"coal_plant": 30, "gas_plant": 20, "oil_plant": 25, "wind_turbine": 2, "solar_farm": 6, "waste_plant": 25,
+	"nuclear_plant": 60, "geothermal_plant": 20, "fusion_plant": 50,
+	"water_tower": 2, "water_pump": 8, "water_works": 20, "deep_wells": 12, "sky_well": 30, "sewage_plant": 15,
+}
+## Power, water and sewage keep more going without staff, so an old city does not black out.
+const UTILITY_FLOOR: float = 0.75
+## Totals that shrink when the building that gives them is short of staff.
+const STAFFED_FIELDS: Array[String] = ["elderly_places", "cremation_per_month", "garbage", "school_places"]
 
 var width: int
 var height: int
@@ -171,7 +183,7 @@ func collect_deaths(deaths: int, population: int) -> void:
 			continue
 		var limit: int = int(get_def("cemetery").get("burial_capacity", 0))
 		var used: int = int(site.get("buried", 0))
-		var take: int = mini(remaining, maxi(0, limit - used))
+		var take: int = mini(ceili(float(remaining) * strength(site)), maxi(0, limit - used))
 		site["buried"] = used + take
 		remaining -= take
 		if remaining == 0:
@@ -200,42 +212,56 @@ func sum_bonus(field: String) -> float:
 		var s: Dictionary = s_v as Dictionary
 		if s.has("broken") or s.has("unfinished"):
 			continue
-		total += float(get_def(str(s["def_id"])).get(field, 0.0)) + Extensions.extra(s, field)
+		var given: float = float(get_def(str(s["def_id"])).get(field, 0.0)) + Extensions.extra(s, field)
+		total += given * (strength(s) if STAFFED_FIELDS.has(field) else 1.0)
 	return total
 
 
 ## Workers a building asks for. Places nobody in the city could use need no staff, so a huge level never asks for millions.
 static func staff_needed(b: Dictionary, population: int) -> int:
-	if population < STAFF_FROM or b.has("unfinished") or not STAFFED_KINDS.has(str(b["category"])) or int(b.get("capacity", 0)) <= 0:
+	if population < STAFF_FROM or b.has("unfinished"):
+		return 0
+	var posts: int = int(STAFF_POSTS.get(str(b.get("def_id", "")), 0))
+	if posts > 0:
+		return posts
+	if not STAFFED_KINDS.has(str(b.get("category", ""))) or int(b.get("capacity", 0)) <= 0:
 		return 0
 	return maxi(MIN_STAFF, ceili(float(mini(int(b["capacity"]), population)) / PLACES_PER_WORKER))
 
 
 ## Jobs that public buildings offer in the whole city.
-func staff_jobs(population: int) -> int:
+func staff_jobs(population: int, utility_buildings: Dictionary = {}) -> int:
 	var total: int = 0
-	for s_v: Variant in service_buildings.values():
+	for s_v: Variant in service_buildings.values() + utility_buildings.values():
 		total += staff_needed(s_v as Dictionary, population)
 	return total
 
 
 ## 1 for a fully staffed building, down to STAFF_FLOOR for an empty one. It scales places and reach.
 static func strength(b: Dictionary) -> float:
-	return lerpf(STAFF_FLOOR, 1.0, clampf(float(b.get("staffed", 1.0)), 0.0, 1.0))
+	return lerpf(UTILITY_FLOOR if b.has("kind") else STAFF_FLOOR, 1.0, clampf(float(b.get("staffed", 1.0)), 0.0, 1.0))
 
 
 ## Takes what the month's commute filled: service id -> share of its posts, 0 to 1. Buildings not named are fully staffed.
 func set_staffing(shares: Dictionary) -> void:
-	for sid_v: Variant in service_buildings.keys():
-		var b: Dictionary = service_buildings[sid_v] as Dictionary
-		var share: float = float(shares.get(int(sid_v), 1.0))
+	if apply_staffing(service_buildings, shares):
+		dirty = true
+
+
+## Writes each building's filled share on it. True when any of them changed.
+static func apply_staffing(buildings: Dictionary, shares: Dictionary) -> bool:
+	var changed: bool = false
+	for id_v: Variant in buildings.keys():
+		var b: Dictionary = buildings[id_v] as Dictionary
+		var share: float = float(shares.get(int(id_v), 1.0))
 		if is_equal_approx(share, float(b.get("staffed", 1.0))):
 			continue
 		if share >= 1.0:
 			b.erase("staffed")
 		else:
 			b["staffed"] = share
-		dirty = true
+		changed = true
+	return changed
 
 
 ## After the month's traffic count: coverage is worked out again when the jams have changed.

@@ -150,6 +150,7 @@ func _public_text(def: Dictionary, building: Dictionary) -> String:
 		lines.append("Makes %d" % int(building.get("capacity", def["capacity"])))
 		if def.has("weather") and building.has("capacity"):
 			lines.append("In this weather: %d" % _sim_world.utilities.plant_output(building, _sim_world))
+		_add_staff_lines(building, lines)
 		lines.append("Whole city: %d used of %d" % [int(all["use"]), int(all["supply"])])
 		return "\n".join(lines)
 	if kind == "extractor":
@@ -166,6 +167,7 @@ func _public_text(def: Dictionary, building: Dictionary) -> String:
 	if def.has("cremation_per_month"):
 		lines.append("Can serve up to %d deaths a month" % int(def["cremation_per_month"]))
 	if str(def.get("id", "")) == "landfill":
+		_add_staff_lines(building, lines)
 		if not _sim_world.options.resources_run_out:
 			lines.append("This landfill does not fill up while running out is off.")
 			return "\n".join(lines)
@@ -182,17 +184,22 @@ func _public_text(def: Dictionary, building: Dictionary) -> String:
 		lines.append("Can look after %s people" % UiTheme.number(int(building["capacity"])))
 	if int(building.get("radius_tiles", 0)) > 0:
 		lines.append("Covers a circle reaching %d tiles" % int(building["radius_tiles"]))
-	var posts: int = ServicesSystem.staff_needed(building, _sim_world.demand_model.pop_total) if building.has("category") else 0
-	if posts > 0:
-		var share: float = float(building.get("staffed", 1.0))
-		lines.append("Staff: %d of %d" % [roundi(share * float(posts)), posts])
-		if share < 1.0:
-			lines.append("Short of staff: working at %d%% strength" % roundi(ServicesSystem.strength(building) * 100.0))
+	_add_staff_lines(building, lines)
 	if ResponseTimes.KINDS.has(str(building.get("category", ""))):
 		var minutes: float = ServiceGaps.typical_minutes(_sim_world, building)
 		if minutes >= 0.0:
 			lines.append("Typical drive to homes: %.1f min" % minutes)
 	return "\n".join(lines)
+
+
+func _add_staff_lines(building: Dictionary, lines: PackedStringArray) -> void:
+	var posts: int = ServicesSystem.staff_needed(building, _sim_world.demand_model.pop_total)
+	if posts <= 0:
+		return
+	var share: float = float(building.get("staffed", 1.0))
+	lines.append("Staff: %d of %d" % [roundi(share * float(posts)), posts])
+	if share < 1.0:
+		lines.append("Short of staff: working at %d%% strength" % roundi(ServicesSystem.strength(building) * 100.0))
 
 
 func _show(tile: Vector2i, title: String) -> void:

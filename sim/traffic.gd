@@ -449,11 +449,18 @@ func _find_landmark_jobs(world: SimWorld) -> void:
 	_st_homes.sort()
 
 
-## Police, fire, health and school staff are ordinary job openings on the road beside their building, so the same
+## Public building and utility staff are ordinary job openings on the road beside their building, so the same
 ## commute search fills them and their drive is real traffic.
 func _find_staff_jobs(world: SimWorld) -> void:
-	for sid_v: Variant in world.services.service_buildings.keys():
-		var sb: Dictionary = world.services.service_buildings[sid_v] as Dictionary
+	_find_staff_in(world, world.services.service_buildings, false)
+	_find_staff_in(world, world.utilities.utility_buildings, true)
+	for post: Dictionary in _st_staff:
+		_st_staff_slots[post["tile"]] = int(_st_job_slots[post["tile"]])
+
+
+func _find_staff_in(world: SimWorld, buildings: Dictionary, utility: bool) -> void:
+	for sid_v: Variant in buildings.keys():
+		var sb: Dictionary = buildings[sid_v] as Dictionary
 		var needed: int = ServicesSystem.staff_needed(sb, world.demand_model.pop_total)
 		if needed <= 0:
 			continue
@@ -462,19 +469,20 @@ func _find_staff_jobs(world: SimWorld) -> void:
 			continue
 		_st_job_slots[srt] = int(_st_job_slots.get(srt, 0)) + needed
 		_open_jobs_at(world.road_graph, srt)
-		_st_staff.append({"sid": int(sid_v), "tile": srt})
-	for post: Dictionary in _st_staff:
-		_st_staff_slots[post["tile"]] = int(_st_job_slots[post["tile"]])
+		_st_staff.append({"sid": int(sid_v), "tile": srt, "utility": utility})
 
 
 ## Jobs that share a road tile fill alike. Rounded to tenths, so coverage is only worked out again for a real change.
 func _finish_staff(world: SimWorld) -> void:
 	var shares: Dictionary = {}
+	var utility_shares: Dictionary = {}
 	for post: Dictionary in _st_staff:
 		var total: int = int(_st_staff_slots[post["tile"]])
 		var open: int = int(_st_job_slots.get(post["tile"], 0))
-		shares[int(post["sid"])] = snappedf(1.0 - float(open) / float(maxi(1, total)), 0.1)
+		(utility_shares if bool(post["utility"]) else shares)[int(post["sid"])] = snappedf(1.0 - float(open) / float(maxi(1, total)), 0.1)
 	world.services.set_staffing(shares)
+	if ServicesSystem.apply_staffing(world.utilities.utility_buildings, utility_shares):
+		world.utilities.dirty = true
 	_st_staff.clear()
 	_st_staff_slots.clear()
 
