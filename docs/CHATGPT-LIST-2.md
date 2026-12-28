@@ -1,0 +1,26 @@
+# ChatGPT list 2: parks and buildings (branch gpt/parks-buildings)
+
+Read this file from `main` at the start of every run. Do one or two jobs per run, in order, on one branch and one draft pull request. Mark nothing done that you have not tested. Claude adds jobs at the bottom; the owner is Safar.
+
+## Rules
+- Merge `main` into your branch each run without rewriting history. Never force-push, never weaken or delete a test, never remove a feature, keep old saved cities loading.
+- Do not merge your pull request: anything visible waits for Safar. Keep edits to shared files small, other chats work beside you.
+- If you could not see something move or be clicked, write "not seen".
+- Pictures: Safar, the owner, makes every visual judgment. No AI approves how something looks. Safar will not go looking for things. Whenever something needs a visual check, write a line that starts "👀 LOOK AT THIS", put the picture right in the chat, and say in one short sentence what to look at and what to decide. If the picture cannot be shown, give a direct link to it, marked just as clearly.
+- End each run with 4 short lines: Status, PR link, What changed, What is left.
+
+## Jobs
+1. Park tool: drag a park area of any size (4x4, 8x4 and so on); grass and paths fill in.
+2. Inside a park, add, move, upgrade and remove benches, trees, lamps, fountain, gazebo, playground, flower garden, community garden and pond, each with price and upkeep.
+3. Happiness by age from a park's contents and size, with a reach shown on the map: gazebo for families and elderly, basketball for children and adults, tennis for adults. Land value rises nearby, with a limit.
+4. Sports grounds beyond the three in the Parks menu (those belong to the menus chat): softball, skate park, athletics, swimming pool, with the same age effects.
+5. Zoo and botanical garden.
+6. Places of worship (church, cathedral, mosque, Hindu temple, gurdwara, synagogue, Buddhist and Jain temple): unlock, cost, benefit.
+7. Court house, city jail, TV and film studio, stock exchange, convention centre.
+8. Quick money with a cost in happiness or pollution: prison for hire, toxic waste dump, nuclear waste store, military base (the casino exists).
+9. A buildable hydro dam, then geothermal and tidal power.
+10. Upgrade stages: passenger station (also freight) to grand station; ferry terminal to car ferry, harbour, cruise port.
+11. Badges and rewards for building these.
+12. A screen showing which ages and districts lack something to do.
+
+Use models from `assets/models/owner` where they exist, otherwise clear simple shapes. Upgrades of police, fire, health and school buildings belong to another AI.
