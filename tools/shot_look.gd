@@ -9,6 +9,8 @@ const CAMERAS: Dictionary = {
 	"mid": {"tile": Vector2i(70, 77), "zoom": 140.0},
 	"close": {"tile": Vector2i(68, 79), "zoom": 55.0},
 	"night": {"tile": Vector2i(70, 77), "zoom": 140.0},
+	"homes": {"tile": Vector2i(70, 77), "zoom": 60.0},
+	"park": {"tile": Vector2i(57, 54), "zoom": 20.0},
 }
 
 var _vp: SubViewport
@@ -23,7 +25,7 @@ func _go() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var out_dir: String = args[0] if args.size() > 0 else "/tmp/owner_shots"
 	var views: PackedStringArray = (args[1] if args.size() > 1 else "high,mid,close,night").split(",")
-	var world: SimWorld = LookCity.build()
+	var world: SimWorld = LookCity.build(args.size() > 3 and args[3] == "small")
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	_vp = SubViewport.new()
 	_vp.size = Vector2i(1280, 720)
@@ -52,17 +54,30 @@ func _go() -> void:
 	print("| View | Draw calls | Triangles |")
 	print("|---|---:|---:|")
 	for view: String in views:
-		var cam_cfg: Dictionary = CAMERAS.get(view, CAMERAS["mid"]) as Dictionary
+		# "mid@0.72" = the mid camera at time of day 0.72 (file mid_0.72.png); plain names keep their old time.
+		var cam_name: String = view.get_slice("@", 0)
+		var t_of_day: float = float(view.get_slice("@", 1)) if view.contains("@") else (0.04 if view == "night" else 0.42)
+		var cam_cfg: Dictionary = CAMERAS.get(cam_name, CAMERAS["mid"]) as Dictionary
 		var zoom: float = float(cam_cfg["zoom"])
 		var focus: Vector3 = world.terrain.tile_to_world((cam_cfg["tile"] as Vector2i).x, (cam_cfg["tile"] as Vector2i).y)
-		day_night.apply_time(0.04 if view == "night" else 0.42)
+		if cam_name == "homes":
+			focus = _low_density_spot(world)
+		day_night.apply_time(t_of_day)
 		rig.start_at(focus, zoom)
 		for i: int in range(10):
 			await process_frame
+		if cam_name == "park":
+			var sv: Node = _main.find_child("ServiceView", true, false)
+			if sv != null:
+				for ch: Node in sv.get_children():
+					if ch.name.begins_with("Park_"):
+						print("PARKNODE ", ch.name, " ", (ch as MultiMeshInstance3D).multimesh.instance_count, " vis ", ch.visible, " ", (ch as MultiMeshInstance3D).visibility_range_end)
+			else:
+				print("NO ServiceView")
 		var c: Array[int] = _count()
 		print("| %s (%d m) | %d | %d |" % [view, int(zoom), c[0], c[2]])
 		await RenderingServer.frame_post_draw
-		_vp.get_texture().get_image().save_png("%s/%s.png" % [out_dir, view])
+		_vp.get_texture().get_image().save_png("%s/%s.png" % [out_dir, view.replace("@", "_")])
 	quit(0)
 
 
@@ -86,3 +101,29 @@ func _densest(world: SimWorld) -> Vector3:
 		if float(sums[cell_v]) > float(sums.get(best, 0.0)):
 			best = cell_v as Vector2i
 	return world.terrain.tile_to_world(best.x * 24 + 12, best.y * 24 + 12)
+
+
+## The middle of the low density homes, for the homes camera.
+func _low_density_spot(world: SimWorld) -> Vector3:
+	var sum: Vector2 = Vector2.ZERO
+	var n: int = 0
+	for b_v: Variant in world.buildings.values():
+		var b: Dictionary = b_v as Dictionary
+		if int(b.get("density", 1)) == 1 and int(b.get("zone_cat", 0)) == Zones.Category.RESIDENTIAL:
+			sum += Vector2((b["origin"] as Vector2i).x, (b["origin"] as Vector2i).y)
+			n += 1
+	if n == 0:
+		return world.terrain.tile_to_world(70, 77)
+	# The low density home closest to the middle of them all.
+	var mid: Vector2 = sum / float(n)
+	var best: Vector2i = Vector2i(int(mid.x), int(mid.y))
+	var best_d: float = INF
+	for b_v: Variant in world.buildings.values():
+		var b: Dictionary = b_v as Dictionary
+		if int(b.get("density", 1)) == 1 and int(b.get("zone_cat", 0)) == Zones.Category.RESIDENTIAL:
+			var o: Vector2i = b["origin"] as Vector2i
+			var d: float = -float(o.x) # the easternmost one: the villas and cheap homes stand at the edge of town
+			if d < best_d:
+				best_d = d
+				best = o
+	return world.terrain.tile_to_world(best.x, best.y)
