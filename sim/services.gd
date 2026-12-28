@@ -21,6 +21,8 @@ var _next_sid: int = 1
 var _stamp_id: int = 0
 var _seen_bid_stamp: PackedInt32Array = PackedInt32Array()
 var dirty: bool = true
+var response: ResponseTimes = ResponseTimes.new() # worked out from the roads and traffic; not saved
+var jam_mark: int = 0 # see ResponseTimes.jam_mark
 var _last_road_count: int = -1
 var _last_bld_count: int = -1
 var _last_lot_count: int = -1
@@ -233,6 +235,14 @@ func set_staffing(shares: Dictionary) -> void:
 			b.erase("staffed")
 		else:
 			b["staffed"] = share
+		dirty = true
+
+
+## After the month's traffic count: coverage is worked out again when the jams have changed.
+func note_jams(world: SimWorld) -> void:
+	var mark: int = ResponseTimes.jam_mark(world)
+	if mark != jam_mark:
+		jam_mark = mark
 		dirty = true
 
 
@@ -508,6 +518,15 @@ func _apply_road_service(s: Dictionary, world: SimWorld, out_layer: GridLayer) -
 	var cap_scale: float = minf(1.0, float(cap) / float(served_pop)) if served_pop > cap else 1.0
 	var cov_scale: float = 255.0 * cap_scale
 	var fade: float = cov_scale / float(radius + 1)
+	# Police, fire and health have to drive there: far or jammed streets get less.
+	var drive: bool = ResponseTimes.KINDS.has(str(s["category"]))
+	var call: Array = []
+	if drive:
+		response.prepare(world)
+		var door: Vector2i = world.traffic.road_beside(world, origin, sz)
+		drive = door.x >= 0
+		if drive:
+			call = response.from_station(world, door)
 	var out: PackedFloat32Array = out_layer.raw_floats()
 	for y: int in range(y0, y1 + 1):
 		var dy: int = maxi(0, maxi(origin.y - y, y - far.y))
@@ -518,6 +537,8 @@ func _apply_road_service(s: Dictionary, world: SimWorld, out_layer: GridLayer) -
 			if d2 > r2:
 				continue
 			var cov: float = cov_scale - fade * sqrt(float(d2))
+			if drive and cov > out[row + x]:
+				cov *= ResponseTimes.factor(response.to_tile(call, row + x))
 			if cov > out[row + x]:
 				out[row + x] = cov
 

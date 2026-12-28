@@ -72,5 +72,8 @@ It adds `Extensions.side_spots`, a `spot` argument to `problem`, and `ExtensionV
 3. Staff. **Done for police, fire, clinic, hospital, schools and library.** Still to do: care, burial, rubbish and utility buildings.
    Rules as built (`sim/services.gd`): 1 worker per 40 places, at least 4, never more than the city's people could use; nothing is asked for under 1,000 people (volunteers); posts filled to the nearest tenth; empty building = 40% of places and reach. The numbers are constants in the code, not in data.
    Measured headless on the 52,700-person test city with 234 such buildings (far more than a player would build): 3,510 posts, 113 buildings short, average 52% filled. Listing the posts takes 2 ms; a whole month's traffic took 287 ms with staff (spread over days), no slower than a run without the posts (431 ms, a noisy comparison).
-4. Commutes, vehicles, response time.
+4. Commutes, vehicles, response time. **Done** (`sim/response_times.gd`).
+   As built: police, fire and health only (schools are not slowed); full service within 1 minute's drive, fading to 25% at 4 minutes, also where there is no way through; homes more than 4 tiles from a road are left as before; 2 trips a month per station to homes in reach, at most 16 in the city (48 made the month's traffic too slow); vehicle size grows with the level. Coverage is worked out again when jams change.
+   Changes from before: a far or jammed street now gets less service, also in old saves.
+   At 50,000 people the speed test passes, but with little to spare: its slowest day was 89 ms against a 90 ms limit in one run.
 5. Service view.

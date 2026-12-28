@@ -47,6 +47,9 @@ var _st_max_min: float = 60.0
 var _world: SimWorld
 var _cost: PackedFloat64Array = PackedFloat64Array() # minutes along each road as it is now, or -1 when not worked out since cars were added; not saved
 var _seen_roads: Array[Dictionary] = [] # the roads as they were numbered when the counts were made; not saved
+const CALLS_PER_STATION: int = 2
+const MAX_CALLS: int = 16
+const CALL_SAMPLES: int = 32 # homes looked at for one station
 const MIN_ERRAND_ROUTES: int = 3
 const MAX_ERRAND_ROUTES: int = 16
 const HOMES_PER_ERRAND_ROUTE: int = 25 # more homes, more routes, so one street never carries the shopping of the whole city
@@ -326,7 +329,7 @@ func _process_delivery(job: Dictionary, rg: RoadGraph) -> void:
 				return
 	var trucks: float = float(job["trucks"])
 	var weight: float = float((_world.tuning.get("traffic", {}) as Dictionary).get("truck_weight", 2.5)) if is_freight else 1.0
-	if not is_freight and _transit_on:
+	if not is_freight and _transit_on and str(job["kind"]) != "service":
 		# Shoppers and pupils take the bus too. A child has no car, so someone has to drive there and back.
 		var extra: float = float(_world.transit.cfg.get("pupil_car_minutes", 6.0)) if str(job["kind"]) == "school" else 0.0
 		var ride: Dictionary = _world.transit.consider(_world, job["src"] as Vector2i, job["dst"] as Vector2i, float(res["minutes"]) + extra)
@@ -500,6 +503,51 @@ func _prepare_errands(world: SimWorld) -> void:
 	var t_cfg: Dictionary = world.tuning.get("traffic", {}) as Dictionary
 	_plan_errands(world, float(t_cfg.get("shop_trips_per_person", 0.3)), float(t_cfg.get("school_trips_per_person", 0.15)))
 	_st_freight.append_array(Travellers.trips(world))
+	_st_freight.append_array(_service_calls(world))
+
+
+## Police cars, engines and ambulances drive out to homes in their reach and back: a few trips per station, added to the
+## traffic like deliveries, with a limit for the whole city. With many stations they take turns by the month.
+func _service_calls(world: SimWorld) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var homes: Array[int] = []
+	for bid_v: Variant in world.buildings.keys():
+		var b: Dictionary = world.buildings[bid_v] as Dictionary
+		if int(b["zone_cat"]) == Zones.Category.RESIDENTIAL and int(b.get("residents", 0)) > 0 and not bool(b.get("abandoned", false)):
+			homes.append(int(bid_v))
+	if homes.is_empty():
+		return out
+	homes.sort()
+	var stations: Array[Dictionary] = []
+	for s_v: Variant in world.services.service_buildings.values():
+		var s: Dictionary = s_v as Dictionary
+		if ResponseTimes.KINDS.has(str(s["category"])) and int(s.get("capacity", 0)) > 0 and not s.has("broken") and not s.has("unfinished"):
+			stations.append(s)
+	if stations.is_empty():
+		return out
+	var first: int = (world.tick_count / 30) % stations.size()
+	var stride: int = maxi(1, homes.size() / CALL_SAMPLES)
+	for k: int in range(stations.size()):
+		if out.size() >= MAX_CALLS:
+			break
+		var s: Dictionary = stations[(first + k) % stations.size()]
+		var origin: Vector2i = s["origin"] as Vector2i
+		var door: Vector2i = road_beside(world, origin, s["size"] as Vector2i)
+		if door.x < 0:
+			continue
+		var found: int = 0
+		for j: int in range(CALL_SAMPLES):
+			var home: Dictionary = world.buildings[homes[(k * 7 + j * stride) % homes.size()]] as Dictionary
+			if Vector2((home["origin"] as Vector2i) - origin).length() > float(s["radius_tiles"]):
+				continue
+			var there: Vector2i = building_road_tile(home, world)
+			if there.x < 0:
+				continue
+			out.append({"src": door, "dst": there, "trucks": float(2 + Extensions.level_of(s)), "kind": "service"})
+			found += 1
+			if found >= CALLS_PER_STATION or out.size() >= MAX_CALLS:
+				break
+	return out
 
 
 ## Groups the workers of all homes by street, one search for work per group.
@@ -826,6 +874,7 @@ func _finish_step_state(world: SimWorld) -> void:
 	_st_bld_updates.clear()
 	world.transit.finish_traffic_step(world)
 	counted += 1
+	world.services.note_jams(world)
 
 	world.traffic_layer.fill(0.0)
 	var rg: RoadGraph = world.road_graph
