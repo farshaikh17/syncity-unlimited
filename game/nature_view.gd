@@ -5,6 +5,11 @@ extends Node3D
 const SPECIES_COUNT: int = 6
 const SIZES_PER_SPECIES: int = 3
 const LOD_FULL_DIST: float = 210.0
+## Trees closer than this (cell middle) are the 500-triangle owner models; further out the cheap shapes. Cells with a very thick forest keep the cheap shape too.
+const OWNER_TREE_DIST: float = 50.0
+const OWNER_TREE_MAX_PER_CELL: int = 90
+## Bushes: the 500-triangle owner bush only very close, a cheap one further out.
+const OWNER_BUSH_DIST: float = 40.0
 const LOD_MID_DIST: float = 700.0
 const LOD_BILLBOARD_DIST: float = 2600.0
 const DETAIL_DIST: float = 190.0
@@ -24,6 +29,7 @@ var sim_world: SimWorld
 var _foliage_mat: ShaderMaterial
 var _tree_count: int = 0
 var _tree_records: Dictionary = {} # Vector2i tile -> Array[Dictionary]
+var _planted_tiles: Dictionary = {} # Vector2i tile -> int WideWorld.TREE_*
 var _cell_tiles: Dictionary = {} # Vector2i cell -> Dictionary of tiles that hold trees
 var _skirt_records: Dictionary = {} # Vector2i cell -> Array[Dictionary], decorative trees outside the map
 var _cleared_tiles: Dictionary = {} # Vector2i tile -> int months_empty
@@ -31,6 +37,7 @@ var _dirty_cells: Dictionary = {}
 var _seen_services: Dictionary = {}
 var _seen_utilities: Dictionary = {}
 var _full: Array[ChunkedMultiMesh] = []
+var _owner_full: Array[ChunkedMultiMesh] = []
 var _mid_crown: ChunkedMultiMesh
 var _mid_cone: ChunkedMultiMesh
 var _far: ChunkedMultiMesh
@@ -40,6 +47,7 @@ var _far_xforms: Dictionary = {} # Vector2i cell -> Array[Transform3D]
 var _far_colors: Dictionary = {} # Vector2i cell -> PackedColorArray
 var _dirty_far: Dictionary = {} # Vector2i group of 2 x 2 cells
 var _bushes: ChunkedMultiMesh
+var _owner_bushes: ChunkedMultiMesh
 var _rocks: ChunkedMultiMesh
 var _tufts: ChunkedMultiMesh
 
@@ -74,13 +82,17 @@ func set_lod_scale(lod: float) -> void:
 	var s: float = maxf(0.35, lod)
 	_ensure_assets()
 	for f: ChunkedMultiMesh in _full:
-		f.set_range(0.0, LOD_FULL_DIST * s)
+		f.set_range(OWNER_TREE_DIST * s if not _owner_full.is_empty() else 0.0, LOD_FULL_DIST * s)
+	for f: ChunkedMultiMesh in _owner_full:
+		f.set_range(0.0, OWNER_TREE_DIST * s)
 	for f: ChunkedMultiMesh in [_shade_crown, _shade_cone]:
 		f.set_range(0.0, LOD_FULL_DIST * s)
 	for m: ChunkedMultiMesh in [_mid_crown, _mid_cone]:
 		m.set_range(LOD_FULL_DIST * s, LOD_MID_DIST * s)
 	_far.set_range(LOD_MID_DIST * s, LOD_BILLBOARD_DIST)
-	_bushes.set_range(0.0, DETAIL_DIST * s)
+	_bushes.set_range(OWNER_BUSH_DIST * s if _owner_bushes != null else 0.0, DETAIL_DIST * s)
+	if _owner_bushes != null:
+		_owner_bushes.set_range(0.0, OWNER_BUSH_DIST * s)
 	_rocks.set_range(0.0, DETAIL_DIST * 1.4 * s)
 	_tufts.set_range(0.0, TUFT_DIST * s)
 
@@ -117,6 +129,7 @@ func _connect_signals() -> void:
 
 
 func _clear_tile(t: Vector2i) -> void:
+	_planted_tiles.erase(t)
 	if _tree_records.has(t):
 		_set_tile_trees(t, [])
 		_cleared_tiles[t] = 0
@@ -235,6 +248,7 @@ func _generate_initial_nature() -> void:
 		_dirty_cells[cell_v] = true
 	_tree_count = 0
 	_tree_records.clear()
+	_planted_tiles.clear()
 	_cell_tiles.clear()
 	_cleared_tiles.clear()
 	_seen_services.clear()
@@ -315,29 +329,42 @@ func _dirty_cells_for_rect(area: Rect2i) -> void:
 			_dirty_cells[ChunkedMultiMesh.cell_of(sim_world.terrain.tile_to_world(x, y))] = true
 
 
-## Player-planted forest: thick mixed trees on every tile of the forest layer inside the rectangle.
+## Player-planted trees: single/row trees (1 per tile) or thick mixed forest (4 per tile), and clears undone tiles.
 func plant_forest(rect: Rect2i) -> void:
 	var area: Rect2i = rect.intersection(Rect2i(0, 0, sim_world.width, sim_world.height))
 	var ts: float = sim_world.terrain.tile_size
 	for y: int in range(area.position.y, area.end.y):
 		for x: int in range(area.position.x, area.end.x):
 			var t: Vector2i = Vector2i(x, y)
-			if not sim_world.wide.is_forest(t) or _is_tile_blocked(x, y):
-				if _is_tile_blocked(x, y) and sim_world.wide.is_forest(t):
-					sim_world.wide.set_forest(t, false)
+			var kind: int = sim_world.wide.tree_kind(t)
+			if kind == WideWorld.TREE_NONE or _is_tile_blocked(x, y):
+				if _is_tile_blocked(x, y) and kind > WideWorld.TREE_NONE:
+					sim_world.wide.set_tree_kind(t, WideWorld.TREE_NONE)
+				if _planted_tiles.has(t):
+					_planted_tiles.erase(t)
+					_set_tile_trees(t, [])
 				continue
-			if _tree_records.has(t) and (_tree_records[t] as Array).size() >= 3:
+			if int(_planted_tiles.get(t, WideWorld.TREE_NONE)) == kind and _tree_records.has(t):
 				continue
 			var h: int = absi(x * 7919 + y * 104729 + sim_world.seed_value)
 			var list: Array[Dictionary] = []
-			for k: int in range(4):
-				var hk: int = absi(h * (k + 3) + k * 31)
-				var sp: int = 3 + (hk % 2) if (hk / 7) % 3 != 0 else hk % 3
-				var tier: int = (hk / 13) % SIZES_PER_SPECIES
-				var sc: float = [0.8, 1.0, 1.25][tier] * (0.92 + float(hk % 17) / 100.0)
-				var ox: float = (float((hk / 3) % 100) / 100.0 - 0.5) * ts * 0.85
-				var oz: float = (float((hk / 5) % 100) / 100.0 - 0.5) * ts * 0.85
-				list.append(_make_tree_entry(x, y, sp, tier, sc, float(hk % 628) / 100.0, ox, oz))
+			if kind == WideWorld.TREE_SINGLE:
+				var sp: int = h % 5
+				var tier: int = (h / 13) % SIZES_PER_SPECIES
+				var sc: float = [0.85, 1.0, 1.2][tier] * (0.94 + float(h % 13) / 100.0)
+				var ox: float = (float((h / 3) % 100) / 100.0 - 0.5) * ts * 0.24
+				var oz: float = (float((h / 5) % 100) / 100.0 - 0.5) * ts * 0.24
+				list.append(_make_tree_entry(x, y, sp, tier, sc, float(h % 628) / 100.0, ox, oz))
+			else:
+				for k: int in range(4):
+					var hk: int = absi(h * (k + 3) + k * 31)
+					var sp: int = 3 + (hk % 2) if (hk / 7) % 3 != 0 else hk % 3
+					var tier: int = (hk / 13) % SIZES_PER_SPECIES
+					var sc: float = [0.8, 1.0, 1.25][tier] * (0.92 + float(hk % 17) / 100.0)
+					var ox: float = (float((hk / 3) % 100) / 100.0 - 0.5) * ts * 0.85
+					var oz: float = (float((hk / 5) % 100) / 100.0 - 0.5) * ts * 0.85
+					list.append(_make_tree_entry(x, y, sp, tier, sc, float(hk % 628) / 100.0, ox, oz))
+			_planted_tiles[t] = kind
 			_set_tile_trees(t, list)
 
 
@@ -401,8 +428,16 @@ func _rebuild_cell(cell: Vector2i) -> void:
 			far_x.append(_reshape(xf, SPECIES_FAR[sp] * FAR_GROW, FAR_SHAPE))
 			far_c.append(TreeModels.SPECIES_COLOR[sp])
 
+	var in_cell: int = 0
+	for sp: int in range(SPECIES_COUNT):
+		in_cell += (full[sp] as Array[Transform3D]).size()
 	for sp: int in range(SPECIES_COUNT):
 		_full[sp].set_cell(cell, full[sp] as Array[Transform3D])
+		if not _owner_full.is_empty():
+			var crowd: bool = in_cell > OWNER_TREE_MAX_PER_CELL
+			_owner_full[sp].set_cell(cell, full[sp] as Array[Transform3D])
+			if crowd:
+				_owner_full[sp].set_cell_look(cell, _full[sp].mesh, _foliage_mat)
 	_mid_crown.set_cell(cell, crown_x, crown_c)
 	_mid_cone.set_cell(cell, cone_x, cone_c)
 	_shade_crown.set_cell(cell, crown_x)
@@ -491,6 +526,8 @@ func _rebuild_ground_details(cell: Vector2i, tiles: Dictionary) -> void:
 		if rng.randf() < 0.35:
 			tufts.append(_scatter(rng, c, gy - 0.02, 3.4, Vector3.ONE * rng.randf_range(0.75, 1.25)))
 	_bushes.set_cell(cell, bushes)
+	if _owner_bushes != null:
+		_owner_bushes.set_cell(cell, bushes)
 	_rocks.set_cell(cell, rocks)
 	_tufts.set_cell(cell, tufts)
 
@@ -505,7 +542,10 @@ func _ensure_assets() -> void:
 		return
 	_foliage_mat = ShaderNoise.make_material("res://game/shaders/foliage.gdshader")
 	for sp: int in range(SPECIES_COUNT):
-		_full.append(_add_layer("TreesFull_%d" % sp, TreeModels.species(sp), 0.0, LOD_FULL_DIST, false, false))
+		_full.append(_add_layer("TreesFull_%d" % sp, TreeModels.species(sp), OWNER_TREE_DIST, LOD_FULL_DIST, false, false))
+		var pair: Dictionary = OwnerModels.tree_species(sp)
+		if not pair.is_empty():
+			_owner_full.append(_add_layer_mat("TreesOwner_%d" % sp, pair["mid"] as Mesh, null, 0.0, OWNER_TREE_DIST, false, false))
 	_mid_crown = _add_layer("TreesMidCrown", TreeModels.simple_crown(MID_CROWN.y, MID_CROWN.x), LOD_FULL_DIST, LOD_MID_DIST, false, true)
 	_mid_cone = _add_layer("TreesMidCone", TreeModels.simple_cone(MID_CONE.y, MID_CONE.x), LOD_FULL_DIST, LOD_MID_DIST, false, true)
 	_far = _add_layer("TreesFar", TreeModels.far_crown(FAR_SHAPE.y, FAR_SHAPE.x * 2.0), LOD_MID_DIST, LOD_BILLBOARD_DIST, false, true)
@@ -519,12 +559,21 @@ func _ensure_assets() -> void:
 	_shade_cone.material = shade_mat
 	_shade_crown.shadow_only = true
 	_shade_cone.shadow_only = true
-	_bushes = _add_layer("Bushes", TreeModels.bush(), 0.0, DETAIL_DIST, false, false)
+	_bushes = _add_layer("Bushes", TreeModels.bush(), OWNER_BUSH_DIST, DETAIL_DIST, false, false)
+	var bush_pair: Dictionary = OwnerModels.bush_pair()
+	if not bush_pair.is_empty():
+		_owner_bushes = _add_layer_mat("BushesOwner", bush_pair["mid"] as Mesh, null, 0.0, OWNER_BUSH_DIST, false, false)
+	else:
+		_bushes.set_range(0.0, DETAIL_DIST)
 	_rocks = _add_layer("Rocks", TreeModels.rock(), 0.0, DETAIL_DIST * 1.4, false, false)
 	_tufts = _add_layer("GrassTufts", TreeModels.tuft(), 0.0, TUFT_DIST, false, false)
 
 
 func _add_layer(n_name: String, mesh: Mesh, v_begin: float, v_end: float, shadows: bool, colors: bool) -> ChunkedMultiMesh:
-	var layer: ChunkedMultiMesh = ChunkedMultiMesh.create(n_name, mesh, _foliage_mat, v_begin, v_end, shadows, colors)
+	return _add_layer_mat(n_name, mesh, _foliage_mat, v_begin, v_end, shadows, colors)
+
+
+func _add_layer_mat(n_name: String, mesh: Mesh, mat: Material, v_begin: float, v_end: float, shadows: bool, colors: bool) -> ChunkedMultiMesh:
+	var layer: ChunkedMultiMesh = ChunkedMultiMesh.create(n_name, mesh, mat, v_begin, v_end, shadows, colors)
 	add_child(layer)
 	return layer

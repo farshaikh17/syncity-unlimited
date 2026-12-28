@@ -31,6 +31,9 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(text.contains("Intel UHD Graphics") and text.contains("Medium") and text.contains("Best choice: Medium"), "The report names the graphics chip and the best choice")
 	assert_fn.call(SpeedTest.report_text("x", "y", "z", 1, weak, 0).contains("below 30 fps"), "A weak result says the city is heavy for this computer")
 
+	var details_script: GDScript = load("res://tools/perf_details.gd") as GDScript
+	var empty: SimWorld = details_script.call("benchmark_world", PackedStringArray(["empty", "1"])) as SimWorld
+	assert_fn.call(empty != null and empty.width == 128 and empty.height == 128 and empty.buildings.is_empty(), "Details: fixed-size empty-map fixture contains no buildings")
 	_details(assert_fn)
 
 

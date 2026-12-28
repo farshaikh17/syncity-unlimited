@@ -612,8 +612,17 @@ func _curvy_piece(t: Vector2i) -> Dictionary:
 	var pts: PackedVector2Array = _smooth_cache[eid] as PackedVector2Array
 	if pts.is_empty():
 		return {}
-	var idx: int = (rg.edges[eid]["tiles"] as Array[Vector2i]).find(t)
-	return {"pts": pts, "idx": idx} if idx > 0 and idx < pts.size() - 1 else {}
+	var tiles: Array[Vector2i] = rg.edges[eid]["tiles"] as Array[Vector2i]
+	var idx: int = tiles.find(t)
+	if idx > 0 and idx < pts.size() - 1:
+		return {"pts": pts, "idx": idx}
+	# A dead end of a road drawn at an angle runs straight to its tip.
+	return {"pts": pts, "idx": idx} if idx >= 0 and rg.extras.line.has(t) and _is_dead_end(t) else {}
+
+
+func _is_dead_end(t: Vector2i) -> bool:
+	var mask: int = sim_world.road_graph.get_neighbor_mask(t)
+	return mask != 0 and (mask & (mask - 1)) == 0
 
 
 ## Smoothed centre line of a stretch of road, or empty when it has no bends worth smoothing. The ends stay where they are so it joins up.
@@ -622,7 +631,8 @@ func _smooth_edge(eid: int) -> PackedVector2Array:
 	var edge: Dictionary = rg.edges[eid]
 	var tiles: Array[Vector2i] = edge["tiles"] as Array[Vector2i]
 	var n: int = tiles.size()
-	if n < 4 or int(edge.get("level", 0)) != RoadGraph.LEVEL_GROUND or bool(edge.get("roundabout", false)):
+	var lined: bool = tiles.any(func(t: Vector2i) -> bool: return rg.extras.line.has(t))
+	if n < (2 if lined else 4) or int(edge.get("level", 0)) != RoadGraph.LEVEL_GROUND or bool(edge.get("roundabout", false)):
 		return PackedVector2Array()
 	for t: Vector2i in tiles:
 		if rg.get_level(t) != RoadGraph.LEVEL_GROUND:
@@ -631,7 +641,7 @@ func _smooth_edge(eid: int) -> PackedVector2Array:
 	for i: int in range(1, n - 1):
 		if tiles[i + 1] - tiles[i] != tiles[i] - tiles[i - 1]:
 			bends += 1
-	if bends == 0:
+	if bends == 0 and not lined:
 		return PackedVector2Array()
 	var ts: float = sim_world.terrain.tile_size
 	var centers: PackedVector2Array = PackedVector2Array()
@@ -648,6 +658,17 @@ func _smooth_edge(eid: int) -> PackedVector2Array:
 			sum += centers[i + k] * w
 			weight += w
 		out[i] = sum / weight
+	if lined:
+		# A road drawn at an angle or with a bend follows the line it was drawn with, not its staircase of tiles.
+		for i: int in range(n):
+			if rg.extras.line.has(tiles[i]):
+				out[i] = centers[i] + (rg.extras.line[tiles[i]] as Vector2) * ts
+		# At a junction the line has to start where the junction tile's arm ends, halfway to the next tile.
+		for end: Array in [[0, 1], [n - 1, n - 2]]:
+			var at_end: int = end[0] as int
+			var next: int = end[1] as int
+			if not _is_dead_end(tiles[at_end]):
+				out[at_end] = centers[at_end] + centers[next] - out[next]
 	return out
 
 
@@ -675,10 +696,21 @@ func _emit_curvy_tile(st: SurfaceTool, t: Vector2i, ts: float, piece: Dictionary
 	var at: PackedVector2Array = PackedVector2Array()
 	var side: PackedVector2Array = PackedVector2Array()
 	for s: int in range(steps + 1):
-		var u: float = float(idx) - 0.5 + float(s) / float(steps)
+		var u: float = clampf(float(idx) - 0.5 + float(s) / float(steps), 0.0, float(pts.size() - 1))
 		at.append(_spline_point(pts, u))
-		side.append((_spline_point(pts, u + 0.03) - _spline_point(pts, u - 0.03)).normalized().orthogonal() * -1.0)
+		var ahead: float = minf(u + 0.03, float(pts.size() - 1))
+		var behind: float = maxf(u - 0.03, 0.0)
+		side.append((_spline_point(pts, ahead) - _spline_point(pts, behind)).normalized().orthogonal() * -1.0)
+	if idx == 0 or idx == pts.size() - 1:
+		# A kerb across the tip.
+		var tip: int = 0 if idx == 0 else steps
+		var out: Vector2 = side[tip].orthogonal() * (1.0 if idx == 0 else -1.0)
+		if out.dot(at[tip] - at[steps - tip]) < 0.0:
+			out = -out
+		_emit_edge(st, t, Vector2.ZERO, PackedVector2Array([at[tip] - side[tip] * half_road, at[tip] + side[tip] * half_road]), PackedVector2Array([at[tip] - side[tip] * half_road + out * 0.8, at[tip] + side[tip] * half_road + out * 0.8]), r_type, false)
 	for s: int in range(steps):
+		if at[s].is_equal_approx(at[s + 1]):
+			continue
 		_ribbon_seg(st, t, at, side, s, half_road + 0.1, StreetEdges.ROAD_TOP, asphalt, 0.0, half_road)
 		if lane > 0.0:
 			for s2: float in [-1.0, 1.0]:

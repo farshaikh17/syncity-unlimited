@@ -24,13 +24,27 @@ func _init(extra: Array[Dictionary] = []) -> void:
 
 
 func evaluate(world: SimWorld) -> void:
+	# A city that has used a cheat earns nothing more.
+	if world.cheats.used:
+		return
 	for d: Dictionary in defs:
 		var id: String = str(d["id"])
 		if unlocked.has(id):
 			continue
-		if ScenarioSystem.compare(world.wide.stat(world, str(d["stat"])), str(d["op"]), float(d["value"])):
+		if _met(world, d):
 			unlocked.append(id)
 			achievement_unlocked.emit(id, str(d["name"]))
+
+
+## One condition is "stat", "op", "value". An achievement with "all" needs every [stat, op, value] in it at once.
+## A value written "@stat" means the current number of that other stat.
+func _met(world: SimWorld, d: Dictionary) -> bool:
+	for c_v: Variant in d.get("all", [[d["stat"], d["op"], d["value"]]]) as Array:
+		var c: Array = c_v as Array
+		var want: float = world.wide.stat(world, str(c[2]).trim_prefix("@")) if str(c[2]).begins_with("@") else float(c[2])
+		if not ScenarioSystem.compare(world.wide.stat(world, str(c[0])), str(c[1]), want):
+			return false
+	return true
 
 
 func is_unlocked(id: String) -> bool:

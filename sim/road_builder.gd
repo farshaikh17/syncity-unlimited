@@ -7,7 +7,7 @@ const PROBLEM_RAISED: String = "Something stands in the way here. Cross a bridge
 const CARRIERS: Array[String] = ["power_line", "water_pipe"]
 const PROBLEM_BUILDING: String = "A public building is in the way. Go round it, or bulldoze it first"
 const PROBLEM_RING: String = "A roundabout is in the way. End the road at its edge"
-const ROUNDABOUT_RADII: Array[int] = [2, 3, 4]
+const ROUNDABOUT_RADII: Array[int] = [1, 2, 3, 4] ## 1 is the small one the tool builds; the wider ones remain for old cities
 
 
 static func place(world: SimWorld, payload: Dictionary) -> bool:
@@ -20,13 +20,15 @@ static func place(world: SimWorld, payload: Dictionary) -> bool:
 	if not locked.is_empty():
 		return world._fail_action("Locked: reach the next milestone to unlock %s" % locked)
 	var shape: RoadShapes.Shape = RoadShapes.shape_from_name(str(payload.get("shape", "straight")))
-	var line: Array[Vector2i] = RoadShapes.tiles_for(shape, start, end, bounds, payload.get("via", Vector2i(-1, -1)) as Vector2i)
-	return _build(world, line, road_type, {"level": level, "one_way": bool(payload.get("one_way", false)), "upgrade": bool(payload.get("upgrade", false))})
+	var via: Vector2i = payload.get("via", Vector2i(-1, -1)) as Vector2i
+	var line: Array[Vector2i] = RoadShapes.tiles_for(shape, start, end, bounds, via)
+	var offsets: Dictionary = RoadShapes.true_offsets(shape, start, end, via, line) if level == RoadGraph.LEVEL_GROUND else {}
+	return _build(world, line, road_type, {"line": offsets, "level": level, "one_way": bool(payload.get("one_way", false)), "upgrade": bool(payload.get("upgrade", false))})
 
 
 static func place_roundabout(world: SimWorld, payload: Dictionary) -> bool:
 	var center: Vector2i = payload.get("center", Vector2i(-1, -1)) as Vector2i
-	var radius: int = clampi(int(payload.get("radius", 3)), 2, 4)
+	var radius: int = clampi(int(payload.get("radius", 1)), 1, 4)
 	var road_type: String = str(payload.get("road_type", "road"))
 	if not world.milestones.is_unlocked("roundabout"):
 		return world._fail_action("Locked: reach the next milestone to unlock Roundabout")
@@ -476,6 +478,11 @@ static func _build(world: SimWorld, line: Array[Vector2i], road_type: String, op
 	if not land.is_empty():
 		world.last_land_change = land
 		TerrainTools.commit_change(world, land)
+	# Before the refresh, so the road is drawn along its true line at once. Roads that were there already keep their shape.
+	var offsets: Dictionary = opts.get("line", {}) as Dictionary
+	for t: Vector2i in changed:
+		if offsets.has(t):
+			world.road_graph.extras.line[t] = offsets[t]
 	refresh_after(changed, world)
 	return true
 

@@ -1,0 +1,1850 @@
+{
+ "version": "2.1-improved",
+ "profiles": [
+  {
+   "adviser_id": "money",
+   "adviser": "Marta Okafor",
+   "role": "Money",
+   "temper": "Crisp, dry-witted, and faintly exasperated whenever coins wander off without a receipt.",
+   "rival": "Elena Rossi (keeps sketching grand plazas that cost three budgets).",
+   "running_joke": "Treats the city treasury like a sacred biscuit tin everyone keeps sneaking into.",
+   "animations": [
+    "idle",
+    "talking",
+    "worried"
+   ]
+  },
+  {
+   "adviser_id": "safety",
+   "adviser": "Chief Daniel Reyes",
+   "role": "Safety",
+   "temper": "Steady, gruff, and secretly soft-hearted beneath a thick clipboard.",
+   "rival": "Marta Okafor (keeps trimming his station funding every fiscal year).",
+   "running_joke": "Keeps a running mental list of things that definitely should not catch fire on a Tuesday.",
+   "animations": [
+    "idle",
+    "talking",
+    "worried"
+   ]
+  },
+  {
+   "adviser_id": "health_schools",
+   "adviser": "Dr. Priya Raman",
+   "role": "Health and Schools",
+   "temper": "Warm, brisk, relentlessly practical, and fueled by strong tea.",
+   "rival": "Hana Watanabe (always puts noisy pumps right next to the quietest exam hall).",
+   "running_joke": "Hands out imaginary gold stars while quietly prescribing naps and extra libraries.",
+   "animations": [
+    "idle",
+    "talking",
+    "worried"
+   ]
+  },
+  {
+   "adviser_id": "transport",
+   "adviser": "Tomas Lindqvist",
+   "role": "Transport",
+   "temper": "Calm, methodical, and quietly emotional about smooth timetables.",
+   "rival": "Ibrahim Haddad (blocks every bypass route to protect another patch of moss).",
+   "running_joke": "Measures the entire city's happiness in seconds saved at a green light.",
+   "animations": [
+    "idle",
+    "talking",
+    "worried"
+   ]
+  },
+  {
+   "adviser_id": "power_water",
+   "adviser": "Hana Watanabe",
+   "role": "Power, Water, Rubbish",
+   "temper": "Blunt, pragmatic, and fiercely loyal to anything with a valve or a lid.",
+   "rival": "Dr. Priya Raman (wants new schools built on the exact hill Hana needs for a water tower).",
+   "running_joke": "Insists civilization is just steady voltage, full water pressure, and one bin lorry that shows up on time.",
+   "animations": [
+    "idle",
+    "talking",
+    "worried"
+   ]
+  },
+  {
+   "adviser_id": "environment",
+   "adviser": "Ibrahim Haddad",
+   "role": "Environment",
+   "temper": "Gentle, dryly poetic, and as immovable as an old oak tree near a bulldozer.",
+   "rival": "Tomas Lindqvist (sees a quiet meadow and immediately draws a four-lane interchange on it).",
+   "running_joke": "Gives the park pigeons first names and argues they pay rent in charm.",
+   "animations": [
+    "idle",
+    "talking",
+    "worried"
+   ]
+  },
+  {
+   "adviser_id": "planning",
+   "adviser": "Elena Rossi",
+   "role": "City Planning",
+   "temper": "Enthusiastic, aesthetic, and dramatically wounded by crooked intersections.",
+   "rival": "Chief Daniel Reyes (keeps parking boxy stations right in the middle of her best sightlines).",
+   "running_joke": "Sketches 'just one small piazza' on the back of every single budget memo.",
+   "animations": [
+    "idle",
+    "talking",
+    "worried"
+   ]
+  }
+ ],
+ "problems": [
+  {
+   "adviser_id": "money",
+   "adviser": "Marta Okafor",
+   "id": "monthly_deficit",
+   "problem": "monthly_deficit",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "Someone opened the biscuit tin again, Mayor. We are spending more than we earn every month.",
+   "line2": "Trim funding on quiet services or gently raise taxes until the monthly balance turns green."
+  },
+  {
+   "adviser_id": "money",
+   "adviser": "Marta Okafor",
+   "id": "low_treasury",
+   "problem": "low_treasury",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "The treasury is echoing, which is lovely acoustics and terrible bookkeeping.",
+   "line2": "Pause new building for a few months and let tax revenue refill your reserve."
+  },
+  {
+   "adviser_id": "money",
+   "adviser": "Marta Okafor",
+   "id": "bankruptcy_risk",
+   "problem": "bankruptcy_risk",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "At this rate, we will be paying the streetlamps in IOUs by autumn.",
+   "line2": "Cut non-essential budgets, cancel costly trade deals, or take a small loan right away."
+  },
+  {
+   "adviser_id": "money",
+   "adviser": "Marta Okafor",
+   "id": "high_debt",
+   "problem": "high_debt",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "Our loan interest is eating more snacks than the town council.",
+   "line2": "Hold off on borrowing and put extra monthly income toward paying down existing debt."
+  },
+  {
+   "adviser_id": "money",
+   "adviser": "Marta Okafor",
+   "id": "taxes_too_high",
+   "problem": "taxes_too_high",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Residents are squinting at their tax bills like they are written in dragon fire.",
+   "line2": "Lower tax rates slightly so people and shops feel welcome to move back in."
+  },
+  {
+   "adviser_id": "money",
+   "adviser": "Marta Okafor",
+   "id": "taxes_too_low",
+   "problem": "taxes_too_low",
+   "severity": "info",
+   "anim": "talking",
+   "line1": "Generosity is charming, Mayor, though it does not patch potholes.",
+   "line2": "Nudge tax rates up a notch if demand is strong and the city can bear it."
+  },
+  {
+   "adviser_id": "money",
+   "adviser": "Marta Okafor",
+   "id": "overfunded_services",
+   "problem": "overfunded_services",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Three empty classrooms do not need a symphony-sized heating budget.",
+   "line2": "Open the service sliders and match funding to the people actually using each building."
+  },
+  {
+   "adviser_id": "money",
+   "adviser": "Marta Okafor",
+   "id": "costly_import_deals",
+   "problem": "costly_import_deals",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "We are paying neighbour prices for goods we could almost knit ourselves.",
+   "line2": "Build local capacity or trim your import deals so less cash leaves the city."
+  },
+  {
+   "adviser_id": "money",
+   "adviser": "Marta Okafor",
+   "id": "unused_export_income",
+   "problem": "unused_export_income",
+   "severity": "info",
+   "anim": "talking",
+   "line1": "Our warehouses are full, yet the biscuit tin sits tragically light.",
+   "line2": "Set up export deals with neighbouring cities to sell your spare goods for monthly income."
+  },
+  {
+   "adviser_id": "money",
+   "adviser": "Marta Okafor",
+   "id": "unbalanced_commercial_income",
+   "problem": "unbalanced_commercial_income",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Homes are carrying the whole ledger while shops nap in the corner.",
+   "line2": "Zone more commercial areas near busy streets to bring in stronger business taxes."
+  },
+  {
+   "adviser_id": "money",
+   "adviser": "Marta Okafor",
+   "id": "expensive_ordinances",
+   "problem": "expensive_ordinances",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Those shiny city policies are quietly nibbling through the treasury every month.",
+   "line2": "Review active policies and turn off any perks the budget cannot comfortably afford."
+  },
+  {
+   "adviser_id": "money",
+   "adviser": "Marta Okafor",
+   "id": "abandoned_tax_base",
+   "problem": "abandoned_tax_base",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Empty buildings do not pay taxes, no matter how nicely we ask the pigeons.",
+   "line2": "Fix the local complaints driving people out so buildings fill up and pay again."
+  },
+  {
+   "adviser_id": "money",
+   "adviser": "Marta Okafor",
+   "id": "seasonal_utility_cost",
+   "problem": "seasonal_utility_cost",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "The change of season just sent our power and water bills climbing up the stairs.",
+   "line2": "Keep a spare monthly cushion so peak summer or winter usage does not tip us into red."
+  },
+  {
+   "adviser_id": "money",
+   "adviser": "Marta Okafor",
+   "id": "costly_building_upgrades",
+   "problem": "costly_building_upgrades",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Upgrading every public building at once is thrilling until the monthly upkeep arrives.",
+   "line2": "Pace your civic upgrades so tax growth keeps up with the higher monthly operating costs."
+  },
+  {
+   "adviser_id": "money",
+   "adviser": "Marta Okafor",
+   "id": "single_trade_partner_risk",
+   "problem": "single_trade_partner_risk",
+   "severity": "info",
+   "anim": "talking",
+   "line1": "Counting on one neighbour deal for half our income is bold, and my ledger dislikes bold.",
+   "line2": "Grow your local tax base so a cancelled trade deal never empties the treasury."
+  },
+  {
+   "adviser_id": "money",
+   "adviser": "Marta Okafor",
+   "id": "idle_landmark_upkeep",
+   "problem": "idle_landmark_upkeep",
+   "severity": "info",
+   "anim": "talking",
+   "line1": "Elena's favourite plaza is gorgeous, though its monthly upkeep is draining our treasury.",
+   "line2": "Balance landmark costs with thriving shops, and remember cheats will lock achievements."
+  },
+  {
+   "adviser_id": "money",
+   "adviser": "Marta Okafor",
+   "id": "unemployed_tax_dip",
+   "problem": "unemployed_tax_dip",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Households without steady work cannot keep the municipal biscuit tin topped up.",
+   "line2": "Zone more jobs nearby so workers earn wages and tax collections bounce back."
+  },
+  {
+   "adviser_id": "money",
+   "adviser": "Marta Okafor",
+   "id": "overbuilt_roads_upkeep",
+   "problem": "overbuilt_roads_upkeep",
+   "severity": "info",
+   "anim": "talking",
+   "line1": "We are paying monthly maintenance on avenues that only host two squirrels and a breeze.",
+   "line2": "Avoid paving wide roads far ahead of growth, or trim unused stretches until demand catches up."
+  },
+  {
+   "adviser_id": "money",
+   "adviser": "Marta Okafor",
+   "id": "high_wealth_tax_flight",
+   "problem": "high_wealth_tax_flight",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Our wealthiest villas are quietly packing their silver spoons over the tax rate.",
+   "line2": "Keep taxes steady and services crisp so high-wealth residents stay and fund the city."
+  },
+  {
+   "adviser_id": "money",
+   "adviser": "Marta Okafor",
+   "id": "shrinking_industrial_revenue",
+   "problem": "shrinking_industrial_revenue",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Factory tax receipts dropped this month, and the ledger noticed before I finished my tea.",
+   "line2": "Check power, water, and local transport around industry so employers stay profitable."
+  },
+  {
+   "adviser_id": "safety",
+   "adviser": "Chief Daniel Reyes",
+   "id": "no_police_coverage",
+   "problem": "no_police_coverage",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "Parts of town have zero police coverage, and the raccoons are taking notes.",
+   "line2": "Place a police station within reach of your growing homes and shops."
+  },
+  {
+   "adviser_id": "safety",
+   "adviser": "Chief Daniel Reyes",
+   "id": "high_crime",
+   "problem": "high_crime",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "Crime is climbing faster than my blood pressure on a quiet Tuesday.",
+   "line2": "Add or upgrade police stations, raise funding, and keep neighbourhoods employed."
+  },
+  {
+   "adviser_id": "safety",
+   "adviser": "Chief Daniel Reyes",
+   "id": "no_fire_coverage",
+   "problem": "no_fire_coverage",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "If a toaster sneezes in that district, we will be waving at it with a bucket.",
+   "line2": "Build a fire station close enough that engines can reach every block in time."
+  },
+  {
+   "adviser_id": "safety",
+   "adviser": "Chief Daniel Reyes",
+   "id": "active_fire",
+   "problem": "active_fire",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "Adding this to my list of things that should not catch fire on a Tuesday.",
+   "line2": "Make sure fire crews have full funding and a clear road route to the blaze."
+  },
+  {
+   "adviser_id": "safety",
+   "adviser": "Chief Daniel Reyes",
+   "id": "underfunded_police",
+   "problem": "underfunded_police",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "My officers are patrolling on optimism and two squeaky bicycles.",
+   "line2": "Increase the police budget slider so patrol cars can cover their full radius."
+  },
+  {
+   "adviser_id": "safety",
+   "adviser": "Chief Daniel Reyes",
+   "id": "underfunded_fire",
+   "problem": "underfunded_fire",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Half the hoses are retired and the other half are thinking about it.",
+   "line2": "Raise fire station funding to restore full response strength and reach."
+  },
+  {
+   "adviser_id": "safety",
+   "adviser": "Chief Daniel Reyes",
+   "id": "industrial_fire_risk",
+   "problem": "industrial_fire_risk",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Factories and sparks love each other far too much to be left unguarded.",
+   "line2": "Place or upgrade a fire station near your industrial zone before something goes pop."
+  },
+  {
+   "adviser_id": "safety",
+   "adviser": "Chief Daniel Reyes",
+   "id": "blocked_emergency_roads",
+   "problem": "blocked_emergency_roads",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "My fire engine has been stuck behind a delivery van since last Thursday.",
+   "line2": "Widen jammed roads or add side streets so emergency crews can get through."
+  },
+  {
+   "adviser_id": "safety",
+   "adviser": "Chief Daniel Reyes",
+   "id": "crime_in_commercial",
+   "problem": "crime_in_commercial",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Shopkeepers are bolting down the potted plants after sunset.",
+   "line2": "Boost patrols around your shopping strips to keep customers and owners safe."
+  },
+  {
+   "adviser_id": "safety",
+   "adviser": "Chief Daniel Reyes",
+   "id": "abandoned_safety_risk",
+   "problem": "abandoned_safety_risk",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Empty buildings draw trouble like warm laundry draws a sleepy cat.",
+   "line2": "Demolish derelict lots or revive the block while keeping patrols nearby."
+  },
+  {
+   "adviser_id": "safety",
+   "adviser": "Chief Daniel Reyes",
+   "id": "overstretched_station",
+   "problem": "overstretched_station",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "One little station is trying to watch half the district without blinking.",
+   "line2": "Upgrade that station or build a second one nearby so response times stay short."
+  },
+  {
+   "adviser_id": "safety",
+   "adviser": "Chief Daniel Reyes",
+   "id": "low_safety_rating",
+   "problem": "low_safety_rating",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Citizens are checking under the sofa before they lock the front door.",
+   "line2": "Expand both police and fire coverage until the safety overlay turns comfortably calm."
+  },
+  {
+   "adviser_id": "safety",
+   "adviser": "Chief Daniel Reyes",
+   "id": "dense_tower_fire_risk",
+   "problem": "dense_tower_fire_risk",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Tall apartment towers pack a lot of kitchens into one footprint, Mayor.",
+   "line2": "Upgrade your nearby fire station so ladders and crews can handle high-density blocks."
+  },
+  {
+   "adviser_id": "safety",
+   "adviser": "Chief Daniel Reyes",
+   "id": "dry_season_fire_hazard",
+   "problem": "dry_season_fire_hazard",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "This dry spell has every timber roof looking a little too friendly with sparks.",
+   "line2": "Check fire coverage across older blocks and keep station funding at full strength."
+  },
+  {
+   "adviser_id": "safety",
+   "adviser": "Chief Daniel Reyes",
+   "id": "unemployment_crime_spike",
+   "problem": "unemployment_crime_spike",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "When steady jobs dry up, my clipboard fills up twice as fast.",
+   "line2": "Zone nearby commercial or industrial work alongside police patrols to calm the district."
+  },
+  {
+   "adviser_id": "safety",
+   "adviser": "Chief Daniel Reyes",
+   "id": "transit_hub_pickpockets",
+   "problem": "transit_hub_pickpockets",
+   "severity": "info",
+   "anim": "talking",
+   "line1": "Crowded stations are wonderful for ridership and terribly inviting for light fingers.",
+   "line2": "Keep police coverage strong around busy rail and bus hubs so commuters feel safe."
+  },
+  {
+   "adviser_id": "safety",
+   "adviser": "Chief Daniel Reyes",
+   "id": "isolated_outpost_unprotected",
+   "problem": "isolated_outpost_unprotected",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "That new pocket of homes sits so far out my crews need packed lunches to reach it.",
+   "line2": "Connect outlying blocks with direct roads and place a local station nearby."
+  },
+  {
+   "adviser_id": "safety",
+   "adviser": "Chief Daniel Reyes",
+   "id": "prison_or_jail_full",
+   "problem": "prison_or_jail_full",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "Our holding cells are full enough that the desk sergeant is sharing his chair.",
+   "line2": "Upgrade your police headquarters or add capacity so arrests do not stall patrols."
+  },
+  {
+   "adviser_id": "safety",
+   "adviser": "Chief Daniel Reyes",
+   "id": "disaster_recovery_needed",
+   "problem": "disaster_recovery_needed",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "The dust has settled, Mayor, and a few blocks still need steady hands and clear streets.",
+   "line2": "Clear damaged lots, keep emergency funding up, and let neighbourhoods rebuild safely."
+  },
+  {
+   "adviser_id": "safety",
+   "adviser": "Chief Daniel Reyes",
+   "id": "unlit_industrial_night_crime",
+   "problem": "unlit_industrial_night_crime",
+   "severity": "info",
+   "anim": "talking",
+   "line1": "Quiet warehouse alleys after midnight are nobody's favourite place for a stroll.",
+   "line2": "Extend police coverage over your industrial streets so freight and workers stay protected."
+  },
+  {
+   "adviser_id": "health_schools",
+   "adviser": "Dr. Priya Raman",
+   "id": "no_clinic_coverage",
+   "problem": "no_clinic_coverage",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "Whole blocks are relying on chicken soup and hopeful humming for healthcare.",
+   "line2": "Build a clinic or hospital near your homes so residents can get care quickly."
+  },
+  {
+   "adviser_id": "health_schools",
+   "adviser": "Dr. Priya Raman",
+   "id": "overcrowded_hospital",
+   "problem": "overcrowded_hospital",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "Our waiting room is so full the ficus plant asked for a number.",
+   "line2": "Upgrade the hospital, raise health funding, or add another clinic to share the load."
+  },
+  {
+   "adviser_id": "health_schools",
+   "adviser": "Dr. Priya Raman",
+   "id": "low_life_expectancy",
+   "problem": "low_life_expectancy",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "People are feeling older than my teapot, and that is saying something.",
+   "line2": "Improve healthcare coverage, clean up local pollution, and keep parks within walking distance."
+  },
+  {
+   "adviser_id": "health_schools",
+   "adviser": "Dr. Priya Raman",
+   "id": "no_school_coverage",
+   "problem": "no_school_coverage",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "The children are learning geometry by guessing how many buses fit in a puddle.",
+   "line2": "Place an elementary school near your residential neighbourhoods right away."
+  },
+  {
+   "adviser_id": "health_schools",
+   "adviser": "Dr. Priya Raman",
+   "id": "overcrowded_school",
+   "problem": "overcrowded_school",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Thirty students per desk is ambitious, even for an award-winning teacher.",
+   "line2": "Upgrade the school, raise school funding, or build another one to bring class sizes down."
+  },
+  {
+   "adviser_id": "health_schools",
+   "adviser": "Dr. Priya Raman",
+   "id": "no_high_school",
+   "problem": "no_high_school",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Teens have finished the basics and are currently eyeing the park benches.",
+   "line2": "Add a high school so older students can keep learning and reach better jobs."
+  },
+  {
+   "adviser_id": "health_schools",
+   "adviser": "Dr. Priya Raman",
+   "id": "low_education_level",
+   "problem": "low_education_level",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Gold stars are lovely, Mayor, though the town could use a few more books.",
+   "line2": "Add libraries, museums, or a college to lift education across the whole city."
+  },
+  {
+   "adviser_id": "health_schools",
+   "adviser": "Dr. Priya Raman",
+   "id": "underfunded_health",
+   "problem": "underfunded_health",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "My nurses are stretching one kettle of tea across three night shifts.",
+   "line2": "Raise the health budget slider so clinics stay properly staffed and stocked."
+  },
+  {
+   "adviser_id": "health_schools",
+   "adviser": "Dr. Priya Raman",
+   "id": "underfunded_schools",
+   "problem": "underfunded_schools",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "We are down to half a piece of chalk and a very determined globe.",
+   "line2": "Increase school funding to keep teachers, buses, and supplies in good shape."
+  },
+  {
+   "adviser_id": "health_schools",
+   "adviser": "Dr. Priya Raman",
+   "id": "school_too_far",
+   "problem": "school_too_far",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Walking two towns over for spelling class builds character, not attendance.",
+   "line2": "Place schools closer to new housing or add bus stops nearby so students arrive easily."
+  },
+  {
+   "adviser_id": "health_schools",
+   "adviser": "Dr. Priya Raman",
+   "id": "pollution_health_impact",
+   "problem": "pollution_health_impact",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Clinics are filling up because someone tucked a smokestack behind the playground.",
+   "line2": "Move heavy industry downwind and add trees or parks around nearby homes."
+  },
+  {
+   "adviser_id": "health_schools",
+   "adviser": "Dr. Priya Raman",
+   "id": "noisy_service_placement",
+   "problem": "noisy_service_placement",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "I love Hana, truly, but nobody passes a maths exam next to a roaring water pump.",
+   "line2": "Keep loud utility buildings a few blocks away from schools, clinics, and libraries."
+  },
+  {
+   "adviser_id": "health_schools",
+   "adviser": "Dr. Priya Raman",
+   "id": "dense_housing_clinic_strain",
+   "problem": "dense_housing_clinic_strain",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "That new block of high-density apartments brought five hundred lively neighbours overnight.",
+   "line2": "Upgrade your local clinic into a larger facility or add a nearby hospital wing."
+  },
+  {
+   "adviser_id": "health_schools",
+   "adviser": "Dr. Priya Raman",
+   "id": "no_college_or_university",
+   "problem": "no_college_or_university",
+   "severity": "info",
+   "anim": "talking",
+   "line1": "Our brightest graduates are ready for higher study, and the library steps only go so far.",
+   "line2": "Build a college or university to unlock skilled jobs and raise citywide education."
+  },
+  {
+   "adviser_id": "health_schools",
+   "adviser": "Dr. Priya Raman",
+   "id": "seasonal_flu_and_heat_strain",
+   "problem": "seasonal_flu_and_heat_strain",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Extreme seasonal weather always sends extra sneezes and dizzy spells to our doors.",
+   "line2": "Keep spare clinic capacity and steady water and power so residents stay comfortable."
+  },
+  {
+   "adviser_id": "health_schools",
+   "adviser": "Dr. Priya Raman",
+   "id": "unequal_neighborhood_care",
+   "problem": "unequal_neighborhood_care",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "The wealthy villas have spotless clinics while the working towers share one waiting bench.",
+   "line2": "Place clinics and schools across every income district so the whole city thrives."
+  },
+  {
+   "adviser_id": "health_schools",
+   "adviser": "Dr. Priya Raman",
+   "id": "missing_libraries",
+   "problem": "missing_libraries",
+   "severity": "info",
+   "anim": "talking",
+   "line1": "Adults like to keep learning too, Mayor, and not just from the back of cereal boxes.",
+   "line2": "Tuck a library into central residential neighbourhoods to keep education strong over time."
+  },
+  {
+   "adviser_id": "health_schools",
+   "adviser": "Dr. Priya Raman",
+   "id": "water_quality_illness",
+   "problem": "water_quality_illness",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "Stomach aches are up this month, and I am looking squarely at our water supply.",
+   "line2": "Clean up polluted water sources and add water treatment before illness spreads."
+  },
+  {
+   "adviser_id": "health_schools",
+   "adviser": "Dr. Priya Raman",
+   "id": "garbage_health_hazard",
+   "problem": "garbage_health_hazard",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "Uncollected rubbish is turning the street corners into a science experiment I did not assign.",
+   "line2": "Boost waste collection so alleys stay clean and clinic visits drop back down."
+  },
+  {
+   "adviser_id": "health_schools",
+   "adviser": "Dr. Priya Raman",
+   "id": "aging_population_care",
+   "problem": "aging_population_care",
+   "severity": "info",
+   "anim": "talking",
+   "line1": "More residents are enjoying long retirements, which is wonderful and keeps our doctors busy.",
+   "line2": "Expand hospital capacity and peaceful parks so older citizens stay healthy and active."
+  },
+  {
+   "adviser_id": "transport",
+   "adviser": "Tomas Lindqvist",
+   "id": "traffic_jam",
+   "problem": "traffic_jam",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "That intersection just set a city record for standing still with great posture.",
+   "line2": "Upgrade busy roads to avenues or add a parallel route to spread the cars out."
+  },
+  {
+   "adviser_id": "transport",
+   "adviser": "Tomas Lindqvist",
+   "id": "long_commute",
+   "problem": "long_commute",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Workers spend so long commuting they could knit a sweater between green lights.",
+   "line2": "Zone jobs closer to homes or place bus stops and rail stations along the corridor."
+  },
+  {
+   "adviser_id": "transport",
+   "adviser": "Tomas Lindqvist",
+   "id": "no_road_connection",
+   "problem": "no_road_connection",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "These buildings are lovely, Mayor, aside from being unreachable by wheel or shoe.",
+   "line2": "Connect every zoned lot to the street network so residents, utilities, and trucks can arrive."
+  },
+  {
+   "adviser_id": "transport",
+   "adviser": "Tomas Lindqvist",
+   "id": "no_public_transit",
+   "problem": "no_public_transit",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Every person brought their own sofa on wheels, and now the road is sulking.",
+   "line2": "Place bus stops along main corridors and buses will start running automatically."
+  },
+  {
+   "adviser_id": "transport",
+   "adviser": "Tomas Lindqvist",
+   "id": "crowded_buses",
+   "problem": "crowded_buses",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Our buses are cheerful, punctual, and currently folded like sardines.",
+   "line2": "Add extra stops, upgrade to tram or rail stations, or boost transit funding."
+  },
+  {
+   "adviser_id": "transport",
+   "adviser": "Tomas Lindqvist",
+   "id": "unused_transit",
+   "problem": "unused_transit",
+   "severity": "info",
+   "anim": "talking",
+   "line1": "The timetable is a work of art, yet only a stray moth rides the 8:15.",
+   "line2": "Place stops and stations closer to dense homes and workplaces where riders actually walk."
+  },
+  {
+   "adviser_id": "transport",
+   "adviser": "Tomas Lindqvist",
+   "id": "bottleneck_bridge",
+   "problem": "bottleneck_bridge",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "One tiny bridge is holding an entire morning rush hour hostage.",
+   "line2": "Build a second crossing or widen the approaches so traffic can flow smoothly."
+  },
+  {
+   "adviser_id": "transport",
+   "adviser": "Tomas Lindqvist",
+   "id": "trade_depot_bottleneck",
+   "problem": "trade_depot_bottleneck",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Delivery lorries are queuing outside our local trade depot like polite geese.",
+   "line2": "Widen the roads around your industrial and depot blocks so goods move without jams."
+  },
+  {
+   "adviser_id": "transport",
+   "adviser": "Tomas Lindqvist",
+   "id": "freight_delays",
+   "problem": "freight_delays",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Factory trucks are crawling through residential side streets just to reach the shops.",
+   "line2": "Give industrial zones direct avenue or rail links to commercial districts and depots."
+  },
+  {
+   "adviser_id": "transport",
+   "adviser": "Tomas Lindqvist",
+   "id": "too_many_intersections",
+   "problem": "too_many_intersections",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Stopping every twelve metres is excellent for admiring bricks, bad for moving.",
+   "line2": "Keep cross streets spaced further apart on main roads so lights stay green longer."
+  },
+  {
+   "adviser_id": "transport",
+   "adviser": "Tomas Lindqvist",
+   "id": "underfunded_roads",
+   "problem": "underfunded_roads",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Our asphalt has developed potholes big enough to need their own postcode.",
+   "line2": "Raise the transport maintenance slider before commuters and buses slow to a crawl."
+  },
+  {
+   "adviser_id": "transport",
+   "adviser": "Tomas Lindqvist",
+   "id": "rail_disconnect",
+   "problem": "rail_disconnect",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "The train station is spotless, mostly because no connected track reaches another stop.",
+   "line2": "Link stations with continuous rail track and trains will begin running by themselves."
+  },
+  {
+   "adviser_id": "transport",
+   "adviser": "Tomas Lindqvist",
+   "id": "missing_destination_stops",
+   "problem": "missing_destination_stops",
+   "severity": "info",
+   "anim": "talking",
+   "line1": "Commuters have a lovely bus stop by their front door and nowhere for the bus to drop them.",
+   "line2": "Place matching stops near shops and factories so automatic transit carries riders both ways."
+  },
+  {
+   "adviser_id": "transport",
+   "adviser": "Tomas Lindqvist",
+   "id": "crowded_train_platform",
+   "problem": "crowded_train_platform",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Platforms are packed shoulder to shoulder, and I can hear my timetable weeping softly.",
+   "line2": "Upgrade the station, add a nearby secondary stop, or raise transit funding."
+  },
+  {
+   "adviser_id": "transport",
+   "adviser": "Tomas Lindqvist",
+   "id": "dead_end_gridlock",
+   "problem": "dead_end_gridlock",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "Everyone enters that cul-de-sac with hope and leaves it twenty minutes late.",
+   "line2": "Connect busy dead-end streets into clean loops so traffic has a second way out."
+  },
+  {
+   "adviser_id": "transport",
+   "adviser": "Tomas Lindqvist",
+   "id": "industrial_trucks_in_homes",
+   "problem": "industrial_trucks_in_homes",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Heavy freight lorries are rumbling past the nursery just to find a shortcut.",
+   "line2": "Build a cleaner bypass avenue around residential blocks for industrial traffic."
+  },
+  {
+   "adviser_id": "transport",
+   "adviser": "Tomas Lindqvist",
+   "id": "high_density_narrow_street",
+   "problem": "high_density_narrow_street",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Six tall apartment towers just opened onto a lane barely wide enough for two bicycles.",
+   "line2": "Upgrade streets under dense zones and place transit stops right on the corner."
+  },
+  {
+   "adviser_id": "transport",
+   "adviser": "Tomas Lindqvist",
+   "id": "island_road_network",
+   "problem": "island_road_network",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "Two halves of the city are waving at each other across a gap with no street between them.",
+   "line2": "Join separate road pockets so workers, emergency crews, and utilities can travel freely."
+  },
+  {
+   "adviser_id": "transport",
+   "adviser": "Tomas Lindqvist",
+   "id": "pedestrian_gap_to_stops",
+   "problem": "pedestrian_gap_to_stops",
+   "severity": "info",
+   "anim": "talking",
+   "line1": "Residents like the bus, just not enough to hike across three empty blocks in the rain.",
+   "line2": "Space bus stops evenly through walkable neighbourhoods so riders hop aboard easily."
+  },
+  {
+   "adviser_id": "transport",
+   "adviser": "Tomas Lindqvist",
+   "id": "rush_hour_downtown_crush",
+   "problem": "rush_hour_downtown_crush",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Nine o'clock sharp turned the main shopping avenue into an open-air car museum.",
+   "line2": "Pair wide downtown avenues with rail or tram stations so shoppers leave cars at home."
+  },
+  {
+   "adviser_id": "power_water",
+   "adviser": "Hana Watanabe",
+   "id": "low_power",
+   "problem": "low_power",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "The kettle just dimmed halfway through boiling, which I take personally.",
+   "line2": "Build or upgrade a power plant, raise power funding, or import spare electricity."
+  },
+  {
+   "adviser_id": "power_water",
+   "adviser": "Hana Watanabe",
+   "id": "unpowered_area",
+   "problem": "unpowered_area",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "That new block has walls, doors, and zero electrons to keep them company.",
+   "line2": "Connect its street to a road linked to your power plants, since roads carry electricity."
+  },
+  {
+   "adviser_id": "power_water",
+   "adviser": "Hana Watanabe",
+   "id": "aging_power_plant",
+   "problem": "aging_power_plant",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Our oldest generator is clanking like a washing machine full of spoons.",
+   "line2": "Upgrade or replace aging plants and keep their funding steady before they fail."
+  },
+  {
+   "adviser_id": "power_water",
+   "adviser": "Hana Watanabe",
+   "id": "low_water",
+   "problem": "low_water",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "Civilization runs on steady water pressure, and right now the taps are coughing.",
+   "line2": "Build or upgrade a water tower or pump on clean ground and link it to the road network."
+  },
+  {
+   "adviser_id": "power_water",
+   "adviser": "Hana Watanabe",
+   "id": "unwatered_area",
+   "problem": "unwatered_area",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "Those homes are waving politely at a completely dry stretch of asphalt.",
+   "line2": "Connect their street to a road linked to a water pump or tower, as roads carry water."
+  },
+  {
+   "adviser_id": "power_water",
+   "adviser": "Hana Watanabe",
+   "id": "polluted_water_source",
+   "problem": "polluted_water_source",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "My water pump is tasting a little too much like next-door's factory.",
+   "line2": "Move pumps away from pollution or place a water treatment plant nearby."
+  },
+  {
+   "adviser_id": "power_water",
+   "adviser": "Hana Watanabe",
+   "id": "piling_garbage",
+   "problem": "piling_garbage",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "Bin day went sideways, and the alleyways are staging a soft rebellion.",
+   "line2": "Build or upgrade a waste depot or recycling centre to clear the backlog."
+  },
+  {
+   "adviser_id": "power_water",
+   "adviser": "Hana Watanabe",
+   "id": "waste_capacity_full",
+   "problem": "waste_capacity_full",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "Our waste depot is packed so tight the lid needs two people to sit on it.",
+   "line2": "Upgrade your waste facilities, add recycling centres, or set up a neighbour trade deal."
+  },
+  {
+   "adviser_id": "power_water",
+   "adviser": "Hana Watanabe",
+   "id": "underfunded_utilities",
+   "problem": "underfunded_utilities",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "If you cut my utility budget again, I will bring a bucket to your next meeting.",
+   "line2": "Restore utility funding so power plants, water pumps, and bin lorries run at full speed."
+  },
+  {
+   "adviser_id": "power_water",
+   "adviser": "Hana Watanabe",
+   "id": "disconnected_utility_road",
+   "problem": "disconnected_utility_road",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "A lovely water pump on a dead road pocket delivers exactly zero litres to town.",
+   "line2": "Join that road segment to the main street grid so power and water flow everywhere."
+  },
+  {
+   "adviser_id": "power_water",
+   "adviser": "Hana Watanabe",
+   "id": "overused_power_grid",
+   "problem": "overused_power_grid",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Every appliance just turned on at once and the main meter is sweating.",
+   "line2": "Add reserve power capacity so sudden growth does not cause rolling blackouts."
+  },
+  {
+   "adviser_id": "power_water",
+   "adviser": "Hana Watanabe",
+   "id": "garbage_near_homes",
+   "problem": "garbage_near_homes",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "I respect a sturdy rubbish depot, just not beside someone's breakfast window.",
+   "line2": "Move waste buildings downwind and away from residential zones."
+  },
+  {
+   "adviser_id": "power_water",
+   "adviser": "Hana Watanabe",
+   "id": "seasonal_power_spike",
+   "problem": "seasonal_power_spike",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "This season's weather just pushed electricity use right up against our ceiling.",
+   "line2": "Build spare power capacity or arrange a short-term neighbour import for peak months."
+  },
+  {
+   "adviser_id": "power_water",
+   "adviser": "Hana Watanabe",
+   "id": "seasonal_water_spike",
+   "problem": "seasonal_water_spike",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "Warm weather has every garden hose and cooling tower drinking double this month.",
+   "line2": "Add or upgrade a water pump so seasonal demand never leaves taps sputtering."
+  },
+  {
+   "adviser_id": "power_water",
+   "adviser": "Hana Watanabe",
+   "id": "plant_not_on_road",
+   "problem": "plant_not_on_road",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "That new generator looks heroic in the field, except no road touches it to carry power out.",
+   "line2": "Run a street right up to the power plant so electricity flows into the road network."
+  },
+  {
+   "adviser_id": "power_water",
+   "adviser": "Hana Watanabe",
+   "id": "pump_not_on_road",
+   "problem": "pump_not_on_road",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "The water tower is brimming full and completely unable to share a single drop.",
+   "line2": "Connect the tower to your street network so water travels along the roads to town."
+  },
+  {
+   "adviser_id": "power_water",
+   "adviser": "Hana Watanabe",
+   "id": "trade_import_shortfall",
+   "problem": "trade_import_shortfall",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Our neighbour only sent half the power we ordered, and the streetlights noticed.",
+   "line2": "Build local generation or add a backup trade deal so the city is not caught short."
+  },
+  {
+   "adviser_id": "power_water",
+   "adviser": "Hana Watanabe",
+   "id": "wasted_clean_surplus",
+   "problem": "wasted_clean_surplus",
+   "severity": "info",
+   "anim": "talking",
+   "line1": "We are pumping far more water and power than the town uses while paying full upkeep.",
+   "line2": "Trim funding slightly or export the extra supply to a neighbouring city for cash."
+  },
+  {
+   "adviser_id": "power_water",
+   "adviser": "Hana Watanabe",
+   "id": "recycling_backlog",
+   "problem": "recycling_backlog",
+   "severity": "info",
+   "anim": "talking",
+   "line1": "Residents are sorting their bottles faithfully, and our bins are still overflowing.",
+   "line2": "Upgrade your recycling facility or add a second depot on the far side of town."
+  },
+  {
+   "adviser_id": "power_water",
+   "adviser": "Hana Watanabe",
+   "id": "high_density_utility_surge",
+   "problem": "high_density_utility_surge",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Two new residential towers just multiplied power and water demand on a single block.",
+   "line2": "Check your power and water headroom whenever tall buildings finish growing."
+  },
+  {
+   "adviser_id": "environment",
+   "adviser": "Ibrahim Haddad",
+   "id": "high_air_pollution",
+   "problem": "high_air_pollution",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "Even Barnaby the park pigeon is wearing a tiny scarf over his beak.",
+   "line2": "Keep dirty industry downwind of homes, add trees, and switch to cleaner power."
+  },
+  {
+   "adviser_id": "environment",
+   "adviser": "Ibrahim Haddad",
+   "id": "water_pollution",
+   "problem": "water_pollution",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "The river resource should sparkle, not look like it brewed an ambitious stew.",
+   "line2": "Add water treatment and move industrial runoff away from clean shorelines."
+  },
+  {
+   "adviser_id": "environment",
+   "adviser": "Ibrahim Haddad",
+   "id": "missing_parks",
+   "problem": "missing_parks",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Concrete is dependable, Mayor, though it makes a dreadful picnic blanket.",
+   "line2": "Tuck small parks and tree-lined plazas between busy residential and shop blocks."
+  },
+  {
+   "adviser_id": "environment",
+   "adviser": "Ibrahim Haddad",
+   "id": "noise_pollution",
+   "problem": "noise_pollution",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "The nightingales moved out because the motorway hums louder than an orchestra.",
+   "line2": "Buffer busy roads and factories with trees, parks, or quieter side streets."
+  },
+  {
+   "adviser_id": "environment",
+   "adviser": "Ibrahim Haddad",
+   "id": "trees_cleared",
+   "problem": "trees_cleared",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Tomas saw a meadow again and reached for the asphalt brush.",
+   "line2": "Replant tree buffers around neighbourhoods to soften noise and clean the air."
+  },
+  {
+   "adviser_id": "environment",
+   "adviser": "Ibrahim Haddad",
+   "id": "dirty_power_source",
+   "problem": "dirty_power_source",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Coal smoke keeps settling on the library steps like an unwelcome guest.",
+   "line2": "Swap older fossil plants for wind, solar, or hydro power where land allows."
+  },
+  {
+   "adviser_id": "environment",
+   "adviser": "Ibrahim Haddad",
+   "id": "industrial_sprawl_smog",
+   "problem": "industrial_sprawl_smog",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "A cluster of heavy factories is turning the afternoon sky slightly beige.",
+   "line2": "Spread industry downwind, encourage cleaner tech, and add greenbelts around it."
+  },
+  {
+   "adviser_id": "environment",
+   "adviser": "Ibrahim Haddad",
+   "id": "rubbish_blight",
+   "problem": "rubbish_blight",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "The pigeons have dignity, Mayor; they do not wish to picnic on loose crisp packets.",
+   "line2": "Improve rubbish collection and plant greenery around waste handling sites."
+  },
+  {
+   "adviser_id": "environment",
+   "adviser": "Ibrahim Haddad",
+   "id": "traffic_exhaust",
+   "problem": "traffic_exhaust",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Bumper-to-bumper cars are gifting every streetlamp a delicate coat of soot.",
+   "line2": "Ease congestion with bus stops and rail stations so fewer idling engines crowd downtown."
+  },
+  {
+   "adviser_id": "environment",
+   "adviser": "Ibrahim Haddad",
+   "id": "low_land_desirability",
+   "problem": "low_land_desirability",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "The neighbourhood has good bones, just very little shade and too much grey.",
+   "line2": "Add gardens, plazas, and clean air nearby so property values and happiness climb."
+  },
+  {
+   "adviser_id": "environment",
+   "adviser": "Ibrahim Haddad",
+   "id": "shoreline_neglect",
+   "problem": "shoreline_neglect",
+   "severity": "info",
+   "anim": "talking",
+   "line1": "A coastline is a gift, not a parking lot for forgotten crates.",
+   "line2": "Keep parts of the waterfront green with paths and parks for residents to enjoy."
+  },
+  {
+   "adviser_id": "environment",
+   "adviser": "Ibrahim Haddad",
+   "id": "shrinking_greenbelt",
+   "problem": "shrinking_greenbelt",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "We have nearly built over every quiet bench where people go to breathe.",
+   "line2": "Reserve a few open green patches as the city expands so nature stays close."
+  },
+  {
+   "adviser_id": "environment",
+   "adviser": "Ibrahim Haddad",
+   "id": "ground_pollution_spread",
+   "problem": "ground_pollution_spread",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "The soil beside those heavy mills has forgotten what a dandelion looks like.",
+   "line2": "Separate dirty industry from homes and farms, and plant green buffers around the edges."
+  },
+  {
+   "adviser_id": "environment",
+   "adviser": "Ibrahim Haddad",
+   "id": "parks_only_for_wealthy",
+   "problem": "parks_only_for_wealthy",
+   "severity": "info",
+   "anim": "talking",
+   "line1": "The rich villas have fountains while the dense towers share one stubborn fern.",
+   "line2": "Place pocket parks near working-class towers too so every neighbourhood gets fresh air."
+  },
+  {
+   "adviser_id": "environment",
+   "adviser": "Ibrahim Haddad",
+   "id": "winter_heating_haze",
+   "problem": "winter_heating_haze",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Cold months make every chimney work harder, and the valley air is holding onto the smoke.",
+   "line2": "Shift toward cleaner power sources and keep tree cover thick around town."
+  },
+  {
+   "adviser_id": "environment",
+   "adviser": "Ibrahim Haddad",
+   "id": "overcrowded_city_park",
+   "problem": "overcrowded_city_park",
+   "severity": "info",
+   "anim": "talking",
+   "line1": "Our one central park is so busy the pigeons have formed a neat queue for crumbs.",
+   "line2": "Add smaller neighbourhood parks across town so every district has breathing room."
+  },
+  {
+   "adviser_id": "environment",
+   "adviser": "Ibrahim Haddad",
+   "id": "farmland_pollution_risk",
+   "problem": "farmland_pollution_risk",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Crops prefer sunshine and rain to soot drifting off the foundry roof.",
+   "line2": "Keep polluting factories well away from farms so local food stays clean and plentiful."
+  },
+  {
+   "adviser_id": "environment",
+   "adviser": "Ibrahim Haddad",
+   "id": "heat_island_blocks",
+   "problem": "heat_island_blocks",
+   "severity": "info",
+   "anim": "talking",
+   "line1": "Wall-to-wall stone and asphalt turn summer afternoons into a very slow oven.",
+   "line2": "Break up dense districts with tree-lined plazas and shaded green squares."
+  },
+  {
+   "adviser_id": "environment",
+   "adviser": "Ibrahim Haddad",
+   "id": "waste_depot_odor",
+   "problem": "waste_depot_odor",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "The breeze shifted east, and now the cafe terrace smells faintly of Tuesday's leftovers.",
+   "line2": "Relocate waste depots downwind or upgrade them with cleaner recycling capacity."
+  },
+  {
+   "adviser_id": "environment",
+   "adviser": "Ibrahim Haddad",
+   "id": "underfunded_parks",
+   "problem": "underfunded_parks",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "The hedges are growing philosophical and the benches could use a coat of varnish.",
+   "line2": "Restore park maintenance funding so gardens stay inviting and lift nearby land value."
+  },
+  {
+   "adviser_id": "planning",
+   "adviser": "Elena Rossi",
+   "id": "unbalanced_zones",
+   "problem": "unbalanced_zones",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "We built a ballroom full of homes and forgot where anyone is meant to work.",
+   "line2": "Balance your residential, commercial, and industrial zones using the demand bars."
+  },
+  {
+   "adviser_id": "planning",
+   "adviser": "Elena Rossi",
+   "id": "residential_demand_low",
+   "problem": "residential_demand_low",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "No one wants to move in right now, not even for my very charming piazza.",
+   "line2": "Lower residential taxes slightly, add parks, and make sure jobs are available."
+  },
+  {
+   "adviser_id": "planning",
+   "adviser": "Elena Rossi",
+   "id": "commercial_demand_low",
+   "problem": "commercial_demand_low",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Shop windows look lonely when the whole town shops by candlelight.",
+   "line2": "Grow your population and place shops along well-traveled roads with bus or rail stops."
+  },
+  {
+   "adviser_id": "planning",
+   "adviser": "Elena Rossi",
+   "id": "industrial_demand_low",
+   "problem": "industrial_demand_low",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Factories are packing up their clipboards and eyeing greener prospects elsewhere.",
+   "line2": "Provide reliable power, water, freight access, and fair industrial tax rates."
+  },
+  {
+   "adviser_id": "planning",
+   "adviser": "Elena Rossi",
+   "id": "sprawl_warning",
+   "problem": "sprawl_warning",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Our city is stretching out like cold pasta across a very wide plate.",
+   "line2": "Fill in empty gaps and gently upgrade density near your busiest transit stops."
+  },
+  {
+   "adviser_id": "planning",
+   "adviser": "Elena Rossi",
+   "id": "high_density_too_early",
+   "problem": "high_density_too_early",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Skyscrapers on a dirt lane are bold cinema, terrible city planning.",
+   "line2": "Build strong roads, water, power, and services before zoning tall blocks."
+  },
+  {
+   "adviser_id": "planning",
+   "adviser": "Elena Rossi",
+   "id": "bad_zone_neighbors",
+   "problem": "bad_zone_neighbors",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Putting a noisy furnace beside a quiet cottage ruins everyone's morning coffee.",
+   "line2": "Separate homes from heavy industry with shops, offices, or a leafy park strip."
+  },
+  {
+   "adviser_id": "planning",
+   "adviser": "Elena Rossi",
+   "id": "empty_undeveloped_zones",
+   "problem": "empty_undeveloped_zones",
+   "severity": "info",
+   "anim": "talking",
+   "line1": "Half the map is painted in hopeful colours with nothing standing on it yet.",
+   "line2": "Unzone excess empty lots or connect roads with power and water so growth starts."
+  },
+  {
+   "adviser_id": "planning",
+   "adviser": "Elena Rossi",
+   "id": "missing_landmarks",
+   "problem": "missing_landmarks",
+   "severity": "info",
+   "anim": "talking",
+   "line1": "A city without a proud square feels like a letter without a signature.",
+   "line2": "Add one small piazza, clock tower, or civic hall to anchor the town centre."
+  },
+  {
+   "adviser_id": "planning",
+   "adviser": "Elena Rossi",
+   "id": "awkward_road_grid",
+   "problem": "awkward_road_grid",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "My eye is twitching at that crooked junction, and I am a patient woman.",
+   "line2": "Smooth out awkward kinks and connect dead-end blocks into clean loops."
+  },
+  {
+   "adviser_id": "planning",
+   "adviser": "Elena Rossi",
+   "id": "abandoned_buildings",
+   "problem": "abandoned_buildings",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "Shutter-down blocks drag down the charm of every cheerful street beside them.",
+   "line2": "Check why residents left, fix the missing need, and clear badly decayed lots."
+  },
+  {
+   "adviser_id": "planning",
+   "adviser": "Elena Rossi",
+   "id": "growth_stalled",
+   "problem": "growth_stalled",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "The blueprint is ready, the tea is warm, and yet the skyline refuses to move.",
+   "line2": "Check the demand bars and expand the weakest service, job sector, or road link."
+  },
+  {
+   "adviser_id": "planning",
+   "adviser": "Elena Rossi",
+   "id": "wealth_density_mismatch",
+   "problem": "wealth_density_mismatch",
+   "severity": "info",
+   "anim": "talking",
+   "line1": "Tall towers are rising there, yet they lack the parks and schools wealthy tenants want.",
+   "line2": "Density and wealth grow separately: add parks and schools to lift neighbourhood wealth."
+  },
+  {
+   "adviser_id": "planning",
+   "adviser": "Elena Rossi",
+   "id": "villa_district_no_workers",
+   "problem": "villa_district_no_workers",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Our rich villas are stunning, yet every bakery needs clerks who can afford to live nearby.",
+   "line2": "Keep affordable housing districts well connected so workers of every wealth level fit in."
+  },
+  {
+   "adviser_id": "planning",
+   "adviser": "Elena Rossi",
+   "id": "shops_off_main_roads",
+   "problem": "shops_off_main_roads",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "Hiding boutiques at the back of a sleepy cul-de-sac is a tragic waste of lovely awnings.",
+   "line2": "Zone commercial blocks along busy avenues and near transit stops where foot traffic flows."
+  },
+  {
+   "adviser_id": "planning",
+   "adviser": "Elena Rossi",
+   "id": "unupgraded_civic_core",
+   "problem": "unupgraded_civic_core",
+   "severity": "info",
+   "anim": "talking",
+   "line1": "The skyline has doubled in height while our original tiny public buildings look positively shy.",
+   "line2": "Upgrade your central civic buildings so services match the scale of the new skyline."
+  },
+  {
+   "adviser_id": "planning",
+   "adviser": "Elena Rossi",
+   "id": "heritage_block_crowded",
+   "problem": "heritage_block_crowded",
+   "severity": "info",
+   "anim": "talking",
+   "line1": "That charming old block deserves breathing room instead of three concrete warehouses.",
+   "line2": "Buffer historic streets with parks or low-density shops to keep the district inviting."
+  },
+  {
+   "adviser_id": "planning",
+   "adviser": "Elena Rossi",
+   "id": "overzoned_commercial",
+   "problem": "overzoned_commercial",
+   "severity": "warning",
+   "anim": "worried",
+   "line1": "We have zoned enough storefronts for every citizen to run two bakeries and a hat shop.",
+   "line2": "Pause commercial zoning until more homes move in and shoppers catch up."
+  },
+  {
+   "adviser_id": "planning",
+   "adviser": "Elena Rossi",
+   "id": "disconnected_new_district",
+   "problem": "disconnected_new_district",
+   "severity": "urgent",
+   "anim": "worried",
+   "line1": "The new quarter looks crisp on paper, yet it sits like an island with one narrow entrance.",
+   "line2": "Give new districts at least two clean road links and a transit stop to knit them into town."
+  },
+  {
+   "adviser_id": "planning",
+   "adviser": "Elena Rossi",
+   "id": "flat_monotonous_skyline",
+   "problem": "flat_monotonous_skyline",
+   "severity": "info",
+   "anim": "talking",
+   "line1": "Every block is the exact same height and mood, like a shelf of identical beige shoeboxes.",
+   "line2": "Mix low villas, lively mid-rise streets, parks, and taller hubs to give districts character."
+  }
+ ],
+ "praise": [
+  {
+   "adviser_id": "money",
+   "adviser": "Marta Okafor",
+   "id": "healthy_surplus",
+   "trigger": "healthy_surplus",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "The monthly ledger is glowing green, and the biscuit tin is practically humming.",
+   "line2": "Keep a calm reserve like this and you can fund upgrades without a single anxious sigh."
+  },
+  {
+   "adviser_id": "money",
+   "adviser": "Marta Okafor",
+   "id": "debt_free",
+   "trigger": "debt_free",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Zero loans on the books, Mayor. I might actually frame this month's balance sheet.",
+   "line2": "Every whole coin coming in now belongs entirely to the city."
+  },
+  {
+   "adviser_id": "money",
+   "adviser": "Marta Okafor",
+   "id": "strong_export_income",
+   "trigger": "strong_export_income",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Our neighbour trade deals are paying promptly and padding the treasury nicely.",
+   "line2": "Selling spare goods each month is keeping taxes gentle for everyone at home."
+  },
+  {
+   "adviser_id": "money",
+   "adviser": "Marta Okafor",
+   "id": "balanced_tax_base",
+   "trigger": "balanced_tax_base",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Homes, shops, and industry are all pulling their weight on the ledger this month.",
+   "line2": "A balanced tax base like this will carry us smoothly through any seasonal swing."
+  },
+  {
+   "adviser_id": "money",
+   "adviser": "Marta Okafor",
+   "id": "efficient_services",
+   "trigger": "efficient_services",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Every service slider is tuned to the last coin, with not a penny wasted on empty rooms.",
+   "line2": "Even Elena's next piazza sketch looks slightly less terrifying with books this tidy."
+  },
+  {
+   "adviser_id": "safety",
+   "adviser": "Chief Daniel Reyes",
+   "id": "very_low_crime",
+   "trigger": "very_low_crime",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Crime is so low this month my officers mostly helped citizens find misplaced umbrellas.",
+   "line2": "Steady patrols and good jobs are keeping every neighbourhood calm."
+  },
+  {
+   "adviser_id": "safety",
+   "adviser": "Chief Daniel Reyes",
+   "id": "full_fire_coverage",
+   "trigger": "full_fire_coverage",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Every block in town sits comfortably inside fire coverage, and not one Tuesday went sideways.",
+   "line2": "Fast response times mean small sparks stay small stories."
+  },
+  {
+   "adviser_id": "safety",
+   "adviser": "Chief Daniel Reyes",
+   "id": "upgraded_emergency_hq",
+   "trigger": "upgraded_emergency_hq",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "That upgraded station runs like clockwork, Mayor, and my clipboard has never looked calmer.",
+   "line2": "Crews are reaching tall towers and busy avenues in record time."
+  },
+  {
+   "adviser_id": "safety",
+   "adviser": "Chief Daniel Reyes",
+   "id": "safe_downtown",
+   "trigger": "safe_downtown",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Shopkeepers are leaving their flower boxes out all evening without a worry.",
+   "line2": "Bright, busy streets with steady police coverage are doing wonders for confidence."
+  },
+  {
+   "adviser_id": "safety",
+   "adviser": "Chief Daniel Reyes",
+   "id": "clear_emergency_routes",
+   "trigger": "clear_emergency_routes",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Engines and patrol cars glided across town all month without hitting a single bottleneck.",
+   "line2": "Clean road layouts save seconds when seconds matter most."
+  },
+  {
+   "adviser_id": "health_schools",
+   "adviser": "Dr. Priya Raman",
+   "id": "high_life_expectancy",
+   "trigger": "high_life_expectancy",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Citizens are living long, bright lives, and my doctors have time to drink their tea hot.",
+   "line2": "Clean air, good clinics, and nearby parks deserve a full row of gold stars."
+  },
+  {
+   "adviser_id": "health_schools",
+   "adviser": "Dr. Priya Raman",
+   "id": "top_education",
+   "trigger": "top_education",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Exam scores are soaring and the library check-out queue wraps cheerfully around the lobby.",
+   "line2": "An educated city attracts cleaner businesses and steadier wages for everyone."
+  },
+  {
+   "adviser_id": "health_schools",
+   "adviser": "Dr. Priya Raman",
+   "id": "well_staffed_schools",
+   "trigger": "well_staffed_schools",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Classrooms are calm, bright, and spacious enough that every student has a clear desk.",
+   "line2": "Upgrading schools before they overflowed was textbook planning, Mayor."
+  },
+  {
+   "adviser_id": "health_schools",
+   "adviser": "Dr. Priya Raman",
+   "id": "healthy_neighborhoods",
+   "trigger": "healthy_neighborhoods",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Clinic visits dropped again this month, mostly because neighbourhoods are clean and peaceful.",
+   "line2": "Keeping smokestacks and noisy pumps away from homes is the finest medicine there is."
+  },
+  {
+   "adviser_id": "health_schools",
+   "adviser": "Dr. Priya Raman",
+   "id": "thriving_university",
+   "trigger": "thriving_university",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Our college campus is buzzing with fresh ideas, and local employers can hardly wait.",
+   "line2": "Take a brief bow and perhaps a short nap; you have earned both."
+  },
+  {
+   "adviser_id": "transport",
+   "adviser": "Tomas Lindqvist",
+   "id": "smooth_traffic",
+   "trigger": "smooth_traffic",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Green lights are rippling down the avenues like a well-rehearsed waltz.",
+   "line2": "Commuters are arriving early enough to enjoy a proper breakfast."
+  },
+  {
+   "adviser_id": "transport",
+   "adviser": "Tomas Lindqvist",
+   "id": "high_transit_ridership",
+   "trigger": "high_transit_ridership",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Buses and trains are humming along on their own, and half the morning cars stayed parked.",
+   "line2": "Placing stops right where people live and work makes the whole network sing."
+  },
+  {
+   "adviser_id": "transport",
+   "adviser": "Tomas Lindqvist",
+   "id": "short_commutes",
+   "trigger": "short_commutes",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Average commute times are delightfully brisk across every district today.",
+   "line2": "Keeping jobs within easy reach of homes is the quiet secret of a happy city."
+  },
+  {
+   "adviser_id": "transport",
+   "adviser": "Tomas Lindqvist",
+   "id": "smooth_freight",
+   "trigger": "smooth_freight",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Factory lorries are gliding straight to shops and depots without troubling side streets.",
+   "line2": "Clean freight corridors keep shelves stocked and residential avenues peaceful."
+  },
+  {
+   "adviser_id": "transport",
+   "adviser": "Tomas Lindqvist",
+   "id": "well_maintained_roads",
+   "trigger": "well_maintained_roads",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Not a single pothole on my inspection report this month, Mayor. I am genuinely moved.",
+   "line2": "Smooth tarmac keeps buses punctual and tyres cheerful."
+  },
+  {
+   "adviser_id": "power_water",
+   "adviser": "Hana Watanabe",
+   "id": "steady_power_margin",
+   "trigger": "steady_power_margin",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Voltage is rock-steady across every street, and the kettle boils at full dignity.",
+   "line2": "Having healthy spare power means seasonal spikes will not even make us blink."
+  },
+  {
+   "adviser_id": "power_water",
+   "adviser": "Hana Watanabe",
+   "id": "clean_water_plenty",
+   "trigger": "clean_water_plenty",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Crystal-clear water is reaching every road in town with pressure to spare.",
+   "line2": "Clean pumps and connected streets make my job pleasantly uneventful."
+  },
+  {
+   "adviser_id": "power_water",
+   "adviser": "Hana Watanabe",
+   "id": "spotless_rubbish_service",
+   "trigger": "spotless_rubbish_service",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Bin lorries finished early and every alley is clean enough to host a tea party.",
+   "line2": "Civilization is thriving, and not one lid had to be sat on."
+  },
+  {
+   "adviser_id": "power_water",
+   "adviser": "Hana Watanabe",
+   "id": "seasonal_peak_handled",
+   "trigger": "seasonal_peak_handled",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Peak seasonal demand came and went without a single flicker or dry tap.",
+   "line2": "Planning ahead for summer and winter use paid off cleanly."
+  },
+  {
+   "adviser_id": "power_water",
+   "adviser": "Hana Watanabe",
+   "id": "high_recycling_rate",
+   "trigger": "high_recycling_rate",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Our recycling centres are turning half the city's rubbish right back into useful materials.",
+   "line2": "Less waste, cleaner depots, and even Ibrahim stopped scowling at my trucks."
+  },
+  {
+   "adviser_id": "environment",
+   "adviser": "Ibrahim Haddad",
+   "id": "clean_air",
+   "trigger": "clean_air",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "The morning air is crisp and clear, and Barnaby the pigeon has retired his tiny scarf.",
+   "line2": "Clean power and thoughtful zoning are letting the whole city breathe."
+  },
+  {
+   "adviser_id": "environment",
+   "adviser": "Ibrahim Haddad",
+   "id": "lush_parks",
+   "trigger": "lush_parks",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Every neighbourhood has a shaded bench and a patch of green within an easy stroll.",
+   "line2": "Land values are rising gently, and the birds are singing on schedule."
+  },
+  {
+   "adviser_id": "environment",
+   "adviser": "Ibrahim Haddad",
+   "id": "clean_waterways",
+   "trigger": "clean_waterways",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "The river is sparkling like glass again, and reeds are returning along the bank.",
+   "line2": "Treating water and keeping shorelines open is a gift that lasts for generations."
+  },
+  {
+   "adviser_id": "environment",
+   "adviser": "Ibrahim Haddad",
+   "id": "green_power_city",
+   "trigger": "green_power_city",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Wind, sun, and clean water are lighting the skyline without a smudge on the clouds.",
+   "line2": "A city can grow tall and still keep its sky blue."
+  },
+  {
+   "adviser_id": "environment",
+   "adviser": "Ibrahim Haddad",
+   "id": "quiet_neighborhoods",
+   "trigger": "quiet_neighborhoods",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Tree buffers softened the avenue hum so well you can hear leaves rustling at dusk.",
+   "line2": "Even Tomas admits the avenue looks finer framed in oak trees."
+  },
+  {
+   "adviser_id": "planning",
+   "adviser": "Elena Rossi",
+   "id": "harmonious_skyline",
+   "trigger": "harmonious_skyline",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Look at that skyline, Mayor: villas, lively avenues, and towers stepping up in harmony.",
+   "line2": "Poor towers and rich villas each have their own grace when services fit every block."
+  },
+  {
+   "adviser_id": "planning",
+   "adviser": "Elena Rossi",
+   "id": "balanced_growth",
+   "trigger": "balanced_growth",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Homes, shops, and workplaces are growing together like a well-tuned quartet.",
+   "line2": "Balanced zones keep demand steady and streets full of gentle life."
+  },
+  {
+   "adviser_id": "planning",
+   "adviser": "Elena Rossi",
+   "id": "beloved_plaza",
+   "trigger": "beloved_plaza",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "The central square is alive with strollers, coffee cups, and not a single crooked corner.",
+   "line2": "I told Marta one small piazza would make the whole neighbourhood sparkle."
+  },
+  {
+   "adviser_id": "planning",
+   "adviser": "Elena Rossi",
+   "id": "thriving_mixed_wealth",
+   "trigger": "thriving_mixed_wealth",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Both modest towers and leafy villas are flourishing side by side without friction.",
+   "line2": "Giving every density good roads, parks, and services makes the entire city feel whole."
+  },
+  {
+   "adviser_id": "planning",
+   "adviser": "Elena Rossi",
+   "id": "zero_abandonment",
+   "trigger": "zero_abandonment",
+   "severity": "praise",
+   "anim": "talking",
+   "line1": "Every shutter is open, every window is lit, and not a single block stands forgotten.",
+   "line2": "When a city listens to its people, the streets stay warm year after year."
+  }
+ ]
+}

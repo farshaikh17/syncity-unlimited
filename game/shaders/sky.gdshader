@@ -12,8 +12,10 @@ uniform vec3 zenith_day : source_color = vec3(0.22, 0.54, 0.90);
 uniform vec3 horizon_day : source_color = vec3(0.76, 0.88, 0.96);
 uniform vec3 zenith_sunset : source_color = vec3(0.24, 0.28, 0.56);
 uniform vec3 horizon_sunset : source_color = vec3(0.98, 0.62, 0.38);
-uniform vec3 zenith_night : source_color = vec3(0.03, 0.06, 0.14);
-uniform vec3 horizon_night : source_color = vec3(0.08, 0.14, 0.25);
+uniform vec3 zenith_night : source_color = vec3(0.026, 0.030, 0.050);
+uniform vec3 zenith_blue : source_color = vec3(0.09, 0.12, 0.26);
+uniform vec3 horizon_blue : source_color = vec3(0.34, 0.30, 0.40);
+uniform vec3 horizon_night : source_color = vec3(0.075, 0.080, 0.105);
 
 float hash21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
@@ -53,6 +55,11 @@ void sky() {
 	z_col = mix(z_col, zenith_sunset, sunset_w * 0.75);
 	vec3 h_col = mix(horizon_night, horizon_day, day_w);
 	h_col = mix(h_col, horizon_sunset, sunset_w * 0.85);
+
+	// Blue hour: soft and short, between the glow of the sunset and the grey night.
+	float blue_w = smoothstep(-0.24, -0.08, sun_y) * (1.0 - smoothstep(-0.08, 0.02, sun_y)) * 0.65;
+	z_col = mix(z_col, zenith_blue, blue_w);
+	h_col = mix(h_col, horizon_blue, blue_w);
 
 	// Desaturate gently under overcast conditions (e.g. industrial overcast capture).
 	vec3 ov_z = vec3(0.42, 0.46, 0.50);

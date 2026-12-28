@@ -2,13 +2,13 @@ class_name AmbientView
 extends Node3D
 ## Sailing boats on open water and circling gulls near the shore. Paths come from the map itself, so any seed works.
 
-const MAX_BOATS: int = 10
+const MAX_BOATS: int = 18
 const BIRDS_PER_FLOCK: int = 7
 const MAX_FLOCKS: int = 4
 const CELL_TILES: int = 8
 ## Boats try the widest circle first, so lakes get small loops and the open sea gets long ones.
 const BOAT_RADII_TILES: Array[float] = [8.0, 5.0, 3.0]
-const BOAT_STEP_TILES: int = 4
+const BOAT_STEP_TILES: int = 3
 const HULL_MARGIN_M: float = 3.0
 ## Ships that travel the length of the rivers and coasts: how many, how fast, and how much bigger than a sailing boat.
 const MAX_SHIPS: int = 4

@@ -1,0 +1,2570 @@
+{
+ "region_id": "region_03_desert_delta_v2",
+ "region_name": "Desert and delta (improved)",
+ "grid_size": [
+  256,
+  256
+ ],
+ "goods": [
+  "power",
+  "water",
+  "coal",
+  "oil",
+  "ore",
+  "food"
+ ],
+ "seasonal_modifiers_pct": {
+  "spring": {
+   "power": 105,
+   "water": 110
+  },
+  "summer": {
+   "power": 135,
+   "water": 140
+  },
+  "autumn": {
+   "power": 100,
+   "water": 100
+  },
+  "winter": {
+   "power": 90,
+   "water": 85
+  }
+ },
+ "cities": [
+  {
+   "id": "qasr_al_nil",
+   "name": "Qasr Al-Nil",
+   "role": "delta_metropolis",
+   "story": [
+    "Spread across palm-shaded islands where the great river branches to the sea, Qasr Al-Nil is the bustling cultural capital of the delta.",
+    "Poor high-density tenement blocks and rich riverfront villas share shaded boulevards that carry power and water to upgraded civic halls."
+   ],
+   "population": 156000,
+   "makes": {
+    "power": 360,
+    "water": 1420,
+    "coal": 0,
+    "oil": 0,
+    "ore": 0,
+    "food": 260
+   },
+   "needs": {
+    "power": 1340,
+    "water": 1060,
+    "coal": 160,
+    "oil": 280,
+    "ore": 180,
+    "food": 860
+   },
+   "landmarks": [
+    {
+     "id": "qn_lm1",
+     "name": "Qasr Grand Delta Town Hall",
+     "category": "civic",
+     "upgradeable": true,
+     "auto_transit_stop": false,
+     "rect": [
+      81,
+      41,
+      102,
+      58
+     ]
+    },
+    {
+     "id": "qn_lm2",
+     "name": "Old Stone Riverfront Library",
+     "category": "heritage",
+     "upgradeable": true,
+     "auto_transit_stop": false,
+     "rect": [
+      121,
+      20,
+      146,
+      39
+     ]
+    },
+    {
+     "id": "qn_lm3",
+     "name": "Palm Island Metro & Tram Terminal",
+     "category": "transit",
+     "upgradeable": true,
+     "auto_transit_stop": true,
+     "rect": [
+      121,
+      41,
+      144,
+      58
+     ]
+    },
+    {
+     "id": "qn_lm4",
+     "name": "Covered Spice & Silk Market",
+     "category": "commercial",
+     "upgradeable": true,
+     "auto_transit_stop": true,
+     "rect": [
+      161,
+      81,
+      184,
+      98
+     ]
+    }
+   ],
+   "roads": [
+    {
+     "id": "qn_r1",
+     "name": "Corniche River Boulevard",
+     "type": "avenue",
+     "start": [
+      20,
+      40
+     ],
+     "end": [
+      230,
+      40
+     ]
+    },
+    {
+     "id": "qn_r2",
+     "name": "Spice Bazaar Avenue",
+     "type": "avenue",
+     "start": [
+      20,
+      80
+     ],
+     "end": [
+      230,
+      80
+     ]
+    },
+    {
+     "id": "qn_r3",
+     "name": "Palm Island Street",
+     "type": "avenue",
+     "start": [
+      20,
+      120
+     ],
+     "end": [
+      230,
+      120
+     ]
+    },
+    {
+     "id": "qn_r4",
+     "name": "Minaret Way",
+     "type": "street",
+     "start": [
+      20,
+      160
+     ],
+     "end": [
+      230,
+      160
+     ]
+    },
+    {
+     "id": "qn_r5",
+     "name": "South Garden Drive",
+     "type": "street",
+     "start": [
+      50,
+      200
+     ],
+     "end": [
+      200,
+      200
+     ]
+    },
+    {
+     "id": "qn_r6",
+     "name": "West Branch Road",
+     "type": "avenue",
+     "start": [
+      20,
+      40
+     ],
+     "end": [
+      20,
+      160
+     ]
+    },
+    {
+     "id": "qn_r7",
+     "name": "Tenement Quarter Street",
+     "type": "avenue",
+     "start": [
+      50,
+      40
+     ],
+     "end": [
+      50,
+      200
+     ]
+    },
+    {
+     "id": "qn_r8",
+     "name": "Delta Civic Spine",
+     "type": "avenue",
+     "start": [
+      80,
+      40
+     ],
+     "end": [
+      80,
+      200
+     ]
+    },
+    {
+     "id": "qn_r9",
+     "name": "Metro Plaza Avenue",
+     "type": "avenue",
+     "start": [
+      120,
+      40
+     ],
+     "end": [
+      120,
+      200
+     ]
+    },
+    {
+     "id": "qn_r10",
+     "name": "Silk Souk Avenue",
+     "type": "avenue",
+     "start": [
+      160,
+      40
+     ],
+     "end": [
+      160,
+      200
+     ]
+    },
+    {
+     "id": "qn_r11",
+     "name": "East Villa Promenade",
+     "type": "street",
+     "start": [
+      200,
+      40
+     ],
+     "end": [
+      200,
+      200
+     ]
+    },
+    {
+     "id": "qn_r12",
+     "name": "Delta Point Road",
+     "type": "street",
+     "start": [
+      230,
+      40
+     ],
+     "end": [
+      230,
+      160
+     ]
+    }
+   ],
+   "zones": [
+    {
+     "id": "qn_z1",
+     "zone_type": "commercial",
+     "density": "high",
+     "wealth": "high",
+     "rect": [
+      21,
+      41,
+      49,
+      79
+     ]
+    },
+    {
+     "id": "qn_z2",
+     "zone_type": "commercial",
+     "density": "high",
+     "wealth": "high",
+     "rect": [
+      51,
+      41,
+      79,
+      79
+     ]
+    },
+    {
+     "id": "qn_z3",
+     "zone_type": "civic",
+     "density": "high",
+     "wealth": "high",
+     "rect": [
+      81,
+      60,
+      119,
+      79
+     ]
+    },
+    {
+     "id": "qn_z4",
+     "zone_type": "commercial",
+     "density": "high",
+     "wealth": "medium",
+     "rect": [
+      121,
+      60,
+      159,
+      79
+     ]
+    },
+    {
+     "id": "qn_z5",
+     "zone_type": "commercial",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      161,
+      41,
+      199,
+      79
+     ]
+    },
+    {
+     "id": "qn_z6",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      201,
+      41,
+      229,
+      79
+     ]
+    },
+    {
+     "id": "qn_z7",
+     "zone_type": "residential",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      21,
+      81,
+      49,
+      119
+     ]
+    },
+    {
+     "id": "qn_z8",
+     "zone_type": "residential",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      51,
+      81,
+      79,
+      119
+     ]
+    },
+    {
+     "id": "qn_z9",
+     "zone_type": "residential",
+     "density": "high",
+     "wealth": "medium",
+     "rect": [
+      81,
+      81,
+      119,
+      119
+     ]
+    },
+    {
+     "id": "qn_z10",
+     "zone_type": "residential",
+     "density": "high",
+     "wealth": "medium",
+     "rect": [
+      121,
+      81,
+      159,
+      119
+     ]
+    },
+    {
+     "id": "qn_z11",
+     "zone_type": "commercial",
+     "density": "high",
+     "wealth": "medium",
+     "rect": [
+      161,
+      100,
+      199,
+      119
+     ]
+    },
+    {
+     "id": "qn_z12",
+     "zone_type": "residential",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      201,
+      81,
+      229,
+      119
+     ]
+    },
+    {
+     "id": "qn_z13",
+     "zone_type": "residential",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      21,
+      121,
+      49,
+      159
+     ]
+    },
+    {
+     "id": "qn_z14",
+     "zone_type": "residential",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      51,
+      121,
+      79,
+      159
+     ]
+    },
+    {
+     "id": "qn_z15",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      81,
+      121,
+      119,
+      159
+     ]
+    },
+    {
+     "id": "qn_z16",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      121,
+      121,
+      159,
+      159
+     ]
+    },
+    {
+     "id": "qn_z17",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      161,
+      121,
+      199,
+      159
+     ]
+    },
+    {
+     "id": "qn_z18",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      201,
+      121,
+      229,
+      159
+     ]
+    },
+    {
+     "id": "qn_z19",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      51,
+      161,
+      79,
+      199
+     ]
+    },
+    {
+     "id": "qn_z20",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      81,
+      161,
+      119,
+      199
+     ]
+    },
+    {
+     "id": "qn_z21",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      121,
+      161,
+      159,
+      199
+     ]
+    },
+    {
+     "id": "qn_z22",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      161,
+      161,
+      199,
+      199
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sunspire",
+   "name": "Sunspire",
+   "role": "solar_oil_fields",
+   "story": [
+    "Rising from the golden dune flats, Sunspire pairs towering solar mirror fields with deep oil derricks to power the entire region.",
+    "Summer heat drives high cooling and water demand, so its engineers trade surplus power and oil for steady delta water and food."
+   ],
+   "population": 44000,
+   "makes": {
+    "power": 1900,
+    "water": 80,
+    "coal": 0,
+    "oil": 1120,
+    "ore": 120,
+    "food": 20
+   },
+   "needs": {
+    "power": 420,
+    "water": 760,
+    "coal": 40,
+    "oil": 140,
+    "ore": 180,
+    "food": 320
+   },
+   "landmarks": [
+    {
+     "id": "sp_lm1",
+     "name": "Helios Central Solar Receiver Tower",
+     "category": "utility",
+     "upgradeable": true,
+     "auto_transit_stop": false,
+     "rect": [
+      26,
+      20,
+      62,
+      35
+     ]
+    },
+    {
+     "id": "sp_lm2",
+     "name": "Sunspire Deep-Well Petroleum Exchange",
+     "category": "industrial",
+     "upgradeable": true,
+     "auto_transit_stop": false,
+     "rect": [
+      125,
+      20,
+      162,
+      35
+     ]
+    },
+    {
+     "id": "sp_lm3",
+     "name": "Shaded Arcade Civic Plaza",
+     "category": "civic",
+     "upgradeable": true,
+     "auto_transit_stop": true,
+     "rect": [
+      125,
+      101,
+      152,
+      118
+     ]
+    },
+    {
+     "id": "sp_lm4",
+     "name": "Desert Rail Shuttle Station",
+     "category": "transit",
+     "upgradeable": true,
+     "auto_transit_stop": true,
+     "rect": [
+      75,
+      101,
+      104,
+      118
+     ]
+    }
+   ],
+   "roads": [
+    {
+     "id": "sp_r1",
+     "name": "Helios Mirror Parkway",
+     "type": "avenue",
+     "start": [
+      24,
+      36
+     ],
+     "end": [
+      224,
+      36
+     ]
+    },
+    {
+     "id": "sp_r2",
+     "name": "Derrick Line Avenue",
+     "type": "avenue",
+     "start": [
+      24,
+      100
+     ],
+     "end": [
+      224,
+      100
+     ]
+    },
+    {
+     "id": "sp_r3",
+     "name": "Arcade Shade Road",
+     "type": "avenue",
+     "start": [
+      24,
+      152
+     ],
+     "end": [
+      224,
+      152
+     ]
+    },
+    {
+     "id": "sp_r4",
+     "name": "Dune Crest Street",
+     "type": "street",
+     "start": [
+      24,
+      204
+     ],
+     "end": [
+      224,
+      204
+     ]
+    },
+    {
+     "id": "sp_r5",
+     "name": "West Collector Way",
+     "type": "avenue",
+     "start": [
+      24,
+      36
+     ],
+     "end": [
+      24,
+      204
+     ]
+    },
+    {
+     "id": "sp_r6",
+     "name": "Shuttle Spine Avenue",
+     "type": "avenue",
+     "start": [
+      74,
+      36
+     ],
+     "end": [
+      74,
+      204
+     ]
+    },
+    {
+     "id": "sp_r7",
+     "name": "Solar Tower Road",
+     "type": "avenue",
+     "start": [
+      124,
+      36
+     ],
+     "end": [
+      124,
+      204
+     ]
+    },
+    {
+     "id": "sp_r8",
+     "name": "Wellhead Street",
+     "type": "street",
+     "start": [
+      174,
+      36
+     ],
+     "end": [
+      174,
+      204
+     ]
+    },
+    {
+     "id": "sp_r9",
+     "name": "East Dune Perimeter",
+     "type": "street",
+     "start": [
+      224,
+      36
+     ],
+     "end": [
+      224,
+      204
+     ]
+    }
+   ],
+   "zones": [
+    {
+     "id": "sp_z1",
+     "zone_type": "industrial",
+     "density": "high",
+     "wealth": "high",
+     "rect": [
+      25,
+      37,
+      73,
+      99
+     ]
+    },
+    {
+     "id": "sp_z2",
+     "zone_type": "industrial",
+     "density": "high",
+     "wealth": "medium",
+     "rect": [
+      75,
+      37,
+      123,
+      99
+     ]
+    },
+    {
+     "id": "sp_z3",
+     "zone_type": "industrial",
+     "density": "high",
+     "wealth": "medium",
+     "rect": [
+      125,
+      37,
+      173,
+      99
+     ]
+    },
+    {
+     "id": "sp_z4",
+     "zone_type": "industrial",
+     "density": "medium",
+     "wealth": "low",
+     "rect": [
+      175,
+      37,
+      223,
+      99
+     ]
+    },
+    {
+     "id": "sp_z5",
+     "zone_type": "commercial",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      25,
+      101,
+      73,
+      151
+     ]
+    },
+    {
+     "id": "sp_z6",
+     "zone_type": "commercial",
+     "density": "high",
+     "wealth": "medium",
+     "rect": [
+      75,
+      120,
+      123,
+      151
+     ]
+    },
+    {
+     "id": "sp_z7",
+     "zone_type": "civic",
+     "density": "medium",
+     "wealth": "high",
+     "rect": [
+      125,
+      120,
+      173,
+      151
+     ]
+    },
+    {
+     "id": "sp_z8",
+     "zone_type": "residential",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      175,
+      101,
+      223,
+      151
+     ]
+    },
+    {
+     "id": "sp_z9",
+     "zone_type": "residential",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      25,
+      153,
+      73,
+      203
+     ]
+    },
+    {
+     "id": "sp_z10",
+     "zone_type": "residential",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      75,
+      153,
+      123,
+      203
+     ]
+    },
+    {
+     "id": "sp_z11",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      125,
+      153,
+      173,
+      203
+     ]
+    },
+    {
+     "id": "sp_z12",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      175,
+      153,
+      223,
+      203
+     ]
+    }
+   ]
+  },
+  {
+   "id": "siltbloom",
+   "name": "Siltbloom",
+   "role": "delta_farming",
+   "story": [
+    "Crisscrossed by ancient river channels and lush date groves, Siltbloom feeds the entire desert and delta with rice, grain, and citrus.",
+    "Pump houses and wide farm lanes distribute river water locally while exporting surplus water and harvests to every dry neighbour."
+   ],
+   "population": 29500,
+   "makes": {
+    "power": 120,
+    "water": 1580,
+    "coal": 0,
+    "oil": 0,
+    "ore": 0,
+    "food": 1580
+   },
+   "needs": {
+    "power": 340,
+    "water": 560,
+    "coal": 40,
+    "oil": 160,
+    "ore": 40,
+    "food": 220
+   },
+   "landmarks": [
+    {
+     "id": "sb3_lm1",
+     "name": "Great Delta Waterwheel & Weir",
+     "category": "utility",
+     "upgradeable": true,
+     "auto_transit_stop": false,
+     "rect": [
+      202,
+      121,
+      226,
+      138
+     ]
+    },
+    {
+     "id": "sb3_lm2",
+     "name": "Siltbloom Date & Grain Exchange",
+     "category": "commercial",
+     "upgradeable": true,
+     "auto_transit_stop": true,
+     "rect": [
+      111,
+      121,
+      136,
+      138
+     ]
+    },
+    {
+     "id": "sb3_lm3",
+     "name": "Canal Lockhouse Museum",
+     "category": "heritage",
+     "upgradeable": false,
+     "auto_transit_stop": false,
+     "rect": [
+      111,
+      92,
+      132,
+      110
+     ]
+    },
+    {
+     "id": "sb3_lm4",
+     "name": "Palm Grove Cooperative Hall",
+     "category": "civic",
+     "upgradeable": true,
+     "auto_transit_stop": true,
+     "rect": [
+      171,
+      181,
+      196,
+      198
+     ]
+    }
+   ],
+   "roads": [
+    {
+     "id": "sb3_r1",
+     "name": "North Canal Road",
+     "type": "street",
+     "start": [
+      20,
+      30
+     ],
+     "end": [
+      230,
+      30
+     ]
+    },
+    {
+     "id": "sb3_r2",
+     "name": "Citrus Dike Lane",
+     "type": "street",
+     "start": [
+      20,
+      75
+     ],
+     "end": [
+      230,
+      75
+     ]
+    },
+    {
+     "id": "sb3_r3",
+     "name": "Weir Causeway",
+     "type": "avenue",
+     "start": [
+      20,
+      120
+     ],
+     "end": [
+      230,
+      120
+     ]
+    },
+    {
+     "id": "sb3_r4",
+     "name": "Date Grove Avenue",
+     "type": "street",
+     "start": [
+      20,
+      180
+     ],
+     "end": [
+      230,
+      180
+     ]
+    },
+    {
+     "id": "sb3_r5",
+     "name": "South Paddy Track",
+     "type": "street",
+     "start": [
+      20,
+      230
+     ],
+     "end": [
+      230,
+      230
+     ]
+    },
+    {
+     "id": "sb3_r6",
+     "name": "West Sluice Road",
+     "type": "street",
+     "start": [
+      20,
+      30
+     ],
+     "end": [
+      20,
+      230
+     ]
+    },
+    {
+     "id": "sb3_r7",
+     "name": "Granary Street",
+     "type": "street",
+     "start": [
+      65,
+      30
+     ],
+     "end": [
+      65,
+      230
+     ]
+    },
+    {
+     "id": "sb3_r8",
+     "name": "Exchange High Street",
+     "type": "avenue",
+     "start": [
+      110,
+      30
+     ],
+     "end": [
+      110,
+      230
+     ]
+    },
+    {
+     "id": "sb3_r9",
+     "name": "East Channel Way",
+     "type": "street",
+     "start": [
+      170,
+      30
+     ],
+     "end": [
+      170,
+      230
+     ]
+    },
+    {
+     "id": "sb3_r10",
+     "name": "River Levee Road",
+     "type": "street",
+     "start": [
+      230,
+      30
+     ],
+     "end": [
+      230,
+      230
+     ]
+    }
+   ],
+   "zones": [
+    {
+     "id": "sb3_z1",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      21,
+      31,
+      64,
+      74
+     ]
+    },
+    {
+     "id": "sb3_z2",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      66,
+      31,
+      109,
+      74
+     ]
+    },
+    {
+     "id": "sb3_z3",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      111,
+      31,
+      169,
+      74
+     ]
+    },
+    {
+     "id": "sb3_z4",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      171,
+      31,
+      229,
+      74
+     ]
+    },
+    {
+     "id": "sb3_z5",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      21,
+      76,
+      64,
+      119
+     ]
+    },
+    {
+     "id": "sb3_z6",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      66,
+      76,
+      109,
+      119
+     ]
+    },
+    {
+     "id": "sb3_z7",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      134,
+      76,
+      169,
+      119
+     ]
+    },
+    {
+     "id": "sb3_z8",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      171,
+      76,
+      229,
+      119
+     ]
+    },
+    {
+     "id": "sb3_z9",
+     "zone_type": "residential",
+     "density": "medium",
+     "wealth": "low",
+     "rect": [
+      21,
+      121,
+      64,
+      179
+     ]
+    },
+    {
+     "id": "sb3_z10",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      66,
+      121,
+      109,
+      179
+     ]
+    },
+    {
+     "id": "sb3_z11",
+     "zone_type": "commercial",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      111,
+      140,
+      169,
+      179
+     ]
+    },
+    {
+     "id": "sb3_z12",
+     "zone_type": "civic",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      171,
+      140,
+      229,
+      179
+     ]
+    },
+    {
+     "id": "sb3_z13",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      21,
+      181,
+      64,
+      229
+     ]
+    },
+    {
+     "id": "sb3_z14",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      66,
+      181,
+      109,
+      229
+     ]
+    },
+    {
+     "id": "sb3_z15",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      111,
+      181,
+      169,
+      229
+     ]
+    },
+    {
+     "id": "sb3_z16",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      171,
+      200,
+      229,
+      229
+     ]
+    }
+   ]
+  },
+  {
+   "id": "redstone_canyon",
+   "name": "Redstone Canyon",
+   "role": "desert_mines",
+   "story": [
+    "Tucked beneath terraced sandstone cliffs, Redstone Canyon extracts copper-rich ore and dry-basin coal for regional foundries and ports.",
+    "Compact desert worker blocks hug the shaded canyon floor, relying on monthly trade shipments of delta water and fresh produce."
+   ],
+   "population": 31000,
+   "makes": {
+    "power": 180,
+    "water": 110,
+    "coal": 640,
+    "oil": 0,
+    "ore": 740,
+    "food": 40
+   },
+   "needs": {
+    "power": 460,
+    "water": 510,
+    "coal": 80,
+    "oil": 160,
+    "ore": 100,
+    "food": 280
+   },
+   "landmarks": [
+    {
+     "id": "rc_lm1",
+     "name": "Redstone Step-Cut Quarry",
+     "category": "industrial",
+     "upgradeable": true,
+     "auto_transit_stop": false,
+     "rect": [
+      25,
+      20,
+      62,
+      35
+     ]
+    },
+    {
+     "id": "rc_lm2",
+     "name": "Canyon Foundry & Assay House",
+     "category": "industrial",
+     "upgradeable": true,
+     "auto_transit_stop": false,
+     "rect": [
+      125,
+      20,
+      160,
+      35
+     ]
+    },
+    {
+     "id": "rc_lm3",
+     "name": "Sandstone Clock Tower",
+     "category": "heritage",
+     "upgradeable": false,
+     "auto_transit_stop": true,
+     "rect": [
+      125,
+      117,
+      146,
+      134
+     ]
+    },
+    {
+     "id": "rc_lm4",
+     "name": "Mesa Freight Depot",
+     "category": "transit",
+     "upgradeable": true,
+     "auto_transit_stop": true,
+     "rect": [
+      75,
+      117,
+      104,
+      134
+     ]
+    }
+   ],
+   "roads": [
+    {
+     "id": "rc_r1",
+     "name": "Quarry Rim Road",
+     "type": "avenue",
+     "start": [
+      24,
+      36
+     ],
+     "end": [
+      224,
+      36
+     ]
+    },
+    {
+     "id": "rc_r2",
+     "name": "Assay Bench Avenue",
+     "type": "avenue",
+     "start": [
+      24,
+      80
+     ],
+     "end": [
+      224,
+      80
+     ]
+    },
+    {
+     "id": "rc_r3",
+     "name": "Canyon Floor Way",
+     "type": "avenue",
+     "start": [
+      24,
+      116
+     ],
+     "end": [
+      224,
+      116
+     ]
+    },
+    {
+     "id": "rc_r4",
+     "name": "Sandstone Street",
+     "type": "street",
+     "start": [
+      24,
+      160
+     ],
+     "end": [
+      224,
+      160
+     ]
+    },
+    {
+     "id": "rc_r5",
+     "name": "Shade Mesa Lane",
+     "type": "street",
+     "start": [
+      74,
+      204
+     ],
+     "end": [
+      224,
+      204
+     ]
+    },
+    {
+     "id": "rc_r6",
+     "name": "West Cliff Road",
+     "type": "avenue",
+     "start": [
+      24,
+      36
+     ],
+     "end": [
+      24,
+      160
+     ]
+    },
+    {
+     "id": "rc_r7",
+     "name": "Freight Approach",
+     "type": "avenue",
+     "start": [
+      74,
+      36
+     ],
+     "end": [
+      74,
+      204
+     ]
+    },
+    {
+     "id": "rc_r8",
+     "name": "Clocktower Spine",
+     "type": "avenue",
+     "start": [
+      124,
+      36
+     ],
+     "end": [
+      124,
+      204
+     ]
+    },
+    {
+     "id": "rc_r9",
+     "name": "Copper Seam Street",
+     "type": "street",
+     "start": [
+      174,
+      36
+     ],
+     "end": [
+      174,
+      204
+     ]
+    },
+    {
+     "id": "rc_r10",
+     "name": "East Arroyo Track",
+     "type": "street",
+     "start": [
+      224,
+      36
+     ],
+     "end": [
+      224,
+      204
+     ]
+    }
+   ],
+   "zones": [
+    {
+     "id": "rc_z1",
+     "zone_type": "industrial",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      25,
+      37,
+      73,
+      79
+     ]
+    },
+    {
+     "id": "rc_z2",
+     "zone_type": "industrial",
+     "density": "high",
+     "wealth": "medium",
+     "rect": [
+      75,
+      37,
+      123,
+      79
+     ]
+    },
+    {
+     "id": "rc_z3",
+     "zone_type": "industrial",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      125,
+      37,
+      173,
+      79
+     ]
+    },
+    {
+     "id": "rc_z4",
+     "zone_type": "industrial",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      175,
+      37,
+      223,
+      79
+     ]
+    },
+    {
+     "id": "rc_z5",
+     "zone_type": "industrial",
+     "density": "medium",
+     "wealth": "low",
+     "rect": [
+      25,
+      81,
+      73,
+      115
+     ]
+    },
+    {
+     "id": "rc_z6",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "low",
+     "rect": [
+      75,
+      81,
+      123,
+      115
+     ]
+    },
+    {
+     "id": "rc_z7",
+     "zone_type": "commercial",
+     "density": "medium",
+     "wealth": "low",
+     "rect": [
+      125,
+      81,
+      173,
+      115
+     ]
+    },
+    {
+     "id": "rc_z8",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "low",
+     "rect": [
+      175,
+      81,
+      223,
+      115
+     ]
+    },
+    {
+     "id": "rc_z9",
+     "zone_type": "residential",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      25,
+      117,
+      73,
+      159
+     ]
+    },
+    {
+     "id": "rc_z10",
+     "zone_type": "commercial",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      75,
+      136,
+      123,
+      159
+     ]
+    },
+    {
+     "id": "rc_z11",
+     "zone_type": "civic",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      125,
+      136,
+      173,
+      159
+     ]
+    },
+    {
+     "id": "rc_z12",
+     "zone_type": "residential",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      175,
+      117,
+      223,
+      159
+     ]
+    },
+    {
+     "id": "rc_z13",
+     "zone_type": "residential",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      75,
+      161,
+      123,
+      203
+     ]
+    },
+    {
+     "id": "rc_z14",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      125,
+      161,
+      173,
+      203
+     ]
+    },
+    {
+     "id": "rc_z15",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      175,
+      161,
+      223,
+      203
+     ]
+    }
+   ]
+  },
+  {
+   "id": "port_mirage",
+   "name": "Port Mirage",
+   "role": "canal_port",
+   "story": [
+    "Guarding the deep sea-canal entrance at the delta's eastern edge, Port Mirage refines desert oil, smelts canyon ore, and sends coastal turbine power inland.",
+    "Bustling docks, customs arches, and dense dockworker flats run smoothly on automatic bus and ferry stops without route drawing."
+   ],
+   "population": 62000,
+   "makes": {
+    "power": 900,
+    "water": 360,
+    "coal": 0,
+    "oil": 0,
+    "ore": 0,
+    "food": 110
+   },
+   "needs": {
+    "power": 740,
+    "water": 580,
+    "coal": 280,
+    "oil": 300,
+    "ore": 320,
+    "food": 390
+   },
+   "landmarks": [
+    {
+     "id": "pm_lm1",
+     "name": "Mirage Deep-Canal Container Quay",
+     "category": "industrial",
+     "upgradeable": true,
+     "auto_transit_stop": false,
+     "rect": [
+      20,
+      14,
+      62,
+      31
+     ]
+    },
+    {
+     "id": "pm_lm2",
+     "name": "Sea-Gate Customs House & Lighthouse",
+     "category": "civic",
+     "upgradeable": true,
+     "auto_transit_stop": true,
+     "rect": [
+      97,
+      93,
+      122,
+      110
+     ]
+    },
+    {
+     "id": "pm_lm3",
+     "name": "Harbor Drydock & Shipyard",
+     "category": "industrial",
+     "upgradeable": true,
+     "auto_transit_stop": false,
+     "rect": [
+      170,
+      14,
+      212,
+      31
+     ]
+    },
+    {
+     "id": "pm_lm4",
+     "name": "Portside Ferry & Rail Terminal",
+     "category": "transit",
+     "upgradeable": true,
+     "auto_transit_stop": true,
+     "rect": [
+      167,
+      93,
+      194,
+      110
+     ]
+    }
+   ],
+   "roads": [
+    {
+     "id": "pm_r1",
+     "name": "Canal Quay Parkway",
+     "type": "avenue",
+     "start": [
+      16,
+      32
+     ],
+     "end": [
+      236,
+      32
+     ]
+    },
+    {
+     "id": "pm_r2",
+     "name": "Sea-Gate Avenue",
+     "type": "avenue",
+     "start": [
+      16,
+      92
+     ],
+     "end": [
+      236,
+      92
+     ]
+    },
+    {
+     "id": "pm_r3",
+     "name": "Dockworker Street",
+     "type": "avenue",
+     "start": [
+      16,
+      152
+     ],
+     "end": [
+      236,
+      152
+     ]
+    },
+    {
+     "id": "pm_r4",
+     "name": "Lighthouse Ridge Road",
+     "type": "street",
+     "start": [
+      56,
+      208
+     ],
+     "end": [
+      196,
+      208
+     ]
+    },
+    {
+     "id": "pm_r5",
+     "name": "West Wharf Way",
+     "type": "avenue",
+     "start": [
+      16,
+      32
+     ],
+     "end": [
+      16,
+      152
+     ]
+    },
+    {
+     "id": "pm_r6",
+     "name": "Refinery Road",
+     "type": "street",
+     "start": [
+      56,
+      32
+     ],
+     "end": [
+      56,
+      208
+     ]
+    },
+    {
+     "id": "pm_r7",
+     "name": "Customs Spine",
+     "type": "avenue",
+     "start": [
+      96,
+      32
+     ],
+     "end": [
+      96,
+      208
+     ]
+    },
+    {
+     "id": "pm_r8",
+     "name": "Drydock Avenue",
+     "type": "street",
+     "start": [
+      136,
+      32
+     ],
+     "end": [
+      136,
+      208
+     ]
+    },
+    {
+     "id": "pm_r9",
+     "name": "Ferry Terminal Road",
+     "type": "avenue",
+     "start": [
+      166,
+      32
+     ],
+     "end": [
+      166,
+      208
+     ]
+    },
+    {
+     "id": "pm_r10",
+     "name": "East Breakwater Lane",
+     "type": "street",
+     "start": [
+      236,
+      32
+     ],
+     "end": [
+      236,
+      152
+     ]
+    }
+   ],
+   "zones": [
+    {
+     "id": "pm_z1",
+     "zone_type": "industrial",
+     "density": "high",
+     "wealth": "medium",
+     "rect": [
+      17,
+      33,
+      55,
+      91
+     ]
+    },
+    {
+     "id": "pm_z2",
+     "zone_type": "industrial",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      57,
+      33,
+      95,
+      91
+     ]
+    },
+    {
+     "id": "pm_z3",
+     "zone_type": "industrial",
+     "density": "high",
+     "wealth": "medium",
+     "rect": [
+      97,
+      33,
+      135,
+      91
+     ]
+    },
+    {
+     "id": "pm_z4",
+     "zone_type": "commercial",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      137,
+      33,
+      165,
+      91
+     ]
+    },
+    {
+     "id": "pm_z5",
+     "zone_type": "commercial",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      167,
+      33,
+      235,
+      91
+     ]
+    },
+    {
+     "id": "pm_z6",
+     "zone_type": "commercial",
+     "density": "high",
+     "wealth": "medium",
+     "rect": [
+      17,
+      93,
+      55,
+      151
+     ]
+    },
+    {
+     "id": "pm_z7",
+     "zone_type": "commercial",
+     "density": "medium",
+     "wealth": "low",
+     "rect": [
+      57,
+      93,
+      95,
+      151
+     ]
+    },
+    {
+     "id": "pm_z8",
+     "zone_type": "civic",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      97,
+      112,
+      135,
+      151
+     ]
+    },
+    {
+     "id": "pm_z9",
+     "zone_type": "residential",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      137,
+      93,
+      165,
+      151
+     ]
+    },
+    {
+     "id": "pm_z10",
+     "zone_type": "residential",
+     "density": "high",
+     "wealth": "low",
+     "rect": [
+      167,
+      112,
+      235,
+      151
+     ]
+    },
+    {
+     "id": "pm_z11",
+     "zone_type": "residential",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      57,
+      153,
+      95,
+      207
+     ]
+    },
+    {
+     "id": "pm_z12",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      97,
+      153,
+      135,
+      207
+     ]
+    },
+    {
+     "id": "pm_z13",
+     "zone_type": "residential",
+     "density": "medium",
+     "wealth": "medium",
+     "rect": [
+      137,
+      153,
+      165,
+      207
+     ]
+    },
+    {
+     "id": "pm_z14",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      97,
+      209,
+      165,
+      235
+     ]
+    }
+   ]
+  },
+  {
+   "id": "palmwell_oasis",
+   "name": "Palmwell Oasis",
+   "role": "oasis_heritage_town",
+   "story": [
+    "Sheltered around a clear artesian well on the old caravan trail, Palmwell Oasis charms travellers with grand courtyards and lantern-lit souks.",
+    "Rich desert villas, heritage hotels, and shaded date groves trade prized oasis harvests while keeping the town peaceful and green."
+   ],
+   "population": 18500,
+   "makes": {
+    "power": 140,
+    "water": 240,
+    "coal": 0,
+    "oil": 0,
+    "ore": 0,
+    "food": 320
+   },
+   "needs": {
+    "power": 300,
+    "water": 320,
+    "coal": 40,
+    "oil": 80,
+    "ore": 40,
+    "food": 260
+   },
+   "landmarks": [
+    {
+     "id": "po_lm1",
+     "name": "Palmwell Grand Caravanserai Hotel",
+     "category": "commercial",
+     "upgradeable": true,
+     "auto_transit_stop": true,
+     "rect": [
+      91,
+      49,
+      122,
+      70
+     ]
+    },
+    {
+     "id": "po_lm2",
+     "name": "Old Artesian Well & Date Courtyard",
+     "category": "heritage",
+     "upgradeable": false,
+     "auto_transit_stop": false,
+     "rect": [
+      151,
+      49,
+      179,
+      70
+     ]
+    },
+    {
+     "id": "po_lm3",
+     "name": "Lantern Souk & Heritage Market",
+     "category": "commercial",
+     "upgradeable": true,
+     "auto_transit_stop": true,
+     "rect": [
+      91,
+      109,
+      120,
+      128
+     ]
+    },
+    {
+     "id": "po_lm4",
+     "name": "Oasis Observatory & Library",
+     "category": "civic",
+     "upgradeable": true,
+     "auto_transit_stop": false,
+     "rect": [
+      151,
+      109,
+      178,
+      128
+     ]
+    }
+   ],
+   "roads": [
+    {
+     "id": "po_r1",
+     "name": "Caravan Trail Avenue",
+     "type": "avenue",
+     "start": [
+      38,
+      48
+     ],
+     "end": [
+      216,
+      48
+     ]
+    },
+    {
+     "id": "po_r2",
+     "name": "Lantern Souk Promenade",
+     "type": "avenue",
+     "start": [
+      38,
+      108
+     ],
+     "end": [
+      216,
+      108
+     ]
+    },
+    {
+     "id": "po_r3",
+     "name": "Courtyard Villa Road",
+     "type": "street",
+     "start": [
+      38,
+      166
+     ],
+     "end": [
+      216,
+      166
+     ]
+    },
+    {
+     "id": "po_r4",
+     "name": "Date Grove Lane",
+     "type": "street",
+     "start": [
+      90,
+      214
+     ],
+     "end": [
+      180,
+      214
+     ]
+    },
+    {
+     "id": "po_r5",
+     "name": "West Palm Street",
+     "type": "street",
+     "start": [
+      38,
+      48
+     ],
+     "end": [
+      38,
+      166
+     ]
+    },
+    {
+     "id": "po_r6",
+     "name": "Caravanserai Walk",
+     "type": "avenue",
+     "start": [
+      90,
+      48
+     ],
+     "end": [
+      90,
+      214
+     ]
+    },
+    {
+     "id": "po_r7",
+     "name": "Artesian Way",
+     "type": "avenue",
+     "start": [
+      150,
+      48
+     ],
+     "end": [
+      150,
+      214
+     ]
+    },
+    {
+     "id": "po_r8",
+     "name": "Observatory Street",
+     "type": "street",
+     "start": [
+      180,
+      48
+     ],
+     "end": [
+      180,
+      214
+     ]
+    },
+    {
+     "id": "po_r9",
+     "name": "East Oasis Track",
+     "type": "street",
+     "start": [
+      216,
+      48
+     ],
+     "end": [
+      216,
+      166
+     ]
+    }
+   ],
+   "zones": [
+    {
+     "id": "po_z1",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      39,
+      49,
+      89,
+      107
+     ]
+    },
+    {
+     "id": "po_z2",
+     "zone_type": "commercial",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      91,
+      72,
+      149,
+      107
+     ]
+    },
+    {
+     "id": "po_z3",
+     "zone_type": "park",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      151,
+      72,
+      179,
+      107
+     ]
+    },
+    {
+     "id": "po_z4",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      181,
+      49,
+      215,
+      107
+     ]
+    },
+    {
+     "id": "po_z5",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "medium",
+     "rect": [
+      39,
+      109,
+      89,
+      165
+     ]
+    },
+    {
+     "id": "po_z6",
+     "zone_type": "commercial",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      91,
+      130,
+      149,
+      165
+     ]
+    },
+    {
+     "id": "po_z7",
+     "zone_type": "civic",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      151,
+      130,
+      179,
+      165
+     ]
+    },
+    {
+     "id": "po_z8",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      181,
+      109,
+      215,
+      165
+     ]
+    },
+    {
+     "id": "po_z9",
+     "zone_type": "residential",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      91,
+      167,
+      149,
+      213
+     ]
+    },
+    {
+     "id": "po_z10",
+     "zone_type": "agricultural",
+     "density": "low",
+     "wealth": "high",
+     "rect": [
+      151,
+      167,
+      179,
+      213
+     ]
+    }
+   ]
+  }
+ ],
+ "trade_deals": [
+  {
+   "from": "sunspire",
+   "to": "qasr_al_nil",
+   "good": "power",
+   "amount": 820
+  },
+  {
+   "from": "port_mirage",
+   "to": "qasr_al_nil",
+   "good": "power",
+   "amount": 160
+  },
+  {
+   "from": "sunspire",
+   "to": "siltbloom",
+   "good": "power",
+   "amount": 220
+  },
+  {
+   "from": "sunspire",
+   "to": "redstone_canyon",
+   "good": "power",
+   "amount": 280
+  },
+  {
+   "from": "sunspire",
+   "to": "palmwell_oasis",
+   "good": "power",
+   "amount": 160
+  },
+  {
+   "from": "siltbloom",
+   "to": "sunspire",
+   "good": "water",
+   "amount": 680
+  },
+  {
+   "from": "siltbloom",
+   "to": "redstone_canyon",
+   "good": "water",
+   "amount": 260
+  },
+  {
+   "from": "qasr_al_nil",
+   "to": "redstone_canyon",
+   "good": "water",
+   "amount": 140
+  },
+  {
+   "from": "qasr_al_nil",
+   "to": "port_mirage",
+   "good": "water",
+   "amount": 220
+  },
+  {
+   "from": "siltbloom",
+   "to": "palmwell_oasis",
+   "good": "water",
+   "amount": 80
+  },
+  {
+   "from": "redstone_canyon",
+   "to": "qasr_al_nil",
+   "good": "coal",
+   "amount": 160
+  },
+  {
+   "from": "redstone_canyon",
+   "to": "sunspire",
+   "good": "coal",
+   "amount": 40
+  },
+  {
+   "from": "redstone_canyon",
+   "to": "siltbloom",
+   "good": "coal",
+   "amount": 40
+  },
+  {
+   "from": "redstone_canyon",
+   "to": "port_mirage",
+   "good": "coal",
+   "amount": 280
+  },
+  {
+   "from": "redstone_canyon",
+   "to": "palmwell_oasis",
+   "good": "coal",
+   "amount": 40
+  },
+  {
+   "from": "sunspire",
+   "to": "qasr_al_nil",
+   "good": "oil",
+   "amount": 280
+  },
+  {
+   "from": "sunspire",
+   "to": "siltbloom",
+   "good": "oil",
+   "amount": 160
+  },
+  {
+   "from": "sunspire",
+   "to": "redstone_canyon",
+   "good": "oil",
+   "amount": 160
+  },
+  {
+   "from": "sunspire",
+   "to": "port_mirage",
+   "good": "oil",
+   "amount": 300
+  },
+  {
+   "from": "sunspire",
+   "to": "palmwell_oasis",
+   "good": "oil",
+   "amount": 80
+  },
+  {
+   "from": "redstone_canyon",
+   "to": "qasr_al_nil",
+   "good": "ore",
+   "amount": 180
+  },
+  {
+   "from": "redstone_canyon",
+   "to": "sunspire",
+   "good": "ore",
+   "amount": 60
+  },
+  {
+   "from": "redstone_canyon",
+   "to": "siltbloom",
+   "good": "ore",
+   "amount": 40
+  },
+  {
+   "from": "redstone_canyon",
+   "to": "port_mirage",
+   "good": "ore",
+   "amount": 320
+  },
+  {
+   "from": "redstone_canyon",
+   "to": "palmwell_oasis",
+   "good": "ore",
+   "amount": 40
+  },
+  {
+   "from": "siltbloom",
+   "to": "qasr_al_nil",
+   "good": "food",
+   "amount": 600
+  },
+  {
+   "from": "siltbloom",
+   "to": "sunspire",
+   "good": "food",
+   "amount": 240
+  },
+  {
+   "from": "palmwell_oasis",
+   "to": "sunspire",
+   "good": "food",
+   "amount": 60
+  },
+  {
+   "from": "siltbloom",
+   "to": "redstone_canyon",
+   "good": "food",
+   "amount": 240
+  },
+  {
+   "from": "siltbloom",
+   "to": "port_mirage",
+   "good": "food",
+   "amount": 280
+  }
+ ]
+}

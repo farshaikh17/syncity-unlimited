@@ -1,54 +1,54 @@
 class_name UiTheme
 extends RefCounted
-## Daylight dual-mode interface theme (brief 50): light and dark frosted panels,
-## Figtree font, one strong blue for selection and primary actions, and live
-## colour-mode cross-fading. All panels and controls read colours from here.
+## Style B: translucent charcoal by day and deeper graphite by night.
+## Amber marks selection, with Figtree labels and live colour-mode cross-fading.
+## Semantic map and accessibility colours are independent of the UI accent.
 
-const LIGHT_PANEL: Color = Color("#F8FAFD")
-const DARK_PANEL: Color = Color("#16181D")
-const LIGHT_WINDOW: Color = Color("#F8FAFD")
-const DARK_WINDOW: Color = Color("#1B1E24")
-const LIGHT_CARD: Color = Color("#FFFFFF")
-const DARK_CARD: Color = Color("#252932")
-const LIGHT_INK: Color = Color("#142033")
-const DARK_INK: Color = Color("#EEF2F8")
-const DARK_HEADLINE: Color = Color("#FFFFFF")
-const LIGHT_QUIET: Color = Color("#56667E")
-const DARK_QUIET: Color = Color("#A3ABB9")
-const LIGHT_BLUE: Color = Color("#2F5BEA")
-const DARK_BLUE: Color = Color("#3D68F0")
-const LIGHT_BLUE_TEXT: Color = Color("#2F5BEA")
-const DARK_BLUE_TEXT: Color = Color("#8AA8FF")
-const LIGHT_HOVER: Color = Color(0.184, 0.357, 0.918, 0.12)
-const DARK_HOVER: Color = Color(0.357, 0.510, 1.0, 0.22)
-const DARK_HOVER_TEXT: Color = Color("#A9BFFF")
-const LIGHT_GOOD: Color = Color("#177A4F")
+const LIGHT_PANEL: Color = Color("#262824")
+const DARK_PANEL: Color = Color("#141719")
+const LIGHT_WINDOW: Color = Color("#282B27")
+const DARK_WINDOW: Color = Color("#171A1C")
+const LIGHT_CARD: Color = Color("#353831")
+const DARK_CARD: Color = Color("#25292B")
+const LIGHT_INK: Color = Color("#F3F1EB")
+const DARK_INK: Color = Color("#ECEDE8")
+const DARK_HEADLINE: Color = Color("#F7F5EE")
+const LIGHT_QUIET: Color = Color("#C0C1B9")
+const DARK_QUIET: Color = Color("#B1B8B9")
+const LIGHT_AMBER: Color = Color("#E8B768")
+const DARK_AMBER: Color = Color("#DFA45B")
+const LIGHT_AMBER_TEXT: Color = Color("#E8B768")
+const DARK_AMBER_TEXT: Color = Color("#F1C784")
+const LIGHT_HOVER: Color = Color(0.91, 0.72, 0.41, 0.14)
+const DARK_HOVER: Color = Color(0.87, 0.64, 0.36, 0.20)
+const DARK_HOVER_TEXT: Color = Color("#FFE0AB")
+const LIGHT_GOOD: Color = Color("#76D7A0")
 const DARK_GOOD: Color = Color("#5FD39A")
-const LIGHT_BAD: Color = Color("#B8401A")
+const LIGHT_BAD: Color = Color("#FFAA89")
 const DARK_BAD: Color = Color("#FF9878")
-const LIGHT_HOME: Color = Color("#2E9E57")
+const LIGHT_HOME: Color = Color("#64D98B")
 const DARK_HOME: Color = Color("#3DD67F")
-const LIGHT_SHOP: Color = Color("#2F7DE1")
+const LIGHT_SHOP: Color = Color("#75B8F0")
 const DARK_SHOP: Color = Color("#4A9BFF")
-const LIGHT_IND: Color = Color("#C98A10")
+const LIGHT_IND: Color = Color("#E8B768")
 const DARK_IND: Color = Color("#FFB524")
-const LIGHT_EDGE: Color = Color(1.0, 1.0, 1.0, 0.90)
+const LIGHT_EDGE: Color = Color(0.90, 0.88, 0.80, 0.23)
 const DARK_EDGE: Color = Color(1.0, 1.0, 1.0, 0.10)
 const DARK_TOP_EDGE: Color = Color(1.0, 1.0, 1.0, 0.18)
-const LIGHT_SHADOW: Color = Color(0.055, 0.110, 0.204, 0.22)
+const LIGHT_SHADOW: Color = Color(0.0, 0.0, 0.0, 0.35)
 const DARK_SHADOW: Color = Color(0.0, 0.0, 0.0, 0.40)
 
 ## Blue and orange stay apart for people who can't tell red from green.
-const SAFE_GOOD: Color = Color(0.16, 0.48, 0.92)
+const SAFE_GOOD: Color = Color(0.40, 0.70, 1.0)
 const SAFE_GOOD_DARK: Color = Color(0.36, 0.68, 1.0)
-const SAFE_BAD: Color = Color(0.84, 0.40, 0.05)
+const SAFE_BAD: Color = Color(1.0, 0.62, 0.24)
 const SAFE_BAD_DARK: Color = Color(1.0, 0.56, 0.12)
 const DEFAULT_GOOD: Color = LIGHT_GOOD
 const DEFAULT_BAD: Color = LIGHT_BAD
 
 const RADIUS_START: int = 24
-const RADIUS_PANEL: int = 18
-const RADIUS_BUTTON: int = 12
+const RADIUS_PANEL: int = 13
+const RADIUS_BUTTON: int = 9
 const RADIUS_CARD: int = 14
 const SCREEN_EDGE: float = 14.0
 
@@ -58,8 +58,8 @@ const DESK_HEIGHT: float = 92.0
 const WINDOW_TOP: float = 90.0
 
 const CLEAR: Color = Color(1, 1, 1, 0)
-const AMBER: Color = Color("#C98A10")
-const WARN: Color = Color("#C98A10")
+const AMBER: Color = Color("#E8B768")
+const WARN: Color = Color("#E8B768")
 
 const FONT_FILE: FontFile = preload("res://assets/fonts/Figtree.ttf")
 const FROST_SHADER: Shader = preload("res://ui/shaders/frosted_panel.gdshader")
@@ -74,22 +74,22 @@ static var reduce_motion: bool = false
 static var PANEL: Color = LIGHT_PANEL
 static var WINDOW_BG: Color = LIGHT_WINDOW
 static var CARD: Color = LIGHT_CARD
-static var BAR_ALPHA: float = 0.86
+static var BAR_ALPHA: float = 0.80
 static var WINDOW_ALPHA: float = 0.95
-static var PANEL_LIGHT: Color = Color(0.078, 0.125, 0.200, 0.07)
+static var PANEL_LIGHT: Color = Color(1.0, 1.0, 1.0, 0.08)
 static var HOVER: Color = LIGHT_HOVER
-static var WELL: Color = Color(0.078, 0.125, 0.200, 0.07)
-static var HAIRLINE: Color = Color(0.078, 0.125, 0.200, 0.11)
+static var WELL: Color = Color(1.0, 1.0, 1.0, 0.08)
+static var HAIRLINE: Color = Color(1.0, 1.0, 1.0, 0.13)
 static var EDGE: Color = LIGHT_EDGE
 static var TOP_EDGE: Color = LIGHT_EDGE
 static var SHADOW: Color = LIGHT_SHADOW
-static var PICKED: Color = LIGHT_BLUE
-static var ON_PICKED: Color = Color.WHITE
-static var ACCENT: Color = LIGHT_BLUE_TEXT
+static var PICKED: Color = LIGHT_AMBER
+static var ON_PICKED: Color = Color("#20170C")
+static var ACCENT: Color = LIGHT_AMBER_TEXT
 static var TEXT: Color = LIGHT_INK
 static var HEADLINE: Color = LIGHT_INK
 static var MUTED: Color = LIGHT_QUIET
-static var HOVER_TEXT: Color = LIGHT_BLUE_TEXT
+static var HOVER_TEXT: Color = LIGHT_AMBER_TEXT
 static var GOOD: Color = LIGHT_GOOD
 static var BAD: Color = LIGHT_BAD
 static var RESIDENTIAL: Color = LIGHT_HOME
@@ -134,7 +134,7 @@ static func _notify_listeners() -> void:
 	_theme_listeners = alive
 
 
-## Sets the theme blend factor (0.0 = Daylight light, 1.0 = Graphite dark) and refreshes live tokens.
+## Sets the theme blend factor (0.0 = daylight charcoal, 1.0 = night graphite) and refreshes live tokens.
 static func set_dark_blend(blend: float) -> void:
 	var clamped: float = clampf(blend, 0.0, 1.0)
 	if is_equal_approx(clamped, dark_blend) and _theme != null:
@@ -180,7 +180,7 @@ static func _apply_palette() -> void:
 	PANEL = LIGHT_PANEL.lerp(DARK_PANEL, t)
 	WINDOW_BG = LIGHT_WINDOW.lerp(DARK_WINDOW, t)
 	CARD = LIGHT_CARD.lerp(DARK_CARD, t)
-	BAR_ALPHA = lerpf(0.86, 0.80, t)
+	BAR_ALPHA = lerpf(0.80, 0.85, t)
 	WINDOW_ALPHA = 0.95
 	TEXT = LIGHT_INK.lerp(DARK_INK, t)
 	HEADLINE = LIGHT_INK.lerp(DARK_HEADLINE, t)
@@ -191,11 +191,11 @@ static func _apply_palette() -> void:
 	EDGE = LIGHT_EDGE.lerp(DARK_EDGE, t)
 	TOP_EDGE = LIGHT_EDGE.lerp(DARK_TOP_EDGE, t)
 	SHADOW = LIGHT_SHADOW.lerp(DARK_SHADOW, t)
-	PICKED = LIGHT_BLUE.lerp(DARK_BLUE, t)
-	ON_PICKED = Color.WHITE
-	ACCENT = LIGHT_BLUE_TEXT.lerp(DARK_BLUE_TEXT, t)
+	PICKED = LIGHT_AMBER.lerp(DARK_AMBER, t)
+	ON_PICKED = Color("#20170C")
+	ACCENT = LIGHT_AMBER_TEXT.lerp(DARK_AMBER_TEXT, t)
 	HOVER = LIGHT_HOVER.lerp(DARK_HOVER, t)
-	HOVER_TEXT = LIGHT_BLUE_TEXT.lerp(DARK_HOVER_TEXT, t)
+	HOVER_TEXT = LIGHT_AMBER_TEXT.lerp(DARK_HOVER_TEXT, t)
 	if colour_blind:
 		GOOD = SAFE_GOOD.lerp(SAFE_GOOD_DARK, t)
 		BAD = SAFE_BAD.lerp(SAFE_BAD_DARK, t)
@@ -222,46 +222,102 @@ static func _refresh_theme() -> void:
 	_theme.default_font = FONT
 	_theme.default_font_size = 14
 	_theme.set_stylebox("panel", "PanelContainer", window_box())
-	for type_name: String in ["Button", "OptionButton"]:
+	for type_name: String in ["Panel", "PopupPanel"]:
+		_theme.set_stylebox("panel", type_name, window_box())
+	for type_name: String in ["Button", "OptionButton", "ColorPickerButton"]:
 		_theme.set_stylebox("normal", type_name, box(WELL, RADIUS_BUTTON, 12))
 		_theme.set_stylebox("hover", type_name, box(HOVER, RADIUS_BUTTON, 12))
 		_theme.set_stylebox("pressed", type_name, box(PICKED, RADIUS_BUTTON, 12))
 		_theme.set_stylebox("hover_pressed", type_name, box(PICKED.lightened(0.08), RADIUS_BUTTON, 12))
 		_theme.set_stylebox("disabled", type_name, box(Color(TEXT, 0.04), RADIUS_BUTTON, 12))
-		_theme.set_stylebox("focus", type_name, StyleBoxEmpty.new())
+		_theme.set_stylebox("focus", type_name, focus_ring(RADIUS_BUTTON))
 		_theme.set_color("font_color", type_name, TEXT)
 		_theme.set_color("font_hover_color", type_name, HOVER_TEXT)
 		_theme.set_color("font_pressed_color", type_name, ON_PICKED)
 		_theme.set_color("font_hover_pressed_color", type_name, ON_PICKED)
 		_theme.set_color("font_disabled_color", type_name, Color(MUTED, 0.6))
+		_theme.set_color("font_focus_color", type_name, TEXT)
+	# Explicitly theme mirrored drop-downs rather than falling back to engine grey.
+	for state: String in ["normal", "hover", "pressed", "disabled"]:
+		_theme.set_stylebox(state + "_mirrored", "OptionButton", _theme.get_stylebox(state, "OptionButton"))
+	_theme.set_stylebox("embedded_border", "Window", window_box())
+	_theme.set_stylebox("embedded_unfocused_border", "Window", window_box())
+	_theme.set_color("title_color", "Window", TEXT)
 	_theme.set_stylebox("panel", "TabContainer", StyleBoxEmpty.new())
 	_theme.set_stylebox("tab_selected", "TabContainer", box(PICKED, RADIUS_BUTTON, 12))
 	_theme.set_stylebox("tab_unselected", "TabContainer", box(WELL, RADIUS_BUTTON, 12))
 	_theme.set_stylebox("tab_hovered", "TabContainer", box(HOVER, RADIUS_BUTTON, 12))
 	_theme.set_color("font_selected_color", "TabContainer", ON_PICKED)
 	_theme.set_color("font_unselected_color", "TabContainer", TEXT)
+	_theme.set_color("font_hovered_color", "TabContainer", HOVER_TEXT)
+	_theme.set_color("font_disabled_color", "TabContainer", MUTED)
+	_theme.set_stylebox("tab_disabled", "TabContainer", box(Color(TEXT, 0.04), RADIUS_BUTTON, 12))
+	_theme.set_stylebox("tab_focus", "TabContainer", focus_ring(RADIUS_BUTTON))
+	_theme.set_stylebox("tabbar_background", "TabContainer", box(CLEAR, RADIUS_BUTTON, 0))
 	_theme.set_stylebox("panel", "PopupMenu", window_box())
 	_theme.set_stylebox("hover", "PopupMenu", box(HOVER, 8, 8))
 	_theme.set_color("font_color", "PopupMenu", TEXT)
 	_theme.set_color("font_hover_color", "PopupMenu", HOVER_TEXT)
-	for state: String in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
+	_theme.set_color("font_disabled_color", "PopupMenu", Color(MUTED, 0.6))
+	_theme.set_color("font_accelerator_color", "PopupMenu", MUTED)
+	_theme.set_color("font_separator_color", "PopupMenu", MUTED)
+	for type_name: String in ["CheckBox", "PopupMenu"]:
+		for on: bool in [false, true]:
+			var key: String = "checked" if on else "unchecked"
+			_theme.set_icon(key, type_name, _check_icon(on))
+			_theme.set_icon(key + "_disabled", type_name, _check_icon(on, true))
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		_theme.set_stylebox(state, "CheckButton", StyleBoxEmpty.new())
+	_theme.set_stylebox("focus", "CheckButton", focus_ring(RADIUS_BUTTON))
+	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		_theme.set_color(state, "CheckButton", TEXT)
+	_theme.set_color("font_disabled_color", "CheckButton", Color(MUTED, 0.6))
+	for on: bool in [false, true]:
+		var key: String = "checked" if on else "unchecked"
+		for disabled: bool in [false, true]:
+			var state: String = key + ("_disabled" if disabled else "")
+			_theme.set_icon(state, "CheckButton", _switch_icon(on, disabled))
+			_theme.set_icon(state + "_mirrored", "CheckButton", _switch_icon(on, disabled, true))
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		_theme.set_stylebox(state, "CheckBox", StyleBoxEmpty.new())
-	_theme.set_icon("unchecked", "CheckBox", _check_icon(false))
-	_theme.set_icon("checked", "CheckBox", _check_icon(true))
+	_theme.set_stylebox("focus", "CheckBox", focus_ring(RADIUS_BUTTON))
 	_theme.set_color("font_color", "CheckBox", TEXT)
 	_theme.set_color("font_hover_color", "CheckBox", TEXT)
 	_theme.set_color("font_pressed_color", "CheckBox", TEXT)
 	_theme.set_color("font_hover_pressed_color", "CheckBox", TEXT)
 	_theme.set_color("font_focus_color", "CheckBox", TEXT)
+	_theme.set_color("font_disabled_color", "CheckBox", Color(MUTED, 0.6))
 	_theme.set_stylebox("normal", "LineEdit", box(WELL, RADIUS_BUTTON, 10))
 	_theme.set_stylebox("focus", "LineEdit", focus_ring(RADIUS_BUTTON))
 	_theme.set_color("font_color", "LineEdit", TEXT)
+	_theme.set_stylebox("read_only", "LineEdit", box(WELL, RADIUS_BUTTON, 10))
+	_theme.set_color("font_uneditable_color", "LineEdit", MUTED)
+	_theme.set_color("font_placeholder_color", "LineEdit", MUTED)
+	_theme.set_color("caret_color", "LineEdit", PICKED)
+	_theme.set_color("selection_color", "LineEdit", PICKED)
+	_theme.set_color("font_selected_color", "LineEdit", ON_PICKED)
+	_theme.set_color("clear_button_color", "LineEdit", MUTED)
+	_theme.set_color("clear_button_color_pressed", "LineEdit", PICKED)
+	for direction: String in ["up", "down"]:
+		for state: String in ["", "_hovered", "_pressed", "_disabled"]:
+			var ink: Color = PICKED if state == "_pressed" else (HOVER if state == "_hovered" else WELL)
+			_theme.set_stylebox(direction + "_background" + state, "SpinBox", box(ink, 3, 0))
+		for state: String in ["", "_hover", "_pressed", "_disabled"]:
+			_theme.set_color(direction + state + "_icon_modulate", "SpinBox", ON_PICKED if state == "_pressed" else MUTED)
+	_theme.set_stylebox("background", "ProgressBar", box(WELL, 5, 0))
+	_theme.set_stylebox("fill", "ProgressBar", box(PICKED, 5, 0))
+	_theme.set_color("font_color", "ProgressBar", TEXT)
+	_theme.set_color("font_outline_color", "ProgressBar", PANEL)
+	_theme.set_constant("outline_size", "ProgressBar", 3)
 	var track: StyleBoxFlat = box(HAIRLINE, 3, 0)
 	track.content_margin_top = 3.0
 	track.content_margin_bottom = 3.0
 	_theme.set_stylebox("slider", "HSlider", track)
 	_theme.set_stylebox("grabber_area", "HSlider", box(PICKED, 3, 0))
 	_theme.set_stylebox("grabber_area_highlight", "HSlider", box(PICKED.lightened(0.12), 3, 0))
+	_theme.set_icon("grabber", "HSlider", _slider_thumb(PICKED))
+	_theme.set_icon("grabber_highlight", "HSlider", _slider_thumb(PICKED.lightened(0.12)))
+	_theme.set_icon("grabber_disabled", "HSlider", _slider_thumb(Color(MUTED, 0.6)))
 	_theme.set_color("font_color", "Label", TEXT)
 	for kind: String in ["HSeparator", "VSeparator"]:
 		var line: StyleBoxLine = StyleBoxLine.new()
@@ -277,7 +333,7 @@ static func _refresh_theme() -> void:
 	_theme.set_color("font_color", "TooltipLabel", TEXT)
 
 
-static func _check_icon(on: bool) -> ImageTexture:
+static func _check_icon(on: bool, disabled: bool = false) -> ImageTexture:
 	var n: int = 20
 	var img: Image = Image.create(n, n, false, Image.FORMAT_RGBA8)
 	for y: int in range(n):
@@ -296,6 +352,40 @@ static func _check_icon(on: bool) -> ImageTexture:
 		for t: int in range(8):
 			img.set_pixel(9 + t, 14 - t, ON_PICKED)
 			img.set_pixel(9 + t, 15 - t, ON_PICKED)
+	if disabled:
+		for y: int in range(n):
+			for x: int in range(n):
+				var c: Color = img.get_pixel(x, y)
+				img.set_pixel(x, y, Color(c, c.a * 0.45))
+	return ImageTexture.create_from_image(img)
+
+
+## Programmatic original icons keep switch and slider states consistent with the palette.
+static func _switch_icon(on: bool, disabled: bool, mirrored: bool = false) -> ImageTexture:
+	var img: Image = Image.create(36, 20, false, Image.FORMAT_RGBA8)
+	var dot_x: float = 25.5 if on != mirrored else 9.5
+	for y: int in range(20):
+		for x: int in range(36):
+			var p: Vector2 = Vector2(float(x), float(y))
+			var center: Vector2 = Vector2(clampf(p.x, 9.5, 25.5), 9.5)
+			var d: float = p.distance_to(center)
+			var ink: Color = Color.TRANSPARENT
+			if d <= 9.5:
+				ink = PICKED if on else (MUTED if d >= 8.0 else CARD)
+			if p.distance_to(Vector2(dot_x, 9.5)) <= 6.5:
+				ink = ON_PICKED if on else TEXT
+			if disabled:
+				ink.a *= 0.45
+			img.set_pixel(x, y, ink)
+	return ImageTexture.create_from_image(img)
+
+
+static func _slider_thumb(tint: Color) -> ImageTexture:
+	var img: Image = Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	for y: int in range(16):
+		for x: int in range(16):
+			if Vector2(x, y).distance_to(Vector2(7.5, 7.5)) <= 7.5:
+				img.set_pixel(x, y, tint)
 	return ImageTexture.create_from_image(img)
 
 
@@ -428,6 +518,16 @@ static func bar_box() -> StyleBoxFlat:
 	return sb
 
 
+## Active HUD tools use a warm tinted surface and an unmistakable amber outline.
+static func hud_selection(hovered: bool = false) -> StyleBoxFlat:
+	var sb: StyleBoxFlat = box(Color(PICKED, 0.24 if hovered else 0.16), RADIUS_BUTTON, 0)
+	sb.border_color = PICKED
+	sb.set_border_width_all(2)
+	sb.shadow_color = Color(PICKED, 0.25)
+	sb.shadow_size = 5
+	return sb
+
+
 static func flat(b: Button, margin: int = 0) -> void:
 	b.add_theme_stylebox_override("normal", box(CLEAR, RADIUS_BUTTON, margin))
 	b.add_theme_stylebox_override("disabled", box(CLEAR, RADIUS_BUTTON, margin))
@@ -534,7 +634,7 @@ static func outline(color: Color, radius: int) -> StyleBoxFlat:
 	return sb
 
 
-## 2 px blue focus ring, 2 px outside the control.
+## 2 px amber focus ring, 2 px outside the control.
 static func focus_ring(radius: int) -> StyleBoxFlat:
 	var sb: StyleBoxFlat = outline(PICKED, radius + 2)
 	sb.expand_margin_left = 2.0
