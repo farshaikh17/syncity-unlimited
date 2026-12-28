@@ -36,6 +36,7 @@ var slum_view: SlumView
 
 var pedestrian_view: PedestrianView
 var animal_view: AnimalView
+var farm_view: FarmView
 var toll_view: TollView
 var wear_view: WearView
 var transit_view: TransitView
@@ -761,6 +762,11 @@ func bind_world(p_world: SimWorld) -> void:
 		animal_view.name = "AnimalView"
 		add_child(animal_view)
 	animal_view.setup(sim_world)
+	if farm_view == null:
+		farm_view = FarmView.new()
+		farm_view.name = "FarmView"
+		add_child(farm_view)
+	farm_view.setup(sim_world)
 	if toll_view == null:
 		toll_view = TollView.new()
 		toll_view.name = "TollView"
@@ -990,6 +996,8 @@ func _step_visual_clock(delta: float) -> float:
 	car_sampler.animation_speed = speed
 	world_host.weather_view.set_animation_speed(speed)
 	utility_view.advance_turbines(delta * speed)
+	if farm_view != null:
+		farm_view.animation_speed = speed
 	return day_seconds
 
 

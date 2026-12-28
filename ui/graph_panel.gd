@@ -293,7 +293,7 @@ func close() -> void:
 
 ## The big chart: grid, a filled line, labelled ends and a read-out under the mouse.
 class Chart extends Control:
-	const AXIS_INK: Color = Color("#bac9d6")
+	const AXIS_INK: Color = Color("#C8C5B9")
 
 	var values: PackedFloat32Array = PackedFloat32Array()
 	var stat: String = "population"
@@ -329,7 +329,7 @@ class Chart extends Control:
 		return Vector2(floor(lo / step) * step, ceil(hi / step) * step)
 
 	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.06, 0.08, 0.95))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(UiTheme.PANEL, 0.95))
 		var font: Font = UiTheme.FONT
 		if values.size() < 2:
 			draw_string(font, Vector2(20, size.y * 0.5), "Not enough history yet", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, AXIS_INK)

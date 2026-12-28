@@ -144,11 +144,13 @@ func _paint_button() -> void:
 		return
 	var on: bool = is_map_open()
 	_map_btn.set_pressed_no_signal(on)
-	_map_btn.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PICKED if on else UiTheme.CLEAR, UiTheme.RADIUS_BUTTON, 0))
-	_map_btn.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.PICKED.lightened(0.08) if on else UiTheme.HOVER, UiTheme.RADIUS_BUTTON, 0))
+	_map_btn.add_theme_stylebox_override("normal", UiTheme.hud_selection() if on else UiTheme.box(UiTheme.CLEAR, UiTheme.RADIUS_BUTTON, 0))
+	_map_btn.add_theme_stylebox_override("pressed", UiTheme.hud_selection())
+	_map_btn.add_theme_stylebox_override("hover_pressed", UiTheme.hud_selection(true))
+	_map_btn.add_theme_stylebox_override("hover", UiTheme.hud_selection(true) if on else UiTheme.box(UiTheme.HOVER, UiTheme.RADIUS_BUTTON, 0))
 	var col: VBoxContainer = _map_btn.get_child(0) as VBoxContainer
-	(col.get_child(0) as ToolIcon).set_tint(UiTheme.ON_PICKED if on else UiTheme.TEXT)
-	(col.get_child(1) as Label).add_theme_color_override("font_color", UiTheme.ON_PICKED if on else UiTheme.TEXT)
+	(col.get_child(0) as ToolIcon).set_tint(UiTheme.ACCENT if on else UiTheme.TEXT)
+	(col.get_child(1) as Label).add_theme_color_override("font_color", UiTheme.ACCENT if on else UiTheme.TEXT)
 
 
 func _restyle() -> void:

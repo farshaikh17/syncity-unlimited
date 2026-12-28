@@ -1,0 +1,36 @@
+extends RefCounted
+## Checks written by Gemini for sim/highway_ramp.gd.
+
+
+static func run(assert_fn: Callable) -> void:
+	var j1: Dictionary = HighwayRamp.build_diamond_junction(Vector2.ZERO)
+	assert_fn.call(bool(j1["valid"]) and bool(j1["all_drivable"]) and bool(j1["all_comfort_ok"]), "default valid, drivable, comfortable")
+	assert_fn.call((j1["ramps"] as Array).size() == 4 and (j1["gore_noses"] as Array).size() == 4, "4 ramps & gore noses")
+	assert_fn.call(float(j1["worst_ramp_grade"]) <= HighwayRamp.MAX_CAR_SLOPE_GRADE, "worst grade <= 8%")
+	var j2l: Dictionary = HighwayRamp.build_diamond_junction(Vector2.ZERO, 0.0, PI * 0.5, 6.0, 0.0, 2)
+	assert_fn.call(bool(j2l["valid"]) and int(j2l["ramp_lanes"]) == 2, "2-lane ramps valid")
+	var j45: Dictionary = HighwayRamp.build_diamond_junction(Vector2.ZERO, 0.0, deg_to_rad(45.0))
+	assert_fn.call(bool(j45["valid"]) and float(j45["skew_factor"]) > 1.2, "45 deg skew factor > 1.2")
+	var r0: Dictionary = (j1["ramps"] as Array)[0]
+	assert_fn.call(bool(HighwayRamp.sample_ramp(r0, 0.0)["valid"]), "sample start")
+	assert_fn.call(float(HighwayRamp.sample_ramp(r0, -25.0)["distance_m"]) == 0.0, "negative sample clamped")
+	assert_fn.call(absf(float(HighwayRamp.sample_ramp(r0, 1000000.0)["distance_m"]) - float(r0["length_3d_m"])) < 0.01, "huge sample clamped")
+	assert_fn.call(not bool(HighwayRamp.build_diamond_junction(Vector2.ZERO, 0.0, deg_to_rad(20.0))["valid"]), "20 deg rejected")
+	assert_fn.call(not bool(HighwayRamp.build_diamond_junction(Vector2.ZERO, 0.0, PI * 0.5, 3.5, 0.0)["valid"]), "low clearance rejected")
+	assert_fn.call(not bool(HighwayRamp.build_diamond_junction(Vector2.ZERO, 0.0, PI * 0.5, 25.0, 0.0)["valid"]), "excessive height rejected")
+	assert_fn.call(bool(HighwayRamp.build_diamond_junction(Vector2(-120.0, -80.0), 0.0, PI * 0.5, -4.0, -10.0)["valid"]), "negative elevations valid")
+	assert_fn.call(bool(HighwayRamp.build_diamond_junction(Vector2(1000000.0, -1000000.0))["valid"]), "huge coords valid")
+	assert_fn.call((HighwayRamp.build_diamond_junction(Vector2(13.4, 21.9))["center"] as Vector2) == Vector2(16.0, 24.0), "8m grid snap")
+	var jlht: Dictionary = HighwayRamp.build_diamond_junction(Vector2.ZERO, 0.0, PI * 0.5, 6.0, 0.0, 1, false)
+	assert_fn.call(bool(jlht["valid"]), "LHT valid")
+	var rsteep: Dictionary = HighwayRamp.build_ramp(Vector3.ZERO, Vector3(20.0, 0.0, 6.0), Vector2.RIGHT, Vector2.RIGHT)
+	assert_fn.call(bool(rsteep["valid"]) and not bool(rsteep["drivable"]) and not bool(rsteep["comfort_ok"]), "steep flags both false")
+	var rflat: Dictionary = HighwayRamp.build_ramp(Vector3(0.0, 0.0, 5.0), Vector3(50.0, 0.0, 5.0), Vector2.RIGHT, Vector2.RIGHT)
+	assert_fn.call(bool(rflat["valid"]) and bool(rflat["drivable"]) and bool(rflat["comfort_ok"]), "flat ramp valid")
+	assert_fn.call(not bool(HighwayRamp.build_ramp(Vector3.ZERO, Vector3(0.0, 0.0, 6.0), Vector2.RIGHT, Vector2.RIGHT)["valid"]), "zero horizontal rejected")
+	assert_fn.call(not bool(HighwayRamp.build_ramp(Vector3.ZERO, Vector3(100.0, 0.0, 6.0), Vector2.ZERO, Vector2.RIGHT)["valid"]), "zero dir rejected")
+	assert_fn.call(not bool(HighwayRamp.build_ramp(Vector3(NAN, 0.0, 0.0), Vector3(100.0, 0.0, 6.0), Vector2.RIGHT, Vector2.RIGHT)["valid"]), "NaN rejected")
+	assert_fn.call((HighwayRamp.build_ramp(Vector3.ZERO, Vector3(120.0, 0.0, 6.0), Vector2.RIGHT, Vector2.RIGHT, 1, 0)["points"] as PackedVector3Array).size() == 5, "zero samples clamped to 4")
+	var d1: Dictionary = HighwayRamp.build_diamond_junction(Vector2(40.0, -24.0), 0.3, 1.9, 8.0, 1.0)
+	var d2: Dictionary = HighwayRamp.build_diamond_junction(Vector2(40.0, -24.0), 0.3, 1.9, 8.0, 1.0)
+	assert_fn.call(absf(float(d1["worst_ramp_grade"]) - float(d2["worst_ramp_grade"])) < 0.000001, "deterministic")

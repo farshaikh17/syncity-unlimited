@@ -12,33 +12,36 @@
 
 > **Fix list: [PLAYTEST-1.md](PLAYTEST-1.md)**, from the owner's first play.
 
-## Now (27 December, 5:30 PM India time)
+## Now (27 December, 11:30 PM India time)
 
 **Rule: a job keeps its owner until it is finished or the owner of the project moves it.** Nobody takes another owner's job, even if it looks idle. One owner per area, from start to finish.
 
-Only the owner merges. Every AI ends with `Ready to merge: <link>` or `Not ready: <why>`. Proof is a picture from GitHub's picture run; on the laptop Godot runs only with `--headless`.
+Only the owner merges. Every AI ends with `Ready to merge: <link>` or `Not ready: <why>`. Proof is a picture from GitHub's picture run; on the laptop Godot runs only with `--headless`. **No Windows build unless the owner asks for one.**
 
 ### Owners
 | Owner | Area and jobs, in order | Branch or place |
 |---|---|---|
-| ChatGPT | All menus and screens (Style B, City Hall, graphs, advisers, map views, disaster and policy screens, cheats): 1. Style B main screen, 2. Style B everywhere else, 3. upgrade previews, 4. City Hall and graphs, 5. adviser to-do list, 6. map views, 7. disaster choices, 8. policies with stamp duty, 9. cheats block achievements | `gpt/style-b` |
-| Second Claude | The look of the city in the game (models placed, ground, water, light; 5.1, 5.3, 5.4) | `claude/look-leap` |
-| Second Claude | Transport with bridges (2.6, 4.3) | its own branch |
-| Gemini Blender 1 | Towers and houses, then industry and farm models | outside Git |
-| Gemini Blender 2 | Street buildings, services, parks, landmarks (5.2) | outside Git |
-| Gemini Blender 3 | Advisers' 3D pictures (5.5) | outside Git |
-| Gemini Code 1 Tools | Finding tools (3.1 to 3.4) | [GEMINI.md](GEMINI.md) |
-| Gemini hourly E | Textures | Drive |
-| Gemini hourly F | Road and traffic logic (2.5, 2.7, 2.9 lights and signs); Claude (this project) puts it in the game | Drive |
-| Gemini hourly G | Sample cities and the main test city (6.1) | Drive |
-| OpenCode Build 1 | Placing buildings (2.1, 2.3), then the coal mine (2.4) and undo (part of 2.9) | |
-| Claude (this project) | Testing, and bringing Gemini's Drive work into the game | |
+| ChatGPT | All menus and screens. Done: Style B (on `main`), upgrade previews (still in #618, not on `main`). Now, in order: 1. City Hall and graphs at the side, with tax per income group, 2. adviser to-do list, 3. map views, 4. disaster choices, 5. policies with stamp duty, 6. cheats block achievements, 7. freezes on graphics quality and blue/orange, 8. "why isn't this growing", 9. new city page, 10. money warnings, 11. trade page, 12. ticket prices, 13. save and load page, 14. controls page and small-screen check, 15. city news and names, 16. a walk through every screen | `gpt/style-b` (#618) |
+| Second Claude | The look of the city in the game: night too blue, roofs, new homes, parks, decorations and industry from the part 2 models, variety | `claude/look-night` |
+| Second Claude | Transport and bridges (2.6, 4.3): finished, being tested | #623 |
+| Gemini hourly E and F | Textures, road and traffic logic: finished | Drive |
+| Gemini hourly G, H, I | Finishing their improvements (G: sample cities and the main test city, 6.1) | Drive |
+| Gemini hourly J | Small 3D models as `.glb` (new) | Drive |
+| Gemini hourly K | Sounds and icons (new) | Drive |
+| Gemini Code 1 Tools | Finding tools (3.1 to 3.4). Unfinished, waits for the laptop on 28 December | #625 |
+| Gemini Code 2 | How a city starts: historic highway and railway, buying connections and land. Unfinished, waits for the laptop on 28 December | #626 |
+| Gemini Code 3 | Planting trees, living farms, camera limit. Unfinished, waits for the laptop on 28 December | #627 |
+| OpenCode Build 1 | Placing buildings (2.1, 2.3), then the coal mine (2.4) and undo (part of 2.9). Unfinished, waits for the laptop on 28 December | #628 |
+| Gemini Blender 1 | Towers and houses, then industry and farm models. Continues on 28 December | outside Git |
+| Gemini Blender 2 | Street buildings, services, parks, landmarks (5.2). Continues on 28 December | outside Git |
+| Gemini Blender 3 | Advisers' 3D pictures (5.5). Continues on 28 December | outside Git |
+| Claude (this project) | Connecting Gemini's F, H and I work; testing #623, #626, #627 | `claude/project-thread-mr2nqw` |
 
-### Waiting for the owner's merge
-Nothing after #598 is merged yet. Order: #610 (tap "Ready for review"), #606, #607, #608, #609, #611, #612, #613, then #614 and #616 if their pictures are liked. #616 replaces #615 and #597. #610 holds #599 to #605 (items 1.1 to 1.7 and 2.2); #606 is 2.8, #607 4.1, #608 4.2, #609 4.4.
+### Merged on 27 December
+#606 to #617 (#615 included #597), #619 to #622 and #624 are on `main`. #618 stays open for ChatGPT's newest work.
 
 ### Other open pull requests
-- #617 (more owner models, draft, not yet used by the game) goes with the second Claude's look job. #596: on hold.
+- #596: on hold.
 - Older OpenCode drafts and tests (#459, #461, #482, #508, #510, #514, #547, #548, #549, #554, #558, #561, #571, #575, #574, #581, #583) stay with the chat that signed them.
 - Held: #580, #577, #553, #562, #566.
 - Goose is off. Antigravity is out of its weekly limit.

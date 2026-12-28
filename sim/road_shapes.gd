@@ -6,6 +6,9 @@ extends RefCounted
 enum Shape { STRAIGHT, CURVE, CURVE_FLIP, FREE, BEND }
 
 const SHAPE_NAMES: Array[String] = ["straight", "curve", "curve_flip", "free", "bend"]
+## The smallest roundabout: the eight tiles round one, clockwise from the east.
+const SMALL_RING: Array[Vector2i] = [Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1)]
+const BEND_TILE_M: float = 8.0 ## the tile size RoadBend's minimum sizes are written for
 
 
 static func shape_from_name(shape_name: String) -> Shape:
@@ -17,7 +20,7 @@ static func tiles_for(shape: Shape, a: Vector2i, b: Vector2i, bounds: Rect2i, vi
 	match shape:
 		Shape.BEND:
 			# Three clicks: start, bend, end. The road bends towards the middle point without going through it.
-			return bezier(a, via, b, bounds) if via.x >= 0 else free_line(a, b, bounds)
+			return _chain(bend_line(a, via, b), bounds) if via.x >= 0 else free_line(a, b, bounds)
 		Shape.CURVE:
 			return curve(a, b, false, bounds)
 		Shape.CURVE_FLIP:
@@ -25,6 +28,45 @@ static func tiles_for(shape: Shape, a: Vector2i, b: Vector2i, bounds: Rect2i, vi
 		Shape.FREE:
 			return free_line(a, b, bounds)
 	return TilePicking.axis_line_to_tiles(a, b, bounds)
+
+
+## The true line a bent road follows, in tiles: straight from a, round an arc, straight to b. The arc is as wide as the shorter leg
+## allows. Where the legs are too short for an arc, or the turn is sharper than a right angle, it is a simple curve towards the point.
+static func bend_line(a: Vector2i, via: Vector2i, b: Vector2i) -> Array[Vector2]:
+	var m: float = BEND_TILE_M
+	var made: Dictionary = RoadBend.compute_bend((Vector2(a) * m), (Vector2(via) * m), (Vector2(b) * m), "street", 1.0e9, 32)
+	# A turn sharper than a right angle would leave the arc far from the bend point, so it is drawn as a curve that reaches for it.
+	if not bool(made["valid"]) or float(made["turn_angle_rad"]) > PI * 0.5 + 0.001:
+		return _sample_quadratic(Vector2(a), Vector2(via), Vector2(b))
+	var corners: PackedVector2Array = made["centerline"] as PackedVector2Array
+	var out: Array[Vector2] = [corners[0] / m]
+	for i: int in range(1, corners.size()):
+		var from: Vector2 = corners[i - 1] / m
+		var to: Vector2 = corners[i] / m
+		var steps: int = maxi(1, int(ceil(from.distance_to(to) * 4.0)))
+		for s: int in range(1, steps + 1):
+			out.append(from.lerp(to, float(s) / float(steps)))
+	return out
+
+
+## For a free-angle or bent road: where its true line passes each tile, as an offset from the tile's middle (in tiles).
+## Empty for every other shape, and for a line along the grid, which needs none.
+static func true_offsets(shape: Shape, a: Vector2i, b: Vector2i, via: Vector2i, tiles: Array[Vector2i]) -> Dictionary:
+	var bent: bool = shape == Shape.BEND and via.x >= 0
+	if not bent and shape != Shape.FREE and shape != Shape.BEND:
+		return {}
+	if not bent and (a.x == b.x or a.y == b.y):
+		return {}
+	var line: Array[Vector2] = bend_line(a, via, b) if bent else ([Vector2(a), Vector2(b)] as Array[Vector2])
+	var out: Dictionary = {}
+	for t: Vector2i in tiles:
+		var best: Vector2 = line[0]
+		for i: int in range(1, line.size()):
+			var near: Vector2 = Geometry2D.get_closest_point_to_segment(Vector2(t), line[i - 1], line[i])
+			if near.distance_squared_to(Vector2(t)) < best.distance_squared_to(Vector2(t)):
+				best = near
+		out[t] = best - Vector2(t)
+	return out
 
 
 ## A quarter-turn: leaves a along its longer side and arrives at b along the other, or the opposite way round when flipped.
@@ -48,7 +90,14 @@ static func bezier(a: Vector2i, control: Vector2i, b: Vector2i, bounds: Rect2i) 
 
 ## Tiles of a ring around a centre, in clockwise order on the map (traffic keeps left here, so a roundabout turns clockwise).
 static func ring(center: Vector2i, radius: int, bounds: Rect2i) -> Array[Vector2i]:
-	var r: float = float(maxi(2, radius))
+	if radius <= 1:
+		var square: Array[Vector2i] = []
+		for step: Vector2i in SMALL_RING:
+			if not bounds.has_point(center + step):
+				return []
+			square.append(center + step)
+		return square
+	var r: float = float(radius)
 	var points: Array[Vector2] = []
 	var steps: int = int(ceil(TAU * r * 3.0))
 	for i: int in range(steps + 1):

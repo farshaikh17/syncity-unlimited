@@ -1,0 +1,60 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://assets/models/owner/owner_models_showcase.gd" id="1_script"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_day"]
+sky_top_color = Color(0.28, 0.56, 0.88, 1)
+sky_horizon_color = Color(0.78, 0.88, 0.96, 1)
+ground_bottom_color = Color(0.32, 0.34, 0.36, 1)
+ground_horizon_color = Color(0.76, 0.82, 0.88, 1)
+sun_angle_max = 25.0
+sun_curve = 0.12
+
+[sub_resource type="Sky" id="Sky_day"]
+sky_material = SubResource("ProceduralSkyMaterial_day")
+
+[sub_resource type="Environment" id="Environment_day"]
+background_mode = 2
+sky = SubResource("Sky_day")
+ambient_light_source = 3
+ambient_light_sky_contribution = 0.72
+tonemap_mode = 2
+tonemap_exposure = 1.05
+ssao_enabled = false
+glow_enabled = false
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
+size = Vector2(420, 320)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ground"]
+albedo_color = Color(0.78, 0.77, 0.74, 1)
+roughness = 0.94
+
+[node name="OwnerModelsShowcase" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_day")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.848048, -0.326352, 0.417638, 0, 0.788011, 0.615661, -0.529919, -0.52211, 0.668271, 0, 60, 40)
+light_color = Color(1, 0.965, 0.9, 1)
+light_energy = 1.35
+shadow_enabled = true
+directional_shadow_max_distance = 320.0
+
+[node name="FillLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.866025, 0.25, -0.433013, 0, 0.866025, 0.5, 0.5, 0.433013, -0.75, 0, 40, -40)
+light_color = Color(0.82, 0.9, 1, 1)
+light_energy = 0.35
+shadow_enabled = false
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -45)
+mesh = SubResource("PlaneMesh_ground")
+surface_material_override/0 = SubResource("StandardMaterial3D_ground")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.819152, 0.573576, 0, -0.573576, 0.819152, 0, 48, 52)
+fov = 42.0
+far = 800.0
