@@ -11,6 +11,11 @@ Read this file from `main` at the start of every run. Do one or two jobs per run
 
 ## Jobs
 
+## Before everything: the new look of the screens
+Safar says the screens are bad and look like a cheat tool. Think as a product designer and a player.
+U1. Mock-up pictures only, no game code yet: the main menu (which is the region map with the cities on it), the in-city screen, one open tool tray, one window and the settings. Choose clear fonts (free licence) and even spacing. Keep the bottom bar Safar approved (Style B) as the base. Show Small, Medium and Big sizes and check 1366x768, 1920x1080 and Windows display scaling. Show them to Safar and wait for a yes.
+U2. Only after the yes: build it, with the size setting. Meanwhile carry on with the jobs below that do not change the look.
+
 ## First: the earlier chat's open jobs
 A. Everything in `docs/CHATGPT-JOBS.md` (bridges and transport, street lamps, Parks menu sports), on the branches it names.
 B. Then these menu jobs on `gpt/style-b` (pull request 618): trade page; ticket prices with expected riders and money; save and load page with pictures; controls page and small-screen check; city news and renaming; a walk through every screen as a new player.
