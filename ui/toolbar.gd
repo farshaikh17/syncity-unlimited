@@ -170,6 +170,7 @@ const ITEMS: Dictionary = {
 		{"label": "Stadium", "service": "stadium", "text": "Brings visitors to your shops."},
 		{"label": "Observation Tower", "service": "observation_tower", "text": "Seen from everywhere."},
 		{"label": "Opera House", "service": "opera_house", "text": "White sails and famous evenings."},
+		{"label": "TV Studio", "service": "tv_studio", "text": "Sound stage and offices: a few hundred jobs, and visitors."},
 		{"label": "Crown Tower", "service": "crown_tower", "text": "A famous skyscraper: thousands of office jobs."},
 		{"label": "Iron Spire", "service": "iron_spire", "text": "A lattice tower with viewing decks: visitors and a few jobs."},
 		{"label": "Marble Dome", "service": "marble_dome", "text": "A white domed hall: visitors, pride and shops nearby."},

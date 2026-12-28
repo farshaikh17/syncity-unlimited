@@ -8,6 +8,11 @@ var _instance_count: int = 0
 ## The new park models (owner art): five little parks, one picked for each park by where it stands.
 const PARK_MODELS: Array[String] = ["park_small_green", "park_flower_garden", "park_fountain_plaza", "park_playground", "park_pond"]
 static var _park_far: Dictionary = {}
+## Buildings that have their own model in assets/models/owner/landmarks, as <file>_near, _mid and _far.
+const LANDMARK_MODELS: Dictionary = {"tv_studio": "tv_film_studio"}
+## The camera distances where each level takes over from the one before (metres).
+const LANDMARK_NEAR_M: float = 90.0
+const LANDMARK_MID_M: float = 260.0
 
 
 func setup(p_world: SimWorld, p_facade_material: Material = null) -> void:
@@ -33,6 +38,7 @@ func rebuild() -> void:
 	var ts: float = sim_world.terrain.tile_size
 	var batches: Dictionary = {} # "def|variant" -> {"def", "variant", "size", "xforms"}
 	var park_batches: Dictionary = {} # park model id -> Array[Transform3D]
+	var model_batches: Dictionary = {} # landmark model name -> Array[Transform3D]
 	for s_v: Variant in sim_world.services.service_buildings.values():
 		var s: Dictionary = s_v as Dictionary
 		var origin: Vector2i = s["origin"] as Vector2i
@@ -57,6 +63,15 @@ func rebuild() -> void:
 			(park_batches[pk] as Array[Transform3D]).append(Transform3D(Basis(Vector3.UP, UtilityView.yaw_toward_road(sim_world, origin, sz)).scaled(Vector3.ONE * fit_p), pos_p))
 			_instance_count += 1
 			continue
+		if LANDMARK_MODELS.has(def_id):
+			var file: String = str(LANDMARK_MODELS[def_id])
+			if not model_batches.has(file):
+				var placed: Array[Transform3D] = []
+				model_batches[file] = placed
+			var at: Vector3 = Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, UtilityView.footprint_ground(sim_world, origin, sz), (float(origin.y) + float(sz.y) * 0.5) * ts)
+			(model_batches[file] as Array[Transform3D]).append(Transform3D(Basis(Vector3.UP, UtilityView.yaw_toward_road(sim_world, origin, sz)), at))
+			_instance_count += 1
+			continue
 		if not batches.has(key):
 			var fresh: Array[Transform3D] = []
 			batches[key] = {"def": def_id, "variant": variant, "size": sz, "xforms": fresh}
@@ -65,10 +80,25 @@ func rebuild() -> void:
 		((batches[key] as Dictionary)["xforms"] as Array[Transform3D]).append(Transform3D(Basis(Vector3.UP, yaw), pos))
 		_instance_count += 1
 	_add_park_models(park_batches)
+	_add_landmark_models(model_batches)
 	_add_park_trees()
 	var entries: Array[Dictionary] = []
 	entries.assign(batches.values())
 	UtilityView.add_landmarks(self, "Service", entries, ts, facade_material)
+
+
+## A landmark is built once or a few times, so its model keeps every material (the signs stay readable).
+func _add_landmark_models(batches: Dictionary) -> void:
+	for file_v: Variant in batches.keys():
+		var file: String = str(file_v)
+		var levels: Array = [["near", 0.0, LANDMARK_NEAR_M], ["mid", LANDMARK_NEAR_M, LANDMARK_MID_M], ["far", LANDMARK_MID_M, 0.0]]
+		for lv: Array in levels:
+			var mesh: ArrayMesh = OwnerModels.landmark_mesh("landmarks/%s_%s.glb" % [file, str(lv[0])])
+			if mesh == null:
+				continue
+			var mmi: MultiMeshInstance3D = UtilityView.fill_multimesh(self, "Landmark_%s_%s" % [file, str(lv[0])], mesh, null, batches[file] as Array[Transform3D])
+			mmi.material_override = null
+			ViewScale.set_range(mmi, float(lv[1]), float(lv[2]))
 
 
 func _park_model(variant: int) -> Dictionary:

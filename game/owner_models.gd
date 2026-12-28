@@ -168,6 +168,17 @@ static func _load_tree_pair(near_rel: String, mid_rel: String, target_h: float) 
 	return {"near": near_mesh, "mid": mid_mesh}
 
 
+## Loads a landmark GLB as it was made: its own materials, its own origin (the middle of the plot, at ground level).
+static func landmark_mesh(rel_path: String) -> ArrayMesh:
+	var key: String = "landmark|" + rel_path
+	if not _mesh_cache.has(key):
+		var full_path: String = ROOT + rel_path
+		if not ResourceLoader.exists(full_path):
+			return null
+		_mesh_cache[key] = _load_raw_mesh(full_path)
+	return _mesh_cache[key] as ArrayMesh
+
+
 ## Loads an owner street item or vehicle GLB, grounded at y = 0 with optional yaw rotation and scale.
 static func item_mesh(rel_path: String, yaw_rad: float = 0.0, uniform_scale: float = 1.0, center_xz: bool = true) -> ArrayMesh:
 	var key: String = "%s|%.3f|%.3f|%s" % [rel_path, yaw_rad, uniform_scale, str(center_xz)]
