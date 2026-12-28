@@ -18,7 +18,11 @@ const STAFF_POSTS: Dictionary = {
 	"coal_plant": 30, "gas_plant": 20, "oil_plant": 25, "wind_turbine": 2, "solar_farm": 6, "waste_plant": 25,
 	"nuclear_plant": 60, "geothermal_plant": 20, "fusion_plant": 50,
 	"water_tower": 2, "water_pump": 8, "water_works": 20, "deep_wells": 12, "sky_well": 30, "sewage_plant": 15,
+	"coal_mine": 20, "oil_well": 12, "ore_mine": 20, "farm_estate": 10,
+	"steel_mill": 30, "plastics_plant": 25, "electronics_factory": 40, "fuel_refinery": 25,
 }
+## Map tiles of coverage worked out in one day before the rest waits, so that very high levels do not stall it.
+const AREA_PER_DAY: int = 40000
 ## Power, water and sewage keep more going without staff, so an old city does not black out.
 const UTILITY_FLOOR: float = 0.75
 ## Totals that shrink when the building that gives them is short of staff.
@@ -45,6 +49,7 @@ var _slice_active: bool = false
 var _slice_sids: Array[int] = []
 var _slice_idx: int = 0
 var _slice_per_tick: int = 12
+var _job: Dictionary = {} # the station whose circle is only partly worked out
 var _st_police: GridLayer
 var _st_fire: GridLayer
 var _st_health: GridLayer
@@ -341,6 +346,7 @@ func begin_recompute_if_dirty(world: SimWorld) -> bool:
 	_slice_idx = 0
 	_slice_per_tick = maxi(4, ceili(float(_slice_sids.size()) / 12.0))
 	_slice_active = true
+	_job = {}
 	if _slice_sids.is_empty():
 		_finish_staged_recompute(world)
 	return true
@@ -351,20 +357,34 @@ func step_recompute(world: SimWorld, parts: int = 1) -> bool:
 		return false
 	var park_bonus: float = float((world.tuning.get("land_value", {}) as Dictionary).get("park_bonus", 30.0))
 	var end_i: int = mini(_slice_idx + ceili(float(_slice_per_tick) / float(parts)), _slice_sids.size())
-	while _slice_idx < end_i:
-		var sid: int = _slice_sids[_slice_idx]
-		_slice_idx += 1
-		if not service_buildings.has(sid):
-			continue
-		var s: Dictionary = service_buildings[sid] as Dictionary
-		var cat: String = str(s["category"])
-		if _affects_land_value(s, cat):
-			_apply_park_to(s, _st_park, _st_park_tiles, park_bonus)
-		else:
-			var layer: GridLayer = _staging_layer_for_category(cat)
-			if layer != null:
-				_apply_road_service(s, world, layer)
-	if _slice_idx >= _slice_sids.size():
+	var budget: int = AREA_PER_DAY / parts
+	while budget > 0:
+		if _job.is_empty():
+			if _slice_idx >= end_i:
+				break
+			var sid: int = _slice_sids[_slice_idx]
+			_slice_idx += 1
+			if not service_buildings.has(sid):
+				continue
+			var s: Dictionary = service_buildings[sid] as Dictionary
+			var cat: String = str(s["category"])
+			if _affects_land_value(s, cat):
+				_apply_park_to(s, _st_park, _st_park_tiles, park_bonus)
+				var across: int = 2 * int(s["radius_tiles"]) + 1
+				budget -= mini(across, width) * mini(across, height)
+				continue
+			if _staging_layer_for_category(cat) == null:
+				continue
+			_job = _service_job(s, world)
+			if _job.is_empty():
+				continue
+			# Counting who lives in the circle costs about a third as much as covering it.
+			budget -= int(_job["wide"]) * (int(_job["y1"]) - int(_job["y"]) + 1) / 3
+		var rows: int = maxi(1, budget / int(_job["wide"]))
+		budget -= rows * int(_job["wide"])
+		if _service_rows(_job, world, _staging_layer_for_category(str(_job["category"])), int(_job["y"]) + rows):
+			_job = {}
+	if _slice_idx >= _slice_sids.size() and _job.is_empty():
 		_finish_staged_recompute(world)
 		return true
 	return false
@@ -423,6 +443,7 @@ func refresh_soon(world: SimWorld) -> void:
 func recompute(world: SimWorld) -> void:
 	_slice_active = false
 	_slice_sids.clear()
+	_job = {}
 	dirty = false
 	_last_road_count = world.road_graph.road_tiles.size()
 	_last_bld_count = world.buildings.size()
@@ -501,12 +522,19 @@ static func reach(radius_tiles: int, level: float) -> int:
 
 ## A service covers a circle, as in SimCity 4. It still needs a road beside it, so that its people can get out.
 func _apply_road_service(s: Dictionary, world: SimWorld, out_layer: GridLayer) -> void:
+	var job: Dictionary = _service_job(s, world)
+	if not job.is_empty():
+		_service_rows(job, world, out_layer, height)
+
+
+## Everything about one station's circle that is worked out before covering it. Empty when it covers nothing.
+func _service_job(s: Dictionary, world: SimWorld) -> Dictionary:
 	if s.has("broken") or s.has("unfinished"):
-		return # hit by a disaster, waiting for the repair crew
+		return {} # hit by a disaster, waiting for the repair crew
 	var origin: Vector2i = s["origin"] as Vector2i
 	var sz: Vector2i = s["size"] as Vector2i
 	if not _beside_road(world, origin, sz):
-		return
+		return {}
 	var level: float = world.budget.get_funding(str(s["category"]))
 	var radius: int = reach(int(s["radius_tiles"]), level)
 	radius = maxi(1, roundi(float(radius) * strength(s)))
@@ -546,15 +574,32 @@ func _apply_road_service(s: Dictionary, world: SimWorld, out_layer: GridLayer) -
 	var fade: float = cov_scale / float(radius + 1)
 	# Police, fire and health have to drive there: far or jammed streets get less.
 	var drive: bool = ResponseTimes.KINDS.has(str(s["category"]))
+	var door: Vector2i = Vector2i(-1, -1)
+	if drive:
+		door = world.traffic.road_beside(world, origin, sz)
+		drive = door.x >= 0
+	return {"category": str(s["category"]), "y": y0, "y1": y1, "x0": x0, "x1": x1, "wide": x1 - x0 + 1, "origin": origin, "far": far,
+			"r2": r2, "scale": cov_scale, "fade": fade, "drive": drive, "door": door}
+
+
+## Covers the circle's rows up to before `until`. True when the last row is done.
+func _service_rows(job: Dictionary, world: SimWorld, out_layer: GridLayer, until: int) -> bool:
+	var origin: Vector2i = job["origin"] as Vector2i
+	var far: Vector2i = job["far"] as Vector2i
+	var x0: int = int(job["x0"])
+	var x1: int = int(job["x1"])
+	var r2: int = int(job["r2"])
+	var cov_scale: float = float(job["scale"])
+	var fade: float = float(job["fade"])
+	var drive: bool = bool(job["drive"])
+	# Asked afresh each time: roads and traffic may have changed since the last rows.
 	var call: Array = []
 	if drive:
 		response.prepare(world)
-		var door: Vector2i = world.traffic.road_beside(world, origin, sz)
-		drive = door.x >= 0
-		if drive:
-			call = response.from_station(world, door)
+		call = response.from_station(world, job["door"] as Vector2i)
 	var out: PackedFloat32Array = out_layer.raw_floats()
-	for y: int in range(y0, y1 + 1):
+	var end_y: int = mini(until, int(job["y1"]) + 1)
+	for y: int in range(int(job["y"]), end_y):
 		var dy: int = maxi(0, maxi(origin.y - y, y - far.y))
 		var row: int = y * width
 		for x: int in range(x0, x1 + 1):
@@ -567,6 +612,8 @@ func _apply_road_service(s: Dictionary, world: SimWorld, out_layer: GridLayer) -
 				cov *= ResponseTimes.factor(response.to_tile(call, row + x))
 			if cov > out[row + x]:
 				out[row + x] = cov
+	job["y"] = end_y
+	return end_y > int(job["y1"])
 
 
 func _beside_road(world: SimWorld, origin: Vector2i, sz: Vector2i) -> bool:

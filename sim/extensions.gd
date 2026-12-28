@@ -14,7 +14,7 @@ const LEVEL_SHARE: float = 0.2
 const LEVEL_STEP: float = 1.2
 const LEVEL_PRICE: float = 1.3
 const LEVEL_UPKEEP: float = 1.1
-const LEVEL_REACH: int = 4
+const LEVEL_REACH: int = 8
 const LEVEL_PLACES: Array[String] = ["capacity", "school_places", "high_places", "college_places", "hospital_places"]
 ## How far apart two towers can be for a sky bridge, in tiles.
 const BRIDGE_REACH: float = 30.0

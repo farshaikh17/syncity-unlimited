@@ -100,3 +100,29 @@ static func _test_other_buildings(check: Callable) -> void:
 	world.demand_model.pop_total = 5000
 	world.traffic.step(world)
 	check.call(float(plant.get("staffed", 1.0)) == 0.0, "Staff: a plant nobody travels to is empty (%.1f)" % float(plant.get("staffed", 1.0)))
+
+	# Mines and mills need people too.
+	check.call(ServicesSystem.STAFF_POSTS.has("coal_mine") and ServicesSystem.STAFF_POSTS.has("steel_mill"), "Staff: mines and mills ask for workers")
+	var mine: Dictionary = {"def_id": "coal_mine", "kind": "extractor", "staffed": 0.0}
+	check.call(ServicesSystem.staff_needed(mine, 5000) == 20 and is_equal_approx(ServicesSystem.strength(mine), 0.75), "Staff: an empty mine digs three quarters")
+
+	# A few very high levels are worked out over more days, and still all get done.
+	var big: SimWorld = SimWorld.new(42, 256, 256)
+	big.milestones.unlock_all()
+	big.terrain.heights.fill(2.0)
+	big.funds = 100000000
+	big.command_bus.place_road(Vector2i(2, 10), Vector2i(250, 10), "street")
+	for n: int in range(4):
+		var at: Vector2i = Vector2i(20 + 60 * n, 8)
+		big.command_bus.place_service(at, "police_station")
+		(Extensions.building_at(big, at))["radius_tiles"] = 240
+	big.services.dirty = true
+	big.services.begin_recompute_if_dirty(big)
+	var days: int = 0
+	while big.services.is_recomputing() and days < 50:
+		big.services.step_recompute(big)
+		days += 1
+	check.call(days > 4 and days < 50 and big.coverage_police_layer.get_value(200, 9) > 0.0, "Staff: four huge stations are spread over more days (%d)" % days)
+	var spread: PackedFloat32Array = big.coverage_police_layer.raw_floats().duplicate()
+	big.services.recompute(big)
+	check.call(big.coverage_police_layer.raw_floats() == spread, "Staff: and give the same cover as all at once")

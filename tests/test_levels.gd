@@ -48,7 +48,7 @@ static func _test_step(check: Callable) -> void:
 	check.call(Extensions.level_of(b) == 0, "Levels: a new station is at level 0")
 	check.call(world.command_bus.extend(at, "police_level"), "Levels: the station goes up a level")
 	check.call(Extensions.level_of(b) == 1 and funds - world.funds == 312, "Levels: level 1 costs $312 (%d)" % (funds - world.funds))
-	check.call(int(b["capacity"]) == places + 120 and int(b["radius_tiles"]) == reach + 4, "Levels: 120 more places and 4 tiles further")
+	check.call(int(b["capacity"]) == places + 120 and int(b["radius_tiles"]) == reach + 8, "Levels: 120 more places and 8 tiles further")
 	check.call(world.get_service_upkeep() == upkeep + 18, "Levels: $18 more a month (%d)" % (world.get_service_upkeep() - upkeep))
 	funds = world.funds
 	world.command_bus.extend(at, "police_level")

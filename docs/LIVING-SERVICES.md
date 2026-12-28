@@ -4,7 +4,7 @@ Safar's aim: one hospital or police station can serve the whole city because it 
 
 ## In 10 lines
 1. Police, fire, clinic, hospital and schools get an upgrade with no last level.
-2. Each level holds 20% more people than the one before and reaches 4 tiles further.
+2. Each level holds 20% more people than the one before and reaches 8 tiles further.
 3. One huge building costs about 30% more to build and 10% more to run than many small ones.
 4. Every level adds a part you can see on the building.
 5. Each public building needs workers who live in the city and drive to it.
@@ -25,11 +25,23 @@ For level n, with `base` the building's own numbers:
 - places added = 20% of base × 1.2^(n-1); this covers `capacity` and the school and hospital places
 - price = base cost × 20% × 1.2^(n-1) × 1.3
 - monthly upkeep added = base upkeep × 20% × 1.2^(n-1) × 1.1
-- reach added = 4 tiles
+- reach added = 8 tiles (was 4; see "One station for the whole city")
 
 Example, not yet played: a police station needs about 24 levels for 50,000 people, about $122,000 against about $100,000 for 83 small stations. All numbers are first guesses, kept in data so they can be tuned.
 
 Visible parts: levels 1 to 8 add floors, then every few levels adds roof equipment (mast, helipad, lights, extra garage door). The model stops growing at a fixed size, so level 100 draws as cheaply as level 20; the panel still shows the level.
+
+## One station for the whole city
+Measured headless on a 256 x 256 map covered in avenues, 52,000 people, one building in the middle. "Covered" means at least a quarter of full help. At 4 tiles a level a police station needed level 60 and $88 million to cover 85%, so reach was raised to 8.
+
+| Level | Police: cost so far, upkeep a month, homes covered | Hospital: cost so far, upkeep a month, homes covered |
+|---|---|---|
+| 10 | $8,000, $540, 0% | $81,000, $4,200, 27% |
+| 20 | $58,000, $3,400, 14% | $582,000, $26,000, 74% |
+| 24 | $122,000, $7,000, 63% | $1.2 million, $54,000, 82% |
+| 30 | $369,000, $21,000, 85% | $3.7 million, $162,000, 88% |
+
+No level reaches 100%: far corners stay weak, which is the distance trade-off. Not yet played to see whether a city can afford these.
 
 ## Staff
 - Needed = 1 worker for every 40 places, at least 4. Tunable.
@@ -68,9 +80,10 @@ It adds `Extensions.side_spots`, a `spot` argument to `problem`, and `ExtensionV
 ## Steps (one per run)
 1. This plan. **Done.**
 2. Upgrade levels: rules, data, save and load, tests, visible parts. **Done** (rules in `sim/extensions.gd`, part in `game/level_parts.gd`).
-   Measured headless at 53,000 people with 238 services, 4 police stations among them: working out all coverage takes 158 ms at level 0, 166 ms at level 12, 200 ms at level 30 (spread over days in the game). One station: 0.6, 4.3 and 12.9 ms. Several level-30 stations in the same day's share could pass the 33 ms day budget; fix when reach is reworked in step 4.
-3. Staff. **Done** for police, fire, clinic, hospital, schools, library, care, burial, rubbish, power, water and sewage buildings. Mines, farms, mills, parks and landmarks do not ask for staff here.
+   Measured headless at 53,000 people with 238 services, 4 police stations among them: working out all coverage takes 158 ms at level 0, 166 ms at level 12, 200 ms at level 30 (spread over days in the game). One station: 0.6, 4.3 and 12.9 ms. Several level-30 stations in the same day's share could pass the 33 ms day budget (since fixed, see step 3).
+3. Staff. **Done** for police, fire, clinic, hospital, schools, library, care, burial, rubbish, power, water and sewage buildings. Mines, farms and mills ask too (short of staff they make down to 75%). Parks and landmarks do not.
    Care, burial, rubbish and utility buildings ask for a fixed number each (`STAFF_POSTS` in `sim/services.gd`, 2 for a wind turbine up to 60 for a nuclear plant). Short of staff, care places, burials, cremations and rubbish taken away fall to 40% when empty; power, water and sewage fall only to 75%, so that an old city does not black out.
+   Very high levels are now worked out over more days (`AREA_PER_DAY`): the worst day for one station dropped from about 65 ms to 30 ms.
    Rules as built (`sim/services.gd`): 1 worker per 40 places, at least 4, never more than the city's people could use; nothing is asked for under 1,000 people (volunteers); posts filled to the nearest tenth; empty building = 40% of places and reach. The numbers are constants in the code, not in data.
    Measured headless on the 52,700-person test city with 234 such buildings (far more than a player would build): 3,510 posts, 113 buildings short, average 52% filled. Listing the posts takes 2 ms; a whole month's traffic took 287 ms with staff (spread over days), no slower than a run without the posts (431 ms, a noisy comparison).
 4. Commutes, vehicles, response time. **Done** (`sim/response_times.gd`).

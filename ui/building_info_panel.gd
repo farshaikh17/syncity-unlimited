@@ -155,11 +155,13 @@ func _public_text(def: Dictionary, building: Dictionary) -> String:
 		return "\n".join(lines)
 	if kind == "extractor":
 		var what: String = str(def["resource"])
+		_add_staff_lines(building, lines)
 		lines.append("Up to %d %s a month" % [int(building.get("capacity", def["capacity"])), String(ResourceSystem.PRODUCT[what])])
 		var under: int = _sim_world.deposits.catchment_total(what, building["origin"] as Vector2i, building["size"] as Vector2i, roundi(Extensions.extra(building, "reach")))
 		lines.append("%s left within reach" % UiTheme.number(under) if ResourceSystem.runs_out(_sim_world, what) else "The ground here never runs out")
 		return "\n".join(lines)
 	if kind == "processor":
+		_add_staff_lines(building, lines)
 		lines.append("Up to %d batches a month" % int(building.get("capacity", def["capacity"])))
 		return "\n".join(lines)
 	if def.has("burial_capacity"):
