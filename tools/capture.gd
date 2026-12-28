@@ -114,6 +114,7 @@ func _run_captures() -> void:
 		{"name": "ui_region_menu", "focus": Vector3(64.0 * ts, 2.5, 64.0 * ts), "dist": 300.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_region_routes", "focus": Vector3(64.0 * ts, 2.5, 64.0 * ts), "dist": 300.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_region_bridge_route", "focus": Vector3(64.0 * ts, 2.5, 64.0 * ts), "dist": 300.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "ui_region_road_entries", "focus": Vector3(64.0 * ts, 2.5, 64.0 * ts), "dist": 300.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_mumbai_region", "focus": Vector3(64.0 * ts, 2.5, 64.0 * ts), "dist": 300.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_mumbai_site_choice", "focus": Vector3(64.0 * ts, 2.5, 64.0 * ts), "dist": 300.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_data", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 320.0, "yaw": -30.0, "pitch": 48.0, "time": 0.48, "ui": true, "info": InfoViewOverlay.ViewMode.LAND_VALUE},
@@ -193,6 +194,50 @@ func _run_captures() -> void:
 			screen._selected = id
 			screen._update_buttons()
 			screen._canvas.queue_redraw()
+		elif str(shot["name"]) == "ui_region_road_entries":
+			# Use an actual street reaching the next plot, not a drawn test marker.
+			var region: RegionMap = RegionMap.new()
+			region.generate(7)
+			var source: int = -1
+			var target: int = -1
+			for p: Dictionary in region.plots:
+				var id: int = int(p["id"])
+				for nb: Dictionary in region.neighbours_of(id):
+					if nb["side"] == "east" and region.plot_origin(id).y == region.plot_origin(int(nb["id"])).y:
+						source = id
+						target = int(nb["id"])
+						break
+				if source >= 0:
+					break
+			if source < 0:
+				printerr("[CAPTURE] No adjacent plots for road entry")
+				quit(1)
+				return
+			var dims: Vector2i = region.plot_dims(source)
+			var city: SimWorld = SimWorld.new(7, dims.x, dims.y)
+			city.city_name = "Neighbour city"
+			city.wide.region_seed = region.seed_value
+			city.wide.plot_id = source
+			city.terrain.heights.fill(2.0)
+			city.funds = 2000000
+			city.milestones.unlock_all()
+			if not city.command_bus.place_road(Vector2i(dims.x - 40, 40), Vector2i(dims.x - 1, 40), "road"):
+				printerr("[CAPTURE] Could not build road to border")
+				quit(1)
+				return
+			region.record_world(city, "")
+			region.plots[target]["status"] = "free"
+			var menu: MainMenu = _main.get_node("MainMenu") as MainMenu
+			menu.show_start(false)
+			var screen: RegionScreen = (_main.get("world_host") as WorldHost).region_screen
+			screen.open(region, null, true)
+			screen._selected = target
+			screen._update_buttons()
+			screen._canvas.queue_redraw()
+			if screen._entry_tiles.is_empty():
+				printerr("[CAPTURE] No recorded road entry marker")
+				quit(1)
+				return
 		elif str(shot["name"]) in ["ui_mumbai_region", "ui_mumbai_site_choice"]:
 			var region: RegionMap = RegionMap.new()
 			region.generate(RegionLand.MUMBAI_SEED)

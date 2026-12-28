@@ -441,7 +441,7 @@ static func _test_road_entry_info(assert_fn: Callable) -> void:
 	screen.open(region, null, true)
 	screen._selected = target
 	screen._update_buttons()
-	assert_fn.call(not screen._info.text.contains("Neighbour road entry"), "Region menu: absent crossing does not invent a road")
+	assert_fn.call(not screen._info.text.contains("Neighbour road entry") and screen._entry_tiles.is_empty(), "Region menu: absent crossing does not invent a road")
 	var dims: Vector2i = region.plot_dims(source)
 	var city: SimWorld = SimWorld.new(7, dims.x, dims.y)
 	city.terrain.heights.fill(2.0)
@@ -452,7 +452,16 @@ static func _test_road_entry_info(assert_fn: Callable) -> void:
 	screen.refresh()
 	assert_fn.call(placed and region.ports_into(target)["road"].has(Vector2i(0, 40)), "Region menu: actual road reaches neighbour plot")
 	assert_fn.call(screen._info.text.contains("Neighbour road entry: 1 recorded border tile") and screen._info.text.contains("No recorded routes for this plot"), "Region menu: incoming road opportunity distinguished from a through-route")
+	assert_fn.call(screen._entry_plot == target and screen._entry_tiles == [Vector2i(0, 40)], "Region menu: marker uses exact actual incoming tile")
+	var rect: Rect2 = Rect2(100, 200, 256, 128)
+	var points: PackedVector2Array = RegionScreen._entry_points(rect, Vector2i(256, 128), [Vector2i(0, 40), Vector2i(255, 64), Vector2i(80, 0), Vector2i(90, 127)])
+	assert_fn.call(points == PackedVector2Array([Vector2(100.5, 240.5), Vector2(355.5, 264.5), Vector2(180.5, 200.5), Vector2(190.5, 327.5)]), "Region menu: markers project tile centres to map rectangle for all four edges")
+	screen._selected = source
+	screen._update_buttons()
+	assert_fn.call(screen._entry_tiles.is_empty(), "Region menu: selecting a built city clears the empty-plot markers")
+	screen._selected = target
+	screen._update_buttons()
 	region.set_ports(source, {"road": [], "power": [region.plot_origin(source) + Vector2i(dims.x - 1, 40)], "water": []})
 	screen.refresh()
-	assert_fn.call(not screen._info.text.contains("Neighbour road entry"), "Region menu: removing recorded roads updates info; power crossing is not a road")
+	assert_fn.call(not screen._info.text.contains("Neighbour road entry") and screen._entry_tiles.is_empty(), "Region menu: removing recorded roads updates info and markers; power crossing is not a road")
 	screen.free()

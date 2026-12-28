@@ -40,6 +40,8 @@ var _route_legend: Label
 var _route_summary: Dictionary = {}
 var _legacy_plans: Array[int] = []
 var _site_profiles: Dictionary = {}
+var _entry_plot: int = -1
+var _entry_tiles: Array[Vector2i] = []
 ## Sampling only, using the same buildability rule as RegionLand. No prediction
 ## of the city's future population, cost or actual building capacity.
 const SITE_SAMPLE_STEP: int = 16
@@ -327,6 +329,8 @@ func refresh() -> void:
 
 
 func _update_info() -> void:
+	_entry_plot = -1
+	_entry_tiles.clear()
 	_fund.visible = not _title_mode and not _region.project_done()
 	var id: int = _selected if _title_mode and _selected >= 0 else (_hover if _hover >= 0 else _selected)
 	if id < 0:
@@ -382,7 +386,9 @@ func _update_info() -> void:
 			for tile: Vector2i in _region.ports_into(id)["road"]:
 				road_entries[tile] = true
 			if not road_entries.is_empty():
-				_info.text += "\nNeighbour road entry: %d recorded border tile%s (not a through-route)." % [road_entries.size(), "" if road_entries.size() == 1 else "s"]
+				_entry_plot = id
+				_entry_tiles.assign(road_entries.keys())
+				_info.text += "\nNeighbour road entry: %d recorded border tile%s (circles, not a through-route)." % [_entry_tiles.size(), "" if _entry_tiles.size() == 1 else "s"]
 	else:
 		_info.text += "\n" + _project_line()
 
@@ -429,6 +435,24 @@ func _draw_map() -> void:
 		if status != "free":
 			_canvas.draw_string_outline(font, r.position + Vector2(6, 32), UiTheme.number(_display_population(p)), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 12, 3, Color(0, 0, 0, 0.8))
 			_canvas.draw_string(font, r.position + Vector2(6, 32), UiTheme.number(_display_population(p)), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 12, UiTheme.TEXT)
+
+
+	# Draw after all plot contents so a marker on a shared edge stays visible.
+	if _title_mode and _entry_plot >= 0:
+		for point: Vector2 in _entry_points(_plot_rect(_region.plots[_entry_plot]), _region.plot_dims(_entry_plot), _entry_tiles):
+			_canvas.draw_circle(point, 5.0, Color(0.1, 0.1, 0.1, 1.0))
+			_canvas.draw_circle(point, 3.5, UiTheme.AMBER)
+			_canvas.draw_circle(point, 1.5, Color(0.1, 0.1, 0.1, 1.0))
+
+
+## Project the actual tile centre, including rectangular and expanded plots.
+static func _entry_points(rect: Rect2, dims: Vector2i, tiles: Array[Vector2i]) -> PackedVector2Array:
+	var points: PackedVector2Array = PackedVector2Array()
+	if dims.x <= 0 or dims.y <= 0:
+		return points
+	for tile: Vector2i in tiles:
+		points.append(rect.position + (Vector2(tile) + Vector2(0.5, 0.5)) / Vector2(dims) * rect.size)
+	return points
 
 
 func _update_route_legend() -> void:
