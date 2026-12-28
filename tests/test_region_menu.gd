@@ -34,6 +34,7 @@ static func run(assert_fn: Callable) -> void:
 	var mumbai_screen: RegionScreen = RegionScreen.new()
 	mumbai_screen.open(mumbai, null, true)
 	assert_fn.call(mumbai_screen._title.text == "Mumbai region", "Mumbai region: menu identifies the real region")
+	assert_fn.call(mumbai_screen._region_stats.text == "0 saved cities · 0 people", "Mumbai region: no fictional real-world population in the title")
 	var water_id: int = -1
 	var dry_id: int = -1
 	var profiles_match: bool = true
@@ -167,8 +168,9 @@ static func run(assert_fn: Callable) -> void:
 	screen._route_toggle.button_pressed = true
 	assert_fn.call(screen._route_toggle.button_pressed and screen._route_summary[0]["highway"] and screen._route_summary[0]["rail"], "Region menu: highlight control and recorded route summary include both kinds")
 	assert_fn.call(not screen._site_profiles.has(0), "Region menu: saved city uses its own terraformed preview, not original site estimates")
+	assert_fn.call(screen._region_stats.text == "1 saved cities · %s people" % UiTheme.number(RegionScreen._display_population(restored.plots[0])), "Region menu: title reports actual saved-city population")
 	assert_fn.call(screen._selected == -1 and not screen._back.visible and not screen._fund.visible, "Region menu: new player has no fake active city or funding action")
-	assert_fn.call(screen._canvas.offset_left == 0.0 and screen._canvas.offset_top == RegionScreen.TITLE_TOP, "Region menu: title map begins below the controls")
+	assert_fn.call(screen._canvas.offset_left == RegionScreen.TITLE_LEFT and screen._canvas.offset_top == RegionScreen.TITLE_TOP, "Region menu: title map begins beside the approved left card")
 	assert_fn.call(screen._canvas.offset_bottom == -16.0 and screen._canvas.offset_right == -RegionScreen.TITLE_DETAILS_WIDTH and screen._actions.vertical, "Region menu: map uses full height with details beside it, not covering it")
 	var plot: int = 1
 	while str(region.plots[plot]["status"]) == "player":
@@ -201,13 +203,20 @@ static func run(assert_fn: Callable) -> void:
 	menu.region_provider = func() -> RegionMap: return region
 	menu.show_start(false)
 	assert_fn.call(not menu._shade.visible and menu._root.mouse_filter == Control.MOUSE_FILTER_IGNORE, "Region menu: main page permits map input outside buttons")
-	assert_fn.call(menu._panel.anchor_right == 1.0 and menu._panel.anchor_bottom == 0.0, "Region menu: home controls anchored across the top")
+	assert_fn.call(menu._panel.anchor_right == 0.0 and menu._panel.anchor_bottom == 0.5 and menu._panel.custom_minimum_size.x == MainMenu.REGION_CARD_WIDTH, "Region menu: home controls anchored in the left card")
 	var actions: Dictionary = {}
-	var bar: HBoxContainer = menu._body.get_child(0) as HBoxContainer
+	var bar: VBoxContainer = menu._body.get_child(0) as VBoxContainer
 	for child: Node in bar.get_children():
 		if child is Button:
 			actions[(child as Button).text] = child
 	assert_fn.call(actions.has("New City") and actions.has("Load City") and actions.has("Settings") and actions.has("Quit") and actions.has("More"), "Region menu: all primary actions visible with secondary features accessible")
+	if FileAccess.file_exists(SaveFiles.RESIDENTIAL_SAMPLE):
+		assert_fn.call(actions.has("Alder Vale") and menu._sample_preview != null, "Region menu: actual bundled sample is named and has a preview")
+		var samples: Array[String] = []
+		menu.load_city_requested.connect(func(path: String) -> void: samples.append(path))
+		if actions.has("Alder Vale"):
+			(actions["Alder Vale"] as Button).pressed.emit()
+		assert_fn.call(samples == [SaveFiles.RESIDENTIAL_SAMPLE], "Region menu: sample card opens the real bundled city")
 	if actions.has("Load City"):
 		(actions["Load City"] as Button).pressed.emit()
 		assert_fn.call(menu._page == "load" and menu._shade.visible and menu._panel.anchor_bottom == 1.0, "Region menu: Load opens its normal page")

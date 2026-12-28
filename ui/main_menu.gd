@@ -38,6 +38,8 @@ const CITY_NAMES: Array[String] = ["Riverbend", "Oakhaven", "Silverlake", "Maple
 const PAGE_WIDTHS: Dictionary = {"home": 340.0, "new": 1120.0, "options": 520.0, "load": 560.0, "settings": 940.0, "controls": 820.0, "help": 680.0, "mods": 680.0, "ai": 680.0, "music": 560.0, "credits": 760.0}
 const COLUMN_GAP: int = 24
 const PAGE_INSET: float = 20.0
+const REGION_CARD_WIDTH: float = 264.0
+const REGION_CARD_INSET: float = 20.0
 ## Tiles along one side -> what the New City page calls it.
 const MAP_SIZES: Dictionary = {
 	128: "Small, 1 km wide, fastest",
@@ -69,6 +71,7 @@ var region_provider: Callable
 var _has_city: bool = false
 var _page_fade: Tween
 var _page: String = "home"
+var _sample_preview: Texture2D
 
 var _seed: int = 42
 var _map_size: int = 256
@@ -191,15 +194,16 @@ func _show_page(page: String) -> void:
 	var map_home: bool = region_home and _is_start and page == "home"
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE if map_home else Control.MOUSE_FILTER_STOP
 	_shade.visible = not map_home
-	# The region home uses a compact top bar; pause and other pages retain their existing layout.
+	# The approved region home uses a compact left card; other pages retain their layout.
 	var inset: float = 0.0 if page == "home" else PAGE_INSET
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE if map_home else Control.PRESET_LEFT_WIDE)
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT if map_home else Control.PRESET_LEFT_WIDE)
 	var glass: StyleBoxFlat = UiTheme.window_box(16)
 	glass.set_content_margin_all(12.0 if map_home else 24.0)
 	_panel.add_theme_stylebox_override("panel", glass)
-	_panel.offset_left = inset
-	_panel.offset_top = inset
-	_panel.custom_minimum_size.x = 0.0 if map_home else minf(float(PAGE_WIDTHS.get(page, 560.0)), _root.size.x - 2.0 * inset) if _root.size.x > 0.0 else float(PAGE_WIDTHS.get(page, 560.0))
+	_panel.offset_left = REGION_CARD_INSET if map_home else inset
+	_panel.offset_top = 0.0 if map_home else inset
+	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH if map_home else Control.GROW_DIRECTION_END
+	_panel.custom_minimum_size.x = REGION_CARD_WIDTH if map_home else minf(float(PAGE_WIDTHS.get(page, 560.0)), _root.size.x - 2.0 * inset) if _root.size.x > 0.0 else float(PAGE_WIDTHS.get(page, 560.0))
 	_body.alignment = BoxContainer.ALIGNMENT_CENTER if page == "home" else BoxContainer.ALIGNMENT_BEGIN
 	# The home page has many lines, so they stand closer together and all fit on a 720 high screen.
 	_body.add_theme_constant_override("separation", 3 if page == "home" else 8)
@@ -239,7 +243,7 @@ func _show_page(page: String) -> void:
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_body.add_child(note)
 	# Once the old page is out, the panel shrinks to what the new one needs.
-	_panel.set_deferred("offset_right", 0.0 if map_home else inset)
+	_panel.set_deferred("offset_right", REGION_CARD_INSET + REGION_CARD_WIDTH if map_home else inset)
 	_panel.set_deferred("offset_bottom", 0.0 if map_home else -inset)
 	if changed and is_inside_tree():
 		if _page_fade != null:
@@ -273,47 +277,69 @@ func _keyboard_controls(node: Node) -> Control:
 	return first
 
 
-## The most-used title actions stay visible at the top; the map owns the rest of the screen.
+## The approved title layout: a compact left card, real sample cities and direct actions.
+## Do not invent cities or population figures from the illustrative mock-up.
 func _build_region_home_page() -> void:
-	var bar: HBoxContainer = _row()
-	var brand: VBoxContainer = VBoxContainer.new()
-	brand.add_theme_constant_override("separation", 0)
-	brand.add_child(UiTheme.label("Syncity Unlimited", 24))
-	brand.add_child(UiTheme.label("Version " + CrashLog.version(), 12, UiTheme.MUTED))
-	bar.add_child(brand)
-	var spacer: Control = Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(spacer)
+	var card: VBoxContainer = VBoxContainer.new()
+	card.add_theme_constant_override("separation", 7)
+	_body.add_child(card)
+	var brand: Label = UiTheme.label("SYNCITY", 30)
+	brand.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	card.add_child(brand)
+	var subtitle: Label = UiTheme.label("U N L I M I T E D", 16, UiTheme.MUTED)
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	card.add_child(subtitle)
+	var region_label: Label = UiTheme.label("REGION SELECT · " + ("MUMBAI" if _active_region().land_version == RegionLand.MUMBAI_VERSION else "REGION MAP"), 13, UiTheme.MUTED)
+	region_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	card.add_child(region_label)
+	card.add_child(HSeparator.new())
+	if FileAccess.file_exists(SaveFiles.RESIDENTIAL_SAMPLE):
+		card.add_child(UiTheme.label("SAMPLE CITIES", 13, UiTheme.MUTED))
+		var sample: Button = _region_action(card, "Alder Vale", func() -> void: load_city_requested.emit(SaveFiles.RESIDENTIAL_SAMPLE))
+		sample.tooltip_text = "Play Alder Vale (sample city)"
+		if _sample_preview == null:
+			var plan: PackedByteArray = RegionMap.plan_from_saved_data(SaveLoad.read_city_data(SaveFiles.RESIDENTIAL_SAMPLE))
+			if plan.size() == RegionMap.PLAN_SIZE * RegionMap.PLAN_SIZE:
+				_sample_preview = RegionScreen._plan_texture(plan)
+		if _sample_preview != null:
+			sample.icon = _sample_preview
+			sample.expand_icon = true
+			sample.add_theme_constant_override("icon_max_width", 60)
+		sample.custom_minimum_size.y = 54
+		card.add_child(HSeparator.new())
 	if _has_city:
-		var resume: Button = _region_action(bar, "Continue " + _playing_name(), close)
-		resume.custom_minimum_size.x = 160
+		var resume: Button = _region_action(card, "Continue " + _playing_name(), close)
 		resume.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		resume.tooltip_text = "Continue " + _playing_name()
-	_region_action(bar, "New City", _open_new_city)
-	_region_action(bar, "Load City", func() -> void: _open("load"))
-	if FileAccess.file_exists(SaveFiles.RESIDENTIAL_SAMPLE):
-		_region_action(bar, "Play sample", func() -> void: load_city_requested.emit(SaveFiles.RESIDENTIAL_SAMPLE)).tooltip_text = "Play Alder Vale (sample)"
-	_region_action(bar, "Settings", func() -> void: _open("settings"))
+	var new_button: Button = _region_action(card, "New City", _open_new_city)
+	new_button.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PICKED, 5, 12))
+	new_button.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.PICKED.lightened(0.12), 5, 12))
+	new_button.add_theme_color_override("font_color", UiTheme.ON_PICKED)
+	new_button.add_theme_color_override("font_hover_color", UiTheme.ON_PICKED)
+	_region_action(card, "Load City", func() -> void: _open("load"))
+	_region_action(card, "Settings", func() -> void: _open("settings"))
+	_region_action(card, "Quit", func() -> void: quit_requested.emit())
 	var more: MenuButton = MenuButton.new()
 	more.text = "More"
-	more.custom_minimum_size = Vector2(76, 44)
-	bar.add_child(more)
+	more.custom_minimum_size = Vector2(76, 38)
+	card.add_child(more)
 	var popup: PopupMenu = more.get_popup()
 	var pages: Array[String] = ["mods", "ai", "help", "controls"]
 	var labels: Array[String] = ["Mods", "AI Player", "Help", "Controls"]
 	for i: int in range(pages.size()):
 		popup.add_item(labels[i], i)
 	popup.id_pressed.connect(func(id: int) -> void: _open(pages[id]))
-	_region_action(bar, "Quit", func() -> void: quit_requested.emit())
+	card.add_child(UiTheme.label("Version " + CrashLog.version(), 12, UiTheme.MUTED))
 	if crashed_last_time:
-		var crash: HBoxContainer = _row()
-		crash.add_child(UiTheme.label("The game did not close properly last time. Your last saved city is safe.", 13, UiTheme.WARN))
-		crash.add_child(UiTheme.button("Show the report", CrashLog.open_folder))
+		var crash: Label = _note("The game did not close properly last time. Your last saved city is safe.")
+		card.add_child(crash)
+		_region_action(card, "Show the report", CrashLog.open_folder)
 
 
-func _region_action(bar: HBoxContainer, title: String, action: Callable) -> Button:
+func _region_action(bar: BoxContainer, title: String, action: Callable) -> Button:
 	var b: Button = UiTheme.button(title, action)
-	b.custom_minimum_size = Vector2(0, 44)
+	b.custom_minimum_size = Vector2(0, 40)
+	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	bar.add_child(b)
 	return b
 

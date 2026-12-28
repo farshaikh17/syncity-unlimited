@@ -15,6 +15,7 @@ var _world: SimWorld
 var _canvas: Control
 var _backdrop: ColorRect
 var _title: Label
+var _region_stats: Label
 var _details: PanelContainer
 var _actions: BoxContainer
 var _info: Label
@@ -49,8 +50,9 @@ var _previous_disable_3d: bool = false
 ## Sampling only, using the same buildability rule as RegionLand. No prediction
 ## of the city's future population, cost or actual building capacity.
 const SITE_SAMPLE_STEP: int = 16
-const TITLE_TOP: float = 112.0
-const TITLE_DETAILS_WIDTH: float = 340.0
+const TITLE_TOP: float = 16.0
+const TITLE_LEFT: float = MainMenu.REGION_CARD_WIDTH + MainMenu.REGION_CARD_INSET * 2.0
+const TITLE_DETAILS_WIDTH: float = 300.0
 
 
 func _ready() -> void:
@@ -91,7 +93,7 @@ func open(p_region: RegionMap, p_world: SimWorld, title_mode: bool = false) -> v
 	_title.add_theme_color_override("font_color", UiTheme.TEXT)
 	_info.add_theme_color_override("font_color", UiTheme.TEXT)
 	_details.add_theme_stylebox_override("panel", UiTheme.window_box(12))
-	_canvas.offset_left = 0.0
+	_canvas.offset_left = TITLE_LEFT if title_mode else 0.0
 	_canvas.offset_top = TITLE_TOP if title_mode else 0.0
 	_canvas.offset_right = -TITLE_DETAILS_WIDTH if title_mode else 0.0
 	_canvas.offset_bottom = -16.0 if title_mode else -156.0
@@ -106,7 +108,12 @@ func open(p_region: RegionMap, p_world: SimWorld, title_mode: bool = false) -> v
 	_details.grow_horizontal = Control.GROW_DIRECTION_BEGIN if title_mode else Control.GROW_DIRECTION_END
 	_details.offset_left = -TITLE_DETAILS_WIDTH + 12.0 if title_mode else 24.0
 	_details.offset_right = -24.0
-	_details.offset_top = TITLE_TOP + 44.0 if title_mode else -12.0
+	_region_stats.visible = title_mode
+	_region_stats.offset_left = -TITLE_DETAILS_WIDTH + 12.0
+	_region_stats.offset_right = -24.0
+	_region_stats.offset_top = TITLE_TOP + 32.0
+	_region_stats.offset_bottom = _region_stats.offset_top
+	_details.offset_top = TITLE_TOP + 60.0 if title_mode else -12.0
 	_details.offset_bottom = _details.offset_top
 	_actions.vertical = title_mode
 	_back.visible = not title_mode
@@ -171,6 +178,7 @@ func open(p_region: RegionMap, p_world: SimWorld, title_mode: bool = false) -> v
 	_selected = p_region.current_plot if p_world != null else -1
 	_hover = -1
 	_update_buttons()
+	_update_region_stats()
 	visible = true
 	_sync_title_rendering()
 	_canvas.queue_redraw()
@@ -183,6 +191,7 @@ func _process(_delta: float) -> void:
 	var id: int = _legacy_plans.pop_front()
 	if _region.backfill_plot_plan(id):
 		_cache_plan(id, _region.plots[id]["plan"])
+		_update_region_stats()
 		_canvas.queue_redraw()
 	if id == _selected or id == _hover:
 		_update_info()
@@ -218,6 +227,10 @@ func _build() -> void:
 	_title.position = Vector2(24, 14)
 	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_title)
+	_region_stats = UiTheme.label("", 13, UiTheme.MUTED)
+	_region_stats.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_region_stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_region_stats)
 	_details = PanelContainer.new()
 	_details.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_details.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -348,6 +361,20 @@ func _update_buttons() -> void:
 	_update_info()
 
 
+## Only count player cities and their recorded population; a region map has
+## no census of real Mumbai or population for illustrative placeholder cities.
+func _update_region_stats() -> void:
+	if not _title_mode or _region == null:
+		return
+	var cities: int = 0
+	var population: int = 0
+	for p: Dictionary in _region.plots:
+		if str(p["status"]) == "player" and (p["rect"] as Rect2i).has_area():
+			cities += 1
+			population += _display_population(p)
+	_region_stats.text = "%d saved cities · %s people" % [cities, UiTheme.number(population)]
+
+
 func _project_line() -> String:
 	if _region.project_done():
 		return "Regional airport: open. Every city of the region profits from it."
@@ -357,6 +384,7 @@ func _project_line() -> String:
 func refresh() -> void:
 	if _region != null and visible:
 		_update_buttons()
+		_update_region_stats()
 		_canvas.queue_redraw()
 
 
