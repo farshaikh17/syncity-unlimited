@@ -182,6 +182,12 @@ func _public_text(def: Dictionary, building: Dictionary) -> String:
 		lines.append("Can look after %s people" % UiTheme.number(int(building["capacity"])))
 	if int(building.get("radius_tiles", 0)) > 0:
 		lines.append("Covers a circle reaching %d tiles" % int(building["radius_tiles"]))
+	var posts: int = ServicesSystem.staff_needed(building, _sim_world.demand_model.pop_total) if building.has("category") else 0
+	if posts > 0:
+		var share: float = float(building.get("staffed", 1.0))
+		lines.append("Staff: %d of %d" % [roundi(share * float(posts)), posts])
+		if share < 1.0:
+			lines.append("Short of staff: working at %d%% strength" % roundi(ServicesSystem.strength(building) * 100.0))
 	return "\n".join(lines)
 
 

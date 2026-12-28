@@ -16,6 +16,8 @@ var _prep_stage: int = 0 # 0 when nothing is being prepared; always 0 between da
 var _slice_idx: int = 0
 var _slice_per_tick: int = 24
 var _st_job_slots: Dictionary = {}
+var _st_staff: Array[Dictionary] = [] # public buildings asking for workers: {"sid", "tile"}
+var _st_staff_slots: Dictionary = {} # their road tile -> every job opening there, before the matching
 var _st_edge_to_jobs: Dictionary = {}
 var _st_node_has_jobs: Dictionary = {}
 var _st_edge_groups: Dictionary = {}
@@ -375,6 +377,8 @@ func _clear_jobs(world: SimWorld) -> void:
 	_st_truck_trips = 0.0
 	_st_truck_late = 0.0
 	_st_job_slots.clear()
+	_st_staff.clear()
+	_st_staff_slots.clear()
 	_st_edge_to_jobs.clear()
 	_st_node_has_jobs.clear()
 	_st_edge_groups.clear()
@@ -438,7 +442,38 @@ func _find_landmark_jobs(world: SimWorld) -> void:
 		_st_job_slots[srt] = int(_st_job_slots.get(srt, 0)) + extra
 		_open_jobs_at(world.road_graph, srt)
 
+	_find_staff_jobs(world)
 	_st_homes.sort()
+
+
+## Police, fire, health and school staff are ordinary job openings on the road beside their building, so the same
+## commute search fills them and their drive is real traffic.
+func _find_staff_jobs(world: SimWorld) -> void:
+	for sid_v: Variant in world.services.service_buildings.keys():
+		var sb: Dictionary = world.services.service_buildings[sid_v] as Dictionary
+		var needed: int = ServicesSystem.staff_needed(sb, world.demand_model.pop_total)
+		if needed <= 0:
+			continue
+		var srt: Vector2i = road_beside(world, sb["origin"] as Vector2i, sb["size"] as Vector2i)
+		if srt.x < 0:
+			continue
+		_st_job_slots[srt] = int(_st_job_slots.get(srt, 0)) + needed
+		_open_jobs_at(world.road_graph, srt)
+		_st_staff.append({"sid": int(sid_v), "tile": srt})
+	for post: Dictionary in _st_staff:
+		_st_staff_slots[post["tile"]] = int(_st_job_slots[post["tile"]])
+
+
+## Jobs that share a road tile fill alike. Rounded to tenths, so coverage is only worked out again for a real change.
+func _finish_staff(world: SimWorld) -> void:
+	var shares: Dictionary = {}
+	for post: Dictionary in _st_staff:
+		var total: int = int(_st_staff_slots[post["tile"]])
+		var open: int = int(_st_job_slots.get(post["tile"], 0))
+		shares[int(post["sid"])] = snappedf(1.0 - float(open) / float(maxi(1, total)), 0.1)
+	world.services.set_staffing(shares)
+	_st_staff.clear()
+	_st_staff_slots.clear()
 
 
 ## A road tile touching a building of several tiles, or (-1, -1) when none does.
@@ -767,6 +802,7 @@ func _finish_step_state(world: SimWorld) -> void:
 	_slice_keys.clear()
 	_slice_shares.clear()
 	_st_edge_groups.clear()
+	_finish_staff(world)
 	_st_job_slots.clear()
 	_st_edge_to_jobs.clear()
 	_st_node_has_jobs.clear()

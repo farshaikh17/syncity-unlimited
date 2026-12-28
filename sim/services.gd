@@ -5,6 +5,12 @@ extends RefCounted
 const DEFAULT_PATH: String = "res://data/services.json"
 
 const INSTANT_SERVICES: int = 8
+## Staff (docs/LIVING-SERVICES.md). Below STAFF_FROM people, volunteers run everything and nothing is asked for.
+const STAFF_FROM: int = 1000
+const PLACES_PER_WORKER: float = 40.0
+const MIN_STAFF: int = 4
+const STAFF_FLOOR: float = 0.4 ## strength of a building with no staff at all
+const STAFFED_KINDS: Array[String] = ["police", "fire", "health", "education"]
 
 var width: int
 var height: int
@@ -196,13 +202,57 @@ func sum_bonus(field: String) -> float:
 	return total
 
 
+## Workers a building asks for. Places nobody in the city could use need no staff, so a huge level never asks for millions.
+static func staff_needed(b: Dictionary, population: int) -> int:
+	if population < STAFF_FROM or b.has("unfinished") or not STAFFED_KINDS.has(str(b["category"])) or int(b.get("capacity", 0)) <= 0:
+		return 0
+	return maxi(MIN_STAFF, ceili(float(mini(int(b["capacity"]), population)) / PLACES_PER_WORKER))
+
+
+## Jobs that public buildings offer in the whole city.
+func staff_jobs(population: int) -> int:
+	var total: int = 0
+	for s_v: Variant in service_buildings.values():
+		total += staff_needed(s_v as Dictionary, population)
+	return total
+
+
+## 1 for a fully staffed building, down to STAFF_FLOOR for an empty one. It scales places and reach.
+static func strength(b: Dictionary) -> float:
+	return lerpf(STAFF_FLOOR, 1.0, clampf(float(b.get("staffed", 1.0)), 0.0, 1.0))
+
+
+## Takes what the month's commute filled: service id -> share of its posts, 0 to 1. Buildings not named are fully staffed.
+func set_staffing(shares: Dictionary) -> void:
+	for sid_v: Variant in service_buildings.keys():
+		var b: Dictionary = service_buildings[sid_v] as Dictionary
+		var share: float = float(shares.get(int(sid_v), 1.0))
+		if is_equal_approx(share, float(b.get("staffed", 1.0))):
+			continue
+		if share >= 1.0:
+			b.erase("staffed")
+		else:
+			b["staffed"] = share
+		dirty = true
+
+
 ## School, college and hospital places in the whole city at the current funding.
 func count_places(budget: BudgetSystem) -> Dictionary:
 	return {
-		"high_places": roundi(sum_bonus("high_places") * budget.get_funding("education")),
-		"college_places": roundi(sum_bonus("college_places") * budget.get_funding("education")),
-		"hospital_places": roundi(sum_bonus("hospital_places") * budget.get_funding("health")),
+		"high_places": roundi(_staffed_sum("high_places") * budget.get_funding("education")),
+		"college_places": roundi(_staffed_sum("college_places") * budget.get_funding("education")),
+		"hospital_places": roundi(_staffed_sum("hospital_places") * budget.get_funding("health")),
 	}
+
+
+func _staffed_sum(field: String) -> float:
+	var total: float = 0.0
+	for s_v: Variant in service_buildings.values():
+		var s: Dictionary = s_v as Dictionary
+		if s.has("broken") or s.has("unfinished"):
+			continue
+		total += (float(get_def(str(s["def_id"])).get(field, 0.0)) + Extensions.extra(s, field)) * strength(s)
+	return total
 
 
 func count_built(def_id: String) -> int:
@@ -423,7 +473,8 @@ func _apply_road_service(s: Dictionary, world: SimWorld, out_layer: GridLayer) -
 		return
 	var level: float = world.budget.get_funding(str(s["category"]))
 	var radius: int = reach(int(s["radius_tiles"]), level)
-	var cap: int = maxi(1, roundi(float(int(s["capacity"])) * level))
+	radius = maxi(1, roundi(float(radius) * strength(s)))
+	var cap: int = maxi(1, roundi(float(int(s["capacity"])) * level * strength(s)))
 	var far: Vector2i = origin + sz - Vector2i.ONE
 	var x0: int = maxi(0, origin.x - radius)
 	var x1: int = mini(width - 1, far.x + radius)

@@ -69,6 +69,8 @@ It adds `Extensions.side_spots`, a `spot` argument to `problem`, and `ExtensionV
 1. This plan. **Done.**
 2. Upgrade levels: rules, data, save and load, tests, visible parts. **Done** (rules in `sim/extensions.gd`, part in `game/level_parts.gd`).
    Measured headless at 53,000 people with 238 services, 4 police stations among them: working out all coverage takes 158 ms at level 0, 166 ms at level 12, 200 ms at level 30 (spread over days in the game). One station: 0.6, 4.3 and 12.9 ms. Several level-30 stations in the same day's share could pass the 33 ms day budget; fix when reach is reworked in step 4.
-3. Staff.
+3. Staff. **Done for police, fire, clinic, hospital, schools and library.** Still to do: care, burial, rubbish and utility buildings.
+   Rules as built (`sim/services.gd`): 1 worker per 40 places, at least 4, never more than the city's people could use; nothing is asked for under 1,000 people (volunteers); posts filled to the nearest tenth; empty building = 40% of places and reach. The numbers are constants in the code, not in data.
+   Measured headless on the 52,700-person test city with 234 such buildings (far more than a player would build): 3,510 posts, 113 buildings short, average 52% filled. Listing the posts takes 2 ms; a whole month's traffic took 287 ms with staff (spread over days), no slower than a run without the posts (431 ms, a noisy comparison).
 4. Commutes, vehicles, response time.
 5. Service view.
