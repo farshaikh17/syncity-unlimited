@@ -37,7 +37,7 @@ The ten tracks in `assets/music/` are original. `tools/music/compose.py` writes 
 
 ## Fonts
 
-The game's words are set in **Overpass** (Regular and SemiBold), in `assets/fonts/` with its licence. Signs that no font of ours covers fall back to the font built into the Godot engine. Godot's own `COPYRIGHT.txt` (checked on its master branch, 22 Dec 2026) lists the fonts it bundles as Open Sans, Noto Sans, Inter, JetBrains Mono and Vazirmatn under the SIL Open Font License 1.1, and DroidSans under Apache-2.0. These licences allow shipping the fonts inside a game. Godot itself is MIT licensed. The game shows Godot's licence text, with those of the parts inside the engine, under Settings, Credits and licences.
+The original game lettering was **Overpass** (Regular and SemiBold), in `assets/fonts/` with its licence. Signs that no font of ours covers fall back to the font built into the Godot engine. Godot's own `COPYRIGHT.txt` (checked on its master branch, 22 Dec 2026) lists the fonts it bundles as Open Sans, Noto Sans, Inter, JetBrains Mono and Vazirmatn under the SIL Open Font License 1.1, and DroidSans under Apache-2.0. These licences allow shipping the fonts inside a game. Godot itself is MIT licensed. The game shows Godot's licence text, with those of the parts inside the engine, under Settings, Credits and licences.
 
 ## Map data
 
@@ -106,3 +106,7 @@ Added 2026-12-26 under **CC0 1.0 Universal** (public domain, commercial use allo
 ## Owner models, part 2 (`assets/models/owner/`)
 
 - `towers/`, `houses/`, `services/`, `industry/`, `street_buildings/`, `decorations/`, `homes/`, `parks/`, `advisers/`: models supplied by the owner and coloured in Blender by Gemini for Syncity Unlimited. The source and licence of the original uncoloured packs are not recorded here.
+
+## Approved interface font (29 December 2026)
+
+`assets/fonts/SpaceGrotesk-*.ttf` (with licence `assets/fonts/OFL-space-grotesk.txt`): Space Grotesk Regular and Bold, Copyright 2020 The Space Grotesk Project Authors ([upstream](https://github.com/floriankarsten/space-grotesk)), SIL Open Font License 1.1. Unmodified static files from the cloud machine’s open fonts collection; now the default interface font.
