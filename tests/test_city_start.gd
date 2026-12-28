@@ -8,6 +8,8 @@ static func run(assert_fn: Callable) -> void:
 	_test_basic_setup_and_protection(assert_fn)
 	_test_water_bridge_crossing(assert_fn)
 	_test_save_load_and_old_save(assert_fn)
+	_test_idle_budget_and_guide(assert_fn)
+	_test_lake_and_shore_avoidance(assert_fn)
 
 
 static func _test_basic_setup_and_protection(assert_fn: Callable) -> void:
@@ -117,3 +119,42 @@ static func _test_save_load_and_old_save(assert_fn: Callable) -> void:
 
 static func _on_edge(t: Vector2i, w: int, h: int) -> bool:
 	return t.x == 0 or t.y == 0 or t.x == w - 1 or t.y == h - 1
+
+
+static func _test_idle_budget_and_guide(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(7, 48, 48)
+	world.terrain.heights.fill(2.0)
+	var info: Dictionary = CityStart.setup(world)
+	var funds: int = world.funds
+	assert_fn.call(world.road_graph.total_upkeep() == 0 and world.transit.upkeep() == 0, "CityStart: historic infrastructure has no city upkeep")
+	assert_fn.call(GuidePanel.first_open_step(world) == 0, "CityStart: historic highway does not complete the first guide step")
+	world.tick(30 * 24)
+	assert_fn.call(world.month_count >= 24 and world.funds == funds, "CityStart: 24 unattended months keep all starting money")
+	var saved: SimWorld = SaveLoad.load_from_dict(SaveLoad.save_to_dict(world))
+	assert_fn.call(saved != null and saved.road_graph.total_upkeep() == 0 and saved.transit.upkeep() == 0, "CityStart: historic upkeep immunity survives a save")
+	# Ordinary streets still incur normal upkeep and count toward the guide.
+	var placed: bool = world.command_bus.place_road(Vector2i(2, 2), Vector2i(13, 2), "street")
+	assert_fn.call(placed and world.road_graph.total_upkeep() == 12, "CityStart: twelve player streets retain their normal upkeep")
+	assert_fn.call(placed and GuidePanel.first_open_step(world) == 1, "CityStart: twelve player streets complete the guide's road step")
+	assert_fn.call(not (info["highway"] as Array).is_empty(), "CityStart: budget test really has an inherited highway")
+
+
+static func _test_lake_and_shore_avoidance(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(23, 48, 48)
+	world.terrain.heights.fill(3.0)
+	for y: int in range(13, 35):
+		for x: int in range(17, 32):
+			var inner: bool = x >= 20 and x <= 28 and y >= 16 and y <= 31
+			world.terrain.set_corner_height(x, y, -3.0 if inner else 0.6)
+	var highway: Array[Vector2i] = CityStart.route_corridor(world, Vector2i(0, 22), Vector2i(45, 22))
+	var forbidden: Dictionary = {}
+	var avoided: bool = highway.size() > 45
+	for t: Vector2i in highway:
+		forbidden[t] = true
+		avoided = avoided and world.terrain.get_tile_height(t.x, t.y) >= world.terrain.sea_level + CityStart.SHORE_HEIGHT
+	assert_fn.call(avoided, "CityStart: highway takes an inland detour around a lake and its beach")
+	var rail: Array[Vector2i] = CityStart.route_corridor(world, Vector2i(0, 27), Vector2i(45, 27), forbidden)
+	var rail_avoided: bool = rail.size() > 45
+	for t: Vector2i in rail:
+		rail_avoided = rail_avoided and not forbidden.has(t) and world.terrain.get_tile_height(t.x, t.y) >= world.terrain.sea_level + CityStart.SHORE_HEIGHT
+	assert_fn.call(rail_avoided, "CityStart: railway avoids the lake, beach and highway when there is a land route")

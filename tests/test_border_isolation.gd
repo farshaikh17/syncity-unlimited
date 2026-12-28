@@ -65,9 +65,9 @@ static func _test_no_smoke_noise_or_roads_cross_border_but_trade_works(assert_fn
 	assert_fn.call(is_zero_approx(city_b.civics.avg_air), "BorderIsolation: clean city B has zero air pollution despite smoky neighbour A")
 
 	# 2. No noise crosses the border.
-	city_b.noise_pollution.step(city_b)
+	NoiseSystem.step_month(city_b)
 	var max_noise: float = 0.0
-	for v: float in city_b.noise_pollution.layer.raw_floats():
+	for v: float in city_b.noise_layer.raw_floats():
 		max_noise = maxf(max_noise, v)
 	assert_fn.call(is_zero_approx(max_noise), "BorderIsolation: empty city B has zero noise from neighbour A")
 

@@ -189,6 +189,13 @@ func _rebuild_chunk(chunk_coord: Vector2i) -> void:
 func _emit_road_tile(st: SurfaceTool, t: Vector2i, ts: float) -> void:
 	var r_type: String = sim_world.road_graph.get_road_type(t)
 	var mask: int = sim_world.road_graph.get_neighbor_mask(t)
+	# The historic highway continues beyond the playable map. Draw the normal
+	# highway arms to the edge rather than a capped strip of asphalt.
+	if sim_world.road_graph.extras.historic.has(t):
+		for i: int in range(4):
+			var next: Vector2i = t + RoadGraph.DIRS[i]
+			if not sim_world.terrain.in_tile_bounds(next.x, next.y):
+				mask |= 1 << i
 	var deg: int = (mask & 1) + ((mask >> 1) & 1) + ((mask >> 2) & 1) + ((mask >> 3) & 1)
 	var level: int = sim_world.road_graph.get_level(t)
 	if level == RoadGraph.LEVEL_TUNNEL:
@@ -227,7 +234,7 @@ func _emit_road_tile(st: SurfaceTool, t: Vector2i, ts: float) -> void:
 		if (mask & (1 << i)) != 0:
 			# Where a wide road meets a narrow one both sides of the seam use the narrow width, so the kerbs join up.
 			var beside: String = broken[i] if broken.has(i) else sim_world.road_graph.get_road_type(t + RoadGraph.DIRS[i])
-			widths[i] = minf(half_road, StreetEdges.half_width(beside, ts))
+			widths[i] = minf(half_road, StreetEdges.half_width(beside if not beside.is_empty() else r_type, ts))
 	for line: Array in StreetEdges.lines(widths, half_road, ts):
 		_emit_edge(st, t, Vector2(cx, cz), line[0] as PackedVector2Array, line[1] as PackedVector2Array, r_type, is_bridge)
 
@@ -725,6 +732,11 @@ func _emit_curvy_tile(st: SurfaceTool, t: Vector2i, ts: float, piece: Dictionary
 			_ribbon_seg(st, t, at, side, s, 0.35, 0.62, CONCRETE)
 			for s2: float in [-1.0, 1.0]:
 				_ribbon_seg(st, t, at, side, s, 0.08, 0.235, PAINT, s2 * ts * 0.40)
+				# Carry the existing straight highway's lane markings through curves.
+				if s == 3 or s == 4:
+					var offsets: PackedFloat32Array = PackedFloat32Array([0.15, 0.27]) if r_type == "expressway" else PackedFloat32Array([0.20])
+					for offset: float in offsets:
+						_ribbon_seg(st, t, at, side, s, 0.06, 0.235, PAINT, s2 * ts * offset)
 	for s2: float in [-1.0, 1.0]:
 		for s: int in range(steps):
 			var kerb: PackedVector2Array = PackedVector2Array([at[s] + side[s] * half_road * s2, at[s + 1] + side[s + 1] * half_road * s2])

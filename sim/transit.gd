@@ -878,7 +878,13 @@ func upkeep() -> int:
 		var line: Dictionary = line_v as Dictionary
 		total += _stop_and_vehicle_upkeep(line)
 	for mode_v: Variant in tracks.keys():
-		total += float((tracks[mode_v] as Dictionary).size()) * float(get_def(str(mode_v)).get("track_upkeep", 0))
+		var mode_tracks: Dictionary = tracks[mode_v] as Dictionary
+		var paid_tiles: int = mode_tracks.size()
+		if str(mode_v) == "train":
+			for tile: Vector2i in historic_rail:
+				if mode_tracks.has(tile):
+					paid_tiles -= 1
+		total += float(paid_tiles) * float(get_def(str(mode_v)).get("track_upkeep", 0))
 	return roundi(total)
 
 

@@ -63,7 +63,16 @@ func _run_captures() -> void:
 	_vp.add_child(_main)
 	await _wait_frames(3)
 
-	_world = ShowcaseBuilder.build_showcase_world() if _block_theme.is_empty() else ShowcaseBlock.build(_block_theme)
+	var starter: bool = _only.has("starter_overview") or _only.has("starter_highway")
+	if starter:
+		var host: WorldHost = _main.get("world_host") as WorldHost
+		_world = host.new_world_on_plot(0, "Historic routes review")
+		if _world == null:
+			printerr("[CAPTURE] Cannot open starter plot")
+			quit(1)
+			return
+	else:
+		_world = ShowcaseBuilder.build_showcase_world() if _block_theme.is_empty() else ShowcaseBlock.build(_block_theme)
 	var gs: GameSettings = GameSettings.new()
 	gs.apply_preset(_preset)
 	gs.auto_performance = false
@@ -123,7 +132,14 @@ func _run_captures() -> void:
 		{"name": "zoning", "focus": Vector3(70.0 * ts, 2.5, 66.0 * ts), "dist": 200.0, "yaw": -30.0, "pitch": 46.0, "time": 0.46, "ui": true, "info": InfoViewOverlay.ViewMode.ZONES},
 	]
 
-	if not _block_theme.is_empty():
+	if starter:
+		var anchor: Vector2i = CityStart.highway_anchor_tile(_world)
+		var road_focus: Vector3 = Vector3((float(anchor.x) + 0.5) * ts, _world.terrain.get_tile_height(anchor.x, anchor.y), (float(anchor.y) + 0.5) * ts)
+		shots = [
+			{"name": "starter_overview", "focus": Vector3(_world.width * ts * 0.5, 0.0, _world.height * ts * 0.5), "dist": float(maxi(_world.width, _world.height)) * ts * 0.85, "yaw": -30.0, "pitch": 65.0, "time": 0.50, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
+			{"name": "starter_highway", "focus": road_focus, "dist": 110.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
+		]
+	elif not _block_theme.is_empty():
 		shots = ShowcaseBlock.shots(ts)
 
 	var report: Dictionary = {

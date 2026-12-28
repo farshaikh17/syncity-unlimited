@@ -717,6 +717,9 @@ func total_upkeep() -> int:
 		_upkeep_dirty = false
 		_cached_upkeep = 0
 		for t_v: Variant in road_tiles.keys():
+			# Existing regional infrastructure is maintained outside the city budget.
+			if extras.historic.has(t_v):
+				continue
 			var r_t: String = str(road_tiles[t_v])
 			_cached_upkeep += roundi(float(get_road_def(r_t).get("upkeep", 1)) * (LEVEL_COST[get_level(t_v as Vector2i)] if not extras.levels.is_empty() else 1.0))
 	return _cached_upkeep

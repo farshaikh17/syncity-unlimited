@@ -9,7 +9,9 @@ const NO_HIGHWAY_CONNECTION_MSG: String = "Connect a road to the highway so peop
 const EDGE_MARGIN: int = 4
 const RAIL_SEPARATION: int = 6
 const TOWN_RAIL_OFFSET: int = 4
-const WATER_STEP_COST: float = 4.5
+const WATER_STEP_COST: float = 30.0
+const SHORE_STEP_COST: float = 10.0
+const SHORE_HEIGHT: float = 1.5
 const TURN_PENALTY: float = 0.35
 const DIRS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
 
@@ -255,7 +257,7 @@ static func pick_edge_entry_on_side(world: SimWorld, side: String, target: Vecto
 				t = Vector2i(w - 1, i)
 		if avoid.has(t):
 			continue
-		var water_pen: float = 30.0 if world.terrain.is_water_tile(t.x, t.y) else 0.0
+		var water_pen: float = _shore_penalty(world.terrain, t, 90.0, 35.0)
 		var steep_pen: float = 15.0 if world.terrain.is_too_steep(t.x, t.y) else 0.0
 		var dist: float = float(absi(t.x - target.x) + absi(t.y - target.y))
 		var score: float = dist + water_pen + steep_pen + _tile_slope(world.terrain, t.x, t.y) * 2.0
@@ -281,7 +283,7 @@ static func pick_best_edge_entry(world: SimWorld, target: Vector2i, avoid: Dicti
 	var best_score: float = INF
 	for side: String in NeighbourSystem.SIDES:
 		var t: Vector2i = pick_edge_entry_on_side(world, side, target, avoid)
-		var water_pen: float = 25.0 if world.terrain.is_water_tile(t.x, t.y) else 0.0
+		var water_pen: float = _shore_penalty(world.terrain, t, 90.0, 35.0)
 		var steep_pen: float = 12.0 if world.terrain.is_too_steep(t.x, t.y) else 0.0
 		var score: float = float(absi(t.x - target.x) + absi(t.y - target.y)) + water_pen + steep_pen
 		if score < best_score:
@@ -330,7 +332,7 @@ static func _pick_rail_entry(world: SimWorld, hw_side: String, hw_start: Vector2
 		for dx: int in range(-RAIL_SEPARATION, RAIL_SEPARATION + 1):
 			avoid[hw_start + Vector2i(dx, dy)] = true
 	var same_tile: Vector2i = pick_edge_entry_on_side(world, hw_side, rail_target, avoid)
-	if not forbidden.has(same_tile) and not world.terrain.is_water_tile(same_tile.x, same_tile.y):
+	if not avoid.has(same_tile) and not world.terrain.is_water_tile(same_tile.x, same_tile.y):
 		return {"side": hw_side, "tile": same_tile}
 	return pick_best_edge_entry(world, rail_target, avoid)
 
@@ -340,6 +342,8 @@ static func route_corridor(world: SimWorld, start: Vector2i, goal: Vector2i, for
 	var w: int = world.width
 	var h: int = world.height
 	if not world.terrain.in_tile_bounds(start.x, start.y) or not world.terrain.in_tile_bounds(goal.x, goal.y):
+		return []
+	if forbidden.has(start) or forbidden.has(goal):
 		return []
 	if start == goal:
 		return [start]
@@ -395,7 +399,7 @@ static func route_corridor(world: SimWorld, start: Vector2i, goal: Vector2i, for
 				open.push(ng + heur, next_idx)
 
 	if not found:
-		return TilePicking.axis_line_to_tiles(start, goal, Rect2i(0, 0, w, h))
+		return [] # Never cut through a forbidden corridor when no legal path exists.
 
 	var rev: Array[Vector2i] = []
 	var idx: int = goal_idx
@@ -419,6 +423,8 @@ static func _step_cost(world: SimWorld, _cx: int, _cy: int, h_cur: float, nx: in
 		var dh: float = absf(h_next - h_cur)
 		var slope: float = _tile_slope(world.terrain, nx, ny)
 		cost += dh * 1.4 + slope * 0.9
+		if h_next < world.terrain.sea_level + SHORE_HEIGHT:
+			cost += SHORE_STEP_COST
 		if slope > RoadGraph.MAX_ROAD_SLOPE or dh > RoadGraph.MAX_ROAD_SLOPE:
 			cost += 12.0
 		elif world.terrain.is_too_steep(nx, ny):
@@ -493,6 +499,12 @@ static func _grade_dry_bed(world: SimWorld, path: Array[Vector2i], levels: Packe
 				changed_any = true
 	if changed_any:
 		world.wide.terrain_changed.emit(Rect2i(0, 0, world.width, world.height))
+
+
+static func _shore_penalty(terrain: TerrainMap, tile: Vector2i, water_cost: float, shore_cost: float) -> float:
+	if terrain.is_water_tile(tile.x, tile.y):
+		return water_cost
+	return shore_cost if terrain.get_tile_height(tile.x, tile.y) < terrain.sea_level + SHORE_HEIGHT else 0.0
 
 
 static func _tile_slope(terrain: TerrainMap, tx: int, ty: int) -> float:
