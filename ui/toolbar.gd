@@ -266,6 +266,9 @@ var _glow_time: float = 0.0
 var _root_box: VBoxContainer
 var _tray: PanelContainer
 var _tray_row: GridContainer
+var _preview_row: HBoxContainer
+var _preview_panel: PanelContainer
+var _preview_picture: CardPicture
 var _info: Label
 var _info_name: Label
 var _info_stats: Label
@@ -553,6 +556,12 @@ func _build_ui() -> void:
 	_root_box = root_box
 	root_box.resized.connect(_fit_cards)
 
+	# Separate the selected tool preview from the horizontal tray, as in the approved mock-up.
+	_preview_row = HBoxContainer.new()
+	_preview_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_preview_row.add_theme_constant_override("separation", 8)
+	root_box.add_child(_preview_row)
+
 	var opt_pair: Array = UiTheme.make_frosted_panel(12.0, 10.0, 12.0, 10.0, UiTheme.RADIUS_PANEL, false)
 	_options_panel = opt_pair[0] as PanelContainer
 	var opt_body: MarginContainer = opt_pair[1] as MarginContainer
@@ -571,7 +580,11 @@ func _build_ui() -> void:
 	_tree_options.visible = false
 	opt_body.add_child(_tree_options)
 	_options_panel.visible = false
-	root_box.add_child(_options_panel)
+	_preview_row.add_child(_options_panel)
+	var spacer: Control = Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_preview_row.add_child(spacer)
 
 	var tray_pair: Array = UiTheme.make_frosted_panel(16.0, 14.0, 16.0, 14.0, UiTheme.RADIUS_PANEL, false)
 	_tray = tray_pair[0] as PanelContainer
@@ -596,12 +609,9 @@ func _build_ui() -> void:
 	header.add_child(close)
 	_tray_close_icon = close.get_child(0) as ToolIcon
 
-	var body := HBoxContainer.new()
-	body.add_theme_constant_override("separation", 14)
-	tray_box.add_child(body)
 	var grid := VBoxContainer.new()
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_child(grid)
+	tray_box.add_child(grid)
 	_tray_row = GridContainer.new()
 	_tray_row.add_theme_constant_override("h_separation", int(CARD_GAP))
 	_tray_row.add_theme_constant_override("v_separation", int(CARD_GAP))
@@ -618,21 +628,34 @@ func _build_ui() -> void:
 	_page_row.add_child(_page_label)
 	_next_page = _page_button("›", "Next page", 1)
 
-	body.add_child(VSeparator.new())
+	var preview_pair: Array = UiTheme.make_frosted_panel(12.0, 10.0, 12.0, 10.0, UiTheme.RADIUS_PANEL, false)
+	_preview_panel = preview_pair[0] as PanelContainer
+	var preview_body: MarginContainer = preview_pair[1] as MarginContainer
+	_preview_panel.size_flags_vertical = Control.SIZE_SHRINK_END
+	_preview_row.add_child(_preview_panel)
 	var details := ScrollContainer.new()
-	details.custom_minimum_size = Vector2(DETAIL_WIDTH, 150)
+	details.custom_minimum_size = Vector2(DETAIL_WIDTH, 220)
 	details.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	body.add_child(details)
+	preview_body.add_child(details)
 	var detail_column := VBoxContainer.new()
 	detail_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	detail_column.add_theme_constant_override("separation", 8)
+	detail_column.add_theme_constant_override("separation", 6)
 	details.add_child(detail_column)
-	_info_name = UiTheme.label("", 22, UiTheme.HEADLINE)
+	_info_name = UiTheme.label("", 20, UiTheme.HEADLINE)
 	_info = UiTheme.label("", 14, UiTheme.MUTED)
 	_info_stats = UiTheme.label("", 14)
-	for label: Label in [_info_name, _info, _info_stats]:
+	_info_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail_column.add_child(_info_name)
+	_preview_picture = CardPicture.create("")
+	_preview_picture.custom_minimum_size = Vector2(0, 76)
+	detail_column.add_child(_preview_picture)
+	for label: Label in [_info_stats, _info]:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		detail_column.add_child(label)
+	# Both layers tuck away together when the player picks a tool or draws.
+	_tray.visibility_changed.connect(_sync_preview_visibility)
+	_options_panel.visibility_changed.connect(_sync_preview_visibility)
+	_sync_preview_visibility()
 
 	# 9-group Daylight floating dock centred along the bottom edge (14 px margin).
 	var middle: CenterContainer = CenterContainer.new()
@@ -654,6 +677,11 @@ func _build_ui() -> void:
 	for g: Dictionary in DOCK_GROUPS:
 		row.add_child(_dock_button(g))
 	UiTheme.add_listener(_restyle)
+
+
+func _sync_preview_visibility() -> void:
+	_preview_panel.visible = _tray.visible
+	_preview_row.visible = _preview_panel.visible or _options_panel.visible
 
 
 func _dock_button(g: Dictionary) -> Button:
@@ -909,6 +937,10 @@ func _explain(btn: Button) -> void:
 		return
 	var item: Dictionary = _cards[btn] as Dictionary
 	_info_name.text = _card_title(item)
+	var picture_id: String = CardPicture.id_of(item)
+	if _preview_picture.picture_id != picture_id or _preview_picture.locked != btn.disabled:
+		_preview_picture.show_id(picture_id, btn.disabled)
+	_preview_picture.visible = _preview_picture.has_picture()
 	_info.text = _detail_text(item)
 	var rows: PackedStringArray = []
 	if btn.disabled:
@@ -924,6 +956,8 @@ func _explain(btn: Button) -> void:
 		rows.append("Each month    " + UiTheme.money(int(def["upkeep"])))
 	if int(def.get("radius_tiles", 0)) > 0:
 		rows.append("Reach    %d tiles" % int(def["radius_tiles"]))
+	if int(def.get("jobs", def.get("landmark_jobs", 0))) > 0:
+		rows.append("Jobs    %s" % UiTheme.number(int(def.get("jobs", def.get("landmark_jobs", 0)))))
 	_info_stats.text = "\n".join(rows)
 
 
@@ -957,10 +991,14 @@ func _short_lock(item: Dictionary) -> String:
 func _fit_cards() -> void:
 	if _cards.is_empty() or not is_inside_tree():
 		return
-	var room: float = get_viewport().get_visible_rect().size.x - _root_box.offset_left + _root_box.offset_right - DETAIL_WIDTH - 68.0
-	var columns: int = clampi(floori((room + CARD_GAP) / (MIN_CARD_WIDTH + CARD_GAP)), 1, 3)
-	_tray_row.columns = columns
-	var width: float = clampf(floorf((room - (columns - 1) * CARD_GAP) / columns), MIN_CARD_WIDTH, 192.0)
+	var room: float = get_viewport().get_visible_rect().size.x - _root_box.offset_left + _root_box.offset_right - 32.0
+	var visible_count: int = 0
+	for btn: Button in _cards:
+		if btn.visible:
+			visible_count += 1
+	var layout: Vector2 = card_layout(maxi(1, visible_count), room)
+	_tray_row.columns = int(layout.x)
+	var width: float = layout.y
 	for btn: Button in _cards:
 		btn.custom_minimum_size = Vector2(width, 128.0)
 
