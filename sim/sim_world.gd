@@ -984,6 +984,15 @@ func get_placement_problem(def_id: String, tile: Vector2i) -> String:
 					near_water = near_water or terrain.is_water_tile(x + dx, y + dy)
 	if bool(def.get("requires_water", false)) and not near_water:
 		return "The %s must be right beside water" % def_name
+	# A mine, well or farm only works where there is something in the ground to take out. Without this
+	# check, place_utility refuses the building silently and the player is never told why.
+	if kind == "extractor":
+		var res: String = str(def.get("resource", ""))
+		var sz: Vector2i = Vector2i(int(sz_arr[0]), int(sz_arr[1]))
+		if not deposits.can_extract(def, tile, sz):
+			if int(deposits.total(res)) <= 0:
+				return "There is no %s in the ground here to mine, and this map has no %s deposits at all." % [res, res]
+			return "There is no %s in the ground here to mine, and %s deposits are elsewhere on the land." % [res, res.capitalize()]
 	return ""
 
 

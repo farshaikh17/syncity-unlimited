@@ -46,10 +46,15 @@ static func run(assert_fn: Callable) -> void:
 	u.undo()
 	w.command_bus.place_road(Vector2i(50, 50), Vector2i(60, 50), "street")
 	assert_fn.call(not u.can_redo(), "A new build ends redo")
-	# Bulldozing is not part of undo and does not break it.
+	# Bulldozing is part of undo and takes back what it removes.
 	var before_steps: int = u.undo_count()
-	w.command_bus.bulldoze(Rect2i(50, 50, 3, 1))
-	assert_fn.call(u.undo_count() == before_steps, "Bulldozing is not an undo step")
+	var road_tiles_before: int = w.road_graph.road_tiles.size()
+	assert_fn.call(w.command_bus.bulldoze(Rect2i(50, 50, 3, 1)), "Bulldozing removes the road tiles")
+	assert_fn.call(w.road_graph.road_tiles.size() < road_tiles_before, "Bulldozing cleared road tiles")
+	assert_fn.call(u.undo_count() == before_steps + 1, "Bulldozing is an undo step")
+	u.undo()
+	assert_fn.call(w.road_graph.road_tiles.size() == road_tiles_before, "Undo takes the bulldoze back and restores the road")
+	assert_fn.call(u.can_redo() and u.redo_count() >= 1, "The undone bulldoze can be redone")
 	# Fifty steps at most.
 	w.funds = 100_000_000
 	for i: int in range(60):

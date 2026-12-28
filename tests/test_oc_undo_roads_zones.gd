@@ -42,9 +42,13 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(left == 0, "Undo roads zones: undo clears the zone (%d left)" % left)
 	assert_fn.call(world.funds == before_zone, "Undo roads zones: undo gives the zone money back (%d vs %d)" % [world.funds, before_zone])
 
-	# Bulldozing removes what it touches but is not part of undo (it cannot bring things back).
+	# Bulldozing removes what it touches and is part of undo, so it can be taken back.
 	assert_fn.call(world.command_bus.place_road(Vector2i(10, 40), Vector2i(30, 40), "street"), "Undo roads zones: another road is built")
 	var steps_before: int = u.undo_count()
+	var road_tiles_before: int = world.road_graph.road_tiles.size()
 	assert_fn.call(world.command_bus.bulldoze(Rect2i(10, 40, 21, 1)), "Undo roads zones: bulldozing removes the road")
 	assert_fn.call(world.road_graph.road_tiles.size() == 0, "Undo roads zones: bulldozing clears the road tiles")
-	assert_fn.call(u.undo_count() == steps_before, "Undo roads zones: bulldozing is not an undo step")
+	assert_fn.call(u.undo_count() == steps_before + 1, "Undo roads zones: bulldozing is an undo step")
+	u.undo()
+	assert_fn.call(world.road_graph.road_tiles.size() == road_tiles_before, "Undo roads zones: undo brings the bulldozed road back")
+	assert_fn.call(u.can_redo(), "Undo roads zones: the undone bulldoze can be redone")
