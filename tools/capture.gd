@@ -186,10 +186,7 @@ func _run_captures() -> void:
 				quit(1)
 				return
 			region.record_world(city, "")
-			var menu: MainMenu = _main.get_node("MainMenu") as MainMenu
-			menu.show_start(false)
-			var screen: RegionScreen = (_main.get("world_host") as WorldHost).region_screen
-			screen.open(region, null, true)
+			var screen: RegionScreen = _show_capture_region(region)
 			screen._route_toggle.button_pressed = true
 			screen._selected = id
 			screen._update_buttons()
@@ -227,10 +224,7 @@ func _run_captures() -> void:
 				return
 			region.record_world(city, "")
 			region.plots[target]["status"] = "free"
-			var menu: MainMenu = _main.get_node("MainMenu") as MainMenu
-			menu.show_start(false)
-			var screen: RegionScreen = (_main.get("world_host") as WorldHost).region_screen
-			screen.open(region, null, true)
+			var screen: RegionScreen = _show_capture_region(region)
 			screen._selected = target
 			screen._update_buttons()
 			screen._canvas.queue_redraw()
@@ -241,10 +235,7 @@ func _run_captures() -> void:
 		elif str(shot["name"]) in ["ui_mumbai_region", "ui_mumbai_site_choice"]:
 			var region: RegionMap = RegionMap.new()
 			region.generate(RegionLand.MUMBAI_SEED)
-			var menu: MainMenu = _main.get_node("MainMenu") as MainMenu
-			menu.show_start(false)
-			var screen: RegionScreen = (_main.get("world_host") as WorldHost).region_screen
-			screen.open(region, null, true)
+			var screen: RegionScreen = _show_capture_region(region)
 			if str(shot["name"]) == "ui_mumbai_site_choice":
 				for id: int in screen._site_profiles:
 					if screen._site_profiles[id]["dry"] == 0.0:
@@ -300,6 +291,20 @@ func _run_captures() -> void:
 		_out_png_dir, int(report["pop"]), int(report["jobs"]), int(report["buildings"]), int(report["problem_icons"]), str(report["gpu"])
 	])
 	quit(0)
+
+
+
+## The capture's menu and map must refer to the same fixture region. Restore the
+## running game's provider afterwards, since later shots may use its real region.
+func _show_capture_region(region: RegionMap) -> RegionScreen:
+	var menu: MainMenu = _main.get_node("MainMenu") as MainMenu
+	var provider: Callable = menu.region_provider
+	menu.region_provider = func() -> RegionMap: return region
+	menu.show_start(false)
+	menu.region_provider = provider
+	var screen: RegionScreen = (_main.get("world_host") as WorldHost).region_screen
+	screen.open(region, null, true)
+	return screen
 
 
 func _apply_shot(shot: Dictionary) -> void:

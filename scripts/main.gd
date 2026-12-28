@@ -83,6 +83,8 @@ var _days_due: float = 0.0
 var _parts_run: int = 0
 ## True once the player has started or opened a city, so test tools never overwrite the player's saves.
 var _is_players_city: bool = false
+## Separate preference for the last city actually played, not the newest recovery file.
+var _last_played_marker: String = SaveFiles.LAST_PLAYED
 ## True while the town behind the title screen is loaded. It is never played or saved.
 var _showcase: bool = false
 ## Seconds of play since the city was last written to disk.
@@ -409,13 +411,7 @@ static func load_showcase() -> SimWorld:
 
 
 func _load_last_city() -> SimWorld:
-	for entry: Dictionary in SaveFiles.list():
-		if not str(entry["path"]).ends_with(".city"):
-			continue
-		var world: SimWorld = SaveLoad.load_from_file(str(entry["path"]))
-		if world != null:
-			return world
-	return null
+	return SaveFiles.load_last_played(_last_played_marker)
 
 
 ## Return through a real save, never via a dummy city or a lost unsaved city.
@@ -509,14 +505,19 @@ func _load_city(path: String) -> void:
 	if world == null:
 		main_menu.show_message("This save could not be opened. It may be damaged or too old.")
 		return
+	var played_path: String = path
 	var make_sample_copy: bool = path == SaveFiles.RESIDENTIAL_SAMPLE
 	if make_sample_copy:
 		var sample_region: RegionMap = RegionMap.load_or_create(world.wide.region_seed)
 		var copy_path: String = str(sample_region.plots[world.wide.plot_id].get("save", ""))
-		var existing: SimWorld = SaveFiles.load_newest(copy_path) if not copy_path.is_empty() else null
-		if existing != null:
-			world = existing
-			make_sample_copy = false
+		if not copy_path.is_empty():
+			for candidate: String in SaveFiles.newest_paths(copy_path):
+				var existing: SimWorld = SaveLoad.load_from_file(candidate)
+				if existing != null:
+					world = existing
+					played_path = candidate
+					make_sample_copy = false
+					break
 	if _is_players_city and _unsaved_seconds > 0.0:
 		var recovery: String = SaveFiles.before_load_path(sim_world.city_name, path)
 		if not SaveLoad.save_to_file(sim_world, recovery, sim_world.city_name + " (before loading)"):
@@ -525,14 +526,18 @@ func _load_city(path: String) -> void:
 	if make_sample_copy:
 		world.city_name = SaveFiles.unique_name(world.city_name)
 		SaveFiles.ensure_dir()
-		if not SaveLoad.save_to_file(world, SaveFiles.path_for(world.city_name)):
+		played_path = SaveFiles.path_for(world.city_name)
+		if not SaveLoad.save_to_file(world, played_path):
 			main_menu.show_message("The sample city could not be copied to your saves.")
 			return
 	if not path.ends_with(".city"):
 		world.city_name = SaveFiles.unique_name("My First City")
 	var went_back: bool = _is_players_city and sim_world.city_name == world.city_name
+	# Old saves may be assigned a region/plot on bind; keep both identities.
+	var source: Dictionary = {"region": world.wide.region_seed, "plot": world.wide.plot_id}
 	bind_world(world)
 	_is_players_city = true
+	SaveFiles.remember_played(world, played_path, _last_played_marker, source)
 	if make_sample_copy:
 		world_host.record_now()
 	if went_back:
@@ -556,8 +561,11 @@ func _show_wait(text: String) -> void:
 
 func save_city() -> bool:
 	SaveFiles.ensure_dir()
-	var ok: bool = SaveLoad.save_to_file(sim_world, SaveFiles.path_for(sim_world.city_name))
+	var path: String = SaveFiles.path_for(sim_world.city_name)
+	var ok: bool = SaveLoad.save_to_file(sim_world, path)
 	if ok:
+		if _is_players_city:
+			SaveFiles.remember_played(sim_world, path, _last_played_marker)
 		_unsaved_seconds = 0.0
 	return ok
 
