@@ -27,6 +27,30 @@ static func run(assert_fn: Callable) -> void:
 	var mumbai_screen: RegionScreen = RegionScreen.new()
 	mumbai_screen.open(mumbai, null, true)
 	assert_fn.call(mumbai_screen._title.text == "Mumbai region", "Mumbai region: menu identifies the real region")
+	var water_id: int = -1
+	var dry_id: int = -1
+	var profiles_match: bool = true
+	for plot_id: int in mumbai_screen._site_profiles:
+		var profile: Dictionary = mumbai_screen._site_profiles[plot_id]
+		profiles_match = profiles_match and is_equal_approx(float(profile["buildable"]), coast.buildable_share(mumbai.plot_origin(plot_id), mumbai.plot_dims(plot_id), RegionScreen.SITE_SAMPLE_STEP))
+		if profile["dry"] == 0.0:
+			water_id = plot_id
+		elif profile["buildable"] > 0.0:
+			dry_id = plot_id
+	assert_fn.call(profiles_match and water_id >= 0 and dry_id >= 0, "Mumbai region: actual plot samples distinguish open water and buildable terrain")
+	if water_id >= 0:
+		mumbai_screen._selected = water_id
+		mumbai_screen._update_buttons()
+		assert_fn.call(mumbai_screen._info.text.contains("0.0% dry") and mumbai_screen._info.text.contains("Raise land before building") and mumbai_screen._found.visible, "Mumbai region: water plot warns before building while retaining terraforming start")
+		assert_fn.call(mumbai_screen._plot_choice.get_item_text(mumbai_screen._plot_choice.selected).ends_with("Water"), "Mumbai region: plot list identifies water without clicking each plot")
+		var water_pick: Array[int] = []
+		mumbai_screen.found_requested.connect(func(id: int, _name: String) -> void: water_pick.append(id))
+		mumbai_screen._travel()
+		assert_fn.call(water_pick == [water_id], "Mumbai region: water plot remains selectable")
+	if dry_id >= 0:
+		mumbai_screen._selected = dry_id
+		mumbai_screen._update_buttons()
+		assert_fn.call(mumbai_screen._info.text.contains("Terrain estimate:") and mumbai_screen._info.text.contains("buildable") and not mumbai_screen._info.text.contains("No dry ground"), "Mumbai region: available dry land shows a sampled estimate")
 	mumbai_screen.free()
 	var region: RegionMap = RegionMap.new()
 	region.generate(97)
@@ -130,6 +154,7 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(screen._route_toggle.visible and screen._route_legend.visible and screen._route_plans.has(0), "Region menu: route highlighting and legend are available before selecting a plot")
 	screen._route_toggle.button_pressed = true
 	assert_fn.call(screen._route_toggle.button_pressed and screen._route_summary[0]["highway"] and screen._route_summary[0]["rail"], "Region menu: highlight control and recorded route summary include both kinds")
+	assert_fn.call(not screen._site_profiles.has(0), "Region menu: saved city uses its own terraformed preview, not original site estimates")
 	assert_fn.call(screen._selected == -1 and not screen._back.visible and not screen._fund.visible, "Region menu: new player has no fake active city or funding action")
 	assert_fn.call(screen._canvas.offset_left == 0.0 and screen._canvas.offset_top == RegionScreen.TITLE_TOP, "Region menu: title map begins below the controls")
 	assert_fn.call(screen._canvas.offset_bottom == -16.0 and screen._canvas.offset_right == -RegionScreen.TITLE_DETAILS_WIDTH and screen._actions.vertical, "Region menu: map uses full height with details beside it, not covering it")

@@ -34,6 +34,10 @@ var _route_toggle: CheckBox
 var _route_legend: Label
 var _route_summary: Dictionary = {}
 var _legacy_plans: Array[int] = []
+var _site_profiles: Dictionary = {}
+## Sampling only, using the same buildability rule as RegionLand. No prediction
+## of the city's future population, cost or actual building capacity.
+const SITE_SAMPLE_STEP: int = 16
 const TITLE_TOP: float = 112.0
 const TITLE_DETAILS_WIDTH: float = 340.0
 
@@ -74,10 +78,22 @@ func open(p_region: RegionMap, p_world: SimWorld, title_mode: bool = false) -> v
 	_route_legend.visible = title_mode
 	_plot_choice.clear()
 	_plot_choice.add_item("Choose a plot", -1)
+	_site_profiles.clear()
+	var land: RegionLand = RegionLand.new(p_region.seed_value, p_region.land_version)
 	for p: Dictionary in p_region.plots:
-		if (p["rect"] as Rect2i).has_area():
-			_plot_choice.add_item(str(p["name"]), int(p["id"]))
-	_landscape = _make_landscape(p_region.seed_value)
+		if not (p["rect"] as Rect2i).has_area():
+			continue
+		var id: int = int(p["id"])
+		var label: String = str(p["name"])
+		if title_mode:
+			if str(p["status"]) == "player":
+				label += " · Saved city"
+			else:
+				var profile: Dictionary = _site_profile(land, p_region.plot_origin(id), p_region.plot_dims(id))
+				_site_profiles[id] = profile
+				label += " · " + ("Water" if profile["dry"] == 0.0 else "%.1f%% buildable" % (100.0 * float(profile["buildable"])))
+		_plot_choice.add_item(label, id)
+	_landscape = _make_landscape(land)
 	_plans.clear()
 	_route_plans.clear()
 	_route_summary.clear()
@@ -176,7 +192,7 @@ func _build() -> void:
 	_plot_choice.custom_minimum_size = Vector2(200, 44)
 	_plot_choice.fit_to_longest_item = false
 	_plot_choice.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_plot_choice.tooltip_text = "Choose a plot by name, or click it on the map"
+	_plot_choice.tooltip_text = "Choose a plot by name, or click it on the map. Buildable percentages are terrain samples, not guaranteed building capacity."
 	UiTheme.enable_keyboard(_plot_choice)
 	_plot_choice.item_selected.connect(func(index: int) -> void:
 		_selected = _plot_choice.get_item_id(index) if index > 0 else -1
@@ -296,9 +312,9 @@ func _update_info() -> void:
 			elif _title_mode and _legacy_plans.has(id):
 				line += "\nChecking latest save…"
 		"town":
-			line += "  ·  a town of %s people. Build here to start your own city" % UiTheme.number(int(p["pop"]))
+			line += "  ·  a computer town of %s people. Build here to start your own city" % UiTheme.number(int(p["pop"]))
 		_:
-			line += "  ·  empty land"
+			line += "  ·  unclaimed plot" if _title_mode else "  ·  empty land"
 	if _world != null and id == _region.current_plot:
 		line += "  ·  you are here"
 	var nbs: PackedStringArray = PackedStringArray()
@@ -310,6 +326,13 @@ func _update_info() -> void:
 		var lvl: int = int(rich.get(k, 0))
 		if lvl > 0:
 			finds.append("%s (%s)" % [String(ResourceSystem.PRODUCT[k]), ["", "some", "plenty", "very rich"][lvl]])
+	if _title_mode and _site_profiles.has(id):
+		var profile: Dictionary = _site_profiles[id]
+		line += "\nTerrain estimate: %.1f%% dry · %.1f%% buildable" % [100.0 * float(profile["dry"]), 100.0 * float(profile["buildable"])]
+		if profile["dry"] == 0.0:
+			line += "\nNo dry ground in samples. Raise land before building."
+		elif profile["buildable"] == 0.0:
+			line += "\nNo buildable ground in samples. Flatten or raise land first."
 	_info.text = line + "\nGround: " + (", ".join(finds) if not finds.is_empty() else "poor in resources") + "\nNext to: " + ", ".join(nbs)
 	if _title_mode:
 		if _route_summary.has(id):
@@ -435,13 +458,25 @@ func _draw_skyline(p: Dictionary, r: Rect2) -> void:
 			_canvas.draw_rect(Rect2(r.position.x + 6.0 + float(i) * w + 2.0, base_y - h + 3.0, maxf(1.0, w - 5.0), 2.0), Color(1.0, 0.85, 0.5, 0.5), true)
 
 
+## Read-only sampling of the actual starting terrain. Saved cities are intentionally
+## excluded: their terraformed ground is painted from their own saved city plan.
+static func _site_profile(land: RegionLand, origin: Vector2i, dims: Vector2i) -> Dictionary:
+	var dry: int = 0
+	var total: int = 0
+	for y: int in range(0, dims.y, SITE_SAMPLE_STEP):
+		for x: int in range(0, dims.x, SITE_SAMPLE_STEP):
+			total += 1
+			if land.height(origin.x + x, origin.y + y) > 0.0:
+				dry += 1
+	return {"dry": float(dry) / float(maxi(1, total)), "buildable": land.buildable_share(origin, dims, SITE_SAMPLE_STEP)}
+
+
 ## The one landscape of the region, drawn from the same heights the city maps are cut from.
-func _make_landscape(region_seed: int) -> ImageTexture:
+func _make_landscape(land: RegionLand) -> ImageTexture:
 	var step: int = 8
 	var w: int = RegionMap.COLS * RegionLand.CELL_TILES / step
 	var h: int = RegionMap.ROWS * RegionLand.CELL_TILES / step
 	var img: Image = Image.create(w, h, false, Image.FORMAT_RGB8)
-	var land: RegionLand = RegionLand.new(region_seed, _region.land_version)
 	for y: int in range(h):
 		for x: int in range(w):
 			var v: float = land.height(x * step + step / 2, y * step + step / 2)
