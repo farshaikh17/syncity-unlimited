@@ -4,8 +4,8 @@ extends SceneTree
 ## For a non-rendering placement/configuration smoke test, add --validate-only after the preset.
 ## A rendered run requires a display and Forward+; never treats a headless image as evidence.
 
-const VIEWS: Array = [["near", 75.0, 0.42], ["usual", 150.0, 0.42], ["night", 90.0, 0.04]]
-const VARIANTS: Array[String] = ["baseline", "no_fog", "native_scale", "no_fxaa", "fsr"]
+const VIEWS: Array = [["near", 55.0, 0.42], ["usual", 150.0, 0.42], ["night", 90.0, 0.04]]
+const VARIANTS: Array[String] = ["baseline", "no_fog", "native_scale", "no_fxaa", "fsr", "bias_only", "fsr_bias"]
 const NEAR_TILE: Vector2i = Vector2i(68, 76)
 
 
@@ -22,6 +22,10 @@ func _go() -> void:
 	if not validate and (DisplayServer.get_name() == "headless" or RenderingServer.get_current_rendering_method() != "forward_plus"):
 		_fail("Forward+ with a display is required for comparable pictures")
 		return
+	var only: String = ""
+	for a: String in args:
+		if a.begins_with("--only="):
+			only = a.substr(7)
 	var preset: int = int(args[2]) if args.size() > 2 else 1
 	if preset < 0 or preset > 3:
 		_fail("Preset must be 0-3")
@@ -66,7 +70,7 @@ func _go() -> void:
 	if icons != null:
 		icons.set("visible", false)
 	var focus: Vector3 = world.terrain.tile_to_world(spot.x + size.x / 2, spot.y + size.y / 2)
-	var baseline: Dictionary = {"fog": env.fog_enabled, "scale": vp.scaling_3d_scale, "aa": vp.screen_space_aa, "mode": vp.scaling_3d_mode}
+	var baseline: Dictionary = {"fog": env.fog_enabled, "scale": vp.scaling_3d_scale, "aa": vp.screen_space_aa, "mode": vp.scaling_3d_mode, "bias": vp.texture_mipmap_bias}
 	if not validate and DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(args[0])) != OK:
 		_fail("Could not create output folder")
 		return
@@ -74,9 +78,14 @@ func _go() -> void:
 	for view: Array in VIEWS:
 		day_night.apply_time(float(view[2]))
 		rig.start_at(focus, float(view[1]))
+		# start_at leaves the rig's glide goal where it was, so the camera drifted between variants on slow machines.
+		rig.set("_goal_pos", Vector3(focus.x, 0.0, focus.z))
+		rig.input_enabled = false
 		for i: int in range(12):
 			await process_frame
 		for variant: String in VARIANTS:
+			if only != "" and variant != only:
+				continue
 			_apply_variant(vp, env, baseline, variant)
 			if validate:
 				if not _matches(vp, env, baseline, variant):
@@ -112,7 +121,9 @@ func _go() -> void:
 
 func _apply_variant(vp: Viewport, env: Environment, baseline: Dictionary, variant: String) -> void:
 	env.fog_enabled = bool(baseline.fog) and variant != "no_fog"
-	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if variant == "fsr" else int(baseline.mode) as Viewport.Scaling3DMode
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if variant in ["fsr", "fsr_bias"] else int(baseline.mode) as Viewport.Scaling3DMode
+	# Textures are read for the small picture, then stretched: a negative bias reads them as if drawn at full size.
+	vp.texture_mipmap_bias = log(float(baseline.scale)) / log(2.0) if variant in ["bias_only", "fsr_bias"] else float(baseline.bias)
 	vp.scaling_3d_scale = 1.0 if variant == "native_scale" else float(baseline.scale)
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED if variant == "no_fxaa" else int(baseline.aa) as Viewport.ScreenSpaceAA
 
@@ -121,7 +132,7 @@ func _matches(vp: Viewport, env: Environment, baseline: Dictionary, variant: Str
 	return (env.fog_enabled == (bool(baseline.fog) and variant != "no_fog")
 		and is_equal_approx(vp.scaling_3d_scale, 1.0 if variant == "native_scale" else float(baseline.scale))
 		and vp.screen_space_aa == (Viewport.SCREEN_SPACE_AA_DISABLED if variant == "no_fxaa" else int(baseline.aa))
-		and vp.scaling_3d_mode == (Viewport.SCALING_3D_MODE_FSR if variant == "fsr" else int(baseline.mode)))
+		and vp.scaling_3d_mode == (Viewport.SCALING_3D_MODE_FSR if variant in ["fsr", "fsr_bias"] else int(baseline.mode)))
 
 
 func _spot(world: SimWorld, size: Vector2i) -> Vector2i:
