@@ -112,6 +112,7 @@ func _run_captures() -> void:
 		{"name": "night_overview", "focus": Vector3(64.0 * ts, 2.0, 64.0 * ts), "dist": 700.0, "yaw": -32.0, "pitch": 44.0, "time": 0.04, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_build", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_region_menu", "focus": Vector3(64.0 * ts, 2.5, 64.0 * ts), "dist": 300.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "ui_mumbai_region", "focus": Vector3(64.0 * ts, 2.5, 64.0 * ts), "dist": 300.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_data", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 320.0, "yaw": -30.0, "pitch": 48.0, "time": 0.48, "ui": true, "info": InfoViewOverlay.ViewMode.LAND_VALUE},
 		{"name": "traffic", "focus": Vector3(64.5 * ts, 2.5, 67.5 * ts), "dist": 34.0, "yaw": -38.0, "pitch": 30.0, "time": 0.44, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "night_traffic", "focus": Vector3(64.5 * ts, 2.5, 60.5 * ts), "dist": 60.0, "yaw": -38.0, "pitch": 32.0, "time": 0.90, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
@@ -147,6 +148,12 @@ func _run_captures() -> void:
 		_apply_shot(shot)
 		if str(shot["name"]) == "ui_region_menu":
 			_main.call("_show_region_home", true)
+		elif str(shot["name"]) == "ui_mumbai_region":
+			var region: RegionMap = RegionMap.new()
+			region.generate(RegionLand.MUMBAI_SEED)
+			var menu: MainMenu = _main.get_node("MainMenu") as MainMenu
+			menu.show_start(false)
+			(_main.get("world_host") as WorldHost).region_screen.open(region, null, true)
 		elif (_main.get_node("MainMenu") as MainMenu).is_start_screen():
 			(_main.get_node("MainMenu") as MainMenu).close()
 		await _wait_frames(FRAMES_PER_SHOT)

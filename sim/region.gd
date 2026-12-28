@@ -33,6 +33,7 @@ var land_version: int = 2
 
 func generate(p_seed: int) -> void:
 	seed_value = p_seed
+	land_version = RegionLand.MUMBAI_VERSION if p_seed == RegionLand.MUMBAI_SEED else 2
 	var attempt: int = 0
 	while true:
 		plots = _pack(p_seed + attempt * 7919)
@@ -56,6 +57,37 @@ func generate(p_seed: int) -> void:
 			p["status"] = "town"
 			p["pop"] = rng.randi_range(300, 4000)
 			p["skyline"] = skyline_for_population(int(p["pop"]), int(p["seed"]))
+	if land_version == RegionLand.MUMBAI_VERSION:
+		_name_mumbai_plots()
+
+
+## Geographic starting plot names, not invented city populations. Locations use the
+## official MMMOCL Line 2A station coordinates (tender 0002606, p. 6).
+func _name_mumbai_plots() -> void:
+	var locations: Dictionary = {
+		"Andheri": Vector2(19.128594, 72.831075),
+		"Malad": Vector2(19.185114, 72.835797),
+		"Borivali": Vector2(19.231306, 72.840828),
+	}
+	var names: Dictionary = {}
+	for label: String in locations:
+		var coords: Vector2 = locations[label]
+		var at: Vector2i = RegionLand.mumbai_tile(coords.x, coords.y)
+		var id: int = plot_at_cell(at / RegionLand.CELL_TILES)
+		if id >= 0:
+			var labels: PackedStringArray = names.get(id, PackedStringArray())
+			labels.append(label)
+			names[id] = labels
+	var land: RegionLand = RegionLand.new(seed_value, land_version)
+	for p: Dictionary in plots:
+		var id: int = int(p["id"])
+		p["name"] = " / ".join(names[id]) if names.has(id) else "Plot %02d" % (id + 1)
+		# Do not start computer towns in the sea. This doesn't prevent a player
+		# from shaping their own coastline or remove the existing town system.
+		if str(p["status"]) == "town" and land.buildable_share(plot_origin(id), plot_dims(id), 16) < 0.2:
+			p["status"] = "free"
+			p["pop"] = 0
+			p["skyline"] = PackedFloat32Array()
 
 
 ## Turns the towns the computer runs into empty land, or brings them back as they were where the player hasn't built.

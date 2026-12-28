@@ -196,7 +196,12 @@ func _ready() -> void:
 
 	var last: SimWorld = _load_last_city()
 	# The region, not a spinning showcase city, is the title screen.
-	bind_world(last if last != null else SimWorld.new(42))
+	if last != null:
+		bind_world(last)
+	else:
+		var initial: SimWorld = SimWorld.new(42)
+		initial.wide.region_seed = RegionLand.MUMBAI_SEED
+		bind_world(initial)
 	_is_players_city = last != null
 	_show_region_home(last != null)
 	ModLoader.started()

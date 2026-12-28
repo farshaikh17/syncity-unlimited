@@ -8,9 +8,15 @@ const CELL_TILES: int = 128
 const BASE: float = 2.0
 const HILL_MAX: float = 14.0
 const WATER_DEPTH: float = -8.0
+## Reserved seed and landscape version for the real Mumbai DEM; old region seeds keep their land.
+const MUMBAI_SEED: int = 15010001
+const MUMBAI_VERSION: int = 3
+const MUMBAI_SCALE: float = 1.25
+const MUMBAI_REGION_CENTER_X: float = 512.0
+const MUMBAI_DATA_CENTER_X: float = 256.0
 
 var region_seed: int
-## 1 is the gentle landscape of cities made before V3-500; 2 has mountains, wider rivers and a sea to the south.
+## 1: old gentle land; 2: varied procedural land; 3: real Mumbai DEM.
 var version: int
 var _ridge: FastNoiseLite
 var _coast: FastNoiseLite
@@ -41,6 +47,9 @@ func _init(p_region_seed: int, p_version: int = 1) -> void:
 
 ## Height of the corner at region tile coordinates (gx, gy), in meters above the base.
 func height(gx: int, gy: int) -> float:
+	if version == MUMBAI_VERSION:
+		var source: MumbaiLand = MumbaiLand.shared()
+		return source.height(roundi((gx - MUMBAI_REGION_CENTER_X) * MUMBAI_SCALE + MUMBAI_DATA_CENTER_X), roundi(gy * MUMBAI_SCALE))
 	if version >= 2:
 		return _height_2(gx, gy)
 	var n: float = _hills.get_noise_2d(float(gx), float(gy))
@@ -87,6 +96,14 @@ func _height_2(gx: int, gy: int) -> float:
 	return h
 
 
+## Convert geographical coordinates to the same region tile system as the DEM.
+## Bounds from tools/maps/make_mumbai.py (Copernicus DEM).
+static func mumbai_tile(latitude: float, longitude: float) -> Vector2i:
+	var sx: float = (longitude - 72.765) / (72.995 - 72.765) * 512.0
+	var sy: float = (19.300 - latitude) / (19.300 - 18.885) * 960.0
+	return Vector2i(roundi((sx - MUMBAI_DATA_CENTER_X) / MUMBAI_SCALE + MUMBAI_REGION_CENTER_X), roundi(sy / MUMBAI_SCALE))
+
+
 ## Fills a terrain with the part of the region that starts at `origin` (region tile coordinates).
 func fill(terrain: TerrainMap, origin: Vector2i) -> void:
 	var stride: int = terrain.width + 1
@@ -97,6 +114,8 @@ func fill(terrain: TerrainMap, origin: Vector2i) -> void:
 
 ## The climate of a plot, drawn deterministically from the region seed.
 static func climate_for_seed(region_seed: int) -> String:
+	if region_seed == MUMBAI_SEED:
+		return "wet"
 	var climates: Array[String] = ["temperate", "cold", "hot", "wet", "dry"]
 	return climates[posmod(region_seed, climates.size())]
 

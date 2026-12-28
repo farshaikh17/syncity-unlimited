@@ -45,7 +45,7 @@ func open(p_region: RegionMap, p_world: SimWorld, title_mode: bool = false) -> v
 	_canvas.offset_left = 0.0
 	_canvas.offset_top = TITLE_TOP if title_mode else 0.0
 	_title.position = Vector2(24.0, TITLE_TOP if title_mode else 14.0)
-	_title.text = "Region map" if title_mode else "Region"
+	_title.text = "Mumbai region" if p_region.land_version == RegionLand.MUMBAI_VERSION else ("Region map" if title_mode else "Region")
 	_details.offset_left = 24.0
 	_back.visible = not title_mode
 	_towns.visible = not title_mode

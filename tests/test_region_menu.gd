@@ -2,6 +2,32 @@ extends RefCounted
 ## Start menu region and real city plan: no placeholder city written on first launch.
 
 static func run(assert_fn: Callable) -> void:
+	var mumbai: RegionMap = RegionMap.new()
+	mumbai.generate(RegionLand.MUMBAI_SEED)
+	var named: PackedStringArray = []
+	for p: Dictionary in mumbai.plots:
+		named.append(str(p["name"]))
+	var all_names: String = " ".join(named)
+	assert_fn.call(mumbai.land_version == RegionLand.MUMBAI_VERSION and all_names.contains("Andheri") and all_names.contains("Malad") and all_names.contains("Borivali"), "Mumbai region: real named geographic plots")
+	var coast: RegionLand = RegionLand.new(mumbai.seed_value, mumbai.land_version)
+	var dem: MumbaiLand = MumbaiLand.shared()
+	assert_fn.call(coast.height(512, 0) == dem.height(256, 0) and coast.height(512, 768) == dem.height(256, 960), "Mumbai region: real DEM from north to south")
+	var wet: int = 0
+	var dry: int = 0
+	for y: int in range(0, 768, 32):
+		for x: int in range(0, 1024, 32):
+			if coast.height(x, y) < 0.0:
+				wet += 1
+			else:
+				dry += 1
+	assert_fn.call(wet > 0 and dry > 0, "Mumbai region: real sea and land")
+	var old_region: RegionMap = RegionMap.new()
+	old_region.from_dict(mumbai.to_dict())
+	assert_fn.call(old_region.land_version == RegionLand.MUMBAI_VERSION and old_region.plots == mumbai.plots, "Mumbai region: landscape version and named plots survive saving")
+	var mumbai_screen: RegionScreen = RegionScreen.new()
+	mumbai_screen.open(mumbai, null, true)
+	assert_fn.call(mumbai_screen._title.text == "Mumbai region", "Mumbai region: menu identifies the real region")
+	mumbai_screen.free()
 	var region: RegionMap = RegionMap.new()
 	region.generate(97)
 	var world: SimWorld = SimWorld.new(19, 128, 128)
