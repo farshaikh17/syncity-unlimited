@@ -10,7 +10,8 @@ Read this file from `main` at the start of every run. Do one or two jobs per run
 - End each run with 4 short lines: Status, PR link, What changed, What is left.
 
 ## Jobs
-S1. Speed, first. An empty new map runs at about 19 frames a second on Safar's laptop (Intel UHD graphics). Find what changed since the faster versions, fix it, and give numbers before and after. Say what you could not measure.
+S0. Before S1: models look hazy, flat and blurry in the game compared with their own render. Test with the TV and film studio on branch `claude/project-thread-mr2nqw` (`tools/shot_landmark.gd`). Find the cause (haze and fog, light and shadows, tone, texture import and mipmaps, anti-aliasing, render scale), fix it for all models without slowing the game, and show Safar before and after pictures. The studio's dark night windows and hard-to-read sign are part of this.
+S1. Speed. An empty new map runs at about 19 frames a second on Safar's laptop (Intel UHD graphics). Find what changed since the faster versions, fix it, and give numbers before and after. Say what you could not measure.
 S2. Sample cities: ready-to-play finished cities that load from the New City screen, one small, one medium, one large, built by the game's own rules.
 S3. Music: there are 10 tracks in `assets/music`, but Safar heard no soundtrack when playing. Find why, fix it, and check the volume setting.
 1. Volcano. Read `sim/disasters.gd` first. Every disaster needs a warning, a chosen place and strength, effects, damage, service response, recovery, an off switch and tests. No robots or monsters.
