@@ -19,8 +19,8 @@ const NAMES: Array[String] = ["Alder Vale", "Brightwater", "Cedar Point", "Dunmo
 const SKYLINE_BINS: int = 24
 ## Compact painted map, stored alongside the optional skyline in the region save.
 const PLAN_SIZE: int = 96
-## Version of the painting algorithm, not the region or city save format.
-const PLAN_PAINT_VERSION: int = 3
+## Version of the map preview data, not the region or city save format.
+const PLAN_PAINT_VERSION: int = 4
 ## A highway and railway may occupy the same downsampled map cell.
 const PLAN_HIGHWAY_RAIL: int = 7
 ## Additional footprint shades preserve actual city height and public open space.
@@ -576,6 +576,8 @@ func record_city(plot_id: int, city_name: String, pop: int, skyline: PackedFloat
 			other.erase("plan_saved_at")
 			other.erase("plan_version")
 			other.erase("plan_population")
+			other.erase("plan_route_edges")
+			other.erase("plan_route_rect")
 	var p: Dictionary = plots[plot_id]
 	p["status"] = "player"
 	p["name"] = city_name
@@ -675,6 +677,10 @@ func record_world(world: SimWorld, save_path: String) -> void:
 	record_city(world.wide.plot_id, world.city_name, world.demand_model.pop_total, RegionMap.skyline_from_world(world), save_path, RegionMap.stats_of(world))
 	if id >= 0 and id < plots.size():
 		plots[id]["plan"] = plan_from_world(world)
+		# Only a city cut from this region can give exact geographical
+		# border positions. Standalone maps are scaled to fit their plot.
+		var edges: Dictionary = _route_edges(world.road_graph, world.transit.tracks, Vector2i(world.width, world.height))
+		_set_preview_edges(id, edges, world.wide.land_from_region and world.wide.region_seed == seed_value and Vector2i(world.width, world.height) == plot_dims(id))
 		plots[id]["plan_version"] = PLAN_PAINT_VERSION
 		# A live snapshot supersedes older saved previews. Do not let the
 		# title screen subsequently rewind the city to its previous autosave.
@@ -745,9 +751,14 @@ func backfill_plot_plan(plot_id: int) -> bool:
 		var data: Dictionary = SaveLoad.read_city_data(candidate)
 		if not _matches_plot_save(plot_id, data):
 			continue
-		var plan: PackedByteArray = plan_from_saved_data(data)
+		var edges: Dictionary = {}
+		var plan: PackedByteArray = plan_from_saved_data(data, edges)
 		if plan.size() == PLAN_SIZE * PLAN_SIZE:
 			p["plan"] = plan
+			var wide: Dictionary = (data.get("runtime", {}) as Dictionary).get("wide", {})
+			var dims: Vector2i = Vector2i(int(data.get("width", 0)), int(data.get("height", 0)))
+			var rect: Rect2i = wide.get("land_rect", Rect2i())
+			_set_preview_edges(plot_id, edges, bool(wide.get("land_from_region", false)) and int(wide.get("region_seed", 0)) == seed_value and int(wide.get("plot_id", -1)) == plot_id and dims == plot_dims(plot_id) and (not rect.has_area() or rect == p["rect"]))
 			p["plan_version"] = PLAN_PAINT_VERSION
 			p["plan_saved_at"] = saved_at
 			if header.has("population"):
@@ -760,7 +771,7 @@ func backfill_plot_plan(plot_id: int) -> bool:
 
 ## Only decode data required by the map: height samples, footprint records, road IDs,
 ## railway tiles. No simulation systems or routing graph are initialized.
-static func plan_from_saved_data(data: Dictionary) -> PackedByteArray:
+static func plan_from_saved_data(data: Dictionary, out_edges: Dictionary = {}) -> PackedByteArray:
 	var w: int = int(data.get("width", 0))
 	var h: int = int(data.get("height", 0))
 	if w <= 0 or h <= 0:
@@ -791,7 +802,67 @@ static func plan_from_saved_data(data: Dictionary) -> PackedByteArray:
 	road_graph.extras.span = extras.get("span", {})
 	road_graph.extras.levels = extras.get("levels", {})
 	var transit: Dictionary = runtime.get("transit", {})
+	out_edges.merge(_route_edges(road_graph, transit.get("tracks", {}), Vector2i(w, h)), true)
 	return _paint_plan(terrain, items, road_graph, transit.get("tracks", {}))
+
+
+## Exact boundary tiles, separate from the 96x96 downsampled paint.
+## A route tile touching an edge does not prove a cross-border link.
+static func _route_edges(roads: RoadGraph, tracks: Dictionary, dims: Vector2i) -> Dictionary:
+	var highway: Array[Vector2i] = []
+	var rail: Dictionary = {}
+	for tile: Vector2i in roads.road_tiles:
+		if _on_plot_edge(tile, dims) and RoadGraph.is_highway(roads.get_road_type(tile)):
+			highway.append(tile)
+	for mode: String in TransitSystem.RAILWAY_MODES:
+		for tile: Vector2i in tracks.get(mode, {}):
+			if _on_plot_edge(tile, dims):
+				rail[tile] = true
+	var train: Array[Vector2i] = []
+	train.assign(rail.keys())
+	return {"highway": highway, "rail": train}
+
+
+static func _on_plot_edge(tile: Vector2i, dims: Vector2i) -> bool:
+	return Rect2i(Vector2i.ZERO, dims).has_point(tile) and (tile.x == 0 or tile.y == 0 or tile.x == dims.x - 1 or tile.y == dims.y - 1)
+
+
+func _set_preview_edges(id: int, edges: Dictionary, aligned: bool) -> void:
+	var p: Dictionary = plots[id]
+	if aligned:
+		p["plan_route_edges"] = edges
+		p["plan_route_rect"] = p["rect"]
+	else:
+		p.erase("plan_route_edges")
+		p.erase("plan_route_rect")
+
+
+## Project only recorded route ends belonging to aligned neighbour plots.
+## Unlike ports_into(), these are display metadata and never lay a stub.
+func preview_route_entries(plot_id: int) -> Dictionary:
+	var out: Dictionary = {"highway": [], "rail": []}
+	if plot_id < 0 or plot_id >= plots.size():
+		return out
+	var origin: Vector2i = plot_origin(plot_id)
+	var mine: Rect2i = Rect2i(origin, plot_dims(plot_id))
+	for nb: Dictionary in neighbours_of(plot_id):
+		var other: int = int(nb["id"])
+		var p: Dictionary = plots[other]
+		if str(p["status"]) != "player" or p.get("plan_route_rect") != p["rect"]:
+			continue
+		var edges: Dictionary = p.get("plan_route_edges", {})
+		var other_origin: Vector2i = plot_origin(other)
+		var other_dims: Vector2i = plot_dims(other)
+		for kind: String in ["highway", "rail"]:
+			for tile: Vector2i in edges.get(kind, []):
+				if not _on_plot_edge(tile, other_dims):
+					continue
+				var g: Vector2i = other_origin + tile
+				for delta: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+					var into: Vector2i = g + delta
+					if mine.has_point(into) and not out[kind].has(into - origin):
+						out[kind].append(into - origin)
+	return out
 
 
 static func _paint_plan(terrain: TerrainMap, groups: Array[Dictionary], roads: RoadGraph, tracks: Dictionary) -> PackedByteArray:

@@ -475,6 +475,40 @@ static func _test_road_entry_info(assert_fn: Callable) -> void:
 	region.set_ports(source, {"road": [], "power": [region.plot_origin(source) + Vector2i(dims.x - 1, 40)], "water": []})
 	screen.refresh()
 	assert_fn.call(not screen._info.text.contains("Neighbour road entry") and screen._entry_tiles.is_empty(), "Region menu: removing recorded roads updates info and markers; power crossing is not a road")
+	# A real route built to the border is represented by its exact local tile,
+	# not by a guessed line through the next city or a downsampled pixel.
+	city.city_name = "Neighbour route test"
+	city.wide.region_seed = region.seed_value
+	city.wide.plot_id = source
+	city.wide.land_rect = region.plots[source]["rect"]
+	city.wide.land_from_region = true
+	city.funds = 10000000
+	var highway: bool = city.command_bus.place_road(Vector2i(dims.x - 40, 60), Vector2i(dims.x - 1, 60), "highway")
+	var rail: bool = city.command_bus.build_transit_line("train", [Vector2i(dims.x - 40, 80), Vector2i(dims.x - 1, 80)], 1)
+	assert_fn.call(highway and rail, "Region menu: real highway and railway built to border")
+	var path: String = "user://route-preview-%d.city" % Time.get_ticks_usec()
+	assert_fn.call(SaveLoad.save_to_file(city, path), "Region menu: save with real highway and railway edges")
+	region.record_world(city, path)
+	screen.refresh()
+	assert_fn.call(screen._highway_entries == [Vector2i(0, 60)] and screen._rail_entries == [Vector2i(0, 80)], "Region menu: actual highway/rail ends project to neighbour's exact border tile")
+	assert_fn.call(screen._info.text.contains("Not confirmed connections") and screen._info.text.contains("1 highway, 1 railway"), "Region menu: endpoints explicitly do not claim a connected regional route")
+	var restored: RegionMap = RegionMap.new()
+	restored.from_dict(region.to_dict())
+	assert_fn.call(restored.preview_route_entries(target) == region.preview_route_entries(target), "Region menu: exact route-end metadata survives region save/load")
+	# Old region save lacking preview metadata decodes it from the actual saved city.
+	restored.plots[source].erase("plan")
+	restored.plots[source].erase("plan_route_edges")
+	restored.plots[source].erase("plan_route_rect")
+	var hash: String = FileAccess.get_sha256(path)
+	assert_fn.call(restored.backfill_plot_plan(source) and restored.preview_route_entries(target) == region.preview_route_entries(target) and FileAccess.get_sha256(path) == hash, "Region menu: exact route ends backfill without changing city save")
+	# A moved or standalone plot cannot project its route ends to geographic borders.
+	restored.plots[source]["plan_route_rect"] = Rect2i(0, 0, 1, 1)
+	assert_fn.call(restored.preview_route_entries(target)["rail"].is_empty(), "Region menu: outdated plot geometry suppresses route ends")
+	city.wide.land_from_region = false
+	region.record_world(city, path)
+	screen.refresh()
+	assert_fn.call(screen._highway_entries.is_empty() and screen._rail_entries.is_empty(), "Region menu: standalone map routes never imply geographical entries")
+	DirAccess.remove_absolute(path)
 	screen.free()
 
 

@@ -43,6 +43,8 @@ var _legacy_plans: Array[int] = []
 var _site_profiles: Dictionary = {}
 var _entry_plot: int = -1
 var _entry_tiles: Array[Vector2i] = []
+var _highway_entries: Array[Vector2i] = []
+var _rail_entries: Array[Vector2i] = []
 # Only the opaque title view owns this temporary viewport setting. The
 # actual city remains intact for Continue; gameplay graphics settings stay as they were.
 var _title_render_viewport: Viewport
@@ -193,7 +195,8 @@ func _process(_delta: float) -> void:
 		_cache_plan(id, _region.plots[id]["plan"])
 		_update_region_stats()
 		_canvas.queue_redraw()
-	if id == _selected or id == _hover:
+	# The refreshed city may be a neighbour of the selected plot.
+	if _selected >= 0 or _hover >= 0:
 		_update_info()
 
 
@@ -391,6 +394,8 @@ func refresh() -> void:
 func _update_info() -> void:
 	_entry_plot = -1
 	_entry_tiles.clear()
+	_highway_entries.clear()
+	_rail_entries.clear()
 	_fund.visible = not _title_mode and not _region.project_done()
 	var id: int = _selected if _title_mode and _selected >= 0 else (_hover if _hover >= 0 else _selected)
 	if id < 0:
@@ -449,6 +454,12 @@ func _update_info() -> void:
 				_entry_plot = id
 				_entry_tiles.assign(road_entries.keys())
 				_info.text += "\nNeighbour road entry: %d recorded border tile%s (circles, not a through-route)." % [_entry_tiles.size(), "" if _entry_tiles.size() == 1 else "s"]
+		var route_entries: Dictionary = _region.preview_route_entries(id)
+		_highway_entries.assign(route_entries["highway"])
+		_rail_entries.assign(route_entries["rail"])
+		if not _highway_entries.is_empty() or not _rail_entries.is_empty():
+			_entry_plot = id
+			_info.text += "\nRecorded neighbour border tiles: %d highway, %d railway. Not confirmed connections." % [_highway_entries.size(), _rail_entries.size()]
 	else:
 		_info.text += "\n" + _project_line()
 
@@ -499,10 +510,19 @@ func _draw_map() -> void:
 
 	# Draw after all plot contents so a marker on a shared edge stays visible.
 	if _title_mode and _entry_plot >= 0:
-		for point: Vector2 in _entry_points(_plot_rect(_region.plots[_entry_plot]), _region.plot_dims(_entry_plot), _entry_tiles):
+		var rect: Rect2 = _plot_rect(_region.plots[_entry_plot])
+		var dims: Vector2i = _region.plot_dims(_entry_plot)
+		for point: Vector2 in _entry_points(rect, dims, _entry_tiles):
 			_canvas.draw_circle(point, 5.0, Color(0.1, 0.1, 0.1, 1.0))
 			_canvas.draw_circle(point, 3.5, UiTheme.AMBER)
 			_canvas.draw_circle(point, 1.5, Color(0.1, 0.1, 0.1, 1.0))
+		# Use the existing route palette and marker shape; both colours
+		# survive when the same border tile contains highway and railway.
+		for point: Vector2 in _entry_points(rect, dims, _highway_entries):
+			_canvas.draw_circle(point, 5.0, Color(0.1, 0.1, 0.1, 1.0))
+			_canvas.draw_circle(point, 3.5, Color("#f0d394"))
+		for point: Vector2 in _entry_points(rect, dims, _rail_entries):
+			_canvas.draw_circle(point, 2.0, Color("#e3ded1"))
 
 
 ## Project the actual tile centre, including rectangular and expanded plots.

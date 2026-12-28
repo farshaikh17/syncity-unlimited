@@ -192,7 +192,7 @@ func _run_captures() -> void:
 			screen._update_buttons()
 			screen._canvas.queue_redraw()
 		elif str(shot["name"]) == "ui_region_road_entries":
-			# Use an actual street reaching the next plot, not a drawn test marker.
+			# Build actual roads and railway to the border, not a drawn test marker.
 			var region: RegionMap = RegionMap.new()
 			region.generate(7)
 			var source: int = -1
@@ -215,11 +215,19 @@ func _run_captures() -> void:
 			city.city_name = "Neighbour city"
 			city.wide.region_seed = region.seed_value
 			city.wide.plot_id = source
+			city.wide.land_from_region = true
+			city.wide.land_rect = region.plots[source]["rect"]
 			city.terrain.heights.fill(2.0)
 			city.funds = 2000000
 			city.milestones.unlock_all()
 			if not city.command_bus.place_road(Vector2i(dims.x - 40, 40), Vector2i(dims.x - 1, 40), "road"):
 				printerr("[CAPTURE] Could not build road to border")
+				quit(1)
+				return
+			var highway: bool = city.command_bus.place_road(Vector2i(dims.x - 40, 60), Vector2i(dims.x - 1, 60), "highway")
+			var rail: bool = city.command_bus.build_transit_line("train", [Vector2i(dims.x - 40, 80), Vector2i(dims.x - 1, 80)], 1)
+			if not highway or not rail:
+				printerr("[CAPTURE] Could not build highway and railway to border")
 				quit(1)
 				return
 			region.record_world(city, "")
@@ -228,8 +236,8 @@ func _run_captures() -> void:
 			screen._selected = target
 			screen._update_buttons()
 			screen._canvas.queue_redraw()
-			if screen._entry_tiles.is_empty():
-				printerr("[CAPTURE] No recorded road entry marker")
+			if screen._entry_tiles.is_empty() or screen._highway_entries.is_empty() or screen._rail_entries.is_empty():
+				printerr("[CAPTURE] Missing recorded route end marker")
 				quit(1)
 				return
 		elif str(shot["name"]) in ["ui_mumbai_region", "ui_mumbai_site_choice"]:
