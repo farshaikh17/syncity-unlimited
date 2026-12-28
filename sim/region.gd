@@ -684,6 +684,40 @@ static func plan_from_world(world: SimWorld) -> PackedByteArray:
 	return _paint_plan(world.terrain, [world.buildings, world.services.service_buildings, world.utilities.utility_buildings], world.road_graph, world.transit.tracks)
 
 
+## A region preview and its Go to city action must refer to the same city.
+## Legacy saves can have unset region/plot IDs; the recorded path and name
+## identify those saves. An explicitly different region or plot never matches.
+func _matches_plot_save(plot_id: int, data: Dictionary) -> bool:
+	if data.is_empty() or str(data.get("city_name", "")) != str(plots[plot_id]["name"]):
+		return false
+	var runtime: Dictionary = data.get("runtime", {})
+	var wide: Dictionary = runtime.get("wide", {})
+	return int(wide.get("region_seed", 0)) in [0, seed_value] and int(wide.get("plot_id", -1)) in [-1, plot_id]
+
+
+## Read the newest matching save for this plot, not just the newest filename.
+## Do not bind the city until its identity has been checked.
+func load_plot_city(plot_id: int) -> SimWorld:
+	if plot_id < 0 or plot_id >= plots.size():
+		return null
+	var p: Dictionary = plots[plot_id]
+	var path: String = str(p.get("save", ""))
+	if str(p["status"]) != "player" or path.is_empty():
+		return null
+	for candidate: String in SaveFiles.newest_paths(path):
+		var data: Dictionary = SaveLoad.read_city_data(candidate)
+		if not _matches_plot_save(plot_id, data):
+			continue
+		var city: SimWorld = SaveLoad.load_from_dict(data)
+		if city != null:
+			# A linked legacy save must stay on the selected plot, rather
+			# than being assigned a different free plot by WorldHost.
+			city.wide.region_seed = seed_value
+			city.wide.plot_id = plot_id
+			return city
+	return null
+
+
 ## Fill a missing preview or refresh one older than a matching saved city, without
 ## ticking, binding or rewriting that city. Keep a known newer live plan or the old
 ## real skyline when no usable newer snapshot exists. The timestamp and population
@@ -704,13 +738,7 @@ func backfill_plot_plan(plot_id: int) -> bool:
 		if known_at > 0.0 and (saved_at < known_at or (saved_at == known_at and int(p.get("plan_version", 1)) >= PLAN_PAINT_VERSION)):
 			continue
 		var data: Dictionary = SaveLoad.read_city_data(candidate)
-		if data.is_empty() or str(data.get("city_name", "")) != str(p["name"]):
-			continue
-		var runtime: Dictionary = data.get("runtime", {})
-		var wide: Dictionary = runtime.get("wide", {})
-		# Saves before regions may have unset IDs. The explicit recorded path and
-		# matching city name identify them; an assigned different plot never does.
-		if int(wide.get("region_seed", 0)) not in [0, seed_value] or int(wide.get("plot_id", -1)) not in [-1, plot_id]:
+		if not _matches_plot_save(plot_id, data):
 			continue
 		var plan: PackedByteArray = plan_from_saved_data(data)
 		if plan.size() == PLAN_SIZE * PLAN_SIZE:

@@ -3,6 +3,7 @@ extends RefCounted
 
 static func run(assert_fn: Callable) -> void:
 	_test_highway_spans(assert_fn)
+	_test_plot_save_identity(assert_fn)
 	var mumbai: RegionMap = RegionMap.new()
 	mumbai.generate(RegionLand.MUMBAI_SEED)
 	var named: PackedStringArray = []
@@ -254,3 +255,58 @@ static func _test_highway_spans(assert_fn: Callable) -> void:
 		# A broken or legacy missing span is not guessed from adjacent roads.
 		data["runtime"]["road_extras"]["span"] = {}
 		assert_fn.call(RegionMap.plan_from_saved_data(data)[at] == 5, "Region menu: no invented highway without a recorded %s span" % level)
+
+
+## The map and its travel action must agree on which save belongs to this plot.
+static func _test_plot_save_identity(assert_fn: Callable) -> void:
+	var region: RegionMap = RegionMap.new()
+	region.generate(97)
+	var dims: Vector2i = region.plot_dims(0)
+	var city: SimWorld = SimWorld.new(42, dims.x, dims.y)
+	city.city_name = "Crossing town"
+	city.wide.region_seed = region.seed_value
+	city.wide.plot_id = 0
+	city.terrain.heights.fill(2.0)
+	city.milestones.unlock_all()
+	city.funds = 1000000
+	city.command_bus.place_road(Vector2i(8, 12), Vector2i(20, 12), "highway")
+	var data: Dictionary = SaveLoad.save_to_dict(city)
+	var dir: String = "user://region-identity-%d" % Time.get_ticks_usec()
+	DirAccess.make_dir_recursive_absolute(dir)
+	var path: String = dir.path_join("Crossing town.city")
+	var auto_path: String = dir.path_join("Crossing town.auto.city")
+	region.record_world(city, path)
+	SaveLoad._write_and_swap({"name": city.city_name, "saved_at": 1.0}, data, path)
+	var wrong: Dictionary = data.duplicate(true)
+	wrong["funds"] = 76543
+	wrong["runtime"]["wide"]["plot_id"] = 1
+	SaveLoad._write_and_swap({"name": city.city_name, "saved_at": 2.0}, wrong, auto_path)
+	var opened: SimWorld = region.load_plot_city(0)
+	assert_fn.call(opened != null and opened.wide.plot_id == 0 and opened.funds == int(data["funds"]), "Region travel: a newer save from a different plot cannot replace the chosen city")
+	wrong["runtime"]["wide"]["plot_id"] = 0
+	wrong["runtime"]["wide"]["region_seed"] = 98
+	SaveLoad._write_and_swap({"name": city.city_name, "saved_at": 3.0}, wrong, auto_path)
+	opened = region.load_plot_city(0)
+	assert_fn.call(opened != null and opened.wide.region_seed == 97 and opened.funds == int(data["funds"]), "Region travel: a different region with the same plot and name is rejected")
+	wrong["runtime"]["wide"]["region_seed"] = 97
+	wrong["city_name"] = "Other town"
+	SaveLoad._write_and_swap({"name": city.city_name, "saved_at": 4.0}, wrong, auto_path)
+	opened = region.load_plot_city(0)
+	assert_fn.call(opened != null and opened.city_name == city.city_name and opened.funds == int(data["funds"]), "Region travel: a different city name cannot override the recorded city")
+	wrong["city_name"] = city.city_name
+	SaveLoad._write_and_swap({"name": city.city_name, "saved_at": 5.0}, wrong, auto_path)
+	opened = region.load_plot_city(0)
+	assert_fn.call(opened != null and opened.funds == 76543, "Region travel: the newest matching autosave is still used")
+	# An old save linked to a region before IDs were stored keeps the chosen plot.
+	wrong["runtime"]["wide"]["plot_id"] = -1
+	wrong["runtime"]["wide"]["region_seed"] = 0
+	SaveLoad._write_and_swap({"name": city.city_name, "saved_at": 6.0}, wrong, auto_path)
+	var hash: String = FileAccess.get_sha256(auto_path)
+	opened = region.load_plot_city(0)
+	assert_fn.call(opened != null and opened.wide.plot_id == 0 and opened.wide.region_seed == 97 and FileAccess.get_sha256(auto_path) == hash, "Region travel: linked legacy saves keep the chosen plot without rewriting their file")
+	DirAccess.remove_absolute(path)
+	wrong["runtime"]["wide"]["plot_id"] = 1
+	SaveLoad._write_and_swap({"name": city.city_name, "saved_at": 7.0}, wrong, auto_path)
+	assert_fn.call(region.load_plot_city(0) == null and region.load_plot_city(-1) == null and region.load_plot_city(1) == null, "Region travel: no matching save means no replacement city")
+	DirAccess.remove_absolute(auto_path)
+	DirAccess.remove_absolute(dir)
