@@ -29,6 +29,10 @@ var _title_mode: bool = false
 var _back: Button
 var _plot_choice: OptionButton
 var _plans: Dictionary = {}
+var _route_plans: Dictionary = {}
+var _route_toggle: CheckBox
+var _route_legend: Label
+var _route_summary: Dictionary = {}
 var _legacy_plans: Array[int] = []
 const TITLE_TOP: float = 112.0
 const TITLE_DETAILS_WIDTH: float = 340.0
@@ -66,6 +70,8 @@ func open(p_region: RegionMap, p_world: SimWorld, title_mode: bool = false) -> v
 	_back.visible = not title_mode
 	_towns.visible = not title_mode
 	_plot_choice.visible = title_mode
+	_route_toggle.visible = title_mode
+	_route_legend.visible = title_mode
 	_plot_choice.clear()
 	_plot_choice.add_item("Choose a plot", -1)
 	for p: Dictionary in p_region.plots:
@@ -73,12 +79,14 @@ func open(p_region: RegionMap, p_world: SimWorld, title_mode: bool = false) -> v
 			_plot_choice.add_item(str(p["name"]), int(p["id"]))
 	_landscape = _make_landscape(p_region.seed_value)
 	_plans.clear()
+	_route_plans.clear()
+	_route_summary.clear()
 	_legacy_plans.clear()
 	for p: Dictionary in p_region.plots:
 		if str(p["status"]) == "player":
 			var plan: PackedByteArray = p.get("plan", PackedByteArray())
 			if plan.size() == RegionMap.PLAN_SIZE * RegionMap.PLAN_SIZE:
-				_plans[int(p["id"])] = _plan_texture(plan)
+				_cache_plan(int(p["id"]), plan)
 			elif not str(p.get("save", "")).is_empty():
 				_legacy_plans.append(int(p["id"]))
 	_selected = p_region.current_plot if p_world != null else -1
@@ -94,7 +102,7 @@ func _process(_delta: float) -> void:
 		return
 	var id: int = _legacy_plans.pop_front()
 	if _region.backfill_plot_plan(id):
-		_plans[id] = _plan_texture(_region.plots[id]["plan"])
+		_cache_plan(id, _region.plots[id]["plan"])
 		_canvas.queue_redraw()
 	if id == _selected or id == _hover:
 		_update_info()
@@ -144,6 +152,15 @@ func _build() -> void:
 	_info = UiTheme.label("", 14)
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	foot.add_child(_info)
+	_route_toggle = CheckBox.new()
+	_route_toggle.text = "Highlight highways and railways"
+	_route_toggle.tooltip_text = "Dim buildings and minor streets to see the recorded transport routes."
+	_route_toggle.toggled.connect(func(_on: bool) -> void: _canvas.queue_redraw())
+	UiTheme.enable_keyboard(_route_toggle)
+	foot.add_child(_route_toggle)
+	_route_legend = UiTheme.label("Gold: highway · White: railway\nGold/white: both in one map cell\nOnly recorded routes are shown.", 13)
+	_route_legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	foot.add_child(_route_legend)
 	_actions = BoxContainer.new()
 	_actions.alignment = BoxContainer.ALIGNMENT_END
 	_actions.add_theme_constant_override("separation", 12)
@@ -290,7 +307,19 @@ func _update_info() -> void:
 		if lvl > 0:
 			finds.append("%s (%s)" % [String(ResourceSystem.PRODUCT[k]), ["", "some", "plenty", "very rich"][lvl]])
 	_info.text = line + "\nGround: " + (", ".join(finds) if not finds.is_empty() else "poor in resources") + "\nNext to: " + ", ".join(nbs)
-	_info.text += "\nGold: highways · White: railways" if _title_mode else "\n" + _project_line()
+	if _title_mode:
+		if _route_summary.has(id):
+			var kinds: Dictionary = _route_summary[id]
+			var names: PackedStringArray = []
+			if kinds["highway"]:
+				names.append("highways")
+			if kinds["rail"]:
+				names.append("railways")
+			_info.text += "\nRecorded routes: " + (" and ".join(names) if not names.is_empty() else "no highway or railway")
+		elif str(p["status"]) != "player":
+			_info.text += "\nNo recorded routes for this plot."
+	else:
+		_info.text += "\n" + _project_line()
 
 
 func _draw_map() -> void:
@@ -318,7 +347,8 @@ func _draw_map() -> void:
 		var is_sel: bool = int(p["id"]) == _selected
 		var border: Color = Color(0.95, 0.97, 1.0, 0.95) if is_cur else (UiTheme.AMBER if is_sel else Color(1, 1, 1, 0.3))
 		if _plans.has(int(p["id"])):
-			_canvas.draw_texture_rect(_plans[int(p["id"])] as Texture2D, r, false)
+			var textures: Dictionary = _route_plans if _title_mode and _route_toggle.button_pressed else _plans
+			_canvas.draw_texture_rect(textures[int(p["id"])] as Texture2D, r, false)
 		else:
 			_draw_skyline(p, r)
 		_canvas.draw_rect(r, border, false, 2.0 if (is_cur or is_sel) else 1.0)
@@ -336,13 +366,31 @@ func _draw_map() -> void:
 			_canvas.draw_string(font, r.position + Vector2(6, 32), UiTheme.number(int(p["pop"])), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 12, UiTheme.TEXT)
 
 
+## Cache both views once, not while hovering or drawing. Legacy plans retain their
+## recorded colours; a new plan can also record both kinds in the same sample.
+func _cache_plan(id: int, plan: PackedByteArray) -> void:
+	_plans[id] = _plan_texture(plan)
+	_route_plans[id] = _plan_texture(plan, true)
+	_route_summary[id] = {
+		"highway": plan.has(4) or plan.has(RegionMap.PLAN_HIGHWAY_RAIL),
+		"rail": plan.has(6) or plan.has(RegionMap.PLAN_HIGHWAY_RAIL),
+	}
+
+
 ## The saved plan contains actual terrain, footprint and transport colours, not invented buildings.
-static func _plan_texture(plan: PackedByteArray) -> ImageTexture:
+static func _plan_texture(plan: PackedByteArray, routes_only: bool = false) -> ImageTexture:
 	var colors: Array[Color] = [Color("#56764a"), Color("#28516b"), Color("#9eaa80"), Color("#aaa8a1"), Color("#f0d394"), Color("#4b4742"), Color("#e3ded1")]
-	var img: Image = Image.create_empty(RegionMap.PLAN_SIZE, RegionMap.PLAN_SIZE, false, Image.FORMAT_RGB8)
+	# Two subpixels across let both route colours survive at a shared map cell.
+	var img: Image = Image.create_empty(RegionMap.PLAN_SIZE * 2, RegionMap.PLAN_SIZE, false, Image.FORMAT_RGB8)
 	for y: int in range(RegionMap.PLAN_SIZE):
 		for x: int in range(RegionMap.PLAN_SIZE):
-			img.set_pixel(x, y, colors[mini(int(plan[y * RegionMap.PLAN_SIZE + x]), colors.size() - 1)])
+			var value: int = int(plan[y * RegionMap.PLAN_SIZE + x])
+			var both: bool = value == RegionMap.PLAN_HIGHWAY_RAIL
+			var col: Color = colors[4 if both else mini(value, colors.size() - 1)]
+			if routes_only and value not in [4, 6, RegionMap.PLAN_HIGHWAY_RAIL]:
+				col = col.darkened(0.62)
+			img.set_pixel(x * 2, y, col)
+			img.set_pixel(x * 2 + 1, y, colors[6] if both else col)
 	return ImageTexture.create_from_image(img)
 
 

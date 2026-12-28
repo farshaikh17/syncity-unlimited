@@ -37,14 +37,21 @@ static func run(assert_fn: Callable) -> void:
 	world.terrain.set_corner_height(0, 0, -20.0)
 	world.road_graph.road_tiles[Vector2i(32, 32)] = "highway"
 	world.road_graph.road_tiles[Vector2i(64, 64)] = "road"
-	world.transit.tracks["train"] = {Vector2i(96, 96): 1}
+	world.transit.tracks["train"] = {Vector2i(96, 96): 1, Vector2i(32, 32): 1}
+	world.road_graph.road_tiles[Vector2i(48, 48)] = "highway"
 	world.buildings[1] = {"origin": Vector2i(16, 16), "size": Vector2i(4, 4), "floors": 2}
 	var plan: PackedByteArray = RegionMap.plan_from_world(world)
 	assert_fn.call(plan.size() == RegionMap.PLAN_SIZE * RegionMap.PLAN_SIZE, "Region menu: bounded painted city plan")
 	assert_fn.call(plan[0] == 1 and plan[12 * RegionMap.PLAN_SIZE + 12] == 3, "Region menu: actual water and building footprint")
-	assert_fn.call(plan[24 * RegionMap.PLAN_SIZE + 24] == 4 and plan[48 * RegionMap.PLAN_SIZE + 48] == 5 and plan[72 * RegionMap.PLAN_SIZE + 72] == 6, "Region menu: actual highway, road and railway")
+	assert_fn.call(plan[36 * RegionMap.PLAN_SIZE + 36] == 4 and plan[48 * RegionMap.PLAN_SIZE + 48] == 5 and plan[72 * RegionMap.PLAN_SIZE + 72] == 6, "Region menu: actual highway, road and railway")
+	assert_fn.call(plan[24 * RegionMap.PLAN_SIZE + 24] == RegionMap.PLAN_HIGHWAY_RAIL, "Region menu: highway and rail survive in the same sample")
+	var normal: Image = RegionScreen._plan_texture(plan).get_image()
+	var highlighted: Image = RegionScreen._plan_texture(plan, true).get_image()
+	assert_fn.call(normal.get_pixel(48, 24) != normal.get_pixel(49, 24), "Region menu: shared map cell displays both route colours")
+	assert_fn.call(highlighted.get_pixel(48, 24) == normal.get_pixel(48, 24) and highlighted.get_pixel(49, 24) == normal.get_pixel(49, 24) and highlighted.get_pixel(0, 0).v < normal.get_pixel(0, 0).v, "Region menu: highlighting dims surroundings but preserves each route")
 	# Decode the same actual saved layers, not a second running simulation.
 	world.road_graph.tile_layer.set_value(32, 32, float(world.road_graph.get_road_def("highway")["id"]))
+	world.road_graph.tile_layer.set_value(48, 48, float(world.road_graph.get_road_def("highway")["id"]))
 	world.road_graph.tile_layer.set_value(64, 64, float(world.road_graph.get_road_def("road")["id"]))
 	var data: Dictionary = {
 		"city_name": "Legacy plan", "width": world.width, "height": world.height,
@@ -89,6 +96,9 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(not old.plots[0].has("plan"), "Region menu: old region files without a plan still load")
 	var screen: RegionScreen = RegionScreen.new()
 	screen.open(region, null, true)
+	assert_fn.call(screen._route_toggle.visible and screen._route_legend.visible and screen._route_plans.has(0), "Region menu: route highlighting and legend are available before selecting a plot")
+	screen._route_toggle.button_pressed = true
+	assert_fn.call(screen._route_toggle.button_pressed and screen._route_summary[0]["highway"] and screen._route_summary[0]["rail"], "Region menu: highlight control and recorded route summary include both kinds")
 	assert_fn.call(screen._selected == -1 and not screen._back.visible and not screen._fund.visible, "Region menu: new player has no fake active city or funding action")
 	assert_fn.call(screen._canvas.offset_left == 0.0 and screen._canvas.offset_top == RegionScreen.TITLE_TOP, "Region menu: title map begins below the controls")
 	assert_fn.call(screen._canvas.offset_bottom == -16.0 and screen._canvas.offset_right == -RegionScreen.TITLE_DETAILS_WIDTH and screen._actions.vertical, "Region menu: map uses full height with details beside it, not covering it")
@@ -109,6 +119,7 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(picked == [plot], "Region menu: choosing empty land requests new city options")
 	screen._selected = 0
 	screen._update_buttons()
+	assert_fn.call(screen._info.text.contains("Recorded routes: highways and railways"), "Region menu: saved plot details say which transport is recorded")
 	var opened: Array[int] = []
 	screen.travel_requested.connect(func(id: int) -> void: opened.append(id))
 	screen._travel()

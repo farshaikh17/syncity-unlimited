@@ -19,6 +19,8 @@ const NAMES: Array[String] = ["Alder Vale", "Brightwater", "Cedar Point", "Dunmo
 const SKYLINE_BINS: int = 24
 ## Compact painted map, stored alongside the optional skyline in the region save.
 const PLAN_SIZE: int = 96
+## A highway and railway may occupy the same downsampled map cell.
+const PLAN_HIGHWAY_RAIL: int = 7
 const MAX_SKYLINE_M: float = 90.0
 
 var seed_value: int = 1
@@ -763,7 +765,9 @@ static func _paint_plan_tile(plan: PackedByteArray, terrain: TerrainMap, tile: V
 		var y: int = tile.y * PLAN_SIZE / terrain.height
 		# Do not let a minor road hide a highway or railway in the same sample cell.
 		var old: int = int(plan[y * PLAN_SIZE + x])
-		if old != 6 and (old != 4 or color == 6):
+		if (old == 4 and color == 6) or (old == 6 and color == 4):
+			plan[y * PLAN_SIZE + x] = PLAN_HIGHWAY_RAIL
+		elif old != PLAN_HIGHWAY_RAIL and old != 6 and (old != 4 or color == 6):
 			plan[y * PLAN_SIZE + x] = color
 
 

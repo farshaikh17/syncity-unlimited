@@ -112,6 +112,7 @@ func _run_captures() -> void:
 		{"name": "night_overview", "focus": Vector3(64.0 * ts, 2.0, 64.0 * ts), "dist": 700.0, "yaw": -32.0, "pitch": 44.0, "time": 0.04, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_build", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_region_menu", "focus": Vector3(64.0 * ts, 2.5, 64.0 * ts), "dist": 300.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "ui_region_routes", "focus": Vector3(64.0 * ts, 2.5, 64.0 * ts), "dist": 300.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_mumbai_region", "focus": Vector3(64.0 * ts, 2.5, 64.0 * ts), "dist": 300.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_data", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 320.0, "yaw": -30.0, "pitch": 48.0, "time": 0.48, "ui": true, "info": InfoViewOverlay.ViewMode.LAND_VALUE},
 		{"name": "traffic", "focus": Vector3(64.5 * ts, 2.5, 67.5 * ts), "dist": 34.0, "yaw": -38.0, "pitch": 30.0, "time": 0.44, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
@@ -146,8 +147,17 @@ func _run_captures() -> void:
 		if not _only.is_empty() and not _only.has(str(shot["name"])):
 			continue
 		_apply_shot(shot)
-		if str(shot["name"]) == "ui_region_menu":
+		if str(shot["name"]) in ["ui_region_menu", "ui_region_routes"]:
 			_main.call("_show_region_home", true)
+			if str(shot["name"]) == "ui_region_routes":
+				var screen: RegionScreen = (_main.get("world_host") as WorldHost).region_screen
+				screen._route_toggle.button_pressed = true
+				for p: Dictionary in screen._region.plots:
+					if str(p["status"]) == "player" and screen._plans.has(int(p["id"])):
+						screen._selected = int(p["id"])
+						screen._update_buttons()
+						screen._canvas.queue_redraw()
+						break
 		elif str(shot["name"]) == "ui_mumbai_region":
 			var region: RegionMap = RegionMap.new()
 			region.generate(RegionLand.MUMBAI_SEED)
