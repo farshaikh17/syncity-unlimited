@@ -28,7 +28,7 @@ var _title_mode: bool = false
 var _back: Button
 var _plot_choice: OptionButton
 var _plans: Dictionary = {}
-const TITLE_LEFT: float = 350.0
+const TITLE_TOP: float = 112.0
 
 
 func open(p_region: RegionMap, p_world: SimWorld, title_mode: bool = false) -> void:
@@ -42,10 +42,11 @@ func open(p_region: RegionMap, p_world: SimWorld, title_mode: bool = false) -> v
 	_title.add_theme_color_override("font_color", UiTheme.TEXT)
 	_info.add_theme_color_override("font_color", UiTheme.TEXT)
 	_details.add_theme_stylebox_override("panel", UiTheme.window_box(12))
-	_canvas.offset_left = TITLE_LEFT if title_mode else 0.0
-	_title.position.x = TITLE_LEFT + 14.0 if title_mode else 24.0
+	_canvas.offset_left = 0.0
+	_canvas.offset_top = TITLE_TOP if title_mode else 0.0
+	_title.position = Vector2(24.0, TITLE_TOP if title_mode else 14.0)
 	_title.text = "Region map" if title_mode else "Region"
-	_details.offset_left = TITLE_LEFT + 12.0 if title_mode else 24.0
+	_details.offset_left = 24.0
 	_back.visible = not title_mode
 	_towns.visible = not title_mode
 	_plot_choice.visible = title_mode
@@ -157,7 +158,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _plot_rect(p: Dictionary) -> Rect2:
-	var area: Rect2 = Rect2(Vector2(MARGIN, MARGIN), _canvas.size - Vector2(MARGIN, MARGIN) * 2.0)
+	var margin: float = 8.0 if _title_mode else MARGIN
+	var area: Rect2 = Rect2(Vector2(margin, margin), _canvas.size - Vector2(margin, margin) * 2.0)
 	var cell: float = minf(area.size.x / float(RegionMap.COLS), area.size.y / float(RegionMap.ROWS))
 	var origin: Vector2 = area.position + (area.size - Vector2(cell * RegionMap.COLS, cell * RegionMap.ROWS)) * 0.5
 	var r: Rect2i = p["rect"] as Rect2i

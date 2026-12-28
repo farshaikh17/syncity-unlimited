@@ -30,6 +30,7 @@ static func run(assert_fn: Callable) -> void:
 	var screen: RegionScreen = RegionScreen.new()
 	screen.open(region, null, true)
 	assert_fn.call(screen._selected == -1 and not screen._back.visible and not screen._fund.visible, "Region menu: new player has no fake active city or funding action")
+	assert_fn.call(screen._canvas.offset_left == 0.0 and screen._canvas.offset_top == RegionScreen.TITLE_TOP, "Region menu: title map uses full width below the controls")
 	var plot: int = 1
 	while str(region.plots[plot]["status"]) == "player":
 		plot += 1
@@ -60,6 +61,27 @@ static func run(assert_fn: Callable) -> void:
 	menu.region_provider = func() -> RegionMap: return region
 	menu.show_start(false)
 	assert_fn.call(not menu._shade.visible and menu._root.mouse_filter == Control.MOUSE_FILTER_IGNORE, "Region menu: main page permits map input outside buttons")
+	assert_fn.call(menu._panel.anchor_right == 1.0 and menu._panel.anchor_bottom == 0.0, "Region menu: home controls anchored across the top")
+	var actions: Dictionary = {}
+	var bar: HBoxContainer = menu._body.get_child(0) as HBoxContainer
+	for child: Node in bar.get_children():
+		if child is Button:
+			actions[(child as Button).text] = child
+	assert_fn.call(actions.has("New City") and actions.has("Load City") and actions.has("Settings") and actions.has("Quit") and actions.has("More"), "Region menu: all primary actions visible with secondary features accessible")
+	if actions.has("Load City"):
+		(actions["Load City"] as Button).pressed.emit()
+		assert_fn.call(menu._page == "load" and menu._shade.visible and menu._panel.anchor_bottom == 1.0, "Region menu: Load opens its normal page")
+		menu._open("home")
+	if actions.has("More"):
+		# The previous page is rebuilt on return, so obtain the current menu button.
+		for child: Node in menu._body.get_child(0).get_children():
+			if child is MenuButton:
+				var popup: PopupMenu = (child as MenuButton).get_popup()
+				assert_fn.call(popup.item_count == 4, "Region menu: Mods, AI Player, Help and Controls retained")
+				popup.id_pressed.emit(3)
+				assert_fn.call(menu._page == "controls", "Region menu: More opens Controls")
+				break
+		menu._open("home")
 	menu.show_new_on_plot(plot, "Test Plot")
 	assert_fn.call(MainMenu.new_city_plot == plot and menu._page == "new" and menu._shade.visible, "Region menu: chosen plot stays selected on New City settings")
 	menu._open("home")
