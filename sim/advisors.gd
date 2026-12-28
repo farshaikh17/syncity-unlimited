@@ -236,7 +236,7 @@ static func _finance(w: SimWorld) -> Array[Dictionary]:
 	elif b.last_net < 0:
 		var months: int = b.cash_months(w)
 		var runway: String = "cash may run out in about %d months" % months if months >= 0 else "the 12-month forecast does not run out of cash"
-		out.append(_item(Id.FINANCE, Severity.URGENT if months >= 0 and months < 6 else Severity.WARN, "We lost %s last month; %s. Roads cost %s, power and water %s, services %s. See City Hall Money for ways out." % [_money(-b.last_net), runway, _money(b.last_road_upkeep), _money(b.last_utility_upkeep), _money(b.last_service_upkeep)], NO_PLACE, "budget", "net_loss"))
+		out.append(_item(Id.FINANCE, Severity.URGENT if months >= 0 and months < 6 else Severity.WARN, "We lost %s last month; %s. Roads cost %s, power and water %s, services %s. %s See City Hall Money for more ways out." % [_money(-b.last_net), runway, _money(b.last_road_upkeep), _money(b.last_utility_upkeep), _money(b.last_service_upkeep), _best_way_out(w)], NO_PLACE, "budget", "net_loss"))
 	elif w.demand_model.pop_total > 0:
 		out.append(_item(Id.FINANCE, Severity.GOOD if b.last_net > 0 else Severity.INFO, "We gain %s a month: %s in taxes against %s running costs." % [_money(b.last_net), _money(b.last_tax_income), _money(upkeep)], NO_PLACE, "budget", "net_gain"))
 	if not b.loans.is_empty():

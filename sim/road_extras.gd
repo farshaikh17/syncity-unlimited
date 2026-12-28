@@ -75,7 +75,10 @@ func drop_broken_roundabouts() -> void:
 
 ## Everything this keeps about one tile, so undo can put it back exactly.
 func tile_state(t: Vector2i) -> Array:
-	return [one_way.get(t), levels.get(t), roundabout.get(t), junction.get(t), span.get(t), no_trucks.get(t), bus_lane.get(t), lanes.get(t), middle.get(t), toll.get(t), flyover.get(t), footbridge.get(t), side.get(t), line.get(t), bridge_style.get(t)]
+	var state: Array = [one_way.get(t), levels.get(t), roundabout.get(t), junction.get(t), span.get(t), no_trucks.get(t), bus_lane.get(t), lanes.get(t), middle.get(t), toll.get(t), flyover.get(t), footbridge.get(t), side.get(t), line.get(t)]
+	if bridge_style.has(t):
+		state.append(bridge_style[t])
+	return state
 
 
 ## Adds every tile where this and an older copy differ to `into`. Maps that are the same cost almost nothing.
