@@ -44,3 +44,11 @@ B. Then these menu jobs on `gpt/style-b` (pull request 618): trade page; ticket 
 12. A screen showing which ages and districts lack something to do.
 
 Use models from `assets/models/owner` where they exist, otherwise clear simple shapes. Upgrades of police, fire, health and school buildings belong to another AI.
+
+## Approved screens (Safar, 28 December): build these now
+The pictures are in `docs/mockups-approved/`: main-menu (Mumbai region), city-screen (playing screen), tool-tray-and-popup, settings-sizes. Do these right after M1 to M3.
+1. Main menu as in main-menu, including a way back to it from a city (PLAYTEST-2 item 8).
+2. Playing screen as in city-screen, with one change: no power and water bars. Put a drop-down there showing demand (homes, shops, industry) and what people want.
+3. Tool tray and building pop-up as in tool-tray-and-popup.
+4. Settings with Small, Medium and Big sizes as in settings-sizes.
+Fonts are not approved yet: keep the font easy to swap. Do not restyle the money warning, "why is this not growing" or policies pop-ups yet; new mock-ups are coming.
