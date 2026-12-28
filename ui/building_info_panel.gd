@@ -10,6 +10,7 @@ var _sim_world: SimWorld
 var _panel: PanelContainer
 var _title_label: Label
 var _body_label: Label
+var _stop_label: Label
 var _picture: CardPicture
 var _rows: GridContainer
 var _likes_box: VBoxContainer
@@ -48,12 +49,24 @@ func inspect_tile(tile: Vector2i) -> void:
 	if _sim_world == null or _panel == null:
 		return
 	if _inspect_public_building(tile):
+		_show_stop(tile)
 		return
 	var q: Dictionary = Query.at(_sim_world, tile)
 	if int(q["kind"]) == Query.Kind.NONE:
-		_hide()
+		if not _sim_world.transit.stop_report(_sim_world, tile).is_empty() or _sim_world.transit.pending_stops.has(tile):
+			_show(tile, "Transport stop")
+			_picture.visible = false
+			_problem_label.visible = false
+			_fill_rows([])
+			_fill_factors(_likes_box, "", [], UiTheme.GOOD)
+			_fill_factors(_dislikes_box, "", [], UiTheme.BAD)
+			_show_stop(tile)
+			route_changed.emit([])
+		else:
+			_hide()
 		return
 	_show(tile, str(q["title"]))
+	_show_stop(tile)
 	if int(q["kind"]) == Query.Kind.ROAD:
 		_show_road(tile, q)
 		return
@@ -211,6 +224,7 @@ func _show(tile: Vector2i, title: String) -> void:
 	_panel.visible = true
 	_shrink_later()
 	_body_label.visible = false
+	_stop_label.visible = false
 	_extensions.visible = false
 	_clear_upgrade_preview()
 	_road_actions.visible = false
@@ -302,6 +316,10 @@ func _build_ui() -> void:
 	_detail_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detail_scroll.add_child(_detail_content)
 	vbox = _detail_content
+	_stop_label = UiTheme.label("", 14)
+	_stop_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_stop_label.visible = false
+	vbox.add_child(_stop_label)
 	_problem_label = UiTheme.label("", 14)
 	_problem_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(_problem_label)
@@ -371,3 +389,14 @@ func close() -> void:
 func _clear_upgrade_preview() -> void:
 	if is_instance_valid(_extension_view):
 		_extension_view.clear_preview()
+
+
+## Persistent, click-open stop facts, without hiding the clicked road or building's existing controls.
+func _show_stop(tile: Vector2i) -> void:
+	var report: Dictionary = _sim_world.transit.stop_report(_sim_world, tile)
+	if not report.is_empty():
+		_stop_label.text = "Transport stop\n%s\n%s riders/day · %s residents within walking distance\nCapacity: %s people/hour" % [", ".join(report["names"] as Array), UiTheme.number(int(report["users"])), UiTheme.number(int(report["walkers"])), UiTheme.number(int(report["capacity"]))]
+		_stop_label.visible = true
+	elif _sim_world.transit.pending_stops.has(tile):
+		_stop_label.text = "Bus stop\nWaiting for another stop on a connected road."
+		_stop_label.visible = true

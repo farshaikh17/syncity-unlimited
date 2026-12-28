@@ -385,6 +385,10 @@ func _emit_deck_over(st: SurfaceTool, t: Vector2i, ts: float) -> bool:
 	var cz: float = (float(t.y) + 0.5) * ts
 	_add_surface(st, t, cx, cz, ts * 0.5, half_road, ew, true, ASPHALT.get(r_type, ASPHALT["street"]) as Color)
 	_emit_bridge_structure(st, t, cx, cz, ts, 10 if ew else 5, CONCRETE, false)
+	if RoadGraph.is_highway(r_type):
+		_emit_highway_marks(st, t, cx, cz, ts, 10 if ew else 5, true, r_type == "expressway")
+	else:
+		_add_strip(st, t, Vector2(cx, cz), Vector2.RIGHT if ew else Vector2.DOWN, ts * 0.25, 0.08, 0.235, true, PAINT)
 	var widths: PackedFloat32Array = PackedFloat32Array([0.0, half_road, 0.0, half_road] if ew else [half_road, 0.0, half_road, 0.0])
 	for line: Array in StreetEdges.lines(widths, half_road, ts):
 		_emit_edge(st, t, Vector2(cx, cz), line[0] as PackedVector2Array, line[1] as PackedVector2Array, r_type, true)
@@ -913,18 +917,31 @@ func _emit_tunnel_trace(st: SurfaceTool, t: Vector2i, ts: float, mask: int) -> v
 
 func _emit_portal(st: SurfaceTool, t: Vector2i, cx: float, cz: float, ts: float, dir: Vector2i, is_bridge: bool) -> void:
 	var y: float = _sample_y(t, cx, cz, is_bridge)
-	var concrete: Color = Color(0.46, 0.45, 0.43, 0.9)
-	var dark: Color = Color(0.05, 0.05, 0.06, 0.0)
+	var concrete: Color = Color("#9e9b93")
+	var dark: Color = Color("#141517")
 	var d: Vector3 = Vector3(float(dir.x), 0.0, float(dir.y))
 	var side: Vector3 = Vector3(-d.z, 0.0, d.x)
 	var at: Vector3 = Vector3(cx, y, cz) + d * (ts * 0.42)
-	var half: float = ts * 0.36
-	_emit_box(st, at + side * half + Vector3(0.0, 2.2, 0.0), Vector3(0.9 if dir.x == 0 else 0.9, 4.4, 0.9), concrete)
-	_emit_box(st, at - side * half + Vector3(0.0, 2.2, 0.0), Vector3(0.9, 4.4, 0.9), concrete)
-	var wide: Vector3 = Vector3(absf(side.x) * (half * 2.0 + 0.9) + absf(d.x) * 0.9, 0.9, absf(side.z) * (half * 2.0 + 0.9) + absf(d.z) * 0.9)
-	_emit_box(st, at + Vector3(0.0, 4.2, 0.0), wide, concrete)
-	var gap: Vector3 = Vector3(absf(side.x) * half * 2.0 + absf(d.x) * 0.4, 3.6, absf(side.z) * half * 2.0 + absf(d.z) * 0.4)
-	_emit_box(st, at + d * 0.2 + Vector3(0.0, 1.9, 0.0), gap, dark)
+	var half: float = StreetEdges.half_width(sim_world.road_graph.get_road_type(t), ts)
+	var h: float = 2.5
+	var thick: float = 0.55
+	# Solid masonry arch with a dark recessed opening and wing walls at the entrance.
+	for sign_: float in [-1.0, 1.0]:
+		var base: Vector3 = at + side * (half + thick * 0.5) * sign_
+		_bridge_rod(st, base, base + Vector3.UP * h, thick, concrete)
+		_bridge_rod(st, base + Vector3.UP * 0.7 - d * 2.0, base + Vector3.UP * 1.4, 0.65, concrete)
+	var crown: Vector3 = at + Vector3.UP * h
+	for k: int in range(12):
+		var a: float = PI * float(k) / 12.0
+		var b: float = PI * float(k + 1) / 12.0
+		var p: Vector3 = crown + side * cos(a) * half + Vector3.UP * sin(a) * 1.65
+		var q: Vector3 = crown + side * cos(b) * half + Vector3.UP * sin(b) * 1.65
+		_bridge_rod(st, p, q, thick, concrete)
+		var middle: Vector3 = at + d * 0.28
+		_quad(st, middle, p + d * 0.28, q + d * 0.28, middle, dark)
+	# The lower part of the entrance is recessed too.
+	_quad(st, at - side * half + d * 0.29, at + side * half + d * 0.29,
+		crown + side * half + d * 0.29, crown - side * half + d * 0.29, dark)
 
 
 ## Bridges and ramps: parapets, the edge of the deck, and what holds it up. A low deck stands on a solid bank wall, a high one on piers.
@@ -966,7 +983,12 @@ func _emit_bridge_style(st: SurfaceTool, t: Vector2i, cx: float, cz: float, ts: 
 	var ew: bool = (mask & 10) != 0
 	var along: Vector3 = Vector3.RIGHT if ew else Vector3.BACK
 	var across: Vector3 = Vector3.BACK if ew else Vector3.RIGHT
-	var width: float = StreetEdges.half_width(sim_world.road_graph.get_road_type(t), ts)
+	var r_type: String = sim_world.road_graph.get_road_type(t)
+	if _cur_flat and sim_world.road_graph.extras.span.has(t):
+		var flanks: Array[Vector2i] = sim_world.road_graph.span_flanks(t)
+		if not flanks.is_empty():
+			r_type = sim_world.road_graph.get_road_type(flanks[0])
+	var width: float = StreetEdges.half_width(r_type, ts)
 	var center: Vector3 = Vector3(cx, _cur_ry + 0.2, cz)
 	var tint: Color = Color("#866e56") if id == "trestle" else Color("#aab2b4")
 	if id in ["stone", "arch", "viaduct", "causeway", "trestle"]:

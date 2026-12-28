@@ -9,10 +9,14 @@ var _summary: Label
 var _scroll: ScrollContainer
 var _built_revision: int = -1
 var _refresh_wait: float = 0.0
+var _toolbar: BottomToolbar
+var _last_height: float = -1.0
 
 
-func setup(p_world: SimWorld) -> void:
+func setup(p_world: SimWorld, toolbar: BottomToolbar = null) -> void:
 	_world = p_world
+	_toolbar = toolbar
+	_last_height = -1.0
 	if _panel == null:
 		_build_ui()
 	_panel.visible = false
@@ -33,6 +37,7 @@ func is_open() -> bool:
 func _process(delta: float) -> void:
 	if _world == null or _panel == null or not _panel.visible:
 		return
+	_fit_above_menu()
 	_refresh_wait -= delta
 	if _refresh_wait <= 0.0:
 		_refresh_wait = 1.0
@@ -46,10 +51,10 @@ func _build_ui() -> void:
 	_panel = PanelContainer.new()
 	_panel.theme = UiTheme.get_theme()
 	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_panel.grow_horizontal = Control.GROW_DIRECTION_END
 	_panel.offset_top = UiTheme.WINDOW_TOP
-	_panel.offset_right = -12.0
+	_panel.offset_left = 12.0
 	_panel.custom_minimum_size = Vector2(430, 0)
 	add_child(_panel)
 	_panel.visibility_changed.connect(func() -> void:
@@ -106,7 +111,7 @@ func _rebuild() -> void:
 		tip.custom_minimum_size = Vector2(390, 0)
 		_list.add_child(tip)
 	if _world.transit.lines.is_empty():
-		var hint: Label = UiTheme.label("No lines yet. Pick Bus, Tram, Metro, Train or Ferry in the Transit menu, click each stop on the map, then press Enter.", 13, UiTheme.MUTED)
+		var hint: Label = UiTheme.label("No lines yet. In Transport, click Bus to place stops (the second makes a line). Choose Railway for tram, train or metro; choose Raised or Underground if needed. For Railway, High-speed train or Ferry, click stops then press Enter. Shift+click Bus to draw a line by hand.", 13, UiTheme.MUTED)
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hint.custom_minimum_size = Vector2(390, 0)
 		_list.add_child(hint)
@@ -122,8 +127,8 @@ func _rebuild() -> void:
 		if mode != "skybridge" and ids.any(func(i: Variant) -> bool: return str(_world.transit.lines[i]["mode"]) == mode):
 			_list.add_child(_ticket_row(mode))
 	# With no lines yet there are only a few sentences to show.
-	_scroll.custom_minimum_size.y = 150.0 if ids.is_empty() else 360.0
-	_panel.size = Vector2.ZERO
+	_last_height = -1.0
+	_fit_above_menu()
 	for id_v: Variant in ids:
 		_list.add_child(_line_card(_world.transit.lines[id_v] as Dictionary))
 	_update_numbers()
@@ -264,3 +269,18 @@ func get_window_control() -> Control:
 func close() -> void:
 	if _panel != null:
 		_panel.visible = false
+
+
+## Leave the actual transport tray uncovered, including its rail options row.
+func _fit_above_menu() -> void:
+	if _panel == null or _scroll == null:
+		return
+	var menu_edge: float = _toolbar.menu_top() if is_instance_valid(_toolbar) else get_viewport().get_visible_rect().size.y - UiTheme.DESK_HEIGHT
+	var chrome: float = _panel.get_combined_minimum_size().y - _scroll.custom_minimum_size.y
+	var height: float = clampf(menu_edge - UiTheme.WINDOW_TOP - chrome - 8.0, 20.0, 360.0)
+	if _world.transit.lines.is_empty():
+		height = minf(height, 200.0)
+	if not is_equal_approx(height, _last_height):
+		_last_height = height
+		_scroll.custom_minimum_size.y = height
+		_panel.size = Vector2.ZERO

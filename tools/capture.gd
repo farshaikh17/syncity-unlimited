@@ -140,6 +140,11 @@ func _run_captures() -> void:
 		shots.append({"name": "ui_settings_applying", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_new_city", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_money_warning", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_bridge_choice", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_bridge_retrofit", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_transport_stop", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_transport_menu", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+
 
 	var report: Dictionary = {
 		"task_id": _task_id,
@@ -156,7 +161,7 @@ func _run_captures() -> void:
 	}
 
 	for shot: Dictionary in shots:
-		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]) in ["ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_new_city", "ui_money_warning"])):
+		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]) in ["ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_new_city", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu"])):
 			continue
 		_apply_shot(shot)
 		await _wait_frames(2 if str(shot["name"]) == "ui_settings_applying" else FRAMES_PER_SHOT)
@@ -260,6 +265,10 @@ func _apply_shot(shot: Dictionary) -> void:
 		profiles.item_selected.emit(1)
 	elif str(shot["name"]) == "ui_money_warning":
 		_capture_money_warning()
+	elif str(shot["name"]).begins_with("ui_bridge_"):
+		_capture_bridge(str(shot["name"]))
+	elif str(shot["name"]).begins_with("ui_transport_"):
+		_capture_transport(str(shot["name"]))
 	elif str(shot["name"]) == "ui_cheat_warning":
 		(_main.get_node("BudgetPanel") as BudgetPanel).close()
 		var cheats: CheatPanel = _main.get_node("CheatPanel") as CheatPanel
@@ -442,3 +451,59 @@ func _hist_percentile(hist: PackedInt32Array, total: int, pct: float) -> int:
 func _wait_frames(count: int) -> void:
 	for _i: int in range(count):
 		await process_frame
+
+var _review_bridge: Vector2i = Vector2i(-1, -1)
+
+
+func _capture_bridge(shot: String) -> void:
+	(_main.get_node("MainMenu") as MainMenu).close()
+	(_main.get_node("BudgetPanel") as BudgetPanel).close()
+	var panel: BuildingInfoPanel = _main.get_node("BuildingInfoPanel") as BuildingInfoPanel
+	panel._hide()
+	if _review_bridge.x < 0:
+		_world.funds = 5000000 # showcase-only construction fixture
+		_world.milestones.unlock_all()
+		for y: int in range(10, _world.height - 10, 5):
+			if _review_bridge.x >= 0:
+				break
+			for x: int in range(10, _world.width - 20, 7):
+				var a: Vector2i = Vector2i(x, y)
+				var b: Vector2i = a + Vector2i(8, 0)
+				var line: Array[Vector2i] = TilePicking.axis_line_to_tiles(a, b, Rect2i(0, 0, _world.width, _world.height))
+				if _world.command_bus.place_shaped_road(a,b,"road","straight",false,"bridge",Vector2i(-1,-1),false,"truss"):
+					_review_bridge = a + Vector2i(4,0)
+					break
+	if _review_bridge.x < 0:
+		push_warning("No bridge capture fixture: " + _world.last_action_error)
+		return
+	_cam_rig.position = _world.terrain.tile_to_world(_review_bridge.x, _review_bridge.y)
+	_cam_rig._apply_transform()
+	if shot == "ui_bridge_choice":
+		var ctl: ToolController = _main.get("tool_controller")
+		ctl.tool_state.bridge_style = "truss"
+		_toolbar.open_category("roads")
+	else:
+		_toolbar.open_category("select")
+		panel.visible = true
+		(_main.get("tool_controller") as ToolController).tile_clicked.emit(_review_bridge)
+
+
+func _capture_transport(shot: String) -> void:
+	var panel: BuildingInfoPanel = _main.get_node("BuildingInfoPanel") as BuildingInfoPanel
+	panel._hide()
+	var transit_panel: TransitPanel = _main.get_node("TransitPanel") as TransitPanel
+	if shot == "ui_transport_menu":
+		_toolbar.open_category("transit")
+		if not transit_panel.is_open():
+			transit_panel.toggle_visible()
+		return
+	_toolbar.open_category("select")
+	if not _world.transit.lines.is_empty():
+		var line: Dictionary = _world.transit.lines.values()[0]
+		var tile: Vector2i = (line["stops"] as Array)[0]
+		_cam_rig.position = _world.terrain.tile_to_world(tile.x, tile.y)
+		_cam_rig._apply_transform()
+		panel.visible = true
+		(_main.get("tool_controller") as ToolController).tile_clicked.emit(tile)
+	else:
+		push_warning("No transport stop in showcase")

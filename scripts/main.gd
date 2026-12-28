@@ -849,7 +849,7 @@ func bind_world(p_world: SimWorld) -> void:
 		transit_panel.name = "TransitPanel"
 		add_child(transit_panel)
 		toolbar.lines_panel_requested.connect(func() -> void: transit_panel.toggle_visible())
-	transit_panel.setup(sim_world)
+	transit_panel.setup(sim_world, toolbar)
 	if traffic_panel == null:
 		traffic_panel = TrafficPanel.new()
 		traffic_panel.name = "TrafficPanel"

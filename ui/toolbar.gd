@@ -374,6 +374,13 @@ func is_tray_open() -> bool:
 	return (_tray != null and _tray.visible) or (_options_panel != null and _options_panel.visible)
 
 
+## Highest visible edge of the build tray, for windows that must not cover the menu.
+func menu_top() -> float:
+	if is_tray_open() and _root_box != null:
+		return _root_box.get_global_rect().position.y
+	return get_viewport().get_visible_rect().size.y - UiTheme.DESK_HEIGHT
+
+
 ## Opens a category and picks its first unlocked tool, so one click is enough to start building.
 func open_category(id: String) -> void:
 	_folded = false

@@ -29,3 +29,7 @@ static func run(check: Callable) -> void:
 	check.call(e.bridge_style.get(t)=="stone","Undo snapshot includes style")
 	e.set_tile_state(t, w.road_graph.extras.tile_state(t).slice(0,14))
 	check.call(e.bridge_style.is_empty(),"Old tile data defaults to beam")
+
+	var saved: Dictionary = SaveLoad.save_to_dict(w)
+	var loaded: SimWorld = SaveLoad.load_from_dict(saved)
+	check.call(loaded != null and loaded.road_graph.extras.bridge_style.get(t) == "stone", "Saved bridge type survives reload")

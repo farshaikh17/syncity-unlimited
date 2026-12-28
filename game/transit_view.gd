@@ -28,7 +28,14 @@ var _routes: Dictionary = {} # line id -> {"pts": PackedVector3Array, "cum": Pac
 
 
 func setup(p_world: SimWorld) -> void:
+	if sim_world != null:
+		if sim_world.road_tiles_changed.is_connected(_road_changed):
+			sim_world.road_tiles_changed.disconnect(_road_changed)
+		if sim_world.wide.terrain_changed.is_connected(_terrain_changed):
+			sim_world.wide.terrain_changed.disconnect(_terrain_changed)
 	sim_world = p_world
+	sim_world.road_tiles_changed.connect(_road_changed)
+	sim_world.wide.terrain_changed.connect(_terrain_changed)
 	_ensure_nodes()
 	_built_revision = -1
 	_rebuild()
@@ -563,3 +570,28 @@ func _find_segment(cum: PackedFloat32Array, s: float) -> int:
 		else:
 			hi = mid - 1
 	return clampi(lo, 0, cum.size() - 2)
+
+
+func _road_changed(tiles: Array[Vector2i]) -> void:
+	for t: Vector2i in tiles:
+		if _near_raised_route(t):
+			_built_revision = -1
+			return
+
+
+func _terrain_changed(rect: Rect2i) -> void:
+	for line: Dictionary in sim_world.transit.lines.values():
+		if str(line["mode"]) in ["skytrain", "monorail"] or str(line.get("place", "")) == "raised":
+			for t: Vector2i in line["path"]:
+				if rect.grow(1).has_point(t):
+					_built_revision = -1
+					return
+
+
+func _near_raised_route(tile: Vector2i) -> bool:
+	for line: Dictionary in sim_world.transit.lines.values():
+		if str(line["mode"]) in ["skytrain", "monorail"] or str(line.get("place", "")) == "raised":
+			for t: Vector2i in line["path"]:
+				if absi(t.x-tile.x) <= 1 and absi(t.y-tile.y) <= 1:
+					return true
+	return false
