@@ -203,7 +203,7 @@ func _build_ui() -> void:
 	header.offset_left = edge
 	header.offset_right = -edge
 	header.offset_top = edge
-	header.add_theme_constant_override("separation", 8)
+	header.add_theme_constant_override("separation", 6)
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(header)
 
@@ -225,7 +225,7 @@ func _build_ui() -> void:
 
 	_city_label = UiTheme.label("", 16, UiTheme.HEADLINE)
 	_bound_label(_city_label)
-	_city_label.custom_minimum_size.x = 108.0
+	_city_label.custom_minimum_size.x = 96.0
 	info_row.add_child(_city_label)
 
 	# Hidden milestone storage (keeps get_milestone_text() contract for tests and guides).
@@ -246,14 +246,14 @@ func _build_ui() -> void:
 	clock_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	header.add_child(clock_wrap)
 
-	var clock_pair: Array = _make_card(UiTheme.RADIUS_PANEL, 10.0, 6.0)
+	var clock_pair: Array = _make_card(UiTheme.RADIUS_PANEL, 7.0, 6.0)
 	var clock_card: PanelContainer = clock_pair[0] as PanelContainer
 	var clock_body: MarginContainer = clock_pair[1] as MarginContainer
 	clock_card.custom_minimum_size = Vector2(0.0, 52.0)
 	clock_wrap.add_child(clock_card)
 
 	var clock_row: HBoxContainer = HBoxContainer.new()
-	clock_row.add_theme_constant_override("separation", 6)
+	clock_row.add_theme_constant_override("separation", 5)
 	clock_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	clock_body.add_child(clock_row)
 
@@ -272,7 +272,7 @@ func _build_ui() -> void:
 	_stack(clock_row, _date_label, _year_label, 68)
 
 	_build_speeds(clock_row)
-	_demand_button = UiTheme.button("Demand ▾", func() -> void: demand_toggled.emit(), "What the city wants: homes, shops and industry (N)")
+	_demand_button = UiTheme.button("Needs & Demand ▾", func() -> void: demand_toggled.emit(), "City needs and zone demand (N)")
 	UiTheme.enable_keyboard(_demand_button)
 	clock_row.add_child(_demand_button)
 	_divider(clock_row, 26.0)

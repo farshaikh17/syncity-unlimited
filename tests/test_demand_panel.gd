@@ -36,5 +36,25 @@ static func run(assert_fn: Callable) -> void:
 		if str(warning["id"]) == "held_back_offices":
 			found = true
 	assert_fn.call(found, "A notice appears when a limit holds growth back")
+	# New approved compact drop-down preserves the existing detailed view and uses
+	# the real per-kind wishes rather than copying commercial demand to offices.
+	var zones: Array[Dictionary] = DemandPanel.zone_rows(d)
+	assert_fn.call(zones.size() == 4 and zones[1]["bar"] == clampf(d.get_kind_demand("shops") / d.demand_normalizer(), -1.0, 1.0) and zones[3]["bar"] == clampf(d.get_kind_demand("offices") / d.demand_normalizer(), -1.0, 1.0), "Four demand indices use the actual normalized model")
+	var needs: Array[Dictionary] = DemandPanel.needs_rows(w)
+	var power: Dictionary = w.utilities.get_balance(w, "power_plant")
+	var surplus: int = int(power["supply"]) - int(power["use"])
+	assert_fn.call(needs.size() == 4 and needs[0]["value"] == ("%d units surplus" % surplus if surplus >= 0 else "%d units short" % -surplus), "Needs summary shows actual power balance")
+	var wants: Array[String] = DemandPanel.people_wants(w)
+	assert_fn.call(wants.size() <= 3 and not wants.is_empty(), "Up to three real priorities from the warning system")
+	assert_fn.call(not panel._show_details, "Compact summary is the default")
+	panel._details_button.pressed.emit()
+	assert_fn.call(panel._show_details and panel._scroll.custom_minimum_size.x == 620.0, "One click exposes detailed jobs, tax and limit controls")
+	panel._details_button.pressed.emit()
+	assert_fn.call(not panel._show_details and panel._scroll.custom_minimum_size.x == 356.0, "One click restores compact summary")
+	var empty: SimWorld = SimWorld.new(13, 32, 32)
+	var empty_needs: Array[Dictionary] = DemandPanel.needs_rows(empty)
+	assert_fn.call(empty_needs[1]["value"] == "No residents yet" and empty_needs[2]["value"] == "No occupied homes", "An empty city does not advertise invented coverage")
+	empty.cheats.unlimited_power = true
+	assert_fn.call(DemandPanel.needs_rows(empty)[0]["value"] == "Unlimited", "Power cheat reported honestly instead of a billion-unit surplus")
 	panel.refresh()
 	panel.free()
