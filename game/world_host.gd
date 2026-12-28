@@ -228,9 +228,18 @@ func record_now() -> void:
 	_record_current()
 
 
-func open_region() -> void:
-	main.call("save_city")
+## A plot is recorded as saved only after the city write succeeds.
+func save_and_record_current() -> bool:
+	if not bool(main.call("save_city")):
+		(main.get("notices") as Notices).show_notice("Saving failed", "Your city is still open. Free some disk space and save again.", UiTheme.BAD)
+		return false
 	_record_current()
+	return true
+
+
+func open_region() -> void:
+	if not save_and_record_current():
+		return
 	world.wide.region_cities = maxi(1, region.player_cities())
 	region_screen.open(region, world)
 
@@ -326,8 +335,7 @@ func travel_to_plot(plot_id: int) -> void:
 	region_screen.visible = false
 	main.call("bind_world", next)
 	main.set("_is_players_city", true)
-	main.call("save_city")
-	_record_current()
+	save_and_record_current()
 
 
 func start_scenario(def: Dictionary) -> void:

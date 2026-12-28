@@ -8,6 +8,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_region_reopen_cache(assert_fn)
 	_test_road_entry_info(assert_fn)
 	_test_title_rendering(assert_fn)
+	_test_region_save_guards(assert_fn)
 	var mumbai: RegionMap = RegionMap.new()
 	mumbai.generate(RegionLand.MUMBAI_SEED)
 	var named: PackedStringArray = []
@@ -496,3 +497,70 @@ static func _test_title_rendering(assert_fn: Callable) -> void:
 	screen.free()
 	assert_fn.call(not viewport.disable_3d, "Region title: removing an open screen releases rendering suspension")
 	viewport.free()
+
+
+class RegionSaveNotice extends Notices:
+	var last_title: String = ""
+	var last_text: String = ""
+	func show_notice(title: String, message: String, _color: Color = UiTheme.ACCENT.lightened(0.3), _category: String = "") -> void:
+		last_title = title
+		last_text = message
+
+
+class RegionSaveHost extends WorldHost:
+	var recorded: Array[int] = []
+	func _record_current() -> void:
+		recorded.append(world.wide.plot_id)
+
+
+class RegionSaveMain extends Node:
+	var notices: RegionSaveNotice = RegionSaveNotice.new()
+	var main_menu: MainMenu = MainMenu.new()
+	var _is_players_city: bool = true
+	var save_results: Array[bool] = []
+	var host: RegionSaveHost
+	func save_city() -> bool:
+		return save_results.pop_front() if not save_results.is_empty() else false
+	func bind_world(next: SimWorld) -> void:
+		host.world = next
+
+
+## Both the World panel and travel path must not advertise a save that failed.
+static func _test_region_save_guards(assert_fn: Callable) -> void:
+	var app: RegionSaveMain = RegionSaveMain.new()
+	app.main_menu.setup(GameSettings.new())
+	var host: RegionSaveHost = RegionSaveHost.new()
+	app.host = host
+	host.main = app
+	host.region = RegionMap.new()
+	host.region.generate(97)
+	host.world = SimWorld.new(97, 128, 128)
+	host.world.wide.region_seed = 97
+	host.world.wide.plot_id = 0
+	host.region.current_plot = 0
+	host.region_screen = RegionScreen.new()
+	host.region_screen.visible = false
+	app.save_results = [false]
+	host.open_region()
+	assert_fn.call(host.recorded.is_empty() and not host.region_screen.visible and app.notices.last_title == "Saving failed", "Region: failed World-panel save leaves the city open with a warning and no false record")
+	app.save_results = [true]
+	host.open_region()
+	assert_fn.call(host.recorded == [0] and host.region_screen.visible, "Region: successful World-panel save records and opens the map")
+	var target: int = 1
+	host.region.plots[target]["status"] = "free"
+	host.recorded.clear()
+	app.notices.last_title = ""
+	app.save_results = [true, false]
+	host.travel_to_plot(target)
+	assert_fn.call(host.world.wide.plot_id == target and app._is_players_city and not host.region_screen.visible, "Region: after travel the destination remains open if its first save fails")
+	assert_fn.call(host.recorded == [0] and app.notices.last_title == "Saving failed", "Region: a failed destination save is not recorded as a saved city")
+	app.save_results = [false]
+	assert_fn.call(not host.save_and_record_current() and host.recorded == [0], "Region: first-save guard used by the title founding action does not record on failure")
+	app.save_results = [true]
+	host.open_region()
+	assert_fn.call(host.recorded == [0, target] and host.region_screen.visible, "Region: retry can successfully record the same destination and open the map")
+	host.region_screen.free()
+	app.main_menu.free()
+	app.notices.free()
+	host.free()
+	app.free()

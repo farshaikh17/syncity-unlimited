@@ -468,9 +468,10 @@ func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
 	bind_world(world)
 	world_host.set_computer_towns(bool(MainMenu.new_city_options["computer_towns"]))
 	_is_players_city = true
-	save_city()
 	if on_plot:
-		world_host.record_now()
+		world_host.save_and_record_current()
+	else:
+		save_city()
 	if own_land:
 		# Paused, so the land stays free to shape until the player starts building.
 		top_bar.select_speed(0)
