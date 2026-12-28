@@ -10,6 +10,9 @@ signal forest_changed(rect: Rect2i)
 const COMMUTE_UNIT: int = 100
 const COMMUTE_PAY: int = 18
 const MAX_COMMUTE: int = 5
+const TREE_NONE: int = 0
+const TREE_FOREST: int = 1
+const TREE_SINGLE: int = 2
 
 var founded: bool = false
 var terrain_edits: int = 0
@@ -89,6 +92,7 @@ func setup(world: SimWorld) -> void:
 	forest = GridLayer.new(world.width, world.height, GridLayer.DataType.BYTE, 0.0)
 	world.command_bus.command_dispatched.connect(func(_cmd: Dictionary) -> void: founded = true)
 	world.building_added.connect(func(bid: int) -> void: _style_new_building(world, bid))
+	world.road_tiles_changed.connect(func(tiles: Array[Vector2i]) -> void: clear_trees_on_tiles(tiles))
 	districts.districts_changed.connect(func() -> void: _restyle_all(world))
 
 
@@ -99,17 +103,58 @@ func set_climate(id: String) -> void:
 
 
 func set_forest(tile: Vector2i, on: bool) -> void:
+	set_tree_kind(tile, TREE_FOREST if on else TREE_NONE)
+
+
+func set_tree_kind(tile: Vector2i, kind: int) -> void:
 	if not forest.in_bounds(tile.x, tile.y):
 		return
-	var was: bool = forest.get_value(tile.x, tile.y) > 0.0
-	if was == on:
+	var clamped: int = clampi(kind, TREE_NONE, TREE_SINGLE)
+	var old_val: int = int(forest.get_value(tile.x, tile.y))
+	if old_val == clamped:
 		return
-	forest.set_value(tile.x, tile.y, 1.0 if on else 0.0)
-	forest_count += 1 if on else -1
+	forest.set_value(tile.x, tile.y, float(clamped))
+	if old_val == TREE_NONE and clamped > TREE_NONE:
+		forest_count += 1
+	elif old_val > TREE_NONE and clamped == TREE_NONE:
+		forest_count = maxi(0, forest_count - 1)
+
+
+func tree_kind(tile: Vector2i) -> int:
+	if not forest.in_bounds(tile.x, tile.y):
+		return TREE_NONE
+	return int(forest.get_value(tile.x, tile.y))
 
 
 func is_forest(tile: Vector2i) -> bool:
-	return forest.in_bounds(tile.x, tile.y) and forest.get_value(tile.x, tile.y) > 0.0
+	return tree_kind(tile) > TREE_NONE
+
+
+func clear_trees_in_rect(rect: Rect2i) -> void:
+	var changed: bool = false
+	var area: Rect2i = rect.intersection(Rect2i(0, 0, forest.width, forest.height))
+	for y: int in range(area.position.y, area.end.y):
+		for x: int in range(area.position.x, area.end.x):
+			var t: Vector2i = Vector2i(x, y)
+			if tree_kind(t) > TREE_NONE:
+				set_tree_kind(t, TREE_NONE)
+				changed = true
+	if changed:
+		forest_changed.emit(area)
+
+
+func clear_trees_on_tiles(tiles: Array[Vector2i]) -> void:
+	if tiles.is_empty():
+		return
+	var lo: Vector2i = Vector2i(forest.width, forest.height)
+	var hi: Vector2i = Vector2i(-1, -1)
+	for t: Vector2i in tiles:
+		if tree_kind(t) > TREE_NONE:
+			set_tree_kind(t, TREE_NONE)
+			lo = Vector2i(mini(lo.x, t.x), mini(lo.y, t.y))
+			hi = Vector2i(maxi(hi.x, t.x), maxi(hi.y, t.y))
+	if hi.x >= lo.x:
+		forest_changed.emit(Rect2i(lo, hi - lo + Vector2i.ONE))
 
 
 func _style_new_building(world: SimWorld, bid: int) -> void:

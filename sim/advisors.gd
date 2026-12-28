@@ -58,6 +58,9 @@ static func advise(w: SimWorld) -> Array[Dictionary]:
 	out.append_array(_utilities(w, s))
 	out.append_array(_environment(w, s))
 	out.append_array(_planning(w, s))
+	# The adviser's own two spoken lines ride along, for the screen to show ({} when there are none).
+	for item: Dictionary in out:
+		item["voice"] = AdviserVoice.lines_for(item)
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if int(a["advisor"]) != int(b["advisor"]):
 			return int(a["advisor"]) < int(b["advisor"])
@@ -229,7 +232,7 @@ static func _finance(w: SimWorld) -> Array[Dictionary]:
 	var b: BudgetSystem = w.budget
 	var upkeep: int = b.last_road_upkeep + b.last_utility_upkeep + b.last_service_upkeep
 	if w.funds < 0:
-		out.append(_item(Id.FINANCE, Severity.URGENT, "We are %s in debt. Last month we earned %s and spent %s. Raise taxes a little, or close a service you do not need." % [_money(-w.funds), _money(b.last_tax_income), _money(upkeep)], NO_PLACE, "budget", "debt"))
+		out.append(_item(Id.FINANCE, Severity.URGENT, "We are %s in debt. Last month we earned %s and spent %s. %s" % [_money(-w.funds), _money(b.last_tax_income), _money(upkeep), _best_way_out(w)], NO_PLACE, "budget", "debt"))
 	elif b.last_net < 0:
 		var months: int = b.cash_months(w)
 		var runway: String = "cash may run out in about %d months" % months if months >= 0 else "the 12-month forecast does not run out of cash"
@@ -246,6 +249,19 @@ static func _finance(w: SimWorld) -> Array[Dictionary]:
 	if upkeep > 0 and b.last_service_upkeep * 100 / maxi(1, upkeep) > 55 and w.demand_model.pop_total < 300:
 		out.append(_item(Id.FINANCE, Severity.INFO, "Services take %d%% of our running costs for only %d people. Build them as the city grows, not before." % [b.last_service_upkeep * 100 / upkeep, w.demand_model.pop_total], NO_PLACE, "budget", "service_cost_high"))
 	return out
+
+## The one change that helps the money most, worked out by DebtWarning. Only the two things the player can really do are
+## put in front of it: cutting what services get, and raising taxes.
+static func _best_way_out(w: SimWorld) -> String:
+	var b: BudgetSystem = w.budget
+	var report: Dictionary = DebtWarning.evaluate({
+		"cash": w.funds,
+		"tax_revenue": b.last_tax_income,
+		"services_cost": b.last_service_upkeep,
+		"tax_rate_pct": w.demand_model.get_tax_rate(Zones.Category.RESIDENTIAL, 1),
+	})
+	return "Best first step: %s" % str(report["best_help"])
+
 
 static func _safety(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []

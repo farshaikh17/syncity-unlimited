@@ -2,7 +2,7 @@ class_name CommandBus
 extends RefCounted
 ## Central dispatcher for player commands so mutations are deterministic, recorded, and testable.
 
-enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY, PLACE_INTERCHANGE, TRUCK_BAN, BUS_LANE, SET_LANES, WIDEN_ROADS, HOMES, PROJECT, LEND, MISSION, EVENT, RESHAPE, TOLL, FLYOVER, PATH, FOOTBRIDGE, SIDEWALK, SANCTUARY, RESEARCH, FIRE_ADVISOR, HIRE_ADVISOR, WATERFRONT, DISASTER, STAMP_DUTY }
+enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY, PLACE_INTERCHANGE, TRUCK_BAN, BUS_LANE, SET_LANES, WIDEN_ROADS, HOMES, PROJECT, LEND, MISSION, EVENT, RESHAPE, TOLL, FLYOVER, PATH, FOOTBRIDGE, SIDEWALK, SANCTUARY, RESEARCH, FIRE_ADVISOR, HIRE_ADVISOR, WATERFRONT, PLANT_TREES, DISASTER, STAMP_DUTY, BRIDGE_STYLE }
 
 signal command_dispatched(command: Dictionary)
 ## Just before the handler runs, so a listener can note what is there (the undo history does).
@@ -101,8 +101,8 @@ func set_deal(kind: String, count: int) -> bool:
 	return dispatch(CommandType.SET_DEAL, {"kind": kind, "count": count})
 
 
-func place_shaped_road(start: Vector2i, end: Vector2i, road_type: String, shape: String, one_way: bool = false, level: String = "ground", via: Vector2i = Vector2i(-1, -1), upgrade: bool = false) -> bool:
-	return dispatch(CommandType.PLACE_ROAD, {"start": start, "end": end, "road_type": road_type, "shape": shape, "one_way": one_way, "level": level, "via": via, "upgrade": upgrade})
+func place_shaped_road(start: Vector2i, end: Vector2i, road_type: String, shape: String, one_way: bool = false, level: String = "ground", via: Vector2i = Vector2i(-1, -1), upgrade: bool = false, bridge_style: String = "beam") -> bool:
+	return dispatch(CommandType.PLACE_ROAD, {"start": start, "end": end, "road_type": road_type, "shape": shape, "one_way": one_way, "level": level, "via": via, "upgrade": upgrade, "bridge_style": bridge_style})
 
 
 func place_roundabout(center: Vector2i, radius: int = 1, road_type: String = "road") -> bool:
@@ -202,6 +202,11 @@ func build_transit_line(mode: String, stops: Array, vehicles: int = -1, line_nam
 	return dispatch(CommandType.TRANSIT, {"op": "build_line", "place": place, "mode": mode, "stops": stops, "vehicles": vehicles if vehicles > 0 else 2, "name": line_name})
 
 
+## A bus stop on its own: buses find their own route between stops, nothing is drawn.
+func place_bus_stop(tile: Vector2i) -> bool:
+	return dispatch(CommandType.TRANSIT, {"op": "bus_stop", "tile": tile})
+
+
 func set_transit_line(id: int, changes: Dictionary) -> bool:
 	var payload: Dictionary = changes.duplicate()
 	payload["op"] = "set_line"
@@ -243,3 +248,12 @@ func hire_advisor(id: int, cost: int) -> bool:
 ## Paint one tile of waterfront (beach, promenade, marina and so on) on a shore tile.
 func place_waterfront(tile: Vector2i, kind: int) -> bool:
 	return dispatch(CommandType.WATERFRONT, {"tile": tile, "kind": kind})
+
+
+## Plant a single tree, a dragged row, or a painted forest stroke in one undoable command.
+func plant_trees(tiles: Array[Vector2i], kind: int = WideWorld.TREE_SINGLE) -> bool:
+	return dispatch(CommandType.PLANT_TREES, {"tiles": tiles, "kind": kind})
+
+
+func change_bridge_style(tile: Vector2i, style: String) -> bool:
+	return dispatch(CommandType.BRIDGE_STYLE, {"tile": tile, "style": style})

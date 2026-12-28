@@ -199,24 +199,27 @@ func apply_time(t: float) -> void:
 	time_of_day = fmod(maxf(0.0, t), 1.0)
 	var sun_angle: float = (time_of_day - 0.25) * TAU
 	var elevation: float = sin(sun_angle)
-	var night: bool = is_night()
+	var lamps_on: bool = elevation < 0.04
+	var lamp_strength: float = smoothstep(0.04, -0.10, elevation)
 	var day_w: float = clampf((elevation + 0.08) / 0.34, 0.0, 1.0)
 	var sunset_w: float = (1.0 - clampf(absf(elevation) / 0.36, 0.0, 1.0)) * clampf((elevation + 0.12) / 0.18, 0.0, 1.0)
 
+	# One smooth weight for the whole evening: 0 in daylight, 1 in the dead of night. The blue hour is the short bump in between.
+	var night_w: float = smoothstep(0.03, -0.16, elevation)
+	var blue_w: float = smoothstep(-0.20, -0.07, elevation) * (1.0 - smoothstep(-0.07, 0.02, elevation))
+
 	if sun_light != null:
-		if elevation > -0.02:
-			sun_light.rotation = _sun_rotation(sun_angle, elevation)
-			var sun_e: float = lerpf(1.3, 2.35, clampf(elevation * 1.5, 0.0, 1.0))
-			sun_e *= lerpf(1.0, 0.52, overcast)
-			sun_light.light_energy = sun_e
-			var sun_c: Color = Color(1.0, 0.70, 0.42).lerp(Color(1.0, 0.89, 0.70), clampf(elevation * 2.0, 0.0, 1.0))
-			sun_c = sun_c.lerp(Color(0.86, 0.88, 0.92), overcast * 0.68)
-			sun_light.light_color = sun_c
-		else:
-			# Readable moonlit blue night from high oblique angle.
-			sun_light.rotation = Vector3(-deg_to_rad(46.0), deg_to_rad(-140.0), 0.0)
-			sun_light.light_energy = 0.26
-			sun_light.light_color = Color(0.52, 0.68, 1.0)
+		var sun_rot: Vector3 = _sun_rotation(sun_angle, maxf(elevation, 0.0))
+		var sun_e: float = lerpf(1.3, 2.35, clampf(elevation * 1.5, 0.0, 1.0))
+		sun_e *= lerpf(1.0, 0.52, overcast)
+		var sun_c: Color = Color(1.0, 0.66, 0.38).lerp(Color(1.0, 0.89, 0.70), clampf(elevation * 2.0, 0.0, 1.0))
+		sun_c = sun_c.lerp(Color(0.86, 0.88, 0.92), overcast * 0.68)
+		# The sun fades out below the horizon and a dim, nearly neutral moon takes over, so nothing jumps.
+		var moon_w: float = smoothstep(0.0, -0.14, elevation)
+		var sun_fade: float = 1.0 - smoothstep(0.02, -0.06, elevation)
+		sun_light.rotation = Vector3(lerp_angle(sun_rot.x, -deg_to_rad(46.0), moon_w), lerp_angle(sun_rot.y, deg_to_rad(-140.0), moon_w), 0.0)
+		sun_light.light_energy = lerpf(sun_e * sun_fade, 0.28, moon_w)
+		sun_light.light_color = sun_c.lerp(Color(0.80, 0.84, 0.92), moon_w)
 
 	if _sky_mat != null:
 		var sky_sun_dir: Vector3 = Basis.from_euler(_sun_rotation(sun_angle, elevation)).z
@@ -231,43 +234,44 @@ func apply_time(t: float) -> void:
 
 	if world_env != null and world_env.environment != null:
 		var env: Environment = world_env.environment
-		env.ambient_light_energy = lerpf(2.8, 0.36, day_w) * lerpf(1.0, 1.25, overcast * day_w)
-		env.ambient_light_sky_contribution = 0.65 if not night else 0.16
-		var amb_col: Color = Color(0.24, 0.30, 0.48).lerp(Color(0.62, 0.72, 0.86), day_w)
+		# Night light is a calm, nearly neutral grey with only a hint of blue.
+		env.ambient_light_energy = lerpf(lerpf(0.36, 1.4, night_w), 0.36, day_w) * lerpf(1.0, 1.25, overcast * day_w)
+		env.ambient_light_sky_contribution = lerpf(0.65, 0.08, night_w)
+		var amb_col: Color = Color(0.42, 0.43, 0.47).lerp(Color(0.62, 0.72, 0.86), day_w)
+		amb_col = amb_col.lerp(Color(0.40, 0.45, 0.62), blue_w * 0.55)
 		amb_col = amb_col.lerp(Color(0.92, 0.70, 0.56), sunset_w * 0.45)
 		amb_col = amb_col.lerp(Color(0.68, 0.71, 0.76), overcast * day_w * 0.72)
 		env.ambient_light_color = amb_col
-		var fog_col: Color = Color(0.05, 0.09, 0.20).lerp(Color(0.74, 0.86, 0.95), day_w)
+		var fog_col: Color = Color(0.075, 0.08, 0.10).lerp(Color(0.74, 0.86, 0.95), day_w)
 		fog_col = fog_col.lerp(Color(0.95, 0.62, 0.40), sunset_w * 0.78)
 		fog_col = fog_col.lerp(Color(0.66, 0.69, 0.73), overcast * day_w * 0.82)
 		env.fog_light_color = fog_col
 		env.fog_light_energy = lerpf(0.65, 1.05, day_w)
-		_fog_density = lerpf(0.00026, 0.00050, overcast) if not night else 0.00030
-		if sunset_w > 0.1 and not night:
-			_fog_density = maxf(_fog_density, 0.00034)
+		_fog_density = lerpf(lerpf(0.00026, 0.00050, overcast), 0.00030, night_w)
+		_fog_density = maxf(_fog_density, lerpf(0.0, 0.00034, sunset_w * (1.0 - night_w)))
 		_update_fog_density()
 		env.fog_aerial_perspective = lerpf(0.25, 0.21, day_w) + 0.18 * overcast
 		env.fog_sun_scatter = lerpf(0.0, 0.16, day_w) * (1.0 - overcast * 0.7)
 		env.tonemap_exposure = lerpf(1.08, 0.94, day_w) * (1.0 + 0.22 * sunset_w)
 
 	if _lamp_mat != null:
-		_lamp_mat.emission_enabled = night
-		_lamp_mat.albedo_color = Color(1.0, 0.88, 0.55) if night else Color(0.32, 0.34, 0.37)
+		_lamp_mat.emission_enabled = lamps_on
+		_lamp_mat.albedo_color = Color(1.0, 0.88, 0.55) if lamps_on else Color(0.32, 0.34, 0.37)
 
 	if _road_furniture != null:
 		var cam_p: Vector3 = camera_rig.position if camera_rig != null else Vector3.ZERO
-		_road_furniture.set_night(night, cam_p)
+		_road_furniture.set_night(lamps_on, cam_p, lamp_strength)
 
 	for tm: ShaderMaterial in _terrain_mats:
 		if tm != null:
 			tm.set_shader_parameter("cloud_shadow_strength", lerpf(0.24, 0.08, overcast) * day_w)
 	for wm: ShaderMaterial in _water_mats:
 		if wm != null:
-			wm.set_shader_parameter("night_factor", 1.0 - day_w)
+			wm.set_shader_parameter("night_factor", night_w)
 	var late_w: float = 1.0 if (time_of_day > 0.03 and time_of_day < 0.18) else 0.0
 	for fm: ShaderMaterial in _facade_mats:
 		if fm != null:
-			fm.set_shader_parameter("night_factor", 1.0 - day_w)
+			fm.set_shader_parameter("night_factor", night_w)
 			fm.set_shader_parameter("late_night", late_w)
 
 

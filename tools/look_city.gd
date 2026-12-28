@@ -7,14 +7,15 @@ extends RefCounted
 const SEED_VALUE: int = 2026
 
 
-static func build() -> SimWorld:
+## small = true gives a small town: only the low density blocks are zoned, so houses and a few shops and no towers.
+static func build(small: bool = false) -> SimWorld:
 	var world: SimWorld = SimWorld.new(SEED_VALUE, 128, 128)
 	world.milestones.unlock_all()
 	world.funds = 5000000
 	ShowcaseBuilder._sculpt_terrain(world)
 	ShowcaseBuilder._build_roads(world)
 	ShowcaseBuilder._build_utilities_and_services(world)
-	_zone(world)
+	_zone(world, small)
 	world.lot_subdivider.update_region(Rect2i(32, 44, 60, 42), world.zone_layer, world.road_graph, world.terrain)
 	_populate(world)
 	world.utilities.recompute(world)
@@ -28,7 +29,7 @@ static func build() -> SimWorld:
 	return world
 
 
-static func _zone(world: SimWorld) -> void:
+static func _zone(world: SimWorld, small: bool = false) -> void:
 	var xs: Array[int] = [41, 49, 57, 65, 73, 81]
 	var ys: Array[int] = [47, 54, 61, 68, 75]
 	# Columns 0..5 across, rows 0..4 from the north to the waterfront. Each block is 7 x 5 or 6 tiles.
@@ -42,7 +43,10 @@ static func _zone(world: SimWorld) -> void:
 	for row: int in range(ys.size()):
 		var h: int = 6 if row < 4 else 6
 		for col: int in range(xs.size()):
-			ShowcaseBuilder._paint_zone(world, Rect2i(xs[col], ys[row], 7 if col < 5 else 7, h), plan[row][col] as int)
+			var z: int = plan[row][col] as int
+			if small and Zones.density_of(z) > 1:
+				continue
+			ShowcaseBuilder._paint_zone(world, Rect2i(xs[col], ys[row], 7 if col < 5 else 7, h), z)
 
 
 static func _populate(world: SimWorld) -> void:

@@ -940,6 +940,7 @@ func _emit_bridge_structure(st: SurfaceTool, t: Vector2i, cx: float, cz: float, 
 	if (mask & 8) == 0:
 		_emit_beam(st, t, Vector3(cx - hw + 0.18, 0.65, cz), Vector3(0.28, 1.1, ts), col)
 	_emit_beam(st, t, Vector3(cx, -0.35, cz), Vector3(ts, 0.9, ts), col.darkened(0.14))
+	_emit_bridge_style(st, t, cx, cz, ts, mask)
 	if not supported:
 		return
 	var terrain: TerrainMap = sim_world.terrain
@@ -955,6 +956,62 @@ func _emit_bridge_structure(st: SurfaceTool, t: Vector2i, cx: float, cz: float, 
 		var wide: Vector3 = Vector3(1.0, 1.0, ts * 0.62) if ew else Vector3(ts * 0.62, 1.0, 1.0)
 		_emit_box(st, Vector3(cx, (_cur_ry - 1.2 + foot) * 0.5, cz), Vector3(wide.x, _cur_ry - 1.2 - foot, wide.z), col.darkened(0.16))
 		_emit_box(st, Vector3(cx, _cur_ry - 1.15, cz), Vector3(1.5, 0.8, ts * 0.92) if ew else Vector3(ts * 0.92, 0.8, 1.5), col.darkened(0.08))
+
+
+## Simple stand-in structure until the owner supplies bridge pieces. The existing deck and lane markings stay in place.
+func _emit_bridge_style(st: SurfaceTool, t: Vector2i, cx: float, cz: float, ts: float, mask: int) -> void:
+	var id: String = str(sim_world.road_graph.extras.bridge_style.get(t, BridgeTypes.DEFAULT))
+	if id == BridgeTypes.DEFAULT:
+		return
+	var ew: bool = (mask & 10) != 0
+	var along: Vector3 = Vector3.RIGHT if ew else Vector3.BACK
+	var across: Vector3 = Vector3.BACK if ew else Vector3.RIGHT
+	var width: float = StreetEdges.half_width(sim_world.road_graph.get_road_type(t), ts)
+	var center: Vector3 = Vector3(cx, _cur_ry + 0.2, cz)
+	var tint: Color = Color("#866e56") if id == "trestle" else Color("#aab2b4")
+	if id in ["stone", "arch", "viaduct", "causeway", "trestle"]:
+		for side: float in [-1.0, 1.0]:
+			var base: Vector3 = center + across * width * side
+			for j: int in range(4):
+				var a: float = -ts * 0.5 + ts * float(j) / 4.0
+				var b: float = a + ts * 0.25
+				var y1: float = -0.8 - (1.0 - sin(PI * float(j) / 4.0)) * 2.3
+				var y2: float = -0.8 - (1.0 - sin(PI * float(j+1) / 4.0)) * 2.3
+				if id == "causeway":
+					y1 = -1.8
+					y2 = -1.8
+				elif id == "trestle":
+					y1 = -0.8 if j % 2 == 0 else -3.0
+					y2 = -3.0 if j % 2 == 0 else -0.8
+				_bridge_rod(st, base + along * a + Vector3.UP * y1, base + along * b + Vector3.UP * y2, 0.48, tint)
+	else:
+		var h: float = 3.1 if id in ["truss", "cantilever"] else 5.4
+		for side: float in [-1.0, 1.0]:
+			var base: Vector3 = center + across * width * side
+			var left: Vector3 = base - along * ts * 0.5
+			var right: Vector3 = base + along * ts * 0.5
+			if id in ["truss", "cantilever"]:
+				_bridge_rod(st, left + Vector3.UP * h, right + Vector3.UP * h, 0.25, tint)
+				_bridge_rod(st, left, base + Vector3.UP * h, 0.25, tint)
+				_bridge_rod(st, base + Vector3.UP * h, right, 0.25, tint)
+				_bridge_rod(st, left, left + Vector3.UP * h, 0.25, tint)
+			else:
+				var top: Vector3 = base + Vector3.UP * h
+				_bridge_rod(st, base, top, 0.55, tint)
+				_bridge_rod(st, top, left, 0.15, tint)
+				_bridge_rod(st, top, right, 0.15, tint)
+		if id in ["lift", "drawbridge"]:
+			_bridge_rod(st, center - across * width + Vector3.UP * h, center + across * width + Vector3.UP * h, 0.38, tint)
+
+
+func _bridge_rod(st: SurfaceTool, a: Vector3, b: Vector3, width: float, col: Color) -> void:
+	var direction: Vector3 = (b - a).normalized()
+	var side: Vector3 = direction.cross(Vector3.UP).normalized()
+	if side.length_squared() < 0.001:
+		side = Vector3.RIGHT
+	var up: Vector3 = side.cross(direction).normalized()
+	var xf: Transform3D = Transform3D(Basis(side, up, direction), (a + b) * 0.5)
+	TransitModels.box(st, xf, Vector3.ZERO, Vector3(width, width, a.distance_to(b)), col)
 
 
 func _sample_y(t: Vector2i, wx: float, wz: float, is_bridge: bool) -> float:

@@ -14,16 +14,20 @@ static func place(world: SimWorld, payload: Dictionary) -> bool:
 	var start: Vector2i = payload.get("start", Vector2i(-1, -1)) as Vector2i
 	var end: Vector2i = payload.get("end", Vector2i(-1, -1)) as Vector2i
 	var road_type: String = str(payload.get("road_type", "street"))
-	var level: int = _level_from(str(payload.get("level", "ground")))
+	var level_name: String = str(payload.get("level", "ground"))
 	var bounds: Rect2i = Rect2i(0, 0, world.width, world.height)
+	var shape: RoadShapes.Shape = RoadShapes.shape_from_name(str(payload.get("shape", "straight")))
+	var line: Array[Vector2i] = RoadShapes.tiles_for(shape, start, end, bounds, payload.get("via", Vector2i(-1, -1)) as Vector2i)
+	var level: int = resolve_level(world, line, road_type, level_name)
 	var locked: String = _locked_feature(world, road_type, level, bool(payload.get("one_way", false)))
 	if not locked.is_empty():
 		return world._fail_action("Locked: reach the next milestone to unlock %s" % locked)
-	var shape: RoadShapes.Shape = RoadShapes.shape_from_name(str(payload.get("shape", "straight")))
 	var via: Vector2i = payload.get("via", Vector2i(-1, -1)) as Vector2i
-	var line: Array[Vector2i] = RoadShapes.tiles_for(shape, start, end, bounds, via)
+	var bridge_style: String = str(payload.get("bridge_style", BridgeTypes.DEFAULT))
+	if not BridgeTypes.valid(bridge_style):
+		return world._fail_action("Unknown bridge type")
 	var offsets: Dictionary = RoadShapes.true_offsets(shape, start, end, via, line) if level == RoadGraph.LEVEL_GROUND else {}
-	return _build(world, line, road_type, {"line": offsets, "level": level, "one_way": bool(payload.get("one_way", false)), "upgrade": bool(payload.get("upgrade", false))})
+	return _build(world, line, road_type, {"line": offsets, "bridge_style": bridge_style, "level": level, "one_way": bool(payload.get("one_way", false)), "upgrade": bool(payload.get("upgrade", false))})
 
 
 static func place_roundabout(world: SimWorld, payload: Dictionary) -> bool:
@@ -446,7 +450,9 @@ static func _build(world: SimWorld, line: Array[Vector2i], road_type: String, op
 			return world._fail_action(SanctuarySystem.PROTECTED)
 		_:
 			return world._fail_action("Cannot build road there")
-	var cost: int = int(info["cost"])
+	var style: String = str(opts.get("bridge_style", BridgeTypes.DEFAULT))
+	var extra: int = BridgeTypes.build_extra(world.road_graph, line, road_type, level, style)
+	var cost: int = int(info["cost"]) + extra
 	if world.funds < cost:
 		return world._fail_action("Not enough funds (need $%d, have $%d)" % [cost, world.funds])
 	var earth: Dictionary = info["earth"] as Dictionary
@@ -460,7 +466,11 @@ static func _build(world: SimWorld, line: Array[Vector2i], road_type: String, op
 		Earthworks.apply(world, land)
 		return world._fail_action("Road already exists there")
 	world.last_action_error = ""
-	world.funds -= int(res.get("cost", 0)) + int(earth["cost"])
+	world.funds -= int(res.get("cost", 0)) + int(earth["cost"]) + extra
+	if level == RoadGraph.LEVEL_BRIDGE:
+		for t: Vector2i in changed:
+			if world.road_graph.get_level(t) == RoadGraph.LEVEL_BRIDGE or world.road_graph.extras.span.has(t):
+				world.road_graph.extras.bridge_style[t] = style
 	if not land.is_empty():
 		world.last_land_change = land
 		TerrainTools.commit_change(world, land)
@@ -507,6 +517,23 @@ static func refresh_after(changed: Array[Vector2i], world: SimWorld) -> void:
 	world.traffic.dirty = true
 	if world.options.small_streets and not world.wide.waiting_zones.is_empty():
 		ZoneStreets.serve_waiting(world)
+
+
+## The level a drawn road is built at. "auto" (the default tool setting) lays it on the ground and only turns it into a bridge over water
+## or a tunnel through a hill when the ground cannot carry it, so the player never has to pick. Anything else is taken as chosen.
+static func resolve_level(world: SimWorld, line: Array[Vector2i], road_type: String, level_name: String) -> int:
+	if level_name != "auto":
+		return _level_from(level_name)
+	var ground: Dictionary = check(world, line, road_type, RoadGraph.LEVEL_GROUND)
+	var why: String = str(ground["problem"])
+	if why.is_empty() or (why != "water" and why != "slope") or line.size() < 3:
+		return RoadGraph.LEVEL_GROUND
+	var order: Array[int] = []
+	order.assign([RoadGraph.LEVEL_BRIDGE, RoadGraph.LEVEL_TUNNEL] if why == "water" else [RoadGraph.LEVEL_TUNNEL, RoadGraph.LEVEL_BRIDGE])
+	for level: int in order:
+		if _locked_feature(world, road_type, level, false).is_empty() and str(check(world, line, road_type, level)["problem"]).is_empty():
+			return level
+	return RoadGraph.LEVEL_GROUND
 
 
 static func _level_from(level_name: String) -> int:

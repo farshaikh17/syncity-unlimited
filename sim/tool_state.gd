@@ -2,15 +2,16 @@ class_name ToolState
 extends RefCounted
 ## Pure tool state machine: active tool mode, hover tile, and drag rect/line previews.
 
-enum Mode { NONE, ROAD, ZONE, BULLDOZE, UTILITY, SERVICE, ROUNDABOUT, RAMP, TRANSIT, JUNCTION, FLIP, INTERCHANGE, TRUCKS, BUS_LANE, LANES, RESHAPE, TOLL, FLYOVER, PATH, FOOTBRIDGE, WATERFRONT }
+enum Mode { NONE, ROAD, ZONE, BULLDOZE, UTILITY, SERVICE, ROUNDABOUT, RAMP, TRANSIT, JUNCTION, FLIP, INTERCHANGE, TRUCKS, BUS_LANE, LANES, RESHAPE, TOLL, FLYOVER, PATH, FOOTBRIDGE, WATERFRONT, PLANT_TREES }
 
 signal mode_changed(new_mode: Mode)
 
 var mode: Mode = Mode.NONE
 var road_type: String = "street"
 var road_shape: RoadShapes.Shape = RoadShapes.Shape.STRAIGHT
-## "ground", "bridge" or "tunnel".
-var road_level: String = "ground"
+## "auto" (bridge over water, tunnel through a hill, ground otherwise), "ground", "bridge" or "tunnel".
+var road_level: String = "auto"
+var bridge_style: String = "beam"
 var one_way: bool = false
 var roundabout_radius: int = 1
 var interchange_rotation: int = 0
@@ -27,6 +28,10 @@ var transit_stops: Array[Vector2i] = []
 var zone_type: int = Zones.Type.RESIDENTIAL_LOW
 var service_id: String = ""
 var waterfront_kind: int = WaterfrontSystem.NONE
+## "single", "row", or "forest" for Mode.PLANT_TREES.
+var tree_mode: String = "single"
+var tree_brush_radius: int = TerrainTools.DEFAULT_FOREST_RADIUS
+var paint_tiles: Array[Vector2i] = []
 var hovered_tile: Vector2i = Vector2i(-1, -1)
 var drag_start: Vector2i = Vector2i(-1, -1)
 var is_dragging: bool = false
@@ -55,6 +60,7 @@ func begin_drag(tile: Vector2i) -> void:
 func cancel_drag() -> void:
 	bend_stage = 0
 	bend_via = Vector2i(-1, -1)
+	paint_tiles.clear()
 	is_dragging = false
 	drag_start = Vector2i(-1, -1)
 

@@ -74,8 +74,8 @@ void fragment() {
 	// Natural muted sky Fresnel reflection (soft coastal blue-grey at glancing angles, deeper slate straight down).
 	float cos_theta = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
 	float fres = pow(1.0 - cos_theta, 3.8);
-	vec3 refl_col = mix(vec3(0.32, 0.48, 0.62), vec3(0.04, 0.08, 0.16), night_factor);
-	vec3 up_col = mix(vec3(0.11, 0.24, 0.36), vec3(0.02, 0.05, 0.10), night_factor);
+	vec3 refl_col = mix(vec3(0.32, 0.48, 0.62), vec3(0.06, 0.07, 0.09), night_factor);
+	vec3 up_col = mix(vec3(0.11, 0.24, 0.36), vec3(0.025, 0.030, 0.040), night_factor);
 	vec3 mirror_dir = reflect(-normalize(CAMERA_POSITION_WORLD - v_world_pos), wnorm);
 	vec3 sky_reflection = mix(refl_col, up_col, smoothstep(0.0, 0.80, mirror_dir.y));
 	water_rgb = mix(water_rgb, sky_reflection, clamp(fres * 0.44, 0.0, 0.48));
@@ -83,9 +83,11 @@ void fragment() {
 
 	// Gentle distant atmospheric horizon blend so far ocean stays natural slate-blue.
 	float far_haze = smoothstep(1800.0, 9000.0, cam_dist);
-	vec3 horizon_sky = mix(vec3(0.38, 0.54, 0.68), vec3(0.05, 0.09, 0.18), night_factor);
+	vec3 horizon_sky = mix(vec3(0.38, 0.54, 0.68), vec3(0.07, 0.075, 0.09), night_factor);
 	water_rgb = mix(water_rgb, horizon_sky, far_haze * 0.20);
 
+	// At night the sea turns a calm dark grey-green instead of strong blue.
+	water_rgb = mix(water_rgb, vec3(dot(water_rgb, vec3(0.33))) * vec3(0.80, 0.95, 1.0), night_factor * 0.55);
 	ALBEDO = water_rgb;
 	// Subtle roughness variation across wave ripples for crisp morning sun sparkle.
 	float base_rough = mix(0.13, 0.24, 1.0 - ripple_w) + (0.5 - n1.x) * 0.05 * ripple_w;

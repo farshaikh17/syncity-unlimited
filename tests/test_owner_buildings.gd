@@ -53,17 +53,23 @@ static func _test_choice(assert_fn: Callable) -> void:
 	var rich_dense: Array[String] = _ids(1, 3, 3)
 	var rich_sparse: Array[String] = _ids(1, 1, 3)
 	var poor_sparse: Array[String] = _ids(1, 1, 1)
-	var no_house: Callable = func(id: String) -> bool: return not id.begins_with("suburban_house") and not id.begins_with("Street_")
+	var no_house: Callable = func(id: String) -> bool: return not id.begins_with("suburban_house") and not id.begins_with("Street_") and not id.begins_with("villa_") and not id.begins_with("cheap_home_") and not id.begins_with("rowhouse_") and not id.begins_with("apartment_")
 	assert_fn.call(not poor_dense.is_empty() and poor_dense.all(no_house), "Dense poor homes get towers, not houses or low rows")
 	assert_fn.call(not rich_dense.is_empty() and rich_dense.all(no_house), "Dense rich homes get towers too: wealth does not turn a tower into a house")
-	assert_fn.call(not rich_sparse.is_empty() and rich_sparse.all(func(id: String) -> bool: return id.begins_with("suburban_house")), "Rich low-density homes get houses with gardens, never towers")
-	assert_fn.call(not poor_sparse.is_empty() and poor_sparse.all(func(id: String) -> bool: return id.begins_with("suburban_house")), "Poor low-density homes get houses too: density decides the kind of building")
-	assert_fn.call(_ids(1, 2, 2).all(func(id: String) -> bool: return id.begins_with("Street_Row") or id.begins_with("Building-")), "The middle density gets the brick buildings")
+	assert_fn.call(not rich_sparse.is_empty() and rich_sparse.all(func(id: String) -> bool: return id.begins_with("villa_")), "Rich low-density homes get villas, never towers")
+	assert_fn.call(not poor_sparse.is_empty() and poor_sparse.all(func(id: String) -> bool: return id.begins_with("cheap_home_")), "Poor low-density homes get cheap homes: density decides the kind of building, wealth the kind of house")
+	assert_fn.call(_ids(1, 1, 2).all(func(id: String) -> bool: return id.begins_with("suburban_house") or id.begins_with("rowhouse_")) and not _ids(1, 1, 2).is_empty(), "Middle wealth, low density gets ordinary houses and row houses")
+	assert_fn.call(_ids(1, 2, 2).all(func(id: String) -> bool: return id.begins_with("Street_Row") or id.begins_with("Building-") or id.begins_with("apartment_") or id.begins_with("rowhouse_")), "The middle density gets the brick buildings, small apartment houses and row houses")
 	assert_fn.call(_ids(2, 3, 2, false, "offices").has("Skyscraper-01"), "Offices downtown get a tall model")
 	assert_fn.call(not OwnerBuildingTable.candidates(2, 3, 2, "offices", false, 20.0).any(func(r: Dictionary) -> bool: return str(r["id"]).begins_with("Skyscraper")), "A low plot does not get a skyscraper")
 	assert_fn.call(_ids(1, 2, 2, true).all(func(id: String) -> bool: return id.begins_with("Street_Corner")), "Corner plots get corner models")
 	assert_fn.call(OwnerBuildingTable.pick(1, 3, 2, "flats", true, 3).begins_with("Building-") or OwnerBuildingTable.pick(1, 3, 2, "flats", true, 3).begins_with("Skyscraper"), "A dense corner plot with no corner tower falls back to a tower")
-	assert_fn.call(OwnerBuildingTable.pick(3, 2, 1, "heavy", false, 5) == "", "Industry keeps its old model until a row is added for it")
+	var ind_ok: bool = true
+	for den: int in range(1, 4):
+		for bid: int in range(20):
+			var iid: String = OwnerBuildingTable.pick(3, den, 1, "heavy", false, bid)
+			ind_ok = ind_ok and not iid.is_empty() and OwnerModels.model_folder(iid) == "industry"
+	assert_fn.call(ind_ok, "Industry gets the new factory, warehouse, workshop and farm models at every density")
 	assert_fn.call(OwnerBuildingTable.slots_for(16.0, 1, "home") == 2 and OwnerBuildingTable.slots_for(8.0, 1, "home") == 1 and OwnerBuildingTable.slots_for(16.0, 3, "flats") == 1, "Wide plots take two houses, towers take the whole plot")
 
 
@@ -122,10 +128,15 @@ static func _test_models(assert_fn: Callable) -> void:
 	var glass: Color = OwnerBuildingBake.GLASS_COLOUR
 	assert_fn.call(glass.v < 0.15 and OwnerBuildingBake.glass_material().roughness < 0.3, "Window glass is dark with a soft shine")
 	var tint_ok: bool = true
+	var clearly: int = 0
 	for i: int in range(40):
 		var c: Color = BuildingView.owner_tint(i)
-		tint_ok = tint_ok and c.v >= 0.8 and c.v <= 1.1
-	assert_fn.call(tint_ok and BuildingView.owner_tint(3) != BuildingView.owner_tint(4), "Neighbours differ a little in colour")
+		var n: Color = BuildingView.owner_tint(i + 1)
+		tint_ok = tint_ok and c.v >= 0.75 and c.v <= 1.25
+		if absf(c.r - n.r) + absf(c.g - n.g) + absf(c.b - n.b) > 0.12:
+			clearly += 1
+	assert_fn.call(tint_ok and BuildingView.owner_tint(3) != BuildingView.owner_tint(4), "Tints are never dark or blown out, and neighbours differ")
+	assert_fn.call(clearly >= 34, "Neighbouring buildings differ clearly in colour (%d of 40 pairs)" % clearly)
 
 
 static func _test_layer(assert_fn: Callable) -> void:
@@ -177,7 +188,7 @@ static func _test_in_city(assert_fn: Callable) -> void:
 		world.lot_subdivider.lots[i + 1] = {"id": i + 1, "origin": Vector2i(4 + i * 6, 4), "size": Vector2i(2, 2), "zone_type": zones[i], "road_tile": Vector2i(4 + i * 6, 6), "facing": Vector2i(0, 1), "building_id": -1}
 		world.spawn_building(i + 1, kinds[i], false)
 	view.flush_dirty_chunks()
-	assert_fn.call(view.get_owner_building_count() == 2, "Homes and shops use the new buildings, industry keeps its old model (%d)" % view.get_owner_building_count())
+	assert_fn.call(view.get_owner_building_count() == 3, "Homes, shops and industry use the new buildings (%d)" % view.get_owner_building_count())
 	# Every new building stands inside its plot, on the ground, facing the road.
 	var inside: bool = true
 	for p_v: Variant in view._owner_layer._parts_by_chunk.get(Vector2i(0, 0), []) as Array:
@@ -189,5 +200,5 @@ static func _test_in_city(assert_fn: Callable) -> void:
 	assert_fn.call(inside, "New buildings stand flat on the ground, inside their plot, front to the street")
 	world.remove_building(1)
 	view.flush_dirty_chunks()
-	assert_fn.call(view.get_owner_building_count() == 1, "Removing a building removes its new model")
+	assert_fn.call(view.get_owner_building_count() == 2, "Removing a building removes its new model")
 	view.free()
