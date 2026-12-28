@@ -419,11 +419,15 @@ func _return_to_region() -> void:
 		main_menu.show_message("Could not save the city. Free some disk space and try again.")
 		return
 	_show_region_home(_is_players_city)
-	if _is_players_city:
+	if _is_players_city and world_host != null and world_host.region != null:
 		world_host.region.save()
 
 
 func _show_region_home(has_city: bool) -> void:
+	if world_host == null or world_host.region == null:
+		main_menu.region_home = false
+		main_menu.show_start(has_city)
+		return
 	if has_city:
 		# Refresh the last city's real footprint from the already loaded save.
 		world_host.region.record_world(sim_world, SaveFiles.path_for(sim_world.city_name))
