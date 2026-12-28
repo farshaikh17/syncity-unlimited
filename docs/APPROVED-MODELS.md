@@ -22,5 +22,5 @@ Curved tile roof, painted plaster wall, slate roof, power stations (B12 and G2),
 ## Safar's verdicts, 29 December
 - Approved: apartments redo (`mid_rise_apartments_v3_redo`), cemeteries redo (`r11_cemeteries_redo`), demand drop-down (`docs/mockups-approved/demand-dropdown.jpg`), font Space Grotesk (third font screen).
 - Rejected: services side list screen (menus must all work the same way), power stations redo, sewage and water works redo.
-- Waiting: slate roof redo.
+- Approved: slate roof redo (`slate_roof_redo`).
 
