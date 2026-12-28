@@ -173,10 +173,13 @@ func _build() -> void:
 	_route_toggle = CheckBox.new()
 	_route_toggle.text = "Highlight highways and railways"
 	_route_toggle.tooltip_text = "Dim buildings and minor streets to see the recorded transport routes."
-	_route_toggle.toggled.connect(func(_on: bool) -> void: _canvas.queue_redraw())
+	_route_toggle.toggled.connect(func(_on: bool) -> void:
+		_update_route_legend()
+		_canvas.queue_redraw())
 	UiTheme.enable_keyboard(_route_toggle)
 	foot.add_child(_route_toggle)
-	_route_legend = UiTheme.label("Gold: highway · White: railway\nGold/white: both in one map cell\nOnly recorded routes are shown.", 13)
+	_route_legend = UiTheme.label("", 13)
+	_update_route_legend()
 	_route_legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	foot.add_child(_route_legend)
 	_actions = BoxContainer.new()
@@ -393,6 +396,12 @@ func _draw_map() -> void:
 			_canvas.draw_string(font, r.position + Vector2(6, 32), UiTheme.number(_display_population(p)), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 12, UiTheme.TEXT)
 
 
+func _update_route_legend() -> void:
+	_route_legend.text = "Gold: highway · White: railway\nGold/white: both in one map cell\nOnly recorded routes are shown."
+	if not _route_toggle.button_pressed:
+		_route_legend.text += "\nLighter buildings: taller · Bright green: parks/open space"
+
+
 ## Population displayed with the same snapshot as the preview. Never use this
 ## preview-only field for trade, growth or any other simulation calculation.
 static func _display_population(p: Dictionary) -> int:
@@ -412,7 +421,11 @@ func _cache_plan(id: int, plan: PackedByteArray) -> void:
 
 ## The saved plan contains actual terrain, footprint and transport colours, not invented buildings.
 static func _plan_texture(plan: PackedByteArray, routes_only: bool = false) -> ImageTexture:
-	var colors: Array[Color] = [Color("#56764a"), Color("#28516b"), Color("#9eaa80"), Color("#aaa8a1"), Color("#f0d394"), Color("#4b4742"), Color("#e3ded1")]
+	var colors: Array[Color] = [
+		Color("#56764a"), Color("#28516b"), Color("#9eaa80"), Color("#aaa8a1"),
+		Color("#f0d394"), Color("#4b4742"), Color("#e3ded1"), Color("#f0d394"),
+		Color("#cbc8c0"), Color("#f1ece5"), Color("#4c9964"),
+	]
 	# Two subpixels across let both route colours survive at a shared map cell.
 	var img: Image = Image.create_empty(RegionMap.PLAN_SIZE * 2, RegionMap.PLAN_SIZE, false, Image.FORMAT_RGB8)
 	for y: int in range(RegionMap.PLAN_SIZE):

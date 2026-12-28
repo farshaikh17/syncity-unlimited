@@ -4,6 +4,7 @@ extends RefCounted
 static func run(assert_fn: Callable) -> void:
 	_test_highway_spans(assert_fn)
 	_test_plot_save_identity(assert_fn)
+	_test_city_footprint_detail(assert_fn)
 	var mumbai: RegionMap = RegionMap.new()
 	mumbai.generate(RegionLand.MUMBAI_SEED)
 	var named: PackedStringArray = []
@@ -310,3 +311,47 @@ static func _test_plot_save_identity(assert_fn: Callable) -> void:
 	assert_fn.call(region.load_plot_city(0) == null and region.load_plot_city(-1) == null and region.load_plot_city(1) == null, "Region travel: no matching save means no replacement city")
 	DirAccess.remove_absolute(auto_path)
 	DirAccess.remove_absolute(dir)
+
+
+## The height shades are derived from the actual building definitions placed in
+## the world; a public park is not painted as a block of buildings.
+static func _test_city_footprint_detail(assert_fn: Callable) -> void:
+	var city: SimWorld = SimWorld.new(42, 128, 128)
+	city.terrain.heights.fill(2.0)
+	city.milestones.unlock_all()
+	city.funds = 1000000
+	var sites: Array[Vector2i] = [Vector2i(12, 17), Vector2i(32, 17), Vector2i(52, 17)]
+	var zones: Array[int] = [Zones.Type.RESIDENTIAL_LOW, Zones.Type.RESIDENTIAL_MEDIUM, Zones.Type.RESIDENTIAL_HIGH]
+	var defs: Array[String] = ["res_l_t1_2x2", "res_m_t1_2x2", "res_h_t2_2x2"]
+	var shades: Array[int] = [3, RegionMap.PLAN_MIDRISE, RegionMap.PLAN_HIGHRISE]
+	var cells: Array[int] = []
+	var placed: bool = true
+	for n: int in range(sites.size()):
+		var t: Vector2i = sites[n]
+		# Create isolated lot fixtures as in test_art_assets, then let the
+		# simulation instantiate the actual registered building definition.
+		var lid: int = n + 1
+		city.lot_subdivider.lots[lid] = {"id": lid, "origin": t, "size": Vector2i(2, 2), "zone_type": zones[n], "road_tile": t - Vector2i(0, 1), "facing": Vector2i(0, -1), "building_id": -1}
+		var id: int = city.spawn_building(lid, city.building_registry.get_def(defs[n]), false)
+		if id < 0:
+			placed = false
+			continue
+		var origin: Vector2i = city.buildings[id]["origin"]
+		cells.append((origin.y * RegionMap.PLAN_SIZE / city.height) * RegionMap.PLAN_SIZE + origin.x * RegionMap.PLAN_SIZE / city.width)
+	var park_at: Vector2i = Vector2i(72, 17)
+	var park: bool = city.services.place_service(park_at, "large_park", city) >= 0
+	var park_cell: int = (park_at.y * RegionMap.PLAN_SIZE / city.height) * RegionMap.PLAN_SIZE + park_at.x * RegionMap.PLAN_SIZE / city.width
+	var plan: PackedByteArray = RegionMap.plan_from_world(city)
+	assert_fn.call(placed and cells.size() == 3 and plan[cells[0]] == shades[0] and plan[cells[1]] == shades[1] and plan[cells[2]] == shades[2], "Region menu: actual low, middle and taller buildings retain their footprint heights")
+	assert_fn.call(park and plan[park_cell] == RegionMap.PLAN_OPEN_SPACE, "Region menu: actual public park has its own painted footprint")
+	assert_fn.call(RegionMap.plan_from_saved_data(SaveLoad.save_to_dict(city)) == plan, "Region menu: height and park detail is identical in real saved and live cities")
+	if cells.size() == 3:
+		var tex: Image = RegionScreen._plan_texture(plan).get_image()
+		var low: Color = tex.get_pixel((cells[0] % RegionMap.PLAN_SIZE) * 2, cells[0] / RegionMap.PLAN_SIZE)
+		var mid: Color = tex.get_pixel((cells[1] % RegionMap.PLAN_SIZE) * 2, cells[1] / RegionMap.PLAN_SIZE)
+		var high: Color = tex.get_pixel((cells[2] % RegionMap.PLAN_SIZE) * 2, cells[2] / RegionMap.PLAN_SIZE)
+		assert_fn.call(low.v < mid.v and mid.v < high.v, "Region menu: height levels produce distinct lighter map shades")
+	# The route palette and legacy byte codes must not change. A shared sample
+	# keeps a taller footprint even if an adjacent lower footprint is visited last.
+	city.buildings[99999] = {"origin": sites[2], "size": Vector2i.ONE, "height_m": 6.0}
+	assert_fn.call(cells.size() == 3 and RegionMap.plan_from_world(city)[cells[2]] == RegionMap.PLAN_HIGHRISE, "Region menu: lower neighbouring footprint cannot hide taller sampled building")

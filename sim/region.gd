@@ -20,9 +20,14 @@ const SKYLINE_BINS: int = 24
 ## Compact painted map, stored alongside the optional skyline in the region save.
 const PLAN_SIZE: int = 96
 ## Version of the painting algorithm, not the region or city save format.
-const PLAN_PAINT_VERSION: int = 2
+const PLAN_PAINT_VERSION: int = 3
 ## A highway and railway may occupy the same downsampled map cell.
 const PLAN_HIGHWAY_RAIL: int = 7
+## Additional footprint shades preserve actual city height and public open space.
+## Codes 0–7 retain their original meanings for old cached region plans.
+const PLAN_MIDRISE: int = 8
+const PLAN_HIGHRISE: int = 9
+const PLAN_OPEN_SPACE: int = 10
 const MAX_SKYLINE_M: float = 90.0
 
 var seed_value: int = 1
@@ -805,9 +810,22 @@ static func _paint_plan(terrain: TerrainMap, groups: Array[Dictionary], roads: R
 			var size: Vector2i = b["size"] as Vector2i
 			var lo: Vector2i = Vector2i(origin.x * PLAN_SIZE / w, origin.y * PLAN_SIZE / h)
 			var hi: Vector2i = Vector2i(ceili(float(origin.x + size.x) * PLAN_SIZE / w), ceili(float(origin.y + size.y) * PLAN_SIZE / h))
+			var height_m: float = float(b.get("height_m", 0.0))
+			var shade: int = 3
+			if str(b.get("category", "")) == "park":
+				shade = PLAN_OPEN_SPACE
+			elif height_m >= 30.0:
+				shade = PLAN_HIGHRISE
+			elif height_m >= 12.0:
+				shade = PLAN_MIDRISE
 			for y: int in range(maxi(0, lo.y), mini(PLAN_SIZE, hi.y)):
 				for x: int in range(maxi(0, lo.x), mini(PLAN_SIZE, hi.x)):
-					plan[y * PLAN_SIZE + x] = 3
+					var i: int = y * PLAN_SIZE + x
+					var old: int = int(plan[i])
+					# Several footprints may share a single sample. Keep the tallest
+					# recorded building, and paint open space only in unused samples.
+					if old <= 2 or old == PLAN_OPEN_SPACE or (shade != PLAN_OPEN_SPACE and shade > old):
+						plan[i] = shade
 	for tile: Vector2i in roads.road_tiles:
 		_paint_plan_tile(plan, terrain, tile, 4 if RoadGraph.is_highway(roads.get_road_type(tile)) else 5)
 	# At a crossing the ground road owns the tile. The real bridge/tunnel
