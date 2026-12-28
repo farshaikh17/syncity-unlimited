@@ -77,3 +77,34 @@ S4. From `docs/PLAYTEST-2.md`, technical faults 1 to 6, 23, 31 and 32 are yours.
 11. Make the model textures lighter: turn on compression for model textures, measure graphics memory before and after, show three views.
 12. Forest fire, flood and earthquake: improve the ones that exist.
 Last, when Safar asks: speed. An empty new map runs at about 19 frames a second on Safar's laptop (Intel UHD graphics). Find what changed since the faster versions, fix it, and give numbers before and after. Say what you could not measure.
+
+## More jobs (29 December)
+Do these after the jobs above, in order. Check first: if the game already has it, test it, note that, and go on. Screens not yet approved by Safar get the working logic with the current plain look only.
+
+L1. Save and load screen logic: named save slots with a small picture of the city, date and money, overwrite and delete with a confirmation, old saves still load.
+L2. Autosave every few game months and on quit, keeping the last three; a damaged save must never crash the game.
+L3. A real back way everywhere: Escape closes the top panel, then opens the pause menu; every panel has a close button.
+L4. Settings that work and are remembered: window size and full screen, separate music and sound volume, day and night on or off, edge scrolling, camera speed.
+L5. Keys: a controls list in Settings and rebindable keys for pause, speeds, bulldoze, rotate and map views.
+L6. Interface scaling: text and panels stay readable at 1280x720, 1366x768, 1920x1080 and 2560x1440, with no overlap; show a screenshot of each.
+L7. One shared theme file for colours, fonts and spacing, so an approved design can be swapped in without touching each screen.
+L8. Demand and needs data for the new drop-down: homes, shops, industry, offices, power, water, fire and police, schools, and the top three things people want.
+L9. Building pop-up data for every building type: what it does, cost, upkeep, workers, level, and why it is not growing, in few words.
+L10. Cost preview while dragging roads and zones, with a red state when money is short.
+L11. One de-zone tool, and a confirmation with the refund before a large bulldoze (undo itself belongs to another AI).
+L12. Call rubbish "garbage" everywhere the player can read it, and put coal and other mines on their own menu tab (refusal messages belong to another AI).
+L13. Notifications list: every warning can be clicked to move the camera to the place; no repeat spam.
+L14. First-city tutorial logic: short steps that tick themselves off, can be skipped and replayed.
+L15. Statistics history for graphs: population, money, happiness, jobs, pollution, traffic, saved with the city.
+L16. Map view data with a legend: traffic, pollution, land value, water, power, crime, fire risk, education, health.
+L17. Budget: monthly income and spending by line, tax per wealth level, loans with repayment, and a fair bankruptcy path with warnings.
+L18. Region play: cities in one region trade power, water, garbage and commuters; buy extra road and rail connections.
+L19. Buy land step by step until the city reaches its neighbour.
+L20. Station and airport and ferry terminal upgrades in parts, each raising capacity, with tests.
+L21. Bus, tram, train and metro line editing: add, move and delete stops; show riders and earnings; price slider per transport type.
+L22. Traffic controls logic: signals, turning lanes and signs chosen by the game, changeable by the player at a junction.
+L23. Achievements and rewards screen logic, and district names the player can change.
+L24. Photo mode: hide all panels, free camera, save a picture.
+L25. Loading screen with real progress, and no freeze when opening menus or starting a city.
+L26. Wire every approved screen's buttons to real actions; list any button that does nothing.
+L27. A long unattended test: run 50 game years on the three sample cities with no errors, and report what broke.
