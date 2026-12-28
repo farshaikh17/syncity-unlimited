@@ -64,6 +64,7 @@ var _pages: Array[VBoxContainer] = []
 var _tab: int = 0
 var _forecast: ForecastChart
 var _forecast_note: Label
+var _cash_warning: Label
 var _result: Label
 var _result_note: Label
 var _page_title: Label
@@ -139,6 +140,10 @@ func refresh() -> void:
 		(_sliders[key_v] as HSlider).set_value_no_signal(rate)
 		(_percents[key_v] as Label).text = "%d%%" % int(rate)
 	_refresh_tax_totals()
+	var cash: Dictionary = CashWarning.describe(_sim_world)
+	_cash_warning.visible = not cash.is_empty()
+	if _cash_warning.visible:
+		_cash_warning.text = str(cash["title"]) + "\n" + str(cash["text"])
 	_forecast.values = b.forecast(_sim_world, 12)
 	_forecast.queue_redraw()
 	if not _forecast.values.is_empty():
@@ -965,6 +970,10 @@ func _build_money(page: VBoxContainer) -> void:
 	page.add_child(_result)
 	_result_note = _money_label("", 14, true)
 	page.add_child(_result_note)
+	_cash_warning = _wrapped("", UiTheme.WARN)
+	_cash_warning.add_theme_font_size_override("font_size", 14)
+	_cash_warning.visible = false
+	page.add_child(_cash_warning)
 	page.add_child(_gap(8))
 
 	var breakdown := HBoxContainer.new()

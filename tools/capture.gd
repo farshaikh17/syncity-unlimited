@@ -139,6 +139,7 @@ func _run_captures() -> void:
 		shots.append({"name": "ui_growth_reason", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_settings_applying", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_new_city", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_money_warning", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 
 	var report: Dictionary = {
 		"task_id": _task_id,
@@ -155,7 +156,7 @@ func _run_captures() -> void:
 	}
 
 	for shot: Dictionary in shots:
-		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]) in ["ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_new_city"])):
+		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]) in ["ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_new_city", "ui_money_warning"])):
 			continue
 		_apply_shot(shot)
 		await _wait_frames(2 if str(shot["name"]) == "ui_settings_applying" else FRAMES_PER_SHOT)
@@ -257,6 +258,8 @@ func _apply_shot(shot: Dictionary) -> void:
 		var profiles: OptionButton = menu.find_child("StartProfile", true, false) as OptionButton
 		profiles.select(1)
 		profiles.item_selected.emit(1)
+	elif str(shot["name"]) == "ui_money_warning":
+		_capture_money_warning()
 	elif str(shot["name"]) == "ui_cheat_warning":
 		(_main.get_node("BudgetPanel") as BudgetPanel).close()
 		var cheats: CheatPanel = _main.get_node("CheatPanel") as CheatPanel
@@ -275,6 +278,29 @@ func _apply_shot(shot: Dictionary) -> void:
 		var panel: WorldPanel = (_main.get("world_host") as WorldHost).panel
 		panel._disaster_kind = "earthquake"
 		panel.show_page("Disasters")
+
+
+## A controlled showcase-only budget scenario: no invented monthly revenue or expense.
+func _capture_money_warning() -> void:
+	(_main.get_node("MainMenu") as MainMenu).close()
+	# Compute a genuinely loss-making month with taxes switched off in the capture city.
+	for cat: int in range(1, 4):
+		for tier: int in range(1, 4):
+			_world.demand_model.set_tax_rate(cat, tier, 0.0)
+	for kind: String in _world.demand_model.kind_tax.keys():
+		_world.demand_model.set_kind_tax(kind, 0.0)
+	_world.budget.step_month(_world)
+	# Give the showcase five months of its real net loss in the bank.
+	if _world.budget.last_net < 0:
+		_world.funds = absi(_world.budget.last_net) * 5
+	else:
+		# An empty treasury is a real zero-month warning even if the next month is profitable.
+		_world.funds = 0
+	var budget: BudgetPanel = _main.get_node("BudgetPanel") as BudgetPanel
+	budget.open_tab(0)
+	budget.refresh()
+	var notices: Notices = _main.get("notices") as Notices
+	notices._show_cash_if_due()
 
 
 ## Inspect a real occupied or empty lot through the same signal used by the mouse.

@@ -23,6 +23,8 @@ var last_road_upkeep: int = 0
 var last_utility_upkeep: int = 0
 var last_service_upkeep: int = 0
 var last_net: int = 0
+## Highest cash-runway warning already shown in this city; saved with the budget.
+var cash_warning_seen_level: int = 0
 var months_in_bankruptcy: int = 0
 var bankruptcy_enabled: bool = true
 var bankruptcy_triggered: bool = false
@@ -117,7 +119,7 @@ func _step_trouble(world: SimWorld, limit: int, max_months: int) -> void:
 
 
 ## Running costs of one department at its funding level.
-func department_cost(world: SimWorld, department: String) -> int:
+func department_cost(world: SimWorld, department: String, funding_level: float = -1.0) -> int:
 	var full: int = 0
 	match department:
 		"roads":
@@ -128,7 +130,7 @@ func department_cost(world: SimWorld, department: String) -> int:
 			full = world.transit.upkeep()
 		_:
 			full = world.services.upkeep_for(department)
-	return roundi(float(full) * get_funding(department))
+	return roundi(float(full) * (get_funding(department) if funding_level < 0.0 else clampf(funding_level, FUNDING_MIN, FUNDING_MAX)))
 
 
 ## A big city needs clerks, inspectors and cleaners that a town does without, so riches grow more slowly than the city does.
@@ -232,10 +234,41 @@ func forecast(world: SimWorld, months: int = 12) -> PackedInt32Array:
 	var out: PackedInt32Array = PackedInt32Array()
 	var money: int = world.funds
 	for m: int in range(months):
-		var net: int = last_net
+		# Last month's loan bill may contain a loan that has just expired,
+		# or omit a loan that was just taken. Rebuild future repayments from actual contracts.
+		var net: int = last_net + last_loan_cost
 		for loan: Dictionary in loans:
-			if int(loan["months_left"]) <= m:
-				net += int(loan["monthly"])
+			if int(loan["months_left"]) > m:
+				net -= int(loan["monthly"])
 		money += net
 		out.append(money)
 	return out
+
+
+## First month with no cash left if the last month's non-loan cash flow continues.
+## -1 means no exhaustion within the forecast window. Zero means already out of cash.
+func cash_months(world: SimWorld) -> int:
+	if world.cheats.unlimited_money:
+		return -1
+	if world.funds <= 0:
+		return 0
+	var projected: PackedInt32Array = forecast(world, 12)
+	for i: int in projected.size():
+		if projected[i] <= 0:
+			return i + 1
+	return -1
+
+
+## Escalation bands: 12, 6, 3, 1 month and no cash. No repeat on recovery/reload.
+static func cash_risk_level(months: int) -> int:
+	if months < 0 or months > 12:
+		return 0
+	if months == 0:
+		return 5
+	if months == 1:
+		return 4
+	if months <= 3:
+		return 3
+	if months <= 6:
+		return 2
+	return 1
