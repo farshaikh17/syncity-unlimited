@@ -14,3 +14,7 @@ Files are in the Google Drive folder "Syncity queue", in its Results subfolders.
 
 ## Rejected, being redone (do not import)
 Curved tile roof, painted plaster wall, slate roof, power stations (B12 and G2), clock tower, future buildings (G7), nightlife, cemetery, sewage and water works, commercial vehicles.
+
+## Second review (28 December, late)
+- Also approved: brick_cottage_v3, bakery_and_cafe_v3, small_office_v3, warehouse_v3, wheat_field_v3, winery_v3, timber_board_wall_v1, green_planted_roof_v1. These v3 versions replace the v2 ones listed above.
+- Failed, do not import: mid_rise_apartments_v3, villa_with_garden_v3 (too little texture, bad trees). Keep their approved v2.
