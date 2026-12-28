@@ -5,6 +5,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_highway_spans(assert_fn)
 	_test_plot_save_identity(assert_fn)
 	_test_city_footprint_detail(assert_fn)
+	_test_region_reopen_cache(assert_fn)
 	var mumbai: RegionMap = RegionMap.new()
 	mumbai.generate(RegionLand.MUMBAI_SEED)
 	var named: PackedStringArray = []
@@ -355,3 +356,61 @@ static func _test_city_footprint_detail(assert_fn: Callable) -> void:
 	# keeps a taller footprint even if an adjacent lower footprint is visited last.
 	city.buildings[99999] = {"origin": sites[2], "size": Vector2i.ONE, "height_m": 6.0}
 	assert_fn.call(cells.size() == 3 and RegionMap.plan_from_world(city)[cells[2]] == RegionMap.PLAN_HIGHRISE, "Region menu: lower neighbouring footprint cannot hide taller sampled building")
+
+## Opening the same region again must not redraw unmodified terrain or recreate
+## unchanged city textures, but actual new snapshots and changed plots still win.
+static func _test_region_reopen_cache(assert_fn: Callable) -> void:
+	var region: RegionMap = RegionMap.new()
+	region.generate(97)
+	var dims: Vector2i = region.plot_dims(0)
+	var city: SimWorld = SimWorld.new(42, dims.x, dims.y)
+	city.terrain.heights.fill(2.0)
+	city.wide.region_seed = region.seed_value
+	city.wide.plot_id = 0
+	city.milestones.unlock_all()
+	city.funds = 1000000
+	region.record_world(city, "")
+	var screen: RegionScreen = RegionScreen.new()
+	screen.open(region, null, true)
+	var landscape: ImageTexture = screen._landscape
+	var city_texture: ImageTexture = screen._plans[0]
+	var route_texture: ImageTexture = screen._route_plans[0]
+	var original_profiles: Dictionary = screen._site_profiles.duplicate(true)
+	screen.hide_title()
+	screen.open(region, null, true)
+	assert_fn.call(screen._landscape == landscape and screen._plans[0] == city_texture and screen._route_plans[0] == route_texture, "Region reopen: identical terrain and city snapshots reuse both textures")
+	assert_fn.call(screen._site_profiles == original_profiles, "Region reopen: unchanged starting-site samples are retained")
+	var built: bool = city.command_bus.place_road(Vector2i(8, 16), Vector2i(24, 16), "highway")
+	region.record_world(city, "")
+	screen.open(region, null, true)
+	assert_fn.call(built and screen._landscape == landscape and screen._plans[0] != city_texture and screen._route_summary[0]["highway"], "Region reopen: new actual highway repaints just the changed city")
+	var changed_texture: ImageTexture = screen._plans[0]
+	region.plots[0]["plan_population"] = 123
+	screen.open(region, null, true)
+	screen._selected = 0
+	screen._update_buttons()
+	assert_fn.call(screen._plans[0] == changed_texture and screen._info.text.contains("123 people"), "Region reopen: same snapshot picture still refreshes population text")
+	var changed_site: int = -1
+	for p: Dictionary in region.plots:
+		var r: Rect2i = p["rect"]
+		if int(p["id"]) != 0 and r.size.x > 1:
+			changed_site = int(p["id"])
+			region._set_rect(p, Rect2i(r.position, Vector2i(1, r.size.y)))
+			break
+	assert_fn.call(changed_site >= 0, "Region reopen: test region has a wider available plot")
+	if changed_site >= 0:
+		screen.open(region, null, true)
+		var expected: Dictionary = RegionScreen._site_profile(RegionLand.new(region.seed_value, region.land_version), region.plot_origin(changed_site), region.plot_dims(changed_site))
+		assert_fn.call(screen._site_profiles[changed_site] == expected, "Region reopen: changed plot dimensions resample the actual terrain")
+	region.plots[0].erase("plan")
+	screen.open(region, null, true)
+	assert_fn.call(not screen._plans.has(0) and not screen._route_plans.has(0) and not screen._route_summary.has(0), "Region reopen: missing plan cannot retain a stale city picture")
+	region.land_version = 1
+	screen.open(region, null, true)
+	assert_fn.call(screen._landscape != landscape and screen._land_source.version == 1, "Region reopen: changed landscape version invalidates the base texture")
+	var old: ImageTexture = screen._landscape
+	var new_region: RegionMap = RegionMap.new()
+	new_region.generate(RegionLand.MUMBAI_SEED)
+	screen.open(new_region, null, true)
+	assert_fn.call(screen._landscape != old and screen._land_source.region_seed == new_region.seed_value and screen._plans.is_empty(), "Region reopen: a different region never inherits the previous region's pictures")
+	screen.free()

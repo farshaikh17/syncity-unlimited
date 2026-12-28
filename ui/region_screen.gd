@@ -23,6 +23,11 @@ var _found: Button
 var _fund: Button
 var _towns: CheckBox
 var _landscape: ImageTexture
+var _land_source: RegionLand
+## Only immutable starting-land pixels and exact snapshot bytes are cached.
+## City saves and plot ownership are still read afresh on every open.
+var _site_cache: Dictionary = {}
+var _plan_bytes: Dictionary = {}
 var _selected: int = -1
 var _hover: int = -1
 var _title_mode: bool = false
@@ -79,7 +84,17 @@ func open(p_region: RegionMap, p_world: SimWorld, title_mode: bool = false) -> v
 	_plot_choice.clear()
 	_plot_choice.add_item("Choose a plot", -1)
 	_site_profiles.clear()
-	var land: RegionLand = RegionLand.new(p_region.seed_value, p_region.land_version)
+	# The unmodified regional terrain is deterministic for this seed/version.
+	# Returning to the same region need not regenerate its entire texture.
+	if _land_source == null or _land_source.region_seed != p_region.seed_value or _land_source.version != p_region.land_version:
+		_land_source = RegionLand.new(p_region.seed_value, p_region.land_version)
+		_landscape = _make_landscape(_land_source)
+		_site_cache.clear()
+		_plans.clear()
+		_route_plans.clear()
+		_route_summary.clear()
+		_plan_bytes.clear()
+	var retained_sites: Dictionary = {}
 	for p: Dictionary in p_region.plots:
 		if not (p["rect"] as Rect2i).has_area():
 			continue
@@ -89,24 +104,37 @@ func open(p_region: RegionMap, p_world: SimWorld, title_mode: bool = false) -> v
 			if str(p["status"]) == "player":
 				label += " · Saved city"
 			else:
-				var profile: Dictionary = _site_profile(land, p_region.plot_origin(id), p_region.plot_dims(id))
+				var rect: Rect2i = p["rect"] as Rect2i
+				var profile: Dictionary = _site_cache.get(rect, {})
+				if profile.is_empty():
+					profile = _site_profile(_land_source, p_region.plot_origin(id), p_region.plot_dims(id))
+				retained_sites[rect] = profile
 				_site_profiles[id] = profile
 				label += " · " + ("Water" if profile["dry"] == 0.0 else "%.1f%% buildable" % (100.0 * float(profile["buildable"])))
 		_plot_choice.add_item(label, id)
-	_landscape = _make_landscape(land)
-	_plans.clear()
-	_route_plans.clear()
-	_route_summary.clear()
+	if title_mode:
+		# Drop old rectangles, e.g. after another city bought part of the land.
+		_site_cache = retained_sites
+	var retained_plans: Dictionary = {}
 	_legacy_plans.clear()
 	for p: Dictionary in p_region.plots:
 		if str(p["status"]) == "player":
 			var plan: PackedByteArray = p.get("plan", PackedByteArray())
 			if plan.size() == RegionMap.PLAN_SIZE * RegionMap.PLAN_SIZE:
-				_cache_plan(int(p["id"]), plan)
+				var id: int = int(p["id"])
+				retained_plans[id] = true
+				_cache_plan(id, plan)
 			# Even a painted city may have a newer automatic/recovery save.
 			# The current live city is already recorded before the menu opens.
 			if not str(p.get("save", "")).is_empty() and (p_world == null or int(p["id"]) != p_region.current_plot):
 				_legacy_plans.append(int(p["id"]))
+	# A removed city or missing plan must never leave an old texture on the map.
+	for id: int in _plan_bytes.keys():
+		if not retained_plans.has(id):
+			_plan_bytes.erase(id)
+			_plans.erase(id)
+			_route_plans.erase(id)
+			_route_summary.erase(id)
 	_selected = p_region.current_plot if p_world != null else -1
 	_hover = -1
 	_update_buttons()
@@ -411,6 +439,11 @@ static func _display_population(p: Dictionary) -> int:
 ## Cache both views once, not while hovering or drawing. Legacy plans retain their
 ## recorded colours; a new plan can also record both kinds in the same sample.
 func _cache_plan(id: int, plan: PackedByteArray) -> void:
+	# A new automatic save may have identical visible bytes. Reuse only that
+	# texture; population, timestamps and all other details still refresh.
+	if _plan_bytes.has(id) and _plan_bytes[id] == plan:
+		return
+	_plan_bytes[id] = plan.duplicate()
 	_plans[id] = _plan_texture(plan)
 	_route_plans[id] = _plan_texture(plan, true)
 	_route_summary[id] = {
