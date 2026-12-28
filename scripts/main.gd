@@ -195,17 +195,10 @@ func _ready() -> void:
 	_connect_ui()
 
 	var last: SimWorld = _load_last_city()
-	var backdrop: SimWorld = null
-	if last == null and DisplayServer.get_name() != "headless":
-		backdrop = load_showcase()
-	if backdrop != null:
-		bind_world(backdrop)
-		_showcase = true
-	else:
-		bind_world(last if last != null else SimWorld.new(42))
+	# The region, not a spinning showcase city, is the title screen.
+	bind_world(last if last != null else SimWorld.new(42))
 	_is_players_city = last != null
-	camera_rig.idle_spin = 0.025
-	main_menu.show_start(last != null)
+	_show_region_home(last != null)
 	ModLoader.started()
 
 
@@ -239,6 +232,10 @@ func _connect_ui() -> void:
 	main_menu.setup(settings)
 	main_menu.opened.connect(_set_playing.bind(false))
 	main_menu.closed.connect(_set_playing.bind(true))
+	main_menu.closed.connect(func() -> void: world_host.region_screen.hide_title())
+	main_menu.region_requested.connect(_return_to_region)
+	main_menu.region_provider = func() -> RegionMap: return world_host.region
+	world_host.region_screen.found_requested.connect(main_menu.show_new_on_plot)
 	main_menu.opened.connect(func() -> void: sfx.play("open"))
 	main_menu.closed.connect(func() -> void: sfx.play("close"))
 	main_menu.new_city_requested.connect(_start_new_city)
@@ -416,12 +413,34 @@ func _load_last_city() -> SimWorld:
 	return null
 
 
+## Return through a real save, never via a dummy city or a lost unsaved city.
+func _return_to_region() -> void:
+	if _is_players_city and not save_city():
+		main_menu.show_message("Could not save the city. Free some disk space and try again.")
+		return
+	_show_region_home(_is_players_city)
+	if _is_players_city:
+		world_host.region.save()
+
+
+func _show_region_home(has_city: bool) -> void:
+	if has_city:
+		# Refresh the last city's real footprint from the already loaded save.
+		world_host.region.record_world(sim_world, SaveFiles.path_for(sim_world.city_name))
+	main_menu.region_home = true
+	main_menu.show_start(has_city)
+	world_host.region_screen.open(world_host.region, sim_world if has_city else null, true)
+
+
 func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
 	await _show_wait("Preparing the land...")
 	_keep_city()
 	var world: SimWorld = null
 	if MainMenu.new_city_plot >= 0:
 		world = world_host.new_world_on_plot(MainMenu.new_city_plot, city_name)
+		if world == null:
+			main_menu.show_message("This plot is no longer available. Pick another plot.")
+			return
 	var on_plot: bool = world != null
 	if world == null:
 		var real: bool = MainMenu.new_city_land == "mumbai" and not MainMenu.new_city_own_land
@@ -468,7 +487,7 @@ func _leave_city() -> void:
 
 func _finish_leave_city() -> void:
 	_is_players_city = false
-	main_menu.show_start(false)
+	_show_region_home(false)
 	main_menu.show_message("You left %s. Start a new city, or load an earlier save." % sim_world.city_name)
 
 

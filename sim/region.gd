@@ -17,6 +17,8 @@ const NAMES: Array[String] = ["Alder Vale", "Brightwater", "Cedar Point", "Dunmo
 	"Ironbridge", "Juniper Bay", "Kingsford", "Larkspur", "Marlow", "Northgate", "Oakhurst", "Pinecrest", "Quarry Hill", "Redmoor",
 	"Stonebridge", "Thornfield", "Upland", "Verdant", "Westmere", "Yarrow", "Zephyr Cove", "Ashby", "Bramwell", "Copperton"]
 const SKYLINE_BINS: int = 24
+## Compact painted map, stored alongside the optional skyline in the region save.
+const PLAN_SIZE: int = 96
 const MAX_SKYLINE_M: float = 90.0
 
 var seed_value: int = 1
@@ -529,6 +531,7 @@ func record_city(plot_id: int, city_name: String, pop: int, skyline: PackedFloat
 			other["pop"] = 0
 			other["save"] = ""
 			other["name"] = "Plot %d" % i
+			other.erase("plan")
 	var p: Dictionary = plots[plot_id]
 	p["status"] = "player"
 	p["name"] = city_name
@@ -626,7 +629,48 @@ func record_world(world: SimWorld, save_path: String) -> void:
 			mega.erase(project) # bulldozed
 	set_ports(world.wide.plot_id, collect_ports(world, world.wide.plot_id))
 	record_city(world.wide.plot_id, world.city_name, world.demand_model.pop_total, RegionMap.skyline_from_world(world), save_path, RegionMap.stats_of(world))
+	if id >= 0 and id < plots.size():
+		plots[id]["plan"] = plan_from_world(world)
 	update_imports(world)
+
+
+## A compact top-down record of actual terrain, building footprints, highways and railway.
+## Painting from tiles keeps the main menu cheap even with many saved cities.
+static func plan_from_world(world: SimWorld) -> PackedByteArray:
+	var plan: PackedByteArray = PackedByteArray()
+	plan.resize(PLAN_SIZE * PLAN_SIZE)
+	for y: int in range(PLAN_SIZE):
+		for x: int in range(PLAN_SIZE):
+			var t: Vector2i = Vector2i(x * world.width / PLAN_SIZE, y * world.height / PLAN_SIZE)
+			var h: float = world.terrain.get_tile_height(t.x, t.y)
+			plan[y * PLAN_SIZE + x] = 1 if h < world.terrain.sea_level else (2 if h > 12.0 else 0)
+	for items: Dictionary in [world.buildings, world.services.service_buildings, world.utilities.utility_buildings]:
+		for value: Variant in items.values():
+			var b: Dictionary = value as Dictionary
+			var origin: Vector2i = b["origin"] as Vector2i
+			var size: Vector2i = b["size"] as Vector2i
+			var lo: Vector2i = Vector2i(origin.x * PLAN_SIZE / world.width, origin.y * PLAN_SIZE / world.height)
+			var hi: Vector2i = Vector2i(ceili(float(origin.x + size.x) * PLAN_SIZE / world.width), ceili(float(origin.y + size.y) * PLAN_SIZE / world.height))
+			for y: int in range(maxi(0, lo.y), mini(PLAN_SIZE, hi.y)):
+				for x: int in range(maxi(0, lo.x), mini(PLAN_SIZE, hi.x)):
+					plan[y * PLAN_SIZE + x] = 3
+	for tile: Vector2i in world.road_graph.road_tiles:
+		var highway: bool = RoadGraph.HIGHWAY_TYPES.has(str(world.road_graph.road_tiles[tile]))
+		_paint_plan_tile(plan, world, tile, 4 if highway else 5)
+	for mode: String in TransitSystem.RAILWAY_MODES:
+		for tile: Vector2i in world.transit.tracks.get(mode, {}):
+			_paint_plan_tile(plan, world, tile, 6)
+	return plan
+
+
+static func _paint_plan_tile(plan: PackedByteArray, world: SimWorld, tile: Vector2i, color: int) -> void:
+	if world.terrain.in_tile_bounds(tile.x, tile.y):
+		var x: int = tile.x * PLAN_SIZE / world.width
+		var y: int = tile.y * PLAN_SIZE / world.height
+		# Do not let a minor road hide a highway or railway in the same sample cell.
+		var old: int = int(plan[y * PLAN_SIZE + x])
+		if old != 6 and (old != 4 or color == 6):
+			plan[y * PLAN_SIZE + x] = color
 
 
 ## Other towns grow a little each month, with their own random numbers.

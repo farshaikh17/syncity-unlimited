@@ -210,15 +210,15 @@ func _record_current() -> void:
 
 ## A brand new city on a free plot picked at the start: its land is cut from the region, so the borders match the neighbours.
 func new_world_on_plot(plot_id: int, city_name: String) -> SimWorld:
-	var map: RegionMap = RegionMap.load_or_create(DEFAULT_REGION_SEED)
+	var map: RegionMap = region if region != null else RegionMap.load_or_create(DEFAULT_REGION_SEED)
 	if plot_id < 0 or plot_id >= map.plots.size() or str(map.plots[plot_id]["status"]) == "player":
 		return null
 	var dims: Vector2i = map.plot_dims(plot_id)
 	var next: SimWorld = SimWorld.new(int(map.plots[plot_id]["seed"]), dims.x, dims.y)
 	next.city_name = SaveFiles.unique_name(city_name)
-	RegionLand.new(DEFAULT_REGION_SEED, map.land_version).apply(next, map.plot_origin(plot_id))
+	RegionLand.new(map.seed_value, map.land_version).apply(next, map.plot_origin(plot_id))
 	next.wide.land_from_region = true
-	next.wide.region_seed = DEFAULT_REGION_SEED
+	next.wide.region_seed = map.seed_value
 	next.wide.plot_id = plot_id
 	return next
 
@@ -288,16 +288,30 @@ func fund_airport(amount: int) -> void:
 func travel_to_plot(plot_id: int) -> void:
 	if plot_id < 0 or plot_id >= region.plots.size():
 		return
-	region_screen.visible = false
-	main.call("save_city")
-	_record_current()
+	var has_city: bool = bool(main.get("_is_players_city"))
+	var menu: MainMenu = main.get("main_menu") as MainMenu
+	if has_city and plot_id == world.wide.plot_id:
+		region_screen.visible = false
+		menu.close()
+		return
+	if has_city:
+		if not bool(main.call("save_city")):
+			if menu.is_open():
+				menu.show_message("Could not save your city. Free some disk space and try again.")
+			else:
+				(main.get("notices") as Notices).show_notice("Saving failed", "Your city is still open.", UiTheme.BAD)
+			return
+		_record_current()
 	var plot: Dictionary = region.plots[plot_id]
 	var next: SimWorld = null
-	if str(plot["status"]) == "player" and FileAccess.file_exists(str(plot["save"])):
+	if str(plot["status"]) == "player":
 		next = SaveFiles.load_newest(str(plot["save"]))
 		if next == null:
 			# Never put empty land in the place of a city whose save is damaged.
-			(main.get("notices") as Notices).show_notice("This city could not be opened", "Its save may be damaged. You are still in %s." % world.city_name, UiTheme.BAD)
+			if menu.is_open():
+				menu.show_message("This city's save could not be opened. No city was replaced.")
+			else:
+				(main.get("notices") as Notices).show_notice("This city could not be opened", "Its save may be damaged. You are still in %s." % world.city_name, UiTheme.BAD)
 			return
 	if next == null:
 		var dims: Vector2i = region.plot_dims(plot_id)
@@ -306,9 +320,10 @@ func travel_to_plot(plot_id: int) -> void:
 		# New land is cut from the one landscape of the region, so borders match the neighbours.
 		RegionLand.new(world.wide.region_seed, region.land_version).apply(next, region.plot_origin(plot_id))
 		next.wide.land_from_region = true
-	next.wide.region_seed = world.wide.region_seed
+		next.wide.region_seed = world.wide.region_seed
 	next.wide.plot_id = plot_id
 	region.current_plot = plot_id
+	region_screen.visible = false
 	main.call("bind_world", next)
 	main.set("_is_players_city", true)
 	main.call("save_city")

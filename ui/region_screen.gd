@@ -3,6 +3,7 @@ extends CanvasLayer
 ## The region map (P6-1): one landscape with every city plot, each showing its skyline. Pick a plot to go there or to found a city.
 
 signal travel_requested(plot_id: int)
+signal found_requested(plot_id: int, plot_name: String)
 signal closed()
 signal towns_toggled(on: bool)
 signal fund_requested(amount: int)
@@ -23,23 +24,54 @@ var _towns: CheckBox
 var _landscape: ImageTexture
 var _selected: int = -1
 var _hover: int = -1
+var _title_mode: bool = false
+var _back: Button
+var _plot_choice: OptionButton
+var _plans: Dictionary = {}
+const TITLE_LEFT: float = 350.0
 
 
-func open(p_region: RegionMap, p_world: SimWorld) -> void:
+func open(p_region: RegionMap, p_world: SimWorld, title_mode: bool = false) -> void:
 	_region = p_region
 	_world = p_world
-	layer = 20
+	_title_mode = title_mode
+	layer = 19 if title_mode else 20
 	if _canvas == null:
 		_build()
 	_backdrop.color = UiTheme.WINDOW_BG
 	_title.add_theme_color_override("font_color", UiTheme.TEXT)
 	_info.add_theme_color_override("font_color", UiTheme.TEXT)
 	_details.add_theme_stylebox_override("panel", UiTheme.window_box(12))
+	_canvas.offset_left = TITLE_LEFT if title_mode else 0.0
+	_title.position.x = TITLE_LEFT + 14.0 if title_mode else 24.0
+	_title.text = "Region map" if title_mode else "Region"
+	_details.offset_left = TITLE_LEFT + 12.0 if title_mode else 24.0
+	_back.visible = not title_mode
+	_towns.visible = not title_mode
+	_plot_choice.visible = title_mode
+	_plot_choice.clear()
+	_plot_choice.add_item("Choose a plot", -1)
+	for p: Dictionary in p_region.plots:
+		if (p["rect"] as Rect2i).has_area():
+			_plot_choice.add_item(str(p["name"]), int(p["id"]))
 	_landscape = _make_landscape(p_region.seed_value)
-	_selected = p_region.current_plot
+	_plans.clear()
+	for p: Dictionary in p_region.plots:
+		if str(p["status"]) == "player":
+			var plan: PackedByteArray = p.get("plan", PackedByteArray())
+			if plan.size() == RegionMap.PLAN_SIZE * RegionMap.PLAN_SIZE:
+				_plans[int(p["id"])] = _plan_texture(plan)
+	_selected = p_region.current_plot if p_world != null else -1
+	_hover = -1
 	_update_buttons()
 	visible = true
 	_canvas.queue_redraw()
+
+
+func hide_title() -> void:
+	if _title_mode:
+		visible = false
+		_title_mode = false
 
 
 func close() -> void:
@@ -89,25 +121,37 @@ func _build() -> void:
 	_towns.tooltip_text = "Off: only your own cities are your neighbours. The towns come back when you switch it on again."
 	_towns.toggled.connect(func(on: bool) -> void: towns_toggled.emit(on))
 	bar.add_child(_towns)
+	_plot_choice = OptionButton.new()
+	_plot_choice.custom_minimum_size = Vector2(200, 44)
+	_plot_choice.tooltip_text = "Choose a plot by name, or click it on the map"
+	UiTheme.enable_keyboard(_plot_choice)
+	_plot_choice.item_selected.connect(func(index: int) -> void:
+		_selected = _plot_choice.get_item_id(index) if index > 0 else -1
+		_update_buttons()
+		_canvas.queue_redraw())
+	bar.add_child(_plot_choice)
 	_go = UiTheme.button("Go to this city", func() -> void: _travel())
 	_found = UiTheme.button("Found a city here", func() -> void: _travel())
 	_fund = UiTheme.button("Pay $10,000 into the airport", func() -> void: fund_requested.emit(10000))
-	var back: Button = UiTheme.button("Back to my city", func() -> void: close())
-	for b: Button in [_fund, _go, _found, back]:
+	_back = UiTheme.button("Back to my city", func() -> void: close())
+	for b: Button in [_fund, _go, _found, _back]:
 		b.custom_minimum_size = Vector2(170, 44)
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		UiTheme.enable_keyboard(b)
 		bar.add_child(b)
 
 
 func _travel() -> void:
-	if _selected >= 0 and _selected != _region.current_plot:
+	if _selected >= 0 and _title_mode and str(_region.plots[_selected]["status"]) != "player":
+		found_requested.emit(_selected, str(_region.plots[_selected]["name"]))
+	elif _selected >= 0 and (_title_mode or _selected != _region.current_plot):
 		travel_requested.emit(_selected)
 	else:
 		close()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if visible and event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_ESCAPE:
+	if visible and not _title_mode and event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
 		close()
 
@@ -154,9 +198,16 @@ func _plot_at(pos: Vector2) -> int:
 func _update_buttons() -> void:
 	var p: Dictionary = _region.plots[_selected] if _selected >= 0 else {}
 	var status: String = str(p.get("status", ""))
-	var here: bool = _selected == _region.current_plot
+	var here: bool = _world != null and _selected == _region.current_plot
 	_towns.set_pressed_no_signal(_region.computer_towns)
-	_go.visible = status == "player" and not here
+	if _title_mode:
+		var index: int = 0
+		for i: int in range(1, _plot_choice.item_count):
+			if _plot_choice.get_item_id(i) == _selected:
+				index = i
+				break
+		_plot_choice.select(index)
+	_go.visible = status == "player" and (_title_mode or not here)
 	_found.visible = status != "player" and _selected >= 0
 	_update_info()
 
@@ -174,10 +225,10 @@ func refresh() -> void:
 
 
 func _update_info() -> void:
-	_fund.visible = not _region.project_done()
-	var id: int = _hover if _hover >= 0 else _selected
+	_fund.visible = not _title_mode and not _region.project_done()
+	var id: int = _selected if _title_mode and _selected >= 0 else (_hover if _hover >= 0 else _selected)
 	if id < 0:
-		_info.text = "Click a plot. Green plots are your cities.\n" + _project_line()
+		_info.text = "Choose a plot on the map or in the list. Open a saved city or found a new one." if _title_mode else "Click a plot. Green plots are your cities.\n" + _project_line()
 		return
 	var p: Dictionary = _region.plots[id]
 	var size_name: String = str(RegionMap.SIZE_CLASSES[int(p["class"])]["name"])
@@ -189,7 +240,7 @@ func _update_info() -> void:
 			line += "  ·  a town of %s people. Build here to start your own city" % UiTheme.number(int(p["pop"]))
 		_:
 			line += "  ·  empty land"
-	if id == _region.current_plot:
+	if _world != null and id == _region.current_plot:
 		line += "  ·  you are here"
 	var nbs: PackedStringArray = PackedStringArray()
 	for nb: Dictionary in _region.neighbours_of(id):
@@ -200,7 +251,8 @@ func _update_info() -> void:
 		var lvl: int = int(rich.get(k, 0))
 		if lvl > 0:
 			finds.append("%s (%s)" % [String(ResourceSystem.PRODUCT[k]), ["", "some", "plenty", "very rich"][lvl]])
-	_info.text = line + "\nGround: " + (", ".join(finds) if not finds.is_empty() else "poor in resources") + "\nNext to: " + ", ".join(nbs) + "\n" + _project_line()
+	_info.text = line + "\nGround: " + (", ".join(finds) if not finds.is_empty() else "poor in resources") + "\nNext to: " + ", ".join(nbs)
+	_info.text += "\nGold: highways · White: railways" if _title_mode else "\n" + _project_line()
 
 
 func _draw_map() -> void:
@@ -224,12 +276,16 @@ func _draw_map() -> void:
 			_:
 				col = Color(0.1, 0.1, 0.1, 0.12)
 		_canvas.draw_rect(r, col, true)
-		var is_cur: bool = int(p["id"]) == _region.current_plot
+		var is_cur: bool = _world != null and int(p["id"]) == _region.current_plot
 		var is_sel: bool = int(p["id"]) == _selected
 		var border: Color = Color(0.95, 0.97, 1.0, 0.95) if is_cur else (UiTheme.AMBER if is_sel else Color(1, 1, 1, 0.3))
+		if _plans.has(int(p["id"])):
+			_canvas.draw_texture_rect(_plans[int(p["id"])] as Texture2D, r, false)
+		else:
+			_draw_skyline(p, r)
 		_canvas.draw_rect(r, border, false, 2.0 if (is_cur or is_sel) else 1.0)
-		_draw_skyline(p, r)
-		_draw_richness(p, r)
+		if not _title_mode:
+			_draw_richness(p, r)
 		var name_col: Color = Color.WHITE if status != "free" else Color(1, 1, 1, 0.75)
 		var font: Font = UiTheme.FONT_BOLD
 		var letters: int = 12
@@ -240,6 +296,16 @@ func _draw_map() -> void:
 		if status != "free":
 			_canvas.draw_string_outline(font, r.position + Vector2(6, 32), UiTheme.number(int(p["pop"])), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 12, 3, Color(0, 0, 0, 0.8))
 			_canvas.draw_string(font, r.position + Vector2(6, 32), UiTheme.number(int(p["pop"])), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 12, UiTheme.TEXT)
+
+
+## The saved plan contains actual terrain, footprint and transport colours, not invented buildings.
+static func _plan_texture(plan: PackedByteArray) -> ImageTexture:
+	var colors: Array[Color] = [Color("#56764a"), Color("#28516b"), Color("#9eaa80"), Color("#aaa8a1"), Color("#f0d394"), Color("#4b4742"), Color("#e3ded1")]
+	var img: Image = Image.create_empty(RegionMap.PLAN_SIZE, RegionMap.PLAN_SIZE, false, Image.FORMAT_RGB8)
+	for y: int in range(RegionMap.PLAN_SIZE):
+		for x: int in range(RegionMap.PLAN_SIZE):
+			img.set_pixel(x, y, colors[mini(int(plan[y * RegionMap.PLAN_SIZE + x]), colors.size() - 1)])
+	return ImageTexture.create_from_image(img)
 
 
 ## One dot per resource the plot is rich in; bigger dot, richer ground.
@@ -279,7 +345,7 @@ func _make_landscape(region_seed: int) -> ImageTexture:
 	var w: int = RegionMap.COLS * RegionLand.CELL_TILES / step
 	var h: int = RegionMap.ROWS * RegionLand.CELL_TILES / step
 	var img: Image = Image.create(w, h, false, Image.FORMAT_RGB8)
-	var land: RegionLand = RegionLand.new(region_seed, RegionMap.load_or_create(region_seed).land_version)
+	var land: RegionLand = RegionLand.new(region_seed, _region.land_version)
 	for y: int in range(h):
 		for x: int in range(w):
 			var v: float = land.height(x * step + step / 2, y * step + step / 2)

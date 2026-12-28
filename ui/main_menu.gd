@@ -24,6 +24,7 @@ signal save_requested()
 signal photo_requested()
 signal resume_guide_requested()
 signal quit_requested()
+signal region_requested()
 ## Save, close and open again, so that the chosen mods load.
 signal restart_requested()
 signal settings_changed(settings: GameSettings)
@@ -62,6 +63,9 @@ var _shade: ColorRect
 var _body: VBoxContainer
 var _message: String = ""
 var _is_start: bool = false
+## Main owns the live region layer behind the home page. Standalone menu tests keep the old layout.
+var region_home: bool = false
+var region_provider: Callable
 var _has_city: bool = false
 var _page_fade: Tween
 var _page: String = "home"
@@ -93,6 +97,22 @@ func show_start(has_city: bool) -> void:
 	_is_start = true
 	_has_city = has_city
 	_open("home")
+
+
+func show_new_on_plot(plot_id: int, plot_name: String) -> void:
+	_seed = randi_range(1, 999999)
+	_city_name = plot_name
+	new_city_plot = plot_id
+	_region_mode = true
+	new_city_own_land = false
+	new_city_land = ""
+	new_city_options = CityOptions.DEFAULTS.duplicate()
+	new_city_options["computer_towns"] = _active_region().computer_towns
+	_open("new")
+
+
+func _active_region() -> RegionMap:
+	return region_provider.call() as RegionMap if region_provider.is_valid() else RegionMap.load_or_create(WorldHost.DEFAULT_REGION_SEED)
 
 
 func toggle_visible() -> void:
@@ -168,6 +188,9 @@ func _build_ui() -> void:
 func _show_page(page: String) -> void:
 	var changed: bool = _page != page
 	_page = page
+	var map_home: bool = region_home and _is_start and page == "home"
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE if map_home else Control.MOUSE_FILTER_STOP
+	_shade.visible = not map_home
 	# The home page is a narrow strip. The others take the room they need, so nothing has to hide below the edge.
 	var inset: float = 0.0 if page == "home" else PAGE_INSET
 	_panel.offset_left = inset
@@ -251,6 +274,7 @@ func _build_home_page() -> void:
 	_gap(22)
 	if not _is_start:
 		_big_button("Back to " + _playing_name(), close, true)
+		_big_button("Return to Region", func() -> void: region_requested.emit())
 		_big_button("Save City", func() -> void: save_requested.emit())
 		_big_button("City Options", func() -> void: _open("options"))
 	elif _has_city:
@@ -259,9 +283,11 @@ func _build_home_page() -> void:
 		_seed = randi_range(1, 999999)
 		_city_name = CITY_NAMES[randi() % CITY_NAMES.size()]
 		new_city_options = CityOptions.DEFAULTS.duplicate()
-		new_city_options["computer_towns"] = RegionMap.load_or_create(WorldHost.DEFAULT_REGION_SEED).computer_towns
+		new_city_options["computer_towns"] = _active_region().computer_towns
 		_open("new"), _is_start and not _has_city)
 	_big_button("Load City", func() -> void: _open("load"))
+	if _is_start and region_home and FileAccess.file_exists(SaveFiles.RESIDENTIAL_SAMPLE):
+		_big_button("Play Alder Vale (sample)", func() -> void: load_city_requested.emit(SaveFiles.RESIDENTIAL_SAMPLE))
 	if not _is_start:
 		_big_button("Take a Photo", func() -> void: photo_requested.emit())
 		_big_button("Cheats", func() -> void:
@@ -307,8 +333,8 @@ func _build_new_page() -> void:
 	_body.add_child(name_edit)
 	_gap(4)
 	_body.add_child(UiTheme.label("Land", 16))
-	var region: RegionMap = RegionMap.load_or_create(WorldHost.DEFAULT_REGION_SEED)
-	var land: RegionLand = RegionLand.new(WorldHost.DEFAULT_REGION_SEED, region.land_version)
+	var region: RegionMap = _active_region()
+	var land: RegionLand = RegionLand.new(region.seed_value, region.land_version)
 	var free_ids: Array[int] = []
 	for want: String in ["free", "town"]:
 		for pl: Dictionary in region.plots:

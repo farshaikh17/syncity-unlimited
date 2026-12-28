@@ -19,7 +19,7 @@ concurrency:
 
 env:
   GODOT_VERSION: "4.8-stable"
-  SHOTS: "street,suburb,downtown,midrise_close,midrise_back,overview,waterfront,industry,night_street,ui_build"
+  SHOTS: "street,suburb,downtown,midrise_close,midrise_back,overview,waterfront,industry,night_street,ui_build,ui_region_menu"
 
 jobs:
   pictures:

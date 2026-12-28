@@ -1,0 +1,78 @@
+extends RefCounted
+## Start menu region and real city plan: no placeholder city written on first launch.
+
+static func run(assert_fn: Callable) -> void:
+	var region: RegionMap = RegionMap.new()
+	region.generate(97)
+	var world: SimWorld = SimWorld.new(19, 128, 128)
+	world.wide.region_seed = region.seed_value
+	world.wide.plot_id = 0
+	world.terrain.heights.fill(2.0)
+	world.terrain.set_corner_height(0, 0, -20.0)
+	world.road_graph.road_tiles[Vector2i(32, 32)] = "highway"
+	world.road_graph.road_tiles[Vector2i(64, 64)] = "road"
+	world.transit.tracks["train"] = {Vector2i(96, 96): 1}
+	world.buildings[1] = {"origin": Vector2i(16, 16), "size": Vector2i(4, 4), "floors": 2}
+	var plan: PackedByteArray = RegionMap.plan_from_world(world)
+	assert_fn.call(plan.size() == RegionMap.PLAN_SIZE * RegionMap.PLAN_SIZE, "Region menu: bounded painted city plan")
+	assert_fn.call(plan[0] == 1 and plan[12 * RegionMap.PLAN_SIZE + 12] == 3, "Region menu: actual water and building footprint")
+	assert_fn.call(plan[24 * RegionMap.PLAN_SIZE + 24] == 4 and plan[48 * RegionMap.PLAN_SIZE + 48] == 5 and plan[72 * RegionMap.PLAN_SIZE + 72] == 6, "Region menu: actual highway, road and railway")
+	region.plots[0]["plan"] = plan
+	region.plots[0]["status"] = "player"
+	region.current_plot = 0
+	var restored: RegionMap = RegionMap.new()
+	restored.from_dict(region.to_dict())
+	assert_fn.call(restored.plots[0].get("plan") == plan, "Region menu: compact plan survives region save/load")
+	restored.plots[0].erase("plan")
+	var old: RegionMap = RegionMap.new()
+	old.from_dict(restored.to_dict())
+	assert_fn.call(not old.plots[0].has("plan"), "Region menu: old region files without a plan still load")
+	var screen: RegionScreen = RegionScreen.new()
+	screen.open(region, null, true)
+	assert_fn.call(screen._selected == -1 and not screen._back.visible and not screen._fund.visible, "Region menu: new player has no fake active city or funding action")
+	var plot: int = 1
+	while str(region.plots[plot]["status"]) == "player":
+		plot += 1
+	var choice_index: int = -1
+	for i: int in range(1, screen._plot_choice.item_count):
+		if screen._plot_choice.get_item_id(i) == plot:
+			choice_index = i
+			break
+	assert_fn.call(choice_index > 0, "Region menu: named plot choices available for keyboard navigation")
+	screen._plot_choice.item_selected.emit(choice_index)
+	assert_fn.call(screen._selected == plot, "Region menu: named plot choice selects the matching plot")
+	var picked: Array[int] = []
+	screen.found_requested.connect(func(id: int, _name: String) -> void: picked.append(id))
+	screen._travel()
+	assert_fn.call(picked == [plot], "Region menu: choosing empty land requests new city options")
+	screen._selected = 0
+	screen._update_buttons()
+	var opened: Array[int] = []
+	screen.travel_requested.connect(func(id: int) -> void: opened.append(id))
+	screen._travel()
+	assert_fn.call(opened == [0], "Region menu: selecting saved city requests travel even if its plot was current")
+	screen.hide_title()
+	assert_fn.call(not screen.visible, "Region menu: leaving title closes map layer")
+	screen.free()
+	var menu: MainMenu = MainMenu.new()
+	menu.setup(GameSettings.new())
+	menu.region_home = true
+	menu.region_provider = func() -> RegionMap: return region
+	menu.show_start(false)
+	assert_fn.call(not menu._shade.visible and menu._root.mouse_filter == Control.MOUSE_FILTER_IGNORE, "Region menu: main page permits map input outside buttons")
+	menu.show_new_on_plot(plot, "Test Plot")
+	assert_fn.call(MainMenu.new_city_plot == plot and menu._page == "new" and menu._shade.visible, "Region menu: chosen plot stays selected on New City settings")
+	menu._open("home")
+	assert_fn.call(not menu._shade.visible, "Region menu: back from New City reveals the region")
+	menu.close()
+	menu.toggle_visible()
+	var returns: Array[bool] = []
+	menu.region_requested.connect(func() -> void: returns.append(true))
+	for child: Node in menu._body.get_children():
+		if child is Button and (child as Button).text == "Return to Region":
+			(child as Button).pressed.emit()
+	assert_fn.call(returns == [true], "Region menu: pause page has direct Return to Region action")
+	menu.free()
+	MainMenu.new_city_plot = -1
+	MainMenu.new_city_land = ""
+	MainMenu.new_city_own_land = false
