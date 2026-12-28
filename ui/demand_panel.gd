@@ -1,6 +1,6 @@
 class_name DemandPanel
 extends CanvasLayer
-## "What the city wants": opens when the player clicks the demand bars at the top (or presses T).
+## "What the city wants": opens as a drop-down from the Demand button (or presses N).
 ## Shows wish and jobs for each kind of building, how close each part of the city is to its growth limit,
 ## which limits are holding growth back right now with a sentence on what to build, and the tax on offices and farming.
 
@@ -23,6 +23,7 @@ const STAGE_NAMES: Array[String] = ["", "hamlet", "village", "small town", "town
 var _world: SimWorld
 var _panel: PanelContainer
 var _body: VBoxContainer
+var _close_button: Button
 var _timer: float = 0.0
 var _slider_busy: bool = false
 
@@ -88,6 +89,7 @@ func refresh() -> void:
 		c.queue_free()
 		_body.remove_child(c)
 	var d: DemandModel = _world.demand_model
+	_body.add_child(_summary(d))
 	var stage: int = GrowthSystem.max_stage_now(_world)
 	_body.add_child(UiTheme.label("The city is a %s. Buildings can grow to stage %d of 8." % [STAGE_NAMES[clampi(stage, 1, 8)], stage], 14, UiTheme.MUTED))
 	if not d.held_back.is_empty():
@@ -138,6 +140,31 @@ func refresh() -> void:
 	_body.add_child(lim)
 
 
+## Headline demand uses the simulation's actual signed wishes and normalized bars.
+static func summary_rows(d: DemandModel) -> Array[Dictionary]:
+	return [
+		{"name": "Homes", "wish": d.raw_r, "bar": d.bar_r, "color": UiTheme.RESIDENTIAL},
+		{"name": "Shops", "wish": d.raw_c, "bar": d.bar_c, "color": UiTheme.COMMERCIAL},
+		{"name": "Industry", "wish": d.raw_i, "bar": d.bar_i, "color": UiTheme.INDUSTRIAL},
+	]
+
+
+func _summary(d: DemandModel) -> Control:
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 16)
+	for row: Dictionary in summary_rows(d):
+		grid.add_child(UiTheme.label(str(row["name"]), 15))
+		var bar: TopBar.DemandBar = TopBar.DemandBar.new()
+		bar.custom_minimum_size = Vector2(120, 10)
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		bar.set_demand(float(row["bar"]), row["color"])
+		grid.add_child(bar)
+		var wish: float = float(row["wish"])
+		grid.add_child(UiTheme.label(wish_text(wish), 15, UiTheme.GOOD if wish > 20.0 else (UiTheme.BAD if wish < -20.0 else UiTheme.TEXT)))
+	return grid
+
+
 func _used_of(d: DemandModel, key: String) -> float:
 	match key:
 		"homes":
@@ -182,32 +209,41 @@ func _build_ui() -> void:
 	_panel.theme = UiTheme.get_theme()
 	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(16))
 	_panel.visible = false
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	_panel.offset_left = UiTheme.SCREEN_EDGE
-	_panel.offset_right = UiTheme.SCREEN_EDGE
-	_panel.offset_top = UiTheme.WINDOW_TOP + 140.0
-	_panel.offset_bottom = _panel.offset_top
-	_panel.grow_horizontal = Control.GROW_DIRECTION_END
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_panel.offset_top = UiTheme.SCREEN_EDGE + 72.0
+	_panel.offset_bottom = _panel.offset_top + 490.0
+	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_panel.grow_vertical = Control.GROW_DIRECTION_END
 	add_child(_panel)
 	var root: VBoxContainer = VBoxContainer.new()
 	root.add_theme_constant_override("separation", 8)
 	_panel.add_child(root)
 	var head: HBoxContainer = HBoxContainer.new()
-	var title: Label = UiTheme.label("City demand", 22)
+	var title: Label = UiTheme.label("What the city wants", 22)
 	title.remove_theme_color_override("font_color")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	var close_button: Button = UiTheme.close_button(close)
-	head.add_child(close_button)
-	UiTheme.add_listener(func() -> void:
-		if is_instance_valid(close_button):
-			(close_button.get_child(0) as ToolIcon).set_tint(UiTheme.TEXT))
+	_close_button = UiTheme.close_button(close)
+	head.add_child(_close_button)
+	UiTheme.add_listener(_restyle)
 	root.add_child(head)
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.custom_minimum_size.x = 620.0
+	root.add_child(scroll)
 	_body = VBoxContainer.new()
 	_body.add_theme_constant_override("separation", 8)
-	_body.custom_minimum_size = Vector2(600, 0)
-	root.add_child(_body)
+	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_body)
+
+func _restyle() -> void:
+	if is_instance_valid(_close_button):
+		(_close_button.get_child(0) as ToolIcon).set_tint(UiTheme.TEXT)
+	if _panel != null:
+		_panel.theme = UiTheme.get_theme()
+		_panel.add_theme_stylebox_override("panel", UiTheme.window_box(16))
+
 
 ## The window that WindowKeeper opens and closes one at a time.
 func get_window_control() -> Control:

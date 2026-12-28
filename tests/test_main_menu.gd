@@ -23,6 +23,9 @@ static func run(assert_fn: Callable) -> void:
 	menu._open("home")
 	assert_fn.call(at_start and _find(menu, "Show the report") == null, "The note about a crash stands on the start menu only")
 
+	menu.close()
+	menu.show_settings()
+	assert_fn.call(menu.is_open() and not menu.is_start_screen() and menu._page == "settings", "Playing screen Settings shortcut opens real settings directly")
 	menu._open("new")
 	var looks: int = 0
 	for id: String in CityThemes.ORDER:

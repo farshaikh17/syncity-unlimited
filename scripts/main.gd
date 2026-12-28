@@ -279,6 +279,8 @@ func _connect_ui() -> void:
 	top_bar.graphs_toggled.connect(func() -> void: graph_panel.toggle_visible())
 	top_bar.demand_toggled.connect(func() -> void: demand_panel.toggle_visible())
 	top_bar.menu_requested.connect(func() -> void: main_menu.toggle_visible())
+	top_bar.region_requested.connect(_return_to_region)
+	top_bar.settings_requested.connect(main_menu.show_settings)
 	top_bar.speed_selected.connect(func(spd: int) -> void: _sim_speed = spd)
 	tool_controller.menu_requested.connect(func() -> void:
 		if not windows.close_open():
@@ -417,7 +419,11 @@ func _load_last_city() -> SimWorld:
 ## Return through a real save, never via a dummy city or a lost unsaved city.
 func _return_to_region() -> void:
 	if _is_players_city and not save_city():
-		main_menu.show_message("Could not save the city. Free some disk space and try again.")
+		var message: String = "Could not save the city. Free some disk space and try again."
+		if main_menu.is_open():
+			main_menu.show_message(message)
+		elif notices != null:
+			notices.show_notice("Saving failed", message, UiTheme.BAD)
 		return
 	_show_region_home(_is_players_city)
 	if _is_players_city and world_host != null and world_host.region != null:

@@ -1,5 +1,7 @@
 # ChatGPT list 3: disasters, city start, farms (branch gpt/disasters-world)
 
+**CLOSED 29 December: this chat is paused. Do nothing from this list.** Every unfinished job here now belongs to the `docs/CHATGPT-LIST-2.md` chat. Pull request 649 stays open for Sakshi's Claude.
+
 **Safar, 28 December (late): technical work only.** Gemini designs every look (models, textures, screens, icons). Do not design visuals yourself; build the technical parts and wire in designs and models Safar has approved (`docs/APPROVED-MODELS.md`, `docs/mockups-approved/`). When your jobs run out, wire approved models into the game.
 
 **Safar, 28 December: basics first.** European streets and every other regional or extra theme are low priority. Do them only after all basic jobs are done.

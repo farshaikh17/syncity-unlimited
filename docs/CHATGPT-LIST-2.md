@@ -13,6 +13,8 @@ Read this file from `main` at the start of every run. Do one or two jobs per run
 - Pictures: Safar, the owner, makes every visual judgment. No AI approves how something looks. Safar will not go looking for things. Whenever something needs a visual check, write a line that starts "👀 LOOK AT THIS", put the picture right in the chat, and say in one short sentence what to look at and what to decide. If the picture cannot be shown, give a direct link to it, marked just as clearly.
 - End each run with 4 short lines: Status, PR link, What changed, What is left.
 
+**29 December, Safar's goal for today: approved menus working in the game.** Order: M1 to M3, then the approved screens, then the faults (S4), music (S3) and sample cities (S2) under "Moved from list 3", then N1 and N2, then everything else. Run Godot and look at your own screenshots; do as many jobs per run as you can finish and test.
+
 ## Jobs
 
 ## TOP PRIORITY: the main menu is the region map
@@ -54,3 +56,55 @@ The pictures are in `docs/mockups-approved/`: main-menu (Mumbai region), city-sc
 3. Tool tray and building pop-up as in tool-tray-and-popup.
 4. Settings with Small, Medium and Big sizes as in settings-sizes.
 Fonts are not approved yet: keep the font easy to swap. Do not restyle the money warning, "why is this not growing" or policies pop-ups yet; new mock-ups are coming.
+
+## Moved from list 3 (29 December; that chat is paused, you own these now)
+Order: S4, S3, S2, then 9, 10, then 1 to 8 and 11, 12. Speed stays last, when Safar asks.
+S1 (speed, part done) was merged in pull request 642; do not redo it. S0 belongs to Sakshi's Claude; do not work on it.
+
+S2. Sample cities: ready-to-play finished cities that load from the New City screen, one small, one medium, one large, built by the game's own rules.
+S3. Music: there are 10 tracks in `assets/music`, but Safar heard no soundtrack when playing. Find why, fix it, and check the volume setting.
+S4. From `docs/PLAYTEST-2.md`, technical faults 1 to 6, 23, 31 and 32 are yours. The speed item there waits. Do S0, S2, S3 and S4 before the disasters; speed waits.
+1. Volcano. Read `sim/disasters.gd` first. Every disaster needs a warning, a chosen place and strength, effects, damage, service response, recovery, an off switch and tests. No robots or monsters.
+2. Lightning storm.
+3. Hurricane.
+4. Tsunami.
+5. Blizzard.
+6. Drought.
+7. Landslide.
+8. Sinkhole.
+9. City start repair (pull request 626, branch `gemini/city-start`, now yours): a new city left alone for 24 months keeps its money; the starting highway looks like a highway and, with the railway, avoids lakes and beaches; the guide does not count the starting road; fix `tests/test_border_isolation.gd` line 68.
+10. Kinds of farm: wheat, vegetable, rice paddy, orchard, vineyard, dairy, chosen when placing and changeable later. Models come in `assets/models/owner/farms` as `farm_TYPE_PIECE_near.glb`.
+11. Make the model textures lighter: turn on compression for model textures, measure graphics memory before and after, show three views.
+12. Forest fire, flood and earthquake: improve the ones that exist.
+Last, when Safar asks: speed. An empty new map runs at about 19 frames a second on Safar's laptop (Intel UHD graphics). Find what changed since the faster versions, fix it, and give numbers before and after. Say what you could not measure.
+
+## More jobs (29 December)
+Do these after the jobs above, in order. Check first: if the game already has it, test it, note that, and go on. Screens not yet approved by Safar get the working logic with the current plain look only.
+
+L1. Save and load screen logic: named save slots with a small picture of the city, date and money, overwrite and delete with a confirmation, old saves still load.
+L2. Autosave every few game months and on quit, keeping the last three; a damaged save must never crash the game.
+L3. A real back way everywhere: Escape closes the top panel, then opens the pause menu; every panel has a close button.
+L4. Settings that work and are remembered: window size and full screen, separate music and sound volume, day and night on or off, edge scrolling, camera speed.
+L5. Keys: a controls list in Settings and rebindable keys for pause, speeds, bulldoze, rotate and map views.
+L6. Interface scaling: text and panels stay readable at 1280x720, 1366x768, 1920x1080 and 2560x1440, with no overlap; show a screenshot of each.
+L7. One shared theme file for colours, fonts and spacing, so an approved design can be swapped in without touching each screen.
+L8. Demand and needs data for the new drop-down: homes, shops, industry, offices, power, water, fire and police, schools, and the top three things people want.
+L9. Building pop-up data for every building type: what it does, cost, upkeep, workers, level, and why it is not growing, in few words.
+L10. Cost preview while dragging roads and zones, with a red state when money is short.
+L11. One de-zone tool, and a confirmation with the refund before a large bulldoze (undo itself belongs to another AI).
+L12. Call rubbish "garbage" everywhere the player can read it, and put coal and other mines on their own menu tab (refusal messages belong to another AI).
+L13. Notifications list: every warning can be clicked to move the camera to the place; no repeat spam.
+L14. First-city tutorial logic: short steps that tick themselves off, can be skipped and replayed.
+L15. Statistics history for graphs: population, money, happiness, jobs, pollution, traffic, saved with the city.
+L16. Map view data with a legend: traffic, pollution, land value, water, power, crime, fire risk, education, health.
+L17. Budget: monthly income and spending by line, tax per wealth level, loans with repayment, and a fair bankruptcy path with warnings.
+L18. Region play: cities in one region trade power, water, garbage and commuters; buy extra road and rail connections.
+L19. Buy land step by step until the city reaches its neighbour.
+L20. Station and airport and ferry terminal upgrades in parts, each raising capacity, with tests.
+L21. Bus, tram, train and metro line editing: add, move and delete stops; show riders and earnings; price slider per transport type.
+L22. Traffic controls logic: signals, turning lanes and signs chosen by the game, changeable by the player at a junction.
+L23. Achievements and rewards screen logic, and district names the player can change.
+L24. Photo mode: hide all panels, free camera, save a picture.
+L25. Loading screen with real progress, and no freeze when opening menus or starting a city.
+L26. Wire every approved screen's buttons to real actions; list any button that does nothing.
+L27. A long unattended test: run 50 game years on the three sample cities with no errors, and report what broke.

@@ -118,6 +118,12 @@ func _active_region() -> RegionMap:
 	return region_provider.call() as RegionMap if region_provider.is_valid() else RegionMap.load_or_create(WorldHost.DEFAULT_REGION_SEED)
 
 
+func show_settings() -> void:
+	if not is_open():
+		_is_start = false
+	_open("settings")
+
+
 func toggle_visible() -> void:
 	if not is_open():
 		_is_start = false
