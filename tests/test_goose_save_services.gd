@@ -13,11 +13,11 @@ static func run(assert_fn: Callable) -> void:
 	# Place roads for services to connect to
 	world.command_bus.place_road(Vector2i(2, 6), Vector2i(26, 6), "road")
 	
-	# Place various service buildings
-	assert_fn.call(world.command_bus.place_service(Vector2i(2, 9), "police_station"), "SaveTest: police station placed")
-	assert_fn.call(world.command_bus.place_service(Vector2i(4, 9), "fire_station"), "SaveTest: fire station placed")
-	assert_fn.call(world.command_bus.place_service(Vector2i(6, 9), "elementary_school"), "SaveTest: elementary school placed")
-	assert_fn.call(world.command_bus.place_service(Vector2i(8, 9), "hospital"), "SaveTest: hospital placed")
+	# Place various service buildings beside the road (y=7 is beside y=6 road)
+	assert_fn.call(world.command_bus.place_service(Vector2i(2, 7), "police_station"), "SaveTest: police station placed")
+	assert_fn.call(world.command_bus.place_service(Vector2i(4, 7), "fire_station"), "SaveTest: fire station placed")
+	assert_fn.call(world.command_bus.place_service(Vector2i(6, 7), "elementary_school"), "SaveTest: elementary school placed")
+	assert_fn.call(world.command_bus.place_service(Vector2i(8, 7), "hospital"), "SaveTest: hospital placed")
 	world.services.recompute(world)
 	world.tick(90)
 
@@ -51,14 +51,14 @@ static func run(assert_fn: Callable) -> void:
 		assert_fn.call(found_hospital, "SaveTest: hospital is still there after load")
 		
 		# Check coverage layers survived
-		var police_area: float = loaded.coverage_police_layer.get_value(3, 9)
-		var fire_area: float = loaded.coverage_fire_layer.get_value(5, 9)
+		var police_area: float = loaded.coverage_police_layer.get_value(2, 7)
+		var fire_area: float = loaded.coverage_fire_layer.get_value(4, 7)
 		
 		assert_fn.call(police_area > 0, "SaveTest: police coverage exists at station location")
 		assert_fn.call(fire_area > 0, "SaveTest: fire coverage exists at station location")
 		
 		# Verify service IDs are preserved
-		assert_fn.call(int(loaded.services.next_service_id) >= 5, "SaveTest: next_service_id preserved after load")
+		assert_fn.call(int(loaded.services.get_next_id()) >= 5, "SaveTest: next_service_id preserved after load")
 		
 		# Verify state hash matches
 		assert_fn.call(loaded.state_hash() == world.state_hash(), "SaveTest: loaded city keeps the same state hash")

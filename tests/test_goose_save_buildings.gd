@@ -12,8 +12,14 @@ static func run(assert_fn: Callable) -> void:
 
 	# Zone a residential area with a road for power/water
 	world.command_bus.place_road(Vector2i(2, 6), Vector2i(20, 6), "road")
+	# Place power and water for residential growth
+	assert_fn.call(world.command_bus.place_service(Vector2i(2, 9), "coal_plant"), "SaveTest: coal power plant placed")
+	assert_fn.call(world.command_bus.place_service(Vector2i(4, 9), "water_tower"), "SaveTest: water tower placed")
+	# Place power line and water pipe to connect utilities to the zone
+	assert_fn.call(world.command_bus.place_service(Vector2i(6, 6), "power_line"), "SaveTest: power line placed")
+	assert_fn.call(world.command_bus.place_service(Vector2i(8, 6), "water_pipe"), "SaveTest: water pipe placed")
 	assert_fn.call(world.command_bus.zone_area(Rect2i(2, 7, 10, 3), Zones.Type.RESIDENTIAL_LOW), "SaveTest: residential zone placed")
-	world.tick(30)
+	world.tick(90)
 
 	var path: String = "user://test_goose_save_buildings.city"
 	assert_fn.call(SaveLoad.save_to_file(world, path), "SaveTest: city saved to file")

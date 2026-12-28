@@ -16,9 +16,9 @@ static func run(assert_fn: Callable) -> void:
 	world.tick(30)
 
 	# Activate some policies
-	assert_fn.call(world.command_bus.set_policy({"id": "neighbourhood_watch", "on": true}), "SaveTest: neighbourhood_watch policy activated")
-	assert_fn.call(world.command_bus.set_policy({"id": "speed_cameras", "on": true}), "SaveTest: speed_cameras policy activated")
-	assert_fn.call(world.command_bus.set_policy({"id": "parking fees", "on": true}), "SaveTest: parking fees policy activated")
+	assert_fn.call(world.command_bus.set_policy("neighbourhood_watch", true), "SaveTest: neighbourhood_watch policy activated")
+	assert_fn.call(world.command_bus.set_policy("speed_cameras", true), "SaveTest: speed_cameras policy activated")
+	assert_fn.call(world.command_bus.set_policy("parking_fees", true), "SaveTest: parking fees policy activated")
 	
 	# Activate a policy that needs population
 	var police_def: Dictionary = world.policies.get_def("neighbourhood_watch")
