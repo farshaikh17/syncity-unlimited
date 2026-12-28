@@ -7,6 +7,15 @@ const DEFAULT_PATH: String = "res://data/extensions.json"
 
 static var _defs: Dictionary = {}
 const MAX_LEVELS: int = 12
+## Upgrade levels have no last one. Each holds 20% more than the level before it, so the numbers stop growing after
+## this many levels, far past any city, only so that they cannot run off the end.
+const LEVEL_GROWTH_STOPS: int = 80
+const LEVEL_SHARE: float = 0.2
+const LEVEL_STEP: float = 1.2
+const LEVEL_PRICE: float = 1.3
+const LEVEL_UPKEEP: float = 1.1
+const LEVEL_REACH: int = 4
+const LEVEL_PLACES: Array[String] = ["capacity", "school_places", "high_places", "college_places", "hospital_places"]
 ## How far apart two towers can be for a sky bridge, in tiles.
 const BRIDGE_REACH: float = 30.0
 
@@ -66,7 +75,7 @@ static func problem(world: SimWorld, tile: Vector2i, id: String) -> String:
 	var research: String = str(def.get("research", ""))
 	if not research.is_empty() and not world.research.is_researched(research):
 		return "Complete the %s research first" % str(world.research.branch_def(research).get("name", research))
-	if count(b, id) >= int(def["max"]):
+	if not is_level(def) and count(b, id) >= int(def["max"]):
 		return "This building has all the space for that it can use"
 	if def.has("group"):
 		for other: Dictionary in options_for(str(b["def_id"])):
@@ -74,7 +83,7 @@ static func problem(world: SimWorld, tile: Vector2i, id: String) -> String:
 				return "A tower has one crown"
 	elif bool(def.get("stack", false)) and levels(b) >= MAX_LEVELS:
 		return "The tower is as tall as it can be (%d levels)" % MAX_LEVELS
-	var total: int = int(def["cost"]) + world.deposits.materials_bill(world, def)
+	var total: int = price(world, b, def) + world.deposits.materials_bill(world, def)
 	if world.funds < total:
 		return "Not enough funds (need $%d, have $%d)" % [total, world.funds]
 	if not bool(def.get("stack", false)) and find_spot(world, b).x < 0:
@@ -125,9 +134,9 @@ static func build(world: SimWorld, tile: Vector2i, id: String) -> String:
 	var stacked: bool = bool(def.get("stack", false))
 	var spot: Vector2i = Vector2i(-1, -1) if stacked else find_spot(world, b)
 	var utility: bool = is_utility(world, tile)
-	world.funds -= int(def["cost"]) + world.deposits.take_materials(world, def)
+	world.funds -= price(world, b, def) + world.deposits.take_materials(world, def)
 	var list: Array = b.get("extensions", []) as Array
-	var changes: Dictionary = _changes(def, _base_def(world, b))
+	var changes: Dictionary = _next_changes(world, b, def)
 	list.append({"id": id, "tile": spot, "changes": changes})
 	b["extensions"] = list
 	if stacked:
@@ -151,6 +160,48 @@ static func build(world: SimWorld, tile: Vector2i, id: String) -> String:
 static func _base_def(world: SimWorld, b: Dictionary) -> Dictionary:
 	var id: String = str(b["def_id"])
 	return world.services.get_def(id) if world.services.has_def(id) else world.utilities.get_def(id)
+
+
+static func is_level(def: Dictionary) -> bool:
+	return bool(def.get("level", false))
+
+
+## The upgrade level this building has reached; 0 for one that was never upgraded.
+static func level_of(b: Dictionary) -> int:
+	for def: Dictionary in options_for(str(b.get("def_id", ""))):
+		if is_level(def):
+			return count(b, str(def["id"]))
+	return 0
+
+
+## How big level n is, as a share of the building it started as.
+static func _level_factor(n: int) -> float:
+	return LEVEL_SHARE * pow(LEVEL_STEP, float(mini(n, LEVEL_GROWTH_STOPS) - 1))
+
+
+## What adding this to this building costs now, without materials.
+static func price(world: SimWorld, b: Dictionary, def: Dictionary) -> int:
+	if not is_level(def):
+		return int(def["cost"])
+	var base: Dictionary = _base_def(world, b)
+	return roundi(_level_factor(count(b, str(def["id"])) + 1) * LEVEL_PRICE * float(base.get("cost", 0)))
+
+
+## What it adds to the monthly running cost.
+static func monthly(world: SimWorld, b: Dictionary, def: Dictionary) -> int:
+	return roundi(float(_next_changes(world, b, def)["upkeep"]))
+
+
+static func _next_changes(world: SimWorld, b: Dictionary, def: Dictionary) -> Dictionary:
+	var base: Dictionary = _base_def(world, b)
+	if not is_level(def):
+		return _changes(def, base)
+	var factor: float = _level_factor(count(b, str(def["id"])) + 1)
+	var out: Dictionary = {"radius_tiles": float(LEVEL_REACH), "upkeep": float(roundi(factor * LEVEL_UPKEEP * float(base.get("upkeep", 0))))}
+	for key: String in LEVEL_PLACES:
+		if base.has(key):
+			out[key] = float(roundi(factor * float(base[key])))
+	return out
 
 
 ## What this extension changes on this building, in plain amounts.

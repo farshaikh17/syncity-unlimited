@@ -34,20 +34,23 @@ func _add_option(tile: Vector2i, b: Dictionary, def: Dictionary) -> void:
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	texts.add_theme_constant_override("separation", 0)
 	row.add_child(texts)
-	texts.add_child(UiTheme.label("%s  %d of %d" % [str(def["name"]), have, int(def["max"])], 13))
+	var level: bool = Extensions.is_level(def)
+	var cost: int = Extensions.price(_world, b, def)
+	var upkeep: int = Extensions.monthly(_world, b, def)
+	texts.add_child(UiTheme.label("%s  %d" % [str(def["name"]), have] if level else "%s  %d of %d" % [str(def["name"]), have, int(def["max"])], 13))
 	var mats: String = _world.deposits.materials_text(_world, def)
-	var note: Label = UiTheme.label("%s, %s a month%s" % [str(def["text"]), UiTheme.money(int(def["upkeep"])), ("\n" + mats) if not mats.is_empty() else ""], 12, UiTheme.MUTED)
+	var note: Label = UiTheme.label("%s, %s a month%s" % [str(def["text"]), UiTheme.money(upkeep), ("\n" + mats) if not mats.is_empty() else ""], 12, UiTheme.MUTED)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size = Vector2(170, 0)
 	texts.add_child(note)
-	if have >= int(def["max"]):
+	if not level and have >= int(def["max"]):
 		row.add_child(UiTheme.label("Built", 13, UiTheme.GOOD))
 		return
-	var add: Button = UiTheme.button(UiTheme.money(int(def["cost"])), func() -> void:
+	var add: Button = UiTheme.button(UiTheme.money(cost), func() -> void:
 		_world.command_bus.extend(tile, id)
 		added.emit(tile)
 	)
 	add.disabled = not why.is_empty()
-	add.tooltip_text = why if not why.is_empty() else ("Add this section to the tower" if bool(def.get("stack", false)) else "Build it beside this one")
+	add.tooltip_text = why if not why.is_empty() else ("Upgrade to level %d" % (have + 1) if level else "Add this section to the tower" if bool(def.get("stack", false)) else "Build it beside this one")
 	add.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(add)
