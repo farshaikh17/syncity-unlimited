@@ -110,3 +110,10 @@ L26. Wire every approved screen's buttons to real actions; list any button that 
 L27. A long unattended test: run 50 game years on the three sample cities with no errors, and report what broke.
 
 Never end a run with nothing to do: when every job here is done, test your own finished jobs again in the running game, fix what fails, and write what you checked.
+
+## Handed over on 29 December (not yours any more; do not work on them)
+To `docs/CHATGPT-LIST-4.md`: L16 map views, L18 region play, L19 buying land.
+To `docs/CHATGPT-LIST-5.md`: the parks, sports and new building jobs 1 to 12 under `gpt/parks-buildings`, the disaster jobs 1 to 8 and 12 under "Moved from list 3", and L20 upgrades.
+If you already pushed work on one of these, finish that one job, then leave the rest.
+Also from Safar: no levels and no unlocking anywhere; everything can be built from the start.
+
