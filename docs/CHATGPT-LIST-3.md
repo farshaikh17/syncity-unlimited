@@ -1,5 +1,9 @@
 # ChatGPT list 3: disasters, city start, farms (branch gpt/disasters-world)
 
+**CLOSED 29 December: this chat is paused. Do nothing from this list.** Every unfinished job here now belongs to the `docs/CHATGPT-LIST-2.md` chat. Pull request 649 stays open for Sakshi's Claude.
+
+**Safar, 28 December (late): technical work only.** Gemini designs every look (models, textures, screens, icons). Do not design visuals yourself; build the technical parts and wire in designs and models Safar has approved (`docs/APPROVED-MODELS.md`, `docs/mockups-approved/`). When your jobs run out, wire approved models into the game.
+
 **Safar, 28 December: basics first.** European streets and every other regional or extra theme are low priority. Do them only after all basic jobs are done.
 
 Read this file from `main` at the start of every run. Do one or two jobs per run, in order, on one branch and one draft pull request. Mark nothing done that you have not tested. Claude adds jobs at the bottom; the owner is Safar.
@@ -12,7 +16,7 @@ Read this file from `main` at the start of every run. Do one or two jobs per run
 - End each run with 4 short lines: Status, PR link, What changed, What is left.
 
 ## Jobs
-S0. TOP PRIORITY: models look hazy, flat and blurry in the game compared with their own render. Test with the TV and film studio on branch `claude/project-thread-mr2nqw` (`tools/shot_landmark.gd`). Find the cause (haze and fog, light and shadows, tone, texture import and mipmaps, anti-aliasing, render scale), fix it for all models without slowing the game, and show Safar before and after pictures. The studio's dark night windows and hard-to-read sign are part of this.
+S0. Moved to Sakshi's Claude on 28 December (this cloud computer cannot draw the game). Do not work on it; leave pull request 649 for them to use.
 S2. Sample cities: ready-to-play finished cities that load from the New City screen, one small, one medium, one large, built by the game's own rules.
 S3. Music: there are 10 tracks in `assets/music`, but Safar heard no soundtrack when playing. Find why, fix it, and check the volume setting.
 S4. From `docs/PLAYTEST-2.md`, technical faults 1 to 6, 23, 31 and 32 are yours. The speed item there waits. Do S0, S2, S3 and S4 before the disasters; speed waits.
