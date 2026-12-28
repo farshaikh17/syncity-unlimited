@@ -1,4 +1,4 @@
-# ChatGPT list 2: parks and buildings (branch gpt/parks-buildings)
+# ChatGPT list A: bridges, menus, then parks and buildings
 
 Read this file from `main` at the start of every run. Do one or two jobs per run, in order, on one branch and one draft pull request. Mark nothing done that you have not tested. Claude adds jobs at the bottom; the owner is Safar.
 
@@ -10,6 +10,12 @@ Read this file from `main` at the start of every run. Do one or two jobs per run
 - End each run with 4 short lines: Status, PR link, What changed, What is left.
 
 ## Jobs
+
+## First: the earlier chat's open jobs
+A. Everything in `docs/CHATGPT-JOBS.md` (bridges and transport, street lamps, Parks menu sports), on the branches it names.
+B. Then these menu jobs on `gpt/style-b` (pull request 618): trade page; ticket prices with expected riders and money; save and load page with pictures; controls page and small-screen check; city news and renaming; a walk through every screen as a new player.
+
+## Then, on branch `gpt/parks-buildings`
 1. Park tool: drag a park area of any size (4x4, 8x4 and so on); grass and paths fill in.
 2. Inside a park, add, move, upgrade and remove benches, trees, lamps, fountain, gazebo, playground, flower garden, community garden and pond, each with price and upkeep.
 3. Happiness by age from a park's contents and size, with a reach shown on the map: gazebo for families and elderly, basketball for children and adults, tennis for adults. Land value rises nearby, with a limit.
