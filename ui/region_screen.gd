@@ -376,6 +376,13 @@ func _update_info() -> void:
 			_info.text += "\nRecorded routes: " + (" and ".join(names) if not names.is_empty() else "no highway or railway")
 		elif str(p["status"]) != "player":
 			_info.text += "\nNo recorded routes for this plot."
+			# Regional ports are recorded edge tiles, not historic highways or railways.
+			# The simulation may lay a short stub here when the city is founded.
+			var road_entries: Dictionary = {}
+			for tile: Vector2i in _region.ports_into(id)["road"]:
+				road_entries[tile] = true
+			if not road_entries.is_empty():
+				_info.text += "\nNeighbour road entry: %d recorded border tile%s (not a through-route)." % [road_entries.size(), "" if road_entries.size() == 1 else "s"]
 	else:
 		_info.text += "\n" + _project_line()
 

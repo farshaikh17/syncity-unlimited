@@ -6,6 +6,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_plot_save_identity(assert_fn)
 	_test_city_footprint_detail(assert_fn)
 	_test_region_reopen_cache(assert_fn)
+	_test_road_entry_info(assert_fn)
 	var mumbai: RegionMap = RegionMap.new()
 	mumbai.generate(RegionLand.MUMBAI_SEED)
 	var named: PackedStringArray = []
@@ -413,4 +414,45 @@ static func _test_region_reopen_cache(assert_fn: Callable) -> void:
 	new_region.generate(RegionLand.MUMBAI_SEED)
 	screen.open(new_region, null, true)
 	assert_fn.call(screen._landscape != old and screen._land_source.region_seed == new_region.seed_value and screen._plans.is_empty(), "Region reopen: a different region never inherits the previous region's pictures")
+	screen.free()
+
+
+## The menu may show real incoming roads, never infer historic through-routes.
+static func _test_road_entry_info(assert_fn: Callable) -> void:
+	var region: RegionMap = RegionMap.new()
+	region.generate(7)
+	var source: int = -1
+	var target: int = -1
+	for p: Dictionary in region.plots:
+		var id: int = int(p["id"])
+		for nb: Dictionary in region.neighbours_of(id):
+			if nb["side"] == "east" and region.plot_origin(id).y == region.plot_origin(int(nb["id"])).y:
+				source = id
+				target = int(nb["id"])
+				break
+		if source >= 0:
+			break
+	assert_fn.call(source >= 0, "Region menu: adjacent source and destination for road-entry check")
+	if source < 0:
+		return
+	region.plots[source]["status"] = "player"
+	region.plots[target]["status"] = "free"
+	var screen: RegionScreen = RegionScreen.new()
+	screen.open(region, null, true)
+	screen._selected = target
+	screen._update_buttons()
+	assert_fn.call(not screen._info.text.contains("Neighbour road entry"), "Region menu: absent crossing does not invent a road")
+	var dims: Vector2i = region.plot_dims(source)
+	var city: SimWorld = SimWorld.new(7, dims.x, dims.y)
+	city.terrain.heights.fill(2.0)
+	city.funds = 2000000
+	city.milestones.unlock_all()
+	var placed: bool = city.command_bus.place_road(Vector2i(dims.x - 8, 40), Vector2i(dims.x - 1, 40), "road")
+	region.set_ports(source, region.collect_ports(city, source))
+	screen.refresh()
+	assert_fn.call(placed and region.ports_into(target)["road"].has(Vector2i(0, 40)), "Region menu: actual road reaches neighbour plot")
+	assert_fn.call(screen._info.text.contains("Neighbour road entry: 1 recorded border tile") and screen._info.text.contains("No recorded routes for this plot"), "Region menu: incoming road opportunity distinguished from a through-route")
+	region.set_ports(source, {"road": [], "power": [region.plot_origin(source) + Vector2i(dims.x - 1, 40)], "water": []})
+	screen.refresh()
+	assert_fn.call(not screen._info.text.contains("Neighbour road entry"), "Region menu: removing recorded roads updates info; power crossing is not a road")
 	screen.free()
