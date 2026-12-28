@@ -12,6 +12,7 @@ Read this file from `main` at the start of every run. Do one or two jobs per run
 ## Jobs
 S1. Speed, first. An empty new map runs at about 19 frames a second on Safar's laptop (Intel UHD graphics). Find what changed since the faster versions, fix it, and give numbers before and after. Say what you could not measure.
 S2. Sample cities: ready-to-play finished cities that load from the New City screen, one small, one medium, one large, built by the game's own rules.
+S3. Music: there are 10 tracks in `assets/music`, but Safar heard no soundtrack when playing. Find why, fix it, and check the volume setting.
 1. Volcano. Read `sim/disasters.gd` first. Every disaster needs a warning, a chosen place and strength, effects, damage, service response, recovery, an off switch and tests. No robots or monsters.
 2. Lightning storm.
 3. Hurricane.
