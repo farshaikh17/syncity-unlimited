@@ -1,0 +1,16 @@
+# Models Safar approved (28 December 2026)
+
+Files are in the Google Drive folder "Syncity queue", in its Results subfolders. The preview picture name tells you the model name (`NAME_preview.png`). Use exactly the version listed; newer versions are not approved yet. Only Safar judges looks.
+
+## Put these in the game
+- Homes and shops: mid_rise_apartments_v2, villa_with_garden_v2, brick_cottage_v2, shop_front_v3, bakery_and_cafe_v2, small_office_v2, warehouse_v2
+- Downtown: b2_modern_downtown (overview, sets 1 and 2), b2_downtown (overview, sets 1 and 2). Some wavy-shaped buildings may be fixed later.
+- Sports: b7_sports_grounds (sets 1 and 2), softball ground v1
+- Bridges: b17_bridges (sets 1 and 2), cable_stayed_bridge_v2, stone_arch_bridge_v2, viaduct_v2
+- Civic and other: b6_places_of_worship, b11 schools, winery_v2, wheat_field_v2, job4 benches, wind turbine
+- Ferry to cruise terminal; passenger station to grand station (acceptable, some steps will be improved)
+- Vehicles: sports (cat 2), service (cat 3), buses, trams and metro, trains, ships (cat 8), planes (cat 9), bikes (cat 10)
+- Texture: wooden_shingle_roof_v1
+
+## Rejected, being redone (do not import)
+Curved tile roof, painted plaster wall, slate roof, power stations (B12 and G2), clock tower, future buildings (G7), nightlife, cemetery, sewage and water works, commercial vehicles.
