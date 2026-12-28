@@ -1,5 +1,7 @@
 # ChatGPT list 3: disasters, city start, farms (branch gpt/disasters-world)
 
+**Safar, 28 December: basics first.** European streets and every other regional or extra theme are low priority. Do them only after all basic jobs are done.
+
 Read this file from `main` at the start of every run. Do one or two jobs per run, in order, on one branch and one draft pull request. Mark nothing done that you have not tested. Claude adds jobs at the bottom; the owner is Safar.
 
 ## Rules

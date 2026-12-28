@@ -1,5 +1,7 @@
 # ChatGPT: jobs that come first
 
+**Safar, 28 December: basics first.** European streets and every other regional or extra theme are low priority. Do them only after all basic jobs are done.
+
 Read this file from `main` at the start of every scheduled run. These jobs come before the rest of your 16-job list. They are yours until finished. Claude updates this file when the owner, Safar, changes them.
 
 Updated: 28 December 2026.
