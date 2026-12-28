@@ -113,6 +113,7 @@ func _run_captures() -> void:
 		{"name": "ui_build", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_region_menu", "focus": Vector3(64.0 * ts, 2.5, 64.0 * ts), "dist": 300.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_region_routes", "focus": Vector3(64.0 * ts, 2.5, 64.0 * ts), "dist": 300.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "ui_region_bridge_route", "focus": Vector3(64.0 * ts, 2.5, 64.0 * ts), "dist": 300.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_mumbai_region", "focus": Vector3(64.0 * ts, 2.5, 64.0 * ts), "dist": 300.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_mumbai_site_choice", "focus": Vector3(64.0 * ts, 2.5, 64.0 * ts), "dist": 300.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_data", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 320.0, "yaw": -30.0, "pitch": 48.0, "time": 0.48, "ui": true, "info": InfoViewOverlay.ViewMode.LAND_VALUE},
@@ -159,6 +160,39 @@ func _run_captures() -> void:
 						screen._update_buttons()
 						screen._canvas.queue_redraw()
 						break
+		elif str(shot["name"]) == "ui_region_bridge_route":
+			# A disposable real simulation, not a drawn mock-up or owner save.
+			var region: RegionMap = RegionMap.new()
+			region.generate(97)
+			var id: int = 0
+			for p: Dictionary in region.plots:
+				if region.plot_dims(int(p["id"])) == Vector2i(256, 256):
+					id = int(p["id"])
+					break
+			var dims: Vector2i = region.plot_dims(id)
+			var city: SimWorld = SimWorld.new(5, dims.x, dims.y)
+			city.city_name = "Highway crossing test"
+			city.wide.region_seed = region.seed_value
+			city.wide.plot_id = id
+			city.milestones.unlock_all()
+			city.terrain.heights.fill(2.0)
+			city.funds = 10000000
+			var middle: Vector2i = dims / 2
+			var highway: bool = city.command_bus.place_shaped_road(Vector2i(middle.x, 8), Vector2i(middle.x, dims.y - 9), "highway", "straight", false, "bridge")
+			var street: bool = city.command_bus.place_road(Vector2i(8, middle.y), Vector2i(dims.x - 9, middle.y), "street")
+			if not highway or not street or city.road_graph.span_flanks(middle).is_empty():
+				printerr("[CAPTURE] Could not build actual highway crossing")
+				quit(1)
+				return
+			region.record_world(city, "")
+			var menu: MainMenu = _main.get_node("MainMenu") as MainMenu
+			menu.show_start(false)
+			var screen: RegionScreen = (_main.get("world_host") as WorldHost).region_screen
+			screen.open(region, null, true)
+			screen._route_toggle.button_pressed = true
+			screen._selected = id
+			screen._update_buttons()
+			screen._canvas.queue_redraw()
 		elif str(shot["name"]) in ["ui_mumbai_region", "ui_mumbai_site_choice"]:
 			var region: RegionMap = RegionMap.new()
 			region.generate(RegionLand.MUMBAI_SEED)

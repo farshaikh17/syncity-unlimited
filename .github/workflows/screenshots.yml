@@ -19,7 +19,7 @@ concurrency:
 
 env:
   GODOT_VERSION: "4.8-stable"
-  SHOTS: "street,suburb,downtown,midrise_close,midrise_back,overview,waterfront,industry,night_street,ui_build,ui_region_menu,ui_region_routes,ui_mumbai_region,ui_mumbai_site_choice"
+  SHOTS: "street,suburb,downtown,midrise_close,midrise_back,overview,waterfront,industry,night_street,ui_build,ui_region_menu,ui_region_routes,ui_region_bridge_route,ui_mumbai_region,ui_mumbai_site_choice"
 
 jobs:
   pictures:

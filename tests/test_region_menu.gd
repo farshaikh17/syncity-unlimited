@@ -2,6 +2,7 @@ extends RefCounted
 ## Start menu region and real city plan: no placeholder city written on first launch.
 
 static func run(assert_fn: Callable) -> void:
+	_test_highway_spans(assert_fn)
 	var mumbai: RegionMap = RegionMap.new()
 	mumbai.generate(RegionLand.MUMBAI_SEED)
 	var named: PackedStringArray = []
@@ -121,6 +122,11 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(fresh_screen._info.text.contains("120 people") and int(region.plots[0]["pop"]) == original_pop, "Region menu: preview uses saved population without changing simulation population")
 	assert_fn.call(FileAccess.get_sha256(path) == hash and FileAccess.get_sha256(auto_path) == auto_hash, "Region menu: refreshing an existing plan does not modify either city save")
 	assert_fn.call(not region.backfill_plot_plan(0), "Region menu: current preview need not decode the same saved snapshot again")
+	# An old painting can be refreshed from its exact same source snapshot
+	# without treating an older saved city as if it were newer.
+	region.plots[0]["plan_version"] = 1
+	region.plots[0]["plan"] = plan
+	assert_fn.call(region.backfill_plot_plan(0) and region.plots[0]["plan"] == newer_plan and region.plots[0]["plan_version"] == RegionMap.PLAN_PAINT_VERSION, "Region menu: older painting version refreshes the same snapshot without changing its date")
 	fresh_screen.free()
 	var refreshed: RegionMap = RegionMap.new()
 	refreshed.from_dict(region.to_dict())
@@ -226,3 +232,25 @@ static func run(assert_fn: Callable) -> void:
 	MainMenu.new_city_plot = -1
 	MainMenu.new_city_land = ""
 	MainMenu.new_city_own_land = false
+
+
+## Real command bus crossings keep the high-speed route in the map even when the
+## street owns the ground tile. Save decoding uses the same RoadGraph query.
+static func _test_highway_spans(assert_fn: Callable) -> void:
+	for level: String in ["bridge", "tunnel"]:
+		var world: SimWorld = SimWorld.new(5, 64, 64)
+		world.milestones.unlock_all()
+		world.terrain.heights.fill(2.0)
+		world.funds = 10000000
+		var route: bool = world.command_bus.place_shaped_road(Vector2i(25, 10), Vector2i(25, 30), "highway", "straight", false, level)
+		var crossing: bool = world.command_bus.place_road(Vector2i(5, 20), Vector2i(50, 20), "street")
+		var tile: Vector2i = Vector2i(25, 20)
+		assert_fn.call(route and crossing and world.road_graph.get_road_type(tile) == "street" and not world.road_graph.span_flanks(tile).is_empty(), "Region menu: real highway %s crosses a ground street" % level)
+		var plan: PackedByteArray = RegionMap.plan_from_world(world)
+		var at: int = (tile.y * RegionMap.PLAN_SIZE / 64) * RegionMap.PLAN_SIZE + tile.x * RegionMap.PLAN_SIZE / 64
+		assert_fn.call(plan[at] == 4, "Region menu: highway %s keeps the crossing cell gold" % level)
+		var data: Dictionary = SaveLoad.save_to_dict(world)
+		assert_fn.call(RegionMap.plan_from_saved_data(data) == plan, "Region menu: saved highway %s paints exactly like the live route" % level)
+		# A broken or legacy missing span is not guessed from adjacent roads.
+		data["runtime"]["road_extras"]["span"] = {}
+		assert_fn.call(RegionMap.plan_from_saved_data(data)[at] == 5, "Region menu: no invented highway without a recorded %s span" % level)

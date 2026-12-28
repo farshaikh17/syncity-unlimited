@@ -19,6 +19,8 @@ const NAMES: Array[String] = ["Alder Vale", "Brightwater", "Cedar Point", "Dunmo
 const SKYLINE_BINS: int = 24
 ## Compact painted map, stored alongside the optional skyline in the region save.
 const PLAN_SIZE: int = 96
+## Version of the painting algorithm, not the region or city save format.
+const PLAN_PAINT_VERSION: int = 2
 ## A highway and railway may occupy the same downsampled map cell.
 const PLAN_HIGHWAY_RAIL: int = 7
 const MAX_SKYLINE_M: float = 90.0
@@ -567,6 +569,7 @@ func record_city(plot_id: int, city_name: String, pop: int, skyline: PackedFloat
 			other["name"] = "Plot %d" % i
 			other.erase("plan")
 			other.erase("plan_saved_at")
+			other.erase("plan_version")
 			other.erase("plan_population")
 	var p: Dictionary = plots[plot_id]
 	p["status"] = "player"
@@ -667,6 +670,7 @@ func record_world(world: SimWorld, save_path: String) -> void:
 	record_city(world.wide.plot_id, world.city_name, world.demand_model.pop_total, RegionMap.skyline_from_world(world), save_path, RegionMap.stats_of(world))
 	if id >= 0 and id < plots.size():
 		plots[id]["plan"] = plan_from_world(world)
+		plots[id]["plan_version"] = PLAN_PAINT_VERSION
 		# A live snapshot supersedes older saved previews. Do not let the
 		# title screen subsequently rewind the city to its previous autosave.
 		plots[id]["plan_saved_at"] = Time.get_unix_time_from_system()
@@ -677,7 +681,7 @@ func record_world(world: SimWorld, save_path: String) -> void:
 ## A compact top-down record of actual terrain, building footprints, highways and railway.
 ## Painting from tiles keeps the main menu cheap even with many saved cities.
 static func plan_from_world(world: SimWorld) -> PackedByteArray:
-	return _paint_plan(world.terrain, [world.buildings, world.services.service_buildings, world.utilities.utility_buildings], world.road_graph.road_tiles, world.transit.tracks)
+	return _paint_plan(world.terrain, [world.buildings, world.services.service_buildings, world.utilities.utility_buildings], world.road_graph, world.transit.tracks)
 
 
 ## Fill a missing preview or refresh one older than a matching saved city, without
@@ -697,7 +701,7 @@ func backfill_plot_plan(plot_id: int) -> bool:
 		var header: Dictionary = SaveLoad.read_header(candidate)
 		var saved_at: float = float(header.get("saved_at", 0.0))
 		# Old JSON or old region files with no timestamp can still be decoded.
-		if known_at > 0.0 and saved_at <= known_at:
+		if known_at > 0.0 and (saved_at < known_at or (saved_at == known_at and int(p.get("plan_version", 1)) >= PLAN_PAINT_VERSION)):
 			continue
 		var data: Dictionary = SaveLoad.read_city_data(candidate)
 		if data.is_empty() or str(data.get("city_name", "")) != str(p["name"]):
@@ -711,6 +715,7 @@ func backfill_plot_plan(plot_id: int) -> bool:
 		var plan: PackedByteArray = plan_from_saved_data(data)
 		if plan.size() == PLAN_SIZE * PLAN_SIZE:
 			p["plan"] = plan
+			p["plan_version"] = PLAN_PAINT_VERSION
 			p["plan_saved_at"] = saved_at
 			if header.has("population"):
 				p["plan_population"] = int(header["population"])
@@ -738,20 +743,25 @@ static func plan_from_saved_data(data: Dictionary) -> PackedByteArray:
 	var items: Array[Dictionary] = []
 	for key: String in ["buildings", "service_buildings", "utility_buildings"]:
 		items.append(SaveLoad._restore_items(data.get(key, {})))
-	var road_defs: Dictionary = RoadGraph.new(1, 1).road_defs
+	# Use the existing road graph's read-only span queries, without building
+	# a routing graph or allocating a map-sized road layer.
+	var road_graph: RoadGraph = RoadGraph.new(1, 1)
+	var road_defs: Dictionary = road_graph.road_defs
 	var by_id: Dictionary = {}
 	for kind: String in road_defs:
 		by_id[int((road_defs[kind] as Dictionary).get("id", 0))] = kind
-	var road_tiles: Dictionary = {}
 	for i: int in range(roads.size()):
 		if roads[i] > 0 and by_id.has(int(roads[i])):
-			road_tiles[Vector2i(i % w, i / w)] = by_id[int(roads[i])]
+			road_graph.road_tiles[Vector2i(i % w, i / w)] = by_id[int(roads[i])]
 	var runtime: Dictionary = data.get("runtime", {})
+	var extras: Dictionary = runtime.get("road_extras", {})
+	road_graph.extras.span = extras.get("span", {})
+	road_graph.extras.levels = extras.get("levels", {})
 	var transit: Dictionary = runtime.get("transit", {})
-	return _paint_plan(terrain, items, road_tiles, transit.get("tracks", {}))
+	return _paint_plan(terrain, items, road_graph, transit.get("tracks", {}))
 
 
-static func _paint_plan(terrain: TerrainMap, groups: Array[Dictionary], roads: Dictionary, tracks: Dictionary) -> PackedByteArray:
+static func _paint_plan(terrain: TerrainMap, groups: Array[Dictionary], roads: RoadGraph, tracks: Dictionary) -> PackedByteArray:
 	var plan: PackedByteArray = PackedByteArray()
 	plan.resize(PLAN_SIZE * PLAN_SIZE)
 	var w: int = terrain.width
@@ -770,8 +780,20 @@ static func _paint_plan(terrain: TerrainMap, groups: Array[Dictionary], roads: D
 			for y: int in range(maxi(0, lo.y), mini(PLAN_SIZE, hi.y)):
 				for x: int in range(maxi(0, lo.x), mini(PLAN_SIZE, hi.x)):
 					plan[y * PLAN_SIZE + x] = 3
-	for tile: Vector2i in roads:
-		_paint_plan_tile(plan, terrain, tile, 4 if RoadGraph.HIGHWAY_TYPES.has(str(roads[tile])) else 5)
+	for tile: Vector2i in roads.road_tiles:
+		_paint_plan_tile(plan, terrain, tile, 4 if RoadGraph.is_highway(roads.get_road_type(tile)) else 5)
+	# At a crossing the ground road owns the tile. The real bridge/tunnel
+	# continues through a span stored separately, just as in the road mesh.
+	for tile_v: Variant in roads.extras.span:
+		if not tile_v is Vector2i:
+			continue
+		var tile: Vector2i = tile_v
+		var axis: int = int(roads.extras.span[tile])
+		if axis < 0 or axis >= RoadGraph.DIRS.size():
+			continue
+		var flanks: Array[Vector2i] = roads.span_flanks(tile)
+		if not flanks.is_empty():
+			_paint_plan_tile(plan, terrain, tile, 4 if RoadGraph.is_highway(roads.get_road_type(flanks[0])) else 5)
 	for mode: String in TransitSystem.RAILWAY_MODES:
 		for tile: Vector2i in tracks.get(mode, {}):
 			_paint_plan_tile(plan, terrain, tile, 6)
