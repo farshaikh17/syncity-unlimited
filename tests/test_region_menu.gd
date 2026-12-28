@@ -43,6 +43,40 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(plan.size() == RegionMap.PLAN_SIZE * RegionMap.PLAN_SIZE, "Region menu: bounded painted city plan")
 	assert_fn.call(plan[0] == 1 and plan[12 * RegionMap.PLAN_SIZE + 12] == 3, "Region menu: actual water and building footprint")
 	assert_fn.call(plan[24 * RegionMap.PLAN_SIZE + 24] == 4 and plan[48 * RegionMap.PLAN_SIZE + 48] == 5 and plan[72 * RegionMap.PLAN_SIZE + 72] == 6, "Region menu: actual highway, road and railway")
+	# Decode the same actual saved layers, not a second running simulation.
+	world.road_graph.tile_layer.set_value(32, 32, float(world.road_graph.get_road_def("highway")["id"]))
+	world.road_graph.tile_layer.set_value(64, 64, float(world.road_graph.get_road_def("road")["id"]))
+	var data: Dictionary = {
+		"city_name": "Legacy plan", "width": world.width, "height": world.height,
+		"layers": {"terrain": world.terrain.to_bytes(), "roads": world.road_graph.tile_layer.to_bytes()},
+		"buildings": world.buildings.duplicate(true),
+		"runtime": {"wide": world.wide.to_dict(), "transit": {"tracks": world.transit.tracks.duplicate(true)}},
+	}
+	assert_fn.call(RegionMap.plan_from_saved_data(data) == plan, "Region menu: saved layers produce exactly the live city's plan")
+	var dir: String = "user://region-plan-test-%d" % Time.get_ticks_usec()
+	DirAccess.make_dir_recursive_absolute(dir)
+	var path: String = dir.path_join("Legacy.city")
+	var auto_path: String = dir.path_join("Legacy.auto.city")
+	var saved: bool = SaveLoad._write_and_swap({"name": "Legacy plan", "saved_at": 1.0}, data, path)
+	# A newer unrelated autosave must never replace this plot's actual plan.
+	var wrong: Dictionary = data.duplicate(true)
+	wrong["runtime"]["wide"]["plot_id"] = 1
+	SaveLoad._write_and_swap({"name": "Legacy plan", "saved_at": 2.0}, wrong, auto_path)
+	var hash: String = FileAccess.get_sha256(path)
+	region.plots[0]["status"] = "player"
+	region.plots[0]["name"] = "Legacy plan"
+	region.plots[0]["save"] = path
+	var legacy_screen: RegionScreen = RegionScreen.new()
+	legacy_screen.open(region, null, true)
+	assert_fn.call(legacy_screen._legacy_plans == [0], "Region menu: old plot preview queued without loading the city")
+	legacy_screen._process(0.0)
+	assert_fn.call(saved and region.plots[0].get("plan") == plan and legacy_screen._plans.has(0), "Region menu: old plot shows newest matching saved layout")
+	assert_fn.call(FileAccess.get_sha256(path) == hash and region.plots[0]["save"] == path, "Region menu: backfill never rewrites saved city or its link")
+	legacy_screen.free()
+	DirAccess.remove_absolute(auto_path)
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(dir)
+	region.plots[0]["save"] = ""
 	region.plots[0]["plan"] = plan
 	region.plots[0]["status"] = "player"
 	region.current_plot = 0
@@ -56,7 +90,8 @@ static func run(assert_fn: Callable) -> void:
 	var screen: RegionScreen = RegionScreen.new()
 	screen.open(region, null, true)
 	assert_fn.call(screen._selected == -1 and not screen._back.visible and not screen._fund.visible, "Region menu: new player has no fake active city or funding action")
-	assert_fn.call(screen._canvas.offset_left == 0.0 and screen._canvas.offset_top == RegionScreen.TITLE_TOP, "Region menu: title map uses full width below the controls")
+	assert_fn.call(screen._canvas.offset_left == 0.0 and screen._canvas.offset_top == RegionScreen.TITLE_TOP, "Region menu: title map begins below the controls")
+	assert_fn.call(screen._canvas.offset_bottom == -16.0 and screen._canvas.offset_right == -RegionScreen.TITLE_DETAILS_WIDTH and screen._actions.vertical, "Region menu: map uses full height with details beside it, not covering it")
 	var plot: int = 1
 	while str(region.plots[plot]["status"]) == "player":
 		plot += 1

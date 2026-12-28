@@ -16,6 +16,7 @@ var _canvas: Control
 var _backdrop: ColorRect
 var _title: Label
 var _details: PanelContainer
+var _actions: BoxContainer
 var _info: Label
 var _go: Button
 var _found: Button
@@ -28,7 +29,9 @@ var _title_mode: bool = false
 var _back: Button
 var _plot_choice: OptionButton
 var _plans: Dictionary = {}
+var _legacy_plans: Array[int] = []
 const TITLE_TOP: float = 112.0
+const TITLE_DETAILS_WIDTH: float = 340.0
 
 
 func open(p_region: RegionMap, p_world: SimWorld, title_mode: bool = false) -> void:
@@ -44,9 +47,22 @@ func open(p_region: RegionMap, p_world: SimWorld, title_mode: bool = false) -> v
 	_details.add_theme_stylebox_override("panel", UiTheme.window_box(12))
 	_canvas.offset_left = 0.0
 	_canvas.offset_top = TITLE_TOP if title_mode else 0.0
-	_title.position = Vector2(24.0, TITLE_TOP if title_mode else 14.0)
+	_canvas.offset_right = -TITLE_DETAILS_WIDTH if title_mode else 0.0
+	_canvas.offset_bottom = -16.0 if title_mode else -156.0
+	_title.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT if title_mode else Control.PRESET_TOP_LEFT)
+	_title.offset_left = -TITLE_DETAILS_WIDTH + 12.0 if title_mode else 24.0
+	_title.offset_right = -24.0 if title_mode else 24.0
+	_title.offset_top = TITLE_TOP if title_mode else 14.0
+	_title.offset_bottom = _title.offset_top
 	_title.text = "Mumbai region" if p_region.land_version == RegionLand.MUMBAI_VERSION else ("Region map" if title_mode else "Region")
-	_details.offset_left = 24.0
+	_details.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT if title_mode else Control.PRESET_BOTTOM_WIDE)
+	_details.grow_vertical = Control.GROW_DIRECTION_END if title_mode else Control.GROW_DIRECTION_BEGIN
+	_details.grow_horizontal = Control.GROW_DIRECTION_BEGIN if title_mode else Control.GROW_DIRECTION_END
+	_details.offset_left = -TITLE_DETAILS_WIDTH + 12.0 if title_mode else 24.0
+	_details.offset_right = -24.0
+	_details.offset_top = TITLE_TOP + 44.0 if title_mode else -12.0
+	_details.offset_bottom = _details.offset_top
+	_actions.vertical = title_mode
 	_back.visible = not title_mode
 	_towns.visible = not title_mode
 	_plot_choice.visible = title_mode
@@ -57,16 +73,31 @@ func open(p_region: RegionMap, p_world: SimWorld, title_mode: bool = false) -> v
 			_plot_choice.add_item(str(p["name"]), int(p["id"]))
 	_landscape = _make_landscape(p_region.seed_value)
 	_plans.clear()
+	_legacy_plans.clear()
 	for p: Dictionary in p_region.plots:
 		if str(p["status"]) == "player":
 			var plan: PackedByteArray = p.get("plan", PackedByteArray())
 			if plan.size() == RegionMap.PLAN_SIZE * RegionMap.PLAN_SIZE:
 				_plans[int(p["id"])] = _plan_texture(plan)
+			elif not str(p.get("save", "")).is_empty():
+				_legacy_plans.append(int(p["id"]))
 	_selected = p_region.current_plot if p_world != null else -1
 	_hover = -1
 	_update_buttons()
 	visible = true
 	_canvas.queue_redraw()
+
+
+## One read-only preview per frame, never a full city load or a save write.
+func _process(_delta: float) -> void:
+	if not visible or _region == null or _legacy_plans.is_empty():
+		return
+	var id: int = _legacy_plans.pop_front()
+	if _region.backfill_plot_plan(id):
+		_plans[id] = _plan_texture(_region.plots[id]["plan"])
+		_canvas.queue_redraw()
+	if id == _selected or id == _hover:
+		_update_info()
 
 
 func hide_title() -> void:
@@ -113,24 +144,26 @@ func _build() -> void:
 	_info = UiTheme.label("", 14)
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	foot.add_child(_info)
-	var bar: HBoxContainer = HBoxContainer.new()
-	bar.alignment = BoxContainer.ALIGNMENT_END
-	bar.add_theme_constant_override("separation", 12)
-	foot.add_child(bar)
+	_actions = BoxContainer.new()
+	_actions.alignment = BoxContainer.ALIGNMENT_END
+	_actions.add_theme_constant_override("separation", 12)
+	foot.add_child(_actions)
 	_towns = CheckBox.new()
 	_towns.text = "Computer towns"
 	_towns.tooltip_text = "Off: only your own cities are your neighbours. The towns come back when you switch it on again."
 	_towns.toggled.connect(func(on: bool) -> void: towns_toggled.emit(on))
-	bar.add_child(_towns)
+	_actions.add_child(_towns)
 	_plot_choice = OptionButton.new()
 	_plot_choice.custom_minimum_size = Vector2(200, 44)
+	_plot_choice.fit_to_longest_item = false
+	_plot_choice.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_plot_choice.tooltip_text = "Choose a plot by name, or click it on the map"
 	UiTheme.enable_keyboard(_plot_choice)
 	_plot_choice.item_selected.connect(func(index: int) -> void:
 		_selected = _plot_choice.get_item_id(index) if index > 0 else -1
 		_update_buttons()
 		_canvas.queue_redraw())
-	bar.add_child(_plot_choice)
+	_actions.add_child(_plot_choice)
 	_go = UiTheme.button("Go to this city", func() -> void: _travel())
 	_found = UiTheme.button("Found a city here", func() -> void: _travel())
 	_fund = UiTheme.button("Pay $10,000 into the airport", func() -> void: fund_requested.emit(10000))
@@ -139,7 +172,7 @@ func _build() -> void:
 		b.custom_minimum_size = Vector2(170, 44)
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		UiTheme.enable_keyboard(b)
-		bar.add_child(b)
+		_actions.add_child(b)
 
 
 func _travel() -> void:
@@ -163,7 +196,7 @@ func _plot_rect(p: Dictionary) -> Rect2:
 	var cell: float = minf(area.size.x / float(RegionMap.COLS), area.size.y / float(RegionMap.ROWS))
 	var origin: Vector2 = area.position + (area.size - Vector2(cell * RegionMap.COLS, cell * RegionMap.ROWS)) * 0.5
 	var r: Rect2i = p["rect"] as Rect2i
-	return Rect2(origin + Vector2(r.position) * cell, Vector2(r.size) * cell).grow(-3.0)
+	return Rect2(origin + Vector2(r.position) * cell, Vector2(r.size) * cell).grow(-0.5 if _title_mode else -3.0)
 
 
 func _map_bounds() -> Rect2:
@@ -171,7 +204,8 @@ func _map_bounds() -> Rect2:
 	for p: Dictionary in _region.plots:
 		if not (p["rect"] as Rect2i).has_area():
 			continue
-		a = _plot_rect(p).grow(3.0) if a.size == Vector2.ZERO else a.merge(_plot_rect(p).grow(3.0))
+		var edge: Rect2 = _plot_rect(p).grow(0.5 if _title_mode else 3.0)
+		a = edge if a.size == Vector2.ZERO else a.merge(edge)
 	return a
 
 
@@ -238,6 +272,8 @@ func _update_info() -> void:
 	match str(p["status"]):
 		"player":
 			line += "  ·  your city, %s people" % UiTheme.number(int(p["pop"]))
+			if not _plans.has(id):
+				line += "\nLoading saved layout…" if _legacy_plans.has(id) else "\nSaved skyline (layout unavailable)"
 		"town":
 			line += "  ·  a town of %s people. Build here to start your own city" % UiTheme.number(int(p["pop"]))
 		_:

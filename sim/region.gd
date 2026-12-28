@@ -669,36 +669,98 @@ func record_world(world: SimWorld, save_path: String) -> void:
 ## A compact top-down record of actual terrain, building footprints, highways and railway.
 ## Painting from tiles keeps the main menu cheap even with many saved cities.
 static func plan_from_world(world: SimWorld) -> PackedByteArray:
+	return _paint_plan(world.terrain, [world.buildings, world.services.service_buildings, world.utilities.utility_buildings], world.road_graph.road_tiles, world.transit.tracks)
+
+
+## Fill a legacy plot's preview from its newest matching saved city, without ticking,
+## binding or rewriting that city. Keep the old real skyline if no usable save exists.
+func backfill_plot_plan(plot_id: int) -> bool:
+	if plot_id < 0 or plot_id >= plots.size():
+		return false
+	var p: Dictionary = plots[plot_id]
+	var old: PackedByteArray = p.get("plan", PackedByteArray())
+	var path: String = str(p.get("save", ""))
+	if str(p["status"]) != "player" or old.size() == PLAN_SIZE * PLAN_SIZE or path.is_empty():
+		return false
+	for candidate: String in SaveFiles.newest_paths(path):
+		var data: Dictionary = SaveLoad.read_city_data(candidate)
+		if data.is_empty() or str(data.get("city_name", "")) != str(p["name"]):
+			continue
+		var runtime: Dictionary = data.get("runtime", {})
+		var wide: Dictionary = runtime.get("wide", {})
+		# Saves before regions may have unset IDs. The explicit recorded path and
+		# matching city name identify them; an assigned different plot never does.
+		if int(wide.get("region_seed", 0)) not in [0, seed_value] or int(wide.get("plot_id", -1)) not in [-1, plot_id]:
+			continue
+		var plan: PackedByteArray = plan_from_saved_data(data)
+		if plan.size() == PLAN_SIZE * PLAN_SIZE:
+			p["plan"] = plan
+			return true
+	return false
+
+
+## Only decode data required by the map: height samples, footprint records, road IDs,
+## railway tiles. No simulation systems or routing graph are initialized.
+static func plan_from_saved_data(data: Dictionary) -> PackedByteArray:
+	var w: int = int(data.get("width", 0))
+	var h: int = int(data.get("height", 0))
+	if w <= 0 or h <= 0:
+		return PackedByteArray()
+	var layers: Dictionary = data.get("layers", {})
+	var heights: PackedFloat32Array = SaveLoad._bytes(layers.get("terrain")).to_float32_array()
+	var roads: PackedByteArray = SaveLoad._bytes(layers.get("roads"))
+	if heights.size() != (w + 1) * (h + 1) or roads.size() != w * h:
+		return PackedByteArray()
+	var terrain_cfg: Dictionary = Tuning.load_from_file().get("terrain", {})
+	var terrain: TerrainMap = TerrainMap.new(w, h, 8.0, 32, float(terrain_cfg.get("sea_level", 0.0)))
+	terrain.heights = heights
+	var items: Array[Dictionary] = []
+	for key: String in ["buildings", "service_buildings", "utility_buildings"]:
+		items.append(SaveLoad._restore_items(data.get(key, {})))
+	var road_defs: Dictionary = RoadGraph.new(1, 1).road_defs
+	var by_id: Dictionary = {}
+	for kind: String in road_defs:
+		by_id[int((road_defs[kind] as Dictionary).get("id", 0))] = kind
+	var road_tiles: Dictionary = {}
+	for i: int in range(roads.size()):
+		if roads[i] > 0 and by_id.has(int(roads[i])):
+			road_tiles[Vector2i(i % w, i / w)] = by_id[int(roads[i])]
+	var runtime: Dictionary = data.get("runtime", {})
+	var transit: Dictionary = runtime.get("transit", {})
+	return _paint_plan(terrain, items, road_tiles, transit.get("tracks", {}))
+
+
+static func _paint_plan(terrain: TerrainMap, groups: Array[Dictionary], roads: Dictionary, tracks: Dictionary) -> PackedByteArray:
 	var plan: PackedByteArray = PackedByteArray()
 	plan.resize(PLAN_SIZE * PLAN_SIZE)
+	var w: int = terrain.width
+	var h: int = terrain.height
 	for y: int in range(PLAN_SIZE):
 		for x: int in range(PLAN_SIZE):
-			var t: Vector2i = Vector2i(x * world.width / PLAN_SIZE, y * world.height / PLAN_SIZE)
-			var h: float = world.terrain.get_tile_height(t.x, t.y)
-			plan[y * PLAN_SIZE + x] = 1 if h < world.terrain.sea_level else (2 if h > 12.0 else 0)
-	for items: Dictionary in [world.buildings, world.services.service_buildings, world.utilities.utility_buildings]:
+			var height: float = terrain.get_tile_height(x * w / PLAN_SIZE, y * h / PLAN_SIZE)
+			plan[y * PLAN_SIZE + x] = 1 if height < terrain.sea_level else (2 if height > 12.0 else 0)
+	for items: Dictionary in groups:
 		for value: Variant in items.values():
 			var b: Dictionary = value as Dictionary
 			var origin: Vector2i = b["origin"] as Vector2i
 			var size: Vector2i = b["size"] as Vector2i
-			var lo: Vector2i = Vector2i(origin.x * PLAN_SIZE / world.width, origin.y * PLAN_SIZE / world.height)
-			var hi: Vector2i = Vector2i(ceili(float(origin.x + size.x) * PLAN_SIZE / world.width), ceili(float(origin.y + size.y) * PLAN_SIZE / world.height))
+			var lo: Vector2i = Vector2i(origin.x * PLAN_SIZE / w, origin.y * PLAN_SIZE / h)
+			var hi: Vector2i = Vector2i(ceili(float(origin.x + size.x) * PLAN_SIZE / w), ceili(float(origin.y + size.y) * PLAN_SIZE / h))
 			for y: int in range(maxi(0, lo.y), mini(PLAN_SIZE, hi.y)):
 				for x: int in range(maxi(0, lo.x), mini(PLAN_SIZE, hi.x)):
 					plan[y * PLAN_SIZE + x] = 3
-	for tile: Vector2i in world.road_graph.road_tiles:
-		var highway: bool = RoadGraph.HIGHWAY_TYPES.has(str(world.road_graph.road_tiles[tile]))
-		_paint_plan_tile(plan, world, tile, 4 if highway else 5)
+	for tile: Vector2i in roads:
+		_paint_plan_tile(plan, terrain, tile, 4 if RoadGraph.HIGHWAY_TYPES.has(str(roads[tile])) else 5)
 	for mode: String in TransitSystem.RAILWAY_MODES:
-		for tile: Vector2i in world.transit.tracks.get(mode, {}):
-			_paint_plan_tile(plan, world, tile, 6)
+		for tile: Vector2i in tracks.get(mode, {}):
+			_paint_plan_tile(plan, terrain, tile, 6)
 	return plan
 
 
-static func _paint_plan_tile(plan: PackedByteArray, world: SimWorld, tile: Vector2i, color: int) -> void:
-	if world.terrain.in_tile_bounds(tile.x, tile.y):
-		var x: int = tile.x * PLAN_SIZE / world.width
-		var y: int = tile.y * PLAN_SIZE / world.height
+static func _paint_plan_tile(plan: PackedByteArray, terrain: TerrainMap, tile: Vector2i, color: int) -> void:
+	if terrain.in_tile_bounds(tile.x, tile.y):
+		var x: int = tile.x * PLAN_SIZE / terrain.width
+		var y: int = tile.y * PLAN_SIZE / terrain.height
 		# Do not let a minor road hide a highway or railway in the same sample cell.
 		var old: int = int(plan[y * PLAN_SIZE + x])
 		if old != 6 and (old != 4 or color == 6):

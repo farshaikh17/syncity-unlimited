@@ -49,6 +49,15 @@ static func before_load_path(city_name: String, selected_path: String) -> String
 ## The city as it was last left: the newest of its save, its automatic copy and what was kept when another save was loaded
 ## while it was open. An older one is used when the newest is damaged.
 static func load_newest(path: String) -> SimWorld:
+	for candidate: String in newest_paths(path):
+		var world: SimWorld = SaveLoad.load_from_file(candidate)
+		if world != null:
+			return world
+	return null
+
+
+## Shared ordering for actual city travel and read-only region previews.
+static func newest_paths(path: String) -> Array[String]:
 	SaveLoad.wait_for_write()
 	var order: Array[String] = [path, path.trim_suffix(".city") + AUTO_ENDING]
 	for entry: Dictionary in list(path.get_base_dir().path_join(BEFORE_LOAD_DIR.get_file())):
@@ -59,11 +68,7 @@ static func load_newest(path: String) -> SimWorld:
 	for candidate: String in order:
 		saved_at[candidate] = float(SaveLoad.read_header(candidate).get("saved_at", 0.0))
 	order.sort_custom(func(a: String, b: String) -> bool: return float(saved_at[a]) > float(saved_at[b]))
-	for candidate: String in order:
-		var world: SimWorld = SaveLoad.load_from_file(candidate)
-		if world != null:
-			return world
-	return null
+	return order
 
 
 ## A copy made when the state first complains about the money, so that there is always a way back.

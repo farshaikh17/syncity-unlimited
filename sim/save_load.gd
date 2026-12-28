@@ -266,26 +266,32 @@ static func _write_and_swap(header: Dictionary, data: Dictionary, path: String) 
 
 
 static func load_from_file(path: String) -> SimWorld:
+	var data: Dictionary = read_city_data(path)
+	return load_from_dict(data) if not data.is_empty() else null
+
+
+## Read the stored snapshot without creating a simulation. Also supports JSON v1.
+static func read_city_data(path: String) -> Dictionary:
 	wait_for_write()
 	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
 	if file == null:
-		return null
+		return {}
 	var parsed: Variant = null
 	if file.get_length() > 16 and file.get_buffer(FILE_MAGIC.length()).get_string_from_ascii() == FILE_MAGIC:
 		var _header: Variant = file.get_var()
 		var raw_size: int = file.get_64()
 		if raw_size <= 0:
-			return null
+			return {}
 		var raw: PackedByteArray = file.get_buffer(file.get_length() - file.get_position()).decompress(raw_size, FileAccess.COMPRESSION_ZSTD)
 		if raw.size() != raw_size:
-			return null
+			return {}
 		parsed = bytes_to_var(raw)
 	else:
 		file.seek(0)
 		parsed = JSON.parse_string(file.get_as_text())
 	if typeof(parsed) != TYPE_DICTIONARY:
-		return null
-	return load_from_dict(parsed as Dictionary)
+		return {}
+	return parsed as Dictionary
 
 
 static func _bytes(value: Variant) -> PackedByteArray:
