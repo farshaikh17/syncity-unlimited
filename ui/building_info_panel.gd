@@ -188,6 +188,10 @@ func _public_text(def: Dictionary, building: Dictionary) -> String:
 		lines.append("Staff: %d of %d" % [roundi(share * float(posts)), posts])
 		if share < 1.0:
 			lines.append("Short of staff: working at %d%% strength" % roundi(ServicesSystem.strength(building) * 100.0))
+	if ResponseTimes.KINDS.has(str(building.get("category", ""))):
+		var minutes: float = ServiceGaps.typical_minutes(_sim_world, building)
+		if minutes >= 0.0:
+			lines.append("Typical drive to homes: %.1f min" % minutes)
 	return "\n".join(lines)
 
 

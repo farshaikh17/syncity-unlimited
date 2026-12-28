@@ -50,7 +50,7 @@ Visible parts: levels 1 to 8 add floors, then every few levels adds roof equipme
 - Staff: one large building needs many workers within commuting time.
 
 ## Service view
-Each home is coloured: covered, too far, slow because of a jam, building full, building short of staff, or no road. Clicking a building shows level, staff filled and needed, and typical response minutes. It only reads what the simulation already worked out. Menus belong to another chat, so this adds only its own view.
+The Police, Fire, Health and Schools map views now paint each building: covered (green), too far (red), slow because of a jam (cyan), full (purple), short of staff (pink), or station has no road (dark brown). The open ground keeps the old colours. Clicking a police, fire or health building also shows its usual driving time; level and staff were already shown.
 
 ## Speed (estimates, nothing measured yet)
 - Levels: nothing per day; coverage for a long reach scans up to the whole map, once when something changes.
@@ -76,4 +76,6 @@ It adds `Extensions.side_spots`, a `spot` argument to `problem`, and `ExtensionV
    As built: police, fire and health only (schools are not slowed); full service within 1 minute's drive, fading to 25% at 4 minutes, also where there is no way through; homes more than 4 tiles from a road are left as before; 2 trips a month per station to homes in reach, at most 16 in the city (48 made the month's traffic too slow); vehicle size grows with the level. Coverage is worked out again when jams change.
    Changes from before: a far or jammed street now gets less service, also in old saves.
    At 50,000 people the speed test passes, but with little to spare: its slowest day was 89 ms against a 90 ms limit in one run.
-5. Service view.
+5. Service view. **Done** (`sim/service_gaps.gd`).
+   As built: "covered" means at least a quarter of full help; otherwise the biggest loss at the best station names the reason; "jam" means the drive is over a quarter longer than on empty roads, and a long way round counts as "too far". Schools have no jam reason. A home with no station of that kind at all is red too.
+   Measured headless with 52,000 people and 48 police stations: opening the view takes about 175 ms once (another map view takes 20 ms), and the monthly redraw, spread over frames, takes at most 13 ms in a frame.

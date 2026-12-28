@@ -10,6 +10,8 @@ const FLOOR: float = 0.25
 ## Homes further than this from any road are left as they are.
 const WALK_TILES: int = 4
 
+## Times the roads as if empty, to tell a long way from a jam.
+var free_flow: bool = false
 ## Per map tile: the road it is served from (-1 for none) and how far along that road it lies.
 var tile_edge: PackedInt32Array = PackedInt32Array()
 var tile_along: PackedFloat32Array = PackedFloat32Array()
@@ -81,10 +83,10 @@ func _time_roads(world: SimWorld) -> void:
 	_ways.clear()
 	# The queues of the last finished count, never those of one half done.
 	var queues: Dictionary = rg.node_volumes
-	rg.node_volumes = world.traffic.node_volumes
+	rg.node_volumes = {} if free_flow else world.traffic.node_volumes
 	for eid: int in range(count):
 		var edge: Dictionary = rg.edges[eid]
-		_edge_minutes[eid] = rg.get_edge_minutes(eid, float(world.traffic.edge_volumes.get(eid, 0.0)))
+		_edge_minutes[eid] = rg.get_edge_minutes(eid, 0.0 if free_flow else float(world.traffic.edge_volumes.get(eid, 0.0)))
 		for end: String in ["from", "to"]:
 			if not ids.has(edge[end]):
 				ids[edge[end]] = _ways.size()
