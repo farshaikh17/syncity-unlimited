@@ -21,11 +21,11 @@ signal view_changed(city_view: bool)
 @export var pan_speed: float = 180.0
 @export var edge_pan_margin: int = 3
 @export var edge_pan_enabled: bool = true
-@export var zoom_min: float = 24.0
+@export var zoom_min: float = 50.0
 @export var zoom_max: float = 2400.0
 @export var zoom_step_ratio: float = 1.18
 @export var rotate_sensitivity: float = 0.005
-@export var pitch_min_deg: float = 20.0
+@export var pitch_min_deg: float = 32.0
 @export var pitch_max_deg: float = 80.0
 @export var step_angle_deg: float = 45.0
 
@@ -68,17 +68,18 @@ func configure(p_map_width_m: float, p_map_height_m: float, cfg: Dictionary = {}
 	pan_speed = float(cfg.get("pan_speed", pan_speed))
 	edge_pan_margin = int(cfg.get("edge_pan_margin", edge_pan_margin))
 	edge_pan_enabled = bool(cfg.get("edge_pan_enabled", edge_pan_enabled))
-	zoom_min = float(cfg.get("zoom_min", zoom_min))
-	zoom_max = float(cfg.get("zoom_max", zoom_max))
+	zoom_min = maxf(50.0, float(cfg.get("zoom_min", zoom_min)))
+	zoom_max = maxf(zoom_min, float(cfg.get("zoom_max", zoom_max)))
 	zoom_step_ratio = float(cfg.get("zoom_step_ratio", zoom_step_ratio))
 	rotate_sensitivity = float(cfg.get("rotate_sensitivity", rotate_sensitivity))
-	pitch_min_deg = float(cfg.get("pitch_min_deg", pitch_min_deg))
-	pitch_max_deg = float(cfg.get("pitch_max_deg", pitch_max_deg))
+	pitch_min_deg = maxf(32.0, float(cfg.get("pitch_min_deg", pitch_min_deg)))
+	pitch_max_deg = maxf(pitch_min_deg, float(cfg.get("pitch_max_deg", pitch_max_deg)))
 	step_angle_deg = float(cfg.get("step_angle_deg", step_angle_deg))
 
 	position = Vector3(map_bounds_meters.x * 0.5, 0.0, map_bounds_meters.y * 0.5)
 	position.y = _ground_at(position)
 	_zoom_distance = clampf(_zoom_distance, zoom_min, zoom_max)
+	_pitch_rad = clampf(_pitch_rad, deg_to_rad(pitch_min_deg), deg_to_rad(pitch_max_deg))
 	_apply_transform()
 	_placed = false
 
@@ -173,7 +174,7 @@ func get_view() -> Dictionary:
 	return {"x": _goal_pos.x, "z": _goal_pos.z, "zoom": _goal_zoom, "yaw": _goal_yaw, "pitch": _goal_pitch, "city": city_view}
 
 
-## Glides back to a view that get_view gave.
+## Glides back to a view that get_view gave, lifting old too-low views smoothly.
 func set_view(v: Dictionary) -> void:
 	if bool(v.get("city", city_view)) != city_view:
 		set_city_view(bool(v.get("city", city_view)))
@@ -182,7 +183,7 @@ func set_view(v: Dictionary) -> void:
 	_goal_pos = _clamp_to_map(Vector3(float(v.get("x", 0.0)), 0.0, float(v.get("z", 0.0))))
 	_goal_zoom = clampf(float(v.get("zoom", _goal_zoom)), zoom_min, zoom_max)
 	_goal_yaw = float(v.get("yaw", _goal_yaw))
-	_goal_pitch = float(v.get("pitch", _goal_pitch))
+	_goal_pitch = clampf(float(v.get("pitch", _goal_pitch)), deg_to_rad(pitch_min_deg), deg_to_rad(pitch_max_deg))
 	if city_view:
 		_snap_goals()
 
@@ -301,6 +302,8 @@ func _process(delta: float) -> void:
 		_snap_goals()
 	if _placed:
 		return
+	_goal_zoom = clampf(_goal_zoom, zoom_min, zoom_max)
+	_goal_pitch = clampf(_goal_pitch, deg_to_rad(pitch_min_deg), deg_to_rad(pitch_max_deg))
 	var k: float = 1.0 - exp(-GLIDE * dt)
 	position.x = lerpf(position.x, _goal_pos.x, k)
 	position.z = lerpf(position.z, _goal_pos.z, k)

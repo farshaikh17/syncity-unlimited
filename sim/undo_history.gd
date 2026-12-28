@@ -12,7 +12,8 @@ const TYPES: Array = [CommandBus.CommandType.PLACE_ROAD, CommandBus.CommandType.
 	CommandBus.CommandType.PLACE_ROUNDABOUT, CommandBus.CommandType.PLACE_RAMP, CommandBus.CommandType.PLACE_INTERCHANGE, CommandBus.CommandType.SET_LANES,
 	CommandBus.CommandType.WIDEN_ROADS, CommandBus.CommandType.RESHAPE, CommandBus.CommandType.FLYOVER, CommandBus.CommandType.PATH, CommandBus.CommandType.FOOTBRIDGE,
 	CommandBus.CommandType.SANCTUARY,
-	CommandBus.CommandType.WATERFRONT]
+	CommandBus.CommandType.WATERFRONT,
+	CommandBus.CommandType.PLANT_TREES]
 
 var _world: SimWorld
 var _undo: Array[Dictionary] = []
@@ -68,6 +69,8 @@ func _on_about_to_run(cmd: Dictionary) -> void:
 		_before["sanctuary"] = _world.sanctuary_layer.to_bytes().duplicate()
 	if int(cmd["type"]) == CommandBus.CommandType.WATERFRONT:
 		_before["waterfront"] = _world.waterfront.layer.raw_bytes().duplicate()
+	if int(cmd["type"]) == CommandBus.CommandType.PLANT_TREES:
+		_before["forest"] = _world.wide.forest.raw_bytes().duplicate()
 	if int(cmd["type"]) == CommandBus.CommandType.ZONE_AREA:
 		_before["occupied"] = _world.tile_to_building.duplicate()
 
@@ -117,12 +120,31 @@ func _on_dispatched(cmd: Dictionary) -> void:
 	for uid_v: Variant in _world.utilities.utility_buildings.keys():
 		if not (b["utilities"] as Array).has(uid_v):
 			new_srv.append((_world.utilities.utility_buildings[uid_v] as Dictionary)["origin"])
-	if zone_changes.is_empty() and road_changes.is_empty() and new_srv.is_empty() and not b.has("sanctuary") and not b.has("waterfront"):
+	var forest_changes: Dictionary = {}
+	var forest_rect: Rect2i = Rect2i()
+	if b.has("forest"):
+		var f_before: PackedByteArray = b["forest"] as PackedByteArray
+		var f_now: PackedByteArray = _world.wide.forest.raw_bytes()
+		var lo: Vector2i = Vector2i(_world.width, _world.height)
+		var hi: Vector2i = Vector2i(-1, -1)
+		for i: int in range(mini(f_before.size(), f_now.size())):
+			if f_before[i] != f_now[i]:
+				forest_changes[i] = int(f_before[i])
+				var tx: int = i % _world.width
+				var ty: int = i / _world.width
+				lo = Vector2i(mini(lo.x, tx), mini(lo.y, ty))
+				hi = Vector2i(maxi(hi.x, tx), maxi(hi.y, ty))
+		if hi.x >= lo.x:
+			forest_rect = Rect2i(lo, hi - lo + Vector2i.ONE)
+	if zone_changes.is_empty() and road_changes.is_empty() and new_srv.is_empty() and not b.has("sanctuary") and not b.has("waterfront") and forest_changes.is_empty():
 		return
 	if b.has("sanctuary"):
 		entry["sanctuary"] = b["sanctuary"]
 	if b.has("waterfront"):
 		entry["waterfront"] = b["waterfront"]
+	if not forest_changes.is_empty():
+		entry["forest"] = forest_changes
+		entry["forest_rect"] = forest_rect
 	if b.has("occupied"):
 		var occupied: PackedInt32Array = b["occupied"]
 		var old_ids: Dictionary[int, int] = {}
@@ -171,6 +193,8 @@ static func _label(cmd: Dictionary) -> String:
 			return "sanctuary change"
 		CommandBus.CommandType.WATERFRONT:
 			return "waterfront"
+		CommandBus.CommandType.PLANT_TREES:
+			return "planted trees"
 		CommandBus.CommandType.ZONE_AREA:
 			return "zone"
 	return "building"
@@ -200,6 +224,12 @@ func undo() -> String:
 		_world.sanctuary_layer.from_bytes(entry["sanctuary"])
 	if entry.has("waterfront"):
 		_world.waterfront.layer.from_bytes(entry["waterfront"] as PackedByteArray)
+	if entry.has("forest"):
+		var fc: Dictionary = entry["forest"] as Dictionary
+		for idx_v: Variant in fc.keys():
+			var idx: int = int(idx_v)
+			_world.wide.set_tree_kind(Vector2i(idx % _world.width, idx / _world.width), int(fc[idx_v]))
+		_world.wide.forest_changed.emit(entry.get("forest_rect", Rect2i(0, 0, _world.width, _world.height)) as Rect2i)
 	_world.funds += int(entry["cost"])
 	var used_back: Dictionary = entry.get("materials", {}) as Dictionary
 	for k_v: Variant in used_back.keys():

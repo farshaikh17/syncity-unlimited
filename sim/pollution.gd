@@ -102,3 +102,37 @@ static func diffuse_and_parks(world: SimWorld, coarse: GridLayer) -> void:
 					var ny: int = pcy + dy
 					if nx >= 0 and nx < cw and ny >= 0 and ny < ch:
 						cf[ny * cw + nx] = maxf(0.0, cf[ny * cw + nx] - park_absorb)
+	# Planted trees clean a little air nearby, capped per coarse cell so carpeting the map in trees is never an exploit.
+	if world.wide.forest_count > 0:
+		var tree_per: float = float(p_cfg.get("tree_absorb_per_tile", 0.75))
+		var tree_cap: float = float(p_cfg.get("tree_absorb_cap", 10.0))
+		if tree_per > 0.0 and tree_cap > 0.0:
+			var cf: PackedFloat32Array = coarse.raw_floats()
+			var cw: int = coarse.width
+			var ch: int = coarse.height
+			var counts: PackedInt32Array = PackedInt32Array()
+			counts.resize(cw * ch)
+			var fb: PackedByteArray = world.wide.forest.raw_bytes()
+			var w: int = world.width
+			var h: int = world.height
+			for y: int in range(h):
+				var cy_off: int = (y / 4) * cw
+				var row_off: int = y * w
+				for x: int in range(w):
+					if fb[row_off + x] > 0:
+						counts[cy_off + (x / 4)] += 1
+			for cy: int in range(ch):
+				for cx: int in range(cw):
+					var nearby: int = 0
+					for dy: int in range(-1, 2):
+						var ny: int = cy + dy
+						if ny < 0 or ny >= ch:
+							continue
+						for dx: int in range(-1, 2):
+							var nx: int = cx + dx
+							if nx < 0 or nx >= cw:
+								continue
+							nearby += counts[ny * cw + nx]
+					if nearby > 0:
+						var clean: float = minf(tree_cap, float(nearby) * tree_per)
+						cf[cy * cw + cx] = maxf(0.0, cf[cy * cw + cx] - clean)

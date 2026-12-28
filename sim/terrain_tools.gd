@@ -273,30 +273,79 @@ static func commit_change(world: SimWorld, changed: Dictionary) -> Rect2i:
 	return rect
 
 
-static func _plant_forest(world: SimWorld, center: Vector2i, radius: int, result: Dictionary) -> Dictionary:
-	var tiles: Array[Vector2i] = brush_tiles(world, center, radius)
+const TREE_MODES: Array[String] = ["single", "row", "forest"]
+const DEFAULT_FOREST_RADIUS: int = 2
+
+
+## True when a tree can stand here: dry land, not on roads, water, or buildings.
+static func can_plant_tree(world: SimWorld, t: Vector2i) -> bool:
+	if not world.terrain.in_tile_bounds(t.x, t.y):
+		return false
+	if world.terrain.is_water_tile(t.x, t.y) or _is_occupied(world, t.x, t.y):
+		return false
+	if world.terrain.get_tile_height(t.x, t.y) < world.terrain.sea_level + 0.7:
+		return false
+	return true
+
+
+## A single-tile-wide line of tiles for planting a row of trees.
+static func tree_line_tiles(world: SimWorld, a: Vector2i, b: Vector2i) -> Array[Vector2i]:
+	return _line_tiles(world, a, b, 1)
+
+
+## Plans a tree-planting stroke (single, row, or forest), returning plantable tiles and total price.
+static func plan_trees(world: SimWorld, tiles: Array[Vector2i], kind: int = WideWorld.TREE_SINGLE) -> Dictionary:
+	var seen: Dictionary = {}
 	var plantable: Array[Vector2i] = []
+	var target_kind: int = WideWorld.TREE_FOREST if kind == WideWorld.TREE_FOREST else WideWorld.TREE_SINGLE
 	for t: Vector2i in tiles:
-		if world.terrain.is_water_tile(t.x, t.y) or _is_occupied(world, t.x, t.y):
+		if seen.has(t):
 			continue
-		if int(world.zone_layer.get_value(t.x, t.y)) != Zones.Type.NONE:
+		seen[t] = true
+		if not can_plant_tree(world, t):
 			continue
-		if world.terrain.get_tile_height(t.x, t.y) < world.terrain.sea_level + 0.7:
+		if world.wide.tree_kind(t) == target_kind:
 			continue
 		plantable.append(t)
-	if plantable.is_empty():
-		result["reason"] = "No free dry land to plant here"
-		return result
 	var cost: int = estimate_cost(world, Tool.FOREST, plantable)
-	if cost > world.funds:
-		result["reason"] = "Not enough funds (need $%d, have $%d)" % [cost, world.funds]
+	var reason: String = ""
+	if plantable.is_empty():
+		reason = "Can't plant on roads, water or buildings"
+	elif cost > world.funds:
+		reason = "Not enough funds (need $%d, have $%d)" % [cost, world.funds]
+	return {"tiles": plantable, "cost": cost, "ok": reason.is_empty(), "reason": reason, "kind": target_kind}
+
+
+## Applies a full tree-planting stroke in one step (used by CommandBus so Undo takes back the whole stroke).
+static func apply_trees(world: SimWorld, tiles: Array[Vector2i], kind: int = WideWorld.TREE_SINGLE) -> Dictionary:
+	var plan: Dictionary = plan_trees(world, tiles, kind)
+	var result: Dictionary = {"ok": false, "reason": str(plan["reason"]), "cost": 0, "rect": Rect2i(), "planted": 0}
+	if not bool(plan["ok"]):
 		return result
+	var plantable: Array[Vector2i] = plan["tiles"] as Array[Vector2i]
+	var cost: int = int(plan["cost"])
+	var target_kind: int = int(plan["kind"])
+	var lo: Vector2i = Vector2i(world.width, world.height)
+	var hi: Vector2i = Vector2i(-1, -1)
 	for t: Vector2i in plantable:
-		world.wide.set_forest(t, true)
+		world.wide.set_tree_kind(t, target_kind)
+		lo = Vector2i(mini(lo.x, t.x), mini(lo.y, t.y))
+		hi = Vector2i(maxi(hi.x, t.x), maxi(hi.y, t.y))
 	world.funds -= cost
-	var rect: Rect2i = Rect2i(center - Vector2i(radius, radius), Vector2i(radius * 2 + 1, radius * 2 + 1)).intersection(Rect2i(0, 0, world.width, world.height))
+	var rect: Rect2i = Rect2i(lo, hi - lo + Vector2i.ONE)
 	world.wide.forest_changed.emit(rect)
 	result["ok"] = true
 	result["cost"] = cost
 	result["rect"] = rect
+	result["planted"] = plantable.size()
+	return result
+
+
+static func _plant_forest(world: SimWorld, center: Vector2i, radius: int, result: Dictionary) -> Dictionary:
+	var tiles: Array[Vector2i] = brush_tiles(world, center, radius)
+	var res: Dictionary = apply_trees(world, tiles, WideWorld.TREE_FOREST)
+	result["ok"] = res["ok"]
+	result["reason"] = res["reason"]
+	result["cost"] = res["cost"]
+	result["rect"] = res["rect"]
 	return result
