@@ -952,11 +952,11 @@ func _city_middle() -> Vector3:
 	return sim_world.terrain.tile_to_world(middle.x, middle.y)
 
 
-## Larger buttons only where the screen can hold them; a small screen keeps the normal size so nothing runs off the edge.
+## Counteract automatic canvas stretch while keeping at least 1280x720 logical space.
 func _apply_ui_scale(s: GameSettings) -> void:
 	var win: Window = get_window()
 	# Changing the scale also counts as a resize, so it is only set when it really differs.
-	var wanted: float = float(mini(s.ui_scale_percent, GameSettings.max_ui_scale(Vector2(win.size)))) / 100.0
+	var wanted: float = GameSettings.interface_content_scale(Vector2(win.size), s.ui_scale_percent)
 	if not is_equal_approx(win.content_scale_factor, wanted):
 		win.content_scale_factor = wanted
 	if not win.size_changed.is_connected(_on_window_resized):

@@ -113,6 +113,7 @@ func _run_captures() -> void:
 		{"name": "ui_build", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_service_tray", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_demand", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "ui_settings_sizes", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_region_menu", "focus": Vector3(64.0 * ts, 2.5, 64.0 * ts), "dist": 300.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_region_routes", "focus": Vector3(64.0 * ts, 2.5, 64.0 * ts), "dist": 300.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_region_bridge_route", "focus": Vector3(64.0 * ts, 2.5, 64.0 * ts), "dist": 300.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
@@ -154,6 +155,7 @@ func _run_captures() -> void:
 		_apply_shot(shot)
 		var demand: DemandPanel = _main.get_node("DemandPanel") as DemandPanel
 		demand.close()
+		(_main.get_node("MainMenu") as MainMenu).close()
 		if str(shot["name"]) == "ui_service_tray":
 			_toolbar.open_category("services")
 			for card: Button in _toolbar._cards:
@@ -162,6 +164,8 @@ func _run_captures() -> void:
 					break
 		elif str(shot["name"]) == "ui_demand":
 			(_main.get_node("TopBar") as TopBar)._demand_button.pressed.emit()
+		elif str(shot["name"]) == "ui_settings_sizes":
+			(_main.get_node("MainMenu") as MainMenu).show_settings()
 		if str(shot["name"]) in ["ui_region_menu", "ui_region_routes"]:
 			_main.call("_show_region_home", true)
 			if str(shot["name"]) == "ui_region_routes":

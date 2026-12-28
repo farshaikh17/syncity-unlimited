@@ -55,7 +55,7 @@ The pictures are in `docs/mockups-approved/`: main-menu (Mumbai region), city-sc
 2. Playing screen as in city-screen, with one change: no power and water bars. Put a drop-down there showing demand (homes, shops, industry) and what people want.
 3. Tool tray and building pop-up as in tool-tray-and-popup.
 4. Settings with Small, Medium and Big sizes as in settings-sizes.
-Fonts are not approved yet: keep the font easy to swap. Do not restyle the money warning, "why is this not growing" or policies pop-ups yet; new mock-ups are coming.
+Font approved on 29 December: Space Grotesk (open licence; add the font file and its licence to the repository), kept easy to swap. The demand drop-down is approved too: build it as in `docs/mockups-approved/demand-dropdown.jpg`. A services side list was rejected: every tool menu must work the same way, and a new menu design is coming from Gemini, so do not invent one. Do not restyle the money warning, "why is this not growing" or policies pop-ups yet; new mock-ups are coming.
 
 ## Moved from list 3 (29 December; that chat is paused, you own these now)
 Order: S4, S3, S2, then 9, 10, then 1 to 8 and 11, 12. Speed stays last, when Safar asks.
@@ -108,3 +108,5 @@ L24. Photo mode: hide all panels, free camera, save a picture.
 L25. Loading screen with real progress, and no freeze when opening menus or starting a city.
 L26. Wire every approved screen's buttons to real actions; list any button that does nothing.
 L27. A long unattended test: run 50 game years on the three sample cities with no errors, and report what broke.
+
+Never end a run with nothing to do: when every job here is done, test your own finished jobs again in the running game, fix what fails, and write what you checked.
