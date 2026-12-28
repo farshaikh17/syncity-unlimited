@@ -440,6 +440,7 @@ func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
 	if MainMenu.new_city_theme != CityThemes.CLASSIC:
 		world.wide.set_city_theme(world, MainMenu.new_city_theme)
 	CityOptions.apply(world, MainMenu.new_city_options)
+	StartingCities.apply_setup(world, MainMenu.new_city_climate, MainMenu.new_city_funds)
 	world.begin_in_spring()
 	bind_world(world)
 	world_host.set_computer_towns(bool(MainMenu.new_city_options["computer_towns"]))

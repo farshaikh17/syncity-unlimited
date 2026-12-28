@@ -14,6 +14,11 @@ static var new_city_own_land: bool = false
 static var new_city_land: String = ""
 ## The options chosen on the New City page (see CityOptions.DEFAULTS).
 static var new_city_options: Dictionary = CityOptions.DEFAULTS.duplicate()
+static var new_city_climate: String = ""
+static var new_city_funds: int = -1
+var _start_profile: String = ""
+var _start_challenge: String = "custom"
+var _advanced_new: bool = false
 var _region_mode: bool = true
 ## The options of the city being played, set by main; empty without a city.
 var city_options: Callable
@@ -260,6 +265,11 @@ func _build_home_page() -> void:
 	_big_button("New City", func() -> void:
 		_seed = randi_range(1, 999999)
 		_city_name = CITY_NAMES[randi() % CITY_NAMES.size()]
+		new_city_climate = ""
+		new_city_funds = -1
+		_start_profile = ""
+		_start_challenge = "custom"
+		_advanced_new = false
 		new_city_options = CityOptions.DEFAULTS.duplicate()
 		new_city_options["computer_towns"] = RegionMap.load_or_create(WorldHost.DEFAULT_REGION_SEED).computer_towns
 		_open("new"), _is_start and not _has_city)
@@ -297,18 +307,60 @@ func _add_version_and_crash_note() -> void:
 func _build_new_page() -> void:
 	_head("New City")
 	var page_body: VBoxContainer = _body
-	var columns: Array[VBoxContainer] = _columns([1.15, 1.0, 1.0])
+	var columns: Array[VBoxContainer] = _columns([1.0, 1.15])
 	_body = columns[0]
+	_body.add_child(UiTheme.label("Starting city", 16))
+	var profiles: Array[Dictionary] = StartingCities.all()
+	var profile_btn: OptionButton = OptionButton.new()
+	profile_btn.name = "StartProfile"
+	profile_btn.add_item("Custom start")
+	for profile: Dictionary in profiles:
+		profile_btn.add_item("%s • %s" % [str(profile["name"]), str(profile["difficulty"]).capitalize()])
+		if str(profile["id"]) == _start_profile:
+			profile_btn.select(profile_btn.item_count - 1)
+	_body.add_child(profile_btn)
 	_body.add_child(UiTheme.label("City name", 16))
 	var name_edit: LineEdit = LineEdit.new()
+	name_edit.name = "CityName"
 	name_edit.text = _city_name
 	name_edit.max_length = 24
 	name_edit.placeholder_text = "City name"
 	name_edit.tooltip_text = "Name used for this city and its saves"
 	name_edit.text_changed.connect(func(t: String) -> void: _city_name = t)
 	_body.add_child(name_edit)
-	_gap(4)
-	_body.add_child(UiTheme.label("Land", 16))
+	var row_funds: HBoxContainer = _row()
+	var challenge_col: VBoxContainer = VBoxContainer.new()
+	challenge_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row_funds.add_child(challenge_col)
+	challenge_col.add_child(UiTheme.label("Starting difficulty", 16))
+	var challenge_btn: OptionButton = OptionButton.new()
+	challenge_btn.name = "StartDifficulty"
+	for id: String in StartingCities.CHALLENGE_IDS:
+		challenge_btn.add_item(id.capitalize())
+	challenge_btn.select(maxi(0, StartingCities.CHALLENGE_IDS.find(_start_challenge)))
+	challenge_btn.tooltip_text = "Changes only the starting treasury, not the simulation rules."
+	challenge_col.add_child(challenge_btn)
+	var funds_col: VBoxContainer = VBoxContainer.new()
+	funds_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row_funds.add_child(funds_col)
+	funds_col.add_child(UiTheme.label("Starting money", 16))
+	var funds: SpinBox = SpinBox.new()
+	funds.name = "StartMoney"
+	funds.min_value = 0
+	funds.max_value = 1000000
+	funds.step = 1000
+	funds.prefix = "$"
+	funds.value = new_city_funds if new_city_funds >= 0 else StartingCities.default_funds()
+	funds_col.add_child(funds)
+	_body.add_child(_note("Difficulty sets starting money only. All simulation rules stay the same."))
+	_body.add_child(UiTheme.label("Climate", 16))
+	var climate_btn: OptionButton = OptionButton.new()
+	climate_btn.name = "StartClimate"
+	for id: String in StartingCities.CLIMATE_IDS:
+		climate_btn.add_item("Automatic (map climate)" if id.is_empty() else id.capitalize())
+	climate_btn.select(maxi(0, StartingCities.CLIMATE_IDS.find(new_city_climate)))
+	_body.add_child(climate_btn)
+	_body.add_child(UiTheme.label("Map", 16))
 	var region: RegionMap = RegionMap.load_or_create(WorldHost.DEFAULT_REGION_SEED)
 	var land: RegionLand = RegionLand.new(WorldHost.DEFAULT_REGION_SEED, region.land_version)
 	var free_ids: Array[int] = []
@@ -317,6 +369,7 @@ func _build_new_page() -> void:
 			if str(pl["status"]) == want and (pl["rect"] as Rect2i).has_area():
 				free_ids.append(int(pl["id"]))
 	var mode_btn: OptionButton = OptionButton.new()
+	mode_btn.name = "StartMapMode"
 	mode_btn.add_item("Land in the region")
 	mode_btn.tooltip_text = "Choose regional land for neighbours and trade, or start on a separate map"
 	mode_btn.add_item("Random land on its own")
@@ -337,30 +390,34 @@ func _build_new_page() -> void:
 		plot_btn.selected = free_ids.find(new_city_plot)
 	_body.add_child(plot_btn)
 	var type_btn: OptionButton = OptionButton.new()
+	type_btn.name = "StartMapType"
 	type_btn.add_item("Surprise me")
 	for id: String in LandGen.TYPES:
 		type_btn.add_item(str(LandGen.NAMES[id]))
 	type_btn.selected = LandGen.TYPES.find(new_city_land) + 1
 	_body.add_child(type_btn)
 	var picture: TextureRect = TextureRect.new()
-	picture.custom_minimum_size = Vector2(0, 192)
+	picture.name = "StartMapPicture"
+	picture.custom_minimum_size = Vector2(0, 290)
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_body.add_child(picture)
-	var legend: Label = _note("Blue is water, darker green is hills")
-	_body.add_child(legend)
+	var legend: Label = _note("")
+	var selected_profile: Dictionary = StartingCities.find(_start_profile)
+	var profile_note: Label = _note(_start_profile_note(selected_profile) if not selected_profile.is_empty() else "")
 	var row: HBoxContainer = _row()
 	var other_btn: Button = UiTheme.button("Show Other Land", func() -> void:
 		_seed = randi_range(1, 999999)
-		picture.texture = make_map_picture(_seed, _map_size, new_city_land))
+		picture.texture = make_map_picture(_seed, _map_size, new_city_land)
+		climate_btn.set_item_text(0, "Automatic (%s)" % LandGen.climate_for_type(new_city_land, _seed).capitalize()))
 	row.add_child(other_btn)
 	var size_btn: OptionButton = OptionButton.new()
+	size_btn.name = "StartMapSize"
 	for tiles: int in MAP_SIZES.keys():
 		size_btn.add_item(str(MAP_SIZES[tiles]), tiles)
 	size_btn.selected = maxi(0, size_btn.get_item_index(_map_size))
 	size_btn.item_selected.connect(func(_i: int) -> void:
 		_map_size = size_btn.get_selected_id()
-		picture.texture = make_map_picture(_seed, _map_size, new_city_land))
+		picture.texture = make_flat_picture() if new_city_own_land else make_map_picture(_seed, _map_size, new_city_land))
 	row.add_child(size_btn)
 	var refresh_land: Callable = func() -> void:
 		var in_region: bool = mode_btn.selected == 0 and not free_ids.is_empty()
@@ -373,7 +430,7 @@ func _build_new_page() -> void:
 		type_btn.visible = random
 		row.visible = random or mode_btn.selected == 2
 		other_btn.visible = random
-		picture.visible = not new_city_own_land
+		picture.visible = true
 		legend.text = "You start with flat, dry land. Raise hills, dig rivers and lakes and plant forests for free, then build." if new_city_own_land else "Blue shows water. Dark green shows higher ground."
 		if real:
 			legend.text = "All of Mumbai island at about 1:6. Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme do not incur any liability for any use of the data."
@@ -382,21 +439,78 @@ func _build_new_page() -> void:
 			picture.texture = make_plot_picture(land, region.plot_origin(new_city_plot), region.plot_dims(new_city_plot))
 		else:
 			new_city_plot = -1
-			picture.texture = make_map_picture(_seed, _map_size, new_city_land)
-	type_btn.item_selected.connect(func(_i: int) -> void: refresh_land.call())
+			picture.texture = make_flat_picture() if new_city_own_land else make_map_picture(_seed, _map_size, new_city_land)
+		var auto_climate: String = RegionLand.climate_for_seed(WorldHost.DEFAULT_REGION_SEED) if in_region else ("temperate" if new_city_own_land else LandGen.climate_for_type(new_city_land, _seed))
+		climate_btn.set_item_text(0, "Automatic (%s)" % auto_climate.capitalize())
+	var clear_profile: Callable = func() -> void:
+		_start_profile = ""
+		profile_btn.select(0)
+		profile_note.text = ""
+		profile_note.visible = false
+	challenge_btn.item_selected.connect(func(i: int) -> void:
+		clear_profile.call()
+		_start_challenge = StartingCities.CHALLENGE_IDS[i]
+		if i != 0:
+			new_city_funds = StartingCities.challenge_funds(_start_challenge)
+			funds.set_value_no_signal(new_city_funds))
+	funds.value_changed.connect(func(value: float) -> void:
+		clear_profile.call()
+		_start_challenge = "custom"
+		challenge_btn.select(0)
+		new_city_funds = roundi(value))
+	climate_btn.item_selected.connect(func(i: int) -> void:
+		clear_profile.call()
+		new_city_climate = StartingCities.CLIMATE_IDS[i])
+	profile_btn.item_selected.connect(func(i: int) -> void:
+		if i == 0:
+			clear_profile.call()
+			return
+		var profile: Dictionary = profiles[i - 1]
+		_start_profile = str(profile["id"])
+		_start_challenge = str(profile["difficulty"])
+		_city_name = str(profile["name"])
+		name_edit.text = _city_name
+		new_city_funds = int(profile["starting_money"])
+		funds.set_value_no_signal(new_city_funds)
+		challenge_btn.select(StartingCities.CHALLENGE_IDS.find(_start_challenge))
+		new_city_climate = StartingCities.climate_id(profile)
+		climate_btn.select(StartingCities.CLIMATE_IDS.find(new_city_climate))
+		mode_btn.select(1)
+		type_btn.select(LandGen.TYPES.find(StartingCities.land_type(profile)) + 1)
+		profile_note.visible = true
+		profile_note.text = _start_profile_note(profile)
+		refresh_land.call())
+	type_btn.item_selected.connect(func(_i: int) -> void:
+		clear_profile.call()
+		refresh_land.call())
 	mode_btn.item_selected.connect(func(i: int) -> void:
+		clear_profile.call()
 		refresh_land.call()
 		# Mumbai starts in the Indian style, with its auto-rickshaws. The player can still pick another look.
 		if i == 3 and new_city_theme == CityThemes.CLASSIC:
 			new_city_theme = "indian"
 			_show_page.call_deferred("new"))
-	plot_btn.item_selected.connect(func(_i: int) -> void: refresh_land.call())
+	plot_btn.item_selected.connect(func(_i: int) -> void:
+		clear_profile.call()
+		refresh_land.call())
 	refresh_land.call()
 	_body = columns[1]
+	_body.add_child(UiTheme.label("Map preview", 18))
+	_body.add_child(picture)
+	_body.add_child(legend)
+	profile_note.visible = not _start_profile.is_empty()
+	_body.add_child(profile_note)
+	var advanced: VBoxContainer = VBoxContainer.new()
+	var expand: Button = UiTheme.button("More options: city look and rules", func() -> void:
+		_advanced_new = not _advanced_new
+		advanced.visible = _advanced_new)
+	_body.add_child(expand)
+	advanced.visible = _advanced_new
+	_body.add_child(advanced)
+	_body = advanced
 	_body.add_child(UiTheme.label("Look of the city", 16))
 	_body.add_child(_note("You can change it any time, also for one district."))
 	_build_look_list()
-	_body = columns[2]
 	_body.add_child(UiTheme.label("How the city works", 16))
 	_body.add_child(_note("You can change these any time in the menu."))
 	var rows: OptionRows = OptionRows.new()
@@ -405,9 +519,16 @@ func _build_new_page() -> void:
 	_body.add_child(rows)
 	_body = page_body
 	_gap(4)
-	_big_button("Start Building", func() -> void: new_city_requested.emit(_seed, _map_size, _city_name), true)
+	_big_button("Start Building", func() -> void:
+		funds.apply()
+		new_city_requested.emit(_seed, _map_size, _city_name), true)
 	(_body.get_child(-1) as Control).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	(_body.get_child(-1) as Control).custom_minimum_size = Vector2(240, 44)
+
+
+## Do not advertise the profile's unimplemented special rule or trade partners.
+static func _start_profile_note(profile: Dictionary) -> String:
+	return "%s start • %s terrain generator • %s climate. Applies starting funds, map and climate only." % [str(profile["difficulty"]).capitalize(), LandGen.NAMES[StartingCities.land_type(profile)], StartingCities.climate_id(profile).capitalize()]
 
 
 ## One line for each look, with what it is in words.
@@ -867,6 +988,13 @@ func _check(text: String, on: bool, change: Callable) -> void:
 func _local_time(unix: float) -> String:
 	var bias: int = int(Time.get_time_zone_from_system().get("bias", 0)) * 60
 	return Time.get_datetime_string_from_unix_time(int(unix) + bias, true).left(16)
+
+
+## A flat-land start deliberately has no hills or water.
+static func make_flat_picture() -> ImageTexture:
+	var img: Image = Image.create_empty(128, 128, false, Image.FORMAT_RGB8)
+	img.fill(Color(0.55, 0.68, 0.40))
+	return ImageTexture.create_from_image(img)
 
 
 ## The land of one region plot as a small picture: water blue, hills darker green. Same heights the city will get.
