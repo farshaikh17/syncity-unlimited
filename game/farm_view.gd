@@ -122,6 +122,7 @@ func get_tractor_positions() -> Array[Vector3]:
 
 func rebuild() -> void:
 	if sim_world == null:
+		set_process(false)
 		return
 	_ensure_nodes()
 	_farms = LivingFarms.collect_farms(sim_world)
@@ -217,6 +218,9 @@ func rebuild() -> void:
 	field_base.set_instances(base_xforms, base_colors)
 	crop_rows.set_instances(crop_xforms, crop_colors)
 	_tractor_states = next_tractors
+	# Only working tractors need per-frame processing. Empty maps and winter fields
+	# otherwise submit the same visible_instance_count = 0 to RenderingServer each frame.
+	set_process(_working_month and not _tractor_states.is_empty())
 
 	var mm: MultiMesh = tractor_mm.multimesh
 	mm.instance_count = _tractor_states.size()
