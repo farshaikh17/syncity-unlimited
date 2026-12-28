@@ -87,7 +87,9 @@ func open(p_region: RegionMap, p_world: SimWorld, title_mode: bool = false) -> v
 			var plan: PackedByteArray = p.get("plan", PackedByteArray())
 			if plan.size() == RegionMap.PLAN_SIZE * RegionMap.PLAN_SIZE:
 				_cache_plan(int(p["id"]), plan)
-			elif not str(p.get("save", "")).is_empty():
+			# Even a painted city may have a newer automatic/recovery save.
+			# The current live city is already recorded before the menu opens.
+			if not str(p.get("save", "")).is_empty() and (p_world == null or int(p["id"]) != p_region.current_plot):
 				_legacy_plans.append(int(p["id"]))
 	_selected = p_region.current_plot if p_world != null else -1
 	_hover = -1
@@ -288,9 +290,11 @@ func _update_info() -> void:
 	var line: String = "%s  ·  %s plot (%d x %d tiles)" % [str(p["name"]), size_name, int(p["w"]), int(p["h"])]
 	match str(p["status"]):
 		"player":
-			line += "  ·  your city, %s people" % UiTheme.number(int(p["pop"]))
+			line += "  ·  your city, %s people" % UiTheme.number(_display_population(p))
 			if not _plans.has(id):
 				line += "\nLoading saved layout…" if _legacy_plans.has(id) else "\nSaved skyline (layout unavailable)"
+			elif _title_mode and _legacy_plans.has(id):
+				line += "\nChecking latest save…"
 		"town":
 			line += "  ·  a town of %s people. Build here to start your own city" % UiTheme.number(int(p["pop"]))
 		_:
@@ -362,8 +366,14 @@ func _draw_map() -> void:
 		_canvas.draw_string_outline(font, r.position + Vector2(6, 16), str(p["name"]), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 8, letters, 4, Color(0, 0, 0, 0.8))
 		_canvas.draw_string(font, r.position + Vector2(6, 16), str(p["name"]), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 8, letters, name_col)
 		if status != "free":
-			_canvas.draw_string_outline(font, r.position + Vector2(6, 32), UiTheme.number(int(p["pop"])), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 12, 3, Color(0, 0, 0, 0.8))
-			_canvas.draw_string(font, r.position + Vector2(6, 32), UiTheme.number(int(p["pop"])), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 12, UiTheme.TEXT)
+			_canvas.draw_string_outline(font, r.position + Vector2(6, 32), UiTheme.number(_display_population(p)), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 12, 3, Color(0, 0, 0, 0.8))
+			_canvas.draw_string(font, r.position + Vector2(6, 32), UiTheme.number(_display_population(p)), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 12, 12, UiTheme.TEXT)
+
+
+## Population displayed with the same snapshot as the preview. Never use this
+## preview-only field for trade, growth or any other simulation calculation.
+static func _display_population(p: Dictionary) -> int:
+	return int(p.get("plan_population", p["pop"])) if str(p["status"]) == "player" else int(p["pop"])
 
 
 ## Cache both views once, not while hovering or drawing. Legacy plans retain their

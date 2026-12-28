@@ -566,6 +566,8 @@ func record_city(plot_id: int, city_name: String, pop: int, skyline: PackedFloat
 			other["save"] = ""
 			other["name"] = "Plot %d" % i
 			other.erase("plan")
+			other.erase("plan_saved_at")
+			other.erase("plan_population")
 	var p: Dictionary = plots[plot_id]
 	p["status"] = "player"
 	p["name"] = city_name
@@ -665,6 +667,10 @@ func record_world(world: SimWorld, save_path: String) -> void:
 	record_city(world.wide.plot_id, world.city_name, world.demand_model.pop_total, RegionMap.skyline_from_world(world), save_path, RegionMap.stats_of(world))
 	if id >= 0 and id < plots.size():
 		plots[id]["plan"] = plan_from_world(world)
+		# A live snapshot supersedes older saved previews. Do not let the
+		# title screen subsequently rewind the city to its previous autosave.
+		plots[id]["plan_saved_at"] = Time.get_unix_time_from_system()
+		plots[id].erase("plan_population")
 	update_imports(world)
 
 
@@ -674,17 +680,25 @@ static func plan_from_world(world: SimWorld) -> PackedByteArray:
 	return _paint_plan(world.terrain, [world.buildings, world.services.service_buildings, world.utilities.utility_buildings], world.road_graph.road_tiles, world.transit.tracks)
 
 
-## Fill a legacy plot's preview from its newest matching saved city, without ticking,
-## binding or rewriting that city. Keep the old real skyline if no usable save exists.
+## Fill a missing preview or refresh one older than a matching saved city, without
+## ticking, binding or rewriting that city. Keep a known newer live plan or the old
+## real skyline when no usable newer snapshot exists. The timestamp and population
+## are optional preview metadata; the region's trade/settlement numbers are untouched.
 func backfill_plot_plan(plot_id: int) -> bool:
 	if plot_id < 0 or plot_id >= plots.size():
 		return false
 	var p: Dictionary = plots[plot_id]
 	var old: PackedByteArray = p.get("plan", PackedByteArray())
 	var path: String = str(p.get("save", ""))
-	if str(p["status"]) != "player" or old.size() == PLAN_SIZE * PLAN_SIZE or path.is_empty():
+	if str(p["status"]) != "player" or path.is_empty():
 		return false
+	var known_at: float = float(p.get("plan_saved_at", 0.0)) if old.size() == PLAN_SIZE * PLAN_SIZE else 0.0
 	for candidate: String in SaveFiles.newest_paths(path):
+		var header: Dictionary = SaveLoad.read_header(candidate)
+		var saved_at: float = float(header.get("saved_at", 0.0))
+		# Old JSON or old region files with no timestamp can still be decoded.
+		if known_at > 0.0 and saved_at <= known_at:
+			continue
 		var data: Dictionary = SaveLoad.read_city_data(candidate)
 		if data.is_empty() or str(data.get("city_name", "")) != str(p["name"]):
 			continue
@@ -697,6 +711,11 @@ func backfill_plot_plan(plot_id: int) -> bool:
 		var plan: PackedByteArray = plan_from_saved_data(data)
 		if plan.size() == PLAN_SIZE * PLAN_SIZE:
 			p["plan"] = plan
+			p["plan_saved_at"] = saved_at
+			if header.has("population"):
+				p["plan_population"] = int(header["population"])
+			else:
+				p.erase("plan_population")
 			return true
 	return false
 

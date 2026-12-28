@@ -80,6 +80,37 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(saved and region.plots[0].get("plan") == plan and legacy_screen._plans.has(0), "Region menu: old plot shows newest matching saved layout")
 	assert_fn.call(FileAccess.get_sha256(path) == hash and region.plots[0]["save"] == path, "Region menu: backfill never rewrites saved city or its link")
 	legacy_screen.free()
+	# A valid existing map must refresh when the actual saved city changes.
+	var newer: Dictionary = data.duplicate(true)
+	newer["runtime"]["transit"]["tracks"]["train"][Vector2i(80, 80)] = 1
+	SaveLoad._write_and_swap({"name": "Legacy plan", "saved_at": 3.0, "population": 120}, newer, auto_path)
+	var newer_plan: PackedByteArray = RegionMap.plan_from_saved_data(newer)
+	var auto_hash: String = FileAccess.get_sha256(auto_path)
+	var original_pop: int = int(region.plots[0]["pop"])
+	var fresh_screen := RegionScreen.new()
+	fresh_screen.open(region, null, true)
+	assert_fn.call(fresh_screen._plans.has(0) and fresh_screen._legacy_plans.has(0), "Region menu: existing map stays visible while newer saved layout is checked")
+	fresh_screen._selected = 0
+	fresh_screen._update_buttons()
+	fresh_screen._process(0.0)
+	assert_fn.call(newer_plan != plan and region.plots[0]["plan"] == newer_plan, "Region menu: newer matching autosave refreshes a previously painted city")
+	assert_fn.call(fresh_screen._info.text.contains("120 people") and int(region.plots[0]["pop"]) == original_pop, "Region menu: preview uses saved population without changing simulation population")
+	assert_fn.call(FileAccess.get_sha256(path) == hash and FileAccess.get_sha256(auto_path) == auto_hash, "Region menu: refreshing an existing plan does not modify either city save")
+	assert_fn.call(not region.backfill_plot_plan(0), "Region menu: current preview need not decode the same saved snapshot again")
+	fresh_screen.free()
+	var refreshed: RegionMap = RegionMap.new()
+	refreshed.from_dict(region.to_dict())
+	assert_fn.call(refreshed.plots[0]["plan_saved_at"] == 3.0 and refreshed.plots[0]["plan_population"] == 120, "Region menu: optional preview timestamp and population survive region save/load")
+	# A more recent recorded live city must not rewind to the saved snapshot.
+	region.plots[0]["plan"] = plan
+	region.plots[0]["plan_saved_at"] = 4.0
+	region.plots[0].erase("plan_population")
+	assert_fn.call(not region.backfill_plot_plan(0) and region.plots[0]["plan"] == plan, "Region menu: older autosave cannot replace a newer live preview")
+	region.current_plot = 0
+	var live_screen := RegionScreen.new()
+	live_screen.open(region, world, true)
+	assert_fn.call(not live_screen._legacy_plans.has(0), "Region menu: the current live city is not queued for a saved preview")
+	live_screen.free()
 	DirAccess.remove_absolute(auto_path)
 	DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute(dir)
