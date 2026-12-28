@@ -74,6 +74,27 @@ static func run(assert_fn: Callable) -> void:
 	var stacked_bonus: float = LivingFarms.shop_bonus_at(w, 16, 16)
 	assert_fn.call(stacked_bonus <= cap + 0.001, "Nearby shop bonus stays capped when stacking farms (%.2f <= %.2f)" % [stacked_bonus, cap])
 
+	# Empty maps should not schedule a tractor tick or submit an idle MultiMesh update every frame.
+	var empty: SimWorld = _make_world()
+	empty.month_count = 5
+	var idle_view: FarmView = FarmView.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(idle_view)
+	idle_view.setup(empty)
+	assert_fn.call(not idle_view.is_processing(), "Empty city does not process farm animation")
+	_add_farm_estate(empty, Vector2i(10, 10))
+	idle_view.rebuild()
+	assert_fn.call(idle_view.is_processing(), "Adding a farm in a working month resumes animation")
+	empty.month_count = 0
+	idle_view.rebuild()
+	assert_fn.call(not idle_view.is_processing(), "Winter farm does not process inactive tractor animation")
+	empty.month_count = 5
+	idle_view.rebuild()
+	assert_fn.call(idle_view.is_processing(), "Next working season resumes tractor animation")
+	empty.utilities.utility_buildings.clear()
+	idle_view.rebuild()
+	assert_fn.call(not idle_view.is_processing(), "Removing the last farm stops tractor animation")
+	idle_view.free()
+
 	# 3. FarmView grouped MultiMesh fields, far-away LOD simplification, and tractor pause/speed control.
 	var vw: SimWorld = _make_world()
 	_add_farm_estate(vw, Vector2i(10, 10))
