@@ -2,7 +2,39 @@
 
 Pictures of the designs, newest group first.
 
-[Advisers](#advisers) · [Parks](#parks) · [Decorations](#decorations) · [Homes](#homes) · [Industry and farms](#industry-and-farms) · [Services](#services) · [Street buildings](#street-buildings) · [Towers](#towers) · [Houses](#houses) · [In the game](#in-the-game) · [Trees](#trees) · [Target look](#target-look) · [Street items](#street-items) · [Vehicles](#vehicles) · [Earlier work](#earlier-work)
+[Farms](#farms) · [Bridges](#bridges) · [Advisers](#advisers) · [Parks](#parks) · [Decorations](#decorations) · [Homes](#homes) · [Industry and farms](#industry-and-farms) · [Services](#services) · [Street buildings](#street-buildings) · [Towers](#towers) · [Houses](#houses) · [In the game](#in-the-game) · [Trees](#trees) · [Target look](#target-look) · [Street items](#street-items) · [Vehicles](#vehicles) · [Earlier work](#earlier-work)
+
+## Farms
+
+**farm dairy sheet**
+
+![farm dairy sheet](pictures/farms_farm_dairy_sheet.jpg)
+
+**farm vineyard sheet**
+
+![farm vineyard sheet](pictures/farms_farm_vineyard_sheet.jpg)
+
+**farm orchard sheet**
+
+![farm orchard sheet](pictures/farms_farm_orchard_sheet.jpg)
+
+**farm rice sheet**
+
+![farm rice sheet](pictures/farms_farm_rice_sheet.jpg)
+
+**farm vegetable sheet**
+
+![farm vegetable sheet](pictures/farms_farm_vegetable_sheet.jpg)
+
+**farm wheat sheet**
+
+![farm wheat sheet](pictures/farms_farm_wheat_sheet.jpg)
+
+## Bridges
+
+**preview bridge stone**
+
+![preview bridge stone](pictures/bridges_preview_bridge_stone.jpg)
 
 ## Advisers
 
