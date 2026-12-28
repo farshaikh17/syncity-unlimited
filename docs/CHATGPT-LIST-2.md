@@ -15,6 +15,7 @@ Read this file from `main` at the start of every run. Do one or two jobs per run
 Safar says the screens are bad and look like a cheat tool. Think as a product designer and a player.
 U1. Mock-up pictures only, no game code yet: the main menu (which is the region map with the cities on it), the in-city screen, one open tool tray, one window and the settings. Choose clear fonts (free licence) and even spacing. Keep the bottom bar Safar approved (Style B) as the base. Show Small, Medium and Big sizes and check 1366x768, 1920x1080 and Windows display scaling. Show them to Safar and wait for a yes.
 Known facts: the screens are stretched from a 1280x720 layout, so at 1920x1080 everything is 1.5 times big, and the size setting only goes up (100, 125, 150). See `_apply_ui_scale` in `scripts/main.gd` and `max_ui_scale` in `sim/game_settings.gd`. Small must be possible.
+Also from Safar's second play (`docs/PLAYTEST-2.md`, read it): items 9, 11, 12, 14 to 21, 24 and 25 are yours. Include them in the mock-ups or fix them, and give the region-map main screen a way back to it.
 U2. Only after the yes: build it, with the size setting. Meanwhile carry on with the jobs below that do not change the look.
 
 ## First: the earlier chat's open jobs
