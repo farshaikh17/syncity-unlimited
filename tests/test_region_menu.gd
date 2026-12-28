@@ -7,6 +7,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_city_footprint_detail(assert_fn)
 	_test_region_reopen_cache(assert_fn)
 	_test_road_entry_info(assert_fn)
+	_test_title_rendering(assert_fn)
 	var mumbai: RegionMap = RegionMap.new()
 	mumbai.generate(RegionLand.MUMBAI_SEED)
 	var named: PackedStringArray = []
@@ -465,3 +466,33 @@ static func _test_road_entry_info(assert_fn: Callable) -> void:
 	screen.refresh()
 	assert_fn.call(not screen._info.text.contains("Neighbour road entry") and screen._entry_tiles.is_empty(), "Region menu: removing recorded roads updates info and markers; power crossing is not a road")
 	screen.free()
+
+
+## An opaque map must not render a whole hidden 3D city on each frame.
+static func _test_title_rendering(assert_fn: Callable) -> void:
+	var region: RegionMap = RegionMap.new()
+	region.generate(97)
+	var viewport: SubViewport = SubViewport.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(viewport)
+	var screen: RegionScreen = RegionScreen.new()
+	viewport.add_child(screen)
+	screen.open(region, null, true)
+	assert_fn.call(viewport.disable_3d and screen.visible, "Region title: opaque map suspends hidden 3D rendering")
+	screen.open(region, null, false)
+	assert_fn.call(not viewport.disable_3d, "Region title: switching to the in-game region view restores rendering")
+	screen.open(region, null, true)
+	screen.visible = false
+	assert_fn.call(not viewport.disable_3d, "Region title: direct hide on travel restores rendering")
+	screen.visible = true
+	assert_fn.call(viewport.disable_3d, "Region title: showing the same title again suspends rendering")
+	screen.hide_title()
+	assert_fn.call(not viewport.disable_3d, "Region title: Continue restores rendering")
+	viewport.disable_3d = true
+	screen.open(region, null, true)
+	screen.close()
+	assert_fn.call(viewport.disable_3d, "Region title: preserves an independently disabled 3D viewport")
+	viewport.disable_3d = false
+	screen.open(region, null, true)
+	screen.free()
+	assert_fn.call(not viewport.disable_3d, "Region title: removing an open screen releases rendering suspension")
+	viewport.free()

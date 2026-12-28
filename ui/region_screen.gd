@@ -42,11 +42,42 @@ var _legacy_plans: Array[int] = []
 var _site_profiles: Dictionary = {}
 var _entry_plot: int = -1
 var _entry_tiles: Array[Vector2i] = []
+# Only the opaque title view owns this temporary viewport setting. The
+# actual city remains intact for Continue; gameplay graphics settings stay as they were.
+var _title_render_viewport: Viewport
+var _previous_disable_3d: bool = false
 ## Sampling only, using the same buildability rule as RegionLand. No prediction
 ## of the city's future population, cost or actual building capacity.
 const SITE_SAMPLE_STEP: int = 16
 const TITLE_TOP: float = 112.0
 const TITLE_DETAILS_WIDTH: float = 340.0
+
+
+func _ready() -> void:
+	visibility_changed.connect(_sync_title_rendering)
+	_sync_title_rendering()
+
+
+func _exit_tree() -> void:
+	_release_title_rendering()
+
+
+## Do not submit the fully covered 3D city behind the painted main menu.
+## A direct visibility change (e.g. travel) also restores the viewport.
+func _sync_title_rendering() -> void:
+	if not _title_mode or not visible or not is_inside_tree():
+		_release_title_rendering()
+		return
+	if _title_render_viewport == null:
+		_title_render_viewport = get_viewport()
+		_previous_disable_3d = _title_render_viewport.disable_3d
+		_title_render_viewport.disable_3d = true
+
+
+func _release_title_rendering() -> void:
+	if is_instance_valid(_title_render_viewport):
+		_title_render_viewport.disable_3d = _previous_disable_3d
+	_title_render_viewport = null
 
 
 func open(p_region: RegionMap, p_world: SimWorld, title_mode: bool = false) -> void:
@@ -141,6 +172,7 @@ func open(p_region: RegionMap, p_world: SimWorld, title_mode: bool = false) -> v
 	_hover = -1
 	_update_buttons()
 	visible = true
+	_sync_title_rendering()
 	_canvas.queue_redraw()
 
 
