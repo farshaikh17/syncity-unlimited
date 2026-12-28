@@ -1,8 +1,8 @@
 class_name TestGooseSaveTransit
 extends RefCounted
 ## Saving test V3-766: transit lines survive a save -> load round trip.
-## Build a road and a bus line through the command bus, save, load into a new
-## world, and check the line is still there with its mode and stops.
+## Build a road and transit lines (bus, metro) through the command bus, save, load into a new
+## world, and check the lines are still there with their mode and stops.
 
 static func run(assert_fn: Callable) -> void:
 	var world: SimWorld = SimWorld.new(42, 32, 32)
@@ -25,3 +25,5 @@ static func run(assert_fn: Callable) -> void:
 		var stops: Array = line.get("stops", []) as Array
 		assert_fn.call(stops.has(Vector2i(4, 10)) and stops.has(Vector2i(16, 10)), "SaveTest: the line's stops are still there after load")
 		assert_fn.call(int(loaded.transit.next_line_id) == 2, "SaveTest: the next line id is preserved after load")
+		assert_fn.call(loaded.state_hash() == world.state_hash(), "SaveTest: loaded city keeps the same state hash")
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
