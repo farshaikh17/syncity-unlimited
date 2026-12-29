@@ -29,6 +29,18 @@ static func run(assert_fn: Callable) -> void:
 		assert_fn.call(picture._texture != null and _matches(image, Portrait.portrait(Generator.landmark_mesh(id))), "%s card matches its real landmark mesh" % id)
 		picture.free()
 
+	for category: String in ["services", "parks"]:
+		for item: Dictionary in BottomToolbar.ITEMS[category]:
+			var id: String = str(item.get("service", item.get("tool", "")))
+			if id in ["day_centre", "care_home", "cemetery", "crematorium", "trees"]:
+				assert_fn.call(CardPicture.id_of(item) == id, "%s uses its own real mesh rather than another building's picture" % id)
+	# The side-menu branch already rendered these actual road meshes; both
+	# menu layouts must use precisely the same texture assets.
+	for id: String in ["street", "road", "avenue", "boulevard", "grand_boulevard", "one_way", "highway", "expressway", "bridge", "tunnel", "roundabout", "footbridge", "flyover", "ramp", "interchange", "cloverleaf", "trumpet"]:
+		var picture: CardPicture = CardPicture.create(id)
+		assert_fn.call(picture._texture != null and picture._texture.get_size() == Vector2(256, 152), "%s uses the existing real road mesh card" % id)
+		picture.free()
+
 
 ## Allow one percent of pixels to differ slightly due to CPU raster rounding.
 static func _matches(a: Image, b: Image) -> bool:

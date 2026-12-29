@@ -3,7 +3,7 @@ extends SceneTree
 ## godot --headless --path . --script res://tools/make_transit_card_pictures.gd
 ## An optional output directory after -- keeps regeneration out of the repo.
 const Portrait = preload("res://tools/card_mesh_portrait.gd")
-const LANDMARKS: Array[String] = ["casino", "casino_resort", "geothermal_plant", "footpath", "cycle_path"]
+const LANDMARKS: Array[String] = ["casino", "casino_resort", "geothermal_plant", "footpath", "cycle_path", "sewage_plant", "sewage_outlet", "power_line", "day_centre", "care_home", "cemetery", "crematorium", "trees"]
 const IDS: Array[String] = ["bus", "tram", "metro", "train", "highspeed", "ferry", "skytrain"]
 
 
@@ -36,7 +36,13 @@ func _run() -> void:
 
 
 static func landmark_mesh(id: String) -> Mesh:
-	var file: String = "utilities" if id == "geothermal_plant" else "services"
+	# The tree brush uses a representative existing broadleaf model, not a park.
+	if id == "trees":
+		return TreeModels.species(0)
+	# A power line on empty land uses this existing steel pylon in UtilityView.
+	if id == "power_line":
+		return LandmarkBuilder.get_mesh("steel_pylon", Vector2i.ONE, 8.0)
+	var file: String = "utilities" if id in ["geothermal_plant", "sewage_plant", "sewage_outlet"] else "services"
 	var defs: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % file)) as Dictionary
 	var dimensions: Array = defs[id]["size"]
 	return LandmarkBuilder.get_mesh(id, Vector2i(int(dimensions[0]), int(dimensions[1])), 8.0)
