@@ -584,7 +584,15 @@ func _capture_transport(shot: String) -> void:
 		panel.visible = true
 		(_main.get("tool_controller") as ToolController).tile_clicked.emit(tile)
 	else:
-		push_warning("No transport stop in showcase")
+		# The showcase may have no lines; show the actual first-stop workflow
+		# rather than photographing an empty city.
+		for tile: Vector2i in _world.road_graph.road_tiles:
+			if _world.command_bus.place_bus_stop(tile):
+				_cam_rig.position = _world.terrain.tile_to_world(tile.x, tile.y)
+				_cam_rig._apply_transform()
+				(_main.get("tool_controller") as ToolController).tile_clicked.emit(tile)
+				return
+		push_warning("No transport stop in showcase: " + _world.last_action_error)
 
 
 ## Actual preview signals and authoritative path search, no fabricated price.

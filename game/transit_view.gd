@@ -149,6 +149,15 @@ func _rebuild() -> void:
 				_emit_stop(stop_st, at_stop, mode, col, waiting, i, heading)
 			any_stop = true
 		_spawn_vehicles(line, mode, col, total)
+	# A paid-for first bus stop is a physical stop even before its partner
+	# exists. Use the same shelter as an active line, without phantom riders.
+	var bus_color: Color = Color(str(sim_world.transit.get_def("bus").get("color", "#ffffff")))
+	for waiting: Variant in sim_world.transit.pending_stops:
+		var tile: Vector2i = waiting as Vector2i
+		if not sim_world.road_graph.has_road(tile) or sim_world.transit._has_stop("bus", tile):
+			continue
+		_emit_stop(stop_st, tile, "bus", bus_color, 0.0, 0, Vector3.RIGHT)
+		any_stop = true
 	if any_route:
 		route_st.generate_normals()
 		_route_mi.mesh = route_st.commit()
