@@ -30,6 +30,11 @@ static func run(check: Callable) -> void:
 	check.call(toolbar._preview_picture.picture_id == "fire_station" and toolbar._preview_picture.has_picture(), "Separate preview uses the same real card picture")
 	check.call(toolbar._info_stats.text.contains("$1,200") and toolbar._info_stats.text.contains("$80"), "Preview uses actual fire station construction and monthly upkeep prices")
 	check.call(toolbar._preview_panel.visible, "Preview is visible with the tray")
+	var description: ScrollContainer = toolbar._info.get_parent() as ScrollContainer
+	check.call(description != null and not description.is_ancestor_of(toolbar._info_name) and not description.is_ancestor_of(toolbar._info_stats),
+		"Build preview title and real price/upkeep stay outside the scrollable description")
+	check.call(description != null and description.focus_mode == Control.FOCUS_ALL,
+		"Long build descriptions are keyboard-scrollable without hiding price")
 	check.call(BottomToolbar.card_layout(6, 1052.0).x == 6.0, "Six normal-width tray cards fit in one row")
 	toolbar.fold_tray()
 	check.call(not toolbar._preview_panel.visible and not toolbar._tray.visible, "Folding the tray hides the preview too")

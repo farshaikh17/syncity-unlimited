@@ -19,6 +19,7 @@ func run() -> void:
 	vp.add_child(ticker)
 	ticker.setup(world,null)
 	var count: int = 0
+	var previews: int = 0
 	var clipped: Array[String] = []
 	for screen: Vector2i in [Vector2i(1280,720), Vector2i(1366,768), Vector2i(1920,1080), Vector2i(2560,1440)]:
 		vp.size = screen
@@ -51,10 +52,20 @@ func run() -> void:
 							count += 1
 							if title.get_line_count() > 2 or title.get_line_count() * title.get_line_height() > title.size.y + 1 or caption.get_line_count() * caption.get_line_height() > caption.size.y + 1 or words.get_global_rect().end.y > b.get_global_rect().end.y - BottomToolbar.CARD_PADDING + 1 or words.get_global_rect().end.x > b.get_global_rect().end.x - BottomToolbar.CARD_PADDING + 1:
 								clipped.append("%s at %s right=%s: title %s, price %s, card %s" % [title.text, screen, right, title.size, caption.size, b.size])
+							toolbar._explain(b)
+							for i: int in range(2):
+								await process_frame
+							var preview: Rect2 = toolbar._preview_panel.get_global_rect()
+							var title_rect: Rect2 = toolbar._info_name.get_global_rect()
+							var stats_rect: Rect2 = toolbar._info_stats.get_global_rect()
+							var info_scroll: Rect2 = (toolbar._info.get_parent() as ScrollContainer).get_global_rect()
+							previews += 1
+							if title_rect.end.y > preview.end.y or toolbar._info_name.get_line_count() * toolbar._info_name.get_line_height() > toolbar._info_name.size.y + 1 or (toolbar._info_stats.visible and (stats_rect.end.y > info_scroll.position.y or toolbar._info_stats.get_line_count() * toolbar._info_stats.get_line_height() > toolbar._info_stats.size.y + 1)) or info_scroll.end.y > preview.end.y or preview.end.y > toolbar._tray.get_global_rect().end.y:
+								clipped.append("Preview title/cost clipped for %s at %s right=%s" % [title.text, screen, right])
 						if toolbar._next_page.disabled:
 							break
 						toolbar._next_page.pressed.emit()
-	print("Cards checked ",count, " clipping ",clipped)
+	print("Cards checked ",count, " previews checked ", previews, " clipping ",clipped)
 	vp.free()
 	controller.free()
 	quit(0 if clipped.is_empty() else 1)

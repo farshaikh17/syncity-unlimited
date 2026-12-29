@@ -683,14 +683,12 @@ func _build_ui() -> void:
 	var preview_body: MarginContainer = preview_pair[1] as MarginContainer
 	_preview_panel.size_flags_vertical = Control.SIZE_SHRINK_END
 	tray_box.add_child(_preview_panel)
-	var details := ScrollContainer.new()
-	details.custom_minimum_size = Vector2(0, 80)
-	details.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	preview_body.add_child(details)
+	# Keep the title and real cost/upkeep visible. Only the explanation
+	# scrolls when there's more text than the drawer can show.
 	var detail_column := VBoxContainer.new()
 	detail_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	detail_column.add_theme_constant_override("separation", 6)
-	details.add_child(detail_column)
+	preview_body.add_child(detail_column)
 	_info_name = UiTheme.label("", 15, UiTheme.HEADLINE)
 	_info = UiTheme.label("", 13, UiTheme.MUTED)
 	_info_stats = UiTheme.label("", 13)
@@ -701,9 +699,18 @@ func _build_ui() -> void:
 	# The selected row already contains the same picture; keep its data but avoid duplicating it.
 	_preview_picture.hide()
 	detail_column.add_child(_preview_picture)
-	for label: Label in [_info_stats, _info]:
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		detail_column.add_child(label)
+	_info_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail_column.add_child(_info_stats)
+	var details: ScrollContainer = ScrollContainer.new()
+	details.name = "ToolDescriptionScroll"
+	details.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	details.custom_minimum_size.y = 56.0
+	details.follow_focus = true
+	UiTheme.enable_keyboard(details)
+	detail_column.add_child(details)
+	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	details.add_child(_info)
 	# Both layers tuck away together when the player picks a tool or draws.
 	_tray.visibility_changed.connect(_sync_preview_visibility)
 	_options_panel.visibility_changed.connect(_sync_preview_visibility)
@@ -1067,6 +1074,8 @@ func _explain(btn: Button) -> void:
 	if int(def.get("jobs", def.get("landmark_jobs", 0))) > 0:
 		rows.append("Jobs    %s" % UiTheme.number(int(def.get("jobs", def.get("landmark_jobs", 0)))))
 	_info_stats.text = "\n".join(rows)
+	_info_stats.visible = not rows.is_empty()
+	(_info.get_parent() as ScrollContainer).scroll_vertical = 0
 
 
 func _paint_cards() -> void:
