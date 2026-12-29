@@ -175,6 +175,17 @@ func _ready() -> void:
 	world_host.name = "WorldHost"
 	add_child(world_host)
 	world_host.attach(self)
+	world_host.resource_view.deposit_brush = cheat_panel.active_deposit_brush
+	cheat_panel.brush_changed.connect(func(active: bool) -> void:
+		if active:
+			tool_controller.tool_state.set_mode(ToolState.Mode.NONE)
+		tool_controller.set_process_unhandled_input(not active and not world_host.tools.is_active()))
+	world_host.tools.tool_changed.connect(func(active: bool) -> void:
+		if active:
+			cheat_panel.cancel_deposit_brush())
+	tool_controller.tool_state.mode_changed.connect(func(mode: ToolState.Mode) -> void:
+		if mode != ToolState.Mode.NONE:
+			cheat_panel.cancel_deposit_brush())
 	world_host.panel.weather_changed.connect(top_bar.set_weather)
 	top_bar.world_toggled.connect(world_host.panel.toggle)
 	ai_player = AiPlayer.new()
@@ -373,6 +384,7 @@ func _set_playing(on: bool) -> void:
 		layer.visible = on
 	world_host.set_playing(on)
 	if not on:
+		cheat_panel.close()
 		consequence_card.hide()
 		tool_controller.cancel_confirmed()
 		budget_panel.visible = false

@@ -144,6 +144,8 @@ func _run_captures() -> void:
 		shots.append({"name": "ui_bridge_retrofit", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_transport_stop", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_transport_menu", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		for name: String in ["ui_flyover_blocked", "ui_flyover_allowed", "ui_deposit_coal", "ui_deposit_oil"]:
+			shots.append({"name": name, "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 
 
 	var report: Dictionary = {
@@ -161,7 +163,7 @@ func _run_captures() -> void:
 	}
 
 	for shot: Dictionary in shots:
-		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]) in ["ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_new_city", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu"])):
+		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]) in ["ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_new_city", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu", "ui_flyover_blocked", "ui_flyover_allowed", "ui_deposit_coal", "ui_deposit_oil"])):
 			continue
 		_apply_shot(shot)
 		await _wait_frames(2 if str(shot["name"]) == "ui_settings_applying" else FRAMES_PER_SHOT)
@@ -269,6 +271,10 @@ func _apply_shot(shot: Dictionary) -> void:
 		_capture_bridge(str(shot["name"]))
 	elif str(shot["name"]).begins_with("ui_transport_"):
 		_capture_transport(str(shot["name"]))
+	elif str(shot["name"]).begins_with("ui_flyover_"):
+		_capture_flyover_hint(str(shot["name"]) == "ui_flyover_allowed")
+	elif str(shot["name"]).begins_with("ui_deposit_"):
+		_capture_deposit(str(shot["name"]).trim_prefix("ui_deposit_"))
 	elif str(shot["name"]) == "ui_cheat_warning":
 		(_main.get_node("BudgetPanel") as BudgetPanel).close()
 		var cheats: CheatPanel = _main.get_node("CheatPanel") as CheatPanel
@@ -507,3 +513,67 @@ func _capture_transport(shot: String) -> void:
 		(_main.get("tool_controller") as ToolController).tile_clicked.emit(tile)
 	else:
 		push_warning("No transport stop in showcase")
+
+
+## Actual preview signals and authoritative path search, no fabricated price.
+## The scripted screenshot positions the tooltip in view; no manual click
+## or mouse motion is claimed.
+func _capture_flyover_hint(allowed: bool) -> void:
+	(_main.get_node("MainMenu") as MainMenu).close()
+	(_main.get_node("CheatPanel") as CheatPanel).close()
+	(_main.get_node("BuildingInfoPanel") as BuildingInfoPanel)._hide()
+	(_main.get_node("AdvisorPanel") as AdvisorPanel).close()
+	var transit_panel: TransitPanel = _main.get_node("TransitPanel") as TransitPanel
+	if transit_panel.is_open():
+		transit_panel.toggle_visible()
+	_toolbar.open_category("select")
+	_world.funds = 5000000 # showcase-only test treasury
+	var ctl: ToolController = _main.get("tool_controller")
+	var rg: RoadGraph = _world.road_graph
+	for start: Vector2i in rg.road_tiles:
+		if rg.get_level(start) != RoadGraph.LEVEL_GROUND or rg.is_junction(start):
+			continue
+		for step: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
+			var end: Vector2i = start + step * 10
+			if not rg.has_road(end):
+				continue
+			var plan: Dictionary = Flyovers.plan(rg, start, end)
+			if not str(plan["problem"]).is_empty() or not plan["add"]:
+				continue
+			ctl.tool_state.set_mode(ToolState.Mode.FLYOVER)
+			ctl.tool_state.begin_drag(start)
+			ctl.tool_state.hovered_tile = end if allowed else start + step * 2
+			ctl._refresh_highlight()
+			_cam_rig.position = _world.terrain.tile_to_world(start.x + step.x * 5, start.y + step.y * 5)
+			_cam_rig._apply_transform()
+			var hint: ToolHint = _main.get_node("ToolHint") as ToolHint
+			hint.set_process(false)
+			hint._panel.visible = hint._has_preview
+			hint._panel.position = Vector2(24, 115)
+			return
+	push_warning("No valid flyover capture fixture")
+
+
+func _capture_deposit(kind: String) -> void:
+	var ctl: ToolController = _main.get("tool_controller")
+	ctl.tool_state.set_mode(ToolState.Mode.NONE)
+	(_main.get_node("ToolHint") as ToolHint).set_process(true)
+	_toolbar.open_category("select")
+	var panel: CheatPanel = _main.get_node("CheatPanel") as CheatPanel
+	if not panel.is_open():
+		panel.toggle_visible()
+	panel.choose_deposit_brush(kind)
+	# Use a real dry, unoccupied showcase tile and paint once through the UI.
+	for y: int in range(15, _world.height - 15):
+		for x: int in range(15, _world.width - 15):
+			var tile: Vector2i = Vector2i(x, y)
+			var i: int = y * _world.width + x
+			if _world.terrain.is_water_tile(x, y) or _world.road_graph.has_road(tile) or _world.deposits.amount(kind, tile) > 100:
+				continue
+			if _world.tile_to_building[i] >= 0 or _world.utilities.tile_to_utility[i] >= 0 or _world.services.tile_to_service[i] >= 0:
+				continue
+			if panel.paint_at(tile):
+				_cam_rig.position = _world.terrain.tile_to_world(x, y)
+				_cam_rig._apply_transform()
+				return
+	push_warning("No dry deposit capture fixture")

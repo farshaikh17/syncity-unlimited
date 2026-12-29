@@ -5,6 +5,7 @@ extends CanvasLayer
 ## and (when the world has deposits) coal, oil and ore. Nothing here is on in a new city.
 
 signal brush_chosen()
+signal brush_changed(active: bool)
 
 const RESOURCES: Array = [["coal", "Coal"], ["oil", "Oil"], ["ore", "Ore"], ["farmland", "Farmland"]]
 
@@ -23,9 +24,11 @@ var _quiet_labels: Array[Label] = []
 var _brush_box: VBoxContainer
 var _brush_kind: String = ""
 var _brush_radius: int = 3
+var _stop_brush: Button
 
 
 func setup(p_world: SimWorld, p_tools: WorldTools, p_buildings: BuildingView, p_camera_rig: CameraRig = null) -> void:
+	cancel_deposit_brush()
 	_world = p_world
 	_camera_rig = p_camera_rig
 	_tools = p_tools
@@ -37,8 +40,10 @@ func setup(p_world: SimWorld, p_tools: WorldTools, p_buildings: BuildingView, p_
 func toggle_visible() -> void:
 	if _panel == null:
 		return
-	_panel.visible = not _panel.visible
 	if _panel.visible:
+		close()
+	else:
+		_panel.show()
 		_sync()
 
 
@@ -47,6 +52,7 @@ func is_open() -> bool:
 
 
 func close() -> void:
+	cancel_deposit_brush()
 	if _panel != null:
 		_panel.visible = false
 
@@ -54,6 +60,34 @@ func close() -> void:
 func has_deposits() -> bool:
 	var d: Variant = _world.get("deposits") if _world != null else null
 	return d != null and (d as Object).has_method("paint")
+
+
+## The overlay and input owner use the same selection, not panel visibility.
+func active_deposit_brush() -> String:
+	return _brush_kind if visible else ""
+
+
+func choose_deposit_brush(kind: String) -> void:
+	if not ResourceSystem.KINDS.has(kind) or not has_deposits():
+		return
+	if _tools != null:
+		_tools.set_none()
+	_brush_kind = kind
+	_stop_brush.disabled = false
+	_note.text = "Click dry land to add %s. The coloured tiles show %s. Esc stops." % [kind, kind]
+	brush_changed.emit(true)
+	brush_chosen.emit()
+
+
+func cancel_deposit_brush() -> void:
+	if _brush_kind.is_empty():
+		return
+	_brush_kind = ""
+	if _stop_brush != null:
+		_stop_brush.disabled = true
+	if _note != null:
+		_note.text = "Brush put away."
+	brush_changed.emit(false)
 
 
 ## Put a deposit where the player clicked. Only does anything when the world has deposits.
@@ -66,11 +100,11 @@ func paint_at(tile: Vector2i) -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _brush_kind == "" or _camera_rig == null or not has_deposits():
+	if active_deposit_brush().is_empty() or _camera_rig == null or not has_deposits():
 		return
 	if event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_ESCAPE:
-		_brush_kind = ""
-		_note.text = "Brush put away."
+		cancel_deposit_brush()
+		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		var pos: Vector2 = (event as InputEventMouseButton).position
@@ -78,7 +112,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		var t: Vector2i = TilePicking.ray_to_tile(cam.project_ray_origin(pos), cam.project_ray_normal(pos), _world.terrain)
 		if t.x >= 0 and paint_at(t):
 			_note.text = "%s added. Press Esc to stop." % _brush_kind.capitalize()
-			get_viewport().set_input_as_handled()
+		else:
+			_note.text = "Nothing added here. Choose dry land that is not full. Esc stops."
+		# A click with this brush must not also select or place a building.
+		get_viewport().set_input_as_handled()
 
 
 func _sync() -> void:
@@ -92,7 +129,8 @@ func _sync() -> void:
 	(_checks["disasters"] as CheckBox).set_pressed_no_signal(_world.wide.disasters.enabled)
 	(_checks["lasting"] as CheckBox).set_pressed_no_signal(not _world.options.resources_run_out)
 	_brush_box.visible = has_deposits()
-	_note.text = "Cheats used in this city." if c.has_used() else "No cheat has been used."
+	if _brush_kind.is_empty():
+		_note.text = "Cheats used in this city." if c.has_used() else "No cheat has been used."
 	_update_eligibility()
 
 
@@ -110,6 +148,9 @@ func _build_ui() -> void:
 	if _panel != null:
 		return
 	layer = 6
+	visibility_changed.connect(func() -> void:
+		if not visible:
+			cancel_deposit_brush())
 	var root: Control = Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -209,13 +250,11 @@ func _build_ui() -> void:
 	res.add_child(_quiet_label("Add", 15))
 	for pair: Array in RESOURCES:
 		var kind: String = str(pair[0])
-		res.add_child(UiTheme.button(str(pair[1]), func() -> void:
-			_brush_kind = kind
-			if _tools != null:
-				_tools.set_none()
-			_note.text = "Click the map to add %s. Esc stops." % kind
-			brush_chosen.emit()))
+		res.add_child(UiTheme.button(str(pair[1]), choose_deposit_brush.bind(kind)))
 	_brush_box.add_child(res)
+	_stop_brush = UiTheme.button("Stop painting", cancel_deposit_brush)
+	_stop_brush.disabled = true
+	_brush_box.add_child(_stop_brush)
 	var lasting: CheckBox = CheckBox.new()
 	lasting.text = "Coal, oil and ore never run out"
 	lasting.toggled.connect(func(on: bool) -> void:
@@ -256,6 +295,7 @@ func _refresh_label_colours() -> void:
 
 
 func _use_terrain(tool_id: int) -> void:
+	cancel_deposit_brush()
 	if _tools != null:
 		_world.cheats.used = true
 		_tools.use_terrain(tool_id, _brush_radius)
