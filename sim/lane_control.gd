@@ -8,6 +8,7 @@ const AHEAD: int = 2
 const RIGHT: int = 4
 const ALL: int = 7
 const MAX_LANES: int = 4
+const COST: int = 100
 ## What a lane is worth by the number of ways its cars go: one waiting to turn holds up those behind it.
 const WORTH: Array[float] = [0.0, 1.0, 0.85, 0.75]
 const LANES_OF: Dictionary = {"street": 1, "road": 1, "avenue": 2, "highway": 3, "boulevard": 3, "grand_boulevard": 4, "expressway": 4}
@@ -226,6 +227,9 @@ static func apply(world: SimWorld, payload: Dictionary) -> bool:
 	var rg: RoadGraph = world.road_graph
 	if not can_control(rg, node):
 		return world._fail_action("Click a junction, where three or more roads meet")
+	if world.funds < COST:
+		return world._fail_action("Not enough funds for lane change")
+	world.funds -= COST
 	var layout: Array = payload.get("lanes", []) as Array
 	if layout.is_empty():
 		rg.extras.lanes.erase(node)
@@ -242,7 +246,12 @@ static func apply(world: SimWorld, payload: Dictionary) -> bool:
 		for arm_v: Variant in at:
 			same = same and saved[int(arm_v)] == usual(lane_count(rg, int(at[arm_v])), movements(rg, node, at, int(arm_v)))
 		if same:
-			return apply(world, {"tile": node})
+			rg.extras.lanes.erase(node)
+			rg.extras.lane_fit.erase(node)
+			rg.extras.turned_away.erase(node)
+			world.funds += COST
+			world.last_action_error = ""
+			return true
 		rg.extras.lanes[node] = saved
 		var turns: PackedFloat32Array = count_turns(world, node)
 		rg.extras.lane_fit[node] = fit(rg, node, turns)

@@ -29,6 +29,9 @@ var preview_building: Dictionary = {}
 var _highlight_mm: MultiMeshInstance3D
 var reach_ring: ReachRing = ReachRing.new()
 var _highlight_mat: StandardMaterial3D
+## A see-through copy of the building under the mouse, coloured by whether it fits.
+var _ghost: MeshInstance3D
+var _ghost_mat: StandardMaterial3D
 var _right_press: Vector2 = Vector2.INF
 var _preview_ok: bool = true
 var _streets_off: bool = false
@@ -384,6 +387,11 @@ func _ensure_highlight_mesh() -> void:
 	_highlight_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_highlight_mat.vertex_color_use_as_albedo = true
 
+	_ghost_mat = StandardMaterial3D.new()
+	_ghost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_ghost_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_ghost_mat.albedo_color = Color(0.5, 0.6, 1.0, 0.35)
+
 	var quad: PlaneMesh = PlaneMesh.new()
 	quad.size = Vector2(7.6, 7.6)
 
@@ -400,6 +408,16 @@ func _ensure_highlight_mesh() -> void:
 	_highlight_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_highlight_mm)
 	add_child(reach_ring)
+
+	_ghost = MeshInstance3D.new()
+	_ghost.name = "BuildingGhost"
+	var ghost_box: BoxMesh = BoxMesh.new()
+	ghost_box.size = Vector3(1.0, 1.0, 1.0)
+	_ghost.mesh = ghost_box
+	_ghost.material_override = _ghost_mat
+	_ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ghost.visible = false
+	add_child(_ghost)
 
 
 func _refresh_highlight() -> void:
@@ -429,6 +447,31 @@ func _refresh_highlight() -> void:
 	if not tiles.is_empty() and tool_state.mode in [ToolState.Mode.SERVICE, ToolState.Mode.UTILITY] and not _is_line_tool():
 		preview_building = _building_def()
 	preview_changed.emit(text, _preview_ok)
+	_place_ghost()
+
+
+## Positions the see-through building copy under the mouse for building tools.
+func _place_ghost() -> void:
+	if _ghost == null:
+		return
+	var is_building: bool = (tool_state.mode == ToolState.Mode.SERVICE or tool_state.mode == ToolState.Mode.UTILITY) and not _is_line_tool() and tool_state.hovered_tile.x >= 0
+	var bounds: Rect2i = Rect2i(0, 0, sim_world.width, sim_world.height)
+	if not is_building or not bounds.has_point(tool_state.hovered_tile):
+		_ghost.visible = false
+		return
+	var def: Dictionary = _building_def()
+	var sz_arr: Array = def.get("size", [1, 1]) as Array
+	var ts: float = sim_world.terrain.tile_size
+	var sx: float = maxf(0.5, float(int(sz_arr[0])) * ts)
+	var sy: float = maxf(0.5, float(int(sz_arr[1])) * ts)
+	var box: BoxMesh = _ghost.mesh as BoxMesh
+	if box != null:
+		box.size = Vector3(sx, 1.0, sy)
+	var pos: Vector3 = sim_world.terrain.tile_to_world(tool_state.hovered_tile.x, tool_state.hovered_tile.y)
+	pos.y = maxf(pos.y, sim_world.terrain.sea_level) + 0.55
+	_ghost.global_transform = Transform3D(Basis.IDENTITY, pos)
+	_ghost_mat.albedo_color = Color(0.5, 0.6, 1.0, 0.35) if _preview_ok else Color(1.0, 0.3, 0.3, 0.45)
+	_ghost.visible = true
 
 
 ## All tiles where the currently selected Geothermal or Dam tool can build.
