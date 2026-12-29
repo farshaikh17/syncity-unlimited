@@ -29,3 +29,5 @@ Read this file from `main` at the start of every run. Runs are every 2 hours. Ta
 17. Approved textures (wooden shingle roof, timber board wall, green planted roof) used on the buildings they fit.
 18. Bankruptcy, fire and disaster states are clearly visible on the buildings themselves.
 19. A repeatable picture tool: the same views of three sample cities, so before and after can be compared.
+
+When every job here is done, take items from the "Hidden or half-built" part of `docs/HIDDEN-AND-LATER.md`, following its claim rule.
