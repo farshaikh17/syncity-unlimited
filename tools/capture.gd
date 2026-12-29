@@ -591,6 +591,15 @@ func _capture_bus_spacing() -> void:
 		panel.toggle_visible()
 	_toolbar.open_category("transit")
 	var ctl: ToolController = _main.get("tool_controller")
+	# Use the actual card's press handler rather than overriding the tool
+	# behind an open tray. That folds the tray and selects Bus consistently.
+	for btn_v: Variant in _toolbar._cards.keys():
+		if str((_toolbar._cards[btn_v] as Dictionary).get("transit", "")) == "bus":
+			(btn_v as Button).pressed.emit()
+			break
+	if ctl.tool_state.transit_mode != "bus" or not _toolbar.is_folded():
+		push_warning("Bus card unavailable for capture")
+		return
 	# The showcase need not have a bus route. Build a real lone stop on its
 	# existing road, as a player would, then hover the road tile beside it.
 	_world.funds = 5000000 # showcase-only treasury
@@ -606,8 +615,6 @@ func _capture_bus_spacing() -> void:
 				continue
 			if not _world.transit.bus_stop_problem(_world, tile).begins_with("Too close"):
 				continue
-			ctl.tool_state.set_mode(ToolState.Mode.TRANSIT)
-			ctl.tool_state.transit_mode = "bus"
 			ctl.tool_state.hovered_tile = tile
 			ctl._refresh_highlight()
 			_cam_rig.position = _world.terrain.tile_to_world(stop.x, stop.y)
