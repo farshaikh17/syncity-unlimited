@@ -99,10 +99,6 @@ const ITEMS: Dictionary = {
 		{"label": "Factories", "display_label": "Medium Density Industry", "density": "Medium", "zone": Zones.Type.INDUSTRIAL_MEDIUM, "text": "Medium factories. Many jobs, dirty air. Zoning costs nothing — factories grow here by themselves."},
 		{"label": "Heavy Industry", "display_label": "High Density Industry", "density": "High", "zone": Zones.Type.INDUSTRIAL_HIGH, "text": "Heavy industry. Most jobs, needs cheap land. Zoning costs nothing — buildings grow by themselves."},
 		{"label": "Remove Zone", "zone": Zones.Type.NONE, "text": "Clears zoning. Buildings, roads and utilities stay."},
-		{"label": "Farm Estate", "service": "farm_estate", "text": "Grows crops. Build on fertile land. Placed directly (costs money to build and run)."},
-		{"label": "Coal Mine", "service": "coal_mine", "text": "Digs coal. Build on a coal deposit."},
-		{"label": "Oil Well", "service": "oil_well", "text": "Pumps oil and gas. Build on an oil field."},
-		{"label": "Ore Mine", "service": "ore_mine", "text": "Digs ore to sell. Build on an ore deposit."},
 		{"label": "Steel Mill", "service": "steel_mill", "text": "Makes steel from your coal and ore."},
 		{"label": "Plastics Plant", "service": "plastics_plant", "text": "Makes plastics from your oil and gas."},
 		{"label": "Electronics", "service": "electronics_factory", "text": "Makes electronics from steel and plastics."},
@@ -118,6 +114,10 @@ const ITEMS: Dictionary = {
 		{"label": "Nuclear Plant", "service": "nuclear_plant", "text": "Clean power for a huge city."},
 		{"label": "Geothermal Plant", "service": "geothermal_plant", "text": "Clean steady power from hot ground."},
 		{"label": "Power Line", "service": "power_line", "text": "Only for gaps without a road."},
+		{"label": "Farm Estate", "service": "farm_estate", "text": "Grows crops. Build on fertile land. Placed directly (costs money to build and run)."},
+		{"label": "Coal Mine", "service": "coal_mine", "text": "Digs coal. Build on a coal deposit."},
+		{"label": "Oil Well", "service": "oil_well", "text": "Pumps oil and gas. Build on an oil field."},
+		{"label": "Ore Mine", "service": "ore_mine", "text": "Digs ore to sell. Build on an ore deposit."},
 	],
 	"water": [
 		{"label": "Water Tower", "service": "water_tower", "text": "Works anywhere."},
@@ -213,11 +213,10 @@ const ITEMS: Dictionary = {
 
 const GROUPS: Array[Array] = [
 	["select"],
-	["roads", "traffic"],
+	["roads", "traffic", "transit"],
 	["homes", "shops", "industry"],
 	["power", "water"],
 	["services", "schools"],
-	["transit"],
 	["parks", "waterfront"],
 	["rewards", "special", "future"],
 	["bulldoze"],
@@ -225,11 +224,10 @@ const GROUPS: Array[Array] = [
 
 const DOCK_GROUPS: Array[Dictionary] = [
 	{"id": "select", "icon": "select", "label": "Select", "tip": "Select buildings to inspect them · press 1", "cats": ["select"]},
-	{"id": "roads", "icon": "roads", "label": "Roads", "tip": "Roads, ramps and traffic tools · press 2 or J", "cats": ["roads", "traffic"]},
+	{"id": "transport", "icon": "roads", "label": "Transport", "tip": "Roads, traffic tools and transit · press 2 or J or T", "cats": ["roads", "traffic", "transit"]},
 	{"id": "zones", "icon": "zones", "label": "Zones", "tip": "Homes, shops and industry · press 3, 4 or 5", "cats": ["homes", "shops", "industry"]},
 	{"id": "utilities", "icon": "power", "label": "Utilities", "tip": "Power and water · press 6 or 7", "cats": ["power", "water"]},
 	{"id": "services", "icon": "services", "label": "Services", "tip": "Police, fire, health, rubbish and schools · press 8 or 9", "cats": ["services", "schools"]},
-	{"id": "transport", "icon": "transit", "label": "Transport", "tip": "Buses, trams, metro, trains and ferries · press T", "cats": ["transit"]},
 	{"id": "parks", "icon": "parks", "label": "Parks", "tip": "Parks and waterfronts make homes nearby worth more · press 0 or W", "cats": ["parks", "waterfront"]},
 	{"id": "landmarks", "icon": "rewards", "label": "Landmarks", "tip": "Rewards, specialities and future towers", "cats": ["rewards", "special", "future"]},
 	{"id": "bulldoze", "icon": "bulldoze", "label": "Bulldoze", "tip": "Remove roads, zones or buildings · press X", "cats": ["bulldoze"]},
