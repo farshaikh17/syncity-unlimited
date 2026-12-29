@@ -212,6 +212,7 @@ func _wreck(world: SimWorld, ev: Dictionary, bid: int, destroy: bool) -> void:
 	elif not bool(b.get("abandoned", false)):
 		world.aging.vacate(b)
 		b["abandoned"] = true
+		b["damaged"] = true # cleared when somebody moves back in; only drawn, the sim reads "abandoned"
 		b["recovery_months"] = 0
 		world.building_state_changed.emit(bid)
 		world.traffic.dirty = true

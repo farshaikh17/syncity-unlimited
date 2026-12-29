@@ -162,6 +162,7 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 				b["recovery_months"] = rec
 				if rec >= recovery_months:
 					b["abandoned"] = false
+					b.erase("damaged")
 					if cat == Zones.Category.RESIDENTIAL:
 						world.aging.set_mix(b, arrivals)
 						free_jobs -= returning_workers

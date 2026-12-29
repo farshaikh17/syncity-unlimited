@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, depth_test_disabled, fog_disabled, cull_disabled, shadows_disabled;
 
-// COLOR.rgb = badge colour, INSTANCE_CUSTOM.x = glyph (0 bolt, 1 drop, 2 briefcase, 3 empty house)
+// COLOR.rgb = badge colour, INSTANCE_CUSTOM.x = glyph (0 bolt, 1 drop, 2 briefcase, 3 empty house, 4 warning, 5 coin)
 uniform float pixels = 22.0;
 
 varying flat int v_glyph;
@@ -40,6 +40,12 @@ void fragment() {
 		g = min(length(p - vec2(0.0, -0.16)) - 0.32, max(abs(p.x) - mix(0.31, 0.0, t), max(-0.16 - p.y, p.y - 0.5)));
 	} else if (v_glyph == 2) {
 		g = min(box(p, vec2(0.0, -0.08), vec2(0.42, 0.27)), max(box(p, vec2(0.0, 0.26), vec2(0.18, 0.13)), -box(p, vec2(0.0, 0.24), vec2(0.10, 0.07))));
+	} else if (v_glyph == 4) {
+		// A warning triangle with its mark.
+		g = min(min(seg(p, vec2(0.0, 0.50), vec2(-0.50, -0.34), 0.07), seg(p, vec2(-0.50, -0.34), vec2(0.50, -0.34), 0.07)), seg(p, vec2(0.50, -0.34), vec2(0.0, 0.50), 0.07));
+		g = min(g, min(seg(p, vec2(0.0, 0.18), vec2(0.0, -0.04), 0.07), length(p - vec2(0.0, -0.20)) - 0.075));
+	} else if (v_glyph == 5) {
+		g = min(abs(length(p) - 0.46) - 0.07, min(seg(p, vec2(0.0, 0.20), vec2(0.0, -0.08), 0.08), length(p - vec2(0.0, -0.26)) - 0.09));
 	} else {
 		float roof = max(abs(p.x) - (0.52 - p.y) * 1.05, max(0.05 - p.y, p.y - 0.5));
 		g = max(min(roof, box(p, vec2(0.0, -0.18), vec2(0.34, 0.26))), -box(p, vec2(0.0, -0.26), vec2(0.10, 0.18)));
