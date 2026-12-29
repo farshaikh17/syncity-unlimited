@@ -13,6 +13,8 @@ Fixed on this branch only, found by playing it:
 - The guide stands beside the build dock, the season label reads in full, the transport window sits above the adviser chip.
 - Inspecting a building that is not a service no longer raises a script error.
 
+Not in it: ChatGPT's newer side rail, header and Needs and Demand commits on `gpt/style-b` (after 9d8db1b0, up to be84e9c9 when this was written). They arrived while this work was closing, and conflict with this branch in `scripts/main.gd`, `ui/toolbar.gd`, `ui/top_bar.gd` and six other files. Merge them when ChatGPT says the screens are ready.
+
 Left out on purpose: `gpt/style-b` commit 7ba96b27 (build card prices). Its test expects the bottom tray's cards; this branch has the side drawer from `gpt/region-menu`. The UI owner should bring the price fix to the drawer.
 
 Not there yet: `oc/approved-buildings` and `ag/approved-vehicles` did not exist. When they do, merge them in and check size, on the ground and facing the road. PR 665 is now on main, so a building model needs `<id>.model.json` beside its files (`docs/MODEL-CATALOGUE.md`); rows in `data/owner_buildings.json` are no longer read.
