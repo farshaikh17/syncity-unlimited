@@ -240,7 +240,8 @@ const SERVICE_HOUSING: Array[String] = ["night_shelter", "council_homes"]
 const CARDS_PER_PAGE: int = 6
 const DETAIL_WIDTH: float = 228.0
 const CARDS_PER_ROW: int = 8
-const CARD_SIZE: Vector2 = Vector2(112, 116)
+const CARD_SIZE: Vector2 = Vector2(112, 156)
+const CARD_PADDING: int = 8
 const CARD_GAP: float = 6.0
 ## Narrower than this the name on a card no longer fits.
 const MIN_CARD_WIDTH: float = 104.0
@@ -834,14 +835,15 @@ func _unlock_population(item: Dictionary) -> int:
 func _make_card(item: Dictionary) -> Button:
 	var btn: Button = Button.new()
 	btn.toggle_mode = true
-	btn.custom_minimum_size = Vector2(MIN_CARD_WIDTH, 128)
+	btn.custom_minimum_size = Vector2(MIN_CARD_WIDTH, CARD_SIZE.y)
 	btn.set_meta("label", str(item["label"]))
 	var title_text: String = _card_title(item)
 	var lock_reason: String = _lock_reason(item)
 	btn.disabled = not lock_reason.is_empty()
 	btn.tooltip_text = "%s\n%s" % [title_text, _unlock_details(item) if btn.disabled else _price_text(item)]
 	UiTheme.flat(btn)
-	var box: VBoxContainer = _fill_box(btn, 5)
+	var box: VBoxContainer = _fill_box(btn, CARD_PADDING)
+	box.add_theme_constant_override("separation", 3)
 	var picture: CardPicture = CardPicture.create(CardPicture.id_of(item), btn.disabled)
 	picture.custom_minimum_size = Vector2(0, 76)
 	box.add_child(picture)
@@ -852,7 +854,7 @@ func _make_card(item: Dictionary) -> Button:
 		lock.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 		picture.add_child(lock)
 	var words: VBoxContainer = VBoxContainer.new()
-	words.add_theme_constant_override("separation", -2)
+	words.add_theme_constant_override("separation", 2)
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(words)
 	# Two lines at a stable, readable size; the narrower card width is real
@@ -870,16 +872,16 @@ func _make_card(item: Dictionary) -> Button:
 	var detail: String = _short_lock(item) if btn.disabled else _price_text(item)
 	var caption: Label = UiTheme.label(detail, 12)
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	caption.clip_text = true
-	# Preserve Helper's shrink fix for single-line captions, measured
-	# against the smallest card instead of the nominal 112-point card.
-	var letters: int = 12
-	while letters > 10 and UiTheme.FONT.get_string_size(detail, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > MIN_CARD_WIDTH - 8.0:
-		letters -= 1
-	caption.add_theme_font_size_override("font_size", letters)
-	caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	# Price is essential. Wrap rather than hiding its tail or shrinking it
+	# into the bottom edge. Reserve both lines at the narrowest card width.
+	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	caption.custom_minimum_size.y = ceilf(UiTheme.FONT.get_height(12) * 2.0)
+	caption.clip_text = false
 	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.add_child(caption)
+	# A Button does not include its anchored child in its minimum size.
+	# Account for the real content and padding, including the font metrics.
+	btn.custom_minimum_size.y = maxf(CARD_SIZE.y, ceilf(box.get_combined_minimum_size().y) + 2.0 * CARD_PADDING)
 	btn.mouse_entered.connect(_explain.bind(btn))
 	btn.focus_entered.connect(_explain.bind(btn))
 	btn.gui_input.connect(func(event: InputEvent) -> void:
@@ -982,7 +984,7 @@ func _fit_cards() -> void:
 	_tray_row.columns = columns
 	var width: float = clampf(floorf((room - (columns - 1) * CARD_GAP) / columns), MIN_CARD_WIDTH, 192.0)
 	for btn: Button in _cards:
-		btn.custom_minimum_size = Vector2(width, 128.0)
+		btn.custom_minimum_size.x = width
 
 
 ## How many cards go next to each other (x) and how wide each one is (y) when there is `room` for the whole row.
