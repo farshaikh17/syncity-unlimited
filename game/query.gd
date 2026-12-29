@@ -33,26 +33,29 @@ static func at(w: SimWorld, tile: Vector2i) -> Dictionary:
 
 
 static func park(w: SimWorld, tile: Vector2i, s: Dictionary) -> Dictionary:
-	var p_area: ParkArea = s.get("park_area", null) as ParkArea
+	var raw_p: Variant = s.get("park_area", null)
+	var p_area: ParkArea = raw_p as ParkArea if raw_p is ParkArea else (ParkArea.from_dict(raw_p as Dictionary) if raw_p is Dictionary else null)
 	var prof: Dictionary = ParkRecreation.profile(p_area, ParkRecreation.config()) if p_area != null else {}
 	var rows: Array[Dictionary] = []
-	var tile_count: int = p_area.tiles.size() if p_area != null else 0
+	var tile_count: int = (p_area.tiles.size.x * p_area.tiles.size.y) if p_area != null else 0
 	var path_count: int = p_area.paths.size() if p_area != null else 0
 	var reach: int = int(prof.get("reach", s.get("radius_tiles", 6)))
 	var upkeep: int = int(prof.get("upkeep", s.get("upkeep", 10)))
 	rows.append(_row("Area", "%d tiles (%d grass, %d paths)" % [tile_count, tile_count - path_count, path_count]))
 	rows.append(_row("Reach", "%d tiles" % reach))
 	rows.append(_row("Monthly upkeep", "$%d" % upkeep))
-	rows.append(_row("Children's play places", str(int(prof.get("child_places", 0)))))
-	rows.append(_row("Adult leisure places", str(int(prof.get("adult_places", 0)))))
-	rows.append(_row("Quiet spots for elderly", str(int(prof.get("elderly_places", 0)))))
+	var cap: Dictionary = prof.get("capacity", {}) as Dictionary
+	rows.append(_row("Children's play places", str(roundi(float(cap.get("children", 0.0))))))
+	rows.append(_row("Adult leisure places", str(roundi(float(cap.get("adults", 0.0))))))
+	rows.append(_row("Quiet spots for elderly", str(roundi(float(cap.get("elderly", 0.0))))))
 	var bonus: float = float(prof.get("bonus_pct", 0.0))
 	if bonus > 0.0:
 		rows.append(_row("Happiness boost", "+%d%%" % roundi(bonus), UiTheme.GOOD))
 	if p_area != null and not p_area.features.is_empty():
 		var feat_names: Array[String] = []
-		for f: Dictionary in p_area.features:
-			var fid: String = str(f.get("id", "")).capitalize()
+		for f_v: Variant in p_area.features.values():
+			var f: Dictionary = f_v as Dictionary
+			var fid: String = str(f.get("kind", f.get("id", ""))).capitalize()
 			var grade: int = int(f.get("grade", 1))
 			feat_names.append("%s (★%d)" % [fid, grade] if grade > 1 else fid)
 		rows.append(_row("Features (%d)" % p_area.features.size(), ", ".join(feat_names)))

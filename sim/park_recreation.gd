@@ -7,9 +7,19 @@ const GROUPS: Array[String] = ["children", "adults", "elderly"]
 const CONFIG_PATH: String = "res://data/park_recreation.json"
 
 
+static var _cached_config: Dictionary = {}
+
+
 static func config() -> Dictionary:
+	if not _cached_config.is_empty():
+		return _cached_config
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(CONFIG_PATH))
-	return parsed if parsed is Dictionary else {}
+	_cached_config = parsed if parsed is Dictionary else {}
+	return _cached_config
+
+
+static func clear_cache() -> void:
+	_cached_config.clear()
 
 
 static func profile(park: ParkArea, cfg: Dictionary) -> Dictionary:

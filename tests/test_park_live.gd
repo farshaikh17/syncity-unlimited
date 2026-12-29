@@ -10,6 +10,8 @@ static func run(assert_fn: Callable) -> void:
 	_test_undo_and_bulldoze(assert_fn)
 	_test_save_load_roundtrip(assert_fn)
 	_test_job3_services(assert_fn)
+	_test_job4_civic_services(assert_fn)
+	_test_job5_quick_money_services(assert_fn)
 
 
 static func _test_park_placement_and_costs(assert_fn: Callable) -> void:
@@ -61,6 +63,11 @@ static func _test_park_features_and_upgrades(assert_fn: Callable) -> void:
 	var park: ParkArea = ParkArea.from_dict(s["park_area"] as Dictionary)
 	park.features.clear()
 	s["park_area"] = park.to_dict()
+	var prof: Dictionary = ParkRecreation.profile(park, ParkRecreation.config())
+	var cap: Dictionary = prof.get("capacity", {}) as Dictionary
+	s["child_play_places"] = float(cap.get("children", 0.0))
+	s["adult_leisure_places"] = float(cap.get("adults", 0.0))
+	s["quiet_park_places"] = float(cap.get("elderly", 0.0))
 
 	var initial_child_bonus: float = world.services.sum_bonus("child_play_places")
 	var initial_adult_bonus: float = world.services.sum_bonus("adult_leisure_places")
@@ -277,3 +284,92 @@ static func _test_job3_services(assert_fn: Callable) -> void:
 	assert_fn.call(world.services.sum_bonus("child_play_places") > 0.0, "Sports grounds provide child play places")
 	assert_fn.call(world.services.sum_bonus("adult_leisure_places") > 0.0, "Sports grounds and gardens provide adult leisure places")
 	assert_fn.call(world.services.sum_bonus("quiet_park_places") > 0.0, "Botanical garden and zoo provide quiet park places")
+
+
+static func _test_job4_civic_services(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(42, 48, 48)
+	world.milestones.unlock_all()
+	world.terrain.heights.fill(2.0)
+	world.funds = 200000
+
+	# Road network
+	world.command_bus.place_road(Vector2i(2, 5), Vector2i(45, 5), "street")
+	world.command_bus.place_road(Vector2i(2, 15), Vector2i(45, 15), "street")
+
+	var civic_services: Array[String] = [
+		"place_of_worship",
+		"court_house",
+		"city_jail",
+		"tv_film_studio",
+		"stock_exchange",
+		"convention_centre",
+	]
+
+	var origins: Array[Vector2i] = [
+		Vector2i(2, 6),
+		Vector2i(6, 6),
+		Vector2i(11, 6),
+		Vector2i(16, 6),
+		Vector2i(22, 6),
+		Vector2i(2, 16),
+	]
+
+	for i: int in range(civic_services.size()):
+		var def_id: String = civic_services[i]
+		var origin: Vector2i = origins[i]
+		assert_fn.call(world.services.has_def(def_id), "Civic service definition '%s' exists" % def_id)
+		var ok: bool = world.command_bus.place_service(origin, def_id)
+		assert_fn.call(ok, "Successfully placed civic service '%s'" % def_id)
+		var sid: int = world.services.tile_to_service[origin.y * world.width + origin.x]
+		assert_fn.call(sid >= 0, "Civic service '%s' registered in tile_to_service" % def_id)
+
+	# Verify civic bonuses
+	assert_fn.call(world.services.sum_bonus("quiet_park_places") >= 150.0, "Place of worship provides quiet spots")
+	assert_fn.call(world.services.sum_bonus("landmark_jobs") >= 1200.0, "Civic venues (stock exchange, studio, convention centre) provide landmark jobs")
+	assert_fn.call(world.services.sum_bonus("attraction") >= 90.0, "Cultural and convention venues boost tourism attraction")
+
+
+static func _test_job5_quick_money_services(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(42, 48, 48)
+	world.milestones.unlock_all()
+	world.terrain.heights.fill(2.0)
+	world.funds = 1000
+
+	# Road network
+	world.command_bus.place_road(Vector2i(2, 5), Vector2i(45, 5), "street")
+	world.command_bus.place_road(Vector2i(2, 20), Vector2i(45, 20), "street")
+
+	# Test 1: Prison for Hire gives $5,000 upfront cash grant and $400/mo subsidy
+	var funds_before: int = world.funds
+	var ok: bool = world.command_bus.place_service(Vector2i(2, 6), "prison_for_hire")
+	assert_fn.call(ok, "Placed Prison for Hire")
+	assert_fn.call(world.funds == funds_before + 5000, "Prison for hire gives $5,000 cash grant: %d -> %d" % [funds_before, world.funds])
+
+	# Test 2: Toxic Waste Dump gives $10,000 upfront cash grant
+	funds_before = world.funds
+	ok = world.command_bus.place_service(Vector2i(8, 6), "toxic_waste_dump")
+	assert_fn.call(ok, "Placed Toxic Waste Dump")
+	assert_fn.call(world.funds == funds_before + 10000, "Toxic waste dump gives $10,000 cash grant: %d -> %d" % [funds_before, world.funds])
+
+	# Test 3: Nuclear Waste Store gives $20,000 upfront cash grant
+	funds_before = world.funds
+	ok = world.command_bus.place_service(Vector2i(14, 6), "nuclear_waste_store")
+	assert_fn.call(ok, "Placed Nuclear Waste Store")
+	assert_fn.call(world.funds == funds_before + 20000, "Nuclear waste store gives $20,000 cash grant: %d -> %d" % [funds_before, world.funds])
+
+	# Test 4: Military Base gives $15,000 upfront cash grant
+	funds_before = world.funds
+	ok = world.command_bus.place_service(Vector2i(2, 21), "military_base")
+	assert_fn.call(ok, "Placed Military Base")
+	assert_fn.call(world.funds == funds_before + 15000, "Military base gives $15,000 cash grant: %d -> %d" % [funds_before, world.funds])
+
+	# Verify negative upkeep contributes favorably to service running costs
+	var total_upkeep: int = world.services.upkeep_for("")
+	assert_fn.call(total_upkeep < 0, "Quick money buildings have negative upkeep (earn monthly revenue: %d)" % total_upkeep)
+
+	# Verify pollution emissions from hazardous sites
+	var pol_dump: float = float(world.services.get_def("toxic_waste_dump").get("pollution", 0.0))
+	assert_fn.call(pol_dump >= 20.0, "Toxic waste dump emits substantial pollution (>= 20)")
+	var bad_nuke: float = float(world.services.get_def("nuclear_waste_store").get("bad_bonus", 0.0))
+	assert_fn.call(bad_nuke <= -50.0, "Nuclear waste store carries heavy NIMBY penalty (<= -50)")
+

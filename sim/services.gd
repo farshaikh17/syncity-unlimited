@@ -135,6 +135,7 @@ func place_park_area(park: ParkArea, world: SimWorld) -> int:
 	var sid: int = _next_sid
 	_next_sid += 1
 	var prof: Dictionary = ParkRecreation.profile(park, cfg)
+	var cap: Dictionary = prof.get("capacity", {}) as Dictionary
 	var upkeep: int = maxi(2, roundi(float(rect.size.x * rect.size.y) * 0.5))
 	service_buildings[sid] = {
 		"id": sid,
@@ -146,6 +147,9 @@ func place_park_area(park: ParkArea, world: SimWorld) -> int:
 		"radius_tiles": int(prof.get("reach", 6)),
 		"capacity": 0,
 		"upkeep": upkeep,
+		"child_play_places": float(cap.get("children", 0.0)),
+		"adult_leisure_places": float(cap.get("adults", 0.0)),
+		"quiet_park_places": float(cap.get("elderly", 0.0)),
 		"park_area": park.to_dict(),
 	}
 	for y: int in range(rect.position.y, rect.end.y):
@@ -197,7 +201,11 @@ func edit_park(sid: int, op: String, params: Dictionary, world: SimWorld) -> boo
 
 	s["park_area"] = park.to_dict()
 	var prof: Dictionary = ParkRecreation.profile(park, cfg)
+	var cap: Dictionary = prof.get("capacity", {}) as Dictionary
 	s["radius_tiles"] = int(prof.get("reach", s.get("radius_tiles", 6)))
+	s["child_play_places"] = float(cap.get("children", 0.0))
+	s["adult_leisure_places"] = float(cap.get("adults", 0.0))
+	s["quiet_park_places"] = float(cap.get("elderly", 0.0))
 	dirty = true
 	return true
 
@@ -289,6 +297,8 @@ func sum_bonus(field: String) -> float:
 
 
 func _custom_park_places(s: Dictionary, field: String) -> float:
+	if s.has(field):
+		return float(s[field])
 	var p_area: ParkArea = ParkArea.from_dict(s["park_area"] as Dictionary)
 	if p_area == null:
 		return 0.0
@@ -343,7 +353,7 @@ func get_park_recreation_report(world: SimWorld) -> Dictionary:
 		var bid: int = int(b["id"])
 		var mix: Dictionary = world.aging.ages.get(bid, world.aging.split_residents(int(b.get("residents", 0))))
 		var did: int = world.wide.districts.district_at(origin)
-		var dname: String = str((world.wide.districts.districts[did] as Dictionary)["name"]) if did != 0 else "City"
+		var dname: String = str((world.wide.districts.districts[did] as Dictionary)["name"]) if (did != 0 and world.wide.districts.districts.has(did)) else "City"
 		homes.append({"tile": origin, "district": dname, "mix": mix})
 
 	var dist_report: Dictionary = ParkRecreation.report(profiles, homes, tuning_rates)
@@ -725,13 +735,6 @@ func _erase_service(sid: int) -> void:
 		for x: int in range(origin.x, origin.x + sz.x):
 			if tile_to_service[y * width + x] == sid:
 				tile_to_service[y * width + x] = -1
-	if s.has("park_area"):
-		var p: ParkArea = s["park_area"] as ParkArea
-		if p != null:
-			for t: Vector2i in p.tiles:
-				if t.x >= 0 and t.x < width and t.y >= 0 and t.y < height:
-					if tile_to_service[t.y * width + t.x] == sid:
-						tile_to_service[t.y * width + t.x] = -1
 	Extensions.release_tiles(s, tile_to_service, width)
 	service_buildings.erase(sid)
 

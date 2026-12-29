@@ -240,6 +240,10 @@ func undo() -> String:
 			if p_area != null:
 				var p_prof: Dictionary = ParkRecreation.profile(p_area, ParkRecreation.config())
 				s["radius_tiles"] = int(p_prof.get("reach", s.get("radius_tiles", 6)))
+				var cap: Dictionary = p_prof.get("capacity", {}) as Dictionary
+				s["child_play_places"] = float(cap.get("children", 0.0))
+				s["adult_leisure_places"] = float(cap.get("adults", 0.0))
+				s["quiet_park_places"] = float(cap.get("elderly", 0.0))
 			_world.services.dirty = true
 	if entry.has("sanctuary"):
 		_world.sanctuary_layer.from_bytes(entry["sanctuary"])

@@ -137,6 +137,6 @@ static func from_dict(data: Dictionary) -> ParkArea:
 	park.paths = (data.get("paths", []) as Array).duplicate(true)
 	park.features = (data.get("features", {}) as Dictionary).duplicate(true)
 	park.next_id = maxi(1, int(data.get("next_id", 1)))
-	for id: int in park.features:
-		park.next_id = maxi(park.next_id, id + 1)
+	for id_v: Variant in park.features.keys():
+		park.next_id = maxi(park.next_id, int(id_v) + 1)
 	return park
