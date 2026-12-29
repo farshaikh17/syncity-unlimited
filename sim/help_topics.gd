@@ -112,6 +112,8 @@ static func search(query: String) -> Array[Dictionary]:
 	var words: PackedStringArray = query.strip_edges().to_lower().split(" ", false)
 	var out: Array[Dictionary] = []
 	for t: Dictionary in all_topics():
+		if not FeatureAvailability.help_visible(str(t["title"])):
+			continue
 		var hay: String = ("%s %s %s" % [t["title"], t["tags"], t["text"]]).to_lower()
 		var ok: bool = true
 		for w: String in words:

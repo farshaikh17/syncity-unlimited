@@ -230,7 +230,7 @@ const DOCK_GROUPS: Array[Dictionary] = [
 	{"id": "utilities", "icon": "power", "label": "Utilities", "tip": "Power, water, mines and wells · press 6 or 7", "cats": ["power", "water", "mines"]},
 	{"id": "services", "icon": "services", "label": "Services", "tip": "Police, fire, health, rubbish and schools · press 8 or 9", "cats": ["services", "schools"]},
 	{"id": "transport", "icon": "transit", "label": "Transport", "tip": "Buses, trams, metro, trains and ferries · press T", "cats": ["transit"]},
-	{"id": "parks", "icon": "parks", "label": "Parks", "tip": "Parks and waterfronts make homes nearby worth more · press 0 or W", "cats": ["parks", "waterfront"]},
+	{"id": "parks", "icon": "parks", "label": "Parks", "tip": "Parks make homes nearby worth more · press 0", "cats": ["parks", "waterfront"]},
 	{"id": "landmarks", "icon": "rewards", "label": "Landmarks", "tip": "Rewards, specialities and future towers", "cats": ["rewards", "special", "future"]},
 	{"id": "bulldoze", "icon": "bulldoze", "label": "Bulldoze", "tip": "Remove roads, zones or buildings · press X", "cats": ["bulldoze"]},
 ]
@@ -386,6 +386,8 @@ func menu_top() -> float:
 
 ## Opens a category and picks its first unlocked tool, so one click is enough to start building.
 func open_category(id: String) -> void:
+	if not FeatureAvailability.category_visible(id):
+		return
 	_folded = false
 	_page = 0
 	if id != _open_category:
@@ -430,7 +432,7 @@ func _rebuild_subtabs(group_id: String, active_cat: String) -> void:
 		_subtab_row.remove_child(child)
 		child.queue_free()
 	_subtab_buttons.clear()
-	var cats: Array = _group_def(group_id)["cats"] as Array
+	var cats: Array = (_group_def(group_id)["cats"] as Array).filter(func(id: Variant) -> bool: return FeatureAvailability.category_visible(str(id)))
 	if cats.size() <= 1:
 		return
 	for cat_v: Variant in cats:
@@ -495,6 +497,8 @@ func is_folded() -> bool:
 
 ## A click or key on a menu button: brings back tucked-away cards with the same tool still picked, or opens the menu.
 func press_category(id: String) -> void:
+	if not FeatureAvailability.category_visible(id):
+		return
 	var gid: String = group_of_category(id)
 	if _folded and id == _open_category:
 		_folded = false
@@ -512,6 +516,8 @@ func open_tool(category: String, label_text: String) -> void:
 		for item: Dictionary in (ITEMS[id_v] as Array):
 			if str(item["label"]) == label_text or str(item.get("display_label", "")) == label_text:
 				category = str(id_v)
+	if not FeatureAvailability.category_visible(category):
+		return
 	open_category(category)
 	for btn_v: Variant in _cards.keys():
 		var card_item: Dictionary = _cards[btn_v] as Dictionary
