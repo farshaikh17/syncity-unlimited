@@ -9,6 +9,12 @@ const O := preload("res://game/buildinggen/building_mesh_ops.gd")
 const SMALL_BUILDING_M: float = 13.0 ## Lower than this is a house or a small shop, with a garden or a car park.
 const VISIBLE_M: float = 260.0
 const MAX_TREES_PER_CHUNK: int = 90
+## Garden and courtyard trees are the owner's tree models close by and one simple crown farther off, like street trees.
+## TreeModels species (index into OwnerModels.TREE_SPECIES): the round tree and, now and then, the small flowering one.
+const YARD_SPECIES: Array[int] = [1, 3]
+const FLOWERING_SHARE: float = 0.25
+const TREE_NEAR_M: float = 40.0
+const SIMPLE_TREE_H: float = 5.0 ## Height of TreeModels.simple_street_tree.
 const BLOCK_REACH: int = 10 ## Tiles looked at each way for a street around open land.
 const TOWN_COAL: int = 1
 const TOWN_OIL: int = 2
@@ -30,7 +36,10 @@ var sim_world: SimWorld
 var facade_material: Material
 var _chunks: Dictionary = {} # Vector2i -> MeshInstance3D
 var _dirty: Dictionary = {}
-var _job: Dictionary = {} # the chunk being drawn: {"chunk", "st", "i", "any", "trees"}
+var _job: Dictionary = {} # the chunk being drawn: {"chunk", "st", "i", "any", "trees", "sites"}
+var _near_meshes: Array[Mesh] = [] # one per YARD_SPECIES; empty if the models are missing
+var _far_mesh: Mesh
+var _far_material: Material
 var town: int = 0 # what the city lives from, as TOWN_ bits: its industry yards show it
 var _town_check: float = 0.0
 var tile_count: int = 0
@@ -46,6 +55,7 @@ func setup(p_world: SimWorld, p_facade_material: Material) -> void:
 	_job.clear()
 	_rects.clear()
 	town = town_of(sim_world)
+	_load_trees()
 	for id_v: Variant in sim_world.buildings.keys():
 		var b: Dictionary = sim_world.buildings[id_v] as Dictionary
 		_rects[int(id_v)] = Rect2i(b["origin"] as Vector2i, b["size"] as Vector2i)
@@ -57,6 +67,73 @@ func setup(p_world: SimWorld, p_facade_material: Material) -> void:
 		sim_world.building_state_changed.connect(_on_building_changed)
 	mark_all()
 	flush()
+
+
+func _load_trees() -> void:
+	_near_meshes.clear()
+	for sp: int in YARD_SPECIES:
+		var pair: Dictionary = OwnerModels.tree_species(sp)
+		if pair.is_empty():
+			_near_meshes.clear()
+			break
+		_near_meshes.append(pair["mid"] as Mesh)
+	_far_mesh = TreeModels.simple_street_tree()
+	_far_material = ShaderNoise.make_material("res://game/shaders/foliage.gdshader")
+
+
+## Stands the trees noted while a chunk was drawn, each with a turn of its own and a size from the height asked for.
+## They hang from the chunk's yard mesh, so they are redrawn and freed with it. One group per 128 m square,
+## so the detailed model is used only near the camera.
+func _place_trees(yard: MeshInstance3D, sites: Array) -> void:
+	var groups: Dictionary = {} # Vector3i(cell x, cell z, 0 = simple crown, 1.. = species + 1) -> Array[Transform3D]
+	for site: Array in sites:
+		var base: Vector3 = site[0] as Vector3
+		var h: float = float(site[1])
+		var turn: Basis = Basis(Vector3.UP, tree_turn(base))
+		var cell: Vector2i = ChunkedMultiMesh.cell_of(base)
+		_add_to(groups, Vector3i(cell.x, cell.y, 0), Transform3D(turn.scaled(Vector3.ONE * (h / SIMPLE_TREE_H)), base))
+		if not _near_meshes.is_empty():
+			var kind: int = 1 if float(site[2]) < FLOWERING_SHARE else 0
+			var model_h: float = float(OwnerModels.TREE_SPECIES[YARD_SPECIES[kind]]["height"])
+			_add_to(groups, Vector3i(cell.x, cell.y, kind + 1), Transform3D(turn.scaled(Vector3.ONE * (h / model_h)), base))
+	for key_v: Variant in groups.keys():
+		var key: Vector3i = key_v as Vector3i
+		var list: Array[Transform3D] = groups[key] as Array[Transform3D]
+		var mm: MultiMesh = MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = _far_mesh if key.z == 0 else _near_meshes[key.z - 1]
+		mm.instance_count = list.size()
+		var y_min: float = INF
+		var y_max: float = -INF
+		for i: int in range(list.size()):
+			mm.set_instance_transform(i, list[i])
+			y_min = minf(y_min, list[i].origin.y)
+			y_max = maxf(y_max, list[i].origin.y)
+		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		mmi.name = "Trees_%d_%d_%d" % [key.x, key.y, key.z]
+		mmi.multimesh = mm
+		mmi.material_override = _far_material if key.z == 0 else null
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# The near and far groups of a square share these bounds, so they swap at the same distance.
+		var side: float = ChunkedMultiMesh.CELL_M
+		mmi.custom_aabb = AABB(Vector3(float(key.x) * side - 6.0, y_min - 2.0, float(key.y) * side - 6.0), Vector3(side + 12.0, y_max - y_min + 16.0, side + 12.0))
+		if key.z == 0:
+			ViewScale.set_range(mmi, 0.0 if _near_meshes.is_empty() else TREE_NEAR_M, VISIBLE_M)
+		else:
+			ViewScale.set_range(mmi, 0.0, TREE_NEAR_M)
+		yard.add_child(mmi)
+
+
+## Which way a garden tree at this spot faces: fixed by the spot, so a redraw does not spin it.
+static func tree_turn(at: Vector3) -> float:
+	return float(absi(hash(Vector2i(roundi(at.x * 10.0), roundi(at.z * 10.0)))) % 628) / 100.0
+
+
+static func _add_to(groups: Dictionary, key: Vector3i, xf: Transform3D) -> void:
+	if not groups.has(key):
+		var fresh: Array[Transform3D] = []
+		groups[key] = fresh
+	(groups[key] as Array[Transform3D]).append(xf)
 
 
 ## A coal or oil town has its mine or well standing; a trade town really ships goods out.
@@ -141,10 +218,11 @@ func _draw_on(deadline: int) -> void:
 		_dirty.erase(next)
 		var fresh: SurfaceTool = SurfaceTool.new()
 		fresh.begin(Mesh.PRIMITIVE_TRIANGLES)
-		_job = {"chunk": next, "st": fresh, "i": 0, "any": false, "trees": 0}
+		_job = {"chunk": next, "st": fresh, "i": 0, "any": false, "trees": 0, "sites": []}
 	var chunk: Vector2i = _job["chunk"] as Vector2i
 	var st: SurfaceTool = _job["st"] as SurfaceTool
 	var i: int = int(_job["i"])
+	O.tree_sink = _job["sites"]
 	while i < cs * cs:
 		var x: int = chunk.x * cs + i % cs
 		var y: int = chunk.y * cs + i / cs
@@ -163,7 +241,10 @@ func _draw_on(deadline: int) -> void:
 					_draw_green(st, Vector2i(x, y))
 		if deadline >= 0 and i % 8 == 0 and Time.get_ticks_usec() > deadline:
 			_job["i"] = i
+			O.tree_sink = null
 			return
+	O.tree_sink = null
+	var sites: Array = _job["sites"] as Array
 	var any: bool = bool(_job["any"])
 	_job.clear()
 	var old: MeshInstance3D = _chunks.get(chunk, null) as MeshInstance3D
@@ -178,6 +259,7 @@ func _draw_on(deadline: int) -> void:
 	mi.material_override = facade_material
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ViewScale.set_range(mi, 0.0, VISIBLE_M)
+	_place_trees(mi, sites)
 	add_child(mi)
 	_chunks[chunk] = mi
 
