@@ -66,19 +66,22 @@ static func _clear_zone_densities_and_pricing(check: Callable) -> void:
 			check.call(shown.has(title), "G-01 3.2: %s tray clearly shows '%s'" % [cat, title])
 
 	bar.open_category("industry")
-	var farm_btn: Button = null
 	var workshop_btn: Button = null
 	for btn_v: Variant in bar._cards.keys():
 		var item: Dictionary = bar._cards[btn_v] as Dictionary
-		if str(item["label"]) == "Farm Estate":
-			farm_btn = btn_v as Button
-		elif str(item["label"]) == "Workshops":
+		if str(item["label"]) == "Workshops":
 			workshop_btn = btn_v as Button
 	check.call(workshop_btn != null, "G-01 3.3: Low Density Industry (Workshops) card exists")
 	if workshop_btn != null:
 		bar._explain(workshop_btn)
 		check.call(bar._price_text(bar._cards[workshop_btn]) == "Free to zone" and bar._info_stats.text.contains("grow by themselves"),
 			"G-01 3.3: Zone cards say Free to zone and explain buildings grow by themselves")
+	bar.open_category("power")
+	var farm_btn: Button = null
+	for btn_v: Variant in bar._cards.keys():
+		var item: Dictionary = bar._cards[btn_v] as Dictionary
+		if str(item["label"]) == "Farm Estate":
+			farm_btn = btn_v as Button
 	check.call(farm_btn != null, "G-01 3.3: Farm Estate card is visible from the start")
 	if farm_btn != null:
 		bar._explain(farm_btn)

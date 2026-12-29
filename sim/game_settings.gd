@@ -71,7 +71,7 @@ func apply_preset(preset: QualityPreset) -> void:
 	glow_enabled = preset >= QualityPreset.HIGH
 	match preset:
 		QualityPreset.LOW:
-			_set_scales(0.6, 0, 0.5, 180.0, 1000.0)
+			_set_scales(0.6, 0, 0.0, 180.0, 1000.0)
 			_set_shadows(1024, 0, 0.5)
 		QualityPreset.MEDIUM:
 			_set_scales(0.67, 0, 0.75, 260.0, 1300.0)

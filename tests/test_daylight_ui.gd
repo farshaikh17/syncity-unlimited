@@ -107,7 +107,7 @@ static func _test_colour_blind_both_modes(assert_fn: Callable) -> void:
 
 
 static func _test_nine_dock_groups_reach_all_categories(assert_fn: Callable) -> void:
-	assert_fn.call(BottomToolbar.DOCK_GROUPS.size() == 9, "Dock has exactly 9 top-level groups (%d)" % BottomToolbar.DOCK_GROUPS.size())
+	assert_fn.call(BottomToolbar.DOCK_GROUPS.size() == 8, "Dock has exactly 8 top-level groups (%d)" % BottomToolbar.DOCK_GROUPS.size())
 	var covered: Dictionary = {}
 	for g: Dictionary in BottomToolbar.DOCK_GROUPS:
 		for cid: Variant in (g["cats"] as Array):
