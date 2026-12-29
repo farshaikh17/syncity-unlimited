@@ -52,6 +52,17 @@ func apply(s: GameSettings, force: bool = false) -> void:
 	_apply_level()
 
 
+## Below full size the picture is drawn small and stretched. Plain stretching smears signs and window rows,
+## so the edge-aware FSR 1 stretch is used instead; at full size nothing is stretched.
+static func upscale_mode(scale: float) -> Viewport.Scaling3DMode:
+	return Viewport.SCALING_3D_MODE_FSR if scale < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+
+
+## Textures are read for the small picture; a negative bias reads them as if drawn at full size (log2 of the scale).
+static func mipmap_bias(scale: float) -> float:
+	return log(clampf(scale, 0.25, 1.0)) / log(2.0) if scale < 0.99 else 0.0
+
+
 func _process(delta: float) -> void:
 	if settings == null or not settings.auto_performance or not get_window().has_focus():
 		return
@@ -80,6 +91,9 @@ func _apply_level() -> void:
 		map_view.set_shadows(settings.quality_preset >= GameSettings.QualityPreset.HIGH)
 	var vp: Viewport = get_viewport()
 	if vp != null:
-		vp.scaling_3d_scale = governor.get_render_scale(settings.render_scale)
+		var scale: float = governor.get_render_scale(settings.render_scale)
+		vp.scaling_3d_scale = scale
+		vp.scaling_3d_mode = upscale_mode(scale)
+		vp.texture_mipmap_bias = mipmap_bias(scale)
 	if day_night.sun_light != null:
 		day_night.sun_light.shadow_enabled = settings.shadows_enabled and governor.allows_shadows()

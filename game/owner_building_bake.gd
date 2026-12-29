@@ -5,11 +5,11 @@ extends RefCounted
 ## The shapes are never changed. Materials are shared by every building, so the same textures are not stored twice.
 
 ## The parts of a model that keep their photo texture: only the biggest ones. Small parts become one flat colour.
-const KEEP_TEXTURE_SHARE: float = 0.12
-const MAX_TEXTURED: int = 2
+const KEEP_TEXTURE_SHARE: float = 0.05
+const MAX_TEXTURED: int = 5
 ## Natural colour: a little less colourful and a little darker than the files.
-const MUTE_SATURATION: float = 0.82
-const MUTE_VALUE: float = 0.93
+const MUTE_SATURATION: float = 1.0
+const MUTE_VALUE: float = 1.0
 const GLASS_COLOUR: Color = Color(0.055, 0.07, 0.085)
 
 static var _textured: Dictionary = {}
@@ -20,22 +20,25 @@ static var _window_mat: ShaderMaterial
 
 
 static func bake(src: ArrayMesh) -> ArrayMesh:
-	var total: int = 0
-	var tris: Array[int] = []
+	var total: float = 0.0
+	var tris: Array[float] = []
 	for s: int in range(src.get_surface_count()):
-		var n: int = _tri_count(src.surface_get_arrays(s))
+		var n: float = _area(src.surface_get_arrays(s))
 		tris.append(n)
 		total += n
 	# Pick which textured surfaces stay textured: the biggest ones.
 	var textured_ids: Array[int] = []
+	var foliage_ids: Array[int] = []
 	var order: Array[int] = []
 	for s: int in range(src.get_surface_count()):
 		var m: BaseMaterial3D = src.surface_get_material(s) as BaseMaterial3D
-		if m != null and m.albedo_texture != null and not _is_glass(m) and not _is_window(m):
+		if m != null and m.albedo_texture != null and _is_foliage(m):
+			foliage_ids.append(s)
+		elif m != null and m.albedo_texture != null and not _is_glass(m) and not _is_window(m):
 			order.append(s)
 	order.sort_custom(func(a: int, b: int) -> bool: return tris[a] > tris[b])
 	for s: int in order:
-		if textured_ids.size() < MAX_TEXTURED and float(tris[s]) >= float(total) * KEEP_TEXTURE_SHARE:
+		if textured_ids.size() < MAX_TEXTURED and tris[s] >= total * KEEP_TEXTURE_SHARE:
 			textured_ids.append(s)
 	var flat: Dictionary = _new_group()
 	var glass: Dictionary = _new_group()
@@ -44,16 +47,16 @@ static func bake(src: ArrayMesh) -> ArrayMesh:
 	for s: int in range(src.get_surface_count()):
 		var arrays: Array = src.surface_get_arrays(s)
 		var m: BaseMaterial3D = src.surface_get_material(s) as BaseMaterial3D
-		if textured_ids.has(s):
+		if textured_ids.has(s) or foliage_ids.has(s):
 			var idx: int = out.get_surface_count()
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 			out.surface_set_material(idx, textured_material(m))
 		elif m != null and _is_glass(m):
 			_append(glass, arrays, GLASS_COLOUR)
 		elif m != null and _is_window(m):
-			_append(window, arrays, Color.WHITE)
+			_append(window, arrays, _flat_colour(m, arrays).srgb_to_linear())
 		else:
-			_append(flat, arrays, _flat_colour(m))
+			_append(flat, arrays, _flat_colour(m, arrays))
 	_flush(out, flat, flat_material())
 	_flush(out, glass, glass_material())
 	_flush(out, window, window_material())
@@ -62,13 +65,18 @@ static func bake(src: ArrayMesh) -> ArrayMesh:
 
 ## One shared material per texture, tuned: rough, not metal, not glossy.
 static func textured_material(src: BaseMaterial3D) -> StandardMaterial3D:
-	var key: String = src.albedo_texture.resource_path
+	var key: String = "%s|%d|%.2f|%d" % [src.albedo_texture.resource_path, int(src.transparency), src.alpha_scissor_threshold, int(src.cull_mode)]
 	if _textured.has(key):
 		return _textured[key] as StandardMaterial3D
 	var m: StandardMaterial3D = StandardMaterial3D.new()
 	m.albedo_texture = src.albedo_texture
-	m.albedo_color = Color(0.93, 0.915, 0.9)
+	# Leaf cards keep their cut-out shape (and are seen from both sides).
+	m.transparency = src.transparency
+	m.alpha_scissor_threshold = src.alpha_scissor_threshold
+	m.cull_mode = src.cull_mode
+	m.albedo_color = Color(1.0, 1.0, 1.0)
 	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
 	m.roughness = 0.9
 	m.metallic = 0.0
 	m.metallic_specular = 0.3
@@ -77,7 +85,7 @@ static func textured_material(src: BaseMaterial3D) -> StandardMaterial3D:
 		m.normal_enabled = true
 		m.normal_texture = src.normal_texture
 		m.normal_scale = 0.7
-	m.resource_name = key.get_file().get_basename()
+	m.resource_name = src.albedo_texture.resource_path.get_file().get_basename()
 	_textured[key] = m
 	return m
 
@@ -86,6 +94,7 @@ static func flat_material() -> StandardMaterial3D:
 	if _flat_mat == null:
 		_flat_mat = StandardMaterial3D.new()
 		_flat_mat.vertex_color_use_as_albedo = true
+		_flat_mat.vertex_color_is_srgb = true
 		_flat_mat.roughness = 1.0
 		_flat_mat.metallic = 0.0
 		_flat_mat.metallic_specular = 0.0
@@ -98,6 +107,7 @@ static func glass_material() -> StandardMaterial3D:
 	if _glass_mat == null:
 		_glass_mat = StandardMaterial3D.new()
 		_glass_mat.vertex_color_use_as_albedo = true
+		_glass_mat.vertex_color_is_srgb = true
 		_glass_mat.roughness = 0.14
 		_glass_mat.metallic = 0.0
 		_glass_mat.metallic_specular = 0.7
@@ -217,6 +227,11 @@ static func apply_facade(mesh: ArrayMesh, mode: int, base_size: Vector3, glass_h
 			mesh.surface_set_material(s, facade_material(m, mode, base_size, glass_hue))
 
 
+## Leaves: a textured surface cut out by its alpha. It stays a real textured part (never turned into dark glass).
+static func _is_foliage(m: BaseMaterial3D) -> bool:
+	return m.albedo_texture != null and m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED and not m.resource_name.contains("Glass")
+
+
 static func _is_glass(m: BaseMaterial3D) -> bool:
 	return m.resource_name.contains("Glass") or m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED
 
@@ -227,12 +242,12 @@ static func _is_window(m: BaseMaterial3D) -> bool:
 	return n.contains("FakeInterior") or n.contains("Window") or n.begins_with("glass_dark")
 
 
-static func _flat_colour(m: BaseMaterial3D) -> Color:
+static func _flat_colour(m: BaseMaterial3D, arrays: Array = []) -> Color:
 	var c: Color = Color(0.55, 0.52, 0.48)
 	if m != null:
 		c = m.albedo_color
 		if m.albedo_texture != null:
-			c = c * _average_colour(m.albedo_texture)
+			c = c * (_atlas_colour(m.albedo_texture, arrays) if m.albedo_texture.resource_path.contains("atlas") and not arrays.is_empty() else _average_colour(m.albedo_texture))
 		if m.metallic > 0.3:
 			c = c.darkened(0.15)
 	return _muted(c)
@@ -242,6 +257,35 @@ static func _muted(c: Color) -> Color:
 	var out: Color = Color.from_hsv(c.h, c.s * MUTE_SATURATION, c.v * MUTE_VALUE)
 	out.a = 1.0
 	return out
+
+
+static var _atlas_images: Dictionary = {}
+
+
+## A shared atlas holds many things (leaves, bark, flowers): a part takes the colour of the patch it points at, not of the whole sheet.
+static func _atlas_colour(tex: Texture2D, arrays: Array) -> Color:
+	var uvs: Variant = arrays[Mesh.ARRAY_TEX_UV]
+	if not (uvs is PackedVector2Array) or (uvs as PackedVector2Array).is_empty():
+		return _average_colour(tex)
+	var key: String = tex.resource_path
+	if not _atlas_images.has(key):
+		var img: Image = tex.get_image()
+		if img != null and not img.is_empty() and img.is_compressed():
+			img.decompress()
+		_atlas_images[key] = img
+	var image: Image = _atlas_images[key] as Image
+	if image == null or image.is_empty():
+		return _average_colour(tex)
+	var list: PackedVector2Array = uvs as PackedVector2Array
+	var step: int = maxi(1, list.size() / 24)
+	var sum: Color = Color(0, 0, 0, 0)
+	var n: int = 0
+	for i: int in range(0, list.size(), step):
+		var uv: Vector2 = list[i]
+		var px: Vector2i = Vector2i(clampi(int(fposmod(uv.x, 1.0) * image.get_width()), 0, image.get_width() - 1), clampi(int(fposmod(uv.y, 1.0) * image.get_height()), 0, image.get_height() - 1))
+		sum += image.get_pixelv(px)
+		n += 1
+	return Color(sum.r / n, sum.g / n, sum.b / n, 1.0) if n > 0 else _average_colour(tex)
 
 
 static func _average_colour(tex: Texture2D) -> Color:
@@ -257,6 +301,20 @@ static func _average_colour(tex: Texture2D) -> Color:
 		avg = img.get_pixel(0, 0)
 	_average[key] = avg
 	return avg
+
+
+## Surface area of a mesh part: what the eye sees, unlike the triangle count (a flat roof is big and has two triangles).
+static func _area(arrays: Array) -> float:
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	var idx: Variant = arrays[Mesh.ARRAY_INDEX]
+	var total: float = 0.0
+	var count: int = (idx as PackedInt32Array).size() if idx is PackedInt32Array else verts.size()
+	for t: int in range(0, count - 2, 3):
+		var a: int = (idx as PackedInt32Array)[t] if idx is PackedInt32Array else t
+		var b: int = (idx as PackedInt32Array)[t + 1] if idx is PackedInt32Array else t + 1
+		var c: int = (idx as PackedInt32Array)[t + 2] if idx is PackedInt32Array else t + 2
+		total += (verts[b] - verts[a]).cross(verts[c] - verts[a]).length() * 0.5
+	return total
 
 
 static func _tri_count(arrays: Array) -> int:
