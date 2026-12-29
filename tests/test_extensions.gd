@@ -137,6 +137,10 @@ static func _test_player_choice_and_preview(check: Callable) -> void:
 	check.call(sides.has("Left") and sides.has("Right") and sides.has("Behind"), "Upgrades: free sides are named relative to the road")
 	var chosen: Vector2i = sides.get("Right", Extensions.AUTO_SPOT)
 	var funds: int = world.funds
+	world.wide.set_tree_kind(chosen, WideWorld.TREE_SINGLE)
+	var nature: NatureView = NatureView.new()
+	nature.setup(world)
+	check.call(nature._tree_records.has(chosen), "Upgrades: test starts with a real tree on the selected free tile")
 	var view: ExtensionView = ExtensionView.new()
 	view.setup(world, null)
 	var list: ExtensionList = ExtensionList.new()
@@ -154,16 +158,25 @@ static func _test_player_choice_and_preview(check: Callable) -> void:
 	check.call(ghost != null and view.get_count() == 0 and world.funds == funds, "Upgrades: choosing a side previews without buying")
 	if ghost != null:
 		var part: MeshInstance3D = ghost.get_child(0) as MeshInstance3D
-		var price: Label3D = ghost.get_child(1) as Label3D
+		var price: Label = view._preview_badge.get_child(0) as Label
 		var ts: float = world.terrain.tile_size
 		check.call(part.mesh == LandmarkBuilder.get_mesh("class_wing", Vector2i.ONE, ts) and is_equal_approx(part.position.x, (chosen.x + 0.5) * ts) and is_equal_approx(part.position.z, (chosen.y + 0.5) * ts), "Upgrades: preview uses the exact mesh and destination")
 		check.call(price.text.contains("$900") and (part.material_override as StandardMaterial3D).albedo_color.a < 1.0, "Upgrades: the translucent part displays its price")
+		check.call(price.get_theme_font_size("font_size") == 14 and view._preview_leader.width == 2.0, "Upgrades: compact UI-sized price with a leader to the exact part")
+		for viewport_size: Vector2 in [Vector2(1280, 720), Vector2(1366, 768), Vector2(1920, 1080), Vector2(2560, 1440)]:
+			var viewport: Rect2 = Rect2(Vector2.ZERO, viewport_size)
+			for on_right: bool in [true, false]:
+				var panel: Rect2 = Rect2(Vector2(viewport_size.x - 370.0 if on_right else 10.0, 90.0), Vector2(360, 500))
+				var badge: Rect2 = ExtensionView.preview_badge_rect(viewport, panel, panel.get_center(), view._preview_badge.get_combined_minimum_size())
+				check.call(badge.has_area() and viewport.encloses(badge) and not panel.intersects(badge), "Upgrades: full price stays outside the side panel at %s (%s)" % [viewport_size, "right" if on_right else "left"])
+	check.call(world.wide.tree_kind(chosen) == WideWorld.TREE_SINGLE and nature._tree_records.has(chosen), "Upgrades: preview does not clear the land")
 	buy.mouse_exited.emit()
 	check.call(view.get_node_or_null("UpgradePreview") == null, "Upgrades: leaving the row removes the preview")
 	buy.mouse_entered.emit()
 	buy.pressed.emit()
 	check.call(view.get_count() == 1 and view.get_node_or_null("UpgradePreview") == null and world.funds == funds - 900, "Upgrades: purchase replaces the ghost with a permanent paid part")
 	check.call((school["extensions"][0] as Dictionary)["tile"] == chosen, "Upgrades: the part stays at the chosen side")
+	check.call(world.wide.tree_kind(chosen) == WideWorld.TREE_NONE and not nature._tree_records.has(chosen), "Upgrades: buying clears only its occupied tile so the permanent part is not hidden by a tree")
 	var remaining: int = world.funds
 	check.call(not world.command_bus.extend(SCHOOL, "class_wing", chosen) and world.funds == remaining, "Upgrades: a stale or occupied choice cannot charge or relocate")
 	check.call(not world.command_bus.extend(SCHOOL, "class_wing", Vector2i(30, 30)), "Upgrades: a remote tile cannot be chosen")
@@ -176,6 +189,7 @@ static func _test_player_choice_and_preview(check: Callable) -> void:
 	check.call(not list.visible, "Upgrades: non-public tiles have no upgrade controls")
 	list.free()
 	view.free()
+	nature.free()
 	for id: String in FutureLandmarks.SECTIONS + FutureLandmarks.CROWNS:
 		var mesh: ArrayMesh = FutureLandmarks.upgrade_mesh(id, Vector2i(6, 6), 8.0, 2)
 		check.call(mesh.get_surface_count() > 0 and mesh.get_aabb().position.y >= FutureLandmarks.PODIUM_H + 2 * FutureLandmarks.SECTION_H - 1.0, "Upgrades: %s preview draws only the new tower part at its level" % id)
