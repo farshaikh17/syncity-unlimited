@@ -25,3 +25,15 @@ Owner: Safar. Read this file from `main` at the start of every run.
 10. Hundreds of models in one city: find and fix errors and missing files. Do not lower looks.
 11. Random input test: every tool used on every kind of tile without errors.
 12. Every button and menu item that does nothing: list them, fix those that are not menu design.
+
+## More jobs (29 December, night)
+13. A scripted full playthrough test on an empty map up to a large city, checking no errors at any step.
+14. A speed report tool: frame cost of ground, water, sky, trees, buildings, cars and interface separately, on three sample cities. Fix clear waste that changes nothing on screen (PLAYTEST-2 S1).
+15. Loading: show progress, never a frozen window; measure start and load times.
+16. Model checker: every model has near, mid and far files, sits on the ground, faces the road, has textures and a sensible size; write a report.
+17. Undo and redo for every tool, with tests (leave bulldoze to OpenCode if it has it).
+18. Autosave, several save slots and recovery from a broken save file.
+19. Keyboard, mouse and camera faults: stuck keys, clicks passing through panels, camera going under ground.
+20. Sound faults: missing, doubled or looping sounds; volume settings obeyed.
+21. Every error and warning printed during a long run is fixed or explained.
+22. Keep the Windows export working: check the export settings and that no file is missing from it.
