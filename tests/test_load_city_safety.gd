@@ -58,6 +58,24 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(controller.sim_world == current and controller._is_players_city, "A damaged target leaves the current city playable")
 	assert_fn.call(FileAccess.get_file_as_bytes(target) == corrupt, "A damaged target is left untouched")
 
+	# Bundled medium and large examples are immutable templates. Loading one
+	# twice creates two separate writable cities, not an edit to a previous save.
+	controller._is_players_city = false
+	controller.world_host = WorldHost.new()
+	var template: String = SaveFiles.SAMPLE_CITIES["Medium"]
+	var original: PackedByteArray = FileAccess.get_file_as_bytes(template)
+	controller._load_city(template)
+	var copy_name: String = controller.sim_world.city_name
+	var copy_path: String = SaveFiles.path_for(copy_name)
+	assert_fn.call(FileAccess.file_exists(copy_path) and controller._is_players_city, "Opening the sample creates a playable personal save")
+	controller._load_city(template)
+	var second_path: String = SaveFiles.path_for(controller.sim_world.city_name)
+	assert_fn.call(copy_path != second_path and FileAccess.file_exists(second_path), "Opening the sample twice makes distinct saved copies")
+	assert_fn.call(FileAccess.get_file_as_bytes(template) == original, "The shipped example stays unchanged")
+	DirAccess.remove_absolute(copy_path)
+	DirAccess.remove_absolute(second_path)
+	controller.world_host.free()
+
 	# Remove only files made by this test, never a player save.
 	for path: String in recovery_paths:
 		DirAccess.remove_absolute(path)

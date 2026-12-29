@@ -4,6 +4,12 @@ extends RefCounted
 
 const DIR: String = "user://saves"
 const RESIDENTIAL_SAMPLE: String = "res://assets/showcase/sample_residential.city"
+const SAMPLE_CITIES: Dictionary = {
+	"Small": RESIDENTIAL_SAMPLE,
+	"Medium": "res://assets/showcase/sample_medium.city",
+	"Large": "res://assets/showcase/sample_large.city",
+}
+
 const DEBT_RECOVERY_DIR: String = DIR + "/debt-recovery"
 const BEFORE_LOAD_DIR: String = DIR + "/before-load"
 ## Moments the player, or the game every few minutes, set aside to go back to. One folder per city.

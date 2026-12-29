@@ -4,7 +4,8 @@ extends RefCounted
 static func run(check: Callable) -> void:
 	var world := SimWorld.new(42, 32, 32)
 	var tc := ToolController.new()
-	tc.sim_world = world
+	tc.setup(world, null)
+	tc.tool_state.update_hover(Vector2i(10, 10))
 	var bar := BottomToolbar.new()
 	bar.setup(tc)
 	var expected: Array[String] = ["coal_mine", "oil_well", "ore_mine"]
@@ -22,6 +23,7 @@ static func run(check: Callable) -> void:
 	# Respect the existing unlock rules; this checks the selection path once available.
 	world.milestones.unlock_all()
 	bar.open_category("mines")
+	check.call(str(tc.preview_building.get("id", "")) == "coal_mine", "Changing from Power to Mines refreshes the building hint without waiting for the mouse")
 	for service: String in expected:
 		var found: bool = false
 		for btn: Button in bar._cards:

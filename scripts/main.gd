@@ -498,8 +498,8 @@ func _load_city(path: String) -> void:
 	if world == null:
 		main_menu.show_message("This save could not be opened. It may be damaged or too old.")
 		return
-	var make_sample_copy: bool = path == SaveFiles.RESIDENTIAL_SAMPLE
-	if make_sample_copy:
+	var make_sample_copy: bool = SaveFiles.SAMPLE_CITIES.values().has(path)
+	if path == SaveFiles.RESIDENTIAL_SAMPLE and world.wide.land_from_region:
 		var sample_region: RegionMap = RegionMap.load_or_create(world.wide.region_seed)
 		var copy_path: String = str(sample_region.plots[world.wide.plot_id].get("save", ""))
 		var existing: SimWorld = SaveFiles.load_newest(copy_path) if not copy_path.is_empty() else null

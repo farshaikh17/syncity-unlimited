@@ -1079,7 +1079,12 @@ func _set_mode(mode: ToolState.Mode) -> void:
 	if _tool_controller == null:
 		return
 	_syncing = true
+	var same_mode: bool = _tool_controller.tool_state.mode == mode
 	_tool_controller.tool_state.set_mode(mode)
+	# Selecting a different building of the same tool kind does not emit a
+	# mode change. Refresh the existing hint immediately, not on next mouse move.
+	if same_mode and mode in [ToolState.Mode.UTILITY, ToolState.Mode.SERVICE]:
+		_tool_controller._refresh_highlight()
 	_syncing = false
 
 

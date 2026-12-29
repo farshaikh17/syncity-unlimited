@@ -39,7 +39,7 @@ signal closed()
 
 const CITY_NAMES: Array[String] = ["Riverbend", "Oakhaven", "Silverlake", "Maple Falls", "Brightwater", "Stonebridge", "Westmere", "Clearhill", "Fairview", "Pinecrest"]
 ## How wide each page is, in a screen of 1280.
-const PAGE_WIDTHS: Dictionary = {"home": 340.0, "new": 1120.0, "options": 520.0, "load": 560.0, "settings": 940.0, "controls": 820.0, "help": 680.0, "mods": 680.0, "ai": 680.0, "music": 560.0, "credits": 760.0}
+const PAGE_WIDTHS: Dictionary = {"home": 340.0, "new": 1120.0, "samples": 560.0, "options": 520.0, "load": 560.0, "settings": 940.0, "controls": 820.0, "help": 680.0, "mods": 680.0, "ai": 680.0, "music": 560.0, "credits": 760.0}
 const COLUMN_GAP: int = 24
 const PAGE_INSET: float = 20.0
 ## Tiles along one side -> what the New City page calls it.
@@ -132,7 +132,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif kev.keycode == KEY_ESCAPE and is_open():
 		if _page != "home":
-			_open("settings" if _page == "music" or _page == "credits" else "home")
+			_open("settings" if _page == "music" or _page == "credits" else ("new" if _page == "samples" else "home"))
 		elif not _is_start:
 			close()
 		get_viewport().set_input_as_handled()
@@ -189,6 +189,8 @@ func _show_page(page: String) -> void:
 	match page:
 		"new":
 			_build_new_page()
+		"samples":
+			_build_samples_page()
 		"options":
 			_build_options_page()
 		"load":
@@ -519,11 +521,20 @@ func _build_new_page() -> void:
 	_body.add_child(rows)
 	_body = page_body
 	_gap(4)
-	_big_button("Start Building", func() -> void:
+	var actions: HBoxContainer = _row()
+	var start: Button = UiTheme.button("Start Building", func() -> void:
 		funds.apply()
-		new_city_requested.emit(_seed, _map_size, _city_name), true)
-	(_body.get_child(-1) as Control).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	(_body.get_child(-1) as Control).custom_minimum_size = Vector2(240, 44)
+		new_city_requested.emit(_seed, _map_size, _city_name))
+	start.custom_minimum_size = Vector2(240, 44)
+	start.add_theme_font_override("font", UiTheme.FONT_BOLD)
+	start.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PICKED, 5, 14))
+	start.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.PICKED.lightened(0.12), 5, 14))
+	start.add_theme_color_override("font_color", UiTheme.ON_PICKED)
+	start.add_theme_color_override("font_hover_color", UiTheme.ON_PICKED)
+	actions.add_child(start)
+	var samples: Button = UiTheme.button("Play a ready-built sample city", func() -> void: _open("samples"))
+	samples.name = "SampleCities"
+	actions.add_child(samples)
 
 
 ## Do not advertise the profile's unimplemented special rule or trade partners.
@@ -582,6 +593,24 @@ func _build_options_page() -> void:
 	rows.setup(city_options.call() as Dictionary)
 	rows.changed.connect(func(key: String, value: Variant) -> void: city_option_changed.emit(key, value))
 	_body.add_child(rows)
+
+
+## Bundled city saves have already grown through the simulation. Read the real
+## save header for the choices; opening them follows the normal load path.
+func _build_samples_page() -> void:
+	_head("Sample Cities", "new")
+	_body.add_child(_note("Play an established city instead of starting from empty land. Your own saved cities are kept."))
+	for size_label: String in SaveFiles.SAMPLE_CITIES:
+		var path: String = str(SaveFiles.SAMPLE_CITIES[size_label])
+		var header: Dictionary = SaveLoad.read_header(path)
+		if header.is_empty():
+			_body.add_child(_note(size_label + " sample is unavailable"))
+			continue
+		var caption: String = "%s — %s" % [size_label, str(header.get("name", "City"))]
+		var button: Button = UiTheme.button(caption, func() -> void: load_city_requested.emit(path))
+		button.name = "Sample" + size_label
+		_body.add_child(button)
+		_body.add_child(_note("%s people  ·  %s  ·  Month %d" % [UiTheme.number(int(header.get("population", 0))), UiTheme.money(int(header.get("funds", 0))), int(header.get("month", 0))]))
 
 
 func _build_load_page() -> void:
