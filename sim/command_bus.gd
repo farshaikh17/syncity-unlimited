@@ -2,7 +2,7 @@ class_name CommandBus
 extends RefCounted
 ## Central dispatcher for player commands so mutations are deterministic, recorded, and testable.
 
-enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY, PLACE_INTERCHANGE, TRUCK_BAN, BUS_LANE, SET_LANES, WIDEN_ROADS, HOMES, PROJECT, LEND, MISSION, EVENT, RESHAPE, TOLL, FLYOVER, PATH, FOOTBRIDGE, SIDEWALK, SANCTUARY, RESEARCH, FIRE_ADVISOR, HIRE_ADVISOR, WATERFRONT, PLANT_TREES, FURNISH }
+enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY, PLACE_INTERCHANGE, TRUCK_BAN, BUS_LANE, SET_LANES, WIDEN_ROADS, HOMES, PROJECT, LEND, MISSION, EVENT, RESHAPE, TOLL, FLYOVER, PATH, FOOTBRIDGE, SIDEWALK, SANCTUARY, RESEARCH, FIRE_ADVISOR, HIRE_ADVISOR, WATERFRONT, PLANT_TREES, FURNISH, HERITAGE }
 
 signal command_dispatched(command: Dictionary)
 ## Just before the handler runs, so a listener can note what is there (the undo history does).
@@ -210,6 +210,10 @@ func set_ticket_price(mode: String, fare: float) -> bool:
 
 func remove_transit_line(id: int) -> bool:
 	return dispatch(CommandType.TRANSIT, {"op": "remove_line", "id": id})
+
+
+func decide_heritage(building_id: int, protect: bool) -> bool:
+	return dispatch(CommandType.HERITAGE, {"id": building_id, "protect": protect})
 
 
 ## Paint or unpaint a rectangular area as a nature sanctuary.

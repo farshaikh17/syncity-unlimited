@@ -325,6 +325,7 @@ static func _dump_runtime(world: SimWorld) -> Dictionary:
 		"cheats": _dump_object(world.cheats),
 		"options": _dump_object(world.options),
 		"wide": world.wide.to_dict(),
+		"heritage": world.heritage.to_dict(),
 		"ages": world.aging.ages.duplicate(true),
 		"age_deaths_last": world.aging.deaths_last,
 	}
@@ -365,6 +366,7 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	if not world.road_graph.extras.is_empty():
 		world.road_graph.rebuild_graph()
 	world.traffic.recount_junctions(world.road_graph)
+	world.heritage = HeritageRules.from_dict(runtime.get("heritage", {}) as Dictionary)
 	if runtime.has("wide"):
 		world.wide.from_dict(runtime["wide"] as Dictionary)
 	world.policies.refresh_totals()

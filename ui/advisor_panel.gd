@@ -38,6 +38,7 @@ const TIP_SUMMARIES: Dictionary = {
 	"slow_commute": ["Commutes are slow.", "Improve links between homes and jobs."],
 	"road_jam": ["A road is congested.", "Widen it or add another route."],
 	"station_crowd": ["A transport stop is crowded.", "Add vehicles or upgrade stations."],
+	"heritage_offer": ["An old building can be protected.", "Protect it, or let it change."],
 	"unemployment": ["Some workers can't reach jobs.", "Connect jobs or zone them closer."],
 	"flowing": ["Traffic is flowing.", "No roads are jammed."],
 	"no_power": ["Some buildings have no power.", "Connect them to a power plant."],
@@ -324,6 +325,10 @@ func _advice_row(a: Dictionary, number: int) -> Control:
 	var tile: Vector2i = a["tile"] as Vector2i
 	if tile != Advisors.NO_PLACE:
 		buttons.add_child(UiTheme.button("Show me", func() -> void: look_requested.emit(tile)))
+	if str(a["problem"]) == "heritage_offer":
+		var bid: int = int(a["building"])
+		buttons.add_child(UiTheme.button("Protect it", func() -> void: _answer_heritage(bid, true)))
+		buttons.add_child(UiTheme.button("Let it change", func() -> void: _answer_heritage(bid, false)))
 	var tool: String = str(a["tool"])
 	if tool == "budget":
 		buttons.add_child(UiTheme.button("Open budget", func() -> void: budget_requested.emit()))
@@ -336,6 +341,11 @@ func _advice_row(a: Dictionary, number: int) -> Control:
 	var sep: HSeparator = HSeparator.new()
 	box.add_child(sep)
 	return box
+
+
+func _answer_heritage(building_id: int, protect: bool) -> void:
+	if _world.command_bus.decide_heritage(building_id, protect):
+		refresh()
 
 
 func _wrapped(text: String) -> Label:

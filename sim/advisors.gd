@@ -58,6 +58,7 @@ static func advise(w: SimWorld) -> Array[Dictionary]:
 	out.append_array(_utilities(w, s))
 	out.append_array(_environment(w, s))
 	out.append_array(_planning(w, s))
+	out.append_array(_heritage(w))
 	# The adviser's own two spoken lines ride along, for the screen to show ({} when there are none).
 	for item: Dictionary in out:
 		item["voice"] = AdviserVoice.lines_for(item)
@@ -309,6 +310,17 @@ static func _health(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 	if out.is_empty():
 		out.append(_item(Id.HEALTH, Severity.GOOD, "Clinics and schools reach %d%% of the homes. Health is %d out of 100 and schooling %d." % [100 - int(s["health_out"]) * 100 / maxi(1, homes), roundi(c.health), roundi(c.education)], NO_PLACE, "", "healthy"))
 	return out
+
+static func _heritage(w: SimWorld) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var offer: Dictionary = w.heritage.pending_offer
+	var bid: int = int(offer.get("building_id", -1))
+	if w.buildings.has(bid):
+		var item: Dictionary = _item(Id.PLANNING, Severity.INFO, "The building I marked is %d years old. Protect it? It stays as it is for good, costs %s a month and draws visitors." % [int(offer["age_months"]) / 12, _money(int(offer["monthly_cost"]))], w.buildings[bid]["origin"] as Vector2i, "", "heritage_offer")
+		item["building"] = bid
+		out.append(item)
+	return out
+
 
 static func _transport(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
