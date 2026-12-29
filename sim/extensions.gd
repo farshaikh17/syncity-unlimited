@@ -202,7 +202,11 @@ static func build(world: SimWorld, tile: Vector2i, id: String, chosen: Vector2i 
 		world.services.tile_to_service[i] = int(b["id"])
 	if int(world.zone_layer.get_value(spot.x, spot.y)) != Zones.Type.NONE:
 		world.zone_layer.set_value(spot.x, spot.y, float(Zones.Type.NONE))
-		world.clear_lots_in(Rect2i(spot, Vector2i.ONE))
+	# Use the same footprint clearing path as a new public building, even
+	# when the tile wasn't zoned. Otherwise trees can obscure the new part.
+	var area: Rect2i = Rect2i(spot, Vector2i.ONE)
+	world.wide.clear_trees_in_rect(area)
+	world.clear_lots_in(area)
 	_apply(b, changes, 1.0)
 	return ""
 

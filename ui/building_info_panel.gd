@@ -36,6 +36,8 @@ func setup(p_world: SimWorld, p_controller: ToolController, p_extension_view: Ex
 	_sim_world = p_world
 	_controller = p_controller
 	_build_ui()
+	if is_instance_valid(_extension_view):
+		_extension_view.preview_avoid = _panel
 	_hide()
 	if not p_controller.tile_clicked.is_connected(inspect_tile):
 		p_controller.tile_clicked.connect(inspect_tile)

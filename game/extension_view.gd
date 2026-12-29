@@ -8,6 +8,11 @@ var _instance_count: int = 0
 var _level_count: int = 0
 var _last_key: int = 0
 var _preview: Node3D
+var _preview_part: MeshInstance3D
+var _preview_badge: PanelContainer
+var _preview_leader: Line2D
+## Assigned by the building information panel; the badge must never run under it.
+var preview_avoid: Control
 
 
 func setup(p_world: SimWorld, p_facade_material: Material) -> void:
@@ -145,16 +150,75 @@ func show_preview(tile: Vector2i, id: String, spot: Vector2i) -> void:
 	_preview.name = "UpgradePreview"
 	add_child(_preview)
 	_preview.add_child(part)
-	var price: Label3D = Label3D.new()
-	price.text = "%s • $%d" % [str(def["name"]), int(def["cost"]) + sim_world.deposits.materials_bill(sim_world, def)]
-	price.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	price.no_depth_test = true
-	price.fixed_size = true
-	price.pixel_size = 0.005
-	price.font_size = 32
-	price.modulate = Color(1.0, 0.84, 0.53)
-	price.position = part.position + Vector3.UP * (part.mesh.get_aabb().end.y + 2.0)
-	_preview.add_child(price)
+	_preview_part = part
+	# A screen-space label uses the same logical font size as the other UI,
+	# rather than a fixed-size 3D billboard which can fill half the screen.
+	var overlay: CanvasLayer = CanvasLayer.new()
+	overlay.layer = 0
+	_preview.add_child(overlay)
+	_preview_leader = Line2D.new()
+	_preview_leader.width = 2.0
+	_preview_leader.default_color = UiTheme.PICKED
+	overlay.add_child(_preview_leader)
+	_preview_badge = PanelContainer.new()
+	_preview_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style: StyleBoxFlat = UiTheme.box(UiTheme.WINDOW_BG, UiTheme.RADIUS_BUTTON, 8)
+	style.border_color = UiTheme.PICKED
+	style.set_border_width_all(1)
+	_preview_badge.add_theme_stylebox_override("panel", style)
+	var price: Label = UiTheme.label("%s • %s" % [str(def["name"]), UiTheme.money(int(def["cost"]) + sim_world.deposits.materials_bill(sim_world, def))], 14, UiTheme.TEXT)
+	price.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_preview_badge.add_child(price)
+	overlay.add_child(_preview_badge)
+	_preview_badge.size = _preview_badge.get_combined_minimum_size()
+	set_process(true)
+	_update_preview_label()
+
+
+## Keep the entire badge in the unobstructed city area. The leader remains
+## attached to the selected part when the badge has to move sideways.
+static func preview_badge_rect(view: Rect2, avoid: Rect2, anchor: Vector2, badge_size: Vector2) -> Rect2:
+	var safe: Rect2 = Rect2(view.position + Vector2(UiTheme.SCREEN_EDGE, UiTheme.WINDOW_TOP + 8.0), view.size - Vector2(UiTheme.SCREEN_EDGE * 2.0, UiTheme.WINDOW_TOP + UiTheme.DESK_HEIGHT + 24.0))
+	if avoid.has_area() and safe.intersects(avoid):
+		if avoid.get_center().x >= view.get_center().x:
+			safe.end.x = minf(safe.end.x, avoid.position.x - 8.0)
+		else:
+			var right: float = safe.end.x
+			safe.position.x = maxf(safe.position.x, avoid.end.x + 8.0)
+			safe.size.x = right - safe.position.x
+	if safe.size.x < badge_size.x or safe.size.y < badge_size.y:
+		return Rect2()
+	var p: Vector2 = anchor - Vector2(badge_size.x * 0.5, badge_size.y + 16.0)
+	p = p.clamp(safe.position, safe.end - badge_size)
+	return Rect2(p, badge_size)
+
+
+func _process(_delta: float) -> void:
+	_update_preview_label()
+
+
+func _update_preview_label() -> void:
+	if not is_inside_tree() or not is_instance_valid(_preview_part) or not is_instance_valid(_preview_badge):
+		return
+	var viewport: Viewport = get_viewport()
+	var camera: Camera3D = viewport.get_camera_3d()
+	if camera == null:
+		_preview_badge.hide()
+		_preview_leader.hide()
+		return
+	var bounds: AABB = _preview_part.mesh.get_aabb()
+	var anchor_world: Vector3 = _preview_part.to_global(Vector3(bounds.get_center().x, bounds.end.y + 0.6, bounds.get_center().z))
+	var anchor: Vector2 = camera.unproject_position(anchor_world)
+	var view: Rect2 = viewport.get_visible_rect()
+	var avoid: Rect2 = preview_avoid.get_global_rect() if is_instance_valid(preview_avoid) and preview_avoid.is_visible_in_tree() else Rect2()
+	var rect: Rect2 = preview_badge_rect(view, avoid, anchor, _preview_badge.get_combined_minimum_size())
+	var on_screen: bool = not camera.is_position_behind(anchor_world) and view.has_point(anchor) and rect.has_area()
+	_preview_badge.visible = on_screen
+	_preview_leader.visible = on_screen
+	if on_screen:
+		_preview_badge.position = rect.position
+		_preview_badge.size = rect.size
+		_preview_leader.points = PackedVector2Array([Vector2(rect.get_center().x, rect.end.y), anchor])
 
 
 func clear_preview() -> void:
@@ -162,3 +226,7 @@ func clear_preview() -> void:
 		remove_child(_preview)
 		_preview.queue_free()
 	_preview = null
+	_preview_part = null
+	_preview_badge = null
+	_preview_leader = null
+	set_process(false)
