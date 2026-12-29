@@ -499,6 +499,9 @@ func _build_new_page() -> void:
 	mode_btn.set_item_disabled(0, free_ids.is_empty())
 	_body.add_child(mode_btn)
 	var plot_btn: OptionButton = OptionButton.new()
+	# With no plot picked on the map, offer the driest one: the first in the list is open sea.
+	var driest: int = -1
+	var driest_share: float = -1.0
 	for id: int in free_ids:
 		var dims: Vector2i = region.plot_dims(id)
 		var share: float = land.buildable_share(region.plot_origin(id), dims)
@@ -506,8 +509,13 @@ func _build_new_page() -> void:
 		var caption: String = "%s · %d%% buildable" % [str(region.plots[id]["name"]), roundi(share * 100.0)]
 		plot_btn.add_item(caption, id)
 		plot_btn.set_item_tooltip(plot_btn.item_count - 1, "%d × %d tiles%s" % [dims.x, dims.y, town])
+		if str(region.plots[id]["status"]) == "free" and share > driest_share:
+			driest = id
+			driest_share = share
 	if free_ids.has(new_city_plot):
 		plot_btn.selected = free_ids.find(new_city_plot)
+	elif driest >= 0:
+		plot_btn.selected = free_ids.find(driest)
 	_body.add_child(plot_btn)
 	var type_btn: OptionButton = OptionButton.new()
 	type_btn.name = "StartMapType"
