@@ -70,6 +70,7 @@ var fires: FireSystem
 var aging: AgingSystem
 var wide: WideWorld
 var advisors: Advisors
+var heritage: HeritageRules = HeritageRules.new() ## Old buildings the mayor protects
 ## Technology research (V3-700, V3-701): branches such as nuclear, solar, wind, hydro,
 # mining, oil, industry and water, researched over months at a research centre.
 var research: ResearchSystem = ResearchSystem.new()
@@ -263,6 +264,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.WATERFRONT, func(payload: Dictionary) -> bool:
 		return waterfront.place(self, payload["tile"] as Vector2i, int(payload.get("kind", 0))))
 	command_bus.register_handler(CommandBus.CommandType.PLANT_TREES, _handle_plant_trees)
+	command_bus.register_handler(CommandBus.CommandType.HERITAGE, _handle_heritage)
 	wide.setup(self)
 
 
@@ -1121,6 +1123,7 @@ func spawn_building(lot_id: int, def: Dictionary, recompute_utils: bool = true, 
 func remove_building(bid: int, recompute_utils: bool = true) -> void:
 	if not buildings.has(bid):
 		return
+	heritage.forget(bid)
 	var b: Dictionary = buildings[bid] as Dictionary
 	var origin: Vector2i = b["origin"] as Vector2i
 	var b_size: Vector2i = b["size"] as Vector2i
@@ -1214,3 +1217,11 @@ func _paint_zone_rect(rect: Rect2i, zone_type: int) -> bool:
 				zone_layer.set_value(x, y, float(zone_type))
 				changed_any = true
 	return changed_any
+
+
+## {"id": building, "protect": bool}: the mayor's answer to a heritage offer.
+func _handle_heritage(payload: Dictionary) -> bool:
+	var result: Dictionary = heritage.decide_offer(int(payload.get("id", -1)), bool(payload.get("protect", false)))
+	if not bool(result["ok"]):
+		return _fail_action("That building cannot be protected")
+	return true

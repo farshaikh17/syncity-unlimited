@@ -257,6 +257,9 @@ static func _try_grow_lot(world: SimWorld, lot: Dictionary, desir_cfg: Dictionar
 	var existing: Dictionary = {}
 	var existing_bid: int = int(lot.get("building_id", -1))
 	if existing_bid >= 0 and world.buildings.has(existing_bid):
+		# A protected old building is never pulled down to build something else.
+		if world.heritage.is_protected(existing_bid):
+			return false
 		existing = world.buildings[existing_bid] as Dictionary
 		if bool(existing.get("abandoned", false)):
 			# Long-empty buildings are torn down and replaced by whatever suits the area now.
@@ -426,6 +429,8 @@ static func _try_merge(world: SimWorld, lot: Dictionary, cat: int, density: int,
 			continue
 		var lost: int = 0
 		var inner: Array[int] = world.lot_subdivider.lots_inside(rect)
+		if inner.any(func(lid: int) -> bool: return world.heritage.is_protected(int((world.lot_subdivider.lots[lid] as Dictionary)["building_id"]))):
+			continue
 		for lid: int in inner:
 			var b: Dictionary = world.buildings.get(int((world.lot_subdivider.lots[lid] as Dictionary)["building_id"]), {}) as Dictionary
 			if not b.is_empty() and not bool(b.get("abandoned", false)):

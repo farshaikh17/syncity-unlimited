@@ -114,6 +114,7 @@ func refresh() -> void:
 	_set_amount("Road repairs", -b.last_repair_cost)
 	_set_amount("City staff", -b.last_staff_cost)
 	_set_amount("City rules", -b.last_policy_cost)
+	_set_amount("Heritage buildings", -b.last_heritage_cost)
 	_set_amount("Loan repayments", -b.last_loan_cost)
 	_set_amount("Deals with neighbours", b.last_deal_net)
 	_set_amount("Mega projects", b.last_project_income)
