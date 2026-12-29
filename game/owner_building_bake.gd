@@ -6,7 +6,7 @@ extends RefCounted
 
 ## The parts of a model that keep their photo texture: only the biggest ones. Small parts become one flat colour.
 const KEEP_TEXTURE_SHARE: float = 0.05
-const MAX_TEXTURED: int = 4
+const MAX_TEXTURED: int = 5
 ## Natural colour: a little less colourful and a little darker than the files.
 const MUTE_SATURATION: float = 1.0
 const MUTE_VALUE: float = 1.0
@@ -20,10 +20,10 @@ static var _window_mat: ShaderMaterial
 
 
 static func bake(src: ArrayMesh) -> ArrayMesh:
-	var total: int = 0
-	var tris: Array[int] = []
+	var total: float = 0.0
+	var tris: Array[float] = []
 	for s: int in range(src.get_surface_count()):
-		var n: int = _tri_count(src.surface_get_arrays(s))
+		var n: float = _area(src.surface_get_arrays(s))
 		tris.append(n)
 		total += n
 	# Pick which textured surfaces stay textured: the biggest ones.
@@ -35,7 +35,7 @@ static func bake(src: ArrayMesh) -> ArrayMesh:
 			order.append(s)
 	order.sort_custom(func(a: int, b: int) -> bool: return tris[a] > tris[b])
 	for s: int in order:
-		if textured_ids.size() < MAX_TEXTURED and float(tris[s]) >= float(total) * KEEP_TEXTURE_SHARE:
+		if textured_ids.size() < MAX_TEXTURED and tris[s] >= total * KEEP_TEXTURE_SHARE:
 			textured_ids.append(s)
 	var flat: Dictionary = _new_group()
 	var glass: Dictionary = _new_group()
@@ -51,7 +51,7 @@ static func bake(src: ArrayMesh) -> ArrayMesh:
 		elif m != null and _is_glass(m):
 			_append(glass, arrays, GLASS_COLOUR)
 		elif m != null and _is_window(m):
-			_append(window, arrays, Color.WHITE)
+			_append(window, arrays, _flat_colour(m).srgb_to_linear())
 		else:
 			_append(flat, arrays, _flat_colour(m))
 	_flush(out, flat, flat_material())
@@ -258,6 +258,20 @@ static func _average_colour(tex: Texture2D) -> Color:
 		avg = img.get_pixel(0, 0)
 	_average[key] = avg
 	return avg
+
+
+## Surface area of a mesh part: what the eye sees, unlike the triangle count (a flat roof is big and has two triangles).
+static func _area(arrays: Array) -> float:
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array
+	var idx: Variant = arrays[Mesh.ARRAY_INDEX]
+	var total: float = 0.0
+	var count: int = (idx as PackedInt32Array).size() if idx is PackedInt32Array else verts.size()
+	for t: int in range(0, count - 2, 3):
+		var a: int = (idx as PackedInt32Array)[t] if idx is PackedInt32Array else t
+		var b: int = (idx as PackedInt32Array)[t + 1] if idx is PackedInt32Array else t + 1
+		var c: int = (idx as PackedInt32Array)[t + 2] if idx is PackedInt32Array else t + 2
+		total += (verts[b] - verts[a]).cross(verts[c] - verts[a]).length() * 0.5
+	return total
 
 
 static func _tri_count(arrays: Array) -> int:
