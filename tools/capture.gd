@@ -149,6 +149,13 @@ func _run_captures() -> void:
 			shots.append({"name": name, "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 
 
+	# Show the actual shipped cities, rather than using the showcase town as
+	# evidence of their size. Bind each only after all the normal UI shots.
+	if _block_theme.is_empty():
+		for tier: String in SaveFiles.SAMPLE_CITIES:
+			shots.append({"name": "sample_city_" + tier.to_lower(), "sample": SaveFiles.SAMPLE_CITIES[tier], "focus": Vector3.ZERO, "dist": 200.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+
+
 	var report: Dictionary = {
 		"task_id": _task_id,
 		"block_theme": _block_theme,
@@ -164,8 +171,12 @@ func _run_captures() -> void:
 	}
 
 	for shot: Dictionary in shots:
-		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]) in ["ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_new_city", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu", "ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_deposit_coal", "ui_deposit_oil", "ui_music_now_playing", "ui_music_muted", "ui_sample_cities"])):
+		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]).begins_with("sample_city_") or str(shot["name"]) in ["ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_new_city", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu", "ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_deposit_coal", "ui_deposit_oil", "ui_music_now_playing", "ui_music_muted", "ui_sample_cities"])):
 			continue
+		if shot.has("sample") and not _load_sample_for_capture(shot):
+			printerr("[CAPTURE] Could not open sample " + str(shot["sample"]))
+			quit(1)
+			return
 		_apply_shot(shot)
 		await _wait_frames(2 if str(shot["name"]) == "ui_settings_applying" else FRAMES_PER_SHOT)
 		await RenderingServer.frame_post_draw
@@ -179,6 +190,10 @@ func _run_captures() -> void:
 		if shot_name != "suburb_noon" and _width >= 1920:
 			img.save_jpg(_out_jpg_dir.path_join(shot_name + ".jpg"), 0.88)
 		var stats: Dictionary = _measure_exposure(img)
+		if shot.has("sample"):
+			stats["city_name"] = _world.city_name
+			stats["population"] = _world.demand_model.pop_total
+			stats["funds"] = _world.funds
 		stats["draw_calls"] = RenderingServer.viewport_get_render_info(_vp.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
 		stats["triangles"] = RenderingServer.viewport_get_render_info(_vp.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
 		# Renderer-wide allocation includes all scene and render-target textures.
@@ -213,6 +228,33 @@ func _run_captures() -> void:
 		_out_png_dir, int(report["pop"]), int(report["jobs"]), int(report["buildings"]), int(report["problem_icons"]), str(report["gpu"])
 	])
 	quit(0)
+
+
+## Use the normal city binding, center on the actual built street extent, and
+## render it with the normal game HUD. No population or terrain modification.
+func _load_sample_for_capture(shot: Dictionary) -> bool:
+	var saved: SimWorld = SaveLoad.load_from_file(str(shot["sample"]))
+	if saved == null or saved.road_graph.road_tiles.is_empty():
+		return false
+	var lo: Vector2i = Vector2i(saved.width, saved.height)
+	var hi: Vector2i = Vector2i.ZERO
+	for tile: Vector2i in saved.road_graph.road_tiles:
+		lo = lo.min(tile)
+		hi = hi.max(tile)
+	_world = saved
+	_main.call("bind_world", _world)
+	_main.set("_sim_speed", 0)
+	_day_night.cycle_enabled = false
+	_cam_rig.edge_pan_enabled = false
+	_cam_rig.input_enabled = false
+	_cam_rig.idle_spin = 0.0
+	_toolbar.open_category("select")
+	var centre: Vector2 = Vector2(lo + hi) * 0.5
+	var whole: Vector2i = hi - lo + Vector2i.ONE
+	var ts: float = saved.terrain.tile_size
+	shot["focus"] = Vector3(centre.x * ts, 3.0, centre.y * ts)
+	shot["dist"] = maxf(150.0, maxf(float(whole.x), float(whole.y)) * ts * 1.2)
+	return true
 
 
 func _apply_shot(shot: Dictionary) -> void:
