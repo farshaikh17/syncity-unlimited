@@ -476,7 +476,7 @@ func show_reach_of(tile: Vector2i) -> void:
 		reach_ring.clear()
 		return
 	var s: Dictionary = sim_world.services.service_buildings[sid]
-	reach_ring.show_for(sim_world, s["origin"] as Vector2i, s["size"] as Vector2i, str(s["category"]), int(s["radius_tiles"]))
+	reach_ring.show_for(sim_world, s["origin"] as Vector2i, s["size"] as Vector2i, str(s["category"]), roundi(float(s["radius_tiles"]) * ServicesSystem.strength(s)))
 
 
 func _preview_tiles(bounds: Rect2i) -> Array[Vector2i]:
