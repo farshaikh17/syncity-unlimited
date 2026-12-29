@@ -30,7 +30,7 @@ var trade_routes: int = 0
 ## Workers who found no job they can reach in time, although there are free ones. Newcomers hear about that and stay away.
 var stranded_workers: int = 0
 ## Reference to the aging system, set by SimWorld so workers come from adults only.
-var aging: AgingSystem = null
+var aging = null
 var worker_total: int = 0
 
 const KINDS_C: Array[String] = ["shops", "offices"]
