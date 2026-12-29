@@ -18,7 +18,7 @@ static func run(assert_fn: Callable) -> void:
 	# Activate some policies
 	assert_fn.call(world.command_bus.set_policy("neighbourhood_watch", true), "SaveTest: neighbourhood_watch policy activated")
 	assert_fn.call(world.command_bus.set_policy("speed_cameras", true), "SaveTest: speed_cameras policy activated")
-	assert_fn.call(world.command_bus.set_policy("parking_fees", true), "SaveTest: parking fees policy activated")
+	assert_fn.call(world.command_bus.set_policy("paid_parking", true), "SaveTest: paid_parking policy activated")
 	
 	# Activate a policy that needs population
 	var police_def: Dictionary = world.policies.get_def("neighbourhood_watch")
@@ -37,13 +37,13 @@ static func run(assert_fn: Callable) -> void:
 		# Check policies survived
 		assert_fn.call(loaded.policies.is_active("neighbourhood_watch"), "SaveTest: neighbourhood_watch is still active after load")
 		assert_fn.call(loaded.policies.is_active("speed_cameras"), "SaveTest: speed_cameras is still active after load")
-		assert_fn.call(loaded.policies.is_active("parking fees"), "SaveTest: parking fees is still active after load")
+		assert_fn.call(loaded.policies.is_active("paid_parking"), "SaveTest: paid_parking is still active after load")
 		
 		# Check policy modifiers
 		var crime_mod: float = loaded.policies.factor("crime")
-		var parking_mod: float = loaded.policies.points("parking")
+		var rating_mod: float = loaded.policies.points("rating")
 		assert_fn.call(crime_mod < 1.0, "SaveTest: crime factor is reduced by neighbourhood_watch")
-		assert_fn.call(parking_mod != 0.0, "SaveTest: parking policy has effect")
+		assert_fn.call(rating_mod < 0.0, "SaveTest: paid_parking reduces rating")
 		
 		# Verify state hash matches
 		assert_fn.call(loaded.state_hash() == world.state_hash(), "SaveTest: loaded city keeps the same state hash")

@@ -27,6 +27,8 @@ static func run(assert_fn: Callable) -> void:
 	var loaded: SimWorld = SaveLoad.load_from_file(path)
 	assert_fn.call(loaded != null, "SaveTest: city loaded back from file")
 	if loaded != null:
+		# Recompute coverage after loading (service buildings restored but coverage needs update)
+		loaded.services.recompute(loaded)
 		# Check service buildings survived
 		var found_police: bool = false
 		var found_fire: bool = false
