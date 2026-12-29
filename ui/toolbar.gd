@@ -282,6 +282,7 @@ signal dock_side_changed(right: bool)
 var _tray: PanelContainer
 var _tray_row: GridContainer
 var _preview_row: HBoxContainer
+var _options_scroll: ScrollContainer
 var _preview_panel: PanelContainer
 var _preview_picture: CardPicture
 var _info: Label
@@ -595,10 +596,11 @@ func _build_ui() -> void:
 	_preview_row.offset_bottom = -UiTheme.SCREEN_EDGE
 	_preview_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_preview_row)
-	var options_scroll: ScrollContainer = ScrollContainer.new()
-	options_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	options_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_preview_row.add_child(options_scroll)
+	_options_scroll = ScrollContainer.new()
+	_options_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_options_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_options_scroll.follow_focus = true
+	_preview_row.add_child(_options_scroll)
 
 	var opt_pair: Array = UiTheme.make_frosted_panel(12.0, 10.0, 12.0, 10.0, UiTheme.RADIUS_PANEL, false)
 	_options_panel = opt_pair[0] as PanelContainer
@@ -618,7 +620,9 @@ func _build_ui() -> void:
 	_tree_options.visible = false
 	opt_body.add_child(_tree_options)
 	_options_panel.visible = false
-	options_scroll.add_child(_options_panel)
+	_options_scroll.add_child(_options_panel)
+	_options_panel.minimum_size_changed.connect(_fit_options.call_deferred)
+	_options_scroll.resized.connect(_fit_options.call_deferred)
 
 	var tray_pair: Array = UiTheme.make_frosted_panel(8.0, 8.0, 8.0, 8.0, UiTheme.RADIUS_PANEL, false)
 	_tray = tray_pair[0] as PanelContainer
@@ -752,12 +756,25 @@ func _position_dock() -> void:
 	_root_box.offset_left = -edge - width if _dock_right else edge
 	_root_box.offset_right = -edge if _dock_right else edge + width
 	_root_box.offset_top = 88.0
-	_root_box.offset_bottom = -84.0
+	_root_box.offset_bottom = minf(-84.0, _preview_row.offset_top - DOCK_GAP) if _preview_row.visible else -84.0
+
+
+## Keep the entire drawing panel above the screen edge even when its controls
+## add a second row (bridge types) or need a horizontal scrollbar.
+func _fit_options() -> void:
+	if not is_instance_valid(_options_panel) or not _options_panel.visible or not is_inside_tree():
+		return
+	var needed: Vector2 = _options_panel.get_combined_minimum_size()
+	var available: float = get_viewport().get_visible_rect().size.x - LEFT_ROOM - RIGHT_ROOM
+	var scroll_height: float = _options_scroll.get_h_scroll_bar().get_combined_minimum_size().y if needed.x > available else 0.0
+	_preview_row.offset_top = -UiTheme.SCREEN_EDGE - maxf(64.0, needed.y + scroll_height)
+	_position_dock()
 
 
 func _sync_preview_visibility() -> void:
 	_preview_panel.visible = _tray.visible
 	_preview_row.visible = _options_panel.visible
+	_fit_options.call_deferred()
 	_position_dock()
 
 

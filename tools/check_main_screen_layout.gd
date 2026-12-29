@@ -19,7 +19,10 @@ func _check() -> void:
 	top.set_weather("Late winter: heavy snowfall and very strong winds across the city", "")
 	var toolbar: BottomToolbar = BottomToolbar.new()
 	viewport.add_child(toolbar)
-	toolbar._build_ui()
+	var controller: ToolController = ToolController.new()
+	controller.sim_world = world
+	controller.sim_world.milestones.unlock_all()
+	toolbar.setup(controller)
 	toolbar.open_category("select")
 	var demand: DemandPanel = DemandPanel.new()
 	viewport.add_child(demand)
@@ -53,6 +56,29 @@ func _check() -> void:
 			fits = fits and inside
 		demand._details_button.pressed.emit()
 		demand.close()
+	# The previous cloud picture showed the bridge row below the screen.
+	# Open actual drawing controls at all supported sizes on both dock sides.
+	for screen: Vector2i in [Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1920, 1080), Vector2i(2560, 1440)]:
+		viewport.size = screen
+		for right: bool in [false, true]:
+			toolbar.set_dock_right(right)
+			toolbar.open_tool("roads", "Boulevard")
+			for level: String in ["auto", "ground", "bridge"]:
+				controller.tool_state.road_level = level
+				toolbar._road_options.refresh()
+				for i: int in range(5):
+					await process_frame
+				var options: Rect2 = toolbar._preview_row.get_global_rect()
+				var panel: Rect2 = toolbar._options_panel.get_global_rect()
+				var rail: Rect2 = toolbar._root_box.get_global_rect()
+				var inside: bool = options.position.y >= 0.0 and options.end.y <= screen.y - UiTheme.SCREEN_EDGE + 1.0
+				inside = inside and panel.end.y <= options.end.y + 1.0 and rail.end.y <= options.position.y
+				if level != "ground":
+					inside = inside and toolbar._road_options._bridge_row.get_global_rect().end.y <= options.end.y
+				print("Road options ", screen, " right=", right, " ", level, ": ", options, " fits ", inside)
+				fits = fits and inside
+	toolbar.open_category("select")
+	controller.free()
 	# Exercise the actual Settings page at each effective logical viewport size.
 	var settings: GameSettings = GameSettings.new()
 	var menu: MainMenu = MainMenu.new()
