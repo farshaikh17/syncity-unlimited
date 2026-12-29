@@ -142,7 +142,7 @@ func rebuild() -> void:
 	_ensure_nodes()
 	var b: Dictionary = _new_buffers()
 	for t_v: Variant in sim_world.road_graph.road_tiles.keys():
-		_collect_tile(t_v as Vector2i, b)
+		_collect_chosen(t_v as Vector2i, b)
 	_lamp_world_positions = b["lamp_pos"] as Array[Vector3]
 	_apply(b, null)
 
@@ -172,7 +172,7 @@ func rebuild_near(changed: Array[Vector2i]) -> void:
 				var t: Vector2i = Vector2i(x, y)
 				if not seen.has(t) and sim_world.road_graph.road_tiles.has(t):
 					seen[t] = true
-					_collect_tile(t, b)
+					_collect_chosen(t, b)
 	var kept: Array[Vector3] = []
 	for p: Vector3 in _lamp_world_positions:
 		if not dirty.has(ChunkedMultiMesh.cell_of(p)):
@@ -191,6 +191,44 @@ func _new_buffers() -> Dictionary:
 		"rails": [] as Array[Transform3D], "bins": [] as Array[Transform3D], "hydrants": [] as Array[Transform3D], "planters": [] as Array[Transform3D],
 		"bike_racks": [] as Array[Transform3D], "cafes": [] as Array[Transform3D], "stalls": [] as Array[Transform3D], "fountains": [] as Array[Transform3D],
 		"parked": [] as Array[Dictionary], "lamp_pos": lamp_pos}
+
+
+const FURNITURE_LISTS: Array[String] = ["props", "bins", "planters", "cafes", "stalls", "bike_racks"]
+
+
+## One road tile, with the player's choice for its pavement in place of what would stand there by itself. Lamps and trees stay.
+func _collect_chosen(t: Vector2i, b: Dictionary) -> void:
+	var use: String = str(sim_world.road_graph.extras.furniture.get(t, ""))
+	if use.is_empty() or not StreetFurniture.fits(sim_world.road_graph, t):
+		_collect_tile(t, b)
+		return
+	var had: Array[int] = []
+	for key: String in FURNITURE_LISTS:
+		had.append((b[key] as Array).size())
+	_collect_tile(t, b)
+	for i: int in range(FURNITURE_LISTS.size()):
+		(b[FURNITURE_LISTS[i]] as Array).resize(had[i])
+	if use == "none":
+		return
+	var ts: float = sim_world.terrain.tile_size
+	var horiz: bool = sim_world.road_graph.get_neighbor_mask(t) == 10
+	var road_yaw: float = 0.0 if horiz else PI * 0.5
+	var r_type: String = sim_world.road_graph.get_road_type(t)
+	var half_w: float = ts * (0.48 if RoadGraph.is_avenue(r_type) else (0.42 if r_type == "road" else 0.36))
+	var side_vec: Vector3 = Vector3(0.0, 0.0, 1.0) if horiz else Vector3(1.0, 0.0, 0.0)
+	var along_vec: Vector3 = Vector3(1.0, 0.0, 0.0) if horiz else Vector3(0.0, 0.0, 1.0)
+	var c: Vector3 = sim_world.terrain.tile_to_world(t.x, t.y)
+	var base: Vector3 = Vector3(c.x, maxf(c.y, sim_world.terrain.sea_level) + StreetEdges.WALK_TOP, c.z)
+	# Two to a tile, one on each side, at opposite ends so that they do not stand in a straight line across the street.
+	for side_s: float in [-1.0, 1.0]:
+		var at: Vector3 = base + side_vec * (side_s * (half_w - 0.18)) + along_vec * (side_s * (ts * 0.25))
+		var facing: Transform3D = Transform3D(Basis(Vector3.UP, road_yaw), at)
+		if use == "flowers":
+			# A bed is deeper than a bench: set back so that it does not reach over the kerb.
+			b["planters"].append(Transform3D(facing.basis, at + side_vec * (side_s * 0.5)))
+		else:
+			b["props"].append(facing)
+			b["bins"].append(Transform3D(facing.basis, at + along_vec * (side_s * 1.25)))
 
 
 ## Everything standing beside one road tile. Chance is decided per tile, so redrawing one part of the city never changes another.

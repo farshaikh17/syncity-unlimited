@@ -12,6 +12,7 @@ const CARD: Vector2 = Vector2(90, 87)
 const GROUPS: Dictionary = {
 	"middle": {"label": "Middle of road", "picture": "reshape", "tip": "Park strip, trees, cycle path or parking. Under a flyover too"},
 	"walk": {"label": "Footpath", "picture": "footpath", "tip": "Widen it, and put trees, benches, a statue or a fountain on it"},
+	"street": {"label": "Benches and flowers", "picture": "walk_benches", "tip": "Put benches or flower beds beside this stretch, or clear it"},
 	"transit": {"label": "Tram or metro", "picture": "tram", "tip": "Public transport along this road"},
 }
 const UNDER_NAMES: Dictionary = {"park": "Park strip", "trees": "Trees", "cycle": "Cycle path", "pavement": "Middle walkway", "parking": "Parking"}
@@ -65,6 +66,7 @@ static func offers(world: SimWorld, tile: Vector2i) -> Array[Dictionary]:
 	if str(bus["problem"]).is_empty():
 		out.append(_offer("bus", "Bus lane" if bool(bus["add"]) else "Remove bus lane", "bus_lane", 0, "Buses pass the queue, cars lose a lane"))
 	_footpath_offers(rg, tile, out)
+	_furniture_offers(world, tile, out)
 	out.append(_offer("tool:Footpath", "Footpath beside", "footpath", -1, "Drag on the squares next to the road"))
 	out.append(_offer("tool:Tram", "Tram", "tram", -1, "Click the stops"))
 	out.append(_offer("tool:Metro", "Metro", "metro", -1, "Click the stations"))
@@ -100,6 +102,21 @@ static func _footpath_offers(rg: RoadGraph, tile: Vector2i, out: Array[Dictionar
 	out.append(_offer("walk:remove:", "Restore lane", "walk_remove", 0, "Gives the lane back to cars"))
 
 
+## Benches and flower beds beside this stretch.
+static func _furniture_offers(world: SimWorld, tile: Vector2i, out: Array[Dictionary]) -> void:
+	if not StreetFurniture.fits(world.road_graph, tile):
+		return
+	var pictures: Dictionary = {"benches": "walk_benches", "flowers": "median_park", "none": "walk_remove"}
+	var count: String = "%d of %d road squares used" % [StreetFurniture.used(world.road_graph), StreetFurniture.limit(world)]
+	for use: String in StreetFurniture.USES:
+		var todo: Dictionary = StreetFurniture.plan(world, tile, use)
+		if str(todo["problem"]).is_empty():
+			var tip: String = "Removes benches, bins and planters from this stretch" if use == "none" else "Along this stretch. " + count
+			out.append(_offer("furnish:" + use, str((StreetFurniture.USES[use] as Dictionary)["label"]), str(pictures[use]), int(todo["cost"]), tip))
+	if str(StreetFurniture.plan(world, tile, "auto")["problem"]).is_empty():
+		out.append(_offer("furnish:auto", "As it was", "walk_plain", 0, "Lets the street furnish itself again"))
+
+
 ## The junctions at the two ends of this stretch where turns can be set.
 static func turn_ends(rg: RoadGraph, tile: Vector2i) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
@@ -122,7 +139,7 @@ static func _side(from: Vector2i, to: Vector2i) -> String:
 
 ## price -1: it picks up a tool, so the price depends on where it goes.
 static func _offer(id: String, label: String, picture: String, price: int, tip: String, more: bool = false) -> Dictionary:
-	var group: String = "middle" if id.begins_with("middle:") else ("walk" if id.begins_with("walk:") or id == "tool:Footpath" else ("transit" if id == "tool:Tram" or id == "tool:Metro" else ""))
+	var group: String = "middle" if id.begins_with("middle:") else ("walk" if id.begins_with("walk:") or id == "tool:Footpath" else ("street" if id.begins_with("furnish:") else ("transit" if id == "tool:Tram" or id == "tool:Metro" else "")))
 	return {"id": id, "label": label, "picture": picture, "price": price, "tip": tip, "more": more, "group": group}
 
 
@@ -152,6 +169,8 @@ func choose(id: String) -> void:
 		for d: String in parts[2].split(",", false):
 			dirs.append(int(d))
 		bus.widen_footpath(_tile, dirs, parts[1])
+	elif id.begins_with("furnish:"):
+		bus.furnish_street(_tile, rest)
 	elif id == "bus":
 		bus.toggle_bus_lane(_tile, _tile)
 	changed.emit(_tile)
@@ -219,7 +238,7 @@ static func _tool_of(id: String) -> String:
 		return id.trim_prefix("tool:")
 	if id.begins_with("lanes:"):
 		return "Turning lanes"
-	if id.begins_with("middle:") or id.begins_with("walk:"):
+	if id.begins_with("middle:") or id.begins_with("walk:") or id.begins_with("furnish:"):
 		return "Reshape road"
 	if id.begins_with("control:"):
 		return "Traffic lights"
