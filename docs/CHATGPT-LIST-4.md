@@ -1,5 +1,7 @@
 # ChatGPT list 4: land, maps and region (every 3 hours)
 
+**Read `docs/RULEBOOK.md` first, every run.**
+
 Read this file from `main` at the start of every run. Work on branch `gpt/land-maps` with one draft pull request. Owner: Safar. These jobs are yours alone.
 
 ## Rules

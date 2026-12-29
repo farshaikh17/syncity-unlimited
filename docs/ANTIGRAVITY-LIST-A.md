@@ -1,5 +1,7 @@
 # Antigravity list A: the living city (every 2 hours)
 
+**Read `docs/RULEBOOK.md` first, every run.**
+
 Owner: Safar. Read this file from `main` at the start of every run.
 
 ## Rules
