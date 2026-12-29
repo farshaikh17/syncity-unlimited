@@ -15,6 +15,9 @@ Read this file from `main` at the start of every run. Do one or two jobs per run
 
 **29 December, Safar's goal for today: approved menus working in the game.** Order: M1 to M3, then the approved screens, then the faults (S4), music (S3) and sample cities (S2) under "Moved from list 3", then N1 and N2, then everything else. Run Godot and look at your own screenshots; do as many jobs per run as you can finish and test.
 
+## FIRST: build the side menu (Safar approved it, 29 December)
+Build it in the game as in `docs/mockups-approved/side-menu.jpg`: one rail and drawer for every tool, dockable left or right (player's choice, remembered), replacing the bottom tool tray. Every item has a clear picture icon (2-lane, 4-lane, 6-lane, one-way, highway, bridges, roundabout, zones, services and the rest): render them from the game's own models and road pieces; better icons from Gemini can be swapped in later. Keep the approved Needs & Demand drop-down and Space Grotesk; no power and water bars on top. No more mock-ups: show screenshots from the running game, with each menu open. Then carry on with the jobs below, several per run.
+
 ## Jobs
 
 ## TOP PRIORITY: the main menu is the region map
@@ -110,3 +113,11 @@ L26. Wire every approved screen's buttons to real actions; list any button that 
 L27. A long unattended test: run 50 game years on the three sample cities with no errors, and report what broke.
 
 Never end a run with nothing to do: when every job here is done, test your own finished jobs again in the running game, fix what fails, and write what you checked.
+
+## Handed over on 29 December (not yours any more; do not work on them)
+To `docs/CHATGPT-LIST-4.md`: L16 map views, L18 region play, L19 buying land.
+To `docs/CHATGPT-LIST-5.md`: the parks, sports and new building jobs 1 to 12 under `gpt/parks-buildings`, the disaster jobs 1 to 8 and 12 under "Moved from list 3", and L20 upgrades.
+If you already pushed work on one of these, finish that one job, then leave the rest.
+Also from Safar: no levels and no unlocking anywhere; everything can be built from the start.
+
+When every job in this list is done, take items from the "Hidden or half-built" part of `docs/HIDDEN-AND-LATER.md`, following its claim rule.
