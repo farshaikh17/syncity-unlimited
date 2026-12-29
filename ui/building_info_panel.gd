@@ -222,7 +222,7 @@ func _public_text(def: Dictionary, building: Dictionary) -> String:
 	if int(building.get("radius_tiles", 0)) > 0:
 		lines.append("Covers a circle reaching %d tiles" % int(building["radius_tiles"]))
 	_add_staff_lines(building, lines)
-	if ResponseTimes.KINDS.has(str(building.get("category", ""))):
+	if building.has("origin") and ResponseTimes.KINDS.has(str(building.get("category", ""))):
 		var minutes: float = ServiceGaps.typical_minutes(_sim_world, building)
 		if minutes >= 0.0:
 			lines.append("Typical drive to homes: %.1f min" % minutes)
