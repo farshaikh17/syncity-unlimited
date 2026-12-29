@@ -145,7 +145,7 @@ func _run_captures() -> void:
 		shots.append({"name": "ui_bridge_retrofit", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_transport_stop", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_transport_menu", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
-		for name: String in ["ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_deposit_coal", "ui_deposit_oil"]:
+		for name: String in ["ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_deposit_coal", "ui_deposit_oil"]:
 			shots.append({"name": name, "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 
 
@@ -164,7 +164,7 @@ func _run_captures() -> void:
 	}
 
 	for shot: Dictionary in shots:
-		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]) in ["ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_new_city", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu", "ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_deposit_coal", "ui_deposit_oil"])):
+		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]) in ["ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_new_city", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu", "ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_deposit_coal", "ui_deposit_oil"])):
 			continue
 		_apply_shot(shot)
 		await _wait_frames(2 if str(shot["name"]) == "ui_settings_applying" else FRAMES_PER_SHOT)
@@ -280,6 +280,8 @@ func _apply_shot(shot: Dictionary) -> void:
 		_capture_bus_spacing()
 	elif str(shot["name"]).begins_with("ui_flyover_"):
 		_capture_flyover_hint(str(shot["name"]) == "ui_flyover_allowed")
+	elif str(shot["name"]) == "ui_mines_menu":
+		_capture_mines_menu()
 	elif str(shot["name"]).begins_with("ui_deposit_"):
 		_capture_deposit(str(shot["name"]).trim_prefix("ui_deposit_"))
 	elif str(shot["name"]) == "ui_cheat_warning":
@@ -685,3 +687,13 @@ func _capture_turbine(finished: bool) -> void:
 	_cam_rig.position = _world.terrain.tile_to_world(_turbine_tile.x, _turbine_tile.y) + Vector3(0.0, 19.0, 0.0)
 	_cam_rig._zoom_distance = 105.0
 	_cam_rig._apply_transform()
+
+
+## Open the real Utilities tab and its new extractor subtab.
+func _capture_mines_menu() -> void:
+	(_main.get_node("BuildingInfoPanel") as BuildingInfoPanel).close()
+	(_main.get_node("ToolHint") as ToolHint).set_process(true)
+	(_main.get_node("CheatPanel") as CheatPanel).close()
+	_world.milestones.unlock_all()
+	(_toolbar._category_buttons["utilities"] as Button).pressed.emit()
+	(_toolbar._subtab_buttons["mines"] as Button).pressed.emit()
