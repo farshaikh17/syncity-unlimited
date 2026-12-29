@@ -47,3 +47,12 @@ static func run(check: Callable) -> void:
 	terrain.set_corner_height(3, 3, 2.000001)
 	var changed: PackedByteArray = terrain.to_bytes()
 	check.call(not TerrainBrushPlan.apply(terrain, stale) and terrain.to_bytes() == changed, "Even a small intervening height change rejects the entire stale quote")
+
+	terrain.heights.fill(2.0)
+	var invalid: Dictionary = TerrainBrushPlan.make(terrain, "raise", tiles, 1.0, 8, false, Callable(), NAN)
+	check.call((invalid["after"] as Dictionary).is_empty() and int(invalid["cost"]) == 0, "Nonfinite brush parameters cannot produce a paid stroke")
+	var bounds: Dictionary = TerrainBrushPlan.make(terrain, "raise", tiles, 1.0, 8, false, Callable(), 1.5, 4.0, 10.0, -10.0)
+	check.call((bounds["after"] as Dictionary).is_empty(), "Reversed height bounds reject a stroke")
+	var corrupt: Dictionary = TerrainBrushPlan.make(terrain, "raise", tiles, 1.0, 8, false)
+	corrupt["after"][tile] = NAN
+	check.call(not TerrainBrushPlan.apply(terrain, corrupt) and terrain.to_bytes() == original, "Nonfinite target rejects the entire stroke before mutation")
