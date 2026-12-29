@@ -183,6 +183,54 @@ static func setup(world: SimWorld) -> Dictionary:
 	}
 
 
+## Region starts use the same paths the region preview can request. Only call
+## this for newly created plots, never when opening an existing saved city.
+static func setup_region(world: SimWorld, land: RegionLand, origin: Vector2i) -> Dictionary:
+	if world == null or not world.road_graph.road_tiles.is_empty() or not world.transit.historic_rail.is_empty():
+		return {}
+	var plan: Dictionary = RegionCorridors.plan(land, origin, Vector2i(world.width, world.height))
+	var highways: Array = plan["highways"]
+	var rails: Array = plan["rails"]
+	if highways.is_empty() or rails.is_empty():
+		# An isolated plot without a dry shared entrance keeps the existing
+		# local starter. Do not advertise it as a regional through-route.
+		return setup(world)
+	var funds_before: int = world.funds
+	var founded_before: bool = world.wide.founded
+	for path: Array[Vector2i] in highways:
+		place_highway_corridor(world, path, true)
+	for path: Array[Vector2i] in rails:
+		for t: Vector2i in path:
+			world.wide.set_forest(t, false)
+		# External rails are stored edge-first for the existing border tools.
+		# Split a through-track at its midpoint so both entrances are real
+		# and rendering covers the complete path without drawing it twice.
+		var first: String = _region_rail_side(path.front(), world.height)
+		var last: String = _region_rail_side(path.back(), world.height)
+		if not first.is_empty() and not last.is_empty() and first != last:
+			var mid: int = path.size() / 2
+			var a: Array[Vector2i] = path.slice(0, mid + 1)
+			var b: Array[Vector2i] = path.slice(mid)
+			b.reverse()
+			world.transit.add_external_rail(first, a, true)
+			world.transit.add_external_rail(last, b, true)
+		elif not last.is_empty() and first.is_empty():
+			var reversed: Array[Vector2i] = path.duplicate()
+			reversed.reverse()
+			world.transit.add_external_rail(last, reversed, true)
+		else:
+			world.transit.add_external_rail(first, path, true)
+	world.funds = funds_before
+	world.wide.founded = founded_before
+	return plan
+
+
+static func _region_rail_side(tile: Vector2i, height: int) -> String:
+	if tile.y == 0:
+		return "north"
+	return "south" if tile.y == height - 1 else ""
+
+
 ## Picks a flat, dry, buildable site near the middle of the map for the first town.
 static func pick_town_site(world: SimWorld) -> Vector2i:
 	var w: int = world.width
@@ -492,8 +540,8 @@ static func _grade_dry_bed(world: SimWorld, path: Array[Vector2i], levels: Packe
 			for ox: int in range(2):
 				var cx: int = t.x + ox
 				var cy: int = t.y + oy
-				# Keep corner (0, 0) untouched so plot terrain checks stay exact.
-				if cx == 0 and cy == 0:
+				# Keep the shared edges of aligned plots exact; standalone maps retain the original anchor.
+				if (cx == 0 and cy == 0) or (world.wide.land_from_region and (cx == 0 or cy == 0 or cx == terrain.width or cy == terrain.height)):
 					continue
 				terrain.heights[cy * stride + cx] = avg
 				changed_any = true
