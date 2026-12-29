@@ -71,4 +71,11 @@ static func _test_city_header(assert_fn: Callable) -> void:
 	assert_fn.call(bar._weather_label.tooltip_text == bar._weather_label.text and bar._weather_label.mouse_filter != Control.MOUSE_FILTER_IGNORE, "A shortened weather status retains its full text on hover")
 	assert_fn.call(bar._city_label.tooltip_text == world.city_name and bar._city_label.mouse_filter != Control.MOUSE_FILTER_IGNORE, "A shortened city name retains its full text on hover")
 	assert_fn.call(bar._funds_label.text == "$987.7T" and TopBar._compact_money(-1234567890) == "-$1.2B" and TopBar._compact_money(123456) == "$123,456", "Treasury notation stays compact for large positive and negative amounts, exact for normal balances")
+	assert_fn.call(bar._approval_label.text == "%d%% approval" % roundi(world.civics.rating), "Header uses the real mayor approval, not a made-up happiness score")
+	var calls: Array[String] = []
+	bar.region_requested.connect(func() -> void: calls.append("region"))
+	bar.settings_requested.connect(func() -> void: calls.append("settings"))
+	bar._region_button.pressed.emit()
+	bar._settings_button.pressed.emit()
+	assert_fn.call(calls == ["region", "settings"] and bar._region_button.focus_mode == Control.FOCUS_ALL and bar._settings_button.focus_mode == Control.FOCUS_ALL, "Direct region and settings buttons emit real actions and are keyboard accessible")
 	bar.free()

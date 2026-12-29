@@ -15,6 +15,7 @@ static func run(assert_fn: Callable) -> void:
 	controller.main_menu = MainMenu.new()
 	controller.main_menu.setup(GameSettings.new())
 	var city_name: String = "Load safety test %d" % Time.get_ticks_usec()
+	controller._last_played_marker = "user://%s.cfg" % city_name
 	var earlier: SimWorld = SimWorld.new(42, 48, 48)
 	earlier.city_name = city_name
 	earlier.funds = 12345
@@ -43,6 +44,8 @@ static func run(assert_fn: Callable) -> void:
 		var copy: SimWorld = SaveLoad.load_from_file(path)
 		recovered = recovered or (copy != null and copy.funds == 67890)
 	assert_fn.call(recovered, "The city being left is available from a separate recovery save")
+	var next_start: SimWorld = controller._load_last_city()
+	assert_fn.call(next_start != null and next_start.funds == 12345, "Title opens the selected last-played snapshot, not its newer recovery copy")
 
 	# A corrupt selected autosave is not repaired over or replaced by the current city.
 	var file: FileAccess = FileAccess.open(target, FileAccess.WRITE)
@@ -62,5 +65,54 @@ static func run(assert_fn: Callable) -> void:
 	for path: String in recovery_paths:
 		DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute(target)
+	DirAccess.remove_absolute(controller._last_played_marker)
 	controller.main_menu.free()
 	controller.free()
+	_test_last_region(assert_fn)
+
+
+## Marker and all test saves live in isolated temporary paths.
+static func _test_last_region(assert_fn: Callable) -> void:
+	var dir: String = "user://test_last_region_%d" % Time.get_ticks_usec()
+	DirAccess.make_dir_recursive_absolute(dir)
+	var marker: String = dir.path_join("last_played.cfg")
+	var selected_path: String = dir.path_join("Selected.city")
+	var old_path: String = dir.path_join("Other.city")
+	var auto: String = dir.path_join("Selected.auto.city")
+	var collision: String = dir.path_join("WrongRegion.city")
+	var selected: SimWorld = SimWorld.new(7, 32, 32)
+	selected.city_name = "Selected"
+	selected.wide.region_seed = RegionLand.MUMBAI_SEED
+	selected.wide.plot_id = 1
+	selected.funds = 500
+	var old: SimWorld = SimWorld.new(8, 32, 32)
+	old.city_name = "Other"
+	old.wide.region_seed = 333
+	old.wide.plot_id = 2
+	old.funds = 999
+	assert_fn.call(SaveLoad.save_to_file(selected, selected_path) and SaveFiles.remember_played(selected, selected_path, marker), "Last-played marker records selected city on disk")
+	# An unrelated autosave, recovery, or normal save can be newer than
+	# the one the player chose. It must not take over the startup region.
+	assert_fn.call(SaveLoad.save_to_file(old, old_path), "Unrelated newer city saves")
+	var loaded: SimWorld = SaveFiles.load_last_played(marker, dir)
+	assert_fn.call(loaded != null and loaded.wide.region_seed == RegionLand.MUMBAI_SEED and loaded.funds == 500, "Title uses the chosen region even when another save is newer")
+	selected.funds = 750
+	assert_fn.call(SaveLoad.save_to_file(selected, auto), "Later autosave of selected city writes")
+	loaded = SaveFiles.load_last_played(marker, dir)
+	assert_fn.call(loaded != null and loaded.funds == 750, "A newer autosave of the actually played city is restored")
+	old.city_name = "Selected"
+	assert_fn.call(SaveLoad.save_to_file(old, collision), "Same-name city on another region saves")
+	loaded = SaveFiles.load_last_played(marker, dir)
+	assert_fn.call(loaded != null and loaded.wide.region_seed == RegionLand.MUMBAI_SEED and loaded.funds == 750, "Same-name city in another region cannot replace the selected city")
+	# Opening the original save again must not immediately undo the rollback
+	# just because an autosave from the previous session is newer on disk.
+	selected.funds = 500
+	assert_fn.call(SaveFiles.remember_played(selected, selected_path, marker), "Selecting an older snapshot updates the marker")
+	loaded = SaveFiles.load_last_played(marker, dir)
+	assert_fn.call(loaded != null and loaded.funds == 500, "An earlier-session autosave cannot undo the selected rollback")
+	DirAccess.remove_absolute(marker)
+	loaded = SaveFiles.load_last_played(marker, dir)
+	assert_fn.call(loaded != null and loaded.wide.region_seed == 333, "Old installs without a marker still use the newest readable save")
+	for path: String in [selected_path, old_path, auto, collision]:
+		DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(dir)

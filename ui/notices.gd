@@ -295,7 +295,7 @@ static func find_warnings(world: SimWorld) -> Array[Dictionary]:
 		out.append({"id": "rating", "title": "People are unhappy with you", "text": "Some of them are leaving. What bothers them most: %s." % worst_opinion(world)})
 	if not world.demand_model.held_back.is_empty():
 		var key: String = world.demand_model.held_back[0]
-		out.append({"id": "held_back_" + key, "title": "Growth is held back", "text": str(DemandModel.LIMIT_HELP.get(key, "")) + " Click the demand bars (or press N) for details."})
+		out.append({"id": "held_back_" + key, "title": "Growth is held back", "text": str(DemandModel.LIMIT_HELP.get(key, "")) + " Open Demand (or press N) for details."})
 	if waits.has("clean_air"):
 		out.append({"id": "clean_air", "title": "Laboratories want clean air", "text": "%d high-tech jobs could come, but the air over your industry is too dirty. Zone medium or high industry away from the factories." % roundi(world.demand_model.get_kind_demand("high_tech"))})
 	var full: String = nowhere_to_build(world)
