@@ -6,6 +6,7 @@ var _world: SimWorld
 var _panel: PanelContainer
 var _list: VBoxContainer
 var _summary: Label
+var _close_icon: ToolIcon
 var _scroll: ScrollContainer
 var _built_revision: int = -1
 var _refresh_wait: float = 0.0
@@ -88,9 +89,8 @@ func _build_ui() -> void:
 	head.add_child(title)
 	var close_button: Button = UiTheme.close_button(close)
 	head.add_child(close_button)
-	UiTheme.add_listener(func() -> void:
-		if is_instance_valid(close_button):
-			(close_button.get_child(0) as ToolIcon).set_tint(UiTheme.TEXT))
+	_close_icon = close_button.get_child(0) as ToolIcon
+	UiTheme.add_listener(_restyle)
 	_summary = UiTheme.label("", 13)
 	_summary.remove_theme_color_override("font_color")
 	box.add_child(_summary)
@@ -103,6 +103,11 @@ func _build_ui() -> void:
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 8)
 	scroll.add_child(_list)
+
+
+func _restyle() -> void:
+	_close_icon.set_tint(UiTheme.TEXT)
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
 
 
 ## While a city has fewer lines than this, the panel explains why few people ride.

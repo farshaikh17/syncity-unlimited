@@ -41,6 +41,9 @@ static func run(check: Callable) -> void:
 	panel.close()
 	check.call(not tools.is_active() and not resources.forced_on, "WindowKeeper or Escape closes both the window and a live brush")
 	panel.free()
+	var old_blend: float = UiTheme.dark_blend
+	UiTheme.set_dark_blend(1.0 - old_blend if old_blend != 0.5 else 0.0)
+	UiTheme.set_dark_blend(old_blend)
 	resources.free()
 	weather.free()
 	districts.free()

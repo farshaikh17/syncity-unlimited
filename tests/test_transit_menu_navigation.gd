@@ -42,5 +42,8 @@ static func run(check: Callable) -> void:
 	check.call(world.transit.lines.is_empty(), "Opening and closing the report creates no transport lines")
 	hint.free()
 	report.free()
+	var old_blend: float = UiTheme.dark_blend
+	UiTheme.set_dark_blend(1.0 - old_blend if old_blend != 0.5 else 0.0)
+	UiTheme.set_dark_blend(old_blend)
 	bar.free()
 	tc.free()

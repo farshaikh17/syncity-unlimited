@@ -19,6 +19,7 @@ var _panel: PanelContainer
 var _tabs: TabContainer
 var _page_buttons: Array[Button] = []
 var _page_title: Label
+var _close_icon: ToolIcon
 var _goal_box: PanelContainer
 var _goal_label: Label
 var _hint: Label
@@ -116,11 +117,8 @@ func _build() -> void:
 	head.add_child(_page_title)
 	var close_button: Button = UiTheme.close_button(toggle)
 	head.add_child(close_button)
-	var close_icon: ToolIcon = close_button.get_child(0) as ToolIcon
-	UiTheme.add_listener(func() -> void:
-		if is_instance_valid(close_icon):
-			close_icon.set_tint(UiTheme.TEXT)
-			_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14)))
+	_close_icon = close_button.get_child(0) as ToolIcon
+	UiTheme.add_listener(_restyle)
 	_tabs = TabContainer.new()
 	_tabs.tabs_visible = false
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -155,6 +153,13 @@ func _build() -> void:
 	_goal_label = UiTheme.label("", 14)
 	_goal_box.add_child(_goal_label)
 	root.add_child(_goal_box)
+
+
+## A method Callable becomes invalid when this panel is freed. A lambda
+## capturing self can remain spuriously valid in Godot's listener list.
+func _restyle() -> void:
+	_close_icon.set_tint(UiTheme.TEXT)
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
 
 
 func toggle() -> void:
