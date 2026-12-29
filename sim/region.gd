@@ -38,6 +38,8 @@ var month: int = 0
 var computer_towns: bool = true
 ## Which landscape new cities are cut from; a region with cities of the player on the first one keeps it.
 var land_version: int = 2
+## Road and rail links the player drew between two plots: {"a": id, "b": id, "kind": "road"|"rail"}, a < b. Saved with the region.
+var links: Array[Dictionary] = []
 
 
 func generate(p_seed: int) -> void:
@@ -972,11 +974,32 @@ static func skyline_for_population(pop: int, p_seed: int) -> PackedFloat32Array:
 	return bins
 
 
+func link_index(a: int, b: int, kind: String) -> int:
+	var lo: int = mini(a, b)
+	var hi: int = maxi(a, b)
+	for i: int in range(links.size()):
+		if int(links[i]["a"]) == lo and int(links[i]["b"]) == hi and str(links[i]["kind"]) == kind:
+			return i
+	return -1
+
+
+## Draws a link between two plots, or takes it away when it is already there. Returns true when it was added.
+func toggle_link(a: int, b: int, kind: String) -> bool:
+	if a == b or a < 0 or b < 0 or a >= plots.size() or b >= plots.size() or kind not in ["road", "rail"]:
+		return false
+	var at: int = link_index(a, b, kind)
+	if at >= 0:
+		links.remove_at(at)
+		return false
+	links.append({"a": mini(a, b), "b": maxi(a, b), "kind": kind})
+	return true
+
+
 func to_dict() -> Dictionary:
 	var arr: Array = []
 	for p: Dictionary in plots:
 		arr.append(p.duplicate(true))
-	return {"seed": seed_value, "plots": arr, "current": current_plot, "month": month, "computer_towns": computer_towns, "land_version": land_version, "project_funded": project_funded, "project_players": project_players.duplicate(), "mega": mega.duplicate()}
+	return {"seed": seed_value, "plots": arr, "current": current_plot, "month": month, "computer_towns": computer_towns, "land_version": land_version, "project_funded": project_funded, "project_players": project_players.duplicate(), "mega": mega.duplicate(), "links": links.duplicate(true)}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -990,6 +1013,11 @@ func from_dict(d: Dictionary) -> void:
 	project_funded = int(d.get("project_funded", 0))
 	project_players = (d.get("project_players", {}) as Dictionary).duplicate()
 	mega = (d.get("mega", {}) as Dictionary).duplicate()
+	links.clear()
+	for l_v: Variant in (d.get("links", []) as Array):
+		var l: Dictionary = l_v as Dictionary
+		if l.has("a") and l.has("b") and str(l.get("kind", "")) in ["road", "rail"]:
+			links.append({"a": int(l["a"]), "b": int(l["b"]), "kind": str(l["kind"])})
 	for p: Dictionary in plots:
 		_set_dims(p)
 	# A region saved before V3-500 moves to the varied landscape only while the player has no city on it.
