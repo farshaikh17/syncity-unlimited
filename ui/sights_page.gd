@@ -34,11 +34,11 @@ func refresh(world: SimWorld) -> void:
 	for c: Node in get_children():
 		remove_child(c)
 		c.queue_free()
-	add_child(_wrapped("Special buildings bring visitors, jobs and room to grow. Here is what yours are doing.", UiTheme.MUTED))
+	add_child(_wrapped("Special buildings bring visitors, jobs and room to grow. Here is what yours are doing.", &"QuietLabel"))
 	var built: Dictionary = {}
 	for s_v: Variant in world.services.service_buildings.values():
 		built[str((s_v as Dictionary)["def_id"])] = int(built.get(str((s_v as Dictionary)["def_id"]), 0)) + 1
-	add_child(UiTheme.label("Built", 16, UiTheme.ACCENT.lightened(0.3)))
+	add_child(UiTheme.live_label("Built", 16))
 	var any_built: bool = false
 	var later: Array[String] = []
 	for id_v: Variant in world.services.defs.keys():
@@ -53,9 +53,9 @@ func refresh(world: SimWorld) -> void:
 		else:
 			later.append(id)
 	if not any_built:
-		add_child(_wrapped("Nothing special yet. Open the Special or Rewards menu to see what you can build.", UiTheme.MUTED))
+		add_child(_wrapped("Nothing special yet. Open the Special or Rewards menu to see what you can build.", &"QuietLabel"))
 	add_child(HSeparator.new())
-	add_child(UiTheme.label("Not built yet", 16, UiTheme.ACCENT.lightened(0.3)))
+	add_child(UiTheme.live_label("Not built yet", 16))
 	for id: String in later:
 		var def: Dictionary = world.services.get_def(id)
 		_add_building(str(def.get("name", id)), 0, effect_lines(def))
@@ -63,13 +63,13 @@ func refresh(world: SimWorld) -> void:
 
 func _add_building(title: String, count: int, lines: Array[String]) -> void:
 	var head: String = title if count <= 1 else "%s x%d" % [title, count]
-	add_child(UiTheme.label(head, 15, UiTheme.TEXT if count > 0 else UiTheme.MUTED))
+	add_child(UiTheme.live_label(head, 15, &"" if count > 0 else &"QuietLabel"))
 	for l: String in lines:
-		add_child(_wrapped("  " + l, UiTheme.MUTED))
+		add_child(_wrapped("  " + l, &"QuietLabel"))
 
 
-static func _wrapped(text: String, color: Color) -> Label:
-	var l: Label = UiTheme.label(text, 13, color)
+static func _wrapped(text: String, tone: StringName) -> Label:
+	var l: Label = UiTheme.live_label(text, 14, tone)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(470, 0)
 	return l

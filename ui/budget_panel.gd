@@ -44,6 +44,7 @@ var _sliders: Dictionary = {} # [category, tier] -> HSlider
 var _percents: Dictionary = {} # [category, tier] -> Label
 var _tab_buttons: Array[Button] = []
 var _section_pages: OptionButton
+var _section_answers: Dictionary = {}
 var _scroll: ScrollContainer
 var _hall_title: Label
 var _close_icon: ToolIcon
@@ -147,6 +148,7 @@ func refresh() -> void:
 	_refresh_areas()
 	_specialities.refresh(_sim_world)
 	_sights.refresh(_sim_world)
+	_refresh_section_answers()
 
 
 func _set_amount(row: String, amount: int) -> void:
@@ -199,13 +201,32 @@ func _show_result(net: int) -> void:
 
 func _refresh_departments() -> void:
 	var b: BudgetSystem = _sim_world.budget
+	var total: int = 0
 	for d: String in BudgetSystem.DEPARTMENTS:
 		var row: Dictionary = _dept_rows[d] as Dictionary
 		var level: float = b.get_funding(d)
 		(row["slider"] as HSlider).set_value_no_signal(level * 100.0)
 		(row["pct"] as Label).text = "%d%%" % roundi(level * 100.0)
-		(row["cost"] as Label).text = UiTheme.money(int(b.last_department_cost.get(d, b.department_cost(_sim_world, d)))) + " a month"
+		var cost: int = b.department_cost(_sim_world, d)
+		total += cost
+		var cost_label: Label = row["cost"] as Label
+		cost_label.text = UiTheme.money(cost) + " a month"
+		cost_label.tooltip_text = "Paid last month: " + UiTheme.money(int(b.last_department_cost[d])) if b.last_department_cost.has(d) else ""
+		(row["slider"] as HSlider).tooltip_text = cost_label.tooltip_text
 		_show_note(row["note"] as Label, d, level)
+	(_section_answers[1] as Label).text = UiTheme.money(total)
+
+
+func _refresh_section_answers() -> void:
+	var w: SimWorld = _sim_world
+	(_section_answers[3] as Label).text = UiTheme.number(w.policies.active.size())
+	(_section_answers[4] as Label).text = UiTheme.number(w.neighbours.connected.size())
+	(_section_answers[8] as Label).text = UiTheme.number(w.housing.homeless)
+	var finished: int = 0
+	for id: String in MegaProjects.ids(w):
+		if MegaProjects.finished(w, id):
+			finished += 1
+	(_section_answers[9] as Label).text = UiTheme.number(finished)
 
 
 ## What a funding level really does, in words.
@@ -226,18 +247,19 @@ func _refresh_loans() -> void:
 		_loan_box.remove_child(c)
 		c.queue_free()
 	var b: BudgetSystem = _sim_world.budget
-	_loan_box.add_child(_wrapped(("A loan gives money now. The next one costs %d%% extra, paid back over %d years. Each running loan makes the next one dearer and the people less happy. You can hold %d loans." % [roundi(b.next_interest() * 100.0), BudgetSystem.LOAN_MONTHS / 12, BudgetSystem.MAX_LOANS]) if b.loans.size() < BudgetSystem.MAX_LOANS else "You have all %d loans. The bank gives no more until one is paid back." % BudgetSystem.MAX_LOANS, UiTheme.MUTED))
+	_loan_box.add_child(_wrapped(("A loan gives money now. The next one costs %d%% extra, paid back over %d years. Each running loan makes the next one dearer and the people less happy. You can hold %d loans." % [roundi(b.next_interest() * 100.0), BudgetSystem.LOAN_MONTHS / 12, BudgetSystem.MAX_LOANS]) if b.loans.size() < BudgetSystem.MAX_LOANS else "You have all %d loans. The bank gives no more until one is paid back." % BudgetSystem.MAX_LOANS, &"QuietLabel"))
 	if b.bankruptcy_enabled:
 		var in_trouble: bool = b.months_in_bankruptcy > 0
 		var patience: int = int((_sim_world.tuning.get("economy", {}) as Dictionary).get("bankruptcy_months", 12))
 		var line: String = "The state is watching: %d of %d bad months. Earn more than you spend, or it asks you to resign." % [mini(patience, b.months_in_bankruptcy), patience] if in_trouble else "A city with all %d loans that keeps losing money for a year has to look for a new mayor." % BudgetSystem.MAX_LOANS
-		_loan_box.add_child(_wrapped(line, UiTheme.BAD if in_trouble else UiTheme.MUTED))
+		_loan_box.add_child(_wrapped(line, &"ProblemLabel" if in_trouble else &"QuietLabel"))
 	for amount: int in BudgetSystem.LOAN_SIZES:
 		var row: HBoxContainer = HBoxContainer.new()
-		var text: Label = UiTheme.label("Borrow %s, repay %s a month" % [UiTheme.money(amount), UiTheme.money(BudgetSystem.loan_monthly(amount, b.next_interest()))], 14)
+		var text: Label = UiTheme.live_label("Borrow %s, repay %s a month" % [UiTheme.money(amount), UiTheme.money(BudgetSystem.loan_monthly(amount, b.next_interest()))], 14)
+		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(text)
-		var take: Button = UiTheme.button("Take loan", func() -> void:
+		var take: Button = _page_button("Take loan", func() -> void:
 			_sim_world.command_bus.take_loan(amount)
 			refresh())
 		take.disabled = b.loans.size() >= BudgetSystem.MAX_LOANS
@@ -245,9 +267,9 @@ func _refresh_loans() -> void:
 		_loan_box.add_child(row)
 	_loan_box.add_child(HSeparator.new())
 	if b.loans.is_empty():
-		_loan_box.add_child(UiTheme.label("You owe nothing.", 14, UiTheme.GOOD))
+		_loan_box.add_child(UiTheme.live_label("You owe nothing.", 14, &"GoodLabel"))
 	for loan: Dictionary in b.loans:
-		_loan_box.add_child(UiTheme.label("%s loan: %s a month for %d more months" % [UiTheme.money(int(loan["amount"])), UiTheme.money(int(loan["monthly"])), int(loan["months_left"])], 14, UiTheme.WARN))
+		_loan_box.add_child(UiTheme.live_label("%s loan: %s a month for %d more months" % [UiTheme.money(int(loan["amount"])), UiTheme.money(int(loan["monthly"])), int(loan["months_left"])], 14, &"WarningLabel"))
 
 
 # ------------------------------------------------------------------ rules
@@ -264,10 +286,10 @@ func _refresh_rules() -> void:
 	for d: Dictionary in pol.defs:
 		if str(d.get("group", "")) != group:
 			group = str(d.get("group", ""))
-			_rules_box.add_child(UiTheme.label(group, 16))
+			_rules_box.add_child(UiTheme.live_label(group, 16))
 			grid = GridContainer.new()
 			grid.columns = 2
-			grid.add_theme_constant_override("h_separation", 20)
+			grid.add_theme_constant_override("h_separation", 12)
 			grid.add_theme_constant_override("v_separation", 8)
 			_rules_box.add_child(grid)
 			_rules_box.add_child(_gap(6))
@@ -275,17 +297,17 @@ func _refresh_rules() -> void:
 		var cost: int = PolicySystem.monthly_cost_of(d, pop)
 		var check: CheckBox = CheckBox.new()
 		check.text = "%s  (%s a month)" % [str(d["name"]), ("saves " + UiTheme.money(-cost)) if cost < 0 else UiTheme.money(cost)]
+		check.custom_minimum_size.y = 44
+		UiTheme.enable_keyboard(check)
 		check.tooltip_text = str(d.get("text", ""))
 		check.button_pressed = pol.is_active(id)
 		check.toggled.connect(func(on: bool) -> void:
 			_sim_world.command_bus.set_policy(id, on))
-		var cell: VBoxContainer = VBoxContainer.new()
-		cell.add_theme_constant_override("separation", 0)
-		grid.add_child(cell)
+		var cell: VBoxContainer = _content_card(grid)
 		cell.add_child(check)
-		var desc: Label = _wrapped(str(d.get("text", "")), UiTheme.MUTED)
+		var desc: Label = _wrapped(str(d.get("text", "")), &"QuietLabel")
 		desc.add_theme_font_size_override("font_size", 12)
-		desc.custom_minimum_size.x = (PAGE_WIDTH - 40.0) * 0.5
+		desc.custom_minimum_size.x = (PAGE_WIDTH - 90.0) * 0.5
 		cell.add_child(desc)
 
 
@@ -297,39 +319,40 @@ func _refresh_deals() -> void:
 		c.queue_free()
 	var n: NeighbourSystem = _sim_world.neighbours
 	if n.connected.is_empty():
-		_deals_box.add_child(_wrapped("No road reaches the edge of the map yet. Build a road to the edge, and the city next door will trade with you.", UiTheme.WARN))
+		_deals_box.add_child(_wrapped("No road reaches the edge of the map yet. Build a road to the edge, and the city next door will trade with you.", &"WarningLabel"))
 		_add_lending()
 		return
 	var names: PackedStringArray = PackedStringArray()
 	for side: String in n.connected:
 		names.append("%s (%s)" % [str(n.city_names.get(side, side)), side])
-	_deals_box.add_child(_wrapped("Connected to: " + ", ".join(names), UiTheme.GOOD))
+	_deals_box.add_child(_wrapped("Connected to: " + ", ".join(names), &"GoodLabel"))
 	for what: String in ["power", "water"]:
 		var out: int = NeighbourSystem.exports(_sim_world, what)
 		if out > 0:
-			_deals_box.add_child(_wrapped("Your other cities buy %d %s here and pay %s a month." % [out, what, UiTheme.money(NeighbourSystem.export_value(what, out))], UiTheme.GOOD))
+			_deals_box.add_child(_wrapped("Your other cities buy %d %s here and pay %s a month." % [out, what, UiTheme.money(NeighbourSystem.export_value(what, out))], &"GoodLabel"))
 		var most: int = n.supply_limit(_sim_world, what)
 		if most >= 0:
-			_deals_box.add_child(_wrapped("Next door has %d %s to sell." % [most, what], UiTheme.MUTED))
+			_deals_box.add_child(_wrapped("Next door has %d %s to sell." % [most, what], &"QuietLabel"))
 	for kind_v: Variant in NeighbourSystem.DEALS.keys():
 		var kind: String = str(kind_v)
 		var def: Dictionary = NeighbourSystem.DEALS[kind] as Dictionary
 		var count: int = int(n.deals.get(kind, 0))
 		var price: int = int(def["price"])
 		var row: HBoxContainer = HBoxContainer.new()
-		var text: Label = UiTheme.label("%s: %s\n%s a month each" % [str(def["label"]), str(def["text"]), ("you earn " + UiTheme.money(-price)) if price < 0 else ("you pay " + UiTheme.money(price))], 13)
+		var text: Label = UiTheme.live_label("%s: %s\n%s a month each" % [str(def["label"]), str(def["text"]), ("you earn " + UiTheme.money(-price)) if price < 0 else ("you pay " + UiTheme.money(price))], 13)
+		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(text)
-		var less: Button = UiTheme.button("-", func() -> void:
+		var less: Button = _page_button("-", func() -> void:
 			_sim_world.command_bus.set_deal(kind, count - 1)
 			refresh())
 		less.disabled = count <= 0
 		row.add_child(less)
-		var num: Label = UiTheme.label(str(count), 15)
+		var num: Label = UiTheme.live_label(str(count), 15)
 		num.custom_minimum_size = Vector2(26, 0)
 		num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		row.add_child(num)
-		var more: Button = UiTheme.button("+", func() -> void:
+		var more: Button = _page_button("+", func() -> void:
 			_sim_world.command_bus.set_deal(kind, count + 1)
 			refresh())
 		more.disabled = count >= NeighbourSystem.MAX_PER_KIND
@@ -362,11 +385,37 @@ func _select_tab(index: int) -> void:
 		_refresh_areas()
 
 
-func _wrapped(text: String, color: Color = UiTheme.TEXT) -> Label:
-	var l: Label = UiTheme.label(text, 13, color)
+func _wrapped(text: String, tone: StringName = &"") -> Label:
+	var l: Label = UiTheme.live_label(text, 14, tone)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(PAGE_WIDTH - 10.0, 0)
 	return l
+
+
+func _page_button(words: String, action: Callable) -> Button:
+	var button: Button = UiTheme.button(words, action)
+	button.custom_minimum_size = Vector2(44, 44)
+	UiTheme.enable_keyboard(button)
+	return button
+
+
+func _content_card(parent: Container) -> VBoxContainer:
+	var card := PanelContainer.new()
+	card.theme_type_variation = &"ContentCard"
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(card)
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 6)
+	card.add_child(body)
+	return body
+
+
+func _add_section_answer(page_index: int, caption: String) -> void:
+	var body: VBoxContainer = _content_card(_pages[page_index])
+	body.add_child(UiTheme.live_label(caption, 14, &"QuietLabel"))
+	var value: Label = UiTheme.live_label("", 40)
+	body.add_child(value)
+	_section_answers[page_index] = value
+	_pages[page_index].add_child(_gap(6))
 
 
 func _build_ui() -> void:
@@ -456,14 +505,21 @@ func _build_ui() -> void:
 		page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		pages.add_child(page)
 		_pages.append(page)
+	_add_section_answer(1, "Monthly funding for city services")
+	_add_section_answer(3, "City rules in effect")
+	_add_section_answer(4, "Road connections to neighbouring cities")
+	_add_section_answer(8, "People without a home")
+	_add_section_answer(9, "Major projects finished in this city")
 	_build_money(_pages[0])
 	_build_departments(_pages[1])
 	_loan_box = _pages[2]
-	_rules_summary = UiTheme.label("", 14, UiTheme.MUTED)
+	_rules_summary = UiTheme.live_label("", 14, &"QuietLabel")
 	_pages[3].add_child(_rules_summary)
 	_rules_box = VBoxContainer.new()
 	_pages[3].add_child(_rules_box)
-	_deals_box = _pages[4]
+	_deals_box = VBoxContainer.new()
+	_deals_box.add_theme_constant_override("separation", 6)
+	_pages[4].add_child(_deals_box)
 	_specialities = SpecialityPage.new()
 	_specialities.add_theme_constant_override("separation", 6)
 	_pages[5].add_child(_specialities)
@@ -539,27 +595,27 @@ func _refresh_homes() -> void:
 		_homes_box.remove_child(c)
 		c.queue_free()
 	var h: HousingSystem = _sim_world.housing
-	var head: String = "%s people have no home" % UiTheme.number(h.homeless) if h.homeless > 0 else "Everyone has a home"
-	_homes_box.add_child(UiTheme.label(head, 24, UiTheme.BAD if h.share() > 0.02 else UiTheme.TEXT))
+	if h.homeless == 0:
+		_homes_box.add_child(UiTheme.live_label("Everyone has a home", 16, &"GoodLabel"))
 	if h.homeless > 0:
-		_homes_box.add_child(_wrapped("%s can't pay the rent, %s have no work. Cheaper land, lower home taxes, the Rent Help rule and more jobs bring them back indoors." % [UiTheme.number(h.by_rent), UiTheme.number(h.by_work)], UiTheme.MUTED))
+		_homes_box.add_child(_wrapped("%s can't pay the rent, %s have no work. Cheaper land, lower home taxes, the Rent Help rule and more jobs bring them back indoors." % [UiTheme.number(h.by_rent), UiTheme.number(h.by_work)], &"QuietLabel"))
 	var slums: SlumSystem = _sim_world.slums
 	if not slums.homes.is_empty():
 		_homes_box.add_child(_wrapped("%s of them have put up %d simple homes in slums near their work. Slums catch fire easily and bring crime and illness." % [UiTheme.number(slums.people()), slums.homes.size()]))
 		var first: Vector2i = slums.homes.keys()[0]
-		_homes_box.add_child(UiTheme.button("Show the slum", func() -> void: place_requested.emit(first)))
+		_homes_box.add_child(_page_button("Show the slum", func() -> void: place_requested.emit(first)))
 	if slums.burnt > 0:
-		_homes_box.add_child(_wrapped("A fire destroyed %d slum homes last month. A fire station nearby prevents it." % slums.burnt, UiTheme.BAD))
+		_homes_box.add_child(_wrapped("A fire destroyed %d slum homes last month. A fire station nearby prevents it." % slums.burnt, &"ProblemLabel"))
 	if h.rehoused + h.sheltered > 0:
-		_homes_box.add_child(_wrapped("%s have been given a home, %s have a shelter bed." % [UiTheme.number(h.rehoused), UiTheme.number(h.sheltered)], UiTheme.GOOD))
+		_homes_box.add_child(_wrapped("%s have been given a home, %s have a shelter bed." % [UiTheme.number(h.rehoused), UiTheme.number(h.sheltered)], &"GoodLabel"))
 	_add_ways()
 	if h.housed > 0:
 		_homes_box.add_child(_wrapped("Rent for one person: %s a month on average. Space for one person: %d m²." % [UiTheme.money(roundi(h.rent)), roundi(h.space)]))
 		if h.crowded > 0:
-			_homes_box.add_child(_wrapped("%s people live in cramped homes." % UiTheme.number(h.crowded), UiTheme.MUTED))
+			_homes_box.add_child(_wrapped("%s people live in cramped homes." % UiTheme.number(h.crowded), &"QuietLabel"))
 	for place: Dictionary in h.places:
 		var tile: Vector2i = place["tile"] as Vector2i
-		_homes_box.add_child(UiTheme.button("Show the home that lost %d people" % int(place["people"]), func() -> void: place_requested.emit(tile)))
+		_homes_box.add_child(_page_button("Show the home that lost %d people" % int(place["people"]), func() -> void: place_requested.emit(tile)))
 
 
 ## What the city can do about people without a home, each with its price.
@@ -568,33 +624,34 @@ func _add_ways() -> void:
 	var h: HousingSystem = w.housing
 	var slums: SlumSystem = w.slums
 	if h.homeless > 0:
-		_homes_box.add_child(_wrapped("Council Homes and Night Shelters (under Services) take people in. Job Training, Fair Pay and Rent Help (under City rules) stop more losing their homes.", UiTheme.MUTED))
+		_homes_box.add_child(_wrapped("Council Homes and Night Shelters (under Services) take people in. Job Training, Fair Pay and Rent Help (under City rules) stop more losing their homes.", &"QuietLabel"))
 	if not slums.homes.is_empty():
 		var ready: int = slums.servable(w).size()
-		var better: Button = UiTheme.button("Improve %d slum homes for %s" % [ready, UiTheme.money(HousingSystem.improve_price(w))] if ready > 0 else "Improve slum homes (needs a clinic near them)", func() -> void: _do("improve"))
+		var better: Button = _page_button("Improve %d slum homes for %s" % [ready, UiTheme.money(HousingSystem.improve_price(w))] if ready > 0 else "Improve slum homes (needs a clinic near them)", func() -> void: _do("improve"))
 		better.disabled = ready == 0 or w.funds < HousingSystem.improve_price(w)
 		_homes_box.add_child(better)
-		_homes_box.add_child(_wrapped("Water, power and paths turn them into ordinary homes that stay. Only homes a clinic reaches can be improved.", UiTheme.MUTED))
-		var clear: Button = UiTheme.button("Clear the slums for %s" % UiTheme.money(HousingSystem.clear_price(w)), func() -> void: _do("clear"))
+		_homes_box.add_child(_wrapped("Water, power and paths turn them into ordinary homes that stay. Only homes a clinic reaches can be improved.", &"QuietLabel"))
+		var clear: Button = _page_button("Clear the slums for %s" % UiTheme.money(HousingSystem.clear_price(w)), func() -> void: _do("clear"))
 		clear.disabled = w.funds < HousingSystem.clear_price(w)
 		_homes_box.add_child(clear)
-		_homes_box.add_child(_wrapped("This only moves people on. Without homes of their own they build again.", UiTheme.MUTED))
+		_homes_box.add_child(_wrapped("This only moves people on. Without homes of their own they build again.", &"QuietLabel"))
 	if h.homeless > 0 or h.next_door > 0:
 		var cfg_step: int = int(HousingSystem.part(w, "next_door_step", 200))
 		var cost: int = int(HousingSystem.part(w, "next_door_cost", 6))
 		_homes_box.add_child(_wrapped("Homes next door: %s places rented in a neighbouring city, %s in use. Each person in one costs %s a month." % [UiTheme.number(h.next_door), UiTheme.number(h.next_door_used), UiTheme.money(cost)]))
-		var more: Button = UiTheme.button("Rent %d more places" % cfg_step, func() -> void: _do("next_door", h.next_door + cfg_step))
+		var more: Button = _page_button("Rent %d more places" % cfg_step, func() -> void: _do("next_door", h.next_door + cfg_step))
 		more.disabled = w.neighbours.connected.is_empty() or h.next_door >= int(HousingSystem.part(w, "next_door_most", 4000))
 		_homes_box.add_child(more)
 		if w.neighbours.connected.is_empty():
-			_homes_box.add_child(_wrapped("Needs a road to a neighbouring city.", UiTheme.MUTED))
+			_homes_box.add_child(_wrapped("Needs a road to a neighbouring city.", &"QuietLabel"))
 		if h.next_door > 0:
-			_homes_box.add_child(UiTheme.button("Give back %d places" % mini(cfg_step, h.next_door), func() -> void: _do("next_door", h.next_door - cfg_step)))
+			_homes_box.add_child(_page_button("Give back %d places" % mini(cfg_step, h.next_door), func() -> void: _do("next_door", h.next_door - cfg_step)))
 
 
 func _do(what: String, places: int = 0) -> void:
 	_sim_world.command_bus.homes_action(what, places)
 	_refresh_homes()
+	_refresh_section_answers()
 
 
 ## The mega projects: what each does, how far it is, and the button that pays for the next stage.
@@ -606,30 +663,31 @@ func _refresh_projects() -> void:
 	for id: String in MegaProjects.ids(w):
 		var def: Dictionary = w.services.get_def(id)
 		var list: Array = MegaProjects.stages(w, id)
-		_projects_box.add_child(UiTheme.label(str(def["name"]), 20))
-		_projects_box.add_child(_wrapped(str(def["text"]), UiTheme.MUTED))
+		var card: VBoxContainer = _content_card(_projects_box)
+		card.add_child(UiTheme.live_label(str(def["name"]), 18))
+		card.add_child(_wrapped(str(def["text"]), &"QuietLabel"))
 		var site: Dictionary = MegaProjects.site(w, id)
 		if site.is_empty():
 			var why: String = MegaProjects.site_problem(w, id)
 			var total: int = 0
 			for stage: Dictionary in list:
 				total += int(stage["cost"])
-			_projects_box.add_child(_wrapped(why if why != "" else "Place its site from the %s menu (%s), then pay for %d stages, %s in all." % ["Future" if CityOptions.FUTURE_KEYS.has(id) else "Rewards", UiTheme.money(int(def["cost"])), list.size(), UiTheme.money(total)]))
+			card.add_child(_wrapped(why if why != "" else "Place its site from the %s menu (%s), then pay for %d stages, %s in all." % ["Future" if CityOptions.FUTURE_KEYS.has(id) else "Rewards", UiTheme.money(int(def["cost"])), list.size(), UiTheme.money(total)]))
 		elif not site.has("unfinished"):
-			_projects_box.add_child(_wrapped("Finished.", UiTheme.GOOD))
+			card.add_child(_wrapped("Finished.", &"GoodLabel"))
 		else:
 			var done: int = int(site["stage"])
 			var stage: Dictionary = list[done] as Dictionary
 			if int(site["months_left"]) > 0:
-				_projects_box.add_child(_wrapped("Stage %d of %d, %s: %d months to go." % [done + 1, list.size(), str(stage["name"]).to_lower(), int(site["months_left"])]))
+				card.add_child(_wrapped("Stage %d of %d, %s: %d months to go." % [done + 1, list.size(), str(stage["name"]).to_lower(), int(site["months_left"])]))
 			else:
 				var chosen: String = id
-				var btn: Button = UiTheme.button("Start stage %d of %d, %s: %s, %d months" % [done + 1, list.size(), str(stage["name"]).to_lower(), UiTheme.money(MegaProjects.price(w, id)), int(stage["months"])], func() -> void:
+				var btn: Button = _page_button("Start stage %d of %d, %s: %s, %d months" % [done + 1, list.size(), str(stage["name"]).to_lower(), UiTheme.money(MegaProjects.price(w, id)), int(stage["months"])], func() -> void:
 					_sim_world.command_bus.start_stage(chosen)
-					_refresh_projects())
+					_refresh_projects()
+					_refresh_section_answers())
 				btn.disabled = w.funds < MegaProjects.price(w, id)
-				_projects_box.add_child(btn)
-		_projects_box.add_child(_gap(8))
+				card.add_child(btn)
 
 
 ## The three goals open now, what each pays and how far it is.
@@ -641,11 +699,11 @@ func _refresh_goals() -> void:
 	var goals: CityGoals = w.goals
 	_add_missions()
 	_goals_box.add_child(_gap(10))
-	_goals_box.add_child(UiTheme.label("Goals", 18))
-	_goals_box.add_child(_wrapped("The game has no end. There is always something next to aim for, if you like. %d reached so far." % goals.reached, UiTheme.MUTED))
+	_goals_box.add_child(UiTheme.live_label("Goals", 18))
+	_goals_box.add_child(_wrapped("The game has no end. There is always something next to aim for, if you like. %d reached so far." % goals.reached, &"QuietLabel"))
 	for kind: String in goals.open_goals(w):
 		_goals_box.add_child(_gap(6))
-		_goals_box.add_child(UiTheme.label(goals.title(kind), 18))
+		_goals_box.add_child(UiTheme.live_label(goals.title(kind), 18))
 		var now: String = "Now: %s." % UiTheme.number(roundi(CityGoals.now_of(w, kind)))
 		if CityGoals.is_hold(kind):
 			now += " %d of %d months." % [int(goals.held.get(kind, 0)), CityGoals.HOLD]
@@ -660,9 +718,9 @@ func _refresh_areas() -> void:
 	if _tab != TABS.find("Areas"):
 		return
 	var areas: Array[Dictionary] = Neighbourhoods.report(_sim_world)
-	_areas_box.add_child(_wrapped("How people feel in each part of town. Paint districts to name your own neighbourhoods." if not areas.is_empty() else "Nobody lives here yet.", UiTheme.MUTED))
+	_areas_box.add_child(_wrapped("How people feel in each part of town. Paint districts to name your own neighbourhoods." if not areas.is_empty() else "Nobody lives here yet.", &"QuietLabel"))
 	if not areas.is_empty():
-		_areas_box.add_child(UiTheme.label("City age mix", 16))
+		_areas_box.add_child(UiTheme.live_label("City age mix", 16))
 		var mix: Dictionary = _sim_world.aging.city_mix()
 		var civics: CivicsSystem = _sim_world.civics
 		for group: String in AgingSystem.GROUPS:
@@ -674,11 +732,11 @@ func _refresh_areas() -> void:
 			_areas_box.add_child(_wrapped(line))
 	for a: Dictionary in areas:
 		_areas_box.add_child(_gap(6))
-		var color: Color = UiTheme.GOOD if int(a["score"]) >= Neighbourhoods.HAPPY else (UiTheme.WARN if int(a["score"]) >= Neighbourhoods.CONTENT else UiTheme.BAD)
-		_areas_box.add_child(UiTheme.label("%s: %s, %d of 100" % [str(a["name"]), str(a["word"]), int(a["score"])], 16, color))
+		var tone: StringName = &"GoodLabel" if int(a["score"]) >= Neighbourhoods.HAPPY else (&"WarningLabel" if int(a["score"]) >= Neighbourhoods.CONTENT else &"ProblemLabel")
+		_areas_box.add_child(UiTheme.live_label("%s: %s, %d of 100" % [str(a["name"]), str(a["word"]), int(a["score"])], 16, tone))
 		var mix: Dictionary = a["ages"]
 		_areas_box.add_child(_wrapped("%s children · %s adults · %s elderly" % [
-			UiTheme.number(int(mix["children"])), UiTheme.number(int(mix["adults"])), UiTheme.number(int(mix["elderly"]))], UiTheme.MUTED))
+			UiTheme.number(int(mix["children"])), UiTheme.number(int(mix["adults"])), UiTheme.number(int(mix["elderly"]))], &"QuietLabel"))
 		var text: String = "%s people." % UiTheme.number(int(a["people"]))
 		if str(a["likes"]) != "":
 			text += " They like the %s." % str(a["likes"])
@@ -695,16 +753,16 @@ func _refresh_areas() -> void:
 func _add_missions() -> void:
 	var w: SimWorld = _sim_world
 	var m: CityMissions = w.missions
-	_goals_box.add_child(UiTheme.label("Missions", 18))
+	_goals_box.add_child(UiTheme.live_label("Missions", 18))
 	var list: Array[Dictionary] = []
 	if m.active.is_empty():
 		list = m.offered(w)
-		_goals_box.add_child(_wrapped("Take one if you like. You can always just build." if not list.is_empty() else "No mission on offer yet. More come as the city grows.", UiTheme.MUTED))
+		_goals_box.add_child(_wrapped("Take one if you like. You can always just build." if not list.is_empty() else "No mission on offer yet. More come as the city grows.", &"QuietLabel"))
 	else:
 		list = [CityMissions.find(m.active)]
 	for d: Dictionary in list:
 		_goals_box.add_child(_gap(6))
-		_goals_box.add_child(UiTheme.label(str(d["name"]), 16))
+		_goals_box.add_child(UiTheme.live_label(str(d["name"]), 16))
 		var text: String = "%s Prize: %s." % [str(d["text"]), UiTheme.money(int(d["reward"]))]
 		var left: int = m.months_left(w) if not m.active.is_empty() else int(d["months"])
 		if int(d["months"]) > 0:
@@ -713,9 +771,9 @@ func _add_missions() -> void:
 		for g_v: Variant in (d["goals"] as Array):
 			var g: Dictionary = g_v as Dictionary
 			var ok: bool = CityMissions.met(w, g)
-			_goals_box.add_child(_wrapped(("Done: " if ok else "To do: ") + str(g["label"]), UiTheme.GOOD if ok else UiTheme.MUTED))
+			_goals_box.add_child(_wrapped(("Done: " if ok else "To do: ") + str(g["label"]), &"GoodLabel" if ok else &"QuietLabel"))
 		var id: String = "" if not m.active.is_empty() else str(d["id"])
-		var btn: Button = UiTheme.button("Drop mission" if id.is_empty() else "Take it on", func() -> void:
+		var btn: Button = _page_button("Drop mission" if id.is_empty() else "Take it on", func() -> void:
 			w.command_bus.mission(id)
 			_refresh_goals())
 		btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -729,28 +787,28 @@ func _refresh_events() -> void:
 		c.queue_free()
 	var w: SimWorld = _sim_world
 	var events: CityEvents = w.events
-	_events_box.add_child(_wrapped("Hold an event to cheer the city up and draw visitors. The takings come in at the end of the month.", UiTheme.MUTED))
+	_events_box.add_child(_wrapped("Hold an event to cheer the city up and draw visitors. The takings come in at the end of the month.", &"QuietLabel"))
 	if events.planned != "":
-		_events_box.add_child(_wrapped("Getting ready: %s." % str(CityEvents.find(events.planned)["name"]), UiTheme.GOOD))
+		_events_box.add_child(_wrapped("Getting ready: %s." % str(CityEvents.find(events.planned)["name"]), &"GoodLabel"))
 	elif events.last_title != "":
 		_events_box.add_child(_wrapped("Last: %s. %s" % [events.last_title, events.last_text]))
 	for d: Dictionary in CityEvents.all():
 		var id: String = str(d["id"])
-		_events_box.add_child(_gap(6))
-		_events_box.add_child(UiTheme.label(str(d["name"]), 16))
+		var card: VBoxContainer = _content_card(_events_box)
+		card.add_child(UiTheme.live_label(str(d["name"]), 16))
 		var why: String = events.problem(w, id)
 		var text: String = "%s Costs %s." % [str(d["text"]), UiTheme.money(int(d["cost"]))]
 		if CityEvents.seats(w, id) > 0:
 			text += " About %s would come and pay %s." % [UiTheme.number(events.crowd(w, id)), UiTheme.money(events.takings(w, id))]
-		_events_box.add_child(_wrapped(text))
+		card.add_child(_wrapped(text))
 		if why != "":
-			_events_box.add_child(_wrapped(why, UiTheme.MUTED))
-		var btn: Button = UiTheme.button("Hold it", func() -> void:
+			card.add_child(_wrapped(why, &"QuietLabel"))
+		var btn: Button = _page_button("Hold it", func() -> void:
 			w.command_bus.hold_event(id)
 			refresh())
 		btn.disabled = why != ""
 		btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		_events_box.add_child(btn)
+		card.add_child(btn)
 
 
 ## Lending to neighbours and shares in the region, under the deals.
@@ -758,38 +816,38 @@ func _add_lending() -> void:
 	var w: SimWorld = _sim_world
 	var bank: Lending = w.lending
 	_deals_box.add_child(_gap(10))
-	_deals_box.add_child(UiTheme.label("Lend money", 18))
-	_deals_box.add_child(_wrapped("They pay it back over %d years with %d%% on top. Now and then a month comes late." % [Lending.MONTHS / 12, roundi(Lending.INTEREST * 100.0)], UiTheme.MUTED))
+	_deals_box.add_child(UiTheme.live_label("Lend money", 18))
+	_deals_box.add_child(_wrapped("They pay it back over %d years with %d%% on top. Now and then a month comes late." % [Lending.MONTHS / 12, roundi(Lending.INTEREST * 100.0)], &"QuietLabel"))
 	for l: Dictionary in bank.loans:
 		_deals_box.add_child(_wrapped("%s owes %s a month for %d more months." % [str(l["to"]), UiTheme.money(int(l["monthly"])), int(l["left"])]))
 	if bank.last_late != "":
-		_deals_box.add_child(_wrapped("%s is late this month." % bank.last_late, UiTheme.WARN))
+		_deals_box.add_child(_wrapped("%s is late this month." % bank.last_late, &"WarningLabel"))
 	for who: String in Lending.borrowers(w):
 		var row: HBoxContainer = HBoxContainer.new()
-		var name_label: Label = UiTheme.label(who, 14)
+		var name_label: Label = UiTheme.live_label(who, 14)
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(name_label)
 		for size: int in Lending.SIZES:
 			var city: String = who
 			var lent: int = size
-			var btn: Button = UiTheme.button("Lend %s" % UiTheme.money(size), func() -> void: _lend("lend", city, lent))
+			var btn: Button = _page_button("Lend %s" % UiTheme.money(size), func() -> void: _lend("lend", city, lent))
 			btn.disabled = w.funds < size or bank.loans.size() >= Lending.MAX_LOANS
 			row.add_child(btn)
 		_deals_box.add_child(row)
 	_deals_box.add_child(_gap(10))
-	_deals_box.add_child(UiTheme.label("Invest in the region", 18))
-	_deals_box.add_child(_wrapped("A share costs %s and pays between %s and %s a month. Selling it back returns %d%%." % [UiTheme.money(Lending.SHARE), UiTheme.money(roundi(Lending.SHARE * Lending.YIELD_LOW)), UiTheme.money(roundi(Lending.SHARE * Lending.YIELD_HIGH)), roundi(Lending.RESALE * 100.0)], UiTheme.MUTED))
+	_deals_box.add_child(UiTheme.live_label("Invest in the region", 18))
+	_deals_box.add_child(_wrapped("A share costs %s and pays between %s and %s a month. Selling it back returns %d%%." % [UiTheme.money(Lending.SHARE), UiTheme.money(roundi(Lending.SHARE * Lending.YIELD_LOW)), UiTheme.money(roundi(Lending.SHARE * Lending.YIELD_HIGH)), roundi(Lending.RESALE * 100.0)], &"QuietLabel"))
 	for id: String in Lending.VENTURES.keys():
 		var row: HBoxContainer = HBoxContainer.new()
 		var owned: int = int(bank.shares.get(id, 0))
-		var title: Label = UiTheme.label("%s: you own %d" % [str(Lending.VENTURES[id]["name"]), owned], 14)
+		var title: Label = UiTheme.live_label("%s: you own %d" % [str(Lending.VENTURES[id]["name"]), owned], 14)
 		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(title)
 		var venture: String = id
-		var buy: Button = UiTheme.button("Buy a share", func() -> void: _lend("invest", venture, 0))
+		var buy: Button = _page_button("Buy a share", func() -> void: _lend("invest", venture, 0))
 		buy.disabled = w.funds < Lending.SHARE or owned >= Lending.MAX_SHARES or w.neighbours.connected.is_empty()
 		row.add_child(buy)
-		var sell: Button = UiTheme.button("Sell one", func() -> void: _lend("sell", venture, 0))
+		var sell: Button = _page_button("Sell one", func() -> void: _lend("sell", venture, 0))
 		sell.disabled = owned <= 0
 		row.add_child(sell)
 		_deals_box.add_child(row)
@@ -807,16 +865,16 @@ func _refresh_land() -> void:
 		c.queue_free()
 	var w: SimWorld = _sim_world
 	var km: float = w.terrain.tile_size / 1000.0
-	_land_box.add_child(_wrapped("Your map is %.0f x %.0f km. You can buy a strip 1 km deep along one side, up to 4 km. Roads, power lines and pipes that reach that edge carry on to the new one. Buying can't be undone." % [w.width * km, w.height * km], UiTheme.MUTED))
+	_land_box.add_child(_wrapped("Your map is %.0f x %.0f km. You can buy a strip 1 km deep along one side, up to 4 km. Roads, power lines and pipes that reach that edge carry on to the new one. Buying can't be undone." % [w.width * km, w.height * km], &"QuietLabel"))
 	var region: RegionMap = RegionMap.load_or_create(w.wide.region_seed) if w.wide.land_from_region else null
 	for side: String in MapGrowth.SIDES:
 		var why: String = MapGrowth.why_not(w, side, region)
 		var chosen: String = side
-		var btn: Button = UiTheme.button("Buy land to the %s for %s" % [side, UiTheme.money(MapGrowth.price(w, side))], func() -> void: land_requested.emit(chosen))
+		var btn: Button = _page_button("Buy land to the %s for %s" % [side, UiTheme.money(MapGrowth.price(w, side))], func() -> void: land_requested.emit(chosen))
 		btn.disabled = why != ""
 		_land_box.add_child(btn)
 		if why != "":
-			_land_box.add_child(_wrapped(why, UiTheme.MUTED))
+			_land_box.add_child(_wrapped(why, &"QuietLabel"))
 
 
 ## The answer first: what last month brought. Under it what came in and what went out, with taxes beside it.
@@ -984,39 +1042,39 @@ func _gap(height: int) -> Control:
 
 
 func _build_departments(page: VBoxContainer) -> void:
-	page.add_child(_wrapped("How much to spend on each department. Less money saves cash but weakens the service. More money makes it work a little better.", UiTheme.MUTED))
+	page.add_child(_wrapped("How much to spend on each department. Less money saves cash but weakens the service. More money makes it work a little better.", &"QuietLabel"))
 	for d: String in BudgetSystem.DEPARTMENTS:
-		page.add_child(_gap(2))
+		var card: VBoxContainer = _content_card(page)
 		var row: HBoxContainer = HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
-		page.add_child(row)
-		var name_label: Label = UiTheme.label(str(DEPARTMENT_LABELS.get(d, d)), 15)
+		card.add_child(row)
+		var name_label: Label = UiTheme.live_label(str(DEPARTMENT_LABELS.get(d, d)), 15)
 		name_label.custom_minimum_size = Vector2(150, 0)
 		row.add_child(name_label)
 		var slider: HSlider = HSlider.new()
 		slider.min_value = BudgetSystem.FUNDING_MIN * 100.0
 		slider.max_value = BudgetSystem.FUNDING_MAX * 100.0
 		slider.step = 5.0
-		slider.custom_minimum_size = Vector2(200, 20)
+		slider.custom_minimum_size = Vector2(160, 44)
 		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		slider.focus_mode = Control.FOCUS_NONE
+		UiTheme.enable_keyboard(slider)
 		row.add_child(slider)
-		var pct: Label = UiTheme.label("100%", 14)
+		var pct: Label = UiTheme.live_label("100%", 14)
 		pct.custom_minimum_size = Vector2(44, 0)
 		row.add_child(pct)
-		var cost: Label = UiTheme.label("", 14, UiTheme.MUTED)
+		var cost: Label = UiTheme.live_label("", 14, &"QuietLabel")
 		cost.custom_minimum_size = Vector2(120, 0)
 		cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		row.add_child(cost)
-		var note: Label = UiTheme.label("", 12, UiTheme.MUTED)
-		page.add_child(note)
+		var note: Label = UiTheme.live_label("", 12, &"QuietLabel")
+		card.add_child(note)
 		var dept: String = d
 		slider.value_changed.connect(func(v: float) -> void:
 			pct.text = "%d%%" % roundi(v)
 			if _sim_world != null:
 				_sim_world.command_bus.set_funding(dept, v / 100.0)
-				_show_note(note, dept, v / 100.0))
+				_refresh_departments())
 		_dept_rows[d] = {"slider": slider, "cost": cost, "pct": pct, "note": note}
 
 
@@ -1024,7 +1082,7 @@ func _build_departments(page: VBoxContainer) -> void:
 func _show_note(note: Label, department: String, level: float) -> void:
 	note.text = _funding_note(department, level)
 	note.visible = level < 0.95 or level >= 1.1
-	note.add_theme_color_override("font_color", UiTheme.WARN if level < 0.95 else UiTheme.MUTED)
+	note.theme_type_variation = &"WarningLabel" if level < 0.95 else &"QuietLabel"
 
 
 func _make_tax_row(cat: int, tier: int) -> HBoxContainer:

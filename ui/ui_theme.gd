@@ -319,6 +319,15 @@ static func _refresh_theme() -> void:
 	_theme.set_icon("grabber_highlight", "HSlider", _slider_thumb(PICKED.lightened(0.12)))
 	_theme.set_icon("grabber_disabled", "HSlider", _slider_thumb(Color(MUTED, 0.6)))
 	_theme.set_color("font_color", "Label", TEXT)
+	var label_tones: Dictionary = {&"QuietLabel": MUTED, &"GoodLabel": GOOD, &"WarningLabel": WARN, &"ProblemLabel": BAD}
+	for tone: StringName in label_tones:
+		_theme.set_type_variation(tone, &"Label")
+		_theme.set_color("font_color", tone, label_tones[tone])
+	_theme.set_type_variation(&"ContentCard", &"PanelContainer")
+	_theme.set_stylebox("panel", &"ContentCard", box(CARD, RADIUS_CARD, 16))
+	_theme.set_type_variation(&"TrackMeter", &"ProgressBar")
+	_theme.set_stylebox("background", &"TrackMeter", box(HAIRLINE, 3, 0))
+	_theme.set_stylebox("fill", &"TrackMeter", box(GOOD, 3, 0))
 	for kind: String in ["HSeparator", "VSeparator"]:
 		var line: StyleBoxLine = StyleBoxLine.new()
 		line.color = HAIRLINE
@@ -654,6 +663,13 @@ static func label(text: String, font_size: int = 14, color: Color = Color(-1, -1
 	else:
 		l.add_theme_font_override("font", FONT)
 	l.add_theme_color_override("font_color", TEXT if color.r < 0.0 else color)
+	return l
+
+
+static func live_label(text: String, font_size: int = 14, tone: StringName = &"") -> Label:
+	var l: Label = label(text, font_size)
+	l.remove_theme_color_override("font_color")
+	l.theme_type_variation = tone
 	return l
 
 
