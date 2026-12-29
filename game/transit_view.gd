@@ -164,6 +164,17 @@ func _rebuild() -> void:
 		_route_mi.material_override = _shared_mat
 	else:
 		_route_mi.mesh = null
+	for corr_v: Variant in sim_world.transit.external_rails:
+		var corr: Dictionary = corr_v as Dictionary
+		var path: Array = corr.get("path", []) as Array
+		if path.size() < 2:
+			continue
+		var fake_line: Dictionary = {"mode": "train", "place": "middle", "path": path}
+		var corr_pts: PackedVector3Array = _route_points(fake_line)
+		if corr_pts.size() >= 2:
+			TransitModels.railway(track_st, corr_pts)
+			_emit_rail_piers(track_st, fake_line)
+			any_track = true
 	if any_track:
 		track_st.generate_normals()
 		_track_mi.mesh = track_st.commit()

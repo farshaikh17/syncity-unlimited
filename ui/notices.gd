@@ -280,6 +280,9 @@ const LATE_DELIVERIES: float = 0.3
 ## Most urgent first.
 static func find_warnings(world: SimWorld) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	var hw_line: String = CityStart.connection_status_line(world)
+	if not hw_line.is_empty():
+		out.append({"id": "no_highway_connection", "title": "Not connected to the highway", "text": hw_line})
 	var pop: int = world.demand_model.pop_total
 	var cash: Dictionary = CashWarning.describe(world)
 	if not cash.is_empty():

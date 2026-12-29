@@ -56,7 +56,7 @@ static func _is_occupied(world: SimWorld, tx: int, ty: int) -> bool:
 	if not world.terrain.in_tile_bounds(tx, ty):
 		return false
 	var idx: int = ty * world.width + tx
-	return world.road_graph.has_road(Vector2i(tx, ty)) or world.tile_to_building[idx] >= 0 \
+	return world.road_graph.has_road(Vector2i(tx, ty)) or world.transit.is_historic_rail(Vector2i(tx, ty)) or world.tile_to_building[idx] >= 0 \
 		or world.utilities.tile_to_utility[idx] >= 0 or world.services.tile_to_service[idx] >= 0
 
 

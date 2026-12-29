@@ -38,6 +38,10 @@ var _acc: Dictionary = {} # line id -> {"daily": float, "stops": Array[float]} g
 var _acc_journeys: float = 0.0
 var _planner: TransitPlanner = TransitPlanner.new()
 var _revision: int = 0
+## External railway corridors entering from a map edge (the starting historic railway and bought rail links).
+var external_rails: Array[Dictionary] = []
+## Vector2i -> true for every tile belonging to the starting historic railway.
+var historic_rail: Dictionary = {}
 
 
 func _init(path: String = DEFAULT_PATH) -> void:
@@ -63,6 +67,40 @@ func has_lines() -> bool:
 ## Bumps whenever lines or stops change, so the picture knows to redraw them.
 func revision() -> int:
 	return _revision
+
+
+func add_external_rail(side: String, path: Array[Vector2i], is_historic: bool = false) -> void:
+	if path.is_empty():
+		return
+	external_rails.append({"side": side, "path": path.duplicate(), "historic": is_historic})
+	var mode_tracks: Dictionary = tracks.get("train", {}) as Dictionary
+	for t: Vector2i in path:
+		mode_tracks[t] = int(mode_tracks.get(t, 0)) + 1
+		if is_historic:
+			historic_rail[t] = true
+	tracks["train"] = mode_tracks
+	_revision += 1
+
+
+func is_historic_rail(tile: Vector2i) -> bool:
+	return historic_rail.has(tile)
+
+
+func has_external_rail(tile: Vector2i) -> bool:
+	for entry_v: Variant in external_rails:
+		var path: Array = (entry_v as Dictionary).get("path", []) as Array
+		if path.has(tile):
+			return true
+	return false
+
+
+func rail_sides() -> Array[String]:
+	var out: Array[String] = []
+	for entry_v: Variant in external_rails:
+		var s: String = str((entry_v as Dictionary).get("side", ""))
+		if not s.is_empty() and not out.has(s):
+			out.append(s)
+	return out
 
 
 # ---------------------------------------------------------------------------------------------------------------- commands
@@ -1034,7 +1072,13 @@ func upkeep() -> int:
 		var line: Dictionary = line_v as Dictionary
 		total += _stop_and_vehicle_upkeep(line)
 	for mode_v: Variant in tracks.keys():
-		total += float((tracks[mode_v] as Dictionary).size()) * float(get_def(str(mode_v)).get("track_upkeep", 0))
+		var mode_tracks: Dictionary = tracks[mode_v] as Dictionary
+		var paid_tiles: int = mode_tracks.size()
+		if str(mode_v) == "train":
+			for tile: Vector2i in historic_rail:
+				if mode_tracks.has(tile):
+					paid_tiles -= 1
+		total += float(paid_tiles) * float(get_def(str(mode_v)).get("track_upkeep", 0))
 	return roundi(total)
 
 

@@ -487,6 +487,7 @@ func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
 	var own_land: bool = MainMenu.new_city_own_land and not on_plot
 	if own_land:
 		TerrainTools.flatten(world)
+	CityStart.setup(world)
 	if MainMenu.new_city_theme != CityThemes.CLASSIC:
 		world.wide.set_city_theme(world, MainMenu.new_city_theme)
 	CityOptions.apply(world, MainMenu.new_city_options)
