@@ -28,6 +28,9 @@ You are the only owner of menus, screens and panels. Work as a professional UI d
 - The new side menu icons (X4B) are approved. They arrive in `assets/icons/menu_x4b/` with the `oc/approved-buildings` branch; use them when they are there.
 - Screenshots for Safar must be sharp and full size (1920x1080 or larger, no blur), and each must say in one line what the screen does.
 
+## Not yours from 29 December, night: the region map and main menu
+Safar asked for these two screens to be rebuilt from scratch. Sakshi's Claude owns them now (branch `claude/region-rebuild`). Do not work on the region map or main menu jobs below (M1 to M3 and the main menu), even where this list says top priority. All other menus and screens stay yours.
+
 ## Jobs
 
 ## TOP PRIORITY: the main menu is the region map
