@@ -38,6 +38,8 @@ var month: int = 0
 var computer_towns: bool = true
 ## Which landscape new cities are cut from; a region with cities of the player on the first one keeps it.
 var land_version: int = 2
+## Road and rail links the player drew between two plots: {"a": id, "b": id, "kind": "road"|"rail"}, a < b. Saved with the region.
+var links: Array[Dictionary] = []
 
 
 func generate(p_seed: int) -> void:
@@ -55,7 +57,7 @@ func generate(p_seed: int) -> void:
 	for i: int in range(plots.size()):
 		var p: Dictionary = plots[i]
 		p["id"] = i
-		p["name"] = pool.pop_at(rng.randi() % pool.size()) if not pool.is_empty() else "Plot %d" % i
+		p["name"] = pool.pop_at(rng.randi() % pool.size()) if not pool.is_empty() else place_name(i)
 		p["seed"] = p_seed * 131 + i * 977 + 11
 		p["status"] = "free"
 		p["pop"] = 0
@@ -72,6 +74,20 @@ func generate(p_seed: int) -> void:
 
 ## Geographic starting plot names, not invented city populations. Locations use the
 ## official MMMOCL Line 2A station coordinates (tender 0002606, p. 6).
+## A plain place name for land that has none (never "Plot 6"): the same name for the same plot every time.
+static func place_name(id: int) -> String:
+	var name: String = NAMES[(id * 11 + 5) % NAMES.size()]
+	return name if id < NAMES.size() else "%s %s" % ["Upper" if (id / NAMES.size()) % 2 == 1 else "Lower", name]
+
+
+## Old regions called empty land "Plot 6": give it a place name.
+func _rename_numbered_plots() -> void:
+	for p: Dictionary in plots:
+		var n: String = str(p.get("name", ""))
+		if str(p.get("status", "")) == "free" and n.begins_with("Plot ") and n.substr(5).strip_edges().is_valid_int():
+			p["name"] = place_name(int(p["id"]))
+
+
 func _name_mumbai_plots() -> void:
 	var locations: Dictionary = {
 		"Andheri": Vector2(19.128594, 72.831075),
@@ -90,7 +106,7 @@ func _name_mumbai_plots() -> void:
 	var land: RegionLand = RegionLand.new(seed_value, land_version)
 	for p: Dictionary in plots:
 		var id: int = int(p["id"])
-		p["name"] = " / ".join(names[id]) if names.has(id) else "Plot %02d" % (id + 1)
+		p["name"] = " / ".join(names[id]) if names.has(id) else place_name(id)
 		# Do not start computer towns in the sea. This doesn't prevent a player
 		# from shaping their own coastline or remove the existing town system.
 		if str(p["status"]) == "town" and land.buildable_share(plot_origin(id), plot_dims(id), 16) < 0.2:
@@ -571,7 +587,7 @@ func record_city(plot_id: int, city_name: String, pop: int, skyline: PackedFloat
 			other["status"] = "free"
 			other["pop"] = 0
 			other["save"] = ""
-			other["name"] = "Plot %d" % i
+			other["name"] = place_name(i)
 			other.erase("plan")
 			other.erase("plan_saved_at")
 			other.erase("plan_version")
@@ -972,11 +988,32 @@ static func skyline_for_population(pop: int, p_seed: int) -> PackedFloat32Array:
 	return bins
 
 
+func link_index(a: int, b: int, kind: String) -> int:
+	var lo: int = mini(a, b)
+	var hi: int = maxi(a, b)
+	for i: int in range(links.size()):
+		if int(links[i]["a"]) == lo and int(links[i]["b"]) == hi and str(links[i]["kind"]) == kind:
+			return i
+	return -1
+
+
+## Draws a link between two plots, or takes it away when it is already there. Returns true when it was added.
+func toggle_link(a: int, b: int, kind: String) -> bool:
+	if a == b or a < 0 or b < 0 or a >= plots.size() or b >= plots.size() or kind not in ["road", "rail"]:
+		return false
+	var at: int = link_index(a, b, kind)
+	if at >= 0:
+		links.remove_at(at)
+		return false
+	links.append({"a": mini(a, b), "b": maxi(a, b), "kind": kind})
+	return true
+
+
 func to_dict() -> Dictionary:
 	var arr: Array = []
 	for p: Dictionary in plots:
 		arr.append(p.duplicate(true))
-	return {"seed": seed_value, "plots": arr, "current": current_plot, "month": month, "computer_towns": computer_towns, "land_version": land_version, "project_funded": project_funded, "project_players": project_players.duplicate(), "mega": mega.duplicate()}
+	return {"seed": seed_value, "plots": arr, "current": current_plot, "month": month, "computer_towns": computer_towns, "land_version": land_version, "project_funded": project_funded, "project_players": project_players.duplicate(), "mega": mega.duplicate(), "links": links.duplicate(true)}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -990,8 +1027,14 @@ func from_dict(d: Dictionary) -> void:
 	project_funded = int(d.get("project_funded", 0))
 	project_players = (d.get("project_players", {}) as Dictionary).duplicate()
 	mega = (d.get("mega", {}) as Dictionary).duplicate()
+	links.clear()
+	for l_v: Variant in (d.get("links", []) as Array):
+		var l: Dictionary = l_v as Dictionary
+		if l.has("a") and l.has("b") and str(l.get("kind", "")) in ["road", "rail"]:
+			links.append({"a": int(l["a"]), "b": int(l["b"]), "kind": str(l["kind"])})
 	for p: Dictionary in plots:
 		_set_dims(p)
+	_rename_numbered_plots()
 	# A region saved before V3-500 moves to the varied landscape only while the player has no city on it.
 	var built: bool = plots.any(func(p: Dictionary) -> bool: return str(p.get("status", "")) == "player")
 	land_version = int(d.get("land_version", 1 if built else 2))
