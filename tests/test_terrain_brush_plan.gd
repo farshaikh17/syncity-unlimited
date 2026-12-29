@@ -35,3 +35,15 @@ static func run(check: Callable) -> void:
 	check.call(TerrainBrushPlan.apply(terrain, smooth) and terrain.get_corner_height(3, 3) < 12.0, "Smoothing lowers a spike")
 	var level: Dictionary = TerrainBrushPlan.make(terrain, "level", tiles, 1.0, 6, false)
 	check.call(TerrainBrushPlan.apply(terrain, level) and is_equal_approx(terrain.tile_rise(3, 3), 0.0), "Levelling equalizes the tile corners")
+
+	# A float32 height cannot retain arbitrary double precision. The preview's
+	# exact expected result must match storage so the inverse remains valid.
+	terrain.heights.fill(2.0)
+	var fractional: Dictionary = TerrainBrushPlan.make(terrain, "raise", tiles, 0.37, 8, false)
+	check.call(TerrainBrushPlan.apply(terrain, fractional), "Fractional brush applies")
+	check.call(terrain.get_corner_height(3, 3) == float(fractional["after"][tile]), "Preview exactly matches stored float32 height")
+	check.call(TerrainBrushPlan.apply(terrain, TerrainBrushPlan.inverse(fractional)) and terrain.to_bytes() == original, "Fractional brush undo restores exact terrain")
+	var stale: Dictionary = TerrainBrushPlan.make(terrain, "raise", tiles, 1.0, 8, false)
+	terrain.set_corner_height(3, 3, 2.000001)
+	var changed: PackedByteArray = terrain.to_bytes()
+	check.call(not TerrainBrushPlan.apply(terrain, stale) and terrain.to_bytes() == changed, "Even a small intervening height change rejects the entire stale quote")
