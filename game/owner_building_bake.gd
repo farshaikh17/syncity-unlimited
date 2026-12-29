@@ -5,11 +5,11 @@ extends RefCounted
 ## The shapes are never changed. Materials are shared by every building, so the same textures are not stored twice.
 
 ## The parts of a model that keep their photo texture: only the biggest ones. Small parts become one flat colour.
-const KEEP_TEXTURE_SHARE: float = 0.12
-const MAX_TEXTURED: int = 2
+const KEEP_TEXTURE_SHARE: float = 0.05
+const MAX_TEXTURED: int = 4
 ## Natural colour: a little less colourful and a little darker than the files.
-const MUTE_SATURATION: float = 0.82
-const MUTE_VALUE: float = 0.93
+const MUTE_SATURATION: float = 1.0
+const MUTE_VALUE: float = 1.0
 const GLASS_COLOUR: Color = Color(0.055, 0.07, 0.085)
 
 static var _textured: Dictionary = {}
@@ -67,8 +67,9 @@ static func textured_material(src: BaseMaterial3D) -> StandardMaterial3D:
 		return _textured[key] as StandardMaterial3D
 	var m: StandardMaterial3D = StandardMaterial3D.new()
 	m.albedo_texture = src.albedo_texture
-	m.albedo_color = Color(0.93, 0.915, 0.9)
+	m.albedo_color = Color(1.0, 1.0, 1.0)
 	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
 	m.roughness = 0.9
 	m.metallic = 0.0
 	m.metallic_specular = 0.3
@@ -86,6 +87,7 @@ static func flat_material() -> StandardMaterial3D:
 	if _flat_mat == null:
 		_flat_mat = StandardMaterial3D.new()
 		_flat_mat.vertex_color_use_as_albedo = true
+		_flat_mat.vertex_color_is_srgb = true
 		_flat_mat.roughness = 1.0
 		_flat_mat.metallic = 0.0
 		_flat_mat.metallic_specular = 0.0
@@ -98,6 +100,7 @@ static func glass_material() -> StandardMaterial3D:
 	if _glass_mat == null:
 		_glass_mat = StandardMaterial3D.new()
 		_glass_mat.vertex_color_use_as_albedo = true
+		_glass_mat.vertex_color_is_srgb = true
 		_glass_mat.roughness = 0.14
 		_glass_mat.metallic = 0.0
 		_glass_mat.metallic_specular = 0.7

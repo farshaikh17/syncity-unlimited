@@ -25,6 +25,7 @@ static func _test_presets(assert_fn: Callable) -> void:
 	assert_fn.call(rising, "Every quality preset is at least as detailed as the one below it")
 	assert_fn.call(GraphicsApplier.upscale_mode(0.67) == Viewport.SCALING_3D_MODE_FSR and GraphicsApplier.upscale_mode(1.0) == Viewport.SCALING_3D_MODE_BILINEAR, "Below full size the sharper FSR stretch is used, at full size nothing is stretched")
 	assert_fn.call(is_equal_approx(GraphicsApplier.mipmap_bias(0.5), -1.0) and GraphicsApplier.mipmap_bias(1.0) == 0.0, "Textures are read one step sharper per halving of the render scale")
+	assert_fn.call(OwnerBuildingBake.flat_material().vertex_color_is_srgb and OwnerBuildingBake.glass_material().vertex_color_is_srgb, "Baked building colours are read as screen colours, so they are not washed out")
 	assert_fn.call(GameSettings.preset_for_adapter(RenderingDevice.DEVICE_TYPE_INTEGRATED_GPU) == GameSettings.QualityPreset.MEDIUM, "Integrated graphics start on Medium")
 	assert_fn.call(GameSettings.preset_for_adapter(RenderingDevice.DEVICE_TYPE_DISCRETE_GPU) == GameSettings.QualityPreset.HIGH, "Dedicated graphics cards start on High")
 
