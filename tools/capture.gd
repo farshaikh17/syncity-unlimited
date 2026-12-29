@@ -22,6 +22,7 @@ var _day_night: DayNightController
 var _toolbar: BottomToolbar
 var _info_overlay: InfoViewOverlay
 var _hud_visibility: Dictionary = {}
+var _turbine_tile := Vector2i(-1, -1)
 
 
 func _init() -> void:
@@ -144,7 +145,7 @@ func _run_captures() -> void:
 		shots.append({"name": "ui_bridge_retrofit", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_transport_stop", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_transport_menu", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
-		for name: String in ["ui_home_plot", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_deposit_coal", "ui_deposit_oil"]:
+		for name: String in ["ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_deposit_coal", "ui_deposit_oil"]:
 			shots.append({"name": name, "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 
 
@@ -163,7 +164,7 @@ func _run_captures() -> void:
 	}
 
 	for shot: Dictionary in shots:
-		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]) in ["ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_new_city", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu", "ui_home_plot", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_deposit_coal", "ui_deposit_oil"])):
+		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]) in ["ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_new_city", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu", "ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_deposit_coal", "ui_deposit_oil"])):
 			continue
 		_apply_shot(shot)
 		await _wait_frames(2 if str(shot["name"]) == "ui_settings_applying" else FRAMES_PER_SHOT)
@@ -273,6 +274,8 @@ func _apply_shot(shot: Dictionary) -> void:
 		_capture_transport(str(shot["name"]))
 	elif str(shot["name"]) == "ui_home_plot":
 		_capture_home_plot()
+	elif str(shot["name"]).begins_with("ui_turbine_"):
+		_capture_turbine(str(shot["name"]) == "ui_turbine_finished")
 	elif str(shot["name"]) == "ui_bus_too_close":
 		_capture_bus_spacing()
 	elif str(shot["name"]).begins_with("ui_flyover_"):
@@ -651,3 +654,34 @@ func _capture_home_plot() -> void:
 				_cam_rig._apply_transform()
 				return
 	push_warning("No low-density reserved home plot capture fixture")
+
+
+## Two matched real-game views, before and after twelve simulation days.
+func _capture_turbine(finished: bool) -> void:
+	(_main.get_node("BuildingInfoPanel") as BuildingInfoPanel).close()
+	_toolbar.open_category("select")
+	if _turbine_tile.x < 0:
+		_world.funds = 5000000 # capture fixture only
+		_world.milestones.unlock_all()
+		for y: int in range(40, 82):
+			for x: int in range(40, 82):
+				var tile := Vector2i(x, y)
+				if not _world.get_placement_problem("wind_turbine", tile).is_empty():
+					continue
+				if _world.command_bus.place_service(tile, "wind_turbine"):
+					_turbine_tile = tile
+					break
+			if _turbine_tile.x >= 0:
+				break
+	if _turbine_tile.x < 0:
+		push_error("No turbine construction capture fixture")
+		return
+	var view: BuildingView = _main.get_node("BuildingView") as BuildingView
+	var uid: int = _world.utilities.tile_to_utility[_turbine_tile.y * _world.width + _turbine_tile.x]
+	if finished:
+		_world.tick(BuildingView.CONSTRUCTION_DAYS)
+	if view._turbine_construction_end_day.has(uid) == finished:
+		push_error("Turbine construction state does not match capture")
+	_cam_rig.position = _world.terrain.tile_to_world(_turbine_tile.x, _turbine_tile.y) + Vector3(0.0, 19.0, 0.0)
+	_cam_rig._zoom_distance = 105.0
+	_cam_rig._apply_transform()
