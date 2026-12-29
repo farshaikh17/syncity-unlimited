@@ -582,7 +582,7 @@ static func _test_region_save_guards(assert_fn: Callable) -> void:
 	host.world.wide.region_seed = 97
 	host.world.wide.plot_id = 0
 	host.region.current_plot = 0
-	host.region_screen = RegionScreen.new()
+	host.region_screen = RegionWorld.new()
 	host.region_screen.visible = false
 	app.save_results = [false]
 	host.open_region()

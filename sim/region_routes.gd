@@ -5,7 +5,9 @@ extends RefCounted
 
 const STEP: int = 16
 ## Share of a plot that must be dry and buildable before the map offers it for a new city.
-const MIN_BUILDABLE: float = 0.12
+const MIN_BUILDABLE: float = 0.2
+## And at least this share of it must be dry land (no square that is mostly sea or river).
+const MIN_DRY: float = 0.7
 
 var land: RegionLand
 var cols: int
@@ -30,7 +32,20 @@ func eligible(region: RegionMap, id: int) -> bool:
 		return false
 	if str(p["status"]) == "player":
 		return true
-	return land.buildable_share(region.plot_origin(id), region.plot_dims(id), STEP) >= MIN_BUILDABLE
+	return dry_share(region, id) >= MIN_DRY and land.buildable_share(region.plot_origin(id), region.plot_dims(id), STEP) >= MIN_BUILDABLE
+
+
+func dry_share(region: RegionMap, id: int) -> float:
+	var o: Vector2i = region.plot_origin(id)
+	var dims: Vector2i = region.plot_dims(id)
+	var dry: int = 0
+	var total: int = 0
+	for y: int in range(0, dims.y, STEP):
+		for x: int in range(0, dims.x, STEP):
+			total += 1
+			if land.height(o.x + x, o.y + y) > 0.0:
+				dry += 1
+	return float(dry) / float(maxi(total, 1))
 
 
 func _cost(x: int, y: int, nx: int, ny: int) -> float:

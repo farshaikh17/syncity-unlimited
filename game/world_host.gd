@@ -12,7 +12,7 @@ var weather_view: WeatherView
 var disaster_view: DisasterView
 var resource_view: ResourceView
 var panel: WorldPanel
-var region_screen: RegionScreen
+var region_screen: RegionWorld
 var region: RegionMap
 
 const DEFAULT_REGION_SEED: int = 1
@@ -44,7 +44,7 @@ func attach(p_main: Node) -> void:
 	panel = WorldPanel.new()
 	panel.name = "WorldPanel"
 	main.add_child(panel)
-	region_screen = RegionScreen.new()
+	region_screen = RegionWorld.new()
 	region_screen.name = "RegionScreen"
 	region_screen.visible = false
 	main.add_child(region_screen)
