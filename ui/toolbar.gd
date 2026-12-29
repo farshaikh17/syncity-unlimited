@@ -61,13 +61,9 @@ const ITEMS: Dictionary = {
 		{"label": "Worst junctions", "panel": "jams", "text": "The ten slowest junctions. Click one to go there."},
 	],
 	"transit": [
+		{"label": "Railway", "transit": "railway", "picture": "tram", "unlock": "tram", "price": "from $400/stop", "text": "One tool for every railway. A tram along a street, a train over open land. Pick Raised for an elevated line, Underground for a metro. They join into one network."},
 		{"label": "Bus", "transit": "bus", "unlock": "bus", "text": "Cheap. Runs on your roads. A stop beside a footpath pulls in off the road."},
-		{"label": "Tram", "transit": "tram", "unlock": "tram", "text": "Rails along a road. Carries more, never stuck in traffic."},
-		{"label": "Metro", "transit": "metro", "unlock": "metro", "text": "Underground and fast. Dear to build."},
-		{"label": "Train", "transit": "train", "unlock": "train", "text": "Fast over long distances. Stations far apart."},
 		{"label": "High-speed train", "transit": "highspeed", "unlock": "highspeed", "text": "Very fast between far stations. A station at the map's edge runs on to the city next door."},
-		{"label": "Monorail", "transit": "monorail", "unlock": "monorail", "text": "Rides its own beam above streets and water."},
-		{"label": "Sky Train", "transit": "skytrain", "unlock": "skytrain", "text": "Glides high above your streets, twice as fast as the metro. Needs no land."},
 		{"label": "Ferry", "transit": "ferry", "unlock": "ferry", "text": "Links two shores across the water."},
 		{"label": "Seaport", "service": "seaport", "text": "On the shore. Ships carry goods in and out; room for 1,500 more industry jobs."},
 		{"label": "Airport", "service": "airport", "text": "Flights bring offices and shops. Room for 1,500 more offices."},
@@ -186,6 +182,7 @@ const ITEMS: Dictionary = {
 		{"label": "Casino Resort", "service": "casino_resort", "text": "A larger casino with more beds, jobs and visitors."},
 	],
 	"future": [
+		{"label": "Sky Train", "transit": "skytrain", "unlock": "skytrain", "text": "Glides high above your streets, twice as fast as the metro. Needs no land."},
 		{"label": "Sky Train", "transit": "skytrain", "unlock": "skytrain", "text": "Glides high above your streets, twice as fast as the metro. Needs no land."},
 		{"label": "Sky Tether", "service": "sky_tether", "text": "Mega project: a lift to space, built in stages over years."},
 		{"label": "Fusion Plant", "service": "fusion_plant", "text": "The cleanest power there is. Powers a huge city."},
@@ -1044,7 +1041,7 @@ func _select_card(btn: Button) -> void:
 		state.transit_mode = str(item["transit"])
 		state.transit_stops.clear()
 		_set_mode(ToolState.Mode.TRANSIT)
-		_rail_options.visible = TransitSystem.RAILWAY_MODES.has(state.transit_mode)
+		_rail_options.visible = TransitSystem.RAILWAY_MODES.has(state.transit_mode) or state.transit_mode == "railway"
 		if _rail_options.visible:
 			_rail_options.setup(state)
 		_options_panel.visible = _rail_options.visible
