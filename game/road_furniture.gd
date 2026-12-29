@@ -18,6 +18,9 @@ const TREE_FULL_M: float = 36.0
 var sim_world: SimWorld
 var _lamp_bulb_mat: StandardMaterial3D
 var _pool_mat: ShaderMaterial
+const POOL_M: float = 18.0 ## how wide the light of one street lamp spreads on the ground
+const SIGN_GLOW: float = 0.35
+var _sign_mat: ShaderMaterial
 var _mmi_lamps: ChunkedMultiMesh
 var _mmi_bulbs: ChunkedMultiMesh
 var _mmi_pools: ChunkedMultiMesh
@@ -111,6 +114,8 @@ func set_night(is_night: bool, camera_pos: Vector3 = Vector3.ZERO, strength: flo
 		_pool_mat.set_shader_parameter("intensity", 1.0 * strength if is_night else 0.0)
 	if _mmi_pools != null:
 		_mmi_pools.visible = is_night
+	if _sign_mat != null:
+		_sign_mat.set_shader_parameter("glow", SIGN_GLOW * strength if is_night else 0.0)
 	_update_near_lights(camera_pos)
 
 
@@ -442,7 +447,7 @@ func _add_lamp(b: Dictionary, pos: Vector3, yaw: float) -> void:
 	b["lamps"].append(Transform3D(Basis(Vector3.UP, yaw), pos))
 	var bulb_pos: Vector3 = pos + Basis(Vector3.UP, yaw) * Vector3(0.0, 4.35, -0.95)
 	b["bulbs"].append(Transform3D(Basis.IDENTITY, bulb_pos))
-	b["pools"].append(Transform3D(Basis.IDENTITY.scaled(Vector3(13.5, 1.0, 13.5)), Vector3(bulb_pos.x, pos.y + 0.05, bulb_pos.z)))
+	b["pools"].append(Transform3D(Basis.IDENTITY.scaled(Vector3(POOL_M, 1.0, POOL_M)), Vector3(bulb_pos.x, pos.y + 0.05, bulb_pos.z)))
 	b["lamp_pos"].append(bulb_pos)
 
 
@@ -586,7 +591,9 @@ func _ensure_nodes() -> void:
 	_signal_mat.shader = load("res://game/shaders/traffic_light.gdshader") as Shader
 	_mmi_signals = _make_mmi("TrafficLights", _build_traffic_light(), _signal_mat, 0.0, 320.0, false, false)
 	var owner_sign: ArrayMesh = OwnerModels.item_mesh("vehicles/TrafficSign1.glb", 0.0, 1.0, true)
-	_mmi_signs = _make_mmi("StopSigns", owner_sign if owner_sign != null else StreetStyle.stop_sign(_look), null if owner_sign != null else vcol_mat, 0.0, 260.0, false, false)
+	_sign_mat = ShaderMaterial.new()
+	_sign_mat.shader = load("res://game/shaders/sign.gdshader") as Shader
+	_mmi_signs = _make_mmi("StopSigns", owner_sign if owner_sign != null else StreetStyle.stop_sign(_look), _sign_mat, 0.0, 260.0, false, false)
 	var owner_bench: ArrayMesh = _owner_prop_mesh_for_look(_look)
 	_mmi_props = _make_mmi("StreetProps", owner_bench if owner_bench != null else StreetStyle.bench_and_bin(_look), null if owner_bench != null else vcol_mat, 0.0, 90.0, false, false)
 	var owner_shelter: ArrayMesh = OwnerModels.item_mesh("street_items/bus_stop.glb", 0.0, 1.0, true)
@@ -620,7 +627,7 @@ func _ensure_nodes() -> void:
 		l.name = "NearLamp_%d" % i
 		l.light_color = Color(1.0, 0.80, 0.45)
 		l.light_energy = 1.6
-		l.omni_range = 16.0
+		l.omni_range = 20.0
 		l.shadow_enabled = false
 		l.visible = false
 		add_child(l)
