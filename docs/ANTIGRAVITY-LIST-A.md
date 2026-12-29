@@ -25,3 +25,17 @@ Owner: Safar. Read this file from `main` at the start of every run.
 10. Happiness by age group (children, adults, elderly) and its effect on growth. Leave the park feature code to list 5.
 11. Service coverage follows real road distance and traffic, with tests.
 12. Economy balance: 50 game years on three sample cities without impossible money or population; write what you changed.
+
+## More jobs (29 December, night)
+13. Traffic that is a real puzzle: lanes, turns and signal timing the game sets well by itself, with live rerouting when a road is cut.
+14. Public transport as one system: buses, trams, metro and rail with stops, routes, transfers, ridership and ticket income.
+15. Freight: stations, port and airport move goods and earn money.
+16. City grows by itself into towers where land value, demand and transport allow; decline and abandonment where they do not.
+17. Money in depth: income by zone and wealth, loans, bonds, bankruptcy and recovery.
+18. Electricity, water and sewage networks with capacity, shortages and pollution that spreads and can be fixed.
+19. Fire, police and health response by real road travel, and what happens when they are too slow.
+20. Education and its effect on jobs, wealth and industry type.
+21. Tourism: landmarks, airport and cruise port bring visitors and money.
+22. Time and events: seasons, weekends, rush hours and city events that change traffic and demand.
+23. City achievements and rewards that unlock nothing but are recorded and saved (there is no locking of buildings).
+24. A short report each game month: what changed, why, and what to do, as data the screens can show.
