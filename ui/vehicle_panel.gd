@@ -122,30 +122,18 @@ func _close() -> void:
 
 
 func _build_ui() -> void:
-	_panel = PanelContainer.new()
-	_panel.theme = UiTheme.get_theme()
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_panel.offset_right = -12.0
-	_panel.offset_bottom = -100.0 # above the desk
-	_panel.custom_minimum_size = Vector2(300, 0)
+	_panel = InspectionStyle.panel(340, true)
 	add_child(_panel)
-	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
 	_panel.add_child(box)
-	_title = UiTheme.label("", 17)
-	box.add_child(_title)
-	_body = UiTheme.label("", 13, UiTheme.MUTED)
-	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_body.custom_minimum_size = Vector2(280, 0)
+	_title = InspectionStyle.label("", 22)
+	InspectionStyle.heading(box, _title, _close)
+	_body = InspectionStyle.label("")
 	box.add_child(_body)
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	box.add_child(row)
-	_follow_btn = UiTheme.button("Follow", func() -> void: _set_follow(not following), "The camera stays with this vehicle")
-	row.add_child(_follow_btn)
-	row.add_child(UiTheme.close_button(_close))
+	_follow_btn = InspectionStyle.action("Follow", func() -> void: _set_follow(not following), "The camera stays with this vehicle")
+	box.add_child(_follow_btn)
+
 
 ## The window that WindowKeeper opens and closes one at a time.
 func get_window_control() -> Control:

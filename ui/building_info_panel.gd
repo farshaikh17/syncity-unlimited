@@ -15,6 +15,10 @@ var _rows: GridContainer
 var _likes_box: VBoxContainer
 var _dislikes_box: VBoxContainer
 var _problem_label: Label
+var _facts: VBoxContainer
+var _improvement: VBoxContainer
+var _scroll: ScrollContainer
+var _scroll_body: VBoxContainer
 var _extensions: ExtensionList
 var _road_actions: RoadActions
 var _details: Button
@@ -39,6 +43,9 @@ func setup(p_world: SimWorld, p_controller: ToolController) -> void:
 func inspect_tile(tile: Vector2i) -> void:
 	if _sim_world == null or _panel == null:
 		return
+	if not _sim_world.terrain.in_tile_bounds(tile.x, tile.y):
+		_hide()
+		return
 	if _inspect_public_building(tile):
 		return
 	var q: Dictionary = Query.at(_sim_world, tile)
@@ -52,7 +59,8 @@ func inspect_tile(tile: Vector2i) -> void:
 	_picture.visible = int(q["kind"]) == Query.Kind.BUILDING
 	if _picture.visible:
 		_picture.show_id("zone_%d" % int(_sim_world.zone_layer.get_value(tile.x, tile.y)), bool(q["abandoned"]))
-	_fill_rows(q["rows"] as Array)
+		_show_building_facts(q)
+	_fill_rows(q["rows"] as Array, _picture.visible)
 	_fill_factors(_likes_box, "What people like here", q["likes"] as Array, UiTheme.GOOD)
 	_fill_factors(_dislikes_box, "What people dislike here", q["dislikes"] as Array, UiTheme.BAD)
 	_problem_label.text = str(q["verdict"])
@@ -61,16 +69,22 @@ func inspect_tile(tile: Vector2i) -> void:
 	route_changed.emit(q["route"] as Array)
 
 
-func _fill_rows(rows: Array) -> void:
+func _fill_rows(rows: Array, has_facts: bool = false) -> void:
 	for c: Node in _rows.get_children():
 		_rows.remove_child(c)
 		c.queue_free()
 	for r_v: Variant in rows:
 		var r: Dictionary = r_v as Dictionary
-		_rows.add_child(UiTheme.label(str(r["label"]), 13, UiTheme.MUTED))
+		var name: String = str(r["label"])
+		if has_facts and name in ["How good this place is", "Power", "Water", "School reach"]:
+			continue
+		var heading: Label = InspectionStyle.label(name, 13)
+		heading.custom_minimum_size.x = 112
+		heading.add_theme_color_override("font_color", UiTheme.MUTED)
+		_rows.add_child(heading)
 		var v: Label = UiTheme.label(str(r["value"]), 13, r["color"] as Color)
 		v.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.custom_minimum_size = Vector2(130, 0)
+		v.custom_minimum_size = Vector2(140, 0)
 		_rows.add_child(v)
 
 
@@ -88,6 +102,69 @@ func _fill_factors(box: VBoxContainer, heading: String, factors: Array, color: C
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(264, 0)
 		box.add_child(l)
+
+
+func _show_building_facts(query: Dictionary) -> void:
+	for section: VBoxContainer in [_facts, _improvement]:
+		for child: Node in section.get_children():
+			section.remove_child(child)
+			child.queue_free()
+	var origin: Vector2i = query["tile"]
+	var building: Dictionary = _sim_world.get_building_at(origin.x, origin.y)
+	var inspection: Dictionary = _sim_world.get_building_inspection(origin.x, origin.y)
+	var scores: Array = [
+		["How good this place is", float(inspection["desirability"]), UiTheme.GOOD],
+		["Land value", _sim_world.land_value_layer.get_value(origin.x, origin.y), UiTheme.ACCENT],
+	]
+	for score: Array in scores:
+		var track := VBoxContainer.new()
+		track.add_child(InspectionStyle.label("%s · %d of 255" % [score[0], roundi(float(score[1]))], 13))
+		var meter := ProgressBar.new()
+		meter.max_value = 255.0
+		meter.step = 0.0
+		meter.value = float(score[1])
+		meter.show_percentage = false
+		meter.custom_minimum_size.y = 6
+		meter.add_theme_stylebox_override("background", UiTheme.box(UiTheme.HAIRLINE, 3, 0))
+		meter.add_theme_stylebox_override("fill", UiTheme.box(score[2], 3, 0))
+		if score[0] == "How good this place is":
+			for row: Dictionary in query["rows"]:
+				if row["label"] == score[0]:
+					meter.tooltip_text = str(row["value"])
+					(track.get_child(0) as Label).tooltip_text = meter.tooltip_text
+					break
+		track.add_child(meter)
+		_facts.add_child(track)
+	var connected := VBoxContainer.new()
+	connected.add_child(InspectionStyle.label("Connections and services", 16))
+	for row: Dictionary in query["rows"]:
+		if row["label"] in ["Power", "Water", "School reach"]:
+			connected.add_child(InspectionStyle.label("%s: %s" % [row["label"], row["value"]], 13))
+	_facts.add_child(connected)
+	_facts.visible = true
+	if not bool(inspection["has_power"]):
+		_add_improvement("Connect a power line", "Power Line")
+	if int(inspection["density"]) >= 2 and not bool(inspection["has_water"]):
+		_add_improvement("Connect a water pipe", "Water Pipe")
+	if int(building["zone_cat"]) != Zones.Category.RESIDENTIAL and _sim_world.parking.short_at(origin):
+		_add_improvement("Add nearby parking", "Car Park")
+	if _improvement.get_child_count() > 0:
+		_improvement.visible = true
+		var heading: Label = InspectionStyle.label("What would make it better", 16)
+		_improvement.add_child(heading)
+		_improvement.move_child(heading, 0)
+
+
+func _add_improvement(words: String, tool: String) -> void:
+	_improvement.add_child(InspectionStyle.action(words, func() -> void:
+		_hide()
+		tool_wanted.emit(tool)))
+
+
+func _fit_height() -> void:
+	var height: float = get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0
+	var available: float = clampf(height - UiTheme.WINDOW_TOP - 192.0, 220.0, 540.0)
+	_scroll.custom_minimum_size.y = minf(available, _scroll_body.get_combined_minimum_size().y)
 
 
 ## A road offers its changes first; the numbers wait behind "Road details".
@@ -186,6 +263,8 @@ func _public_text(def: Dictionary, building: Dictionary) -> String:
 
 
 func _show(tile: Vector2i, title: String) -> void:
+	if _selected_tile != tile:
+		_scroll.set_deferred("scroll_vertical", 0)
 	_selected_tile = tile
 	_clear_reach()
 	_panel.visible = true
@@ -195,6 +274,8 @@ func _show(tile: Vector2i, title: String) -> void:
 	_road_actions.visible = false
 	_details.visible = false
 	_rows.visible = true
+	_facts.visible = false
+	_improvement.visible = false
 	_title_label.text = title
 
 
@@ -203,6 +284,7 @@ func _shrink_later() -> void:
 	if not is_inside_tree():
 		return
 	await get_tree().process_frame
+	_fit_height()
 	_panel.size = Vector2.ZERO
 
 
@@ -231,34 +313,41 @@ func _zone_label(cat: int) -> String:
 func _build_ui() -> void:
 	if _panel != null:
 		return
-	_panel = PanelContainer.new()
-	_panel.theme = UiTheme.get_theme()
+	_panel = InspectionStyle.panel(360)
 	_panel.visible = false
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_panel.offset_right = -10
-	_panel.offset_top = UiTheme.WINDOW_TOP
 	add_child(_panel)
-
-	var vbox: VBoxContainer = VBoxContainer.new()
-	vbox.custom_minimum_size = Vector2(280, 0)
-	_panel.add_child(vbox)
-	var header: HBoxContainer = HBoxContainer.new()
-	vbox.add_child(header)
-	_title_label = UiTheme.label("", 18)
-	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	header.add_child(_title_label)
-	header.add_child(UiTheme.close_button(_hide))
-	# The answer first: is anything wrong here, and what to do about it.
-	_problem_label = UiTheme.label("", 14)
-	_problem_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vbox.add_child(_problem_label)
+	var frame := VBoxContainer.new()
+	frame.add_theme_constant_override("separation", 8)
+	_panel.add_child(frame)
+	_title_label = InspectionStyle.label("", 22)
+	InspectionStyle.heading(frame, _title_label, _hide)
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	if is_inside_tree():
+		get_viewport().size_changed.connect(_fit_height)
+	frame.add_child(_scroll)
+	var room := MarginContainer.new()
+	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	room.add_theme_constant_override("margin_right", 8)
+	_scroll.add_child(room)
+	var vbox := VBoxContainer.new()
+	_scroll_body = vbox
+	vbox.add_theme_constant_override("separation", 8)
+	room.add_child(vbox)
 	_picture = CardPicture.create("")
-	_picture.custom_minimum_size = Vector2(0, 104)
+	_picture.custom_minimum_size = Vector2(0, 126)
 	vbox.add_child(_picture)
-	_body_label = UiTheme.label("", 14)
+	_problem_label = InspectionStyle.label("")
+	vbox.add_child(_problem_label)
+	_facts = VBoxContainer.new()
+	_facts.add_theme_constant_override("separation", 6)
+	vbox.add_child(_facts)
+	_improvement = VBoxContainer.new()
+	vbox.add_child(_improvement)
+	_body_label = InspectionStyle.label("")
 	vbox.add_child(_body_label)
+	_fit_height()
 	_rows = GridContainer.new()
 	_rows.columns = 2
 	_rows.add_theme_constant_override("h_separation", 12)
@@ -277,7 +366,7 @@ func _build_ui() -> void:
 	)
 	vbox.add_child(_road_actions)
 	vbox.move_child(_road_actions, _rows.get_index())
-	_details = UiTheme.button("Road details", func() -> void:
+	_details = InspectionStyle.action("Road details", func() -> void:
 		_details_tile = _selected_tile
 		_rows.visible = true
 		_details.visible = false

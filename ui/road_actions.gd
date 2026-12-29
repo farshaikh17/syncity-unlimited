@@ -163,7 +163,7 @@ func _rebuild() -> void:
 		c.queue_free()
 	add_theme_constant_override("separation", 8)
 	var heading: String = "Change this road" if _group.is_empty() else str(GROUPS[_group]["label"])
-	add_child(UiTheme.label(heading, 16))
+	add_child(InspectionStyle.label(heading, 16))
 	_preview_default = "Point to a card to see what changes."
 	_preview = UiTheme.label(_preview_default, 13, UiTheme.MUTED)
 	_preview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -178,7 +178,7 @@ func _rebuild() -> void:
 	var hidden: int = 0
 	var shown: Array[String] = []
 	if not _group.is_empty():
-		var back: Button = UiTheme.button("Back", func() -> void: choose.call_deferred("back"), "Return to all road options")
+		var back: Button = InspectionStyle.action("Back", func() -> void: choose.call_deferred("back"), "Return to all road options")
 		UiTheme.enable_keyboard(back)
 		add_child(back)
 		move_child(back, _grid.get_index())
@@ -207,7 +207,7 @@ func _rebuild() -> void:
 		note.custom_minimum_size = Vector2(280, 0)
 		add_child(note)
 	if hidden > 0:
-		add_child(UiTheme.button("More options", func() -> void:
+		add_child(InspectionStyle.action("More options", func() -> void:
 			_more = true
 			_rebuild.call_deferred()
 		))
@@ -256,7 +256,7 @@ func _card(offer: Dictionary) -> Button:
 	for text: String in words:
 		if text.is_empty():
 			continue
-		var l: Label = UiTheme.label(text, 13, UiTheme.MUTED if text.begins_with("$") else UiTheme.TEXT)
+		var l: Label = InspectionStyle.label(text, 13)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -108,7 +108,6 @@ func _set_follow(on: bool) -> void:
 		_follow_btn.text = "Stop following" if following else "Follow resident"
 		_follow_btn.disabled = not bool(_day.get("ok", false))
 		_tracking.text = "Following resident" if following else "Resident"
-		_tracking.add_theme_color_override("font_color", UiTheme.GOOD if following else UiTheme.MUTED)
 
 
 ## A pin that points down at the person, seen through buildings.
@@ -146,42 +145,17 @@ func _close() -> void:
 
 
 func _build_ui() -> void:
-	_panel = PanelContainer.new()
-	_panel.theme = UiTheme.get_theme()
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_panel.offset_right = -12.0
-	_panel.offset_bottom = -100.0 # above the desk
-	_panel.custom_minimum_size = Vector2(320, 0)
-	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
+	_panel = InspectionStyle.panel(340, true)
 	add_child(_panel)
-	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
 	_panel.add_child(box)
-	var head: HBoxContainer = HBoxContainer.new()
-	head.add_theme_constant_override("separation", 8)
-	box.add_child(head)
-	head.add_child(ToolIcon.create("people", 20.0))
-	var title_stack: VBoxContainer = VBoxContainer.new()
-	title_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_stack.add_theme_constant_override("separation", 1)
-	head.add_child(title_stack)
-	_tracking = UiTheme.label("Resident", 13, UiTheme.MUTED)
-	title_stack.add_child(_tracking)
-	_title = UiTheme.label("", 18)
-	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title_stack.add_child(_title)
-	var close_button: Button = UiTheme.close_button(_close)
-	UiTheme.enable_keyboard(close_button)
-	close_button.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	head.add_child(close_button)
+	_title = InspectionStyle.label("", 22)
+	InspectionStyle.heading(box, _title, _close)
+	_tracking = InspectionStyle.label("Resident", 13)
+	box.add_child(_tracking)
 	box.add_child(HSeparator.new())
-	_body = UiTheme.label("", 14)
-	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_body.custom_minimum_size = Vector2(288, 0)
+	_body = InspectionStyle.label("")
 	box.add_child(_body)
-	_follow_btn = UiTheme.button("Follow resident", func() -> void: _set_follow(not following), "Watch the resident travel between home, work and shops")
-	UiTheme.enable_keyboard(_follow_btn)
-	_follow_btn.custom_minimum_size.y = 32.0
+	_follow_btn = InspectionStyle.action("Follow resident", func() -> void: _set_follow(not following), "Watch the resident travel between home, work and shops")
 	box.add_child(_follow_btn)
