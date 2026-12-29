@@ -29,3 +29,9 @@ Curved tile roof, painted plaster wall, slate roof, power stations (B12 and G2),
 - Approved: `x2_power_stations_v3_redo` coal, oil, gas and nuclear only; `w14_six_family_homes`; `w12_farm_buildings`; `w13_dairy_orchard_vineyard`; `r14_bakery_and_cafe_redo`; `r15_passenger_station_redo`; `v15_nightlife_more`.
 - Rejected, being redone (do not import): the hydro dam and solar station in `x2_power_stations_v3_redo`; `commercial_vehicles_redo`.
 - Not approved yet: `future_buildings_redo` (needs more sharpness, detail and curves).
+
+## Safar's verdicts, 29 December (evening)
+- Approved: the data center campus (SC-86), side menu icons `X4B_side_menu_3d_icons` (they look great), vans, lorries and machines redo (the `x7_*` files), hydro and solar redo (`x6_*`), future buildings redo (`x8_*`), electric car charging hub (SC-64), coal mine, flower farm.
+- Rejected, being redone (do not import): lotus conservatory (SC-85, does not look like a lotus observatory), suspension bridges (L5-23, look childish), high wealth mansions (L2-14: designs fine, textures wrong and buildings too small), slim high wealth towers (L2-16: designs great, textures not enough).
+- Trees in every model and preview must be the game's own trees (`assets/models/owner/trees`), never new poor ones.
+- Models in the game must look like their preview pictures. The X4B icons are the look to aim for.
