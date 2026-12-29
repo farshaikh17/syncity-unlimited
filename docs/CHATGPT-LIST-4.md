@@ -1,5 +1,7 @@
 # ChatGPT list 4: land, maps and region (every 3 hours)
 
+**Read `docs/RULEBOOK.md` first, every run.**
+
 Read this file from `main` at the start of every run. Work on branch `gpt/land-maps` with one draft pull request. Owner: Safar. These jobs are yours alone.
 
 ## Rules
@@ -21,3 +23,5 @@ Read this file from `main` at the start of every run. Work on branch `gpt/land-m
 7. Remove every level and unlock gate so all buildings, roads and tools are available from the start; update the tests to match.
 8. Region play: cities in one region trade power, water, garbage and commuters.
 9. Buy land step by step until the city reaches its neighbour, and buy extra road and rail connections.
+
+When every job in this list is done, take items from the "Hidden or half-built" part of `docs/HIDDEN-AND-LATER.md`, following its claim rule.

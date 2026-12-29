@@ -73,6 +73,7 @@ func camera_bounds_at(point: Vector3) -> AABB:
 
 func setup(p_world: SimWorld) -> void:
 	sim_world = p_world
+	OwnerBuildingTable.set_city_seed(p_world.seed_value)
 	_initialized_live = false
 	_construction_end_day.clear()
 	_last_positions.clear()
@@ -294,7 +295,12 @@ func _owner_model_for(b: Dictionary) -> String:
 	var zone_cat: int = int(b.get("zone_cat", 0))
 	if zone_cat != Zones.Category.RESIDENTIAL and zone_cat != Zones.Category.COMMERCIAL and zone_cat != Zones.Category.INDUSTRIAL:
 		return ""
-	return OwnerBuildingTable.pick(zone_cat, int(b.get("density", 1)), int(b.get("tier", 1)), str(b.get("kind", "")), _is_corner_lot(b), int(b.get("id", 0)), 0, float(b.get("height_m", -1.0)))
+	return OwnerBuildingTable.pick_loadable(zone_cat, int(b.get("density", 1)), int(b.get("tier", 1)), str(b.get("kind", "")), _is_corner_lot(b), int(b.get("id", 0)), 0, float(b.get("height_m", -1.0)), _plot_tiles(b))
+
+
+static func _plot_tiles(b: Dictionary) -> int:
+	var sz: Vector2i = b.get("size", Vector2i.ZERO) as Vector2i
+	return mini(sz.x, sz.y)
 
 
 func _is_corner_lot(b: Dictionary) -> bool:
@@ -341,7 +347,7 @@ func owner_parts_for(b: Dictionary, model_id: String) -> Array[Dictionary]:
 		if k > 0:
 			# The same model is never put twice side by side: pick again (a few tries) when it would be.
 			for attempt: int in range(5):
-				id = OwnerBuildingTable.pick(int(b.get("zone_cat", 1)), density, int(b.get("tier", 1)), kind, false, bid, k + 1 + attempt * 17, float(b.get("height_m", -1.0)))
+				id = OwnerBuildingTable.pick_loadable(int(b.get("zone_cat", 1)), density, int(b.get("tier", 1)), kind, false, bid, k + 1 + attempt * 17, float(b.get("height_m", -1.0)), _plot_tiles(b))
 				if not id.is_empty() and id != previous_id:
 					break
 			if id.is_empty():

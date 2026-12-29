@@ -1,11 +1,17 @@
 class_name OwnerBuildingTable
 extends RefCounted
 ## Which owner building model a plot gets, how it is fitted into the plot, and which detail level it is drawn at.
-## All of it reads data/owner_buildings.json, so new kinds of building are new rows, not new code.
+## The models come from the folders (ModelCatalogue): a new model is new files, not new code or a new line in a list.
+## Settings come from data/owner_buildings.json.
 
 const PATH: String = "res://data/owner_buildings.json"
 
 static var _data: Dictionary = {}
+static var _catalogue: Dictionary = {}
+static var _rows: Array = []
+static var _by_slot: Dictionary = {} # Vector4i(zone, density, tier, corner) -> rows, so thousands of models stay quick
+static var _broken: Dictionary = {} # id -> true: its files are there but do not load
+static var _city_seed: int = 0
 
 
 static func data() -> Dictionary:
@@ -18,8 +24,66 @@ static func data() -> Dictionary:
 	return _data
 
 
+## What the model folders hold: {"rows", "folders", "problems"}. Looked through once.
+static func catalogue() -> Dictionary:
+	if _catalogue.is_empty():
+		_catalogue = ModelCatalogue.scan()
+		for problem: String in _catalogue["problems"] as Array:
+			push_warning("Building model left out: " + problem)
+	return _catalogue
+
+
+## The rows in use: every model, or a city's share of them when there are very many.
 static func models() -> Array:
-	return data().get("models", []) as Array
+	if _rows.is_empty():
+		var rows: Array = catalogue()["rows"] as Array
+		var limit: int = int((data().get("catalogue", {}) as Dictionary).get("max_models_in_a_city", 90))
+		var active: Dictionary = ModelCatalogue.active_ids(rows, limit, _city_seed)
+		for row: Dictionary in rows:
+			if active.has(row["id"]) and not _broken.has(row["id"]):
+				_rows.append(row)
+	return _rows
+
+
+## Different cities get a different share of a very large catalogue. No difference while everything fits.
+static func set_city_seed(seed_value: int) -> void:
+	if seed_value != _city_seed:
+		_city_seed = seed_value
+		_forget()
+
+
+## Puts another catalogue in place of the folders' one ({} goes back to the folders). For tests and tools.
+static func use_catalogue(catalogue_in: Dictionary) -> void:
+	_catalogue = catalogue_in
+	_broken.clear()
+	_forget()
+
+
+## A model whose files do not load is never picked again; its plots get another one.
+static func reject(id: String, why: String) -> void:
+	_broken[id] = true
+	push_warning("Building model left out: %s: %s" % [id, why])
+	_forget()
+
+
+static func _forget() -> void:
+	_rows = []
+	_by_slot.clear()
+
+
+static func _slot_rows(zone: int, density: int, tier: int, corner: bool) -> Array:
+	var key: Vector4i = Vector4i(zone, density, tier, int(corner))
+	if not _by_slot.has(key):
+		var out: Array = []
+		for row: Dictionary in models():
+			if bool(row.get("rare", false)) or bool(row["corner"]) != corner or not _has_int(row["zone"] as Array, zone):
+				continue
+			var d: Array = row["density"] as Array
+			var t: Array = row["tier"] as Array
+			if density >= int(d[0]) and density <= int(d[1]) and tier >= int(t[0]) and tier <= int(t[1]):
+				out.append(row)
+		_by_slot[key] = out
+	return _by_slot[key] as Array
 
 
 static func lod() -> Dictionary:
@@ -44,18 +108,9 @@ static func _has_int(arr: Array, v: int) -> bool:
 
 
 ## The ids of all rows that fit this building, before any dice are rolled. Tests use it to check wealth and density are independent.
-static func candidates(zone: int, density: int, tier: int, kind: String, corner: bool, height_m: float = -1.0) -> Array[Dictionary]:
+static func candidates(zone: int, density: int, tier: int, kind: String, corner: bool, height_m: float = -1.0, plot_tiles: int = 0) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for row_v: Variant in models():
-		var row: Dictionary = row_v as Dictionary
-		if bool(row.get("rare", false)) or bool(row.get("corner", false)) != corner:
-			continue
-		if not _has_int(row.get("zone", []) as Array, zone):
-			continue
-		var d: Array = row.get("density", [1, 3]) as Array
-		var t: Array = row.get("tier", [1, 3]) as Array
-		if density < int(d[0]) or density > int(d[1]) or tier < int(t[0]) or tier > int(t[1]):
-			continue
+	for row: Dictionary in _slot_rows(zone, density, tier, corner):
 		var kinds: Array = row.get("kinds", []) as Array
 		if not kinds.is_empty() and not kinds.has(kind):
 			continue
@@ -64,17 +119,24 @@ static func candidates(zone: int, density: int, tier: int, kind: String, corner:
 			var hr: Array = row["height"] as Array
 			if height_m < float(hr[0]) or height_m > float(hr[1]):
 				continue
+		# Optional "size": [smallest, largest] plot side in tiles the model is meant for.
+		if plot_tiles > 0 and row.has("size"):
+			var sr: Array = row["size"] as Array
+			if plot_tiles < int(sr[0]) or plot_tiles > int(sr[1]):
+				continue
 		out.append(row)
 	return out
 
 
 ## The model for a building, or "" when it keeps its old model. Same building, same answer, always.
-static func pick(zone: int, density: int, tier: int, kind: String, corner: bool, building_id: int, salt: int = 0, height_m: float = -1.0) -> String:
-	var rows: Array[Dictionary] = candidates(zone, density, tier, kind, corner, height_m)
+static func pick(zone: int, density: int, tier: int, kind: String, corner: bool, building_id: int, salt: int = 0, height_m: float = -1.0, plot_tiles: int = 0) -> String:
+	var rows: Array[Dictionary] = candidates(zone, density, tier, kind, corner, height_m, plot_tiles)
+	if rows.is_empty() and plot_tiles > 0:
+		rows = candidates(zone, density, tier, kind, corner, height_m)
 	if rows.is_empty() and height_m >= 0.0:
 		rows = candidates(zone, density, tier, kind, corner)
 	if rows.is_empty() and corner:
-		rows = candidates(zone, density, tier, kind, false, height_m)
+		rows = candidates(zone, density, tier, kind, false, height_m, plot_tiles)
 	if rows.is_empty():
 		return ""
 	var total: float = 0.0
@@ -86,6 +148,33 @@ static func pick(zone: int, density: int, tier: int, kind: String, corner: bool,
 		if roll <= 0.0:
 			return str(r["id"])
 	return str(rows[rows.size() - 1]["id"])
+
+
+## Like pick, but the model is loaded: one whose files are broken is dropped and the plot gets another.
+static func pick_loadable(zone: int, density: int, tier: int, kind: String, corner: bool, building_id: int, salt: int = 0, height_m: float = -1.0, plot_tiles: int = 0) -> String:
+	while true:
+		var id: String = pick(zone, density, tier, kind, corner, building_id, salt, height_m, plot_tiles)
+		if id.is_empty():
+			return id
+		var pack: Dictionary = OwnerModels.street_building(id)
+		var problem: String = "does not load (broken or empty GLB)" if pack.is_empty() else pack_problem(pack)
+		if problem.is_empty():
+			return id
+		reject(id, problem)
+	return ""
+
+
+## "" when a loaded model can be used, else why not. The limits are far above any proper game model.
+static func pack_problem(pack: Dictionary) -> String:
+	var limits: Dictionary = data().get("catalogue", {}) as Dictionary
+	if int(pack.get("near_tris", 0)) > int(limits.get("max_near_triangles", 60000)):
+		return "the near file has %d triangles, too heavy to draw" % int(pack["near_tris"])
+	if OwnerModels.triangle_count(pack["far"] as Mesh) > int(limits.get("max_far_triangles", 2000)):
+		return "the far file has %d triangles; it has to be a simple box, it is drawn for every building" % OwnerModels.triangle_count(pack["far"] as Mesh)
+	var size: Vector3 = pack["base_size"] as Vector3
+	if minf(size.x, size.z) < 1.0 or size.y < 1.0 or maxf(size.x, size.z) > 200.0 or size.y > 500.0:
+		return "it is %.1f x %.1f x %.1f m: export it in metres" % [size.x, size.y, size.z]
+	return ""
 
 
 ## How many buildings stand side by side on a plot of this width (metres). Dense towers take the whole plot.

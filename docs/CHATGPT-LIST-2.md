@@ -1,5 +1,7 @@
 # ChatGPT list A: bridges, menus, then parks and buildings
 
+**Read `docs/RULEBOOK.md` first, every run.**
+
 **Safar, 28 December (late): technical work only.** Gemini designs every look (models, textures, screens, icons). Do not design visuals yourself; build the technical parts and wire in designs and models Safar has approved (`docs/APPROVED-MODELS.md`, `docs/mockups-approved/`). When your jobs run out, wire approved models into the game.
 
 **Safar, 28 December: basics first.** European streets and every other regional or extra theme are low priority. Do them only after all basic jobs are done.
@@ -17,6 +19,21 @@ Read this file from `main` at the start of every run. Do one or two jobs per run
 
 ## FIRST: build the side menu (Safar approved it, 29 December)
 Build it in the game as in `docs/mockups-approved/side-menu.jpg`: one rail and drawer for every tool, dockable left or right (player's choice, remembered), replacing the bottom tool tray. Every item has a clear picture icon (2-lane, 4-lane, 6-lane, one-way, highway, bridges, roundabout, zones, services and the rest): render them from the game's own models and road pieces; better icons from Gemini can be swapped in later. Keep the approved Needs & Demand drop-down and Space Grotesk; no power and water bars on top. No more mock-ups: show screenshots from the running game, with each menu open. Then carry on with the jobs below, several per run.
+
+**Icons (Safar, 29 December): Gemini's first side menu icons (`x4_side_menu_3d_icons`) are rejected. Do not put them in the game.** Build the menu with the current simple icons as stand-ins, in a way that lets the new ones be dropped in once Safar approves them.
+
+## UI owner: you (Safar, 29 December)
+You are the only owner of menus, screens and panels. Work as a professional UI designer on a paid game, not only as a programmer.
+- Fix spacing and padding on every screen. Seen by Safar: in the Mines & Wells menu the `$3,000` price is cut off at the bottom of its card. Nothing may be clipped, touch an edge or overlap, at every window size.
+- Upgrade preview: the floating "Cell Block • $1,200" label is huge and hides the building and runs under the panel. Make it small, fully readable, and clearly highlight where the upgrade will go; after buying, the new part must be easy to spot.
+- Keep one style everywhere: same margins, type sizes, card sizes and close buttons, including the left side panel.
+- The new side menu icons (X4B) are approved. They arrive in `assets/icons/menu_x4b/` with the `oc/approved-buildings` branch; use them when they are there.
+- Screenshots for Safar must be sharp and full size (1920x1080 or larger, no blur), and each must say in one line what the screen does.
+
+## Not yours from 29 December, night: the region map and main menu
+Safar asked for these two screens to be rebuilt from scratch. Sakshi's Claude owns them now (branch `claude/region-rebuild`). Do not work on the region map or main menu jobs below (M1 to M3 and the main menu), even where this list says top priority. All other menus and screens stay yours.
+
+**Later:** when `claude/region-rebuild` has a finished pull request, or has had no push for a full day, the region map and main menu are yours again. Then make the map a generic land of coast, river, hills and forest (Mumbai not the default, old saves still load), continuing from that branch.
 
 ## Jobs
 
@@ -120,3 +137,13 @@ To `docs/CHATGPT-LIST-5.md`: the parks, sports and new building jobs 1 to 12 und
 If you already pushed work on one of these, finish that one job, then leave the rest.
 Also from Safar: no levels and no unlocking anywhere; everything can be built from the start.
 
+When every job in this list is done, take items from the "Hidden or half-built" part of `docs/HIDDEN-AND-LATER.md`, following its claim rule.
+
+## Added 29 December, night: faults from `docs/PLAYTEST-2.md` (yours, as UI owner)
+- P11 to P12: calm, premium pop-ups and map labels; redo the build pop-up.
+- P14: the in-game guide looks premium.
+- P15 and P16: turning-lane controls and transport screens look professional.
+- P17 and P18: services use a sidebar instead of tabs; sewage is easy to find.
+- P19: say "garbage", not "rubbish", everywhere.
+- P20: the player can change the size of menus and bars.
+- A way back from a city to the main menu, and the region map is obvious to find.

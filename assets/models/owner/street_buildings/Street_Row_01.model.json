@@ -1,0 +1,4 @@
+{"rows": [
+  {"type": "shops", "density": [1, 2], "wealth": [1, 2], "weight": 3, "order": 10},
+  {"type": "homes", "density": 2, "wealth": [1, 2], "weight": 3, "order": 30}
+]}
