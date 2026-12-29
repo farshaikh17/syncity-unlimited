@@ -47,6 +47,20 @@ The game's words are set in **Overpass** (Regular and SemiBold), in `assets/font
 
 > The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.
 
+## Owner-Provided 3D Model Packs (V3-926)
+
+The owner provided 10 folders of CC0-licensed 3D models and textures in `C:\Users\admin\Downloads\3D/`. These were converted to GLB format using Blender headless (December 2026) and imported into `res://assets/models/owner_packs/`. All are CC0 1.0 Universal, owner-verified.
+
+Packs not converted: `cultural_center` (.3ds import unsupported in Blender 4.2), `obj_city` (city block too large at 11.5 MB), `san_francisco_city`, `dallas_city`, `sydney_city_skyline` (city models too complex for direct game use without significant remeshing).
+
+| File | Description | Source | License | Date |
+|------|-------------|--------|---------|------|
+| `assets/models/owner_packs/buildings/` | Commercial and industrial building models (small, medium, skyscraper) | Owner-provided (`Downloads/3D/Buildings`) | CC0 1.0 | 2026-12-26 |
+| `assets/models/owner_packs/gledista_triacanthos/` | Honey locust tree model with bark and leaf textures | Owner-provided (`Downloads/3D/Gledista_Triacanthos_OBJ`) | CC0 1.0 | 2026-12-26 |
+| `assets/models/owner_packs/fuel_tank_4_x/` | Fuel tank and pipe industrial model | Owner-provided (`Downloads/3D/_Fuel_Tank_4-X_+_pipe`) | CC0 1.0 | 2026-12-26 |
+| `assets/models/owner_packs/dried_vegetation/` | Dried vegetation models (low-poly) | Owner-provided (`Downloads/3D/Dried+obj+mtl`) | CC0 1.0 | 2026-12-26 |
+| `assets/models/owner_packs/sci_fi_blocks/` | Sci-fi industrial block models | Owner-provided (`Downloads/3D/sci-fi_blocks_`) | CC0 1.0 | 2026-12-26 |
+
 ## Free CC0 PBR Surfaces and Nature Textures (V3-720)
 
 Downloaded 2026-12-23 under **CC0 1.0 Universal** (no sign-up, no payment, commercial use allowed). All textures are capped at <= 1024 px and <= 2 MB per folder. Poly Haven high-poly tree meshes were not bundled because no Blender binary was available to decimate them under 3,000 triangles; bark textures are provided instead. No realistic unbadged CC0 car pack was found, so no cars were added.
