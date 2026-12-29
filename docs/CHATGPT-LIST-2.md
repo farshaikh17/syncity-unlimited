@@ -15,6 +15,9 @@ Read this file from `main` at the start of every run. Do one or two jobs per run
 
 **29 December, Safar's goal for today: approved menus working in the game.** Order: M1 to M3, then the approved screens, then the faults (S4), music (S3) and sample cities (S2) under "Moved from list 3", then N1 and N2, then everything else. Run Godot and look at your own screenshots; do as many jobs per run as you can finish and test.
 
+## FIRST: build the side menu (Safar approved it, 29 December)
+Build it in the game as in `docs/mockups-approved/side-menu.jpg`: one rail and drawer for every tool, dockable left or right (player's choice, remembered), replacing the bottom tool tray. Every item has a clear picture icon (2-lane, 4-lane, 6-lane, one-way, highway, bridges, roundabout, zones, services and the rest): render them from the game's own models and road pieces; better icons from Gemini can be swapped in later. Keep the approved Needs & Demand drop-down and Space Grotesk; no power and water bars on top. No more mock-ups: show screenshots from the running game, with each menu open. Then carry on with the jobs below, several per run.
+
 ## Jobs
 
 ## TOP PRIORITY: the main menu is the region map
