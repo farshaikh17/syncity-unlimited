@@ -322,12 +322,14 @@ func _apply_shot(shot: Dictionary) -> void:
 		var menu: MainMenu = _main.get_node("MainMenu") as MainMenu
 		menu.visible = true
 		menu._open("settings")
+		menu._select_settings_section("Interface")
 	elif str(shot["name"]) == "ui_settings_applying":
 		(_main.get_node("CheatPanel") as CheatPanel).close()
 		(_main.get_node("BuildingInfoPanel") as BuildingInfoPanel).close()
 		var menu: MainMenu = _main.get_node("MainMenu") as MainMenu
 		menu.visible = true
 		menu._open("settings")
+		menu._select_settings_section("Display")
 		var s: GameSettings = _main.get("settings")
 		s.apply_preset(GameSettings.QualityPreset.HIGH if s.quality_preset != GameSettings.QualityPreset.HIGH else GameSettings.QualityPreset.MEDIUM)
 		_main.call("_apply_settings", s)

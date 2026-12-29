@@ -72,6 +72,11 @@ var _page_fade: Tween
 var _page: String = "home"
 var _applying_note: Label
 var _applying: bool = false
+const SETTINGS_SECTIONS: Array[String] = ["Display", "Interface", "Audio", "Controls", "Gameplay"]
+var _settings_section: String = "Interface"
+var _controls_from_settings: bool = false
+var _settings_pages: Dictionary = {}
+var _settings_buttons: Dictionary = {}
 
 var _seed: int = 42
 var _map_size: int = 256
@@ -132,13 +137,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif kev.keycode == KEY_ESCAPE and is_open():
 		if _page != "home":
-			_open("settings" if _page == "music" or _page == "credits" else ("new" if _page == "samples" else "home"))
+			_open("settings" if _page == "music" or _page == "credits" or (_page == "controls" and _controls_from_settings) else ("new" if _page == "samples" else "home"))
 		elif not _is_start:
 			close()
 		get_viewport().set_input_as_handled()
 
 
 func _open(page: String) -> void:
+	if page == "controls":
+		_controls_from_settings = _page == "settings"
 	var was_open: bool = is_open()
 	_root.visible = true
 	_message = ""
@@ -220,6 +227,8 @@ func _show_page(page: String) -> void:
 	# Once the old page is out, the panel shrinks to what the new one needs.
 	_panel.set_deferred("offset_right", inset)
 	_panel.set_deferred("offset_bottom", -inset)
+	if page == "settings":
+		_center_settings_page.call_deferred()
 	if changed and is_inside_tree():
 		if _page_fade != null:
 			_page_fade.kill()
@@ -712,16 +721,61 @@ func set_applying(on: bool) -> void:
 
 func _build_settings_page() -> void:
 	_update_support_surface()
-	_head("Settings")
+	var header: HBoxContainer = _row()
+	var back: Button = UiTheme.icon_button("back", "Back", func() -> void: _open("home"), "Back (Esc)")
+	back.custom_minimum_size = Vector2(36, 36)
+	header.add_child(back)
+	var title: Label = UiTheme.label("Settings", 26)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	header.add_child(UiTheme.close_button(func() -> void:
+		if _is_start:
+			_open("home")
+		else:
+			close()))
 	_applying_note = UiTheme.label("Applying…", 13, UiTheme.WARN)
 	_applying_note.visible = _applying
 	_body.add_child(_applying_note)
 	if not _root.resized.is_connected(_center_settings_page):
 		_root.resized.connect(_center_settings_page, CONNECT_DEFERRED)
-	_center_settings_page.call_deferred()
 	var page_body: VBoxContainer = _body
-	var columns: Array[VBoxContainer] = _columns([1.0, 1.0])
-	_body = _support_card(columns[0], "Graphics")
+	var split: HBoxContainer = _row()
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	split.add_theme_constant_override("separation", 16)
+	var sidebar: VBoxContainer = VBoxContainer.new()
+	sidebar.custom_minimum_size.x = 164.0
+	sidebar.add_theme_constant_override("separation", 8)
+	split.add_child(sidebar)
+	split.add_child(VSeparator.new())
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	split.add_child(scroll)
+	var content: VBoxContainer = VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(content)
+	_settings_pages.clear()
+	_settings_buttons.clear()
+	for section: String in SETTINGS_SECTIONS:
+		var tab: Button = UiTheme.button(section, func() -> void:
+			_select_settings_section(section)
+			scroll.scroll_vertical = 0)
+		tab.name = "SettingsSection" + section
+		tab.toggle_mode = true
+		tab.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		tab.custom_minimum_size.y = 44.0
+		sidebar.add_child(tab)
+		_settings_buttons[section] = tab
+		var section_page: VBoxContainer = VBoxContainer.new()
+		section_page.name = "SettingsPage" + section
+		section_page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		section_page.add_theme_constant_override("separation", 16)
+		content.add_child(section_page)
+		_settings_pages[section] = section_page
+	_body = _settings_pages["Display"]
+	_body.add_child(UiTheme.label("Display settings", 21))
 	_body.add_child(UiTheme.label("Quality preset", 14, UiTheme.MUTED))
 	var quality: OptionButton = _options(SpeedTest.PRESETS, int(settings.quality_preset))
 	quality.tooltip_text = "Lower presets reduce rendering detail for slower computers"
@@ -738,9 +792,12 @@ func _build_settings_page() -> void:
 	_check("Full screen", settings.fullscreen, func(on: bool) -> void: settings.fullscreen = on)
 	_body.add_child(UiTheme.button("Speed test: find the best quality for this computer", func() -> void: speed_test_requested.emit()))
 	_body.add_child(UiTheme.button("Credits and licences", func() -> void: _open("credits")))
-	_body = _support_card(columns[0], "Accessibility and help")
-	_body.add_child(UiTheme.label("Interface size", 14, UiTheme.MUTED))
+	_body = _settings_pages["Interface"]
+	_body.add_child(UiTheme.label("Interface customization", 21))
 	var size_row: HBoxContainer = _row()
+	var size_label: Label = UiTheme.label("Interface size", 16)
+	size_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	size_row.add_child(size_label)
 	var size_group: ButtonGroup = ButtonGroup.new()
 	var values: Array[int] = [75, 100, 125]
 	var labels: Array[String] = ["Small", "Medium", "Big"]
@@ -776,8 +833,8 @@ func _build_settings_page() -> void:
 		_commit_settings())
 	_check("Frosted panels", settings.frosted_panels, func(on: bool) -> void: settings.frosted_panels = on)
 	_check("Reduce motion", settings.reduce_motion, func(on: bool) -> void: settings.reduce_motion = on)
-	_check("Show the guide in new cities", settings.show_guide, func(on: bool) -> void: settings.show_guide = on)
-	_body = _support_card(columns[1], "Sound")
+	_body = _settings_pages["Audio"]
+	_body.add_child(UiTheme.label("Audio settings", 21))
 	_check("Sounds", settings.sound, func(on: bool) -> void: settings.sound = on)
 	_check("Music", settings.music_on, func(on: bool) -> void: settings.music_on = on)
 	_body.add_child(UiTheme.button("Choose the music", func() -> void: _open("music")))
@@ -785,18 +842,35 @@ func _build_settings_page() -> void:
 	_slider("Music", settings.music_volume, func(v: float) -> void: settings.music_volume = v)
 	_slider("Street sounds", settings.ambience_volume, func(v: float) -> void: settings.ambience_volume = v)
 	_slider("Effects", settings.effects_volume, func(v: float) -> void: settings.effects_volume = v)
-	_body = _support_card(columns[1], "Camera")
+	_body = _settings_pages["Controls"]
+	_body.add_child(UiTheme.label("Camera and controls", 21))
 	_check("Four fixed views and six zoom steps, instead of the free camera (C switches)", settings.city_view, func(on: bool) -> void: settings.city_view = on)
 	_check("Move the camera when the mouse touches the screen edge", settings.edge_pan, func(on: bool) -> void: settings.edge_pan = on)
-	_gap(8)
+	_body.add_child(UiTheme.button("Keyboard and mouse shortcuts", func() -> void: _open("controls")))
+	_body = _settings_pages["Gameplay"]
+	_body.add_child(UiTheme.label("Gameplay settings", 21))
+	_check("Show the guide in new cities", settings.show_guide, func(on: bool) -> void: settings.show_guide = on)
 	_body.add_child(UiTheme.button("Open the folder with saved cities and logs", CrashLog.open_folder))
 	_body = page_body
+	_select_settings_section(_settings_section)
 
+
+func _select_settings_section(section: String) -> void:
+	if not _settings_pages.has(section):
+		return
+	_settings_section = section
+	for name_part: String in SETTINGS_SECTIONS:
+		(_settings_pages[name_part] as Control).visible = name_part == section
+		(_settings_buttons[name_part] as Button).set_pressed_no_signal(name_part == section)
 
 
 func _center_settings_page() -> void:
-	if _page == "settings":
-		_panel.position.x = maxf(PAGE_INSET, (_root.size.x - _panel.size.x) * 0.5)
+	if _page == "settings" and _root.size.x > 0.0 and _root.size.y > 0.0:
+		var width: float = minf(float(PAGE_WIDTHS["settings"]), _root.size.x - PAGE_INSET * 2.0)
+		var height: float = minf(660.0, _root.size.y - PAGE_INSET * 2.0)
+		_panel.custom_minimum_size.x = width
+		_panel.size = Vector2(width, height)
+		_panel.position = (_root.size - _panel.size) * 0.5
 
 
 func _build_mods_page() -> void:
@@ -854,7 +928,7 @@ func _build_help_page() -> void:
 
 
 func _build_controls_page() -> void:
-	_head("Controls")
+	_head("Controls", "settings" if _controls_from_settings else "home")
 	var contents: VBoxContainer = _support_card(_support_scroll(), "Keyboard and mouse")
 	var grid := GridContainer.new()
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL

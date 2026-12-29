@@ -41,6 +41,16 @@ static func run(assert_fn: Callable) -> void:
 	var menu: MainMenu = MainMenu.new()
 	menu.setup(plain)
 	menu._open("settings")
+	assert_fn.call(menu._settings_section == "Interface", "Access: Settings opens on the Interface size page")
+	for section: String in MainMenu.SETTINGS_SECTIONS:
+		var tab: Button = menu._settings_buttons[section]
+		tab.pressed.emit()
+		var only_selected: bool = true
+		for other: String in MainMenu.SETTINGS_SECTIONS:
+			only_selected = only_selected and (menu._settings_pages[other] as Control).visible == (other == section)
+			only_selected = only_selected and (menu._settings_buttons[other] as Button).button_pressed == (other == section)
+		assert_fn.call(only_selected and tab.focus_mode == Control.FOCUS_ALL, "Access: " + section + " opens exclusively from its keyboard-accessible sidebar button")
+	menu._settings_buttons["Interface"].pressed.emit()
 	for choice: String in ["Small", "Medium", "Big"]:
 		var button: Button = menu.find_child("InterfaceSize" + choice, true, false) as Button
 		assert_fn.call(button != null, "Access: settings offers " + choice)

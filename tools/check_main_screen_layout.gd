@@ -96,6 +96,17 @@ func _check() -> void:
 			var rect: Rect2 = menu._panel.get_global_rect()
 			var inside: bool = rect.position.x >= 0 and rect.end.x <= viewport.size.x + 1 and rect.position.y >= 0 and rect.end.y <= viewport.size.y + 1
 			inside = inside and absf(rect.get_center().x - viewport.size.x * 0.5) <= 2.0
+			inside = inside and absf(rect.get_center().y - viewport.size.y * 0.5) <= 2.0
+			for section: String in MainMenu.SETTINGS_SECTIONS:
+				menu._settings_buttons[section].pressed.emit()
+				for i: int in range(3):
+					await process_frame
+				var section_page: Control = menu._settings_pages[section]
+				var tab: Control = menu._settings_buttons[section]
+				inside = inside and section_page.visible and section_page.get_global_rect().end.x <= rect.end.x and tab.get_global_rect().end.y <= rect.end.y
+			menu._settings_buttons["Interface"].pressed.emit()
+			for i: int in range(3):
+				await process_frame
 			for name_part: String in ["Small", "Medium", "Big"]:
 				var button: Button = menu.find_child("InterfaceSize" + name_part, true, false) as Button
 				inside = inside and button.get_global_rect().position.x >= rect.position.x and button.get_global_rect().end.x <= rect.end.x and button.size.y >= 38.0
