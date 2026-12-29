@@ -15,6 +15,14 @@ const CHUNKS_PER_FRAME: int = 2
 const FAR_BLOCK_CHUNKS: int = 2
 const PARTIAL_REBUILD_CHUNKS: int = 8
 
+## Quaternius CC0 downtown_city building models, mapped to lot size tiers.
+const QUATERNIUS_BUILDINGS: Dictionary = {
+	"small": "res://assets/models/quaternius/downtown_city/Building_Small_1.gltf",
+	"medium": "res://assets/models/quaternius/downtown_city/Building_Medium_2_001.gltf",
+	"large": "res://assets/models/quaternius/downtown_city/Building_Large_2.gltf",
+}
+static var _quaternius_building_cache: Dictionary = {}
+
 var sim_world: SimWorld
 var lod_full_distance: float = DEFAULT_LOD_FULL_DISTANCE
 var lod_cull_distance: float = DEFAULT_LOD_CULL_DISTANCE
@@ -697,7 +705,67 @@ func _update_dust_puffs(delta: float) -> void:
 
 
 func _mesh_pack_for(p: Dictionary, ts: float) -> Dictionary:
+	# Quaternius CC0 buildings take priority by lot size tier.
+	var sz: Vector2i = p["size"] as Vector2i
+	var area: int = sz.x * sz.y
+	var tier_key: String = "small" if area <= 4 else ("medium" if area <= 9 else "large")
+	var path: String = QUATERNIUS_BUILDINGS[tier_key]
+	if _quaternius_building_cache.has(path):
+		var cached: Dictionary = _quaternius_building_cache[path] as Dictionary
+		return {"full": cached["full"], "mid": cached["mid"], "far": cached["far"]}
+	var q_pack: Dictionary = _quaternius_building_pack(path)
+	if not q_pack.is_empty():
+		_quaternius_building_cache[path] = q_pack
+		return q_pack
 	return _generator.get_or_build(str(p["style"]), p["size"] as Vector2i, ts, int(p["floors"]), int(p["tier"]), int(p["variant"]), bool(p["abandoned"]))
+
+
+## Loads a Quaternius downtown_city building and returns a {full, mid, far} mesh pack, or {} on failure.
+## Keeps the model's own shape, textures and colours at true size; uses a lighter box copy for far.
+func _quaternius_building_pack(path: String) -> Dictionary:
+	if not ResourceLoader.exists(path, "PackedScene") and not FileAccess.file_exists(path):
+		return {}
+	var scene: PackedScene = load(path) as PackedScene
+	if scene == null:
+		return {}
+	var root: Node = scene.instantiate()
+	var instance: MeshInstance3D = root as MeshInstance3D
+	if instance == null:
+		var children: Array[Node] = root.find_children("*", "MeshInstance3D", true, false)
+		if not children.is_empty():
+			instance = children[0] as MeshInstance3D
+	var mesh: ArrayMesh = instance.mesh as ArrayMesh if instance != null else null
+	root.free()
+	if mesh == null:
+		return {}
+	# Full: the model's own mesh at true size. Mid: same mesh (good enough at mid distance).
+	# Far: a simple box of the same footprint, lighter to draw.
+	var aabb: AABB = mesh.get_aabb()
+	var full_mesh: ArrayMesh = mesh
+	var far_mesh: ArrayMesh = _box_mesh(Vector3(aabb.size.x, aabb.size.y, aabb.size.z))
+	var pack: Dictionary = {"full": full_mesh, "mid": full_mesh, "far": far_mesh}
+	return pack
+
+
+## Builds a simple box mesh for far-distance LOD.
+func _box_mesh(size: Vector3) -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var h: Vector3 = size * 0.5
+	var v: Array[Vector3] = [
+		Vector3(-h.x, -h.y, -h.z), Vector3(h.x, -h.y, -h.z), Vector3(h.x, h.y, -h.z), Vector3(-h.x, h.y, -h.z),
+		Vector3(-h.x, -h.y, h.z), Vector3(h.x, -h.y, h.z), Vector3(h.x, h.y, h.z), Vector3(-h.x, h.y, h.z),
+	]
+	var faces: Array = [
+		[0, 1, 2, 0, 2, 3], [4, 5, 6, 4, 6, 7],
+		[0, 4, 7, 0, 7, 3], [1, 5, 6, 1, 6, 2],
+		[0, 1, 5, 0, 5, 4], [3, 2, 6, 3, 6, 7],
+	]
+	for f in faces:
+		for i: int in f:
+			st.add_vertex(v[i])
+	st.generate_normals()
+	return st.commit()
 
 
 func _facing_yaw(b: Dictionary) -> float:
