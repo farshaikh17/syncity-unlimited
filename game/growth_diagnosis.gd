@@ -19,9 +19,14 @@ static func at(w: SimWorld, tile: Vector2i) -> Dictionary:
 			return issue
 	elif lot.is_empty():
 		if not w.lot_subdivider.yard_owner(tile.x, tile.y).is_empty():
-			return _answer("yard", "This land is reserved as the yard of the plot in front.", "Select that plot or building for its growth outlook.", true)
+			return _answer("yard", "This land is the yard of the plot in front, not a separate building plot.", "To create more plots, zone along a street that reaches them.", true)
 		if int(w.zone_layer.get_value(tile.x, tile.y)) == Zones.Type.NONE:
 			return _answer("unzoned", "Nothing grows on land that is not zoned.", "Paint a homes, shops or industry zone beside a road.")
+	# A building can occupy a smaller footprint than its reserved plot.
+	# Its unbuilt tiles belong to it, not to another monthly growth candidate.
+	if b.is_empty() and w.buildings.has(int(lot.get("building_id", -1))):
+		return _answer("occupied_plot", "This tile belongs to an existing building's plot; it is not a second building site.",
+			"Select the building on this plot, or zone more frontage along a street.", true)
 	if lot.is_empty():
 		return _answer("road", "No road reaches a buildable plot here.", "Build a street next to the zone.")
 	return _lot(w, lot, b)

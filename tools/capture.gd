@@ -144,7 +144,7 @@ func _run_captures() -> void:
 		shots.append({"name": "ui_bridge_retrofit", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_transport_stop", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_transport_menu", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
-		for name: String in ["ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_deposit_coal", "ui_deposit_oil"]:
+		for name: String in ["ui_home_plot", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_deposit_coal", "ui_deposit_oil"]:
 			shots.append({"name": name, "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 
 
@@ -163,7 +163,7 @@ func _run_captures() -> void:
 	}
 
 	for shot: Dictionary in shots:
-		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]) in ["ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_new_city", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_deposit_coal", "ui_deposit_oil"])):
+		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]) in ["ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_new_city", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu", "ui_home_plot", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_deposit_coal", "ui_deposit_oil"])):
 			continue
 		_apply_shot(shot)
 		await _wait_frames(2 if str(shot["name"]) == "ui_settings_applying" else FRAMES_PER_SHOT)
@@ -271,6 +271,8 @@ func _apply_shot(shot: Dictionary) -> void:
 		_capture_bridge(str(shot["name"]))
 	elif str(shot["name"]).begins_with("ui_transport_"):
 		_capture_transport(str(shot["name"]))
+	elif str(shot["name"]) == "ui_home_plot":
+		_capture_home_plot()
 	elif str(shot["name"]) == "ui_bus_too_close":
 		_capture_bus_spacing()
 	elif str(shot["name"]).begins_with("ui_flyover_"):
@@ -589,25 +591,56 @@ func _capture_bus_spacing() -> void:
 		panel.toggle_visible()
 	_toolbar.open_category("transit")
 	var ctl: ToolController = _main.get("tool_controller")
-	for line_v: Variant in _world.transit.lines.values():
-		var line: Dictionary = line_v as Dictionary
-		if str(line["mode"]) != "bus":
+	# The showcase need not have a bus route. Build a real lone stop on its
+	# existing road, as a player would, then hover the road tile beside it.
+	_world.funds = 5000000 # showcase-only treasury
+	_world.milestones.unlock_all()
+	for stop: Vector2i in _world.road_graph.road_tiles:
+		if not _world.transit.bus_stop_problem(_world, stop).is_empty():
 			continue
-		for stop: Vector2i in line["stops"]:
-			for step: Vector2i in RoadGraph.DIRS:
-				var tile: Vector2i = stop + step
-				if not _world.transit.bus_stop_problem(_world, tile).begins_with("Too close"):
-					continue
-				ctl.tool_state.set_mode(ToolState.Mode.TRANSIT)
-				ctl.tool_state.transit_mode = "bus"
-				ctl.tool_state.hovered_tile = tile
-				ctl._refresh_highlight()
-				_cam_rig.position = _world.terrain.tile_to_world(stop.x, stop.y)
-				_cam_rig._zoom_distance = 95.0
-				_cam_rig._apply_transform()
-				var hint: ToolHint = _main.get_node("ToolHint") as ToolHint
-				hint.set_process(false)
-				hint._panel.visible = hint._has_preview
-				hint._panel.position = Vector2(24, 210)
-				return
+		for step: Vector2i in RoadGraph.DIRS:
+			var tile: Vector2i = stop + step
+			if not _world.transit.bus_stop_problem(_world, tile).is_empty():
+				continue
+			if not _world.command_bus.place_bus_stop(stop):
+				continue
+			if not _world.transit.bus_stop_problem(_world, tile).begins_with("Too close"):
+				continue
+			ctl.tool_state.set_mode(ToolState.Mode.TRANSIT)
+			ctl.tool_state.transit_mode = "bus"
+			ctl.tool_state.hovered_tile = tile
+			ctl._refresh_highlight()
+			_cam_rig.position = _world.terrain.tile_to_world(stop.x, stop.y)
+			_cam_rig._zoom_distance = 95.0
+			_cam_rig._apply_transform()
+			var hint: ToolHint = _main.get_node("ToolHint") as ToolHint
+			hint.set_process(false)
+			hint._panel.visible = hint._has_preview
+			hint._panel.position = Vector2(24, 210)
+			return
 	push_warning("No adjacent bus stop capture fixture")
+
+
+## Use a real developed home with a reserved part of its plot from the showcase.
+func _capture_home_plot() -> void:
+	var transit_panel: TransitPanel = _main.get_node("TransitPanel") as TransitPanel
+	if transit_panel.is_open():
+		transit_panel.toggle_visible()
+	_toolbar.open_category("select")
+	var panel: BuildingInfoPanel = _main.get_node("BuildingInfoPanel") as BuildingInfoPanel
+	for lot_v: Variant in _world.lot_subdivider.lots.values():
+		var lot: Dictionary = lot_v as Dictionary
+		if int(lot["zone_type"]) != Zones.Type.RESIDENTIAL_LOW or not _world.buildings.has(int(lot["building_id"])):
+			continue
+		var rect: Rect2i = Rect2i(lot["origin"], lot["size"])
+		for y: int in range(rect.position.y, rect.end.y):
+			for x: int in range(rect.position.x, rect.end.x):
+				var tile: Vector2i = Vector2i(x, y)
+				if not _world.get_building_at(x, y).is_empty():
+					continue
+				panel.inspect_tile(tile)
+				_cam_rig.position = _world.terrain.tile_to_world(x, y)
+				_cam_rig._zoom_distance = 85.0
+				_cam_rig._apply_transform()
+				return
+	push_warning("No low-density reserved home plot capture fixture")

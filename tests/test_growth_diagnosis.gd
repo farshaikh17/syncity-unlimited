@@ -2,6 +2,7 @@ extends RefCounted
 
 
 static func run(check: Callable) -> void:
+	_test_three_tiles(check)
 	var w: SimWorld = SimWorld.new(42,32,32)
 	w.terrain.heights.fill(12.0)
 	w.milestones.unlock_all()
@@ -68,3 +69,30 @@ static func run(check: Callable) -> void:
 	panel.free()
 	tool.reach_ring.free()
 	tool.free()
+
+## Reproduce both orientations of the owner's 3-tile residential strip using
+## normal zoning, utility, and monthly simulation commands (no growth cheat).
+static func _test_three_tiles(check: Callable) -> void:
+	for along: bool in [true, false]:
+		var w: SimWorld = SimWorld.new(42, 64, 64)
+		w.terrain.heights.fill(2.0)
+		w.milestones.unlock_all()
+		w.funds = 5000000
+		w.command_bus.place_road(Vector2i(5, 10), Vector2i(30, 10), "street")
+		w.command_bus.place_service(Vector2i(5, 7), "gas_plant")
+		w.command_bus.place_service(Vector2i(8, 7), "water_tower")
+		w.command_bus.zone_area(Rect2i(10, 11, 3 if along else 1, 1 if along else 3), Zones.Type.RESIDENTIAL_LOW)
+		check.call(w.lot_subdivider.lots.size() == (2 if along else 1), "Three tiles form plots by road frontage, not by tile count")
+		w.tick(30)
+		check.call(w.buildings.size() == 1, "Normal speed builds one home in the first month of this example")
+		w.tick(30)
+		check.call(w.buildings.size() == (2 if along else 1), "Both frontage plots grow in two months; the deep strip has one plot")
+		var spare: Vector2i = Vector2i(11, 11) if along else Vector2i(10, 12)
+		var q: Dictionary = Query.at(w, spare)
+		var growth: Dictionary = q["growth"]
+		check.call(q["title"] == "Occupied plot" and q["verdict_ok"] and growth["code"] == "occupied_plot", "The unused footprint is reported as part of the existing property, not waiting for a second home")
+		if not along:
+			q = Query.at(w, Vector2i(10, 13))
+			check.call(q["title"] == "Plot yard" and q["verdict_ok"] and q["growth"]["code"] == "yard", "The third tile behind the frontage is correctly reported as a yard")
+		var loaded: SimWorld = SaveLoad.load_from_dict(SaveLoad.save_to_dict(w))
+		check.call(Query.at(loaded, spare)["growth"]["code"] == "occupied_plot", "Reserved property footprint remains correct after save and load")

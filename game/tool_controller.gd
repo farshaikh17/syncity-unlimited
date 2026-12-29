@@ -967,7 +967,7 @@ func _describe_zone(tiles: Array[Vector2i]) -> String:
 	if tool_state.zone_type == Zones.Type.NONE:
 		return "Clear zoning only. Buildings stay until bulldozed or lost."
 	if not tool_state.is_dragging:
-		return "Drag over land beside a road"
+		return "Drag along a road to zone homes. Tiles form plots; one home per plot." if tool_state.zone_type == Zones.Type.RESIDENTIAL_LOW else "Drag over land beside a road"
 	var area: Rect2i = TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], Rect2i(0, 0, sim_world.width, sim_world.height))
 	if sim_world._has_zoning(area):
 		return "Buildings stay. Higher density can grow over time. Clear buildings that don't fit the new zone to redevelop."
@@ -989,9 +989,10 @@ func _describe_zone(tiles: Array[Vector2i]) -> String:
 			near += 1
 	if near == 0:
 		return "No road here yet: this land waits, and fills up once a road reaches it"
+	var plot_note: String = "\nTiles form plots; homes grow over time, not one per tile." if tool_state.zone_type == Zones.Type.RESIDENTIAL_LOW else ""
 	if not lines.is_empty():
-		return "%d of %d tiles can be built on%s" % [near, tiles.size(), streets]
-	return "%d of %d tiles can be built on%s" % [near, tiles.size(), "\nAdd roads through the middle to use the rest" if near * 3 < tiles.size() * 2 else ""]
+		return "%d of %d tiles can be built on%s%s" % [near, tiles.size(), streets, plot_note]
+	return "%d of %d tiles can be built on%s%s" % [near, tiles.size(), "\nAdd roads through the middle to use the rest" if near * 3 < tiles.size() * 2 else "", plot_note]
 
 
 func _is_street(t: Vector2i) -> bool:
