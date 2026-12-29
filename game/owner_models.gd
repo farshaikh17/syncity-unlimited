@@ -33,8 +33,12 @@ static var _tree_cache: Dictionary = {} # key -> {"near", "mid"}
 static var _mesh_cache: Dictionary = {} # key -> ArrayMesh
 
 
-## The folder of an owner building model: brick rows and corners, towers, or suburban houses.
+## The folder of an owner building model: where its description file is, or (for parks and other things that are not zone
+## buildings) by its name.
 static func model_folder(building_id: String) -> String:
+	var folders: Dictionary = OwnerBuildingTable.catalogue().get("folders", {}) as Dictionary
+	if folders.has(building_id):
+		return str(folders[building_id]).trim_prefix(ROOT)
 	if building_id.begins_with("Street_"):
 		return "street_buildings"
 	if building_id.begins_with("suburban_house"):
@@ -91,7 +95,7 @@ static func street_building(building_id: String) -> Dictionary:
 		var fm: BaseMaterial3D = far_mesh.surface_get_material(s) as BaseMaterial3D
 		if fm != null and fm.albedo_texture != null:
 			far_mesh.surface_set_material(s, OwnerBuildingBake.far_material(fm))
-	if folder == "houses" or folder == "homes" or folder == "industry":
+	if folder != "street_buildings" and folder != "towers" and folder != "parks":
 		# The far boxes of houses and industry have six to twenty little surfaces; joined, each model costs two or three draw calls, not eight.
 		far_mesh = OwnerBuildingBake.bake(far_mesh)
 	if folder == "street_buildings" or folder == "towers":
