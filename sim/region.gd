@@ -57,7 +57,7 @@ func generate(p_seed: int) -> void:
 	for i: int in range(plots.size()):
 		var p: Dictionary = plots[i]
 		p["id"] = i
-		p["name"] = pool.pop_at(rng.randi() % pool.size()) if not pool.is_empty() else "Plot %d" % i
+		p["name"] = pool.pop_at(rng.randi() % pool.size()) if not pool.is_empty() else place_name(i)
 		p["seed"] = p_seed * 131 + i * 977 + 11
 		p["status"] = "free"
 		p["pop"] = 0
@@ -74,6 +74,20 @@ func generate(p_seed: int) -> void:
 
 ## Geographic starting plot names, not invented city populations. Locations use the
 ## official MMMOCL Line 2A station coordinates (tender 0002606, p. 6).
+## A plain place name for land that has none (never "Plot 6"): the same name for the same plot every time.
+static func place_name(id: int) -> String:
+	var name: String = NAMES[(id * 11 + 5) % NAMES.size()]
+	return name if id < NAMES.size() else "%s %s" % ["Upper" if (id / NAMES.size()) % 2 == 1 else "Lower", name]
+
+
+## Old regions called empty land "Plot 6": give it a place name.
+func _rename_numbered_plots() -> void:
+	for p: Dictionary in plots:
+		var n: String = str(p.get("name", ""))
+		if str(p.get("status", "")) == "free" and n.begins_with("Plot ") and n.substr(5).strip_edges().is_valid_int():
+			p["name"] = place_name(int(p["id"]))
+
+
 func _name_mumbai_plots() -> void:
 	var locations: Dictionary = {
 		"Andheri": Vector2(19.128594, 72.831075),
@@ -92,7 +106,7 @@ func _name_mumbai_plots() -> void:
 	var land: RegionLand = RegionLand.new(seed_value, land_version)
 	for p: Dictionary in plots:
 		var id: int = int(p["id"])
-		p["name"] = " / ".join(names[id]) if names.has(id) else "Plot %02d" % (id + 1)
+		p["name"] = " / ".join(names[id]) if names.has(id) else place_name(id)
 		# Do not start computer towns in the sea. This doesn't prevent a player
 		# from shaping their own coastline or remove the existing town system.
 		if str(p["status"]) == "town" and land.buildable_share(plot_origin(id), plot_dims(id), 16) < 0.2:
@@ -573,7 +587,7 @@ func record_city(plot_id: int, city_name: String, pop: int, skyline: PackedFloat
 			other["status"] = "free"
 			other["pop"] = 0
 			other["save"] = ""
-			other["name"] = "Plot %d" % i
+			other["name"] = place_name(i)
 			other.erase("plan")
 			other.erase("plan_saved_at")
 			other.erase("plan_version")
@@ -1020,6 +1034,7 @@ func from_dict(d: Dictionary) -> void:
 			links.append({"a": int(l["a"]), "b": int(l["b"]), "kind": str(l["kind"])})
 	for p: Dictionary in plots:
 		_set_dims(p)
+	_rename_numbered_plots()
 	# A region saved before V3-500 moves to the varied landscape only while the player has no city on it.
 	var built: bool = plots.any(func(p: Dictionary) -> bool: return str(p.get("status", "")) == "player")
 	land_version = int(d.get("land_version", 1 if built else 2))
