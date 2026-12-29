@@ -197,6 +197,8 @@ static func facade_material(src: BaseMaterial3D, mode: int, base_size: Vector3, 
 	var m: ShaderMaterial = ShaderMaterial.new()
 	m.shader = load("res://game/shaders/owner_facade.gdshader") as Shader
 	m.set_shader_parameter("mode", mode)
+	m.set_shader_parameter("planted_tex", load("res://assets/textures/planted_roof_01/color.png"))
+	m.set_shader_parameter("shingle_tex", load("res://assets/textures/wood_shingle_01/color.png"))
 	m.set_shader_parameter("has_tex", src.albedo_texture != null)
 	if src.albedo_texture != null:
 		m.set_shader_parameter("albedo_tex", src.albedo_texture)

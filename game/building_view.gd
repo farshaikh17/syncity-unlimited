@@ -28,6 +28,7 @@ var _generator: BuildingGenerator
 var _owner_layer: OwnerBuildingLayer
 ## False draws every building with the older generated models (used by tests of that path).
 var use_owner_buildings: bool = true
+var _green_roofs: bool = false
 var _facade_material: ShaderMaterial
 var _abandoned_material: ShaderMaterial
 var _apartment_material: ShaderMaterial
@@ -77,6 +78,9 @@ func setup(p_world: SimWorld) -> void:
 	_construction_end_day.clear()
 	_last_positions.clear()
 	_ensure_shared_resources()
+	_green_roofs = false
+	RenderingServer.global_shader_parameter_set("city_green_roofs", 0.0)
+	refresh_green_roofs()
 	if not sim_world.building_added.is_connected(_on_building_added):
 		sim_world.building_added.connect(_on_building_added)
 	if not sim_world.building_removed.is_connected(_on_building_removed):
@@ -94,6 +98,7 @@ func setup(p_world: SimWorld) -> void:
 
 
 func _process(delta: float) -> void:
+	refresh_green_roofs()
 	if not _dirty_chunks.is_empty():
 		flush_dirty_chunks(CHUNKS_PER_FRAME)
 	if not _dust_puffs.is_empty():
@@ -424,6 +429,14 @@ func finish_construction() -> void:
 	_refresh_scaffolding()
 
 
+## Planted roofs appear and go with the Roof Gardens policy. Looked at every frame, so it shows while the game is paused too.
+func refresh_green_roofs() -> void:
+	var on: bool = sim_world != null and sim_world.policies.is_active("roof_gardens")
+	if on != _green_roofs:
+		_green_roofs = on
+		RenderingServer.global_shader_parameter_set("city_green_roofs", 1.0 if on else 0.0)
+
+
 func _on_tick_passed(tick_idx: int) -> void:
 	if _construction_end_day.is_empty():
 		return
@@ -726,6 +739,9 @@ func _ensure_shared_resources() -> void:
 	if _facade_material == null:
 		_facade_material = ShaderNoise.make_material("res://game/shaders/building_facade.gdshader")
 		_facade_material.set_shader_parameter("abandoned_mode", 0.0)
+		_facade_material.set_shader_parameter("shingle_tex", load("res://assets/textures/wood_shingle_01/color.png"))
+		_facade_material.set_shader_parameter("timber_tex", load("res://assets/textures/timber_board_01/color.png"))
+		_facade_material.set_shader_parameter("planted_tex", load("res://assets/textures/planted_roof_01/color.png"))
 	if _abandoned_material == null:
 		_abandoned_material = _facade_material.duplicate() as ShaderMaterial
 		_abandoned_material.set_shader_parameter("abandoned_mode", 1.0)
