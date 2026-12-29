@@ -47,6 +47,7 @@ var vehicle_panel: VehiclePanel
 var person_panel: PersonPanel
 var ambient_view: AmbientView
 var fire_view: FireView
+var industry_smoke: IndustrySmoke
 var emergency_view: EmergencyView
 var refuse_view: RefuseView
 var goods_view: GoodsView
@@ -793,6 +794,11 @@ func bind_world(p_world: SimWorld) -> void:
 		fire_view.name = "FireView"
 		add_child(fire_view)
 	fire_view.setup(sim_world)
+	if industry_smoke == null:
+		industry_smoke = IndustrySmoke.new()
+		industry_smoke.name = "IndustrySmoke"
+		add_child(industry_smoke)
+	industry_smoke.setup(sim_world, building_view)
 	if emergency_view == null:
 		emergency_view = EmergencyView.new()
 		emergency_view.name = "EmergencyView"

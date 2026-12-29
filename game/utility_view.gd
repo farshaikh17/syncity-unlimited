@@ -39,6 +39,10 @@ func setup(p_world: SimWorld, p_facade_material: Material = null) -> void:
 		facade_material = p_facade_material
 	_ensure_nodes()
 	sim_world.utilities_changed.connect(rebuild)
+	sim_world.rules_changed.connect(func() -> void:
+		var smoke: Node3D = _buildings_root.get_node_or_null("PlantSmoke") as Node3D
+		if smoke != null:
+			smoke.visible = sim_world.options.smoke)
 	sim_world.road_tiles_changed.connect(func(_tiles: Array[Vector2i]) -> void:
 		_last_lines_key = 0
 		_last_buildings_key = 0
@@ -257,6 +261,7 @@ func _rebuild_buildings() -> void:
 		var smoke: MultiMeshInstance3D = fill_multimesh(_buildings_root, "PlantSmoke", quad, _smoke_material, smoke_x, smoke_c)
 		smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		smoke.extra_cull_margin = 60.0
+		smoke.visible = sim_world.options.smoke
 
 
 func _is_line(x: int, y: int) -> bool:
