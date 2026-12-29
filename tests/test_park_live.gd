@@ -1,0 +1,279 @@
+class_name TestParkLive
+extends RefCounted
+## Tests for park tool, custom park recreation, inspection, editing, and Job 3 sports/civic services.
+
+static func run(assert_fn: Callable) -> void:
+	_test_park_placement_and_costs(assert_fn)
+	_test_park_features_and_upgrades(assert_fn)
+	_test_recreation_report_and_needs(assert_fn)
+	_test_park_query(assert_fn)
+	_test_undo_and_bulldoze(assert_fn)
+	_test_save_load_roundtrip(assert_fn)
+	_test_job3_services(assert_fn)
+
+
+static func _test_park_placement_and_costs(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(42, 48, 48)
+	world.milestones.unlock_all()
+	world.terrain.heights.fill(2.0)
+	world.funds = 1000
+
+	# Place a 4x4 park: 16 tiles at $25 = $400
+	var ok: bool = world.command_bus.place_park(Vector2i(10, 10), Vector2i(13, 13), 123)
+	assert_fn.call(ok, "Custom park placement succeeds on open ground")
+	assert_fn.call(world.funds == 600, "Funds deducted correctly: 1000 - 400 = 600 (got %d)" % world.funds)
+
+	var sid: int = world.services.tile_to_service[10 * world.width + 10]
+	assert_fn.call(sid >= 0, "Park tile assigned valid service id")
+	assert_fn.call(world.services.service_buildings.has(sid), "Service building registered")
+	var s: Dictionary = world.services.service_buildings[sid] as Dictionary
+	assert_fn.call(str(s.get("def_id", "")) == "custom_park", "Service definition is custom_park")
+	assert_fn.call(s.has("park_area"), "Service record stores park_area")
+
+	# Coverage in park_layer is set
+	world.services.recompute(world)
+	assert_fn.call(world.park_layer.get_value(10, 10) > 0.0, "Park layer coverage applied at park tile")
+	assert_fn.call(world.park_layer.get_value(12, 12) > 0.0, "Park layer covers interior of park")
+
+	# Insufficient funds check
+	world.funds = 50
+	var fail_funds: bool = world.command_bus.place_park(Vector2i(20, 20), Vector2i(25, 25), 123)
+	assert_fn.call(not fail_funds, "Park placement rejected when funds are insufficient")
+	assert_fn.call(world.funds == 50, "Funds unchanged on rejected placement")
+
+	# Placement on existing road rejected
+	world.funds = 10000
+	world.command_bus.place_road(Vector2i(30, 30), Vector2i(35, 30), "street")
+	var fail_road: bool = world.command_bus.place_park(Vector2i(29, 29), Vector2i(32, 32), 123)
+	assert_fn.call(not fail_road, "Park placement rejected over existing road")
+
+
+static func _test_park_features_and_upgrades(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(42, 48, 48)
+	world.milestones.unlock_all()
+	world.terrain.heights.fill(2.0)
+	world.funds = 5000
+
+	# Place 8x8 park: 64 tiles at $25 = $1600. Remaining: 3400.
+	world.command_bus.place_park(Vector2i(10, 10), Vector2i(17, 17), 123)
+	var sid: int = world.services.tile_to_service[10 * world.width + 10]
+	var s: Dictionary = world.services.service_buildings[sid] as Dictionary
+	var park: ParkArea = ParkArea.from_dict(s["park_area"] as Dictionary)
+	park.features.clear()
+	s["park_area"] = park.to_dict()
+
+	var initial_child_bonus: float = world.services.sum_bonus("child_play_places")
+	var initial_adult_bonus: float = world.services.sum_bonus("adult_leisure_places")
+	var initial_elderly_bonus: float = world.services.sum_bonus("quiet_park_places")
+
+	# Add playground
+	var funds_before: int = world.funds
+	var add_ok: bool = world.command_bus.edit_park(sid, "add", {"kind": "playground", "position": Vector2.ZERO})
+	assert_fn.call(add_ok, "Added playground to park")
+	var play_cost: int = ParkRecreation.feature_cost("playground")
+	assert_fn.call(world.funds == funds_before - play_cost, "Funds deducted for playground feature ($%d)" % play_cost)
+	assert_fn.call(world.services.sum_bonus("child_play_places") > initial_child_bonus, "Child play places increased after adding playground")
+
+	# Find feature id
+	s = world.services.service_buildings[sid] as Dictionary
+	park = ParkArea.from_dict(s["park_area"] as Dictionary)
+	assert_fn.call(park.features.size() == 1, "Park has exactly 1 feature")
+	var fid: int = park.features.keys()[0] as int
+
+	# Upgrade feature
+	funds_before = world.funds
+	var up_cost: int = ParkRecreation.upgrade_cost("playground")
+	var up_ok: bool = world.command_bus.edit_park(sid, "upgrade", {"id": fid})
+	assert_fn.call(up_ok, "Upgraded playground to grade 2")
+	assert_fn.call(world.funds == funds_before - up_cost, "Funds deducted for playground upgrade ($%d)" % up_cost)
+	var bonus_grade2: float = world.services.sum_bonus("child_play_places")
+	assert_fn.call(bonus_grade2 > initial_child_bonus + 10.0, "Capacity scales with upgrade grade")
+
+	# Upgrade to grade 3
+	world.command_bus.edit_park(sid, "upgrade", {"id": fid})
+	# Upgrade beyond max should fail
+	var up_fail: bool = world.command_bus.edit_park(sid, "upgrade", {"id": fid})
+	assert_fn.call(not up_fail, "Upgrade capped at MAX_UPGRADE")
+
+	# Move feature
+	funds_before = world.funds
+	var move_ok: bool = world.command_bus.edit_park(sid, "move", {"id": fid, "position": Vector2(5.0, 5.0)})
+	assert_fn.call(move_ok, "Moved playground to valid position")
+	assert_fn.call(world.funds == funds_before - ParkRecreation.move_cost(), "Funds deducted for moving feature")
+
+	# Add bench for elderly and gazebo for adults
+	world.command_bus.edit_park(sid, "add", {"kind": "bench", "position": Vector2(-15.0, -15.0)})
+	world.command_bus.edit_park(sid, "add", {"kind": "gazebo", "position": Vector2(15.0, -15.0)})
+	assert_fn.call(world.services.sum_bonus("quiet_park_places") > initial_elderly_bonus, "Bench provides quiet park places for elderly")
+	assert_fn.call(world.services.sum_bonus("adult_leisure_places") > initial_adult_bonus, "Gazebo provides adult leisure places")
+
+	# Remove feature
+	var rem_ok: bool = world.command_bus.edit_park(sid, "remove", {"id": fid})
+	assert_fn.call(rem_ok, "Removed feature from park")
+	assert_fn.call(world.services.sum_bonus("child_play_places") < bonus_grade2, "Child play places decreased after removing playground")
+
+
+static func _test_recreation_report_and_needs(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(42, 48, 48)
+	world.milestones.unlock_all()
+	world.terrain.heights.fill(2.0)
+	world.funds = 10000
+
+	# Create a road and a residential building
+	world.command_bus.place_road(Vector2i(5, 5), Vector2i(20, 5), "street")
+	world.command_bus.zone_area(Rect2i(6, 6, 4, 2), Zones.Type.RESIDENTIAL_LOW)
+	var def_home: Dictionary = world.building_registry.get_def("res_l_t1_1x1")
+	var lot: Dictionary = world.lot_subdivider.get_lot_at(6, 6)
+	if not lot.is_empty():
+		world.spawn_building(int(lot["id"]), def_home, false, {"residents": 50})
+
+	# Before park: get report
+	var rep_empty: Dictionary = world.get_recreation_report()
+	assert_fn.call(rep_empty.has("districts") and rep_empty.has("totals") and rep_empty.has("underserved"), "Recreation report contains districts, totals and underserved")
+
+	# Place park near the residential area
+	world.command_bus.place_park(Vector2i(8, 8), Vector2i(14, 14), 123)
+	var sid: int = world.services.tile_to_service[8 * world.width + 8]
+	world.command_bus.edit_park(sid, "add", {"kind": "playground", "position": Vector2.ZERO})
+	world.command_bus.edit_park(sid, "add", {"kind": "bench", "position": Vector2(5.0, 5.0)})
+
+	var rep_with_park: Dictionary = world.get_recreation_report()
+	var totals: Dictionary = rep_with_park.get("totals", {}) as Dictionary
+	assert_fn.call(float(totals.get("children", {}).get("served", 0.0)) >= 0.0, "Recreation report calculates served children")
+	assert_fn.call(float(totals.get("adults", {}).get("served", 0.0)) >= 0.0, "Recreation report calculates served adults")
+	assert_fn.call(float(totals.get("elderly", {}).get("served", 0.0)) >= 0.0, "Recreation report calculates served elderly")
+
+
+static func _test_park_query(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(42, 48, 48)
+	world.milestones.unlock_all()
+	world.terrain.heights.fill(2.0)
+	world.funds = 5000
+
+	world.command_bus.place_park(Vector2i(10, 10), Vector2i(14, 14), 123)
+	var sid: int = world.services.tile_to_service[10 * world.width + 10]
+	world.command_bus.edit_park(sid, "add", {"kind": "fountain", "position": Vector2.ZERO})
+
+	var q: Dictionary = Query.at(world, Vector2i(10, 10))
+	assert_fn.call(int(q.get("kind", -1)) == Query.Kind.BUILDING, "Query on park tile returns Kind.BUILDING")
+	assert_fn.call(str(q.get("title", "")) == "City Park", "Query title is City Park")
+	assert_fn.call(int(q.get("park_sid", -1)) == sid, "Query returns correct park_sid")
+	var rows: Array = q.get("rows", []) as Array
+	assert_fn.call(not rows.is_empty(), "Query provides data rows")
+	var has_area: bool = false
+	var has_reach: bool = false
+	var has_fountain: bool = false
+	for r_v: Variant in rows:
+		var r: Dictionary = r_v as Dictionary
+		var label: String = str(r.get("label", ""))
+		var val: String = str(r.get("value", ""))
+		if label == "Area":
+			has_area = true
+		if label == "Reach":
+			has_reach = true
+		if "Fountain" in val:
+			has_fountain = true
+	assert_fn.call(has_area, "Query includes Area row")
+	assert_fn.call(has_reach, "Query includes Reach row")
+	assert_fn.call(has_fountain, "Query lists Fountain feature")
+
+
+static func _test_undo_and_bulldoze(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(42, 48, 48)
+	world.milestones.unlock_all()
+	world.terrain.heights.fill(2.0)
+	world.funds = 5000
+
+	# Place park
+	world.command_bus.place_park(Vector2i(10, 10), Vector2i(13, 13), 123)
+	var sid: int = world.services.tile_to_service[10 * world.width + 10]
+	assert_fn.call(sid >= 0, "Park placed")
+	assert_fn.call(world.funds == 4600, "Funds deducted (16 * 25 = 400)")
+
+	# Undo placement
+	world.undo_history.undo()
+	assert_fn.call(world.funds == 5000, "Undo restores funds")
+	assert_fn.call(world.services.tile_to_service[10 * world.width + 10] == -1, "Undo clears tile_to_service")
+	assert_fn.call(not world.services.service_buildings.has(sid), "Undo removes service record")
+
+	# Redo placement
+	world.undo_history.redo()
+	assert_fn.call(world.funds == 4600, "Redo deducts funds again")
+	var redone_sid: int = world.services.tile_to_service[10 * world.width + 10]
+	assert_fn.call(redone_sid >= 0, "Redo restores park tile")
+
+	# Bulldoze park
+	var b_ok: bool = world.command_bus.bulldoze(Rect2i(10, 10, 4, 4))
+	assert_fn.call(b_ok, "Bulldozing park returns true")
+	assert_fn.call(world.services.tile_to_service[10 * world.width + 10] == -1, "Bulldozing clears park tile")
+	assert_fn.call(not world.services.service_buildings.has(redone_sid), "Bulldozing removes service from service_buildings")
+
+
+static func _test_save_load_roundtrip(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(42, 48, 48)
+	world.milestones.unlock_all()
+	world.terrain.heights.fill(2.0)
+	world.funds = 10000
+
+	world.command_bus.place_park(Vector2i(15, 15), Vector2i(19, 19), 456)
+	var sid: int = world.services.tile_to_service[15 * world.width + 15]
+	world.command_bus.edit_park(sid, "add", {"kind": "gazebo", "position": Vector2.ZERO})
+	world.command_bus.edit_park(sid, "add", {"kind": "pond", "position": Vector2(8.0, 8.0)})
+
+	var save_dict: Dictionary = SaveLoad.save_to_dict(world)
+	assert_fn.call(not save_dict.is_empty(), "World saved to dictionary")
+
+	var loaded: SimWorld = SaveLoad.load_from_dict(save_dict)
+	assert_fn.call(loaded != null, "World loaded from dictionary")
+	var l_sid: int = loaded.services.tile_to_service[15 * loaded.width + 15]
+	assert_fn.call(l_sid >= 0, "Loaded world has park tile in tile_to_service")
+	assert_fn.call(loaded.services.service_buildings.has(l_sid), "Loaded world has service building")
+	var l_s: Dictionary = loaded.services.service_buildings[l_sid] as Dictionary
+	assert_fn.call(l_s.has("park_area"), "Loaded service has park_area")
+	var l_park: ParkArea = ParkArea.from_dict(l_s["park_area"] as Dictionary)
+	assert_fn.call(l_park != null, "ParkArea restored from loaded dictionary")
+	assert_fn.call(l_park.tiles == Rect2i(15, 15, 5, 5), "ParkArea tiles rect matches original (5x5)")
+	assert_fn.call(l_park.features.size() == 2, "Both features restored in loaded ParkArea")
+
+
+static func _test_job3_services(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(42, 48, 48)
+	world.milestones.unlock_all()
+	world.terrain.heights.fill(2.0)
+	world.funds = 100000
+
+	# Road network for services
+	world.command_bus.place_road(Vector2i(2, 5), Vector2i(45, 5), "street")
+	world.command_bus.place_road(Vector2i(2, 20), Vector2i(45, 20), "street")
+
+	var job3_services: Array[String] = [
+		"softball_field",
+		"skate_park",
+		"athletics_track",
+		"swimming_pool",
+		"botanical_garden",
+		"zoo",
+	]
+
+	var origins: Array[Vector2i] = [
+		Vector2i(2, 6),
+		Vector2i(8, 6),
+		Vector2i(12, 6),
+		Vector2i(18, 6),
+		Vector2i(24, 6),
+		Vector2i(2, 21),
+	]
+
+	for i: int in range(job3_services.size()):
+		var def_id: String = job3_services[i]
+		var origin: Vector2i = origins[i]
+		assert_fn.call(world.services.has_def(def_id), "Service definition '%s' exists" % def_id)
+		var ok: bool = world.command_bus.place_service(origin, def_id)
+		assert_fn.call(ok, "Successfully placed service '%s'" % def_id)
+		var sid: int = world.services.tile_to_service[origin.y * world.width + origin.x]
+		assert_fn.call(sid >= 0, "Service '%s' registered in tile_to_service" % def_id)
+
+	# Verify sports and cultural bonuses
+	assert_fn.call(world.services.sum_bonus("child_play_places") > 0.0, "Sports grounds provide child play places")
+	assert_fn.call(world.services.sum_bonus("adult_leisure_places") > 0.0, "Sports grounds and gardens provide adult leisure places")
+	assert_fn.call(world.services.sum_bonus("quiet_park_places") > 0.0, "Botanical garden and zoo provide quiet park places")

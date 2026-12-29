@@ -263,6 +263,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.WATERFRONT, func(payload: Dictionary) -> bool:
 		return waterfront.place(self, payload["tile"] as Vector2i, int(payload.get("kind", 0))))
 	command_bus.register_handler(CommandBus.CommandType.PLANT_TREES, _handle_plant_trees)
+	command_bus.register_handler(CommandBus.CommandType.PARK, _handle_park)
 	wide.setup(self)
 
 
@@ -405,6 +406,11 @@ func set_next_building_id(val: int) -> void:
 
 func get_service_upkeep() -> int:
 	return services.total_upkeep()
+
+
+func get_recreation_report() -> Dictionary:
+	return services.get_park_recreation_report(self)
+
 
 
 ## Returns true when this day's work comes in DAY_PARTS slices, false when it is done in one.
@@ -908,6 +914,84 @@ func _handle_plant_trees(payload: Dictionary) -> bool:
 	if not bool(res["ok"]):
 		return _fail_action(str(res["reason"]))
 	return true
+
+
+func _handle_park(payload: Dictionary) -> bool:
+	var op: String = str(payload.get("op", "place"))
+	match op:
+		"place":
+			var start: Vector2i = payload.get("start", Vector2i(-1, -1)) as Vector2i
+			var finish: Vector2i = payload.get("finish", Vector2i(-1, -1)) as Vector2i
+			var seed_val: int = int(payload.get("seed", -1))
+			var bounds: Rect2i = Rect2i(0, 0, width, height)
+			var park_id: int = services.get_next_id()
+			var park: ParkArea = ParkArea.from_drag(start, finish, bounds, park_id, seed_val if seed_val >= 0 else randi())
+			if park == null or park.tiles.size.x <= 0 or park.tiles.size.y <= 0:
+				return _fail_action("Cannot place park here: needs open ground")
+			var cost: int = services.place_park_area(park, self)
+			if cost < 0:
+				return _fail_action("Cannot place park here: needs open ground")
+			funds -= cost
+			wide.clear_trees_in_rect(park.tiles)
+			clear_lots_in(park.tiles)
+			services.refresh_soon(self)
+			services_changed.emit()
+			return true
+		"add":
+			var sid: int = int(payload.get("sid", -1))
+			var kind: String = str(payload.get("kind", payload.get("feature_id", "")))
+			var cost: int = ParkRecreation.feature_cost(kind)
+			if funds < cost:
+				return _fail_action("Not enough funds for %s ($%d needed)" % [kind, cost])
+			if not services.edit_park(sid, "add", payload, self):
+				return _fail_action("Could not add feature to park")
+			funds -= cost
+			services.refresh_soon(self)
+			services_changed.emit()
+			return true
+		"move":
+			var sid: int = int(payload.get("sid", -1))
+			var cost: int = ParkRecreation.move_cost()
+			if funds < cost:
+				return _fail_action("Not enough funds to move feature ($%d needed)" % cost)
+			if not services.edit_park(sid, "move", payload, self):
+				return _fail_action("Could not move feature")
+			funds -= cost
+			services.refresh_soon(self)
+			services_changed.emit()
+			return true
+		"upgrade":
+			var sid: int = int(payload.get("sid", -1))
+			var fid: int = int(payload.get("id", payload.get("index", -1)))
+			var s: Dictionary = services.service_buildings.get(sid, {}) as Dictionary
+			var park_data: Dictionary = s.get("park_area", {}) as Dictionary
+			var park: ParkArea = ParkArea.from_dict(park_data) if not park_data.is_empty() else null
+			if park == null or not park.features.has(fid):
+				return _fail_action("Invalid park feature")
+			var feat: Dictionary = park.features[fid] as Dictionary
+			var kind: String = str(feat.get("kind", ""))
+			var cur_grade: int = int(feat.get("grade", 1))
+			if cur_grade >= ParkArea.MAX_UPGRADE:
+				return _fail_action("Feature already at maximum grade")
+			var cost: int = ParkRecreation.upgrade_cost(kind)
+			if funds < cost:
+				return _fail_action("Not enough funds to upgrade ($%d needed)" % cost)
+			if not services.edit_park(sid, "upgrade", payload, self):
+				return _fail_action("Could not upgrade feature")
+			funds -= cost
+			services.refresh_soon(self)
+			services_changed.emit()
+			return true
+		"remove":
+			var sid: int = int(payload.get("sid", -1))
+			if not services.edit_park(sid, "remove", payload, self):
+				return _fail_action("Could not remove feature")
+			services.refresh_soon(self)
+			services_changed.emit()
+			return true
+		_:
+			return _fail_action("Unknown park operation: %s" % op)
+
 
 
 func _handle_extend(payload: Dictionary) -> bool:

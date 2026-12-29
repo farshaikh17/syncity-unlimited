@@ -13,7 +13,8 @@ const TYPES: Array = [CommandBus.CommandType.PLACE_ROAD, CommandBus.CommandType.
 	CommandBus.CommandType.WIDEN_ROADS, CommandBus.CommandType.RESHAPE, CommandBus.CommandType.FLYOVER, CommandBus.CommandType.PATH, CommandBus.CommandType.FOOTBRIDGE,
 	CommandBus.CommandType.SANCTUARY,
 	CommandBus.CommandType.WATERFRONT,
-	CommandBus.CommandType.PLANT_TREES]
+	CommandBus.CommandType.PLANT_TREES,
+	CommandBus.CommandType.PARK]
 
 var _world: SimWorld
 var _undo: Array[Dictionary] = []
@@ -73,6 +74,11 @@ func _on_about_to_run(cmd: Dictionary) -> void:
 		_before["forest"] = _world.wide.forest.raw_bytes().duplicate()
 	if int(cmd["type"]) == CommandBus.CommandType.ZONE_AREA:
 		_before["occupied"] = _world.tile_to_building.duplicate()
+	if int(cmd["type"]) == CommandBus.CommandType.PARK:
+		if str((cmd["payload"] as Dictionary).get("op", "place")) != "place":
+			var sid: int = int((cmd["payload"] as Dictionary).get("sid", -1))
+			_before["park_sid"] = sid
+			_before["park_area"] = (_world.services.service_buildings.get(sid, {}) as Dictionary).get("park_area", {}).duplicate(true)
 
 
 func _on_dispatched(cmd: Dictionary) -> void:
@@ -136,8 +142,11 @@ func _on_dispatched(cmd: Dictionary) -> void:
 				hi = Vector2i(maxi(hi.x, tx), maxi(hi.y, ty))
 		if hi.x >= lo.x:
 			forest_rect = Rect2i(lo, hi - lo + Vector2i.ONE)
-	if zone_changes.is_empty() and road_changes.is_empty() and new_srv.is_empty() and not b.has("sanctuary") and not b.has("waterfront") and forest_changes.is_empty():
+	if zone_changes.is_empty() and road_changes.is_empty() and new_srv.is_empty() and not b.has("sanctuary") and not b.has("waterfront") and forest_changes.is_empty() and not b.has("park_area"):
 		return
+	if b.has("park_area"):
+		entry["park_area"] = b["park_area"]
+		entry["park_sid"] = b["park_sid"]
 	if b.has("sanctuary"):
 		entry["sanctuary"] = b["sanctuary"]
 	if b.has("waterfront"):
@@ -195,6 +204,8 @@ static func _label(cmd: Dictionary) -> String:
 			return "waterfront"
 		CommandBus.CommandType.PLANT_TREES:
 			return "planted trees"
+		CommandBus.CommandType.PARK:
+			return "park"
 		CommandBus.CommandType.ZONE_AREA:
 			return "zone"
 	return "building"
@@ -220,6 +231,16 @@ func undo() -> String:
 		TerrainTools.commit_change(_world, land)
 	var zones: Dictionary = entry["zones"] as Dictionary
 	_restore_zones(zones)
+	if entry.has("park_area") and entry.has("park_sid"):
+		var sid: int = int(entry["park_sid"])
+		if _world.services.service_buildings.has(sid):
+			var s: Dictionary = _world.services.service_buildings[sid] as Dictionary
+			s["park_area"] = (entry["park_area"] as Dictionary).duplicate(true)
+			var p_area: ParkArea = ParkArea.from_dict(s["park_area"] as Dictionary)
+			if p_area != null:
+				var p_prof: Dictionary = ParkRecreation.profile(p_area, ParkRecreation.config())
+				s["radius_tiles"] = int(p_prof.get("reach", s.get("radius_tiles", 6)))
+			_world.services.dirty = true
 	if entry.has("sanctuary"):
 		_world.sanctuary_layer.from_bytes(entry["sanctuary"])
 	if entry.has("waterfront"):

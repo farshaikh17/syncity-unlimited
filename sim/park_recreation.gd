@@ -102,3 +102,30 @@ static func report(profiles: Array[Dictionary], homes: Array[Dictionary], rates:
 			row["shortfall"] = 1.0 - float(row["served"]) / float(row["demand"]) if float(row["demand"]) > 0.0 else 0.0
 	return districts
 
+
+static func tile_cost(cfg: Dictionary = {}) -> int:
+	if cfg.is_empty():
+		cfg = config()
+	return int(cfg.get("tile_cost", 25))
+
+
+static func feature_cost(kind: String, cfg: Dictionary = {}) -> int:
+	if cfg.is_empty():
+		cfg = config()
+	var costs: Dictionary = cfg.get("feature_costs", {})
+	return int(costs.get(kind, 50))
+
+
+static func upgrade_cost(kind: String, cfg: Dictionary = {}) -> int:
+	if cfg.is_empty():
+		cfg = config()
+	var costs: Dictionary = cfg.get("upgrade_costs", {})
+	return int(costs.get(kind, 30))
+
+
+static func move_cost(cfg: Dictionary = {}) -> int:
+	if cfg.is_empty():
+		cfg = config()
+	return int(cfg.get("move_cost", 10))
+
+

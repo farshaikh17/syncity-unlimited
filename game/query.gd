@@ -17,6 +17,12 @@ static func at(w: SimWorld, tile: Vector2i) -> Dictionary:
 		return {"kind": Kind.NONE}
 	if not w.get_building_at(tile.x, tile.y).is_empty():
 		return building(w, tile)
+	if tile.x >= 0 and tile.x < w.width and tile.y >= 0 and tile.y < w.height:
+		var sid: int = w.services.tile_to_service[tile.y * w.width + tile.x]
+		if sid >= 0 and w.services.service_buildings.has(sid):
+			var s: Dictionary = w.services.service_buildings[sid] as Dictionary
+			if s.has("park_area"):
+				return park(w, tile, s)
 	if w.road_graph.has_road(tile):
 		return road(w, tile)
 	if w.slums.homes.has(tile):
@@ -24,6 +30,48 @@ static func at(w: SimWorld, tile: Vector2i) -> Dictionary:
 	if w.slums.improved.has(tile):
 		return improved_home(w, tile)
 	return land(w, tile)
+
+
+static func park(w: SimWorld, tile: Vector2i, s: Dictionary) -> Dictionary:
+	var p_area: ParkArea = s.get("park_area", null) as ParkArea
+	var prof: Dictionary = ParkRecreation.profile(p_area, ParkRecreation.config()) if p_area != null else {}
+	var rows: Array[Dictionary] = []
+	var tile_count: int = p_area.tiles.size() if p_area != null else 0
+	var path_count: int = p_area.paths.size() if p_area != null else 0
+	var reach: int = int(prof.get("reach", s.get("radius_tiles", 6)))
+	var upkeep: int = int(prof.get("upkeep", s.get("upkeep", 10)))
+	rows.append(_row("Area", "%d tiles (%d grass, %d paths)" % [tile_count, tile_count - path_count, path_count]))
+	rows.append(_row("Reach", "%d tiles" % reach))
+	rows.append(_row("Monthly upkeep", "$%d" % upkeep))
+	rows.append(_row("Children's play places", str(int(prof.get("child_places", 0)))))
+	rows.append(_row("Adult leisure places", str(int(prof.get("adult_places", 0)))))
+	rows.append(_row("Quiet spots for elderly", str(int(prof.get("elderly_places", 0)))))
+	var bonus: float = float(prof.get("bonus_pct", 0.0))
+	if bonus > 0.0:
+		rows.append(_row("Happiness boost", "+%d%%" % roundi(bonus), UiTheme.GOOD))
+	if p_area != null and not p_area.features.is_empty():
+		var feat_names: Array[String] = []
+		for f: Dictionary in p_area.features:
+			var fid: String = str(f.get("id", "")).capitalize()
+			var grade: int = int(f.get("grade", 1))
+			feat_names.append("%s (★%d)" % [fid, grade] if grade > 1 else fid)
+		rows.append(_row("Features (%d)" % p_area.features.size(), ", ".join(feat_names)))
+	else:
+		rows.append(_row("Features", "None yet (add benches, playground, fountain...)"))
+	var verdict: String = "A peaceful public park where citizens relax, play and exercise."
+	return {
+		"kind": Kind.BUILDING,
+		"tile": tile,
+		"title": "City Park",
+		"rows": rows,
+		"likes": [],
+		"dislikes": [],
+		"verdict": verdict,
+		"verdict_ok": true,
+		"route": [] as Array[Vector2i],
+		"park_sid": int(s.get("id", -1))
+	}
+
 
 
 ## A slum home the city has put right.
