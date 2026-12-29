@@ -84,6 +84,7 @@ var _todo_button: Button
 var _directory_button: Button
 var _silence_button: Button
 var _confirm_silence: bool = false
+var _build_dock_right: bool = false
 
 
 func setup(p_world: SimWorld) -> void:
@@ -565,7 +566,24 @@ func _build_ui() -> void:
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list)
 
+	set_build_dock_right(_build_dock_right)
 	UiTheme.add_listener(_restyle_advisers)
+
+
+## Keep advice reachable without covering a build rail or its drawer.
+func set_build_dock_right(right: bool) -> void:
+	_build_dock_right = right
+	if _chip == null or _panel == null:
+		return
+	var anchor: float = 0.0 if right else 1.0
+	var edge: float = UiTheme.SCREEN_EDGE
+	for control: Control in [_chip, _panel]:
+		var width: float = maxf(control.size.x, control.get_combined_minimum_size().x)
+		control.anchor_left = anchor
+		control.anchor_right = anchor
+		control.grow_horizontal = Control.GROW_DIRECTION_END if right else Control.GROW_DIRECTION_BEGIN
+		control.offset_left = edge if right else -edge - width
+		control.offset_right = edge + width if right else -edge
 
 
 func _restyle_advisers() -> void:

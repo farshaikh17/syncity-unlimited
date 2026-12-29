@@ -18,7 +18,7 @@ static func run(assert_fn: Callable) -> void:
 	world.milestones.unlock_all()
 	for item: Dictionary in BottomToolbar.ITEMS["mines"]:
 		var mine: Button = toolbar._make_card(item)
-		var content: VBoxContainer = mine.get_child(0) as VBoxContainer
+		var content: HBoxContainer = mine.get_child(0) as HBoxContainer
 		var price: Label = content.get_child(1).get_child(1) as Label
 		assert_fn.call(price.text == toolbar._price_text(item) and not price.clip_text and price.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART, "%s price remains complete and wraps" % item["label"])
 		assert_fn.call(mine.custom_minimum_size.y >= content.get_combined_minimum_size().y + 2 * BottomToolbar.CARD_PADDING, "%s card contains the whole picture, title, price and padding" % item["label"])
