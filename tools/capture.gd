@@ -167,10 +167,12 @@ func _run_captures() -> void:
 		(_main.get_node("MainMenu") as MainMenu).close()
 		if str(shot["name"]) == "ui_build":
 			_toolbar.set_dock_right(false)
+			(_main.get_node("AdvisorPanel") as AdvisorPanel).set_build_dock_right(false)
 			_toolbar.press_category("roads")
 		elif str(shot["name"]).begins_with("ui_dock_"):
 			var category: String = str(shot["name"]).trim_prefix("ui_dock_")
 			_toolbar.set_dock_right(category == "services_right")
+			(_main.get_node("AdvisorPanel") as AdvisorPanel).set_build_dock_right(category == "services_right")
 			_toolbar.press_category("services" if category == "services_right" else category)
 		elif str(shot["name"]) == "ui_service_tray":
 			_toolbar.open_category("services")
@@ -299,6 +301,7 @@ func _run_captures() -> void:
 		if shot_name in ["ui_build", "ui_service_tray"] or shot_name.begins_with("ui_dock_"):
 			_toolbar.open_category("select")
 			_toolbar.set_dock_right(false)
+			(_main.get_node("AdvisorPanel") as AdvisorPanel).set_build_dock_right(false)
 		var stats: Dictionary = _measure_exposure(img)
 		stats["draw_calls"] = RenderingServer.viewport_get_render_info(_vp.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
 		stats["triangles"] = RenderingServer.viewport_get_render_info(_vp.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)

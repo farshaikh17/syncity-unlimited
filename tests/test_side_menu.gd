@@ -72,5 +72,14 @@ static func run(check: Callable) -> void:
 		file.close()
 	check.call(loaded.load_from_file(path) and not loaded.build_dock_right, "Old settings default safely to the left dock")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var advisers: AdvisorPanel = AdvisorPanel.new()
+	advisers.setup(controller.sim_world)
+	advisers.set_build_dock_right(false)
+	check.call(advisers._chip.anchor_right == 1.0 and advisers._chip.offset_right == -UiTheme.SCREEN_EDGE and advisers._panel.anchor_right == 1.0,
+		"Adviser chip and panel sit opposite the left build drawer")
+	advisers.set_build_dock_right(true)
+	check.call(advisers._chip.anchor_left == 0.0 and advisers._chip.offset_left == UiTheme.SCREEN_EDGE and advisers._panel.anchor_left == 0.0,
+		"Adviser chip and panel follow the opposite side when the build drawer moves")
+	advisers.free()
 	toolbar.free()
 	controller.free()

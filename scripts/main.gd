@@ -301,6 +301,7 @@ func _connect_ui() -> void:
 		sfx.play("warn"))
 	toolbar.dock_side_changed.connect(func(right: bool) -> void:
 		settings.build_dock_right = right
+		advisor_panel.set_build_dock_right(right)
 		settings.save_to_file())
 	toolbar.clicked.connect(func() -> void:
 		sfx.play("click")
@@ -926,6 +927,7 @@ func bind_world(p_world: SimWorld) -> void:
 	guide.setup(sim_world, settings.show_guide)
 	notices.setup(sim_world)
 	advisor_panel.setup(sim_world)
+	advisor_panel.set_build_dock_right(settings.build_dock_right)
 	news_ticker.setup(sim_world, day_night)
 	graph_panel.setup(sim_world)
 	undo_bar.setup(sim_world)

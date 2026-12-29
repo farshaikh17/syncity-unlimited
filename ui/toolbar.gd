@@ -759,7 +759,7 @@ func _dock_button(g: Dictionary) -> Button:
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(lbl)
-	UiTheme.attach_motion(btn, true)
+	UiTheme.attach_motion(btn, false)
 	btn.tooltip_text = str(g["tip"])
 	_category_buttons[gid] = btn
 	return btn
@@ -960,7 +960,7 @@ func _make_card(item: Dictionary) -> Button:
 	btn.gui_input.connect(func(event: InputEvent) -> void:
 		if btn.disabled and (event is InputEventScreenTouch or event is InputEventMouseButton) and event.is_pressed():
 			_explain(btn))
-	UiTheme.attach_motion(btn)
+	UiTheme.attach_motion(btn, false)
 	btn.pressed.connect(func() -> void:
 		clicked.emit()
 		_select_card(btn)
