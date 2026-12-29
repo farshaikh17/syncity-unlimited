@@ -33,6 +33,9 @@ func engines(world: SimWorld) -> int:
 
 
 func step_day(world: SimWorld) -> void:
+	if not world.options.fires:
+		put_out_all()
+		return
 	var cfg: Dictionary = world.civics.get_part("fires")
 	var count: int = world.buildings.size()
 	if count >= int(cfg.get("min_buildings", 25)):
@@ -65,8 +68,15 @@ func step_day(world: SimWorld) -> void:
 			fire_ended.emit(bid, false)
 
 
+## Puts out every fire at once, when fires are switched off: nothing is lost.
+func put_out_all() -> void:
+	for bid_v: Variant in burning.keys():
+		burning.erase(bid_v)
+		fire_ended.emit(int(bid_v), true)
+
+
 func ignite(world: SimWorld, bid: int) -> bool:
-	if burning.has(bid) or not world.buildings.has(bid):
+	if not world.options.fires or burning.has(bid) or not world.buildings.has(bid):
 		return false
 	var b: Dictionary = world.buildings[bid] as Dictionary
 	var o: Vector2i = b["origin"] as Vector2i

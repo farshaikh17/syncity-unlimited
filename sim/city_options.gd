@@ -13,7 +13,7 @@ const FUTURE_KEYS: Array[String] = ["fusion_plant", "holo_plaza", "skyspire", "s
 const DEFAULTS: Dictionary = {
 	"growth": 1, "future": "later", "computer_towns": true, "disasters": 0, "weather": true, "resources_run_out": true,
 	"dam_failures": true,
-	"small_streets": true, "homelessness": true, "slums": true, "road_wear": true, "parking": false, "beginner": true, "can_resign": true, "unlimited_money": false, "casinos": true,
+	"small_streets": true, "homelessness": true, "slums": true, "road_wear": true, "parking": false, "beginner": true, "can_resign": true, "unlimited_money": false, "casinos": true, "smoke": true, "fires": true,
 }
 
 ## 0 slow, 1 normal, 2 fast (see GrowthSystem.pick_lots).
@@ -35,6 +35,10 @@ var road_wear: bool = true
 var parking: bool = false
 ## On: casinos may be built. Off: no new casinos and the existing ones close.
 var casinos: bool = true
+## Off: factory and power plant chimneys send up no smoke.
+var smoke: bool = true
+## Off: no building catches fire, and fires now burning go out.
+var fires: bool = true
 ## On: tools the city has not grown into are left out of the menus, see Beginner.
 var beginner: bool = true
 
@@ -42,7 +46,7 @@ var beginner: bool = true
 ## All options as they are now. The towns belong to the region, so the caller adds "computer_towns" when there is one.
 static func read(world: SimWorld) -> Dictionary:
 	var out: Dictionary = DEFAULTS.duplicate()
-	for key: String in ["growth", "future", "resources_run_out", "dam_failures", "small_streets", "homelessness", "slums", "road_wear", "parking", "beginner", "casinos"]:
+	for key: String in ["growth", "future", "resources_run_out", "dam_failures", "small_streets", "homelessness", "slums", "road_wear", "parking", "beginner", "casinos", "smoke", "fires"]:
 		out[key] = world.options.get(key)
 	out["disasters"] = world.wide.disasters.frequency
 	out["weather"] = world.wide.weather.enabled
@@ -72,6 +76,13 @@ static func set_value(world: SimWorld, key: String, value: Variant) -> void:
 			world.parking.step(world)
 		"casinos":
 			world.options.casinos = bool(value)
+		"smoke":
+			world.options.smoke = bool(value)
+			world.rules_changed.emit()
+		"fires":
+			world.options.fires = bool(value)
+			if not bool(value):
+				world.fires.put_out_all()
 		"road_wear":
 			world.options.road_wear = bool(value)
 			if not bool(value):
