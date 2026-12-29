@@ -28,10 +28,13 @@ static func bake(src: ArrayMesh) -> ArrayMesh:
 		total += n
 	# Pick which textured surfaces stay textured: the biggest ones.
 	var textured_ids: Array[int] = []
+	var foliage_ids: Array[int] = []
 	var order: Array[int] = []
 	for s: int in range(src.get_surface_count()):
 		var m: BaseMaterial3D = src.surface_get_material(s) as BaseMaterial3D
-		if m != null and m.albedo_texture != null and not _is_glass(m) and not _is_window(m):
+		if m != null and m.albedo_texture != null and _is_foliage(m):
+			foliage_ids.append(s)
+		elif m != null and m.albedo_texture != null and not _is_glass(m) and not _is_window(m):
 			order.append(s)
 	order.sort_custom(func(a: int, b: int) -> bool: return tris[a] > tris[b])
 	for s: int in order:
@@ -44,7 +47,7 @@ static func bake(src: ArrayMesh) -> ArrayMesh:
 	for s: int in range(src.get_surface_count()):
 		var arrays: Array = src.surface_get_arrays(s)
 		var m: BaseMaterial3D = src.surface_get_material(s) as BaseMaterial3D
-		if textured_ids.has(s):
+		if textured_ids.has(s) or foliage_ids.has(s):
 			var idx: int = out.get_surface_count()
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 			out.surface_set_material(idx, textured_material(m))
@@ -62,11 +65,15 @@ static func bake(src: ArrayMesh) -> ArrayMesh:
 
 ## One shared material per texture, tuned: rough, not metal, not glossy.
 static func textured_material(src: BaseMaterial3D) -> StandardMaterial3D:
-	var key: String = src.albedo_texture.resource_path
+	var key: String = "%s|%d|%.2f|%d" % [src.albedo_texture.resource_path, int(src.transparency), src.alpha_scissor_threshold, int(src.cull_mode)]
 	if _textured.has(key):
 		return _textured[key] as StandardMaterial3D
 	var m: StandardMaterial3D = StandardMaterial3D.new()
 	m.albedo_texture = src.albedo_texture
+	# Leaf cards keep their cut-out shape (and are seen from both sides).
+	m.transparency = src.transparency
+	m.alpha_scissor_threshold = src.alpha_scissor_threshold
+	m.cull_mode = src.cull_mode
 	m.albedo_color = Color(1.0, 1.0, 1.0)
 	m.vertex_color_use_as_albedo = true
 	m.vertex_color_is_srgb = true
@@ -78,7 +85,7 @@ static func textured_material(src: BaseMaterial3D) -> StandardMaterial3D:
 		m.normal_enabled = true
 		m.normal_texture = src.normal_texture
 		m.normal_scale = 0.7
-	m.resource_name = key.get_file().get_basename()
+	m.resource_name = src.albedo_texture.resource_path.get_file().get_basename()
 	_textured[key] = m
 	return m
 
@@ -216,6 +223,11 @@ static func apply_facade(mesh: ArrayMesh, mode: int, base_size: Vector3, glass_h
 		var m: BaseMaterial3D = mesh.surface_get_material(s) as BaseMaterial3D
 		if m != null and m.albedo_texture != null and not _is_glass(m) and not _is_window(m):
 			mesh.surface_set_material(s, facade_material(m, mode, base_size, glass_hue))
+
+
+## Leaves: a textured surface cut out by its alpha. It stays a real textured part (never turned into dark glass).
+static func _is_foliage(m: BaseMaterial3D) -> bool:
+	return m.albedo_texture != null and m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED and not m.resource_name.contains("Glass")
 
 
 static func _is_glass(m: BaseMaterial3D) -> bool:
