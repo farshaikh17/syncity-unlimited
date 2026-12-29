@@ -111,7 +111,17 @@ func _run() -> void:
 				if not done and world.get_placement_problem(id, from + dir * i + side * s) == "":
 					done = bus.place_service(from + dir * i + side * s, id)
 		placed.append("%s:%s" % [id, done])
-	_say("services", placed)
+	_say("services at the start (others are unlocked by growing)", placed)
+	world.milestones.unlock_all()
+	placed = []
+	for id: String in ["police_station", "fire_station", "health_clinic", "elementary_school", "landfill"]:
+		var done: bool = false
+		for i: int in range(2, 27):
+			for k: int in [-10, 10, -12, 12, -14, 14, -16, 16]:
+				if not done and world.get_placement_problem(id, from + dir * i + side * k) == "":
+					done = bus.place_service(from + dir * i + side * k, id)
+		placed.append("%s:%s" % [id, done])
+	_say("services after unlocking", placed)
 	_say("bus line", bus.build_transit_line("bus", [from + dir * 2, from + dir * 14, from + dir * 26]))
 	for month: int in range(12):
 		world.tick(30)
@@ -123,6 +133,10 @@ func _run() -> void:
 	cam.look_at_point(world.terrain.tile_to_world(centre.x, centre.y), 260.0)
 	await _wait(20)
 	await _shot("04-town")
+	(_main.get_node("BottomToolbar") as BottomToolbar).open_tool("services", "Police Station")
+	await _wait(10)
+	await _shot("04b-build-drawer")
+	(_main.get_node("BottomToolbar") as BottomToolbar).fold_tray()
 	for id: int in range(Advisors.Id.size()):
 		pass
 	(_main.get_node("AdvisorPanel") as AdvisorPanel).toggle_next()

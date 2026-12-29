@@ -21,6 +21,7 @@ const STEPS: Array[Dictionary] = [
 
 var _world: SimWorld
 var _panel: PanelContainer
+var _left_inset: float = 0.0
 var _progress: Label
 var _title: Label
 var _text: Label
@@ -139,6 +140,14 @@ static func _has_connected(world: SimWorld, kind: String) -> bool:
 	return false
 
 
+## Keeps the guide beside the build dock instead of on top of it.
+func set_left_inset(inset: float) -> void:
+	_left_inset = inset
+	if _panel != null:
+		_panel.offset_left = UiTheme.SCREEN_EDGE + inset
+		_panel.offset_right = _panel.offset_left + _panel.custom_minimum_size.x
+
+
 func _build_ui() -> void:
 	if _panel != null:
 		return
@@ -151,6 +160,7 @@ func _build_ui() -> void:
 	_panel.offset_top = UiTheme.WINDOW_TOP + 140.0
 	_panel.custom_minimum_size = Vector2(290, 0)
 	add_child(_panel)
+	set_left_inset(_left_inset)
 	_panel.visibility_changed.connect(_apply_theme)
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override("separation", 5)

@@ -278,6 +278,8 @@ const RAIL_WIDTH: float = 84.0
 const DRAWER_WIDTH: float = 322.0
 const DOCK_GAP: float = 6.0
 signal dock_side_changed(right: bool)
+## How much of the left edge the dock and its open drawer cover, so other cards can stand clear.
+signal left_inset_changed(inset: float)
 var _tray: PanelContainer
 var _tray_row: GridContainer
 var _preview_row: HBoxContainer
@@ -752,6 +754,7 @@ func _position_dock() -> void:
 	_root_box.offset_right = -edge if _dock_right else edge + width
 	_root_box.offset_top = 88.0
 	_root_box.offset_bottom = -84.0
+	left_inset_changed.emit(0.0 if _dock_right else width + DOCK_GAP)
 
 
 func _sync_preview_visibility() -> void:

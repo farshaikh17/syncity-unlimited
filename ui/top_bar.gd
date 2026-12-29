@@ -285,7 +285,7 @@ func _build_ui() -> void:
 	weather_box.add_child(_weather_icon)
 	_weather_label = UiTheme.label("", 13, UiTheme.MUTED)
 	_bound_label(_weather_label)
-	_weather_label.custom_minimum_size = Vector2(44.0, 0.0)
+	_weather_label.custom_minimum_size = Vector2(122.0, 0.0)
 	weather_box.add_child(_weather_label)
 
 	# --- 3. Top-right: City Hall, Graphs, World, Menu, Settings ------------------------

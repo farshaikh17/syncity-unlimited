@@ -316,6 +316,7 @@ func _connect_ui() -> void:
 	tool_controller.left_unconnected.connect(func(title: String, text: String) -> void:
 		notices.show_notice(title, text, UiTheme.WARN)
 		sfx.play("warn"))
+	toolbar.left_inset_changed.connect(guide.set_left_inset)
 	toolbar.dock_side_changed.connect(func(right: bool) -> void:
 		settings.build_dock_right = right
 		advisor_panel.set_build_dock_right(right)
@@ -918,6 +919,7 @@ func bind_world(p_world: SimWorld) -> void:
 		transit_panel.name = "TransitPanel"
 		add_child(transit_panel)
 		toolbar.lines_panel_requested.connect(func() -> void: transit_panel.toggle_visible())
+	transit_panel.layer = 3  # above the adviser chip, which would cover its header
 	transit_panel.setup(sim_world, toolbar)
 	if traffic_panel == null:
 		traffic_panel = TrafficPanel.new()
