@@ -1174,7 +1174,7 @@ func _select_card(btn: Button) -> void:
 		return
 	if item.has("road"):
 		state.road_type = str(item["road"])
-		state.road_level = str(item.get("level", "ground"))
+		state.road_level = str(item.get("level", "ground" if bool(item.get("one_way", false)) else "auto"))
 		state.one_way = bool(item.get("one_way", false))
 		_set_mode(ToolState.Mode.ROAD)
 		_road_options.refresh()

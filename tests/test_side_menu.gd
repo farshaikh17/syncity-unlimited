@@ -46,7 +46,7 @@ static func run(check: Callable) -> void:
 	toolbar.open_tool("roads", "Tunnel")
 	check.call(state.road_level == "tunnel", "Tunnel drawer row uses the existing tunnel placement level")
 	toolbar.open_tool("roads", "Road")
-	check.call(state.road_level == "ground" and not state.one_way, "A normal road restores ground-level two-way placement")
+	check.call(state.road_level == "auto" and not state.one_way, "A normal road restores automatic bridge detection and two-way placement")
 	var all_pictured: bool = true
 	for cat: String in BottomToolbar.ITEMS.keys():
 		toolbar.open_category(cat)
