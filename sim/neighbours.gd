@@ -14,12 +14,22 @@ const DEALS: Dictionary = {
 	"export_garbage": {"label": "Send garbage away", "unit": 40, "price": 160, "text": "They take 40 loads a month"},
 }
 const MAX_PER_KIND: int = 5
+const CITY_ID: String = "player"
+const TRADE_GOOD_TO_STOCK: Dictionary = {"coal": "coal", "oil": "oil", "ore": "ore", "food": "farmland"}
+const NEIGHBOUR_BASE_STOCK: int = 100000
+const NEIGHBOUR_BASE_CASH: int = 1000000
 
 var city_names: Dictionary = {} # side -> name
 var connected: Array[String] = []
 ## Sides with a road over the map edge, whoever lives there: the wider world still buys goods and sends people and visitors.
 var roads_out: int = 0
 var deals: Dictionary = {} # kind -> count
+var offered_deals: Array[Dictionary] = [] # pending offers waiting for accept/decline
+var trade_deals_state: Dictionary = {} # serialized TradeDeals state
+var last_trade_deal_net: int = 0
+var last_trade_deal_warnings: Array = []
+var last_trade_deal_ended: Array = []
+var _next_offer_id: int = 1
 
 
 func setup(seed_value: int) -> void:
@@ -138,7 +148,129 @@ func settle_month(world: SimWorld) -> int:
 	var total: int = export_value("power", exports(world, "power")) + export_value("water", exports(world, "water"))
 	for kind_v: Variant in deals.keys():
 		total -= int(deals[kind_v]) * int((DEALS[kind_v] as Dictionary)["price"])
+	total += _settle_resource_deals(world)
 	return total
+
+
+## Offers a standing resource trade deal with a connected neighbour. Returns the offer_id, or "" if invalid.
+func offer_trade_deal(side: String, direction: String, good: String, amount: int, unit_price: int = 0, world: SimWorld = null) -> String:
+	if not connected.has(side):
+		return ""
+	if direction != "buy" and direction != "sell":
+		return ""
+	if not TRADE_GOOD_TO_STOCK.has(good):
+		return ""
+	if amount <= 0 or amount > TradeDeals.MAX_DEAL_AMOUNT:
+		return ""
+	var stock_key: String = str(TRADE_GOOD_TO_STOCK[good])
+	var price_val: int = unit_price
+	if price_val <= 0:
+		if world != null:
+			price_val = maxi(1, roundi(world.deposits.market_price(world, stock_key)))
+		else:
+			price_val = maxi(1, roundi(float(ResourceSystem.BASE_PRICE.get(stock_key, 6.0))))
+	var offer_id: String = "offer_%d" % _next_offer_id
+	_next_offer_id += 1
+	offered_deals.append({
+		"offer_id": offer_id,
+		"side": side,
+		"city": str(city_names.get(side, side)),
+		"direction": direction,
+		"good": good,
+		"amount": amount,
+		"unit_price": mini(price_val, TradeDeals.MAX_UNIT_PRICE),
+		"priority": 0,
+	})
+	return offer_id
+
+
+## Accepts a pending offer and activates it as a monthly standing TradeDeals contract. Returns deal_id, or "" if invalid.
+func accept_trade_deal(offer_id: String, world: SimWorld = null) -> String:
+	var idx: int = -1
+	for i: int in range(offered_deals.size()):
+		if str((offered_deals[i] as Dictionary).get("offer_id", "")) == offer_id:
+			idx = i
+			break
+	if idx < 0:
+		return ""
+	var offer: Dictionary = offered_deals[idx] as Dictionary
+	var side: String = str(offer.get("side", ""))
+	if not connected.has(side):
+		return ""
+	offered_deals.remove_at(idx)
+	var td: TradeDeals = TradeDeals.from_dict(trade_deals_state)
+	var direction: String = str(offer.get("direction", "sell"))
+	var seller: String = CITY_ID if direction == "sell" else side
+	var buyer: String = side if direction == "sell" else CITY_ID
+	var deal_id: String = td.create_deal(seller, buyer, str(offer.get("good", "")), int(offer.get("amount", 0)), int(offer.get("priority", 0)))
+	if deal_id == "":
+		return ""
+	trade_deals_state = td.to_dict()
+	if world != null and world.deposits != null:
+		world.deposits.ensure()
+	return deal_id
+
+
+func decline_trade_deal(offer_id: String) -> bool:
+	for i: int in range(offered_deals.size()):
+		if str((offered_deals[i] as Dictionary).get("offer_id", "")) == offer_id:
+			offered_deals.remove_at(i)
+			return true
+	return false
+
+
+func cancel_trade_deal(deal_id: String) -> bool:
+	if trade_deals_state.is_empty():
+		return false
+	var td: TradeDeals = TradeDeals.from_dict(trade_deals_state)
+	var ok: bool = td.cancel_deal(deal_id)
+	if ok:
+		trade_deals_state = td.to_dict()
+	return ok
+
+
+func active_trade_deals() -> Array[Dictionary]:
+	if trade_deals_state.is_empty():
+		return []
+	return TradeDeals.from_dict(trade_deals_state).get_active_deals()
+
+
+func _settle_resource_deals(world: SimWorld) -> int:
+	last_trade_deal_net = 0
+	last_trade_deal_warnings.clear()
+	last_trade_deal_ended.clear()
+	if trade_deals_state.is_empty():
+		return 0
+	var td: TradeDeals = TradeDeals.from_dict(trade_deals_state)
+	if td.get_active_deals().is_empty():
+		return 0
+	var player_stock: Dictionary = {}
+	var prices: Dictionary = {}
+	for good_key_v: Variant in TRADE_GOOD_TO_STOCK.keys():
+		var good_key: String = str(good_key_v)
+		var stock_key: String = str(TRADE_GOOD_TO_STOCK[good_key])
+		player_stock[good_key] = int(world.deposits.stock.get(stock_key, 0))
+		prices[good_key] = maxi(1, roundi(world.deposits.price(world, stock_key)))
+	var city_stocks: Dictionary = {CITY_ID: player_stock}
+	var start_cash: int = maxi(0, world.funds)
+	var city_money: Dictionary = {CITY_ID: start_cash}
+	for side: String in connected:
+		var ns: Dictionary = {}
+		for good_key_v: Variant in TRADE_GOOD_TO_STOCK.keys():
+			ns[str(good_key_v)] = NEIGHBOUR_BASE_STOCK
+		city_stocks[side] = ns
+		city_money[side] = NEIGHBOUR_BASE_CASH
+	var report: Dictionary = td.step_month(city_stocks, city_money, prices)
+	var updated_player_stock: Dictionary = city_stocks[CITY_ID] as Dictionary
+	for good_key_v: Variant in TRADE_GOOD_TO_STOCK.keys():
+		var good_key: String = str(good_key_v)
+		var stock_key: String = str(TRADE_GOOD_TO_STOCK[good_key])
+		world.deposits.stock[stock_key] = clampi(int(updated_player_stock.get(good_key, 0)), 0, ResourceSystem.STORE_CAP)
+	trade_deals_state = td.to_dict()
+	last_trade_deal_warnings = (report.get("warnings", []) as Array).duplicate(true)
+	last_trade_deal_ended = (report.get("ended", []) as Array).duplicate(true)
+	last_trade_deal_net = int(city_money.get(CITY_ID, start_cash)) - start_cash
+	return last_trade_deal_net
 
 
 ## What the plants really make, plus what is bought, minus what is already sold, minus what the city uses. Unlike the balance's
