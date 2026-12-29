@@ -21,3 +21,5 @@ Read this file from `main` at the start of every run. Work on branch `gpt/parks-
 7. Upgrades in parts: passenger station (also freight) to grand station; ferry terminal to car ferry, harbour and cruise port.
 8. Disasters system first (read sim/disasters.gd): warning, chosen place and strength, effects, damage, service response, recovery, off switch, tests. Improve forest fire, flood and earthquake.
 9. Add volcano, lightning storm, hurricane, tsunami, blizzard, drought, landslide and sinkhole. No robots or monsters.
+
+When every job in this list is done, take items from the "Hidden or half-built" part of `docs/HIDDEN-AND-LATER.md`, following its claim rule.

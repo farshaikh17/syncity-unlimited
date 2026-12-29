@@ -120,3 +120,4 @@ To `docs/CHATGPT-LIST-5.md`: the parks, sports and new building jobs 1 to 12 und
 If you already pushed work on one of these, finish that one job, then leave the rest.
 Also from Safar: no levels and no unlocking anywhere; everything can be built from the start.
 
+When every job in this list is done, take items from the "Hidden or half-built" part of `docs/HIDDEN-AND-LATER.md`, following its claim rule.
