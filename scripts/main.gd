@@ -219,7 +219,7 @@ func _start_audio() -> void:
 	ambience = Ambience.new()
 	ambience.name = "Ambience"
 	add_child(ambience)
-	ambience.setup(sim_world, camera_rig, day_night, sound_bank)
+	ambience.setup(sim_world, camera_rig, day_night, sound_bank, building_view)
 	music = MusicPlayer.new()
 	music.name = "Music"
 	add_child(music)
