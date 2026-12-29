@@ -23,6 +23,7 @@ Build it in the game as in `docs/mockups-approved/side-menu.jpg`: one rail and d
 ## UI owner: you (Safar, 29 December)
 You are the only owner of menus, screens and panels. Work as a professional UI designer on a paid game, not only as a programmer.
 - Fix spacing and padding on every screen. Seen by Safar: in the Mines & Wells menu the `$3,000` price is cut off at the bottom of its card. Nothing may be clipped, touch an edge or overlap, at every window size.
+- Upgrade preview: the floating "Cell Block • $1,200" label is huge and hides the building and runs under the panel. Make it small, fully readable, and clearly highlight where the upgrade will go; after buying, the new part must be easy to spot.
 - Keep one style everywhere: same margins, type sizes, card sizes and close buttons, including the left side panel.
 - The new side menu icons (X4B) are approved. They arrive in `assets/icons/menu_x4b/` with the `oc/approved-buildings` branch; use them when they are there.
 - Screenshots for Safar must be sharp and full size (1920x1080 or larger, no blur), and each must say in one line what the screen does.
