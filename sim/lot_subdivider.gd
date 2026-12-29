@@ -188,33 +188,19 @@ func _find_best_lot_rect(anchor: Vector2i, road_dir: Vector2i, z_type: int, zone
 	var tangent: Vector2i = Vector2i(1, 0) if road_dir.x == 0 else Vector2i(0, 1)
 	# Farms need fields, so open industry land is divided into large plots too.
 	# Everything else starts on house-sized plots; bigger buildings join plots together when the city is ready for them.
-	var max_span: int = 4 if z_type == Zones.Type.INDUSTRIAL_LOW else 2
-	var max_depth: int = max_span
-	var best_rect: Rect2i = Rect2i()
-	var best_score: int = -1
-
-	for span: int in range(max_span, 0, -1):
-		for depth: int in range(max_depth, 0, -1):
-			# Prioritize filling road frontage cleanly first, then depth.
-			var score: int = span * 10 + depth
-			if score <= best_score:
-				continue
-			var p_end: Vector2i = anchor + inward * (depth - 1) + tangent * (span - 1)
-			var candidate: Rect2i = TilePicking.rect_between(anchor, p_end, Rect2i(0, 0, width, height))
-			if candidate.size.x * candidate.size.y != depth * span:
-				continue
-			if _can_place_lot(candidate, z_type, zone_layer, road_graph, terrain):
-				best_score = score
-				best_rect = candidate
-	# Also try extending in negative tangent direction so block corners pack with zero gaps.
-	if not best_rect.has_area():
-		for span: int in range(max_span, 0, -1):
-			for depth: int in range(max_depth, 0, -1):
-				var p_end: Vector2i = anchor + inward * (depth - 1) - tangent * (span - 1)
-				var candidate: Rect2i = TilePicking.rect_between(anchor, p_end, Rect2i(0, 0, width, height))
-				if candidate.size.x * candidate.size.y == depth * span and _can_place_lot(candidate, z_type, zone_layer, road_graph, terrain):
-					return candidate
-	return best_rect
+	# Plots are square to match building sizes (1x1, 2x2, 3x3, 4x4) so no zoned tile inside a lot is left stranded.
+	var max_side: int = 4 if z_type == Zones.Type.INDUSTRIAL_LOW else 2
+	for side: int in range(max_side, 0, -1):
+		var p_end: Vector2i = anchor + inward * (side - 1) + tangent * (side - 1)
+		var candidate: Rect2i = TilePicking.rect_between(anchor, p_end, Rect2i(0, 0, width, height))
+		if candidate.size.x * candidate.size.y == side * side and _can_place_lot(candidate, z_type, zone_layer, road_graph, terrain):
+			return candidate
+		# Also try extending in negative tangent direction so block corners pack with zero gaps.
+		p_end = anchor + inward * (side - 1) - tangent * (side - 1)
+		candidate = TilePicking.rect_between(anchor, p_end, Rect2i(0, 0, width, height))
+		if candidate.size.x * candidate.size.y == side * side and _can_place_lot(candidate, z_type, zone_layer, road_graph, terrain):
+			return candidate
+	return Rect2i()
 
 
 func _can_place_lot(rect: Rect2i, z_type: int, zone_layer: GridLayer, road_graph: RoadGraph, terrain: TerrainMap) -> bool:
