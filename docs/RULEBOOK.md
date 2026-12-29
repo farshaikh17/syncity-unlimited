@@ -14,8 +14,7 @@ A copy is in Google Drive, folder "Syncity queue", document "SYNCITY RULEBOOK", 
 |---|---|---|
 | ChatGPT 1 | menus, screens, panels | docs/CHATGPT-LIST-2.md |
 | ChatGPT Land and Maps | terrain, maps | docs/CHATGPT-LIST-4.md |
-| ChatGPT Parks and Disasters | parks, new buildings, disasters | docs/CHATGPT-LIST-5.md |
-| Antigravity online A | living city, trade, growth | docs/ANTIGRAVITY-LIST-A.md |
+| Antigravity online A | parks, new buildings, disasters, living city, trade, growth | docs/ANTIGRAVITY-LIST-A.md |
 | Antigravity online B | testing and fixing | docs/ANTIGRAVITY-LIST-B.md |
 | OpenCode | building preview, undo, putting approved buildings in (laptop) | its prompt |
 | Antigravity on the laptop | putting approved vehicles in | its prompt |
