@@ -63,6 +63,7 @@ func step_day(world: SimWorld) -> void:
 		elif int(f["days"]) >= days_to_burn:
 			burning.erase(bid)
 			lost_total += 1
+			_leave_rubble(world, f)
 			world.remove_building(bid, false)
 			world.utilities.dirty = true
 			fire_ended.emit(bid, false)
@@ -73,6 +74,15 @@ func put_out_all() -> void:
 	for bid_v: Variant in burning.keys():
 		burning.erase(bid_v)
 		fire_ended.emit(int(bid_v), true)
+
+
+## A burnt-out plot stays black for some weeks, like one wrecked by a disaster.
+func _leave_rubble(world: SimWorld, f: Dictionary) -> void:
+	var o: Vector2i = f["origin"] as Vector2i
+	var sz: Vector2i = f["size"] as Vector2i
+	for y: int in range(o.y, o.y + sz.y):
+		for x: int in range(o.x, o.x + sz.x):
+			world.wide.disasters.rubble[Vector2i(x, y)] = DisasterSystem.RUBBLE_DAYS
 
 
 func ignite(world: SimWorld, bid: int) -> bool:
