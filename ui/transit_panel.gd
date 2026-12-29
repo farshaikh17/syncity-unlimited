@@ -15,7 +15,11 @@ var _last_height: float = -1.0
 
 func setup(p_world: SimWorld, toolbar: BottomToolbar = null) -> void:
 	_world = p_world
+	if is_instance_valid(_toolbar) and _toolbar.cards_visibility_changed.is_connected(_on_cards_visibility):
+		_toolbar.cards_visibility_changed.disconnect(_on_cards_visibility)
 	_toolbar = toolbar
+	if is_instance_valid(_toolbar):
+		_toolbar.cards_visibility_changed.connect(_on_cards_visibility)
 	_last_height = -1.0
 	if _panel == null:
 		_build_ui()
@@ -26,8 +30,19 @@ func setup(p_world: SimWorld, toolbar: BottomToolbar = null) -> void:
 func toggle_visible() -> void:
 	if _panel == null:
 		return
-	_panel.visible = not _panel.visible
+	if _panel.visible:
+		close()
+		return
+	if is_instance_valid(_toolbar):
+		_toolbar.fold_tray()
+	_panel.visible = true
 	_rebuild()
+
+
+## Opening a build menu always wins; the Lines card reopens the report.
+func _on_cards_visibility(open: bool) -> void:
+	if open:
+		close()
 
 
 func is_open() -> bool:
@@ -51,10 +66,12 @@ func _build_ui() -> void:
 	_panel = PanelContainer.new()
 	_panel.theme = UiTheme.get_theme()
 	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	_panel.grow_horizontal = Control.GROW_DIRECTION_END
+	# Keep the demand and adviser controls on the left available.
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_panel.offset_top = UiTheme.WINDOW_TOP
-	_panel.offset_left = 12.0
+	_panel.offset_left = -442.0
+	_panel.offset_right = -12.0
 	_panel.custom_minimum_size = Vector2(430, 0)
 	add_child(_panel)
 	_panel.visibility_changed.connect(func() -> void:
@@ -104,6 +121,7 @@ func _rebuild() -> void:
 		return
 	_built_revision = _world.transit.revision()
 	for child: Node in _list.get_children():
+		_list.remove_child(child)
 		child.queue_free()
 	if _world.transit.lines.size() < FEW_LINES:
 		var tip: Label = UiTheme.label(coverage_tip(_world.transit.lines.size()), 13, UiTheme.MUTED)
@@ -275,7 +293,8 @@ func close() -> void:
 func _fit_above_menu() -> void:
 	if _panel == null or _scroll == null:
 		return
-	var menu_edge: float = _toolbar.menu_top() if is_instance_valid(_toolbar) else get_viewport().get_visible_rect().size.y - UiTheme.DESK_HEIGHT
+	var screen_height: float = get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0
+	var menu_edge: float = _toolbar.menu_top() if is_instance_valid(_toolbar) and _toolbar.is_inside_tree() else screen_height - UiTheme.DESK_HEIGHT
 	var chrome: float = _panel.get_combined_minimum_size().y - _scroll.custom_minimum_size.y
 	var height: float = clampf(menu_edge - UiTheme.WINDOW_TOP - chrome - 8.0, 20.0, 360.0)
 	if _world.transit.lines.is_empty():

@@ -906,7 +906,7 @@ func bind_world(p_world: SimWorld) -> void:
 	cheat_panel.setup(sim_world, world_host.tools, building_view, camera_rig)
 	demand_panel.setup(sim_world)
 	resign_panel.setup(sim_world, notices)
-	tool_hint.setup(tool_controller)
+	tool_hint.setup(tool_controller, toolbar)
 	world_host.bind(sim_world)
 	_watch_windows()
 	main_menu.close()

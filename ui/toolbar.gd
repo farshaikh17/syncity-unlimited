@@ -251,6 +251,8 @@ const RIGHT_ROOM: float = 148.0
 signal clicked()
 signal lines_panel_requested()
 signal jams_panel_requested()
+## Report panels can give the full build-card drawer priority.
+signal cards_visibility_changed(open: bool)
 
 var _tool_controller: ToolController
 var _utility_view: UtilityView
@@ -374,6 +376,11 @@ func _process(delta: float) -> void:
 ## Returns true while a build tray or options panel is visible (used by UiMode auto-switch guard).
 func is_tray_open() -> bool:
 	return (_tray != null and _tray.visible) or (_options_panel != null and _options_panel.visible)
+
+
+## The card drawer alone, not the drawing options that stay after selection.
+func cards_are_open() -> bool:
+	return _tray != null and _tray.visible
 
 
 ## Highest visible edge of the build tray, for windows that must not cover the menu.
@@ -590,6 +597,7 @@ func _build_ui() -> void:
 	var tray_body: MarginContainer = tray_pair[1] as MarginContainer
 	_tray.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	root_box.add_child(_tray)
+	_tray.visibility_changed.connect(func() -> void: cards_visibility_changed.emit(cards_are_open()))
 	var tray_box: VBoxContainer = VBoxContainer.new()
 	tray_box.add_theme_constant_override("separation", 10)
 	tray_body.add_child(tray_box)
