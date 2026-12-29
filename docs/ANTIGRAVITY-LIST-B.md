@@ -1,5 +1,7 @@
 # Antigravity list B: break it and fix it (every 3 hours)
 
+**Read `docs/RULEBOOK.md` first, every run.**
+
 Owner: Safar. Read this file from `main` at the start of every run.
 
 ## Rules
