@@ -267,6 +267,10 @@ static func _try_grow_lot(world: SimWorld, lot: Dictionary, desir_cfg: Dictionar
 		return false
 
 	var max_stage: int = max_stage_now(world)
+	# Dense only where roads and transit can carry it. What already stands keeps its density.
+	if cat != Zones.Category.INDUSTRIAL and target_density >= 2:
+		var standing: int = 1 if existing.is_empty() else int(existing["density"])
+		target_density = mini(target_density, maxi(standing, TransportCarry.max_density(world, lot)))
 	# A zone says how dense a street may become. Until the area is good enough for that, smaller buildings make a start.
 	var lowest: int = 1 if existing.is_empty() else int(existing["density"])
 	# Near the sights a hotel can be worth more than another shop, when visitors have nowhere to sleep.
