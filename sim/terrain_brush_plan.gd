@@ -57,7 +57,9 @@ static func make(terrain: TerrainMap, mode: String, tiles: Array[Vector2i], stre
 				# controls depth below sea level rather than an unreliable lerp.
 				target = minf(old, terrain.sea_level - depth * amount)
 		target = clampf(target, min_height, max_height)
-		if not is_equal_approx(target, old):
+		# Match the actual PackedFloat32Array storage before quoting or inverting.
+		target = PackedFloat32Array([target])[0]
+		if target != old:
 			before[c] = old
 			after[c] = target
 	var charged_tiles: int = 0
@@ -82,7 +84,7 @@ static func apply(terrain: TerrainMap, plan: Dictionary, locked: Callable = Call
 			return false
 		if locked.is_valid() and bool(locked.call(c.x, c.y)):
 			return false
-		if not is_equal_approx(terrain.get_corner_height(c.x, c.y), float(before[c])):
+		if terrain.get_corner_height(c.x, c.y) != float(before[c]):
 			return false
 	for c: Vector2i in after:
 		terrain.set_corner_height(c.x, c.y, float(after[c]))
