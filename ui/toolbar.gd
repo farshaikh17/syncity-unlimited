@@ -186,7 +186,6 @@ const ITEMS: Dictionary = {
 	],
 	"future": [
 		{"label": "Sky Train", "transit": "skytrain", "unlock": "skytrain", "text": "Glides high above your streets, twice as fast as the metro. Needs no land."},
-		{"label": "Sky Train", "transit": "skytrain", "unlock": "skytrain", "text": "Glides high above your streets, twice as fast as the metro. Needs no land."},
 		{"label": "Sky Tether", "service": "sky_tether", "text": "Mega project: a lift to space, built in stages over years."},
 		{"label": "Fusion Plant", "service": "fusion_plant", "text": "The cleanest power there is. Powers a huge city."},
 		{"label": "Holo Plaza", "service": "holo_plaza", "text": "Rings of light over a plaza. Makes the area lovely."},
