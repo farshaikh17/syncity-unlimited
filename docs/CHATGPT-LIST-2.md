@@ -28,6 +28,9 @@ You are the only owner of menus, screens and panels. Work as a professional UI d
 - The new side menu icons (X4B) are approved. They arrive in `assets/icons/menu_x4b/` with the `oc/approved-buildings` branch; use them when they are there.
 - Screenshots for Safar must be sharp and full size (1920x1080 or larger, no blur), and each must say in one line what the screen does.
 
+## Not yours from 29 December, night: the region map and main menu
+Safar asked for these two screens to be rebuilt from scratch. Sakshi's Claude owns them now (branch `claude/region-rebuild`). Do not work on the region map or main menu jobs below (M1 to M3 and the main menu), even where this list says top priority. All other menus and screens stay yours.
+
 ## Jobs
 
 ## TOP PRIORITY: the main menu is the region map
@@ -131,3 +134,12 @@ If you already pushed work on one of these, finish that one job, then leave the 
 Also from Safar: no levels and no unlocking anywhere; everything can be built from the start.
 
 When every job in this list is done, take items from the "Hidden or half-built" part of `docs/HIDDEN-AND-LATER.md`, following its claim rule.
+
+## Added 29 December, night: faults from `docs/PLAYTEST-2.md` (yours, as UI owner)
+- P11 to P12: calm, premium pop-ups and map labels; redo the build pop-up.
+- P14: the in-game guide looks premium.
+- P15 and P16: turning-lane controls and transport screens look professional.
+- P17 and P18: services use a sidebar instead of tabs; sewage is easy to find.
+- P19: say "garbage", not "rubbish", everywhere.
+- P20: the player can change the size of menus and bars.
+- A way back from a city to the main menu, and the region map is obvious to find.
