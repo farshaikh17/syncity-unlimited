@@ -299,6 +299,9 @@ func _connect_ui() -> void:
 	tool_controller.left_unconnected.connect(func(title: String, text: String) -> void:
 		notices.show_notice(title, text, UiTheme.WARN)
 		sfx.play("warn"))
+	toolbar.dock_side_changed.connect(func(right: bool) -> void:
+		settings.build_dock_right = right
+		settings.save_to_file())
 	toolbar.clicked.connect(func() -> void:
 		sfx.play("click")
 		cheat_panel.close())
@@ -881,6 +884,7 @@ func bind_world(p_world: SimWorld) -> void:
 	camera_rig.start_at(_city_middle(), 95.0 if sim_world.buildings.is_empty() else 300.0)
 	tool_controller.setup(sim_world, camera_rig)
 	toolbar.setup(tool_controller, utility_view)
+	toolbar.set_dock_right(settings.build_dock_right)
 	top_bar.setup(sim_world)
 	budget_panel.setup(sim_world)
 	if transit_panel == null:

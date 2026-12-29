@@ -135,6 +135,15 @@ func _run_captures() -> void:
 	if not _block_theme.is_empty():
 		shots = ShowcaseBlock.shots(ts)
 
+	# The normal UI screenshot run includes both docks and every build-menu group.
+	if _block_theme.is_empty() and (_only.is_empty() or _only.has("ui_service_tray")):
+		var insert_index: int = 13 # directly after ui_service_tray, before changing to the region screen
+		for category: String in ["homes", "power", "transit", "parks", "rewards", "traffic", "water", "services_right", "bulldoze", "select"]:
+			var shot_name: String = "ui_dock_" + category
+			shots.insert(insert_index, {"name": shot_name, "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+			insert_index += 1
+			if not _only.is_empty():
+				_only.append(shot_name)
 	var report: Dictionary = {
 		"task_id": _task_id,
 		"block_theme": _block_theme,
@@ -156,7 +165,14 @@ func _run_captures() -> void:
 		var demand: DemandPanel = _main.get_node("DemandPanel") as DemandPanel
 		demand.close()
 		(_main.get_node("MainMenu") as MainMenu).close()
-		if str(shot["name"]) == "ui_service_tray":
+		if str(shot["name"]) == "ui_build":
+			_toolbar.set_dock_right(false)
+			_toolbar.press_category("roads")
+		elif str(shot["name"]).begins_with("ui_dock_"):
+			var category: String = str(shot["name"]).trim_prefix("ui_dock_")
+			_toolbar.set_dock_right(category == "services_right")
+			_toolbar.press_category("services" if category == "services_right" else category)
+		elif str(shot["name"]) == "ui_service_tray":
 			_toolbar.open_category("services")
 			for card: Button in _toolbar._cards:
 				if str(card.get_meta("label")) == "Fire Station":
@@ -280,8 +296,9 @@ func _run_captures() -> void:
 			return
 		if shot_name != "suburb_noon" and _width >= 1920:
 			img.save_jpg(_out_jpg_dir.path_join(shot_name + ".jpg"), 0.88)
-		if shot_name == "ui_service_tray":
+		if shot_name in ["ui_build", "ui_service_tray"] or shot_name.begins_with("ui_dock_"):
 			_toolbar.open_category("select")
+			_toolbar.set_dock_right(false)
 		var stats: Dictionary = _measure_exposure(img)
 		stats["draw_calls"] = RenderingServer.viewport_get_render_info(_vp.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
 		stats["triangles"] = RenderingServer.viewport_get_render_info(_vp.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
