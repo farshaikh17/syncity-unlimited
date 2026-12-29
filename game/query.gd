@@ -147,6 +147,12 @@ static func building(w: SimWorld, tile: Vector2i) -> Dictionary:
 			rows.append(_row("Lost their home here", str(roundi(float(b["homeless"]))), UiTheme.BAD))
 	else:
 		rows.append(_row("Jobs", str(int(b["jobs"]))))
+	var zoned: int = Zones.density_of(int(w.zone_layer.get_value(tile.x, tile.y)))
+	if cat != Zones.Category.INDUSTRIAL and zoned > density:
+		var carried: int = TransportCarry.max_density(w, b)
+		if carried < zoned:
+			var why: String = "traffic is jammed here" if carried == 1 else "needs an avenue or a stop nearby"
+			rows.append(_row("Cannot grow denser", why, UiTheme.WARN))
 	if b.has("built_month"):
 		rows.append(_row("Age", age_text(w.month_count - int(b["built_month"]))))
 	var needed: float = _required(w, density, tier)
