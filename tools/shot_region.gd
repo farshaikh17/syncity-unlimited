@@ -35,7 +35,26 @@ func _go() -> void:
 			"turned":
 				screen.debug_camera(Vector3(512, 0, 384), 900.0, 70.0, 45.0)
 			"road":
+				var ids: Array[int] = _free_ids(host.region, 3)
 				screen.debug_mode("road")
+				screen.debug_select_plot(ids[0])
+				screen.debug_select_plot(ids[1])
+				screen.debug_mode("rail")
+				screen.debug_select_plot(ids[1])
+				screen.debug_select_plot(ids[2])
+				screen.debug_mode("select")
+				screen.debug_hover_plot(ids[2])
+			"city":
+				var cid: int = _first_free(host.region)
+				MainMenu.new_city_plot = cid
+				await main.call("_start_new_city", 1, 256, "Shot Town")
+				(main.get("main_menu") as MainMenu).close()
+				for i: int in range(20):
+					await process_frame
+				main.call("_return_to_region")
+				for i: int in range(20):
+					await process_frame
+				screen.debug_camera(_centre_of(host.region, cid), 420.0, 0.0, 50.0)
 		for i: int in range(12):
 			await process_frame
 		vp.get_texture().get_image().save_png("%s/region_%s.png" % [out, shot])
@@ -55,3 +74,15 @@ func _first_free(region: RegionMap) -> int:
 func _centre_of(region: RegionMap, id: int) -> Vector3:
 	var c: Vector2i = RegionRoutes.centre(region, id)
 	return Vector3(c.x, 0, c.y)
+
+
+func _free_ids(region: RegionMap, n: int) -> Array[int]:
+	var land: RegionLand = RegionLand.new(region.seed_value, region.land_version)
+	var routes: RegionRoutes = RegionRoutes.new(land)
+	var out: Array[int] = []
+	for p: Dictionary in region.plots:
+		if routes.eligible(region, int(p["id"])) and str(p["status"]) == "free":
+			out.append(int(p["id"]))
+			if out.size() == n:
+				break
+	return out

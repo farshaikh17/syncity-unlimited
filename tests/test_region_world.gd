@@ -53,6 +53,7 @@ static func _test_screen(assert_fn: Callable) -> void:
 	var travelled: Array[int] = []
 	screen.found_requested.connect(func(id: int, _n: String) -> void: found.append(id))
 	screen.travel_requested.connect(func(id: int) -> void: travelled.append(id))
+	screen.persist = false
 	var host: SceneTree = Engine.get_main_loop() as SceneTree
 	host.root.add_child(screen)
 	screen.open(region, null, true)

@@ -73,6 +73,8 @@ var _fund: Button
 var _towns: CheckBox
 var _back: Button
 var _loading: Label
+## Tests switch this off so that they do not write the real region file.
+var persist: bool = true
 
 
 func _ready() -> void:
@@ -724,7 +726,7 @@ func _add_cities() -> void:
 
 func _add_plan(id: int, plan: PackedByteArray, r: Rect2) -> void:
 	var tex: ImageTexture = RegionScreen._plan_texture(plan)
-	var m := _fill_mesh_rect(r, Color(1, 1, 1, 0.96))
+	var m := _fill_mesh_rect(r, Color(1, 1, 1, 0.80))
 	var mi := MeshInstance3D.new()
 	mi.mesh = m
 	var mat := _flat_material()
@@ -924,7 +926,8 @@ func _click(id: int) -> void:
 	else:
 		var kind: String = "road" if _mode == "road" else "rail"
 		var added: bool = _region.toggle_link(_pending, id, kind)
-		_region.save()
+		if persist:
+			_region.save()
 		_message.text = "%s link %s: %s and %s." % [kind.capitalize(), "drawn" if added else "removed", str(_region.plots[_pending]["name"]) if _is_named(_pending) else "this square", str(_region.plots[id]["name"]) if _is_named(id) else "that square"]
 		_pending = -1
 		_build_dynamic()
