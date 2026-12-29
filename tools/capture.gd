@@ -111,6 +111,15 @@ func _run_captures() -> void:
 		{"name": "night_street", "focus": Vector3(68.0 * ts, 3.0, 62.0 * ts), "dist": 60.0, "yaw": -22.0, "pitch": 22.0, "time": 0.04, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "night_overview", "focus": Vector3(64.0 * ts, 2.0, 64.0 * ts), "dist": 700.0, "yaw": -32.0, "pitch": 44.0, "time": 0.04, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_build", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "ui_service_tray", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "ui_demand", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "ui_settings_sizes", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "ui_region_menu", "focus": Vector3(64.0 * ts, 2.5, 64.0 * ts), "dist": 300.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "ui_region_routes", "focus": Vector3(64.0 * ts, 2.5, 64.0 * ts), "dist": 300.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "ui_region_bridge_route", "focus": Vector3(64.0 * ts, 2.5, 64.0 * ts), "dist": 300.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "ui_region_road_entries", "focus": Vector3(64.0 * ts, 2.5, 64.0 * ts), "dist": 300.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "ui_mumbai_region", "focus": Vector3(64.0 * ts, 2.5, 64.0 * ts), "dist": 300.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "ui_mumbai_site_choice", "focus": Vector3(64.0 * ts, 2.5, 64.0 * ts), "dist": 300.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_data", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 320.0, "yaw": -30.0, "pitch": 48.0, "time": 0.48, "ui": true, "info": InfoViewOverlay.ViewMode.LAND_VALUE},
 		{"name": "traffic", "focus": Vector3(64.5 * ts, 2.5, 67.5 * ts), "dist": 34.0, "yaw": -38.0, "pitch": 30.0, "time": 0.44, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "night_traffic", "focus": Vector3(64.5 * ts, 2.5, 60.5 * ts), "dist": 60.0, "yaw": -38.0, "pitch": 32.0, "time": 0.90, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
@@ -126,6 +135,15 @@ func _run_captures() -> void:
 	if not _block_theme.is_empty():
 		shots = ShowcaseBlock.shots(ts)
 
+	# The normal UI screenshot run includes both docks and every build-menu group.
+	if _block_theme.is_empty() and (_only.is_empty() or _only.has("ui_service_tray")):
+		var insert_index: int = 13 # directly after ui_service_tray, before changing to the region screen
+		for category: String in ["homes", "power", "transit", "parks", "rewards", "traffic", "water", "services_right", "bulldoze", "select"]:
+			var shot_name: String = "ui_dock_" + category
+			shots.insert(insert_index, {"name": shot_name, "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+			insert_index += 1
+			if not _only.is_empty():
+				_only.append(shot_name)
 	var report: Dictionary = {
 		"task_id": _task_id,
 		"block_theme": _block_theme,
@@ -144,6 +162,131 @@ func _run_captures() -> void:
 		if not _only.is_empty() and not _only.has(str(shot["name"])):
 			continue
 		_apply_shot(shot)
+		var demand: DemandPanel = _main.get_node("DemandPanel") as DemandPanel
+		demand.close()
+		(_main.get_node("MainMenu") as MainMenu).close()
+		if str(shot["name"]) == "ui_build":
+			_toolbar.set_dock_right(false)
+			(_main.get_node("AdvisorPanel") as AdvisorPanel).set_build_dock_right(false)
+			_toolbar.press_category("roads")
+		elif str(shot["name"]).begins_with("ui_dock_"):
+			var category: String = str(shot["name"]).trim_prefix("ui_dock_")
+			_toolbar.set_dock_right(category == "services_right")
+			(_main.get_node("AdvisorPanel") as AdvisorPanel).set_build_dock_right(category == "services_right")
+			_toolbar.press_category("services" if category == "services_right" else category)
+		elif str(shot["name"]) == "ui_service_tray":
+			_toolbar.open_category("services")
+			for card: Button in _toolbar._cards:
+				if str(card.get_meta("label")) == "Fire Station":
+					card.mouse_entered.emit()
+					break
+		elif str(shot["name"]) == "ui_demand":
+			(_main.get_node("TopBar") as TopBar)._demand_button.pressed.emit()
+		elif str(shot["name"]) == "ui_settings_sizes":
+			(_main.get_node("MainMenu") as MainMenu).show_settings()
+		if str(shot["name"]) in ["ui_region_menu", "ui_region_routes"]:
+			_main.call("_show_region_home", true)
+			if str(shot["name"]) == "ui_region_routes":
+				var screen: RegionScreen = (_main.get("world_host") as WorldHost).region_screen
+				screen._route_toggle.button_pressed = true
+				for p: Dictionary in screen._region.plots:
+					if str(p["status"]) == "player" and screen._plans.has(int(p["id"])):
+						screen._selected = int(p["id"])
+						screen._update_buttons()
+						screen._canvas.queue_redraw()
+						break
+		elif str(shot["name"]) == "ui_region_bridge_route":
+			# A disposable real simulation, not a drawn mock-up or owner save.
+			var region: RegionMap = RegionMap.new()
+			region.generate(97)
+			var id: int = 0
+			for p: Dictionary in region.plots:
+				if region.plot_dims(int(p["id"])) == Vector2i(256, 256):
+					id = int(p["id"])
+					break
+			var dims: Vector2i = region.plot_dims(id)
+			var city: SimWorld = SimWorld.new(5, dims.x, dims.y)
+			city.city_name = "Highway crossing test"
+			city.wide.region_seed = region.seed_value
+			city.wide.plot_id = id
+			city.milestones.unlock_all()
+			city.terrain.heights.fill(2.0)
+			city.funds = 10000000
+			var middle: Vector2i = dims / 2
+			var highway: bool = city.command_bus.place_shaped_road(Vector2i(middle.x, 8), Vector2i(middle.x, dims.y - 9), "highway", "straight", false, "bridge")
+			var street: bool = city.command_bus.place_road(Vector2i(8, middle.y), Vector2i(dims.x - 9, middle.y), "street")
+			if not highway or not street or city.road_graph.span_flanks(middle).is_empty():
+				printerr("[CAPTURE] Could not build actual highway crossing")
+				quit(1)
+				return
+			region.record_world(city, "")
+			var screen: RegionScreen = _show_capture_region(region)
+			screen._route_toggle.button_pressed = true
+			screen._selected = id
+			screen._update_buttons()
+			screen._canvas.queue_redraw()
+		elif str(shot["name"]) == "ui_region_road_entries":
+			# Build actual roads and railway to the border, not a drawn test marker.
+			var region: RegionMap = RegionMap.new()
+			region.generate(7)
+			var source: int = -1
+			var target: int = -1
+			for p: Dictionary in region.plots:
+				var id: int = int(p["id"])
+				for nb: Dictionary in region.neighbours_of(id):
+					if nb["side"] == "east" and region.plot_origin(id).y == region.plot_origin(int(nb["id"])).y:
+						source = id
+						target = int(nb["id"])
+						break
+				if source >= 0:
+					break
+			if source < 0:
+				printerr("[CAPTURE] No adjacent plots for road entry")
+				quit(1)
+				return
+			var dims: Vector2i = region.plot_dims(source)
+			var city: SimWorld = SimWorld.new(7, dims.x, dims.y)
+			city.city_name = "Neighbour city"
+			city.wide.region_seed = region.seed_value
+			city.wide.plot_id = source
+			city.wide.land_from_region = true
+			city.wide.land_rect = region.plots[source]["rect"]
+			city.terrain.heights.fill(2.0)
+			city.funds = 2000000
+			city.milestones.unlock_all()
+			if not city.command_bus.place_road(Vector2i(dims.x - 40, 40), Vector2i(dims.x - 1, 40), "road"):
+				printerr("[CAPTURE] Could not build road to border")
+				quit(1)
+				return
+			var highway: bool = city.command_bus.place_road(Vector2i(dims.x - 40, 60), Vector2i(dims.x - 1, 60), "highway")
+			var rail: bool = city.command_bus.build_transit_line("train", [Vector2i(dims.x - 40, 80), Vector2i(dims.x - 1, 80)], 1)
+			if not highway or not rail:
+				printerr("[CAPTURE] Could not build highway and railway to border")
+				quit(1)
+				return
+			region.record_world(city, "")
+			region.plots[target]["status"] = "free"
+			var screen: RegionScreen = _show_capture_region(region)
+			screen._selected = target
+			screen._update_buttons()
+			screen._canvas.queue_redraw()
+			if screen._entry_tiles.is_empty() or screen._highway_entries.is_empty() or screen._rail_entries.is_empty():
+				printerr("[CAPTURE] Missing recorded route end marker")
+				quit(1)
+				return
+		elif str(shot["name"]) in ["ui_mumbai_region", "ui_mumbai_site_choice"]:
+			var region: RegionMap = RegionMap.new()
+			region.generate(RegionLand.MUMBAI_SEED)
+			var screen: RegionScreen = _show_capture_region(region)
+			if str(shot["name"]) == "ui_mumbai_site_choice":
+				for id: int in screen._site_profiles:
+					if screen._site_profiles[id]["dry"] == 0.0:
+						screen._selected = id
+						screen._update_buttons()
+						screen._canvas.queue_redraw()
+						break
+		elif (_main.get_node("MainMenu") as MainMenu).is_start_screen():
+			(_main.get_node("MainMenu") as MainMenu).close()
 		await _wait_frames(FRAMES_PER_SHOT)
 		await RenderingServer.frame_post_draw
 		var img: Image = _vp.get_texture().get_image()
@@ -155,6 +298,10 @@ func _run_captures() -> void:
 			return
 		if shot_name != "suburb_noon" and _width >= 1920:
 			img.save_jpg(_out_jpg_dir.path_join(shot_name + ".jpg"), 0.88)
+		if shot_name in ["ui_build", "ui_service_tray"] or shot_name.begins_with("ui_dock_"):
+			_toolbar.open_category("select")
+			_toolbar.set_dock_right(false)
+			(_main.get_node("AdvisorPanel") as AdvisorPanel).set_build_dock_right(false)
 		var stats: Dictionary = _measure_exposure(img)
 		stats["draw_calls"] = RenderingServer.viewport_get_render_info(_vp.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
 		stats["triangles"] = RenderingServer.viewport_get_render_info(_vp.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
@@ -190,6 +337,20 @@ func _run_captures() -> void:
 		_out_png_dir, int(report["pop"]), int(report["jobs"]), int(report["buildings"]), int(report["problem_icons"]), str(report["gpu"])
 	])
 	quit(0)
+
+
+
+## The capture's menu and map must refer to the same fixture region. Restore the
+## running game's provider afterwards, since later shots may use its real region.
+func _show_capture_region(region: RegionMap) -> RegionScreen:
+	var menu: MainMenu = _main.get_node("MainMenu") as MainMenu
+	var provider: Callable = menu.region_provider
+	menu.region_provider = func() -> RegionMap: return region
+	menu.show_start(false)
+	menu.region_provider = provider
+	var screen: RegionScreen = (_main.get("world_host") as WorldHost).region_screen
+	screen.open(region, null, true)
+	return screen
 
 
 func _apply_shot(shot: Dictionary) -> void:

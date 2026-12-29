@@ -27,8 +27,10 @@ var menu_colours: String = "auto"
 var frosted_panels: bool = true
 ## Turns off interface movement and money counting animations.
 var reduce_motion: bool = false
-## How big the interface is, in percent of normal: 100, 125 or 150.
+## Chosen physical UI scale: Small (75), Medium (100), Big (125). Legacy 150 is still accepted.
 var ui_scale_percent: int = 100
+## Which edge the complete build rail and drawer use.
+var build_dock_right: bool = false
 var sound: bool = true
 var master_volume: float = 0.8
 var music_volume: float = 0.6
@@ -118,6 +120,7 @@ func save_to_file(path: String = DEFAULT_PATH) -> bool:
 		"frosted_panels": frosted_panels,
 		"reduce_motion": reduce_motion,
 		"ui_scale_percent": ui_scale_percent,
+		"build_dock_right": build_dock_right,
 		"sound": sound,
 		"master_volume": master_volume,
 		"music_volume": music_volume,
@@ -153,7 +156,8 @@ func load_from_file(path: String = DEFAULT_PATH) -> bool:
 	menu_colours = mc if mc in ["auto", "light", "dark"] else "auto"
 	frosted_panels = bool(d.get("frosted_panels", true))
 	reduce_motion = bool(d.get("reduce_motion", false))
-	ui_scale_percent = clampi(int(d.get("ui_scale_percent", 100)), 100, 150)
+	ui_scale_percent = clampi(int(d.get("ui_scale_percent", 100)), 75, 150)
+	build_dock_right = bool(d.get("build_dock_right", false))
 	sound = bool(d.get("sound", true))
 	master_volume = clampf(float(d.get("master_volume", 0.8)), 0.0, 1.0)
 	music_volume = clampf(float(d.get("music_volume", 0.6)), 0.0, 1.0)
@@ -186,6 +190,20 @@ static func max_ui_scale(window_size: Vector2) -> int:
 	if fit >= 1.25:
 		return 125
 	return 100
+
+
+## The project already stretches its 1280x720 canvas to fit the window. Divide out
+## that stretch so Medium does not become 150% on a 1920x1080 screen. Leave room
+## between Medium and Big on laptop windows, and never reduce the logical canvas
+## below its original dimensions.
+static func interface_content_scale(window_size: Vector2, percent: int) -> float:
+	var fit: float = maxf(0.01, minf(window_size.x / 1280.0, window_size.y / 720.0))
+	var wanted: float = float(clampi(percent, 75, 150)) / 100.0
+	if percent <= 75:
+		wanted = minf(wanted, fit * 0.75)
+	elif percent <= 100:
+		wanted = minf(wanted, fit * 0.9)
+	return minf(wanted / fit, 1.0)
 
 
 static func key_bindings() -> Array[Dictionary]:

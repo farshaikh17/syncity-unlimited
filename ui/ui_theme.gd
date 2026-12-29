@@ -1,7 +1,7 @@
 class_name UiTheme
 extends RefCounted
 ## Style B: translucent charcoal by day and deeper graphite by night.
-## Amber marks selection, with Figtree labels and live colour-mode cross-fading.
+## Amber marks selection, with Space Grotesk labels and live colour-mode cross-fading.
 ## Semantic map and accessibility colours are independent of the UI accent.
 
 const LIGHT_PANEL: Color = Color("#262824")
@@ -61,7 +61,8 @@ const CLEAR: Color = Color(1, 1, 1, 0)
 const AMBER: Color = Color("#E8B768")
 const WARN: Color = Color("#E8B768")
 
-const FONT_FILE: FontFile = preload("res://assets/fonts/Figtree.ttf")
+const FONT_FILE: FontFile = preload("res://assets/fonts/SpaceGrotesk-Regular.ttf")
+const FONT_BOLD_FILE: FontFile = preload("res://assets/fonts/SpaceGrotesk-Bold.ttf")
 const FROST_SHADER: Shader = preload("res://ui/shaders/frosted_panel.gdshader")
 
 ## Live palette tokens updated smoothly whenever dark_blend (0 = light, 1 = dark) changes.
@@ -106,14 +107,8 @@ static var _theme_listeners: Array[Callable] = []
 static func _ensure_fonts() -> void:
 	if FONT != null:
 		return
-	var reg: FontVariation = FontVariation.new()
-	reg.base_font = FONT_FILE
-	reg.variation_opentype = {2003265652: 500} # wght 500
-	FONT = reg
-	var bold: FontVariation = FontVariation.new()
-	bold.base_font = FONT_FILE
-	bold.variation_opentype = {2003265652: 700} # wght 700
-	FONT_BOLD = bold
+	FONT = FONT_FILE
+	FONT_BOLD = FONT_BOLD_FILE
 
 
 static func add_listener(callback: Callable) -> void:

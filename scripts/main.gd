@@ -84,6 +84,8 @@ var _days_due: float = 0.0
 var _parts_run: int = 0
 ## True once the player has started or opened a city, so test tools never overwrite the player's saves.
 var _is_players_city: bool = false
+## Separate preference for the last city actually played, not the newest recovery file.
+var _last_played_marker: String = SaveFiles.LAST_PLAYED
 ## True while the town behind the title screen is loaded. It is never played or saved.
 var _showcase: bool = false
 ## Seconds of play since the city was last written to disk.
@@ -196,17 +198,15 @@ func _ready() -> void:
 	_connect_ui()
 
 	var last: SimWorld = _load_last_city()
-	var backdrop: SimWorld = null
-	if last == null and DisplayServer.get_name() != "headless":
-		backdrop = load_showcase()
-	if backdrop != null:
-		bind_world(backdrop)
-		_showcase = true
+	# The region, not a spinning showcase city, is the title screen.
+	if last != null:
+		bind_world(last)
 	else:
-		bind_world(last if last != null else SimWorld.new(42))
+		var initial: SimWorld = SimWorld.new(42)
+		initial.wide.region_seed = RegionLand.MUMBAI_SEED
+		bind_world(initial)
 	_is_players_city = last != null
-	camera_rig.idle_spin = 0.025
-	main_menu.show_start(last != null)
+	_show_region_home(last != null)
 	ModLoader.started()
 
 
@@ -240,6 +240,10 @@ func _connect_ui() -> void:
 	main_menu.setup(settings)
 	main_menu.opened.connect(_set_playing.bind(false))
 	main_menu.closed.connect(_set_playing.bind(true))
+	main_menu.closed.connect(func() -> void: world_host.region_screen.hide_title())
+	main_menu.region_requested.connect(_return_to_region)
+	main_menu.region_provider = func() -> RegionMap: return world_host.region
+	world_host.region_screen.found_requested.connect(main_menu.show_new_on_plot)
 	main_menu.opened.connect(func() -> void: sfx.play("open"))
 	main_menu.closed.connect(func() -> void: sfx.play("close"))
 	main_menu.new_city_requested.connect(_start_new_city)
@@ -274,8 +278,12 @@ func _connect_ui() -> void:
 		camera_rig.look_at_point(sim_world.terrain.tile_to_world(tile.x, tile.y), 90.0))
 	budget_panel.land_requested.connect(func(side: String) -> void: world_host.buy_land(side))
 	top_bar.graphs_toggled.connect(func() -> void: graph_panel.toggle_visible())
-	top_bar.demand_toggled.connect(func() -> void: demand_panel.toggle_visible())
+	top_bar.demand_toggled.connect(func() -> void:
+		demand_panel.set_anchor(top_bar._demand_button)
+		demand_panel.toggle_visible())
 	top_bar.menu_requested.connect(func() -> void: main_menu.toggle_visible())
+	top_bar.region_requested.connect(_return_to_region)
+	top_bar.settings_requested.connect(main_menu.show_settings)
 	top_bar.speed_selected.connect(func(spd: int) -> void: _sim_speed = spd)
 	tool_controller.menu_requested.connect(func() -> void:
 		if not windows.close_open():
@@ -292,6 +300,10 @@ func _connect_ui() -> void:
 	tool_controller.left_unconnected.connect(func(title: String, text: String) -> void:
 		notices.show_notice(title, text, UiTheme.WARN)
 		sfx.play("warn"))
+	toolbar.dock_side_changed.connect(func(right: bool) -> void:
+		settings.build_dock_right = right
+		advisor_panel.set_build_dock_right(right)
+		settings.save_to_file())
 	toolbar.clicked.connect(func() -> void:
 		sfx.play("click")
 		cheat_panel.close())
@@ -408,13 +420,34 @@ static func load_showcase() -> SimWorld:
 
 
 func _load_last_city() -> SimWorld:
-	for entry: Dictionary in SaveFiles.list():
-		if not str(entry["path"]).ends_with(".city"):
-			continue
-		var world: SimWorld = SaveLoad.load_from_file(str(entry["path"]))
-		if world != null:
-			return world
-	return null
+	return SaveFiles.load_last_played(_last_played_marker)
+
+
+## Return through a real save, never via a dummy city or a lost unsaved city.
+func _return_to_region() -> void:
+	if _is_players_city and not save_city():
+		var message: String = "Could not save the city. Free some disk space and try again."
+		if main_menu.is_open():
+			main_menu.show_message(message)
+		elif notices != null:
+			notices.show_notice("Saving failed", message, UiTheme.BAD)
+		return
+	_show_region_home(_is_players_city)
+	if _is_players_city and world_host != null and world_host.region != null:
+		world_host.region.save()
+
+
+func _show_region_home(has_city: bool) -> void:
+	if world_host == null or world_host.region == null:
+		main_menu.region_home = false
+		main_menu.show_start(has_city)
+		return
+	if has_city:
+		# Refresh the last city's real footprint from the already loaded save.
+		world_host.region.record_world(sim_world, SaveFiles.path_for(sim_world.city_name))
+	main_menu.region_home = true
+	main_menu.show_start(has_city)
+	world_host.region_screen.open(world_host.region, sim_world if has_city else null, true)
 
 
 func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
@@ -423,6 +456,9 @@ func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
 	var world: SimWorld = null
 	if MainMenu.new_city_plot >= 0:
 		world = world_host.new_world_on_plot(MainMenu.new_city_plot, city_name)
+		if world == null:
+			main_menu.show_message("This plot is no longer available. Pick another plot.")
+			return
 	var on_plot: bool = world != null
 	if world == null:
 		var real: bool = MainMenu.new_city_land == "mumbai" and not MainMenu.new_city_own_land
@@ -441,9 +477,10 @@ func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
 	bind_world(world)
 	world_host.set_computer_towns(bool(MainMenu.new_city_options["computer_towns"]))
 	_is_players_city = true
-	save_city()
 	if on_plot:
-		world_host.record_now()
+		world_host.save_and_record_current()
+	else:
+		save_city()
 	if own_land:
 		# Paused, so the land stays free to shape until the player starts building.
 		top_bar.select_speed(0)
@@ -469,7 +506,7 @@ func _leave_city() -> void:
 
 func _finish_leave_city() -> void:
 	_is_players_city = false
-	main_menu.show_start(false)
+	_show_region_home(false)
 	main_menu.show_message("You left %s. Start a new city, or load an earlier save." % sim_world.city_name)
 
 
@@ -481,14 +518,19 @@ func _load_city(path: String) -> void:
 	if world == null:
 		main_menu.show_message("This save could not be opened. It may be damaged or too old.")
 		return
+	var played_path: String = path
 	var make_sample_copy: bool = path == SaveFiles.RESIDENTIAL_SAMPLE
 	if make_sample_copy:
 		var sample_region: RegionMap = RegionMap.load_or_create(world.wide.region_seed)
 		var copy_path: String = str(sample_region.plots[world.wide.plot_id].get("save", ""))
-		var existing: SimWorld = SaveFiles.load_newest(copy_path) if not copy_path.is_empty() else null
-		if existing != null:
-			world = existing
-			make_sample_copy = false
+		if not copy_path.is_empty():
+			for candidate: String in SaveFiles.newest_paths(copy_path):
+				var existing: SimWorld = SaveLoad.load_from_file(candidate)
+				if existing != null:
+					world = existing
+					played_path = candidate
+					make_sample_copy = false
+					break
 	if _is_players_city and _unsaved_seconds > 0.0:
 		var recovery: String = SaveFiles.before_load_path(sim_world.city_name, path)
 		if not SaveLoad.save_to_file(sim_world, recovery, sim_world.city_name + " (before loading)"):
@@ -497,14 +539,18 @@ func _load_city(path: String) -> void:
 	if make_sample_copy:
 		world.city_name = SaveFiles.unique_name(world.city_name)
 		SaveFiles.ensure_dir()
-		if not SaveLoad.save_to_file(world, SaveFiles.path_for(world.city_name)):
+		played_path = SaveFiles.path_for(world.city_name)
+		if not SaveLoad.save_to_file(world, played_path):
 			main_menu.show_message("The sample city could not be copied to your saves.")
 			return
 	if not path.ends_with(".city"):
 		world.city_name = SaveFiles.unique_name("My First City")
 	var went_back: bool = _is_players_city and sim_world.city_name == world.city_name
+	# Old saves may be assigned a region/plot on bind; keep both identities.
+	var source: Dictionary = {"region": world.wide.region_seed, "plot": world.wide.plot_id}
 	bind_world(world)
 	_is_players_city = true
+	SaveFiles.remember_played(world, played_path, _last_played_marker, source)
 	if make_sample_copy:
 		world_host.record_now()
 	if went_back:
@@ -528,8 +574,11 @@ func _show_wait(text: String) -> void:
 
 func save_city() -> bool:
 	SaveFiles.ensure_dir()
-	var ok: bool = SaveLoad.save_to_file(sim_world, SaveFiles.path_for(sim_world.city_name))
+	var path: String = SaveFiles.path_for(sim_world.city_name)
+	var ok: bool = SaveLoad.save_to_file(sim_world, path)
 	if ok:
+		if _is_players_city:
+			SaveFiles.remember_played(sim_world, path, _last_played_marker)
 		_unsaved_seconds = 0.0
 	return ok
 
@@ -842,6 +891,7 @@ func bind_world(p_world: SimWorld) -> void:
 	camera_rig.start_at(_city_middle(), 95.0 if sim_world.buildings.is_empty() else 300.0)
 	tool_controller.setup(sim_world, camera_rig)
 	toolbar.setup(tool_controller, utility_view)
+	toolbar.set_dock_right(settings.build_dock_right)
 	top_bar.setup(sim_world)
 	budget_panel.setup(sim_world)
 	if transit_panel == null:
@@ -883,6 +933,7 @@ func bind_world(p_world: SimWorld) -> void:
 	guide.setup(sim_world, settings.show_guide)
 	notices.setup(sim_world)
 	advisor_panel.setup(sim_world)
+	advisor_panel.set_build_dock_right(settings.build_dock_right)
 	news_ticker.setup(sim_world, day_night)
 	graph_panel.setup(sim_world)
 	undo_bar.setup(sim_world)
@@ -915,11 +966,11 @@ func _city_middle() -> Vector3:
 	return sim_world.terrain.tile_to_world(middle.x, middle.y)
 
 
-## Larger buttons only where the screen can hold them; a small screen keeps the normal size so nothing runs off the edge.
+## Counteract automatic canvas stretch while keeping at least 1280x720 logical space.
 func _apply_ui_scale(s: GameSettings) -> void:
 	var win: Window = get_window()
 	# Changing the scale also counts as a resize, so it is only set when it really differs.
-	var wanted: float = float(mini(s.ui_scale_percent, GameSettings.max_ui_scale(Vector2(win.size)))) / 100.0
+	var wanted: float = GameSettings.interface_content_scale(Vector2(win.size), s.ui_scale_percent)
 	if not is_equal_approx(win.content_scale_factor, wanted):
 		win.content_scale_factor = wanted
 	if not win.size_changed.is_connected(_on_window_resized):

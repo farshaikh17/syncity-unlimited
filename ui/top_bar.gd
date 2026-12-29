@@ -1,10 +1,9 @@
 class_name TopBar
 extends CanvasLayer
 ## Daylight floating top cards (brief 50):
-## - Top left: city name, population, money (with 300 ms counting), monthly change;
-##   below it: "City wants" with horizontal Homes / Shops / Industry bars.
-## - Top middle: date, speed controls, weather.
-## - Top right: City Hall, Graphs, World, Menu.
+## - Top left: city name and direct route back to the region.
+## - Top middle: city finances, population, approval, demand, date, speed and weather.
+## - Top right: City Hall, Graphs, World, Menu and Settings.
 
 signal speed_selected(speed_level: int)
 signal budget_toggled()
@@ -12,12 +11,15 @@ signal graphs_toggled()
 signal demand_toggled()
 signal world_toggled()
 signal menu_requested()
+signal region_requested()
+signal settings_requested()
 
 ## Warnings and short messages in the middle, under the clock card.
 var banners: VBoxContainer
 var _sim_world: SimWorld
 var _funds_label: Label
 var _pop_label: Label
+var _approval_label: Label
 var _milestone_label: Label
 var _date_label: Label
 var _power_warning_panel: PanelContainer
@@ -25,9 +27,9 @@ var _power_warning_label: Label
 var _status_panel: PanelContainer
 var _status_label: Label
 var _status_timer: float = 0.0
-var _bar_r: DemandBar
-var _bar_c: DemandBar
-var _bar_i: DemandBar
+var _demand_button: Button
+var _region_button: Button
+var _settings_button: Button
 var _city_label: Label
 var _net_label: Label
 var _year_label: Label
@@ -43,8 +45,6 @@ var _speed_buttons: Array[Button] = []
 var _nav_buttons: Array[Button] = []
 var _dividers: Array[ColorRect] = []
 var _cards: Array[PanelContainer] = []
-var _wants_label: Label
-var _wants_names: Array[Label] = []
 
 ## Smooth money counter (300 ms, skipped when reduce_motion is on).
 var _shown_funds: float = 0.0
@@ -133,6 +133,7 @@ func refresh() -> void:
 	_net_label.add_theme_color_override("font_color", UiTheme.GOOD if net >= 0 else UiTheme.BAD)
 	var people: int = _sim_world.demand_model.pop_total
 	_set_metric(_pop_label, "%s people" % UiTheme.number(people))
+	_set_metric(_approval_label, "%d%% approval" % roundi(_sim_world.civics.rating), "Mayor approval: %d out of 100" % roundi(_sim_world.civics.rating))
 	var next_m: Dictionary = _sim_world.milestones.next_milestone(people)
 	if next_m.is_empty():
 		_milestone_label.text = "%s (Max)" % _sim_world.milestones.current_name
@@ -144,9 +145,6 @@ func refresh() -> void:
 	var date: PackedStringArray = UiTheme.date_text(_sim_world.month_count).split(", ")
 	_set_metric(_date_label, "%d %s" % [(_sim_world.tick_count % _sim_world.ticks_per_month) + 1, date[0]])
 	_set_metric(_year_label, date[1])
-	_bar_r.set_demand(_sim_world.demand_model.bar_r, UiTheme.RESIDENTIAL)
-	_bar_c.set_demand(_sim_world.demand_model.bar_c, UiTheme.COMMERCIAL)
-	_bar_i.set_demand(_sim_world.demand_model.bar_i, UiTheme.INDUSTRIAL)
 	if _power_dirty:
 		_refresh_power_warning()
 
@@ -200,31 +198,35 @@ func _build_ui() -> void:
 	if _funds_label != null:
 		return
 	var edge: float = UiTheme.SCREEN_EDGE
+	var header: HBoxContainer = HBoxContainer.new()
+	header.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	header.offset_left = edge
+	header.offset_right = -edge
+	header.offset_top = edge
+	header.add_theme_constant_override("separation", 6)
+	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(header)
 
-	# --- 1. Top-left: city name/people + money/monthly change ----------------
-	var info_pair: Array = _make_card(UiTheme.RADIUS_PANEL, 18.0, 10.0)
+	# --- 1. Top-left: region and city name ----------------
+	var info_pair: Array = _make_card(UiTheme.RADIUS_PANEL, 10.0, 8.0)
 	var info_card: PanelContainer = info_pair[0] as PanelContainer
 	var info_body: MarginContainer = info_pair[1] as MarginContainer
-	info_card.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	info_card.offset_left = edge
-	info_card.offset_top = edge
 	info_card.custom_minimum_size = Vector2(0.0, 64.0)
-	add_child(info_card)
+	header.add_child(info_card)
 
 	var info_row: HBoxContainer = HBoxContainer.new()
-	info_row.add_theme_constant_override("separation", 18)
+	info_row.add_theme_constant_override("separation", 10)
 	info_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	info_body.add_child(info_row)
 
+	_region_button = UiTheme.button("Region", func() -> void: region_requested.emit(), "Save this city and return to the region map")
+	UiTheme.enable_keyboard(_region_button)
+	info_row.add_child(_region_button)
+
 	_city_label = UiTheme.label("", 16, UiTheme.HEADLINE)
-	_pop_label = UiTheme.label("", 13, UiTheme.MUTED)
-	_stack(info_row, _city_label, _pop_label, 118).tooltip_text = "Your city, and how many people live here"
-
-	_divider(info_row, 34.0)
-
-	_funds_label = UiTheme.label("", 16, UiTheme.HEADLINE)
-	_net_label = UiTheme.label("", 13, UiTheme.GOOD)
-	_stack(info_row, _funds_label, _net_label, 128).tooltip_text = "Money you have, and how it changes every month"
+	_bound_label(_city_label)
+	_city_label.custom_minimum_size.x = 96.0
+	info_row.add_child(_city_label)
 
 	# Hidden milestone storage (keeps get_milestone_text() contract for tests and guides).
 	_milestone_label = UiTheme.label("", 12, UiTheme.MUTED)
@@ -237,56 +239,32 @@ func _build_ui() -> void:
 	info_card.add_child(_milestone_label)
 	info_card.add_child(_goal_bar)
 
-	# --- 2. Under top-left: "City wants" horizontal bars ---------------------
-	var wants_pair: Array = _make_card(UiTheme.RADIUS_PANEL, 16.0, 10.0)
-	var wants_card: PanelContainer = wants_pair[0] as PanelContainer
-	var wants_body: MarginContainer = wants_pair[1] as MarginContainer
-	wants_card.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	wants_card.offset_left = edge
-	wants_card.offset_top = edge + 64.0 + 10.0
-	wants_card.custom_minimum_size = Vector2(0.0, 56.0)
-	wants_card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	wants_card.tooltip_text = "What the city wants: homes, shops and industry. Click for details (N)"
-	wants_card.gui_input.connect(func(ev: InputEvent) -> void:
-		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
-			demand_toggled.emit())
-	add_child(wants_card)
-
-	var wants_row: HBoxContainer = HBoxContainer.new()
-	wants_row.add_theme_constant_override("separation", 14)
-	wants_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	wants_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	wants_body.add_child(wants_row)
-
-	_wants_label = UiTheme.label("City\nwants", 12, UiTheme.MUTED)
-	_wants_label.add_theme_font_override("font", UiTheme.FONT_BOLD)
-	_wants_label.add_theme_constant_override("line_spacing", -2)
-	_wants_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	wants_row.add_child(_wants_label)
-
-	_bar_r = _make_demand_bar(wants_row, "Homes", UiTheme.RESIDENTIAL)
-	_bar_c = _make_demand_bar(wants_row, "Shops", UiTheme.COMMERCIAL)
-	_bar_i = _make_demand_bar(wants_row, "Industry", UiTheme.INDUSTRIAL)
-
-	# --- 3. Top-middle: date, speed controls, weather ------------------------
+	# --- 2. Top-middle: date, speed controls, demand, weather ------------------------
 	var clock_wrap: CenterContainer = CenterContainer.new()
 	clock_wrap.theme = UiTheme.get_theme()
-	clock_wrap.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	clock_wrap.offset_top = edge
-	clock_wrap.offset_bottom = edge + 54.0
+	clock_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	clock_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(clock_wrap)
+	header.add_child(clock_wrap)
 
-	var clock_pair: Array = _make_card(UiTheme.RADIUS_PANEL, 16.0, 6.0)
+	var clock_pair: Array = _make_card(UiTheme.RADIUS_PANEL, 7.0, 6.0)
 	var clock_card: PanelContainer = clock_pair[0] as PanelContainer
 	var clock_body: MarginContainer = clock_pair[1] as MarginContainer
 	clock_card.custom_minimum_size = Vector2(0.0, 52.0)
 	clock_wrap.add_child(clock_card)
 
 	var clock_row: HBoxContainer = HBoxContainer.new()
-	clock_row.add_theme_constant_override("separation", 10)
+	clock_row.add_theme_constant_override("separation", 5)
 	clock_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	clock_body.add_child(clock_row)
+
+	_funds_label = UiTheme.label("", 16, UiTheme.HEADLINE)
+	_net_label = UiTheme.label("", 13, UiTheme.GOOD)
+	_stack(clock_row, _funds_label, _net_label, 112).tooltip_text = "Money you have, and how it changes every month"
+
+	_pop_label = UiTheme.label("", 13, UiTheme.HEADLINE)
+	_approval_label = UiTheme.label("", 13, UiTheme.MUTED)
+	_stack(clock_row, _pop_label, _approval_label, 94).tooltip_text = "How many people live here and how they rate their mayor"
+	_divider(clock_row, 26.0)
 
 	_date_label = UiTheme.label("", 15, UiTheme.HEADLINE)
 	_date_label.add_theme_font_override("font", UiTheme.FONT_BOLD)
@@ -294,6 +272,9 @@ func _build_ui() -> void:
 	_stack(clock_row, _date_label, _year_label, 68)
 
 	_build_speeds(clock_row)
+	_demand_button = UiTheme.button("Needs & Demand ▾", func() -> void: demand_toggled.emit(), "City needs and zone demand (N)")
+	UiTheme.enable_keyboard(_demand_button)
+	clock_row.add_child(_demand_button)
 	_divider(clock_row, 26.0)
 
 	var weather_box: HBoxContainer = HBoxContainer.new()
@@ -307,16 +288,12 @@ func _build_ui() -> void:
 	_weather_label.custom_minimum_size = Vector2(44.0, 0.0)
 	weather_box.add_child(_weather_label)
 
-	# --- 4. Top-right: City Hall, Graphs, World, Menu ------------------------
+	# --- 3. Top-right: City Hall, Graphs, World, Menu, Settings ------------------------
 	var nav_pair: Array = _make_card(UiTheme.RADIUS_PANEL, 6.0, 6.0)
 	var nav_card: PanelContainer = nav_pair[0] as PanelContainer
 	var nav_body: MarginContainer = nav_pair[1] as MarginContainer
-	nav_card.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	nav_card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	nav_card.offset_right = -edge
-	nav_card.offset_top = edge
 	nav_card.custom_minimum_size = Vector2(0.0, 64.0)
-	add_child(nav_card)
+	header.add_child(nav_card)
 
 	var buttons: HBoxContainer = HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 2)
@@ -329,11 +306,14 @@ func _build_ui() -> void:
 	] as Array[Array]:
 		var b: Button = UiTheme.icon_button(str(entry[0]), str(entry[1]), entry[2] as Callable, str(entry[3]), true, 22.0)
 		UiTheme.flat(b)
-		b.custom_minimum_size = Vector2(68, 52)
+		b.custom_minimum_size = Vector2(61, 52)
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		UiTheme.attach_motion(b, false)
 		buttons.add_child(b)
 		_nav_buttons.append(b)
+	_settings_button = UiTheme.button("Settings", func() -> void: settings_requested.emit(), "Open graphics, interface and sound settings")
+	UiTheme.enable_keyboard(_settings_button)
+	buttons.add_child(_settings_button)
 
 	# --- 5. Banners below the clock card -------------------------------------
 	var banner_stack: VBoxContainer = VBoxContainer.new()
@@ -366,22 +346,16 @@ func _restyle() -> void:
 		if is_instance_valid(line):
 			line.color = UiTheme.HAIRLINE
 	_city_label.add_theme_color_override("font_color", UiTheme.HEADLINE)
-	_pop_label.add_theme_color_override("font_color", UiTheme.MUTED)
+	_pop_label.add_theme_color_override("font_color", UiTheme.HEADLINE)
+	_approval_label.add_theme_color_override("font_color", UiTheme.MUTED)
 	_date_label.add_theme_color_override("font_color", UiTheme.HEADLINE)
 	_year_label.add_theme_color_override("font_color", UiTheme.MUTED)
 	_weather_label.add_theme_color_override("font_color", UiTheme.MUTED)
 	_weather_icon.set_tint(UiTheme.MUTED)
-	_wants_label.add_theme_color_override("font_color", UiTheme.MUTED)
-	for lbl: Label in _wants_names:
-		if is_instance_valid(lbl):
-			lbl.add_theme_color_override("font_color", UiTheme.TEXT)
 	if _sim_world != null:
 		var net: int = _sim_world.budget.last_net
 		_funds_label.add_theme_color_override("font_color", UiTheme.BAD if _sim_world.funds < 0 else UiTheme.HEADLINE)
 		_net_label.add_theme_color_override("font_color", UiTheme.GOOD if net >= 0 else UiTheme.BAD)
-		_bar_r.set_demand(_sim_world.demand_model.bar_r, UiTheme.RESIDENTIAL)
-		_bar_c.set_demand(_sim_world.demand_model.bar_c, UiTheme.COMMERCIAL)
-		_bar_i.set_demand(_sim_world.demand_model.bar_i, UiTheme.INDUSTRIAL)
 	for b: Button in _nav_buttons:
 		if not is_instance_valid(b):
 			continue
@@ -436,26 +410,6 @@ func _banner(parent: Control, content: Label) -> PanelContainer:
 	body.add_child(content)
 	parent.add_child(panel)
 	return panel
-
-
-func _make_demand_bar(parent: Control, name_text: String, tint: Color) -> DemandBar:
-	var col: VBoxContainer = VBoxContainer.new()
-	col.add_theme_constant_override("separation", 5)
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.custom_minimum_size = Vector2(74, 0)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(col)
-	var name_lbl: Label = UiTheme.label(name_text, 12, UiTheme.TEXT)
-	name_lbl.add_theme_font_override("font", UiTheme.FONT_BOLD)
-	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(name_lbl)
-	_wants_names.append(name_lbl)
-	var bar: DemandBar = DemandBar.new()
-	bar.tint = tint
-	bar.custom_minimum_size = Vector2(74, 6)
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(bar)
-	return bar
 
 
 func _build_speeds(parent: Control) -> void:

@@ -143,7 +143,10 @@ func _inspect_public_building(tile: Vector2i) -> bool:
 
 ## Running cost and what the building offers, with its extensions counted in.
 func _public_text(def: Dictionary, building: Dictionary) -> String:
-	var lines: PackedStringArray = ["Costs %s per month" % UiTheme.money(int(building.get("upkeep", def.get("upkeep", 0))))]
+	var lines: PackedStringArray = []
+	if def.has("cost"):
+		lines.append("Build price now: %s" % UiTheme.money(int(def["cost"])))
+	lines.append("Costs %s per month" % UiTheme.money(int(building.get("upkeep", def.get("upkeep", 0)))))
 	var kind: String = str(def.get("kind", ""))
 	if kind == "power_plant" or kind == "water_source":
 		var all: Dictionary = _sim_world.utilities.get_balance(_sim_world, kind)
@@ -182,6 +185,8 @@ func _public_text(def: Dictionary, building: Dictionary) -> String:
 		if full >= 0.75:
 			lines.append("Build another landfill or a recycling centre.")
 		return "\n".join(lines)
+	if int(def.get("jobs", def.get("landmark_jobs", 0))) > 0:
+		lines.append("Jobs: %s" % UiTheme.number(int(def.get("jobs", def.get("landmark_jobs", 0)))))
 	if int(building.get("capacity", 0)) > 0:
 		lines.append("Can look after %s people" % UiTheme.number(int(building["capacity"])))
 	if int(building.get("radius_tiles", 0)) > 0:
@@ -277,6 +282,7 @@ func _build_ui() -> void:
 	_picture.custom_minimum_size = Vector2(0, 104)
 	vbox.add_child(_picture)
 	_body_label = UiTheme.label("", 14)
+	_body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(_body_label)
 	_rows = GridContainer.new()
 	_rows.columns = 2

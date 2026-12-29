@@ -1,7 +1,7 @@
 class_name BottomToolbar
 extends CanvasLayer
-## Build menu: the desk along the bottom with a button for each kind of thing, and cards with a picture and a price above it.
-## The detail column follows the highlighted build card.
+## The side rail and drawer share the existing tool catalogue and placement actions.
+## The rail can be mirrored without recreating cards or resetting the active tool.
 
 const CATEGORIES: Array[Dictionary] = [
 	{"id": "select", "label": "Select", "tip": "Click buildings to see how they are doing (1)", "color": UiTheme.LIGHT_INK},
@@ -37,10 +37,16 @@ const WATERFRONT_KINDS: Dictionary = {
 
 const ITEMS: Dictionary = {
 	"roads": [
-		{"label": "Street", "road": "street", "text": "Cheap and slow. Good for homes."},
-		{"label": "Road", "road": "road", "text": "Carries twice the traffic."},
-		{"label": "Avenue", "road": "avenue", "text": "Wide and fast, with trees."},
+		{"label": "Street", "display_label": "2-lane Local Street", "road": "street", "text": "Cheap and slow. Good for homes."},
+		{"label": "Road", "display_label": "2-lane Main Road", "road": "road", "text": "Carries twice the traffic."},
+		{"label": "Avenue", "display_label": "4-lane Avenue", "road": "avenue", "text": "Wide and fast, with trees."},
+		{"label": "Boulevard", "display_label": "6-lane Boulevard", "road": "boulevard", "text": "Three lanes each way, with a centre median."},
+		{"label": "Grand Boulevard", "display_label": "8-lane Boulevard", "road": "grand_boulevard", "text": "Four lanes each way, with a centre median."},
+		{"label": "One-way Road", "road": "road", "one_way": true, "unlock": "one_way", "picture": "one_way", "text": "Traffic travels from the start of the drag toward its end."},
 		{"label": "Highway", "road": "highway", "text": "Very fast. Cars join it at ramps only."},
+		{"label": "Expressway", "road": "expressway", "text": "Eight lanes, the fastest road. Cars join at ramps only."},
+		{"label": "Bridge", "road": "road", "level": "bridge", "unlock": "bridge", "picture": "bridge", "text": "Raised road across water or a valley. Drag at least three tiles."},
+		{"label": "Tunnel", "road": "road", "level": "tunnel", "unlock": "tunnel", "picture": "tunnel", "text": "Road underground through steep terrain. Drag at least three tiles."},
 		{"label": "Ramp", "tool": "ramp", "unlock": "ramp", "price": "$400", "text": "Lets cars onto a highway or bridge. Click a tile."},
 		{"label": "Trumpet", "tool": "trumpet", "unlock": "ramp", "price": "from $7,200", "text": "A highway ending at another highway. Click a road end. R turns it."},
 		{"label": "Cloverleaf", "tool": "cloverleaf", "unlock": "ramp", "price": "from $7,200", "text": "Four loops and four ramps over a road. Needs 6 straight tiles each side. R turns it."},
@@ -255,14 +261,24 @@ var _utility_view: UtilityView
 var _category_buttons: Dictionary = {} # dock group id -> Button
 var _group_last_cat: Dictionary = {} # dock group id -> last opened category id
 var _dock_panel: PanelContainer
-var _subtab_row: HBoxContainer
+var _subtab_row: HFlowContainer
 var _tray_close_icon: ToolIcon
 var _subtab_buttons: Dictionary = {} # category id -> Button
 var _glow_id: String = ""
 var _glow_time: float = 0.0
-var _root_box: VBoxContainer
+var _root_box: HBoxContainer
+var _dock_right: bool = false
+var _dock_button_side: Button
+var _card_scroll: ScrollContainer
+const RAIL_WIDTH: float = 84.0
+const DRAWER_WIDTH: float = 322.0
+const DOCK_GAP: float = 6.0
+signal dock_side_changed(right: bool)
 var _tray: PanelContainer
 var _tray_row: GridContainer
+var _preview_row: HBoxContainer
+var _preview_panel: PanelContainer
+var _preview_picture: CardPicture
 var _info: Label
 var _info_name: Label
 var _info_stats: Label
@@ -451,10 +467,11 @@ func _add_tray_tab(label: String, is_on: bool, action: Callable) -> Button:
 		action.call())
 	b.toggle_mode = true
 	b.set_pressed_no_signal(is_on)
-	b.custom_minimum_size.y = 44.0
-	b.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PICKED if is_on else UiTheme.WELL, UiTheme.RADIUS_BUTTON, 12))
-	b.add_theme_stylebox_override("pressed", UiTheme.box(UiTheme.PICKED, UiTheme.RADIUS_BUTTON, 12))
-	b.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.PICKED if is_on else UiTheme.HOVER, UiTheme.RADIUS_BUTTON, 12))
+	b.custom_minimum_size.y = 30.0
+	UiTheme.enable_keyboard(b)
+	b.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PICKED if is_on else UiTheme.WELL, UiTheme.RADIUS_BUTTON, 6))
+	b.add_theme_stylebox_override("pressed", UiTheme.box(UiTheme.PICKED, UiTheme.RADIUS_BUTTON, 6))
+	b.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.PICKED if is_on else UiTheme.HOVER, UiTheme.RADIUS_BUTTON, 6))
 	b.add_theme_color_override("font_color", UiTheme.ON_PICKED if is_on else UiTheme.TEXT)
 	b.add_theme_color_override("font_pressed_color", UiTheme.ON_PICKED)
 	b.add_theme_color_override("font_hover_color", UiTheme.ON_PICKED if is_on else UiTheme.HOVER_TEXT)
@@ -537,18 +554,28 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _build_ui() -> void:
 	if _tray != null:
 		return
-	var root_box: VBoxContainer = VBoxContainer.new()
+	var root_box: HBoxContainer = HBoxContainer.new()
 	root_box.theme = UiTheme.get_theme()
-	root_box.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	root_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	root_box.offset_bottom = -UiTheme.DESK_HEIGHT - 12.0
-	root_box.offset_left = LEFT_ROOM
-	root_box.offset_right = -UiTheme.SCREEN_EDGE
-	root_box.add_theme_constant_override("separation", 8)
+	root_box.add_theme_constant_override("separation", int(DOCK_GAP))
 	root_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root_box)
 	_root_box = root_box
 	root_box.resized.connect(_fit_cards)
+
+	# Drawing options stay available when a selected tool tucks its drawer away.
+	_preview_row = HBoxContainer.new()
+	_preview_row.theme = UiTheme.get_theme()
+	_preview_row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_preview_row.offset_left = LEFT_ROOM
+	_preview_row.offset_right = -RIGHT_ROOM
+	_preview_row.offset_top = -78.0
+	_preview_row.offset_bottom = -UiTheme.SCREEN_EDGE
+	_preview_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_preview_row)
+	var options_scroll: ScrollContainer = ScrollContainer.new()
+	options_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	options_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_preview_row.add_child(options_scroll)
 
 	var opt_pair: Array = UiTheme.make_frosted_panel(12.0, 10.0, 12.0, 10.0, UiTheme.RADIUS_PANEL, false)
 	_options_panel = opt_pair[0] as PanelContainer
@@ -568,89 +595,146 @@ func _build_ui() -> void:
 	_tree_options.visible = false
 	opt_body.add_child(_tree_options)
 	_options_panel.visible = false
-	root_box.add_child(_options_panel)
+	options_scroll.add_child(_options_panel)
 
-	var tray_pair: Array = UiTheme.make_frosted_panel(16.0, 14.0, 16.0, 14.0, UiTheme.RADIUS_PANEL, false)
+	var tray_pair: Array = UiTheme.make_frosted_panel(8.0, 8.0, 8.0, 8.0, UiTheme.RADIUS_PANEL, false)
 	_tray = tray_pair[0] as PanelContainer
 	var tray_body: MarginContainer = tray_pair[1] as MarginContainer
-	_tray.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_tray.custom_minimum_size.x = DRAWER_WIDTH
+	_tray.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root_box.add_child(_tray)
 	var tray_box: VBoxContainer = VBoxContainer.new()
-	tray_box.add_theme_constant_override("separation", 10)
+	tray_box.add_theme_constant_override("separation", 6)
 	tray_body.add_child(tray_box)
 	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 12)
+	header.add_theme_constant_override("separation", 4)
 	tray_box.add_child(header)
-	_tray_heading = UiTheme.label("", 22)
+	_tray_heading = UiTheme.label("", 18)
+	_tray_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_tray_heading)
-	_subtab_row = HBoxContainer.new()
-	_subtab_row.add_theme_constant_override("separation", 6)
-	_subtab_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(_subtab_row)
+	_dock_button_side = UiTheme.button("Dock right", func() -> void:
+		clicked.emit()
+		set_dock_right(not _dock_right)
+		dock_side_changed.emit(_dock_right), "Move all build tools to the opposite side")
+	UiTheme.enable_keyboard(_dock_button_side)
+	header.add_child(_dock_button_side)
 	var close: Button = UiTheme.close_button(fold_tray)
-	close.custom_minimum_size = Vector2(44, 44)
-	close.tooltip_text = "Close build tray"
+	close.custom_minimum_size = Vector2(30, 30)
+	close.tooltip_text = "Close build drawer"
 	header.add_child(close)
 	_tray_close_icon = close.get_child(0) as ToolIcon
+	_subtab_row = HFlowContainer.new()
+	_subtab_row.add_theme_constant_override("h_separation", 4)
+	_subtab_row.add_theme_constant_override("v_separation", 4)
+	tray_box.add_child(_subtab_row)
 
-	var body := HBoxContainer.new()
-	body.add_theme_constant_override("separation", 14)
-	tray_box.add_child(body)
-	var grid := VBoxContainer.new()
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_child(grid)
+	_card_scroll = ScrollContainer.new()
+	_card_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_card_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_card_scroll.follow_focus = true
+	tray_box.add_child(_card_scroll)
 	_tray_row = GridContainer.new()
-	_tray_row.add_theme_constant_override("h_separation", int(CARD_GAP))
+	_tray_row.columns = 1
+	_tray_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tray_row.add_theme_constant_override("v_separation", int(CARD_GAP))
-	grid.add_child(_tray_row)
-	_coming_note = UiTheme.label("", 13)
+	_card_scroll.add_child(_tray_row)
+	_coming_note = UiTheme.label("", 12)
 	_coming_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	grid.add_child(_coming_note)
+	tray_box.add_child(_coming_note)
 	_page_row = HBoxContainer.new()
 	_page_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	grid.add_child(_page_row)
+	tray_box.add_child(_page_row)
 	_previous_page = _page_button("‹", "Previous page", -1)
 	_page_label = UiTheme.label("", 13)
 	_page_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_page_row.add_child(_page_label)
 	_next_page = _page_button("›", "Next page", 1)
 
-	body.add_child(VSeparator.new())
+	var preview_pair: Array = UiTheme.make_frosted_panel(12.0, 10.0, 12.0, 10.0, UiTheme.RADIUS_PANEL, false)
+	_preview_panel = preview_pair[0] as PanelContainer
+	var preview_body: MarginContainer = preview_pair[1] as MarginContainer
+	_preview_panel.size_flags_vertical = Control.SIZE_SHRINK_END
+	tray_box.add_child(_preview_panel)
 	var details := ScrollContainer.new()
-	details.custom_minimum_size = Vector2(DETAIL_WIDTH, 150)
+	details.custom_minimum_size = Vector2(0, 80)
 	details.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	body.add_child(details)
+	preview_body.add_child(details)
 	var detail_column := VBoxContainer.new()
 	detail_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	detail_column.add_theme_constant_override("separation", 8)
+	detail_column.add_theme_constant_override("separation", 6)
 	details.add_child(detail_column)
-	_info_name = UiTheme.label("", 22, UiTheme.HEADLINE)
-	_info = UiTheme.label("", 14, UiTheme.MUTED)
-	_info_stats = UiTheme.label("", 14)
-	for label: Label in [_info_name, _info, _info_stats]:
+	_info_name = UiTheme.label("", 15, UiTheme.HEADLINE)
+	_info = UiTheme.label("", 13, UiTheme.MUTED)
+	_info_stats = UiTheme.label("", 13)
+	_info_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail_column.add_child(_info_name)
+	_preview_picture = CardPicture.create("")
+	_preview_picture.custom_minimum_size = Vector2(0, 1)
+	# The selected row already contains the same picture; keep its data but avoid duplicating it.
+	_preview_picture.hide()
+	detail_column.add_child(_preview_picture)
+	for label: Label in [_info_stats, _info]:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		detail_column.add_child(label)
+	# Both layers tuck away together when the player picks a tool or draws.
+	_tray.visibility_changed.connect(_sync_preview_visibility)
+	_options_panel.visibility_changed.connect(_sync_preview_visibility)
+	_sync_preview_visibility()
 
-	# 9-group Daylight floating dock centred along the bottom edge (14 px margin).
-	var middle: CenterContainer = CenterContainer.new()
-	middle.theme = UiTheme.get_theme()
-	middle.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	middle.offset_left = LEFT_ROOM
-	middle.offset_right = -RIGHT_ROOM
-	middle.offset_top = -UiTheme.SCREEN_EDGE - 78.0
-	middle.offset_bottom = -UiTheme.SCREEN_EDGE
-	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(middle)
-	var dock_pair: Array = UiTheme.make_frosted_panel(8.0, 8.0, 8.0, 8.0, UiTheme.RADIUS_PANEL, false)
+	var dock_pair: Array = UiTheme.make_frosted_panel(4.0, 5.0, 4.0, 5.0, UiTheme.RADIUS_PANEL, false)
 	_dock_panel = dock_pair[0] as PanelContainer
 	var dock_body: MarginContainer = dock_pair[1] as MarginContainer
-	middle.add_child(_dock_panel)
-	var row: HBoxContainer = HBoxContainer.new()
+	_dock_panel.custom_minimum_size.x = RAIL_WIDTH
+	root_box.add_child(_dock_panel)
+	var rail_scroll: ScrollContainer = ScrollContainer.new()
+	rail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	rail_scroll.follow_focus = true
+	dock_body.add_child(rail_scroll)
+	var row: VBoxContainer = VBoxContainer.new()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	row.add_theme_constant_override("separation", 2)
-	dock_body.add_child(row)
+	rail_scroll.add_child(row)
 	for g: Dictionary in DOCK_GROUPS:
+		if str(g["id"]) == "bulldoze":
+			var spacer: Control = Control.new()
+			spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			row.add_child(spacer)
 		row.add_child(_dock_button(g))
+	set_dock_right(_dock_right)
 	UiTheme.add_listener(_restyle)
+
+
+func set_dock_right(right: bool) -> void:
+	_dock_right = right
+	if _dock_panel == null:
+		return
+	_dock_button_side.text = "Dock left" if right else "Dock right"
+	_root_box.move_child(_dock_panel, 1 if right else 0)
+	_position_dock()
+
+
+func _position_dock() -> void:
+	if _dock_panel == null:
+		return
+	var width: float = RAIL_WIDTH + (DOCK_GAP + DRAWER_WIDTH if _tray.visible else 0.0)
+	var edge: float = UiTheme.SCREEN_EDGE
+	var anchor: float = 1.0 if _dock_right else 0.0
+	_root_box.anchor_left = anchor
+	_root_box.anchor_right = anchor
+	_root_box.anchor_top = 0.0
+	_root_box.anchor_bottom = 1.0
+	_root_box.offset_left = -edge - width if _dock_right else edge
+	_root_box.offset_right = -edge if _dock_right else edge + width
+	_root_box.offset_top = 88.0
+	_root_box.offset_bottom = -84.0
+
+
+func _sync_preview_visibility() -> void:
+	_preview_panel.visible = _tray.visible
+	_preview_row.visible = _options_panel.visible
+	_position_dock()
 
 
 func _dock_button(g: Dictionary) -> Button:
@@ -661,18 +745,19 @@ func _dock_button(g: Dictionary) -> Button:
 		press_category(target_cat))
 	btn.toggle_mode = true
 	btn.set_meta("label", str(g["label"]))
-	btn.custom_minimum_size = Vector2(82, 62)
+	btn.custom_minimum_size = Vector2(68, 48)
+	UiTheme.enable_keyboard(btn)
 	UiTheme.flat(btn)
 	var box: VBoxContainer = _fill_box(btn, 4)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_theme_constant_override("separation", 4)
-	box.add_child(ToolIcon.create(str(g["icon"]), 28.0, UiTheme.TEXT))
-	var lbl: Label = UiTheme.label(str(g["label"]), 13, UiTheme.TEXT)
+	box.add_child(ToolIcon.create(str(g["icon"]), 22.0, UiTheme.TEXT))
+	var lbl: Label = UiTheme.label(str(g["label"]), 12, UiTheme.TEXT)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(lbl)
-	UiTheme.attach_motion(btn, true)
-	DockTip.attach(btn, func() -> String: return "" if _tray.visible else str(g["tip"]))
+	UiTheme.attach_motion(btn, false)
+	btn.tooltip_text = str(g["tip"])
 	_category_buttons[gid] = btn
 	return btn
 
@@ -727,7 +812,8 @@ func _page_button(label: String, tip: String, direction: int) -> Button:
 		clicked.emit()
 		_page += direction
 		_show_page(), tip)
-	b.custom_minimum_size = Vector2(44, 44)
+	b.custom_minimum_size = Vector2(36, 30)
+	UiTheme.enable_keyboard(b)
 	_page_row.add_child(b)
 	return b
 
@@ -744,6 +830,7 @@ func _show_page() -> void:
 	var cards: Array = _page_cards()
 	var page_count: int = maxi(1, ceili(float(cards.size()) / CARDS_PER_PAGE))
 	_page = clampi(_page, 0, page_count - 1)
+	_card_scroll.scroll_vertical = 0
 	var visible_cards: Array = cards.slice(_page * CARDS_PER_PAGE, (_page + 1) * CARDS_PER_PAGE)
 	for btn: Button in _cards:
 		btn.visible = visible_cards.has(btn)
@@ -818,9 +905,14 @@ func _make_card(item: Dictionary) -> Button:
 	btn.disabled = not lock_reason.is_empty()
 	btn.tooltip_text = "%s\n%s" % [title_text, _unlock_details(item) if btn.disabled else _price_text(item)]
 	UiTheme.flat(btn)
-	var box: VBoxContainer = _fill_box(btn, 5)
+	var box: HBoxContainer = HBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 5)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_theme_constant_override("separation", 8)
+	btn.add_child(box)
+	UiTheme.enable_keyboard(btn)
 	var picture: CardPicture = CardPicture.create(CardPicture.id_of(item), btn.disabled)
-	picture.custom_minimum_size = Vector2(0, 76)
+	picture.custom_minimum_size = Vector2(78, 50)
 	box.add_child(picture)
 	if item.has("density"):
 		picture.add_child(_density_badge(item, btn.disabled))
@@ -831,10 +923,12 @@ func _make_card(item: Dictionary) -> Button:
 	var words: VBoxContainer = VBoxContainer.new()
 	words.add_theme_constant_override("separation", -2)
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(words)
 	# Two lines at a stable, readable size; the narrower card width is real
 	# (the grid compresses cards when a category contains many entries).
-	var title: Label = UiTheme.label(title_text, 12)
+	var title: Label = UiTheme.label(title_text, 14)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -851,18 +945,19 @@ func _make_card(item: Dictionary) -> Button:
 	# Preserve Helper's shrink fix for single-line captions, measured
 	# against the smallest card instead of the nominal 112-point card.
 	var letters: int = 12
-	while letters > 10 and UiTheme.FONT.get_string_size(detail, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > MIN_CARD_WIDTH - 8.0:
+	while letters > 10 and UiTheme.FONT.get_string_size(detail, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > DRAWER_WIDTH - 125.0:
 		letters -= 1
 	caption.add_theme_font_size_override("font_size", letters)
 	caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.add_child(caption)
+	btn.tooltip_text += "\n" + _detail_text(item)
 	btn.mouse_entered.connect(_explain.bind(btn))
 	btn.focus_entered.connect(_explain.bind(btn))
 	btn.gui_input.connect(func(event: InputEvent) -> void:
 		if btn.disabled and (event is InputEventScreenTouch or event is InputEventMouseButton) and event.is_pressed():
 			_explain(btn))
-	UiTheme.attach_motion(btn)
+	UiTheme.attach_motion(btn, false)
 	btn.pressed.connect(func() -> void:
 		clicked.emit()
 		_select_card(btn)
@@ -906,6 +1001,10 @@ func _explain(btn: Button) -> void:
 		return
 	var item: Dictionary = _cards[btn] as Dictionary
 	_info_name.text = _card_title(item)
+	var picture_id: String = CardPicture.id_of(item)
+	if _preview_picture.picture_id != picture_id or _preview_picture.locked != btn.disabled:
+		_preview_picture.show_id(picture_id, btn.disabled)
+	_preview_picture.hide()
 	_info.text = _detail_text(item)
 	var rows: PackedStringArray = []
 	if btn.disabled:
@@ -918,9 +1017,13 @@ func _explain(btn: Button) -> void:
 		rows.append("To build    " + cost)
 	var def: Dictionary = _get_def(item)
 	if int(def.get("upkeep", 0)) > 0:
-		rows.append("Each month    " + UiTheme.money(int(def["upkeep"])))
+		var level: String = str(item.get("level", "ground"))
+		var multiplier: float = RoadGraph.LEVEL_COST[1 if level == "bridge" else 2 if level == "tunnel" else 0]
+		rows.append("Each month    " + UiTheme.money(roundi(float(def["upkeep"]) * multiplier)))
 	if int(def.get("radius_tiles", 0)) > 0:
 		rows.append("Reach    %d tiles" % int(def["radius_tiles"]))
+	if int(def.get("jobs", def.get("landmark_jobs", 0))) > 0:
+		rows.append("Jobs    %s" % UiTheme.number(int(def.get("jobs", def.get("landmark_jobs", 0)))))
 	_info_stats.text = "\n".join(rows)
 
 
@@ -950,16 +1053,14 @@ func _short_lock(item: Dictionary) -> String:
 	return reason if reason.length() <= 14 else "Locked"
 
 
-## Lays the cards out in as few rows as the screen has room for, so none of them runs off the edge.
+## One consistent row per tool. The scroll container handles smaller windows.
 func _fit_cards() -> void:
 	if _cards.is_empty() or not is_inside_tree():
 		return
-	var room: float = get_viewport().get_visible_rect().size.x - _root_box.offset_left + _root_box.offset_right - DETAIL_WIDTH - 68.0
-	var columns: int = clampi(floori((room + CARD_GAP) / (MIN_CARD_WIDTH + CARD_GAP)), 1, 3)
-	_tray_row.columns = columns
-	var width: float = clampf(floorf((room - (columns - 1) * CARD_GAP) / columns), MIN_CARD_WIDTH, 192.0)
+	_tray_row.columns = 1
 	for btn: Button in _cards:
-		btn.custom_minimum_size = Vector2(width, 128.0)
+		btn.custom_minimum_size = Vector2(0, 62.0)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
 ## How many cards go next to each other (x) and how wide each one is (y) when there is `room` for the whole row.
@@ -1048,6 +1149,8 @@ func _select_card(btn: Button) -> void:
 		return
 	if item.has("road"):
 		state.road_type = str(item["road"])
+		state.road_level = str(item.get("level", "ground"))
+		state.one_way = bool(item.get("one_way", false))
 		_set_mode(ToolState.Mode.ROAD)
 		_road_options.refresh()
 	elif item.has("zone"):
@@ -1121,7 +1224,9 @@ func _price_text(item: Dictionary) -> String:
 		return ""
 	if int(def.get("cost", 0)) == 0:
 		return "Free gift" if str(item.get("service", "")) == "mayor_house" else "Free"
-	return UiTheme.money(int(def.get("cost", 0))) + ("/tile" if item.has("road") or str(item.get("service", "")) in ["power_line", "water_pipe"] else "")
+	var level: String = str(item.get("level", "ground"))
+	var multiplier: float = RoadGraph.LEVEL_COST[1 if level == "bridge" else 2 if level == "tunnel" else 0]
+	return UiTheme.money(roundi(float(def.get("cost", 0)) * multiplier)) + ("/tile" if item.has("road") or str(item.get("service", "")) in ["power_line", "water_pipe"] else "")
 
 
 func _detail_text(item: Dictionary) -> String:
