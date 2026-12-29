@@ -309,20 +309,33 @@ static func land(w: SimWorld, tile: Vector2i) -> Dictionary:
 		reasons.append("Not zoned, so nothing will be built here. Paint a zone beside a road.")
 	else:
 		var lot: Dictionary = _lot_at(w, tile)
+		var is_yard: bool = false
 		if lot.is_empty():
 			# Zoned land behind a plot is that building's garden, so speak about the plot.
-			lot = w.lot_subdivider.yard_owner(x, y)
-			if not lot.is_empty():
+			var y_lot: Dictionary = w.lot_subdivider.yard_owner(x, y)
+			if not y_lot.is_empty():
+				is_yard = true
+				lot = y_lot
 				rows.append(_row("Used as", "yard of the plot in front"))
+				reasons.append("Used as a yard for the plot in front. Buildings need to face a road, so build a road closer to build here.")
 		var fx: Vector2i = lot["origin"] as Vector2i if not lot.is_empty() else tile
-		if lot.is_empty():
+		if is_yard:
+			pass
+		elif lot.is_empty():
 			reasons.append("No street reaches this spot. Buildings start beside a road, so build a road closer.")
 		elif not w.lot_subdivider.lot_touches_road(lot, w.road_graph):
 			reasons.append("No road touches this lot. Buildings need to face a road.")
+		elif int(lot.get("building_id", -1)) >= 0:
+			reasons.append("This plot already has a building.")
 		if not w.lot_has_power(fx):
 			reasons.append("No power reaches here. Connect it to a power plant.")
-		if density >= 2 and not w.lot_has_water(fx):
-			reasons.append("No water reaches here, and medium and large buildings need it.")
+		elif int(w.utilities.growth_room.get("power", 1)) <= 0 and not w.utilities.utility_buildings.is_empty():
+			reasons.append("The city has run out of power capacity. Build or upgrade a power plant.")
+		if density >= 2:
+			if not w.lot_has_water(fx):
+				reasons.append("No water reaches here, and medium and large buildings need it.")
+			elif int(w.utilities.growth_room.get("water", 1)) <= 0 and not w.utilities.utility_buildings.is_empty():
+				reasons.append("The city has run out of water capacity. Build or upgrade a water pump or tower.")
 		var desir: float = GrowthSystem._sample_desirability(w, fx, cat)
 		var need: float = _required(w, density, 1)
 		split = _split(desirability_factors(w, fx, cat))
@@ -339,10 +352,13 @@ static func land(w: SimWorld, tile: Vector2i) -> Dictionary:
 		for key: String in held_keys_for(cat):
 			if w.demand_model.held_back.has(key):
 				reasons.append("Growth is held back for now. " + str(DemandModel.LIMIT_HELP.get(key, "")))
+		if MovingOut.has_had_enough(w, cat, fx, MovingOut.tax_at(w, fx, MovingOut.average_tax(w, cat))):
+			reasons.append("Taxes are too high or living conditions are poor, so people are staying away.")
 		if reasons.is_empty():
 			reasons.append("Everything needed is here. A building should appear soon.")
+	var ok: bool = reasons.size() == 1 and reasons[0].begins_with("Everything needed")
 	return {"kind": Kind.LAND, "tile": tile, "title": title, "rows": rows, "likes": split["likes"], "dislikes": split["dislikes"],
-			"verdict": "\n".join(reasons), "verdict_ok": false, "route": []}
+			"verdict": "\n".join(reasons), "verdict_ok": ok, "route": []}
 
 
 ## The growth limits that can stop this kind of zone from growing.

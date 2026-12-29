@@ -59,7 +59,10 @@ static func pick_lots(world: SimWorld) -> Array[int]:
 			most = maxi(1, max_lots / 4)
 		2:
 			most = max_lots * 2
-	candidates.resize(mini(most, ceili(float(candidates.size()) * share)))
+	var share_count: int = ceili(float(candidates.size()) * share)
+	# When a player zones a few plots (up to 3), give each a chance to build that month.
+	share_count = maxi(share_count, mini(3, candidates.size()))
+	candidates.resize(mini(most, share_count))
 	return candidates
 
 
