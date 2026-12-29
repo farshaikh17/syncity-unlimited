@@ -1,7 +1,7 @@
 class_name StationCrowd
 extends RefCounted
 ## How crowded a station is and what to do about it.
-## Not used by the game yet.
+## The transit panel and the transport adviser use it through TransitSystem.stop_crowd.
 
 const DEFAULT_PLATFORM_CAPACITY: int = 250
 const MAX_PEOPLE_WAITING: int = 10000000

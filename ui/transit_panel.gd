@@ -246,6 +246,9 @@ func _update_numbers() -> void:
 			status = "  ·  BROKEN: a road on the route was cut"
 		elif float(line["load"]) > 1.0:
 			status = "  ·  crowded"
+		var crowd: Dictionary = _world.transit.worst_crowd(line)
+		if not crowd.is_empty():
+			status += "\nStop %d is crowded: about %d waiting, %.0f min" % [int(crowd["stop"]) + 1, int(crowd["people_waiting"]), float(crowd["wait_minutes"])]
 		if links.has(id_v):
 			status += "\nRuns on to %s" % str(_world.neighbours.city_names.get((links[id_v] as Dictionary)["side"], "the city next door"))
 		(card.find_child("Stats", true, false) as Label).text = "%d stops  ·  %s riders a day  ·  a vehicle every %.0f min\nFull in rush hour: %d%%  ·  last month %s fares, %s costs  →  %s%s" % [
