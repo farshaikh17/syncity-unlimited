@@ -411,8 +411,9 @@ static func building_in_way(world: SimWorld, line: Array[Vector2i]) -> bool:
 
 ## Cost and problem of a drawn chain, for the hint beside the mouse. Returns {"problem": String, "cost": int}.
 static func check(world: SimWorld, line: Array[Vector2i], road_type: String, level: int, ring: bool = false) -> Dictionary:
-	for tile: Vector2i in line:
-		if CityStart.is_historic_rail(world, tile):
+	for i: int in range(line.size()):
+		var tile: Vector2i = line[i]
+		if CityStart.is_historic_rail(world, tile) and not (level == RoadGraph.LEVEL_BRIDGE and _crosses_rail(world, line, i)):
 			return {"problem": "historic_rail", "cost": 0}
 		if not world.sanctuary.can_build(world.sanctuary_layer, "", tile):
 			return {"problem": SanctuarySystem.PROTECTED, "cost": 0}
@@ -540,14 +541,22 @@ static func resolve_level(world: SimWorld, line: Array[Vector2i], road_type: Str
 		return _level_from(level_name)
 	var ground: Dictionary = check(world, line, road_type, RoadGraph.LEVEL_GROUND)
 	var why: String = str(ground["problem"])
-	if why.is_empty() or (why != "water" and why != "slope") or line.size() < 3:
+	if why.is_empty() or (why != "water" and why != "slope" and why != "historic_rail") or line.size() < 3:
 		return RoadGraph.LEVEL_GROUND
 	var order: Array[int] = []
-	order.assign([RoadGraph.LEVEL_BRIDGE, RoadGraph.LEVEL_TUNNEL] if why == "water" else [RoadGraph.LEVEL_TUNNEL, RoadGraph.LEVEL_BRIDGE])
+	order.assign([RoadGraph.LEVEL_BRIDGE] if why == "historic_rail" else [RoadGraph.LEVEL_BRIDGE, RoadGraph.LEVEL_TUNNEL] if why == "water" else [RoadGraph.LEVEL_TUNNEL, RoadGraph.LEVEL_BRIDGE])
 	for level: int in order:
 		if _locked_feature(world, road_type, level, false).is_empty() and str(check(world, line, road_type, level)["problem"]).is_empty():
 			return level
 	return RoadGraph.LEVEL_GROUND
+
+
+## A bridge may pass over the old railway: straight across it, with land for the road on both sides.
+static func _crosses_rail(world: SimWorld, line: Array[Vector2i], i: int) -> bool:
+	if i <= 0 or i >= line.size() - 1:
+		return false
+	return line[i] - line[i - 1] == line[i + 1] - line[i] \
+		and not CityStart.is_historic_rail(world, line[i - 1]) and not CityStart.is_historic_rail(world, line[i + 1])
 
 
 static func _level_from(level_name: String) -> int:
