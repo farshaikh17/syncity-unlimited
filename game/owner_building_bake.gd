@@ -54,9 +54,9 @@ static func bake(src: ArrayMesh) -> ArrayMesh:
 		elif m != null and _is_glass(m):
 			_append(glass, arrays, GLASS_COLOUR)
 		elif m != null and _is_window(m):
-			_append(window, arrays, _flat_colour(m).srgb_to_linear())
+			_append(window, arrays, _flat_colour(m, arrays).srgb_to_linear())
 		else:
-			_append(flat, arrays, _flat_colour(m))
+			_append(flat, arrays, _flat_colour(m, arrays))
 	_flush(out, flat, flat_material())
 	_flush(out, glass, glass_material())
 	_flush(out, window, window_material())
@@ -240,12 +240,12 @@ static func _is_window(m: BaseMaterial3D) -> bool:
 	return n.contains("FakeInterior") or n.contains("Window") or n.begins_with("glass_dark")
 
 
-static func _flat_colour(m: BaseMaterial3D) -> Color:
+static func _flat_colour(m: BaseMaterial3D, arrays: Array = []) -> Color:
 	var c: Color = Color(0.55, 0.52, 0.48)
 	if m != null:
 		c = m.albedo_color
 		if m.albedo_texture != null:
-			c = c * _average_colour(m.albedo_texture)
+			c = c * (_atlas_colour(m.albedo_texture, arrays) if m.albedo_texture.resource_path.contains("atlas") and not arrays.is_empty() else _average_colour(m.albedo_texture))
 		if m.metallic > 0.3:
 			c = c.darkened(0.15)
 	return _muted(c)
@@ -255,6 +255,35 @@ static func _muted(c: Color) -> Color:
 	var out: Color = Color.from_hsv(c.h, c.s * MUTE_SATURATION, c.v * MUTE_VALUE)
 	out.a = 1.0
 	return out
+
+
+static var _atlas_images: Dictionary = {}
+
+
+## A shared atlas holds many things (leaves, bark, flowers): a part takes the colour of the patch it points at, not of the whole sheet.
+static func _atlas_colour(tex: Texture2D, arrays: Array) -> Color:
+	var uvs: Variant = arrays[Mesh.ARRAY_TEX_UV]
+	if not (uvs is PackedVector2Array) or (uvs as PackedVector2Array).is_empty():
+		return _average_colour(tex)
+	var key: String = tex.resource_path
+	if not _atlas_images.has(key):
+		var img: Image = tex.get_image()
+		if img != null and not img.is_empty() and img.is_compressed():
+			img.decompress()
+		_atlas_images[key] = img
+	var image: Image = _atlas_images[key] as Image
+	if image == null or image.is_empty():
+		return _average_colour(tex)
+	var list: PackedVector2Array = uvs as PackedVector2Array
+	var step: int = maxi(1, list.size() / 24)
+	var sum: Color = Color(0, 0, 0, 0)
+	var n: int = 0
+	for i: int in range(0, list.size(), step):
+		var uv: Vector2 = list[i]
+		var px: Vector2i = Vector2i(clampi(int(fposmod(uv.x, 1.0) * image.get_width()), 0, image.get_width() - 1), clampi(int(fposmod(uv.y, 1.0) * image.get_height()), 0, image.get_height() - 1))
+		sum += image.get_pixelv(px)
+		n += 1
+	return Color(sum.r / n, sum.g / n, sum.b / n, 1.0) if n > 0 else _average_colour(tex)
 
 
 static func _average_colour(tex: Texture2D) -> Color:
