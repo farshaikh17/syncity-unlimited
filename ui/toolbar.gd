@@ -62,7 +62,7 @@ const ITEMS: Dictionary = {
 		{"label": "Worst junctions", "panel": "jams", "text": "The ten slowest junctions. Click one to go there."},
 	],
 	"transit": [
-		{"label": "Railway", "transit": "railway", "picture": "tram", "unlock": "tram", "price": "from $400/stop", "text": "One tool for every railway. A tram along a street, a train over open land. Pick Raised for an elevated line, Underground for a metro. They join into one network."},
+		{"label": "Railway", "transit": "railway", "picture": "train", "unlock": "tram", "price": "from $400/stop", "text": "One tool for every railway. A tram along a street, a train over open land. Pick Raised for an elevated line, Underground for a metro. They join into one network."},
 		{"label": "Bus", "transit": "bus", "unlock": "bus", "text": "Cheap. Runs on your roads. A stop beside a footpath pulls in off the road."},
 		{"label": "High-speed train", "transit": "highspeed", "unlock": "highspeed", "text": "Very fast between far stations. A station at the map's edge runs on to the city next door."},
 		{"label": "Ferry", "transit": "ferry", "unlock": "ferry", "text": "Links two shores across the water."},
