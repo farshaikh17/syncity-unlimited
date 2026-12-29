@@ -289,8 +289,12 @@ func _connect_ui() -> void:
 		camera_rig.look_at_point(sim_world.terrain.tile_to_world(tile.x, tile.y), 90.0))
 	budget_panel.land_requested.connect(func(side: String) -> void: world_host.buy_land(side))
 	top_bar.graphs_toggled.connect(func() -> void: graph_panel.toggle_visible())
-	top_bar.demand_toggled.connect(func() -> void: demand_panel.toggle_visible())
+	top_bar.demand_toggled.connect(func() -> void:
+		demand_panel.set_anchor(top_bar._demand_button)
+		demand_panel.toggle_visible())
 	top_bar.menu_requested.connect(func() -> void: main_menu.toggle_visible())
+	top_bar.region_requested.connect(func() -> void: world_host.panel.show_page("Region"))
+	top_bar.settings_requested.connect(func() -> void: main_menu._open("settings"))
 	top_bar.speed_selected.connect(func(spd: int) -> void: _sim_speed = spd)
 	tool_controller.menu_requested.connect(func() -> void:
 		if not windows.close_open():

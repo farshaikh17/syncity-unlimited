@@ -146,6 +146,7 @@ func _run_captures() -> void:
 		shots.append({"name": "ui_transport_stop", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_transport_menu", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_transport_report", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_demand", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		for category: String in ["roads", "homes", "shops", "industry", "power", "water", "services", "transit", "parks", "traffic", "bulldoze", "rewards", "services_right"]:
 			shots.append({"name": "ui_dock_" + category, "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		for name: String in ["ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_parks_release", "ui_road_model_cards", "ui_utility_model_cards", "ui_resources_page", "ui_deposit_coal", "ui_deposit_oil", "ui_music_now_playing", "ui_music_muted", "ui_sample_cities"]:
@@ -174,7 +175,7 @@ func _run_captures() -> void:
 	}
 
 	for shot: Dictionary in shots:
-		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_dock_") or str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]).begins_with("sample_city_") or str(shot["name"]) in ["ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_new_city", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu", "ui_transport_report", "ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_parks_release", "ui_road_model_cards", "ui_utility_model_cards", "ui_resources_page", "ui_deposit_coal", "ui_deposit_oil", "ui_music_now_playing", "ui_music_muted", "ui_sample_cities"])):
+		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_dock_") or str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]).begins_with("sample_city_") or str(shot["name"]) in ["ui_demand", "ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_new_city", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu", "ui_transport_report", "ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_parks_release", "ui_road_model_cards", "ui_utility_model_cards", "ui_resources_page", "ui_deposit_coal", "ui_deposit_oil", "ui_music_now_playing", "ui_music_muted", "ui_sample_cities"])):
 			continue
 		if shot.has("sample") and not _load_sample_for_capture(shot):
 			printerr("[CAPTURE] Could not open sample " + str(shot["sample"]))
@@ -285,7 +286,12 @@ func _apply_shot(shot: Dictionary) -> void:
 		child.visible = show_ui and bool(_hud_visibility[child])
 	(_main.get_node("ProblemIcons") as Node3D).visible = show_ui
 	_info_overlay.set_mode(int(shot["info"]) as InfoViewOverlay.ViewMode)
-	if str(shot["name"]).begins_with("ui_dock_"):
+	if str(shot["name"]) == "ui_demand":
+		(_main.get("windows") as WindowKeeper).close_open()
+		(_main.get_node("MainMenu") as MainMenu).close()
+		_toolbar.open_category("select")
+		(_main.get_node("TopBar") as TopBar)._demand_button.pressed.emit()
+	elif str(shot["name"]).begins_with("ui_dock_"):
 		var category: String = str(shot["name"]).trim_prefix("ui_dock_")
 		(_main.get("windows") as WindowKeeper).close_open()
 		(_main.get_node("MainMenu") as MainMenu).close()
