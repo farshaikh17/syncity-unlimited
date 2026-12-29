@@ -39,6 +39,15 @@ var _route_plans: Dictionary = {}
 var _route_toggle: CheckBox
 var _route_legend: Label
 var _route_summary: Dictionary = {}
+# The shared starter route provider belongs to the city-start branch (#626).
+# Until it lands, the map continues to show recorded routes only.
+const CORRIDOR_PROVIDER: String = "res://sim/region_corridors.gd"
+var _starter_provider: GDScript
+var _starter_thread: Thread
+var _starter_key: Array = []
+var _starter_keys: Dictionary = {}
+var _starter_paths: Dictionary = {}
+var _starter_queue: Array[int] = []
 var _legacy_plans: Array[int] = []
 var _site_profiles: Dictionary = {}
 var _entry_plot: int = -1
@@ -64,6 +73,10 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_release_title_rendering()
+	if _starter_thread != null:
+		_starter_thread.wait_to_finish()
+		_starter_thread = null
+		_starter_key = []
 
 
 ## Do not submit the fully covered 3D city behind the painted main menu.
@@ -177,6 +190,7 @@ func open(p_region: RegionMap, p_world: SimWorld, title_mode: bool = false) -> v
 			_plans.erase(id)
 			_route_plans.erase(id)
 			_route_summary.erase(id)
+	_prepare_starter_routes()
 	_selected = p_region.current_plot if p_world != null else -1
 	_hover = -1
 	_update_buttons()
@@ -188,7 +202,11 @@ func open(p_region: RegionMap, p_world: SimWorld, title_mode: bool = false) -> v
 
 ## One read-only preview per frame, never a full city load or a save write.
 func _process(_delta: float) -> void:
-	if not visible or _region == null or _legacy_plans.is_empty():
+	if not visible or _region == null:
+		return
+	if _title_mode:
+		_step_starter_routes()
+	if _legacy_plans.is_empty():
 		return
 	var id: int = _legacy_plans.pop_front()
 	if _region.backfill_plot_plan(id):
@@ -198,6 +216,109 @@ func _process(_delta: float) -> void:
 	# The refreshed city may be a neighbour of the selected plot.
 	if _selected >= 0 or _hover >= 0:
 		_update_info()
+
+
+## Cache only by the exact terrain and plot geometry used by CityStart.
+## A newly saved player city always replaces the preview with its recorded plan.
+func _prepare_starter_routes() -> void:
+	_starter_keys.clear()
+	_starter_queue.clear()
+	if _starter_provider == null and ResourceLoader.exists(CORRIDOR_PROVIDER):
+		_starter_provider = load(CORRIDOR_PROVIDER) as GDScript
+	if _title_mode and _starter_provider != null:
+		for p: Dictionary in _region.plots:
+			if str(p["status"]) == "player" or not (p["rect"] as Rect2i).has_area():
+				continue
+			var id: int = int(p["id"])
+			var key: Array = [_region.seed_value, _region.land_version, _region.plot_origin(id), _region.plot_dims(id)]
+			_starter_keys[id] = key
+			if not _starter_paths.has(key):
+				_starter_queue.append(id)
+	for key: Array in _starter_paths.keys():
+		if not _starter_keys.values().has(key):
+			_starter_paths.erase(key)
+	_update_route_legend()
+
+
+## Never calculate a terrain path on the UI thread. One immutable request at
+## a time, so closing the menu or switching regions cannot publish stale work.
+func _step_starter_routes() -> void:
+	if _starter_thread != null:
+		if _starter_thread.is_alive():
+			return
+		var result: Variant = _starter_thread.wait_to_finish()
+		_starter_thread = null
+		if result is Dictionary and _starter_keys.values().has(_starter_key):
+			_starter_paths[_starter_key] = result
+		_starter_key = []
+		_update_route_legend()
+		_update_info()
+		_canvas.queue_redraw()
+	if _starter_queue.is_empty():
+		return
+	# Prioritize the plot the player is considering.
+	var id: int = _selected if _starter_queue.has(_selected) else _starter_queue.front()
+	_starter_queue.erase(id)
+	var key: Array = _starter_keys[id]
+	if _starter_paths.has(key):
+		return
+	_starter_key = key
+	_starter_thread = Thread.new()
+	if _starter_thread.start(_calculate_starter.bind(_starter_provider, key)) != OK:
+		_starter_thread = null
+		_starter_key = []
+		_update_route_legend()
+
+
+static func _calculate_starter(provider: GDScript, key: Array) -> Dictionary:
+	# RegionLand is private to this worker. Mumbai's read-only DEM is already
+	# initialized by _make_landscape on the main thread.
+	var land: RegionLand = RegionLand.new(int(key[0]), int(key[1]))
+	var result: Dictionary = provider.call("plan", land, key[2], key[3])
+	var packed: Dictionary = {}
+	for kind: String in ["highways", "rails"]:
+		var paths: Array[PackedVector2Array] = []
+		for path: Array in result[kind]:
+			if path.size() >= 2:
+				paths.append(_starter_polyline(path, key[3]))
+		packed[kind] = paths
+	return packed
+
+
+## Keep turns, not thousands of collinear tile centres; extend only a boundary
+## endpoint by half a tile so matching entrances on adjacent plots meet.
+static func _starter_polyline(path: Array, dims: Vector2i) -> PackedVector2Array:
+	var points: PackedVector2Array = PackedVector2Array()
+	for i: int in range(path.size()):
+		var t: Vector2i = path[i]
+		if i > 0 and i < path.size() - 1 and t - path[i - 1] == path[i + 1] - t:
+			continue
+		var centre: Vector2 = Vector2(t) + Vector2(0.5, 0.5)
+		if i == 0 or i == path.size() - 1:
+			if t.x == 0:
+				centre.x = 0
+			elif t.x == dims.x - 1:
+				centre.x = dims.x
+			if t.y == 0:
+				centre.y = 0
+			elif t.y == dims.y - 1:
+				centre.y = dims.y
+		points.append(centre / Vector2(dims))
+	return points
+
+
+func _draw_starter(id: int, rect: Rect2) -> void:
+	if not _starter_keys.has(id) or not _starter_paths.has(_starter_keys[id]):
+		return
+	var routes: Dictionary = _starter_paths[_starter_keys[id]]
+	for kind: String in ["highways", "rails"]:
+		var color: Color = Color("#f0d394") if kind == "highways" else Color("#e3ded1")
+		color.a = 0.62
+		for path: PackedVector2Array in routes[kind]:
+			var points: PackedVector2Array = PackedVector2Array()
+			for t: Vector2 in path:
+				points.append(rect.position + t * rect.size)
+			_canvas.draw_polyline(points, color, 2.0, true)
 
 
 func hide_title() -> void:
@@ -250,7 +371,7 @@ func _build() -> void:
 	foot.add_child(_info)
 	_route_toggle = CheckBox.new()
 	_route_toggle.text = "Highlight highways and railways"
-	_route_toggle.tooltip_text = "Dim buildings and minor streets to see the recorded transport routes."
+	_route_toggle.tooltip_text = "Dim buildings and minor streets to see the transport routes."
 	_route_toggle.toggled.connect(func(_on: bool) -> void:
 		_update_route_legend()
 		_canvas.queue_redraw())
@@ -445,6 +566,13 @@ func _update_info() -> void:
 			_info.text += "\nRecorded routes: " + (" and ".join(names) if not names.is_empty() else "no highway or railway")
 		elif str(p["status"]) != "player":
 			_info.text += "\nNo recorded routes for this plot."
+			if _starter_keys.has(id):
+				var key: Array = _starter_keys[id]
+				if _starter_paths.has(key):
+					var routes: Dictionary = _starter_paths[key]
+					_info.text += "\nStarter route preview: " + ("highway and railway" if not routes["highways"].is_empty() else "no shared route")
+				else:
+					_info.text += "\nChecking starter routes…"
 			# Regional ports are recorded edge tiles, not historic highways or railways.
 			# The simulation may lay a short stub here when the city is founded.
 			var road_entries: Dictionary = {}
@@ -493,6 +621,8 @@ func _draw_map() -> void:
 			_canvas.draw_texture_rect(textures[int(p["id"])] as Texture2D, r, false)
 		else:
 			_draw_skyline(p, r)
+		if _title_mode and status != "player":
+			_draw_starter(int(p["id"]), r)
 		_canvas.draw_rect(r, border, false, 2.0 if (is_cur or is_sel) else 1.0)
 		if not _title_mode:
 			_draw_richness(p, r)
@@ -537,6 +667,10 @@ static func _entry_points(rect: Rect2, dims: Vector2i, tiles: Array[Vector2i]) -
 
 func _update_route_legend() -> void:
 	_route_legend.text = "Gold: highway · White: railway\nGold/white: both in one map cell\nOnly recorded routes are shown."
+	if _starter_provider != null:
+		_route_legend.text = "Gold: highway · White: railway\nFaded: planned starter routes"
+		if _starter_thread != null or not _starter_queue.is_empty():
+			_route_legend.text += " (calculating…)"
 	if not _route_toggle.button_pressed:
 		_route_legend.text += "\nLighter buildings: taller · Bright green: parks/open space"
 

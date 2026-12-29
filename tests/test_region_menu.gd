@@ -7,6 +7,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_city_footprint_detail(assert_fn)
 	_test_region_reopen_cache(assert_fn)
 	_test_road_entry_info(assert_fn)
+	_test_starter_routes(assert_fn)
 	_test_title_rendering(assert_fn)
 	_test_region_save_guards(assert_fn)
 	var mumbai: RegionMap = RegionMap.new()
@@ -607,3 +608,49 @@ static func _test_region_save_guards(assert_fn: Callable) -> void:
 	app.notices.free()
 	host.free()
 	app.free()
+
+
+## Exact path projection and save precedence, independent of the optional
+## city-start dependency; additionally exercise its real worker once present.
+static func _test_starter_routes(assert_fn: Callable) -> void:
+	var points: PackedVector2Array = RegionScreen._starter_polyline(
+		[Vector2i(4, 0), Vector2i(4, 1), Vector2i(4, 2), Vector2i(5, 2), Vector2i(5, 3)], Vector2i(8, 4))
+	assert_fn.call(points == PackedVector2Array([Vector2(4.5 / 8, 0), Vector2(4.5 / 8, 2.5 / 4), Vector2(5.5 / 8, 2.5 / 4), Vector2(5.5 / 8, 1)]), "Starter preview: exact turns and shared border points")
+	var region: RegionMap = RegionMap.new()
+	region.generate(RegionLand.MUMBAI_SEED)
+	var screen: RegionScreen = RegionScreen.new()
+	screen.open(region, null, true)
+	if not ResourceLoader.exists(RegionScreen.CORRIDOR_PROVIDER):
+		assert_fn.call(screen._starter_queue.is_empty() and screen._route_legend.text.contains("Only recorded routes"), "Starter preview: missing dependency shows honest recorded-only fallback")
+	else:
+		assert_fn.call(not screen._starter_queue.is_empty() and screen._starter_paths.is_empty(), "Starter preview: paths queued without blocking menu opening")
+		var id: int = screen._starter_queue.front()
+		var key: Array = screen._starter_keys[id]
+		screen._selected = id
+		screen._step_starter_routes()
+		assert_fn.call(screen._starter_thread != null, "Starter preview: selected plot starts on worker")
+		if screen._starter_thread != null:
+			var deadline: int = Time.get_ticks_msec() + 15000
+			while screen._starter_thread.is_alive() and Time.get_ticks_msec() < deadline:
+				OS.delay_msec(10)
+			assert_fn.call(not screen._starter_thread.is_alive(), "Starter preview: worker finishes")
+			screen._starter_queue.clear()
+			screen._step_starter_routes()
+			assert_fn.call(screen._starter_paths.has(key), "Starter preview: worker publishes exact plot key")
+			var provider: GDScript = load(RegionScreen.CORRIDOR_PROVIDER) as GDScript
+			var expected: Dictionary = provider.call("preview_plot", region, id)
+			var actual: Dictionary = screen._starter_paths.get(key, {})
+			var matches: bool = not actual.is_empty()
+			for kind: String in ["highways", "rails"]:
+				var projected: Array[PackedVector2Array] = []
+				for path: Array in expected[kind]:
+					projected.append(RegionScreen._starter_polyline(path, region.plot_dims(id)))
+				matches = matches and actual.get(kind) == projected
+			assert_fn.call(matches, "Starter preview: same real paths as new-city provider")
+			screen.open(region, null, true)
+			assert_fn.call(screen._starter_paths.has(key) and not screen._starter_queue.has(id), "Starter preview: same land and geometry reuse calculation")
+			region.plots[id]["status"] = "player"
+			screen.open(region, null, true)
+			assert_fn.call(not screen._starter_keys.has(id) and not screen._starter_paths.has(key), "Starter preview: saved cities always suppress planned routes")
+	screen._exit_tree()
+	screen.free()
