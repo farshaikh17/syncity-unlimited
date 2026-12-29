@@ -8,6 +8,10 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 // Same building, same look, always: the choice comes from the building's position, never from chance.
 
 global uniform float sky_sun_elevation;
+global uniform float city_green_roofs; // 1 while the Roof Gardens policy is on
+
+uniform sampler2D planted_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D shingle_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 
 uniform int mode = 0;
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -119,13 +123,19 @@ void fragment() {
 
 	if (is_roof) {
 		vec3 rc = roof_palette(idh2);
+		// Green roofs use the approved planting: those already green, and every tower while the Roof Gardens policy is on.
+		bool planted = (mode == 0 && idh2 >= 0.92) || (mode == 1 && city_green_roofs > 0.5);
+		if (planted) rc = texture(planted_tex, v_pos.xz * 0.5 + v_id).rgb;
+		// The brown tiled roofs are wooden shingles.
+		bool shingled = mode == 0 && idh2 >= 0.56 && idh2 < 0.68;
+		if (shingled) rc = texture(shingle_tex, v_pos.xz * 0.5 + v_id).rgb;
 		vec2 hs = half_size * v_sc.xz;
 		float edge = min(hs.x - abs(v_pos.x), hs.y - abs(v_pos.z));
 		rc = roof_things(rc, v_pos.xz, idh, edge);
 		// Low parapet round the edge in a darker shade of the roof, never white.
 		float par = step(edge, 0.55);
 		rc = mix(rc, rc * 0.62 + vec3(0.06), par);
-		if (mode == 0 && has_tex) {
+		if (mode == 0 && has_tex && !planted && !shingled) {
 			float l = dot(texture(albedo_tex, UV).rgb, vec3(0.3, 0.55, 0.15));
 			rc *= 0.75 + 0.5 * l;
 		}

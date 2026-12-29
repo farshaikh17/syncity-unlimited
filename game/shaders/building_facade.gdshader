@@ -8,6 +8,12 @@ uniform float late_night = 0.0;
 uniform float abandoned_mode = 0.0;
 global uniform float weather_wet;
 global uniform float weather_snow;
+global uniform float city_green_roofs; // 1 while the Roof Gardens policy is on
+
+// The owner's approved textures, 2 m to a tile.
+uniform sampler2D shingle_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D timber_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D planted_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 
 // Vertex encoding:
 // COLOR.rgb = base sRGB material tint
@@ -87,6 +93,10 @@ void fragment() {
 		}
 		base_c *= 0.90 + n_wide * 0.14 + (n_fine - 0.5) * 0.07;
 		rough = 0.88;
+		// About one house in three is clad in timber boards.
+		if (style_c < 0.25 && own_free > 0.0 && is_wall > 0.5 && fract(v_own.x * 7.31 + b_seed * 3.7) < 0.34) {
+			base_c = texture(timber_tex, vec2(uv_m.x, -uv_m.y) * 0.5).rgb * (0.94 + n_wide * 0.12);
+		}
 	} else if (kind < 0.26) {
 		vec3 clay = pick5(vec3(0.33, 0.12, 0.075), vec3(0.44, 0.20, 0.11), vec3(0.21, 0.095, 0.070), vec3(0.52, 0.37, 0.22), vec3(0.37, 0.17, 0.12), v_own.x);
 		base_c = mix(base_c, clay, own_free);
@@ -118,6 +128,11 @@ void fragment() {
 			float pond = smoothstep(0.52, 0.74, noise2(uv_m * 0.23 + b_seed * 7.0 + v_own.z * 31.0));
 			base_c *= (0.90 + hash21(vec2(strip, b_seed * 90.0)) * 0.12 + (n_fine - 0.5) * 0.14) * (1.0 - joint * 0.22) * (1.0 - pond * 0.26);
 			rough = mix(0.90, 0.62, pond);
+			// The Roof Gardens policy plants the flat roofs of shops, flats and offices (not homes or works).
+			if (city_green_roofs > 0.5 && style_c > 0.25 && style_c < 0.95 && abandoned_mode < 0.5) {
+				base_c = texture(planted_tex, v_world_pos.xz * 0.5).rgb;
+				rough = 0.95;
+			}
 		} else {
 			vec3 tile = pick5(vec3(0.34, 0.12, 0.065), vec3(0.17, 0.105, 0.075), vec3(0.090, 0.105, 0.125), vec3(0.25, 0.10, 0.065), vec3(0.17, 0.165, 0.155), v_own.y);
 			base_c = mix(base_c, tile, own_free);
@@ -127,6 +142,14 @@ void fragment() {
 			float own_tile = hash21(vec2(floor(uv_m.x * 1.45 + mod(row, 2.0) * 0.5), row) + b_seed * 5.0) * 0.20 - 0.10;
 			base_c *= (0.86 + n_wide * 0.20 + (n_fine - 0.5) * 0.08) * mix(0.96, mix(0.74, 1.0, shingle) + own_tile, near);
 			rough = 0.80;
+			// About half the houses with a sloping roof have wooden shingles, laid up the slope.
+			bool wooden = abs(style_c - 0.12) < 0.02; // garden sheds
+			if (style_c < 0.25 && v_world_norm.y > 0.2 && v_world_norm.y < 0.93 && (wooden || (own_free > 0.0 && fract(v_own.y * 5.17 + b_seed * 1.9) < 0.5))) {
+				vec2 across = normalize(vec2(-v_world_norm.z, v_world_norm.x));
+				float up = v_world_pos.y / length(v_world_norm.xz);
+				base_c = texture(shingle_tex, vec2(dot(v_world_pos.xz, across), -up) * 0.5).rgb * (0.92 + n_wide * 0.16);
+				rough = 0.90;
+			}
 		}
 	} else if (kind < 0.72) {
 		float bay = v_own.z < 0.34 ? 1.1 : 2.2;
@@ -291,6 +314,10 @@ void fragment() {
 		float snow_r = clamp(weather_snow * up_face * (0.62 + 0.36 * noise2(v_world_pos.xz * 0.6)), 0.0, 1.0);
 		base_c = mix(base_c, vec3(0.80, 0.83, 0.89), snow_r);
 		rough = mix(rough, 0.7, snow_r);
+	}
+	if (abs(style_c - 0.12) < 0.02 && kind > 0.86 && kind < 0.96 && is_wall > 0.5) {
+		base_c = texture(timber_tex, vec2(uv_m.x, -uv_m.y) * 0.5).rgb;
+		rough = 0.9;
 	}
 	ALBEDO = clamp(base_c, vec3(0.0), vec3(1.0));
 	ROUGHNESS = rough;

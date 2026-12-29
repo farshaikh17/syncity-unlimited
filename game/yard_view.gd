@@ -34,6 +34,8 @@ const LOOKS: Dictionary = {
 
 var sim_world: SimWorld
 var facade_material: Material
+## A style number the building shader reads as "boards for walls, wooden shingles on the roof".
+const WOODEN: float = 0.12
 var _chunks: Dictionary = {} # Vector2i -> MeshInstance3D
 var _dirty: Dictionary = {}
 var _job: Dictionary = {} # the chunk being drawn: {"chunk", "st", "i", "any", "trees", "sites"}
@@ -459,8 +461,8 @@ func _draw_tile(st: SurfaceTool, t: Vector2i, lot: Dictionary, allow_trees: bool
 					for r: int in range(3):
 						O.add_box(st, base + Vector3(-1.5 + 1.5 * float(r), 0.25, 1.0), Vector3(0.9, 0.3, 3.2), Color(0.32, 0.24, 0.14), O.MAT_LAWN, 0.0, sd)
 				if _rnd(t.x, t.y, 3) < 0.15:
-					O.add_box(st, base + Vector3(-2.0, 1.0, -2.0), Vector3(2.4, 2.0, 2.0), Color(0.62, 0.52, 0.38), O.MAT_TRIM, 0.0, sd, O.MAT_ROOF)
-					O.add_gable_roof(st, base + Vector3(-2.0, 2.0, -2.0), 2.4, 2.0, 0.7, Color(0.38, 0.33, 0.30), Color(0.62, 0.52, 0.38), O.MAT_TRIM, 0.0, sd, 0.15)
+					O.add_box(st, base + Vector3(-2.0, 1.0, -2.0), Vector3(2.4, 2.0, 2.0), Color(0.62, 0.52, 0.38), O.MAT_TRIM, WOODEN, sd, O.MAT_ROOF)
+					O.add_gable_roof(st, base + Vector3(-2.0, 2.0, -2.0), 2.4, 2.0, 0.7, Color(0.38, 0.33, 0.30), Color(0.62, 0.52, 0.38), O.MAT_TRIM, WOODEN, sd, 0.15)
 				elif allow_trees and _rnd(t.x, t.y, 4) < 0.7:
 					O.add_mini_tree(st, base + Vector3((_rnd(t.x, t.y, 5) - 0.5) * 4.0, 0.1, (_rnd(t.x, t.y, 6) - 0.5) * 4.0), 3.8 + 2.0 * _rnd(t.x, t.y, 7), Color(0.22, 0.31 + 0.06 * sd, 0.12), sd)
 					trees = 1
