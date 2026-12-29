@@ -17,7 +17,7 @@ const CHECKS: Array[Dictionary] = [
 	{"key": "fires", "text": "Buildings can catch fire", "tip": "Fire engines answer from fire stations. Off: nothing burns, and fires now burning go out"},
 	{"key": "smoke", "text": "Smoke from chimneys", "tip": "Factories and power plants. Off: no smoke is drawn"},
 	{"key": "can_resign", "text": "The state can ask you to resign over debt", "tip": "After two warning letters you may be asked to leave the city"},
-	{"key": "unlimited_money", "text": "Unlimited money", "tip": "A cheat. The Cheats button in the game has more"},
+	{"key": "unlimited_money", "text": "Unlimited money (cheat: permanently blocks new achievements in this city)", "tip": "Previously earned achievements stay. Turning this off cannot restore eligibility."},
 ]
 
 

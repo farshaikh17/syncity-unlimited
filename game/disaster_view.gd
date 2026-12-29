@@ -169,6 +169,7 @@ func _on_change(ev: Dictionary, kind: String, phase: String) -> void:
 		"earthquake":
 			_shake = SHAKE_SECONDS * clampf((float(ev.get("magnitude", 5.0)) - 3.0) / 4.0, 0.4, 1.2)
 		"meteor":
+			_meteor.scale = Vector3.ONE * float(ev.get("radius", DisasterSystem.METEOR_RADIUS)) / DisasterSystem.METEOR_RADIUS
 			_meteor_target = ground
 			_meteor_t = 0.0
 			_meteor.visible = true

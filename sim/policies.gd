@@ -6,6 +6,11 @@ const DEFAULT_PATH: String = "res://data/policies.json"
 
 var defs: Array[Dictionary] = []
 var active: Array[String] = []
+## One-time charge per newly arriving rich resident, not a recurring property tax.
+const MAX_STAMP_DUTY: int = 500
+var stamp_duty_rate: int = 0
+var stamp_duty_pending: int = 0
+
 var _totals: Dictionary = {} # effect name -> summed value of all active rules
 
 
@@ -76,3 +81,21 @@ func monthly_cost(population: int) -> int:
 	for id: String in active:
 		total += monthly_cost_of(get_def(id), population)
 	return total
+
+
+## At the maximum duty, half as many prospective rich arrivals move in (rounded to whole people).
+func stamp_arrivals(tier: int, proposed: int) -> int:
+	if tier != 3 or proposed <= 0:
+		return maxi(0, proposed)
+	return ceili(float(proposed) * (1.0 - float(stamp_duty_rate) / (2.0 * MAX_STAMP_DUTY)))
+
+
+func record_stamp_arrivals(tier: int, arrived: int) -> void:
+	if tier == 3:
+		stamp_duty_pending += maxi(0, arrived) * stamp_duty_rate
+
+
+func settle_stamp_duty() -> int:
+	var received: int = stamp_duty_pending
+	stamp_duty_pending = 0
+	return received

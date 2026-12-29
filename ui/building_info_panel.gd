@@ -10,12 +10,20 @@ var _sim_world: SimWorld
 var _panel: PanelContainer
 var _title_label: Label
 var _body_label: Label
+var _stop_label: Label
 var _picture: CardPicture
 var _rows: GridContainer
 var _likes_box: VBoxContainer
 var _dislikes_box: VBoxContainer
 var _problem_label: Label
+var _growth_box: VBoxContainer
+var _growth_reason: Label
+var _growth_action: Label
+var _detail_scroll: ScrollContainer
+var _detail_content: VBoxContainer
+var _header: HBoxContainer
 var _extensions: ExtensionList
+var _extension_view: ExtensionView
 var _road_actions: RoadActions
 var _details: Button
 var _details_tile: Vector2i = Vector2i(-1, -1)
@@ -23,7 +31,8 @@ var _selected_tile: Vector2i = Vector2i(-1, -1)
 var _controller: ToolController
 
 
-func setup(p_world: SimWorld, p_controller: ToolController) -> void:
+func setup(p_world: SimWorld, p_controller: ToolController, p_extension_view: ExtensionView = null) -> void:
+	_extension_view = p_extension_view
 	_sim_world = p_world
 	_controller = p_controller
 	_build_ui()
@@ -40,12 +49,24 @@ func inspect_tile(tile: Vector2i) -> void:
 	if _sim_world == null or _panel == null:
 		return
 	if _inspect_public_building(tile):
+		_show_stop(tile)
 		return
 	var q: Dictionary = Query.at(_sim_world, tile)
 	if int(q["kind"]) == Query.Kind.NONE:
-		_hide()
+		if not _sim_world.transit.stop_report(_sim_world, tile).is_empty() or _sim_world.transit.pending_stops.has(tile):
+			_show(tile, "Transport stop")
+			_picture.visible = false
+			_problem_label.visible = false
+			_fill_rows([])
+			_fill_factors(_likes_box, "", [], UiTheme.GOOD)
+			_fill_factors(_dislikes_box, "", [], UiTheme.BAD)
+			_show_stop(tile)
+			route_changed.emit([])
+		else:
+			_hide()
 		return
 	_show(tile, str(q["title"]))
+	_show_stop(tile)
 	if int(q["kind"]) == Query.Kind.ROAD:
 		_show_road(tile, q)
 		return
@@ -58,6 +79,15 @@ func inspect_tile(tile: Vector2i) -> void:
 	_problem_label.text = str(q["verdict"])
 	_problem_label.visible = true
 	_problem_label.add_theme_color_override("font_color", UiTheme.GOOD if bool(q["verdict_ok"]) else UiTheme.WARN)
+	var growth: Dictionary = q.get("growth", {})
+	_growth_box.visible = not growth.is_empty()
+	if _growth_box.visible:
+		# The old generic all-clear was less specific than the real growth gates.
+		if _problem_label.text.begins_with("Everything needed is here"):
+			_problem_label.visible = false
+		_growth_reason.text = str(growth["reason"])
+		_growth_reason.add_theme_color_override("font_color", UiTheme.GOOD if bool(growth["ok"]) else UiTheme.WARN)
+		_growth_action.text = "What you can do: " + str(growth["action"])
 	route_changed.emit(q["route"] as Array)
 
 
@@ -210,12 +240,17 @@ func _add_staff_lines(building: Dictionary, lines: PackedStringArray) -> void:
 
 
 func _show(tile: Vector2i, title: String) -> void:
+	if _selected_tile != tile:
+		_detail_scroll.scroll_vertical = 0
 	_selected_tile = tile
+	_growth_box.visible = false
 	_clear_reach()
 	_panel.visible = true
 	_shrink_later()
 	_body_label.visible = false
+	_stop_label.visible = false
 	_extensions.visible = false
+	_clear_upgrade_preview()
 	_road_actions.visible = false
 	_details.visible = false
 	_rows.visible = true
@@ -227,10 +262,19 @@ func _shrink_later() -> void:
 	if not is_inside_tree():
 		return
 	await get_tree().process_frame
+	if not is_instance_valid(_panel) or not _panel.visible:
+		return
+	var viewport_height: float = get_viewport().get_visible_rect().size.y
+	var remaining: float = viewport_height - UiTheme.WINDOW_TOP - UiTheme.DESK_HEIGHT - 50.0 - _header.get_combined_minimum_size().y
+	if _growth_box.visible:
+		remaining -= _growth_box.get_combined_minimum_size().y + 8.0
+	_detail_scroll.custom_minimum_size = Vector2(maxf(340.0, _detail_content.get_combined_minimum_size().x + 12.0),
+		minf(_detail_content.get_combined_minimum_size().y, maxf(80.0, remaining)))
 	_panel.size = Vector2.ZERO
 
 
 func _hide() -> void:
+	_clear_upgrade_preview()
 	_clear_reach()
 	_panel.visible = false
 	route_changed.emit([])
@@ -265,16 +309,41 @@ func _build_ui() -> void:
 	add_child(_panel)
 
 	var vbox: VBoxContainer = VBoxContainer.new()
-	vbox.custom_minimum_size = Vector2(280, 0)
+	vbox.custom_minimum_size = Vector2(340, 0)
 	_panel.add_child(vbox)
 	var header: HBoxContainer = HBoxContainer.new()
+	_header = header
 	vbox.add_child(header)
 	_title_label = UiTheme.label("", 18)
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	header.add_child(_title_label)
 	header.add_child(UiTheme.close_button(_hide))
-	# The answer first: is anything wrong here, and what to do about it.
+	# Keep the main diagnosis above the scrolling facts, even on a laptop.
+	_growth_box = VBoxContainer.new()
+	_growth_box.add_theme_constant_override("separation", 5)
+	_growth_box.visible = false
+	vbox.add_child(_growth_box)
+	_growth_box.add_child(UiTheme.label("Why isn't this growing?", 15))
+	_growth_reason = UiTheme.label("", 15)
+	_growth_reason.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_growth_box.add_child(_growth_reason)
+	_growth_action = UiTheme.label("", 14)
+	_growth_action.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_growth_box.add_child(_growth_action)
+	_growth_box.add_child(HSeparator.new())
+	_detail_scroll = ScrollContainer.new()
+	_detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_detail_scroll.custom_minimum_size = Vector2(340, 200)
+	vbox.add_child(_detail_scroll)
+	_detail_content = VBoxContainer.new()
+	_detail_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_detail_scroll.add_child(_detail_content)
+	vbox = _detail_content
+	_stop_label = UiTheme.label("", 14)
+	_stop_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_stop_label.visible = false
+	vbox.add_child(_stop_label)
 	_problem_label = UiTheme.label("", 14)
 	_problem_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(_problem_label)
@@ -318,7 +387,18 @@ func _build_ui() -> void:
 	_extensions = ExtensionList.new()
 	_extensions.visible = false
 	_extensions.added.connect(inspect_tile)
+	_extensions.preview_requested.connect(func(tile: Vector2i, id: String, spot: Vector2i) -> void:
+		if is_instance_valid(_extension_view):
+			_extension_view.show_preview(tile, id, spot)
+	)
+	_extensions.preview_cleared.connect(_clear_upgrade_preview)
+	_panel.visibility_changed.connect(func() -> void:
+		if not _panel.is_visible_in_tree():
+			_clear_upgrade_preview()
+	)
 	vbox.add_child(_extensions)
+	if is_inside_tree():
+		get_viewport().size_changed.connect(_shrink_later)
 
 ## The window that WindowKeeper opens and closes one at a time.
 func get_window_control() -> Control:
@@ -328,3 +408,19 @@ func get_window_control() -> Control:
 func close() -> void:
 	if _panel != null:
 		_hide()
+
+
+func _clear_upgrade_preview() -> void:
+	if is_instance_valid(_extension_view):
+		_extension_view.clear_preview()
+
+
+## Persistent, click-open stop facts, without hiding the clicked road or building's existing controls.
+func _show_stop(tile: Vector2i) -> void:
+	var report: Dictionary = _sim_world.transit.stop_report(_sim_world, tile)
+	if not report.is_empty():
+		_stop_label.text = "Transport stop\n%s\n%s riders/day · %s residents within walking distance\nCapacity: %s people/hour" % [", ".join(report["names"] as Array), UiTheme.number(int(report["users"])), UiTheme.number(int(report["walkers"])), UiTheme.number(int(report["capacity"]))]
+		_stop_label.visible = true
+	elif _sim_world.transit.pending_stops.has(tile):
+		_stop_label.text = "Bus stop\nWaiting for another stop on a connected road."
+		_stop_label.visible = true

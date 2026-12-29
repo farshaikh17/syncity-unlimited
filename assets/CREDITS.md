@@ -18,7 +18,7 @@ No assets, textures, meshes, or formats were copied from EA, Maxis, Paradox, or 
 | `assets/models/ind_mid.glb` | Medium-density factory hall (silo, annex, dual smokestacks) | Syncity Unlimited | CC0 1.0 |
 | `assets/models/ind_high.glb` | High-density industrial complex (cooling towers, pipe gantry, stacks) | Syncity Unlimited | CC0 1.0 |
 | `assets/icon/icon.png`, `assets/icon/icon.ico` | Game icon, drawn in code for this game | Syncity Unlimited | CC0 1.0 |
-| `assets/cards/*.png` | Pictures for the build menu, drawn from the game's own models by `tools/make_card_pictures.gd`; road cards use the actual road mesh via `tools/make_road_card_pictures.gd` | Syncity Unlimited | CC0 1.0 |
+| `assets/cards/*.png` | Pictures for the build menu, drawn from the game's own models by `tools/make_card_pictures.gd`; road cards use actual road meshes via `tools/make_road_card_pictures.gd`, transit and additional utility/landmark cards via `tools/make_transit_card_pictures.gd` | Syncity Unlimited | CC0 1.0 |
 | `assets/showcase/title.city` | The city behind the main menu, built with the game itself | Syncity Unlimited | CC0 1.0 |
 | `assets/showcase/sample_*.city` | Sample cities for every map type and Mumbai, built through the game command bus by `tools/sample_city.gd` | Syncity Unlimited | CC0 1.0 |
 | `assets/fonts/Overpass-*.ttf` | Overpass typeface, from github.com/RedHatOfficial/Overpass | Red Hat and the Overpass authors | SIL Open Font License 1.1 (`assets/fonts/OFL.txt`) |

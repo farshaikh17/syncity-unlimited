@@ -7,6 +7,7 @@ const SCHOOL: Vector2i = Vector2i(10, 7)
 
 static func run(assert_fn: Callable) -> void:
 	_test_build_and_effect(assert_fn)
+	_test_player_choice_and_preview(assert_fn)
 	_test_bulldoze(assert_fn)
 	_test_plant(assert_fn)
 	_test_save(assert_fn)
@@ -127,3 +128,54 @@ static func _test_farms_and_mines(assert_fn: Callable) -> void:
 	var land: SimWorld = _city()
 	var plain: int = land.deposits.catchment(Vector2i(20, 20), Vector2i(3, 3)).get_area()
 	assert_fn.call(land.deposits.catchment(Vector2i(20, 20), Vector2i(3, 3), 2).get_area() > plain, "A barn lets a farm use more land")
+
+
+static func _test_player_choice_and_preview(check: Callable) -> void:
+	var world: SimWorld = _city()
+	var school: Dictionary = Extensions.building_at(world, SCHOOL)
+	var sides: Dictionary = Extensions.side_spots(world, school)
+	check.call(sides.has("Left") and sides.has("Right") and sides.has("Behind"), "Upgrades: free sides are named relative to the road")
+	var chosen: Vector2i = sides.get("Right", Extensions.AUTO_SPOT)
+	var funds: int = world.funds
+	var view: ExtensionView = ExtensionView.new()
+	view.setup(world, null)
+	var list: ExtensionList = ExtensionList.new()
+	list.preview_requested.connect(view.show_preview)
+	list.preview_cleared.connect(view.clear_preview)
+	list.show_for(world, SCHOOL)
+	var pick: OptionButton = list.find_children("*", "OptionButton", true, false)[0] as OptionButton
+	var buy: Button = list.find_children("*", "Button", true, false).filter(func(n: Node) -> bool: return n is Button and (n as Button).text.begins_with("Buy"))[0] as Button
+	check.call(pick.get_item_text(pick.selected) == "Choose side" and buy.disabled, "Upgrades: player must choose the side before paying")
+	for i: int in range(pick.item_count):
+		if pick.get_item_text(i) == "Right":
+			pick.select(i)
+			pick.item_selected.emit(i)
+	var ghost: Node3D = view.get_node_or_null("UpgradePreview") as Node3D
+	check.call(ghost != null and view.get_count() == 0 and world.funds == funds, "Upgrades: choosing a side previews without buying")
+	if ghost != null:
+		var part: MeshInstance3D = ghost.get_child(0) as MeshInstance3D
+		var price: Label3D = ghost.get_child(1) as Label3D
+		var ts: float = world.terrain.tile_size
+		check.call(part.mesh == LandmarkBuilder.get_mesh("class_wing", Vector2i.ONE, ts) and is_equal_approx(part.position.x, (chosen.x + 0.5) * ts) and is_equal_approx(part.position.z, (chosen.y + 0.5) * ts), "Upgrades: preview uses the exact mesh and destination")
+		check.call(price.text.contains("$900") and (part.material_override as StandardMaterial3D).albedo_color.a < 1.0, "Upgrades: the translucent part displays its price")
+	buy.mouse_exited.emit()
+	check.call(view.get_node_or_null("UpgradePreview") == null, "Upgrades: leaving the row removes the preview")
+	buy.mouse_entered.emit()
+	buy.pressed.emit()
+	check.call(view.get_count() == 1 and view.get_node_or_null("UpgradePreview") == null and world.funds == funds - 900, "Upgrades: purchase replaces the ghost with a permanent paid part")
+	check.call((school["extensions"][0] as Dictionary)["tile"] == chosen, "Upgrades: the part stays at the chosen side")
+	var remaining: int = world.funds
+	check.call(not world.command_bus.extend(SCHOOL, "class_wing", chosen) and world.funds == remaining, "Upgrades: a stale or occupied choice cannot charge or relocate")
+	check.call(not world.command_bus.extend(SCHOOL, "class_wing", Vector2i(30, 30)), "Upgrades: a remote tile cannot be chosen")
+	var path: String = "user://test_player_upgrade.city"
+	check.call(SaveLoad.save_to_file(world, path), "Upgrades: selected side saves")
+	var loaded: SimWorld = SaveLoad.load_from_file(path)
+	DirAccess.remove_absolute(path)
+	check.call(Extensions.building_at(loaded, chosen).get("def_id") == "elementary_school", "Upgrades: selected side is restored from save")
+	list.show_for(world, Vector2i(30, 30))
+	check.call(not list.visible, "Upgrades: non-public tiles have no upgrade controls")
+	list.free()
+	view.free()
+	for id: String in FutureLandmarks.SECTIONS + FutureLandmarks.CROWNS:
+		var mesh: ArrayMesh = FutureLandmarks.upgrade_mesh(id, Vector2i(6, 6), 8.0, 2)
+		check.call(mesh.get_surface_count() > 0 and mesh.get_aabb().position.y >= FutureLandmarks.PODIUM_H + 2 * FutureLandmarks.SECTION_H - 1.0, "Upgrades: %s preview draws only the new tower part at its level" % id)

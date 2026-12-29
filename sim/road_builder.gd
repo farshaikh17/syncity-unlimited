@@ -23,8 +23,11 @@ static func place(world: SimWorld, payload: Dictionary) -> bool:
 	var locked: String = _locked_feature(world, road_type, level, bool(payload.get("one_way", false)))
 	if not locked.is_empty():
 		return world._fail_action("Locked: reach the next milestone to unlock %s" % locked)
+	var bridge_style: String = str(payload.get("bridge_style", BridgeTypes.DEFAULT))
+	if not BridgeTypes.valid(bridge_style):
+		return world._fail_action("Unknown bridge type")
 	var offsets: Dictionary = RoadShapes.true_offsets(shape, start, end, via, line) if level == RoadGraph.LEVEL_GROUND else {}
-	return _build(world, line, road_type, {"line": offsets, "level": level, "one_way": bool(payload.get("one_way", false)), "upgrade": bool(payload.get("upgrade", false))})
+	return _build(world, line, road_type, {"line": offsets, "bridge_style": bridge_style, "level": level, "one_way": bool(payload.get("one_way", false)), "upgrade": bool(payload.get("upgrade", false))})
 
 
 static func place_roundabout(world: SimWorld, payload: Dictionary) -> bool:
@@ -447,7 +450,9 @@ static func _build(world: SimWorld, line: Array[Vector2i], road_type: String, op
 			return world._fail_action(SanctuarySystem.PROTECTED)
 		_:
 			return world._fail_action("Cannot build road there")
-	var cost: int = int(info["cost"])
+	var style: String = str(opts.get("bridge_style", BridgeTypes.DEFAULT))
+	var extra: int = BridgeTypes.build_extra(world.road_graph, line, road_type, level, style)
+	var cost: int = int(info["cost"]) + extra
 	if world.funds < cost:
 		return world._fail_action("Not enough funds (need $%d, have $%d)" % [cost, world.funds])
 	var earth: Dictionary = info["earth"] as Dictionary
@@ -461,7 +466,11 @@ static func _build(world: SimWorld, line: Array[Vector2i], road_type: String, op
 		Earthworks.apply(world, land)
 		return world._fail_action("Road already exists there")
 	world.last_action_error = ""
-	world.funds -= int(res.get("cost", 0)) + int(earth["cost"])
+	world.funds -= int(res.get("cost", 0)) + int(earth["cost"]) + extra
+	if level == RoadGraph.LEVEL_BRIDGE:
+		for t: Vector2i in changed:
+			if world.road_graph.get_level(t) == RoadGraph.LEVEL_BRIDGE or world.road_graph.extras.span.has(t):
+				world.road_graph.extras.bridge_style[t] = style
 	if not land.is_empty():
 		world.last_land_change = land
 		TerrainTools.commit_change(world, land)

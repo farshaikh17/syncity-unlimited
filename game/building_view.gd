@@ -38,6 +38,8 @@ var _scaffolding_mmi: MultiMeshInstance3D
 var _model_mesh_cache: Dictionary = {}
 var _initialized_live: bool = false
 var _construction_end_day: Dictionary = {} # building_id -> int day when scaffolding comes down
+var _turbine_construction_end_day: Dictionary = {} # utility IDs have their own namespace
+var _known_turbines: Dictionary = {} # utility ID -> origin, for detecting new placements
 var _last_positions: Dictionary = {} # building_id -> Vector3 for demolition dust
 var _dust_puffs: Array[Dictionary] = []
 
@@ -73,10 +75,17 @@ func camera_bounds_at(point: Vector3) -> AABB:
 
 
 func setup(p_world: SimWorld) -> void:
+	if sim_world != null and sim_world != p_world:
+		if sim_world.utilities_changed.is_connected(_on_utility_construction_changed):
+			sim_world.utilities_changed.disconnect(_on_utility_construction_changed)
+		if sim_world.tick_passed.is_connected(_on_tick_passed):
+			sim_world.tick_passed.disconnect(_on_tick_passed)
 	sim_world = p_world
 	OwnerBuildingTable.set_city_seed(p_world.seed_value)
 	_initialized_live = false
 	_construction_end_day.clear()
+	_turbine_construction_end_day.clear()
+	_known_turbines = _turbines_now()
 	_last_positions.clear()
 	_ensure_shared_resources()
 	_green_roofs = false
@@ -90,6 +99,8 @@ func setup(p_world: SimWorld) -> void:
 		sim_world.building_state_changed.connect(_on_building_changed)
 	if not sim_world.tick_passed.is_connected(_on_tick_passed):
 		sim_world.tick_passed.connect(_on_tick_passed)
+	if not sim_world.utilities_changed.is_connected(_on_utility_construction_changed):
+		sim_world.utilities_changed.connect(_on_utility_construction_changed)
 	if _owner_layer != null:
 		_owner_layer.clear_all()
 	_cache_positions()
@@ -434,13 +445,37 @@ func construction_origins() -> Array[Vector2i]:
 		if sim_world.buildings.has(bid):
 			out.append((sim_world.buildings[bid] as Dictionary)["origin"] as Vector2i)
 	return out
+## Existing turbines in a loaded city are already built. Only newly placed
+## turbines show the same temporary scaffold used for zoned buildings.
+func _turbines_now() -> Dictionary:
+	var turbines: Dictionary = {}
+	for uid: int in sim_world.utilities.utility_buildings:
+		var u: Dictionary = sim_world.utilities.utility_buildings[uid]
+		if str(u.get("def_id", "")) == "wind_turbine":
+			turbines[uid] = u["origin"]
+	return turbines
+
+
+func _on_utility_construction_changed() -> void:
+	var current: Dictionary = _turbines_now()
+	if current == _known_turbines:
+		return # roads, upgrades and monthly utility updates don't restart it
+	for uid: int in _known_turbines:
+		if not current.has(uid) or current[uid] != _known_turbines[uid]:
+			_turbine_construction_end_day.erase(uid)
+	for uid: int in current:
+		if not _known_turbines.has(uid) or current[uid] != _known_turbines[uid]:
+			_turbine_construction_end_day[uid] = sim_world.tick_count + CONSTRUCTION_DAYS
+	_known_turbines = current
+	_refresh_scaffolding()
 
 
 ## The cheat menu: every building still under scaffolding is finished at once.
 func finish_construction() -> void:
-	if _construction_end_day.is_empty():
+	if _construction_end_day.is_empty() and _turbine_construction_end_day.is_empty():
 		return
 	_construction_end_day.clear()
+	_turbine_construction_end_day.clear()
 	_refresh_scaffolding()
 
 
@@ -453,15 +488,13 @@ func refresh_green_roofs() -> void:
 
 
 func _on_tick_passed(tick_idx: int) -> void:
-	if _construction_end_day.is_empty():
-		return
-	var done: Array[int] = []
-	for bid_v: Variant in _construction_end_day.keys():
-		if tick_idx >= int(_construction_end_day[bid_v]):
-			done.append(int(bid_v))
-	if not done.is_empty():
-		for bid: int in done:
-			_construction_end_day.erase(bid)
+	var changed: bool = false
+	for deadlines: Dictionary in [_construction_end_day, _turbine_construction_end_day]:
+		for id: int in deadlines.keys():
+			if tick_idx >= int(deadlines[id]):
+				deadlines.erase(id)
+				changed = true
+	if changed:
 		_refresh_scaffolding()
 
 
@@ -682,6 +715,16 @@ func _refresh_scaffolding() -> void:
 		var h: float = maxf(4.0, float(b.get("height_m", 6.0)))
 		var xf: Transform3D = Transform3D(Basis.from_scale(Vector3(float(sz.x) * ts * 0.86, h, float(sz.y) * ts * 0.86)), Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, gy, (float(origin.y) + float(sz.y) * 0.5) * ts))
 		active.append(xf)
+	for uid: int in _turbine_construction_end_day:
+		if not sim_world.utilities.utility_buildings.has(uid):
+			continue
+		var u: Dictionary = sim_world.utilities.utility_buildings[uid]
+		var origin: Vector2i = u["origin"]
+		var sz: Vector2i = u["size"]
+		var centre: Vector2 = (Vector2(origin) + Vector2(sz) * 0.5) * ts
+		var gy: float = UtilityView.footprint_ground(sim_world, origin, sz)
+		var dimensions := Vector3(float(sz.x) * ts * 0.86, LandmarkBuilder.TURBINE_HUB_HEIGHT - 2.0, float(sz.y) * ts * 0.86)
+		active.append(Transform3D(Basis.from_scale(dimensions), Vector3(centre.x, gy, centre.y)))
 	_scaffolding_mmi.multimesh.instance_count = active.size()
 	for i: int in range(active.size()):
 		_scaffolding_mmi.multimesh.set_instance_transform(i, active[i])

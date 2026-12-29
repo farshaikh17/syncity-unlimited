@@ -8,7 +8,17 @@ const PAUSE_MIN: float = 8.0
 const PAUSE_MAX: float = 25.0
 const FIRST_PAUSE: float = 3.0
 
-var enabled: bool = true
+var enabled: bool = true:
+	set(value):
+		if enabled == value:
+			return
+		enabled = value
+		if _player != null:
+			if not value:
+				_player.stop()
+				_rest(0.3)
+			else:
+				_pause_left = minf(_pause_left, 0.3)
 var current_id: String = ""
 var current_title: String = ""
 var own_dir: String = MusicLibrary.OWN_DIR
@@ -23,6 +33,9 @@ var _broken: Array[String] = []
 
 
 func _ready() -> void:
+	# Music belongs to the game, not the simulation clock or a paused menu.
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	AudioMixer.ensure_buses()
 	_player = AudioStreamPlayer.new()
 	_player.bus = AudioMixer.MUSIC
 	add_child(_player)
@@ -47,12 +60,13 @@ func playlist() -> Array[Dictionary]:
 
 func _process(delta: float) -> void:
 	if not enabled:
-		if not current_id.is_empty():
-			_player.stop()
-			_rest(1.0)
 		return
 	if not current_id.is_empty():
-		return
+		if _player.playing:
+			return
+		# Device interruptions or an external stop may not emit finished.
+		# A stale track ID must not leave the jukebox silent forever.
+		_rest(0.3)
 	_pause_left -= delta
 	if _pause_left > 0.0:
 		return
@@ -63,17 +77,26 @@ func _process(delta: float) -> void:
 
 ## Plays this track now. False when its file can't be played.
 func play(track: Dictionary) -> bool:
+	if not enabled or _player == null:
+		return false
 	var stream: AudioStream = MusicLibrary.open(track)
 	if stream == null or stream.get_length() <= 0.0:
 		_broken.append(str(track["id"]))
 		return false
+	_player.stream = stream
+	_player.play()
+	if not _player.playing:
+		_rest(0.3)
+		return false
 	current_id = str(track["id"])
 	_last = current_id
 	current_title = str(track["name"])
-	_player.stream = stream
-	_player.play()
 	track_started.emit(current_title)
 	return true
+
+
+func is_playing() -> bool:
+	return _player != null and _player.playing
 
 
 func skip() -> void:

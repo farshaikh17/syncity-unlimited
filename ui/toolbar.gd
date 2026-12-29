@@ -11,6 +11,7 @@ const CATEGORIES: Array[Dictionary] = [
 	{"id": "industry", "label": "Industry", "tip": "Zones for factories. Keep them away from homes (5)", "color": UiTheme.LIGHT_IND},
 	{"id": "power", "label": "Power", "tip": "Power plants (6)", "color": UiTheme.LIGHT_INK},
 	{"id": "water", "label": "Water", "tip": "Water towers and pumps (7)", "color": UiTheme.LIGHT_INK},
+	{"id": "mines", "label": "Mines & Wells", "tip": "Coal, oil and ore deposits", "color": UiTheme.LIGHT_INK},
 	{"id": "services", "label": "Services", "tip": "Police, fire, health and rubbish (8)", "color": UiTheme.LIGHT_INK},
 	{"id": "schools", "label": "Schools", "tip": "Educated people earn more and work in cleaner factories (9)", "color": UiTheme.LIGHT_INK},
 	{"id": "parks", "label": "Parks", "tip": "Green places make people happy and land valuable (0)", "color": UiTheme.LIGHT_INK},
@@ -67,7 +68,7 @@ const ITEMS: Dictionary = {
 		{"label": "Worst junctions", "panel": "jams", "text": "The ten slowest junctions. Click one to go there."},
 	],
 	"transit": [
-		{"label": "Railway", "transit": "railway", "picture": "tram", "unlock": "tram", "price": "from $400/stop", "text": "One tool for every railway. A tram along a street, a train over open land. Pick Raised for an elevated line, Underground for a metro. They join into one network."},
+		{"label": "Railway", "transit": "railway", "picture": "train", "unlock": "tram", "price": "from $400/stop", "text": "One tool for every railway. A tram along a street, a train over open land. Pick Raised for an elevated line, Underground for a metro. They join into one network."},
 		{"label": "Bus", "transit": "bus", "unlock": "bus", "text": "Cheap. Runs on your roads. A stop beside a footpath pulls in off the road."},
 		{"label": "High-speed train", "transit": "highspeed", "unlock": "highspeed", "text": "Very fast between far stations. A station at the map's edge runs on to the city next door."},
 		{"label": "Ferry", "transit": "ferry", "unlock": "ferry", "text": "Links two shores across the water."},
@@ -102,13 +103,15 @@ const ITEMS: Dictionary = {
 		{"label": "Heavy Industry", "display_label": "High Density Industry", "density": "High", "zone": Zones.Type.INDUSTRIAL_HIGH, "text": "Heavy industry. Most jobs, needs cheap land. Zoning costs nothing — buildings grow by themselves."},
 		{"label": "Remove Zone", "zone": Zones.Type.NONE, "text": "Clears zoning. Buildings, roads and utilities stay."},
 		{"label": "Farm Estate", "service": "farm_estate", "text": "Grows crops. Build on fertile land. Placed directly (costs money to build and run)."},
-		{"label": "Coal Mine", "service": "coal_mine", "text": "Digs coal. Build on a coal deposit."},
-		{"label": "Oil Well", "service": "oil_well", "text": "Pumps oil and gas. Build on an oil field."},
-		{"label": "Ore Mine", "service": "ore_mine", "text": "Digs ore to sell. Build on an ore deposit."},
 		{"label": "Steel Mill", "service": "steel_mill", "text": "Makes steel from your coal and ore."},
 		{"label": "Plastics Plant", "service": "plastics_plant", "text": "Makes plastics from your oil and gas."},
 		{"label": "Electronics", "service": "electronics_factory", "text": "Makes electronics from steel and plastics."},
 		{"label": "Fuel Refinery", "service": "fuel_refinery", "text": "Turns oil into fuel. Polluting."},
+	],
+	"mines": [
+		{"label": "Coal Mine", "service": "coal_mine", "text": "Digs coal. Build on a coal deposit."},
+		{"label": "Oil Well", "service": "oil_well", "text": "Pumps oil and gas. Build on an oil field."},
+		{"label": "Ore Mine", "service": "ore_mine", "text": "Digs ore to sell. Build on an ore deposit."},
 	],
 	"power": [
 		{"label": "Wind Turbine", "service": "wind_turbine", "text": "Clean, but small."},
@@ -138,10 +141,10 @@ const ITEMS: Dictionary = {
 		{"label": "Large Fire Station", "service": "fire_hq", "text": "More engines, longer reach."},
 		{"label": "Clinic", "service": "health_clinic", "text": "Keeps the area healthy."},
 		{"label": "Hospital", "service": "hospital", "text": "Beds for the seriously ill."},
-		{"label": "Day Centre", "service": "day_centre", "picture": "health_clinic", "text": "Daytime care for older residents."},
-		{"label": "Care Home", "service": "care_home", "picture": "health_clinic", "text": "Residential care for older residents."},
-		{"label": "Cemetery", "service": "cemetery", "picture": "park", "text": "Burial grounds with 800 places. A city needs more when it fills."},
-		{"label": "Crematorium", "service": "crematorium", "picture": "health_clinic", "text": "Handles deaths every month without filling up. Produces a little smoke."},
+		{"label": "Day Centre", "service": "day_centre", "text": "Daytime care for older residents."},
+		{"label": "Care Home", "service": "care_home", "text": "Residential care for older residents."},
+		{"label": "Cemetery", "service": "cemetery", "text": "Burial grounds with 800 places. A city needs more when it fills."},
+		{"label": "Crematorium", "service": "crematorium", "text": "Handles deaths every month without filling up. Produces a little smoke."},
 		{"label": "Landfill", "service": "landfill", "text": "Takes rubbish. Smells badly."},
 		{"label": "Recycling Centre", "service": "recycling_center", "text": "Takes rubbish without the smell."},
 		{"label": "Night Shelter", "service": "night_shelter", "text": "Beds for people who have no home."},
@@ -155,7 +158,7 @@ const ITEMS: Dictionary = {
 		{"label": "University", "service": "university", "text": "Students, and offices that follow them."},
 	],
 	"parks": [
-		{"label": "Plant Trees", "tool": "trees", "picture": "park", "price": "$3 a tree", "text": "Plant a single tree, drag a row, or paint a small forest."},
+		{"label": "Plant Trees", "tool": "trees", "price": "$3 a tree", "text": "Plant a single tree, drag a row, or paint a small forest."},
 		{"label": "Footpath", "service": "footpath", "price": "$40 a tile", "text": "Drag beside a road to widen its pavement, or anywhere for a walk with no cars. People walk short trips."},
 		{"label": "Cycle path", "service": "cycle_path", "price": "$60 a tile", "text": "Drag it out. People living and working near it cycle longer trips."},
 		{"label": "Park", "service": "park", "text": "Makes the area nicer."},
@@ -189,7 +192,6 @@ const ITEMS: Dictionary = {
 	],
 	"future": [
 		{"label": "Sky Train", "transit": "skytrain", "unlock": "skytrain", "text": "Glides high above your streets, twice as fast as the metro. Needs no land."},
-		{"label": "Sky Train", "transit": "skytrain", "unlock": "skytrain", "text": "Glides high above your streets, twice as fast as the metro. Needs no land."},
 		{"label": "Sky Tether", "service": "sky_tether", "text": "Mega project: a lift to space, built in stages over years."},
 		{"label": "Fusion Plant", "service": "fusion_plant", "text": "The cleanest power there is. Powers a huge city."},
 		{"label": "Holo Plaza", "service": "holo_plaza", "text": "Rings of light over a plaza. Makes the area lovely."},
@@ -218,7 +220,7 @@ const GROUPS: Array[Array] = [
 	["select"],
 	["roads", "traffic"],
 	["homes", "shops", "industry"],
-	["power", "water"],
+	["power", "water", "mines"],
 	["services", "schools"],
 	["transit"],
 	["parks", "waterfront"],
@@ -230,10 +232,10 @@ const DOCK_GROUPS: Array[Dictionary] = [
 	{"id": "select", "icon": "select", "label": "Select", "tip": "Select buildings to inspect them · press 1", "cats": ["select"]},
 	{"id": "roads", "icon": "roads", "label": "Roads", "tip": "Roads, ramps and traffic tools · press 2 or J", "cats": ["roads", "traffic"]},
 	{"id": "zones", "icon": "zones", "label": "Zones", "tip": "Homes, shops and industry · press 3, 4 or 5", "cats": ["homes", "shops", "industry"]},
-	{"id": "utilities", "icon": "power", "label": "Utilities", "tip": "Power and water · press 6 or 7", "cats": ["power", "water"]},
+	{"id": "utilities", "icon": "power", "label": "Utilities", "tip": "Power, water, mines and wells · press 6 or 7", "cats": ["power", "water", "mines"]},
 	{"id": "services", "icon": "services", "label": "Services", "tip": "Police, fire, health, rubbish and schools · press 8 or 9", "cats": ["services", "schools"]},
 	{"id": "transport", "icon": "transit", "label": "Transport", "tip": "Buses, trams, metro, trains and ferries · press T", "cats": ["transit"]},
-	{"id": "parks", "icon": "parks", "label": "Parks", "tip": "Parks and waterfronts make homes nearby worth more · press 0 or W", "cats": ["parks", "waterfront"]},
+	{"id": "parks", "icon": "parks", "label": "Parks", "tip": "Parks make homes nearby worth more · press 0", "cats": ["parks", "waterfront"]},
 	{"id": "landmarks", "icon": "rewards", "label": "Landmarks", "tip": "Rewards, specialities and future towers", "cats": ["rewards", "special", "future"]},
 	{"id": "bulldoze", "icon": "bulldoze", "label": "Bulldoze", "tip": "Remove roads, zones or buildings · press X", "cats": ["bulldoze"]},
 ]
@@ -255,6 +257,8 @@ const RIGHT_ROOM: float = 148.0
 signal clicked()
 signal lines_panel_requested()
 signal jams_panel_requested()
+## Report panels can give the full build-card drawer priority.
+signal cards_visibility_changed(open: bool)
 
 var _tool_controller: ToolController
 var _utility_view: UtilityView
@@ -390,8 +394,22 @@ func is_tray_open() -> bool:
 	return (_tray != null and _tray.visible) or (_options_panel != null and _options_panel.visible)
 
 
+## The card drawer alone, not the drawing options that stay after selection.
+func cards_are_open() -> bool:
+	return _tray != null and _tray.visible
+
+
+## Highest visible edge of the build tray, for windows that must not cover the menu.
+func menu_top() -> float:
+	if is_tray_open() and _root_box != null:
+		return _root_box.get_global_rect().position.y
+	return get_viewport().get_visible_rect().size.y - UiTheme.DESK_HEIGHT
+
+
 ## Opens a category and picks its first unlocked tool, so one click is enough to start building.
 func open_category(id: String) -> void:
+	if not FeatureAvailability.category_visible(id):
+		return
 	_folded = false
 	_page = 0
 	if id != _open_category:
@@ -436,7 +454,7 @@ func _rebuild_subtabs(group_id: String, active_cat: String) -> void:
 		_subtab_row.remove_child(child)
 		child.queue_free()
 	_subtab_buttons.clear()
-	var cats: Array = _group_def(group_id)["cats"] as Array
+	var cats: Array = (_group_def(group_id)["cats"] as Array).filter(func(id: Variant) -> bool: return FeatureAvailability.category_visible(str(id)))
 	if cats.size() <= 1:
 		return
 	for cat_v: Variant in cats:
@@ -502,6 +520,8 @@ func is_folded() -> bool:
 
 ## A click or key on a menu button: brings back tucked-away cards with the same tool still picked, or opens the menu.
 func press_category(id: String) -> void:
+	if not FeatureAvailability.category_visible(id):
+		return
 	var gid: String = group_of_category(id)
 	if _folded and id == _open_category:
 		_folded = false
@@ -519,6 +539,8 @@ func open_tool(category: String, label_text: String) -> void:
 		for item: Dictionary in (ITEMS[id_v] as Array):
 			if str(item["label"]) == label_text or str(item.get("display_label", "")) == label_text:
 				category = str(id_v)
+	if not FeatureAvailability.category_visible(category):
+		return
 	open_category(category)
 	for btn_v: Variant in _cards.keys():
 		var card_item: Dictionary = _cards[btn_v] as Dictionary
@@ -603,6 +625,7 @@ func _build_ui() -> void:
 	_tray.custom_minimum_size.x = DRAWER_WIDTH
 	_tray.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root_box.add_child(_tray)
+	_tray.visibility_changed.connect(func() -> void: cards_visibility_changed.emit(cards_are_open()))
 	var tray_box: VBoxContainer = VBoxContainer.new()
 	tray_box.add_theme_constant_override("separation", 6)
 	tray_body.add_child(tray_box)
@@ -1172,7 +1195,12 @@ func _set_mode(mode: ToolState.Mode) -> void:
 	if _tool_controller == null:
 		return
 	_syncing = true
+	var same_mode: bool = _tool_controller.tool_state.mode == mode
 	_tool_controller.tool_state.set_mode(mode)
+	# Selecting a different building of the same tool kind does not emit a
+	# mode change. Refresh the existing hint immediately, not on next mouse move.
+	if same_mode and mode in [ToolState.Mode.UTILITY, ToolState.Mode.SERVICE]:
+		_tool_controller._refresh_highlight()
 	_syncing = false
 
 

@@ -202,6 +202,12 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	)
 	command_bus.register_handler(CommandBus.CommandType.SET_TAX, _handle_set_tax)
 	command_bus.register_handler(CommandBus.CommandType.SET_POLICY, _handle_set_policy)
+	command_bus.register_handler(CommandBus.CommandType.STAMP_DUTY, func(payload: Dictionary) -> bool:
+		var rate: int = clampi(int(payload.get("rate", 0)), 0, PolicySystem.MAX_STAMP_DUTY)
+		if rate == policies.stamp_duty_rate:
+			return false
+		policies.stamp_duty_rate = rate
+		return true)
 	command_bus.register_handler(CommandBus.CommandType.SET_FUNDING, _handle_set_funding)
 	command_bus.register_handler(CommandBus.CommandType.TAKE_LOAN, _handle_take_loan)
 	command_bus.register_handler(CommandBus.CommandType.SET_DEAL, _handle_set_deal)
@@ -266,6 +272,17 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 		return waterfront.place(self, payload["tile"] as Vector2i, int(payload.get("kind", 0))))
 	command_bus.register_handler(CommandBus.CommandType.PLANT_TREES, _handle_plant_trees)
 	command_bus.register_handler(CommandBus.CommandType.HERITAGE, _handle_heritage)
+	command_bus.register_handler(CommandBus.CommandType.DISASTER, func(payload: Dictionary) -> bool:
+		if not wide.disasters.events.is_empty():
+			return _fail_action("A disaster is already underway.")
+		var target: Vector2i = payload["tile"] as Vector2i
+		if target != Vector2i(-1, -1) and not terrain.in_tile_bounds(target.x, target.y):
+			return _fail_action("Choose a place inside the city.")
+		if not wide.disasters.schedule(self, str(payload["kind"]), target, int(payload["radius"]), float(payload["magnitude"])):
+			return _fail_action("Build part of the city first, or choose a place on the map.")
+		return true)
+	command_bus.register_handler(CommandBus.CommandType.BRIDGE_STYLE, func(payload: Dictionary) -> bool:
+		return BridgeTypes.retrofit(self, payload["tile"] as Vector2i, str(payload["style"])))
 	wide.setup(self)
 
 
@@ -370,7 +387,7 @@ func state_hash() -> String:
 	ctx.update(var_to_bytes(milestones.unlocked_milestones))
 	ctx.update(var_to_bytes([wide.weather.to_dict(), wide.disasters.to_dict(), wide.founded, wide.terrain_edits, wide.districts.districts]))
 	ctx.update(wide.districts.layer.to_bytes())
-	ctx.update(var_to_bytes([policies.active, budget.funding, budget.loans, neighbours.deals, fires.burning, fires.fires_total]))
+	ctx.update(var_to_bytes([policies.active, policies.stamp_duty_rate, policies.stamp_duty_pending, budget.last_stamp_duty, budget.funding, budget.loans, neighbours.deals, fires.burning, fires.fires_total]))
 	ctx.update(PackedFloat32Array([civics.education, civics.health, civics.rating, civics.garbage_pile]).to_byte_array())
 	return ctx.finish().hex_encode()
 
@@ -915,7 +932,7 @@ func _handle_plant_trees(payload: Dictionary) -> bool:
 
 func _handle_extend(payload: Dictionary) -> bool:
 	var tile: Vector2i = payload.get("tile", Vector2i(-1, -1)) as Vector2i
-	var problem: String = Extensions.build(self, tile, str(payload.get("id", "")))
+	var problem: String = Extensions.build(self, tile, str(payload.get("id", "")), payload.get("spot", Extensions.AUTO_SPOT) as Vector2i)
 	if not problem.is_empty():
 		return _fail_action(problem)
 	if Extensions.is_utility(self, tile):

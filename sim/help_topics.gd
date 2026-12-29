@@ -121,3 +121,13 @@ static func search(query: String) -> Array[Dictionary]:
 		if ok:
 			out.append(t)
 	return out
+
+
+## The player-facing help page omits unreleased features. The full search
+## remains available to documentation, tests and tools working on those features.
+static func player_search(query: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for topic: Dictionary in search(query):
+		if FeatureAvailability.help_visible(str(topic["title"])):
+			out.append(topic)
+	return out

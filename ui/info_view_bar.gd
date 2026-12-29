@@ -31,6 +31,7 @@ var _list: PanelContainer
 var _legend: Label
 var _legend_box: PanelContainer
 var _legend_key: HFlowContainer
+var map_toggle: Callable
 
 
 func setup(p_overlay: InfoViewOverlay) -> void:
@@ -40,6 +41,9 @@ func setup(p_overlay: InfoViewOverlay) -> void:
 
 
 func toggle_list() -> void:
+	if map_toggle.is_valid():
+		map_toggle.call()
+		return
 	_list.visible = not _list.visible
 	_toggle.set_pressed_no_signal(_list.visible or (_overlay != null and _overlay.current_mode != InfoViewOverlay.ViewMode.NONE))
 	_show_legend()
@@ -137,4 +141,4 @@ func _select(view: Dictionary) -> void:
 
 ## What the colours mean, in its own box above the button; the list of views takes the same place while it is open.
 func _show_legend() -> void:
-	_legend_box.visible = _legend.text != "" and not _list.visible
+	_legend_box.visible = not map_toggle.is_valid() and _legend.text != "" and not _list.visible

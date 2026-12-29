@@ -24,6 +24,7 @@ var _group: String = "" # the set of choices that is open, "" for the first page
 var _grid: GridContainer
 var _preview: Label
 var _preview_default: String
+var _bridge_choice: OptionButton
 
 
 func show_for(world: SimWorld, tile: Vector2i) -> void:
@@ -183,6 +184,18 @@ func _rebuild() -> void:
 	add_theme_constant_override("separation", 8)
 	var heading: String = "Change this road" if _group.is_empty() else str(GROUPS[_group]["label"])
 	add_child(UiTheme.label(heading, 16))
+	if _world.road_graph.get_level(_tile) == RoadGraph.LEVEL_BRIDGE and _group.is_empty():
+		add_child(UiTheme.label("Change bridge type", 15))
+		_bridge_choice = OptionButton.new()
+		BridgeChoice.fill(_bridge_choice, _world.road_graph, _world.road_graph.get_road_type(_tile), str(_world.road_graph.extras.bridge_style.get(_tile, BridgeTypes.DEFAULT)), _tile)
+		add_child(_bridge_choice)
+		add_child(UiTheme.button("Change bridge", func() -> void:
+			var id: String = str(_bridge_choice.get_item_metadata(_bridge_choice.selected))
+			if _world.command_bus.change_bridge_style(_tile, id):
+				changed.emit(_tile)
+			else:
+				_preview.text = _world.last_action_error))
+
 	_preview_default = "Point to a card to see what changes."
 	_preview = UiTheme.label(_preview_default, 13, UiTheme.MUTED)
 	_preview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

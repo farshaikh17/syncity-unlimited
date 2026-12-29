@@ -22,6 +22,7 @@ var _day_night: DayNightController
 var _toolbar: BottomToolbar
 var _info_overlay: InfoViewOverlay
 var _hud_visibility: Dictionary = {}
+var _turbine_tile := Vector2i(-1, -1)
 
 
 func _init() -> void:
@@ -134,6 +135,36 @@ func _run_captures() -> void:
 
 	if not _block_theme.is_empty():
 		shots = ShowcaseBlock.shots(ts)
+	else:
+		shots.append({"name": "ui_upgrade_preview", "focus": Vector3(66.0 * ts, 3.0, 55.0 * ts), "dist": 76.0, "yaw": -32.0, "pitch": 38.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_upgrade_built", "focus": Vector3(66.0 * ts, 3.0, 55.0 * ts), "dist": 76.0, "yaw": -32.0, "pitch": 38.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_taxes", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_graphs", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_adviser_new", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_adviser_todo", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_minimap_views", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_disaster_choices", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_policies", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_cheat_warning", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_growth_reason", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_settings_applying", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_new_city", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_money_warning", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_bridge_choice", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_bridge_retrofit", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_transport_stop", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_transport_menu", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_transport_report", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		for name: String in ["ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_parks_release", "ui_road_model_cards", "ui_utility_model_cards", "ui_resources_page", "ui_deposit_coal", "ui_deposit_oil", "ui_music_now_playing", "ui_music_muted", "ui_sample_cities"]:
+			shots.append({"name": name, "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+
+
+	# Show the actual shipped cities, rather than using the showcase town as
+	# evidence of their size. Bind each only after all the normal UI shots.
+	if _block_theme.is_empty():
+		for tier: String in SaveFiles.SAMPLE_CITIES:
+			shots.append({"name": "sample_city_" + tier.to_lower(), "sample": SaveFiles.SAMPLE_CITIES[tier], "focus": Vector3.ZERO, "dist": 200.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+
 
 	# The normal UI screenshot run includes both docks and every build-menu group.
 	if _block_theme.is_empty() and (_only.is_empty() or _only.has("ui_service_tray")):
@@ -159,8 +190,12 @@ func _run_captures() -> void:
 	}
 
 	for shot: Dictionary in shots:
-		if not _only.is_empty() and not _only.has(str(shot["name"])):
+		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]).begins_with("sample_city_") or str(shot["name"]) in ["ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_new_city", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu", "ui_transport_report", "ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_parks_release", "ui_road_model_cards", "ui_utility_model_cards", "ui_resources_page", "ui_deposit_coal", "ui_deposit_oil", "ui_music_now_playing", "ui_music_muted", "ui_sample_cities"])):
 			continue
+		if shot.has("sample") and not _load_sample_for_capture(shot):
+			printerr("[CAPTURE] Could not open sample " + str(shot["sample"]))
+			quit(1)
+			return
 		_apply_shot(shot)
 		var demand: DemandPanel = _main.get_node("DemandPanel") as DemandPanel
 		demand.close()
@@ -287,7 +322,7 @@ func _run_captures() -> void:
 						break
 		elif (_main.get_node("MainMenu") as MainMenu).is_start_screen():
 			(_main.get_node("MainMenu") as MainMenu).close()
-		await _wait_frames(FRAMES_PER_SHOT)
+		await _wait_frames(2 if str(shot["name"]) == "ui_settings_applying" else FRAMES_PER_SHOT)
 		await RenderingServer.frame_post_draw
 		var img: Image = _vp.get_texture().get_image()
 		var shot_name: String = str(shot["name"])
@@ -303,6 +338,10 @@ func _run_captures() -> void:
 			_toolbar.set_dock_right(false)
 			(_main.get_node("AdvisorPanel") as AdvisorPanel).set_build_dock_right(false)
 		var stats: Dictionary = _measure_exposure(img)
+		if shot.has("sample"):
+			stats["city_name"] = _world.city_name
+			stats["population"] = _world.demand_model.pop_total
+			stats["funds"] = _world.funds
 		stats["draw_calls"] = RenderingServer.viewport_get_render_info(_vp.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
 		stats["triangles"] = RenderingServer.viewport_get_render_info(_vp.get_viewport_rid(), RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
 		# Renderer-wide allocation includes all scene and render-target textures.
@@ -353,6 +392,34 @@ func _show_capture_region(region: RegionMap) -> RegionScreen:
 	return screen
 
 
+
+## Use the normal city binding, center on the actual built street extent, and
+## render it with the normal game HUD. No population or terrain modification.
+func _load_sample_for_capture(shot: Dictionary) -> bool:
+	var saved: SimWorld = SaveLoad.load_from_file(str(shot["sample"]))
+	if saved == null or saved.road_graph.road_tiles.is_empty():
+		return false
+	var lo: Vector2i = Vector2i(saved.width, saved.height)
+	var hi: Vector2i = Vector2i.ZERO
+	for tile: Vector2i in saved.road_graph.road_tiles:
+		lo = lo.min(tile)
+		hi = hi.max(tile)
+	_world = saved
+	_main.call("bind_world", _world)
+	_main.set("_sim_speed", 0)
+	_day_night.cycle_enabled = false
+	_cam_rig.edge_pan_enabled = false
+	_cam_rig.input_enabled = false
+	_cam_rig.idle_spin = 0.0
+	_toolbar.open_category("select")
+	var centre: Vector2 = Vector2(lo + hi) * 0.5
+	var whole: Vector2i = hi - lo + Vector2i.ONE
+	var ts: float = saved.terrain.tile_size
+	shot["focus"] = Vector3(centre.x * ts, 3.0, centre.y * ts)
+	shot["dist"] = maxf(150.0, maxf(float(whole.x), float(whole.y)) * ts * 1.2)
+	return true
+
+
 func _apply_shot(shot: Dictionary) -> void:
 	_cam_rig.position = shot["focus"] as Vector3
 	_cam_rig._zoom_distance = float(shot["dist"])
@@ -374,6 +441,192 @@ func _apply_shot(shot: Dictionary) -> void:
 		child.visible = show_ui and bool(_hud_visibility[child])
 	(_main.get_node("ProblemIcons") as Node3D).visible = show_ui
 	_info_overlay.set_mode(int(shot["info"]) as InfoViewOverlay.ViewMode)
+	if str(shot["name"]).begins_with("ui_upgrade_"):
+		_capture_upgrade(str(shot["name"]) == "ui_upgrade_built")
+	elif str(shot["name"]) in ["ui_taxes", "ui_graphs"]:
+		_capture_finances(str(shot["name"]))
+	elif str(shot["name"]).begins_with("ui_adviser_"):
+		_capture_advisers(str(shot["name"]))
+	elif str(shot["name"]) == "ui_minimap_views":
+		(_main.get_node("AdvisorPanel") as AdvisorPanel).close()
+		var map: CityMap = _main.get_node("CityMap") as CityMap
+		if not map.is_map_open():
+			map.toggle_map()
+		_info_overlay.set_mode(InfoViewOverlay.ViewMode.POWER)
+	elif str(shot["name"]) == "ui_growth_reason":
+		_capture_growth_reason()
+	elif str(shot["name"]) == "ui_settings_applying":
+		(_main.get_node("CheatPanel") as CheatPanel).close()
+		(_main.get_node("BuildingInfoPanel") as BuildingInfoPanel).close()
+		var menu: MainMenu = _main.get_node("MainMenu") as MainMenu
+		menu.visible = true
+		menu._open("settings")
+		var s: GameSettings = _main.get("settings")
+		s.apply_preset(GameSettings.QualityPreset.HIGH if s.quality_preset != GameSettings.QualityPreset.HIGH else GameSettings.QualityPreset.MEDIUM)
+		_main.call("_apply_settings", s)
+	elif str(shot["name"]) == "ui_new_city":
+		var menu: MainMenu = _main.get_node("MainMenu") as MainMenu
+		menu.visible = true
+		menu._open("new")
+		var profiles: OptionButton = menu.find_child("StartProfile", true, false) as OptionButton
+		profiles.select(1)
+		profiles.item_selected.emit(1)
+	elif str(shot["name"]) == "ui_money_warning":
+		_capture_money_warning()
+	elif str(shot["name"]).begins_with("ui_bridge_"):
+		_capture_bridge(str(shot["name"]))
+	elif str(shot["name"]).begins_with("ui_transport_"):
+		_capture_transport(str(shot["name"]))
+	elif str(shot["name"]) == "ui_home_plot":
+		_capture_home_plot()
+	elif str(shot["name"]).begins_with("ui_turbine_"):
+		_capture_turbine(str(shot["name"]) == "ui_turbine_finished")
+	elif str(shot["name"]) == "ui_bus_too_close":
+		_capture_bus_spacing()
+	elif str(shot["name"]).begins_with("ui_flyover_"):
+		_capture_flyover_hint(str(shot["name"]) == "ui_flyover_allowed")
+	elif str(shot["name"]) == "ui_road_model_cards":
+		_toolbar.open_category("roads")
+	elif str(shot["name"]) == "ui_utility_model_cards":
+		_toolbar.open_category("water")
+		_toolbar._next_page.pressed.emit()
+	elif str(shot["name"]) == "ui_parks_release":
+		_toolbar.open_category("parks")
+	elif str(shot["name"]) == "ui_resources_page":
+		_toolbar.open_category("select")
+		(_main.get("world_host") as WorldHost).panel.show_page("Resources")
+	elif str(shot["name"]) == "ui_mines_menu":
+		_capture_mines_menu()
+	elif str(shot["name"]).begins_with("ui_deposit_"):
+		_capture_deposit(str(shot["name"]).trim_prefix("ui_deposit_"))
+	elif str(shot["name"]) == "ui_sample_cities":
+		var menu: MainMenu = _main.get_node("MainMenu") as MainMenu
+		menu.visible = true
+		menu._open("samples")
+	elif str(shot["name"]).begins_with("ui_music_"):
+		_capture_music(str(shot["name"]) == "ui_music_muted")
+	elif str(shot["name"]) == "ui_cheat_warning":
+		(_main.get_node("BudgetPanel") as BudgetPanel).close()
+		var cheats: CheatPanel = _main.get_node("CheatPanel") as CheatPanel
+		if not cheats.is_open():
+			cheats.toggle_visible()
+	elif str(shot["name"]) == "ui_policies":
+		var world_panel: WorldPanel = (_main.get("world_host") as WorldHost).panel
+		world_panel.close()
+		(_main.get_node("AdvisorPanel") as AdvisorPanel).close()
+		var budget: BudgetPanel = _main.get_node("BudgetPanel") as BudgetPanel
+		budget.open_tab(3)
+	elif str(shot["name"]) == "ui_disaster_choices":
+		var map: CityMap = _main.get_node("CityMap") as CityMap
+		if map.is_map_open():
+			map.toggle_map()
+		var panel: WorldPanel = (_main.get("world_host") as WorldHost).panel
+		panel._disaster_kind = "earthquake"
+		panel.show_page("Disasters")
+
+
+## A controlled showcase-only budget scenario: no invented monthly revenue or expense.
+func _capture_money_warning() -> void:
+	(_main.get_node("MainMenu") as MainMenu).close()
+	# Compute a genuinely loss-making month with taxes switched off in the capture city.
+	for cat: int in range(1, 4):
+		for tier: int in range(1, 4):
+			_world.demand_model.set_tax_rate(cat, tier, 0.0)
+	for kind: String in _world.demand_model.kind_tax.keys():
+		_world.demand_model.set_kind_tax(kind, 0.0)
+	_world.budget.step_month(_world)
+	# Give the showcase five months of its real net loss in the bank.
+	if _world.budget.last_net < 0:
+		_world.funds = absi(_world.budget.last_net) * 5
+	else:
+		# An empty treasury is a real zero-month warning even if the next month is profitable.
+		_world.funds = 0
+	var budget: BudgetPanel = _main.get_node("BudgetPanel") as BudgetPanel
+	budget.open_tab(0)
+	budget.refresh()
+	var notices: Notices = _main.get("notices") as Notices
+	notices._show_cash_if_due()
+
+
+## Inspect a real occupied or empty lot through the same signal used by the mouse.
+func _capture_growth_reason() -> void:
+	(_main.get_node("CheatPanel") as CheatPanel).close()
+	var tile: Vector2i = Vector2i(-1, -1)
+	for b: Dictionary in _world.buildings.values():
+		var origin: Vector2i = b["origin"]
+		var q: Dictionary = GrowthDiagnosis.at(_world, origin)
+		if tile.x < 0:
+			tile = origin
+		if str(q.get("code", "")) in ["power", "water", "jobs", "deliveries", "desirability"]:
+			tile = origin
+			break
+	if tile.x < 0:
+		push_warning("No developed lot for growth reason capture")
+		return
+	var panel: BuildingInfoPanel = _main.get_node("BuildingInfoPanel") as BuildingInfoPanel
+	panel.visible = true
+	(_main.get("tool_controller") as ToolController).tile_clicked.emit(tile)
+	_cam_rig.position = _world.terrain.tile_to_world(tile.x, tile.y)
+	_cam_rig._apply_transform()
+
+
+## Exercise the real upgrade row's hover and purchase signals for the review pictures.
+func _capture_upgrade(buy: bool) -> void:
+	var tile: Vector2i = Vector2i(65, 54)
+	var panel: BuildingInfoPanel = _main.get_node("BuildingInfoPanel") as BuildingInfoPanel
+	panel.visible = true
+	panel.inspect_tile(tile)
+	for node: Node in panel.get_window_control().find_children("*", "OptionButton", true, false):
+		var side: OptionButton = node as OptionButton
+		if not side.disabled and side.item_count > 1:
+			side.select(1)
+			side.item_selected.emit(1)
+			break
+	for node: Node in panel.get_window_control().find_children("*", "Button", true, false):
+		var button: Button = node as Button
+		if button.text.begins_with("Buy") and not button.disabled:
+			if buy:
+				button.pressed.emit()
+			else:
+				button.mouse_entered.emit()
+			return
+	push_warning("No available police upgrade for the capture")
+
+
+## Review the real finance controls and the graph with actual simulated monthly history.
+func _capture_finances(shot_name: String) -> void:
+	(_main.get_node("BuildingInfoPanel") as BuildingInfoPanel).close()
+	var budget: BudgetPanel = _main.get_node("BudgetPanel") as BudgetPanel
+	var graph: GraphPanel = _main.get_node("GraphPanel") as GraphPanel
+	budget.close()
+	graph.close()
+	if _world.history.size() < 3:
+		_world.tick(_world.ticks_per_month * 3)
+	if shot_name == "ui_taxes":
+		budget.visible = true
+		budget.open_tab(0)
+		budget._tax_group.item_selected.emit(3)
+	else:
+		graph.visible = true
+		graph.toggle_visible()
+		graph.select_stat("funds")
+
+
+func _capture_advisers(shot_name: String) -> void:
+	(_main.get_node("BudgetPanel") as BudgetPanel).close()
+	(_main.get_node("GraphPanel") as GraphPanel).close()
+	(_main.get_node("BuildingInfoPanel") as BuildingInfoPanel).close()
+	var panel: AdvisorPanel = _main.get_node("AdvisorPanel") as AdvisorPanel
+	panel.visible = true
+	panel.refresh()
+	if shot_name == "ui_adviser_new":
+		panel._open_new()
+	else:
+		# Close the new list, then reopen using the actual to-do control.
+		if panel._open_id != AdvisorPanel.NEXT:
+			panel._open_new()
+		panel.close()
+		panel.toggle_next()
 
 
 func _measure_exposure(img: Image) -> Dictionary:
@@ -434,3 +687,267 @@ func _hist_percentile(hist: PackedInt32Array, total: int, pct: float) -> int:
 func _wait_frames(count: int) -> void:
 	for _i: int in range(count):
 		await process_frame
+
+var _review_bridge: Vector2i = Vector2i(-1, -1)
+
+
+func _capture_bridge(shot: String) -> void:
+	(_main.get_node("MainMenu") as MainMenu).close()
+	(_main.get_node("BudgetPanel") as BudgetPanel).close()
+	var panel: BuildingInfoPanel = _main.get_node("BuildingInfoPanel") as BuildingInfoPanel
+	panel._hide()
+	if _review_bridge.x < 0:
+		_world.funds = 5000000 # showcase-only construction fixture
+		_world.milestones.unlock_all()
+		for y: int in range(10, _world.height - 10, 5):
+			if _review_bridge.x >= 0:
+				break
+			for x: int in range(10, _world.width - 20, 7):
+				var a: Vector2i = Vector2i(x, y)
+				var b: Vector2i = a + Vector2i(8, 0)
+				var line: Array[Vector2i] = TilePicking.axis_line_to_tiles(a, b, Rect2i(0, 0, _world.width, _world.height))
+				if _world.command_bus.place_shaped_road(a,b,"road","straight",false,"bridge",Vector2i(-1,-1),false,"truss"):
+					_review_bridge = a + Vector2i(4,0)
+					break
+	if _review_bridge.x < 0:
+		push_warning("No bridge capture fixture: " + _world.last_action_error)
+		return
+	_cam_rig.position = _world.terrain.tile_to_world(_review_bridge.x, _review_bridge.y)
+	_cam_rig._apply_transform()
+	if shot == "ui_bridge_choice":
+		var ctl: ToolController = _main.get("tool_controller")
+		ctl.tool_state.bridge_style = "truss"
+		_toolbar.open_category("roads")
+	else:
+		_toolbar.open_category("select")
+		panel.visible = true
+		(_main.get("tool_controller") as ToolController).tile_clicked.emit(_review_bridge)
+
+
+func _capture_transport(shot: String) -> void:
+	var panel: BuildingInfoPanel = _main.get_node("BuildingInfoPanel") as BuildingInfoPanel
+	panel._hide()
+	var transit_panel: TransitPanel = _main.get_node("TransitPanel") as TransitPanel
+	if shot == "ui_transport_menu" or shot == "ui_transport_report":
+		_toolbar.open_category("transit")
+		if shot == "ui_transport_report":
+			_toolbar._next_page.pressed.emit()
+			for button: Button in _toolbar._cards:
+				if str((_toolbar._cards[button] as Dictionary).get("panel", "")) == "lines":
+					button.pressed.emit()
+					break
+		return
+	_toolbar.open_category("select")
+	if not _world.transit.lines.is_empty():
+		var line: Dictionary = _world.transit.lines.values()[0]
+		var tile: Vector2i = (line["stops"] as Array)[0]
+		_cam_rig.position = _world.terrain.tile_to_world(tile.x, tile.y)
+		_cam_rig._apply_transform()
+		panel.visible = true
+		(_main.get("tool_controller") as ToolController).tile_clicked.emit(tile)
+	else:
+		# The showcase may have no lines; show the actual first-stop workflow
+		# rather than photographing an empty city.
+		for tile: Vector2i in _world.road_graph.road_tiles:
+			if _world.command_bus.place_bus_stop(tile):
+				_cam_rig.position = _world.terrain.tile_to_world(tile.x, tile.y)
+				_cam_rig._apply_transform()
+				(_main.get("tool_controller") as ToolController).tile_clicked.emit(tile)
+				return
+		push_warning("No transport stop in showcase: " + _world.last_action_error)
+
+
+## Actual preview signals and authoritative path search, no fabricated price.
+## The scripted screenshot positions the tooltip in view; no manual click
+## or mouse motion is claimed.
+func _capture_flyover_hint(allowed: bool) -> void:
+	(_main.get_node("MainMenu") as MainMenu).close()
+	(_main.get_node("CheatPanel") as CheatPanel).close()
+	(_main.get_node("BuildingInfoPanel") as BuildingInfoPanel)._hide()
+	(_main.get_node("AdvisorPanel") as AdvisorPanel).close()
+	var transit_panel: TransitPanel = _main.get_node("TransitPanel") as TransitPanel
+	if transit_panel.is_open():
+		transit_panel.toggle_visible()
+	_toolbar.open_category("select")
+	_world.funds = 5000000 # showcase-only test treasury
+	var ctl: ToolController = _main.get("tool_controller")
+	var rg: RoadGraph = _world.road_graph
+	for start: Vector2i in rg.road_tiles:
+		if rg.get_level(start) != RoadGraph.LEVEL_GROUND or rg.is_junction(start):
+			continue
+		for step: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
+			var end: Vector2i = start + step * 10
+			if not rg.has_road(end):
+				continue
+			var plan: Dictionary = Flyovers.plan(rg, start, end)
+			if not str(plan["problem"]).is_empty() or not plan["add"]:
+				continue
+			ctl.tool_state.set_mode(ToolState.Mode.FLYOVER)
+			ctl.tool_state.begin_drag(start)
+			ctl.tool_state.hovered_tile = end if allowed else start + step * 2
+			ctl._refresh_highlight()
+			_cam_rig.position = _world.terrain.tile_to_world(start.x + step.x * 5, start.y + step.y * 5)
+			_cam_rig._apply_transform()
+			var hint: ToolHint = _main.get_node("ToolHint") as ToolHint
+			hint.set_process(false)
+			hint._panel.visible = hint._has_preview
+			hint._panel.position = Vector2(24, 115)
+			return
+	push_warning("No valid flyover capture fixture")
+
+
+func _capture_deposit(kind: String) -> void:
+	var ctl: ToolController = _main.get("tool_controller")
+	ctl.tool_state.set_mode(ToolState.Mode.NONE)
+	(_main.get_node("ToolHint") as ToolHint).set_process(true)
+	_toolbar.open_category("select")
+	var panel: CheatPanel = _main.get_node("CheatPanel") as CheatPanel
+	if not panel.is_open():
+		panel.toggle_visible()
+	panel.choose_deposit_brush(kind)
+	# Use a real dry, unoccupied showcase tile and paint once through the UI.
+	for y: int in range(15, _world.height - 15):
+		for x: int in range(15, _world.width - 15):
+			var tile: Vector2i = Vector2i(x, y)
+			var i: int = y * _world.width + x
+			if _world.terrain.is_water_tile(x, y) or _world.road_graph.has_road(tile) or _world.deposits.amount(kind, tile) > 100:
+				continue
+			if _world.tile_to_building[i] >= 0 or _world.utilities.tile_to_utility[i] >= 0 or _world.services.tile_to_service[i] >= 0:
+				continue
+			if panel.paint_at(tile):
+				_cam_rig.position = _world.terrain.tile_to_world(x, y)
+				_cam_rig._apply_transform()
+				return
+	push_warning("No dry deposit capture fixture")
+
+
+## Real stop and actual placement hint, with scripted camera/cursor positioning.
+func _capture_bus_spacing() -> void:
+	(_main.get_node("BuildingInfoPanel") as BuildingInfoPanel)._hide()
+	var panel: TransitPanel = _main.get_node("TransitPanel") as TransitPanel
+	if panel.is_open():
+		panel.toggle_visible()
+	_toolbar.open_category("transit")
+	var ctl: ToolController = _main.get("tool_controller")
+	# Use the actual card's press handler rather than overriding the tool
+	# behind an open tray. That folds the tray and selects Bus consistently.
+	for btn_v: Variant in _toolbar._cards.keys():
+		if str((_toolbar._cards[btn_v] as Dictionary).get("transit", "")) == "bus":
+			(btn_v as Button).pressed.emit()
+			break
+	if ctl.tool_state.transit_mode != "bus" or not _toolbar.is_folded():
+		push_warning("Bus card unavailable for capture")
+		return
+	# The showcase need not have a bus route. Build a real lone stop on its
+	# existing road, as a player would, then hover the road tile beside it.
+	_world.funds = 5000000 # showcase-only treasury
+	_world.milestones.unlock_all()
+	for stop: Vector2i in _world.road_graph.road_tiles:
+		if not _world.transit.bus_stop_problem(_world, stop).is_empty():
+			continue
+		for step: Vector2i in RoadGraph.DIRS:
+			var tile: Vector2i = stop + step
+			if not _world.transit.bus_stop_problem(_world, tile).is_empty():
+				continue
+			if not _world.command_bus.place_bus_stop(stop):
+				continue
+			if not _world.transit.bus_stop_problem(_world, tile).begins_with("Too close"):
+				continue
+			ctl.tool_state.hovered_tile = tile
+			ctl._refresh_highlight()
+			_cam_rig.position = _world.terrain.tile_to_world(stop.x, stop.y)
+			_cam_rig._zoom_distance = 95.0
+			_cam_rig._apply_transform()
+			var hint: ToolHint = _main.get_node("ToolHint") as ToolHint
+			hint.set_process(false)
+			hint._panel.visible = hint._has_preview
+			hint._panel.position = Vector2(24, 210)
+			return
+	push_warning("No adjacent bus stop capture fixture")
+
+
+## Use a real developed home with a reserved part of its plot from the showcase.
+func _capture_home_plot() -> void:
+	var transit_panel: TransitPanel = _main.get_node("TransitPanel") as TransitPanel
+	if transit_panel.is_open():
+		transit_panel.toggle_visible()
+	_toolbar.open_category("select")
+	var panel: BuildingInfoPanel = _main.get_node("BuildingInfoPanel") as BuildingInfoPanel
+	for lot_v: Variant in _world.lot_subdivider.lots.values():
+		var lot: Dictionary = lot_v as Dictionary
+		if int(lot["zone_type"]) != Zones.Type.RESIDENTIAL_LOW or not _world.buildings.has(int(lot["building_id"])):
+			continue
+		var rect: Rect2i = Rect2i(lot["origin"], lot["size"])
+		for y: int in range(rect.position.y, rect.end.y):
+			for x: int in range(rect.position.x, rect.end.x):
+				var tile: Vector2i = Vector2i(x, y)
+				if not _world.get_building_at(x, y).is_empty():
+					continue
+				panel.inspect_tile(tile)
+				_cam_rig.position = _world.terrain.tile_to_world(x, y)
+				_cam_rig._zoom_distance = 85.0
+				_cam_rig._apply_transform()
+				return
+	push_warning("No low-density reserved home plot capture fixture")
+
+
+## Two matched real-game views, before and after twelve simulation days.
+func _capture_turbine(finished: bool) -> void:
+	(_main.get_node("BuildingInfoPanel") as BuildingInfoPanel).close()
+	_toolbar.open_category("select")
+	if _turbine_tile.x < 0:
+		_world.funds = 5000000 # capture fixture only
+		_world.milestones.unlock_all()
+		for y: int in range(40, 82):
+			for x: int in range(40, 82):
+				var tile := Vector2i(x, y)
+				if not _world.get_placement_problem("wind_turbine", tile).is_empty():
+					continue
+				if _world.command_bus.place_service(tile, "wind_turbine"):
+					_turbine_tile = tile
+					break
+			if _turbine_tile.x >= 0:
+				break
+	if _turbine_tile.x < 0:
+		push_error("No turbine construction capture fixture")
+		return
+	var view: BuildingView = _main.get_node("BuildingView") as BuildingView
+	var uid: int = _world.utilities.tile_to_utility[_turbine_tile.y * _world.width + _turbine_tile.x]
+	if finished:
+		_world.tick(BuildingView.CONSTRUCTION_DAYS)
+	if view._turbine_construction_end_day.has(uid) == finished:
+		push_error("Turbine construction state does not match capture")
+	_cam_rig.position = _world.terrain.tile_to_world(_turbine_tile.x, _turbine_tile.y) + Vector3(0.0, 19.0, 0.0)
+	_cam_rig._zoom_distance = 105.0
+	_cam_rig._apply_transform()
+
+
+## Open the real Utilities tab and its new extractor subtab.
+func _capture_mines_menu() -> void:
+	(_main.get_node("BuildingInfoPanel") as BuildingInfoPanel).close()
+	(_main.get_node("ToolHint") as ToolHint).set_process(true)
+	(_main.get_node("CheatPanel") as CheatPanel).close()
+	_world.milestones.unlock_all()
+	(_toolbar._category_buttons["utilities"] as Button).pressed.emit()
+	(_toolbar._subtab_buttons["mines"] as Button).pressed.emit()
+
+
+## The existing music screen, with a real track started and then the actual
+## Music volume set to zero. Not a proof of physical-speaker output.
+func _capture_music(muted: bool) -> void:
+	var cheats: CheatPanel = _main.get_node("CheatPanel") as CheatPanel
+	cheats.close()
+	_toolbar.open_category("select")
+	var menu: MainMenu = _main.get_node("MainMenu") as MainMenu
+	var settings: GameSettings = _main.get("settings")
+	menu.settings = settings # capture replaces the main settings object
+	settings.sound = true
+	settings.music_on = true
+	settings.master_volume = 0.8
+	settings.music_volume = 0.0 if muted else 0.6
+	_main.call("_apply_settings", settings)
+	var player: MusicPlayer = _main.get("music")
+	if player != null and not muted:
+		player.play(MusicLibrary.tracks()[0])
+	menu.visible = true
+	menu._open("music")

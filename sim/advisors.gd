@@ -235,8 +235,9 @@ static func _finance(w: SimWorld) -> Array[Dictionary]:
 	if w.funds < 0:
 		out.append(_item(Id.FINANCE, Severity.URGENT, "We are %s in debt. Last month we earned %s and spent %s. %s" % [_money(-w.funds), _money(b.last_tax_income), _money(upkeep), _best_way_out(w)], NO_PLACE, "budget", "debt"))
 	elif b.last_net < 0:
-		var months: int = w.funds / maxi(1, -b.last_net)
-		out.append(_item(Id.FINANCE, Severity.URGENT if months < 6 else Severity.WARN, "We lose %s a month, so the %s in the bank lasts about %d months. Roads cost %s, power and water %s, services %s. %s" % [_money(-b.last_net), _money(w.funds), months, _money(b.last_road_upkeep), _money(b.last_utility_upkeep), _money(b.last_service_upkeep), _best_way_out(w)], NO_PLACE, "budget", "net_loss"))
+		var months: int = b.cash_months(w)
+		var runway: String = "cash may run out in about %d months" % months if months >= 0 else "the 12-month forecast does not run out of cash"
+		out.append(_item(Id.FINANCE, Severity.URGENT if months >= 0 and months < 6 else Severity.WARN, "We lost %s last month; %s. Roads cost %s, power and water %s, services %s. %s See City Hall Money for more ways out." % [_money(-b.last_net), runway, _money(b.last_road_upkeep), _money(b.last_utility_upkeep), _money(b.last_service_upkeep), _best_way_out(w)], NO_PLACE, "budget", "net_loss"))
 	elif w.demand_model.pop_total > 0:
 		out.append(_item(Id.FINANCE, Severity.GOOD if b.last_net > 0 else Severity.INFO, "We gain %s a month: %s in taxes against %s running costs." % [_money(b.last_net), _money(b.last_tax_income), _money(upkeep)], NO_PLACE, "budget", "net_gain"))
 	if not b.loans.is_empty():
@@ -438,10 +439,51 @@ static func _planning(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 ### ---- Stateful advisor layer (agenda, persistence, mood, fire/replace, proposals) ----
 
 var states: Array[AdvisorState] = []
+## Presentation history belongs to the city. Stable problem IDs prevent repeated tips
+## even when its numbers, location or severity change.
+var tip_seen: Dictionary = {}
+var tips_silenced: bool = false
+
+
+static func tip_key(item: Dictionary) -> String:
+	var problem: String = str(item.get("problem", ""))
+	return "%d:%s" % [int(item["advisor"]), problem if not problem.is_empty() else str(item["text"])]
+
+
+func new_tips(items: Array[Dictionary]) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if tips_silenced:
+		return result
+	for item: Dictionary in actionable(items):
+		var state: AdvisorState = advisor_state(int(item["advisor"]))
+		if (state == null or not state.dismissed) and not tip_seen.has(tip_key(item)):
+			result.append(item)
+	return result
+
+
+func remember_tip(item: Dictionary) -> void:
+	tip_seen[tip_key(item)] = true
+
+
+## Resolved tasks leave the live list, but the seen key stays forever.
+## Quiet mode permits manually consulting every unresolved problem, without new tips.
+func todo_tips(items: Array[Dictionary]) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for item: Dictionary in actionable(items):
+		if tips_silenced or tip_seen.has(tip_key(item)):
+			result.append(item)
+	return result
+
+
+func silence_tips() -> void:
+	tips_silenced = true
+
 var _last_evaluated_month: int = -1
 
 func setup() -> void:
 	states.clear()
+	tip_seen.clear()
+	tips_silenced = false
 	for i: int in range(NAMES.size()):
 		var s: AdvisorState = AdvisorState.new()
 		s.advisor = i

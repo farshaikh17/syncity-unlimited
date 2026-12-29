@@ -14,6 +14,7 @@ static func run(assert_fn: Callable) -> void:
 	var node: Vector2i = Vector2i(20, 20)
 	var before: Dictionary = rg.junction_info(node, {})
 	var room: float = float(rg.edges[rg.get_edge_for_tile(Vector2i(12, 20))]["capacity"])
+	_test_tool_preview(world, assert_fn)
 	var history: UndoHistory = UndoHistory.new(world)
 
 	assert_fn.call(not world.command_bus.build_flyover(Vector2i(18, 20), Vector2i(23, 20)), "A short stub is refused")
@@ -61,3 +62,31 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(not world.command_bus.build_flyover(Vector2i(8, 44), Vector2i(8, 44)), "No ramp where the deck is still climbing")
 	assert_fn.call(world.command_bus.build_flyover(Vector2i(18, 44), Vector2i(18, 44)) and is_equal_approx(float(rg.edges[rg.get_edge_for_tile(Vector2i(18, 44))]["capacity"]), over), "A second click takes the ramp down")
 	assert_fn.call(world.command_bus.build_flyover(Vector2i(10, 44), Vector2i(12, 44)) and not rg.extras.flyover.has(corner) and not rg.extras.flyover.has(Vector2i(30, 36)), "Dragging along it takes all of it down, past the bend")
+
+## The same plan used for the price and red/green hint is the command's plan.
+static func _test_tool_preview(world: SimWorld, check: Callable) -> void:
+	var controller: ToolController = ToolController.new()
+	controller.sim_world = world
+	controller._ensure_highlight_mesh()
+	controller.tool_state.set_mode(ToolState.Mode.FLYOVER)
+	var bounds: Rect2i = Rect2i(0, 0, world.width, world.height)
+	controller.tool_state.hovered_tile = Vector2i(1, 1)
+	check.call(controller._describe_flyover().contains("existing ground road") and not controller._preview_ok, "Flyover hover: empty ground is refused before the drag")
+	controller.tool_state.hovered_tile = Vector2i(20, 20)
+	check.call(controller._describe_flyover().contains("junction") and not controller._preview_ok, "Flyover hover: ramp cannot start on junction")
+	controller.tool_state.hovered_tile = Vector2i(8, 20)
+	check.call(controller._describe_flyover().contains("7 road tiles") and controller._preview_ok and controller._flyover_preview_plan().is_empty(), "Flyover hover: road start is actionable without looking for a route")
+	controller.tool_state.begin_drag(Vector2i(8, 20))
+	controller.tool_state.hovered_tile = Vector2i(10, 20)
+	check.call(controller._describe_flyover().contains("Too short") and not controller._preview_ok, "Flyover drag: short drag gives plain reason")
+	controller.tool_state.hovered_tile = Vector2i(32, 20)
+	var plan: Dictionary = controller._flyover_preview_plan()
+	var cost: int = int(plan["cost"])
+	var funds: int = world.funds
+	world.funds = cost - 1
+	var tiles: Array[Vector2i] = controller._preview_tiles(bounds, plan)
+	check.call(controller._describe_preview(tiles, plan).contains("Not enough money") and not controller._preview_ok, "Flyover drag: insufficient money red before release")
+	world.funds = funds
+	check.call(controller._describe_preview(tiles, plan).contains(UiTheme.money(cost)) and controller._preview_ok and tiles == plan["tiles"], "Flyover drag: exact planned route, price and permitted state")
+	check.call(world.road_graph.extras.flyover.is_empty() and world.funds == funds, "Flyover preview does not build or spend money")
+	controller.free()

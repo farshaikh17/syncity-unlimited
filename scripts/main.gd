@@ -178,6 +178,17 @@ func _ready() -> void:
 	world_host.name = "WorldHost"
 	add_child(world_host)
 	world_host.attach(self)
+	world_host.resource_view.deposit_brush = cheat_panel.active_deposit_brush
+	cheat_panel.brush_changed.connect(func(active: bool) -> void:
+		if active:
+			tool_controller.tool_state.set_mode(ToolState.Mode.NONE)
+		tool_controller.set_process_unhandled_input(not active and not world_host.tools.is_active()))
+	world_host.tools.tool_changed.connect(func(active: bool) -> void:
+		if active:
+			cheat_panel.cancel_deposit_brush())
+	tool_controller.tool_state.mode_changed.connect(func(mode: ToolState.Mode) -> void:
+		if mode != ToolState.Mode.NONE:
+			cheat_panel.cancel_deposit_brush())
 	world_host.panel.weather_changed.connect(top_bar.set_weather)
 	top_bar.world_toggled.connect(world_host.panel.toggle)
 	ai_player = AiPlayer.new()
@@ -266,6 +277,11 @@ func _connect_ui() -> void:
 		OS.set_restart_on_exit(true)
 		_quit_game())
 	main_menu.settings_changed.connect(_apply_settings)
+	city_map.time_mode_requested.connect(func(mode: String) -> void:
+		settings.time_of_day_mode = mode
+		settings.day_night_enabled = mode == "cycle"
+		settings.save_to_file()
+		_apply_settings(settings))
 	main_menu.speed_test_requested.connect(func() -> void:
 		main_menu.close()
 		speed_test_panel.start())
@@ -381,6 +397,7 @@ func _set_playing(on: bool) -> void:
 		layer.visible = on
 	world_host.set_playing(on)
 	if not on:
+		cheat_panel.close()
 		consequence_card.hide()
 		tool_controller.cancel_confirmed()
 		budget_panel.visible = false
@@ -473,6 +490,7 @@ func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
 	if MainMenu.new_city_theme != CityThemes.CLASSIC:
 		world.wide.set_city_theme(world, MainMenu.new_city_theme)
 	CityOptions.apply(world, MainMenu.new_city_options)
+	StartingCities.apply_setup(world, MainMenu.new_city_climate, MainMenu.new_city_funds)
 	world.begin_in_spring()
 	bind_world(world)
 	world_host.set_computer_towns(bool(MainMenu.new_city_options["computer_towns"]))
@@ -519,8 +537,8 @@ func _load_city(path: String) -> void:
 		main_menu.show_message("This save could not be opened. It may be damaged or too old.")
 		return
 	var played_path: String = path
-	var make_sample_copy: bool = path == SaveFiles.RESIDENTIAL_SAMPLE
-	if make_sample_copy:
+	var make_sample_copy: bool = SaveFiles.SAMPLE_CITIES.values().has(path)
+	if path == SaveFiles.RESIDENTIAL_SAMPLE and world.wide.land_from_region:
 		var sample_region: RegionMap = RegionMap.load_or_create(world.wide.region_seed)
 		var copy_path: String = str(sample_region.plots[world.wide.plot_id].get("save", ""))
 		if not copy_path.is_empty():
@@ -868,7 +886,7 @@ func bind_world(p_world: SimWorld) -> void:
 		ambience.set_world(sim_world)
 	info_view_bar.setup(info_view_overlay)
 	route_overlay.setup(sim_world.terrain)
-	building_info_panel.setup(sim_world, tool_controller)
+	building_info_panel.setup(sim_world, tool_controller, extension_view)
 	problem_icons.setup(sim_world)
 	day_night.setup(sim_world, world_env, sun_light, camera_rig)
 	day_night.set_road_furniture(road_mesh_builder.get_furniture())
@@ -899,7 +917,7 @@ func bind_world(p_world: SimWorld) -> void:
 		transit_panel.name = "TransitPanel"
 		add_child(transit_panel)
 		toolbar.lines_panel_requested.connect(func() -> void: transit_panel.toggle_visible())
-	transit_panel.setup(sim_world)
+	transit_panel.setup(sim_world, toolbar)
 	if traffic_panel == null:
 		traffic_panel = TrafficPanel.new()
 		traffic_panel.name = "TrafficPanel"
@@ -938,12 +956,14 @@ func bind_world(p_world: SimWorld) -> void:
 	graph_panel.setup(sim_world)
 	undo_bar.setup(sim_world)
 	plan_bar.setup(sim_world, tool_controller, camera_rig, plan_view)
-	city_map.setup(sim_world, camera_rig)
+	city_map.setup(sim_world, camera_rig, info_view_overlay)
+	info_view_bar.map_toggle = city_map.toggle_map
+	city_map.set_time_mode(settings.time_of_day_mode)
 	camera_bookmarks.setup(camera_rig, sim_world.seed_value)
 	cheat_panel.setup(sim_world, world_host.tools, building_view, camera_rig)
 	demand_panel.setup(sim_world)
 	resign_panel.setup(sim_world, notices)
-	tool_hint.setup(tool_controller)
+	tool_hint.setup(tool_controller, toolbar)
 	world_host.bind(sim_world)
 	_watch_windows()
 	main_menu.close()
@@ -987,12 +1007,14 @@ func _apply_settings(s: GameSettings, force: bool = false) -> void:
 	var previous: Dictionary = {} if force else _applied_settings
 	_applied_settings = current
 	var time_changed: bool = previous.get("time") != current["time"]
+	if city_map != null and time_changed:
+		city_map.set_time_mode(s.time_of_day_mode)
 	if day_night != null and time_changed:
 		day_night.apply_time_mode(s.time_of_day_mode)
 		day_night.set_cycle_enabled(s.day_night_enabled)
 	graphics.apply(s, force)
 	if previous.get("colour_blind") != current["colour_blind"]:
-		UiTheme.set_colour_blind(s.colour_blind)
+		UiTheme.set_colour_blind(s.colour_blind, not force, self)
 	if previous.get("frosted") != current["frosted"]:
 		UiTheme.set_frosted_panels(bool(current["frosted"]))
 	if previous.get("reduce_motion") != current["reduce_motion"]:
@@ -1069,6 +1091,10 @@ static func seconds_per_day(timing: Dictionary, speed: int) -> float:
 
 
 func _process(delta: float) -> void:
+	if UiTheme.palette_pending():
+		UiTheme.step_palette()
+	if graphics != null:
+		main_menu.set_applying(graphics.is_applying() or UiTheme.palette_pending())
 	var step_sec: float = _step_visual_clock(delta)
 	if _quit_dialog != null:
 		return

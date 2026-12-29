@@ -366,6 +366,7 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.road_wear, runtime.get("road_wear", {}) as Dictionary)
 	_restore_object(world.transit, runtime.get("transit", {}) as Dictionary)
 	_restore_object(world.cheats, runtime.get("cheats", {}) as Dictionary)
+	world.cheats.used = world.cheats.has_used()
 	_restore_object(world.options, runtime.get("options", {}) as Dictionary)
 	_restore_object(world.road_graph.extras, runtime.get("road_extras", {}) as Dictionary)
 	world.aging.deaths_last = int(runtime.get("age_deaths_last", 0))
@@ -455,9 +456,11 @@ static func _dump_advisers(a: Advisors) -> Dictionary:
 			"proposal": s.proposal.duplicate(true),
 			"problems": problems,
 		})
-	return {"states": states}
+	return {"states": states, "tip_seen": a.tip_seen.duplicate(), "tips_silenced": a.tips_silenced}
 
 static func _restore_advisers(world: SimWorld, data: Dictionary) -> void:
+	world.advisors.tip_seen = (data.get("tip_seen", {}) as Dictionary).duplicate()
+	world.advisors.tips_silenced = bool(data.get("tips_silenced", false))
 	var states: Array = data.get("states", []) as Array
 	for st_v: Variant in states:
 		var st: Dictionary = st_v as Dictionary
