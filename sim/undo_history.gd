@@ -13,7 +13,7 @@ const TYPES: Array = [CommandBus.CommandType.PLACE_ROAD, CommandBus.CommandType.
 	CommandBus.CommandType.WIDEN_ROADS, CommandBus.CommandType.RESHAPE, CommandBus.CommandType.FLYOVER, CommandBus.CommandType.PATH, CommandBus.CommandType.FOOTBRIDGE,
 	CommandBus.CommandType.SANCTUARY,
 	CommandBus.CommandType.WATERFRONT,
-	CommandBus.CommandType.PLANT_TREES]
+	CommandBus.CommandType.PLANT_TREES, CommandBus.CommandType.FURNISH]
 
 var _world: SimWorld
 var _undo: Array[Dictionary] = []
@@ -189,6 +189,8 @@ static func _label(cmd: Dictionary) -> String:
 			return "footbridge"
 		CommandBus.CommandType.SIDEWALK:
 			return "footpath"
+		CommandBus.CommandType.FURNISH:
+			return "street benches and flowers"
 		CommandBus.CommandType.SANCTUARY:
 			return "sanctuary change"
 		CommandBus.CommandType.WATERFRONT:
