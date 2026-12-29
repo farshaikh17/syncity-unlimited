@@ -144,7 +144,7 @@ func _run_captures() -> void:
 		shots.append({"name": "ui_bridge_retrofit", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_transport_stop", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_transport_menu", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
-		for name: String in ["ui_flyover_blocked", "ui_flyover_allowed", "ui_deposit_coal", "ui_deposit_oil"]:
+		for name: String in ["ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_deposit_coal", "ui_deposit_oil"]:
 			shots.append({"name": name, "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 
 
@@ -163,7 +163,7 @@ func _run_captures() -> void:
 	}
 
 	for shot: Dictionary in shots:
-		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]) in ["ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_new_city", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu", "ui_flyover_blocked", "ui_flyover_allowed", "ui_deposit_coal", "ui_deposit_oil"])):
+		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]) in ["ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_new_city", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_deposit_coal", "ui_deposit_oil"])):
 			continue
 		_apply_shot(shot)
 		await _wait_frames(2 if str(shot["name"]) == "ui_settings_applying" else FRAMES_PER_SHOT)
@@ -271,6 +271,8 @@ func _apply_shot(shot: Dictionary) -> void:
 		_capture_bridge(str(shot["name"]))
 	elif str(shot["name"]).begins_with("ui_transport_"):
 		_capture_transport(str(shot["name"]))
+	elif str(shot["name"]) == "ui_bus_too_close":
+		_capture_bus_spacing()
 	elif str(shot["name"]).begins_with("ui_flyover_"):
 		_capture_flyover_hint(str(shot["name"]) == "ui_flyover_allowed")
 	elif str(shot["name"]).begins_with("ui_deposit_"):
@@ -577,3 +579,35 @@ func _capture_deposit(kind: String) -> void:
 				_cam_rig._apply_transform()
 				return
 	push_warning("No dry deposit capture fixture")
+
+
+## Real stop and actual placement hint, with scripted camera/cursor positioning.
+func _capture_bus_spacing() -> void:
+	(_main.get_node("BuildingInfoPanel") as BuildingInfoPanel)._hide()
+	var panel: TransitPanel = _main.get_node("TransitPanel") as TransitPanel
+	if panel.is_open():
+		panel.toggle_visible()
+	_toolbar.open_category("transit")
+	var ctl: ToolController = _main.get("tool_controller")
+	for line_v: Variant in _world.transit.lines.values():
+		var line: Dictionary = line_v as Dictionary
+		if str(line["mode"]) != "bus":
+			continue
+		for stop: Vector2i in line["stops"]:
+			for step: Vector2i in RoadGraph.DIRS:
+				var tile: Vector2i = stop + step
+				if not _world.transit.bus_stop_problem(_world, tile).begins_with("Too close"):
+					continue
+				ctl.tool_state.set_mode(ToolState.Mode.TRANSIT)
+				ctl.tool_state.transit_mode = "bus"
+				ctl.tool_state.hovered_tile = tile
+				ctl._refresh_highlight()
+				_cam_rig.position = _world.terrain.tile_to_world(stop.x, stop.y)
+				_cam_rig._zoom_distance = 95.0
+				_cam_rig._apply_transform()
+				var hint: ToolHint = _main.get_node("ToolHint") as ToolHint
+				hint.set_process(false)
+				hint._panel.visible = hint._has_preview
+				hint._panel.position = Vector2(24, 210)
+				return
+	push_warning("No adjacent bus stop capture fixture")

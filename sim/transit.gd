@@ -87,11 +87,9 @@ func handle(world: SimWorld, payload: Dictionary) -> bool:
 func _place_bus_stop(world: SimWorld, tile: Vector2i) -> bool:
 	if not world.milestones.is_unlocked("bus"):
 		return world._fail_action("Locked: reach the next milestone to unlock Bus")
-	var problem: String = _stop_problem(world, "bus", tile)
+	var problem: String = bus_stop_problem(world, tile)
 	if not problem.is_empty():
 		return world._fail_action(problem)
-	if _has_stop("bus", tile) or pending_stops.has(tile):
-		return world._fail_action("There is a bus stop here already")
 	var def: Dictionary = get_def("bus")
 	var stop_cost: int = int(def.get("stop_cost", 0))
 	if world.funds < stop_cost:
@@ -164,6 +162,33 @@ func _place_bus_stop(world: SimWorld, tile: Vector2i) -> bool:
 	return true
 
 
+## Single-click placement and its hover use exactly the same location rule.
+func bus_stop_problem(world: SimWorld, tile: Vector2i) -> String:
+	var problem: String = _stop_problem(world, "bus", tile)
+	if not problem.is_empty():
+		return problem
+	if _has_stop("bus", tile) or pending_stops.has(tile):
+		return "There is a bus stop here already"
+	return bus_spacing_problem(tile)
+
+
+## New physical stops must leave at least one tile between them, including
+## diagonal neighbours. Existing stops may still be shared by manual lines;
+## old cities with close stops retain those stops and their routes.
+func bus_spacing_problem(tile: Vector2i, drafted: Array = []) -> String:
+	if _has_stop("bus", tile) or pending_stops.has(tile):
+		return ""
+	var gap: int = int(get_def("bus").get("physical_stop_gap_tiles", 2))
+	for y: int in range(1 - gap, gap):
+		for x: int in range(1 - gap, gap):
+			if x == 0 and y == 0:
+				continue
+			var other: Vector2i = tile + Vector2i(x, y)
+			if pending_stops.has(other) or _has_stop("bus", other) or drafted.has(other):
+				return "Too close to a bus stop. Leave at least one tile between stops."
+	return ""
+
+
 ## The one Railway tool picks the kind of railway from where it runs: a tram along a street, a train over open land, an elevated line
 ## (sky train above streets, monorail on its own beam over open land) when raised, a metro underground.
 static func railway_kind(world: SimWorld, stops: Array, place: String) -> String:
@@ -230,6 +255,10 @@ func plan(world: SimWorld, mode: String, stops: Array, vehicles: int = -1, place
 		var problem: String = _stop_problem(world, mode, stops[i] as Vector2i)
 		if not problem.is_empty():
 			return {"ok": false, "problem": problem, "cost": 0}
+		if mode == "bus":
+			problem = bus_spacing_problem(stops[i] as Vector2i, stops)
+			if not problem.is_empty():
+				return {"ok": false, "problem": problem, "cost": 0}
 		for j: int in range(i):
 			if stops[j] == stops[i]:
 				return {"ok": false, "problem": "The same stop twice", "cost": 0}

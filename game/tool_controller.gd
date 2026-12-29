@@ -368,6 +368,8 @@ func _add_transit_stop(tile: Vector2i) -> void:
 		return
 	var def: Dictionary = sim_world.transit.get_def(_tmode(tile))
 	var problem: String = sim_world.transit._stop_problem(sim_world, _tmode(tile), tile)
+	if problem.is_empty() and _tmode(tile) == "bus":
+		problem = sim_world.transit.bus_spacing_problem(tile, stops)
 	if not problem.is_empty():
 		sim_world.action_failed.emit(problem)
 		built.emit(false)
@@ -868,6 +870,16 @@ func _describe_transit() -> String:
 	var name_text: String = str(def.get("name", "Line"))
 	if stops.is_empty() and tool_state.transit_mode == "bus":
 		var cost: int = int(def.get("stop_cost", 0))
+		var tile: Vector2i = tool_state.hovered_tile
+		if tile.x >= 0:
+			var problem: String = sim_world.transit._stop_problem(sim_world, "bus", tile)
+			if problem.is_empty():
+				problem = sim_world.transit.bus_spacing_problem(tile) if Input.is_key_pressed(KEY_SHIFT) else sim_world.transit.bus_stop_problem(sim_world, tile)
+			if problem.is_empty() and sim_world.funds < cost and not Input.is_key_pressed(KEY_SHIFT):
+				problem = "Not enough money for a bus stop (%s)" % UiTheme.money(cost)
+			_preview_ok = problem.is_empty()
+			if not _preview_ok:
+				return problem
 		return "Click a road to put a bus stop here  ·  %s  ·  buses find their own route. Hold Shift to draw a line by hand" % UiTheme.money(cost)
 	if stops.is_empty():
 		return "Click a place for the first %s stop" % name_text.to_lower()
