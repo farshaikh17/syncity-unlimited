@@ -54,6 +54,12 @@ static func run(check: Callable) -> void:
 			var pic: CardPicture = btn.get_child(0).get_child(0) as CardPicture
 			all_pictured = all_pictured and pic.has_picture()
 	check.call(all_pictured, "Every catalogue row resolves to an existing model image or explicit tool illustration")
+	var mesh_icons: bool = true
+	for id: String in ["street", "road", "avenue", "boulevard", "grand_boulevard", "highway", "expressway", "one_way", "bridge", "tunnel", "roundabout", "ramp", "interchange", "cloverleaf", "trumpet", "footbridge", "flyover"]:
+		var asset: String = "res://assets/cards/" + id + ".png"
+		var icon: Image = Image.load_from_file(asset)
+		mesh_icons = mesh_icons and ResourceLoader.exists(asset) and icon != null and icon.get_size() == Vector2i(256, 152) and icon.get_used_rect().get_area() > 100
+	check.call(mesh_icons, "Road and bridge tool rows use nonempty renderings of the actual game mesh")
 	var path: String = "user://test-build-dock-settings.json"
 	var settings: GameSettings = GameSettings.new()
 	settings.build_dock_right = true
