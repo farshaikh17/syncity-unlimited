@@ -131,3 +131,12 @@ If you already pushed work on one of these, finish that one job, then leave the 
 Also from Safar: no levels and no unlocking anywhere; everything can be built from the start.
 
 When every job in this list is done, take items from the "Hidden or half-built" part of `docs/HIDDEN-AND-LATER.md`, following its claim rule.
+
+## Added 29 December, night: faults from `docs/PLAYTEST-2.md` (yours, as UI owner)
+- P11 to P12: calm, premium pop-ups and map labels; redo the build pop-up.
+- P14: the in-game guide looks premium.
+- P15 and P16: turning-lane controls and transport screens look professional.
+- P17 and P18: services use a sidebar instead of tabs; sewage is easy to find.
+- P19: say "garbage", not "rubbish", everywhere.
+- P20: the player can change the size of menus and bars.
+- A way back from a city to the main menu, and the region map is obvious to find.
