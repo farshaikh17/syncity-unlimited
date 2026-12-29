@@ -53,6 +53,28 @@ func _check() -> void:
 			fits = fits and inside
 		demand._details_button.pressed.emit()
 		demand.close()
+	# Exercise the actual Settings page at each effective logical viewport size.
+	var settings: GameSettings = GameSettings.new()
+	var menu: MainMenu = MainMenu.new()
+	viewport.add_child(menu)
+	menu.setup(settings)
+	menu.show_start(true)
+	menu._open("settings")
+	for screen: Vector2i in [Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1920, 1080), Vector2i(2560, 1440)]:
+		var fit: float = minf(screen.x / 1280.0, screen.y / 720.0)
+		for percent: int in [75, 100, 125]:
+			var physical_scale: float = fit * GameSettings.interface_content_scale(Vector2(screen), percent)
+			viewport.size = Vector2i(Vector2(screen) / physical_scale)
+			for i: int in range(4):
+				await process_frame
+			var rect: Rect2 = menu._panel.get_global_rect()
+			var inside: bool = rect.position.x >= 0 and rect.end.x <= viewport.size.x + 1 and rect.position.y >= 0 and rect.end.y <= viewport.size.y + 1
+			inside = inside and absf(rect.get_center().x - viewport.size.x * 0.5) <= 2.0
+			for name_part: String in ["Small", "Medium", "Big"]:
+				var button: Button = menu.find_child("InterfaceSize" + name_part, true, false) as Button
+				inside = inside and button.get_global_rect().position.x >= rect.position.x and button.get_global_rect().end.x <= rect.end.x and button.size.y >= 38.0
+			print("Settings geometry ", screen, " ", percent, ": ", rect, " fits ", inside)
+			fits = fits and inside
 	print("Main screen geometry fits: ", fits)
 	viewport.free()
 	quit(0 if fits else 1)

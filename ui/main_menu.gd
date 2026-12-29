@@ -739,20 +739,33 @@ func _build_settings_page() -> void:
 	_body.add_child(UiTheme.button("Speed test: find the best quality for this computer", func() -> void: speed_test_requested.emit()))
 	_body.add_child(UiTheme.button("Credits and licences", func() -> void: _open("credits")))
 	_body = _support_card(columns[0], "Accessibility and help")
-	_body.add_child(UiTheme.label("Size of buttons and text", 14, UiTheme.MUTED))
-	var room: int = GameSettings.max_ui_scale(Vector2(DisplayServer.window_get_size()))
-	if room < 125:
-		var tight: Label = UiTheme.label("Your window is too small for bigger buttons. Use full screen on a bigger screen.", 13, UiTheme.MUTED)
-		tight.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_body.add_child(tight)
-	else:
-		var labels: Array[String] = ["Normal", "Larger (125%)"]
-		if room >= 150:
-			labels.append("Largest (150%)")
-		var size_pick: OptionButton = _options(labels, clampi((settings.ui_scale_percent - 100) / 25, 0, labels.size() - 1))
-		size_pick.item_selected.connect(func(idx: int) -> void:
-			settings.ui_scale_percent = 100 + idx * 25
+	_body.add_child(UiTheme.label("Interface size", 14, UiTheme.MUTED))
+	var size_row: HBoxContainer = _row()
+	var size_group: ButtonGroup = ButtonGroup.new()
+	var values: Array[int] = [75, 100, 125]
+	var labels: Array[String] = ["Small", "Medium", "Big"]
+	var size_choices: Array[Button] = []
+	for i: int in range(values.size()):
+		var value: int = values[i]
+		var pick: Button = UiTheme.button(labels[i], func() -> void:
+			settings.ui_scale_percent = value
 			_commit_settings())
+		pick.name = "InterfaceSize" + labels[i]
+		pick.toggle_mode = true
+		pick.button_group = size_group
+		pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pick.custom_minimum_size.y = 38.0
+		UiTheme.enable_keyboard(pick)
+		size_row.add_child(pick)
+		pick.set_pressed_no_signal(i == (0 if settings.ui_scale_percent < 100 else (1 if settings.ui_scale_percent < 125 else 2)))
+		size_choices.append(pick)
+	var size_note: Label = UiTheme.label("Changes apply immediately. Big stays within the available window.", 13, UiTheme.MUTED)
+	size_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_body.add_child(size_note)
+	_body.add_child(UiTheme.button("Reset size to Medium", func() -> void:
+		size_choices[1].set_pressed_no_signal(true)
+		settings.ui_scale_percent = 100
+		_commit_settings()))
 	_check("Blue and orange instead of green and red", settings.colour_blind, func(on: bool) -> void: settings.colour_blind = on)
 	_body.add_child(UiTheme.label("Menu colours", 14, UiTheme.MUTED))
 	const MENU_MODES: Array[String] = ["auto", "light", "dark"]
