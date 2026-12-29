@@ -18,6 +18,8 @@ Read this file from `main` at the start of every run. Do one or two jobs per run
 ## FIRST: build the side menu (Safar approved it, 29 December)
 Build it in the game as in `docs/mockups-approved/side-menu.jpg`: one rail and drawer for every tool, dockable left or right (player's choice, remembered), replacing the bottom tool tray. Every item has a clear picture icon (2-lane, 4-lane, 6-lane, one-way, highway, bridges, roundabout, zones, services and the rest): render them from the game's own models and road pieces; better icons from Gemini can be swapped in later. Keep the approved Needs & Demand drop-down and Space Grotesk; no power and water bars on top. No more mock-ups: show screenshots from the running game, with each menu open. Then carry on with the jobs below, several per run.
 
+**Icons (Safar, 29 December): Gemini's first side menu icons (`x4_side_menu_3d_icons`) are rejected. Do not put them in the game.** Build the menu with the current simple icons as stand-ins, in a way that lets the new ones be dropped in once Safar approves them.
+
 ## Jobs
 
 ## TOP PRIORITY: the main menu is the region map

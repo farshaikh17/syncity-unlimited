@@ -23,4 +23,9 @@ Curved tile roof, painted plaster wall, slate roof, power stations (B12 and G2),
 - Approved: apartments redo (`mid_rise_apartments_v3_redo`), cemeteries redo (`r11_cemeteries_redo`), demand drop-down (`docs/mockups-approved/demand-dropdown.jpg`), font Space Grotesk (third font screen).
 - Rejected: services side list screen (menus must all work the same way), power stations redo, sewage and water works redo.
 - Approved: slate roof redo (`slate_roof_redo`).
+- Rejected: side menu icons `x4_side_menu_3d_icons` (very bad, being redone with the image generator). Do not use them.
 
+## Safar's verdicts, 29 December (morning)
+- Approved: `x2_power_stations_v3_redo` coal, oil, gas and nuclear only; `w14_six_family_homes`; `w12_farm_buildings`; `w13_dairy_orchard_vineyard`; `r14_bakery_and_cafe_redo`; `r15_passenger_station_redo`; `v15_nightlife_more`.
+- Rejected, being redone (do not import): the hydro dam and solar station in `x2_power_stations_v3_redo`; `commercial_vehicles_redo`.
+- Not approved yet: `future_buildings_redo` (needs more sharpness, detail and curves).
