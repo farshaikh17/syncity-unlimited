@@ -828,7 +828,7 @@ func _build_help_page() -> void:
 		for c: Node in list.get_children():
 			list.remove_child(c)
 			c.queue_free()
-		var found: Array[Dictionary] = HelpTopics.search(q)
+		var found: Array[Dictionary] = HelpTopics.player_search(q)
 		if found.is_empty():
 			list.add_child(UiTheme.label("Nothing matches. Try one word, like road or money.", 14, UiTheme.MUTED))
 		for t: Dictionary in found:

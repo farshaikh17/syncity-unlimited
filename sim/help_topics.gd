@@ -112,8 +112,6 @@ static func search(query: String) -> Array[Dictionary]:
 	var words: PackedStringArray = query.strip_edges().to_lower().split(" ", false)
 	var out: Array[Dictionary] = []
 	for t: Dictionary in all_topics():
-		if not FeatureAvailability.help_visible(str(t["title"])):
-			continue
 		var hay: String = ("%s %s %s" % [t["title"], t["tags"], t["text"]]).to_lower()
 		var ok: bool = true
 		for w: String in words:
@@ -122,4 +120,14 @@ static func search(query: String) -> Array[Dictionary]:
 				break
 		if ok:
 			out.append(t)
+	return out
+
+
+## The player-facing help page omits unreleased features. The full search
+## remains available to documentation, tests and tools working on those features.
+static func player_search(query: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for topic: Dictionary in search(query):
+		if FeatureAvailability.help_visible(str(topic["title"])):
+			out.append(topic)
 	return out
