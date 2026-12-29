@@ -1,7 +1,7 @@
 class_name TradePrices
 extends RefCounted
 ## Trade prices that drift with what is sold and wanted.
-## Not used by the game yet.
+## ResourceSystem moves coal, oil, ore and food prices with it each month.
 
 const GOODS: Array[String] = ["power", "water", "coal", "oil", "ore", "food"]
 const DEFAULT_BASE_PRICES: Dictionary = {
