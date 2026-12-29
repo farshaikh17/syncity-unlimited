@@ -353,6 +353,10 @@ func state_hash() -> String:
 	]
 	for layer: GridLayer in layers:
 		ctx.update(layer.to_bytes())
+	if sanctuary_layer != null:
+		ctx.update(sanctuary_layer.to_bytes())
+	if waterfront != null and waterfront.layer != null:
+		ctx.update(waterfront.layer.to_bytes())
 	ctx.update(terrain.to_bytes())
 	ctx.update(road_graph.tile_layer.to_bytes())
 	ctx.update(lot_subdivider.to_bytes())
