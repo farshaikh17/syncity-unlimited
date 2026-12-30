@@ -51,7 +51,13 @@ Tracking import of approved models from docs/APPROVED-MODELS.md (origin/main bra
 - cem_05_forest_burial_redo - imported
 - cem_06_modern_chapel_redo - imported
 
-## Nightlife (V15) - PENDING
+## Nightlife (V15/G6_more_choices) - COMPLETED ✅
+- nl_01_jazz_club - imported
+- nl_02_rooftop_lounge - imported
+- nl_03_live_music_hall - imported
+- nl_04_night_club - imported
+- nl_05_retro_arcade - imported
+- nl_06_cocktail_bar - imported
 
 ## Passenger Station to Grand Station (R15 redo) - PENDING
 
