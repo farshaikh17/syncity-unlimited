@@ -58,6 +58,16 @@ var commute_in: int = 0
 var last_commute_net: int = 0
 var scenarios_won_total: int = 0
 var region_cities: int = 1
+## The region pack this city was founded from (coast, mountains, desert_delta), or "" when generic.
+var region_pack_id: String = ""
+## The city ID within the region pack (e.g. bayview, ironhaven).
+var region_city_id: String = ""
+## Placed landmarks from the region pack with their categories and metadata.
+var region_landmarks: Array[Dictionary] = []
+## Active trade deals with sister cities in the region pack.
+var region_pack_deals: Array[Dictionary] = []
+## Seasonal percentage modifiers for utility demands.
+var region_pack_seasonal: Dictionary = {}
 var resources: ResourceSystem
 ## Crossings from the neighbouring plots that were already laid (once each), so a road the player removes stays removed.
 var border_stubs: Dictionary = {}
@@ -222,6 +232,8 @@ func step_month(world: SimWorld) -> void:
 		scenario.step_month(world)
 	achievements.evaluate(world)
 	season_warning = world.utilities.season_demand_warning(world)
+	if not region_pack_id.is_empty():
+		RegionPacks.step_month(world)
 
 
 func _settle_commuters(world: SimWorld) -> void:
@@ -398,6 +410,9 @@ func to_dict() -> Dictionary:
 		"scenario_def": scenario_def.duplicate(true), "achievements": achievements.unlocked.duplicate(),
 		"region_seed": region_seed, "plot_id": plot_id, "region_bonus": region_bonus, "neighbour_supply": neighbour_supply.duplicate(true), "region_exports": region_exports.duplicate(), "empty_sides": empty_sides.duplicate(), "market_capacity": market_capacity.duplicate(), "air_drift": air_drift, "regional_airport": regional_airport, "region_towns": region_towns, "region_projects": region_projects.duplicate(), "visitor_pool": visitor_pool, "goods_demand": goods_demand, "neighbour_openings": neighbour_openings, "neighbour_seekers": neighbour_seekers,
 		"commute_out": commute_out, "commute_in": commute_in,
+		"region_pack_id": region_pack_id, "region_city_id": region_city_id,
+		"region_landmarks": region_landmarks.duplicate(true), "region_pack_deals": region_pack_deals.duplicate(true),
+		"region_pack_seasonal": region_pack_seasonal.duplicate(true),
 		"city_theme": city_theme, "waiting_zones": waiting_zones.duplicate(true), "theme_mix": theme_mix.duplicate(), "mono_colour": mono_colour,
 		"climate": climate, "season_warning": season_warning,
 	}
@@ -451,3 +466,8 @@ func from_dict(d: Dictionary) -> void:
 	neighbour_seekers = int(d.get("neighbour_seekers", -1))
 	commute_out = int(d.get("commute_out", 0))
 	commute_in = int(d.get("commute_in", 0))
+	region_pack_id = str(d.get("region_pack_id", ""))
+	region_city_id = str(d.get("region_city_id", ""))
+	region_landmarks.assign(d.get("region_landmarks", []) as Array)
+	region_pack_deals.assign(d.get("region_pack_deals", []) as Array)
+	region_pack_seasonal = (d.get("region_pack_seasonal", {}) as Dictionary).duplicate(true)

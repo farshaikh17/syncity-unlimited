@@ -34,6 +34,8 @@ var wind: float = 0.1
 var _period: int = -1
 ## The climate of this map: temperate, cold, hot, wet or dry. It shifts the temperature and the weather chances.
 var climate: String = "temperate"
+## Active region pack ID if playing a region pack city.
+var pack_id: String = ""
 ## Monthly mean temperature for this climate, indexed by month of year.
 var _climate_temp: Array = []
 ## Per-season weather chances [clear, cloudy, rain, storm, fog] for this climate.
@@ -98,6 +100,10 @@ func climate_temperature(month: int) -> float:
 ## Cold places need more power in winter (heating); hot places more in summer (cooling);
 ## water use rises in hot months. The swing is moderate and starts at 20%.
 func demand_multiplier(month: int, kind: String) -> float:
+	if not pack_id.is_empty():
+		var pack_mult: float = RegionPacks.get_seasonal_factor(pack_id, month, kind)
+		if pack_mult > 0.0:
+			return pack_mult
 	if _seasons.is_empty():
 		_seasons = (Tuning.load_from_file().get("seasons", {}) as Dictionary)
 	var swing: float = float(_seasons.get("swing", 0.20))
@@ -303,7 +309,7 @@ func season_name() -> String:
 
 
 func to_dict() -> Dictionary:
-	return {"enabled": enabled, "state": state, "season": season, "wetness": wetness, "snow": snow_cover, "temp": temperature, "wind": wind, "period": _period, "climate": climate}
+	return {"enabled": enabled, "state": state, "season": season, "wetness": wetness, "snow": snow_cover, "temp": temperature, "wind": wind, "period": _period, "climate": climate, "pack_id": pack_id}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -315,4 +321,5 @@ func from_dict(d: Dictionary) -> void:
 	temperature = float(d.get("temp", 15.0))
 	wind = float(d.get("wind", 0.1))
 	_period = int(d.get("period", -1))
+	pack_id = str(d.get("pack_id", ""))
 	set_climate(str(d.get("climate", "temperate")))
