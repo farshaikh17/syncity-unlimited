@@ -1,0 +1,22 @@
+{
+  "rows": [
+    {
+      "type": "homes",
+      "density": 1,
+      "wealth": [
+        2,
+        3
+      ],
+      "weight": 1,
+      "size": [
+        3,
+        5
+      ],
+      "height": [
+        8,
+        20
+      ],
+      "order": 706
+    }
+  ]
+}

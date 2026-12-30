@@ -43,7 +43,13 @@ Tracking import of approved models from docs/APPROVED-MODELS.md (origin/main bra
 
 ## Job4 Benches - PENDING
 
-## Cemeteries Redo (R11) - PENDING
+## Cemeteries Redo (R11) - COMPLETED ✅
+- cem_01_classic_lawn_redo - imported
+- cem_02_victorian_garden_redo - imported
+- cem_03_memorial_park_redo - imported
+- cem_04_columbarium_wall_redo - imported
+- cem_05_forest_burial_redo - imported
+- cem_06_modern_chapel_redo - imported
 
 ## Nightlife (V15) - PENDING
 
