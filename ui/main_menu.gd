@@ -2,6 +2,10 @@ class_name MainMenu
 extends CanvasLayer
 ## Start screen and pause menu: continue, new city, load, save, settings, controls and quit.
 
+signal random_map_requested
+
+## The last city, when its region predates the random maps and so is not the one behind the menu.
+var older_city: String = ""
 signal new_city_requested(seed_val: int, map_size: int, city_name: String)
 
 ## The look chosen on the New City page (a CityThemes id).
@@ -333,12 +337,18 @@ func _build_region_home_page() -> void:
 		var resume: Button = _region_action(card, "Continue " + _playing_name(), close)
 		resume.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		resume.tooltip_text = "Continue " + _playing_name()
+	elif older_city != "":
+		var older: Button = _region_action(card, "Continue " + older_city, func() -> void: load_city_requested.emit(SaveFiles.path_for(older_city)))
+		older.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		older.tooltip_text = "Continue " + older_city
 	var new_button: Button = _region_action(card, "New City", _open_new_city)
 	new_button.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PICKED, 5, 12))
 	new_button.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.PICKED.lightened(0.12), 5, 12))
 	new_button.add_theme_color_override("font_color", UiTheme.ON_PICKED)
 	new_button.add_theme_color_override("font_hover_color", UiTheme.ON_PICKED)
 	_region_action(card, "Load City", func() -> void: _open("load"))
+	if _active_region().layout != "mumbai":
+		_region_action(card, "New random map", func() -> void: random_map_requested.emit())
 	_region_action(card, "Settings", func() -> void: _open("settings"))
 	_region_action(card, "Quit", func() -> void: quit_requested.emit())
 	var more: MenuButton = MenuButton.new()

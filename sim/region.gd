@@ -46,6 +46,41 @@ var cols: int = COLS
 var rows: int = ROWS
 
 
+## The random region of the menu map: nine lands of different sizes and shapes (RegionNatural).
+func generate_natural(p_seed: int) -> void:
+	seed_value = p_seed
+	layout = "natural"
+	land_version = RegionLand.NATURAL_VERSION
+	cols = RegionLayout.CELLS
+	rows = RegionLayout.CELLS
+	var natural: RegionNatural = RegionNatural.of(p_seed)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = p_seed + 4242
+	var pool: Array[String] = NAMES.duplicate()
+	plots.clear()
+	for i: int in range(natural.plots.size()):
+		var r: Rect2i = natural.plots[i]["rect"] as Rect2i
+		var p: Dictionary = {"rect": r, "class": clampi(maxi(r.size.x, r.size.y) - 1, 0, 2), "size": r.size.x * RegionLand.CELL_TILES, "w": r.size.x * RegionLand.CELL_TILES, "h": r.size.y * RegionLand.CELL_TILES}
+		p["id"] = i
+		p["name"] = pool.pop_at(rng.randi() % pool.size())
+		p["seed"] = p_seed * 131 + i * 977 + 11
+		p["status"] = "free"
+		p["pop"] = 0
+		p["save"] = ""
+		p["skyline"] = PackedFloat32Array()
+		p["exits"] = {"road": 1, "rail": 0}
+		if i in [1, 4, 6]:
+			p["status"] = "town"
+			p["pop"] = rng.randi_range(300, 4000) if i != 1 else rng.randi_range(9000, 30000)
+			p["skyline"] = skyline_for_population(int(p["pop"]), int(p["seed"]))
+		plots.append(p)
+
+
+## Lands that never touch, with highways and railways between them: exits can jam, the routes themselves never.
+func has_corridors() -> bool:
+	return layout == "nine" or layout == "natural"
+
+
 ## The region of nine separate plots on made-up land.
 func generate_nine(p_seed: int) -> void:
 	seed_value = p_seed
@@ -241,6 +276,8 @@ func why_not_grow(plot_id: int, side: String) -> String:
 	var strip: Rect2i = _strip(plot_id, side)
 	if not Rect2i(0, 0, cols, rows).encloses(strip):
 		return "This is the edge of the region"
+	if layout == "natural":
+		return "Highways, railways and other lands surround your city limits. Its land cannot be made bigger"
 	if layout == "nine":
 		for y: int in range(strip.position.y, strip.end.y):
 			for x: int in range(strip.position.x, strip.end.x):
@@ -286,6 +323,20 @@ func _set_rect(p: Dictionary, rect: Rect2i) -> void:
 func neighbours_of(plot_id: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if plot_id < 0 or plot_id >= plots.size():
+		return out
+	if layout == "natural":
+		# The nearest land in each direction, along the highways.
+		var from: Vector2 = Vector2((plots[plot_id]["rect"] as Rect2i).get_center())
+		for entry: Array in [["north", Vector2.UP], ["south", Vector2.DOWN], ["west", Vector2.LEFT], ["east", Vector2.RIGHT]]:
+			var best: int = -1
+			var best_d: float = INF
+			for p: Dictionary in plots:
+				var to: Vector2 = Vector2((p["rect"] as Rect2i).get_center()) - from
+				if int(p["id"]) != plot_id and to.dot(entry[1] as Vector2) >= to.length() * 0.7071 and to.length() < best_d:
+					best_d = to.length()
+					best = int(p["id"])
+			if best >= 0:
+				out.append({"id": best, "side": str(entry[0]), "name": str(plots[best]["name"]), "pop": int(plots[best]["pop"])})
 		return out
 	if layout == "nine":
 		# The plots never touch. A neighbour is the next plot along the highway and railway, in the same row or column.
@@ -1179,13 +1230,13 @@ static func load_or_create(region_seed: int) -> RegionMap:
 		if parsed is Dictionary and not ((parsed as Dictionary).get("plots", []) as Array).is_empty():
 			r.from_dict(parsed as Dictionary)
 			# An older region of many plots that holds no city of the player's gives way to the nine-plot region.
-			if r.layout != "pack" or region_seed == RegionLand.MUMBAI_SEED or r.player_cities() > 0:
+			if r.layout == "natural" or region_seed == RegionLand.MUMBAI_SEED or r.player_cities() > 0:
 				return r
 			r = RegionMap.new()
 	if region_seed == RegionLand.MUMBAI_SEED:
 		r.generate(region_seed)
 	else:
-		r.generate_nine(region_seed)
+		r.generate_natural(region_seed)
 	return r
 
 

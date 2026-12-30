@@ -210,17 +210,15 @@ func _ready() -> void:
 
 	var last: SimWorld = _load_last_city()
 	# The region, not a spinning showcase city, is the title screen.
+	# A city from before the random maps would put the old square region on the first screen, so it opens from its
+	# own "Continue" button instead.
+	if last != null and last.wide.region_seed != RegionLand.MUMBAI_SEED and RegionMap.load_or_create(last.wide.region_seed).layout != "natural":
+		main_menu.older_city = last.city_name
+		last = null
 	if last != null:
 		bind_world(last)
 	else:
-		var initial: SimWorld = SimWorld.new(42)
-		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-		rng.randomize()
-		# Each new game starts its own region on a different seed, so every new
-		# region has different land (a coast, rivers, hills and forests that
-		# vary with the seed) instead of always being seed 1.
-		initial.wide.region_seed = rng.randi_range(1, 1_000_000)
-		bind_world(initial)
+		bind_world(_world_on_new_region())
 	_is_players_city = last != null
 	_show_region_home(last != null)
 	ModLoader.started()
@@ -263,6 +261,7 @@ func _connect_ui() -> void:
 	main_menu.opened.connect(func() -> void: sfx.play("open"))
 	main_menu.closed.connect(func() -> void: sfx.play("close"))
 	main_menu.new_city_requested.connect(_start_new_city)
+	main_menu.random_map_requested.connect(_new_random_map)
 	main_menu.load_city_requested.connect(_load_city)
 	main_menu.checkpoint_requested.connect(func(label: String) -> void:
 		main_menu.show_message("Checkpoint kept." if _keep_checkpoint(label, false) else "The checkpoint could not be saved. Is the disk full?"))
@@ -458,6 +457,23 @@ func _return_to_region() -> void:
 	_show_region_home(_is_players_city)
 	if _is_players_city and world_host != null and world_host.region != null:
 		world_host.region.save()
+
+
+## An untouched world standing on a region nobody has seen: what lies behind the menu until a city is founded.
+func _world_on_new_region() -> SimWorld:
+	var world: SimWorld = SimWorld.new(42)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.randomize()
+	world.wide.region_seed = rng.randi_range(1, 1_000_000)
+	return world
+
+
+## Another random map from the menu. The city that was open is saved first and stays under Load City.
+func _new_random_map() -> void:
+	await _show_wait("Drawing a new map...")
+	_keep_city()
+	bind_world(_world_on_new_region())
+	_show_region_home(false)
 
 
 func _show_region_home(has_city: bool) -> void:

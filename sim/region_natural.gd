@@ -1,0 +1,550 @@
+class_name RegionNatural
+extends RefCounted
+## The random region of the menu map (docs/design/region-map): a sea on the west, south or east, mountains, rivers, city lands
+## of different sizes and shapes, and highways and railways that curve between them. Everything is a pure function of the
+## region seed, so the region map and the city on a plot are cut from the very same land, rivers and routes. Pure simulation.
+
+const TILES: int = RegionLayout.TILES
+const CELL: int = RegionLayout.CELL_TILES
+const CELLS: int = RegionLayout.CELLS
+## Coarse grid the routes are found on, in tiles, and the fine grid of distances to them.
+const STEP: int = 16
+const ROUTE_N: int = TILES / STEP
+const FINE: int = 4
+const FINE_N: int = TILES / FINE + 1
+const FAR: float = 999.0
+
+const WEST: int = 0
+const SOUTH: int = 1
+const EAST: int = 2
+
+## Sizes of the city lands in cells of 128 tiles, largest first.
+const SIZES: Array[Vector2i] = [Vector2i(3, 3), Vector2i(3, 2), Vector2i(2, 3), Vector2i(2, 2), Vector2i(2, 2), Vector2i(2, 2), Vector2i(2, 1), Vector2i(1, 2), Vector2i(1, 1)]
+
+var seed_value: int
+var coast: int
+## [{"rect": Rect2i in cells, "poly": PackedVector2Array in region tiles}]
+var plots: Array[Dictionary] = []
+var rivers: Array[PackedVector2Array] = []
+var lakes: Array[Vector3] = []
+## [{"kind": "road"|"rail", "pts": PackedVector2Array, "plot": -1 or the plot this exit belongs to}]
+var routes: Array[Dictionary] = []
+
+var _hills: FastNoiseLite
+var _roll: FastNoiseLite
+var _ridge: FastNoiseLite
+var _shore: FastNoiseLite
+var _forest: FastNoiseLite
+var _bend: FastNoiseLite
+var _river_d: PackedFloat32Array
+var _road_d: PackedFloat32Array
+var _rects: Array[Rect2] = []
+var _extra: PackedFloat32Array
+
+static var _cache: Dictionary = {}
+
+
+static func of(p_seed: int) -> RegionNatural:
+	if not _cache.has(p_seed):
+		if _cache.size() > 3:
+			_cache.clear()
+		_cache[p_seed] = RegionNatural.new(p_seed)
+	return _cache[p_seed] as RegionNatural
+
+
+static func coast_for_seed(p_seed: int) -> int:
+	return posmod(p_seed, 3)
+
+
+func _init(p_seed: int) -> void:
+	seed_value = p_seed
+	coast = coast_for_seed(p_seed)
+	_hills = LandGen._noise(p_seed + 3, 0.0050, 3)
+	_roll = LandGen._noise(p_seed + 13, 0.0042, 3)
+	_ridge = LandGen._noise(p_seed + 41, 0.0042, 4)
+	_shore = LandGen._noise(p_seed + 7, 0.0040, 4)
+	_forest = LandGen._noise(p_seed + 23, 0.0065, 3)
+	_bend = LandGen._noise(p_seed + 61, 0.0060, 2)
+	_river_d = PackedFloat32Array()
+	_river_d.resize(FINE_N * FINE_N)
+	_river_d.fill(FAR)
+	_road_d = _river_d.duplicate()
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = p_seed * 6151 + 17
+	_place_plots(rng)
+	_make_rivers(rng)
+	_make_lakes(rng)
+	_make_routes(rng)
+
+
+# ---------------------------------------------------------------------------------------------------------------- plots
+
+func _place_plots(rng: RandomNumberGenerator) -> void:
+	# The sea and the mountains keep a margin of cells; a few whole tries until every land has found room.
+	var lo: Vector2i = Vector2i(2 if coast == WEST else 1, 2)
+	var hi: Vector2i = Vector2i(CELLS - (2 if coast == EAST else 1), CELLS - (2 if coast == SOUTH else 1))
+	var rects: Array[Rect2i] = []
+	for attempt: int in range(60):
+		rects.clear()
+		for size: Vector2i in SIZES:
+			for _i: int in range(300):
+				var at: Vector2i = Vector2i(rng.randi_range(lo.x, hi.x - size.x), rng.randi_range(lo.y, hi.y - size.y))
+				var r: Rect2i = Rect2i(at, size)
+				var clear: bool = true
+				for other: Rect2i in rects:
+					if other.grow(1).intersects(r):
+						clear = false
+						break
+				if clear:
+					rects.append(r)
+					break
+		if rects.size() == SIZES.size():
+			break
+	for r: Rect2i in rects:
+		var px: Rect2 = Rect2(Vector2(r.position * CELL), Vector2(r.size * CELL))
+		_rects.append(px)
+		plots.append({"rect": r, "poly": _outline(px, rng)})
+
+
+## An irregular outline inside the rectangle: corners cut by different amounts and sides that bend in.
+static func _outline(r: Rect2, rng: RandomNumberGenerator) -> PackedVector2Array:
+	var m: float = minf(r.size.x, r.size.y)
+	var corners: Array[Vector2] = [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
+	var out: PackedVector2Array = PackedVector2Array()
+	for k: int in range(4):
+		var here: Vector2 = corners[k]
+		var prev: Vector2 = corners[(k + 3) % 4]
+		var next: Vector2 = corners[(k + 1) % 4]
+		var inward: Vector2 = (next - here).normalized().orthogonal()
+		if inward.dot(r.get_center() - here) < 0.0:
+			inward = -inward
+		out.append(here.move_toward(prev, m * rng.randf_range(0.06, 0.34)))
+		out.append(here.move_toward(next, m * rng.randf_range(0.06, 0.34)))
+		out.append(here.lerp(next, rng.randf_range(0.4, 0.6)) + inward * m * rng.randf_range(0.0, 0.09))
+	return out
+
+
+# --------------------------------------------------------------------------------------------------------------- routes
+
+func _grid() -> AStarGrid2D:
+	var grid: AStarGrid2D = AStarGrid2D.new()
+	grid.region = Rect2i(0, 0, ROUTE_N, ROUTE_N)
+	grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ALWAYS
+	grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	grid.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+	grid.update()
+	return grid
+
+
+func _base_weight(cx: int, cy: int) -> float:
+	var p: Vector2 = Vector2(cx + 0.5, cy + 0.5) * STEP
+	var w: float = 1.0 + 7.0 * smoothstep(-0.15, 0.45, _bend.get_noise_2d(p.x, p.y))
+	if shore_distance(p.x, p.y) < 40.0:
+		w += 60.0
+	w += 30.0 * _mountain(p.x, p.y)
+	for r: Rect2 in _rects:
+		if r.grow(20.0).has_point(p):
+			w += 80.0
+			break
+	return w
+
+
+static func _cell_of(p: Vector2) -> Vector2i:
+	return Vector2i(clampi(int(p.x) / STEP, 0, ROUTE_N - 1), clampi(int(p.y) / STEP, 0, ROUTE_N - 1))
+
+
+## A route on the coarse grid between two places, smoothed into curves with a point every few tiles.
+func _find(grid: AStarGrid2D, a: Vector2, b: Vector2, via: Vector2 = Vector2.INF) -> PackedVector2Array:
+	var cells: Array[Vector2i] = grid.get_id_path(_cell_of(a), _cell_of(b if via == Vector2.INF else via))
+	if via != Vector2.INF:
+		cells.append_array(grid.get_id_path(_cell_of(via), _cell_of(b)).slice(1))
+	if cells.size() < 2:
+		return PackedVector2Array()
+	var pts: PackedVector2Array = PackedVector2Array()
+	pts.append(a)
+	for i: int in range(3, cells.size() - 2, 4):
+		pts.append((Vector2(cells[i]) + Vector2(0.5, 0.5)) * STEP)
+	pts.append(b)
+	return _resample(_chaikin(pts, 4), float(FINE))
+
+
+static func _chaikin(pts: PackedVector2Array, times: int) -> PackedVector2Array:
+	var cur: PackedVector2Array = pts
+	for _t: int in range(times):
+		if cur.size() < 3:
+			return cur
+		var next: PackedVector2Array = PackedVector2Array()
+		next.append(cur[0])
+		for i: int in range(cur.size() - 1):
+			next.append(cur[i].lerp(cur[i + 1], 0.25))
+			next.append(cur[i].lerp(cur[i + 1], 0.75))
+		next.append(cur[cur.size() - 1])
+		cur = next
+	return cur
+
+
+static func _resample(pts: PackedVector2Array, spacing: float) -> PackedVector2Array:
+	var out: PackedVector2Array = PackedVector2Array()
+	out.append(pts[0])
+	var left: float = spacing
+	for i: int in range(pts.size() - 1):
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[i + 1]
+		var d: float = a.distance_to(b)
+		while d >= left:
+			a = a.move_toward(b, left)
+			out.append(a)
+			d -= left
+			left = spacing
+		left -= d
+	out.append(pts[pts.size() - 1])
+	return out
+
+
+func _crowd(grid: AStarGrid2D, pts: PackedVector2Array, extra: float) -> void:
+	var done: Dictionary = {}
+	for p: Vector2 in pts:
+		var c: Vector2i = _cell_of(p)
+		for dy: int in range(-2, 3):
+			for dx: int in range(-2, 3):
+				var n: Vector2i = c + Vector2i(dx, dy)
+				if not done.has(n) and grid.is_in_boundsv(n):
+					done[n] = true
+					grid.set_point_weight_scale(n, grid.get_point_weight_scale(n) + extra)
+
+
+## Writes the distance to a line (less `half`) into one of the fine grids.
+func _stamp(into: PackedFloat32Array, p: Vector2, half: float, reach: float) -> void:
+	var r: int = int(ceil((half + reach) / FINE))
+	var cx: int = roundi(p.x / FINE)
+	var cy: int = roundi(p.y / FINE)
+	for y: int in range(maxi(0, cy - r), mini(FINE_N, cy + r + 1)):
+		for x: int in range(maxi(0, cx - r), mini(FINE_N, cx + r + 1)):
+			var d: float = Vector2(x * FINE, y * FINE).distance_to(p) - half
+			if d < into[y * FINE_N + x]:
+				into[y * FINE_N + x] = d
+
+
+## A point on one side of the region, `f` of the way along it.
+static func _edge_point(side: String, f: float) -> Vector2:
+	var v: float = f * float(TILES)
+	var last: float = float(TILES - 1)
+	match side:
+		"west":
+			return Vector2(0.0, v)
+		"east":
+			return Vector2(last, v)
+		"south":
+			return Vector2(v, last)
+	return Vector2(v, 0.0)
+
+
+func _make_rivers(rng: RandomNumberGenerator) -> void:
+	var grid: AStarGrid2D = _grid()
+	for y: int in range(ROUTE_N):
+		for x: int in range(ROUTE_N):
+			var p: Vector2 = Vector2(x + 0.5, y + 0.5) * STEP
+			var w: float = 1.0 + 14.0 * smoothstep(-0.2, 0.4, _bend.get_noise_2d(p.x * 1.7 + 500.0, p.y * 1.7))
+			# A river may run into a land but not through the middle of it, where the town starts.
+			for r: Rect2 in _rects:
+				if r.grow(-minf(r.size.x, r.size.y) * 0.3).has_point(p):
+					w += 60.0
+					break
+			grid.set_point_weight_scale(Vector2i(x, y), w)
+	var count: int = 1 + rng.randi() % 2
+	var sides: Array[float] = [rng.randf_range(0.2, 0.42), rng.randf_range(0.6, 0.82)]
+	if rng.randf() < 0.5:
+		sides.reverse()
+	var visited: Array[int] = []
+	for i: int in range(count):
+		var from: Vector2 = _edge_point("north", sides[i])
+		var to: Vector2
+		match coast:
+			WEST:
+				to = _edge_point("west", rng.randf_range(0.45, 0.92) if i == 0 else rng.randf_range(0.25, 0.7))
+			EAST:
+				to = _edge_point("east", rng.randf_range(0.45, 0.92) if i == 0 else rng.randf_range(0.25, 0.7))
+			_:
+				to = _edge_point("south", clampf(sides[i] + rng.randf_range(-0.2, 0.2), 0.12, 0.88))
+		var pts: PackedVector2Array = _find(grid, from, to, _river_visit(from, to, visited))
+		if pts.is_empty():
+			continue
+		rivers.append(pts)
+		_crowd(grid, pts, 40.0)
+		for k: int in range(pts.size()):
+			_stamp(_river_d, pts[k], lerpf(7.0, 15.0, float(k) / float(pts.size())), 36.0)
+
+
+## Every river runs into one of the roomy lands on its way, so that city has water of its own: a spot inside that
+## land, off its middle, on the side the river comes by.
+func _river_visit(from: Vector2, to: Vector2, visited: Array[int]) -> Vector2:
+	var best: int = -1
+	var best_d: float = INF
+	for i: int in range(mini(4, _rects.size())):
+		var c: Vector2 = _rects[i].get_center()
+		var d: float = c.distance_to(Geometry2D.get_closest_point_to_segment(c, from, to))
+		if d < best_d and not visited.has(i):
+			best_d = d
+			best = i
+	if best < 0:
+		return Vector2.INF
+	visited.append(best)
+	var rect: Rect2 = _rects[best]
+	var near: Vector2 = Geometry2D.get_closest_point_to_segment(rect.get_center(), from, to)
+	var off: Vector2 = near - rect.get_center()
+	if absf(off.x) / rect.size.x > absf(off.y) / rect.size.y:
+		return rect.get_center() + Vector2(signf(off.x) * rect.size.x * 0.36, 0.0)
+	return rect.get_center() + Vector2(0.0, signf(off.y if off.y != 0.0 else 1.0) * rect.size.y * 0.36)
+
+
+func _make_lakes(rng: RandomNumberGenerator) -> void:
+	for _i: int in range(200):
+		if lakes.size() >= 2:
+			return
+		var p: Vector2 = Vector2(rng.randf_range(160.0, TILES - 160.0), rng.randf_range(260.0, TILES - 160.0))
+		var r: float = rng.randf_range(30.0, 55.0)
+		if shore_distance(p.x, p.y) < r + 80.0:
+			continue
+		if _rects.any(func(rect: Rect2) -> bool: return rect.grow(r + 30.0).has_point(p)):
+			continue
+		lakes.append(Vector3(p.x, p.y, r))
+
+
+func _make_routes(rng: RandomNumberGenerator) -> void:
+	var grid: AStarGrid2D = _grid()
+	for y: int in range(ROUTE_N):
+		for x: int in range(ROUTE_N):
+			var p: Vector2 = Vector2(x + 0.5, y + 0.5) * STEP
+			var w: float = _base_weight(x, y)
+			if _sample(_river_d, p.x, p.y) < 14.0:
+				w += 9.0 # crossing a river costs a bridge, running along it is not wanted
+			for lake: Vector3 in lakes:
+				if p.distance_to(Vector2(lake.x, lake.y)) < lake.z + 24.0:
+					w += 80.0
+			grid.set_point_weight_scale(Vector2i(x, y), w)
+	var land: Array[String] = ["west", "north", "east", "south"]
+	land.erase(["west", "south", "east"][coast])
+	# land[] now holds the three dry sides; the middle one of the list is opposite neither end.
+	var a: String = land[0]
+	var b: String = land[1]
+	var c: String = land[2]
+	var plan: Array = [
+		["road", _edge_point(a, rng.randf_range(0.25, 0.45)), _edge_point(c, rng.randf_range(0.55, 0.8))],
+		["road", _edge_point(b, rng.randf_range(0.3, 0.7)), _edge_point(c if rng.randf() < 0.5 else a, rng.randf_range(0.12, 0.3))],
+		["rail", _edge_point(a, rng.randf_range(0.6, 0.82)), _edge_point(c, rng.randf_range(0.18, 0.42))],
+		["rail", _edge_point(b, rng.randf_range(0.15, 0.85)), _edge_point(a if rng.randf() < 0.5 else c, rng.randf_range(0.45, 0.6))],
+	]
+	for entry: Array in plan:
+		var pts: PackedVector2Array = _find(grid, entry[1] as Vector2, entry[2] as Vector2)
+		if pts.is_empty():
+			continue
+		routes.append({"kind": str(entry[0]), "pts": pts, "plot": -1})
+		_crowd(grid, pts, 14.0)
+	# Every city land gets its own highway and railway exit, ending inside it.
+	for i: int in range(plots.size()):
+		var rect: Rect2 = _rects[i]
+		for kind: String in ["road", "rail"]:
+			var start: Vector2 = rect.get_center() + (Vector2(-14.0, -10.0) if kind == "road" else Vector2(18.0, 16.0))
+			var best: Vector2 = Vector2.ZERO
+			var best_d: float = INF
+			for r: Dictionary in routes:
+				if str(r["kind"]) != kind or int(r["plot"]) >= 0:
+					continue
+				for p: Vector2 in r["pts"] as PackedVector2Array:
+					var d: float = p.distance_squared_to(start)
+					if d < best_d:
+						best_d = d
+						best = p
+			if best_d == INF:
+				continue
+			var own: Dictionary = {}
+			var cells: Rect2i = Rect2i(_cell_of(rect.position - Vector2(STEP * 2, STEP * 2)), Vector2i.ZERO).expand(_cell_of(rect.end + Vector2(STEP * 2, STEP * 2)))
+			for y: int in range(cells.position.y, cells.end.y):
+				for x: int in range(cells.position.x, cells.end.x):
+					var n: Vector2i = Vector2i(x, y)
+					var w: float = grid.get_point_weight_scale(n)
+					if w >= 80.0:
+						own[n] = w
+						grid.set_point_weight_scale(n, w - 78.0)
+			var spur: PackedVector2Array = _find(grid, start, best)
+			for n: Vector2i in own:
+				grid.set_point_weight_scale(n, float(own[n]))
+			if spur.is_empty():
+				continue
+			routes.append({"kind": kind, "pts": spur, "plot": i})
+			_crowd(grid, spur, 6.0)
+	for r: Dictionary in routes:
+		for p: Vector2 in r["pts"] as PackedVector2Array:
+			_stamp(_road_d, p, 0.0, 40.0)
+
+
+# ---------------------------------------------------------------------------------------------------------------- land
+
+## Tiles inland from the shore; below zero is sea.
+func shore_distance(x: float, y: float) -> float:
+	var d: float
+	var along: float
+	match coast:
+		WEST:
+			d = x
+			along = y
+		EAST:
+			d = float(TILES) - x
+			along = y
+		_:
+			d = float(TILES) - y
+			along = x
+	return d - 150.0 - _shore.get_noise_2d(along * 0.8, 77.0) * 100.0 - _shore.get_noise_2d(x * 2.6, y * 2.6) * 34.0
+
+
+## 0 to 1: how much this is mountain country. High in the north, lower hills along the other dry sides.
+func _mountain(x: float, y: float) -> float:
+	var wob: float = _shore.get_noise_2d(x * 1.3 + 900.0, y * 1.3) * 130.0
+	var m: float = 1.0 - smoothstep(40.0, 330.0, y + wob)
+	if coast != WEST:
+		m = maxf(m, 0.6 * (1.0 - smoothstep(0.0, 210.0, x + wob)))
+	if coast != EAST:
+		m = maxf(m, 0.6 * (1.0 - smoothstep(0.0, 210.0, float(TILES) - x + wob)))
+	return m
+
+
+static func _sample(grid: PackedFloat32Array, x: float, y: float) -> float:
+	var fx: float = clampf(x / FINE, 0.0, float(FINE_N - 1) - 0.001)
+	var fy: float = clampf(y / FINE, 0.0, float(FINE_N - 1) - 0.001)
+	var i: int = int(fx)
+	var j: int = int(fy)
+	var u: float = fx - i
+	var v: float = fy - j
+	var at: int = j * FINE_N + i
+	return lerpf(lerpf(grid[at], grid[at + 1], u), lerpf(grid[at + FINE_N], grid[at + FINE_N + 1], u), v)
+
+
+## 1 on a city land, falling to 0 around it.
+func _plot_mask(x: float, y: float) -> float:
+	var best: float = 0.0
+	for r: Rect2 in _rects:
+		var dx: float = maxf(maxf(r.position.x - x, x - r.end.x), 0.0)
+		var dy: float = maxf(maxf(r.position.y - y, y - r.end.y), 0.0)
+		if dx < 90.0 and dy < 90.0:
+			best = maxf(best, 1.0 - smoothstep(6.0, 90.0, sqrt(dx * dx + dy * dy)))
+	return best
+
+
+## Height in metres of the corner at region tile (gx, gy).
+func height(gx: int, gy: int) -> float:
+	var x: float = float(gx)
+	var y: float = float(gy)
+	var shore: float = shore_distance(x, y)
+	if shore < 0.0:
+		return -minf(8.0, 0.8 - shore * 0.09)
+	var calm: float = _plot_mask(x, y)
+	var n: float = _hills.get_noise_2d(x, y)
+	var h: float = 2.0 + n * 1.6
+	h += maxf(0.0, _roll.get_noise_2d(x, y) + 0.02) * 42.0 * (1.0 - calm)
+	var ridge: float = 1.0 - absf(_ridge.get_noise_2d(x, y))
+	h += ridge * ridge * ridge * 95.0 * _mountain(x, y) * (1.0 - calm)
+	h = lerpf(h, 1.7 + n * 0.7, calm)
+	h = lerpf(0.5, h, smoothstep(2.0, 46.0, shore))
+	var road: float = _sample(_road_d, x, y)
+	if road < 34.0:
+		h = lerpf(h, clampf(h, 0.9, 2.6), 1.0 - smoothstep(8.0, 34.0, road))
+	var river: float = _sample(_river_d, x, y)
+	if river <= 0.0:
+		return -1.6 - minf(2.4, -river * 0.3)
+	if river < 34.0:
+		h = minf(h, lerpf(0.35, h, smoothstep(0.0, 34.0, river)) if h < 6.0 else lerpf(0.35, h, smoothstep(2.0, 34.0, river)))
+	for lake: Vector3 in lakes:
+		var d: float = Vector2(x - lake.x, y - lake.y).length() - lake.z - n * 20.0
+		if d <= 0.0:
+			return -2.5
+		if d < 30.0:
+			h = minf(h, lerpf(0.35, h, smoothstep(0.0, 30.0, d)))
+	return h
+
+
+## Tiles to the nearest river bank, below zero in the water; far away it is only "large".
+func river_distance(x: float, y: float) -> float:
+	return _sample(_river_d, x, y)
+
+
+## True where the wild forest stands. The same trees are drawn on the map and planted in the city.
+func forest_at(x: float, y: float) -> bool:
+	var f: float = _forest.get_noise_2d(x, y)
+	if f < 0.17 or _sample(_road_d, x, y) < 7.0 or _sample(_river_d, x, y) < 3.0:
+		return false
+	# Thinner on the city lands, so there is room to start.
+	for i: int in range(plots.size()):
+		if _rects[i].has_point(Vector2(x, y)) and Geometry2D.is_point_in_polygon(Vector2(x, y), plots[i]["poly"] as PackedVector2Array):
+			return f > 0.38
+	return true
+
+
+## One byte for each tile of the city map on a plot: 1 where it lies outside the city limits.
+func outside_mask(plot: int, width: int, height_tiles: int) -> PackedByteArray:
+	var out: PackedByteArray = PackedByteArray()
+	out.resize(width * height_tiles)
+	var poly: PackedVector2Array = plots[plot]["poly"] as PackedVector2Array
+	var origin: Vector2 = _rects[plot].position
+	for y: int in range(height_tiles):
+		for x: int in range(width):
+			if not Geometry2D.is_point_in_polygon(origin + Vector2(x + 0.5, y + 0.5), poly):
+				out[y * width + x] = 1
+	return out
+
+
+## The routes inside a rectangle of the region, as paths of tiles of that rectangle that only step straight on, never across
+## a corner. Each is {"kind", "path": Array[Vector2i]} and begins at the edge of the rectangle when it touches one.
+func tile_paths(area: Rect2i) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var used: Dictionary = {"road": {}, "rail": {}}
+	for r: Dictionary in routes:
+		var kind: String = str(r["kind"])
+		var mine: Dictionary = used[kind]
+		var run: Array[Vector2i] = []
+		var last: Vector2i = Vector2i.ZERO
+		var have: bool = false
+		for p: Vector2 in _resample(r["pts"] as PackedVector2Array, 1.0):
+			var t: Vector2i = Vector2i(floori(p.x), floori(p.y))
+			if have and t == last:
+				continue
+			var steps: Array[Vector2i] = []
+			if have:
+				var at: Vector2i = last
+				while at != t:
+					var d: Vector2i = t - at
+					at += Vector2i(signi(d.x), 0) if absi(d.x) >= absi(d.y) else Vector2i(0, signi(d.y))
+					steps.append(at)
+			else:
+				steps.append(t)
+			last = t
+			have = true
+			for s: Vector2i in steps:
+				if area.has_point(s):
+					var local: Vector2i = s - area.position
+					# A route that runs onto one already laid ends there: they join.
+					if mine.has(local) and not run.is_empty():
+						run.append(local)
+						_keep(out, kind, run, mine)
+					elif not mine.has(local):
+						run.append(local)
+				else:
+					_keep(out, kind, run, mine)
+		_keep(out, kind, run, mine)
+	for piece: Dictionary in out:
+		var path: Array[Vector2i] = piece["path"]
+		if not _on_edge(path.front(), area.size) and _on_edge(path.back(), area.size):
+			path.reverse()
+	return out
+
+
+static func _on_edge(t: Vector2i, size: Vector2i) -> bool:
+	return t.x == 0 or t.y == 0 or t.x == size.x - 1 or t.y == size.y - 1
+
+
+static func _keep(out: Array[Dictionary], kind: String, run: Array[Vector2i], mine: Dictionary) -> void:
+	if run.size() >= 2:
+		var path: Array[Vector2i] = run.duplicate()
+		for t: Vector2i in path:
+			mine[t] = true
+		out.append({"kind": kind, "path": path})
+	run.clear()

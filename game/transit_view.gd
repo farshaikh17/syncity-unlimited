@@ -171,6 +171,15 @@ func _rebuild() -> void:
 			continue
 		var fake_line: Dictionary = {"mode": "train", "place": "middle", "path": path}
 		var corr_pts: PackedVector3Array = _route_points(fake_line)
+		var offsets: PackedVector2Array = corr.get("offsets", PackedVector2Array())
+		if offsets.size() == path.size():
+			# A region railway follows the map's curve, not the staircase of its tiles.
+			var ts: float = sim_world.terrain.tile_size
+			corr_pts.clear()
+			var heights: PackedFloat32Array = _line_heights(fake_line)
+			for i: int in range(path.size()):
+				var t: Vector2i = path[i] as Vector2i
+				corr_pts.append(Vector3((float(t.x) + 0.5 + offsets[i].x) * ts, heights[i], (float(t.y) + 0.5 + offsets[i].y) * ts))
 		if corr_pts.size() >= 2:
 			TransitModels.railway(track_st, corr_pts)
 			_emit_rail_piers(track_st, fake_line)
