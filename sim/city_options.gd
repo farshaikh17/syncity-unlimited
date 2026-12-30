@@ -14,6 +14,7 @@ const DEFAULTS: Dictionary = {
 	"growth": 1, "future": "later", "computer_towns": true, "disasters": 0, "weather": true, "resources_run_out": true,
 	"dam_failures": true,
 	"small_streets": true, "homelessness": true, "slums": true, "road_wear": true, "parking": false, "beginner": true, "can_resign": true, "unlimited_money": false, "casinos": true,
+	"service_road_coverage": false,
 }
 
 ## 0 slow, 1 normal, 2 fast (see GrowthSystem.pick_lots).
@@ -37,12 +38,14 @@ var parking: bool = false
 var casinos: bool = true
 ## On: tools the city has not grown into are left out of the menus, see Beginner.
 var beginner: bool = true
+## On: service coverage follows real road distance and traffic.
+var service_road_coverage: bool = false
 
 
 ## All options as they are now. The towns belong to the region, so the caller adds "computer_towns" when there is one.
 static func read(world: SimWorld) -> Dictionary:
 	var out: Dictionary = DEFAULTS.duplicate()
-	for key: String in ["growth", "future", "resources_run_out", "dam_failures", "small_streets", "homelessness", "slums", "road_wear", "parking", "beginner", "casinos"]:
+	for key: String in ["growth", "future", "resources_run_out", "dam_failures", "small_streets", "homelessness", "slums", "road_wear", "parking", "beginner", "casinos", "service_road_coverage"]:
 		out[key] = world.options.get(key)
 	out["disasters"] = world.wide.disasters.frequency
 	out["weather"] = world.wide.weather.enabled
@@ -72,6 +75,9 @@ static func set_value(world: SimWorld, key: String, value: Variant) -> void:
 			world.parking.step(world)
 		"casinos":
 			world.options.casinos = bool(value)
+		"service_road_coverage":
+			world.options.service_road_coverage = bool(value)
+			world.services.set_follow_roads(bool(value), world)
 		"road_wear":
 			world.options.road_wear = bool(value)
 			if not bool(value):

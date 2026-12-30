@@ -31,6 +31,12 @@ var _st_health: GridLayer
 var _st_education: GridLayer
 var _st_park: GridLayer
 var _st_park_tiles: Array[Vector2i] = []
+## When true, service coverage follows real road distance and traffic congestion rather than a Euclidean circle.
+var follow_roads: bool = false
+## When true, road traffic congestion delays response and reduces effective reach.
+var traffic_penalty: bool = true
+## How many tiles off the road service access reaches for roadside buildings.
+var offroad_spread: int = 3
 
 
 func _init(p_width: int = 256, p_height: int = 256, path: String = DEFAULT_PATH) -> void:
@@ -413,8 +419,47 @@ static func reach(radius_tiles: int, level: float) -> int:
 	return maxi(1, roundi(float(radius_tiles) * (0.5 + 0.5 * level)))
 
 
-## A service covers a circle, as in SimCity 4. It still needs a road beside it, so that its people can get out.
+## Whether service coverage should follow real road distance and traffic.
+func uses_road_coverage(world: SimWorld = null) -> bool:
+	if follow_roads:
+		return true
+	if world != null and world.options != null:
+		return bool(world.options.get("service_road_coverage", false))
+	return false
+
+
+## Turns road-following coverage on or off. Recomputes services if a world is passed.
+func set_follow_roads(enabled: bool, world: SimWorld = null) -> void:
+	follow_roads = enabled
+	dirty = true
+	if world != null:
+		recompute(world)
+
+
+## Finds all road tiles directly adjacent to the perimeter of a building footprint.
+func get_road_access_tiles(world: SimWorld, origin: Vector2i, sz: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var rg: RoadGraph = world.road_graph
+	for y: int in range(maxi(0, origin.y - 1), mini(height, origin.y + sz.y + 1)):
+		for x: int in range(maxi(0, origin.x - 1), mini(width, origin.x + sz.x + 1)):
+			if x >= origin.x and x < origin.x + sz.x and y >= origin.y and y < origin.y + sz.y:
+				continue
+			var t: Vector2i = Vector2i(x, y)
+			if rg.has_road(t):
+				out.append(t)
+	return out
+
+
+## Applies service coverage: either Euclidean circle or real road network with traffic.
 func _apply_road_service(s: Dictionary, world: SimWorld, out_layer: GridLayer) -> void:
+	if uses_road_coverage(world):
+		_apply_road_network_service(s, world, out_layer)
+	else:
+		_apply_circle_service(s, world, out_layer)
+
+
+## Legacy/default coverage: a circle, as in SimCity 4.
+func _apply_circle_service(s: Dictionary, world: SimWorld, out_layer: GridLayer) -> void:
 	if s.has("broken") or s.has("unfinished"):
 		return # hit by a disaster, waiting for the repair crew
 	var origin: Vector2i = s["origin"] as Vector2i
@@ -469,6 +514,227 @@ func _apply_road_service(s: Dictionary, world: SimWorld, out_layer: GridLayer) -
 			var cov: float = cov_scale - fade * sqrt(float(d2))
 			if cov > out[row + x]:
 				out[row + x] = cov
+
+
+## Service coverage follows connected roads and traffic delays: vehicles travel along
+## roads, speed limits change reach, and traffic jams slow response down.
+func _apply_road_network_service(s: Dictionary, world: SimWorld, out_layer: GridLayer) -> void:
+	if s.has("broken") or s.has("unfinished"):
+		return
+	var origin: Vector2i = s["origin"] as Vector2i
+	var sz: Vector2i = s["size"] as Vector2i
+	var access: Array[Vector2i] = get_road_access_tiles(world, origin, sz)
+	if access.is_empty():
+		return
+
+	var level: float = world.budget.get_funding(str(s["category"]))
+	var radius: int = reach(int(s["radius_tiles"]), level)
+	var cap: int = maxi(1, roundi(float(int(s["capacity"])) * level))
+	var rg: RoadGraph = world.road_graph
+
+	# Priority queue to propagate along connected road tiles
+	var open: MinHeap = MinHeap.new()
+	var road_dist: Dictionary = {} # Vector2i -> float accumulated travel distance
+
+	for t: Vector2i in access:
+		road_dist[t] = 0.0
+		open.push(0.0, t)
+
+	var traf_layer: GridLayer = world.traffic_layer
+	var traf_floats: PackedFloat32Array = traf_layer.raw_floats() if traf_layer != null else PackedFloat32Array()
+	var traf_system: TrafficSystem = world.traffic
+	var edge_vols: Dictionary = traf_system.edge_volumes if traf_system != null else {}
+	var has_traf_layer: bool = traf_floats.size() == width * height
+
+	while not open.is_empty():
+		var d: float = open.peek_key()
+		var u: Vector2i = open.pop() as Vector2i
+		if d > float(road_dist.get(u, INF)):
+			continue
+		if d >= float(radius):
+			continue
+
+		for dir: Vector2i in RoadGraph.DIRS:
+			var v: Vector2i = u + dir
+			if v.x < 0 or v.y < 0 or v.x >= width or v.y >= height:
+				continue
+			if not rg.has_road(v):
+				continue
+			if not rg.connects(u, v):
+				continue
+
+			# Speed factor of the road (40 kph is base street)
+			var r_type: String = rg.get_road_type(v)
+			var r_def: Dictionary = rg.get_road_def(r_type)
+			var speed: float = maxf(10.0, float(r_def.get("speed_kph", 40.0)))
+			var speed_factor: float = 40.0 / speed
+
+			# Traffic congestion penalty
+			var congestion: float = 0.0
+			if traffic_penalty:
+				var eid: int = rg.get_edge_for_tile(v)
+				if eid >= 0 and edge_vols.has(eid) and eid < rg.edges.size():
+					var edge: Dictionary = rg.edges[eid]
+					var cap_edge: float = maxf(1.0, float(edge.get("capacity", 400.0)) * rg.capacity_mult)
+					congestion = float(edge_vols[eid]) / cap_edge
+				elif has_traf_layer:
+					congestion = traf_floats[v.y * width + v.x] / 255.0
+				if has_traf_layer and congestion == 0.0:
+					congestion = traf_floats[v.y * width + v.x] / 255.0
+
+			var traffic_factor: float = 1.0
+			if congestion > 0.0:
+				traffic_factor = 1.0 + 2.0 * congestion + (pow(congestion, 3.0) if congestion > 1.0 else 0.0)
+
+			var step_cost: float = maxf(0.2, 1.0 * speed_factor * traffic_factor)
+			var nd: float = d + step_cost
+			if nd < float(road_dist.get(v, INF)):
+				road_dist[v] = nd
+				if nd < float(radius):
+					open.push(nd, v)
+
+	# Off-road spread: each reached road tile extends coverage to frontage/roadside lots
+	var tile_min_dist: Dictionary = {} # Vector2i -> float total distance
+	var spread_r: int = offroad_spread
+
+	for rt: Vector2i in road_dist.keys():
+		var rd: float = float(road_dist[rt])
+		for dy: int in range(-spread_r, spread_r + 1):
+			var ny: int = rt.y + dy
+			if ny < 0 or ny >= height:
+				continue
+			for dx: int in range(-spread_r, spread_r + 1):
+				var nx: int = rt.x + dx
+				if nx < 0 or nx >= width:
+					continue
+				var off_d: float = sqrt(float(dx * dx + dy * dy))
+				var total_d: float = rd + off_d
+				if total_d <= float(radius):
+					var pt: Vector2i = Vector2i(nx, ny)
+					if not tile_min_dist.has(pt) or total_d < float(tile_min_dist[pt]):
+						tile_min_dist[pt] = total_d
+
+	# Count served population among reached tiles
+	_stamp_id += 1
+	var stamp: int = _stamp_id
+	var tile_to_bld: PackedInt32Array = world.tile_to_building
+	var blds: Dictionary = world.buildings
+	var need_bids: int = world.get_next_building_id() + 1
+	if _seen_bid_stamp.size() < need_bids:
+		_seen_bid_stamp.resize(maxi(need_bids, _seen_bid_stamp.size() * 2 + 256))
+
+	var served_pop: int = 0
+	for pt: Vector2i in tile_min_dist.keys():
+		var bid: int = tile_to_bld[pt.y * width + pt.x]
+		if bid >= 0 and _seen_bid_stamp[bid] != stamp and blds.has(bid):
+			_seen_bid_stamp[bid] = stamp
+			var b: Dictionary = blds[bid] as Dictionary
+			if not bool(b.get("abandoned", false)):
+				served_pop += int(b.get("residents", 0))
+
+	var cap_scale: float = minf(1.0, float(cap) / float(served_pop)) if served_pop > cap else 1.0
+	var cov_scale: float = 255.0 * cap_scale
+	var fade: float = cov_scale / float(radius + 1)
+	var out: PackedFloat32Array = out_layer.raw_floats()
+
+	for pt: Vector2i in tile_min_dist.keys():
+		var d: float = float(tile_min_dist[pt])
+		var cov: float = maxf(0.0, cov_scale - fade * d)
+		var idx: int = pt.y * width + pt.x
+		if cov > out[idx]:
+			out[idx] = cov
+
+
+## Public helper to calculate road network coverage for a specific service facility.
+func compute_road_service(s: Dictionary, world: SimWorld, out_layer: GridLayer) -> void:
+	_apply_road_network_service(s, world, out_layer)
+
+
+## Forces a complete recomputation of all service coverages using the road network.
+func recompute_road_coverage(world: SimWorld) -> void:
+	var prev: bool = follow_roads
+	follow_roads = true
+	recompute(world)
+	follow_roads = prev
+
+
+func _resolve_service(service_ref: Variant) -> Dictionary:
+	if service_ref is Dictionary:
+		return service_ref as Dictionary
+	if service_ref is int:
+		return service_buildings.get(int(service_ref), {}) as Dictionary
+	if service_ref is Vector2i:
+		var tile: Vector2i = service_ref as Vector2i
+		if tile.x >= 0 and tile.y >= 0 and tile.x < width and tile.y < height:
+			var sid: int = tile_to_service[tile.y * width + tile.x]
+			if sid >= 0:
+				return service_buildings.get(sid, {}) as Dictionary
+	return {}
+
+
+## Road distance in tiles between a service building and a target tile. Returns INF if unreachable.
+func get_road_distance(service_ref: Variant, target_tile: Vector2i, world: SimWorld) -> float:
+	var s: Dictionary = _resolve_service(service_ref)
+	if s.is_empty():
+		return INF
+	var origin: Vector2i = s["origin"] as Vector2i
+	var sz: Vector2i = s["size"] as Vector2i
+	var access: Array[Vector2i] = get_road_access_tiles(world, origin, sz)
+	if access.is_empty():
+		return INF
+	var target_road: Vector2i = world.road_graph.nearest_road_tile(target_tile)
+	if target_road.x < 0:
+		return INF
+
+	var best_dist: float = INF
+	for start_road: Vector2i in access:
+		var path_res: Dictionary = world.road_graph.find_shortest_path(start_road, target_road)
+		if bool(path_res.get("reachable", false)):
+			var tiles: Array = path_res.get("tiles", []) as Array
+			var d: float = float(maxi(0, tiles.size() - 1))
+			var off_d: float = sqrt(float((target_tile.x - target_road.x) * (target_tile.x - target_road.x) + (target_tile.y - target_road.y) * (target_tile.y - target_road.y)))
+			var total: float = d + off_d
+			if total < best_dist:
+				best_dist = total
+	return best_dist
+
+
+## Travel time in minutes from a service building to a target tile, factoring in traffic. Returns INF if unreachable.
+func get_service_travel_minutes(service_ref: Variant, target_tile: Vector2i, world: SimWorld) -> float:
+	var s: Dictionary = _resolve_service(service_ref)
+	if s.is_empty():
+		return INF
+	var origin: Vector2i = s["origin"] as Vector2i
+	var sz: Vector2i = s["size"] as Vector2i
+	var access: Array[Vector2i] = get_road_access_tiles(world, origin, sz)
+	if access.is_empty():
+		return INF
+	var target_road: Vector2i = world.road_graph.nearest_road_tile(target_tile)
+	if target_road.x < 0:
+		return INF
+
+	var best_min: float = INF
+	var vols: Dictionary = world.traffic.edge_volumes if world.traffic != null else {}
+	for start_road: Vector2i in access:
+		var path_res: Dictionary = world.road_graph.find_shortest_path(start_road, target_road, vols)
+		if bool(path_res.get("reachable", false)):
+			var mins: float = float(path_res.get("minutes", INF))
+			if mins < best_min:
+				best_min = mins
+	return best_min
+
+
+## Whether a target tile can be reached by road from the given service building.
+func is_road_connected(service_ref: Variant, target_tile: Vector2i, world: SimWorld) -> bool:
+	return get_road_distance(service_ref, target_tile, world) < INF
+
+
+## Returns the current coverage value for the given category at the specified tile.
+func get_road_coverage_at(tile: Vector2i, category: String, world: SimWorld) -> float:
+	var layer: GridLayer = _layer_for_category(world, category)
+	if layer == null or tile.x < 0 or tile.y < 0 or tile.x >= width or tile.y >= height:
+		return 0.0
+	return layer.get_value(tile.x, tile.y)
 
 
 func _beside_road(world: SimWorld, origin: Vector2i, sz: Vector2i) -> bool:
