@@ -66,11 +66,11 @@ static func corner_locked(world: SimWorld, cx: int, cy: int) -> bool:
 
 
 ## What a brush stroke would cost, for the hint next to the mouse.
-static func estimate_cost(world: SimWorld, tool_id: int, tiles: Array[Vector2i]) -> int:
+static func estimate_cost(world: SimWorld, tool_id: int, tiles: Array[Vector2i], strength: float = 1.0) -> int:
 	if tool_id < 0 or tool_id >= TOOL_IDS.size() or not is_founded(world):
 		return 0
 	if tool_id != Tool.SLOPE and tool_id != Tool.FOREST:
-		return int(_brush_plan(world, tool_id, tiles)["cost"])
+		return int(_brush_plan(world, tool_id, tiles, strength)["cost"])
 	var per: int = int((rules(world)["cost_per_tile"] as Dictionary).get(TOOL_IDS[tool_id], 5))
 	return per * tiles.size()
 
@@ -116,8 +116,10 @@ static func apply(world: SimWorld, tool_id: int, center: Vector2i, radius: int =
 	else:
 		tiles = brush_tiles(world, center, radius)
 	var plan: Dictionary = {}
-	var cost: int = estimate_cost(world, tool_id, tiles)
-	if tool_id != Tool.SLOPE and tool_id != Tool.FOREST:
+	var cost: int = 0
+	if tool_id == Tool.SLOPE:
+		cost = estimate_cost(world, tool_id, tiles)
+	else:
 		plan = _brush_plan(world, tool_id, tiles, strength)
 		cost = int(plan["cost"])
 	if cost > world.funds:
@@ -129,7 +131,9 @@ static func apply(world: SimWorld, tool_id: int, center: Vector2i, radius: int =
 	elif TerrainBrushPlan.apply(world.terrain, plan, func(x: int, y: int) -> bool: return corner_locked(world, x, y)):
 		changed = plan["after"]
 	if changed.is_empty():
-		result["reason"] = "Nothing changed. Built-up land can't be reshaped"
+		result["reason"] = str(plan.get("reason", ""))
+		if str(result["reason"]).is_empty():
+			result["reason"] = "Nothing changed. Built-up land can't be reshaped"
 		return result
 	var rect: Rect2i = commit_change(world, changed)
 	world.funds -= cost
