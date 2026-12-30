@@ -13,3 +13,5 @@ g2_coal_power_station
 g2_gas_power_station
 g2_oil_power_station
 b12_nuclear_power_station
+construction_small_home  # a building stage, not a house: must never be picked as an ordinary home
+damaged_home_cottage_sample  # a damage state, not a house: must never be picked as an ordinary home

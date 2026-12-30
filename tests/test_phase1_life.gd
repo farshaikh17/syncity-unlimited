@@ -32,7 +32,10 @@ static func _test_landmark_meshes(assert_fn: Callable) -> void:
 		if kind == "power_plant" or kind == "water_source":
 			ids.append(u_v)
 	var fallback: int = LandmarkBuilder.get_mesh("unknown", Vector2i(2, 2), 8.0).surface_get_array_len(0)
+	var model_drawn: Array[String] = ModelDefs.ids() # drawn from their own approved model, not from the built-in shapes
 	for id_v: Variant in ids:
+		if model_drawn.has(str(id_v)):
+			continue
 		var mesh: ArrayMesh = LandmarkBuilder.get_mesh(str(id_v), Vector2i(2, 2), 8.0)
 		if mesh.surface_get_array_len(0) <= fallback * 2:
 			plain.append(str(id_v))

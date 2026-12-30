@@ -7,6 +7,10 @@ static func run(assert_fn: Callable) -> void:
 	world.terrain.heights.fill(2.0)
 	var path: String = "user://test_goose_save_services.city"
 
+	# Service reach runs along roads, so give both buildings a street to start from.
+	world.funds = 10000000
+	world.command_bus.place_road(Vector2i(2, 9), Vector2i(60, 9), "street")
+	world.command_bus.place_road(Vector2i(29, 9), Vector2i(29, 40), "street")
 	# Place a hospital and police station.
 	var police_cost: int = world.services.place_service(Vector2i(10, 10), "police_station", world)
 	var hospital_cost: int = world.services.place_service(Vector2i(30, 30), "hospital", world)
