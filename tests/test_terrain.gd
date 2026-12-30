@@ -135,3 +135,11 @@ static func _test_deep_water_brush(assert_fn: Callable) -> void:
 	var funds: int = world.funds
 	var repeat: Dictionary = TerrainTools.apply(world, TerrainTools.Tool.LAKE, center, 1)
 	assert_fn.call(not bool(repeat["ok"]) and world.terrain.to_bytes() == before and world.funds == funds, "Repeated lake stroke leaves terrain and funds unchanged")
+
+	world.wide.founded = true
+	var tiles: Array[Vector2i] = TerrainTools.brush_tiles(world, center, 1)
+	assert_fn.call(TerrainTools.estimate_cost(world, TerrainTools.Tool.LAKE, tiles) == 0, "Already excavated lake quotes zero even after founding")
+	world.terrain.heights.fill(60.0)
+	var quote: int = TerrainTools.estimate_cost(world, TerrainTools.Tool.LAKE, tiles)
+	var paid: Dictionary = TerrainTools.apply(world, TerrainTools.Tool.LAKE, center, 1)
+	assert_fn.call(quote > 0 and bool(paid["ok"]) and int(paid["cost"]) == quote, "Paid lake stroke matches cost quote")
