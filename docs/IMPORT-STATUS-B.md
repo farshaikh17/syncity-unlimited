@@ -65,7 +65,8 @@ Tracking import of approved models from docs/APPROVED-MODELS.md (origin/main bra
 ## Ferry to Cruise Terminal (B16_ferry_l3) - COMPLETED ✅
 - b16_ferry_l3_cruise_port - imported
 
-## Wind Turbine - PENDING
+## Wind Turbine - COMPLETED ✅
+- wind_turbine - imported
 
 ## Power Stations v3 (coal, oil, gas, nuclear only) - PENDING
 
