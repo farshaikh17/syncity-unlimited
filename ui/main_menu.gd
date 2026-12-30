@@ -22,6 +22,8 @@ var _advanced_new: bool = false
 var _region_mode: bool = true
 ## The options of the city being played, set by main; empty without a city.
 var city_options: Callable
+## Snapshot of the current city for the Save and Load page.
+var current_save_info: Callable
 signal city_option_changed(key: String, value: Variant)
 signal load_city_requested(path: String)
 signal checkpoint_requested(label: String)
@@ -39,7 +41,7 @@ signal closed()
 
 const CITY_NAMES: Array[String] = ["Riverbend", "Oakhaven", "Silverlake", "Maple Falls", "Brightwater", "Stonebridge", "Westmere", "Clearhill", "Fairview", "Pinecrest"]
 ## How wide each page is, in a screen of 1280.
-const PAGE_WIDTHS: Dictionary = {"home": 340.0, "new": 1120.0, "samples": 560.0, "options": 520.0, "load": 560.0, "settings": 940.0, "controls": 820.0, "help": 680.0, "mods": 680.0, "ai": 680.0, "music": 560.0, "credits": 760.0}
+const PAGE_WIDTHS: Dictionary = {"home": 340.0, "new": 1120.0, "samples": 560.0, "options": 520.0, "load": 680.0, "settings": 940.0, "controls": 820.0, "help": 680.0, "mods": 680.0, "ai": 680.0, "music": 560.0, "credits": 760.0}
 const COLUMN_GAP: int = 24
 const PAGE_INSET: float = 20.0
 ## Tiles along one side -> what the New City page calls it.
@@ -269,7 +271,7 @@ func _build_home_page() -> void:
 	_gap(22)
 	if not _is_start:
 		_big_button("Back to " + _playing_name(), close, true)
-		_big_button("Save City", func() -> void: save_requested.emit())
+		_big_button("Save City", func() -> void: _open("load"))
 		_big_button("City Options", func() -> void: _open("options"))
 	elif _has_city:
 		_big_button("Continue " + _playing_name(), close, true)
@@ -624,8 +626,13 @@ func _build_samples_page() -> void:
 
 
 func _build_load_page() -> void:
-	_head("Load City")
+	_head("Load City" if _is_start else "Save and Load City")
 	if not _is_start:
+		if current_save_info.is_valid():
+			var current: Dictionary = current_save_info.call()
+			_save_card(_body, current, "Current: " + str(current.get("name", _playing_name())), "Save City", func() -> void: save_requested.emit())
+		else:
+			_big_button("Save City", func() -> void: save_requested.emit())
 		_big_button("Checkpoints of this city", func() -> void: _open("checkpoints"))
 	if FileAccess.file_exists(SaveFiles.RESIDENTIAL_SAMPLE):
 		_big_button("Open Alder Vale (sample city)", func() -> void: load_city_requested.emit(SaveFiles.RESIDENTIAL_SAMPLE))
@@ -642,24 +649,80 @@ func _build_load_page() -> void:
 	scroll.add_child(box)
 	for entry: Dictionary in entries:
 		var path: String = str(entry["path"])
-		var text: String = str(entry.get("name", "City")) + ("  (saved automatically)" if bool(entry["is_auto"]) else "")
-		var details: String = _local_time(float(entry.get("saved_at", 0.0)))
-		if entry.has("population"):
-			details = "%s people  ·  %s  ·  %s" % [UiTheme.number(int(entry["population"])), UiTheme.money(int(entry["funds"])), details]
-		var btn: Button = UiTheme.button("", func() -> void: load_city_requested.emit(path), "Load " + text)
-		btn.set_meta("label", text)
-		btn.custom_minimum_size = Vector2(0, 58)
-		var words: VBoxContainer = VBoxContainer.new()
-		words.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 9)
-		words.alignment = BoxContainer.ALIGNMENT_CENTER
-		words.add_theme_constant_override("separation", 2)
-		btn.add_child(words)
-		for label: Label in [UiTheme.label(text, 16), UiTheme.label(details, 13, UiTheme.MUTED)]:
-			label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			words.add_child(label)
-		box.add_child(btn)
+		var title: String = str(entry.get("name", "City")) + (" (auto)" if bool(entry["is_auto"]) else "")
+		_save_card(box, entry, title, "Load", func() -> void: load_city_requested.emit(path), "load")
+
+
+## The actual saved map, not a generic picture. Older files have no thumbnail
+## and deliberately show that fact instead of presenting an unrelated city.
+func _save_card(parent: VBoxContainer, entry: Dictionary, title: String, action: String, callback: Callable, remove_page: String = "") -> void:
+	var panel: PanelContainer = PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.WINDOW_BG, 0, 8))
+	parent.add_child(panel)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	panel.add_child(row)
+	var picture: TextureRect = TextureRect.new()
+	picture.custom_minimum_size = Vector2(88, 72)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.tooltip_text = "Map of this city"
+	var png: PackedByteArray = entry.get("thumbnail", PackedByteArray())
+	var image: Image = Image.new()
+	if not png.is_empty() and image.load_png_from_buffer(png) == OK:
+		picture.texture = ImageTexture.create_from_image(image)
+		row.add_child(picture)
+	else:
+		var missing: Label = UiTheme.label("No map\npicture", 12, UiTheme.MUTED)
+		missing.custom_minimum_size = picture.custom_minimum_size
+		missing.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		missing.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(missing)
+		picture.free()
+	var words: VBoxContainer = VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(words)
+	var name_label: Label = UiTheme.label(title, 16)
+	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_label.tooltip_text = title
+	words.add_child(name_label)
+	var details: String = _local_time(float(entry.get("saved_at", 0.0)))
+	if entry.has("population"):
+		words.add_child(UiTheme.label("%s people  ·  %s" % [UiTheme.number(int(entry["population"])), UiTheme.money(int(entry["funds"]))], 13, UiTheme.MUTED))
+		details = "%s  ·  %s" % [UiTheme.date_text(int(entry.get("month", 0))), details]
+	var date: Label = UiTheme.label(details, 12, UiTheme.MUTED)
+	date.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	words.add_child(date)
+	var actions: VBoxContainer = VBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(actions)
+	actions.add_child(UiTheme.button(action, callback, action + " " + title))
+	if not remove_page.is_empty():
+		actions.add_child(UiTheme.button("Delete", func() -> void: _confirm_delete_save(str(entry["path"]), title, remove_page), "Delete " + title))
+
+
+func _confirm_delete_save(path: String, title: String, page: String) -> void:
+	var dialog: ConfirmationDialog = ConfirmationDialog.new()
+	dialog.title = "Delete saved city?"
+	dialog.dialog_text = "Delete %s? This saved copy cannot be restored." % title
+	dialog.ok_button_text = "Delete"
+	dialog.cancel_button_text = "Cancel"
+	dialog.theme = UiTheme.get_theme()
+	add_child(dialog)
+	dialog.confirmed.connect(func() -> void:
+		var error: Error = DirAccess.remove_absolute(path)
+		dialog.hide()
+		dialog.queue_free()
+		_open(page)
+		if error != OK:
+			show_message("Could not delete this saved copy."))
+	var dismiss: Callable = func() -> void:
+		dialog.hide()
+		dialog.queue_free()
+	dialog.canceled.connect(dismiss)
+	dialog.close_requested.connect(dismiss)
+	dialog.popup_centered(Vector2i(440, 0))
 
 
 ## Moments of the city being played that can be gone back to.
@@ -683,19 +746,8 @@ func _build_checkpoints_page() -> void:
 		box.add_child(_note("Nothing kept yet."))
 	for entry: Dictionary in entries:
 		var path: String = str(entry["path"])
-		var row: HBoxContainer = HBoxContainer.new()
-		box.add_child(row)
-		var text: String = str(entry.get("name", "City")) + ("  (kept by the game)" if bool(entry["is_auto"]) else "")
-		var details: String = "%s people  ·  %s  ·  %s" % [UiTheme.number(int(entry.get("population", 0))), UiTheme.money(int(entry.get("funds", 0))), _local_time(float(entry.get("saved_at", 0.0)))]
-		var go: Button = UiTheme.button("%s\n%s" % [text, details], func() -> void: load_city_requested.emit(path), "Go back to this moment")
-		go.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		go.clip_text = true
-		go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		go.custom_minimum_size = Vector2(0, 56)
-		row.add_child(go)
-		row.add_child(UiTheme.button("Remove", func() -> void:
-			DirAccess.remove_absolute(path)
-			_open("checkpoints")))
+		var title: String = str(entry.get("name", "City")) + (" (kept by the game)" if bool(entry["is_auto"]) else "")
+		_save_card(box, entry, title, "Load", func() -> void: load_city_requested.emit(path), "checkpoints")
 
 
 ## Whose work is in the game and the licences that have to travel with it.

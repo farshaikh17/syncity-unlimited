@@ -264,7 +264,9 @@ func _connect_ui() -> void:
 		return values
 	main_menu.city_option_changed.connect(_set_city_option)
 	main_menu.save_requested.connect(func() -> void:
-		main_menu.show_message("City saved." if save_city() else "Saving failed. Is the disk full?"))
+		_request_manual_save(true))
+	main_menu.current_save_info = func() -> Dictionary:
+		return SaveLoad.make_header(sim_world, "", CityMap.save_thumbnail(sim_world))
 	main_menu.photo_requested.connect(func() -> void:
 		main_menu.close()
 		take_photo())
@@ -523,13 +525,13 @@ func _load_city(path: String) -> void:
 			make_sample_copy = false
 	if _is_players_city and _unsaved_seconds > 0.0:
 		var recovery: String = SaveFiles.before_load_path(sim_world.city_name, path)
-		if not SaveLoad.save_to_file(sim_world, recovery, sim_world.city_name + " (before loading)"):
+		if not SaveLoad.save_to_file(sim_world, recovery, sim_world.city_name + " (before loading)", CityMap.save_thumbnail(sim_world)):
 			main_menu.show_message("Your current city could not be saved for recovery. Free some disk space and try again.")
 			return
 	if make_sample_copy:
 		world.city_name = SaveFiles.unique_name(world.city_name)
 		SaveFiles.ensure_dir()
-		if not SaveLoad.save_to_file(world, SaveFiles.path_for(world.city_name)):
+		if not SaveLoad.save_to_file(world, SaveFiles.path_for(world.city_name), "", CityMap.save_thumbnail(world)):
 			main_menu.show_message("The sample city could not be copied to your saves.")
 			return
 	if not path.ends_with(".city"):
@@ -560,10 +562,46 @@ func _show_wait(text: String) -> void:
 
 func save_city() -> bool:
 	SaveFiles.ensure_dir()
-	var ok: bool = SaveLoad.save_to_file(sim_world, SaveFiles.path_for(sim_world.city_name))
+	var ok: bool = SaveLoad.save_to_file(sim_world, SaveFiles.path_for(sim_world.city_name), "", CityMap.save_thumbnail(sim_world))
 	if ok:
 		_unsaved_seconds = 0.0
 	return ok
+
+
+## Manual saves (menu and F5) ask before replacing the named save. Automatic
+## recovery copies and the existing confirmed quit path remain independent.
+var _overwrite_dialog: ConfirmationDialog
+
+func _request_manual_save(from_menu: bool) -> void:
+	if is_instance_valid(_overwrite_dialog):
+		return
+	var finish: Callable = func() -> void:
+		var message: String = "City saved." if save_city() else "Saving failed. Is the disk full?"
+		if from_menu:
+			main_menu.show_message(message)
+		else:
+			top_bar.show_status(message)
+	if not FileAccess.file_exists(SaveFiles.path_for(sim_world.city_name)):
+		finish.call()
+		return
+	var dialog: ConfirmationDialog = ConfirmationDialog.new()
+	_overwrite_dialog = dialog
+	dialog.title = "Replace saved city?"
+	dialog.dialog_text = "Replace the named save for %s with the city as it is now? Automatic copies and checkpoints are kept." % sim_world.city_name
+	dialog.ok_button_text = "Replace save"
+	dialog.cancel_button_text = "Cancel"
+	dialog.theme = UiTheme.get_theme()
+	add_child(dialog)
+	dialog.confirmed.connect(func() -> void:
+		dialog.hide()
+		dialog.queue_free()
+		finish.call())
+	var dismiss: Callable = func() -> void:
+		dialog.hide()
+		dialog.queue_free()
+	dialog.canceled.connect(dismiss)
+	dialog.close_requested.connect(dismiss)
+	dialog.popup_centered(Vector2i(480, 0))
 
 
 ## Every city has its own automatic copy, next to the save the player made.
@@ -572,7 +610,7 @@ func _autosave() -> void:
 	SaveLoad.wait_for_write()
 	if not SaveLoad.last_write_ok:
 		top_bar.show_status("The last automatic save failed. Is the disk full?")
-	SaveLoad.save_in_background(sim_world, SaveFiles.auto_path(sim_world.city_name))
+	SaveLoad.save_in_background(sim_world, SaveFiles.auto_path(sim_world.city_name), "", CityMap.save_thumbnail(sim_world))
 	_unsaved_seconds = 0.0
 
 
@@ -582,7 +620,7 @@ func _keep_checkpoint(label: String, automatic: bool) -> bool:
 	if text.is_empty():
 		text = "%s, %s" % [sim_world.city_name, UiTheme.date_text(sim_world.month_count)]
 	var path: String = SaveFiles.new_checkpoint_path(sim_world.city_name, automatic)
-	var ok: bool = SaveLoad.save_to_file(sim_world, path, text)
+	var ok: bool = SaveLoad.save_to_file(sim_world, path, text, CityMap.save_thumbnail(sim_world))
 	if automatic:
 		_history_seconds = 0.0
 		if ok:
@@ -728,7 +766,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if key == null or not key.pressed or key.echo or main_menu.is_open():
 		return
 	if key.keycode == KEY_F5:
-		top_bar.show_status("City saved" if save_city() else "Saving failed. Is the disk full?")
+		_request_manual_save(false)
 	elif key.keycode == KEY_F12:
 		take_photo()
 		get_viewport().set_input_as_handled()
@@ -751,7 +789,7 @@ func bind_world(p_world: SimWorld) -> void:
 		if _rescue_due:
 			_rescue_due = false
 			SaveFiles.ensure_dir()
-			SaveLoad.save_to_file(sim_world, SaveFiles.rescue_path(sim_world.city_name))
+			SaveLoad.save_to_file(sim_world, SaveFiles.rescue_path(sim_world.city_name), "", CityMap.save_thumbnail(sim_world))
 	)
 	sim_world.milestones.milestone_unlocked.connect(func(_id: String, _name: String) -> void: sfx.play("goal"))
 	sim_world.goal_reached.connect(func(_title: String, _prize: int) -> void: sfx.play("goal"))

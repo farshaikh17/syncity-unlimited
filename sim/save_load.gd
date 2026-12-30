@@ -206,15 +206,15 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 	return world
 
 
-static func save_to_file(world: SimWorld, path: String, city_name: String = "") -> bool:
+static func save_to_file(world: SimWorld, path: String, city_name: String = "", thumbnail: PackedByteArray = PackedByteArray()) -> bool:
 	wait_for_write()
-	return _write_file(make_header(world, city_name), save_to_dict(world), path)
+	return _write_file(make_header(world, city_name, thumbnail), save_to_dict(world), path)
 
 
 ## Takes the snapshot now but compresses and writes it on a worker thread, so autosaves don't freeze the picture.
-static func save_in_background(world: SimWorld, path: String, city_name: String = "") -> void:
+static func save_in_background(world: SimWorld, path: String, city_name: String = "", thumbnail: PackedByteArray = PackedByteArray()) -> void:
 	wait_for_write()
-	_write_task = WorkerThreadPool.add_task(_write_file.bind(make_header(world, city_name), save_to_dict(world), path))
+	_write_task = WorkerThreadPool.add_task(_write_file.bind(make_header(world, city_name, thumbnail), save_to_dict(world), path))
 
 
 static func wait_for_write() -> void:
@@ -223,14 +223,17 @@ static func wait_for_write() -> void:
 		_write_task = -1
 
 
-static func make_header(world: SimWorld, city_name: String = "") -> Dictionary:
-	return {
+static func make_header(world: SimWorld, city_name: String = "", thumbnail: PackedByteArray = PackedByteArray()) -> Dictionary:
+	var header: Dictionary = {
 		"name": city_name if not city_name.is_empty() else world.city_name,
 		"population": world.demand_model.pop_total,
 		"funds": world.funds,
 		"month": world.month_count,
 		"saved_at": Time.get_unix_time_from_system(),
 	}
+	if not thumbnail.is_empty():
+		header["thumbnail"] = thumbnail
+	return header
 
 
 ## Name, population, funds, date of a save without loading the city. Empty when the file is not a v2 save.

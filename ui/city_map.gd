@@ -191,6 +191,25 @@ static func tile_color(world: SimWorld, tile: Vector2i) -> Color:
 	return LAND.lightened(clampf(world.terrain.get_tile_height(tile.x, tile.y) / 160.0, 0.0, 0.35))
 
 
+## A small, real top-down map of the saved city, independent of the selected
+## information overlay or camera. Keep the save header small on large maps.
+static func save_thumbnail(world: SimWorld) -> PackedByteArray:
+	var width: int = mini(world.width, 128)
+	var height: int = mini(world.height, 128)
+	var image: Image = Image.create(width, height, false, Image.FORMAT_RGB8)
+	for y: int in range(height):
+		for x: int in range(width):
+			var tile: Vector2i = Vector2i(x * world.width / width, y * world.height / height)
+			image.set_pixel(x, y, tile_color(world, tile))
+	for group: Dictionary in [world.services.service_buildings, world.utilities.utility_buildings] as Array[Dictionary]:
+		for building: Variant in group.values():
+			var b: Dictionary = building
+			var start: Vector2 = Vector2(b["origin"]) * Vector2(width, height) / Vector2(world.width, world.height)
+			var end: Vector2 = (Vector2(b["origin"]) + Vector2(b["size"])) * Vector2(width, height) / Vector2(world.width, world.height)
+			image.fill_rect(Rect2i(Vector2i(start.floor()), Vector2i(end.ceil() - start.floor())).intersection(Rect2i(0, 0, width, height)), PUBLIC)
+	return image.save_png_to_buffer()
+
+
 func _paint_public_buildings() -> void:
 	for group: Dictionary in [_world.services.service_buildings, _world.utilities.utility_buildings] as Array[Dictionary]:
 		for b_v: Variant in group.values():

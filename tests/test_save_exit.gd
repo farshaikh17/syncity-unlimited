@@ -3,6 +3,7 @@ extends RefCounted
 
 class ExitHarness extends "res://scripts/main.gd":
 	var save_ok: bool = false
+	var save_calls: int = 0
 	var pending_exit: Callable
 	var quit_finished: bool = false
 
@@ -13,6 +14,7 @@ class ExitHarness extends "res://scripts/main.gd":
 		pass
 
 	func save_city() -> bool:
+		save_calls += 1
 		return save_ok
 
 	func _show_save_failure(action: Callable) -> void:
@@ -54,5 +56,21 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(main.quit_finished, "A successful Save and Quit closes normally")
 	main._leave_city()
 	assert_fn.call(not main._is_players_city, "A successful save allows leaving the city")
+	# Explicit save must not replace an existing named file until confirmed.
+	main.sim_world.city_name = "Overwrite test " + str(Time.get_ticks_usec())
+	SaveFiles.ensure_dir()
+	var path: String = SaveFiles.path_for(main.sim_world.city_name)
+	SaveLoad.save_to_file(main.sim_world, path)
+	var calls: int = main.save_calls
+	main._request_manual_save(true)
+	assert_fn.call(main._overwrite_dialog != null and main.save_calls == calls, "Manual save waits before overwriting")
+	main._overwrite_dialog.canceled.emit()
+	assert_fn.call(main.save_calls == calls, "Cancel overwrite does not save")
+	main._overwrite_dialog.free()
+	main._request_manual_save(true)
+	main._overwrite_dialog.confirmed.emit()
+	assert_fn.call(main.save_calls == calls + 1, "Confirm overwrite triggers exactly one save")
+	DirAccess.remove_absolute(path)
+
 	main.main_menu.free()
 	main.free()
