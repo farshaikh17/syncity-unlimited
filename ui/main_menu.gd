@@ -346,8 +346,8 @@ func _build_region_home_page() -> void:
 	more.custom_minimum_size = Vector2(76, 38)
 	card.add_child(more)
 	var popup: PopupMenu = more.get_popup()
-	var pages: Array[String] = ["mods", "ai", "help", "controls"]
-	var labels: Array[String] = ["Mods", "AI Player", "Help", "Controls"]
+	var pages: Array[String] = ["mods", "help", "controls"] if !SHOW_AI_MENU else ["mods", "ai", "help", "controls"]
+	var labels: Array[String] = ["Mods", "Help", "Controls"] if !SHOW_AI_MENU else ["Mods", "AI Player", "Help", "Controls"]
 	for i: int in range(pages.size()):
 		popup.add_item(labels[i], i)
 	popup.id_pressed.connect(func(id: int) -> void: _open(pages[id]))
@@ -403,7 +403,8 @@ func _build_home_page() -> void:
 			cheats_requested.emit())
 	_big_button("Settings", func() -> void: _open("settings"))
 	_big_button("Mods", func() -> void: _open("mods"))
-	_big_button("AI Player", func() -> void: _open("ai"))
+	if SHOW_AI_MENU:
+		_big_button("AI Player", func() -> void: _open("ai"))
 	_big_button("Help", func() -> void: _open("help"))
 	_big_button("Controls", func() -> void: _open("controls"))
 	_big_button("Quit", func() -> void: quit_requested.emit())
