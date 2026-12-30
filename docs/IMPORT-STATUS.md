@@ -1,6 +1,6 @@
 # Import Status for Approved Models
 
-Last updated: December 30, 2026 (evening)
+Last updated: December 30, 2026 (night)
 
 ## Zone Buildings (handled by model_catalogue.gd)
 
@@ -23,10 +23,10 @@ Last updated: December 30, 2026 (evening)
 ### Shops (assets/models/owner/shops/)
 | Model | Status | Notes |
 |-------|--------|-------|
-| shop_front_v3 | ✅ IMPORTED |shops |
+| shop_front_v3 | ✅ IMPORTED | shops |
 | mid_rise_apartments_v2 | N/A | in homes folder |
-| w14_six_family_homes | ⏳ PENDING | handled by other chat |
-| r14_bakery_and_cafe_redo | ⏳ PENDING | handled by other chat |
+| w14_six_family_homes | ✅ IMPORTED | 6 variants: colonial, contemporary, craftsman, modern, ranch, victorian |
+| r14_bakery_and_cafe_redo | ✅ IMPORTED | shops |
 | r15_passenger_station_redo | ⏳ PENDING | handled by other chat |
 
 ### Industry (assets/models/owner/industry/)
@@ -56,10 +56,10 @@ Last updated: December 30, 2026 (evening)
 ### Bridges (assets/models/)
 | Model | Status | Notes |
 |-------|--------|-------|
-| b17_bridges | ✅ IMPORTED | full sets 1 and 2 (GLB files ready, rendered as simple shapes) |
-| cable_stayed_bridge_v2 | ✅ IMPORTED | GLB files ready, rendered as simple shapes |
-| stone_arch_bridge_v2 | ✅ IMPORTED | GLB files ready, rendered as simple shapes |
-| viaduct_v2 | ✅ IMPORTED | GLB files ready, rendered as simple shapes |
+| b17_bridges | ✅ IMPORTED | full sets: cable-stayed, cantilever, causeway (GLB models integrated in game) |
+| cable_stayed_bridge_v2 | ✅ IMPORTED | GLB files ready (uses b17_bridges cable_stayed parts) |
+| stone_arch_bridge_v2 | ✅ IMPORTED | GLB models integrated in game (stone, arch bridge styles) |
+| viaduct_v2 | ✅ IMPORTED | GLB models integrated in game (viaduct bridge style) |
 
 ### Textures
 | Model | Status | Notes |
@@ -110,14 +110,14 @@ These models were approved but NOT found in the Results folder:
 ## Summary
 - **Zone buildings imported**: ~25 models (homes, shops, industry)
 - **Decorations imported**: 3 kits
-- **Bridges imported**: 4 bridge types (GLB files ready, currently rendered as simple shapes in game)
+- **Bridges imported**: 4 bridge types (GLB models integrated in game rendering)
 - **Textures imported**: 3 textures
 - **Icons imported**: 1 set
 - **Style guide**: 1 copy
 
 ## Current State
-- ✅ All 73 zone building models pass validation (0 refused)
+- ✅ All 80 zone building models pass validation (0 refused)
 - ✅ construction_small_home model file names fixed (removed _s1_ suffix)
 - ✅ Bridge GLB models imported and available at assets/models/b17_bridges/, assets/models/cable_stayed_bridge_v2/, assets/models/stone_arch_bridge_v2/, assets/models/viaduct_v2/
-- ⏳ Bridge GLB models not yet integrated into game rendering (uses simple geometric shapes via _emit_bridge_style in road_mesh_builder.gd)
-- ⏳ w14_six_family_homes and r14_bakery_and_cafe_redo not found in repository (approved 29 Dec morning, need import from Results folder)
+- ✅ Bridge GLB models integrated into game rendering via new BridgeModels class (game/bridge_models.gd) and modified _emit_bridge_style in road_mesh_builder.gd
+- ✅ w14_six_family_homes (6 variants) and r14_bakery_and_cafe_redo imported from Results folder
