@@ -39,7 +39,7 @@ MAX_FAR_TRIS = 2000
 
 # Names that are services or landmarks whatever folder they sit in: never a home or a shop.
 LANDMARK_NAME = re.compile(r"^(sc\d+_|l4_|l5_|b6_|b7_|x2_|x6_|x8_|x14_|x22_|utility_|g2_|b12_|wind_turbine|softball)")
-PIECES = re.compile(r"(_kit$|_pieces|_growth$|^construction_|^damaged_|^night_)")
+PIECES = re.compile(r"(_kit$|_pieces|_growth$|_growth_steps_|^construction_|^damaged_|^night_)")
 
 TEXTS = {
     "police_station": "Keeps crime down nearby.",
@@ -184,16 +184,16 @@ def check_files(src_dir, model_id):
     mid = os.path.join(src_dir, "%s_mid.glb" % model_id)
     try:
         n = read_glb(near)
-    except GlbError as e:
+    except (GlbError, ValueError, TypeError, KeyError, IndexError, OverflowError, RecursionError) as e:
         return None, "the near file: %s" % e
     try:
         f = read_glb(far)
-    except GlbError as e:
+    except (GlbError, ValueError, TypeError, KeyError, IndexError, OverflowError, RecursionError) as e:
         return None, "the far file: %s" % e
     if os.path.exists(mid):
         try:
             read_glb(mid)
-        except GlbError as e:
+        except (GlbError, ValueError, TypeError, KeyError, IndexError, OverflowError, RecursionError) as e:
             return None, "the middle file: %s" % e
     if n["triangles"] > MAX_NEAR_TRIS:
         return None, "the near file has %d triangles, too heavy to draw (limit %d)" % (n["triangles"], MAX_NEAR_TRIS)

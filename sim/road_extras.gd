@@ -22,7 +22,7 @@ var side: Dictionary = {} # Vector2i -> int, widened footpaths, see SideWalks
 var flyover: Dictionary = {} # Vector2i tile -> levels of the flyovers over it, see Flyovers
 var furniture: Dictionary = {} # Vector2i -> String, what the player wants on the pavement, see StreetFurniture
 var line: Dictionary = {} # Vector2i tile -> Vector2 offset (in tiles) to the true line of a free-angle or bent road
-var bridge_style: Dictionary = {} # Tile -> bridge type; absent is beam.
+var bridge_style: Dictionary = {} # Tile -> bridge type; absent uses the automatic road-class look.
 var centers: Array = [] # [{"c": Vector2i, "r": int}] of built roundabouts, for drawing the island
 var historic: Dictionary = {} # Vector2i tile -> true on the starting historic highway (cannot be edited or removed)
 

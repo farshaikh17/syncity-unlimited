@@ -28,8 +28,13 @@ static func run(check: Callable) -> void:
 	e.set_tile_state(t, w.road_graph.extras.tile_state(t))
 	check.call(e.bridge_style.get(t)=="stone","Undo snapshot includes style")
 	e.set_tile_state(t, w.road_graph.extras.tile_state(t).slice(0,14))
-	check.call(e.bridge_style.is_empty(),"Old tile data defaults to beam")
+	check.call(e.bridge_style.is_empty(),"Old tile data still loads without a stored style")
 
 	var saved: Dictionary = SaveLoad.save_to_dict(w)
 	var loaded: SimWorld = SaveLoad.load_from_dict(saved)
 	check.call(loaded != null and loaded.road_graph.extras.bridge_style.get(t) == "stone", "Saved bridge type survives reload")
+
+	check.call(w.command_bus.change_bridge_style(t, "beam") and w.road_graph.extras.bridge_style.get(t) == "beam", "Explicit beam is a real saved style")
+	check.call(w.command_bus.change_bridge_style(t, BridgeTypes.AUTO) and w.road_graph.extras.bridge_style.get(t) == BridgeTypes.AUTO, "Automatic selection is independently selectable")
+	var automatic: SimWorld = SaveLoad.load_from_dict(SaveLoad.save_to_dict(w))
+	check.call(automatic != null and automatic.road_graph.extras.bridge_style.get(t) == BridgeTypes.AUTO, "Automatic style survives save and reload")

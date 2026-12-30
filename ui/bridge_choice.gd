@@ -5,9 +5,12 @@ static var _icons: Dictionary = {}
 
 static func fill(choice: OptionButton, rg: RoadGraph, road_type: String, selected: String, tile: Vector2i = Vector2i(-1, -1)) -> void:
 	choice.clear()
-	for id: String in BridgeTypes.TYPES:
+	var choices: Array[String] = [BridgeTypes.AUTO]
+	for style: String in BridgeTypes.TYPES:
+		choices.append(style)
+	for id: String in choices:
 		var price: int = BridgeTypes.retrofit_cost(rg, tile, id) if tile.x >= 0 else BridgeTypes.unit_extra(rg, road_type, id)
-		choice.add_icon_item(_icon(id), "%s · %s%s" % [BridgeTypes.name_of(id), "+" if tile.x < 0 else "", UiTheme.money(price)])
+		choice.add_icon_item(_icon(BridgeTypes.DEFAULT if id == BridgeTypes.AUTO else id), "%s · %s%s" % [BridgeTypes.name_of(id), "+" if tile.x < 0 else "", UiTheme.money(price)])
 		var i: int = choice.item_count - 1
 		choice.set_item_metadata(i, id)
 		if id == selected:

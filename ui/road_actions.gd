@@ -187,7 +187,7 @@ func _rebuild() -> void:
 	if _world.road_graph.get_level(_tile) == RoadGraph.LEVEL_BRIDGE and _group.is_empty():
 		add_child(UiTheme.label("Change bridge type", 15))
 		_bridge_choice = OptionButton.new()
-		BridgeChoice.fill(_bridge_choice, _world.road_graph, _world.road_graph.get_road_type(_tile), str(_world.road_graph.extras.bridge_style.get(_tile, BridgeTypes.DEFAULT)), _tile)
+		BridgeChoice.fill(_bridge_choice, _world.road_graph, _world.road_graph.get_road_type(_tile), str(_world.road_graph.extras.bridge_style.get(_tile, BridgeTypes.AUTO)), _tile)
 		add_child(_bridge_choice)
 		add_child(UiTheme.button("Change bridge", func() -> void:
 			var id: String = str(_bridge_choice.get_item_metadata(_bridge_choice.selected))

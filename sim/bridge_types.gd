@@ -1,7 +1,8 @@
 class_name BridgeTypes
 extends RefCounted
-## A style is a construction option, not a traffic capacity change. Old bridges default to beam.
+## A style is a construction option, not a traffic capacity change. Bridges without a stored type use an automatic rendering look.
 const DEFAULT: String = "beam"
+const AUTO: String = "auto"
 # Extra construction cost in units of the underlying road tile cost.
 const TYPES: Dictionary = {
 	"beam": {"name": "Beam", "extra": 0},
@@ -20,11 +21,11 @@ const TYPES: Dictionary = {
 
 
 static func valid(id: String) -> bool:
-	return TYPES.has(id)
+	return id == AUTO or TYPES.has(id)
 
 
 static func name_of(id: String) -> String:
-	return str((TYPES.get(id, TYPES[DEFAULT]) as Dictionary)["name"])
+	return "Automatic" if id == AUTO else str((TYPES.get(id, TYPES[DEFAULT]) as Dictionary)["name"])
 
 
 static func unit_extra(rg: RoadGraph, road_type: String, id: String) -> int:
@@ -75,7 +76,7 @@ static func deck_tiles(rg: RoadGraph, tile: Vector2i) -> Array[Vector2i]:
 static func retrofit_cost(rg: RoadGraph, tile: Vector2i, id: String) -> int:
 	var price: int = 0
 	for t: Vector2i in deck_tiles(rg, tile):
-		if str(rg.extras.bridge_style.get(t, DEFAULT)) != id:
+		if str(rg.extras.bridge_style.get(t, AUTO)) != id:
 			price += int(rg.get_road_def(rg.get_road_type(tile)).get("cost", 0)) + unit_extra(rg, rg.get_road_type(tile), id)
 	return price
 

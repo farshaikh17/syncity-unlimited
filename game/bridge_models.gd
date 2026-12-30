@@ -35,8 +35,9 @@ static func tower_mode(style_id: String) -> String:
 
 
 ## The type that is drawn for a bridge: its own type, or for the default type the look of its road class (a railway has its own).
-static func look_of(style_id: String, road_type: String, has_rail: bool) -> String:
-	if style_id != "beam":
+static func look_of(style_id: String, road_type: String, has_rail: bool, explicit: bool = false) -> String:
+	# Legacy callers use beam as the default marker; the saved picker distinguishes auto from explicit beam.
+	if style_id != "auto" and (style_id != "beam" or explicit):
 		return style_id
 	if has_rail and (data().has("rail")):
 		return str(data()["rail"])

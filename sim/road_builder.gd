@@ -23,7 +23,7 @@ static func place(world: SimWorld, payload: Dictionary) -> bool:
 	var locked: String = _locked_feature(world, road_type, level, bool(payload.get("one_way", false)))
 	if not locked.is_empty():
 		return world._fail_action("Locked: reach the next milestone to unlock %s" % locked)
-	var bridge_style: String = str(payload.get("bridge_style", BridgeTypes.DEFAULT))
+	var bridge_style: String = str(payload.get("bridge_style", BridgeTypes.AUTO))
 	if not BridgeTypes.valid(bridge_style):
 		return world._fail_action("Unknown bridge type")
 	var offsets: Dictionary = RoadShapes.true_offsets(shape, start, end, via, line) if level == RoadGraph.LEVEL_GROUND else {}
@@ -465,7 +465,7 @@ static func _build(world: SimWorld, line: Array[Vector2i], road_type: String, op
 			return world._fail_action(SanctuarySystem.PROTECTED)
 		_:
 			return world._fail_action("Cannot build road there")
-	var style: String = str(opts.get("bridge_style", BridgeTypes.DEFAULT))
+	var style: String = str(opts.get("bridge_style", BridgeTypes.AUTO))
 	var extra: int = BridgeTypes.build_extra(world.road_graph, line, road_type, level, style)
 	var cost: int = int(info["cost"]) + extra
 	if world.funds < cost:

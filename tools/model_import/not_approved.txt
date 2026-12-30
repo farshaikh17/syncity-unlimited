@@ -10,3 +10,9 @@ utility_water_pumping_station  # being redone (30 Dec evening)
 utility_garbage_dump     # being redone (30 Dec evening)
 mid_rise_apartments_v3   # too little texture, bad trees: keep the approved v2 or the redo
 villa_with_garden_v3     # too little texture, bad trees: keep the approved v2
+brick_cottage_v2        # replaced by approved v3 (28 Dec late)
+bakery_and_cafe_v2      # replaced by approved v3 (28 Dec late)
+small_office_v2         # replaced by approved v3 (28 Dec late)
+warehouse_v2            # replaced by approved v3 (28 Dec late)
+wheat_field_v2          # replaced by approved v3 (28 Dec late)
+winery_v2               # replaced by approved v3 (28 Dec late)

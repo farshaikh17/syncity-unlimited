@@ -11,7 +11,7 @@ var road_type: String = "street"
 var road_shape: RoadShapes.Shape = RoadShapes.Shape.STRAIGHT
 ## "auto" (bridge over water, tunnel through a hill, ground otherwise), "ground", "bridge" or "tunnel".
 var road_level: String = "auto"
-var bridge_style: String = "beam"
+var bridge_style: String = BridgeTypes.AUTO
 var one_way: bool = false
 var roundabout_radius: int = 1
 var interchange_rotation: int = 0

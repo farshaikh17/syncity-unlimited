@@ -1,5 +1,6 @@
 """Reads what a game model needs to know from a .glb file without Godot: size in metres and triangle count."""
 import json
+import os
 import struct
 
 
@@ -14,7 +15,9 @@ def read_glb(path):
             head = f.read(12)
             if len(head) < 12 or head[:4] != b"glTF":
                 raise GlbError("it is not a real .glb file (wrong header; maybe an empty or cut-off download)")
-            _, _version, total = struct.unpack("<4sII", head)
+            _, version, total = struct.unpack("<4sII", head)
+            if version != 2 or total != os.fstat(f.fileno()).st_size:
+                raise GlbError("GLB version or declared length is invalid (possibly truncated)")
             chunk = f.read(8)
             if len(chunk) < 8:
                 raise GlbError("the file is cut off")
@@ -30,6 +33,8 @@ def read_glb(path):
         doc = json.loads(raw)
     except ValueError:
         raise GlbError("its scene description is damaged")
+    if not isinstance(doc, dict):
+        raise GlbError("its scene description is not an object")
     meshes = doc.get("meshes", [])
     accessors = doc.get("accessors", [])
     if not meshes:

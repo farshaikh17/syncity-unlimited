@@ -9,7 +9,7 @@ No AI is needed. New models are pushed to the branch `drive/models` (the Google 
 4. The pull request lists what was connected and what was left out and why (`docs/MODEL-IMPORT-REPORT.md`, plain English). Nobody has judged the looks: Safar does that from the pictures.
 
 One-time setting: Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests". Without it the branch is still pushed but the run fails, so it cannot misleadingly report success.
-Scheduled and manual runs only work once the workflow file is on the default branch. The workflow tests the candidate itself before opening a draft; pushes/PRs created using the default GITHUB_TOKEN may not trigger a separate CI run. The pull request is made against `main`; set the repository variable `MODELS_BASE_BRANCH` to use another base.
+Scheduled and manual runs only work once the workflow file is on the default branch. The workflow tests the candidate itself before opening a draft; PRs created using the default GITHUB_TOKEN may require a repository writer to click "Approve workflows to run" for separate CI. The pull request is made against `main`; set the repository variable `MODELS_BASE_BRANCH` to use another base.
 
 ## What it adds for each kind of model
 | model is in folder | what the game gets |
@@ -19,6 +19,7 @@ Scheduled and manual runs only work once the workflow file is on the default bra
 | `street_items` (bridges, tunnels, harbour pieces) | the files only; game code picks them up by name |
 
 Services and landmarks (names like `sc##_`, `l4_`, `b6_`, `utility_`, `x2_`, `x6_`, `x8_`) are never registered as homes or shops.
+Construction, damaged and night samples, growth-stage kits, and explicitly superseded v2 zone versions never participate in normal zone selection. The files remain available for dedicated features.
 The game draws a building that has a `model` from that model (near, middle, far) fitted into its footprint, and shows it as a card on the menu named in `menu` (`game/model_defs.gd`, `game/model_buildings.gd`). The unlock follows the building it is "like" (`unlock`).
 
 ## Left out, always with a reason

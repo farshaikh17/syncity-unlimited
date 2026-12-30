@@ -998,8 +998,8 @@ func _emit_bridge_structure(st: SurfaceTool, t: Vector2i, cx: float, cz: float, 
 ## Bridge GLB model integration: loads approved bridge models and adds their geometry to the road chunk mesh.
 func _bridge_look(t: Vector2i) -> String:
 	var rg: RoadGraph = sim_world.road_graph
-	var stored: String = str(rg.extras.bridge_style.get(t, BridgeTypes.DEFAULT))
-	return BridgeModels.look_of(stored, rg.get_road_type(t), rg.extras.rail.has(t))
+	var stored: String = str(rg.extras.bridge_style.get(t, BridgeTypes.AUTO))
+	return BridgeModels.look_of(stored, rg.get_road_type(t), rg.extras.rail.has(t), true)
 
 
 func _emit_bridge_style(st: SurfaceTool, t: Vector2i, cx: float, cz: float, ts: float, mask: int) -> void:

@@ -1,5 +1,5 @@
 {
- "_help": "Which approved bridge models draw each bridge type (the parts are <prefix>_end / _pier / _span / _tower in <folder>, tile sized). A bridge left at the default type (\"beam\") takes the look in default_by_road, or in rail for a road with a railway on it. A player can change any bridge to another type later (Select a bridge deck). Change a line here to change the look; it needs no code.",
+ "_help": "Which approved bridge models draw each bridge type (the parts are <prefix>_end / _pier / _span / _tower in <folder>, tile sized). A bridge left at the automatic type (\"auto\") takes the look in default_by_road, or in rail for a road with a railway on it. A player can change any bridge to another type later (Select a bridge deck). Change a line here to change the look; it needs no code.",
  "styles": {
   "beam": {"folder": "b17_bridges", "prefix": "b17_concrete_beam", "towers": "none"},
   "stone": {"folder": "stone_arch_bridge_v2", "prefix": "stone_arch_bridge_v2", "towers": "none"},
