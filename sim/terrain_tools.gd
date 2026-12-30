@@ -67,10 +67,22 @@ static func corner_locked(world: SimWorld, cx: int, cy: int) -> bool:
 
 ## What a brush stroke would cost, for the hint next to the mouse.
 static func estimate_cost(world: SimWorld, tool_id: int, tiles: Array[Vector2i]) -> int:
-	if not is_founded(world):
+	if tool_id < 0 or tool_id >= TOOL_IDS.size() or not is_founded(world):
 		return 0
+	if tool_id == Tool.RIVER or tool_id == Tool.LAKE:
+		return int(_water_plan(world, tool_id, tiles)["cost"])
 	var per: int = int((rules(world)["cost_per_tile"] as Dictionary).get(TOOL_IDS[tool_id], 5))
 	return per * tiles.size()
+
+
+## Shared quote for water excavation and the existing cost hint.
+static func _water_plan(world: SimWorld, tool_id: int, tiles: Array[Vector2i]) -> Dictionary:
+	var cfg: Dictionary = rules(world)
+	return TerrainBrushPlan.make(world.terrain, TOOL_IDS[tool_id], tiles, 1.0,
+		int((cfg["cost_per_tile"] as Dictionary).get(TOOL_IDS[tool_id], 5)),
+		not is_founded(world), func(x: int, y: int) -> bool: return corner_locked(world, x, y),
+		float(cfg["raise_step"]), float(cfg["river_depth"] if tool_id == Tool.RIVER else cfg["lake_depth"]),
+		MIN_HEIGHT, MAX_HEIGHT)
 
 
 ## Tiles of a round brush, clipped to the map.
@@ -106,12 +118,7 @@ static func apply(world: SimWorld, tool_id: int, center: Vector2i, radius: int =
 	var plan: Dictionary = {}
 	var cost: int = estimate_cost(world, tool_id, tiles)
 	if tool_id == Tool.RIVER or tool_id == Tool.LAKE:
-		var cfg: Dictionary = rules(world)
-		plan = TerrainBrushPlan.make(world.terrain, TOOL_IDS[tool_id], tiles, 1.0,
-			int((cfg["cost_per_tile"] as Dictionary).get(TOOL_IDS[tool_id], 5)),
-			not is_founded(world), func(x: int, y: int) -> bool: return corner_locked(world, x, y),
-			float(cfg["raise_step"]), float(cfg["river_depth"] if tool_id == Tool.RIVER else cfg["lake_depth"]),
-			MIN_HEIGHT, MAX_HEIGHT)
+		plan = _water_plan(world, tool_id, tiles)
 		cost = int(plan["cost"])
 	if cost > world.funds:
 		result["reason"] = "Not enough funds (need $%d, have $%d)" % [cost, world.funds]
