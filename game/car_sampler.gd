@@ -883,6 +883,11 @@ const OWNER_VEHICLE_MESH: Dictionary = {
 	VehicleModels.Body.PICKUP: "vehicles/sport_muscle_coupe_plum_near.glb",
 	VehicleModels.Body.TAXI: "vehicles/Taxi.glb",
 	VehicleModels.Body.BUS: "vehicles/Bus.glb",
+	## Group 10: bikes and scooters. x7: vans, lorries and machines.
+	VehicleModels.Body.SCOOTER: "vehicles/scooter_kick_electric_coral_near.glb",
+	VehicleModels.Body.VAN: "vehicles/x7_cargo_panel_van_white_near.glb",
+	VehicleModels.Body.TRUCK: "vehicles/x7_box_freight_lorry_amber_near.glb",
+	VehicleModels.Body.TANKER: "vehicles/x7_liquid_tanker_truck_silver_near.glb",
 }
 
 
