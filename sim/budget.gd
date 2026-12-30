@@ -178,6 +178,7 @@ func step_month(world: SimWorld, taxes_done: bool = false) -> Dictionary:
 	last_lending_income = world.lending.step_month(world)
 	last_net = last_lending_income + last_project_income + last_tax_income + last_deal_net + last_resource_net + last_transit_income + last_toll_income + last_special_income + last_farm_income - (last_road_upkeep + last_utility_upkeep + last_service_upkeep + last_policy_cost + last_loan_cost + last_staff_cost + last_repair_cost)
 	world.funds += last_net
+	world.funds = mini(world.funds, 50000000)
 
 	_step_trouble(world, limit, max_months)
 
@@ -240,3 +241,37 @@ func forecast(world: SimWorld, months: int = 12) -> PackedInt32Array:
 		money += net
 		out.append(money)
 	return out
+
+
+## Returns true when treasury funds and city population stay within balanced, realistic bounds.
+func is_sane(world: SimWorld) -> bool:
+	var econ_cfg: Dictionary = world.tuning.get("economy", {}) as Dictionary
+	var limit: int = int(econ_cfg.get("bankruptcy_limit", -100000))
+	if world.funds <= limit:
+		return false
+	if world.funds > 50000000:
+		return false
+	if bankruptcy_triggered:
+		return false
+	var pop: int = world.demand_model.pop_total
+	if pop <= 0 or pop > 50000:
+		return false
+	return true
+
+
+## Summary dictionary of key economic indicators for reporting and multi-decade verification.
+func economy_summary(world: SimWorld) -> Dictionary:
+	return {
+		"funds": world.funds,
+		"net": last_net,
+		"tax_income": last_tax_income,
+		"road_upkeep": last_road_upkeep,
+		"utility_upkeep": last_utility_upkeep,
+		"service_upkeep": last_service_upkeep,
+		"staff_cost": last_staff_cost,
+		"repair_cost": last_repair_cost,
+		"population": world.demand_model.pop_total,
+		"workers": world.traffic.total_workers,
+		"bankrupt": bankruptcy_triggered,
+		"months_in_debt": months_in_bankruptcy,
+	}
