@@ -74,19 +74,35 @@ Tracking import of approved models from docs/APPROVED-MODELS.md (origin/main bra
 - g2_oil_power_station - imported
 - b12_nuclear_power_station - imported
 
-## Data Center Campus (SC57, SC86) - PENDING
+## Data Center Campus (SC57, SC86) - COMPLETED ✅
+- sc57_data_center_campus - imported
+- sc86_data_center_campus - imported
 
-## EV Supercharging Hub (SC64) - PENDING
+## EV Supercharging Hub (SC64) - COMPLETED ✅
+- sc64_ev_supercharging_hub - imported
 
-## Coal Mine - PENDING
+## Coal Mine - COMPLETED ✅
+- utility_coal_mine - imported
 
-## Flower Farm - PENDING
+## Flower Farm - COMPLETED ✅
+- farm_flower_farm - imported
 
-## Farm Buildings (W12) - PENDING
+## Farm Buildings (W12) - COMPLETED ✅
+- w12_farm_barn - imported
+- w12_farm_house - imported
+- w12_farm_sheds - imported
+- w12_farm_silo - imported
 
-## Dairy/Orchard/Vineyard (W13) - PENDING
+## Dairy/Orchard/Vineyard (W13) - COMPLETED ✅
+- w13_dairy_farm - imported
+- w13_orchard_farm - imported
+- w13_vineyard_farm - imported
 
-## Future Buildings (X8) - PENDING
+## Future Buildings (X8/R9_redo) - COMPLETED ✅
+- future_arcology_spire_redo - imported
+- future_biodome_lab_redo - imported
+- future_quantum_nexus_redo - imported
+- future_skyport_hub_redo - imported
 
 ---
 

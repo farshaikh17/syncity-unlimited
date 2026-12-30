@@ -1,0 +1,22 @@
+{
+  "rows": [
+    {
+      "type": "industry",
+      "density": 2,
+      "wealth": [
+        2,
+        3
+      ],
+      "weight": 1,
+      "size": [
+        4,
+        6
+      ],
+      "height": [
+        15,
+        35
+      ],
+      "order": 1401
+    }
+  ]
+}
