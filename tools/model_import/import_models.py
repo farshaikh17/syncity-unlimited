@@ -27,6 +27,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from glb_info import GlbError, read_glb  # noqa: E402
+from approval import ApprovalGate  # noqa: E402
 
 TILE = 8.0
 OWNER = os.path.join("assets", "models", "owner")
@@ -268,9 +269,10 @@ def main():
     args = ap.parse_args()
 
     repo, source = os.path.abspath(args.repo), os.path.abspath(args.source)
-    here = os.path.dirname(os.path.abspath(__file__))
-    denied = load_patterns(os.path.join(here, "not_approved.txt"))
-    by_hand = {p for p, _ in load_patterns(os.path.join(here, "handled_by_hand.txt"))}
+    denied = load_patterns(os.path.join(repo, "tools", "model_import", "not_approved.txt"))
+    by_hand = {p for p, _ in load_patterns(os.path.join(repo, "tools", "model_import", "handled_by_hand.txt"))}
+
+    approval = ApprovalGate(repo)
 
     have = ids_in_tree(os.path.join(repo, OWNER))
     services = read_json(os.path.join(repo, "data", "services.json"), {})
@@ -294,7 +296,7 @@ def main():
     candidates = {}
     src_owner = os.path.join(source, OWNER)
     for folder in sorted(os.listdir(src_owner)) if os.path.isdir(src_owner) else []:
-        if folder not in BUILDING_FOLDERS:
+        if folder not in BUILDING_FOLDERS or os.path.islink(os.path.join(src_owner, folder)):
             continue
         fdir = os.path.join(src_owner, folder)
         for f in sorted(os.listdir(fdir)):
@@ -303,7 +305,7 @@ def main():
     # A model that has a far file but no near file is broken too.
     for folder in BUILDING_FOLDERS:
         fdir = os.path.join(src_owner, folder)
-        if os.path.isdir(fdir):
+        if os.path.isdir(fdir) and not os.path.islink(fdir):
             for f in sorted(os.listdir(fdir)):
                 if f.endswith("_far.glb") and f[: -len("_far.glb")] not in candidates:
                     left_out.append((f[: -len("_far.glb")], "the near file is missing"))
@@ -322,6 +324,10 @@ def main():
             left_out.append((model_id, "not approved yet: " + why))
             continue
         src_dir = os.path.join(src_owner, folder)
+        problem = approval.problem(model_id, folder, src_dir)
+        if problem:
+            left_out.append((model_id, "not approved: " + problem))
+            continue
         info, problem = check_files(src_dir, model_id)
         if problem:
             left_out.append((model_id, problem))
@@ -373,16 +379,22 @@ def main():
             left_out.append((model_id, "no rule for it"))
             continue
 
-        # Copy every file of this model (levels and texture files that belong to it).
+        if route[0] == "def":
+            where, tmpl, menu = route[1]
+            table = services if where == "services" else utilities
+            if tmpl not in table and tmpl not in (utilities if where == "services" else services):
+                left_out.append((model_id, "the template building (%s) is missing" % tmpl))
+                continue
+
+        # Copy only the approved GLB levels; Godot extracts their embedded textures.
+        # Do not copy arbitrary files supplied alongside a model.
         dest_dir = os.path.join(repo, OWNER, folder)
         if not args.dry_run:
             os.makedirs(dest_dir, exist_ok=True)
-            for f in sorted(os.listdir(src_dir)):
-                if (f.startswith(model_id + "_") or f.startswith(model_id + ".")) and not f.endswith(".import") and not f.endswith(".uid"):
-                    if f == model_id + ".model.json":
-                        continue
-                    if re.match(re.escape(model_id) + r"_(near|mid|far)(\.|_)", f) or f == model_id + "_near.glb":
-                        shutil.copy2(os.path.join(src_dir, f), os.path.join(dest_dir, f))
+            for level in ("near", "mid", "far"):
+                f = model_id + "_" + level + ".glb"
+                if os.path.isfile(os.path.join(src_dir, f)):
+                    shutil.copy2(os.path.join(src_dir, f), os.path.join(dest_dir, f))
         kind, data = route
         if kind == "files":
             added["files"].append((model_id, data))

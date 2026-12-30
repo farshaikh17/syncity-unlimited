@@ -10,7 +10,12 @@ name: Auto-connect new models
 
 on:
   push:
-    branches: [drive/models]
+    branches: [drive/models, main]
+    paths:
+      - assets/models/owner/**
+      - docs/APPROVED-MODELS.md
+      - tools/model_import/**
+      - .github/workflows/auto-models.yml
   schedule:
     - cron: "*/30 * * * *"
   workflow_dispatch:
@@ -27,7 +32,6 @@ env:
   GODOT_VERSION: "4.8-stable"
   # The branch the pull request is made against. Change it here (or set the repository variable MODELS_BASE_BRANCH).
   BASE_BRANCH: ${{ vars.MODELS_BASE_BRANCH || 'main' }}
-  IMPORT_BRANCH: auto/models-import
 
 jobs:
   connect:
@@ -52,11 +56,13 @@ jobs:
       - name: Connect the new models
         id: import
         run: |
+          python3 -m unittest discover -s tools/model_import -p 'test_*.py'
           python3 tools/model_import/import_models.py --source _drive --repo . > /tmp/import.txt
           cat /tmp/import.txt
+          touch _drive/.gdignore
           # The ids the import added (so a later step only ever removes those).
-          grep -E '^- `' /tmp/import.txt | sed -n '1,/^## Left out/p' | sed -E 's/^- `([^`]+)`.*/\1/' > /tmp/added_ids.txt || true
-          if git status --porcelain | grep -v 'docs/MODEL-IMPORT-REPORT.md' | grep -q .; then
+          awk '/^## Left out/ {exit} /^- `/ {split($0,a,"`"); print a[2]}' /tmp/import.txt > /tmp/added_ids.txt
+          if [ -n "$(git status --porcelain -- . ':!_drive' ':!docs/MODEL-IMPORT-REPORT.md')" ]; then
             echo "new=true" >> "$GITHUB_OUTPUT"
           else
             echo "new=false" >> "$GITHUB_OUTPUT"
@@ -83,8 +89,8 @@ jobs:
       - name: Let Godot read the new models
         if: steps.import.outputs.new == 'true'
         run: |
-          ~/.local/bin/godot --headless --path . --import --quit || true
-          ~/.local/bin/godot --headless --path . --import --quit || true
+          ~/.local/bin/godot --headless --path . --import --quit
+          ~/.local/bin/godot --headless --path . --import --quit
 
       - name: Check every model, and take out what Godot refuses
         if: steps.import.outputs.new == 'true'
@@ -93,7 +99,9 @@ jobs:
           cat /tmp/check.txt
           python3 tools/model_import/prune_refused.py --repo . --check /tmp/check.txt --only /tmp/added_ids.txt
           # Check again: what is left has to pass.
-          ~/.local/bin/godot --headless --path . --script res://tools/check_models.gd 2>&1 | tail -5
+          set -o pipefail
+          ~/.local/bin/godot --headless --path . --script res://tools/check_models.gd 2>&1 | tee /tmp/recheck.txt
+          if grep -q "SCRIPT ERROR" /tmp/recheck.txt; then exit 1; fi
 
       - name: Make the build-menu card pictures for the new buildings
         if: steps.import.outputs.new == 'true'
@@ -109,8 +117,8 @@ jobs:
           PY
           )
           if [ -n "$ids" ]; then
-            xvfb-run -a -s "-screen 0 1280x720x24" ~/.local/bin/godot --path . --script res://tools/make_card_pictures.gd -- res://assets/cards "$ids" || true
-            ~/.local/bin/godot --headless --path . --import --quit || true
+            xvfb-run -a -s "-screen 0 1280x720x24" ~/.local/bin/godot --path . --script res://tools/make_card_pictures.gd -- res://assets/cards "$ids"
+            ~/.local/bin/godot --headless --path . --import --quit
           fi
 
       - name: Check that the game still starts
@@ -118,18 +126,36 @@ jobs:
         run: |
           ~/.local/bin/godot --headless --path . --quit
 
-      - name: Open or update the pull request
+      - name: Run the entire Godot test suite
+        if: steps.import.outputs.new == 'true'
+        run: |
+          set -o pipefail
+          ~/.local/bin/godot --headless --path . --script res://tests/test_runner.gd 2>&1 | tee /tmp/test.txt
+          if grep -q "SCRIPT ERROR" /tmp/test.txt; then exit 1; fi
+
+      - name: Open the draft pull request
         if: steps.import.outputs.new == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "model-import[bot]"
           git config user.email "model-import@users.noreply.github.com"
-          git checkout -B "$IMPORT_BRANCH"
+          base_sha=$(git rev-parse HEAD)
+          drive_sha=$(git -C _drive rev-parse HEAD)
+          IMPORT_BRANCH="auto/models-import-${base_sha:0:12}-${drive_sha:0:12}"
+          if gh pr list --head "$IMPORT_BRANCH" --base "$BASE_BRANCH" --state all --json number --jq '.[0].number' | grep -q '[0-9]'; then
+            echo "This exact input snapshot already has a pull request."
+            exit 0
+          fi
+          git checkout -b "$IMPORT_BRANCH"
           find . -name '*.uid' -newer /tmp/import.txt -not -path './_drive/*' -not -path './.git/*' -delete || true
           git add -A -- . ':!_drive'
           git commit -q -m "Connect new models from drive/models" || { echo "nothing to commit"; exit 0; }
-          git push -f origin "$IMPORT_BRANCH"
+          if git ls-remote --exit-code --heads origin "$IMPORT_BRANCH" >/dev/null; then
+            echo "An earlier run already pushed this input snapshot; retry draft creation without replacing it."
+          else
+            git push origin "$IMPORT_BRANCH"
+          fi
           {
             echo "Made automatically by the workflow \"Auto-connect new models\" (no AI). It connected the models that are new on drive/models."
             echo
@@ -143,5 +169,5 @@ jobs:
             echo "Updated pull request #$existing"
           else
             gh pr create --draft --base "$BASE_BRANCH" --head "$IMPORT_BRANCH" --title "Connect new models" --body-file /tmp/body.md \
-              || echo "Could not open the pull request (turn on: Settings > Actions > General > Allow GitHub Actions to create pull requests). The branch $IMPORT_BRANCH is pushed."
+              || { echo "Could not open the draft. Enable Actions to create pull requests in Settings > Actions > General. The branch $IMPORT_BRANCH is pushed."; exit 1; }
           fi

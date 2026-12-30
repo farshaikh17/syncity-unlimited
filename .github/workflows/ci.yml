@@ -18,6 +18,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Model importer approval tests
+        if: ${{ hashFiles('tools/model_import/test_*.py') != '' }}
+        run: python3 -m unittest discover -s tools/model_import -p 'test_*.py'
+
       - name: Cache Godot binary
         id: cache-godot
         uses: actions/cache@v4
