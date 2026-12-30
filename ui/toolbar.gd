@@ -11,6 +11,7 @@ const CATEGORIES: Array[Dictionary] = [
 	{"id": "industry", "label": "Industry", "tip": "Zones for factories. Keep them away from homes (5)", "color": UiTheme.LIGHT_IND},
 	{"id": "power", "label": "Power", "tip": "Power plants (6)", "color": UiTheme.LIGHT_INK},
 	{"id": "water", "label": "Water", "tip": "Water towers and pumps (7)", "color": UiTheme.LIGHT_INK},
+	{"id": "sewage", "label": "Sewage", "tip": "Sewage treatment and shore outlets", "color": UiTheme.LIGHT_INK},
 	{"id": "mines", "label": "Mines & Wells", "tip": "Coal, oil and ore deposits", "color": UiTheme.LIGHT_INK},
 	{"id": "services", "label": "Services", "tip": "Police, fire, health and garbage (8)", "color": UiTheme.LIGHT_INK},
 	{"id": "schools", "label": "Schools", "tip": "Educated people earn more and work in cleaner factories (9)", "color": UiTheme.LIGHT_INK},
@@ -131,6 +132,8 @@ const ITEMS: Dictionary = {
 		{"label": "Deep Wells", "service": "deep_wells", "text": "Much water, far from any shore."},
 		{"label": "Water Treatment", "service": "water_treatment", "text": "Cleans dirty tap water."},
 		{"label": "Water Pipe", "service": "water_pipe", "text": "Only for gaps without a road."},
+	],
+	"sewage": [
 		{"label": "Sewage Outlet", "service": "sewage_outlet", "text": "Releases untreated sewage. Build at the shore."},
 		{"label": "Sewage Treatment Plant", "service": "sewage_plant", "text": "Cleans sewage up to its capacity."},
 	],
@@ -220,7 +223,7 @@ const GROUPS: Array[Array] = [
 	["select"],
 	["roads", "traffic"],
 	["homes", "shops", "industry"],
-	["power", "water", "mines"],
+	["power", "water", "sewage", "mines"],
 	["services", "schools"],
 	["transit"],
 	["parks", "waterfront"],
@@ -232,7 +235,7 @@ const DOCK_GROUPS: Array[Dictionary] = [
 	{"id": "select", "icon": "select", "label": "Select", "tip": "Select buildings to inspect them · press 1", "cats": ["select"]},
 	{"id": "roads", "icon": "roads", "label": "Roads", "tip": "Roads, ramps and traffic tools · press 2 or J", "cats": ["roads", "traffic"]},
 	{"id": "zones", "icon": "zones", "label": "Zones", "tip": "Homes, shops and industry · press 3, 4 or 5", "cats": ["homes", "shops", "industry"]},
-	{"id": "utilities", "icon": "power", "label": "Utilities", "tip": "Power, water, mines and wells · press 6 or 7", "cats": ["power", "water", "mines"]},
+	{"id": "utilities", "icon": "power", "label": "Utilities", "tip": "Power, water, sewage, mines and wells · press 6 or 7", "cats": ["power", "water", "sewage", "mines"]},
 	{"id": "services", "icon": "services", "label": "Services", "tip": "Police, fire, health, garbage and schools · press 8 or 9", "cats": ["services", "schools"]},
 	{"id": "transport", "icon": "transit", "label": "Transport", "tip": "Buses, trams, metro, trains and ferries · press T", "cats": ["transit"]},
 	{"id": "parks", "icon": "parks", "label": "Parks", "tip": "Parks make homes nearby worth more · press 0", "cats": ["parks", "waterfront"]},
@@ -437,7 +440,7 @@ func open_category(id: String) -> void:
 	_fill_tray(ITEMS.get(id, []) as Array)
 	_apply_glow()
 	if _utility_view != null:
-		_utility_view.set_underground_mode(id == "water")
+		_utility_view.set_underground_mode(id in ["water", "sewage"])
 	if id == "select":
 		_set_mode(ToolState.Mode.NONE)
 	elif id == "bulldoze":
