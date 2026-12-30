@@ -132,7 +132,7 @@ static func _test_recreation_report_and_needs(assert_fn: Callable) -> void:
 	var def_home: Dictionary = world.building_registry.get_def("res_l_t1_1x1")
 	var lot: Dictionary = world.lot_subdivider.get_lot_at(6, 6)
 	if not lot.is_empty():
-		world.spawn_building(int(lot["id"]), def_home, false, {"residents": 50})
+		world.spawn_building(int(lot["id"]), def_home, false, world.aging.split_residents(50))
 
 	# Before park: get report
 	var rep_empty: Dictionary = world.get_recreation_report()

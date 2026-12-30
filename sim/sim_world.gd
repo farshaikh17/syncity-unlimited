@@ -890,7 +890,8 @@ func _handle_place_service(payload: Dictionary) -> bool:
 		return true
 	if services.has_def(service_id):
 		var cost: int = services.place_service(tile, service_id, self)
-		if cost < 0:
+		var exp_cost: int = int(services.get_def(service_id).get("cost", 0))
+		if cost == ServicesSystem.PLACE_FAILED or (cost < 0 and exp_cost >= 0):
 			return false
 		funds -= cost + deposits.take_materials(self, services.get_def(service_id))
 		_clear_lots_under(tile, services.get_def(service_id))
@@ -929,7 +930,7 @@ func _handle_park(payload: Dictionary) -> bool:
 			if park == null or park.tiles.size.x <= 0 or park.tiles.size.y <= 0:
 				return _fail_action("Cannot place park here: needs open ground")
 			var cost: int = services.place_park_area(park, self)
-			if cost < 0:
+			if cost == ServicesSystem.PLACE_FAILED or cost < 0:
 				return _fail_action("Cannot place park here: needs open ground")
 			funds -= cost
 			wide.clear_trees_in_rect(park.tiles)
@@ -1049,7 +1050,7 @@ func get_placement_problem(def_id: String, tile: Vector2i) -> String:
 	if not milestones.is_unlocked(def_id):
 		return "Locked: grow your city to unlock the %s" % def_name
 	var cost: int = int(def.get("cost", 0)) + deposits.materials_bill(self, def)
-	if funds < cost:
+	if cost > 0 and funds < cost:
 		return "Not enough funds (need $%d, have $%d)" % [cost, funds]
 	var special: String = special_building_problem(def_id)
 	if not special.is_empty():

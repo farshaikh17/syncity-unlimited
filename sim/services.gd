@@ -5,6 +5,7 @@ extends RefCounted
 const DEFAULT_PATH: String = "res://data/services.json"
 
 const INSTANT_SERVICES: int = 8
+const PLACE_FAILED: int = -999999999
 
 var width: int
 var height: int
@@ -67,22 +68,22 @@ func get_def(def_id: String) -> Dictionary:
 
 func place_service(tile: Vector2i, def_id: String, world: SimWorld) -> int:
 	if not defs.has(def_id):
-		return -1
+		return PLACE_FAILED
 	var def: Dictionary = get_def(def_id)
 	var cost: int = int(def.get("cost", 0))
-	if world.funds < cost:
-		return -1
+	if cost > 0 and world.funds < cost:
+		return PLACE_FAILED
 	var sz_arr: Array = def.get("size", [1, 1]) as Array
 	var sz: Vector2i = Vector2i(int(sz_arr[0]), int(sz_arr[1]))
 	if tile.x < 0 or tile.y < 0 or tile.x + sz.x > width or tile.y + sz.y > height:
-		return -1
+		return PLACE_FAILED
 
 	for y: int in range(tile.y, tile.y + sz.y):
 		for x: int in range(tile.x, tile.x + sz.x):
 			if world.terrain.is_water_tile(x, y) or world.road_graph.has_road(Vector2i(x, y)):
-				return -1
+				return PLACE_FAILED
 			if world.tile_to_building[y * width + x] >= 0 or world.utilities.tile_to_utility[y * width + x] >= 0 or tile_to_service[y * width + x] >= 0:
-				return -1
+				return PLACE_FAILED
 
 	var sid: int = _next_sid
 	_next_sid += 1
@@ -115,22 +116,22 @@ func place_service(tile: Vector2i, def_id: String, world: SimWorld) -> int:
 
 func place_park_area(park: ParkArea, world: SimWorld) -> int:
 	if park == null:
-		return -1
+		return PLACE_FAILED
 	var rect: Rect2i = park.tiles
 	if rect.position.x < 0 or rect.position.y < 0 or rect.end.x > width or rect.end.y > height:
-		return -1
+		return PLACE_FAILED
 	var cfg: Dictionary = ParkRecreation.config()
 	var tile_cost: int = ParkRecreation.tile_cost(cfg)
 	var cost: int = rect.size.x * rect.size.y * tile_cost
-	if world.funds < cost:
-		return -1
+	if cost > 0 and world.funds < cost:
+		return PLACE_FAILED
 
 	for y: int in range(rect.position.y, rect.end.y):
 		for x: int in range(rect.position.x, rect.end.x):
 			if world.terrain.is_water_tile(x, y) or world.road_graph.has_road(Vector2i(x, y)):
-				return -1
+				return PLACE_FAILED
 			if world.tile_to_building[y * width + x] >= 0 or world.utilities.tile_to_utility[y * width + x] >= 0 or tile_to_service[y * width + x] >= 0:
-				return -1
+				return PLACE_FAILED
 
 	var sid: int = _next_sid
 	_next_sid += 1
@@ -297,6 +298,8 @@ func sum_bonus(field: String) -> float:
 
 
 func _custom_park_places(s: Dictionary, field: String) -> float:
+	if field != "child_play_places" and field != "adult_leisure_places" and field != "quiet_park_places":
+		return 0.0
 	if s.has(field):
 		return float(s[field])
 	var p_area: ParkArea = ParkArea.from_dict(s["park_area"] as Dictionary)
