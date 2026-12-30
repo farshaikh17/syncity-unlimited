@@ -5,39 +5,43 @@ extends RefCounted
 
 const ROOT: String = "res://assets/models/"
 
-# Maps bridge style id to its model folder and part names
-const BRIDGE_PARTS: Dictionary = {
-	"cable": {
-		"folder": "b17_bridges",
-		"prefix": "b17_cable_stayed",
-		"has_tower": true,
-	},
-	"cantilever": {
-		"folder": "b17_bridges",
-		"prefix": "b17_cantilever",
-		"has_tower": false,
-	},
-	"causeway": {
-		"folder": "b17_bridges",
-		"prefix": "b17_causeway",
-		"has_tower": false,
-	},
-	"viaduct": {
-		"folder": "viaduct_v2",
-		"prefix": "viaduct_v2",
-		"has_tower": true,
-	},
-	"stone": {
-		"folder": "stone_arch_bridge_v2",
-		"prefix": "stone_arch_bridge_v2",
-		"has_tower": false,
-	},
-	"arch": {
-		"folder": "stone_arch_bridge_v2",
-		"prefix": "stone_arch_bridge_v2",
-		"has_tower": false,
-	},
-}
+## Width and pier height of the model parts (metres): the b17 parts are 9.4 m wide and the pier is 8.8 m tall.
+const MODEL_WIDTH: float = 9.4
+const PIER_HEIGHT: float = 8.8
+const DATA_PATH: String = "res://data/bridge_models.json"
+static var _data: Dictionary = {}
+
+
+## data/bridge_models.json: the model parts of every bridge type and the default look by road class.
+static func data() -> Dictionary:
+	if _data.is_empty():
+		var f: FileAccess = FileAccess.open(DATA_PATH, FileAccess.READ)
+		var parsed: Variant = JSON.parse_string(f.get_as_text()) if f != null else null
+		_data = parsed as Dictionary if parsed is Dictionary else {"styles": {}}
+	return _data
+
+
+## The model files of a bridge type: {"folder", "prefix", "has_tower"}, or {} when it has none.
+static func parts_for(style_id: String) -> Dictionary:
+	var d: Dictionary = (data().get("styles", {}) as Dictionary).get(style_id, {}) as Dictionary
+	if d.is_empty():
+		return {}
+	return {"folder": str(d["folder"]), "prefix": str(d["prefix"]), "has_tower": str(d.get("towers", "none")) != "none"}
+
+
+## Where a bridge type has towers: "none", "ends" (two, near each end) or "mid" (one in the middle).
+static func tower_mode(style_id: String) -> String:
+	return str(((data().get("styles", {}) as Dictionary).get(style_id, {}) as Dictionary).get("towers", "none"))
+
+
+## The type that is drawn for a bridge: its own type, or for the default type the look of its road class (a railway has its own).
+static func look_of(style_id: String, road_type: String, has_rail: bool) -> String:
+	if style_id != "beam":
+		return style_id
+	if has_rail and (data().has("rail")):
+		return str(data()["rail"])
+	return str((data().get("default_by_road", {}) as Dictionary).get(road_type, "beam"))
+
 
 # Cache: style_id -> {"near": {"end": Mesh, "pier": Mesh, "span": Mesh, "tower": Mesh}, "mid": {...}, "far": {...}}
 static var _bridge_cache: Dictionary = {}
@@ -175,7 +179,7 @@ static func bridge_parts(style_id: String, lod: String) -> Dictionary:
 	var key: String = "%s|%s" % [style_id, lod]
 	if _bridge_cache.has(key):
 		return _bridge_cache[key] as Dictionary
-	var parts_info: Dictionary = BRIDGE_PARTS.get(style_id, {})
+	var parts_info: Dictionary = parts_for(style_id)
 	if parts_info.is_empty():
 		_bridge_cache[key] = {}
 		return {}
@@ -204,4 +208,4 @@ static func bridge_parts(style_id: String, lod: String) -> Dictionary:
 
 ## Checks if a bridge style has GLB models available.
 static func has_bridge_models(style_id: String) -> bool:
-	return BRIDGE_PARTS.has(style_id)
+	return not parts_for(style_id).is_empty()

@@ -6,8 +6,8 @@ extends RefCounted
 static func run(assert_fn: Callable) -> void:
 	ModelDefs.forget()
 	var ids: Array[String] = ModelDefs.ids()
-	var services: Services = Services.new(16, 16)
-	var utilities: Utilities = Utilities.new(16, 16)
+	var services: ServicesSystem = ServicesSystem.new(16, 16)
+	var utilities: UtilitiesSystem = UtilitiesSystem.new(16, 16)
 	var on_menu: int = 0
 	var bad: Array[String] = []
 	for id: String in ids:
