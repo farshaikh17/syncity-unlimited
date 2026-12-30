@@ -20,6 +20,7 @@ const PRIO_SCHOOL_LOW: int = 54
 const PRIO_TRADE_LOSS: int = 50
 const PRIO_POLLUTION_HIGH: int = 46
 const PRIO_NO_JOBS: int = 44
+const PRIO_NO_WORKERS: int = 43
 
 const PRAISE_HAPPINESS_MIN: float = 80.0
 const PRAISE_CRIME_MAX: float = 15.0
@@ -73,6 +74,8 @@ static func pick_monthly_messages(city_state: Dictionary, closed_ids: Array = []
 	var trade_loss_monthly: float = maxf(0.0, float(city_state.get("trade_loss_monthly", 0.0)))
 	var pollution: float = _clamp_f(float(city_state.get("pollution", 0.0)), 0.0, 100.0)
 	var unemployment_pct: float = _clamp_f(float(city_state.get("unemployment_pct", 0.0)), 0.0, 100.0)
+	var worker_shortage_pct: float = _clamp_f(float(city_state.get("worker_shortage_pct", 0.0)), 0.0, 100.0)
+	var total_jobs: int = maxi(0, int(city_state.get("total_jobs", 0)))
 	var happiness: float = _clamp_f(float(city_state.get("happiness", 50.0)), 0.0, 100.0)
 
 	var add_msg: Callable = func(msg_id: String, priority: int, category: String, text: String, action: String) -> void:
@@ -124,6 +127,9 @@ static func pick_monthly_messages(city_state: Dictionary, closed_ids: Array = []
 
 	if population >= 100 and unemployment_pct >= 15.0:
 		add_msg.call("jobs_shortage", PRIO_NO_JOBS, "economy", "Unemployment is high (" + str(int(round(unemployment_pct))) + "%).", "Zone more shops, offices, or industry near connected residential districts.")
+
+	if total_jobs >= 50 and worker_shortage_pct >= 20.0:
+		add_msg.call("worker_shortage", PRIO_NO_WORKERS, "economy", "Worker shortage is high (" + str(int(round(worker_shortage_pct))) + "% of jobs unfilled).", "Zone more residential districts within commute reach or expand transit lines.")
 
 	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var pa: int = int(a["priority"])

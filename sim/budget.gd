@@ -213,7 +213,7 @@ func collect_taxes(world: SimWorld) -> void:
 		if cat < Zones.Category.RESIDENTIAL or cat > Zones.Category.INDUSTRIAL:
 			continue
 		var tier: int = clampi(b.get("tier", 1), 1, 3)
-		var occupants: int = b.get("residents" if cat == Zones.Category.RESIDENTIAL else "jobs", 0)
+		var occupants: int = int(b.get("residents", 0)) if cat == Zones.Category.RESIDENTIAL else int(b.get("filled_jobs", b.get("jobs", 0)))
 		var rate: float = rates[cat * 4 + tier]
 		if cat != Zones.Category.RESIDENTIAL and special.has(b.get("kind", "")):
 			rate = float(special[b["kind"]])

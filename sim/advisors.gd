@@ -337,6 +337,9 @@ static func _transport(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 	var tw: int = w.traffic.total_workers
 	if tw > 40 and w.traffic.unemployed_workers * 100 > tw * 20:
 		out.append(_item(Id.TRANSPORT, Severity.WARN, "%d of %d workers cannot reach a job. Zone shops or industry near the homes, or join the roads." % [w.traffic.unemployed_workers, tw], NO_PLACE, "", "unemployment"))
+	var tj: int = w.traffic.total_jobs
+	if tj > 40 and w.traffic.worker_shortage * 100 > tj * 20:
+		out.append(_item(Id.TRANSPORT, Severity.WARN, "%d of %d jobs have no workers. Zone homes near the workplaces, or connect them with roads or transit." % [w.traffic.worker_shortage, tj], NO_PLACE, "", "worker_shortage"))
 	if out.is_empty() and counted > 0:
 		out.append(_item(Id.TRANSPORT, Severity.GOOD, "Commutes average %d minutes and no road is jammed." % avg, NO_PLACE, "", "flowing"))
 	return out
