@@ -9,6 +9,7 @@ const CATEGORIES: Array[Dictionary] = [
 	{"id": "homes", "label": "Homes", "tip": "Zones where people live (3)", "color": UiTheme.LIGHT_HOME},
 	{"id": "shops", "label": "Shops", "tip": "Zones for shops and offices (4)", "color": UiTheme.LIGHT_SHOP},
 	{"id": "industry", "label": "Industry", "tip": "Zones for factories. Keep them away from homes (5)", "color": UiTheme.LIGHT_IND},
+	{"id": "dezone", "label": "Remove Zone", "tip": "Clear any zoning without demolishing buildings", "color": UiTheme.LIGHT_INK},
 	{"id": "power", "label": "Power", "tip": "Power plants (6)", "color": UiTheme.LIGHT_INK},
 	{"id": "water", "label": "Water", "tip": "Water towers and pumps (7)", "color": UiTheme.LIGHT_INK},
 	{"id": "sewage", "label": "Sewage", "tip": "Sewage treatment and shore outlets", "color": UiTheme.LIGHT_INK},
@@ -90,24 +91,24 @@ const ITEMS: Dictionary = {
 		{"label": "Small Homes", "display_label": "Low Density Homes", "density": "Low", "zone": Zones.Type.RESIDENTIAL_LOW, "text": "Houses and cottages. Needs power. Zoning costs nothing — homes grow here by themselves."},
 		{"label": "Apartments", "display_label": "Medium Density Homes", "density": "Medium", "zone": Zones.Type.RESIDENTIAL_MEDIUM, "text": "Apartments and townhouses. Needs water and services. Zoning costs nothing — buildings grow by themselves."},
 		{"label": "Towers", "display_label": "High Density Homes", "density": "High", "zone": Zones.Type.RESIDENTIAL_HIGH, "text": "High-rise residential towers. Needs a very nice area. Zoning costs nothing — buildings grow by themselves."},
-		{"label": "Remove Zone", "zone": Zones.Type.NONE, "text": "Clears zoning. Buildings, roads and utilities stay."},
 	],
 	"shops": [
 		{"label": "Small Shops", "display_label": "Low Density Shops", "density": "Low", "zone": Zones.Type.COMMERCIAL_LOW, "text": "Corner shops. Needs power. Zoning costs nothing — shops grow here by themselves."},
 		{"label": "Shopping Centre", "display_label": "Medium Density Shops", "density": "Medium", "zone": Zones.Type.COMMERCIAL_MEDIUM, "text": "Mid-rise shops and centres. Needs water and customers. Zoning costs nothing — buildings grow by themselves."},
 		{"label": "Offices", "display_label": "High Density Shops", "density": "High", "zone": Zones.Type.COMMERCIAL_HIGH, "text": "High-rise offices and towers. Needs a very nice area. Zoning costs nothing — buildings grow by themselves."},
-		{"label": "Remove Zone", "zone": Zones.Type.NONE, "text": "Clears zoning. Buildings, roads and utilities stay."},
 	],
 	"industry": [
 		{"label": "Workshops", "display_label": "Low Density Industry", "density": "Low", "zone": Zones.Type.INDUSTRIAL_LOW, "text": "Small workshops. Jobs with a little smoke. Zoning costs nothing — workshops grow here by themselves."},
 		{"label": "Factories", "display_label": "Medium Density Industry", "density": "Medium", "zone": Zones.Type.INDUSTRIAL_MEDIUM, "text": "Medium factories. Many jobs, dirty air. Zoning costs nothing — factories grow here by themselves."},
 		{"label": "Heavy Industry", "display_label": "High Density Industry", "density": "High", "zone": Zones.Type.INDUSTRIAL_HIGH, "text": "Heavy industry. Most jobs, needs cheap land. Zoning costs nothing — buildings grow by themselves."},
-		{"label": "Remove Zone", "zone": Zones.Type.NONE, "text": "Clears zoning. Buildings, roads and utilities stay."},
 		{"label": "Farm Estate", "service": "farm_estate", "text": "Grows crops. Build on fertile land. Placed directly (costs money to build and run)."},
 		{"label": "Steel Mill", "service": "steel_mill", "text": "Makes steel from your coal and ore."},
 		{"label": "Plastics Plant", "service": "plastics_plant", "text": "Makes plastics from your oil and gas."},
 		{"label": "Electronics", "service": "electronics_factory", "text": "Makes electronics from steel and plastics."},
 		{"label": "Fuel Refinery", "service": "fuel_refinery", "text": "Turns oil into fuel. Polluting."},
+	],
+	"dezone": [
+		{"label": "Remove Zone", "zone": Zones.Type.NONE, "text": "Drag over any zone to clear it for free. Buildings, roads and utilities stay. Use Bulldoze separately only if you want to remove buildings."},
 	],
 	"mines": [
 		{"label": "Coal Mine", "service": "coal_mine", "text": "Digs coal. Build on a coal deposit."},
@@ -222,7 +223,7 @@ const ITEMS: Dictionary = {
 const GROUPS: Array[Array] = [
 	["select"],
 	["roads", "traffic"],
-	["homes", "shops", "industry"],
+	["homes", "shops", "industry", "dezone"],
 	["power", "water", "sewage", "mines"],
 	["services", "schools"],
 	["transit"],
@@ -234,7 +235,7 @@ const GROUPS: Array[Array] = [
 const DOCK_GROUPS: Array[Dictionary] = [
 	{"id": "select", "icon": "select", "label": "Select", "tip": "Select buildings to inspect them · press 1", "cats": ["select"]},
 	{"id": "roads", "icon": "roads", "label": "Roads", "tip": "Roads, ramps and traffic tools · press 2 or J", "cats": ["roads", "traffic"]},
-	{"id": "zones", "icon": "zones", "label": "Zones", "tip": "Homes, shops and industry · press 3, 4 or 5", "cats": ["homes", "shops", "industry"]},
+	{"id": "zones", "icon": "zones", "label": "Zones", "tip": "Homes, shops, industry and remove zone · press 3, 4 or 5", "cats": ["homes", "shops", "industry", "dezone"]},
 	{"id": "utilities", "icon": "power", "label": "Utilities", "tip": "Power, water, sewage, mines and wells · press 6 or 7", "cats": ["power", "water", "sewage", "mines"]},
 	{"id": "services", "icon": "services", "label": "Services", "tip": "Police, fire, health, garbage and schools · press 8 or 9", "cats": ["services", "schools"]},
 	{"id": "transport", "icon": "transit", "label": "Transport", "tip": "Buses, trams, metro, trains and ferries · press T", "cats": ["transit"]},
@@ -574,8 +575,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		press_category("bulldoze")
 		return
 	var index: int = 9 if key.keycode == KEY_0 else int(key.keycode) - int(KEY_1)
-	if index >= 0 and index < 10:
-		press_category(str(CATEGORIES[index]["id"]))
+	var number_categories: Array[String] = ["select", "roads", "homes", "shops", "industry", "power", "water", "services", "schools", "parks"]
+	if index >= 0 and index < number_categories.size():
+		press_category(number_categories[index])
 
 
 func _build_ui() -> void:
@@ -1063,8 +1065,8 @@ func _explain(btn: Button) -> void:
 		var prefix: String = "How to earn    " if _open_category in ["rewards", "special", "future"] else "How to unlock    "
 		rows.append(prefix + _unlock_details(item))
 	var cost: String = _price_text(item)
-	if item.has("zone") and int(item["zone"]) != Zones.Type.NONE:
-		rows.append("Cost    Free to zone (buildings grow by themselves)")
+	if item.has("zone"):
+		rows.append("Cost    Free to remove" if int(item["zone"]) == Zones.Type.NONE else "Cost    Free to zone (buildings grow by themselves)")
 	elif not cost.is_empty():
 		rows.append("To build    " + cost)
 	var def: Dictionary = _get_def(item)

@@ -6,6 +6,7 @@ static func run(check: Callable) -> void:
 	for occupied: bool in [false, true]:
 		_check_changes(check, occupied)
 	_check_redevelopment(check)
+	_check_remove_zone_menu(check)
 
 
 static func _world() -> SimWorld:
@@ -77,3 +78,36 @@ static func _check_redevelopment(check: Callable) -> void:
 	var grown: Dictionary = world.get_building_at(tile.x, tile.y)
 	check.call(int(grown.get("id", -1)) != bid and int(grown.get("density", 0)) > 1,
 		"The live growth path replaces a house with a denser building")
+
+
+static func _check_remove_zone_menu(check: Callable) -> void:
+	var world: SimWorld = _world()
+	var tc: ToolController = ToolController.new()
+	tc.setup(world, null)
+	var bar: BottomToolbar = BottomToolbar.new()
+	bar.setup(tc)
+	var count: int = 0
+	for category: String in BottomToolbar.ITEMS:
+		for item: Dictionary in BottomToolbar.ITEMS[category]:
+			if item.has("zone") and int(item["zone"]) == Zones.Type.NONE:
+				count += 1
+	check.call(count == 1, "Exactly one Remove Zone tool exists in the catalogue")
+	(bar._category_buttons["zones"] as Button).pressed.emit()
+	check.call(bar._subtab_buttons.has("dezone") and (bar._subtab_buttons["dezone"] as Button).text == "Remove Zone", "Zones exposes Remove Zone directly alongside the three zone types")
+	(bar._subtab_buttons["dezone"] as Button).pressed.emit()
+	check.call(bar.get_open_category() == "dezone" and bar._cards.size() == 1 and not bar._zone_options.visible, "Remove Zone has one card without irrelevant small-street options")
+	check.call(tc.tool_state.mode == ToolState.Mode.ZONE and tc.tool_state.zone_type == Zones.Type.NONE, "Remove Zone selects the existing non-destructive brush")
+	check.call(bar._info_stats.text.contains("Free to remove") and bar._info.text.contains("Buildings, roads and utilities stay"), "Removal describes its real cost and what stays")
+	for old_category: String in ["homes", "shops", "industry"]:
+		bar.open_tool(old_category, "Remove Zone")
+		check.call(bar.get_open_category() == "dezone" and tc.tool_state.zone_type == Zones.Type.NONE, "Old Remove Zone link works from " + old_category)
+	# The added categories must not shift the numbered shortcut bindings.
+	var number_categories: Array[String] = ["select", "roads", "homes", "shops", "industry", "power", "water", "services", "schools", "parks"]
+	for i: int in range(number_categories.size()):
+		var event: InputEventKey = InputEventKey.new()
+		event.keycode = KEY_0 if i == 9 else (KEY_1 + i) as Key
+		event.pressed = true
+		bar._unhandled_key_input(event)
+		check.call(bar.get_open_category() == number_categories[i], "Number shortcut still opens " + number_categories[i])
+	bar.free()
+	tc.free()
