@@ -147,8 +147,8 @@ func open(p_region: RegionMap, p_world: SimWorld, title_mode: bool = false) -> v
 		_dist = float(maxi(_tiles_x, _tiles_z)) * 1.45
 	if _scenery != null and (p_world == null or _title_mode):
 		# Room for the menu on the left.
-		_target = Vector3(float(_tiles_x) * 0.5 - (150.0 if title_mode else 0.0), 0.0, float(_tiles_z) * 0.5)
-		_dist = 2450.0
+		_target = Vector3(float(_tiles_x) * 0.5 - (150.0 if title_mode else 0.0), 0.0, float(_tiles_z) * 0.56)
+		_dist = 2750.0
 		_pitch = deg_to_rad(56.0)
 	_apply_camera()
 	_refresh_panel()

@@ -244,7 +244,7 @@ func _make_rivers(rng: RandomNumberGenerator) -> void:
 	for y: int in range(ROUTE_N):
 		for x: int in range(ROUTE_N):
 			var p: Vector2 = Vector2(x + 0.5, y + 0.5) * STEP
-			var w: float = 1.0 + 14.0 * smoothstep(-0.2, 0.4, _bend.get_noise_2d(p.x * 1.7 + 500.0, p.y * 1.7))
+			var w: float = 1.0 + 8.0 * smoothstep(-0.2, 0.4, _bend.get_noise_2d(p.x * 1.7 + 500.0, p.y * 1.7))
 			# A river may run into a land but not through the middle of it, where the town starts.
 			for r: Rect2 in _rects:
 				if r.grow(-minf(r.size.x, r.size.y) * 0.3).has_point(p):
@@ -266,7 +266,7 @@ func _make_rivers(rng: RandomNumberGenerator) -> void:
 				to = _edge_point("east", rng.randf_range(0.45, 0.92) if i == 0 else rng.randf_range(0.25, 0.7))
 			_:
 				to = _edge_point("south", clampf(sides[i] + rng.randf_range(-0.2, 0.2), 0.12, 0.88))
-		var pts: PackedVector2Array = _find(grid, from, to, _river_visit(from, to, visited))
+		var pts: PackedVector2Array = _find(grid, from, to, _river_visit(from, to, visited) if i == 0 else Vector2.INF)
 		if pts.is_empty():
 			continue
 		rivers.append(pts)
@@ -275,7 +275,7 @@ func _make_rivers(rng: RandomNumberGenerator) -> void:
 			_stamp(_river_d, pts[k], lerpf(7.0, 15.0, float(k) / float(pts.size())), 36.0)
 
 
-## Every river runs into one of the roomy lands on its way, so that city has water of its own: a spot inside that
+## The first river runs into one of the roomy lands on its way, so that city has water of its own: a spot inside that
 ## land, off its middle, on the side the river comes by.
 func _river_visit(from: Vector2, to: Vector2, visited: Array[int]) -> Vector2:
 	var best: int = -1
@@ -442,7 +442,7 @@ func height(gx: int, gy: int) -> float:
 	var h: float = 2.0 + n * 1.6
 	h += maxf(0.0, _roll.get_noise_2d(x, y) + 0.02) * 42.0 * (1.0 - calm)
 	var ridge: float = 1.0 - absf(_ridge.get_noise_2d(x, y))
-	h += ridge * ridge * ridge * 95.0 * _mountain(x, y) * (1.0 - calm)
+	h += ridge * ridge * ridge * 72.0 * _mountain(x, y) * (1.0 - calm)
 	h = lerpf(h, 1.7 + n * 0.7, calm)
 	h = lerpf(0.5, h, smoothstep(2.0, 46.0, shore))
 	var road: float = _sample(_road_d, x, y)
