@@ -137,7 +137,7 @@ Batches 1–10 reviewed (100 models/sets total: 94 approved, 6 rejected). Redo j
 - APPROVE: l2_21_* | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2}
 - APPROVE: l5_21_* | folder: street_items | catalogue: none
 
-### Batches 11–14 (30 December morning — 34 new approved, 2 re-checks confirmed, 4 rejected)
+### Batches 11–15 (30 December morning — 44 new approved, 2 re-checks confirmed, 4 rejected)
 - Note: Re-checked `utility_water_pumping_station` (redo) and `utility_garbage_dump` (redo) — both confirmed approved.
 - APPROVE: sc78_culinary_arts_market_hall | folder: services | catalogue: none
 - APPROVE: sc77_emergency_operations_center | folder: services | catalogue: none
@@ -173,6 +173,16 @@ Batches 1–10 reviewed (100 models/sets total: 94 approved, 6 rejected). Redo j
 - APPROVE: sc63_performing_arts_conservatory | folder: parks | catalogue: none
 - APPROVE: l5_16_metro_entrances* | folder: street_items | catalogue: none
 - APPROVE: l5_15_tram_depot* | folder: services | catalogue: none
+- APPROVE: l2_15_luxury_flats* | folder: homes | catalogue: {"type":"homes","density":2,"wealth":3}
+- APPROVE: sc62_golden_lantern_pagoda | folder: parks | catalogue: none
+- APPROVE: sc61_harbour_arch_monument | folder: parks | catalogue: none
+- APPROVE: sc60_gondola_terminal | folder: services | catalogue: none
+- APPROVE: sc59_maritime_museum | folder: services | catalogue: none
+- APPROVE: utility_nuclear_station | folder: services | catalogue: none
+- APPROVE: utility_tidal_power | folder: services | catalogue: none
+- APPROVE: utility_geothermal_plant | folder: services | catalogue: none
+- APPROVE: utility_wind_farm | folder: services | catalogue: none
+- APPROVE: utility_solar_park | folder: services | catalogue: none
 - Note: `sc104_automated_logistics_megaport`, `sc105_deep_water_salvage_yard`, and `freight_port_cranes_kit` approvals above are the JOB X16–X18 redos in `Results 2` (superseding their earlier rejected v1s).
 
 ### Rejected, being redone (do not import — Jobs X19–X25 in `SYNCITY QUEUE 9`)
