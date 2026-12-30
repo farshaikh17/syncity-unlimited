@@ -23,6 +23,7 @@ static func at(w: SimWorld, tile: Vector2i) -> Dictionary:
 			var s: Dictionary = w.services.service_buildings[sid] as Dictionary
 			if s.has("park_area"):
 				return park(w, tile, s)
+			return service_building(w, tile, s)
 	if w.road_graph.has_road(tile):
 		return road(w, tile)
 	if w.slums.homes.has(tile):
@@ -73,6 +74,61 @@ static func park(w: SimWorld, tile: Vector2i, s: Dictionary) -> Dictionary:
 		"verdict_ok": true,
 		"route": [] as Array[Vector2i],
 		"park_sid": int(s.get("id", -1))
+	}
+
+
+static func service_building(w: SimWorld, tile: Vector2i, s: Dictionary) -> Dictionary:
+	var def_id: String = str(s.get("def_id", ""))
+	var def: Dictionary = w.services.get_def(def_id)
+	var title: String = str(s.get("name", def.get("name", def_id.capitalize())))
+	var rows: Array[Dictionary] = []
+	var cat: String = str(def.get("category", "services")).capitalize()
+	rows.append(_row("Category", cat))
+	var upkeep: int = int(s.get("upkeep", def.get("upkeep", 0)))
+	if upkeep != 0:
+		rows.append(_row("Monthly upkeep", "$%d" % upkeep if upkeep > 0 else "+$%d cash" % -upkeep))
+	var radius: int = int(s.get("radius_tiles", def.get("radius_tiles", 0)))
+	if radius > 0:
+		rows.append(_row("Reach", "%d tiles" % radius))
+	var capacity: int = int(s.get("capacity", def.get("capacity", 0)))
+	if capacity > 0:
+		rows.append(_row("Capacity", "%d" % capacity))
+	var trade_cap: int = int(s.get("trade_capacity", def.get("trade_capacity", 0)))
+	if trade_cap > 0:
+		rows.append(_row("Trade capacity", "%d tons" % trade_cap))
+	var attraction: int = int(s.get("attraction", def.get("attraction", 0)))
+	if attraction > 0:
+		rows.append(_row("Attraction", "%d" % attraction, UiTheme.GOOD))
+
+	# Upgrades section for upgradable facilities
+	var sid: int = int(s.get("id", -1))
+	if def.has("upgrades") or s.has("upgrades"):
+		var installed: Array = s.get("upgrades", []) as Array
+		var next_upg: Dictionary = w.services.get_next_upgrade(sid)
+		if not installed.is_empty():
+			rows.append(_row("Installed upgrades", str(installed.size()), UiTheme.GOOD))
+		if not next_upg.is_empty():
+			var u_name: String = str(next_upg.get("name", next_upg.get("id", "Upgrade")))
+			var u_cost: int = int(next_upg.get("cost", 0))
+			rows.append(_row("Next upgrade", "%s ($%s)" % [u_name, UiTheme.money(u_cost)], UiTheme.ACCENT))
+			var u_text: String = str(next_upg.get("text", ""))
+			if not u_text.is_empty():
+				rows.append(_row("Benefit", u_text))
+		else:
+			rows.append(_row("Upgrades", "Fully upgraded", UiTheme.GOOD))
+
+	var verdict: String = str(def.get("text", "Civic service facility serving the city."))
+	return {
+		"kind": Kind.BUILDING,
+		"tile": tile,
+		"title": title,
+		"rows": rows,
+		"likes": [],
+		"dislikes": [],
+		"verdict": verdict,
+		"verdict_ok": true,
+		"route": [] as Array[Vector2i],
+		"service_sid": sid,
 	}
 
 

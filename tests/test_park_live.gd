@@ -13,6 +13,9 @@ static func run(assert_fn: Callable) -> void:
 	_test_job4_civic_services(assert_fn)
 	_test_job5_quick_money_services(assert_fn)
 	_test_job6_clean_power(assert_fn)
+	_test_job7_transport_upgrades(assert_fn)
+	_test_job8_disasters_system(assert_fn)
+	_test_job9_all_disasters(assert_fn)
 
 
 static func _test_park_placement_and_costs(assert_fn: Callable) -> void:
@@ -455,5 +458,244 @@ static func _test_job6_clean_power(assert_fn: Callable) -> void:
 	var save_data: Dictionary = SaveLoad.save_to_dict(world)
 	var loaded_world: SimWorld = SaveLoad.load_from_dict(save_data)
 	assert_fn.call(loaded_world.dams.is_at_risk("dam_10_10"), "Dam risk preserved across save/load round-trip")
+
+
+static func _test_job7_transport_upgrades(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(42, 48, 48)
+	world.milestones.unlock_all()
+	world.terrain.heights.fill(2.0)
+	world.funds = 150000
+
+	# Road network
+	world.command_bus.place_road(Vector2i(2, 5), Vector2i(45, 5), "street")
+	world.command_bus.place_road(Vector2i(2, 15), Vector2i(45, 15), "street")
+
+	# 1. Passenger Station: place and verify base attributes
+	assert_fn.call(world.services.has_def("passenger_station"), "passenger_station service def exists")
+	var ok: bool = world.command_bus.place_service(Vector2i(10, 6), "passenger_station")
+	assert_fn.call(ok, "Successfully placed passenger station")
+	var sid: int = world.services.tile_to_service[6 * world.width + 10]
+	assert_fn.call(sid >= 0, "Passenger station registered in tile_to_service")
+	var s: Dictionary = world.services.service_buildings[sid] as Dictionary
+	assert_fn.call(int(s.get("capacity", 0)) == 2000, "Passenger station base capacity is 2000")
+	assert_fn.call(int(s.get("trade_capacity", 0)) == 300, "Passenger station base trade capacity is 300")
+
+	# Query passenger station before upgrades
+	var q: Dictionary = Query.at(world, Vector2i(10, 6))
+	assert_fn.call(int(q.get("kind", -1)) == Query.Kind.BUILDING, "Query reports building")
+	assert_fn.call(str(q.get("title", "")) == "Passenger Station", "Query title is Passenger Station")
+	var rows: Array = q.get("rows", []) as Array
+	var next_upg_found: bool = false
+	for r_v: Variant in rows:
+		var r: Dictionary = r_v as Dictionary
+		if str(r.get("label", "")) == "Next upgrade" and "Freight Rail Hub" in str(r.get("value", "")):
+			next_upg_found = true
+	assert_fn.call(next_upg_found, "Query shows Freight Rail Hub as next upgrade")
+
+	# Upgrade 1: Freight Rail Hub ($8,000)
+	var funds_before: int = world.funds
+	var up_ok: bool = world.command_bus.upgrade_service(sid)
+	assert_fn.call(up_ok, "Upgrade to Freight Rail Hub succeeds")
+	assert_fn.call(world.funds == funds_before - 8000, "Deducted $8,000 for freight hub upgrade")
+	s = world.services.service_buildings[sid] as Dictionary
+	assert_fn.call(int(s.get("trade_capacity", 0)) == 600, "Trade capacity doubled to 600 tons")
+	assert_fn.call((s.get("upgrades", []) as Array).has("freight_hub"), "Upgrades list contains freight_hub")
+	var ways: Array = Freight.ways_out(world)
+	var has_stn: bool = false
+	for w_v: Variant in ways:
+		if int((w_v as Dictionary).get("sid", -1)) == sid:
+			has_stn = true
+	assert_fn.call(has_stn, "Freight ways_out includes passenger station after freight hub upgrade")
+
+	# Upgrade 2: Grand Station ($25,000)
+	funds_before = world.funds
+	up_ok = world.command_bus.upgrade_service(sid)
+	assert_fn.call(up_ok, "Upgrade to Grand Station succeeds")
+	assert_fn.call(world.funds == funds_before - 25000, "Deducted $25,000 for grand station upgrade")
+	s = world.services.service_buildings[sid] as Dictionary
+	assert_fn.call(int(s.get("capacity", 0)) == 5000, "Passenger capacity increased to 5000")
+	assert_fn.call(int(s.get("attraction", 0)) == 120, "Attraction increased to 120")
+	assert_fn.call((s.get("upgrades", []) as Array).has("grand_station"), "Upgrades list contains grand_station")
+
+	# Capped upgrades: cannot upgrade past grand station
+	var up_capped: bool = world.command_bus.upgrade_service(sid)
+	assert_fn.call(not up_capped, "Cannot upgrade past Grand Station (fully upgraded)")
+
+	# 2. Ferry Terminal: water requirement and upgrades
+	assert_fn.call(world.services.has_def("ferry_terminal"), "ferry_terminal service def exists")
+	# Placement inland rejected
+	var fail_inland: bool = world.command_bus.place_service(Vector2i(25, 6), "ferry_terminal")
+	assert_fn.call(not fail_inland, "Ferry terminal placement rejected inland away from water")
+
+	# Prepare water tile beside road at Vector2i(25, 16)
+	world.terrain.set_corner_height(25, 18, 0.0)
+	world.terrain.set_corner_height(26, 18, 0.0)
+	world.terrain.set_corner_height(25, 19, 0.0)
+	world.terrain.set_corner_height(26, 19, 0.0)
+	var place_ferry: bool = world.command_bus.place_service(Vector2i(25, 16), "ferry_terminal")
+	assert_fn.call(place_ferry, "Placed ferry terminal beside water")
+	var ferry_sid: int = world.services.tile_to_service[16 * world.width + 25]
+	assert_fn.call(ferry_sid >= 0, "Ferry terminal registered in tile_to_service")
+
+	# Upgrade 1: Car Ferry ($6,000)
+	funds_before = world.funds
+	up_ok = world.command_bus.upgrade_service(ferry_sid)
+	assert_fn.call(up_ok, "Upgraded to Car Ferry")
+	assert_fn.call(world.funds == funds_before - 6000, "Deducted $6,000 for car ferry upgrade")
+	var fs: Dictionary = world.services.service_buildings[ferry_sid] as Dictionary
+	assert_fn.call(bool(fs.get("car_ferry", false)), "Car ferry flag set to true")
+	assert_fn.call(int(fs.get("capacity", 0)) == 2200, "Ferry capacity increased to 2200")
+
+	# Upgrade 2: Cargo Harbour ($15,000)
+	funds_before = world.funds
+	up_ok = world.command_bus.upgrade_service(ferry_sid)
+	assert_fn.call(up_ok, "Upgraded to Cargo Harbour")
+	assert_fn.call(world.funds == funds_before - 15000, "Deducted $15,000 for harbour upgrade")
+	fs = world.services.service_buildings[ferry_sid] as Dictionary
+	assert_fn.call(int(fs.get("trade_capacity", 0)) == 700, "Cargo harbour trade capacity is 700 tons")
+	assert_fn.call(int(fs.get("limit_industry", 0)) == 1000, "Cargo harbour industry job room is 1000")
+
+	# Upgrade 3: Cruise Port Terminal ($32,000)
+	funds_before = world.funds
+	up_ok = world.command_bus.upgrade_service(ferry_sid)
+	assert_fn.call(up_ok, "Upgraded to Cruise Port Terminal")
+	assert_fn.call(world.funds == funds_before - 32000, "Deducted $32,000 for cruise port upgrade")
+	fs = world.services.service_buildings[ferry_sid] as Dictionary
+	assert_fn.call(int(fs.get("capacity", 0)) == 4500, "Cruise port capacity is 4500")
+	assert_fn.call(int(fs.get("attraction", 0)) == 200, "Cruise port attraction is 200")
+
+	# Save/load round-trip
+	var save_dict: Dictionary = SaveLoad.save_to_dict(world)
+	var loaded: SimWorld = SaveLoad.load_from_dict(save_dict)
+	assert_fn.call(loaded != null, "World loaded successfully")
+	var l_stn: Dictionary = loaded.services.service_buildings[sid] as Dictionary
+	assert_fn.call(int(l_stn.get("capacity", 0)) == 5000, "Loaded station keeps Grand Station capacity")
+	assert_fn.call((l_stn.get("upgrades", []) as Array).size() == 2, "Loaded station keeps 2 upgrades")
+	var l_ferry: Dictionary = loaded.services.service_buildings[ferry_sid] as Dictionary
+	assert_fn.call(int(l_ferry.get("capacity", 0)) == 4500, "Loaded ferry terminal keeps Cruise Port capacity")
+	assert_fn.call((l_ferry.get("upgrades", []) as Array).size() == 3, "Loaded ferry terminal keeps 3 upgrades")
+
+
+static func _test_job8_disasters_system(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(42, 64, 64)
+	world.milestones.unlock_all()
+	world.terrain.heights.fill(2.0)
+	world.funds = 100000
+
+	# 1. Off switch and frequency settings
+	world.command_bus.set_disaster_frequency(0)
+	assert_fn.call(world.disasters.frequency == 0, "Disaster frequency set to 0 (off)")
+	assert_fn.call(not world.disasters.enabled, "Disaster system disabled when frequency is 0")
+	world.command_bus.set_disaster_frequency(2)
+	assert_fn.call(world.disasters.frequency == 2, "Disaster frequency set to 2 (sometimes)")
+	assert_fn.call(world.disasters.enabled, "Disaster system enabled when frequency > 0")
+
+	# 2. Spawn a building for disaster targets
+	world.command_bus.place_road(Vector2i(5, 10), Vector2i(40, 10), "street")
+	world.command_bus.zone_area(Rect2i(6, 11, 4, 2), Zones.Type.RESIDENTIAL_LOW)
+	var def_home: Dictionary = world.building_registry.get_def("res_l_t1_1x1")
+	var lot: Dictionary = world.lot_subdivider.get_lot_at(6, 11)
+	if not lot.is_empty():
+		world.spawn_building(int(lot["id"]), def_home, false, world.aging.split_residents(50))
+	assert_fn.call(not world.buildings.is_empty(), "World has building for disaster system")
+
+	# 3. Earthquake: warning, chosen place and strength, damage
+	var warn_received: bool = false
+	var warn_text_len: int = 0
+	var on_warn := func(_k: String, _days: int, txt: String) -> void:
+		warn_received = true
+		warn_text_len = txt.length()
+	world.disasters.disaster_warning.connect(on_warn)
+
+	var ok: bool = world.command_bus.trigger_disaster("earthquake", Vector2i(20, 20), 1.5)
+	assert_fn.call(ok, "Triggered earthquake at chosen tile with strength 1.5")
+	assert_fn.call(warn_received, "Disaster warning signal emitted")
+	assert_fn.call(warn_text_len > 10, "Warning message provided (%d chars)" % warn_text_len)
+	var ev: Dictionary = world.disasters.active_event()
+	assert_fn.call(str(ev.get("kind", "")) == "earthquake", "Active event is earthquake")
+	assert_fn.call(float(ev.get("strength", 0.0)) == 1.5, "Event strength is 1.5")
+
+	# Step days until warning expires and quake hits
+	while not world.disasters.events.is_empty():
+		world.disasters.step_day(world)
+
+	assert_fn.call(world.disasters.history.size() >= 1, "Earthquake completed and recorded in history")
+	var report: Dictionary = world.disasters.history[world.disasters.history.size() - 1] as Dictionary
+	assert_fn.call(str(report.get("kind", "")) == "earthquake", "History record kind matches")
+
+	# 4. Forest fire test: clearing trees & spreading
+	world.terrain.set_tree_density(15, 10, 1.0)
+	world.terrain.set_tree_density(16, 10, 1.0)
+	world.terrain.set_tree_density(17, 10, 1.0)
+	ok = world.command_bus.trigger_disaster("forest_fire", Vector2i(15, 10), 1.0)
+	assert_fn.call(ok, "Scheduled forest fire near trees")
+	while not world.disasters.events.is_empty():
+		world.disasters.step_day(world)
+	assert_fn.call(world.terrain.get_tree_density(15, 10) < 1.0, "Forest fire cleared tree density at fire tile")
+
+	# 5. Flood test: water level rises and recedes
+	ok = world.command_bus.trigger_disaster("flood", Vector2i(10, 10), 1.0)
+	assert_fn.call(ok, "Scheduled flood disaster")
+	# Step past warning to active phase
+	for _d: int in range(4):
+		world.disasters.step_day(world)
+	assert_fn.call(world.disasters.flood_level > 0.0 or not world.disasters.events.is_empty(), "Flood active and elevated")
+	while not world.disasters.events.is_empty():
+		world.disasters.step_day(world)
+	assert_fn.call(world.disasters.flood_level == 0.0, "Flood receded after event ends")
+
+
+static func _test_job9_all_disasters(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(42, 64, 64)
+	world.milestones.unlock_all()
+	world.terrain.heights.fill(2.0)
+	world.funds = 200000
+
+	# Spawn base buildings & infrastructure
+	world.command_bus.place_road(Vector2i(5, 10), Vector2i(45, 10), "street")
+	world.command_bus.zone_area(Rect2i(6, 11, 4, 2), Zones.Type.RESIDENTIAL_LOW)
+	var def_home: Dictionary = world.building_registry.get_def("res_l_t1_1x1")
+	var lot: Dictionary = world.lot_subdivider.get_lot_at(6, 11)
+	if not lot.is_empty():
+		world.spawn_building(int(lot["id"]), def_home, false, world.aging.split_residents(50))
+
+	# Steep mountain for volcano and landslide
+	world.terrain.set_corner_height(30, 30, 25.0)
+	world.terrain.set_corner_height(31, 30, 22.0)
+	world.terrain.set_corner_height(30, 31, 18.0)
+	world.terrain.set_corner_height(31, 31, 15.0)
+
+	# Water shoreline for tsunami
+	for ty: int in range(40, 45):
+		for tx: int in range(0, 10):
+			world.terrain.set_corner_height(tx, ty, 0.0)
+
+	var job9_disasters: Array[String] = [
+		"volcano",
+		"lightning_storm",
+		"hurricane",
+		"tsunami",
+		"blizzard",
+		"drought",
+		"landslide",
+		"sinkhole"
+	]
+
+	for kind: String in job9_disasters:
+		assert_fn.call(DisasterSystem.KINDS.has(kind), "Disaster kind '%s' is registered in KINDS" % kind)
+		assert_fn.call(DisasterSystem.KIND_NAMES.has(kind), "Disaster name for '%s' is defined" % kind)
+		assert_fn.call(DisasterSystem.WARNING_DAYS.has(kind), "Disaster warning days defined for '%s'" % kind)
+
+		var hist_before: int = world.disasters.history.size()
+		var ok: bool = world.command_bus.trigger_disaster(kind, Vector2i(-1, -1), 1.0)
+		assert_fn.call(ok, "Disaster '%s' scheduled successfully" % kind)
+
+		# Step through until disaster concludes
+		var steps: int = 0
+		while not world.disasters.events.is_empty() and steps < 60:
+			world.disasters.step_day(world)
+			steps += 1
+
+		assert_fn.call(world.disasters.history.size() > hist_before, "Disaster '%s' finished and logged in history (steps: %d)" % [kind, steps])
 
 

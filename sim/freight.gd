@@ -75,7 +75,10 @@ static func ways_out(world: SimWorld) -> Array[Vector2i]:
 		out.append(Vector2i(i % world.width, i / world.width))
 	for s_v: Variant in world.services.service_buildings.values():
 		var s: Dictionary = s_v as Dictionary
-		if PORTS.has(str(s["def_id"])):
+		var def_id: String = str(s.get("def_id", ""))
+		var ups: Array = s.get("upgrades", []) as Array
+		var is_port: bool = PORTS.has(def_id) or (def_id == "passenger_station" and ups.has("freight_hub")) or (def_id == "ferry_terminal" and ups.has("harbour"))
+		if is_port:
 			var at: Vector2i = world.traffic.road_beside(world, s["origin"] as Vector2i, s["size"] as Vector2i)
 			if at.x >= 0:
 				out.append(at)

@@ -110,6 +110,10 @@ func place_service(tile: Vector2i, def_id: String, world: SimWorld) -> int:
 		site["months_left"] = 0
 		site["unfinished"] = true
 		site["upkeep"] = 0
+	if def.has("upgrades"):
+		var bld: Dictionary = service_buildings[sid] as Dictionary
+		bld["upgrades"] = []
+		bld["upgrade_level"] = 0
 	dirty = true
 	return cost
 
@@ -210,6 +214,70 @@ func edit_park(sid: int, op: String, params: Dictionary, world: SimWorld) -> boo
 	dirty = true
 	return true
 
+
+func get_next_upgrade(sid: int) -> Dictionary:
+	if not service_buildings.has(sid):
+		return {}
+	var s: Dictionary = service_buildings[sid] as Dictionary
+	var def: Dictionary = get_def(str(s["def_id"]))
+	var ups: Array = def.get("upgrades", []) as Array
+	var cur_level: int = int(s.get("upgrade_level", 0))
+	if cur_level >= ups.size():
+		return {}
+	return ups[cur_level] as Dictionary
+
+
+func can_upgrade(sid: int) -> Dictionary:
+	if not service_buildings.has(sid):
+		return {"ok": false, "reason": "No such service building"}
+	var s: Dictionary = service_buildings[sid] as Dictionary
+	var def: Dictionary = get_def(str(s["def_id"]))
+	if not def.has("upgrades"):
+		return {"ok": false, "reason": "Building has no upgrades"}
+	var next_up: Dictionary = get_next_upgrade(sid)
+	if next_up.is_empty():
+		return {"ok": false, "reason": "Building is fully upgraded"}
+	return {"ok": true, "upgrade": next_up, "cost": int(next_up.get("cost", 0))}
+
+
+func upgrade_building(sid: int, world: SimWorld) -> bool:
+	var check: Dictionary = can_upgrade(sid)
+	if not bool(check.get("ok", false)):
+		world.last_action_error = str(check.get("reason", "Cannot upgrade"))
+		return false
+	var cost: int = int(check.get("cost", 0))
+	if cost > 0 and world.funds < cost:
+		world.last_action_error = "Not enough funds to upgrade ($%d needed)" % cost
+		return false
+	if cost > 0:
+		world.funds -= cost
+	var s: Dictionary = service_buildings[sid] as Dictionary
+	var up: Dictionary = check["upgrade"] as Dictionary
+	var up_id: String = str(up.get("id", ""))
+	var cur_ups: Array = (s.get("upgrades", []) as Array).duplicate()
+	cur_ups.append(up_id)
+	s["upgrades"] = cur_ups
+	s["upgrade_level"] = int(s.get("upgrade_level", 0)) + 1
+	if up.has("name"):
+		s["name"] = str(up["name"])
+	if up.has("capacity"):
+		s["capacity"] = int(up["capacity"])
+	if up.has("upkeep"):
+		s["upkeep"] = int(s.get("upkeep", 0)) + int(up["upkeep"])
+	if up.has("radius_tiles"):
+		s["radius_tiles"] = int(up["radius_tiles"])
+	if up.has("bonus"):
+		s["bonus"] = int(up["bonus"])
+	if up.has("attraction"):
+		s["attraction"] = int(up["attraction"])
+	if up.has("trade_capacity"):
+		s["trade_capacity"] = int(up["trade_capacity"])
+	if bool(up.get("car_ferry", false)):
+		s["car_ferry"] = true
+	dirty = true
+	world.traffic.dirty = true
+	world.services_changed.emit()
+	return true
 
 
 func remove_rect(rect: Rect2i) -> bool:

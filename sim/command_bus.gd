@@ -2,7 +2,7 @@ class_name CommandBus
 extends RefCounted
 ## Central dispatcher for player commands so mutations are deterministic, recorded, and testable.
 
-enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY, PLACE_INTERCHANGE, TRUCK_BAN, BUS_LANE, SET_LANES, WIDEN_ROADS, HOMES, PROJECT, LEND, MISSION, EVENT, RESHAPE, TOLL, FLYOVER, PATH, FOOTBRIDGE, SIDEWALK, SANCTUARY, RESEARCH, FIRE_ADVISOR, HIRE_ADVISOR, WATERFRONT, PLANT_TREES, PARK }
+enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY, PLACE_INTERCHANGE, TRUCK_BAN, BUS_LANE, SET_LANES, WIDEN_ROADS, HOMES, PROJECT, LEND, MISSION, EVENT, RESHAPE, TOLL, FLYOVER, PATH, FOOTBRIDGE, SIDEWALK, SANCTUARY, RESEARCH, FIRE_ADVISOR, HIRE_ADVISOR, WATERFRONT, PLANT_TREES, PARK, UPGRADE_SERVICE, DISASTER }
 
 signal command_dispatched(command: Dictionary)
 ## Just before the handler runs, so a listener can note what is there (the undo history does).
@@ -252,3 +252,19 @@ func edit_park(sid: int, op: String, params: Dictionary = {}) -> bool:
 	payload["op"] = op
 	payload["sid"] = sid
 	return dispatch(CommandType.PARK, payload)
+
+
+## Upgrade a service building (e.g. passenger station to grand station, ferry terminal to car ferry/harbour/cruise port).
+func upgrade_service(sid: int) -> bool:
+	return dispatch(CommandType.UPGRADE_SERVICE, {"sid": sid})
+
+
+## Triggers a disaster immediately or with standard warning days.
+func trigger_disaster(kind: String, tile: Vector2i = Vector2i(-1, -1), strength: float = 1.0) -> bool:
+	return dispatch(CommandType.DISASTER, {"op": "trigger", "kind": kind, "tile": tile, "strength": strength})
+
+
+## Sets the natural disaster frequency (0 = off, 1 = rare, 2 = sometimes, 3 = often).
+func set_disaster_frequency(frequency: int) -> bool:
+	return dispatch(CommandType.DISASTER, {"op": "frequency", "frequency": frequency})
+

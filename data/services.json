@@ -81,5 +81,85 @@
   "prison_for_hire": {"id": "prison_for_hire", "name": "Prison for Hire", "category": "police", "cost": -5000, "upkeep": -400, "radius_tiles": 24, "capacity": 2000, "size": [4, 4], "bad_radius": 8, "bad_bonus": -25},
   "toxic_waste_dump": {"id": "toxic_waste_dump", "name": "Toxic Waste Dump", "category": "garbage", "cost": -10000, "upkeep": -600, "radius_tiles": 0, "capacity": 0, "size": [4, 4], "pollution": 25, "bad_radius": 12, "bad_bonus": -50},
   "nuclear_waste_store": {"id": "nuclear_waste_store", "name": "Nuclear Waste Store", "category": "landmark", "cost": -20000, "upkeep": -1200, "radius_tiles": 0, "capacity": 0, "size": [3, 3], "pollution": 10, "bad_radius": 14, "bad_bonus": -60},
-  "military_base": {"id": "military_base", "name": "Military Base", "category": "landmark", "cost": -15000, "upkeep": -800, "radius_tiles": 0, "capacity": 0, "size": [6, 6], "pollution": 8, "bad_radius": 10, "bad_bonus": -20, "landmark_jobs": 500}
+  "military_base": {"id": "military_base", "name": "Military Base", "category": "landmark", "cost": -15000, "upkeep": -800, "radius_tiles": 0, "capacity": 0, "size": [6, 6], "pollution": 8, "bad_radius": 10, "bad_bonus": -20, "landmark_jobs": 500},
+  "passenger_station": {
+    "id": "passenger_station",
+    "name": "Passenger Station",
+    "category": "landmark",
+    "cost": 14000,
+    "upkeep": 220,
+    "radius_tiles": 24,
+    "capacity": 2000,
+    "size": [4, 3],
+    "bonus": 15,
+    "attraction": 40,
+    "trade_capacity": 300,
+    "text": "Rail passenger station. Can be upgraded with a freight hub and to a Grand Station.",
+    "upgrades": [
+      {
+        "id": "freight_hub",
+        "name": "Freight Rail Hub",
+        "cost": 8000,
+        "upkeep": 100,
+        "trade_capacity": 600,
+        "text": "Adds freight rail siding and cargo loading, doubling freight trade capacity."
+      },
+      {
+        "id": "grand_station",
+        "name": "Grand Station",
+        "cost": 25000,
+        "upkeep": 280,
+        "capacity": 5000,
+        "bonus": 30,
+        "attraction": 120,
+        "demand_c": 0.08,
+        "text": "Magnificent arched rail terminal, drawing huge passenger crowds, shoppers and tourists."
+      }
+    ]
+  },
+  "ferry_terminal": {
+    "id": "ferry_terminal",
+    "name": "Ferry Terminal",
+    "category": "landmark",
+    "requires_water": true,
+    "cost": 8000,
+    "upkeep": 120,
+    "radius_tiles": 20,
+    "capacity": 1200,
+    "size": [3, 2],
+    "bonus": 10,
+    "attraction": 30,
+    "text": "Waterfront passenger ferry dock. Upgrades in parts to car ferry, harbour and cruise port.",
+    "upgrades": [
+      {
+        "id": "car_ferry",
+        "name": "Car Ferry Slip",
+        "cost": 6000,
+        "upkeep": 80,
+        "capacity": 2200,
+        "car_ferry": true,
+        "text": "Vehicle ramps allow commuters to drive cars onto ferries across water, cutting bridge jams."
+      },
+      {
+        "id": "harbour",
+        "name": "Cargo Harbour",
+        "cost": 15000,
+        "upkeep": 250,
+        "trade_capacity": 700,
+        "limit_industry": 1000,
+        "text": "Deepwater wharves and cargo cranes handle maritime shipping and regional goods trade."
+      },
+      {
+        "id": "cruise_port",
+        "name": "Cruise Port Terminal",
+        "cost": 32000,
+        "upkeep": 450,
+        "capacity": 4500,
+        "attraction": 200,
+        "demand_c": 0.12,
+        "bonus": 25,
+        "text": "Luxury liner docks bringing waves of wealthy tourists, hotel guests and entertainment spending."
+      }
+    ]
+  }
 }

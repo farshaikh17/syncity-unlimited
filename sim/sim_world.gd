@@ -81,6 +81,9 @@ var dams: DamSystem = DamSystem.new()
 var deposits: ResourceSystem:
 	get:
 		return wide.resources
+var disasters: DisasterSystem:
+	get:
+		return wide.disasters
 var history: CityHistory
 var buildings: Dictionary = {} # int building_id -> Dictionary
 var tile_to_building: PackedInt32Array = PackedInt32Array()
@@ -266,6 +269,18 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 		return waterfront.place(self, payload["tile"] as Vector2i, int(payload.get("kind", 0))))
 	command_bus.register_handler(CommandBus.CommandType.PLANT_TREES, _handle_plant_trees)
 	command_bus.register_handler(CommandBus.CommandType.PARK, _handle_park)
+	command_bus.register_handler(CommandBus.CommandType.UPGRADE_SERVICE, func(payload: Dictionary) -> bool:
+		var sid: int = int(payload.get("sid", -1))
+		return services.upgrade_building(sid, self))
+	command_bus.register_handler(CommandBus.CommandType.DISASTER, func(payload: Dictionary) -> bool:
+		var op: String = str(payload.get("op", "trigger"))
+		if op == "frequency":
+			wide.disasters.frequency = int(payload.get("frequency", 0))
+			return true
+		var kind: String = str(payload.get("kind", ""))
+		var tile: Vector2i = payload.get("tile", Vector2i(-1, -1)) as Vector2i
+		var strength: float = float(payload.get("strength", 1.0))
+		return wide.disasters.schedule(self, kind, tile, strength))
 	wide.setup(self)
 
 

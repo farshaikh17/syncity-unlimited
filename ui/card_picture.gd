@@ -48,7 +48,7 @@ static func id_of(item: Dictionary) -> String:
 
 
 func has_picture() -> bool:
-	return _texture != null or picture_id.begins_with("median_") or picture_id.begins_with("walk_") or picture_id in ["zone_0", "street", "road", "avenue", "highway", "ramp", "trumpet", "cloverleaf", "interchange", "roundabout", "junction_lights", "junction_stop", "lanes", "footpath", "cycle_path", "footbridge", "flyover", "reshape", "bus_lane", "trucks", "flip", "jams", "toll", "bus", "tram", "metro", "train", "highspeed", "monorail", "ferry", "skytrain", "lines", "power_line", "water_pipe", "geothermal_plant", "casino", "casino_resort", "sewage_plant", "sewage_outlet", "beach", "promenade", "riverfront_walk", "marina", "pier", "lifeguard_post", "cafe", "custom_park", "softball_field", "skate_park", "athletics_track", "swimming_pool", "botanical_garden", "zoo", "place_of_worship", "court_house", "city_jail", "tv_film_studio", "stock_exchange", "convention_centre", "prison_for_hire", "toxic_waste_dump", "nuclear_waste_store", "military_base", "hydro_dam", "tidal_plant"]
+	return _texture != null or picture_id.begins_with("median_") or picture_id.begins_with("walk_") or picture_id in ["zone_0", "street", "road", "avenue", "highway", "ramp", "trumpet", "cloverleaf", "interchange", "roundabout", "junction_lights", "junction_stop", "lanes", "footpath", "cycle_path", "footbridge", "flyover", "reshape", "bus_lane", "trucks", "flip", "jams", "toll", "bus", "tram", "metro", "train", "highspeed", "monorail", "ferry", "skytrain", "lines", "power_line", "water_pipe", "geothermal_plant", "casino", "casino_resort", "sewage_plant", "sewage_outlet", "beach", "promenade", "riverfront_walk", "marina", "pier", "lifeguard_post", "cafe", "custom_park", "softball_field", "skate_park", "athletics_track", "swimming_pool", "botanical_garden", "zoo", "place_of_worship", "court_house", "city_jail", "tv_film_studio", "stock_exchange", "convention_centre", "prison_for_hire", "toxic_waste_dump", "nuclear_waste_store", "military_base", "hydro_dam", "tidal_plant", "passenger_station", "grand_station", "freight_hub", "ferry_terminal", "car_ferry", "harbour", "cruise_port"]
 
 
 func _draw() -> void:
@@ -225,6 +225,24 @@ func _draw() -> void:
 			for x: int in range(4):
 				draw_rect(Rect2(38 + x * 11, 29, 7, 5), Color("26343c"))
 			draw_rect(Rect2(60, 14, 9, 12), SIGN_RED)
+		"passenger_station", "grand_station", "freight_hub":
+			draw_rect(Rect2(0, 0, 118, 70), SKY)
+			draw_rect(Rect2(0, 52, 118, 18), ASPHALT)
+			draw_line(Vector2(0, 58), Vector2(118, 58), Color("8a9196"), 2)
+			draw_line(Vector2(0, 64), Vector2(118, 64), Color("8a9196"), 2)
+			draw_rect(Rect2(18, 20, 82, 32), Color("8c5443"))
+			draw_arc(Vector2(59, 20), 22, PI, TAU, 16, Color("4a5b66"), 5.0, true)
+			draw_circle(Vector2(59, 23), 4.5, Color.WHITE)
+			draw_line(Vector2(59, 23), Vector2(59, 20), Color.BLACK, 1.4)
+			draw_rect(Rect2(12, 46, 94, 6), Color("3f4f5a"))
+		"ferry_terminal", "car_ferry", "harbour", "cruise_port":
+			draw_rect(Rect2(0, 0, 118, 70), SKY)
+			draw_rect(Rect2(0, 44, 118, 26), Color("356f94"))
+			draw_rect(Rect2(0, 36, 118, 10), PAVEMENT)
+			draw_rect(Rect2(36, 44, 46, 22), Color("635242"))
+			draw_rect(Rect2(24, 16, 70, 20), Color("3a6075"))
+			draw_rect(Rect2(28, 22, 62, 8), Color("9cd1db"))
+			_vehicle(Rect2(42, 52, 34, 10), Color("f2f5f4"))
 		"lines":
 			draw_rect(Rect2(0, 0, 118, 70), Color("f2f5f4"))
 			_stops([10, 56, 40, 56, 62, 34, 108, 34], Color("d8543f"))
