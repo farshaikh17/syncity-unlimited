@@ -27,7 +27,10 @@ Tracking import of approved models from docs/APPROVED-MODELS.md (origin/main bra
 - b6_mosque - imported
 - b6_synagogue - imported
 
-## Schools (B11) - PENDING
+## Schools (B11) - COMPLETED ✅
+- high_school_l1 - imported
+- primary_school_l1 - imported
+- university_campus_l1 - imported
 
 ## Job4 Benches - PENDING
 
