@@ -85,6 +85,15 @@ static func menu_items() -> Dictionary:
 	return out
 
 
+## The unlock key each model-drawn definition opens with (the id of the hand-written building it is priced like).
+static func unlock_keys() -> Dictionary:
+	_load()
+	var out: Dictionary = {}
+	for id: String in ids():
+		out[id] = str((_by_def[id] as Dictionary)["unlock"])
+	return out
+
+
 ## For tests: look at the data files again.
 static func forget() -> void:
 	_loaded = false
