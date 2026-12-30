@@ -27,6 +27,10 @@ var month: int = 0
 var computer_towns: bool = true
 ## Which landscape new cities are cut from; a region with cities of the player on the first one keeps it.
 var land_version: int = 2
+## Active region pack ID (coast, mountains, desert_delta), or "" when procedurally generated.
+var pack_id: String = ""
+var pack_deals: Array[Dictionary] = []
+var seasonal_modifiers: Dictionary = {}
 
 
 func generate(p_seed: int) -> void:
@@ -677,7 +681,7 @@ func to_dict() -> Dictionary:
 	var arr: Array = []
 	for p: Dictionary in plots:
 		arr.append(p.duplicate(true))
-	return {"seed": seed_value, "plots": arr, "current": current_plot, "month": month, "computer_towns": computer_towns, "land_version": land_version, "project_funded": project_funded, "project_players": project_players.duplicate(), "mega": mega.duplicate()}
+	return {"seed": seed_value, "plots": arr, "current": current_plot, "month": month, "computer_towns": computer_towns, "land_version": land_version, "project_funded": project_funded, "project_players": project_players.duplicate(), "mega": mega.duplicate(), "pack_id": pack_id, "pack_deals": pack_deals.duplicate(true), "seasonal_modifiers": seasonal_modifiers.duplicate(true)}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -691,6 +695,9 @@ func from_dict(d: Dictionary) -> void:
 	project_funded = int(d.get("project_funded", 0))
 	project_players = (d.get("project_players", {}) as Dictionary).duplicate()
 	mega = (d.get("mega", {}) as Dictionary).duplicate()
+	pack_id = str(d.get("pack_id", ""))
+	pack_deals.assign(d.get("pack_deals", []) as Array)
+	seasonal_modifiers = (d.get("seasonal_modifiers", {}) as Dictionary).duplicate(true)
 	for p: Dictionary in plots:
 		_set_dims(p)
 	# A region saved before V3-500 moves to the varied landscape only while the player has no city on it.
