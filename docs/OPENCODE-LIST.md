@@ -12,8 +12,8 @@
 3. Speed fault S1 in `docs/PLAYTEST-2.md`: find what made Low and Medium slower.
 
 ## Faults chat
-1. Faults 1 to 6 in `docs/PLAYTEST-2.md`.
-2. Test save and load for everything added on 30 December (vehicles, construction animation, new buildings).
+1. ~~Faults 1 to 6 in `docs/PLAYTEST-2.md`.~~ (done: 1-3 already fixed on playtest; 4 fixed in `sim/growth.gd`; 6 fixed in `sim/utilities.gd` + `sim/mega_projects.gd`; 5 not checked — needs owner input)
+2. Test save and load for everything added on 30 December (vehicles, construction animation, new buildings). ← in progress
 
 ## Import chat A
 - Homes, shops, industry, decorations, textures, bridges, vehicles merge, city model limit, compile fixes; then list missing approved models.
