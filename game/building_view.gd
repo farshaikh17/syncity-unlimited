@@ -35,6 +35,12 @@ var _apartment_material: ShaderMaterial
 var _apartment_maps: bool = true
 var _scaffolding_mesh: ArrayMesh
 var _scaffolding_mmi: MultiMeshInstance3D
+## Approved site machines (x7 excavator, loader, tipper, mixer) standing beside buildings under construction.
+const SITE_MACHINES: Array[String] = [
+	"vehicles/x7_tracked_excavator_yellow_near.glb", "vehicles/x7_wheel_loader_orange_near.glb",
+	"vehicles/x7_tipper_dump_truck_orange_near.glb", "vehicles/x7_concrete_mixer_truck_amber_near.glb",
+]
+var _machine_mmis: Array[MultiMeshInstance3D] = []
 var _model_mesh_cache: Dictionary = {}
 var _initialized_live: bool = false
 var _construction_end_day: Dictionary = {} # building_id -> int day when scaffolding comes down
@@ -705,6 +711,7 @@ func _refresh_scaffolding() -> void:
 	if _scaffolding_mmi == null or sim_world == null:
 		return
 	var active: Array[Transform3D] = []
+	var machines: Array = [[], [], [], []]
 	var ts: float = sim_world.terrain.tile_size
 	var now: int = sim_world.tick_count
 	for bid_v: Variant in _construction_end_day.keys():
@@ -724,6 +731,10 @@ func _refresh_scaffolding() -> void:
 		var scaffold_h: float = maxf(1.0, progress * h)
 		var xf: Transform3D = Transform3D(Basis.from_scale(Vector3(float(sz.x) * ts * 0.86, scaffold_h, float(sz.y) * ts * 0.86)), Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, gy, (float(origin.y) + float(sz.y) * 0.5) * ts))
 		active.append(xf)
+		# One machine on the front (south) edge of the lot, turned a little differently for each site
+		var kind: int = bid % SITE_MACHINES.size()
+		var mpos: Vector3 = Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, gy, (float(origin.y) + float(sz.y)) * ts + 1.5)
+		(machines[kind] as Array).append(Transform3D(Basis(Vector3.UP, float(bid % 7) * 0.45), mpos))
 	for uid: int in _turbine_construction_end_day:
 		if not sim_world.utilities.utility_buildings.has(uid):
 			continue
@@ -737,6 +748,29 @@ func _refresh_scaffolding() -> void:
 	_scaffolding_mmi.multimesh.instance_count = active.size()
 	for i: int in range(active.size()):
 		_scaffolding_mmi.multimesh.set_instance_transform(i, active[i])
+	_ensure_machines()
+	for k: int in range(_machine_mmis.size()):
+		var list: Array = machines[k]
+		var mm: MultiMesh = _machine_mmis[k].multimesh
+		mm.instance_count = list.size()
+		for j: int in range(list.size()):
+			mm.set_instance_transform(j, list[j] as Transform3D)
+
+
+func _ensure_machines() -> void:
+	if not _machine_mmis.is_empty() or not is_inside_tree():
+		return
+	for k: int in range(SITE_MACHINES.size()):
+		var mesh: ArrayMesh = OwnerModels.vehicle_mesh(SITE_MACHINES[k], 0.0, 0.0)
+		var mm: MultiMesh = MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		mmi.name = "ConstructionMachines%d" % k
+		mmi.multimesh = mm
+		mmi.visibility_range_end = 400.0
+		add_child(mmi)
+		_machine_mmis.append(mmi)
 
 
 func _spawn_dust_puff(pos: Vector3) -> void:
