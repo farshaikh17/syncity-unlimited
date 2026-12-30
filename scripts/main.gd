@@ -315,6 +315,8 @@ func _connect_ui() -> void:
 		settings.build_dock_right = right
 		advisor_panel.set_build_dock_right(right)
 		guide.set_build_dock_right(right)
+		if lane_panel != null:
+			lane_panel.set_build_dock_right(right)
 		_update_guide_visibility()
 		settings.save_to_file())
 	toolbar.clicked.connect(func() -> void:
@@ -885,6 +887,7 @@ func bind_world(p_world: SimWorld) -> void:
 		add_child(lane_panel)
 		tool_controller.junction_clicked.connect(lane_panel.show_junction)
 	lane_panel.setup(sim_world)
+	lane_panel.set_build_dock_right(settings.build_dock_right)
 	if vehicle_panel == null:
 		vehicle_panel = VehiclePanel.new()
 		vehicle_panel.name = "VehiclePanel"
@@ -927,6 +930,8 @@ func bind_world(p_world: SimWorld) -> void:
 		adviser_window.visibility_changed.connect(_update_guide_visibility)
 	if not city_map._map_panel.visibility_changed.is_connected(_update_guide_visibility):
 		city_map._map_panel.visibility_changed.connect(_update_guide_visibility)
+	if not lane_panel.get_window_control().visibility_changed.is_connected(_update_guide_visibility):
+		lane_panel.get_window_control().visibility_changed.connect(_update_guide_visibility)
 	_update_guide_visibility()
 	main_menu.close()
 
@@ -934,6 +939,7 @@ func bind_world(p_world: SimWorld) -> void:
 func _update_guide_visibility() -> void:
 	var adviser_window: Control = advisor_panel.get_window_control()
 	guide.set_obscured((adviser_window != null and adviser_window.visible) or
+		(lane_panel != null and lane_panel.get_window_control().visible) or
 		(settings.build_dock_right and city_map._map_panel != null and city_map._map_panel.visible))
 
 

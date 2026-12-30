@@ -100,6 +100,32 @@ func _check() -> void:
 				fits = fits and inside
 	guide.free()
 	toolbar.open_category("select")
+	# Four approaches of four lanes each, real command bus road/junction.
+	world.terrain.heights.fill(2.0)
+	world.command_bus.place_road(Vector2i(4, 20), Vector2i(40, 20), "grand_boulevard")
+	world.command_bus.place_road(Vector2i(20, 4), Vector2i(20, 40), "grand_boulevard")
+	var lanes: LanePanel = LanePanel.new()
+	viewport.add_child(lanes)
+	lanes.setup(world)
+	for screen: Vector2i in [Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1920, 1080), Vector2i(2560, 1440)]:
+		viewport.size = screen
+		for right: bool in [false, true]:
+			toolbar.set_dock_right(right)
+			toolbar.open_tool("traffic", "Turning lanes")
+			lanes.set_build_dock_right(right)
+			lanes.show_junction(Vector2i(20, 20))
+			for i: int in range(5):
+				await process_frame
+			var panel: Rect2 = lanes._panel.get_global_rect()
+			var rail: Rect2 = toolbar._root_box.get_global_rect()
+			var inside: bool = lanes._panel.visible and not panel.intersects(rail) and panel.position.x >= UiTheme.SCREEN_EDGE - 1 and panel.end.x <= screen.x - UiTheme.SCREEN_EDGE + 1 and panel.end.y <= screen.y - UiTheme.DESK_HEIGHT + 1
+			inside = inside and panel.encloses(lanes._foot.get_global_rect()) and panel.encloses(lanes._scroll.get_global_rect()) and lanes._rows.get_child_count() == 4
+			for row: Control in lanes._rows.get_children():
+				inside = inside and row.get_child_count() == 5 and row.get_global_rect().end.x <= lanes._scroll.get_global_rect().end.x + 1
+			print("Lane window ", screen, " right=", right, ": ", panel, " fits ", inside)
+			fits = fits and inside
+	lanes.free()
+	toolbar.open_category("select")
 	controller.free()
 	# Exercise the actual Settings page at each effective logical viewport size.
 	var settings: GameSettings = GameSettings.new()
