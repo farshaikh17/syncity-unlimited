@@ -4,8 +4,8 @@ No AI is needed. New models are pushed to the branch `drive/models` (the Google 
 
 ## The short version
 1. Models arrive on `drive/models` as `<id>_near.glb`, `<id>_mid.glb`, `<id>_far.glb` in a folder under `assets/models/owner/`.
-2. The workflow `.github/workflows/auto-models.yml` runs (on every push to `drive/models`, every 30 minutes, or by hand under Actions > "Auto-connect new models" > Run workflow).
-3. It runs `tools/model_import/import_models.py`, lets Godot import the files, runs `tools/check_models.gd`, takes out what Godot refuses (`prune_refused.py`), draws the build-menu card pictures, and runs the full Godot suite, then opens one draft pull request per exact game/source commit pair, "Connect new models", on a branch named `auto/models-import-<base>-<source>`. It never force-pushes.
+2. The workflow `.github/workflows/auto-models.yml` runs (on every push to `drive/models`, every 30 minutes (including new recorded owner verdicts), or by hand under Actions > "Auto-connect new models" > Run workflow).
+3. It runs `tools/model_import/import_models.py`, lets Godot import the files, runs `tools/check_models.gd`, takes out what Godot refuses (`prune_refused.py`), draws the build-menu card pictures, and runs the full Godot suite, then opens one draft pull request per exact game/source/verdict commit triple, "Connect new models", on a branch named `auto/models-import-<base>-<source>-<verdict>`. It never force-pushes.
 4. The pull request lists what was connected and what was left out and why (`docs/MODEL-IMPORT-REPORT.md`, plain English). Nobody has judged the looks: Safar does that from the pictures.
 
 One-time setting: Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests". Without it the branch is still pushed but the run fails, so it cannot misleadingly report success.
@@ -23,8 +23,8 @@ The game draws a building that has a `model` from that model (near, middle, far)
 
 ## Left out, always with a reason
 - Not approved: explicit positive approval is mandatory. The committed `tools/model_import/approved_snapshot.json` records exact IDs, folders and Git blob hashes from the December 30 approval history (`gemini/verdicts` 980cf7bd) and the Drive branch snapshot (08770076). Its entries expand only those reviewed sets at that snapshot. No future wildcard matches are admitted.
-- Future verdicts must be recorded in the trusted game branch's `docs/APPROVED-MODELS.md` using `- APPROVE: exact_versioned_id | folder: homes | catalogue: ...`. Never reuse an ID for revised artwork; give a new version a new ID and get Safar's verdict. A wildcard is not a positive approval for a new ID. Update the snapshot if an approved pinned model's bytes legitimately change.
-- Rejections win: `REJECT:` lines in the trusted document and `tools/model_import/not_approved.txt`. When there is a conflicting verdict, leave the model out until Safar resolves it. The Drive checkout is never an approval source.
+- Future verdicts must be recorded on the game branch or the designated `gemini/verdicts` branch in `docs/APPROVED-MODELS.md` using `- APPROVE: exact_versioned_id | folder: homes | catalogue: ...`. Never reuse an ID for revised artwork; give a new version a new ID and get Safar's verdict. A wildcard is not a positive approval for a new ID. Update the snapshot if an approved pinned model's bytes legitimately change.
+- Rejections win: `REJECT:` lines in either trusted document and `tools/model_import/not_approved.txt`. When there is a conflicting verdict, leave the model out until Safar resolves it. The Drive checkout is never an approval source.
 - Connected by hand somewhere else: `tools/model_import/handled_by_hand.txt`.
 - Already in the game (same id): skipped quietly.
 - Broken: missing near or far file, not a real .glb, empty, more than 60,000 near or 2,000 far triangles, wrong size (not in metres), near and far files of different sizes.

@@ -263,6 +263,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--source", required=True, help="a checkout of the branch the models are pushed to (drive/models)")
     ap.add_argument("--repo", default=".", help="the game repository")
+    ap.add_argument("--verdicts", help="trusted owner-verdict document from the designated gemini/verdicts branch, never from the model source")
     ap.add_argument("--dry-run", action="store_true", help="say what would happen, change nothing")
     ap.add_argument("--regenerate", action="store_true", help="write the data entries of already imported buildings again (after a rule or number was changed)")
     ap.add_argument("--report", default=os.path.join("docs", "MODEL-IMPORT-REPORT.md"))
@@ -272,7 +273,7 @@ def main():
     denied = load_patterns(os.path.join(repo, "tools", "model_import", "not_approved.txt"))
     by_hand = {p for p, _ in load_patterns(os.path.join(repo, "tools", "model_import", "handled_by_hand.txt"))}
 
-    approval = ApprovalGate(repo)
+    approval = ApprovalGate(repo, args.verdicts)
 
     have = ids_in_tree(os.path.join(repo, OWNER))
     services = read_json(os.path.join(repo, "data", "services.json"), {})
@@ -282,13 +283,9 @@ def main():
     known_defs = set(services) | set(utilities) | set(imp_services) | set(imp_utilities)
     known_models = {str(d.get("model")) for d in list(services.values()) + list(utilities.values()) + list(imp_services.values()) + list(imp_utilities.values()) if isinstance(d, dict)}
 
-    if args.regenerate:
-        for table in (imp_services, imp_utilities):
-            for did, d in list(table.items()):
-                have.pop(str(d.get("model")), None)
-                known_defs.discard(did)
-                known_models.discard(str(d.get("model")))
-            table.clear()
+    # Regeneration updates a definition only after its source passes every gate.
+    # A missing or now-rejected input must not erase unrelated definitions.
+    regenerate_ids = set(imp_services) | set(imp_utilities) if args.regenerate else set()
 
     added = {"zone": [], "defs": [], "files": []}  # (id, text)
     left_out = []  # (id, why)
@@ -314,7 +311,7 @@ def main():
     for model_id, folder in sorted(candidates.items()):
         if folder is None:
             continue
-        if model_id in have or model_id in known_models or model_id in known_defs:
+        if model_id not in regenerate_ids and (model_id in have or model_id in known_models or model_id in known_defs):
             continue  # already in the game: skipped quietly (duplicates)
         if model_id in by_hand:
             left_out.append((model_id, "someone connects it by hand on another branch"))
@@ -346,6 +343,9 @@ def main():
         elif zone_ok:
             desc_path = os.path.join(src_dir, model_id + ".model.json")
             desc = None
+            if os.path.islink(desc_path):
+                left_out.append((model_id, "symbolic link for the description is not allowed"))
+                continue
             if os.path.exists(desc_path):
                 try:
                     desc = json.load(open(desc_path, encoding="utf-8"))
@@ -389,7 +389,7 @@ def main():
         # Copy only the approved GLB levels; Godot extracts their embedded textures.
         # Do not copy arbitrary files supplied alongside a model.
         dest_dir = os.path.join(repo, OWNER, folder)
-        if not args.dry_run:
+        if not args.dry_run and model_id not in have:
             os.makedirs(dest_dir, exist_ok=True)
             for level in ("near", "mid", "far"):
                 f = model_id + "_" + level + ".glb"
@@ -414,6 +414,8 @@ def main():
                 continue
             entry = scaled(template, model_id, nice, footprint_tiles, model_id, menu, TEXTS.get(tmpl, "A new building."), folder, tmpl)
             target = imp_services if where == "services" else imp_utilities
+            other = imp_utilities if where == "services" else imp_services
+            other.pop(model_id, None)
             target[model_id] = entry
             added["defs"].append((model_id, "%s on the \"%s\" menu, %d x %d tiles, cost %s, upkeep %s (like the %s)" % ("service" if where == "services" else "utility building", menu, footprint_tiles[0], footprint_tiles[1], entry.get("cost"), entry.get("upkeep"), template.get("name", tmpl))))
 

@@ -34,6 +34,15 @@ static func run(assert_fn: Callable) -> void:
 	var start_day: int = end_day - BuildingView.CONSTRUCTION_DAYS
 	assert_fn.call(start_day <= world.tick_count, "Construction started no later than now")
 
+	# Scaffolding is present through the construction period
+	world.tick_count = start_day
+	view._on_tick_passed(world.tick_count)
+	assert_fn.call(view._construction_end_day.has(bid), "Building under construction at start of construction")
+
+	world.tick_count = start_day + BuildingView.CONSTRUCTION_DAYS / 2
+	view._on_tick_passed(world.tick_count)
+	assert_fn.call(view._construction_end_day.has(bid), "Scaffolding present halfway through construction")
+
 	# Advance to one tick before completion: scaffolding should still be up
 	world.tick_count = end_day - 1
 	view._on_tick_passed(world.tick_count)
@@ -43,12 +52,4 @@ static func run(assert_fn: Callable) -> void:
 	world.tick_count = end_day
 	view._on_tick_passed(world.tick_count)
 	assert_fn.call(not view._construction_end_day.has(bid), "Scaffolding removed when construction finishes")
-
-	# Scaffolding is present through the construction period
-	world.tick_count = start_day
-	view._on_tick_passed(world.tick_count)
-	assert_fn.call(view._construction_end_day.has(bid), "Building under construction at start of construction")
-
-	world.tick_count = start_day + BuildingView.CONSTRUCTION_DAYS / 2
-	view._on_tick_passed(world.tick_count)
-	assert_fn.call(view._construction_end_day.has(bid), "Scaffolding present halfway through construction")
+	view.free()

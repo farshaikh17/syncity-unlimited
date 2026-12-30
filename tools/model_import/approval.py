@@ -15,14 +15,22 @@ def git_blob(path):
 
 
 class ApprovalGate:
-    def __init__(self, repo):
+    def __init__(self, repo, verdicts=None):
         root = Path(repo)
         # Both files are trusted game-side inputs, never from drive/models.
         self.snapshot = json.loads((root / "tools/model_import/approved_snapshot.json").read_text())["models"]
         self.exact = {}
         self.reject = []
         doc = (root / "docs/APPROVED-MODELS.md").read_text()
+        if verdicts is not None:
+            doc += "\n" + Path(verdicts).read_text()
+        fenced = False
         for line in doc.splitlines():
+            if line.strip().startswith("```"):
+                fenced = not fenced
+                continue
+            if fenced:
+                continue
             m = re.match(r"^\s*[-*]\s+REJECT:\s*([^|]+)", line)
             if m:
                 self.reject.append(m[1].strip())

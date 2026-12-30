@@ -13,7 +13,7 @@ jobs:
   test:
     name: Godot Headless Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 90 # Large approved GLB catalogues require a full first import.
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

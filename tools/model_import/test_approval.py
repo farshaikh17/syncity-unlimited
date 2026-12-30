@@ -1,8 +1,8 @@
 """Regression tests for the approval boundary and real importer CLI."""
-import hashlib
 import json
 import subprocess
 import sys
+import struct
 import tempfile
 import unittest
 from pathlib import Path
@@ -50,6 +50,45 @@ class ImportApprovalTests(unittest.TestCase):
         (self.models / "pinned_v2_far.glb").write_bytes(b"test")
         (self.models / "pinned_v2_mid.glb").write_bytes(b"unreviewed")
         self.assertIn("differ", gate.problem("pinned_v2", "homes", self.models))
+
+    def test_live_verdict_exact_only_and_reject_overrides_snapshot(self):
+        doc = Path(self.temp.name) / "verdicts.md"
+        doc.write_text("- APPROVE: fresh_v2 | folder: homes\n"
+                       "- APPROVE: fresh_batch_* | folder: homes\n"
+                       "- REJECT: pinned_v2\n"
+                       "```markdown\n- APPROVE: example_v2 | folder: homes\n```\n")
+        gate = ApprovalGate(self.repo, doc)
+        self.assertEqual(gate.problem("fresh_v2", "homes", self.models), "")
+        self.assertTrue(gate.problem("fresh_batch_new", "homes", self.models))
+        self.assertTrue(gate.problem("pinned_v2", "homes", self.models))
+        self.assertTrue(gate.problem("example_v2", "homes", self.models))
+
+    def test_approved_model_imports_once(self):
+        # Minimal GLB with a real position buffer and triangle.
+        data = struct.pack("<9f", 0, 0, 0, 8, 0, 0, 0, 4, 8)
+        body = {"asset":{"version":"2.0"}, "buffers":[{"byteLength":len(data)}],
+                "bufferViews":[{"buffer":0,"byteLength":len(data),"target":34962}],
+                "accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3",
+                              "min":[0,0,0],"max":[8,4,8]}],
+                "meshes":[{"primitives":[{"attributes":{"POSITION":0}}]}],
+                "nodes":[{"mesh":0}],"scenes":[{"nodes":[0]}],"scene":0}
+        js = json.dumps(body).encode()
+        js += b" " * (-len(js) % 4)
+        raw = struct.pack("<4sII", b"glTF", 2, 12+8+len(js)+8+len(data))
+        raw += struct.pack("<II",len(js),0x4E4F534A)+js+struct.pack("<II",len(data),0x004E4942)+data
+        for mid in ("exact_v2", "batch_new_v3"):
+            for lod in ("near", "far"):
+                (self.models / f"{mid}_{lod}.glb").write_bytes(raw)
+        (self.models / "exact_v2_near_untrusted.gd").write_text("extends Node")
+        args = [sys.executable, str(Path(__file__).with_name("import_models.py")), "--source", str(self.source), "--repo", str(self.repo)]
+        one = subprocess.check_output(args,text=True)
+        self.assertIn("Added and connected (1)",one)
+        models = self.repo / "assets/models/owner/homes"
+        self.assertTrue((models/"exact_v2.model.json").is_file())
+        self.assertFalse((models/"batch_new_v3_near.glb").exists())
+        self.assertFalse((models/"exact_v2_near_untrusted.gd").exists())
+        two = subprocess.check_output(args,text=True)
+        self.assertIn("Added and connected (0)",two)
 
     def test_missing_authority_fails_closed(self):
         self.snapshot.unlink()
