@@ -10,6 +10,7 @@ static func run(assert_fn: Callable) -> void:
 	menu.city_options = func() -> Dictionary: return CityOptions.DEFAULTS.duplicate()
 	menu.show_start(true)
 	assert_fn.call(_find(menu, "Continue Riverbend") != null, "The start menu offers to go on with the last city by name")
+	assert_fn.call(_find(menu, "AI Player") == null, "The unfinished AI player has no title menu entry")
 	var all_open: bool = true
 	for page: String in ["new", "options", "load", "settings", "controls", "help", "mods", "ai", "music"]:
 		menu._open(page)
@@ -21,6 +22,7 @@ static func run(assert_fn: Callable) -> void:
 	var at_start: bool = _find(menu, "Show the report") != null
 	menu._is_start = false
 	menu._open("home")
+	assert_fn.call(_find(menu, "AI Player") == null, "The unfinished AI player has no in-city menu entry")
 	assert_fn.call(at_start and _find(menu, "Show the report") == null, "The note about a crash stands on the start menu only")
 
 	menu._open("new")

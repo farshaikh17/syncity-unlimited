@@ -292,7 +292,8 @@ func _build_home_page() -> void:
 			cheats_requested.emit())
 	_big_button("Settings", func() -> void: _open("settings"))
 	_big_button("Mods", func() -> void: _open("mods"))
-	_big_button("AI Player", func() -> void: _open("ai"))
+	if FeatureAvailability.AI_PLAYER_MENU_VISIBLE:
+		_big_button("AI Player", func() -> void: _open("ai"))
 	_big_button("Help", func() -> void: _open("help"))
 	_big_button("Controls", func() -> void: _open("controls"))
 	_big_button("Quit", func() -> void: quit_requested.emit())
