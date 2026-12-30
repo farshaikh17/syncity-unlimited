@@ -205,7 +205,7 @@ Batches 1–10 reviewed (100 models/sets total: 94 approved, 6 rejected). Redo j
 - APPROVE: farm_poultry_v2 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
 - Note: `sc104_automated_logistics_megaport`, `sc105_deep_water_salvage_yard`, and `freight_port_cranes_kit` approvals above are the JOB X16–X18 redos in `Results 2` (superseding their earlier rejected v1s).
 
-### Batches 18–24 (30 December — 70 approved)
+### Batches 18–25 (30 December — 80 approved)
 - APPROVE: farm_vegetable_greenhouses_v2 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
 - APPROVE: farm_mango_orchard_v2 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
 - APPROVE: l4_16_civic_disaster_shelter* | folder: services | catalogue: none
@@ -276,6 +276,16 @@ Batches 1–10 reviewed (100 models/sets total: 94 approved, 6 rejected). Redo j
 - APPROVE: l4_15b_civic_fire_watch_tower_v2* | folder: services | catalogue: none
 - APPROVE: l4_14b_civic_animal_shelter_vet_v2* | folder: services | catalogue: none
 - APPROVE: l4_13b_civic_orphanage_v2* | folder: services | catalogue: none
+- APPROVE: l4_12b_civic_day_care_v2* | folder: services | catalogue: none
+- APPROVE: l5_3b_one_way_road_v2* | folder: street_items | catalogue: none
+- APPROVE: l5_2b_avenue_with_median_v2* | folder: street_items | catalogue: none
+- APPROVE: l2_7b_medium_wealth_family_houses_v2* | folder: homes | catalogue: {"type":"homes","density":1,"wealth":2}
+- APPROVE: l2_6b_low_wealth_bungalows_v2* | folder: homes | catalogue: {"type":"homes","density":1,"wealth":1}
+- APPROVE: l4_11b_civic_old_age_home_v2* | folder: services | catalogue: none
+- APPROVE: l4_10b_civic_community_hall_v2* | folder: services | catalogue: none
+- APPROVE: l4_9b_civic_stock_exchange_v2* | folder: services | catalogue: none
+- APPROVE: l4_8b_civic_convention_centre_v2* | folder: services | catalogue: none
+- APPROVE: l5_1b_two_lane_street_v2* | folder: street_items | catalogue: none
 
 ### Rejected, being redone (do not import — superseded by approved X19–X25 redos)
 - REJECT: l5_27_harbour_quay_gantry_crane
