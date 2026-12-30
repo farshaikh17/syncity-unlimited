@@ -16,7 +16,16 @@ Tracking import of approved models from docs/APPROVED-MODELS.md (origin/main bra
 
 ## Sports (b7_sports_grounds sets 1 & 2, softball ground v1) - PENDING
 
-## Places of Worship (b6) - PENDING
+## Places of Worship (b6) - COMPLETED ✅
+- b6_buddhist_temple - imported
+- b6_cathedral - imported
+- b6_church - imported
+- b6_gurdwara - imported
+- b6_hindu_temple - imported
+- b6_jain_temple - imported
+- b6_meditation_garden - imported
+- b6_mosque - imported
+- b6_synagogue - imported
 
 ## Schools (B11) - PENDING
 
