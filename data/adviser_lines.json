@@ -56,7 +56,7 @@
   {
    "adviser_id": "power_water",
    "adviser": "Hana Watanabe",
-   "role": "Power, Water, Rubbish",
+   "role": "Power, Water, Garbage",
    "temper": "Blunt, pragmatic, and fiercely loyal to anything with a valve or a lid.",
    "rival": "Dr. Priya Raman (wants new schools built on the exact hill Hana needs for a water tower).",
    "running_joke": "Insists civilization is just steady voltage, full water pressure, and one bin lorry that shows up on time.",
@@ -681,7 +681,7 @@
    "problem": "garbage_health_hazard",
    "severity": "urgent",
    "anim": "worried",
-   "line1": "Uncollected rubbish is turning the street corners into a science experiment I did not assign.",
+   "line1": "Uncollected garbage is turning the street corners into a science experiment I did not assign.",
    "line2": "Boost waste collection so alleys stay clean and clinic visits drop back down."
   },
   {
@@ -1011,7 +1011,7 @@
    "problem": "garbage_near_homes",
    "severity": "warning",
    "anim": "worried",
-   "line1": "I respect a sturdy rubbish depot, just not beside someone's breakfast window.",
+   "line1": "I respect a sturdy garbage depot, just not beside someone's breakfast window.",
    "line2": "Move waste buildings downwind and away from residential zones."
   },
   {
@@ -1172,7 +1172,7 @@
    "severity": "warning",
    "anim": "worried",
    "line1": "The pigeons have dignity, Mayor; they do not wish to picnic on loose crisp packets.",
-   "line2": "Improve rubbish collection and plant greenery around waste handling sites."
+   "line2": "Improve garbage collection and plant greenery around waste handling sites."
   },
   {
    "adviser_id": "environment",
@@ -1743,7 +1743,7 @@
    "trigger": "high_recycling_rate",
    "severity": "praise",
    "anim": "talking",
-   "line1": "Our recycling centres are turning half the city's rubbish right back into useful materials.",
+   "line1": "Our recycling centres are turning half the city's garbage right back into useful materials.",
    "line2": "Less waste, cleaner depots, and even Ibrahim stopped scowling at my trucks."
   },
   {

@@ -207,7 +207,7 @@ func _public_text(def: Dictionary, building: Dictionary) -> String:
 		var full: float = _sim_world.services.landfill_fraction(building)
 		var stored: int = int(building.get("landfill_fill", 0))
 		var capacity: int = int(def.get("fill_capacity", 0))
-		lines.append("Holds %s of %s rubbish (%d%% full)" % [UiTheme.number(stored), UiTheme.number(capacity), roundi(full * 100.0)])
+		lines.append("Holds %s of %s garbage (%d%% full)" % [UiTheme.number(stored), UiTheme.number(capacity), roundi(full * 100.0)])
 		if full >= 1.0:
 			lines.append("Full. Clearing this landfill costs %s." % UiTheme.money(int(def["full_clearance_cost"])))
 		if full >= 0.75:

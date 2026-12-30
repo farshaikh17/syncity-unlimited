@@ -22,7 +22,7 @@ const SECTIONS: Array[Dictionary] = [
 ]
 const DEPARTMENT_LABELS: Dictionary = {
 	"roads": "Roads", "power": "Power", "water": "Water", "police": "Police", "fire": "Fire brigade",
-	"health": "Health", "education": "Schools", "park": "Parks", "garbage": "Rubbish collection", "transit": "Public transport",
+	"health": "Health", "education": "Schools", "park": "Parks", "garbage": "Garbage collection", "transit": "Public transport",
 }
 
 ## The player wants the strip of land on this side of the map.
@@ -268,7 +268,7 @@ func _refresh_loans() -> void:
 ## Effects come from the same data the simulation uses, rather than inventing benefits.
 const POLICY_LABELS: Dictionary = {
 	"crime": "crime", "fire": "fire risk", "pollution": "air pollution", "water_pollution": "water pollution",
-	"traffic_pollution": "traffic pollution", "garbage": "rubbish", "water": "water demand", "power": "power demand",
+	"traffic_pollution": "traffic pollution", "garbage": "garbage", "water": "water demand", "power": "power demand",
 	"traffic": "car use modifier", "traffic_capacity": "road capacity", "junction_capacity": "junction capacity",
 	"rating": "city rating", "health": "health", "education": "education",
 	"demand_r": "home demand", "demand_c": "shop demand", "demand_i": "industry demand",
