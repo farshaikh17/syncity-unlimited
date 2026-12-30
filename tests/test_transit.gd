@@ -66,6 +66,17 @@ static func _test_riders_and_money(assert_fn: Callable) -> void:
 	world.traffic.step(world)
 	var line: Dictionary = world.transit.lines[1] as Dictionary
 	assert_fn.call(float(line["daily_riders"]) > 50.0, "People ride the bus (%d a day)" % roundi(float(line["daily_riders"])))
+	# Use the actual traffic simulation on two copies of the same city,
+	# not the separate experimental ticket-price model or invented riders.
+	var original_fare: float = world.transit.ticket_price("bus")
+	var original_funds: int = world.funds
+	var original_daily: float = float(line["daily_riders"])
+	var snapshot: Dictionary = SaveLoad.save_to_dict(world)
+	var low: Dictionary = TransitSystem.forecast_ticket_price(snapshot.duplicate(true), "bus", 0.0)
+	var high: Dictionary = TransitSystem.forecast_ticket_price(snapshot.duplicate(true), "bus", 2.0)
+	assert_fn.call(float(low["daily"]) > float(high["daily"]) and int(low["income"]) == 0, "Fare preview: real traffic assignment predicts fewer boardings for expensive fares")
+	assert_fn.call(int(high["income"]) == roundi(float(high["daily"]) * float(world.transit.cfg["workdays_per_month"]) * 2.0), "Fare preview uses actual budget fare accounting")
+	assert_fn.call(is_equal_approx(world.transit.ticket_price("bus"), original_fare) and world.funds == original_funds and is_equal_approx(float(line["daily_riders"]), original_daily), "Fare estimates never apply the proposal or change live traffic or funds")
 	var with_bus: float = 0.0
 	for v: Variant in world.traffic.edge_volumes.values():
 		with_bus = maxf(with_bus, float(v))

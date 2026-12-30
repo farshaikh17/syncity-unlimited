@@ -40,6 +40,27 @@ static func run(check: Callable) -> void:
 	bar.fold_tray()
 	check.call(hint.can_show_preview(), "The same live placement hint returns after folding the drawer")
 	check.call(world.transit.lines.is_empty(), "Opening and closing the report creates no transport lines")
+	world.terrain.heights.fill(2.0)
+	world.funds = 5000000
+	world.command_bus.place_road(Vector2i(3, 10), Vector2i(28, 10), "road")
+	check.call(world.command_bus.build_transit_line("bus", [Vector2i(5, 10), Vector2i(25, 10)]), "Build real bus line for ticket controls")
+	report.toggle_visible()
+	var row: Node = report._list.get_node_or_null("Tickets_bus")
+	check.call(row != null, "Transport report shows mode ticket controls")
+	if row != null:
+		var slider: HSlider = row.find_child("ModeFare", true, false) as HSlider
+		var preview: Label = row.find_child("FarePreview", true, false) as Label
+		var original: float = world.transit.ticket_price("bus")
+		slider.value = 1.5
+		check.call(is_equal_approx(world.transit.ticket_price("bus"), original) and preview.text.contains("last count"), "Moving the price slider is a draft, with real last count and revenue")
+		(row.find_child("EstimateFare", true, false) as Button).pressed.emit()
+		var limit: int = Time.get_ticks_msec() + 15000
+		while report._fare_task != null and report._fare_task.is_alive() and Time.get_ticks_msec() < limit:
+			OS.delay_msec(5)
+		report._poll_fare_forecast()
+		check.call(preview.text.begins_with("Estimated:") and is_equal_approx(world.transit.ticket_price("bus"), original), "Actual Estimate button produces forecast without changing the current price")
+		(row.find_child("ApplyFare", true, false) as Button).pressed.emit()
+		check.call(is_equal_approx(world.transit.ticket_price("bus"), 1.5) and is_equal_approx(float(world.transit.lines.values()[0]["fare"]), 1.5), "Apply changes the live mode and line price through command bus")
 	hint.free()
 	report.free()
 	var old_blend: float = UiTheme.dark_blend

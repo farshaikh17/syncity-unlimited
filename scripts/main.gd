@@ -196,6 +196,7 @@ func _ready() -> void:
 	windows.name = "WindowKeeper"
 	add_child(windows)
 	windows.changed.connect(notices.make_room_for)
+	windows.changed.connect(advisor_panel.make_room_for)
 	AudioMixer.ensure_buses()
 	sfx = Sfx.new()
 	add_child(sfx)

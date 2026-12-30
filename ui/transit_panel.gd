@@ -12,9 +12,13 @@ var _built_revision: int = -1
 var _refresh_wait: float = 0.0
 var _toolbar: BottomToolbar
 var _last_height: float = -1.0
+var _fare_task: Thread
+var _fare_request: Dictionary = {}
+var _fare_generation: int = 0
 
 
 func setup(p_world: SimWorld, toolbar: BottomToolbar = null) -> void:
+	_fare_generation += 1
 	_world = p_world
 	if is_instance_valid(_toolbar) and _toolbar.cards_visibility_changed.is_connected(_on_cards_visibility):
 		_toolbar.cards_visibility_changed.disconnect(_on_cards_visibility)
@@ -51,6 +55,7 @@ func is_open() -> bool:
 
 
 func _process(delta: float) -> void:
+	_poll_fare_forecast()
 	if _world == null or _panel == null or not _panel.visible:
 		return
 	_fit_above_menu()
@@ -124,6 +129,7 @@ static func coverage_tip(line_count: int) -> String:
 func _rebuild() -> void:
 	if _world == null or _list == null:
 		return
+	_fare_generation += 1
 	_built_revision = _world.transit.revision()
 	for child: Node in _list.get_children():
 		_list.remove_child(child)
@@ -157,29 +163,112 @@ func _rebuild() -> void:
 	_update_numbers()
 
 
-## One ticket price for every line of a kind. The line cards below can still differ.
+## A mode fare is a draft until Apply. The optional estimate uses the real
+## traffic assignment on a copy; moving the slider never reroutes the city.
 func _ticket_row(mode: String) -> Control:
+	var box: VBoxContainer = VBoxContainer.new()
+	box.name = "Tickets_" + mode
 	var row: HBoxContainer = HBoxContainer.new()
-	row.name = "Tickets_" + mode
+	box.add_child(row)
 	row.add_child(UiTheme.label("%s tickets:" % str(_world.transit.get_def(mode).get("name", mode)), 14))
 	var slider: HSlider = HSlider.new()
+	slider.name = "ModeFare"
 	slider.max_value = float(_world.transit.cfg.get("max_fare", 2.0))
 	slider.step = 0.05
 	slider.value = _world.transit.ticket_price(mode)
-	slider.custom_minimum_size = Vector2(180, 20)
+	slider.custom_minimum_size = Vector2(144, 20)
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(slider)
 	var price: Label = UiTheme.label("$%.2f" % slider.value, 14)
 	row.add_child(price)
+	var preview: Label = UiTheme.label("", 13, UiTheme.MUTED)
+	preview.name = "FarePreview"
+	preview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(preview)
+	var actions: HBoxContainer = HBoxContainer.new()
+	box.add_child(actions)
+	var estimate: Button = UiTheme.button("Estimate riders", func() -> void: _start_fare_forecast(mode, slider.value), "Recalculate journeys on a copy of your current city")
+	estimate.name = "EstimateFare"
+	actions.add_child(estimate)
+	var apply: Button = UiTheme.button("Apply fare", func() -> void: _apply_mode_fare(mode, slider.value), "Set this price for this kind of transport")
+	apply.name = "ApplyFare"
+	actions.add_child(apply)
+	apply.disabled = true
+	preview.text = _fare_baseline(mode, slider.value)
 	slider.value_changed.connect(func(v: float) -> void:
-		_world.command_bus.set_ticket_price(mode, v)
 		price.text = "$%.2f" % v
-		for i: Variant in _world.transit.lines:
-			var card: Node = _list.get_node_or_null("Line%d" % int(i))
-			if card != null and str(_world.transit.lines[i]["mode"]) == mode:
-				(card.find_child("Fare", true, false) as HSlider).set_value_no_signal(v)
-				(card.find_child("FareText", true, false) as Label).text = "$%.2f" % v)
-	return row
+		apply.disabled = is_equal_approx(v, _world.transit.ticket_price(mode))
+		preview.text = _fare_baseline(mode, v))
+	# Mouse players get an estimate automatically after the drag; the button
+	# remains available for keyboard input and to refresh an estimate.
+	slider.drag_ended.connect(func(changed: bool) -> void:
+		if changed and not is_equal_approx(slider.value, _world.transit.ticket_price(mode)):
+			_start_fare_forecast(mode, slider.value))
+	return box
+
+
+func _fare_baseline(mode: String, fare: float) -> String:
+	var data: Dictionary = _world.transit.fare_totals(mode, fare)
+	return "%s boardings/day last count. At that count: %s/month. Estimate riders to check the new fare." % [UiTheme.number(roundi(float(data["daily"]))), UiTheme.money(int(data["income"]))]
+
+
+func _start_fare_forecast(mode: String, fare: float) -> void:
+	_poll_fare_forecast()
+	var row: Node = _list.get_node_or_null("Tickets_" + mode)
+	if row == null:
+		return
+	var preview: Label = row.find_child("FarePreview", true, false) as Label
+	if _fare_task != null:
+		preview.text = "Another fare estimate is running. Try again in a moment."
+		return
+	preview.text = "Estimating journeys… your current fare is unchanged."
+	# Like the existing planning tool, use the game's save representation
+	# at a consistent day boundary; all route work happens off the UI thread.
+	var snapshot: Dictionary = SaveLoad.save_to_dict(_world)
+	snapshot["fare_forecast_tuning"] = _world.tuning.duplicate(true)
+	snapshot["fare_forecast_config"] = _world.transit.cfg.duplicate(true)
+	_fare_request = {"mode": mode, "fare": fare, "generation": _fare_generation, "revision": _world.transit.revision(), "tick": _world.tick_count}
+	_fare_task = Thread.new()
+	if _fare_task.start(TransitSystem.forecast_ticket_price.bind(snapshot, mode, fare)) != OK:
+		_fare_task = null
+		_fare_request.clear()
+		preview.text = "Could not estimate journeys. Try again."
+
+
+func _poll_fare_forecast() -> void:
+	if _fare_task == null or _fare_task.is_alive():
+		return
+	var data: Variant = _fare_task.wait_to_finish()
+	_fare_task = null
+	var q: Dictionary = _fare_request
+	_fare_request = {}
+	if not is_open() or _world == null or int(q.get("generation", -1)) != _fare_generation or int(q.get("revision", -1)) != _world.transit.revision():
+		return
+	var row: Node = _list.get_node_or_null("Tickets_" + str(q["mode"]))
+	if row == null:
+		return
+	var slider: HSlider = row.find_child("ModeFare", true, false) as HSlider
+	if not is_equal_approx(slider.value, float(q["fare"])):
+		return
+	var preview: Label = row.find_child("FarePreview", true, false) as Label
+	if not (data is Dictionary) or data.is_empty():
+		preview.text = "Could not estimate journeys. Try again."
+		return
+	preview.text = "Estimated: %s boardings/day · %s/month in fares. Current city, day %d; growth not predicted." % [UiTheme.number(roundi(float(data["daily"]))), UiTheme.money(int(data["income"])), int(q["tick"])]
+
+
+func _apply_mode_fare(mode: String, fare: float) -> void:
+	if not _world.command_bus.set_ticket_price(mode, fare):
+		return
+	_rebuild()
+
+
+func _exit_tree() -> void:
+	# A detached job never reaches the live city or the scene tree.
+	if _fare_task != null:
+		_fare_task.wait_to_finish()
+		_fare_task = null
 
 
 func _line_card(line: Dictionary) -> Control:

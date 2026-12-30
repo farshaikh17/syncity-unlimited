@@ -85,6 +85,7 @@ var _directory_button: Button
 var _silence_button: Button
 var _confirm_silence: bool = false
 var _build_dock_right: bool = false
+var _avoid_window: Control
 
 
 func setup(p_world: SimWorld) -> void:
@@ -584,6 +585,34 @@ func set_build_dock_right(right: bool) -> void:
 		control.grow_horizontal = Control.GROW_DIRECTION_END if right else Control.GROW_DIRECTION_BEGIN
 		control.offset_left = edge if right else -edge - width
 		control.offset_right = edge + width if right else -edge
+	_place_chip.call_deferred()
+
+
+## Keep the always-available adviser entry beside, rather than on top of,
+## a right-docked report when the rail is on the left.
+func make_room_for(window: Control) -> void:
+	if is_instance_valid(_avoid_window) and _avoid_window.resized.is_connected(_place_chip):
+		_avoid_window.resized.disconnect(_place_chip)
+	_avoid_window = window
+	if is_instance_valid(_avoid_window) and _avoid_window != _panel:
+		_avoid_window.resized.connect(_place_chip)
+	_place_chip.call_deferred()
+
+
+func _place_chip() -> void:
+	if _chip == null:
+		return
+	var width: float = maxf(_chip.size.x, _chip.get_combined_minimum_size().x)
+	var edge: float = UiTheme.SCREEN_EDGE
+	if not _build_dock_right:
+		var away: float = edge
+		if is_instance_valid(_avoid_window) and _avoid_window != _panel and _avoid_window.is_visible_in_tree():
+			away = maxf(edge, Notices.distance_from_right(_avoid_window.get_global_rect(), _avoid_window.get_viewport_rect().size.x))
+		_chip.offset_right = -away
+		_chip.offset_left = -away - width
+	else:
+		_chip.offset_left = edge
+		_chip.offset_right = edge + width
 
 
 func _restyle_advisers() -> void:
