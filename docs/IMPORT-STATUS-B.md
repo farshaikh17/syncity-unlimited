@@ -117,5 +117,6 @@ Tracking import of approved models from docs/APPROVED-MODELS.md (origin/main bra
 - All sports grounds, places of worship, schools, nightlife, stations, data centers, EV hub, cemeteries, benches, future buildings, and farm models are non-zone buildings
 - .model.json files deleted from non-zone building folders (civic, parks, services, industry)
 - dt_06_vertex_tech and dt_10_citadel_north are incomplete (missing near GLB files) - .model.json files deleted pending regeneration
-- Def_ids added to data/services.json and data/utilities.json for most models (some pending)
+- Def_ids added to data/services.json for: nightlife (nl_*), schools (high_school_l1, primary_school_l1, university_campus_l1), places of worship (b6_*), data centers (sc57_*, sc86_*), EV hub (sc64_*), future buildings (future_*), benches (w19_park_benches), cemeteries (cem_*), flower farm, farm buildings (w12_*, w13_*), stations (b16_*)
+- Def_ids added to data/utilities.json for: wind_turbine, coal_mine, power stations (g2_*, b12_nuclear_power_station)
 - Coal mine GLB files renamed from utility_coal_mine_* to coal_mine_* to match existing entry
