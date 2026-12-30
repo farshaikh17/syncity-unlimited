@@ -60,10 +60,11 @@ static func pick_lots(world: SimWorld) -> Array[int]:
 		2:
 			most = max_lots * 2
 	# A share of the plots each month, so a large new street fills over some
-	# months and can be watched growing. Small zonings fill at once instead of
-	# being starved to one candidate per month (ceili(2 * 0.12) == 1).
+	# months and can be watched growing. Tiny zonings fill at once instead of
+	# being starved to one candidate per month (ceili(2 * 0.12) == 1, so a
+	# two-lot street would take months on Low speed).
 	var wanted: int = ceili(float(candidates.size()) * share)
-	if candidates.size() <= most:
+	if candidates.size() <= 4:
 		wanted = candidates.size()
 	candidates.resize(mini(most, maxi(1, wanted)))
 	return candidates

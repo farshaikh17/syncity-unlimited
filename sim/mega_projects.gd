@@ -95,11 +95,34 @@ static func step_month(world: SimWorld) -> int:
 	for s_v: Variant in world.services.service_buildings.values():
 		var s: Dictionary = s_v as Dictionary
 		var def: Dictionary = world.services.get_def(str(s["def_id"]))
-		if not def.has("stages"):
+		if def.has("stages"):
+			if not s.has("unfinished"):
+				if not s.has("broken"):
+					income += int(def.get("income", 0))
+				continue
+			if int(s.get("months_left", 0)) <= 0:
+				continue
+			s["months_left"] = int(s["months_left"]) - 1
+			if int(s["months_left"]) > 0:
+				continue
+			s["stage"] = int(s["stage"]) + 1
+			changed = true
+			if int(s["stage"]) >= (def["stages"] as Array).size():
+				s.erase("unfinished")
+				s["upkeep"] = int(def.get("upkeep", 0))
 			continue
-		if not s.has("unfinished"):
-			if not s.has("broken"):
-				income += int(def.get("income", 0))
+		# Construction-schedule service (wind turbine, power plant, ...): builds
+		# phase by phase over the months in its schedule, then becomes operational.
+		if s.has("schedule") and s.has("unfinished"):
+			if int(s.get("construction_months_left", 0)) <= 0:
+				s.erase("unfinished")
+				s["upkeep"] = int(def.get("upkeep", 0))
+				changed = true
+				continue
+			s["construction_months_left"] = int(s["construction_months_left"]) - 1
+			changed = true
+			continue
+		if not def.has("stages"):
 			continue
 		if int(s.get("months_left", 0)) <= 0:
 			continue
