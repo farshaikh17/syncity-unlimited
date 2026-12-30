@@ -214,7 +214,7 @@ func _ready() -> void:
 		bind_world(last)
 	else:
 		var initial: SimWorld = SimWorld.new(42)
-		initial.wide.region_seed = RegionLand.MUMBAI_SEED
+		initial.wide.region_seed = WorldHost.DEFAULT_REGION_SEED
 		bind_world(initial)
 	_is_players_city = last != null
 	_show_region_home(last != null)

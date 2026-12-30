@@ -56,6 +56,7 @@ func attach(p_main: Node) -> void:
 	panel.opened.connect(func() -> void: main.get("tool_controller").call("put_tool_away"))
 	region_screen.travel_requested.connect(travel_to_plot)
 	region_screen.fund_requested.connect(fund_airport)
+	region_screen.exit_requested.connect(buy_exit)
 	region_screen.towns_toggled.connect(set_computer_towns)
 
 
@@ -293,6 +294,27 @@ func fund_airport(amount: int) -> void:
 	world.funds -= put
 	world.wide.regional_airport = region.project_done()
 	region_screen.refresh()
+
+
+## Buys one more road or rail exit for the city the player is in. The highway and the railway between the cities never jam, the exits do.
+func buy_exit(plot_id: int, kind: String) -> void:
+	if region == null or kind not in ["road", "rail"]:
+		return
+	var notices: Notices = main.get("notices") as Notices
+	if world == null or plot_id != world.wide.plot_id or not bool(main.get("_is_players_city")):
+		notices.show_notice("Open the city first", "Exits are paid from the city's own money. Open that city, then buy its exits on the region map.", UiTheme.WARN)
+		return
+	var cost: int = 0 if world.cheats.unlimited_money else region.exit_price(plot_id, kind)
+	if world.funds < cost:
+		notices.show_notice("Not enough money", "A new %s exit costs %s." % [kind, UiTheme.money(cost)], UiTheme.WARN)
+		return
+	if not region.add_exit(plot_id, kind):
+		notices.show_notice("No more exits", "This city has all the %s exits it can have." % kind, UiTheme.WARN)
+		return
+	world.funds -= cost
+	region.save()
+	region_screen.refresh()
+	notices.show_notice("New exit", "A %s exit now joins the city to the %s. It cost %s." % [kind, "highway" if kind == "road" else "railway", UiTheme.money(cost)], UiTheme.GOOD)
 
 
 func travel_to_plot(plot_id: int) -> void:

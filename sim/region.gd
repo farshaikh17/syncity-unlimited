@@ -40,6 +40,39 @@ var computer_towns: bool = true
 var land_version: int = 2
 ## Road and rail links the player drew between two plots: {"a": id, "b": id, "kind": "road"|"rail"}, a < b. Saved with the region.
 var links: Array[Dictionary] = []
+## "pack": the older region of many plots (and Mumbai). "nine": nine separate plots with highways and railways between (RegionLayout).
+var layout: String = "pack"
+var cols: int = COLS
+var rows: int = ROWS
+
+
+## The region of nine separate plots on made-up land.
+func generate_nine(p_seed: int) -> void:
+	seed_value = p_seed
+	layout = "nine"
+	land_version = RegionLand.GENERIC_VERSION
+	cols = RegionLayout.CELLS
+	rows = RegionLayout.CELLS
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = p_seed + 4242
+	var pool: Array[String] = NAMES.duplicate()
+	plots.clear()
+	for i: int in range(9):
+		var r: Rect2i = RegionLayout.plot_rect(i)
+		var p: Dictionary = {"rect": r, "class": 2, "size": r.size.x * RegionLand.CELL_TILES, "w": r.size.x * RegionLand.CELL_TILES, "h": r.size.y * RegionLand.CELL_TILES}
+		p["id"] = i
+		p["name"] = pool.pop_at(rng.randi() % pool.size())
+		p["seed"] = p_seed * 131 + i * 977 + 11
+		p["status"] = "free"
+		p["pop"] = 0
+		p["save"] = ""
+		p["skyline"] = PackedFloat32Array()
+		p["exits"] = {"road": 1, "rail": 0}
+		if i in [1, 4, 6]:
+			p["status"] = "town"
+			p["pop"] = rng.randi_range(300, 4000)
+			p["skyline"] = skyline_for_population(int(p["pop"]), int(p["seed"]))
+		plots.append(p)
 
 
 func generate(p_seed: int) -> void:
@@ -172,7 +205,7 @@ func _pack(p_seed: int) -> Array[Dictionary]:
 
 
 func _fits(taken: Dictionary, at: Vector2i, cells: Vector2i) -> bool:
-	if at.x + cells.x > COLS or at.y + cells.y > ROWS:
+	if at.x + cells.x > cols or at.y + cells.y > rows:
 		return false
 	for yy: int in range(cells.y):
 		for xx: int in range(cells.x):
@@ -206,8 +239,14 @@ func why_not_grow(plot_id: int, side: String) -> String:
 	if plot_id < 0 or plot_id >= plots.size():
 		return ""
 	var strip: Rect2i = _strip(plot_id, side)
-	if not Rect2i(0, 0, COLS, ROWS).encloses(strip):
+	if not Rect2i(0, 0, cols, rows).encloses(strip):
 		return "This is the edge of the region"
+	if layout == "nine":
+		for y: int in range(strip.position.y, strip.end.y):
+			for x: int in range(strip.position.x, strip.end.x):
+				var cell: Vector2i = Vector2i(x, y)
+				if RegionLayout.owner_of(cell) != plot_id:
+					return "The highway and the railway run there. They cannot be built on or moved" if RegionLayout.is_corridor(cell) else "This is the edge of the region"
 	for y: int in range(strip.position.y, strip.end.y):
 		for x: int in range(strip.position.x, strip.end.x):
 			var owner: int = plot_at_cell(Vector2i(x, y))
@@ -247,6 +286,17 @@ func _set_rect(p: Dictionary, rect: Rect2i) -> void:
 func neighbours_of(plot_id: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if plot_id < 0 or plot_id >= plots.size():
+		return out
+	if layout == "nine":
+		# The plots never touch. A neighbour is the next plot along the highway and railway, in the same row or column.
+		var zx: int = plot_id % 3
+		var zy: int = plot_id / 3
+		for entry: Array in [["north", 0, -1], ["south", 0, 1], ["west", -1, 0], ["east", 1, 0]]:
+			var nx: int = zx + int(entry[1])
+			var ny: int = zy + int(entry[2])
+			if nx >= 0 and nx < 3 and ny >= 0 and ny < 3 and ny * 3 + nx < plots.size():
+				var id: int = ny * 3 + nx
+				out.append({"id": id, "side": str(entry[0]), "name": str(plots[id]["name"]), "pop": int(plots[id]["pop"])})
 		return out
 	var r: Rect2i = plots[plot_id]["rect"] as Rect2i
 	var seen: Dictionary = {}
@@ -499,6 +549,57 @@ func collect_owed(world: SimWorld) -> int:
 ## How much of each good the plots around this one can take in a month: kind -> units. A plot that is rich in a thing needs less of it.
 ## Empty when no plot has people (the old flat limit then stays).
 const MARKET_NEED: Dictionary = {"coal": 0.020, "oil": 0.020, "ore": 0.015, "farmland": 0.030, "gas": 0.020, "steel": 0.006, "plastics": 0.006, "electronics": 0.004, "fuel": 0.020, "food": 0.020, "chips": 0.006}
+const ROAD_EXIT_CAPACITY: int = 2500
+const RAIL_EXIT_CAPACITY: int = 3500
+
+
+## The roads and railway stations through which a city reaches the highway and the railway. Cities start with one road exit.
+func exits_of(plot_id: int) -> Dictionary:
+	var e: Dictionary = plots[plot_id].get("exits", {}) as Dictionary
+	return {"road": int(e.get("road", 1)), "rail": int(e.get("rail", 0))}
+
+
+## What the city sends out and takes in over the exits: people and goods on the move, in trips a day.
+func exit_demand(plot_id: int) -> int:
+	return roundi(float(int(plots[plot_id].get("pop", 0))) * 0.5)
+
+
+func exit_capacity(plot_id: int) -> int:
+	var e: Dictionary = exits_of(plot_id)
+	return int(e["road"]) * ROAD_EXIT_CAPACITY + int(e["rail"]) * RAIL_EXIT_CAPACITY
+
+
+## 0 when the exits cope, up to 1 when nearly nothing gets through. Only the exits jam: the highway and railway never do.
+func jam_of(plot_id: int) -> float:
+	var need: int = exit_demand(plot_id)
+	var room: int = exit_capacity(plot_id)
+	if need <= room or need <= 0:
+		return 0.0
+	return clampf(1.0 - float(room) / float(need), 0.0, 1.0)
+
+
+## What trade, commuters and visitors get through the exits of a plot: 1 when free, down to 0.4 when jammed.
+func exit_factor(plot_id: int) -> float:
+	return 1.0 - 0.6 * jam_of(plot_id)
+
+
+func exit_price(plot_id: int, kind: String) -> int:
+	var n: int = int(exits_of(plot_id).get(kind, 0))
+	return (6000 if kind == "road" else 15000) * (n + 1)
+
+
+## Adds an exit. The caller takes the money.
+func add_exit(plot_id: int, kind: String) -> bool:
+	if plot_id < 0 or plot_id >= plots.size() or kind not in ["road", "rail"]:
+		return false
+	var e: Dictionary = exits_of(plot_id)
+	if int(e[kind]) >= 6:
+		return false
+	e[kind] = int(e[kind]) + 1
+	plots[plot_id]["exits"] = e
+	return true
+
+
 func market_capacity(plot_id: int) -> Dictionary:
 	var out: Dictionary = {}
 	var any: bool = false
@@ -514,7 +615,7 @@ func market_capacity(plot_id: int) -> Dictionary:
 		for k: String in MARKET_NEED.keys():
 			var have: int = int(rich.get(k, 0))
 			var need: float = float(people) * float(MARKET_NEED[k]) * (0.5 if have >= 2 else 1.0)
-			out[k] = int(out[k]) + roundi(need)
+			out[k] = int(out[k]) + roundi(need * exit_factor(id))
 	return out if any else {}
 
 
@@ -546,7 +647,7 @@ func worker_market(plot_id: int) -> Dictionary:
 			continue
 		any = true
 		var jobs: int = int(n.get("jobs", 0))
-		openings += roundi(float(jobs) * 0.12)
+		openings += roundi(float(jobs) * 0.12 * exit_factor(int(nb["id"])))
 		seekers += maxi(0, roundi(float(people) * 0.5) - jobs)
 	if not any:
 		return {"openings": -1, "seekers": -1}
@@ -563,8 +664,9 @@ func visit_numbers(plot_id: int) -> Dictionary:
 		if int(n.get("people", 0)) <= 0:
 			continue
 		any = true
-		people += int(n.get("people", 0))
-		goods += roundi(float(n.get("goods", 0)) * 0.5)
+		var open: float = exit_factor(int(nb["id"]))
+		people += roundi(float(n.get("people", 0)) * open)
+		goods += roundi(float(n.get("goods", 0)) * 0.5 * open)
 	return {"people": people if any else -1, "goods": goods if any else -1}
 
 
@@ -1013,7 +1115,7 @@ func to_dict() -> Dictionary:
 	var arr: Array = []
 	for p: Dictionary in plots:
 		arr.append(p.duplicate(true))
-	return {"seed": seed_value, "plots": arr, "current": current_plot, "month": month, "computer_towns": computer_towns, "land_version": land_version, "project_funded": project_funded, "project_players": project_players.duplicate(), "mega": mega.duplicate(), "links": links.duplicate(true)}
+	return {"seed": seed_value, "plots": arr, "current": current_plot, "month": month, "computer_towns": computer_towns, "land_version": land_version, "project_funded": project_funded, "project_players": project_players.duplicate(), "mega": mega.duplicate(), "links": links.duplicate(true), "layout": layout, "cols": cols, "rows": rows}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -1027,6 +1129,9 @@ func from_dict(d: Dictionary) -> void:
 	project_funded = int(d.get("project_funded", 0))
 	project_players = (d.get("project_players", {}) as Dictionary).duplicate()
 	mega = (d.get("mega", {}) as Dictionary).duplicate()
+	layout = str(d.get("layout", "pack"))
+	cols = int(d.get("cols", COLS))
+	rows = int(d.get("rows", ROWS))
 	links.clear()
 	for l_v: Variant in (d.get("links", []) as Array):
 		var l: Dictionary = l_v as Dictionary
@@ -1073,8 +1178,14 @@ static func load_or_create(region_seed: int) -> RegionMap:
 		var parsed: Variant = bytes_to_var(file.get_buffer(file.get_length()))
 		if parsed is Dictionary and not ((parsed as Dictionary).get("plots", []) as Array).is_empty():
 			r.from_dict(parsed as Dictionary)
-			return r
-	r.generate(region_seed)
+			# An older region of many plots that holds no city of the player's gives way to the nine-plot region.
+			if r.layout != "pack" or region_seed == RegionLand.MUMBAI_SEED or r.player_cities() > 0:
+				return r
+			r = RegionMap.new()
+	if region_seed == RegionLand.MUMBAI_SEED:
+		r.generate(region_seed)
+	else:
+		r.generate_nine(region_seed)
 	return r
 
 
