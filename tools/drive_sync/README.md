@@ -5,12 +5,12 @@ This script copies **only Safar-approved 3D models** from Google Drive (`Syncity
 ## What it does
 - Reads `docs/APPROVED-MODELS.md` **live at every run** from `main` and (while it is unmerged) from `gemini/verdicts`. Nothing is hardcoded as approved in `Code.gs`.
 - Imports what `docs/APPROVED-MODELS.md` approves and **never** imports what it rejects (`REJECT:` always wins over `APPROVE:`).
-- Scans `Syncity queue` → `Results` and `Results 2` (including subfolders and `.zip` packs).
+- Scans `Syncity queue` → `Results` and `Results 2` (including subfolders and `.zip` packs), saving its exact folder/file scan position if Google's 6-minute limit is approached so long scans resume instead of restarting from scratch.
 - Creates branch `drive/models` from `claude/playtest` if it does not exist yet. **Never touches `main`.**
 - Checks `drive/models`, `claude/playtest`, `oc/approved-extras`, and `oc/approved-buildings-b` before uploading and **skips any model already present on any of those branches, whatever folder it is in**.
-- Uploads `.glb` files as exact binary (base64) via the GitHub REST API.
+- Retries every GitHub API call up to 4 times with backoff on transient network errors (such as `"Address unavailable"`), HTTP 429, and HTTP 5xx.
+- Crash-safe: if any run fails unexpectedly, it keeps its saved position, schedules a retry 2 minutes later, and keeps the hourly trigger alive.
 - Writes `<id>.model.json` for zone buildings (matching `docs/MODEL-CATALOGUE.md`) only when both `<id>_near.glb` and `<id>_far.glb` exist in that folder and no `<id>.model.json` exists on any checked branch.
-- Pauses cleanly before Google's 6-minute limit, saves its place, and automatically resumes a minute later.
 
 ## Machine-readable format for `docs/APPROVED-MODELS.md`
 
@@ -52,8 +52,7 @@ Examples:
 3. Paste the full contents of `tools/drive_sync/Code.gs` and click **Save** (floppy-disk icon).
 4. (First time only) Go to **Project Settings** (gear icon) → **Script Properties** → **Add script property** → Property: `GITHUB_TOKEN`, Value: your GitHub key → **Save script properties**.
 
-### 3. Test, then turn on the hourly trigger
+### 3. Start and enable the hourly trigger
 1. Back in **Editor** (`< >`), select **`resetResumeState`** in the top dropdown and click **Run** (clears any old saved cursor).
-2. Select **`dryRunPreview`** and click **Run**. Check the **Execution log** to verify it reads `docs/APPROVED-MODELS.md` live and skips models already on `claude/playtest`, `oc/approved-extras`, and `oc/approved-buildings-b`.
-3. Select **`syncApprovedModels`** and click **Run** for a real sync.
-4. Select **`installHourlyTrigger`** and click **Run** once to turn on the hourly timer. (Run **`removeAllTriggers`** any time to turn it off.)
+2. Select **`installHourlyTrigger`** and click **Run** once (turns on the hourly timer and enables automatic self-healing).
+3. Select **`syncApprovedModels`** and click **Run** to start syncing right away. (Run **`removeAllTriggers`** any time to turn off all timers.)

@@ -16,7 +16,9 @@
  * - Writes small <id>.model.json files for zone buildings per docs/MODEL-CATALOGUE.md
  *   (only when both <id>_near.glb and <id>_far.glb are present in that folder).
  * - Reads the GitHub key from Script Properties ("GITHUB_TOKEN"), never from code.
- * - Can run on a timer and automatically pauses + resumes before Google's 6-minute limit.
+ * - Resumable Drive scan AND resumable upload/metadata phases before Google's 6-min limit.
+ * - Retries every GitHub API request with backoff on network errors, 429, and 5xx.
+ * - Crash-safe: any error schedules a retry trigger while keeping the hourly trigger alive.
  */
 
 var CONFIG = {
@@ -49,14 +51,20 @@ var CONFIG = {
   MAX_RUN_MS: 270000,
   // Delay before automatic continuation run when pausing for time limit.
   RESUME_DELAY_MS: 60000,
+  // Delay before automatic retry run after an unexpected error or network outage.
+  ERROR_RETRY_DELAY_MS: 120000,
+  // GitHub API retry settings (network errors like "Address unavailable", HTTP 429, and 5xx).
+  GITHUB_MAX_RETRIES: 4,
+  GITHUB_RETRY_BASE_MS: 2000,
   // Safety cap for a single binary upload through UrlFetchApp (~35 MB raw -> ~47 MB base64).
   MAX_FILE_BYTES: 35 * 1024 * 1024,
 
   // Script Property keys
   PROP_TOKEN: 'GITHUB_TOKEN',
   PROP_QUEUE_FOLDER_ID: 'DRIVE_QUEUE_FOLDER_ID', // Optional override
-  PROP_RESUME_STATE: 'SYNC_RESUME_STATE_V2',
-  PROP_RESUME_TRIGGER_ID: 'SYNC_RESUME_TRIGGER_ID'
+  PROP_RESUME_STATE: 'SYNC_RESUME_STATE_V3',
+  PROP_RESUME_TRIGGER_ID: 'SYNC_RESUME_TRIGGER_ID',
+  PROP_HOURLY_ENABLED: 'SYNC_HOURLY_ENABLED'
 };
 
 /**
@@ -398,7 +406,8 @@ var LEGACY_PROSE_REJECTIONS = [
 
 /**
  * Main sync function. Safe to run manually or on a time-based trigger.
- * Automatically pauses and schedules a continuation if nearing Google's 6-min limit.
+ * Automatically pauses and schedules a continuation if nearing Google's 6-min limit,
+ * and schedules a retry if an unexpected error occurs (keeping the hourly trigger alive).
  */
 function syncApprovedModels() {
   return runSync_({ dryRun: false });
@@ -413,31 +422,49 @@ function dryRunPreview() {
 }
 
 /**
- * Installs a recurring hourly timer for syncApprovedModels().
+ * Installs a recurring hourly timer for syncApprovedModels() without deleting
+ * any active one-shot resume trigger, and marks hourly sync as enabled so it
+ * self-heals if ever removed unexpectedly.
  */
 function installHourlyTrigger() {
-  removeAllTriggers();
+  var props = PropertiesService.getScriptProperties();
+  props.setProperty(CONFIG.PROP_HOURLY_ENABLED, 'true');
+
+  var resumeId = props.getProperty(CONFIG.PROP_RESUME_TRIGGER_ID);
+  var triggers = ScriptApp.getProjectTriggers();
+  var removed = 0;
+  for (var i = 0; i < triggers.length; i++) {
+    if (triggers[i].getUniqueId() !== resumeId) {
+      ScriptApp.deleteTrigger(triggers[i]);
+      removed++;
+    }
+  }
+
   ScriptApp.newTrigger('syncApprovedModels')
     .timeBased()
     .everyHours(1)
     .create();
-  Logger.log('Installed hourly trigger for syncApprovedModels().');
+  Logger.log('Installed hourly trigger for syncApprovedModels() (replaced ' + removed + ' old recurring trigger(s)).');
 }
 
 /**
- * Removes all triggers (recurring and one-shot resume triggers) for this script.
+ * Removes all triggers (recurring and one-shot resume triggers) for this script
+ * and disables automatic hourly self-healing.
  */
 function removeAllTriggers() {
+  var props = PropertiesService.getScriptProperties();
+  props.setProperty(CONFIG.PROP_HOURLY_ENABLED, 'false');
   var triggers = ScriptApp.getProjectTriggers();
   for (var i = 0; i < triggers.length; i++) {
     ScriptApp.deleteTrigger(triggers[i]);
   }
-  PropertiesService.getScriptProperties().deleteProperty(CONFIG.PROP_RESUME_TRIGGER_ID);
-  Logger.log('Removed ' + triggers.length + ' trigger(s).');
+  props.deleteProperty(CONFIG.PROP_RESUME_TRIGGER_ID);
+  Logger.log('Removed ' + triggers.length + ' trigger(s) and disabled hourly sync.');
 }
 
 /**
- * Clears any saved resume cursor so the next run starts a fresh scan.
+ * Clears any saved resume cursor (both scan and upload phases) so the next run
+ * starts a fresh scan from the beginning.
  */
 function resetResumeState() {
   var props = PropertiesService.getScriptProperties();
@@ -447,7 +474,7 @@ function resetResumeState() {
 }
 
 // ============================================================================
-// CORE SYNC ENGINE
+// CORE SYNC ENGINE (RESUMABLE SCAN + RESUMABLE UPLOAD + CRASH-SAFE CHAIN)
 // ============================================================================
 
 function runSync_(options) {
@@ -462,7 +489,13 @@ function runSync_(options) {
     return { status: 'locked' };
   }
 
+  var props = PropertiesService.getScriptProperties();
+
   try {
+    if (!dryRun) {
+      ensureHourlyTriggerAlive_(props);
+    }
+
     var token = getGitHubToken_();
     var stats = {
       dryRun: dryRun,
@@ -470,6 +503,8 @@ function runSync_(options) {
       dedupBranchesScanned: [],
       activeApproveRules: 0,
       activeRejectRules: 0,
+      foldersScanned: 0,
+      zipsInspected: 0,
       uploadedGlbs: 0,
       uploadedMeta: 0,
       skippedExisting: 0,
@@ -477,12 +512,13 @@ function runSync_(options) {
       skippedTooLarge: 0,
       skippedIncompleteZone: 0,
       errors: 0,
-      pausedForTimeLimit: false
+      pausedForTimeLimit: false,
+      pausedPhase: null
     };
 
     // 1. Load live approval & rejection rules from docs/APPROVED-MODELS.md
     //    on main (required) and gemini/verdicts (optional while unmerged).
-    var rules = loadLiveApprovalRules_(token);
+    var rules = loadLiveApprovalRules_(token, startMs);
     stats.approvalSourcesRead = rules.sourcesRead;
     stats.activeApproveRules = rules.approveRules.length;
     stats.activeRejectRules = rules.rejectRules.length;
@@ -494,15 +530,19 @@ function runSync_(options) {
 
     if (rules.approveRules.length === 0) {
       Logger.log('No active approval rules found in docs/APPROVED-MODELS.md. Nothing to import.');
+      if (!dryRun) {
+        clearResumeState_(props);
+        cleanupOneShotResumeTriggers_(props);
+      }
       return stats;
     }
 
     // 2. Ensure target branch drive/models exists (created from claude/playtest).
-    var branchSha = ensureTargetBranch_(token, dryRun);
+    var branchSha = ensureTargetBranch_(token, dryRun, startMs);
 
     // 3. Build cross-branch deduplication inventory (folder-agnostic across
     //    drive/models, claude/playtest, oc/approved-extras, oc/approved-buildings-b).
-    var existingState = fetchCrossBranchInventory_(token, branchSha);
+    var existingState = fetchCrossBranchInventory_(token, branchSha, startMs);
     stats.dedupBranchesScanned = existingState.branchesScanned;
     Logger.log(
       'Cross-branch dedup inventory ready from [' + existingState.branchesScanned.join(', ') + ']: ' +
@@ -510,26 +550,57 @@ function runSync_(options) {
       Object.keys(existingState.metaBasenames).length + ' existing .model.json file(s).'
     );
 
-    // 4. Load resume queue or build a fresh list of approved Drive items.
-    var props = PropertiesService.getScriptProperties();
-    var resumeState = dryRun ? null : loadResumeState_(props);
-    var workItems;
-    var cursorIndex = 0;
+    // 4. Load saved resume state (scan phase OR upload phase) or initialize a fresh scan.
+    var state = dryRun ? null : loadResumeState_(props);
+    if (!state || !state.phase) {
+      state = initScanState_();
+      Logger.log('Starting fresh Drive scan across ' + state.pendingFolders.length + ' root Results folder(s).');
+    } else if (state.phase === 'scan') {
+      Logger.log(
+        'Resuming Drive scan: ' + state.pendingFolders.length + ' folder(s) left, ' +
+        state.items.length + ' candidate item(s) found so far.'
+      );
+    } else if (state.phase === 'upload') {
+      Logger.log(
+        'Resuming upload phase at item ' + (state.nextIndex || 0) + ' of ' + state.items.length + '.'
+      );
+    }
 
-    if (resumeState && Array.isArray(resumeState.items)) {
-      workItems = resumeState.items;
-      cursorIndex = resumeState.nextIndex || 0;
-      Logger.log('Resuming previous run at item ' + cursorIndex + ' of ' + workItems.length + '.');
-    } else {
-      workItems = discoverApprovedWorkItems_(rules, startMs);
-      if (workItems === null) {
+    // PHASE A: Resumable Drive scan (saves exact folder + file cursor on time limit).
+    if (state.phase === 'scan') {
+      var scanFinished = advanceDriveScan_(state, rules, existingState, stats, startMs);
+      if (!scanFinished) {
         stats.pausedForTimeLimit = true;
-        if (!dryRun) scheduleResumeTrigger_(props);
-        Logger.log('Time limit approached during Drive scan. Scheduled retry.');
+        stats.pausedPhase = 'scan';
+        if (!dryRun) {
+          saveResumeState_(props, state);
+          scheduleResumeTrigger_(props, CONFIG.RESUME_DELAY_MS);
+        }
+        Logger.log(
+          'Approaching time limit during Drive scan (' + state.pendingFolders.length +
+          ' folder(s) remaining, ' + state.items.length + ' candidate(s) found, ' +
+          stats.zipsInspected + ' zip(s) inspected). Saved scan position and scheduled resume.'
+        );
         return stats;
       }
-      Logger.log('Discovered ' + workItems.length + ' approved candidate file(s) in Drive.');
+
+      // Deterministic sort before transitioning to upload phase.
+      state.items.sort(function (a, b) {
+        return a.destPath < b.destPath ? -1 : (a.destPath > b.destPath ? 1 : 0);
+      });
+      state.phase = 'upload';
+      state.nextIndex = 0;
+      delete state.pendingFolders;
+      delete state.scannedFileIds;
+      Logger.log(
+        'Drive scan complete (' + stats.foldersScanned + ' folder(s), ' +
+        stats.zipsInspected + ' zip(s) inspected): ' +
+        state.items.length + ' approved candidate file(s) queued.'
+      );
     }
+
+    var workItems = state.items || [];
+    var cursorIndex = state.nextIndex || 0;
 
     // Collect all zone building candidates across the full queue.
     var zoneModelCandidates = {};
@@ -539,16 +610,15 @@ function runSync_(options) {
       }
     }
 
+    // PHASE B: Upload missing approved GLBs.
     for (var i = cursorIndex; i < workItems.length; i++) {
       if (isTimeAlmostUp_(startMs)) {
         stats.pausedForTimeLimit = true;
+        stats.pausedPhase = 'upload';
         if (!dryRun) {
-          saveResumeState_(props, {
-            items: workItems,
-            nextIndex: i,
-            savedAt: new Date().toISOString()
-          });
-          scheduleResumeTrigger_(props);
+          state.nextIndex = i;
+          saveResumeState_(props, state);
+          scheduleResumeTrigger_(props, CONFIG.RESUME_DELAY_MS);
         }
         Logger.log(
           'Approaching Google time limit at item ' + i + '/' + workItems.length +
@@ -568,7 +638,7 @@ function runSync_(options) {
       }
 
       // Cross-branch, folder-agnostic dedup check.
-      var existingMatch = findExistingGlb_(token, existingState, destPath, item.fileName);
+      var existingMatch = findExistingGlb_(token, existingState, destPath, item.fileName, startMs);
       if (existingMatch) {
         stats.skippedExisting++;
         if (dryRun) {
@@ -606,7 +676,8 @@ function runSync_(options) {
         token,
         destPath,
         base64Content,
-        'Add approved model ' + item.fileName + ' from Google Drive'
+        'Add approved model ' + item.fileName + ' from Google Drive',
+        startMs
       );
       if (ok) {
         stats.uploadedGlbs++;
@@ -617,19 +688,17 @@ function runSync_(options) {
       }
     }
 
-    // 5. Write <id>.model.json description files for approved zone buildings
-    //    (only if not already on ANY dedup branch and both near & far GLBs exist on drive/models).
+    // PHASE C: Write <id>.model.json description files for approved zone buildings
+    // (only if not already on ANY dedup branch and both near & far GLBs exist on drive/models).
     var modelKeys = Object.keys(zoneModelCandidates);
     for (var m = 0; m < modelKeys.length; m++) {
       if (isTimeAlmostUp_(startMs)) {
         stats.pausedForTimeLimit = true;
+        stats.pausedPhase = 'meta';
         if (!dryRun) {
-          saveResumeState_(props, {
-            items: workItems,
-            nextIndex: workItems.length,
-            savedAt: new Date().toISOString()
-          });
-          scheduleResumeTrigger_(props);
+          state.nextIndex = workItems.length;
+          saveResumeState_(props, state);
+          scheduleResumeTrigger_(props, CONFIG.RESUME_DELAY_MS);
         }
         Logger.log('Approaching time limit while writing .model.json files. Scheduled resume.');
         return stats;
@@ -643,18 +712,16 @@ function runSync_(options) {
         continue;
       }
 
-      if (findExistingMeta_(token, existingState, metaPath, metaFileName)) {
+      if (findExistingMeta_(token, existingState, metaPath, metaFileName, startMs)) {
         continue;
       }
 
       var nearPath = cand.folderPath + '/' + cand.modelId + '_near.glb';
       var farPath = cand.folderPath + '/' + cand.modelId + '_far.glb';
-      var hasNear = pathExistsOnTargetBranch_(token, existingState, nearPath);
-      var hasFar = pathExistsOnTargetBranch_(token, existingState, farPath);
+      var hasNear = pathExistsOnTargetBranch_(token, existingState, nearPath, startMs);
+      var hasFar = pathExistsOnTargetBranch_(token, existingState, farPath, startMs);
 
       if (!hasNear || !hasFar) {
-        // Do not emit an orphaned .model.json if GLBs were skipped (already on another branch)
-        // or if near/far pair is incomplete on drive/models.
         var nearElsewhere = existingState.glbBasenames[(cand.modelId + '_near.glb').toLowerCase()];
         if (!nearElsewhere) {
           stats.skippedIncompleteZone++;
@@ -681,7 +748,8 @@ function runSync_(options) {
         token,
         metaPath,
         metaBase64,
-        'Add catalogue description ' + metaFileName
+        'Add catalogue description ' + metaFileName,
+        startMs
       );
       if (metaOk) {
         stats.uploadedMeta++;
@@ -692,14 +760,33 @@ function runSync_(options) {
       }
     }
 
-    // Completed full pass cleanly — clear resume state and any one-shot resume trigger.
+    // Completed full pass cleanly — clear resume state and any one-shot resume trigger
+    // (leaving the recurring hourly trigger intact).
     if (!dryRun) {
       clearResumeState_(props);
       cleanupOneShotResumeTriggers_(props);
+      ensureHourlyTriggerAlive_(props);
     }
 
     Logger.log('Sync complete: ' + JSON.stringify(stats));
     return stats;
+  } catch (err) {
+    Logger.log('ERROR in runSync_: ' + (err && err.stack ? err.stack : err));
+    if (!dryRun) {
+      // Never let a crash end the chain: keep saved resume state, schedule a retry,
+      // and ensure the recurring hourly trigger is still alive.
+      try {
+        scheduleResumeTrigger_(props, CONFIG.ERROR_RETRY_DELAY_MS);
+        ensureHourlyTriggerAlive_(props);
+        Logger.log(
+          'Scheduled automatic retry in ' + Math.round(CONFIG.ERROR_RETRY_DELAY_MS / 1000) +
+          's after error; hourly trigger kept alive.'
+        );
+      } catch (schedErr) {
+        Logger.log('WARNING: Could not schedule retry trigger after error: ' + schedErr);
+      }
+    }
+    throw err;
   } finally {
     lock.releaseLock();
   }
@@ -709,18 +796,13 @@ function runSync_(options) {
 // LIVE APPROVAL DOCUMENT FETCHER & PARSER (docs/APPROVED-MODELS.md)
 // ============================================================================
 
-/**
- * Fetches docs/APPROVED-MODELS.md from every configured branch (main + optional
- * gemini/verdicts) and parses both structured APPROVE:/REJECT: lines and legacy
- * prose entries into an active rule set.
- */
-function loadLiveApprovalRules_(token) {
+function loadLiveApprovalRules_(token, startMs) {
   var docs = [];
   var sourcesRead = [];
 
   for (var i = 0; i < CONFIG.APPROVAL_SOURCES.length; i++) {
     var src = CONFIG.APPROVAL_SOURCES[i];
-    var content = fetchRepoTextFile_(token, CONFIG.APPROVAL_DOC_PATH, src.branch, !src.required);
+    var content = fetchRepoTextFile_(token, CONFIG.APPROVAL_DOC_PATH, src.branch, !src.required, startMs);
     if (content !== null) {
       docs.push({ branch: src.branch, text: content });
       sourcesRead.push(src.branch);
@@ -734,17 +816,6 @@ function loadLiveApprovalRules_(token) {
   return parsed;
 }
 
-/**
- * Pure parser for one or more docs/APPROVED-MODELS.md texts (ordered: main first,
- * then unmerged PR branches such as gemini/verdicts).
- *
- * Structured machine-readable lines (recommended for all new verdicts):
- *   - APPROVE: <pattern> | folder: <category> | catalogue: <json or none>
- *   - APPROVE: <pattern> | folder: <category> | catalogue: <json or none> | exclude: <word1, word2>
- *   - REJECT: <pattern>
- *
- * Precedence: REJECT rules ALWAYS win over APPROVE rules.
- */
 function parseApprovalDocuments_(docs) {
   var approveRules = [];
   var rejectRules = [];
@@ -762,13 +833,11 @@ function parseApprovalDocuments_(docs) {
       var trimmed = rawLine.trim();
       if (!trimmed) continue;
 
-      // Track markdown headings for legacy prose sections.
       if (/^#{1,6}\s+/.test(trimmed)) {
         inRejectedSection = /(rejected|failed|not approved|do not import)/i.test(trimmed);
         continue;
       }
 
-      // 1. Structured machine-readable APPROVE line
       var approveMatch = trimmed.match(/^(?:[-*]\s+)?APPROVE\s*:\s*(.+)$/i);
       if (approveMatch) {
         var structuredApprove = parseStructuredApproveLine_(approveMatch[1]);
@@ -782,7 +851,6 @@ function parseApprovalDocuments_(docs) {
         continue;
       }
 
-      // 2. Structured machine-readable REJECT line
       var rejectMatch = trimmed.match(/^(?:[-*]\s+)?REJECT\s*:\s*(.+)$/i);
       if (rejectMatch) {
         var structuredReject = parseStructuredRejectLine_(rejectMatch[1]);
@@ -792,7 +860,6 @@ function parseApprovalDocuments_(docs) {
         continue;
       }
 
-      // 3. Legacy prose lines (28-29 Dec format)
       var isRejectedLead = /^(?:[-*]\s+)?(rejected|failed|not approved|do not import)\b/i.test(trimmed);
       if (inRejectedSection || isRejectedLead) {
         rejectedProseLines.push(trimmed);
@@ -805,7 +872,6 @@ function parseApprovalDocuments_(docs) {
   var approvedProse = approvedProseLines.join('\n');
   var rejectedProse = rejectedProseLines.join('\n');
 
-  // Activate legacy prose approvals ONLY when actually present in live approved prose.
   for (var c = 0; c < LEGACY_PROSE_CATALOG.length; c++) {
     var entry = LEGACY_PROSE_CATALOG[c];
     if (entry.proseToken.test(approvedProse)) {
@@ -823,7 +889,6 @@ function parseApprovalDocuments_(docs) {
           catalogue: entry.catalogue
         });
       }
-      // If this v3 entry supersedes an older v2 entry, auto-reject the v2 version.
       if (entry.supersedes) {
         for (var s = 0; s < entry.supersedes.length; s++) {
           rejectRules.push(buildStemRejectRule_(entry.supersedes[s]));
@@ -832,7 +897,6 @@ function parseApprovalDocuments_(docs) {
     }
   }
 
-  // Activate legacy prose rejections ONLY when present in live rejected prose.
   for (var r = 0; r < LEGACY_PROSE_REJECTIONS.length; r++) {
     var rej = LEGACY_PROSE_REJECTIONS[r];
     if (rej.proseToken.test(rejectedProse)) {
@@ -935,7 +999,6 @@ function parseStructuredApproveLine_(body) {
 }
 
 function parseStructuredRejectLine_(body) {
-  // Allow optional "| reason: ..." trailing notes after the rejected pattern.
   var pattern = stripTicks_(body.split('|')[0]);
   if (!pattern) return null;
 
@@ -957,11 +1020,6 @@ function parseStructuredRejectLine_(body) {
   return buildStemRejectRule_(pattern);
 }
 
-/**
- * Exact-stem reject rule (no wildcard): rejecting "mid_rise_apartments_v3" blocks
- * "mid_rise_apartments_v3_near.glb" and folder "mid_rise_apartments_v3", without
- * falsely blocking "mid_rise_apartments_v3_redo_near.glb".
- */
 function buildStemRejectRule_(exactName) {
   var norm = String(exactName || '').trim().toLowerCase();
   var escaped = escapeRegex_(norm);
@@ -982,7 +1040,7 @@ function buildStemRejectRule_(exactName) {
 
 function globPatternToGlbRegex_(pattern) {
   var clean = pattern.replace(/\.glb$/i, '').replace(/_(near|mid|far)$/i, '');
-  var escaped = escapeRegex_(clean).replace(/\\\*/g, '[a-z0-9_-]*');
+  var escaped = escapeRegex_(clean).replace(/\\\*/g, '[^/]*');
   return new RegExp('^' + escaped + '_(near|mid|far)\\.glb$', 'i');
 }
 
@@ -1017,30 +1075,162 @@ function extractModelStem_(fileName) {
 }
 
 // ============================================================================
-// DRIVE DISCOVERY & RULE MATCHING
+// RESUMABLE DRIVE DISCOVERY & RULE MATCHING
 // ============================================================================
 
-function discoverApprovedWorkItems_(rules, startMs) {
+/**
+ * Initializes a serializable BFS scan state starting at Syncity queue ->
+ * Results and Results 2.
+ */
+function initScanState_() {
   var queueFolder = findQueueFolder_();
-  var items = [];
-  var seenDestPaths = {};
+  var pendingFolders = [];
 
   for (var i = 0; i < CONFIG.DRIVE_RESULTS_FOLDERS.length; i++) {
     var resultsName = CONFIG.DRIVE_RESULTS_FOLDERS[i];
     var folders = queueFolder.getFoldersByName(resultsName);
     while (folders.hasNext()) {
-      var resultsFolder = folders.next();
-      var ok = scanFolderRecursive_(resultsFolder, '', rules, items, seenDestPaths, startMs);
-      if (!ok) return null;
+      var rf = folders.next();
+      pendingFolders.push({
+        id: rf.getId(),
+        name: ''
+      });
     }
   }
 
-  // Deterministic order so resume cursor stays stable.
-  items.sort(function (a, b) {
-    return a.destPath < b.destPath ? -1 : (a.destPath > b.destPath ? 1 : 0);
-  });
+  return {
+    phase: 'scan',
+    pendingFolders: pendingFolders,
+    scannedFileIds: {},
+    items: [],
+    nextIndex: 0
+  };
+}
 
-  return items;
+/**
+ * Advances the Drive scan from its saved folder/file cursor until either all
+ * pending folders are finished (returns true) or MAX_RUN_MS is approached
+ * (returns false, preserving state for the next resume slice).
+ */
+function advanceDriveScan_(state, rules, existingState, stats, startMs) {
+  var seenDestPaths = {};
+  for (var k = 0; k < state.items.length; k++) {
+    seenDestPaths[state.items[k].destPath] = true;
+  }
+
+  while (state.pendingFolders.length > 0) {
+    if (isTimeAlmostUp_(startMs)) return false;
+
+    var cur = state.pendingFolders[0];
+    var folder = DriveApp.getFolderById(cur.id);
+    var folderName = cur.name || folder.getName();
+
+    // 1. Inspect files directly inside this folder (skipping files already scanned in an earlier slice).
+    var files = folder.getFiles();
+    while (files.hasNext()) {
+      if (isTimeAlmostUp_(startMs)) return false;
+
+      var file = files.next();
+      var fileId = file.getId();
+      if (state.scannedFileIds[fileId]) {
+        continue;
+      }
+
+      var fileName = file.getName();
+      if (/\.glb$/i.test(fileName)) {
+        var rule = matchApprovedRule_(rules, folderName, fileName);
+        if (rule) {
+          maybeAddWorkItem_(state.items, seenDestPaths, existingState, {
+            sourceType: 'file',
+            sourceFolder: folderName,
+            fileId: fileId,
+            zipEntryName: null,
+            fileName: fileName,
+            category: rule.category,
+            catalogue: rule.catalogue,
+            destPath: CONFIG.DEST_ROOT + '/' + rule.category + '/' + fileName
+          });
+        }
+      } else if (/\.zip$/i.test(fileName)) {
+        if (!isRejectedByRules_(rules, folderName, fileName) &&
+            zipMayContainApproved_(rules, folderName, fileName)) {
+          if (isTimeAlmostUp_(startMs)) return false;
+          stats.zipsInspected++;
+          try {
+            var unzipped = Utilities.unzip(file.getBlob());
+            for (var z = 0; z < unzipped.length; z++) {
+              var entryBlob = unzipped[z];
+              var entryPath = entryBlob.getName();
+              var baseName = entryPath.split('/').pop();
+              if (!/\.glb$/i.test(baseName)) continue;
+
+              var zipRule = matchApprovedRule_(rules, folderName, baseName);
+              if (zipRule) {
+                maybeAddWorkItem_(state.items, seenDestPaths, existingState, {
+                  sourceType: 'zip',
+                  sourceFolder: folderName,
+                  fileId: fileId,
+                  zipEntryName: entryPath,
+                  fileName: baseName,
+                  category: zipRule.category,
+                  catalogue: zipRule.catalogue,
+                  destPath: CONFIG.DEST_ROOT + '/' + zipRule.category + '/' + baseName
+                });
+              }
+            }
+          } catch (e) {
+            Logger.log('WARNING: Could not inspect zip "' + fileName + '": ' + e.message);
+          }
+        }
+      }
+
+      state.scannedFileIds[fileId] = true;
+    }
+
+    // 2. Queue non-rejected subfolders, then mark this folder complete.
+    var subFolders = folder.getFolders();
+    while (subFolders.hasNext()) {
+      var sub = subFolders.next();
+      if (isRejectedByRules_(rules, sub.getName(), '')) continue;
+      state.pendingFolders.push({
+        id: sub.getId(),
+        name: sub.getName()
+      });
+    }
+
+    state.pendingFolders.shift();
+    state.scannedFileIds = {}; // Reset per-folder file cursor so saved state stays compact.
+    stats.foldersScanned++;
+  }
+
+  return true;
+}
+
+function maybeAddWorkItem_(items, seenDestPaths, existingState, item) {
+  if (seenDestPaths[item.destPath]) return;
+
+  // Keep the saved queue compact: if the GLB already exists on ANY dedup branch
+  // AND (either it needs no .model.json or its .model.json also already exists),
+  // skip queueing it at all.
+  var glbLower = String(item.fileName || '').toLowerCase();
+  var glbExistsAnywhere = Boolean(existingState.glbBasenames[glbLower]);
+  if (glbExistsAnywhere) {
+    if (!item.catalogue) {
+      return;
+    }
+    var stem = extractModelStem_(item.fileName);
+    var metaLower = stem ? (stem + '.model.json').toLowerCase() : '';
+    var metaExistsAnywhere = metaLower ? Boolean(existingState.metaBasenames[metaLower]) : false;
+    var glbOnTarget = Boolean(existingState.targetPaths[item.destPath]);
+    // If .model.json already exists anywhere OR the GLB lives only on another branch (not drive/models),
+    // we will neither upload the GLB nor create an orphaned .model.json.
+    if (metaExistsAnywhere || !glbOnTarget) {
+      return;
+    }
+  }
+
+  seenDestPaths[item.destPath] = true;
+  items.push(item);
 }
 
 function findQueueFolder_() {
@@ -1056,77 +1246,6 @@ function findQueueFolder_() {
   return folders.next();
 }
 
-function scanFolderRecursive_(folder, relFolderName, rules, items, seenDestPaths, startMs) {
-  if (isTimeAlmostUp_(startMs)) return false;
-
-  var folderName = relFolderName || folder.getName();
-
-  // 1. Inspect files directly inside this folder.
-  var files = folder.getFiles();
-  while (files.hasNext()) {
-    if (isTimeAlmostUp_(startMs)) return false;
-    var file = files.next();
-    var fileName = file.getName();
-
-    if (/\.glb$/i.test(fileName)) {
-      var rule = matchApprovedRule_(rules, folderName, fileName);
-      if (rule) {
-        addWorkItem_(items, seenDestPaths, {
-          sourceType: 'file',
-          sourceFolder: folderName,
-          fileId: file.getId(),
-          zipEntryName: null,
-          fileName: fileName,
-          category: rule.category,
-          catalogue: rule.catalogue,
-          destPath: CONFIG.DEST_ROOT + '/' + rule.category + '/' + fileName
-        });
-      }
-    } else if (/\.zip$/i.test(fileName)) {
-      if (isRejectedByRules_(rules, folderName, fileName)) continue;
-      if (!zipMayContainApproved_(rules, folderName, fileName)) continue;
-
-      try {
-        var unzipped = Utilities.unzip(file.getBlob());
-        for (var z = 0; z < unzipped.length; z++) {
-          var entryBlob = unzipped[z];
-          var entryPath = entryBlob.getName();
-          var baseName = entryPath.split('/').pop();
-          if (!/\.glb$/i.test(baseName)) continue;
-
-          var zipRule = matchApprovedRule_(rules, folderName, baseName);
-          if (zipRule) {
-            addWorkItem_(items, seenDestPaths, {
-              sourceType: 'zip',
-              sourceFolder: folderName,
-              fileId: file.getId(),
-              zipEntryName: entryPath,
-              fileName: baseName,
-              category: zipRule.category,
-              catalogue: zipRule.catalogue,
-              destPath: CONFIG.DEST_ROOT + '/' + zipRule.category + '/' + baseName
-            });
-          }
-        }
-      } catch (e) {
-        Logger.log('WARNING: Could not inspect zip "' + fileName + '": ' + e.message);
-      }
-    }
-  }
-
-  // 2. Recurse into subfolders.
-  var subFolders = folder.getFolders();
-  while (subFolders.hasNext()) {
-    if (isTimeAlmostUp_(startMs)) return false;
-    var sub = subFolders.next();
-    if (isRejectedByRules_(rules, sub.getName(), '')) continue;
-    var ok = scanFolderRecursive_(sub, sub.getName(), rules, items, seenDestPaths, startMs);
-    if (!ok) return false;
-  }
-
-  return true;
-}
-
 function isRejectedByRules_(rules, folderName, fileName) {
   for (var i = 0; i < rules.rejectRules.length; i++) {
     if (rules.rejectRules[i].test(folderName, fileName)) {
@@ -1137,7 +1256,6 @@ function isRejectedByRules_(rules, folderName, fileName) {
 }
 
 function matchApprovedRule_(rules, folderName, fileName) {
-  // Reject rules ALWAYS win over approve rules.
   if (isRejectedByRules_(rules, folderName, fileName)) {
     return null;
   }
@@ -1171,12 +1289,6 @@ function zipMayContainApproved_(rules, folderName, zipName) {
     }
   }
   return false;
-}
-
-function addWorkItem_(items, seenDestPaths, item) {
-  if (seenDestPaths[item.destPath]) return;
-  seenDestPaths[item.destPath] = true;
-  items.push(item);
 }
 
 function loadWorkItemBlob_(item) {
@@ -1213,10 +1325,6 @@ function registerZoneCandidate_(map, item) {
   }
 }
 
-/**
- * Validates that a generated .model.json uses ONLY keys accepted by
- * docs/MODEL-CATALOGUE.md so Godot's tools/check_models.gd never rejects it.
- */
 function validateCatalogueJson_(obj) {
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
     throw new Error('Catalogue .model.json must be a JSON object.');
@@ -1245,7 +1353,7 @@ function validateCatalogueJson_(obj) {
 }
 
 // ============================================================================
-// GITHUB REST API HELPERS & CROSS-BRANCH DEDUPLICATION
+// GITHUB REST API HELPERS (WITH RETRY) & CROSS-BRANCH DEDUPLICATION
 // ============================================================================
 
 function assertNotMainBranch_(branchName) {
@@ -1266,7 +1374,11 @@ function getGitHubToken_() {
   return token.trim();
 }
 
-function githubApi_(token, method, endpoint, payloadObj, allowStatusCodes) {
+/**
+ * Calls the GitHub REST API with automatic retries and exponential backoff on
+ * transient network errors (e.g., "Address unavailable", DNS/timeout) and HTTP 429 / 5xx.
+ */
+function githubApi_(token, method, endpoint, payloadObj, allowStatusCodes, startMs) {
   var url = 'https://api.github.com/repos/' + CONFIG.GITHUB_OWNER + '/' + CONFIG.GITHUB_REPO + endpoint;
   var opts = {
     method: method,
@@ -1283,27 +1395,71 @@ function githubApi_(token, method, endpoint, payloadObj, allowStatusCodes) {
     opts.payload = JSON.stringify(payloadObj);
   }
 
-  var resp = UrlFetchApp.fetch(url, opts);
-  var code = resp.getResponseCode();
-  var text = resp.getContentText();
   var allowed = allowStatusCodes || [200, 201];
+  var maxRetries = CONFIG.GITHUB_MAX_RETRIES || 4;
+  var baseDelayMs = CONFIG.GITHUB_RETRY_BASE_MS || 2000;
+  var lastErr = null;
 
-  if (allowed.indexOf(code) === -1) {
+  for (var attempt = 0; attempt <= maxRetries; attempt++) {
+    var resp = null;
+    try {
+      resp = UrlFetchApp.fetch(url, opts);
+    } catch (fetchErr) {
+      lastErr = fetchErr;
+      var canRetryNet = (attempt < maxRetries) && (!startMs || !isTimeAlmostUp_(startMs));
+      if (canRetryNet) {
+        var netDelay = baseDelayMs * Math.pow(2, attempt);
+        Logger.log(
+          'GitHub network error on ' + method.toUpperCase() + ' ' + endpoint +
+          ' (attempt ' + (attempt + 1) + '/' + (maxRetries + 1) + '): ' + fetchErr.message +
+          '. Retrying in ' + Math.round(netDelay / 1000) + 's...'
+        );
+        Utilities.sleep(netDelay);
+        continue;
+      }
+      throw new Error(
+        'GitHub network error on ' + method.toUpperCase() + ' ' + endpoint +
+        ' after ' + (attempt + 1) + ' attempt(s): ' + fetchErr.message
+      );
+    }
+
+    var code = resp.getResponseCode();
+    var text = resp.getContentText();
+
+    if (allowed.indexOf(code) !== -1) {
+      return {
+        code: code,
+        json: text ? JSON.parse(text) : null
+      };
+    }
+
+    var isTransientHttp = (code >= 500 && code < 600) || code === 429;
+    var canRetryHttp = isTransientHttp && (attempt < maxRetries) && (!startMs || !isTimeAlmostUp_(startMs));
+    if (canRetryHttp) {
+      var httpDelay = baseDelayMs * Math.pow(2, attempt);
+      Logger.log(
+        'GitHub transient HTTP ' + code + ' on ' + method.toUpperCase() + ' ' + endpoint +
+        ' (attempt ' + (attempt + 1) + '/' + (maxRetries + 1) + '). Retrying in ' +
+        Math.round(httpDelay / 1000) + 's...'
+      );
+      Utilities.sleep(httpDelay);
+      continue;
+    }
+
     throw new Error('GitHub API ' + method + ' ' + endpoint + ' failed (' + code + '): ' + text);
   }
-  return {
-    code: code,
-    json: text ? JSON.parse(text) : null
-  };
+
+  throw lastErr || new Error('GitHub API ' + method + ' ' + endpoint + ' failed after retries.');
 }
 
-function fetchRepoTextFile_(token, repoPath, branchName, optional) {
+function fetchRepoTextFile_(token, repoPath, branchName, optional, startMs) {
   var res = githubApi_(
     token,
     'get',
     '/contents/' + encodeRepoPath_(repoPath) + '?ref=' + encodeURIComponent(branchName),
     null,
-    optional ? [200, 404] : [200]
+    optional ? [200, 404] : [200],
+    startMs
   );
   if (res.code === 404) {
     return null;
@@ -1313,7 +1469,7 @@ function fetchRepoTextFile_(token, repoPath, branchName, optional) {
   return Utilities.newBlob(bytes).getDataAsString('UTF-8');
 }
 
-function ensureTargetBranch_(token, dryRun) {
+function ensureTargetBranch_(token, dryRun, startMs) {
   assertNotMainBranch_(CONFIG.TARGET_BRANCH);
 
   var refRes = githubApi_(
@@ -1321,7 +1477,8 @@ function ensureTargetBranch_(token, dryRun) {
     'get',
     '/git/ref/heads/' + encodeBranchPath_(CONFIG.TARGET_BRANCH),
     null,
-    [200, 404]
+    [200, 404],
+    startMs
   );
   if (refRes.code === 200) {
     return refRes.json.object.sha;
@@ -1332,7 +1489,8 @@ function ensureTargetBranch_(token, dryRun) {
     'get',
     '/git/ref/heads/' + encodeBranchPath_(CONFIG.BASE_BRANCH),
     null,
-    [200]
+    [200],
+    startMs
   );
   var baseSha = baseRes.json.object.sha;
 
@@ -1352,18 +1510,14 @@ function ensureTargetBranch_(token, dryRun) {
       ref: 'refs/heads/' + CONFIG.TARGET_BRANCH,
       sha: baseSha
     },
-    [201]
+    [201],
+    startMs
   );
   Logger.log('Created branch "' + CONFIG.TARGET_BRANCH + '" from "' + CONFIG.BASE_BRANCH + '".');
   return baseSha;
 }
 
-/**
- * Fetches recursive Git trees for every existing branch in CONFIG.DEDUP_BRANCHES
- * and builds folder-agnostic lookup maps so a model already on claude/playtest,
- * oc/approved-extras, oc/approved-buildings-b, or drive/models is NEVER added twice.
- */
-function fetchCrossBranchInventory_(token, targetBranchSha) {
+function fetchCrossBranchInventory_(token, targetBranchSha, startMs) {
   var inventory = {
     branchesScanned: [],
     targetPaths: {},
@@ -1385,7 +1539,8 @@ function fetchCrossBranchInventory_(token, targetBranchSha) {
         'get',
         '/git/ref/heads/' + encodeBranchPath_(branch),
         null,
-        [200, 404]
+        [200, 404],
+        startMs
       );
       if (refRes.code === 404) {
         Logger.log('Dedup branch "' + branch + '" not found (404), skipping.');
@@ -1394,9 +1549,9 @@ function fetchCrossBranchInventory_(token, targetBranchSha) {
       commitSha = refRes.json.object.sha;
     }
 
-    var commitRes = githubApi_(token, 'get', '/git/commits/' + commitSha, null, [200]);
+    var commitRes = githubApi_(token, 'get', '/git/commits/' + commitSha, null, [200], startMs);
     var treeSha = commitRes.json.tree.sha;
-    var treeRes = githubApi_(token, 'get', '/git/trees/' + treeSha + '?recursive=1', null, [200]);
+    var treeRes = githubApi_(token, 'get', '/git/trees/' + treeSha + '?recursive=1', null, [200], startMs);
 
     inventory.branchesScanned.push(branch);
     if (branch === CONFIG.TARGET_BRANCH && treeRes.json.truncated) {
@@ -1432,7 +1587,7 @@ function fetchCrossBranchInventory_(token, targetBranchSha) {
   return inventory;
 }
 
-function findExistingGlb_(token, inventory, destPath, fileName) {
+function findExistingGlb_(token, inventory, destPath, fileName, startMs) {
   if (inventory.anyBranchPaths[destPath]) {
     return inventory.anyBranchPaths[destPath];
   }
@@ -1440,13 +1595,13 @@ function findExistingGlb_(token, inventory, destPath, fileName) {
   if (inventory.glbBasenames[baseLower]) {
     return inventory.glbBasenames[baseLower];
   }
-  if (pathExistsOnTargetBranch_(token, inventory, destPath)) {
+  if (pathExistsOnTargetBranch_(token, inventory, destPath, startMs)) {
     return CONFIG.TARGET_BRANCH + ':' + destPath;
   }
   return null;
 }
 
-function findExistingMeta_(token, inventory, metaPath, metaFileName) {
+function findExistingMeta_(token, inventory, metaPath, metaFileName, startMs) {
   if (inventory.anyBranchPaths[metaPath]) {
     return inventory.anyBranchPaths[metaPath];
   }
@@ -1454,13 +1609,13 @@ function findExistingMeta_(token, inventory, metaPath, metaFileName) {
   if (inventory.metaBasenames[baseLower]) {
     return inventory.metaBasenames[baseLower];
   }
-  if (pathExistsOnTargetBranch_(token, inventory, metaPath)) {
+  if (pathExistsOnTargetBranch_(token, inventory, metaPath, startMs)) {
     return CONFIG.TARGET_BRANCH + ':' + metaPath;
   }
   return null;
 }
 
-function pathExistsOnTargetBranch_(token, inventory, repoPath) {
+function pathExistsOnTargetBranch_(token, inventory, repoPath, startMs) {
   if (inventory.targetPaths[repoPath]) {
     return true;
   }
@@ -1472,7 +1627,8 @@ function pathExistsOnTargetBranch_(token, inventory, repoPath) {
     'get',
     '/contents/' + encodeRepoPath_(repoPath) + '?ref=' + encodeURIComponent(CONFIG.TARGET_BRANCH),
     null,
-    [200, 404]
+    [200, 404],
+    startMs
   );
   if (res.code === 200) {
     inventory.targetPaths[repoPath] = true;
@@ -1495,7 +1651,7 @@ function markUploadedMeta_(inventory, metaPath, metaFileName) {
   inventory.metaBasenames[String(metaFileName || '').toLowerCase()] = loc;
 }
 
-function putFileToGitHub_(token, repoPath, base64Content, commitMessage) {
+function putFileToGitHub_(token, repoPath, base64Content, commitMessage, startMs) {
   assertNotMainBranch_(CONFIG.TARGET_BRANCH);
 
   var check = githubApi_(
@@ -1503,7 +1659,8 @@ function putFileToGitHub_(token, repoPath, base64Content, commitMessage) {
     'get',
     '/contents/' + encodeRepoPath_(repoPath) + '?ref=' + encodeURIComponent(CONFIG.TARGET_BRANCH),
     null,
-    [200, 404]
+    [200, 404],
+    startMs
   );
   if (check.code === 200) {
     Logger.log('Already exists on GitHub, skipping: ' + repoPath);
@@ -1519,7 +1676,8 @@ function putFileToGitHub_(token, repoPath, base64Content, commitMessage) {
       content: base64Content,
       branch: CONFIG.TARGET_BRANCH
     },
-    [200, 201, 409, 422]
+    [200, 201, 409, 422],
+    startMs
   );
   if (res.code === 200 || res.code === 201) {
     return true;
@@ -1537,7 +1695,7 @@ function encodeRepoPath_(repoPath) {
 }
 
 // ============================================================================
-// TIMER & RESUME HELPERS
+// TIMER, RESUME & TRIGGER SELF-HEALING HELPERS
 // ============================================================================
 
 function isTimeAlmostUp_(startMs) {
@@ -1596,11 +1754,12 @@ function clearResumeState_(props) {
   props.deleteProperty(CONFIG.PROP_RESUME_STATE);
 }
 
-function scheduleResumeTrigger_(props) {
+function scheduleResumeTrigger_(props, delayMs) {
   cleanupOneShotResumeTriggers_(props);
+  var waitMs = delayMs || CONFIG.RESUME_DELAY_MS;
   var trigger = ScriptApp.newTrigger('syncApprovedModels')
     .timeBased()
-    .after(CONFIG.RESUME_DELAY_MS)
+    .after(waitMs)
     .create();
   props.setProperty(CONFIG.PROP_RESUME_TRIGGER_ID, trigger.getUniqueId());
 }
@@ -1615,4 +1774,30 @@ function cleanupOneShotResumeTriggers_(props) {
     }
   }
   props.deleteProperty(CONFIG.PROP_RESUME_TRIGGER_ID);
+}
+
+/**
+ * If hourly sync was enabled via installHourlyTrigger(), guarantees a recurring
+ * hourly trigger for syncApprovedModels still exists (separate from any one-shot
+ * resume trigger).
+ */
+function ensureHourlyTriggerAlive_(props) {
+  if (props.getProperty(CONFIG.PROP_HOURLY_ENABLED) !== 'true') {
+    return;
+  }
+  var resumeId = props.getProperty(CONFIG.PROP_RESUME_TRIGGER_ID);
+  var triggers = ScriptApp.getProjectTriggers();
+  for (var i = 0; i < triggers.length; i++) {
+    var t = triggers[i];
+    if (t.getUniqueId() !== resumeId &&
+        typeof t.getHandlerFunction === 'function' &&
+        t.getHandlerFunction() === 'syncApprovedModels') {
+      return; // Hourly trigger is already alive.
+    }
+  }
+  ScriptApp.newTrigger('syncApprovedModels')
+    .timeBased()
+    .everyHours(1)
+    .create();
+  Logger.log('Restored missing hourly trigger for syncApprovedModels().');
 }
