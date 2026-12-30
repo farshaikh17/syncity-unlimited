@@ -205,7 +205,7 @@ Batches 1–10 reviewed (100 models/sets total: 94 approved, 6 rejected). Redo j
 - APPROVE: farm_poultry_v2 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
 - Note: `sc104_automated_logistics_megaport`, `sc105_deep_water_salvage_yard`, and `freight_port_cranes_kit` approvals above are the JOB X16–X18 redos in `Results 2` (superseding their earlier rejected v1s).
 
-### Batches 18–21 (30 December — 40 approved)
+### Batches 18–22 (30 December — 50 approved)
 - APPROVE: farm_vegetable_greenhouses_v2 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
 - APPROVE: farm_mango_orchard_v2 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
 - APPROVE: l4_16_civic_disaster_shelter* | folder: services | catalogue: none
@@ -246,6 +246,16 @@ Batches 1–10 reviewed (100 models/sets total: 94 approved, 6 rejected). Redo j
 - APPROVE: l2_12_courtyard_apartments* | folder: homes | catalogue: {"type":"homes","density":2,"wealth":2}
 - APPROVE: sc54_civic_amphitheater | folder: parks | catalogue: none
 - APPROVE: sc53_desalination_plant | folder: services | catalogue: none
+- APPROVE: utility_water_pumping_station_v2 | folder: services | catalogue: none
+- APPROVE: utility_water_tower_v2 | folder: services | catalogue: none
+- APPROVE: utility_substation_v2 | folder: services | catalogue: none
+- APPROVE: utility_nuclear_station_v2 | folder: services | catalogue: none
+- APPROVE: utility_tidal_power_v2 | folder: services | catalogue: none
+- APPROVE: utility_geothermal_plant_v2 | folder: services | catalogue: none
+- APPROVE: utility_wind_farm_v2 | folder: services | catalogue: none
+- APPROVE: utility_solar_park_v2 | folder: services | catalogue: none
+- APPROVE: l4_53_wonder_lighthouse* | folder: parks | catalogue: none
+- APPROVE: l4_52_wonder_glass_dome_garden* | folder: parks | catalogue: none
 
 ### Rejected, being redone (do not import — superseded by approved X19–X25 redos)
 - REJECT: l5_27_harbour_quay_gantry_crane
