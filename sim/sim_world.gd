@@ -75,6 +75,8 @@ var advisors: Advisors
 var research: ResearchSystem = ResearchSystem.new()
 ## Waterfront drawn along the shore (V3-705): beach, promenade, marina, pier and the like.
 var waterfront: WaterfrontSystem = WaterfrontSystem.new()
+## Dam flood risk and failure tracking (V3-703, List 5 Job 6).
+var dams: DamSystem = DamSystem.new()
 ## Natural resources in the ground (coal, oil, ore, farmland): the same object as wide.resources.
 var deposits: ResourceSystem:
 	get:
@@ -1085,6 +1087,19 @@ func get_placement_problem(def_id: String, tile: Vector2i) -> String:
 					near_water = near_water or terrain.is_water_tile(x + dx, y + dy)
 	if bool(def.get("requires_water", false)) and not near_water:
 		return "The %s must be right beside water" % def_name
+	if bool(def.get("requires_dam_site", false)) and not DamSystem.valid_dam_site(self, tile):
+		return "The %s needs a river valley or drop in height to hold water" % def_name
+	if bool(def.get("requires_hot_ground", false)):
+		var on_hot_ground: bool = false
+		for y: int in range(area.position.y, area.end.y):
+			for x: int in range(area.position.x, area.end.x):
+				if terrain.is_hot_ground(x, y):
+					on_hot_ground = true
+					break
+			if on_hot_ground:
+				break
+		if not on_hot_ground:
+			return "The %s must be built on hot ground with geothermal heat" % def_name
 	return ""
 
 

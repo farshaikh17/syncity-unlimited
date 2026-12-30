@@ -101,6 +101,19 @@ func place_utility(tile: Vector2i, def_id: String, world: SimWorld) -> int:
 
 	if bool(def.get("requires_water", false)) and not near_water:
 		return -1
+	if bool(def.get("requires_dam_site", false)) and not DamSystem.valid_dam_site(world, tile):
+		return -1
+	if bool(def.get("requires_hot_ground", false)):
+		var on_hot_ground: bool = false
+		for y: int in range(tile.y, tile.y + sz.y):
+			for x: int in range(tile.x, tile.x + sz.x):
+				if world.terrain.is_hot_ground(x, y):
+					on_hot_ground = true
+					break
+			if on_hot_ground:
+				break
+		if not on_hot_ground:
+			return -1
 	if kind == "extractor" and not world.deposits.can_extract(def, tile, sz):
 		return -1
 
@@ -118,6 +131,8 @@ func place_utility(tile: Vector2i, def_id: String, world: SimWorld) -> int:
 		"pollution": float(def.get("pollution", 0.0)),
 		"built_month": world.month_count,
 	}
+	if bool(def.get("requires_dam_site", false)) or def_id == "hydro_dam":
+		world.dams.register_dam("dam_%d_%d" % [tile.x, tile.y])
 	for y: int in range(tile.y, tile.y + sz.y):
 		for x: int in range(tile.x, tile.x + sz.x):
 			tile_to_utility[y * width + x] = uid

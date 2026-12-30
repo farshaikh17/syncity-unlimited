@@ -325,6 +325,7 @@ static func _dump_runtime(world: SimWorld) -> Dictionary:
 		"cheats": _dump_object(world.cheats),
 		"options": _dump_object(world.options),
 		"wide": world.wide.to_dict(),
+		"dams": world.dams.to_dict(),
 		"ages": world.aging.ages.duplicate(true),
 		"age_deaths_last": world.aging.deaths_last,
 	}
@@ -367,6 +368,8 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	world.traffic.recount_junctions(world.road_graph)
 	if runtime.has("wide"):
 		world.wide.from_dict(runtime["wide"] as Dictionary)
+	if runtime.has("dams"):
+		world.dams.from_dict(runtime["dams"] as Dictionary)
 	world.policies.refresh_totals()
 	world.road_graph.set_lights_mult(world.policies.factor("junction_capacity"))
 	if not (runtime.get("neighbours", {}) as Dictionary).has("roads_out"):

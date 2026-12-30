@@ -12,6 +12,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_job3_services(assert_fn)
 	_test_job4_civic_services(assert_fn)
 	_test_job5_quick_money_services(assert_fn)
+	_test_job6_clean_power(assert_fn)
 
 
 static func _test_park_placement_and_costs(assert_fn: Callable) -> void:
@@ -62,6 +63,7 @@ static func _test_park_features_and_upgrades(assert_fn: Callable) -> void:
 	var s: Dictionary = world.services.service_buildings[sid] as Dictionary
 	var park: ParkArea = ParkArea.from_dict(s["park_area"] as Dictionary)
 	park.features.clear()
+	park.paths.clear()
 	s["park_area"] = park.to_dict()
 	var prof: Dictionary = ParkRecreation.profile(park, ParkRecreation.config())
 	var cap: Dictionary = prof.get("capacity", {}) as Dictionary
@@ -159,6 +161,11 @@ static func _test_park_query(assert_fn: Callable) -> void:
 
 	world.command_bus.place_park(Vector2i(10, 10), Vector2i(14, 14), 123)
 	var sid: int = world.services.tile_to_service[10 * world.width + 10]
+	var s: Dictionary = world.services.service_buildings[sid] as Dictionary
+	var park: ParkArea = ParkArea.from_dict(s["park_area"] as Dictionary)
+	park.features.clear()
+	park.paths.clear()
+	s["park_area"] = park.to_dict()
 	world.command_bus.edit_park(sid, "add", {"kind": "fountain", "position": Vector2.ZERO})
 
 	var q: Dictionary = Query.at(world, Vector2i(10, 10))
@@ -224,6 +231,11 @@ static func _test_save_load_roundtrip(assert_fn: Callable) -> void:
 
 	world.command_bus.place_park(Vector2i(15, 15), Vector2i(19, 19), 456)
 	var sid: int = world.services.tile_to_service[15 * world.width + 15]
+	var s: Dictionary = world.services.service_buildings[sid] as Dictionary
+	var park: ParkArea = ParkArea.from_dict(s["park_area"] as Dictionary)
+	park.features.clear()
+	park.paths.clear()
+	s["park_area"] = park.to_dict()
 	world.command_bus.edit_park(sid, "add", {"kind": "gazebo", "position": Vector2.ZERO})
 	world.command_bus.edit_park(sid, "add", {"kind": "pond", "position": Vector2(8.0, 8.0)})
 
@@ -372,4 +384,76 @@ static func _test_job5_quick_money_services(assert_fn: Callable) -> void:
 	assert_fn.call(pol_dump >= 20.0, "Toxic waste dump emits substantial pollution (>= 20)")
 	var bad_nuke: float = float(world.services.get_def("nuclear_waste_store").get("bad_bonus", 0.0))
 	assert_fn.call(bad_nuke <= -50.0, "Nuclear waste store carries heavy NIMBY penalty (<= -50)")
+
+
+static func _test_job6_clean_power(assert_fn: Callable) -> void:
+	var world: SimWorld = SimWorld.new(42, 64, 64)
+	world.milestones.unlock_all()
+	world.terrain.heights.fill(2.0)
+	world.funds = 300000
+
+	# 1. Hydro Dam definition & site validation
+	assert_fn.call(world.utilities.has_def("hydro_dam"), "Utility definition 'hydro_dam' exists")
+	var hydro_def: Dictionary = world.utilities.get_def("hydro_dam")
+	assert_fn.call(str(hydro_def.get("kind", "")) == "power_plant", "Hydro dam kind is power_plant")
+	assert_fn.call(int(hydro_def.get("capacity", 0)) == 1500, "Hydro dam capacity is 1500 MW")
+	assert_fn.call(float(hydro_def.get("pollution", 1.0)) == 0.0, "Hydro dam has zero pollution")
+	assert_fn.call(bool(hydro_def.get("requires_water", false)), "Hydro dam requires water")
+	assert_fn.call(bool(hydro_def.get("requires_dam_site", false)), "Hydro dam requires dam site")
+
+	# Flat ground rejection
+	var prob_dam: String = world.get_placement_problem("hydro_dam", Vector2i(10, 10))
+	assert_fn.call(not prob_dam.is_empty(), "Hydro dam rejected on flat inland ground")
+
+	# Prepare valid dam site: elevated ground dropping into water
+	world.terrain.set_corner_height(10, 10, 8.0)
+	world.terrain.set_corner_height(11, 10, 8.0)
+	world.terrain.set_corner_height(10, 11, 8.0)
+	world.terrain.set_corner_height(11, 11, 8.0)
+	world.terrain.set_corner_height(9, 10, 0.0) # water tile
+	world.terrain.set_corner_height(9, 11, 0.0)
+	assert_fn.call(DamSystem.valid_dam_site(world, Vector2i(10, 10)), "Dam site with height drop to water is valid")
+
+	var cost_dam: int = world.utilities.place_utility(Vector2i(10, 10), "hydro_dam", world)
+	assert_fn.call(cost_dam > 0, "Placed Hydro Dam on valid site ($%d)" % cost_dam)
+	assert_fn.call(world.dams.dams.has("dam_10_10"), "Hydro Dam registered in DamSystem")
+	assert_fn.call(not world.dams.is_at_risk("dam_10_10"), "New Hydro Dam is not at risk")
+	world.dams.set_at_risk("dam_10_10", true)
+	assert_fn.call(world.dams.is_at_risk("dam_10_10"), "Dam risk status can be set")
+	assert_fn.call(world.dams.any_at_risk(), "DamSystem reports any_at_risk true")
+
+	# 2. Tidal Power Plant definition & placement
+	assert_fn.call(world.utilities.has_def("tidal_plant"), "Utility definition 'tidal_plant' exists")
+	var tidal_def: Dictionary = world.utilities.get_def("tidal_plant")
+	assert_fn.call(str(tidal_def.get("kind", "")) == "power_plant", "Tidal plant kind is power_plant")
+	assert_fn.call(int(tidal_def.get("capacity", 0)) == 700, "Tidal plant capacity is 700 MW")
+	assert_fn.call(float(tidal_def.get("pollution", 1.0)) == 0.0, "Tidal plant has zero pollution")
+
+	# Inland rejection
+	var prob_tidal: String = world.get_placement_problem("tidal_plant", Vector2i(30, 30))
+	assert_fn.call(not prob_tidal.is_empty(), "Tidal plant rejected away from shore")
+
+	# Beside water placement
+	world.terrain.set_corner_height(22, 20, 0.0)
+	world.terrain.set_corner_height(23, 20, 0.0)
+	var cost_tidal: int = world.utilities.place_utility(Vector2i(20, 20), "tidal_plant", world)
+	assert_fn.call(cost_tidal > 0, "Placed Tidal Power Plant beside water ($%d)" % cost_tidal)
+
+	# 3. Geothermal Plant hot ground validation
+	var geo_def: Dictionary = world.utilities.get_def("geothermal_plant")
+	assert_fn.call(bool(geo_def.get("requires_hot_ground", false)), "Geothermal plant requires hot ground")
+	var prob_geo: String = world.get_placement_problem("geothermal_plant", Vector2i(40, 40))
+	assert_fn.call(not prob_geo.is_empty(), "Geothermal plant rejected on non-hot ground")
+
+	world.terrain.set_hot_ground(41, 41, true)
+	var prob_geo_hot: String = world.get_placement_problem("geothermal_plant", Vector2i(40, 40))
+	assert_fn.call(prob_geo_hot.is_empty(), "Geothermal plant accepted on hot ground")
+	var cost_geo: int = world.utilities.place_utility(Vector2i(40, 40), "geothermal_plant", world)
+	assert_fn.call(cost_geo > 0, "Placed Geothermal Plant on hot ground ($%d)" % cost_geo)
+
+	# 4. Save/load round-trip for DamSystem
+	var save_data: Dictionary = SaveLoad.save_to_dict(world)
+	var loaded_world: SimWorld = SaveLoad.load_from_dict(save_data)
+	assert_fn.call(loaded_world.dams.is_at_risk("dam_10_10"), "Dam risk preserved across save/load round-trip")
+
 

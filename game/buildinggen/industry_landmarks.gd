@@ -38,6 +38,10 @@ static func build(st: SurfaceTool, def_id: String, w: float, d: float) -> bool:
 			_landfill(st, w, d)
 		"recycling_center":
 			_recycling_center(st, w, d)
+		"toxic_waste_dump", "nuclear_waste_store":
+			_waste_plant(st, w, d)
+		"hydro_dam", "tidal_plant":
+			_water_works(st, w, d)
 		_:
 			return false
 	return true
