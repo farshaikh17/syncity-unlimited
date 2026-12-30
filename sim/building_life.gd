@@ -1,7 +1,6 @@
 class_name BuildingLife
 extends RefCounted
 ## The life of a plot: scaffold, finished, worn, rebuilt.
-## Not used by the game yet.
 
 const STAGE_EMPTY: String = "empty"
 const STAGE_FOUNDATION: String = "foundation"
@@ -54,6 +53,8 @@ const ABANDON_DEMAND_THRESHOLD: float = -0.10
 const RENOVATE_DEMAND_THRESHOLD: float = 0.15
 const REOCCUPY_DEMAND_THRESHOLD: float = 0.20
 const REBUILD_DEMAND_THRESHOLD: float = 0.45
+
+const BASE_REPAIR_COST: int = 50
 
 var plot_id: int = 0
 var tier: int = MIN_TIER
@@ -148,6 +149,42 @@ func show_crane() -> bool:
 		return tier >= CRANE_MIN_TIER
 	return false
 
+
+func wear() -> float:
+	var progress: float = stage_progress()
+	if stage == STAGE_EMPTY or stage == STAGE_FOUNDATION or stage == STAGE_SCAFFOLDING:
+		return 0.0
+	if stage == STAGE_FINISHED:
+		return snappedf(0.35 * progress, 0.01)
+	if stage == STAGE_WORN:
+		return snappedf(0.40 + 0.60 * progress, 0.01)
+	if stage == STAGE_EMPTY_BUILDING or stage == STAGE_TORN_DOWN:
+		return 1.0
+	if stage == STAGE_REBUILT_BIGGER:
+		return 0.0
+	return 0.0
+
+
+func is_worn() -> bool:
+	return stage == STAGE_WORN or stage == STAGE_EMPTY_BUILDING or wear() >= 0.40
+
+
+func repair_cost(base_cost: int = BASE_REPAIR_COST) -> int:
+	var t: int = clampi(tier, MIN_TIER, MAX_TIER)
+	var w: int = clampi(wealth, MIN_WEALTH, MAX_WEALTH)
+	var factor: float = maxf(0.3, wear())
+	return maxi(25, roundi(float(base_cost * t * w) * factor))
+
+
+func repair() -> bool:
+	if stage == STAGE_WORN or stage == STAGE_EMPTY_BUILDING:
+		stage = STAGE_FINISHED
+		months_in_stage = 0
+		renovation_count += 1
+		return true
+	return false
+
+
 func get_snapshot() -> Dictionary:
 	return {
 		"plot_id": plot_id,
@@ -165,6 +202,9 @@ func get_snapshot() -> Dictionary:
 		"total_age_months": total_age_months,
 		"rebuild_count": rebuild_count,
 		"renovation_count": renovation_count,
+		"wear": wear(),
+		"is_worn": is_worn(),
+		"repair_cost": repair_cost(),
 	}
 
 func step_month(demand: float, is_protected: bool = false) -> Dictionary:

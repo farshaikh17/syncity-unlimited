@@ -70,6 +70,7 @@ var fires: FireSystem
 var aging: AgingSystem
 var wide: WideWorld
 var advisors: Advisors
+var building_life: BuildingLifeSystem = BuildingLifeSystem.new() ## Building life, aging, wear, repair
 ## Technology research (V3-700, V3-701): branches such as nuclear, solar, wind, hydro,
 # mining, oil, industry and water, researched over months at a research centre.
 var research: ResearchSystem = ResearchSystem.new()
@@ -263,6 +264,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.WATERFRONT, func(payload: Dictionary) -> bool:
 		return waterfront.place(self, payload["tile"] as Vector2i, int(payload.get("kind", 0))))
 	command_bus.register_handler(CommandBus.CommandType.PLANT_TREES, _handle_plant_trees)
+	command_bus.register_handler(CommandBus.CommandType.REPAIR_BUILDING, _handle_repair_building)
 	wide.setup(self)
 
 
@@ -524,6 +526,7 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 				waterfront.step_month(self)
 				budget.collect_taxes(self)
 			elif part == 1:
+				building_life.step_month(self)
 				budget.step_month(self, true)
 				utilities.dirty = true
 			elif part == 2:
@@ -1109,6 +1112,7 @@ func spawn_building(lot_id: int, def: Dictionary, recompute_utils: bool = true, 
 			aging.register_building(bid, capacity)
 		else:
 			aging.set_mix(buildings[bid], household)
+	building_life.register_building(bid, int(def.get("tier", 1)), clampi(int(def.get("density", 1)), 1, 3), BuildingLife.STAGE_FINISHED, month_count, month_count)
 	building_added.emit(bid)
 	traffic.dirty = true
 	services.dirty = true
@@ -1136,6 +1140,7 @@ func remove_building(bid: int, recompute_utils: bool = true) -> void:
 			lot["settled"] = true
 	buildings.erase(bid)
 	aging.remove_building(bid)
+	building_life.remove_building(bid)
 	building_removed.emit(bid)
 	traffic.dirty = true
 	services.dirty = true
@@ -1173,10 +1178,15 @@ func get_building_inspection(tx: int, ty: int) -> Dictionary:
 		problems.append("No Jobs")
 	if bool(b.get("fed_up", false)):
 		problems.append("Taxes Too High" if MovingOut.tax_at(self, origin, demand_model.tax_for(b)) > float((tuning.get("moving_out", {}) as Dictionary).get("tax_ok_until", 10.0)) else "Unhappy With The Mayor")
-	if bool(b.get("bad_area", false)):
-		problems.append("Pollution" if pollution_air_layer.get_value(origin.x, origin.y) > 30.0 else "Bad Surroundings")
+	var bid: int = int(b["id"])
+	var life: BuildingLife = building_life.get_life(bid)
+	var age_m: int = life.total_age_months if life != null else int(b.get("age_months", 0))
+	var life_st: String = life.stage if life != null else str(b.get("life_stage", "finished"))
+	var wear_val: float = life.wear() if life != null else float(b.get("wear", 0.0))
+	if life != null and life.is_worn():
+		problems.append("Needs Maintenance")
 	return {
-		"id": int(b["id"]),
+		"id": bid,
 		"name": str(b.get("name", "")),
 		"zone_cat": cat,
 		"density": int(b["density"]),
@@ -1188,6 +1198,11 @@ func get_building_inspection(tx: int, ty: int) -> Dictionary:
 		"has_water": bool(b.get("has_water", true)),
 		"abandoned": bool(b.get("abandoned", false)),
 		"problems": problems,
+		"age_months": age_m,
+		"age_years": age_m / 12,
+		"life_stage": life_st,
+		"wear": wear_val,
+		"repair_cost": building_life.compute_repair_cost(bid, b),
 	}
 
 
@@ -1214,3 +1229,16 @@ func _paint_zone_rect(rect: Rect2i, zone_type: int) -> bool:
 				zone_layer.set_value(x, y, float(zone_type))
 				changed_any = true
 	return changed_any
+
+
+## Renovation and repairs for a worn building.
+func repair_building(bid: int) -> Dictionary:
+	return building_life.repair_building(self, bid)
+
+
+func _handle_repair_building(payload: Dictionary) -> bool:
+	var result: Dictionary = repair_building(int(payload.get("id", -1)))
+	if not bool(result.get("ok", false)):
+		return _fail_action(str(result.get("reason", "Cannot repair building")))
+	return true
+

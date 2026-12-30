@@ -327,6 +327,7 @@ static func _dump_runtime(world: SimWorld) -> Dictionary:
 		"wide": world.wide.to_dict(),
 		"ages": world.aging.ages.duplicate(true),
 		"age_deaths_last": world.aging.deaths_last,
+		"building_life": world.building_life.to_dict(),
 	}
 
 
@@ -373,6 +374,10 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 		world.neighbours.refresh_connections(world)
 	# Old saves don't have hot_ground data: compute it from terrain without changing terrain.
 	world.compute_hot_ground()
+	if runtime.has("building_life"):
+		world.building_life = BuildingLifeSystem.from_dict(runtime["building_life"] as Dictionary)
+	else:
+		world.building_life.restore_from_buildings(world.buildings, world.month_count)
 
 
 ## Every script variable of a system except caches; new variables are saved without having to be listed here.

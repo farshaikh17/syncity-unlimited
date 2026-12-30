@@ -146,6 +146,9 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 		# Homes keep going when an area slips below what its wealth level asked for; only really bad surroundings empty them.
 		var req_desir: float = _required_desirability(1, 1, desir_cfg) - float(desir_cfg.get("keep_margin", 25.0))
 		var desir: float = _sample_desirability(world, origin, cat)
+		var wear: float = world.building_life.get_wear(bid) if world.get("building_life") != null else 0.0
+		if wear > 0.3:
+			desir -= wear * 10.0
 		var ok: bool = bool(b.get("has_power", true))
 		if density >= 2:
 			ok = ok and bool(b.get("has_water", true))

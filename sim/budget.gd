@@ -39,6 +39,7 @@ var last_resource_net: int = 0
 var last_transit_income: int = 0
 var last_toll_income: int = 0 # highway tolls, less their running costs
 var last_repair_cost: int = 0 # worn roads repaired, see RoadWear
+var last_building_repair_cost: int = 0 # building wear and repairs, see BuildingLifeSystem
 var last_special_income: int = 0 # visitors, food, machines, trade and students, minus promotion
 var last_farm_income: int = 0 # modest monthly earnings from living farms
 var last_department_cost: Dictionary = {} # department -> int
@@ -171,7 +172,8 @@ func step_month(world: SimWorld, taxes_done: bool = false) -> Dictionary:
 	last_resource_net = world.wide.resources.settle_month(world)
 	last_transit_income = world.transit.step_month(world)
 	last_toll_income = Tolls.month_income(world)
-	last_repair_cost = world.road_wear.step_month(world)
+	last_building_repair_cost = world.building_life.last_repair_cost if world.get("building_life") != null else 0
+	last_repair_cost = world.road_wear.step_month(world) + last_building_repair_cost
 	last_special_income = world.specialisations.step_month(world)
 	last_farm_income = LivingFarms.monthly_income(world)
 	last_project_income = MegaProjects.step_month(world)
@@ -188,6 +190,8 @@ func step_month(world: SimWorld, taxes_done: bool = false) -> Dictionary:
 		"utility_upkeep": last_utility_upkeep,
 		"service_upkeep": last_service_upkeep,
 		"net": last_net,
+		"repair_cost": last_repair_cost,
+		"building_repairs": last_building_repair_cost,
 	}
 
 
