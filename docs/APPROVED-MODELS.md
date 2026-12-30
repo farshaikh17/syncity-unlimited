@@ -205,6 +205,48 @@ Batches 1–10 reviewed (100 models/sets total: 94 approved, 6 rejected). Redo j
 - APPROVE: farm_poultry_v2 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
 - Note: `sc104_automated_logistics_megaport`, `sc105_deep_water_salvage_yard`, and `freight_port_cranes_kit` approvals above are the JOB X16–X18 redos in `Results 2` (superseding their earlier rejected v1s).
 
+### Batches 18–21 (30 December — 40 approved)
+- APPROVE: farm_vegetable_greenhouses_v2 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: farm_mango_orchard_v2 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: l4_16_civic_disaster_shelter* | folder: services | catalogue: none
+- APPROVE: l4_17_civic_ambulance_depot* | folder: services | catalogue: none
+- APPROVE: l4_18_civic_police_headquarters* | folder: services | catalogue: none
+- APPROVE: l4_19_civic_fire_headquarters* | folder: services | catalogue: none
+- APPROVE: l4_20_civic_large_hospital* | folder: services | catalogue: none
+- APPROVE: l4_21_civic_medical_college* | folder: services | catalogue: none
+- APPROVE: l4_22_civic_science_centre* | folder: services | catalogue: none
+- APPROVE: l5_48_concrete_paving_sample* | folder: street_items | catalogue: none
+- APPROVE: l5_49_street_lamps_sample* | folder: street_items | catalogue: none
+- APPROVE: l5_50_traffic_signals_signs_sample* | folder: street_items | catalogue: none
+- APPROVE: l2_38_glass_office_tower_sample* | folder: shops | catalogue: {"type":"shops","density":3,"wealth":3}
+- APPROVE: l2_39_landmark_skyscraper_sample* | folder: shops | catalogue: {"type":"shops","density":3,"wealth":3}
+- APPROVE: utility_refinery_v2 | folder: services | catalogue: none
+- APPROVE: utility_oil_well_v2 | folder: services | catalogue: none
+- APPROVE: utility_iron_mine_v2 | folder: services | catalogue: none
+- APPROVE: utility_quarry_v2 | folder: services | catalogue: none
+- APPROVE: l2_40_media_tech_offices_sample* | folder: shops | catalogue: {"type":"shops","density":2,"wealth":3}
+- APPROVE: l2_41_home_growth_steps_sample* | folder: homes | catalogue: {"type":"homes","density":2,"wealth":2}
+- APPROVE: l2_42_shop_growth_steps_sample* | folder: shops | catalogue: {"type":"shops","density":2,"wealth":2}
+- APPROVE: l2_43_office_growth_steps_sample* | folder: shops | catalogue: {"type":"shops","density":2,"wealth":3}
+- APPROVE: l5_51_bins_hydrants_postboxes_sample* | folder: street_items | catalogue: none
+- APPROVE: l5_52_billboards_shop_signs_sample* | folder: street_items | catalogue: none
+- APPROVE: l5_53_fences_walls_sample* | folder: street_items | catalogue: none
+- APPROVE: l5_54_market_carts_stalls_sample* | folder: street_items | catalogue: none
+- APPROVE: l4_23_civic_planetarium* | folder: services | catalogue: none
+- APPROVE: l4_24_park_small_pocket_park_sample* | folder: parks | catalogue: none
+- APPROVE: l4_44_wonder_observation_tower* | folder: parks | catalogue: none
+- APPROVE: l4_45_wonder_grand_clock_bell_tower* | folder: parks | catalogue: none
+- APPROVE: l5_13_bus_stops* | folder: street_items | catalogue: none
+- APPROVE: l2_13_villas* | folder: homes | catalogue: {"type":"homes","density":1,"wealth":3}
+- APPROVE: sc54_grand_civic_aquarium | folder: services | catalogue: none
+- APPROVE: sc53_planetarium_observatory | folder: services | catalogue: none
+- APPROVE: sc56_science_planetarium | folder: services | catalogue: none
+- APPROVE: sc55_grand_civic_aquarium | folder: services | catalogue: none
+- APPROVE: l5_12_level_crossing* | folder: street_items | catalogue: none
+- APPROVE: l2_12_courtyard_apartments* | folder: homes | catalogue: {"type":"homes","density":2,"wealth":2}
+- APPROVE: sc54_civic_amphitheater | folder: parks | catalogue: none
+- APPROVE: sc53_desalination_plant | folder: services | catalogue: none
+
 ### Rejected, being redone (do not import — superseded by approved X19–X25 redos)
 - REJECT: l5_27_harbour_quay_gantry_crane
 - REJECT: l5_25_lift_bridge_*
