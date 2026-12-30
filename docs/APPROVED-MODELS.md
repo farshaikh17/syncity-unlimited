@@ -137,7 +137,7 @@ Batches 1–10 reviewed (100 models/sets total: 94 approved, 6 rejected). Redo j
 - APPROVE: l2_21_* | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2}
 - APPROVE: l5_21_* | folder: street_items | catalogue: none
 
-### Batches 11–16 (30 December — 54 new approved, 2 re-checks confirmed, 4 rejected)
+### Batches 11–17 (30 December — 64 new approved, 2 re-checks confirmed, 4 rejected)
 - Note: Re-checked `utility_water_pumping_station` (redo) and `utility_garbage_dump` (redo) — both confirmed approved.
 - APPROVE: sc78_culinary_arts_market_hall | folder: services | catalogue: none
 - APPROVE: sc77_emergency_operations_center | folder: services | catalogue: none
@@ -193,9 +193,19 @@ Batches 1–10 reviewed (100 models/sets total: 94 approved, 6 rejected). Redo j
 - APPROVE: sc58_maritime_heritage_museum | folder: services | catalogue: none
 - APPROVE: sc57_data_center_campus | folder: services | catalogue: none
 - APPROVE: l5_14_bus_depot* | folder: services | catalogue: none
+- APPROVE: x22_sc72_solar_innovation_spire* | folder: services | catalogue: none
+- APPROVE: x23_freight_yard_redo* | folder: industry | catalogue: {"type":"industry","density":2,"wealth":2}
+- APPROVE: x24_grocery_general_stores_redo* | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2}
+- APPROVE: x25_small_train_stations_redo* | folder: services | catalogue: none
+- APPROVE: utility_coal_mine_v2 | folder: industry | catalogue: {"type":"industry","density":2,"wealth":1}
+- APPROVE: farm_equipment_yard_v2 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: farm_flower_v2 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":2}
+- APPROVE: farm_fish_v2 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: farm_goat_sheep_v2 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: farm_poultry_v2 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
 - Note: `sc104_automated_logistics_megaport`, `sc105_deep_water_salvage_yard`, and `freight_port_cranes_kit` approvals above are the JOB X16–X18 redos in `Results 2` (superseding their earlier rejected v1s).
 
-### Rejected, being redone (do not import — Jobs X19–X25 in `SYNCITY QUEUE 9`)
+### Rejected, being redone (do not import — superseded by approved X19–X25 redos)
 - REJECT: l5_27_harbour_quay_gantry_crane
 - REJECT: l5_25_lift_bridge_*
 - REJECT: x12_bridge_*
@@ -204,4 +214,4 @@ Batches 1–10 reviewed (100 models/sets total: 94 approved, 6 rejected). Redo j
 - REJECT: l5_19_freight_yard*
 - REJECT: l2_19_grocery_stores*
 - REJECT: l5_18_small_train_stations*
-- Notes: Old `l5_27_harbour_quay_gantry_crane`, `l5_25_lift_bridge_*`, and `x12_bridge_*` (`x12_suspension_bridges_redo`) remain blocked so only their approved X19–X21 redos are imported. `sc72_solar_innovation_spire` rejected in Batch 11 (JOB X22). Batch 13 rejections: `l5_19_freight_yard*` (containers not aligned with JOB X15 standard — JOB X23), `l2_19_grocery_stores*` (not enough proper textures, windows, and details — JOB X24), and `l5_18_small_train_stations*` (roofs not properly aligned — JOB X25).
+- Notes: All 8 old v1 entries above remain blocked so only their approved X19–X25 redos are imported.
