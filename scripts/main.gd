@@ -198,6 +198,7 @@ func _ready() -> void:
 	add_child(windows)
 	windows.changed.connect(notices.make_room_for)
 	windows.changed.connect(advisor_panel.make_room_for)
+	windows.changed.connect(func(_window: Control) -> void: _update_guide_visibility())
 	windows.changed.connect(func(window: Control) -> void:
 		if windows.is_side_report(window):
 			toolbar.fold_tray())
@@ -327,12 +328,14 @@ func _connect_ui() -> void:
 		guide.set_build_dock_right(right)
 		windows.set_build_dock_right(right)
 		city_map.set_build_dock(right, toolbar.cards_are_open())
+		notices.set_build_dock(right, toolbar.cards_are_open())
 		if lane_panel != null:
 			lane_panel.set_build_dock_right(right)
 		_update_guide_visibility()
 		settings.save_to_file())
 	toolbar.cards_visibility_changed.connect(func(open: bool) -> void:
 		city_map.set_build_dock(settings.build_dock_right, open)
+		notices.set_build_dock(settings.build_dock_right, open)
 		if open and windows.is_side_report(windows.open_window()):
 			windows.close_open())
 	toolbar.clicked.connect(func() -> void:
@@ -792,7 +795,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
 	if key == null or not key.pressed or key.echo or main_menu.is_open():
 		return
-	if key.keycode == KEY_F5:
+	if key.keycode == KEY_ESCAPE and not _ui_hidden and _quit_dialog == null and not consequence_card.visible and not resign_panel.is_open() and (_save_failure_dialog == null or not _save_failure_dialog.visible) and windows.close_open():
+		get_viewport().set_input_as_handled()
+	elif key.keycode == KEY_F5:
 		_request_manual_save(false)
 	elif key.keycode == KEY_F12:
 		take_photo()
@@ -977,6 +982,8 @@ func bind_world(p_world: SimWorld) -> void:
 	guide.setup(sim_world, settings.show_guide)
 	guide.set_build_dock_right(settings.build_dock_right)
 	notices.setup(sim_world)
+	notices.set_build_dock(settings.build_dock_right, toolbar.cards_are_open())
+	notices.avoid_guide(guide._panel)
 	advisor_panel.setup(sim_world)
 	advisor_panel.set_build_dock_right(settings.build_dock_right)
 	news_ticker.setup(sim_world, day_night)
@@ -1010,7 +1017,8 @@ func bind_world(p_world: SimWorld) -> void:
 
 func _update_guide_visibility() -> void:
 	var adviser_window: Control = advisor_panel.get_window_control()
-	guide.set_obscured((adviser_window != null and adviser_window.visible) or
+	guide.set_obscured(windows.is_side_report(windows.open_window()) or
+		(adviser_window != null and adviser_window.visible) or
 		(lane_panel != null and lane_panel.get_window_control().visible) or
 		(settings.build_dock_right and city_map._map_panel != null and city_map._map_panel.visible))
 
@@ -1023,6 +1031,7 @@ func _update_news_visibility() -> void:
 func _watch_windows() -> void:
 	for panel: Node in [budget_panel, graph_panel, demand_panel, cheat_panel, advisor_panel, building_info_panel, vehicle_panel, person_panel, transit_panel, traffic_panel, lane_panel, world_host.panel] as Array[Node]:
 		windows.watch(panel.call("get_window_control") as Control, Callable(panel, "close"), panel not in [demand_panel, advisor_panel, lane_panel])
+	windows.watch(city_map.get_window_control(), city_map.close)
 	windows.set_build_dock_right(settings.build_dock_right)
 
 

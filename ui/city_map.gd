@@ -138,6 +138,16 @@ func set_build_dock(right: bool, drawer_open: bool) -> void:
 	_map_panel.offset_right = away + width
 
 
+func get_window_control() -> Control:
+	return _map_panel
+
+
+func close() -> void:
+	if _map_panel != null:
+		_map_panel.hide()
+		_paint_button()
+
+
 func toggle_map() -> void:
 	if _map_panel == null:
 		return
@@ -324,7 +334,14 @@ func _build_ui() -> void:
 	controls.custom_minimum_size.x = 210
 	controls.add_theme_constant_override("separation", 4)
 	row.add_child(controls)
-	controls.add_child(UiTheme.label("Map views", 15))
+	var header: HBoxContainer = HBoxContainer.new()
+	controls.add_child(header)
+	var heading: Label = UiTheme.label("Map views", 15)
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(heading)
+	var close_button: Button = UiTheme.close_button(close)
+	close_button.name = "CloseMap"
+	header.add_child(close_button)
 	_views = OptionButton.new()
 	_views.custom_minimum_size.y = 34
 	for view: Dictionary in InfoViewBar.VIEWS:

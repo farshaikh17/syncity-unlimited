@@ -361,7 +361,7 @@ class Chart extends Control:
 	func _gui_input(event: InputEvent) -> void:
 		var mm: InputEventMouseMotion = event as InputEventMouseMotion
 		if mm != null and values.size() > 1:
-			var left: float = 62.0
+			var left: float = axis_left(stat, _bounds())
 			var right: float = size.x - 12.0
 			_hover = clampi(roundi((mm.position.x - left) / (right - left) * float(values.size() - 1)), 0, values.size() - 1)
 			queue_redraw()
@@ -382,12 +382,15 @@ class Chart extends Control:
 				break
 		return Vector2(floor(lo / step) * step, ceil(hi / step) * step)
 
-	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(UiTheme.PANEL, 0.95))
-		var font: Font = UiTheme.FONT
-		if values.size() < 2:
-			draw_string(font, Vector2(20, size.y * 0.5), "Not enough history yet", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, AXIS_INK)
-			return
+	## Use the same measured gutter for drawing and pointer-to-month mapping.
+	static func axis_left(stat_key: String, bounds: Vector2) -> float:
+		var widest: float = 0.0
+		for g: int in range(5):
+			var label: String = GraphPanel.format_value(stat_key, lerpf(bounds.x, bounds.y, float(g) / 4.0))
+			widest = maxf(widest, UiTheme.FONT.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x)
+		return maxf(62.0, ceilf(widest) + 12.0)
+
+	func _bounds() -> Vector2:
 		var lo: float = values[0]
 		var hi: float = values[0]
 		for v: float in values:
@@ -395,8 +398,16 @@ class Chart extends Control:
 			hi = maxf(hi, v)
 		if lo > 0.0 and lo < hi * 0.5:
 			lo = 0.0
-		var bounds: Vector2 = nice_bounds(lo, hi)
-		var left: float = 62.0
+		return nice_bounds(lo, hi)
+
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(UiTheme.PANEL, 0.95))
+		var font: Font = UiTheme.FONT
+		if values.size() < 2:
+			draw_string(font, Vector2(20, size.y * 0.5), "Not enough history yet", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, AXIS_INK)
+			return
+		var bounds: Vector2 = _bounds()
+		var left: float = axis_left(stat, bounds)
 		var right: float = size.x - 12.0
 		var top: float = 14.0
 		var bottom: float = size.y - 26.0
@@ -405,7 +416,7 @@ class Chart extends Control:
 			var f: float = float(g) / 4.0
 			var y: float = lerpf(bottom, top, f)
 			draw_line(Vector2(left, y), Vector2(right, y), Color(1, 1, 1, 0.14), 1.0)
-			draw_string(font, Vector2(4, y + 4), GraphPanel.format_value(stat, bounds.x + span * f), HORIZONTAL_ALIGNMENT_LEFT, 56, 12, AXIS_INK)
+			draw_string(font, Vector2(4, y + 4), GraphPanel.format_value(stat, bounds.x + span * f), HORIZONTAL_ALIGNMENT_LEFT, left - 8.0, 12, AXIS_INK)
 		var pts: PackedVector2Array = PackedVector2Array()
 		var n: int = values.size()
 		var stride: int = maxi(1, n / 600)
@@ -429,16 +440,19 @@ class Chart extends Control:
 			if month % 12 == 0 and (month / 12 - first_year) % every == 0:
 				var x: float = lerpf(left, right, float(m_i) / float(n - 1))
 				draw_line(Vector2(x, bottom), Vector2(x, bottom + 4), AXIS_INK, 1.0)
-				draw_string(font, Vector2(x - 14, bottom + 18), "Yr %d" % (month / 12 + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, AXIS_INK)
+				var year_label: String = "Yr %d" % (month / 12 + 1)
+				var label_width: float = font.get_string_size(year_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+				draw_string(font, Vector2(clampf(x - label_width * 0.5, 4.0, size.x - label_width - 4.0), bottom + 18), year_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, AXIS_INK)
 		if _hover >= 0 and _hover < n:
 			var hx: float = lerpf(left, right, float(_hover) / float(n - 1))
 			var hy: float = lerpf(bottom, top, (values[_hover] - bounds.x) / span)
 			draw_line(Vector2(hx, top), Vector2(hx, bottom), Color(1, 1, 1, 0.35), 1.0)
 			draw_circle(Vector2(hx, hy), 4.0, Color.WHITE)
 			var text: String = "%s: %s" % [UiTheme.date_text(first_month + _hover), GraphPanel.format_value(stat, values[_hover])]
-			var tx: float = minf(hx + 8.0, right - 150.0)
-			draw_rect(Rect2(tx - 4, top + 2, 154, 20), Color(0, 0, 0, 0.75))
-			draw_string(font, Vector2(tx, top + 17), text, HORIZONTAL_ALIGNMENT_LEFT, 148, 13, Color.WHITE)
+			var text_width: float = ceilf(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x)
+			var tx: float = clampf(hx + 8.0, 8.0, maxf(8.0, right - text_width - 4.0))
+			draw_rect(Rect2(tx - 4, top + 2, text_width + 8.0, 20), Color(0, 0, 0, 0.75))
+			draw_string(font, Vector2(tx, top + 17), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
 
 
 ## A tiny line for the list on the left.

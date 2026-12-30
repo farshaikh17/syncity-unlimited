@@ -185,8 +185,13 @@ func _check_side_windows(viewport: SubViewport, world: SimWorld, toolbar: Bottom
 	viewport.add_child(advisers)
 	advisers.setup(world)
 	keeper.changed.connect(advisers.make_room_for)
+	var notices: Notices = Notices.new()
+	viewport.add_child(notices)
+	notices.setup(world)
+	keeper.changed.connect(notices.make_room_for)
 	for panel: CanvasLayer in [budget, graphs, cheats]:
 		keeper.watch(panel.call("get_window_control") as Control, Callable(panel, "close"), true)
+	keeper.watch(map.get_window_control(), map.close)
 	var fits: bool = true
 	for screen: Vector2i in [Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1920, 1080), Vector2i(2560, 1440)]:
 		viewport.size = screen
@@ -196,6 +201,8 @@ func _check_side_windows(viewport: SubViewport, world: SimWorld, toolbar: Bottom
 			keeper.set_build_dock_right(right)
 			toolbar.open_category("roads")
 			toolbar.fold_tray()
+			notices.set_build_dock(right, false)
+			notices.show_notice("Test warning", "A warning must remain readable when a report is open.", UiTheme.WARN)
 			for panel: CanvasLayer in [budget, graphs, cheats]:
 				panel.call("toggle_visible")
 				for i: int in range(5):
@@ -205,6 +212,14 @@ func _check_side_windows(viewport: SubViewport, world: SimWorld, toolbar: Bottom
 				var chip: Rect2 = advisers._chip.get_global_rect()
 				var inside: bool = not rect.intersects(rail) and not chip.intersects(rect) and not chip.intersects(rail) and Rect2(Vector2.ZERO, Vector2(screen)).encloses(rect) and rect.end.y <= screen.y - UiTheme.DESK_HEIGHT + 1.0
 				inside = inside and (absf(rect.position.x - UiTheme.SCREEN_EDGE) < 5.0 if right else absf(rect.end.x - screen.x + UiTheme.SCREEN_EDGE) < 5.0)
+				var notice_rect: Rect2 = notices._box.get_global_rect()
+				var notice_fit: bool = not notices._box.visible or (not notice_rect.intersects(rect) and not notice_rect.intersects(rail) and not notice_rect.intersects(chip) and Rect2(Vector2.ZERO, Vector2(screen)).encloses(notice_rect))
+				inside = inside and notice_fit
+				if panel == graphs and screen == Vector2i(1280, 720):
+					var card: Node = notices._box.get_child(0)
+					var tween: Tween = card.get_meta("notice_tween") as Tween
+					inside = inside and not notices._box.visible and not tween.is_running()
+				print("Notice clear or safely waiting: ", notice_fit, " ", notice_rect, " visible=", notices._box.visible)
 				print("Report ", panel.get_script().get_global_name(), " ", screen, " right=", right, ": ", rect, " chip ", chip, " fits ", inside)
 				fits = fits and inside
 				if panel == cheats:
@@ -213,7 +228,11 @@ func _check_side_windows(viewport: SubViewport, world: SimWorld, toolbar: Bottom
 					fits = fits and not cheats.is_open()
 				else:
 					keeper.close_open()
+			for i: int in range(3):
+				await process_frame
+			fits = fits and notices._box.visible
 			toolbar.open_category("roads")
+			notices.set_build_dock(right, true)
 			map.set_build_dock(right, true)
 			map.toggle_map()
 			for i: int in range(5):
@@ -223,8 +242,15 @@ func _check_side_windows(viewport: SubViewport, world: SimWorld, toolbar: Bottom
 			var inside: bool = not map_rect.intersects(dock) and Rect2(Vector2.ZERO, Vector2(screen)).encloses(map_rect)
 			print("Map ", screen, " right=", right, ": ", map_rect, " drawer ", dock, " fits ", inside)
 			fits = fits and inside
+			var close_map: Button = map.find_child("CloseMap", true, false) as Button
+			close_map.pressed.emit()
+			fits = fits and not map.is_map_open() and not map._map_btn.button_pressed
 			map.toggle_map()
+			graphs.toggle_visible()
+			fits = fits and not map.is_map_open() and graphs.is_open()
+			keeper.close_open()
+			fits = fits and not graphs.is_open()
 			toolbar.fold_tray()
-	for panel: Node in [keeper, budget, graphs, cheats, map, advisers]:
+	for panel: Node in [keeper, budget, graphs, cheats, map, advisers, notices]:
 		panel.free()
 	return fits
