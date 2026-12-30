@@ -123,6 +123,21 @@ func is_map_open() -> bool:
 	return _map_panel != null and _map_panel.visible
 
 
+## Keep the map clear of the rail and its open drawer, without moving its bottom button.
+func set_build_dock(right: bool, drawer_open: bool) -> void:
+	if _map_panel == null:
+		return
+	var edge: float = UiTheme.SCREEN_EDGE
+	var away: float = edge
+	if not right:
+		away += BottomToolbar.RAIL_WIDTH + BottomToolbar.DOCK_GAP
+		if drawer_open:
+			away += BottomToolbar.DRAWER_WIDTH + BottomToolbar.DOCK_GAP
+	var width: float = maxf(_map_panel.size.x, _map_panel.get_combined_minimum_size().x)
+	_map_panel.offset_left = away
+	_map_panel.offset_right = away + width
+
+
 func toggle_map() -> void:
 	if _map_panel == null:
 		return

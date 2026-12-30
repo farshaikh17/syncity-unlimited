@@ -126,6 +126,7 @@ func _check() -> void:
 			fits = fits and inside
 	lanes.free()
 	toolbar.open_category("select")
+	fits = await _check_side_windows(viewport, world, toolbar) and fits
 	controller.free()
 	# Exercise the actual Settings page at each effective logical viewport size.
 	var settings: GameSettings = GameSettings.new()
@@ -163,3 +164,67 @@ func _check() -> void:
 	print("Main screen geometry fits: ", fits)
 	viewport.free()
 	quit(0 if fits else 1)
+
+## Use real Godot containers and actual panel open/close handlers, not mock rectangles.
+func _check_side_windows(viewport: SubViewport, world: SimWorld, toolbar: BottomToolbar) -> bool:
+	var keeper: WindowKeeper = WindowKeeper.new()
+	viewport.add_child(keeper)
+	var budget: BudgetPanel = BudgetPanel.new()
+	viewport.add_child(budget)
+	budget.setup(world)
+	var graphs: GraphPanel = GraphPanel.new()
+	viewport.add_child(graphs)
+	graphs.setup(world)
+	var cheats: CheatPanel = CheatPanel.new()
+	viewport.add_child(cheats)
+	cheats.setup(world, null, null)
+	var map: CityMap = CityMap.new()
+	viewport.add_child(map)
+	map.setup(world, null)
+	var advisers: AdvisorPanel = AdvisorPanel.new()
+	viewport.add_child(advisers)
+	advisers.setup(world)
+	keeper.changed.connect(advisers.make_room_for)
+	for panel: CanvasLayer in [budget, graphs, cheats]:
+		keeper.watch(panel.call("get_window_control") as Control, Callable(panel, "close"), true)
+	var fits: bool = true
+	for screen: Vector2i in [Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1920, 1080), Vector2i(2560, 1440)]:
+		viewport.size = screen
+		for right: bool in [false, true]:
+			toolbar.set_dock_right(right)
+			advisers.set_build_dock_right(right)
+			keeper.set_build_dock_right(right)
+			toolbar.open_category("roads")
+			toolbar.fold_tray()
+			for panel: CanvasLayer in [budget, graphs, cheats]:
+				panel.call("toggle_visible")
+				for i: int in range(5):
+					await process_frame
+				var rect: Rect2 = (panel.call("get_window_control") as Control).get_global_rect()
+				var rail: Rect2 = toolbar._dock_panel.get_global_rect()
+				var chip: Rect2 = advisers._chip.get_global_rect()
+				var inside: bool = not rect.intersects(rail) and not chip.intersects(rect) and not chip.intersects(rail) and Rect2(Vector2.ZERO, Vector2(screen)).encloses(rect) and rect.end.y <= screen.y - UiTheme.DESK_HEIGHT + 1.0
+				inside = inside and (absf(rect.position.x - UiTheme.SCREEN_EDGE) < 5.0 if right else absf(rect.end.x - screen.x + UiTheme.SCREEN_EDGE) < 5.0)
+				print("Report ", panel.get_script().get_global_name(), " ", screen, " right=", right, ": ", rect, " chip ", chip, " fits ", inside)
+				fits = fits and inside
+				if panel == cheats:
+					var close: Button = cheats.find_child("CloseCheats", true, false) as Button
+					close.pressed.emit()
+					fits = fits and not cheats.is_open()
+				else:
+					keeper.close_open()
+			toolbar.open_category("roads")
+			map.set_build_dock(right, true)
+			map.toggle_map()
+			for i: int in range(5):
+				await process_frame
+			var map_rect: Rect2 = map._map_panel.get_global_rect()
+			var dock: Rect2 = toolbar._root_box.get_global_rect()
+			var inside: bool = not map_rect.intersects(dock) and Rect2(Vector2.ZERO, Vector2(screen)).encloses(map_rect)
+			print("Map ", screen, " right=", right, ": ", map_rect, " drawer ", dock, " fits ", inside)
+			fits = fits and inside
+			map.toggle_map()
+			toolbar.fold_tray()
+	for panel: Node in [keeper, budget, graphs, cheats, map, advisers]:
+		panel.free()
+	return fits

@@ -198,6 +198,9 @@ func _ready() -> void:
 	add_child(windows)
 	windows.changed.connect(notices.make_room_for)
 	windows.changed.connect(advisor_panel.make_room_for)
+	windows.changed.connect(func(window: Control) -> void:
+		if windows.is_side_report(window):
+			toolbar.fold_tray())
 	AudioMixer.ensure_buses()
 	sfx = Sfx.new()
 	add_child(sfx)
@@ -322,10 +325,16 @@ func _connect_ui() -> void:
 		settings.build_dock_right = right
 		advisor_panel.set_build_dock_right(right)
 		guide.set_build_dock_right(right)
+		windows.set_build_dock_right(right)
+		city_map.set_build_dock(right, toolbar.cards_are_open())
 		if lane_panel != null:
 			lane_panel.set_build_dock_right(right)
 		_update_guide_visibility()
 		settings.save_to_file())
+	toolbar.cards_visibility_changed.connect(func(open: bool) -> void:
+		city_map.set_build_dock(settings.build_dock_right, open)
+		if open and windows.is_side_report(windows.open_window()):
+			windows.close_open())
 	toolbar.clicked.connect(func() -> void:
 		sfx.play("click")
 		cheat_panel.close())
@@ -978,6 +987,7 @@ func bind_world(p_world: SimWorld) -> void:
 	undo_bar.setup(sim_world)
 	plan_bar.setup(sim_world, tool_controller, camera_rig, plan_view)
 	city_map.setup(sim_world, camera_rig, info_view_overlay)
+	city_map.set_build_dock(settings.build_dock_right, toolbar.cards_are_open())
 	info_view_bar.map_toggle = city_map.toggle_map
 	city_map.set_time_mode(settings.time_of_day_mode)
 	camera_bookmarks.setup(camera_rig, sim_world.seed_value)
@@ -1012,7 +1022,8 @@ func _update_news_visibility() -> void:
 
 func _watch_windows() -> void:
 	for panel: Node in [budget_panel, graph_panel, demand_panel, cheat_panel, advisor_panel, building_info_panel, vehicle_panel, person_panel, transit_panel, traffic_panel, lane_panel, world_host.panel] as Array[Node]:
-		windows.watch(panel.call("get_window_control") as Control, Callable(panel, "close"))
+		windows.watch(panel.call("get_window_control") as Control, Callable(panel, "close"), panel not in [demand_panel, advisor_panel, lane_panel])
+	windows.set_build_dock_right(settings.build_dock_right)
 
 
 ## Middle of what has been built, or good building land when the map is empty.

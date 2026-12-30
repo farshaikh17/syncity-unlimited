@@ -183,6 +183,7 @@ func _show_faces() -> void:
 			_chip_label.text = "To-do list · %d" % todo
 		else:
 			_chip_label.text = "Advisers · All looks good"
+		_place_chip.call_deferred()
 	if _new_button != null:
 		_new_button.text = "New tips (%d)" % count
 		_new_button.disabled = _advisers.tips_silenced
@@ -589,7 +590,7 @@ func set_build_dock_right(right: bool) -> void:
 
 
 ## Keep the always-available adviser entry beside, rather than on top of,
-## a right-docked report when the rail is on the left.
+## a side-docked report when the rail moves.
 func make_room_for(window: Control) -> void:
 	if is_instance_valid(_avoid_window) and _avoid_window.resized.is_connected(_place_chip):
 		_avoid_window.resized.disconnect(_place_chip)
@@ -600,19 +601,27 @@ func make_room_for(window: Control) -> void:
 
 
 func _place_chip() -> void:
-	if _chip == null:
+	if _chip == null or not _chip.is_inside_tree():
 		return
-	var width: float = maxf(_chip.size.x, _chip.get_combined_minimum_size().x)
 	var edge: float = UiTheme.SCREEN_EDGE
+	var available: float = _chip.get_viewport_rect().size.x
+	var away: float = edge
+	if is_instance_valid(_avoid_window) and _avoid_window != _panel and _avoid_window.is_visible_in_tree():
+		var bounds: Rect2 = _avoid_window.get_global_rect()
+		away = maxf(edge, bounds.end.x + edge) if _build_dock_right else maxf(edge, Notices.distance_from_right(bounds, available))
+	# Keep the bulb accessible in the narrow strip beside a wide graph.
+	_chip_label.show()
+	var width: float = _chip.get_combined_minimum_size().x
+	var room: float = available - away - BottomToolbar.RAIL_WIDTH - 2.0 * edge
+	if width > room:
+		_chip_label.hide()
+		width = _chip.get_combined_minimum_size().x
 	if not _build_dock_right:
-		var away: float = edge
-		if is_instance_valid(_avoid_window) and _avoid_window != _panel and _avoid_window.is_visible_in_tree():
-			away = maxf(edge, Notices.distance_from_right(_avoid_window.get_global_rect(), _avoid_window.get_viewport_rect().size.x))
 		_chip.offset_right = -away
 		_chip.offset_left = -away - width
 	else:
-		_chip.offset_left = edge
-		_chip.offset_right = edge + width
+		_chip.offset_left = away
+		_chip.offset_right = away + width
 
 
 func _restyle_advisers() -> void:

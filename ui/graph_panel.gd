@@ -207,6 +207,7 @@ func _build_ui() -> void:
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	add_child(_panel)
+	_panel.resized.connect(func() -> void: _center_vertically.call_deferred())
 	var root: VBoxContainer = VBoxContainer.new()
 	root.add_theme_constant_override("separation", 8)
 	_panel.add_child(root)
@@ -309,8 +310,16 @@ func _resize_graph() -> void:
 	_summary.custom_minimum_size.x = chart_min.x
 	_stat_scroll.custom_minimum_size = Vector2(283, chart_min.y + 54.0)
 	_timeline.custom_minimum_size = Vector2(chart_min.x + 295.0, chart_min.y + 54.0)
-	# Reapply the right dock after resizing; minimum size changes alone only grow a Control.
+	# Reapply the side dock after resizing; minimum size changes alone only grow a Control.
 	_panel.set_deferred("size", Vector2.ZERO)
+	_center_vertically.call_deferred()
+
+
+func _center_vertically() -> void:
+	if _panel == null or not _panel.is_inside_tree():
+		return
+	var height: float = _panel.get_viewport_rect().size.y
+	_panel.position.y = (height + UiTheme.TOP_HEIGHT - UiTheme.DESK_HEIGHT - _panel.size.y) * 0.5
 
 
 func _refresh_palette() -> void:

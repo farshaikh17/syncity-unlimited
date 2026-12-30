@@ -173,24 +173,36 @@ func _build_ui() -> void:
 	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
 	_panel.anchor_left = 1.0
 	_panel.anchor_right = 1.0
-	_panel.anchor_top = 1.0
-	_panel.anchor_bottom = 1.0
-	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_panel.anchor_top = 0.0
+	_panel.anchor_bottom = 0.0
+	_panel.grow_vertical = Control.GROW_DIRECTION_END
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_panel.offset_left = -438.0
 	_panel.offset_right = -10.0
-	_panel.offset_bottom = -UiTheme.DESK_HEIGHT - 8.0
+	_panel.offset_top = UiTheme.WINDOW_TOP
+	_panel.offset_bottom = UiTheme.WINDOW_TOP
 	_panel.visible = false
 	root.add_child(_panel)
+	_panel.minimum_size_changed.connect(func() -> void:
+		if _panel.visible:
+			_fit_panel.call_deferred())
 	_panel.visibility_changed.connect(func() -> void:
 		if _panel.visible:
-			_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14)))
+			_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
+			_fit_panel.call_deferred())
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override("separation", 6)
 	box.custom_minimum_size = Vector2(400, 0)
 	_panel.add_child(box)
 	var title: Label = UiTheme.label("Cheats", 20)
 	title.remove_theme_color_override("font_color")
-	box.add_child(title)
+	var header: HBoxContainer = HBoxContainer.new()
+	box.add_child(header)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	var close_button: Button = UiTheme.close_button(close)
+	close_button.name = "CloseCheats"
+	header.add_child(close_button)
 	_eligibility = UiTheme.label("", 14, UiTheme.WARN)
 	_eligibility.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_eligibility)
@@ -280,6 +292,13 @@ func _update_eligibility() -> void:
 func _resize_scroll() -> void:
 	var height: float = get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0
 	_scroll.custom_minimum_size.y = clampf(height - UiTheme.TOP_HEIGHT - UiTheme.DESK_HEIGHT - 165.0, 150.0, 510.0)
+	_fit_panel.call_deferred()
+
+
+## Wrapped labels get their real line count after the hidden panel opens.
+func _fit_panel() -> void:
+	if _panel != null and _panel.visible:
+		_panel.size = _panel.get_combined_minimum_size()
 
 
 func _quiet_label(text: String, font_size: int) -> Label:
