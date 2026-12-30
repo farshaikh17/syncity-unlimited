@@ -68,6 +68,7 @@ var undo_history: UndoHistory
 var road_wear: RoadWear = RoadWear.new()
 var fires: FireSystem
 var aging: AgingSystem
+var hospital_growth: HospitalGrowthSystem = HospitalGrowthSystem.new()
 var wide: WideWorld
 var advisors: Advisors
 ## Technology research (V3-700, V3-701): branches such as nuclear, solar, wind, hydro,
@@ -263,6 +264,8 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.WATERFRONT, func(payload: Dictionary) -> bool:
 		return waterfront.place(self, payload["tile"] as Vector2i, int(payload.get("kind", 0))))
 	command_bus.register_handler(CommandBus.CommandType.PLANT_TREES, _handle_plant_trees)
+	command_bus.register_handler(CommandBus.CommandType.UPGRADE_HOSPITAL, _handle_upgrade_hospital)
+	command_bus.register_handler(CommandBus.CommandType.CANCEL_HOSPITAL_UPGRADE, _handle_cancel_hospital_upgrade)
 	wide.setup(self)
 
 
@@ -522,6 +525,7 @@ func _step_monthly_sliced(day_in_month: int, part: int) -> bool:
 			if part == 0:
 				month_count += 1
 				waterfront.step_month(self)
+				hospital_growth.step_month(self)
 				budget.collect_taxes(self)
 			elif part == 1:
 				budget.step_month(self, true)
@@ -655,6 +659,7 @@ func _step_monthly() -> void:
 	NoiseSystem.step_month(self)
 	LandValueSystem.step_month(self)
 	waterfront.step_month(self)
+	hospital_growth.step_month(self)
 	CrimeSystem.step_month(self)
 	DesirabilitySystem.step_month(self)
 	civics.step_month(self)
@@ -888,7 +893,10 @@ func _handle_place_service(payload: Dictionary) -> bool:
 			return false
 		funds -= cost + deposits.take_materials(self, services.get_def(service_id))
 		_clear_lots_under(tile, services.get_def(service_id))
-		services.add_coverage_of(services.get_next_id() - 1, self)
+		var placed_sid: int = services.get_next_id() - 1
+		services.add_coverage_of(placed_sid, self)
+		if service_id == "hospital":
+			hospital_growth.register_hospital(placed_sid, tile, self)
 		if float(services.get_def(service_id).get("landmark_jobs", 0.0)) > 0.0:
 			traffic.dirty = true # its jobs open for commuters
 		services_changed.emit()
@@ -1046,6 +1054,10 @@ func _handle_bulldoze(payload: Dictionary) -> bool:
 		utilities_changed.emit()
 	if removed_srv:
 		traffic.dirty = true
+		for sid_v: Variant in hospital_growth.hospitals.keys():
+			var sid: int = int(sid_v)
+			if not services.service_buildings.has(sid):
+				hospital_growth.remove_hospital(sid)
 	if removed_srv or not removed_roads.is_empty():
 		services.refresh_soon(self)
 		services_changed.emit()
@@ -1214,3 +1226,41 @@ func _paint_zone_rect(rect: Rect2i, zone_type: int) -> bool:
 				zone_layer.set_value(x, y, float(zone_type))
 				changed_any = true
 	return changed_any
+
+
+func _handle_upgrade_hospital(payload: Dictionary) -> bool:
+	var tile: Vector2i = payload.get("tile", Vector2i(-1, -1)) as Vector2i
+	if tile.x < 0 or tile.y < 0 or tile.x >= width or tile.y >= height:
+		return _fail_action("Tile out of bounds")
+	var i: int = tile.y * width + tile.x
+	var sid: int = services.tile_to_service[i]
+	if sid <= 0:
+		return _fail_action("No hospital on this tile")
+	var res: Dictionary = hospital_growth.start_upgrade(sid, self)
+	if not bool(res.get("ok", false)):
+		return _fail_action(str(res.get("reason", "Cannot upgrade hospital")))
+	services_changed.emit()
+	return true
+
+
+func _handle_cancel_hospital_upgrade(payload: Dictionary) -> bool:
+	var tile: Vector2i = payload.get("tile", Vector2i(-1, -1)) as Vector2i
+	if tile.x < 0 or tile.y < 0 or tile.x >= width or tile.y >= height:
+		return _fail_action("Tile out of bounds")
+	var i: int = tile.y * width + tile.x
+	var sid: int = services.tile_to_service[i]
+	if sid <= 0:
+		return _fail_action("No hospital on this tile")
+	var res: Dictionary = hospital_growth.cancel_upgrade(sid, self)
+	if not bool(res.get("ok", false)):
+		return _fail_action(str(res.get("reason", "No active upgrade to cancel")))
+	services_changed.emit()
+	return true
+
+
+func get_hospital_inspection(tile: Vector2i) -> Dictionary:
+	var h: HospitalGrowth = hospital_growth.get_hospital_at(tile, self)
+	if h == null:
+		return {}
+	return h.get_snapshot()
+

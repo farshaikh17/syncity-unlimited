@@ -1,7 +1,7 @@
 class_name HospitalGrowth
 extends RefCounted
 ## One hospital that is upgraded in five steps, against several small clinics.
-## Not used by the game yet.
+## Enhanced for living city: scales patients, wings, and ambulance fleets.
 
 const LEVEL_SPECS: Array[Dictionary] = [
 	{"level": 1, "name": "Community Hospital",      "capacity": 1000,  "land": 4,  "cost": 12000, "build_months": 3, "upkeep": 420,  "radius": 18.0},
@@ -10,6 +10,30 @@ const LEVEL_SPECS: Array[Dictionary] = [
 	{"level": 4, "name": "Regional Medical Center", "capacity": 7500,  "land": 12, "cost": 42000, "build_months": 6, "upkeep": 2380, "radius": 68.0},
 	{"level": 5, "name": "Grand City Hospital",     "capacity": 10000, "land": 16, "cost": 55000, "build_months": 7, "upkeep": 3000, "radius": 120.0},
 ]
+
+const LEVEL_WINGS: Dictionary = {
+	1: ["Outpatient & Urgent Care"],
+	2: ["Outpatient & Urgent Care", "Surgical Wing"],
+	3: ["Outpatient & Urgent Care", "Surgical Wing", "Intensive Care (ICU) & Maternity Wing"],
+	4: ["Outpatient & Urgent Care", "Surgical Wing", "Intensive Care (ICU) & Maternity Wing", "Diagnostic Imaging & Oncology Wing"],
+	5: ["Outpatient & Urgent Care", "Surgical Wing", "Intensive Care (ICU) & Maternity Wing", "Diagnostic Imaging & Oncology Wing", "Trauma Center & Research Wing"],
+}
+
+const AMBULANCES_BY_LEVEL: Dictionary = {
+	1: 1,
+	2: 2,
+	3: 3,
+	4: 4,
+	5: 6,
+}
+
+const HOSPITAL_PLACES_BY_LEVEL: Dictionary = {
+	1: 750,
+	2: 1800,
+	3: 3600,
+	4: 5500,
+	5: 8000,
+}
 
 const CLINIC_CAPACITY: int = 1000
 const CLINIC_LAND: int = 2
@@ -38,6 +62,14 @@ var _pending_upgrade_land: int = 0
 var _total_invested: int = 12000
 var _months_active: int = 0
 
+var extensions_attached: Array = []
+var active_ambulances: int = 0
+var last_demand: int = 0
+var last_served: int = 0
+var last_unserved: int = 0
+var last_load_ratio: float = 0.0
+var total_served: int = 0
+
 
 func _init(pos_x: float = 0.0, pos_y: float = 0.0, start_built: bool = true, city_max_radius: float = 120.0) -> void:
 	_x = 0.0 if (is_nan(pos_x) or is_inf(pos_x)) else pos_x
@@ -53,6 +85,13 @@ func _init(pos_x: float = 0.0, pos_y: float = 0.0, start_built: bool = true, cit
 	_pending_upgrade_land = 0 if _operational else int(LEVEL_SPECS[0]["land"])
 	_total_invested = int(LEVEL_SPECS[0]["cost"])
 	_months_active = 0
+	extensions_attached = []
+	active_ambulances = 0
+	last_demand = 0
+	last_served = 0
+	last_unserved = 0
+	last_load_ratio = 0.0
+	total_served = 0
 
 
 func _spec(lvl: int) -> Dictionary:
@@ -62,6 +101,14 @@ func _spec(lvl: int) -> Dictionary:
 
 func level() -> int:
 	return _level
+
+
+func name() -> String:
+	return str(_spec(_level)["name"])
+
+
+func target_level() -> int:
+	return _target_level
 
 
 func is_operational() -> bool:
@@ -77,9 +124,25 @@ func months_remaining() -> int:
 
 
 func capacity() -> int:
+	return effective_capacity()
+
+
+func effective_capacity() -> int:
 	if not _operational:
 		return 0
-	return int(_spec(_level)["capacity"])
+	var base_cap: int = int(_spec(_level)["capacity"])
+	var bonus_pct: float = 0.0
+	for ext_v: Variant in extensions_attached:
+		var ext: Dictionary = ext_v as Dictionary
+		var eid: String = str(ext.get("id", ""))
+		match eid:
+			"ward":
+				bonus_pct += 0.35
+			"icu_wing":
+				bonus_pct += 0.25
+			"pediatric_wing":
+				bonus_pct += 0.20
+	return base_cap + roundi(float(base_cap) * bonus_pct)
 
 
 func land_tiles() -> int:
@@ -89,16 +152,171 @@ func land_tiles() -> int:
 func monthly_upkeep() -> int:
 	if not _operational:
 		return 0
-	return int(_spec(_level)["upkeep"])
+	var base_upkeep: int = int(_spec(_level)["upkeep"])
+	var ext_upkeep: int = 0
+	for ext_v: Variant in extensions_attached:
+		var ext: Dictionary = ext_v as Dictionary
+		var eid: String = str(ext.get("id", ""))
+		match eid:
+			"ward":
+				ext_upkeep += 75
+			"ambulance_bay":
+				ext_upkeep += 55
+			"helipad":
+				ext_upkeep += 160
+			"icu_wing":
+				ext_upkeep += 110
+			"pediatric_wing":
+				ext_upkeep += 90
+	return base_upkeep + ext_upkeep
 
 
 func coverage_radius() -> float:
+	return effective_radius()
+
+
+func effective_radius() -> float:
 	if not _operational:
 		return 0.0
 	var base_r: float = float(_spec(_level)["radius"])
 	if _level >= LEVEL_SPECS.size():
-		return maxf(base_r, _city_max_radius)
-	return base_r
+		base_r = maxf(base_r, _city_max_radius)
+	var add_r: float = 0.0
+	for ext_v: Variant in extensions_attached:
+		var ext: Dictionary = ext_v as Dictionary
+		var eid: String = str(ext.get("id", ""))
+		match eid:
+			"ambulance_bay":
+				add_r += 6.0
+			"helipad":
+				add_r += 16.0
+	return base_r + add_r
+
+
+func ambulances_capacity() -> int:
+	if not _operational:
+		return 0
+	var base_fleet: int = int(AMBULANCES_BY_LEVEL.get(_level, 1))
+	var extra_fleet: int = 0
+	for ext_v: Variant in extensions_attached:
+		var ext: Dictionary = ext_v as Dictionary
+		var eid: String = str(ext.get("id", ""))
+		match eid:
+			"ambulance_bay":
+				extra_fleet += 2
+			"helipad":
+				extra_fleet += 1
+	return base_fleet + extra_fleet
+
+
+func ambulances_available() -> int:
+	return maxi(0, ambulances_capacity() - active_ambulances)
+
+
+func dispatch_ambulance() -> bool:
+	if active_ambulances < ambulances_capacity():
+		active_ambulances += 1
+		return true
+	return false
+
+
+func return_ambulance() -> void:
+	active_ambulances = maxi(0, active_ambulances - 1)
+
+
+func hospital_places() -> int:
+	if not _operational:
+		return 0
+	var base_places: int = int(HOSPITAL_PLACES_BY_LEVEL.get(_level, 750))
+	var bonus_pct: float = 0.0
+	for ext_v: Variant in extensions_attached:
+		var ext: Dictionary = ext_v as Dictionary
+		var eid: String = str(ext.get("id", ""))
+		match eid:
+			"ward":
+				bonus_pct += 0.30
+			"icu_wing":
+				bonus_pct += 0.25
+			"pediatric_wing":
+				bonus_pct += 0.15
+	return base_places + roundi(float(base_places) * bonus_pct)
+
+
+func wings() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var clinical_names: Array = LEVEL_WINGS.get(_level, LEVEL_WINGS[1]) as Array
+	for w_name: Variant in clinical_names:
+		out.append({
+			"name": str(w_name),
+			"type": "clinical",
+			"description": "Integrated departmental wing for acute patient treatment",
+			"capacity_bonus": 0,
+			"places_bonus": 0,
+			"ambulances_bonus": 0,
+		})
+	for ext_v: Variant in extensions_attached:
+		var ext: Dictionary = ext_v as Dictionary
+		var eid: String = str(ext.get("id", ""))
+		match eid:
+			"ward":
+				out.append({
+					"name": "Ward Annex",
+					"type": "modular",
+					"description": "Extra patient beds (+35% capacity, +30% places)",
+					"capacity_bonus": 350,
+					"places_bonus": 225,
+					"ambulances_bonus": 0,
+				})
+			"ambulance_bay":
+				out.append({
+					"name": "Ambulance Bay Wing",
+					"type": "modular",
+					"description": "Rapid vehicle dispatch bay (+2 ambulances, +6 tile reach)",
+					"capacity_bonus": 0,
+					"places_bonus": 0,
+					"ambulances_bonus": 2,
+				})
+			"helipad":
+				out.append({
+					"name": "Emergency Helipad",
+					"type": "modular",
+					"description": "Rooftop air trauma transport (+1 air ambulance, +16 tile reach)",
+					"capacity_bonus": 0,
+					"places_bonus": 0,
+					"ambulances_bonus": 1,
+				})
+			"icu_wing":
+				out.append({
+					"name": "Intensive Care Unit Annex",
+					"type": "modular",
+					"description": "Life support systems (+25% capacity, +25% places)",
+					"capacity_bonus": 250,
+					"places_bonus": 180,
+					"ambulances_bonus": 0,
+				})
+			"pediatric_wing":
+				out.append({
+					"name": "Children & Family Wing",
+					"type": "modular",
+					"description": "Dedicated pediatric healthcare (+20% capacity)",
+					"capacity_bonus": 200,
+					"places_bonus": 110,
+					"ambulances_bonus": 0,
+				})
+			_:
+				out.append({
+					"name": eid.capitalize(),
+					"type": "modular",
+					"description": "Building extension",
+					"capacity_bonus": 0,
+					"places_bonus": 0,
+					"ambulances_bonus": 0,
+				})
+	return out
+
+
+func wings_count() -> int:
+	return wings().size()
 
 
 func total_invested() -> int:
@@ -197,15 +415,25 @@ func step_month() -> Dictionary:
 
 func serve_patients(patient_demand: int) -> Dictionary:
 	var demand: int = clampi(patient_demand, 0, MAX_PATIENTS_INPUT)
-	var cap: int = capacity()
+	var cap: int = effective_capacity()
 	var served: int = mini(demand, cap)
 	var unserved: int = maxi(0, demand - cap)
 	var load_ratio: float = (float(demand) / float(cap)) if cap > 0 else (1.0 if demand > 0 else 0.0)
+
+	last_demand = demand
+	last_served = served
+	last_unserved = unserved
+	last_load_ratio = load_ratio
+	total_served += served
+
 	return {
 		"demand": demand,
 		"served": served,
 		"unserved": unserved,
 		"load_ratio": load_ratio,
+		"wings_count": wings_count(),
+		"ambulances": ambulances_capacity(),
+		"total_patients_served": total_served,
 	}
 
 
@@ -232,6 +460,32 @@ func effectiveness_at_point(px: float, py: float) -> float:
 	return effectiveness_at_distance(dist)
 
 
+func get_snapshot() -> Dictionary:
+	return {
+		"level": _level,
+		"name": name(),
+		"capacity": effective_capacity(),
+		"patients_demand": last_demand,
+		"patients_served": last_served,
+		"patients_unserved": last_unserved,
+		"load_ratio": last_load_ratio,
+		"total_patients_served": total_served,
+		"wings": wings(),
+		"wings_count": wings_count(),
+		"ambulances_capacity": ambulances_capacity(),
+		"ambulances_active": active_ambulances,
+		"ambulances_available": ambulances_available(),
+		"coverage_radius": effective_radius(),
+		"upkeep": monthly_upkeep(),
+		"operational": _operational,
+		"upgrading": _upgrading,
+		"target_level": _target_level,
+		"months_remaining": _months_remaining,
+		"total_invested": _total_invested,
+		"next_upgrade": next_upgrade_requirements(),
+	}
+
+
 func to_dict() -> Dictionary:
 	return {
 		"x": _x,
@@ -246,6 +500,13 @@ func to_dict() -> Dictionary:
 		"pending_upgrade_land": _pending_upgrade_land,
 		"total_invested": _total_invested,
 		"months_active": _months_active,
+		"extensions_attached": extensions_attached.duplicate(true),
+		"active_ambulances": active_ambulances,
+		"last_demand": last_demand,
+		"last_served": last_served,
+		"last_unserved": last_unserved,
+		"last_load_ratio": last_load_ratio,
+		"total_served": total_served,
 	}
 
 
@@ -284,6 +545,16 @@ static func from_dict(data: Dictionary) -> HospitalGrowth:
 
 	h._total_invested = maxi(0, int(data.get("total_invested", int(LEVEL_SPECS[0]["cost"]))))
 	h._months_active = maxi(0, int(data.get("months_active", 0)))
+
+	var raw_ext: Array = data.get("extensions_attached", []) as Array
+	h.extensions_attached = raw_ext.duplicate(true)
+	h.active_ambulances = maxi(0, int(data.get("active_ambulances", 0)))
+	h.last_demand = maxi(0, int(data.get("last_demand", 0)))
+	h.last_served = maxi(0, int(data.get("last_served", 0)))
+	h.last_unserved = maxi(0, int(data.get("last_unserved", 0)))
+	h.last_load_ratio = maxf(0.0, float(data.get("last_load_ratio", 0.0)))
+	h.total_served = maxi(0, int(data.get("total_served", 0)))
+
 	return h
 
 
