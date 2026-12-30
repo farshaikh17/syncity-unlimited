@@ -39,6 +39,9 @@ static func model_folder(building_id: String) -> String:
 	var folders: Dictionary = OwnerBuildingTable.catalogue().get("folders", {}) as Dictionary
 	if folders.has(building_id):
 		return str(folders[building_id]).trim_prefix(ROOT)
+	var imported: String = ModelDefs.folder_of_model(building_id)
+	if not imported.is_empty():
+		return imported
 	if building_id.begins_with("Street_"):
 		return "street_buildings"
 	if building_id.begins_with("suburban_house"):
