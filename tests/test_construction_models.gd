@@ -41,4 +41,16 @@ static func run(assert_fn: Callable) -> void:
 	shop["zone_cat"] = Zones.Category.COMMERCIAL
 	view._construction_end_day[8] = world.tick_count + BuildingView.CONSTRUCTION_DAYS
 	assert_fn.call(view.construction_stage_of(shop) == -1, "A shop under construction keeps the scaffolding, not the home stages")
+
+	# A home damaged by a disaster is the damaged cottage; a finished, undamaged one is not.
+	var hit: Dictionary = b.duplicate()
+	hit["abandoned"] = true
+	hit["damaged"] = true
+	assert_fn.call(view._owner_model_for(hit) == BuildingView.DAMAGED_HOME, "A damaged small home is drawn as the damaged cottage")
+	hit.erase("damaged")
+	assert_fn.call(view._owner_model_for(hit) == "", "An abandoned home that is not damaged keeps the faded look")
+	var tower: Dictionary = hit.duplicate()
+	tower["damaged"] = true
+	tower["density"] = 3
+	assert_fn.call(view._owner_model_for(tower) != BuildingView.DAMAGED_HOME, "A damaged tower is not drawn as a cottage")
 	view.free()

@@ -31,6 +31,7 @@ var use_owner_buildings: bool = true
 ## The approved building-stage models of a small home (construction_small_home, _s2, _s3, _s4): a new home under construction
 ## shows them one after the other instead of the finished house.
 const HOME_STAGES: Array[String] = ["construction_small_home", "construction_small_home_s2", "construction_small_home_s3", "construction_small_home_s4"]
+const DAMAGED_HOME: String = "damaged_home_cottage_sample"
 var _stage_drawn: Dictionary = {} # building_id -> stage index being drawn
 var _green_roofs: bool = false
 var _facade_material: ShaderMaterial
@@ -319,6 +320,10 @@ func _mesh_params(b: Dictionary, chunk: Vector2i, dense: bool) -> Dictionary:
 
 ## The new brick model a home, shop or office gets, or "" when it keeps its old model (other city looks, industry, services, abandoned).
 func _owner_model_for(b: Dictionary) -> String:
+	# A small home a disaster has damaged is drawn as the approved damaged cottage until somebody moves back in.
+	if use_owner_buildings and bool(b.get("damaged", false)) and int(b.get("zone_cat", 0)) == Zones.Category.RESIDENTIAL and int(b.get("density", 1)) == 1 \
+			and not OwnerModels.street_building(DAMAGED_HOME).is_empty():
+		return DAMAGED_HOME
 	if not use_owner_buildings or bool(b.get("abandoned", false)) or not OwnerBuildingTable.theme_allowed(str(b.get("theme", ""))):
 		return ""
 	var zone_cat: int = int(b.get("zone_cat", 0))
@@ -397,7 +402,7 @@ func owner_parts_for(b: Dictionary, model_id: String) -> Array[Dictionary]:
 	var previous_id: String = ""
 	for k: int in range(slots):
 		var id: String = model_id
-		if k > 0 and not HOME_STAGES.has(model_id):
+		if k > 0 and not HOME_STAGES.has(model_id) and model_id != DAMAGED_HOME:
 			# The same model is never put twice side by side: pick again (a few tries) when it would be.
 			for attempt: int in range(5):
 				id = OwnerBuildingTable.pick_loadable(int(b.get("zone_cat", 1)), density, int(b.get("tier", 1)), kind, false, bid, k + 1 + attempt * 17, float(b.get("height_m", -1.0)), _plot_tiles(b))
