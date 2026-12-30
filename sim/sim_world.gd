@@ -139,6 +139,8 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	building_registry = BuildingRegistry.new()
 	utilities = UtilitiesSystem.new(width, height)
 	services = ServicesSystem.new(width, height)
+	if options != null and options.service_road_coverage:
+		services.follow_roads = true
 	traffic = TrafficSystem.new()
 	road_graph.renumbered.connect(func() -> void: traffic.follow_roads(road_graph))
 	transit = TransitSystem.new()
@@ -405,6 +407,22 @@ func set_next_building_id(val: int) -> void:
 
 func get_service_upkeep() -> int:
 	return services.total_upkeep()
+
+
+func get_service_road_distance(service_ref: Variant, target_tile: Vector2i) -> float:
+	return services.get_road_distance(service_ref, target_tile, self)
+
+
+func get_service_travel_minutes(service_ref: Variant, target_tile: Vector2i) -> float:
+	return services.get_service_travel_minutes(service_ref, target_tile, self)
+
+
+func is_service_road_connected(service_ref: Variant, target_tile: Vector2i) -> bool:
+	return services.is_road_connected(service_ref, target_tile, self)
+
+
+func recompute_road_coverage() -> void:
+	services.recompute_road_coverage(self)
 
 
 ## Returns true when this day's work comes in DAY_PARTS slices, false when it is done in one.
