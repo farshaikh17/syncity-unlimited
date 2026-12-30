@@ -14,7 +14,16 @@ Tracking import of approved models from docs/APPROVED-MODELS.md (origin/main bra
 - dt_09_prisma_square - imported
 - dt_10_citadel_north - imported
 
-## Sports (b7_sports_grounds sets 1 & 2, softball ground v1) - PENDING
+## Sports (b7_sports_grounds sets 1 & 2, softball ground v1) - COMPLETED ✅
+- b7_athletics_track - imported
+- b7_baseball_field - imported
+- b7_basketball_court - imported
+- b7_cricket_ground - imported
+- b7_football_ground - imported
+- b7_swimming_pool - imported
+- b7_tennis_court - imported
+- b7_volleyball_court - imported
+- softball_ground_v1 - imported
 
 ## Places of Worship (b6) - COMPLETED ✅
 - b6_buddhist_temple - imported
