@@ -14,10 +14,10 @@ const VIEWS: Array[Dictionary] = [
 	{"label": "Traffic", "mode": InfoViewOverlay.ViewMode.TRAFFIC, "text": "Red roads are too full. Use wider roads or a second way", "key": [[Color(0.2, 0.85, 0.3), "Free"], [Color(0.95, 0.15, 0.15), "Full"]]},
 	{"label": "Walking", "mode": InfoViewOverlay.ViewMode.FOOT, "text": "Where people walk to shops, schools, parks and stops", "key": [[Color(0.75, 0.75, 0.75), "Quiet"], [Color(0.62, 0.16, 0.85), "Busy"]]},
 	{"label": "Crime", "mode": InfoViewOverlay.ViewMode.CRIME, "text": "Police stations bring it down", "key": [[Color(0.2, 0.5, 0.85), "Safe"], [Color(0.95, 0.15, 0.15), "High crime"]]},
-	{"label": "Police", "mode": InfoViewOverlay.ViewMode.POLICE, "text": "How well police reach each place", "key": [[Color(0.15, 0.45, 0.98), "Well covered"], [Color(0.25, 0.25, 0.25), "Not covered"]]},
-	{"label": "Fire", "mode": InfoViewOverlay.ViewMode.FIRE, "text": "How well the fire service reaches each place", "key": [[Color(0.98, 0.35, 0.15), "Well covered"], [Color(0.25, 0.25, 0.25), "Not covered"]]},
-	{"label": "Health", "mode": InfoViewOverlay.ViewMode.HEALTH, "text": "How well clinics reach each place", "key": [[Color(0.95, 0.95, 0.95), "Well covered"], [Color(0.25, 0.25, 0.25), "Not covered"]]},
-	{"label": "Schools", "mode": InfoViewOverlay.ViewMode.EDUCATION, "text": "How well schools reach each place", "key": [[Color(0.98, 0.72, 0.15), "Well covered"], [Color(0.25, 0.25, 0.25), "Not covered"]]},
+	{"label": "Police", "mode": InfoViewOverlay.ViewMode.POLICE, "text": "Police reach. Buildings show why help is weak", "key": [[InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.COVERED], "Covered"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.TOO_FAR], "Too far"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.JAM], "Jam"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.FULL], "Full"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.SHORT_STAFF], "Short of staff"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.NO_ROAD], "Station has no road"], [Color(0.15, 0.45, 0.98), "Reach on open ground"]]},
+	{"label": "Fire", "mode": InfoViewOverlay.ViewMode.FIRE, "text": "Fire reach. Buildings show why help is weak", "key": [[InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.COVERED], "Covered"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.TOO_FAR], "Too far"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.JAM], "Jam"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.FULL], "Full"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.SHORT_STAFF], "Short of staff"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.NO_ROAD], "Station has no road"], [Color(0.98, 0.35, 0.15), "Reach on open ground"]]},
+	{"label": "Health", "mode": InfoViewOverlay.ViewMode.HEALTH, "text": "Clinic and hospital reach. Buildings show why help is weak", "key": [[InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.COVERED], "Covered"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.TOO_FAR], "Too far"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.JAM], "Jam"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.FULL], "Full"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.SHORT_STAFF], "Short of staff"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.NO_ROAD], "Station has no road"], [Color(0.95, 0.95, 0.95), "Reach on open ground"]]},
+	{"label": "Schools", "mode": InfoViewOverlay.ViewMode.EDUCATION, "text": "School reach. Buildings show why help is weak", "key": [[InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.COVERED], "Covered"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.TOO_FAR], "Too far"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.FULL], "Full"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.SHORT_STAFF], "Short of staff"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.NO_ROAD], "Station has no road"], [Color(0.98, 0.72, 0.15), "Reach on open ground"]]},
 	{"label": "Parking", "mode": InfoViewOverlay.ViewMode.PARKING, "text": "Shops and industry need parking spaces; switch Parking on in City Options", "key": [[InfoViewOverlay.PARKING_OFF, "Parking off"], [InfoViewOverlay.PARKING_SHORT, "Short"], [InfoViewOverlay.PARKING_OK, "Enough"]]},
 	{"label": "Rubbish", "mode": InfoViewOverlay.ViewMode.RUBBISH, "text": "Green to red as rubbish piles up where there is not enough room to take it away", "key": [[Color(0.2, 0.8, 0.3), "Clear"], [Color(0.95, 0.15, 0.15), "Piled up"]]},
 	{"label": "Sewage", "mode": InfoViewOverlay.ViewMode.SEWAGE, "text": "Buildings that produce sewage, red when treatment capacity is full", "key": [[Color(0.2, 0.8, 0.3), "Treated"], [Color(0.95, 0.15, 0.15), "Overflow"]]},
@@ -31,6 +31,7 @@ var _list: PanelContainer
 var _legend: Label
 var _legend_box: PanelContainer
 var _legend_key: HFlowContainer
+var map_toggle: Callable
 
 
 func setup(p_overlay: InfoViewOverlay) -> void:
@@ -40,6 +41,9 @@ func setup(p_overlay: InfoViewOverlay) -> void:
 
 
 func toggle_list() -> void:
+	if map_toggle.is_valid():
+		map_toggle.call()
+		return
 	_list.visible = not _list.visible
 	_toggle.set_pressed_no_signal(_list.visible or (_overlay != null and _overlay.current_mode != InfoViewOverlay.ViewMode.NONE))
 	_show_legend()
@@ -137,4 +141,4 @@ func _select(view: Dictionary) -> void:
 
 ## What the colours mean, in its own box above the button; the list of views takes the same place while it is open.
 func _show_legend() -> void:
-	_legend_box.visible = _legend.text != "" and not _list.visible
+	_legend_box.visible = not map_toggle.is_valid() and _legend.text != "" and not _list.visible

@@ -53,6 +53,10 @@ weather_wet={
 "type": "float",
 "value": 0.0
 }
+city_green_roofs={
+"type": "float",
+"value": 0.0
+}
 weather_snow={
 "type": "float",
 "value": 0.0

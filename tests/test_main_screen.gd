@@ -40,6 +40,31 @@ static func _test_city_map(assert_fn: Callable) -> void:
 	world.command_bus.zone_area(Rect2i(6, 11, 6, 2), Zones.Type.RESIDENTIAL_LOW)
 	assert_fn.call(CityMap.tile_color(world, Vector2i(10, 10)) == CityMap.ROAD, "The small map shows roads")
 	assert_fn.call(CityMap.tile_color(world, Vector2i(8, 11)) == UiTheme.RESIDENTIAL, "The small map shows homes in their own colour")
+	assert_fn.call(CityMap.view_color(world, Vector2i(8, 11), InfoViewOverlay.ViewMode.ZONES) == Color(InfoViewOverlay.MISSING, 1.0), "Zones minimap highlights missing power")
+	world.utilities.power_layer.set_value(8, 11, 1.0)
+	assert_fn.call(CityMap.view_color(world, Vector2i(8, 11), InfoViewOverlay.ViewMode.ZONES) == UiTheme.LIGHT_HOME, "Zones minimap uses its residential legend colour")
+	var map: CityMap = CityMap.new()
+	var overlay: InfoViewOverlay = InfoViewOverlay.new()
+	overlay.setup(world)
+	map.setup(world, null, overlay)
+	map._map_btn.pressed.emit()
+	assert_fn.call(map.is_map_open() and map._views.item_count == InfoViewBar.VIEWS.size(), "Map button opens all map views beside the minimap")
+	for i: int in range(map._views.item_count):
+		map._views.item_selected.emit(i)
+		var mode: InfoViewOverlay.ViewMode = map._views.get_item_id(i) as InfoViewOverlay.ViewMode
+		assert_fn.call(overlay.current_mode == mode and map._mode == mode, "Minimap and ground share the %s view" % map._views.get_item_text(i))
+		if mode not in [InfoViewOverlay.ViewMode.NONE, InfoViewOverlay.ViewMode.ZONES]:
+			var heat: Color = InfoViewOverlay.color_for_mode(mode, world, 8, 11)
+			assert_fn.call(CityMap.view_color(world, Vector2i(8, 11), mode) == Color(heat, 1.0), "Minimap uses the %s heatmap colour" % map._views.get_item_text(i))
+	overlay.set_mode(InfoViewOverlay.ViewMode.POWER)
+	assert_fn.call(map._views.get_selected_id() == InfoViewOverlay.ViewMode.POWER and map._row == 0, "External view change restarts a complete minimap paint")
+	var requested: Array[String] = []
+	map.time_mode_requested.connect(func(mode: String) -> void: requested.append(mode))
+	for mode: String in ["noon", "night", "cycle"]:
+		(map._time_buttons[mode] as Button).pressed.emit()
+		assert_fn.call(requested.back() == mode and (map._time_buttons[mode] as Button).button_pressed, "Minimap time control requests %s" % mode)
+	map.free()
+	overlay.free()
 	world.terrain.heights.fill(-5.0)
 	assert_fn.call(CityMap.tile_color(world, Vector2i(40, 40)) == CityMap.WATER, "The small map shows water")
 
@@ -71,4 +96,11 @@ static func _test_city_header(assert_fn: Callable) -> void:
 	assert_fn.call(bar._weather_label.tooltip_text == bar._weather_label.text and bar._weather_label.mouse_filter != Control.MOUSE_FILTER_IGNORE, "A shortened weather status retains its full text on hover")
 	assert_fn.call(bar._city_label.tooltip_text == world.city_name and bar._city_label.mouse_filter != Control.MOUSE_FILTER_IGNORE, "A shortened city name retains its full text on hover")
 	assert_fn.call(bar._funds_label.text == "$987.7T" and TopBar._compact_money(-1234567890) == "-$1.2B" and TopBar._compact_money(123456) == "$123,456", "Treasury notation stays compact for large positive and negative amounts, exact for normal balances")
+	assert_fn.call(bar._approval_label.text == "%d%% approval" % roundi(world.civics.rating), "Header uses the real mayor approval, not a made-up happiness score")
+	var calls: Array[String] = []
+	bar.region_requested.connect(func() -> void: calls.append("region"))
+	bar.settings_requested.connect(func() -> void: calls.append("settings"))
+	bar._region_button.pressed.emit()
+	bar._settings_button.pressed.emit()
+	assert_fn.call(calls == ["region", "settings"] and bar._region_button.focus_mode == Control.FOCUS_ALL and bar._settings_button.focus_mode == Control.FOCUS_ALL, "Direct region and settings buttons emit real actions and are keyboard accessible")
 	bar.free()

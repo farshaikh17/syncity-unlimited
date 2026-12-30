@@ -24,6 +24,19 @@ func _run() -> void:
 		var why: String = OwnerBuildingTable.pack_problem(pack)
 		if not why.is_empty():
 			problems.append("%s: %s" % [id, why])
+	# Services, parks, power and water buildings that are drawn from a model (ModelDefs): the model has to load and fit the limits.
+	var defs_checked: int = 0
+	for def_id: String in ModelDefs.ids():
+		var model_id: String = ModelDefs.model_of(def_id)
+		var pack_d: Dictionary = OwnerModels.street_building(model_id)
+		defs_checked += 1
+		if pack_d.is_empty():
+			problems.append("%s: its GLB files do not load (building \"%s\")" % [model_id, def_id])
+			continue
+		var why_d: String = OwnerBuildingTable.pack_problem(pack_d)
+		if not why_d.is_empty():
+			problems.append("%s: %s" % [model_id, why_d])
+	print("%d buildings drawn from models (parks, services, power, water) checked." % defs_checked)
 	print("%d models described, %d refused. Most triangles: near %d, mid %d, far %d." % [ids.size(), problems.size(), most["near"], most["mid"], most["far"]])
 	for p: String in problems:
 		print("REFUSED  " + p)

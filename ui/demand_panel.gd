@@ -1,6 +1,6 @@
 class_name DemandPanel
 extends CanvasLayer
-## "What the city wants": opens when the player clicks the demand bars at the top (or presses T).
+## "What the city wants": opens as a drop-down from the Demand button (or presses N).
 ## Shows wish and jobs for each kind of building, how close each part of the city is to its growth limit,
 ## which limits are holding growth back right now with a sentence on what to build, and the tax on offices and farming.
 
@@ -23,6 +23,12 @@ const STAGE_NAMES: Array[String] = ["", "hamlet", "village", "small town", "town
 var _world: SimWorld
 var _panel: PanelContainer
 var _body: VBoxContainer
+var _close_button: Button
+var _date: Label
+var _scroll: ScrollContainer
+var _details_button: Button
+var _show_details: bool = false
+var _anchor: Control
 var _timer: float = 0.0
 var _slider_busy: bool = false
 
@@ -34,6 +40,10 @@ func setup(p_world: SimWorld) -> void:
 		refresh()
 
 
+func set_anchor(control: Control) -> void:
+	_anchor = control
+
+
 func toggle_visible() -> void:
 	if _panel == null:
 		return
@@ -41,6 +51,7 @@ func toggle_visible() -> void:
 	if _panel.visible:
 		_panel.add_theme_stylebox_override("panel", UiTheme.window_box(16))
 		refresh()
+		_place_panel.call_deferred()
 
 
 func is_open() -> bool:
@@ -88,6 +99,38 @@ func refresh() -> void:
 		c.queue_free()
 		_body.remove_child(c)
 	var d: DemandModel = _world.demand_model
+	_date.text = UiTheme.date_text(_world.month_count)
+	_body.add_child(_section("Zone demand"))
+	_body.add_child(_summary(d))
+	_body.add_child(HSeparator.new())
+	_body.add_child(_section("City needs"))
+	for row: Dictionary in needs_rows(_world):
+		var line: HBoxContainer = HBoxContainer.new()
+		var label: Label = UiTheme.label(str(row["name"]), 15)
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(label)
+		var result: Label = UiTheme.label(str(row["value"]), 14, row["color"])
+		result.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		line.add_child(result)
+		_body.add_child(line)
+	_body.add_child(HSeparator.new())
+	_body.add_child(_section("What people want"))
+	var wants: Array[String] = people_wants(_world)
+	if wants.is_empty():
+		_body.add_child(UiTheme.label("No current unmet-needs warnings.", 13, UiTheme.MUTED))
+	for want: String in wants:
+		var line: Label = UiTheme.label("• " + want, 13)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_body.add_child(line)
+	if _show_details:
+		_append_details(d)
+
+
+func _section(caption: String) -> Label:
+	return UiTheme.label(caption.to_upper(), 12, UiTheme.WARN)
+
+
+func _append_details(d: DemandModel) -> void:
 	var stage: int = GrowthSystem.max_stage_now(_world)
 	_body.add_child(UiTheme.label("The city is a %s. Buildings can grow to stage %d of 8." % [STAGE_NAMES[clampi(stage, 1, 8)], stage], 14, UiTheme.MUTED))
 	if not d.held_back.is_empty():
@@ -138,6 +181,94 @@ func refresh() -> void:
 	_body.add_child(lim)
 
 
+## Headline demand uses the simulation's actual signed wishes and normalized bars.
+static func summary_rows(d: DemandModel) -> Array[Dictionary]:
+	return [
+		{"name": "Homes", "wish": d.raw_r, "bar": d.bar_r, "color": UiTheme.RESIDENTIAL},
+		{"name": "Shops", "wish": d.raw_c, "bar": d.bar_c, "color": UiTheme.COMMERCIAL},
+		{"name": "Industry", "wish": d.raw_i, "bar": d.bar_i, "color": UiTheme.INDUSTRIAL},
+	]
+
+
+## Signed, normalized demand index (not a growth prediction). Shops and offices
+## use their own wishes, rather than displaying aggregate commerce twice.
+static func zone_rows(d: DemandModel) -> Array[Dictionary]:
+	var norm: float = d.demand_normalizer()
+	var shop: float = d.get_kind_demand("shops")
+	var office: float = d.get_kind_demand("offices")
+	return [
+		{"name": "Homes (Residential)", "bar": d.bar_r, "color": UiTheme.RESIDENTIAL},
+		{"name": "Shops (Commercial)", "bar": 1.0 if d.force_high else clampf(shop / norm, -1.0, 1.0), "color": UiTheme.COMMERCIAL},
+		{"name": "Industry (Factories)", "bar": d.bar_i, "color": UiTheme.INDUSTRIAL},
+		{"name": "Offices (Services)", "bar": 1.0 if d.force_high else clampf(office / norm, -1.0, 1.0), "color": UiTheme.COMMERCIAL},
+	]
+
+
+static func needs_rows(world: SimWorld) -> Array[Dictionary]:
+	var power: Dictionary = world.utilities.get_balance(world, "power_plant")
+	var surplus: int = int(power["supply"]) - int(power["use"])
+	var residents: int = 0
+	var water_people: int = 0
+	var homes_without_response: int = 0
+	for b_v: Variant in world.buildings.values():
+		var b: Dictionary = b_v as Dictionary
+		var n: int = int(b.get("residents", 0))
+		if n <= 0 or bool(b.get("abandoned", false)):
+			continue
+		var tile: Vector2i = b["origin"] as Vector2i
+		residents += n
+		if world.cheats.unlimited_water or world.lot_has_water(tile):
+			water_people += n
+		if world.coverage_fire_layer.get_value(tile.x, tile.y) <= 0.0 or world.coverage_police_layer.get_value(tile.x, tile.y) <= 0.0:
+			homes_without_response += 1
+	var education: Dictionary = world.services.count_places(world.budget)
+	var children: int = int(world.aging.city_mix().get("children", 0))
+	var seats: int = int(education.get("high_places", 0)) - ceili(world.aging.high_school_demand(children))
+	return [
+		{"name": "Power grid", "value": "Unlimited" if world.cheats.unlimited_power else ("%d units surplus" % surplus if surplus >= 0 else "%d units short" % -surplus), "color": UiTheme.GOOD if surplus >= 0 else UiTheme.BAD},
+		{"name": "Water supply", "value": "No residents yet" if residents == 0 else "%d%% residents covered" % roundi(100.0 * water_people / residents), "color": UiTheme.GOOD if residents > 0 and water_people == residents else UiTheme.TEXT},
+		{"name": "Fire & police", "value": "No occupied homes" if residents == 0 else ("%d homes lack reach" % homes_without_response if homes_without_response > 0 else "All homes reached"), "color": UiTheme.WARN if homes_without_response > 0 else UiTheme.TEXT},
+		{"name": "High school", "value": "%d seats open" % seats if seats >= 0 else "%d seats short" % -seats, "color": UiTheme.GOOD if seats >= 0 else UiTheme.WARN},
+	]
+
+
+## Reuse the simulation-backed warning priority; do not invent district names or desires.
+static func people_wants(world: SimWorld) -> Array[String]:
+	var out: Array[String] = []
+	for warning: Dictionary in Notices.find_warnings(world):
+		if str(warning["id"]) in ["debt", "money"]:
+			continue
+		out.append(str(warning["title"]))
+		if out.size() == 3:
+			break
+	return out
+
+
+func _summary(d: DemandModel) -> Control:
+	var content: VBoxContainer = VBoxContainer.new()
+	content.add_theme_constant_override("separation", 6)
+	for row: Dictionary in zone_rows(d):
+		var amount: float = float(row["bar"])
+		var line: HBoxContainer = HBoxContainer.new()
+		var name_label: Label = UiTheme.label(str(row["name"]), 14)
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(name_label)
+		var index: Label = UiTheme.label(("%+d%%" % roundi(amount * 100.0)), 13, UiTheme.BAD if amount < 0.0 else row["color"])
+		index.tooltip_text = "Normalized demand index, not a prediction of percentage growth"
+		line.add_child(index)
+		content.add_child(line)
+		var bar: ProgressBar = ProgressBar.new()
+		bar.custom_minimum_size = Vector2(0, 8)
+		bar.max_value = 1.0
+		bar.value = absf(amount)
+		bar.show_percentage = false
+		bar.add_theme_stylebox_override("background", UiTheme.box(UiTheme.WELL, 3, 0))
+		bar.add_theme_stylebox_override("fill", UiTheme.box(UiTheme.BAD if amount < 0.0 else row["color"], 3, 0))
+		bar.tooltip_text = index.tooltip_text
+		content.add_child(bar)
+	return content
+
+
 func _used_of(d: DemandModel, key: String) -> float:
 	match key:
 		"homes":
@@ -182,32 +313,71 @@ func _build_ui() -> void:
 	_panel.theme = UiTheme.get_theme()
 	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(16))
 	_panel.visible = false
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	_panel.offset_left = UiTheme.SCREEN_EDGE
-	_panel.offset_right = UiTheme.SCREEN_EDGE
-	_panel.offset_top = UiTheme.WINDOW_TOP + 140.0
-	_panel.offset_bottom = _panel.offset_top
-	_panel.grow_horizontal = Control.GROW_DIRECTION_END
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_panel.offset_top = UiTheme.SCREEN_EDGE + 72.0
+	_panel.offset_bottom = _panel.offset_top + 490.0
+	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_panel.grow_vertical = Control.GROW_DIRECTION_END
 	add_child(_panel)
 	var root: VBoxContainer = VBoxContainer.new()
 	root.add_theme_constant_override("separation", 8)
 	_panel.add_child(root)
 	var head: HBoxContainer = HBoxContainer.new()
-	var title: Label = UiTheme.label("City demand", 22)
+	var title: Label = UiTheme.label("City Needs & Demand", 19)
 	title.remove_theme_color_override("font_color")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	var close_button: Button = UiTheme.close_button(close)
-	head.add_child(close_button)
-	UiTheme.add_listener(func() -> void:
-		if is_instance_valid(close_button):
-			(close_button.get_child(0) as ToolIcon).set_tint(UiTheme.TEXT))
+	_date = UiTheme.label("", 12, UiTheme.MUTED)
+	head.add_child(_date)
+	_close_button = UiTheme.close_button(close)
+	head.add_child(_close_button)
+	UiTheme.add_listener(_restyle)
 	root.add_child(head)
+	_scroll = ScrollContainer.new()
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.custom_minimum_size.x = 356.0
+	root.add_child(_scroll)
 	_body = VBoxContainer.new()
 	_body.add_theme_constant_override("separation", 8)
-	_body.custom_minimum_size = Vector2(600, 0)
-	root.add_child(_body)
+	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scroll.add_child(_body)
+	_details_button = UiTheme.button("Detailed jobs, taxes and limits", _toggle_details)
+	root.add_child(_details_button)
+	if is_inside_tree():
+		get_viewport().size_changed.connect(_place_panel)
+
+
+func _toggle_details() -> void:
+	_show_details = not _show_details
+	_details_button.text = "Hide detailed jobs, taxes and limits" if _show_details else "Detailed jobs, taxes and limits"
+	_scroll.custom_minimum_size.x = 620.0 if _show_details else 356.0
+	refresh()
+	_place_panel.call_deferred()
+
+
+func _place_panel() -> void:
+	if _panel == null or not _panel.visible or not is_inside_tree():
+		return
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	var wanted: Vector2 = Vector2(652.0 if _show_details else 404.0, minf(520.0, screen.y - 174.0))
+	_panel.size = wanted
+	var center: float = screen.x * 0.5
+	var top: float = UiTheme.SCREEN_EDGE + 72.0
+	if is_instance_valid(_anchor) and _anchor.is_inside_tree():
+		var bounds: Rect2 = _anchor.get_global_rect()
+		center = bounds.get_center().x
+		top = bounds.end.y + 10.0
+	_panel.position = Vector2(clampf(center - _panel.size.x * 0.5, UiTheme.SCREEN_EDGE, screen.x - _panel.size.x - UiTheme.SCREEN_EDGE), top)
+
+
+func _restyle() -> void:
+	if is_instance_valid(_close_button):
+		(_close_button.get_child(0) as ToolIcon).set_tint(UiTheme.TEXT)
+	if _panel != null:
+		_panel.theme = UiTheme.get_theme()
+		_panel.add_theme_stylebox_override("panel", UiTheme.window_box(16))
+
 
 ## The window that WindowKeeper opens and closes one at a time.
 func get_window_control() -> Control:

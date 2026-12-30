@@ -138,6 +138,11 @@ static func _skyspire(st: SurfaceTool, w: float, d: float, variant: int) -> void
 	if built == 0:
 		LB.add_frustum(st, Vector3(0.0, core_top - 2.0, 0.0), r_base * 0.62, r_base * 0.62, 1.2, SIDES, WHITE, STONE, true)
 		_ring(st, Vector3(0.0, core_top - 2.3, 0.0), r_base * 0.64, 0.35, CYAN)
+	_draw_crown(st, crown, y, r_base, core_top)
+
+
+## Same crown geometry for the finished tower and its upgrade preview.
+static func _draw_crown(st: SurfaceTool, crown: int, y: float, r_base: float, core_top: float) -> void:
 	if crown == 1:
 		# Crown: a lens of white and glass with a beacon needle.
 		LB.add_frustum(st, Vector3(0.0, y, 0.0), r_base * 0.7, r_base * 0.3, 5.0, SIDES, WHITE, WALL, true)
@@ -163,6 +168,19 @@ static func _skyspire(st: SurfaceTool, w: float, d: float, variant: int) -> void
 	else:
 		_ring(st, Vector3(0.0, core_top, 0.0), r_base * 0.34, 0.5, CYAN)
 		OPS.add_box(st, Vector3(0.0, core_top + 4.0, 0.0), Vector3(0.25, 8.0, 0.25), CYAN, SIGN, 1.0, 0.2)
+
+
+## Only the proposed section or crown, at its final height on the tower.
+static func upgrade_mesh(id: String, size: Vector2i, ts: float, levels: int) -> ArrayMesh:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var y: float = PODIUM_H + levels * SECTION_H
+	var r: float = minf(size.x, size.y) * ts * 0.46
+	if SECTIONS.has(id):
+		_section(st, SECTIONS.find(id), y, r)
+	elif CROWNS.has(id):
+		_draw_crown(st, CROWNS.find(id) + 1, y, r, y + 6.0)
+	return st.commit()
 
 
 ## kind: 0 homes, 1 market, 2 offices, 3 garden, 4 industry, 5 tourism, 6 services, 7 transport. Stand-ins until the

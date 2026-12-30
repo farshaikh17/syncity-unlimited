@@ -23,12 +23,16 @@ var last_road_upkeep: int = 0
 var last_utility_upkeep: int = 0
 var last_service_upkeep: int = 0
 var last_net: int = 0
+## Highest cash-runway warning already shown in this city; saved with the budget.
+var cash_warning_seen_level: int = 0
 var months_in_bankruptcy: int = 0
 var bankruptcy_enabled: bool = true
 var bankruptcy_triggered: bool = false
 
 var last_tax_by_cat: Array[int] = [0, 0, 0]
 var last_policy_cost: int = 0
+var last_heritage_cost: int = 0 ## Care of protected old buildings
+var last_stamp_duty: int = 0
 var last_loan_cost: int = 0
 var last_staff_cost: int = 0
 var last_deal_net: int = 0
@@ -117,7 +121,7 @@ func _step_trouble(world: SimWorld, limit: int, max_months: int) -> void:
 
 
 ## Running costs of one department at its funding level.
-func department_cost(world: SimWorld, department: String) -> int:
+func department_cost(world: SimWorld, department: String, funding_level: float = -1.0) -> int:
 	var full: int = 0
 	match department:
 		"roads":
@@ -128,7 +132,7 @@ func department_cost(world: SimWorld, department: String) -> int:
 			full = world.transit.upkeep()
 		_:
 			full = world.services.upkeep_for(department)
-	return roundi(float(full) * get_funding(department))
+	return roundi(float(full) * (get_funding(department) if funding_level < 0.0 else clampf(funding_level, FUNDING_MIN, FUNDING_MAX)))
 
 
 ## A big city needs clerks, inspectors and cleaners that a town does without, so riches grow more slowly than the city does.
@@ -176,13 +180,18 @@ func step_month(world: SimWorld, taxes_done: bool = false) -> Dictionary:
 	last_farm_income = LivingFarms.monthly_income(world)
 	last_project_income = MegaProjects.step_month(world)
 	last_lending_income = world.lending.step_month(world)
-	last_net = last_lending_income + last_project_income + last_tax_income + last_deal_net + last_resource_net + last_transit_income + last_toll_income + last_special_income + last_farm_income - (last_road_upkeep + last_utility_upkeep + last_service_upkeep + last_policy_cost + last_loan_cost + last_staff_cost + last_repair_cost)
+	var offer: Dictionary = world.heritage.step_month(world)
+	if not offer.is_empty():
+		world.event_news.emit("An old building", "A building %d years old could be protected. Open the adviser to decide." % (int(offer["age_months"]) / 12))
+	last_heritage_cost = int(world.heritage.get_city_totals()["total_monthly_cost"])
+	last_stamp_duty = world.policies.settle_stamp_duty()
+	last_net = last_stamp_duty + last_lending_income + last_project_income + last_tax_income + last_deal_net + last_resource_net + last_transit_income + last_toll_income + last_special_income + last_farm_income - (last_road_upkeep + last_utility_upkeep + last_service_upkeep + last_policy_cost + last_heritage_cost + last_loan_cost + last_staff_cost + last_repair_cost)
 	world.funds += last_net
 
 	_step_trouble(world, limit, max_months)
 
 	return {
-		"income": last_tax_income,
+		"income": last_tax_income + last_stamp_duty,
 		"farm_income": last_farm_income,
 		"road_upkeep": last_road_upkeep,
 		"utility_upkeep": last_utility_upkeep,
@@ -233,10 +242,41 @@ func forecast(world: SimWorld, months: int = 12) -> PackedInt32Array:
 	var out: PackedInt32Array = PackedInt32Array()
 	var money: int = world.funds
 	for m: int in range(months):
-		var net: int = last_net
+		# Last month's loan bill may contain a loan that has just expired,
+		# or omit a loan that was just taken. Rebuild future repayments from actual contracts.
+		var net: int = last_net + last_loan_cost
 		for loan: Dictionary in loans:
-			if int(loan["months_left"]) <= m:
-				net += int(loan["monthly"])
+			if int(loan["months_left"]) > m:
+				net -= int(loan["monthly"])
 		money += net
 		out.append(money)
 	return out
+
+
+## First month with no cash left if the last month's non-loan cash flow continues.
+## -1 means no exhaustion within the forecast window. Zero means already out of cash.
+func cash_months(world: SimWorld) -> int:
+	if world.cheats.unlimited_money:
+		return -1
+	if world.funds <= 0:
+		return 0
+	var projected: PackedInt32Array = forecast(world, 12)
+	for i: int in projected.size():
+		if projected[i] <= 0:
+			return i + 1
+	return -1
+
+
+## Escalation bands: 12, 6, 3, 1 month and no cash. No repeat on recovery/reload.
+static func cash_risk_level(months: int) -> int:
+	if months < 0 or months > 12:
+		return 0
+	if months == 0:
+		return 5
+	if months == 1:
+		return 4
+	if months <= 3:
+		return 3
+	if months <= 6:
+		return 2
+	return 1

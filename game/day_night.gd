@@ -116,22 +116,28 @@ func set_ssao_enabled(enabled: bool) -> void:
 
 
 ## Applies the lighting half of a quality preset.
-func apply_quality(s: GameSettings) -> void:
-	set_ssao_enabled(s.ssao_enabled)
-	shadow_distance_scale = s.shadow_distance_scale
-	RenderingServer.directional_shadow_atlas_set_size(s.shadow_map_size, true)
-	RenderingServer.directional_soft_shadow_filter_set_quality(s.shadow_filter as RenderingServer.ShadowQuality)
-	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_LOW if s.ssao_half_res else RenderingServer.ENV_SSAO_QUALITY_MEDIUM, s.ssao_half_res, 0.5, 2, 50.0, 300.0)
-	if sun_light != null:
-		sun_light.shadow_enabled = s.shadows_enabled
-		sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if s.shadow_splits >= 4 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-		sun_light.directional_shadow_blend_splits = s.shadow_splits >= 4
-		sun_light.shadow_blur = 1.8 if s.quality_preset >= GameSettings.QualityPreset.ULTRA else (1.55 if s.quality_preset >= GameSettings.QualityPreset.HIGH else 1.25)
+func apply_quality(s: GameSettings, part: String = "all") -> void:
+	if part in ["all", "ssao"]:
+		set_ssao_enabled(s.ssao_enabled)
+		RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_LOW if s.ssao_half_res else RenderingServer.ENV_SSAO_QUALITY_MEDIUM, s.ssao_half_res, 0.5, 2, 50.0, 300.0)
+	if part in ["all", "atlas"]:
+		RenderingServer.directional_shadow_atlas_set_size(s.shadow_map_size, true)
+	if part in ["all", "shadow_filter"]:
+		RenderingServer.directional_soft_shadow_filter_set_quality(s.shadow_filter as RenderingServer.ShadowQuality)
+	if part in ["all", "sun"]:
+		shadow_distance_scale = s.shadow_distance_scale
+		if sun_light != null:
+			sun_light.shadow_enabled = s.shadows_enabled
+			sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if s.shadow_splits >= 4 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+			sun_light.directional_shadow_blend_splits = s.shadow_splits >= 4
+			sun_light.shadow_blur = 1.8 if s.quality_preset >= GameSettings.QualityPreset.ULTRA else (1.55 if s.quality_preset >= GameSettings.QualityPreset.HIGH else 1.25)
+		_update_shadow_distance()
 	if world_env != null and world_env.environment != null:
-		world_env.environment.glow_enabled = s.glow_enabled
-		world_env.environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if s.reflections_enabled else Environment.REFLECTION_SOURCE_DISABLED
-		_apply_high_light(world_env.environment, s.quality_preset)
-	_update_shadow_distance()
+		if part in ["all", "environment"]:
+			world_env.environment.glow_enabled = s.glow_enabled
+			world_env.environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if s.reflections_enabled else Environment.REFLECTION_SOURCE_DISABLED
+		if part in ["all", "bounce"]:
+			_apply_high_light(world_env.environment, s.quality_preset)
 
 
 ## Light the higher settings can afford: colour bounced off nearby surfaces and reflections (High), and light that bounces

@@ -2,7 +2,7 @@ class_name CommandBus
 extends RefCounted
 ## Central dispatcher for player commands so mutations are deterministic, recorded, and testable.
 
-enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY, PLACE_INTERCHANGE, TRUCK_BAN, BUS_LANE, SET_LANES, WIDEN_ROADS, HOMES, PROJECT, LEND, MISSION, EVENT, RESHAPE, TOLL, FLYOVER, PATH, FOOTBRIDGE, SIDEWALK, SANCTUARY, RESEARCH, FIRE_ADVISOR, HIRE_ADVISOR, WATERFRONT, PLANT_TREES }
+enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY, PLACE_INTERCHANGE, TRUCK_BAN, BUS_LANE, SET_LANES, WIDEN_ROADS, HOMES, PROJECT, LEND, MISSION, EVENT, RESHAPE, TOLL, FLYOVER, PATH, FOOTBRIDGE, SIDEWALK, SANCTUARY, RESEARCH, FIRE_ADVISOR, HIRE_ADVISOR, WATERFRONT, PLANT_TREES, FURNISH, HERITAGE, DISASTER, STAMP_DUTY, BRIDGE_STYLE, BUY_CONNECTION }
 
 signal command_dispatched(command: Dictionary)
 ## Just before the handler runs, so a listener can note what is there (the undo history does).
@@ -44,6 +44,11 @@ func dispatch(command_type: CommandType, payload: Dictionary = {}) -> bool:
 	return true
 
 
+## Practice disasters are irreversible real-city actions, with a chosen target and optional size.
+func schedule_disaster(kind: String, tile: Vector2i = Vector2i(-1, -1), radius: int = -1, magnitude: float = -1.0) -> bool:
+	return dispatch(CommandType.DISASTER, {"kind": kind, "tile": tile, "radius": radius, "magnitude": magnitude})
+
+
 func place_road(start: Vector2i, end: Vector2i, road_type: String = "street") -> bool:
 	return dispatch(CommandType.PLACE_ROAD, {"start": start, "end": end, "road_type": road_type})
 
@@ -63,8 +68,8 @@ func place_service(tile: Vector2i, service_id: String) -> bool:
 
 
 ## Adds an extension to the public building that stands on this tile.
-func extend(tile: Vector2i, extension_id: String) -> bool:
-	return dispatch(CommandType.EXTEND, {"tile": tile, "id": extension_id})
+func extend(tile: Vector2i, extension_id: String, spot: Vector2i = Extensions.AUTO_SPOT) -> bool:
+	return dispatch(CommandType.EXTEND, {"tile": tile, "id": extension_id, "spot": spot})
 
 
 ## Pays to promote one thing the city is known for; an empty name stops it.
@@ -80,6 +85,10 @@ func set_policy(policy_id: String, on: bool) -> bool:
 	return dispatch(CommandType.SET_POLICY, {"id": policy_id, "on": on})
 
 
+func set_stamp_duty(rate: int) -> bool:
+	return dispatch(CommandType.STAMP_DUTY, {"rate": rate})
+
+
 func set_funding(department: String, level: float) -> bool:
 	return dispatch(CommandType.SET_FUNDING, {"department": department, "level": level})
 
@@ -92,8 +101,8 @@ func set_deal(kind: String, count: int) -> bool:
 	return dispatch(CommandType.SET_DEAL, {"kind": kind, "count": count})
 
 
-func place_shaped_road(start: Vector2i, end: Vector2i, road_type: String, shape: String, one_way: bool = false, level: String = "ground", via: Vector2i = Vector2i(-1, -1), upgrade: bool = false) -> bool:
-	return dispatch(CommandType.PLACE_ROAD, {"start": start, "end": end, "road_type": road_type, "shape": shape, "one_way": one_way, "level": level, "via": via, "upgrade": upgrade})
+func place_shaped_road(start: Vector2i, end: Vector2i, road_type: String, shape: String, one_way: bool = false, level: String = "ground", via: Vector2i = Vector2i(-1, -1), upgrade: bool = false, bridge_style: String = "beam") -> bool:
+	return dispatch(CommandType.PLACE_ROAD, {"start": start, "end": end, "road_type": road_type, "shape": shape, "one_way": one_way, "level": level, "via": via, "upgrade": upgrade, "bridge_style": bridge_style})
 
 
 func place_roundabout(center: Vector2i, radius: int = 1, road_type: String = "road") -> bool:
@@ -152,6 +161,10 @@ func widen_footpath(from: Vector2i, dirs: Array, use: String) -> bool:
 	return dispatch(CommandType.SIDEWALK, {"from": from, "dirs": dirs, "use": use})
 
 
+func furnish_street(from: Vector2i, use: String) -> bool:
+	return dispatch(CommandType.FURNISH, {"from": from, "use": use})
+
+
 func toggle_footbridge(tile: Vector2i) -> bool:
 	return dispatch(CommandType.FOOTBRIDGE, {"tile": tile})
 
@@ -189,8 +202,18 @@ func lend(what: String, who: String, amount: int = 0) -> bool:
 	return dispatch(CommandType.LEND, {"what": what, "who": who, "amount": amount})
 
 
+## Buy another highway or railway connection from a map edge ("north", "east", "south", "west").
+func buy_connection(kind: String, side: String) -> bool:
+	return dispatch(CommandType.BUY_CONNECTION, {"kind": kind, "side": side})
+
+
 func build_transit_line(mode: String, stops: Array, vehicles: int = -1, line_name: String = "", place: String = "middle") -> bool:
 	return dispatch(CommandType.TRANSIT, {"op": "build_line", "place": place, "mode": mode, "stops": stops, "vehicles": vehicles if vehicles > 0 else 2, "name": line_name})
+
+
+## A bus stop on its own: buses find their own route between stops, nothing is drawn.
+func place_bus_stop(tile: Vector2i) -> bool:
+	return dispatch(CommandType.TRANSIT, {"op": "bus_stop", "tile": tile})
 
 
 func set_transit_line(id: int, changes: Dictionary) -> bool:
@@ -206,6 +229,10 @@ func set_ticket_price(mode: String, fare: float) -> bool:
 
 func remove_transit_line(id: int) -> bool:
 	return dispatch(CommandType.TRANSIT, {"op": "remove_line", "id": id})
+
+
+func decide_heritage(building_id: int, protect: bool) -> bool:
+	return dispatch(CommandType.HERITAGE, {"id": building_id, "protect": protect})
 
 
 ## Paint or unpaint a rectangular area as a nature sanctuary.
@@ -239,3 +266,7 @@ func place_waterfront(tile: Vector2i, kind: int) -> bool:
 ## Plant a single tree, a dragged row, or a painted forest stroke in one undoable command.
 func plant_trees(tiles: Array[Vector2i], kind: int = WideWorld.TREE_SINGLE) -> bool:
 	return dispatch(CommandType.PLANT_TREES, {"tiles": tiles, "kind": kind})
+
+
+func change_bridge_style(tile: Vector2i, style: String) -> bool:
+	return dispatch(CommandType.BRIDGE_STYLE, {"tile": tile, "style": style})

@@ -1,0 +1,27 @@
+{
+ "_help": "Which approved bridge models draw each bridge type (the parts are <prefix>_end / _pier / _span / _tower in <folder>, tile sized). A bridge left at the default type (\"beam\") takes the look in default_by_road, or in rail for a road with a railway on it. A player can change any bridge to another type later (Select a bridge deck). Change a line here to change the look; it needs no code.",
+ "styles": {
+  "beam": {"folder": "b17_bridges", "prefix": "b17_concrete_beam", "towers": "none"},
+  "stone": {"folder": "stone_arch_bridge_v2", "prefix": "stone_arch_bridge_v2", "towers": "none"},
+  "truss": {"folder": "b17_bridges", "prefix": "b17_steel_truss", "towers": "none"},
+  "arch": {"folder": "b17_bridges", "prefix": "b17_steel_arch", "towers": "none"},
+  "suspension": {"folder": "b17_bridges", "prefix": "b17_suspension", "towers": "ends"},
+  "cable": {"folder": "cable_stayed_bridge_v2", "prefix": "cable_stayed_bridge_v2", "towers": "mid"},
+  "trestle": {"folder": "b17_bridges", "prefix": "b17_timber_trestle", "towers": "none"},
+  "drawbridge": {"folder": "b17_bridges", "prefix": "b17_drawbridge", "towers": "ends"},
+  "lift": {"folder": "b17_bridges", "prefix": "b17_lift_bridge", "towers": "ends"},
+  "cantilever": {"folder": "b17_bridges", "prefix": "b17_cantilever", "towers": "none"},
+  "viaduct": {"folder": "viaduct_v2", "prefix": "viaduct_v2", "towers": "none"},
+  "causeway": {"folder": "b17_bridges", "prefix": "b17_causeway", "towers": "none"}
+ },
+ "default_by_road": {
+  "street": "beam",
+  "road": "beam",
+  "avenue": "stone",
+  "boulevard": "stone",
+  "grand_boulevard": "arch",
+  "highway": "viaduct",
+  "expressway": "viaduct"
+ },
+ "rail": "truss"
+}

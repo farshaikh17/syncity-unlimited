@@ -6,13 +6,22 @@ var _world: SimWorld
 var _panel: PanelContainer
 var _list: VBoxContainer
 var _summary: Label
+var _close_icon: ToolIcon
 var _scroll: ScrollContainer
 var _built_revision: int = -1
 var _refresh_wait: float = 0.0
+var _toolbar: BottomToolbar
+var _last_height: float = -1.0
 
 
-func setup(p_world: SimWorld) -> void:
+func setup(p_world: SimWorld, toolbar: BottomToolbar = null) -> void:
 	_world = p_world
+	if is_instance_valid(_toolbar) and _toolbar.cards_visibility_changed.is_connected(_on_cards_visibility):
+		_toolbar.cards_visibility_changed.disconnect(_on_cards_visibility)
+	_toolbar = toolbar
+	if is_instance_valid(_toolbar):
+		_toolbar.cards_visibility_changed.connect(_on_cards_visibility)
+	_last_height = -1.0
 	if _panel == null:
 		_build_ui()
 	_panel.visible = false
@@ -22,8 +31,19 @@ func setup(p_world: SimWorld) -> void:
 func toggle_visible() -> void:
 	if _panel == null:
 		return
-	_panel.visible = not _panel.visible
+	if _panel.visible:
+		close()
+		return
+	if is_instance_valid(_toolbar):
+		_toolbar.fold_tray()
+	_panel.visible = true
 	_rebuild()
+
+
+## Opening a build menu always wins; the Lines card reopens the report.
+func _on_cards_visibility(open: bool) -> void:
+	if open:
+		close()
 
 
 func is_open() -> bool:
@@ -33,6 +53,7 @@ func is_open() -> bool:
 func _process(delta: float) -> void:
 	if _world == null or _panel == null or not _panel.visible:
 		return
+	_fit_above_menu()
 	_refresh_wait -= delta
 	if _refresh_wait <= 0.0:
 		_refresh_wait = 1.0
@@ -46,9 +67,11 @@ func _build_ui() -> void:
 	_panel = PanelContainer.new()
 	_panel.theme = UiTheme.get_theme()
 	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
+	# Keep the demand and adviser controls on the left available.
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_panel.offset_top = UiTheme.WINDOW_TOP
+	_panel.offset_left = -442.0
 	_panel.offset_right = -12.0
 	_panel.custom_minimum_size = Vector2(430, 0)
 	add_child(_panel)
@@ -66,9 +89,8 @@ func _build_ui() -> void:
 	head.add_child(title)
 	var close_button: Button = UiTheme.close_button(close)
 	head.add_child(close_button)
-	UiTheme.add_listener(func() -> void:
-		if is_instance_valid(close_button):
-			(close_button.get_child(0) as ToolIcon).set_tint(UiTheme.TEXT))
+	_close_icon = close_button.get_child(0) as ToolIcon
+	UiTheme.add_listener(_restyle)
 	_summary = UiTheme.label("", 13)
 	_summary.remove_theme_color_override("font_color")
 	box.add_child(_summary)
@@ -81,6 +103,11 @@ func _build_ui() -> void:
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 8)
 	scroll.add_child(_list)
+
+
+func _restyle() -> void:
+	_close_icon.set_tint(UiTheme.TEXT)
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
 
 
 ## While a city has fewer lines than this, the panel explains why few people ride.
@@ -99,6 +126,7 @@ func _rebuild() -> void:
 		return
 	_built_revision = _world.transit.revision()
 	for child: Node in _list.get_children():
+		_list.remove_child(child)
 		child.queue_free()
 	if _world.transit.lines.size() < FEW_LINES:
 		var tip: Label = UiTheme.label(coverage_tip(_world.transit.lines.size()), 13, UiTheme.MUTED)
@@ -106,7 +134,7 @@ func _rebuild() -> void:
 		tip.custom_minimum_size = Vector2(390, 0)
 		_list.add_child(tip)
 	if _world.transit.lines.is_empty():
-		var hint: Label = UiTheme.label("No lines yet. Pick Bus, Tram, Metro, Train or Ferry in the Transit menu, click each stop on the map, then press Enter.", 13, UiTheme.MUTED)
+		var hint: Label = UiTheme.label("No lines yet. In Transport, click Bus to place stops (the second makes a line). Choose Railway for tram, train or metro; choose Raised or Underground if needed. For Railway, High-speed train or Ferry, click stops then press Enter. Shift+click Bus to draw a line by hand.", 13, UiTheme.MUTED)
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hint.custom_minimum_size = Vector2(390, 0)
 		_list.add_child(hint)
@@ -122,8 +150,8 @@ func _rebuild() -> void:
 		if mode != "skybridge" and ids.any(func(i: Variant) -> bool: return str(_world.transit.lines[i]["mode"]) == mode):
 			_list.add_child(_ticket_row(mode))
 	# With no lines yet there are only a few sentences to show.
-	_scroll.custom_minimum_size.y = 150.0 if ids.is_empty() else 360.0
-	_panel.size = Vector2.ZERO
+	_last_height = -1.0
+	_fit_above_menu()
 	for id_v: Variant in ids:
 		_list.add_child(_line_card(_world.transit.lines[id_v] as Dictionary))
 	_update_numbers()
@@ -246,6 +274,9 @@ func _update_numbers() -> void:
 			status = "  ·  BROKEN: a road on the route was cut"
 		elif float(line["load"]) > 1.0:
 			status = "  ·  crowded"
+		var crowd: Dictionary = _world.transit.worst_crowd(line)
+		if not crowd.is_empty():
+			status += "\nStop %d is crowded: about %d waiting, %.0f min" % [int(crowd["stop"]) + 1, int(crowd["people_waiting"]), float(crowd["wait_minutes"])]
 		if links.has(id_v):
 			status += "\nRuns on to %s" % str(_world.neighbours.city_names.get((links[id_v] as Dictionary)["side"], "the city next door"))
 		(card.find_child("Stats", true, false) as Label).text = "%d stops  ·  %s riders a day  ·  a vehicle every %.0f min\nFull in rush hour: %d%%  ·  last month %s fares, %s costs  →  %s%s" % [
@@ -264,3 +295,19 @@ func get_window_control() -> Control:
 func close() -> void:
 	if _panel != null:
 		_panel.visible = false
+
+
+## Leave the actual transport tray uncovered, including its rail options row.
+func _fit_above_menu() -> void:
+	if _panel == null or _scroll == null:
+		return
+	var screen_height: float = get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0
+	var menu_edge: float = _toolbar.menu_top() if is_instance_valid(_toolbar) and _toolbar.is_inside_tree() else screen_height - UiTheme.DESK_HEIGHT
+	var chrome: float = _panel.get_combined_minimum_size().y - _scroll.custom_minimum_size.y
+	var height: float = clampf(menu_edge - UiTheme.WINDOW_TOP - chrome - 8.0, 20.0, 360.0)
+	if _world.transit.lines.is_empty():
+		height = minf(height, 200.0)
+	if not is_equal_approx(height, _last_height):
+		_last_height = height
+		_scroll.custom_minimum_size.y = height
+		_panel.size = Vector2.ZERO

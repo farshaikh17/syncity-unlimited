@@ -28,7 +28,14 @@ var _routes: Dictionary = {} # line id -> {"pts": PackedVector3Array, "cum": Pac
 
 
 func setup(p_world: SimWorld) -> void:
+	if sim_world != null:
+		if sim_world.road_tiles_changed.is_connected(_road_changed):
+			sim_world.road_tiles_changed.disconnect(_road_changed)
+		if sim_world.wide.terrain_changed.is_connected(_terrain_changed):
+			sim_world.wide.terrain_changed.disconnect(_terrain_changed)
 	sim_world = p_world
+	sim_world.road_tiles_changed.connect(_road_changed)
+	sim_world.wide.terrain_changed.connect(_terrain_changed)
 	_ensure_nodes()
 	_built_revision = -1
 	_rebuild()
@@ -142,12 +149,32 @@ func _rebuild() -> void:
 				_emit_stop(stop_st, at_stop, mode, col, waiting, i, heading)
 			any_stop = true
 		_spawn_vehicles(line, mode, col, total)
+	# A paid-for first bus stop is a physical stop even before its partner
+	# exists. Use the same shelter as an active line, without phantom riders.
+	var bus_color: Color = Color(str(sim_world.transit.get_def("bus").get("color", "#ffffff")))
+	for waiting: Variant in sim_world.transit.pending_stops:
+		var tile: Vector2i = waiting as Vector2i
+		if not sim_world.road_graph.has_road(tile) or sim_world.transit._has_stop("bus", tile):
+			continue
+		_emit_stop(stop_st, tile, "bus", bus_color, 0.0, 0, Vector3.RIGHT)
+		any_stop = true
 	if any_route:
 		route_st.generate_normals()
 		_route_mi.mesh = route_st.commit()
 		_route_mi.material_override = _shared_mat
 	else:
 		_route_mi.mesh = null
+	for corr_v: Variant in sim_world.transit.external_rails:
+		var corr: Dictionary = corr_v as Dictionary
+		var path: Array = corr.get("path", []) as Array
+		if path.size() < 2:
+			continue
+		var fake_line: Dictionary = {"mode": "train", "place": "middle", "path": path}
+		var corr_pts: PackedVector3Array = _route_points(fake_line)
+		if corr_pts.size() >= 2:
+			TransitModels.railway(track_st, corr_pts)
+			_emit_rail_piers(track_st, fake_line)
+			any_track = true
 	if any_track:
 		track_st.generate_normals()
 		_track_mi.mesh = track_st.commit()
@@ -480,9 +507,11 @@ func _spawn_vehicles(line: Dictionary, mode: String, col: Color, length: float) 
 	var count: int = mini(int(line["vehicles"]), MAX_VISIBLE_VEHICLES)
 	var owner_veh: ArrayMesh = null
 	if mode == "bus":
-		owner_veh = OwnerModels.vehicle_mesh("vehicles/Bus.glb", 9.0, 0.0)
+		owner_veh = OwnerModels.vehicle_mesh("vehicles/bus_city_lowfloor_bluecream_near.glb", 0.0, 0.0)
+	elif mode == "tram":
+		owner_veh = OwnerModels.vehicle_mesh("vehicles/tram_modern_lowfloor_crimson_near.glb", 0.0, 0.0)
 	elif mode == "train" or mode == "highspeed":
-		owner_veh = OwnerModels.vehicle_mesh("vehicles/Train.glb", 14.0, 0.0)
+		owner_veh = OwnerModels.vehicle_mesh("vehicles/train_electric_locomotive_emerald_near.glb", 0.0, 0.0)
 	for i: int in range(count):
 		var node: Node3D = Node3D.new()
 		var mi: MeshInstance3D = MeshInstance3D.new()
@@ -563,3 +592,28 @@ func _find_segment(cum: PackedFloat32Array, s: float) -> int:
 		else:
 			hi = mid - 1
 	return clampi(lo, 0, cum.size() - 2)
+
+
+func _road_changed(tiles: Array[Vector2i]) -> void:
+	for t: Vector2i in tiles:
+		if _near_raised_route(t):
+			_built_revision = -1
+			return
+
+
+func _terrain_changed(rect: Rect2i) -> void:
+	for line: Dictionary in sim_world.transit.lines.values():
+		if str(line["mode"]) in ["skytrain", "monorail"] or str(line.get("place", "")) == "raised":
+			for t: Vector2i in line["path"]:
+				if rect.grow(1).has_point(t):
+					_built_revision = -1
+					return
+
+
+func _near_raised_route(tile: Vector2i) -> bool:
+	for line: Dictionary in sim_world.transit.lines.values():
+		if str(line["mode"]) in ["skytrain", "monorail"] or str(line.get("place", "")) == "raised":
+			for t: Vector2i in line["path"]:
+				if absi(t.x-tile.x) <= 1 and absi(t.y-tile.y) <= 1:
+					return true
+	return false

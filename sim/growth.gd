@@ -59,13 +59,22 @@ static func pick_lots(world: SimWorld) -> Array[int]:
 			most = maxi(1, max_lots / 4)
 		2:
 			most = max_lots * 2
-	candidates.resize(mini(most, ceili(float(candidates.size()) * share)))
+	# A share of the plots each month, so a large new street fills over some
+	# months and can be watched growing. Tiny zonings fill at once instead of
+	# being starved to one candidate per month (ceili(2 * 0.12) == 1, so a
+	# two-lot street would take months on Low speed).
+	var wanted: int = ceili(float(candidates.size()) * share)
+	if candidates.size() <= 4:
+		wanted = candidates.size()
+	candidates.resize(mini(most, maxi(1, wanted)))
 	return candidates
 
 
 ## Tries a share of the picked lots. Returns true when anything was built.
 static func grow_lots(world: SimWorld, candidates: Array[int], first: int, last: int) -> bool:
 	var desir_cfg: Dictionary = world.tuning.get("desirability", {}) as Dictionary
+	var need_hw: bool = CityStart.requires_highway_connection(world)
+	var hw_reach: Dictionary = CityStart.reachable_from_highway(world) if need_hw else {}
 	var grew: bool = false
 	world.utilities.measure_growth_room(world)
 	for i: int in range(first, last):
@@ -73,7 +82,7 @@ static func grow_lots(world: SimWorld, candidates: Array[int], first: int, last:
 		if not world.lot_subdivider.lots.has(lid):
 			continue
 		var lot: Dictionary = world.lot_subdivider.lots[lid] as Dictionary
-		if _try_grow_lot(world, lot, desir_cfg):
+		if _try_grow_lot(world, lot, desir_cfg, need_hw, hw_reach):
 			grew = true
 	return grew
 
@@ -153,7 +162,11 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 		ok = ok and desir >= req_desir and not world.goods.cut_off.has(bid)
 
 		if bool(b.get("abandoned", false)):
-			var arrivals: Dictionary = world.aging.newcomers(int(b.get("resident_capacity", b["residents"])))
+			var prospective: int = int(b.get("resident_capacity", b["residents"]))
+			var tier: int = int(b.get("tier", 1))
+			if cat == Zones.Category.RESIDENTIAL:
+				prospective = world.policies.stamp_arrivals(tier, prospective)
+			var arrivals: Dictionary = world.aging.newcomers(prospective)
 			var returning_workers: int = world.aging.workers(int(arrivals["adults"]))
 			var jobs_ok: bool = (cat != Zones.Category.RESIDENTIAL) or (not unemp_enforced) or free_jobs >= returning_workers * 0.5
 			b["fed_up"] = moving.is_fed_up(b)
@@ -162,8 +175,10 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 				b["recovery_months"] = rec
 				if rec >= recovery_months:
 					b["abandoned"] = false
+					b.erase("damaged")
 					if cat == Zones.Category.RESIDENTIAL:
 						world.aging.set_mix(b, arrivals)
+						world.policies.record_stamp_arrivals(tier, AgingSystem.headcount(arrivals))
 						free_jobs -= returning_workers
 					b["fail_months"] = 0
 					b["unemployed_months"] = 0
@@ -211,10 +226,12 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 			# A home with spare rooms can take newcomers even when there is no empty lot to develop.
 			if cat == Zones.Category.RESIDENTIAL and not fed_up and free_jobs > 0.0 and world.demand_model.raw_r > 0.0:
 				var room: int = int(b.get("resident_capacity", b["residents"])) - int(b["residents"])
-				var arrivals: int = mini(room, floori(free_jobs))
+				var tier: int = int(b.get("tier", 1))
+				var arrivals: int = world.policies.stamp_arrivals(tier, mini(room, floori(free_jobs)))
 				if arrivals > 0 and float(b.get("unemployed_ratio", 0.0)) <= 0.5:
 					var workers_before: int = world.aging.workers_at(b, world.tuning)
 					world.aging.add_newcomers(bid, arrivals)
+					world.policies.record_stamp_arrivals(tier, arrivals)
 					b["residents"] += arrivals
 					var jobs_used: int = world.aging.workers_at(b, world.tuning) - workers_before
 					free_jobs -= jobs_used
@@ -232,23 +249,33 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 				world.building_state_changed.emit(bid)
 
 
-static func _try_grow_lot(world: SimWorld, lot: Dictionary, desir_cfg: Dictionary) -> bool:
+## Shared, read-only site gates for both actual growth and the inspection screen.
+static func site_blocker(world: SimWorld, lot: Dictionary) -> String:
 	if bool(lot.get("zoning_mismatch", false)):
+		return "zoning_mismatch"
+	var z_type: int = int(lot["zone_type"])
+	var origin: Vector2i = lot["origin"] as Vector2i
+	var density: int = world.wide.districts.cap_density(origin, Zones.density_of(z_type))
+	if Zones.category_of(z_type) == Zones.Category.NONE or density <= 0:
+		return "zoning"
+	if not world.lot_subdivider.lot_touches_road(lot, world.road_graph):
+		return "road"
+	if not world.lot_has_power(origin):
+		return "power"
+	if density >= 2 and not world.lot_has_water(origin):
+		return "water"
+	return ""
+
+
+static func _try_grow_lot(world: SimWorld, lot: Dictionary, desir_cfg: Dictionary, need_hw: bool = false, hw_reach: Dictionary = {}) -> bool:
+	if not site_blocker(world, lot).is_empty():
+		return false
+	if need_hw and not CityStart.lot_reaches_highway(world, lot, hw_reach):
 		return false
 	var z_type: int = int(lot["zone_type"])
 	var cat: int = Zones.category_of(z_type)
-	var target_density: int = Zones.density_of(z_type)
-	target_density = mini(target_density, world.wide.districts.cap_density(lot["origin"] as Vector2i, target_density))
-	if cat == Zones.Category.NONE or target_density <= 0:
-		return false
-	if not world.lot_subdivider.lot_touches_road(lot, world.road_graph):
-		return false
-
 	var origin: Vector2i = lot["origin"] as Vector2i
-	if not world.lot_has_power(origin):
-		return false
-	if target_density >= 2 and not world.lot_has_water(origin):
-		return false
+	var target_density: int = world.wide.districts.cap_density(origin, Zones.density_of(z_type))
 
 	var desir: float = _sample_desirability(world, origin, cat)
 	# Where people lived before a fire they come back sooner than they would settle on bare land; without this, towns slowly wear away.
@@ -257,6 +284,9 @@ static func _try_grow_lot(world: SimWorld, lot: Dictionary, desir_cfg: Dictionar
 	var existing: Dictionary = {}
 	var existing_bid: int = int(lot.get("building_id", -1))
 	if existing_bid >= 0 and world.buildings.has(existing_bid):
+		# A protected old building is never pulled down to build something else.
+		if world.heritage.is_protected(existing_bid):
+			return false
 		existing = world.buildings[existing_bid] as Dictionary
 		if bool(existing.get("abandoned", false)):
 			# Long-empty buildings are torn down and replaced by whatever suits the area now.
@@ -267,6 +297,10 @@ static func _try_grow_lot(world: SimWorld, lot: Dictionary, desir_cfg: Dictionar
 		return false
 
 	var max_stage: int = max_stage_now(world)
+	# Dense only where roads and transit can carry it. What already stands keeps its density.
+	if cat != Zones.Category.INDUSTRIAL and target_density >= 2:
+		var standing: int = 1 if existing.is_empty() else int(existing["density"])
+		target_density = mini(target_density, maxi(standing, TransportCarry.max_density(world, lot)))
 	# A zone says how dense a street may become. Until the area is good enough for that, smaller buildings make a start.
 	var lowest: int = 1 if existing.is_empty() else int(existing["density"])
 	# Near the sights a hotel can be worth more than another shop, when visitors have nowhere to sleep.
@@ -322,7 +356,7 @@ static func _wishes(world: SimWorld, cat: int, origin: Vector2i, desir: float, d
 
 
 ## Industry looks at the place, not at how pretty it is: farms want clean, cheap land, laboratories want schooled people.
-static func _industry_fits(world: SimWorld, kind: String, origin: Vector2i, density: int) -> bool:
+static func _industry_fits(world: SimWorld, kind: String, origin: Vector2i, density: int, record_wait: bool = true) -> bool:
 	var air: float = world.pollution_air_layer.get_value(origin.x, origin.y)
 	match kind:
 		"farming":
@@ -330,7 +364,7 @@ static func _industry_fits(world: SimWorld, kind: String, origin: Vector2i, dens
 		"high_tech":
 			if density < 2 or world.civics.education < 40.0:
 				return false
-			if air >= 70.0 and world.demand_model.get_kind_demand(kind) >= 100.0 and not world.utilities.growth_waits.has("clean_air"):
+			if record_wait and air >= 70.0 and world.demand_model.get_kind_demand(kind) >= 100.0 and not world.utilities.growth_waits.has("clean_air"):
 				world.utilities.growth_waits.append("clean_air")
 			return air < 70.0
 		"heavy":
@@ -376,26 +410,38 @@ static func _extra_use(what: String, def: Dictionary, existing: Dictionary) -> i
 
 
 ## Nobody builds a house that would sit in the dark. Without this a small town fills up at once, and half of it is then given up.
-static func _has_supply(world: SimWorld, def: Dictionary, existing: Dictionary) -> bool:
+static func supply_blocker(world: SimWorld, def: Dictionary, existing: Dictionary) -> String:
 	for what: String in ["power", "water"]:
 		if what == "water" and int(def.get("density", 1)) < 2:
 			continue
 		var extra: int = _extra_use(what, def, existing)
 		if extra > 0 and extra > int(world.utilities.growth_room[what]):
-			if not world.utilities.growth_waits.has(what):
-				world.utilities.growth_waits.append(what)
-			return false
-	return true
+			return what
+	return ""
+
+
+static func _has_supply(world: SimWorld, def: Dictionary, existing: Dictionary) -> bool:
+	var shortage: String = supply_blocker(world, def, existing)
+	if shortage.is_empty():
+		return true
+	if not world.utilities.growth_waits.has(shortage):
+		world.utilities.growth_waits.append(shortage)
+	return false
 
 
 static func _replace(world: SimWorld, lot_id: int, cat: int, def: Dictionary, existing: Dictionary, household: Dictionary = {}) -> void:
 	if not existing.is_empty() and not bool(existing.get("abandoned", false)):
 		AgingSystem.add_mix(household, world.aging.ages.get(int(existing["id"]), {}))
 		_count(world, cat, existing, -1)
+	var arrivals: int = 0
+	var tier: int = int(def.get("tier", 1))
 	if cat == Zones.Category.RESIDENTIAL:
 		var room: int = maxi(0, int(def["residents"]) - AgingSystem.headcount(household))
-		AgingSystem.add_mix(household, world.aging.newcomers(room))
+		arrivals = world.policies.stamp_arrivals(tier, room)
+		AgingSystem.add_mix(household, world.aging.newcomers(arrivals))
 	var bid: int = world.spawn_building(lot_id, def, false, household)
+	if cat == Zones.Category.RESIDENTIAL and bid >= 0:
+		world.policies.record_stamp_arrivals(tier, arrivals)
 	for what: String in ["power", "water"]:
 		world.utilities.growth_room[what] = int(world.utilities.growth_room[what]) - _extra_use(what, def, existing)
 	_count(world, cat, world.buildings[bid], 1)
@@ -426,6 +472,8 @@ static func _try_merge(world: SimWorld, lot: Dictionary, cat: int, density: int,
 			continue
 		var lost: int = 0
 		var inner: Array[int] = world.lot_subdivider.lots_inside(rect)
+		if inner.any(func(lid: int) -> bool: return world.heritage.is_protected(int((world.lot_subdivider.lots[lid] as Dictionary)["building_id"]))):
+			continue
 		for lid: int in inner:
 			var b: Dictionary = world.buildings.get(int((world.lot_subdivider.lots[lid] as Dictionary)["building_id"]), {}) as Dictionary
 			if not b.is_empty() and not bool(b.get("abandoned", false)):

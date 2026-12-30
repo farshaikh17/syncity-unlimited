@@ -1,0 +1,17 @@
+# Models someone connects by hand on another branch. The import leaves these alone so that the two ways of working never fight.
+# One id per line. The first group is on oc/connect-models (OpenCode, see docs/CONNECT-STATUS.md there).
+sports_field_track
+softball_ground_v1
+b7_baseball_field
+b7_basketball_court
+b7_cricket_ground
+b7_football_ground
+b7_swimming_pool
+b7_tennis_court
+b7_volleyball_court
+g2_coal_power_station
+g2_gas_power_station
+g2_oil_power_station
+b12_nuclear_power_station
+construction_small_home  # a building stage, not a house: must never be picked as an ordinary home
+damaged_home_cottage_sample  # a damage state, not a house: must never be picked as an ordinary home

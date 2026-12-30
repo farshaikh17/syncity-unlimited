@@ -7,7 +7,7 @@ const TOPICS: Array[Dictionary] = [
 	{"title": "Special district areas", "tags": "district campus park industry painted area", "text": "In World, open Districts and choose an area kind in the district settings. A campus with a school, college or university improves education coverage for residents there. A park area with a park or visitor centre raises local land value and attracts visitors. An industry area with an extractor and a processing plant raises the production capacity of both. Ordinary districts keep their usual settings."},
 	{"title": "Roads, power and water", "tags": "road street electricity pipe", "text": "Roads carry power and water to everything beside them. Build a road, then put a power plant and a water tower right next to it. Buildings with no road beside them get nothing."},
 	{"title": "Zoning homes, shops and industry", "tags": "zone residential commercial factory", "text": "Pick Homes, Shops or Industry and drag a block beside a road. People build the houses and shops themselves. Keep Industry away from homes because it makes smoke and noise."},
-	{"title": "The demand bars", "tags": "wish want homes shops industry top", "text": "The three bars at the top show what the city wants next: homes, shops or industry. A bar growing upwards means more is wanted, downwards means there is too much. Click the bars, or press N, for the numbers."},
+	{"title": "Demand", "tags": "wish want homes shops industry top bars", "text": "Open Demand on the top bar, or press N, to see what the city wants next: homes, shops or industry. The drop-down also explains which growth limits need attention."},
 	{"title": "Why is nothing growing?", "tags": "empty zone not growing held back limit stuck", "text": "Select a zone or building and read the answer: it names what is missing, such as road, power, water or demand. If growth is held back by a limit, the What the city wants screen (N) says what raises it, for example parks for homes or a road to a neighbour for shops and factories."},
 	{"title": "Looking at a building", "tags": "inspect select query click", "text": "Choose Select and click a building to see who lives or works there, how good the place is, and what people like or dislike about it."},
 	{"title": "The guide and the keyboard", "tags": "tutorial start learn steps resume tab enter arrow", "text": "The guide shows the first steps of a city. If you closed it, press Resume Guide on this page. Menus also work without a mouse: Tab moves to the next button, Enter presses it, Esc goes back."},
@@ -120,4 +120,14 @@ static func search(query: String) -> Array[Dictionary]:
 				break
 		if ok:
 			out.append(t)
+	return out
+
+
+## The player-facing help page omits unreleased features. The full search
+## remains available to documentation, tests and tools working on those features.
+static func player_search(query: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for topic: Dictionary in search(query):
+		if FeatureAvailability.help_visible(str(topic["title"])):
+			out.append(topic)
 	return out

@@ -4,9 +4,9 @@ extends RefCounted
 ## of the place alone, also far outside the map, so the land goes on naturally beyond the edge and a map that grows keeps the
 ## same landscape. There is one water level, so rivers lie at sea level and their valleys fall towards them. Pure simulation.
 
-const TYPES: Array[String] = ["valley", "coast", "islands", "mountains", "lakes", "plains"]
+const TYPES: Array[String] = ["valley", "coast", "islands", "mountains", "lakes", "plains", "flat"]
 const NAMES: Dictionary = {"valley": "River valley", "coast": "Sea coast", "islands": "Islands", "mountains": "Mountain valley",
-	"lakes": "Lake country", "plains": "Gentle plains", "mumbai": "Mumbai (real map)"}
+	"lakes": "Lake country", "plains": "Gentle plains", "flat": "Flat land", "mumbai": "Mumbai (real map)"}
 ## A tile that rises more than this from its lowest to its highest corner is too steep to build on.
 const MAX_BUILD_RISE: float = 3.0
 
@@ -60,6 +60,10 @@ static func _noise(p_seed: int, freq: float, octaves: int) -> FastNoiseLite:
 
 ## Height in metres of the corner at (gx, gy), in tiles of the map as it was made.
 func height(gx: int, gy: int) -> float:
+	# Explicitly flat everywhere, including neighbouring land and later purchases.
+	# Do not change the existing seeded random-map distribution.
+	if type == "flat":
+		return 2.4
 	var x: float = float(gx)
 	var y: float = float(gy)
 	var p: Vector2 = Vector2(x - size.x * 0.5, y - size.y * 0.5)

@@ -9,6 +9,8 @@ signal budget_requested()
 
 const NONE: int = -1
 const NEXT: int = -2
+const TODO: int = -3
+const DIRECTORY: int = -4
 const CHANGE_REFRESH_DELAY: float = 0.25
 const MOOD_COLORS: Array[Color] = [Color(0.46, 0.84, 0.52), Color(0.45, 0.70, 0.95), Color(1.0, 0.77, 0.32), Color(1.0, 0.42, 0.36)]
 const MOOD_WORDS: Array[String] = ["All is well", "Something to know", "Needs attention", "Urgent"]
@@ -37,6 +39,8 @@ const TIP_SUMMARIES: Dictionary = {
 	"healthy": ["Clinics and schools serve the city.", "Check their coverage as the city grows."],
 	"slow_commute": ["Commutes are slow.", "Improve links between homes and jobs."],
 	"road_jam": ["A road is congested.", "Widen it or add another route."],
+	"station_crowd": ["A transport stop is crowded.", "Add vehicles or upgrade stations."],
+	"heritage_offer": ["An old building can be protected.", "Protect it, or let it change."],
 	"unemployment": ["Some workers can't reach jobs.", "Connect jobs or zone them closer."],
 	"flowing": ["Traffic is flowing.", "No roads are jammed."],
 	"no_power": ["Some buildings have no power.", "Connect them to a power plant."],
@@ -76,15 +80,25 @@ var _scroll: ScrollContainer
 var _chip: PanelContainer
 var _chip_label: Label
 var _chip_icon: ToolIcon
+var _build_dock_right: bool = false
+var _shown: Dictionary = {} # New tips currently open; never repeated as new after closing.
+var _new_button: Button
+var _todo_button: Button
+var _directory_button: Button
+var _silence_button: Button
+var _confirm_silence: bool = false
 
 
 func setup(p_world: SimWorld) -> void:
 	if _world != null:
 		_watch_world(false)
+	_shown.clear()
+	_open_id = NONE
 	_world = p_world
 	_advisers = p_world.advisors
 	_last_month = p_world.month_count
 	_build_ui()
+	_panel.visible = false
 	_watch_world(true)
 	refresh()
 
@@ -135,38 +149,103 @@ func refresh() -> void:
 		_show_advisor(_open_id)
 	elif _open_id == NEXT:
 		_show_next()
+	elif _open_id == TODO:
+		_show_todo()
+	elif _open_id == DIRECTORY:
+		_show_directory()
 
 
 ## At most this many faces stay on the city, the most urgent ones first.
 const FACES_SHOWN: int = 3
 
 
+func _pending_tips() -> Array[Dictionary]:
+	var items: Array[Dictionary] = _advisers.new_tips(advice)
+	if _open_id == NEXT and not _advisers.tips_silenced:
+		for a: Dictionary in Advisors.actionable(advice):
+			if _shown.has(Advisors.tip_key(a)) and not items.has(a):
+				items.append(a)
+	items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if int(a["severity"]) != int(b["severity"]):
+			return int(a["severity"]) > int(b["severity"])
+		return Advisors.FIRST_TO_FIX.find(int(a["advisor"])) < Advisors.FIRST_TO_FIX.find(int(b["advisor"])))
+	return items
+
+
 func _show_faces() -> void:
-	var count: int = Advisors.actionable(advice).size()
+	var count: int = _pending_tips().size()
+	var todo: int = _advisers.todo_tips(advice).filter(func(a: Dictionary) -> bool: return not _shown.has(Advisors.tip_key(a))).size()
 	if _chip_label != null:
-		if count == 0:
-			_chip_label.text = "All looks good"
-		elif count == 1:
-			_chip_label.text = "1 tip from your advisers"
+		if _advisers.tips_silenced:
+			_chip_label.text = "Advisers muted · To-do"
+		elif count > 0:
+			_chip_label.text = "%d new tip%s from your advisers" % [count, "" if count == 1 else "s"]
+		elif todo > 0:
+			_chip_label.text = "To-do list · %d" % todo
 		else:
-			_chip_label.text = "%d tips from your advisers" % count
-	for i: int in range(_faces.size()):
-		_faces[i].visible = false
+			_chip_label.text = "Advisers · All looks good"
+	if _new_button != null:
+		_new_button.text = "New tips (%d)" % count
+		_new_button.disabled = _advisers.tips_silenced
+		_todo_button.text = "To-do list (%d)" % todo
+		_new_button.set_pressed_no_signal(_open_id == NEXT)
+		_todo_button.set_pressed_no_signal(_open_id == TODO)
+		_directory_button.set_pressed_no_signal(_open_id == DIRECTORY or _open_id >= 0)
+		_silence_button.visible = not _advisers.tips_silenced
+		_silence_button.text = "Confirm permanent silence" if _confirm_silence else "Silence new tips permanently"
+	for face: AdvisorFace in _faces:
+		face.visible = false
+
+
+func _leave_view() -> void:
+	_shown.clear()
+	_confirm_silence = false
 
 
 func toggle(id: int) -> void:
 	if _open_id == id:
 		_close()
 	else:
+		_leave_view()
 		_show_advisor(id)
 
 
 func toggle_next() -> void:
-	if _open_id == NEXT:
+	if is_open():
 		_close()
 	else:
 		refresh()
-		_show_next()
+		if _advisers.tips_silenced or _advisers.new_tips(advice).is_empty():
+			_show_todo()
+		else:
+			_show_next()
+
+
+func _open_new() -> void:
+	if _open_id == NEXT:
+		_show_faces()
+		return
+	_leave_view()
+	_show_next()
+
+
+func _open_todo() -> void:
+	_leave_view()
+	_show_todo()
+
+
+func _open_directory() -> void:
+	_leave_view()
+	_show_directory()
+
+
+func _request_silence() -> void:
+	if not _confirm_silence:
+		_confirm_silence = true
+		_show_faces()
+		return
+	_advisers.silence_tips()
+	_open_todo()
 
 
 func is_open() -> bool:
@@ -193,6 +272,7 @@ static func toolbar_card(tool: String) -> Array[String]:
 
 
 func _close() -> void:
+	_leave_view()
 	_open_id = NONE
 	_panel.visible = false
 	_show_faces()
@@ -203,6 +283,9 @@ func _show_advisor(id: int) -> void:
 	_panel.visible = true
 	_show_faces()
 	var items: Array[Dictionary] = advice_for(id)
+	for item: Dictionary in Advisors.actionable(items):
+		_advisers.remember_tip(item)
+	_show_faces()
 	var s: AdvisorState = _advisers.advisor_state(id)
 	var mood: int = _advisers.mood_of_state(id)
 	_title.text = "%s, %s" % [Advisors.NAMES[id], Advisors.TITLES[id]]
@@ -265,14 +348,50 @@ func _show_proposal_buttons(id: int) -> void:
 func _show_next() -> void:
 	_open_id = NEXT
 	_panel.visible = true
-	_show_faces()
-	_title.text = "Mayor's advisor"
+	_title.text = "New adviser tips"
 	_title.add_theme_color_override("font_color", UiTheme.TEXT)
 	_clear_list()
-	var steps: Array[Dictionary] = Advisors.next_steps(advice)
+	var steps: Array[Dictionary] = _pending_tips()
+	for step: Dictionary in steps:
+		_shown[Advisors.tip_key(step)] = true
+		_advisers.remember_tip(step)
+	_list.add_child(_wrapped("Close this window or move a tip to your to-do list. It will not be announced again."))
 	if steps.is_empty():
-		_list.add_child(_wrapped("Nothing needs fixing. Keep building."))
+		_list.add_child(_wrapped("No new tips. Check your to-do list for unresolved tasks."))
 	_fill(steps, true)
+	_show_faces()
+
+
+func _show_todo() -> void:
+	_open_id = TODO
+	_panel.visible = true
+	_title.text = "Adviser to-do list"
+	_title.add_theme_color_override("font_color", UiTheme.TEXT)
+	_clear_list()
+	var steps: Array[Dictionary] = _advisers.todo_tips(advice)
+	_list.add_child(_wrapped("Unresolved advice stays here until the city fixes it."))
+	if steps.is_empty():
+		_list.add_child(_wrapped("No outstanding tasks."))
+	_fill(steps, true)
+	_show_faces()
+
+
+func _show_directory() -> void:
+	_open_id = DIRECTORY
+	_panel.visible = true
+	_title.text = "Your advisers"
+	_title.add_theme_color_override("font_color", UiTheme.TEXT)
+	_clear_list()
+	if _advisers.tips_silenced:
+		_list.add_child(_wrapped("New tips are permanently muted for this city. Advice can still be consulted here."))
+	var proposals: Button = UiTheme.button("Adviser proposals: %s" % ("on" if _advisers.all_proposals_enabled() else "off"), func() -> void:
+		_advisers.set_proposals_enabled(not _advisers.all_proposals_enabled())
+		_show_directory())
+	_list.add_child(proposals)
+	for id: int in range(Advisors.NAMES.size()):
+		_list.add_child(UiTheme.button("%s · %s" % [Advisors.NAMES[id], Advisors.TITLES[id]], func() -> void: toggle(id)))
+	_fit_scroll(315.0)
+	_show_faces()
 
 
 func _clear_list() -> void:
@@ -282,12 +401,19 @@ func _clear_list() -> void:
 
 
 func _fill(items: Array[Dictionary], numbered: bool) -> void:
-	var tall: float = 14.0 if numbered else 138.0
+	var tall: float = 85.0 if numbered else 138.0
 	for n: int in range(items.size()):
 		var a: Dictionary = items[n]
 		_list.add_child(_advice_row(a, n + 1 if numbered else 0))
 		tall += 112.0 if a["tile"] != Advisors.NO_PLACE or not str(a["tool"]).is_empty() else 78.0
-	_scroll.custom_minimum_size.y = clampf(tall, 90.0, 430.0)
+	_fit_scroll(tall)
+
+
+func _fit_scroll(wanted: float) -> void:
+	var height: float = get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0
+	var max_height: float = clampf(height - _panel.position.y - UiTheme.DESK_HEIGHT - 150.0, 90.0, 430.0)
+	_scroll.custom_minimum_size.y = clampf(wanted, 90.0, max_height)
+	_panel.set_deferred("size", Vector2.ZERO)
 
 
 func _advice_row(a: Dictionary, number: int) -> Control:
@@ -323,6 +449,10 @@ func _advice_row(a: Dictionary, number: int) -> Control:
 	var tile: Vector2i = a["tile"] as Vector2i
 	if tile != Advisors.NO_PLACE:
 		buttons.add_child(UiTheme.button("Show me", func() -> void: look_requested.emit(tile)))
+	if str(a["problem"]) == "heritage_offer":
+		var bid: int = int(a["building"])
+		buttons.add_child(UiTheme.button("Protect it", func() -> void: _answer_heritage(bid, true)))
+		buttons.add_child(UiTheme.button("Let it change", func() -> void: _answer_heritage(bid, false)))
 	var tool: String = str(a["tool"])
 	if tool == "budget":
 		buttons.add_child(UiTheme.button("Open budget", func() -> void: budget_requested.emit()))
@@ -332,9 +462,18 @@ func _advice_row(a: Dictionary, number: int) -> Control:
 			buttons.add_child(UiTheme.button("Pick the %s" % card[1], func() -> void: tool_requested.emit(card[0], card[1])))
 	if buttons.get_child_count() > 0:
 		box.add_child(buttons)
+	if _open_id == NEXT:
+		box.add_child(UiTheme.button("Move to to-do", func() -> void:
+			_shown.erase(Advisors.tip_key(a))
+			_show_next()))
 	var sep: HSeparator = HSeparator.new()
 	box.add_child(sep)
 	return box
+
+
+func _answer_heritage(building_id: int, protect: bool) -> void:
+	if _world.command_bus.decide_heritage(building_id, protect):
+		refresh()
 
 
 func _wrapped(text: String) -> Label:
@@ -363,10 +502,11 @@ func _build_ui() -> void:
 	_chip.position = Vector2(UiTheme.SCREEN_EDGE, UiTheme.SCREEN_EDGE + 64.0 + 10.0 + 56.0 + 10.0)
 	_chip.custom_minimum_size = Vector2(0.0, 44.0)
 	_chip.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_chip.tooltip_text = "Tips from your advisers: click to see what to do next"
+	UiTheme.enable_keyboard(_chip)
+	_chip.tooltip_text = "Open new adviser tips, the to-do list or the adviser directory"
 	_chip.gui_input.connect(func(ev: InputEvent) -> void:
 		var mb: InputEventMouseButton = ev as InputEventMouseButton
-		if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+		if (mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT) or ev.is_action_pressed("ui_accept"):
 			toggle_next())
 	root.add_child(_chip)
 	var chip_row: HBoxContainer = HBoxContainer.new()
@@ -416,6 +556,17 @@ func _build_ui() -> void:
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_title)
 	header.add_child(UiTheme.close_button(_close))
+	var tabs: HBoxContainer = HBoxContainer.new()
+	vb.add_child(tabs)
+	_new_button = UiTheme.button("New tips", _open_new)
+	_todo_button = UiTheme.button("To-do list", _open_todo)
+	_directory_button = UiTheme.button("Advisers", _open_directory)
+	for button: Button in [_new_button, _todo_button, _directory_button]:
+		button.toggle_mode = true
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tabs.add_child(button)
+	_silence_button = UiTheme.button("Silence new tips permanently", _request_silence, "Stop all new adviser notifications in this city. The to-do list remains available.")
+	vb.add_child(_silence_button)
 	var scroll: ScrollContainer = ScrollContainer.new()
 	_scroll = scroll
 	scroll.custom_minimum_size = Vector2(330, 120)
@@ -426,7 +577,24 @@ func _build_ui() -> void:
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list)
 
+	set_build_dock_right(_build_dock_right)
 	UiTheme.add_listener(_restyle_advisers)
+
+
+## Keep advice reachable without covering a build rail or its drawer.
+func set_build_dock_right(right: bool) -> void:
+	_build_dock_right = right
+	if _chip == null or _panel == null:
+		return
+	var anchor: float = 0.0 if right else 1.0
+	var edge: float = UiTheme.SCREEN_EDGE
+	for control: Control in [_chip, _panel]:
+		var width: float = maxf(control.size.x, control.get_combined_minimum_size().x)
+		control.anchor_left = anchor
+		control.anchor_right = anchor
+		control.grow_horizontal = Control.GROW_DIRECTION_END if right else Control.GROW_DIRECTION_BEGIN
+		control.offset_left = edge if right else -edge - width
+		control.offset_right = edge + width if right else -edge
 
 
 func _restyle_advisers() -> void:

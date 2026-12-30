@@ -1302,7 +1302,7 @@
    "severity": "warning",
    "anim": "worried",
    "line1": "We built a ballroom full of homes and forgot where anyone is meant to work.",
-   "line2": "Balance your residential, commercial, and industrial zones using the demand bars."
+   "line2": "Balance your residential, commercial, and industrial zones using the Demand drop-down."
   },
   {
    "adviser_id": "planning",
@@ -1412,7 +1412,7 @@
    "severity": "warning",
    "anim": "worried",
    "line1": "The blueprint is ready, the tea is warm, and yet the skyline refuses to move.",
-   "line2": "Check the demand bars and expand the weakest service, job sector, or road link."
+   "line2": "Open Demand and expand the weakest service, job sector, or road link."
   },
   {
    "adviser_id": "planning",

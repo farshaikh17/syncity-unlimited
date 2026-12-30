@@ -14,6 +14,11 @@ static var new_city_own_land: bool = false
 static var new_city_land: String = ""
 ## The options chosen on the New City page (see CityOptions.DEFAULTS).
 static var new_city_options: Dictionary = CityOptions.DEFAULTS.duplicate()
+static var new_city_climate: String = ""
+static var new_city_funds: int = -1
+var _start_profile: String = ""
+var _start_challenge: String = "custom"
+var _advanced_new: bool = false
 var _region_mode: bool = true
 ## The options of the city being played, set by main; empty without a city.
 var city_options: Callable
@@ -24,6 +29,7 @@ signal save_requested()
 signal photo_requested()
 signal resume_guide_requested()
 signal quit_requested()
+signal region_requested()
 ## Save, close and open again, so that the chosen mods load.
 signal restart_requested()
 signal settings_changed(settings: GameSettings)
@@ -34,9 +40,13 @@ signal closed()
 
 const CITY_NAMES: Array[String] = ["Riverbend", "Oakhaven", "Silverlake", "Maple Falls", "Brightwater", "Stonebridge", "Westmere", "Clearhill", "Fairview", "Pinecrest"]
 ## How wide each page is, in a screen of 1280.
-const PAGE_WIDTHS: Dictionary = {"home": 340.0, "new": 1120.0, "options": 520.0, "load": 560.0, "settings": 940.0, "controls": 820.0, "help": 680.0, "mods": 680.0, "ai": 680.0, "music": 560.0, "credits": 760.0}
+const PAGE_WIDTHS: Dictionary = {"home": 340.0, "new": 1120.0, "samples": 560.0, "options": 520.0, "load": 560.0, "settings": 820.0, "controls": 820.0, "help": 680.0, "mods": 680.0, "ai": 680.0, "music": 560.0, "credits": 760.0}
+## AI player menu is hidden
+const SHOW_AI_MENU: bool = false
 const COLUMN_GAP: int = 24
 const PAGE_INSET: float = 20.0
+const REGION_CARD_WIDTH: float = 264.0
+const REGION_CARD_INSET: float = 20.0
 ## Tiles along one side -> what the New City page calls it.
 const MAP_SIZES: Dictionary = {
 	128: "Small, 1 km wide, fastest",
@@ -62,9 +72,16 @@ var _shade: ColorRect
 var _body: VBoxContainer
 var _message: String = ""
 var _is_start: bool = false
+## Main owns the live region layer behind the home page. Standalone menu tests keep the old layout.
+var region_home: bool = false
+var region_provider: Callable
 var _has_city: bool = false
 var _page_fade: Tween
 var _page: String = "home"
+var _sample_preview: Texture2D
+var _settings_section: String = "Interface"
+var _applying_note: Label
+var _applying: bool = false
 
 var _seed: int = 42
 var _map_size: int = 256
@@ -93,6 +110,28 @@ func show_start(has_city: bool) -> void:
 	_is_start = true
 	_has_city = has_city
 	_open("home")
+
+
+func show_new_on_plot(plot_id: int, plot_name: String) -> void:
+	_seed = randi_range(1, 999999)
+	_city_name = plot_name
+	new_city_plot = plot_id
+	_region_mode = true
+	new_city_own_land = false
+	new_city_land = ""
+	new_city_options = CityOptions.DEFAULTS.duplicate()
+	new_city_options["computer_towns"] = _active_region().computer_towns
+	_open("new")
+
+
+func _active_region() -> RegionMap:
+	return region_provider.call() as RegionMap if region_provider.is_valid() else RegionMap.load_or_create(WorldHost.DEFAULT_REGION_SEED)
+
+
+func show_settings() -> void:
+	if not is_open():
+		_is_start = false
+	_open("settings")
 
 
 func toggle_visible() -> void:
@@ -125,7 +164,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif kev.keycode == KEY_ESCAPE and is_open():
 		if _page != "home":
-			_open("settings" if _page == "music" or _page == "credits" else "home")
+			_open("settings" if _page == "music" or _page == "credits" else ("new" if _page == "samples" else "home"))
 		elif not _is_start:
 			close()
 		get_viewport().set_input_as_handled()
@@ -168,11 +207,20 @@ func _build_ui() -> void:
 func _show_page(page: String) -> void:
 	var changed: bool = _page != page
 	_page = page
-	# The home page is a narrow strip. The others take the room they need, so nothing has to hide below the edge.
+	var map_home: bool = region_home and _is_start and page == "home"
+	var settings_page: bool = page == "settings"
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE if map_home else Control.MOUSE_FILTER_STOP
+	_shade.visible = not map_home
+	# The approved region home uses a compact left card; other pages retain their layout.
 	var inset: float = 0.0 if page == "home" else PAGE_INSET
-	_panel.offset_left = inset
-	_panel.offset_top = inset
-	_panel.custom_minimum_size.x = minf(float(PAGE_WIDTHS.get(page, 560.0)), _root.size.x - 2.0 * inset) if _root.size.x > 0.0 else float(PAGE_WIDTHS.get(page, 560.0))
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT if map_home else (Control.PRESET_CENTER if settings_page else Control.PRESET_LEFT_WIDE))
+	var glass: StyleBoxFlat = UiTheme.window_box(16)
+	glass.set_content_margin_all(12.0 if map_home else 24.0)
+	_panel.add_theme_stylebox_override("panel", glass)
+	_panel.offset_left = REGION_CARD_INSET if map_home else inset
+	_panel.offset_top = 0.0 if map_home else inset
+	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH if map_home or settings_page else Control.GROW_DIRECTION_END
+	_panel.custom_minimum_size.x = REGION_CARD_WIDTH if map_home else minf(float(PAGE_WIDTHS.get(page, 560.0)), _root.size.x - 2.0 * inset) if _root.size.x > 0.0 else float(PAGE_WIDTHS.get(page, 560.0))
 	_body.alignment = BoxContainer.ALIGNMENT_CENTER if page == "home" else BoxContainer.ALIGNMENT_BEGIN
 	# The home page has many lines, so they stand closer together and all fit on a 720 high screen.
 	_body.add_theme_constant_override("separation", 3 if page == "home" else 8)
@@ -182,6 +230,8 @@ func _show_page(page: String) -> void:
 	match page:
 		"new":
 			_build_new_page()
+		"samples":
+			_build_samples_page()
 		"options":
 			_build_options_page()
 		"load":
@@ -203,14 +253,20 @@ func _show_page(page: String) -> void:
 		"ai":
 			_build_ai_page()
 		_:
-			_build_home_page()
+			if map_home:
+				_build_region_home_page()
+			else:
+				_build_home_page()
 	if not _message.is_empty():
 		var note: Label = UiTheme.label(_message, 14, UiTheme.WARN)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_body.add_child(note)
 	# Once the old page is out, the panel shrinks to what the new one needs.
-	_panel.set_deferred("offset_right", inset)
-	_panel.set_deferred("offset_bottom", -inset)
+	if settings_page:
+		_center_settings_page.call_deferred()
+	else:
+		_panel.set_deferred("offset_right", REGION_CARD_INSET + REGION_CARD_WIDTH if map_home else inset)
+		_panel.set_deferred("offset_bottom", 0.0 if map_home else -inset)
 	if changed and is_inside_tree():
 		if _page_fade != null:
 			_page_fade.kill()
@@ -243,6 +299,86 @@ func _keyboard_controls(node: Node) -> Control:
 	return first
 
 
+## The approved title layout: a compact left card, real sample cities and direct actions.
+## Do not invent cities or population figures from the illustrative mock-up.
+func _build_region_home_page() -> void:
+	var card: VBoxContainer = VBoxContainer.new()
+	card.add_theme_constant_override("separation", 7)
+	_body.add_child(card)
+	var brand: Label = UiTheme.label("SYNCITY", 30)
+	brand.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	card.add_child(brand)
+	var subtitle: Label = UiTheme.label("U N L I M I T E D", 16, UiTheme.MUTED)
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	card.add_child(subtitle)
+	var region_label: Label = UiTheme.label("REGION SELECT · " + ("MUMBAI" if _active_region().land_version == RegionLand.MUMBAI_VERSION else "REGION MAP"), 13, UiTheme.MUTED)
+	region_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	card.add_child(region_label)
+	card.add_child(HSeparator.new())
+	if FileAccess.file_exists(SaveFiles.RESIDENTIAL_SAMPLE):
+		card.add_child(UiTheme.label("SAMPLE CITIES", 13, UiTheme.MUTED))
+		var sample: Button = _region_action(card, "Alder Vale", func() -> void: load_city_requested.emit(SaveFiles.RESIDENTIAL_SAMPLE))
+		sample.tooltip_text = "Play Alder Vale (sample city)"
+		if _sample_preview == null:
+			var plan: PackedByteArray = RegionMap.plan_from_saved_data(SaveLoad.read_city_data(SaveFiles.RESIDENTIAL_SAMPLE))
+			if plan.size() == RegionMap.PLAN_SIZE * RegionMap.PLAN_SIZE:
+				_sample_preview = RegionScreen._plan_texture(plan)
+		if _sample_preview != null:
+			sample.icon = _sample_preview
+			sample.expand_icon = true
+			sample.add_theme_constant_override("icon_max_width", 60)
+		sample.custom_minimum_size.y = 54
+		card.add_child(HSeparator.new())
+	if _has_city:
+		var resume: Button = _region_action(card, "Continue " + _playing_name(), close)
+		resume.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		resume.tooltip_text = "Continue " + _playing_name()
+	var new_button: Button = _region_action(card, "New City", _open_new_city)
+	new_button.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PICKED, 5, 12))
+	new_button.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.PICKED.lightened(0.12), 5, 12))
+	new_button.add_theme_color_override("font_color", UiTheme.ON_PICKED)
+	new_button.add_theme_color_override("font_hover_color", UiTheme.ON_PICKED)
+	_region_action(card, "Load City", func() -> void: _open("load"))
+	_region_action(card, "Settings", func() -> void: _open("settings"))
+	_region_action(card, "Quit", func() -> void: quit_requested.emit())
+	var more: MenuButton = MenuButton.new()
+	more.text = "More"
+	more.custom_minimum_size = Vector2(76, 38)
+	card.add_child(more)
+	var popup: PopupMenu = more.get_popup()
+	var pages: Array = ["mods", "help", "controls"] if !SHOW_AI_MENU else ["mods", "ai", "help", "controls"]
+	var labels: Array = ["Mods", "Help", "Controls"] if !SHOW_AI_MENU else ["Mods", "AI Player", "Help", "Controls"]
+	for i: int in range(pages.size()):
+		popup.add_item(labels[i], i)
+	popup.id_pressed.connect(func(id: int) -> void: _open(pages[id]))
+	card.add_child(UiTheme.label("Version " + CrashLog.version(), 12, UiTheme.MUTED))
+	if crashed_last_time:
+		var crash: Label = _note("The game did not close properly last time. Your last saved city is safe.")
+		card.add_child(crash)
+		_region_action(card, "Show the report", CrashLog.open_folder)
+
+
+func _region_action(bar: BoxContainer, title: String, action: Callable) -> Button:
+	var b: Button = UiTheme.button(title, action)
+	b.custom_minimum_size = Vector2(0, 40)
+	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	bar.add_child(b)
+	return b
+
+
+func _open_new_city() -> void:
+	_seed = randi_range(1, 999999)
+	_city_name = CITY_NAMES[randi() % CITY_NAMES.size()]
+	new_city_climate = ""
+	new_city_funds = -1
+	_start_profile = ""
+	_start_challenge = "custom"
+	_advanced_new = false
+	new_city_options = CityOptions.DEFAULTS.duplicate()
+	new_city_options["computer_towns"] = _active_region().computer_towns
+	_open("new")
+
+
 func _build_home_page() -> void:
 	var title: Label = UiTheme.label("Syncity", 46)
 	title.add_theme_constant_override("line_spacing", 0)
@@ -251,17 +387,15 @@ func _build_home_page() -> void:
 	_gap(22)
 	if not _is_start:
 		_big_button("Back to " + _playing_name(), close, true)
+		_big_button("Return to Region", func() -> void: region_requested.emit())
 		_big_button("Save City", func() -> void: save_requested.emit())
 		_big_button("City Options", func() -> void: _open("options"))
 	elif _has_city:
 		_big_button("Continue " + _playing_name(), close, true)
-	_big_button("New City", func() -> void:
-		_seed = randi_range(1, 999999)
-		_city_name = CITY_NAMES[randi() % CITY_NAMES.size()]
-		new_city_options = CityOptions.DEFAULTS.duplicate()
-		new_city_options["computer_towns"] = RegionMap.load_or_create(WorldHost.DEFAULT_REGION_SEED).computer_towns
-		_open("new"), _is_start and not _has_city)
+	_big_button("New City", _open_new_city, _is_start and not _has_city)
 	_big_button("Load City", func() -> void: _open("load"))
+	if _is_start and region_home and FileAccess.file_exists(SaveFiles.RESIDENTIAL_SAMPLE):
+		_big_button("Play Alder Vale (sample)", func() -> void: load_city_requested.emit(SaveFiles.RESIDENTIAL_SAMPLE))
 	if not _is_start:
 		_big_button("Take a Photo", func() -> void: photo_requested.emit())
 		_big_button("Cheats", func() -> void:
@@ -269,7 +403,8 @@ func _build_home_page() -> void:
 			cheats_requested.emit())
 	_big_button("Settings", func() -> void: _open("settings"))
 	_big_button("Mods", func() -> void: _open("mods"))
-	_big_button("AI Player", func() -> void: _open("ai"))
+	if SHOW_AI_MENU:
+		_big_button("AI Player", func() -> void: _open("ai"))
 	_big_button("Help", func() -> void: _open("help"))
 	_big_button("Controls", func() -> void: _open("controls"))
 	_big_button("Quit", func() -> void: quit_requested.emit())
@@ -295,26 +430,69 @@ func _add_version_and_crash_note() -> void:
 func _build_new_page() -> void:
 	_head("New City")
 	var page_body: VBoxContainer = _body
-	var columns: Array[VBoxContainer] = _columns([1.15, 1.0, 1.0])
+	var columns: Array[VBoxContainer] = _columns([1.0, 1.15])
 	_body = columns[0]
+	_body.add_child(UiTheme.label("Starting city", 16))
+	var profiles: Array[Dictionary] = StartingCities.all()
+	var profile_btn: OptionButton = OptionButton.new()
+	profile_btn.name = "StartProfile"
+	profile_btn.add_item("Custom start")
+	for profile: Dictionary in profiles:
+		profile_btn.add_item("%s • %s" % [str(profile["name"]), str(profile["difficulty"]).capitalize()])
+		if str(profile["id"]) == _start_profile:
+			profile_btn.select(profile_btn.item_count - 1)
+	_body.add_child(profile_btn)
 	_body.add_child(UiTheme.label("City name", 16))
 	var name_edit: LineEdit = LineEdit.new()
+	name_edit.name = "CityName"
 	name_edit.text = _city_name
 	name_edit.max_length = 24
 	name_edit.placeholder_text = "City name"
 	name_edit.tooltip_text = "Name used for this city and its saves"
 	name_edit.text_changed.connect(func(t: String) -> void: _city_name = t)
 	_body.add_child(name_edit)
-	_gap(4)
-	_body.add_child(UiTheme.label("Land", 16))
-	var region: RegionMap = RegionMap.load_or_create(WorldHost.DEFAULT_REGION_SEED)
-	var land: RegionLand = RegionLand.new(WorldHost.DEFAULT_REGION_SEED, region.land_version)
+	var row_funds: HBoxContainer = _row()
+	var challenge_col: VBoxContainer = VBoxContainer.new()
+	challenge_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row_funds.add_child(challenge_col)
+	challenge_col.add_child(UiTheme.label("Starting difficulty", 16))
+	var challenge_btn: OptionButton = OptionButton.new()
+	challenge_btn.name = "StartDifficulty"
+	for id: String in StartingCities.CHALLENGE_IDS:
+		challenge_btn.add_item(id.capitalize())
+	challenge_btn.select(maxi(0, StartingCities.CHALLENGE_IDS.find(_start_challenge)))
+	challenge_btn.tooltip_text = "Changes only the starting treasury, not the simulation rules."
+	challenge_col.add_child(challenge_btn)
+	var funds_col: VBoxContainer = VBoxContainer.new()
+	funds_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row_funds.add_child(funds_col)
+	funds_col.add_child(UiTheme.label("Starting money", 16))
+	var funds: SpinBox = SpinBox.new()
+	funds.name = "StartMoney"
+	funds.min_value = 0
+	funds.max_value = 1000000
+	funds.step = 1000
+	funds.prefix = "$"
+	funds.value = new_city_funds if new_city_funds >= 0 else StartingCities.default_funds()
+	funds_col.add_child(funds)
+	_body.add_child(_note("Difficulty sets starting money only. All simulation rules stay the same."))
+	_body.add_child(UiTheme.label("Climate", 16))
+	var climate_btn: OptionButton = OptionButton.new()
+	climate_btn.name = "StartClimate"
+	for id: String in StartingCities.CLIMATE_IDS:
+		climate_btn.add_item("Automatic (map climate)" if id.is_empty() else id.capitalize())
+	climate_btn.select(maxi(0, StartingCities.CLIMATE_IDS.find(new_city_climate)))
+	_body.add_child(climate_btn)
+	_body.add_child(UiTheme.label("Map", 16))
+	var region: RegionMap = _active_region()
+	var land: RegionLand = RegionLand.new(region.seed_value, region.land_version)
 	var free_ids: Array[int] = []
 	for want: String in ["free", "town"]:
 		for pl: Dictionary in region.plots:
 			if str(pl["status"]) == want and (pl["rect"] as Rect2i).has_area():
 				free_ids.append(int(pl["id"]))
 	var mode_btn: OptionButton = OptionButton.new()
+	mode_btn.name = "StartMapMode"
 	mode_btn.add_item("Land in the region")
 	mode_btn.tooltip_text = "Choose regional land for neighbours and trade, or start on a separate map"
 	mode_btn.add_item("Random land on its own")
@@ -324,6 +502,9 @@ func _build_new_page() -> void:
 	mode_btn.set_item_disabled(0, free_ids.is_empty())
 	_body.add_child(mode_btn)
 	var plot_btn: OptionButton = OptionButton.new()
+	# With no plot picked on the map, offer the driest one: the first in the list is open sea.
+	var driest: int = -1
+	var driest_share: float = -1.0
 	for id: int in free_ids:
 		var dims: Vector2i = region.plot_dims(id)
 		var share: float = land.buildable_share(region.plot_origin(id), dims)
@@ -331,34 +512,43 @@ func _build_new_page() -> void:
 		var caption: String = "%s · %d%% buildable" % [str(region.plots[id]["name"]), roundi(share * 100.0)]
 		plot_btn.add_item(caption, id)
 		plot_btn.set_item_tooltip(plot_btn.item_count - 1, "%d × %d tiles%s" % [dims.x, dims.y, town])
+		if str(region.plots[id]["status"]) == "free" and share > driest_share:
+			driest = id
+			driest_share = share
 	if free_ids.has(new_city_plot):
 		plot_btn.selected = free_ids.find(new_city_plot)
+	elif driest >= 0:
+		plot_btn.selected = free_ids.find(driest)
 	_body.add_child(plot_btn)
 	var type_btn: OptionButton = OptionButton.new()
+	type_btn.name = "StartMapType"
 	type_btn.add_item("Surprise me")
 	for id: String in LandGen.TYPES:
 		type_btn.add_item(str(LandGen.NAMES[id]))
 	type_btn.selected = LandGen.TYPES.find(new_city_land) + 1
 	_body.add_child(type_btn)
 	var picture: TextureRect = TextureRect.new()
-	picture.custom_minimum_size = Vector2(0, 192)
+	picture.name = "StartMapPicture"
+	picture.custom_minimum_size = Vector2(0, 290)
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_body.add_child(picture)
-	var legend: Label = _note("Blue is water, darker green is hills")
-	_body.add_child(legend)
+	var legend: Label = _note("")
+	var selected_profile: Dictionary = StartingCities.find(_start_profile)
+	var profile_note: Label = _note(_start_profile_note(selected_profile) if not selected_profile.is_empty() else "")
 	var row: HBoxContainer = _row()
 	var other_btn: Button = UiTheme.button("Show Other Land", func() -> void:
 		_seed = randi_range(1, 999999)
-		picture.texture = make_map_picture(_seed, _map_size, new_city_land))
+		picture.texture = make_map_picture(_seed, _map_size, new_city_land)
+		climate_btn.set_item_text(0, "Automatic (%s)" % LandGen.climate_for_type(new_city_land, _seed).capitalize()))
 	row.add_child(other_btn)
 	var size_btn: OptionButton = OptionButton.new()
+	size_btn.name = "StartMapSize"
 	for tiles: int in MAP_SIZES.keys():
 		size_btn.add_item(str(MAP_SIZES[tiles]), tiles)
 	size_btn.selected = maxi(0, size_btn.get_item_index(_map_size))
 	size_btn.item_selected.connect(func(_i: int) -> void:
 		_map_size = size_btn.get_selected_id()
-		picture.texture = make_map_picture(_seed, _map_size, new_city_land))
+		picture.texture = make_flat_picture() if new_city_own_land else make_map_picture(_seed, _map_size, new_city_land))
 	row.add_child(size_btn)
 	var refresh_land: Callable = func() -> void:
 		var in_region: bool = mode_btn.selected == 0 and not free_ids.is_empty()
@@ -371,7 +561,7 @@ func _build_new_page() -> void:
 		type_btn.visible = random
 		row.visible = random or mode_btn.selected == 2
 		other_btn.visible = random
-		picture.visible = not new_city_own_land
+		picture.visible = true
 		legend.text = "You start with flat, dry land. Raise hills, dig rivers and lakes and plant forests for free, then build." if new_city_own_land else "Blue shows water. Dark green shows higher ground."
 		if real:
 			legend.text = "All of Mumbai island at about 1:6. Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme do not incur any liability for any use of the data."
@@ -380,21 +570,78 @@ func _build_new_page() -> void:
 			picture.texture = make_plot_picture(land, region.plot_origin(new_city_plot), region.plot_dims(new_city_plot))
 		else:
 			new_city_plot = -1
-			picture.texture = make_map_picture(_seed, _map_size, new_city_land)
-	type_btn.item_selected.connect(func(_i: int) -> void: refresh_land.call())
+			picture.texture = make_flat_picture() if new_city_own_land else make_map_picture(_seed, _map_size, new_city_land)
+		var auto_climate: String = RegionLand.climate_for_seed(WorldHost.DEFAULT_REGION_SEED) if in_region else ("temperate" if new_city_own_land else LandGen.climate_for_type(new_city_land, _seed))
+		climate_btn.set_item_text(0, "Automatic (%s)" % auto_climate.capitalize())
+	var clear_profile: Callable = func() -> void:
+		_start_profile = ""
+		profile_btn.select(0)
+		profile_note.text = ""
+		profile_note.visible = false
+	challenge_btn.item_selected.connect(func(i: int) -> void:
+		clear_profile.call()
+		_start_challenge = StartingCities.CHALLENGE_IDS[i]
+		if i != 0:
+			new_city_funds = StartingCities.challenge_funds(_start_challenge)
+			funds.set_value_no_signal(new_city_funds))
+	funds.value_changed.connect(func(value: float) -> void:
+		clear_profile.call()
+		_start_challenge = "custom"
+		challenge_btn.select(0)
+		new_city_funds = roundi(value))
+	climate_btn.item_selected.connect(func(i: int) -> void:
+		clear_profile.call()
+		new_city_climate = StartingCities.CLIMATE_IDS[i])
+	profile_btn.item_selected.connect(func(i: int) -> void:
+		if i == 0:
+			clear_profile.call()
+			return
+		var profile: Dictionary = profiles[i - 1]
+		_start_profile = str(profile["id"])
+		_start_challenge = str(profile["difficulty"])
+		_city_name = str(profile["name"])
+		name_edit.text = _city_name
+		new_city_funds = int(profile["starting_money"])
+		funds.set_value_no_signal(new_city_funds)
+		challenge_btn.select(StartingCities.CHALLENGE_IDS.find(_start_challenge))
+		new_city_climate = StartingCities.climate_id(profile)
+		climate_btn.select(StartingCities.CLIMATE_IDS.find(new_city_climate))
+		mode_btn.select(1)
+		type_btn.select(LandGen.TYPES.find(StartingCities.land_type(profile)) + 1)
+		profile_note.visible = true
+		profile_note.text = _start_profile_note(profile)
+		refresh_land.call())
+	type_btn.item_selected.connect(func(_i: int) -> void:
+		clear_profile.call()
+		refresh_land.call())
 	mode_btn.item_selected.connect(func(i: int) -> void:
+		clear_profile.call()
 		refresh_land.call()
 		# Mumbai starts in the Indian style, with its auto-rickshaws. The player can still pick another look.
 		if i == 3 and new_city_theme == CityThemes.CLASSIC:
 			new_city_theme = "indian"
 			_show_page.call_deferred("new"))
-	plot_btn.item_selected.connect(func(_i: int) -> void: refresh_land.call())
+	plot_btn.item_selected.connect(func(_i: int) -> void:
+		clear_profile.call()
+		refresh_land.call())
 	refresh_land.call()
 	_body = columns[1]
+	_body.add_child(UiTheme.label("Map preview", 18))
+	_body.add_child(picture)
+	_body.add_child(legend)
+	profile_note.visible = not _start_profile.is_empty()
+	_body.add_child(profile_note)
+	var advanced: VBoxContainer = VBoxContainer.new()
+	var expand: Button = UiTheme.button("More options: city look and rules", func() -> void:
+		_advanced_new = not _advanced_new
+		advanced.visible = _advanced_new)
+	_body.add_child(expand)
+	advanced.visible = _advanced_new
+	_body.add_child(advanced)
+	_body = advanced
 	_body.add_child(UiTheme.label("Look of the city", 16))
 	_body.add_child(_note("You can change it any time, also for one district."))
 	_build_look_list()
-	_body = columns[2]
 	_body.add_child(UiTheme.label("How the city works", 16))
 	_body.add_child(_note("You can change these any time in the menu."))
 	var rows: OptionRows = OptionRows.new()
@@ -403,9 +650,25 @@ func _build_new_page() -> void:
 	_body.add_child(rows)
 	_body = page_body
 	_gap(4)
-	_big_button("Start Building", func() -> void: new_city_requested.emit(_seed, _map_size, _city_name), true)
-	(_body.get_child(-1) as Control).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	(_body.get_child(-1) as Control).custom_minimum_size = Vector2(240, 44)
+	var actions: HBoxContainer = _row()
+	var start: Button = UiTheme.button("Start Building", func() -> void:
+		funds.apply()
+		new_city_requested.emit(_seed, _map_size, _city_name))
+	start.custom_minimum_size = Vector2(240, 44)
+	start.add_theme_font_override("font", UiTheme.FONT_BOLD)
+	start.add_theme_stylebox_override("normal", UiTheme.box(UiTheme.PICKED, 5, 14))
+	start.add_theme_stylebox_override("hover", UiTheme.box(UiTheme.PICKED.lightened(0.12), 5, 14))
+	start.add_theme_color_override("font_color", UiTheme.ON_PICKED)
+	start.add_theme_color_override("font_hover_color", UiTheme.ON_PICKED)
+	actions.add_child(start)
+	var samples: Button = UiTheme.button("Play a ready-built sample city", func() -> void: _open("samples"))
+	samples.name = "SampleCities"
+	actions.add_child(samples)
+
+
+## Do not advertise the profile's unimplemented special rule or trade partners.
+static func _start_profile_note(profile: Dictionary) -> String:
+	return "%s start • %s terrain generator • %s climate. Applies starting funds, map and climate only." % [str(profile["difficulty"]).capitalize(), LandGen.NAMES[StartingCities.land_type(profile)], StartingCities.climate_id(profile).capitalize()]
 
 
 ## One line for each look, with what it is in words.
@@ -459,6 +722,24 @@ func _build_options_page() -> void:
 	rows.setup(city_options.call() as Dictionary)
 	rows.changed.connect(func(key: String, value: Variant) -> void: city_option_changed.emit(key, value))
 	_body.add_child(rows)
+
+
+## Bundled city saves have already grown through the simulation. Read the real
+## save header for the choices; opening them follows the normal load path.
+func _build_samples_page() -> void:
+	_head("Sample Cities", "new")
+	_body.add_child(_note("Play an established city instead of starting from empty land. Your own saved cities are kept."))
+	for size_label: String in SaveFiles.SAMPLE_CITIES:
+		var path: String = str(SaveFiles.SAMPLE_CITIES[size_label])
+		var header: Dictionary = SaveLoad.read_header(path)
+		if header.is_empty():
+			_body.add_child(_note(size_label + " sample is unavailable"))
+			continue
+		var caption: String = "%s — %s" % [size_label, str(header.get("name", "City"))]
+		var button: Button = UiTheme.button(caption, func() -> void: load_city_requested.emit(path))
+		button.name = "Sample" + size_label
+		_body.add_child(button)
+		_body.add_child(_note("%s people  ·  %s  ·  Month %d" % [UiTheme.number(int(header.get("population", 0))), UiTheme.money(int(header.get("funds", 0))), int(header.get("month", 0))]))
 
 
 func _build_load_page() -> void:
@@ -549,15 +830,67 @@ func _build_credits_page() -> void:
 	scroll.add_child(words)
 
 
+func set_applying(on: bool) -> void:
+	if _applying == on:
+		return
+	_applying = on
+	if is_instance_valid(_applying_note):
+		_applying_note.text = "Applying…" if on else ""
+		_applying_note.visible = on
+
+
 func _build_settings_page() -> void:
 	_update_support_surface()
 	_head("Settings")
+	_applying_note = UiTheme.label("Applying…", 13, UiTheme.WARN)
+	_applying_note.visible = _applying
+	_body.add_child(_applying_note)
 	if not _root.resized.is_connected(_center_settings_page):
 		_root.resized.connect(_center_settings_page, CONNECT_DEFERRED)
-	_center_settings_page.call_deferred()
 	var page_body: VBoxContainer = _body
-	var columns: Array[VBoxContainer] = _columns([1.0, 1.0])
-	_body = _support_card(columns[0], "Graphics")
+	var layout: HBoxContainer = _row()
+	layout.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	layout.add_theme_constant_override("separation", 18)
+	var tabs: VBoxContainer = VBoxContainer.new()
+	tabs.custom_minimum_size.x = 168.0
+	layout.add_child(tabs)
+	for section: String in ["Display", "Interface", "Audio", "Controls", "Gameplay"]:
+		var button: Button = UiTheme.button(section, func() -> void:
+			_settings_section = section
+			_show_page("settings"))
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.custom_minimum_size.y = 40
+		button.toggle_mode = true
+		button.set_pressed_no_signal(section == _settings_section)
+		tabs.add_child(button)
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	layout.add_child(scroll)
+	_body = VBoxContainer.new()
+	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_body.add_theme_constant_override("separation", 10)
+	scroll.add_child(_body)
+	match _settings_section:
+		"Display":
+			_settings_display()
+		"Audio":
+			_settings_audio()
+		"Controls":
+			_body.add_child(UiTheme.label("Keyboard and mouse", 21))
+			_body.add_child(UiTheme.button("All controls and shortcuts", func() -> void: _open("controls")))
+			_settings_camera()
+		"Gameplay":
+			_body.add_child(UiTheme.label("Gameplay", 21))
+			_check("Show the guide in new cities", settings.show_guide, func(on: bool) -> void: settings.show_guide = on)
+		_:
+			_settings_interface()
+	_body = page_body
+
+
+func _settings_display() -> void:
+	_body.add_child(UiTheme.label("Display", 21))
 	_body.add_child(UiTheme.label("Quality preset", 14, UiTheme.MUTED))
 	var quality: OptionButton = _options(SpeedTest.PRESETS, int(settings.quality_preset))
 	quality.tooltip_text = "Lower presets reduce rendering detail for slower computers"
@@ -574,21 +907,33 @@ func _build_settings_page() -> void:
 	_check("Full screen", settings.fullscreen, func(on: bool) -> void: settings.fullscreen = on)
 	_body.add_child(UiTheme.button("Speed test: find the best quality for this computer", func() -> void: speed_test_requested.emit()))
 	_body.add_child(UiTheme.button("Credits and licences", func() -> void: _open("credits")))
-	_body = _support_card(columns[0], "Accessibility and help")
-	_body.add_child(UiTheme.label("Size of buttons and text", 14, UiTheme.MUTED))
-	var room: int = GameSettings.max_ui_scale(Vector2(DisplayServer.window_get_size()))
-	if room < 125:
-		var tight: Label = UiTheme.label("Your window is too small for bigger buttons. Use full screen on a bigger screen.", 13, UiTheme.MUTED)
-		tight.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_body.add_child(tight)
-	else:
-		var labels: Array[String] = ["Normal", "Larger (125%)"]
-		if room >= 150:
-			labels.append("Largest (150%)")
-		var size_pick: OptionButton = _options(labels, clampi((settings.ui_scale_percent - 100) / 25, 0, labels.size() - 1))
-		size_pick.item_selected.connect(func(idx: int) -> void:
-			settings.ui_scale_percent = 100 + idx * 25
+
+
+func _settings_interface() -> void:
+	_body.add_child(UiTheme.label("Interface customization", 21))
+	_body.add_child(UiTheme.label("Interface size", 14, UiTheme.MUTED))
+	var row: HBoxContainer = _row()
+	var group: ButtonGroup = ButtonGroup.new()
+	var values: Array[int] = [75, 100, 125]
+	var labels: Array[String] = ["Small", "Medium", "Big"]
+	var choices: Array[Button] = []
+	for i: int in range(values.size()):
+		var value: int = values[i]
+		var pick: Button = UiTheme.button(labels[i], func() -> void:
+			settings.ui_scale_percent = value
 			_commit_settings())
+		pick.toggle_mode = true
+		pick.button_group = group
+		pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pick.custom_minimum_size.y = 38.0
+		row.add_child(pick)
+		pick.set_pressed_no_signal(i == (0 if settings.ui_scale_percent < 100 else (1 if settings.ui_scale_percent < 125 else 2)))
+		choices.append(pick)
+	_body.add_child(_note("Changes apply immediately. Big stays within the available window."))
+	_body.add_child(UiTheme.button("Reset size to Medium", func() -> void:
+		choices[1].set_pressed_no_signal(true)
+		settings.ui_scale_percent = 100
+		_commit_settings()))
 	_check("Blue and orange instead of green and red", settings.colour_blind, func(on: bool) -> void: settings.colour_blind = on)
 	_body.add_child(UiTheme.label("Menu colours", 14, UiTheme.MUTED))
 	const MENU_MODES: Array[String] = ["auto", "light", "dark"]
@@ -599,8 +944,10 @@ func _build_settings_page() -> void:
 		_commit_settings())
 	_check("Frosted panels", settings.frosted_panels, func(on: bool) -> void: settings.frosted_panels = on)
 	_check("Reduce motion", settings.reduce_motion, func(on: bool) -> void: settings.reduce_motion = on)
-	_check("Show the guide in new cities", settings.show_guide, func(on: bool) -> void: settings.show_guide = on)
-	_body = _support_card(columns[1], "Sound")
+
+
+func _settings_audio() -> void:
+	_body.add_child(UiTheme.label("Audio", 21))
 	_check("Sounds", settings.sound, func(on: bool) -> void: settings.sound = on)
 	_check("Music", settings.music_on, func(on: bool) -> void: settings.music_on = on)
 	_body.add_child(UiTheme.button("Choose the music", func() -> void: _open("music")))
@@ -608,18 +955,22 @@ func _build_settings_page() -> void:
 	_slider("Music", settings.music_volume, func(v: float) -> void: settings.music_volume = v)
 	_slider("Street sounds", settings.ambience_volume, func(v: float) -> void: settings.ambience_volume = v)
 	_slider("Effects", settings.effects_volume, func(v: float) -> void: settings.effects_volume = v)
-	_body = _support_card(columns[1], "Camera")
+
+
+func _settings_camera() -> void:
 	_check("Four fixed views and six zoom steps, instead of the free camera (C switches)", settings.city_view, func(on: bool) -> void: settings.city_view = on)
 	_check("Move the camera when the mouse touches the screen edge", settings.edge_pan, func(on: bool) -> void: settings.edge_pan = on)
 	_gap(8)
 	_body.add_child(UiTheme.button("Open the folder with saved cities and logs", CrashLog.open_folder))
-	_body = page_body
-
 
 
 func _center_settings_page() -> void:
-	if _page == "settings":
-		_panel.position.x = maxf(PAGE_INSET, (_root.size.x - _panel.size.x) * 0.5)
+	if _page != "settings" or _root.size.x <= 0 or _root.size.y <= 0:
+		return
+	var target: Vector2 = Vector2(minf(820.0, _root.size.x - 2.0 * PAGE_INSET), minf(520.0, _root.size.y - 2.0 * PAGE_INSET))
+	_panel.custom_minimum_size = Vector2(target.x, 0.0)
+	_panel.size = target
+	_panel.position = (_root.size - _panel.size) * 0.5
 
 
 func _build_mods_page() -> void:
@@ -664,7 +1015,7 @@ func _build_help_page() -> void:
 		for c: Node in list.get_children():
 			list.remove_child(c)
 			c.queue_free()
-		var found: Array[Dictionary] = HelpTopics.search(q)
+		var found: Array[Dictionary] = HelpTopics.player_search(q)
 		if found.is_empty():
 			list.add_child(UiTheme.label("Nothing matches. Try one word, like road or money.", 14, UiTheme.MUTED))
 		for t: Dictionary in found:
@@ -677,7 +1028,7 @@ func _build_help_page() -> void:
 
 
 func _build_controls_page() -> void:
-	_head("Controls")
+	_head("Controls", "settings" if _settings_section == "Controls" else "home")
 	var contents: VBoxContainer = _support_card(_support_scroll(), "Keyboard and mouse")
 	var grid := GridContainer.new()
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -853,6 +1204,13 @@ func _check(text: String, on: bool, change: Callable) -> void:
 func _local_time(unix: float) -> String:
 	var bias: int = int(Time.get_time_zone_from_system().get("bias", 0)) * 60
 	return Time.get_datetime_string_from_unix_time(int(unix) + bias, true).left(16)
+
+
+## A flat-land start deliberately has no hills or water.
+static func make_flat_picture() -> ImageTexture:
+	var img: Image = Image.create_empty(128, 128, false, Image.FORMAT_RGB8)
+	img.fill(Color(0.55, 0.68, 0.40))
+	return ImageTexture.create_from_image(img)
 
 
 ## The land of one region plot as a small picture: water blue, hills darker green. Same heights the city will get.
