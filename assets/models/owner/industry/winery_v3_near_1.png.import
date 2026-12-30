@@ -2,13 +2,10 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ddsdqvk6l22ml"
+uid="uid://h7x746ymwpru"
 path="res://.godot/imported/winery_v3_near_1.png-5acf1d490760be356d8561ce135c894d.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "25c9d1f72b1a8e8f1dcdeb2b12b445b8"
 }
 
 [deps]
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

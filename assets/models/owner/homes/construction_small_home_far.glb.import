@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://dm0dmkwchi2sp"
-path="res://.godot/imported/construction_small_home_s1_far.glb-54b2c0713767f23e920d9981058183d8.scn"
+path="res://.godot/imported/construction_small_home_far.glb-f4bf6738af3928c96b906de375af5d47.scn"
 
 [deps]
 
-source_file="res://assets/models/owner/homes/construction_small_home_s1_far.glb"
-dest_files=["res://.godot/imported/construction_small_home_s1_far.glb-54b2c0713767f23e920d9981058183d8.scn"]
+source_file="res://assets/models/owner/homes/construction_small_home_far.glb"
+dest_files=["res://.godot/imported/construction_small_home_far.glb-f4bf6738af3928c96b906de375af5d47.scn"]
 
 [params]
 

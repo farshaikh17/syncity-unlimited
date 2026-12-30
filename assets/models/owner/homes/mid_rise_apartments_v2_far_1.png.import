@@ -2,13 +2,10 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c8kwpwjput1vq"
+uid="uid://rraainv1d02w"
 path="res://.godot/imported/mid_rise_apartments_v2_far_1.png-9814b5b0b4808017cc430a5c9b683376.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "150b98ffe93a8a87c2e8a62064a32e7d"
 }
 
 [deps]
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

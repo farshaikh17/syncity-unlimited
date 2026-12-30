@@ -2,13 +2,10 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c3c4w722jpdbx"
+uid="uid://b8wtkuf6ej0dx"
 path="res://.godot/imported/warehouse_v3_mid_15.png-1ae4563c8e75c8b63eedc8b37e203061.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "7ed23426fad1e2aea3c72efb01ea7a37"
 }
 
 [deps]
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
