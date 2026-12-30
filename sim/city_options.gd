@@ -14,6 +14,7 @@ const DEFAULTS: Dictionary = {
 	"growth": 1, "future": "later", "computer_towns": true, "disasters": 0, "weather": true, "resources_run_out": true,
 	"dam_failures": true,
 	"small_streets": true, "homelessness": true, "slums": true, "road_wear": true, "parking": false, "beginner": true, "can_resign": true, "unlimited_money": false, "casinos": true,
+	"building_life": true,
 }
 
 ## 0 slow, 1 normal, 2 fast (see GrowthSystem.pick_lots).
@@ -31,6 +32,8 @@ var homelessness: bool = true
 var slums: bool = true
 ## Off: roads never wear out and there are no accidents.
 var road_wear: bool = true
+## Off: buildings do not age or suffer wear.
+var building_life: bool = true
 ## On: businesses and the city must find room for the cars. Off by default.
 var parking: bool = false
 ## On: casinos may be built. Off: no new casinos and the existing ones close.
@@ -42,7 +45,7 @@ var beginner: bool = true
 ## All options as they are now. The towns belong to the region, so the caller adds "computer_towns" when there is one.
 static func read(world: SimWorld) -> Dictionary:
 	var out: Dictionary = DEFAULTS.duplicate()
-	for key: String in ["growth", "future", "resources_run_out", "dam_failures", "small_streets", "homelessness", "slums", "road_wear", "parking", "beginner", "casinos"]:
+	for key: String in ["growth", "future", "resources_run_out", "dam_failures", "small_streets", "homelessness", "slums", "road_wear", "parking", "beginner", "casinos", "building_life"]:
 		out[key] = world.options.get(key)
 	out["disasters"] = world.wide.disasters.frequency
 	out["weather"] = world.wide.weather.enabled
