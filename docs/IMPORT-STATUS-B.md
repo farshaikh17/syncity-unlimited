@@ -41,7 +41,8 @@ Tracking import of approved models from docs/APPROVED-MODELS.md (origin/main bra
 - primary_school_l1 - imported
 - university_campus_l1 - imported
 
-## Job4 Benches - PENDING
+## Job4 Benches - COMPLETED ✅
+- w19_park_benches - imported
 
 ## Cemeteries Redo (R11) - COMPLETED ✅
 - cem_01_classic_lawn_redo - imported
