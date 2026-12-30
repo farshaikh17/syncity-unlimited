@@ -28,6 +28,10 @@ var _generator: BuildingGenerator
 var _owner_layer: OwnerBuildingLayer
 ## False draws every building with the older generated models (used by tests of that path).
 var use_owner_buildings: bool = true
+## The approved building-stage models of a small home (construction_small_home, _s2, _s3, _s4): a new home under construction
+## shows them one after the other instead of the finished house.
+const HOME_STAGES: Array[String] = ["construction_small_home", "construction_small_home_s2", "construction_small_home_s3", "construction_small_home_s4"]
+var _stage_drawn: Dictionary = {} # building_id -> stage index being drawn
 var _green_roofs: bool = false
 var _facade_material: ShaderMaterial
 var _abandoned_material: ShaderMaterial
@@ -91,6 +95,7 @@ func setup(p_world: SimWorld) -> void:
 	_initialized_live = false
 	_construction_end_day.clear()
 	_turbine_construction_end_day.clear()
+	_stage_drawn.clear()
 	_known_turbines = _turbines_now()
 	_last_positions.clear()
 	_ensure_shared_resources()
@@ -319,7 +324,31 @@ func _owner_model_for(b: Dictionary) -> String:
 	var zone_cat: int = int(b.get("zone_cat", 0))
 	if zone_cat != Zones.Category.RESIDENTIAL and zone_cat != Zones.Category.COMMERCIAL and zone_cat != Zones.Category.INDUSTRIAL:
 		return ""
+	var stage_id: String = construction_model_for(b)
+	if not stage_id.is_empty():
+		return stage_id
 	return OwnerBuildingTable.pick_loadable(zone_cat, int(b.get("density", 1)), int(b.get("tier", 1)), str(b.get("kind", "")), _is_corner_lot(b), int(b.get("id", 0)), 0, float(b.get("height_m", -1.0)), _plot_tiles(b))
+
+
+## Which of the four building stages a new low-density home is in right now (0 to 3), or -1 when it is finished or is not a small home.
+func construction_stage_of(b: Dictionary) -> int:
+	var bid: int = int(b.get("id", -1))
+	if sim_world == null or not _construction_end_day.has(bid):
+		return -1
+	if int(b.get("zone_cat", 0)) != Zones.Category.RESIDENTIAL or int(b.get("density", 1)) != 1:
+		return -1
+	var end_day: int = int(_construction_end_day[bid])
+	var progress: float = clampf(float(sim_world.tick_count - (end_day - CONSTRUCTION_DAYS)) / float(CONSTRUCTION_DAYS), 0.0, 0.999)
+	return int(progress * float(HOME_STAGES.size()))
+
+
+## The stage model to draw for a home still being built, or "" (draw the real building).
+func construction_model_for(b: Dictionary) -> String:
+	var stage: int = construction_stage_of(b)
+	if stage < 0 or OwnerModels.street_building(HOME_STAGES[stage]).is_empty():
+		return ""
+	_stage_drawn[int(b.get("id", -1))] = stage
+	return HOME_STAGES[stage]
 
 
 static func _plot_tiles(b: Dictionary) -> int:
@@ -368,7 +397,7 @@ func owner_parts_for(b: Dictionary, model_id: String) -> Array[Dictionary]:
 	var previous_id: String = ""
 	for k: int in range(slots):
 		var id: String = model_id
-		if k > 0:
+		if k > 0 and not HOME_STAGES.has(model_id):
 			# The same model is never put twice side by side: pick again (a few tries) when it would be.
 			for attempt: int in range(5):
 				id = OwnerBuildingTable.pick_loadable(int(b.get("zone_cat", 1)), density, int(b.get("tier", 1)), kind, false, bid, k + 1 + attempt * 17, float(b.get("height_m", -1.0)), _plot_tiles(b))
@@ -427,6 +456,7 @@ func _on_building_added(building_id: int) -> void:
 
 func _on_building_removed(building_id: int) -> void:
 	_construction_end_day.erase(building_id)
+	_stage_drawn.erase(building_id)
 	if not _last_positions.has(building_id):
 		mark_all_dirty()
 		return
@@ -484,6 +514,9 @@ func finish_construction() -> void:
 		return
 	_construction_end_day.clear()
 	_turbine_construction_end_day.clear()
+	if not _stage_drawn.is_empty():
+		_stage_drawn.clear()
+		mark_all_dirty() # homes show their finished house at once
 	_refresh_scaffolding()
 
 
@@ -501,7 +534,13 @@ func _on_tick_passed(tick_idx: int) -> void:
 		for id: int in deadlines.keys():
 			if tick_idx >= int(deadlines[id]):
 				deadlines.erase(id)
+				if is_same(deadlines, _construction_end_day) and _stage_drawn.has(id):
+					_stage_drawn.erase(id)
+					_on_building_changed(id) # the finished house replaces the last stage
 				changed = true
+	for bid: int in _stage_drawn.keys():
+		if sim_world != null and sim_world.buildings.has(bid) and construction_stage_of(sim_world.buildings[bid] as Dictionary) != int(_stage_drawn[bid]):
+			_on_building_changed(bid) # the next stage model
 	if changed:
 		_refresh_scaffolding()
 
@@ -729,8 +768,9 @@ func _refresh_scaffolding() -> void:
 		var progress: float = clampf(float(now - start_day) / float(CONSTRUCTION_DAYS), 0.0, 1.0)
 		# Scaffolding rises from a small visible height to the full building height
 		var scaffold_h: float = maxf(1.0, progress * h)
-		var xf: Transform3D = Transform3D(Basis.from_scale(Vector3(float(sz.x) * ts * 0.86, scaffold_h, float(sz.y) * ts * 0.86)), Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, gy, (float(origin.y) + float(sz.y) * 0.5) * ts))
-		active.append(xf)
+		if construction_stage_of(b) < 0 or OwnerModels.street_building(HOME_STAGES[0]).is_empty():
+			var xf: Transform3D = Transform3D(Basis.from_scale(Vector3(float(sz.x) * ts * 0.86, scaffold_h, float(sz.y) * ts * 0.86)), Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, gy, (float(origin.y) + float(sz.y) * 0.5) * ts))
+			active.append(xf)
 		# One machine on the front (south) edge of the lot, turned a little differently for each site
 		var kind: int = bid % SITE_MACHINES.size()
 		var mpos: Vector3 = Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, gy, (float(origin.y) + float(sz.y)) * ts + 1.5)
