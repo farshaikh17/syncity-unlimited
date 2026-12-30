@@ -227,8 +227,10 @@ static func run(assert_fn: Callable) -> void:
 		for child: Node in menu._body.get_child(0).get_children():
 			if child is MenuButton:
 				var popup: PopupMenu = (child as MenuButton).get_popup()
-				assert_fn.call(popup.item_count == 4, "Region menu: Mods, AI Player, Help and Controls retained")
-				popup.id_pressed.emit(3)
+				# The AI Player page is hidden while MainMenu.SHOW_AI_MENU is false.
+				var expected: int = 4 if MainMenu.SHOW_AI_MENU else 3
+				assert_fn.call(popup.item_count == expected, "Region menu: Mods, Help and Controls retained (AI Player only when SHOW_AI_MENU)")
+				popup.id_pressed.emit(expected - 1)
 				assert_fn.call(menu._page == "controls", "Region menu: More opens Controls")
 				break
 		menu._open("home")
