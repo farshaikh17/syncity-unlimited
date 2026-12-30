@@ -70,6 +70,8 @@ func place_service(tile: Vector2i, def_id: String, world: SimWorld) -> int:
 		return -1
 	var def: Dictionary = get_def(def_id)
 	var cost: int = int(def.get("cost", 0))
+	if str(def.get("category", "")) == "park":
+		cost = roundi(float(cost) * StartingCities.get_park_cost_mult(world))
 	if world.funds < cost:
 		return -1
 	var sz_arr: Array = def.get("size", [1, 1]) as Array

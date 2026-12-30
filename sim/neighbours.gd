@@ -20,6 +20,8 @@ var connected: Array[String] = []
 ## Sides with a road over the map edge, whoever lives there: the wider world still buys goods and sends people and visitors.
 var roads_out: int = 0
 var deals: Dictionary = {} # kind -> count
+var exports_wanted: Array[String] = []
+var imports_offered: Array[String] = []
 
 
 func setup(seed_value: int) -> void:
@@ -136,8 +138,15 @@ func settle_month(world: SimWorld) -> int:
 			world.wide.region_exports[what] = most
 			world.utilities.dirty = true
 	var total: int = export_value("power", exports(world, "power")) + export_value("water", exports(world, "water"))
+	var exp_mult: float = StartingCities.get_export_income_mult(world)
+	if exp_mult != 1.0 and total > 0:
+		total = roundi(float(total) * exp_mult)
 	for kind_v: Variant in deals.keys():
-		total -= int(deals[kind_v]) * int((DEALS[kind_v] as Dictionary)["price"])
+		var p: int = int((DEALS[kind_v] as Dictionary)["price"])
+		if p < 0 and exp_mult != 1.0:
+			total -= roundi(float(int(deals[kind_v]) * p) * exp_mult)
+		else:
+			total -= int(deals[kind_v]) * p
 	return total
 
 

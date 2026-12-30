@@ -45,7 +45,7 @@ static func add_sources(world: SimWorld, coarse: GridLayer) -> void:
 			var si: int = (so.y / 4) * cw + so.x / 4
 			cf[si] = minf(255.0, cf[si] + emit)
 
-	var smoke: float = world.civics.industry_smoke(world)
+	var smoke: float = world.civics.industry_smoke(world) * StartingCities.get_smog_mult(world)
 	for b_v: Variant in world.buildings.values():
 		var b: Dictionary = b_v as Dictionary
 		if bool(b.get("abandoned", false)) or int(b.get("zone_cat", 0)) != Zones.Category.INDUSTRIAL:

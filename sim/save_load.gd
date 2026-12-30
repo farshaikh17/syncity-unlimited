@@ -50,6 +50,7 @@ static func save_to_dict(world: SimWorld) -> Dictionary:
 		"version": SAVE_VERSION,
 		"seed": world.seed_value,
 		"city_name": world.city_name,
+		"starting_city_id": world.starting_city_id,
 		"width": world.width,
 		"height": world.height,
 		"tick": world.tick_count,
@@ -102,6 +103,7 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 	world.month_count = int(data.get("month", 0))
 	world.funds = int(data.get("funds", 0))
 	world.city_name = str(data.get("city_name", world.city_name))
+	world.starting_city_id = str(data.get("starting_city_id", ""))
 
 	var rng_bytes: PackedByteArray = _bytes(data.get("rng_state", data.get("rng_state_b64")))
 	if not rng_bytes.is_empty():
@@ -203,6 +205,7 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 	if world.terrain.max_build_rise < INF:
 		world.lot_subdivider.update_yards(Rect2i(0, 0, world.width, world.height), world.zone_layer, world.road_graph, world.terrain)
 	world.transit.mark_stops(world)
+	world.road_graph.bridge_cost_mult = StartingCities.get_bridge_cost_mult(world)
 	return world
 
 

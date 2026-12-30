@@ -65,7 +65,7 @@ func set_funding(department: String, level: float) -> bool:
 func take_loan(world: SimWorld, amount: int) -> bool:
 	if bankruptcy_triggered or not LOAN_SIZES.has(amount) or loans.size() >= MAX_LOANS:
 		return false
-	loans.append({"amount": amount, "monthly": loan_monthly(amount, next_interest()), "months_left": LOAN_MONTHS})
+	loans.append({"amount": amount, "monthly": loan_monthly(amount, next_interest(world)), "months_left": LOAN_MONTHS})
 	world.funds += amount
 	return true
 
@@ -75,8 +75,11 @@ static func loan_monthly(amount: int, interest: float = LOAN_INTEREST) -> int:
 
 
 ## What the next loan would cost extra, as a share of the amount.
-func next_interest() -> float:
-	return LOAN_INTEREST + LOAN_INTEREST_STEP * float(loans.size())
+func next_interest(world: SimWorld = null) -> float:
+	var base_int: float = LOAN_INTEREST + LOAN_INTEREST_STEP * float(loans.size())
+	if world != null:
+		base_int *= StartingCities.get_loan_interest_mult(world)
+	return base_int
 
 
 func debt_left() -> int:
@@ -123,11 +126,13 @@ func department_cost(world: SimWorld, department: String) -> int:
 		"roads":
 			full = world.road_graph.total_upkeep()
 		"power", "water":
-			full = world.utilities.upkeep_for(department)
+			full = world.utilities.upkeep_for(department, world)
 		"transit":
 			full = world.transit.upkeep()
 		_:
 			full = world.services.upkeep_for(department)
+			if department == "park":
+				full = roundi(float(full) * StartingCities.get_park_cost_mult(world))
 	return roundi(float(full) * get_funding(department))
 
 
@@ -159,7 +164,10 @@ func step_month(world: SimWorld, taxes_done: bool = false) -> Dictionary:
 			last_utility_upkeep += cost
 		else:
 			last_service_upkeep += cost
-	last_policy_cost = world.policies.monthly_cost(world.demand_model.pop_total) + world.wide.districts.monthly_policy_cost()
+	var s_mult: float = StartingCities.get_service_upkeep_mult(world)
+	if s_mult != 1.0:
+		last_service_upkeep = roundi(float(last_service_upkeep) * s_mult)
+	last_policy_cost = world.policies.monthly_cost(world.demand_model.pop_total, world) + world.wide.districts.monthly_policy_cost()
 	last_staff_cost = staff_cost(world.demand_model.pop_total, econ_cfg)
 	last_loan_cost = 0
 	for i: int in range(loans.size() - 1, -1, -1):
@@ -173,6 +181,13 @@ func step_month(world: SimWorld, taxes_done: bool = false) -> Dictionary:
 	last_toll_income = Tolls.month_income(world)
 	last_repair_cost = world.road_wear.step_month(world)
 	last_special_income = world.specialisations.step_month(world)
+	var hydro_bonus: int = StartingCities.get_hydro_export_bonus(world)
+	if hydro_bonus > 0:
+		for u_v: Variant in world.utilities.utility_buildings.values():
+			var u: Dictionary = u_v as Dictionary
+			if str(u.get("def_id", "")).begins_with("hydro_"):
+				last_special_income += hydro_bonus
+				break
 	last_farm_income = LivingFarms.monthly_income(world)
 	last_project_income = MegaProjects.step_month(world)
 	last_lending_income = world.lending.step_month(world)
@@ -219,13 +234,25 @@ func collect_taxes(world: SimWorld) -> void:
 			rate = float(special[b["kind"]])
 		if in_districts:
 			rate = maxf(0.0, rate + districts.tax_mod_at(b["origin"] as Vector2i))
-		# People and jobs pay, and so does the land a building stands on: a street of houses must be worth its road.
 		var plot: Vector2i = b["size"]
-		sums[cat - 1] += (float(occupants) * float(tier_rates[tier - 1]) + float(plot.x * plot.y) * float(land_rates[tier - 1])) * rate * 0.01
+		var item_tax: float = (float(occupants) * float(tier_rates[tier - 1]) + float(plot.x * plot.y) * float(land_rates[tier - 1])) * rate * 0.01
+		if cat == Zones.Category.COMMERCIAL:
+			var h_tax_bonus: float = StartingCities.get_heritage_tax_bonus(world)
+			if h_tax_bonus != 1.0:
+				item_tax *= h_tax_bonus
+		sums[cat - 1] += item_tax
+	var ind_mult: float = StartingCities.get_ind_tax_mult(world)
+	if ind_mult != 1.0:
+		sums[2] *= ind_mult
+	if Weather.season_for_month(world.month_count) == Weather.Season.WINTER:
+		var comm_bonus: float = StartingCities.get_winter_comm_bonus(world)
+		if comm_bonus != 1.0:
+			sums[1] *= comm_bonus
 	var work: float = world.housing.work_factor(world.slums.people())
-	last_tax_income = roundi(sums[0] + (sums[1] + sums[2]) * work * Goods.earnings(world) * world.parking.earnings())
+	var tax_bonus: float = StartingCities.get_tax_bonus_mult(world)
+	last_tax_income = roundi((sums[0] + (sums[1] + sums[2]) * work * Goods.earnings(world) * world.parking.earnings()) * tax_bonus)
 	for i: int in range(3):
-		last_tax_by_cat[i] = roundi(sums[i])
+		last_tax_by_cat[i] = roundi(sums[i] * tax_bonus)
 
 
 ## Money at the end of each of the next months if nothing changes: used for the forecast line in the budget.

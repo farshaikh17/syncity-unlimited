@@ -155,6 +155,14 @@ func get_balance(world: SimWorld, source_kind: String) -> Dictionary:
 	for b_v: Variant in world.buildings.values():
 		use += int((b_v as Dictionary).get(use_key, 0))
 	use = ceili(float(use) * world.policies.factor("power" if source_kind == "power_plant" else "water"))
+	if source_kind == "power_plant" and Weather.season_for_month(world.month_count) == Weather.Season.WINTER:
+		var w_extra: float = StartingCities.get_winter_power_extra(world)
+		if w_extra > 0.0:
+			use = ceili(float(use) * (1.0 + w_extra))
+	elif source_kind == "water_source" and Weather.season_for_month(world.month_count) == Weather.Season.SUMMER:
+		var s_extra: float = StartingCities.get_summer_water_extra(world)
+		if s_extra > 0.0:
+			use = ceili(float(use) * (1.0 + s_extra))
 	# Seasonal demand swing: cold places heat in winter, hot places cool in summer, water rises in heat.
 	# Small towns are exempt: they never feel the swing.
 	var seasons: Dictionary = world.tuning.get("seasons", {}) as Dictionary
@@ -205,7 +213,8 @@ func plant_output(u: Dictionary, world: SimWorld) -> int:
 	var level: float = world.budget.get_funding(department)
 	var share: float = lerpf(1.0, 1.08, (level - 1.0) / 0.2) if level >= 1.0 else lerpf(0.6, 1.0, (level - 0.5) / 0.5)
 	var technology: float = world.research.capacity_factor("water") if department == "water" else 1.0
-	return roundi(float(int(u["capacity"])) * share * wear(u, world.month_count) * weather_share(u, world) * technology)
+	var solar_mult: float = StartingCities.get_solar_output_mult(world) if str(u.get("def_id", "")) == "solar_plant" else 1.0
+	return roundi(float(int(u["capacity"])) * share * wear(u, world.month_count) * weather_share(u, world) * technology * solar_mult)
 
 
 ## New weather: share the power out again, but only if the weather can decide who gets some. With enough power nobody notices,
@@ -289,14 +298,23 @@ func _city_supply(world: SimWorld, source_kind: String) -> int:
 	return maxi(0, supply + world.neighbours.units("buy_" + what) - world.neighbours.units("sell_" + what) - NeighbourSystem.exports(world, what))
 
 
-func upkeep_for(department: String) -> int:
+func upkeep_for(department: String, world: SimWorld = null) -> int:
 	var total: int = 0
 	for u_v: Variant in utility_buildings.values():
-		if str((u_v as Dictionary)["kind"]) == "extractor":
+		var u: Dictionary = u_v as Dictionary
+		if str(u["kind"]) == "extractor":
 			continue # mines and farms pay their own way through the resource books
-		var is_power: bool = str((u_v as Dictionary)["kind"]) == "power_plant"
+		var is_power: bool = str(u["kind"]) == "power_plant"
 		if is_power == (department == "power"):
-			total += int((u_v as Dictionary).get("upkeep", 0))
+			var u_cost: int = int(u.get("upkeep", 0))
+			if world != null:
+				if department == "power" and str(u.get("def_id", "")).begins_with("hydro_"):
+					var h_mult: float = StartingCities.get_hydro_upkeep_mult(world)
+					u_cost = roundi(float(u_cost) * h_mult)
+				elif department == "water":
+					var w_mult: float = StartingCities.get_water_upkeep_mult(world)
+					u_cost = roundi(float(u_cost) * w_mult)
+			total += u_cost
 	return total
 
 

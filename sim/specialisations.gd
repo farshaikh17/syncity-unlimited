@@ -130,7 +130,10 @@ func step_month(world: SimWorld) -> int:
 ## from data/tuning.json when no neighbour town has a computed capacity, so selling is never unlimited.
 static func _market(world: SimWorld, what: String) -> float:
 	var tuning: Dictionary = world.tuning.get("market_capacity", {}) as Dictionary
-	return float(world.wide.market_capacity.get(what, int(tuning.get(what, 0))))
+	var cap: float = float(world.wide.market_capacity.get(what, int(tuning.get(what, 0))))
+	if what == "food":
+		cap += float(StartingCities.get_food_export_bonus(world))
+	return cap
 
 
 ## Visitors who sleep in the city's hotels this month: never more than 6 in 10 of them, and never more than there are beds.
