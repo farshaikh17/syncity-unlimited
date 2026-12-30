@@ -346,8 +346,8 @@ func _build_region_home_page() -> void:
 	more.custom_minimum_size = Vector2(76, 38)
 	card.add_child(more)
 	var popup: PopupMenu = more.get_popup()
-	var pages: Array[String] = ["mods", "help", "controls"] if !SHOW_AI_MENU else ["mods", "ai", "help", "controls"]
-	var labels: Array[String] = ["Mods", "Help", "Controls"] if !SHOW_AI_MENU else ["Mods", "AI Player", "Help", "Controls"]
+	var pages: Array = !SHOW_AI_MENU ? ["mods", "help", "controls"] : ["mods", "ai", "help", "controls"]
+	var labels: Array = !SHOW_AI_MENU ? ["Mods", "Help", "Controls"] : ["Mods", "AI Player", "Help", "Controls"]
 	for i: int in range(pages.size()):
 		popup.add_item(labels[i], i)
 	popup.id_pressed.connect(func(id: int) -> void: _open(pages[id]))
