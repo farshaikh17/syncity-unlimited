@@ -9,11 +9,11 @@ signal travel_requested(plot_id: int)
 signal found_requested(plot_id: int, plot_name: String)
 signal towns_toggled(on: bool)
 signal fund_requested(amount: int)
+signal exit_requested(plot_id: int, kind: String)
 signal closed()
 
-const VS: float = 0.9
+const VS: float = 1.2
 const MARGIN: int = 128
-const GRID: int = 2
 const SEA_LEVEL: float = 0.0
 const PANEL_WIDTH: float = 330.0
 const TITLE_LEFT: float = 304.0
@@ -29,6 +29,10 @@ var _routes: RegionRoutes
 var _built_key: String = ""
 
 # Terrain samples (heights in tiles-meters), one per GRID tiles, starting at -MARGIN.
+var GRID: int = 2
+var _tiles_x: int = 1024
+var _tiles_z: int = 768
+var _forest_noise: FastNoiseLite
 var _hg: PackedFloat32Array = PackedFloat32Array()
 var _nx: int = 0
 var _nz: int = 0
@@ -119,6 +123,11 @@ func open(p_region: RegionMap, p_world: SimWorld, title_mode: bool = false) -> v
 	_message.text = ""
 	_mode = "select"
 	_pending = -1
+	for b: Button in _tools:
+		var m: String = str(b.get_meta("mode"))
+		b.text = "Look" if m == "select" else (("Buy road exit" if m == "road" else "Buy rail exit") if p_region.layout == "nine" else ("Road link" if m == "road" else "Rail link"))
+		b.custom_minimum_size.x = 96.0 if p_region.layout != "nine" else 104.0
+		b.button_pressed = m == "select"
 	var key: String = "%d_%d" % [p_region.seed_value, p_region.land_version]
 	if key != _built_key:
 		_built_key = key
@@ -132,8 +141,8 @@ func open(p_region: RegionMap, p_world: SimWorld, title_mode: bool = false) -> v
 		_target = Vector3(c.x, 0.0, c.y)
 		_dist = 800.0
 	else:
-		_target = Vector3(512.0, 0.0, 384.0)
-		_dist = 1050.0
+		_target = Vector3(float(_tiles_x) * 0.5, 0.0, float(_tiles_z) * 0.5)
+		_dist = float(maxi(_tiles_x, _tiles_z)) * 1.45
 	_apply_camera()
 	_refresh_panel()
 	_set_overlays()
@@ -191,33 +200,33 @@ func _build_terrain(key: String) -> void:
 	_scene = Node3D.new()
 	_viewport.add_child(_scene)
 	_overlay_root = null
-	var width: int = RegionMap.COLS * RegionLand.CELL_TILES + MARGIN * 2
-	var depth: int = RegionMap.ROWS * RegionLand.CELL_TILES + MARGIN * 2
+	_tiles_x = _region.cols * RegionLand.CELL_TILES
+	_tiles_z = _region.rows * RegionLand.CELL_TILES
+	GRID = 2 if _region.cols * _region.rows <= 64 else 4
+	_forest_noise = FastNoiseLite.new()
+	_forest_noise.seed = _region.seed_value + 5
+	_forest_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	_forest_noise.frequency = 0.0065
+	_forest_noise.fractal_octaves = 3
+	var width: int = _tiles_x + MARGIN * 2
+	var depth: int = _tiles_z + MARGIN * 2
 	_nx = width / GRID + 1
 	_nz = depth / GRID + 1
 	var cached: Dictionary = _terrain_cache.get(key, {})
 	var started: int = Time.get_ticks_msec()
 	if cached.is_empty():
-		var hg: PackedFloat32Array = PackedFloat32Array()
-		hg.resize(_nx * _nz)
-		for j: int in range(_nz):
-			for i: int in range(_nx):
-				hg[j * _nx + i] = _land.height(i * GRID - MARGIN, j * GRID - MARGIN)
-		cached = {"hg": hg}
+		_hg = _sample_heights()
+		cached = {"hg": _hg}
 		_terrain_cache[key] = cached
 	_hg = cached["hg"]
 	var heights_ms: int = Time.get_ticks_msec() - started
 	if not cached.has("mesh"):
 		cached["mesh"] = _terrain_mesh()
 		cached["trees"] = _tree_transforms()
-	print("REGION TERRAIN heights %d ms, total %d ms" % [heights_ms, Time.get_ticks_msec() - started])
+	print("REGION TERRAIN heights %d ms, total %d ms, %d x %d points" % [heights_ms, Time.get_ticks_msec() - started, _nx, _nz])
 	var terrain := MeshInstance3D.new()
 	terrain.mesh = cached["mesh"]
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 1.0
-	mat.metallic_specular = 0.05
-	terrain.material_override = mat
+	terrain.material_override = _terrain_material()
 	_scene.add_child(terrain)
 	# Water over the seas and rivers.
 	var water := MeshInstance3D.new()
@@ -228,10 +237,10 @@ func _build_terrain(key: String) -> void:
 	water.mesh = plane
 	water.position = Vector3(float(width) * 0.5 - float(MARGIN), 0.0, float(depth) * 0.5 - float(MARGIN))
 	var wm := StandardMaterial3D.new()
-	wm.albedo_color = Color(0.10, 0.36, 0.55, 0.62)
+	wm.albedo_color = Color(0.10, 0.40, 0.58, 0.66)
 	wm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	wm.roughness = 0.12
-	wm.metallic = 0.25
+	wm.roughness = 0.1
+	wm.metallic = 0.3
 	wm.metallic_specular = 0.9
 	water.material_override = wm
 	_scene.add_child(water)
@@ -243,17 +252,17 @@ func _build_terrain(key: String) -> void:
 		mm.use_colors = true
 		var cone := CylinderMesh.new()
 		cone.top_radius = 0.0
-		cone.bottom_radius = 2.4
-		cone.height = 8.0
-		cone.radial_segments = 6
-		cone.rings = 1
+		cone.bottom_radius = 2.6
+		cone.height = 9.0
+		cone.radial_segments = 7
+		cone.rings = 2
 		mm.mesh = cone
 		mm.instance_count = trees.size()
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 12
 		for n: int in range(trees.size()):
 			mm.set_instance_transform(n, trees[n])
-			mm.set_instance_color(n, Color(0.07, 0.25, 0.10).lerp(Color(0.16, 0.38, 0.14), rng.randf()))
+			mm.set_instance_color(n, Color(0.06, 0.24, 0.09).lerp(Color(0.18, 0.40, 0.13), rng.randf()))
 		var tm := MultiMeshInstance3D.new()
 		tm.multimesh = mm
 		var tmat := StandardMaterial3D.new()
@@ -263,7 +272,7 @@ func _build_terrain(key: String) -> void:
 		_scene.add_child(tm)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48.0, -38.0, 0.0)
-	sun.light_energy = 1.25
+	sun.light_energy = 1.05
 	sun.shadow_enabled = false
 	_scene.add_child(sun)
 	var env := Environment.new()
@@ -271,7 +280,7 @@ func _build_terrain(key: String) -> void:
 	env.background_color = Color(0.55, 0.70, 0.86)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.62, 0.68, 0.78)
-	env.ambient_light_energy = 0.7
+	env.ambient_light_energy = 0.5
 	env.fog_enabled = false
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	var we := WorldEnvironment.new()
@@ -279,30 +288,102 @@ func _build_terrain(key: String) -> void:
 	_scene.add_child(we)
 
 
-func _colour_at(i: int, j: int, h: float, slope: float) -> Color:
-	var gx: float = float(i * GRID - MARGIN)
-	var gz: float = float(j * GRID - MARGIN)
-	var grain: float = sin(gx * 0.31) * sin(gz * 0.27) * 0.5 + sin(gx * 0.07 + gz * 0.05) * 0.5
-	if h < SEA_LEVEL:
-		var t: float = clampf(-h / 7.0, 0.0, 1.0)
-		return Color(0.55, 0.52, 0.38).lerp(Color(0.05, 0.18, 0.32), minf(1.0, t * 1.6))
-	if h < 1.2:
-		return Color(0.80, 0.74, 0.52).lerp(Color(0.46, 0.55, 0.30), clampf((h - 0.2) / 1.0, 0.0, 1.0))
-	var rock: float = clampf((slope - 0.55) / 0.5, 0.0, 1.0)
-	var grass: Color = Color(0.34, 0.50, 0.22).lerp(Color(0.46, 0.55, 0.26), clampf(grain * 0.5 + 0.5, 0.0, 1.0))
-	if h > 18.0:
-		grass = grass.lerp(Color(0.42, 0.45, 0.30), clampf((h - 18.0) / 30.0, 0.0, 1.0))
-	var col: Color = grass.lerp(Color(0.50, 0.46, 0.42).lerp(Color(0.40, 0.37, 0.35), clampf(grain * 0.5 + 0.5, 0.0, 1.0)), maxf(rock, clampf((h - 52.0) / 22.0, 0.0, 0.85)))
-	if h > 74.0:
-		col = col.lerp(Color(0.95, 0.96, 0.98), clampf((h - 74.0) / 14.0, 0.0, 1.0) * (1.0 - rock * 0.5))
-	if _forest_mask(gx, gz) > 0.0 and slope < 0.5 and h > 1.5 and h < 48.0:
-		col = col.lerp(Color(0.14, 0.31, 0.15), 0.8)
-	return col
+## Heights of the whole map, a few rows at a time on all processor cores.
+func _sample_heights() -> PackedFloat32Array:
+	if _region.land_version == RegionLand.MUMBAI_VERSION:
+		MumbaiLand.shared()
+	var rows_out: Array = []
+	rows_out.resize(_nz)
+	var land: RegionLand = _land
+	var nx: int = _nx
+	var grid: int = GRID
+	var task: int = WorkerThreadPool.add_group_task(func(j: int) -> void:
+		var row: PackedFloat32Array = PackedFloat32Array()
+		row.resize(nx)
+		for i: int in range(nx):
+			row[i] = land.height(i * grid - MARGIN, j * grid - MARGIN)
+		rows_out[j] = row, _nz, -1, true)
+	WorkerThreadPool.wait_for_group_task_completion(task)
+	var out: PackedFloat32Array = PackedFloat32Array()
+	for j: int in range(_nz):
+		out.append_array(rows_out[j])
+	return out
 
 
-func _forest_mask(gx: float, gz: float) -> float:
-	var n: float = sin(gx * 0.011 + 1.3) * sin(gz * 0.013 - 0.4) + 0.5 * sin(gx * 0.037 + gz * 0.029) + 0.25 * sin(gx * 0.09 - gz * 0.07)
-	return n - 0.45
+static var _terrain_shader: Shader
+
+
+func _terrain_material() -> ShaderMaterial:
+	if _terrain_shader == null:
+		_terrain_shader = Shader.new()
+		_terrain_shader.code = TERRAIN_SHADER
+	var m := ShaderMaterial.new()
+	m.shader = _terrain_shader
+	m.set_shader_parameter("vs", VS)
+	return m
+
+
+const TERRAIN_SHADER: String = """
+shader_type spatial;
+render_mode specular_disabled;
+uniform float vs = 0.9;
+varying vec3 wp;
+varying vec3 wn;
+varying float forest;
+void vertex() {
+	wp = VERTEX;
+	wn = NORMAL;
+	forest = COLOR.a;
+}
+float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void fragment() {
+	float h = wp.y / vs;
+	vec3 n = normalize(wn);
+	float slope = 1.0 - n.y;
+	float g1 = vnoise(wp.xz * 0.06);
+	float g2 = vnoise(wp.xz * 0.35);
+	float g3 = vnoise(wp.xz * 1.9);
+	float g4 = vnoise(wp.xz * vec2(6.5, 2.2) + g2 * 4.0);
+	float grain = g1 * 0.30 + g2 * 0.30 + g3 * 0.20 + g4 * 0.20;
+	vec3 sand = vec3(0.80, 0.73, 0.52);
+	vec3 grass_a = vec3(0.20, 0.40, 0.11);
+	vec3 grass_b = vec3(0.38, 0.52, 0.16);
+	vec3 meadow = vec3(0.58, 0.60, 0.28);
+	vec3 floor_c = vec3(0.10, 0.27, 0.10);
+	vec3 rock_a = vec3(0.50, 0.46, 0.42);
+	vec3 rock_b = vec3(0.30, 0.28, 0.27);
+	vec3 col = mix(grass_a, grass_b, smoothstep(0.30, 0.70, g1));
+	col = mix(col, meadow, smoothstep(0.60, 0.90, g2) * 0.30);
+	col = mix(col, vec3(0.42, 0.45, 0.28), smoothstep(16.0, 46.0, h));
+	float shore = 1.0 - smoothstep(0.2, 1.6, h);
+	col = mix(col, sand, shore);
+	float is_forest = smoothstep(0.46, 0.54, forest + (g2 - 0.5) * 0.18) * (1.0 - shore);
+	col = mix(col, floor_c * (0.8 + 0.5 * g3), is_forest);
+	float strata = 0.5 + 0.5 * sin(h * 1.7 + g2 * 5.0);
+	vec3 rock = mix(rock_b, rock_a, mix(strata, g2, 0.5));
+	float rock_m = max(smoothstep(0.20, 0.32, slope + (g2 - 0.5) * 0.06), smoothstep(48.0, 66.0, h) * 0.7);
+	col = mix(col, rock, rock_m);
+	float snow = smoothstep(72.0, 80.0, h + (g2 - 0.5) * 5.0) * (1.0 - smoothstep(0.30, 0.50, slope));
+	col = mix(col, vec3(0.95, 0.96, 0.98), snow);
+	float depth_m = clamp(-h / 7.0, 0.0, 1.0);
+	vec3 under = mix(vec3(0.58, 0.54, 0.38), vec3(0.04, 0.17, 0.31), min(1.0, depth_m * 1.5));
+	col = mix(col, under, step(h, 0.0));
+	float tuft = smoothstep(0.78, 0.92, g4) * 0.35;
+	ALBEDO = col * (0.52 + 0.85 * grain - tuft);
+	NORMAL = normalize(NORMAL + vec3(g3 - 0.5, 0.0, g4 - 0.5) * 0.55);
+	ROUGHNESS = 1.0;
+}
+"""
+
+
+func _forest_value(gx: float, gz: float) -> float:
+	return _forest_noise.get_noise_2d(gx, gz)
 
 
 func _terrain_mesh() -> ArrayMesh:
@@ -326,7 +407,12 @@ func _terrain_mesh() -> ArrayMesh:
 			verts[idx] = Vector3(float(i * GRID - MARGIN), maxf(h, -9.0) * VS, float(j * GRID - MARGIN))
 			norms[idx] = n
 			var slope: float = sqrt(dx * dx + dz * dz)
-			cols[idx] = _colour_at(i, j, h, slope)
+			var gx: float = float(i * GRID - MARGIN)
+			var gz: float = float(j * GRID - MARGIN)
+			var f: float = clampf(_forest_value(gx, gz) * 2.4 - 0.1, 0.0, 1.0)
+			if h < 1.6 or h > 50.0 or slope > 0.2:
+				f = 0.0
+			cols[idx] = Color(0, 0, 0, f)
 	var indices: PackedInt32Array = PackedInt32Array()
 	indices.resize((_nx - 1) * (_nz - 1) * 6)
 	var k: int = 0
@@ -359,14 +445,14 @@ func _tree_transforms() -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77
 	var step: int = 6
-	var w: int = RegionMap.COLS * RegionLand.CELL_TILES
-	var d: int = RegionMap.ROWS * RegionLand.CELL_TILES
+	var w: int = _tiles_x
+	var d: int = _tiles_z
 	for gz: int in range(-MARGIN + 2, d + MARGIN - 2, step):
 		for gx: int in range(-MARGIN + 2, w + MARGIN - 2, step):
 			var x: float = float(gx) + rng.randf_range(0.0, float(step))
 			var z: float = float(gz) + rng.randf_range(0.0, float(step))
-			var m: float = _forest_mask(x, z)
-			if m <= 0.0 or rng.randf() > 0.35 + m * 0.6:
+			var m: float = _forest_value(x, z) - 0.2
+			if m <= 0.0 or rng.randf() > 0.4 + m * 4.0:
 				continue
 			var h: float = _ground(x, z) / VS
 			if h < 1.8 or h > 46.0:
@@ -394,7 +480,7 @@ func _build_dynamic() -> void:
 	if not _route_cache.has(rkey):
 		_route_cache[rkey] = {}
 	if _routes == null or _routes.land != _land:
-		_routes = RegionRoutes.new(_land)
+		_routes = RegionRoutes.new(_land, Vector2i(_tiles_x, _tiles_z))
 	for p: Dictionary in _region.plots:
 		var id: int = int(p["id"])
 		if (p["rect"] as Rect2i).has_area():
@@ -408,7 +494,7 @@ func _build_dynamic() -> void:
 		cache["net"] = _routes.network(_region)
 		cache["links"] = {}
 	var drawn: Array = (cache["net"] as Array).duplicate()
-	for l: Dictionary in _region.links:
+	for l: Dictionary in ([] if _region.layout == "nine" else _region.links):
 		var lk: String = "%d_%d_%s" % [int(l["a"]), int(l["b"]), str(l["kind"])]
 		var made: Dictionary = cache["links"]
 		if not made.has(lk):
@@ -439,7 +525,7 @@ func _plot_signature() -> String:
 	var parts: PackedStringArray = PackedStringArray()
 	for p: Dictionary in _region.plots:
 		var r: Rect2i = p["rect"] as Rect2i
-		parts.append("%d:%d,%d,%d,%d:%s" % [int(p["id"]), r.position.x, r.position.y, r.size.x, r.size.y, "p" if str(p["status"]) == "player" else ("f" if str(p["status"]) == "free" else "t")])
+		parts.append("%d:%d,%d,%d,%d:%s:%s" % [int(p["id"]), r.position.x, r.position.y, r.size.x, r.size.y, str(_region.exits_of(int(p["id"]))), "p" if str(p["status"]) == "player" else ("f" if str(p["status"]) == "free" else "t")])
 	return ";".join(parts)
 
 
@@ -468,7 +554,7 @@ func _profile(id: int) -> Dictionary:
 			peak = maxf(peak, h)
 			if h <= 0.0:
 				water += 1
-			elif _forest_mask(float(o.x + x), float(o.y + y)) > 0.0 and h > 1.5 and h < 46.0:
+			elif _forest_value(float(o.x + x), float(o.y + y)) > 0.2 and h > 1.5 and h < 46.0:
 				forest += 1
 	var n: float = float(maxi(total, 1))
 	return {"water": float(water) / n, "mean": sum / n, "peak": peak, "forest": float(forest) / n,
@@ -572,15 +658,21 @@ func _add_route(r: Dictionary) -> void:
 	if pts.size() < 2:
 		return
 	var rail: bool = str(r["kind"]) == "rail"
-	var casing: Dictionary = _draped_path(pts, 9.0 if not rail else 7.0, 0.5, Color(0.95, 0.95, 0.92) if not rail else Color(0.86, 0.84, 0.78), false, 5.0)
-	var core: Dictionary = _draped_path(pts, 6.4 if not rail else 4.2, 0.9, Color(0.14, 0.14, 0.17) if not rail else Color(0.42, 0.36, 0.30), false, 5.0)
+	var is_exit: bool = r.has("plot")
+	var jam: float = float(r.get("jam", 0.0))
+	var casing_colour: Color = Color(0.95, 0.95, 0.92) if not rail else Color(0.86, 0.84, 0.78)
+	if is_exit:
+		casing_colour = casing_colour.lerp(Color(1.0, 0.25, 0.15), clampf(jam * 1.6, 0.0, 1.0))
+	var scale: float = 0.45 if is_exit else (2.0 if r.has("corridor") else 1.0)
+	var casing: Dictionary = _draped_path(pts, (9.0 if not rail else 7.0) * scale, 0.5, casing_colour, false, 5.0)
+	var core: Dictionary = _draped_path(pts, (6.4 if not rail else 4.2) * scale, 0.9, Color(0.14, 0.14, 0.17) if not rail else Color(0.42, 0.36, 0.30), false, 5.0)
 	var mi := MeshInstance3D.new()
 	mi.mesh = _mesh_from([casing, core])
 	mi.material_override = _flat_material()
 	_overlay_root.add_child(mi)
 	if rail:
 		var tie := MeshInstance3D.new()
-		tie.mesh = _mesh_from([_draped_path(pts, 4.2, 1.3, Color.WHITE, false, 5.0)])
+		tie.mesh = _mesh_from([_draped_path(pts, 4.2 * scale, 1.3, Color.WHITE, false, 5.0)])
 		var tm := _flat_material()
 		tm.albedo_texture = _rail_texture()
 		tm.texture_repeat = true
@@ -588,7 +680,7 @@ func _add_route(r: Dictionary) -> void:
 		_overlay_root.add_child(tie)
 	else:
 		var dash := MeshInstance3D.new()
-		dash.mesh = _mesh_from([_draped_path(pts, 0.7, 1.3, Color(1.0, 0.86, 0.25), false, 5.0)])
+		dash.mesh = _mesh_from([_draped_path(pts, 0.7 * scale, 1.3, Color(1.0, 0.86, 0.25), false, 5.0)])
 		dash.material_override = _flat_material()
 		_overlay_root.add_child(dash)
 
@@ -628,6 +720,7 @@ func _outlines() -> ArrayMesh:
 			continue
 		var status: String = str(_region.plots[id]["status"])
 		var col: Color = Color(1.0, 0.82, 0.30, 0.95) if status == "player" else (Color(0.95, 0.96, 1.0, 0.9) if status == "town" else Color(0.75, 1.0, 0.70, 0.9))
+		parts.append(_fill_surface(id, Color(col.r, col.g, col.b, 0.13)))
 		parts.append(_draped_path(_outline_points(_plot_rect_tiles(id)), 2.6, 1.6, col, true, 6.0, false))
 	return _mesh_from(parts)
 
@@ -777,10 +870,10 @@ func _process(delta: float) -> void:
 # ------------------------------------------------------------------------------------------------------------- camera
 
 func _apply_camera() -> void:
-	_target.x = clampf(_target.x, 0.0, float(RegionMap.COLS * RegionLand.CELL_TILES))
-	_target.z = clampf(_target.z, 0.0, float(RegionMap.ROWS * RegionLand.CELL_TILES))
+	_target.x = clampf(_target.x, 0.0, float(_tiles_x))
+	_target.z = clampf(_target.z, 0.0, float(_tiles_z))
 	_target.y = _surface(_target.x, _target.z)
-	_dist = clampf(_dist, 90.0, 1700.0)
+	_dist = clampf(_dist, 90.0, float(maxi(_tiles_x, _tiles_z)) * 1.7)
 	_pitch = clampf(_pitch, deg_to_rad(18.0), deg_to_rad(80.0))
 	var basis: Basis = Basis(Vector3.UP, _yaw) * Basis(Vector3.RIGHT, -_pitch)
 	_camera.look_at_from_position(_target + basis * Vector3(0.0, 0.0, _dist), _target, Vector3.UP)
@@ -869,7 +962,7 @@ func _ground_hit(pos: Vector2) -> Variant:
 		var p: Vector3 = origin + dir * t
 		if p.y < -20.0:
 			return null
-		if p.x < -float(MARGIN) or p.z < -float(MARGIN) or p.x > 1024.0 + float(MARGIN) or p.z > 768.0 + float(MARGIN):
+		if p.x < -float(MARGIN) or p.z < -float(MARGIN) or p.x > float(_tiles_x + MARGIN) or p.z > float(_tiles_z + MARGIN):
 			prev = t
 			continue
 		if p.y <= _surface(p.x, p.z):
@@ -915,6 +1008,9 @@ func _click(id: int) -> void:
 		_selected = id
 		_set_overlays()
 		_refresh_panel()
+		return
+	if _region.layout == "nine":
+		exit_requested.emit(id, _mode)
 		return
 	# Drawing a road or railway link between two squares.
 	if _pending < 0:
@@ -1014,7 +1110,7 @@ func _build_ui() -> void:
 	_primary = UiTheme.button("Found a city here", _on_primary)
 	_primary.custom_minimum_size.y = 44.0
 	box.add_child(_primary)
-	var tool_label: Label = UiTheme.label("Add to the map", 13, UiTheme.MUTED)
+	var tool_label: Label = UiTheme.label("On the map", 13, UiTheme.MUTED)
 	box.add_child(tool_label)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
@@ -1058,7 +1154,12 @@ func _build_ui() -> void:
 func _set_mode(mode: String) -> void:
 	_mode = mode
 	_pending = -1
-	_message.text = "" if mode == "select" else "Click the first square, then the square it should reach. Click the same pair again to take the link away."
+	if mode == "select":
+		_message.text = ""
+	elif _region.layout == "nine":
+		_message.text = "Click a city to add a %s exit to the highway%s. You pay from the city you are in." % [mode, "" if mode == "road" else "/railway"]
+	else:
+		_message.text = "Click the first square, then the square it should reach. Click the same pair again to take the link away."
 	_set_overlays()
 	_refresh_panel()
 
@@ -1111,6 +1212,14 @@ func _refresh_panel() -> void:
 		var pr: Dictionary = _profiles.get(id, {})
 		if not pr.is_empty():
 			lines.append("%d%% of it can be built on" % roundi(float(pr["buildable"]) * 100.0))
+		if status == "player" or _region.layout == "nine":
+			var e: Dictionary = _region.exits_of(id)
+			var jam: float = _region.jam_of(id)
+			var line: String = "Exits to the highway: %d road, %d rail" % [int(e["road"]), int(e["rail"])]
+			if status == "player":
+				line += " · " + ("jammed %d%%. Buy more exits." % roundi(jam * 100.0) if jam > 0.02 else "traffic flows")
+			lines.append(line)
+			lines.append("Next exit: road %s, rail %s" % [UiTheme.money(_region.exit_price(id, "road")), UiTheme.money(_region.exit_price(id, "rail"))])
 	if _world != null and id == _region.current_plot:
 		lines.append("You are here.")
 	_info.text = "\n".join(lines)

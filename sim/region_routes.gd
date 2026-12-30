@@ -15,10 +15,10 @@ var rows: int
 var _h: PackedFloat32Array = PackedFloat32Array()
 
 
-func _init(p_land: RegionLand) -> void:
+func _init(p_land: RegionLand, tiles: Vector2i = Vector2i(RegionMap.COLS * RegionLand.CELL_TILES, RegionMap.ROWS * RegionLand.CELL_TILES)) -> void:
 	land = p_land
-	cols = RegionMap.COLS * RegionLand.CELL_TILES / STEP + 1
-	rows = RegionMap.ROWS * RegionLand.CELL_TILES / STEP + 1
+	cols = tiles.x / STEP + 1
+	rows = tiles.y / STEP + 1
 	_h.resize(cols * rows)
 	for y: int in range(rows):
 		for x: int in range(cols):
@@ -125,6 +125,8 @@ static func centre(region: RegionMap, id: int) -> Vector2i:
 ## The roads and railways that are on the map from the start: every offered plot is reached by a highway, and the
 ## larger places also by rail. Returns [{"a", "b", "kind": "road"|"rail", "pts"}] with plot ids and a line of tile coordinates.
 func network(region: RegionMap) -> Array[Dictionary]:
+	if region.layout == "nine":
+		return nine_network(region)
 	var ids: Array[int] = []
 	for p: Dictionary in region.plots:
 		if eligible(region, int(p["id"])):
@@ -177,4 +179,62 @@ func network(region: RegionMap) -> Array[Dictionary]:
 				edges[Vector2i(mini(a, near), maxi(a, near))] = true
 		for e: Vector2i in edges:
 			out.append({"a": e.x, "b": e.y, "kind": kind, "pts": path(centre(region, e.x), centre(region, e.y))})
+	return out
+
+
+## The nine-plot region: the highways and railways of the corridors (fixed, outside every plot), and the exits of each city.
+## Entries: {"kind": "road"|"rail", "pts", "corridor": bool, "plot": id (exits), "jam": 0..1 (exits)}.
+func nine_network(region: RegionMap) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for line: Dictionary in RegionLayout.corridor_lines():
+		var a: Vector2 = line["a"]
+		var b: Vector2 = line["b"]
+		# Cut the ends that run out over the sea; short water gaps in between stay as bridges.
+		var first: int = -1
+		var last: int = -1
+		var n: int = 112
+		for i: int in range(n + 1):
+			var p: Vector2 = a.lerp(b, float(i) / float(n))
+			if land.height(roundi(p.x), roundi(p.y)) > 0.6:
+				if first < 0:
+					first = i
+				last = i
+		if first < 0:
+			continue
+		out.append({"a": -1, "b": -1, "kind": str(line["kind"]), "corridor": true, "pts": PackedVector2Array([a.lerp(b, float(first) / float(n)), a.lerp(b, float(last) / float(n))])})
+	var ct: float = float(RegionLand.CELL_TILES)
+	for p: Dictionary in region.plots:
+		var id: int = int(p["id"])
+		var rect: Rect2 = Rect2(Vector2((p["rect"] as Rect2i).position) * ct, Vector2((p["rect"] as Rect2i).size) * ct)
+		var e: Dictionary = region.exits_of(id)
+		var jam: float = region.jam_of(id)
+		for kind: String in ["road", "rail"]:
+			for k: int in range(int(e[kind])):
+				# Exits leave on the side towards the nearest corridor; every other one takes the other direction.
+				var horizontal: bool = (k + (1 if kind == "rail" else 0)) % 2 == 0
+				var at: float = RegionLayout.HIGHWAY_AT if kind == "road" else RegionLayout.RAIL_AT
+				var centre: Vector2 = rect.get_center()
+				var lines: Array[float] = []
+				for c: int in RegionLayout.CORRIDOR_CELLS:
+					lines.append(float(c) * ct + at)
+				var best: float = lines[0]
+				var axis_value: float = centre.x if horizontal else centre.y
+				for l: float in lines:
+					if absf(l - axis_value) < absf(best - axis_value):
+						best = l
+				var slot: float = (0.3 + 0.2 * float(k / 2) + (0.0 if kind == "road" else 0.5 + 0.0)) 
+				slot = clampf(slot, 0.1, 0.9)
+				var a: Vector2
+				var b: Vector2
+				if horizontal:
+					var y: float = rect.position.y + rect.size.y * slot
+					var edge: float = rect.end.x if best > centre.x else rect.position.x
+					a = Vector2(edge, y)
+					b = Vector2(best, y)
+				else:
+					var x: float = rect.position.x + rect.size.x * slot
+					var edge_y: float = rect.end.y if best > centre.y else rect.position.y
+					a = Vector2(x, edge_y)
+					b = Vector2(x, best)
+				out.append({"a": id, "b": -1, "kind": kind, "corridor": false, "plot": id, "jam": jam, "pts": PackedVector2Array([a, b])})
 	return out
