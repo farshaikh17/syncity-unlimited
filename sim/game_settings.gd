@@ -10,6 +10,60 @@ const CAMERA_VERSION: int = 2
 ## Files without this version were written before presets changed anything, so their preset is ignored.
 const GRAPHICS_VERSION: int = 2
 
+# Rebindable actions use their original keys as stable logical identifiers.
+# Restrict choices to keys not already used by other city controls.
+const REBINDABLE: Dictionary = {
+	KEY_SPACE: "Pause / continue",
+	KEY_COMMA: "Slower speed",
+	KEY_PERIOD: "Faster speed",
+	KEY_X: "Bulldoze",
+	KEY_Q: "Turn camera left",
+	KEY_E: "Turn camera right",
+	KEY_R: "Turn interchange / change tree brush",
+	KEY_V: "Map views",
+}
+const SPARE_KEYS: Array[Key] = [KEY_I, KEY_K, KEY_L, KEY_M, KEY_U, KEY_F1, KEY_F2, KEY_F4, KEY_F11]
+var shortcuts: Dictionary = {}
+static var _live_shortcuts: Dictionary = {}
+
+
+func shortcut_options(action: Key) -> Array[Key]:
+	var choices: Array[Key] = [action]
+	for key: Key in SPARE_KEYS:
+		if not shortcuts.values().has(key) or int(shortcuts.get(str(action), action)) == key:
+			choices.append(key)
+	return choices
+
+
+func rebind_shortcut(action: Key, key: Key) -> bool:
+	if not REBINDABLE.has(action) or not shortcut_options(action).has(key):
+		return false
+	if action == key:
+		shortcuts.erase(str(action))
+	else:
+		shortcuts[str(action)] = key
+	return true
+
+
+func apply_shortcuts() -> void:
+	_live_shortcuts = shortcuts.duplicate()
+
+
+static func shortcut_label(action: Key) -> String:
+	return OS.get_keycode_string(int(_live_shortcuts.get(str(action), action)) as Key)
+
+
+## Translate only these actions, leaving unrelated controls untouched.
+static func logical_shortcut(event: InputEventKey) -> Key:
+	var code: Key = event.keycode
+	for action: Key in REBINDABLE:
+		if int(_live_shortcuts.get(str(action), action)) == code:
+			return KEY_NONE if event.ctrl_pressed or event.alt_pressed or event.meta_pressed or event.shift_pressed else action
+	if REBINDABLE.has(code):
+		return KEY_NONE
+	return code
+
+
 var quality_preset: QualityPreset = QualityPreset.MEDIUM
 var auto_performance: bool = true
 var day_night_enabled: bool = true
@@ -121,6 +175,7 @@ func save_to_file(path: String = DEFAULT_PATH) -> bool:
 		"reduce_motion": reduce_motion,
 		"ui_scale_percent": ui_scale_percent,
 		"build_dock_right": build_dock_right,
+		"shortcuts": shortcuts,
 		"sound": sound,
 		"master_volume": master_volume,
 		"music_volume": music_volume,
@@ -158,6 +213,13 @@ func load_from_file(path: String = DEFAULT_PATH) -> bool:
 	reduce_motion = bool(d.get("reduce_motion", false))
 	ui_scale_percent = clampi(int(d.get("ui_scale_percent", 100)), 75, 150)
 	build_dock_right = bool(d.get("build_dock_right", false))
+	shortcuts.clear()
+	var stored_keys: Variant = d.get("shortcuts", {})
+	if stored_keys is Dictionary:
+		for action: Key in REBINDABLE:
+			var stored: Variant = stored_keys.get(str(action), action)
+			if stored is int or stored is float:
+				rebind_shortcut(action, int(stored) as Key)
 	sound = bool(d.get("sound", true))
 	master_volume = clampf(float(d.get("master_volume", 0.8)), 0.0, 1.0)
 	music_volume = clampf(float(d.get("music_volume", 0.6)), 0.0, 1.0)
@@ -209,20 +271,21 @@ static func key_bindings() -> Array[Dictionary]:
 		{"keys": "W A S D / Arrows", "action": "Move the camera"},
 		{"keys": "Middle mouse drag", "action": "Grab and move the map"},
 		{"keys": "Right mouse drag", "action": "Move the map (free: turn)"},
-		{"keys": "Q / E", "action": "Turn the city"},
+		{"keys": "%s / %s" % [shortcut_label(KEY_Q), shortcut_label(KEY_E)], "action": "Turn the city"},
 		{"keys": "Page Up / Page Down", "action": "Zoom one step"},
 		{"keys": "C", "action": "Free camera or four fixed views"},
 		{"keys": "Mouse wheel", "action": "Zoom toward the mouse"},
-		{"keys": "1 to 9", "action": "Open a building menu"},
+		{"keys": "1 to 9 / 0", "action": "Open a building menu"},
 		{"keys": "Right click / Esc", "action": "Put the tool away"},
-		{"keys": "Space", "action": "Pause or continue"},
-		{"keys": ", and .", "action": "Slower or faster"},
-		{"keys": "B / V", "action": "City Hall / map views"},
+		{"keys": shortcut_label(KEY_SPACE), "action": "Pause or continue"},
+		{"keys": "%s / %s" % [shortcut_label(KEY_COMMA), shortcut_label(KEY_PERIOD)], "action": "Slower or faster"},
+		{"keys": "B / %s" % shortcut_label(KEY_V), "action": "City Hall / map views"},
 		{"keys": "G", "action": "Graphs"},
 		{"keys": "N", "action": "What the city wants"},
-		{"keys": "T / X", "action": "Open Transit / Bulldoze"},
+		{"keys": "T / %s" % shortcut_label(KEY_X), "action": "Open Transit / Bulldoze"},
 		{"keys": "Ctrl+Z / Ctrl+Y", "action": "Undo / redo"},
-		{"keys": "F / O / R", "action": "Curve flip / one-way / turn"},
+		{"keys": "F / O / %s" % shortcut_label(KEY_R), "action": "Curve flip / one-way / turn"},
+		{"keys": "J / P", "action": "Traffic controls / planning mode"},
 		{"keys": "F6-F9 / Ctrl+F6-F9", "action": "Go to / save a camera place"},
 		{"keys": "H", "action": "Hide the interface"},
 		{"keys": "F12", "action": "Take a photo of the city"},

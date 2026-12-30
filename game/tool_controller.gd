@@ -77,10 +77,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				tool_state.transit_stops.pop_back()
 				_refresh_highlight()
-		elif kev.pressed and not kev.echo and tool_state.mode == ToolState.Mode.INTERCHANGE and kev.keycode == KEY_R:
+		elif kev.pressed and not kev.echo and tool_state.mode == ToolState.Mode.INTERCHANGE and GameSettings.logical_shortcut(kev) == KEY_R:
 			tool_state.interchange_rotation = (tool_state.interchange_rotation + 1) % 2
 			_refresh_highlight()
-		elif kev.pressed and not kev.echo and tool_state.mode == ToolState.Mode.PLANT_TREES and kev.keycode == KEY_R:
+		elif kev.pressed and not kev.echo and tool_state.mode == ToolState.Mode.PLANT_TREES and GameSettings.logical_shortcut(kev) == KEY_R:
 			var idx: int = TerrainTools.TREE_MODES.find(tool_state.tree_mode)
 			tool_state.tree_mode = TerrainTools.TREE_MODES[(idx + 1) % TerrainTools.TREE_MODES.size()]
 			_refresh_highlight()

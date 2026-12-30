@@ -420,7 +420,7 @@ func _build_speeds(parent: Control) -> void:
 	var words: Array[String] = ["Pause", "1x", "2x", "4x"]
 	for i: int in range(words.size()):
 		var spd: int = i
-		var btn: Button = UiTheme.icon_button("pause" if i == 0 else "play%d" % i, words[i], func() -> void: select_speed(spd), "Pause (Space)" if i == 0 else "Speed %s ( , and . )" % words[i], true, 16.0)
+		var btn: Button = UiTheme.icon_button("pause" if i == 0 else "play%d" % i, words[i], func() -> void: select_speed(spd), "Pause or continue (see Controls)" if i == 0 else "Speed %s (see Controls)" % words[i], true, 16.0)
 		btn.toggle_mode = true
 		UiTheme.flat(btn)
 		btn.custom_minimum_size = Vector2(36, 39)
@@ -472,7 +472,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
 	if key == null or not key.pressed or key.echo or not visible:
 		return
-	match key.keycode:
+	match GameSettings.logical_shortcut(key):
 		KEY_SPACE:
 			select_speed(_resume_speed if _speed == 0 else 0)
 		KEY_COMMA:

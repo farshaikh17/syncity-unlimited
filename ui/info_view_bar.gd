@@ -51,7 +51,7 @@ func toggle_list() -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
-	if key != null and key.pressed and not key.echo and key.keycode == KEY_V and visible and _list != null:
+	if key != null and key.pressed and not key.echo and GameSettings.logical_shortcut(key) == KEY_V and visible and _list != null:
 		toggle_list()
 
 
@@ -106,7 +106,7 @@ func _build_ui() -> void:
 	_legend_key.add_theme_constant_override("h_separation", 14)
 	legend_column.add_child(_legend_key)
 
-	_toggle = UiTheme.button("Map views", toggle_list, "Colour the map by power, traffic, crime and more (V)")
+	_toggle = UiTheme.button("Map views", toggle_list, "Colour the map by power, traffic, crime and more")
 	_toggle.custom_minimum_size = Vector2(0, 32)
 	_toggle.visible = false
 	_toggle.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

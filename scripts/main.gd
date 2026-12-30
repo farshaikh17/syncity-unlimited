@@ -1018,6 +1018,7 @@ func _on_window_resized() -> void:
 
 
 func _apply_settings(s: GameSettings, force: bool = false) -> void:
+	s.apply_shortcuts()
 	var current: Dictionary = _settings_snapshot(s)
 	var previous: Dictionary = {} if force else _applied_settings
 	_applied_settings = current

@@ -193,7 +193,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey:
 		var key_ev: InputEventKey = event as InputEventKey
 		if key_ev.pressed and not key_ev.echo:
-			_on_key(key_ev.keycode)
+			_on_key(GameSettings.logical_shortcut(key_ev))
 
 
 func _on_key(code: Key) -> void:

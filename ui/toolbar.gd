@@ -20,7 +20,7 @@ const CATEGORIES: Array[Dictionary] = [
 	{"id": "rewards", "label": "Rewards", "tip": "Special buildings that you earn", "color": UiTheme.LIGHT_INK},
 	{"id": "special", "label": "Special", "tip": "Make the city known for tourism, food, technology or trade", "color": UiTheme.LIGHT_INK},
 	{"id": "future", "label": "Future", "tip": "Late-game buildings: fusion power, a holo plaza and the Skyspire tower you build up section by section", "color": UiTheme.LIGHT_INK},
-	{"id": "bulldoze", "label": "Bulldoze", "tip": "Drag over anything to remove it (X)", "color": UiTheme.LIGHT_INK},
+	{"id": "bulldoze", "label": "Bulldoze", "tip": "Drag over anything to remove it", "color": UiTheme.LIGHT_INK},
 	{"id": "traffic", "label": "Traffic controls", "tip": "Stop signs, traffic lights, turning lanes, roundabouts and bans (J)", "color": UiTheme.LIGHT_INK},
 	{"id": "transit", "label": "Transit", "tip": "Buses, trams, metro, trains and ferries (T)", "color": UiTheme.LIGHT_INK},
 	{"id": "waterfront", "label": "Waterfront", "tip": "Beach, promenade, pier and marina drawn along the shore (W)", "color": UiTheme.LIGHT_INK},
@@ -53,7 +53,7 @@ const ITEMS: Dictionary = {
 		{"label": "Ramp", "tool": "ramp", "unlock": "ramp", "price": "$400", "text": "Lets cars onto a highway or bridge. Click a tile."},
 		{"label": "Trumpet", "tool": "trumpet", "unlock": "ramp", "price": "from $7,200", "text": "A highway ending at another highway. Click a road end. R turns it."},
 		{"label": "Cloverleaf", "tool": "cloverleaf", "unlock": "ramp", "price": "from $7,200", "text": "Four loops and four ramps over a road. Needs 6 straight tiles each side. R turns it."},
-		{"label": "Diamond", "tool": "interchange", "unlock": "ramp", "price": "from $4,000", "text": "A highway over a road with slip roads on and off. Click a road; press R to turn it."},
+		{"label": "Diamond", "tool": "interchange", "unlock": "ramp", "price": "from $4,000", "text": "A highway over a road with slip roads on and off. Click a road; use the turn shortcut (see Controls)."},
 	],
 	"traffic": [
 		{"label": "Traffic lights", "tool": "junction_lights", "price": "$800", "text": "Passes far more cars than stop signs. Click a junction; click again for automatic."},
@@ -241,7 +241,7 @@ const DOCK_GROUPS: Array[Dictionary] = [
 	{"id": "transport", "icon": "transit", "label": "Transport", "tip": "Buses, trams, metro, trains and ferries · press T", "cats": ["transit"]},
 	{"id": "parks", "icon": "parks", "label": "Parks", "tip": "Parks make homes nearby worth more · press 0", "cats": ["parks", "waterfront"]},
 	{"id": "landmarks", "icon": "rewards", "label": "Landmarks", "tip": "Rewards, specialities and future towers", "cats": ["rewards", "special", "future"]},
-	{"id": "bulldoze", "icon": "bulldoze", "label": "Bulldoze", "tip": "Remove roads, zones or buildings · press X", "cats": ["bulldoze"]},
+	{"id": "bulldoze", "icon": "bulldoze", "label": "Bulldoze", "tip": "Remove roads, zones or buildings", "cats": ["bulldoze"]},
 ]
 
 const SERVICE_TABS: Array[String] = ["Safety and health", "Garbage", "Housing"]
@@ -571,7 +571,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if key.keycode == KEY_J:
 		press_category("traffic")
 		return
-	if key.keycode == KEY_X:
+	if GameSettings.logical_shortcut(key) == KEY_X:
 		press_category("bulldoze")
 		return
 	var index: int = 9 if key.keycode == KEY_0 else int(key.keycode) - int(KEY_1)

@@ -982,7 +982,39 @@ func _build_help_page() -> void:
 
 func _build_controls_page() -> void:
 	_head("Controls", "settings" if _controls_from_settings else "home")
-	var contents: VBoxContainer = _support_card(_support_scroll(), "Keyboard and mouse")
+	var scroll_contents: VBoxContainer = _support_scroll()
+	if settings != null:
+		var binding_box: VBoxContainer = _support_card(scroll_contents, "Change shortcuts")
+		binding_box.add_child(_note("Choose an available key. Keys used by other controls are reserved. Changes are saved immediately."))
+		var bindings: GridContainer = GridContainer.new()
+		bindings.columns = 4
+		bindings.add_theme_constant_override("h_separation", 12)
+		bindings.add_theme_constant_override("v_separation", 8)
+		binding_box.add_child(bindings)
+		for action: Key in GameSettings.REBINDABLE:
+			var label: Label = UiTheme.label(str(GameSettings.REBINDABLE[action]), 14)
+			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			bindings.add_child(label)
+			var pick: OptionButton = OptionButton.new()
+			pick.name = "Shortcut_%d" % action
+			pick.custom_minimum_size = Vector2(88, 36)
+			pick.tooltip_text = str(GameSettings.REBINDABLE[action])
+			for key: Key in settings.shortcut_options(action):
+				pick.add_item(OS.get_keycode_string(key), int(key))
+			pick.select(pick.get_item_index(int(settings.shortcuts.get(str(action), action))))
+			bindings.add_child(pick)
+			pick.item_selected.connect(func(index: int) -> void:
+				if settings.rebind_shortcut(action, pick.get_item_id(index) as Key):
+					settings.apply_shortcuts()
+					_commit_settings()
+					_refresh_controls_page.call_deferred())
+		binding_box.add_child(UiTheme.button("Restore default shortcuts", func() -> void:
+			settings.shortcuts.clear()
+			settings.apply_shortcuts()
+			_commit_settings()
+			_refresh_controls_page.call_deferred()))
+	var contents: VBoxContainer = _support_card(scroll_contents, "All keyboard and mouse controls")
 	var grid := GridContainer.new()
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.columns = 4
@@ -998,6 +1030,11 @@ func _build_controls_page() -> void:
 		action.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(action)
+
+
+func _refresh_controls_page() -> void:
+	if _page == "controls" and is_open():
+		_show_page("controls")
 
 
 func _support_scroll() -> VBoxContainer:

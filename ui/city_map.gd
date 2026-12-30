@@ -78,7 +78,7 @@ func _set_mode(mode: InfoViewOverlay.ViewMode) -> void:
 			_views.select(i)
 			break
 	var view: Dictionary = InfoViewBar.VIEWS[_views.selected]
-	_map_btn.tooltip_text = "Map views (V): " + str(view["label"])
+	_map_btn.tooltip_text = "Map views: " + str(view["label"])
 	_legend.text = str(view["text"]) if mode != InfoViewOverlay.ViewMode.NONE else "Click or drag the map to move the camera."
 	for child: Node in _legend_key.get_children():
 		_legend_key.remove_child(child)
@@ -276,7 +276,7 @@ func _build_ui() -> void:
 	_button_panel.offset_left = edge
 	_button_panel.offset_bottom = -edge
 	add_child(_button_panel)
-	_map_btn = UiTheme.icon_button("views", "Map", toggle_map, "Open the city map and map views (V)", true, 24.0)
+	_map_btn = UiTheme.icon_button("views", "Map", toggle_map, "Open the city map and map views", true, 24.0)
 	_map_btn.toggle_mode = true
 	_map_btn.custom_minimum_size = Vector2(62, 46)
 	UiTheme.flat(_map_btn)
