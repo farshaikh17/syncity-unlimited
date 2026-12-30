@@ -314,6 +314,8 @@ func _connect_ui() -> void:
 	toolbar.dock_side_changed.connect(func(right: bool) -> void:
 		settings.build_dock_right = right
 		advisor_panel.set_build_dock_right(right)
+		guide.set_build_dock_right(right)
+		_update_guide_visibility()
 		settings.save_to_file())
 	toolbar.clicked.connect(func() -> void:
 		sfx.play("click")
@@ -902,6 +904,7 @@ func bind_world(p_world: SimWorld) -> void:
 	vehicle_panel.setup(sim_world, car_sampler, camera_rig)
 	person_panel.setup(sim_world, camera_rig, day_night)
 	guide.setup(sim_world, settings.show_guide)
+	guide.set_build_dock_right(settings.build_dock_right)
 	notices.setup(sim_world)
 	advisor_panel.setup(sim_world)
 	advisor_panel.set_build_dock_right(settings.build_dock_right)
@@ -919,7 +922,19 @@ func bind_world(p_world: SimWorld) -> void:
 	tool_hint.setup(tool_controller, toolbar)
 	world_host.bind(sim_world)
 	_watch_windows()
+	var adviser_window: Control = advisor_panel.get_window_control()
+	if not adviser_window.visibility_changed.is_connected(_update_guide_visibility):
+		adviser_window.visibility_changed.connect(_update_guide_visibility)
+	if not city_map._map_panel.visibility_changed.is_connected(_update_guide_visibility):
+		city_map._map_panel.visibility_changed.connect(_update_guide_visibility)
+	_update_guide_visibility()
 	main_menu.close()
+
+
+func _update_guide_visibility() -> void:
+	var adviser_window: Control = advisor_panel.get_window_control()
+	guide.set_obscured((adviser_window != null and adviser_window.visible) or
+		(settings.build_dock_right and city_map._map_panel != null and city_map._map_panel.visible))
 
 
 ## The panels build their windows when they get their first city, so this runs after that.

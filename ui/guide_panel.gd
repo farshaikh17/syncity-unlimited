@@ -9,13 +9,13 @@ signal step_changed(category: String)
 
 const CHECK_SECONDS: float = 0.5
 const STEPS: Array[Dictionary] = [
-	{"title": "Build a road", "text": "Choose Roads at the bottom, then hold the left mouse button and drag on flat land. Make it about 15 tiles long, and add a few side streets.", "category": "roads", "item": "Street"},
+	{"title": "Build a road", "text": "Choose Roads in the build menu, then hold the left mouse button and drag on flat land. Make it about 15 tiles long, and add a few side streets.", "category": "roads", "item": "Street"},
 	{"title": "Add power", "text": "Place a Wind Turbine right beside your road. Roads carry power and water to everything next to them. One turbine runs about 25 small buildings, so add a second one soon.", "category": "power", "item": "Wind Turbine"},
 	{"title": "Make space for homes", "text": "Drag Small Homes along both sides of the road. People build the houses themselves.", "category": "homes", "item": "Small Homes"},
 	{"title": "Give people work", "text": "Drag Workshops along a road a little away from the homes, because they make smoke. They need power too.", "category": "industry", "item": "Workshops"},
-	{"title": "Add shops", "text": "Drag some Small Shops near the homes. The bars at the top show what the city wants next.", "category": "shops", "item": "Small Shops"},
+	{"title": "Add shops", "text": "Drag some Small Shops near the homes. Open Needs & Demand at the top to see what the city wants next.", "category": "shops", "item": "Small Shops"},
 	{"title": "Bring water", "text": "Place a Water Tower beside a road. Bigger buildings can't grow without water.", "category": "water", "item": "Water Tower"},
-	{"title": "Grow to 60 people", "text": "Let time run, and speed it up at the top. Add more homes and power when the city asks. At 60 people you get police, schools and apartments.", "category": "homes", "item": "Small Homes"},
+	{"title": "Grow to 60 people", "text": "Let time run, and speed it up at the top. Add more homes and power when the city asks. You can add police, schools and apartments whenever needed.", "category": "homes", "item": "Small Homes"},
 	{"title": "Add your first services", "text": "Build a police station, school, clinic or fire station beside a road. Land around it becomes worth more. Watch the monthly cost.", "category": "services", "item": "Police"},
 ]
 
@@ -29,6 +29,8 @@ var _step: int = -1
 var _completed: int = -1
 var _timer: float = 0.0
 var _hidden: bool = false
+var _build_dock_right: bool = false
+var _obscured: bool = false
 
 
 func setup(p_world: SimWorld, p_show: bool) -> void:
@@ -39,7 +41,7 @@ func setup(p_world: SimWorld, p_show: bool) -> void:
 	_timer = 0.0
 	# Someone who already has a running town doesn't need the first steps.
 	_hidden = not p_show or _world.demand_model.pop_total >= 400
-	_panel.visible = not _hidden
+	_update_visibility()
 	if _hidden:
 		step_changed.emit("")
 	_check()
@@ -55,10 +57,36 @@ func resume() -> void:
 	if _world == null:
 		return
 	_hidden = false
-	_panel.visible = true
+	_update_visibility()
 	_step = -1
 	_completed = -1
 	_check()
+
+
+## Keep the guide reachable while the build rail is open on either side.
+func set_build_dock_right(right: bool) -> void:
+	_build_dock_right = right
+	if _panel == null:
+		return
+	var anchor: float = 0.0 if right else 1.0
+	var width: float = _panel.get_combined_minimum_size().x
+	_panel.anchor_left = anchor
+	_panel.anchor_right = anchor
+	_panel.grow_horizontal = Control.GROW_DIRECTION_END if right else Control.GROW_DIRECTION_BEGIN
+	_panel.offset_left = UiTheme.SCREEN_EDGE if right else -UiTheme.SCREEN_EDGE - width
+	_panel.offset_right = UiTheme.SCREEN_EDGE + width if right else -UiTheme.SCREEN_EDGE
+
+
+## Opening another panel on the same edge must not hide its controls behind
+## this guide. This does not dismiss the guide or lose its completed steps.
+func set_obscured(obscured: bool) -> void:
+	_obscured = obscured
+	_update_visibility()
+
+
+func _update_visibility() -> void:
+	if _panel != null:
+		_panel.visible = not _hidden and not _obscured
 
 
 func _process(delta: float) -> void:
@@ -85,7 +113,7 @@ func _check() -> void:
 	if _step >= STEPS.size():
 		_progress.text = "Guide finished · %d of %d complete" % [_completed, STEPS.size()]
 		_title.text = "Your town works!"
-		_text.text = "Keep an eye on the bars at the top, your money, and the warnings. Next goal: 200 people opens avenues, gas power and towers."
+		_text.text = "Keep an eye on Needs & Demand, your money and the warnings. Expand roads and services as your city grows."
 		_button.visible = false
 		step_changed.emit("")
 		return
@@ -148,34 +176,41 @@ func _build_ui() -> void:
 	_panel.offset_left = UiTheme.SCREEN_EDGE
 	# Leave room for the city summary, demand and the adviser chip.
 	_panel.offset_top = UiTheme.WINDOW_TOP + 140.0
-	_panel.custom_minimum_size = Vector2(290, 0)
+	_panel.custom_minimum_size = Vector2(320, 0)
+	_panel.grow_vertical = Control.GROW_DIRECTION_END
 	add_child(_panel)
 	_panel.visibility_changed.connect(_apply_theme)
 	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 5)
+	box.add_theme_constant_override("separation", 10)
 	_panel.add_child(box)
 	_progress = UiTheme.label("", 13, UiTheme.MUTED)
 	box.add_child(_progress)
 	_title = UiTheme.label("", 18)
+	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_title)
 	_text = UiTheme.label("", 14)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_text.custom_minimum_size = Vector2(270, 0)
+	_text.custom_minimum_size = Vector2(292, 0)
 	box.add_child(_text)
 	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
 	box.add_child(row)
 	_button = UiTheme.button("Pick This Tool", func() -> void:
 		if _step >= 0 and _step < STEPS.size():
 			tool_requested.emit(str(STEPS[_step]["category"]), str(STEPS[_step]["item"])))
+	_button.custom_minimum_size.y = 42
+	_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UiTheme.enable_keyboard(_button)
 	row.add_child(_button)
 	var hide: Button = UiTheme.button("Hide Guide", func() -> void:
 		_hidden = true
-		_panel.visible = false
+		_update_visibility()
 		step_changed.emit("")
 		hide_requested.emit())
+	hide.custom_minimum_size.y = 42
 	UiTheme.enable_keyboard(hide)
 	row.add_child(hide)
+	set_build_dock_right(_build_dock_right)
 	UiTheme.add_listener(_apply_theme)
 
 

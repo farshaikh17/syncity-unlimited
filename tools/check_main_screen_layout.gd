@@ -78,6 +78,28 @@ func _check() -> void:
 				print("Road options ", screen, " right=", right, " ", level, ": ", options, " fits ", inside)
 				fits = fits and inside
 	toolbar.open_category("select")
+	var guide: GuidePanel = GuidePanel.new()
+	viewport.add_child(guide)
+	guide.setup(world, true)
+	for screen: Vector2i in [Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1920, 1080), Vector2i(2560, 1440)]:
+		viewport.size = screen
+		for right: bool in [false, true]:
+			toolbar.set_dock_right(right)
+			toolbar.open_category("roads")
+			guide.set_build_dock_right(right)
+			for step: Dictionary in GuidePanel.STEPS:
+				guide._title.text = str(step.title)
+				guide._text.text = str(step.text)
+				for i: int in range(3):
+					await process_frame
+				var panel: Rect2 = guide._panel.get_global_rect()
+				var rail: Rect2 = toolbar._root_box.get_global_rect()
+				var inside: bool = not panel.intersects(rail) and panel.position.x >= UiTheme.SCREEN_EDGE - 1 and panel.position.y >= UiTheme.TOP_HEIGHT and panel.end.x <= screen.x - UiTheme.SCREEN_EDGE + 1 and panel.end.y <= screen.y - UiTheme.DESK_HEIGHT
+				inside = inside and panel.encloses(guide._button.get_global_rect()) and panel.encloses(guide._text.get_global_rect())
+				print("Guide ", screen, " right=", right, " ", step.title, ": ", panel, " fits ", inside)
+				fits = fits and inside
+	guide.free()
+	toolbar.open_category("select")
 	controller.free()
 	# Exercise the actual Settings page at each effective logical viewport size.
 	var settings: GameSettings = GameSettings.new()
