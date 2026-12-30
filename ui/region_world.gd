@@ -244,32 +244,29 @@ func _build_terrain(key: String) -> void:
 	wm.metallic_specular = 0.9
 	water.material_override = wm
 	_scene.add_child(water)
-	# Forest.
-	var trees: Array = cached["trees"]
+	# Forest: one MultiMesh per tree species drawn on RegionLand.forests land.
+	var trees: Dictionary = cached["trees"]
 	if not trees.is_empty():
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.0
-		cone.bottom_radius = 2.6
-		cone.height = 9.0
-		cone.radial_segments = 7
-		cone.rings = 2
-		mm.mesh = cone
-		mm.instance_count = trees.size()
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 12
-		for n: int in range(trees.size()):
-			mm.set_instance_transform(n, trees[n])
-			mm.set_instance_color(n, Color(0.06, 0.24, 0.09).lerp(Color(0.18, 0.40, 0.13), rng.randf()))
-		var tm := MultiMeshInstance3D.new()
-		tm.multimesh = mm
-		var tmat := StandardMaterial3D.new()
-		tmat.vertex_color_use_as_albedo = true
-		tmat.roughness = 1.0
-		tm.material_override = tmat
-		_scene.add_child(tm)
+		for s: int in trees.keys():
+			var stems: Array = trees[s]
+			if stems.is_empty():
+				continue
+			var mesh: Mesh = TreeModels.species(s)
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = mesh
+			mm.instance_count = stems.size()
+			for n: int in range(stems.size()):
+				mm.set_instance_transform(n, stems[n])
+			var tm := MultiMeshInstance3D.new()
+			tm.multimesh = mm
+			var tmat := StandardMaterial3D.new()
+			tmat.vertex_color_use_as_albedo = true
+			tmat.roughness = 1.0
+			tm.material_override = tmat
+			_scene.add_child(tm)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48.0, -38.0, 0.0)
 	sun.light_energy = 1.05
@@ -440,8 +437,13 @@ func _terrain_mesh() -> ArrayMesh:
 	return mesh
 
 
-func _tree_transforms() -> Array:
-	var out: Array = []
+## Trees drawn on RegionLand.forests land, out of plots and the highway/railway
+## corridors, keyed by tree species index so each species gets its own real mesh
+## from TreeModels.
+func _tree_transforms() -> Dictionary:
+	var trees: Dictionary = {}
+	for s: int in range(TreeModels.SPECIES_COLOR.size()):
+		trees[s] = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77
 	var step: int = 6
@@ -451,8 +453,7 @@ func _tree_transforms() -> Array:
 		for gx: int in range(-MARGIN + 2, w + MARGIN - 2, step):
 			var x: float = float(gx) + rng.randf_range(0.0, float(step))
 			var z: float = float(gz) + rng.randf_range(0.0, float(step))
-			var m: float = _forest_value(x, z) - 0.2
-			if m <= 0.0 or rng.randf() > 0.4 + m * 4.0:
+			if not _forested(x, z):
 				continue
 			var h: float = _ground(x, z) / VS
 			if h < 1.8 or h > 46.0:
@@ -461,10 +462,16 @@ func _tree_transforms() -> Array:
 			var hz: float = _ground(x, z + 3.0) - _ground(x, z - 3.0)
 			if absf(hx) + absf(hz) > 4.5:
 				continue
-			var s: float = rng.randf_range(0.7, 1.35)
-			var basis: Basis = Basis.from_scale(Vector3(s, s * rng.randf_range(0.9, 1.5), s))
-			out.append(Transform3D(basis, Vector3(x, h * VS + 4.0 * s, z)))
-	return out
+			var species: int = rng.randi_range(0, TreeModels.SPECIES_COLOR.size() - 1)
+			trees[species].append(Transform3D(Basis.IDENTITY, Vector3(x, h * VS + 4.0, z)))
+	return trees
+
+
+## True when RegionLand.forests holds forest at this region tile.
+func _forested(x: float, z: float) -> bool:
+	var gx: int = clampi(int(round(x)) + MARGIN, 0, _land.forests.width - 1)
+	var gy: int = clampi(int(round(z)) + MARGIN, 0, _land.forests.height - 1)
+	return _land.forests.get_value(gx, gy) > 0.5
 
 
 # -------------------------------------------------------------------------------------------- dynamic map objects

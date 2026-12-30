@@ -113,4 +113,30 @@ Added 2026-12-26 under **CC0 1.0 Universal** (public domain, commercial use allo
 
 ## Approved interface font (29 December 2026)
 
-`assets/fonts/SpaceGrotesk-*.ttf` (with licence `assets/fonts/OFL-space-grotesk.txt`): Space Grotesk Regular and Bold, Copyright 2020 The Space Grotesk Project Authors ([upstream](https://github.com/floriankarsten/space-grotesk)), SIL Open Font License 1.1. Unmodified static files from the cloud machine’s open fonts collection; now the default interface font.
+`assets/fonts/SpaceGrotesk-*.ttf` (with licence `assets/fonts/OFL-space-grotesk.txt`): Space Grotesk Regular and Bold, Copyright 2020 The Space Grotesk Project Authors ([upstream](https://github.com/floriankarsten/space-grotesk)), SIL Open Font License 1.1. Unmodified static files from the cloud machine's open fonts collection; now the default interface font.
+
+## Owner icons (X4B side menu 3D icons, approved 29 December 2026)
+
+`assets/icons/menu_x4b/`: 43 3D-style icons in the X4B aesthetic, drawn by Gemini for Syncity Unlimited from approved reference images. CC0 1.0.
+
+## Owner wood shingle roof texture (approved 30 December 2026)
+
+`assets/textures/wooden_shingle_roof_v1/`: PBR texture set (albedo, normal, roughness) from `wooden_shingle_roof_v1`, supplied by the owner for Syncity Unlimited. CC0 1.0.
+
+## B17 bridge models (approved models set 1 and 2)
+
+`assets/models/b17_bridges/`: Cable-stayed, cantilever, and causeway bridge meshes and preview textures from `b17_bridges` packs 1 and 2, supplied by B17. CC0 1.0.
+
+`assets/models/cable_stayed_bridge_v2/`: Cable-stayed bridge GLB models from approved pack v2, supplied by the owner. CC0 1.0.
+
+`assets/models/stone_arch_bridge_v2/`: Stone arch and arch bridge GLB models from approved pack v2, supplied by the owner. CC0 1.0.
+
+`assets/models/viaduct_v2/`: Viaduct bridge GLB models from approved pack v2, supplied by the owner. CC0 1.0.
+
+## Six family homes (approved 29 December 2026 morning)
+
+`assets/models/owner/homes/w14_six_family_homes/`: 6 variants (colonial, contemporary, craftsman, modern, ranch, victorian) from the w14 six family homes pack, supplied by the owner. CC0 1.0.
+
+## Bakery and cafe redo (approved 29 December 2026 morning)
+
+`assets/models/owner/shops/r14_bakery_and_cafe_redo/`: Redo pack for bakery and cafe shops, supplied by the owner. CC0 1.0.

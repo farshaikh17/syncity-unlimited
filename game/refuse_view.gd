@@ -139,10 +139,12 @@ func _drop(key: String) -> void:
 
 func _mesh() -> ArrayMesh:
 	if _truck_mesh == null:
-		var st: SurfaceTool = SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		LandmarkBuilder._vehicle(st, Vector3.ZERO, 4.4, 1.8, 2.2, Color(0.62, 0.20, 0.10), Color(0.85, 0.85, 0.85), Color(0.3, 0.5, 0.9))
-		_truck_mesh = st.commit()
+		_truck_mesh = OwnerModels.vehicle_mesh("vehicles/svc_rubbish_truck_green_near.glb", 0.0, 0.0)
+		if _truck_mesh == null:
+			var st: SurfaceTool = SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			LandmarkBuilder._vehicle(st, Vector3.ZERO, 4.4, 1.8, 2.2, Color(0.62, 0.20, 0.10), Color(0.85, 0.85, 0.85), Color(0.3, 0.5, 0.9))
+			_truck_mesh = st.commit()
 	return _truck_mesh
 
 

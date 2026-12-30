@@ -25,6 +25,10 @@ var _coast: FastNoiseLite
 var _hills: FastNoiseLite
 var _plains: FastNoiseLite
 var _river: FastNoiseLite
+## Forests of the region: 1 where the ground is wooded, 0 elsewhere. Drawn from
+## the same seed as the hills and rivers, so every plot sees the same forest the
+## region map draws. Kept out of the plots and the highway/railway corridors.
+var forests: GridLayer
 
 
 func _init(p_region_seed: int, p_version: int = 1) -> void:
@@ -45,6 +49,19 @@ func _init(p_region_seed: int, p_version: int = 1) -> void:
 	_river.seed = p_region_seed + 99
 	_river.noise_type = FastNoiseLite.TYPE_SIMPLEX
 	_river.frequency = 0.0055
+	## Forest cover of the whole region, in tiles. Plots and the highway/railway
+	## corridors stay clear; forests grow on the drier, hillier ground between.
+	var size: int = 1792
+	forests = GridLayer.new(size, size, GridLayer.DataType.BYTE, 0)
+	for gy in range(size):
+		for gx in range(size):
+			var n: float = _hills.get_noise_2d(float(gx), float(gy))
+			var p: float = _plains.get_noise_2d(float(gx), float(gy))
+			var r: float = absf(_river.get_noise_2d(float(gx), float(gy)))
+			var m: float = 0.0
+			if n > 0.2 and p < 0.05 and r > 0.08:
+				m = 1.0
+			forests.set_value(gx, gy, m)
 
 
 ## Height of the corner at region tile coordinates (gx, gy), in meters above the base.

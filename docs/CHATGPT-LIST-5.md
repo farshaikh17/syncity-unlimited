@@ -1,5 +1,9 @@
 # ChatGPT list 5: parks, new buildings and disasters (every 5 hours)
 
+**PAUSED, 29 December: these jobs moved to Antigravity (`docs/ANTIGRAVITY-LIST-A.md`). ChatGPT: do not work on them.**
+
+**Read `docs/RULEBOOK.md` first, every run.**
+
 Read this file from `main` at the start of every run. Work on branch `gpt/parks-buildings` with one draft pull request. Owner: Safar. These jobs are yours alone.
 
 ## Rules

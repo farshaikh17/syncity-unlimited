@@ -507,9 +507,11 @@ func _spawn_vehicles(line: Dictionary, mode: String, col: Color, length: float) 
 	var count: int = mini(int(line["vehicles"]), MAX_VISIBLE_VEHICLES)
 	var owner_veh: ArrayMesh = null
 	if mode == "bus":
-		owner_veh = OwnerModels.vehicle_mesh("vehicles/Bus.glb", 9.0, 0.0)
+		owner_veh = OwnerModels.vehicle_mesh("vehicles/bus_city_lowfloor_bluecream_near.glb", 0.0, 0.0)
+	elif mode == "tram":
+		owner_veh = OwnerModels.vehicle_mesh("vehicles/tram_modern_lowfloor_crimson_near.glb", 0.0, 0.0)
 	elif mode == "train" or mode == "highspeed":
-		owner_veh = OwnerModels.vehicle_mesh("vehicles/Train.glb", 14.0, 0.0)
+		owner_veh = OwnerModels.vehicle_mesh("vehicles/train_electric_locomotive_emerald_near.glb", 0.0, 0.0)
 	for i: int in range(count):
 		var node: Node3D = Node3D.new()
 		var mi: MeshInstance3D = MeshInstance3D.new()
