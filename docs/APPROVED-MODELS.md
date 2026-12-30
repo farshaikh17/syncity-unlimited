@@ -137,7 +137,7 @@ Batches 1–10 reviewed (100 models/sets total: 94 approved, 6 rejected). Redo j
 - APPROVE: l2_21_* | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2}
 - APPROVE: l5_21_* | folder: street_items | catalogue: none
 
-### Batches 11–15 (30 December morning — 44 new approved, 2 re-checks confirmed, 4 rejected)
+### Batches 11–16 (30 December — 54 new approved, 2 re-checks confirmed, 4 rejected)
 - Note: Re-checked `utility_water_pumping_station` (redo) and `utility_garbage_dump` (redo) — both confirmed approved.
 - APPROVE: sc78_culinary_arts_market_hall | folder: services | catalogue: none
 - APPROVE: sc77_emergency_operations_center | folder: services | catalogue: none
@@ -183,6 +183,16 @@ Batches 1–10 reviewed (100 models/sets total: 94 approved, 6 rejected). Redo j
 - APPROVE: utility_geothermal_plant | folder: services | catalogue: none
 - APPROVE: utility_wind_farm | folder: services | catalogue: none
 - APPROVE: utility_solar_park | folder: services | catalogue: none
+- APPROVE: utility_refinery | folder: industry | catalogue: {"type":"industry","density":3,"wealth":2}
+- APPROVE: utility_oil_well_pumps | folder: industry | catalogue: {"type":"industry","density":2,"wealth":2}
+- APPROVE: utility_iron_mine | folder: industry | catalogue: {"type":"industry","density":2,"wealth":1}
+- APPROVE: utility_quarry | folder: industry | catalogue: {"type":"industry","density":2,"wealth":1}
+- APPROVE: farm_equipment_yard | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: farm_fish_farm | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: farm_goat_sheep_farm | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: sc58_maritime_heritage_museum | folder: services | catalogue: none
+- APPROVE: sc57_data_center_campus | folder: services | catalogue: none
+- APPROVE: l5_14_bus_depot* | folder: services | catalogue: none
 - Note: `sc104_automated_logistics_megaport`, `sc105_deep_water_salvage_yard`, and `freight_port_cranes_kit` approvals above are the JOB X16–X18 redos in `Results 2` (superseding their earlier rejected v1s).
 
 ### Rejected, being redone (do not import — Jobs X19–X25 in `SYNCITY QUEUE 9`)
