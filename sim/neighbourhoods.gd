@@ -65,10 +65,18 @@ static func report(w: SimWorld) -> Array[Dictionary]:
 			if mean <= -1.0 and (worst < 0 or points[i] < points[worst]):
 				worst = i
 		var score: int = roundi(float(a["score"]) / people)
+		var n_ages: Dictionary = a["ages"] as Dictionary
+		var n_care: float = w.aging.care_coverage(w, n_ages) if w.aging != null else 1.0
+		var n_shortfalls: Dictionary = w.aging.needs(w, n_ages, n_care) if w.aging != null else {}
+		var n_age_happy: Dictionary = {
+			"children": w.aging.happiness(float(score), float(n_shortfalls.get("children", 0.0))) if w.aging != null else score,
+			"adults": w.aging.happiness(float(score), float(n_shortfalls.get("adults", 0.0))) if w.aging != null else score,
+			"elderly": w.aging.happiness(float(score), float(n_shortfalls.get("elderly", 0.0))) if w.aging != null else score,
+		}
 		out.append({"name": str(name_v), "people": people, "score": score,
 			"word": "happy" if score >= HAPPY else ("content" if score >= CONTENT else "unhappy"),
 			"likes": WHAT[best] if best >= 0 else "", "dislikes": WHAT[worst] if worst >= 0 else "", "help": HELP[worst] if worst >= 0 else "",
-			"unpowered": int(a["unpowered"]), "dry": int(a["dry"]), "ages": a["ages"]})
+			"unpowered": int(a["unpowered"]), "dry": int(a["dry"]), "ages": a["ages"], "age_happiness": n_age_happy})
 	out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return int(x["score"]) < int(y["score"]))
 	return out
 

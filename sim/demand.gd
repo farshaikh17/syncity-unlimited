@@ -235,6 +235,8 @@ func _recompute_from_totals(tuning: Dictionary, has_highway_conn: bool = false) 
 	var base_r: float = float(jobs_c + jobs_i + landmark_jobs) * r_job_ratio * (1.0 - float(staying_away.get("homes", 0.0))) - p_workers + r_base_growth
 	base_r -= float(stranded_workers) * r_job_ratio
 	held_back.clear()
+	if aging != null and base_r > 0.0:
+		base_r *= aging.growth_demand_factor()
 	base_r *= mod_r if base_r > 0.0 else 1.0
 	base_r = _hold_to_limit("homes", base_r, float(pop_total))
 	var kind_shares: Dictionary = _kind_shares()

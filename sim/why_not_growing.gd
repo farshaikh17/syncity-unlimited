@@ -151,6 +151,7 @@ static func diagnose_why_not_growing(lot: Dictionary) -> Dictionary:
 	var transit_access: float = clampf(_safe_float(lot.get("transit_access", 50.0), 50.0), 0.0, 100.0)
 	var land_value: float = clampf(_safe_float(lot.get("land_value", 60.0), 60.0), 0.0, 100.0)
 	var park_appeal: float = clampf(_safe_float(lot.get("park_appeal", 50.0), 50.0), 0.0, 100.0)
+	var child_happiness: float = clampf(_safe_float(lot.get("child_happiness", 100.0), 100.0), 0.0, 100.0)
 
 	if is_under_construction:
 		return {
@@ -330,6 +331,15 @@ static func diagnose_why_not_growing(lot: Dictionary) -> Dictionary:
 				"Place a park or tree-lined plaza within a few blocks of this lot.",
 				_round2(park_appeal), PARK_MIN_RICH, gap_pk
 			))
+
+	if zone == "residential" and child_happiness < 40.0:
+		var gap_ch: float = _round2(40.0 - child_happiness)
+		blockers.append(_make_blocker(
+			_soft_score(gap_ch / 40.0, 0.94), 27, "unhappy_children",
+			"Families are avoiding this area because children lack nearby schools and places to play.",
+			"Build an elementary school or park/playground nearby to attract young families.",
+			_round2(child_happiness), 40.0, gap_ch
+		))
 
 	if density == "high":
 		if fire_cover < FIRE_MIN_HIGH_DENSITY:

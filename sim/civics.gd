@@ -108,6 +108,7 @@ func step_people(world: SimWorld) -> void:
 	health_target = lerpf(60.0, health_target, clampf(pop / 400.0, 0.0, 1.0))
 	health = move_toward(health, clampf(health_target, 0.0, 100.0), float(hc.get("monthly_change", 2.0)))
 	_step_rating(world, pop, float(cover["park"]), world.aging.rating_penalty(mix, age_need_shortfalls))
+	world.aging.calculate_group_happiness(world, mix)
 
 
 func _share(kind: String, wanted: float) -> float:

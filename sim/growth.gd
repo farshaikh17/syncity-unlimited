@@ -156,8 +156,9 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 			var arrivals: Dictionary = world.aging.newcomers(int(b.get("resident_capacity", b["residents"])))
 			var returning_workers: int = world.aging.workers(int(arrivals["adults"]))
 			var jobs_ok: bool = (cat != Zones.Category.RESIDENTIAL) or (not unemp_enforced) or free_jobs >= returning_workers * 0.5
+			var city_age_ok: bool = (cat != Zones.Category.RESIDENTIAL) or (world.aging.overall_happiness() >= 30)
 			b["fed_up"] = moving.is_fed_up(b)
-			if ok and jobs_ok and not bool(b["fed_up"]):
+			if ok and jobs_ok and not bool(b["fed_up"]) and city_age_ok:
 				var rec: int = int(b.get("recovery_months", 0)) + 1
 				b["recovery_months"] = rec
 				if rec >= recovery_months:
@@ -194,7 +195,10 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 				world.services.dirty = true
 				world.building_state_changed.emit(bid)
 				continue
-		var fed_up: bool = moving.is_fed_up(b)
+		var age_h: Dictionary = world.aging.building_happiness(world, bid) if cat == Zones.Category.RESIDENTIAL else {}
+		var age_neglect: bool = cat == Zones.Category.RESIDENTIAL and not age_h.is_empty() and int(age_h.get("overall", 100)) < 25
+		b["age_neglect"] = age_neglect
+		var fed_up: bool = moving.is_fed_up(b) or age_neglect
 		if fed_up or b.has("fed_up"):
 			b["fed_up"] = fed_up
 			b["fed_up_months"] = int(b.get("fed_up_months", 0)) + 1 if fed_up else 0
