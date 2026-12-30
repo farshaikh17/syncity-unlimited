@@ -61,7 +61,8 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(loaded != null, "Construction: world loaded back from file")
 	if loaded != null:
 		# Verify each building's construction state is preserved
-		for i, cd in enumerate(construction_data):
+		for i in range(construction_data.size()):
+			var cd: Dictionary = construction_data[i] as Dictionary
 			var def_id: String = cd["def_id"]
 			var found_uid: int = -1
 			var found_data: Dictionary = {}
