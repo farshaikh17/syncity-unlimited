@@ -3,19 +3,19 @@
 Tracking import of approved models from docs/APPROVED-MODELS.md (origin/main branch)
 
 ## Downtown Towers (b2_modern_downtown) - COMPLETED ✅
-- dt_01_apex_spire - imported
+- dt_01_apex_spire - imported (GLB files present, .model.json preserved - zone building)
 - dt_02_meridian_bank - imported
 - dt_03_horizon_plaza - imported
 - dt_04_cobalt_exchange - imported
 - dt_05_solstice_residences - imported
-- dt_06_vertex_tech - imported
+- dt_06_vertex_tech - ⏳ INCOMPLETE (only has far.glb, missing near/mid; .model.json deleted)
 - dt_07_beacon_media - imported
 - dt_08_granite_chambers - imported
 - dt_09_prisma_square - imported
-- dt_10_citadel_north - imported
+- dt_10_citadel_north - ⏳ INCOMPLETE (has mid/far, missing near; .model.json deleted)
 
 ## Sports (b7_sports_grounds sets 1 & 2, softball ground v1) - COMPLETED ✅
-- b7_athletics_track - imported
+- b7_athletics_track - imported (GLB in parks/, .model.json deleted - non-zone)
 - b7_baseball_field - imported
 - b7_basketball_court - imported
 - b7_cricket_ground - imported
@@ -26,7 +26,7 @@ Tracking import of approved models from docs/APPROVED-MODELS.md (origin/main bra
 - softball_ground_v1 - imported
 
 ## Places of Worship (b6) - COMPLETED ✅
-- b6_buddhist_temple - imported
+- b6_buddhist_temple - imported (GLB in civic/, .model.json deleted - non-zone)
 - b6_cathedral - imported
 - b6_church - imported
 - b6_gurdwara - imported
@@ -37,15 +37,15 @@ Tracking import of approved models from docs/APPROVED-MODELS.md (origin/main bra
 - b6_synagogue - imported
 
 ## Schools (B11) - COMPLETED ✅
-- high_school_l1 - imported
+- high_school_l1 - imported (GLB in services/, .model.json deleted - non-zone)
 - primary_school_l1 - imported
 - university_campus_l1 - imported
 
 ## Job4 Benches - COMPLETED ✅
-- w19_park_benches - imported
+- w19_park_benches - imported (GLB in parks/, .model.json deleted - non-zone)
 
 ## Cemeteries Redo (R11) - COMPLETED ✅
-- cem_01_classic_lawn_redo - imported
+- cem_01_classic_lawn_redo - imported (GLB in parks/, .model.json deleted - non-zone)
 - cem_02_victorian_garden_redo - imported
 - cem_03_memorial_park_redo - imported
 - cem_04_columbarium_wall_redo - imported
@@ -53,7 +53,7 @@ Tracking import of approved models from docs/APPROVED-MODELS.md (origin/main bra
 - cem_06_modern_chapel_redo - imported
 
 ## Nightlife (V15/G6_more_choices) - COMPLETED ✅
-- nl_01_jazz_club - imported
+- nl_01_jazz_club - imported (GLB in services/, .model.json deleted - non-zone)
 - nl_02_rooftop_lounge - imported
 - nl_03_live_music_hall - imported
 - nl_04_night_club - imported
@@ -61,46 +61,46 @@ Tracking import of approved models from docs/APPROVED-MODELS.md (origin/main bra
 - nl_06_cocktail_bar - imported
 
 ## Passenger Station to Grand Station (R15 redo / B16_rail_l3) - COMPLETED ✅
-- b16_rail_l3_grand_station - imported
+- b16_rail_l3_grand_station - imported (GLB in services/, .model.json deleted - non-zone)
 
 ## Ferry to Cruise Terminal (B16_ferry_l3) - COMPLETED ✅
 - b16_ferry_l3_cruise_port - imported
 
 ## Wind Turbine - COMPLETED ✅
-- wind_turbine - imported
+- wind_turbine - imported (GLB in services/, .model.json deleted - non-zone)
 
 ## Power Stations v3 (coal, oil, gas, nuclear only) - COMPLETED ✅
-- g2_coal_power_station - imported
+- g2_coal_power_station - imported (GLB in services/, .model.json deleted - non-zone)
 - g2_gas_power_station - imported
 - g2_oil_power_station - imported
 - b12_nuclear_power_station - imported
 
 ## Data Center Campus (SC57, SC86) - COMPLETED ✅
-- sc57_data_center_campus - imported
+- sc57_data_center_campus - imported (GLB in services/, .model.json deleted - non-zone)
 - sc86_data_center_campus - imported
 
 ## EV Supercharging Hub (SC64) - COMPLETED ✅
 - sc64_ev_supercharging_hub - imported
 
 ## Coal Mine - COMPLETED ✅
-- utility_coal_mine - imported
+- utility_coal_mine - renamed to coal_mine (GLB in industry/, .model.json deleted - non-zone)
 
 ## Flower Farm - COMPLETED ✅
-- farm_flower_farm - imported
+- farm_flower_farm - imported (GLB in industry/, .model.json deleted - non-zone)
 
 ## Farm Buildings (W12) - COMPLETED ✅
-- w12_farm_barn - imported
+- w12_farm_barn - imported (GLB in industry/, .model.json deleted - non-zone)
 - w12_farm_house - imported
 - w12_farm_sheds - imported
 - w12_farm_silo - imported
 
 ## Dairy/Orchard/Vineyard (W13) - COMPLETED ✅
-- w13_dairy_farm - imported
+- w13_dairy_farm - imported (GLB in industry/, .model.json deleted - non-zone)
 - w13_orchard_farm - imported
 - w13_vineyard_farm - imported
 
 ## Future Buildings (X8/R9_redo) - COMPLETED ✅
-- future_arcology_spire_redo - imported
+- future_arcology_spire_redo - imported (GLB in services/, .model.json deleted - non-zone)
 - future_biodome_lab_redo - imported
 - future_quantum_nexus_redo - imported
 - future_skyport_hub_redo - imported
@@ -110,5 +110,12 @@ Tracking import of approved models from docs/APPROVED-MODELS.md (origin/main bra
 **Legend:**
 - ✅ = Completed and committed
 - 🔄 = In progress
-- ⏳ = Pending
+- ⏳ = Pending/Incomplete
 - ❌ = Failed/Blocked
+
+**Notes:**
+- All sports grounds, places of worship, schools, nightlife, stations, data centers, EV hub, cemeteries, benches, future buildings, and farm models are non-zone buildings
+- .model.json files deleted from non-zone building folders (civic, parks, services, industry)
+- dt_06_vertex_tech and dt_10_citadel_north are incomplete (missing near GLB files) - .model.json files deleted pending regeneration
+- Def_ids added to data/services.json and data/utilities.json for most models (some pending)
+- Coal mine GLB files renamed from utility_coal_mine_* to coal_mine_* to match existing entry
