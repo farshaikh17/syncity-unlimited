@@ -59,9 +59,11 @@ Tracking import of approved models from docs/APPROVED-MODELS.md (origin/main bra
 - nl_05_retro_arcade - imported
 - nl_06_cocktail_bar - imported
 
-## Passenger Station to Grand Station (R15 redo) - PENDING
+## Passenger Station to Grand Station (R15 redo / B16_rail_l3) - COMPLETED ✅
+- b16_rail_l3_grand_station - imported
 
-## Ferry to Cruise Terminal (B16) - PENDING
+## Ferry to Cruise Terminal (B16_ferry_l3) - COMPLETED ✅
+- b16_ferry_l3_cruise_port - imported
 
 ## Wind Turbine - PENDING
 
