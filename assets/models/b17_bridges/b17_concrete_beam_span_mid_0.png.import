@@ -2,13 +2,10 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cpri5lk5qiun2"
+uid="uid://c2nygcwd1wyb"
 path="res://.godot/imported/b17_concrete_beam_span_mid_0.png-cd26d086bc61660c77c5f204496e15b9.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "b485741628ab7b39b9045d99729b21b0"
 }
 
 [deps]
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

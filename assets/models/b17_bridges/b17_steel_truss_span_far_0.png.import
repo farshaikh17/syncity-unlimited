@@ -2,13 +2,10 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bovl1wganyefg"
+uid="uid://dsiymj8r66q2h"
 path="res://.godot/imported/b17_steel_truss_span_far_0.png-39b280c51a70ba2a0bfdd3d72ae9fb54.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "39374e1aa634695039d6704573f60c6a"
 }
 
 [deps]
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

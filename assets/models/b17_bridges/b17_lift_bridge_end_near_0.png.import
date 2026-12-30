@@ -2,13 +2,10 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://hb1yx3agyqwn"
+uid="uid://2aovy4dy4bg6"
 path="res://.godot/imported/b17_lift_bridge_end_near_0.png-52c2ea0343dda4ff791650f62614cf81.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "7eea4825b40731f1af16a37dfee41a71"
 }
 
 [deps]
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

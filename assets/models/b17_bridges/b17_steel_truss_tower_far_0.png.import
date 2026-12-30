@@ -2,13 +2,10 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://feqgii87om33"
+uid="uid://khf6a4h3ke3u"
 path="res://.godot/imported/b17_steel_truss_tower_far_0.png-3b71b3e66dd7b1ee2d145192e92c4cc5.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "39374e1aa634695039d6704573f60c6a"
 }
 
 [deps]
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

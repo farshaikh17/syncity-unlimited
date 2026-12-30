@@ -2,13 +2,10 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b6qmdlr7k3nx"
+uid="uid://dmlbrttvwnm3s"
 path="res://.godot/imported/b17_causeway_span_mid_1.png-c9c03ab767a01bac32b47c457feecd6e.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "51911e243ca4fab8f6922ed9233bc945"
 }
 
 [deps]
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

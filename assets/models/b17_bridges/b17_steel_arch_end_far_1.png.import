@@ -2,13 +2,10 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dr8qe1pijeuy4"
+uid="uid://bvaag3dfofxyw"
 path="res://.godot/imported/b17_steel_arch_end_far_1.png-8fe9880a4ab19e150468fca739766ec0.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "3e02b9caa60a5ff3fe0cd26b0d1447a4"
 }
 
 [deps]
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

@@ -2,13 +2,10 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cyhbpxjkwfwi8"
+uid="uid://vj6ujsl6i16t"
 path="res://.godot/imported/b17_stone_arch_pier_mid_0.png-e79f3a6870f4b3897ca4e3b5bc9e9d80.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "58bac033ed097b85d9740e179631dde4"
 }
 
 [deps]
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

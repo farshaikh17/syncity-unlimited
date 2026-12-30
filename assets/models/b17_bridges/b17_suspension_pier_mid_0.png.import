@@ -2,13 +2,10 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cisjcynkbrhxr"
+uid="uid://dfp1aje4hv18b"
 path="res://.godot/imported/b17_suspension_pier_mid_0.png-fe9f028229865c074e404ee2007f3159.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "d80f7fb8432eb0b0099e35a96fb7d9a6"
 }
 
 [deps]
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

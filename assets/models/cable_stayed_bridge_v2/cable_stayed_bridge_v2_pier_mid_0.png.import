@@ -2,13 +2,10 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://drll28qnchtl0"
+uid="uid://bnii2c2qnstfq"
 path="res://.godot/imported/cable_stayed_bridge_v2_pier_mid_0.png-c0edabc18bc40fc4627d5ff462ef2b8d.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "2b107d018a241fef31286e9549a5433e"
 }
 
 [deps]
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
