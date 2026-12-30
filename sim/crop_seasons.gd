@@ -1,13 +1,19 @@
 class_name CropSeasons
 extends RefCounted
 ## What each crop looks like and yields, month by month and by climate.
-## Not used by the game yet.
+## Powers living farms, seasonal harvests, crop water needs, and agricultural visuals.
 
 const CROP_WHEAT: String = "wheat"
 const CROP_VEGETABLES: String = "vegetables"
 const CROP_ORCHARDS: String = "orchards"
 const CROP_RICE: String = "rice"
 const VALID_CROPS: Array[String] = [CROP_WHEAT, CROP_VEGETABLES, CROP_ORCHARDS, CROP_RICE]
+const CROP_DISPLAY_NAMES: Dictionary = {
+	CROP_WHEAT: "Wheat",
+	CROP_VEGETABLES: "Vegetables",
+	CROP_ORCHARDS: "Orchards",
+	CROP_RICE: "Rice",
+}
 
 const CLIMATE_COLD: String = "cold"
 const CLIMATE_MILD: String = "mild"
@@ -354,3 +360,23 @@ static func annual_harvest(crop: String, climate: String) -> float:
 	for st: Dictionary in year_schedule(crop, climate):
 		total += float(st["harvest_amount"])
 	return total
+
+static func crop_name(crop: String) -> String:
+	var c: String = _resolve_crop(crop)
+	return str(CROP_DISPLAY_NAMES.get(c, c.capitalize()))
+
+static func stage_name_plain(stage: String) -> String:
+	match stage.strip_edges().to_lower():
+		STAGE_BARE:
+			return "Fallow / Bare"
+		STAGE_SOWN:
+			return "Sown"
+		STAGE_GROWING:
+			return "Growing"
+		STAGE_RIPE:
+			return "Ripe"
+		STAGE_HARVESTED:
+			return "Harvested"
+		_:
+			return stage.capitalize()
+

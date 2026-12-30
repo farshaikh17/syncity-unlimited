@@ -89,6 +89,10 @@ func step_month(world: SimWorld) -> int:
 
 	# Food: field, factory, shop counter, and what is left goes out.
 	var crops: float = float(jobs.get("farming", 0)) * float(c["crops_per_job"]) * _boost("food")
+	var harvest_dict: Dictionary = LivingFarms.monthly_harvest(world)
+	var seasonal_harvest: float = float(harvest_dict.get("total", 0)) * 0.1
+	crops += seasonal_harvest
+	chain["harvest"] = seasonal_harvest
 	chain["crops"] = crops
 	chain["packed"] = minf(crops, sv.sum_bonus("food_capacity"))
 	var stalls: float = sv.sum_bonus("food_sales")

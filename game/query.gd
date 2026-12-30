@@ -17,6 +17,11 @@ static func at(w: SimWorld, tile: Vector2i) -> Dictionary:
 		return {"kind": Kind.NONE}
 	if not w.get_building_at(tile.x, tile.y).is_empty():
 		return building(w, tile)
+	if w.utilities != null and w.utilities.tile_to_utility.size() > (tile.y * w.width + tile.x) and w.utilities.tile_to_utility[tile.y * w.width + tile.x] >= 0:
+		var uid: int = w.utilities.tile_to_utility[tile.y * w.width + tile.x]
+		var u_site: Dictionary = w.utilities.utility_buildings.get(uid, {}) as Dictionary
+		if str(u_site.get("def_id", "")) == "farm_estate":
+			return farm_estate(w, tile, uid)
 	if w.road_graph.has_road(tile):
 		return road(w, tile)
 	if w.slums.homes.has(tile):
@@ -24,6 +29,40 @@ static func at(w: SimWorld, tile: Vector2i) -> Dictionary:
 	if w.slums.improved.has(tile):
 		return improved_home(w, tile)
 	return land(w, tile)
+
+
+## A placed agricultural farm estate.
+static func farm_estate(w: SimWorld, tile: Vector2i, uid: int) -> Dictionary:
+	var info: Dictionary = w.get_farm_estate_inspection(uid)
+	var site: Dictionary = w.utilities.utility_buildings.get(uid, {}) as Dictionary
+	var orig: Vector2i = site.get("origin", tile) as Vector2i
+	var rows: Array[Dictionary] = []
+	rows.append(_row("Type", "Agricultural Estate (3x3)"))
+	rows.append(_row("Crop", str(info.get("crop_name", "Wheat"))))
+	rows.append(_row("Season stage", str(info.get("crop_stage_name", "Growing"))))
+	var water_need: float = float(info.get("crop_water_need", 1.0))
+	rows.append(_row("Water demand", "%.2f× seasonal" % water_need))
+	var h_amt: int = int(info.get("crop_harvest", 0))
+	if h_amt > 0:
+		rows.append(_row("Harvest this month", "%d units" % h_amt, UiTheme.GOOD))
+	else:
+		rows.append(_row("Harvest status", "Crops maturing in the field", UiTheme.MUTED))
+	var power: bool = int(w.utilities.power_layer.get_value(tile.x, tile.y)) == 1
+	var water: bool = int(w.utilities.water_layer.get_value(tile.x, tile.y)) == 1
+	rows.append(_row("Power & Water", ("Power: " + ("yes" if power else "no") + " · Water: " + ("yes" if water else "no"))))
+	rows.append(_row("Monthly upkeep", "§%d" % int(site.get("upkeep", 50))))
+	var verdict: String = "Produces local crops for food factories and farmers' markets. Good water access and clean air keep yields high."
+	return {
+		"kind": Kind.BUILDING,
+		"tile": orig,
+		"title": "Farm Estate",
+		"rows": rows,
+		"likes": [],
+		"dislikes": [],
+		"verdict": verdict,
+		"verdict_ok": true,
+		"route": [] as Array[Vector2i],
+	}
 
 
 ## A slum home the city has put right.
@@ -147,6 +186,15 @@ static func building(w: SimWorld, tile: Vector2i) -> Dictionary:
 			rows.append(_row("Lost their home here", str(roundi(float(b["homeless"]))), UiTheme.BAD))
 	else:
 		rows.append(_row("Jobs", str(int(b["jobs"]))))
+		if cat == Zones.Category.INDUSTRIAL and DemandModel.kind_of(b, Zones.Category.INDUSTRIAL) == "farming":
+			var insp: Dictionary = w.get_building_inspection(tile.x, tile.y)
+			rows.append(_row("Crop", str(insp.get("crop_name", "Wheat"))))
+			rows.append(_row("Season stage", str(insp.get("crop_stage_name", "Growing"))))
+			var w_need: float = float(insp.get("crop_water_need", 1.0))
+			rows.append(_row("Water need", "%.2f× seasonal" % w_need))
+			var h_amt: int = int(insp.get("crop_harvest", 0))
+			if h_amt > 0:
+				rows.append(_row("Harvest", "%d units" % h_amt, UiTheme.GOOD))
 	if b.has("built_month"):
 		rows.append(_row("Age", age_text(w.month_count - int(b["built_month"]))))
 	var needed: float = _required(w, density, tier)
