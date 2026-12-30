@@ -68,7 +68,11 @@ Tracking import of approved models from docs/APPROVED-MODELS.md (origin/main bra
 ## Wind Turbine - COMPLETED ✅
 - wind_turbine - imported
 
-## Power Stations v3 (coal, oil, gas, nuclear only) - PENDING
+## Power Stations v3 (coal, oil, gas, nuclear only) - COMPLETED ✅
+- g2_coal_power_station - imported
+- g2_gas_power_station - imported
+- g2_oil_power_station - imported
+- b12_nuclear_power_station - imported
 
 ## Data Center Campus (SC57, SC86) - PENDING
 
