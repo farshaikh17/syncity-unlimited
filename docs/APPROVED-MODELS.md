@@ -137,12 +137,31 @@ Batches 1–10 reviewed (100 models/sets total: 94 approved, 6 rejected). Redo j
 - APPROVE: l2_21_* | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2}
 - APPROVE: l5_21_* | folder: street_items | catalogue: none
 
-### Rejected, being redone (do not import — Jobs X15–X21 in `SYNCITY QUEUE 9`)
-- REJECT: sc104_automated_logistics_megaport
-- REJECT: sc105_deep_water_salvage_yard
-- REJECT: freight_port_cranes_kit
+### Batches 11–12 (30 December morning — 17 new approved, 2 re-checks confirmed, 1 rejected)
+- Note: Re-checked `utility_water_pumping_station` (redo) and `utility_garbage_dump` (redo) — both confirmed approved.
+- APPROVE: sc78_culinary_arts_market_hall | folder: services | catalogue: none
+- APPROVE: sc77_emergency_operations_center | folder: services | catalogue: none
+- APPROVE: sc76_meridian_clock_obelisk | folder: parks | catalogue: none
+- APPROVE: l5_20_rail_bridge* | folder: street_items | catalogue: none
+- APPROVE: l2_20_clothing_shops* | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2}
+- APPROVE: sc73_robotics_assembly_hall | folder: services | catalogue: none
+- APPROVE: sc74_japanese_zen_garden | folder: parks | catalogue: none
+- APPROVE: x15_shipping_container_kit* | folder: street_items | catalogue: none
+- APPROVE: sc104_automated_logistics_megaport | folder: industry | catalogue: {"type":"industry","density":3,"wealth":3}
+- APPROVE: sc105_deep_water_salvage_yard | folder: industry | catalogue: {"type":"industry","density":3,"wealth":2}
+- APPROVE: freight_port_cranes_kit | folder: industry | catalogue: {"type":"industry","density":2,"wealth":2}
+- APPROVE: x19_harbour_quay_gantry_crane* | folder: street_items | catalogue: none
+- APPROVE: x20_lift_bridge_redo* | folder: street_items | catalogue: none
+- APPROVE: x21_suspension_bridge_redo* | folder: street_items | catalogue: none
+- APPROVE: l2_37_midrise_office_sample | folder: shops | catalogue: {"type":"shops","density":2,"wealth":2,"kinds":["offices"]}
+- APPROVE: l4_12_civic_day_care | folder: services | catalogue: none
+- APPROVE: l4_13_civic_orphanage | folder: services | catalogue: none
+- Note: `sc104_automated_logistics_megaport`, `sc105_deep_water_salvage_yard`, and `freight_port_cranes_kit` approvals above are the JOB X16–X18 redos in `Results 2` (superseding their earlier rejected v1s).
+
+### Rejected, being redone (do not import — Jobs X19–X22 in `SYNCITY QUEUE 9`)
 - REJECT: l5_27_harbour_quay_gantry_crane
 - REJECT: l5_25_lift_bridge_*
 - REJECT: x12_bridge_*
 - REJECT: x12_suspension_bridges_redo
-- Notes: `sc104_automated_logistics_megaport`, `sc105_deep_water_salvage_yard`, `freight_port_cranes_kit`, and `l5_27_harbour_quay_gantry_crane` rejected for shipping containers (queued for JOB X15 container textures + reusable container-holding model and redos JOB X16–X19). `l5_25_lift_bridge_*` and `x12_bridge_*` (`x12_suspension_bridges_redo`) rejected as bridges not good enough yet (queued as JOB X20–X21).
+- REJECT: sc72_solar_innovation_spire
+- Notes: Old `l5_27_harbour_quay_gantry_crane`, `l5_25_lift_bridge_*`, and `x12_bridge_*` (`x12_suspension_bridges_redo`) remain blocked so only their approved X19–X21 redos are imported. `sc72_solar_innovation_spire` rejected in Batch 11 ("If it's supposed to be innovation, this is not innovation") and queued as JOB X22.
