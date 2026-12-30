@@ -21,7 +21,7 @@ const CATEGORIES: Array[Dictionary] = [
 	{"id": "special", "label": "Special", "tip": "Make the city known for tourism, food, technology or trade", "color": UiTheme.LIGHT_INK},
 	{"id": "future", "label": "Future", "tip": "Late-game buildings: fusion power, a holo plaza and the Skyspire tower you build up section by section", "color": UiTheme.LIGHT_INK},
 	{"id": "bulldoze", "label": "Bulldoze", "tip": "Drag over anything to remove it (X)", "color": UiTheme.LIGHT_INK},
-	{"id": "traffic", "label": "Traffic", "tip": "Everything that untangles a jam: lights, lanes, roundabouts and bans (J)", "color": UiTheme.LIGHT_INK},
+	{"id": "traffic", "label": "Traffic controls", "tip": "Stop signs, traffic lights, turning lanes, roundabouts and bans (J)", "color": UiTheme.LIGHT_INK},
 	{"id": "transit", "label": "Transit", "tip": "Buses, trams, metro, trains and ferries (T)", "color": UiTheme.LIGHT_INK},
 	{"id": "waterfront", "label": "Waterfront", "tip": "Beach, promenade, pier and marina drawn along the shore (W)", "color": UiTheme.LIGHT_INK},
 ]
@@ -108,7 +108,7 @@ const ITEMS: Dictionary = {
 		{"label": "Fuel Refinery", "service": "fuel_refinery", "text": "Turns oil into fuel. Polluting."},
 	],
 	"dezone": [
-		{"label": "Remove Zone", "zone": Zones.Type.NONE, "text": "Drag over any zone to clear it for free. Buildings, roads and utilities stay. Use Bulldoze separately only if you want to remove buildings."},
+		{"label": "Remove Zone", "zone": Zones.Type.NONE, "text": "Drag to clear zones. Buildings, roads and utilities stay. Use Bulldoze to demolish."},
 	],
 	"mines": [
 		{"label": "Coal Mine", "service": "coal_mine", "text": "Digs coal. Build on a coal deposit."},
@@ -234,7 +234,7 @@ const GROUPS: Array[Array] = [
 
 const DOCK_GROUPS: Array[Dictionary] = [
 	{"id": "select", "icon": "select", "label": "Select", "tip": "Select buildings to inspect them · press 1", "cats": ["select"]},
-	{"id": "roads", "icon": "roads", "label": "Roads", "tip": "Roads, ramps and traffic tools · press 2 or J", "cats": ["roads", "traffic"]},
+	{"id": "roads", "icon": "roads", "label": "Roads", "tip": "Roads, ramps, traffic signs and signals · press 2 or J", "cats": ["roads", "traffic"]},
 	{"id": "zones", "icon": "zones", "label": "Zones", "tip": "Homes, shops, industry and remove zone · press 3, 4 or 5", "cats": ["homes", "shops", "industry", "dezone"]},
 	{"id": "utilities", "icon": "power", "label": "Utilities", "tip": "Power, water, sewage, mines and wells · press 6 or 7", "cats": ["power", "water", "sewage", "mines"]},
 	{"id": "services", "icon": "services", "label": "Services", "tip": "Police, fire, health, garbage and schools · press 8 or 9", "cats": ["services", "schools"]},
