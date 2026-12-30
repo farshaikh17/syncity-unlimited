@@ -9,7 +9,7 @@ signal opened()
 ## A line about the weather, and a warning ("" when there is none).
 signal weather_changed(text: String, alarm: String)
 
-const TABS: Array[String] = ["Land", "Districts", "Look", "Sky", "Disasters", "Resources", "Research", "Scenarios", "Region", "Trophies", "Mods"]
+const TABS: Array[String] = ["Land", "Districts", "Look", "Sky", "Disasters", "Resources", "Trade", "Research", "Scenarios", "Region", "Trophies", "Mods"]
 
 var _world: SimWorld
 var _tools: WorldTools
@@ -45,7 +45,9 @@ func setup(p_world: SimWorld, p_tools: WorldTools, p_district_view: DistrictView
 		_build()
 	_world.month_passed.connect(func(_month: int, _tick: int) -> void:
 		if _panel.visible and _tabs.current_tab == TABS.find("Research"):
-			_fill_research())
+			_fill_research()
+		elif _panel.visible and _tabs.current_tab == TABS.find("Trade"):
+			_fill_trade())
 	_world.wide.districts.districts_changed.connect(func() -> void: _rebuild_districts = true)
 	_world.wide.disasters.disaster_warning.connect(func(_kind: String, _days: int, _message: String) -> void: _refresh_disasters_if_open())
 	_world.wide.disasters.disaster_started.connect(func(_kind: String, _tile: Vector2i) -> void: _refresh_disasters_if_open())
@@ -258,6 +260,9 @@ func _refresh_all() -> void:
 				_fill_disasters()
 			"Resources":
 				_fill_resources()
+			"Trade":
+				if _tabs.current_tab == TABS.find("Trade"):
+					_fill_trade()
 			"Research":
 				if _tabs.current_tab == TABS.find("Research"):
 					_fill_research()
@@ -513,6 +518,66 @@ func _fill_resources() -> void:
 		box.add_child(row)
 	box.add_child(HSeparator.new())
 	_text(box, "Last month: sales %s, fuel bought %s, mines and farms cost %s to run, fuel from your own stock was worth %s." % [UiTheme.money(dep.income_last), UiTheme.money(dep.fuel_bought_last), UiTheme.money(dep.upkeep_last), UiTheme.money(dep.fuel_saved_last)], UiTheme.TEXT, 13)
+
+
+## Find the busiest recorded road segment actually used by a freight trip.
+## Rail delays and individual goods arrival counts are not simulated.
+static func freight_bottleneck(world: SimWorld) -> Dictionary:
+	var graph: RoadGraph = world.road_graph
+	var best: Dictionary = {}
+	var seen: Dictionary = {}
+	var ratio: float = 1.0
+	for trip: Dictionary in world.traffic.trip_paths:
+		if not bool(trip.get("truck", false)):
+			continue
+		for tile: Vector2i in trip["tiles"]:
+			var edge: int = graph.get_edge_for_tile(tile)
+			if edge < 0 or edge >= graph.edges.size() or seen.has(edge):
+				continue
+			seen[edge] = true
+			var capacity: float = float(graph.edges[edge].get("capacity", 0.0)) * graph.capacity_mult
+			if capacity <= 0.0:
+				continue
+			var load_ratio: float = float(world.traffic.edge_volumes.get(edge, 0.0)) / capacity
+			if load_ratio > ratio:
+				ratio = load_ratio
+				best = {"tile": tile, "ratio": ratio}
+	return best
+
+
+func _fill_trade() -> void:
+	var box: VBoxContainer = _tab_boxes["Trade"] as VBoxContainer
+	_clear(box)
+	var dep: ResourceSystem = _world.deposits
+	_text(box, "Exports and imports", UiTheme.TEXT, 17)
+	_text(box, "Recorded sales and plant fuel purchases; prices are today's market rates.", UiTheme.MUTED, 13)
+	_text(box, "Sales: %s  •  Fuel purchases: %s" % [UiTheme.money(dep.income_last), UiTheme.money(dep.fuel_bought_last)], UiTheme.TEXT)
+	for kind: String in ResourceSystem.STOCKS:
+		var name_text: String = str(ResourceSystem.PRODUCT[kind]).capitalize()
+		_text(box, "%s: %s sold • %s each today" % [name_text, UiTheme.number(int(dep.sold_last.get(kind, 0))), UiTheme.money(roundi(dep.price(_world, kind)))], UiTheme.TEXT, 13)
+		if int(dep.fuel_units_last.get(kind, 0)) > 0:
+			_text(box, "  Bought and consumed: %s • paid %s" % [UiTheme.number(int(dep.fuel_units_last[kind])), UiTheme.money(int(dep.fuel_cost_last.get(kind, 0)))], UiTheme.MUTED, 13)
+	if not dep.fuel_records_available:
+		_text(box, "Fuel quantities will be recorded after the next monthly settlement.", UiTheme.MUTED, 13)
+	_text(box, "Industry input arrivals are not counted separately. Sold units are transactions, not measured deliveries.", UiTheme.MUTED, 13)
+	box.add_child(UiTheme.button("Manage resource sales", func() -> void: show_page("Resources")))
+	box.add_child(HSeparator.new())
+	_text(box, "Neighbour contracts (current)", UiTheme.TEXT, 17)
+	for kind: String in NeighbourSystem.DEALS:
+		var deal: Dictionary = NeighbourSystem.DEALS[kind]
+		_text(box, "%s: %s units • %s per %d" % [deal["label"], UiTheme.number(_world.neighbours.units(kind)), UiTheme.money(absi(int(deal["price"]))), int(deal["unit"])], UiTheme.TEXT, 13)
+	box.add_child(UiTheme.button("Manage neighbour contracts", func() -> void: show_page("Region")))
+	box.add_child(HSeparator.new())
+	_text(box, "Freight connections", UiTheme.TEXT, 17)
+	_text(box, "Road exits: %d • Truck trips/day: %s" % [_world.neighbours.roads_out, UiTheme.number(roundi(_world.traffic.truck_trips))], UiTheme.TEXT, 13)
+	_text(box, "Road freight delay index: %d%%" % roundi(_world.traffic.freight_late * 100.0), UiTheme.TEXT, 13)
+	var busiest: Dictionary = freight_bottleneck(_world)
+	if busiest.is_empty():
+		_text(box, "No overloaded segment on recorded freight routes.", UiTheme.MUTED, 13)
+	else:
+		var tile: Vector2i = busiest["tile"]
+		_text(box, "Busiest freight road: tile %d, %d (%d%% of capacity)." % [tile.x, tile.y, roundi(float(busiest["ratio"]) * 100.0)], UiTheme.TEXT, 13)
+	_text(box, "Rail freight: %s. Rail delivery delay is not measured." % ("connected to a neighbour" if Freight.road_share(_world) < 1.0 else "no neighbour train line"), UiTheme.MUTED, 13)
 
 
 func _fill_sky() -> void:

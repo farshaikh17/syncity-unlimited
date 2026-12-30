@@ -48,6 +48,10 @@ var income_last: int = 0
 var supply_saved_last: int = 0 # money factories saved by using our own steel, plastics and fuel instead of importing
 var fuel_saved_last: int = 0
 var fuel_bought_last: int = 0
+# Actual automatic plant purchases by product in the last settlement; absent on old saves.
+var fuel_units_last: Dictionary = {}
+var fuel_cost_last: Dictionary = {}
+var fuel_records_available: bool = false
 var upkeep_last: int = 0
 var richness: Dictionary = {} # kind -> 0..3, set before first use to override the seed's own luck
 var _generated: bool = false
@@ -242,6 +246,9 @@ func settle_month(world: SimWorld) -> int:
 	supply_saved_last = 0
 	fuel_saved_last = 0
 	fuel_bought_last = 0
+	fuel_units_last.clear()
+	fuel_cost_last.clear()
+	fuel_records_available = true
 	upkeep_last = 0
 	var has_extractors: bool = false
 	for u_v: Variant in world.utilities.utility_buildings.values():
@@ -450,6 +457,8 @@ func _burn(world: SimWorld, u: Dictionary, fuel: Dictionary) -> void:
 	if short > 0:
 		var cost: int = roundi(float(short) * market_price(world, kind) * BUY_MARKUP)
 		fuel_bought_last += cost
+		fuel_units_last[kind] = int(fuel_units_last.get(kind, 0)) + short
+		fuel_cost_last[kind] = int(fuel_cost_last.get(kind, 0)) + cost
 
 
 ## What the plants pay and what the neighbours would pay before the road and demand effects.
@@ -523,6 +532,9 @@ func to_dict() -> Dictionary:
 		"stock": stock.duplicate(), "sell": sell_mode.duplicate(), "made": made_last.duplicate(), "sold": sold_last.duplicate(),
 		"income": income_last, "saved": fuel_saved_last, "bought": fuel_bought_last, "upkeep": upkeep_last, "supply": supply_saved_last, "rich": richness.duplicate(), "generated": _generated,
 	}
+	if fuel_records_available:
+		out["fuel_units"] = fuel_units_last.duplicate()
+		out["fuel_cost"] = fuel_cost_last.duplicate()
 	if _generated:
 		var l: Dictionary = {}
 		for k: String in KINDS:
@@ -540,6 +552,9 @@ func from_dict(d: Dictionary) -> void:
 	income_last = int(d.get("income", 0))
 	fuel_saved_last = int(d.get("saved", 0))
 	fuel_bought_last = int(d.get("bought", 0))
+	fuel_records_available = d.has("fuel_units") and d.has("fuel_cost")
+	fuel_units_last = (d.get("fuel_units", {}) as Dictionary).duplicate()
+	fuel_cost_last = (d.get("fuel_cost", {}) as Dictionary).duplicate()
 	supply_saved_last = int(d.get("supply", 0))
 	upkeep_last = int(d.get("upkeep", 0))
 	richness = (d.get("rich", {}) as Dictionary).duplicate()

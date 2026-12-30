@@ -61,6 +61,16 @@ static func run(assert_fn: Callable) -> void:
 	var funds0: int = plant_world.funds
 	var net0: int = plant_world.wide.resources.settle_month(plant_world)
 	assert_fn.call(plant_world.wide.resources.fuel_bought_last > 0 and net0 < 0 and plant_world.funds == funds0, "Resources: a coal plant without coal buys it")
+	var purchases: ResourceSystem = plant_world.deposits
+	assert_fn.call(purchases.fuel_records_available and int(purchases.fuel_units_last.get("coal", 0)) > 0 and int(purchases.fuel_cost_last.get("coal", 0)) == purchases.fuel_bought_last, "Trade: actual coal units and cost are recorded when purchased")
+	var restored := ResourceSystem.new()
+	restored.from_dict(purchases.to_dict())
+	assert_fn.call(restored.fuel_units_last == purchases.fuel_units_last and restored.fuel_cost_last == purchases.fuel_cost_last, "Trade: fuel purchase records survive saving")
+	var old_save: Dictionary = purchases.to_dict()
+	old_save.erase("fuel_units")
+	old_save.erase("fuel_cost")
+	restored.from_dict(old_save)
+	assert_fn.call(not restored.fuel_records_available and restored.fuel_bought_last == purchases.fuel_bought_last, "Trade: old saves do not invent fuel quantities")
 	plant_world.wide.resources.stock["coal"] = 500
 	var funds1: int = plant_world.funds
 	var net1: int = plant_world.wide.resources.settle_month(plant_world)
