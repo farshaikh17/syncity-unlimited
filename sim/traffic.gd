@@ -6,6 +6,16 @@ var edge_volumes: Dictionary = {} # int edge_id -> float trips
 var trip_paths: Array[Dictionary] = [] # {"tiles": Array[Vector2i], "trips": int}
 var total_workers: int = 0
 var unemployed_workers: int = 0
+## Total jobs offered across all workplaces in the city.
+var total_jobs: int = 0
+## Total jobs filled by workers who successfully reached their workplace.
+var filled_jobs: int = 0
+## Unfilled jobs due to lack of workers or unreachable workplaces.
+var worker_shortage: int = 0
+## Percentage of city jobs currently unfilled (0.0 to 100.0).
+var worker_shortage_pct: float = 0.0
+var _st_job_providers: Dictionary = {} # rt: Vector2i -> Array[Dictionary]
+var _st_job_fill: Dictionary = {} # rt: Vector2i -> int
 var dirty: bool = true
 var counted: int = 0 # how many times traffic has been counted since the city was opened; not saved
 var _slice_active: bool = false
@@ -84,6 +94,9 @@ func after_load() -> void:
 	elif _slice_active and _timed:
 		_ending = 2
 	_timed = false
+	if total_jobs > 0:
+		worker_shortage = maxi(0, total_jobs - filled_jobs)
+		worker_shortage_pct = (100.0 * float(worker_shortage) / float(maxi(1, total_jobs)))
 
 
 ## Cars through each junction are not saved. They follow from the roads, so the list of worst junctions is right straight after loading.
@@ -375,6 +388,8 @@ func _clear_jobs(world: SimWorld) -> void:
 	_st_truck_trips = 0.0
 	_st_truck_late = 0.0
 	_st_job_slots.clear()
+	_st_job_providers.clear()
+	_st_job_fill.clear()
 	_st_edge_to_jobs.clear()
 	_st_node_has_jobs.clear()
 	_st_edge_groups.clear()
@@ -418,6 +433,9 @@ func _find_jobs(world: SimWorld, first: int, last: int) -> void:
 			if rt.x < 0:
 				continue
 			_st_job_slots[rt] = int(_st_job_slots.get(rt, 0)) + jobs
+			if not _st_job_providers.has(rt):
+				_st_job_providers[rt] = []
+			(_st_job_providers[rt] as Array).append({"bid": bid, "is_service": false, "capacity": jobs, "filled": 0})
 			_open_jobs_at(world.road_graph, rt)
 
 
@@ -428,6 +446,8 @@ func _find_landmark_jobs(world: SimWorld) -> void:
 	for s_v: Variant in world.services.service_buildings.values():
 		var sb: Dictionary = s_v as Dictionary
 		var extra: int = roundi(float(world.services.get_def(str(sb["def_id"])).get("landmark_jobs", 0.0)) + Extensions.extra(sb, "landmark_jobs"))
+		if extra <= 0:
+			extra = int(world.services.get_def(str(sb["def_id"])).get("jobs", 0))
 		if sb.has("unfinished"):
 			extra = 0
 		if extra <= 0:
@@ -436,6 +456,9 @@ func _find_landmark_jobs(world: SimWorld) -> void:
 		if srt.x < 0:
 			continue
 		_st_job_slots[srt] = int(_st_job_slots.get(srt, 0)) + extra
+		if not _st_job_providers.has(srt):
+			_st_job_providers[srt] = []
+		(_st_job_providers[srt] as Array).append({"sid": int(sb.get("id", -1)), "is_service": true, "capacity": extra, "filled": 0})
 		_open_jobs_at(world.road_graph, srt)
 
 	_st_homes.sort()
@@ -602,6 +625,7 @@ func _process_group(g_key: int, share: int, rg: RoadGraph) -> void:
 			var homes: Dictionary = trip["homes"] as Dictionary
 			homes[int(item["bid"])] = int(homes.get(int(item["bid"]), 0)) + take
 			trip["workers"] = int(trip["workers"]) + take
+			_st_job_fill[job_rt] = int(_st_job_fill.get(job_rt, 0)) + take
 			var left: int = avail - take
 			if left <= 0:
 				_st_job_slots.erase(job_rt)
@@ -667,6 +691,7 @@ func _match_transit_jobs(home_rt: Vector2i, unassigned: Dictionary, rg: RoadGrap
 		if workers <= 0:
 			continue
 		_st_unemp_workers -= workers
+		_st_job_fill[rt] = int(_st_job_fill.get(rt, 0)) + workers
 		var left: int = available - workers
 		if left == 0:
 			_st_job_slots.erase(rt)
@@ -788,6 +813,83 @@ func _finish_step_state(world: SimWorld) -> void:
 		b["unemployed_ratio"] = float(upd["unemp"])
 		b["last_commute_minutes"] = float(upd["mins"])
 	_st_bld_updates.clear()
+
+	# Distribute filled jobs to providers at each road tile and record workplace numbers
+	var jobs_total_count: int = 0
+	var jobs_filled_count: int = 0
+	var seen_bids: Dictionary = {}
+	var seen_sids: Dictionary = {}
+
+	for rt_v: Variant in _st_job_providers.keys():
+		var rt: Vector2i = rt_v as Vector2i
+		var filled_remaining: int = int(_st_job_fill.get(rt, 0))
+		var providers: Array = _st_job_providers[rt] as Array
+		for prov_v: Variant in providers:
+			var prov: Dictionary = prov_v as Dictionary
+			var cap: int = int(prov["capacity"])
+			var take_w: int = mini(filled_remaining, cap)
+			prov["filled"] = take_w
+			filled_remaining -= take_w
+			jobs_filled_count += take_w
+			if not bool(prov["is_service"]):
+				var bid: int = int(prov["bid"])
+				seen_bids[bid] = true
+				if world.buildings.has(bid):
+					var b: Dictionary = world.buildings[bid] as Dictionary
+					b["filled_jobs"] = take_w
+					b["workers"] = take_w
+					b["worker_shortage"] = maxi(0, cap - take_w)
+					b["worker_ratio"] = float(take_w) / float(maxi(1, cap))
+					b["worker_shortage_ratio"] = float(b["worker_shortage"]) / float(maxi(1, cap))
+			else:
+				var sid: int = int(prov["sid"])
+				seen_sids[sid] = true
+				if world.services.service_buildings.has(sid):
+					var sb: Dictionary = world.services.service_buildings[sid] as Dictionary
+					sb["filled_jobs"] = take_w
+					sb["workers"] = take_w
+					sb["worker_shortage"] = maxi(0, cap - take_w)
+					sb["worker_ratio"] = float(take_w) / float(maxi(1, cap))
+					sb["worker_shortage_ratio"] = float(sb["worker_shortage"]) / float(maxi(1, cap))
+
+	# Non-residential buildings with jobs that did not get road access or were not in providers
+	for bid_v: Variant in world.buildings.keys():
+		var bid: int = int(bid_v)
+		var b: Dictionary = world.buildings[bid] as Dictionary
+		var cat: int = int(b.get("zone_cat", Zones.Category.NONE))
+		if cat != Zones.Category.RESIDENTIAL:
+			var j_cap: int = int(b.get("jobs", 0))
+			if j_cap > 0:
+				jobs_total_count += j_cap
+				if not seen_bids.has(bid):
+					b["filled_jobs"] = 0
+					b["workers"] = 0
+					b["worker_shortage"] = j_cap
+					b["worker_ratio"] = 0.0
+					b["worker_shortage_ratio"] = 1.0
+
+	# Service buildings landmark jobs
+	for sid_v: Variant in world.services.service_buildings.keys():
+		var sid: int = int(sid_v)
+		var sb: Dictionary = world.services.service_buildings[sid] as Dictionary
+		var extra: int = roundi(float(world.services.get_def(str(sb["def_id"])).get("landmark_jobs", 0.0)) + Extensions.extra(sb, "landmark_jobs"))
+		if extra <= 0:
+			extra = int(world.services.get_def(str(sb["def_id"])).get("jobs", 0))
+		if extra > 0:
+			jobs_total_count += extra
+			if not seen_sids.has(sid):
+				sb["filled_jobs"] = 0
+				sb["workers"] = 0
+				sb["worker_shortage"] = extra
+				sb["worker_ratio"] = 0.0
+				sb["worker_shortage_ratio"] = 1.0
+
+	total_jobs = jobs_total_count
+	filled_jobs = jobs_filled_count
+	worker_shortage = maxi(0, total_jobs - filled_jobs)
+	worker_shortage_pct = (100.0 * float(worker_shortage) / float(maxi(1, total_jobs))) if total_jobs > 0 else 0.0
+	_st_job_providers.clear()
+	_st_job_fill.clear()
 	world.transit.finish_traffic_step(world)
 	counted += 1
 
@@ -1017,3 +1119,20 @@ func _slice_tiles(pts: Array[Vector2i], a: int, b: int) -> Array[Vector2i]:
 ## True while a count is being worked out over several days.
 func counting() -> bool:
 	return _slice_active or _prep_stage > 0
+
+
+func get_total_jobs() -> int:
+	return total_jobs
+
+
+func get_filled_jobs() -> int:
+	return filled_jobs
+
+
+func get_worker_shortage() -> int:
+	return worker_shortage
+
+
+func get_worker_shortage_pct() -> float:
+	return worker_shortage_pct
+

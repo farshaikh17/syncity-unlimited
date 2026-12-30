@@ -155,7 +155,11 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 		if bool(b.get("abandoned", false)):
 			var arrivals: Dictionary = world.aging.newcomers(int(b.get("resident_capacity", b["residents"])))
 			var returning_workers: int = world.aging.workers(int(arrivals["adults"]))
-			var jobs_ok: bool = (cat != Zones.Category.RESIDENTIAL) or (not unemp_enforced) or free_jobs >= returning_workers * 0.5
+			var jobs_ok: bool
+			if cat == Zones.Category.RESIDENTIAL:
+				jobs_ok = (not unemp_enforced) or free_jobs >= returning_workers * 0.5
+			else:
+				jobs_ok = (not unemp_enforced) or world.traffic.total_workers > 0
 			b["fed_up"] = moving.is_fed_up(b)
 			if ok and jobs_ok and not bool(b["fed_up"]):
 				var rec: int = int(b.get("recovery_months", 0)) + 1
@@ -167,9 +171,11 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 						free_jobs -= returning_workers
 					b["fail_months"] = 0
 					b["unemployed_months"] = 0
+					b["worker_shortage_months"] = 0
 					b["recovery_months"] = 0
 					b["empty_months"] = 0
 					b["unemployed_ratio"] = 0.0
+					b["worker_shortage_ratio"] = 0.0
 					b["fed_up_months"] = 0
 					world.traffic.dirty = true
 					world.services.dirty = true
@@ -188,6 +194,19 @@ static func _evaluate_existing_buildings(world: SimWorld, desir_cfg: Dictionary,
 			if int(b.get("unemployed_months", 0)) >= abandon_months and may_leave > 0.0:
 				may_leave -= world.aging.workers_at(b, world.tuning)
 				world.aging.vacate(b)
+				b["abandoned"] = true
+				b["recovery_months"] = 0
+				world.traffic.dirty = true
+				world.services.dirty = true
+				world.building_state_changed.emit(bid)
+				continue
+		else:
+			var w_short: float = float(b.get("worker_shortage_ratio", 0.0))
+			if unemp_enforced and int(b.get("jobs", 0)) > 0 and w_short > 0.5:
+				b["worker_shortage_months"] = int(b.get("worker_shortage_months", 0)) + 1
+			else:
+				b["worker_shortage_months"] = 0
+			if int(b.get("worker_shortage_months", 0)) >= abandon_months:
 				b["abandoned"] = true
 				b["recovery_months"] = 0
 				world.traffic.dirty = true

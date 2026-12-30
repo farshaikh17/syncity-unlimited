@@ -447,3 +447,20 @@ static func summarize_district_blockers(lots: Array[Dictionary]) -> Dictionary:
 		"top_blocker": top_blocker,
 		"blocker_counts": counts,
 	}
+
+
+static func lot_workers_access(world: SimWorld, lot: Dictionary) -> float:
+	var bid: int = int(lot.get("building_id", -1))
+	if bid >= 0 and world.buildings.has(bid):
+		var b: Dictionary = world.buildings[bid] as Dictionary
+		if int(b.get("jobs", 0)) > 0:
+			return float(b.get("worker_ratio", 1.0)) * 100.0
+	var z_type: int = int(lot.get("zone_type", Zones.Type.NONE))
+	var cat: int = Zones.category_of(z_type)
+	if cat == Zones.Category.COMMERCIAL or cat == Zones.Category.INDUSTRIAL:
+		var rt: Vector2i = world.road_graph.nearest_road_tile(lot.get("origin", Vector2i(-1, -1)) as Vector2i)
+		if rt.x < 0 or world.traffic.total_jobs == 0:
+			return 0.0
+		return maxf(0.0, 100.0 - world.traffic.worker_shortage_pct)
+	return 100.0
+

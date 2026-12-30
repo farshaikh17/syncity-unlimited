@@ -713,6 +713,7 @@ func _update_demand_mods() -> void:
 	demand_model.education = civics.education
 	var short_of_work: int = maxi(0, traffic.total_workers - demand_model.jobs_c - demand_model.jobs_i - demand_model.landmark_jobs)
 	demand_model.stranded_workers = maxi(0, traffic.unemployed_workers - short_of_work)
+	demand_model.worker_shortage = traffic.worker_shortage
 	demand_model.pull = specialisations.pull()
 	demand_model.landmark_jobs = roundi(services.sum_bonus("landmark_jobs"))
 	demand_model.trade_routes = neighbours.roads_out + wide.region_bonus
@@ -1171,6 +1172,8 @@ func get_building_inspection(tx: int, ty: int) -> Dictionary:
 		problems.append("No Water")
 	if cat == Zones.Category.RESIDENTIAL and float(b.get("unemployed_ratio", 0.0)) > 0.5:
 		problems.append("No Jobs")
+	if cat != Zones.Category.RESIDENTIAL and int(b.get("jobs", 0)) > 0 and float(b.get("worker_shortage_ratio", 0.0)) > 0.5:
+		problems.append("Worker Shortage")
 	if bool(b.get("fed_up", false)):
 		problems.append("Taxes Too High" if MovingOut.tax_at(self, origin, demand_model.tax_for(b)) > float((tuning.get("moving_out", {}) as Dictionary).get("tax_ok_until", 10.0)) else "Unhappy With The Mayor")
 	if bool(b.get("bad_area", false)):
@@ -1183,6 +1186,10 @@ func get_building_inspection(tx: int, ty: int) -> Dictionary:
 		"tier": int(b["tier"]),
 		"residents": int(b["residents"]),
 		"jobs": int(b["jobs"]),
+		"workers": int(b.get("filled_jobs", b.get("workers", 0))),
+		"filled_jobs": int(b.get("filled_jobs", 0)),
+		"worker_shortage": int(b.get("worker_shortage", 0)),
+		"worker_ratio": float(b.get("worker_ratio", 0.0)),
 		"desirability": desir,
 		"has_power": bool(b.get("has_power", true)),
 		"has_water": bool(b.get("has_water", true)),
