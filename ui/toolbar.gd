@@ -36,7 +36,7 @@ const WATERFRONT_KINDS: Dictionary = {
 	"cafe": WaterfrontSystem.CAFE,
 }
 
-const ITEMS: Dictionary = {
+const BASE_ITEMS: Dictionary = {
 	"roads": [
 		{"label": "Street", "display_label": "2-lane Local Street", "road": "street", "text": "Cheap and slow. Good for homes."},
 		{"label": "Road", "display_label": "2-lane Main Road", "road": "road", "text": "Carries twice the traffic."},
@@ -215,6 +215,27 @@ const ITEMS: Dictionary = {
 		{"label": "Trade Depot", "service": "trade_depot", "text": "Trade: ships goods to neighbours."},
 	],
 }
+
+## The cards on the build menus: the hand-written ones above plus every building drawn from a model that names a menu
+## (ModelDefs, written by tools/model_import/import_models.py). New models need no change here.
+static var ITEMS: Dictionary = _items_with_models()
+
+
+static func _items_with_models() -> Dictionary:
+	var out: Dictionary = BASE_ITEMS.duplicate(true)
+	var extra: Dictionary = ModelDefs.menu_items()
+	for tab_v: Variant in extra.keys():
+		var tab: String = str(tab_v)
+		if not out.has(tab):
+			continue
+		var have: Dictionary = {}
+		for item: Dictionary in out[tab] as Array:
+			have[str(item.get("service", item.get("tool", item.get("label", ""))))] = true
+		for item: Dictionary in extra[tab] as Array:
+			if not have.has(str(item["service"])):
+				(out[tab] as Array).append(item)
+	return out
+
 
 const GROUPS: Array[Array] = [
 	["select"],
