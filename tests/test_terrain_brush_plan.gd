@@ -63,3 +63,9 @@ static func run(check: Callable) -> void:
 	terrain.heights.fill(2.0)
 	var flat: Dictionary = TerrainBrushPlan.make(terrain, "level", tiles, 1.0, 6, false)
 	check.call(int(flat["cost"]) == 0 and not TerrainBrushPlan.apply(terrain, flat), "Levelling already flat terrain is free")
+
+	terrain.heights.fill(2.0)
+	var zero_strength: Dictionary = TerrainBrushPlan.make(terrain, "raise", tiles, 0.0, 8, false)
+	check.call(int(zero_strength["cost"]) == 0 and not TerrainBrushPlan.apply(terrain, zero_strength) and terrain.to_bytes() == original, "Zero strength cannot charge or modify land")
+	var tiny_strength: Dictionary = TerrainBrushPlan.make(terrain, "raise", tiles, 0.000000001, 8, false)
+	check.call(int(tiny_strength["cost"]) == 0 and not TerrainBrushPlan.apply(terrain, tiny_strength), "Sub-storage-precision strength quotes no charge")
