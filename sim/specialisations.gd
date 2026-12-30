@@ -229,7 +229,7 @@ func advice(world: SimWorld, id: String) -> String:
 			if not linked:
 				return "Build a road to the edge of the map, so visitors can drive in."
 			if comfort(world) < 0.8:
-				return "Visitors complain about smoke, crime or rubbish. Clean up first."
+				return "Visitors complain about smoke, crime or garbage. Clean up first."
 			if sv.sum_bonus("hotel_beds") + zoned_beds(world) < float(amounts.get("tourism", 0.0)) * 0.3:
 				return "Build a hotel, so visitors can stay the night and spend more."
 			return "Add more sights, and an airport or public transport to bring more people in."

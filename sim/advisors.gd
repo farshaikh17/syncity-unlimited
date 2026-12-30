@@ -381,11 +381,11 @@ static func _utilities(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 	var c: CivicsSystem = w.civics
 	var pile_pct: int = roundi(c.garbage_stress * 100.0)
 	if c.garbage_stress > 0.25:
-		out.append(_item(Id.UTILITIES, Severity.WARN if c.garbage_stress < 0.6 else Severity.URGENT, "Rubbish is piling up: the streets are %d%% of the way to being buried. We make %d units a month and can take %d. Build a landfill or a recycling centre." % [pile_pct, roundi(c.garbage_made), roundi(c.garbage_capacity)], NO_PLACE, "recycling_center", "rubbish_pile"))
+		out.append(_item(Id.UTILITIES, Severity.WARN if c.garbage_stress < 0.6 else Severity.URGENT, "Garbage is piling up: the streets are %d%% of the way to being buried. We make %d units a month and can take %d. Build a landfill or a recycling centre." % [pile_pct, roundi(c.garbage_made), roundi(c.garbage_capacity)], NO_PLACE, "recycling_center", "rubbish_pile"))
 	elif w.demand_model.pop_total > 200 and c.garbage_capacity < c.garbage_made:
-		out.append(_item(Id.UTILITIES, Severity.INFO, "We make %d units of rubbish a month and can take only %d. The pile will grow. Build a landfill or recycling centre soon." % [roundi(c.garbage_made), roundi(c.garbage_capacity)], NO_PLACE, "landfill", "rubbish_capacity"))
+		out.append(_item(Id.UTILITIES, Severity.INFO, "We make %d units of garbage a month and can take only %d. The pile will grow. Build a landfill or recycling centre soon." % [roundi(c.garbage_made), roundi(c.garbage_capacity)], NO_PLACE, "landfill", "rubbish_capacity"))
 	if out.is_empty() and not w.buildings.is_empty():
-		out.append(_item(Id.UTILITIES, Severity.GOOD, "Power is %d of %d used and water %d of %d. Every building is connected and the rubbish is collected." % [int(power["use"]), int(power["supply"]), int(water["use"]), int(water["supply"])], NO_PLACE, "", "connected"))
+		out.append(_item(Id.UTILITIES, Severity.GOOD, "Power is %d of %d used and water %d of %d. Every building is connected and the garbage is collected." % [int(power["use"]), int(power["supply"]), int(water["use"]), int(water["supply"])], NO_PLACE, "", "connected"))
 	return out
 
 static func _environment(w: SimWorld, s: Dictionary) -> Array[Dictionary]:

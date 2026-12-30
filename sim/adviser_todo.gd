@@ -99,7 +99,7 @@ static func pick_monthly_messages(city_state: Dictionary, closed_ids: Array = []
 		add_msg.call("fire_active", PRIO_FIRE_ACTIVE, "safety", str(active_fires) + " active fire(s) threaten nearby buildings.", "Check fire station coverage and keep fire roads clear of jams.")
 
 	if uncollected_waste_tpd >= 1.0:
-		add_msg.call("waste_overflow", PRIO_UNCOLLECTED_WASTE, "services", str(snappedf(uncollected_waste_tpd, 0.1)) + " tons/day of rubbish are piling up uncollected.", "Add rubbish trucks or shorten haul routes to recycling/compost/landfill.")
+		add_msg.call("waste_overflow", PRIO_UNCOLLECTED_WASTE, "services", str(snappedf(uncollected_waste_tpd, 0.1)) + " tons/day of garbage are piling up uncollected.", "Add garbage trucks or shorten haul routes to recycling/compost/landfill.")
 
 	if power_water_shortage_pct >= 5.0:
 		add_msg.call("utility_shortage", PRIO_POWER_WATER_GAP, "utilities", str(int(round(power_water_shortage_pct))) + "% of buildings are short on road-carried power or water.", "Connect isolated blocks by road and add generation/water capacity.")

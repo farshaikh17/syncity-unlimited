@@ -310,7 +310,7 @@ static func find_warnings(world: SimWorld) -> Array[Dictionary]:
 		}
 		out.append({"id": "age_needs", "title": "%s need more support" % age_group.capitalize(), "text": advice[age_group]})
 	if world.civics.garbage_stress > 0.25:
-		out.append({"id": "rubbish", "title": "Rubbish is piling up", "text": "Nobody collects all of it. Build a landfill away from homes, or a recycling centre."})
+		out.append({"id": "garbage", "title": "Garbage is piling up", "text": "Nobody collects all of it. Build a landfill away from homes, or a recycling centre."})
 	elif world.options.resources_run_out and world.services.active_landfills().any(
 		func(site: Dictionary) -> bool: return world.services.landfill_fraction(site) >= 0.75
 	):
