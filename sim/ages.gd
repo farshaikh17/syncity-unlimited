@@ -122,9 +122,10 @@ func step_month(world: SimWorld, month: int = -1) -> Dictionary:
 		var c: int = int(a.get("children", 0))
 		var ad: int = int(a.get("adults", 0))
 		var el: int = int(a.get("elderly", 0))
-		# Births from adults.
+		# Births from adults, bounded to avoid impossible density in individual plots.
 		var new_born: int = 0
-		if ad > 0:
+		var cap: int = int(world.buildings[bid].get("resident_capacity", 4))
+		if ad > 0 and (c + ad + el) < cap * 2:
 			new_born = int(float(ad) * birth_rate / 100.0)
 			if _rng.randf() < float(ad) * birth_rate / 100.0 - float(new_born):
 				new_born += 1
