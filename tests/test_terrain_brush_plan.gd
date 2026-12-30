@@ -56,3 +56,10 @@ static func run(check: Callable) -> void:
 	var corrupt: Dictionary = TerrainBrushPlan.make(terrain, "raise", tiles, 1.0, 8, false)
 	corrupt["after"][tile] = NAN
 	check.call(not TerrainBrushPlan.apply(terrain, corrupt) and terrain.to_bytes() == original, "Nonfinite target rejects the entire stroke before mutation")
+
+	terrain.heights.fill(120.0)
+	var capped: Dictionary = TerrainBrushPlan.make(terrain, "raise", tiles, 1.0, 8, false)
+	check.call(int(capped["cost"]) == 0 and not TerrainBrushPlan.apply(terrain, capped), "Raising at the height cap is free and does not mutate terrain")
+	terrain.heights.fill(2.0)
+	var flat: Dictionary = TerrainBrushPlan.make(terrain, "level", tiles, 1.0, 6, false)
+	check.call(int(flat["cost"]) == 0 and not TerrainBrushPlan.apply(terrain, flat), "Levelling already flat terrain is free")
