@@ -41,6 +41,8 @@ signal closed()
 const CITY_NAMES: Array[String] = ["Riverbend", "Oakhaven", "Silverlake", "Maple Falls", "Brightwater", "Stonebridge", "Westmere", "Clearhill", "Fairview", "Pinecrest"]
 ## How wide each page is, in a screen of 1280.
 const PAGE_WIDTHS: Dictionary = {"home": 340.0, "new": 1120.0, "samples": 560.0, "options": 520.0, "load": 560.0, "settings": 820.0, "controls": 820.0, "help": 680.0, "mods": 680.0, "ai": 680.0, "music": 560.0, "credits": 760.0}
+## AI player menu is hidden
+const SHOW_AI_MENU: bool = false
 const COLUMN_GAP: int = 24
 const PAGE_INSET: float = 20.0
 const REGION_CARD_WIDTH: float = 264.0
