@@ -31,6 +31,9 @@ const STATS: Dictionary = {
 	"water_use": ["Water used", "City"],
 	"buildings": ["Buildings", "City"],
 	"abandoned": ["Empty buildings", "City"],
+	"happiness_children": ["Child happiness", "People"],
+	"happiness_adults": ["Adult happiness", "People"],
+	"happiness_elderly": ["Elderly happiness", "People"],
 }
 
 var series: Dictionary = {} # stat -> PackedFloat32Array
@@ -76,6 +79,9 @@ func record(world: SimWorld) -> void:
 		"costs": world.budget.last_tax_income - world.budget.last_net,
 		"land_value": c.avg_land_value, "crime": c.avg_crime, "air": c.avg_air, "garbage": c.garbage_made, "commute": c.avg_commute,
 		"power_use": power, "water_use": water, "buildings": world.buildings.size(), "abandoned": abandoned,
+		"happiness_children": world.aging.children_happiness() if world.aging != null else 100.0,
+		"happiness_adults": world.aging.adults_happiness() if world.aging != null else 100.0,
+		"happiness_elderly": world.aging.elderly_happiness() if world.aging != null else 100.0,
 	}
 	for key_v: Variant in STATS.keys():
 		var arr: PackedFloat32Array = series.get(key_v, PackedFloat32Array()) as PackedFloat32Array

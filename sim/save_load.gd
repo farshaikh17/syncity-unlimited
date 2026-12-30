@@ -327,6 +327,7 @@ static func _dump_runtime(world: SimWorld) -> Dictionary:
 		"wide": world.wide.to_dict(),
 		"ages": world.aging.ages.duplicate(true),
 		"age_deaths_last": world.aging.deaths_last,
+		"age_group_happiness": world.aging.group_happiness.duplicate(true),
 	}
 
 
@@ -362,6 +363,8 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.options, runtime.get("options", {}) as Dictionary)
 	_restore_object(world.road_graph.extras, runtime.get("road_extras", {}) as Dictionary)
 	world.aging.deaths_last = int(runtime.get("age_deaths_last", 0))
+	if runtime.has("age_group_happiness"):
+		world.aging.group_happiness = (runtime["age_group_happiness"] as Dictionary).duplicate(true)
 	if not world.road_graph.extras.is_empty():
 		world.road_graph.rebuild_graph()
 	world.traffic.recount_junctions(world.road_graph)

@@ -306,6 +306,10 @@ static func _health(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 		out.append(_item(Id.HEALTH, Severity.INFO, "Schooling is %d out of 100. Educated people earn more and work in cleaner factories. A high school lifts it a lot." % roundi(c.education), NO_PLACE, "high_school", "low_education"))
 	if c.dirty_water > 0.15:
 		out.append(_item(Id.HEALTH, Severity.WARN if c.dirty_water < 0.4 else Severity.URGENT, "%d%% of our tap water is dirty and it makes people ill. Build a water treatment plant, and keep factories away from the water you draw." % roundi(c.dirty_water * 100.0), NO_PLACE, "water_treatment", "dirty_water"))
+	if pop >= 500 and w.aging != null and w.aging.elderly_happiness() < 40:
+		out.append(_item(Id.HEALTH, Severity.WARN, "Older citizens are struggling without enough care (happiness %d/100). Add health clinics, quiet parks, and care homes." % w.aging.elderly_happiness(), NO_PLACE, "day_centre", "unhappy_elderly"))
+	if pop >= 500 and w.aging != null and w.aging.children_happiness() < 40:
+		out.append(_item(Id.HEALTH, Severity.WARN, "Children across the city report low happiness (%d/100). Build elementary schools and playgrounds so young families thrive." % w.aging.children_happiness(), NO_PLACE, "elementary_school", "unhappy_children"))
 	if out.is_empty():
 		out.append(_item(Id.HEALTH, Severity.GOOD, "Clinics and schools reach %d%% of the homes. Health is %d out of 100 and schooling %d." % [100 - int(s["health_out"]) * 100 / maxi(1, homes), roundi(c.health), roundi(c.education)], NO_PLACE, "", "healthy"))
 	return out

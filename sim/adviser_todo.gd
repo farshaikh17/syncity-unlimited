@@ -74,6 +74,8 @@ static func pick_monthly_messages(city_state: Dictionary, closed_ids: Array = []
 	var pollution: float = _clamp_f(float(city_state.get("pollution", 0.0)), 0.0, 100.0)
 	var unemployment_pct: float = _clamp_f(float(city_state.get("unemployment_pct", 0.0)), 0.0, 100.0)
 	var happiness: float = _clamp_f(float(city_state.get("happiness", 50.0)), 0.0, 100.0)
+	var child_happiness: float = _clamp_f(float(city_state.get("child_happiness", 100.0)), 0.0, 100.0)
+	var elder_happiness: float = _clamp_f(float(city_state.get("elderly_happiness", 100.0)), 0.0, 100.0)
 
 	var add_msg: Callable = func(msg_id: String, priority: int, category: String, text: String, action: String) -> void:
 		if closed_set.has(msg_id):
@@ -125,6 +127,12 @@ static func pick_monthly_messages(city_state: Dictionary, closed_ids: Array = []
 	if population >= 100 and unemployment_pct >= 15.0:
 		add_msg.call("jobs_shortage", PRIO_NO_JOBS, "economy", "Unemployment is high (" + str(int(round(unemployment_pct))) + "%).", "Zone more shops, offices, or industry near connected residential districts.")
 
+	if population >= 500 and child_happiness < 40.0:
+		add_msg.call("unhappy_children", PRIO_SCHOOL_LOW - 5, "education", "Children report low happiness (" + str(int(round(child_happiness))) + "/100).", "Add elementary schools and playgrounds to attract and keep young families.")
+
+	if population >= 500 and elder_happiness < 40.0:
+		add_msg.call("unhappy_elderly", PRIO_SCHOOL_LOW - 6, "health", "Senior citizens report low happiness (" + str(int(round(elder_happiness))) + "/100).", "Add health clinics, quiet parks, and care homes to support older residents.")
+
 	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var pa: int = int(a["priority"])
 		var pb: int = int(b["priority"])
@@ -138,7 +146,9 @@ static func pick_monthly_messages(city_state: Dictionary, closed_ids: Array = []
 		picked.append(candidates[i])
 
 	var praise: String = ""
-	if population >= 500 and happiness >= PRAISE_HAPPINESS_MIN:
+	if population >= 500 and child_happiness >= 80.0 and elder_happiness >= 80.0 and happiness >= PRAISE_HAPPINESS_MIN:
+		praise = "Well done: children, working adults, and senior citizens are all thriving."
+	elif population >= 500 and happiness >= PRAISE_HAPPINESS_MIN:
 		praise = "Well done: citizen happiness is strong at " + str(int(round(happiness))) + "/100."
 	elif net_monthly >= PRAISE_SURPLUS_MIN and cash > 0.0:
 		praise = "Well done: your budget earned a healthy +" + _fmt_int(net_monthly) + " surplus this month."

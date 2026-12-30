@@ -10,6 +10,8 @@ var ages: Dictionary = {} # building id -> counts by age group
 var _cfg: Dictionary
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var deaths_last: int = 0
+var group_happiness: Dictionary = {"children": 100, "adults": 100, "elderly": 100, "overall": 100}
+var group_shortfalls: Dictionary = {"children": 0.0, "adults": 0.0, "elderly": 0.0}
 
 
 func _init(cfg: Dictionary = {}) -> void:
@@ -27,8 +29,14 @@ func split_residents(residents: int) -> Dictionary:
 	return _split(residents, float(_cfg["initial_adult_share"]), float(_cfg["initial_child_share"]))
 
 
-func newcomers(count: int) -> Dictionary:
-	return _split(count, float(_cfg["newcomer_adult_share"]), float(_cfg["newcomer_child_share"]))
+func newcomers(count: int, child_happy_score: float = -1.0) -> Dictionary:
+	var c_share: float = float(_cfg["newcomer_child_share"])
+	var a_share: float = float(_cfg["newcomer_adult_share"])
+	if child_happy_score >= 0.0:
+		var family_factor: float = clampf(lerpf(0.5, 1.4, child_happy_score / 100.0), 0.5, 1.5)
+		c_share = clampf(c_share * family_factor, 0.05, 0.40)
+		a_share = 1.0 - c_share
+	return _split(count, a_share, c_share)
 
 
 func register_building(building_id: int, residents: int) -> void:
@@ -103,11 +111,18 @@ func workers_at(building: Dictionary, tuning: Dictionary) -> int:
 ## elderly die. Returns the number of births and deaths this month.
 func step_month(world: SimWorld, month: int = -1) -> Dictionary:
 	_rng.seed = hash([world.seed_value, world.month_count if month < 0 else month])
+	calculate_group_happiness(world)
 	var birth_rate: float = float(_cfg["birth_rate"])
 	var child_to_adult: float = float(_cfg["child_to_adult"])
 	var adult_to_elderly: float = float(_cfg["adult_to_elderly"])
-	var health_effect: float = (0.5 - world.civics.health / 100.0) * float(_cfg["health_mortality_effect"])
+	var health_effect: float = (0.5 - world.civics.health / 100.0) * float(_cfg["health_mortality_effect"]) if world.civics != null else 0.0
 	var elderly_death_rate: float = float(_cfg["elderly_death_rate"]) * (1.0 + health_effect)
+	var child_h: float = float(children_happiness())
+	var birth_mod: float = clampf(lerpf(0.6, 1.35, child_h / 100.0), 0.5, 1.5)
+	birth_rate *= birth_mod
+	var elder_h: float = float(elderly_happiness())
+	var elder_mortality_mod: float = clampf(lerpf(1.35, 0.70, elder_h / 100.0), 0.6, 1.5)
+	elderly_death_rate *= elder_mortality_mod
 	var workers_changed: bool = false
 	var births: int = 0
 	var deaths: int = 0
@@ -203,6 +218,105 @@ func needs(world: SimWorld, mix: Dictionary, care: float) -> Dictionary:
 
 func happiness(rating: float, shortfall: float) -> int:
 	return roundi(clampf(rating - shortfall * float(_cfg["happiness_penalty"]), 0.0, 100.0))
+
+
+func calculate_group_happiness(world: SimWorld, mix: Dictionary = {}) -> Dictionary:
+	var use_mix: Dictionary = mix if not mix.is_empty() else city_mix()
+	var total: int = headcount(use_mix)
+	var shortfalls: Dictionary = {}
+	if world != null and world.services != null and world.civics != null:
+		var care: float = care_coverage(world, use_mix)
+		shortfalls = needs(world, use_mix, care)
+	group_shortfalls = shortfalls.duplicate()
+	var base_rating: float = 55.0
+	if world != null and world.civics != null:
+		base_rating = clampf(world.civics.rating, 30.0, 95.0)
+	for g: String in GROUPS:
+		group_happiness[g] = happiness(base_rating, float(shortfalls.get(g, 0.0)))
+	if total > 0:
+		var w_sum: float = float(int(group_happiness["children"])) * int(use_mix.get("children", 0)) \
+			+ float(int(group_happiness["adults"])) * int(use_mix.get("adults", 0)) \
+			+ float(int(group_happiness["elderly"])) * int(use_mix.get("elderly", 0))
+		group_happiness["overall"] = roundi(w_sum / float(total))
+	else:
+		group_happiness["overall"] = roundi((int(group_happiness["children"]) + int(group_happiness["adults"]) + int(group_happiness["elderly"])) / 3.0)
+	return group_happiness.duplicate()
+
+
+func get_group_happiness() -> Dictionary:
+	return group_happiness.duplicate()
+
+
+func children_happiness() -> int:
+	return int(group_happiness.get("children", 100))
+
+
+func adults_happiness() -> int:
+	return int(group_happiness.get("adults", 100))
+
+
+func elderly_happiness() -> int:
+	return int(group_happiness.get("elderly", 100))
+
+
+func overall_happiness() -> int:
+	return int(group_happiness.get("overall", 100))
+
+
+func growth_demand_factor() -> float:
+	var h: float = float(overall_happiness())
+	return clampf(lerpf(0.65, 1.30, h / 100.0), 0.60, 1.35)
+
+
+func building_happiness(world: SimWorld, building_id: int) -> Dictionary:
+	if world == null or not world.buildings.has(building_id):
+		return group_happiness.duplicate()
+	var b: Dictionary = world.buildings[building_id] as Dictionary
+	var mix: Dictionary = ages.get(building_id, {}) as Dictionary
+	var child_count: int = int(mix.get("children", 0))
+	var adult_count: int = int(mix.get("adults", 0))
+	var elder_count: int = int(mix.get("elderly", 0))
+	var total: int = child_count + adult_count + elder_count
+	if total <= 0:
+		return group_happiness.duplicate()
+	var o: Vector2i = b.get("origin", Vector2i.ZERO) as Vector2i
+	var w: int = world.width
+	var idx: int = o.y * w + o.x
+	var edu_cover: float = 0.0
+	var health_cover: float = 0.0
+	var park_val: float = 0.0
+	if world.coverage_education_layer != null and idx >= 0 and idx < world.coverage_education_layer.raw_floats().size():
+		edu_cover = minf(1.0, world.coverage_education_layer.get_value(o.x, o.y) / 128.0)
+	if world.coverage_health_layer != null and idx >= 0 and idx < world.coverage_health_layer.raw_floats().size():
+		health_cover = minf(1.0, world.coverage_health_layer.get_value(o.x, o.y) / 128.0)
+	if world.park_layer != null and idx >= 0 and idx < world.park_layer.raw_floats().size():
+		park_val = minf(1.0, maxf(0.0, world.park_layer.get_value(o.x, o.y)) / 20.0)
+	var services: ServicesSystem = world.services
+	var civ_edu_cover: float = float(world.civics.cover.get("education", 0.0)) if world.civics != null else 0.0
+	var civ_health_cover: float = float(world.civics.cover.get("health", 0.0)) if world.civics != null else 0.0
+	var civ_park_cover: float = float(world.civics.cover.get("park", 0.0)) if world.civics != null else 0.0
+	var funding_edu: float = world.budget.get_funding("education") if world.budget != null else 1.0
+	var schools: float = _coverage(services.sum_bonus("school_places") * funding_edu, maxf(1.0, float(child_count))) if services != null else 0.0
+	schools = minf(schools, maxf(edu_cover, civ_edu_cover))
+	var play: float = _coverage(services.sum_bonus("child_play_places"), maxf(1.0, float(child_count) * float(_cfg.get("children_play_places_per_child", 0.25)))) if services != null else 0.0
+	var unemp: float = float(b.get("unemployed_ratio", 0.0))
+	var jobs: float = clampf(1.0 - unemp, 0.0, 1.0)
+	var cheer: float = world.events.cheer if world.events != null else 0.0
+	var leisure: float = _coverage(services.sum_bonus("adult_leisure_places"), maxf(1.0, float(adult_count) * float(_cfg.get("adult_leisure_places_per_adult", 0.1)))) if services != null else 0.0
+	leisure = minf(1.0, leisure + _coverage(cheer, float(_cfg.get("event_cheer_for_full_leisure", 8.0))))
+	var clinics: float = maxf(health_cover, civ_health_cover)
+	var quiet_parks: float = maxf(park_val, civ_park_cover)
+	var care: float = care_coverage(world, mix)
+	var scale: float = clampf(inverse_lerp(float(_cfg.get("needs_start_population", 500)), float(_cfg.get("needs_full_population", 3000)), total_residents()), 0.0, 1.0)
+	var c_shortfall: float = (1.0 - (schools + play) / 2.0) * scale if child_count > 0 else 0.0
+	var a_shortfall: float = (1.0 - (jobs + leisure) / 2.0) * scale if adult_count > 0 else 0.0
+	var el_shortfall: float = (1.0 - (clinics + quiet_parks + care) / 3.0) * scale if elder_count > 0 else 0.0
+	var base_rating: float = clampf(world.civics.rating, 30.0, 95.0) if world.civics != null else 55.0
+	var c_h: int = happiness(base_rating, c_shortfall)
+	var a_h: int = happiness(base_rating, a_shortfall)
+	var el_h: int = happiness(base_rating, el_shortfall)
+	var ov: int = roundi((c_h * child_count + a_h * adult_count + el_h * elder_count) / float(total))
+	return {"children": c_h, "adults": a_h, "elderly": el_h, "overall": ov}
 
 
 func rating_penalty(mix: Dictionary, shortfalls: Dictionary) -> float:

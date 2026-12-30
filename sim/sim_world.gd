@@ -1172,10 +1172,19 @@ func get_building_inspection(tx: int, ty: int) -> Dictionary:
 	if cat == Zones.Category.RESIDENTIAL and float(b.get("unemployed_ratio", 0.0)) > 0.5:
 		problems.append("No Jobs")
 	if bool(b.get("fed_up", false)):
-		problems.append("Taxes Too High" if MovingOut.tax_at(self, origin, demand_model.tax_for(b)) > float((tuning.get("moving_out", {}) as Dictionary).get("tax_ok_until", 10.0)) else "Unhappy With The Mayor")
+		problems.append("Taxes Too High" if MovingOut.tax_at(self, origin, demand_model.tax_for(b)) > float((tuning.get("moving_out", {}) as Dictionary).get("tax_ok_until", 10.0)) else ("Unhappy Families" if bool(b.get("age_neglect", false)) else "Unhappy With The Mayor"))
 	if bool(b.get("bad_area", false)):
 		problems.append("Pollution" if pollution_air_layer.get_value(origin.x, origin.y) > 30.0 else "Bad Surroundings")
-	return {
+	var age_mix: Dictionary = aging.ages.get(int(b["id"]), {}) if cat == Zones.Category.RESIDENTIAL else {}
+	var age_h: Dictionary = aging.building_happiness(self, int(b["id"])) if cat == Zones.Category.RESIDENTIAL else {}
+	if cat == Zones.Category.RESIDENTIAL and not age_h.is_empty():
+		if int(age_h.get("children", 100)) < 35 and int(age_mix.get("children", 0)) > 0:
+			problems.append("Unhappy Children (Needs Schools/Parks)")
+		if int(age_h.get("adults", 100)) < 35 and int(age_mix.get("adults", 0)) > 0:
+			problems.append("Unhappy Adults (Needs Jobs/Leisure)")
+		if int(age_h.get("elderly", 100)) < 35 and int(age_mix.get("elderly", 0)) > 0:
+			problems.append("Unhappy Elderly (Needs Clinics/Care)")
+	var inspection: Dictionary = {
 		"id": int(b["id"]),
 		"name": str(b.get("name", "")),
 		"zone_cat": cat,
@@ -1189,6 +1198,14 @@ func get_building_inspection(tx: int, ty: int) -> Dictionary:
 		"abandoned": bool(b.get("abandoned", false)),
 		"problems": problems,
 	}
+	if cat == Zones.Category.RESIDENTIAL:
+		inspection["age_mix"] = age_mix
+		inspection["age_happiness"] = age_h
+	return inspection
+
+
+func get_age_happiness() -> Dictionary:
+	return aging.get_group_happiness()
 
 
 func _refresh_lots_in_rect(rect: Rect2i, keep_buildings: bool = false) -> void:
