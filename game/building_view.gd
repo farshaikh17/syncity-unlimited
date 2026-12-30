@@ -113,6 +113,8 @@ func _process(delta: float) -> void:
 	refresh_green_roofs()
 	if not _dirty_chunks.is_empty():
 		flush_dirty_chunks(CHUNKS_PER_FRAME)
+	if not _construction_end_day.is_empty():
+		_refresh_scaffolding()
 	if not _dust_puffs.is_empty():
 		_update_dust_puffs(delta)
 
@@ -704,6 +706,7 @@ func _refresh_scaffolding() -> void:
 		return
 	var active: Array[Transform3D] = []
 	var ts: float = sim_world.terrain.tile_size
+	var now: int = sim_world.tick_count
 	for bid_v: Variant in _construction_end_day.keys():
 		var bid: int = int(bid_v)
 		if not sim_world.buildings.has(bid):
@@ -713,7 +716,13 @@ func _refresh_scaffolding() -> void:
 		var sz: Vector2i = b["size"] as Vector2i
 		var gy: float = maxf(sim_world.terrain.get_tile_height(origin.x, origin.y), sim_world.terrain.sea_level)
 		var h: float = maxf(4.0, float(b.get("height_m", 6.0)))
-		var xf: Transform3D = Transform3D(Basis.from_scale(Vector3(float(sz.x) * ts * 0.86, h, float(sz.y) * ts * 0.86)), Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, gy, (float(origin.y) + float(sz.y) * 0.5) * ts))
+		# Construction progress: 0.0 when started, 1.0 when finished
+		var end_day: int = int(_construction_end_day[bid])
+		var start_day: int = end_day - CONSTRUCTION_DAYS
+		var progress: float = clampf(float(now - start_day) / float(CONSTRUCTION_DAYS), 0.0, 1.0)
+		# Scaffolding rises from a small visible height to the full building height
+		var scaffold_h: float = maxf(1.0, progress * h)
+		var xf: Transform3D = Transform3D(Basis.from_scale(Vector3(float(sz.x) * ts * 0.86, scaffold_h, float(sz.y) * ts * 0.86)), Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, gy, (float(origin.y) + float(sz.y) * 0.5) * ts))
 		active.append(xf)
 	for uid: int in _turbine_construction_end_day:
 		if not sim_world.utilities.utility_buildings.has(uid):
