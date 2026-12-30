@@ -137,7 +137,7 @@ Batches 1–10 reviewed (100 models/sets total: 94 approved, 6 rejected). Redo j
 - APPROVE: l2_21_* | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2}
 - APPROVE: l5_21_* | folder: street_items | catalogue: none
 
-### Batches 11–13 (30 December morning — 24 new approved, 2 re-checks confirmed, 4 rejected)
+### Batches 11–14 (30 December morning — 34 new approved, 2 re-checks confirmed, 4 rejected)
 - Note: Re-checked `utility_water_pumping_station` (redo) and `utility_garbage_dump` (redo) — both confirmed approved.
 - APPROVE: sc78_culinary_arts_market_hall | folder: services | catalogue: none
 - APPROVE: sc77_emergency_operations_center | folder: services | catalogue: none
@@ -163,6 +163,16 @@ Batches 1–10 reviewed (100 models/sets total: 94 approved, 6 rejected). Redo j
 - APPROVE: farm_tea_garden_v2 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":2}
 - APPROVE: farm_mustard_v2 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
 - APPROVE: sc71_golden_lantern_pagoda | folder: parks | catalogue: none
+- APPROVE: l2_18_penthouse_towers* | folder: homes | catalogue: {"type":"homes","density":3,"wealth":3}
+- APPROVE: sc70_cable_car_gondola_terminal | folder: services | catalogue: none
+- APPROVE: sc69_maritime_heritage_museum | folder: services | catalogue: none
+- APPROVE: l5_17_elevated_metro_stations* | folder: street_items | catalogue: none
+- APPROVE: l2_17_waterfront_homes* | folder: homes | catalogue: {"type":"homes","density":1,"wealth":3}
+- APPROVE: sc68_planetarium_observatory | folder: parks | catalogue: none
+- APPROVE: sc67_civic_aquarium | folder: parks | catalogue: none
+- APPROVE: sc63_performing_arts_conservatory | folder: parks | catalogue: none
+- APPROVE: l5_16_metro_entrances* | folder: street_items | catalogue: none
+- APPROVE: l5_15_tram_depot* | folder: services | catalogue: none
 - Note: `sc104_automated_logistics_megaport`, `sc105_deep_water_salvage_yard`, and `freight_port_cranes_kit` approvals above are the JOB X16–X18 redos in `Results 2` (superseding their earlier rejected v1s).
 
 ### Rejected, being redone (do not import — Jobs X19–X25 in `SYNCITY QUEUE 9`)
