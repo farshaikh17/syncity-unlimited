@@ -23,7 +23,8 @@ static func run(assert_fn: Callable) -> void:
 
 	var construction_data: Array[Dictionary] = []
 
-	for def_id in new_building_types:
+	for j in range(new_building_types.size()):
+		var def_id: String = new_building_types[j]
 		# Place a building - it should start with construction state
 		var cost: int = world.utilities.place_utility(Vector2i(2, 12), def_id, world)
 		assert_fn.call(cost > 0, "NewBuilding: %s placed" % def_id)
@@ -40,11 +41,9 @@ static func run(assert_fn: Callable) -> void:
 
 		assert_fn.call(found_uid >= 0, "NewBuilding: found placed %s" % def_id)
 		assert_fn.call(found_data.has("unfinished"), "NewBuilding: %s starts unfinished after placement" % def_id)
-		assert_fn.call(found_data.has("construction_months_left"),
-			"NewBuilding: %s has construction_months_left after placement" % def_id)
+		assert_fn.call(found_data.has("construction_months_left"), "NewBuilding: %s has construction_months_left after placement" % def_id)
 		assert_fn.call(found_data.get("unfinished", false), "NewBuilding: %s unfinished is true" % def_id)
-		assert_fn.call(int(found_data.get("construction_months_left", 0)) > 0,
-			"NewBuilding: %s construction_months_left is positive" % def_id)
+		assert_fn.call(int(found_data.get("construction_months_left", 0)) > 0, "NewBuilding: %s construction_months_left is positive" % def_id)
 
 		construction_data.append({
 			"def_id": def_id,
@@ -74,19 +73,16 @@ static func run(assert_fn: Callable) -> void:
 					found_data = s
 					break
 
-			assert_fn.call(found_uid >= 0,
-				"NewBuilding: loaded %s found in saved world" % def_id)
+			assert_fn.call(found_uid >= 0, "NewBuilding: loaded %s found in saved world" % def_id)
 			if loaded != null and found_uid >= 0:
 				# Check unfinished state
 				var loaded_unfinished: bool = found_data.get("unfinished", false) == true
 				assert_fn.call(loaded_unfinished == cd["unfinished"],
-					"NewBuilding: %s unfinished preserved: %s (expected %s)" %
-					[def_id, loaded_unfinished, cd["unfinished"]])
+					"NewBuilding: %s unfinished preserved: %s (expected %s)" % [def_id, loaded_unfinished, cd["unfinished"]])
 
 				# Check construction_months_left state
 				var loaded_months: int = int(found_data.get("construction_months_left", 0))
 				assert_fn.call(loaded_months == cd["construction_months_left"],
-					"NewBuilding: %s construction_months_left preserved: %d (expected %d)" %
-					[def_id, loaded_months, cd["construction_months_left"]])
+					"NewBuilding: %s construction_months_left preserved: %d (expected %d)" % [def_id, loaded_months, cd["construction_months_left"]])
 
 	print("All new building set save/load tests passed!")

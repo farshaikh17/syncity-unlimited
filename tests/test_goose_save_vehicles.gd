@@ -14,7 +14,8 @@ static func run(assert_fn: Callable) -> void:
 	var modes: Array[String] = ["bus", "tram", "metro", "train", "highspeed", "ferry"]
 	var line_data: Array[Dictionary] = []
 
-	for i, mode in modes:
+	for i in range(modes.size()):
+		var mode: String = modes[i]
 		# Create a line spanning from column 4 to column 20 at row 10+i*5
 		var start: Vector2i = Vector2i(4, 10 + i * 5)
 		var end: Vector2i = Vector2i(20, 10 + i * 5)
@@ -35,7 +36,8 @@ static func run(assert_fn: Callable) -> void:
 				"Vehicle: all %d transit lines survived the load" % len(modes))
 
 			# Verify each line's mode and stops are preserved
-			for i, mode in modes:
+			for i in range(modes.size()):
+				var mode: String = modes[i]
 				var line_id: int = i + 1
 				var line: Dictionary = loaded.transit.lines.get(line_id, {}) as Dictionary
 				assert_fn.call(line.has("mode") and str(line.get("mode")) == mode,
