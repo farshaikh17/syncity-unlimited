@@ -153,7 +153,7 @@ func _run_captures() -> void:
 		shots.append({"name": "ui_guide", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		for category: String in ["roads", "homes", "shops", "industry", "dezone", "power", "water", "sewage", "services", "transit", "parks", "traffic", "bulldoze", "rewards", "services_right", "services_garbage"]:
 			shots.append({"name": "ui_dock_" + category, "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
-		for name: String in ["ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_parks_release", "ui_road_model_cards", "ui_utility_model_cards", "ui_resources_page", "ui_deposit_coal", "ui_deposit_oil", "ui_music_now_playing", "ui_music_muted", "ui_sample_cities"]:
+		for name: String in ["ui_bulldoze_confirm", "ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_parks_release", "ui_road_model_cards", "ui_utility_model_cards", "ui_resources_page", "ui_deposit_coal", "ui_deposit_oil", "ui_music_now_playing", "ui_music_muted", "ui_sample_cities"]:
 			shots.append({"name": name, "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 
 
@@ -179,7 +179,7 @@ func _run_captures() -> void:
 	}
 
 	for shot: Dictionary in shots:
-		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_dock_") or str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]).begins_with("sample_city_") or str(shot["name"]) in ["ui_game_menu", "ui_turning_lanes", "ui_guide", "ui_demand", "ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_settings_sizes", "ui_new_city", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu", "ui_transport_report", "ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_parks_release", "ui_road_model_cards", "ui_utility_model_cards", "ui_resources_page", "ui_deposit_coal", "ui_deposit_oil", "ui_music_now_playing", "ui_music_muted", "ui_sample_cities"])):
+		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_dock_") or str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]).begins_with("sample_city_") or str(shot["name"]) in ["ui_bulldoze_confirm", "ui_game_menu", "ui_turning_lanes", "ui_guide", "ui_demand", "ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_settings_sizes", "ui_new_city", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu", "ui_transport_report", "ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_parks_release", "ui_road_model_cards", "ui_utility_model_cards", "ui_resources_page", "ui_deposit_coal", "ui_deposit_oil", "ui_music_now_playing", "ui_music_muted", "ui_sample_cities"])):
 			continue
 		if shot.has("sample") and not _load_sample_for_capture(shot):
 			printerr("[CAPTURE] Could not open sample " + str(shot["sample"]))
@@ -197,6 +197,9 @@ func _run_captures() -> void:
 			return
 		if shot_name != "suburb_noon" and _width >= 1920:
 			img.save_jpg(_out_jpg_dir.path_join(shot_name + ".jpg"), 0.88)
+		if shot_name == "ui_bulldoze_confirm":
+			(_main.get_node("ConsequenceCard") as ConsequenceCard).get_cancel_button().pressed.emit()
+			_toolbar.open_category("select")
 		if shot_name == "ui_game_menu":
 			(_main.get_node("MainMenu") as MainMenu).close()
 		if shot_name == "ui_turning_lanes":
@@ -332,6 +335,13 @@ func _apply_shot(shot: Dictionary) -> void:
 		(_main.get_node("MainMenu") as MainMenu).close()
 		_toolbar.open_category("select")
 		(_main.get_node("TopBar") as TopBar)._demand_button.pressed.emit()
+	elif str(shot["name"]) == "ui_bulldoze_confirm":
+		(_main.get("windows") as WindowKeeper).close_open()
+		_toolbar.open_category("bulldoze")
+		var tool: ToolController = _main.get("tool_controller") as ToolController
+		tool.tool_state.begin_drag(Vector2i(64, 63))
+		tool.tool_state.update_hover(Vector2i(67, 66))
+		tool._commit_drag()
 	elif str(shot["name"]).begins_with("ui_dock_"):
 		var category: String = str(shot["name"]).trim_prefix("ui_dock_")
 		(_main.get("windows") as WindowKeeper).close_open()

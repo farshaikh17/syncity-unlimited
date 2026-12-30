@@ -305,6 +305,8 @@ func _connect_ui() -> void:
 	consequence_card.visible = false
 	add_child(consequence_card)
 	tool_controller.confirm_service.connect(consequence_card.present)
+	tool_controller.confirm_bulldoze.connect(consequence_card.present_bulldoze)
+	consequence_card.bulldoze_confirmed.connect(tool_controller.bulldoze_confirmed)
 	consequence_card.build_confirmed.connect(tool_controller.place_confirmed)
 	consequence_card.cancelled.connect(tool_controller.cancel_confirmed)
 	tool_controller.built.connect(func(ok: bool) -> void: sfx.play("build" if ok else "error"))

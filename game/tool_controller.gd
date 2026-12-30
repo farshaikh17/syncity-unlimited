@@ -17,6 +17,10 @@ signal menu_requested()
 signal drawing_started()
 ## A big or risky placement needs confirmation on the consequence card before it is built.
 signal confirm_service(service_id: String, tile: Vector2i, result: Dictionary)
+signal confirm_bulldoze(rect: Rect2i, clearance: int)
+
+## Nine or more selected tiles require confirmation; a single ordinary click remains quick.
+const LARGE_BULLDOZE_TILES: int = 9
 
 const CLICK_SLOP_PX: float = 6.0
 const STREET_SHADE: Color = Color(0.12, 0.12, 0.13, 1.6)
@@ -37,6 +41,7 @@ var _zone_street_tiles: Dictionary = {}
 ## A big service the player must confirm on the consequence card before it is built.
 var _pending_service: String = ""
 var _pending_tile: Vector2i = Vector2i(-1, -1)
+var _pending_bulldoze: Rect2i = Rect2i()
 
 
 func setup(p_world: SimWorld, p_camera_rig: CameraRig) -> void:
@@ -283,7 +288,13 @@ func _commit_drag() -> void:
 	if tool_state.mode == ToolState.Mode.ZONE:
 		ok = sim_world.command_bus.zone_area(TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], bounds), tool_state.zone_type, _wants_streets(), _streets_turned)
 	elif tool_state.mode == ToolState.Mode.BULLDOZE:
-		ok = sim_world.command_bus.bulldoze(TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], bounds))
+		var rect: Rect2i = TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], bounds)
+		var clearance: int = sim_world.services.landfill_clearance_cost(rect)
+		if rect.get_area() >= LARGE_BULLDOZE_TILES or clearance > 0:
+			_pending_bulldoze = rect
+			confirm_bulldoze.emit(rect, clearance)
+			return
+		ok = sim_world.command_bus.bulldoze(rect)
 	elif tool_state.mode == ToolState.Mode.ROAD:
 		ok = sim_world.command_bus.place_shaped_road(start, tiles[tiles.size() - 1], tool_state.road_type, RoadShapes.SHAPE_NAMES[tool_state.road_shape], tool_state.one_way, tool_state.road_level, via, Input.is_key_pressed(KEY_SHIFT), tool_state.bridge_style)
 	elif _is_line_tool():
@@ -325,9 +336,19 @@ func place_confirmed(service_id: String, tile: Vector2i) -> bool:
 	return ok
 
 
+func bulldoze_confirmed(rect: Rect2i) -> bool:
+	if not _pending_bulldoze.has_area() or rect != _pending_bulldoze or tool_state.mode != ToolState.Mode.BULLDOZE:
+		return false
+	cancel_confirmed()
+	var ok: bool = sim_world.command_bus.bulldoze(rect)
+	built.emit(ok)
+	return ok
+
+
 func cancel_confirmed() -> void:
 	_pending_service = ""
 	_pending_tile = Vector2i(-1, -1)
+	_pending_bulldoze = Rect2i()
 
 
 func _place_building(service_id: String, tile: Vector2i) -> bool:
@@ -717,6 +738,8 @@ func _describe_preview(tiles: Array[Vector2i], flyover_plan: Dictionary = {}) ->
 			if fee > 0:
 				_preview_ok = sim_world.funds >= fee
 				return "Clear the full landfill  ·  %s" % UiTheme.money(fee)
+			if selected.get_area() >= LARGE_BULLDOZE_TILES:
+				return "Confirm removal of %d tiles before demolishing" % selected.get_area()
 			return "Drag over what you want to remove" if not tool_state.is_dragging else "Remove everything here"
 	if _is_line_tool():
 		return UiTheme.money(int(_building_def().get("cost", 0)) * tiles.size())
