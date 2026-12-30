@@ -72,5 +72,14 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(main.save_calls == calls + 1, "Confirm overwrite triggers exactly one save")
 	DirAccess.remove_absolute(path)
 
+	main._is_players_city = false
+	main.top_bar.setup(main.sim_world)
+	var original: String = main.sim_world.city_name
+	var renamed: String = "Renamed city " + str(Time.get_ticks_usec())
+	main.save_ok = false
+	assert_fn.call(main._rename_city(renamed).contains("Could not save") and main.sim_world.city_name == original, "Failed rename retains the old city name")
+	main.save_ok = true
+	assert_fn.call(main._rename_city(renamed).contains("City renamed") and main.sim_world.city_name == renamed, "Confirmed city rename saves the new name")
+	assert_fn.call(main._rename_city("  ").contains("Enter") and main.sim_world.city_name == renamed, "Blank city name is refused")
 	main.main_menu.free()
 	main.free()

@@ -151,6 +151,8 @@ func _run_captures() -> void:
 			control_shot["name"] = "ui_controls_%dx%d" % [resolution.x, resolution.y]
 			control_shot["viewport_size"] = resolution
 			shots.append(control_shot)
+		for news_shot: String in ["ui_city_news", "ui_city_names", "ui_street_name"]:
+			shots.append({"name": news_shot, "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_money_warning", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_bridge_choice", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_bridge_retrofit", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
@@ -190,7 +192,7 @@ func _run_captures() -> void:
 	}
 
 	for shot: Dictionary in shots:
-		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_controls") or str(shot["name"]).begins_with("ui_dock_") or str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]).begins_with("sample_city_") or str(shot["name"]) in ["ui_bulldoze_confirm", "ui_game_menu", "ui_turning_lanes", "ui_guide", "ui_demand", "ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_settings_sizes", "ui_new_city", "ui_save_load", "ui_controls", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu", "ui_transport_report", "ui_transport_fares", "ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_parks_release", "ui_road_model_cards", "ui_utility_model_cards", "ui_resources_page", "ui_trade_page", "ui_deposit_coal", "ui_deposit_oil", "ui_music_now_playing", "ui_music_muted", "ui_sample_cities"])):
+		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_controls") or str(shot["name"]).begins_with("ui_dock_") or str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]).begins_with("sample_city_") or str(shot["name"]) in ["ui_bulldoze_confirm", "ui_game_menu", "ui_turning_lanes", "ui_guide", "ui_demand", "ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_settings_sizes", "ui_new_city", "ui_save_load", "ui_controls", "ui_city_news", "ui_city_names", "ui_street_name", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu", "ui_transport_report", "ui_transport_fares", "ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_parks_release", "ui_road_model_cards", "ui_utility_model_cards", "ui_resources_page", "ui_trade_page", "ui_deposit_coal", "ui_deposit_oil", "ui_music_now_playing", "ui_music_muted", "ui_sample_cities"])):
 			continue
 		if shot.has("sample") and not _load_sample_for_capture(shot):
 			printerr("[CAPTURE] Could not open sample " + str(shot["sample"]))
@@ -222,6 +224,8 @@ func _run_captures() -> void:
 			_toolbar.open_category("select")
 		if shot_name in ["ui_game_menu", "ui_save_load"] or shot_name.begins_with("ui_controls"):
 			(_main.get_node("MainMenu") as MainMenu).close()
+		if shot_name in ["ui_city_news", "ui_city_names", "ui_street_name"]:
+			(_main.get("windows") as WindowKeeper).close_open()
 		if shot_name == "ui_save_load" and not _save_capture_path.is_empty():
 			DirAccess.remove_absolute(_save_capture_path)
 			_save_capture_path = ""
@@ -426,6 +430,27 @@ func _apply_shot(shot: Dictionary) -> void:
 		_save_capture_path = SaveFiles.path_for(SaveFiles.unique_name(_world.city_name + " showcase capture"))
 		SaveLoad.save_to_file(_world, _save_capture_path, "", CityMap.save_thumbnail(_world))
 		(_main.get_node("MainMenu") as MainMenu)._open("load")
+	elif str(shot["name"]) in ["ui_city_news", "ui_city_names", "ui_street_name"]:
+		(_main.get("windows") as WindowKeeper).close_open()
+		_toolbar.open_category("select")
+		match str(shot["name"]):
+			"ui_city_news":
+				var ticker: NewsTicker = _main.get_node("NewsTicker") as NewsTicker
+				ticker._process(0.0)
+				ticker.history_requested.emit()
+			"ui_city_names":
+				(_main.get("world_host") as WorldHost).panel.show_page("Districts")
+			"ui_street_name":
+				var nearest: float = INF
+				var selected: Vector2i = Vector2i(-1, -1)
+				for tile: Vector2i in _world.road_graph.road_tiles:
+					var distance: float = tile.distance_squared_to(Vector2i(66, 64))
+					if not _world.road_graph.is_junction(tile) and distance < nearest:
+						nearest = distance
+						selected = tile
+				if selected.x >= 0:
+					_world.rename_street(selected, "Market Street")
+					(_main.get_node("BuildingInfoPanel") as BuildingInfoPanel).inspect_tile(selected)
 	elif str(shot["name"]) == "ui_money_warning":
 		_capture_money_warning()
 	elif str(shot["name"]).begins_with("ui_bridge_"):

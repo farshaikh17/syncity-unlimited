@@ -282,7 +282,7 @@ static func road(w: SimWorld, tile: Vector2i) -> Dictionary:
 		ok = false
 	var power: bool = int(w.utilities.power_layer.get_value(tile.x, tile.y)) == 1
 	rows.append(_row("Carries power and water", "yes" if power else "no", UiTheme.GOOD if power else UiTheme.MUTED))
-	return {"kind": Kind.ROAD, "tile": tile, "title": str(def.get("name", "Road")), "rows": rows, "likes": [], "dislikes": factors,
+	return {"kind": Kind.ROAD, "tile": tile, "title": str(w.street_names.get(tile, def.get("name", "Road"))), "rows": rows, "likes": [], "dislikes": factors,
 			"verdict": verdict, "verdict_ok": ok, "route": route}
 
 

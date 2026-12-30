@@ -187,6 +187,7 @@ func _ready() -> void:
 		if mode != ToolState.Mode.NONE:
 			cheat_panel.cancel_deposit_brush())
 	world_host.panel.weather_changed.connect(top_bar.set_weather)
+	world_host.panel.rename_city = _rename_city
 	top_bar.world_toggled.connect(world_host.panel.toggle)
 	ai_player = AiPlayer.new()
 	ai_player.name = "AiPlayer"
@@ -292,6 +293,7 @@ func _connect_ui() -> void:
 		camera_rig.look_at_point(sim_world.terrain.tile_to_world(tile.x, tile.y), 90.0))
 	budget_panel.land_requested.connect(func(side: String) -> void: world_host.buy_land(side))
 	top_bar.graphs_toggled.connect(func() -> void: graph_panel.toggle_visible())
+	news_ticker.history_requested.connect(graph_panel.open_news)
 	top_bar.demand_toggled.connect(func() -> void:
 		demand_panel.set_anchor(top_bar._demand_button)
 		demand_panel.toggle_visible())
@@ -727,6 +729,22 @@ func _show_save_failure(action: Callable) -> void:
 	dialog.popup_centered()
 
 
+func _rename_city(words: String) -> String:
+	var new_name: String = words.strip_edges().left(48)
+	if new_name.is_empty():
+		return "Enter a city name."
+	if new_name == sim_world.city_name:
+		return "The city already has this name."
+	if SaveFiles.unique_name(new_name) != new_name:
+		return "That name is already used by a saved city."
+	if not _save_city_under_name(new_name):
+		return "Could not save the renamed city. The old name is kept."
+	if _is_players_city:
+		world_host.record_now()
+	top_bar.refresh()
+	return "City renamed. Older saves are kept."
+
+
 func _save_city_under_name(new_name: String) -> bool:
 	var old_name: String = sim_world.city_name
 	sim_world.city_name = new_name
@@ -953,6 +971,9 @@ func bind_world(p_world: SimWorld) -> void:
 	advisor_panel.setup(sim_world)
 	advisor_panel.set_build_dock_right(settings.build_dock_right)
 	news_ticker.setup(sim_world, day_night)
+	if not toolbar._preview_row.visibility_changed.is_connected(_update_news_visibility):
+		toolbar._preview_row.visibility_changed.connect(_update_news_visibility)
+	_update_news_visibility()
 	graph_panel.setup(sim_world)
 	undo_bar.setup(sim_world)
 	plan_bar.setup(sim_world, tool_controller, camera_rig, plan_view)
@@ -985,6 +1006,10 @@ func _update_guide_visibility() -> void:
 
 
 ## The panels build their windows when they get their first city, so this runs after that.
+func _update_news_visibility() -> void:
+	news_ticker.set_obscured(toolbar._preview_row != null and toolbar._preview_row.visible)
+
+
 func _watch_windows() -> void:
 	for panel: Node in [budget_panel, graph_panel, demand_panel, cheat_panel, advisor_panel, building_info_panel, vehicle_panel, person_panel, transit_panel, traffic_panel, lane_panel, world_host.panel] as Array[Node]:
 		windows.watch(panel.call("get_window_control") as Control, Callable(panel, "close"))

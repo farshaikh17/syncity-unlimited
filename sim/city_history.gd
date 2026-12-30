@@ -40,6 +40,19 @@ var events: Array[Dictionary] = []
 var seen: Dictionary = {} # key -> true
 ## False until the first look at a city, so a city saved before the timeline existed doesn't get old news dated today.
 var watching: bool = false
+## Presentation history: the actual ticker headlines the player was shown, newest added last.
+var news: Array[Dictionary] = []
+const MAX_NEWS: int = 60
+
+
+func record_news(month: int, text: String) -> void:
+	if text.strip_edges().is_empty():
+		return
+	if not news.is_empty() and str(news.back()["text"]) == text and int(news.back()["month"]) == month:
+		return
+	news.append({"month": month, "text": text})
+	if news.size() > MAX_NEWS:
+		news.pop_front()
 
 
 func _init() -> void:

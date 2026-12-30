@@ -29,6 +29,7 @@ var _graphs: HBoxContainer
 var _timeline: ScrollContainer
 var _timeline_list: VBoxContainer
 var _timeline_button: Button
+var _news_first: bool = false
 
 
 func setup(p_world: SimWorld) -> void:
@@ -74,16 +75,40 @@ func show_timeline(on: bool) -> void:
 	refresh()
 
 
+func open_news() -> void:
+	_news_first = true
+	if not is_open():
+		toggle_visible()
+	show_timeline(true)
+	_timeline.scroll_vertical = 0
+
+
 func _fill_timeline() -> void:
 	for c: Node in _timeline_list.get_children():
 		_timeline_list.remove_child(c)
 		c.queue_free()
-	for row: Dictionary in timeline_rows(_world):
+	if _news_first:
+		_fill_news_archive()
+	var years: Array[Dictionary] = timeline_rows(_world)
+	for row: Dictionary in years:
 		_timeline_list.add_child(UiTheme.label(str(row["title"]), 16, UiTheme.ACCENT))
 		for line: String in row["lines"] as Array:
 			_timeline_list.add_child(UiTheme.label(line, 13, UiTheme.MUTED))
-	if _timeline_list.get_child_count() == 0:
+	if years.is_empty():
 		_timeline_list.add_child(UiTheme.label("The story starts when the city has run for a month.", 14, UiTheme.MUTED))
+	if not _news_first:
+		_fill_news_archive()
+
+
+func _fill_news_archive() -> void:
+	_timeline_list.add_child(UiTheme.label("Recent city news (newest first)", 16, UiTheme.ACCENT))
+	for i: int in range(_world.history.news.size() - 1, -1, -1):
+		var item: Dictionary = _world.history.news[i]
+		var line: Label = UiTheme.label("%s · %s" % [UiTheme.date_text(int(item["month"])), str(item["text"])], 13, UiTheme.MUTED)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_timeline_list.add_child(line)
+	if _world.history.news.is_empty():
+		_timeline_list.add_child(UiTheme.label("No headlines recorded yet.", 13, UiTheme.MUTED))
 
 
 ## Newest year first: {"title": "Year 3: 1,240 people, $52,000", "lines": what happened that year}.
@@ -197,7 +222,9 @@ func _build_ui() -> void:
 		rb.toggle_mode = true
 		head.add_child(rb)
 		_range_buttons.append(rb)
-	_timeline_button = UiTheme.button("Timeline", func() -> void: show_timeline(not _timeline.visible), "The city's story, year by year")
+	_timeline_button = UiTheme.button("Timeline", func() -> void:
+		_news_first = false
+		show_timeline(not _timeline.visible), "The city's story, year by year")
 	_timeline_button.name = "Timeline"
 	_timeline_button.toggle_mode = true
 	head.add_child(_timeline_button)

@@ -6,6 +6,7 @@ extends CanvasLayer
 signal scenario_requested(def: Dictionary)
 signal region_requested()
 signal opened()
+var rename_city: Callable
 ## A line about the weather, and a warning ("" when there is none).
 signal weather_changed(text: String, alarm: String)
 
@@ -368,6 +369,25 @@ func _fill_districts() -> void:
 	var box: VBoxContainer = _tab_boxes["Districts"] as VBoxContainer
 	_clear(box)
 	var d: DistrictsSystem = _world.wide.districts
+	if rename_city.is_valid():
+		_text(box, "City name", UiTheme.TEXT)
+		var city_row: HBoxContainer = HBoxContainer.new()
+		box.add_child(city_row)
+		var city_edit: LineEdit = LineEdit.new()
+		city_edit.name = "CityName"
+		city_edit.text = _world.city_name
+		city_edit.max_length = 48
+		city_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		city_row.add_child(city_edit)
+		var result: Label = _text(box, "Renaming saves the city under the new name; older saves are kept.", UiTheme.MUTED, 12)
+		var apply_name: Callable = func() -> void:
+			result.text = str(rename_city.call(city_edit.text))
+			city_edit.text = _world.city_name
+		var rename_button: Button = UiTheme.button("Rename city", apply_name)
+		UiTheme.enable_keyboard(rename_button)
+		city_row.add_child(rename_button)
+		city_edit.text_submitted.connect(func(_words: String) -> void: apply_name.call())
+		box.add_child(HSeparator.new())
 	_text(box, "Create a district, then drag on the city map to mark its area.")
 	var create_row := HBoxContainer.new()
 	box.add_child(create_row)
@@ -409,6 +429,7 @@ func _fill_districts() -> void:
 		name_edit.text_submitted.connect(func(t: String) -> void: d.rename(id, t))
 		name_edit.focus_exited.connect(func() -> void: d.rename(id, name_edit.text))
 		row.add_child(name_edit)
+		row.add_child(UiTheme.button("Rename", func() -> void: d.rename(id, name_edit.text)))
 		row.add_child(UiTheme.button("Paint", func() -> void:
 			_selected_district = id
 			_district_view.set_overlay(true)

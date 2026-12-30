@@ -165,6 +165,24 @@ func _rebuild() -> void:
 	add_theme_constant_override("separation", 8)
 	var heading: String = "Change this road" if _group.is_empty() else str(GROUPS[_group]["label"])
 	add_child(UiTheme.label(heading, 16))
+	if _group.is_empty() and not _world.road_graph.is_junction(_tile):
+		var name_row: HBoxContainer = HBoxContainer.new()
+		add_child(name_row)
+		var street: LineEdit = LineEdit.new()
+		street.name = "StreetName"
+		street.placeholder_text = "Street name"
+		street.text = str(_world.street_names.get(_tile, ""))
+		street.max_length = 48
+		street.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_row.add_child(street)
+		var rename: Callable = func() -> void:
+			if _world.rename_street(_tile, street.text):
+				changed.emit(_tile)
+		var rename_button: Button = UiTheme.button("Rename", rename, "Name this stretch of road between junctions; empty removes the name")
+		UiTheme.enable_keyboard(rename_button)
+		name_row.add_child(rename_button)
+		street.text_submitted.connect(func(_words: String) -> void: rename.call())
+
 	if _world.road_graph.get_level(_tile) == RoadGraph.LEVEL_BRIDGE and _group.is_empty():
 		add_child(UiTheme.label("Change bridge type", 15))
 		_bridge_choice = OptionButton.new()

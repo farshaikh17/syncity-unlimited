@@ -27,6 +27,8 @@ var width: int
 var height: int
 var seed_value: int
 var city_name: String = "New City"
+## Player labels, keyed by road tile rather than transient traffic-edge IDs.
+var street_names: Dictionary = {}
 var tick_count: int = 0
 ## The day the city was founded on: 0 is 1 January, later for a city that opened in spring.
 var start_tick: int = 0
@@ -111,6 +113,29 @@ var last_action_error: String = ""
 var last_land_change: Dictionary = {}
 
 
+## Name the traffic graph stretch between junctions. Junctions may belong to
+## several streets, so they never receive a competing label.
+func rename_street(tile: Vector2i, words: String) -> bool:
+	if not road_graph.has_road(tile) or road_graph.is_junction(tile):
+		return false
+	var label: String = words.strip_edges().left(48)
+	var eid: int = road_graph.get_edge_for_tile(tile)
+	var tiles: Array = road_graph.edges[eid]["tiles"] if eid >= 0 and eid < road_graph.edges.size() else [tile]
+	for t: Vector2i in tiles:
+		if road_graph.has_road(t) and not road_graph.is_junction(t):
+			if label.is_empty():
+				street_names.erase(t)
+			else:
+				street_names[t] = label
+	return true
+
+
+func _prune_street_names(tiles: Array[Vector2i]) -> void:
+	for tile: Vector2i in tiles:
+		if street_names.has(tile) and not road_graph.has_road(tile):
+			street_names.erase(tile)
+
+
 func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path: String = Tuning.DEFAULT_PATH) -> void:
 	tuning = Tuning.load_from_file(p_tuning_path)
 	var map_cfg: Dictionary = tuning.get("map", {}) as Dictionary
@@ -135,6 +160,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	terrain = TerrainMap.new(width, height, tile_size, chunk_size, sea_level)
 	terrain.generate_from_seed(p_seed, terrain_cfg)
 	road_graph = RoadGraph.new(width, height, tile_size)
+	road_tiles_changed.connect(_prune_street_names)
 	lot_subdivider = LotSubdivider.new(width, height)
 	building_registry = BuildingRegistry.new()
 	utilities = UtilitiesSystem.new(width, height)

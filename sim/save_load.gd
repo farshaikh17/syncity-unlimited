@@ -50,6 +50,7 @@ static func save_to_dict(world: SimWorld) -> Dictionary:
 		"version": SAVE_VERSION,
 		"seed": world.seed_value,
 		"city_name": world.city_name,
+		"street_names": world.street_names.duplicate(),
 		"width": world.width,
 		"height": world.height,
 		"tick": world.tick_count,
@@ -125,6 +126,11 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 	var r_bytes: PackedByteArray = _bytes(layers.get("roads"))
 	if not r_bytes.is_empty():
 		world.road_graph.load_from_bytes(r_bytes)
+	var names: Variant = data.get("street_names", {})
+	if names is Dictionary:
+		for tile: Variant in names:
+			if tile is Vector2i and world.road_graph.has_road(tile):
+				world.street_names[tile] = str(names[tile]).left(48)
 
 	var lot_bytes: PackedByteArray = _bytes(layers.get("lots_grid"))
 	if not lot_bytes.is_empty():
