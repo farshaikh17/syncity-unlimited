@@ -2,7 +2,66 @@
 
 Written by `tools/model_import/import_models.py`. Nothing here was judged by looks: Safar decides that.
 
-## Added and connected (90)
+## Added and connected (149)
+- `brick_kilns_v2_tunnel`: industry, density 1, wealth 1
+- `car_factory_v2_ev_hub`: industry, density 3, wealth 3
+- `cement_plant_v2_kiln`: industry, density 3, wealth 1
+- `chemical_plant_v2_refining`: industry, density 3, wealth 2
+- `cold_storage_v2_cryovault`: industry, density 2, wealth 2
+- `electronics_factory_v2_wafer`: industry, density 2, wealth 3
+- `farm_banana_grove_v2`: industry, density 1, wealth 1
+- `farm_coconut_grove_v2`: industry, density 1, wealth 1
+- `farm_equipment_yard`: industry, density 1, wealth 1
+- `farm_equipment_yard_v2`: industry, density 1, wealth 1
+- `farm_fish_farm`: industry, density 1, wealth 1
+- `farm_fish_v2`: industry, density 1, wealth 1
+- `farm_flower_farm`: industry, density 1, wealth [2, 3]
+- `farm_flower_v2`: industry, density 1, wealth 2
+- `farm_goat_sheep_farm`: industry, density 1, wealth 1
+- `farm_goat_sheep_v2`: industry, density 1, wealth 1
+- `farm_mustard_v2`: industry, density 1, wealth 1
+- `farm_poultry_v2`: industry, density 1, wealth 1
+- `farm_tea_garden_v2`: industry, density 1, wealth 2
+- `food_processing_v2_oilmill`: industry, density 1, wealth 2
+- `furniture_workshops_v2_joinery`: industry, density 1, wealth 2
+- `l2_15_luxury_flats_champagne_twins`: homes, density 2, wealth 3
+- `l2_15_luxury_flats_emerald_terraces`: homes, density 2, wealth 3
+- `l2_15_luxury_flats_pearl_crescent`: homes, density 2, wealth 3
+- `l2_21_electronics_curved_hub`: shops, density 1, wealth 2
+- `l2_21_electronics_rotunda_store`: shops, density 1, wealth 2
+- `l2_21_electronics_wave_showroom`: shops, density 1, wealth 2
+- `l2_22_pharmacy_botanical_dome`: shops, density 1, wealth 2
+- `l2_22_pharmacy_corner_rotunda`: shops, density 1, wealth 2
+- `l2_22_pharmacy_modern_wave`: shops, density 1, wealth 2
+- `l2_23_rest_bistro_rotunda`: shops, density 1, wealth 2
+- `l2_23_rest_patio_dome`: shops, density 1, wealth 2
+- `l2_23_rest_terrace_wave`: shops, density 1, wealth 2
+- `l2_24_food_bamboo_canopy`: shops, density 1, wealth 1
+- `l2_24_food_chaat_rotunda`: shops, density 1, wealth 1
+- `l2_24_food_curved_arcade`: shops, density 1, wealth 1
+- `l2_25_cafe_rotunda_roastery`: shops, density 1, wealth 2
+- `l2_26_hotel_curved_boutique`: shops, density 2, wealth 3
+- `l2_27_guest_house_veranda`: shops, density 1, wealth 2
+- `l2_28_petrol_station_curved_canopy`: shops, density 1, wealth 1
+- `l2_29_car_showroom_rotunda`: shops, density 2, wealth 3
+- `l2_30_supermarket_curved_market`: shops, density 2, wealth 2
+- `logistics_depots_v2_crossdock`: industry, density 2, wealth 2
+- `mid_rise_apartments_v3_redo`: homes, density 2, wealth [1, 2]
+- `recycling_yards_v2_ecosort`: industry, density 1, wealth 2
+- `shipyard_v2_drydock`: industry, density 3, wealth 2
+- `steel_works_v2_structural`: industry, density 3, wealth 1
+- `textile_mills_v2_weaving`: industry, density 2, wealth 1
+- `v15_nightlife_beach_club_deck`: shops, density 2, wealth [2, 3]
+- `v15_nightlife_karaoke_tower`: shops, density 2, wealth [2, 3]
+- `v15_nightlife_speakeasy_club`: shops, density 2, wealth [2, 3]
+- `v15_nightlife_vinyl_lounge`: shops, density 2, wealth [2, 3]
+- `w12_farm_barn`: industry, density 1, wealth [1, 2]
+- `w12_farm_house`: industry, density 1, wealth [1, 2]
+- `w12_farm_sheds`: industry, density 1, wealth [1, 2]
+- `w12_farm_silo`: industry, density 1, wealth [1, 2]
+- `w13_dairy_farm`: industry, density 1, wealth [1, 2]
+- `w13_orchard_farm`: industry, density 1, wealth [1, 2]
+- `w13_vineyard_farm`: industry, density 1, wealth [1, 2]
 - `b6_buddhist_temple`: service on the "rewards" menu, 4 x 4 tiles, cost 12000, upkeep 270 (like the Clock Tower)
 - `b6_cathedral`: service on the "rewards" menu, 4 x 5 tiles, cost 12000, upkeep 270 (like the Clock Tower)
 - `b6_church`: service on the "rewards" menu, 3 x 3 tiles, cost 12000, upkeep 270 (like the Clock Tower)
@@ -94,8 +153,23 @@ Written by `tools/model_import/import_models.py`. Nothing here was judged by loo
 - `x8_tiered_lotus_arcology`: service on the "future" menu, 4 x 4 tiles, cost 28440, upkeep 750 (like the Museum)
 - `x8_twisting_helix_tower`: service on the "future" menu, 3 x 3 tiles, cost 16000, upkeep 420 (like the Museum)
 
-## Added as files only (0)
-- nothing
+## Added as files only (16)
+- `l5_20_rail_bridge_steel_arch`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
+- `l5_20_rail_bridge_stone_viaduct`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
+- `l5_20_rail_bridge_truss_span`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
+- `l5_21_tunnel_concrete_arch`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
+- `l5_21_tunnel_stone_masonry`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
+- `l5_21_tunnel_twin_bore`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
+- `l5_22_rail_tunnel_modern_concrete`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
+- `l5_22_rail_tunnel_stone_arch`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
+- `l5_22_rail_tunnel_twin_bore`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
+- `l5_24_truss_bridge_cantilever_orange`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
+- `l5_24_truss_bridge_parker_green`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
+- `l5_24_truss_bridge_pratt_slate`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
+- `l5_26_footbridge_curved_arch`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
+- `x15_shipping_container_kit`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
+- `x19_harbour_quay_gantry_crane`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
+- `x20_lift_bridge_redo`: files only: the game code for this kind of thing (bridges, tunnels, harbour pieces) picks it up by name
 
 ## Left out (25)
 - `freight_port_cranes_kit`: it is a kit of pieces for another feature, not a building to place
@@ -123,3 +197,4 @@ Written by `tools/model_import/import_models.py`. Nothing here was judged by loo
 - `x21_suspension_bridge_redo`: not approved yet: suspension bridges look childish (L5-23, rejected 29 Dec evening)
 - `x6_hydro_dam`: the game has no hydro-power building yet (dams are a separate feature), so there is nothing to connect it to
 - `x9_lotus_observatory`: not approved yet: does not look like a lotus observatory (SC-85, rejected 29 Dec evening)
+
