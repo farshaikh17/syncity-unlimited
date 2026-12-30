@@ -24,6 +24,7 @@ var _meshes_ready: bool = false
 var _field_mesh: ArrayMesh
 var _crop_mesh: ArrayMesh
 var _tractor_mesh: ArrayMesh
+var _owner_tractor: ArrayMesh
 var _field_mat: StandardMaterial3D
 var _tractor_mat: StandardMaterial3D
 
@@ -310,6 +311,8 @@ func _ensure_nodes() -> void:
 		_field_mesh = _build_field_mesh()
 		_crop_mesh = _build_crop_rows_mesh()
 		_tractor_mesh = _build_tractor_mesh()
+		# The approved tractor model replaces the box tractor when it is there. It faces +Z, the old one faced +X.
+		_owner_tractor = OwnerModels.vehicle_mesh("vehicles/x7_farm_tractor_red_near.glb", 3.4, PI * 0.5)
 		_meshes_ready = true
 
 	if field_base == null:
@@ -327,9 +330,9 @@ func _ensure_nodes() -> void:
 		tractor_mm.name = "FarmTractors"
 		var mm: MultiMesh = MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = _tractor_mesh
+		mm.mesh = _owner_tractor if _owner_tractor != null else _tractor_mesh
 		tractor_mm.multimesh = mm
-		tractor_mm.material_override = _tractor_mat
+		tractor_mm.material_override = null if _owner_tractor != null else _tractor_mat
 		tractor_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		tractor_mm.visibility_range_end = TRACTOR_RANGE_END
 		add_child(tractor_mm)

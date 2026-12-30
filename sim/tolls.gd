@@ -27,6 +27,8 @@ static func on_stretch(rg: RoadGraph, tile: Vector2i) -> Vector2i:
 
 
 static func problem(rg: RoadGraph, tile: Vector2i) -> String:
+	if rg.extras.historic.has(tile):
+		return CityStart.HISTORIC_HIGHWAY_MSG
 	if not rg.has_road(tile) or not RoadGraph.is_highway(rg.get_road_type(tile)) or rg.get_edge_for_tile(tile) < 0:
 		return "Tolls go on highways. Click a highway"
 	return ""

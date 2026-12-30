@@ -13,6 +13,7 @@ var _world: SimWorld
 var _box: VBoxContainer
 var _window: Control
 var _celebration: PanelContainer
+var _cash_due: bool = false
 var _month_due: int = -1 # a new month whose warnings still have to be looked for
 var _last_month: Dictionary = {} # warning id -> month it was last shown
 
@@ -21,11 +22,14 @@ func setup(p_world: SimWorld) -> void:
 	_world = p_world
 	_last_month.clear()
 	_month_due = -1
+	_cash_due = true
 	_build_ui()
 	_dismiss_celebration()
 	for child: Node in _box.get_children():
 		child.queue_free()
 	_world.month_passed.connect(func(month: int, _t: int) -> void: _month_due = month)
+	_world.tick_passed.connect(func(_t: int) -> void: _cash_due = true)
+	_world.command_bus.command_dispatched.connect(func(_cmd: Dictionary) -> void: _cash_due = true)
 	_world.milestones.milestone_unlocked.connect(_on_milestone)
 	_world.goal_reached.connect(func(title: String, prize: int) -> void: show_notice("Goal reached: " + UiTheme.money(prize), title, UiTheme.GOOD))
 	_world.event_news.connect(_show_city_event)
@@ -49,6 +53,7 @@ func show_notice(title: String, text: String, color: Color = UiTheme.ACCENT.ligh
 	var panel: PanelContainer = PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.set_meta("title", title)
+	panel.set_meta("category", category)
 	var look: StyleBoxFlat = UiTheme.dock_box(UiTheme.RADIUS_PANEL, 14.0)
 	look.border_width_left = 3
 	look.border_color = color
@@ -92,10 +97,10 @@ func make_room_for(window: Control) -> void:
 	_window = window
 
 
-## How far from the right side of the screen the messages go. Only a window on the right half is in the way:
-## a wide one in the middle is simply drawn over them.
+## A right-docked window may span the centre as well. The right edge also identifies the wide City Hall dock;
+## a genuinely centred settings window keeps the existing placement.
 static func distance_from_right(window_area: Rect2, screen_width: float) -> float:
-	return screen_width - window_area.position.x + EDGE if window_area.position.x > screen_width * 0.5 else EDGE
+	return screen_width - window_area.position.x + EDGE if window_area.position.x > screen_width * 0.5 or window_area.end.x >= screen_width - 2.0 * EDGE else EDGE
 
 
 func _place() -> void:
@@ -227,15 +232,42 @@ static func _unlock_items(keys: Array) -> Array[Dictionary]:
 func _process(_delta: float) -> void:
 	if _box != null:
 		_place()
+	if not visible:
+		return
 	if _month_due >= 0 and FrameShare.claim():
 		var month: int = _month_due
 		_month_due = -1
+		_cash_due = false
 		_on_month(month, 0)
+	elif _cash_due and FrameShare.claim():
+		_cash_due = false
+		_show_cash_if_due()
+
+
+## Only the first visit to a new, more urgent level raises a cash warning.
+func _show_cash_if_due() -> bool:
+	var months: int = _world.budget.cash_months(_world)
+	var level: int = BudgetSystem.cash_risk_level(months)
+	if level <= _world.budget.cash_warning_seen_level:
+		return false
+	var warning: Dictionary = CashWarning.describe(_world)
+	_world.budget.cash_warning_seen_level = level
+	# A more urgent warning replaces the older cash card instead of stacking them.
+	for shown: Node in _box.get_children():
+		if str(shown.get_meta("category", "")) == "City finances":
+			_box.remove_child(shown)
+			shown.queue_free()
+	show_notice(str(warning["title"]), str(warning["text"]), UiTheme.WARN, "City finances")
+	return true
 
 
 func _on_month(month: int, _tick: int) -> void:
+	if _show_cash_if_due():
+		return
 	for w: Dictionary in find_warnings(_world):
 		var id: String = str(w["id"])
+		if id in ["money", "debt"]:
+			continue # cash warnings use the saved escalation level, not monthly cooldown
 		if month - int(_last_month.get(id, -REPEAT_MONTHS)) >= REPEAT_MONTHS:
 			_last_month[id] = month
 			show_notice(str(w["title"]), str(w["text"]), UiTheme.WARN)
@@ -248,12 +280,13 @@ const LATE_DELIVERIES: float = 0.3
 ## Most urgent first.
 static func find_warnings(world: SimWorld) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	var hw_line: String = CityStart.connection_status_line(world)
+	if not hw_line.is_empty():
+		out.append({"id": "no_highway_connection", "title": "Not connected to the highway", "text": hw_line})
 	var pop: int = world.demand_model.pop_total
-	var net: int = world.budget.last_net
-	if world.funds < 0:
-		out.append({"id": "debt", "title": "The city is in debt", "text": "You can't build until there is money again. Raise taxes a little in City Hall, or bulldoze services you can't afford."})
-	elif net < 0 and world.funds < -net * 12:
-		out.append({"id": "money", "title": "Money is running out", "text": "At this rate it lasts less than a year. Add homes and jobs, or cut running costs."})
+	var cash: Dictionary = CashWarning.describe(world)
+	if not cash.is_empty():
+		out.append(cash)
 	var power: Dictionary = world.utilities.get_balance(world, "power_plant")
 	var waits: Array[String] = world.utilities.growth_waits
 	if waits.has("power") or int(power["use"]) > int(power["supply"]) * 9 / 10:
@@ -295,7 +328,7 @@ static func find_warnings(world: SimWorld) -> Array[Dictionary]:
 		out.append({"id": "rating", "title": "People are unhappy with you", "text": "Some of them are leaving. What bothers them most: %s." % worst_opinion(world)})
 	if not world.demand_model.held_back.is_empty():
 		var key: String = world.demand_model.held_back[0]
-		out.append({"id": "held_back_" + key, "title": "Growth is held back", "text": str(DemandModel.LIMIT_HELP.get(key, "")) + " Click the demand bars (or press N) for details."})
+		out.append({"id": "held_back_" + key, "title": "Growth is held back", "text": str(DemandModel.LIMIT_HELP.get(key, "")) + " Open Demand (or press N) for details."})
 	if waits.has("clean_air"):
 		out.append({"id": "clean_air", "title": "Laboratories want clean air", "text": "%d high-tech jobs could come, but the air over your industry is too dirty. Zone medium or high industry away from the factories." % roundi(world.demand_model.get_kind_demand("high_tech"))})
 	var full: String = nowhere_to_build(world)

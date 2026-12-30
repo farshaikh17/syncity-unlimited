@@ -14,6 +14,13 @@ const DEALS: Dictionary = {
 	"export_garbage": {"label": "Send garbage away", "unit": 40, "price": 160, "text": "They take 40 loads a month"},
 }
 const MAX_PER_KIND: int = 5
+const CONNECTION_KINDS: Array[String] = ["highway", "rail"]
+const HIGHWAY_CONNECTION_BASE_COST: int = 2500
+const HIGHWAY_CONNECTION_TILE_COST: int = 120
+const HIGHWAY_CONNECTION_BRIDGE_COST: int = 240
+const RAIL_CONNECTION_BASE_COST: int = 2000
+const RAIL_CONNECTION_TILE_COST: int = 90
+const RAIL_CONNECTION_BRIDGE_COST: int = 180
 
 var city_names: Dictionary = {} # side -> name
 var connected: Array[String] = []
@@ -175,3 +182,154 @@ static func export_value(what: String, amount: int) -> int:
 func _spare(world: SimWorld, kind: String) -> int:
 	var b: Dictionary = world.utilities.get_balance(world, kind)
 	return int(b["supply"]) - int(b["use"])
+
+
+## True if `side` already has a connection of `kind` ("highway" or "rail") reaching the map edge.
+func has_edge_connection(world: SimWorld, kind: String, side: String) -> bool:
+	if world == null or not SIDES.has(side):
+		return false
+	if kind == "rail":
+		for r: Dictionary in world.transit.external_rails:
+			if str(r.get("side", "")) == side:
+				return true
+		return false
+	if kind == "highway":
+		var w: int = world.width
+		var h: int = world.height
+		for t_v: Variant in world.road_graph.road_tiles.keys():
+			var t: Vector2i = t_v as Vector2i
+			if str(world.road_graph.road_tiles[t]) != "highway":
+				continue
+			if (side == "north" and t.y == 0) or (side == "south" and t.y == h - 1) or (side == "west" and t.x == 0) or (side == "east" and t.x == w - 1):
+				return true
+	return false
+
+
+## Plans a new highway or railway connection from `side` without mutating the city or spending money.
+## Returns {"ok", "can_afford", "kind", "side", "path", "price", "bridges", "problem"}.
+func preview_connection(world: SimWorld, kind: String, side: String) -> Dictionary:
+	var empty: Dictionary = {"ok": false, "can_afford": false, "kind": kind, "side": side, "path": [] as Array[Vector2i], "price": 0, "bridges": 0, "problem": ""}
+	if world == null:
+		empty["problem"] = "No city loaded"
+		return empty
+	if not CONNECTION_KINDS.has(kind):
+		empty["problem"] = "Choose a highway or a railway"
+		return empty
+	if not SIDES.has(side):
+		empty["problem"] = "There is no such side"
+		return empty
+	if has_edge_connection(world, kind, side):
+		var label: String = "highway" if kind == "highway" else "railway"
+		empty["problem"] = "There is already a %s on the %s edge" % [label, side]
+		return empty
+
+	var forbidden: Dictionary = _connection_forbidden(world, kind)
+	var target: Vector2i = _pick_connection_target(world, side, forbidden)
+	if target.x < 0:
+		empty["problem"] = "No clear land to bring a connection into the city"
+		return empty
+	var entry: Vector2i = CityStart.pick_edge_entry_on_side(world, side, target, forbidden)
+	if forbidden.has(entry):
+		empty["problem"] = "No clear place on the %s edge" % side
+		return empty
+	var path: Array[Vector2i] = CityStart.route_corridor(world, entry, target, forbidden)
+	if path.size() < 2:
+		empty["problem"] = "No clear route from the %s edge" % side
+		return empty
+	for t: Vector2i in path:
+		if forbidden.has(t):
+			empty["problem"] = "Buildings or tracks block the route from the %s edge" % side
+			return empty
+
+	var bridges: int = 0
+	for t: Vector2i in path:
+		if world.terrain.is_water_tile(t.x, t.y):
+			bridges += 1
+	var price: int = (HIGHWAY_CONNECTION_BASE_COST + path.size() * HIGHWAY_CONNECTION_TILE_COST + bridges * HIGHWAY_CONNECTION_BRIDGE_COST) if kind == "highway" else (RAIL_CONNECTION_BASE_COST + path.size() * RAIL_CONNECTION_TILE_COST + bridges * RAIL_CONNECTION_BRIDGE_COST)
+	var can_afford: bool = world.cheats.unlimited_money or world.funds >= price
+	var problem: String = "" if can_afford else "You do not have enough money"
+	return {
+		"ok": can_afford,
+		"can_afford": can_afford,
+		"kind": kind,
+		"side": side,
+		"path": path,
+		"price": price,
+		"bridges": bridges,
+		"problem": problem,
+	}
+
+
+## Pays for and builds the previewed highway or railway connection from `side`.
+func buy_connection(world: SimWorld, kind: String, side: String) -> Dictionary:
+	var plan: Dictionary = preview_connection(world, kind, side)
+	if not bool(plan["ok"]):
+		if world != null:
+			world.last_action_error = str(plan["problem"])
+		return plan
+	var price: int = int(plan["price"])
+	if not world.cheats.unlimited_money:
+		world.funds -= price
+	var path: Array[Vector2i] = plan["path"] as Array[Vector2i]
+	if kind == "highway":
+		CityStart.place_highway_corridor(world, path, false)
+	else:
+		for t: Vector2i in path:
+			world.wide.set_forest(t, false)
+		world.transit.add_external_rail(side, path, false)
+	refresh_connections(world)
+	return plan
+
+
+static func _connection_forbidden(world: SimWorld, kind: String) -> Dictionary:
+	var forbidden: Dictionary = {}
+	for t_v: Variant in world.road_graph.extras.historic.keys():
+		forbidden[t_v as Vector2i] = true
+	for r: Dictionary in world.transit.external_rails:
+		for t_v: Variant in (r.get("path", []) as Array):
+			forbidden[t_v as Vector2i] = true
+	if kind == "rail":
+		for t_v: Variant in world.road_graph.road_tiles.keys():
+			forbidden[t_v as Vector2i] = true
+	for b_v: Variant in world.buildings.values():
+		var b: Dictionary = b_v as Dictionary
+		var o: Vector2i = b["origin"] as Vector2i
+		var sz: Vector2i = b["size"] as Vector2i
+		for dy: int in range(sz.y):
+			for dx: int in range(sz.x):
+				forbidden[o + Vector2i(dx, dy)] = true
+	for s_v: Variant in world.services.service_buildings.values():
+		var s: Dictionary = s_v as Dictionary
+		var o: Vector2i = s["origin"] as Vector2i
+		var sz: Vector2i = s["size"] as Vector2i
+		for dy: int in range(sz.y):
+			for dx: int in range(sz.x):
+				forbidden[o + Vector2i(dx, dy)] = true
+	for u_v: Variant in world.utilities.utility_buildings.values():
+		var u: Dictionary = u_v as Dictionary
+		var o: Vector2i = u["origin"] as Vector2i
+		var sz: Vector2i = u["size"] as Vector2i
+		for dy: int in range(sz.y):
+			for dx: int in range(sz.x):
+				forbidden[o + Vector2i(dx, dy)] = true
+	return forbidden
+
+
+static func _pick_connection_target(world: SimWorld, side: String, forbidden: Dictionary) -> Vector2i:
+	var site: Vector2i = CityStart.pick_town_site(world)
+	# Aim slightly toward the chosen edge from the town site so new connections stay light and direct.
+	var inward_x: int = clampi(site.x + (-world.width / 6 if side == "west" else (world.width / 6 if side == "east" else 0)), 4, world.width - 5)
+	var inward_y: int = clampi(site.y + (-world.height / 6 if side == "north" else (world.height / 6 if side == "south" else 0)), 4, world.height - 5)
+	var anchor: Vector2i = Vector2i(inward_x, inward_y)
+	for r: int in range(0, 14):
+		for dy: int in range(-r, r + 1):
+			for dx: int in range(-r, r + 1):
+				if r > 0 and absi(dx) != r and absi(dy) != r:
+					continue
+				var t: Vector2i = anchor + Vector2i(dx, dy)
+				if t.x < 3 or t.y < 3 or t.x >= world.width - 3 or t.y >= world.height - 3:
+					continue
+				if forbidden.has(t) or world.terrain.is_water_tile(t.x, t.y):
+					continue
+				return t
+	return Vector2i(-1, -1)

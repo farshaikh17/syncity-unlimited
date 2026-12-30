@@ -9,7 +9,7 @@ signal opened()
 ## A line about the weather, and a warning ("" when there is none).
 signal weather_changed(text: String, alarm: String)
 
-const TABS: Array[String] = ["Land", "Districts", "Look", "Sky", "Resources", "Research", "Scenarios", "Region", "Trophies", "Mods"]
+const TABS: Array[String] = ["Land", "Districts", "Look", "Sky", "Disasters", "Resources", "Research", "Scenarios", "Region", "Trophies", "Mods"]
 
 var _world: SimWorld
 var _tools: WorldTools
@@ -19,6 +19,7 @@ var _panel: PanelContainer
 var _tabs: TabContainer
 var _page_buttons: Array[Button] = []
 var _page_title: Label
+var _close_icon: ToolIcon
 var _goal_box: PanelContainer
 var _goal_label: Label
 var _hint: Label
@@ -28,6 +29,10 @@ var _radius: int = 3
 var _rebuild_districts: bool = true
 var _tab_boxes: Dictionary = {}
 var _suspend: bool = false
+var _disaster_kind: String = "meteor"
+var _disaster_sizes: Dictionary = {"meteor": DisasterSystem.METEOR_RADIUS, "earthquake": 12, "fire": DisasterSystem.FIRE_RADIUS}
+var _disaster_magnitude: float = 6.0
+var _disaster_notice: Label
 
 
 func setup(p_world: SimWorld, p_tools: WorldTools, p_district_view: DistrictView, p_weather_view: WeatherView) -> void:
@@ -42,6 +47,9 @@ func setup(p_world: SimWorld, p_tools: WorldTools, p_district_view: DistrictView
 		if _panel.visible and _tabs.current_tab == TABS.find("Research"):
 			_fill_research())
 	_world.wide.districts.districts_changed.connect(func() -> void: _rebuild_districts = true)
+	_world.wide.disasters.disaster_warning.connect(func(_kind: String, _days: int, _message: String) -> void: _refresh_disasters_if_open())
+	_world.wide.disasters.disaster_started.connect(func(_kind: String, _tile: Vector2i) -> void: _refresh_disasters_if_open())
+	_world.wide.disasters.disaster_ended.connect(func(_kind: String, _report: Dictionary) -> void: _refresh_disasters_if_open())
 	if not _tools.hint_changed.is_connected(_on_hint):
 		_tools.hint_changed.connect(_on_hint)
 		_tools.tool_changed.connect(func(active: bool) -> void:
@@ -83,6 +91,8 @@ func _build() -> void:
 	_panel.offset_bottom = 540.0
 	_panel.visible = false
 	root.add_child(_panel)
+	if is_inside_tree():
+		get_viewport().size_changed.connect(_resize_disaster_page)
 	var halves: HBoxContainer = HBoxContainer.new()
 	halves.add_theme_constant_override("separation", 14)
 	_panel.add_child(halves)
@@ -107,11 +117,8 @@ func _build() -> void:
 	head.add_child(_page_title)
 	var close_button: Button = UiTheme.close_button(toggle)
 	head.add_child(close_button)
-	var close_icon: ToolIcon = close_button.get_child(0) as ToolIcon
-	UiTheme.add_listener(func() -> void:
-		if is_instance_valid(close_icon):
-			close_icon.set_tint(UiTheme.TEXT)
-			_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14)))
+	_close_icon = close_button.get_child(0) as ToolIcon
+	UiTheme.add_listener(_restyle)
 	_tabs = TabContainer.new()
 	_tabs.tabs_visible = false
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -136,7 +143,10 @@ func _build() -> void:
 		UiTheme.flat(btn, 9)
 		side.add_child(btn)
 		_page_buttons.append(btn)
-	_tabs.tab_changed.connect(func(_i: int) -> void: _refresh_all())
+	_tabs.tab_changed.connect(func(i: int) -> void:
+		if _tools != null and _tools.kind == WorldTools.Kind.DISASTER and TABS[i] != "Disasters":
+			_tools.set_none()
+		_refresh_all())
 	_goal_box = PanelContainer.new()
 	_goal_box.position = Vector2(66, UiTheme.WINDOW_TOP)
 	_goal_box.visible = false
@@ -145,13 +155,20 @@ func _build() -> void:
 	root.add_child(_goal_box)
 
 
+## A method Callable becomes invalid when this panel is freed. A lambda
+## capturing self can remain spuriously valid in Godot's listener list.
+func _restyle() -> void:
+	_close_icon.set_tint(UiTheme.TEXT)
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
+
+
 func toggle() -> void:
-	_panel.visible = not _panel.visible
 	if _panel.visible:
-		opened.emit()
-		_refresh_all()
-	elif _tools.is_active():
-		_tools.set_none()
+		close()
+		return
+	_panel.visible = true
+	opened.emit()
+	_refresh_all()
 
 
 ## Opens the window on one of its pages, such as "Land".
@@ -223,6 +240,7 @@ func _refresh_all() -> void:
 	for i: int in range(_page_buttons.size()):
 		_page_buttons[i].set_pressed_no_signal(i == _tabs.current_tab)
 	_page_title.text = TABS[_tabs.current_tab]
+	_resize_disaster_page()
 	if _world == null:
 		return
 	_sync_overlay()
@@ -236,6 +254,8 @@ func _refresh_all() -> void:
 				_fill_look()
 			"Sky":
 				_fill_sky()
+			"Disasters":
+				_fill_disasters()
 			"Resources":
 				_fill_resources()
 			"Research":
@@ -289,6 +309,11 @@ func _clear(box: VBoxContainer) -> void:
 	for c: Node in box.get_children():
 		box.remove_child(c)
 		c.queue_free()
+
+
+static func _price_note(drift: float) -> String:
+	var percent: int = roundi((drift - 1.0) * 100.0)
+	return "" if percent == 0 else " (%s %d%%)" % ["up" if percent > 0 else "down", absi(percent)]
 
 
 func _text(box: VBoxContainer, text: String, color: Color = UiTheme.MUTED, size: int = 14) -> Label:
@@ -467,7 +492,7 @@ func _fill_resources() -> void:
 	_clear(box)
 	var dep: ResourceSystem = _world.deposits
 	var outlets: int = _world.neighbours.roads_out + _world.wide.region_bonus
-	_text(box, "Coal, oil, ore and fertile land lie in the ground (shown while this tab is open). Build a mine, well or farm on them from the Industry menu. Coal and oil plants burn your own stock; whatever they are short of is bought at once at a higher price. Steel mills, plastics plants and electronics factories turn the stock into goods, and the futuristic buildings are built from them.", UiTheme.MUTED, 13)
+	_text(box, "Coal, oil, ore and fertile land lie in the ground (shown while this tab is open). Find mines and wells under Utilities → Mines & Wells, and farms under Zones → Industry. Coal and oil plants burn your own stock; whatever they are short of is bought at once at a higher price. Steel mills, plastics plants and electronics factories turn the stock into goods, and the futuristic buildings are built from them.", UiTheme.MUTED, 13)
 	_text(box, "Roads to neighbours and partner towns: %d. Selling is %s." % [outlets, "poor: nobody to ship to" if outlets <= 0 else "better the more you have"], UiTheme.TEXT, 14)
 	for k: String in ResourceSystem.STOCKS:
 		var kind: String = k
@@ -477,7 +502,7 @@ func _fill_resources() -> void:
 		var room: int = dep.market_room(_world, kind)
 		if room < (1 << 30):
 			_text(box, "The towns next door buy up to %s %s a month." % [UiTheme.number(room), String(ResourceSystem.PRODUCT[kind]).to_lower()], UiTheme.MUTED, 13)
-		_text(box, "%s: %s in stock, %+d last month, worth %s each%s" % [title, UiTheme.number(int(dep.stock[kind])), int(dep.made_last[kind]) - int(dep.sold_last[kind]), UiTheme.money(roundi(dep.price(_world, kind))), ground], UiTheme.TEXT, 14)
+		_text(box, "%s: %s in stock, %+d last month, worth %s each%s" % [title, UiTheme.number(int(dep.stock[kind])), int(dep.made_last[kind]) - int(dep.sold_last[kind]), UiTheme.money(roundi(dep.price(_world, kind))) + _price_note(dep.price_drift(kind)), ground], UiTheme.TEXT, 14)
 		var row: HBoxContainer = HBoxContainer.new()
 		var mode: OptionButton = OptionButton.new()
 		mode.add_item("Do not sell")
@@ -513,32 +538,113 @@ func _fill_sky() -> void:
 	rain_q.toggled.connect(func(on: bool) -> void: _weather_view.particle_quality = 1 if on else 2)
 	box.add_child(rain_q)
 	box.add_child(HSeparator.new())
-	_text(box, "Disasters", UiTheme.TEXT, 16)
-	_text(box, "You get a warning first. Fire stations and hospitals lower the damage, crews repair broken roads and plants, and the country pays part of the bill. They need at least 250 people.")
+	box.add_child(UiTheme.button("Disasters · frequency and practice", show_page.bind("Disasters")))
+
+
+## Keep the main choices above the fold where there is room, without covering the build dock.
+func _resize_disaster_page() -> void:
+	if _tabs == null or _panel == null:
+		return
+	var height: float = get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0
+	_panel.offset_bottom = maxf(540.0, minf(height - UiTheme.DESK_HEIGHT - UiTheme.SCREEN_EDGE, 720.0)) if _tabs.current_tab == TABS.find("Disasters") else 540.0
+
+
+func _refresh_disasters_if_open() -> void:
+	if _panel.visible and _tabs.current_tab == TABS.find("Disasters"):
+		_fill_disasters()
+
+
+func _fill_disasters() -> void:
+	var box: VBoxContainer = _tab_boxes["Disasters"] as VBoxContainer
+	_clear(box)
+	var system: DisasterSystem = _world.wide.disasters
+	_text(box, "Natural disasters", UiTheme.TEXT, 16)
+	_text(box, "Random disasters need at least 250 people. Fire stations and hospitals lower the damage; crews and relief help afterwards.")
+
 	var freq: OptionButton = OptionButton.new()
 	for n: String in DisasterSystem.FREQUENCY_NAMES:
 		freq.add_item(n)
-	freq.select(_world.wide.disasters.frequency)
+	freq.select(system.frequency)
 	freq.item_selected.connect(func(i: int) -> void: _world.wide.disasters.frequency = i)
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_child(UiTheme.label("How often  ", 14))
 	row.add_child(freq)
 	box.add_child(row)
-	_text(box, "Try one now (practice):", UiTheme.MUTED)
-	var grid: GridContainer = GridContainer.new()
-	grid.columns = 3
-	box.add_child(grid)
+	box.add_child(HSeparator.new())
+	_text(box, "Start a disaster", UiTheme.TEXT, 16)
+	_text(box, "Practice affects this real city. Select a disaster and its size, then choose a place on the map or let the game pick one.", UiTheme.WARN)
+	var picker: OptionButton = OptionButton.new()
 	for kind: String in DisasterSystem.KINDS:
-		grid.add_child(UiTheme.button(str(DisasterSystem.KIND_NAMES[kind]), func() -> void:
-			_world.finish_day()
-			if _world.wide.disasters.events.is_empty():
-				_world.wide.disasters.schedule(_world, kind)))
+		picker.add_item(str(DisasterSystem.KIND_NAMES[kind]))
+	picker.select(DisasterSystem.KINDS.find(_disaster_kind))
+	picker.custom_minimum_size.y = 36
+	picker.item_selected.connect(func(index: int) -> void:
+		_tools.set_none()
+		_disaster_kind = DisasterSystem.KINDS[index]
+		_fill_disasters())
+	box.add_child(picker)
+	if _disaster_sizes.has(_disaster_kind):
+		var size_name: String = "Crater radius" if _disaster_kind == "meteor" else ("Initial fire radius" if _disaster_kind == "fire" else "Affected radius")
+		var size_label: Label = _text(box, "%s: %d tiles" % [size_name, int(_disaster_sizes[_disaster_kind])], UiTheme.TEXT)
+		var size: HSlider = HSlider.new()
+		size.min_value = 1
+		size.max_value = DisasterSystem.MAX_RADIUS
+		size.step = 1
+		size.value = float(_disaster_sizes[_disaster_kind])
+		size.custom_minimum_size.y = 28
+		size.value_changed.connect(func(value: float) -> void:
+			_tools.set_none()
+			_disaster_sizes[_disaster_kind] = int(value)
+			size_label.text = "%s: %d tiles" % [size_name, int(value)])
+		box.add_child(size)
+		if _disaster_kind in ["meteor", "fire"]:
+			_text(box, "Fire can spread beyond the initial area.", UiTheme.MUTED, 13)
+	if _disaster_kind == "earthquake":
+		var magnitude_label: Label = _text(box, "Strength: %.1f" % _disaster_magnitude, UiTheme.TEXT)
+		var magnitude: HSlider = HSlider.new()
+		magnitude.min_value = DisasterSystem.MIN_MAGNITUDE
+		magnitude.max_value = DisasterSystem.MAX_MAGNITUDE
+		magnitude.step = 0.5
+		magnitude.value = _disaster_magnitude
+		magnitude.custom_minimum_size.y = 28
+		magnitude.value_changed.connect(func(value: float) -> void:
+			_tools.set_none()
+			_disaster_magnitude = value
+			magnitude_label.text = "Strength: %.1f" % value)
+		box.add_child(magnitude)
+	var busy: bool = not system.events.is_empty()
+	if _disaster_kind != "flood":
+		var target: Button = UiTheme.button("Choose place on map", _pick_disaster)
+		target.disabled = busy
+		box.add_child(target)
+	else:
+		_text(box, "Floods spread from the water across low land; they do not have a chosen impact point.")
+	var random: Button = UiTheme.button("Start at random place" if _disaster_kind != "flood" else "Start flood now", _start_random_disaster)
+	random.disabled = busy or _world.buildings.is_empty()
+	box.add_child(random)
+	var cancel: Button = UiTheme.button("Cancel map selection", func() -> void:
+		_tools.set_none()
+		if is_instance_valid(_disaster_notice):
+			_disaster_notice.text = "Selection cancelled. No disaster started.")
+	box.add_child(cancel)
+	_disaster_notice = _text(box, "A disaster is already underway." if busy else "Choose a place, then click the highlighted land to start. Esc or right-click cancels.", UiTheme.MUTED)
 	var hist: Array[Dictionary] = _world.wide.disasters.history
 	if not hist.is_empty():
 		box.add_child(HSeparator.new())
 		for i: int in range(hist.size() - 1, maxi(-1, hist.size() - 6), -1):
 			var h: Dictionary = hist[i]
 			_text(box, "%s: %d lost, %d damaged, cost the city %s" % [str(h["name"]), int(h["lost"]), int(h["damaged"]), UiTheme.money(maxi(0, int(h.get("cost", 0)) - int(h["relief"])) + int(h.get("repairs", 0)))], UiTheme.MUTED, 13)
+
+
+func _pick_disaster() -> void:
+	_tools.use_disaster(_disaster_kind, int(_disaster_sizes.get(_disaster_kind, 1)), _disaster_magnitude)
+	_disaster_notice.text = "Click the highlighted land to start. Esc or right-click cancels."
+
+
+func _start_random_disaster() -> void:
+	_tools.set_none()
+	_world.command_bus.schedule_disaster(_disaster_kind, Vector2i(-1, -1), int(_disaster_sizes.get(_disaster_kind, -1)), _disaster_magnitude)
+	_fill_disasters()
 
 
 # ---------------------------------------------------------------- Scenarios
@@ -576,6 +682,7 @@ func _fill_region() -> void:
 	var n: NeighbourSystem = _world.neighbours
 	if n.connected.is_empty():
 		_text(box, "No neighbour is connected yet. Build a road to the edge of the map to trade with the city next door.", UiTheme.WARN)
+		_fill_buy_connections(box)
 		return
 	_text(box, "Connected by road: %s" % ", ".join(n.connected.map(func(s: String) -> String: return "%s (%s)" % [str(n.city_names.get(s, s)), s])), UiTheme.GOOD)
 	var wide: WideWorld = _world.wide
@@ -602,6 +709,58 @@ func _fill_region() -> void:
 		_text(box, "Nothing is traded yet. Deals, commuters, sales of coal and oil and visitors show up here.", UiTheme.MUTED, 13)
 	for line: String in lines:
 		_text(box, "·  " + line, UiTheme.TEXT, 13)
+	_fill_buy_connections(box)
+
+
+var _conn_kind: String = "highway"
+var _conn_side: String = ""
+
+
+func _fill_buy_connections(box: VBoxContainer) -> void:
+	box.add_child(HSeparator.new())
+	_text(box, "Buy another connection", UiTheme.ACCENT, 15)
+	_text(box, "Pick a highway or railway and a map edge to see the route and price before you pay.", UiTheme.MUTED, 13)
+	var kind_row: HBoxContainer = HBoxContainer.new()
+	for k: String in NeighbourSystem.CONNECTION_KINDS:
+		var chosen_k: String = k
+		var label: String = "Highway" if k == "highway" else "Railway"
+		var kb: Button = UiTheme.button(label, func() -> void:
+			_conn_kind = chosen_k
+			_fill_region())
+		kb.toggle_mode = true
+		kb.button_pressed = _conn_kind == k
+		kind_row.add_child(kb)
+	box.add_child(kind_row)
+	var edge_row: HBoxContainer = HBoxContainer.new()
+	for s: String in NeighbourSystem.SIDES:
+		var chosen_s: String = s
+		var eb: Button = UiTheme.button(s.capitalize(), func() -> void:
+			_conn_side = chosen_s
+			_fill_region())
+		eb.toggle_mode = true
+		eb.button_pressed = _conn_side == s
+		edge_row.add_child(eb)
+	box.add_child(edge_row)
+	if _conn_side.is_empty():
+		return
+	var plan: Dictionary = _world.neighbours.preview_connection(_world, _conn_kind, _conn_side)
+	var path: Array = plan.get("path", []) as Array
+	var price: int = int(plan.get("price", 0))
+	var bridges: int = int(plan.get("bridges", 0))
+	var problem: String = str(plan.get("problem", ""))
+	if not path.is_empty():
+		var start_t: Vector2i = path[0] as Vector2i
+		var end_t: Vector2i = path[path.size() - 1] as Vector2i
+		var bridge_note: String = " (%d bridge tiles)" % bridges if bridges > 0 else ""
+		_text(box, "Route: %s edge (%d,%d) to (%d,%d), %d tiles%s. Price: %s." % [_conn_side, start_t.x, start_t.y, end_t.x, end_t.y, path.size(), bridge_note, UiTheme.money(price)], UiTheme.TEXT, 13)
+	if not problem.is_empty():
+		_text(box, problem, UiTheme.WARN, 13)
+	var pay_btn: Button = UiTheme.button("Pay %s and build" % UiTheme.money(price), func() -> void:
+		if _world.command_bus.buy_connection(_conn_kind, _conn_side):
+			_conn_side = ""
+		_fill_region())
+	pay_btn.disabled = not bool(plan.get("ok", false))
+	box.add_child(pay_btn)
 
 
 # ---------------------------------------------------------------- Trophies
@@ -610,6 +769,8 @@ func _fill_trophies() -> void:
 	var box: VBoxContainer = _tab_boxes["Trophies"] as VBoxContainer
 	_clear(box)
 	var a: AchievementSystem = _world.wide.achievements
+	if _world.cheats.has_used():
+		_text(box, "New achievements are permanently disabled in this city because a cheat was used. Previously earned trophies stay.", UiTheme.WARN)
 	var have: int = 0
 	for d: Dictionary in a.defs:
 		have += 1 if a.is_unlocked(str(d["id"])) else 0

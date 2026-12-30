@@ -19,7 +19,7 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(int(air.get("limit_offices", 0)) == 1500 and int(air.get("limit_shops", 0)) == 500, "The airport raises the office and shop limits")
 	assert_fn.call(int(port.get("limit_industry", 0)) == 1500, "The seaport raises the industry limit")
 	var fallback: int = LandmarkBuilder.get_mesh("unknown", Vector2i(2, 2), 8.0).surface_get_array_len(0)
-	assert_fn.call(LandmarkBuilder.get_mesh("airport", Vector2i(7, 5), 8.0).surface_get_array_len(0) > fallback * 2, "The airport has its own model")
+	assert_fn.call(LandmarkBuilder.get_mesh("airport", Vector2i(20, 12), 8.0).surface_get_array_len(0) > fallback * 2, "The airport has its own model")
 	test_noise(assert_fn)
 	test_junctions(assert_fn)
 	test_overpass(assert_fn)
@@ -32,7 +32,7 @@ static func run(assert_fn: Callable) -> void:
 	test_bend(assert_fn)
 	test_snap(assert_fn)
 	test_retype(assert_fn)
-	assert_fn.call(LandmarkBuilder.get_mesh("seaport", Vector2i(5, 4), 8.0).surface_get_array_len(0) > fallback * 2, "The seaport has its own model")
+	assert_fn.call(LandmarkBuilder.get_mesh("seaport", Vector2i(12, 8), 8.0).surface_get_array_len(0) > fallback * 2, "The seaport has its own model")
 
 
 static func test_noise(assert_fn: Callable) -> void:

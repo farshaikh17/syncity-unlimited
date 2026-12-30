@@ -17,6 +17,17 @@ const NAMES: Array[String] = ["Alder Vale", "Brightwater", "Cedar Point", "Dunmo
 	"Ironbridge", "Juniper Bay", "Kingsford", "Larkspur", "Marlow", "Northgate", "Oakhurst", "Pinecrest", "Quarry Hill", "Redmoor",
 	"Stonebridge", "Thornfield", "Upland", "Verdant", "Westmere", "Yarrow", "Zephyr Cove", "Ashby", "Bramwell", "Copperton"]
 const SKYLINE_BINS: int = 24
+## Compact painted map, stored alongside the optional skyline in the region save.
+const PLAN_SIZE: int = 96
+## Version of the map preview data, not the region or city save format.
+const PLAN_PAINT_VERSION: int = 4
+## A highway and railway may occupy the same downsampled map cell.
+const PLAN_HIGHWAY_RAIL: int = 7
+## Additional footprint shades preserve actual city height and public open space.
+## Codes 0–7 retain their original meanings for old cached region plans.
+const PLAN_MIDRISE: int = 8
+const PLAN_HIGHRISE: int = 9
+const PLAN_OPEN_SPACE: int = 10
 const MAX_SKYLINE_M: float = 90.0
 
 var seed_value: int = 1
@@ -27,10 +38,46 @@ var month: int = 0
 var computer_towns: bool = true
 ## Which landscape new cities are cut from; a region with cities of the player on the first one keeps it.
 var land_version: int = 2
+## Road and rail links the player drew between two plots: {"a": id, "b": id, "kind": "road"|"rail"}, a < b. Saved with the region.
+var links: Array[Dictionary] = []
+## "pack": the older region of many plots (and Mumbai). "nine": nine separate plots with highways and railways between (RegionLayout).
+var layout: String = "pack"
+var cols: int = COLS
+var rows: int = ROWS
+
+
+## The region of nine separate plots on made-up land.
+func generate_nine(p_seed: int) -> void:
+	seed_value = p_seed
+	layout = "nine"
+	land_version = RegionLand.GENERIC_VERSION
+	cols = RegionLayout.CELLS
+	rows = RegionLayout.CELLS
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = p_seed + 4242
+	var pool: Array[String] = NAMES.duplicate()
+	plots.clear()
+	for i: int in range(9):
+		var r: Rect2i = RegionLayout.plot_rect(i)
+		var p: Dictionary = {"rect": r, "class": 2, "size": r.size.x * RegionLand.CELL_TILES, "w": r.size.x * RegionLand.CELL_TILES, "h": r.size.y * RegionLand.CELL_TILES}
+		p["id"] = i
+		p["name"] = pool.pop_at(rng.randi() % pool.size())
+		p["seed"] = p_seed * 131 + i * 977 + 11
+		p["status"] = "free"
+		p["pop"] = 0
+		p["save"] = ""
+		p["skyline"] = PackedFloat32Array()
+		p["exits"] = {"road": 1, "rail": 0}
+		if i in [1, 4, 6]:
+			p["status"] = "town"
+			p["pop"] = rng.randi_range(300, 4000)
+			p["skyline"] = skyline_for_population(int(p["pop"]), int(p["seed"]))
+		plots.append(p)
 
 
 func generate(p_seed: int) -> void:
 	seed_value = p_seed
+	land_version = RegionLand.MUMBAI_VERSION if p_seed == RegionLand.MUMBAI_SEED else 2
 	var attempt: int = 0
 	while true:
 		plots = _pack(p_seed + attempt * 7919)
@@ -43,7 +90,7 @@ func generate(p_seed: int) -> void:
 	for i: int in range(plots.size()):
 		var p: Dictionary = plots[i]
 		p["id"] = i
-		p["name"] = pool.pop_at(rng.randi() % pool.size()) if not pool.is_empty() else "Plot %d" % i
+		p["name"] = pool.pop_at(rng.randi() % pool.size()) if not pool.is_empty() else place_name(i)
 		p["seed"] = p_seed * 131 + i * 977 + 11
 		p["status"] = "free"
 		p["pop"] = 0
@@ -54,6 +101,51 @@ func generate(p_seed: int) -> void:
 			p["status"] = "town"
 			p["pop"] = rng.randi_range(300, 4000)
 			p["skyline"] = skyline_for_population(int(p["pop"]), int(p["seed"]))
+	if land_version == RegionLand.MUMBAI_VERSION:
+		_name_mumbai_plots()
+
+
+## Geographic starting plot names, not invented city populations. Locations use the
+## official MMMOCL Line 2A station coordinates (tender 0002606, p. 6).
+## A plain place name for land that has none (never "Plot 6"): the same name for the same plot every time.
+static func place_name(id: int) -> String:
+	var name: String = NAMES[(id * 11 + 5) % NAMES.size()]
+	return name if id < NAMES.size() else "%s %s" % ["Upper" if (id / NAMES.size()) % 2 == 1 else "Lower", name]
+
+
+## Old regions called empty land "Plot 6": give it a place name.
+func _rename_numbered_plots() -> void:
+	for p: Dictionary in plots:
+		var n: String = str(p.get("name", ""))
+		if str(p.get("status", "")) == "free" and n.begins_with("Plot ") and n.substr(5).strip_edges().is_valid_int():
+			p["name"] = place_name(int(p["id"]))
+
+
+func _name_mumbai_plots() -> void:
+	var locations: Dictionary = {
+		"Andheri": Vector2(19.128594, 72.831075),
+		"Malad": Vector2(19.185114, 72.835797),
+		"Borivali": Vector2(19.231306, 72.840828),
+	}
+	var names: Dictionary = {}
+	for label: String in locations:
+		var coords: Vector2 = locations[label]
+		var at: Vector2i = RegionLand.mumbai_tile(coords.x, coords.y)
+		var id: int = plot_at_cell(at / RegionLand.CELL_TILES)
+		if id >= 0:
+			var labels: PackedStringArray = names.get(id, PackedStringArray())
+			labels.append(label)
+			names[id] = labels
+	var land: RegionLand = RegionLand.new(seed_value, land_version)
+	for p: Dictionary in plots:
+		var id: int = int(p["id"])
+		p["name"] = " / ".join(names[id]) if names.has(id) else place_name(id)
+		# Do not start computer towns in the sea. This doesn't prevent a player
+		# from shaping their own coastline or remove the existing town system.
+		if str(p["status"]) == "town" and land.buildable_share(plot_origin(id), plot_dims(id), 16) < 0.2:
+			p["status"] = "free"
+			p["pop"] = 0
+			p["skyline"] = PackedFloat32Array()
 
 
 ## Turns the towns the computer runs into empty land, or brings them back as they were where the player hasn't built.
@@ -113,7 +205,7 @@ func _pack(p_seed: int) -> Array[Dictionary]:
 
 
 func _fits(taken: Dictionary, at: Vector2i, cells: Vector2i) -> bool:
-	if at.x + cells.x > COLS or at.y + cells.y > ROWS:
+	if at.x + cells.x > cols or at.y + cells.y > rows:
 		return false
 	for yy: int in range(cells.y):
 		for xx: int in range(cells.x):
@@ -147,8 +239,14 @@ func why_not_grow(plot_id: int, side: String) -> String:
 	if plot_id < 0 or plot_id >= plots.size():
 		return ""
 	var strip: Rect2i = _strip(plot_id, side)
-	if not Rect2i(0, 0, COLS, ROWS).encloses(strip):
+	if not Rect2i(0, 0, cols, rows).encloses(strip):
 		return "This is the edge of the region"
+	if layout == "nine":
+		for y: int in range(strip.position.y, strip.end.y):
+			for x: int in range(strip.position.x, strip.end.x):
+				var cell: Vector2i = Vector2i(x, y)
+				if RegionLayout.owner_of(cell) != plot_id:
+					return "The highway and the railway run there. They cannot be built on or moved" if RegionLayout.is_corridor(cell) else "This is the edge of the region"
 	for y: int in range(strip.position.y, strip.end.y):
 		for x: int in range(strip.position.x, strip.end.x):
 			var owner: int = plot_at_cell(Vector2i(x, y))
@@ -188,6 +286,17 @@ func _set_rect(p: Dictionary, rect: Rect2i) -> void:
 func neighbours_of(plot_id: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if plot_id < 0 or plot_id >= plots.size():
+		return out
+	if layout == "nine":
+		# The plots never touch. A neighbour is the next plot along the highway and railway, in the same row or column.
+		var zx: int = plot_id % 3
+		var zy: int = plot_id / 3
+		for entry: Array in [["north", 0, -1], ["south", 0, 1], ["west", -1, 0], ["east", 1, 0]]:
+			var nx: int = zx + int(entry[1])
+			var ny: int = zy + int(entry[2])
+			if nx >= 0 and nx < 3 and ny >= 0 and ny < 3 and ny * 3 + nx < plots.size():
+				var id: int = ny * 3 + nx
+				out.append({"id": id, "side": str(entry[0]), "name": str(plots[id]["name"]), "pop": int(plots[id]["pop"])})
 		return out
 	var r: Rect2i = plots[plot_id]["rect"] as Rect2i
 	var seen: Dictionary = {}
@@ -440,6 +549,57 @@ func collect_owed(world: SimWorld) -> int:
 ## How much of each good the plots around this one can take in a month: kind -> units. A plot that is rich in a thing needs less of it.
 ## Empty when no plot has people (the old flat limit then stays).
 const MARKET_NEED: Dictionary = {"coal": 0.020, "oil": 0.020, "ore": 0.015, "farmland": 0.030, "gas": 0.020, "steel": 0.006, "plastics": 0.006, "electronics": 0.004, "fuel": 0.020, "food": 0.020, "chips": 0.006}
+const ROAD_EXIT_CAPACITY: int = 2500
+const RAIL_EXIT_CAPACITY: int = 3500
+
+
+## The roads and railway stations through which a city reaches the highway and the railway. Cities start with one road exit.
+func exits_of(plot_id: int) -> Dictionary:
+	var e: Dictionary = plots[plot_id].get("exits", {}) as Dictionary
+	return {"road": int(e.get("road", 1)), "rail": int(e.get("rail", 0))}
+
+
+## What the city sends out and takes in over the exits: people and goods on the move, in trips a day.
+func exit_demand(plot_id: int) -> int:
+	return roundi(float(int(plots[plot_id].get("pop", 0))) * 0.5)
+
+
+func exit_capacity(plot_id: int) -> int:
+	var e: Dictionary = exits_of(plot_id)
+	return int(e["road"]) * ROAD_EXIT_CAPACITY + int(e["rail"]) * RAIL_EXIT_CAPACITY
+
+
+## 0 when the exits cope, up to 1 when nearly nothing gets through. Only the exits jam: the highway and railway never do.
+func jam_of(plot_id: int) -> float:
+	var need: int = exit_demand(plot_id)
+	var room: int = exit_capacity(plot_id)
+	if need <= room or need <= 0:
+		return 0.0
+	return clampf(1.0 - float(room) / float(need), 0.0, 1.0)
+
+
+## What trade, commuters and visitors get through the exits of a plot: 1 when free, down to 0.4 when jammed.
+func exit_factor(plot_id: int) -> float:
+	return 1.0 - 0.6 * jam_of(plot_id)
+
+
+func exit_price(plot_id: int, kind: String) -> int:
+	var n: int = int(exits_of(plot_id).get(kind, 0))
+	return (6000 if kind == "road" else 15000) * (n + 1)
+
+
+## Adds an exit. The caller takes the money.
+func add_exit(plot_id: int, kind: String) -> bool:
+	if plot_id < 0 or plot_id >= plots.size() or kind not in ["road", "rail"]:
+		return false
+	var e: Dictionary = exits_of(plot_id)
+	if int(e[kind]) >= 6:
+		return false
+	e[kind] = int(e[kind]) + 1
+	plots[plot_id]["exits"] = e
+	return true
+
+
 func market_capacity(plot_id: int) -> Dictionary:
 	var out: Dictionary = {}
 	var any: bool = false
@@ -455,7 +615,7 @@ func market_capacity(plot_id: int) -> Dictionary:
 		for k: String in MARKET_NEED.keys():
 			var have: int = int(rich.get(k, 0))
 			var need: float = float(people) * float(MARKET_NEED[k]) * (0.5 if have >= 2 else 1.0)
-			out[k] = int(out[k]) + roundi(need)
+			out[k] = int(out[k]) + roundi(need * exit_factor(id))
 	return out if any else {}
 
 
@@ -487,7 +647,7 @@ func worker_market(plot_id: int) -> Dictionary:
 			continue
 		any = true
 		var jobs: int = int(n.get("jobs", 0))
-		openings += roundi(float(jobs) * 0.12)
+		openings += roundi(float(jobs) * 0.12 * exit_factor(int(nb["id"])))
 		seekers += maxi(0, roundi(float(people) * 0.5) - jobs)
 	if not any:
 		return {"openings": -1, "seekers": -1}
@@ -504,8 +664,9 @@ func visit_numbers(plot_id: int) -> Dictionary:
 		if int(n.get("people", 0)) <= 0:
 			continue
 		any = true
-		people += int(n.get("people", 0))
-		goods += roundi(float(n.get("goods", 0)) * 0.5)
+		var open: float = exit_factor(int(nb["id"]))
+		people += roundi(float(n.get("people", 0)) * open)
+		goods += roundi(float(n.get("goods", 0)) * 0.5 * open)
 	return {"people": people if any else -1, "goods": goods if any else -1}
 
 
@@ -528,7 +689,13 @@ func record_city(plot_id: int, city_name: String, pop: int, skyline: PackedFloat
 			other["status"] = "free"
 			other["pop"] = 0
 			other["save"] = ""
-			other["name"] = "Plot %d" % i
+			other["name"] = place_name(i)
+			other.erase("plan")
+			other.erase("plan_saved_at")
+			other.erase("plan_version")
+			other.erase("plan_population")
+			other.erase("plan_route_edges")
+			other.erase("plan_route_rect")
 	var p: Dictionary = plots[plot_id]
 	p["status"] = "player"
 	p["name"] = city_name
@@ -563,8 +730,8 @@ func contribute(plot_id: int, amount: int) -> int:
 	return put
 
 
-## What the plots next door tell this city, the same for the game and for the long test: trade, supply, markets, air, visitors,
-## workers and the road, power and water crossings.
+## What the plots next door tell this city: trade only (supply, markets, visitors, workers, resources).
+## Each city stands alone — no smoke, noise, roads, power lines or pipes cross a border.
 func apply_to_world(world: SimWorld) -> void:
 	var plot_id: int = world.wide.plot_id
 	for nb: Dictionary in neighbours_of(plot_id):
@@ -580,7 +747,7 @@ func apply_to_world(world: SimWorld) -> void:
 	for what: String in TRADED:
 		world.wide.region_exports[what] = sold_by(plot_id, what)
 	world.wide.market_capacity = market_capacity(plot_id) if computer_towns else {}
-	world.wide.air_drift = air_drift(plot_id)
+	world.wide.air_drift = 0.0
 	var visit: Dictionary = visit_numbers(plot_id)
 	world.wide.visitor_pool = int(visit["people"])
 	world.wide.goods_demand = int(visit["goods"]) if computer_towns else -1
@@ -590,7 +757,6 @@ func apply_to_world(world: SimWorld) -> void:
 	var market: Dictionary = worker_market(plot_id)
 	world.wide.neighbour_openings = int(market["openings"])
 	world.wide.neighbour_seekers = int(market["seekers"])
-	apply_ports(world, plot_id)
 	world.wide.region_demand = resource_demand(plot_id)
 	if world.wide.resources.richness.is_empty() and not world.wide.resources.has_layers():
 		world.wide.resources.richness = plot_richness(plot_id)
@@ -626,7 +792,258 @@ func record_world(world: SimWorld, save_path: String) -> void:
 			mega.erase(project) # bulldozed
 	set_ports(world.wide.plot_id, collect_ports(world, world.wide.plot_id))
 	record_city(world.wide.plot_id, world.city_name, world.demand_model.pop_total, RegionMap.skyline_from_world(world), save_path, RegionMap.stats_of(world))
+	if id >= 0 and id < plots.size():
+		plots[id]["plan"] = plan_from_world(world)
+		# Only a city cut from this region can give exact geographical
+		# border positions. Standalone maps are scaled to fit their plot.
+		var edges: Dictionary = _route_edges(world.road_graph, world.transit.tracks, Vector2i(world.width, world.height))
+		_set_preview_edges(id, edges, world.wide.land_from_region and world.wide.region_seed == seed_value and Vector2i(world.width, world.height) == plot_dims(id))
+		plots[id]["plan_version"] = PLAN_PAINT_VERSION
+		# A live snapshot supersedes older saved previews. Do not let the
+		# title screen subsequently rewind the city to its previous autosave.
+		plots[id]["plan_saved_at"] = Time.get_unix_time_from_system()
+		plots[id].erase("plan_population")
 	update_imports(world)
+
+
+## A compact top-down record of actual terrain, building footprints, highways and railway.
+## Painting from tiles keeps the main menu cheap even with many saved cities.
+static func plan_from_world(world: SimWorld) -> PackedByteArray:
+	return _paint_plan(world.terrain, [world.buildings, world.services.service_buildings, world.utilities.utility_buildings], world.road_graph, world.transit.tracks)
+
+
+## A region preview and its Go to city action must refer to the same city.
+## Legacy saves can have unset region/plot IDs; the recorded path and name
+## identify those saves. An explicitly different region or plot never matches.
+func _matches_plot_save(plot_id: int, data: Dictionary) -> bool:
+	if data.is_empty() or str(data.get("city_name", "")) != str(plots[plot_id]["name"]):
+		return false
+	var runtime: Dictionary = data.get("runtime", {})
+	var wide: Dictionary = runtime.get("wide", {})
+	return int(wide.get("region_seed", 0)) in [0, seed_value] and int(wide.get("plot_id", -1)) in [-1, plot_id]
+
+
+## Read the newest matching save for this plot, not just the newest filename.
+## Do not bind the city until its identity has been checked.
+func load_plot_city(plot_id: int) -> SimWorld:
+	if plot_id < 0 or plot_id >= plots.size():
+		return null
+	var p: Dictionary = plots[plot_id]
+	var path: String = str(p.get("save", ""))
+	if str(p["status"]) != "player" or path.is_empty():
+		return null
+	for candidate: String in SaveFiles.newest_paths(path):
+		var data: Dictionary = SaveLoad.read_city_data(candidate)
+		if not _matches_plot_save(plot_id, data):
+			continue
+		var city: SimWorld = SaveLoad.load_from_dict(data)
+		if city != null:
+			# A linked legacy save must stay on the selected plot, rather
+			# than being assigned a different free plot by WorldHost.
+			city.wide.region_seed = seed_value
+			city.wide.plot_id = plot_id
+			return city
+	return null
+
+
+## Fill a missing preview or refresh one older than a matching saved city, without
+## ticking, binding or rewriting that city. Keep a known newer live plan or the old
+## real skyline when no usable newer snapshot exists. The timestamp and population
+## are optional preview metadata; the region's trade/settlement numbers are untouched.
+func backfill_plot_plan(plot_id: int) -> bool:
+	if plot_id < 0 or plot_id >= plots.size():
+		return false
+	var p: Dictionary = plots[plot_id]
+	var old: PackedByteArray = p.get("plan", PackedByteArray())
+	var path: String = str(p.get("save", ""))
+	if str(p["status"]) != "player" or path.is_empty():
+		return false
+	var known_at: float = float(p.get("plan_saved_at", 0.0)) if old.size() == PLAN_SIZE * PLAN_SIZE else 0.0
+	for candidate: String in SaveFiles.newest_paths(path):
+		var header: Dictionary = SaveLoad.read_header(candidate)
+		var saved_at: float = float(header.get("saved_at", 0.0))
+		# Old JSON or old region files with no timestamp can still be decoded.
+		if known_at > 0.0 and (saved_at < known_at or (saved_at == known_at and int(p.get("plan_version", 1)) >= PLAN_PAINT_VERSION)):
+			continue
+		var data: Dictionary = SaveLoad.read_city_data(candidate)
+		if not _matches_plot_save(plot_id, data):
+			continue
+		var edges: Dictionary = {}
+		var plan: PackedByteArray = plan_from_saved_data(data, edges)
+		if plan.size() == PLAN_SIZE * PLAN_SIZE:
+			p["plan"] = plan
+			var wide: Dictionary = (data.get("runtime", {}) as Dictionary).get("wide", {})
+			var dims: Vector2i = Vector2i(int(data.get("width", 0)), int(data.get("height", 0)))
+			var rect: Rect2i = wide.get("land_rect", Rect2i())
+			_set_preview_edges(plot_id, edges, bool(wide.get("land_from_region", false)) and int(wide.get("region_seed", 0)) == seed_value and int(wide.get("plot_id", -1)) == plot_id and dims == plot_dims(plot_id) and (not rect.has_area() or rect == p["rect"]))
+			p["plan_version"] = PLAN_PAINT_VERSION
+			p["plan_saved_at"] = saved_at
+			if header.has("population"):
+				p["plan_population"] = int(header["population"])
+			else:
+				p.erase("plan_population")
+			return true
+	return false
+
+
+## Only decode data required by the map: height samples, footprint records, road IDs,
+## railway tiles. No simulation systems or routing graph are initialized.
+static func plan_from_saved_data(data: Dictionary, out_edges: Dictionary = {}) -> PackedByteArray:
+	var w: int = int(data.get("width", 0))
+	var h: int = int(data.get("height", 0))
+	if w <= 0 or h <= 0:
+		return PackedByteArray()
+	var layers: Dictionary = data.get("layers", {})
+	var heights: PackedFloat32Array = SaveLoad._bytes(layers.get("terrain")).to_float32_array()
+	var roads: PackedByteArray = SaveLoad._bytes(layers.get("roads"))
+	if heights.size() != (w + 1) * (h + 1) or roads.size() != w * h:
+		return PackedByteArray()
+	var terrain_cfg: Dictionary = Tuning.load_from_file().get("terrain", {})
+	var terrain: TerrainMap = TerrainMap.new(w, h, 8.0, 32, float(terrain_cfg.get("sea_level", 0.0)))
+	terrain.heights = heights
+	var items: Array[Dictionary] = []
+	for key: String in ["buildings", "service_buildings", "utility_buildings"]:
+		items.append(SaveLoad._restore_items(data.get(key, {})))
+	# Use the existing road graph's read-only span queries, without building
+	# a routing graph or allocating a map-sized road layer.
+	var road_graph: RoadGraph = RoadGraph.new(1, 1)
+	var road_defs: Dictionary = road_graph.road_defs
+	var by_id: Dictionary = {}
+	for kind: String in road_defs:
+		by_id[int((road_defs[kind] as Dictionary).get("id", 0))] = kind
+	for i: int in range(roads.size()):
+		if roads[i] > 0 and by_id.has(int(roads[i])):
+			road_graph.road_tiles[Vector2i(i % w, i / w)] = by_id[int(roads[i])]
+	var runtime: Dictionary = data.get("runtime", {})
+	var extras: Dictionary = runtime.get("road_extras", {})
+	road_graph.extras.span = extras.get("span", {})
+	road_graph.extras.levels = extras.get("levels", {})
+	var transit: Dictionary = runtime.get("transit", {})
+	out_edges.merge(_route_edges(road_graph, transit.get("tracks", {}), Vector2i(w, h)), true)
+	return _paint_plan(terrain, items, road_graph, transit.get("tracks", {}))
+
+
+## Exact boundary tiles, separate from the 96x96 downsampled paint.
+## A route tile touching an edge does not prove a cross-border link.
+static func _route_edges(roads: RoadGraph, tracks: Dictionary, dims: Vector2i) -> Dictionary:
+	var highway: Array[Vector2i] = []
+	var rail: Dictionary = {}
+	for tile: Vector2i in roads.road_tiles:
+		if _on_plot_edge(tile, dims) and RoadGraph.is_highway(roads.get_road_type(tile)):
+			highway.append(tile)
+	for mode: String in TransitSystem.RAILWAY_MODES:
+		for tile: Vector2i in tracks.get(mode, {}):
+			if _on_plot_edge(tile, dims):
+				rail[tile] = true
+	var train: Array[Vector2i] = []
+	train.assign(rail.keys())
+	return {"highway": highway, "rail": train}
+
+
+static func _on_plot_edge(tile: Vector2i, dims: Vector2i) -> bool:
+	return Rect2i(Vector2i.ZERO, dims).has_point(tile) and (tile.x == 0 or tile.y == 0 or tile.x == dims.x - 1 or tile.y == dims.y - 1)
+
+
+func _set_preview_edges(id: int, edges: Dictionary, aligned: bool) -> void:
+	var p: Dictionary = plots[id]
+	if aligned:
+		p["plan_route_edges"] = edges
+		p["plan_route_rect"] = p["rect"]
+	else:
+		p.erase("plan_route_edges")
+		p.erase("plan_route_rect")
+
+
+## Project only recorded route ends belonging to aligned neighbour plots.
+## Unlike ports_into(), these are display metadata and never lay a stub.
+func preview_route_entries(plot_id: int) -> Dictionary:
+	var out: Dictionary = {"highway": [], "rail": []}
+	if plot_id < 0 or plot_id >= plots.size():
+		return out
+	var origin: Vector2i = plot_origin(plot_id)
+	var mine: Rect2i = Rect2i(origin, plot_dims(plot_id))
+	for nb: Dictionary in neighbours_of(plot_id):
+		var other: int = int(nb["id"])
+		var p: Dictionary = plots[other]
+		if str(p["status"]) != "player" or p.get("plan_route_rect") != p["rect"]:
+			continue
+		var edges: Dictionary = p.get("plan_route_edges", {})
+		var other_origin: Vector2i = plot_origin(other)
+		var other_dims: Vector2i = plot_dims(other)
+		for kind: String in ["highway", "rail"]:
+			for tile: Vector2i in edges.get(kind, []):
+				if not _on_plot_edge(tile, other_dims):
+					continue
+				var g: Vector2i = other_origin + tile
+				for delta: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+					var into: Vector2i = g + delta
+					if mine.has_point(into) and not out[kind].has(into - origin):
+						out[kind].append(into - origin)
+	return out
+
+
+static func _paint_plan(terrain: TerrainMap, groups: Array[Dictionary], roads: RoadGraph, tracks: Dictionary) -> PackedByteArray:
+	var plan: PackedByteArray = PackedByteArray()
+	plan.resize(PLAN_SIZE * PLAN_SIZE)
+	var w: int = terrain.width
+	var h: int = terrain.height
+	for y: int in range(PLAN_SIZE):
+		for x: int in range(PLAN_SIZE):
+			var height: float = terrain.get_tile_height(x * w / PLAN_SIZE, y * h / PLAN_SIZE)
+			plan[y * PLAN_SIZE + x] = 1 if height < terrain.sea_level else (2 if height > 12.0 else 0)
+	for items: Dictionary in groups:
+		for value: Variant in items.values():
+			var b: Dictionary = value as Dictionary
+			var origin: Vector2i = b["origin"] as Vector2i
+			var size: Vector2i = b["size"] as Vector2i
+			var lo: Vector2i = Vector2i(origin.x * PLAN_SIZE / w, origin.y * PLAN_SIZE / h)
+			var hi: Vector2i = Vector2i(ceili(float(origin.x + size.x) * PLAN_SIZE / w), ceili(float(origin.y + size.y) * PLAN_SIZE / h))
+			var height_m: float = float(b.get("height_m", 0.0))
+			var shade: int = 3
+			if str(b.get("category", "")) == "park":
+				shade = PLAN_OPEN_SPACE
+			elif height_m >= 30.0:
+				shade = PLAN_HIGHRISE
+			elif height_m >= 12.0:
+				shade = PLAN_MIDRISE
+			for y: int in range(maxi(0, lo.y), mini(PLAN_SIZE, hi.y)):
+				for x: int in range(maxi(0, lo.x), mini(PLAN_SIZE, hi.x)):
+					var i: int = y * PLAN_SIZE + x
+					var old: int = int(plan[i])
+					# Several footprints may share a single sample. Keep the tallest
+					# recorded building, and paint open space only in unused samples.
+					if old <= 2 or old == PLAN_OPEN_SPACE or (shade != PLAN_OPEN_SPACE and shade > old):
+						plan[i] = shade
+	for tile: Vector2i in roads.road_tiles:
+		_paint_plan_tile(plan, terrain, tile, 4 if RoadGraph.is_highway(roads.get_road_type(tile)) else 5)
+	# At a crossing the ground road owns the tile. The real bridge/tunnel
+	# continues through a span stored separately, just as in the road mesh.
+	for tile_v: Variant in roads.extras.span:
+		if not tile_v is Vector2i:
+			continue
+		var tile: Vector2i = tile_v
+		var axis: int = int(roads.extras.span[tile])
+		if axis < 0 or axis >= RoadGraph.DIRS.size():
+			continue
+		var flanks: Array[Vector2i] = roads.span_flanks(tile)
+		if not flanks.is_empty():
+			_paint_plan_tile(plan, terrain, tile, 4 if RoadGraph.is_highway(roads.get_road_type(flanks[0])) else 5)
+	for mode: String in TransitSystem.RAILWAY_MODES:
+		for tile: Vector2i in tracks.get(mode, {}):
+			_paint_plan_tile(plan, terrain, tile, 6)
+	return plan
+
+
+static func _paint_plan_tile(plan: PackedByteArray, terrain: TerrainMap, tile: Vector2i, color: int) -> void:
+	if terrain.in_tile_bounds(tile.x, tile.y):
+		var x: int = tile.x * PLAN_SIZE / terrain.width
+		var y: int = tile.y * PLAN_SIZE / terrain.height
+		# Do not let a minor road hide a highway or railway in the same sample cell.
+		var old: int = int(plan[y * PLAN_SIZE + x])
+		if (old == 4 and color == 6) or (old == 6 and color == 4):
+			plan[y * PLAN_SIZE + x] = PLAN_HIGHWAY_RAIL
+		elif old != PLAN_HIGHWAY_RAIL and old != 6 and (old != 4 or color == 6):
+			plan[y * PLAN_SIZE + x] = color
 
 
 ## Other towns grow a little each month, with their own random numbers.
@@ -673,11 +1090,32 @@ static func skyline_for_population(pop: int, p_seed: int) -> PackedFloat32Array:
 	return bins
 
 
+func link_index(a: int, b: int, kind: String) -> int:
+	var lo: int = mini(a, b)
+	var hi: int = maxi(a, b)
+	for i: int in range(links.size()):
+		if int(links[i]["a"]) == lo and int(links[i]["b"]) == hi and str(links[i]["kind"]) == kind:
+			return i
+	return -1
+
+
+## Draws a link between two plots, or takes it away when it is already there. Returns true when it was added.
+func toggle_link(a: int, b: int, kind: String) -> bool:
+	if a == b or a < 0 or b < 0 or a >= plots.size() or b >= plots.size() or kind not in ["road", "rail"]:
+		return false
+	var at: int = link_index(a, b, kind)
+	if at >= 0:
+		links.remove_at(at)
+		return false
+	links.append({"a": mini(a, b), "b": maxi(a, b), "kind": kind})
+	return true
+
+
 func to_dict() -> Dictionary:
 	var arr: Array = []
 	for p: Dictionary in plots:
 		arr.append(p.duplicate(true))
-	return {"seed": seed_value, "plots": arr, "current": current_plot, "month": month, "computer_towns": computer_towns, "land_version": land_version, "project_funded": project_funded, "project_players": project_players.duplicate(), "mega": mega.duplicate()}
+	return {"seed": seed_value, "plots": arr, "current": current_plot, "month": month, "computer_towns": computer_towns, "land_version": land_version, "project_funded": project_funded, "project_players": project_players.duplicate(), "mega": mega.duplicate(), "links": links.duplicate(true), "layout": layout, "cols": cols, "rows": rows}
 
 
 func from_dict(d: Dictionary) -> void:
@@ -691,8 +1129,17 @@ func from_dict(d: Dictionary) -> void:
 	project_funded = int(d.get("project_funded", 0))
 	project_players = (d.get("project_players", {}) as Dictionary).duplicate()
 	mega = (d.get("mega", {}) as Dictionary).duplicate()
+	layout = str(d.get("layout", "pack"))
+	cols = int(d.get("cols", COLS))
+	rows = int(d.get("rows", ROWS))
+	links.clear()
+	for l_v: Variant in (d.get("links", []) as Array):
+		var l: Dictionary = l_v as Dictionary
+		if l.has("a") and l.has("b") and str(l.get("kind", "")) in ["road", "rail"]:
+			links.append({"a": int(l["a"]), "b": int(l["b"]), "kind": str(l["kind"])})
 	for p: Dictionary in plots:
 		_set_dims(p)
+	_rename_numbered_plots()
 	# A region saved before V3-500 moves to the varied landscape only while the player has no city on it.
 	var built: bool = plots.any(func(p: Dictionary) -> bool: return str(p.get("status", "")) == "player")
 	land_version = int(d.get("land_version", 1 if built else 2))
@@ -731,8 +1178,14 @@ static func load_or_create(region_seed: int) -> RegionMap:
 		var parsed: Variant = bytes_to_var(file.get_buffer(file.get_length()))
 		if parsed is Dictionary and not ((parsed as Dictionary).get("plots", []) as Array).is_empty():
 			r.from_dict(parsed as Dictionary)
-			return r
-	r.generate(region_seed)
+			# An older region of many plots that holds no city of the player's gives way to the nine-plot region.
+			if r.layout != "pack" or region_seed == RegionLand.MUMBAI_SEED or r.player_cities() > 0:
+				return r
+			r = RegionMap.new()
+	if region_seed == RegionLand.MUMBAI_SEED:
+		r.generate(region_seed)
+	else:
+		r.generate_nine(region_seed)
 	return r
 
 

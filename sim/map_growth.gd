@@ -41,6 +41,33 @@ static func why_not(world: SimWorld, side: String, region: RegionMap) -> String:
 	return ""
 
 
+## Full status for one map side: whether it can be bought, its price, the plain reason when it can't,
+## and whether growth stopped at a neighbouring city (where another connection can be bought instead).
+static func side_info(world: SimWorld, side: String, region: RegionMap) -> Dictionary:
+	var cost: int = price(world, side) if SIDES.has(side) else 0
+	var why: String = why_not(world, side, region)
+	var blocked_by_city: bool = false
+	if region != null and world.wide.land_from_region and SIDES.has(side):
+		var taken: String = region.why_not_grow(world.wide.plot_id, side)
+		blocked_by_city = not taken.is_empty() and taken != "This is the edge of the region"
+	return {
+		"side": side,
+		"can_buy": why.is_empty(),
+		"price": cost,
+		"reason": why,
+		"blocked_by_city": blocked_by_city,
+		"can_buy_connection": blocked_by_city,
+	}
+
+
+## Status for all four map edges in order: north, east, south, west.
+static func sides_summary(world: SimWorld, region: RegionMap) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for side: String in SIDES:
+		out.append(side_info(world, side, region))
+	return out
+
+
 ## The same city on a larger map. The old world must not be used any more. Money and the region are up to the caller.
 ## `region_origin` is where the old map started on the region's landscape; it only counts for a city built on region land.
 static func grow(world: SimWorld, side: String, region_origin: Vector2i = Vector2i.ZERO) -> SimWorld:
@@ -118,14 +145,52 @@ static func _run_on(world: SimWorld, side: String, by: Vector2i, roads: Array[Ve
 	var out: Vector2i = _outward(side)
 	var funds: int = world.funds
 	for t: Vector2i in roads:
-		world.funds = 1000000000
-		world.command_bus.place_road(t + by, t + by + out * STRIP, world.road_graph.get_road_type(t + by))
+		var moved: Vector2i = t + by
+		if CityStart.is_historic_highway(world, moved):
+			var ext: Array[Vector2i] = []
+			for step: int in range(1, STRIP + 1):
+				ext.append(moved + out * step)
+			CityStart.place_highway_corridor(world, ext, true)
+		else:
+			world.funds = 1000000000
+			world.command_bus.place_road(moved, moved + out * STRIP, world.road_graph.get_road_type(moved))
 	for line: Array in [[power, "power_line"], [water, "water_pipe"]]:
 		for t: Vector2i in (line[0] as Array[Vector2i]):
 			for step: int in range(1, STRIP + 1):
 				world.funds = 1000000000
 				world.utilities.place_utility(t + by + out * step, str(line[1]), world)
+	_extend_external_rails(world, side, out)
 	world.funds = funds
+
+
+static func _extend_external_rails(world: SimWorld, side: String, out: Vector2i) -> void:
+	var mode_tracks: Dictionary = world.transit.tracks.get("train", {}) as Dictionary
+	var changed: bool = false
+	for r: Dictionary in world.transit.external_rails:
+		if str(r.get("side", "")) != side:
+			continue
+		var path: Array = r.get("path", []) as Array
+		if path.is_empty():
+			continue
+		var anchor: Vector2i = path[0] as Vector2i
+		var is_hist: bool = bool(r.get("historic", false))
+		var prefix: Array[Vector2i] = []
+		for step: int in range(STRIP, 0, -1):
+			var pt: Vector2i = anchor + out * step
+			prefix.append(pt)
+			world.wide.set_forest(pt, false)
+			mode_tracks[pt] = int(mode_tracks.get(pt, 0)) + 1
+			if is_hist:
+				world.transit.historic_rail[pt] = true
+		var merged: Array[Vector2i] = []
+		merged.append_array(prefix)
+		for pt_v: Variant in path:
+			merged.append(pt_v as Vector2i)
+		r["path"] = merged
+		changed = true
+	if changed:
+		world.transit.tracks["train"] = mode_tracks
+		world.transit._revision += 1
 
 
 ## Level ground from the old edge tile `from` (on the new map) outwards, at the height the road has there.

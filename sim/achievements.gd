@@ -25,7 +25,7 @@ func _init(extra: Array[Dictionary] = []) -> void:
 
 func evaluate(world: SimWorld) -> void:
 	# A city that has used a cheat earns nothing more.
-	if world.cheats.used:
+	if world.cheats.has_used():
 		return
 	for d: Dictionary in defs:
 		var id: String = str(d["id"])
@@ -44,6 +44,15 @@ func _met(world: SimWorld, d: Dictionary) -> bool:
 		var want: float = world.wide.stat(world, str(c[2]).trim_prefix("@")) if str(c[2]).begins_with("@") else float(c[2])
 		if not ScenarioSystem.compare(world.wide.stat(world, str(c[0])), str(c[1]), want):
 			return false
+	return true
+
+
+## Scenario completion is still valid practice, but cannot award a trophy in a cheat city.
+func award_scenario(world: SimWorld, id: String) -> bool:
+	var trophy: String = "scenario:" + id
+	if world.cheats.has_used() or unlocked.has(trophy):
+		return false
+	unlocked.append(trophy)
 	return true
 
 

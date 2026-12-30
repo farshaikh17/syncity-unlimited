@@ -20,7 +20,7 @@
   },
   "modes": {
     "bus": {
-      "name": "Bus", "on_road": true, "min_stops": 2, "color": "#e8873a",
+      "name": "Bus", "on_road": true, "min_stops": 2, "physical_stop_gap_tiles": 2, "color": "#e8873a",
       "stop_cost": 150, "track_cost": 0, "vehicle_cost": 6000,
       "stop_upkeep": 15, "track_upkeep": 0, "vehicle_upkeep": 380,
       "capacity": 45, "speed_kph": 0, "road_factor": 1.15, "dwell_min": 0.4,

@@ -28,7 +28,10 @@ static func stop(st: SurfaceTool, mode: String, at: Vector3, along: Vector3, out
 			box(st, xf, Vector3(0.0, 0.41, -0.9), Vector3(7.6, 0.05, 0.2), EDGE)
 			_shelter(st, xf * Transform3D(Basis.IDENTITY, Vector3(-1.7, 0.3, 0.1)), 3.4, col)
 			_shelter(st, xf * Transform3D(Basis.IDENTITY, Vector3(1.9, 0.3, 0.1)), 2.6, col)
+			# Bright roof and tall sign read at normal camera distance, without widening the platform.
+			box(st, xf, Vector3(0.0, 3.14, 0.15), Vector3(7.1, 0.12, 1.55), Color("#edbf43"))
 			_sign(st, xf, Vector3(3.6, 0.3, -0.5), col)
+			box(st, xf, Vector3(3.6, 3.9, -0.5), Vector3(0.95, 0.50, 0.22), Color("#edbf43"))
 		"metro":
 			_metro(st, xf, col)
 		"train", "highspeed":

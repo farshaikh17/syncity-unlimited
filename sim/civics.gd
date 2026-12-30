@@ -257,7 +257,7 @@ func _step_dirty_water(world: SimWorld, pop: float) -> void:
 			continue
 		sewage_made += float(int(b.get("water_use", 1)))
 	# Treatment capacity, shared like water capacity.
-	sewage_capacity = world.utilities.sum_flag("cleans_sewage") * 1600.0 * world.budget.get_funding("water")
+	sewage_capacity = world.utilities.staffed_flag("cleans_sewage") * 1600.0 * world.budget.get_funding("water")
 	# A small town manages its own sewage; the warning and penalty start once the city is bigger.
 	var s_cfg: Dictionary = world.tuning.get("sewage", {}) as Dictionary
 	var exempt: float = float(s_cfg.get("free_until_population", 2000.0))

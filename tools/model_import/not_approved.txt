@@ -1,0 +1,18 @@
+# Models the owner (Safar) has NOT approved, one pattern per line: "pattern  # why". The import leaves these out and says so in
+# the report. A pattern is matched against the model id (shell style: * means anything). Remove a line when he approves the model.
+# Source: docs/APPROVED-MODELS.md.
+x10_mansion_*            # high-wealth mansions: textures wrong and buildings too small (rejected 29 Dec evening)
+x11_tower_*              # slim high-wealth towers: textures not enough (rejected 29 Dec evening)
+x9_lotus_observatory     # does not look like a lotus observatory (SC-85, rejected 29 Dec evening)
+*suspension_bridge*      # suspension bridges look childish (L5-23, rejected 29 Dec evening)
+l5_23_*                  # suspension bridges (L5-23, rejected 29 Dec evening)
+utility_water_pumping_station  # being redone (30 Dec evening)
+utility_garbage_dump     # being redone (30 Dec evening)
+mid_rise_apartments_v3   # too little texture, bad trees: keep the approved v2 or the redo
+villa_with_garden_v3     # too little texture, bad trees: keep the approved v2
+brick_cottage_v2        # replaced by approved v3 (28 Dec late)
+bakery_and_cafe_v2      # replaced by approved v3 (28 Dec late)
+small_office_v2         # replaced by approved v3 (28 Dec late)
+warehouse_v2            # replaced by approved v3 (28 Dec late)
+wheat_field_v2          # replaced by approved v3 (28 Dec late)
+winery_v2               # replaced by approved v3 (28 Dec late)

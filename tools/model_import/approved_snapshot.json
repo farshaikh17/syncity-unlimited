@@ -1,0 +1,2014 @@
+{
+  "source_commit": "08770076573e464e3552a8d5ea0f56f304d2006a",
+  "verdict_commit": "980cf7bd1ca99b16916a87faeaa4c7da111b353f",
+  "models": {
+    "brick_cottage_v3": {
+      "folder": "homes",
+      "blobs": {
+        "far": "21c032539dd15608f071f23067cc962314600ff1",
+        "mid": "2e656661a5ad3b6aa007ebb52ba868a0593da55f",
+        "near": "168f04f08a899633c9c2b068ed3959a75ea5836c"
+      }
+    },
+    "construction_midrise_block_v2_sample": {
+      "folder": "homes",
+      "blobs": {
+        "far": "963a036dfdb7997a1d6076815f479de91d1bd48c",
+        "mid": "99120435ada92ed6d6e774896ad4c05c069f4800",
+        "near": "b3cda8f3435aa3fafa437f2ba55d00ad0aba0b9c"
+      }
+    },
+    "construction_small_home_v2_sample": {
+      "folder": "homes",
+      "blobs": {
+        "far": "b4be0953aa35c4ab27700bfb3500b974c89fb371",
+        "mid": "f5f8a4a9759a7c8abd9d87fec622f7323642c65b",
+        "near": "66f99a7c658c2e6f4329f0b3fee85323462122e5"
+      }
+    },
+    "damaged_home_v2_sample": {
+      "folder": "homes",
+      "blobs": {
+        "far": "24d61fec25b134f0a267fbb98cb6c310faff3514",
+        "mid": "78d31843a5930b82ef8bb3d244427e1a3b308e55",
+        "near": "8cf03572f38eaff95f6ddbff0e50157044872b04"
+      }
+    },
+    "l2_15_luxury_flats_champagne_twins": {
+      "folder": "homes",
+      "blobs": {
+        "far": "e89e6fd8af241d2b31b1fffb5dd1f91c3291ade4",
+        "mid": "9030a1c4682faa126cb2e0ad8821b66349662070",
+        "near": "53f69b023df3631852a06d1c26c63d9f27ba87a9"
+      }
+    },
+    "l2_15_luxury_flats_emerald_terraces": {
+      "folder": "homes",
+      "blobs": {
+        "far": "8680e003ea40d692ad36aa8420608cc2ee0d8663",
+        "mid": "978e4d7c93560ac46ed816c9452a88f912479e45",
+        "near": "0aaafcb8dd409b18e2a585581877cfd4de7bd14a"
+      }
+    },
+    "l2_15_luxury_flats_pearl_crescent": {
+      "folder": "homes",
+      "blobs": {
+        "far": "0b574c51dfa9d178ae819c4146ec0aacc31c96d7",
+        "mid": "f536aa9f445a0c12babf45765a4ea4ea169ba4a7",
+        "near": "4b239caa7e5b47f6a2b7fdd304da4077a45bb7bf"
+      }
+    },
+    "mid_rise_apartments_v2": {
+      "folder": "homes",
+      "blobs": {
+        "far": "acaae1f124345189d940c5c8c7dc67c8f4863ae3",
+        "mid": "0d21173aab3133600d242a26f55ecacf0c4991b8",
+        "near": "55f0983a0e9301d19fc237c255c5fdfddf890bd9"
+      }
+    },
+    "mid_rise_apartments_v3_redo": {
+      "folder": "homes",
+      "blobs": {
+        "far": "bc0175cb6fbaaecb9038d37b4bff023a2372e674",
+        "mid": "d31af59a841de1af5a05ebccaeb41fa3e83c289e",
+        "near": "c80885182f21f5e21cbcdb5d8680213b56185095"
+      }
+    },
+    "villa_with_garden_v2": {
+      "folder": "homes",
+      "blobs": {
+        "far": "43f2f2bf818ee92caa45657b9473be64f33195dd",
+        "mid": "9c9c8cf4eee3a3b8194899c05475126f492db534",
+        "near": "7e4807aaf37d4bf1b48854f9527ff8e144b423a0"
+      }
+    },
+    "w14_home_colonial": {
+      "folder": "homes",
+      "blobs": {
+        "far": "1f5ef12912ea2b53422abb4cb44b93c0e792ac37",
+        "mid": "76ce35cf4d1aac543dab8b280009372b881b6f5c",
+        "near": "bbd71e139f70313dbbb7d30a17e941ca536d77f9"
+      }
+    },
+    "w14_home_contemporary": {
+      "folder": "homes",
+      "blobs": {
+        "far": "dcf6751dffd2dbd2d69f20f45c35980f146beeb5",
+        "mid": "0544569b5996c4e31d8893da2d0c6c77f367811b",
+        "near": "be9d9b1a644e4970c61a7e3959f10621442f4dc9"
+      }
+    },
+    "w14_home_craftsman": {
+      "folder": "homes",
+      "blobs": {
+        "far": "4f4c84f647b067db9365297a59237f769c8504a8",
+        "mid": "e4665b2aa71d39e22230b509c8f63f8acaea39f6",
+        "near": "4df25d5df7e92b3cede061be7eee604eeae92447"
+      }
+    },
+    "w14_home_mediterranean": {
+      "folder": "homes",
+      "blobs": {
+        "far": "2da0a0173c3676324f7e22f4e025c1775afacfa3",
+        "mid": "b4e17853280eb74ec196a074fa4b4e3312ee2ea1",
+        "near": "267d2d08992fcc0f6ef8c8ed183863b3131d8d8a"
+      }
+    },
+    "w14_home_nordic_timber": {
+      "folder": "homes",
+      "blobs": {
+        "far": "7b696e19fc40d411839a6a83fed0e8d6925c269b",
+        "mid": "33ae89adfa6eb9033d0bff1743aa6b8f8366c7b4",
+        "near": "dff5e16d9b300cdcc1741e745b7366070b4a7eb3"
+      }
+    },
+    "w14_home_split_level": {
+      "folder": "homes",
+      "blobs": {
+        "far": "3d35fb32a91363a281757195e984a4b7723cb76a",
+        "mid": "b12983a5a6c7c7d4feea9b973fd8af49d3141ea0",
+        "near": "361ec5bcaac6338f7341551e1bf44fcc7bf823a2"
+      }
+    },
+    "brick_kilns_v2_tunnel": {
+      "folder": "industry",
+      "blobs": {
+        "far": "afe0a5a2e4d88b41715cc3b8279d8d804b1b7738",
+        "mid": "a61ab40fd81cbbcbab24a24e778dce022b457c67",
+        "near": "26d82b45f407e449976c10da0711b74dc58082f9"
+      }
+    },
+    "car_factory_v2_ev_hub": {
+      "folder": "industry",
+      "blobs": {
+        "far": "9b35e4b9a1589ddc6fa8c4197352ac296e27d899",
+        "mid": "e99afab67c48ba1b84bb97f78f47d4d89a6d4aaa",
+        "near": "229aeededa4cffdf9ca4aae3cb79b8b6b8ccefe4"
+      }
+    },
+    "cement_plant_v2_kiln": {
+      "folder": "industry",
+      "blobs": {
+        "far": "75d101d17859b25b9a14b30d840761d213b3ea73",
+        "mid": "b028a73ba835de9a605e7503c8f98527292ee5bc",
+        "near": "c92499343ac2187d4d7c82dda2416fece7af24ba"
+      }
+    },
+    "chemical_plant_v2_refining": {
+      "folder": "industry",
+      "blobs": {
+        "far": "96bf341a388e0b8adc1d26a84dd6943c05adcb88",
+        "mid": "be77538d1893191f234ad6bc727c45e93c626a45",
+        "near": "3fd750b16c519f4d998cf5221ca99a4b1a5c8544"
+      }
+    },
+    "cold_storage_v2_cryovault": {
+      "folder": "industry",
+      "blobs": {
+        "far": "f926f9fb5214753f43dfd0de5a64c1d3395e202c",
+        "mid": "d3c22563b60889c0bd2f57929eacc8462b297edd",
+        "near": "7d7fd268ac81285965c72cb4abf76d0776ac2e61"
+      }
+    },
+    "construction_factory_v2_sample": {
+      "folder": "industry",
+      "blobs": {
+        "far": "6e93bda409bc87cb4d3716c9dbe3328ea058aa93",
+        "mid": "2c6e543aacb090528a90b0095ac2af99bc665b17",
+        "near": "eb1ef6f6007be5c262c5e394a37a711ef5bd4d97"
+      }
+    },
+    "electronics_factory_v2_wafer": {
+      "folder": "industry",
+      "blobs": {
+        "far": "97ff3db7a5d21dc3233939b4bb3b664a2c6a58f9",
+        "mid": "c281eab57bec2f8223db8670bde0e5a559833f49",
+        "near": "6df9bae3df31a0a32d1d2e53c44bc2f186d360a8"
+      }
+    },
+    "farm_banana_grove_v2": {
+      "folder": "industry",
+      "blobs": {
+        "far": "83e838fd41ccfe466576463a9b17299f19913c8a",
+        "mid": "4afe26e612eaaf90e0516f925004fec28f8339ac",
+        "near": "4e2df9723591bea51f3c10714e0905783b7c438d"
+      }
+    },
+    "farm_coconut_grove_v2": {
+      "folder": "industry",
+      "blobs": {
+        "far": "88743e68d3b73ec67c8ab8ecd36cbd239224dbb1",
+        "mid": "49c574e47a8bf331c6aa8fc980852c66755552e4",
+        "near": "b3c477208d8e20a86455c441327a2957f098e5ad"
+      }
+    },
+    "farm_equipment_yard": {
+      "folder": "industry",
+      "blobs": {
+        "far": "f954095a96e6bfaea55635aacb3543e381f39a2c",
+        "mid": "1d4ef813c5592e644128f2e65da02f0d4e092d64",
+        "near": "eefbbe923ac0cc872f82e3e3e9c296b6f5db049e"
+      }
+    },
+    "farm_equipment_yard_v2": {
+      "folder": "industry",
+      "blobs": {
+        "far": "058fbd6846accdbcd786a172bce9dd4448d2aa07",
+        "mid": "3e7bf392b63bd6a1dabab9f46df1c3539806ee9b",
+        "near": "8ffc5979a0d0e080d90f5f80d17dc2df7527a615"
+      }
+    },
+    "farm_fish_farm": {
+      "folder": "industry",
+      "blobs": {
+        "far": "071419e26574ed8a4810ed9f5df6f21324786f46",
+        "mid": "a58dfe4f8688b685437361eee195e00b0ba52a17",
+        "near": "ae4f6221bc508c5317ebd220ef06e59915531df5"
+      }
+    },
+    "farm_fish_v2": {
+      "folder": "industry",
+      "blobs": {
+        "far": "e47cd0d8bc427aadd216a6eec6ce2541e68a7aac",
+        "mid": "0ca42f8f272ab2ec4489f96f31a3f3e12af6ae11",
+        "near": "181b47e7f8bea724ca09476a09fd21c707b7df42"
+      }
+    },
+    "farm_flower_farm": {
+      "folder": "industry",
+      "blobs": {
+        "far": "6773cf7e1fe80a885dd554770b021134d99f25ad",
+        "mid": "25eb625d3b51d215fcf161d6920447d467aa7699",
+        "near": "7bd943b487a6e9347be100a3ef24de7ff6e9aa5f"
+      }
+    },
+    "farm_flower_v2": {
+      "folder": "industry",
+      "blobs": {
+        "far": "c937d94437b82c3e051a8385fccfedcc91e6b49a",
+        "mid": "7b1989b8db7ac1f043fd2aa3899a27796648a0bc",
+        "near": "0890893a0548311c7a1c6a4894eadc6777bc0ad2"
+      }
+    },
+    "farm_goat_sheep_farm": {
+      "folder": "industry",
+      "blobs": {
+        "far": "671d0bd69229ba545d0bfcf7ca929e08374a61bc",
+        "mid": "2005a1b755939e0c7964e96364bf5d1fbca454bf",
+        "near": "6846c2ff724391a47cfae83e699d8f44c6ef92b9"
+      }
+    },
+    "farm_goat_sheep_v2": {
+      "folder": "industry",
+      "blobs": {
+        "far": "a85a771f2124c03008c3011b2dd189172c1aba87",
+        "mid": "07e742932da2eed48e6b46b8ea98dd92cd4e1c0d",
+        "near": "8c1befb6d6b72bfb0bf388a070e517501dd195e9"
+      }
+    },
+    "farm_mango_orchard_v2": {
+      "folder": "industry",
+      "blobs": {
+        "far": "e3b4b8522b58e15641e6dd2769c5c94fc92a3e5d",
+        "mid": "c1818ce9cedff354b5e7fad44c87082cc34fd1b0",
+        "near": "7feb338b8f7f3052167bc06ac9b3d7d65f316a7c"
+      }
+    },
+    "farm_mustard_v2": {
+      "folder": "industry",
+      "blobs": {
+        "far": "df487abc1fec8e222729f101bd634c16b3ccf20f",
+        "mid": "5d3604d45fe7817fdde0eb99641e0b4ade412304",
+        "near": "694db411f8e965108645847649edff26fef9f1db"
+      }
+    },
+    "farm_poultry_v2": {
+      "folder": "industry",
+      "blobs": {
+        "far": "cae3dc3bb7b5e173f48ba73a90853b5bbaf85301",
+        "mid": "397f9f4d0a301d3eb3021365a2b1463ee4a41e94",
+        "near": "04bb71da87b970ebd2f1bf841c18b1d74a7162bc"
+      }
+    },
+    "farm_tea_garden_v2": {
+      "folder": "industry",
+      "blobs": {
+        "far": "2c548280d9b2e3305de3185cebb90eaa21dfb10c",
+        "mid": "968dc9b80a60b960f37e7d196c607d8a58c5b4d8",
+        "near": "fc8a4bcd1e060bf2e861d21de17aebd4c2c0dd00"
+      }
+    },
+    "farm_vegetable_greenhouses_v2": {
+      "folder": "industry",
+      "blobs": {
+        "far": "eba0ff24d8d8eeecfc376223c63e6243117f9e61",
+        "mid": "9eaacd269753e9aa9440f2a5cbde80bdd9b2fdd4",
+        "near": "2ae94671f7a1e6843eb55049fb35168007161001"
+      }
+    },
+    "food_processing_v2_oilmill": {
+      "folder": "industry",
+      "blobs": {
+        "far": "2248a6da10c0b58505c9787c04d7deed4ec0a06a",
+        "mid": "ca1521fdd88e30939b852109996bf2f662f12f06",
+        "near": "df2c5caee59668036d2980ce5c8a9103a1128203"
+      }
+    },
+    "freight_port_cranes_kit": {
+      "folder": "industry",
+      "blobs": {
+        "far": "e7cc743b96fdae9cd9013878a3ebe9ab17b97b40",
+        "mid": "def3632a87071e12c41d0a1fb8ff76ca4037d57c",
+        "near": "c6654b421643c867e68493014de4f3f997757821"
+      }
+    },
+    "furniture_workshops_v2_joinery": {
+      "folder": "industry",
+      "blobs": {
+        "far": "91c9fd488a2a2ad56b0dc9c12d3dd02b3862974a",
+        "mid": "20f52f5c200b94242da5df6a4fa1a6139f6700a6",
+        "near": "9589aad4ee407df9b2ae4d4f43ec2815fe413da9"
+      }
+    },
+    "logistics_depots_v2_crossdock": {
+      "folder": "industry",
+      "blobs": {
+        "far": "a21d8ddfbdeffb5cbcc76ac31cf925f7e8e7ea20",
+        "mid": "2fceeca8e5abb315665de7cebc2e8251be0ed4fb",
+        "near": "9084f031cc2f00479e133394b945c4ca8661f3bc"
+      }
+    },
+    "recycling_yards_v2_ecosort": {
+      "folder": "industry",
+      "blobs": {
+        "far": "3c842b64e8117803f0a709bf3bece92bf2981564",
+        "mid": "f50da5dd4f67b4b041df199e0abe32238ba49d11",
+        "near": "e9cc3171cdd48bfbf985eff9ed41d1db7bfc02df"
+      }
+    },
+    "sc104_automated_logistics_megaport": {
+      "folder": "industry",
+      "blobs": {
+        "far": "af2f8d30f7a487d5aad7c98a7ccea9b2c3bfd5c2",
+        "mid": "646e822c30ba8993d715d68744fd9a0416ff0d12",
+        "near": "9eac0386da629cf7feee84a4eac3f65af587d6d4"
+      }
+    },
+    "sc105_deep_water_salvage_yard": {
+      "folder": "industry",
+      "blobs": {
+        "far": "333fdd5c6159c5aa3778ce0daa72aadbb46bdc2b",
+        "mid": "d5940abf15bd30e51fad217cf918e48d43015a8e",
+        "near": "8d3fb65dce807d800a540c1bebd05e0223f1e1b4"
+      }
+    },
+    "shipyard_v2_drydock": {
+      "folder": "industry",
+      "blobs": {
+        "far": "5ccab9d6ffab82537d1f673bd8d2a246b01af646",
+        "mid": "c7e5ce0723455e2fdff82f738be7971b3116f58b",
+        "near": "d62e4a1a8bcf7d81297595eda3228e68133ef025"
+      }
+    },
+    "steel_works_v2_structural": {
+      "folder": "industry",
+      "blobs": {
+        "far": "e015290358256b2aa0ee274942bea59f79e447b0",
+        "mid": "29245392e62f545adc74c28f5274c9f62e555dde",
+        "near": "3c5e8e8b2ab48332d4452c81488c168c8c3c15f7"
+      }
+    },
+    "textile_mills_v2_weaving": {
+      "folder": "industry",
+      "blobs": {
+        "far": "5221629d40ad53af64238662d1462db5b24eb531",
+        "mid": "cbacd005cff3f7f84a25a8feed5ecf691ed52053",
+        "near": "5667ed5d7b8bcb3bb982f98978501d7dc5305540"
+      }
+    },
+    "utility_coal_mine_v2": {
+      "folder": "industry",
+      "blobs": {
+        "far": "afe36ea22ed2b070130aa0e439b29b06c0957c67",
+        "mid": "a979d312de9774b346a983d86e67005c52908f3d",
+        "near": "1193473f765694d76337bbeada4672dce7cd74e0"
+      }
+    },
+    "utility_iron_mine": {
+      "folder": "industry",
+      "blobs": {
+        "far": "646f8da69cd9c30f839a50f9b3a8165d9d84872b",
+        "mid": "20cc22cb7bc6b27264ec154563a68906b982ba59",
+        "near": "e7bc0e7b4b047ffe082eb5b11012b0db5f429b3c"
+      }
+    },
+    "utility_oil_well_pumps": {
+      "folder": "industry",
+      "blobs": {
+        "far": "1b0e51ca1a823fea8b40effb81c566a16598a2e7",
+        "mid": "5f385291e2ecb8632f3153387c4866509710a050",
+        "near": "39e371bb241b53879f2477c1dcb4371ed4598fb8"
+      }
+    },
+    "utility_quarry": {
+      "folder": "industry",
+      "blobs": {
+        "far": "2303a71c91b28c20a289290e86dca29844580995",
+        "mid": "bb080a1a4de741d066caa9b530a8571d1019229a",
+        "near": "7cc5878dbd2b0b6fb3b30f1c63e0b8effff41cef"
+      }
+    },
+    "utility_refinery": {
+      "folder": "industry",
+      "blobs": {
+        "far": "e98603ecdc78f3d10051f85528bef0c02dd9f299",
+        "mid": "df4c2abe13790aa6624aff9280e6139536488597",
+        "near": "322d97e71a0fc1a28d065563d3d616aa1740a077"
+      }
+    },
+    "w12_farm_barn": {
+      "folder": "industry",
+      "blobs": {
+        "far": "633288dcc6f27cf5dd1359776ff54b5d92f004fa",
+        "mid": "8676aa5ed45da283f21710de67d7527b88687523",
+        "near": "805dd1107452b38f4537c54fd52cc2af0f9e0c6f"
+      }
+    },
+    "w12_farm_house": {
+      "folder": "industry",
+      "blobs": {
+        "far": "3b7e2222dfe20b0b12da008196093c786f3292d7",
+        "mid": "3509417d953cf324cd3981de6c133f1b62ceaf75",
+        "near": "f9946b83a30c557669ebb6c9b73b58c0c2e71123"
+      }
+    },
+    "w12_farm_sheds": {
+      "folder": "industry",
+      "blobs": {
+        "far": "c96c86a2116e7b5cbaef01744a0473558a2d8739",
+        "mid": "3eca1d33ad64ed289315d6ede3bce59abaf87ea6",
+        "near": "d56c8d3440575f676b8a2d587add0d97b52d66b2"
+      }
+    },
+    "w12_farm_silo": {
+      "folder": "industry",
+      "blobs": {
+        "far": "70ac59fa43918dbe0de973cdacfb51a9841fdf57",
+        "mid": "a085729cc72cd6acd0553ba3725dfd6bc2a08266",
+        "near": "c94eecff63911c8399636d65d5a465c381132b35"
+      }
+    },
+    "w13_dairy_farm": {
+      "folder": "industry",
+      "blobs": {
+        "far": "52c86ae8949de3c955d3a4a08e77fc25e152fbf3",
+        "mid": "90f705b8a0a1c439c22c1c165b6d4a4ec00fa037",
+        "near": "5ba580bd236854db679bd5263e02bd70edccd1e2"
+      }
+    },
+    "w13_orchard_farm": {
+      "folder": "industry",
+      "blobs": {
+        "far": "d86e5ab9d72a1a14651728ae464e293b9eaab949",
+        "mid": "f512321dd6ce121f2defa417ad995f90791a81c5",
+        "near": "427117dbc81913dc8e4b8b801b3873a711468c34"
+      }
+    },
+    "w13_vineyard_farm": {
+      "folder": "industry",
+      "blobs": {
+        "far": "f4327ff139d22265d5f91423e8ef174ad7333c8c",
+        "mid": "a1e444290a16391a55397df42f81ac28cdfad6af",
+        "near": "aa1ffa271f470f5399c209a4b41ba78333a92d0a"
+      }
+    },
+    "warehouse_v3": {
+      "folder": "industry",
+      "blobs": {
+        "far": "bf7e50b8c816f717459869af3a46f44f26875e50",
+        "mid": "c9e53cfd5881f99f5957c20869f185971b3f9ffe",
+        "near": "5a7bdee4a853bd9d3a839341017465dea028b05e"
+      }
+    },
+    "wheat_field_v3": {
+      "folder": "industry",
+      "blobs": {
+        "far": "a3d7a3d8fad9981552feb565ca02aabe7f971815",
+        "mid": "82117d6c761b575a2458f6b7a807ba3043c1c688",
+        "near": "1be34c57458bf063d3ff4aa737c4116530b94ed1"
+      }
+    },
+    "winery_v3": {
+      "folder": "industry",
+      "blobs": {
+        "far": "dad62ade96d4f336efa1f570b694cc391a6b4f9b",
+        "mid": "78958bb284de804891cfdf93eaaaec22d93227fa",
+        "near": "34186321e42c95e980689aee92cc175ec052bf6d"
+      }
+    },
+    "l4_24_park_small_pocket_park_sample": {
+      "folder": "parks",
+      "blobs": {
+        "far": "bac719ad665f2466fe37e4329252d260e34dec30",
+        "mid": "7df1b2598ba325e883cc0e291bdb32aa7f5e6489",
+        "near": "f75e32b0d5edc758e78de1d1e562a385e3e82aab"
+      }
+    },
+    "l4_44_wonder_observation_tower": {
+      "folder": "parks",
+      "blobs": {
+        "far": "42418fc65d28945d135a2ab48eba0d89d5116b2b",
+        "mid": "6021c1d06dba78a54114265ad143f4f35241f8cf",
+        "near": "61da255ff2c8aed25eee1d8dea68adee1a2836e3"
+      }
+    },
+    "l4_45_wonder_grand_clock_bell_tower": {
+      "folder": "parks",
+      "blobs": {
+        "far": "819141dc0d1e358084178c08410c6d117b95ad13",
+        "mid": "c270022323a452f1ce3544d140bb80b8a4c391f6",
+        "near": "31444f8781e85cdd228d869d0c4fff57672f3ca4"
+      }
+    },
+    "l4_46_wonder_great_arch": {
+      "folder": "parks",
+      "blobs": {
+        "far": "87b120bf909d0ffc17d25df7d41abaa78088c0e3",
+        "mid": "f8d0e1c9f7e2a793d1537b646f3f9d505a9749ec",
+        "near": "f61d5ed19243905ae0356ee092d7ebd501bb1b19"
+      }
+    },
+    "l4_47_wonder_giant_statue": {
+      "folder": "parks",
+      "blobs": {
+        "far": "7e2c35f6c67ea773ce9bbd7ec4d0d16d09639523",
+        "mid": "4241acb9baf251fade7f2628408badeb34273aa8",
+        "near": "55bf7c9ff60d8e7627093a96643aa1d39b2ac4f8"
+      }
+    },
+    "l4_49_wonder_opera_house": {
+      "folder": "parks",
+      "blobs": {
+        "far": "5abacf0af2eb06b930bf39d1e681686adec17b96",
+        "mid": "382c0121c2a684a987ffa83a027cf274b75686aa",
+        "near": "939afd10f2d64113d3573d969328a81237e30acc"
+      }
+    },
+    "l4_50_wonder_national_stadium": {
+      "folder": "parks",
+      "blobs": {
+        "far": "13d57da64e7095a2162f37e3d92d222ce323f07f",
+        "mid": "ba19f2377b92b69e06b97d8b0ae795ef929dd864",
+        "near": "9ae6988bb446bd9496c2b936aa6e0c7efba31987"
+      }
+    },
+    "l4_51_wonder_grand_library": {
+      "folder": "parks",
+      "blobs": {
+        "far": "306ec3efade07504b1bbbba7df57ecc3986e7198",
+        "mid": "9653f51a062ca67049a4f13338b2a0ccebd0c90e",
+        "near": "6c8ac4beda99e98612b6d3ce5197b07cc8189d99"
+      }
+    },
+    "l4_52_wonder_glass_dome_garden": {
+      "folder": "parks",
+      "blobs": {
+        "far": "f6b3ea36ce5999951528ea4de1d30cf5604a92a3",
+        "mid": "42bff07a1532ea90681748c923ff6cb9479452f1",
+        "near": "2706a4253a4a6b4d081132eb39fbe6bc2e1676c6"
+      }
+    },
+    "l4_53_wonder_lighthouse": {
+      "folder": "parks",
+      "blobs": {
+        "far": "c7f4a519578fad6a3d50c7258917915f698ee95a",
+        "mid": "877a21def54212b8b1a88aeece2573c7d1905276",
+        "near": "176ef4e9b8b44aab8aa43f16ef12877544071301"
+      }
+    },
+    "sc101_extreme_sports_arena": {
+      "folder": "parks",
+      "blobs": {
+        "far": "282e0b11a5319971b527cd5fa0f17a180f82389a",
+        "mid": "bfea12c0cca9066bf743b40c2c57264fe0d08994",
+        "near": "35a29531a648cd1a5cb5793ae12898c15d8e6e0e"
+      }
+    },
+    "sc54_civic_amphitheater": {
+      "folder": "parks",
+      "blobs": {
+        "far": "05716170017b355e09bdf3b59b3085fd48482b89",
+        "mid": "e4af7ac0e2f89f386de5af649e942ec3f266f19b",
+        "near": "b5a6977475bcf5e0e45738740afebc15bf6a7eb1"
+      }
+    },
+    "sc61_harbour_arch_monument": {
+      "folder": "parks",
+      "blobs": {
+        "far": "bb5065dab45ed6b0581f97995359c524a3fa7ac5",
+        "mid": "314a879a351546fcda43e862bb3b8ad7b30bd8c6",
+        "near": "a8d7479a9b1c41a4a18eaa405e4d97592d2f71d4"
+      }
+    },
+    "sc62_golden_lantern_pagoda": {
+      "folder": "parks",
+      "blobs": {
+        "far": "454a5a1ffc6df759b84b73f512b88eb102606c73",
+        "mid": "d6cbe6ff8c13744461d058d1af66a1f97cbcdc42",
+        "near": "554162b44e6f0eb2892f10811b381b52472a38f4"
+      }
+    },
+    "sc63_performing_arts_conservatory": {
+      "folder": "parks",
+      "blobs": {
+        "far": "1b74777bae0e2a6552c392ce99a274d7d099be4f",
+        "mid": "de7120ae4860602c9341aebba9d660f049c89635",
+        "near": "59e28998fc43b6d02812334f2373d45209d88906"
+      }
+    },
+    "sc67_civic_aquarium": {
+      "folder": "parks",
+      "blobs": {
+        "far": "e1ff80ba65f6f92927e407ef2f2ad9a34a4451b6",
+        "mid": "3f9da878a88950bbe107ecc722f430b1e7d9690c",
+        "near": "e08efbc977dc688b5fa4e8355ad2b80e435b0f0f"
+      }
+    },
+    "sc68_planetarium_observatory": {
+      "folder": "parks",
+      "blobs": {
+        "far": "d14b9df6bb3dd67c2179b04c6b3598c229e52855",
+        "mid": "c7369f8b9546086db50baaae3630ccc6fef8a1f1",
+        "near": "cdbdaff14d026a379c95b4680ac4264b996196be"
+      }
+    },
+    "sc71_golden_lantern_pagoda": {
+      "folder": "parks",
+      "blobs": {
+        "far": "2b3a169944b683fad0364dc1ad60901d6452ef70",
+        "mid": "fa1a13223d89fdf84543224052f98259a4d3132b",
+        "near": "dae9d9d48fae4aed7a47b9d68aa41a21dd5fc30d"
+      }
+    },
+    "sc74_japanese_zen_garden": {
+      "folder": "parks",
+      "blobs": {
+        "far": "032b60981d94301083eb3a13019a5ddf3a1307fd",
+        "mid": "0d212019b5d74016b1f59798387b5c8430d63425",
+        "near": "8c77c8cd8122539bb36a19a24089d6b28757df29"
+      }
+    },
+    "sc76_meridian_clock_obelisk": {
+      "folder": "parks",
+      "blobs": {
+        "far": "9683a7421b0aeb47c5d214daacc38cedb98ce75b",
+        "mid": "6cabb7312e56d050c8cd44c022d1ff0e5bb5c9f9",
+        "near": "5862bbfaf3ca35b74261e9770d792062bd16330d"
+      }
+    },
+    "sc81_film_festival_palace": {
+      "folder": "parks",
+      "blobs": {
+        "far": "a9d67b66778a92c9f03a13722c12954344be2995",
+        "mid": "c5f79c32ee870d28bad72bfc15d9fe3c708e1866",
+        "near": "ab8a4f73feb3a4fadfcffa054b88733e9d36fd16"
+      }
+    },
+    "sc93_olympic_rowing_basin": {
+      "folder": "parks",
+      "blobs": {
+        "far": "d21c89d8293bbc8671a1f6d5bd5438588839795a",
+        "mid": "ed35cf97195fa0402f78c72df566c5c9be2e2894",
+        "near": "91bf4877270abe2986ddc81585a0df538460e224"
+      }
+    },
+    "sc94_canyon_stone_aqueduct": {
+      "folder": "parks",
+      "blobs": {
+        "far": "27cce39c41ec2eb9edde50132cbc06ed60327224",
+        "mid": "c6f7bd0d31311af06cb1abda9b691f4b8cdd5cb3",
+        "near": "11f75ec1fab6c2671a96d939d73aae0f16b24b00"
+      }
+    },
+    "sc95_international_peace_pavilion": {
+      "folder": "parks",
+      "blobs": {
+        "far": "4dee4c93613bf3743ccf83cdbef47da0cc458b33",
+        "mid": "a14354e098ed8ad026e0efd1692cc03917219e43",
+        "near": "c79470d8486c28193825264c46bab4828bd1ae07"
+      }
+    },
+    "sc96_harbourfront_triumphal_gate": {
+      "folder": "parks",
+      "blobs": {
+        "far": "1ff1bf7e32a99fc0207ce12de396d46e2038b930",
+        "mid": "e64797e55d072c4000f9dbaba96c0c8fa2357f8f",
+        "near": "657782b0818df21372c12a04ba4f02d39e2dc550"
+      }
+    },
+    "sc97_breeze_catcher_sculpture": {
+      "folder": "parks",
+      "blobs": {
+        "far": "04ef273956a413fe00037adf52b87152de9e3d45",
+        "mid": "a831d7acce76dc85e7ad799027b545277d28599f",
+        "near": "26da77e9cc943d5b13aaddf9bc9a2d7b22c7f654"
+      }
+    },
+    "softball_ground_v1": {
+      "folder": "parks",
+      "blobs": {
+        "far": "502ffe61a387999bb3354002272310b96ea0d5bb",
+        "mid": "c1724574a41bb4865249ec67cdd57429c644da93",
+        "near": "4c6e81152eaa891e60a47add74c6736a89acdcde"
+      }
+    },
+    "b6_buddhist_temple": {
+      "folder": "services",
+      "blobs": {
+        "far": "5ecb0f1cf31ccaf74616c8b41b2d50f1a83c7f1f",
+        "mid": "cf8bce779b356b97e655b2926cb4fe818271263e",
+        "near": "0d955817d353ffdaa84e801263597bbd0f540be0"
+      }
+    },
+    "b6_cathedral": {
+      "folder": "services",
+      "blobs": {
+        "far": "b4850af49da628c6d1c7c645efc4092219ef35bf",
+        "mid": "e7d0d1d0bcccc2da441dbc8e8fc91b8e91c643e4",
+        "near": "3cf863a925921f43e661281e18b47bbed46d4714"
+      }
+    },
+    "b6_church": {
+      "folder": "services",
+      "blobs": {
+        "far": "a3e97d58ffdd0d5f87d2105ee2f38f094a50b715",
+        "mid": "94107341fc20d72764ec2a6ebc1d7a6d902e7914",
+        "near": "9d4b2a8336ff24f6eb00c0a2ca726e513dfd2322"
+      }
+    },
+    "b6_gurdwara": {
+      "folder": "services",
+      "blobs": {
+        "far": "3cd31efc542b0ba396ff6740cf99a4a0eeb315cc",
+        "mid": "2909d216b1fc814a991103489e59f30b676d2651",
+        "near": "28acb2b15ae673044d588cca288952d9e9185a44"
+      }
+    },
+    "b6_hindu_temple": {
+      "folder": "services",
+      "blobs": {
+        "far": "3c11e5a2d05c8fe5845b371e5031fdb1b38a324c",
+        "mid": "af0b5697a233df859610669af1ec4e1abcc14339",
+        "near": "c374c6650d42081bb176e473bb0b442b9658c0ac"
+      }
+    },
+    "b6_jain_temple": {
+      "folder": "services",
+      "blobs": {
+        "far": "1cf22c43e5f3c1e7fad44d87c9d55b776d8a242e",
+        "mid": "c2b07a8dd79cd585bfc78a5e5bf244ce43204230",
+        "near": "51587ff38b13f3060d2c592b8c2534f4aa9bf35d"
+      }
+    },
+    "b6_meditation_garden": {
+      "folder": "services",
+      "blobs": {
+        "far": "3922b016a230e05faa9dd685b4992b3a34412d4b",
+        "mid": "8a1e5f05305c8652b6f8a90e26b8ed79cf4cf637",
+        "near": "982d657f619cc803f3bec8aeda874560795154a7"
+      }
+    },
+    "b6_mosque": {
+      "folder": "services",
+      "blobs": {
+        "far": "3e5c26b8f2a2285cc954f682f31bac9611582a6a",
+        "mid": "0bd517771f009558b209b09c33b98ed3b2aae65e",
+        "near": "f1f874251fec17435cbe49df1314356f58c45cd3"
+      }
+    },
+    "b6_synagogue": {
+      "folder": "services",
+      "blobs": {
+        "far": "4bdbbe971d8e6347bde4556060958cc7b8e058a6",
+        "mid": "aaee142a13e0a96b42f69d19ba4c46346bcd6f19",
+        "near": "dd2e3f724eab6993a5af24fd2dcf2d4ab1bdad7a"
+      }
+    },
+    "construction_civic_building_v2_sample": {
+      "folder": "services",
+      "blobs": {
+        "far": "66fefb9a4a350f7aa072c6ae30c29972a539dbcf",
+        "mid": "9ddc4591f5206150cb9a933e3751649e1840faa3",
+        "near": "7d275d771694978a14797c4f792ee90f8bfc8f8c"
+      }
+    },
+    "l4_10_civic_community_hall": {
+      "folder": "services",
+      "blobs": {
+        "far": "18bc44a1663c80c2b814199b2a4eb1771a5c38f1",
+        "mid": "cf74362eee059e3dbc4ebe3dc392c4ba1ebd6b29",
+        "near": "615b449491f1acd359eccf798759757e5d6a3d8b"
+      }
+    },
+    "l4_10b_civic_community_hall_v2": {
+      "folder": "services",
+      "blobs": {
+        "far": "04074b268e0eb61ee1b48cda445116f549b69406",
+        "mid": "271121c859ee412e406d1a7804946d25f8cfb7fc",
+        "near": "c15da9582b01ffb53ae6d4110540b221ce24f89a"
+      }
+    },
+    "l4_11_civic_old_age_home": {
+      "folder": "services",
+      "blobs": {
+        "far": "e49abbf8cc76ac97aed3088fc1c696044b393a6b",
+        "mid": "5566185b2ad5c024b0842c314ae487f8e00dc0b2",
+        "near": "58862df8989ccf26505be7effff58983aa276aa2"
+      }
+    },
+    "l4_11b_civic_old_age_home_v2": {
+      "folder": "services",
+      "blobs": {
+        "far": "5e9d482995b733c67088b038be9b9a44c0116fc8",
+        "mid": "eb7cf0a5c2b5d3632e8124af7e1fa4409b46f07f",
+        "near": "bbea9250bb13aa5c9dbe2d327ab895b6810e35f3"
+      }
+    },
+    "l4_12_civic_day_care": {
+      "folder": "services",
+      "blobs": {
+        "far": "3cb3fc5ea9fa09d87b3720ba051d0d7e91d1c8aa",
+        "mid": "77a53ba74fd8bceb3a324b40338bc95e9d026ccb",
+        "near": "53ba791facd7c185bd5d50b7cd6a86ba3fefb83c"
+      }
+    },
+    "l4_12b_civic_day_care_v2": {
+      "folder": "services",
+      "blobs": {
+        "far": "0cd19d1904d6f0db0b43f0f125d8436140f32c29",
+        "mid": "7fe8a71544d0573cd432d5e3e9261bda79159d7c",
+        "near": "955d3d779a0e15cc5eac3ac084b22f255353e4ea"
+      }
+    },
+    "l4_13_civic_orphanage": {
+      "folder": "services",
+      "blobs": {
+        "far": "babe4ba4739f1e4bd5ae3c9590cf27504937e124",
+        "mid": "7ebf453c3cb2631ef2291661a222d6fb403890ee",
+        "near": "21d77c037f378b62062f6f950337cafa55dd0598"
+      }
+    },
+    "l4_13b_civic_orphanage_v2": {
+      "folder": "services",
+      "blobs": {
+        "far": "1bc1beb42d27053fb267336887f4b9b9571cd747",
+        "mid": "0c2341a0a5f0ebc8516a1913e30d24ed21ce0084",
+        "near": "bf4429f5d513ea07e6af8886bc456353b0528230"
+      }
+    },
+    "l4_14_civic_animal_shelter_vet": {
+      "folder": "services",
+      "blobs": {
+        "far": "13b752da0214c4905abd9514056c4be55846218b",
+        "mid": "d2dfdfa625cc8651df06eb48c70a521dba9b0ec7",
+        "near": "8229cafc9ceb8a071b43664735f5abdf7511c33f"
+      }
+    },
+    "l4_14b_civic_animal_shelter_vet_v2": {
+      "folder": "services",
+      "blobs": {
+        "far": "db1d874cf585d60f0cb475f29bf9f30207231d91",
+        "mid": "6c96e4611140ea3308200fc1a43e47593adda317",
+        "near": "4d4c9ed7dfde8b7e6c0a13239a1f91f2ea583c4d"
+      }
+    },
+    "l4_15_civic_fire_watch_tower": {
+      "folder": "services",
+      "blobs": {
+        "far": "9778bf2125b8e172678e4d3ee5ef4a8f86ea16b7",
+        "mid": "2db38456fffdd260f2a816337787dba877c0ddf6",
+        "near": "9e3c7cd1c575e1fd76343d0283c397962a5182e9"
+      }
+    },
+    "l4_15b_civic_fire_watch_tower_v2": {
+      "folder": "services",
+      "blobs": {
+        "far": "ee4a5c13159852021fa00aa11692673b206c15ab",
+        "mid": "bfe94fb71615f585b5911a35ea7de324b869f737",
+        "near": "76d5a573f75b4eec4087b9e8f0f7c1dfb2a10b03"
+      }
+    },
+    "l4_16_civic_disaster_shelter": {
+      "folder": "services",
+      "blobs": {
+        "far": "bb5bb5068608e9a53f615466de51c8793da49c7e",
+        "mid": "a9a6a684348fbbbef41c27e427161f2155b02394",
+        "near": "46c2f2332ea96f634ea00b43688a9b46fc00bf08"
+      }
+    },
+    "l4_17_civic_ambulance_depot": {
+      "folder": "services",
+      "blobs": {
+        "far": "28d44860b69bc1f2aece7710be3ac92ca0d53df3",
+        "mid": "3dc50df66b32363f2829d0c71460cc3e5bb45c7f",
+        "near": "9f95ad4a333a8b05830f291bb75f800f04c04ace"
+      }
+    },
+    "l4_18_civic_police_headquarters": {
+      "folder": "services",
+      "blobs": {
+        "far": "736938c1e03b84e3aef9bb17d0ea506b7e4bc0bc",
+        "mid": "a5eb40887a1dc0ea737a209f17a18b676c7c9b70",
+        "near": "fc751d5ae942850d37ac96517db099311b3272b1"
+      }
+    },
+    "l4_19_civic_fire_headquarters": {
+      "folder": "services",
+      "blobs": {
+        "far": "b1b22c8c0e5ffa8a35a236c9a9af0d33b15dbafb",
+        "mid": "458795e0bc5d0dc148676652dd6d0e7ace8a026b",
+        "near": "8992256e190efc97e14e162456657ff08d2d2e32"
+      }
+    },
+    "l4_1_town_hall_small": {
+      "folder": "services",
+      "blobs": {
+        "far": "75ee1a237a5c9a1bf0861f61959b26fa141be010",
+        "mid": "ca3a6accaf46a529c5ed9f5ccca31e11eab2e49d",
+        "near": "5ae9dfc9cc5147dbafd1044d8324cd82c8d9db4c"
+      }
+    },
+    "l4_20_civic_large_hospital": {
+      "folder": "services",
+      "blobs": {
+        "far": "73fa37a30dcbaec8539b38c6b9c1b1e424f39749",
+        "mid": "1651e0b1d4a8124d09253ef1fd736430617ebc34",
+        "near": "cd1f7dfb5ed369cedabdb2eff1b79c6157b159f8"
+      }
+    },
+    "l4_21_civic_medical_college": {
+      "folder": "services",
+      "blobs": {
+        "far": "15c295582ea102c0232bf3b1b9d9c89e9ec6fa75",
+        "mid": "5661c357360a374315d3d8d1f0d4d10e3ea080a1",
+        "near": "cb4a1ea3eaef9527725d1df78a2ad714af7a0a2a"
+      }
+    },
+    "l4_22_civic_science_centre": {
+      "folder": "services",
+      "blobs": {
+        "far": "73e11d81d0039352d219cd1e3ef429aba5204640",
+        "mid": "08264da8155890a0bbf9bc72bed1b2b7d1883258",
+        "near": "c9de952d78a59e9fb10f8bef2bbdd3f0ea9a2ac0"
+      }
+    },
+    "l4_23_civic_planetarium": {
+      "folder": "services",
+      "blobs": {
+        "far": "f0274656b86beba22d145b0dcae0115d8692d0ff",
+        "mid": "24e362419cd4ba1dfb7ee3043f6194ae17119bc2",
+        "near": "54bb2ab5ad6d03bcd27b59c8aad95b030746db41"
+      }
+    },
+    "l4_2_civic_courthouse": {
+      "folder": "services",
+      "blobs": {
+        "far": "2e16332e87461043227f1851ffb2a4f7a9a85611",
+        "mid": "7460f77cad7360781ec90293c7607e908b660c5f",
+        "near": "21915bf1597aa8d8860f385fa82fba39dff77f3b"
+      }
+    },
+    "l4_3_city_jail": {
+      "folder": "services",
+      "blobs": {
+        "far": "5eccb0cd8f97553cf8753fb0bbe0a93c9d60b6b7",
+        "mid": "558cabf0f54dc942de9139a1cc01508b694021ba",
+        "near": "e8b073bbfed82c2cfa3b92cb0c60ac92800a6d00"
+      }
+    },
+    "l4_48_wonder_grand_railway_terminus": {
+      "folder": "services",
+      "blobs": {
+        "far": "b2e71feb4ba72db09c952ef8d492f2ad813900f2",
+        "mid": "a69559f5d1903a87de3ac1beb92619e0e2850101",
+        "near": "f04b6893172ed762be1c5f62d9bdb5ccd56ff999"
+      }
+    },
+    "l4_4_civic_library": {
+      "folder": "services",
+      "blobs": {
+        "far": "85c6d99f3bc2de7dd68e7116016fee127b2f204b",
+        "mid": "dbd289e9233a19ca7b876aeae46a91a7bd5692a1",
+        "near": "73774a292233341f881c184c9b05ed5efd7a1f7b"
+      }
+    },
+    "l4_5_civic_museum": {
+      "folder": "services",
+      "blobs": {
+        "far": "9446b1203d9c3812cf3a4c8578db781e890ec8ce",
+        "mid": "00775f22f7b2df73e3acc11df5d03f00784242dd",
+        "near": "854f9f654fd5eb5b5b092ff9b92d6140bbf9ce0b"
+      }
+    },
+    "l4_6_civic_art_gallery": {
+      "folder": "services",
+      "blobs": {
+        "far": "6779e588c94054aea5dd90fa3100d57a23aced59",
+        "mid": "67ae25d902ad560ddd51528a2ddec4f79c8c403a",
+        "near": "363516b182bd4abb0b49d354a7581ec913ce3c80"
+      }
+    },
+    "l4_7_civic_post_office": {
+      "folder": "services",
+      "blobs": {
+        "far": "981d2be7592c530e7a7f08290273614767ec457f",
+        "mid": "76d99192fa6e47b8bdfc680a00fbbec6a684a2d2",
+        "near": "12229659e26adb04dbee0a6794c054e910015b03"
+      }
+    },
+    "l4_8_civic_convention_centre": {
+      "folder": "services",
+      "blobs": {
+        "far": "65bf24d2f87c0dfe1c3c5458b93033c14934733c",
+        "mid": "73f97b5265c06da8efac1fe076c9a98a099c8c08",
+        "near": "b4618ba127c48c38e72206fdd33b1cc3d1fc3600"
+      }
+    },
+    "l4_8b_civic_convention_centre_v2": {
+      "folder": "services",
+      "blobs": {
+        "far": "2d0a1d2db73336a256cbbbc2d853347d6a4ab30a",
+        "mid": "42d0045dfac998b6a896a0ff7b18529bd8488734",
+        "near": "e3e0220e871b53618e18e862d3828d1de080dafc"
+      }
+    },
+    "l4_9_civic_stock_exchange": {
+      "folder": "services",
+      "blobs": {
+        "far": "5b2de57216e64aad78d4ce7edeb21e238512301e",
+        "mid": "42fbde526c20b36bd78b681a995f861d198cd806",
+        "near": "69e99ab8e77071527f42704a3a1619a33855e5c4"
+      }
+    },
+    "l4_9b_civic_stock_exchange_v2": {
+      "folder": "services",
+      "blobs": {
+        "far": "3fb8979d5cea33bb5df9d94dce7444208f92fa04",
+        "mid": "c71c13e73fa8d92b06f1e50ab2279054f696f751",
+        "near": "f763b1f233a94bbc3609c72dae002b417a4becc8"
+      }
+    },
+    "l5_14_bus_depot_ev_charging": {
+      "folder": "services",
+      "blobs": {
+        "far": "f94dcbbf141e526fafb4ad31c85c5ddb8eb1f0b4",
+        "mid": "200c93ba9dd209e867a5c9f7beed3ddee774746a",
+        "near": "2cbea1b71b86b668d6af3b843d2ed4c5f07110b1"
+      }
+    },
+    "l5_14_bus_depot_heritage_garage": {
+      "folder": "services",
+      "blobs": {
+        "far": "4d84ee966de0177f18f0f73feb5bf2c101c27bb0",
+        "mid": "26b504d4f8a77401b43649667eaffa49c07b4710",
+        "near": "bd9b4063fde78b3c8039a4b42ec57dfe13d8e584"
+      }
+    },
+    "l5_14_bus_depot_vaulted_hub": {
+      "folder": "services",
+      "blobs": {
+        "far": "ad8d966e18c8b2efcf2cbb721fba8f497054d637",
+        "mid": "84204dafe5d0df283466320cedc04cdd3c8821ff",
+        "near": "9606652c90fc972095be4306dfd6e1647785dcb2"
+      }
+    },
+    "l5_15_tram_depot_heritage_shed": {
+      "folder": "services",
+      "blobs": {
+        "far": "c98451e419a97b6b99ee52ac205d50fc14bbd149",
+        "mid": "ba418f96fe914dec9508f70253929b208779aaaa",
+        "near": "a0efacae9b2a92051de8a45d22872975601fb29b"
+      }
+    },
+    "l5_15_tram_depot_modern_glass": {
+      "folder": "services",
+      "blobs": {
+        "far": "7c334e07e94737cfd333885d097508646d644504",
+        "mid": "faf57056c5da9609d6ca43567013e351463e7506",
+        "near": "2fe1852e4b48036456a1a171d9a4bed48c5a3939"
+      }
+    },
+    "l5_15_tram_depot_vaulted_barn": {
+      "folder": "services",
+      "blobs": {
+        "far": "71287baa453c6920403da5b9ab07305038d0fd1e",
+        "mid": "f15480f57b66b437d48479df25e511a0556db7ce",
+        "near": "4c5de8d435546f2d86de2fe8125f35fc25eb766a"
+      }
+    },
+    "l5_28_airport_terminal_wing": {
+      "folder": "services",
+      "blobs": {
+        "far": "cc50041925e15b7888a95e09c644534c861e24e1",
+        "mid": "6e729290b0233c5a9149c39c3f1561a948ff88fb",
+        "near": "c37d5fe82ec5f4cebb54a6f690f0d2a7838800ba"
+      }
+    },
+    "l5_29_runway_arch_hangar": {
+      "folder": "services",
+      "blobs": {
+        "far": "e4325b93d9a8473fb62799ffa74b8ecd8054b10d",
+        "mid": "17674f7f6d1cdc02cf5fcb654e9c3388f495c138",
+        "near": "f8ddb1e74b162d00a63090b839d4362263e16d23"
+      }
+    },
+    "l5_30_helipad_curved_pad": {
+      "folder": "services",
+      "blobs": {
+        "far": "7523e539b55cd199082a9c3d35af61680f973e93",
+        "mid": "bfe05b5205feee376520fa2611b6deef2d9f0541",
+        "near": "09e9724a151a6ddddfc12d76b89b0356762a3466"
+      }
+    },
+    "sc100_broadcast_hub": {
+      "folder": "services",
+      "blobs": {
+        "far": "ec4fe04bdc878f8cd4ae15433a5566efd1a3ecf5",
+        "mid": "dcb18023804775f0f4e11f020a1c4a8dbd2fb1a3",
+        "near": "418e51abfa39f80ecc055ae01b8837c70f93a140"
+      }
+    },
+    "sc102_offshore_data_vault": {
+      "folder": "services",
+      "blobs": {
+        "far": "e0a45ff157ab8c9a712dfc17d3859be418267b3b",
+        "mid": "82f61994b0081d00ad93eff53ad2e476ab70ae08",
+        "near": "477e530979bbc163ba5aeb7d2e5329d9c8bb6329"
+      }
+    },
+    "sc103_geothermal_experimental_rig": {
+      "folder": "services",
+      "blobs": {
+        "far": "c1f0f949f44597e0c152ff569e67c95c539dfb51",
+        "mid": "e545bba9d02f8fbe0d80d423836f0d920f7f6310",
+        "near": "f804447dfbc015a0f82eff3ae7e86ebbb8f599a2"
+      }
+    },
+    "sc53_desalination_plant": {
+      "folder": "services",
+      "blobs": {
+        "far": "0d058e556a665ff97e04f3ba5ea1164cedc0010c",
+        "mid": "c4cf8efea840940649add0e68068811bd151b352",
+        "near": "2dab7869d363b12c92d67ab0b2f7bb6dcd5f28db"
+      }
+    },
+    "sc53_planetarium_observatory": {
+      "folder": "services",
+      "blobs": {
+        "far": "b16b0ad60cb797394cef7f61dbf46e293e7b9b90",
+        "mid": "913ba3d7756d29c9f2ade307d0c04d1e5aef414a",
+        "near": "1e17f5291d9b0786103f0c1ae9d39fc478325983"
+      }
+    },
+    "sc54_grand_civic_aquarium": {
+      "folder": "services",
+      "blobs": {
+        "far": "1a04b25b60487133ec1dcc90131cd1bb6fd27a10",
+        "mid": "3a3546ba1e6132d1a23fa06895a0bc3581d24fd8",
+        "near": "174075a707c58a8707ecebae0c9873367eeaefed"
+      }
+    },
+    "sc55_grand_civic_aquarium": {
+      "folder": "services",
+      "blobs": {
+        "far": "912a3257d1a5acb8b0802764df3df32afde312c4",
+        "mid": "6a8005d2a482157a5820f7a3d9bc98864c06db6b",
+        "near": "954782e805438ee091161cdf361aa6dfb53f1b86"
+      }
+    },
+    "sc56_science_planetarium": {
+      "folder": "services",
+      "blobs": {
+        "far": "b6840936e06d2400eb9515e50a2cb67ece2aace4",
+        "mid": "bf879f7345c148e360a17d01753c2914dd7b298a",
+        "near": "b1b58ff48786f53dacb779163d55f3e3b13f999f"
+      }
+    },
+    "sc58_maritime_heritage_museum": {
+      "folder": "services",
+      "blobs": {
+        "far": "6b7106e1d7cb732621d757e304efa1f53c5ecf25",
+        "mid": "3b802fcb054441b5d65b81483de247a425fbe9a4",
+        "near": "0b4c3631e326b0a0bca20f0ffe2ccad80dfa3f47"
+      }
+    },
+    "sc59_maritime_museum": {
+      "folder": "services",
+      "blobs": {
+        "far": "b3a4e54394033c52640614a9ebc8309f5c20c464",
+        "mid": "3b05964abd9f5e2d4638ca7d8c00920dd4e0c920",
+        "near": "f0a3cdbf0456a40bc13d577ef36eeb97922dae81"
+      }
+    },
+    "sc60_gondola_terminal": {
+      "folder": "services",
+      "blobs": {
+        "far": "08f2961f77bb508c2bfae0864fd416ee82709bcd",
+        "mid": "6b5bc57696ec5241d62e296ed388fd2a2ffbbd24",
+        "near": "2bfa46f8945402660d1e5e0e9719806762ba43b7"
+      }
+    },
+    "sc64_ev_supercharging_hub": {
+      "folder": "services",
+      "blobs": {
+        "far": "e063ee37506945319d7f60490250ce8b99b53d47",
+        "mid": "c76fef86d96460e4af504dc4faacc920bbe7994b",
+        "near": "a70cca8875ca3d8738ffd2bc5de01baff05e8979"
+      }
+    },
+    "sc69_maritime_heritage_museum": {
+      "folder": "services",
+      "blobs": {
+        "far": "5e0e491292ac60663d23067a737a89bcf5dbad17",
+        "mid": "a212f26309f20ea81b9ea6e1b1adc781f3634c9a",
+        "near": "14a27ec2b4cc2fd92c6bb1c126bcef92f3463eb0"
+      }
+    },
+    "sc70_cable_car_gondola_terminal": {
+      "folder": "services",
+      "blobs": {
+        "far": "9b6bc254b5d08bbdc413de1b9be1e001b2a9cc73",
+        "mid": "24e911e9a34060c509315c86f7e08f1d84638711",
+        "near": "28263a8bd888780449d4e0ea97b33a37ac35b6bc"
+      }
+    },
+    "sc73_robotics_assembly_hall": {
+      "folder": "services",
+      "blobs": {
+        "far": "a452a4f44cb90160ba09a79ef652cd2728c92427",
+        "mid": "1b19dadafdae8cd736462ad07c9e77e30a520963",
+        "near": "c5b17a392c801450b2bd4a142e371cd7e1c88122"
+      }
+    },
+    "sc77_emergency_operations_center": {
+      "folder": "services",
+      "blobs": {
+        "far": "77fddb4dfe50de000b6e8157d0309247783abab8",
+        "mid": "fce0d5dcc7f24ac2e7c0a3e2502324cbc615352b",
+        "near": "f9b69ec443753e2b36f816fab108b1c13d2be73e"
+      }
+    },
+    "sc78_culinary_arts_market_hall": {
+      "folder": "services",
+      "blobs": {
+        "far": "f553f1b7ad9ef7f573a70cca9a60c07efc427e9c",
+        "mid": "b36432d879feaa43a844d239369065a5b3ffb357",
+        "near": "7eefba8a83c79b5f2f0753b2c7b7fd463d1c846b"
+      }
+    },
+    "sc79_culinary_market_hall": {
+      "folder": "services",
+      "blobs": {
+        "far": "6ad2cb97254ee6fb7eefe57e76cb09f220537410",
+        "mid": "86517304f439d0b2a7178282dd055d8a8d980ab3",
+        "near": "e2f6d1748fc8beef14669d563388acf878c5e709"
+      }
+    },
+    "sc80_ev_supercharging_hub": {
+      "folder": "services",
+      "blobs": {
+        "far": "45c2bb0a1d76018a95b39d124c0200f0c7b626b4",
+        "mid": "673f6f1e6f7ec9b9ef744dd0ae7fd4927a0c4e2c",
+        "near": "1132af7a1cb89f862d8a92b093c73d1d3030b836"
+      }
+    },
+    "sc82_drone_parcel_hub": {
+      "folder": "services",
+      "blobs": {
+        "far": "e5470f278822c0a78d8ea2ea90be74e3de86e960",
+        "mid": "9e65824adb77929e0d56993248e11b17841a83bb",
+        "near": "76ed13e485689e6ba31bece08b1c6a806a07f2fa"
+      }
+    },
+    "sc84_pharmaceutical_biotech_lab": {
+      "folder": "services",
+      "blobs": {
+        "far": "71db4779e59b40556bba0de477fcfd36647b10d5",
+        "mid": "d3a992fef26ca25e75fcd55fa8e725c793652ade",
+        "near": "b55e2772af0c97a70d749cb0c92999b84c6e7e91"
+      }
+    },
+    "sc86_data_center_campus": {
+      "folder": "services",
+      "blobs": {
+        "far": "b6fbb26ca6459e9b582fa4d73de83f813faf48c3",
+        "mid": "b67b5151b40c5ca0b8729b95bd53e0fa4d4ca82f",
+        "near": "02f2692f76a368bb62bc4726bafb2f2a47fdd482"
+      }
+    },
+    "sc87_fire_training_academy": {
+      "folder": "services",
+      "blobs": {
+        "far": "818b79cac97aadfb2dc91fddbe46b25d1c258969",
+        "mid": "446170fd2b804b92455dd6a3f3ee372d8e1e7da8",
+        "near": "ced342026b9419c141ce3c920eac480a174b7558"
+      }
+    },
+    "sc90_vocational_trade_school": {
+      "folder": "services",
+      "blobs": {
+        "far": "ea768abe0f3fb6fc2bcc2a1fc4b2fa8329a06016",
+        "mid": "f80f7c49d83d9093ffa928c8945b99caaa214266",
+        "near": "d1d43363a652dbc1b3986bb4d21d5a6057da7c9e"
+      }
+    },
+    "sc92_starlight_radio_tower": {
+      "folder": "services",
+      "blobs": {
+        "far": "64b819d02a0955a2561917f55219ad1b1c8461d4",
+        "mid": "26ed4b76f508fda5ece1a90f448f2945073cb3d4",
+        "near": "69c4cf23c2ea358dccf952d5ffe307c68d8346d5"
+      }
+    },
+    "sc98_carbon_capture_plant": {
+      "folder": "services",
+      "blobs": {
+        "far": "94601c15e91b50bd4c20d4980e944b647f78109e",
+        "mid": "3bf471b9416d12581d92ea7f0804d36eb01fff33",
+        "near": "ac77580b9d20843c06bcf1f72212ffc46c09a413"
+      }
+    },
+    "sc99_bullion_reserve": {
+      "folder": "services",
+      "blobs": {
+        "far": "8f662e914fcc0952c600e7171759037aed6ed986",
+        "mid": "11f2d9193620fd395bd309877d8e0ad5ea6ddc75",
+        "near": "527ff90b3a48f90f7dcd8f264c40d7cea4e3b067"
+      }
+    },
+    "utility_coal_mine": {
+      "folder": "services",
+      "blobs": {
+        "far": "3cdab42164553cf60469ab6a844b0b533ef312ec",
+        "mid": "dded3f10d6255b662150c9910d29ebd29c3a5a95",
+        "near": "5304ae1a1bf1814ac7c1a278c90ccb2c289d4feb"
+      }
+    },
+    "utility_desalination_plant": {
+      "folder": "services",
+      "blobs": {
+        "far": "71dd8e94131ee09f4f5dd455cf6a64b21865e1e8",
+        "mid": "464f49e85732a4ef9578c7b54b7ffa422353e5e6",
+        "near": "d8262fc555bb582855b08a8c41d3bea2692e7a3e"
+      }
+    },
+    "utility_garbage_incinerator": {
+      "folder": "services",
+      "blobs": {
+        "far": "4621df7e3245a21d840771d35c48933925a49571",
+        "mid": "76278b31fe9cb46b3c9762b5ac0f37fd10c2b7bd",
+        "near": "03abe1e3850bed853c1b62c8b7df0b8274f1a826"
+      }
+    },
+    "utility_geothermal_plant": {
+      "folder": "services",
+      "blobs": {
+        "far": "542baeb2b476e45339c0b144cbeb09d4c5abb363",
+        "mid": "94080088477959f1e4bddce8642a9079cd1240a8",
+        "near": "3f895a9c3fba5d0aa618b0cdbcf8364f02e4a945"
+      }
+    },
+    "utility_geothermal_plant_v2": {
+      "folder": "services",
+      "blobs": {
+        "far": "1572dadeda5eeb2379728829d3462c672e1b9a7f",
+        "mid": "896ceb6b5a1a7cd9cfbdbf93382bf14fa7d3e0fe",
+        "near": "23549eadf5b53f38db5e4c428ba6db8c322bdf16"
+      }
+    },
+    "utility_iron_mine_v2": {
+      "folder": "services",
+      "blobs": {
+        "far": "d8e757d969acc6e06bccbc3db206447d99b1b1b0",
+        "mid": "1a387730119f299387775daab3fbdb5ca9c4a39b",
+        "near": "8cbad105f1d4f17c214046effe14792d87d66d09"
+      }
+    },
+    "utility_nuclear_station": {
+      "folder": "services",
+      "blobs": {
+        "far": "32b7a369a1daaa26c50b55b1003607b0f712c7f9",
+        "mid": "00c1c2d18d04b6e13dc5b837c0bd2400e7df2230",
+        "near": "61768bceb913364da81590edc54d9df510a840c6"
+      }
+    },
+    "utility_nuclear_station_v2": {
+      "folder": "services",
+      "blobs": {
+        "far": "22f60a78d894920422ef0c669bc9fa5e5c7e9f74",
+        "mid": "a8a923a1cd9747c52cdeca5bedacf051a8fae250",
+        "near": "23d00599aaacf4ffcac79dd32fda1ed3a249bf7f"
+      }
+    },
+    "utility_oil_well_v2": {
+      "folder": "services",
+      "blobs": {
+        "far": "e2925d6e18e922e4678438af0d7a67369c230d41",
+        "mid": "0ec3bead583386f79340e8b88a935c37e7c178cb",
+        "near": "4bc8084178c1c8a85fc64f276f70a19845a61637"
+      }
+    },
+    "utility_quarry_v2": {
+      "folder": "services",
+      "blobs": {
+        "far": "56809c9f227b98200dd70abece71c030ec4650cb",
+        "mid": "1cd5aec651b9795d90ad71bd5dc33320e922570f",
+        "near": "6103a01299c4364344275fd7514ab32421e83128"
+      }
+    },
+    "utility_recycling_centre": {
+      "folder": "services",
+      "blobs": {
+        "far": "89f4dc2b6719a95ce32bf26472cfd0511039044b",
+        "mid": "83ce9fc702aaf0c6413b49583e1270d8c5a7d378",
+        "near": "3866f620dc3c730ed03d52dba4ccff4b881c49f9"
+      }
+    },
+    "utility_refinery_v2": {
+      "folder": "services",
+      "blobs": {
+        "far": "aa79e52096f18eb0cc6b0119382aa7a011d2bddf",
+        "mid": "c693f4d4902edb51b5a212ac49acd7c7eb429ca5",
+        "near": "028778ef549c29978a50613cbef52314bc763ebc"
+      }
+    },
+    "utility_solar_park": {
+      "folder": "services",
+      "blobs": {
+        "far": "149a6a54a80ff55f375ebb273091a36f96c5688e",
+        "mid": "a9feb1451b0e968023784d08984c155fadefbfff",
+        "near": "720ee5e570cbf80968388cc0e35fc1880fb2d530"
+      }
+    },
+    "utility_solar_park_v2": {
+      "folder": "services",
+      "blobs": {
+        "far": "a7ad46cb59a60d108d59f997d4dbbe2c0740d271",
+        "mid": "24ec8a9426f9d2cf44a5927a09b78a1869223bcb",
+        "near": "dbdf2c34ac1b88ab0b72001b506970b8031e6d2e"
+      }
+    },
+    "utility_substation": {
+      "folder": "services",
+      "blobs": {
+        "far": "7e77fdd0e0129182e0e2a921e2e65c75a7b9b197",
+        "mid": "17db5200e25ada4a65bc515dbcf5d1f415ff732e",
+        "near": "0518b70fd4bb9d57ba749d3846ead8fdb66c47a1"
+      }
+    },
+    "utility_substation_v2": {
+      "folder": "services",
+      "blobs": {
+        "far": "09dba784d9a88636e04a31dad688dc03f6456759",
+        "mid": "a2bea4d5c87e246aee95660730d894bbd31df9a4",
+        "near": "1ef98f7761eb3c9b75d284774e42634f21a8def1"
+      }
+    },
+    "utility_tidal_power": {
+      "folder": "services",
+      "blobs": {
+        "far": "b51e2d9b61daf5c5f3cb1f4265ebd43aaa513432",
+        "mid": "bd09d4b04223ad1ad7203b3eaef6d52699a3787d",
+        "near": "caa2c85d4bd6c151e6eac0cf86686ca25640d715"
+      }
+    },
+    "utility_tidal_power_v2": {
+      "folder": "services",
+      "blobs": {
+        "far": "46c44cb764aaf823b970e3387e7aa1c5647d9d04",
+        "mid": "f49c422f9980874a071892e471409b5ce5528477",
+        "near": "ba9b3c1d211785ebf092bf6e0a74f729d625bf5d"
+      }
+    },
+    "utility_water_pumping_station_v2": {
+      "folder": "services",
+      "blobs": {
+        "far": "b2dcb56305b05849567be8d6b1aed4f99a801cea",
+        "mid": "f992ace56b37d6243fa79002c4426d32659e5c62",
+        "near": "3b3b9d925f7f3f2087ea6108f2723df9997809d9"
+      }
+    },
+    "utility_water_tower": {
+      "folder": "services",
+      "blobs": {
+        "far": "c70e5273f411e1297875e2ba817842777d8dffdf",
+        "mid": "04bf6e8a229fbd66710939e70bae1e05a3e1281f",
+        "near": "817346cefda1c74f15f255712626bde4bbc2d950"
+      }
+    },
+    "utility_water_tower_v2": {
+      "folder": "services",
+      "blobs": {
+        "far": "9eec2407dd51967f43aff2eff67e3bd3a3397bf5",
+        "mid": "c21cdd318c9c6f0fc8886a7b5caf8f87163c4a6e",
+        "near": "ba1ef2c45f5e2d4181092148aec6cfee18981f24"
+      }
+    },
+    "utility_water_treatment_plant": {
+      "folder": "services",
+      "blobs": {
+        "far": "c51fddce0a0b13670c01f49bc65cb4939a976665",
+        "mid": "e3c981460508732fcf39c1c2e8df972485265259",
+        "near": "35f84be20b337333806c762c7301e8e3896294aa"
+      }
+    },
+    "utility_wind_farm": {
+      "folder": "services",
+      "blobs": {
+        "far": "434ab587f81abe919dcfcb7773ddd014157d163c",
+        "mid": "3324b2b3b181c85f7f9de3d368c3f466814798d2",
+        "near": "ca90e20cb187ff0bbc94e6782134f1d83b9a9451"
+      }
+    },
+    "utility_wind_farm_v2": {
+      "folder": "services",
+      "blobs": {
+        "far": "0b414adb9300638aa72b69e16f0b56eca4c6c64e",
+        "mid": "b2cf71f5c11d21dd2d7ea108e9b21397c6b49ecb",
+        "near": "8726edea66ab9303fa7dc994b7649ec3249a23e4"
+      }
+    },
+    "wind_turbine": {
+      "folder": "services",
+      "blobs": {
+        "far": "090a496c5f0095d221e5c373373cdd94617c2c31",
+        "mid": "726add3041ae06cfec1be254acd5dfc48d716e1b",
+        "near": "d2c95576bec54d67906f80afd7bad81d05016ad6"
+      }
+    },
+    "x14_police_cell_block_patrol_garage": {
+      "folder": "services",
+      "blobs": {
+        "far": "46f7422941a5b449e19359b2fc1231afe2a7aa3a",
+        "mid": "25bfde719886a5fb4903d80c6e4afb3c88c50ddb",
+        "near": "96dab7508d739cf35cfca935d565b9410875af7c"
+      }
+    },
+    "x22_sc72_solar_innovation_spire": {
+      "folder": "services",
+      "blobs": {
+        "far": "b376dc7f79c38729b866da5e6db50752c80880b7",
+        "mid": "4e8044cf3ed9d2a9fe8f98c8a40a2de2f146247a",
+        "near": "3995302c594bb5c3c91cb0fa4318cbb1d6466a24"
+      }
+    },
+    "x2_coal_power_station_redo": {
+      "folder": "services",
+      "blobs": {
+        "far": "4b12a4af459c3b35ec5fed23cf34d1bd3a34cb4d",
+        "mid": "280da402bd37aa73a540062890c05863b3fdff59",
+        "near": "048d24d94f59fd4dd9cf3bb612e054aae7268167"
+      }
+    },
+    "x2_gas_power_station_redo": {
+      "folder": "services",
+      "blobs": {
+        "far": "217ec3b0db8407626ddf95aa9ec843141fd5648e",
+        "mid": "9c073947c89405f1933456deba1bb96bdff42cb7",
+        "near": "3732278452ae8ebedf22cd00e330d69c396134f7"
+      }
+    },
+    "x2_nuclear_power_station_redo": {
+      "folder": "services",
+      "blobs": {
+        "far": "a5f80826bcffa93223897a87c6ac305440b35062",
+        "mid": "6a9b217321dec11dcf2fcebfe5aa4379f18e864f",
+        "near": "90cfecb7158f2978b2fa99463716c51b6e07a995"
+      }
+    },
+    "x2_oil_power_station_redo": {
+      "folder": "services",
+      "blobs": {
+        "far": "31796f31561f021221ac680fdde4eba8ea060213",
+        "mid": "c95cc8b3cd2c386ad68a808ae8b418289ecc0b43",
+        "near": "a542efeeb16d5f4ffb435922a088717638604462"
+      }
+    },
+    "x6_hydro_dam": {
+      "folder": "services",
+      "blobs": {
+        "far": "32b7f93ad954f7446bc9571ed2b2fcd8f8de81c0",
+        "mid": "ebac965d7e1383586e95799800c0ebb29278a395",
+        "near": "00cd2096d3a61d3cb98f92d684408391b5e78089"
+      }
+    },
+    "x6_solar_power_station": {
+      "folder": "services",
+      "blobs": {
+        "far": "94129ae723ec712dbf30bbc52e43e99b33458f01",
+        "mid": "d2077fb7119601281eb5ad7230dc2dfc3585ef1f",
+        "near": "b6ce81b14a4d16ba03f1e9ab0455061feed29cb5"
+      }
+    },
+    "bakery_and_cafe_v3": {
+      "folder": "shops",
+      "blobs": {
+        "far": "3967e524f71acde5ce35f5b44c435de76ffec9b4",
+        "mid": "1a3dfc7c5a8fb8a407d6ae09ebb4993bed94b532",
+        "near": "9b2fa08f1b713ed8e5224ec43e91a17209a77478"
+      }
+    },
+    "construction_office_tower_v2_sample": {
+      "folder": "shops",
+      "blobs": {
+        "far": "12f085f50cebfc89bae2e4d0f5272db34597f9e2",
+        "mid": "23c08db3e85518af723f52506fecf10e15ba2270",
+        "near": "dbc4d55d44178ed2caa96ac2e163c3a11184dda1"
+      }
+    },
+    "l2_21_electronics_curved_hub": {
+      "folder": "shops",
+      "blobs": {
+        "far": "1c604a35a7c3cd52753e2a0b79dad20b47fdd015",
+        "mid": "2f5e62b4b9a67417a39d058fee426cc94964e3b3",
+        "near": "684a2671d46f36a27c1232e55338098549e81741"
+      }
+    },
+    "l2_21_electronics_rotunda_store": {
+      "folder": "shops",
+      "blobs": {
+        "far": "9523ac154c3ded83690896657a4b5868742f5dbc",
+        "mid": "416e6ede2f64bf30128b902505bcd07823540217",
+        "near": "174972a41fc6098b497886bf18a23e0a41c402cb"
+      }
+    },
+    "l2_21_electronics_wave_showroom": {
+      "folder": "shops",
+      "blobs": {
+        "far": "af6d3e341b3b3f061817c0796a8344f4591ca403",
+        "mid": "c36bec0c0ccd52d7875a0c245221a2cc7387c62e",
+        "near": "abf552e92d059027d83e4e3731f80d667937c107"
+      }
+    },
+    "l2_22_pharmacy_botanical_dome": {
+      "folder": "shops",
+      "blobs": {
+        "far": "e292750d12d36d5b6fcdb939340a7895bad12509",
+        "mid": "0bf766870222d8e3bea1706ec262695ea95b57d3",
+        "near": "768fd6bd8236304ca413154a3d37a0ac78154afa"
+      }
+    },
+    "l2_22_pharmacy_corner_rotunda": {
+      "folder": "shops",
+      "blobs": {
+        "far": "180178f9023ae556d318b7f7bae36a8a3b95733c",
+        "mid": "57734037b17e9ff55fb1a0df673046ea95e01077",
+        "near": "60e78397d2982c7941eeb6b8910e21fdd9e8957b"
+      }
+    },
+    "l2_22_pharmacy_modern_wave": {
+      "folder": "shops",
+      "blobs": {
+        "far": "916ff198c840e5a927b063507341178b47aa9761",
+        "mid": "7b4254666630d9255f859427669ced46159e3714",
+        "near": "8055f5563b350d48128d90a96b376cf47d996a18"
+      }
+    },
+    "l2_23_rest_bistro_rotunda": {
+      "folder": "shops",
+      "blobs": {
+        "far": "5be8798de049a4f5536af7213c3c149273c2eb68",
+        "mid": "5a15089227c19896822560f0c033c8c7e3a343fb",
+        "near": "7c1729a1b78803d92b55d657756fb50c4347a3a1"
+      }
+    },
+    "l2_23_rest_patio_dome": {
+      "folder": "shops",
+      "blobs": {
+        "far": "6db6336e60fd91c3ad1008ca0050e2be409fd3b6",
+        "mid": "c63f16495211e5608a4bc6a3ce1a7e63da26fad5",
+        "near": "f92daa812ddfa9bffd26bd4dcdfdbc5817520ed4"
+      }
+    },
+    "l2_23_rest_terrace_wave": {
+      "folder": "shops",
+      "blobs": {
+        "far": "401010476507e59b1b08adce004df112924f2666",
+        "mid": "a00ff4d77d24f5fbb3dc47a45d6c8b453f8f8153",
+        "near": "80c448850c44809cb8b7bd2032762c98cea8bac7"
+      }
+    },
+    "l2_24_food_bamboo_canopy": {
+      "folder": "shops",
+      "blobs": {
+        "far": "4ba5385f43338a224d19e37234ac19dfc6db0302",
+        "mid": "7858a2d0f03a5edeb85ffbba7536de1906c42de0",
+        "near": "d1c4d929ad3dc9e8b72a7bb9d5595daa06d1a682"
+      }
+    },
+    "l2_24_food_chaat_rotunda": {
+      "folder": "shops",
+      "blobs": {
+        "far": "9a355aad64c85e0c6a171ebec0e61acfceffc4de",
+        "mid": "72703291810cc76343ae99c5d74cf89205577e4c",
+        "near": "1ad0e9eb710c43d1a0c04d4eec0f9ac19f08ffe5"
+      }
+    },
+    "l2_24_food_curved_arcade": {
+      "folder": "shops",
+      "blobs": {
+        "far": "222eab82ecb20b0f9a8638eb336d72cad21b9e12",
+        "mid": "06def03fc3ebfb3b2cafb82baa1cc35072039327",
+        "near": "ecbc4d40cde1d421187f4d864b999820b4501939"
+      }
+    },
+    "l2_25_cafe_rotunda_roastery": {
+      "folder": "shops",
+      "blobs": {
+        "far": "ffd3f73f8fd60f6ab6e660d13dfd1afb53ba6f66",
+        "mid": "8f9de758e1c35682586ff6824013948b9005cc0c",
+        "near": "2ab3dbfb3589097287019d5dfa030dcc51c6297b"
+      }
+    },
+    "l2_26_hotel_curved_boutique": {
+      "folder": "shops",
+      "blobs": {
+        "far": "f8d76c049cc541370572fdd9220e8d0bfbcb28d9",
+        "mid": "ad1cd1161acb8d18095dd0579c29147e84f575ae",
+        "near": "f0c2e2104856c013dca190c9d0c9273e1e33717d"
+      }
+    },
+    "l2_27_guest_house_veranda": {
+      "folder": "shops",
+      "blobs": {
+        "far": "d12ecb13b92b5529f9cd5814111889a83e101695",
+        "mid": "b2c24a554645d8fed5583a8ba0eef8027f42a1cd",
+        "near": "9a29ca7f4727b6b3c5835fe98cfb0a200054ef3e"
+      }
+    },
+    "l2_28_petrol_station_curved_canopy": {
+      "folder": "shops",
+      "blobs": {
+        "far": "e475e8c6bdcc8f50fdf6d6f646cc614e859b7681",
+        "mid": "540b21eadcd88c30fba1622235d0fb7461797155",
+        "near": "4f19302231bf22b8247f947bb67aae894658afac"
+      }
+    },
+    "l2_29_car_showroom_rotunda": {
+      "folder": "shops",
+      "blobs": {
+        "far": "b61ef7838b5dc874fa9871442343f4869a9b76ae",
+        "mid": "66803ffbca9e2f3ac213a2a3f387a1c9311a3cf4",
+        "near": "664929350c2d8a797b3505f4c22985adc2224ba0"
+      }
+    },
+    "l2_30_supermarket_curved_market": {
+      "folder": "shops",
+      "blobs": {
+        "far": "d8a834729a09d9d5300d49e59641d21275363cf3",
+        "mid": "a41b94e55696558b15ed25505d778f212b22a133",
+        "near": "0d0080a02e47ba00786f4b7474fe5a09d6b94168"
+      }
+    },
+    "r14_bakery_and_cafe_redo": {
+      "folder": "shops",
+      "blobs": {
+        "far": "65d5c5e24b6bb5032382650164a46d756bbf2d04",
+        "mid": "17a801bed819ac91f04274a67b3a2b442bc5544b",
+        "near": "db8897054710df709473234feaa6ebf5a01ad79c"
+      }
+    },
+    "shop_front_v3": {
+      "folder": "shops",
+      "blobs": {
+        "far": "168c6ece62e39eec85e45f7e5d961965d9803c66",
+        "mid": "85675a35f19a2e69af770fb37fc273e5d0669d05",
+        "near": "281744b14bf3bf441979539ffc799034dd3e6ce8"
+      }
+    },
+    "small_office_v3": {
+      "folder": "shops",
+      "blobs": {
+        "far": "35ca16d58add85b20709cfa97069a982930ca941",
+        "mid": "0502d7e563e05bbfff5f8530f3db16a69da92c64",
+        "near": "6e08035f54b0563b212ab2d1a305b5400aba27c9"
+      }
+    },
+    "v15_nightlife_beach_club_deck": {
+      "folder": "shops",
+      "blobs": {
+        "far": "4f65b9652ea246543039b871bd9215430b0e7bcb",
+        "mid": "939d9713aa95301f3355d79a3c90f7fc04946cd5",
+        "near": "1e4d477cd51f3f70e681d335a0b2bf0845b352d9"
+      }
+    },
+    "v15_nightlife_karaoke_tower": {
+      "folder": "shops",
+      "blobs": {
+        "far": "3270f436162d00b3f7b5b6f0d452718a35f21249",
+        "mid": "987be3ab89c1de1fbb88f44cad6ffd69aedf3a81",
+        "near": "fa5940884fc7012411e64fc40271da0de3aecc67"
+      }
+    },
+    "v15_nightlife_speakeasy_club": {
+      "folder": "shops",
+      "blobs": {
+        "far": "4e6715c2c515e1ffeed2583423b366e16d42049f",
+        "mid": "683239d0fbf7920eb0a980568b841adc9f329c93",
+        "near": "4b80c6299277dbdb93442d762c909b79f1365f03"
+      }
+    },
+    "v15_nightlife_vinyl_lounge": {
+      "folder": "shops",
+      "blobs": {
+        "far": "b2c4e6c886058f84e69d373a0f6269fcac31c9f1",
+        "mid": "2b24d42119215070d9e9a5e1b626d0b5a6014360",
+        "near": "b3887b3bdba0ace7db796cf00d955a96ab7a0115"
+      }
+    },
+    "x8_geodesic_biodome_civic": {
+      "folder": "shops",
+      "blobs": {
+        "far": "31784f3cd7b287fbe22ce241bec9cf4644220c24",
+        "mid": "7feca79e066ebba564d15e67ffe16b55945edec5",
+        "near": "8977ab1166b5b60bab3690e6d8d627ba50e0c760"
+      }
+    },
+    "x8_orbital_ring_campus": {
+      "folder": "shops",
+      "blobs": {
+        "far": "d0a30ead62113fcbb2924ac13575fd0cbed100bc",
+        "mid": "04c9e0248899da7f8bfd26361cf8efb5b98b445e",
+        "near": "ee63c4f61ba9792a307c9f333395c451b66e33fc"
+      }
+    },
+    "x8_sail_wave_cultural": {
+      "folder": "shops",
+      "blobs": {
+        "far": "16fa2717200d456be8a4799739d21c669f7a31b3",
+        "mid": "c24c41f0c21ce08d0d25a815acada816717b025f",
+        "near": "33260fd84775129e51f71fb97af53b1fe932c6fb"
+      }
+    },
+    "x8_sweeping_arch_transit": {
+      "folder": "shops",
+      "blobs": {
+        "far": "530afc09c75ac30f1edb84a3f4fde25622aafd55",
+        "mid": "c212e7df1ecbbb364e4a1884c3edca1c590e48e8",
+        "near": "80e230c3f72129561bb8232d84d57ad97c5af543"
+      }
+    },
+    "x8_tiered_lotus_arcology": {
+      "folder": "shops",
+      "blobs": {
+        "far": "4a0244cb24c2482e1ef70bc0ff88a5713ef3db7e",
+        "mid": "f7e726eb27f1e6076a717e40a90114f49464c131",
+        "near": "c2acecec82e444d5c89768dec35bcf9a2f02b210"
+      }
+    },
+    "x8_twisting_helix_tower": {
+      "folder": "shops",
+      "blobs": {
+        "far": "94e092cdbb60ae94ec77d0ed713e5efefa1e8642",
+        "mid": "4b79f848f2eb6191d1aef299903354cbaaa9a95e",
+        "near": "2b7e19daaeaee1fe3be7ac740d0f534330fcdd01"
+      }
+    },
+    "construction_bridge_v2_sample": {
+      "folder": "street_items",
+      "blobs": {
+        "far": "b75b259efb50c5d316c159339a3c0c8956ce02cb",
+        "mid": "14d61fc377c3c9e42eff6932235640946211699f",
+        "near": "85c286272c22917918c0b0ea3441d07b1a4649cc"
+      }
+    },
+    "l5_20_rail_bridge_steel_arch": {
+      "folder": "street_items",
+      "blobs": {
+        "far": "9a2a5ee9460f61342746dce49626ef10997134ff",
+        "mid": "1ff8d678c772324443f125846c2f7dd80b52e7e5",
+        "near": "fc4ceea623577b631a650b9f3c77a996e0900e3e"
+      }
+    },
+    "l5_20_rail_bridge_stone_viaduct": {
+      "folder": "street_items",
+      "blobs": {
+        "far": "86518ed624e0321f68d036d13465981600ac94fc",
+        "mid": "6fd1c8ce503b157e4ac0f32d396d51ba46737e67",
+        "near": "a2f97620177d735d72e751331735e853c501d49a"
+      }
+    },
+    "l5_20_rail_bridge_truss_span": {
+      "folder": "street_items",
+      "blobs": {
+        "far": "37077d9fe7f9153ad4a0454a849187a6fc62b5b5",
+        "mid": "3ccb0c8cf383a126bf1db31ec6df175d160b6657",
+        "near": "30086c8ddc45a5f6adee3887065d9da6849a6ce1"
+      }
+    },
+    "l5_21_tunnel_concrete_arch": {
+      "folder": "street_items",
+      "blobs": {
+        "far": "52742cae64e815035a12b376f7e0d79cfe790f0c",
+        "mid": "b4ba934b504cdeb59d407e8a378cdd3059476445",
+        "near": "34e6ef01ba6711b184f718d1a348d6aa3369998c"
+      }
+    },
+    "l5_21_tunnel_stone_masonry": {
+      "folder": "street_items",
+      "blobs": {
+        "far": "1c9d9907ee93aba7e4a19dc8064318393d983101",
+        "mid": "84f77d4c814bc2aa0e0319c39ed5cd6d506cf93b",
+        "near": "c51f316a82b36f2506f3754460561f914fcc7d70"
+      }
+    },
+    "l5_21_tunnel_twin_bore": {
+      "folder": "street_items",
+      "blobs": {
+        "far": "c8c92f8ce8780998782e4019822878a15eda6460",
+        "mid": "36eebe3ac395f1a85777ea6d98bc3258b42beeb6",
+        "near": "2fa413acad78bcee6e27a6be0aacc651182e771b"
+      }
+    },
+    "l5_22_rail_tunnel_modern_concrete": {
+      "folder": "street_items",
+      "blobs": {
+        "far": "1d194be09dac48af883bc0a7fe108f4b22740968",
+        "mid": "7a852277e0eb800edc3ba1d314594088ef002e06",
+        "near": "c0e47fd6a4ccd90916f86e24e19e454b84e79290"
+      }
+    },
+    "l5_22_rail_tunnel_stone_arch": {
+      "folder": "street_items",
+      "blobs": {
+        "far": "fb5bd7c8be372d32a81dadc6ce79474785f7e2a6",
+        "mid": "7faf491937ccf617d8129894d8030304cc0f8b6b",
+        "near": "2275e149083bb6a02600caf68a718bf962e6862d"
+      }
+    },
+    "l5_22_rail_tunnel_twin_bore": {
+      "folder": "street_items",
+      "blobs": {
+        "far": "46e2b177533d151ec524163957756ea39b84d189",
+        "mid": "d5eab109627f2ffde2604845465114e0fd49b84f",
+        "near": "45bf075fb836a80137a107b1e80daa8eec89544c"
+      }
+    },
+    "l5_24_truss_bridge_cantilever_orange": {
+      "folder": "street_items",
+      "blobs": {
+        "far": "0d2503e5e7ee2bd39787ab1c01aac9f9fd65d121",
+        "mid": "c6a1c18969c424b7004fde2531f42c728cc602e3",
+        "near": "8a8057f24b217fca8bfa315b25d11245fb3e8047"
+      }
+    },
+    "l5_24_truss_bridge_parker_green": {
+      "folder": "street_items",
+      "blobs": {
+        "far": "8f13d4cb054f95f6b76653069bf57954640e8503",
+        "mid": "bd81340ac82a9b56800746b3f2c537be3cefaf81",
+        "near": "961e89a36c91f0770f4772e1e9ea9e7160233891"
+      }
+    },
+    "l5_24_truss_bridge_pratt_slate": {
+      "folder": "street_items",
+      "blobs": {
+        "far": "28388fe6cde4d8621f095a81bd70d52d5a21edfb",
+        "mid": "e843e347fdeaf719f22c3e1ced222364ff2b9222",
+        "near": "d0dee8450cd3cd25dad31fb3481594887b0e7075"
+      }
+    },
+    "l5_26_footbridge_curved_arch": {
+      "folder": "street_items",
+      "blobs": {
+        "far": "79f2394fdf426870bdf3d766a4e87fa5a70e5368",
+        "mid": "11cd913482dff3b223f020358325b9aa8c1805dc",
+        "near": "a58a63ba1ec1676fe185e498c62ad71c18b3c29b"
+      }
+    },
+    "x15_shipping_container_kit": {
+      "folder": "street_items",
+      "blobs": {
+        "far": "79b1ac4ca05f4d5e4609f8e67d7845d541712dfa",
+        "mid": "c57a61189ea68ecf9af41e47f5dc364ba95f0ed1",
+        "near": "8e73891c427bb4f882f80f57ea7459686a5109ba"
+      }
+    },
+    "x19_harbour_quay_gantry_crane": {
+      "folder": "street_items",
+      "blobs": {
+        "far": "9a0aa5bf1b1a03dcb918ddd9e39f5c9e76c988dd",
+        "mid": "ad15e2c6291c4c16e97a6a1afb476725e570af10",
+        "near": "97e1c2a15141d034b260426df310799c3638b909"
+      }
+    },
+    "x20_lift_bridge_redo": {
+      "folder": "street_items",
+      "blobs": {
+        "far": "2c05d2425548bd70599b6a66f8a1131231437025",
+        "mid": "3c5701502064a2fd0e5600ac4daa2668d74b2d84",
+        "near": "4c42df3007becb164feb89ba19e28e5345a7fca5"
+      }
+    }
+  }
+}

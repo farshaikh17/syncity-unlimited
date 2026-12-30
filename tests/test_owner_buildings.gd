@@ -2,6 +2,11 @@ class_name TestOwnerBuildings
 extends RefCounted
 ## The new brick buildings: which model a plot gets, how it fits, which detail level it is drawn at, and what it costs.
 
+# Exact approved alternatives to the original naming conventions. The legacy
+# prefix checks remain; do not accept arbitrary future IDs as substitutes.
+const APPROVED_LOW_HOMES: Array[String] = ["brick_cottage_v3", "w14_home_colonial", "w14_home_contemporary", "w14_home_craftsman", "w14_home_mediterranean", "w14_home_nordic_timber", "w14_home_split_level"]
+const APPROVED_MID_HOMES: Array[String] = ["mid_rise_apartments_v2", "mid_rise_apartments_v3_redo"]
+
 const MODELS: Array[String] = ["Street_Row_01", "Street_Row_02", "Street_Row_03", "Street_Row_04", "Street_Row_05", "Street_Corner_01", "Street_Corner_02", "Street_Corner_03"]
 
 
@@ -31,6 +36,11 @@ static func _test_table(assert_fn: Callable) -> void:
 			all_files = all_files and ResourceLoader.exists("res://assets/models/owner/%s/%s_%s.glb" % [folder, id, tier])
 		all_files = all_files and not OwnerModels.street_building(id).is_empty()
 	assert_fn.call(all_files, "Every row of the table has its files and loads")
+	var candidate_ids: Array[String] = []
+	for row: Dictionary in rows:
+		candidate_ids.append(str(row["id"]))
+	for id: String in ["construction_small_home", "damaged_home_cottage_sample", "night_warehouse_sample", "farm_crop_growth", "industry_workshop_growth", "brick_cottage_v2", "bakery_and_cafe_v2", "small_office_v2", "warehouse_v2"]:
+		assert_fn.call(not candidate_ids.has(id), "%s is not picked as a finished zone building" % id)
 	assert_fn.call(OwnerBuildingTable.theme_allowed("") and OwnerBuildingTable.theme_allowed("european") and not OwnerBuildingTable.theme_allowed("indian"), "Only the plain, European and American looks use the brick buildings")
 
 
@@ -57,9 +67,9 @@ static func _test_choice(assert_fn: Callable) -> void:
 	assert_fn.call(not poor_dense.is_empty() and poor_dense.all(no_house), "Dense poor homes get towers, not houses or low rows")
 	assert_fn.call(not rich_dense.is_empty() and rich_dense.all(no_house), "Dense rich homes get towers too: wealth does not turn a tower into a house")
 	assert_fn.call(not rich_sparse.is_empty() and rich_sparse.all(func(id: String) -> bool: return id.begins_with("villa_")), "Rich low-density homes get villas, never towers")
-	assert_fn.call(not poor_sparse.is_empty() and poor_sparse.all(func(id: String) -> bool: return id.begins_with("cheap_home_")), "Poor low-density homes get cheap homes: density decides the kind of building, wealth the kind of house")
+	assert_fn.call(not poor_sparse.is_empty() and poor_sparse.all(func(id: String) -> bool: return id.begins_with("cheap_home_") or APPROVED_LOW_HOMES.has(id)), "Poor low-density homes get cheap homes: density decides the kind of building, wealth the kind of house")
 	assert_fn.call(_ids(1, 1, 2).all(func(id: String) -> bool: return id.begins_with("suburban_house") or id.begins_with("rowhouse_")) and not _ids(1, 1, 2).is_empty(), "Middle wealth, low density gets ordinary houses and row houses")
-	assert_fn.call(_ids(1, 2, 2).all(func(id: String) -> bool: return id.begins_with("Street_Row") or id.begins_with("Building-") or id.begins_with("apartment_") or id.begins_with("rowhouse_")), "The middle density gets the brick buildings, small apartment houses and row houses")
+	assert_fn.call(_ids(1, 2, 2).all(func(id: String) -> bool: return id.begins_with("Street_Row") or id.begins_with("Building-") or id.begins_with("apartment_") or id.begins_with("rowhouse_") or APPROVED_MID_HOMES.has(id)), "The middle density gets the brick buildings, small apartment houses and row houses")
 	assert_fn.call(_ids(2, 3, 2, false, "offices").has("Skyscraper-01"), "Offices downtown get a tall model")
 	assert_fn.call(not OwnerBuildingTable.candidates(2, 3, 2, "offices", false, 20.0).any(func(r: Dictionary) -> bool: return str(r["id"]).begins_with("Skyscraper")), "A low plot does not get a skyscraper")
 	assert_fn.call(_ids(1, 2, 2, true).all(func(id: String) -> bool: return id.begins_with("Street_Corner")), "Corner plots get corner models")

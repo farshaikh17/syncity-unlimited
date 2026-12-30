@@ -33,10 +33,20 @@ static func catalogue() -> Dictionary:
 	return _catalogue
 
 
-## The rows in use: every model, or a city's share of them when there are very many.
+## Some approved models are samples for another feature, not finished zone
+## buildings. Keep their paths in the catalogue so dedicated features can load
+## them, but never spend a city's zone-model budget on them.
+static func is_zone_model(id: String) -> bool:
+	if id.begins_with("construction_") or id.begins_with("damaged_") or id.begins_with("night_") or id.ends_with("_growth") or id.contains("_growth_steps_") or id.contains("_pieces") or id.ends_with("_kit"):
+		return false
+	# Safar's 28 December late verdict explicitly replaced these versions.
+	return id not in ["brick_cottage_v2", "bakery_and_cafe_v2", "small_office_v2", "warehouse_v2", "wheat_field_v2", "winery_v2"]
+
+
+## The rows in use: every finished zone model, or a city's share when there are very many.
 static func models() -> Array:
 	if _rows.is_empty():
-		var rows: Array = catalogue()["rows"] as Array
+		var rows: Array = (catalogue()["rows"] as Array).filter(func(row: Dictionary) -> bool: return is_zone_model(str(row["id"])))
 		var limit: int = int((data().get("catalogue", {}) as Dictionary).get("max_models_in_a_city", 90))
 		var active: Dictionary = ModelCatalogue.active_ids(rows, limit, _city_seed)
 		for row: Dictionary in rows:

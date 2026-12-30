@@ -70,6 +70,7 @@ var fires: FireSystem
 var aging: AgingSystem
 var wide: WideWorld
 var advisors: Advisors
+var heritage: HeritageRules = HeritageRules.new() ## Old buildings the mayor protects
 ## Technology research (V3-700, V3-701): branches such as nuclear, solar, wind, hydro,
 # mining, oil, industry and water, researched over months at a research centre.
 var research: ResearchSystem = ResearchSystem.new()
@@ -201,9 +202,16 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	)
 	command_bus.register_handler(CommandBus.CommandType.SET_TAX, _handle_set_tax)
 	command_bus.register_handler(CommandBus.CommandType.SET_POLICY, _handle_set_policy)
+	command_bus.register_handler(CommandBus.CommandType.STAMP_DUTY, func(payload: Dictionary) -> bool:
+		var rate: int = clampi(int(payload.get("rate", 0)), 0, PolicySystem.MAX_STAMP_DUTY)
+		if rate == policies.stamp_duty_rate:
+			return false
+		policies.stamp_duty_rate = rate
+		return true)
 	command_bus.register_handler(CommandBus.CommandType.SET_FUNDING, _handle_set_funding)
 	command_bus.register_handler(CommandBus.CommandType.TAKE_LOAN, _handle_take_loan)
 	command_bus.register_handler(CommandBus.CommandType.SET_DEAL, _handle_set_deal)
+	command_bus.register_handler(CommandBus.CommandType.BUY_CONNECTION, _handle_buy_connection)
 	command_bus.register_handler(CommandBus.CommandType.PLACE_ROUNDABOUT, _handle_place_roundabout)
 	command_bus.register_handler(CommandBus.CommandType.EVENT, func(payload: Dictionary) -> bool:
 		var why: String = events.hold(self, str(payload.get("id", "")))
@@ -240,6 +248,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.PATH, func(payload: Dictionary) -> bool: return WalkPaths.apply(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.RESHAPE, func(payload: Dictionary) -> bool: return RoadReshape.apply(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.SIDEWALK, func(payload: Dictionary) -> bool: return SideWalks.apply(self, payload))
+	command_bus.register_handler(CommandBus.CommandType.FURNISH, func(payload: Dictionary) -> bool: return StreetFurniture.apply(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.BUS_LANE, func(payload: Dictionary) -> bool: return BusLanes.apply(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.SET_LANES, func(payload: Dictionary) -> bool: return LaneControl.apply(self, payload))
 	command_bus.register_handler(CommandBus.CommandType.WIDEN_ROADS, func(payload: Dictionary) -> bool: return RoadWidening.apply(self, payload))
@@ -263,6 +272,18 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	command_bus.register_handler(CommandBus.CommandType.WATERFRONT, func(payload: Dictionary) -> bool:
 		return waterfront.place(self, payload["tile"] as Vector2i, int(payload.get("kind", 0))))
 	command_bus.register_handler(CommandBus.CommandType.PLANT_TREES, _handle_plant_trees)
+	command_bus.register_handler(CommandBus.CommandType.HERITAGE, _handle_heritage)
+	command_bus.register_handler(CommandBus.CommandType.DISASTER, func(payload: Dictionary) -> bool:
+		if not wide.disasters.events.is_empty():
+			return _fail_action("A disaster is already underway.")
+		var target: Vector2i = payload["tile"] as Vector2i
+		if target != Vector2i(-1, -1) and not terrain.in_tile_bounds(target.x, target.y):
+			return _fail_action("Choose a place inside the city.")
+		if not wide.disasters.schedule(self, str(payload["kind"]), target, int(payload["radius"]), float(payload["magnitude"])):
+			return _fail_action("Build part of the city first, or choose a place on the map.")
+		return true)
+	command_bus.register_handler(CommandBus.CommandType.BRIDGE_STYLE, func(payload: Dictionary) -> bool:
+		return BridgeTypes.retrofit(self, payload["tile"] as Vector2i, str(payload["style"])))
 	wide.setup(self)
 
 
@@ -367,7 +388,7 @@ func state_hash() -> String:
 	ctx.update(var_to_bytes(milestones.unlocked_milestones))
 	ctx.update(var_to_bytes([wide.weather.to_dict(), wide.disasters.to_dict(), wide.founded, wide.terrain_edits, wide.districts.districts]))
 	ctx.update(wide.districts.layer.to_bytes())
-	ctx.update(var_to_bytes([policies.active, budget.funding, budget.loans, neighbours.deals, fires.burning, fires.fires_total]))
+	ctx.update(var_to_bytes([policies.active, policies.stamp_duty_rate, policies.stamp_duty_pending, budget.last_stamp_duty, budget.funding, budget.loans, neighbours.deals, fires.burning, fires.fires_total]))
 	ctx.update(PackedFloat32Array([civics.education, civics.health, civics.rating, civics.garbage_pile]).to_byte_array())
 	return ctx.finish().hex_encode()
 
@@ -714,7 +735,7 @@ func _update_demand_mods() -> void:
 	var short_of_work: int = maxi(0, traffic.total_workers - demand_model.jobs_c - demand_model.jobs_i - demand_model.landmark_jobs)
 	demand_model.stranded_workers = maxi(0, traffic.unemployed_workers - short_of_work)
 	demand_model.pull = specialisations.pull()
-	demand_model.landmark_jobs = roundi(services.sum_bonus("landmark_jobs"))
+	demand_model.landmark_jobs = roundi(services.sum_bonus("landmark_jobs")) + services.staff_jobs(demand_model.pop_total, utilities.utility_buildings)
 	demand_model.trade_routes = neighbours.roads_out + wide.region_bonus
 	specialisations.last_shoppers = roundi(shoppers_next_door())
 	demand_model.tourist_commerce = specialisations.tourist_commerce() + shoppers_next_door()
@@ -778,6 +799,16 @@ func _handle_set_deal(payload: Dictionary) -> bool:
 		return false
 	utilities.recompute(self)
 	utilities_changed.emit()
+	rules_changed.emit()
+	return true
+
+
+func _handle_buy_connection(payload: Dictionary) -> bool:
+	var kind: String = str(payload.get("kind", ""))
+	var side: String = str(payload.get("side", ""))
+	var res: Dictionary = neighbours.buy_connection(self, kind, side)
+	if not bool(res.get("ok", false)):
+		return _fail_action(str(res.get("problem", "Could not build connection")))
 	rules_changed.emit()
 	return true
 
@@ -847,6 +878,9 @@ func _handle_zone_area(payload: Dictionary) -> bool:
 	if ok:
 		RoadBuilder.place_zone_streets(self, streets)
 	if not ok:
+		var historic_msg: String = CityStart.historic_rect_problem(self, rect)
+		if not historic_msg.is_empty():
+			return _fail_action(historic_msg)
 		return _fail_action("Nothing to zone here: drag over empty land beside a road")
 	if ok:
 		_refresh_lots_in_rect(rect, true)
@@ -912,7 +946,7 @@ func _handle_plant_trees(payload: Dictionary) -> bool:
 
 func _handle_extend(payload: Dictionary) -> bool:
 	var tile: Vector2i = payload.get("tile", Vector2i(-1, -1)) as Vector2i
-	var problem: String = Extensions.build(self, tile, str(payload.get("id", "")))
+	var problem: String = Extensions.build(self, tile, str(payload.get("id", "")), payload.get("spot", Extensions.AUTO_SPOT) as Vector2i)
 	if not problem.is_empty():
 		return _fail_action(problem)
 	if Extensions.is_utility(self, tile):
@@ -974,6 +1008,9 @@ func get_placement_problem(def_id: String, tile: Vector2i) -> String:
 	var area: Rect2i = Rect2i(tile, Vector2i(int(sz_arr[0]), int(sz_arr[1])))
 	if not Rect2i(0, 0, width, height).encloses(area):
 		return "Too close to the edge of the map"
+	var historic_msg: String = CityStart.historic_rect_problem(self, area)
+	if not historic_msg.is_empty():
+		return historic_msg
 	if sanctuary.blocks_area(sanctuary_layer, def_id, area):
 		return SanctuarySystem.PROTECTED
 	var kind: String = str(def.get("kind", ""))
@@ -1054,7 +1091,12 @@ func _handle_bulldoze(payload: Dictionary) -> bool:
 	if not removed_roads.is_empty():
 		road_tiles_changed.emit(removed_roads)
 		traffic.dirty = true
-	return zoned_ok or removed_util or removed_srv or removed_stops or not removed_roads.is_empty()
+	var did_any: bool = zoned_ok or removed_util or removed_srv or removed_stops or not removed_roads.is_empty()
+	if not did_any:
+		var historic_msg: String = CityStart.historic_rect_problem(self, rect)
+		if not historic_msg.is_empty():
+			return _fail_action(historic_msg)
+	return did_any
 
 
 func spawn_building(lot_id: int, def: Dictionary, recompute_utils: bool = true, household: Dictionary = {}) -> int:
@@ -1121,6 +1163,7 @@ func spawn_building(lot_id: int, def: Dictionary, recompute_utils: bool = true, 
 func remove_building(bid: int, recompute_utils: bool = true) -> void:
 	if not buildings.has(bid):
 		return
+	heritage.forget(bid)
 	var b: Dictionary = buildings[bid] as Dictionary
 	var origin: Vector2i = b["origin"] as Vector2i
 	var b_size: Vector2i = b["size"] as Vector2i
@@ -1206,7 +1249,8 @@ func _paint_zone_rect(rect: Rect2i, zone_type: int) -> bool:
 	for y: int in range(clipped.position.y, clipped.end.y):
 		for x: int in range(clipped.position.x, clipped.end.x):
 			if zone_type != Zones.Type.NONE:
-				if terrain.is_water_tile(x, y) or terrain.is_too_steep(x, y) or road_graph.has_road(Vector2i(x, y)):
+				var t: Vector2i = Vector2i(x, y)
+				if terrain.is_water_tile(x, y) or terrain.is_too_steep(x, y) or road_graph.has_road(t) or transit.is_historic_rail(t):
 					continue
 				if utilities.tile_to_utility[y * width + x] >= 0 or services.tile_to_service[y * width + x] >= 0:
 					continue
@@ -1214,3 +1258,11 @@ func _paint_zone_rect(rect: Rect2i, zone_type: int) -> bool:
 				zone_layer.set_value(x, y, float(zone_type))
 				changed_any = true
 	return changed_any
+
+
+## {"id": building, "protect": bool}: the mayor's answer to a heritage offer.
+func _handle_heritage(payload: Dictionary) -> bool:
+	var result: Dictionary = heritage.decide_offer(int(payload.get("id", -1)), bool(payload.get("protect", false)))
+	if not bool(result["ok"]):
+		return _fail_action("That building cannot be protected")
+	return true

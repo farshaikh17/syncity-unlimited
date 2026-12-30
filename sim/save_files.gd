@@ -3,7 +3,14 @@ extends RefCounted
 ## Where cities are kept on this computer, and the list the Load screen shows.
 
 const DIR: String = "user://saves"
+const LAST_PLAYED: String = "user://last_played_city.cfg"
 const RESIDENTIAL_SAMPLE: String = "res://assets/showcase/sample_residential.city"
+const SAMPLE_CITIES: Dictionary = {
+	"Small": RESIDENTIAL_SAMPLE,
+	"Medium": "res://assets/showcase/sample_medium.city",
+	"Large": "res://assets/showcase/sample_large.city",
+}
+
 const DEBT_RECOVERY_DIR: String = DIR + "/debt-recovery"
 const BEFORE_LOAD_DIR: String = DIR + "/before-load"
 ## Moments the player, or the game every few minutes, set aside to go back to. One folder per city.
@@ -25,6 +32,67 @@ static func path_for(city_name: String) -> String:
 	if file_name.to_lower().ends_with(".auto"):
 		file_name += " city"
 	return DIR.path_join(file_name.strip_edges() + ".city")
+
+
+## Remember the save that the player actually opened or wrote. A recovery copy
+## of the city they just left can otherwise be newer than the city they entered.
+## This is separate optional metadata; older saves and the save format are unchanged.
+static func remember_played(world: SimWorld, path: String, marker: String = LAST_PLAYED, source: Dictionary = {}) -> bool:
+	if not path.begins_with("user://") or not path.ends_with(".city") or not FileAccess.file_exists(path):
+		return false
+	var cfg: ConfigFile = ConfigFile.new()
+	cfg.set_value("city", "path", path)
+	cfg.set_value("city", "name", world.city_name)
+	cfg.set_value("city", "region", world.wide.region_seed)
+	cfg.set_value("city", "plot", world.wide.plot_id)
+	cfg.set_value("city", "source_region", int(source.get("region", world.wide.region_seed)))
+	cfg.set_value("city", "source_plot", int(source.get("plot", world.wide.plot_id)))
+	cfg.set_value("city", "opened_at", Time.get_unix_time_from_system())
+	var temp: String = marker + ".tmp"
+	if cfg.save(temp) != OK:
+		return false
+	return DirAccess.rename_absolute(temp, marker) == OK
+
+
+## Prefer the selected save, except a newer normal/automatic save of that same
+## city written after the selection. Never prefer a newer unrelated recovery.
+## When the marker or selected files are gone, use the legacy newest-save rule.
+static func load_last_played(marker: String = LAST_PLAYED, dir: String = DIR) -> SimWorld:
+	SaveLoad.wait_for_write()
+	var cfg: ConfigFile = ConfigFile.new()
+	if cfg.load(marker) == OK:
+		var chosen: String = str(cfg.get_value("city", "path", ""))
+		var name: String = str(cfg.get_value("city", "name", ""))
+		var opened_at: float = float(cfg.get_value("city", "opened_at", 0.0))
+		if chosen.begins_with(dir.trim_suffix("/") + "/") and chosen.ends_with(".city") and not name.is_empty() and opened_at > 0.0:
+			var candidates: Array[String] = []
+			for entry: Dictionary in list(dir):
+				var path: String = str(entry["path"])
+				# Do not select a before-load or debt recovery just because it was
+				# written after the player switched cities.
+				if path.get_base_dir() == dir and str(entry.get("name", "")) == name and float(entry.get("saved_at", 0.0)) >= opened_at:
+					candidates.append(path)
+			if not candidates.has(chosen):
+				candidates.append(chosen)
+			for path: String in candidates:
+				var city: SimWorld = SaveLoad.load_from_file(path)
+				if city == null or city.city_name != name:
+					continue
+				var region: int = int(cfg.get_value("city", "region", -1))
+				var plot: int = int(cfg.get_value("city", "plot", -2))
+				var same: bool = city.wide.region_seed == region and city.wide.plot_id == plot
+				# An old save may gain its first region/plot on bind; its
+				# original selected file still has the old identity.
+				var original: bool = path == chosen and city.wide.region_seed == int(cfg.get_value("city", "source_region", region)) and city.wide.plot_id == int(cfg.get_value("city", "source_plot", plot))
+				if same or original:
+					return city
+	for entry: Dictionary in list(dir):
+		var path: String = str(entry["path"])
+		if path.ends_with(".city"):
+			var city: SimWorld = SaveLoad.load_from_file(path)
+			if city != null:
+				return city
+	return null
 
 
 ## Every city has its own automatic save, so playing one city never costs another its copy.
@@ -49,6 +117,15 @@ static func before_load_path(city_name: String, selected_path: String) -> String
 ## The city as it was last left: the newest of its save, its automatic copy and what was kept when another save was loaded
 ## while it was open. An older one is used when the newest is damaged.
 static func load_newest(path: String) -> SimWorld:
+	for candidate: String in newest_paths(path):
+		var world: SimWorld = SaveLoad.load_from_file(candidate)
+		if world != null:
+			return world
+	return null
+
+
+## Shared ordering for actual city travel and read-only region previews.
+static func newest_paths(path: String) -> Array[String]:
 	SaveLoad.wait_for_write()
 	var order: Array[String] = [path, path.trim_suffix(".city") + AUTO_ENDING]
 	for entry: Dictionary in list(path.get_base_dir().path_join(BEFORE_LOAD_DIR.get_file())):
@@ -59,11 +136,7 @@ static func load_newest(path: String) -> SimWorld:
 	for candidate: String in order:
 		saved_at[candidate] = float(SaveLoad.read_header(candidate).get("saved_at", 0.0))
 	order.sort_custom(func(a: String, b: String) -> bool: return float(saved_at[a]) > float(saved_at[b]))
-	for candidate: String in order:
-		var world: SimWorld = SaveLoad.load_from_file(candidate)
-		if world != null:
-			return world
-	return null
+	return order
 
 
 ## A copy made when the state first complains about the money, so that there is always a way back.

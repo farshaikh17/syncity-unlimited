@@ -9,8 +9,9 @@ signal mode_changed(new_mode: Mode)
 var mode: Mode = Mode.NONE
 var road_type: String = "street"
 var road_shape: RoadShapes.Shape = RoadShapes.Shape.STRAIGHT
-## "ground", "bridge" or "tunnel".
-var road_level: String = "ground"
+## "auto" (bridge over water, tunnel through a hill, ground otherwise), "ground", "bridge" or "tunnel".
+var road_level: String = "auto"
+var bridge_style: String = BridgeTypes.AUTO
 var one_way: bool = false
 var roundabout_radius: int = 1
 var interchange_rotation: int = 0
@@ -80,7 +81,9 @@ func get_drag_rect(bounds: Rect2i) -> Rect2i:
 
 func get_preview_tiles(bounds: Rect2i) -> Array[Vector2i]:
 	if mode == Mode.ROUNDABOUT:
-		return RoadShapes.ring(hovered_tile, roundabout_radius, bounds) if bounds.has_point(hovered_tile) else []
+		if bounds.has_point(hovered_tile):
+			return RoadShapes.ring(hovered_tile, roundabout_radius, bounds)
+		return []
 	if is_dragging and bounds.has_point(drag_start):
 		var end_pt: Vector2i = hovered_tile if bounds.has_point(hovered_tile) else drag_start
 		if mode == Mode.ROAD:

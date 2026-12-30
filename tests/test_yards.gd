@@ -19,6 +19,7 @@ static func _town() -> SimWorld:
 
 static func run(assert_fn: Callable) -> void:
 	_empty_land(assert_fn)
+	_garden_trees(assert_fn)
 	_town_looks(assert_fn)
 	var world: SimWorld = _town()
 	var ls: LotSubdivider = world.lot_subdivider
@@ -94,4 +95,30 @@ static func _town_looks(assert_fn: Callable) -> void:
 	view.flush()
 	view.refresh_town()
 	assert_fn.call(view._dirty.is_empty(), "Yards: and left alone while it stays the same")
+	view.free()
+
+
+## Garden trees are the tree models, not shapes built into the yard mesh: every tree has a detailed group near and a simple one far.
+static func _garden_trees(assert_fn: Callable) -> void:
+	var world: SimWorld = _town()
+	var view: YardView = YardView.new()
+	view.setup(world, StandardMaterial3D.new())
+	var near: int = 0
+	var far: int = 0
+	var hung: bool = true
+	for c_v: Variant in view._chunks.values():
+		var yard: MeshInstance3D = c_v as MeshInstance3D
+		for g_v: Variant in yard.get_children():
+			var g: MultiMeshInstance3D = g_v as MultiMeshInstance3D
+			hung = hung and g != null and g.visibility_range_end > 0.0
+			if g.name.ends_with("_0"):
+				far += g.multimesh.instance_count
+			else:
+				near += g.multimesh.instance_count
+	assert_fn.call(far > 0 and near == far and hung, "Yards: each garden tree stands as a model near and a simple crown far (%d, %d)" % [near, far])
+	var turns: Dictionary = {}
+	for i: int in range(40):
+		turns[snappedf(YardView.tree_turn(Vector3(float(i) * 8.0, 0.0, float(i % 3) * 8.0)), 0.01)] = true
+	assert_fn.call(turns.size() > 30 and YardView.tree_turn(Vector3(8.0, 0.0, 8.0)) == YardView.tree_turn(Vector3(8.0, 0.0, 8.0)), "Yards: trees are turned differently, and the same way on every redraw (%d turns in 40)" % turns.size())
+	assert_fn.call(BuildingMeshOps.tree_sink == null, "Yards: other models still build their own trees afterwards")
 	view.free()

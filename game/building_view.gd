@@ -28,15 +28,24 @@ var _generator: BuildingGenerator
 var _owner_layer: OwnerBuildingLayer
 ## False draws every building with the older generated models (used by tests of that path).
 var use_owner_buildings: bool = true
+var _green_roofs: bool = false
 var _facade_material: ShaderMaterial
 var _abandoned_material: ShaderMaterial
 var _apartment_material: ShaderMaterial
 var _apartment_maps: bool = true
 var _scaffolding_mesh: ArrayMesh
 var _scaffolding_mmi: MultiMeshInstance3D
+## Approved site machines (x7 excavator, loader, tipper, mixer) standing beside buildings under construction.
+const SITE_MACHINES: Array[String] = [
+	"vehicles/x7_tracked_excavator_yellow_near.glb", "vehicles/x7_wheel_loader_orange_near.glb",
+	"vehicles/x7_tipper_dump_truck_orange_near.glb", "vehicles/x7_concrete_mixer_truck_amber_near.glb",
+]
+var _machine_mmis: Array[MultiMeshInstance3D] = []
 var _model_mesh_cache: Dictionary = {}
 var _initialized_live: bool = false
 var _construction_end_day: Dictionary = {} # building_id -> int day when scaffolding comes down
+var _turbine_construction_end_day: Dictionary = {} # utility IDs have their own namespace
+var _known_turbines: Dictionary = {} # utility ID -> origin, for detecting new placements
 var _last_positions: Dictionary = {} # building_id -> Vector3 for demolition dust
 var _dust_puffs: Array[Dictionary] = []
 
@@ -72,12 +81,22 @@ func camera_bounds_at(point: Vector3) -> AABB:
 
 
 func setup(p_world: SimWorld) -> void:
+	if sim_world != null and sim_world != p_world:
+		if sim_world.utilities_changed.is_connected(_on_utility_construction_changed):
+			sim_world.utilities_changed.disconnect(_on_utility_construction_changed)
+		if sim_world.tick_passed.is_connected(_on_tick_passed):
+			sim_world.tick_passed.disconnect(_on_tick_passed)
 	sim_world = p_world
 	OwnerBuildingTable.set_city_seed(p_world.seed_value)
 	_initialized_live = false
 	_construction_end_day.clear()
+	_turbine_construction_end_day.clear()
+	_known_turbines = _turbines_now()
 	_last_positions.clear()
 	_ensure_shared_resources()
+	_green_roofs = false
+	RenderingServer.global_shader_parameter_set("city_green_roofs", 0.0)
+	refresh_green_roofs()
 	if not sim_world.building_added.is_connected(_on_building_added):
 		sim_world.building_added.connect(_on_building_added)
 	if not sim_world.building_removed.is_connected(_on_building_removed):
@@ -86,6 +105,8 @@ func setup(p_world: SimWorld) -> void:
 		sim_world.building_state_changed.connect(_on_building_changed)
 	if not sim_world.tick_passed.is_connected(_on_tick_passed):
 		sim_world.tick_passed.connect(_on_tick_passed)
+	if not sim_world.utilities_changed.is_connected(_on_utility_construction_changed):
+		sim_world.utilities_changed.connect(_on_utility_construction_changed)
 	if _owner_layer != null:
 		_owner_layer.clear_all()
 	_cache_positions()
@@ -95,8 +116,11 @@ func setup(p_world: SimWorld) -> void:
 
 
 func _process(delta: float) -> void:
+	refresh_green_roofs()
 	if not _dirty_chunks.is_empty():
 		flush_dirty_chunks(CHUNKS_PER_FRAME)
+	if not _construction_end_day.is_empty():
+		_refresh_scaffolding()
 	if not _dust_puffs.is_empty():
 		_update_dust_puffs(delta)
 
@@ -422,24 +446,63 @@ func _mark_position_dirty(pos: Vector3) -> void:
 			_dirty_chunks[Vector2i(q.x / cs, q.y / cs)] = true
 
 
-## The cheat menu: every building still under scaffolding is finished at once.
-func finish_construction() -> void:
-	if _construction_end_day.is_empty():
-		return
-	_construction_end_day.clear()
+## Where scaffolding stands now.
+func construction_origins() -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for bid: int in _construction_end_day:
+		if sim_world.buildings.has(bid):
+			out.append((sim_world.buildings[bid] as Dictionary)["origin"] as Vector2i)
+	return out
+## Existing turbines in a loaded city are already built. Only newly placed
+## turbines show the same temporary scaffold used for zoned buildings.
+func _turbines_now() -> Dictionary:
+	var turbines: Dictionary = {}
+	for uid: int in sim_world.utilities.utility_buildings:
+		var u: Dictionary = sim_world.utilities.utility_buildings[uid]
+		if str(u.get("def_id", "")) == "wind_turbine":
+			turbines[uid] = u["origin"]
+	return turbines
+
+
+func _on_utility_construction_changed() -> void:
+	var current: Dictionary = _turbines_now()
+	if current == _known_turbines:
+		return # roads, upgrades and monthly utility updates don't restart it
+	for uid: int in _known_turbines:
+		if not current.has(uid) or current[uid] != _known_turbines[uid]:
+			_turbine_construction_end_day.erase(uid)
+	for uid: int in current:
+		if not _known_turbines.has(uid) or current[uid] != _known_turbines[uid]:
+			_turbine_construction_end_day[uid] = sim_world.tick_count + CONSTRUCTION_DAYS
+	_known_turbines = current
 	_refresh_scaffolding()
 
 
-func _on_tick_passed(tick_idx: int) -> void:
-	if _construction_end_day.is_empty():
+## The cheat menu: every building still under scaffolding is finished at once.
+func finish_construction() -> void:
+	if _construction_end_day.is_empty() and _turbine_construction_end_day.is_empty():
 		return
-	var done: Array[int] = []
-	for bid_v: Variant in _construction_end_day.keys():
-		if tick_idx >= int(_construction_end_day[bid_v]):
-			done.append(int(bid_v))
-	if not done.is_empty():
-		for bid: int in done:
-			_construction_end_day.erase(bid)
+	_construction_end_day.clear()
+	_turbine_construction_end_day.clear()
+	_refresh_scaffolding()
+
+
+## Planted roofs appear and go with the Roof Gardens policy. Looked at every frame, so it shows while the game is paused too.
+func refresh_green_roofs() -> void:
+	var on: bool = sim_world != null and sim_world.policies.is_active("roof_gardens")
+	if on != _green_roofs:
+		_green_roofs = on
+		RenderingServer.global_shader_parameter_set("city_green_roofs", 1.0 if on else 0.0)
+
+
+func _on_tick_passed(tick_idx: int) -> void:
+	var changed: bool = false
+	for deadlines: Dictionary in [_construction_end_day, _turbine_construction_end_day]:
+		for id: int in deadlines.keys():
+			if tick_idx >= int(deadlines[id]):
+				deadlines.erase(id)
+				changed = true
+	if changed:
 		_refresh_scaffolding()
 
 
@@ -648,7 +711,9 @@ func _refresh_scaffolding() -> void:
 	if _scaffolding_mmi == null or sim_world == null:
 		return
 	var active: Array[Transform3D] = []
+	var machines: Array = [[], [], [], []]
 	var ts: float = sim_world.terrain.tile_size
+	var now: int = sim_world.tick_count
 	for bid_v: Variant in _construction_end_day.keys():
 		var bid: int = int(bid_v)
 		if not sim_world.buildings.has(bid):
@@ -658,11 +723,54 @@ func _refresh_scaffolding() -> void:
 		var sz: Vector2i = b["size"] as Vector2i
 		var gy: float = maxf(sim_world.terrain.get_tile_height(origin.x, origin.y), sim_world.terrain.sea_level)
 		var h: float = maxf(4.0, float(b.get("height_m", 6.0)))
-		var xf: Transform3D = Transform3D(Basis.from_scale(Vector3(float(sz.x) * ts * 0.86, h, float(sz.y) * ts * 0.86)), Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, gy, (float(origin.y) + float(sz.y) * 0.5) * ts))
+		# Construction progress: 0.0 when started, 1.0 when finished
+		var end_day: int = int(_construction_end_day[bid])
+		var start_day: int = end_day - CONSTRUCTION_DAYS
+		var progress: float = clampf(float(now - start_day) / float(CONSTRUCTION_DAYS), 0.0, 1.0)
+		# Scaffolding rises from a small visible height to the full building height
+		var scaffold_h: float = maxf(1.0, progress * h)
+		var xf: Transform3D = Transform3D(Basis.from_scale(Vector3(float(sz.x) * ts * 0.86, scaffold_h, float(sz.y) * ts * 0.86)), Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, gy, (float(origin.y) + float(sz.y) * 0.5) * ts))
 		active.append(xf)
+		# One machine on the front (south) edge of the lot, turned a little differently for each site
+		var kind: int = bid % SITE_MACHINES.size()
+		var mpos: Vector3 = Vector3((float(origin.x) + float(sz.x) * 0.5) * ts, gy, (float(origin.y) + float(sz.y)) * ts + 1.5)
+		(machines[kind] as Array).append(Transform3D(Basis(Vector3.UP, float(bid % 7) * 0.45), mpos))
+	for uid: int in _turbine_construction_end_day:
+		if not sim_world.utilities.utility_buildings.has(uid):
+			continue
+		var u: Dictionary = sim_world.utilities.utility_buildings[uid]
+		var origin: Vector2i = u["origin"]
+		var sz: Vector2i = u["size"]
+		var centre: Vector2 = (Vector2(origin) + Vector2(sz) * 0.5) * ts
+		var gy: float = UtilityView.footprint_ground(sim_world, origin, sz)
+		var dimensions := Vector3(float(sz.x) * ts * 0.86, LandmarkBuilder.TURBINE_HUB_HEIGHT - 2.0, float(sz.y) * ts * 0.86)
+		active.append(Transform3D(Basis.from_scale(dimensions), Vector3(centre.x, gy, centre.y)))
 	_scaffolding_mmi.multimesh.instance_count = active.size()
 	for i: int in range(active.size()):
 		_scaffolding_mmi.multimesh.set_instance_transform(i, active[i])
+	_ensure_machines()
+	for k: int in range(_machine_mmis.size()):
+		var list: Array = machines[k]
+		var mm: MultiMesh = _machine_mmis[k].multimesh
+		mm.instance_count = list.size()
+		for j: int in range(list.size()):
+			mm.set_instance_transform(j, list[j] as Transform3D)
+
+
+func _ensure_machines() -> void:
+	if not _machine_mmis.is_empty() or not is_inside_tree():
+		return
+	for k: int in range(SITE_MACHINES.size()):
+		var mesh: ArrayMesh = OwnerModels.vehicle_mesh(SITE_MACHINES[k], 0.0, 0.0)
+		var mm: MultiMesh = MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		mmi.name = "ConstructionMachines%d" % k
+		mmi.multimesh = mm
+		mmi.visibility_range_end = 400.0
+		add_child(mmi)
+		_machine_mmis.append(mmi)
 
 
 func _spawn_dust_puff(pos: Vector3) -> void:
@@ -732,6 +840,9 @@ func _ensure_shared_resources() -> void:
 	if _facade_material == null:
 		_facade_material = ShaderNoise.make_material("res://game/shaders/building_facade.gdshader")
 		_facade_material.set_shader_parameter("abandoned_mode", 0.0)
+		_facade_material.set_shader_parameter("shingle_tex", load("res://assets/textures/wood_shingle_01/color.png"))
+		_facade_material.set_shader_parameter("timber_tex", load("res://assets/textures/timber_board_01/color.png"))
+		_facade_material.set_shader_parameter("planted_tex", load("res://assets/textures/planted_roof_01/color.png"))
 	if _abandoned_material == null:
 		_abandoned_material = _facade_material.duplicate() as ShaderMaterial
 		_abandoned_material.set_shader_parameter("abandoned_mode", 1.0)
