@@ -175,7 +175,8 @@ func _apply_region_to_world() -> void:
 	if mv != null:
 		if world.wide.land_from_region:
 			mv.set_region_land(RegionLand.new(world.wide.region_seed, world.wide.region_land_version), region.plot_origin(world.wide.plot_id))
-		mv.set_neighbour_skylines(_neighbour_skyline_blocks() if world.wide.land_from_region else [])
+		# In the nine-plot region the cities are far apart: from inside one you never see another.
+		mv.set_neighbour_skylines(_neighbour_skyline_blocks() if world.wide.land_from_region and region.layout != "nine" else [])
 
 
 ## What the city view needs to draw the cities next door: where each is, how big, and its recorded skyline.
