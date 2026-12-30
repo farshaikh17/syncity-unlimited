@@ -1,0 +1,57 @@
+# Import Status - Batch B
+
+Tracking import of approved models from docs/APPROVED-MODELS.md (origin/main branch)
+
+## Downtown Towers (b2_modern_downtown) - COMPLETED ✅
+- dt_01_apex_spire - imported
+- dt_02_meridian_bank - imported
+- dt_03_horizon_plaza - imported
+- dt_04_cobalt_exchange - imported
+- dt_05_solstice_residences - imported
+- dt_06_vertex_tech - imported
+- dt_07_beacon_media - imported
+- dt_08_granite_chambers - imported
+- dt_09_prisma_square - imported
+- dt_10_citadel_north - imported
+
+## Sports (b7_sports_grounds sets 1 & 2, softball ground v1) - PENDING
+
+## Places of Worship (b6) - PENDING
+
+## Schools (B11) - PENDING
+
+## Job4 Benches - PENDING
+
+## Cemeteries Redo (R11) - PENDING
+
+## Nightlife (V15) - PENDING
+
+## Passenger Station to Grand Station (R15 redo) - PENDING
+
+## Ferry to Cruise Terminal (B16) - PENDING
+
+## Wind Turbine - PENDING
+
+## Power Stations v3 (coal, oil, gas, nuclear only) - PENDING
+
+## Data Center Campus (SC57, SC86) - PENDING
+
+## EV Supercharging Hub (SC64) - PENDING
+
+## Coal Mine - PENDING
+
+## Flower Farm - PENDING
+
+## Farm Buildings (W12) - PENDING
+
+## Dairy/Orchard/Vineyard (W13) - PENDING
+
+## Future Buildings (X8) - PENDING
+
+---
+
+**Legend:**
+- ✅ = Completed and committed
+- 🔄 = In progress
+- ⏳ = Pending
+- ❌ = Failed/Blocked

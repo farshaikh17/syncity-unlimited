@@ -1,0 +1,20 @@
+{
+  "rows": [
+    {
+      "type": [
+        "shops"
+      ],
+      "density": 3,
+      "wealth": [
+        1,
+        3
+      ],
+      "weight": 3,
+      "height": [
+        50,
+        130
+      ],
+      "order": 307
+    }
+  ]
+}
