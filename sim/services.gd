@@ -79,6 +79,8 @@ func _load_defs(path: String) -> void:
 		return
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	if typeof(parsed) == TYPE_DICTIONARY:
+		if path == DEFAULT_PATH:
+			parsed = ModelDefs.merge(parsed as Dictionary, "services")
 		defs = ModLoader.changed("services", parsed) as Dictionary
 
 

@@ -219,6 +219,8 @@ func _rebuild_buildings() -> void:
 	var sizes: Dictionary = {}
 	var smoke_x: Array[Transform3D] = []
 	var smoke_c: PackedColorArray = PackedColorArray()
+	var model_batches: Dictionary = {} # model id -> Array[Transform3D], for definitions drawn from a model (ModelDefs)
+	var model_sizes: Dictionary = {}
 	_landmark_count = 0
 	for u_v: Variant in sim_world.utilities.utility_buildings.values():
 		var u: Dictionary = u_v as Dictionary
@@ -229,6 +231,15 @@ func _rebuild_buildings() -> void:
 		# Turbines all face the same wind; everything else faces its road.
 		var yaw: float = 0.5 if def_id == "wind_turbine" else yaw_toward_road(sim_world, origin, sz)
 		var xf: Transform3D = Transform3D(Basis(Vector3.UP, yaw), pos)
+		var model_id: String = ModelDefs.model_of(def_id)
+		if not model_id.is_empty() and not OwnerModels.street_building(model_id).is_empty():
+			if not model_batches.has(model_id):
+				var list_m: Array[Transform3D] = []
+				model_batches[model_id] = list_m
+				model_sizes[model_id] = sz
+			(model_batches[model_id] as Array[Transform3D]).append(xf)
+			_landmark_count += 1
+			continue
 		if not by_def.has(def_id):
 			var fresh: Array[Transform3D] = []
 			by_def[def_id] = fresh
@@ -255,6 +266,7 @@ func _rebuild_buildings() -> void:
 				phases.append(Color(fposmod(float(i) * 0.371, 1.0), 0.0, 0.0, 0.0))
 			fill_multimesh(_buildings_root, "TurbineRotors", LandmarkBuilder.get_mesh("turbine_rotor", Vector2i.ONE, ts), _rotor_material, hubs, phases)
 	add_landmarks(_buildings_root, "Utility", entries, ts, facade_material)
+	ModelBuildings.add(_buildings_root, "Model", model_batches, model_sizes, ts)
 	if not smoke_x.is_empty():
 		var quad: QuadMesh = QuadMesh.new()
 		quad.size = Vector2.ONE

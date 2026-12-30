@@ -41,11 +41,13 @@ func _run() -> void:
 	var menu: MainMenu = _main.get("main_menu") as MainMenu
 	var plot: int = -1
 	var dry: float = -1.0
-	var profiles: Dictionary = host.region_screen._site_profiles
 	for p: Dictionary in host.region.plots:
 		var id: int = int(p["id"])
-		if str(p["status"]) == "free" and float((profiles.get(id, {}) as Dictionary).get("dry", 0.0)) > dry:
-			dry = float(profiles[id]["dry"])
+		if str(p["status"]) != "free":
+			continue
+		var share: float = float(host.region_screen.call("_profile", id).get("buildable", 0.0))
+		if share > dry:
+			dry = share
 			plot = id
 	_say("driest free plot", [plot, dry])
 	menu.show_new_on_plot(plot, str(host.region.plots[plot]["name"]))
@@ -69,6 +71,8 @@ func _run() -> void:
 	var middle: Vector2 = Vector2(world.width, world.height) * 0.5
 	for t_v: Variant in historic:
 		var t: Vector2i = t_v
+		if world.transit.is_historic_rail(t):
+			continue # the street starts on the highway, never on the historic railway
 		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
 			var clear: bool = true
 			for i: int in range(1, 30):
@@ -76,7 +80,7 @@ func _run() -> void:
 				var side: Vector2i = Vector2i(d.y, d.x)
 				for s: int in range(-4, 5):
 					var q: Vector2i = at + side * s
-					if not world.terrain.in_tile_bounds(q.x, q.y) or world.terrain.is_water_tile(q.x, q.y) or (i > 1 and (world.road_graph.has_road(q) or world.transit.is_historic_rail(q))):
+					if not world.terrain.in_tile_bounds(q.x, q.y) or world.terrain.is_water_tile(q.x, q.y) or (i > 1 and world.road_graph.has_road(q)) or (q != t and world.transit.is_historic_rail(q)):
 						clear = false
 						break
 				if not clear:
@@ -92,6 +96,7 @@ func _run() -> void:
 	_say("why not", world.last_action_error if "last_action_error" in world else "")
 	for i: int in [8, 16, 24]:
 		bus.place_road(from + dir * i - side * 4, from + dir * i + side * 4, "street")
+	var zoned: Array = []
 	var zones: Array = [Zones.Type.RESIDENTIAL_LOW, Zones.Type.COMMERCIAL_LOW, Zones.Type.INDUSTRIAL_LOW]
 	var spans: Array = [[2, 14], [17, 22], [25, 28]]
 	for z: int in range(3):
@@ -102,7 +107,9 @@ func _run() -> void:
 			var q: Vector2i = b + side * (s + 2)
 			var r: Rect2i = Rect2i(p, Vector2i.ONE).expand(q)
 			r.size += Vector2i.ONE
-			bus.zone_area(r, zones[z])
+			zoned.append(bus.zone_area(r, zones[z]))
+	_say("zone areas accepted", zoned)
+	world.funds += 400000 # a test player with deep pockets, so the imported buildings can be tried too
 	var placed: Array = []
 	for id: String in ["coal_plant", "water_tower", "police_station", "fire_station", "health_clinic", "elementary_school", "park", "landfill"]:
 		var done: bool = false
@@ -122,6 +129,16 @@ func _run() -> void:
 					done = bus.place_service(from + dir * i + side * k, id)
 		placed.append("%s:%s" % [id, done])
 	_say("services after unlocking", placed)
+	# Imported models (data/imported): place a few of each kind and make sure they stand and draw.
+	placed = []
+	for id: String in ["b6_church", "l4_4_civic_library", "l4_1_town_hall_small", "sc63_performing_arts_conservatory", "sc74_japanese_zen_garden", "utility_solar_park", "utility_wind_farm", "utility_water_treatment_plant"]:
+		var done2: bool = false
+		for i: int in range(2, 27):
+			for k: int in [-10, 10, -13, 13, -16, 16, -19, 19, -22, 22, -26, 26, -30, 30]:
+				if not done2 and world.get_placement_problem(id, from + dir * i + side * k) == "":
+					done2 = bus.place_service(from + dir * i + side * k, id)
+		placed.append("%s:%s" % [id, done2] if done2 else "%s:no (%s)" % [id, world.get_placement_problem(id, from + dir * 10 + side * 10)])
+	_say("imported buildings placed", placed)
 	_say("bus line", bus.build_transit_line("bus", [from + dir * 2, from + dir * 14, from + dir * 26]))
 	for month: int in range(12):
 		world.tick(30)
