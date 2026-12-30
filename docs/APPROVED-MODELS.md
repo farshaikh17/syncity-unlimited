@@ -35,3 +35,114 @@ Curved tile roof, painted plaster wall, slate roof, power stations (B12 and G2),
 - Rejected, being redone (do not import): lotus conservatory (SC-85, does not look like a lotus observatory), suspension bridges (L5-23, look childish), high wealth mansions (L2-14: designs fine, textures wrong and buildings too small), slim high wealth towers (L2-16: designs great, textures not enough).
 - Trees in every model and preview must be the game's own trees (`assets/models/owner/trees`), never new poor ones.
 - Models in the game must look like their preview pictures. The X4B icons are the look to aim for.
+
+## Safar's verdicts, 30 December (morning)
+Batches 1–10 reviewed (100 models/sets total: 94 approved, 6 rejected). Redo jobs X15–X21 logged at the top of Drive doc `SYNCITY QUEUE 9`. Standing rule: redo all harbour/port/container models with JOB X15 container textures and reusable container-holding model before re-submitting any harbour models for approval.
+
+### Approved — `Syncity queue / Results 2` (36)
+- APPROVE: shipyard_v2_drydock | folder: industry | catalogue: {"type":"industry","density":3,"wealth":2}
+- APPROVE: recycling_yards_v2_ecosort | folder: industry | catalogue: {"type":"industry","density":1,"wealth":2}
+- APPROVE: cold_storage_v2_cryovault | folder: industry | catalogue: {"type":"industry","density":2,"wealth":2}
+- APPROVE: logistics_depots_v2_crossdock | folder: industry | catalogue: {"type":"industry","density":2,"wealth":2}
+- APPROVE: cement_plant_v2_kiln | folder: industry | catalogue: {"type":"industry","density":3,"wealth":1}
+- APPROVE: chemical_plant_v2_refining | folder: industry | catalogue: {"type":"industry","density":3,"wealth":2}
+- APPROVE: electronics_factory_v2_wafer | folder: industry | catalogue: {"type":"industry","density":2,"wealth":3}
+- APPROVE: car_factory_v2_ev_hub | folder: industry | catalogue: {"type":"industry","density":3,"wealth":3}
+- APPROVE: steel_works_v2_structural | folder: industry | catalogue: {"type":"industry","density":3,"wealth":1}
+- APPROVE: brick_kilns_v2_tunnel | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: furniture_workshops_v2_joinery | folder: industry | catalogue: {"type":"industry","density":1,"wealth":2}
+- APPROVE: textile_mills_v2_weaving | folder: industry | catalogue: {"type":"industry","density":2,"wealth":1}
+- APPROVE: l4_5_civic_museum | folder: services | catalogue: none
+- APPROVE: l4_6_civic_art_gallery | folder: services | catalogue: none
+- APPROVE: l4_7_civic_post_office | folder: services | catalogue: none
+- APPROVE: l4_8_civic_convention_centre | folder: services | catalogue: none
+- APPROVE: l4_9_civic_stock_exchange | folder: services | catalogue: none
+- APPROVE: l4_10_civic_community_hall | folder: services | catalogue: none
+- APPROVE: l4_11_civic_old_age_home | folder: services | catalogue: none
+- APPROVE: sc101_extreme_sports_arena | folder: parks | catalogue: none
+- APPROVE: sc102_offshore_data_vault | folder: services | catalogue: none
+- APPROVE: sc103_geothermal_experimental_rig | folder: services | catalogue: none
+- APPROVE: utility_water_pumping_station | folder: services | catalogue: none
+- APPROVE: utility_garbage_dump | folder: services | catalogue: none
+- APPROVE: l2_32_cinema_sample | folder: shops | catalogue: {"type":"shops","density":2,"wealth":2}
+- APPROVE: l2_33_market_hall_sample | folder: shops | catalogue: {"type":"shops","density":2,"wealth":2}
+- APPROVE: l2_34_bank_sample | folder: shops | catalogue: {"type":"shops","density":2,"wealth":3}
+- APPROVE: l2_35_small_office_sample | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2,"kinds":["offices"]}
+- APPROVE: l5_42_dry_soil_sample | folder: street_items | catalogue: none
+- APPROVE: l5_43_sand_beach_sample | folder: street_items | catalogue: none
+- APPROVE: l5_44_rock_cliff_sample | folder: street_items | catalogue: none
+- APPROVE: l5_45_river_sea_bed_sample | folder: street_items | catalogue: none
+- APPROVE: l5_46_snow_sample | folder: street_items | catalogue: none
+- APPROVE: l5_47_asphalt_sample | folder: street_items | catalogue: none
+- APPROVE: l2_31_shopping_mall_sample | folder: shops | catalogue: {"type":"shops","density":3,"wealth":2}
+- APPROVE: l2_36_business_park_sample | folder: shops | catalogue: {"type":"shops","density":2,"wealth":3,"kinds":["offices"]}
+
+### Approved — `Syncity queue / Results` (58)
+- APPROVE: food_processing_v2_oilmill | folder: industry | catalogue: {"type":"industry","density":1,"wealth":2}
+- APPROVE: water_sewage_pieces_kit | folder: services | catalogue: none
+- APPROVE: mine_quarry_pieces_kit | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: industry_workshop_growth | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: farm_crop_growth | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: yard_pieces_kit | folder: street_items | catalogue: none
+- APPROVE: night_warehouse_sample | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
+- APPROVE: damaged_home_cottage_sample | folder: homes | catalogue: {"type":"homes","density":1,"wealth":1}
+- APPROVE: construction_small_home | folder: homes | catalogue: {"type":"homes","density":1,"wealth":1}
+- APPROVE: utility_garbage_incinerator | folder: services | catalogue: none
+- APPROVE: utility_recycling_centre | folder: services | catalogue: none
+- APPROVE: utility_water_treatment_plant | folder: services | catalogue: none
+- APPROVE: utility_desalination_plant | folder: services | catalogue: none
+- APPROVE: utility_substation | folder: services | catalogue: none
+- APPROVE: utility_water_tower | folder: services | catalogue: none
+- APPROVE: l2_30_supermarket_curved_market | folder: shops | catalogue: {"type":"shops","density":2,"wealth":2}
+- APPROVE: l4_4_civic_library | folder: services | catalogue: none
+- APPROVE: l5_41_grass_lush_meadow | folder: street_items | catalogue: none
+- APPROVE: sc100_broadcast_hub | folder: services | catalogue: none
+- APPROVE: sc99_bullion_reserve | folder: services | catalogue: none
+- APPROVE: l4_3_city_jail | folder: services | catalogue: none
+- APPROVE: sc98_carbon_capture_plant | folder: services | catalogue: none
+- APPROVE: l4_2_civic_courthouse | folder: services | catalogue: none
+- APPROVE: l5_30_helipad_curved_pad | folder: services | catalogue: none
+- APPROVE: l2_29_car_showroom_rotunda | folder: shops | catalogue: {"type":"shops","density":2,"wealth":3}
+- APPROVE: l5_29_runway_arch_hangar | folder: services | catalogue: none
+- APPROVE: l2_28_petrol_station_curved_canopy | folder: shops | catalogue: {"type":"shops","density":1,"wealth":1}
+- APPROVE: sc97_breeze_catcher_sculpture | folder: parks | catalogue: none
+- APPROVE: l4_1_town_hall_small | folder: services | catalogue: none
+- APPROVE: l2_27_guest_house_veranda | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2}
+- APPROVE: l5_28_airport_terminal_wing | folder: services | catalogue: none
+- APPROVE: sc96_harbourfront_triumphal_gate | folder: parks | catalogue: none
+- APPROVE: l1_46_sample_cobble_tram_avenue | folder: street_items | catalogue: none
+- APPROVE: l2_26_hotel_curved_boutique | folder: shops | catalogue: {"type":"shops","density":2,"wealth":3}
+- APPROVE: x14_police_cell_block_patrol_garage | folder: services | catalogue: none
+- APPROVE: l5_26_footbridge_curved_arch | folder: street_items | catalogue: none
+- APPROVE: l2_25_cafe_rotunda_roastery | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2}
+- APPROVE: sc95_international_peace_pavilion | folder: parks | catalogue: none
+- APPROVE: sc94_canyon_stone_aqueduct | folder: parks | catalogue: none
+- APPROVE: sc93_olympic_rowing_basin | folder: parks | catalogue: none
+- APPROVE: sc92_starlight_radio_tower | folder: services | catalogue: none
+- APPROVE: x10_mansion_* | folder: homes | catalogue: {"type":"homes","density":1,"wealth":3}
+- APPROVE: x11_tower_* | folder: homes | catalogue: {"type":"homes","density":3,"wealth":3}
+- APPROVE: sc90_vocational_trade_school | folder: services | catalogue: none
+- APPROVE: sc87_fire_training_academy | folder: services | catalogue: none
+- APPROVE: x9_lotus_observatory | folder: parks | catalogue: none
+- APPROVE: l2_24_food_* | folder: shops | catalogue: {"type":"shops","density":1,"wealth":1}
+- APPROVE: l5_24_truss_bridge_* | folder: street_items | catalogue: none
+- APPROVE: sc84_pharmaceutical_biotech_lab | folder: services | catalogue: none
+- APPROVE: l2_23_* | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2}
+- APPROVE: sc81_film_festival_palace | folder: parks | catalogue: none
+- APPROVE: sc82_drone_parcel_hub | folder: services | catalogue: none
+- APPROVE: l5_22_* | folder: street_items | catalogue: none
+- APPROVE: l2_22_* | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2}
+- APPROVE: sc79_culinary_market_hall | folder: services | catalogue: none
+- APPROVE: sc80_ev_supercharging_hub | folder: services | catalogue: none
+- APPROVE: l2_21_* | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2}
+- APPROVE: l5_21_* | folder: street_items | catalogue: none
+
+### Rejected, being redone (do not import — Jobs X15–X21 in `SYNCITY QUEUE 9`)
+- REJECT: sc104_automated_logistics_megaport
+- REJECT: sc105_deep_water_salvage_yard
+- REJECT: freight_port_cranes_kit
+- REJECT: l5_27_harbour_quay_gantry_crane
+- REJECT: l5_25_lift_bridge_*
+- REJECT: x12_bridge_*
+- REJECT: x12_suspension_bridges_redo
+- Notes: `sc104_automated_logistics_megaport`, `sc105_deep_water_salvage_yard`, `freight_port_cranes_kit`, and `l5_27_harbour_quay_gantry_crane` rejected for shipping containers (queued for JOB X15 container textures + reusable container-holding model and redos JOB X16–X19). `l5_25_lift_bridge_*` and `x12_bridge_*` (`x12_suspension_bridges_redo`) rejected as bridges not good enough yet (queued as JOB X20–X21).
