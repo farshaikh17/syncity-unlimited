@@ -66,13 +66,16 @@ func factor(effect: String) -> float:
 	return maxf(0.1, 1.0 + points(effect))
 
 
-static func monthly_cost_of(def: Dictionary, population: int) -> int:
-	return roundi(float(def.get("cost_per_1000", 0)) * maxf(1.0, float(population) / 1000.0) * 4.0)
+static func monthly_cost_of(def: Dictionary, population: int, world: SimWorld = null) -> int:
+	var base_cost: int = roundi(float(def.get("cost_per_1000", 0)) * maxf(1.0, float(population) / 1000.0) * 4.0)
+	if world != null:
+		base_cost = roundi(float(base_cost) * StartingCities.get_policy_discount(world, def))
+	return base_cost
 
 
 ## Negative when the active rules bring in more than they cost.
-func monthly_cost(population: int) -> int:
+func monthly_cost(population: int, world: SimWorld = null) -> int:
 	var total: int = 0
 	for id: String in active:
-		total += monthly_cost_of(get_def(id), population)
+		total += monthly_cost_of(get_def(id), population, world)
 	return total

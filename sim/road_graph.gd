@@ -51,6 +51,8 @@ var extras: RoadExtras = RoadExtras.new()
 var lights_mult: float = 1.0
 ## Rules that widen or narrow the roads scale every road's capacity.
 var capacity_mult: float = 1.0
+## Bridge builder rebate scales the cost of building bridges.
+var bridge_cost_mult: float = 1.0
 ## Cars through each junction so far in the current traffic step (half of the traffic on its roads), set by the traffic system.
 var node_volumes: Dictionary = {}
 var _turn_bans: Dictionary = {} # junction -> {arm: bits of the arms its cars may drive to}, only where the player's lanes forbid a turn
@@ -536,7 +538,10 @@ func estimate_cost(tiles: Array[Vector2i], road_type: String, terrain: TerrainMa
 					total += float(RAMP_COST) + (float(unit_cost) if is_highway(road_type) else 0.0)
 					continue
 		if (get_road_type(t) != road_type or get_level(t) != tile_level):
-			total += float(unit_cost) * LEVEL_COST[tile_level]
+			var l_mult: float = LEVEL_COST[tile_level]
+			if tile_level == LEVEL_BRIDGE:
+				l_mult *= bridge_cost_mult
+			total += float(unit_cost) * l_mult
 	return roundi(total)
 
 

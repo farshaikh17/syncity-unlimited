@@ -27,6 +27,7 @@ var width: int
 var height: int
 var seed_value: int
 var city_name: String = "New City"
+var starting_city_id: String = ""
 var tick_count: int = 0
 ## The day the city was founded on: 0 is 1 January, later for a city that opened in spring.
 var start_tick: int = 0
@@ -1013,10 +1014,12 @@ func _handle_bulldoze(payload: Dictionary) -> bool:
 	var rect: Rect2i = payload.get("rect", Rect2i()) as Rect2i
 	if rect.size.x <= 0 or rect.size.y <= 0:
 		return false
-	var clearance: int = services.landfill_clearance_cost(rect)
+	var b_mult: float = StartingCities.get_bulldoze_cost_mult(self)
+	var clearance: int = roundi(float(services.landfill_clearance_cost(rect)) * b_mult)
 	if clearance > 0 and funds < clearance:
 		return _fail_action("Clearing the full landfill costs $%d" % clearance)
 	funds -= clearance
+	var demo_cost: int = 0
 	var zoned_ok: bool = _paint_zone_rect(rect, Zones.Type.NONE)
 	var clipped: Rect2i = rect.intersection(Rect2i(0, 0, width, height))
 	var retained: Dictionary[int, bool] = {}
@@ -1029,7 +1032,11 @@ func _handle_bulldoze(payload: Dictionary) -> bool:
 					retained[bid] = true
 	for bid: int in retained:
 		remove_building(bid)
+		if b_mult > 1.0:
+			demo_cost += roundi(10.0 * b_mult)
 		zoned_ok = true
+	if demo_cost > 0:
+		funds -= demo_cost
 	var removed_roads: Array[Vector2i] = road_graph.remove_rect(rect)
 	if not removed_roads.is_empty() and not last_land_change.is_empty():
 		Earthworks.apply(self, last_land_change)

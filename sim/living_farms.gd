@@ -112,7 +112,8 @@ static func monthly_income(world: SimWorld) -> int:
 	for f: Dictionary in farms:
 		var sz: Vector2i = f["size"] as Vector2i
 		total_tiles += maxi(1, sz.x * sz.y)
-	return maxi(1, roundi(float(total_tiles) * per_tile * mult))
+	var yield_mult: float = StartingCities.get_farm_yield_mult(world)
+	return maxi(1, roundi(float(total_tiles) * per_tile * mult * yield_mult))
 
 
 ## Small capped commercial desirability bonus for shops located near active farms.

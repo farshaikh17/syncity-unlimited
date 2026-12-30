@@ -502,7 +502,7 @@ func sell(world: SimWorld, kind: String, units: int, pay_now: bool = true) -> in
 	var n: int = mini(units, int(stock.get(kind, 0)))
 	if n <= 0:
 		return 0
-	var money: int = roundi(float(n) * price(world, kind))
+	var money: int = roundi(float(n) * price(world, kind) * StartingCities.get_export_income_mult(world))
 	stock[kind] = int(stock[kind]) - n
 	sold_last[kind] = int(sold_last[kind]) + n
 	income_last += money
