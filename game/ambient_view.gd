@@ -251,8 +251,12 @@ func _make_mmi(n: String, mesh: Mesh, range_end: float) -> MultiMeshInstance3D:
 	return mmi
 
 
-## Forward is -Z. Hull with a pointed bow, a small cabin, a mast, a mainsail and a jib.
+## Forward is -Z. Uses an approved owner boat GLB (facing +Z, turned to -Z with yaw = PI) with the
+## procedural hull as a fallback if the owner file is missing.
 func _build_boat() -> ArrayMesh:
+	var owner: ArrayMesh = OwnerModels.vehicle_mesh("vehicles/boat_speedboat_runabout_cobalt_near.glb", 0.0, PI)
+	if owner != null:
+		return owner
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var hull: Color = Color(0.92, 0.92, 0.90)

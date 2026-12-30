@@ -870,13 +870,32 @@ func _apply_vehicle_mesh(mmi: MultiMeshInstance3D, body: VehicleModels.Body, det
 	mmi.material_override = _material
 
 
+## Approved owner vehicle GLBs used by traffic for the detail-0 (close-up) model.
+## All owner vehicle GLBs face +Z, sit with bottom at Y = 0 and are centred in X/Z at real-world metres,
+## so vehicle_mesh is called with target_length = 0 (no distortion) and yaw = PI because CarSampler places
+## each instance with local +Z pointing opposite the direction of travel.
+## Group 2: sports cars and supercars. TAXI and BUS keep their pre-existing owner meshes.
+const OWNER_VEHICLE_MESH: Dictionary = {
+	VehicleModels.Body.HATCHBACK: "vehicles/sport_rally_hatch_rallyblue_near.glb",
+	VehicleModels.Body.SEDAN: "vehicles/sport_gt_coupe_crimson_near.glb",
+	VehicleModels.Body.SUV: "vehicles/sport_wedge_hyper_papaya_near.glb",
+	VehicleModels.Body.ESTATE: "vehicles/sport_longtail_le_ruby_near.glb",
+	VehicleModels.Body.PICKUP: "vehicles/sport_muscle_coupe_plum_near.glb",
+	VehicleModels.Body.TAXI: "vehicles/Taxi.glb",
+	VehicleModels.Body.BUS: "vehicles/Bus.glb",
+	## Group 10: bikes and scooters. x7: vans, lorries and machines.
+	VehicleModels.Body.SCOOTER: "vehicles/scooter_kick_electric_coral_near.glb",
+	VehicleModels.Body.VAN: "vehicles/x7_cargo_panel_van_white_near.glb",
+	VehicleModels.Body.TRUCK: "vehicles/x7_box_freight_lorry_amber_near.glb",
+	VehicleModels.Body.TANKER: "vehicles/x7_liquid_tanker_truck_silver_near.glb",
+}
+
+
 static func _owner_vehicle_mesh(body: VehicleModels.Body) -> ArrayMesh:
-	match body:
-		VehicleModels.Body.TAXI:
-			return OwnerModels.vehicle_mesh("vehicles/Taxi.glb", VehicleModels.body_length(body), PI)
-		VehicleModels.Body.BUS:
-			return OwnerModels.vehicle_mesh("vehicles/Bus.glb", VehicleModels.body_length(body), PI)
-	return null
+	var rel: String = OWNER_VEHICLE_MESH.get(body, "")
+	if rel.is_empty():
+		return null
+	return OwnerModels.vehicle_mesh(rel, 0.0, PI)
 
 
 ## PlaneMesh UV.y grows toward +Z; the beam shader wants it to grow away from the bumper (-Z).
