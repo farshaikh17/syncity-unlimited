@@ -293,7 +293,9 @@ Batches 1–10 reviewed (100 models/sets total: 94 approved, 6 rejected). Redo j
 - REJECT: x12_bridge_*
 - REJECT: x12_suspension_bridges_redo
 - REJECT: sc72_solar_innovation_spire
-- REJECT: l5_19_freight_yard*
+- REJECT: l5_19_freight_yard_intermodal_gantry
+- REJECT: l5_19_freight_yard_bulk_silos
+- REJECT: l5_19_freight_yard_vaulted_transfer
 - REJECT: l2_19_grocery_stores*
 - REJECT: l5_18_small_train_stations*
 - Notes: All 8 old v1 entries above remain blocked so only their approved X19–X25 redos are imported.
@@ -626,3 +628,18 @@ Batches 1–10 reviewed (100 models/sets total: 94 approved, 6 rejected). Redo j
 - APPROVE: m2_6_* | folder: services | catalogue: none | drive_folder: m2_6_missing_skytrain
 - APPROVE: m2_5_* | folder: services | catalogue: none | drive_folder: m2_5_missing_highspeed
 - APPROVE: m2_1_* | folder: homes | catalogue: {"type":"homes","density":1,"wealth":3} | drive_folder: m2_1_mansion_
+
+## File names for earlier approvals (31 December, no verdict changed)
+
+- APPROVE: x23_* | folder: industry | catalogue: {"type":"industry","density":2,"wealth":2} | drive_folder: X23_freight_yard_redo
+- APPROVE: x24_* | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2} | drive_folder: X24_grocery_general_stores_redo
+- APPROVE: x25_* | folder: services | catalogue: none | drive_folder: X25_small_train_stations_redo
+- APPROVE: car_* | folder: vehicles | catalogue: none | drive_folder: 1. Cars
+- APPROVE: junc_* | folder: street_items | catalogue: none | drive_folder: V11_road_junctions
+- APPROVE: v11_* | folder: street_items | catalogue: none | drive_folder: V11_road_junctions
+- APPROVE: v12_* | folder: street_items | catalogue: none | drive_folder: V12_flyovers_and_ramps
+- APPROVE: v14_turbine_* | folder: services | catalogue: none | drive_folder: V14_turbine_and_demolition_frames
+- APPROVE: d317_1_* | folder: street_items | catalogue: none | drive_folder: 317_1_doors
+- APPROVE: v15_cemetery_* | folder: services | catalogue: none | drive_folder: V15_more_nightlife_and_cemeteries
+- APPROVE: r15_station_* | folder: services | catalogue: none | drive_folder: R15_passenger_station_redo
+- APPROVE: bench_* | folder: street_items | catalogue: none | drive_folder: Job 4 - Better benches
