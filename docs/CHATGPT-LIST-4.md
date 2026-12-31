@@ -22,24 +22,22 @@ Having no local Godot and no direct git is normal for you. It never blocks a run
 - When every job is done, test your own jobs again, fix what fails and write what you checked.
 
 ## Jobs
-1. Terraforming, the whole tool set: raise, lower, level and smooth land with brush size and strength, with cost, cost preview and undo.
-2. Make water and landforms: dig rivers and lakes, add sea coast, build hills, mountains and cliffs; water fills correctly, roads and bridges still work, buildings are protected or asked about first.
-3. A god mode before a city starts: shape the land for free and place forests, then start building.
-4. Map maker: new maps with choices (river, coast, mountains, islands, flat) and a seed, usable from the New City screen.
-5. Heat maps over the city: traffic, pollution, land value, happiness, crime, fire risk, health, education, power, water, noise; one consistent switcher and legend, updating while the game runs.
-6. Click any spot on a heat map to see why it has that value.
-7. Remove every level and unlock gate so all buildings, roads and tools are available from the start; update the tests to match.
-8. Region play: cities in one region trade power, water, garbage and commuters.
-9. Buy land step by step until the city reaches its neighbour, and buy extra road and rail connections.
+Checked in the code of `claude/final` and pull request 731 on 31 December (read, not played). `claude/final` already has your earlier `gpt/land-maps` work, so **read the code there before you write anything**, and build only what is listed as left. The numbers are the old job numbers.
+
+1. Terraforming. Built: raise, lower, level, smooth, slope, river, lake, brush size and cost preview. **Left:** a strength control on the Land screen, and undo and redo for land tools.
+2. Water and landforms. Built: digging rivers and lakes, raising hills. **Left:** tools for sea coast, mountains and cliffs; test that water, roads, bridges and buildings stay right.
+4. Map maker. Built: the kind of land is chosen on the New City screen, and random region maps with a seed are in pull request 731. **Left:** let the player see and type the seed on the New City screen.
+5. Heat maps. Built: the switcher, legend and views for traffic, pollution, land value, crime, fire, health, schools, power, water, noise and more. **Left:** happiness and fire risk.
+6. Click a spot to see why. Built: service views show why a building is not covered. **Left:** a click explanation for the other views.
+7. Remove every level and unlock gate, so all buildings, roads and tools are available from the start; update the tests to match. All of it is left. Leave the unlock line in `tools/model_import/import_models.py` to Sakshi's Claude.
+8. Region play. Built: buying and selling power and water and sending garbage away. **Left:** commuters between cities.
+
+Done, do not redo: 3 (shaping land and planting forest is free before the city is founded) and 9 (buying land and extra road and rail exits; pull request 731 does it on the random maps).
 
 ## Moved from Antigravity (31 December)
-After the jobs above. Antigravity is out of limit; nobody else does these now. Job details are in `docs/ANTIGRAVITY-LIST-A.md`. Jobs 1 to 14 already have pull requests: do not redo them.
+After the jobs above. Antigravity is out of limit; nobody else does these now. Job details are in `docs/ANTIGRAVITY-LIST-A.md`. Jobs 1 to 14 already have pull requests: do not redo them. Every `ag/` branch, its conflicts and its failing tests belong to Sakshi's Claude: do not touch them.
 
-**First, finish the ones whose tests do not pass.** Work on each job's own branch. If `claude/final` already contains the work, leave it.
-- Tests fail: 703 `ag/parks-buildings`, 722 `ag/building-life`, 723 `ag/crop-seasons`, 724 `ag/hospital-growth`, 727 `ag/region-packs`, 729 `ag/jobs-workers`, 730 `ag/age-happiness`, 733 `ag/economy-balance`.
-- Test run was cancelled, so run it: 719 `ag/starting-cities`, 732 `ag/service-coverage`.
-
-**Then list A jobs 15 to 24**, one branch `gpt/<job>` and one draft pull request each, started from `claude/final`. Check first what already exists, including open pull requests 635 (services and road response, for 19) and 666 (density, for 16). Jobs 17 and 23 now include L17 and L23 of list 2; if the menus chat already pushed those, build on them.
+**List A jobs 15 to 24**, one branch `gpt/<job>` and one draft pull request each, started from `claude/final`. Check first what already exists, including pull requests 635 (services and road response, for 19) and 666 (density, for 16), both already in `claude/final`. Jobs 17 and 23 now include L17 and L23 of list 2; if the menus chat already pushed those, build on them.
 15. Freight: stations, port and airport move goods and earn money.
 16. City grows by itself into towers where land value, demand and transport allow; decline and abandonment where they do not.
 17. Money in depth: income by zone and wealth, loans, bonds, bankruptcy and recovery.
