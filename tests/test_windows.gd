@@ -7,6 +7,7 @@ static func run(assert_fn: Callable) -> void:
 	_test_keeper(assert_fn)
 	_test_messages(assert_fn)
 	_test_folding(assert_fn)
+	_test_back_key(assert_fn)
 
 
 static func _test_keeper(assert_fn: Callable) -> void:
@@ -56,3 +57,56 @@ static func _test_folding(assert_fn: Callable) -> void:
 	assert_fn.call(bar._tray.visible and bar.get_open_category() == "homes", "Another button opens its own cards")
 	bar.free()
 	tc.free()
+
+## Use the actual game's key path without creating a showcase or touching a saved city.
+class BackHarness extends "res://scripts/main.gd":
+	func _ready() -> void:
+		pass
+
+	func _process(_delta: float) -> void:
+		pass
+
+
+static func _test_back_key(check: Callable) -> void:
+	var app: Node3D = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	app.set_script(BackHarness)
+	var main: BackHarness = app as BackHarness
+	(Engine.get_main_loop() as SceneTree).root.add_child(main)
+	main.add_child(main.windows)
+	main.main_menu.setup(GameSettings.new())
+	main.tool_controller.sim_world = SimWorld.new(42, 32, 32)
+	main.toolbar.setup(main.tool_controller)
+	var report := Control.new()
+	main.add_child(report)
+	main.windows.watch(report, report.hide)
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.pressed = true
+	main._unhandled_key_input(escape)
+	check.call(not report.visible and not main.main_menu.is_open(), "Escape dismisses the top report without opening the pause menu")
+	# No dependency on the build controller receiving a second input event.
+	main.tool_controller.set_process_unhandled_input(false)
+	main._unhandled_key_input(escape)
+	check.call(main.main_menu.is_open(), "Next Escape opens the actual pause menu even if build input is disabled")
+	main.main_menu.close()
+	main.set_ui_hidden(true)
+	main._unhandled_key_input(escape)
+	check.call(not main._ui_hidden and not main.main_menu.is_open(), "Escape restores the controls from a hidden interface before opening a menu")
+	main.toolbar.open_category("roads")
+	check.call(main.toolbar.cards_are_open() and main.tool_controller.tool_state.mode == ToolState.Mode.ROAD, "Road drawer has a selected tool before Escape")
+	main._unhandled_key_input(escape)
+	check.call(not main.toolbar.cards_are_open() and main.tool_controller.tool_state.mode == ToolState.Mode.NONE and not main.main_menu.is_open(), "Escape puts away the selected road and drawer without opening pause")
+	main._unhandled_key_input(escape)
+	check.call(main.main_menu.is_open(), "After the drawer is dismissed Escape opens pause")
+	main.main_menu.close()
+	main.world_host = WorldHost.new()
+	main.add_child(main.world_host)
+	main.world_host.tools = WorldTools.new()
+	main.add_child(main.world_host.tools)
+	main.world_host.tools.setup(main.tool_controller.sim_world, null)
+	main.world_host.tools.use_sanctuary(true)
+	main._unhandled_key_input(escape)
+	check.call(not main.world_host.tools.is_active() and not main.main_menu.is_open(), "Escape safely cancels an active landscape brush first")
+	main._unhandled_key_input(escape)
+	check.call(main.main_menu.is_open(), "After a landscape brush Escape opens pause")
+	main.free()

@@ -809,8 +809,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
 	if key == null or not key.pressed or key.echo or main_menu.is_open():
 		return
-	if key.keycode == KEY_ESCAPE and not _ui_hidden and _quit_dialog == null and not consequence_card.visible and not resign_panel.is_open() and (_save_failure_dialog == null or not _save_failure_dialog.visible) and windows.close_open():
-		get_viewport().set_input_as_handled()
+	if key.keycode == KEY_ESCAPE:
+		if _back_from_city():
+			get_viewport().set_input_as_handled()
 	elif key.keycode == KEY_F5:
 		_request_manual_save(false)
 	elif key.keycode == KEY_F12:
@@ -819,6 +820,39 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif key.keycode == KEY_H and not (key.ctrl_pressed or key.alt_pressed or key.meta_pressed):
 		_toggle_ui_hidden_key()
 		get_viewport().set_input_as_handled()
+
+
+## The city owns the Back key even when a tool has disabled build input.
+## Keep modal confirmations and the region screen in charge of their own Back key.
+func _back_from_city() -> bool:
+	if main_menu.is_open():
+		return false
+	if world_host != null and world_host.region_screen != null and world_host.region_screen.visible:
+		return false
+	if (_quit_dialog != null and _quit_dialog.visible) or (_save_failure_dialog != null and _save_failure_dialog.visible) or (_overwrite_dialog != null and _overwrite_dialog.visible) or (consequence_card != null and consequence_card.visible):
+		return false
+	# The final debt letter requires an explicit recovery or resignation choice.
+	if resign_panel != null and resign_panel.is_open():
+		return true
+	if _ui_hidden:
+		set_ui_hidden(false)
+		return true
+	if windows.close_open():
+		return true
+	if cheat_panel != null and not cheat_panel.active_deposit_brush().is_empty():
+		cheat_panel.cancel_deposit_brush()
+		return true
+	if world_host != null and world_host.tools != null and world_host.tools.is_active():
+		world_host.tools.set_none()
+		return true
+	if tool_controller.put_tool_away():
+		return true
+	# A drawer can be opened even when every choice is unavailable.
+	if toolbar.cards_are_open():
+		toolbar.fold_tray()
+		return true
+	main_menu.toggle_visible()
+	return true
 
 
 func bind_world(p_world: SimWorld) -> void:
