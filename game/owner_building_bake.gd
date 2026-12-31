@@ -90,6 +90,82 @@ static func textured_material(src: BaseMaterial3D) -> StandardMaterial3D:
 	return m
 
 
+## One colour (linear) that stands for a whole far box: the average of its surfaces, weighted by how much of the building each covers.
+static func far_average(mesh: Mesh) -> Color:
+	var sum: Color = Color(0, 0, 0, 0)
+	var total: float = 0.0
+	for s: int in range(mesh.get_surface_count()):
+		var arrays: Array = mesh.surface_get_arrays(s)
+		var area: float = maxf(_area(arrays), 0.0001)
+		var col: Color = Color(0.5, 0.5, 0.5)
+		var vc: Variant = arrays[Mesh.ARRAY_COLOR]
+		var m: Material = mesh.surface_get_material(s)
+		if vc is PackedColorArray and not (vc as PackedColorArray).is_empty():
+			var acc: Color = Color(0, 0, 0, 0)
+			for c: Color in (vc as PackedColorArray):
+				acc += c
+			var n: float = float((vc as PackedColorArray).size())
+			col = Color(acc.r / n, acc.g / n, acc.b / n, 1.0)
+		elif m is BaseMaterial3D:
+			col = _flat_colour(m as BaseMaterial3D, arrays)
+		sum += col * area
+		total += area
+	if total <= 0.0:
+		return Color(0.5, 0.5, 0.5, 1.0).srgb_to_linear()
+	return Color(sum.r / total, sum.g / total, sum.b / total, 1.0).srgb_to_linear()
+
+
+static var _generic_box: ArrayMesh
+static var _generic_mat: StandardMaterial3D
+
+
+## The one box that stands for every far building of the "plain" models (houses, homes, shops, industry): a unit footprint, one
+## tile high, scaled per building. It is a single surface, so all of them together cost one draw call, not one per model.
+static func generic_far_box() -> ArrayMesh:
+	if _generic_box != null:
+		return _generic_box
+	var v: PackedVector3Array = PackedVector3Array()
+	var n: PackedVector3Array = PackedVector3Array()
+	var c: PackedColorArray = PackedColorArray()
+	var idx: PackedInt32Array = PackedInt32Array()
+	var faces: Array = [
+		[Vector3.UP, Vector3(-0.5, 1, -0.5), Vector3(-0.5, 1, 0.5), Vector3(0.5, 1, 0.5), Vector3(0.5, 1, -0.5)],
+		[Vector3.BACK, Vector3(-0.5, 0, 0.5), Vector3(0.5, 0, 0.5), Vector3(0.5, 1, 0.5), Vector3(-0.5, 1, 0.5)],
+		[Vector3.FORWARD, Vector3(0.5, 0, -0.5), Vector3(-0.5, 0, -0.5), Vector3(-0.5, 1, -0.5), Vector3(0.5, 1, -0.5)],
+		[Vector3.RIGHT, Vector3(0.5, 0, 0.5), Vector3(0.5, 0, -0.5), Vector3(0.5, 1, -0.5), Vector3(0.5, 1, 0.5)],
+		[Vector3.LEFT, Vector3(-0.5, 0, -0.5), Vector3(-0.5, 0, 0.5), Vector3(-0.5, 1, 0.5), Vector3(-0.5, 1, -0.5)],
+	]
+	for f: Array in faces:
+		var base: int = v.size()
+		for k: int in range(1, 5):
+			v.append(f[k] as Vector3)
+			n.append(f[0] as Vector3)
+			# Walls a little darker than the roof, as a lit box would look.
+			c.append(Color.WHITE if (f[0] as Vector3) == Vector3.UP else Color(0.86, 0.86, 0.86))
+		idx.append_array(PackedInt32Array([base, base + 1, base + 2, base, base + 2, base + 3]))
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = v
+	arrays[Mesh.ARRAY_NORMAL] = n
+	arrays[Mesh.ARRAY_COLOR] = c
+	arrays[Mesh.ARRAY_INDEX] = idx
+	_generic_box = ArrayMesh.new()
+	_generic_box.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_generic_box.surface_set_material(0, generic_far_material())
+	return _generic_box
+
+
+static func generic_far_material() -> StandardMaterial3D:
+	if _generic_mat == null:
+		_generic_mat = StandardMaterial3D.new()
+		_generic_mat.vertex_color_use_as_albedo = true
+		_generic_mat.roughness = 1.0
+		_generic_mat.metallic = 0.0
+		_generic_mat.metallic_specular = 0.0
+		_generic_mat.resource_name = "owner_far_generic"
+	return _generic_mat
+
+
 static func flat_material() -> StandardMaterial3D:
 	if _flat_mat == null:
 		_flat_mat = StandardMaterial3D.new()

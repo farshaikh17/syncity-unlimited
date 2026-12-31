@@ -21,6 +21,9 @@ var _parts_by_chunk: Dictionary = {} # Vector2i -> Array[Dictionary]
 var _slots: Dictionary = {} # model id -> slot Dictionary
 var _grid: Dictionary = {} # Vector2i -> Array[Vector2i(slot_index, part_index)]
 var _slot_list: Array[Dictionary] = []
+## Far boxes and shadows of the plain models, all in one group each (see OwnerBuildingBake.generic_far_box).
+var _gfar: MultiMeshInstance3D
+var _gshadow: MultiMeshInstance3D
 var _dirty: bool = false
 var _last_cam: Vector3 = Vector3(1e9, 1e9, 1e9)
 var _last_fwd: Vector3 = Vector3.ZERO
@@ -93,17 +96,54 @@ func commit() -> void:
 			if not _grid.has(cell):
 				_grid[cell] = []
 			(_grid[cell] as Array).append(Vector2i(si, pi))
+	_fill_generic()
 	_force = true
 
 
 func _make_slot(id: String, pack: Dictionary) -> Dictionary:
 	var slot: Dictionary = {"id": id, "pack": pack, "parts": []}
-	slot["far"] = _make_mmi("OwnerFar_" + id, pack["far"] as Mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
-	slot["shadow"] = _make_mmi("OwnerShadow_" + id, _shadow_mesh(pack), GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+	slot["generic"] = bool(pack.get("generic_far", false))
+	if not bool(slot["generic"]):
+		slot["far"] = _make_mmi("OwnerFar_" + id, pack["far"] as Mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		slot["shadow"] = _make_mmi("OwnerShadow_" + id, _shadow_mesh(pack), GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+		(slot["shadow"] as MultiMeshInstance3D).visibility_range_end = SHADOW_RANGE_END
 	slot["mid"] = _make_mmi("OwnerMid_" + id, pack["mid"] as Mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	slot["near"] = _make_mmi("OwnerNear_" + id, pack["near"] as Mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
-	(slot["shadow"] as MultiMeshInstance3D).visibility_range_end = SHADOW_RANGE_END
 	return slot
+
+
+## The shared far boxes and shadows of the plain models: every building of every such model is one instance of the same unit box,
+## stretched to the model's size and coloured with the model's average colour.
+func _fill_generic() -> void:
+	if _gfar == null:
+		_gfar = _make_mmi("OwnerFarPlain", OwnerBuildingBake.generic_far_box(), GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		_gshadow = _make_mmi("OwnerShadowPlain", OwnerBuildingBake.generic_far_box(), GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+		_gshadow.visibility_range_end = SHADOW_RANGE_END
+	var total: int = 0
+	for slot: Dictionary in _slot_list:
+		if bool(slot["generic"]):
+			slot["goffset"] = total
+			total += (slot["parts"] as Array).size()
+	var far_mm: MultiMesh = _gfar.multimesh
+	var sh_mm: MultiMesh = _gshadow.multimesh
+	far_mm.instance_count = total
+	sh_mm.instance_count = total
+	for slot: Dictionary in _slot_list:
+		if not bool(slot["generic"]):
+			continue
+		var pack: Dictionary = slot["pack"] as Dictionary
+		var size: Vector3 = pack["base_size"] as Vector3
+		var base_col: Color = pack["far_colour"] as Color
+		var off: int = int(slot["goffset"])
+		var parts: Array = slot["parts"] as Array
+		for i: int in range(parts.size()):
+			var p: Dictionary = parts[i] as Dictionary
+			var xf: Transform3D = (p["xf"] as Transform3D).scaled_local(size)
+			var col: Color = (p["col"] as Color) * base_col
+			far_mm.set_instance_transform(off + i, xf)
+			far_mm.set_instance_color(off + i, col)
+			sh_mm.set_instance_transform(off + i, xf.scaled_local(Vector3(SHADOW_SHRINK_XZ, SHADOW_SHRINK_Y, SHADOW_SHRINK_XZ)))
+			sh_mm.set_instance_color(off + i, col)
 
 
 ## The shadow only needs the outline, not the materials: every surface of the far box joined into one, so each model costs one
@@ -151,6 +191,8 @@ func _fill_slot(slot: Dictionary, parts: Array) -> void:
 	slot["near_list"] = PackedInt32Array()
 	slot["mid_list"] = PackedInt32Array()
 	for key: String in ["far", "shadow"]:
+		if bool(slot["generic"]):
+			break
 		var mm: MultiMesh = (slot[key] as MultiMeshInstance3D).multimesh
 		mm.instance_count = parts.size()
 		for i: int in range(parts.size()):
@@ -165,11 +207,13 @@ func _fill_slot(slot: Dictionary, parts: Array) -> void:
 		var mm: MultiMesh = (slot[key] as MultiMeshInstance3D).multimesh
 		mm.instance_count = parts.size()
 		mm.visible_instance_count = 0
+		(slot[key] as MultiMeshInstance3D).visible = false
 
 
 func _free_slot(slot: Dictionary) -> void:
 	for key: String in ["far", "shadow", "mid", "near"]:
-		(slot[key] as MultiMeshInstance3D).queue_free()
+		if slot.has(key):
+			(slot[key] as MultiMeshInstance3D).queue_free()
 
 
 func _process(_delta: float) -> void:
@@ -270,7 +314,9 @@ func refresh(cam_pos: Vector3, cam_fwd: Vector3) -> void:
 
 func _apply_slot(slot: Dictionary, near_list: PackedInt32Array, mid_list: PackedInt32Array) -> void:
 	var parts: Array = slot["parts"] as Array
-	var far_mm: MultiMesh = (slot["far"] as MultiMeshInstance3D).multimesh
+	var generic: bool = bool(slot["generic"])
+	var goff: int = int(slot.get("goffset", 0))
+	var far_mm: MultiMesh = _gfar.multimesh if generic else (slot["far"] as MultiMeshInstance3D).multimesh
 	var now_hidden: Dictionary = {}
 	for k: String in ["near", "mid"]:
 		var list: PackedInt32Array = near_list if k == "near" else mid_list
@@ -278,6 +324,8 @@ func _apply_slot(slot: Dictionary, near_list: PackedInt32Array, mid_list: Packed
 		if prev != list:
 			var mm: MultiMesh = (slot[k] as MultiMeshInstance3D).multimesh
 			mm.visible_instance_count = list.size()
+			# A group with no building in it is switched off: the renderer would still issue its draw calls, one per surface.
+			(slot[k] as MultiMeshInstance3D).visible = not list.is_empty()
 			for j: int in range(list.size()):
 				var p: Dictionary = parts[list[j]] as Dictionary
 				mm.set_instance_transform(j, p["xf"] as Transform3D)
@@ -290,9 +338,17 @@ func _apply_slot(slot: Dictionary, near_list: PackedInt32Array, mid_list: Packed
 	for pi_v: Variant in prev_hidden.keys():
 		if not now_hidden.has(pi_v):
 			var pr: Dictionary = parts[int(pi_v)] as Dictionary
-			far_mm.set_instance_transform(int(pi_v), pr["xf"] as Transform3D)
+			far_mm.set_instance_transform(goff + int(pi_v), _far_xf(pr, slot))
 	for pi_v: Variant in now_hidden.keys():
 		if not prev_hidden.has(pi_v):
 			var pn: Dictionary = parts[int(pi_v)] as Dictionary
-			far_mm.set_instance_transform(int(pi_v), Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), (pn["xf"] as Transform3D).origin))
+			far_mm.set_instance_transform(goff + int(pi_v), Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), (pn["xf"] as Transform3D).origin))
 	slot["hidden_set"] = now_hidden
+
+
+## Where a far box stands: the building's own place, and for the shared box also the model's size.
+func _far_xf(part: Dictionary, slot: Dictionary) -> Transform3D:
+	var xf: Transform3D = part["xf"] as Transform3D
+	if bool(slot["generic"]):
+		return xf.scaled_local((slot["pack"] as Dictionary)["base_size"] as Vector3)
+	return xf

@@ -15,7 +15,24 @@ Left out, and why:
 
 Full test suite (6 parts) after the merges: everything passes except the 50k-people speed check `test_performance` ("slowest whole day under 90 ms"). That check also fails on the old claude/final (104 ms) on this slow machine, so it is noise on this box, but the new tree looks about 15% slower (worst day 119 to 141 ms against 104 ms). Not proven either way.
 
-## Part B: speed. NOT STARTED
+## Part B: speed. DONE for draw calls; memory NOT reduced
+Measured with `tools/draw_budget.gd` (new env `DRAW_W=480` draws a small window: the counts do not depend on window size) on a 24,835-person city (4 cities chain, 12 years of `tools/long_play.gd`), Medium quality, 6 zoom steps:
+
+| Zoom step | Draw calls before | Draw calls after | Triangles before | Triangles after |
+|---|---:|---:|---:|---:|
+| 1 (50 m) | 2,421 | 527 | 956,445 | 706,141 |
+| 2 (95 m) | 2,481 | 610 | 842,247 | 591,979 |
+| 3 (180 m) | 2,453 | 732 | 767,463 | 660,435 |
+| 4 (340 m) | 2,386 | 466 | 579,066 | 485,054 |
+| 5 (640 m) | 2,318 | 398 | 411,932 | 317,920 |
+| 6 (1200 m) | 2,374 | 454 | 487,684 | 393,672 |
+
+Budget is 1,000 draw calls and 700,000 triangles: draw calls are now inside it at every step; triangles are 0.9% over at the closest step (706k).
+What changed (game/owner_building_layer.gd, owner_models.gd, owner_building_bake.gd):
+1. The near and mid detail groups of each of the ~124 models cost draw calls (about 5 each) even when no building was in them. About 1,400 calls. They are now switched off when empty. Close views are untouched.
+2. Far boxes and shadows of plain models (homes, houses, shops, industry; 197 of 222 models) are one shared box in the model's average colour, one draw call for all of them. Far away only: the boxes lose their pitched roofs and textures and become flat-coloured boxes. 👀 LOOK AT THIS (far/zoomed-out city; screenshots to follow in Part D).
+Not done / not measured: the city I had is 24.8k people, not 37k (draw calls hardly depend on size now, but re-check on the 20-year cities). No Intel UHD here, so the 30 fps target is NOT measured; only counts are. Memory is NOT reduced: video memory 2,478 MB before, 2,477 MB after (textures 2,240 MB of it, measured in the software renderer). Cause: model textures are imported lossless (compress/mode=0, 49,000 texture files) and the near and mid versions of all models are loaded at start. Next steps, not done because they change looks or need streaming: import textures VRAM-compressed (about 4x smaller), and load near/mid meshes only when a building first gets close.
+Tools: `tools/count_building_draws.gd` now also counts plain meshes; both take `DRAW_W`; `draw_budget.gd` prints memory at the end.
 ## Part C: pedestrian streets. NOT STARTED (design below)
 Design chosen: a pedestrian street is a connected run of footpath service tiles. A path tile counts as a street front only if its run reaches a tile next to a normal road within about 12 steps. Homes, shops, offices, parks and small services may front onto it; industry and vehicle stations still need a real road. It carries power and water like a road. Lots keep a link to the road tile they are served from, so trucks and emergency vehicles have somewhere to go. Shops beside it gain customers, homes gain land value.
 ## Part D: final tests, 20-year plays, Windows game folder. NOT STARTED

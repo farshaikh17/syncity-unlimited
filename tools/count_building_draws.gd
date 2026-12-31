@@ -13,7 +13,8 @@ func _go() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var world: SimWorld = SaveLoad.load_from_file(args[0])
 	_vp = SubViewport.new()
-	_vp.size = Vector2i(1920, 1080)
+	var width: int = int(OS.get_environment("DRAW_W")) if OS.get_environment("DRAW_W") != "" else 1920
+	_vp.size = Vector2i(width, width * 9 / 16)
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(_vp)
 	_main = (load("res://scenes/main.tscn") as PackedScene).instantiate() as Node3D
@@ -74,6 +75,17 @@ func _walk(n: Node, groups: Dictionary, models: Dictionary) -> void:
 				g["shown"] += 1
 				var passes: int = 2 if m.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else 1
 				g["draws"] += mm.mesh.get_surface_count() * (1 if m.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY else passes)
+		elif c is MeshInstance3D and (c as MeshInstance3D).mesh != null:
+			var mi: MeshInstance3D = c as MeshInstance3D
+			var pre: String = "Mesh:" + String(mi.name).left(14)
+			if not groups.has(pre):
+				groups[pre] = {"nodes": 0, "shown": 0, "surf": 0, "draws": 0}
+			var gm: Dictionary = groups[pre]
+			gm["nodes"] += 1
+			gm["surf"] += mi.mesh.get_surface_count()
+			if mi.is_visible_in_tree():
+				gm["shown"] += 1
+				gm["draws"] += mi.mesh.get_surface_count()
 		_walk(c, groups, models)
 
 
