@@ -250,6 +250,13 @@ const ITEMS: Dictionary = {
 		{"label": "Dairy Farm", "service": "w13_dairy_farm", "unlock": "future", "text": "Dairy cattle farm."},
 		{"label": "Orchard Farm", "service": "w13_orchard_farm", "unlock": "future", "text": "Apple orchard farm."},
 		{"label": "Vineyard Farm", "service": "w13_vineyard_farm", "unlock": "future", "text": "Grape vineyard for wine."},
+		{"label": "SC57 Data Center Campus", "service": "sc57_data_center_campus", "unlock": "mega", "text": "Tech campus for data processing and research."},
+		{"label": "SC86 Data Center Campus", "service": "sc86_data_center_campus", "unlock": "mega", "text": "Modern data center campus."},
+		{"label": "SC64 EV Supercharging Hub", "service": "sc64_ev_supercharging_hub", "unlock": "mega", "text": "Electric vehicle charging station."},
+		{"label": "Arcology Spire", "service": "future_arcology_spire_redo", "unlock": "mega", "text": "Mega tower: homes, shops, offices, and more in one vertical city."},
+		{"label": "Biodome Lab", "service": "future_biodome_lab_redo", "unlock": "mega", "text": "Research facility in a protective biodome."},
+		{"label": "Quantum Nexus", "service": "future_quantum_nexus_redo", "unlock": "mega", "text": "Future tech research and development center."},
+		{"label": "Skyport Hub", "service": "future_skyport_hub_redo", "unlock": "mega", "text": "Advanced airport and transportation hub."},
 	],
 	"future": [
 		{"label": "Sky Train", "transit": "skytrain", "unlock": "skytrain", "text": "Glides high above your streets, twice as fast as the metro. Needs no land."},
@@ -261,13 +268,6 @@ const ITEMS: Dictionary = {
 		{"label": "Medical Spire", "service": "med_spire", "text": "Care for tens of thousands, far and wide."},
 		{"label": "Learning Spire", "service": "learning_spire", "text": "A whole city's college in one tower."},
 		{"label": "Skyspire Tower", "service": "skyspire", "text": "A mega tower you build level by level: homes, shops, offices, industry, visitors, services and transport, with a crown of your choice. Up to 8 towers."},
-		{"label": "SC57 Data Center Campus", "service": "sc57_data_center_campus", "text": "Tech campus for data processing and research."},
-		{"label": "SC86 Data Center Campus", "service": "sc86_data_center_campus", "text": "Modern data center campus."},
-		{"label": "SC64 EV Supercharging Hub", "service": "sc64_ev_supercharging_hub", "text": "Electric vehicle charging station."},
-		{"label": "Arcology Spire", "service": "future_arcology_spire_redo", "text": "Mega tower: homes, shops, offices, and more in one vertical city."},
-		{"label": "Biodome Lab", "service": "future_biodome_lab_redo", "text": "Research facility in a protective biodome."},
-		{"label": "Quantum Nexus", "service": "future_quantum_nexus_redo", "text": "Future tech research and development center."},
-		{"label": "Skyport Hub", "service": "future_skyport_hub_redo", "text": "Advanced airport and transportation hub."},
 	],
 }
 
