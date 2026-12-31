@@ -62,8 +62,10 @@ func create(name: String) -> int:
 func rename(id: int, name: String) -> bool:
 	if not districts.has(id) or name.strip_edges().is_empty():
 		return false
-	(districts[id] as Dictionary)["name"] = name.strip_edges().left(24)
-	districts_changed.emit()
+	var next_name: String = name.strip_edges().left(24)
+	if str(districts[id]["name"]) != next_name:
+		(districts[id] as Dictionary)["name"] = next_name
+		districts_changed.emit()
 	return true
 
 

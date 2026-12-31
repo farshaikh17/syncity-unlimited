@@ -640,7 +640,19 @@ func _apply_shot(shot: Dictionary) -> void:
 				ticker._process(0.0)
 				ticker.history_requested.emit()
 			"ui_city_names":
-				(_main.get("world_host") as WorldHost).panel.show_page("Districts")
+				var panel: WorldPanel = (_main.get("world_host") as WorldHost).panel
+				var districts: DistrictsSystem = _world.wide.districts
+				if districts.districts.is_empty():
+					var created_id: int = districts.create("North District")
+					districts.paint(Rect2i(60, 60, 8, 8), created_id)
+				panel.show_page("Districts")
+				var id: int = int(districts.districts.keys()[0])
+				var box: VBoxContainer = panel._tab_boxes["Districts"]
+				var edit: LineEdit = box.find_child("DistrictName%d" % id, true, false) as LineEdit
+				var rename: Button = box.find_child("RenameDistrict%d" % id, true, false) as Button
+				if edit != null and rename != null:
+					edit.text = "Market District"
+					rename.pressed.emit()
 			"ui_street_name":
 				var nearest: float = INF
 				var selected: Vector2i = Vector2i(-1, -1)
