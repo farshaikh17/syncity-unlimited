@@ -54,6 +54,12 @@ func _ready() -> void:
 	_ensure_highlight_mesh()
 
 
+## A double click with no tool in hand glides the camera to that spot.
+func move_to_tile(tile: Vector2i) -> void:
+	if tile.x >= 0 and camera_rig != null:
+		camera_rig.look_at_point(sim_world.terrain.tile_to_world(tile.x, tile.y))
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if sim_world == null or camera_rig == null or camera_rig.camera == null:
 		return
@@ -105,6 +111,8 @@ func _unhandled_input(event: InputEvent) -> void:
 						person_clicked.emit(person)
 					elif tool_state.hovered_tile.x >= 0:
 						tile_clicked.emit(tool_state.hovered_tile)
+					if mb.double_click and car < 0 and person.is_empty():
+						move_to_tile(tool_state.hovered_tile)
 				elif tool_state.mode == ToolState.Mode.TRANSIT:
 					_add_transit_stop(tool_state.hovered_tile)
 				elif tool_state.mode == ToolState.Mode.TRUCKS:
