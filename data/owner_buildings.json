@@ -25,7 +25,7 @@
   "slot_m": 8.0
  },
  "catalogue": {
-  "max_models_in_a_city": 200,
+  "max_models_in_a_city": 90,
   "max_near_triangles": 60000,
   "max_far_triangles": 2000
  }
