@@ -1,6 +1,6 @@
 # Antigravity list A: the living city (every 2 hours)
 
-**MOVED TO CHATGPT, 31 December. Antigravity and Sakshi's Claude: do not do any job in this list.** Unfinished jobs are now in `docs/CHATGPT-LIST-4.md`. Sakshi's Claude only combines finished branches, then does speed. The list below is kept for the job details.
+**MOVED TO CHATGPT, 31 December. Antigravity and Sakshi's Claude: do not do any job in this list.** Unfinished jobs are now in `docs/CHATGPT-LIST-2.md`. Sakshi's Claude only combines finished branches, then does speed. The list below is kept for the job details.
 
 **Read `docs/RULEBOOK.md` first, every run.**
 
