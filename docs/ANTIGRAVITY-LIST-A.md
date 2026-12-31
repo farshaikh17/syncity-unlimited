@@ -46,7 +46,17 @@ This includes job 14 of `docs/ANTIGRAVITY-LIST-B.md`.
 ## Also with speed: one 7x7 nuclear plant (Safar agreed the size)
 The built-in plant is 7x7. The imported nuclear stations in `data/imported/utilities.json` are 4x3 and 5x5, cheaper and weaker, and on the same menu. Make their models looks for the one 7x7 plant, not separate smaller plants. Check the airport, the seaport and the other imported power and water buildings the same way.
 
+## After speed: pedestrian streets that give buildings access (**wait for Safar's yes on the design before starting**)
+Today a wide footpath is a small park tile (`sim/walk_paths.gd`) that only cuts some car trips, and plots need a road (`lot_touches_road` in `sim/lot_subdivider.gd`, checked in `sim/growth.gd`). Proposed design:
+- Homes, shops, offices, parks and small services can front onto a pedestrian street and grow there. It carries power and water like a road.
+- The path must join a normal road within a limited distance, so deliveries, rubbish trucks and emergency vehicles can reach the buildings.
+- Industry, vehicle stations and other heavy buildings still need a road.
+- Shops beside it gain customers, homes gain land value, car trips fall.
+- Old saves keep loading and existing footpaths keep working.
+Add tests. Until Safar says yes, skip this and go on.
+
 ## Then jobs 15 to 24
+Gemini's Worker 1 is writing `LEFT_OUT_DATA.json` (Drive, Syncity queue / Results 2): suggested menu, cost and effect for the left-out designs. Use it for the FIRST job if it is there.
 Build the working logic first; screens use the current plain look until the new one is approved. Check first what already exists in `claude/final`, including pull requests 635 (services and road response, for 19) and 666 (density, for 16). ChatGPT's list has related screen jobs (notifications, graphs, building pop-ups): use what is there and do not redo it.
 
 15. Freight: stations, port and airport move goods and earn money.
