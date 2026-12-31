@@ -309,6 +309,11 @@ func _connect_ui() -> void:
 	budget_panel.land_requested.connect(func(side: String) -> void: world_host.buy_land(side))
 	top_bar.graphs_toggled.connect(func() -> void: graph_panel.toggle_visible())
 	news_ticker.history_requested.connect(graph_panel.open_news)
+	news_ticker.warnings_requested.connect(graph_panel.open_warnings)
+	graph_panel.warning_location_requested.connect(func(tile: Vector2i) -> void:
+		var local: bool = sim_world.terrain.in_tile_bounds(tile.x, tile.y)
+		var focus: Vector2i = tile if local else Notices.warning_overview_tile(sim_world)
+		camera_rig.look_at_point(sim_world.terrain.tile_to_world(focus.x, focus.y), 90.0 if local else maxf(400.0, sim_world.width * sim_world.terrain.tile_size * 0.65)))
 	top_bar.demand_toggled.connect(func() -> void:
 		demand_panel.set_anchor(top_bar._demand_button)
 		demand_panel.toggle_visible())
@@ -331,7 +336,7 @@ func _connect_ui() -> void:
 	consequence_card.cancelled.connect(tool_controller.cancel_confirmed)
 	tool_controller.built.connect(func(ok: bool) -> void: sfx.play("build" if ok else "error"))
 	tool_controller.left_unconnected.connect(func(title: String, text: String) -> void:
-		notices.show_notice(title, text, UiTheme.WARN)
+		notices.show_warning_at(title, text, UiTheme.WARN, tool_controller.last_unconnected_tile)
 		sfx.play("warn"))
 	toolbar.dock_side_changed.connect(func(right: bool) -> void:
 		settings.build_dock_right = right

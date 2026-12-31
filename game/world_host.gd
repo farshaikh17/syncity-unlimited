@@ -88,10 +88,10 @@ func bind(p_world: SimWorld) -> void:
 	world.wide.resources.warning.connect(func(_key: String, text: String) -> void: notices.show_notice("Resources", text, UiTheme.WARN))
 	var d: DisasterSystem = world.wide.disasters
 	d.disaster_warning.connect(func(_kind: String, _days: int, text: String) -> void:
-		notices.show_notice("Warning!", text, UiTheme.BAD)
+		notices.show_warning_at("Warning!", text, UiTheme.BAD, d.events.back().get("target", CityHistory.NO_WARNING_TILE) if not d.events.is_empty() else CityHistory.NO_WARNING_TILE)
 		sfx.play("error"))
-	d.disaster_started.connect(func(kind: String, _tile: Vector2i) -> void:
-		notices.show_notice(str(DisasterSystem.KIND_NAMES[kind]) + "!", "Emergency crews are out. Fire stations and hospitals near the area reduce the damage.", UiTheme.BAD))
+	d.disaster_started.connect(func(kind: String, tile: Vector2i) -> void:
+		notices.show_warning_at(str(DisasterSystem.KIND_NAMES[kind]) + "!", "Emergency crews are out. Fire stations and hospitals near the area reduce the damage.", UiTheme.BAD, tile))
 	d.disaster_ended.connect(func(_kind: String, report: Dictionary) -> void:
 		notices.show_notice("%s is over" % str(report["name"]), disaster_text(report), UiTheme.WARN))
 	world.wide.achievements.achievement_unlocked.connect(func(_id: String, aname: String) -> void:

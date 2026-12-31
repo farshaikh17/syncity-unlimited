@@ -196,7 +196,7 @@ func _run_captures() -> void:
 		shots.append({"name": "ui_guide", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		for category: String in ["roads", "homes", "shops", "industry", "dezone", "power", "water", "sewage", "services", "transit", "parks", "traffic", "bulldoze", "rewards", "services_right", "services_garbage"]:
 			shots.append({"name": "ui_dock_" + category, "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
-		for name: String in ["ui_bulldoze_confirm", "ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_farm_types", "ui_parks_release", "ui_road_model_cards", "ui_utility_model_cards", "ui_resources_page", "ui_trade_page", "ui_deposit_coal", "ui_deposit_oil", "ui_music_now_playing", "ui_music_muted", "ui_sample_cities", "ui_zone_quote", "ui_road_quote"]:
+		for name: String in ["ui_bulldoze_confirm", "ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_farm_types", "ui_parks_release", "ui_road_model_cards", "ui_utility_model_cards", "ui_resources_page", "ui_trade_page", "ui_deposit_coal", "ui_deposit_oil", "ui_music_now_playing", "ui_music_muted", "ui_sample_cities", "ui_zone_quote", "ui_road_quote", "ui_warnings"]:
 			shots.append({"name": name, "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 
 
@@ -231,7 +231,7 @@ func _run_captures() -> void:
 	}
 
 	for shot: Dictionary in shots:
-		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_controls") or str(shot["name"]).begins_with("ui_dock_") or str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]).begins_with("sample_city_") or str(shot["name"]) in ["ui_bulldoze_confirm", "ui_game_menu", "ui_turning_lanes", "ui_guide", "ui_demand", "ui_taxes", "ui_graphs", "ui_graphs_right", "ui_taxes_right", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_settings_sizes", "ui_settings_window", "ui_settings_camera", "ui_new_city", "ui_save_load", "ui_controls", "ui_city_news", "ui_city_names", "ui_street_name", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu", "ui_transport_report", "ui_transport_fares", "ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_farm_types", "ui_parks_release", "ui_road_model_cards", "ui_utility_model_cards", "ui_resources_page", "ui_trade_page", "ui_deposit_coal", "ui_deposit_oil", "ui_music_now_playing", "ui_music_muted", "ui_sample_cities", "ui_zone_quote", "ui_road_quote"])):
+		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_controls") or str(shot["name"]).begins_with("ui_dock_") or str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]).begins_with("sample_city_") or str(shot["name"]) in ["ui_bulldoze_confirm", "ui_game_menu", "ui_turning_lanes", "ui_guide", "ui_demand", "ui_taxes", "ui_graphs", "ui_graphs_right", "ui_taxes_right", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_settings_sizes", "ui_settings_window", "ui_settings_camera", "ui_new_city", "ui_save_load", "ui_controls", "ui_city_news", "ui_city_names", "ui_street_name", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu", "ui_transport_report", "ui_transport_fares", "ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_farm_types", "ui_parks_release", "ui_road_model_cards", "ui_utility_model_cards", "ui_resources_page", "ui_trade_page", "ui_deposit_coal", "ui_deposit_oil", "ui_music_now_playing", "ui_music_muted", "ui_sample_cities", "ui_zone_quote", "ui_road_quote", "ui_warnings"])):
 			continue
 		if shot.has("sample") and not _load_sample_for_capture(shot):
 			printerr("[CAPTURE] Could not open sample " + str(shot["sample"]))
@@ -396,7 +396,7 @@ func _run_captures() -> void:
 		if shot_name in ["ui_taxes_right", "ui_graphs_right"]:
 			(_main.get("windows") as WindowKeeper).close_open()
 			_toolbar._dock_button_side.pressed.emit()
-		if shot_name in ["ui_city_news", "ui_city_names", "ui_street_name"]:
+		if shot_name in ["ui_city_news", "ui_city_names", "ui_street_name", "ui_warnings"]:
 			(_main.get("windows") as WindowKeeper).close_open()
 		if shot_name == "ui_save_load" and not _save_capture_path.is_empty():
 			DirAccess.remove_absolute(_save_capture_path)
@@ -651,6 +651,13 @@ func _apply_shot(shot: Dictionary) -> void:
 		_capture_bridge(str(shot["name"]))
 	elif str(shot["name"]).begins_with("ui_transport_"):
 		_capture_transport(str(shot["name"]))
+	elif str(shot["name"]) == "ui_warnings":
+		var notice: Notices = _main.get_node("Notices") as Notices
+		for bid: int in _world.buildings:
+			if _world.fires.ignite(_world, bid):
+				break
+		notice._on_month(_world.month_count, 0)
+		(_main.get_node("NewsTicker") as NewsTicker).warnings_requested.emit()
 	elif str(shot["name"]) in ["ui_zone_quote", "ui_road_quote"]:
 		_capture_cost_quote(str(shot["name"]) == "ui_zone_quote")
 	elif str(shot["name"]) == "ui_home_plot":

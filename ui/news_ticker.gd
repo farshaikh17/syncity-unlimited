@@ -5,6 +5,7 @@ extends CanvasLayer
 const SPEED: float = 70.0
 const HEIGHT: float = 40.0
 signal history_requested()
+signal warnings_requested()
 
 var _world: SimWorld
 var _day_night: DayNightController
@@ -82,6 +83,11 @@ func _build_ui() -> void:
 	history.custom_minimum_size = Vector2(64, 32)
 	UiTheme.enable_keyboard(history)
 	row.add_child(history)
+	var warnings: Button = UiTheme.button("Warnings", func() -> void: warnings_requested.emit(), "Review warnings and jump to their location")
+	warnings.name = "Warnings"
+	warnings.custom_minimum_size.y = 32
+	UiTheme.enable_keyboard(warnings)
+	row.add_child(warnings)
 	_clip = Control.new()
 	_clip.clip_contents = true
 	_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE

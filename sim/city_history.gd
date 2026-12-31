@@ -43,6 +43,41 @@ var watching: bool = false
 ## Presentation history: the actual ticker headlines the player was shown, newest added last.
 var news: Array[Dictionary] = []
 const MAX_NEWS: int = 60
+const MAX_WARNINGS: int = 80
+const NO_WARNING_TILE: Vector2i = Vector2i(-1, -1)
+signal warning_recorded()
+## Warning episodes and their real map locations are saved with this city.
+var warnings: Array[Dictionary] = []
+var active_warning_ids: Dictionary = {}
+
+
+func record_warning(month: int, id: String, title: String, text: String, tile: Vector2i = NO_WARNING_TILE, deduplicate: bool = true) -> bool:
+	if deduplicate:
+		for row: Dictionary in warnings:
+			if int(row["month"]) == month and row["id"] == id and row["title"] == title and row["text"] == text and row["tile"] == tile:
+				return false
+	warnings.append({"month": month, "id": id, "title": title, "text": text, "tile": tile})
+	if warnings.size() > MAX_WARNINGS:
+		warnings.pop_front()
+	warning_recorded.emit()
+	return true
+
+
+## Record each issue once until it actually clears, even across save/reload.
+## Cash uses its own saved escalation levels and is handled separately.
+func record_warning_episodes(month: int, rows: Array[Dictionary]) -> Array[Dictionary]:
+	var current: Dictionary = {}
+	var added: Array[Dictionary] = []
+	for row: Dictionary in rows:
+		var id: String = str(row["id"])
+		if id in ["money", "debt"] or current.has(id):
+			continue
+		current[id] = true
+		if not active_warning_ids.has(id):
+			record_warning(month, id, str(row["title"]), str(row["text"]), row.get("tile", NO_WARNING_TILE), false)
+			added.append(row)
+	active_warning_ids = current
+	return added
 
 
 func record_news(month: int, text: String) -> void:

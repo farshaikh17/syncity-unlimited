@@ -12,6 +12,7 @@ signal preview_changed(text: String, ok: bool)
 signal built(ok: bool)
 ## Something was placed where it cannot work: no road, line or pipe reaches it.
 signal left_unconnected(title: String, text: String)
+var last_unconnected_tile: Vector2i = Vector2i(-1, -1)
 signal menu_requested()
 ## The player pressed the mouse on the map with a building tool in hand.
 signal drawing_started()
@@ -366,6 +367,7 @@ func _place_building(service_id: String, tile: Vector2i) -> bool:
 	var kind: String = str(def.get("kind", ""))
 	var ok: bool = sim_world.command_bus.place_service(tile, service_id, tool_state.farm_type if service_id == "farm_estate" else "")
 	if ok and not spot.is_empty() and not _touches_network(spot, kind):
+		last_unconnected_tile = spot[0]
 		left_unconnected.emit(str(def.get("name", "This building")) + " is not connected", _unconnected_text(kind))
 	return ok
 
