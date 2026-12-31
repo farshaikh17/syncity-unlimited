@@ -169,7 +169,7 @@ func _inspect_public_building(tile: Vector2i) -> bool:
 	route_changed.emit([])
 	var building: Dictionary = Extensions.building_at(_sim_world, tile)
 	_body_label.text = _public_text(def, building)
-	_problem_label.text = "Damaged by a disaster. A crew is repairing it." if building.has("broken") else ""
+	_problem_label.text = "Damaged by a disaster. Repairs are pending." if building.has("broken") else ""
 	_problem_label.add_theme_color_override("font_color", UiTheme.WARN)
 	_problem_label.visible = not _problem_label.text.is_empty()
 	_extensions.show_for(_sim_world, tile)
@@ -194,16 +194,68 @@ func _show_farm(tile: Vector2i) -> void:
 		_farm_stage.text += " This type uses the general farm season for now."
 
 
+## Public buildings don't grow like zoned lots. Report purchased upgrades, construction
+## status and the economic values the simulation actually knows, before any type-specific rows.
+static func public_summary(world: SimWorld, def: Dictionary, building: Dictionary) -> PackedStringArray:
+	var lines: PackedStringArray = []
+	var kind: String = str(def.get("kind", ""))
+	var category: String = str(def.get("category", ""))
+	var purposes: Dictionary = {
+		"power_plant": "Supplies electricity", "water_source": "Supplies water",
+		"extractor": "Extracts resources", "processor": "Processes resources",
+		"treatment": "Treats wastewater", "outlet": "Discharges sewage",
+		"police": "Provides police coverage", "fire": "Provides fire coverage",
+		"education": "Provides education", "health": "Provides health services",
+		"garbage": "Handles garbage", "park": "Improves nearby land",
+		"landmark": "Special city facility",
+	}
+	var purpose: String = str(def.get("text", def.get("description", "")))
+	if purpose.is_empty():
+		for items: Array in BottomToolbar.ITEMS.values():
+			for item: Dictionary in items:
+				if str(item.get("service", "")) == str(def.get("id", "")):
+					purpose = str(item.get("text", ""))
+					break
+			if not purpose.is_empty():
+				break
+	if purpose.is_empty():
+		purpose = str(purposes.get(kind if not kind.is_empty() else category, def.get("name", "Public facility")))
+	lines.append(purpose)
+	if def.has("cost"):
+		lines.append("Build price now: %s" % UiTheme.money(int(def["cost"]) + world.deposits.materials_bill(world, def)))
+	lines.append("Monthly upkeep: %s per month (full funding)" % UiTheme.money(int(building.get("upkeep", def.get("upkeep", 0)))))
+	var jobs: int = roundi(float(def.get("landmark_jobs", 0)) + Extensions.extra(building, "landmark_jobs"))
+	if jobs > 0:
+		lines.append("Job capacity: %s%s" % [UiTheme.number(jobs), " (not open yet)" if building.has("unfinished") else ""])
+	elif int(def.get("jobs", 0)) > 0:
+		lines.append("Listed jobs: %s" % UiTheme.number(int(def["jobs"])))
+	lines.append("Workers on site: not tracked")
+	var upgrades: int = (building.get("extensions", []) as Array).size()
+	if str(def.get("id", "")) == "skyspire":
+		lines.append("Tower levels added: %d" % Extensions.levels(building))
+	else:
+		lines.append("Upgrades added: %d" % upgrades)
+	if building.has("unfinished"):
+		var stage: int = int(building.get("stage", 0))
+		var months: int = int(building.get("months_left", 0))
+		lines.append("Construction: %d of %d stages complete" % [stage, (def.get("stages", []) as Array).size()])
+		lines.append("%d months left this stage" % months if months > 0 else "Waiting for the next stage to be funded")
+	elif building.has("broken"):
+		lines.append("Damaged: awaiting repairs")
+	else:
+		lines.append("Built; can be upgraded" if not Extensions.options_for(str(def.get("id", ""))).is_empty() else "Built; no growth stages")
+	return lines
+
+
 ## Running cost and what the building offers, with its extensions counted in.
 func _public_text(def: Dictionary, building: Dictionary) -> String:
-	var lines: PackedStringArray = []
-	if def.has("cost"):
-		lines.append("Build price now: %s" % UiTheme.money(int(def["cost"])))
-	lines.append("Costs %s per month" % UiTheme.money(int(building.get("upkeep", def.get("upkeep", 0)))))
+	var lines: PackedStringArray = public_summary(_sim_world, def, building)
 	var kind: String = str(def.get("kind", ""))
+	if building.has("unfinished"):
+		return "\n".join(lines)
 	if kind == "power_plant" or kind == "water_source":
 		var all: Dictionary = _sim_world.utilities.get_balance(_sim_world, kind)
-		lines.append("Makes %d" % int(building.get("capacity", def["capacity"])))
+		lines.append("Rated capacity: %d" % int(building.get("capacity", def["capacity"])))
 		if def.has("weather") and building.has("capacity"):
 			lines.append("In this weather: %d" % _sim_world.utilities.plant_output(building, _sim_world))
 		lines.append("Whole city: %d used of %d" % [int(all["use"]), int(all["supply"])])
@@ -234,8 +286,6 @@ func _public_text(def: Dictionary, building: Dictionary) -> String:
 		if full >= 0.75:
 			lines.append("Build another landfill or a recycling centre.")
 		return "\n".join(lines)
-	if int(def.get("jobs", def.get("landmark_jobs", 0))) > 0:
-		lines.append("Jobs: %s" % UiTheme.number(int(def.get("jobs", def.get("landmark_jobs", 0)))))
 	if int(building.get("capacity", 0)) > 0:
 		lines.append("Can look after %s people" % UiTheme.number(int(building["capacity"])))
 	if int(building.get("radius_tiles", 0)) > 0:

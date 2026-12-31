@@ -136,9 +136,13 @@ static func building(w: SimWorld, tile: Vector2i) -> Dictionary:
 	var abandoned: bool = bool(b.get("abandoned", false))
 	var desir: float = w.get_building_inspection(tile.x, tile.y).get("desirability", 0.0)
 	var rows: Array[Dictionary] = []
-	rows.append(_row("Type", "%s %s, %s wealth" % [DENSITY[density], CAT_WORD[cat], WEALTH[tier]]))
+	var use: String = CAT_WORD[cat] if cat == Zones.Category.RESIDENTIAL else DemandModel.kind_of(b, cat).replace("_", " ")
+	rows.append(_row("Type", "%s %s, %s wealth" % [DENSITY[density], use, WEALTH[tier]]))
+	rows.append(_row("Growth level", str(int(b.get("stage", density * 2)))))
+	rows.append(_row("City build / upkeep", "Private development; no direct city cost"))
 	if cat == Zones.Category.RESIDENTIAL:
 		rows.append(_row("People living here", str(int(b["residents"]))))
+		rows.append(_row("Resident workforce", str(w.aging.workers_at(b, w.tuning))))
 		var bid: int = int(b["id"])
 		if w.aging.ages.has(bid):
 			rows.append(_row("Age mix", "%d children · %d adults · %d elderly" % [
@@ -150,7 +154,8 @@ static func building(w: SimWorld, tile: Vector2i) -> Dictionary:
 		if roundi(float(b.get("homeless", 0.0))) > 0:
 			rows.append(_row("Lost their home here", str(roundi(float(b["homeless"]))), UiTheme.BAD))
 	else:
-		rows.append(_row("Jobs", str(int(b["jobs"]))))
+		rows.append(_row("Job capacity", "%s%s" % [UiTheme.number(int(b["jobs"])), " (closed)" if abandoned else ""]))
+		rows.append(_row("Workers on site", "Not tracked by building"))
 	if b.has("built_month"):
 		rows.append(_row("Age", age_text(w.month_count - int(b["built_month"]))))
 	var needed: float = _required(w, density, tier)
