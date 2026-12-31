@@ -4,7 +4,7 @@ extends SceneTree
 ## Nothing already in the game is overwritten or removed. Money is set to a playable sum, everything else is as the play left it.
 
 const NAMES: Array[String] = ["Kesar Nagar", "Union Harbor", "Eldermark", "Crystal Reach"]
-const FILES: Array[String] = ["sample_grown_kesar_nagar.city", "sample_grown_union_harbor.city", "sample_grown_eldermark.city", "sample_grown_crystal_reach.city"]
+const FILES: Array[String] = ["grown_kesar_nagar.city", "grown_union_harbor.city", "grown_eldermark.city", "grown_crystal_reach.city"]
 const FUNDS: int = 2000000
 
 
