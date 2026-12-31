@@ -74,8 +74,8 @@ const ITEMS: Dictionary = {
 		{"label": "Ferry", "transit": "ferry", "unlock": "ferry", "text": "Links two shores across the water."},
 		{"label": "Seaport", "service": "seaport", "text": "On the shore. Ships carry goods in and out; room for 1,500 more industry jobs."},
 		{"label": "Airport", "service": "airport", "text": "Flights bring offices and shops. Room for 1,500 more offices."},
-		{"label": "Rail Station", "service": "b16_rail_l3_grand_station", "unlock": "city", "text": "Grand rail station. Connects to long-distance trains."},
-		{"label": "Ferry Terminal", "service": "b16_ferry_l3_cruise_port", "unlock": "city", "text": "Cruise terminal. Serves ferries and cruise ships."},
+		{"label": "Grand Station", "service": "b16_rail_l3_grand_station", "unlock": "city", "text": "Grand rail station. Connects to long-distance trains."},
+		{"label": "Cruise Terminal", "service": "b16_ferry_l3_cruise_port", "unlock": "city", "text": "Cruise terminal. Serves ferries and cruise ships."},
 		{"label": "Lines", "panel": "lines", "text": "See riders, load and profit. Set fares and vehicles."},
 	],
 	"waterfront": [
@@ -229,7 +229,7 @@ const ITEMS: Dictionary = {
 		{"label": "Live Music Hall", "service": "nl_03_live_music_hall", "unlock": "metro", "text": "Concert hall for live performances."},
 		{"label": "Night Club", "service": "nl_04_night_club", "unlock": "metro", "text": "Popular nightlife venue."},
 		{"label": "Retro Arcade", "service": "nl_05_retro_arcade", "unlock": "metro", "text": "Classic arcade games."},
-		{"label": "Cocktail Bar", "service": "nl_06_cocktail_bar", "unlock": "metro", "text": "Trendy cocktail lounge."},],
+		{"label": "Cocktail Bar", "service": "nl_06_cocktail_bar", "unlock": "metro", "text": "Trendy cocktail lounge."},
 	"special": [
 		{"label": "Car Park", "service": "car_park", "text": "Room for 80 cars. Needed when the Parking switch is on."},
 		{"label": "Parking Garage", "service": "parking_garage", "text": "Room for 400 cars on the same land."},
@@ -242,7 +242,6 @@ const ITEMS: Dictionary = {
 		{"label": "Research Institute", "service": "research_institute", "text": "High tech: new ideas. Needs schools."},
 		{"label": "Electronics Factory", "service": "chip_factory", "text": "High tech: turns ideas into machines."},
 		{"label": "Trade Depot", "service": "trade_depot", "text": "Trade: ships goods to neighbours."},
-		{"label": "Park Benches", "service": "w19_park_benches", "unlock": "town", "text": "Comfortable benches for park visitors."},
 		{"label": "Farm Barn", "service": "w12_farm_barn", "unlock": "future", "text": "Rural barn for farm storage."},
 		{"label": "Farm House", "service": "w12_farm_house", "unlock": "future", "text": "Traditional farmhouse."},
 		{"label": "Farm Sheds", "service": "w12_farm_sheds", "unlock": "future", "text": "Storage sheds for farm equipment."},
