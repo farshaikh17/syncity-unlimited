@@ -48,7 +48,7 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(u.can_redo() and u.redo_count() == 1, "The undone bulldoze can be redone")
 
 	# Ctrl+Y takes it all away again.
-	assert_fn.call(u.redo(), "Redo takes the bulldoze again")
+	assert_fn.call(u.redo().begins_with("Did the"), "Redo takes the bulldoze again")
 	assert_fn.call(w.road_graph.road_tiles.size() == 0, "Redo clears the road again")
 	assert_fn.call(int(w.zone_layer.get_value(11, 21)) == Zones.Type.NONE, "Redo clears the zone again")
 	assert_fn.call(w.get_building_at(11, 21).is_empty(), "Redo removes the home again")
