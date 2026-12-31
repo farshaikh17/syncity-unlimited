@@ -855,3 +855,15 @@ Batches 1–10 reviewed (100 models/sets total: 94 approved, 6 rejected). Redo j
 - APPROVE: g_i11_010 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
 - APPROVE: farm_orchard_03 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":1}
 - APPROVE: farm_orchard_04 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":2}
+
+## Pending verdicts synced from Drive (2026-12-31)
+
+- APPROVE: farm_orchard_05 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":2}
+- APPROVE: farm_orchard_06 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":3}
+- APPROVE: farm_vineyard_01 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":2}
+- APPROVE: farm_vineyard_02 | folder: industry | catalogue: {"type":"industry","density":1,"wealth":3}
+- APPROVE: corner_home_21 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":1,"corner":true}
+- APPROVE: corner_home_22 | folder: homes | catalogue: {"type":"homes","density":3,"wealth":3,"corner":true}
+- APPROVE: g_h22_011 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":2}
+- APPROVE: g_h22_012 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":2}
+- APPROVE: g_h22_013 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":2}
