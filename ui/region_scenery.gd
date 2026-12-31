@@ -67,6 +67,10 @@ static func mesh(parts: Array) -> ArrayMesh:
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = v
 	arrays[Mesh.ARRAY_COLOR] = c
+	var up: PackedVector3Array = PackedVector3Array()
+	up.resize(v.size())
+	up.fill(Vector3.UP)
+	arrays[Mesh.ARRAY_NORMAL] = up
 	arrays[Mesh.ARRAY_TEX_UV] = uv
 	arrays[Mesh.ARRAY_INDEX] = idx
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)

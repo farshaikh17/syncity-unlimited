@@ -61,7 +61,7 @@ func _init(p_seed: int) -> void:
 	coast = coast_for_seed(p_seed)
 	_hills = LandGen._noise(p_seed + 3, 0.0050, 3)
 	_roll = LandGen._noise(p_seed + 13, 0.0042, 3)
-	_ridge = LandGen._noise(p_seed + 41, 0.0042, 4)
+	_ridge = LandGen._noise(p_seed + 41, 0.0038, 3)
 	_shore = LandGen._noise(p_seed + 7, 0.0040, 4)
 	_forest = LandGen._noise(p_seed + 23, 0.0065, 3)
 	_bend = LandGen._noise(p_seed + 61, 0.0060, 2)
@@ -166,6 +166,85 @@ func _find(grid: AStarGrid2D, a: Vector2, b: Vector2, via: Vector2 = Vector2.INF
 		pts.append((Vector2(cells[i]) + Vector2(0.5, 0.5)) * STEP)
 	pts.append(b)
 	return _resample(_chaikin(pts, 4), float(FINE))
+
+
+## A route that goes by each of the places on its way.
+func _find_past(grid: AStarGrid2D, a: Vector2, past: PackedVector2Array, b: Vector2) -> PackedVector2Array:
+	var legs: PackedVector2Array = past.duplicate()
+	legs.append(b)
+	var cells: Array[Vector2i] = [_cell_of(a)]
+	var keep: Dictionary = {}
+	for leg: Vector2 in legs:
+		for c: Vector2i in grid.get_id_path(cells.back(), _cell_of(leg)).slice(1):
+			var seen: int = cells.find(c)
+			if seen >= 0:
+				cells = cells.slice(0, seen + 1) # no running out and back
+			else:
+				cells.append(c)
+		keep[cells.back()] = true
+	if cells.size() < 2:
+		return PackedVector2Array()
+	var pts: PackedVector2Array = PackedVector2Array()
+	pts.append(a)
+	var since: int = 0
+	for i: int in range(1, cells.size() - 1):
+		since += 1
+		if keep.has(cells[i]) or since >= 4:
+			pts.append((Vector2(cells[i]) + Vector2(0.5, 0.5)) * STEP)
+			since = 0
+	pts.append(b)
+	return _resample(_chaikin(pts, 4), float(FINE))
+
+
+## Where each main route has to pass so that every land has a highway and a railway close enough to grow out to: a spot
+## just outside one side of the land, on the route of that kind that runs nearest to it, in the order they come.
+func _stops(plan: Array) -> Array[PackedVector2Array]:
+	var picked: Array[Array] = []
+	for _n: int in range(plan.size()):
+		picked.append([])
+	var highway_side: Dictionary = {} # land -> the way its highway lies, so the railway takes another side
+	for kind: String in ["road", "rail"]:
+		for i: int in range(_rects.size()):
+			var rect: Rect2 = _rects[i]
+			var best: int = -1
+			var near: Vector2 = Vector2.ZERO
+			var best_d: float = INF
+			for n: int in range(plan.size()):
+				if str(plan[n][0]) != kind:
+					continue
+				var p: Vector2 = Geometry2D.get_closest_point_to_segment(rect.get_center(), plan[n][1], plan[n][2])
+				var d: float = p.distance_to(rect.get_center()) + 90.0 * float(picked[n].size())
+				if d < best_d:
+					best_d = d
+					best = n
+					near = p
+			# The side of the land that faces the route, or the nearest other side that is dry and clear. Highways and
+			# railways keep to slightly different places so that they do not lie on top of each other.
+			var off: float = 44.0 if kind == "road" else 68.0
+			var slide: float = -0.18 if kind == "road" else 0.18
+			var spots: Array[Vector2] = [
+				Vector2(rect.position.x - off, rect.get_center().y + rect.size.y * slide), Vector2(rect.end.x + off, rect.get_center().y + rect.size.y * slide),
+				Vector2(rect.get_center().x + rect.size.x * slide, rect.position.y - off), Vector2(rect.get_center().x + rect.size.x * slide, rect.end.y + off)]
+			spots.sort_custom(func(u: Vector2, v: Vector2) -> bool: return u.distance_squared_to(near) < v.distance_squared_to(near))
+			for spot: Vector2 in spots:
+				var side: Vector2 = Vector2(float(spot.x > rect.end.x) - float(spot.x < rect.position.x), float(spot.y > rect.end.y) - float(spot.y < rect.position.y))
+				if kind == "rail" and highway_side.get(i, Vector2.ZERO) == side:
+					continue
+				if shore_distance(spot.x, spot.y) < 24.0 or spot.x < 24.0 or spot.y < 24.0 or spot.x > TILES - 24.0 or spot.y > TILES - 24.0:
+					continue
+				if lakes.any(func(l: Vector3) -> bool: return spot.distance_to(Vector2(l.x, l.y)) < l.z + 20.0):
+					continue
+				picked[best].append(spot)
+				if kind == "road":
+					highway_side[i] = side
+				break
+	var out: Array[PackedVector2Array] = []
+	for n: int in range(plan.size()):
+		var a: Vector2 = plan[n][1]
+		var along: Vector2 = (plan[n][2] as Vector2) - a
+		picked[n].sort_custom(func(u: Vector2, v: Vector2) -> bool: return (u - a).dot(along) < (v - a).dot(along))
+		out.append(PackedVector2Array(picked[n]))
+	return out
 
 
 static func _chaikin(pts: PackedVector2Array, times: int) -> PackedVector2Array:
@@ -334,8 +413,10 @@ func _make_routes(rng: RandomNumberGenerator) -> void:
 		["rail", _edge_point(a, rng.randf_range(0.6, 0.82)), _edge_point(c, rng.randf_range(0.18, 0.42))],
 		["rail", _edge_point(b, rng.randf_range(0.15, 0.85)), _edge_point(a if rng.randf() < 0.5 else c, rng.randf_range(0.45, 0.6))],
 	]
-	for entry: Array in plan:
-		var pts: PackedVector2Array = _find(grid, entry[1] as Vector2, entry[2] as Vector2)
+	var stops: Array[PackedVector2Array] = _stops(plan)
+	for n: int in range(plan.size()):
+		var entry: Array = plan[n]
+		var pts: PackedVector2Array = _find_past(grid, entry[1] as Vector2, stops[n], entry[2] as Vector2)
 		if pts.is_empty():
 			continue
 		routes.append({"kind": str(entry[0]), "pts": pts, "plot": -1})
@@ -442,7 +523,7 @@ func height(gx: int, gy: int) -> float:
 	var h: float = 2.0 + n * 1.6
 	h += maxf(0.0, _roll.get_noise_2d(x, y) + 0.02) * 42.0 * (1.0 - calm)
 	var ridge: float = 1.0 - absf(_ridge.get_noise_2d(x, y))
-	h += ridge * ridge * ridge * 72.0 * _mountain(x, y) * (1.0 - calm)
+	h += ridge * ridge * (0.55 + 0.45 * ridge) * 66.0 * _mountain(x, y) * (1.0 - calm)
 	h = lerpf(h, 1.7 + n * 0.7, calm)
 	h = lerpf(0.5, h, smoothstep(2.0, 46.0, shore))
 	var road: float = _sample(_road_d, x, y)

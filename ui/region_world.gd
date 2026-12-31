@@ -259,6 +259,16 @@ func _build_terrain(key: String) -> void:
 		wm.metallic_specular = 0.6
 	water.material_override = wm
 	_scene.add_child(water)
+	if _scenery != null:
+		# Land and sea carry on past the edge of the map, out to the haze, so there is no blank space round it.
+		plane.size = Vector2.ONE * float(maxi(width, depth) + OUTSKIRTS * 2)
+		if not cached.has("outskirts"):
+			cached["outskirts"] = _outskirts_mesh()
+		var outskirts := MeshInstance3D.new()
+		outskirts.mesh = cached["outskirts"]
+		outskirts.material_override = terrain.material_override
+		outskirts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_scene.add_child(outskirts)
 	# Forest: one MultiMesh per tree species drawn on RegionLand.forests land.
 	var trees: Dictionary = cached["trees"]
 	if not trees.is_empty():
@@ -313,6 +323,13 @@ func _build_terrain(key: String) -> void:
 		env.adjustment_brightness = 1.02
 		env.adjustment_contrast = 1.15
 		env.adjustment_saturation = 1.15
+		env.background_color = HAZE
+		env.fog_enabled = true
+		env.fog_mode = Environment.FOG_MODE_DEPTH
+		env.fog_light_color = HAZE
+		env.fog_density = 0.92
+		env.fog_sky_affect = 0.0
+		_env = env
 	var we := WorldEnvironment.new()
 	we.environment = env
 	_scene.add_child(we)
@@ -340,6 +357,56 @@ func _sample_heights() -> PackedFloat32Array:
 	return out
 
 
+const OUTSKIRTS: int = 3200 # tiles of country drawn past the edge of the map
+const OUTSKIRTS_GRID: int = 32
+const HAZE: Color = Color(0.68, 0.76, 0.84)
+var _env: Environment = null
+
+
+## The country round the map, much coarser. Where it runs under the map it is sunk out of sight.
+func _outskirts_mesh() -> ArrayMesh:
+	var lo: int = -MARGIN - OUTSKIRTS
+	var nx: int = (_tiles_x + (MARGIN + OUTSKIRTS) * 2) / OUTSKIRTS_GRID + 1
+	var nz: int = (_tiles_z + (MARGIN + OUTSKIRTS) * 2) / OUTSKIRTS_GRID + 1
+	var inside: Rect2 = Rect2(-MARGIN, -MARGIN, _tiles_x + MARGIN * 2, _tiles_z + MARGIN * 2)
+	var under: Rect2 = inside.grow(-float(OUTSKIRTS_GRID))
+	var verts: PackedVector3Array = PackedVector3Array()
+	var cols: PackedColorArray = PackedColorArray()
+	for j: int in range(nz):
+		for i: int in range(nx):
+			var x: int = lo + i * OUTSKIRTS_GRID
+			var z: int = lo + j * OUTSKIRTS_GRID
+			var h: float = maxf(_land.height(x, z), -9.0) * VS
+			if under.has_point(Vector2(x, z)):
+				h -= 14.0
+			verts.append(Vector3(x, h, z))
+			cols.append(Color(0, 0, 0, 0.75 if h >= VS and h < 50.0 * VS and _scenery.natural.forest_at(x, z) else 0.0))
+	var indices: PackedInt32Array = PackedInt32Array()
+	var norms: PackedVector3Array = PackedVector3Array()
+	for j: int in range(nz):
+		for i: int in range(nx):
+			var l: float = verts[j * nx + maxi(i - 1, 0)].y
+			var r: float = verts[j * nx + mini(i + 1, nx - 1)].y
+			var u: float = verts[maxi(j - 1, 0) * nx + i].y
+			var d: float = verts[mini(j + 1, nz - 1) * nx + i].y
+			norms.append(Vector3(l - r, 2.0 * OUTSKIRTS_GRID, u - d).normalized())
+			if i == nx - 1 or j == nz - 1:
+				continue
+			var a: int = j * nx + i
+			if under.encloses(Rect2(verts[a].x, verts[a].z, OUTSKIRTS_GRID, OUTSKIRTS_GRID)):
+				continue
+			indices.append_array(PackedInt32Array([a, a + 1, a + nx, a + 1, a + nx + 1, a + nx]))
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = norms
+	arrays[Mesh.ARRAY_COLOR] = cols
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
 ## Metres of real ground in one tile, which is one unit of this map.
 const METRES_PER_TILE: float = 8.0
 
@@ -351,7 +418,7 @@ func _ground_material() -> ShaderMaterial:
 	var m: ShaderMaterial = ShaderNoise.make_material("res://game/shaders/terrain_ground.gdshader")
 	m.set_shader_parameter("col_grass_lush", MapView.GRASS_LUSH)
 	m.set_shader_parameter("col_grass_fresh", MapView.GRASS_FRESH)
-	for pair: Array in [["grass_lush_tex", "grass_01"], ["sand_tex", "sand_01"], ["soil_tex", "soil_01"], ["rock_tex", "rock_01"]]:
+	for pair: Array in [["grass_lush_tex", "grass_01"], ["sand_tex", "sand_01"], ["soil_tex", "soil_01"], ["rock_tex", "rock_02"], ["snow_tex", "snow_01"]]:
 		m.set_shader_parameter(str(pair[0]), load("res://assets/textures/%s/color.jpg" % str(pair[1])))
 	m.set_shader_parameter("map_metres", METRES_PER_TILE)
 	m.set_shader_parameter("map_height", VS)
@@ -762,27 +829,40 @@ func _add_route(r: Dictionary) -> void:
 
 
 func _add_natural_route(r: Dictionary, pts: PackedVector2Array, rail: bool) -> void:
-	var wide: float = 0.8 if r.has("plot") else 1.0
+	var wide: float = 0.75 if r.has("plot") else 1.0
 	var parts: Array = []
 	if rail:
-		parts.append(_scenery.ribbon(pts, 6.4 * wide, 0.7, Color(0.62, 0.56, 0.48)))
+		parts.append(_scenery.ribbon(pts, 7.5 * wide, 0.35, Color(0.36, 0.30, 0.22))) # earth bank
+		parts.append(_scenery.ribbon(pts, 4.8 * wide, 0.6, Color(0.43, 0.40, 0.36))) # gravel
 	else:
 		var jam: float = float(r.get("jam", 0.0))
-		parts.append(_scenery.ribbon(pts, 9.0 * wide, 0.8, Color(0.78, 0.75, 0.68).lerp(Color(1.0, 0.25, 0.15), clampf(jam * 1.6, 0.0, 1.0))))
-		parts.append(_scenery.ribbon(pts, 7.0 * wide, 1.1, Color(0.19, 0.20, 0.23)))
-		parts.append(_scenery.ribbon(pts, 0.7 * wide, 1.35, Color(0.98, 0.80, 0.25)))
+		parts.append(_scenery.ribbon(pts, 10.5 * wide, 0.35, Color(0.40, 0.34, 0.22))) # earth shoulder
+		parts.append(_scenery.ribbon(pts, 7.0 * wide, 0.6, Color(0.52, 0.50, 0.45))) # kerb
+		parts.append(_scenery.ribbon(pts, 5.8 * wide, 0.75, Color(0.20, 0.20, 0.21).lerp(Color(0.9, 0.25, 0.15), clampf(jam * 1.6, 0.0, 1.0))))
+		parts.append(_scenery.ribbon(pts, 0.35 * wide, 0.9, Color(0.80, 0.76, 0.62)))
 	var mi := MeshInstance3D.new()
 	mi.mesh = RegionScenery.mesh(parts)
-	mi.material_override = _flat_material()
+	mi.material_override = _ground_paint()
 	_overlay_root.add_child(mi)
 	if rail:
 		var tie := MeshInstance3D.new()
-		tie.mesh = RegionScenery.mesh([_scenery.ribbon(pts, 4.4 * wide, 1.0, Color.WHITE)])
-		var tm := _flat_material()
+		tie.mesh = RegionScenery.mesh([_scenery.ribbon(pts, 3.4 * wide, 0.8, Color.WHITE)])
+		var tm := _ground_paint()
 		tm.albedo_texture = _rail_texture()
 		tm.texture_repeat = true
 		tie.material_override = tm
 		_overlay_root.add_child(tie)
+
+
+## Paint for things that lie on the land: lit and shadowed like the land, so they do not float over it.
+func _ground_paint() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.roughness = 0.95
+	m.metallic_specular = 0.2
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
 
 
 func _land_poly(id: int) -> PackedVector2Array:
@@ -825,8 +905,7 @@ func _outlines() -> ArrayMesh:
 		var status: String = str(_region.plots[id]["status"])
 		var col: Color = Color(1.0, 0.82, 0.30, 0.95) if status == "player" else (Color(0.95, 0.96, 1.0, 0.9) if status == "town" else Color(0.75, 1.0, 0.70, 0.9))
 		if _scenery != null:
-			parts.append_array(_scenery.land(_land_poly(id), Color(col.r, col.g, col.b, 0.85), 0.02, 2.4))
-			continue
+			continue # the natural map shows a land's limits only when it is pointed at or picked
 		parts.append(_fill_surface(id, Color(col.r, col.g, col.b, 0.13)))
 		parts.append(_draped_path(_outline_points(_plot_rect_tiles(id)), 2.6, 1.6, col, true, 6.0, false))
 	return _mesh_from(parts)
@@ -1029,6 +1108,9 @@ func _apply_camera() -> void:
 	_pitch = clampf(_pitch, deg_to_rad(18.0), deg_to_rad(80.0))
 	var basis: Basis = Basis(Vector3.UP, _yaw) * Basis(Vector3.RIGHT, -_pitch)
 	_camera.look_at_from_position(_target + basis * Vector3(0.0, 0.0, _dist), _target, Vector3.UP)
+	if _env != null:
+		_env.fog_depth_begin = _dist * 1.15
+		_env.fog_depth_end = _dist * 1.15 + 2800.0
 
 
 func _pan(screen_delta: Vector2) -> void:
@@ -1243,7 +1325,7 @@ func _build_ui() -> void:
 	_camera = Camera3D.new()
 	_camera.fov = 38.0
 	_camera.near = 5.0
-	_camera.far = 7000.0
+	_camera.far = 11000.0
 	_viewport.add_child(_camera)
 	_title = UiTheme.label("Region map", 24)
 	_title.set_anchors_preset(Control.PRESET_TOP_LEFT)
