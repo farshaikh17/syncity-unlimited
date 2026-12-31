@@ -9,8 +9,8 @@ var _streets: Button
 func setup(world: SimWorld) -> void:
 	_world = world
 	if _streets == null:
-		add_theme_constant_override("separation", 6)
-		add_child(UiTheme.label("Small streets inside", 13, UiTheme.MUTED))
+		add_theme_constant_override("separation", UiTheme.SPACE_6)
+		add_child(UiTheme.label("Small streets inside", UiTheme.FONT_SMALL, UiTheme.MUTED))
 		_streets = UiTheme.button("On", _toggle, "Large zones get their own small streets. Off stays off until you switch it on again. Hold Shift to leave them out once.")
 		_streets.toggle_mode = true
 		add_child(_streets)

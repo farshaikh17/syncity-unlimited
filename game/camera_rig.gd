@@ -19,6 +19,7 @@ const CITY_TILTS: Array[float] = [32.0, 35.0, 40.0, 45.0, 48.0, 52.0]
 signal view_changed(city_view: bool)
 
 @export var pan_speed: float = 180.0
+var pan_speed_multiplier: float = 1.0
 @export var edge_pan_margin: int = 3
 @export var edge_pan_enabled: bool = true
 @export var zoom_min: float = 50.0
@@ -193,7 +194,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey:
 		var key_ev: InputEventKey = event as InputEventKey
 		if key_ev.pressed and not key_ev.echo:
-			_on_key(key_ev.keycode)
+			_on_key(GameSettings.logical_shortcut(key_ev))
 
 
 func _on_key(code: Key) -> void:
@@ -361,6 +362,11 @@ func _process(delta: float) -> void:
 	_keep_above_ground()
 
 
+## Preserve the map's base tuning; the player's preference is a multiplier.
+func effective_pan_speed() -> float:
+	return pan_speed * pan_speed_multiplier
+
+
 func _pan_from_keys_and_edges(dt: float) -> void:
 	var pan_input: Vector2 = Vector2.ZERO
 	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
@@ -377,7 +383,7 @@ func _pan_from_keys_and_edges(dt: float) -> void:
 		pan_input += edge_pan_direction(vp.get_mouse_position(), vp.get_visible_rect(), float(edge_pan_margin))
 
 	if pan_input != Vector2.ZERO:
-		_move_goal(pan_input.normalized() * pan_speed * clampf(_goal_zoom / 280.0, 0.25, 5.0) * dt)
+		_move_goal(pan_input.normalized() * effective_pan_speed() * clampf(_goal_zoom / 280.0, 0.25, 5.0) * dt)
 
 
 static func edge_pan_direction(mouse: Vector2, area: Rect2, margin: float) -> Vector2:

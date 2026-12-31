@@ -114,26 +114,26 @@ func _build_ui() -> void:
 	layer = 9
 	_panel = PanelContainer.new()
 	_panel.theme = UiTheme.get_theme()
-	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(16))
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(UiTheme.SPACE_16))
 	_panel.visible = false
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	add_child(_panel)
 	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
+	box.add_theme_constant_override("separation", UiTheme.SPACE_10)
 	box.custom_minimum_size = Vector2(560, 0)
 	_panel.add_child(box)
-	_title = UiTheme.label("Speed test", 22)
+	_title = UiTheme.label("Speed test", UiTheme.FONT_TITLE)
 	box.add_child(_title)
-	_text = UiTheme.label("", 14)
+	_text = UiTheme.label("", UiTheme.FONT_BODY)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var mono: SystemFont = SystemFont.new()
 	mono.font_names = PackedStringArray(["Consolas", "DejaVu Sans Mono", "monospace"])
 	_text.add_theme_font_override("font", mono)
 	box.add_child(_text)
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	box.add_child(row)
 	_use_btn = UiTheme.button("Use the best quality", func() -> void:
 		var s: GameSettings = _main.get("settings") as GameSettings

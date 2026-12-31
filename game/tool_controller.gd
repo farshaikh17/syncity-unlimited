@@ -17,6 +17,10 @@ signal menu_requested()
 signal drawing_started()
 ## A big or risky placement needs confirmation on the consequence card before it is built.
 signal confirm_service(service_id: String, tile: Vector2i, result: Dictionary)
+signal confirm_bulldoze(rect: Rect2i, clearance: int)
+
+## Nine or more selected tiles require confirmation; a single ordinary click remains quick.
+const LARGE_BULLDOZE_TILES: int = 9
 
 const CLICK_SLOP_PX: float = 6.0
 const STREET_SHADE: Color = Color(0.12, 0.12, 0.13, 1.6)
@@ -37,6 +41,7 @@ var _zone_street_tiles: Dictionary = {}
 ## A big service the player must confirm on the consequence card before it is built.
 var _pending_service: String = ""
 var _pending_tile: Vector2i = Vector2i(-1, -1)
+var _pending_bulldoze: Rect2i = Rect2i()
 
 
 func setup(p_world: SimWorld, p_camera_rig: CameraRig) -> void:
@@ -78,10 +83,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				tool_state.transit_stops.pop_back()
 				_refresh_highlight()
-		elif kev.pressed and not kev.echo and tool_state.mode == ToolState.Mode.INTERCHANGE and kev.keycode == KEY_R:
+		elif kev.pressed and not kev.echo and tool_state.mode == ToolState.Mode.INTERCHANGE and GameSettings.logical_shortcut(kev) == KEY_R:
 			tool_state.interchange_rotation = (tool_state.interchange_rotation + 1) % 2
 			_refresh_highlight()
-		elif kev.pressed and not kev.echo and tool_state.mode == ToolState.Mode.PLANT_TREES and kev.keycode == KEY_R:
+		elif kev.pressed and not kev.echo and tool_state.mode == ToolState.Mode.PLANT_TREES and GameSettings.logical_shortcut(kev) == KEY_R:
 			var idx: int = TerrainTools.TREE_MODES.find(tool_state.tree_mode)
 			tool_state.tree_mode = TerrainTools.TREE_MODES[(idx + 1) % TerrainTools.TREE_MODES.size()]
 			_refresh_highlight()
@@ -291,7 +296,13 @@ func _commit_drag() -> void:
 	if tool_state.mode == ToolState.Mode.ZONE:
 		ok = sim_world.command_bus.zone_area(TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], bounds), tool_state.zone_type, _wants_streets(), _streets_turned)
 	elif tool_state.mode == ToolState.Mode.BULLDOZE:
-		ok = sim_world.command_bus.bulldoze(TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], bounds))
+		var rect: Rect2i = TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], bounds)
+		var clearance: int = sim_world.services.landfill_clearance_cost(rect)
+		if rect.get_area() >= LARGE_BULLDOZE_TILES or clearance > 0:
+			_pending_bulldoze = rect
+			confirm_bulldoze.emit(rect, clearance)
+			return
+		ok = sim_world.command_bus.bulldoze(rect)
 	elif tool_state.mode == ToolState.Mode.ROAD:
 		ok = sim_world.command_bus.place_shaped_road(start, tiles[tiles.size() - 1], tool_state.road_type, RoadShapes.SHAPE_NAMES[tool_state.road_shape], tool_state.one_way, tool_state.road_level, via, Input.is_key_pressed(KEY_SHIFT), tool_state.bridge_style)
 	elif _is_line_tool():
@@ -333,9 +344,19 @@ func place_confirmed(service_id: String, tile: Vector2i) -> bool:
 	return ok
 
 
+func bulldoze_confirmed(rect: Rect2i) -> bool:
+	if not _pending_bulldoze.has_area() or rect != _pending_bulldoze or tool_state.mode != ToolState.Mode.BULLDOZE:
+		return false
+	cancel_confirmed()
+	var ok: bool = sim_world.command_bus.bulldoze(rect)
+	built.emit(ok)
+	return ok
+
+
 func cancel_confirmed() -> void:
 	_pending_service = ""
 	_pending_tile = Vector2i(-1, -1)
+	_pending_bulldoze = Rect2i()
 
 
 func _place_building(service_id: String, tile: Vector2i) -> bool:
@@ -343,7 +364,7 @@ func _place_building(service_id: String, tile: Vector2i) -> bool:
 	var bounds: Rect2i = Rect2i(0, 0, sim_world.width, sim_world.height)
 	var spot: Array[Vector2i] = _building_tiles(tile, def, bounds)
 	var kind: String = str(def.get("kind", ""))
-	var ok: bool = sim_world.command_bus.place_service(tile, service_id)
+	var ok: bool = sim_world.command_bus.place_service(tile, service_id, tool_state.farm_type if service_id == "farm_estate" else "")
 	if ok and not spot.is_empty() and not _touches_network(spot, kind):
 		left_unconnected.emit(str(def.get("name", "This building")) + " is not connected", _unconnected_text(kind))
 	return ok
@@ -725,6 +746,8 @@ func _describe_preview(tiles: Array[Vector2i], flyover_plan: Dictionary = {}) ->
 			if fee > 0:
 				_preview_ok = sim_world.funds >= fee
 				return "Clear the full landfill  ·  %s" % UiTheme.money(fee)
+			if selected.get_area() >= LARGE_BULLDOZE_TILES:
+				return "Confirm removal of %d tiles before demolishing" % selected.get_area()
 			return "Drag over what you want to remove" if not tool_state.is_dragging else "Remove everything here"
 	if _is_line_tool():
 		return UiTheme.money(int(_building_def().get("cost", 0)) * tiles.size())
@@ -967,27 +990,33 @@ func _describe_road(tiles: Array[Vector2i]) -> String:
 		extra += "  ·  %s bridge" % BridgeTypes.name_of(tool_state.bridge_style)
 	elif level == RoadGraph.LEVEL_TUNNEL:
 		extra += "  ·  tunnel (built for you)" if tool_state.road_level == "auto" else "  ·  tunnel"
-	return "%s  ·  %d tiles%s%s" % [UiTheme.money(cost), tiles.size(), extra, "" if _preview_ok else "\nNot enough money"]
+	return "Build cost: %s  ·  %d tiles%s%s" % [UiTheme.money(cost), tiles.size(), extra, "" if _preview_ok else "\nNot enough money: have %s" % UiTheme.money(sim_world.funds)]
 
 
 ## Only land within a lot's depth of a road can be built on, so the hint says how much of the area that is.
 func _describe_zone(tiles: Array[Vector2i]) -> String:
 	if tool_state.zone_type == Zones.Type.NONE:
-		return "Clear zoning only. Buildings stay until bulldozed or lost."
+		return "Free to remove zoning. Buildings stay until bulldozed or lost."
 	if not tool_state.is_dragging:
 		return "Drag along a road to zone homes. Tiles form plots; one home per plot." if tool_state.zone_type == Zones.Type.RESIDENTIAL_LOW else "Drag over land beside a road"
 	var area: Rect2i = TilePicking.rect_between(tiles[0], tiles[tiles.size() - 1], Rect2i(0, 0, sim_world.width, sim_world.height))
 	if sim_world._has_zoning(area):
-		return "Buildings stay. Higher density can grow over time. Clear buildings that don't fit the new zone to redevelop."
+		return "Zone cost: $0. Buildings stay. Higher density can grow over time. Clear buildings that don't fit the new zone to redevelop."
 	var lines: Array[Array] = _planned_streets(tiles)
 	_zone_street_tiles = ZoneStreets.tiles_of(lines)
-	var streets: String = ""
+	var cost: int = ZoneStreets.cost_of(sim_world, lines)
+	_preview_ok = cost <= sim_world.funds
+	# Painting a zone costs nothing. Only the requested new streets cost money.
+	# Keep the quote even where no tile is within road reach, or where Shift disables streets.
+	var quote: String = "Zone cost: %s" % UiTheme.money(cost)
 	if not lines.is_empty():
-		var cost: int = ZoneStreets.cost_of(sim_world, lines)
-		_preview_ok = cost <= sim_world.funds
-		streets = "\nStreets inside: %s%s  ·  Shift leaves them out, Alt turns them" % [UiTheme.money(cost), "" if _preview_ok else ", not enough money"]
+		quote += " (streets included)  ·  Shift leaves them out, Alt turns them"
+	else:
+		quote += " (no streets built now)"
+	if not _preview_ok:
+		quote += "\nNot enough money: have %s" % UiTheme.money(sim_world.funds)
 	if tiles.size() > 4000:
-		return "%d tiles%s" % [tiles.size(), streets]
+		return "%s\n%d tiles" % [quote, tiles.size()]
 	var depth: int = maxi(2, int(Zones.density_of(tool_state.zone_type)) + 1)
 	if tool_state.zone_type == Zones.Type.INDUSTRIAL_LOW:
 		depth = 4
@@ -996,12 +1025,11 @@ func _describe_zone(tiles: Array[Vector2i]) -> String:
 		if not _is_street(t) and not sim_world.terrain.is_water_tile(t.x, t.y) and _road_within(t, depth):
 			near += 1
 	if near == 0:
-		return "No road here yet: this land waits, and fills up once a road reaches it"
+		var waiting: String = " Any future automatic streets cost money." if _wants_streets() else ""
+		return quote + "\nNo road here yet: this land waits, and fills up once a road reaches it." + waiting
 	var plot_note: String = "\nTiles form plots; homes grow over time, not one per tile." if tool_state.zone_type == Zones.Type.RESIDENTIAL_LOW else ""
-	if not lines.is_empty():
-		return "%d of %d tiles can be built on%s%s" % [near, tiles.size(), streets, plot_note]
-	return "%d of %d tiles can be built on%s%s" % [near, tiles.size(), "\nAdd roads through the middle to use the rest" if near * 3 < tiles.size() * 2 else "", plot_note]
-
+	var road_note: String = "\nAdd roads through the middle to use the rest" if lines.is_empty() and near * 3 < tiles.size() * 2 else ""
+	return "%s\n%d of %d tiles can be built on%s%s" % [quote, near, tiles.size(), road_note, plot_note]
 
 func _is_street(t: Vector2i) -> bool:
 	return _zone_street_tiles.has(t) or sim_world.road_graph.has_road(t)

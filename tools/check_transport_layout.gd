@@ -43,6 +43,10 @@ func run() -> void:
 			await process_frame
 		var bounds: Rect2 = panel.get_window_control().get_global_rect()
 		check(bounds.end.y <= toolbar.menu_top()+1.0, "Transport window above opened menu at %s: %s <= %s" % [size_, bounds.end.y, toolbar.menu_top()])
+		var adviser: AdvisorPanel = scene.get_node("AdvisorPanel") as AdvisorPanel
+		check(not adviser._chip.get_global_rect().intersects(bounds), "Adviser entry stays beside transport report at %s" % size_)
+		var fare_row: Control = panel._list.get_node_or_null("Tickets_bus") as Control
+		check(fare_row != null and fare_row.get_global_rect().end.x <= panel._scroll.get_global_rect().end.x + 1.0, "Ticket controls fit report width at %s" % size_)
 		panel.close()
 		toolbar.open_category("select")
 		ctl.tile_clicked.emit(Vector2i(10,10))

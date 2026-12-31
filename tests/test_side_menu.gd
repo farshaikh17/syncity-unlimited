@@ -46,7 +46,34 @@ static func run(check: Callable) -> void:
 	toolbar.open_tool("roads", "Tunnel")
 	check.call(state.road_level == "tunnel", "Tunnel drawer row uses the existing tunnel placement level")
 	toolbar.open_tool("roads", "Road")
-	check.call(state.road_level == "ground" and not state.one_way, "A normal road restores ground-level two-way placement")
+	check.call(state.road_level == "auto" and not state.one_way, "A normal road restores automatic bridge detection and two-way placement")
+	# Both junction-control tools must be on the first page of the same drawer.
+	toolbar.open_category("roads")
+	var controls: Button = toolbar._subtab_buttons["traffic"]
+	check.call(controls.text == "Traffic controls", "Roads names the junction-control section clearly")
+	controls.pressed.emit()
+	check.call(toolbar.get_open_category() == "traffic" and toolbar._page == 0, "Roads opens Traffic controls without paging")
+	var signs: Dictionary = {"junction_lights": "lights", "junction_stop": "stop"}
+	for btn: Button in toolbar._cards:
+		var item: Dictionary = toolbar._cards[btn]
+		var id: String = str(item.get("tool", ""))
+		if signs.has(id):
+			check.call(btn.visible and not btn.disabled, "First Traffic controls page offers " + str(item["label"]))
+			btn.pressed.emit()
+			check.call(state.mode == ToolState.Mode.JUNCTION and state.junction_control == signs[id], "Selecting " + str(item["label"]) + " arms the correct junction action")
+			signs.erase(id)
+	check.call(signs.is_empty(), "Both signs and signals are available together")
+	var world: SimWorld = controller.sim_world
+	world.terrain.heights.fill(12.0)
+	world.funds = 100000
+	world.command_bus.place_road(Vector2i(2, 8), Vector2i(13, 8), "street")
+	world.command_bus.place_road(Vector2i(8, 2), Vector2i(8, 13), "street")
+	var offers: Array[Dictionary] = RoadActions.offers(world, Vector2i(8, 8))
+	var ids: Array[String] = []
+	for offer: Dictionary in offers:
+		ids.append(str(offer["id"]))
+	check.call(ids.has("control:lights") and ids.has("control:stop") and absi(ids.find("control:lights") - ids.find("control:stop")) == 1,
+		"The clicked junction also offers both adjacent controls")
 	var all_pictured: bool = true
 	for cat: String in BottomToolbar.ITEMS.keys():
 		toolbar.open_category(cat)

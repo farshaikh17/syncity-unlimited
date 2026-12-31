@@ -9,8 +9,10 @@ const CATEGORIES: Array[Dictionary] = [
 	{"id": "homes", "label": "Homes", "tip": "Zones where people live (3)", "color": UiTheme.LIGHT_HOME},
 	{"id": "shops", "label": "Shops", "tip": "Zones for shops and offices (4)", "color": UiTheme.LIGHT_SHOP},
 	{"id": "industry", "label": "Industry", "tip": "Zones for factories. Keep them away from homes (5)", "color": UiTheme.LIGHT_IND},
+	{"id": "dezone", "label": "Remove Zone", "tip": "Clear any zoning without demolishing buildings", "color": UiTheme.LIGHT_INK},
 	{"id": "power", "label": "Power", "tip": "Power plants (6)", "color": UiTheme.LIGHT_INK},
 	{"id": "water", "label": "Water", "tip": "Water towers and pumps (7)", "color": UiTheme.LIGHT_INK},
+	{"id": "sewage", "label": "Sewage", "tip": "Sewage treatment and shore outlets", "color": UiTheme.LIGHT_INK},
 	{"id": "mines", "label": "Mines & Wells", "tip": "Coal, oil and ore deposits", "color": UiTheme.LIGHT_INK},
 	{"id": "services", "label": "Services", "tip": "Police, fire, health and garbage (8)", "color": UiTheme.LIGHT_INK},
 	{"id": "schools", "label": "Schools", "tip": "Educated people earn more and work in cleaner factories (9)", "color": UiTheme.LIGHT_INK},
@@ -18,8 +20,8 @@ const CATEGORIES: Array[Dictionary] = [
 	{"id": "rewards", "label": "Rewards", "tip": "Special buildings that you earn", "color": UiTheme.LIGHT_INK},
 	{"id": "special", "label": "Special", "tip": "Make the city known for tourism, food, technology or trade", "color": UiTheme.LIGHT_INK},
 	{"id": "future", "label": "Future", "tip": "Late-game buildings: fusion power, a holo plaza and the Skyspire tower you build up section by section", "color": UiTheme.LIGHT_INK},
-	{"id": "bulldoze", "label": "Bulldoze", "tip": "Drag over anything to remove it (X)", "color": UiTheme.LIGHT_INK},
-	{"id": "traffic", "label": "Traffic", "tip": "Everything that untangles a jam: lights, lanes, roundabouts and bans (J)", "color": UiTheme.LIGHT_INK},
+	{"id": "bulldoze", "label": "Bulldoze", "tip": "Drag over anything to remove it", "color": UiTheme.LIGHT_INK},
+	{"id": "traffic", "label": "Traffic controls", "tip": "Stop signs, traffic lights, turning lanes, roundabouts and bans (J)", "color": UiTheme.LIGHT_INK},
 	{"id": "transit", "label": "Transit", "tip": "Buses, trams, metro, trains and ferries (T)", "color": UiTheme.LIGHT_INK},
 	{"id": "waterfront", "label": "Waterfront", "tip": "Beach, promenade, pier and marina drawn along the shore (W)", "color": UiTheme.LIGHT_INK},
 ]
@@ -51,7 +53,7 @@ const BASE_ITEMS: Dictionary = {
 		{"label": "Ramp", "tool": "ramp", "unlock": "ramp", "price": "$400", "text": "Lets cars onto a highway or bridge. Click a tile."},
 		{"label": "Trumpet", "tool": "trumpet", "unlock": "ramp", "price": "from $7,200", "text": "A highway ending at another highway. Click a road end. R turns it."},
 		{"label": "Cloverleaf", "tool": "cloverleaf", "unlock": "ramp", "price": "from $7,200", "text": "Four loops and four ramps over a road. Needs 6 straight tiles each side. R turns it."},
-		{"label": "Diamond", "tool": "interchange", "unlock": "ramp", "price": "from $4,000", "text": "A highway over a road with slip roads on and off. Click a road; press R to turn it."},
+		{"label": "Diamond", "tool": "interchange", "unlock": "ramp", "price": "from $4,000", "text": "A highway over a road with slip roads on and off. Click a road; use the turn shortcut (see Controls)."},
 	],
 	"traffic": [
 		{"label": "Traffic lights", "tool": "junction_lights", "price": "$800", "text": "Passes far more cars than stop signs. Click a junction; click again for automatic."},
@@ -89,24 +91,24 @@ const BASE_ITEMS: Dictionary = {
 		{"label": "Small Homes", "display_label": "Low Density Homes", "density": "Low", "zone": Zones.Type.RESIDENTIAL_LOW, "text": "Houses and cottages. Needs power. Zoning costs nothing — homes grow here by themselves."},
 		{"label": "Apartments", "display_label": "Medium Density Homes", "density": "Medium", "zone": Zones.Type.RESIDENTIAL_MEDIUM, "text": "Apartments and townhouses. Needs water and services. Zoning costs nothing — buildings grow by themselves."},
 		{"label": "Towers", "display_label": "High Density Homes", "density": "High", "zone": Zones.Type.RESIDENTIAL_HIGH, "text": "High-rise residential towers. Needs a very nice area. Zoning costs nothing — buildings grow by themselves."},
-		{"label": "Remove Zone", "zone": Zones.Type.NONE, "text": "Clears zoning. Buildings, roads and utilities stay."},
 	],
 	"shops": [
 		{"label": "Small Shops", "display_label": "Low Density Shops", "density": "Low", "zone": Zones.Type.COMMERCIAL_LOW, "text": "Corner shops. Needs power. Zoning costs nothing — shops grow here by themselves."},
 		{"label": "Shopping Centre", "display_label": "Medium Density Shops", "density": "Medium", "zone": Zones.Type.COMMERCIAL_MEDIUM, "text": "Mid-rise shops and centres. Needs water and customers. Zoning costs nothing — buildings grow by themselves."},
 		{"label": "Offices", "display_label": "High Density Shops", "density": "High", "zone": Zones.Type.COMMERCIAL_HIGH, "text": "High-rise offices and towers. Needs a very nice area. Zoning costs nothing — buildings grow by themselves."},
-		{"label": "Remove Zone", "zone": Zones.Type.NONE, "text": "Clears zoning. Buildings, roads and utilities stay."},
 	],
 	"industry": [
 		{"label": "Workshops", "display_label": "Low Density Industry", "density": "Low", "zone": Zones.Type.INDUSTRIAL_LOW, "text": "Small workshops. Jobs with a little smoke. Zoning costs nothing — workshops grow here by themselves."},
 		{"label": "Factories", "display_label": "Medium Density Industry", "density": "Medium", "zone": Zones.Type.INDUSTRIAL_MEDIUM, "text": "Medium factories. Many jobs, dirty air. Zoning costs nothing — factories grow here by themselves."},
 		{"label": "Heavy Industry", "display_label": "High Density Industry", "density": "High", "zone": Zones.Type.INDUSTRIAL_HIGH, "text": "Heavy industry. Most jobs, needs cheap land. Zoning costs nothing — buildings grow by themselves."},
-		{"label": "Remove Zone", "zone": Zones.Type.NONE, "text": "Clears zoning. Buildings, roads and utilities stay."},
 		{"label": "Farm Estate", "service": "farm_estate", "text": "Grows crops. Build on fertile land. Placed directly (costs money to build and run)."},
 		{"label": "Steel Mill", "service": "steel_mill", "text": "Makes steel from your coal and ore."},
 		{"label": "Plastics Plant", "service": "plastics_plant", "text": "Makes plastics from your oil and gas."},
 		{"label": "Electronics", "service": "electronics_factory", "text": "Makes electronics from steel and plastics."},
 		{"label": "Fuel Refinery", "service": "fuel_refinery", "text": "Turns oil into fuel. Polluting."},
+	],
+	"dezone": [
+		{"label": "Remove Zone", "zone": Zones.Type.NONE, "text": "Drag to clear zones. Buildings, roads and utilities stay. Use Bulldoze to demolish."},
 	],
 	"mines": [
 		{"label": "Coal Mine", "service": "coal_mine", "text": "Digs coal. Build on a coal deposit."},
@@ -131,6 +133,8 @@ const BASE_ITEMS: Dictionary = {
 		{"label": "Deep Wells", "service": "deep_wells", "text": "Much water, far from any shore."},
 		{"label": "Water Treatment", "service": "water_treatment", "text": "Cleans dirty tap water."},
 		{"label": "Water Pipe", "service": "water_pipe", "text": "Only for gaps without a road."},
+	],
+	"sewage": [
 		{"label": "Sewage Outlet", "service": "sewage_outlet", "text": "Releases untreated sewage. Build at the shore."},
 		{"label": "Sewage Treatment Plant", "service": "sewage_plant", "text": "Cleans sewage up to its capacity."},
 	],
@@ -240,8 +244,8 @@ static func _items_with_models() -> Dictionary:
 const GROUPS: Array[Array] = [
 	["select"],
 	["roads", "traffic"],
-	["homes", "shops", "industry"],
-	["power", "water", "mines"],
+	["homes", "shops", "industry", "dezone"],
+	["power", "water", "sewage", "mines"],
 	["services", "schools"],
 	["transit"],
 	["parks", "waterfront"],
@@ -251,14 +255,14 @@ const GROUPS: Array[Array] = [
 
 const DOCK_GROUPS: Array[Dictionary] = [
 	{"id": "select", "icon": "select", "label": "Select", "tip": "Select buildings to inspect them · press 1", "cats": ["select"]},
-	{"id": "roads", "icon": "roads", "label": "Roads", "tip": "Roads, ramps and traffic tools · press 2 or J", "cats": ["roads", "traffic"]},
-	{"id": "zones", "icon": "zones", "label": "Zones", "tip": "Homes, shops and industry · press 3, 4 or 5", "cats": ["homes", "shops", "industry"]},
-	{"id": "utilities", "icon": "power", "label": "Utilities", "tip": "Power, water, mines and wells · press 6 or 7", "cats": ["power", "water", "mines"]},
+	{"id": "roads", "icon": "roads", "label": "Roads", "tip": "Roads, ramps, traffic signs and signals · press 2 or J", "cats": ["roads", "traffic"]},
+	{"id": "zones", "icon": "zones", "label": "Zones", "tip": "Homes, shops, industry and remove zone · press 3, 4 or 5", "cats": ["homes", "shops", "industry", "dezone"]},
+	{"id": "utilities", "icon": "power", "label": "Utilities", "tip": "Power, water, sewage, mines and wells · press 6 or 7", "cats": ["power", "water", "sewage", "mines"]},
 	{"id": "services", "icon": "services", "label": "Services", "tip": "Police, fire, health, garbage and schools · press 8 or 9", "cats": ["services", "schools"]},
 	{"id": "transport", "icon": "transit", "label": "Transport", "tip": "Buses, trams, metro, trains and ferries · press T", "cats": ["transit"]},
 	{"id": "parks", "icon": "parks", "label": "Parks", "tip": "Parks make homes nearby worth more · press 0", "cats": ["parks", "waterfront"]},
 	{"id": "landmarks", "icon": "rewards", "label": "Landmarks", "tip": "Rewards, specialities and future towers", "cats": ["rewards", "special", "future"]},
-	{"id": "bulldoze", "icon": "bulldoze", "label": "Bulldoze", "tip": "Remove roads, zones or buildings · press X", "cats": ["bulldoze"]},
+	{"id": "bulldoze", "icon": "bulldoze", "label": "Bulldoze", "tip": "Remove roads, zones or buildings", "cats": ["bulldoze"]},
 ]
 
 const SERVICE_TABS: Array[String] = ["Safety and health", "Garbage", "Housing"]
@@ -267,8 +271,9 @@ const SERVICE_HOUSING: Array[String] = ["night_shelter", "council_homes"]
 const CARDS_PER_PAGE: int = 6
 const DETAIL_WIDTH: float = 228.0
 const CARDS_PER_ROW: int = 8
-const CARD_SIZE: Vector2 = Vector2(112, 116)
-const CARD_GAP: float = 6.0
+const CARD_SIZE: Vector2 = Vector2(112, 156)
+const CARD_PADDING: int = UiTheme.SPACE_8
+const CARD_GAP: float = float(UiTheme.SPACE_6)
 ## Narrower than this the name on a card no longer fits.
 const MIN_CARD_WIDTH: float = 104.0
 ## Room on the desk for the Map button on the left, and Undo/Redo on the right.
@@ -297,13 +302,12 @@ var _dock_button_side: Button
 var _card_scroll: ScrollContainer
 const RAIL_WIDTH: float = 84.0
 const DRAWER_WIDTH: float = 322.0
-const DOCK_GAP: float = 6.0
+const DOCK_GAP: float = float(UiTheme.SPACE_6)
 signal dock_side_changed(right: bool)
-## How much of the left edge the dock and its open drawer cover, so other cards can stand clear.
-signal left_inset_changed(inset: float)
 var _tray: PanelContainer
 var _tray_row: GridContainer
 var _preview_row: HBoxContainer
+var _options_scroll: ScrollContainer
 var _preview_panel: PanelContainer
 var _preview_picture: CardPicture
 var _info: Label
@@ -324,6 +328,8 @@ var _rail_options: RailOptions
 var _reshape_options: ReshapeOptions
 var _tree_options: TreeOptions
 var _zone_options: ZoneOptions
+var _farm_options: HBoxContainer
+var _farm_type_choice: OptionButton
 var _options_panel: PanelContainer
 var _syncing: bool = false
 ## The cards are tucked away while the player draws, so they do not cover the land.
@@ -424,8 +430,8 @@ func cards_are_open() -> bool:
 
 ## Highest visible edge of the build tray, for windows that must not cover the menu.
 func menu_top() -> float:
-	if is_tray_open() and _root_box != null:
-		return _root_box.get_global_rect().position.y
+	if _options_panel != null and _options_panel.visible:
+		return _preview_row.get_global_rect().position.y
 	return get_viewport().get_visible_rect().size.y - UiTheme.DESK_HEIGHT
 
 
@@ -447,6 +453,7 @@ func open_category(id: String) -> void:
 	_reshape_options.visible = false
 	_tree_options.visible = false
 	_zone_options.visible = zones
+	_farm_options.visible = false
 	if zones:
 		_zone_options.setup(_tool_controller.sim_world)
 	if id == "roads" and _tool_controller != null:
@@ -458,7 +465,7 @@ func open_category(id: String) -> void:
 	_fill_tray(ITEMS.get(id, []) as Array)
 	_apply_glow()
 	if _utility_view != null:
-		_utility_view.set_underground_mode(id == "water")
+		_utility_view.set_underground_mode(id in ["water", "sewage"])
 	if id == "select":
 		_set_mode(ToolState.Mode.NONE)
 	elif id == "bulldoze":
@@ -588,12 +595,13 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if key.keycode == KEY_J:
 		press_category("traffic")
 		return
-	if key.keycode == KEY_X:
+	if GameSettings.logical_shortcut(key) == KEY_X:
 		press_category("bulldoze")
 		return
 	var index: int = 9 if key.keycode == KEY_0 else int(key.keycode) - int(KEY_1)
-	if index >= 0 and index < 10:
-		press_category(str(CATEGORIES[index]["id"]))
+	var number_categories: Array[String] = ["select", "roads", "homes", "shops", "industry", "power", "water", "services", "schools", "parks"]
+	if index >= 0 and index < number_categories.size():
+		press_category(number_categories[index])
 
 
 func _build_ui() -> void:
@@ -617,12 +625,13 @@ func _build_ui() -> void:
 	_preview_row.offset_bottom = -UiTheme.SCREEN_EDGE
 	_preview_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_preview_row)
-	var options_scroll: ScrollContainer = ScrollContainer.new()
-	options_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	options_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_preview_row.add_child(options_scroll)
+	_options_scroll = ScrollContainer.new()
+	_options_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_options_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_options_scroll.follow_focus = true
+	_preview_row.add_child(_options_scroll)
 
-	var opt_pair: Array = UiTheme.make_frosted_panel(12.0, 10.0, 12.0, 10.0, UiTheme.RADIUS_PANEL, false)
+	var opt_pair: Array = UiTheme.make_frosted_panel(UiTheme.SPACE_12, UiTheme.SPACE_10, UiTheme.SPACE_12, UiTheme.SPACE_10, UiTheme.RADIUS_PANEL, false)
 	_options_panel = opt_pair[0] as PanelContainer
 	var opt_body: MarginContainer = opt_pair[1] as MarginContainer
 	_options_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -639,10 +648,24 @@ func _build_ui() -> void:
 	_tree_options = TreeOptions.new()
 	_tree_options.visible = false
 	opt_body.add_child(_tree_options)
+	_farm_options = HBoxContainer.new()
+	_farm_options.add_child(UiTheme.label("Farm type", UiTheme.FONT_SMALL, UiTheme.MUTED))
+	_farm_type_choice = OptionButton.new()
+	for id: String in LivingFarms.TYPES:
+		_farm_type_choice.add_item(str(LivingFarms.TYPES[id]))
+		_farm_type_choice.set_item_metadata(_farm_type_choice.item_count - 1, id)
+	_farm_type_choice.item_selected.connect(func(index: int) -> void:
+		if _tool_controller != null:
+			_tool_controller.tool_state.farm_type = str(_farm_type_choice.get_item_metadata(index)))
+	_farm_options.add_child(_farm_type_choice)
+	_farm_options.visible = false
+	opt_body.add_child(_farm_options)
 	_options_panel.visible = false
-	options_scroll.add_child(_options_panel)
+	_options_scroll.add_child(_options_panel)
+	_options_panel.minimum_size_changed.connect(_fit_options.call_deferred)
+	_options_scroll.resized.connect(_fit_options.call_deferred)
 
-	var tray_pair: Array = UiTheme.make_frosted_panel(8.0, 8.0, 8.0, 8.0, UiTheme.RADIUS_PANEL, false)
+	var tray_pair: Array = UiTheme.make_frosted_panel(UiTheme.SPACE_8, UiTheme.SPACE_8, UiTheme.SPACE_8, UiTheme.SPACE_8, UiTheme.RADIUS_PANEL, false)
 	_tray = tray_pair[0] as PanelContainer
 	var tray_body: MarginContainer = tray_pair[1] as MarginContainer
 	_tray.custom_minimum_size.x = DRAWER_WIDTH
@@ -650,12 +673,12 @@ func _build_ui() -> void:
 	root_box.add_child(_tray)
 	_tray.visibility_changed.connect(func() -> void: cards_visibility_changed.emit(cards_are_open()))
 	var tray_box: VBoxContainer = VBoxContainer.new()
-	tray_box.add_theme_constant_override("separation", 6)
+	tray_box.add_theme_constant_override("separation", UiTheme.SPACE_6)
 	tray_body.add_child(tray_box)
 	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 4)
+	header.add_theme_constant_override("separation", UiTheme.SPACE_4)
 	tray_box.add_child(header)
-	_tray_heading = UiTheme.label("", 18)
+	_tray_heading = UiTheme.label("", UiTheme.FONT_HEADING)
 	_tray_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_tray_heading)
 	_dock_button_side = UiTheme.button("Dock right", func() -> void:
@@ -684,34 +707,32 @@ func _build_ui() -> void:
 	_tray_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tray_row.add_theme_constant_override("v_separation", int(CARD_GAP))
 	_card_scroll.add_child(_tray_row)
-	_coming_note = UiTheme.label("", 12)
+	_coming_note = UiTheme.label("", UiTheme.FONT_CAPTION)
 	_coming_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tray_box.add_child(_coming_note)
 	_page_row = HBoxContainer.new()
 	_page_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	tray_box.add_child(_page_row)
 	_previous_page = _page_button("‹", "Previous page", -1)
-	_page_label = UiTheme.label("", 13)
+	_page_label = UiTheme.label("", UiTheme.FONT_SMALL)
 	_page_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_page_row.add_child(_page_label)
 	_next_page = _page_button("›", "Next page", 1)
 
-	var preview_pair: Array = UiTheme.make_frosted_panel(12.0, 10.0, 12.0, 10.0, UiTheme.RADIUS_PANEL, false)
+	var preview_pair: Array = UiTheme.make_frosted_panel(UiTheme.SPACE_12, UiTheme.SPACE_10, UiTheme.SPACE_12, UiTheme.SPACE_10, UiTheme.RADIUS_PANEL, false)
 	_preview_panel = preview_pair[0] as PanelContainer
 	var preview_body: MarginContainer = preview_pair[1] as MarginContainer
 	_preview_panel.size_flags_vertical = Control.SIZE_SHRINK_END
 	tray_box.add_child(_preview_panel)
-	var details := ScrollContainer.new()
-	details.custom_minimum_size = Vector2(0, 80)
-	details.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	preview_body.add_child(details)
+	# Keep the title and real cost/upkeep visible. Only the explanation
+	# scrolls when there's more text than the drawer can show.
 	var detail_column := VBoxContainer.new()
 	detail_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	detail_column.add_theme_constant_override("separation", 6)
-	details.add_child(detail_column)
-	_info_name = UiTheme.label("", 15, UiTheme.HEADLINE)
-	_info = UiTheme.label("", 13, UiTheme.MUTED)
-	_info_stats = UiTheme.label("", 13)
+	detail_column.add_theme_constant_override("separation", UiTheme.SPACE_6)
+	preview_body.add_child(detail_column)
+	_info_name = UiTheme.label("", UiTheme.FONT_EMPHASIS, UiTheme.HEADLINE)
+	_info = UiTheme.label("", UiTheme.FONT_SMALL, UiTheme.MUTED)
+	_info_stats = UiTheme.label("", UiTheme.FONT_SMALL)
 	_info_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail_column.add_child(_info_name)
 	_preview_picture = CardPicture.create("")
@@ -719,15 +740,24 @@ func _build_ui() -> void:
 	# The selected row already contains the same picture; keep its data but avoid duplicating it.
 	_preview_picture.hide()
 	detail_column.add_child(_preview_picture)
-	for label: Label in [_info_stats, _info]:
-		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		detail_column.add_child(label)
+	_info_stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail_column.add_child(_info_stats)
+	var details: ScrollContainer = ScrollContainer.new()
+	details.name = "ToolDescriptionScroll"
+	details.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	details.custom_minimum_size.y = 56.0
+	details.follow_focus = true
+	UiTheme.enable_keyboard(details)
+	detail_column.add_child(details)
+	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	details.add_child(_info)
 	# Both layers tuck away together when the player picks a tool or draws.
 	_tray.visibility_changed.connect(_sync_preview_visibility)
 	_options_panel.visibility_changed.connect(_sync_preview_visibility)
 	_sync_preview_visibility()
 
-	var dock_pair: Array = UiTheme.make_frosted_panel(4.0, 5.0, 4.0, 5.0, UiTheme.RADIUS_PANEL, false)
+	var dock_pair: Array = UiTheme.make_frosted_panel(UiTheme.SPACE_4, UiTheme.SPACE_5, UiTheme.SPACE_4, UiTheme.SPACE_5, UiTheme.RADIUS_PANEL, false)
 	_dock_panel = dock_pair[0] as PanelContainer
 	var dock_body: MarginContainer = dock_pair[1] as MarginContainer
 	_dock_panel.custom_minimum_size.x = RAIL_WIDTH
@@ -739,7 +769,7 @@ func _build_ui() -> void:
 	var row: VBoxContainer = VBoxContainer.new()
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", 2)
+	row.add_theme_constant_override("separation", UiTheme.SPACE_2)
 	rail_scroll.add_child(row)
 	for g: Dictionary in DOCK_GROUPS:
 		if str(g["id"]) == "bulldoze":
@@ -774,13 +804,25 @@ func _position_dock() -> void:
 	_root_box.offset_left = -edge - width if _dock_right else edge
 	_root_box.offset_right = -edge if _dock_right else edge + width
 	_root_box.offset_top = 88.0
-	_root_box.offset_bottom = -84.0
-	left_inset_changed.emit(0.0 if _dock_right else width + DOCK_GAP)
+	_root_box.offset_bottom = minf(-84.0, _preview_row.offset_top - DOCK_GAP) if _preview_row.visible else -84.0
+
+
+## Keep the entire drawing panel above the screen edge even when its controls
+## add a second row (bridge types) or need a horizontal scrollbar.
+func _fit_options() -> void:
+	if not is_instance_valid(_options_panel) or not _options_panel.visible or not is_inside_tree():
+		return
+	var needed: Vector2 = _options_panel.get_combined_minimum_size()
+	var available: float = get_viewport().get_visible_rect().size.x - LEFT_ROOM - RIGHT_ROOM
+	var scroll_height: float = _options_scroll.get_h_scroll_bar().get_combined_minimum_size().y if needed.x > available else 0.0
+	_preview_row.offset_top = -UiTheme.SCREEN_EDGE - maxf(64.0, needed.y + scroll_height)
+	_position_dock()
 
 
 func _sync_preview_visibility() -> void:
 	_preview_panel.visible = _tray.visible
 	_preview_row.visible = _options_panel.visible
+	_fit_options.call_deferred()
 	_position_dock()
 
 
@@ -797,9 +839,9 @@ func _dock_button(g: Dictionary) -> Button:
 	UiTheme.flat(btn)
 	var box: VBoxContainer = _fill_box(btn, 4)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 4)
-	box.add_child(ToolIcon.create(str(g["icon"]), 22.0, UiTheme.TEXT))
-	var lbl: Label = UiTheme.label(str(g["label"]), 12, UiTheme.TEXT)
+	box.add_theme_constant_override("separation", UiTheme.SPACE_4)
+	box.add_child(ToolIcon.create_menu(str(g["icon"]), 22.0, UiTheme.TEXT))
+	var lbl: Label = UiTheme.label(str(g["label"]), UiTheme.FONT_CAPTION, UiTheme.TEXT)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(lbl)
@@ -849,7 +891,7 @@ func _fill_box(btn: Button, margin: int) -> VBoxContainer:
 	var box: VBoxContainer = VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, margin)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_theme_constant_override("separation", 1)
+	box.add_theme_constant_override("separation", UiTheme.SPACE_1)
 	btn.add_child(box)
 	return box
 
@@ -945,7 +987,7 @@ func _unlock_population(item: Dictionary) -> int:
 func _make_card(item: Dictionary) -> Button:
 	var btn: Button = Button.new()
 	btn.toggle_mode = true
-	btn.custom_minimum_size = Vector2(MIN_CARD_WIDTH, 128)
+	btn.custom_minimum_size = Vector2(0.0, 78.0)
 	btn.set_meta("label", str(item["label"]))
 	var title_text: String = _card_title(item)
 	var lock_reason: String = _lock_reason(item)
@@ -953,9 +995,9 @@ func _make_card(item: Dictionary) -> Button:
 	btn.tooltip_text = "%s\n%s" % [title_text, _unlock_details(item) if btn.disabled else _price_text(item)]
 	UiTheme.flat(btn)
 	var box: HBoxContainer = HBoxContainer.new()
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 5)
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, CARD_PADDING)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_theme_constant_override("separation", 8)
+	box.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	btn.add_child(box)
 	UiTheme.enable_keyboard(btn)
 	var picture: CardPicture = CardPicture.create(CardPicture.id_of(item), btn.disabled)
@@ -968,14 +1010,14 @@ func _make_card(item: Dictionary) -> Button:
 		lock.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 		picture.add_child(lock)
 	var words: VBoxContainer = VBoxContainer.new()
-	words.add_theme_constant_override("separation", -2)
+	words.add_theme_constant_override("separation", UiTheme.SPACE_2)
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(words)
 	# Two lines at a stable, readable size; the narrower card width is real
 	# (the grid compresses cards when a category contains many entries).
-	var title: Label = UiTheme.label(title_text, 14)
+	var title: Label = UiTheme.label(title_text, UiTheme.FONT_BODY)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -986,19 +1028,20 @@ func _make_card(item: Dictionary) -> Button:
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.add_child(title)
 	var detail: String = _short_lock(item) if btn.disabled else _price_text(item)
-	var caption: Label = UiTheme.label(detail, 12)
+	var caption: Label = UiTheme.label(detail, UiTheme.FONT_CAPTION)
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	caption.clip_text = true
-	# Preserve Helper's shrink fix for single-line captions, measured
-	# against the smallest card instead of the nominal 112-point card.
-	var letters: int = 12
-	while letters > 10 and UiTheme.FONT.get_string_size(detail, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x > DRAWER_WIDTH - 125.0:
-		letters -= 1
-	caption.add_theme_font_size_override("font_size", letters)
-	caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	# Price is essential. Wrap rather than hiding its tail or shrinking it
+	# into the bottom edge. Reserve both lines at the narrowest card width.
+	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	caption.custom_minimum_size.y = ceilf(UiTheme.FONT.get_height(UiTheme.FONT_CAPTION) * 2.0)
+	caption.clip_text = false
 	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.add_child(caption)
+	# A Button does not include its anchored child in its minimum size.
+	# Account for the real content and padding, including the font metrics.
+	btn.custom_minimum_size.y = maxf(112.0, ceilf(box.get_combined_minimum_size().y) + 2.0 * CARD_PADDING)
 	btn.tooltip_text += "\n" + _detail_text(item)
+
 	btn.mouse_entered.connect(_explain.bind(btn))
 	btn.focus_entered.connect(_explain.bind(btn))
 	btn.gui_input.connect(func(event: InputEvent) -> void:
@@ -1036,7 +1079,7 @@ static func _density_badge(item: Dictionary, is_locked: bool) -> PanelContainer:
 	pill.add_theme_stylebox_override("panel", sb)
 	var d: String = str(item.get("density", ""))
 	var short_d: String = "MED" if d == "Medium" else d.to_upper()
-	var lbl: Label = UiTheme.label(short_d, 10, Color.WHITE)
+	var lbl: Label = UiTheme.label(short_d, UiTheme.FONT_BADGE, Color.WHITE)
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pill.add_child(lbl)
 	return pill
@@ -1058,8 +1101,8 @@ func _explain(btn: Button) -> void:
 		var prefix: String = "How to earn    " if _open_category in ["rewards", "special", "future"] else "How to unlock    "
 		rows.append(prefix + _unlock_details(item))
 	var cost: String = _price_text(item)
-	if item.has("zone") and int(item["zone"]) != Zones.Type.NONE:
-		rows.append("Cost    Free to zone (buildings grow by themselves)")
+	if item.has("zone"):
+		rows.append("Cost    Free to remove" if int(item["zone"]) == Zones.Type.NONE else "Cost    Free to zone (buildings grow by themselves)")
 	elif not cost.is_empty():
 		rows.append("To build    " + cost)
 	var def: Dictionary = _get_def(item)
@@ -1072,6 +1115,8 @@ func _explain(btn: Button) -> void:
 	if int(def.get("jobs", def.get("landmark_jobs", 0))) > 0:
 		rows.append("Jobs    %s" % UiTheme.number(int(def.get("jobs", def.get("landmark_jobs", 0)))))
 	_info_stats.text = "\n".join(rows)
+	_info_stats.visible = not rows.is_empty()
+	(_info.get_parent() as ScrollContainer).scroll_vertical = 0
 
 
 func _paint_cards() -> void:
@@ -1106,7 +1151,7 @@ func _fit_cards() -> void:
 		return
 	_tray_row.columns = 1
 	for btn: Button in _cards:
-		btn.custom_minimum_size = Vector2(0, 62.0)
+		btn.custom_minimum_size.x = 0.0
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
@@ -1130,6 +1175,10 @@ func _select_card(btn: Button) -> void:
 		return
 	var item: Dictionary = _cards[btn] as Dictionary
 	var state: ToolState = _tool_controller.tool_state
+	if _farm_options.visible:
+		_farm_options.visible = false
+		_zone_options.visible = _open_category in ["homes", "shops", "industry"]
+		_options_panel.visible = _zone_options.visible
 	if item.has("panel"):
 		btn.set_pressed_no_signal(false)
 		_paint_cards()
@@ -1196,7 +1245,7 @@ func _select_card(btn: Button) -> void:
 		return
 	if item.has("road"):
 		state.road_type = str(item["road"])
-		state.road_level = str(item.get("level", "ground"))
+		state.road_level = str(item.get("level", "ground" if bool(item.get("one_way", false)) else "auto"))
 		state.one_way = bool(item.get("one_way", false))
 		_set_mode(ToolState.Mode.ROAD)
 		_road_options.refresh()
@@ -1213,6 +1262,18 @@ func _select_card(btn: Button) -> void:
 		state.service_id = str(item["service"])
 		var world: SimWorld = _tool_controller.sim_world
 		_set_mode(ToolState.Mode.UTILITY if world != null and world.utilities.has_def(state.service_id) else ToolState.Mode.SERVICE)
+		if state.service_id == "farm_estate":
+			_road_options.visible = false
+			_rail_options.visible = false
+			_reshape_options.visible = false
+			_tree_options.visible = false
+			_zone_options.visible = false
+			_farm_options.visible = true
+			_options_panel.visible = true
+			for index: int in range(_farm_type_choice.item_count):
+				if str(_farm_type_choice.get_item_metadata(index)) == state.farm_type:
+					_farm_type_choice.select(index)
+					break
 
 
 func _set_mode(mode: ToolState.Mode) -> void:

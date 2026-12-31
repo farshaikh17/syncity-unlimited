@@ -88,7 +88,7 @@ static func worst_junctions(world: SimWorld, count: int) -> Array[Dictionary]:
 func _build_ui() -> void:
 	_panel = PanelContainer.new()
 	_panel.theme = UiTheme.get_theme()
-	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(UiTheme.SPACE_14))
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_panel.offset_top = UiTheme.WINDOW_TOP
@@ -97,13 +97,13 @@ func _build_ui() -> void:
 	add_child(_panel)
 	_panel.visibility_changed.connect(func() -> void:
 		if _panel.visible:
-			_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14)))
+			_panel.add_theme_stylebox_override("panel", UiTheme.window_box(UiTheme.SPACE_14)))
 	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
+	box.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	_panel.add_child(box)
 	var head: HBoxContainer = HBoxContainer.new()
 	box.add_child(head)
-	var title: Label = UiTheme.label("Traffic", 22)
+	var title: Label = UiTheme.label("Traffic", UiTheme.FONT_TITLE)
 	title.remove_theme_color_override("font_color")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
@@ -112,7 +112,7 @@ func _build_ui() -> void:
 	UiTheme.add_listener(func() -> void:
 		if is_instance_valid(close_button):
 			(close_button.get_child(0) as ToolIcon).set_tint(UiTheme.TEXT))
-	_city = UiTheme.label("", 14)
+	_city = UiTheme.label("", UiTheme.FONT_BODY)
 	_city.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_city.custom_minimum_size = Vector2(410, 0)
 	var overview := PanelContainer.new()
@@ -126,7 +126,7 @@ func _build_ui() -> void:
 	box.add_child(_widen)
 	_widest = UiTheme.button("Show the fullest main road", func() -> void: _show(_worst_road), "It is as wide as it goes. Give its drivers another way: a road beside it, a highway, or a tram or metro line along it")
 	box.add_child(_widest)
-	_since = UiTheme.label("", 13)
+	_since = UiTheme.label("", UiTheme.FONT_SMALL)
 	_since.remove_theme_color_override("font_color")
 	_since.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_since.custom_minimum_size = Vector2(410, 0)
@@ -138,9 +138,9 @@ func _build_ui() -> void:
 	_lights.visible = false
 	box.add_child(_lights)
 	_tolls = HBoxContainer.new()
-	_tolls.add_theme_constant_override("separation", 8)
+	_tolls.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	box.add_child(_tolls)
-	var toll_label: Label = UiTheme.label("Toll price", 14)
+	var toll_label: Label = UiTheme.label("Toll price", UiTheme.FONT_BODY)
 	toll_label.remove_theme_color_override("font_color")
 	_tolls.add_child(toll_label)
 	_toll_price = OptionButton.new()
@@ -149,10 +149,10 @@ func _build_ui() -> void:
 	_toll_price.tooltip_text = "A dearer toll earns more from each car and sends more drivers another way."
 	_toll_price.item_selected.connect(func(i: int) -> void: _world.command_bus.set_toll_price(Tolls.PRICES[i]))
 	_tolls.add_child(_toll_price)
-	var junctions_title: Label = UiTheme.label("Worst junctions", 16)
+	var junctions_title: Label = UiTheme.label("Worst junctions", UiTheme.FONT_SECTION)
 	junctions_title.remove_theme_color_override("font_color")
 	box.add_child(junctions_title)
-	_summary = UiTheme.label("", 13)
+	_summary = UiTheme.label("", UiTheme.FONT_SMALL)
 	_summary.remove_theme_color_override("font_color")
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_summary.custom_minimum_size = Vector2(410, 0)
@@ -163,7 +163,7 @@ func _build_ui() -> void:
 	box.add_child(_scroll)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 6)
+	_list.add_theme_constant_override("separation", UiTheme.SPACE_6)
 	_scroll.add_child(_list)
 
 
@@ -242,19 +242,19 @@ func _row(info: Dictionary) -> Control:
 	var box: PanelContainer = PanelContainer.new()
 	box.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.CARD, UiTheme.RADIUS_PANEL, 10))
 	var line: HBoxContainer = HBoxContainer.new()
-	line.add_theme_constant_override("separation", 8)
+	line.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	box.add_child(line)
 	var color: Color = UiTheme.GOOD if ratio < 0.7 else (UiTheme.WARN if ratio <= 1.0 else UiTheme.BAD)
 	var text: VBoxContainer = VBoxContainer.new()
-	text.add_theme_constant_override("separation", 0)
+	text.add_theme_constant_override("separation", UiTheme.SPACE_0)
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.add_child(UiTheme.label(PlaceNames.of(_world, tile), 14))
+	text.add_child(UiTheme.label(PlaceNames.of(_world, tile), UiTheme.FONT_BODY))
 	var facts: HBoxContainer = HBoxContainer.new()
-	facts.add_theme_constant_override("separation", 12)
+	facts.add_theme_constant_override("separation", UiTheme.SPACE_12)
 	text.add_child(facts)
-	facts.add_child(UiTheme.label("%d%% full" % roundi(ratio * 100.0), 13, color))
-	facts.add_child(UiTheme.label("%d s wait" % roundi(float(info["delay_min"]) * 60.0), 13, UiTheme.MUTED))
-	facts.add_child(UiTheme.label(str((RoadGraph.CONTROLS[control] as Dictionary)["name"]), 13, UiTheme.MUTED))
+	facts.add_child(UiTheme.label("%d%% full" % roundi(ratio * 100.0), UiTheme.FONT_SMALL, color))
+	facts.add_child(UiTheme.label("%d s wait" % roundi(float(info["delay_min"]) * 60.0), UiTheme.FONT_SMALL, UiTheme.MUTED))
+	facts.add_child(UiTheme.label(str((RoadGraph.CONTROLS[control] as Dictionary)["name"]), UiTheme.FONT_SMALL, UiTheme.MUTED))
 	line.add_child(text)
 	line.add_child(UiTheme.button("Show", func() -> void: _show(tile), "Fly the camera to this junction"))
 	if control == "stop":

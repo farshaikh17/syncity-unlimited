@@ -14,6 +14,10 @@ static func run(assert_fn: Callable) -> void:
 		if str(t["title"]).is_empty() or str(t["text"]).length() < 30:
 			all_ok = false
 	assert_fn.call(all_ok, "Help: every topic has a title and real text")
+	# The player sees Garbage, but searches with either spelling still work.
+	var garbage: Array[Dictionary] = HelpTopics.player_search("garbage")
+	var legacy: Array[Dictionary] = HelpTopics.player_search("rubbish")
+	assert_fn.call(garbage.any(func(topic: Dictionary) -> bool: return str(topic["title"]) == "Garbage") and legacy.any(func(topic: Dictionary) -> bool: return str(topic["title"]) == "Garbage"), "Garbage help is named consistently and the old search spelling still works")
 	var missing: PackedStringArray = PackedStringArray()
 	for word: String in ["turning lanes", "bus lane", "loan", "sell power", "city options", "worst junctions", "small streets", "greenhouse", "mods", "tax 10%", "deep wells", "nowhere left to build", "sky train", "4 km", "ai player", "own mp3", "slums", "council homes", "mega projects", "goals", "lends", "checkpoint", "resume guide", "before after", "planning", "timeline", "keep this moment", "what next", "parking", "rubbish"]:
 		if HelpTopics.search(word).is_empty():

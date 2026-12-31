@@ -35,6 +35,14 @@ static func run(assert_fn: Callable) -> void:
 		resume.pressed.emit()
 	assert_fn.call(guide._panel.visible and guide._progress.text.contains("1 of 8 complete"), "Resume Guide shows the existing progress")
 	menu.free()
+	guide.set_obscured(true)
+	assert_fn.call(not guide._panel.visible, "An overlapping adviser or map panel temporarily conceals the guide")
+	guide.set_obscured(false)
+	assert_fn.call(guide._panel.visible and guide.get_step() == 0, "Closing a panel restores the guide and its actual progress")
+	hide.pressed.emit()
+	guide.set_obscured(true)
+	guide.set_obscured(false)
+	assert_fn.call(not guide._panel.visible, "Closing other panels cannot reopen a guide the player dismissed")
 	guide.free()
 
 

@@ -260,6 +260,39 @@ func ticket_price(mode: String) -> float:
 	return float(mode_fares.get(mode, get_def(mode).get("fare", 0.2)))
 
 
+## Run the actual traffic assignment on a detached city snapshot, with the
+## proposed fare. These are boardings (a transfer counts on each line), not
+## promises of future growth. No commands are sent to the live city.
+static func forecast_ticket_price(snapshot: Dictionary, mode: String, fare: float) -> Dictionary:
+	if not MODES.has(mode):
+		return {}
+	var shadow: SimWorld = SaveLoad.load_from_dict(snapshot)
+	shadow.tuning = snapshot.get("fare_forecast_tuning", shadow.tuning) as Dictionary
+	shadow.transit.cfg = snapshot.get("fare_forecast_config", shadow.transit.cfg) as Dictionary
+	shadow.transit._set_ticket_price(shadow, mode, fare)
+	shadow.traffic.step(shadow)
+	var result: Dictionary = shadow.transit.fare_totals(mode, shadow.transit.ticket_price(mode))
+	# The disposable world contains the same two back-references as a live
+	# city; break them so repeated forecasts do not retain entire maps.
+	shadow.traffic._world = null
+	shadow.undo_history._world = null
+	return result
+
+
+## Same monthly workday count and per-line rounding as step_month().
+func fare_totals(mode: String, fare: float) -> Dictionary:
+	var daily: float = 0.0
+	var income: int = 0
+	var workdays: float = float(cfg.get("workdays_per_month", 22))
+	for line: Dictionary in lines.values():
+		if str(line["mode"]) != mode:
+			continue
+		var riders: float = float(line["daily_riders"])
+		daily += riders
+		income += roundi(riders * workdays * fare)
+	return {"daily": daily, "income": income}
+
+
 ## Where a station picked at `tile` should really go: onto the station of another line next to it, if this kind may stand there.
 func shared_station(world: SimWorld, mode: String, tile: Vector2i) -> Vector2i:
 	if not STATION_MODES.has(mode):

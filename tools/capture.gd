@@ -25,6 +25,9 @@ var _hud_visibility: Dictionary = {}
 var _turbine_tile := Vector2i(-1, -1)
 
 
+var _save_capture_path: String = ""
+var _quote_capture_funds: int = 0
+
 func _init() -> void:
 	var user_args: PackedStringArray = OS.get_cmdline_user_args()
 	if not user_args.is_empty():
@@ -57,6 +60,7 @@ func _run_captures() -> void:
 	_vp.size = Vector2i(_width, _width * 9 / 16)
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_vp.own_world_3d = true
+	_vp.gui_embed_subwindows = true
 	root.add_child(_vp)
 
 	var scene: PackedScene = load("res://scenes/main.tscn") as PackedScene
@@ -156,6 +160,8 @@ func _run_captures() -> void:
 		shots.append({"name": "ui_upgrade_built", "focus": Vector3(66.0 * ts, 3.0, 55.0 * ts), "dist": 76.0, "yaw": -32.0, "pitch": 38.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_taxes", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_graphs", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_graphs_right", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_taxes_right", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_adviser_new", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_adviser_todo", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_minimap_views", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
@@ -164,14 +170,33 @@ func _run_captures() -> void:
 		shots.append({"name": "ui_cheat_warning", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_growth_reason", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_settings_applying", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_settings_sizes", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_settings_window", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_settings_camera", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_new_city", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_save_load", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_controls", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		for resolution: Vector2i in [Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(2560, 1440)]:
+			var control_shot: Dictionary = shots.back().duplicate()
+			control_shot["name"] = "ui_controls_%dx%d" % [resolution.x, resolution.y]
+			control_shot["viewport_size"] = resolution
+			shots.append(control_shot)
+		for news_shot: String in ["ui_city_news", "ui_city_names", "ui_street_name"]:
+			shots.append({"name": news_shot, "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_money_warning", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_bridge_choice", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_bridge_retrofit", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_transport_stop", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_transport_menu", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 		shots.append({"name": "ui_transport_report", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 40.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
-		for name: String in ["ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_parks_release", "ui_road_model_cards", "ui_utility_model_cards", "ui_resources_page", "ui_deposit_coal", "ui_deposit_oil", "ui_music_now_playing", "ui_music_muted", "ui_sample_cities"]:
+		shots.append({"name": "ui_transport_fares", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_demand", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_game_menu", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_turning_lanes", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 76.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		shots.append({"name": "ui_guide", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		for category: String in ["roads", "homes", "shops", "industry", "dezone", "power", "water", "sewage", "services", "transit", "parks", "traffic", "bulldoze", "rewards", "services_right", "services_garbage"]:
+			shots.append({"name": "ui_dock_" + category, "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
+		for name: String in ["ui_bulldoze_confirm", "ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_farm_types", "ui_parks_release", "ui_road_model_cards", "ui_utility_model_cards", "ui_resources_page", "ui_trade_page", "ui_deposit_coal", "ui_deposit_oil", "ui_music_now_playing", "ui_music_muted", "ui_sample_cities", "ui_zone_quote", "ui_road_quote"]:
 			shots.append({"name": name, "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 170.0, "yaw": -30.0, "pitch": 52.0, "time": 0.50, "ui": true, "info": InfoViewOverlay.ViewMode.NONE})
 
 
@@ -206,12 +231,16 @@ func _run_captures() -> void:
 	}
 
 	for shot: Dictionary in shots:
-		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]).begins_with("sample_city_") or str(shot["name"]) in ["ui_taxes", "ui_graphs", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_new_city", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu", "ui_transport_report", "ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_parks_release", "ui_road_model_cards", "ui_utility_model_cards", "ui_resources_page", "ui_deposit_coal", "ui_deposit_oil", "ui_music_now_playing", "ui_music_muted", "ui_sample_cities"])):
+		if not _only.is_empty() and not _only.has(str(shot["name"])) and not (_only.has("ui_build") and (str(shot["name"]).begins_with("ui_controls") or str(shot["name"]).begins_with("ui_dock_") or str(shot["name"]).begins_with("ui_upgrade_") or str(shot["name"]).begins_with("sample_city_") or str(shot["name"]) in ["ui_bulldoze_confirm", "ui_game_menu", "ui_turning_lanes", "ui_guide", "ui_demand", "ui_taxes", "ui_graphs", "ui_graphs_right", "ui_taxes_right", "ui_adviser_new", "ui_adviser_todo", "ui_minimap_views", "ui_disaster_choices", "ui_policies", "ui_cheat_warning", "ui_growth_reason", "ui_settings_applying", "ui_settings_sizes", "ui_settings_window", "ui_settings_camera", "ui_new_city", "ui_save_load", "ui_controls", "ui_city_news", "ui_city_names", "ui_street_name", "ui_money_warning", "ui_bridge_choice", "ui_bridge_retrofit", "ui_transport_stop", "ui_transport_menu", "ui_transport_report", "ui_transport_fares", "ui_home_plot", "ui_turbine_building", "ui_turbine_finished", "ui_bus_too_close", "ui_flyover_blocked", "ui_flyover_allowed", "ui_mines_menu", "ui_farm_types", "ui_parks_release", "ui_road_model_cards", "ui_utility_model_cards", "ui_resources_page", "ui_trade_page", "ui_deposit_coal", "ui_deposit_oil", "ui_music_now_playing", "ui_music_muted", "ui_sample_cities", "ui_zone_quote", "ui_road_quote"])):
 			continue
 		if shot.has("sample") and not _load_sample_for_capture(shot):
 			printerr("[CAPTURE] Could not open sample " + str(shot["sample"]))
 			quit(1)
 			return
+		var wanted_size: Vector2i = shot.get("viewport_size", Vector2i(_width, _width * 9 / 16))
+		if _vp.size != wanted_size:
+			_vp.size = wanted_size
+			await _wait_frames(3)
 		_apply_shot(shot)
 		var demand: DemandPanel = _main.get_node("DemandPanel") as DemandPanel
 		demand.close()
@@ -338,6 +367,11 @@ func _run_captures() -> void:
 						break
 		elif (_main.get_node("MainMenu") as MainMenu).is_start_screen():
 			(_main.get_node("MainMenu") as MainMenu).close()
+		if str(shot["name"]) == "ui_transport_fares":
+			var fare_panel: TransitPanel = _main.get_node("TransitPanel") as TransitPanel
+			var limit: int = Time.get_ticks_msec() + 30000
+			while fare_panel._fare_task != null and Time.get_ticks_msec() < limit:
+				await process_frame
 		await _wait_frames(2 if str(shot["name"]) == "ui_settings_applying" else FRAMES_PER_SHOT)
 		await RenderingServer.frame_post_draw
 		var img: Image = _vp.get_texture().get_image()
@@ -349,7 +383,30 @@ func _run_captures() -> void:
 			return
 		if shot_name != "suburb_noon" and _width >= 1920:
 			img.save_jpg(_out_jpg_dir.path_join(shot_name + ".jpg"), 0.88)
-		if shot_name in ["ui_build", "ui_service_tray"] or shot_name.begins_with("ui_dock_"):
+		if shot_name in ["ui_zone_quote", "ui_road_quote"]:
+			_world.funds = _quote_capture_funds
+			(_main.get("tool_controller") as ToolController).put_tool_away()
+			(_main.get_node("ToolHint") as ToolHint).set_process(true)
+			_toolbar.open_category("select")
+		if shot_name == "ui_bulldoze_confirm":
+			(_main.get_node("ConsequenceCard") as ConsequenceCard).get_cancel_button().pressed.emit()
+			_toolbar.open_category("select")
+		if shot_name in ["ui_game_menu", "ui_save_load", "ui_settings_window", "ui_settings_camera"] or shot_name.begins_with("ui_controls"):
+			(_main.get_node("MainMenu") as MainMenu).close()
+		if shot_name in ["ui_taxes_right", "ui_graphs_right"]:
+			(_main.get("windows") as WindowKeeper).close_open()
+			_toolbar._dock_button_side.pressed.emit()
+		if shot_name in ["ui_city_news", "ui_city_names", "ui_street_name"]:
+			(_main.get("windows") as WindowKeeper).close_open()
+		if shot_name == "ui_save_load" and not _save_capture_path.is_empty():
+			DirAccess.remove_absolute(_save_capture_path)
+			_save_capture_path = ""
+		if shot_name == "ui_turning_lanes":
+			(_main.get_node("LanePanel") as LanePanel).close()
+			_toolbar.open_category("select")
+		if shot_name == "ui_guide":
+			(_main.get_node("GuidePanel") as GuidePanel).setup(_world, false)
+		if shot_name in ["ui_build", "ui_guide", "ui_farm_types"] or shot_name.begins_with("ui_dock_"):
 			_toolbar.open_category("select")
 			_toolbar.set_dock_right(false)
 			(_main.get_node("AdvisorPanel") as AdvisorPanel).set_build_dock_right(false)
@@ -457,10 +514,70 @@ func _apply_shot(shot: Dictionary) -> void:
 		child.visible = show_ui and bool(_hud_visibility[child])
 	(_main.get_node("ProblemIcons") as Node3D).visible = show_ui
 	_info_overlay.set_mode(int(shot["info"]) as InfoViewOverlay.ViewMode)
-	if str(shot["name"]).begins_with("ui_upgrade_"):
+	if str(shot["name"]) == "ui_game_menu":
+		(_main.get("windows") as WindowKeeper).close_open()
+		_toolbar.open_category("select")
+		(_main.get_node("MainMenu") as MainMenu)._open("home")
+	elif str(shot["name"]) == "ui_turning_lanes":
+		(_main.get("windows") as WindowKeeper).close_open()
+		(_main.get_node("MainMenu") as MainMenu).close()
+		_toolbar.set_dock_right(false)
+		_toolbar.open_tool("traffic", "Turning lanes")
+		var lane_panel: LanePanel = _main.get_node("LanePanel") as LanePanel
+		lane_panel.set_build_dock_right(false)
+		var best: Vector2i = Vector2i(-1, -1)
+		var nearest: float = INF
+		for tile: Vector2i in _world.road_graph.nodes:
+			if LaneControl.can_control(_world.road_graph, tile) and tile.distance_squared_to(Vector2i(66, 64)) < nearest:
+				best = tile
+				nearest = tile.distance_squared_to(Vector2i(66, 64))
+		if best.x >= 0:
+			_cam_rig.position = _world.terrain.tile_to_world(best.x, best.y)
+			_cam_rig._apply_transform()
+			lane_panel.show_junction(best)
+	elif str(shot["name"]) == "ui_guide":
+		(_main.get("windows") as WindowKeeper).close_open()
+		(_main.get_node("MainMenu") as MainMenu).close()
+		_toolbar.set_dock_right(false)
+		_toolbar.open_category("roads")
+		var guide: GuidePanel = _main.get_node("GuidePanel") as GuidePanel
+		guide.set_build_dock_right(false)
+		guide.set_obscured(false)
+		guide.resume()
+	elif str(shot["name"]) == "ui_demand":
+		(_main.get("windows") as WindowKeeper).close_open()
+		(_main.get_node("MainMenu") as MainMenu).close()
+		_toolbar.open_category("select")
+		(_main.get_node("TopBar") as TopBar)._demand_button.pressed.emit()
+	elif str(shot["name"]) == "ui_bulldoze_confirm":
+		(_main.get("windows") as WindowKeeper).close_open()
+		_toolbar.open_category("bulldoze")
+		var tool: ToolController = _main.get("tool_controller") as ToolController
+		tool.tool_state.set_mode(ToolState.Mode.BULLDOZE)
+		tool.tool_state.begin_drag(Vector2i(64, 63))
+		tool.tool_state.update_hover(Vector2i(67, 66))
+		tool._commit_drag()
+	elif str(shot["name"]).begins_with("ui_dock_"):
+		var category: String = str(shot["name"]).trim_prefix("ui_dock_")
+		(_main.get("windows") as WindowKeeper).close_open()
+		(_main.get_node("MainMenu") as MainMenu).close()
+		var advisers: AdvisorPanel = _main.get_node("AdvisorPanel") as AdvisorPanel
+		advisers.close()
+		advisers.set_build_dock_right(category == "services_right")
+		_toolbar.set_dock_right(category == "services_right")
+		_toolbar.open_category("services" if category in ["services_right", "services_garbage"] else category)
+		if category == "services_garbage":
+			_toolbar._open_service_tab("Garbage")
+	elif str(shot["name"]) == "ui_build":
+		_toolbar.set_dock_right(false)
+		_toolbar.open_category("roads")
+	elif str(shot["name"]).begins_with("ui_upgrade_"):
 		_capture_upgrade(str(shot["name"]) == "ui_upgrade_built")
-	elif str(shot["name"]) in ["ui_taxes", "ui_graphs"]:
-		_capture_finances(str(shot["name"]))
+	elif str(shot["name"]) in ["ui_taxes", "ui_graphs", "ui_taxes_right", "ui_graphs_right"]:
+		var right: bool = str(shot["name"]).ends_with("_right")
+		if _toolbar._dock_right != right:
+			_toolbar._dock_button_side.pressed.emit()
+		_capture_finances(str(shot["name"]).trim_suffix("_right"))
 	elif str(shot["name"]).begins_with("ui_adviser_"):
 		_capture_advisers(str(shot["name"]))
 	elif str(shot["name"]) == "ui_minimap_views":
@@ -471,12 +588,22 @@ func _apply_shot(shot: Dictionary) -> void:
 		_info_overlay.set_mode(InfoViewOverlay.ViewMode.POWER)
 	elif str(shot["name"]) == "ui_growth_reason":
 		_capture_growth_reason()
+	elif str(shot["name"]) == "ui_settings_sizes":
+		var menu: MainMenu = _main.get_node("MainMenu") as MainMenu
+		menu.visible = true
+		menu._open("settings")
+		menu._select_settings_section("Interface")
+	elif str(shot["name"]) in ["ui_settings_window", "ui_settings_camera"]:
+		var menu: MainMenu = _main.get_node("MainMenu") as MainMenu
+		menu._open("settings")
+		menu._select_settings_section("Display" if str(shot["name"]) == "ui_settings_window" else "Controls")
 	elif str(shot["name"]) == "ui_settings_applying":
 		(_main.get_node("CheatPanel") as CheatPanel).close()
 		(_main.get_node("BuildingInfoPanel") as BuildingInfoPanel).close()
 		var menu: MainMenu = _main.get_node("MainMenu") as MainMenu
 		menu.visible = true
 		menu._open("settings")
+		menu._select_settings_section("Display")
 		var s: GameSettings = _main.get("settings")
 		s.apply_preset(GameSettings.QualityPreset.HIGH if s.quality_preset != GameSettings.QualityPreset.HIGH else GameSettings.QualityPreset.MEDIUM)
 		_main.call("_apply_settings", s)
@@ -487,12 +614,45 @@ func _apply_shot(shot: Dictionary) -> void:
 		var profiles: OptionButton = menu.find_child("StartProfile", true, false) as OptionButton
 		profiles.select(1)
 		profiles.item_selected.emit(1)
+	elif str(shot["name"]).begins_with("ui_controls"):
+		var menu: MainMenu = _main.get_node("MainMenu") as MainMenu
+		menu._open("settings")
+		menu._select_settings_section("Controls")
+		menu._open("controls")
+	elif str(shot["name"]) == "ui_save_load":
+		SaveFiles.ensure_dir()
+		_save_capture_path = SaveFiles.path_for(SaveFiles.unique_name(_world.city_name + " showcase capture"))
+		SaveLoad.save_to_file(_world, _save_capture_path, "", CityMap.save_thumbnail(_world))
+		(_main.get_node("MainMenu") as MainMenu)._open("load")
+	elif str(shot["name"]) in ["ui_city_news", "ui_city_names", "ui_street_name"]:
+		(_main.get("windows") as WindowKeeper).close_open()
+		_toolbar.open_category("select")
+		match str(shot["name"]):
+			"ui_city_news":
+				var ticker: NewsTicker = _main.get_node("NewsTicker") as NewsTicker
+				ticker._process(0.0)
+				ticker.history_requested.emit()
+			"ui_city_names":
+				(_main.get("world_host") as WorldHost).panel.show_page("Districts")
+			"ui_street_name":
+				var nearest: float = INF
+				var selected: Vector2i = Vector2i(-1, -1)
+				for tile: Vector2i in _world.road_graph.road_tiles:
+					var distance: float = tile.distance_squared_to(Vector2i(66, 64))
+					if not _world.road_graph.is_junction(tile) and distance < nearest:
+						nearest = distance
+						selected = tile
+				if selected.x >= 0:
+					_world.rename_street(selected, "Market Street")
+					(_main.get_node("BuildingInfoPanel") as BuildingInfoPanel).inspect_tile(selected)
 	elif str(shot["name"]) == "ui_money_warning":
 		_capture_money_warning()
 	elif str(shot["name"]).begins_with("ui_bridge_"):
 		_capture_bridge(str(shot["name"]))
 	elif str(shot["name"]).begins_with("ui_transport_"):
 		_capture_transport(str(shot["name"]))
+	elif str(shot["name"]) in ["ui_zone_quote", "ui_road_quote"]:
+		_capture_cost_quote(str(shot["name"]) == "ui_zone_quote")
 	elif str(shot["name"]) == "ui_home_plot":
 		_capture_home_plot()
 	elif str(shot["name"]).begins_with("ui_turbine_"):
@@ -511,8 +671,13 @@ func _apply_shot(shot: Dictionary) -> void:
 	elif str(shot["name"]) == "ui_resources_page":
 		_toolbar.open_category("select")
 		(_main.get("world_host") as WorldHost).panel.show_page("Resources")
+	elif str(shot["name"]) == "ui_trade_page":
+		_toolbar.open_category("select")
+		(_main.get("world_host") as WorldHost).panel.show_page("Trade")
 	elif str(shot["name"]) == "ui_mines_menu":
 		_capture_mines_menu()
+	elif str(shot["name"]) == "ui_farm_types":
+		_toolbar.open_tool("industry", "Farm Estate")
 	elif str(shot["name"]).begins_with("ui_deposit_"):
 		_capture_deposit(str(shot["name"]).trim_prefix("ui_deposit_"))
 	elif str(shot["name"]) == "ui_sample_cities":
@@ -744,6 +909,20 @@ func _capture_transport(shot: String) -> void:
 	var panel: BuildingInfoPanel = _main.get_node("BuildingInfoPanel") as BuildingInfoPanel
 	panel._hide()
 	var transit_panel: TransitPanel = _main.get_node("TransitPanel") as TransitPanel
+	if shot == "ui_transport_fares":
+		(_main.get("windows") as WindowKeeper).close_open()
+		# Use an actual built line on the showcase avenue, and the actual fare
+		# control. The forecast comes from real traffic, not injected numbers.
+		if not _world.transit.lines.values().any(func(line: Dictionary) -> bool: return str(line["mode"]) == "bus"):
+			_world.command_bus.build_transit_line("bus", [Vector2i(42, 60), Vector2i(64, 60), Vector2i(86, 60)], 3)
+		_world.traffic.step(_world)
+		if not transit_panel.is_open():
+			transit_panel.toggle_visible()
+		var row: Node = transit_panel._list.get_node_or_null("Tickets_bus")
+		if row != null:
+			(row.find_child("ModeFare", true, false) as HSlider).value = 0.65
+			(row.find_child("EstimateFare", true, false) as Button).pressed.emit()
+		return
 	if shot == "ui_transport_menu" or shot == "ui_transport_report":
 		_toolbar.open_category("transit")
 		if shot == "ui_transport_report":
@@ -771,6 +950,74 @@ func _capture_transport(shot: String) -> void:
 				(_main.get("tool_controller") as ToolController).tile_clicked.emit(tile)
 				return
 		push_warning("No transport stop in showcase: " + _world.last_action_error)
+
+
+## Capture an unaffordable, otherwise valid drag against the real showcase.
+## The mouse state is scripted; no physical interaction is claimed.
+func _capture_cost_quote(zone: bool) -> void:
+	(_main.get("windows") as WindowKeeper).close_open()
+	(_main.get_node("MainMenu") as MainMenu).close()
+	(_main.get_node("BuildingInfoPanel") as BuildingInfoPanel)._hide()
+	_toolbar.open_category("select")
+	var ctl: ToolController = _main.get("tool_controller")
+	_quote_capture_funds = _world.funds
+	var bounds: Rect2i = Rect2i(0, 0, _world.width, _world.height)
+	var first: Vector2i = Vector2i(-1, -1)
+	var last: Vector2i = first
+	var price: int = 0
+	for road: Vector2i in _world.road_graph.road_tiles:
+		if first.x >= 0:
+			break
+		for step: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]:
+			var start: Vector2i = road + step
+			if zone:
+				var corner: Vector2i = start - Vector2i(9 if step.x < 0 else 0, 9 if step.y < 0 else 0)
+				var rect: Rect2i = Rect2i(corner, Vector2i(10, 10))
+				if not bounds.encloses(rect) or _world._has_zoning(rect):
+					continue
+				var lines: Array[Array] = ZoneStreets.plan(_world, rect, Zones.Type.RESIDENTIAL_LOW)
+				price = ZoneStreets.cost_of(_world, lines)
+				if price <= 0:
+					continue
+				first = corner
+				last = rect.end - Vector2i.ONE
+			else:
+				var end: Vector2i = start + step * 7
+				if not bounds.has_point(start) or not bounds.has_point(end):
+					continue
+				var tiles: Array[Vector2i] = RoadShapes.tiles_for(RoadShapes.Shape.STRAIGHT, start, end, bounds)
+				var result: Dictionary = RoadBuilder.check(_world, tiles, "street", RoadGraph.LEVEL_GROUND)
+				price = int(result["cost"])
+				if not str(result["problem"]).is_empty() or price <= 0:
+					continue
+				first = start
+				last = end
+			break
+	if first.x < 0:
+		push_warning("No valid cost quote capture fixture")
+		return
+	_world.funds = price - 1
+	if zone:
+		ctl.tool_state.set_mode(ToolState.Mode.ZONE)
+		ctl.tool_state.zone_type = Zones.Type.RESIDENTIAL_LOW
+		_world.options.small_streets = true
+		ctl._streets_off = false
+		ctl._streets_turned = false
+	else:
+		ctl.tool_state.set_mode(ToolState.Mode.ROAD)
+		ctl.tool_state.road_type = "street"
+		ctl.tool_state.road_shape = RoadShapes.Shape.STRAIGHT
+		ctl.tool_state.road_level = "ground"
+	ctl.tool_state.begin_drag(first)
+	ctl.tool_state.update_hover(last)
+	ctl._refresh_highlight()
+	var centre: Vector2i = (first + last) / 2
+	_cam_rig.position = _world.terrain.tile_to_world(centre.x, centre.y)
+	_cam_rig._apply_transform()
+	var hint: ToolHint = _main.get_node("ToolHint") as ToolHint
+	hint.set_process(false)
+	hint._panel.visible = hint._has_preview
+	hint._panel.position = Vector2(24, 115)
 
 
 ## Actual preview signals and authoritative path search, no fabricated price.

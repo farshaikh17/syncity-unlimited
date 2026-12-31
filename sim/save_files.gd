@@ -21,6 +21,8 @@ const BEFORE_LOAD_NOTE: String = " (before loading)"
 ## The one automatic save all cities shared in earlier versions. It is still listed, but no longer written.
 const AUTOSAVE: String = "user://saves/autosave.city"
 const AUTO_ENDING: String = ".auto.city"
+const AUTOSAVE_HISTORY_KEPT: int = 3
+const AUTOSAVE_HISTORY_FOLDER: String = "automatic-history"
 ## Saves from the first versions of the game.
 const OLD_FILES: Dictionary = {"user://quicksave.json": "Old quick save", "user://autosave.json": "Old automatic save"}
 
@@ -100,6 +102,48 @@ static func auto_path(city_name: String) -> String:
 	return path_for(city_name).trim_suffix(".city") + AUTO_ENDING
 
 
+## Older automatic copies are separate from named saves and player checkpoints.
+## Use the existing latest filename as the identity (including sanitized names).
+static func _auto_history_dir(latest: String) -> String:
+	return latest.get_base_dir().path_join(AUTOSAVE_HISTORY_FOLDER)
+
+
+static func _auto_history_prefix(latest: String) -> String:
+	return latest.get_file().sha256_text() + "-"
+
+
+static func auto_history(latest: String) -> Array[Dictionary]:
+	var prefix: String = _auto_history_prefix(latest)
+	return list(_auto_history_dir(latest)).filter(func(entry: Dictionary) -> bool:
+		return str(entry["path"]).get_file().begins_with(prefix))
+
+
+## Copy, rather than rename, so a failed write never loses the latest good save.
+## Publish the archive atomically; readers never see half a copied file.
+static func archive_auto(latest: String) -> Dictionary:
+	if not FileAccess.file_exists(latest) or SaveLoad.read_header(latest).is_empty():
+		return {"ok": true, "path": ""}
+	var dir: String = _auto_history_dir(latest)
+	if DirAccess.make_dir_recursive_absolute(dir) != OK:
+		return {"ok": false, "path": ""}
+	var stamp: int = int(Time.get_unix_time_from_system() * 1000.0)
+	var path: String = dir.path_join(_auto_history_prefix(latest) + str(stamp) + AUTO_ENDING)
+	while FileAccess.file_exists(path):
+		stamp += 1
+		path = dir.path_join(_auto_history_prefix(latest) + str(stamp) + AUTO_ENDING)
+	var temp: String = path + ".tmp"
+	var ok: bool = DirAccess.copy_absolute(latest, temp) == OK and DirAccess.rename_absolute(temp, path) == OK
+	if not ok:
+		DirAccess.remove_absolute(temp)
+	return {"ok": ok, "path": path if ok else ""}
+
+
+static func trim_auto_history(latest: String) -> void:
+	var copies: Array[Dictionary] = auto_history(latest)
+	for i: int in range(AUTOSAVE_HISTORY_KEPT - 1, copies.size()):
+		DirAccess.remove_absolute(str(copies[i]["path"]))
+
+
 ## A distinct slot for the city being left when opening another save.
 ## Do not overwrite a previous recovery, including the one being opened.
 static func before_load_path(city_name: String, selected_path: String) -> String:
@@ -127,7 +171,10 @@ static func load_newest(path: String) -> SimWorld:
 ## Shared ordering for actual city travel and read-only region previews.
 static func newest_paths(path: String) -> Array[String]:
 	SaveLoad.wait_for_write()
-	var order: Array[String] = [path, path.trim_suffix(".city") + AUTO_ENDING]
+	var latest: String = path.trim_suffix(".city") + AUTO_ENDING
+	var order: Array[String] = [path, latest]
+	for entry: Dictionary in auto_history(latest):
+		order.append(str(entry["path"]))
 	for entry: Dictionary in list(path.get_base_dir().path_join(BEFORE_LOAD_DIR.get_file())):
 		var city_name: String = str(entry.get("name", "")).trim_suffix(BEFORE_LOAD_NOTE)
 		if path_for(city_name).get_file() == path.get_file():
@@ -163,7 +210,7 @@ static func unique_name(city_name: String) -> String:
 	var base: String = city_name.strip_edges() if not city_name.strip_edges().is_empty() else "New City"
 	var out: String = base
 	var n: int = 2
-	while FileAccess.file_exists(path_for(out)) or FileAccess.file_exists(auto_path(out)):
+	while FileAccess.file_exists(path_for(out)) or FileAccess.file_exists(auto_path(out)) or not auto_history(auto_path(out)).is_empty():
 		out = "%s %d" % [base, n]
 		n += 1
 	return out
@@ -224,6 +271,7 @@ static func list(dir: String = DIR) -> Array[Dictionary]:
 		out.append(entry)
 	if dir == DIR:
 		out.append_array(list(BEFORE_LOAD_DIR))
+		out.append_array(list(DIR.path_join(AUTOSAVE_HISTORY_FOLDER)))
 		for old_path: String in OLD_FILES:
 			if FileAccess.file_exists(old_path):
 				out.append({"path": old_path, "name": OLD_FILES[old_path], "saved_at": float(FileAccess.get_modified_time(old_path)), "is_auto": false})

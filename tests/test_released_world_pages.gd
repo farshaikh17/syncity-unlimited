@@ -20,6 +20,14 @@ static func run(check: Callable) -> void:
 		panel._page_buttons[i].pressed.emit()
 		check.call(panel._page_title.text == page and panel._tabs.current_tab == i and panel._tab_boxes[page].get_child_count() > 0, "World / %s opens a populated page from the actual button" % page)
 		check.call(resources.forced_on == (page == "Resources"), "World / %s shows deposits only on the Resources page" % page)
+	world.deposits.sold_last["coal"] = 37
+	panel.show_page("Trade")
+	var trade_copy: String = ""
+	for child: Node in panel._tab_boxes["Trade"].get_children():
+		if child is Label:
+			trade_copy += child.text + "\n"
+	check.call(trade_copy.contains("Coal: 37 sold") and trade_copy.contains("Rail delivery delay is not measured"), "Trade shows recorded transactions and explicitly identifies unmeasured rail data")
+	check.call(WorldPanel.freight_bottleneck(world).is_empty(), "Trade does not invent a bottleneck on an empty map")
 	panel.show_page("Resources")
 	check.call(resources.forced_on, "Resources opens the real deposit overlay")
 	var copy: String = (panel._tab_boxes["Resources"].get_child(0) as Label).text

@@ -27,6 +27,8 @@ var width: int
 var height: int
 var seed_value: int
 var city_name: String = "New City"
+## Player labels, keyed by road tile rather than transient traffic-edge IDs.
+var street_names: Dictionary = {}
 var tick_count: int = 0
 ## The day the city was founded on: 0 is 1 January, later for a city that opened in spring.
 var start_tick: int = 0
@@ -113,6 +115,29 @@ var last_action_error: String = ""
 var last_land_change: Dictionary = {}
 
 
+## Name the traffic graph stretch between junctions. Junctions may belong to
+## several streets, so they never receive a competing label.
+func rename_street(tile: Vector2i, words: String) -> bool:
+	if not road_graph.has_road(tile) or road_graph.is_junction(tile):
+		return false
+	var label: String = words.strip_edges().left(48)
+	var eid: int = road_graph.get_edge_for_tile(tile)
+	var tiles: Array = road_graph.edges[eid]["tiles"] if eid >= 0 and eid < road_graph.edges.size() else [tile]
+	for t: Vector2i in tiles:
+		if road_graph.has_road(t) and not road_graph.is_junction(t):
+			if label.is_empty():
+				street_names.erase(t)
+			else:
+				street_names[t] = label
+	return true
+
+
+func _prune_street_names(tiles: Array[Vector2i]) -> void:
+	for tile: Vector2i in tiles:
+		if street_names.has(tile) and not road_graph.has_road(tile):
+			street_names.erase(tile)
+
+
 func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path: String = Tuning.DEFAULT_PATH) -> void:
 	tuning = Tuning.load_from_file(p_tuning_path)
 	var map_cfg: Dictionary = tuning.get("map", {}) as Dictionary
@@ -137,6 +162,7 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 	terrain = TerrainMap.new(width, height, tile_size, chunk_size, sea_level)
 	terrain.generate_from_seed(p_seed, terrain_cfg)
 	road_graph = RoadGraph.new(width, height, tile_size)
+	road_tiles_changed.connect(_prune_street_names)
 	lot_subdivider = LotSubdivider.new(width, height)
 	building_registry = BuildingRegistry.new()
 	utilities = UtilitiesSystem.new(width, height)
@@ -289,6 +315,8 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 		return BridgeTypes.retrofit(self, payload["tile"] as Vector2i, str(payload["style"])))
 	command_bus.register_handler(CommandBus.CommandType.UPGRADE_HOSPITAL, _handle_upgrade_hospital)
 	command_bus.register_handler(CommandBus.CommandType.CANCEL_HOSPITAL_UPGRADE, _handle_cancel_hospital_upgrade)
+	command_bus.register_handler(CommandBus.CommandType.FARM_TYPE, func(payload: Dictionary) -> bool:
+		return LivingFarms.set_type(self, payload["tile"] as Vector2i, str(payload["farm_type"])))
 	wide.setup(self)
 
 
@@ -965,6 +993,9 @@ func _has_zoning(rect: Rect2i) -> bool:
 func _handle_place_service(payload: Dictionary) -> bool:
 	var tile: Vector2i = payload.get("tile", Vector2i(-1, -1)) as Vector2i
 	var service_id: String = str(payload.get("service_id", ""))
+	var farm_type: String = str(payload.get("farm_type", ""))
+	if service_id == "farm_estate" and not farm_type.is_empty() and not LivingFarms.TYPES.has(farm_type):
+		return _fail_action("Choose a valid farm type.")
 	if (service_id == "casino" or service_id == "casino_resort") and not bool(options.casinos):
 		return _fail_action("Casinos are switched off in City Options")
 	var problem: String = get_placement_problem(service_id, tile)
@@ -974,6 +1005,9 @@ func _handle_place_service(payload: Dictionary) -> bool:
 		var cost: int = utilities.place_utility(tile, service_id, self)
 		if cost < 0:
 			return false
+		if service_id == "farm_estate" and not farm_type.is_empty():
+			var farm: Dictionary = LivingFarms.farm_at(self, tile)
+			farm["farm_type"] = farm_type
 		funds -= cost + deposits.take_materials(self, utilities.get_def(service_id))
 		_clear_lots_under(tile, utilities.get_def(service_id))
 		utilities.recompute(self)

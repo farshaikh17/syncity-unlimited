@@ -9,8 +9,8 @@ var _buttons: Dictionary = {}
 func setup(state: ToolState) -> void:
 	_state = state
 	if _buttons.is_empty():
-		add_theme_constant_override("separation", 6)
-		add_child(UiTheme.label("Plant trees", 13, UiTheme.MUTED))
+		add_theme_constant_override("separation", UiTheme.SPACE_6)
+		add_child(UiTheme.label("Plant trees", UiTheme.FONT_SMALL, UiTheme.MUTED))
 		_add("single", "Single tree", "Click to plant one tree.")
 		_add("row", "Row", "Drag a line to plant a row of trees.")
 		_add("forest", "Small forest", "Hold and paint to plant a small forest.")

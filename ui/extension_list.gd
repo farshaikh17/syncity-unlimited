@@ -22,8 +22,8 @@ func show_for(world: SimWorld, tile: Vector2i) -> void:
 	if not visible:
 		return
 	add_child(HSeparator.new())
-	add_child(UiTheme.label("Upgrades", 16))
-	var hint: Label = UiTheme.label("Choose a side, then hover over Buy to preview the upgrade on the building.", 12, UiTheme.MUTED)
+	add_child(UiTheme.label("Upgrades", UiTheme.FONT_SECTION))
+	var hint: Label = UiTheme.label("Choose a side, then hover over Buy to preview the upgrade on the building.", UiTheme.FONT_CAPTION, UiTheme.MUTED)
 	if bool(options[0].get("stack", false)):
 		hint.text = "Hover over Buy to preview the new section on the tower."
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -49,19 +49,19 @@ func _add_option(rows: VBoxContainer, tile: Vector2i, b: Dictionary, def: Dictio
 	rows.add_child(row)
 	var texts: VBoxContainer = VBoxContainer.new()
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	texts.add_theme_constant_override("separation", 0)
+	texts.add_theme_constant_override("separation", UiTheme.SPACE_0)
 	row.add_child(texts)
 	var level: bool = Extensions.is_level(def)
 	var cost: int = Extensions.price(_world, b, def)
 	var upkeep: int = Extensions.monthly(_world, b, def)
-	texts.add_child(UiTheme.label("%s  %d" % [str(def["name"]), have] if level else "%s  %d of %d" % [str(def["name"]), have, int(def["max"])], 13))
+	texts.add_child(UiTheme.label("%s  %d" % [str(def["name"]), have] if level else "%s  %d of %d" % [str(def["name"]), have, int(def["max"])], UiTheme.FONT_SMALL))
 	var mats: String = _world.deposits.materials_text(_world, def)
-	var note: Label = UiTheme.label("%s, %s a month%s" % [str(def["text"]), UiTheme.money(upkeep), ("\n" + mats) if not mats.is_empty() else ""], 12, UiTheme.MUTED)
+	var note: Label = UiTheme.label("%s, %s a month%s" % [str(def["text"]), UiTheme.money(upkeep), ("\n" + mats) if not mats.is_empty() else ""], UiTheme.FONT_CAPTION, UiTheme.MUTED)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size = Vector2(170, 0)
 	texts.add_child(note)
 	if not level and have >= int(def["max"]):
-		row.add_child(UiTheme.label("Built", 13, UiTheme.GOOD))
+		row.add_child(UiTheme.label("Built", UiTheme.FONT_SMALL, UiTheme.GOOD))
 		return
 	var controls: VBoxContainer = VBoxContainer.new()
 	controls.size_flags_vertical = Control.SIZE_SHRINK_CENTER

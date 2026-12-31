@@ -10,6 +10,9 @@ var _sim_world: SimWorld
 var _panel: PanelContainer
 var _title_label: Label
 var _body_label: Label
+var _farm_options: VBoxContainer
+var _farm_choice: OptionButton
+var _farm_stage: Label
 var _stop_label: Label
 var _picture: CardPicture
 var _rows: GridContainer
@@ -68,6 +71,7 @@ func inspect_tile(tile: Vector2i) -> void:
 			_hide()
 		return
 	_show(tile, str(q["title"]))
+	_show_farm(tile)
 	_show_stop(tile)
 	if int(q["kind"]) == Query.Kind.ROAD:
 		_show_road(tile, q)
@@ -99,8 +103,8 @@ func _fill_rows(rows: Array) -> void:
 		c.queue_free()
 	for r_v: Variant in rows:
 		var r: Dictionary = r_v as Dictionary
-		_rows.add_child(UiTheme.label(str(r["label"]), 13, UiTheme.MUTED))
-		var v: Label = UiTheme.label(str(r["value"]), 13, r["color"] as Color)
+		_rows.add_child(UiTheme.label(str(r["label"]), UiTheme.FONT_SMALL, UiTheme.MUTED))
+		var v: Label = UiTheme.label(str(r["value"]), UiTheme.FONT_SMALL, r["color"] as Color)
 		v.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.custom_minimum_size = Vector2(130, 0)
 		_rows.add_child(v)
@@ -113,10 +117,10 @@ func _fill_factors(box: VBoxContainer, heading: String, factors: Array, color: C
 	box.visible = not factors.is_empty()
 	if factors.is_empty():
 		return
-	box.add_child(UiTheme.label(heading, 13, color))
+	box.add_child(UiTheme.label(heading, UiTheme.FONT_SMALL, color))
 	for f_v: Variant in factors:
 		var f: Dictionary = f_v as Dictionary
-		var l: Label = UiTheme.label("%s %s  %s" % ["+" if float(f["points"]) > 0.0 else "-", str(f["text"]), "%+d" % roundi(float(f["points"]))], 13)
+		var l: Label = UiTheme.label("%s %s  %s" % ["+" if float(f["points"]) > 0.0 else "-", str(f["text"]), "%+d" % roundi(float(f["points"]))], UiTheme.FONT_SMALL)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(264, 0)
 		box.add_child(l)
@@ -155,6 +159,7 @@ func _inspect_public_building(tile: Vector2i) -> bool:
 	else:
 		return false
 	_show(tile, str(def.get("name", "")))
+	_show_farm(tile)
 	_body_label.visible = true
 	_picture.show_id(def_id)
 	_picture.visible = _picture.has_picture()
@@ -164,7 +169,7 @@ func _inspect_public_building(tile: Vector2i) -> bool:
 	route_changed.emit([])
 	var building: Dictionary = Extensions.building_at(_sim_world, tile)
 	_body_label.text = _public_text(def, building)
-	_problem_label.text = "Damaged by a disaster. A crew is repairing it." if building.has("broken") else ""
+	_problem_label.text = "Damaged by a disaster. Repairs are pending." if building.has("broken") else ""
 	_problem_label.add_theme_color_override("font_color", UiTheme.WARN)
 	_problem_label.visible = not _problem_label.text.is_empty()
 	_extensions.show_for(_sim_world, tile)
@@ -173,16 +178,84 @@ func _inspect_public_building(tile: Vector2i) -> bool:
 	return true
 
 
+func _show_farm(tile: Vector2i) -> void:
+	var site: Dictionary = LivingFarms.farm_at(_sim_world, tile)
+	if site.is_empty():
+		return
+	_farm_options.visible = true
+	var type: String = str(site.get("farm_type", ""))
+	_farm_choice.select(0)
+	for index: int in range(1, _farm_choice.item_count):
+		if str(_farm_choice.get_item_metadata(index)) == type:
+			_farm_choice.select(index)
+			break
+	_farm_stage.text = "Season: %s. Farms use the shared crop market." % LivingFarms.stage_name(LivingFarms.stage_for_type(_sim_world, type)).capitalize()
+	if type in ["vineyard", "dairy"]:
+		_farm_stage.text += " This type uses the general farm season for now."
+
+
+## Public buildings don't grow like zoned lots. Report purchased upgrades, construction
+## status and the economic values the simulation actually knows, before any type-specific rows.
+static func public_summary(world: SimWorld, def: Dictionary, building: Dictionary) -> PackedStringArray:
+	var lines: PackedStringArray = []
+	var kind: String = str(def.get("kind", ""))
+	var category: String = str(def.get("category", ""))
+	var purposes: Dictionary = {
+		"power_plant": "Supplies electricity", "water_source": "Supplies water",
+		"extractor": "Extracts resources", "processor": "Processes resources",
+		"treatment": "Treats wastewater", "outlet": "Discharges sewage",
+		"police": "Provides police coverage", "fire": "Provides fire coverage",
+		"education": "Provides education", "health": "Provides health services",
+		"garbage": "Handles garbage", "park": "Improves nearby land",
+		"landmark": "Special city facility",
+	}
+	var purpose: String = str(def.get("text", def.get("description", "")))
+	if purpose.is_empty():
+		for items: Array in BottomToolbar.ITEMS.values():
+			for item: Dictionary in items:
+				if str(item.get("service", "")) == str(def.get("id", "")):
+					purpose = str(item.get("text", ""))
+					break
+			if not purpose.is_empty():
+				break
+	if purpose.is_empty():
+		purpose = str(purposes.get(kind if not kind.is_empty() else category, def.get("name", "Public facility")))
+	lines.append(purpose)
+	if def.has("cost"):
+		lines.append("Build price now: %s" % UiTheme.money(int(def["cost"]) + world.deposits.materials_bill(world, def)))
+	lines.append("Monthly upkeep: %s per month (full funding)" % UiTheme.money(int(building.get("upkeep", def.get("upkeep", 0)))))
+	var jobs: int = roundi(float(def.get("landmark_jobs", 0)) + Extensions.extra(building, "landmark_jobs"))
+	if jobs > 0:
+		lines.append("Job capacity: %s%s" % [UiTheme.number(jobs), " (not open yet)" if building.has("unfinished") else ""])
+	elif int(def.get("jobs", 0)) > 0:
+		lines.append("Listed jobs: %s" % UiTheme.number(int(def["jobs"])))
+	lines.append("Workers on site: not tracked")
+	var upgrades: int = (building.get("extensions", []) as Array).size()
+	if str(def.get("id", "")) == "skyspire":
+		lines.append("Tower levels added: %d" % Extensions.levels(building))
+	else:
+		lines.append("Upgrades added: %d" % upgrades)
+	if building.has("unfinished"):
+		var stage: int = int(building.get("stage", 0))
+		var months: int = int(building.get("months_left", 0))
+		lines.append("Construction: %d of %d stages complete" % [stage, (def.get("stages", []) as Array).size()])
+		lines.append("%d months left this stage" % months if months > 0 else "Waiting for the next stage to be funded")
+	elif building.has("broken"):
+		lines.append("Damaged: awaiting repairs")
+	else:
+		lines.append("Built; can be upgraded" if not Extensions.options_for(str(def.get("id", ""))).is_empty() else "Built; no growth stages")
+	return lines
+
+
 ## Running cost and what the building offers, with its extensions counted in.
 func _public_text(def: Dictionary, building: Dictionary) -> String:
-	var lines: PackedStringArray = []
-	if def.has("cost"):
-		lines.append("Build price now: %s" % UiTheme.money(int(def["cost"])))
-	lines.append("Costs %s per month" % UiTheme.money(int(building.get("upkeep", def.get("upkeep", 0)))))
+	var lines: PackedStringArray = public_summary(_sim_world, def, building)
 	var kind: String = str(def.get("kind", ""))
+	if building.has("unfinished"):
+		return "\n".join(lines)
 	if kind == "power_plant" or kind == "water_source":
 		var all: Dictionary = _sim_world.utilities.get_balance(_sim_world, kind)
-		lines.append("Makes %d" % int(building.get("capacity", def["capacity"])))
+		lines.append("Rated capacity: %d" % int(building.get("capacity", def["capacity"])))
 		if def.has("weather") and building.has("capacity"):
 			lines.append("In this weather: %d" % _sim_world.utilities.plant_output(building, _sim_world))
 		_add_staff_lines(building, lines)
@@ -250,6 +323,7 @@ func _show(tile: Vector2i, title: String) -> void:
 	_panel.visible = true
 	_shrink_later()
 	_body_label.visible = false
+	_farm_options.visible = false
 	_stop_label.visible = false
 	_extensions.visible = false
 	_clear_upgrade_preview()
@@ -316,21 +390,21 @@ func _build_ui() -> void:
 	var header: HBoxContainer = HBoxContainer.new()
 	_header = header
 	vbox.add_child(header)
-	_title_label = UiTheme.label("", 18)
+	_title_label = UiTheme.label("", UiTheme.FONT_HEADING)
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	header.add_child(_title_label)
 	header.add_child(UiTheme.close_button(_hide))
 	# Keep the main diagnosis above the scrolling facts, even on a laptop.
 	_growth_box = VBoxContainer.new()
-	_growth_box.add_theme_constant_override("separation", 5)
+	_growth_box.add_theme_constant_override("separation", UiTheme.SPACE_5)
 	_growth_box.visible = false
 	vbox.add_child(_growth_box)
-	_growth_box.add_child(UiTheme.label("Why isn't this growing?", 15))
-	_growth_reason = UiTheme.label("", 15)
+	_growth_box.add_child(UiTheme.label("Why isn't this growing?", UiTheme.FONT_EMPHASIS))
+	_growth_reason = UiTheme.label("", UiTheme.FONT_EMPHASIS)
 	_growth_reason.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_growth_box.add_child(_growth_reason)
-	_growth_action = UiTheme.label("", 14)
+	_growth_action = UiTheme.label("", UiTheme.FONT_BODY)
 	_growth_action.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_growth_box.add_child(_growth_action)
 	_growth_box.add_child(HSeparator.new())
@@ -342,19 +416,37 @@ func _build_ui() -> void:
 	_detail_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detail_scroll.add_child(_detail_content)
 	vbox = _detail_content
-	_stop_label = UiTheme.label("", 14)
+	_stop_label = UiTheme.label("", UiTheme.FONT_BODY)
 	_stop_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_stop_label.visible = false
 	vbox.add_child(_stop_label)
-	_problem_label = UiTheme.label("", 14)
+	_problem_label = UiTheme.label("", UiTheme.FONT_BODY)
 	_problem_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(_problem_label)
 	_picture = CardPicture.create("")
 	_picture.custom_minimum_size = Vector2(0, 104)
 	vbox.add_child(_picture)
-	_body_label = UiTheme.label("", 14)
+	_body_label = UiTheme.label("", UiTheme.FONT_BODY)
 	_body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(_body_label)
+	_farm_options = VBoxContainer.new()
+	_farm_options.add_child(UiTheme.label("Farm type", UiTheme.FONT_SMALL, UiTheme.MUTED))
+	_farm_choice = OptionButton.new()
+	_farm_choice.add_item("Existing mixed farm")
+	_farm_choice.set_item_metadata(0, "")
+	_farm_choice.set_item_disabled(0, true)
+	for id: String in LivingFarms.TYPES:
+		_farm_choice.add_item(str(LivingFarms.TYPES[id]))
+		_farm_choice.set_item_metadata(_farm_choice.item_count - 1, id)
+	_farm_choice.item_selected.connect(func(index: int) -> void:
+		if _sim_world.command_bus.set_farm_type(_selected_tile, str(_farm_choice.get_item_metadata(index))):
+			inspect_tile(_selected_tile))
+	_farm_options.add_child(_farm_choice)
+	_farm_stage = UiTheme.label("", UiTheme.FONT_SMALL, UiTheme.MUTED)
+	_farm_stage.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_farm_options.add_child(_farm_stage)
+	_farm_options.visible = false
+	vbox.add_child(_farm_options)
 	_rows = GridContainer.new()
 	_rows.columns = 2
 	_rows.add_theme_constant_override("h_separation", 12)

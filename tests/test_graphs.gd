@@ -23,6 +23,11 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(GraphPanel.format_value("funds", 1234.0) == "$1,234" and GraphPanel.format_value("unemployment", 4.25) == "4.2%" or GraphPanel.format_value("unemployment", 4.25) == "4.3%", "Values are written the way the player reads them")
 	var nb: Vector2 = GraphPanel.Chart.nice_bounds(3.0, 97.0)
 	assert_fn.call(nb.x <= 3.0 and nb.y >= 97.0 and nb.y - nb.x <= 120.0, "Chart edges are round numbers that contain the data")
+	var money_bounds: Vector2 = Vector2(-5000000.0, 5020000.0)
+	var gutter: float = GraphPanel.Chart.axis_left("funds", money_bounds)
+	for i: int in range(5):
+		var text: String = GraphPanel.format_value("funds", lerpf(money_bounds.x, money_bounds.y, float(i) / 4.0))
+		assert_fn.call(UiTheme.FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x <= gutter - 8.0, "Complete money-axis label fits: " + text)
 	var flat: Vector2 = GraphPanel.Chart.nice_bounds(5.0, 5.0)
 	assert_fn.call(flat.x < 5.0 and flat.y > 5.0, "A flat line still gets a visible range")
 	var compact: Vector2 = GraphPanel.chart_size(Vector2(1280, 720))

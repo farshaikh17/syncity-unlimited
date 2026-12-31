@@ -93,7 +93,7 @@ static func run_new_topics(assert_fn: Callable) -> void:
 	var all_text: String = ""
 	for a: Dictionary in Advisors.advise(w):
 		all_text += str(a["text"]) + "\n"
-	assert_fn.call(all_text.contains("Garbage is piling up"), "The utilities advisor reports rubbish that is piling up")
+	assert_fn.call(all_text.contains("Garbage is piling up"), "The utilities advisor reports garbage that is piling up")
 	assert_fn.call(all_text.contains("tap water is dirty"), "The health advisor reports dirty tap water with the real share")
 	assert_fn.call(all_text.contains("Public health is only 30"), "The health advisor quotes public health")
 	var victim: Dictionary = w.buildings.values()[0] as Dictionary

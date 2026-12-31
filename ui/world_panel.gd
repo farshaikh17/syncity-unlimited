@@ -6,10 +6,11 @@ extends CanvasLayer
 signal scenario_requested(def: Dictionary)
 signal region_requested()
 signal opened()
+var rename_city: Callable
 ## A line about the weather, and a warning ("" when there is none).
 signal weather_changed(text: String, alarm: String)
 
-const TABS: Array[String] = ["Land", "Districts", "Look", "Sky", "Disasters", "Resources", "Research", "Scenarios", "Region", "Trophies", "Mods"]
+const TABS: Array[String] = ["Land", "Districts", "Look", "Sky", "Disasters", "Resources", "Trade", "Research", "Scenarios", "Region", "Trophies", "Mods"]
 
 var _world: SimWorld
 var _tools: WorldTools
@@ -45,7 +46,9 @@ func setup(p_world: SimWorld, p_tools: WorldTools, p_district_view: DistrictView
 		_build()
 	_world.month_passed.connect(func(_month: int, _tick: int) -> void:
 		if _panel.visible and _tabs.current_tab == TABS.find("Research"):
-			_fill_research())
+			_fill_research()
+		elif _panel.visible and _tabs.current_tab == TABS.find("Trade"):
+			_fill_trade())
 	_world.wide.districts.districts_changed.connect(func() -> void: _rebuild_districts = true)
 	_world.wide.disasters.disaster_warning.connect(func(_kind: String, _days: int, _message: String) -> void: _refresh_disasters_if_open())
 	_world.wide.disasters.disaster_started.connect(func(_kind: String, _tile: Vector2i) -> void: _refresh_disasters_if_open())
@@ -72,7 +75,7 @@ func _build() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = theme
 	add_child(root)
-	_hint = UiTheme.label("", 15, UiTheme.TEXT)
+	_hint = UiTheme.label("", UiTheme.FONT_EMPHASIS, UiTheme.TEXT)
 	_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_hint.position = Vector2(-200, -140)
 	_hint.size = Vector2(400, 40)
@@ -84,7 +87,7 @@ func _build() -> void:
 	_panel.anchor_right = 1.0
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_panel.custom_minimum_size = Vector2(536, 470)
-	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(UiTheme.SPACE_14))
 	_panel.offset_left = -546.0
 	_panel.offset_right = -10.0
 	_panel.offset_top = UiTheme.WINDOW_TOP
@@ -92,16 +95,16 @@ func _build() -> void:
 	_panel.visible = false
 	root.add_child(_panel)
 	if is_inside_tree():
-		get_viewport().size_changed.connect(_resize_disaster_page)
+		get_viewport().size_changed.connect(_resize_page)
 	var halves: HBoxContainer = HBoxContainer.new()
-	halves.add_theme_constant_override("separation", 14)
+	halves.add_theme_constant_override("separation", UiTheme.SPACE_14)
 	_panel.add_child(halves)
 	# The list of pages down the left side, as in City Hall.
 	var side: VBoxContainer = VBoxContainer.new()
 	side.custom_minimum_size = Vector2(108, 0)
-	side.add_theme_constant_override("separation", 2)
+	side.add_theme_constant_override("separation", UiTheme.SPACE_2)
 	halves.add_child(side)
-	var title: Label = UiTheme.label("World", 20)
+	var title: Label = UiTheme.label("World", UiTheme.FONT_TITLE_SMALL)
 	title.remove_theme_color_override("font_color")
 	title.custom_minimum_size = Vector2(0, 34)
 	side.add_child(title)
@@ -111,7 +114,7 @@ func _build() -> void:
 	halves.add_child(right)
 	var head: HBoxContainer = HBoxContainer.new()
 	right.add_child(head)
-	_page_title = UiTheme.label("", 18)
+	_page_title = UiTheme.label("", UiTheme.FONT_HEADING)
 	_page_title.remove_theme_color_override("font_color")
 	_page_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_page_title)
@@ -129,7 +132,7 @@ func _build() -> void:
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		var box: VBoxContainer = VBoxContainer.new()
 		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		box.add_theme_constant_override("separation", 6)
+		box.add_theme_constant_override("separation", UiTheme.SPACE_6)
 		scroll.add_child(box)
 		_tabs.add_child(scroll)
 		_tab_boxes[tab_name] = box
@@ -150,7 +153,7 @@ func _build() -> void:
 	_goal_box = PanelContainer.new()
 	_goal_box.position = Vector2(66, UiTheme.WINDOW_TOP)
 	_goal_box.visible = false
-	_goal_label = UiTheme.label("", 14)
+	_goal_label = UiTheme.label("", UiTheme.FONT_BODY)
 	_goal_box.add_child(_goal_label)
 	root.add_child(_goal_box)
 
@@ -159,7 +162,7 @@ func _build() -> void:
 ## capturing self can remain spuriously valid in Godot's listener list.
 func _restyle() -> void:
 	_close_icon.set_tint(UiTheme.TEXT)
-	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(UiTheme.SPACE_14))
 
 
 func toggle() -> void:
@@ -240,7 +243,7 @@ func _refresh_all() -> void:
 	for i: int in range(_page_buttons.size()):
 		_page_buttons[i].set_pressed_no_signal(i == _tabs.current_tab)
 	_page_title.text = TABS[_tabs.current_tab]
-	_resize_disaster_page()
+	_resize_page()
 	if _world == null:
 		return
 	_sync_overlay()
@@ -258,6 +261,9 @@ func _refresh_all() -> void:
 				_fill_disasters()
 			"Resources":
 				_fill_resources()
+			"Trade":
+				if _tabs.current_tab == TABS.find("Trade"):
+					_fill_trade()
 			"Research":
 				if _tabs.current_tab == TABS.find("Research"):
 					_fill_research()
@@ -339,7 +345,7 @@ func _fill_land() -> void:
 		grid.add_child(b)
 	var row: HBoxContainer = HBoxContainer.new()
 	box.add_child(row)
-	row.add_child(UiTheme.label("Brush size", 14))
+	row.add_child(UiTheme.label("Brush size", UiTheme.FONT_BODY))
 	var s: HSlider = HSlider.new()
 	s.min_value = 1
 	s.max_value = 8
@@ -368,6 +374,25 @@ func _fill_districts() -> void:
 	var box: VBoxContainer = _tab_boxes["Districts"] as VBoxContainer
 	_clear(box)
 	var d: DistrictsSystem = _world.wide.districts
+	if rename_city.is_valid():
+		_text(box, "City name", UiTheme.TEXT)
+		var city_row: HBoxContainer = HBoxContainer.new()
+		box.add_child(city_row)
+		var city_edit: LineEdit = LineEdit.new()
+		city_edit.name = "CityName"
+		city_edit.text = _world.city_name
+		city_edit.max_length = 48
+		city_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		city_row.add_child(city_edit)
+		var result: Label = _text(box, "Renaming saves the city under the new name; older saves are kept.", UiTheme.MUTED, 12)
+		var apply_name: Callable = func() -> void:
+			result.text = str(rename_city.call(city_edit.text))
+			city_edit.text = _world.city_name
+		var rename_button: Button = UiTheme.button("Rename city", apply_name)
+		UiTheme.enable_keyboard(rename_button)
+		city_row.add_child(rename_button)
+		city_edit.text_submitted.connect(func(_words: String) -> void: apply_name.call())
+		box.add_child(HSeparator.new())
 	_text(box, "Create a district, then drag on the city map to mark its area.")
 	var create_row := HBoxContainer.new()
 	box.add_child(create_row)
@@ -409,6 +434,7 @@ func _fill_districts() -> void:
 		name_edit.text_submitted.connect(func(t: String) -> void: d.rename(id, t))
 		name_edit.focus_exited.connect(func() -> void: d.rename(id, name_edit.text))
 		row.add_child(name_edit)
+		row.add_child(UiTheme.button("Rename", func() -> void: d.rename(id, name_edit.text)))
 		row.add_child(UiTheme.button("Paint", func() -> void:
 			_selected_district = id
 			_district_view.set_overlay(true)
@@ -440,7 +466,7 @@ func _fill_district_editor(box: VBoxContainer, id: int) -> void:
 	kind.select(DistrictsSystem.KINDS.find(str(info.get("kind", "ordinary"))))
 	kind.item_selected.connect(func(i: int) -> void: d.set_kind(id, DistrictsSystem.KINDS[i]))
 	var kind_row: HBoxContainer = HBoxContainer.new()
-	kind_row.add_child(UiTheme.label("Area kind", 14))
+	kind_row.add_child(UiTheme.label("Area kind", UiTheme.FONT_BODY))
 	kind_row.add_child(kind)
 	box.add_child(kind_row)
 	_text(box, d.area_description(id))
@@ -450,7 +476,7 @@ func _fill_district_editor(box: VBoxContainer, id: int) -> void:
 	style.select(DistrictsSystem.STYLES.find(str(info["style"])))
 	style.item_selected.connect(func(i: int) -> void: d.set_style(id, DistrictsSystem.STYLES[i]))
 	var r1: HBoxContainer = HBoxContainer.new()
-	r1.add_child(UiTheme.label("Building look  ", 14))
+	r1.add_child(UiTheme.label("Building look  ", UiTheme.FONT_BODY))
 	r1.add_child(style)
 	box.add_child(r1)
 	var dens: OptionButton = OptionButton.new()
@@ -459,7 +485,7 @@ func _fill_district_editor(box: VBoxContainer, id: int) -> void:
 	dens.select(int(info["max_density"]) - 1)
 	dens.item_selected.connect(func(i: int) -> void: d.set_max_density(id, i + 1))
 	var r2: HBoxContainer = HBoxContainer.new()
-	r2.add_child(UiTheme.label("Height limit  ", 14))
+	r2.add_child(UiTheme.label("Height limit  ", UiTheme.FONT_BODY))
 	r2.add_child(dens)
 	box.add_child(r2)
 	var tax: HSlider = HSlider.new()
@@ -468,7 +494,7 @@ func _fill_district_editor(box: VBoxContainer, id: int) -> void:
 	tax.step = 1
 	tax.value = float(info["tax_mod"])
 	tax.custom_minimum_size = Vector2(150, 20)
-	var tax_label: Label = UiTheme.label("Tax %+d%%" % int(info["tax_mod"]), 14)
+	var tax_label: Label = UiTheme.label("Tax %+d%%" % int(info["tax_mod"]), UiTheme.FONT_BODY)
 	tax.value_changed.connect(func(v: float) -> void:
 		d.set_tax_mod(id, v)
 		tax_label.text = "Tax %+d%%" % int(v))
@@ -520,6 +546,66 @@ func _fill_resources() -> void:
 	_text(box, "Last month: sales %s, fuel bought %s, mines and farms cost %s to run, fuel from your own stock was worth %s." % [UiTheme.money(dep.income_last), UiTheme.money(dep.fuel_bought_last), UiTheme.money(dep.upkeep_last), UiTheme.money(dep.fuel_saved_last)], UiTheme.TEXT, 13)
 
 
+## Find the busiest recorded road segment actually used by a freight trip.
+## Rail delays and individual goods arrival counts are not simulated.
+static func freight_bottleneck(world: SimWorld) -> Dictionary:
+	var graph: RoadGraph = world.road_graph
+	var best: Dictionary = {}
+	var seen: Dictionary = {}
+	var ratio: float = 1.0
+	for trip: Dictionary in world.traffic.trip_paths:
+		if not bool(trip.get("truck", false)):
+			continue
+		for tile: Vector2i in trip["tiles"]:
+			var edge: int = graph.get_edge_for_tile(tile)
+			if edge < 0 or edge >= graph.edges.size() or seen.has(edge):
+				continue
+			seen[edge] = true
+			var capacity: float = float(graph.edges[edge].get("capacity", 0.0)) * graph.capacity_mult
+			if capacity <= 0.0:
+				continue
+			var load_ratio: float = float(world.traffic.edge_volumes.get(edge, 0.0)) / capacity
+			if load_ratio > ratio:
+				ratio = load_ratio
+				best = {"tile": tile, "ratio": ratio}
+	return best
+
+
+func _fill_trade() -> void:
+	var box: VBoxContainer = _tab_boxes["Trade"] as VBoxContainer
+	_clear(box)
+	var dep: ResourceSystem = _world.deposits
+	_text(box, "Exports and imports", UiTheme.TEXT, 17)
+	_text(box, "Recorded sales and plant fuel purchases; prices are today's market rates.", UiTheme.MUTED, 13)
+	_text(box, "Sales: %s  •  Fuel purchases: %s" % [UiTheme.money(dep.income_last), UiTheme.money(dep.fuel_bought_last)], UiTheme.TEXT)
+	for kind: String in ResourceSystem.STOCKS:
+		var name_text: String = str(ResourceSystem.PRODUCT[kind]).capitalize()
+		_text(box, "%s: %s sold • %s each today" % [name_text, UiTheme.number(int(dep.sold_last.get(kind, 0))), UiTheme.money(roundi(dep.price(_world, kind)))], UiTheme.TEXT, 13)
+		if int(dep.fuel_units_last.get(kind, 0)) > 0:
+			_text(box, "  Bought and consumed: %s • paid %s" % [UiTheme.number(int(dep.fuel_units_last[kind])), UiTheme.money(int(dep.fuel_cost_last.get(kind, 0)))], UiTheme.MUTED, 13)
+	if not dep.fuel_records_available:
+		_text(box, "Fuel quantities will be recorded after the next monthly settlement.", UiTheme.MUTED, 13)
+	_text(box, "Industry input arrivals are not counted separately. Sold units are transactions, not measured deliveries.", UiTheme.MUTED, 13)
+	box.add_child(UiTheme.button("Manage resource sales", func() -> void: show_page("Resources")))
+	box.add_child(HSeparator.new())
+	_text(box, "Neighbour contracts (current)", UiTheme.TEXT, 17)
+	for kind: String in NeighbourSystem.DEALS:
+		var deal: Dictionary = NeighbourSystem.DEALS[kind]
+		_text(box, "%s: %s units • %s per %d" % [deal["label"], UiTheme.number(_world.neighbours.units(kind)), UiTheme.money(absi(int(deal["price"]))), int(deal["unit"])], UiTheme.TEXT, 13)
+	box.add_child(UiTheme.button("Manage neighbour contracts", func() -> void: show_page("Region")))
+	box.add_child(HSeparator.new())
+	_text(box, "Freight connections", UiTheme.TEXT, 17)
+	_text(box, "Road exits: %d • Truck trips/day: %s" % [_world.neighbours.roads_out, UiTheme.number(roundi(_world.traffic.truck_trips))], UiTheme.TEXT, 13)
+	_text(box, "Road freight delay index: %d%%" % roundi(_world.traffic.freight_late * 100.0), UiTheme.TEXT, 13)
+	var busiest: Dictionary = freight_bottleneck(_world)
+	if busiest.is_empty():
+		_text(box, "No overloaded segment on recorded freight routes.", UiTheme.MUTED, 13)
+	else:
+		var tile: Vector2i = busiest["tile"]
+		_text(box, "Busiest freight road: tile %d, %d (%d%% of capacity)." % [tile.x, tile.y, roundi(float(busiest["ratio"]) * 100.0)], UiTheme.TEXT, 13)
+	_text(box, "Rail freight: %s. Rail delivery delay is not measured." % ("connected to a neighbour" if Freight.road_share(_world) < 1.0 else "no neighbour train line"), UiTheme.MUTED, 13)
+
+
 func _fill_sky() -> void:
 	var box: VBoxContainer = _tab_boxes["Sky"] as VBoxContainer
 	_clear(box)
@@ -542,11 +628,20 @@ func _fill_sky() -> void:
 
 
 ## Keep the main choices above the fold where there is room, without covering the build dock.
-func _resize_disaster_page() -> void:
+func _resize_page() -> void:
 	if _tabs == null or _panel == null:
 		return
 	var height: float = get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0
-	_panel.offset_bottom = maxf(540.0, minf(height - UiTheme.DESK_HEIGHT - UiTheme.SCREEN_EDGE, 720.0)) if _tabs.current_tab == TABS.find("Disasters") else 540.0
+	# The long trade report should show transactions and freight information
+	# together on large screens; on laptops its existing scroll remains.
+	var limit: float = height - UiTheme.DESK_HEIGHT - UiTheme.SCREEN_EDGE
+	var page: String = TABS[_tabs.current_tab]
+	var bottom: float = 540.0
+	if page == "Disasters":
+		bottom = minf(limit, 720.0)
+	elif page == "Trade":
+		bottom = limit
+	_panel.offset_bottom = maxf(540.0, bottom)
 
 
 func _refresh_disasters_if_open() -> void:
@@ -567,7 +662,7 @@ func _fill_disasters() -> void:
 	freq.select(system.frequency)
 	freq.item_selected.connect(func(i: int) -> void: _world.wide.disasters.frequency = i)
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_child(UiTheme.label("How often  ", 14))
+	row.add_child(UiTheme.label("How often  ", UiTheme.FONT_BODY))
 	row.add_child(freq)
 	box.add_child(row)
 	box.add_child(HSeparator.new())

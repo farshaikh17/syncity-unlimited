@@ -3,6 +3,7 @@ extends ConfirmationDialog
 ## Shows the proposed placement before it can spend any money.
 
 signal build_confirmed(service_id: String, tile: Vector2i)
+signal bulldoze_confirmed(rect: Rect2i)
 signal cancelled()
 
 const BENEFIT_LABELS: Dictionary = {
@@ -17,6 +18,7 @@ const BENEFIT_LABELS: Dictionary = {
 
 var _service_id: String
 var _tile: Vector2i
+var _bulldoze_rect: Rect2i
 
 
 func _ready() -> void:
@@ -32,6 +34,8 @@ func _ready() -> void:
 
 
 func present(service_id: String, tile: Vector2i, result: Dictionary) -> void:
+	_bulldoze_rect = Rect2i()
+	ok_button_text = "Build"
 	_service_id = service_id
 	_tile = tile
 	title = "Build " + str(result.get("name", "building"))
@@ -50,7 +54,23 @@ func present(service_id: String, tile: Vector2i, result: Dictionary) -> void:
 	get_cancel_button().grab_focus()
 
 
+func present_bulldoze(rect: Rect2i, clearance: int) -> void:
+	_service_id = ""
+	_bulldoze_rect = rect
+	title = "Confirm demolition"
+	ok_button_text = "Demolish"
+	# The current bulldoze command refunds nothing. Its only charge is full-landfill clearance.
+	dialog_text = "Remove the selected %d tiles? Buildings and infrastructure may be demolished.\nRefund  %s\nClearance cost  %s" % [rect.get_area(), UiTheme.money(0), UiTheme.money(clearance)]
+	popup_centered(Vector2i(460, 0))
+	get_cancel_button().grab_focus()
+
+
 func _confirm() -> void:
+	if _bulldoze_rect.has_area():
+		var rect: Rect2i = _bulldoze_rect
+		_bulldoze_rect = Rect2i()
+		bulldoze_confirmed.emit(rect)
+		return
 	if _service_id.is_empty():
 		return
 	var service_id: String = _service_id
@@ -59,8 +79,9 @@ func _confirm() -> void:
 
 
 func _cancel() -> void:
-	if _service_id.is_empty():
+	if _service_id.is_empty() and not _bulldoze_rect.has_area():
 		return
 	_service_id = ""
+	_bulldoze_rect = Rect2i()
 	hide()
 	cancelled.emit()

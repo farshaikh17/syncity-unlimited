@@ -167,7 +167,9 @@ static func _test_window(assert_fn: Callable) -> void:
 	assert_fn.call(not panel.get_window_control().visible, "The window opens for junctions only")
 	panel.show_junction(MID)
 	assert_fn.call(panel.get_window_control().visible, "Clicking a junction opens its lanes")
+	var row_count: int = panel._rows.get_child_count()
 	panel.change_lane(3, 0)
+	assert_fn.call(panel._rows.get_child_count() == row_count, "Changing a lane replaces old controls immediately without duplicate rows")
 	assert_fn.call(LaneControl.lanes(rg, MID, LaneControl.arms(rg, MID), 3) == [RIGHT_ONLY, A | R], "A click moves a lane on to its next arrows")
 	assert_fn.call(not rg.may_turn(MID, rg.get_edge_for_tile(Vector2i(16, 20)), rg.get_edge_for_tile(Vector2i(20, 16))), "Which can forbid a turn")
 	for _i: int in range(6):

@@ -36,3 +36,47 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(UiTheme.get_theme().default_font == UiTheme.FONT_FILE and UiTheme.FONT_FILE.resource_path.ends_with("SpaceGrotesk-Regular.ttf"), "Approved font is the shared UI default")
 	assert_fn.call(Licences.text().contains("The Space Grotesk Project Authors"), "Approved font licence is included in game credits")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+	# The 1280x720 canvas stretch must not make all three sizes identical.
+	for resolution: Vector2 in [Vector2(1280, 720), Vector2(1366, 768), Vector2(1920, 1080), Vector2(2560, 1440)]:
+		var fit: float = minf(resolution.x / 1280.0, resolution.y / 720.0)
+		var small: float = fit * GameSettings.interface_content_scale(resolution, 75)
+		var medium: float = fit * GameSettings.interface_content_scale(resolution, 100)
+		var big: float = fit * GameSettings.interface_content_scale(resolution, 125)
+		assert_fn.call(small < medium and medium < big and big <= fit, "Access: distinct sizes fit " + str(resolution))
+		assert_fn.call(small <= 0.75 and medium <= 1.0 and big <= 1.25, "Access: physical size is not inflated by canvas stretch at " + str(resolution))
+	for percent: int in [75, 150]:
+		s.ui_scale_percent = percent
+		s.save_to_file(path)
+		back.load_from_file(path)
+		assert_fn.call(back.ui_scale_percent == percent, "Access: Small and legacy Largest persist (" + str(percent) + ")")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var existed: bool = FileAccess.file_exists(GameSettings.DEFAULT_PATH)
+	var original: PackedByteArray = FileAccess.get_file_as_bytes(GameSettings.DEFAULT_PATH) if existed else PackedByteArray()
+	var menu: MainMenu = MainMenu.new()
+	menu.setup(plain)
+	menu._open("settings")
+	assert_fn.call(menu._settings_section == "Interface", "Access: Settings opens on the Interface size page")
+	for section: String in MainMenu.SETTINGS_SECTIONS:
+		var tab: Button = menu._settings_buttons[section]
+		tab.pressed.emit()
+		var only_selected: bool = true
+		for other: String in MainMenu.SETTINGS_SECTIONS:
+			only_selected = only_selected and (menu._settings_pages[other] as Control).visible == (other == section)
+			only_selected = only_selected and (menu._settings_buttons[other] as Button).button_pressed == (other == section)
+		assert_fn.call(only_selected and tab.focus_mode == Control.FOCUS_ALL, "Access: " + section + " opens exclusively from its keyboard-accessible sidebar button")
+	menu._settings_buttons["Interface"].pressed.emit()
+	for choice: String in ["Small", "Medium", "Big"]:
+		var button: Button = menu.find_child("InterfaceSize" + choice, true, false) as Button
+		assert_fn.call(button != null, "Access: settings offers " + choice)
+		if button != null:
+			button.pressed.emit()
+			assert_fn.call(plain.ui_scale_percent == {"Small": 75, "Medium": 100, "Big": 125}[choice], "Access: applying " + choice + " updates the setting")
+	back.load_from_file()
+	assert_fn.call(back.ui_scale_percent == 125, "Access: settings selection is persisted")
+	menu.free()
+	if existed:
+		var restore: FileAccess = FileAccess.open(GameSettings.DEFAULT_PATH, FileAccess.WRITE)
+		restore.store_buffer(original)
+	else:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(GameSettings.DEFAULT_PATH))

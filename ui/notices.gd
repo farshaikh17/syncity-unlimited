@@ -12,6 +12,9 @@ const REPEAT_MONTHS: int = 8
 var _world: SimWorld
 var _box: VBoxContainer
 var _window: Control
+var _guide: Control
+var _build_dock_right: bool = false
+var _drawer_open: bool = false
 var _celebration: PanelContainer
 var _cash_due: bool = false
 var _month_due: int = -1 # a new month whose warnings still have to be looked for
@@ -54,27 +57,28 @@ func show_notice(title: String, text: String, color: Color = UiTheme.ACCENT.ligh
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.set_meta("title", title)
 	panel.set_meta("category", category)
-	var look: StyleBoxFlat = UiTheme.dock_box(UiTheme.RADIUS_PANEL, 14.0)
+	var look: StyleBoxFlat = UiTheme.dock_box(UiTheme.RADIUS_PANEL, UiTheme.SPACE_14)
 	look.border_width_left = 3
 	look.border_color = color
 	panel.add_theme_stylebox_override("panel", look)
 	UiTheme.apply_frost(panel, UiTheme.RADIUS_PANEL, false)
 	var col: VBoxContainer = VBoxContainer.new()
-	col.add_theme_constant_override("separation", 2)
+	col.add_theme_constant_override("separation", UiTheme.SPACE_2)
 	panel.add_child(col)
 	if not category.is_empty():
-		col.add_child(UiTheme.label(category, 13, UiTheme.MUTED))
-	var headline: Label = UiTheme.label(title, 16)
+		col.add_child(UiTheme.label(category, UiTheme.FONT_SMALL, UiTheme.MUTED))
+	var headline: Label = UiTheme.label(title, UiTheme.FONT_SECTION)
 	headline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	headline.custom_minimum_size.x = 270
 	col.add_child(headline)
-	var body: Label = UiTheme.label(text, 13)
+	var body: Label = UiTheme.label(text, UiTheme.FONT_SMALL)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.custom_minimum_size = Vector2(270, 0)
 	col.add_child(body)
 	_box.add_child(panel)
 	if is_inside_tree():
 		var tween: Tween = panel.create_tween()
+		panel.set_meta("notice_tween", tween)
 		tween.tween_interval(SHOW_SECONDS)
 		if not UiTheme.reduce_motion:
 			tween.tween_property(panel, "modulate:a", 0.0, 0.6)
@@ -103,15 +107,74 @@ static func distance_from_right(window_area: Rect2, screen_width: float) -> floa
 	return screen_width - window_area.position.x + EDGE if window_area.position.x > screen_width * 0.5 or window_area.end.x >= screen_width - 2.0 * EDGE else EDGE
 
 
+## The build rail may move to either edge. Its open drawer is also reserved.
+func set_build_dock(right: bool, drawer_open: bool) -> void:
+	_build_dock_right = right
+	_drawer_open = drawer_open
+
+
+func avoid_guide(panel: Control) -> void:
+	_guide = panel
+
+
+## Rightmost available strip wide enough for a notice, after subtracting
+## the rail and any overlapping report/guide. A negative result means wait
+## until a panel closes rather than clipping a warning behind it.
+static func notice_right(screen_width: float, width: float, dock_right: bool, drawer_open: bool, obstacles: Array[Rect2]) -> float:
+	var occupied: float = UiTheme.SCREEN_EDGE + BottomToolbar.RAIL_WIDTH + BottomToolbar.DOCK_GAP
+	if drawer_open:
+		occupied += BottomToolbar.DRAWER_WIDTH + BottomToolbar.DOCK_GAP
+	var left_edge: float = EDGE if dock_right else occupied
+	var right_edge: float = screen_width - occupied if dock_right else screen_width - EDGE
+	var strips: Array[Vector2] = [Vector2(left_edge, right_edge)]
+	for obstacle: Rect2 in obstacles:
+		var next: Array[Vector2] = []
+		for strip: Vector2 in strips:
+			if obstacle.end.x + EDGE <= strip.x or obstacle.position.x - EDGE >= strip.y:
+				next.append(strip)
+			else:
+				next.append(Vector2(strip.x, minf(strip.y, obstacle.position.x - EDGE)))
+				next.append(Vector2(maxf(strip.x, obstacle.end.x + EDGE), strip.y))
+		strips = next
+	var best: float = -1.0
+	for strip: Vector2 in strips:
+		if strip.y - strip.x >= width:
+			best = maxf(best, strip.y)
+	return best
+
+
 func _place() -> void:
-	var away: float = EDGE
-	if is_instance_valid(_window) and _window.is_visible_in_tree():
-		away = distance_from_right(_window.get_global_rect(), _window.get_viewport_rect().size.x)
+	var screen: Vector2 = _box.get_viewport_rect().size
+	var width: float = maxf(298.0, _box.get_combined_minimum_size().x)
+	# The adviser chip occupies the line at y=154. Start below it, so
+	# even a three-card stack never covers its button.
+	var top: float = UiTheme.WINDOW_TOP + 122.0
+	var bottom: float = top + maxf(_box.size.y, 300.0)
+	var obstacles: Array[Rect2] = []
+	for panel: Control in [_window, _guide]:
+		if is_instance_valid(panel) and panel.is_visible_in_tree():
+			var rect: Rect2 = panel.get_global_rect()
+			if rect.position.y < bottom and rect.end.y > top:
+				obstacles.append(rect)
+	var right: float = notice_right(screen.x, width, _build_dock_right, _drawer_open, obstacles)
+	var can_show: bool = right >= 0.0
+	_box.visible = can_show
+	# Deferred warnings keep their remaining display time, rather than
+	# quietly expiring while a wide report leaves no usable strip.
+	for child: Node in _box.get_children():
+		var tween: Tween = child.get_meta("notice_tween", null) as Tween
+		if tween != null and tween.is_valid():
+			if can_show and not tween.is_running():
+				tween.play()
+			elif not can_show and tween.is_running():
+				tween.pause()
+	if not can_show:
+		return
+	var away: float = screen.x - right
 	if not is_equal_approx(_box.offset_right, -away):
 		_box.offset_left += -away - _box.offset_right
 		_box.offset_right = -away
-		# Beside an open window the messages would cover the short line under the clock, so they start below it.
-		_box.offset_top = UiTheme.WINDOW_TOP + (44.0 if away > EDGE else 0.0)
+	_box.offset_top = top
 
 
 func _on_fire(building_id: int) -> void:
@@ -134,21 +197,21 @@ func _on_milestone(id: String, title: String) -> void:
 	_dismiss_celebration()
 	_celebration = PanelContainer.new()
 	_celebration.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var glass: StyleBoxFlat = UiTheme.window_box(12)
+	var glass: StyleBoxFlat = UiTheme.window_box(UiTheme.SPACE_12)
 	glass.border_width_top = 2
 	glass.border_color = Color(UiTheme.AMBER, 0.85)
 	_celebration.add_theme_stylebox_override("panel", glass)
 	var column: VBoxContainer = VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.custom_minimum_size.x = 280
-	column.add_theme_constant_override("separation", 8)
+	column.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	_celebration.add_child(column)
 	var header: HBoxContainer = HBoxContainer.new()
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(header)
 	var award: ToolIcon = ToolIcon.create("rewards", 22.0, UiTheme.AMBER)
 	header.add_child(award)
-	var title_label: Label = UiTheme.label(title, 19)
+	var title_label: Label = UiTheme.label(title, UiTheme.FONT_HEADING_LARGE)
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title_label)
 	var close_button: Button = UiTheme.close_button(_dismiss_celebration)
@@ -157,10 +220,10 @@ func _on_milestone(id: String, title: String) -> void:
 
 	var items: Array[Dictionary] = _unlock_items(keys)
 	if not items.is_empty():
-		column.add_child(UiTheme.label("Available to build", 13, UiTheme.MUTED))
+		column.add_child(UiTheme.label("Available to build", UiTheme.FONT_SMALL, UiTheme.MUTED))
 		var previews: HBoxContainer = HBoxContainer.new()
 		previews.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		previews.add_theme_constant_override("separation", 6)
+		previews.add_theme_constant_override("separation", UiTheme.SPACE_6)
 		column.add_child(previews)
 		for i: int in range(mini(items.size(), 3)):
 			var item: Dictionary = items[i]
@@ -172,17 +235,18 @@ func _on_milestone(id: String, title: String) -> void:
 			var picture: CardPicture = CardPicture.create(CardPicture.id_of(item))
 			picture.custom_minimum_size.y = 48
 			tile.add_child(picture)
-			var name: Label = UiTheme.label(str(item["label"]), 13)
+			var name: Label = UiTheme.label(str(item["label"]), UiTheme.FONT_SMALL)
 			name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			tile.add_child(name)
 		if items.size() > 3:
-			column.add_child(UiTheme.label("+ %d more in the build menu" % (items.size() - 3), 13, UiTheme.MUTED))
+			column.add_child(UiTheme.label("+ %d more in the build menu" % (items.size() - 3), UiTheme.FONT_SMALL, UiTheme.MUTED))
 	while _box.get_child_count() >= MAX_SHOWN:
 		var oldest: Node = _box.get_child(0)
 		_box.remove_child(oldest)
 		oldest.queue_free()
 	_box.add_child(_celebration)
 	var tween: Tween = _celebration.create_tween()
+	_celebration.set_meta("notice_tween", tween)
 	if not UiTheme.reduce_motion:
 		_celebration.modulate.a = 0.0
 		tween.tween_property(_celebration, "modulate:a", 1.0, 0.20)
@@ -310,7 +374,7 @@ static func find_warnings(world: SimWorld) -> Array[Dictionary]:
 		}
 		out.append({"id": "age_needs", "title": "%s need more support" % age_group.capitalize(), "text": advice[age_group]})
 	if world.civics.garbage_stress > 0.25:
-		out.append({"id": "garbage", "title": "Garbage is piling up", "text": "Nobody collects all of it. Build a landfill away from homes, or a recycling centre."})
+		out.append({"id": "rubbish", "title": "Garbage is piling up", "text": "Nobody collects all of it. Build a landfill away from homes, or a recycling centre."})
 	elif world.options.resources_run_out and world.services.active_landfills().any(
 		func(site: Dictionary) -> bool: return world.services.landfill_fraction(site) >= 0.75
 	):

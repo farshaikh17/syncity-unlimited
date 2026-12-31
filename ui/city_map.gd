@@ -78,7 +78,7 @@ func _set_mode(mode: InfoViewOverlay.ViewMode) -> void:
 			_views.select(i)
 			break
 	var view: Dictionary = InfoViewBar.VIEWS[_views.selected]
-	_map_btn.tooltip_text = "Map views (V): " + str(view["label"])
+	_map_btn.tooltip_text = "Map views: " + str(view["label"])
 	_legend.text = str(view["text"]) if mode != InfoViewOverlay.ViewMode.NONE else "Click or drag the map to move the camera."
 	for child: Node in _legend_key.get_children():
 		_legend_key.remove_child(child)
@@ -90,7 +90,7 @@ func _set_mode(mode: InfoViewOverlay.ViewMode) -> void:
 		swatch.custom_minimum_size = Vector2(12, 12)
 		swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(swatch)
-		row.add_child(UiTheme.label(str(entry[1]), 13))
+		row.add_child(UiTheme.label(str(entry[1]), UiTheme.FONT_SMALL))
 		_legend_key.add_child(row)
 	# Never publish a texture with rows from two different views.
 	_row = 0
@@ -121,6 +121,31 @@ func is_painting() -> bool:
 
 func is_map_open() -> bool:
 	return _map_panel != null and _map_panel.visible
+
+
+## Keep the map clear of the rail and its open drawer, without moving its bottom button.
+func set_build_dock(right: bool, drawer_open: bool) -> void:
+	if _map_panel == null:
+		return
+	var edge: float = UiTheme.SCREEN_EDGE
+	var away: float = edge
+	if not right:
+		away += BottomToolbar.RAIL_WIDTH + BottomToolbar.DOCK_GAP
+		if drawer_open:
+			away += BottomToolbar.DRAWER_WIDTH + BottomToolbar.DOCK_GAP
+	var width: float = maxf(_map_panel.size.x, _map_panel.get_combined_minimum_size().x)
+	_map_panel.offset_left = away
+	_map_panel.offset_right = away + width
+
+
+func get_window_control() -> Control:
+	return _map_panel
+
+
+func close() -> void:
+	if _map_panel != null:
+		_map_panel.hide()
+		_paint_button()
 
 
 func toggle_map() -> void:
@@ -191,6 +216,25 @@ static func tile_color(world: SimWorld, tile: Vector2i) -> Color:
 	return LAND.lightened(clampf(world.terrain.get_tile_height(tile.x, tile.y) / 160.0, 0.0, 0.35))
 
 
+## A small, real top-down map of the saved city, independent of the selected
+## information overlay or camera. Keep the save header small on large maps.
+static func save_thumbnail(world: SimWorld) -> PackedByteArray:
+	var width: int = mini(world.width, 128)
+	var height: int = mini(world.height, 128)
+	var image: Image = Image.create(width, height, false, Image.FORMAT_RGB8)
+	for y: int in range(height):
+		for x: int in range(width):
+			var tile: Vector2i = Vector2i(x * world.width / width, y * world.height / height)
+			image.set_pixel(x, y, tile_color(world, tile))
+	for group: Dictionary in [world.services.service_buildings, world.utilities.utility_buildings] as Array[Dictionary]:
+		for building: Variant in group.values():
+			var b: Dictionary = building
+			var start: Vector2 = Vector2(b["origin"]) * Vector2(width, height) / Vector2(world.width, world.height)
+			var end: Vector2 = (Vector2(b["origin"]) + Vector2(b["size"])) * Vector2(width, height) / Vector2(world.width, world.height)
+			image.fill_rect(Rect2i(Vector2i(start.floor()), Vector2i(end.ceil() - start.floor())).intersection(Rect2i(0, 0, width, height)), PUBLIC)
+	return image.save_png_to_buffer()
+
+
 func _paint_public_buildings() -> void:
 	for group: Dictionary in [_world.services.service_buildings, _world.utilities.utility_buildings] as Array[Dictionary]:
 		for b_v: Variant in group.values():
@@ -249,7 +293,7 @@ func _build_ui() -> void:
 	var edge: float = UiTheme.SCREEN_EDGE
 
 	# Floating "Map" button at bottom left (matches Daylight mockup).
-	var btn_pair: Array = UiTheme.make_frosted_panel(8.0, 8.0, 8.0, 8.0, UiTheme.RADIUS_PANEL, false)
+	var btn_pair: Array = UiTheme.make_frosted_panel(UiTheme.SPACE_8, UiTheme.SPACE_8, UiTheme.SPACE_8, UiTheme.SPACE_8, UiTheme.RADIUS_PANEL, false)
 	_button_panel = btn_pair[0] as PanelContainer
 	var btn_body: MarginContainer = btn_pair[1] as MarginContainer
 	_button_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -257,7 +301,7 @@ func _build_ui() -> void:
 	_button_panel.offset_left = edge
 	_button_panel.offset_bottom = -edge
 	add_child(_button_panel)
-	_map_btn = UiTheme.icon_button("views", "Map", toggle_map, "Open the city map and map views (V)", true, 24.0)
+	_map_btn = UiTheme.icon_button("views", "Map", toggle_map, "Open the city map and map views", true, 24.0)
 	_map_btn.toggle_mode = true
 	_map_btn.custom_minimum_size = Vector2(62, 46)
 	UiTheme.flat(_map_btn)
@@ -282,28 +326,35 @@ func _build_ui() -> void:
 	_picture.tooltip_text = "Click to go there"
 	_picture.picked.connect(_go_to)
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	row.add_theme_constant_override("separation", UiTheme.SPACE_12)
 	map_body.add_child(row)
 	_picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_picture)
 	var controls: VBoxContainer = VBoxContainer.new()
 	controls.custom_minimum_size.x = 210
-	controls.add_theme_constant_override("separation", 4)
+	controls.add_theme_constant_override("separation", UiTheme.SPACE_4)
 	row.add_child(controls)
-	controls.add_child(UiTheme.label("Map views", 15))
+	var header: HBoxContainer = HBoxContainer.new()
+	controls.add_child(header)
+	var heading: Label = UiTheme.label("Map views", UiTheme.FONT_EMPHASIS)
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(heading)
+	var close_button: Button = UiTheme.close_button(close)
+	close_button.name = "CloseMap"
+	header.add_child(close_button)
 	_views = OptionButton.new()
 	_views.custom_minimum_size.y = 34
 	for view: Dictionary in InfoViewBar.VIEWS:
 		_views.add_item(str(view["label"]), int(view["mode"]))
 	_views.item_selected.connect(_select_view)
 	controls.add_child(_views)
-	_legend = UiTheme.label("", 13, UiTheme.MUTED)
+	_legend = UiTheme.label("", UiTheme.FONT_SMALL, UiTheme.MUTED)
 	_legend.custom_minimum_size.x = 210
 	_legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	controls.add_child(_legend)
 	_legend_key = VBoxContainer.new()
 	controls.add_child(_legend_key)
-	controls.add_child(UiTheme.label("Time of day", 13))
+	controls.add_child(UiTheme.label("Time of day", UiTheme.FONT_SMALL))
 	var time: HBoxContainer = HBoxContainer.new()
 	controls.add_child(time)
 	for entry: Array in [["Day", "noon"], ["Night", "night"], ["Auto", "cycle"]]:

@@ -22,6 +22,8 @@ var _advanced_new: bool = false
 var _region_mode: bool = true
 ## The options of the city being played, set by main; empty without a city.
 var city_options: Callable
+## Snapshot of the current city for the Save and Load page.
+var current_save_info: Callable
 signal city_option_changed(key: String, value: Variant)
 signal load_city_requested(path: String)
 signal checkpoint_requested(label: String)
@@ -40,9 +42,7 @@ signal closed()
 
 const CITY_NAMES: Array[String] = ["Riverbend", "Oakhaven", "Silverlake", "Maple Falls", "Brightwater", "Stonebridge", "Westmere", "Clearhill", "Fairview", "Pinecrest"]
 ## How wide each page is, in a screen of 1280.
-const PAGE_WIDTHS: Dictionary = {"home": 340.0, "new": 1120.0, "samples": 560.0, "options": 520.0, "load": 560.0, "settings": 820.0, "controls": 820.0, "help": 680.0, "mods": 680.0, "ai": 680.0, "music": 560.0, "credits": 760.0}
-## AI player menu is hidden
-const SHOW_AI_MENU: bool = false
+const PAGE_WIDTHS: Dictionary = {"home": 340.0, "new": 1120.0, "samples": 560.0, "options": 520.0, "load": 680.0, "settings": 940.0, "controls": 820.0, "help": 680.0, "mods": 680.0, "ai": 680.0, "music": 560.0, "credits": 760.0}
 const COLUMN_GAP: int = 24
 const PAGE_INSET: float = 20.0
 const REGION_CARD_WIDTH: float = 264.0
@@ -82,6 +82,10 @@ var _sample_preview: Texture2D
 var _settings_section: String = "Interface"
 var _applying_note: Label
 var _applying: bool = false
+const SETTINGS_SECTIONS: Array[String] = ["Display", "Interface", "Audio", "Controls", "Gameplay"]
+var _controls_from_settings: bool = false
+var _settings_pages: Dictionary = {}
+var _settings_buttons: Dictionary = {}
 
 var _seed: int = 42
 var _map_size: int = 256
@@ -164,13 +168,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif kev.keycode == KEY_ESCAPE and is_open():
 		if _page != "home":
-			_open("settings" if _page == "music" or _page == "credits" else ("new" if _page == "samples" else "home"))
+			_open("settings" if _page == "music" or _page == "credits" or (_page == "controls" and _controls_from_settings) else ("new" if _page == "samples" else "home"))
 		elif not _is_start:
 			close()
 		get_viewport().set_input_as_handled()
 
 
 func _open(page: String) -> void:
+	if page == "controls":
+		_controls_from_settings = _page == "settings"
 	var was_open: bool = is_open()
 	_root.visible = true
 	_message = ""
@@ -346,8 +352,8 @@ func _build_region_home_page() -> void:
 	more.custom_minimum_size = Vector2(76, 38)
 	card.add_child(more)
 	var popup: PopupMenu = more.get_popup()
-	var pages: Array = ["mods", "help", "controls"] if !SHOW_AI_MENU else ["mods", "ai", "help", "controls"]
-	var labels: Array = ["Mods", "Help", "Controls"] if !SHOW_AI_MENU else ["Mods", "AI Player", "Help", "Controls"]
+	var pages: Array = ["mods", "help", "controls"] if not FeatureAvailability.AI_PLAYER_MENU_VISIBLE else ["mods", "ai", "help", "controls"]
+	var labels: Array = ["Mods", "Help", "Controls"] if not FeatureAvailability.AI_PLAYER_MENU_VISIBLE else ["Mods", "AI Player", "Help", "Controls"]
 	for i: int in range(pages.size()):
 		popup.add_item(labels[i], i)
 	popup.id_pressed.connect(func(id: int) -> void: _open(pages[id]))
@@ -403,7 +409,7 @@ func _build_home_page() -> void:
 			cheats_requested.emit())
 	_big_button("Settings", func() -> void: _open("settings"))
 	_big_button("Mods", func() -> void: _open("mods"))
-	if SHOW_AI_MENU:
+	if FeatureAvailability.AI_PLAYER_MENU_VISIBLE:
 		_big_button("AI Player", func() -> void: _open("ai"))
 	_big_button("Help", func() -> void: _open("help"))
 	_big_button("Controls", func() -> void: _open("controls"))
@@ -743,12 +749,18 @@ func _build_samples_page() -> void:
 
 
 func _build_load_page() -> void:
-	_head("Load City")
+	_head("Load City" if _is_start else "Save and Load City")
 	if not _is_start:
+		if current_save_info.is_valid():
+			var current: Dictionary = current_save_info.call()
+			_save_card(_body, current, "Current: " + str(current.get("name", _playing_name())), "Save City", func() -> void: save_requested.emit())
+		else:
+			_big_button("Save City", func() -> void: save_requested.emit())
 		_big_button("Checkpoints of this city", func() -> void: _open("checkpoints"))
 	if FileAccess.file_exists(SaveFiles.RESIDENTIAL_SAMPLE):
 		_big_button("Open Alder Vale (sample city)", func() -> void: load_city_requested.emit(SaveFiles.RESIDENTIAL_SAMPLE))
 	var entries: Array[Dictionary] = SaveFiles.list()
+	_body.add_child(_note("The last %d automatic copies of each city are kept separately from your named saves." % SaveFiles.AUTOSAVE_HISTORY_KEPT))
 	if entries.is_empty():
 		_body.add_child(UiTheme.label("No saved cities yet.", 15, UiTheme.MUTED))
 		return
@@ -761,24 +773,80 @@ func _build_load_page() -> void:
 	scroll.add_child(box)
 	for entry: Dictionary in entries:
 		var path: String = str(entry["path"])
-		var text: String = str(entry.get("name", "City")) + ("  (saved automatically)" if bool(entry["is_auto"]) else "")
-		var details: String = _local_time(float(entry.get("saved_at", 0.0)))
-		if entry.has("population"):
-			details = "%s people  ·  %s  ·  %s" % [UiTheme.number(int(entry["population"])), UiTheme.money(int(entry["funds"])), details]
-		var btn: Button = UiTheme.button("", func() -> void: load_city_requested.emit(path), "Load " + text)
-		btn.set_meta("label", text)
-		btn.custom_minimum_size = Vector2(0, 58)
-		var words: VBoxContainer = VBoxContainer.new()
-		words.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		words.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 9)
-		words.alignment = BoxContainer.ALIGNMENT_CENTER
-		words.add_theme_constant_override("separation", 2)
-		btn.add_child(words)
-		for label: Label in [UiTheme.label(text, 16), UiTheme.label(details, 13, UiTheme.MUTED)]:
-			label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			words.add_child(label)
-		box.add_child(btn)
+		var title: String = str(entry.get("name", "City")) + (" (auto)" if bool(entry["is_auto"]) else "")
+		_save_card(box, entry, title, "Load", func() -> void: load_city_requested.emit(path), "load")
+
+
+## The actual saved map, not a generic picture. Older files have no thumbnail
+## and deliberately show that fact instead of presenting an unrelated city.
+func _save_card(parent: VBoxContainer, entry: Dictionary, title: String, action: String, callback: Callable, remove_page: String = "") -> void:
+	var panel: PanelContainer = PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.WINDOW_BG, 0, 8))
+	parent.add_child(panel)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	panel.add_child(row)
+	var picture: TextureRect = TextureRect.new()
+	picture.custom_minimum_size = Vector2(88, 72)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.tooltip_text = "Map of this city"
+	var png: PackedByteArray = entry.get("thumbnail", PackedByteArray())
+	var image: Image = Image.new()
+	if not png.is_empty() and image.load_png_from_buffer(png) == OK:
+		picture.texture = ImageTexture.create_from_image(image)
+		row.add_child(picture)
+	else:
+		var missing: Label = UiTheme.label("No map\npicture", 12, UiTheme.MUTED)
+		missing.custom_minimum_size = picture.custom_minimum_size
+		missing.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		missing.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(missing)
+		picture.free()
+	var words: VBoxContainer = VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(words)
+	var name_label: Label = UiTheme.label(title, 16)
+	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_label.tooltip_text = title
+	words.add_child(name_label)
+	var details: String = _local_time(float(entry.get("saved_at", 0.0)))
+	if entry.has("population"):
+		words.add_child(UiTheme.label("%s people  ·  %s" % [UiTheme.number(int(entry["population"])), UiTheme.money(int(entry["funds"]))], 13, UiTheme.MUTED))
+		details = "%s  ·  %s" % [UiTheme.date_text(int(entry.get("month", 0))), details]
+	var date: Label = UiTheme.label(details, 12, UiTheme.MUTED)
+	date.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	words.add_child(date)
+	var actions: VBoxContainer = VBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(actions)
+	actions.add_child(UiTheme.button(action, callback, action + " " + title))
+	if not remove_page.is_empty():
+		actions.add_child(UiTheme.button("Delete", func() -> void: _confirm_delete_save(str(entry["path"]), title, remove_page), "Delete " + title))
+
+
+func _confirm_delete_save(path: String, title: String, page: String) -> void:
+	var dialog: ConfirmationDialog = ConfirmationDialog.new()
+	dialog.title = "Delete saved city?"
+	dialog.dialog_text = "Delete %s? This saved copy cannot be restored." % title
+	dialog.ok_button_text = "Delete"
+	dialog.cancel_button_text = "Cancel"
+	dialog.theme = UiTheme.get_theme()
+	add_child(dialog)
+	dialog.confirmed.connect(func() -> void:
+		var error: Error = DirAccess.remove_absolute(path)
+		dialog.hide()
+		dialog.queue_free()
+		_open(page)
+		if error != OK:
+			show_message("Could not delete this saved copy."))
+	var dismiss: Callable = func() -> void:
+		dialog.hide()
+		dialog.queue_free()
+	dialog.canceled.connect(dismiss)
+	dialog.close_requested.connect(dismiss)
+	dialog.popup_centered(Vector2i(440, 0))
 
 
 ## Moments of the city being played that can be gone back to.
@@ -802,19 +870,8 @@ func _build_checkpoints_page() -> void:
 		box.add_child(_note("Nothing kept yet."))
 	for entry: Dictionary in entries:
 		var path: String = str(entry["path"])
-		var row: HBoxContainer = HBoxContainer.new()
-		box.add_child(row)
-		var text: String = str(entry.get("name", "City")) + ("  (kept by the game)" if bool(entry["is_auto"]) else "")
-		var details: String = "%s people  ·  %s  ·  %s" % [UiTheme.number(int(entry.get("population", 0))), UiTheme.money(int(entry.get("funds", 0))), _local_time(float(entry.get("saved_at", 0.0)))]
-		var go: Button = UiTheme.button("%s\n%s" % [text, details], func() -> void: load_city_requested.emit(path), "Go back to this moment")
-		go.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		go.clip_text = true
-		go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		go.custom_minimum_size = Vector2(0, 56)
-		row.add_child(go)
-		row.add_child(UiTheme.button("Remove", func() -> void:
-			DirAccess.remove_absolute(path)
-			_open("checkpoints")))
+		var title: String = str(entry.get("name", "City")) + (" (kept by the game)" if bool(entry["is_auto"]) else "")
+		_save_card(box, entry, title, "Load", func() -> void: load_city_requested.emit(path), "checkpoints")
 
 
 ## Whose work is in the game and the licences that have to travel with it.
@@ -841,56 +898,61 @@ func set_applying(on: bool) -> void:
 
 func _build_settings_page() -> void:
 	_update_support_surface()
-	_head("Settings")
+	var header: HBoxContainer = _row()
+	var back: Button = UiTheme.icon_button("back", "Back", func() -> void: _open("home"), "Back (Esc)")
+	back.custom_minimum_size = Vector2(36, 36)
+	header.add_child(back)
+	var title: Label = UiTheme.label("Settings", 26)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	header.add_child(UiTheme.close_button(func() -> void:
+		if _is_start:
+			_open("home")
+		else:
+			close()))
 	_applying_note = UiTheme.label("Applying…", 13, UiTheme.WARN)
 	_applying_note.visible = _applying
 	_body.add_child(_applying_note)
 	if not _root.resized.is_connected(_center_settings_page):
 		_root.resized.connect(_center_settings_page, CONNECT_DEFERRED)
 	var page_body: VBoxContainer = _body
-	var layout: HBoxContainer = _row()
-	layout.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	layout.add_theme_constant_override("separation", 18)
-	var tabs: VBoxContainer = VBoxContainer.new()
-	tabs.custom_minimum_size.x = 168.0
-	layout.add_child(tabs)
-	for section: String in ["Display", "Interface", "Audio", "Controls", "Gameplay"]:
-		var button: Button = UiTheme.button(section, func() -> void:
-			_settings_section = section
-			_show_page("settings"))
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.custom_minimum_size.y = 40
-		button.toggle_mode = true
-		button.set_pressed_no_signal(section == _settings_section)
-		tabs.add_child(button)
+	var split: HBoxContainer = _row()
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	split.add_theme_constant_override("separation", 16)
+	var sidebar: VBoxContainer = VBoxContainer.new()
+	sidebar.custom_minimum_size.x = 164.0
+	sidebar.add_theme_constant_override("separation", 8)
+	split.add_child(sidebar)
+	split.add_child(VSeparator.new())
 	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	layout.add_child(scroll)
-	_body = VBoxContainer.new()
-	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body.add_theme_constant_override("separation", 10)
-	scroll.add_child(_body)
-	match _settings_section:
-		"Display":
-			_settings_display()
-		"Audio":
-			_settings_audio()
-		"Controls":
-			_body.add_child(UiTheme.label("Keyboard and mouse", 21))
-			_body.add_child(UiTheme.button("All controls and shortcuts", func() -> void: _open("controls")))
-			_settings_camera()
-		"Gameplay":
-			_body.add_child(UiTheme.label("Gameplay", 21))
-			_check("Show the guide in new cities", settings.show_guide, func(on: bool) -> void: settings.show_guide = on)
-		_:
-			_settings_interface()
-	_body = page_body
-
-
-func _settings_display() -> void:
-	_body.add_child(UiTheme.label("Display", 21))
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	split.add_child(scroll)
+	var content: VBoxContainer = VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(content)
+	_settings_pages.clear()
+	_settings_buttons.clear()
+	for section: String in SETTINGS_SECTIONS:
+		var tab: Button = UiTheme.button(section, func() -> void:
+			_select_settings_section(section)
+			scroll.scroll_vertical = 0)
+		tab.name = "SettingsSection" + section
+		tab.toggle_mode = true
+		tab.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		tab.custom_minimum_size.y = 44.0
+		sidebar.add_child(tab)
+		_settings_buttons[section] = tab
+		var section_page: VBoxContainer = VBoxContainer.new()
+		section_page.name = "SettingsPage" + section
+		section_page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		section_page.add_theme_constant_override("separation", 16)
+		content.add_child(section_page)
+		_settings_pages[section] = section_page
+	_body = _settings_pages["Display"]
+	_body.add_child(UiTheme.label("Display settings", 21))
 	_body.add_child(UiTheme.label("Quality preset", 14, UiTheme.MUTED))
 	var quality: OptionButton = _options(SpeedTest.PRESETS, int(settings.quality_preset))
 	quality.tooltip_text = "Lower presets reduce rendering detail for slower computers"
@@ -905,33 +967,48 @@ func _settings_display() -> void:
 		settings.day_night_enabled = TIME_IDS[idx] == "cycle"
 		_commit_settings())
 	_check("Full screen", settings.fullscreen, func(on: bool) -> void: settings.fullscreen = on)
+	_body.add_child(UiTheme.label("Window size (when not full screen)", 14, UiTheme.MUTED))
+	var window_labels: Array[String] = ["Maximized"]
+	for i: int in range(1, GameSettings.WINDOW_SIZES.size()):
+		var requested: Vector2i = GameSettings.WINDOW_SIZES[i]
+		window_labels.append("%d × %d" % [requested.x, requested.y])
+	var window_choice: OptionButton = _options(window_labels, settings.window_size_choice)
+	window_choice.name = "WindowSizeChoice"
+	window_choice.tooltip_text = "Fits smaller monitors automatically; remembered when Full screen is on"
+	window_choice.item_selected.connect(func(idx: int) -> void:
+		settings.window_size_choice = idx
+		_commit_settings())
 	_body.add_child(UiTheme.button("Speed test: find the best quality for this computer", func() -> void: speed_test_requested.emit()))
 	_body.add_child(UiTheme.button("Credits and licences", func() -> void: _open("credits")))
-
-
-func _settings_interface() -> void:
+	_body = _settings_pages["Interface"]
 	_body.add_child(UiTheme.label("Interface customization", 21))
-	_body.add_child(UiTheme.label("Interface size", 14, UiTheme.MUTED))
-	var row: HBoxContainer = _row()
-	var group: ButtonGroup = ButtonGroup.new()
+	var size_row: HBoxContainer = _row()
+	var size_label: Label = UiTheme.label("Interface size", 16)
+	size_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	size_row.add_child(size_label)
+	var size_group: ButtonGroup = ButtonGroup.new()
 	var values: Array[int] = [75, 100, 125]
 	var labels: Array[String] = ["Small", "Medium", "Big"]
-	var choices: Array[Button] = []
+	var size_choices: Array[Button] = []
 	for i: int in range(values.size()):
 		var value: int = values[i]
 		var pick: Button = UiTheme.button(labels[i], func() -> void:
 			settings.ui_scale_percent = value
 			_commit_settings())
+		pick.name = "InterfaceSize" + labels[i]
 		pick.toggle_mode = true
-		pick.button_group = group
+		pick.button_group = size_group
 		pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		pick.custom_minimum_size.y = 38.0
-		row.add_child(pick)
+		UiTheme.enable_keyboard(pick)
+		size_row.add_child(pick)
 		pick.set_pressed_no_signal(i == (0 if settings.ui_scale_percent < 100 else (1 if settings.ui_scale_percent < 125 else 2)))
-		choices.append(pick)
-	_body.add_child(_note("Changes apply immediately. Big stays within the available window."))
+		size_choices.append(pick)
+	var size_note: Label = UiTheme.label("Changes apply immediately. Big stays within the available window.", 13, UiTheme.MUTED)
+	size_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_body.add_child(size_note)
 	_body.add_child(UiTheme.button("Reset size to Medium", func() -> void:
-		choices[1].set_pressed_no_signal(true)
+		size_choices[1].set_pressed_no_signal(true)
 		settings.ui_scale_percent = 100
 		_commit_settings()))
 	_check("Blue and orange instead of green and red", settings.colour_blind, func(on: bool) -> void: settings.colour_blind = on)
@@ -944,10 +1021,8 @@ func _settings_interface() -> void:
 		_commit_settings())
 	_check("Frosted panels", settings.frosted_panels, func(on: bool) -> void: settings.frosted_panels = on)
 	_check("Reduce motion", settings.reduce_motion, func(on: bool) -> void: settings.reduce_motion = on)
-
-
-func _settings_audio() -> void:
-	_body.add_child(UiTheme.label("Audio", 21))
+	_body = _settings_pages["Audio"]
+	_body.add_child(UiTheme.label("Audio settings", 21))
 	_check("Sounds", settings.sound, func(on: bool) -> void: settings.sound = on)
 	_check("Music", settings.music_on, func(on: bool) -> void: settings.music_on = on)
 	_body.add_child(UiTheme.button("Choose the music", func() -> void: _open("music")))
@@ -955,22 +1030,45 @@ func _settings_audio() -> void:
 	_slider("Music", settings.music_volume, func(v: float) -> void: settings.music_volume = v)
 	_slider("Street sounds", settings.ambience_volume, func(v: float) -> void: settings.ambience_volume = v)
 	_slider("Effects", settings.effects_volume, func(v: float) -> void: settings.effects_volume = v)
-
-
-func _settings_camera() -> void:
+	_body = _settings_pages["Controls"]
+	_body.add_child(UiTheme.label("Camera and controls", 21))
 	_check("Four fixed views and six zoom steps, instead of the free camera (C switches)", settings.city_view, func(on: bool) -> void: settings.city_view = on)
 	_check("Move the camera when the mouse touches the screen edge", settings.edge_pan, func(on: bool) -> void: settings.edge_pan = on)
-	_gap(8)
+	_body.add_child(UiTheme.label("Camera movement speed", 14, UiTheme.MUTED))
+	var pan_labels: Array[String] = []
+	for percent: int in GameSettings.CAMERA_PAN_PERCENTS:
+		pan_labels.append("%d%%" % percent)
+	var pan_choice: OptionButton = _options(pan_labels, maxi(0, GameSettings.CAMERA_PAN_PERCENTS.find(settings.camera_pan_percent)))
+	pan_choice.name = "CameraPanSpeed"
+	pan_choice.tooltip_text = "Speed when using the movement keys or scrolling at the screen edge"
+	pan_choice.item_selected.connect(func(idx: int) -> void:
+		settings.camera_pan_percent = GameSettings.CAMERA_PAN_PERCENTS[idx]
+		_commit_settings())
+	_body.add_child(UiTheme.button("Keyboard and mouse shortcuts", func() -> void: _open("controls")))
+	_body = _settings_pages["Gameplay"]
+	_body.add_child(UiTheme.label("Gameplay settings", 21))
+	_check("Show the guide in new cities", settings.show_guide, func(on: bool) -> void: settings.show_guide = on)
 	_body.add_child(UiTheme.button("Open the folder with saved cities and logs", CrashLog.open_folder))
+	_body = page_body
+	_select_settings_section(_settings_section)
+
+
+func _select_settings_section(section: String) -> void:
+	if not _settings_pages.has(section):
+		return
+	_settings_section = section
+	for name_part: String in SETTINGS_SECTIONS:
+		(_settings_pages[name_part] as Control).visible = name_part == section
+		(_settings_buttons[name_part] as Button).set_pressed_no_signal(name_part == section)
 
 
 func _center_settings_page() -> void:
-	if _page != "settings" or _root.size.x <= 0 or _root.size.y <= 0:
-		return
-	var target: Vector2 = Vector2(minf(820.0, _root.size.x - 2.0 * PAGE_INSET), minf(520.0, _root.size.y - 2.0 * PAGE_INSET))
-	_panel.custom_minimum_size = Vector2(target.x, 0.0)
-	_panel.size = target
-	_panel.position = (_root.size - _panel.size) * 0.5
+	if _page == "settings" and _root.size.x > 0.0 and _root.size.y > 0.0:
+		var width: float = minf(float(PAGE_WIDTHS["settings"]), _root.size.x - PAGE_INSET * 2.0)
+		var height: float = minf(660.0, _root.size.y - PAGE_INSET * 2.0)
+		_panel.custom_minimum_size.x = width
+		_panel.size = Vector2(width, height)
+		_panel.position = (_root.size - _panel.size) * 0.5
 
 
 func _build_mods_page() -> void:
@@ -1028,8 +1126,40 @@ func _build_help_page() -> void:
 
 
 func _build_controls_page() -> void:
-	_head("Controls", "settings" if _settings_section == "Controls" else "home")
-	var contents: VBoxContainer = _support_card(_support_scroll(), "Keyboard and mouse")
+	_head("Controls", "settings" if _controls_from_settings else "home")
+	var scroll_contents: VBoxContainer = _support_scroll()
+	if settings != null:
+		var binding_box: VBoxContainer = _support_card(scroll_contents, "Change shortcuts")
+		binding_box.add_child(_note("Choose an available key. Keys used by other controls are reserved. Changes are saved immediately."))
+		var bindings: GridContainer = GridContainer.new()
+		bindings.columns = 4
+		bindings.add_theme_constant_override("h_separation", 12)
+		bindings.add_theme_constant_override("v_separation", 8)
+		binding_box.add_child(bindings)
+		for action: Key in GameSettings.REBINDABLE:
+			var label: Label = UiTheme.label(str(GameSettings.REBINDABLE[action]), 14)
+			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			bindings.add_child(label)
+			var pick: OptionButton = OptionButton.new()
+			pick.name = "Shortcut_%d" % action
+			pick.custom_minimum_size = Vector2(88, 36)
+			pick.tooltip_text = str(GameSettings.REBINDABLE[action])
+			for key: Key in settings.shortcut_options(action):
+				pick.add_item(OS.get_keycode_string(key), int(key))
+			pick.select(pick.get_item_index(int(settings.shortcuts.get(str(action), action))))
+			bindings.add_child(pick)
+			pick.item_selected.connect(func(index: int) -> void:
+				if settings.rebind_shortcut(action, pick.get_item_id(index) as Key):
+					settings.apply_shortcuts()
+					_commit_settings()
+					_refresh_controls_page.call_deferred())
+		binding_box.add_child(UiTheme.button("Restore default shortcuts", func() -> void:
+			settings.shortcuts.clear()
+			settings.apply_shortcuts()
+			_commit_settings()
+			_refresh_controls_page.call_deferred()))
+	var contents: VBoxContainer = _support_card(scroll_contents, "All keyboard and mouse controls")
 	var grid := GridContainer.new()
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.columns = 4
@@ -1045,6 +1175,11 @@ func _build_controls_page() -> void:
 		action.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(action)
+
+
+func _refresh_controls_page() -> void:
+	if _page == "controls" and is_open():
+		_show_page("controls")
 
 
 func _support_scroll() -> VBoxContainer:

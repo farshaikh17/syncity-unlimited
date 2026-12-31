@@ -30,6 +30,9 @@ static func run(check: Callable) -> void:
 	w.demand_model.demand_by_cat_tier[Zones.Category.RESIDENTIAL] = [100.0,0.0,0.0]
 	w.desirability_r_layer.set_value(tile.x,tile.y,0.0)
 	check.call(str(GrowthDiagnosis.at(w,tile)["code"]) == "desirability", "Low desirability is diagnosed from the real growth threshold")
+	w.civics.garbage_stress = 1.0
+	check.call(str(GrowthDiagnosis.at(w,tile)["action"]).contains("garbage collection"), "Garbage remains an actionable growth diagnosis after renaming the visible factor")
+	w.civics.garbage_stress = 0.0
 	w.desirability_r_layer.set_value(tile.x,tile.y,255.0)
 	w.utilities.growth_room["power"] = 0
 	check.call(str(GrowthDiagnosis.at(w,tile)["code"]) == "capacity", "Connected but lacking spare capacity is distinct from no connection")
