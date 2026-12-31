@@ -170,7 +170,7 @@ func _build_ui() -> void:
 	_button.visible = false
 	root.add_child(_button)
 	_panel = PanelContainer.new()
-	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(UiTheme.SPACE_14))
 	_panel.anchor_left = 1.0
 	_panel.anchor_right = 1.0
 	_panel.anchor_top = 0.0
@@ -188,13 +188,13 @@ func _build_ui() -> void:
 			_fit_panel.call_deferred())
 	_panel.visibility_changed.connect(func() -> void:
 		if _panel.visible:
-			_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
+			_panel.add_theme_stylebox_override("panel", UiTheme.window_box(UiTheme.SPACE_14))
 			_fit_panel.call_deferred())
 	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
+	box.add_theme_constant_override("separation", UiTheme.SPACE_6)
 	box.custom_minimum_size = Vector2(400, 0)
 	_panel.add_child(box)
-	var title: Label = UiTheme.label("Cheats", 20)
+	var title: Label = UiTheme.label("Cheats", UiTheme.FONT_TITLE_SMALL)
 	title.remove_theme_color_override("font_color")
 	var header: HBoxContainer = HBoxContainer.new()
 	box.add_child(header)
@@ -203,7 +203,7 @@ func _build_ui() -> void:
 	var close_button: Button = UiTheme.close_button(close)
 	close_button.name = "CloseCheats"
 	header.add_child(close_button)
-	_eligibility = UiTheme.label("", 14, UiTheme.WARN)
+	_eligibility = UiTheme.label("", UiTheme.FONT_BODY, UiTheme.WARN)
 	_eligibility.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_eligibility)
 	_note = _quiet_label("", 13)
@@ -214,7 +214,7 @@ func _build_ui() -> void:
 	box.add_child(_scroll)
 	_actions = VBoxContainer.new()
 	_actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_actions.add_theme_constant_override("separation", 6)
+	_actions.add_theme_constant_override("separation", UiTheme.SPACE_6)
 	_scroll.add_child(_actions)
 	_resize_scroll()
 	if is_inside_tree():
@@ -257,7 +257,7 @@ func _build_ui() -> void:
 	water.add_child(UiTheme.button("River", func() -> void: _use_terrain(TerrainTools.Tool.RIVER), "Drag on the map to dig a river"))
 	_actions.add_child(water)
 	_brush_box = VBoxContainer.new()
-	_brush_box.add_theme_constant_override("separation", 4)
+	_brush_box.add_theme_constant_override("separation", UiTheme.SPACE_4)
 	var res: HBoxContainer = HBoxContainer.new()
 	res.add_child(_quiet_label("Add", 15))
 	for pair: Array in RESOURCES:

@@ -103,8 +103,8 @@ func _fill_rows(rows: Array) -> void:
 		c.queue_free()
 	for r_v: Variant in rows:
 		var r: Dictionary = r_v as Dictionary
-		_rows.add_child(UiTheme.label(str(r["label"]), 13, UiTheme.MUTED))
-		var v: Label = UiTheme.label(str(r["value"]), 13, r["color"] as Color)
+		_rows.add_child(UiTheme.label(str(r["label"]), UiTheme.FONT_SMALL, UiTheme.MUTED))
+		var v: Label = UiTheme.label(str(r["value"]), UiTheme.FONT_SMALL, r["color"] as Color)
 		v.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.custom_minimum_size = Vector2(130, 0)
 		_rows.add_child(v)
@@ -117,10 +117,10 @@ func _fill_factors(box: VBoxContainer, heading: String, factors: Array, color: C
 	box.visible = not factors.is_empty()
 	if factors.is_empty():
 		return
-	box.add_child(UiTheme.label(heading, 13, color))
+	box.add_child(UiTheme.label(heading, UiTheme.FONT_SMALL, color))
 	for f_v: Variant in factors:
 		var f: Dictionary = f_v as Dictionary
-		var l: Label = UiTheme.label("%s %s  %s" % ["+" if float(f["points"]) > 0.0 else "-", str(f["text"]), "%+d" % roundi(float(f["points"]))], 13)
+		var l: Label = UiTheme.label("%s %s  %s" % ["+" if float(f["points"]) > 0.0 else "-", str(f["text"]), "%+d" % roundi(float(f["points"]))], UiTheme.FONT_SMALL)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size = Vector2(264, 0)
 		box.add_child(l)
@@ -319,21 +319,21 @@ func _build_ui() -> void:
 	var header: HBoxContainer = HBoxContainer.new()
 	_header = header
 	vbox.add_child(header)
-	_title_label = UiTheme.label("", 18)
+	_title_label = UiTheme.label("", UiTheme.FONT_HEADING)
 	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	header.add_child(_title_label)
 	header.add_child(UiTheme.close_button(_hide))
 	# Keep the main diagnosis above the scrolling facts, even on a laptop.
 	_growth_box = VBoxContainer.new()
-	_growth_box.add_theme_constant_override("separation", 5)
+	_growth_box.add_theme_constant_override("separation", UiTheme.SPACE_5)
 	_growth_box.visible = false
 	vbox.add_child(_growth_box)
-	_growth_box.add_child(UiTheme.label("Why isn't this growing?", 15))
-	_growth_reason = UiTheme.label("", 15)
+	_growth_box.add_child(UiTheme.label("Why isn't this growing?", UiTheme.FONT_EMPHASIS))
+	_growth_reason = UiTheme.label("", UiTheme.FONT_EMPHASIS)
 	_growth_reason.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_growth_box.add_child(_growth_reason)
-	_growth_action = UiTheme.label("", 14)
+	_growth_action = UiTheme.label("", UiTheme.FONT_BODY)
 	_growth_action.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_growth_box.add_child(_growth_action)
 	_growth_box.add_child(HSeparator.new())
@@ -345,21 +345,21 @@ func _build_ui() -> void:
 	_detail_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detail_scroll.add_child(_detail_content)
 	vbox = _detail_content
-	_stop_label = UiTheme.label("", 14)
+	_stop_label = UiTheme.label("", UiTheme.FONT_BODY)
 	_stop_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_stop_label.visible = false
 	vbox.add_child(_stop_label)
-	_problem_label = UiTheme.label("", 14)
+	_problem_label = UiTheme.label("", UiTheme.FONT_BODY)
 	_problem_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(_problem_label)
 	_picture = CardPicture.create("")
 	_picture.custom_minimum_size = Vector2(0, 104)
 	vbox.add_child(_picture)
-	_body_label = UiTheme.label("", 14)
+	_body_label = UiTheme.label("", UiTheme.FONT_BODY)
 	_body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(_body_label)
 	_farm_options = VBoxContainer.new()
-	_farm_options.add_child(UiTheme.label("Farm type", 13, UiTheme.MUTED))
+	_farm_options.add_child(UiTheme.label("Farm type", UiTheme.FONT_SMALL, UiTheme.MUTED))
 	_farm_choice = OptionButton.new()
 	_farm_choice.add_item("Existing mixed farm")
 	_farm_choice.set_item_metadata(0, "")
@@ -371,7 +371,7 @@ func _build_ui() -> void:
 		if _sim_world.command_bus.set_farm_type(_selected_tile, str(_farm_choice.get_item_metadata(index))):
 			inspect_tile(_selected_tile))
 	_farm_options.add_child(_farm_choice)
-	_farm_stage = UiTheme.label("", 13, UiTheme.MUTED)
+	_farm_stage = UiTheme.label("", UiTheme.FONT_SMALL, UiTheme.MUTED)
 	_farm_stage.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_farm_options.add_child(_farm_stage)
 	_farm_options.visible = false

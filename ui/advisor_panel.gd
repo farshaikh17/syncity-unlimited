@@ -291,9 +291,9 @@ func _show_advisor(id: int) -> void:
 	_title.text = "%s, %s" % [Advisors.NAMES[id], Advisors.TITLES[id]]
 	_title.add_theme_color_override("font_color", UiTheme.TEXT)
 	_clear_list()
-	_list.add_child(UiTheme.label(MOOD_WORDS[mood], 13, UiTheme.MUTED))
+	_list.add_child(UiTheme.label(MOOD_WORDS[mood], UiTheme.FONT_SMALL, UiTheme.MUTED))
 	# Agenda: what this adviser cares about most.
-	_list.add_child(UiTheme.label("Agenda: %s" % [Advisors.AGENDA[id]], 12))
+	_list.add_child(UiTheme.label("Agenda: %s" % [Advisors.AGENDA[id]], UiTheme.FONT_CAPTION))
 	# Interruption limit: at most one proposal per PROPOSAL_MONTH_GAP game months,
 	# urgent problems excepted.
 	if s != null:
@@ -312,7 +312,7 @@ func _show_advisor(id: int) -> void:
 			limit_text = "Proposals: allowed now"
 		else:
 			limit_text = "Proposals: next in %d month(s)" % [wait]
-		_list.add_child(UiTheme.label(limit_text, 12))
+		_list.add_child(UiTheme.label(limit_text, UiTheme.FONT_CAPTION))
 	# Fire or hire the adviser.
 	if s != null:
 		if s.dismissed:
@@ -334,8 +334,8 @@ func _show_proposal_buttons(id: int) -> void:
 	if s == null or s.proposal.is_empty():
 		return
 	var prop: Dictionary = s.proposal
-	_list.add_child(UiTheme.label("Proposal: %s at %s" % [str(prop.get("what", "")), str(prop.get("where", ""))], 13))
-	_list.add_child(UiTheme.label("%s: %s" % [str(prop.get("kind", "")), str(prop.get("drawback", ""))], 12))
+	_list.add_child(UiTheme.label("Proposal: %s at %s" % [str(prop.get("what", "")), str(prop.get("where", ""))], UiTheme.FONT_SMALL))
+	_list.add_child(UiTheme.label("%s: %s" % [str(prop.get("kind", "")), str(prop.get("drawback", ""))], UiTheme.FONT_CAPTION))
 	_list.add_child(UiTheme.button("Approve", func() -> void:
 		if _advisers.approve(id, _world):
 			refresh()
@@ -418,9 +418,9 @@ func _fit_scroll(wanted: float) -> void:
 
 func _advice_row(a: Dictionary, number: int) -> Control:
 	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 5)
+	box.add_theme_constant_override("separation", UiTheme.SPACE_5)
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", UiTheme.SPACE_10)
 	box.add_child(row)
 	var adviser: int = int(a["advisor"])
 	var portrait := AdvisorPortrait.new()
@@ -437,15 +437,15 @@ func _advice_row(a: Dictionary, number: int) -> Control:
 	if number > 0:
 		role = "%d. %s" % [number, role]
 		role += " · " + MOOD_WORDS[int(a["severity"])]
-	words.add_child(UiTheme.label(role, 13, UiTheme.MUTED))
+	words.add_child(UiTheme.label(role, UiTheme.FONT_SMALL, UiTheme.MUTED))
 	var brief: Array = TIP_SUMMARIES.get(str(a["problem"]), [])
 	if brief.is_empty():
 		words.add_child(_wrapped(str(a["text"])))
 	else:
-		words.add_child(UiTheme.label(str(brief[0]), 14))
-		words.add_child(UiTheme.label(str(brief[1]), 13))
+		words.add_child(UiTheme.label(str(brief[0]), UiTheme.FONT_BODY))
+		words.add_child(UiTheme.label(str(brief[1]), UiTheme.FONT_SMALL))
 	var buttons: HBoxContainer = HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 6)
+	buttons.add_theme_constant_override("separation", UiTheme.SPACE_6)
 	var tile: Vector2i = a["tile"] as Vector2i
 	if tile != Advisors.NO_PLACE:
 		buttons.add_child(UiTheme.button("Show me", func() -> void: look_requested.emit(tile)))
@@ -468,7 +468,7 @@ func _advice_row(a: Dictionary, number: int) -> Control:
 
 
 func _wrapped(text: String) -> Label:
-	var l: Label = UiTheme.label(text, 14)
+	var l: Label = UiTheme.label(text, UiTheme.FONT_BODY)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(300, 0)
 	return l
@@ -487,7 +487,7 @@ func _build_ui() -> void:
 	_column.visible = false
 	root.add_child(_column)
 
-	var chip_pair: Array = UiTheme.make_frosted_panel(12.0, 0.0, 16.0, 0.0, UiTheme.RADIUS_PANEL, false)
+	var chip_pair: Array = UiTheme.make_frosted_panel(UiTheme.SPACE_12, UiTheme.SPACE_0, UiTheme.SPACE_16, UiTheme.SPACE_0, UiTheme.RADIUS_PANEL, false)
 	_chip = chip_pair[0] as PanelContainer
 	var chip_body: MarginContainer = chip_pair[1] as MarginContainer
 	_chip.position = Vector2(UiTheme.SCREEN_EDGE, UiTheme.SCREEN_EDGE + 64.0 + 10.0 + 56.0 + 10.0)
@@ -501,13 +501,13 @@ func _build_ui() -> void:
 			toggle_next())
 	root.add_child(_chip)
 	var chip_row: HBoxContainer = HBoxContainer.new()
-	chip_row.add_theme_constant_override("separation", 8)
+	chip_row.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	chip_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	chip_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chip_body.add_child(chip_row)
 	_chip_icon = ToolIcon.create("bulb", 20.0, UiTheme.ACCENT)
 	chip_row.add_child(_chip_icon)
-	_chip_label = UiTheme.label("Tips from your advisers", 14, UiTheme.HEADLINE)
+	_chip_label = UiTheme.label("Tips from your advisers", UiTheme.FONT_BODY, UiTheme.HEADLINE)
 	_chip_label.add_theme_font_override("font", UiTheme.FONT_BOLD)
 	_chip_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chip_row.add_child(_chip_label)
@@ -532,18 +532,18 @@ func _build_ui() -> void:
 	_all.visible = false
 	_column.add_child(_all)
 
-	var panel_pair: Array = UiTheme.make_frosted_panel(14.0, 14.0, 14.0, 14.0, UiTheme.RADIUS_PANEL, false)
+	var panel_pair: Array = UiTheme.make_frosted_panel(UiTheme.SPACE_14, UiTheme.SPACE_14, UiTheme.SPACE_14, UiTheme.SPACE_14, UiTheme.RADIUS_PANEL, false)
 	_panel = panel_pair[0] as PanelContainer
 	var panel_body: MarginContainer = panel_pair[1] as MarginContainer
 	_panel.visible = false
 	_panel.position = Vector2(UiTheme.SCREEN_EDGE, UiTheme.SCREEN_EDGE + 64.0 + 10.0 + 56.0 + 10.0 + 52.0)
 	root.add_child(_panel)
 	var vb: VBoxContainer = VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 6)
+	vb.add_theme_constant_override("separation", UiTheme.SPACE_6)
 	panel_body.add_child(vb)
 	var header: HBoxContainer = HBoxContainer.new()
 	vb.add_child(header)
-	_title = UiTheme.label("", 16)
+	_title = UiTheme.label("", UiTheme.FONT_SECTION)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_title)
 	header.add_child(UiTheme.close_button(_close))
@@ -564,7 +564,7 @@ func _build_ui() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	vb.add_child(scroll)
 	_list = VBoxContainer.new()
-	_list.add_theme_constant_override("separation", 8)
+	_list.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_list)
 

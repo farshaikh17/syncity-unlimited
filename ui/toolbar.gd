@@ -251,8 +251,8 @@ const CARDS_PER_PAGE: int = 6
 const DETAIL_WIDTH: float = 228.0
 const CARDS_PER_ROW: int = 8
 const CARD_SIZE: Vector2 = Vector2(112, 156)
-const CARD_PADDING: int = 8
-const CARD_GAP: float = 6.0
+const CARD_PADDING: int = UiTheme.SPACE_8
+const CARD_GAP: float = float(UiTheme.SPACE_6)
 ## Narrower than this the name on a card no longer fits.
 const MIN_CARD_WIDTH: float = 104.0
 ## Room on the desk for the Map button on the left, and Undo/Redo on the right.
@@ -281,7 +281,7 @@ var _dock_button_side: Button
 var _card_scroll: ScrollContainer
 const RAIL_WIDTH: float = 84.0
 const DRAWER_WIDTH: float = 322.0
-const DOCK_GAP: float = 6.0
+const DOCK_GAP: float = float(UiTheme.SPACE_6)
 signal dock_side_changed(right: bool)
 var _tray: PanelContainer
 var _tray_row: GridContainer
@@ -610,7 +610,7 @@ func _build_ui() -> void:
 	_options_scroll.follow_focus = true
 	_preview_row.add_child(_options_scroll)
 
-	var opt_pair: Array = UiTheme.make_frosted_panel(12.0, 10.0, 12.0, 10.0, UiTheme.RADIUS_PANEL, false)
+	var opt_pair: Array = UiTheme.make_frosted_panel(UiTheme.SPACE_12, UiTheme.SPACE_10, UiTheme.SPACE_12, UiTheme.SPACE_10, UiTheme.RADIUS_PANEL, false)
 	_options_panel = opt_pair[0] as PanelContainer
 	var opt_body: MarginContainer = opt_pair[1] as MarginContainer
 	_options_panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -628,7 +628,7 @@ func _build_ui() -> void:
 	_tree_options.visible = false
 	opt_body.add_child(_tree_options)
 	_farm_options = HBoxContainer.new()
-	_farm_options.add_child(UiTheme.label("Farm type", 13, UiTheme.MUTED))
+	_farm_options.add_child(UiTheme.label("Farm type", UiTheme.FONT_SMALL, UiTheme.MUTED))
 	_farm_type_choice = OptionButton.new()
 	for id: String in LivingFarms.TYPES:
 		_farm_type_choice.add_item(str(LivingFarms.TYPES[id]))
@@ -644,7 +644,7 @@ func _build_ui() -> void:
 	_options_panel.minimum_size_changed.connect(_fit_options.call_deferred)
 	_options_scroll.resized.connect(_fit_options.call_deferred)
 
-	var tray_pair: Array = UiTheme.make_frosted_panel(8.0, 8.0, 8.0, 8.0, UiTheme.RADIUS_PANEL, false)
+	var tray_pair: Array = UiTheme.make_frosted_panel(UiTheme.SPACE_8, UiTheme.SPACE_8, UiTheme.SPACE_8, UiTheme.SPACE_8, UiTheme.RADIUS_PANEL, false)
 	_tray = tray_pair[0] as PanelContainer
 	var tray_body: MarginContainer = tray_pair[1] as MarginContainer
 	_tray.custom_minimum_size.x = DRAWER_WIDTH
@@ -652,12 +652,12 @@ func _build_ui() -> void:
 	root_box.add_child(_tray)
 	_tray.visibility_changed.connect(func() -> void: cards_visibility_changed.emit(cards_are_open()))
 	var tray_box: VBoxContainer = VBoxContainer.new()
-	tray_box.add_theme_constant_override("separation", 6)
+	tray_box.add_theme_constant_override("separation", UiTheme.SPACE_6)
 	tray_body.add_child(tray_box)
 	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 4)
+	header.add_theme_constant_override("separation", UiTheme.SPACE_4)
 	tray_box.add_child(header)
-	_tray_heading = UiTheme.label("", 18)
+	_tray_heading = UiTheme.label("", UiTheme.FONT_HEADING)
 	_tray_heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_tray_heading)
 	_dock_button_side = UiTheme.button("Dock right", func() -> void:
@@ -686,19 +686,19 @@ func _build_ui() -> void:
 	_tray_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tray_row.add_theme_constant_override("v_separation", int(CARD_GAP))
 	_card_scroll.add_child(_tray_row)
-	_coming_note = UiTheme.label("", 12)
+	_coming_note = UiTheme.label("", UiTheme.FONT_CAPTION)
 	_coming_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tray_box.add_child(_coming_note)
 	_page_row = HBoxContainer.new()
 	_page_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	tray_box.add_child(_page_row)
 	_previous_page = _page_button("‹", "Previous page", -1)
-	_page_label = UiTheme.label("", 13)
+	_page_label = UiTheme.label("", UiTheme.FONT_SMALL)
 	_page_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_page_row.add_child(_page_label)
 	_next_page = _page_button("›", "Next page", 1)
 
-	var preview_pair: Array = UiTheme.make_frosted_panel(12.0, 10.0, 12.0, 10.0, UiTheme.RADIUS_PANEL, false)
+	var preview_pair: Array = UiTheme.make_frosted_panel(UiTheme.SPACE_12, UiTheme.SPACE_10, UiTheme.SPACE_12, UiTheme.SPACE_10, UiTheme.RADIUS_PANEL, false)
 	_preview_panel = preview_pair[0] as PanelContainer
 	var preview_body: MarginContainer = preview_pair[1] as MarginContainer
 	_preview_panel.size_flags_vertical = Control.SIZE_SHRINK_END
@@ -707,11 +707,11 @@ func _build_ui() -> void:
 	# scrolls when there's more text than the drawer can show.
 	var detail_column := VBoxContainer.new()
 	detail_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	detail_column.add_theme_constant_override("separation", 6)
+	detail_column.add_theme_constant_override("separation", UiTheme.SPACE_6)
 	preview_body.add_child(detail_column)
-	_info_name = UiTheme.label("", 15, UiTheme.HEADLINE)
-	_info = UiTheme.label("", 13, UiTheme.MUTED)
-	_info_stats = UiTheme.label("", 13)
+	_info_name = UiTheme.label("", UiTheme.FONT_EMPHASIS, UiTheme.HEADLINE)
+	_info = UiTheme.label("", UiTheme.FONT_SMALL, UiTheme.MUTED)
+	_info_stats = UiTheme.label("", UiTheme.FONT_SMALL)
 	_info_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	detail_column.add_child(_info_name)
 	_preview_picture = CardPicture.create("")
@@ -736,7 +736,7 @@ func _build_ui() -> void:
 	_options_panel.visibility_changed.connect(_sync_preview_visibility)
 	_sync_preview_visibility()
 
-	var dock_pair: Array = UiTheme.make_frosted_panel(4.0, 5.0, 4.0, 5.0, UiTheme.RADIUS_PANEL, false)
+	var dock_pair: Array = UiTheme.make_frosted_panel(UiTheme.SPACE_4, UiTheme.SPACE_5, UiTheme.SPACE_4, UiTheme.SPACE_5, UiTheme.RADIUS_PANEL, false)
 	_dock_panel = dock_pair[0] as PanelContainer
 	var dock_body: MarginContainer = dock_pair[1] as MarginContainer
 	_dock_panel.custom_minimum_size.x = RAIL_WIDTH
@@ -748,7 +748,7 @@ func _build_ui() -> void:
 	var row: VBoxContainer = VBoxContainer.new()
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", 2)
+	row.add_theme_constant_override("separation", UiTheme.SPACE_2)
 	rail_scroll.add_child(row)
 	for g: Dictionary in DOCK_GROUPS:
 		if str(g["id"]) == "bulldoze":
@@ -818,9 +818,9 @@ func _dock_button(g: Dictionary) -> Button:
 	UiTheme.flat(btn)
 	var box: VBoxContainer = _fill_box(btn, 4)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 4)
+	box.add_theme_constant_override("separation", UiTheme.SPACE_4)
 	box.add_child(ToolIcon.create(str(g["icon"]), 22.0, UiTheme.TEXT))
-	var lbl: Label = UiTheme.label(str(g["label"]), 12, UiTheme.TEXT)
+	var lbl: Label = UiTheme.label(str(g["label"]), UiTheme.FONT_CAPTION, UiTheme.TEXT)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(lbl)
@@ -870,7 +870,7 @@ func _fill_box(btn: Button, margin: int) -> VBoxContainer:
 	var box: VBoxContainer = VBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, margin)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_theme_constant_override("separation", 1)
+	box.add_theme_constant_override("separation", UiTheme.SPACE_1)
 	btn.add_child(box)
 	return box
 
@@ -976,7 +976,7 @@ func _make_card(item: Dictionary) -> Button:
 	var box: HBoxContainer = HBoxContainer.new()
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, CARD_PADDING)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_theme_constant_override("separation", 8)
+	box.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	btn.add_child(box)
 	UiTheme.enable_keyboard(btn)
 	var picture: CardPicture = CardPicture.create(CardPicture.id_of(item), btn.disabled)
@@ -989,14 +989,14 @@ func _make_card(item: Dictionary) -> Button:
 		lock.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 		picture.add_child(lock)
 	var words: VBoxContainer = VBoxContainer.new()
-	words.add_theme_constant_override("separation", 2)
+	words.add_theme_constant_override("separation", UiTheme.SPACE_2)
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(words)
 	# Two lines at a stable, readable size; the narrower card width is real
 	# (the grid compresses cards when a category contains many entries).
-	var title: Label = UiTheme.label(title_text, 14)
+	var title: Label = UiTheme.label(title_text, UiTheme.FONT_BODY)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1007,12 +1007,12 @@ func _make_card(item: Dictionary) -> Button:
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.add_child(title)
 	var detail: String = _short_lock(item) if btn.disabled else _price_text(item)
-	var caption: Label = UiTheme.label(detail, 12)
+	var caption: Label = UiTheme.label(detail, UiTheme.FONT_CAPTION)
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	# Price is essential. Wrap rather than hiding its tail or shrinking it
 	# into the bottom edge. Reserve both lines at the narrowest card width.
 	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	caption.custom_minimum_size.y = ceilf(UiTheme.FONT.get_height(12) * 2.0)
+	caption.custom_minimum_size.y = ceilf(UiTheme.FONT.get_height(UiTheme.FONT_CAPTION) * 2.0)
 	caption.clip_text = false
 	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.add_child(caption)
@@ -1058,7 +1058,7 @@ static func _density_badge(item: Dictionary, is_locked: bool) -> PanelContainer:
 	pill.add_theme_stylebox_override("panel", sb)
 	var d: String = str(item.get("density", ""))
 	var short_d: String = "MED" if d == "Medium" else d.to_upper()
-	var lbl: Label = UiTheme.label(short_d, 10, Color.WHITE)
+	var lbl: Label = UiTheme.label(short_d, UiTheme.FONT_BADGE, Color.WHITE)
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pill.add_child(lbl)
 	return pill

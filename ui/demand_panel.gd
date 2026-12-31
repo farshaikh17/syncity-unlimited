@@ -49,7 +49,7 @@ func toggle_visible() -> void:
 		return
 	_panel.visible = not _panel.visible
 	if _panel.visible:
-		_panel.add_theme_stylebox_override("panel", UiTheme.window_box(16))
+		_panel.add_theme_stylebox_override("panel", UiTheme.window_box(UiTheme.SPACE_16))
 		refresh()
 		_place_panel.call_deferred()
 
@@ -106,10 +106,10 @@ func refresh() -> void:
 	_body.add_child(_section("City needs"))
 	for row: Dictionary in needs_rows(_world):
 		var line: HBoxContainer = HBoxContainer.new()
-		var label: Label = UiTheme.label(str(row["name"]), 15)
+		var label: Label = UiTheme.label(str(row["name"]), UiTheme.FONT_EMPHASIS)
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(label)
-		var result: Label = UiTheme.label(str(row["value"]), 14, row["color"])
+		var result: Label = UiTheme.label(str(row["value"]), UiTheme.FONT_BODY, row["color"])
 		result.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		line.add_child(result)
 		_body.add_child(line)
@@ -117,9 +117,9 @@ func refresh() -> void:
 	_body.add_child(_section("What people want"))
 	var wants: Array[String] = people_wants(_world)
 	if wants.is_empty():
-		_body.add_child(UiTheme.label("No current unmet-needs warnings.", 13, UiTheme.MUTED))
+		_body.add_child(UiTheme.label("No current unmet-needs warnings.", UiTheme.FONT_SMALL, UiTheme.MUTED))
 	for want: String in wants:
-		var line: Label = UiTheme.label("• " + want, 13)
+		var line: Label = UiTheme.label("• " + want, UiTheme.FONT_SMALL)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_body.add_child(line)
 	if _show_details:
@@ -127,43 +127,43 @@ func refresh() -> void:
 
 
 func _section(caption: String) -> Label:
-	return UiTheme.label(caption.to_upper(), 12, UiTheme.WARN)
+	return UiTheme.label(caption.to_upper(), UiTheme.FONT_CAPTION, UiTheme.WARN)
 
 
 func _append_details(d: DemandModel) -> void:
 	var stage: int = GrowthSystem.max_stage_now(_world)
-	_body.add_child(UiTheme.label("The city is a %s. Buildings can grow to stage %d of 8." % [STAGE_NAMES[clampi(stage, 1, 8)], stage], 14, UiTheme.MUTED))
+	_body.add_child(UiTheme.label("The city is a %s. Buildings can grow to stage %d of 8." % [STAGE_NAMES[clampi(stage, 1, 8)], stage], UiTheme.FONT_BODY, UiTheme.MUTED))
 	if not d.held_back.is_empty():
 		for note: String in held_back_notes(d):
-			var warn: Label = UiTheme.label("Growth is held back. " + note, 14, UiTheme.WARN)
+			var warn: Label = UiTheme.label("Growth is held back. " + note, UiTheme.FONT_BODY, UiTheme.WARN)
 			warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			warn.custom_minimum_size = Vector2(560, 0)
 			_body.add_child(warn)
-	_body.add_child(UiTheme.label("Jobs and wishes by kind", 17))
+	_body.add_child(UiTheme.label("Jobs and wishes by kind", UiTheme.FONT_SUBHEADING))
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 18)
 	for h: String in ["Kind", "Jobs now", "Wish", "Tax"]:
-		grid.add_child(UiTheme.label(h, 13, UiTheme.MUTED))
+		grid.add_child(UiTheme.label(h, UiTheme.FONT_SMALL, UiTheme.MUTED))
 	for row: Dictionary in KIND_ROWS:
 		var kind: String = str(row["kind"])
-		grid.add_child(UiTheme.label(str(row["label"]), 15))
-		grid.add_child(UiTheme.label(UiTheme.number(int(d.jobs_by_kind.get(kind, 0))), 15))
+		grid.add_child(UiTheme.label(str(row["label"]), UiTheme.FONT_EMPHASIS))
+		grid.add_child(UiTheme.label(UiTheme.number(int(d.jobs_by_kind.get(kind, 0))), UiTheme.FONT_EMPHASIS))
 		var wish: float = d.get_kind_demand(kind)
 		var wc: Color = UiTheme.GOOD if wish > 20.0 else (UiTheme.BAD if wish < -20.0 else UiTheme.TEXT)
-		grid.add_child(UiTheme.label(wish_text(wish), 15, wc))
+		grid.add_child(UiTheme.label(wish_text(wish), UiTheme.FONT_EMPHASIS, wc))
 		if d.kind_tax.has(kind):
 			grid.add_child(_tax_slider(kind, float(d.kind_tax[kind])))
 		else:
-			grid.add_child(UiTheme.label("by wealth", 13, UiTheme.MUTED))
+			grid.add_child(UiTheme.label("by wealth", UiTheme.FONT_SMALL, UiTheme.MUTED))
 	_body.add_child(grid)
-	_body.add_child(UiTheme.label("How close to the limit", 17))
+	_body.add_child(UiTheme.label("How close to the limit", UiTheme.FONT_SUBHEADING))
 	var lim: GridContainer = GridContainer.new()
 	lim.columns = 3
 	lim.add_theme_constant_override("h_separation", 18)
 	for row: Dictionary in LIMIT_ROWS:
 		var key: String = str(row["key"])
-		lim.add_child(UiTheme.label(str(row["label"]), 15))
+		lim.add_child(UiTheme.label(str(row["label"]), UiTheme.FONT_EMPHASIS))
 		if d.limits.has(key):
 			var cap: float = maxf(1.0, float(d.limits[key]))
 			var used: float = _used_of(d, key)
@@ -174,9 +174,9 @@ func _append_details(d: DemandModel) -> void:
 			bar.show_percentage = false
 			lim.add_child(bar)
 			var full: bool = d.held_back.has(key)
-			lim.add_child(UiTheme.label("%s of %s%s" % [UiTheme.number(int(used)), UiTheme.number(int(cap)), "  (full)" if full else ""], 14, UiTheme.WARN if full else UiTheme.TEXT))
+			lim.add_child(UiTheme.label("%s of %s%s" % [UiTheme.number(int(used)), UiTheme.number(int(cap)), "  (full)" if full else ""], UiTheme.FONT_BODY, UiTheme.WARN if full else UiTheme.TEXT))
 		else:
-			lim.add_child(UiTheme.label("no limit yet", 14, UiTheme.MUTED))
+			lim.add_child(UiTheme.label("no limit yet", UiTheme.FONT_BODY, UiTheme.MUTED))
 			lim.add_child(Control.new())
 	_body.add_child(lim)
 
@@ -246,14 +246,14 @@ static func people_wants(world: SimWorld) -> Array[String]:
 
 func _summary(d: DemandModel) -> Control:
 	var content: VBoxContainer = VBoxContainer.new()
-	content.add_theme_constant_override("separation", 6)
+	content.add_theme_constant_override("separation", UiTheme.SPACE_6)
 	for row: Dictionary in zone_rows(d):
 		var amount: float = float(row["bar"])
 		var line: HBoxContainer = HBoxContainer.new()
-		var name_label: Label = UiTheme.label(str(row["name"]), 14)
+		var name_label: Label = UiTheme.label(str(row["name"]), UiTheme.FONT_BODY)
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(name_label)
-		var index: Label = UiTheme.label(("%+d%%" % roundi(amount * 100.0)), 13, UiTheme.BAD if amount < 0.0 else row["color"])
+		var index: Label = UiTheme.label(("%+d%%" % roundi(amount * 100.0)), UiTheme.FONT_SMALL, UiTheme.BAD if amount < 0.0 else row["color"])
 		index.tooltip_text = "Normalized demand index, not a prediction of percentage growth"
 		line.add_child(index)
 		content.add_child(line)
@@ -287,7 +287,7 @@ func _used_of(d: DemandModel, key: String) -> float:
 
 func _tax_slider(kind: String, pct: float) -> Control:
 	var box: HBoxContainer = HBoxContainer.new()
-	var lbl: Label = UiTheme.label("%d%%" % int(round(pct)), 14)
+	var lbl: Label = UiTheme.label("%d%%" % int(round(pct)), UiTheme.FONT_BODY)
 	lbl.custom_minimum_size = Vector2(40, 0)
 	var s: HSlider = HSlider.new()
 	s.min_value = 0
@@ -311,7 +311,7 @@ func _build_ui() -> void:
 	layer = 5
 	_panel = PanelContainer.new()
 	_panel.theme = UiTheme.get_theme()
-	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(16))
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(UiTheme.SPACE_16))
 	_panel.visible = false
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_panel.offset_top = UiTheme.SCREEN_EDGE + 72.0
@@ -320,14 +320,14 @@ func _build_ui() -> void:
 	_panel.grow_vertical = Control.GROW_DIRECTION_END
 	add_child(_panel)
 	var root: VBoxContainer = VBoxContainer.new()
-	root.add_theme_constant_override("separation", 8)
+	root.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	_panel.add_child(root)
 	var head: HBoxContainer = HBoxContainer.new()
-	var title: Label = UiTheme.label("City Needs & Demand", 19)
+	var title: Label = UiTheme.label("City Needs & Demand", UiTheme.FONT_HEADING_LARGE)
 	title.remove_theme_color_override("font_color")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	_date = UiTheme.label("", 12, UiTheme.MUTED)
+	_date = UiTheme.label("", UiTheme.FONT_CAPTION, UiTheme.MUTED)
 	head.add_child(_date)
 	_close_button = UiTheme.close_button(close)
 	head.add_child(_close_button)
@@ -339,7 +339,7 @@ func _build_ui() -> void:
 	_scroll.custom_minimum_size.x = 356.0
 	root.add_child(_scroll)
 	_body = VBoxContainer.new()
-	_body.add_theme_constant_override("separation", 8)
+	_body.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(_body)
 	_details_button = UiTheme.button("Detailed jobs, taxes and limits", _toggle_details)
@@ -376,7 +376,7 @@ func _restyle() -> void:
 		(_close_button.get_child(0) as ToolIcon).set_tint(UiTheme.TEXT)
 	if _panel != null:
 		_panel.theme = UiTheme.get_theme()
-		_panel.add_theme_stylebox_override("panel", UiTheme.window_box(16))
+		_panel.add_theme_stylebox_override("panel", UiTheme.window_box(UiTheme.SPACE_16))
 
 
 ## The window that WindowKeeper opens and closes one at a time.

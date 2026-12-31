@@ -44,10 +44,10 @@ func setup(state: ToolState, world: SimWorld) -> void:
 	_level_buttons.clear()
 	_lane_buttons.clear()
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	row.add_theme_constant_override("separation", UiTheme.SPACE_6)
 	add_child(row)
-	add_theme_constant_override("separation", 6)
-	row.add_child(UiTheme.label("Draw", 13, UiTheme.MUTED))
+	add_theme_constant_override("separation", UiTheme.SPACE_6)
+	row.add_child(UiTheme.label("Draw", UiTheme.FONT_SMALL, UiTheme.MUTED))
 	for item: Dictionary in SHAPES:
 		var id: RoadShapes.Shape = item["id"] as RoadShapes.Shape
 		var b: Button = UiTheme.button(str(item["label"]), func() -> void: _pick_shape(id), str(item["tip"]))
@@ -55,7 +55,7 @@ func setup(state: ToolState, world: SimWorld) -> void:
 		_shape_buttons[id] = b
 		row.add_child(b)
 	row.add_child(VSeparator.new())
-	row.add_child(UiTheme.label("Build as", 13, UiTheme.MUTED))
+	row.add_child(UiTheme.label("Build as", UiTheme.FONT_SMALL, UiTheme.MUTED))
 	for item: Dictionary in LEVELS:
 		var lid: String = str(item["id"])
 		var b2: Button = UiTheme.button(str(item["label"]), func() -> void: _pick_level(lid), str(item["tip"]))
@@ -67,7 +67,7 @@ func setup(state: ToolState, world: SimWorld) -> void:
 	_one_way.toggle_mode = true
 	row.add_child(_one_way)
 	_lane_row = HBoxContainer.new()
-	_lane_row.add_theme_constant_override("separation", 6)
+	_lane_row.add_theme_constant_override("separation", UiTheme.SPACE_6)
 	row.add_child(_lane_row)
 	_lane_row.add_child(VSeparator.new())
 	for group: Array in SIZES:
@@ -79,12 +79,12 @@ func setup(state: ToolState, world: SimWorld) -> void:
 			_lane_row.add_child(b3)
 	_bridge_row = HBoxContainer.new()
 	add_child(_bridge_row)
-	_bridge_row.add_child(UiTheme.label("Bridge type", 13, UiTheme.MUTED))
+	_bridge_row.add_child(UiTheme.label("Bridge type", UiTheme.FONT_SMALL, UiTheme.MUTED))
 	_bridge_choice = OptionButton.new()
 	_bridge_choice.item_selected.connect(func(index: int) -> void:
 		_state.bridge_style = str(_bridge_choice.get_item_metadata(index)))
 	_bridge_row.add_child(_bridge_choice)
-	_bridge_row.add_child(UiTheme.label("Extra cost per deck tile · full price while drawing", 13, UiTheme.MUTED))
+	_bridge_row.add_child(UiTheme.label("Extra cost per deck tile · full price while drawing", UiTheme.FONT_SMALL, UiTheme.MUTED))
 
 	refresh()
 

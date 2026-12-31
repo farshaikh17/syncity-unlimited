@@ -91,24 +91,24 @@ func _fill_timeline() -> void:
 		_fill_news_archive()
 	var years: Array[Dictionary] = timeline_rows(_world)
 	for row: Dictionary in years:
-		_timeline_list.add_child(UiTheme.label(str(row["title"]), 16, UiTheme.ACCENT))
+		_timeline_list.add_child(UiTheme.label(str(row["title"]), UiTheme.FONT_SECTION, UiTheme.ACCENT))
 		for line: String in row["lines"] as Array:
-			_timeline_list.add_child(UiTheme.label(line, 13, UiTheme.MUTED))
+			_timeline_list.add_child(UiTheme.label(line, UiTheme.FONT_SMALL, UiTheme.MUTED))
 	if years.is_empty():
-		_timeline_list.add_child(UiTheme.label("The story starts when the city has run for a month.", 14, UiTheme.MUTED))
+		_timeline_list.add_child(UiTheme.label("The story starts when the city has run for a month.", UiTheme.FONT_BODY, UiTheme.MUTED))
 	if not _news_first:
 		_fill_news_archive()
 
 
 func _fill_news_archive() -> void:
-	_timeline_list.add_child(UiTheme.label("Recent city news (newest first)", 16, UiTheme.ACCENT))
+	_timeline_list.add_child(UiTheme.label("Recent city news (newest first)", UiTheme.FONT_SECTION, UiTheme.ACCENT))
 	for i: int in range(_world.history.news.size() - 1, -1, -1):
 		var item: Dictionary = _world.history.news[i]
-		var line: Label = UiTheme.label("%s · %s" % [UiTheme.date_text(int(item["month"])), str(item["text"])], 13, UiTheme.MUTED)
+		var line: Label = UiTheme.label("%s · %s" % [UiTheme.date_text(int(item["month"])), str(item["text"])], UiTheme.FONT_SMALL, UiTheme.MUTED)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_timeline_list.add_child(line)
 	if _world.history.news.is_empty():
-		_timeline_list.add_child(UiTheme.label("No headlines recorded yet.", 13, UiTheme.MUTED))
+		_timeline_list.add_child(UiTheme.label("No headlines recorded yet.", UiTheme.FONT_SMALL, UiTheme.MUTED))
 
 
 ## Newest year first: {"title": "Year 3: 1,240 people, $52,000", "lines": what happened that year}.
@@ -197,7 +197,7 @@ func _build_ui() -> void:
 	layer = 5
 	_panel = PanelContainer.new()
 	_panel.theme = UiTheme.get_theme()
-	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(UiTheme.SPACE_14))
 	_panel.visible = false
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
 	_panel.offset_left = -UiTheme.SCREEN_EDGE
@@ -209,12 +209,12 @@ func _build_ui() -> void:
 	add_child(_panel)
 	_panel.resized.connect(func() -> void: _center_vertically.call_deferred())
 	var root: VBoxContainer = VBoxContainer.new()
-	root.add_theme_constant_override("separation", 8)
+	root.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	_panel.add_child(root)
 	var head: HBoxContainer = HBoxContainer.new()
-	head.add_theme_constant_override("separation", 6)
+	head.add_theme_constant_override("separation", UiTheme.SPACE_6)
 	root.add_child(head)
-	var title: Label = UiTheme.label("City trends", 22)
+	var title: Label = UiTheme.label("City trends", UiTheme.FONT_TITLE)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	for i: int in range(RANGES.size()):
@@ -231,7 +231,7 @@ func _build_ui() -> void:
 	head.add_child(_timeline_button)
 	head.add_child(UiTheme.close_button(toggle_visible))
 	var body: HBoxContainer = HBoxContainer.new()
-	body.add_theme_constant_override("separation", 12)
+	body.add_theme_constant_override("separation", UiTheme.SPACE_12)
 	root.add_child(body)
 	_graphs = body
 	_timeline = ScrollContainer.new()
@@ -246,7 +246,7 @@ func _build_ui() -> void:
 	_stat_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(_stat_scroll)
 	_list = VBoxContainer.new()
-	_list.add_theme_constant_override("separation", 2)
+	_list.add_theme_constant_override("separation", UiTheme.SPACE_2)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_stat_scroll.add_child(_list)
 	var group: String = ""
@@ -255,19 +255,19 @@ func _build_ui() -> void:
 		var info: Array = CityHistory.STATS[stat] as Array
 		if str(info[1]) != group:
 			group = str(info[1])
-			_list.add_child(UiTheme.label(group, 14))
+			_list.add_child(UiTheme.label(group, UiTheme.FONT_BODY))
 		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
+		row.add_theme_constant_override("separation", UiTheme.SPACE_6)
 		var btn: Button = UiTheme.button(str(info[0]), func() -> void: select_stat(stat))
 		btn.toggle_mode = true
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.custom_minimum_size = Vector2(155, 0)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.clip_text = true
-		btn.add_theme_font_size_override("font_size", 13)
+		btn.add_theme_font_size_override("font_size", UiTheme.FONT_SMALL)
 		UiTheme.flat(btn, 7)
 		row.add_child(btn)
-		var value: Label = UiTheme.label("", 12, UiTheme.MUTED)
+		var value: Label = UiTheme.label("", UiTheme.FONT_CAPTION, UiTheme.MUTED)
 		value.custom_minimum_size = Vector2(54, 0)
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		row.add_child(value)
@@ -280,14 +280,14 @@ func _build_ui() -> void:
 		_rows[stat] = {"button": btn, "value": value, "spark": spark}
 
 	var right: VBoxContainer = VBoxContainer.new()
-	right.add_theme_constant_override("separation", 6)
+	right.add_theme_constant_override("separation", UiTheme.SPACE_6)
 	body.add_child(right)
-	_title = UiTheme.label("", 18)
+	_title = UiTheme.label("", UiTheme.FONT_HEADING)
 	right.add_child(_title)
 	_chart = Chart.new()
 	_chart.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(_chart)
-	_summary = UiTheme.label("", 13, UiTheme.MUTED)
+	_summary = UiTheme.label("", UiTheme.FONT_SMALL, UiTheme.MUTED)
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right.add_child(_summary)
 	_resize_graph()
@@ -323,7 +323,7 @@ func _center_vertically() -> void:
 
 
 func _refresh_palette() -> void:
-	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(UiTheme.SPACE_14))
 	_title.add_theme_color_override("font_color", UiTheme.TEXT)
 	_summary.add_theme_color_override("font_color", UiTheme.MUTED)
 	for row: Dictionary in _rows.values():

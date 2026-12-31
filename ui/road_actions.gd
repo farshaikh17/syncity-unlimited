@@ -162,9 +162,9 @@ func _rebuild() -> void:
 	for c: Node in get_children():
 		remove_child(c)
 		c.queue_free()
-	add_theme_constant_override("separation", 8)
+	add_theme_constant_override("separation", UiTheme.SPACE_8)
 	var heading: String = "Change this road" if _group.is_empty() else str(GROUPS[_group]["label"])
-	add_child(UiTheme.label(heading, 16))
+	add_child(UiTheme.label(heading, UiTheme.FONT_SECTION))
 	if _group.is_empty() and not _world.road_graph.is_junction(_tile):
 		var name_row: HBoxContainer = HBoxContainer.new()
 		add_child(name_row)
@@ -184,7 +184,7 @@ func _rebuild() -> void:
 		street.text_submitted.connect(func(_words: String) -> void: rename.call())
 
 	if _world.road_graph.get_level(_tile) == RoadGraph.LEVEL_BRIDGE and _group.is_empty():
-		add_child(UiTheme.label("Change bridge type", 15))
+		add_child(UiTheme.label("Change bridge type", UiTheme.FONT_EMPHASIS))
 		_bridge_choice = OptionButton.new()
 		BridgeChoice.fill(_bridge_choice, _world.road_graph, _world.road_graph.get_road_type(_tile), str(_world.road_graph.extras.bridge_style.get(_tile, BridgeTypes.DEFAULT)), _tile)
 		add_child(_bridge_choice)
@@ -196,7 +196,7 @@ func _rebuild() -> void:
 				_preview.text = _world.last_action_error))
 
 	_preview_default = "Point to a card to see what changes."
-	_preview = UiTheme.label(_preview_default, 13, UiTheme.MUTED)
+	_preview = UiTheme.label(_preview_default, UiTheme.FONT_SMALL, UiTheme.MUTED)
 	_preview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_preview.custom_minimum_size = Vector2(280, 43)
 	add_child(_preview)
@@ -233,7 +233,7 @@ func _rebuild() -> void:
 			var head: Dictionary = GROUPS[group] as Dictionary
 			_grid.add_child(_card(_offer("group:" + group, str(head["label"]), str(head["picture"]), -1, str(head["tip"]))))
 	if not waiting.is_empty() and _group.is_empty():
-		var note: Label = UiTheme.label(Beginner.coming(waiting), 13, UiTheme.MUTED)
+		var note: Label = UiTheme.label(Beginner.coming(waiting), UiTheme.FONT_SMALL, UiTheme.MUTED)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		note.custom_minimum_size = Vector2(280, 0)
 		add_child(note)
@@ -273,7 +273,7 @@ func _card(offer: Dictionary) -> Button:
 	btn.set_meta("label", str(offer["label"]))
 	UiTheme.flat(btn)
 	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 0)
+	box.add_theme_constant_override("separation", UiTheme.SPACE_0)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	box.offset_left = 3
@@ -287,7 +287,7 @@ func _card(offer: Dictionary) -> Button:
 	for text: String in words:
 		if text.is_empty():
 			continue
-		var l: Label = UiTheme.label(text, 13, UiTheme.MUTED if text.begins_with("$") else UiTheme.TEXT)
+		var l: Label = UiTheme.label(text, UiTheme.FONT_SMALL, UiTheme.MUTED if text.begins_with("$") else UiTheme.TEXT)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -57,21 +57,21 @@ func show_notice(title: String, text: String, color: Color = UiTheme.ACCENT.ligh
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.set_meta("title", title)
 	panel.set_meta("category", category)
-	var look: StyleBoxFlat = UiTheme.dock_box(UiTheme.RADIUS_PANEL, 14.0)
+	var look: StyleBoxFlat = UiTheme.dock_box(UiTheme.RADIUS_PANEL, UiTheme.SPACE_14)
 	look.border_width_left = 3
 	look.border_color = color
 	panel.add_theme_stylebox_override("panel", look)
 	UiTheme.apply_frost(panel, UiTheme.RADIUS_PANEL, false)
 	var col: VBoxContainer = VBoxContainer.new()
-	col.add_theme_constant_override("separation", 2)
+	col.add_theme_constant_override("separation", UiTheme.SPACE_2)
 	panel.add_child(col)
 	if not category.is_empty():
-		col.add_child(UiTheme.label(category, 13, UiTheme.MUTED))
-	var headline: Label = UiTheme.label(title, 16)
+		col.add_child(UiTheme.label(category, UiTheme.FONT_SMALL, UiTheme.MUTED))
+	var headline: Label = UiTheme.label(title, UiTheme.FONT_SECTION)
 	headline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	headline.custom_minimum_size.x = 270
 	col.add_child(headline)
-	var body: Label = UiTheme.label(text, 13)
+	var body: Label = UiTheme.label(text, UiTheme.FONT_SMALL)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.custom_minimum_size = Vector2(270, 0)
 	col.add_child(body)
@@ -197,21 +197,21 @@ func _on_milestone(id: String, title: String) -> void:
 	_dismiss_celebration()
 	_celebration = PanelContainer.new()
 	_celebration.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var glass: StyleBoxFlat = UiTheme.window_box(12)
+	var glass: StyleBoxFlat = UiTheme.window_box(UiTheme.SPACE_12)
 	glass.border_width_top = 2
 	glass.border_color = Color(UiTheme.AMBER, 0.85)
 	_celebration.add_theme_stylebox_override("panel", glass)
 	var column: VBoxContainer = VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.custom_minimum_size.x = 280
-	column.add_theme_constant_override("separation", 8)
+	column.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	_celebration.add_child(column)
 	var header: HBoxContainer = HBoxContainer.new()
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(header)
 	var award: ToolIcon = ToolIcon.create("rewards", 22.0, UiTheme.AMBER)
 	header.add_child(award)
-	var title_label: Label = UiTheme.label(title, 19)
+	var title_label: Label = UiTheme.label(title, UiTheme.FONT_HEADING_LARGE)
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title_label)
 	var close_button: Button = UiTheme.close_button(_dismiss_celebration)
@@ -220,10 +220,10 @@ func _on_milestone(id: String, title: String) -> void:
 
 	var items: Array[Dictionary] = _unlock_items(keys)
 	if not items.is_empty():
-		column.add_child(UiTheme.label("Available to build", 13, UiTheme.MUTED))
+		column.add_child(UiTheme.label("Available to build", UiTheme.FONT_SMALL, UiTheme.MUTED))
 		var previews: HBoxContainer = HBoxContainer.new()
 		previews.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		previews.add_theme_constant_override("separation", 6)
+		previews.add_theme_constant_override("separation", UiTheme.SPACE_6)
 		column.add_child(previews)
 		for i: int in range(mini(items.size(), 3)):
 			var item: Dictionary = items[i]
@@ -235,11 +235,11 @@ func _on_milestone(id: String, title: String) -> void:
 			var picture: CardPicture = CardPicture.create(CardPicture.id_of(item))
 			picture.custom_minimum_size.y = 48
 			tile.add_child(picture)
-			var name: Label = UiTheme.label(str(item["label"]), 13)
+			var name: Label = UiTheme.label(str(item["label"]), UiTheme.FONT_SMALL)
 			name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			tile.add_child(name)
 		if items.size() > 3:
-			column.add_child(UiTheme.label("+ %d more in the build menu" % (items.size() - 3), 13, UiTheme.MUTED))
+			column.add_child(UiTheme.label("+ %d more in the build menu" % (items.size() - 3), UiTheme.FONT_SMALL, UiTheme.MUTED))
 	while _box.get_child_count() >= MAX_SHOWN:
 		var oldest: Node = _box.get_child(0)
 		_box.remove_child(oldest)

@@ -75,7 +75,7 @@ func _build() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.theme = theme
 	add_child(root)
-	_hint = UiTheme.label("", 15, UiTheme.TEXT)
+	_hint = UiTheme.label("", UiTheme.FONT_EMPHASIS, UiTheme.TEXT)
 	_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_hint.position = Vector2(-200, -140)
 	_hint.size = Vector2(400, 40)
@@ -87,7 +87,7 @@ func _build() -> void:
 	_panel.anchor_right = 1.0
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_panel.custom_minimum_size = Vector2(536, 470)
-	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(UiTheme.SPACE_14))
 	_panel.offset_left = -546.0
 	_panel.offset_right = -10.0
 	_panel.offset_top = UiTheme.WINDOW_TOP
@@ -97,14 +97,14 @@ func _build() -> void:
 	if is_inside_tree():
 		get_viewport().size_changed.connect(_resize_page)
 	var halves: HBoxContainer = HBoxContainer.new()
-	halves.add_theme_constant_override("separation", 14)
+	halves.add_theme_constant_override("separation", UiTheme.SPACE_14)
 	_panel.add_child(halves)
 	# The list of pages down the left side, as in City Hall.
 	var side: VBoxContainer = VBoxContainer.new()
 	side.custom_minimum_size = Vector2(108, 0)
-	side.add_theme_constant_override("separation", 2)
+	side.add_theme_constant_override("separation", UiTheme.SPACE_2)
 	halves.add_child(side)
-	var title: Label = UiTheme.label("World", 20)
+	var title: Label = UiTheme.label("World", UiTheme.FONT_TITLE_SMALL)
 	title.remove_theme_color_override("font_color")
 	title.custom_minimum_size = Vector2(0, 34)
 	side.add_child(title)
@@ -114,7 +114,7 @@ func _build() -> void:
 	halves.add_child(right)
 	var head: HBoxContainer = HBoxContainer.new()
 	right.add_child(head)
-	_page_title = UiTheme.label("", 18)
+	_page_title = UiTheme.label("", UiTheme.FONT_HEADING)
 	_page_title.remove_theme_color_override("font_color")
 	_page_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_page_title)
@@ -132,7 +132,7 @@ func _build() -> void:
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		var box: VBoxContainer = VBoxContainer.new()
 		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		box.add_theme_constant_override("separation", 6)
+		box.add_theme_constant_override("separation", UiTheme.SPACE_6)
 		scroll.add_child(box)
 		_tabs.add_child(scroll)
 		_tab_boxes[tab_name] = box
@@ -153,7 +153,7 @@ func _build() -> void:
 	_goal_box = PanelContainer.new()
 	_goal_box.position = Vector2(66, UiTheme.WINDOW_TOP)
 	_goal_box.visible = false
-	_goal_label = UiTheme.label("", 14)
+	_goal_label = UiTheme.label("", UiTheme.FONT_BODY)
 	_goal_box.add_child(_goal_label)
 	root.add_child(_goal_box)
 
@@ -162,7 +162,7 @@ func _build() -> void:
 ## capturing self can remain spuriously valid in Godot's listener list.
 func _restyle() -> void:
 	_close_icon.set_tint(UiTheme.TEXT)
-	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(UiTheme.SPACE_14))
 
 
 func toggle() -> void:
@@ -340,7 +340,7 @@ func _fill_land() -> void:
 		grid.add_child(b)
 	var row: HBoxContainer = HBoxContainer.new()
 	box.add_child(row)
-	row.add_child(UiTheme.label("Brush size", 14))
+	row.add_child(UiTheme.label("Brush size", UiTheme.FONT_BODY))
 	var s: HSlider = HSlider.new()
 	s.min_value = 1
 	s.max_value = 8
@@ -461,7 +461,7 @@ func _fill_district_editor(box: VBoxContainer, id: int) -> void:
 	kind.select(DistrictsSystem.KINDS.find(str(info.get("kind", "ordinary"))))
 	kind.item_selected.connect(func(i: int) -> void: d.set_kind(id, DistrictsSystem.KINDS[i]))
 	var kind_row: HBoxContainer = HBoxContainer.new()
-	kind_row.add_child(UiTheme.label("Area kind", 14))
+	kind_row.add_child(UiTheme.label("Area kind", UiTheme.FONT_BODY))
 	kind_row.add_child(kind)
 	box.add_child(kind_row)
 	_text(box, d.area_description(id))
@@ -471,7 +471,7 @@ func _fill_district_editor(box: VBoxContainer, id: int) -> void:
 	style.select(DistrictsSystem.STYLES.find(str(info["style"])))
 	style.item_selected.connect(func(i: int) -> void: d.set_style(id, DistrictsSystem.STYLES[i]))
 	var r1: HBoxContainer = HBoxContainer.new()
-	r1.add_child(UiTheme.label("Building look  ", 14))
+	r1.add_child(UiTheme.label("Building look  ", UiTheme.FONT_BODY))
 	r1.add_child(style)
 	box.add_child(r1)
 	var dens: OptionButton = OptionButton.new()
@@ -480,7 +480,7 @@ func _fill_district_editor(box: VBoxContainer, id: int) -> void:
 	dens.select(int(info["max_density"]) - 1)
 	dens.item_selected.connect(func(i: int) -> void: d.set_max_density(id, i + 1))
 	var r2: HBoxContainer = HBoxContainer.new()
-	r2.add_child(UiTheme.label("Height limit  ", 14))
+	r2.add_child(UiTheme.label("Height limit  ", UiTheme.FONT_BODY))
 	r2.add_child(dens)
 	box.add_child(r2)
 	var tax: HSlider = HSlider.new()
@@ -489,7 +489,7 @@ func _fill_district_editor(box: VBoxContainer, id: int) -> void:
 	tax.step = 1
 	tax.value = float(info["tax_mod"])
 	tax.custom_minimum_size = Vector2(150, 20)
-	var tax_label: Label = UiTheme.label("Tax %+d%%" % int(info["tax_mod"]), 14)
+	var tax_label: Label = UiTheme.label("Tax %+d%%" % int(info["tax_mod"]), UiTheme.FONT_BODY)
 	tax.value_changed.connect(func(v: float) -> void:
 		d.set_tax_mod(id, v)
 		tax_label.text = "Tax %+d%%" % int(v))
@@ -657,7 +657,7 @@ func _fill_disasters() -> void:
 	freq.select(system.frequency)
 	freq.item_selected.connect(func(i: int) -> void: _world.wide.disasters.frequency = i)
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_child(UiTheme.label("How often  ", 14))
+	row.add_child(UiTheme.label("How often  ", UiTheme.FONT_BODY))
 	row.add_child(freq)
 	box.add_child(row)
 	box.add_child(HSeparator.new())

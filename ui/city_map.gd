@@ -90,7 +90,7 @@ func _set_mode(mode: InfoViewOverlay.ViewMode) -> void:
 		swatch.custom_minimum_size = Vector2(12, 12)
 		swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(swatch)
-		row.add_child(UiTheme.label(str(entry[1]), 13))
+		row.add_child(UiTheme.label(str(entry[1]), UiTheme.FONT_SMALL))
 		_legend_key.add_child(row)
 	# Never publish a texture with rows from two different views.
 	_row = 0
@@ -293,7 +293,7 @@ func _build_ui() -> void:
 	var edge: float = UiTheme.SCREEN_EDGE
 
 	# Floating "Map" button at bottom left (matches Daylight mockup).
-	var btn_pair: Array = UiTheme.make_frosted_panel(8.0, 8.0, 8.0, 8.0, UiTheme.RADIUS_PANEL, false)
+	var btn_pair: Array = UiTheme.make_frosted_panel(UiTheme.SPACE_8, UiTheme.SPACE_8, UiTheme.SPACE_8, UiTheme.SPACE_8, UiTheme.RADIUS_PANEL, false)
 	_button_panel = btn_pair[0] as PanelContainer
 	var btn_body: MarginContainer = btn_pair[1] as MarginContainer
 	_button_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -326,17 +326,17 @@ func _build_ui() -> void:
 	_picture.tooltip_text = "Click to go there"
 	_picture.picked.connect(_go_to)
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	row.add_theme_constant_override("separation", UiTheme.SPACE_12)
 	map_body.add_child(row)
 	_picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(_picture)
 	var controls: VBoxContainer = VBoxContainer.new()
 	controls.custom_minimum_size.x = 210
-	controls.add_theme_constant_override("separation", 4)
+	controls.add_theme_constant_override("separation", UiTheme.SPACE_4)
 	row.add_child(controls)
 	var header: HBoxContainer = HBoxContainer.new()
 	controls.add_child(header)
-	var heading: Label = UiTheme.label("Map views", 15)
+	var heading: Label = UiTheme.label("Map views", UiTheme.FONT_EMPHASIS)
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(heading)
 	var close_button: Button = UiTheme.close_button(close)
@@ -348,13 +348,13 @@ func _build_ui() -> void:
 		_views.add_item(str(view["label"]), int(view["mode"]))
 	_views.item_selected.connect(_select_view)
 	controls.add_child(_views)
-	_legend = UiTheme.label("", 13, UiTheme.MUTED)
+	_legend = UiTheme.label("", UiTheme.FONT_SMALL, UiTheme.MUTED)
 	_legend.custom_minimum_size.x = 210
 	_legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	controls.add_child(_legend)
 	_legend_key = VBoxContainer.new()
 	controls.add_child(_legend_key)
-	controls.add_child(UiTheme.label("Time of day", 13))
+	controls.add_child(UiTheme.label("Time of day", UiTheme.FONT_SMALL))
 	var time: HBoxContainer = HBoxContainer.new()
 	controls.add_child(time)
 	for entry: Array in [["Day", "noon"], ["Night", "night"], ["Auto", "cycle"]]:

@@ -22,7 +22,7 @@ const CHECKS: Array[Dictionary] = [
 func setup(values: Dictionary) -> void:
 	for child: Node in get_children():
 		child.queue_free()
-	add_theme_constant_override("separation", 6)
+	add_theme_constant_override("separation", UiTheme.SPACE_6)
 	_pick("Growth", CityOptions.GROWTH_NAMES, int(values["growth"]), func(i: int) -> void: changed.emit("growth", i))
 	_pick("Disasters", DisasterSystem.FREQUENCY_NAMES, int(values["disasters"]), func(i: int) -> void: changed.emit("disasters", i))
 	_pick("Futuristic buildings", CityOptions.FUTURE_NAMES, CityOptions.FUTURE_MODES.find(str(values["future"])), func(i: int) -> void: changed.emit("future", CityOptions.FUTURE_MODES[i]))
@@ -39,7 +39,7 @@ func setup(values: Dictionary) -> void:
 
 func _pick(title: String, names: Array[String], selected: int, change: Callable) -> void:
 	var row: HBoxContainer = HBoxContainer.new()
-	var name_label: Label = UiTheme.label(title, 14)
+	var name_label: Label = UiTheme.label(title, UiTheme.FONT_BODY)
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(name_label)
 	var btn: OptionButton = OptionButton.new()

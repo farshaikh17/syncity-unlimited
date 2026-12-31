@@ -25,7 +25,7 @@ func _init() -> void:
 	visible = false
 	z_index = 20
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_label = UiTheme.label("", 13)
+	_label = UiTheme.label("", UiTheme.FONT_SMALL)
 	add_child(_label)
 	_timer = Timer.new()
 	_timer.one_shot = true
@@ -38,7 +38,7 @@ func _init() -> void:
 func _restyle() -> void:
 	if not is_instance_valid(self):
 		return
-	var sb: StyleBoxFlat = UiTheme.dock_box(12, 0.0)
+	var sb: StyleBoxFlat = UiTheme.dock_box(12, UiTheme.SPACE_0)
 	sb.content_margin_left = 14.0
 	sb.content_margin_right = 14.0
 	sb.content_margin_top = 8.0

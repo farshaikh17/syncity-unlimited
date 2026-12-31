@@ -11,7 +11,7 @@ var _restart_note: Label
 
 
 func _init() -> void:
-	add_theme_constant_override("separation", 8)
+	add_theme_constant_override("separation", UiTheme.SPACE_8)
 	add_child(_wrapped(PROMISE, 14, UiTheme.TEXT))
 	if ModLoader.skipped_after_crash:
 		add_child(_wrapped("The game didn't start properly last time with mods on, so all mods are off for now. Switch off the newest one, then restart.", 14, UiTheme.WARN))

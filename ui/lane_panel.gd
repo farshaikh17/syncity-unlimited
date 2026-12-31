@@ -104,22 +104,22 @@ func _build_ui() -> void:
 	_panel.theme = UiTheme.get_theme()
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(UiTheme.SPACE_14))
 	_panel.custom_minimum_size = Vector2(PANEL_WIDTH, 0)
 	add_child(_panel)
 	_position_panel()
 	if is_inside_tree():
 		get_viewport().size_changed.connect(_position_panel)
 	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
+	box.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	_panel.add_child(box)
 	var head: HBoxContainer = HBoxContainer.new()
 	box.add_child(head)
-	var title: Label = UiTheme.label("Turning lanes", 22)
+	var title: Label = UiTheme.label("Turning lanes", UiTheme.FONT_TITLE)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	head.add_child(UiTheme.close_button(close))
-	_summary = UiTheme.label("", 13, UiTheme.MUTED)
+	_summary = UiTheme.label("", UiTheme.FONT_SMALL, UiTheme.MUTED)
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -128,14 +128,14 @@ func _build_ui() -> void:
 	box.add_child(_scroll)
 	var content: VBoxContainer = VBoxContainer.new()
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.add_theme_constant_override("separation", 12)
+	content.add_theme_constant_override("separation", UiTheme.SPACE_12)
 	_scroll.add_child(content)
 	content.add_child(_summary)
 	_rows = VBoxContainer.new()
-	_rows.add_theme_constant_override("separation", 10)
+	_rows.add_theme_constant_override("separation", UiTheme.SPACE_10)
 	content.add_child(_rows)
 	_foot = HBoxContainer.new()
-	_foot.add_theme_constant_override("separation", 8)
+	_foot.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	box.add_child(_foot)
 	_foot.add_child(UiTheme.button("Best for this traffic", use_best, "Picks the lanes that pass the most of today's cars. Every turn stays allowed"))
 	_foot.add_child(UiTheme.button("Back to automatic", func() -> void: _world.command_bus.set_lanes(node, []), "Gives the junction back to the game"))
@@ -183,7 +183,7 @@ func _row(at: Dictionary, arm: int, turns: PackedFloat32Array) -> Control:
 	for to: int in range(4):
 		cars += turns[arm * 4 + to]
 	var line: HBoxContainer = HBoxContainer.new()
-	line.add_theme_constant_override("separation", 6)
+	line.add_theme_constant_override("separation", UiTheme.SPACE_6)
 	var text: String = "From the %s\n%s cars a day" % [ARM_NAMES[arm], UiTheme.number(roundi(cars))]
 	var missing: PackedStringArray = PackedStringArray()
 	for way: Array in [[LaneControl.LEFT, "left"], [LaneControl.AHEAD, "ahead"], [LaneControl.RIGHT, "right"]]:
@@ -191,7 +191,7 @@ func _row(at: Dictionary, arm: int, turns: PackedFloat32Array) -> Control:
 			missing.append(str(way[1]))
 	if not missing.is_empty():
 		text += "\nNot allowed: " + ", ".join(missing)
-	var label: Label = UiTheme.label(text, 13, UiTheme.TEXT if missing.is_empty() else UiTheme.WARN)
+	var label: Label = UiTheme.label(text, UiTheme.FONT_SMALL, UiTheme.TEXT if missing.is_empty() else UiTheme.WARN)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.custom_minimum_size.x = 142.0
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

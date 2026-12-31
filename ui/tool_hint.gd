@@ -45,12 +45,12 @@ func setup(controller: ToolController, toolbar: BottomToolbar = null) -> void:
 	_panel.add_theme_stylebox_override("panel", style)
 	_panel.hide()
 	add_child(_panel)
-	_label = UiTheme.label("", 14)
+	_label = UiTheme.label("", UiTheme.FONT_BODY)
 	_panel.add_child(_label)
 	_card = VBoxContainer.new()
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_card.custom_minimum_size.x = CARD_WIDTH
-	_card.add_theme_constant_override("separation", 7)
+	_card.add_theme_constant_override("separation", UiTheme.SPACE_7)
 	_panel.add_child(_card)
 	_card.minimum_size_changed.connect(_panel.reset_size, CONNECT_DEFERRED)
 	_name = _add_card_label(18)

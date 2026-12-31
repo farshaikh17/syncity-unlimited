@@ -65,14 +65,14 @@ func _build_ui() -> void:
 	box.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	box.offset_left = UiTheme.SCREEN_EDGE
 	box.offset_bottom = -UiTheme.SCREEN_EDGE - 70.0
-	box.add_theme_constant_override("separation", 8)
+	box.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(box)
 
 	_list = PanelContainer.new()
 	_list.visible = false
 	_list.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_list.add_theme_stylebox_override("panel", UiTheme.dock_box(UiTheme.RADIUS_PANEL, 12.0))
+	_list.add_theme_stylebox_override("panel", UiTheme.dock_box(UiTheme.RADIUS_PANEL, UiTheme.SPACE_12))
 	UiTheme.apply_frost(_list, UiTheme.RADIUS_PANEL, false)
 	box.add_child(_list)
 	var column: GridContainer = GridContainer.new()
@@ -93,12 +93,12 @@ func _build_ui() -> void:
 	_legend_box = PanelContainer.new()
 	_legend_box.visible = false
 	_legend_box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_legend_box.add_theme_stylebox_override("panel", UiTheme.dock_box(UiTheme.RADIUS_PANEL, 12.0))
+	_legend_box.add_theme_stylebox_override("panel", UiTheme.dock_box(UiTheme.RADIUS_PANEL, UiTheme.SPACE_12))
 	UiTheme.apply_frost(_legend_box, UiTheme.RADIUS_PANEL, false)
 	box.add_child(_legend_box)
 	var legend_column: VBoxContainer = VBoxContainer.new()
 	_legend_box.add_child(legend_column)
-	_legend = UiTheme.label("", 13)
+	_legend = UiTheme.label("", UiTheme.FONT_SMALL)
 	_legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_legend.custom_minimum_size = Vector2(230, 0)
 	legend_column.add_child(_legend)
@@ -134,7 +134,7 @@ func _select(view: Dictionary) -> void:
 		swatch.custom_minimum_size = Vector2(14, 14)
 		swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		pair.add_child(swatch)
-		pair.add_child(UiTheme.label(str(entry[1]), 13))
+		pair.add_child(UiTheme.label(str(entry[1]), UiTheme.FONT_SMALL))
 		_legend_key.add_child(pair)
 	_show_legend()
 

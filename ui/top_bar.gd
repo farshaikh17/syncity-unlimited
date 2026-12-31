@@ -203,7 +203,7 @@ func _build_ui() -> void:
 	header.offset_left = edge
 	header.offset_right = -edge
 	header.offset_top = edge
-	header.add_theme_constant_override("separation", 6)
+	header.add_theme_constant_override("separation", UiTheme.SPACE_6)
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(header)
 
@@ -215,7 +215,7 @@ func _build_ui() -> void:
 	header.add_child(info_card)
 
 	var info_row: HBoxContainer = HBoxContainer.new()
-	info_row.add_theme_constant_override("separation", 10)
+	info_row.add_theme_constant_override("separation", UiTheme.SPACE_10)
 	info_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	info_body.add_child(info_row)
 
@@ -223,13 +223,13 @@ func _build_ui() -> void:
 	UiTheme.enable_keyboard(_region_button)
 	info_row.add_child(_region_button)
 
-	_city_label = UiTheme.label("", 16, UiTheme.HEADLINE)
+	_city_label = UiTheme.label("", UiTheme.FONT_SECTION, UiTheme.HEADLINE)
 	_bound_label(_city_label)
 	_city_label.custom_minimum_size.x = 96.0
 	info_row.add_child(_city_label)
 
 	# Hidden milestone storage (keeps get_milestone_text() contract for tests and guides).
-	_milestone_label = UiTheme.label("", 12, UiTheme.MUTED)
+	_milestone_label = UiTheme.label("", UiTheme.FONT_CAPTION, UiTheme.MUTED)
 	_milestone_label.visible = false
 	_goal_bar = ProgressBar.new()
 	_goal_bar.max_value = 1.0
@@ -253,22 +253,22 @@ func _build_ui() -> void:
 	clock_wrap.add_child(clock_card)
 
 	var clock_row: HBoxContainer = HBoxContainer.new()
-	clock_row.add_theme_constant_override("separation", 5)
+	clock_row.add_theme_constant_override("separation", UiTheme.SPACE_5)
 	clock_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	clock_body.add_child(clock_row)
 
-	_funds_label = UiTheme.label("", 16, UiTheme.HEADLINE)
-	_net_label = UiTheme.label("", 13, UiTheme.GOOD)
+	_funds_label = UiTheme.label("", UiTheme.FONT_SECTION, UiTheme.HEADLINE)
+	_net_label = UiTheme.label("", UiTheme.FONT_SMALL, UiTheme.GOOD)
 	_stack(clock_row, _funds_label, _net_label, 112).tooltip_text = "Money you have, and how it changes every month"
 
-	_pop_label = UiTheme.label("", 13, UiTheme.HEADLINE)
-	_approval_label = UiTheme.label("", 13, UiTheme.MUTED)
+	_pop_label = UiTheme.label("", UiTheme.FONT_SMALL, UiTheme.HEADLINE)
+	_approval_label = UiTheme.label("", UiTheme.FONT_SMALL, UiTheme.MUTED)
 	_stack(clock_row, _pop_label, _approval_label, 94).tooltip_text = "How many people live here and how they rate their mayor"
 	_divider(clock_row, 26.0)
 
-	_date_label = UiTheme.label("", 15, UiTheme.HEADLINE)
+	_date_label = UiTheme.label("", UiTheme.FONT_EMPHASIS, UiTheme.HEADLINE)
 	_date_label.add_theme_font_override("font", UiTheme.FONT_BOLD)
-	_year_label = UiTheme.label("", 12, UiTheme.MUTED)
+	_year_label = UiTheme.label("", UiTheme.FONT_CAPTION, UiTheme.MUTED)
 	_stack(clock_row, _date_label, _year_label, 68)
 
 	_build_speeds(clock_row)
@@ -278,12 +278,12 @@ func _build_ui() -> void:
 	_divider(clock_row, 26.0)
 
 	var weather_box: HBoxContainer = HBoxContainer.new()
-	weather_box.add_theme_constant_override("separation", 6)
+	weather_box.add_theme_constant_override("separation", UiTheme.SPACE_6)
 	weather_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	clock_row.add_child(weather_box)
 	_weather_icon = ToolIcon.create("sun", 18.0, UiTheme.MUTED)
 	weather_box.add_child(_weather_icon)
-	_weather_label = UiTheme.label("", 13, UiTheme.MUTED)
+	_weather_label = UiTheme.label("", UiTheme.FONT_SMALL, UiTheme.MUTED)
 	_bound_label(_weather_label)
 	_weather_label.custom_minimum_size = Vector2(44.0, 0.0)
 	weather_box.add_child(_weather_label)
@@ -296,7 +296,7 @@ func _build_ui() -> void:
 	header.add_child(nav_card)
 
 	var buttons: HBoxContainer = HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 2)
+	buttons.add_theme_constant_override("separation", UiTheme.SPACE_2)
 	nav_body.add_child(buttons)
 	for entry: Array in [
 		["hall", "City Hall", func() -> void: budget_toggled.emit(), "Taxes, spending, loans and rules (B)"],
@@ -322,14 +322,14 @@ func _build_ui() -> void:
 	banner_stack.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	banner_stack.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	banner_stack.offset_top = edge + 64.0
-	banner_stack.add_theme_constant_override("separation", 6)
+	banner_stack.add_theme_constant_override("separation", UiTheme.SPACE_6)
 	banner_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(banner_stack)
-	_alarm_label = UiTheme.label("", 14, UiTheme.BAD)
+	_alarm_label = UiTheme.label("", UiTheme.FONT_BODY, UiTheme.BAD)
 	_alarm_panel = _banner(banner_stack, _alarm_label)
-	_power_warning_label = UiTheme.label("", 13, UiTheme.BAD)
+	_power_warning_label = UiTheme.label("", UiTheme.FONT_SMALL, UiTheme.BAD)
 	_power_warning_panel = _banner(banner_stack, _power_warning_label)
-	_status_label = UiTheme.label("", 14, UiTheme.WARN)
+	_status_label = UiTheme.label("", UiTheme.FONT_BODY, UiTheme.WARN)
 	_status_panel = _banner(banner_stack, _status_label)
 
 	UiTheme.add_listener(_restyle)
@@ -368,7 +368,7 @@ func _restyle() -> void:
 
 func _stack(parent: Control, top: Control, bottom: Control, min_width: int) -> VBoxContainer:
 	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 0)
+	box.add_theme_constant_override("separation", UiTheme.SPACE_0)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.custom_minimum_size = Vector2(min_width, 0)
 	for control: Control in [top, bottom] as Array[Control]:
@@ -414,7 +414,7 @@ func _banner(parent: Control, content: Label) -> PanelContainer:
 
 func _build_speeds(parent: Control) -> void:
 	var speeds: HBoxContainer = HBoxContainer.new()
-	speeds.add_theme_constant_override("separation", 2)
+	speeds.add_theme_constant_override("separation", UiTheme.SPACE_2)
 	speeds.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	parent.add_child(speeds)
 	var words: Array[String] = ["Pause", "1x", "2x", "4x"]

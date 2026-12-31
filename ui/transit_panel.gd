@@ -71,7 +71,7 @@ func _process(delta: float) -> void:
 func _build_ui() -> void:
 	_panel = PanelContainer.new()
 	_panel.theme = UiTheme.get_theme()
-	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(UiTheme.SPACE_14))
 	# Keep the demand and adviser controls on the left available.
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -82,13 +82,13 @@ func _build_ui() -> void:
 	add_child(_panel)
 	_panel.visibility_changed.connect(func() -> void:
 		if _panel.visible:
-			_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14)))
+			_panel.add_theme_stylebox_override("panel", UiTheme.window_box(UiTheme.SPACE_14)))
 	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
+	box.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	_panel.add_child(box)
 	var head: HBoxContainer = HBoxContainer.new()
 	box.add_child(head)
-	var title: Label = UiTheme.label("Public transport", 22)
+	var title: Label = UiTheme.label("Public transport", UiTheme.FONT_TITLE)
 	title.remove_theme_color_override("font_color")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
@@ -96,7 +96,7 @@ func _build_ui() -> void:
 	head.add_child(close_button)
 	_close_icon = close_button.get_child(0) as ToolIcon
 	UiTheme.add_listener(_restyle)
-	_summary = UiTheme.label("", 13)
+	_summary = UiTheme.label("", UiTheme.FONT_SMALL)
 	_summary.remove_theme_color_override("font_color")
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_summary)
@@ -107,13 +107,13 @@ func _build_ui() -> void:
 	box.add_child(scroll)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 8)
+	_list.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	scroll.add_child(_list)
 
 
 func _restyle() -> void:
 	_close_icon.set_tint(UiTheme.TEXT)
-	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(UiTheme.SPACE_14))
 
 
 ## While a city has fewer lines than this, the panel explains why few people ride.
@@ -136,17 +136,17 @@ func _rebuild() -> void:
 		_list.remove_child(child)
 		child.queue_free()
 	if _world.transit.lines.size() < FEW_LINES:
-		var tip: Label = UiTheme.label(coverage_tip(_world.transit.lines.size()), 13, UiTheme.MUTED)
+		var tip: Label = UiTheme.label(coverage_tip(_world.transit.lines.size()), UiTheme.FONT_SMALL, UiTheme.MUTED)
 		tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tip.custom_minimum_size = Vector2(390, 0)
 		_list.add_child(tip)
 	if _world.transit.lines.is_empty():
-		var hint: Label = UiTheme.label("No lines yet. In Transport, click Bus to place stops (the second makes a line). Choose Railway for tram, train or metro; choose Raised or Underground if needed. For Railway, High-speed train or Ferry, click stops then press Enter. Shift+click Bus to draw a line by hand.", 13, UiTheme.MUTED)
+		var hint: Label = UiTheme.label("No lines yet. In Transport, click Bus to place stops (the second makes a line). Choose Railway for tram, train or metro; choose Raised or Underground if needed. For Railway, High-speed train or Ferry, click stops then press Enter. Shift+click Bus to draw a line by hand.", UiTheme.FONT_SMALL, UiTheme.MUTED)
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hint.custom_minimum_size = Vector2(390, 0)
 		_list.add_child(hint)
 	if _world.transit.lines_next_door(_world).is_empty() and _world.wide.empty_sides.size() < NeighbourSystem.SIDES.size():
-		var next_door: Label = UiTheme.label("Put a stop within %d tiles of the map edge and the line runs on to the city next door. It brings visitors and riders." % int(_world.transit.cfg.get("next_door_tiles", 3)), 13, UiTheme.MUTED)
+		var next_door: Label = UiTheme.label("Put a stop within %d tiles of the map edge and the line runs on to the city next door. It brings visitors and riders." % int(_world.transit.cfg.get("next_door_tiles", 3)), UiTheme.FONT_SMALL, UiTheme.MUTED)
 		next_door.name = "NextDoor"
 		next_door.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		next_door.custom_minimum_size = Vector2(390, 0)
@@ -170,7 +170,7 @@ func _ticket_row(mode: String) -> Control:
 	box.name = "Tickets_" + mode
 	var row: HBoxContainer = HBoxContainer.new()
 	box.add_child(row)
-	row.add_child(UiTheme.label("%s tickets:" % str(_world.transit.get_def(mode).get("name", mode)), 14))
+	row.add_child(UiTheme.label("%s tickets:" % str(_world.transit.get_def(mode).get("name", mode)), UiTheme.FONT_BODY))
 	var slider: HSlider = HSlider.new()
 	slider.name = "ModeFare"
 	slider.max_value = float(_world.transit.cfg.get("max_fare", 2.0))
@@ -180,9 +180,9 @@ func _ticket_row(mode: String) -> Control:
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(slider)
-	var price: Label = UiTheme.label("$%.2f" % slider.value, 14)
+	var price: Label = UiTheme.label("$%.2f" % slider.value, UiTheme.FONT_BODY)
 	row.add_child(price)
-	var preview: Label = UiTheme.label("", 13, UiTheme.MUTED)
+	var preview: Label = UiTheme.label("", UiTheme.FONT_SMALL, UiTheme.MUTED)
 	preview.name = "FarePreview"
 	preview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(preview)
@@ -278,7 +278,7 @@ func _line_card(line: Dictionary) -> Control:
 	card.name = "Line%d" % id
 	card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.CARD, UiTheme.RADIUS_PANEL, 10))
 	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 4)
+	box.add_theme_constant_override("separation", UiTheme.SPACE_4)
 	card.add_child(box)
 	var top: HBoxContainer = HBoxContainer.new()
 	box.add_child(top)
@@ -286,11 +286,11 @@ func _line_card(line: Dictionary) -> Control:
 	swatch.color = Color(str(def.get("color", "#ffffff")))
 	swatch.custom_minimum_size = Vector2(10, 22)
 	top.add_child(swatch)
-	var name_lbl: Label = UiTheme.label("  %s" % str(line["name"]), 16)
+	var name_lbl: Label = UiTheme.label("  %s" % str(line["name"]), UiTheme.FONT_SECTION)
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(name_lbl)
 	top.add_child(UiTheme.button("Remove", func() -> void: _world.command_bus.remove_transit_line(id), "Closes the line. The money spent is not returned"))
-	var stats: Label = UiTheme.label("", 13, UiTheme.MUTED)
+	var stats: Label = UiTheme.label("", UiTheme.FONT_SMALL, UiTheme.MUTED)
 	stats.name = "Stats"
 	stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(stats)
@@ -303,9 +303,9 @@ func _line_card(line: Dictionary) -> Control:
 	box.add_child(load_bar)
 	var veh: HBoxContainer = HBoxContainer.new()
 	box.add_child(veh)
-	veh.add_child(UiTheme.label("%s:" % ("Buses" if str(line["mode"]) == "bus" else "Vehicles"), 13, UiTheme.MUTED))
+	veh.add_child(UiTheme.label("%s:" % ("Buses" if str(line["mode"]) == "bus" else "Vehicles"), UiTheme.FONT_SMALL, UiTheme.MUTED))
 	veh.add_child(UiTheme.button("-", func() -> void: _world.command_bus.set_transit_line(id, {"vehicles": int(line["vehicles"]) - 1})))
-	var count: Label = UiTheme.label("", 14)
+	var count: Label = UiTheme.label("", UiTheme.FONT_BODY)
 	count.name = "Count"
 	veh.add_child(count)
 	veh.add_child(UiTheme.button("+", func() -> void: _world.command_bus.set_transit_line(id, {"vehicles": int(line["vehicles"]) + 1}), "Another vehicle costs %s" % UiTheme.money(int(def.get("vehicle_cost", 0)))))
@@ -313,7 +313,7 @@ func _line_card(line: Dictionary) -> Control:
 		var ups: HBoxContainer = HBoxContainer.new()
 		ups.name = "Upgrades"
 		box.add_child(ups)
-		ups.add_child(UiTheme.label("Upgrade:", 13, UiTheme.MUTED))
+		ups.add_child(UiTheme.label("Upgrade:", UiTheme.FONT_SMALL, UiTheme.MUTED))
 		for key: String in TransitSystem.UPGRADES:
 			var info: Dictionary = TransitSystem.UPGRADES[key] as Dictionary
 			var problem: String = _world.transit.upgrade_problem(line, key)
@@ -323,7 +323,7 @@ func _line_card(line: Dictionary) -> Control:
 			ups.add_child(b)
 	var fare_row: HBoxContainer = HBoxContainer.new()
 	box.add_child(fare_row)
-	fare_row.add_child(UiTheme.label("Fare:", 13, UiTheme.MUTED))
+	fare_row.add_child(UiTheme.label("Fare:", UiTheme.FONT_SMALL, UiTheme.MUTED))
 	var slider: HSlider = HSlider.new()
 	slider.name = "Fare"
 	slider.min_value = 0.0
@@ -333,7 +333,7 @@ func _line_card(line: Dictionary) -> Control:
 	slider.custom_minimum_size = Vector2(200, 20)
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	fare_row.add_child(slider)
-	var fare_lbl: Label = UiTheme.label("$%.2f" % float(line["fare"]), 14)
+	var fare_lbl: Label = UiTheme.label("$%.2f" % float(line["fare"]), UiTheme.FONT_BODY)
 	fare_lbl.name = "FareText"
 	fare_row.add_child(fare_lbl)
 	slider.value_changed.connect(func(v: float) -> void:

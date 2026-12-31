@@ -171,7 +171,7 @@ func _build_ui() -> void:
 		return
 	_panel = PanelContainer.new()
 	_panel.theme = UiTheme.get_theme()
-	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(UiTheme.SPACE_14))
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	_panel.offset_left = UiTheme.SCREEN_EDGE
 	# Leave room for the city summary, demand and the adviser chip.
@@ -181,19 +181,19 @@ func _build_ui() -> void:
 	add_child(_panel)
 	_panel.visibility_changed.connect(_apply_theme)
 	var box: VBoxContainer = VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
+	box.add_theme_constant_override("separation", UiTheme.SPACE_10)
 	_panel.add_child(box)
-	_progress = UiTheme.label("", 13, UiTheme.MUTED)
+	_progress = UiTheme.label("", UiTheme.FONT_SMALL, UiTheme.MUTED)
 	box.add_child(_progress)
-	_title = UiTheme.label("", 18)
+	_title = UiTheme.label("", UiTheme.FONT_HEADING)
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_title)
-	_text = UiTheme.label("", 14)
+	_text = UiTheme.label("", UiTheme.FONT_BODY)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.custom_minimum_size = Vector2(292, 0)
 	box.add_child(_text)
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	box.add_child(row)
 	_button = UiTheme.button("Pick This Tool", func() -> void:
 		if _step >= 0 and _step < STEPS.size():
@@ -218,7 +218,7 @@ func _build_ui() -> void:
 func _apply_theme() -> void:
 	if not _panel.visible or _progress == null:
 		return
-	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(14))
+	_panel.add_theme_stylebox_override("panel", UiTheme.window_box(UiTheme.SPACE_14))
 	_progress.add_theme_color_override("font_color", UiTheme.MUTED)
 	_title.add_theme_color_override("font_color", UiTheme.TEXT)
 	_text.add_theme_color_override("font_color", UiTheme.TEXT)

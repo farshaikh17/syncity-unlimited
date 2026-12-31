@@ -14,7 +14,7 @@ var _note: Label
 
 func setup(player: AiPlayer) -> void:
 	_player = player
-	add_theme_constant_override("separation", 8)
+	add_theme_constant_override("separation", UiTheme.SPACE_8)
 	add_child(_wrapped(PROMISE, 14, UiTheme.TEXT))
 	_switch = CheckButton.new()
 	_switch.name = "Switch"

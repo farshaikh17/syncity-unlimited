@@ -75,7 +75,7 @@ func _build_ui() -> void:
 		return
 	layer = 3
 	var edge: float = UiTheme.SCREEN_EDGE
-	var pair: Array = UiTheme.make_frosted_panel(8.0, 8.0, 8.0, 8.0, UiTheme.RADIUS_PANEL, false)
+	var pair: Array = UiTheme.make_frosted_panel(UiTheme.SPACE_8, UiTheme.SPACE_8, UiTheme.SPACE_8, UiTheme.SPACE_8, UiTheme.RADIUS_PANEL, false)
 	_panel = pair[0] as PanelContainer
 	var body: MarginContainer = pair[1] as MarginContainer
 	_panel.anchor_left = 1.0
@@ -89,7 +89,7 @@ func _build_ui() -> void:
 	add_child(_panel)
 
 	var box: HBoxContainer = HBoxContainer.new()
-	box.add_theme_constant_override("separation", 4)
+	box.add_theme_constant_override("separation", UiTheme.SPACE_4)
 	body.add_child(box)
 
 	_undo_btn = UiTheme.icon_button("undo", "Undo", do_undo, "", true, 24.0)

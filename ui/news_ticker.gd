@@ -76,7 +76,7 @@ func _build_ui() -> void:
 	add_child(_strip)
 	var row: HBoxContainer = HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	_strip.add_child(row)
 	var history: Button = UiTheme.button("News", func() -> void: history_requested.emit(), "Open city news and the timeline")
 	history.custom_minimum_size = Vector2(64, 32)
@@ -88,7 +88,7 @@ func _build_ui() -> void:
 	_clip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_clip.custom_minimum_size = Vector2(0, HEIGHT - 4.0)
 	row.add_child(_clip)
-	_label = UiTheme.label("", 12)
+	_label = UiTheme.label("", UiTheme.FONT_CAPTION)
 	_label.add_theme_constant_override("outline_size", 0)
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_clip.add_child(_label)
