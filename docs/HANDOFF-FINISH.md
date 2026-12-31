@@ -62,4 +62,5 @@ Code: sim/walk_paths.gd (refresh_front, is_street), sim/lot_subdivider.gd, sim/s
 - Intel UHD 30 fps: not measured (no such machine here).
 - Memory: not reduced (video memory about 2,478 MB, mostly lossless textures).
 - Water pumping station and garbage dump: kept OUT (question to the owner is still open).
-- claude/playtest: see the last line below.
+
+**Published:** GitHub workflow run 53023153654 (branch claude/final, commit 46546cad0) succeeded; artifact Syncity-Windows is 2.76 GB (Syncity.exe + Syncity.pck). The pck I built here also starts headless (main menu loads, no script error). It was not opened on real Windows. `claude/playtest` was fast-forwarded to claude/final (7af5f3394). Artifacts expire after 30 days: run the workflow again to get a new one.
