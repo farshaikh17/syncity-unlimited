@@ -248,6 +248,10 @@ func decide_heritage(building_id: int, protect: bool) -> bool:
 	return dispatch(CommandType.HERITAGE, {"id": building_id, "protect": protect})
 
 
+func set_transfer_discount(discount: float) -> bool:
+	return dispatch(CommandType.TRANSIT, {"op": "transfer_discount", "discount": discount})
+
+
 ## Paint or unpaint a rectangular area as a nature sanctuary.
 func paint_sanctuary(rect: Rect2i, sanctuary: bool = true) -> bool:
 	return dispatch(CommandType.SANCTUARY, {"rect": rect, "sanctuary": sanctuary})
