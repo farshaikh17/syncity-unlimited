@@ -135,7 +135,16 @@ func _start(key: String, cat: String, from: Vector2i, to: Vector2i) -> bool:
 	if route.is_empty():
 		return false
 	var node: MeshInstance3D = MeshInstance3D.new()
-	var owner_mesh: ArrayMesh = OwnerModels.vehicle_mesh("vehicles/Ambulance.glb", 5.6, 0.0) if cat == "health" else null
+	var owner_mesh: ArrayMesh = null
+	match cat:
+		"health":
+			owner_mesh = OwnerModels.vehicle_mesh("vehicles/svc_ambulance_whitered_near.glb", 0.0, 0.0)
+		"fire":
+			owner_mesh = OwnerModels.vehicle_mesh("vehicles/svc_fire_engine_red_near.glb", 0.0, 0.0)
+		"police":
+			owner_mesh = OwnerModels.vehicle_mesh("vehicles/svc_police_saloon_whiteblue_near.glb", 0.0, 0.0)
+		_:
+			owner_mesh = null
 	if owner_mesh != null:
 		node.mesh = owner_mesh
 		node.material_override = null

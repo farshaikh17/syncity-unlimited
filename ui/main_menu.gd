@@ -41,6 +41,8 @@ signal closed()
 const CITY_NAMES: Array[String] = ["Riverbend", "Oakhaven", "Silverlake", "Maple Falls", "Brightwater", "Stonebridge", "Westmere", "Clearhill", "Fairview", "Pinecrest"]
 ## How wide each page is, in a screen of 1280.
 const PAGE_WIDTHS: Dictionary = {"home": 340.0, "new": 1120.0, "samples": 560.0, "options": 520.0, "load": 560.0, "settings": 820.0, "controls": 820.0, "help": 680.0, "mods": 680.0, "ai": 680.0, "music": 560.0, "credits": 760.0}
+## AI player menu is hidden
+const SHOW_AI_MENU: bool = false
 const COLUMN_GAP: int = 24
 const PAGE_INSET: float = 20.0
 const REGION_CARD_WIDTH: float = 264.0
@@ -344,8 +346,8 @@ func _build_region_home_page() -> void:
 	more.custom_minimum_size = Vector2(76, 38)
 	card.add_child(more)
 	var popup: PopupMenu = more.get_popup()
-	var pages: Array[String] = ["mods", "ai", "help", "controls"]
-	var labels: Array[String] = ["Mods", "AI Player", "Help", "Controls"]
+	var pages: Array = ["mods", "help", "controls"] if !SHOW_AI_MENU else ["mods", "ai", "help", "controls"]
+	var labels: Array = ["Mods", "Help", "Controls"] if !SHOW_AI_MENU else ["Mods", "AI Player", "Help", "Controls"]
 	for i: int in range(pages.size()):
 		popup.add_item(labels[i], i)
 	popup.id_pressed.connect(func(id: int) -> void: _open(pages[id]))
@@ -401,7 +403,8 @@ func _build_home_page() -> void:
 			cheats_requested.emit())
 	_big_button("Settings", func() -> void: _open("settings"))
 	_big_button("Mods", func() -> void: _open("mods"))
-	_big_button("AI Player", func() -> void: _open("ai"))
+	if SHOW_AI_MENU:
+		_big_button("AI Player", func() -> void: _open("ai"))
 	_big_button("Help", func() -> void: _open("help"))
 	_big_button("Controls", func() -> void: _open("controls"))
 	_big_button("Quit", func() -> void: quit_requested.emit())

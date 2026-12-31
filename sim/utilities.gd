@@ -48,6 +48,8 @@ func _load_defs(path: String) -> void:
 		return
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	if typeof(parsed) == TYPE_DICTIONARY:
+		if path == DEFAULT_PATH:
+			parsed = ModelDefs.merge(parsed as Dictionary, "utilities")
 		defs = ModLoader.changed("utilities", parsed) as Dictionary
 
 
@@ -118,6 +120,15 @@ func place_utility(tile: Vector2i, def_id: String, world: SimWorld) -> int:
 		"pollution": float(def.get("pollution", 0.0)),
 		"built_month": world.month_count,
 	}
+	# Buildings (not lines/pipes) start as a construction site with a phase
+	# schedule so the player sees a building sequence instead of appearing
+	# instantly. Fault 6: wind turbine and plants build over months.
+	if kind != "power_line" and kind != "water_pipe":
+		var schedule: Dictionary = CraneAndScaffold.compute_site_schedule(
+			uid, 0.0, float(def.get("height_m", 10.0)), int(sz.x) * int(sz.y), "service", 2, uid)
+		utility_buildings[uid]["schedule"] = schedule
+		utility_buildings[uid]["unfinished"] = true
+		utility_buildings[uid]["construction_months_left"] = int(maxi(1, schedule.get("total_months", 1)))
 	for y: int in range(tile.y, tile.y + sz.y):
 		for x: int in range(tile.x, tile.x + sz.x):
 			tile_to_utility[y * width + x] = uid

@@ -35,3 +35,7 @@ Curved tile roof, painted plaster wall, slate roof, power stations (B12 and G2),
 - Rejected, being redone (do not import): lotus conservatory (SC-85, does not look like a lotus observatory), suspension bridges (L5-23, look childish), high wealth mansions (L2-14: designs fine, textures wrong and buildings too small), slim high wealth towers (L2-16: designs great, textures not enough).
 - Trees in every model and preview must be the game's own trees (`assets/models/owner/trees`), never new poor ones.
 - Models in the game must look like their preview pictures. The X4B icons are the look to aim for.
+
+## Safar's verdicts, 30 December (evening)
+- Approved: `utility_water_treatment_plant`, `desalination_plant`, `utility_garbage_incinerator`, `utility_recycling_centre`, `construction_small_home`, `damaged_home_cottage_sample`, `night_warehouse_sample`, `yard_pieces_kit`, `farm_crop_growth`, `industry_workshop_growth`, `mine_quarry_pieces_kit`, `water_sewage_pieces_kit`, `freight_port_cranes_kit`, `food_processing_v2_oilmill`.
+- Not approved: `utility_water_pumping_station`, `utility_garbage_dump` (being redone).

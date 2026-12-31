@@ -79,6 +79,8 @@ func _load_defs(path: String) -> void:
 		return
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	if typeof(parsed) == TYPE_DICTIONARY:
+		if path == DEFAULT_PATH:
+			parsed = ModelDefs.merge(parsed as Dictionary, "services")
 		defs = ModLoader.changed("services", parsed) as Dictionary
 
 
@@ -127,13 +129,22 @@ func place_service(tile: Vector2i, def_id: String, world: SimWorld) -> int:
 			tile_to_service[y * width + x] = sid
 			if int(world.zone_layer.get_value(x, y)) != Zones.Type.NONE:
 				world.zone_layer.set_value(x, y, float(Zones.Type.NONE))
+	var site: Dictionary = service_buildings[sid] as Dictionary
 	if def.has("stages"):
 		# A mega project is only a site until its stages are paid for and built.
-		var site: Dictionary = service_buildings[sid] as Dictionary
 		site["stage"] = 0
 		site["months_left"] = 0
 		site["unfinished"] = true
 		site["upkeep"] = 0
+	else:
+		# Every other service building starts as a construction site with a
+		# phase schedule (crane / scaffolding / fit-out) so the player sees a
+		# building sequence instead of the plant appearing instantly.
+		var schedule: Dictionary = CraneAndScaffold.compute_site_schedule(
+			sid, 0.0, float(def.get("height_m", 10.0)), int(sz.x) * int(sz.y), "service", 2, sid)
+		site["schedule"] = schedule
+		site["unfinished"] = true
+		site["construction_months_left"] = int(maxi(1, schedule.get("total_months", 1)))
 	dirty = true
 	return cost
 
