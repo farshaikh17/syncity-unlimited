@@ -637,6 +637,7 @@ func _build_load_page() -> void:
 	if FileAccess.file_exists(SaveFiles.RESIDENTIAL_SAMPLE):
 		_big_button("Open Alder Vale (sample city)", func() -> void: load_city_requested.emit(SaveFiles.RESIDENTIAL_SAMPLE))
 	var entries: Array[Dictionary] = SaveFiles.list()
+	_body.add_child(_note("The last %d automatic copies of each city are kept separately from your named saves." % SaveFiles.AUTOSAVE_HISTORY_KEPT))
 	if entries.is_empty():
 		_body.add_child(UiTheme.label("No saved cities yet.", 15, UiTheme.MUTED))
 		return

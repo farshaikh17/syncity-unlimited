@@ -5,6 +5,8 @@ extends RefCounted
 
 const SAVE_VERSION: int = 3
 const FILE_MAGIC: String = "SYNCITY2"
+## A damaged size field must not request a multi-gigabyte allocation.
+const MAX_SAVE_BYTES: int = 1024 * 1024 * 1024
 ## Caches that are rebuilt from scratch, and settings read from data files.
 const RUNTIME_SKIP: Array[String] = ["aging", "defs", "cfg", "width", "height", "utility_buildings", "service_buildings", "tile_to_utility", "tile_to_service",
 	"_visited_stamp", "_access_cache", "_planner", "_seen_roads", "_cost", "_acc_journeys", "_acc", "node_volumes", "_dist_arr", "_stamp_id", "_bfs_queue", "_reach", "_seen_bid_stamp", "_seen_lid_stamp",
@@ -223,6 +225,32 @@ static func save_in_background(world: SimWorld, path: String, city_name: String 
 	_write_task = WorkerThreadPool.add_task(_write_file.bind(make_header(world, city_name, thumbnail), save_to_dict(world), path))
 
 
+## Keep the most recent three automatic saves, without rotating the player's
+## named file or checkpoints. Compression and file copies stay off the UI thread.
+static func save_rotating_auto(world: SimWorld, path: String, thumbnail: PackedByteArray = PackedByteArray(), background: bool = true) -> bool:
+	wait_for_write()
+	var header: Dictionary = make_header(world, "", thumbnail)
+	var data: Dictionary = save_to_dict(world)
+	if background:
+		_write_task = WorkerThreadPool.add_task(_write_rotating_auto.bind(header, data, path))
+		return true
+	return _write_rotating_auto(header, data, path)
+
+
+static func _write_rotating_auto(header: Dictionary, data: Dictionary, path: String) -> bool:
+	var archive: Dictionary = SaveFiles.archive_auto(path)
+	if not bool(archive["ok"]):
+		last_write_ok = false
+		return false
+	if not _write_file(header, data, path):
+		var backup: String = str(archive["path"])
+		if not backup.is_empty():
+			DirAccess.remove_absolute(backup)
+		return false
+	SaveFiles.trim_auto_history(path)
+	return true
+
+
 static func wait_for_write() -> void:
 	if _write_task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_write_task)
@@ -283,7 +311,7 @@ static func load_from_file(path: String) -> SimWorld:
 	if file.get_length() > 16 and file.get_buffer(FILE_MAGIC.length()).get_string_from_ascii() == FILE_MAGIC:
 		var _header: Variant = file.get_var()
 		var raw_size: int = file.get_64()
-		if raw_size <= 0:
+		if raw_size <= 0 or raw_size > MAX_SAVE_BYTES or file.get_position() >= file.get_length():
 			return null
 		var raw: PackedByteArray = file.get_buffer(file.get_length() - file.get_position()).decompress(raw_size, FileAccess.COMPRESSION_ZSTD)
 		if raw.size() != raw_size:

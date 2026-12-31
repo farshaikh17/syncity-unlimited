@@ -3,6 +3,7 @@ extends Node3D
 
 ## Seconds of play between automatic saves. They count while the city is paused too, because people build while paused.
 const AUTOSAVE_SECONDS: float = 180.0
+const AUTOSAVE_MONTHS: int = 3
 ## A town of our own that stands behind the title screen until the player has a city.
 const SHOWCASE_PATH: String = "res://assets/showcase/title.city"
 ## Seconds of play between the checkpoints the game keeps by itself.
@@ -87,6 +88,7 @@ var _is_players_city: bool = false
 var _showcase: bool = false
 ## Seconds of play since the city was last written to disk.
 var _unsaved_seconds: float = 0.0
+var _last_auto_month: int = 0
 ## Seconds of play since the game last kept a checkpoint of this city.
 var _history_seconds: float = 0.0
 ## The first letter about the debt came today: a copy of the city is made at the end of the day.
@@ -619,13 +621,25 @@ func _request_manual_save(from_menu: bool) -> void:
 
 
 ## Every city has its own automatic copy, next to the save the player made.
-func _autosave() -> void:
+func _autosave(background: bool = true) -> bool:
 	SaveFiles.ensure_dir()
 	SaveLoad.wait_for_write()
 	if not SaveLoad.last_write_ok:
 		top_bar.show_status("The last automatic save failed. Is the disk full?")
-	SaveLoad.save_in_background(sim_world, SaveFiles.auto_path(sim_world.city_name), "", CityMap.save_thumbnail(sim_world))
-	_unsaved_seconds = 0.0
+	var ok: bool = SaveLoad.save_rotating_auto(sim_world, SaveFiles.auto_path(sim_world.city_name), CityMap.save_thumbnail(sim_world), background)
+	if ok:
+		_unsaved_seconds = 0.0
+		_last_auto_month = sim_world.month_count
+	return ok
+
+
+func _autosave_due() -> bool:
+	return _unsaved_seconds >= AUTOSAVE_SECONDS or sim_world.month_count - _last_auto_month >= AUTOSAVE_MONTHS
+
+
+## Save and Quit keeps the named save as before and also a rolling recovery copy.
+func _save_on_quit() -> bool:
+	return save_city() and _autosave(false)
 
 
 ## Sets this moment aside under a name, to go back to later. False when it could not be written.
@@ -672,7 +686,7 @@ func _quit_game() -> void:
 	dialog.exclusive = true
 	dialog.confirmed.connect(func() -> void:
 		_dismiss_quit(dialog)
-		if _is_players_city and not save_city():
+		if _is_players_city and not _save_on_quit():
 			_show_save_failure(_finish_quit)
 		else:
 			_finish_quit())
@@ -718,7 +732,7 @@ func _show_save_failure(action: Callable) -> void:
 	dialog.add_button("Save under another name", false, "save_as")
 	dialog.add_button("Leave without saving", false, "discard")
 	dialog.confirmed.connect(func() -> void:
-		if save_city():
+		if (_save_on_quit() if action == _finish_quit else save_city()):
 			_complete_save_exit(dialog, action)
 		else:
 			dialog.dialog_text = "Saving still failed. Your city is still open."
@@ -810,6 +824,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func bind_world(p_world: SimWorld) -> void:
 	consequence_card.hide()
 	sim_world = p_world
+	_last_auto_month = sim_world.month_count
 	_showcase = false
 	_is_players_city = false
 	_days_due = 0.0
@@ -1169,7 +1184,7 @@ func _process(delta: float) -> void:
 		person_panel.update_follow(delta)
 	if _is_players_city and not main_menu.is_open():
 		_unsaved_seconds += delta
-		if _unsaved_seconds >= AUTOSAVE_SECONDS:
+		if _autosave_due():
 			_autosave()
 		_history_seconds += delta
 		if _history_seconds >= HISTORY_SECONDS:
