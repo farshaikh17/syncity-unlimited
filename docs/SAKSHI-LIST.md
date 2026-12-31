@@ -2,6 +2,8 @@
 
 **31 December, night: your current task is the one-off prompt Safar pastes from the board** (finish combining, speed, pedestrian streets, full tests, Windows game, handoff note in docs/HANDOFF-FINISH.md). Where this list differs, the prompt wins.
 
+**Sample cities:** use the three from `oc/sample-cities` for all testing (if that is not finished, make the three yourself). When a test run grows one into a better city, save it as the new sample city in the game. Keep any other good new city as an extra sample; never delete one.
+
 Read this file from `main` at the start of every run. Runs are every 2 hours. Your weekly limit is nearly used: do only the four jobs below, in order, and keep reports short. Owner: Safar.
 
 ## Current order (31 December)
