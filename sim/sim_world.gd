@@ -1253,7 +1253,7 @@ func get_building_inspection(tx: int, ty: int) -> Dictionary:
 		problems.append("Taxes Too High" if MovingOut.tax_at(self, origin, demand_model.tax_for(b)) > float((tuning.get("moving_out", {}) as Dictionary).get("tax_ok_until", 10.0)) else "Unhappy With The Mayor")
 	if bool(b.get("bad_area", false)):
 		problems.append("Pollution" if pollution_air_layer.get_value(origin.x, origin.y) > 30.0 else "Bad Surroundings")
-	return {
+	var res: Dictionary = {
 		"id": int(b["id"]),
 		"name": str(b.get("name", "")),
 		"zone_cat": cat,
@@ -1267,6 +1267,51 @@ func get_building_inspection(tx: int, ty: int) -> Dictionary:
 		"abandoned": bool(b.get("abandoned", false)),
 		"problems": problems,
 	}
+	if cat == Zones.Category.INDUSTRIAL and DemandModel.kind_of(b, Zones.Category.INDUSTRIAL) == "farming":
+		var crop: String = LivingFarms.crop_for_farm(b, self)
+		var cl: String = LivingFarms.climate_for_world(self)
+		var st: Dictionary = CropSeasons.get_state(crop, month_count, cl)
+		var sz: Vector2i = b.get("size", Vector2i(2, 2)) as Vector2i
+		var tiles: int = maxi(1, sz.x * sz.y)
+		var h_amt: int = CropSeasons.harvest_for_tiles(crop, month_count, cl, tiles)
+		var stage_str: String = str(st.get("stage", CropSeasons.STAGE_BARE))
+		res["crop"] = crop
+		res["crop_name"] = CropSeasons.crop_name(crop)
+		res["crop_stage"] = stage_str
+		res["crop_stage_name"] = CropSeasons.stage_name_plain(stage_str)
+		res["crop_water_need"] = float(st.get("water_need", 1.0))
+		res["crop_harvest"] = h_amt
+	return res
+
+
+func get_farm_estate_inspection(uid: int) -> Dictionary:
+	if utilities == null or not utilities.utility_buildings.has(uid):
+		return {}
+	var site: Dictionary = utilities.utility_buildings[uid] as Dictionary
+	if str(site.get("def_id", "")) != "farm_estate":
+		return {}
+	var crop: String = LivingFarms.crop_for_farm(site, self)
+	var cl: String = LivingFarms.climate_for_world(self)
+	var st: Dictionary = CropSeasons.get_state(crop, month_count, cl)
+	var sz: Vector2i = site.get("size", Vector2i(3, 3)) as Vector2i
+	var tiles: int = maxi(1, sz.x * sz.y)
+	var h_amt: int = CropSeasons.harvest_for_tiles(crop, month_count, cl, tiles)
+	var stage_str: String = str(st.get("stage", CropSeasons.STAGE_BARE))
+	return {
+		"id": uid,
+		"def_id": "farm_estate",
+		"name": str(site.get("name", "Farm Estate")),
+		"crop": crop,
+		"crop_name": CropSeasons.crop_name(crop),
+		"crop_stage": stage_str,
+		"crop_stage_name": CropSeasons.stage_name_plain(stage_str),
+		"crop_water_need": float(st.get("water_need", 1.0)),
+		"crop_harvest": h_amt,
+		"tiles": tiles,
+		"upkeep": int(site.get("upkeep", 50)),
+		"origin": site.get("origin", Vector2i.ZERO),
+	}
+
 
 
 func _refresh_lots_in_rect(rect: Rect2i, keep_buildings: bool = false) -> void:
