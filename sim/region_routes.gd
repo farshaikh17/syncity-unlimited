@@ -127,6 +127,18 @@ static func centre(region: RegionMap, id: int) -> Vector2i:
 func network(region: RegionMap) -> Array[Dictionary]:
 	if region.layout == "nine":
 		return nine_network(region)
+	if region.layout == "natural":
+		var found: Array[Dictionary] = []
+		for r: Dictionary in RegionNatural.of(region.seed_value).routes:
+			var plot: int = int(r["plot"])
+			var entry: Dictionary = {"a": maxi(plot, 0), "b": maxi(plot, 0), "kind": str(r["kind"]), "pts": r["pts"], "tunnels": r["tunnels"]}
+			if plot < 0:
+				entry["corridor"] = true
+			else:
+				entry["plot"] = plot
+				entry["jam"] = region.jam_of(plot) if str(r["kind"]) == "road" else 0.0
+			found.append(entry)
+		return found
 	var ids: Array[int] = []
 	for p: Dictionary in region.plots:
 		if eligible(region, int(p["id"])):

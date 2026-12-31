@@ -176,7 +176,7 @@ func _apply_region_to_world() -> void:
 		if world.wide.land_from_region:
 			mv.set_region_land(RegionLand.new(world.wide.region_seed, world.wide.region_land_version), region.plot_origin(world.wide.plot_id))
 		# In the nine-plot region the cities are far apart: from inside one you never see another.
-		mv.set_neighbour_skylines(_neighbour_skyline_blocks() if world.wide.land_from_region and region.layout != "nine" else [])
+		mv.set_neighbour_skylines(_neighbour_skyline_blocks() if world.wide.land_from_region and not region.has_corridors() else [])
 
 
 ## What the city view needs to draw the cities next door: where each is, how big, and its recorded skyline.
@@ -222,6 +222,7 @@ func new_world_on_plot(plot_id: int, city_name: String) -> SimWorld:
 	next.wide.land_from_region = true
 	next.wide.region_seed = map.seed_value
 	next.wide.plot_id = plot_id
+	next.apply_land_rules()
 	CityStart.setup_region(next, RegionLand.new(map.seed_value, map.land_version), map.plot_origin(plot_id))
 	return next
 

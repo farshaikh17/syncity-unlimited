@@ -181,7 +181,7 @@ func raised_y(tile: Vector2i, terrain: TerrainMap) -> float:
 		return terrain.sea_level + 2.8
 	if level == LEVEL_TUNNEL:
 		# Through a hill the road runs level from mouth to mouth. Where the ground is no higher than that it stays on the ground.
-		var bore: float = _mouth_line(tile, terrain)
+		var bore: float = _bent_mouth_line(tile, terrain) if extras.historic.has(tile) else _mouth_line(tile, terrain)
 		if not is_nan(bore) and bore < terrain.get_tile_height(tile.x, tile.y) - HILL_COVER_M:
 			return bore
 	return NAN
@@ -199,6 +199,36 @@ func _mouth_line(tile: Vector2i, terrain: TerrainMap) -> float:
 		if b.x >= 0.0:
 			return lerpf(a.y, b.y, a.x / (a.x + b.x))
 	return NAN
+
+
+## The same for a tunnel that was on the map from the start, which may curve: the way to each mouth is followed tile by tile.
+## With only one mouth on the map (the line leaves it underground) the road stays level with that mouth.
+func _bent_mouth_line(tile: Vector2i, terrain: TerrainMap) -> float:
+	if _deck_cache.has(tile):
+		return float(_deck_cache[tile])
+	var mouths: Array[Vector2] = [] # (tiles to the mouth, ground height there)
+	var seen: Dictionary = {tile: 0}
+	var queue: Array[Vector2i] = [tile]
+	var head: int = 0
+	while head < queue.size() and mouths.size() < 2:
+		var c: Vector2i = queue[head]
+		head += 1
+		for d: Vector2i in DIRS:
+			var n: Vector2i = c + d
+			if seen.has(n) or not road_tiles.has(n) or not is_highway(str(road_tiles[n])):
+				continue
+			seen[n] = int(seen[c]) + 1
+			if get_level(n) == LEVEL_TUNNEL:
+				queue.append(n)
+			elif mouths.is_empty() or int(seen[n]) + int(mouths[0].x) > 6: # not the tile beside the first mouth
+				mouths.append(Vector2(float(seen[n]), maxf(terrain.get_tile_height(n.x, n.y), terrain.sea_level)))
+	var y: float = NAN
+	if mouths.size() == 1:
+		y = mouths[0].y
+	elif mouths.size() >= 2:
+		y = lerpf(mouths[0].y, mouths[1].y, mouths[0].x / (mouths[0].x + mouths[1].x))
+	_deck_cache[tile] = y
+	return y
 
 
 ## (tiles to the end of the run in direction i, ground height there), or x = -1 when the road stops without one.

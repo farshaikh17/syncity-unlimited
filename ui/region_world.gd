@@ -12,6 +12,7 @@ signal fund_requested(amount: int)
 signal exit_requested(plot_id: int, kind: String)
 signal closed()
 
+const TunnelPortal := preload("res://game/tunnel_portal.gd")
 const VS: float = 1.2
 const MARGIN: int = 128
 const SEA_LEVEL: float = 0.0
@@ -33,6 +34,8 @@ var GRID: int = 2
 var _tiles_x: int = 1024
 var _tiles_z: int = 768
 var _forest_noise: FastNoiseLite
+## Set on the random region (RegionNatural), which has its own routes, lands, towns and look.
+var _scenery: RegionScenery
 var _hg: PackedFloat32Array = PackedFloat32Array()
 var _nx: int = 0
 var _nz: int = 0
@@ -125,8 +128,8 @@ func open(p_region: RegionMap, p_world: SimWorld, title_mode: bool = false) -> v
 	_pending = -1
 	for b: Button in _tools:
 		var m: String = str(b.get_meta("mode"))
-		b.text = "Look" if m == "select" else (("Buy road exit" if m == "road" else "Buy rail exit") if p_region.layout == "nine" else ("Road link" if m == "road" else "Rail link"))
-		b.custom_minimum_size.x = 96.0 if p_region.layout != "nine" else 104.0
+		b.text = "Look" if m == "select" else (("Buy road exit" if m == "road" else "Buy rail exit") if p_region.has_corridors() else ("Road link" if m == "road" else "Rail link"))
+		b.custom_minimum_size.x = 104.0 if p_region.has_corridors() else 96.0
 		b.button_pressed = m == "select"
 	var key: String = "%d_%d" % [p_region.seed_value, p_region.land_version]
 	if key != _built_key:
@@ -143,6 +146,11 @@ func open(p_region: RegionMap, p_world: SimWorld, title_mode: bool = false) -> v
 	else:
 		_target = Vector3(float(_tiles_x) * 0.5, 0.0, float(_tiles_z) * 0.5)
 		_dist = float(maxi(_tiles_x, _tiles_z)) * 1.45
+	if _scenery != null and (p_world == null or _title_mode):
+		# Room for the menu on the left.
+		_target = Vector3(float(_tiles_x) * 0.5 - (150.0 if title_mode else 0.0), 0.0, float(_tiles_z) * 0.56)
+		_dist = 2750.0
+		_pitch = deg_to_rad(56.0)
 	_apply_camera()
 	_refresh_panel()
 	_set_overlays()
@@ -208,6 +216,9 @@ func _build_terrain(key: String) -> void:
 	_forest_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
 	_forest_noise.frequency = 0.0065
 	_forest_noise.fractal_octaves = 3
+	_scenery = null
+	if _region.land_version == RegionLand.NATURAL_VERSION:
+		_scenery = RegionScenery.new(RegionNatural.of(_region.seed_value), _surface)
 	var width: int = _tiles_x + MARGIN * 2
 	var depth: int = _tiles_z + MARGIN * 2
 	_nx = width / GRID + 1
@@ -226,7 +237,7 @@ func _build_terrain(key: String) -> void:
 	print("REGION TERRAIN heights %d ms, total %d ms, %d x %d points" % [heights_ms, Time.get_ticks_msec() - started, _nx, _nz])
 	var terrain := MeshInstance3D.new()
 	terrain.mesh = cached["mesh"]
-	terrain.material_override = _terrain_material()
+	terrain.material_override = _ground_material() if _scenery != null else _terrain_material()
 	_scene.add_child(terrain)
 	# Water over the seas and rivers.
 	var water := MeshInstance3D.new()
@@ -242,8 +253,23 @@ func _build_terrain(key: String) -> void:
 	wm.roughness = 0.1
 	wm.metallic = 0.3
 	wm.metallic_specular = 0.9
+	if _scenery != null:
+		wm.albedo_color = Color(0.05, 0.27, 0.46, 0.82)
+		wm.roughness = 0.22
+		wm.metallic = 0.1
+		wm.metallic_specular = 0.6
 	water.material_override = wm
 	_scene.add_child(water)
+	if _scenery != null:
+		# Land and sea carry on past the edge of the map, out to the haze, so there is no blank space round it.
+		plane.size = Vector2.ONE * float(maxi(width, depth) + OUTSKIRTS * 2)
+		if not cached.has("outskirts"):
+			cached["outskirts"] = _outskirts_mesh()
+		var outskirts := MeshInstance3D.new()
+		outskirts.mesh = cached["outskirts"]
+		outskirts.material_override = terrain.material_override
+		outskirts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_scene.add_child(outskirts)
 	# Forest: one MultiMesh per tree species drawn on RegionLand.forests land.
 	var trees: Dictionary = cached["trees"]
 	if not trees.is_empty():
@@ -265,12 +291,21 @@ func _build_terrain(key: String) -> void:
 			var tmat := StandardMaterial3D.new()
 			tmat.vertex_color_use_as_albedo = true
 			tmat.roughness = 1.0
+			tmat.vertex_color_is_srgb = _scenery != null
 			tm.material_override = tmat
 			_scene.add_child(tm)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48.0, -38.0, 0.0)
 	sun.light_energy = 1.05
 	sun.shadow_enabled = false
+	if _scenery != null:
+		# The same warm sun, film response and colour strength as inside a city (day_night.gd).
+		sun.light_color = Color(1.0, 0.95, 0.84)
+		sun.light_energy = 2.0
+		sun.shadow_enabled = true
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		sun.directional_shadow_max_distance = 3600.0
+		sun.shadow_bias = 0.4
 	_scene.add_child(sun)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -280,6 +315,22 @@ func _build_terrain(key: String) -> void:
 	env.ambient_light_energy = 0.5
 	env.fog_enabled = false
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	if _scenery != null:
+		env.ambient_light_energy = 0.6
+		env.tonemap_mode = Environment.TONE_MAPPER_ACES
+		env.tonemap_exposure = 0.96
+		env.tonemap_white = 6.0
+		env.adjustment_enabled = true
+		env.adjustment_brightness = 1.02
+		env.adjustment_contrast = 1.15
+		env.adjustment_saturation = 1.15
+		env.background_color = HAZE
+		env.fog_enabled = true
+		env.fog_mode = Environment.FOG_MODE_DEPTH
+		env.fog_light_color = HAZE
+		env.fog_density = 0.92
+		env.fog_sky_affect = 0.0
+		_env = env
 	var we := WorldEnvironment.new()
 	we.environment = env
 	_scene.add_child(we)
@@ -307,7 +358,73 @@ func _sample_heights() -> PackedFloat32Array:
 	return out
 
 
+const OUTSKIRTS: int = 3200 # tiles of country drawn past the edge of the map
+const OUTSKIRTS_GRID: int = 32
+const HAZE: Color = Color(0.68, 0.76, 0.84)
+var _env: Environment = null
+
+
+## The country round the map, much coarser. Where it runs under the map it is sunk out of sight.
+func _outskirts_mesh() -> ArrayMesh:
+	var lo: int = -MARGIN - OUTSKIRTS
+	var nx: int = (_tiles_x + (MARGIN + OUTSKIRTS) * 2) / OUTSKIRTS_GRID + 1
+	var nz: int = (_tiles_z + (MARGIN + OUTSKIRTS) * 2) / OUTSKIRTS_GRID + 1
+	var inside: Rect2 = Rect2(-MARGIN, -MARGIN, _tiles_x + MARGIN * 2, _tiles_z + MARGIN * 2)
+	var under: Rect2 = inside.grow(-float(OUTSKIRTS_GRID))
+	var verts: PackedVector3Array = PackedVector3Array()
+	var cols: PackedColorArray = PackedColorArray()
+	for j: int in range(nz):
+		for i: int in range(nx):
+			var x: int = lo + i * OUTSKIRTS_GRID
+			var z: int = lo + j * OUTSKIRTS_GRID
+			var h: float = maxf(_land.height(x, z), -9.0) * VS
+			if under.has_point(Vector2(x, z)):
+				h -= 14.0
+			verts.append(Vector3(x, h, z))
+			cols.append(Color(0, 0, 0, 0.75 if h >= VS and h < 50.0 * VS and _scenery.natural.forest_at(x, z) else 0.0))
+	var indices: PackedInt32Array = PackedInt32Array()
+	var norms: PackedVector3Array = PackedVector3Array()
+	for j: int in range(nz):
+		for i: int in range(nx):
+			var l: float = verts[j * nx + maxi(i - 1, 0)].y
+			var r: float = verts[j * nx + mini(i + 1, nx - 1)].y
+			var u: float = verts[maxi(j - 1, 0) * nx + i].y
+			var d: float = verts[mini(j + 1, nz - 1) * nx + i].y
+			norms.append(Vector3(l - r, 2.0 * OUTSKIRTS_GRID, u - d).normalized())
+			if i == nx - 1 or j == nz - 1:
+				continue
+			var a: int = j * nx + i
+			if under.encloses(Rect2(verts[a].x, verts[a].z, OUTSKIRTS_GRID, OUTSKIRTS_GRID)):
+				continue
+			indices.append_array(PackedInt32Array([a, a + 1, a + nx, a + 1, a + nx + 1, a + nx]))
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = norms
+	arrays[Mesh.ARRAY_COLOR] = cols
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+## Metres of real ground in one tile, which is one unit of this map.
+const METRES_PER_TILE: float = 8.0
+
 static var _terrain_shader: Shader
+
+
+## The city's own ground shader and photo textures, drawn at the region map's scale.
+func _ground_material() -> ShaderMaterial:
+	var m: ShaderMaterial = ShaderNoise.make_material("res://game/shaders/terrain_ground.gdshader")
+	m.set_shader_parameter("col_grass_lush", MapView.GRASS_LUSH)
+	m.set_shader_parameter("col_grass_fresh", MapView.GRASS_FRESH)
+	for pair: Array in [["grass_lush_tex", "grass_01"], ["sand_tex", "sand_01"], ["soil_tex", "soil_01"], ["rock_tex", "rock_02"], ["snow_tex", "snow_01"]]:
+		m.set_shader_parameter(str(pair[0]), load("res://assets/textures/%s/color.jpg" % str(pair[1])))
+	m.set_shader_parameter("map_metres", METRES_PER_TILE)
+	m.set_shader_parameter("map_height", VS)
+	m.set_shader_parameter("map_mode", 1.0)
+	return m
 
 
 func _terrain_material() -> ShaderMaterial:
@@ -380,6 +497,8 @@ void fragment() {
 
 
 func _forest_value(gx: float, gz: float) -> float:
+	if _scenery != null:
+		return 0.5 if _scenery.natural.forest_at(gx, gz) else 0.0
 	return _forest_noise.get_noise_2d(gx, gz)
 
 
@@ -409,6 +528,12 @@ func _terrain_mesh() -> ArrayMesh:
 			var f: float = clampf(_forest_value(gx, gz) * 2.4 - 0.1, 0.0, 1.0)
 			if h < 1.6 or h > 50.0 or slope > 0.2:
 				f = 0.0
+			if _scenery != null:
+				var natural: RegionNatural = _scenery.natural
+				var wooded: float = 0.0
+				for near: Vector2 in [Vector2.ZERO, Vector2(9, 3), Vector2(-9, -3), Vector2(-3, 9), Vector2(3, -9)]:
+					wooded += 0.2 if natural.forest_at(gx + near.x, gz + near.y) else 0.0
+				f = wooded * 0.75 if h >= 1.0 and h < 50.0 and slope < 0.3 else 0.0
 			cols[idx] = Color(0, 0, 0, f)
 	var indices: PackedInt32Array = PackedInt32Array()
 	indices.resize((_nx - 1) * (_nz - 1) * 6)
@@ -446,7 +571,7 @@ func _tree_transforms() -> Dictionary:
 		trees[s] = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77
-	var step: int = 6
+	var step: int = 6 if _scenery == null else 4 # close to as thick as the woods inside a city
 	var w: int = _tiles_x
 	var d: int = _tiles_z
 	for gz: int in range(-MARGIN + 2, d + MARGIN - 2, step):
@@ -463,12 +588,19 @@ func _tree_transforms() -> Dictionary:
 			if absf(hx) + absf(hz) > 4.5:
 				continue
 			var species: int = rng.randi_range(0, TreeModels.SPECIES_COLOR.size() - 1)
-			trees[species].append(Transform3D(Basis.IDENTITY, Vector3(x, h * VS + 4.0, z)))
+			if _scenery == null:
+				trees[species].append(Transform3D(Basis.IDENTITY, Vector3(x, h * VS + 4.0, z)))
+			else:
+				var size: float = rng.randf_range(0.9, 1.5)
+				var turned: Basis = Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(size, size * rng.randf_range(0.85, 1.2), size))
+				trees[species].append(Transform3D(turned, Vector3(x, h * VS, z)))
 	return trees
 
 
 ## True when RegionLand.forests holds forest at this region tile.
 func _forested(x: float, z: float) -> bool:
+	if _scenery != null:
+		return _scenery.natural.forest_at(x, z)
 	var gx: int = clampi(int(round(x)) + MARGIN, 0, _land.forests.width - 1)
 	var gy: int = clampi(int(round(z)) + MARGIN, 0, _land.forests.height - 1)
 	return _land.forests.get_value(gx, gy) > 0.5
@@ -501,7 +633,7 @@ func _build_dynamic() -> void:
 		cache["net"] = _routes.network(_region)
 		cache["links"] = {}
 	var drawn: Array = (cache["net"] as Array).duplicate()
-	for l: Dictionary in ([] if _region.layout == "nine" else _region.links):
+	for l: Dictionary in ([] if _region.has_corridors() else _region.links):
 		var lk: String = "%d_%d_%s" % [int(l["a"]), int(l["b"]), str(l["kind"])]
 		var made: Dictionary = cache["links"]
 		if not made.has(lk):
@@ -511,6 +643,8 @@ func _build_dynamic() -> void:
 		drawn.append(made[lk])
 	for r: Dictionary in drawn:
 		_add_route(r)
+	if _scenery != null:
+		_overlay_root.add_child(_scenery.bridges())
 	# Plot outlines.
 	var lines := MeshInstance3D.new()
 	lines.mesh = _outlines()
@@ -665,6 +799,19 @@ func _add_route(r: Dictionary) -> void:
 	if pts.size() < 2:
 		return
 	var rail: bool = str(r["kind"]) == "rail"
+	if _scenery != null:
+		# Drawn in the open only: each tunnel has a stone mouth at either end and the mountain over it.
+		var from: int = 0
+		for t: Vector2i in r.get("tunnels", [] as Array[Vector2i]):
+			if t.x > 1:
+				_add_natural_route(r, pts.slice(from, t.x + 1), rail)
+				_add_portal(pts[t.x], (pts[mini(t.x + 3, pts.size() - 1)] - pts[t.x]).normalized(), rail)
+			if t.y < pts.size() - 2:
+				_add_portal(pts[t.y], (pts[maxi(t.y - 3, 0)] - pts[t.y]).normalized(), rail)
+			from = t.y
+		if from < pts.size() - 2:
+			_add_natural_route(r, pts.slice(from), rail)
+		return
 	var is_exit: bool = r.has("plot")
 	var jam: float = float(r.get("jam", 0.0))
 	var casing_colour: Color = Color(0.95, 0.95, 0.92) if not rail else Color(0.86, 0.84, 0.78)
@@ -690,6 +837,51 @@ func _add_route(r: Dictionary) -> void:
 		dash.mesh = _mesh_from([_draped_path(pts, 0.7 * scale, 1.3, Color(1.0, 0.86, 0.25), false, 5.0)])
 		dash.material_override = _flat_material()
 		_overlay_root.add_child(dash)
+
+
+func _add_natural_route(r: Dictionary, pts: PackedVector2Array, rail: bool) -> void:
+	var wide: float = 0.75 if r.has("plot") else 1.0
+	var parts: Array = []
+	if rail:
+		parts.append(_scenery.ribbon(pts, 7.5 * wide, 0.35, Color(0.36, 0.30, 0.22), 0.0, 5.5)) # earth bank
+		parts.append(_scenery.ribbon(pts, 4.8 * wide, 0.6, Color(0.43, 0.40, 0.36), 0.0, 5.5)) # gravel
+	else:
+		var jam: float = float(r.get("jam", 0.0))
+		parts.append(_scenery.ribbon(pts, 10.5 * wide, 0.35, Color(0.40, 0.34, 0.22), 0.0, 5.5)) # earth shoulder
+		parts.append(_scenery.ribbon(pts, 7.0 * wide, 0.6, Color(0.52, 0.50, 0.45), 0.0, 5.5)) # kerb
+		parts.append(_scenery.ribbon(pts, 5.8 * wide, 0.75, Color(0.20, 0.20, 0.21).lerp(Color(0.9, 0.25, 0.15), clampf(jam * 1.6, 0.0, 1.0)), 0.0, 5.5))
+		parts.append(_scenery.ribbon(pts, 0.35 * wide, 0.9, Color(0.80, 0.76, 0.62), 0.0, 5.5))
+	var mi := MeshInstance3D.new()
+	mi.mesh = RegionScenery.mesh(parts)
+	mi.material_override = _ground_paint()
+	_overlay_root.add_child(mi)
+	if rail:
+		var tie := MeshInstance3D.new()
+		tie.mesh = RegionScenery.mesh([_scenery.ribbon(pts, 3.4 * wide, 0.8, Color.WHITE, 0.0, 5.5)])
+		var tm := _ground_paint()
+		tm.albedo_texture = _rail_texture()
+		tm.texture_repeat = true
+		tie.material_override = tm
+		_overlay_root.add_child(tie)
+
+
+func _add_portal(p: Vector2, into: Vector2, rail: bool) -> void:
+	_overlay_root.add_child(TunnelPortal.node(Vector3(p.x, _surface(p.x, p.y) - 0.5, p.y), into, 4.5 if rail else 6.0))
+
+
+## Paint for things that lie on the land: lit and shadowed like the land, so they do not float over it.
+func _ground_paint() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.roughness = 0.95
+	m.metallic_specular = 0.2
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return m
+
+
+func _land_poly(id: int) -> PackedVector2Array:
+	return _scenery.natural.plots[id]["poly"] as PackedVector2Array
 
 
 static func _rail_texture() -> ImageTexture:
@@ -727,6 +919,8 @@ func _outlines() -> ArrayMesh:
 			continue
 		var status: String = str(_region.plots[id]["status"])
 		var col: Color = Color(1.0, 0.82, 0.30, 0.95) if status == "player" else (Color(0.95, 0.96, 1.0, 0.9) if status == "town" else Color(0.75, 1.0, 0.70, 0.9))
+		if _scenery != null:
+			continue # the natural map shows a land's limits only when it is pointed at or picked
 		parts.append(_fill_surface(id, Color(col.r, col.g, col.b, 0.13)))
 		parts.append(_draped_path(_outline_points(_plot_rect_tiles(id)), 2.6, 1.6, col, true, 6.0, false))
 	return _mesh_from(parts)
@@ -764,6 +958,20 @@ func _add_cities() -> void:
 			continue
 		var status: String = str(p["status"])
 		if (status != "player" and status != "town") or not _eligible.get(id, false):
+			continue
+		if _scenery != null:
+			if status != "player":
+				_add_town(p, id, boxes, box_cols)
+				continue
+			# The player's own city is drawn from its real plan, never as a made-up town.
+			var own: PackedByteArray = p.get("plan", PackedByteArray())
+			if own.size() == RegionMap.PLAN_SIZE * RegionMap.PLAN_SIZE:
+				_cache_plan(id, own)
+				_add_plan(id, own, _plot_rect_tiles(id))
+			if not str(p.get("save", "")).is_empty() and (_world == null or id != _region.current_plot):
+				_legacy_plans.append(id)
+			var mid: Vector2 = _plot_rect_tiles(id).get_center()
+			_add_town_label("%s  ·  %s" % [str(p["name"]), UiTheme.number(_display_population(p))], mid, 26.0, Color(1.0, 0.90, 0.62))
 			continue
 		var r: Rect2 = _plot_rect_tiles(id)
 		var centre: Vector2 = r.get_center()
@@ -817,11 +1025,42 @@ func _add_cities() -> void:
 			mm.set_instance_color(n, box_cols[n])
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = mm
-		var bm := StandardMaterial3D.new()
-		bm.vertex_color_use_as_albedo = true
-		bm.roughness = 0.8
-		mi.material_override = bm
+		if _scenery != null:
+			mi.material_override = RegionScenery.wall_material()
+		else:
+			var bm := StandardMaterial3D.new()
+			bm.vertex_color_use_as_albedo = true
+			bm.roughness = 0.8
+			mi.material_override = bm
 		_overlay_root.add_child(mi)
+
+
+func _add_town(p: Dictionary, id: int, boxes: Array[Transform3D], box_cols: Array[Color]) -> void:
+	var made: Dictionary = _scenery.town(_land_poly(id), _display_population(p), int(p["seed"]))
+	var streets := MeshInstance3D.new()
+	streets.mesh = RegionScenery.mesh(made["streets"] as Array)
+	streets.material_override = _flat_material()
+	_overlay_root.add_child(streets)
+	boxes.append_array(made["boxes"] as Array[Transform3D])
+	box_cols.append_array(made["colours"] as Array[Color])
+	var centre: Vector2 = made["centre"]
+	var colour: Color = Color(1.0, 0.90, 0.62) if str(p["status"]) == "player" else Color.WHITE
+	_add_town_label("%s  ·  %s" % [str(p["name"]), UiTheme.number(_display_population(p))], centre, float(made["top"]) + 18.0, colour)
+
+
+func _add_town_label(text: String, at: Vector2, lift: float, colour: Color) -> void:
+	var label := Label3D.new()
+	label.text = text
+	label.font_size = 40
+	label.outline_size = 14
+	label.pixel_size = 0.00042
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.fixed_size = true
+	label.no_depth_test = true
+	label.modulate = colour
+	label.outline_modulate = Color(0.05, 0.07, 0.09, 0.95)
+	label.position = Vector3(at.x, _surface(at.x, at.y) + lift, at.y)
+	_overlay_root.add_child(label)
 
 
 func _add_plan(id: int, plan: PackedByteArray, r: Rect2) -> void:
@@ -884,6 +1123,9 @@ func _apply_camera() -> void:
 	_pitch = clampf(_pitch, deg_to_rad(18.0), deg_to_rad(80.0))
 	var basis: Basis = Basis(Vector3.UP, _yaw) * Basis(Vector3.RIGHT, -_pitch)
 	_camera.look_at_from_position(_target + basis * Vector3(0.0, 0.0, _dist), _target, Vector3.UP)
+	if _env != null:
+		_env.fog_depth_begin = _dist * 1.15
+		_env.fog_depth_end = _dist * 1.15 + 2800.0
 
 
 func _pan(screen_delta: Vector2) -> void:
@@ -993,6 +1235,11 @@ func _plot_under(pos: Vector2) -> int:
 	if hit == null:
 		return -1
 	var p: Vector3 = hit as Vector3
+	if _scenery != null:
+		for i: int in range(_scenery.natural.plots.size()):
+			if Geometry2D.is_point_in_polygon(Vector2(p.x, p.z), _land_poly(i)):
+				return i
+		return -1
 	var id: int = _region.plot_at_cell(Vector2i(floori(p.x / float(RegionLand.CELL_TILES)), floori(p.z / float(RegionLand.CELL_TILES))))
 	return id
 
@@ -1016,7 +1263,7 @@ func _click(id: int) -> void:
 		_set_overlays()
 		_refresh_panel()
 		return
-	if _region.layout == "nine":
+	if _region.has_corridors():
 		exit_requested.emit(id, _mode)
 		return
 	# Drawing a road or railway link between two squares.
@@ -1048,6 +1295,12 @@ func _set_overlays() -> void:
 	_hover_mesh.mesh = null
 	_select_mesh.mesh = null
 	_pending_mesh.mesh = null
+	if _scenery != null:
+		if _hover >= 0 and _eligible.get(_hover, false) and _hover != _selected:
+			_hover_mesh.mesh = RegionScenery.mesh(_scenery.land(_land_poly(_hover), Color(1, 1, 1, 0.95), 0.2, 3.6))
+		if _selected >= 0 and _eligible.get(_selected, false):
+			_select_mesh.mesh = RegionScenery.mesh(_scenery.land(_land_poly(_selected), Color(1.0, 0.80, 0.22, 1.0), 0.18, 4.6))
+		return
 	if _hover >= 0 and _eligible.get(_hover, false) and _hover != _selected:
 		_hover_mesh.mesh = _mesh_from([_fill_surface(_hover, Color(1, 1, 1, 0.28)), _draped_path(_outline_points(_plot_rect_tiles(_hover)), 3.0, 2.2, Color(1, 1, 1, 0.95), true, 6.0, false)])
 	if _selected >= 0 and _eligible.get(_selected, false):
@@ -1087,7 +1340,7 @@ func _build_ui() -> void:
 	_camera = Camera3D.new()
 	_camera.fov = 38.0
 	_camera.near = 5.0
-	_camera.far = 7000.0
+	_camera.far = 11000.0
 	_viewport.add_child(_camera)
 	_title = UiTheme.label("Region map", 24)
 	_title.set_anchors_preset(Control.PRESET_TOP_LEFT)
@@ -1148,7 +1401,7 @@ func _build_ui() -> void:
 	_back = UiTheme.button("Back to my city", func() -> void: close())
 	_back.custom_minimum_size.y = 44.0
 	box.add_child(_back)
-	_hint = UiTheme.label("Left click: pick a square · Right drag or W A S D: move · Wheel: zoom · Middle drag or Q E: turn", 13)
+	_hint = UiTheme.label("Left click: pick a land · Right drag or W A S D: move · Wheel: zoom · Middle drag or Q E: turn", 13)
 	_hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	_hint.offset_left = TITLE_LEFT
 	_hint.offset_top = -34.0
@@ -1163,7 +1416,7 @@ func _set_mode(mode: String) -> void:
 	_pending = -1
 	if mode == "select":
 		_message.text = ""
-	elif _region.layout == "nine":
+	elif _region.has_corridors():
 		_message.text = "Click a city to add a %s exit to the highway%s. You pay from the city you are in." % [mode, "" if mode == "road" else "/railway"]
 	else:
 		_message.text = "Click the first square, then the square it should reach. Click the same pair again to take the link away."
@@ -1196,7 +1449,7 @@ func _refresh_panel() -> void:
 	_fund.visible = not _title_mode and not _region.project_done()
 	var id: int = _hover if _hover >= 0 else _selected
 	if id < 0 or not _region.plots[id].has("rect"):
-		_info.text = "Point at a square of land to see it. Click one to choose it."
+		_info.text = "Point at a city land to see it. Click one to choose it."
 		_primary.visible = false
 		return
 	var offered: bool = _eligible.get(id, false)
@@ -1206,6 +1459,9 @@ func _refresh_panel() -> void:
 	if status == "player" or status == "town":
 		lines.append(str(p["name"]))
 	lines.append("Terrain: " + _terrain_words(id))
+	if _scenery != null:
+		var cells: int = (p["rect"] as Rect2i).get_area()
+		lines.append("Large land, lots of room to grow" if cells >= 6 else ("Medium land" if cells >= 4 else "Small land, a compact town"))
 	if not offered:
 		lines.append("Nobody can build here.")
 	else:
@@ -1219,7 +1475,7 @@ func _refresh_panel() -> void:
 		var pr: Dictionary = _profiles.get(id, {})
 		if not pr.is_empty():
 			lines.append("%d%% of it can be built on" % roundi(float(pr["buildable"]) * 100.0))
-		if status == "player" or _region.layout == "nine":
+		if status == "player" or _region.has_corridors():
 			var e: Dictionary = _region.exits_of(id)
 			var jam: float = _region.jam_of(id)
 			var line: String = "Exits to the highway: %d road, %d rail" % [int(e["road"]), int(e["rail"])]

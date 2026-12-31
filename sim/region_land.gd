@@ -13,6 +13,8 @@ const MUMBAI_SEED: int = 15010001
 const MUMBAI_VERSION: int = 3
 ## Generic made-up land for the nine-plot region (see RegionLayout).
 const GENERIC_VERSION: int = 4
+## The random region of the menu map: coast, rivers, curving routes and lands of many shapes (RegionNatural).
+const NATURAL_VERSION: int = 5
 const MUMBAI_SCALE: float = 1.25
 const MUMBAI_REGION_CENTER_X: float = 512.0
 const MUMBAI_DATA_CENTER_X: float = 256.0
@@ -25,6 +27,7 @@ var _coast: FastNoiseLite
 var _hills: FastNoiseLite
 var _plains: FastNoiseLite
 var _river: FastNoiseLite
+var _natural: RegionNatural
 ## Forests of the region: 1 where the ground is wooded, 0 elsewhere. Drawn from
 ## the same seed as the hills and rivers, so every plot sees the same forest the
 ## region map draws. Kept out of the plots and the highway/railway corridors.
@@ -51,6 +54,9 @@ func _init(p_region_seed: int, p_version: int = 1) -> void:
 	_river.frequency = 0.0055
 	## Forest cover of the whole region, in tiles. Plots and the highway/railway
 	## corridors stay clear; forests grow on the drier, hillier ground between.
+	if p_version == NATURAL_VERSION:
+		_natural = RegionNatural.of(p_region_seed)
+		return
 	var size: int = 1792
 	forests = GridLayer.new(size, size, GridLayer.DataType.BYTE, 0)
 	for gy in range(size):
@@ -69,6 +75,8 @@ func height(gx: int, gy: int) -> float:
 	if version == MUMBAI_VERSION:
 		var source: MumbaiLand = MumbaiLand.shared()
 		return source.height(roundi((gx - MUMBAI_REGION_CENTER_X) * MUMBAI_SCALE + MUMBAI_DATA_CENTER_X), roundi(gy * MUMBAI_SCALE))
+	if version == NATURAL_VERSION:
+		return _natural.height(gx, gy)
 	if version == GENERIC_VERSION:
 		return _height_4(gx, gy)
 	if version >= 2:

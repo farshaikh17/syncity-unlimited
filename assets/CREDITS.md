@@ -68,6 +68,7 @@ Downloaded 2026-12-23 under **CC0 1.0 Universal** (no sign-up, no payment, comme
 | `assets/textures/grass_02/` | Grass 004 (1K JPG: color, normal, roughness) (1162 KB) | ambientCG (https://ambientcg.com/a/Grass004) | CC0 1.0 | 2026-12-23 |
 | `assets/textures/soil_01/` | Ground 037 (1K JPG: color, normal, roughness) (1181 KB) | ambientCG (https://ambientcg.com/a/Ground037) | CC0 1.0 | 2026-12-23 |
 | `assets/textures/rock_01/` | Rock 064 (1K JPG: color, normal, roughness) (751 KB) | ambientCG (https://ambientcg.com/a/Rock064) | CC0 1.0 | 2026-12-23 |
+| `assets/textures/rock_02/`, `assets/textures/snow_01/` | Cliff rock (color, normal) and windswept snow (color), seamless textures l5_44 and l5_46 | Made for this game, supplied and approved by the owner | Own work | 2026-12-31 |
 | `assets/textures/sand_01/` | Ground 054 (1K JPG: color, normal, roughness) (736 KB) | ambientCG (https://ambientcg.com/a/Ground054) | CC0 1.0 | 2026-12-23 |
 | `assets/textures/bark_01/` | Bark 016 (1K JPG: color, normal, roughness) (870 KB) | ambientCG (https://ambientcg.com/a/Bark016) | CC0 1.0 | 2026-12-23 |
 | `assets/textures/bark_02/` | Bark 014 (1K JPG: color, normal, roughness) (829 KB) | ambientCG (https://ambientcg.com/a/Bark014) | CC0 1.0 | 2026-12-23 |

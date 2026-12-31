@@ -188,6 +188,8 @@ static func setup(world: SimWorld) -> Dictionary:
 static func setup_region(world: SimWorld, land: RegionLand, origin: Vector2i) -> Dictionary:
 	if world == null or not world.road_graph.road_tiles.is_empty() or not world.transit.historic_rail.is_empty():
 		return {}
+	if land.version == RegionLand.NATURAL_VERSION:
+		return setup_natural(world, land, origin)
 	var plan: Dictionary = RegionCorridors.plan(land, origin, Vector2i(world.width, world.height))
 	var highways: Array = plan["highways"]
 	var rails: Array = plan["rails"]
@@ -223,6 +225,89 @@ static func setup_region(world: SimWorld, land: RegionLand, origin: Vector2i) ->
 	world.funds = funds_before
 	world.wide.founded = founded_before
 	return plan
+
+
+## A city on the random region gets exactly the forest, highways and railways the region map shows on its land.
+static func setup_natural(world: SimWorld, land: RegionLand, origin: Vector2i) -> Dictionary:
+	var natural: RegionNatural = RegionNatural.of(land.region_seed)
+	var funds_before: int = world.funds
+	var founded_before: bool = world.wide.founded
+	for y: int in range(world.height):
+		for x: int in range(world.width):
+			if not world.terrain.is_water_tile(x, y) and natural.forest_at(origin.x + x + 0.5, origin.y + y + 0.5):
+				world.wide.set_forest(Vector2i(x, y), true)
+	var laid: Dictionary = lay_natural_routes(world, natural, origin)
+	world.funds = funds_before
+	world.wide.founded = founded_before
+	return laid
+
+
+## The region's highways and railways across the whole city map, which starts at `origin`.
+static func lay_natural_routes(world: SimWorld, natural: RegionNatural, origin: Vector2i) -> Dictionary:
+	var highways: Array[Array] = []
+	var rails: Array[Array] = []
+	for piece: Dictionary in natural.tile_paths(Rect2i(origin, Vector2i(world.width, world.height))):
+		var path: Array[Vector2i] = piece["path"]
+		if str(piece["kind"]) == "road":
+			# Highway that is already there keeps its ramps, where the city's streets join it.
+			var kept: Dictionary = {}
+			for t: Vector2i in path:
+				if world.road_graph.extras.historic.has(t):
+					kept[t] = world.road_graph.extras.levels.get(t, RoadGraph.LEVEL_GROUND)
+			var bores: Dictionary = {}
+			for t: Vector2i in path:
+				if natural.bore_at("road", Vector2(origin + t) + Vector2(0.5, 0.5)):
+					bores[t] = true
+			place_highway_corridor(world, path, true, bores)
+			for t: Vector2i in kept:
+				if int(kept[t]) == RoadGraph.LEVEL_GROUND:
+					if world.road_graph.get_level(t) == RoadGraph.LEVEL_BRIDGE or not bores.is_empty():
+						continue
+					world.road_graph.extras.levels.erase(t)
+				else:
+					world.road_graph.extras.levels[t] = kept[t]
+			if not kept.is_empty():
+				world.road_graph.rebuild_graph()
+				world.neighbours.refresh_connections(world)
+			# Tiles step like a staircase; the road is drawn along the map's own curve.
+			var bends: PackedVector2Array = _onto_route(natural, "road", path, origin)
+			for i: int in range(path.size()):
+				world.road_graph.extras.line[path[i]] = bends[i]
+			highways.append(path)
+		else:
+			for t: Vector2i in path:
+				world.wide.set_forest(t, false)
+			var side: String = _region_rail_side(path.front(), world.height)
+			if side.is_empty():
+				side = "west" if path.front().x == 0 else "east"
+			world.transit.add_external_rail(side, path, true)
+			world.transit.external_rails.back()["offsets"] = _onto_route(natural, "rail", path, origin)
+			var bore: PackedByteArray = PackedByteArray()
+			for t: Vector2i in path:
+				bore.append(1 if natural.bore_at("rail", Vector2(origin + t) + Vector2(0.5, 0.5)) else 0)
+			world.transit.external_rails.back()["bore"] = bore
+			rails.append(path)
+	return {"highways": highways, "rails": rails}
+
+
+## For each tile, how far (in tiles) its middle lies from the nearest point of the region's route of that kind.
+static func _onto_route(natural: RegionNatural, kind: String, path: Array[Vector2i], origin: Vector2i) -> PackedVector2Array:
+	var out: PackedVector2Array = PackedVector2Array()
+	for t: Vector2i in path:
+		var middle: Vector2 = Vector2(origin + t) + Vector2(0.5, 0.5)
+		var best: Vector2 = middle
+		var best_d: float = 9.0
+		for r: Dictionary in natural.routes:
+			if str(r["kind"]) != kind:
+				continue
+			var pts: PackedVector2Array = r["pts"]
+			for i: int in range(pts.size() - 1):
+				var p: Vector2 = Geometry2D.get_closest_point_to_segment(middle, pts[i], pts[i + 1])
+				if middle.distance_squared_to(p) < best_d:
+					best_d = middle.distance_squared_to(p)
+					best = p
+		out.append(best - middle)
+	return out
 
 
 static func _region_rail_side(tile: Vector2i, height: int) -> String:
@@ -481,7 +566,8 @@ static func _step_cost(world: SimWorld, _cx: int, _cy: int, h_cur: float, nx: in
 
 
 ## Lays a highway corridor into `world.road_graph` directly: follows the land, uses bridges over water, and marks tiles historic if requested.
-static func place_highway_corridor(world: SimWorld, path: Array[Vector2i], mark_historic: bool = true) -> void:
+## `bores` holds the tiles where the highway goes through a mountain.
+static func place_highway_corridor(world: SimWorld, path: Array[Vector2i], mark_historic: bool = true, bores: Dictionary = {}) -> void:
 	if path.is_empty():
 		return
 	var rg: RoadGraph = world.road_graph
@@ -500,6 +586,15 @@ static func place_highway_corridor(world: SimWorld, path: Array[Vector2i], mark_
 		if levels[i] == RoadGraph.LEVEL_GROUND:
 			var next_is_bridge: bool = (i > 0 and levels[i - 1] == RoadGraph.LEVEL_BRIDGE) or (i + 1 < path.size() and levels[i + 1] == RoadGraph.LEVEL_BRIDGE)
 			if next_is_bridge:
+				levels[i] = RoadGraph.LEVEL_RAMP
+
+	# Into a tunnel through a mountain, with a ramp at each mouth so that traffic can pass.
+	for i: int in range(path.size()):
+		if bores.has(path[i]) and levels[i] == RoadGraph.LEVEL_GROUND:
+			levels[i] = RoadGraph.LEVEL_TUNNEL
+	for i: int in range(path.size()):
+		if levels[i] == RoadGraph.LEVEL_GROUND:
+			if (i > 0 and levels[i - 1] == RoadGraph.LEVEL_TUNNEL) or (i + 1 < path.size() and levels[i + 1] == RoadGraph.LEVEL_TUNNEL):
 				levels[i] = RoadGraph.LEVEL_RAMP
 
 	# Gently smooth steep dry tiles along the highway bed so it follows the land cleanly.
@@ -530,7 +625,7 @@ static func _grade_dry_bed(world: SimWorld, path: Array[Vector2i], levels: Packe
 	var stride: int = terrain.width + 1
 	var changed_any: bool = false
 	for i: int in range(path.size()):
-		if levels[i] == RoadGraph.LEVEL_BRIDGE:
+		if levels[i] == RoadGraph.LEVEL_BRIDGE or levels[i] == RoadGraph.LEVEL_TUNNEL:
 			continue
 		var t: Vector2i = path[i]
 		if _tile_slope(terrain, t.x, t.y) <= RoadGraph.MAX_ROAD_SLOPE:

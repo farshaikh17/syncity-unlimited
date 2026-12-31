@@ -56,9 +56,10 @@ func _bind_terrain_textures(mat: ShaderMaterial) -> void:
 	var soil_tex: Texture2D = _load_terrain_tex("res://assets/textures/soil_01/color.jpg")
 	if soil_tex != null:
 		mat.set_shader_parameter("soil_tex", soil_tex)
-	var rock_tex: Texture2D = _load_terrain_tex("res://assets/textures/rock_01/color.jpg")
-	if rock_tex != null:
-		mat.set_shader_parameter("rock_tex", rock_tex)
+	for pair: Array in [["rock_tex", "rock_02/color"], ["rock_normal_tex", "rock_02/normal"], ["snow_tex", "snow_01/color"]]:
+		var tex: Texture2D = _load_terrain_tex("res://assets/textures/%s.jpg" % pair[1])
+		if tex != null:
+			mat.set_shader_parameter(pair[0], tex)
 
 
 func build(p_terrain: TerrainMap) -> void:

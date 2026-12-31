@@ -13,6 +13,10 @@ global uniform float season_autumn;
 global uniform float season_bare;
 uniform float cloud_shadow_strength = 0.24;
 uniform float sea_level = 0.0;
+// The region map draws with this same shader at a smaller scale, so land looks alike there and inside a city.
+uniform float map_metres = 1.0; // metres of ground per world unit across
+uniform float map_height = 1.0; // world units of height per metre
+uniform float map_mode = 0.0;
 
 // Lightweight CC0 albedo maps (ambientCG, credited in assets/CREDITS.md) gated by distance and surface weight
 // so integrated GPUs (Intel UHD) only fetch the texture actually visible on each pixel.
@@ -20,6 +24,8 @@ uniform sampler2D grass_lush_tex : source_color, filter_linear_mipmap, repeat_en
 uniform sampler2D sand_tex : source_color, filter_linear_mipmap, repeat_enable, hint_default_white;
 uniform sampler2D soil_tex : source_color, filter_linear_mipmap, repeat_enable, hint_default_white;
 uniform sampler2D rock_tex : source_color, filter_linear_mipmap, repeat_enable, hint_default_white;
+uniform sampler2D rock_normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D snow_tex : source_color, filter_linear_mipmap, repeat_enable, hint_default_white;
 
 // Natural sunlit meadow-olive grass, warm loamy soil, golden beach sand, and weathered rock
 // (col_grass_lush.g stays < 0.45 for MapView and landscape palette tests).
@@ -32,18 +38,23 @@ uniform vec3 col_rock : source_color = vec3(0.37, 0.36, 0.34);
 
 varying vec3 v_world_pos;
 varying vec3 v_world_norm;
+varying float v_forest;
 
 void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_world_norm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	v_forest = COLOR.a;
 }
 
 void fragment() {
-	vec2 xz = v_world_pos.xz;
-	float rel_h = v_world_pos.y - sea_level;
+	vec2 xz = v_world_pos.xz * map_metres;
+	float ground_y = v_world_pos.y / map_height;
+	float rel_h = ground_y - sea_level;
 	vec3 wn = normalize(v_world_norm);
+	// Heights are drawn taller than they are on the region map; slopes are judged at their true steepness.
+	wn = normalize(vec3(wn.x, wn.y * map_metres * map_height, wn.z));
 	float slope = clamp(1.0 - max(wn.y, 0.0), 0.0, 1.0);
-	float cam_dist = length(CAMERA_POSITION_WORLD - v_world_pos);
+	float cam_dist = length(CAMERA_POSITION_WORLD - v_world_pos) * map_metres;
 
 	// 4 cheap value-noise reads drive broad fields, meadow patches, organic soil/beach edges, and micro breakup
 	// at every distance without tiling or heavy anisotropic fetches.
@@ -88,7 +99,7 @@ void fragment() {
 	// 3) Rock faces on steep cliffs and high peaks.
 	float rock_w = clamp(max(
 		smoothstep(0.28, 0.46, slope + (n_patch - 0.5) * 0.08),
-		smoothstep(58.0, 78.0, rel_h + n_macro * 8.0)
+		smoothstep(34.0, 52.0, rel_h + n_macro * 14.0 + (n_patch - 0.5) * 6.0)
 	), 0.0, 1.0);
 
 	// 4) Sandy shoreline: organic beach width modulated by macro/patch/fine noise + crisp wet-sand rim at sea level.
@@ -124,13 +135,26 @@ void fragment() {
 		rough = mix(rough, 0.93, soil_w);
 	}
 
-	// Apply stratified rock faces.
+	// Bare rock: the cliff photo at two sizes, so it shows its layers up close and from far off.
+	vec3 bent = vec3(0.0);
 	if (rock_w > 0.01) {
-		float strata = sin(v_world_pos.y * 0.85 + n_macro * 2.2) * 0.08 + (n_fine - 0.5) * 0.10;
-		vec3 r_raw = texture(rock_tex, xz * 0.05 + v_world_pos.y * 0.02).rgb;
-		float r_luma = dot(r_raw, vec3(0.299, 0.587, 0.114));
-		col = mix(col, col_rock * (0.86 + strata + n_patch * 0.18) * clamp(0.6 + r_luma * 1.1, 0.7, 1.35), rock_w);
+		vec2 near_uv = xz * 0.045 + vec2(0.0, ground_y * 0.02);
+		vec2 far_uv = xz * 0.0052 + vec2(n_macro, n_field) * 0.08;
+		vec3 r_near = texture(rock_tex, near_uv).rgb;
+		vec3 r_far = texture(rock_tex, far_uv).rgb;
+		vec3 r_col = mix(r_near, r_far, smoothstep(120.0, 600.0, cam_dist)) * (1.15 + (n_patch - 0.5) * 0.35);
+		col = mix(col, r_col, rock_w);
 		rough = mix(rough, 0.84, rock_w);
+		vec3 tilt = mix(texture(rock_normal_tex, near_uv).rgb, texture(rock_normal_tex, far_uv).rgb, smoothstep(120.0, 600.0, cam_dist)) * 2.0 - 1.0;
+		bent = vec3(tilt.x, 0.0, -tilt.y) * rock_w * 0.9;
+	}
+
+	// Snow lies on the high ground, thinner where it is too steep to hold.
+	float peak_w = smoothstep(50.0, 64.0, rel_h + (n_macro - 0.5) * 22.0 + (n_patch - 0.5) * 8.0) * (1.0 - 0.75 * smoothstep(0.34, 0.62, slope));
+	if (peak_w > 0.01) {
+		col = mix(col, texture(snow_tex, xz * 0.008).rgb * 0.92, peak_w);
+		rough = mix(rough, 0.72, peak_w);
+		bent *= 1.0 - peak_w * 0.8;
 	}
 
 	// Apply textured natural beach sand (dry sunlit cream-gold -> damp warm tan -> glossy dark wet shore).
@@ -171,7 +195,16 @@ void fragment() {
 		col *= (1.0 - c_mask);
 	}
 
+	if (map_mode > 0.5) {
+		// Seen from the region map: woodland floor under the forests and deeper colour under the sea.
+		col = mix(col, col * vec3(0.62, 0.76, 0.66), smoothstep(0.2, 0.8, v_forest));
+		col = mix(col, vec3(0.04, 0.17, 0.31), clamp(-rel_h / 5.0, 0.0, 1.0));
+	}
+
 	ALBEDO = clamp(col, vec3(0.0), vec3(1.0));
 	ROUGHNESS = clamp(rough, 0.22, 1.0);
 	METALLIC = 0.0;
+	if (dot(bent, bent) > 0.0001) {
+		NORMAL = normalize((VIEW_MATRIX * vec4(normalize(normalize(v_world_norm) + bent), 0.0)).xyz);
+	}
 }
