@@ -13,7 +13,7 @@ jobs:
   test:
     name: Godot Headless Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 90
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -37,6 +37,14 @@ jobs:
 
       - name: Verify Godot version
         run: ~/.local/bin/godot --version
+
+      # Importing the models is the slow part, so keep the result between runs.
+      - name: Cache imported resources
+        uses: actions/cache@v4
+        with:
+          path: .godot
+          key: godot-import-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**') }}
+          restore-keys: godot-import-${{ env.GODOT_VERSION }}-
 
       - name: Import project resources
         run: ~/.local/bin/godot --headless --path . --import --quit
