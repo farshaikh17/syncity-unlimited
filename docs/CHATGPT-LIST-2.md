@@ -3,13 +3,13 @@
 **Read `docs/RULEBOOK.md` first, every run.**
 
 ## ⛔ STOP: DO THIS BEFORE ANYTHING ELSE ⛔
-**Your next run does ONE job: the three-screen sample of the premium look. Start no other job, fix nothing else, until Safar has seen it.**
+**Your next run starts with the three-screen sample of the premium look, then restyles every other screen. Do not wait for Safar's yes.**
 1. Merge `claude/final` into `gpt/style-b` (Sakshi's Claude has merged your branch there, so do this now).
 2. Read `docs/UI-PREMIUM.md`. Build the shared theme with dark mode and light mode.
 3. Restyle only the main menu, the playing screen with one build menu open, and one pop-up.
 4. Save real screenshots from the running game, both modes, at 1920x1080 and 1366x768, for Safar as "How Safar sees pictures" below says. Do not put them only in your chat.
 
-At the top of your end-of-run report write either "SAMPLE SENT" or "SAMPLE NOT SENT" and why. If you cannot take screenshots, say so in that line and still push the theme. No pull request work, wording fix or speed fix counts until this is done. Only after sending it, and while waiting for Safar, go on with the other jobs below.
+At the top of your end-of-run report write either "SAMPLE SENT" or "SAMPLE NOT SENT" and why. If you cannot take screenshots, say so in that line and still push the theme. No pull request work, wording fix or speed fix counts until this is done. After sending it, go straight on to all the other screens, then the other jobs below.
 
 **The new look is approved (31 December): it is your first job.** See "FIRST: the premium look" below and `docs/UI-PREMIUM.md`. This wins over any styling instruction further down.
 
@@ -42,9 +42,9 @@ Having no local Godot and no direct git is normal for you. It never blocks a run
 
 ## Rules
 - Merge `main` into your branch each run without rewriting history. Never force-push, never weaken or delete a test, never remove a feature, keep old saved cities loading.
-- Do not merge your pull request: anything visible waits for Safar. Keep edits to shared files small, other chats work beside you.
+- Do not merge your pull request: Sakshi's Claude or Claude brings it in. Keep edits to shared files small, other chats work beside you.
 - If you could not see something move or be clicked, write "not seen".
-- Pictures: Safar, the owner, makes every visual judgment. No AI approves how something looks. Safar will not go looking for things. Whenever something needs a visual check, save the picture and its 👀 LOOK AT THIS line as "How Safar sees pictures" above says, with one short sentence on what to look at and what to decide.
+- **Pictures (Safar, 31 December 21:13 IST):** you do not need Safar's approval for looks. Never wait for it. Still save a picture of anything new that can be seen, with a line starting 👀 LOOK AT THIS. Save it as "How Safar sees pictures" above says.
 - End each run with 4 short lines: Status, PR link, What changed, What is left.
 - Safar: no levels and no unlocking anywhere. Everything can be built from the start.
 
@@ -60,7 +60,7 @@ Having no local Godot and no direct git is normal for you. It never blocks a run
 ## FIRST: the premium look (Safar approved it, 31 December)
 Follow `docs/UI-PREMIUM.md` exactly. Both of Gemini's looks are approved: dark mode and light mode, switchable in Settings and remembered. What matters most to Safar is the feel in the running game: spacing, buttons and layout that look premium, not the colours alone.
 1. One shared theme file with both modes (this is L7).
-2. **Sample first:** restyle only the main menu, the playing screen with one build menu open, and one pop-up, in both modes. Save real screenshots at 1920x1080 and 1366x768 as "How Safar sees pictures" says, and wait for Safar's yes (in "Safar's answers") before restyling the rest. Meanwhile go on with your other jobs.
+2. **Sample first:** restyle only the main menu, the playing screen with one build menu open, and one pop-up, in both modes. Save real screenshots at 1920x1080 and 1366x768 as "How Safar sees pictures" says, then go straight on (Safar, 31 December 21:13 IST: no waiting).
 3. Then every other screen, one by one: even spacing, aligned rows, clear normal, pointed-at, pressed and off button states, nothing clipped or crowded, and few steps to reach each tool.
 The approved side menu layout and the X4B icons stay. The region map's code stays as it is; only its panels get the look.
 
@@ -176,3 +176,6 @@ Done, do not redo: 3 (shaping land and planting forest is free before the city i
 Take items from the "Hidden or half-built" part of `docs/HIDDEN-AND-LATER.md`, following its claim rule. Never end a run with nothing to do: test your own finished jobs again, fix what fails, and write what you checked.
 
 Parks, sports, new buildings, disasters and station and port upgrades (old L20) are built on `ag/parks-buildings`, which Sakshi's Claude owns.
+
+## Fallback, so no run ends with nothing (about 40 hours)
+After every job above: go through every screen and tool in the running game or its code, one per run: write what is broken, unclear or missing, fix it, add a test. Then start again from the first screen. Speed and pedestrian streets are Sakshi's Claude's.
