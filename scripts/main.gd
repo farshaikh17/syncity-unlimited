@@ -1072,7 +1072,7 @@ func bind_world(p_world: SimWorld) -> void:
 		add_child(transit_panel)
 		toolbar.lines_panel_requested.connect(func() -> void: transit_panel.toggle_visible())
 	transit_panel.layer = 3  # above the adviser chip, which would cover its header
-	transit_panel.setup(sim_world, toolbar)
+	transit_panel.setup(sim_world, toolbar, tool_controller)
 	if traffic_panel == null:
 		traffic_panel = TrafficPanel.new()
 		traffic_panel.name = "TrafficPanel"

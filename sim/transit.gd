@@ -111,6 +111,8 @@ func handle(world: SimWorld, payload: Dictionary) -> bool:
 			return _build_line(world, payload)
 		"set_line":
 			return _set_line(world, payload)
+		"edit_stops":
+			return _edit_stops(world, payload)
 		"remove_line":
 			return _remove_line(world, payload)
 		"ticket_price":
@@ -362,6 +364,65 @@ func plan(world: SimWorld, mode: String, stops: Array, vehicles: int = -1, place
 			new_stops += 1
 	var cost: int = new_stops * int(def.get("stop_cost", 0)) + roundi((float(new_tiles) + float(shared_tiles) * SHARED_TRACK) * float(def.get("track_cost", 0)) * float(RAIL_PLACES.get(rail_place, 1.0))) + new_bridge * int(def.get("water_cost", 0)) + count * int(def.get("vehicle_cost", 0))
 	return {"ok": true, "problem": "", "cost": cost, "path": path, "legs": route["legs"], "stop_idx": route["stop_idx"], "new_tiles": new_tiles, "length_tiles": path.size(), "place": rail_place}
+
+
+## Quote changes to an existing route without repurchasing its fleet or its
+## existing infrastructure. A removed stop or track has no cash refund.
+func edit_plan(world: SimWorld, id: int, stops: Array) -> Dictionary:
+	if not lines.has(id):
+		return {"ok": false, "problem": "No such line", "cost": 0}
+	var line: Dictionary = lines[id]
+	var mode: String = str(line["mode"])
+	if mode == "skybridge":
+		return {"ok": false, "problem": "A sky bridge belongs to its tower", "cost": 0}
+	for tile: Variant in stops:
+		if not tile is Vector2i:
+			return {"ok": false, "problem": "Invalid stop location", "cost": 0}
+	var info: Dictionary = plan(world, mode, stops, int(line["vehicles"]), str(line.get("place", "middle")))
+	if bool(info["ok"]):
+		var def: Dictionary = get_def(mode)
+		var cost: int = int(info["cost"]) - int(line["vehicles"]) * int(def.get("vehicle_cost", 0))
+		# An unconnected, already-paid bus stop may join this line as well.
+		if mode == "bus":
+			for tile: Vector2i in stops:
+				if pending_stops.has(tile) and not _has_stop(mode, tile):
+					cost -= int(def.get("stop_cost", 0))
+		info["cost"] = maxi(0, cost)
+	return info
+
+
+func _edit_stops(world: SimWorld, payload: Dictionary) -> bool:
+	var id: int = int(payload.get("id", -1))
+	var stops: Array = payload.get("stops", []) as Array
+	var info: Dictionary = edit_plan(world, id, stops)
+	if not bool(info["ok"]):
+		return world._fail_action(str(info["problem"]))
+	var line: Dictionary = lines[id]
+	if stops == line["stops"]:
+		return true
+	var cost: int = int(info["cost"])
+	if world.funds < cost:
+		return world._fail_action("Not enough funds (need $%d, have $%d)" % [cost, world.funds])
+	var mode: String = str(line["mode"])
+	world.funds -= cost
+	_claim_tracks(mode, line["path"], -1)
+	_claim_tracks(mode, info["path"], 1)
+	for key: String in ["path", "legs", "stop_idx"]:
+		line[key] = info[key]
+	line["stops"] = stops.duplicate()
+	line["broken"] = false
+	# Stop positions are now different; old stop-by-stop counts must not
+	# masquerade as demand at the new stops. The next traffic step recounts.
+	line["stop_riders"] = []
+	_acc.erase(id)
+	if mode == "bus":
+		for tile: Vector2i in stops:
+			pending_stops.erase(tile)
+		# A deliberately edited line is now a player-managed route.
+		line["auto"] = false
+	_refresh_line(world, line)
+	_changed(world)
+	return true
 
 
 func _build_line(world: SimWorld, payload: Dictionary) -> bool:

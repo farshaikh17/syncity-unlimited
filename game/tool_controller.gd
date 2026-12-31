@@ -43,10 +43,13 @@ var _zone_street_tiles: Dictionary = {}
 var _pending_service: String = ""
 var _pending_tile: Vector2i = Vector2i(-1, -1)
 var _pending_bulldoze: Rect2i = Rect2i()
+## A report can temporarily pick a map tile without starting a build tool.
+var report_tile_pick: Callable
 
 
 func setup(p_world: SimWorld, p_camera_rig: CameraRig) -> void:
 	cancel_confirmed()
+	report_tile_pick = Callable()
 	sim_world = p_world
 	camera_rig = p_camera_rig
 	_ensure_highlight_mesh()
@@ -104,6 +107,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_set_street_keys(mb.shift_pressed, mb.alt_pressed)
 			_update_hover_from_screen(mb.position)
 			if mb.pressed:
+				if tool_state.mode == ToolState.Mode.NONE and report_tile_pick.is_valid():
+					if tool_state.hovered_tile.x >= 0:
+						report_tile_pick.call(tool_state.hovered_tile)
+					get_viewport().set_input_as_handled()
+					return
 				if tool_state.mode != ToolState.Mode.NONE:
 					drawing_started.emit()
 				if tool_state.mode == ToolState.Mode.NONE:

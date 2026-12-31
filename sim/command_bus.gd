@@ -229,6 +229,10 @@ func place_bus_stop(tile: Vector2i) -> bool:
 	return dispatch(CommandType.TRANSIT, {"op": "bus_stop", "tile": tile})
 
 
+func edit_transit_stops(id: int, stops: Array) -> bool:
+	return dispatch(CommandType.TRANSIT, {"op": "edit_stops", "id": id, "stops": stops})
+
+
 func set_transit_line(id: int, changes: Dictionary) -> bool:
 	var payload: Dictionary = changes.duplicate()
 	payload["op"] = "set_line"
