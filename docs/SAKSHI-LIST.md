@@ -4,6 +4,8 @@
 
 **Every model in every city (do this before speed; Safar wants everything in first, speed after):** `data/owner_buildings.json` has `max_models_in_a_city: 200` (fallback 90 in `game/owner_building_table.gd`), so a city shows only a share. Remove that limit, load models as they are needed so memory holds, keep old saves loading, and add a test that every connected model can be reached in play.
 
+**Frame rate after pull request 764 (part of your speed work):** buildings now keep their real shape much farther out; measure the frame rate with this change, and if it is too slow, lower `mid_m` (450) and `mid_tri_budget` (350000) in `data/owner_buildings.json`.
+
 **Sample cities:** use the three from `oc/sample-cities` for all testing (if that is not finished, make the three yourself). When a test run grows one into a better city, save it as the new sample city in the game. Keep any other good new city as an extra sample; never delete one.
 
 Read this file from `main` at the start of every run. Runs are every 2 hours. Your weekly limit is nearly used: do only the four jobs below, in order, and keep reports short. Owner: Safar.
