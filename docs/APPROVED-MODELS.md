@@ -867,3 +867,16 @@ Batches 1–10 reviewed (100 models/sets total: 94 approved, 6 rejected). Redo j
 - APPROVE: g_h22_011 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":2}
 - APPROVE: g_h22_012 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":2}
 - APPROVE: g_h22_013 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":2}
+
+## Pending verdicts synced from Drive (2026-12-31)
+
+- APPROVE: g_h22_014 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":2}
+- APPROVE: g_h22_015 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":2}
+- APPROVE: g_s12_006 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2}
+- APPROVE: g_s12_007 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2}
+- APPROVE: g_s12_008 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2,"kinds":["offices"]}
+- APPROVE: g_s12_009 | folder: shops | catalogue: {"type":"shops","density":1,"wealth":2}
+- APPROVE: g_h23_011 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":3}
+- APPROVE: g_h23_012 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":3}
+- APPROVE: g_h23_013 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":3}
+- APPROVE: g_h23_014 | folder: homes | catalogue: {"type":"homes","density":2,"wealth":3}
