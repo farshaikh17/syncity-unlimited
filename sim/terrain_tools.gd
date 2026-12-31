@@ -72,6 +72,9 @@ static func corner_locked(world: SimWorld, cx: int, cy: int) -> bool:
 static func estimate_cost(world: SimWorld, tool_id: int, tiles: Array[Vector2i], strength: float = 1.0) -> int:
 	if tool_id < 0 or tool_id >= TOOL_IDS.size() or not is_founded(world):
 		return 0
+	if (tool_id == Tool.RIVER or tool_id == Tool.LAKE) and not tiles.is_empty() \
+			and tiles.all(func(t: Vector2i) -> bool: return world.terrain.is_water_tile(t.x, t.y)):
+		return 0  # already dug: nothing to pay for
 	if tool_id != Tool.SLOPE and tool_id != Tool.FOREST:
 		return int(_brush_plan(world, tool_id, tiles, strength)["cost"])
 	var per: int = int((rules(world)["cost_per_tile"] as Dictionary).get(TOOL_IDS[tool_id], 5))
