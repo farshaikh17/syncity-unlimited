@@ -38,6 +38,7 @@ const ROUTE_BUDGET_USEC: int = 3000
 const DETAIL_ZOOMS: Array[float] = [70.0, 250.0]
 const EDGE_M: float = 12.0
 const STOP_BEFORE_M: float = 2.6 # from the middle of a waiting vehicle to the line it waits at
+const BUMPER_M: float = 0.5 # the space left between a waiting vehicle and the back of the one ahead
 const PATIENCE_S: float = 5.0 # after this long behind a vehicle that isn't at a red light, squeeze past, so nobody is stuck for ever
 const TURNS_PER_FRAME: int = 3
 const USUAL_SPEED: float = 9.0
@@ -68,6 +69,7 @@ var _rebuild_waiting: bool = false
 var _places: LanePlaces = LanePlaces.new()
 var _car_place: PackedInt32Array = PackedInt32Array() # the place each vehicle holds, or -1
 var _car_wait: PackedFloat32Array = PackedFloat32Array() # seconds spent waiting; below 0 while held up by a red light
+var _car_entry: PackedFloat32Array = PackedFloat32Array() # the distance along its route where the place it holds began
 
 
 func setup(p_world: SimWorld) -> void:
@@ -374,6 +376,7 @@ func step_animation(delta: float) -> void:
 			d = _drive_in_lane(i, d, seg, cum, lanes, delta)
 			if _car_place[i] < 0:
 				continue # waits, unseen, for a gap to pull out into
+			d = _keep_behind(i, d, seg, cum, lanes, delta)
 		elif _car_place[i] >= 0:
 			_places.leave(_car_place[i], i)
 			_car_place[i] = -1
@@ -427,14 +430,14 @@ func _drive_in_lane(i: int, wanted: float, seg: int, cum: PackedFloat32Array, la
 		var place: int = lanes[seg]
 		if _places.holder(place) != LanePlaces.NOBODY:
 			return _car_dist[i]
-		if _car_dist[i] > 0.0:
-			# Joining in the middle of a road takes a gap, not only an empty spot right behind somebody.
-			for beside: int in [seg - 1, seg + 1]:
-				if beside >= 0 and beside < lanes.size() and _places.holder(lanes[beside]) != LanePlaces.NOBODY:
-					return _car_dist[i]
+		# Joining a road takes a gap, not only an empty spot right behind somebody.
+		for beside: int in [seg - 1, seg + 1]:
+			if beside >= 0 and beside < lanes.size() and _places.holder(lanes[beside]) != LanePlaces.NOBODY:
+				return _car_dist[i]
 		_car_wait[i] = 0.0
 		_places.take(place, i)
 		_car_place[i] = place
+		_car_entry[i] = cum[seg]
 		here = place
 	var at: int = seg
 	while at < lanes.size() - 1:
@@ -470,9 +473,39 @@ func _drive_in_lane(i: int, wanted: float, seg: int, cum: PackedFloat32Array, la
 			_places.leave(here, i)
 			_places.take(next, i)
 			_car_place[i] = next
+			_car_entry[i] = line
 			_car_wait[i] = 0.0
 			here = next
 		at += 1
+	return wanted
+
+
+## One place per lane and tile still lets a long vehicle reach into the back of the one in the next place, so a follower also stops
+## a vehicle's length short of the one ahead. Like every wait it ends after PATIENCE_S, so a ring of traffic can't lock for good.
+func _keep_behind(i: int, wanted: float, seg: int, cum: PackedFloat32Array, lanes: PackedInt32Array, delta: float) -> float:
+	var here: int = _car_place[i]
+	var length: float = VehicleModels.body_length(_car_body[i] as VehicleModels.Body)
+	var seen: int = here
+	var places_ahead: int = 0
+	for k: int in range(seg + 1, lanes.size()):
+		if lanes[k] == seen or lanes[k] == here:
+			continue
+		seen = lanes[k]
+		var ahead: int = _places.holder(seen)
+		if ahead != LanePlaces.NOBODY and ahead != i:
+			var limit: float = cum[k] + _car_dist[ahead] - _car_entry[ahead] - (length + VehicleModels.body_length(_car_body[ahead] as VehicleModels.Body)) * 0.5 - BUMPER_M
+			if wanted <= limit:
+				return wanted
+			if _car_wait[ahead] < 0.0:
+				_car_wait[i] = _car_wait[ahead] + 0.02
+			else:
+				_car_wait[i] = minf(maxf(_car_wait[i], 0.0), _car_wait[ahead]) + delta
+				if _car_wait[i] >= PATIENCE_S:
+					return wanted
+			return maxf(_car_dist[i], limit)
+		places_ahead += 1
+		if places_ahead >= 2:
+			break
 	return wanted
 
 
@@ -665,7 +698,7 @@ func _lane_offset(tile: Vector2i, ts: float, outer: bool) -> float:
 	if middle_taken:
 		return ts * 0.30
 	if sim_world.road_graph.has_road(tile) and sim_world.road_graph.get_road_type(tile) in RoadGraph.AVENUE_TYPES:
-		return ts * (0.30 if outer else 0.145)
+		return ts * (0.36 if outer else 0.17) # the middle of each painted lane, far enough apart to pass
 	return ts * 0.165
 
 
@@ -720,7 +753,9 @@ func _make_route(points: PackedVector3Array, key: int) -> Dictionary:
 		places.resize(maxi(0, n - 1))
 		for i: int in range(n - 1):
 			var on: Vector2i = sim_world.terrain.world_to_tile((pts[i] + pts[i + 1]) * 0.5)
-			var outer: bool = posmod(key / 7, 2) == 0 and RoadGraph.is_avenue(sim_world.road_graph.get_road_type(on)) and not sim_world.road_graph.has_bus_lane(on)
+			# Two queues only where the two lanes are really drawn apart: a tram bed or a footpath leaves an avenue one lane a side.
+			var ts: float = sim_world.terrain.tile_size
+			var outer: bool = posmod(key / 7, 2) == 0 and not is_equal_approx(_lane_offset(on, ts, true), _lane_offset(on, ts, false))
 			places[i] = LanePlaces.place(on, pts[i + 1] - pts[i], outer, sim_world.width)
 	return {"pts": pts, "dirs": dirs, "cum": cum, "speed": speed, "places": places, "key": key}
 
@@ -755,6 +790,7 @@ func _append_car(route_idx: int, dist: float, car_seed: int, body: int = -1) -> 
 	_car_paint.append(Color.WHITE)
 	_car_place.append(-1)
 	_car_wait.append(0.0)
+	_car_entry.append(0.0)
 
 
 func _resize_cars(n: int) -> void:
@@ -766,6 +802,7 @@ func _resize_cars(n: int) -> void:
 	_car_paint.resize(n)
 	_car_place.resize(n)
 	_car_wait.resize(n)
+	_car_entry.resize(n)
 
 
 func _allocate_multimeshes() -> void:
