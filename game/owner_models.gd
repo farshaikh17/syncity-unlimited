@@ -113,8 +113,9 @@ static func street_building(building_id: String) -> Dictionary:
 		if not building_id.begins_with("Street_"):
 			for mesh2: ArrayMesh in [near_mesh, mid_mesh]:
 				OwnerBuildingBake.add_roof_props(mesh2, far_box.size, building_id.hash())
-	# Plain models are drawn far away as one shared box in their average colour (one draw call for all of them together).
-	var plain: bool = folder != "street_buildings" and folder != "towers"
+	# Models whose far box has three or more surfaces (homes, shops, industry) are drawn far away as one shared box in their average colour:
+	# one draw call for all of them together. Houses and towers keep their own picture boxes (one surface each).
+	var plain: bool = folder != "street_buildings" and folder != "towers" and far_mesh.get_surface_count() >= 3
 	var pack: Dictionary = {
 		"near": near_mesh,
 		"mid": mid_mesh,
