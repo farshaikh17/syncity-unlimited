@@ -37,6 +37,7 @@ const TIP_SUMMARIES: Dictionary = {
 	"healthy": ["Clinics and schools serve the city.", "Check their coverage as the city grows."],
 	"slow_commute": ["Commutes are slow.", "Improve links between homes and jobs."],
 	"road_jam": ["A road is congested.", "Widen it or add another route."],
+	"station_crowd": ["A transport stop is crowded.", "Add vehicles or upgrade stations."],
 	"unemployment": ["Some workers can't reach jobs.", "Connect jobs or zone them closer."],
 	"flowing": ["Traffic is flowing.", "No roads are jammed."],
 	"no_power": ["Some buildings have no power.", "Connect them to a power plant."],

@@ -337,6 +337,16 @@ static func _transport(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 	var tw: int = w.traffic.total_workers
 	if tw > 40 and w.traffic.unemployed_workers * 100 > tw * 20:
 		out.append(_item(Id.TRANSPORT, Severity.WARN, "%d of %d workers cannot reach a job. Zone shops or industry near the homes, or join the roads." % [w.traffic.unemployed_workers, tw], NO_PLACE, "", "unemployment"))
+	var packed: Dictionary = {}
+	var packed_line: String = ""
+	for line_v: Variant in w.transit.lines.values():
+		var line: Dictionary = line_v as Dictionary
+		var crowd: Dictionary = w.transit.worst_crowd(line)
+		if not crowd.is_empty() and (packed.is_empty() or int(crowd["people_waiting"]) > int(packed["people_waiting"])):
+			packed = crowd
+			packed_line = str(line["name"])
+	if not packed.is_empty():
+		out.append(_item(Id.TRANSPORT, Severity.WARN, "About %d people crowd the stop I marked on %s in the rush hour. Add vehicles to the line, upgrade its stations or add a second line nearby." % [int(packed["people_waiting"]), packed_line], packed["tile"] as Vector2i, "", "station_crowd"))
 	if out.is_empty() and counted > 0:
 		out.append(_item(Id.TRANSPORT, Severity.GOOD, "Commutes average %d minutes and no road is jammed." % avg, NO_PLACE, "", "flowing"))
 	return out

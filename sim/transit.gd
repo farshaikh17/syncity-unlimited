@@ -832,6 +832,36 @@ func _refresh_line(world: SimWorld, line: Dictionary) -> void:
 	_planner.forget(false)
 
 
+## The queue for one vehicle at stop `i` in the rush hour, judged by StationCrowd. On a line that is
+## over full, the people left behind wait too. A station upgrade makes the platform hold more.
+func stop_crowd(line: Dictionary, i: int) -> Dictionary:
+	var riders: Array = line.get("stop_riders", []) as Array
+	var headway: float = maxf(1.0, float(line.get("headway", 1.0)))
+	var per_hour: float = 0.0
+	if i >= 0 and i < riders.size():
+		per_hour = float(riders[i]) * float(cfg.get("peak_share_of_day", 0.14))
+	var queue: int = roundi(per_hour * headway / 60.0 * maxf(1.0, float(line.get("load", 0.0))))
+	var platform: int = roundi(StationCrowd.DEFAULT_PLATFORM_CAPACITY * (1.0 + 0.5 * float(upgrade_level(line, "station"))))
+	return StationCrowd.evaluate(queue, 60.0 / headway, roundi(_room_of(line)), platform)
+
+
+## The most crowded stop of a line: its number, tile and figures. Empty when no stop is crowded.
+func worst_crowd(line: Dictionary) -> Dictionary:
+	var worst: Dictionary = {}
+	if bool(line.get("broken", false)):
+		return worst
+	var stops: Array = line["stops"] as Array
+	for i: int in range(stops.size()):
+		var crowd: Dictionary = stop_crowd(line, i)
+		if not str(crowd["status"]) in ["crowded", "overcrowded"]:
+			continue
+		if worst.is_empty() or int(crowd["people_waiting"]) > int(worst["people_waiting"]):
+			worst = crowd
+			worst["stop"] = i
+			worst["tile"] = stops[i]
+	return worst
+
+
 # ---------------------------------------------------------------------------------------------------------------- money
 
 func upkeep() -> int:
