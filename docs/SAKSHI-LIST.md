@@ -6,6 +6,11 @@
 
 **Frame rate after pull request 764 (part of your speed work):** buildings now keep their real shape much farther out; measure the frame rate with this change, and if it is too slow, lower `mid_m` (450) and `mid_tri_budget` (350000) in `data/owner_buildings.json`.
 
+**Left over from OpenCode (it has stopped; the laptop is off). Yours:**
+1. Game folder, pull request 763 (`Syncity.exe` plus a separate `Syncity.pck`): read but never built or run. No installer yet.
+2. Game size, branch `oc/texture-copies-wip`: removes extracted PNG copies. Textures are not checked and size is not measured. Do not merge before both are done.
+3. Sample cities, pull request 766: an untested industrial city. First check whether the `sample_*.city` files in `assets/showcase` open from the game menu, and use a small, an industrial and a mixed one from those if they are good enough.
+
 **Sample cities:** use the three from `oc/sample-cities` for all testing (if that is not finished, make the three yourself). When a test run grows one into a better city, save it as the new sample city in the game. Keep any other good new city as an extra sample; never delete one.
 
 Read this file from `main` at the start of every run. Runs are every 2 hours. Your weekly limit is nearly used: do only the four jobs below, in order, and keep reports short. Owner: Safar.
