@@ -1,6 +1,6 @@
 # Antigravity list A: the living city (every 2 hours)
 
-**Active again when your limit resets. Order: FIRST job, SECOND job (model repairs), THIRD job (speed), then jobs 15 to 24, then the older jobs at the end.** Freight (15, pull request 750) is started: finish it only after the THIRD job. Jobs 1 to 14 are done as far as you are concerned: they have pull requests, which Sakshi's Claude is bringing in.
+**Active again when your limit resets. Order: FIRST job, SECOND job (model repairs), the 7x7 nuclear plant, then jobs 16 to 24, then the older jobs at the end.** Speed, pedestrian streets and freight (15) are no longer yours: Sakshi's Claude has them. Jobs 1 to 14 are done as far as you are concerned: they have pull requests, which Sakshi's Claude is bringing in.
 
 **Read `docs/RULEBOOK.md` first, every run.**
 
@@ -11,7 +11,7 @@ Owner: Safar. Read this file from `main` at the start of every run.
 - Claim first: look at the open pull requests and branches. If anyone already has a job, leave it.
 - Not yours: menus, screens, panels, land and maps (ChatGPT), the region map and main menu (pull request 731), the model importer, combining and every old `ag/` branch (Sakshi's Claude), the model checker (Gemini). Do not design looks: Gemini does.
 - Run Godot and the tests before you push. Mark anything you could not run "untested". Do as many jobs per run as you can finish. No run may end with nothing done: when the list is finished, test your own jobs again and fix what fails.
-- PICTURES: Safar makes every visual judgment. No AI approves how something looks. Safar will not go looking for things. Whenever something needs a visual check, write a line starting 👀 LOOK AT THIS, put the picture in the chat (or a direct link), and say in one short sentence what to look at and decide.
+- **Pictures (Safar, 31 December 21:13 IST):** you do not need Safar's approval for looks. Never wait for it. Still save a picture of anything new that can be seen, with a line starting 👀 LOOK AT THIS.
 - End each run with 4 short lines: Status, PR link, What changed, What is left.
 
 ## FIRST job, before 15: put the left-out approved designs into the game
@@ -30,36 +30,16 @@ Gemini repairs faulty model files and saves them in the Drive folder "Syncity qu
 - If you cannot open the Drive folder, ask Safar once to download it to the laptop.
 - Replace the old files of the same name on the branch `drive/models` (a normal commit, never a force-push), and the game's copy of them through your `ag2/repairs` branch. `.model.json` files already there stay unless the repair is to that file.
 - **75 repairs move a model** (origin off-centre and wrong ground height, listed in SYNCITY MODEL FAULTS, section 6). Before replacing one, check in the running game that no code or data already shifts it to make up for the old position. If something does, remove that shift in the same pull request.
-- Look at repaired models in the running game and show before and after with 👀 LOOK AT THIS. Do not replace a file Safar says looks worse, or one whose "JOB FIX" document in Drive still says "waiting for Safar".
+- Look at repaired models in the running game and save before and after with 👀 LOOK AT THIS. Repairs are approved: do not wait. In JOB FIX-015 to 018 (colour) only, leave out a copy whose colour plainly differs from the near file, and write it in SYNCITY MODEL FAULTS for Gemini to redo.
 - Gemini's Worker 4 keeps adding repairs. Check the folder again at the start of each run.
 
-## THIRD job: speed
-It is yours alone; ChatGPT and Sakshi's Claude do not do it.
-Branch `ag2/speed`, from `origin/claude/final`, with its own draft pull request. Read `docs/TECHNICAL-FINISH.md` there first and do not redo the speed work already done on 30 December.
-- Target: 30 frames a second with a large city on an Intel UHD laptop at 1920x1080.
-- A one-click speed report in the game that Safar can run and send back. It shows the frame rate and what is slow: ground, water, sky, trees, buildings, cars and interface separately, on three sample cities.
-- Do not lower how close-up views look. If anything looks different, show before and after with 👀 LOOK AT THIS.
-- Known lead: about 2,000 draw calls at 37,000 people (budget 1,000), from 123 different models in one city.
-- If you cannot measure the real frame rate, say so, and ask Safar to run the report.
-This includes job 14 of `docs/ANTIGRAVITY-LIST-B.md`.
-
-## Also with speed: one 7x7 nuclear plant (Safar agreed the size)
+## THIRD job: one 7x7 nuclear plant (Safar agreed the size)
 The built-in plant is 7x7. The imported nuclear stations in `data/imported/utilities.json` are 4x3 and 5x5, cheaper and weaker, and on the same menu. Make their models looks for the one 7x7 plant, not separate smaller plants. Check the airport, the seaport and the other imported power and water buildings the same way.
 
-## After speed: pedestrian streets that give buildings access (**wait for Safar's yes on the design before starting**)
-Today a wide footpath is a small park tile (`sim/walk_paths.gd`) that only cuts some car trips, and plots need a road (`lot_touches_road` in `sim/lot_subdivider.gd`, checked in `sim/growth.gd`). Proposed design:
-- Homes, shops, offices, parks and small services can front onto a pedestrian street and grow there. It carries power and water like a road.
-- The path must join a normal road within a limited distance, so deliveries, rubbish trucks and emergency vehicles can reach the buildings.
-- Industry, vehicle stations and other heavy buildings still need a road.
-- Shops beside it gain customers, homes gain land value, car trips fall.
-- Old saves keep loading and existing footpaths keep working.
-Add tests. Until Safar says yes, skip this and go on.
-
-## Then jobs 15 to 24
+## Then jobs 16 to 24
 Gemini's Worker 1 is writing `LEFT_OUT_DATA.json` (Drive, Syncity queue / Results 2): suggested menu, cost and effect for the left-out designs. Use it for the FIRST job if it is there.
 Build the working logic first; screens use the current plain look until the new one is approved. Check first what already exists in `claude/final`, including pull requests 635 (services and road response, for 19) and 666 (density, for 16). ChatGPT's list has related screen jobs (notifications, graphs, building pop-ups): use what is there and do not redo it.
 
-15. Freight: stations, port and airport move goods and earn money.
 16. City grows by itself into towers where land value, demand and transport allow; decline and abandonment where they do not.
 17. Money in depth: income by zone and wealth, loans, bonds, bankruptcy and recovery.
 18. Electricity, water and sewage networks with capacity, shortages and pollution that spreads and can be fixed.
@@ -71,9 +51,12 @@ Build the working logic first; screens use the current plain look until the new 
 24. A short report each game month: what changed, why, and what to do, as data the screens can show.
 
 ## Last: older jobs still open (after job 24)
-The first version of the older jobs is built and in `claude/final`; the looks wait for Safar, so redo one only when Safar asks. The numbers are the old job numbers.
+The first version of the older jobs is built and in `claude/final`; redo a look only when Safar asks. The numbers are the old job numbers.
 1. Models must look in the game like their preview pictures on the LOWEST graphics setting. Safar saw the first fix (pull request 656) and wants much more. Check what else loses detail (textured surfaces, texture compression, mesh distance swaps, lighting and tone). Show before, after and preview.
 12. Junctions without lights: cars still drive through each other there. Fix it and add a test.
-14. Shadows and daylight: nothing was changed. Render the pictures (`tools/day_shots.gd`) and ask Safar.
+14. Shadows and daylight: nothing was changed. Render the pictures (`tools/day_shots.gd`) and improve what is plainly wrong.
 
 When these are done, take items from the "Hidden or half-built" part of `docs/HIDDEN-AND-LATER.md`, following its claim rule.
+
+## Fallback, so no run ends with nothing (about 40 hours)
+After the list: (1) play-test `claude/final` yourself, one system at a time (roads, zoning, services, money, transport, save and load, settings), and fix each fault with a test; (2) check the Drive folder REPAIRS again and bring in new repairs; (3) menu icons Gemini saves in Results 2 / ICONS: put them on the build menu entries that have no clear picture.

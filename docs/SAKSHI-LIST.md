@@ -1,5 +1,7 @@
 # Sakshi's Claude list: finish the combined version
 
+**31 December, night: your current task is the one-off prompt Safar pastes from the board** (finish combining, speed, pedestrian streets, full tests, Windows game, handoff note in docs/HANDOFF-FINISH.md). Where this list differs, the prompt wins.
+
 Read this file from `main` at the start of every run. Runs are every 2 hours. Your weekly limit is nearly used: do only the four jobs below, in order, and keep reports short. Owner: Safar.
 
 ## Current order (31 December)
