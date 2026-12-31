@@ -69,9 +69,16 @@ var auto_performance: bool = true
 var day_night_enabled: bool = true
 var time_of_day_mode: String = "cycle"
 var edge_pan: bool = true
+## Keyboard and edge-scroll movement, relative to the map's own camera tuning.
+const CAMERA_PAN_PERCENTS: Array[int] = [50, 75, 100, 125, 150, 200]
+var camera_pan_percent: int = 100
 ## The fixed city view with four directions and six zoom steps; off, the normal choice, gives the free 3D camera.
 var city_view: bool = false
 var fullscreen: bool = false
+## Zero selects the existing maximized window; other choices apply when leaving full screen.
+const WINDOW_SIZES: Array[Vector2i] = [Vector2i.ZERO, Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1920, 1080), Vector2i(2560, 1440)]
+var window_size_choice: int = 0
+
 var show_guide: bool = true
 ## Blue and orange instead of green and red for good and bad.
 var colour_blind: bool = false
@@ -165,9 +172,11 @@ func save_to_file(path: String = DEFAULT_PATH) -> bool:
 		"day_night_enabled": day_night_enabled,
 		"time_of_day_mode": time_of_day_mode,
 		"edge_pan": edge_pan,
+		"camera_pan_percent": camera_pan_percent,
 		"camera_version": CAMERA_VERSION,
 		"city_view": city_view,
 		"fullscreen": fullscreen,
+		"window_size_choice": window_size_choice,
 		"show_guide": show_guide,
 		"colour_blind": colour_blind,
 		"menu_colours": menu_colours,
@@ -202,9 +211,15 @@ func load_from_file(path: String = DEFAULT_PATH) -> bool:
 	day_night_enabled = bool(d.get("day_night_enabled", true))
 	time_of_day_mode = str(d.get("time_of_day_mode", "cycle"))
 	edge_pan = bool(d.get("edge_pan", true))
+	camera_pan_percent = int(d.get("camera_pan_percent", 100))
+	if not CAMERA_PAN_PERCENTS.has(camera_pan_percent):
+		camera_pan_percent = 100
 	# A choice saved while the fixed views were the normal camera was mostly never made by the player, so it is dropped once.
 	city_view = bool(d.get("city_view", false)) and int(d.get("camera_version", 1)) >= CAMERA_VERSION
 	fullscreen = bool(d.get("fullscreen", false))
+	window_size_choice = int(d.get("window_size_choice", 0))
+	if window_size_choice < 0 or window_size_choice >= WINDOW_SIZES.size():
+		window_size_choice = 0
 	show_guide = bool(d.get("show_guide", true))
 	colour_blind = bool(d.get("colour_blind", false))
 	var mc: String = str(d.get("menu_colours", "auto"))
@@ -241,6 +256,14 @@ func load_from_file(path: String = DEFAULT_PATH) -> bool:
 
 static func preset_for_adapter(adapter_type: RenderingDevice.DeviceType) -> QualityPreset:
 	return QualityPreset.HIGH if adapter_type == RenderingDevice.DEVICE_TYPE_DISCRETE_GPU else QualityPreset.MEDIUM
+
+
+## Constrain the requested client area to the usable monitor, including room for decorations.
+static func fitted_window_size(choice: int, usable: Vector2i) -> Vector2i:
+	var wanted: Vector2i = WINDOW_SIZES[clampi(choice, 1, WINDOW_SIZES.size() - 1)]
+	var available := Vector2i(maxi(1, usable.x - 32), maxi(1, usable.y - 80))
+	var ratio: float = minf(1.0, minf(float(available.x) / wanted.x, float(available.y) / wanted.y))
+	return Vector2i(maxi(1, floori(wanted.x * ratio)), maxi(1, floori(wanted.y * ratio)))
 
 
 ## The biggest interface size (percent) a window of this size can hold. The screens are laid out for 1280 x 720 at least,

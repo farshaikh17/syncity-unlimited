@@ -1137,6 +1137,8 @@ func _apply_settings(s: GameSettings, force: bool = false) -> void:
 		_apply_ui_scale(s)
 	if previous.get("edge_pan") != current["edge_pan"]:
 		camera_rig.edge_pan_enabled = s.edge_pan
+	if previous.get("camera_pan_percent") != current["camera_pan_percent"]:
+		camera_rig.pan_speed_multiplier = float(s.camera_pan_percent) / 100.0
 	if previous.get("city_view") != current["city_view"]:
 		camera_rig.set_city_view(s.city_view)
 	if previous.get("sound") != current["sound"]:
@@ -1148,10 +1150,27 @@ func _apply_settings(s: GameSettings, force: bool = false) -> void:
 			music.enabled = bool(current["music_enabled"])
 		if previous.get("playlist") != current["playlist"]:
 			music.choose(s.music_choice, s.music_skipped)
-	if previous.get("fullscreen") != current["fullscreen"]:
-		var is_full: bool = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-		if s.fullscreen != is_full:
-			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if s.fullscreen else DisplayServer.WINDOW_MODE_MAXIMIZED)
+	if previous.get("fullscreen") != current["fullscreen"] or previous.get("window_size_choice") != current["window_size_choice"]:
+		_apply_window_preference(s)
+
+
+## Do not request an OS window in the headless test runner.
+func _apply_window_preference(s: GameSettings) -> void:
+	if DisplayServer.get_name() == "headless" or not get_viewport() is Window:
+		return
+	if s.fullscreen:
+		if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		return
+	if s.window_size_choice == 0:
+		if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_MAXIMIZED:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MAXIMIZED)
+		return
+	var usable: Rect2i = DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
+	var size: Vector2i = GameSettings.fitted_window_size(s.window_size_choice, usable.size)
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_set_size(size)
+	DisplayServer.window_set_position(usable.position + (usable.size - size) / 2)
 
 
 ## Settings are edited in place. Keep values from the last application so subsequent clicks
@@ -1165,12 +1184,14 @@ static func _settings_snapshot(s: GameSettings) -> Dictionary:
 		"menu_mode": s.menu_colours,
 		"ui_scale": s.ui_scale_percent,
 		"edge_pan": s.edge_pan,
+		"camera_pan_percent": s.camera_pan_percent,
 		"city_view": s.city_view,
 		"sound": s.sound,
 		"audio": [s.sound, s.master_volume, s.music_volume, s.ambience_volume, s.effects_volume],
 		"music_enabled": s.music_on and s.sound,
 		"playlist": [s.music_choice, s.music_skipped.duplicate()],
 		"fullscreen": s.fullscreen,
+		"window_size_choice": s.window_size_choice,
 	}
 
 

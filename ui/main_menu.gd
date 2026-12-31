@@ -844,6 +844,17 @@ func _build_settings_page() -> void:
 		settings.day_night_enabled = TIME_IDS[idx] == "cycle"
 		_commit_settings())
 	_check("Full screen", settings.fullscreen, func(on: bool) -> void: settings.fullscreen = on)
+	_body.add_child(UiTheme.label("Window size (when not full screen)", 14, UiTheme.MUTED))
+	var window_labels: Array[String] = ["Maximized"]
+	for i: int in range(1, GameSettings.WINDOW_SIZES.size()):
+		var requested: Vector2i = GameSettings.WINDOW_SIZES[i]
+		window_labels.append("%d × %d" % [requested.x, requested.y])
+	var window_choice: OptionButton = _options(window_labels, settings.window_size_choice)
+	window_choice.name = "WindowSizeChoice"
+	window_choice.tooltip_text = "Fits smaller monitors automatically; remembered when Full screen is on"
+	window_choice.item_selected.connect(func(idx: int) -> void:
+		settings.window_size_choice = idx
+		_commit_settings())
 	_body.add_child(UiTheme.button("Speed test: find the best quality for this computer", func() -> void: speed_test_requested.emit()))
 	_body.add_child(UiTheme.button("Credits and licences", func() -> void: _open("credits")))
 	_body = _settings_pages["Interface"]
@@ -900,6 +911,16 @@ func _build_settings_page() -> void:
 	_body.add_child(UiTheme.label("Camera and controls", 21))
 	_check("Four fixed views and six zoom steps, instead of the free camera (C switches)", settings.city_view, func(on: bool) -> void: settings.city_view = on)
 	_check("Move the camera when the mouse touches the screen edge", settings.edge_pan, func(on: bool) -> void: settings.edge_pan = on)
+	_body.add_child(UiTheme.label("Camera movement speed", 14, UiTheme.MUTED))
+	var pan_labels: Array[String] = []
+	for percent: int in GameSettings.CAMERA_PAN_PERCENTS:
+		pan_labels.append("%d%%" % percent)
+	var pan_choice: OptionButton = _options(pan_labels, maxi(0, GameSettings.CAMERA_PAN_PERCENTS.find(settings.camera_pan_percent)))
+	pan_choice.name = "CameraPanSpeed"
+	pan_choice.tooltip_text = "Speed when using the movement keys or scrolling at the screen edge"
+	pan_choice.item_selected.connect(func(idx: int) -> void:
+		settings.camera_pan_percent = GameSettings.CAMERA_PAN_PERCENTS[idx]
+		_commit_settings())
 	_body.add_child(UiTheme.button("Keyboard and mouse shortcuts", func() -> void: _open("controls")))
 	_body = _settings_pages["Gameplay"]
 	_body.add_child(UiTheme.label("Gameplay settings", 21))
