@@ -25,7 +25,9 @@ func deck(p: Vector2) -> float:
 	return y
 
 
-func ribbon(pts: PackedVector2Array, width: float, lift: float, colour: Color, offset: float = 0.0) -> Dictionary:
+## With `bed` above zero the ribbon lies level across, on the highest ground within that far of its middle, so that the
+## layers of a road stack in order on a hillside and the ground does not come through them.
+func ribbon(pts: PackedVector2Array, width: float, lift: float, colour: Color, offset: float = 0.0, bed: float = 0.0) -> Dictionary:
 	var v: PackedVector3Array = PackedVector3Array()
 	var c: PackedColorArray = PackedColorArray()
 	var uv: PackedVector2Array = PackedVector2Array()
@@ -37,9 +39,13 @@ func ribbon(pts: PackedVector2Array, width: float, lift: float, colour: Color, o
 		if k > 0:
 			run += pts[k].distance_to(pts[k - 1])
 		var y: float = deck(pts[k]) + lift
+		if bed > 0.0:
+			for across: float in [-1.0, -0.5, 0.5, 1.0]:
+				var q: Vector2 = pts[k] + side * bed * across
+				y = maxf(y, float(surface.call(q.x, q.y)) + lift)
 		for sgn: int in [-1, 1]:
 			var p: Vector2 = pts[k] + side * (offset + width * 0.5 * sgn)
-			v.append(Vector3(p.x, maxf(y, float(surface.call(p.x, p.y)) + lift * 0.6), p.y))
+			v.append(Vector3(p.x, y if bed > 0.0 else maxf(y, float(surface.call(p.x, p.y)) + lift * 0.6), p.y))
 			c.append(colour)
 			uv.append(Vector2(0.0 if sgn < 0 else 1.0, run / 8.0))
 		if k > 0:

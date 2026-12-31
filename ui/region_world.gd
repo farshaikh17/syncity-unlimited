@@ -832,21 +832,21 @@ func _add_natural_route(r: Dictionary, pts: PackedVector2Array, rail: bool) -> v
 	var wide: float = 0.75 if r.has("plot") else 1.0
 	var parts: Array = []
 	if rail:
-		parts.append(_scenery.ribbon(pts, 7.5 * wide, 0.35, Color(0.36, 0.30, 0.22))) # earth bank
-		parts.append(_scenery.ribbon(pts, 4.8 * wide, 0.6, Color(0.43, 0.40, 0.36))) # gravel
+		parts.append(_scenery.ribbon(pts, 7.5 * wide, 0.35, Color(0.36, 0.30, 0.22), 0.0, 5.5)) # earth bank
+		parts.append(_scenery.ribbon(pts, 4.8 * wide, 0.6, Color(0.43, 0.40, 0.36), 0.0, 5.5)) # gravel
 	else:
 		var jam: float = float(r.get("jam", 0.0))
-		parts.append(_scenery.ribbon(pts, 10.5 * wide, 0.35, Color(0.40, 0.34, 0.22))) # earth shoulder
-		parts.append(_scenery.ribbon(pts, 7.0 * wide, 0.6, Color(0.52, 0.50, 0.45))) # kerb
-		parts.append(_scenery.ribbon(pts, 5.8 * wide, 0.75, Color(0.20, 0.20, 0.21).lerp(Color(0.9, 0.25, 0.15), clampf(jam * 1.6, 0.0, 1.0))))
-		parts.append(_scenery.ribbon(pts, 0.35 * wide, 0.9, Color(0.80, 0.76, 0.62)))
+		parts.append(_scenery.ribbon(pts, 10.5 * wide, 0.35, Color(0.40, 0.34, 0.22), 0.0, 5.5)) # earth shoulder
+		parts.append(_scenery.ribbon(pts, 7.0 * wide, 0.6, Color(0.52, 0.50, 0.45), 0.0, 5.5)) # kerb
+		parts.append(_scenery.ribbon(pts, 5.8 * wide, 0.75, Color(0.20, 0.20, 0.21).lerp(Color(0.9, 0.25, 0.15), clampf(jam * 1.6, 0.0, 1.0)), 0.0, 5.5))
+		parts.append(_scenery.ribbon(pts, 0.35 * wide, 0.9, Color(0.80, 0.76, 0.62), 0.0, 5.5))
 	var mi := MeshInstance3D.new()
 	mi.mesh = RegionScenery.mesh(parts)
 	mi.material_override = _ground_paint()
 	_overlay_root.add_child(mi)
 	if rail:
 		var tie := MeshInstance3D.new()
-		tie.mesh = RegionScenery.mesh([_scenery.ribbon(pts, 3.4 * wide, 0.8, Color.WHITE)])
+		tie.mesh = RegionScenery.mesh([_scenery.ribbon(pts, 3.4 * wide, 0.8, Color.WHITE, 0.0, 5.5)])
 		var tm := _ground_paint()
 		tm.albedo_texture = _rail_texture()
 		tm.texture_repeat = true
