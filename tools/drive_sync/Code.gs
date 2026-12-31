@@ -1764,6 +1764,7 @@ function discoverApprovedWorkItemsResumable_(rules, startMs, resumeScanState) {
 
     // 2. Add subfolders to queue for later processing.
     var subFolders = folder.getFolders();
+    var found = [];
     while (subFolders.hasNext()) {
       if (isTimeAlmostUp_(startMs)) {
         return {
@@ -1778,12 +1779,13 @@ function discoverApprovedWorkItemsResumable_(rules, startMs, resumeScanState) {
       var sub = subFolders.next();
       var subFolderName = sub.getName();
       if (isRejectedByRules_(rules, subFolderName, '')) continue;
-      folderQueue.push({
+      found.push({
         folderId: sub.getId(),
         folderName: subFolderName,
         relFolderName: subFolderName
       });
     }
+    Array.prototype.push.apply(folderQueue, found);
 
 
     queueIndex++;
@@ -2352,7 +2354,7 @@ function loadResumeState_(props) {
     parts.push(chunk);
   }
   try {
-    return JSON.parse(parts.join(''));
+    return expandResumeState_(JSON.parse(parts.join('')));
   } catch (e) {
     clearResumeState_(props);
     return null;
@@ -2360,9 +2362,35 @@ function loadResumeState_(props) {
 }
 
 
+function compactResumeState_(state) {
+  if (state.phase !== 'discovery') return state;
+  return {
+    phase: 'discovery',
+    items: state.items,
+    queue: state.folderQueue.slice(state.queueIndex).map(function (f) { return [f.folderId, f.relFolderName]; }),
+    savedAt: state.savedAt
+  };
+}
+
+
+function expandResumeState_(state) {
+  if (!state || state.phase !== 'discovery' || !state.queue) return state;
+  var seen = {};
+  state.items.forEach(function (item) { seen[item.destPath] = true; });
+  return {
+    phase: 'discovery',
+    items: state.items,
+    folderQueue: state.queue.map(function (q) { return { folderId: q[0], folderName: q[1], relFolderName: q[1] }; }),
+    queueIndex: 0,
+    seenDestPaths: seen,
+    savedAt: state.savedAt
+  };
+}
+
+
 function saveResumeState_(props, stateObj) {
   clearResumeState_(props);
-  var raw = JSON.stringify(stateObj);
+  var raw = JSON.stringify(compactResumeState_(stateObj));
   var chunkSize = 8000; // Google Apps Script per-property limit is 9 KB
   var count = Math.ceil(raw.length / chunkSize);
   for (var i = 0; i < count; i++) {
