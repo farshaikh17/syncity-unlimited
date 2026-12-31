@@ -80,7 +80,10 @@ func setup(p_world: SimWorld) -> void:
 	_route_cache.clear()
 	_waiting_paths.clear()
 	sim_world.traffic_updated.connect(_queue_rebuild)
-	sim_world.road_tiles_changed.connect(func(_tiles: Array[Vector2i]) -> void: _route_cache.clear())
+	sim_world.road_tiles_changed.connect(func(_tiles: Array[Vector2i]) -> void:
+		_route_cache.clear()
+		_queue_rebuild()
+	)
 	rebuild_from_traffic()
 
 

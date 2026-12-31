@@ -340,6 +340,7 @@ func advance_part() -> bool:
 			_step_monthly()
 			month_passed.emit(month_count, tick_count)
 	LaneControl.step_day(self)
+	SignalTiming.auto_tune_step(self)
 	fires.step_day(self)
 	road_wear.step_day(self)
 	wide.step_day(self)
@@ -1115,6 +1116,7 @@ func _handle_bulldoze(payload: Dictionary) -> bool:
 	if zoned_ok:
 		zones_changed.emit(rect)
 	if not removed_roads.is_empty():
+		traffic.live_reroute_cut_roads(self, removed_roads)
 		road_tiles_changed.emit(removed_roads)
 		traffic.dirty = true
 	var did_any: bool = zoned_ok or removed_util or removed_srv or removed_stops or not removed_roads.is_empty()
@@ -1123,6 +1125,13 @@ func _handle_bulldoze(payload: Dictionary) -> bool:
 		if not historic_msg.is_empty():
 			return _fail_action(historic_msg)
 	return did_any
+
+
+## Live reroutes active traffic paths around cut or removed road tiles.
+func live_reroute_cut_roads(cut_tiles: Array[Vector2i]) -> Dictionary:
+	if cut_tiles.is_empty():
+		return {"unaffected": 0, "rerouted": 0, "turned_around": 0, "stranded": 0}
+	return traffic.live_reroute_cut_roads(self, cut_tiles)
 
 
 func spawn_building(lot_id: int, def: Dictionary, recompute_utils: bool = true, household: Dictionary = {}) -> int:
