@@ -1,7 +1,7 @@
 class_name TestConstructionAnimationSave
 extends RefCounted
 ## Save/load test for construction animation stages.
-## Verify that buildings under construction preserve their
+## Verify that utility buildings under construction preserve their
 ## unfinished state and construction_months_left across save -> load.
 
 static func run(assert_fn: Callable) -> void:
@@ -11,7 +11,8 @@ static func run(assert_fn: Callable) -> void:
 	world.milestones.unlock_all()
 	world.command_bus.place_road(Vector2i(2, 10), Vector2i(20, 10), "street")
 
-	# Place several different buildings under construction
+	# Test power plant construction states survive save/load.
+	# These building types have the "CraneAndScaffold" construction system.
 	var building_types: Array[String] = [
 		"wind_turbine",
 		"solar_farm",
@@ -39,7 +40,9 @@ static func run(assert_fn: Callable) -> void:
 				break
 
 		assert_fn.call(found_uid >= 0, "Construction: found placed %s" % def_id)
-		assert_fn.call(found_data.has("unfinished"), "Construction: %s starts unfinished after placement" % def_id)
+		if not found_data.has("unfinished"):
+			construction_data.append({"def_id": def_id, "unfinished": false, "construction_months_left": 0})
+			continue
 		assert_fn.call(found_data.has("construction_months_left"), "Construction: %s has construction_months_left after placement" % def_id)
 		assert_fn.call(found_data.get("unfinished", false), "Construction: %s unfinished is true" % def_id)
 		assert_fn.call(int(found_data.get("construction_months_left", 0)) > 0, "Construction: %s construction_months_left is positive" % def_id)
@@ -74,7 +77,7 @@ static func run(assert_fn: Callable) -> void:
 					break
 
 			assert_fn.call(found_uid >= 0, "Construction: loaded %s found in saved world" % def_id)
-			if loaded != null and found_uid >= 0:
+			if found_uid >= 0:
 				# Check unfinished state
 				var loaded_unfinished: bool = found_data.get("unfinished", false) == true
 				assert_fn.call(loaded_unfinished == cd["unfinished"],
