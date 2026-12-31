@@ -13,7 +13,7 @@ jobs:
   test:
     name: Godot Headless Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 90
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -38,6 +38,14 @@ jobs:
       - name: Verify Godot version
         run: ~/.local/bin/godot --version
 
+      # Importing the models is the slow part, so keep the result between runs.
+      - name: Cache imported resources
+        uses: actions/cache@v4
+        with:
+          path: .godot
+          key: godot-import-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**') }}
+          restore-keys: godot-import-${{ env.GODOT_VERSION }}-
+
       - name: Import project resources
         run: ~/.local/bin/godot --headless --path . --import --quit
 
@@ -52,19 +60,4 @@ jobs:
           if grep -n -A3 "SCRIPT ERROR" test.log; then
             echo "The tests passed, but the game's code reported an error while running."
             exit 1
-          fi
-
-      - name: Report failure annotations
-        if: failure()
-        run: |
-          if [ -f test.log ]; then
-            grep -n -C 2 "SCRIPT ERROR" test.log | head -n 30 | while IFS= read -r line; do
-              echo "::error title=Script Error::$line"
-            done
-            grep -n -C 1 "\[FAIL\]" test.log | head -n 30 | while IFS= read -r line; do
-              echo "::error title=Test Failure::$line"
-            done
-            grep -n "FAILED:" test.log | head -n 10 | while IFS= read -r line; do
-              echo "::error title=Test Summary::$line"
-            done
           fi

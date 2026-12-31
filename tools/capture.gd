@@ -12,6 +12,7 @@ var _preset: GameSettings.QualityPreset = GameSettings.QualityPreset.HIGH
 var _block_theme: String = ""
 var _showcase_art: bool = false
 var _showcase_maps: bool = false
+var _ui_mode: String = ""
 var _out_png_dir: String = ""
 var _out_jpg_dir: String = ""
 var _vp: SubViewport
@@ -40,8 +41,11 @@ func _init() -> void:
 		_preset = maxi(0, ["low", "medium", "high", "ultra"].find(user_args[3])) as GameSettings.QualityPreset
 	if user_args.size() > 4:
 		_block_theme = user_args[4]
-	_showcase_art = user_args.size() > 5 and user_args[5] in ["shape", "after"]
-	_showcase_maps = user_args.size() > 5 and user_args[5] == "after" and _preset != GameSettings.QualityPreset.LOW
+	if user_args.size() > 5 and user_args[5] in ["dark", "light"]:
+		_ui_mode = user_args[5]
+	else:
+		_showcase_art = user_args.size() > 5 and user_args[5] in ["shape", "after"]
+		_showcase_maps = user_args.size() > 5 and user_args[5] == "after" and _preset != GameSettings.QualityPreset.LOW
 	_out_png_dir = ProjectSettings.globalize_path("res://captures/%s" % _task_id)
 	_out_jpg_dir = ProjectSettings.globalize_path("res://docs/captures/%s" % _task_id)
 	DirAccess.make_dir_recursive_absolute(_out_png_dir)
@@ -83,6 +87,8 @@ func _run_captures() -> void:
 	gs.auto_performance = false
 	_main.set("settings", gs)
 	_main.call("bind_world", _world)
+	if not _ui_mode.is_empty():
+		UiTheme.set_dark_mode(_ui_mode == "dark")
 	if _showcase_art and _block_theme.is_empty():
 		printerr("[CAPTURE] Showcase art needs a block theme")
 		quit(1)
@@ -125,6 +131,9 @@ func _run_captures() -> void:
 		{"name": "night_street", "focus": Vector3(68.0 * ts, 3.0, 62.0 * ts), "dist": 60.0, "yaw": -22.0, "pitch": 22.0, "time": 0.04, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "night_overview", "focus": Vector3(64.0 * ts, 2.0, 64.0 * ts), "dist": 700.0, "yaw": -32.0, "pitch": 44.0, "time": 0.04, "ui": false, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_build", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "premium_playing", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "premium_main_menu", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
+		{"name": "premium_popup", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_service_tray", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_demand", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
 		{"name": "ui_settings_sizes", "focus": Vector3(66.0 * ts, 2.5, 64.0 * ts), "dist": 240.0, "yaw": -30.0, "pitch": 40.0, "time": 0.44, "ui": true, "info": InfoViewOverlay.ViewMode.NONE},
@@ -262,12 +271,14 @@ func _run_captures() -> void:
 			_toolbar.set_dock_right(category == "services_right")
 			(_main.get_node("AdvisorPanel") as AdvisorPanel).set_build_dock_right(category == "services_right")
 			_toolbar.press_category("services" if category == "services_right" else category)
-		elif str(shot["name"]) == "ui_service_tray":
+		elif str(shot["name"]) in ["ui_service_tray", "premium_popup"]:
 			_toolbar.open_category("services")
 			for card: Button in _toolbar._cards:
 				if str(card.get_meta("label")) == "Fire Station":
 					card.mouse_entered.emit()
 					break
+		elif str(shot["name"]) == "premium_main_menu":
+			(_main.get_node("MainMenu") as MainMenu).show_start(true)
 		elif str(shot["name"]) == "ui_demand":
 			(_main.get_node("TopBar") as TopBar)._demand_button.pressed.emit()
 		elif str(shot["name"]) == "ui_settings_sizes":
@@ -414,7 +425,7 @@ func _run_captures() -> void:
 			_toolbar.open_category("select")
 		if shot_name == "ui_photo_mode":
 			_main.set_ui_hidden(false)
-		if shot_name in ["ui_game_menu", "ui_save_load", "ui_settings_window", "ui_settings_camera"] or shot_name.begins_with("ui_controls"):
+		if shot_name in ["premium_main_menu", "ui_game_menu", "ui_save_load", "ui_settings_window", "ui_settings_camera"] or shot_name.begins_with("ui_controls"):
 			(_main.get_node("MainMenu") as MainMenu).close()
 		if shot_name in ["ui_taxes_right", "ui_graphs_right"]:
 			(_main.get("windows") as WindowKeeper).close_open()
