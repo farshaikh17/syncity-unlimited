@@ -819,7 +819,7 @@ func _dock_button(g: Dictionary) -> Button:
 	var box: VBoxContainer = _fill_box(btn, 4)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_theme_constant_override("separation", UiTheme.SPACE_4)
-	box.add_child(ToolIcon.create(str(g["icon"]), 22.0, UiTheme.TEXT))
+	box.add_child(ToolIcon.create_menu(str(g["icon"]), 22.0, UiTheme.TEXT))
 	var lbl: Label = UiTheme.label(str(g["label"]), UiTheme.FONT_CAPTION, UiTheme.TEXT)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE

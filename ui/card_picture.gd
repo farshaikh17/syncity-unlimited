@@ -29,8 +29,7 @@ static func create(p_id: String, p_locked: bool = false) -> CardPicture:
 func show_id(p_id: String, dim: bool = false) -> void:
 	picture_id = p_id
 	locked = dim
-	var path: String = "res://assets/cards/%s.png" % p_id
-	_texture = load(path) as Texture2D if ResourceLoader.exists(path) else null
+	_texture = MenuArt.texture(MenuArt.card_path(p_id))
 	modulate = Color(0.50, 0.55, 0.60) if dim else Color.WHITE
 	queue_redraw()
 
