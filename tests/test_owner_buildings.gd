@@ -68,7 +68,8 @@ static func _test_choice(assert_fn: Callable) -> void:
 	assert_fn.call(not poor_sparse.is_empty() and poor_sparse.all(func(id: String) -> bool: return id.begins_with("cheap_home_") or id.begins_with("brick_cottage_") or id.begins_with("w14_home_") or _approved_new(id)) and not poor_sparse.has("construction_small_home"), "Poor low-density homes get cheap homes: density decides the kind of building, wealth the kind of house")
 	assert_fn.call(_ids(1, 1, 2).all(func(id: String) -> bool: return id.begins_with("suburban_house") or id.begins_with("rowhouse_") or id.begins_with("corner_home_") or _approved_new(id)) and not _ids(1, 1, 2).is_empty(), "Middle wealth, low density gets ordinary houses and row houses")
 	assert_fn.call(_ids(1, 2, 2).all(func(id: String) -> bool: return id.begins_with("Street_Row") or id.begins_with("Building-") or id.begins_with("apartment_") or id.begins_with("rowhouse_") or id.begins_with("mid_rise_apartments_") or _approved_new(id)) and not _ids(1, 2, 2).has("damaged_home_cottage_sample"), "The middle density gets the brick buildings, small apartment houses and row houses")
-	assert_fn.call(_ids(2, 3, 2, false, "offices").has("Skyscraper-01"), "Offices downtown get a tall model")
+	# A city shows a share of a very large catalogue (max_models_in_a_city), so ask for any tall model rather than one named one.
+	assert_fn.call(_ids(2, 3, 2, false, "offices").any(func(id: String) -> bool: return id.begins_with("Skyscraper") or id.begins_with("dt_")), "Offices downtown get a tall model")
 	assert_fn.call(not OwnerBuildingTable.candidates(2, 3, 2, "offices", false, 20.0).any(func(r: Dictionary) -> bool: return str(r["id"]).begins_with("Skyscraper")), "A low plot does not get a skyscraper")
 	assert_fn.call(_ids(1, 2, 2, true).all(func(id: String) -> bool: return id.begins_with("Street_Corner")), "Corner plots get corner models")
 	var corner_tower: String = OwnerBuildingTable.pick(1, 3, 2, "flats", true, 3)
