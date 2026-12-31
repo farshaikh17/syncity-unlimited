@@ -30,7 +30,7 @@ Gemini repairs faulty model files and saves them in the Drive folder "Syncity qu
 - If you cannot open the Drive folder, ask Safar once to download it to the laptop.
 - Replace the old files of the same name on the branch `drive/models` (a normal commit, never a force-push), and the game's copy of them through your `ag2/repairs` branch. `.model.json` files already there stay unless the repair is to that file.
 - **75 repairs move a model** (origin off-centre and wrong ground height, listed in SYNCITY MODEL FAULTS, section 6). Before replacing one, check in the running game that no code or data already shifts it to make up for the old position. If something does, remove that shift in the same pull request.
-- Look at repaired models in the running game and show before and after with 👀 LOOK AT THIS. Do not replace a file Safar says looks worse.
+- Look at repaired models in the running game and show before and after with 👀 LOOK AT THIS. Do not replace a file Safar says looks worse, or one whose "JOB FIX" document in Drive still says "waiting for Safar".
 - Gemini's Worker 4 keeps adding repairs. Check the folder again at the start of each run.
 
 ## THIRD job: speed
