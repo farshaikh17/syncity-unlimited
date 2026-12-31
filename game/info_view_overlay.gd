@@ -5,6 +5,7 @@ extends Node3D
 enum ViewMode { NONE, POWER, WATER, LAND_VALUE, POLLUTION, NOISE, TRAFFIC, CRIME, POLICE, FIRE, HEALTH, EDUCATION, ZONES, HOMES, FOOT, PARKING, RUBBISH, SEWAGE, WATER_POLLUTION }
 
 const ROWS_PER_FRAME: int = 24
+const STATIONS_PER_FRAME: int = 4
 ## While a land brush is being dragged the map waits for a short rest instead of following every stroke.
 const RESHAPE_WAIT: float = 0.3
 ## Red is kept for places that need power or water and have none; empty land stays plain.
@@ -18,6 +19,16 @@ const VALUE_HIGH: Color = Color(1.0, 0.86, 0.30, 0.80)
 const PARKING_OFF: Color = Color(0.50, 0.50, 0.50, 0.70)
 const PARKING_SHORT: Color = Color(0.95, 0.60, 0.15, 0.75)
 const PARKING_OK: Color = Color(0.25, 0.55, 0.95, 0.75)
+## In the police, fire, health and school views each building also shows whether help reaches it, and why not.
+const REASON_COLORS: Dictionary = {
+	ServiceGaps.Reason.COVERED: Color(0.22, 0.74, 0.32, 0.85),
+	ServiceGaps.Reason.TOO_FAR: Color(0.90, 0.16, 0.14, 0.90),
+	ServiceGaps.Reason.JAM: Color(0.08, 0.80, 0.85, 0.90),
+	ServiceGaps.Reason.FULL: Color(0.56, 0.22, 0.82, 0.90),
+	ServiceGaps.Reason.SHORT_STAFF: Color(0.98, 0.50, 0.78, 0.90),
+	ServiceGaps.Reason.NO_ROAD: Color(0.24, 0.13, 0.07, 0.95),
+}
+const SERVICE_KINDS: Dictionary = {ViewMode.POLICE: "police", ViewMode.FIRE: "fire", ViewMode.HEALTH: "health", ViewMode.EDUCATION: "education"}
 
 signal mode_changed(mode: ViewMode)
 
@@ -28,6 +39,8 @@ var _material: StandardMaterial3D
 var _image: Image
 var _texture: ImageTexture
 var _next_row: int = -1
+var _gaps: ServiceGaps = ServiceGaps.new()
+var _looking: bool = false # the monthly sweep is still going through the stations
 var _reshape_in: float = -1.0 # seconds until the map is laid over reshaped land again; below zero when it already fits
 
 
@@ -72,6 +85,13 @@ func _process(delta: float) -> void:
 			_fit_to_land()
 	if _next_row < 0 or sim_world == null or _image == null:
 		return
+	if _next_row == 0 and SERVICE_KINDS.has(current_mode):
+		if not _looking:
+			_looking = true
+			_gaps.begin(sim_world, str(SERVICE_KINDS[current_mode]))
+		if not _gaps.step(sim_world, STATIONS_PER_FRAME):
+			return
+	_looking = false
 	var end_row: int = mini(sim_world.height, _next_row + ROWS_PER_FRAME)
 	_paint_rows(_next_row, end_row)
 	_next_row = end_row if end_row < sim_world.height else -1
@@ -82,6 +102,9 @@ func refresh() -> void:
 	if sim_world == null or _image == null:
 		return
 	_next_row = -1
+	_looking = false
+	if SERVICE_KINDS.has(current_mode):
+		_gaps.prepare(sim_world, str(SERVICE_KINDS[current_mode]))
 	_paint_rows(0, sim_world.height)
 	_texture.update(_image)
 
@@ -89,7 +112,16 @@ func refresh() -> void:
 func _paint_rows(y_start: int, y_end: int) -> void:
 	for y: int in range(y_start, y_end):
 		for x: int in range(sim_world.width):
-			_image.set_pixel(x, y, color_for_mode(current_mode, sim_world, x, y))
+			_image.set_pixel(x, y, _pixel(x, y))
+
+
+## The ground keeps the view's own colours; a building in a service view takes the colour of its reason.
+func _pixel(x: int, y: int) -> Color:
+	if SERVICE_KINDS.has(current_mode):
+		var id: int = sim_world.tile_to_building[y * sim_world.width + x]
+		if id >= 0 and not bool((sim_world.buildings.get(id, {}) as Dictionary).get("abandoned", false)):
+			return REASON_COLORS[_gaps.reason_at(sim_world, x, y)] as Color
+	return color_for_mode(current_mode, sim_world, x, y)
 
 
 func get_pixel_color(tx: int, ty: int) -> Color:

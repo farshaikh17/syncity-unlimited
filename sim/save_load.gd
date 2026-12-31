@@ -7,7 +7,7 @@ const SAVE_VERSION: int = 3
 const FILE_MAGIC: String = "SYNCITY2"
 ## Caches that are rebuilt from scratch, and settings read from data files.
 const RUNTIME_SKIP: Array[String] = ["aging", "defs", "cfg", "width", "height", "utility_buildings", "service_buildings", "tile_to_utility", "tile_to_service",
-	"_visited_stamp", "_access_cache", "_planner", "_seen_roads", "_cost", "_acc_journeys", "_acc", "node_volumes", "_dist_arr", "_stamp_id", "_bfs_queue", "_reach", "_seen_bid_stamp", "_seen_lid_stamp",
+	"_visited_stamp", "_access_cache", "_planner", "_seen_roads", "_cost", "_acc_journeys", "_acc", "node_volumes", "_dist_arr", "_stamp_id", "_bfs_queue", "_reach", "_seen_bid_stamp", "_seen_lid_stamp", "response",
 	"_cov_lots", "_cov_lot_d", "_cov_direct", "_cov_direct_d", "_cov_lut",
 	"power_lines", "water_pipes", "power_layer", "water_layer", "_next_uid", "_next_sid", "tax_rates"]
 const WORLD_GRIDS: Array[String] = ["coverage_police_layer", "coverage_fire_layer", "coverage_health_layer", "coverage_education_layer",
@@ -266,26 +266,32 @@ static func _write_and_swap(header: Dictionary, data: Dictionary, path: String) 
 
 
 static func load_from_file(path: String) -> SimWorld:
+	var data: Dictionary = read_city_data(path)
+	return load_from_dict(data) if not data.is_empty() else null
+
+
+## Read the stored snapshot without creating a simulation. Also supports JSON v1.
+static func read_city_data(path: String) -> Dictionary:
 	wait_for_write()
 	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
 	if file == null:
-		return null
+		return {}
 	var parsed: Variant = null
 	if file.get_length() > 16 and file.get_buffer(FILE_MAGIC.length()).get_string_from_ascii() == FILE_MAGIC:
 		var _header: Variant = file.get_var()
 		var raw_size: int = file.get_64()
 		if raw_size <= 0:
-			return null
+			return {}
 		var raw: PackedByteArray = file.get_buffer(file.get_length() - file.get_position()).decompress(raw_size, FileAccess.COMPRESSION_ZSTD)
 		if raw.size() != raw_size:
-			return null
+			return {}
 		parsed = bytes_to_var(raw)
 	else:
 		file.seek(0)
 		parsed = JSON.parse_string(file.get_as_text())
 	if typeof(parsed) != TYPE_DICTIONARY:
-		return null
-	return load_from_dict(parsed as Dictionary)
+		return {}
+	return parsed as Dictionary
 
 
 static func _bytes(value: Variant) -> PackedByteArray:
@@ -325,6 +331,7 @@ static func _dump_runtime(world: SimWorld) -> Dictionary:
 		"cheats": _dump_object(world.cheats),
 		"options": _dump_object(world.options),
 		"wide": world.wide.to_dict(),
+		"heritage": world.heritage.to_dict(),
 		"ages": world.aging.ages.duplicate(true),
 		"age_deaths_last": world.aging.deaths_last,
 	}
@@ -359,12 +366,14 @@ static func _restore_runtime(world: SimWorld, runtime: Dictionary) -> void:
 	_restore_object(world.road_wear, runtime.get("road_wear", {}) as Dictionary)
 	_restore_object(world.transit, runtime.get("transit", {}) as Dictionary)
 	_restore_object(world.cheats, runtime.get("cheats", {}) as Dictionary)
+	world.cheats.used = world.cheats.has_used()
 	_restore_object(world.options, runtime.get("options", {}) as Dictionary)
 	_restore_object(world.road_graph.extras, runtime.get("road_extras", {}) as Dictionary)
 	world.aging.deaths_last = int(runtime.get("age_deaths_last", 0))
 	if not world.road_graph.extras.is_empty():
 		world.road_graph.rebuild_graph()
 	world.traffic.recount_junctions(world.road_graph)
+	world.heritage = HeritageRules.from_dict(runtime.get("heritage", {}) as Dictionary)
 	if runtime.has("wide"):
 		world.wide.from_dict(runtime["wide"] as Dictionary)
 	world.policies.refresh_totals()
@@ -447,9 +456,11 @@ static func _dump_advisers(a: Advisors) -> Dictionary:
 			"proposal": s.proposal.duplicate(true),
 			"problems": problems,
 		})
-	return {"states": states}
+	return {"states": states, "tip_seen": a.tip_seen.duplicate(), "tips_silenced": a.tips_silenced}
 
 static func _restore_advisers(world: SimWorld, data: Dictionary) -> void:
+	world.advisors.tip_seen = (data.get("tip_seen", {}) as Dictionary).duplicate()
+	world.advisors.tips_silenced = bool(data.get("tips_silenced", false))
 	var states: Array = data.get("states", []) as Array
 	for st_v: Variant in states:
 		var st: Dictionary = st_v as Dictionary

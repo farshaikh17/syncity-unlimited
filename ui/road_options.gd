@@ -1,5 +1,5 @@
 class_name RoadOptions
-extends HBoxContainer
+extends VBoxContainer
 ## The row above the road cards: how the road is drawn (straight, curved, diagonal), whether it is a bridge or tunnel, and one-way.
 
 const SHAPES: Array[Dictionary] = [
@@ -14,6 +14,7 @@ const SIZES: Array = [
 	[{"id": "highway", "label": "6 lanes"}, {"id": "expressway", "label": "8 lanes"}],
 ]
 const LEVELS: Array[Dictionary] = [
+	{"id": "auto", "label": "Auto", "tip": "On the ground, and a bridge over water or a tunnel through a hill by itself. The price is shown before you build"},
 	{"id": "ground", "label": "Ground", "tip": "On the ground"},
 	{"id": "bridge", "label": "Bridge", "tip": "Raised over water, valleys or steep land. Needs three tiles or more. Costs 4 times as much"},
 	{"id": "tunnel", "label": "Tunnel", "tip": "Under steep land. Needs three tiles or more. Costs 6 times as much"},
@@ -27,39 +28,47 @@ var _lane_buttons: Dictionary = {}
 var _lane_row: HBoxContainer
 var _one_way: Button
 var _flip: bool = false
+var _bridge_choice: OptionButton
+var _bridge_row: HBoxContainer
+var _priced_road: String = ""
 
 
 func setup(state: ToolState, world: SimWorld) -> void:
 	_state = state
 	_world = world
 	for child: Node in get_children():
+		remove_child(child)
 		child.queue_free()
+	_priced_road = ""
 	_shape_buttons.clear()
 	_level_buttons.clear()
 	_lane_buttons.clear()
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	add_child(row)
 	add_theme_constant_override("separation", 6)
-	add_child(UiTheme.label("Draw", 13, UiTheme.MUTED))
+	row.add_child(UiTheme.label("Draw", 13, UiTheme.MUTED))
 	for item: Dictionary in SHAPES:
 		var id: RoadShapes.Shape = item["id"] as RoadShapes.Shape
 		var b: Button = UiTheme.button(str(item["label"]), func() -> void: _pick_shape(id), str(item["tip"]))
 		b.toggle_mode = true
 		_shape_buttons[id] = b
-		add_child(b)
-	add_child(VSeparator.new())
-	add_child(UiTheme.label("Build as", 13, UiTheme.MUTED))
+		row.add_child(b)
+	row.add_child(VSeparator.new())
+	row.add_child(UiTheme.label("Build as", 13, UiTheme.MUTED))
 	for item: Dictionary in LEVELS:
 		var lid: String = str(item["id"])
 		var b2: Button = UiTheme.button(str(item["label"]), func() -> void: _pick_level(lid), str(item["tip"]))
 		b2.toggle_mode = true
 		_level_buttons[lid] = b2
-		add_child(b2)
-	add_child(VSeparator.new())
+		row.add_child(b2)
+	row.add_child(VSeparator.new())
 	_one_way = UiTheme.button("One-way", func() -> void: _toggle_one_way(), "Cars go one way only, the way you draw the road (O)")
 	_one_way.toggle_mode = true
-	add_child(_one_way)
+	row.add_child(_one_way)
 	_lane_row = HBoxContainer.new()
 	_lane_row.add_theme_constant_override("separation", 6)
-	add_child(_lane_row)
+	row.add_child(_lane_row)
 	_lane_row.add_child(VSeparator.new())
 	for group: Array in SIZES:
 		for item: Dictionary in group:
@@ -68,18 +77,31 @@ func setup(state: ToolState, world: SimWorld) -> void:
 			b3.toggle_mode = true
 			_lane_buttons[rid] = b3
 			_lane_row.add_child(b3)
+	_bridge_row = HBoxContainer.new()
+	add_child(_bridge_row)
+	_bridge_row.add_child(UiTheme.label("Bridge type", 13, UiTheme.MUTED))
+	_bridge_choice = OptionButton.new()
+	_bridge_choice.item_selected.connect(func(index: int) -> void:
+		_state.bridge_style = str(_bridge_choice.get_item_metadata(index)))
+	_bridge_row.add_child(_bridge_choice)
+	_bridge_row.add_child(UiTheme.label("Extra cost per deck tile · full price while drawing", 13, UiTheme.MUTED))
+
 	refresh()
 
 
 func refresh() -> void:
 	if _state == null:
 		return
+	_bridge_row.visible = _state.road_level in ["auto", "bridge"]
+	if _priced_road != _state.road_type:
+		BridgeChoice.fill(_bridge_choice, _world.road_graph, _state.road_type, _state.bridge_style)
+		_priced_road = _state.road_type
 	for id_v: Variant in _shape_buttons.keys():
 		var is_curve: bool = _state.road_shape == RoadShapes.Shape.CURVE or _state.road_shape == RoadShapes.Shape.CURVE_FLIP
 		var on: bool = id_v == _state.road_shape or (id_v == RoadShapes.Shape.CURVE and is_curve)
 		(_shape_buttons[id_v] as Button).set_pressed_no_signal(on)
 	for lid_v: Variant in _level_buttons.keys():
-		var locked: bool = _world != null and not _world.milestones.is_unlocked(str(lid_v)) and str(lid_v) != "ground"
+		var locked: bool = _world != null and not _world.milestones.is_unlocked(str(lid_v)) and str(lid_v) not in ["ground", "auto"]
 		(_level_buttons[lid_v] as Button).disabled = locked
 		(_level_buttons[lid_v] as Button).set_pressed_no_signal(str(lid_v) == _state.road_level)
 	var one_way_locked: bool = _world != null and not _world.milestones.is_unlocked("one_way")

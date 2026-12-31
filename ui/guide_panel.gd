@@ -13,7 +13,7 @@ const STEPS: Array[Dictionary] = [
 	{"title": "Add power", "text": "Place a Wind Turbine right beside your road. Roads carry power and water to everything next to them. One turbine runs about 25 small buildings, so add a second one soon.", "category": "power", "item": "Wind Turbine"},
 	{"title": "Make space for homes", "text": "Drag Small Homes along both sides of the road. People build the houses themselves.", "category": "homes", "item": "Small Homes"},
 	{"title": "Give people work", "text": "Drag Workshops along a road a little away from the homes, because they make smoke. They need power too.", "category": "industry", "item": "Workshops"},
-	{"title": "Add shops", "text": "Drag some Small Shops near the homes. The bars at the top show what the city wants next.", "category": "shops", "item": "Small Shops"},
+	{"title": "Add shops", "text": "Drag some Small Shops near the homes. Open Demand at the top to see what the city wants next.", "category": "shops", "item": "Small Shops"},
 	{"title": "Bring water", "text": "Place a Water Tower beside a road. Bigger buildings can't grow without water.", "category": "water", "item": "Water Tower"},
 	{"title": "Grow to 60 people", "text": "Let time run, and speed it up at the top. Add more homes and power when the city asks. At 60 people you get police, schools and apartments.", "category": "homes", "item": "Small Homes"},
 	{"title": "Add your first services", "text": "Build a police station, school, clinic or fire station beside a road. Land around it becomes worth more. Watch the monthly cost.", "category": "services", "item": "Police"},
@@ -21,6 +21,7 @@ const STEPS: Array[Dictionary] = [
 
 var _world: SimWorld
 var _panel: PanelContainer
+var _left_inset: float = 0.0
 var _progress: Label
 var _title: Label
 var _text: Label
@@ -85,7 +86,7 @@ func _check() -> void:
 	if _step >= STEPS.size():
 		_progress.text = "Guide finished · %d of %d complete" % [_completed, STEPS.size()]
 		_title.text = "Your town works!"
-		_text.text = "Keep an eye on the bars at the top, your money, and the warnings. Next goal: 200 people opens avenues, gas power and towers."
+		_text.text = "Keep an eye on Demand at the top, your money, and the warnings. Next goal: 200 people opens avenues, gas power and towers."
 		_button.visible = false
 		step_changed.emit("")
 		return
@@ -111,8 +112,9 @@ static func _step_states(world: SimWorld) -> Array[bool]:
 	for s_v: Variant in world.services.service_buildings.values():
 		if str((s_v as Dictionary).get("def_id", "")) != "park":
 			has_service = true
+	var player_roads: int = world.road_graph.road_tiles.size() - world.road_graph.extras.historic.size()
 	return [
-		world.road_graph.road_tiles.size() >= 12,
+		player_roads >= 12,
 		_has_connected(world, "power_plant"),
 		lots[Zones.Category.RESIDENTIAL] >= 6,
 		lots[Zones.Category.INDUSTRIAL] >= 2,
@@ -138,6 +140,14 @@ static func _has_connected(world: SimWorld, kind: String) -> bool:
 	return false
 
 
+## Keeps the guide beside the build dock instead of on top of it.
+func set_left_inset(inset: float) -> void:
+	_left_inset = inset
+	if _panel != null:
+		_panel.offset_left = UiTheme.SCREEN_EDGE + inset
+		_panel.offset_right = _panel.offset_left + _panel.custom_minimum_size.x
+
+
 func _build_ui() -> void:
 	if _panel != null:
 		return
@@ -150,6 +160,7 @@ func _build_ui() -> void:
 	_panel.offset_top = UiTheme.WINDOW_TOP + 140.0
 	_panel.custom_minimum_size = Vector2(290, 0)
 	add_child(_panel)
+	set_left_inset(_left_inset)
 	_panel.visibility_changed.connect(_apply_theme)
 	var box: VBoxContainer = VBoxContainer.new()
 	box.add_theme_constant_override("separation", 5)

@@ -258,12 +258,17 @@ func _recompute_from_totals(tuning: Dictionary, has_highway_conn: bool = false) 
 
 	# A full bar means "one more large district is welcome", so in a metropolis the bars don't sink to nothing while thousands of jobs
 	# are still missing.
-	var norm: float = 30.0 + minf(float(pop_total), 20000.0) * 0.20 + maxf(0.0, float(pop_total) - 20000.0) * 0.04
+	var norm: float = demand_normalizer()
 	bar_r = clampf(raw_r / norm, -1.0, 1.0)
 	bar_c = clampf(raw_c / norm, -1.0, 1.0)
 	bar_i = clampf(raw_i / norm, -1.0, 1.0)
 	if force_high:
 		_force_high_demand()
+
+
+## Same normalization as the headline demand bars, for individual commercial kinds.
+func demand_normalizer() -> float:
+	return 30.0 + minf(float(pop_total), 20000.0) * 0.20 + maxf(0.0, float(pop_total) - 20000.0) * 0.04
 
 
 func _force_high_demand() -> void:

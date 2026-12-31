@@ -58,6 +58,7 @@ static func advise(w: SimWorld) -> Array[Dictionary]:
 	out.append_array(_utilities(w, s))
 	out.append_array(_environment(w, s))
 	out.append_array(_planning(w, s))
+	out.append_array(_heritage(w))
 	# The adviser's own two spoken lines ride along, for the screen to show ({} when there are none).
 	for item: Dictionary in out:
 		item["voice"] = AdviserVoice.lines_for(item)
@@ -234,8 +235,9 @@ static func _finance(w: SimWorld) -> Array[Dictionary]:
 	if w.funds < 0:
 		out.append(_item(Id.FINANCE, Severity.URGENT, "We are %s in debt. Last month we earned %s and spent %s. %s" % [_money(-w.funds), _money(b.last_tax_income), _money(upkeep), _best_way_out(w)], NO_PLACE, "budget", "debt"))
 	elif b.last_net < 0:
-		var months: int = w.funds / maxi(1, -b.last_net)
-		out.append(_item(Id.FINANCE, Severity.URGENT if months < 6 else Severity.WARN, "We lose %s a month, so the %s in the bank lasts about %d months. Roads cost %s, power and water %s, services %s. %s" % [_money(-b.last_net), _money(w.funds), months, _money(b.last_road_upkeep), _money(b.last_utility_upkeep), _money(b.last_service_upkeep), _best_way_out(w)], NO_PLACE, "budget", "net_loss"))
+		var months: int = b.cash_months(w)
+		var runway: String = "cash may run out in about %d months" % months if months >= 0 else "the 12-month forecast does not run out of cash"
+		out.append(_item(Id.FINANCE, Severity.URGENT if months >= 0 and months < 6 else Severity.WARN, "We lost %s last month; %s. Roads cost %s, power and water %s, services %s. %s See City Hall Money for more ways out." % [_money(-b.last_net), runway, _money(b.last_road_upkeep), _money(b.last_utility_upkeep), _money(b.last_service_upkeep), _best_way_out(w)], NO_PLACE, "budget", "net_loss"))
 	elif w.demand_model.pop_total > 0:
 		out.append(_item(Id.FINANCE, Severity.GOOD if b.last_net > 0 else Severity.INFO, "We gain %s a month: %s in taxes against %s running costs." % [_money(b.last_net), _money(b.last_tax_income), _money(upkeep)], NO_PLACE, "budget", "net_gain"))
 	if not b.loans.is_empty():
@@ -310,6 +312,17 @@ static func _health(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 		out.append(_item(Id.HEALTH, Severity.GOOD, "Clinics and schools reach %d%% of the homes. Health is %d out of 100 and schooling %d." % [100 - int(s["health_out"]) * 100 / maxi(1, homes), roundi(c.health), roundi(c.education)], NO_PLACE, "", "healthy"))
 	return out
 
+static func _heritage(w: SimWorld) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var offer: Dictionary = w.heritage.pending_offer
+	var bid: int = int(offer.get("building_id", -1))
+	if w.buildings.has(bid):
+		var item: Dictionary = _item(Id.PLANNING, Severity.INFO, "The building I marked is %d years old. Protect it? It stays as it is for good, costs %s a month and draws visitors." % [int(offer["age_months"]) / 12, _money(int(offer["monthly_cost"]))], w.buildings[bid]["origin"] as Vector2i, "", "heritage_offer")
+		item["building"] = bid
+		out.append(item)
+	return out
+
+
 static func _transport(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if w.buildings.is_empty():
@@ -337,6 +350,16 @@ static func _transport(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 	var tw: int = w.traffic.total_workers
 	if tw > 40 and w.traffic.unemployed_workers * 100 > tw * 20:
 		out.append(_item(Id.TRANSPORT, Severity.WARN, "%d of %d workers cannot reach a job. Zone shops or industry near the homes, or join the roads." % [w.traffic.unemployed_workers, tw], NO_PLACE, "", "unemployment"))
+	var packed: Dictionary = {}
+	var packed_line: String = ""
+	for line_v: Variant in w.transit.lines.values():
+		var line: Dictionary = line_v as Dictionary
+		var crowd: Dictionary = w.transit.worst_crowd(line)
+		if not crowd.is_empty() and (packed.is_empty() or int(crowd["people_waiting"]) > int(packed["people_waiting"])):
+			packed = crowd
+			packed_line = str(line["name"])
+	if not packed.is_empty():
+		out.append(_item(Id.TRANSPORT, Severity.WARN, "About %d people crowd the stop I marked on %s in the rush hour. Add vehicles to the line, upgrade its stations or add a second line nearby." % [int(packed["people_waiting"]), packed_line], packed["tile"] as Vector2i, "", "station_crowd"))
 	if out.is_empty() and counted > 0:
 		out.append(_item(Id.TRANSPORT, Severity.GOOD, "Commutes average %d minutes and no road is jammed." % avg, NO_PLACE, "", "flowing"))
 	return out
@@ -358,11 +381,11 @@ static func _utilities(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 	var c: CivicsSystem = w.civics
 	var pile_pct: int = roundi(c.garbage_stress * 100.0)
 	if c.garbage_stress > 0.25:
-		out.append(_item(Id.UTILITIES, Severity.WARN if c.garbage_stress < 0.6 else Severity.URGENT, "Rubbish is piling up: the streets are %d%% of the way to being buried. We make %d units a month and can take %d. Build a landfill or a recycling centre." % [pile_pct, roundi(c.garbage_made), roundi(c.garbage_capacity)], NO_PLACE, "recycling_center", "rubbish_pile"))
+		out.append(_item(Id.UTILITIES, Severity.WARN if c.garbage_stress < 0.6 else Severity.URGENT, "Garbage is piling up: the streets are %d%% of the way to being buried. We make %d units a month and can take %d. Build a landfill or a recycling centre." % [pile_pct, roundi(c.garbage_made), roundi(c.garbage_capacity)], NO_PLACE, "recycling_center", "rubbish_pile"))
 	elif w.demand_model.pop_total > 200 and c.garbage_capacity < c.garbage_made:
-		out.append(_item(Id.UTILITIES, Severity.INFO, "We make %d units of rubbish a month and can take only %d. The pile will grow. Build a landfill or recycling centre soon." % [roundi(c.garbage_made), roundi(c.garbage_capacity)], NO_PLACE, "landfill", "rubbish_capacity"))
+		out.append(_item(Id.UTILITIES, Severity.INFO, "We make %d units of garbage a month and can take only %d. The pile will grow. Build a landfill or recycling centre soon." % [roundi(c.garbage_made), roundi(c.garbage_capacity)], NO_PLACE, "landfill", "rubbish_capacity"))
 	if out.is_empty() and not w.buildings.is_empty():
-		out.append(_item(Id.UTILITIES, Severity.GOOD, "Power is %d of %d used and water %d of %d. Every building is connected and the rubbish is collected." % [int(power["use"]), int(power["supply"]), int(water["use"]), int(water["supply"])], NO_PLACE, "", "connected"))
+		out.append(_item(Id.UTILITIES, Severity.GOOD, "Power is %d of %d used and water %d of %d. Every building is connected and the garbage is collected." % [int(power["use"]), int(power["supply"]), int(water["use"]), int(water["supply"])], NO_PLACE, "", "connected"))
 	return out
 
 static func _environment(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
@@ -407,7 +430,10 @@ static func _planning(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 		cold.append("industry")
 	if not cold.is_empty():
 		out.append(_item(Id.PLANNING, Severity.INFO, "Nobody wants more " + " or ".join(cold) + " right now. Wait, or fix what scares people away.", NO_PLACE, "", "demand_low"))
-	if w.buildings.is_empty() and stalled.is_empty():
+	var hw_line: String = CityStart.connection_status_line(w)
+	if not hw_line.is_empty():
+		out.append(_item(Id.PLANNING, Severity.WARN, hw_line, CityStart.highway_anchor_tile(w), "road", "no_highway_connection"))
+	if w.buildings.is_empty() and stalled.is_empty() and hw_line.is_empty():
 		out.append(_item(Id.PLANNING, Severity.INFO, "The land is empty. Lay a road, zone beside it, and add power and water. The Guide shows how.", NO_PLACE, "", "empty_land"))
 	elif out.is_empty():
 		out.append(_item(Id.PLANNING, Severity.GOOD, "Growth is steady and balanced. Keep adding zones beside roads that have power and water.", NO_PLACE, "", "balanced"))
@@ -416,10 +442,51 @@ static func _planning(w: SimWorld, s: Dictionary) -> Array[Dictionary]:
 ### ---- Stateful advisor layer (agenda, persistence, mood, fire/replace, proposals) ----
 
 var states: Array[AdvisorState] = []
+## Presentation history belongs to the city. Stable problem IDs prevent repeated tips
+## even when its numbers, location or severity change.
+var tip_seen: Dictionary = {}
+var tips_silenced: bool = false
+
+
+static func tip_key(item: Dictionary) -> String:
+	var problem: String = str(item.get("problem", ""))
+	return "%d:%s" % [int(item["advisor"]), problem if not problem.is_empty() else str(item["text"])]
+
+
+func new_tips(items: Array[Dictionary]) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if tips_silenced:
+		return result
+	for item: Dictionary in actionable(items):
+		var state: AdvisorState = advisor_state(int(item["advisor"]))
+		if (state == null or not state.dismissed) and not tip_seen.has(tip_key(item)):
+			result.append(item)
+	return result
+
+
+func remember_tip(item: Dictionary) -> void:
+	tip_seen[tip_key(item)] = true
+
+
+## Resolved tasks leave the live list, but the seen key stays forever.
+## Quiet mode permits manually consulting every unresolved problem, without new tips.
+func todo_tips(items: Array[Dictionary]) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for item: Dictionary in actionable(items):
+		if tips_silenced or tip_seen.has(tip_key(item)):
+			result.append(item)
+	return result
+
+
+func silence_tips() -> void:
+	tips_silenced = true
+
 var _last_evaluated_month: int = -1
 
 func setup() -> void:
 	states.clear()
+	tip_seen.clear()
+	tips_silenced = false
 	for i: int in range(NAMES.size()):
 		var s: AdvisorState = AdvisorState.new()
 		s.advisor = i

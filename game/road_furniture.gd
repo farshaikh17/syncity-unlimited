@@ -18,6 +18,9 @@ const TREE_FULL_M: float = 36.0
 var sim_world: SimWorld
 var _lamp_bulb_mat: StandardMaterial3D
 var _pool_mat: ShaderMaterial
+const POOL_M: float = 18.0 ## how wide the light of one street lamp spreads on the ground
+const SIGN_GLOW: float = 0.35
+var _sign_mat: ShaderMaterial
 var _mmi_lamps: ChunkedMultiMesh
 var _mmi_bulbs: ChunkedMultiMesh
 var _mmi_pools: ChunkedMultiMesh
@@ -48,6 +51,10 @@ var _lamp_strength: float = 1.0
 var lane_places: LanePlaces
 var _signal_lamps: SignalLamps = SignalLamps.new()
 var _signal_mat: ShaderMaterial
+var _wealth_drawn: Dictionary = {} # road tile -> how well off its neighbours were when it was last drawn
+var _stale_streets: Dictionary = {}
+var _street_wait: float = 0.0
+const STREET_REDRAW_S: float = 3.0
 
 
 func setup(p_world: SimWorld) -> void:
@@ -56,6 +63,11 @@ func setup(p_world: SimWorld) -> void:
 	_signal_lamps.setup(sim_world)
 	_signal_mat.set_shader_parameter("lamps", _signal_lamps.texture)
 	_signal_mat.set_shader_parameter("tile_m", sim_world.terrain.tile_size)
+	_wealth_drawn.clear()
+	_stale_streets.clear()
+	if not sim_world.building_added.is_connected(_on_building_for_streets):
+		sim_world.building_added.connect(_on_building_for_streets)
+		sim_world.building_state_changed.connect(_on_building_for_streets)
 	rebuild()
 
 
@@ -64,6 +76,17 @@ func _process(delta: float) -> void:
 		set_look(StreetStyle.look_for(sim_world.wide.city_theme))
 	if lane_places != null and lane_places.is_ready():
 		_signal_lamps.update(lane_places, delta)
+	_street_wait -= delta
+	if _street_wait <= 0.0 and not _stale_streets.is_empty():
+		_street_wait = STREET_REDRAW_S
+		redraw_stale_streets()
+
+
+func redraw_stale_streets() -> void:
+	var changed: Array[Vector2i] = []
+	changed.assign(_stale_streets.keys())
+	_stale_streets.clear()
+	rebuild_near(changed)
 
 
 ## Benches, bins, signs, shelters and railings follow the look of the city. Only the meshes change; nothing moves.
@@ -91,6 +114,8 @@ func set_night(is_night: bool, camera_pos: Vector3 = Vector3.ZERO, strength: flo
 		_pool_mat.set_shader_parameter("intensity", 1.0 * strength if is_night else 0.0)
 	if _mmi_pools != null:
 		_mmi_pools.visible = is_night
+	if _sign_mat != null:
+		_sign_mat.set_shader_parameter("glow", SIGN_GLOW * strength if is_night else 0.0)
 	_update_near_lights(camera_pos)
 
 
@@ -122,7 +147,7 @@ func rebuild() -> void:
 	_ensure_nodes()
 	var b: Dictionary = _new_buffers()
 	for t_v: Variant in sim_world.road_graph.road_tiles.keys():
-		_collect_tile(t_v as Vector2i, b)
+		_collect_chosen(t_v as Vector2i, b)
 	_lamp_world_positions = b["lamp_pos"] as Array[Vector3]
 	_apply(b, null)
 
@@ -152,7 +177,7 @@ func rebuild_near(changed: Array[Vector2i]) -> void:
 				var t: Vector2i = Vector2i(x, y)
 				if not seen.has(t) and sim_world.road_graph.road_tiles.has(t):
 					seen[t] = true
-					_collect_tile(t, b)
+					_collect_chosen(t, b)
 	var kept: Array[Vector3] = []
 	for p: Vector3 in _lamp_world_positions:
 		if not dirty.has(ChunkedMultiMesh.cell_of(p)):
@@ -171,6 +196,44 @@ func _new_buffers() -> Dictionary:
 		"rails": [] as Array[Transform3D], "bins": [] as Array[Transform3D], "hydrants": [] as Array[Transform3D], "planters": [] as Array[Transform3D],
 		"bike_racks": [] as Array[Transform3D], "cafes": [] as Array[Transform3D], "stalls": [] as Array[Transform3D], "fountains": [] as Array[Transform3D],
 		"parked": [] as Array[Dictionary], "lamp_pos": lamp_pos}
+
+
+const FURNITURE_LISTS: Array[String] = ["props", "bins", "planters", "cafes", "stalls", "bike_racks"]
+
+
+## One road tile, with the player's choice for its pavement in place of what would stand there by itself. Lamps and trees stay.
+func _collect_chosen(t: Vector2i, b: Dictionary) -> void:
+	var use: String = str(sim_world.road_graph.extras.furniture.get(t, ""))
+	if use.is_empty() or not StreetFurniture.fits(sim_world.road_graph, t):
+		_collect_tile(t, b)
+		return
+	var had: Array[int] = []
+	for key: String in FURNITURE_LISTS:
+		had.append((b[key] as Array).size())
+	_collect_tile(t, b)
+	for i: int in range(FURNITURE_LISTS.size()):
+		(b[FURNITURE_LISTS[i]] as Array).resize(had[i])
+	if use == "none":
+		return
+	var ts: float = sim_world.terrain.tile_size
+	var horiz: bool = sim_world.road_graph.get_neighbor_mask(t) == 10
+	var road_yaw: float = 0.0 if horiz else PI * 0.5
+	var r_type: String = sim_world.road_graph.get_road_type(t)
+	var half_w: float = ts * (0.48 if RoadGraph.is_avenue(r_type) else (0.42 if r_type == "road" else 0.36))
+	var side_vec: Vector3 = Vector3(0.0, 0.0, 1.0) if horiz else Vector3(1.0, 0.0, 0.0)
+	var along_vec: Vector3 = Vector3(1.0, 0.0, 0.0) if horiz else Vector3(0.0, 0.0, 1.0)
+	var c: Vector3 = sim_world.terrain.tile_to_world(t.x, t.y)
+	var base: Vector3 = Vector3(c.x, maxf(c.y, sim_world.terrain.sea_level) + StreetEdges.WALK_TOP, c.z)
+	# Two to a tile, one on each side, at opposite ends so that they do not stand in a straight line across the street.
+	for side_s: float in [-1.0, 1.0]:
+		var at: Vector3 = base + side_vec * (side_s * (half_w - 0.18)) + along_vec * (side_s * (ts * 0.25))
+		var facing: Transform3D = Transform3D(Basis(Vector3.UP, road_yaw), at)
+		if use == "flowers":
+			# A bed is deeper than a bench: set back so that it does not reach over the kerb.
+			b["planters"].append(Transform3D(facing.basis, at + side_vec * (side_s * 0.5)))
+		else:
+			b["props"].append(facing)
+			b["bins"].append(Transform3D(facing.basis, at + along_vec * (side_s * 1.25)))
 
 
 ## Everything standing beside one road tile. Chance is decided per tile, so redrawing one part of the city never changes another.
@@ -225,7 +288,9 @@ func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 		var lane_tree: float = -1.0 if (t.x + t.y) % 2 == 0 else (1.0 if r_type == "road" else 0.0)
 		if lane_tree != 0.0:
 			var tree_scale: float = rng.randf_range(0.66, 0.84)
-			b["trees"].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * tree_scale), base + side_vec * (lane_tree * (half_w + 0.3)) + Vector3(0.0, 0.04, 0.0)))
+			# Poor streets have only now and then a tree.
+			if wealth_near(t) != 1 or posmod(t.x * 3 + t.y * 7, 4) == 0:
+				b["trees"].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * tree_scale), base + side_vec * (lane_tree * (half_w + 0.3)) + Vector3(0.0, 0.04, 0.0)))
 
 	# Intersections: traffic lights on road/avenue, stop signs on streets, fire hydrants at corners
 	if deg >= 3:
@@ -256,6 +321,21 @@ func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 				else:
 					b["cafes"].append(Transform3D(Basis(Vector3.UP, turn), spos))
 
+	# Street life follows the money next door: rich streets get flower planters and cafe tables, poor ones bare pavements and
+	# market stalls. Middle and empty streets stay as they were.
+	var wealth: int = wealth_near(t)
+	_wealth_drawn[t] = wealth
+	if wealth == 3 and deg == 2 and (mask == 10 or mask == 5):
+		var rich_side: float = 1.0 if (t.x + t.y) % 2 == 0 else -1.0
+		var rich_pos: Vector3 = base + side_vec * (rich_side * (half_w - 0.2)) - along_vec * 2.6
+		if posmod(t.x * 5 + t.y * 3, 3) == 0:
+			# Tables and stalls are wide: they stand behind the pavement, clear of the traffic.
+			b["cafes"].append(Transform3D(Basis(Vector3.UP, road_yaw), rich_pos + side_vec * (rich_side * 0.8)))
+		else:
+			b["planters"].append(Transform3D(Basis(Vector3.UP, road_yaw), rich_pos))
+	elif wealth == 1 and deg == 2 and (mask == 10 or mask == 5) and posmod(t.x * 5 + t.y * 3, 5) == 0:
+		b["stalls"].append(Transform3D(Basis(Vector3.UP, road_yaw), base + side_vec * (half_w + 0.6) - along_vec * 2.6))
+
 	# Street props (street tree, bench + bin, planter/bike rack/cafe/stall, bus shelter, parked car) along sidewalks
 	var roll: float = rng.randf()
 	if r_type != "street" and roll < 0.14 and deg == 2:
@@ -274,7 +354,7 @@ func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 	elif r_type == "road" and roll < 0.56 and deg == 2:
 		var side_t: float = 1.0 if rng.randf() < 0.5 else -1.0
 		b["trees"].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.55, 0.72)), base + side_vec * (side_t * (half_w + 0.2))))
-		if rng.randf() < 0.45:
+		if rng.randf() < 0.45 and wealth != 1:
 			b["planters"].append(Transform3D(Basis(Vector3.UP, road_yaw), base + side_vec * (-side_t * (half_w - 0.15))))
 	elif r_type != "street" and roll >= 0.56 and roll < 0.70 and (mask == 10 or mask == 5):
 		var side_r: float = 1.0 if rng.randf() < 0.5 else -1.0
@@ -284,10 +364,10 @@ func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 		if extra_roll == 0:
 			b["bike_racks"].append(Transform3D(Basis(Vector3.UP, road_yaw), extra_pos))
 		elif extra_roll == 1:
-			b["cafes"].append(Transform3D(Basis(Vector3.UP, road_yaw), extra_pos))
+			b["stalls" if wealth == 1 else "cafes"].append(Transform3D(Basis(Vector3.UP, road_yaw), extra_pos))
 		elif extra_roll == 2:
 			b["stalls"].append(Transform3D(Basis(Vector3.UP, road_yaw), extra_pos))
-		else:
+		elif wealth != 1:
 			b["planters"].append(Transform3D(Basis(Vector3.UP, road_yaw), extra_pos))
 
 	# Parked cars: half on the pavement, out of the way of the traffic, where no lamp, tree or bench stands.
@@ -301,6 +381,43 @@ func _collect_tile(t: Vector2i, b: Dictionary) -> void:
 			"col": PARKED_PALETTE[rng.randi_range(0, PARKED_PALETTE.size() - 1)],
 			"kind": rng.randi_range(0, PARKED_BODIES.size() - 1),
 		})
+
+
+## How well off the homes and shops beside this road tile are: 1 poor, 2 middle, 3 rich, 0 nobody there.
+func wealth_near(t: Vector2i) -> int:
+	var total: int = 0
+	var count: int = 0
+	for dy: int in range(-2, 3):
+		for dx: int in range(-2, 3):
+			var x: int = t.x + dx
+			var y: int = t.y + dy
+			if x < 0 or y < 0 or x >= sim_world.width or y >= sim_world.height:
+				continue
+			var bid: int = sim_world.tile_to_building[y * sim_world.width + x]
+			if bid < 0 or not sim_world.buildings.has(bid):
+				continue
+			var bld: Dictionary = sim_world.buildings[bid] as Dictionary
+			var cat: int = int(bld.get("zone_cat", 0))
+			if cat == Zones.Category.RESIDENTIAL or cat == Zones.Category.COMMERCIAL:
+				total += clampi(int(bld.get("tier", 2)), 1, 3)
+				count += 1
+	if count == 0:
+		return 0
+	var mean: float = float(total) / float(count)
+	return 1 if mean < 1.5 else (3 if mean >= 2.5 else 2)
+
+
+## A new or changed building can change how its street looks. Only streets whose answer changed are drawn again.
+func _on_building_for_streets(building_id: int) -> void:
+	var bld: Dictionary = sim_world.buildings.get(building_id, {}) as Dictionary
+	if bld.is_empty():
+		return
+	var rect: Rect2i = Rect2i(bld["origin"] as Vector2i, bld["size"] as Vector2i).grow(2)
+	for y: int in range(rect.position.y, rect.end.y):
+		for x: int in range(rect.position.x, rect.end.x):
+			var t: Vector2i = Vector2i(x, y)
+			if _wealth_drawn.has(t) and int(_wealth_drawn[t]) != wealth_near(t):
+				_stale_streets[t] = true
 
 
 ## Which side of a straight street has a park, water or homes beside it: -1 or 1, or 0 if neither side has.
@@ -330,7 +447,7 @@ func _add_lamp(b: Dictionary, pos: Vector3, yaw: float) -> void:
 	b["lamps"].append(Transform3D(Basis(Vector3.UP, yaw), pos))
 	var bulb_pos: Vector3 = pos + Basis(Vector3.UP, yaw) * Vector3(0.0, 4.35, -0.95)
 	b["bulbs"].append(Transform3D(Basis.IDENTITY, bulb_pos))
-	b["pools"].append(Transform3D(Basis.IDENTITY.scaled(Vector3(13.5, 1.0, 13.5)), Vector3(bulb_pos.x, pos.y + 0.05, bulb_pos.z)))
+	b["pools"].append(Transform3D(Basis.IDENTITY.scaled(Vector3(POOL_M, 1.0, POOL_M)), Vector3(bulb_pos.x, pos.y + 0.05, bulb_pos.z)))
 	b["lamp_pos"].append(bulb_pos)
 
 
@@ -474,7 +591,9 @@ func _ensure_nodes() -> void:
 	_signal_mat.shader = load("res://game/shaders/traffic_light.gdshader") as Shader
 	_mmi_signals = _make_mmi("TrafficLights", _build_traffic_light(), _signal_mat, 0.0, 320.0, false, false)
 	var owner_sign: ArrayMesh = OwnerModels.item_mesh("vehicles/TrafficSign1.glb", 0.0, 1.0, true)
-	_mmi_signs = _make_mmi("StopSigns", owner_sign if owner_sign != null else StreetStyle.stop_sign(_look), null if owner_sign != null else vcol_mat, 0.0, 260.0, false, false)
+	_sign_mat = ShaderMaterial.new()
+	_sign_mat.shader = load("res://game/shaders/sign.gdshader") as Shader
+	_mmi_signs = _make_mmi("StopSigns", owner_sign if owner_sign != null else StreetStyle.stop_sign(_look), _sign_mat, 0.0, 260.0, false, false)
 	var owner_bench: ArrayMesh = _owner_prop_mesh_for_look(_look)
 	_mmi_props = _make_mmi("StreetProps", owner_bench if owner_bench != null else StreetStyle.bench_and_bin(_look), null if owner_bench != null else vcol_mat, 0.0, 90.0, false, false)
 	var owner_shelter: ArrayMesh = OwnerModels.item_mesh("street_items/bus_stop.glb", 0.0, 1.0, true)
@@ -508,7 +627,7 @@ func _ensure_nodes() -> void:
 		l.name = "NearLamp_%d" % i
 		l.light_color = Color(1.0, 0.80, 0.45)
 		l.light_energy = 1.6
-		l.omni_range = 16.0
+		l.omni_range = 20.0
 		l.shadow_enabled = false
 		l.visible = false
 		add_child(l)

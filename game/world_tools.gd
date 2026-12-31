@@ -7,7 +7,7 @@ signal hint_changed(text: String, ok: bool)
 signal tool_changed(active: bool)
 signal acted()
 
-enum Kind { NONE, TERRAIN, DISTRICT, SANCTUARY }
+enum Kind { NONE, TERRAIN, DISTRICT, SANCTUARY, DISASTER }
 
 const REPEAT_SECONDS: float = 0.14
 
@@ -16,6 +16,9 @@ var terrain_tool: int = TerrainTools.Tool.RAISE
 var radius: int = 3
 var district_id: int = 0 # 0 erases
 var protect_sanctuary: bool = true
+var disaster_kind: String = "meteor"
+var disaster_radius: int = 5
+var disaster_magnitude: float = 6.0
 
 var _world: SimWorld
 var _camera_rig: CameraRig
@@ -66,6 +69,16 @@ func use_district(id: int) -> void:
 func use_sanctuary(protect: bool) -> void:
 	kind = Kind.SANCTUARY
 	protect_sanctuary = protect
+	_activate()
+
+
+func use_disaster(p_kind: String, p_radius: int, p_magnitude: float) -> void:
+	if not DisasterSystem.KINDS.has(p_kind):
+		return
+	kind = Kind.DISASTER
+	disaster_kind = p_kind
+	disaster_radius = clampi(p_radius, 1, DisasterSystem.MAX_RADIUS)
+	disaster_magnitude = p_magnitude
 	_activate()
 
 
@@ -167,6 +180,12 @@ func _finish_drag() -> void:
 		_world.finish_day()
 		_world.wide.districts.paint(rect, district_id)
 		acted.emit()
+	elif kind == Kind.DISASTER:
+		if _world.command_bus.schedule_disaster(disaster_kind, _hover, disaster_radius, disaster_magnitude):
+			set_none()
+			acted.emit()
+		else:
+			hint_changed.emit(_world.last_action_error, false)
 	elif kind == Kind.SANCTUARY:
 		var rect: Rect2i = TilePicking.rect_between(_drag_start, _hover, Rect2i(0, 0, _world.width, _world.height))
 		if _world.command_bus.paint_sanctuary(rect, protect_sanctuary):
@@ -192,6 +211,14 @@ func _preview_tiles() -> Array[Vector2i]:
 		if _pressing and _drag_start.x >= 0 and (terrain_tool == TerrainTools.Tool.RIVER or terrain_tool == TerrainTools.Tool.SLOPE):
 			return TerrainTools._line_tiles(_world, _drag_start, _hover, 1 if terrain_tool == TerrainTools.Tool.RIVER else 2)
 		return TerrainTools.brush_tiles(_world, _hover, radius)
+	if kind == Kind.DISASTER:
+		var tiles: Array[Vector2i] = []
+		var r: int = disaster_radius if disaster_kind in ["meteor", "earthquake", "fire"] else 0
+		for y: int in range(maxi(0, _hover.y - r), mini(_world.height, _hover.y + r + 1)):
+			for x: int in range(maxi(0, _hover.x - r), mini(_world.width, _hover.x + r + 1)):
+				if Vector2i(x, y).distance_squared_to(_hover) <= r * r:
+					tiles.append(Vector2i(x, y))
+		return tiles
 	if kind in [Kind.DISTRICT, Kind.SANCTUARY]:
 		if _pressing and bounds.has_point(_drag_start):
 			return TilePicking.rect_to_tiles(_drag_start, _hover, bounds)
@@ -233,6 +260,10 @@ func _refresh() -> void:
 		var fee: int = count * _world.sanctuary.cost_per_tile
 		text = "%s  ·  %s" % ["Protect sanctuary" if protect_sanctuary else "Remove sanctuary protection", UiTheme.money(fee)]
 		ok = fee <= _world.funds
+	elif kind == Kind.DISASTER:
+		col = Color(1.0, 0.58, 0.20, 0.48)
+		text = "Click to start %s here · Esc or right-click cancels" % str(DisasterSystem.KIND_NAMES[disaster_kind])
+		ok = _world.wide.disasters.events.is_empty()
 	_mat.albedo_color = col if ok else Color(1.0, 0.28, 0.22, 0.55)
 	for i: int in range(tiles.size()):
 		var t: Vector2i = tiles[i]

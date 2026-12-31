@@ -6,6 +6,9 @@ extends RefCounted
 
 enum Tool { RAISE, LOWER, LEVEL, SMOOTH, SLOPE, RIVER, LAKE, FOREST }
 
+## How fast a dug bank rises, in metres a tile, and how far beyond the shore it is still shaped.
+const BANK_SLOPE: float = 1.6
+const BANK_REACH: float = 2.0
 const TOOL_IDS: Array[String] = ["raise", "lower", "level", "smooth", "slope", "river", "lake", "forest"]
 const TOOL_NAMES: Array[String] = ["Raise land", "Lower land", "Level land", "Smooth land", "Slope", "River", "Lake", "Plant forest"]
 const MIN_HEIGHT: float = -14.0
@@ -53,7 +56,7 @@ static func _is_occupied(world: SimWorld, tx: int, ty: int) -> bool:
 	if not world.terrain.in_tile_bounds(tx, ty):
 		return false
 	var idx: int = ty * world.width + tx
-	return world.road_graph.has_road(Vector2i(tx, ty)) or world.tile_to_building[idx] >= 0 \
+	return world.road_graph.has_road(Vector2i(tx, ty)) or world.transit.is_historic_rail(Vector2i(tx, ty)) or world.tile_to_building[idx] >= 0 \
 		or world.utilities.tile_to_utility[idx] >= 0 or world.services.tile_to_service[idx] >= 0
 
 
@@ -108,6 +111,11 @@ static func apply(world: SimWorld, tool_id: int, center: Vector2i, radius: int =
 		result["reason"] = "Not enough funds (need $%d, have $%d)" % [cost, world.funds]
 		return result
 	var changed: Dictionary = {}
+	# Water is dug around a line (a river) or a point (a lake); `edge` is how far from it the new shore runs, in tiles.
+	var dragged: bool = tool_id == Tool.RIVER and world.terrain.in_tile_bounds(from_tile.x, from_tile.y) and from_tile != center
+	var water_a: Vector2 = Vector2(from_tile if dragged else center) + Vector2(0.5, 0.5)
+	var water_b: Vector2 = Vector2(center) + Vector2(0.5, 0.5)
+	var edge: float = 1.5 + float(int(rules(world)["river_width"]) / 2 if dragged else clampi(radius, 0, int(rules(world)["max_radius"])))
 	match tool_id:
 		Tool.RAISE:
 			_shift(world, tiles, float(rules(world)["raise_step"]), changed)
@@ -120,9 +128,9 @@ static func apply(world: SimWorld, tool_id: int, center: Vector2i, radius: int =
 		Tool.SLOPE:
 			_slope(world, center, from_tile, tiles, changed)
 		Tool.RIVER:
-			_carve(world, tiles, float(rules(world)["river_depth"]), changed)
+			_carve(world, water_a, water_b, edge, float(rules(world)["river_depth"]), changed)
 		Tool.LAKE:
-			_carve(world, tiles, float(rules(world)["lake_depth"]), changed)
+			_carve(world, water_a, water_b, edge, float(rules(world)["lake_depth"]), changed)
 	if changed.is_empty():
 		result["reason"] = "Nothing changed. Built-up land can't be reshaped"
 		return result
@@ -226,24 +234,22 @@ static func _slope(world: SimWorld, to_tile: Vector2i, from_tile: Vector2i, tile
 		put_corner(world, c, lerpf(h_a, h_b, smoothstep(0.0, 1.0, t)), changed)
 
 
-## Digs down below sea level at the middle of the brush so water fills it.
-static func _carve(world: SimWorld, tiles: Array[Vector2i], depth: float, changed: Dictionary) -> void:
+## Digs below sea level so water fills it. A corner's height follows how far it is from the middle line of the water, so the
+## shore comes out as a straight bank beside a river and a round one round a lake, not a saw tooth of tile corners.
+## Land is only ever lowered, and built-up corners are left alone.
+static func _carve(world: SimWorld, a: Vector2, b: Vector2, edge: float, depth: float, changed: Dictionary) -> void:
 	var sea: float = world.terrain.sea_level
-	var center: Vector2 = Vector2.ZERO
-	for t: Vector2i in tiles:
-		center += Vector2(t)
-	center /= float(maxi(1, tiles.size()))
-	var reach: float = 1.0
-	for t: Vector2i in tiles:
-		reach = maxf(reach, Vector2(t).distance_to(center))
-	var is_line: bool = tiles.size() > 12 and reach > 6.0
-	for c: Vector2i in _corners(world, tiles):
-		var h: float = world.terrain.get_corner_height(c.x, c.y)
-		var target: float = sea - depth * 0.5
-		var weight: float = 1.0
-		if not is_line:
-			weight = 1.0 - clampf(Vector2(c).distance_to(center) / (reach + 1.0), 0.0, 1.0) * 0.5
-		put_corner(world, c, minf(h, lerpf(h, target - depth * 0.5 * weight, 0.85)), changed)
+	var reach: int = ceili(edge + BANK_REACH)
+	var lo: Vector2i = Vector2i(floori(minf(a.x, b.x)), floori(minf(a.y, b.y))) - Vector2i(reach, reach)
+	var hi: Vector2i = Vector2i(ceili(maxf(a.x, b.x)), ceili(maxf(a.y, b.y))) + Vector2i(reach, reach)
+	for y: int in range(maxi(0, lo.y), mini(world.height, hi.y) + 1):
+		for x: int in range(maxi(0, lo.x), mini(world.width, hi.x) + 1):
+			var at: Vector2 = Vector2(x, y)
+			var away: float = at.distance_to(Geometry2D.get_closest_point_to_segment(at, a, b)) - edge
+			if away >= BANK_REACH or corner_locked(world, x, y):
+				continue
+			var h: float = world.terrain.get_corner_height(x, y)
+			put_corner(world, Vector2i(x, y), minf(h, sea + maxf(away * BANK_SLOPE, -depth * 0.75)), changed)
 
 
 ## Fixes everything that depends on the shape of the land after a change. Returns the changed rectangle in tiles.

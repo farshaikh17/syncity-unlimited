@@ -88,7 +88,8 @@ static func _test_many(assert_fn: Callable) -> void:
 	var used: Dictionary = {}
 	for row: Dictionary in OwnerBuildingTable.models():
 		used[row["id"]] = true
-	assert_fn.call(used.size() == 90, "A city uses at most 90 of them (%d)" % used.size())
+	var limit: int = int((OwnerBuildingTable.data().get("catalogue", {}) as Dictionary).get("max_models_in_a_city", 90))
+	assert_fn.call(used.size() == limit, "A city uses at most the configured %d of them (%d)" % [limit, used.size()])
 	var covered: bool = true
 	for zone: int in range(1, 4):
 		for den: int in range(1, 4):

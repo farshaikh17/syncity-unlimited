@@ -2,7 +2,7 @@ class_name SoundBank
 extends RefCounted
 ## Makes all ambience loops in a background thread, so the game opens at once and the sounds arrive one by one.
 
-const LAYERS: Array[String] = ["wind", "traffic", "industry", "crowd", "water", "birds", "insects"]
+const LAYERS: Array[String] = ["wind", "traffic", "industry", "crowd", "water", "birds", "insects", "construction"]
 const LOOP_SECONDS: float = 6.0
 const FADE_SECONDS: float = 0.5
 const OLD_MUSIC_DIR: String = "user://sound_cache"
@@ -66,6 +66,7 @@ static func make_layer(layer: String) -> AudioStreamWAV:
 		"crowd": raw = Synth.layer_crowd(rng, count, rate)
 		"water": raw = Synth.layer_water(rng, count, rate)
 		"birds": raw = Synth.layer_birds(rng, count, rate)
+		"construction": raw = Synth.layer_construction(rng, count, rate)
 		_: raw = Synth.layer_insects(rng, count, rate)
 	return Synth.to_stream(Synth.make_loop(raw, int(FADE_SECONDS * float(rate))), rate, true)
 

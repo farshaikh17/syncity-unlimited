@@ -20,6 +20,7 @@ var _chart: Chart
 var _stat: String = "population"
 var _range: int = 0
 var _list: VBoxContainer
+var _stat_scroll: ScrollContainer
 var _title: Label
 var _summary: Label
 var _rows: Dictionary = {} # stat -> {"button", "value", "spark"}
@@ -64,7 +65,7 @@ func select_stat(stat: String) -> void:
 
 ## The city's story year by year, in place of the graphs.
 func show_timeline(on: bool) -> void:
-	_timeline.custom_minimum_size = _graphs.get_combined_minimum_size()
+	_resize_graph()
 	_graphs.visible = not on
 	_timeline.visible = on
 	_timeline_button.set_pressed_no_signal(on)
@@ -213,14 +214,13 @@ func _build_ui() -> void:
 	_timeline_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_timeline.add_child(_timeline_list)
 
-	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(283, clampf((get_viewport().get_visible_rect().size.y if is_inside_tree() else 720.0) - 220.0, 260.0, 520.0))
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	body.add_child(scroll)
+	_stat_scroll = ScrollContainer.new()
+	_stat_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body.add_child(_stat_scroll)
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 2)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_list)
+	_stat_scroll.add_child(_list)
 	var group: String = ""
 	for stat_v: Variant in CityHistory.STATS.keys():
 		var stat: String = str(stat_v)
@@ -257,15 +257,33 @@ func _build_ui() -> void:
 	_title = UiTheme.label("", 18)
 	right.add_child(_title)
 	_chart = Chart.new()
-	_chart.custom_minimum_size = Vector2(620, 360)
+	_chart.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(_chart)
 	_summary = UiTheme.label("", 13, UiTheme.MUTED)
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_summary.custom_minimum_size = Vector2(620, 0)
 	right.add_child(_summary)
+	_resize_graph()
+	if is_inside_tree():
+		get_viewport().size_changed.connect(_resize_graph)
 
 	UiTheme.add_listener(_refresh_palette)
 	_refresh_palette()
+
+
+## Leave a strip of the city visible beside the chart; use extra room on larger displays.
+static func chart_size(viewport_size: Vector2) -> Vector2:
+	return Vector2(clampf(viewport_size.x * 0.68 - 150.0, 320.0, 1150.0), clampf(viewport_size.y - 330.0, 220.0, 650.0))
+
+
+func _resize_graph() -> void:
+	var available: Vector2 = get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(1280, 720)
+	var chart_min: Vector2 = chart_size(available)
+	_chart.custom_minimum_size = chart_min
+	_summary.custom_minimum_size.x = chart_min.x
+	_stat_scroll.custom_minimum_size = Vector2(283, chart_min.y + 54.0)
+	_timeline.custom_minimum_size = Vector2(chart_min.x + 295.0, chart_min.y + 54.0)
+	# Reapply the right dock after resizing; minimum size changes alone only grow a Control.
+	_panel.set_deferred("size", Vector2.ZERO)
 
 
 func _refresh_palette() -> void:

@@ -117,7 +117,7 @@ func _signature(w: SimWorld) -> Dictionary:
 	for v: Variant in w.deposits.stock.values():
 		stock += int(v)
 	return {"pop": w.demand_model.pop_total, "funds": w.funds, "buildings": w.buildings.size(), "month": w.month_count, "stock": stock,
-		"deals": str(w.neighbours.deals), "connected": str(w.neighbours.connected), "theme": w.wide.city_theme, "heights": hash(w.terrain.heights), "whole save": hash(var_to_bytes(SaveLoad.save_to_dict(w)))}
+		"deals": str(w.neighbours.deals), "connected": str(w.neighbours.connected), "theme": w.wide.city_theme, "heights": hash(w.terrain.heights), "whole save": hash(JSON.stringify(SaveLoad.save_to_dict(w), "", true))} # sorted keys: the order Godot keeps keys in changes on reload
 
 
 func _play_year(i: int, year: int) -> void:

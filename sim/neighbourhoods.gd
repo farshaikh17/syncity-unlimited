@@ -6,7 +6,7 @@ extends RefCounted
 const HAPPY: int = 70
 const CONTENT: int = 45
 ## The things that please or bother people at home, in the order Query.desirability_factors gives them.
-const WHAT: Array[String] = ["land value", "police, fire, clinic and school cover", "parks", "dirty air", "crime", "traffic", "rubbish", "noise"]
+const WHAT: Array[String] = ["land value", "police, fire, clinic and school cover", "parks", "dirty air", "crime", "traffic", "garbage", "noise"]
 const HELP: Array[String] = ["Land value rises with parks, services and clean air.", "Add police, fire, a clinic and a school nearby.", "Put a park or plaza nearby.",
 	"Move dirty industry and power away, or use cleaner power.", "Add a police station nearby.", "Widen or add roads, or add public transport.", "Add a landfill or recycling centre.", "Plant trees and parks beside noisy roads and industry."]
 const PLACES: Array[String] = ["North west", "North", "North east", "West", "Centre", "East", "South west", "South", "South east"]

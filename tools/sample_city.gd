@@ -86,7 +86,7 @@ func _init() -> void:
 		quit(2)
 		return
 	var type_key: String = args[1] if args.size() > 1 else "residential"
-	var world: SimWorld = build_for_type(type_key)
+	var world: SimWorld = build_tier(type_key) if type_key in ["medium", "large"] else build_for_type(type_key)
 	if world == null or not SaveLoad.save_to_file(world, args[0]):
 		printerr("Could not build or save sample city: " + type_key)
 		quit(1)
@@ -176,16 +176,62 @@ static func build_all_to_dir(dir_path: String) -> bool:
 	return all_ok
 
 
-static func _site(terrain: TerrainMap) -> Vector2i:
-	var start: Vector2i = terrain.find_start_tile() - BLOCK / 2
+## Rebuild the two larger playable examples through the same public commands as
+## the residential sample. Only the starting treasury differs (a New City option).
+static func build_tier(tier: String) -> SimWorld:
+	if tier not in ["medium", "large"]:
+		return null
+	var count: int = 2 if tier == "medium" else 4
+	var size: int = 128 if count == 2 else 256
+	var world: SimWorld = SimWorld.new(8826, size, size)
+	LandGen.apply(world, "plains")
+	world.city_name = "Maple Junction" if tier == "medium" else "Grand Plains"
+	world.begin_in_spring()
+	StartingCities.apply_setup(world, "temperate", 500000 if count == 2 else 1000000)
+	var site: Vector2i = _site(world.terrain, BLOCK * count)
+	if site == Vector2i(-1, -1):
+		return null
+	for y: int in range(count):
+		for x: int in range(count):
+			var block: Vector2i = site + Vector2i(x, y) * BLOCK
+			if not _build_neighbourhood(world, block):
+				printerr(world.last_action_error)
+				return null
+			if x > 0 and not world.command_bus.place_road(block + Vector2i(-3, 7), block + Vector2i(2, 7), "street"):
+				return null
+			if y > 0 and not world.command_bus.place_road(block + Vector2i(2, -6), block + Vector2i(2, 2), "street"):
+				return null
+	world.tick(720)
+	# At this point the ordinary population milestones have made denser zones
+	# and basic civic services available. Stay on the regular command path.
+	for y: int in range(count):
+		for x: int in range(count):
+			var block: Vector2i = site + Vector2i(x, y) * BLOCK
+			var zone: int = Zones.Type.RESIDENTIAL_HIGH if count > 2 else Zones.Type.RESIDENTIAL_MEDIUM
+			if not world.command_bus.zone_area(Rect2i(block + Vector2i(3, 3), Vector2i(20, 4)), zone):
+				printerr(world.last_action_error)
+				return null
+			var jobs: int = Zones.Type.COMMERCIAL_HIGH if count > 2 else Zones.Type.COMMERCIAL_MEDIUM
+			if not world.command_bus.zone_area(Rect2i(block + Vector2i(3, 13), Vector2i(8, 3)), jobs):
+				return null
+			var civic: String = ["police_station", "fire_station", "health_clinic", "elementary_school"][(y * count + x) % 4]
+			if not world.command_bus.place_service(block + Vector2i(8, 0), civic):
+				printerr(world.last_action_error)
+				return null
+	world.tick(1440 if count == 2 else 2160)
+	return world if world.demand_model.pop_total > 0 and world.funds > 0 and not world.budget.bankruptcy_triggered else null
+
+
+static func _site(terrain: TerrainMap, footprint: Vector2i = BLOCK) -> Vector2i:
+	var start: Vector2i = terrain.find_start_tile() - footprint / 2
 	var best: Vector2i = Vector2i(-1, -1)
 	var best_distance: int = 1000000000
 	for step: int in [4, 2, 1]:
-		for y: int in range(10, terrain.height - BLOCK.y - 10, step):
-			for x: int in range(10, terrain.width - BLOCK.x - 10, step):
+		for y: int in range(10, terrain.height - footprint.y - 10, step):
+			for x: int in range(10, terrain.width - footprint.x - 10, step):
 				var at: Vector2i = Vector2i(x, y)
 				var distance: int = at.distance_squared_to(start)
-				if distance < best_distance and _buildable(terrain, Rect2i(at, BLOCK)):
+				if distance < best_distance and _buildable(terrain, Rect2i(at, footprint)):
 					best = at
 					best_distance = distance
 		if best != Vector2i(-1, -1):

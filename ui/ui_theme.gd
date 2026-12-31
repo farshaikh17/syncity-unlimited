@@ -1,7 +1,7 @@
 class_name UiTheme
 extends RefCounted
 ## Style B: translucent charcoal by day and deeper graphite by night.
-## Amber marks selection, with Figtree labels and live colour-mode cross-fading.
+## Amber marks selection, with Space Grotesk labels and live colour-mode cross-fading.
 ## Semantic map and accessibility colours are independent of the UI accent.
 
 const LIGHT_PANEL: Color = Color("#262824")
@@ -61,7 +61,8 @@ const CLEAR: Color = Color(1, 1, 1, 0)
 const AMBER: Color = Color("#E8B768")
 const WARN: Color = Color("#E8B768")
 
-const FONT_FILE: FontFile = preload("res://assets/fonts/Figtree.ttf")
+const FONT_FILE: FontFile = preload("res://assets/fonts/SpaceGrotesk-Regular.ttf")
+const FONT_BOLD_FILE: FontFile = preload("res://assets/fonts/SpaceGrotesk-Bold.ttf")
 const FROST_SHADER: Shader = preload("res://ui/shaders/frosted_panel.gdshader")
 
 ## Live palette tokens updated smoothly whenever dark_blend (0 = light, 1 = dark) changes.
@@ -101,19 +102,18 @@ static var FONT_BOLD: Font
 static var _theme: Theme
 static var _frost_materials: Array[Dictionary] = []
 static var _theme_listeners: Array[Callable] = []
+# Palette changes only affect semantic colours, not the shared Theme. Walk existing
+# controls in small slices; replacing every stylebox invalidates the whole UI.
+static var _palette_nodes: Array[Node] = []
+static var _previous_good: Color
+static var _previous_bad: Color
 
 
 static func _ensure_fonts() -> void:
 	if FONT != null:
 		return
-	var reg: FontVariation = FontVariation.new()
-	reg.base_font = FONT_FILE
-	reg.variation_opentype = {2003265652: 500} # wght 500
-	FONT = reg
-	var bold: FontVariation = FontVariation.new()
-	bold.base_font = FONT_FILE
-	bold.variation_opentype = {2003265652: 700} # wght 700
-	FONT_BOLD = bold
+	FONT = FONT_FILE
+	FONT_BOLD = FONT_BOLD_FILE
 
 
 static func add_listener(callback: Callable) -> void:
@@ -155,9 +155,9 @@ static func set_frosted_panels(on: bool) -> void:
 	if frosted_enabled == on:
 		return
 	frosted_enabled = on
+	# Only the frosted backing actually implements blur. Do not rebuild the
+	# shared Theme (and every button's layout) when changing its shader.
 	_refresh_frost_materials()
-	_refresh_theme()
-	_notify_listeners()
 
 
 static func set_reduce_motion(on: bool) -> void:
@@ -165,14 +165,59 @@ static func set_reduce_motion(on: bool) -> void:
 
 
 ## Switches good/bad colours between green/red and blue/orange in both light and dark modes.
-static func set_colour_blind(on: bool) -> void:
+static func set_colour_blind(on: bool, incremental: bool = false, scope: Node = null) -> void:
 	if colour_blind == on:
 		return
+	_previous_good = GOOD
+	_previous_bad = BAD
 	colour_blind = on
 	_apply_palette()
-	if _theme != null:
-		_refresh_theme()
-	_notify_listeners()
+	_palette_nodes.clear()
+	if scope == null:
+		var tree: SceneTree = Engine.get_main_loop() as SceneTree
+		scope = tree.root if tree != null else null
+	if scope != null:
+		_palette_nodes.append(scope)
+	if not incremental:
+		while palette_pending():
+			step_palette()
+
+
+static func palette_pending() -> bool:
+	return not _palette_nodes.is_empty()
+
+
+static func step_palette() -> void:
+	var began: int = Time.get_ticks_usec()
+	var count: int = 0
+	while not _palette_nodes.is_empty() and count < 200 and Time.get_ticks_usec() - began < 2000:
+		var node: Node = _palette_nodes.pop_back()
+		if not is_instance_valid(node) or node.is_queued_for_deletion():
+			continue
+		_palette_nodes.append_array(node.get_children())
+		count += 1
+		if node is Control:
+			var control: Control = node as Control
+			for role: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+				if control.has_theme_color_override(role):
+					var old: Color = control.get_theme_color(role)
+					var chosen: Color = _semantic_replacement(old)
+					if chosen != old:
+						control.add_theme_color_override(role, chosen)
+			var tint: Color = _semantic_replacement(control.modulate)
+			if tint != control.modulate:
+				control.modulate = tint
+			# Custom chart draw methods read the live palette rather than label overrides.
+			if control.has_method("_draw") and control.is_visible_in_tree():
+				control.queue_redraw()
+
+
+static func _semantic_replacement(old: Color) -> Color:
+	if old.is_equal_approx(_previous_good):
+		return GOOD
+	if old.is_equal_approx(_previous_bad):
+		return BAD
+	return old
 
 
 static func _apply_palette() -> void:

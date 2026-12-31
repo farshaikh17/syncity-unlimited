@@ -6,7 +6,17 @@ extends RefCounted
 const DEFAULT_PATH: String = "res://data/extensions.json"
 
 static var _defs: Dictionary = {}
+const AUTO_SPOT: Vector2i = Vector2i(-1, -1)
 const MAX_LEVELS: int = 12
+## Upgrade levels have no last one. Each holds 20% more than the level before it, so the numbers stop growing after
+## this many levels, far past any city, only so that they cannot run off the end.
+const LEVEL_GROWTH_STOPS: int = 80
+const LEVEL_SHARE: float = 0.2
+const LEVEL_STEP: float = 1.2
+const LEVEL_PRICE: float = 1.3
+const LEVEL_UPKEEP: float = 1.1
+const LEVEL_REACH: int = 8
+const LEVEL_PLACES: Array[String] = ["capacity", "school_places", "high_places", "college_places", "hospital_places"]
 ## How far apart two towers can be for a sky bridge, in tiles.
 const BRIDGE_REACH: float = 30.0
 
@@ -56,7 +66,7 @@ static func extra(b: Dictionary, field: String) -> float:
 
 
 ## Why this extension can't be added now; empty when it can.
-static func problem(world: SimWorld, tile: Vector2i, id: String) -> String:
+static func problem(world: SimWorld, tile: Vector2i, id: String, spot: Vector2i = AUTO_SPOT) -> String:
 	var b: Dictionary = building_at(world, tile)
 	if b.is_empty() or not defs().has(id):
 		return "There is nothing to extend here"
@@ -66,7 +76,7 @@ static func problem(world: SimWorld, tile: Vector2i, id: String) -> String:
 	var research: String = str(def.get("research", ""))
 	if not research.is_empty() and not world.research.is_researched(research):
 		return "Complete the %s research first" % str(world.research.branch_def(research).get("name", research))
-	if count(b, id) >= int(def["max"]):
+	if not is_level(def) and count(b, id) >= int(def["max"]):
 		return "This building has all the space for that it can use"
 	if def.has("group"):
 		for other: Dictionary in options_for(str(b["def_id"])):
@@ -74,35 +84,84 @@ static func problem(world: SimWorld, tile: Vector2i, id: String) -> String:
 				return "A tower has one crown"
 	elif bool(def.get("stack", false)) and levels(b) >= MAX_LEVELS:
 		return "The tower is as tall as it can be (%d levels)" % MAX_LEVELS
-	var total: int = int(def["cost"]) + world.deposits.materials_bill(world, def)
+	var total: int = price(world, b, def) + world.deposits.materials_bill(world, def)
 	if world.funds < total:
 		return "Not enough funds (need $%d, have $%d)" % [total, world.funds]
-	if not bool(def.get("stack", false)) and find_spot(world, b).x < 0:
-		return "No free tile next to it. Clear one first"
+	if not bool(def.get("stack", false)):
+		if spot != AUTO_SPOT and not _valid_spot(world, Rect2i(b["origin"], b["size"]), spot):
+			return "That position is no longer free. Choose another side."
+		if find_spot(world, b).x < 0:
+			return "No free tile next to it. Clear one first"
 	return ""
 
 
-## A free tile that touches the building or one of its extensions; the back is used before the street side.
+## Each side has its best free tile; sides are relative to the building's street-facing front.
+static func side_spots(world: SimWorld, b: Dictionary) -> Dictionary:
+	var area: Rect2i = Rect2i(b["origin"], b["size"])
+	var front: Vector2i = Vector2i.DOWN
+	var best_road: int = 0
+	for dir: Vector2i in [Vector2i.DOWN, Vector2i.RIGHT, Vector2i.UP, Vector2i.LEFT]:
+		var road_score: int = 0
+		for t: Vector2i in _edge(area, dir):
+			if world.road_graph.has_road(t):
+				var kind: String = world.road_graph.get_road_type(t)
+				road_score += 4 if RoadGraph.is_avenue(kind) else (3 if kind == "road" else 2)
+		if road_score > best_road:
+			best_road = road_score
+			front = dir
+	var left: Vector2i = Vector2i(-front.y, front.x)
+	var spots: Dictionary = {}
+	var directions: Dictionary = {"Left": left, "Right": -left, "Behind": -front, "Front": front}
+	for side: String in directions:
+		var best: Vector2i = AUTO_SPOT
+		var score: int = -1
+		for t: Vector2i in _edge(area, directions[side]):
+			if _is_free(world, t) and _spot_score(world, t) > score:
+				best = t
+				score = _spot_score(world, t)
+		if best != AUTO_SPOT:
+			spots[side] = best
+	return spots
+
+
+static func _edge(area: Rect2i, dir: Vector2i) -> Array[Vector2i]:
+	var tiles: Array[Vector2i] = []
+	for i: int in range(area.size.x if dir.x == 0 else area.size.y):
+		if dir.x == 0:
+			tiles.append(Vector2i(area.position.x + i, area.end.y if dir.y > 0 else area.position.y - 1))
+		else:
+			tiles.append(Vector2i(area.end.x if dir.x > 0 else area.position.x - 1, area.position.y + i))
+	return tiles
+
+
+static func _valid_spot(world: SimWorld, area: Rect2i, t: Vector2i) -> bool:
+	if not _is_free(world, t):
+		return false
+	for dir: Vector2i in RoadGraph.DIRS:
+		if area.has_point(t + dir):
+			return true
+	return false
+
+
+static func _spot_score(world: SimWorld, t: Vector2i) -> int:
+	var score: int = 1
+	for d: Vector2i in RoadGraph.DIRS:
+		score += 0 if world.road_graph.has_road(t + d) else 1
+	return score + (4 if int(world.zone_layer.get_value(t.x, t.y)) == Zones.Type.NONE else 0)
+
+
+## Legacy automatic placement keeps its original preference and tie order.
 static func find_spot(world: SimWorld, b: Dictionary) -> Vector2i:
-	var origin: Vector2i = b["origin"] as Vector2i
-	var area: Rect2i = Rect2i(origin, b["size"] as Vector2i)
-	var best: Vector2i = Vector2i(-1, -1)
+	var area: Rect2i = Rect2i(b["origin"], b["size"])
+	var best: Vector2i = AUTO_SPOT
 	var best_score: int = -1
 	var ring: Rect2i = area.grow(1)
 	for y: int in range(ring.position.y, ring.end.y):
 		for x: int in range(ring.position.x, ring.end.x):
 			var t: Vector2i = Vector2i(x, y)
-			var corner: bool = (x < area.position.x or x >= area.end.x) and (y < area.position.y or y >= area.end.y)
-			if area.has_point(t) or corner or not _is_free(world, t):
-				continue
-			var score: int = 1
-			for d: Vector2i in RoadGraph.DIRS:
-				score += 0 if world.road_graph.has_road(t + d) else 1
-			# An empty zoned plot is a promise to someone; use open land first.
-			score += 4 if int(world.zone_layer.get_value(x, y)) == Zones.Type.NONE else 0
-			if score > best_score:
-				best_score = score
+			if _valid_spot(world, area, t) and _spot_score(world, t) > best_score:
 				best = t
+				best_score = _spot_score(world, t)
 	return best
 
 
@@ -116,18 +175,18 @@ static func _is_free(world: SimWorld, t: Vector2i) -> bool:
 
 
 ## Builds it and pays for it. Returns the reason when it isn't possible.
-static func build(world: SimWorld, tile: Vector2i, id: String) -> String:
-	var why: String = problem(world, tile, id)
+static func build(world: SimWorld, tile: Vector2i, id: String, chosen: Vector2i = AUTO_SPOT) -> String:
+	var why: String = problem(world, tile, id, chosen)
 	if not why.is_empty():
 		return why
 	var b: Dictionary = building_at(world, tile)
 	var def: Dictionary = defs()[id] as Dictionary
 	var stacked: bool = bool(def.get("stack", false))
-	var spot: Vector2i = Vector2i(-1, -1) if stacked else find_spot(world, b)
+	var spot: Vector2i = AUTO_SPOT if stacked else (find_spot(world, b) if chosen == AUTO_SPOT else chosen)
 	var utility: bool = is_utility(world, tile)
-	world.funds -= int(def["cost"]) + world.deposits.take_materials(world, def)
+	world.funds -= price(world, b, def) + world.deposits.take_materials(world, def)
 	var list: Array = b.get("extensions", []) as Array
-	var changes: Dictionary = _changes(def, _base_def(world, b))
+	var changes: Dictionary = _next_changes(world, b, def)
 	list.append({"id": id, "tile": spot, "changes": changes})
 	b["extensions"] = list
 	if stacked:
@@ -143,7 +202,11 @@ static func build(world: SimWorld, tile: Vector2i, id: String) -> String:
 		world.services.tile_to_service[i] = int(b["id"])
 	if int(world.zone_layer.get_value(spot.x, spot.y)) != Zones.Type.NONE:
 		world.zone_layer.set_value(spot.x, spot.y, float(Zones.Type.NONE))
-		world.clear_lots_in(Rect2i(spot, Vector2i.ONE))
+	# Use the same footprint clearing path as a new public building, even
+	# when the tile wasn't zoned. Otherwise trees can obscure the new part.
+	var area: Rect2i = Rect2i(spot, Vector2i.ONE)
+	world.wide.clear_trees_in_rect(area)
+	world.clear_lots_in(area)
 	_apply(b, changes, 1.0)
 	return ""
 
@@ -151,6 +214,48 @@ static func build(world: SimWorld, tile: Vector2i, id: String) -> String:
 static func _base_def(world: SimWorld, b: Dictionary) -> Dictionary:
 	var id: String = str(b["def_id"])
 	return world.services.get_def(id) if world.services.has_def(id) else world.utilities.get_def(id)
+
+
+static func is_level(def: Dictionary) -> bool:
+	return bool(def.get("level", false))
+
+
+## The upgrade level this building has reached; 0 for one that was never upgraded.
+static func level_of(b: Dictionary) -> int:
+	for def: Dictionary in options_for(str(b.get("def_id", ""))):
+		if is_level(def):
+			return count(b, str(def["id"]))
+	return 0
+
+
+## How big level n is, as a share of the building it started as.
+static func _level_factor(n: int) -> float:
+	return LEVEL_SHARE * pow(LEVEL_STEP, float(mini(n, LEVEL_GROWTH_STOPS) - 1))
+
+
+## What adding this to this building costs now, without materials.
+static func price(world: SimWorld, b: Dictionary, def: Dictionary) -> int:
+	if not is_level(def):
+		return int(def["cost"])
+	var base: Dictionary = _base_def(world, b)
+	return roundi(_level_factor(count(b, str(def["id"])) + 1) * LEVEL_PRICE * float(base.get("cost", 0)))
+
+
+## What it adds to the monthly running cost.
+static func monthly(world: SimWorld, b: Dictionary, def: Dictionary) -> int:
+	return roundi(float(_next_changes(world, b, def)["upkeep"]))
+
+
+static func _next_changes(world: SimWorld, b: Dictionary, def: Dictionary) -> Dictionary:
+	var base: Dictionary = _base_def(world, b)
+	if not is_level(def):
+		return _changes(def, base)
+	var factor: float = _level_factor(count(b, str(def["id"])) + 1)
+	var out: Dictionary = {"radius_tiles": float(LEVEL_REACH), "upkeep": float(roundi(factor * LEVEL_UPKEEP * float(base.get("upkeep", 0))))}
+	for key: String in LEVEL_PLACES:
+		if base.has(key):
+			out[key] = float(roundi(factor * float(base[key])))
+	return out
 
 
 ## What this extension changes on this building, in plain amounts.

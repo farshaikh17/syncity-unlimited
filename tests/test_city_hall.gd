@@ -58,6 +58,29 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(w.demand_model.get_tax_rate(cat, 1) == 8.0 and w.demand_model.get_tax_rate(cat, 2) == 8.0 and w.demand_model.get_tax_rate(cat, 3) == 8.0, "The Homes slider sets the rate for every wealth level")
 	(panel._sliders[[cat, 1]] as HSlider).value_changed.emit(7.0)
 	assert_fn.call((taxes["rate"] as Label).text == "Mixed" and w.demand_model.get_tax_rate(cat, 2) == 8.0, "A wealth-specific rate leaves the others alone and shows Mixed")
+	# Drive the actual drop-down and each of the nine visible sliders.
+	assert_fn.call(panel._tax_group.item_count == 4 and panel._tax_group.get_item_text(1).contains("Poor") and panel._tax_group.get_item_text(3).contains("Rich"), "Tax income drop-down explicitly identifies all three wealth levels")
+	for tier: int in range(1, 4):
+		panel._tax_group.item_selected.emit(tier)
+		assert_fn.call(panel._tax_group.selected == tier and panel._tax_scope.text.contains("only"), "Selecting a wealth group explains its individual scope")
+		for category: Dictionary in BudgetPanel.CATEGORIES:
+			var zone: int = int(category["cat"])
+			var slider: HSlider = panel._sliders[[zone, tier]]
+			var row: Control = slider.get_parent()
+			assert_fn.call(row.visible and (row.get_parent() as Control).visible and not (panel._tax_totals[zone - 1]["slider"] as HSlider).visible, "Only the selected wealth slider is shown for %s" % category["label"])
+			var before: Dictionary = w.demand_model.tax_rates.duplicate(true)
+			var value: float = float(3 * (zone - 1) + tier + 1)
+			slider.value_changed.emit(value)
+			for other: Dictionary in BudgetPanel.CATEGORIES:
+				var other_cat: int = int(other["cat"])
+				for other_tier: int in range(1, 4):
+					var expected: float = value if other_cat == zone and other_tier == tier else float(before[other_cat][other_tier - 1])
+					assert_fn.call(is_equal_approx(w.demand_model.get_tax_rate(other_cat, other_tier), expected), "Rate edit affects exactly its category and wealth group")
+			assert_fn.call((panel._percents[[zone, tier]] as Label).text == "%d%%" % int(value), "Displayed percentage equals the new rate")
+	var saved: SimWorld = SaveLoad.load_from_dict(SaveLoad.save_to_dict(w))
+	assert_fn.call(saved != null and saved.demand_model.tax_rates == w.demand_model.tax_rates, "All nine distinct tax rates survive saving and loading")
+	panel._tax_group.item_selected.emit(0)
+	assert_fn.call(panel._tax_scope.text.contains("all three") and (panel._tax_totals[0]["slider"] as HSlider).visible and not panel._wealth_controls[0].visible, "All-income group mode remains available")
 	var loan_description: Node = panel._loan_box.get_child(0)
 	panel.toggle_visible()
 	assert_fn.call(not panel.is_open() and panel._loan_box.get_child(0) == loan_description, "Closing City Hall from its toggle leaves its lists alone")

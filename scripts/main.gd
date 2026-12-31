@@ -47,6 +47,7 @@ var vehicle_panel: VehiclePanel
 var person_panel: PersonPanel
 var ambient_view: AmbientView
 var fire_view: FireView
+var industry_smoke: IndustrySmoke
 var emergency_view: EmergencyView
 var refuse_view: RefuseView
 var goods_view: GoodsView
@@ -83,6 +84,8 @@ var _days_due: float = 0.0
 var _parts_run: int = 0
 ## True once the player has started or opened a city, so test tools never overwrite the player's saves.
 var _is_players_city: bool = false
+## Separate preference for the last city actually played, not the newest recovery file.
+var _last_played_marker: String = SaveFiles.LAST_PLAYED
 ## True while the town behind the title screen is loaded. It is never played or saved.
 var _showcase: bool = false
 ## Seconds of play since the city was last written to disk.
@@ -175,6 +178,17 @@ func _ready() -> void:
 	world_host.name = "WorldHost"
 	add_child(world_host)
 	world_host.attach(self)
+	world_host.resource_view.deposit_brush = cheat_panel.active_deposit_brush
+	cheat_panel.brush_changed.connect(func(active: bool) -> void:
+		if active:
+			tool_controller.tool_state.set_mode(ToolState.Mode.NONE)
+		tool_controller.set_process_unhandled_input(not active and not world_host.tools.is_active()))
+	world_host.tools.tool_changed.connect(func(active: bool) -> void:
+		if active:
+			cheat_panel.cancel_deposit_brush())
+	tool_controller.tool_state.mode_changed.connect(func(mode: ToolState.Mode) -> void:
+		if mode != ToolState.Mode.NONE:
+			cheat_panel.cancel_deposit_brush())
 	world_host.panel.weather_changed.connect(top_bar.set_weather)
 	top_bar.world_toggled.connect(world_host.panel.toggle)
 	ai_player = AiPlayer.new()
@@ -195,17 +209,20 @@ func _ready() -> void:
 	_connect_ui()
 
 	var last: SimWorld = _load_last_city()
-	var backdrop: SimWorld = null
-	if last == null and DisplayServer.get_name() != "headless":
-		backdrop = load_showcase()
-	if backdrop != null:
-		bind_world(backdrop)
-		_showcase = true
+	# The region, not a spinning showcase city, is the title screen.
+	if last != null:
+		bind_world(last)
 	else:
-		bind_world(last if last != null else SimWorld.new(42))
+		var initial: SimWorld = SimWorld.new(42)
+		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+		rng.randomize()
+		# Each new game starts its own region on a different seed, so every new
+		# region has different land (a coast, rivers, hills and forests that
+		# vary with the seed) instead of always being seed 1.
+		initial.wide.region_seed = rng.randi_range(1, 1_000_000)
+		bind_world(initial)
 	_is_players_city = last != null
-	camera_rig.idle_spin = 0.025
-	main_menu.show_start(last != null)
+	_show_region_home(last != null)
 	ModLoader.started()
 
 
@@ -218,7 +235,7 @@ func _start_audio() -> void:
 	ambience = Ambience.new()
 	ambience.name = "Ambience"
 	add_child(ambience)
-	ambience.setup(sim_world, camera_rig, day_night, sound_bank)
+	ambience.setup(sim_world, camera_rig, day_night, sound_bank, building_view)
 	music = MusicPlayer.new()
 	music.name = "Music"
 	add_child(music)
@@ -239,6 +256,10 @@ func _connect_ui() -> void:
 	main_menu.setup(settings)
 	main_menu.opened.connect(_set_playing.bind(false))
 	main_menu.closed.connect(_set_playing.bind(true))
+	main_menu.closed.connect(func() -> void: world_host.region_screen.hide_title())
+	main_menu.region_requested.connect(_return_to_region)
+	main_menu.region_provider = func() -> RegionMap: return world_host.region
+	world_host.region_screen.found_requested.connect(main_menu.show_new_on_plot)
 	main_menu.opened.connect(func() -> void: sfx.play("open"))
 	main_menu.closed.connect(func() -> void: sfx.play("close"))
 	main_menu.new_city_requested.connect(_start_new_city)
@@ -261,6 +282,11 @@ func _connect_ui() -> void:
 		OS.set_restart_on_exit(true)
 		_quit_game())
 	main_menu.settings_changed.connect(_apply_settings)
+	city_map.time_mode_requested.connect(func(mode: String) -> void:
+		settings.time_of_day_mode = mode
+		settings.day_night_enabled = mode == "cycle"
+		settings.save_to_file()
+		_apply_settings(settings))
 	main_menu.speed_test_requested.connect(func() -> void:
 		main_menu.close()
 		speed_test_panel.start())
@@ -273,8 +299,12 @@ func _connect_ui() -> void:
 		camera_rig.look_at_point(sim_world.terrain.tile_to_world(tile.x, tile.y), 90.0))
 	budget_panel.land_requested.connect(func(side: String) -> void: world_host.buy_land(side))
 	top_bar.graphs_toggled.connect(func() -> void: graph_panel.toggle_visible())
-	top_bar.demand_toggled.connect(func() -> void: demand_panel.toggle_visible())
+	top_bar.demand_toggled.connect(func() -> void:
+		demand_panel.set_anchor(top_bar._demand_button)
+		demand_panel.toggle_visible())
 	top_bar.menu_requested.connect(func() -> void: main_menu.toggle_visible())
+	top_bar.region_requested.connect(_return_to_region)
+	top_bar.settings_requested.connect(main_menu.show_settings)
 	top_bar.speed_selected.connect(func(spd: int) -> void: _sim_speed = spd)
 	tool_controller.menu_requested.connect(func() -> void:
 		if not windows.close_open():
@@ -291,6 +321,11 @@ func _connect_ui() -> void:
 	tool_controller.left_unconnected.connect(func(title: String, text: String) -> void:
 		notices.show_notice(title, text, UiTheme.WARN)
 		sfx.play("warn"))
+	toolbar.left_inset_changed.connect(guide.set_left_inset)
+	toolbar.dock_side_changed.connect(func(right: bool) -> void:
+		settings.build_dock_right = right
+		advisor_panel.set_build_dock_right(right)
+		settings.save_to_file())
 	toolbar.clicked.connect(func() -> void:
 		sfx.play("click")
 		cheat_panel.close())
@@ -368,6 +403,7 @@ func _set_playing(on: bool) -> void:
 		layer.visible = on
 	world_host.set_playing(on)
 	if not on:
+		cheat_panel.close()
 		consequence_card.hide()
 		tool_controller.cancel_confirmed()
 		budget_panel.visible = false
@@ -407,13 +443,34 @@ static func load_showcase() -> SimWorld:
 
 
 func _load_last_city() -> SimWorld:
-	for entry: Dictionary in SaveFiles.list():
-		if not str(entry["path"]).ends_with(".city"):
-			continue
-		var world: SimWorld = SaveLoad.load_from_file(str(entry["path"]))
-		if world != null:
-			return world
-	return null
+	return SaveFiles.load_last_played(_last_played_marker)
+
+
+## Return through a real save, never via a dummy city or a lost unsaved city.
+func _return_to_region() -> void:
+	if _is_players_city and not save_city():
+		var message: String = "Could not save the city. Free some disk space and try again."
+		if main_menu.is_open():
+			main_menu.show_message(message)
+		elif notices != null:
+			notices.show_notice("Saving failed", message, UiTheme.BAD)
+		return
+	_show_region_home(_is_players_city)
+	if _is_players_city and world_host != null and world_host.region != null:
+		world_host.region.save()
+
+
+func _show_region_home(has_city: bool) -> void:
+	if world_host == null or world_host.region == null:
+		main_menu.region_home = false
+		main_menu.show_start(has_city)
+		return
+	if has_city:
+		# Refresh the last city's real footprint from the already loaded save.
+		world_host.region.record_world(sim_world, SaveFiles.path_for(sim_world.city_name))
+	main_menu.region_home = true
+	main_menu.show_start(has_city)
+	world_host.region_screen.open(world_host.region, sim_world if has_city else null, true)
 
 
 func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
@@ -422,6 +479,9 @@ func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
 	var world: SimWorld = null
 	if MainMenu.new_city_plot >= 0:
 		world = world_host.new_world_on_plot(MainMenu.new_city_plot, city_name)
+		if world == null:
+			main_menu.show_message("This plot is no longer available. Pick another plot.")
+			return
 	var on_plot: bool = world != null
 	if world == null:
 		var real: bool = MainMenu.new_city_land == "mumbai" and not MainMenu.new_city_own_land
@@ -433,16 +493,19 @@ func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
 	var own_land: bool = MainMenu.new_city_own_land and not on_plot
 	if own_land:
 		TerrainTools.flatten(world)
+	CityStart.setup(world)
 	if MainMenu.new_city_theme != CityThemes.CLASSIC:
 		world.wide.set_city_theme(world, MainMenu.new_city_theme)
 	CityOptions.apply(world, MainMenu.new_city_options)
+	StartingCities.apply_setup(world, MainMenu.new_city_climate, MainMenu.new_city_funds)
 	world.begin_in_spring()
 	bind_world(world)
 	world_host.set_computer_towns(bool(MainMenu.new_city_options["computer_towns"]))
 	_is_players_city = true
-	save_city()
 	if on_plot:
-		world_host.record_now()
+		world_host.save_and_record_current()
+	else:
+		save_city()
 	if own_land:
 		# Paused, so the land stays free to shape until the player starts building.
 		top_bar.select_speed(0)
@@ -468,7 +531,7 @@ func _leave_city() -> void:
 
 func _finish_leave_city() -> void:
 	_is_players_city = false
-	main_menu.show_start(false)
+	_show_region_home(false)
 	main_menu.show_message("You left %s. Start a new city, or load an earlier save." % sim_world.city_name)
 
 
@@ -480,14 +543,19 @@ func _load_city(path: String) -> void:
 	if world == null:
 		main_menu.show_message("This save could not be opened. It may be damaged or too old.")
 		return
-	var make_sample_copy: bool = path == SaveFiles.RESIDENTIAL_SAMPLE
-	if make_sample_copy:
+	var played_path: String = path
+	var make_sample_copy: bool = SaveFiles.SAMPLE_CITIES.values().has(path)
+	if path == SaveFiles.RESIDENTIAL_SAMPLE and world.wide.land_from_region:
 		var sample_region: RegionMap = RegionMap.load_or_create(world.wide.region_seed)
 		var copy_path: String = str(sample_region.plots[world.wide.plot_id].get("save", ""))
-		var existing: SimWorld = SaveFiles.load_newest(copy_path) if not copy_path.is_empty() else null
-		if existing != null:
-			world = existing
-			make_sample_copy = false
+		if not copy_path.is_empty():
+			for candidate: String in SaveFiles.newest_paths(copy_path):
+				var existing: SimWorld = SaveLoad.load_from_file(candidate)
+				if existing != null:
+					world = existing
+					played_path = candidate
+					make_sample_copy = false
+					break
 	if _is_players_city and _unsaved_seconds > 0.0:
 		var recovery: String = SaveFiles.before_load_path(sim_world.city_name, path)
 		if not SaveLoad.save_to_file(sim_world, recovery, sim_world.city_name + " (before loading)"):
@@ -496,14 +564,18 @@ func _load_city(path: String) -> void:
 	if make_sample_copy:
 		world.city_name = SaveFiles.unique_name(world.city_name)
 		SaveFiles.ensure_dir()
-		if not SaveLoad.save_to_file(world, SaveFiles.path_for(world.city_name)):
+		played_path = SaveFiles.path_for(world.city_name)
+		if not SaveLoad.save_to_file(world, played_path):
 			main_menu.show_message("The sample city could not be copied to your saves.")
 			return
 	if not path.ends_with(".city"):
 		world.city_name = SaveFiles.unique_name("My First City")
 	var went_back: bool = _is_players_city and sim_world.city_name == world.city_name
+	# Old saves may be assigned a region/plot on bind; keep both identities.
+	var source: Dictionary = {"region": world.wide.region_seed, "plot": world.wide.plot_id}
 	bind_world(world)
 	_is_players_city = true
+	SaveFiles.remember_played(world, played_path, _last_played_marker, source)
 	if make_sample_copy:
 		world_host.record_now()
 	if went_back:
@@ -527,8 +599,11 @@ func _show_wait(text: String) -> void:
 
 func save_city() -> bool:
 	SaveFiles.ensure_dir()
-	var ok: bool = SaveLoad.save_to_file(sim_world, SaveFiles.path_for(sim_world.city_name))
+	var path: String = SaveFiles.path_for(sim_world.city_name)
+	var ok: bool = SaveLoad.save_to_file(sim_world, path)
 	if ok:
+		if _is_players_city:
+			SaveFiles.remember_played(sim_world, path, _last_played_marker)
 		_unsaved_seconds = 0.0
 	return ok
 
@@ -793,6 +868,11 @@ func bind_world(p_world: SimWorld) -> void:
 		fire_view.name = "FireView"
 		add_child(fire_view)
 	fire_view.setup(sim_world)
+	if industry_smoke == null:
+		industry_smoke = IndustrySmoke.new()
+		industry_smoke.name = "IndustrySmoke"
+		add_child(industry_smoke)
+	industry_smoke.setup(sim_world, building_view)
 	if emergency_view == null:
 		emergency_view = EmergencyView.new()
 		emergency_view.name = "EmergencyView"
@@ -813,7 +893,7 @@ func bind_world(p_world: SimWorld) -> void:
 		ambience.set_world(sim_world)
 	info_view_bar.setup(info_view_overlay)
 	route_overlay.setup(sim_world.terrain)
-	building_info_panel.setup(sim_world, tool_controller)
+	building_info_panel.setup(sim_world, tool_controller, extension_view)
 	problem_icons.setup(sim_world)
 	day_night.setup(sim_world, world_env, sun_light, camera_rig)
 	day_night.set_road_furniture(road_mesh_builder.get_furniture())
@@ -836,6 +916,7 @@ func bind_world(p_world: SimWorld) -> void:
 	camera_rig.start_at(_city_middle(), 95.0 if sim_world.buildings.is_empty() else 300.0)
 	tool_controller.setup(sim_world, camera_rig)
 	toolbar.setup(tool_controller, utility_view)
+	toolbar.set_dock_right(settings.build_dock_right)
 	top_bar.setup(sim_world)
 	budget_panel.setup(sim_world)
 	if transit_panel == null:
@@ -843,7 +924,8 @@ func bind_world(p_world: SimWorld) -> void:
 		transit_panel.name = "TransitPanel"
 		add_child(transit_panel)
 		toolbar.lines_panel_requested.connect(func() -> void: transit_panel.toggle_visible())
-	transit_panel.setup(sim_world)
+	transit_panel.layer = 3  # above the adviser chip, which would cover its header
+	transit_panel.setup(sim_world, toolbar)
 	if traffic_panel == null:
 		traffic_panel = TrafficPanel.new()
 		traffic_panel.name = "TrafficPanel"
@@ -877,16 +959,19 @@ func bind_world(p_world: SimWorld) -> void:
 	guide.setup(sim_world, settings.show_guide)
 	notices.setup(sim_world)
 	advisor_panel.setup(sim_world)
+	advisor_panel.set_build_dock_right(settings.build_dock_right)
 	news_ticker.setup(sim_world, day_night)
 	graph_panel.setup(sim_world)
 	undo_bar.setup(sim_world)
 	plan_bar.setup(sim_world, tool_controller, camera_rig, plan_view)
-	city_map.setup(sim_world, camera_rig)
+	city_map.setup(sim_world, camera_rig, info_view_overlay)
+	info_view_bar.map_toggle = city_map.toggle_map
+	city_map.set_time_mode(settings.time_of_day_mode)
 	camera_bookmarks.setup(camera_rig, sim_world.seed_value)
 	cheat_panel.setup(sim_world, world_host.tools, building_view, camera_rig)
 	demand_panel.setup(sim_world)
 	resign_panel.setup(sim_world, notices)
-	tool_hint.setup(tool_controller)
+	tool_hint.setup(tool_controller, toolbar)
 	world_host.bind(sim_world)
 	_watch_windows()
 	main_menu.close()
@@ -909,11 +994,11 @@ func _city_middle() -> Vector3:
 	return sim_world.terrain.tile_to_world(middle.x, middle.y)
 
 
-## Larger buttons only where the screen can hold them; a small screen keeps the normal size so nothing runs off the edge.
+## Counteract automatic canvas stretch while keeping at least 1280x720 logical space.
 func _apply_ui_scale(s: GameSettings) -> void:
 	var win: Window = get_window()
 	# Changing the scale also counts as a resize, so it is only set when it really differs.
-	var wanted: float = float(mini(s.ui_scale_percent, GameSettings.max_ui_scale(Vector2(win.size)))) / 100.0
+	var wanted: float = GameSettings.interface_content_scale(Vector2(win.size), s.ui_scale_percent)
 	if not is_equal_approx(win.content_scale_factor, wanted):
 		win.content_scale_factor = wanted
 	if not win.size_changed.is_connected(_on_window_resized):
@@ -930,12 +1015,14 @@ func _apply_settings(s: GameSettings, force: bool = false) -> void:
 	var previous: Dictionary = {} if force else _applied_settings
 	_applied_settings = current
 	var time_changed: bool = previous.get("time") != current["time"]
+	if city_map != null and time_changed:
+		city_map.set_time_mode(s.time_of_day_mode)
 	if day_night != null and time_changed:
 		day_night.apply_time_mode(s.time_of_day_mode)
 		day_night.set_cycle_enabled(s.day_night_enabled)
 	graphics.apply(s, force)
 	if previous.get("colour_blind") != current["colour_blind"]:
-		UiTheme.set_colour_blind(s.colour_blind)
+		UiTheme.set_colour_blind(s.colour_blind, not force, self)
 	if previous.get("frosted") != current["frosted"]:
 		UiTheme.set_frosted_panels(bool(current["frosted"]))
 	if previous.get("reduce_motion") != current["reduce_motion"]:
@@ -1012,6 +1099,10 @@ static func seconds_per_day(timing: Dictionary, speed: int) -> float:
 
 
 func _process(delta: float) -> void:
+	if UiTheme.palette_pending():
+		UiTheme.step_palette()
+	if graphics != null:
+		main_menu.set_applying(graphics.is_applying() or UiTheme.palette_pending())
 	var step_sec: float = _step_visual_clock(delta)
 	if _quit_dialog != null:
 		return

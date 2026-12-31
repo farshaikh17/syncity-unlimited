@@ -39,7 +39,7 @@ static func _utilities(assert_fn: Callable) -> void:
 	for a: Dictionary in Advisors.advise(w):
 		text += str(a["text"]) + "\n"
 	assert_fn.call(text.contains("no power"), "Advisors: the utilities adviser reports a building with no power")
-	assert_fn.call(text.contains("Rubbish is piling up"), "Advisors: the utilities adviser reports rubbish piling up")
+	assert_fn.call(text.contains("Garbage is piling up"), "Advisors: the utilities adviser reports rubbish piling up")
 
 
 ## Break health and the environment and check the health and environment advisors.
