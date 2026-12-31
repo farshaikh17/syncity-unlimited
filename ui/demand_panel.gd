@@ -104,7 +104,8 @@ func refresh() -> void:
 	_body.add_child(_summary(d))
 	_body.add_child(HSeparator.new())
 	_body.add_child(_section("City needs"))
-	for row: Dictionary in needs_rows(_world):
+	var needs: Array[Dictionary] = needs_rows(_world)
+	for row: Dictionary in needs:
 		var line: HBoxContainer = HBoxContainer.new()
 		var label: Label = UiTheme.label(str(row["name"]), UiTheme.FONT_EMPHASIS)
 		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -115,7 +116,7 @@ func refresh() -> void:
 		_body.add_child(line)
 	_body.add_child(HSeparator.new())
 	_body.add_child(_section("What people want"))
-	var wants: Array[String] = people_wants(_world)
+	var wants: Array[String] = people_wants(_world, needs)
 	if wants.is_empty():
 		_body.add_child(UiTheme.label("No current unmet-needs warnings.", UiTheme.FONT_SMALL, UiTheme.MUTED))
 	for want: String in wants:
@@ -207,9 +208,13 @@ static func zone_rows(d: DemandModel) -> Array[Dictionary]:
 static func needs_rows(world: SimWorld) -> Array[Dictionary]:
 	var power: Dictionary = world.utilities.get_balance(world, "power_plant")
 	var surplus: int = int(power["supply"]) - int(power["use"])
+	var water: Dictionary = world.utilities.get_balance(world, "water_source")
+	var water_surplus: int = int(water["supply"]) - int(water["use"])
 	var residents: int = 0
 	var water_people: int = 0
-	var homes_without_response: int = 0
+	var homes_without_fire: int = 0
+	var homes_without_police: int = 0
+	var homes_without_either: int = 0
 	for b_v: Variant in world.buildings.values():
 		var b: Dictionary = b_v as Dictionary
 		var n: int = int(b.get("residents", 0))
@@ -219,26 +224,67 @@ static func needs_rows(world: SimWorld) -> Array[Dictionary]:
 		residents += n
 		if world.cheats.unlimited_water or world.lot_has_water(tile):
 			water_people += n
-		if world.coverage_fire_layer.get_value(tile.x, tile.y) <= 0.0 or world.coverage_police_layer.get_value(tile.x, tile.y) <= 0.0:
-			homes_without_response += 1
+		var no_fire: bool = world.coverage_fire_layer.get_value(tile.x, tile.y) <= 0.0
+		var no_police: bool = world.coverage_police_layer.get_value(tile.x, tile.y) <= 0.0
+		homes_without_fire += int(no_fire)
+		homes_without_police += int(no_police)
+		homes_without_either += int(no_fire or no_police)
 	var education: Dictionary = world.services.count_places(world.budget)
 	var children: int = int(world.aging.city_mix().get("children", 0))
 	var seats: int = int(education.get("high_places", 0)) - ceili(world.aging.high_school_demand(children))
+	var school_seats: int = roundi(world.services.sum_bonus("school_places") * world.budget.get_funding("education")) - children
+	var college_seats: int = int(education.get("college_places", 0)) - ceili(float(world.demand_model.pop_total) * float(world.civics.get_part("education").get("college_share", 0.05)))
 	return [
-		{"name": "Power grid", "value": "Unlimited" if world.cheats.unlimited_power else ("%d units surplus" % surplus if surplus >= 0 else "%d units short" % -surplus), "color": UiTheme.GOOD if surplus >= 0 else UiTheme.BAD},
+		{"name": "Power grid", "value": "Unlimited" if world.cheats.unlimited_power else _balance_text(surplus), "color": UiTheme.GOOD if surplus >= 0 or world.cheats.unlimited_power else UiTheme.BAD},
 		{"name": "Water supply", "value": "No residents yet" if residents == 0 else "%d%% residents covered" % roundi(100.0 * water_people / residents), "color": UiTheme.GOOD if residents > 0 and water_people == residents else UiTheme.TEXT},
-		{"name": "Fire & police", "value": "No occupied homes" if residents == 0 else ("%d homes lack reach" % homes_without_response if homes_without_response > 0 else "All homes reached"), "color": UiTheme.WARN if homes_without_response > 0 else UiTheme.TEXT},
-		{"name": "High school", "value": "%d seats open" % seats if seats >= 0 else "%d seats short" % -seats, "color": UiTheme.GOOD if seats >= 0 else UiTheme.WARN},
+		{"name": "Fire & police", "value": _reach_text(residents, homes_without_either), "color": UiTheme.WARN if homes_without_either > 0 else UiTheme.TEXT},
+		_seat_row("High school", seats, "More high school places"),
+		{"name": "Water capacity", "value": "Unlimited" if world.cheats.unlimited_water else _balance_text(water_surplus), "color": UiTheme.GOOD if water_surplus >= 0 or world.cheats.unlimited_water else UiTheme.BAD},
+		{"name": "Fire reach", "value": _reach_text(residents, homes_without_fire), "color": UiTheme.WARN if homes_without_fire > 0 else UiTheme.TEXT, "want": "Fire coverage for more homes" if homes_without_fire > 0 else "", "warning_id": "fire"},
+		{"name": "Police reach", "value": _reach_text(residents, homes_without_police), "color": UiTheme.WARN if homes_without_police > 0 else UiTheme.TEXT, "want": "Police coverage for more homes" if homes_without_police > 0 else "", "warning_id": "police"},
+		_seat_row("School places", school_seats, "More school places"),
+		_seat_row("College places", college_seats, "More college places"),
 	]
 
 
-## Reuse the simulation-backed warning priority; do not invent district names or desires.
-static func people_wants(world: SimWorld) -> Array[String]:
+static func _balance_text(surplus: int) -> String:
+	return "%d units surplus" % surplus if surplus >= 0 else "%d units short" % -surplus
+
+
+static func _reach_text(residents: int, missing: int) -> String:
+	if residents == 0:
+		return "No occupied homes"
+	return "%d homes lack reach" % missing if missing > 1 else ("1 home lacks reach" if missing == 1 else "All homes reached")
+
+
+static func _seat_row(name: String, surplus: int, want: String) -> Dictionary:
+	return {"name": name, "value": "%d seats open" % surplus if surplus >= 0 else "%d seats short" % -surplus, "color": UiTheme.GOOD if surplus >= 0 else UiTheme.WARN, "want": want if surplus < 0 else "", "warning_id": "school"}
+
+
+## Keep the warning system's real priorities first, then use unmet coverage and
+## funded school capacity to fill unused slots. Never invent a wish for an empty city.
+static func people_wants(world: SimWorld, needs: Array[Dictionary] = []) -> Array[String]:
 	var out: Array[String] = []
+	var seen: Dictionary = {}
 	for warning: Dictionary in Notices.find_warnings(world):
-		if str(warning["id"]) in ["debt", "money"]:
+		var id: String = str(warning["id"])
+		if id in ["debt", "money"]:
 			continue
+		if (id == "power" and world.cheats.unlimited_power) or (id == "water" and world.cheats.unlimited_water):
+			continue
+		seen[id] = true
 		out.append(str(warning["title"]))
+		if out.size() == 3:
+			return out
+	if needs.is_empty():
+		needs = needs_rows(world)
+	for row: Dictionary in needs:
+		var want: String = str(row.get("want", ""))
+		var id: String = str(row.get("warning_id", ""))
+		if want.is_empty() or seen.has(id):
+			continue
+		seen[id] = true
+		out.append(want)
 		if out.size() == 3:
 			break
 	return out

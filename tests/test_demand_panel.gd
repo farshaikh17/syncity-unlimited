@@ -43,7 +43,7 @@ static func run(assert_fn: Callable) -> void:
 	var needs: Array[Dictionary] = DemandPanel.needs_rows(w)
 	var power: Dictionary = w.utilities.get_balance(w, "power_plant")
 	var surplus: int = int(power["supply"]) - int(power["use"])
-	assert_fn.call(needs.size() == 4 and needs[0]["value"] == ("%d units surplus" % surplus if surplus >= 0 else "%d units short" % -surplus), "Needs summary shows actual power balance")
+	assert_fn.call(needs.size() == 9 and needs[0]["value"] == ("%d units surplus" % surplus if surplus >= 0 else "%d units short" % -surplus), "Needs summary shows actual power balance")
 	var wants: Array[String] = DemandPanel.people_wants(w)
 	assert_fn.call(wants.size() <= 3 and not wants.is_empty(), "Up to three real priorities from the warning system")
 	assert_fn.call(not panel._show_details, "Compact summary is the default")
@@ -54,6 +54,21 @@ static func run(assert_fn: Callable) -> void:
 	var empty: SimWorld = SimWorld.new(13, 32, 32)
 	var empty_needs: Array[Dictionary] = DemandPanel.needs_rows(empty)
 	assert_fn.call(empty_needs[1]["value"] == "No residents yet" and empty_needs[2]["value"] == "No occupied homes", "An empty city does not advertise invented coverage")
+	# Separate services must not disguise a police gap as a fire gap.
+	var home: Vector2i = Vector2i(12, 12)
+	empty.buildings[1] = {"origin": home, "residents": 12, "water_use": 8}
+	empty.coverage_fire_layer.set_value(home.x, home.y, 50.0)
+	empty.coverage_police_layer.set_value(home.x, home.y, 0.0)
+	var occupied: Array[Dictionary] = DemandPanel.needs_rows(empty)
+	assert_fn.call(occupied[2]["value"] == "1 home lacks reach" and occupied[5]["value"] == "All homes reached" and occupied[6]["value"] == "1 home lacks reach", "Combined and separate service counts distinguish the actual missing reach")
+	var balance: Dictionary = empty.utilities.get_balance(empty, "water_source")
+	assert_fn.call(occupied[4]["value"] == "%d units short" % (int(balance["use"]) - int(balance["supply"])), "Capacity shortage is shown independently of network reach")
+	empty.cheats.unlimited_water = true
+	assert_fn.call(DemandPanel.needs_rows(empty)[4]["value"] == "Unlimited", "Unlimited water is not presented as fabricated capacity")
+	assert_fn.call(DemandPanel.people_wants(empty).has("Police coverage for more homes"), "An actual missing police service fills an unused priority slot")
+	var school: int = int(w.aging.city_mix().get("children", 0))
+	var funded: int = roundi(w.services.sum_bonus("school_places") * w.budget.get_funding("education")) - school
+	assert_fn.call(needs[7]["value"] == ("%d seats open" % funded if funded >= 0 else "%d seats short" % -funded), "School availability uses funded places and the actual age mix")
 	empty.cheats.unlimited_power = true
 	assert_fn.call(DemandPanel.needs_rows(empty)[0]["value"] == "Unlimited", "Power cheat reported honestly instead of a billion-unit surplus")
 	panel.refresh()
