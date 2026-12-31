@@ -114,6 +114,7 @@ func refresh() -> void:
 	_set_amount("Road repairs", -b.last_repair_cost)
 	_set_amount("City staff", -b.last_staff_cost)
 	_set_amount("City rules", -b.last_policy_cost)
+	_set_amount("Heritage buildings", -b.last_heritage_cost)
 	_set_amount("Loan repayments", -b.last_loan_cost)
 	_set_amount("Deals with neighbours", b.last_deal_net)
 	_set_amount("Mega projects", b.last_project_income)
@@ -843,7 +844,7 @@ func _build_money(page: VBoxContainer) -> void:
 	var regular_income: Array[String] = ["Taxes", "Mines, factories and fuel", "Buses, trams and trains", "Highway tolls", "Specialities", "Mega projects", "Loans and shares"]
 	for row_name: String in regular_income:
 		_add_money_row(row_name, _income_rows)
-	for row_name: String in ["Deals with neighbours", "Running costs of departments", "City staff", "Road repairs", "City rules", "Loan repayments"]:
+	for row_name: String in ["Deals with neighbours", "Running costs of departments", "City staff", "Road repairs", "City rules", "Heritage buildings", "Loan repayments"]:
 		_add_money_row(row_name, _cost_rows)
 	_zero_income = _money_label("", 13, true)
 	_income_rows.add_child(_zero_income)

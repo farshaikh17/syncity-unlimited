@@ -175,9 +175,10 @@ static func _level_for(id: String, amount: float) -> int:
 ## Sights bring people, but only if they can get in and like what they find.
 func _visitors(world: SimWorld, per_point: float) -> float:
 	var sights: float = world.services.sum_bonus("attraction") + MegaProjects.shared_attraction(world) + world.events.sights + world.sanctuary.attraction(world.sanctuary_layer) + world.wide.districts.park_attraction()
-	if sights <= 0.0:
+	var old_town: float = float(world.heritage.get_city_totals(world.month_count)["total_monthly_tourists"])
+	if sights <= 0.0 and old_town <= 0.0:
 		return 0.0
-	var visitors: float = sights * per_point * access(world) * comfort(world)
+	var visitors: float = (maxf(0.0, sights) * per_point + old_town) * access(world) * comfort(world)
 	# Visitors come from the people next door (1 in 100 each month) and, with the region's airport, from further away.
 	if world.wide.visitor_pool >= 0 and world.wide.empty_sides.is_empty():
 		# Hotel beds let people from further away come and stay.

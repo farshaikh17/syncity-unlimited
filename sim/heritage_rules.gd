@@ -1,7 +1,7 @@
 class_name HeritageRules
 extends RefCounted
 ## Old buildings the mayor may choose to protect.
-## Not used by the game yet.
+## The game calls step_month from the budget, and the adviser list shows the offer.
 
 # Designer-tunable constants
 const MIN_AGE_MONTHS: int = 360
@@ -33,6 +33,33 @@ var pending_offer: Dictionary = {}
 var last_offer_month: int = -1000000
 var expired_offers_count: int = 0
 
+## The game's monthly step. Offers the best old building, if the time has come. Returns the new offer or {}.
+func step_month(world: SimWorld) -> Dictionary:
+	var month: int = world.month_count
+	expire_stale_offer(month)
+	if not pending_offer.is_empty() or protected_buildings.size() >= MAX_HERITAGE_PER_CITY or month - last_offer_month < OFFER_COOLDOWN_MONTHS or month < MIN_AGE_MONTHS:
+		return {}
+	var best: Dictionary = {}
+	var best_score: float = -1.0
+	for id_v: Variant in world.buildings:
+		var b: Dictionary = world.buildings[id_v] as Dictionary
+		var age: int = month - int(b.get("built_month", month))
+		if age < MIN_AGE_MONTHS or bool(b.get("abandoned", false)):
+			continue
+		var at: Vector2i = b["origin"] as Vector2i
+		var cand: Dictionary = {"building_id": int(id_v), "age_months": age, "x": at.x, "y": at.y, "tier": int(b.get("tier", 1))}
+		# Cheap test first: only a building older than the best so far (plus the most that spread can add) can win.
+		if float(age) / 120.0 + SPREAD_CAP_TILES * SPREAD_WEIGHT <= best_score or not is_eligible_candidate(cand):
+			continue
+		var score: float = _candidate_score(cand)
+		if score > best_score:
+			best_score = score
+			best = cand
+	if best.is_empty():
+		return {}
+	return evaluate_month([best], month)
+
+
 static func _det_roll(month: int, building_id: int) -> float:
 	var x: int = ((month & 0x7FFFFFFF) ^ ((building_id * 2654435761) & 0x7FFFFFFF)) & 0x7FFFFFFF
 	x = ((x * 1103515245) + 12345) & 0x7FFFFFFF
@@ -53,6 +80,12 @@ static func compute_monthly_tourists(tier: int, age_months: int) -> int:
 	var extra_months: int = maxi(0, age_months - MIN_AGE_MONTHS)
 	var extra_decades: int = mini(MAX_AGE_DECADES_BONUS, extra_months / 120)
 	return BASE_MONTHLY_TOURISTS + t * TOURISTS_PER_TIER + extra_decades * TOURISTS_PER_DECADE_OVER_MIN
+
+## The building is gone, so its protection and any open offer for it go too.
+func forget(building_id: int) -> void:
+	protected_buildings.erase(building_id)
+	if int(pending_offer.get("building_id", -1)) == building_id:
+		pending_offer = {}
 
 func is_protected(building_id: int) -> bool:
 	return protected_buildings.has(building_id)
