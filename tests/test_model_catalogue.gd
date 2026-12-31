@@ -96,6 +96,8 @@ static func _test_many(assert_fn: Callable) -> void:
 			for tier: int in range(1, 4):
 				covered = covered and not OwnerBuildingTable.pick(zone, den, tier, "", false, 5).is_empty()
 	assert_fn.call(covered, "Every type, density and wealth still has a model")
+	var baseline: Dictionary = ModelCatalogue.active_ids(found["rows"], limit, 1, ["m0000", "missing"])
+	assert_fn.call(baseline.size() == limit and baseline.has("m0000") and not baseline.has("missing"), "A configured baseline counts toward the model cap; missing models stay excluded")
 	var first: String = OwnerBuildingTable.pick(1, 2, 2, "", false, 41)
 	OwnerBuildingTable.use_catalogue(found)
 	assert_fn.call(first == OwnerBuildingTable.pick(1, 2, 2, "", false, 41), "The same city picks the same model again")

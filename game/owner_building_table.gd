@@ -38,7 +38,8 @@ static func models() -> Array:
 	if _rows.is_empty():
 		var rows: Array = catalogue()["rows"] as Array
 		var limit: int = int((data().get("catalogue", {}) as Dictionary).get("max_models_in_a_city", 90))
-		var active: Dictionary = ModelCatalogue.active_ids(rows, limit, _city_seed)
+		var required: Array = (data().get("catalogue", {}) as Dictionary).get("required_models", []) as Array
+		var active: Dictionary = ModelCatalogue.active_ids(rows, limit, _city_seed, required)
 		for row: Dictionary in rows:
 			if active.has(row["id"]) and not _broken.has(row["id"]):
 				_rows.append(row)
