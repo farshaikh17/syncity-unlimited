@@ -14,14 +14,14 @@ A copy is in Google Drive, folder "Syncity queue", document "SYNCITY RULEBOOK", 
 |---|---|---|
 | ChatGPT (one chat, Style B, every 1.5 hours) | menus, screens, unlock removal, testing and fixing, land, living city | docs/CHATGPT-LIST-2.md |
 | Antigravity online | nothing: its lists moved on 31 December | none |
-| OpenCode | building preview and undo (laptop); no model importing | its prompt |
+| OpenCode | nothing: stopped; its finished work moved to Sakshi's Claude | none |
 | Gemini, three scheduled chats | every look: models, textures, icons | Drive "SYNCITY QUEUE 11" and "SYNCITY LIST" documents |
-| Sakshi's Claude | combining into claude/final, every ag/ branch, then speed, then its older jobs | docs/SAKSHI-LIST.md |
+| Sakshi's Claude | the model importer, combining into claude/final, every ag/ branch, the finished OpenCode work, then speed and its older jobs | docs/SAKSHI-LIST.md |
 | Claude, pull request 731 | region map and main menu | its thread |
 
 ## Look and quality
-- What is approved and rejected: docs/APPROVED-MODELS.md. Follow the approved work; do not invent a new style.
-- The style guide (textures, colours, detail, sizes) will be docs/style-guide/STYLE-GUIDE.md. Gemini is writing it (Drive, Results/STYLE_GUIDE). Once it exists, read it before any visual work.
+- What is approved and rejected: docs/APPROVED-MODELS.md on the `gemini/verdicts` branch (the newest copy; `main` is updated from it). Follow the approved work; do not invent a new style.
+- The style guide (textures, colours, detail, sizes) is docs/STYLE-GUIDE.md on `main`; its reference pictures are in Drive, Results/STYLE_GUIDE. Read it before any visual work.
 - Use the game's own trees (assets/models/owner/trees). Never make simple new ones.
 - A preview must show exactly what is in the model file. Models must look the same in the game.
 - The map is a generic land of coast and river. Mumbai is not the default.

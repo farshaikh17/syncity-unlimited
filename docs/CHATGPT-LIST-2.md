@@ -43,14 +43,14 @@ Having no local Godot and no direct git is normal for you. It never blocks a run
 ### FIRST: build the side menu (Safar approved it, 29 December)
 Build it in the game as in `docs/mockups-approved/side-menu.jpg`: one rail and drawer for every tool, dockable left or right (player's choice, remembered), replacing the bottom tool tray. Every item has a clear picture icon (2-lane, 4-lane, 6-lane, one-way, highway, bridges, roundabout, zones, services and the rest): render them from the game's own models and road pieces; better icons from Gemini can be swapped in later. Keep the approved Needs & Demand drop-down and Space Grotesk; no power and water bars on top. No more mock-ups: show screenshots from the running game, with each menu open. Then carry on with the jobs below, several per run.
 
-**Icons (Safar, 29 December): Gemini's first side menu icons (`x4_side_menu_3d_icons`) are rejected. Do not put them in the game.** Build the menu with the current simple icons as stand-ins, in a way that lets the new ones be dropped in once Safar approves them.
+**Icons (Safar, 29 December): Gemini's first side menu icons (`x4_side_menu_3d_icons`) are rejected. Do not put them in the game.** The later X4B set is approved (see below); use that one.
 
 ### UI owner: you (Safar, 29 December)
 You are the only owner of menus, screens and panels. Work as a professional UI designer on a paid game, not only as a programmer.
 - Fix spacing and padding on every screen. Seen by Safar: in the Mines & Wells menu the `$3,000` price is cut off at the bottom of its card. Nothing may be clipped, touch an edge or overlap, at every window size.
 - Upgrade preview: the floating "Cell Block • $1,200" label is huge and hides the building and runs under the panel. Make it small, fully readable, and clearly highlight where the upgrade will go; after buying, the new part must be easy to spot.
 - Keep one style everywhere: same margins, type sizes, card sizes and close buttons, including the left side panel.
-- The new side menu icons (X4B) are approved. They arrive in `assets/icons/menu_x4b/` with the `oc/approved-buildings` branch; use them when they are there.
+- **Use the approved X4B side menu icons.** They are in `assets/icons/menu_x4b/` on `claude/final` and no code uses them yet. Put them in the side menu and show a screenshot with 👀 LOOK AT THIS.
 - Screenshots for Safar must be sharp and full size (1920x1080 or larger, no blur), and each must say in one line what the screen does.
 
 ### Then: screens
@@ -94,8 +94,8 @@ L7. One shared theme file for colours, fonts and spacing, so an approved design 
 L8. Demand and needs data for the new drop-down: homes, shops, industry, offices, power, water, fire and police, schools, and the top three things people want.
 L9. Building pop-up data for every building type: what it does, cost, upkeep, workers, level, and why it is not growing, in few words.
 L10. Cost preview while dragging roads and zones, with a red state when money is short.
-L11. One de-zone tool, and a confirmation with the refund before a large bulldoze (undo itself belongs to another AI).
-L12. Call rubbish "garbage" everywhere the player can read it, and put coal and other mines on their own menu tab (refusal messages belong to another AI).
+L11. One de-zone tool, and a confirmation with the refund before a large bulldoze (undoing a bulldoze is being brought in by Sakshi's Claude).
+L12. Call rubbish "garbage" everywhere the player can read it, and put coal and other mines on their own menu tab (the coal mine refusal message is being brought in by Sakshi's Claude).
 L13. Notifications list: every warning can be clicked to move the camera to the place; no repeat spam.
 L14. First-city tutorial logic: short steps that tick themselves off, can be skipped and replayed.
 L15. Statistics history for graphs: population, money, happiness, jobs, pollution, traffic, saved with the city.
@@ -128,7 +128,7 @@ T4. Hundreds of models in one city: find and fix errors and missing files. Do no
 T5. Random input test: every tool used on every kind of tile without errors.
 T6. Every button and menu item that does nothing: list them and fix those that are not menu design. Do this with L26, once.
 T7. Model checker: start from `tools/check_models.gd`. Every model has near, mid and far files, sits on the ground, faces the road, has textures and a sensible size; write a report.
-T8. Undo and redo for every tool, with tests. Leave bulldoze to OpenCode if it has it.
+T8. Undo and redo for every tool, with tests.
 T9. Keyboard, mouse and camera faults: stuck keys, clicks passing through panels, camera going under ground.
 T10. Sound faults: missing, doubled or looping sounds; volume settings obeyed.
 T11. Keep the Windows export working: check the export settings and that no file is missing. The last build was 1.53 GB, mostly imported model textures; say what can be made smaller without changing how anything looks.
