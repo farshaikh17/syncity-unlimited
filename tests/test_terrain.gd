@@ -74,6 +74,8 @@ static func _test_water_and_far_views(assert_fn: Callable) -> void:
 	var plane: PlaneMesh = water.mesh as PlaneMesh
 	assert_fn.call(plane.size.x * 0.5 - 512.0 >= 14400.0 and plane.size.y * 0.5 - 512.0 >= 14400.0,
 		"The water reaches beyond the far plane at maximum free zoom")
+	assert_fn.call(water.position.y < terrain.sea_level - 0.05 and water.position.y > terrain.sea_level - 0.2,
+		"Land levelled to sea height is not drawn in the same place as the water, so it cannot flicker")
 	var water_bed: float = view.apron_surface_height(Vector2(514.0, 1282.0))
 	assert_fn.call(water_bed < terrain.sea_level, "Apron decorations can distinguish dry land from the rendered seabed")
 	view.set_region_land(LandGen.new(97, "islands", Vector2i(128, 128)), Vector2i.ZERO)
