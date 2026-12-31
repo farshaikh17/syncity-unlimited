@@ -2,7 +2,7 @@ class_name CommandBus
 extends RefCounted
 ## Central dispatcher for player commands so mutations are deterministic, recorded, and testable.
 
-enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY, PLACE_INTERCHANGE, TRUCK_BAN, BUS_LANE, SET_LANES, WIDEN_ROADS, HOMES, PROJECT, LEND, MISSION, EVENT, RESHAPE, TOLL, FLYOVER, PATH, FOOTBRIDGE, SIDEWALK, SANCTUARY, RESEARCH, FIRE_ADVISOR, HIRE_ADVISOR, WATERFRONT, PLANT_TREES, DISASTER, STAMP_DUTY, BRIDGE_STYLE }
+enum CommandType { PLACE_ROAD, ZONE_AREA, BULLDOZE, PLACE_SERVICE, SET_TAX, SET_POLICY, SET_FUNDING, TAKE_LOAN, SET_DEAL, PLACE_ROUNDABOUT, PLACE_RAMP, TRANSIT, EXTEND, PROMOTE, SET_JUNCTION, FLIP_ONE_WAY, PLACE_INTERCHANGE, TRUCK_BAN, BUS_LANE, SET_LANES, WIDEN_ROADS, HOMES, PROJECT, LEND, MISSION, EVENT, RESHAPE, TOLL, FLYOVER, PATH, FOOTBRIDGE, SIDEWALK, SANCTUARY, RESEARCH, FIRE_ADVISOR, HIRE_ADVISOR, WATERFRONT, PLANT_TREES, DISASTER, STAMP_DUTY, BRIDGE_STYLE, FARM_TYPE }
 
 signal command_dispatched(command: Dictionary)
 ## Just before the handler runs, so a listener can note what is there (the undo history does).
@@ -63,8 +63,15 @@ func bulldoze(rect: Rect2i) -> bool:
 	return dispatch(CommandType.BULLDOZE, {"rect": rect})
 
 
-func place_service(tile: Vector2i, service_id: String) -> bool:
-	return dispatch(CommandType.PLACE_SERVICE, {"tile": tile, "service_id": service_id})
+func place_service(tile: Vector2i, service_id: String, farm_type: String = "") -> bool:
+	var payload: Dictionary = {"tile": tile, "service_id": service_id}
+	if service_id == "farm_estate" and not farm_type.is_empty():
+		payload["farm_type"] = farm_type
+	return dispatch(CommandType.PLACE_SERVICE, payload)
+
+
+func set_farm_type(tile: Vector2i, farm_type: String) -> bool:
+	return dispatch(CommandType.FARM_TYPE, {"tile": tile, "farm_type": farm_type})
 
 
 ## Adds an extension to the public building that stands on this tile.

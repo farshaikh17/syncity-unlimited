@@ -27,6 +27,7 @@ var rail_place: String = "middle" # where the next train line runs, see TransitS
 var transit_stops: Array[Vector2i] = []
 var zone_type: int = Zones.Type.RESIDENTIAL_LOW
 var service_id: String = ""
+var farm_type: String = LivingFarms.DEFAULT_TYPE
 var waterfront_kind: int = WaterfrontSystem.NONE
 ## "single", "row", or "forest" for Mode.PLANT_TREES.
 var tree_mode: String = "single"

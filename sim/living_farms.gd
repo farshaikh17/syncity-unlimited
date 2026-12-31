@@ -1,8 +1,63 @@
 class_name LivingFarms
 extends RefCounted
 ## Seasonal stages, working months, modest earnings and nearby shop bonus for farms.
-## Note: sim/crop_seasons.gd is not present on this branch, so LivingFarms owns the
-## 5-stage seasonal cycle (bare, sown, green, ripe, harvested) directly.
+## Old farms use the original five-stage cycle; selected types can use their
+## existing crop calendars, without inventing new prices or yields.
+
+const TYPES: Dictionary = {
+	"wheat": "Wheat",
+	"vegetables": "Vegetables",
+	"rice": "Rice paddy",
+	"orchards": "Orchard",
+	"vineyard": "Vineyard",
+	"dairy": "Dairy",
+}
+const DEFAULT_TYPE: String = "wheat"
+
+
+static func farm_at(world: SimWorld, tile: Vector2i) -> Dictionary:
+	if not Rect2i(0, 0, world.width, world.height).has_point(tile):
+		return {}
+	var index: int = tile.y * world.width + tile.x
+	var uid: int = world.utilities.tile_to_utility[index]
+	var site: Dictionary = world.utilities.utility_buildings.get(uid, {})
+	if str(site.get("def_id", "")) == "farm_estate":
+		return site
+	var bid: int = world.tile_to_building[index]
+	site = world.buildings.get(bid, {})
+	if int(site.get("zone_cat", Zones.Category.NONE)) == Zones.Category.INDUSTRIAL and DemandModel.kind_of(site, Zones.Category.INDUSTRIAL) == "farming":
+		return site
+	return {}
+
+
+static func set_type(world: SimWorld, tile: Vector2i, farm_type: String) -> bool:
+	if not TYPES.has(farm_type):
+		return false
+	var site: Dictionary = farm_at(world, tile)
+	if site.is_empty() or str(site.get("farm_type", "")) == farm_type:
+		return false
+	site["farm_type"] = farm_type
+	if str(site.get("def_id", "")) == "farm_estate":
+		world.utilities_changed.emit()
+	else:
+		world.building_state_changed.emit(int(site["id"]))
+	return true
+
+
+## Use the existing climate/crop calendars where available. Other types and
+## old saves keep the generic cycle until their own rules are supplied.
+static func stage_for_type(world: SimWorld, farm_type: String) -> int:
+	if not CropSeasons.is_valid_crop(farm_type):
+		return stage_for_world(world)
+	var climate: String = world.wide.climate
+	if not CropSeasons.is_valid_climate(climate):
+		climate = CropSeasons.DEFAULT_CLIMATE
+	match str(CropSeasons.get_state(farm_type, world.month_count, climate)["stage"]):
+		CropSeasons.STAGE_SOWN: return Stage.SOWN
+		CropSeasons.STAGE_GROWING: return Stage.GREEN
+		CropSeasons.STAGE_RIPE: return Stage.RIPE
+		CropSeasons.STAGE_HARVESTED: return Stage.HARVESTED
+		_: return Stage.BARE
 
 enum Stage {
 	BARE = 0,
@@ -69,6 +124,7 @@ static func collect_farms(world: SimWorld) -> Array[Dictionary]:
 				"origin": site["origin"] as Vector2i,
 				"size": site["size"] as Vector2i,
 				"source": "utility",
+				"farm_type": str(site.get("farm_type", "")),
 			})
 	for b_v: Variant in world.buildings.values():
 		var b: Dictionary = b_v as Dictionary
@@ -83,6 +139,7 @@ static func collect_farms(world: SimWorld) -> Array[Dictionary]:
 			"origin": b["origin"] as Vector2i,
 			"size": b["size"] as Vector2i,
 			"source": "zoned",
+			"farm_type": str(b.get("farm_type", "")),
 		})
 	return out
 
@@ -107,12 +164,11 @@ static func monthly_income(world: SimWorld) -> int:
 		return 0
 	var cfg: Dictionary = world.tuning.get("living_farms", {}) as Dictionary
 	var per_tile: float = float(cfg.get("income_per_farm_tile", DEFAULT_INCOME_PER_TILE))
-	var mult: float = income_multiplier(stage_for_world(world))
-	var total_tiles: int = 0
+	var total: float = 0.0
 	for f: Dictionary in farms:
 		var sz: Vector2i = f["size"] as Vector2i
-		total_tiles += maxi(1, sz.x * sz.y)
-	return maxi(1, roundi(float(total_tiles) * per_tile * mult))
+		total += float(maxi(1, sz.x * sz.y)) * per_tile * income_multiplier(stage_for_type(world, str(f["farm_type"])))
+	return maxi(1, roundi(total))
 
 
 ## Small capped commercial desirability bonus for shops located near active farms.

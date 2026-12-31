@@ -135,9 +135,6 @@ func rebuild() -> void:
 	var crop_colors: PackedColorArray = PackedColorArray()
 
 	var ts: float = sim_world.terrain.tile_size
-	var stage_base_col: Color = _base_color_for_stage(_current_stage)
-	var stage_crop_col: Color = _crop_color_for_stage(_current_stage)
-	var crop_h: float = _crop_height_for_stage(_current_stage)
 
 	var prev_by_id: Dictionary = {}
 	for st: Dictionary in _tractor_states:
@@ -145,6 +142,10 @@ func rebuild() -> void:
 	var next_tractors: Array[Dictionary] = []
 
 	for f: Dictionary in _farms:
+		var stage: int = LivingFarms.stage_for_type(sim_world, str(f.get("farm_type", "")))
+		var stage_base_col: Color = _base_color_for_stage(stage)
+		var stage_crop_col: Color = _crop_color_for_stage(stage)
+		var crop_h: float = _crop_height_for_stage(stage)
 		var orig: Vector2i = f["origin"] as Vector2i
 		var sz: Vector2i = f["size"] as Vector2i
 		var fid: String = str(f["id"])

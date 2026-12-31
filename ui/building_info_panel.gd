@@ -10,6 +10,9 @@ var _sim_world: SimWorld
 var _panel: PanelContainer
 var _title_label: Label
 var _body_label: Label
+var _farm_options: VBoxContainer
+var _farm_choice: OptionButton
+var _farm_stage: Label
 var _stop_label: Label
 var _picture: CardPicture
 var _rows: GridContainer
@@ -68,6 +71,7 @@ func inspect_tile(tile: Vector2i) -> void:
 			_hide()
 		return
 	_show(tile, str(q["title"]))
+	_show_farm(tile)
 	_show_stop(tile)
 	if int(q["kind"]) == Query.Kind.ROAD:
 		_show_road(tile, q)
@@ -155,6 +159,7 @@ func _inspect_public_building(tile: Vector2i) -> bool:
 	else:
 		return false
 	_show(tile, str(def.get("name", "")))
+	_show_farm(tile)
 	_body_label.visible = true
 	_picture.show_id(def_id)
 	_picture.visible = _picture.has_picture()
@@ -171,6 +176,22 @@ func _inspect_public_building(tile: Vector2i) -> bool:
 	if _controller != null:
 		_controller.show_reach_of(tile)
 	return true
+
+
+func _show_farm(tile: Vector2i) -> void:
+	var site: Dictionary = LivingFarms.farm_at(_sim_world, tile)
+	if site.is_empty():
+		return
+	_farm_options.visible = true
+	var type: String = str(site.get("farm_type", ""))
+	_farm_choice.select(0)
+	for index: int in range(1, _farm_choice.item_count):
+		if str(_farm_choice.get_item_metadata(index)) == type:
+			_farm_choice.select(index)
+			break
+	_farm_stage.text = "Season: %s. Farms use the shared crop market." % LivingFarms.stage_name(LivingFarms.stage_for_type(_sim_world, type)).capitalize()
+	if type in ["vineyard", "dairy"]:
+		_farm_stage.text += " This type uses the general farm season for now."
 
 
 ## Running cost and what the building offers, with its extensions counted in.
@@ -231,6 +252,7 @@ func _show(tile: Vector2i, title: String) -> void:
 	_panel.visible = true
 	_shrink_later()
 	_body_label.visible = false
+	_farm_options.visible = false
 	_stop_label.visible = false
 	_extensions.visible = false
 	_clear_upgrade_preview()
@@ -336,6 +358,24 @@ func _build_ui() -> void:
 	_body_label = UiTheme.label("", 14)
 	_body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(_body_label)
+	_farm_options = VBoxContainer.new()
+	_farm_options.add_child(UiTheme.label("Farm type", 13, UiTheme.MUTED))
+	_farm_choice = OptionButton.new()
+	_farm_choice.add_item("Existing mixed farm")
+	_farm_choice.set_item_metadata(0, "")
+	_farm_choice.set_item_disabled(0, true)
+	for id: String in LivingFarms.TYPES:
+		_farm_choice.add_item(str(LivingFarms.TYPES[id]))
+		_farm_choice.set_item_metadata(_farm_choice.item_count - 1, id)
+	_farm_choice.item_selected.connect(func(index: int) -> void:
+		if _sim_world.command_bus.set_farm_type(_selected_tile, str(_farm_choice.get_item_metadata(index))):
+			inspect_tile(_selected_tile))
+	_farm_options.add_child(_farm_choice)
+	_farm_stage = UiTheme.label("", 13, UiTheme.MUTED)
+	_farm_stage.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_farm_options.add_child(_farm_stage)
+	_farm_options.visible = false
+	vbox.add_child(_farm_options)
 	_rows = GridContainer.new()
 	_rows.columns = 2
 	_rows.add_theme_constant_override("h_separation", 12)

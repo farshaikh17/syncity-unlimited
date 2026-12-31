@@ -356,7 +356,7 @@ func _place_building(service_id: String, tile: Vector2i) -> bool:
 	var bounds: Rect2i = Rect2i(0, 0, sim_world.width, sim_world.height)
 	var spot: Array[Vector2i] = _building_tiles(tile, def, bounds)
 	var kind: String = str(def.get("kind", ""))
-	var ok: bool = sim_world.command_bus.place_service(tile, service_id)
+	var ok: bool = sim_world.command_bus.place_service(tile, service_id, tool_state.farm_type if service_id == "farm_estate" else "")
 	if ok and not spot.is_empty() and not _touches_network(spot, kind):
 		left_unconnected.emit(str(def.get("name", "This building")) + " is not connected", _unconnected_text(kind))
 	return ok

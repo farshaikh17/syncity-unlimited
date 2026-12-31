@@ -307,6 +307,8 @@ var _rail_options: RailOptions
 var _reshape_options: ReshapeOptions
 var _tree_options: TreeOptions
 var _zone_options: ZoneOptions
+var _farm_options: HBoxContainer
+var _farm_type_choice: OptionButton
 var _options_panel: PanelContainer
 var _syncing: bool = false
 ## The cards are tucked away while the player draws, so they do not cover the land.
@@ -430,6 +432,7 @@ func open_category(id: String) -> void:
 	_reshape_options.visible = false
 	_tree_options.visible = false
 	_zone_options.visible = zones
+	_farm_options.visible = false
 	if zones:
 		_zone_options.setup(_tool_controller.sim_world)
 	if id == "roads" and _tool_controller != null:
@@ -624,6 +627,18 @@ func _build_ui() -> void:
 	_tree_options = TreeOptions.new()
 	_tree_options.visible = false
 	opt_body.add_child(_tree_options)
+	_farm_options = HBoxContainer.new()
+	_farm_options.add_child(UiTheme.label("Farm type", 13, UiTheme.MUTED))
+	_farm_type_choice = OptionButton.new()
+	for id: String in LivingFarms.TYPES:
+		_farm_type_choice.add_item(str(LivingFarms.TYPES[id]))
+		_farm_type_choice.set_item_metadata(_farm_type_choice.item_count - 1, id)
+	_farm_type_choice.item_selected.connect(func(index: int) -> void:
+		if _tool_controller != null:
+			_tool_controller.tool_state.farm_type = str(_farm_type_choice.get_item_metadata(index)))
+	_farm_options.add_child(_farm_type_choice)
+	_farm_options.visible = false
+	opt_body.add_child(_farm_options)
 	_options_panel.visible = false
 	_options_scroll.add_child(_options_panel)
 	_options_panel.minimum_size_changed.connect(_fit_options.call_deferred)
@@ -1139,6 +1154,10 @@ func _select_card(btn: Button) -> void:
 		return
 	var item: Dictionary = _cards[btn] as Dictionary
 	var state: ToolState = _tool_controller.tool_state
+	if _farm_options.visible:
+		_farm_options.visible = false
+		_zone_options.visible = _open_category in ["homes", "shops", "industry"]
+		_options_panel.visible = _zone_options.visible
 	if item.has("panel"):
 		btn.set_pressed_no_signal(false)
 		_paint_cards()
@@ -1222,6 +1241,18 @@ func _select_card(btn: Button) -> void:
 		state.service_id = str(item["service"])
 		var world: SimWorld = _tool_controller.sim_world
 		_set_mode(ToolState.Mode.UTILITY if world != null and world.utilities.has_def(state.service_id) else ToolState.Mode.SERVICE)
+		if state.service_id == "farm_estate":
+			_road_options.visible = false
+			_rail_options.visible = false
+			_reshape_options.visible = false
+			_tree_options.visible = false
+			_zone_options.visible = false
+			_farm_options.visible = true
+			_options_panel.visible = true
+			for index: int in range(_farm_type_choice.item_count):
+				if str(_farm_type_choice.get_item_metadata(index)) == state.farm_type:
+					_farm_type_choice.select(index)
+					break
 
 
 func _set_mode(mode: ToolState.Mode) -> void:

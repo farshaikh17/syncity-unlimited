@@ -306,6 +306,8 @@ func _init(p_seed: int = 1, p_width: int = -1, p_height: int = -1, p_tuning_path
 		return true)
 	command_bus.register_handler(CommandBus.CommandType.BRIDGE_STYLE, func(payload: Dictionary) -> bool:
 		return BridgeTypes.retrofit(self, payload["tile"] as Vector2i, str(payload["style"])))
+	command_bus.register_handler(CommandBus.CommandType.FARM_TYPE, func(payload: Dictionary) -> bool:
+		return LivingFarms.set_type(self, payload["tile"] as Vector2i, str(payload["farm_type"])))
 	wide.setup(self)
 
 
@@ -911,6 +913,9 @@ func _has_zoning(rect: Rect2i) -> bool:
 func _handle_place_service(payload: Dictionary) -> bool:
 	var tile: Vector2i = payload.get("tile", Vector2i(-1, -1)) as Vector2i
 	var service_id: String = str(payload.get("service_id", ""))
+	var farm_type: String = str(payload.get("farm_type", ""))
+	if service_id == "farm_estate" and not farm_type.is_empty() and not LivingFarms.TYPES.has(farm_type):
+		return _fail_action("Choose a valid farm type.")
 	if (service_id == "casino" or service_id == "casino_resort") and not bool(options.casinos):
 		return _fail_action("Casinos are switched off in City Options")
 	var problem: String = get_placement_problem(service_id, tile)
@@ -920,6 +925,9 @@ func _handle_place_service(payload: Dictionary) -> bool:
 		var cost: int = utilities.place_utility(tile, service_id, self)
 		if cost < 0:
 			return false
+		if service_id == "farm_estate" and not farm_type.is_empty():
+			var farm: Dictionary = LivingFarms.farm_at(self, tile)
+			farm["farm_type"] = farm_type
 		funds -= cost + deposits.take_materials(self, utilities.get_def(service_id))
 		_clear_lots_under(tile, utilities.get_def(service_id))
 		utilities.recompute(self)
