@@ -2,11 +2,20 @@
 
 **Read `docs/RULEBOOK.md` first, every run.**
 
+## ⛔ STOP: DO THIS BEFORE ANYTHING ELSE ⛔
+**Your next run does ONE job: the three-screen sample of the premium look. Start no other job, fix nothing else, until Safar has seen it.**
+1. Merge `claude/final` into `gpt/style-b` (Sakshi's Claude has merged your branch there, so do this now).
+2. Read `docs/UI-PREMIUM.md`. Build the shared theme with dark mode and light mode.
+3. Restyle only the main menu, the playing screen with one build menu open, and one pop-up.
+4. Put real screenshots from the running game, both modes, at 1920x1080 and 1366x768, in the chat under a line starting 👀 LOOK AT THIS, with one sentence on what to decide.
+
+At the top of your end-of-run report write either "SAMPLE SENT" or "SAMPLE NOT SENT" and why. If you cannot take screenshots, say so in that line and still push the theme. No pull request work, wording fix or speed fix counts until this is done. Only after sending it, and while waiting for Safar, go on with the other jobs below.
+
 **The new look is approved (31 December): it is your first job.** See "FIRST: the premium look" below and `docs/UI-PREMIUM.md`. This wins over any styling instruction further down.
 
 **One chat (31 December).** You are the Style B chat, running every 1.5 hours, and the only ChatGPT schedule. The land and maps jobs from `docs/CHATGPT-LIST-4.md` are now in this list. Work on branch `gpt/style-b` with one draft pull request (618).
 
-**Once Sakshi's Claude has merged `gpt/style-b` into `claude/final`, merge `claude/final` into your branch before going on.** Jobs that need code found only in `claude/final` need that merge first.
+**Sakshi's Claude has merged `gpt/style-b` into `claude/final`: merge `claude/final` into your branch, and again whenever it changes.**
 
 **Safar, 28 December (late): technical work only.** Gemini designs every look (models, textures, screens, icons). Do not design visuals yourself; build the technical parts and wire in designs and models Safar has approved (`docs/APPROVED-MODELS.md`, `docs/mockups-approved/`). Approved models are connected to the game automatically; do not import them.
 
@@ -36,7 +45,7 @@ Having no local Godot and no direct git is normal for you. It never blocks a run
 3. Testing and fixing (Part 3).
 4. The rest of the land jobs (Part 4).
 
-**Not yours:** the region map and main menu (pull request 731, branch `claude/project-thread-pzx4kn`), and every `ag/` branch with its conflicts and failing tests (Sakshi's Claude). Speed is Sakshi's Claude's too. Living city jobs 15 to 24 are Antigravity's again (`docs/ANTIGRAVITY-LIST-A.md`, branches `ag2/`). The model checker is Gemini's.
+**Not yours:** the region map and main menu (pull request 731, branch `claude/project-thread-pzx4kn`), and every `ag/` branch with its conflicts and failing tests (Sakshi's Claude). Speed is Antigravity's. Living city jobs 15 to 24 are Antigravity's again (`docs/ANTIGRAVITY-LIST-A.md`, branches `ag2/`). The model checker is Gemini's.
 
 ## FIRST: the premium look (Safar approved it, 31 December)
 Follow `docs/UI-PREMIUM.md` exactly. Both of Gemini's looks are approved: dark mode and light mode, switchable in Settings and remembered. What matters most to Safar is the feel in the running game: spacing, buttons and layout that look premium, not the colours alone.
@@ -47,7 +56,7 @@ The approved side menu layout and the X4B icons stay. The region map's code stay
 
 ## Part 1: unfinished menu and screen jobs
 
-### FIRST: build the side menu (Safar approved it, 29 December)
+### After the sample: the side menu (Safar approved it, 29 December; check what is already built)
 Build it in the game as in `docs/mockups-approved/side-menu.jpg`: one rail and drawer for every tool, dockable left or right (player's choice, remembered), replacing the bottom tool tray. Every item has a clear picture icon (2-lane, 4-lane, 6-lane, one-way, highway, bridges, roundabout, zones, services and the rest): render them from the game's own models and road pieces; better icons from Gemini can be swapped in later. Keep the approved Needs & Demand drop-down (fonts: `docs/UI-PREMIUM.md`); no power and water bars on top. No more mock-ups: show screenshots from the running game, with each menu open. Then carry on with the jobs below, several per run.
 
 **Icons (Safar, 29 December): Gemini's first side menu icons (`x4_side_menu_3d_icons`) are rejected. Do not put them in the game.** The later X4B set is approved (see below); use that one.
@@ -66,7 +75,7 @@ From `docs/PLAYTEST-2.md`, items 9, 11, 12, 14 to 21, 24 and 25 are yours.
 N1. Build-menu icons made from the real 3D models, so each button shows what will be built.
 N2. Hide every unfinished feature and building from the player until it works.
 
-### First: the earlier chat's open jobs
+### Then: the earlier chat's open jobs
 A. Everything in `docs/CHATGPT-JOBS.md` (bridges and transport, street lamps, Parks menu sports), on the branches it names.
 B. Then these menu jobs on `gpt/style-b` (pull request 618): trade page; ticket prices with expected riders and money; save and load page with pictures; controls page and small-screen check; city news and renaming; a walk through every screen as a new player.
 
