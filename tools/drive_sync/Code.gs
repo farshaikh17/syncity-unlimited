@@ -21,8 +21,8 @@
  *   (only when both <id>_near.glb and <id>_far.glb are present in that folder).
  * - Reads the GitHub key from Script Properties ("GITHUB_TOKEN"), never from code.
  * - Can run on a timer and automatically pauses + resumes before Google's 6-minute limit.
- * - Drive scan is RESUMABLE: saves its folder-queue cursor and partial items so
- *   a long scan can complete across multiple 4.5-minute runs.
+ * - Uploads folder by folder and saves only the folders still to visit, so a
+ *   long pass continues across runs.
  */
 
 
@@ -62,6 +62,11 @@ var CONFIG = {
   MAX_RUN_MS: 270000,
   // Delay before automatic continuation run when pausing for time limit.
   RESUME_DELAY_MS: 60000,
+  SAFETY_RESUME_MS: 8 * 60 * 1000,
+  // After repeated upload failures (GitHub rate limit) wait before trying again.
+  FAILURE_RESUME_MS: 60 * 60 * 1000,
+  // Google allows about 90 minutes of timer runs a day, so the hourly timer starts a full pass less often.
+  FULL_PASS_GAP_MS: 3 * 60 * 60 * 1000,
   // Safety cap for a single binary upload through UrlFetchApp (~35 MB raw -> ~47 MB base64).
   MAX_FILE_BYTES: 35 * 1024 * 1024,
 
@@ -422,8 +427,9 @@ var LEGACY_PROSE_REJECTIONS = [
  * Main sync function. Safe to run manually or on a time-based trigger.
  * Automatically pauses and schedules a continuation if nearing Google's 6-min limit.
  */
-function syncApprovedModels() {
-  return runSync_({ dryRun: false });
+function syncApprovedModels(event) {
+  // Timer runs pass an event; a press of Run does not and always scans.
+  return runSync_({ dryRun: false, fromTimer: Boolean(event) });
 }
 
 
@@ -568,275 +574,264 @@ function runSync_(options) {
     );
 
 
-    // 4. Load resume queue or build a fresh list of approved Drive items.
-    //    This now supports RESUMABLE DISCOVERY: if the Drive scan times out,
-    //    it saves its folder-queue cursor and partial items, then continues
-    //    on the next run.
+    // 4. Walk the Drive folders one at a time. Each folder's missing models are
+    //    uploaded as soon as they are found, so the only saved progress is the
+    //    list of folders still to visit.
     var props = PropertiesService.getScriptProperties();
-    var resumeState = dryRun ? null : loadResumeState_(props);
-    var workItems;
-    var cursorIndex = 0;
-    var discoveryComplete = false;
+    var state = dryRun ? null : loadState_(props);
+    if (!dryRun) removeLegacyState_(props);
 
-
-    if (resumeState && resumeState.phase === 'discovery' && Array.isArray(resumeState.items)) {
-      // Resume a previously interrupted Drive scan.
-      var discoveryResult = discoverApprovedWorkItemsResumable_(rules, startMs, resumeState);
-      workItems = discoveryResult.items;
-      discoveryComplete = discoveryResult.complete;
-      if (!discoveryComplete) {
-        stats.pausedForTimeLimit = true;
-        if (!dryRun) {
-          saveResumeState_(props, {
-            phase: 'discovery',
-            items: workItems,
-            folderQueue: discoveryResult.folderQueue,
-            queueIndex: discoveryResult.queueIndex,
-            resultsFolderIndex: discoveryResult.resultsFolderIndex,
-            seenDestPaths: discoveryResult.seenDestPaths,
-            savedAt: new Date().toISOString()
-          });
-          scheduleResumeTrigger_(props);
-        }
-        Logger.log(
-          'Time limit approached during Drive scan (resumed). ' +
-          'Progress: ' + discoveryResult.queueIndex + '/' + discoveryResult.folderQueue.length +
-          ' folders. Saved and scheduled retry.'
-        );
+    if (!state) {
+      var lastFull = Number(props.getProperty(PASS_DONE_KEY) || 0);
+      if (options.fromTimer && !stats.pendingVerdictsAdded && Date.now() - lastFull < CONFIG.FULL_PASS_GAP_MS) {
+        Logger.log('The last full pass finished recently and found its way to the end. Waiting.');
         return stats;
       }
-      Logger.log('Resumed Drive scan completed. Discovered ' + workItems.length + ' approved candidate file(s).');
-    } else if (resumeState && Array.isArray(resumeState.items)) {
-      // Legacy resume state (upload/metadata phase only) - use as-is.
-      workItems = resumeState.items;
-      cursorIndex = resumeState.nextIndex || 0;
-      discoveryComplete = true;
-      Logger.log('Resuming previous run at item ' + cursorIndex + ' of ' + workItems.length + '.');
+      state = { queue: startingQueue_(), done: [], added: 0, errors: 0 };
+      Logger.log('Starting a new pass over the Drive folders.');
     } else {
-      // Fresh run: start discovery from scratch.
-      var discoveryResult = discoverApprovedWorkItemsResumable_(rules, startMs, null);
-      workItems = discoveryResult.items;
-      discoveryComplete = discoveryResult.complete;
-      if (!discoveryComplete) {
-        stats.pausedForTimeLimit = true;
-        if (!dryRun) {
-          saveResumeState_(props, {
-            phase: 'discovery',
-            items: workItems,
-            folderQueue: discoveryResult.folderQueue,
-            queueIndex: discoveryResult.queueIndex,
-            resultsFolderIndex: discoveryResult.resultsFolderIndex,
-            seenDestPaths: discoveryResult.seenDestPaths,
-            savedAt: new Date().toISOString()
-          });
-          scheduleResumeTrigger_(props);
-        }
-        Logger.log(
-          'Time limit approached during initial Drive scan. ' +
-          'Progress: ' + discoveryResult.queueIndex + '/' + discoveryResult.folderQueue.length +
-          ' folders. Saved progress and scheduled resume.'
-        );
-        return stats;
-      }
-      Logger.log('Discovered ' + workItems.length + ' approved candidate file(s) in Drive.');
+      Logger.log('Resuming: ' + state.queue.length + ' folder(s) left.');
     }
 
-
-    // Collect all zone building candidates across the full queue.
-    var zoneModelCandidates = {};
-    for (var z = 0; z < workItems.length; z++) {
-      if (workItems[z].catalogue) {
-        registerZoneCandidate_(zoneModelCandidates, workItems[z]);
-      }
+    // Safety net: if Google kills this run, a later run still picks up the saved queue.
+    if (!dryRun) {
+      saveState_(props, state);
+      scheduleResumeTrigger_(props, CONFIG.SAFETY_RESUME_MS);
     }
 
+    var zipsDone = loadDoneZips_(props);
+    var run = { token: token, rules: rules, inventory: existingState, dryRun: dryRun, stats: stats, startMs: startMs, zipsDone: zipsDone, failuresInARow: 0 };
+    var head = 0;
+    var finishedFolder = true;
+    var sinceSave = 0;
 
-    // UPLOAD PHASE: iterate through workItems from cursorIndex.
-    for (var i = cursorIndex; i < workItems.length; i++) {
-      if (isTimeAlmostUp_(startMs)) {
-        stats.pausedForTimeLimit = true;
-        if (!dryRun) {
-          saveResumeState_(props, {
-            phase: 'upload',
-            items: workItems,
-            nextIndex: i,
-            savedAt: new Date().toISOString()
-          });
-          scheduleResumeTrigger_(props);
+    try {
+      while (head < state.queue.length) {
+        if (isTimeAlmostUp_(startMs)) break;
+        finishedFolder = processFolder_(run, state, state.queue[head]);
+        if (!finishedFolder) break;
+        head++;
+        state.done = [];
+        if (++sinceSave >= 20 && !dryRun) {
+          saveState_(props, { queue: state.queue.slice(head), done: [] });
+          sinceSave = 0;
         }
-        Logger.log(
-          'Approaching Google time limit at item ' + i + '/' + workItems.length +
-          '. Saved progress and scheduled resume.'
-        );
-        return stats;
       }
-
-
-      var item = workItems[i];
-      var destPath = item.destPath;
-
-
-      // Re-check live rejection rules even on resumed slices so newly rejected items never upload.
-      if (isRejectedByRules_(rules, item.sourceFolder || '', item.fileName)) {
-        stats.skippedRejected++;
-        Logger.log('SKIP (rejected by live docs/APPROVED-MODELS.md): ' + item.fileName);
-        continue;
-      }
-
-
-      // Cross-branch, folder-agnostic dedup check.
-      var existingMatch = findExistingGlb_(token, existingState, destPath, item.fileName);
-      if (existingMatch) {
-        stats.skippedExisting++;
-        if (dryRun) {
-          Logger.log('[DRY RUN] SKIP (already on ' + existingMatch + '): ' + item.fileName);
+    } finally {
+      // Runs on a pause and on an unexpected error alike.
+      state.queue = state.queue.slice(head);
+      if (!dryRun) {
+        saveDoneZips_(props, zipsDone);
+        if (state.queue.length) {
+          try {
+            saveState_(props, state);
+          } finally {
+            scheduleResumeTrigger_(props, run.failuresInARow >= 5 ? CONFIG.FAILURE_RESUME_MS : CONFIG.RESUME_DELAY_MS);
+          }
         }
-        continue;
-      }
-
-
-      var blob = loadWorkItemBlob_(item);
-      if (!blob) {
-        stats.errors++;
-        Logger.log('ERROR: Could not read Drive file for ' + destPath + ' (fileId=' + item.fileId + ')');
-        continue;
-      }
-
-
-      var bytes = blob.getBytes();
-      if (bytes.length > CONFIG.MAX_FILE_BYTES) {
-        stats.skippedTooLarge++;
-        Logger.log(
-          'SKIP (too large for Apps Script upload): ' + destPath +
-          ' (' + Math.round(bytes.length / (1024 * 1024)) + ' MB)'
-        );
-        continue;
-      }
-
-
-      if (dryRun) {
-        Logger.log('[DRY RUN] Would upload GLB: ' + destPath + ' (' + bytes.length + ' bytes)');
-        stats.uploadedGlbs++;
-        markUploadedGlb_(existingState, destPath, item.fileName);
-        continue;
-      }
-
-
-      var base64Content = Utilities.base64Encode(bytes);
-      var ok = putFileToGitHub_(
-        token,
-        destPath,
-        base64Content,
-        'Add approved model ' + item.fileName + ' from Google Drive'
-      );
-      if (ok) {
-        stats.uploadedGlbs++;
-        markUploadedGlb_(existingState, destPath, item.fileName);
-        Logger.log('Uploaded: ' + destPath);
-      } else {
-        stats.errors++;
       }
     }
 
-
-    // 5. Write <id>.model.json description files for approved zone buildings
-    //    (only if not already on ANY dedup branch and both near & far GLBs exist on drive/models).
-    var modelKeys = Object.keys(zoneModelCandidates);
-    for (var m = 0; m < modelKeys.length; m++) {
-      if (isTimeAlmostUp_(startMs)) {
-        stats.pausedForTimeLimit = true;
-        if (!dryRun) {
-          saveResumeState_(props, {
-            phase: 'metadata',
-            items: workItems,
-            nextIndex: workItems.length,
-            metaIndex: m,
-            savedAt: new Date().toISOString()
-          });
-          scheduleResumeTrigger_(props);
-        }
-        Logger.log('Approaching time limit while writing .model.json files. Scheduled resume.');
-        return stats;
-      }
-
-
-      var cand = zoneModelCandidates[modelKeys[m]];
-      var metaFileName = cand.modelId + '.model.json';
-      var metaPath = cand.folderPath + '/' + metaFileName;
-
-
-      if (isRejectedByRules_(rules, '', cand.modelId + '_near.glb')) {
-        continue;
-      }
-
-
-      if (findExistingMeta_(token, existingState, metaPath, metaFileName)) {
-        continue;
-      }
-
-
-      var nearPath = cand.folderPath + '/' + cand.modelId + '_near.glb';
-      var farPath = cand.folderPath + '/' + cand.modelId + '_far.glb';
-      var hasNear = pathExistsOnTargetBranch_(token, existingState, nearPath);
-      var hasFar = pathExistsOnTargetBranch_(token, existingState, farPath);
-
-
-      if (!hasNear || !hasFar) {
-        // Do not emit an orphaned .model.json if GLBs were skipped (already on another branch)
-        // or if near/far pair is incomplete on drive/models.
-        var nearElsewhere = existingState.glbBasenames[(cand.modelId + '_near.glb').toLowerCase()];
-        if (!nearElsewhere) {
-          stats.skippedIncompleteZone++;
-          Logger.log(
-            'SKIP .model.json (missing near or far GLB): ' + metaPath +
-            ' (near=' + hasNear + ', far=' + hasFar + ')'
-          );
-        }
-        continue;
-      }
-
-
-      validateCatalogueJson_(cand.catalogue);
-      var jsonText = JSON.stringify(cand.catalogue, null, 2) + '\n';
-
-
-      if (dryRun) {
-        Logger.log('[DRY RUN] Would create catalogue file: ' + metaPath + ' -> ' + JSON.stringify(cand.catalogue));
-        stats.uploadedMeta++;
-        markUploadedMeta_(existingState, metaPath, metaFileName);
-        continue;
-      }
-
-
-      var metaBase64 = Utilities.base64Encode(Utilities.newBlob(jsonText, 'application/json').getBytes());
-      var metaOk = putFileToGitHub_(
-        token,
-        metaPath,
-        metaBase64,
-        'Add catalogue description ' + metaFileName
-      );
-      if (metaOk) {
-        stats.uploadedMeta++;
-        markUploadedMeta_(existingState, metaPath, metaFileName);
-        Logger.log('Created: ' + metaPath);
-      } else {
-        stats.errors++;
-      }
+    if (state.queue.length) {
+      stats.pausedForTimeLimit = true;
+      Logger.log('Paused with ' + state.queue.length + ' folder(s) left. Uploaded this run: ' + stats.uploadedGlbs +
+        ' model file(s). It continues by itself.');
+      return stats;
     }
 
-
-    // Completed full pass cleanly — clear resume state and any one-shot resume trigger.
     if (!dryRun) {
       clearResumeState_(props);
       cleanupOneShotResumeTriggers_(props);
+      props.setProperty(PASS_DONE_KEY, String(Date.now()));
     }
-
 
     Logger.log('Sync complete: ' + JSON.stringify(stats));
     return stats;
   } finally {
     lock.releaseLock();
   }
+}
+
+
+var STATE_KEY = 'SYNC_QUEUE_V3';
+var DONE_ZIPS_KEY = 'SYNC_DONE_ZIPS_V3';
+var PASS_DONE_KEY = 'SYNC_PASS_DONE_AT';
+
+
+/** Returns false when it had to stop part-way; the folder is then visited again. */
+function processFolder_(run, state, entry) {
+  var folder, files;
+  try {
+    folder = DriveApp.getFolderById(entry[0]);
+    files = folder.getFiles();
+  } catch (e) {
+    run.stats.errors++;
+    Logger.log('WARNING: Could not open folder "' + entry[1] + '": ' + e.message);
+    return true;
+  }
+  var relFolderName = entry[1];
+  var done = {};
+  (state.done || []).forEach(function (id) { done[id] = true; });
+  var zones = {};
+  var finishedZips = [];
+
+  while (files.hasNext()) {
+    if (isTimeAlmostUp_(run.startMs) || run.failuresInARow >= 5) return false;
+    var file = files.next();
+    var fileName = file.getName();
+    var isZip = /\.zip$/i.test(fileName);
+    if (!isZip && !/\.glb$/i.test(fileName)) continue;
+    var id = file.getId();
+    var found = [];
+    var unapproved = 0;
+
+    if (!isZip) {
+      var rule = matchApprovedRule_(run.rules, relFolderName, fileName);
+      if (rule) found.push({ fileName: fileName, rule: rule, blob: null });
+    } else {
+      if (run.zipsDone[id]) continue;
+      if (isRejectedByRules_(run.rules, relFolderName, fileName)) continue;
+      if (!zipMayContainApproved_(run.rules, relFolderName, fileName)) continue;
+      try {
+        var entries = Utilities.unzip(file.getBlob());
+        for (var z = 0; z < entries.length; z++) {
+          var baseName = entries[z].getName().split('/').pop();
+          if (!/\.glb$/i.test(baseName)) continue;
+          var zipRule = matchApprovedRule_(run.rules, relFolderName, baseName);
+          if (zipRule) found.push({ fileName: baseName, rule: zipRule, blob: entries[z] });
+          else unapproved++;
+        }
+      } catch (e) {
+        Logger.log('WARNING: Could not inspect zip "' + fileName + '": ' + e.message);
+        continue;
+      }
+    }
+
+    // Note zone buildings even for files handled earlier, so their .model.json gets written.
+    found.forEach(function (f) {
+      if (f.rule.catalogue) {
+        registerZoneCandidate_(zones, { fileName: f.fileName, category: f.rule.category, catalogue: f.rule.catalogue });
+      }
+    });
+    if (done[id]) continue;
+
+    var allHandled = true;
+    for (var i = 0; i < found.length; i++) {
+      if (isTimeAlmostUp_(run.startMs) || run.failuresInARow >= 5) return false;
+      if (!uploadIfMissing_(run, relFolderName, file, found[i])) allHandled = false;
+    }
+    // A zip with nothing left to give is not opened again, whatever is approved later.
+    if (isZip && allHandled && !unapproved && found.length && !run.dryRun) finishedZips.push(id);
+    state.done.push(id);
+  }
+
+  var errorsBefore = run.stats.errors;
+  if (!writeCatalogues_(run, zones)) return false;
+  // Only now, so a zip whose .model.json is not written yet is opened again.
+  if (run.stats.errors === errorsBefore) finishedZips.forEach(function (zipId) { run.zipsDone[zipId] = true; });
+
+  var subFolders = folder.getFolders();
+  var children = [];
+  while (subFolders.hasNext()) {
+    var sub = subFolders.next();
+    var subName = sub.getName();
+    if (isRejectedByRules_(run.rules, subName, '')) continue;
+    children.push([sub.getId(), subName]);
+  }
+  Array.prototype.push.apply(state.queue, children);
+  return true;
+}
+
+
+/** True when the file is on GitHub or is never to be uploaded. */
+function uploadIfMissing_(run, relFolderName, file, found) {
+  var fileName = found.fileName;
+  var destPath = CONFIG.DEST_ROOT + '/' + found.rule.category + '/' + fileName;
+  if (isRejectedByRules_(run.rules, relFolderName, fileName)) {
+    run.stats.skippedRejected++;
+    return true;
+  }
+  if (findExistingGlb_(run.token, run.inventory, destPath, fileName)) {
+    run.stats.skippedExisting++;
+    return true;
+  }
+  try {
+    var bytes = (found.blob || file.getBlob()).getBytes();
+    if (bytes.length > CONFIG.MAX_FILE_BYTES) {
+      run.stats.skippedTooLarge++;
+      Logger.log('SKIP (too large for Apps Script upload): ' + destPath);
+      return true;
+    }
+    if (run.dryRun) {
+      Logger.log('[DRY RUN] Would upload GLB: ' + destPath);
+    } else if (!putFileToGitHub_(run.token, destPath, Utilities.base64Encode(bytes), 'Add approved model ' + fileName + ' from Google Drive')) {
+      run.stats.errors++;
+      run.failuresInARow++;
+      return false;
+    }
+    run.stats.uploadedGlbs++;
+    run.failuresInARow = 0;
+    markUploadedGlb_(run.inventory, destPath, fileName);
+    Logger.log('Uploaded: ' + destPath);
+    return true;
+  } catch (e) {
+    run.stats.errors++;
+    run.failuresInARow++;
+    Logger.log('ERROR: ' + destPath + ': ' + redactToken_(e.message, run.token));
+    return false;
+  }
+}
+
+
+/** Writes <id>.model.json for zone buildings whose near and far files are both on drive/models. */
+function writeCatalogues_(run, zones) {
+  var keys = Object.keys(zones);
+  for (var m = 0; m < keys.length; m++) {
+    if (isTimeAlmostUp_(run.startMs)) return false;
+    var cand = zones[keys[m]];
+    var metaFileName = cand.modelId + '.model.json';
+    var metaPath = cand.folderPath + '/' + metaFileName;
+    if (isRejectedByRules_(run.rules, '', cand.modelId + '_near.glb')) continue;
+    try {
+      if (findExistingMeta_(run.token, run.inventory, metaPath, metaFileName)) continue;
+      var hasNear = pathExistsOnTargetBranch_(run.token, run.inventory, cand.folderPath + '/' + cand.modelId + '_near.glb');
+      var hasFar = pathExistsOnTargetBranch_(run.token, run.inventory, cand.folderPath + '/' + cand.modelId + '_far.glb');
+      if (!hasNear || !hasFar) {
+        if (!run.inventory.glbBasenames[(cand.modelId + '_near.glb').toLowerCase()]) run.stats.skippedIncompleteZone++;
+        continue;
+      }
+      validateCatalogueJson_(cand.catalogue);
+      var jsonText = JSON.stringify(cand.catalogue, null, 2) + '\n';
+      if (!run.dryRun) {
+        var metaBase64 = Utilities.base64Encode(Utilities.newBlob(jsonText, 'application/json').getBytes());
+        if (!putFileToGitHub_(run.token, metaPath, metaBase64, 'Add catalogue description ' + metaFileName)) {
+          run.stats.errors++;
+          continue;
+        }
+      }
+      run.stats.uploadedMeta++;
+      markUploadedMeta_(run.inventory, metaPath, metaFileName);
+      Logger.log((run.dryRun ? '[DRY RUN] Would create: ' : 'Created: ') + metaPath);
+    } catch (e) {
+      run.stats.errors++;
+      Logger.log('ERROR: ' + metaPath + ': ' + redactToken_(e.message, run.token));
+    }
+  }
+  return true;
+}
+
+
+function startingQueue_() {
+  var queueFolder = findQueueFolder_();
+  var queue = [];
+  CONFIG.DRIVE_RESULTS_FOLDERS.forEach(function (name) {
+    var folders = queueFolder.getFoldersByName(name);
+    while (folders.hasNext()) {
+      var f = folders.next();
+      queue.push([f.getId(), f.getName()]);
+    }
+  });
+  return queue;
 }
 
 
@@ -1627,195 +1622,8 @@ function extractModelStem_(fileName) {
 
 
 // ============================================================================
-// DRIVE DISCOVERY & RULE MATCHING (RESUMABLE)
+// DRIVE DISCOVERY & RULE MATCHING
 // ============================================================================
-
-
-/**
- * Resumable discovery of approved Drive items.
- * Uses an explicit folder queue (breadth-first) that can be serialized and
- * resumed across multiple 4.5-minute runs.
- *
- * @param {Object} rules - Parsed approval/rejection rules.
- * @param {number} startMs - Run start timestamp (for time limit checks).
- * @param {Object|null} resumeScanState - Previous scan state to resume, or null for fresh start.
- * @return {Object} { items: Array, folderQueue: Array, queueIndex: number, resultsFolderIndex: number, seenDestPaths: Object, complete: boolean }
- */
-function discoverApprovedWorkItemsResumable_(rules, startMs, resumeScanState) {
-  var queueFolder = findQueueFolder_();
-  var items = [];
-  var seenDestPaths = {};
-  var folderQueue = [];
-  var queueIndex = 0;
-  var resultsFolderIndex = 0;
-
-
-  if (resumeScanState) {
-    // Resume from saved state.
-    items = resumeScanState.items || [];
-    seenDestPaths = resumeScanState.seenDestPaths || {};
-    folderQueue = resumeScanState.folderQueue || [];
-    queueIndex = resumeScanState.queueIndex || 0;
-    resultsFolderIndex = resumeScanState.resultsFolderIndex || 0;
-    Logger.log('Resuming Drive scan at folder ' + queueIndex + ' of ' + folderQueue.length + '.');
-  } else {
-    // Fresh start: build initial folder queue with the top-level Results folders.
-    for (var i = 0; i < CONFIG.DRIVE_RESULTS_FOLDERS.length; i++) {
-      var resultsName = CONFIG.DRIVE_RESULTS_FOLDERS[i];
-      var folders = queueFolder.getFoldersByName(resultsName);
-      while (folders.hasNext()) {
-        var resultsFolder = folders.next();
-        folderQueue.push({
-          folderId: resultsFolder.getId(),
-          folderName: resultsFolder.getName(),
-          relFolderName: resultsFolder.getName()
-        });
-      }
-    }
-    Logger.log('Starting fresh Drive scan. Queue has ' + folderQueue.length + ' top-level Results folder(s).');
-  }
-
-
-  // Process folder queue breadth-first.
-  while (queueIndex < folderQueue.length) {
-    if (isTimeAlmostUp_(startMs)) {
-      // Time's up - save progress and return partial results.
-      return {
-        items: items,
-        folderQueue: folderQueue,
-        queueIndex: queueIndex,
-        resultsFolderIndex: resultsFolderIndex,
-        seenDestPaths: seenDestPaths,
-        complete: false
-      };
-    }
-
-
-    var folderInfo = folderQueue[queueIndex];
-    var folder = DriveApp.getFolderById(folderInfo.folderId);
-    var relFolderName = folderInfo.relFolderName;
-
-
-    // 1. Scan files in this folder.
-    var files = folder.getFiles();
-    while (files.hasNext()) {
-      if (isTimeAlmostUp_(startMs)) {
-        return {
-          items: items,
-          folderQueue: folderQueue,
-          queueIndex: queueIndex,
-          resultsFolderIndex: resultsFolderIndex,
-          seenDestPaths: seenDestPaths,
-          complete: false
-        };
-      }
-      var file = files.next();
-      var fileName = file.getName();
-
-
-      if (/\.glb$/i.test(fileName)) {
-        var rule = matchApprovedRule_(rules, relFolderName, fileName);
-        if (rule) {
-          addWorkItem_(items, seenDestPaths, {
-            sourceType: 'file',
-            sourceFolder: relFolderName,
-            fileId: file.getId(),
-            zipEntryName: null,
-            fileName: fileName,
-            category: rule.category,
-            catalogue: rule.catalogue,
-            destPath: CONFIG.DEST_ROOT + '/' + rule.category + '/' + fileName
-          });
-        }
-      } else if (/\.zip$/i.test(fileName)) {
-        if (isRejectedByRules_(rules, relFolderName, fileName)) continue;
-        if (!zipMayContainApproved_(rules, relFolderName, fileName)) continue;
-
-
-        try {
-          var unzipped = Utilities.unzip(file.getBlob());
-          for (var z = 0; z < unzipped.length; z++) {
-            var entryBlob = unzipped[z];
-            var entryPath = entryBlob.getName();
-            var baseName = entryPath.split('/').pop();
-            if (!/\.glb$/i.test(baseName)) continue;
-
-
-            var zipRule = matchApprovedRule_(rules, relFolderName, baseName);
-            if (zipRule) {
-              addWorkItem_(items, seenDestPaths, {
-                sourceType: 'zip',
-                sourceFolder: relFolderName,
-                fileId: file.getId(),
-                zipEntryName: entryPath,
-                fileName: baseName,
-                category: zipRule.category,
-                catalogue: zipRule.catalogue,
-                destPath: CONFIG.DEST_ROOT + '/' + zipRule.category + '/' + baseName
-              });
-            }
-          }
-        } catch (e) {
-          Logger.log('WARNING: Could not inspect zip "' + fileName + '": ' + e.message);
-        }
-      }
-    }
-
-
-    // 2. Add subfolders to queue for later processing.
-    var subFolders = folder.getFolders();
-    var found = [];
-    while (subFolders.hasNext()) {
-      if (isTimeAlmostUp_(startMs)) {
-        return {
-          items: items,
-          folderQueue: folderQueue,
-          queueIndex: queueIndex,
-          resultsFolderIndex: resultsFolderIndex,
-          seenDestPaths: seenDestPaths,
-          complete: false
-        };
-      }
-      var sub = subFolders.next();
-      var subFolderName = sub.getName();
-      if (isRejectedByRules_(rules, subFolderName, '')) continue;
-      found.push({
-        folderId: sub.getId(),
-        folderName: subFolderName,
-        relFolderName: subFolderName
-      });
-    }
-    Array.prototype.push.apply(folderQueue, found);
-
-
-    queueIndex++;
-  }
-
-
-  // All folders processed - discovery complete.
-  // Deterministic order so resume cursor stays stable for upload phase.
-  items.sort(function (a, b) {
-    return a.destPath < b.destPath ? -1 : (a.destPath > b.destPath ? 1 : 0);
-  });
-
-
-  return {
-    items: items,
-    folderQueue: folderQueue,
-    queueIndex: queueIndex,
-    resultsFolderIndex: resultsFolderIndex,
-    seenDestPaths: seenDestPaths,
-    complete: true
-  };
-}
-
-
-// Legacy non-resumable function kept for reference/compatibility (not used).
-function discoverApprovedWorkItems_(rules, startMs) {
-  var result = discoverApprovedWorkItemsResumable_(rules, startMs, null);
-  if (!result.complete) return null;
-  return result.items;
-}
 
 
 function findQueueFolder_() {
@@ -1881,34 +1689,6 @@ function zipMayContainApproved_(rules, folderName, zipName) {
     }
   }
   return false;
-}
-
-
-function addWorkItem_(items, seenDestPaths, item) {
-  if (seenDestPaths[item.destPath]) return;
-  seenDestPaths[item.destPath] = true;
-  items.push(item);
-}
-
-
-function loadWorkItemBlob_(item) {
-  try {
-    var file = DriveApp.getFileById(item.fileId);
-    if (item.sourceType === 'file') {
-      return file.getBlob();
-    }
-    if (item.sourceType === 'zip') {
-      var entries = Utilities.unzip(file.getBlob());
-      for (var i = 0; i < entries.length; i++) {
-        if (entries[i].getName() === item.zipEntryName) {
-          return entries[i];
-        }
-      }
-    }
-  } catch (e) {
-    Logger.log('ERROR loading Drive blob: ' + e.message);
-  }
-  return null;
 }
 
 
@@ -2330,92 +2110,92 @@ function isTimeAlmostUp_(startMs) {
 }
 
 
-function loadResumeState_(props) {
-  var countStr = props.getProperty(CONFIG.PROP_RESUME_STATE + '_COUNT');
-  if (!countStr) {
-    var legacy = props.getProperty(CONFIG.PROP_RESUME_STATE);
-    if (!legacy) return null;
-    try {
-      return JSON.parse(legacy);
-    } catch (e) {
-      clearResumeState_(props);
-      return null;
-    }
-  }
-  var count = parseInt(countStr, 10);
-  if (!count || count < 1) return null;
-  var parts = [];
+// Saved progress is written under a new name first and only then replaces the
+// old copy, so a failed write can never leave nothing behind.
+function writeChunked_(props, key, value) {
+  var raw = JSON.stringify(value);
+  var slot = props.getProperty(key) === 'a' ? 'b' : 'a';
+  var size = 2900; // 9 KB per value, even if every character takes 3 bytes
+  var count = Math.ceil(raw.length / size);
+  deleteChunks_(props, key + '_' + slot);
   for (var i = 0; i < count; i++) {
-    var chunk = props.getProperty(CONFIG.PROP_RESUME_STATE + '_' + i);
-    if (chunk === null || chunk === undefined) {
-      clearResumeState_(props);
-      return null;
-    }
-    parts.push(chunk);
+    props.setProperty(key + '_' + slot + '_' + i, raw.slice(i * size, (i + 1) * size));
   }
+  props.setProperty(key + '_' + slot + '_n', String(count));
+  props.setProperty(key, slot);
+  deleteChunks_(props, key + '_' + (slot === 'a' ? 'b' : 'a'));
+}
+
+
+function readChunked_(props, key) {
+  var slot = props.getProperty(key);
+  if (!slot) return null;
+  var count = Number(props.getProperty(key + '_' + slot + '_n') || 0);
+  var parts = [];
+  for (var i = 0; i < count; i++) parts.push(props.getProperty(key + '_' + slot + '_' + i));
   try {
-    return expandResumeState_(JSON.parse(parts.join('')));
+    return JSON.parse(parts.join(''));
   } catch (e) {
-    clearResumeState_(props);
     return null;
   }
 }
 
 
-function compactResumeState_(state) {
-  if (state.phase !== 'discovery') return state;
-  return {
-    phase: 'discovery',
-    items: state.items,
-    queue: state.folderQueue.slice(state.queueIndex).map(function (f) { return [f.folderId, f.relFolderName]; }),
-    savedAt: state.savedAt
-  };
+function deleteChunks_(props, prefix) {
+  var count = Number(props.getProperty(prefix + '_n') || 0);
+  // Also sweep a few past the end, left over from a write that failed part-way.
+  for (var i = 0; i < count || props.getProperty(prefix + '_' + i) !== null; i++) props.deleteProperty(prefix + '_' + i);
+  props.deleteProperty(prefix + '_n');
 }
 
 
-function expandResumeState_(state) {
-  if (!state || state.phase !== 'discovery' || !state.queue) return state;
-  var seen = {};
-  state.items.forEach(function (item) { seen[item.destPath] = true; });
-  return {
-    phase: 'discovery',
-    items: state.items,
-    folderQueue: state.queue.map(function (q) { return { folderId: q[0], folderName: q[1], relFolderName: q[1] }; }),
-    queueIndex: 0,
-    seenDestPaths: seen,
-    savedAt: state.savedAt
-  };
+function loadState_(props) {
+  var state = readChunked_(props, STATE_KEY);
+  return state && state.queue && state.queue.length ? state : null;
 }
 
 
-function saveResumeState_(props, stateObj) {
-  clearResumeState_(props);
-  var raw = JSON.stringify(compactResumeState_(stateObj));
-  var chunkSize = 8000; // Google Apps Script per-property limit is 9 KB
-  var count = Math.ceil(raw.length / chunkSize);
-  for (var i = 0; i < count; i++) {
-    props.setProperty(CONFIG.PROP_RESUME_STATE + '_' + i, raw.slice(i * chunkSize, (i + 1) * chunkSize));
-  }
-  props.setProperty(CONFIG.PROP_RESUME_STATE + '_COUNT', String(count));
+function saveState_(props, state) {
+  writeChunked_(props, STATE_KEY, { queue: state.queue, done: state.done || [] });
 }
 
 
 function clearResumeState_(props) {
-  var countStr = props.getProperty(CONFIG.PROP_RESUME_STATE + '_COUNT');
-  var count = parseInt(countStr || '0', 10);
-  for (var i = 0; i < count; i++) {
-    props.deleteProperty(CONFIG.PROP_RESUME_STATE + '_' + i);
-  }
-  props.deleteProperty(CONFIG.PROP_RESUME_STATE + '_COUNT');
-  props.deleteProperty(CONFIG.PROP_RESUME_STATE);
+  deleteChunks_(props, STATE_KEY + '_a');
+  deleteChunks_(props, STATE_KEY + '_b');
+  props.deleteProperty(STATE_KEY);
+  removeLegacyState_(props);
 }
 
 
-function scheduleResumeTrigger_(props) {
+function removeLegacyState_(props) {
+  props.getKeys().forEach(function (key) {
+    if (key.indexOf('SYNC_RESUME_STATE') === 0) props.deleteProperty(key);
+  });
+}
+
+
+function loadDoneZips_(props) {
+  var map = {};
+  (readChunked_(props, DONE_ZIPS_KEY) || []).forEach(function (id) { map[id] = true; });
+  return map;
+}
+
+
+function saveDoneZips_(props, map) {
+  try {
+    writeChunked_(props, DONE_ZIPS_KEY, Object.keys(map).slice(-2500));
+  } catch (e) {
+    Logger.log('WARNING: Could not remember finished zips: ' + e.message);
+  }
+}
+
+
+function scheduleResumeTrigger_(props, delayMs) {
   cleanupOneShotResumeTriggers_(props);
   var trigger = ScriptApp.newTrigger('syncApprovedModels')
     .timeBased()
-    .after(CONFIG.RESUME_DELAY_MS)
+    .after(delayMs)
     .create();
   props.setProperty(CONFIG.PROP_RESUME_TRIGGER_ID, trigger.getUniqueId());
 }
