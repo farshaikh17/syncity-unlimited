@@ -33,6 +33,9 @@ Gemini repairs faulty model files and saves them in the Drive folder "Syncity qu
 - Look at repaired models in the running game and save before and after with 👀 LOOK AT THIS. Repairs are approved: do not wait. In JOB FIX-015 to 018 (colour) only, leave out a copy whose colour plainly differs from the near file, and write it in SYNCITY MODEL FAULTS for Gemini to redo.
 - Gemini's Worker 4 keeps adding repairs. Check the folder again at the start of each run.
 
+## After the repairs: animated models
+Gemini is making animated versions of approved designs (clips inside the .glb; Drive "Syncity queue / Results 2 / ANIMATED", list in the document ANIMATION LIST). Connect them in the game, with fewer moving parts far away and at low settings. Add tests. Check the folder again on later runs.
+
 ## THIRD job: one 7x7 nuclear plant (Safar agreed the size)
 The built-in plant is 7x7. The imported nuclear stations in `data/imported/utilities.json` are 4x3 and 5x5, cheaper and weaker, and on the same menu. Make their models looks for the one 7x7 plant, not separate smaller plants. Check the airport, the seaport and the other imported power and water buildings the same way.
 
@@ -52,9 +55,8 @@ Build the working logic first; screens use the current plain look until the new 
 
 ## Last: older jobs still open (after job 24)
 The first version of the older jobs is built and in `claude/final`; redo a look only when Safar asks. The numbers are the old job numbers.
-1. Models must look in the game like their preview pictures on the LOWEST graphics setting. Safar saw the first fix (pull request 656) and wants much more. Check what else loses detail (textured surfaces, texture compression, mesh distance swaps, lighting and tone). Show before, after and preview.
+Model looks against previews, and shadows and daylight, are not yours: a separate Claude thread owns both.
 12. Junctions without lights: cars still drive through each other there. Fix it and add a test.
-14. Shadows and daylight: nothing was changed. Render the pictures (`tools/day_shots.gd`) and improve what is plainly wrong.
 
 When these are done, take items from the "Hidden or half-built" part of `docs/HIDDEN-AND-LATER.md`, following its claim rule.
 
