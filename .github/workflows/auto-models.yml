@@ -127,7 +127,7 @@ jobs:
           git config user.email "model-import@users.noreply.github.com"
           git checkout -B "$IMPORT_BRANCH"
           find . -name '*.uid' -newer /tmp/import.txt -not -path './_drive/*' -not -path './.git/*' -delete || true
-          git add -A -- . ':!_drive'
+          git add -A -- . ':(exclude)_drive'
           git commit -q -m "Connect new models from drive/models" || { echo "nothing to commit"; exit 0; }
           git push -f origin "$IMPORT_BRANCH"
           {
