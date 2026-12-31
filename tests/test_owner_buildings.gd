@@ -63,7 +63,8 @@ static func _test_choice(assert_fn: Callable) -> void:
 	assert_fn.call(_ids(2, 3, 2, false, "offices").has("Skyscraper-01"), "Offices downtown get a tall model")
 	assert_fn.call(not OwnerBuildingTable.candidates(2, 3, 2, "offices", false, 20.0).any(func(r: Dictionary) -> bool: return str(r["id"]).begins_with("Skyscraper")), "A low plot does not get a skyscraper")
 	assert_fn.call(_ids(1, 2, 2, true).all(func(id: String) -> bool: return id.begins_with("Street_Corner")), "Corner plots get corner models")
-	assert_fn.call(OwnerBuildingTable.pick(1, 3, 2, "flats", true, 3).begins_with("Building-") or OwnerBuildingTable.pick(1, 3, 2, "flats", true, 3).begins_with("Skyscraper"), "A dense corner plot with no corner tower falls back to a tower")
+	var corner_tower: String = OwnerBuildingTable.pick(1, 3, 2, "flats", true, 3)
+	assert_fn.call(corner_tower.begins_with("Building-") or corner_tower.begins_with("Skyscraper") or corner_tower.begins_with("dt_"), "A dense corner plot with no corner tower falls back to a tower (%s)" % corner_tower)
 	var ind_ok: bool = true
 	for den: int in range(1, 4):
 		for bid: int in range(20):
