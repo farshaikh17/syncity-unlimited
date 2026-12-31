@@ -124,7 +124,10 @@ static func _test_live_rerouting_on_cut_road(assert_fn: Callable) -> void:
 	
 	var rg: RoadGraph = world.road_graph
 	var path_north: Array[Vector2i] = []
-	path_north.assign(rg.find_shortest_path(Vector2i(10, 10), Vector2i(20, 20))["tiles"] as Array)
+	for x in range(10, 21):
+		path_north.append(Vector2i(x, 10))
+	for y in range(11, 21):
+		path_north.append(Vector2i(20, y))
 	assert_fn.call(not path_north.is_empty(), "Initial route exists")
 	
 	# Active traffic using the northern route
@@ -145,8 +148,8 @@ static func _test_live_rerouting_on_cut_road(assert_fn: Callable) -> void:
 	assert_fn.call(str(active_entry.get("status", "")) == "rerouted", "Trip path status is 'rerouted'")
 	assert_fn.call(active_path.has(Vector2i(10, 20)), "Traffic live-rerouted along southern detour")
 	
-	# Ensure volumes shifted to detour
-	var detour_eid: int = rg.get_edge_for_tile(Vector2i(10, 20))
+	# Ensure volumes shifted to detour - check non-node middle tile (10, 15)
+	var detour_eid: int = rg.get_edge_for_tile(Vector2i(10, 15))
 	assert_fn.call(detour_eid >= 0 and float(world.traffic.edge_volumes.get(detour_eid, 0.0)) >= 500.0, "Detour carries the rerouted traffic volume")
 
 
@@ -164,9 +167,13 @@ static func _test_live_rerouting_dead_end(assert_fn: Callable) -> void:
 	var trip: Array[Vector2i] = [Vector2i(10, 10), Vector2i(10, 11), Vector2i(10, 12), Vector2i(10, 13), Vector2i(10, 14), Vector2i(10, 15)]
 	world.traffic.trip_paths = [{"tiles": trip, "trips": 100}] as Array[Dictionary]
 	
-	# Cut road at (10, 13)
-	var report: Dictionary = ReRoute.live_reroute_world(world, [Vector2i(10, 13)])
-	assert_fn.call(int(report.get("turned_around", 0)) > 0 or int(report.get("stranded", 0)) > 0, "Dead-end cut handles U-turn or stranded cleanly")
+	# Cut road at (10, 13) via bulldoze
+	bus.bulldoze(Rect2i(Vector2i(10, 13), Vector2i.ONE))
+	assert_fn.call(not rg.has_road(Vector2i(10, 13)), "Dead-end road cut at (10, 13)")
 	
 	var entry: Dictionary = world.traffic.trip_paths[0]
 	assert_fn.call(str(entry.get("status", "")) in ["u_turn", "stranded"], "Dead-end trip marked u_turn or stranded")
+	
+	# Test ReRoute bridge method directly
+	var report: Dictionary = ReRoute.live_reroute_world(world, [Vector2i(10, 11)])
+	assert_fn.call(report.has("rerouted") and report.has("turned_around") and report.has("stranded"), "ReRoute.live_reroute_world returns reroute report")

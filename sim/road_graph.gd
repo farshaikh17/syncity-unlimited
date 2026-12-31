@@ -885,7 +885,7 @@ func _junction_numbers(node: Vector2i) -> Vector2:
 	if extras.footbridge.has(node):
 		relief *= Footbridges.RELIEF
 	var lane_mult: float = float(extras.lane_fit.get(node, 1.0)) if (extras.lanes.has(node) or extras.auto_lanes.has(node)) else 1.0
-	var sig_eff: float = float(extras.signal_efficiency.get(node, 1.0)) if control == "lights" else 1.0
+	var sig_eff: float = maxf(0.001, float(extras.signal_efficiency.get(node, 1.0))) if control == "lights" else 1.0
 	var base_delay: float = float(ctrl["base"]) * kept / sig_eff
 	var total_cap: float = biggest * float(ctrl["cap"]) * (lights_mult if control == "lights" else 1.0) * sig_eff * lane_mult * relief
 	return Vector2(base_delay, total_cap)
