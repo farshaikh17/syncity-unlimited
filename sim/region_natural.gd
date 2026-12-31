@@ -49,10 +49,22 @@ static var _cache: Dictionary = {}
 
 static func of(p_seed: int) -> RegionNatural:
 	if not _cache.has(p_seed):
-		if _cache.size() > 3:
-			_cache.clear()
-		_cache[p_seed] = RegionNatural.new(p_seed)
+		remember_prepared(RegionNatural.new(p_seed))
 	return _cache[p_seed] as RegionNatural
+
+
+## The loading screen builds a private instance on a worker. Only the main
+## thread looks in or changes this cache, after the worker has been joined.
+static func is_cached(p_seed: int) -> bool:
+	return _cache.has(p_seed)
+
+
+static func remember_prepared(natural: RegionNatural) -> void:
+	if _cache.has(natural.seed_value):
+		return
+	if _cache.size() > 3:
+		_cache.clear()
+	_cache[natural.seed_value] = natural
 
 
 static func coast_for_seed(p_seed: int) -> int:

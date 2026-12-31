@@ -67,6 +67,11 @@ func pull() -> Dictionary:
 	return out
 
 
+## The last month's chain numbers ("linked" says whether the city can trade at all).
+func supply_chains() -> Dictionary:
+	return chain
+
+
 ## Runs the chains for one month and returns the money earned, after paying for promotion.
 func step_month(world: SimWorld) -> int:
 	var c: Dictionary = cfg()
@@ -76,9 +81,15 @@ func step_month(world: SimWorld) -> int:
 	var pop: float = float(world.demand_model.pop_total)
 	chain.clear()
 
-	var linked: bool = world.neighbours.roads_out > 0
+	var has_port: bool = sv.count_built("seaport") > 0 or sv.count_built("sc104_automated_logistics_megaport") > 0 or sv.count_built("sc105_deep_water_salvage_yard") > 0 or sv.count_built("trade_depot") > 0
+	var has_airport: bool = sv.count_built("airport") > 0 or world.wide.regional_airport
+	var has_rail_link: bool = not world.transit.lines_next_door(world).is_empty() or sv.count_built("b16_rail_l3_grand_station") > 0 or sv.count_built("freight_station") > 0
+	var linked: bool = world.neighbours.roads_out > 0 or has_port or has_airport or has_rail_link
 	var ships: float = sv.sum_bonus("trade_capacity") if linked else 0.0
+	if linked and not world.transit.lines_next_door(world).is_empty():
+		ships += 250.0
 	chain["room"] = ships
+	chain["linked"] = linked
 
 	# Technology first: machines are worth most, so they get the first lorries.
 	var minds: float = float(jobs.get("high_tech", 0)) * float(c["chips_per_job"]) + sv.sum_bonus("research") * 0.5
@@ -108,6 +119,23 @@ func step_month(world: SimWorld) -> int:
 	if world.wide.goods_demand >= 0:
 		chain["goods_out"] = minf(float(chain["goods_out"]), float(world.wide.goods_demand))
 
+	# Breakdown of exported goods by transport hub
+	var total_out: float = float(chain["goods_out"])
+	var port_cap: float = sv.sum_bonus("trade_capacity") if has_port else 0.0
+	var airport_cap: float = 250.0 if has_airport else 0.0
+	var rail_cap: float = 250.0 if has_rail_link else 0.0
+	var total_cap: float = port_cap + airport_cap + rail_cap + (300.0 if world.neighbours.roads_out > 0 else 0.0)
+	if total_cap > 0.0 and total_out > 0.0:
+		chain["port_goods"] = total_out * (port_cap / total_cap)
+		chain["airport_goods"] = total_out * (airport_cap / total_cap)
+		chain["station_goods"] = total_out * (rail_cap / total_cap)
+		chain["border_goods"] = total_out - float(chain["port_goods"]) - float(chain["airport_goods"]) - float(chain["station_goods"])
+	else:
+		chain["port_goods"] = 0.0
+		chain["airport_goods"] = 0.0
+		chain["station_goods"] = 0.0
+		chain["border_goods"] = total_out
+
 	amounts["tourism"] = _visitors(world, float(c["visitors_per_attraction"])) * _boost("tourism")
 	amounts["food"] = float(chain["food_local"]) + float(chain["food_out"]) + float(chain["crops_local"])
 	amounts["high_tech"] = float(chain["chips"])
@@ -119,6 +147,10 @@ func step_month(world: SimWorld) -> int:
 	incomes["food"] = (float(chain["food_local"]) + float(chain["food_out"])) * float(prices["food"]) + float(chain["crops_local"]) * float(prices["crops"])
 	incomes["high_tech"] = float(chain["chips_out"]) * float(prices["chips"])
 	incomes["trade"] = float(chain["goods_out"]) * float(prices["goods"])
+	incomes["trade_port"] = float(chain.get("port_goods", 0.0)) * float(prices["goods"])
+	incomes["trade_airport"] = float(chain.get("airport_goods", 0.0)) * float(prices["goods"])
+	incomes["trade_station"] = float(chain.get("station_goods", 0.0)) * float(prices["goods"])
+	incomes["trade_road"] = float(chain.get("border_goods", 0.0)) * float(prices["goods"])
 	incomes["learning"] = float(amounts["learning"]) * float(prices["student"])
 
 	var total: float = 0.0

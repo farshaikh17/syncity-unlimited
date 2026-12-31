@@ -26,6 +26,7 @@
  },
  "catalogue": {
   "max_models_in_a_city": 200,
+  "required_models": ["Skyscraper-01"],
   "max_near_triangles": 60000,
   "max_far_triangles": 2000
  }

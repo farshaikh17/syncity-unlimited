@@ -33,7 +33,9 @@ signal load_city_requested(path: String)
 signal checkpoint_requested(label: String)
 signal save_requested()
 signal photo_requested()
+signal photo_mode_requested()
 signal resume_guide_requested()
+signal replay_guide_requested()
 signal quit_requested()
 signal region_requested()
 ## Save, close and open again, so that the chosen mods load.
@@ -413,6 +415,7 @@ func _build_home_page() -> void:
 	if _is_start and region_home and FileAccess.file_exists(SaveFiles.RESIDENTIAL_SAMPLE):
 		_big_button("Play Alder Vale (sample)", func() -> void: load_city_requested.emit(SaveFiles.RESIDENTIAL_SAMPLE))
 	if not _is_start:
+		_big_button("Photo mode (H)", func() -> void: photo_mode_requested.emit())
 		_big_button("Take a Photo", func() -> void: photo_requested.emit())
 		_big_button("Cheats", func() -> void:
 			close()
@@ -1114,6 +1117,9 @@ func _build_help_page() -> void:
 		_body.add_child(UiTheme.button("Resume Guide", func() -> void:
 			close()
 			resume_guide_requested.emit()))
+		_body.add_child(UiTheme.button("Replay Guide from Step 1", func() -> void:
+			close()
+			replay_guide_requested.emit()))
 	var search: LineEdit = LineEdit.new()
 	search.placeholder_text = "Search: road, undo, camera, growth ..."
 	search.clear_button_enabled = true

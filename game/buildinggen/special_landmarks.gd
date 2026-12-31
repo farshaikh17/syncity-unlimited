@@ -51,7 +51,7 @@ static func build(st: SurfaceTool, def_id: String, w: float, d: float) -> bool:
 			_research_institute(st, w, d)
 		"chip_factory":
 			_chip_factory(st, w, d)
-		"trade_depot":
+		"trade_depot", "freight_station":
 			_trade_depot(st, w, d)
 		_:
 			return false

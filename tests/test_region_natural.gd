@@ -2,6 +2,7 @@ extends RefCounted
 ## The random region of the menu map: what the map draws is what the city on a land gets.
 
 static func run(assert_fn: Callable) -> void:
+	_test_prepared_region(assert_fn)
 	var coasts: Dictionary = {}
 	for seed_value: int in [1, 2, 3]:
 		var natural: RegionNatural = RegionNatural.of(seed_value)
@@ -169,3 +170,25 @@ static func _can_reach(natural: RegionNatural, plot: int) -> bool:
 					if q.x >= 0 and q.y >= 0 and q.x < area.size.x and q.y < area.size.y and mask[q.y * area.size.x + q.x] == 0:
 						got[route["kind"]] = true
 	return got.size() == 2
+
+## Cold generation on a private worker uses exactly the same seed and land as
+## the synchronous path; it only enters the shared cache after the join.
+static func _test_prepared_region(check: Callable) -> void:
+	var seed: int = 727451
+	check.call(not RegionNatural.is_cached(seed), "Fresh worker fixture is not cached")
+	var worker: Thread = Thread.new()
+	var error: Error = worker.start(func() -> RegionNatural: return RegionNatural.new(seed))
+	check.call(error == OK, "Private region generation starts on a worker")
+	if error != OK:
+		return
+	var prepared: RegionNatural = worker.wait_to_finish() as RegionNatural
+	check.call(prepared != null and not RegionNatural.is_cached(seed), "Worker leaves the shared cache untouched")
+	if prepared == null:
+		return
+	var ordinary: RegionNatural = RegionNatural.new(seed)
+	check.call(prepared.plots == ordinary.plots and prepared.routes == ordinary.routes and prepared.rivers == ordinary.rivers and prepared.lakes == ordinary.lakes, "Worker generates identical plots, routes and water")
+	check.call(is_equal_approx(prepared.height(600, 800), ordinary.height(600, 800)), "Worker generates identical terrain")
+	RegionNatural.remember_prepared(prepared)
+	check.call(RegionNatural.is_cached(seed) and RegionNatural.of(seed) == prepared, "Joined region is reused by the normal loader")
+	RegionNatural.remember_prepared(ordinary)
+	check.call(RegionNatural.of(seed) == prepared, "An existing cached region is never replaced")

@@ -167,7 +167,9 @@ func _ready() -> void:
 	resign_panel.name = "ResignPanel"
 	add_child(resign_panel)
 	resign_panel.letter_arrived.connect(func(kind: String) -> void:
-		_rescue_due = kind == "worried" and _is_players_city)
+		_rescue_due = kind == "worried" and _is_players_city
+		if kind == "resign" and _ui_hidden:
+			set_ui_hidden(false))
 	resign_panel.leave_requested.connect(_leave_city)
 	resign_panel.go_back_requested.connect(func() -> void:
 		var path: String = SaveFiles.find_rescue_path(sim_world.city_name)
@@ -216,20 +218,27 @@ func _ready() -> void:
 	add_child(route_overlay)
 	_connect_ui()
 
+	# Tools instantiate this scene directly and rely on synchronous binding. The actual game may yield.
+	if get_tree().current_scene == self and DisplayServer.get_name() != "headless":
+		await _show_wait("Reading the last city...")
 	var last: SimWorld = _load_last_city()
 	# The region, not a spinning showcase city, is the title screen.
 	# A city from before the random maps would put the old square region on the first screen, so it opens from its
 	# own "Continue" button instead.
+	if last != null:
+		await _warm_loading_region(last, last.wide.region_seed)
 	if last != null and last.wide.region_seed != RegionLand.MUMBAI_SEED and RegionMap.load_or_create(last.wide.region_seed).layout != "natural":
 		main_menu.older_city = last.city_name
 		last = null
+	await _loading_step(1, "Preparing the starting world...")
 	if last != null:
-		bind_world(last)
+		await bind_world(last)
 	else:
-		bind_world(_world_on_new_region())
+		await bind_world(_world_on_new_region())
 	_is_players_city = last != null
 	_show_region_home(last != null)
 	ModLoader.started()
+	_finish_loading()
 
 
 ## The sounds are made in a background thread, so the game opens at once and street sounds fade in a little later.
@@ -286,6 +295,9 @@ func _connect_ui() -> void:
 	main_menu.photo_requested.connect(func() -> void:
 		main_menu.close()
 		take_photo())
+	main_menu.photo_mode_requested.connect(func() -> void:
+		main_menu.close()
+		set_ui_hidden(true))
 	main_menu.quit_requested.connect(_quit_game)
 	main_menu.restart_requested.connect(func() -> void:
 		OS.set_restart_on_exit(true)
@@ -300,6 +312,8 @@ func _connect_ui() -> void:
 		main_menu.close()
 		speed_test_panel.start())
 	camera_rig.view_changed.connect(func(on: bool) -> void:
+		if _ui_hidden:
+			return
 		settings.city_view = on
 		settings.save_to_file())
 	top_bar.budget_toggled.connect(func() -> void: budget_panel.toggle_visible())
@@ -309,6 +323,11 @@ func _connect_ui() -> void:
 	budget_panel.land_requested.connect(func(side: String) -> void: world_host.buy_land(side))
 	top_bar.graphs_toggled.connect(func() -> void: graph_panel.toggle_visible())
 	news_ticker.history_requested.connect(graph_panel.open_news)
+	news_ticker.warnings_requested.connect(graph_panel.open_warnings)
+	graph_panel.warning_location_requested.connect(func(tile: Vector2i) -> void:
+		var local: bool = sim_world.terrain.in_tile_bounds(tile.x, tile.y)
+		var focus: Vector2i = tile if local else Notices.warning_overview_tile(sim_world)
+		camera_rig.look_at_point(sim_world.terrain.tile_to_world(focus.x, focus.y), 90.0 if local else maxf(400.0, sim_world.width * sim_world.terrain.tile_size * 0.65)))
 	top_bar.demand_toggled.connect(func() -> void:
 		demand_panel.set_anchor(top_bar._demand_button)
 		demand_panel.toggle_visible())
@@ -331,7 +350,7 @@ func _connect_ui() -> void:
 	consequence_card.cancelled.connect(tool_controller.cancel_confirmed)
 	tool_controller.built.connect(func(ok: bool) -> void: sfx.play("build" if ok else "error"))
 	tool_controller.left_unconnected.connect(func(title: String, text: String) -> void:
-		notices.show_notice(title, text, UiTheme.WARN)
+		notices.show_warning_at(title, text, UiTheme.WARN, tool_controller.last_unconnected_tile)
 		sfx.play("warn"))
 	toolbar.dock_side_changed.connect(func(right: bool) -> void:
 		settings.build_dock_right = right
@@ -361,55 +380,121 @@ func _connect_ui() -> void:
 	building_info_panel.tool_wanted.connect(func(label: String) -> void: toolbar.open_tool("traffic", label))
 	building_info_panel.lanes_wanted.connect(func(node: Vector2i) -> void: lane_panel.show_junction(node))
 	main_menu.resume_guide_requested.connect(guide.resume)
-	guide.hide_requested.connect(func() -> void: top_bar.show_status("Open Help and choose Resume Guide to continue"))
+	main_menu.replay_guide_requested.connect(guide.replay)
+	guide.hide_requested.connect(func() -> void: top_bar.show_status("Open Help to resume or replay the guide"))
 
 
 var _ui_hidden: bool = false
 var _hidden_layers: Array[CanvasLayer] = []
-
-
-## H hides every panel and button for a clean picture, and brings them back.
-func _toggle_ui_hidden_key() -> void:
-	set_ui_hidden(not _ui_hidden)
-
-
+var _hidden_overlays: Array[Node3D] = []
+var _photo_input_nodes: Array[Node] = []
+var _photo_key_nodes: Array[Node] = []
+var _photo_tool_input: bool = false
+var _photo_camera_restore: bool = false
+var _photo_previous_city_view: bool = false
 var _taking_photo: bool = false
+var _photo_result_pending: bool = false
+var _photo_result: String = ""
 
 
-## Saves what the camera sees, without any panel or button, to the computer's picture folder.
+## H enters or leaves photo mode; a capture already in progress finishes first.
+func _toggle_ui_hidden_key() -> void:
+	if _taking_photo:
+		return
+	if _ui_hidden or not ((consequence_card != null and consequence_card.visible) or (resign_panel != null and resign_panel.is_open())):
+		set_ui_hidden(not _ui_hidden)
+
+
+## F12 saves the current composition, without changing its lens. In photo mode it stays hidden.
 func take_photo() -> void:
-	if _taking_photo or _showcase:
+	if _taking_photo or _showcase or sim_world == null or (consequence_card != null and consequence_card.visible) or (resign_panel != null and resign_panel.is_open()):
 		return
 	_taking_photo = true
 	var was_hidden: bool = _ui_hidden
-	set_ui_hidden(true)
-	# Warning badges over buildings are part of the interface too.
-	var badges_shown: bool = problem_icons.visible
-	problem_icons.visible = false
-	# The frame after next is the first one certain to be drawn without the panels.
+	var photographed_world: SimWorld = sim_world
+	set_ui_hidden(true, false)
+	# Wait for the clean frame rather than taking the previous visible HUD.
 	await get_tree().process_frame
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw
-	var path: String = Photo.save(get_viewport().get_texture().get_image(), sim_world.city_name)
-	set_ui_hidden(was_hidden)
-	problem_icons.visible = badges_shown
+	var path: String = ""
+	if _ui_hidden and sim_world == photographed_world:
+		path = Photo.save(get_viewport().get_texture().get_image(), photographed_world.city_name)
 	_taking_photo = false
-	notices.show_photo_result(path)
+	if not was_hidden:
+		set_ui_hidden(false)
+	if _ui_hidden:
+		_photo_result_pending = true
+		_photo_result = path
+	elif notices != null:
+		notices.show_photo_result(path)
 
 
 func is_ui_hidden() -> bool:
 	return _ui_hidden
 
 
-func set_ui_hidden(hide: bool) -> void:
+## Temporarily suspend UI shortcuts even for hidden layers and their controls.
+func _suspend_photo_input(node: Node) -> void:
+	if node.is_processing_unhandled_input():
+		_photo_input_nodes.append(node)
+		node.set_process_unhandled_input(false)
+	if node.is_processing_unhandled_key_input():
+		_photo_key_nodes.append(node)
+		node.set_process_unhandled_key_input(false)
+	for child: Node in node.get_children():
+		_suspend_photo_input(child)
+
+
+func set_ui_hidden(hide: bool, free_camera: bool = true) -> void:
 	if hide == _ui_hidden:
 		return
 	_ui_hidden = hide
 	if hide:
-		_hidden_layers = UiHider.hide(self, [main_menu, ai_player] as Array[CanvasLayer])
+		# End held brushes/drag gestures safely; keep the selected normal tool and route draft.
+		if world_host != null and world_host.tools != null and world_host.tools.is_active():
+			world_host.tools.set_none()
+		if cheat_panel != null:
+			cheat_panel.cancel_deposit_brush()
+		_photo_tool_input = tool_controller.is_processing_unhandled_input()
+		tool_controller.tool_state.cancel_drag()
+		tool_controller.set_process_unhandled_input(false)
+		_hidden_layers = UiHider.hide(self)
+		for child: Node in get_children():
+			if child is CanvasLayer:
+				_suspend_photo_input(child)
+		var overlays: Array[Node3D] = [zone_overlay, info_view_overlay, problem_icons, route_overlay, plan_view, tool_controller]
+		if world_host != null:
+			overlays.append_array([world_host.tools, world_host.district_view, world_host.resource_view] as Array[Node3D])
+		for overlay: Node3D in overlays:
+			if is_instance_valid(overlay) and overlay.visible:
+				overlay.hide()
+				_hidden_overlays.append(overlay)
+		_photo_previous_city_view = camera_rig.city_view
+		_photo_camera_restore = free_camera
+		if free_camera:
+			camera_rig.set_city_view(false)
 	else:
 		UiHider.show(_hidden_layers)
 		_hidden_layers.clear()
+		for overlay: Node3D in _hidden_overlays:
+			if is_instance_valid(overlay):
+				overlay.show()
+		_hidden_overlays.clear()
+		for node: Node in _photo_input_nodes:
+			if is_instance_valid(node):
+				node.set_process_unhandled_input(true)
+		_photo_input_nodes.clear()
+		for node: Node in _photo_key_nodes:
+			if is_instance_valid(node):
+				node.set_process_unhandled_key_input(true)
+		_photo_key_nodes.clear()
+		tool_controller.set_process_unhandled_input(_photo_tool_input)
+		if _photo_camera_restore:
+			camera_rig.set_city_view(_photo_previous_city_view)
+		if _photo_result_pending and notices != null:
+			notices.show_photo_result(_photo_result)
+		_photo_result_pending = false
 
 
 func _working_on_transit() -> bool:
@@ -445,7 +530,7 @@ func _set_playing(on: bool) -> void:
 		vehicle_panel.visible = on
 	if person_panel != null:
 		person_panel.visible = on
-	camera_rig.input_enabled = on
+	camera_rig.input_enabled = on and not _loading_in_progress
 	tool_controller.set_process_unhandled_input(on)
 
 
@@ -494,10 +579,14 @@ func _world_on_new_region() -> SimWorld:
 
 ## Another random map from the menu. The city that was open is saved first and stays under Load City.
 func _new_random_map() -> void:
+	if _loading_in_progress:
+		return
 	await _show_wait("Drawing a new map...")
 	_keep_city()
-	bind_world(_world_on_new_region())
+	await _loading_step(1, "Creating a new region...")
+	await bind_world(_world_on_new_region())
 	_show_region_home(false)
+	_finish_loading()
 
 
 func _show_region_home(has_city: bool) -> void:
@@ -514,13 +603,17 @@ func _show_region_home(has_city: bool) -> void:
 
 
 func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
+	if _loading_in_progress:
+		return
 	await _show_wait("Preparing the land...")
 	_keep_city()
+	await _loading_step(1, "Creating the city...")
 	var world: SimWorld = null
 	if MainMenu.new_city_plot >= 0:
 		world = world_host.new_world_on_plot(MainMenu.new_city_plot, city_name)
 		if world == null:
 			main_menu.show_message("This plot is no longer available. Pick another plot.")
+			_finish_loading(false)
 			return
 	var on_plot: bool = world != null
 	if world == null:
@@ -539,7 +632,7 @@ func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
 	CityOptions.apply(world, MainMenu.new_city_options)
 	StartingCities.apply_setup(world, MainMenu.new_city_climate, MainMenu.new_city_funds)
 	world.begin_in_spring()
-	bind_world(world)
+	await bind_world(world)
 	world_host.set_computer_towns(bool(MainMenu.new_city_options["computer_towns"]))
 	_is_players_city = true
 	if on_plot:
@@ -550,6 +643,7 @@ func _start_new_city(seed_val: int, map_size: int, city_name: String) -> void:
 		# Paused, so the land stays free to shape until the player starts building.
 		top_bar.select_speed(0)
 		world_host.panel.show_page("Land")
+	_finish_loading()
 
 
 func _set_city_option(key: String, value: Variant) -> void:
@@ -576,16 +670,21 @@ func _finish_leave_city() -> void:
 
 
 func _load_city(path: String) -> void:
+	if _loading_in_progress:
+		return
 	await _show_wait("Opening your city...")
 	# Read the chosen save before preserving the current city. It may be the
 	# very autosave that _keep_city() would replace.
 	var world: SimWorld = SaveLoad.load_from_file(path)
 	if world == null:
 		main_menu.show_message("This save could not be opened. It may be damaged or too old.")
+		_finish_loading(false)
 		return
+	await _loading_step(1, "Preserving your saved cities...")
 	var played_path: String = path
 	var make_sample_copy: bool = SaveFiles.SAMPLE_CITIES.values().has(path)
 	if path == SaveFiles.RESIDENTIAL_SAMPLE and world.wide.land_from_region:
+		await _warm_loading_region(world, world.wide.region_seed)
 		var sample_region: RegionMap = RegionMap.load_or_create(world.wide.region_seed)
 		var copy_path: String = str(sample_region.plots[world.wide.plot_id].get("save", ""))
 		if not copy_path.is_empty():
@@ -600,6 +699,7 @@ func _load_city(path: String) -> void:
 		var recovery: String = SaveFiles.before_load_path(sim_world.city_name, path)
 		if not SaveLoad.save_to_file(sim_world, recovery, sim_world.city_name + " (before loading)", CityMap.save_thumbnail(sim_world)):
 			main_menu.show_message("Your current city could not be saved for recovery. Free some disk space and try again.")
+			_finish_loading(false)
 			return
 	if make_sample_copy:
 		world.city_name = SaveFiles.unique_name(world.city_name)
@@ -607,13 +707,14 @@ func _load_city(path: String) -> void:
 		played_path = SaveFiles.path_for(world.city_name)
 		if not SaveLoad.save_to_file(world, played_path, "", CityMap.save_thumbnail(world)):
 			main_menu.show_message("The sample city could not be copied to your saves.")
+			_finish_loading(false)
 			return
 	if not path.ends_with(".city"):
 		world.city_name = SaveFiles.unique_name("My First City")
 	var went_back: bool = _is_players_city and sim_world.city_name == world.city_name
 	# Old saves may be assigned a region/plot on bind; keep both identities.
 	var source: Dictionary = {"region": world.wide.region_seed, "plot": world.wide.plot_id}
-	bind_world(world)
+	await bind_world(world)
 	_is_players_city = true
 	SaveFiles.remember_played(world, played_path, _last_played_marker, source)
 	if make_sample_copy:
@@ -621,20 +722,83 @@ func _load_city(path: String) -> void:
 	if went_back:
 		# Going back within one city has to stick, even when the player leaves it again at once.
 		_unsaved_seconds = 0.001
+	_finish_loading()
 
 
 var _loading_overlay: LoadingOverlay
 
 
-## Show the loading view before the next synchronous world operation.
+var _loading_in_progress: bool = false
+var _quit_after_loading: bool = false
+var _loading_stage_started: int = 0
+var _loading_stage_name: String = ""
+
+
+## Keep the cover up until the whole operation, including binding and saving, finishes.
 func _show_wait(text: String) -> void:
+	if _ui_hidden:
+		set_ui_hidden(false)
 	if _loading_overlay == null:
 		_loading_overlay = LoadingOverlay.new()
 		add_child(_loading_overlay)
+	_loading_in_progress = true
+	camera_rig.input_enabled = false
 	_loading_overlay.begin(text)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	_loading_overlay.finish.call_deferred()
+	_loading_stage_started = Time.get_ticks_usec()
+	_loading_stage_name = text
+
+
+## Draw a real completed-stage count before starting the next group of work.
+## Direct calls from tests and capture tools remain synchronous.
+func _loading_step(completed: int, message: String) -> void:
+	if not _loading_in_progress:
+		return
+	_log_loading_stage()
+	_loading_overlay.step(completed, message)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_loading_stage_started = Time.get_ticks_usec()
+	_loading_stage_name = message
+
+
+## Cold natural-region generation is pure data: do it on a private worker,
+## never touching the scene or shared cache until it has returned.
+func _warm_loading_region(world: SimWorld, seed: int) -> void:
+	if not _loading_in_progress or seed == RegionLand.MUMBAI_SEED or RegionNatural.is_cached(seed):
+		return
+	var saved_region: RegionMap = RegionMap.load_saved(seed)
+	if saved_region != null and saved_region.layout != "natural" and not (world.wide.land_from_region and world.wide.region_land_version == RegionLand.NATURAL_VERSION):
+		# Older packed regions with actual cities need no natural terrain.
+		return
+	var worker: Thread = Thread.new()
+	var error: Error = worker.start(func() -> RegionNatural: return RegionNatural.new(seed))
+	if error != OK:
+		# Normal synchronous generation remains the safe fallback.
+		return
+	while worker.is_alive():
+		await get_tree().process_frame
+	var natural: RegionNatural = worker.wait_to_finish() as RegionNatural
+	if natural != null:
+		RegionNatural.remember_prepared(natural)
+
+
+func _log_loading_stage() -> void:
+	if _loading_stage_started > 0:
+		print("LOAD STAGE ", _loading_stage_name, ": ", (Time.get_ticks_usec() - _loading_stage_started) / 1000.0, " ms")
+
+
+func _finish_loading(success: bool = true) -> void:
+	if not _loading_in_progress:
+		return
+	_log_loading_stage()
+	_loading_in_progress = false
+	camera_rig.input_enabled = not main_menu.is_open()
+	_loading_overlay.finish(success)
+	if _quit_after_loading:
+		_quit_after_loading = false
+		_quit_game.call_deferred()
 
 
 func save_city() -> bool:
@@ -729,6 +893,9 @@ func _keep_city() -> void:
 
 
 func _quit_game() -> void:
+	if _loading_in_progress:
+		_quit_after_loading = true
+		return
 	if _quit_dialog != null or (_save_failure_dialog != null and _save_failure_dialog.visible):
 		return
 	var dialog := ConfirmationDialog.new()
@@ -876,7 +1043,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if key.keycode == KEY_ESCAPE:
 		if _back_from_city():
 			get_viewport().set_input_as_handled()
-	elif key.keycode == KEY_F5:
+	elif key.keycode == KEY_F5 and not _ui_hidden:
 		_request_manual_save(false)
 	elif key.keycode == KEY_F12:
 		take_photo()
@@ -899,7 +1066,8 @@ func _back_from_city() -> bool:
 	if resign_panel != null and resign_panel.is_open():
 		return true
 	if _ui_hidden:
-		set_ui_hidden(false)
+		if not _taking_photo:
+			set_ui_hidden(false)
 		return true
 	if windows.close_open():
 		return true
@@ -920,6 +1088,9 @@ func _back_from_city() -> bool:
 
 
 func bind_world(p_world: SimWorld) -> void:
+	await _loading_step(2, "Preparing region terrain...")
+	await _warm_loading_region(p_world, p_world.wide.region_seed if p_world.wide.region_seed != 0 else WorldHost.DEFAULT_REGION_SEED)
+	await _loading_step(2, "Drawing the terrain...")
 	consequence_card.hide()
 	sim_world = p_world
 	_last_auto_month = sim_world.month_count
@@ -942,12 +1113,16 @@ func bind_world(p_world: SimWorld) -> void:
 	var spec: Dictionary = sim_world.wide.land_gen
 	if not spec.is_empty():
 		map_view.set_region_land(LandGen.source(spec), spec["origin"] as Vector2i)
+	await _loading_step(3, "Preparing nature...")
 	if nature_view != null:
 		nature_view.setup(sim_world, map_view)
+	await _loading_step(4, "Preparing streets...")
 	road_mesh_builder.setup(sim_world)
 	road_mesh_builder.rebuild_all()
 	zone_overlay.setup(sim_world)
+	await _loading_step(5, "Preparing buildings...")
 	building_view.setup(sim_world)
+	await _loading_step(6, "Preparing utilities and services...")
 	utility_view.setup(sim_world, building_view.get_facade_material())
 	service_view.setup(sim_world, building_view.get_facade_material())
 	if extension_view == null:
@@ -965,6 +1140,7 @@ func bind_world(p_world: SimWorld) -> void:
 		slum_view.name = "SlumView"
 		add_child(slum_view)
 	slum_view.setup(sim_world, building_view.get_facade_material())
+	await _loading_step(7, "Preparing transport and people...")
 	car_sampler.setup(sim_world)
 	car_sampler.day_night = day_night
 	car_sampler.camera_rig = camera_rig
@@ -999,6 +1175,7 @@ func bind_world(p_world: SimWorld) -> void:
 		add_child(transit_view)
 		transit_view.routes_wanted = _working_on_transit
 	transit_view.setup(sim_world)
+	await _loading_step(8, "Preparing city activity...")
 	if ambient_view == null:
 		ambient_view = AmbientView.new()
 		ambient_view.name = "AmbientView"
@@ -1029,6 +1206,7 @@ func bind_world(p_world: SimWorld) -> void:
 		goods_view.name = "GoodsView"
 		add_child(goods_view)
 	goods_view.setup(sim_world, transit_view)
+	await _loading_step(9, "Preparing lighting and camera...")
 	info_view_overlay.setup(sim_world)
 	if ambience != null:
 		ambience.set_world(sim_world)
@@ -1055,6 +1233,7 @@ func bind_world(p_world: SimWorld) -> void:
 	camera_rig.edge_pan_enabled = settings.edge_pan
 	# New land starts one step closer, so the first streets are easy to see.
 	camera_rig.start_at(_city_middle(), 95.0 if sim_world.buildings.is_empty() else 300.0)
+	await _loading_step(10, "Connecting city tools...")
 	tool_controller.setup(sim_world, camera_rig)
 	toolbar.setup(tool_controller, utility_view)
 	toolbar.set_dock_right(settings.build_dock_right)
@@ -1066,7 +1245,7 @@ func bind_world(p_world: SimWorld) -> void:
 		add_child(transit_panel)
 		toolbar.lines_panel_requested.connect(func() -> void: transit_panel.toggle_visible())
 	transit_panel.layer = 3  # above the adviser chip, which would cover its header
-	transit_panel.setup(sim_world, toolbar)
+	transit_panel.setup(sim_world, toolbar, tool_controller)
 	if traffic_panel == null:
 		traffic_panel = TrafficPanel.new()
 		traffic_panel.name = "TrafficPanel"
@@ -1098,6 +1277,7 @@ func bind_world(p_world: SimWorld) -> void:
 	tool_controller.pedestrian_view = pedestrian_view
 	vehicle_panel.setup(sim_world, car_sampler, camera_rig)
 	person_panel.setup(sim_world, camera_rig, day_night)
+	await _loading_step(11, "Connecting city reports...")
 	guide.setup(sim_world, settings.show_guide)
 	guide.set_build_dock_right(settings.build_dock_right)
 	notices.setup(sim_world)
@@ -1110,8 +1290,8 @@ func bind_world(p_world: SimWorld) -> void:
 		toolbar._preview_row.visibility_changed.connect(_update_news_visibility)
 	_update_news_visibility()
 	graph_panel.setup(sim_world)
-	undo_bar.setup(sim_world)
 	plan_bar.setup(sim_world, tool_controller, camera_rig, plan_view)
+	undo_bar.setup(sim_world, plan_bar)
 	city_map.setup(sim_world, camera_rig, info_view_overlay)
 	city_map.set_build_dock(settings.build_dock_right, toolbar.cards_are_open())
 	info_view_bar.map_toggle = city_map.toggle_map
@@ -1121,7 +1301,9 @@ func bind_world(p_world: SimWorld) -> void:
 	demand_panel.setup(sim_world)
 	resign_panel.setup(sim_world, notices)
 	tool_hint.setup(tool_controller, toolbar)
+	await _loading_step(12, "Connecting the region...")
 	world_host.bind(sim_world)
+	await _loading_step(13, "Finishing the city...")
 	_watch_windows()
 	var adviser_window: Control = advisor_panel.get_window_control()
 	if not adviser_window.visibility_changed.is_connected(_update_guide_visibility):
@@ -1292,6 +1474,8 @@ static func seconds_per_day(timing: Dictionary, speed: int) -> float:
 
 
 func _process(delta: float) -> void:
+	if _loading_in_progress:
+		return
 	if UiTheme.palette_pending():
 		UiTheme.step_palette()
 	if graphics != null:

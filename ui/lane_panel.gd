@@ -17,6 +17,8 @@ var _scroll: ScrollContainer
 var _foot: HBoxContainer
 var _build_dock_right: bool = false
 var _summary: Label
+var _control_summary: Label
+var _control_buttons: Dictionary = {}
 var _arrows: Control # the arrow buttons that lie on the road itself
 var _on_road: Array[Dictionary] = [] # {"button", "arm", "index", "count"}
 
@@ -130,6 +132,20 @@ func _build_ui() -> void:
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", UiTheme.SPACE_12)
 	_scroll.add_child(content)
+	_control_summary = UiTheme.label("", UiTheme.FONT_BODY)
+	_control_summary.name = "JunctionControlStatus"
+	_control_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.add_child(_control_summary)
+	var controls: HBoxContainer = HBoxContainer.new()
+	content.add_child(controls)
+	for choice: String in ["auto", "stop", "lights"]:
+		var label: String = str({"auto": "Auto", "stop": "Stop signs", "lights": "Lights"}[choice])
+		var button: Button = UiTheme.button("%s · %s" % [label, UiTheme.money(int(RoadBuilder.JUNCTION_COST[choice]))], _choose_control.bind(choice), "Change the control at this junction")
+		button.name = "Control_" + choice
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		UiTheme.enable_keyboard(button)
+		controls.add_child(button)
+		_control_buttons[choice] = button
 	content.add_child(_summary)
 	_rows = VBoxContainer.new()
 	_rows.add_theme_constant_override("separation", UiTheme.SPACE_10)
@@ -150,6 +166,7 @@ func _rebuild() -> void:
 		_rows.remove_child(child)
 		child.queue_free()
 	var rg: RoadGraph = _world.road_graph
+	_refresh_control()
 	var turns: PackedFloat32Array = LaneControl.count_turns(_world, node)
 	var at: Dictionary = LaneControl.arms(rg, node)
 	for arm: int in range(4):
@@ -164,7 +181,7 @@ func _rebuild() -> void:
 		if widest == 1:
 			_summary.text = "Every road here has one lane each way, so you can only forbid turns. Avenues and one-way roads have lanes to share out."
 			return
-		_summary.text = "The usual lanes. Click a lane to change where it leads. A turn that no lane allows is forbidden."
+		_summary.text = ("The game chose lanes for current traffic." if rg.extras.auto_lanes.has(node) else "The usual lanes.") + " Click a lane to change where it leads. A turn that no lane allows is forbidden."
 	elif not LaneControl.bans(rg, node).is_empty():
 		var away: int = roundi(float(rg.extras.turned_away.get(node, 0.0)))
 		var rest: String = "" if gain == 0 else " For the cars that still come here it passes %d%% %s." % [absi(gain), "more" if gain > 0 else "fewer"]
@@ -173,6 +190,29 @@ func _rebuild() -> void:
 		_summary.text = "Your lanes. They pass as many cars as the usual ones."
 	else:
 		_summary.text = "Your lanes. This junction passes %d%% %s cars than with the usual ones." % [absi(gain), "more" if gain > 0 else "fewer"]
+
+
+## Show what actually controls this junction, independently of who chose its lanes.
+func _refresh_control() -> void:
+	var rg: RoadGraph = _world.road_graph
+	var current: String = rg.junction_control(node)
+	var manual: bool = rg.extras.junction.has(node)
+	var label: String = str({"stop": "Stop signs", "lights": "Traffic lights", "free": "Free flow", "round": "Roundabout"}.get(current, current))
+	_control_summary.text = "%s · %s" % [label, "player choice" if manual else "automatic"]
+	if current == "lights" and rg.extras.signal_plans.has(node):
+		var plan: Dictionary = rg.extras.signal_plans[node]
+		_control_summary.text += " · %.0fs signal cycle" % float(plan.get("cycle_duration_s", 0.0))
+	for choice: String in _control_buttons:
+		var button: Button = _control_buttons[choice]
+		button.disabled = (choice == current and manual) or (choice == "auto" and not manual)
+		if CityStart.is_historic_highway(_world, node):
+			button.disabled = true
+			button.tooltip_text = CityStart.HISTORIC_HIGHWAY_MSG
+
+
+func _choose_control(choice: String) -> void:
+	if not _world.command_bus.set_junction(node, choice):
+		_control_summary.text = _world.last_action_error
 
 
 func _row(at: Dictionary, arm: int, turns: PackedFloat32Array) -> Control:

@@ -1223,7 +1223,8 @@ static func store_path(region_seed: int) -> String:
 	return STORE_DIR.path_join("region_%d.dat" % region_seed)
 
 
-static func load_or_create(region_seed: int) -> RegionMap:
+## Read a usable saved region without generating a new landscape.
+static func load_saved(region_seed: int) -> RegionMap:
 	var r: RegionMap = RegionMap.new()
 	var file: FileAccess = FileAccess.open(store_path(region_seed), FileAccess.READ)
 	if file != null:
@@ -1233,7 +1234,14 @@ static func load_or_create(region_seed: int) -> RegionMap:
 			# An older region of many plots that holds no city of the player's gives way to the nine-plot region.
 			if r.layout == "natural" or region_seed == RegionLand.MUMBAI_SEED or r.player_cities() > 0:
 				return r
-			r = RegionMap.new()
+	return null
+
+
+static func load_or_create(region_seed: int) -> RegionMap:
+	var r: RegionMap = load_saved(region_seed)
+	if r != null:
+		return r
+	r = RegionMap.new()
 	if region_seed == RegionLand.MUMBAI_SEED:
 		r.generate(region_seed)
 	else:

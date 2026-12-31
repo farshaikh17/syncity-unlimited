@@ -215,7 +215,7 @@ func total_upkeep() -> int:
 func upkeep_for(category: String) -> int:
 	var total: int = 0
 	for s_v: Variant in service_buildings.values():
-		var cat: String = str((s_v as Dictionary)["category"])
+		var cat: String = str((s_v as Dictionary).get("category", ""))
 		if category.is_empty() or cat == category or (category == "park" and cat == "landmark"):
 			total += int((s_v as Dictionary).get("upkeep", 0))
 	return total

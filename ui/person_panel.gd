@@ -56,7 +56,7 @@ func is_following() -> bool:
 func update_follow(delta: float = 0.0) -> void:
 	if _marker != null:
 		_marker.visible = visible and is_following()
-	if _panel == null or not _panel.visible:
+	if not visible or _panel == null or not _panel.visible:
 		return
 	if not is_following():
 		_refresh()

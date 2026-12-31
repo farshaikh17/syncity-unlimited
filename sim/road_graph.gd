@@ -1013,6 +1013,9 @@ func set_junction_control(node: Vector2i, control: String) -> bool:
 		extras.junction[node] = control
 	else:
 		return false
+	if junction_control(node) != "lights":
+		extras.signal_plans.erase(node)
+		extras.signal_efficiency.erase(node)
 	for eid_v: Variant in (adjacency[node] as Array):
 		_set_junction(edges[int(eid_v)])
 	return true
@@ -1034,7 +1037,7 @@ func junction_info(node: Vector2i, volumes: Dictionary) -> Dictionary:
 		"delay_min": nums.x + JUNCTION_QUEUE_MIN * r * r,
 		"lane_fit": float(extras.lane_fit.get(node, 1.0)),
 	}
-	if extras.signal_plans.has(node):
+	if junction_control(node) == "lights" and extras.signal_plans.has(node):
 		out["signal_plan"] = extras.signal_plans[node]
 		out["signal_eff"] = float(extras.signal_efficiency.get(node, 1.0))
 	return out

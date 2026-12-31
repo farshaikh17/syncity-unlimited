@@ -12,6 +12,7 @@ signal preview_changed(text: String, ok: bool)
 signal built(ok: bool)
 ## Something was placed where it cannot work: no road, line or pipe reaches it.
 signal left_unconnected(title: String, text: String)
+var last_unconnected_tile: Vector2i = Vector2i(-1, -1)
 signal menu_requested()
 ## The player pressed the mouse on the map with a building tool in hand.
 signal drawing_started()
@@ -42,10 +43,13 @@ var _zone_street_tiles: Dictionary = {}
 var _pending_service: String = ""
 var _pending_tile: Vector2i = Vector2i(-1, -1)
 var _pending_bulldoze: Rect2i = Rect2i()
+## A report can temporarily pick a map tile without starting a build tool.
+var report_tile_pick: Callable
 
 
 func setup(p_world: SimWorld, p_camera_rig: CameraRig) -> void:
 	cancel_confirmed()
+	report_tile_pick = Callable()
 	sim_world = p_world
 	camera_rig = p_camera_rig
 	_ensure_highlight_mesh()
@@ -103,6 +107,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_set_street_keys(mb.shift_pressed, mb.alt_pressed)
 			_update_hover_from_screen(mb.position)
 			if mb.pressed:
+				if tool_state.mode == ToolState.Mode.NONE and report_tile_pick.is_valid():
+					if tool_state.hovered_tile.x >= 0:
+						report_tile_pick.call(tool_state.hovered_tile)
+					get_viewport().set_input_as_handled()
+					return
 				if tool_state.mode != ToolState.Mode.NONE:
 					drawing_started.emit()
 				if tool_state.mode == ToolState.Mode.NONE:
@@ -366,6 +375,7 @@ func _place_building(service_id: String, tile: Vector2i) -> bool:
 	var kind: String = str(def.get("kind", ""))
 	var ok: bool = sim_world.command_bus.place_service(tile, service_id, tool_state.farm_type if service_id == "farm_estate" else "")
 	if ok and not spot.is_empty() and not _touches_network(spot, kind):
+		last_unconnected_tile = spot[0]
 		left_unconnected.emit(str(def.get("name", "This building")) + " is not connected", _unconnected_text(kind))
 	return ok
 

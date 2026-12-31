@@ -9,10 +9,12 @@ const RANGES: Array[Dictionary] = [
 	{"label": "100 years", "months": 0},
 ]
 const MONEY_STATS: Array[String] = ["funds", "net", "taxes", "costs"]
-const PERCENT_STATS: Array[String] = ["unemployment"]
+const PERCENT_STATS: Array[String] = ["unemployment", "traffic"]
 const GROUP_COLORS: Dictionary = {
 	"People": Color(0.46, 0.78, 0.95), "Work": Color(0.95, 0.76, 0.30), "Money": Color(0.55, 0.88, 0.50), "City": Color(0.86, 0.62, 0.95),
 }
+
+signal warning_location_requested(tile: Vector2i)
 
 var _world: SimWorld
 var _panel: PanelContainer
@@ -30,10 +32,15 @@ var _timeline: ScrollContainer
 var _timeline_list: VBoxContainer
 var _timeline_button: Button
 var _news_first: bool = false
+var _warnings_only: bool = false
 
 
 func setup(p_world: SimWorld) -> void:
+	if _world != null and _world.history.warning_recorded.is_connected(_on_warning_recorded):
+		_world.history.warning_recorded.disconnect(_on_warning_recorded)
 	_world = p_world
+	_warnings_only = false
+	_world.history.warning_recorded.connect(_on_warning_recorded)
 	_build_ui()
 	_panel.visible = false
 	if not _world.month_passed.is_connected(_on_month):
@@ -76,6 +83,7 @@ func show_timeline(on: bool) -> void:
 
 
 func open_news() -> void:
+	_warnings_only = false
 	_news_first = true
 	if not is_open():
 		toggle_visible()
@@ -83,10 +91,48 @@ func open_news() -> void:
 	_timeline.scroll_vertical = 0
 
 
+func open_warnings() -> void:
+	_warnings_only = true
+	if not is_open():
+		toggle_visible()
+	show_timeline(true)
+	_timeline.scroll_vertical = 0
+
+
+func _on_warning_recorded() -> void:
+	if is_open() and _timeline.visible and _warnings_only:
+		_fill_timeline()
+
+
+func _fill_warnings() -> void:
+	_timeline_list.add_child(UiTheme.label("City warnings (newest first)", UiTheme.FONT_SECTION, UiTheme.ACCENT))
+	if _world.history.warnings.is_empty():
+		_timeline_list.add_child(UiTheme.label("No warnings recorded yet.", UiTheme.FONT_SMALL, UiTheme.MUTED))
+	for i: int in range(_world.history.warnings.size() - 1, -1, -1):
+		var item: Dictionary = _world.history.warnings[i]
+		var tile: Vector2i = item.get("tile", CityHistory.NO_WARNING_TILE)
+		var local: bool = _world.terrain.in_tile_bounds(tile.x, tile.y)
+		var heading: Label = UiTheme.label("%s · %s" % [UiTheme.date_text(int(item["month"])), str(item["title"])], UiTheme.FONT_SECTION)
+		heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_timeline_list.add_child(heading)
+		var line: Label = UiTheme.label(str(item["text"]), UiTheme.FONT_SMALL, UiTheme.MUTED)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_timeline_list.add_child(line)
+		var locate: Button = UiTheme.button("Go to location" if local else "City-wide overview", func() -> void:
+			_panel.hide()
+			warning_location_requested.emit(tile if local else CityHistory.NO_WARNING_TILE))
+		locate.name = "WarningLocation%d" % i
+		UiTheme.enable_keyboard(locate)
+		_timeline_list.add_child(locate)
+
+
 func _fill_timeline() -> void:
 	for c: Node in _timeline_list.get_children():
 		_timeline_list.remove_child(c)
 		c.queue_free()
+	if _warnings_only:
+		_fill_warnings()
+		return
 	if _news_first:
 		_fill_news_archive()
 	var years: Array[Dictionary] = timeline_rows(_world)
@@ -166,7 +212,7 @@ func refresh() -> void:
 	var series: PackedFloat32Array = _world.history.get_last(_stat, months)
 	_chart.stat = _stat
 	_chart.values = series
-	_chart.first_month = _world.month_count - series.size() + 1
+	_chart.first_month = _world.history.first_month_for(_stat, months)
 	_chart.color = GROUP_COLORS.get(str(info[1]), UiTheme.ACCENT) as Color
 	_chart.queue_redraw()
 	if series.size() < 2:
@@ -225,6 +271,7 @@ func _build_ui() -> void:
 		_range_buttons.append(rb)
 	_timeline_button = UiTheme.button("Timeline", func() -> void:
 		_news_first = false
+		_warnings_only = false
 		show_timeline(not _timeline.visible), "The city's story, year by year")
 	_timeline_button.name = "Timeline"
 	_timeline_button.toggle_mode = true
@@ -259,6 +306,12 @@ func _build_ui() -> void:
 		var row: HBoxContainer = HBoxContainer.new()
 		row.add_theme_constant_override("separation", UiTheme.SPACE_6)
 		var btn: Button = UiTheme.button(str(info[0]), func() -> void: select_stat(stat))
+		if stat == "happiness":
+			btn.tooltip_text = "City Hall age-group happiness, weighted by resident counts; the baseline rating before residents arrive."
+		elif stat == "traffic":
+			btn.tooltip_text = "Road capacity used by the latest counted traffic, weighted by road length. Over 100% means overloaded."
+		elif stat == "jobs":
+			btn.tooltip_text = "All shop, office, industry and landmark jobs."
 		btn.toggle_mode = true
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.custom_minimum_size = Vector2(155, 0)
