@@ -6,6 +6,9 @@ extends RefCounted
 
 enum Tool { RAISE, LOWER, LEVEL, SMOOTH, SLOPE, RIVER, LAKE, FOREST }
 
+## How fast a dug bank rises, in metres a tile, and how far beyond the shore it is still shaped.
+const BANK_SLOPE: float = 1.6
+const BANK_REACH: float = 2.0
 const TOOL_IDS: Array[String] = ["raise", "lower", "level", "smooth", "slope", "river", "lake", "forest"]
 const TOOL_NAMES: Array[String] = ["Raise land", "Lower land", "Level land", "Smooth land", "Slope", "River", "Lake", "Plant forest"]
 const MIN_HEIGHT: float = -14.0
@@ -53,7 +56,7 @@ static func _is_occupied(world: SimWorld, tx: int, ty: int) -> bool:
 	if not world.terrain.in_tile_bounds(tx, ty):
 		return false
 	var idx: int = ty * world.width + tx
-	return world.road_graph.has_road(Vector2i(tx, ty)) or world.tile_to_building[idx] >= 0 \
+	return world.road_graph.has_road(Vector2i(tx, ty)) or world.transit.is_historic_rail(Vector2i(tx, ty)) or world.tile_to_building[idx] >= 0 \
 		or world.utilities.tile_to_utility[idx] >= 0 or world.services.tile_to_service[idx] >= 0
 
 
@@ -66,11 +69,26 @@ static func corner_locked(world: SimWorld, cx: int, cy: int) -> bool:
 
 
 ## What a brush stroke would cost, for the hint next to the mouse.
-static func estimate_cost(world: SimWorld, tool_id: int, tiles: Array[Vector2i]) -> int:
-	if not is_founded(world):
+static func estimate_cost(world: SimWorld, tool_id: int, tiles: Array[Vector2i], strength: float = 1.0) -> int:
+	if tool_id < 0 or tool_id >= TOOL_IDS.size() or not is_founded(world):
 		return 0
+	if (tool_id == Tool.RIVER or tool_id == Tool.LAKE) and not tiles.is_empty() \
+			and tiles.all(func(t: Vector2i) -> bool: return world.terrain.is_water_tile(t.x, t.y)):
+		return 0  # already dug: nothing to pay for
+	if tool_id != Tool.SLOPE and tool_id != Tool.FOREST:
+		return int(_brush_plan(world, tool_id, tiles, strength)["cost"])
 	var per: int = int((rules(world)["cost_per_tile"] as Dictionary).get(TOOL_IDS[tool_id], 5))
 	return per * tiles.size()
+
+
+## Shared quote for terrain editing and the existing cost hint.
+static func _brush_plan(world: SimWorld, tool_id: int, tiles: Array[Vector2i], strength: float = 1.0) -> Dictionary:
+	var cfg: Dictionary = rules(world)
+	return TerrainBrushPlan.make(world.terrain, TOOL_IDS[tool_id], tiles, strength,
+		int((cfg["cost_per_tile"] as Dictionary).get(TOOL_IDS[tool_id], 5)),
+		not is_founded(world), func(x: int, y: int) -> bool: return corner_locked(world, x, y),
+		float(cfg["raise_step"]), float(cfg["river_depth"] if tool_id == Tool.RIVER else cfg["lake_depth"]),
+		MIN_HEIGHT, MAX_HEIGHT)
 
 
 ## Tiles of a round brush, clipped to the map.
@@ -87,7 +105,7 @@ static func brush_tiles(world: SimWorld, center: Vector2i, radius: int) -> Array
 
 
 ## Applies one brush stroke. `from_tile` is the other end for river and slope. Returns {ok, reason, cost, rect}.
-static func apply(world: SimWorld, tool_id: int, center: Vector2i, radius: int = 3, from_tile: Vector2i = Vector2i(-1, -1)) -> Dictionary:
+static func apply(world: SimWorld, tool_id: int, center: Vector2i, radius: int = 3, from_tile: Vector2i = Vector2i(-1, -1), strength: float = 1.0) -> Dictionary:
 	world.finish_day()
 	var result: Dictionary = {"ok": false, "reason": "", "cost": 0, "rect": Rect2i()}
 	if tool_id < 0 or tool_id >= TOOL_IDS.size():
@@ -103,28 +121,34 @@ static func apply(world: SimWorld, tool_id: int, center: Vector2i, radius: int =
 		tiles = _line_tiles(world, from_tile, center, radius if tool_id == Tool.SLOPE else int(rules(world)["river_width"]))
 	else:
 		tiles = brush_tiles(world, center, radius)
-	var cost: int = estimate_cost(world, tool_id, tiles)
+	var plan: Dictionary = {}
+	var cost: int = 0
+	if tool_id == Tool.SLOPE:
+		cost = estimate_cost(world, tool_id, tiles)
+	else:
+		plan = _brush_plan(world, tool_id, tiles, strength)
+		cost = int(plan["cost"])
 	if cost > world.funds:
 		result["reason"] = "Not enough funds (need $%d, have $%d)" % [cost, world.funds]
 		return result
 	var changed: Dictionary = {}
-	match tool_id:
-		Tool.RAISE:
-			_shift(world, tiles, float(rules(world)["raise_step"]), changed)
-		Tool.LOWER:
-			_shift(world, tiles, -float(rules(world)["raise_step"]), changed)
-		Tool.LEVEL:
-			_level(world, tiles, changed)
-		Tool.SMOOTH:
-			_smooth(world, tiles, changed)
-		Tool.SLOPE:
-			_slope(world, center, from_tile, tiles, changed)
-		Tool.RIVER:
-			_carve(world, tiles, float(rules(world)["river_depth"]), changed)
-		Tool.LAKE:
-			_carve(world, tiles, float(rules(world)["lake_depth"]), changed)
+	# Water is dug around a line (a river) or a point (a lake); `edge` is how far from it the new shore runs, in tiles.
+	var dragged: bool = tool_id == Tool.RIVER and world.terrain.in_tile_bounds(from_tile.x, from_tile.y) and from_tile != center
+	var water_a: Vector2 = Vector2(from_tile if dragged else center) + Vector2(0.5, 0.5)
+	var water_b: Vector2 = Vector2(center) + Vector2(0.5, 0.5)
+	var edge: float = 1.5 + float(int(rules(world)["river_width"]) / 2 if dragged else clampi(radius, 0, int(rules(world)["max_radius"])))
+	if tool_id == Tool.SLOPE:
+		_slope(world, center, from_tile, tiles, changed)
+	elif tool_id == Tool.RIVER:
+		_carve(world, water_a, water_b, edge, float(rules(world)["river_depth"]), changed)
+	elif tool_id == Tool.LAKE:
+		_carve(world, water_a, water_b, edge, float(rules(world)["lake_depth"]), changed)
+	elif TerrainBrushPlan.apply(world.terrain, plan, func(x: int, y: int) -> bool: return corner_locked(world, x, y)):
+		changed = plan["after"]
 	if changed.is_empty():
-		result["reason"] = "Nothing changed. Built-up land can't be reshaped"
+		result["reason"] = str(plan.get("reason", ""))
+		if str(result["reason"]).is_empty():
+			result["reason"] = "Nothing changed. Built-up land can't be reshaped"
 		return result
 	var rect: Rect2i = commit_change(world, changed)
 	world.funds -= cost
@@ -226,24 +250,22 @@ static func _slope(world: SimWorld, to_tile: Vector2i, from_tile: Vector2i, tile
 		put_corner(world, c, lerpf(h_a, h_b, smoothstep(0.0, 1.0, t)), changed)
 
 
-## Digs down below sea level at the middle of the brush so water fills it.
-static func _carve(world: SimWorld, tiles: Array[Vector2i], depth: float, changed: Dictionary) -> void:
+## Digs below sea level so water fills it. A corner's height follows how far it is from the middle line of the water, so the
+## shore comes out as a straight bank beside a river and a round one round a lake, not a saw tooth of tile corners.
+## Land is only ever lowered, and built-up corners are left alone.
+static func _carve(world: SimWorld, a: Vector2, b: Vector2, edge: float, depth: float, changed: Dictionary) -> void:
 	var sea: float = world.terrain.sea_level
-	var center: Vector2 = Vector2.ZERO
-	for t: Vector2i in tiles:
-		center += Vector2(t)
-	center /= float(maxi(1, tiles.size()))
-	var reach: float = 1.0
-	for t: Vector2i in tiles:
-		reach = maxf(reach, Vector2(t).distance_to(center))
-	var is_line: bool = tiles.size() > 12 and reach > 6.0
-	for c: Vector2i in _corners(world, tiles):
-		var h: float = world.terrain.get_corner_height(c.x, c.y)
-		var target: float = sea - depth * 0.5
-		var weight: float = 1.0
-		if not is_line:
-			weight = 1.0 - clampf(Vector2(c).distance_to(center) / (reach + 1.0), 0.0, 1.0) * 0.5
-		put_corner(world, c, minf(h, lerpf(h, target - depth * 0.5 * weight, 0.85)), changed)
+	var reach: int = ceili(edge + BANK_REACH)
+	var lo: Vector2i = Vector2i(floori(minf(a.x, b.x)), floori(minf(a.y, b.y))) - Vector2i(reach, reach)
+	var hi: Vector2i = Vector2i(ceili(maxf(a.x, b.x)), ceili(maxf(a.y, b.y))) + Vector2i(reach, reach)
+	for y: int in range(maxi(0, lo.y), mini(world.height, hi.y) + 1):
+		for x: int in range(maxi(0, lo.x), mini(world.width, hi.x) + 1):
+			var at: Vector2 = Vector2(x, y)
+			var away: float = at.distance_to(Geometry2D.get_closest_point_to_segment(at, a, b)) - edge
+			if away >= BANK_REACH or corner_locked(world, x, y):
+				continue
+			var h: float = world.terrain.get_corner_height(x, y)
+			put_corner(world, Vector2i(x, y), minf(h, sea + maxf(away * BANK_SLOPE, -depth * 0.75)), changed)
 
 
 ## Fixes everything that depends on the shape of the land after a change. Returns the changed rectangle in tiles.

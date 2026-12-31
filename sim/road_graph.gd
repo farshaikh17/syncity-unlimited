@@ -53,6 +53,7 @@ var lights_mult: float = 1.0
 var capacity_mult: float = 1.0
 ## Cars through each junction so far in the current traffic step (half of the traffic on its roads), set by the traffic system.
 var node_volumes: Dictionary = {}
+var revision: int = 0 # goes up when roads change, for anyone keeping something worked out from them; not saved
 var _turn_bans: Dictionary = {} # junction -> {arm: bits of the arms its cars may drive to}, only where the player's lanes forbid a turn
 var _special_roads: bool = false
 var _nbr_cache: Dictionary = {}
@@ -180,7 +181,7 @@ func raised_y(tile: Vector2i, terrain: TerrainMap) -> float:
 		return terrain.sea_level + 2.8
 	if level == LEVEL_TUNNEL:
 		# Through a hill the road runs level from mouth to mouth. Where the ground is no higher than that it stays on the ground.
-		var bore: float = _mouth_line(tile, terrain)
+		var bore: float = _bent_mouth_line(tile, terrain) if extras.historic.has(tile) else _mouth_line(tile, terrain)
 		if not is_nan(bore) and bore < terrain.get_tile_height(tile.x, tile.y) - HILL_COVER_M:
 			return bore
 	return NAN
@@ -198,6 +199,36 @@ func _mouth_line(tile: Vector2i, terrain: TerrainMap) -> float:
 		if b.x >= 0.0:
 			return lerpf(a.y, b.y, a.x / (a.x + b.x))
 	return NAN
+
+
+## The same for a tunnel that was on the map from the start, which may curve: the way to each mouth is followed tile by tile.
+## With only one mouth on the map (the line leaves it underground) the road stays level with that mouth.
+func _bent_mouth_line(tile: Vector2i, terrain: TerrainMap) -> float:
+	if _deck_cache.has(tile):
+		return float(_deck_cache[tile])
+	var mouths: Array[Vector2] = [] # (tiles to the mouth, ground height there)
+	var seen: Dictionary = {tile: 0}
+	var queue: Array[Vector2i] = [tile]
+	var head: int = 0
+	while head < queue.size() and mouths.size() < 2:
+		var c: Vector2i = queue[head]
+		head += 1
+		for d: Vector2i in DIRS:
+			var n: Vector2i = c + d
+			if seen.has(n) or not road_tiles.has(n) or not is_highway(str(road_tiles[n])):
+				continue
+			seen[n] = int(seen[c]) + 1
+			if get_level(n) == LEVEL_TUNNEL:
+				queue.append(n)
+			elif mouths.is_empty() or int(seen[n]) + int(mouths[0].x) > 6: # not the tile beside the first mouth
+				mouths.append(Vector2(float(seen[n]), maxf(terrain.get_tile_height(n.x, n.y), terrain.sea_level)))
+	var y: float = NAN
+	if mouths.size() == 1:
+		y = mouths[0].y
+	elif mouths.size() >= 2:
+		y = lerpf(mouths[0].y, mouths[1].y, mouths[0].x / (mouths[0].x + mouths[1].x))
+	_deck_cache[tile] = y
+	return y
 
 
 ## (tiles to the end of the run in direction i, ground height there), or x = -1 when the road stops without one.
@@ -442,6 +473,14 @@ func validate_road_line(tiles: Array[Vector2i], road_type: String, terrain: Terr
 	for i: int in range(tiles.size()):
 		var t: Vector2i = tiles[i]
 		var is_end: bool = i == 0 or i == tiles.size() - 1
+		if extras.historic.has(t):
+			if raised or ring or is_highway(road_type):
+				return "historic_highway"
+			if (i > 0 and extras.historic.has(tiles[i - 1])) or (i + 1 < tiles.size() and extras.historic.has(tiles[i + 1])):
+				return "historic_highway"
+			var h_act: Act = ground_act(tiles, i, road_type, in_line, ring)
+			if h_act != Act.JOIN and not (h_act == Act.KEEP and get_level(t) == LEVEL_RAMP):
+				return "historic_highway"
 		if raised and not is_end:
 			if road_tiles.has(t):
 				if not _can_pass_over(tiles, i, level):
@@ -643,6 +682,8 @@ func widen_tiles(types: Dictionary) -> void:
 	var changed: Array[Vector2i] = []
 	for t_v: Variant in types:
 		var t: Vector2i = t_v as Vector2i
+		if extras.historic.has(t):
+			continue
 		road_tiles[t] = str(types[t_v])
 		tile_layer.set_value(t.x, t.y, float(int(get_road_def(str(types[t_v])).get("id", 0))))
 		changed.append(t)
@@ -652,7 +693,7 @@ func widen_tiles(types: Dictionary) -> void:
 
 ## Turns a highway or bridge tile into a ramp, so traffic can join the streets beside it.
 func place_ramp(tile: Vector2i) -> bool:
-	if not road_tiles.has(tile) or get_level(tile) == LEVEL_RAMP:
+	if not road_tiles.has(tile) or get_level(tile) == LEVEL_RAMP or extras.historic.has(tile):
 		return false
 	extras.levels[tile] = LEVEL_RAMP
 	update_local([tile] as Array[Vector2i])
@@ -667,7 +708,7 @@ func remove_rect(rect: Rect2i) -> Array[Vector2i]:
 	for y: int in range(clipped.position.y, clipped.end.y):
 		for x: int in range(clipped.position.x, clipped.end.x):
 			var t: Vector2i = Vector2i(x, y)
-			if road_tiles.has(t):
+			if road_tiles.has(t) and not extras.historic.has(t):
 				road_tiles.erase(t)
 				extras.erase_tile(t)
 				tile_layer.set_value(x, y, 0.0)
@@ -707,6 +748,9 @@ func total_upkeep() -> int:
 		_upkeep_dirty = false
 		_cached_upkeep = 0
 		for t_v: Variant in road_tiles.keys():
+			# Existing regional infrastructure is maintained outside the city budget.
+			if extras.historic.has(t_v):
+				continue
 			var r_t: String = str(road_tiles[t_v])
 			_cached_upkeep += roundi(float(get_road_def(r_t).get("upkeep", 1)) * (LEVEL_COST[get_level(t_v as Vector2i)] if not extras.levels.is_empty() else 1.0))
 	return _cached_upkeep
@@ -728,6 +772,7 @@ func load_from_bytes(bytes: PackedByteArray) -> void:
 
 
 func rebuild_graph() -> void:
+	revision += 1
 	_deck_cache.clear()
 	_slope_cache.clear()
 	# Most cities have only flat ordinary streets; then every neighbouring road tile connects and the checks can be skipped.
@@ -884,7 +929,11 @@ func _junction_numbers(node: Vector2i) -> Vector2:
 			kept *= Flyovers.DELAY_KEPT
 	if extras.footbridge.has(node):
 		relief *= Footbridges.RELIEF
-	return Vector2(float(ctrl["base"]) * kept, biggest * float(ctrl["cap"]) * (lights_mult if control == "lights" else 1.0) * (float(extras.lane_fit.get(node, 1.0)) if extras.lanes.has(node) else 1.0) * relief)
+	var lane_mult: float = float(extras.lane_fit.get(node, 1.0)) if (extras.lanes.has(node) or extras.auto_lanes.has(node)) else 1.0
+	var sig_eff: float = maxf(0.001, float(extras.signal_efficiency.get(node, 1.0))) if control == "lights" else 1.0
+	var base_delay: float = float(ctrl["base"]) * kept / sig_eff
+	var total_cap: float = biggest * float(ctrl["cap"]) * (lights_mult if control == "lights" else 1.0) * sig_eff * lane_mult * relief
+	return Vector2(base_delay, total_cap)
 
 
 func set_footbridge(node: Vector2i, add: bool) -> void:
@@ -904,10 +953,15 @@ func set_lights_mult(value: float) -> void:
 		_set_junction(edge)
 
 
-## Works out again which turns the player's lanes forbid.
+## Works out again which turns the player's or automatic lanes forbid.
 func refresh_lanes() -> void:
 	_turn_bans.clear()
+	var all_nodes: Dictionary = {}
 	for node_v: Variant in extras.lanes:
+		all_nodes[node_v] = true
+	for node_v: Variant in extras.auto_lanes:
+		all_nodes[node_v] = true
+	for node_v: Variant in all_nodes:
 		if LaneControl.can_control(self, node_v as Vector2i):
 			var bans: Dictionary = LaneControl.bans(self, node_v as Vector2i)
 			if not bans.is_empty():
@@ -972,7 +1026,18 @@ func junction_info(node: Vector2i, volumes: Dictionary) -> Dictionary:
 	var vol: float = float(volumes.get(node, 0.0))
 	var ratio: float = vol / (nums.y * capacity_mult)
 	var r: float = minf(ratio, 2.0)
-	return {"control": junction_control(node), "volume": vol, "limit": nums.y * capacity_mult, "ratio": ratio, "delay_min": nums.x + JUNCTION_QUEUE_MIN * r * r}
+	var out: Dictionary = {
+		"control": junction_control(node),
+		"volume": vol,
+		"limit": nums.y * capacity_mult,
+		"ratio": ratio,
+		"delay_min": nums.x + JUNCTION_QUEUE_MIN * r * r,
+		"lane_fit": float(extras.lane_fit.get(node, 1.0)),
+	}
+	if extras.signal_plans.has(node):
+		out["signal_plan"] = extras.signal_plans[node]
+		out["signal_eff"] = float(extras.signal_efficiency.get(node, 1.0))
+	return out
 
 
 ## Neighbours of a road tile, remembered while the graph is being rebuilt.
@@ -987,6 +1052,7 @@ func _nbrs(tile: Vector2i) -> Array[Vector2i]:
 ## Brings the road graph up to date after a few tiles changed, redoing only the stretches next to them. The result is the same
 ## network as rebuild_graph() makes (the edge numbers and node numbers may differ).
 func update_local(changed: Array[Vector2i]) -> void:
+	revision += 1
 	if changed.is_empty():
 		return
 	if changed.size() > LOCAL_LIMIT or edges.is_empty():

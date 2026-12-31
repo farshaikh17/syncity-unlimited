@@ -28,15 +28,50 @@ var cfg: Dictionary = {}
 var lines: Dictionary = {} # int line id -> Dictionary, see _new_line
 var tracks: Dictionary = {} # mode -> {tile -> number of lines using it}
 var next_line_id: int = 1
+var pending_stops: Array = [] # bus stops placed one at a time that wait for a second stop before buses can run between them
 var mode_fares: Dictionary = {} # mode -> the ticket price of that kind of transport, once the player has set one
 var last_income: int = 0
 var last_cost: int = 0
 var total_daily_riders: float = 0.0
+
+## Four core modes that form the backbone of the public transport system.
+const CORE_MODES: Array[String] = ["bus", "tram", "metro", "train"]
+
+var total_daily_transfers: float = 0.0
+var total_daily_boardings: float = 0.0
+var transfer_rate: float = 0.0
+var transfer_discount: float = 0.0 # 0.0 = pay full fare on each leg, 0.5 = 50% discount on transfer legs, 1.0 = free transfers
+var farebox_recovery: float = 0.0 # fare revenue / operating upkeep
+
+var transfers_by_line: Dictionary = {} # int line id -> {"in": float, "out": float}
+var transfers_by_stop: Dictionary = {} # Vector2i tile -> float transfers/day
+var transfers_by_mode: Dictionary = {} # "modeA_to_modeB" -> float transfers/day
+
+var daily_riders_by_mode: Dictionary = {} # mode -> float daily journey riders
+var daily_boardings_by_mode: Dictionary = {} # mode -> float daily boardings
+var daily_transfers_by_mode: Dictionary = {} # mode -> float transfers
+
+var month_income_by_mode: Dictionary = {} # mode -> int ticket revenue
+var month_cost_by_mode: Dictionary = {} # mode -> int upkeep cost
+var month_profit_by_mode: Dictionary = {} # mode -> int net profit
+var month_riders_by_mode: Dictionary = {} # mode -> int monthly riders
+
 var _access_cache: Dictionary = {}
 var _acc: Dictionary = {} # line id -> {"daily": float, "stops": Array[float]} gathered during one traffic step
 var _acc_journeys: float = 0.0
+var _acc_transfers: float = 0.0
+var _acc_boardings: float = 0.0
+var _acc_transfers_by_line: Dictionary = {}
+var _acc_transfers_by_stop: Dictionary = {}
+var _acc_transfers_by_mode: Dictionary = {}
+var _acc_riders_by_mode: Dictionary = {}
+var _acc_boardings_by_mode: Dictionary = {}
 var _planner: TransitPlanner = TransitPlanner.new()
 var _revision: int = 0
+## External railway corridors entering from a map edge (the starting historic railway and bought rail links).
+var external_rails: Array[Dictionary] = []
+## Vector2i -> true for every tile belonging to the starting historic railway.
+var historic_rail: Dictionary = {}
 
 
 func _init(path: String = DEFAULT_PATH) -> void:
@@ -51,8 +86,12 @@ func _init(path: String = DEFAULT_PATH) -> void:
 		cfg = (parsed as Dictionary).get("settings", {}) as Dictionary
 
 
+static func normalize_mode(mode: String) -> String:
+	return "train" if mode == "rail" else mode
+
+
 func get_def(mode: String) -> Dictionary:
-	return defs.get(mode, {}) as Dictionary
+	return defs.get(normalize_mode(mode), {}) as Dictionary
 
 
 func has_lines() -> bool:
@@ -62,6 +101,40 @@ func has_lines() -> bool:
 ## Bumps whenever lines or stops change, so the picture knows to redraw them.
 func revision() -> int:
 	return _revision
+
+
+func add_external_rail(side: String, path: Array[Vector2i], is_historic: bool = false) -> void:
+	if path.is_empty():
+		return
+	external_rails.append({"side": side, "path": path.duplicate(), "historic": is_historic})
+	var mode_tracks: Dictionary = tracks.get("train", {}) as Dictionary
+	for t: Vector2i in path:
+		mode_tracks[t] = int(mode_tracks.get(t, 0)) + 1
+		if is_historic:
+			historic_rail[t] = true
+	tracks["train"] = mode_tracks
+	_revision += 1
+
+
+func is_historic_rail(tile: Vector2i) -> bool:
+	return historic_rail.has(tile)
+
+
+func has_external_rail(tile: Vector2i) -> bool:
+	for entry_v: Variant in external_rails:
+		var path: Array = (entry_v as Dictionary).get("path", []) as Array
+		if path.has(tile):
+			return true
+	return false
+
+
+func rail_sides() -> Array[String]:
+	var out: Array[String] = []
+	for entry_v: Variant in external_rails:
+		var s: String = str((entry_v as Dictionary).get("side", ""))
+		if not s.is_empty() and not out.has(s):
+			out.append(s)
+	return out
 
 
 # ---------------------------------------------------------------------------------------------------------------- commands
@@ -76,25 +149,194 @@ func handle(world: SimWorld, payload: Dictionary) -> bool:
 			return _remove_line(world, payload)
 		"ticket_price":
 			return _set_ticket_price(world, str(payload.get("mode", "")), float(payload.get("fare", 0.0)))
+		"bus_stop":
+			return _place_bus_stop(world, payload.get("tile", Vector2i(-1, -1)) as Vector2i)
+		"transfer_discount":
+			return _set_transfer_discount(world, float(payload.get("discount", 0.0)))
 	return world._fail_action("Unknown transit command")
+
+
+## A bus stop on its own. The player never draws a route: the stop joins the network's line where it adds the least detour, and when the
+## first line is full a new one starts. A lone first stop waits until a second one is placed. Costs the stop, and a bus for every six stops.
+func _place_bus_stop(world: SimWorld, tile: Vector2i) -> bool:
+	if not world.milestones.is_unlocked("bus"):
+		return world._fail_action("Locked: reach the next milestone to unlock Bus")
+	var problem: String = bus_stop_problem(world, tile)
+	if not problem.is_empty():
+		return world._fail_action(problem)
+	var def: Dictionary = get_def("bus")
+	var stop_cost: int = int(def.get("stop_cost", 0))
+	if world.funds < stop_cost:
+		return world._fail_action("Not enough funds (need $%d, have $%d)" % [stop_cost, world.funds])
+	# Every auto line that still has room, shortest added detour first.
+	var open_lines: Array = []
+	for line_v: Variant in lines.values():
+		var line: Dictionary = line_v as Dictionary
+		if bool(line.get("auto", false)) and not bool(line.get("broken", false)) and (line["stops"] as Array).size() < MAX_STOPS:
+			open_lines.append(line)
+	var best_line: Dictionary = {}
+	var best_stops: Array = []
+	var best_added: float = INF
+	for line_v: Variant in open_lines:
+		var line: Dictionary = line_v as Dictionary
+		var stops: Array = line["stops"] as Array
+		for at: int in range(stops.size() + 1):
+			var added: float = 0.0
+			if at > 0:
+				added += Vector2((stops[at - 1] as Vector2i) - tile).length()
+			if at < stops.size():
+				added += Vector2((stops[at] as Vector2i) - tile).length()
+			if at > 0 and at < stops.size():
+				added -= Vector2((stops[at - 1] as Vector2i) - (stops[at] as Vector2i)).length()
+			if added >= best_added:
+				continue
+			var tried: Array = stops.duplicate()
+			tried.insert(at, tile)
+			if bool(plan(world, "bus", tried, int(line["vehicles"]))["ok"]):
+				best_added = added
+				best_line = line
+				best_stops = tried
+	if not best_line.is_empty():
+		var vehicles: int = int(best_line["vehicles"])
+		var want: int = maxi(vehicles, 1 + best_stops.size() / 6)
+		var extra: int = (want - vehicles) * int(def.get("vehicle_cost", 0))
+		if world.funds < stop_cost + extra:
+			return world._fail_action("Not enough funds (need $%d, have $%d)" % [stop_cost + extra, world.funds])
+		var info: Dictionary = plan(world, "bus", best_stops, want)
+		world.funds -= stop_cost + extra
+		best_line["stops"] = best_stops
+		best_line["path"] = info["path"]
+		best_line["legs"] = info["legs"]
+		best_line["stop_idx"] = info["stop_idx"]
+		best_line["vehicles"] = want
+		_refresh_line(world, best_line)
+		_changed(world)
+		return true
+	# No line to join: pair it with a waiting stop it can be routed to, else wait for a partner.
+	for other_v: Variant in pending_stops:
+		var pair: Array = [other_v, tile]
+		var made: Dictionary = plan(world, "bus", pair, -1)
+		if not bool(made["ok"]):
+			continue
+		var count: int = int(cfg.get("default_vehicles", 2))
+		var total: int = stop_cost + count * int(def.get("vehicle_cost", 0))
+		if world.funds < total:
+			return world._fail_action("Not enough funds (need $%d, have $%d)" % [total, world.funds])
+		world.funds -= total
+		pending_stops.erase(other_v)
+		var line: Dictionary = _new_line("bus", pair, made, count, "")
+		line["auto"] = true
+		lines[int(line["id"])] = line
+		_refresh_line(world, line)
+		_changed(world)
+		return true
+	world.funds -= stop_cost
+	pending_stops.append(tile)
+	_changed(world)
+	return true
+
+
+## Set transfer fare discount between 0.0 (no discount) and 1.0 (free transfers).
+func _set_transfer_discount(world: SimWorld, discount: float) -> bool:
+	transfer_discount = clampf(discount, 0.0, 1.0)
+	_planner.forget(false)
+	_changed(world)
+	return true
+
+
+## Single-click placement and its hover use exactly the same location rule.
+func bus_stop_problem(world: SimWorld, tile: Vector2i) -> String:
+	var problem: String = _stop_problem(world, "bus", tile)
+	if not problem.is_empty():
+		return problem
+	if _has_stop("bus", tile) or pending_stops.has(tile):
+		return "There is a bus stop here already"
+	return bus_spacing_problem(tile)
+
+
+## New physical stops must leave at least one tile between them, including
+## diagonal neighbours. Existing stops may still be shared by manual lines;
+## old cities with close stops retain those stops and their routes.
+func bus_spacing_problem(tile: Vector2i, drafted: Array = []) -> String:
+	if _has_stop("bus", tile) or pending_stops.has(tile):
+		return ""
+	var gap: int = int(get_def("bus").get("physical_stop_gap_tiles", 2))
+	for y: int in range(1 - gap, gap):
+		for x: int in range(1 - gap, gap):
+			if x == 0 and y == 0:
+				continue
+			var other: Vector2i = tile + Vector2i(x, y)
+			if pending_stops.has(other) or _has_stop("bus", other) or drafted.has(other):
+				return "Too close to a bus stop. Leave at least one tile between stops."
+	return ""
+
+
+## The one Railway tool picks the kind of railway from where it runs: a tram along a street, a train over open land, an elevated line
+## (sky train above streets, monorail on its own beam over open land) when raised, a metro underground.
+static func railway_kind(world: SimWorld, stops: Array, place: String) -> String:
+	var on_streets: bool = not stops.is_empty()
+	for s_v: Variant in stops:
+		if not world.road_graph.has_road(s_v as Vector2i):
+			on_streets = false
+	match place:
+		"under":
+			return "metro"
+		"raised":
+			return "skytrain" if on_streets else "monorail"
+	return "tram" if on_streets else "train"
 
 
 ## One price for every line of a kind, also for the lines built later.
 func _set_ticket_price(world: SimWorld, mode: String, fare: float) -> bool:
-	if not MODES.has(mode):
+	var m: String = normalize_mode(mode)
+	if not MODES.has(m):
 		return world._fail_action("No such kind of transport")
-	mode_fares[mode] = clampf(fare, 0.0, float(cfg.get("max_fare", 2.0)))
+	mode_fares[m] = clampf(fare, 0.0, float(cfg.get("max_fare", 2.0)))
 	for line_v: Variant in lines.values():
 		var line: Dictionary = line_v as Dictionary
-		if str(line["mode"]) == mode:
-			line["fare"] = mode_fares[mode]
+		if str(line["mode"]) == m:
+			line["fare"] = mode_fares[m]
 			_refresh_line(world, line)
 	_changed(world)
 	return true
 
 
 func ticket_price(mode: String) -> float:
-	return float(mode_fares.get(mode, get_def(mode).get("fare", 0.2)))
+	var m: String = normalize_mode(mode)
+	return float(mode_fares.get(m, get_def(m).get("fare", 0.2)))
+
+
+## Run the actual traffic assignment on a detached city snapshot, with the
+## proposed fare. These are boardings (a transfer counts on each line), not
+## promises of future growth. No commands are sent to the live city.
+static func forecast_ticket_price(snapshot: Dictionary, mode: String, fare: float) -> Dictionary:
+	if not MODES.has(mode):
+		return {}
+	var shadow: SimWorld = SaveLoad.load_from_dict(snapshot)
+	shadow.tuning = snapshot.get("fare_forecast_tuning", shadow.tuning) as Dictionary
+	shadow.transit.cfg = snapshot.get("fare_forecast_config", shadow.transit.cfg) as Dictionary
+	shadow.transit._set_ticket_price(shadow, mode, fare)
+	shadow.traffic.step(shadow)
+	var result: Dictionary = shadow.transit.fare_totals(mode, shadow.transit.ticket_price(mode))
+	# The disposable world contains the same two back-references as a live
+	# city; break them so repeated forecasts do not retain entire maps.
+	shadow.traffic._world = null
+	shadow.undo_history._world = null
+	return result
+
+
+## Same monthly workday count and per-line rounding as step_month().
+func fare_totals(mode: String, fare: float) -> Dictionary:
+	var daily: float = 0.0
+	var income: int = 0
+	var workdays: float = float(cfg.get("workdays_per_month", 22))
+	for line: Dictionary in lines.values():
+		if str(line["mode"]) != mode:
+			continue
+		var riders: float = float(line["daily_riders"])
+		daily += riders
+		income += roundi(riders * workdays * fare)
+	return {"daily": daily, "income": income}
 
 
 ## Where a station picked at `tile` should really go: onto the station of another line next to it, if this kind may stand there.
@@ -118,7 +360,8 @@ func shared_station(world: SimWorld, mode: String, tile: Vector2i) -> Vector2i:
 
 ## What a line would cost and whether it can be built. Used for the hint while the stops are being picked.
 func plan(world: SimWorld, mode: String, stops: Array, vehicles: int = -1, place: String = "middle") -> Dictionary:
-	var def: Dictionary = get_def(mode)
+	var m: String = normalize_mode(mode)
+	var def: Dictionary = get_def(m)
 	if def.is_empty():
 		return {"ok": false, "problem": "Unknown kind of transport", "cost": -1}
 	var count: int = vehicles if vehicles > 0 else int(cfg.get("default_vehicles", 2))
@@ -127,14 +370,18 @@ func plan(world: SimWorld, mode: String, stops: Array, vehicles: int = -1, place
 	if stops.size() > MAX_STOPS:
 		return {"ok": false, "problem": "A line can have at most %d stops" % MAX_STOPS, "cost": 0}
 	for i: int in range(stops.size()):
-		var problem: String = _stop_problem(world, mode, stops[i] as Vector2i)
+		var problem: String = _stop_problem(world, m, stops[i] as Vector2i)
 		if not problem.is_empty():
 			return {"ok": false, "problem": problem, "cost": 0}
+		if mode == "bus":
+			problem = bus_spacing_problem(stops[i] as Vector2i, stops)
+			if not problem.is_empty():
+				return {"ok": false, "problem": problem, "cost": 0}
 		for j: int in range(i):
 			if stops[j] == stops[i]:
 				return {"ok": false, "problem": "The same stop twice", "cost": 0}
-	var rail_place: String = place if RAILWAY_MODES.has(mode) and RAIL_PLACES.has(place) else ""
-	var route: Dictionary = _route(world, mode, stops, rail_place)
+	var rail_place: String = place if RAILWAY_MODES.has(m) and RAIL_PLACES.has(place) else ""
+	var route: Dictionary = _route(world, m, stops, rail_place)
 	if not bool(route["ok"]):
 		return {"ok": false, "problem": str(route["problem"]), "cost": 0}
 	var path: Array = route["path"] as Array
@@ -145,11 +392,11 @@ func plan(world: SimWorld, mode: String, stops: Array, vehicles: int = -1, place
 		var gap: Vector2i = (stops[i + 1] as Vector2i) - (stops[i] as Vector2i)
 		if maxi(absi(gap.x), absi(gap.y)) < int(def.get("min_gap_tiles", 0)):
 			return {"ok": false, "problem": "Its stations must be at least %d tiles apart" % int(def["min_gap_tiles"]), "cost": 0}
-	var mode_tracks: Dictionary = tracks.get(mode, {}) as Dictionary
+	var mode_tracks: Dictionary = tracks.get(m, {}) as Dictionary
 	if float(def.get("track_cost", 0)) > 0.0:
 		for t_v: Variant in path:
 			if not mode_tracks.has(t_v):
-				if RAILWAY_MODES.has(mode) and RAILWAY_MODES.any(func(other: String) -> bool: return other != mode and (tracks.get(other, {}) as Dictionary).has(t_v)):
+				if RAILWAY_MODES.has(m) and RAILWAY_MODES.any(func(other: String) -> bool: return other != m and (tracks.get(other, {}) as Dictionary).has(t_v)):
 					shared_tiles += 1
 					continue
 				new_tiles += 1
@@ -158,14 +405,14 @@ func plan(world: SimWorld, mode: String, stops: Array, vehicles: int = -1, place
 					new_bridge += 1
 	var new_stops: int = 0
 	for s_v: Variant in stops:
-		if not _has_stop(mode, s_v as Vector2i):
+		if not _has_stop(m, s_v as Vector2i):
 			new_stops += 1
 	var cost: int = new_stops * int(def.get("stop_cost", 0)) + roundi((float(new_tiles) + float(shared_tiles) * SHARED_TRACK) * float(def.get("track_cost", 0)) * float(RAIL_PLACES.get(rail_place, 1.0))) + new_bridge * int(def.get("water_cost", 0)) + count * int(def.get("vehicle_cost", 0))
 	return {"ok": true, "problem": "", "cost": cost, "path": path, "legs": route["legs"], "stop_idx": route["stop_idx"], "new_tiles": new_tiles, "length_tiles": path.size(), "place": rail_place}
 
 
 func _build_line(world: SimWorld, payload: Dictionary) -> bool:
-	var mode: String = str(payload.get("mode", ""))
+	var mode: String = normalize_mode(str(payload.get("mode", "")))
 	if not world.milestones.is_unlocked(mode):
 		return world._fail_action("Locked: reach the next milestone to unlock %s" % get_def(mode).get("name", mode))
 	var stops: Array = payload.get("stops", []) as Array
@@ -287,6 +534,10 @@ func _remove_line(world: SimWorld, payload: Dictionary) -> bool:
 ## A stop or its road went: lines that lost their stops go too, and bus or tram lines whose road was cut are marked broken.
 func remove_stops_in(world: SimWorld, rect: Rect2i) -> bool:
 	var any: bool = false
+	for waiting_v: Variant in pending_stops.duplicate():
+		if rect.has_point(waiting_v as Vector2i):
+			pending_stops.erase(waiting_v)
+			any = true
 	for id_v: Variant in lines.keys():
 		var line: Dictionary = lines[id_v] as Dictionary
 		var stops: Array = line["stops"] as Array
@@ -456,6 +707,37 @@ func stop_at(tile: Vector2i) -> Array[int]:
 		if (line["stops"] as Array).has(tile):
 			out.append(int(line["id"]))
 	return out
+
+
+## What the player sees when pointing at a stop or station: {} when no stop stands on the tile, else
+## {"names": [line names], "modes": [kinds], "users": riders a day, "walkers": homes' residents within walking distance, "capacity": people an hour}.
+func stop_report(world: SimWorld, tile: Vector2i) -> Dictionary:
+	var ids: Array[int] = stop_at(tile)
+	if ids.is_empty():
+		return {}
+	var names: Array[String] = []
+	var modes: Array[String] = []
+	var users: float = 0.0
+	var capacity: float = 0.0
+	var radius: float = 0.0
+	for id: int in ids:
+		var line: Dictionary = lines[id] as Dictionary
+		var at: int = (line["stops"] as Array).find(tile)
+		names.append(str(line["name"]))
+		var mode: String = str(line["mode"])
+		if not modes.has(mode):
+			modes.append(mode)
+		var riders: Array = line.get("stop_riders", []) as Array
+		if at >= 0 and at < riders.size():
+			users += float(riders[at])
+		capacity += _room_of(line) * 60.0 / maxf(1.0, float(line.get("headway", 10.0)))
+		radius = maxf(radius, float(get_def(mode).get("walk_radius", 14)) + 3.0 * float(upgrade_level(line, "station")))
+	var walkers: int = 0
+	for b_v: Variant in world.buildings.values():
+		var b: Dictionary = b_v as Dictionary
+		if int(b.get("residents", 0)) > 0 and Vector2((b["origin"] as Vector2i) - tile).length() <= radius:
+			walkers += int(b["residents"])
+	return {"names": names, "modes": modes, "users": roundi(users), "walkers": walkers, "capacity": roundi(capacity)}
 
 
 func _stop_problem(world: SimWorld, mode: String, tile: Vector2i) -> String:
@@ -695,19 +977,75 @@ func commuter_capacity(world: SimWorld, rides: Array) -> int:
 
 ## The planner uses fare as a time penalty when people choose a route.
 ## A real journey's elapsed time is walk, wait, transfer and ride time only.
+## The planner uses fare as a time penalty when people choose a route.
+## A real journey's elapsed time is walk, wait, transfer and ride time only.
 func travel_minutes(journey: Dictionary) -> float:
 	var elapsed: float = float(journey["minutes"])
-	for ride: Array in journey["rides"]:
-		elapsed -= float((lines[int(ride[0])] as Dictionary)["fare"]) * float(cfg.get("fare_minutes_per_money", 10.0))
+	var rides: Array = journey.get("rides", []) as Array
+	for i: int in range(rides.size()):
+		var ride: Array = rides[i] as Array
+		var fare_mult: float = 1.0 if i == 0 else maxf(0.0, 1.0 - transfer_discount)
+		elapsed -= float((lines[int(ride[0])] as Dictionary)["fare"]) * fare_mult * float(cfg.get("fare_minutes_per_money", 10.0))
 	return maxf(0.0, elapsed)
 
 
-## Counts travellers on every line of their journey.
+## Counts travellers on every line of their journey, including boardings and transfers.
 func record_journey(rides: Array, riders_per_day: float) -> void:
+	if riders_per_day <= 0.0 or rides.is_empty():
+		return
 	_acc_journeys += riders_per_day
-	for ride_v: Variant in rides:
-		var ride: Array = ride_v as Array
-		record(int(ride[0]), int(ride[1]), int(ride[2]), riders_per_day)
+	var modes_used: Dictionary = {}
+	for i: int in range(rides.size()):
+		var ride: Array = rides[i] as Array
+		var lid: int = int(ride[0])
+		var from_idx: int = int(ride[1])
+		var to_idx: int = int(ride[2])
+		record(lid, from_idx, to_idx, riders_per_day)
+		_acc_boardings += riders_per_day
+		if lines.has(lid):
+			var m: String = str((lines[lid] as Dictionary)["mode"])
+			modes_used[m] = true
+			_acc_boardings_by_mode[m] = float(_acc_boardings_by_mode.get(m, 0.0)) + riders_per_day
+	for m_k: Variant in modes_used.keys():
+		var m_str: String = str(m_k)
+		_acc_riders_by_mode[m_str] = float(_acc_riders_by_mode.get(m_str, 0.0)) + riders_per_day
+
+	if rides.size() > 1:
+		for i: int in range(rides.size() - 1):
+			var r_cur: Array = rides[i] as Array
+			var r_nxt: Array = rides[i + 1] as Array
+			var lid_from: int = int(r_cur[0])
+			var lid_to: int = int(r_nxt[0])
+			if not lines.has(lid_from) or not lines.has(lid_to):
+				continue
+			var line_from: Dictionary = lines[lid_from] as Dictionary
+			var line_to: Dictionary = lines[lid_to] as Dictionary
+			var m_from: String = str(line_from["mode"])
+			var m_to: String = str(line_to["mode"])
+			var stop_idx_from: int = int(r_cur[2])
+			var stop_idx_to: int = int(r_nxt[1])
+			var stops_from: Array = line_from["stops"] as Array
+			var stops_to: Array = line_to["stops"] as Array
+			var tile_from: Vector2i = stops_from[stop_idx_from] as Vector2i if stop_idx_from < stops_from.size() else Vector2i.ZERO
+			var tile_to: Vector2i = stops_to[stop_idx_to] as Vector2i if stop_idx_to < stops_to.size() else Vector2i.ZERO
+
+			_acc_transfers += riders_per_day
+
+			if not _acc_transfers_by_line.has(lid_from):
+				_acc_transfers_by_line[lid_from] = {"in": 0.0, "out": 0.0}
+			(_acc_transfers_by_line[lid_from] as Dictionary)["out"] = float((_acc_transfers_by_line[lid_from] as Dictionary)["out"]) + riders_per_day
+
+			if not _acc_transfers_by_line.has(lid_to):
+				_acc_transfers_by_line[lid_to] = {"in": 0.0, "out": 0.0}
+			(_acc_transfers_by_line[lid_to] as Dictionary)["in"] = float((_acc_transfers_by_line[lid_to] as Dictionary)["in"]) + riders_per_day
+
+			if tile_from != Vector2i.ZERO:
+				_acc_transfers_by_stop[tile_from] = float(_acc_transfers_by_stop.get(tile_from, 0.0)) + riders_per_day * 0.5
+			if tile_to != Vector2i.ZERO:
+				_acc_transfers_by_stop[tile_to] = float(_acc_transfers_by_stop.get(tile_to, 0.0)) + riders_per_day * 0.5
+
+			var pair_key: String = "%s_to_%s" % [m_from, m_to]
+			_acc_transfers_by_mode[pair_key] = float(_acc_transfers_by_mode.get(pair_key, 0.0)) + riders_per_day
 
 
 ## One ride of a batch of travellers: trips per day for the whole group.
@@ -785,8 +1123,26 @@ func _ride_next_door(world: SimWorld) -> void:
 ## Takes the riders gathered in the last traffic step.
 func finish_traffic_step(world: SimWorld) -> void:
 	_ride_next_door(world)
-	total_daily_riders = _acc_journeys # someone who changes lines counts once here, and on each line
+	total_daily_riders = _acc_journeys # linked trips
+	total_daily_transfers = _acc_transfers
+	total_daily_boardings = _acc_boardings if _acc_boardings > 0.0 else total_daily_riders
+	transfer_rate = total_daily_transfers / maxf(1.0, total_daily_riders)
 	_acc_journeys = 0.0
+	_acc_transfers = 0.0
+	_acc_boardings = 0.0
+
+	transfers_by_line = _acc_transfers_by_line.duplicate(true)
+	transfers_by_stop = _acc_transfers_by_stop.duplicate(true)
+	transfers_by_mode = _acc_transfers_by_mode.duplicate(true)
+	daily_riders_by_mode = _acc_riders_by_mode.duplicate(true)
+	daily_boardings_by_mode = _acc_boardings_by_mode.duplicate(true)
+
+	_acc_transfers_by_line.clear()
+	_acc_transfers_by_stop.clear()
+	_acc_transfers_by_mode.clear()
+	_acc_riders_by_mode.clear()
+	_acc_boardings_by_mode.clear()
+
 	for line_v: Variant in lines.values():
 		var line: Dictionary = line_v as Dictionary
 		var id: int = int(line["id"])
@@ -796,6 +1152,9 @@ func finish_traffic_step(world: SimWorld) -> void:
 		else:
 			line["daily_riders"] = 0.0
 			line["stop_riders"] = []
+		var tf_info: Dictionary = transfers_by_line.get(id, {"in": 0.0, "out": 0.0}) as Dictionary
+		line["transfers_in"] = float(tf_info.get("in", 0.0))
+		line["transfers_out"] = float(tf_info.get("out", 0.0))
 		_refresh_line(world, line)
 	_acc.clear()
 
@@ -832,6 +1191,36 @@ func _refresh_line(world: SimWorld, line: Dictionary) -> void:
 	_planner.forget(false)
 
 
+## The queue for one vehicle at stop `i` in the rush hour, judged by StationCrowd. On a line that is
+## over full, the people left behind wait too. A station upgrade makes the platform hold more.
+func stop_crowd(line: Dictionary, i: int) -> Dictionary:
+	var riders: Array = line.get("stop_riders", []) as Array
+	var headway: float = maxf(1.0, float(line.get("headway", 1.0)))
+	var per_hour: float = 0.0
+	if i >= 0 and i < riders.size():
+		per_hour = float(riders[i]) * float(cfg.get("peak_share_of_day", 0.14))
+	var queue: int = roundi(per_hour * headway / 60.0 * maxf(1.0, float(line.get("load", 0.0))))
+	var platform: int = roundi(StationCrowd.DEFAULT_PLATFORM_CAPACITY * (1.0 + 0.5 * float(upgrade_level(line, "station"))))
+	return StationCrowd.evaluate(queue, 60.0 / headway, roundi(_room_of(line)), platform)
+
+
+## The most crowded stop of a line: its number, tile and figures. Empty when no stop is crowded.
+func worst_crowd(line: Dictionary) -> Dictionary:
+	var worst: Dictionary = {}
+	if bool(line.get("broken", false)):
+		return worst
+	var stops: Array = line["stops"] as Array
+	for i: int in range(stops.size()):
+		var crowd: Dictionary = stop_crowd(line, i)
+		if not str(crowd["status"]) in ["crowded", "overcrowded"]:
+			continue
+		if worst.is_empty() or int(crowd["people_waiting"]) > int(worst["people_waiting"]):
+			worst = crowd
+			worst["stop"] = i
+			worst["tile"] = stops[i]
+	return worst
+
+
 # ---------------------------------------------------------------------------------------------------------------- money
 
 func upkeep() -> int:
@@ -840,7 +1229,13 @@ func upkeep() -> int:
 		var line: Dictionary = line_v as Dictionary
 		total += _stop_and_vehicle_upkeep(line)
 	for mode_v: Variant in tracks.keys():
-		total += float((tracks[mode_v] as Dictionary).size()) * float(get_def(str(mode_v)).get("track_upkeep", 0))
+		var mode_tracks: Dictionary = tracks[mode_v] as Dictionary
+		var paid_tiles: int = mode_tracks.size()
+		if str(mode_v) == "train":
+			for tile: Vector2i in historic_rail:
+				if mode_tracks.has(tile):
+					paid_tiles -= 1
+		total += float(paid_tiles) * float(get_def(str(mode_v)).get("track_upkeep", 0))
 	return roundi(total)
 
 
@@ -855,19 +1250,44 @@ func step_month(world: SimWorld) -> int:
 	var workdays: float = float(cfg.get("workdays_per_month", 22))
 	var income: float = 0.0
 	var cost: int = 0
+	month_income_by_mode.clear()
+	month_cost_by_mode.clear()
+	month_profit_by_mode.clear()
+	month_riders_by_mode.clear()
+
+	for mode: String in MODES:
+		month_income_by_mode[mode] = 0
+		month_cost_by_mode[mode] = 0
+		month_profit_by_mode[mode] = 0
+		month_riders_by_mode[mode] = 0
+
 	for line_v: Variant in lines.values():
 		var line: Dictionary = line_v as Dictionary
+		var mode: String = str(line["mode"])
 		var riders: float = float(line["daily_riders"]) * workdays
 		line["month_riders"] = roundi(riders)
-		line["income"] = roundi(riders * float(line["fare"]))
+		var effective_fare: float = float(line["fare"])
+		if transfer_discount > 0.0 and float(line.get("transfers_in", 0.0)) > 0.0:
+			var total_riders: float = maxf(1.0, float(line["daily_riders"]))
+			var transfer_share: float = clampf(float(line.get("transfers_in", 0.0)) / total_riders, 0.0, 1.0)
+			effective_fare = float(line["fare"]) * (1.0 - transfer_share * transfer_discount)
+		line["income"] = roundi(riders * effective_fare)
 		line["cost"] = line_upkeep(line)
+		line["profit"] = int(line["income"]) - int(line["cost"])
 		income += float(line["income"])
 		cost += int(line["cost"])
+
+		month_income_by_mode[mode] = int(month_income_by_mode.get(mode, 0)) + int(line["income"])
+		month_cost_by_mode[mode] = int(month_cost_by_mode.get(mode, 0)) + int(line["cost"])
+		month_riders_by_mode[mode] = int(month_riders_by_mode.get(mode, 0)) + int(line["month_riders"])
+		month_profit_by_mode[mode] = int(month_income_by_mode[mode]) - int(month_cost_by_mode[mode])
+
 		# Buses share the road with everyone else, so their trip times follow the traffic.
-		if str(line["mode"]) == "bus" and not bool(line.get("broken", false)):
+		if mode == "bus" and not bool(line.get("broken", false)):
 			_retime_bus(world, line)
 	last_income = roundi(income)
 	last_cost = cost
+	farebox_recovery = float(last_income) / maxf(1.0, float(last_cost))
 	return last_income
 
 
@@ -879,3 +1299,220 @@ func _retime_bus(world: SimWorld, line: Dictionary) -> void:
 		legs.append(maxf(0.2, world.road_graph.bus_minutes(line["path"] as Array, int(at[i]), int(at[i + 1]), world.traffic.edge_volumes) * factor))
 	line["legs"] = legs
 	_refresh_line(world, line)
+
+
+# ---------------------------------------------------------------------------------------------------------------- system queries
+
+## Information about a stop: lines, modes, boardings, alightings, transfers, and interchange status.
+func get_stop(tile: Vector2i) -> Dictionary:
+	var line_ids: Array[int] = []
+	var modes_set: Dictionary = {}
+	var boardings: float = 0.0
+	var alightings: float = 0.0
+	for line_v: Variant in lines.values():
+		var line: Dictionary = line_v as Dictionary
+		var stops: Array = line["stops"] as Array
+		var idx: int = stops.find(tile)
+		if idx >= 0:
+			var lid: int = int(line["id"])
+			line_ids.append(lid)
+			var m: String = str(line["mode"])
+			modes_set[m] = true
+			var stop_riders: Array = line.get("stop_riders", []) as Array
+			if idx < stop_riders.size():
+				boardings += float(stop_riders[idx])
+				alightings += float(stop_riders[idx])
+	var modes_arr: Array[String] = []
+	for m_k: Variant in modes_set.keys():
+		modes_arr.append(str(m_k))
+	var tf: float = float(transfers_by_stop.get(tile, 0.0))
+	return {
+		"tile": tile,
+		"line_ids": line_ids,
+		"modes": modes_arr,
+		"is_interchange": line_ids.size() > 1,
+		"is_multimodal": modes_arr.size() > 1,
+		"daily_boardings": boardings,
+		"daily_alightings": alightings,
+		"daily_transfers": tf,
+		"total_passengers": boardings + alightings,
+	}
+
+
+## Every stop tile across all lines in the transit network, with its lines, modes and passenger stats.
+func all_stops() -> Array[Dictionary]:
+	var seen: Dictionary = {}
+	var out: Array[Dictionary] = []
+	for line_v: Variant in lines.values():
+		var line: Dictionary = line_v as Dictionary
+		for s_v: Variant in line["stops"] as Array:
+			var t: Vector2i = s_v as Vector2i
+			if not seen.has(t):
+				seen[t] = true
+				out.append(get_stop(t))
+	return out
+
+
+## All stops where passengers change between lines or between different modes.
+func interchanges() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for st: Dictionary in all_stops():
+		if bool(st["is_interchange"]) or float(st["daily_transfers"]) > 0.0:
+			out.append(st)
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a.get("daily_transfers", 0.0)) > float(b.get("daily_transfers", 0.0)))
+	return out
+
+
+## Clusters of stops of different modes that form an integrated multi-modal transit hub.
+func multimodal_hubs(radius_tiles: int = 2) -> Array[Dictionary]:
+	var stops: Array[Dictionary] = all_stops()
+	var hubs: Array[Dictionary] = []
+	var visited: Dictionary = {}
+	for i: int in range(stops.size()):
+		var st_a: Dictionary = stops[i]
+		var t_a: Vector2i = st_a["tile"] as Vector2i
+		if visited.has(t_a):
+			continue
+		var cluster_tiles: Array[Vector2i] = [t_a]
+		var cluster_lines: Dictionary = {}
+		var cluster_modes: Dictionary = {}
+		var total_pass: float = float(st_a["total_passengers"])
+		var total_transfers: float = float(st_a["daily_transfers"])
+		for lid: int in (st_a["line_ids"] as Array):
+			cluster_lines[lid] = true
+		for m: String in (st_a["modes"] as Array):
+			cluster_modes[m] = true
+		for j: int in range(i + 1, stops.size()):
+			var st_b: Dictionary = stops[j]
+			var t_b: Vector2i = st_b["tile"] as Vector2i
+			if visited.has(t_b):
+				continue
+			var d: float = Vector2(t_a - t_b).length()
+			if d <= float(radius_tiles):
+				cluster_tiles.append(t_b)
+				visited[t_b] = true
+				total_pass += float(st_b["total_passengers"])
+				total_transfers += float(st_b["daily_transfers"])
+				for lid2: int in (st_b["line_ids"] as Array):
+					cluster_lines[lid2] = true
+				for m2: String in (st_b["modes"] as Array):
+					cluster_modes[m2] = true
+		if cluster_modes.size() > 1 or cluster_lines.size() > 1:
+			var modes_list: Array[String] = []
+			for m_k: Variant in cluster_modes.keys():
+				modes_list.append(str(m_k))
+			var lines_list: Array[int] = []
+			for lid_k: Variant in cluster_lines.keys():
+				lines_list.append(int(lid_k))
+			hubs.append({
+				"tiles": cluster_tiles,
+				"center": t_a,
+				"modes": modes_list,
+				"line_ids": lines_list,
+				"is_multimodal": cluster_modes.size() > 1,
+				"daily_passengers": total_pass,
+				"daily_transfers": total_transfers,
+			})
+	hubs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a.get("daily_transfers", 0.0)) > float(b.get("daily_transfers", 0.0)))
+	return hubs
+
+
+## Full route and performance details for a single line in the network.
+func route_summary(line_id: int) -> Dictionary:
+	if not lines.has(line_id):
+		return {}
+	var l: Dictionary = lines[line_id] as Dictionary
+	var def: Dictionary = get_def(str(l["mode"]))
+	var stops: Array = l["stops"] as Array
+	var path: Array = l.get("path", []) as Array
+	var ics: Array[Vector2i] = []
+	for s_v: Variant in stops:
+		var s: Vector2i = s_v as Vector2i
+		if stop_at(s).size() > 1:
+			ics.append(s)
+	return {
+		"id": line_id,
+		"name": str(l.get("name", "")),
+		"mode": str(l.get("mode", "")),
+		"mode_name": str(def.get("name", l.get("mode", ""))),
+		"stops": stops.duplicate(),
+		"stop_count": stops.size(),
+		"path": path.duplicate(),
+		"length_tiles": path.size(),
+		"round_trip_minutes": float(l.get("round_trip", 0.0)),
+		"headway_minutes": float(l.get("headway", 0.0)),
+		"vehicles": int(l.get("vehicles", 0)),
+		"fare": float(l.get("fare", 0.0)),
+		"daily_riders": float(l.get("daily_riders", 0.0)),
+		"transfers_in": float(l.get("transfers_in", 0.0)),
+		"transfers_out": float(l.get("transfers_out", 0.0)),
+		"month_riders": int(l.get("month_riders", 0)),
+		"month_income": int(l.get("income", 0)),
+		"month_cost": int(l.get("cost", 0)),
+		"load": float(l.get("load", 0.0)),
+		"broken": bool(l.get("broken", false)),
+		"interchange_stops": ics,
+	}
+
+
+## A single comprehensive overview of the public transport system as one unified network.
+func system_summary() -> Dictionary:
+	var stops_list: Array[Dictionary] = all_stops()
+	var ic_list: Array[Dictionary] = interchanges()
+	var hubs_list: Array[Dictionary] = multimodal_hubs()
+	var total_veh: int = 0
+	var sorted_lines: Array[Dictionary] = []
+	for l_v: Variant in lines.values():
+		var l: Dictionary = l_v as Dictionary
+		total_veh += int(l.get("vehicles", 0))
+		sorted_lines.append(l)
+	sorted_lines.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a.get("daily_riders", 0.0)) > float(b.get("daily_riders", 0.0)))
+
+	var mode_stats: Dictionary = {}
+	for m: String in MODES:
+		var m_lines: int = 0
+		var m_veh: int = 0
+		var m_stops_set: Dictionary = {}
+		for l: Dictionary in sorted_lines:
+			if str(l["mode"]) == m:
+				m_lines += 1
+				m_veh += int(l.get("vehicles", 0))
+				for st: Variant in (l["stops"] as Array):
+					m_stops_set[st] = true
+		mode_stats[m] = {
+			"lines": m_lines,
+			"stops": m_stops_set.size(),
+			"vehicles": m_veh,
+			"daily_riders": float(daily_riders_by_mode.get(m, 0.0)),
+			"daily_boardings": float(daily_boardings_by_mode.get(m, 0.0)),
+			"month_income": int(month_income_by_mode.get(m, 0)),
+			"month_cost": int(month_cost_by_mode.get(m, 0)),
+			"month_profit": int(month_profit_by_mode.get(m, 0)),
+			"fare": ticket_price(m),
+		}
+
+	return {
+		"total_lines": lines.size(),
+		"total_stops": stops_list.size(),
+		"total_interchanges": ic_list.size(),
+		"total_multimodal_hubs": hubs_list.size(),
+		"total_vehicles": total_veh,
+		"daily_riders": total_daily_riders,
+		"daily_boardings": total_daily_boardings,
+		"daily_transfers": total_daily_transfers,
+		"transfer_rate": transfer_rate,
+		"transfer_discount": transfer_discount,
+		"month_income": last_income,
+		"month_cost": last_cost,
+		"month_profit": last_income - last_cost,
+		"farebox_recovery": farebox_recovery,
+		"modes": mode_stats,
+		"transfers_by_mode": transfers_by_mode.duplicate(),
+		"interchanges": ic_list.slice(0, 10),
+		"multimodal_hubs": hubs_list.slice(0, 10),
+		"busiest_lines": sorted_lines.slice(0, 5),
+		"busiest_stops": stops_list.slice(0, 5),
+	}

@@ -19,12 +19,12 @@ concurrency:
 
 env:
   GODOT_VERSION: "4.8-stable"
-  SHOTS: "street,suburb,downtown,midrise_close,midrise_back,overview,waterfront,industry,night_street,ui_build"
+  SHOTS: "street,suburb,downtown,midrise_close,midrise_back,overview,waterfront,industry,night_street,ui_build,ui_service_tray,ui_demand,ui_settings_sizes,ui_region_menu,ui_region_routes,ui_region_bridge_route,ui_region_road_entries,ui_mumbai_region,ui_mumbai_site_choice"
 
 jobs:
   pictures:
     name: Game screenshots
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'gpt/')
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'gpt/') || github.head_ref == 'gemini/city-start'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -55,10 +55,14 @@ jobs:
         run: ~/.local/bin/godot --headless --path . --import --quit
 
       - name: Take pictures
-        run: xvfb-run -a -s "-screen 0 1280x720x24" ~/.local/bin/godot --path . --script res://tools/capture.gd -- ci 1280 "$SHOTS" medium
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" ~/.local/bin/godot --path . --script res://tools/capture.gd -- ci 1920 "$SHOTS" medium
 
       - name: Take showcase-block pictures
-        run: xvfb-run -a -s "-screen 0 1280x720x24" ~/.local/bin/godot --path . --script res://tools/capture.gd -- ci/block 1280 all medium european
+        run: xvfb-run -a -s "-screen 0 1920x1080x24" ~/.local/bin/godot --path . --script res://tools/capture.gd -- ci/block 1920 all medium european
+
+      - name: Capture the starter city routes
+        if: github.head_ref == 'gemini/city-start'
+        run: xvfb-run -a -s "-screen 0 1280x720x24" ~/.local/bin/godot --path . --script res://tools/capture.gd -- ci/starter 1280 starter_overview,starter_highway medium
 
       - name: Capture the showcase specimens
         if: github.head_ref == 'gpt/V3-721-first-street' || inputs.showcase_comparison
@@ -99,7 +103,7 @@ jobs:
           name: screenshots
           path: shots
 
-      - name: Make small copies and a contact sheet
+      - name: Keep full-resolution review pictures and a contact sheet
         run: |
           command -v montage >/dev/null || { sudo apt-get update -q; sudo apt-get install -y -q imagemagick; }
           git init -q -b screenshots out
@@ -112,7 +116,7 @@ jobs:
             mkdir -p "$dest/text"
             for f in "$source"/*.png; do
               n=$(basename "$f" .png)
-              convert "$f" -strip -resize 1280x -quality 80 "$dest/$n.jpg"
+              convert "$f" -strip -sampling-factor 4:4:4 -quality 94 "$dest/$n.jpg"
               convert "$f" -strip -resize 640x -quality 70 /tmp/small.jpg
               base64 -w 0 /tmp/small.jpg > "$dest/text/$n.jpg.b64"
             done
@@ -125,7 +129,7 @@ jobs:
           }
           make_review_set ../shots "$DIR"
           make_review_set ../shots/block "$DIR/block"
-          for set in block-after block-low maple hatchback; do
+          for set in block-after block-low maple hatchback starter; do
             if [ -d "../shots/$set" ]; then
               make_review_set "../shots/$set" "$DIR/$set"
             fi

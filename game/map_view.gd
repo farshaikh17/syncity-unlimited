@@ -56,9 +56,10 @@ func _bind_terrain_textures(mat: ShaderMaterial) -> void:
 	var soil_tex: Texture2D = _load_terrain_tex("res://assets/textures/soil_01/color.jpg")
 	if soil_tex != null:
 		mat.set_shader_parameter("soil_tex", soil_tex)
-	var rock_tex: Texture2D = _load_terrain_tex("res://assets/textures/rock_01/color.jpg")
-	if rock_tex != null:
-		mat.set_shader_parameter("rock_tex", rock_tex)
+	for pair: Array in [["rock_tex", "rock_02/color"], ["rock_normal_tex", "rock_02/normal"], ["snow_tex", "snow_01/color"]]:
+		var tex: Texture2D = _load_terrain_tex("res://assets/textures/%s.jpg" % pair[1])
+		if tex != null:
+			mat.set_shader_parameter(pair[0], tex)
 
 
 func build(p_terrain: TerrainMap) -> void:
@@ -526,6 +527,11 @@ func _add_skirt_quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vec
 	st.set_color(cd); st.add_vertex(d)
 
 
+## Land levelled to exactly the height of the sea used to flicker between grass and water, both being drawn in the same place.
+## The water is drawn this little lower, so such land stays land.
+const WATER_SINK_M: float = 0.08
+
+
 func _build_water_plane() -> void:
 	var total_w: float = float(terrain.width) * terrain.tile_size
 	var total_h: float = float(terrain.height) * terrain.tile_size
@@ -551,6 +557,6 @@ func _build_water_plane() -> void:
 	_water_plane.name = "WaterPlane"
 	_water_plane.mesh = plane
 	_water_plane.material_override = _water_material
-	_water_plane.position = Vector3(total_w * 0.5, terrain.sea_level, total_h * 0.5)
+	_water_plane.position = Vector3(total_w * 0.5, terrain.sea_level - WATER_SINK_M, total_h * 0.5)
 	_water_plane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_water_plane)

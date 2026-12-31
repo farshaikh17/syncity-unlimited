@@ -9,8 +9,8 @@ var _buttons: Dictionary = {}
 func setup(state: ToolState) -> void:
 	_state = state
 	if _buttons.is_empty():
-		add_theme_constant_override("separation", 6)
-		add_child(UiTheme.label("In the middle", 13, UiTheme.MUTED))
+		add_theme_constant_override("separation", UiTheme.SPACE_6)
+		add_child(UiTheme.label("In the middle", UiTheme.FONT_SMALL, UiTheme.MUTED))
 		for id: String in RoadReshape.USES:
 			var use: Dictionary = RoadReshape.USES[id] as Dictionary
 			_add(id, str(use["label"]), "%s a tile. Takes a lane from each side, except under a flyover" % UiTheme.money(int(use["cost"])))

@@ -53,6 +53,7 @@ func _run() -> void:
 		{"name": "roundabout", "at": Vector2(46, 44), "dist": 90.0, "yaw": -20.0, "pitch": 50.0, "ui": false},
 		{"name": "oneway", "at": Vector2(60, 70), "dist": 70.0, "yaw": -15.0, "pitch": 55.0, "ui": false},
 		{"name": "bridge", "at": Vector2(73, 38), "dist": 110.0, "yaw": 35.0, "pitch": 32.0, "ui": false},
+		{"name": "bridge_close", "at": Vector2(73, 38), "dist": 48.0, "yaw": 30.0, "pitch": 24.0, "ui": false},
 		{"name": "trumpet", "at": Vector2(12, 70), "dist": 95.0, "yaw": 25.0, "pitch": 45.0, "ui": false},
 		{"name": "cloverleaf", "at": Vector2(84, 61), "dist": 110.0, "yaw": 25.0, "pitch": 45.0, "ui": false},
 		{"name": "interchange", "at": Vector2(58, 86), "dist": 85.0, "yaw": 25.0, "pitch": 38.0, "ui": false},
@@ -153,7 +154,9 @@ func _build_world() -> SimWorld:
 	bus.place_shaped_road(Vector2i(46, 62), Vector2i(46, 66), "street", "straight")
 	bus.place_shaped_road(Vector2i(66, 62), Vector2i(66, 66), "street", "straight")
 	# A bridge over the river and a tunnel under the hill.
-	bus.place_shaped_road(Vector2i(66, 38), Vector2i(80, 38), "road", "straight", false, "bridge")
+	# BRIDGE_STYLE=<type> in the environment draws this bridge in another type (see data/bridge_models.json); the default is the road class's look.
+	var bridge_style: String = OS.get_environment("BRIDGE_STYLE") if not OS.get_environment("BRIDGE_STYLE").is_empty() else "beam"
+	bus.place_shaped_road(Vector2i(66, 38), Vector2i(80, 38), "road", "straight", false, "bridge", Vector2i(-1, -1), false, bridge_style)
 	bus.place_shaped_road(Vector2i(2, 77), Vector2i(26, 77), "road", "straight", false, "tunnel")
 	# A highway flying over a street.
 	bus.place_shaped_road(Vector2i(30, 88), Vector2i(50, 88), "street", "straight")

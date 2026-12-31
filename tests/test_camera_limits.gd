@@ -25,6 +25,7 @@ static func run(assert_fn: Callable) -> void:
 	rig._rotating = true
 	var drag := InputEventMouseMotion.new()
 	drag.relative = Vector2(200.0, -5000.0)
+	drag.button_mask = MOUSE_BUTTON_MASK_RIGHT
 	rig._unhandled_input(drag)
 	rig._rotating = false
 	assert_fn.call(rad_to_deg(rig._goal_pitch) >= 31.99, "Tilting down stops at %.1f degrees" % rig.pitch_min_deg)
@@ -52,4 +53,53 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(rad_to_deg(rig._pitch_rad) >= 31.9 and rig._zoom_distance >= 49.9, "Old saved view settles at the new floor")
 	assert_fn.call(is_equal_approx(rig._yaw_rad, 1.25), "Old saved view keeps its free yaw angle")
 
+	(Engine.get_main_loop() as SceneTree).root.add_child(holder)
+	_test_captured_release(rig, assert_fn)
 	holder.free()
+
+## The HUD consumes a right/middle release before unhandled input sees it.
+## Subsequent left-button road drawing must not yaw, pitch or pan the camera.
+static func _test_captured_release(rig: CameraRig, check: Callable) -> void:
+	rig.start_at(Vector3(256.0, 0.0, 256.0), 120.0)
+	var right: InputEventMouseButton = InputEventMouseButton.new()
+	right.button_index = MOUSE_BUTTON_RIGHT
+	right.pressed = true
+	rig._unhandled_input(right)
+	var drag: InputEventMouseMotion = InputEventMouseMotion.new()
+	drag.relative = Vector2(30, 15)
+	drag.button_mask = MOUSE_BUTTON_MASK_RIGHT
+	var before: Dictionary = rig.get_view()
+	rig._unhandled_input(drag)
+	check.call(rig.get_view()["yaw"] != before["yaw"], "A real held right drag still turns the camera")
+	right.pressed = false
+	rig._input(right) # GUI receives/consumes release afterwards
+	before = rig.get_view()
+	drag.button_mask = MOUSE_BUTTON_MASK_LEFT
+	rig._unhandled_input(drag)
+	check.call(rig.get_view() == before and not rig._rotating, "GUI-consumed release cannot carry rotation into a road drag")
+	right.pressed = true
+	rig._unhandled_input(right)
+	before = rig.get_view()
+	rig._unhandled_input(drag) # OS dropped the release entirely
+	check.call(rig.get_view() == before and not rig._rotating, "The left-only motion mask clears a lost right release")
+	var middle: InputEventMouseButton = InputEventMouseButton.new()
+	middle.button_index = MOUSE_BUTTON_MIDDLE
+	middle.pressed = true
+	rig._unhandled_input(middle)
+	drag.button_mask = MOUSE_BUTTON_MASK_MIDDLE
+	before = rig.get_view()
+	rig._unhandled_input(drag)
+	check.call(rig.get_view() != before, "A genuine middle drag still pans")
+	middle.pressed = false
+	rig._input(middle)
+	drag.button_mask = MOUSE_BUTTON_MASK_LEFT
+	before = rig.get_view()
+	rig._unhandled_input(drag)
+	check.call(rig.get_view() == before and not rig._panning, "GUI-consumed middle release cannot pan during road drawing")
+	rig._unhandled_input(right)
+	rig.input_enabled = false
+	rig.input_enabled = true
+	check.call(not rig._rotating and not rig._panning, "Entering and leaving a menu cancels a live gesture immediately")
+	rig._unhandled_input(right)
+	rig._notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	check.call(not rig._rotating, "Window focus loss cancels a live rotation")

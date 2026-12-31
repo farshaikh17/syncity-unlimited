@@ -1,11 +1,12 @@
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
-// The lit panes of the owner buildings: dark and calm by day, warm in some windows at night.
+// The lit panes of the owner buildings: the file's own pane colour by day, warm in some windows at night.
 // Cheap on purpose: one hash, no textures.
 
 global uniform float sky_sun_elevation;
 
-uniform vec3 day_colour : source_color = vec3(0.17, 0.16, 0.15);
+// The pane colour comes from the model file (vertex colour); this only tints it.
+uniform vec3 day_colour : source_color = vec3(1.0, 1.0, 1.0);
 uniform vec3 glow_colour : source_color = vec3(1.0, 0.72, 0.38);
 uniform float glow_energy = 0.55;
 

@@ -30,6 +30,24 @@ func load_from_file(path: String = DEFAULT_PATH) -> void:
 		for item_v: Variant in (parsed as Array):
 			if typeof(item_v) == TYPE_DICTIONARY:
 				milestones.append(item_v as Dictionary)
+	if path == DEFAULT_PATH:
+		_list_imported_buildings()
+
+
+## Imported buildings open together with the building they are priced like, and show up in that milestone's list.
+func _list_imported_buildings() -> void:
+	var keys: Dictionary = ModelDefs.unlock_keys()
+	for id_v: Variant in keys.keys():
+		var id: String = str(id_v)
+		var key: String = str(keys[id])
+		if key == id:
+			continue
+		for m: Dictionary in milestones:
+			var list: Array = m.get("unlocks", []) as Array
+			if list.has(key) and not list.has(id):
+				list.append(id)
+				m["unlocks"] = list
+				break
 
 
 func evaluate(pop_total: int) -> Array[String]:
@@ -60,7 +78,7 @@ func unlock_all() -> void:
 func is_unlocked(key: String) -> bool:
 	if options != null and options.future != "later" and CityOptions.FUTURE_KEYS.has(key):
 		return options.future == "now"
-	if not enforce_unlocks:
+	if not enforce_unlocks or ModelDefs.is_always_open(key):
 		return true
 	return unlocked_keys.has(key)
 

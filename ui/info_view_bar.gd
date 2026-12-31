@@ -14,12 +14,12 @@ const VIEWS: Array[Dictionary] = [
 	{"label": "Traffic", "mode": InfoViewOverlay.ViewMode.TRAFFIC, "text": "Red roads are too full. Use wider roads or a second way", "key": [[Color(0.2, 0.85, 0.3), "Free"], [Color(0.95, 0.15, 0.15), "Full"]]},
 	{"label": "Walking", "mode": InfoViewOverlay.ViewMode.FOOT, "text": "Where people walk to shops, schools, parks and stops", "key": [[Color(0.75, 0.75, 0.75), "Quiet"], [Color(0.62, 0.16, 0.85), "Busy"]]},
 	{"label": "Crime", "mode": InfoViewOverlay.ViewMode.CRIME, "text": "Police stations bring it down", "key": [[Color(0.2, 0.5, 0.85), "Safe"], [Color(0.95, 0.15, 0.15), "High crime"]]},
-	{"label": "Police", "mode": InfoViewOverlay.ViewMode.POLICE, "text": "How well police reach each place", "key": [[Color(0.15, 0.45, 0.98), "Well covered"], [Color(0.25, 0.25, 0.25), "Not covered"]]},
-	{"label": "Fire", "mode": InfoViewOverlay.ViewMode.FIRE, "text": "How well the fire service reaches each place", "key": [[Color(0.98, 0.35, 0.15), "Well covered"], [Color(0.25, 0.25, 0.25), "Not covered"]]},
-	{"label": "Health", "mode": InfoViewOverlay.ViewMode.HEALTH, "text": "How well clinics reach each place", "key": [[Color(0.95, 0.95, 0.95), "Well covered"], [Color(0.25, 0.25, 0.25), "Not covered"]]},
-	{"label": "Schools", "mode": InfoViewOverlay.ViewMode.EDUCATION, "text": "How well schools reach each place", "key": [[Color(0.98, 0.72, 0.15), "Well covered"], [Color(0.25, 0.25, 0.25), "Not covered"]]},
+	{"label": "Police", "mode": InfoViewOverlay.ViewMode.POLICE, "text": "Police reach. Buildings show why help is weak", "key": [[InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.COVERED], "Covered"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.TOO_FAR], "Too far"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.JAM], "Jam"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.FULL], "Full"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.SHORT_STAFF], "Short of staff"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.NO_ROAD], "Station has no road"], [Color(0.15, 0.45, 0.98), "Reach on open ground"]]},
+	{"label": "Fire", "mode": InfoViewOverlay.ViewMode.FIRE, "text": "Fire reach. Buildings show why help is weak", "key": [[InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.COVERED], "Covered"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.TOO_FAR], "Too far"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.JAM], "Jam"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.FULL], "Full"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.SHORT_STAFF], "Short of staff"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.NO_ROAD], "Station has no road"], [Color(0.98, 0.35, 0.15), "Reach on open ground"]]},
+	{"label": "Health", "mode": InfoViewOverlay.ViewMode.HEALTH, "text": "Clinic and hospital reach. Buildings show why help is weak", "key": [[InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.COVERED], "Covered"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.TOO_FAR], "Too far"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.JAM], "Jam"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.FULL], "Full"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.SHORT_STAFF], "Short of staff"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.NO_ROAD], "Station has no road"], [Color(0.95, 0.95, 0.95), "Reach on open ground"]]},
+	{"label": "Schools", "mode": InfoViewOverlay.ViewMode.EDUCATION, "text": "School reach. Buildings show why help is weak", "key": [[InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.COVERED], "Covered"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.TOO_FAR], "Too far"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.FULL], "Full"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.SHORT_STAFF], "Short of staff"], [InfoViewOverlay.REASON_COLORS[ServiceGaps.Reason.NO_ROAD], "Station has no road"], [Color(0.98, 0.72, 0.15), "Reach on open ground"]]},
 	{"label": "Parking", "mode": InfoViewOverlay.ViewMode.PARKING, "text": "Shops and industry need parking spaces; switch Parking on in City Options", "key": [[InfoViewOverlay.PARKING_OFF, "Parking off"], [InfoViewOverlay.PARKING_SHORT, "Short"], [InfoViewOverlay.PARKING_OK, "Enough"]]},
-	{"label": "Rubbish", "mode": InfoViewOverlay.ViewMode.RUBBISH, "text": "Green to red as rubbish piles up where there is not enough room to take it away", "key": [[Color(0.2, 0.8, 0.3), "Clear"], [Color(0.95, 0.15, 0.15), "Piled up"]]},
+	{"label": "Garbage", "mode": InfoViewOverlay.ViewMode.RUBBISH, "text": "Green to red as garbage piles up where there is not enough room to take it away", "key": [[Color(0.2, 0.8, 0.3), "Clear"], [Color(0.95, 0.15, 0.15), "Piled up"]]},
 	{"label": "Sewage", "mode": InfoViewOverlay.ViewMode.SEWAGE, "text": "Buildings that produce sewage, red when treatment capacity is full", "key": [[Color(0.2, 0.8, 0.3), "Treated"], [Color(0.95, 0.15, 0.15), "Overflow"]]},
 	{"label": "Water Pollution", "mode": InfoViewOverlay.ViewMode.WATER_POLLUTION, "text": "Water pollution from industry, sewage outlets and landfills", "key": [[Color(0.2, 0.8, 0.3), "Clean"], [Color(0.65, 0.20, 0.10), "Polluted"]]},
 ]
@@ -31,6 +31,7 @@ var _list: PanelContainer
 var _legend: Label
 var _legend_box: PanelContainer
 var _legend_key: HFlowContainer
+var map_toggle: Callable
 
 
 func setup(p_overlay: InfoViewOverlay) -> void:
@@ -40,6 +41,9 @@ func setup(p_overlay: InfoViewOverlay) -> void:
 
 
 func toggle_list() -> void:
+	if map_toggle.is_valid():
+		map_toggle.call()
+		return
 	_list.visible = not _list.visible
 	_toggle.set_pressed_no_signal(_list.visible or (_overlay != null and _overlay.current_mode != InfoViewOverlay.ViewMode.NONE))
 	_show_legend()
@@ -47,7 +51,7 @@ func toggle_list() -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
-	if key != null and key.pressed and not key.echo and key.keycode == KEY_V and visible and _list != null:
+	if key != null and key.pressed and not key.echo and GameSettings.logical_shortcut(key) == KEY_V and visible and _list != null:
 		toggle_list()
 
 
@@ -61,14 +65,14 @@ func _build_ui() -> void:
 	box.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	box.offset_left = UiTheme.SCREEN_EDGE
 	box.offset_bottom = -UiTheme.SCREEN_EDGE - 70.0
-	box.add_theme_constant_override("separation", 8)
+	box.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(box)
 
 	_list = PanelContainer.new()
 	_list.visible = false
 	_list.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_list.add_theme_stylebox_override("panel", UiTheme.dock_box(UiTheme.RADIUS_PANEL, 12.0))
+	_list.add_theme_stylebox_override("panel", UiTheme.dock_box(UiTheme.RADIUS_PANEL, UiTheme.SPACE_12))
 	UiTheme.apply_frost(_list, UiTheme.RADIUS_PANEL, false)
 	box.add_child(_list)
 	var column: GridContainer = GridContainer.new()
@@ -89,12 +93,12 @@ func _build_ui() -> void:
 	_legend_box = PanelContainer.new()
 	_legend_box.visible = false
 	_legend_box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_legend_box.add_theme_stylebox_override("panel", UiTheme.dock_box(UiTheme.RADIUS_PANEL, 12.0))
+	_legend_box.add_theme_stylebox_override("panel", UiTheme.dock_box(UiTheme.RADIUS_PANEL, UiTheme.SPACE_12))
 	UiTheme.apply_frost(_legend_box, UiTheme.RADIUS_PANEL, false)
 	box.add_child(_legend_box)
 	var legend_column: VBoxContainer = VBoxContainer.new()
 	_legend_box.add_child(legend_column)
-	_legend = UiTheme.label("", 13)
+	_legend = UiTheme.label("", UiTheme.FONT_SMALL)
 	_legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_legend.custom_minimum_size = Vector2(230, 0)
 	legend_column.add_child(_legend)
@@ -102,7 +106,7 @@ func _build_ui() -> void:
 	_legend_key.add_theme_constant_override("h_separation", 14)
 	legend_column.add_child(_legend_key)
 
-	_toggle = UiTheme.button("Map views", toggle_list, "Colour the map by power, traffic, crime and more (V)")
+	_toggle = UiTheme.button("Map views", toggle_list, "Colour the map by power, traffic, crime and more")
 	_toggle.custom_minimum_size = Vector2(0, 32)
 	_toggle.visible = false
 	_toggle.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
@@ -130,11 +134,11 @@ func _select(view: Dictionary) -> void:
 		swatch.custom_minimum_size = Vector2(14, 14)
 		swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		pair.add_child(swatch)
-		pair.add_child(UiTheme.label(str(entry[1]), 13))
+		pair.add_child(UiTheme.label(str(entry[1]), UiTheme.FONT_SMALL))
 		_legend_key.add_child(pair)
 	_show_legend()
 
 
 ## What the colours mean, in its own box above the button; the list of views takes the same place while it is open.
 func _show_legend() -> void:
-	_legend_box.visible = _legend.text != "" and not _list.visible
+	_legend_box.visible = not map_toggle.is_valid() and _legend.text != "" and not _list.visible

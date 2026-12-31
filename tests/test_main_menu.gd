@@ -10,6 +10,7 @@ static func run(assert_fn: Callable) -> void:
 	menu.city_options = func() -> Dictionary: return CityOptions.DEFAULTS.duplicate()
 	menu.show_start(true)
 	assert_fn.call(_find(menu, "Continue Riverbend") != null, "The start menu offers to go on with the last city by name")
+	assert_fn.call(_find(menu, "AI Player") == null, "The unfinished AI player has no title menu entry")
 	var all_open: bool = true
 	for page: String in ["new", "options", "load", "settings", "controls", "help", "mods", "ai", "music"]:
 		menu._open(page)
@@ -21,8 +22,29 @@ static func run(assert_fn: Callable) -> void:
 	var at_start: bool = _find(menu, "Show the report") != null
 	menu._is_start = false
 	menu._open("home")
+	assert_fn.call(_find(menu, "AI Player") == null, "The unfinished AI player has no in-city menu entry")
 	assert_fn.call(at_start and _find(menu, "Show the report") == null, "The note about a crash stands on the start menu only")
 
+	menu.close()
+	menu.show_settings()
+	assert_fn.call(menu.is_open() and not menu.is_start_screen() and menu._page == "settings", "Playing screen Settings shortcut opens real settings directly")
+	var changed: Array[int] = []
+	menu.settings_changed.connect(func(value: GameSettings) -> void: changed.append(value.ui_scale_percent))
+	assert_fn.call(_find(menu, "Small") != null and _find(menu, "Medium") != null and _find(menu, "Big") != null, "Every window exposes all three approved size choices")
+	_find(menu, "Small").pressed.emit()
+	assert_fn.call(menu.settings.ui_scale_percent == 75 and changed.has(75), "Small applies immediately")
+	_find(menu, "Big").pressed.emit()
+	assert_fn.call(menu.settings.ui_scale_percent == 125 and changed.has(125), "Big applies immediately")
+	_find(menu, "Reset size to Medium").pressed.emit()
+	assert_fn.call(menu.settings.ui_scale_percent == 100 and changed.has(100), "Reset applies Medium")
+	_find(menu, "Display").pressed.emit()
+	assert_fn.call(_find(menu, "Speed test: find the best quality for this computer") != null, "Display sidebar keeps graphics and speed test")
+	_find(menu, "Audio").pressed.emit()
+	assert_fn.call(_find(menu, "Choose the music") != null, "Audio sidebar keeps music selection")
+	_find(menu, "Controls").pressed.emit()
+	assert_fn.call(_find(menu, "Keyboard and mouse shortcuts") != null, "Controls sidebar opens shortcut reference")
+	_find(menu, "Gameplay").pressed.emit()
+	assert_fn.call(_find(menu, "Show the guide in new cities") != null, "Gameplay sidebar keeps guide option")
 	menu._open("new")
 	var looks: int = 0
 	for id: String in CityThemes.ORDER:

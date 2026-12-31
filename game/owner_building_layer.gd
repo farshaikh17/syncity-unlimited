@@ -10,6 +10,9 @@ const CELL_M: float = 48.0
 const SHADOW_RANGE_END: float = 600.0
 const SHADOW_SHRINK_XZ: float = 0.94
 const SHADOW_SHRINK_Y: float = 0.92
+## A building keeps its detail level until it is this much past the limit, so it does not swap back and forth (flicker)
+## while the camera hovers around that distance, and a newcomer does not take its place for being a hair closer.
+const KEEP: float = 1.12
 
 ## Set by BuildingView from the quality preset (1 = Medium and up, less on Low).
 var quality_factor: float = 1.0
@@ -96,11 +99,34 @@ func commit() -> void:
 func _make_slot(id: String, pack: Dictionary) -> Dictionary:
 	var slot: Dictionary = {"id": id, "pack": pack, "parts": []}
 	slot["far"] = _make_mmi("OwnerFar_" + id, pack["far"] as Mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
-	slot["shadow"] = _make_mmi("OwnerShadow_" + id, pack["far"] as Mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+	slot["shadow"] = _make_mmi("OwnerShadow_" + id, _shadow_mesh(pack), GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 	slot["mid"] = _make_mmi("OwnerMid_" + id, pack["mid"] as Mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	slot["near"] = _make_mmi("OwnerNear_" + id, pack["near"] as Mesh, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	(slot["shadow"] as MultiMeshInstance3D).visibility_range_end = SHADOW_RANGE_END
 	return slot
+
+
+## The shadow only needs the outline, not the materials: every surface of the far box joined into one, so each model costs one
+## shadow draw instead of three or four. Made once per model and kept in its pack.
+func _shadow_mesh(pack: Dictionary) -> Mesh:
+	if pack.has("shadow"):
+		return pack["shadow"] as Mesh
+	var far: Mesh = pack["far"] as Mesh
+	var st: SurfaceTool = SurfaceTool.new()
+	for surface: int in range(far.get_surface_count()):
+		var mat: Material = far.surface_get_material(surface)
+		# Leaf cards and other cut-outs keep their own surface so the shadow keeps their shape.
+		if mat is BaseMaterial3D and (mat as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+			pack["shadow"] = far
+			return far
+		st.append_from(far, surface, Transform3D.IDENTITY)
+	var joined: ArrayMesh = st.commit()
+	if joined.get_surface_count() != 1:
+		pack["shadow"] = far
+		return far
+	joined.surface_set_material(0, null)
+	pack["shadow"] = joined
+	return joined
 
 
 func _make_mmi(n: String, mesh: Mesh, shadows: int) -> MultiMeshInstance3D:
@@ -173,12 +199,24 @@ func refresh(cam_pos: Vector3, cam_fwd: Vector3) -> void:
 	var near_budget: float = float(l.get("near_tri_budget", 150000)) * quality_factor
 	var mid_budget: float = float(l.get("mid_tri_budget", 300000)) * quality_factor
 	# Candidates: every building inside the mid radius, in front of the camera (or very close).
-	var found: Array[Vector3] = []
+	var found: Array[Vector4] = [] # (sorting distance, slot, part, real distance)
 	var cx: int = floori(cam_pos.x / CELL_M)
 	var cz: int = floori(cam_pos.z / CELL_M)
 	# The city camera looks through a narrow lens from far away (see ViewScale): distances count as if it had the normal lens.
 	var lens: float = maxf(ViewScale.factor, 0.05)
-	var r: int = int(ceil(mid_m * lens / CELL_M)) + 1
+	var r: int = int(ceil(mid_m * KEEP * lens / CELL_M)) + 1
+	# What was drawn in detail last time.
+	var was_near: Array[Dictionary] = []
+	var was_mid: Array[Dictionary] = []
+	for slot_before: Dictionary in _slot_list:
+		var n_set: Dictionary = {}
+		for pi: int in slot_before["near_list"] as PackedInt32Array:
+			n_set[pi] = true
+		var m_set: Dictionary = {}
+		for pi: int in slot_before["mid_list"] as PackedInt32Array:
+			m_set[pi] = true
+		was_near.append(n_set)
+		was_mid.append(m_set)
 	for dz: int in range(-r, r + 1):
 		for dx: int in range(-r, r + 1):
 			var cell_v: Variant = _grid.get(Vector2i(cx + dx, cz + dz))
@@ -189,12 +227,15 @@ func refresh(cam_pos: Vector3, cam_fwd: Vector3) -> void:
 				var o: Vector3 = ((_slot_list[ref.x]["parts"] as Array)[ref.y] as Dictionary)["xf"].origin as Vector3
 				var to: Vector3 = o + Vector3.UP * 6.0 - cam_pos
 				var d: float = to.length() / lens
-				if d >= mid_m:
+				var kept: bool = was_near[ref.x].has(ref.y) or was_mid[ref.x].has(ref.y)
+				if d >= (mid_m * KEEP if kept else mid_m):
 					continue
-				if d > 14.0 and to.normalized().dot(cam_fwd) < 0.15:
+				if d > 14.0 and to.normalized().dot(cam_fwd) < (0.05 if kept else 0.15):
 					continue
-				found.append(Vector3(d, float(ref.x), float(ref.y)))
-	found.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.x < b.x)
+				# Sorted by this: buildings already in detail count as a little closer than they are.
+				var favour: float = KEEP * KEEP if was_near[ref.x].has(ref.y) else (KEEP if kept else 1.0)
+				found.append(Vector4(d / favour, float(ref.x), float(ref.y), d))
+	found.sort_custom(func(a: Vector4, b: Vector4) -> bool: return a.x < b.x)
 	var near_lists: Array[PackedInt32Array] = []
 	var mid_lists: Array[PackedInt32Array] = []
 	for i: int in range(_slot_list.size()):
@@ -204,12 +245,14 @@ func refresh(cam_pos: Vector3, cam_fwd: Vector3) -> void:
 	var mid_tris: float = 0.0
 	var n_near: int = 0
 	var n_mid: int = 0
-	for f: Vector3 in found:
+	for f: Vector4 in found:
 		var si: int = int(f.y)
 		var pack: Dictionary = _slot_list[si]["pack"] as Dictionary
 		var nt: float = float(pack.get("near_tris", 6000))
 		var mt: float = float(pack.get("mid_tris", 3400))
-		if f.x < near_m and near_tris + nt <= near_budget:
+		var part: int = int(f.z)
+		var kept_near: bool = was_near[si].has(part)
+		if f.w < (near_m * KEEP if kept_near else near_m) and near_tris + nt <= near_budget:
 			near_lists[si].append(int(f.z))
 			near_tris += nt
 			n_near += 1

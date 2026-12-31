@@ -10,6 +10,9 @@ var sea_level: float
 var heights: PackedFloat32Array = PackedFloat32Array()
 ## Tiles that rise more than this cannot be built on. Endless for land made before V3-500, so old cities keep every plot.
 var max_build_rise: float = INF
+## One byte a tile, 1 outside the city limits of a land with its own shape. Empty: the whole map is the city. Not saved, it
+## follows from the region (RegionNatural.outside_mask).
+var outside: PackedByteArray = PackedByteArray()
 ## Hot ground tiles where geothermal plants can be built. Computed from terrain features,
 ## not stored in saves: old saves get it added on load without terrain changes.
 var hot_ground: PackedByteArray = PackedByteArray()
@@ -126,6 +129,10 @@ func tile_rise(tx: int, ty: int) -> float:
 	var c: float = get_corner_height(tx, ty + 1)
 	var d: float = get_corner_height(tx + 1, ty + 1)
 	return maxf(maxf(a, b), maxf(c, d)) - minf(minf(a, b), minf(c, d))
+
+
+func is_outside_limits(tx: int, ty: int) -> bool:
+	return not outside.is_empty() and in_tile_bounds(tx, ty) and outside[ty * width + tx] != 0
 
 
 func is_too_steep(tx: int, ty: int) -> bool:

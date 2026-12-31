@@ -6,6 +6,7 @@ const STROKE: float = 1.8
 
 var icon_id: String = ""
 var tint: Color = UiTheme.TEXT
+var menu_texture: Texture2D
 
 
 static func create(p_id: String, p_size: float, p_tint: Color = UiTheme.TEXT) -> ToolIcon:
@@ -18,12 +19,24 @@ static func create(p_id: String, p_size: float, p_tint: Color = UiTheme.TEXT) ->
 	return icon
 
 
+## Only build-menu rail icons use the approved art. Other HUD controls
+## (close, map, speed, and so on) keep their original symbols.
+static func create_menu(p_id: String, p_size: float, p_tint: Color = UiTheme.TEXT) -> ToolIcon:
+	var icon: ToolIcon = create(p_id, p_size, p_tint)
+	icon.menu_texture = MenuArt.texture(MenuArt.rail_path(p_id))
+	return icon
+
+
 func set_tint(color: Color) -> void:
 	tint = color
 	queue_redraw()
 
 
 func _draw() -> void:
+	if menu_texture != null:
+		var scaled: Vector2 = menu_texture.get_size() * minf(size.x / menu_texture.get_width(), size.y / menu_texture.get_height())
+		draw_texture_rect(menu_texture, Rect2((size - scaled) * 0.5, scaled), false)
+		return
 	var s: float = minf(size.x, size.y) / 24.0
 	draw_set_transform((size - Vector2(24.0, 24.0) * s) * 0.5, 0.0, Vector2(s, s))
 	match icon_id:

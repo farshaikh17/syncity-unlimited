@@ -38,7 +38,7 @@ func refresh(world: SimWorld) -> void:
 	var built: Dictionary = {}
 	for s_v: Variant in world.services.service_buildings.values():
 		built[str((s_v as Dictionary)["def_id"])] = int(built.get(str((s_v as Dictionary)["def_id"]), 0)) + 1
-	add_child(UiTheme.label("Built", 16, UiTheme.ACCENT.lightened(0.3)))
+	add_child(UiTheme.label("Built", UiTheme.FONT_SECTION, UiTheme.ACCENT.lightened(0.3)))
 	var any_built: bool = false
 	var later: Array[String] = []
 	for id_v: Variant in world.services.defs.keys():
@@ -55,7 +55,7 @@ func refresh(world: SimWorld) -> void:
 	if not any_built:
 		add_child(_wrapped("Nothing special yet. Open the Special or Rewards menu to see what you can build.", UiTheme.MUTED))
 	add_child(HSeparator.new())
-	add_child(UiTheme.label("Not built yet", 16, UiTheme.ACCENT.lightened(0.3)))
+	add_child(UiTheme.label("Not built yet", UiTheme.FONT_SECTION, UiTheme.ACCENT.lightened(0.3)))
 	for id: String in later:
 		var def: Dictionary = world.services.get_def(id)
 		_add_building(str(def.get("name", id)), 0, effect_lines(def))
@@ -63,13 +63,13 @@ func refresh(world: SimWorld) -> void:
 
 func _add_building(title: String, count: int, lines: Array[String]) -> void:
 	var head: String = title if count <= 1 else "%s x%d" % [title, count]
-	add_child(UiTheme.label(head, 15, UiTheme.TEXT if count > 0 else UiTheme.MUTED))
+	add_child(UiTheme.label(head, UiTheme.FONT_EMPHASIS, UiTheme.TEXT if count > 0 else UiTheme.MUTED))
 	for l: String in lines:
 		add_child(_wrapped("  " + l, UiTheme.MUTED))
 
 
 static func _wrapped(text: String, color: Color) -> Label:
-	var l: Label = UiTheme.label(text, 13, color)
+	var l: Label = UiTheme.label(text, UiTheme.FONT_SMALL, color)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(470, 0)
 	return l

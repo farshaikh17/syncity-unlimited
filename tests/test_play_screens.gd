@@ -158,7 +158,8 @@ static func _cards_fit_the_screen(assert_fn: Callable) -> void:
 	var fits: bool = true
 	for room: float in [1052.0, 1292.0, 1692.0]:
 		for items_v: Variant in BottomToolbar.ITEMS.values():
-			var count: int = (items_v as Array).size()
+			# The drawer shows one page of cards at a time (ui/toolbar.gd CARDS_PER_PAGE), so a page must fit.
+			var count: int = mini((items_v as Array).size(), BottomToolbar.CARDS_PER_PAGE)
 			if count == 0:
 				continue
 			var layout: Vector2 = BottomToolbar.card_layout(count, room)

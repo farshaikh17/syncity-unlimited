@@ -39,11 +39,14 @@ static func model_folder(building_id: String) -> String:
 	var folders: Dictionary = OwnerBuildingTable.catalogue().get("folders", {}) as Dictionary
 	if folders.has(building_id):
 		return str(folders[building_id]).trim_prefix(ROOT)
+	var imported: String = ModelDefs.folder_of_model(building_id)
+	if not imported.is_empty():
+		return imported
 	if building_id.begins_with("Street_"):
 		return "street_buildings"
 	if building_id.begins_with("suburban_house"):
 		return "houses"
-	for prefix: String in ["rowhouse_", "apartment_", "villa_", "cheap_home_"]:
+	for prefix: String in ["rowhouse_", "apartment_", "villa_", "cheap_home_", "construction_small_home", "damaged_home_"]:
 		if building_id.begins_with(prefix):
 			return "homes"
 	if building_id.begins_with("park_"):
@@ -102,7 +105,8 @@ static func street_building(building_id: String) -> Dictionary:
 		# Glass towers get windows drawn by the shader at every level; brick rows keep their pattern and get their own colours.
 		var glass_tower: bool = building_id.begins_with("Skyscraper") or building_id.begins_with("Building-Big-Wide")
 		var hue: float = float(building_id.hash() % 3)
-		for mesh: ArrayMesh in [near_mesh, mid_mesh, far_mesh]:
+		# The near and middle levels keep the model's own textured walls and glass (its preview look); the shader draws the far level.
+		for mesh: ArrayMesh in [far_mesh]:
 			OwnerBuildingBake.apply_facade(mesh, 1 if glass_tower else 0, far_box.size, hue)
 		# Roof things (real boxes) on the tower models at the near and middle levels. The far box stays a plain box of 12 triangles;
 		# its roof gets its objects from the shader.

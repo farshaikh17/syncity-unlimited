@@ -150,6 +150,11 @@ static func step_base_rows(world: SimWorld, y_start: int, y_end: int) -> void:
 		var b: int = beside.y * world.width + beside.x
 		if b >= start_i and b < end_i:
 			lv[b] = clampf(lv[b] + float((SideWalks.DECOR[SideWalks.decor_of(int(rg.extras.side[beside]))] as Dictionary)["value"]), 0.0, 255.0)
+	for t_v: Variant in rg.extras.furniture:
+		var by: Vector2i = t_v as Vector2i
+		var k: int = by.y * world.width + by.x
+		if k >= start_i and k < end_i:
+			lv[k] = clampf(lv[k] + float((StreetFurniture.USES[rg.extras.furniture[by]] as Dictionary)["value"]), 0.0, 255.0)
 	for t_v: Variant in rg.extras.middle:
 		var at: Vector2i = t_v as Vector2i
 		var j: int = at.y * world.width + at.x

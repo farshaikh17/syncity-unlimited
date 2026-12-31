@@ -33,6 +33,9 @@ func engines(world: SimWorld) -> int:
 
 
 func step_day(world: SimWorld) -> void:
+	if not world.options.fires:
+		put_out_all()
+		return
 	var cfg: Dictionary = world.civics.get_part("fires")
 	var count: int = world.buildings.size()
 	if count >= int(cfg.get("min_buildings", 25)):
@@ -60,13 +63,30 @@ func step_day(world: SimWorld) -> void:
 		elif int(f["days"]) >= days_to_burn:
 			burning.erase(bid)
 			lost_total += 1
+			_leave_rubble(world, f)
 			world.remove_building(bid, false)
 			world.utilities.dirty = true
 			fire_ended.emit(bid, false)
 
 
+## Puts out every fire at once, when fires are switched off: nothing is lost.
+func put_out_all() -> void:
+	for bid_v: Variant in burning.keys():
+		burning.erase(bid_v)
+		fire_ended.emit(int(bid_v), true)
+
+
+## A burnt-out plot stays black for some weeks, like one wrecked by a disaster.
+func _leave_rubble(world: SimWorld, f: Dictionary) -> void:
+	var o: Vector2i = f["origin"] as Vector2i
+	var sz: Vector2i = f["size"] as Vector2i
+	for y: int in range(o.y, o.y + sz.y):
+		for x: int in range(o.x, o.x + sz.x):
+			world.wide.disasters.rubble[Vector2i(x, y)] = DisasterSystem.RUBBLE_DAYS
+
+
 func ignite(world: SimWorld, bid: int) -> bool:
-	if burning.has(bid) or not world.buildings.has(bid):
+	if not world.options.fires or burning.has(bid) or not world.buildings.has(bid):
 		return false
 	var b: Dictionary = world.buildings[bid] as Dictionary
 	var o: Vector2i = b["origin"] as Vector2i

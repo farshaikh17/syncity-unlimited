@@ -1,7 +1,7 @@
 class_name UiTheme
 extends RefCounted
 ## Style B: translucent charcoal by day and deeper graphite by night.
-## Amber marks selection, with Figtree labels and live colour-mode cross-fading.
+## Amber marks selection, with Space Grotesk labels and live colour-mode cross-fading.
 ## Semantic map and accessibility colours are independent of the UI accent.
 
 const LIGHT_PANEL: Color = Color("#262824")
@@ -46,6 +46,46 @@ const SAFE_BAD_DARK: Color = Color(1.0, 0.56, 0.12)
 const DEFAULT_GOOD: Color = LIGHT_GOOD
 const DEFAULT_BAD: Color = LIGHT_BAD
 
+## Shared logical-pixel typography and spacing. These preserve the existing
+## Style B values; replace them here when the next design is approved.
+const FONT_BADGE: int = 10
+const FONT_TINY: int = 11
+const FONT_CAPTION: int = 12
+const FONT_SMALL: int = 13
+const FONT_BODY: int = 14
+const FONT_EMPHASIS: int = 15
+const FONT_SECTION: int = 16
+const FONT_SUBHEADING: int = 17
+const FONT_HEADING: int = 18
+const FONT_HEADING_LARGE: int = 19
+const FONT_TITLE_SMALL: int = 20
+const FONT_TITLE_MEDIUM: int = 21
+const FONT_TITLE: int = 22
+const FONT_TITLE_LARGE: int = 24
+const FONT_DISPLAY: int = 26
+const FONT_HERO: int = 40
+
+const SPACE_0: int = 0
+const SPACE_1: int = 1
+const SPACE_2: int = 2
+const SPACE_3: int = 3
+const SPACE_4: int = 4
+const SPACE_5: int = 5
+const SPACE_6: int = 6
+const SPACE_7: int = 7
+const SPACE_8: int = 8
+const SPACE_10: int = 10
+const SPACE_12: int = 12
+const SPACE_14: int = 14
+const SPACE_16: int = 16
+const SPACE_18: int = 18
+const SPACE_20: int = 20
+const SPACE_28: int = 28
+const BUTTON_PADDING: int = SPACE_12
+const WINDOW_PADDING: int = SPACE_16
+const DOCK_PADDING: float = float(SPACE_8)
+const CLOSE_SIZE: float = 36.0
+
 const RADIUS_START: int = 24
 const RADIUS_PANEL: int = 13
 const RADIUS_BUTTON: int = 9
@@ -61,7 +101,8 @@ const CLEAR: Color = Color(1, 1, 1, 0)
 const AMBER: Color = Color("#E8B768")
 const WARN: Color = Color("#E8B768")
 
-const FONT_FILE: FontFile = preload("res://assets/fonts/Figtree.ttf")
+const FONT_FILE: FontFile = preload("res://assets/fonts/SpaceGrotesk-Regular.ttf")
+const FONT_BOLD_FILE: FontFile = preload("res://assets/fonts/SpaceGrotesk-Bold.ttf")
 const FROST_SHADER: Shader = preload("res://ui/shaders/frosted_panel.gdshader")
 
 ## Live palette tokens updated smoothly whenever dark_blend (0 = light, 1 = dark) changes.
@@ -101,19 +142,18 @@ static var FONT_BOLD: Font
 static var _theme: Theme
 static var _frost_materials: Array[Dictionary] = []
 static var _theme_listeners: Array[Callable] = []
+# Palette changes only affect semantic colours, not the shared Theme. Walk existing
+# controls in small slices; replacing every stylebox invalidates the whole UI.
+static var _palette_nodes: Array[Node] = []
+static var _previous_good: Color
+static var _previous_bad: Color
 
 
 static func _ensure_fonts() -> void:
 	if FONT != null:
 		return
-	var reg: FontVariation = FontVariation.new()
-	reg.base_font = FONT_FILE
-	reg.variation_opentype = {2003265652: 500} # wght 500
-	FONT = reg
-	var bold: FontVariation = FontVariation.new()
-	bold.base_font = FONT_FILE
-	bold.variation_opentype = {2003265652: 700} # wght 700
-	FONT_BOLD = bold
+	FONT = FONT_FILE
+	FONT_BOLD = FONT_BOLD_FILE
 
 
 static func add_listener(callback: Callable) -> void:
@@ -155,9 +195,9 @@ static func set_frosted_panels(on: bool) -> void:
 	if frosted_enabled == on:
 		return
 	frosted_enabled = on
+	# Only the frosted backing actually implements blur. Do not rebuild the
+	# shared Theme (and every button's layout) when changing its shader.
 	_refresh_frost_materials()
-	_refresh_theme()
-	_notify_listeners()
 
 
 static func set_reduce_motion(on: bool) -> void:
@@ -165,14 +205,59 @@ static func set_reduce_motion(on: bool) -> void:
 
 
 ## Switches good/bad colours between green/red and blue/orange in both light and dark modes.
-static func set_colour_blind(on: bool) -> void:
+static func set_colour_blind(on: bool, incremental: bool = false, scope: Node = null) -> void:
 	if colour_blind == on:
 		return
+	_previous_good = GOOD
+	_previous_bad = BAD
 	colour_blind = on
 	_apply_palette()
-	if _theme != null:
-		_refresh_theme()
-	_notify_listeners()
+	_palette_nodes.clear()
+	if scope == null:
+		var tree: SceneTree = Engine.get_main_loop() as SceneTree
+		scope = tree.root if tree != null else null
+	if scope != null:
+		_palette_nodes.append(scope)
+	if not incremental:
+		while palette_pending():
+			step_palette()
+
+
+static func palette_pending() -> bool:
+	return not _palette_nodes.is_empty()
+
+
+static func step_palette() -> void:
+	var began: int = Time.get_ticks_usec()
+	var count: int = 0
+	while not _palette_nodes.is_empty() and count < 200 and Time.get_ticks_usec() - began < 2000:
+		var node: Node = _palette_nodes.pop_back()
+		if not is_instance_valid(node) or node.is_queued_for_deletion():
+			continue
+		_palette_nodes.append_array(node.get_children())
+		count += 1
+		if node is Control:
+			var control: Control = node as Control
+			for role: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+				if control.has_theme_color_override(role):
+					var old: Color = control.get_theme_color(role)
+					var chosen: Color = _semantic_replacement(old)
+					if chosen != old:
+						control.add_theme_color_override(role, chosen)
+			var tint: Color = _semantic_replacement(control.modulate)
+			if tint != control.modulate:
+				control.modulate = tint
+			# Custom chart draw methods read the live palette rather than label overrides.
+			if control.has_method("_draw") and control.is_visible_in_tree():
+				control.queue_redraw()
+
+
+static func _semantic_replacement(old: Color) -> Color:
+	if old.is_equal_approx(_previous_good):
+		return GOOD
+	if old.is_equal_approx(_previous_bad):
+		return BAD
+	return old
 
 
 static func _apply_palette() -> void:
@@ -220,16 +305,16 @@ static func _refresh_theme() -> void:
 	if _theme == null:
 		return
 	_theme.default_font = FONT
-	_theme.default_font_size = 14
+	_theme.default_font_size = FONT_BODY
 	_theme.set_stylebox("panel", "PanelContainer", window_box())
 	for type_name: String in ["Panel", "PopupPanel"]:
 		_theme.set_stylebox("panel", type_name, window_box())
 	for type_name: String in ["Button", "OptionButton", "ColorPickerButton"]:
-		_theme.set_stylebox("normal", type_name, box(WELL, RADIUS_BUTTON, 12))
-		_theme.set_stylebox("hover", type_name, box(HOVER, RADIUS_BUTTON, 12))
-		_theme.set_stylebox("pressed", type_name, box(PICKED, RADIUS_BUTTON, 12))
-		_theme.set_stylebox("hover_pressed", type_name, box(PICKED.lightened(0.08), RADIUS_BUTTON, 12))
-		_theme.set_stylebox("disabled", type_name, box(Color(TEXT, 0.04), RADIUS_BUTTON, 12))
+		_theme.set_stylebox("normal", type_name, box(WELL, RADIUS_BUTTON, BUTTON_PADDING))
+		_theme.set_stylebox("hover", type_name, box(HOVER, RADIUS_BUTTON, BUTTON_PADDING))
+		_theme.set_stylebox("pressed", type_name, box(PICKED, RADIUS_BUTTON, BUTTON_PADDING))
+		_theme.set_stylebox("hover_pressed", type_name, box(PICKED.lightened(0.08), RADIUS_BUTTON, BUTTON_PADDING))
+		_theme.set_stylebox("disabled", type_name, box(Color(TEXT, 0.04), RADIUS_BUTTON, BUTTON_PADDING))
 		_theme.set_stylebox("focus", type_name, focus_ring(RADIUS_BUTTON))
 		_theme.set_color("font_color", type_name, TEXT)
 		_theme.set_color("font_hover_color", type_name, HOVER_TEXT)
@@ -244,14 +329,14 @@ static func _refresh_theme() -> void:
 	_theme.set_stylebox("embedded_unfocused_border", "Window", window_box())
 	_theme.set_color("title_color", "Window", TEXT)
 	_theme.set_stylebox("panel", "TabContainer", StyleBoxEmpty.new())
-	_theme.set_stylebox("tab_selected", "TabContainer", box(PICKED, RADIUS_BUTTON, 12))
-	_theme.set_stylebox("tab_unselected", "TabContainer", box(WELL, RADIUS_BUTTON, 12))
-	_theme.set_stylebox("tab_hovered", "TabContainer", box(HOVER, RADIUS_BUTTON, 12))
+	_theme.set_stylebox("tab_selected", "TabContainer", box(PICKED, RADIUS_BUTTON, BUTTON_PADDING))
+	_theme.set_stylebox("tab_unselected", "TabContainer", box(WELL, RADIUS_BUTTON, BUTTON_PADDING))
+	_theme.set_stylebox("tab_hovered", "TabContainer", box(HOVER, RADIUS_BUTTON, BUTTON_PADDING))
 	_theme.set_color("font_selected_color", "TabContainer", ON_PICKED)
 	_theme.set_color("font_unselected_color", "TabContainer", TEXT)
 	_theme.set_color("font_hovered_color", "TabContainer", HOVER_TEXT)
 	_theme.set_color("font_disabled_color", "TabContainer", MUTED)
-	_theme.set_stylebox("tab_disabled", "TabContainer", box(Color(TEXT, 0.04), RADIUS_BUTTON, 12))
+	_theme.set_stylebox("tab_disabled", "TabContainer", box(Color(TEXT, 0.04), RADIUS_BUTTON, BUTTON_PADDING))
 	_theme.set_stylebox("tab_focus", "TabContainer", focus_ring(RADIUS_BUTTON))
 	_theme.set_stylebox("tabbar_background", "TabContainer", box(CLEAR, RADIUS_BUTTON, 0))
 	_theme.set_stylebox("panel", "PopupMenu", window_box())
@@ -401,7 +486,7 @@ static func box(color: Color, radius: int, margin: int) -> StyleBoxFlat:
 
 
 ## A large window (City Hall, Settings, etc.): opaque enough for comfortable reading.
-static func window_box(margin: int = 16) -> StyleBoxFlat:
+static func window_box(margin: int = WINDOW_PADDING) -> StyleBoxFlat:
 	var sb: StyleBoxFlat = box(Color(WINDOW_BG, WINDOW_ALPHA if frosted_enabled else 0.97), RADIUS_PANEL, margin)
 	sb.border_color = EDGE
 	sb.set_border_width_all(1)
@@ -412,7 +497,7 @@ static func window_box(margin: int = 16) -> StyleBoxFlat:
 
 
 ## Floating panel backing with shadow and padding (frost shader is attached separately via apply_frost).
-static func dock_box(radius: int = RADIUS_PANEL, margin: float = 8.0) -> StyleBoxFlat:
+static func dock_box(radius: int = RADIUS_PANEL, margin: float = DOCK_PADDING) -> StyleBoxFlat:
 	var sb: StyleBoxFlat = box(Color(PANEL, BAR_ALPHA if frosted_enabled else 0.97), radius, 0)
 	sb.set_content_margin_all(margin)
 	sb.border_color = EDGE
@@ -542,9 +627,9 @@ static func icon_button(icon_id: String, words: String, action: Callable, tip: S
 		col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		col.alignment = BoxContainer.ALIGNMENT_CENTER
 		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		col.add_theme_constant_override("separation", 2)
+		col.add_theme_constant_override("separation", SPACE_2)
 		col.add_child(icon)
-		var words_label: Label = label(words, 12)
+		var words_label: Label = label(words, FONT_CAPTION)
 		words_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		words_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		col.add_child(words_label)
@@ -621,7 +706,7 @@ static func attach_motion(control: Control, lift: bool = true) -> void:
 static func close_button(action: Callable) -> Button:
 	var b: Button = icon_button("close", "Close", action, "Close (Esc)", false, 18.0)
 	flat(b)
-	b.custom_minimum_size = Vector2(36, 36)
+	b.custom_minimum_size = Vector2(CLOSE_SIZE, CLOSE_SIZE)
 	b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	return b
 
@@ -644,12 +729,12 @@ static func focus_ring(radius: int) -> StyleBoxFlat:
 	return sb
 
 
-static func label(text: String, font_size: int = 14, color: Color = Color(-1, -1, -1, -1)) -> Label:
+static func label(text: String, font_size: int = FONT_BODY, color: Color = Color(-1, -1, -1, -1)) -> Label:
 	_ensure_fonts()
 	var l: Label = Label.new()
 	l.text = text
 	l.add_theme_font_size_override("font_size", font_size)
-	if font_size >= 16:
+	if font_size >= FONT_SECTION:
 		l.add_theme_font_override("font", FONT_BOLD)
 	else:
 		l.add_theme_font_override("font", FONT)

@@ -14,3 +14,13 @@ static func run(check: Callable) -> void:
 		var now: Array = keys.map(func(k: String) -> Variant: return s.get(k))
 		check.call(now != last and int(s.quality_preset) == preset, "Presets: %s applies" % SpeedTest.PRESETS[preset])
 		last = now
+	# Low and Medium must render below full resolution so they stay faster than High/Very high.
+	# Regressions here silently slow Low/Medium (see PR 614/615/627/631 and playtest fault S1).
+	s.apply_preset(GameSettings.QualityPreset.LOW)
+	check.call(is_equal_approx(float(s.get("render_scale")), 0.6), "Presets: Low render scale stays at 0.6")
+	s.apply_preset(GameSettings.QualityPreset.MEDIUM)
+	check.call(is_equal_approx(float(s.get("render_scale")), 0.67), "Presets: Medium render scale stays at 0.67")
+	s.apply_preset(GameSettings.QualityPreset.HIGH)
+	check.call(is_equal_approx(float(s.get("render_scale")), 1.0), "Presets: High render scale stays at 1.0")
+	s.apply_preset(GameSettings.QualityPreset.ULTRA)
+	check.call(is_equal_approx(float(s.get("render_scale")), 1.0), "Presets: Very high render scale stays at 1.0")

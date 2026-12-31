@@ -6,7 +6,7 @@ extends RefCounted
 
 static func fill(box: VBoxContainer, world: SimWorld, on_change: Callable) -> void:
 	var wide: WideWorld = world.wide
-	var intro: Label = UiTheme.label("How should the city look? This only changes the buildings' style: people, jobs and money stay the same.", 14, UiTheme.MUTED)
+	var intro: Label = UiTheme.label("How should the city look? This only changes the buildings' style: people, jobs and money stay the same.", UiTheme.FONT_BODY, UiTheme.MUTED)
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	intro.custom_minimum_size = Vector2(380, 0)
 	box.add_child(intro)
@@ -28,7 +28,7 @@ static func fill(box: VBoxContainer, world: SimWorld, on_change: Callable) -> vo
 		b.custom_minimum_size = Vector2(180, 34)
 		b.tooltip_text = CityThemes.theme_text(id)
 		grid.add_child(b)
-	var desc: Label = UiTheme.label(CityThemes.theme_text(wide.city_theme), 13, UiTheme.TEXT)
+	var desc: Label = UiTheme.label(CityThemes.theme_text(wide.city_theme), UiTheme.FONT_SMALL, UiTheme.TEXT)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.custom_minimum_size = Vector2(380, 0)
 	box.add_child(desc)
@@ -40,7 +40,7 @@ static func fill(box: VBoxContainer, world: SimWorld, on_change: Callable) -> vo
 
 static func _colour_row(box: VBoxContainer, world: SimWorld, on_change: Callable) -> void:
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_child(UiTheme.label("Colour  ", 14))
+	row.add_child(UiTheme.label("Colour  ", UiTheme.FONT_BODY))
 	var picker: ColorPickerButton = ColorPickerButton.new()
 	picker.custom_minimum_size = Vector2(120, 30)
 	picker.edit_alpha = false
@@ -57,13 +57,13 @@ static func _mix_rows(box: VBoxContainer, world: SimWorld, on_change: Callable) 
 	if wide.theme_mix.is_empty():
 		for id: String in ["indian", "american", "european", "east_asian", "middle_eastern", "latin_american", "african", "glass", "future"]:
 			wide.theme_mix[id] = 1.0 if id != "future" else 0.0
-	var hint: Label = UiTheme.label("How much of each look. Buildings are given a look when they are built or when you press Apply.", 13, UiTheme.MUTED)
+	var hint: Label = UiTheme.label("How much of each look. Buildings are given a look when they are built or when you press Apply.", UiTheme.FONT_SMALL, UiTheme.MUTED)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.custom_minimum_size = Vector2(380, 0)
 	box.add_child(hint)
 	for id: String in ["indian", "american", "european", "east_asian", "middle_eastern", "latin_american", "african", "glass", "future"]:
 		var row: HBoxContainer = HBoxContainer.new()
-		var name_l: Label = UiTheme.label(CityThemes.theme_name(id), 14)
+		var name_l: Label = UiTheme.label(CityThemes.theme_name(id), UiTheme.FONT_BODY)
 		name_l.custom_minimum_size = Vector2(110, 0)
 		row.add_child(name_l)
 		var s: HSlider = HSlider.new()

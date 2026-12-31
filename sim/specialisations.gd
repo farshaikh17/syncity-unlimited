@@ -89,6 +89,10 @@ func step_month(world: SimWorld) -> int:
 
 	# Food: field, factory, shop counter, and what is left goes out.
 	var crops: float = float(jobs.get("farming", 0)) * float(c["crops_per_job"]) * _boost("food")
+	var harvest_dict: Dictionary = LivingFarms.monthly_harvest(world)
+	var seasonal_harvest: float = float(harvest_dict.get("total", 0)) * 0.1
+	crops += seasonal_harvest
+	chain["harvest"] = seasonal_harvest
 	chain["crops"] = crops
 	chain["packed"] = minf(crops, sv.sum_bonus("food_capacity"))
 	var stalls: float = sv.sum_bonus("food_sales")
@@ -141,13 +145,26 @@ func guests(world: SimWorld) -> float:
 ## Beds in the hotels that opened on shop zones.
 func zoned_beds(world: SimWorld) -> float:
 	if world.month_count != _beds_month:
-		_beds_month = world.month_count
-		_beds = 0.0
-		for b_v: Variant in world.buildings.values():
-			var b: Dictionary = b_v as Dictionary
-			if int(b.get("zone_cat", 0)) == Zones.Category.COMMERCIAL and not bool(b.get("abandoned", false)):
-				_beds += float(world.building_registry.get_def(str(b["def_id"])).get("hotel_beds", 0.0))
+		count_beds(world, world.month_count)
 	return _beds
+
+
+## Adds up the beds for the given month. The sliced month calls this a few days early (for month_count + 1) so that the
+## month-end budget day does not have to walk every building.
+func count_beds(world: SimWorld, for_month: int) -> void:
+	_beds_month = for_month
+	_beds = 0.0
+	var bed_defs: Dictionary = {}
+	for def: Dictionary in world.building_registry.ordered_defs:
+		var beds: float = float(def.get("hotel_beds", 0.0))
+		if beds > 0.0:
+			bed_defs[str(def["id"])] = beds
+	if bed_defs.is_empty():
+		return
+	for b_v: Variant in world.buildings.values():
+		var b: Dictionary = b_v as Dictionary
+		if int(b.get("zone_cat", 0)) == Zones.Category.COMMERCIAL and not bool(b.get("abandoned", false)):
+			_beds += float(bed_defs.get(str(b["def_id"]), 0.0))
 
 
 ## A hotel has just opened: counted at once, the rest is added up again next month.
@@ -175,9 +192,10 @@ static func _level_for(id: String, amount: float) -> int:
 ## Sights bring people, but only if they can get in and like what they find.
 func _visitors(world: SimWorld, per_point: float) -> float:
 	var sights: float = world.services.sum_bonus("attraction") + MegaProjects.shared_attraction(world) + world.events.sights + world.sanctuary.attraction(world.sanctuary_layer) + world.wide.districts.park_attraction()
-	if sights <= 0.0:
+	var old_town: float = float(world.heritage.get_city_totals(world.month_count)["total_monthly_tourists"])
+	if sights <= 0.0 and old_town <= 0.0:
 		return 0.0
-	var visitors: float = sights * per_point * access(world) * comfort(world)
+	var visitors: float = (maxf(0.0, sights) * per_point + old_town) * access(world) * comfort(world)
 	# Visitors come from the people next door (1 in 100 each month) and, with the region's airport, from further away.
 	if world.wide.visitor_pool >= 0 and world.wide.empty_sides.is_empty():
 		# Hotel beds let people from further away come and stay.
@@ -215,7 +233,7 @@ func advice(world: SimWorld, id: String) -> String:
 			if not linked:
 				return "Build a road to the edge of the map, so visitors can drive in."
 			if comfort(world) < 0.8:
-				return "Visitors complain about smoke, crime or rubbish. Clean up first."
+				return "Visitors complain about smoke, crime or garbage. Clean up first."
 			if sv.sum_bonus("hotel_beds") + zoned_beds(world) < float(amounts.get("tourism", 0.0)) * 0.3:
 				return "Build a hotel, so visitors can stay the night and spend more."
 			return "Add more sights, and an airport or public transport to bring more people in."

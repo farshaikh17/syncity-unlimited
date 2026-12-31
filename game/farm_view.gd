@@ -24,6 +24,7 @@ var _meshes_ready: bool = false
 var _field_mesh: ArrayMesh
 var _crop_mesh: ArrayMesh
 var _tractor_mesh: ArrayMesh
+var _owner_tractor: ArrayMesh
 var _field_mat: StandardMaterial3D
 var _tractor_mat: StandardMaterial3D
 
@@ -120,6 +121,17 @@ func get_tractor_positions() -> Array[Vector3]:
 	return out
 
 
+func get_farms_count() -> int:
+	return _farms.size()
+
+
+func get_farm_crop(index: int) -> String:
+	if index < 0 or index >= _farms.size():
+		return CropSeasons.DEFAULT_CROP
+	return str(_farms[index].get("crop", CropSeasons.DEFAULT_CROP))
+
+
+
 func rebuild() -> void:
 	if sim_world == null:
 		set_process(false)
@@ -133,12 +145,8 @@ func rebuild() -> void:
 	var base_colors: PackedColorArray = PackedColorArray()
 	var crop_xforms: Array[Transform3D] = []
 	var crop_colors: PackedColorArray = PackedColorArray()
-
 	var ts: float = sim_world.terrain.tile_size
-	var stage_base_col: Color = _base_color_for_stage(_current_stage)
-	var stage_crop_col: Color = _crop_color_for_stage(_current_stage)
-	var crop_h: float = _crop_height_for_stage(_current_stage)
-
+	var cl: String = LivingFarms.climate_for_world(sim_world)
 	var prev_by_id: Dictionary = {}
 	for st: Dictionary in _tractor_states:
 		prev_by_id[str(st["id"])] = st
@@ -148,6 +156,12 @@ func rebuild() -> void:
 		var orig: Vector2i = f["origin"] as Vector2i
 		var sz: Vector2i = f["size"] as Vector2i
 		var fid: String = str(f["id"])
+		var crop: String = str(f.get("crop", CropSeasons.DEFAULT_CROP))
+		var crop_st: Dictionary = CropSeasons.get_state(crop, sim_world.month_count, cl)
+		var farm_stage: int = LivingFarms.stage_for_crop(crop, sim_world.month_count, cl)
+		var stage_base_col: Color = _base_color_for_stage(farm_stage)
+		var stage_crop_col: Color = crop_st.get("color", _crop_color_for_stage(farm_stage)) as Color
+		var crop_h: float = float(crop_st.get("height", _crop_height_for_stage(farm_stage)))
 		var min_y: float = INF
 		var max_y: float = -INF
 		for dy: int in range(sz.y):
@@ -310,6 +324,8 @@ func _ensure_nodes() -> void:
 		_field_mesh = _build_field_mesh()
 		_crop_mesh = _build_crop_rows_mesh()
 		_tractor_mesh = _build_tractor_mesh()
+		# The approved tractor model replaces the box tractor when it is there. It faces +Z, the old one faced +X.
+		_owner_tractor = OwnerModels.vehicle_mesh("vehicles/x7_farm_tractor_red_near.glb", 3.4, PI * 0.5)
 		_meshes_ready = true
 
 	if field_base == null:
@@ -327,9 +343,9 @@ func _ensure_nodes() -> void:
 		tractor_mm.name = "FarmTractors"
 		var mm: MultiMesh = MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = _tractor_mesh
+		mm.mesh = _owner_tractor if _owner_tractor != null else _tractor_mesh
 		tractor_mm.multimesh = mm
-		tractor_mm.material_override = _tractor_mat
+		tractor_mm.material_override = null if _owner_tractor != null else _tractor_mat
 		tractor_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		tractor_mm.visibility_range_end = TRACTOR_RANGE_END
 		add_child(tractor_mm)

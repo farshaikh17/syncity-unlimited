@@ -16,6 +16,8 @@ var _prep_stage: int = 0 # 0 when nothing is being prepared; always 0 between da
 var _slice_idx: int = 0
 var _slice_per_tick: int = 24
 var _st_job_slots: Dictionary = {}
+var _st_staff: Array[Dictionary] = [] # public buildings asking for workers: {"sid", "tile"}
+var _st_staff_slots: Dictionary = {} # their road tile -> every job opening there, before the matching
 var _st_edge_to_jobs: Dictionary = {}
 var _st_node_has_jobs: Dictionary = {}
 var _st_edge_groups: Dictionary = {}
@@ -45,6 +47,9 @@ var _st_max_min: float = 60.0
 var _world: SimWorld
 var _cost: PackedFloat64Array = PackedFloat64Array() # minutes along each road as it is now, or -1 when not worked out since cars were added; not saved
 var _seen_roads: Array[Dictionary] = [] # the roads as they were numbered when the counts were made; not saved
+const CALLS_PER_STATION: int = 2
+const MAX_CALLS: int = 16
+const CALL_SAMPLES: int = 32 # homes looked at for one station
 const MIN_ERRAND_ROUTES: int = 3
 const MAX_ERRAND_ROUTES: int = 16
 const HOMES_PER_ERRAND_ROUTE: int = 25 # more homes, more routes, so one street never carries the shopping of the whole city
@@ -324,7 +329,7 @@ func _process_delivery(job: Dictionary, rg: RoadGraph) -> void:
 				return
 	var trucks: float = float(job["trucks"])
 	var weight: float = float((_world.tuning.get("traffic", {}) as Dictionary).get("truck_weight", 2.5)) if is_freight else 1.0
-	if not is_freight and _transit_on:
+	if not is_freight and _transit_on and str(job["kind"]) != "service":
 		# Shoppers and pupils take the bus too. A child has no car, so someone has to drive there and back.
 		var extra: float = float(_world.transit.cfg.get("pupil_car_minutes", 6.0)) if str(job["kind"]) == "school" else 0.0
 		var ride: Dictionary = _world.transit.consider(_world, job["src"] as Vector2i, job["dst"] as Vector2i, float(res["minutes"]) + extra)
@@ -375,6 +380,8 @@ func _clear_jobs(world: SimWorld) -> void:
 	_st_truck_trips = 0.0
 	_st_truck_late = 0.0
 	_st_job_slots.clear()
+	_st_staff.clear()
+	_st_staff_slots.clear()
 	_st_edge_to_jobs.clear()
 	_st_node_has_jobs.clear()
 	_st_edge_groups.clear()
@@ -438,7 +445,46 @@ func _find_landmark_jobs(world: SimWorld) -> void:
 		_st_job_slots[srt] = int(_st_job_slots.get(srt, 0)) + extra
 		_open_jobs_at(world.road_graph, srt)
 
+	_find_staff_jobs(world)
 	_st_homes.sort()
+
+
+## Public building and utility staff are ordinary job openings on the road beside their building, so the same
+## commute search fills them and their drive is real traffic.
+func _find_staff_jobs(world: SimWorld) -> void:
+	_find_staff_in(world, world.services.service_buildings, false)
+	_find_staff_in(world, world.utilities.utility_buildings, true)
+	for post: Dictionary in _st_staff:
+		_st_staff_slots[post["tile"]] = int(_st_job_slots[post["tile"]])
+
+
+func _find_staff_in(world: SimWorld, buildings: Dictionary, utility: bool) -> void:
+	for sid_v: Variant in buildings.keys():
+		var sb: Dictionary = buildings[sid_v] as Dictionary
+		var needed: int = ServicesSystem.staff_needed(sb, world.demand_model.pop_total)
+		if needed <= 0:
+			continue
+		var srt: Vector2i = road_beside(world, sb["origin"] as Vector2i, sb["size"] as Vector2i)
+		if srt.x < 0:
+			continue
+		_st_job_slots[srt] = int(_st_job_slots.get(srt, 0)) + needed
+		_open_jobs_at(world.road_graph, srt)
+		_st_staff.append({"sid": int(sid_v), "tile": srt, "utility": utility})
+
+
+## Jobs that share a road tile fill alike. Rounded to tenths, so coverage is only worked out again for a real change.
+func _finish_staff(world: SimWorld) -> void:
+	var shares: Dictionary = {}
+	var utility_shares: Dictionary = {}
+	for post: Dictionary in _st_staff:
+		var total: int = int(_st_staff_slots[post["tile"]])
+		var open: int = int(_st_job_slots.get(post["tile"], 0))
+		(utility_shares if bool(post["utility"]) else shares)[int(post["sid"])] = snappedf(1.0 - float(open) / float(maxi(1, total)), 0.1)
+	world.services.set_staffing(shares)
+	if ServicesSystem.apply_staffing(world.utilities.utility_buildings, utility_shares):
+		world.utilities.dirty = true
+	_st_staff.clear()
+	_st_staff_slots.clear()
 
 
 ## A road tile touching a building of several tiles, or (-1, -1) when none does.
@@ -465,6 +511,51 @@ func _prepare_errands(world: SimWorld) -> void:
 	var t_cfg: Dictionary = world.tuning.get("traffic", {}) as Dictionary
 	_plan_errands(world, float(t_cfg.get("shop_trips_per_person", 0.3)), float(t_cfg.get("school_trips_per_person", 0.15)))
 	_st_freight.append_array(Travellers.trips(world))
+	_st_freight.append_array(_service_calls(world))
+
+
+## Police cars, engines and ambulances drive out to homes in their reach and back: a few trips per station, added to the
+## traffic like deliveries, with a limit for the whole city. With many stations they take turns by the month.
+func _service_calls(world: SimWorld) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var homes: Array[int] = []
+	for bid_v: Variant in world.buildings.keys():
+		var b: Dictionary = world.buildings[bid_v] as Dictionary
+		if int(b["zone_cat"]) == Zones.Category.RESIDENTIAL and int(b.get("residents", 0)) > 0 and not bool(b.get("abandoned", false)):
+			homes.append(int(bid_v))
+	if homes.is_empty():
+		return out
+	homes.sort()
+	var stations: Array[Dictionary] = []
+	for s_v: Variant in world.services.service_buildings.values():
+		var s: Dictionary = s_v as Dictionary
+		if ResponseTimes.KINDS.has(str(s["category"])) and int(s.get("capacity", 0)) > 0 and not s.has("broken") and not s.has("unfinished"):
+			stations.append(s)
+	if stations.is_empty():
+		return out
+	var first: int = (world.tick_count / 30) % stations.size()
+	var stride: int = maxi(1, homes.size() / CALL_SAMPLES)
+	for k: int in range(stations.size()):
+		if out.size() >= MAX_CALLS:
+			break
+		var s: Dictionary = stations[(first + k) % stations.size()]
+		var origin: Vector2i = s["origin"] as Vector2i
+		var door: Vector2i = road_beside(world, origin, s["size"] as Vector2i)
+		if door.x < 0:
+			continue
+		var found: int = 0
+		for j: int in range(CALL_SAMPLES):
+			var home: Dictionary = world.buildings[homes[(k * 7 + j * stride) % homes.size()]] as Dictionary
+			if Vector2((home["origin"] as Vector2i) - origin).length() > float(s["radius_tiles"]):
+				continue
+			var there: Vector2i = building_road_tile(home, world)
+			if there.x < 0:
+				continue
+			out.append({"src": door, "dst": there, "trucks": float(2 + Extensions.level_of(s)), "kind": "service"})
+			found += 1
+			if found >= CALLS_PER_STATION or out.size() >= MAX_CALLS:
+				break
+	return out
 
 
 ## Groups the workers of all homes by street, one search for work per group.
@@ -767,6 +858,7 @@ func _finish_step_state(world: SimWorld) -> void:
 	_slice_keys.clear()
 	_slice_shares.clear()
 	_st_edge_groups.clear()
+	_finish_staff(world)
 	_st_job_slots.clear()
 	_st_edge_to_jobs.clear()
 	_st_node_has_jobs.clear()
@@ -790,6 +882,7 @@ func _finish_step_state(world: SimWorld) -> void:
 	_st_bld_updates.clear()
 	world.transit.finish_traffic_step(world)
 	counted += 1
+	world.services.note_jams(world)
 
 	world.traffic_layer.fill(0.0)
 	var rg: RoadGraph = world.road_graph
@@ -1017,3 +1110,141 @@ func _slice_tiles(pts: Array[Vector2i], a: int, b: int) -> Array[Vector2i]:
 ## True while a count is being worked out over several days.
 func counting() -> bool:
 	return _slice_active or _prep_stage > 0
+
+
+## Recalculates edge_volumes and node_volumes directly from trip_paths.
+func update_volumes_from_paths(rg: RoadGraph) -> void:
+	if trip_paths.is_empty():
+		return
+	edge_volumes.clear()
+	for path_dict: Dictionary in trip_paths:
+		if str(path_dict.get("status", "")) == "stranded":
+			continue
+		var tiles: Array = path_dict.get("tiles", []) as Array
+		var trips: float = float(path_dict.get("trips", 0))
+		if trips <= 0.0 or tiles.size() < 2:
+			continue
+		var path_eids: Dictionary = {}
+		for k: int in range(tiles.size() - 1):
+			var a: Vector2i = tiles[k] as Vector2i
+			var b: Vector2i = tiles[k + 1] as Vector2i
+			var eid: int = rg.get_edge_for_tile(a)
+			if eid < 0:
+				eid = rg.get_edge_for_tile(b)
+			if eid < 0:
+				for eid_v: Variant in (rg.adjacency.get(a, []) as Array):
+					var ends: Dictionary = rg.edges[int(eid_v)]
+					if (ends["tiles"] as Array).size() == 2 and ((ends["from"] as Vector2i) == b or (ends["to"] as Vector2i) == b):
+						eid = int(eid_v)
+						break
+			if eid >= 0 and eid < rg.edges.size():
+				path_eids[eid] = true
+		for eid_var: Variant in path_eids.keys():
+			var eid: int = int(eid_var)
+			edge_volumes[eid] = float(edge_volumes.get(eid, 0.0)) + trips
+	recount_junctions(rg)
+
+
+## Live reroutes active traffic paths when a road is cut, updating trip paths, volumes, and auto-tuning junctions immediately.
+func live_reroute_cut_roads(world: SimWorld, cut_tiles: Array[Vector2i]) -> Dictionary:
+	var rg: RoadGraph = world.road_graph
+	if trip_paths.is_empty():
+		return {
+			"unaffected": 0,
+			"rerouted": 0,
+			"turned_around": 0,
+			"stranded": 0,
+		}
+	var cut_set: Dictionary = {}
+	for t: Vector2i in cut_tiles:
+		cut_set[t] = true
+	var rerouted_count: int = 0
+	var turned_around: int = 0
+	var stranded_count: int = 0
+	var unaffected: int = 0
+	
+	for i: int in range(trip_paths.size()):
+		var entry: Dictionary = trip_paths[i]
+		var tiles: Array = entry.get("tiles", []) as Array
+		if tiles.is_empty():
+			continue
+		var hit_idx: int = -1
+		for k: int in range(tiles.size()):
+			if cut_set.has(tiles[k] as Vector2i):
+				hit_idx = k
+				break
+		if hit_idx < 0:
+			unaffected += 1
+			continue
+		
+		var goal: Vector2i = tiles[tiles.size() - 1] as Vector2i
+		var start: Vector2i = tiles[0] as Vector2i
+		var resume_from: Vector2i = (tiles[hit_idx - 1] as Vector2i) if hit_idx > 0 else start
+		
+		if cut_set.has(resume_from):
+			resume_from = Vector2i(-1, -1)
+			for d: Vector2i in RoadGraph.DIRS:
+				var cand: Vector2i = start + d
+				if rg.has_road(cand) and not cut_set.has(cand):
+					resume_from = cand
+					break
+		
+		var detour_found: bool = false
+		if resume_from != Vector2i(-1, -1) and rg.has_road(resume_from) and rg.has_road(goal) and not cut_set.has(resume_from) and not cut_set.has(goal):
+			var res: Dictionary = rg.find_shortest_path(resume_from, goal)
+			if bool(res.get("reachable", false)):
+				var detour_tiles: Array = res.get("tiles", []) as Array
+				var hits_cut: bool = false
+				for dt: Variant in detour_tiles:
+					if cut_set.has(dt as Vector2i):
+						hits_cut = true
+						break
+				if not hits_cut and not detour_tiles.is_empty():
+					var prefix: Array = tiles.slice(0, hit_idx) if hit_idx > 0 else []
+					if not prefix.is_empty() and not detour_tiles.is_empty() and prefix[prefix.size() - 1] == detour_tiles[0]:
+						prefix = prefix.slice(0, prefix.size() - 1)
+					var new_path: Array[Vector2i] = []
+					for pt: Variant in prefix:
+						new_path.append(pt as Vector2i)
+					for pt: Variant in detour_tiles:
+						new_path.append(pt as Vector2i)
+					entry["tiles"] = new_path
+					entry["status"] = "rerouted"
+					rerouted_count += 1
+					detour_found = true
+		
+		if not detour_found:
+			if resume_from != Vector2i(-1, -1) and rg.has_road(resume_from) and rg.has_road(start) and not cut_set.has(resume_from) and not cut_set.has(start):
+				var uturn_res: Dictionary = rg.find_shortest_path(resume_from, start)
+				if bool(uturn_res.get("reachable", false)):
+					var ut_tiles: Array[Vector2i] = []
+					var u_hits_cut: bool = false
+					for pt: Variant in uturn_res.get("tiles", []) as Array:
+						if cut_set.has(pt as Vector2i):
+							u_hits_cut = true
+							break
+						ut_tiles.append(pt as Vector2i)
+					if not u_hits_cut and not ut_tiles.is_empty():
+						entry["tiles"] = ut_tiles
+						entry["status"] = "u_turn"
+						turned_around += 1
+					else:
+						entry["status"] = "stranded"
+						stranded_count += 1
+				else:
+					entry["status"] = "stranded"
+					stranded_count += 1
+			else:
+				entry["status"] = "stranded"
+				stranded_count += 1
+				
+	update_volumes_from_paths(rg)
+	LaneControl.auto_optimize_all(world)
+	SignalTiming.auto_tune_all(world)
+	
+	return {
+		"unaffected": unaffected,
+		"rerouted": rerouted_count,
+		"turned_around": turned_around,
+		"stranded": stranded_count,
+	}

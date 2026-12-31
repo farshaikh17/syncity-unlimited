@@ -185,7 +185,8 @@ static func _test_menu_is_complete(assert_fn: Callable) -> void:
 	for id_v: Variant in world.services.defs.keys() + world.utilities.defs.keys():
 		if not in_menu.has(str(id_v)):
 			missing.append(str(id_v))
-		var found: bool = false
+		# Connected models have no levels: they are open from the start.
+		var found: bool = ModelDefs.is_always_open(str(id_v))
 		for m: Dictionary in world.milestones.milestones:
 			found = found or (m.get("unlocks", []) as Array).has(str(id_v))
 		if not found:

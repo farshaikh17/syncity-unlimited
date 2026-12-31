@@ -15,6 +15,7 @@ const SIGN_RED: Color = Color("c8352c")
 var picture_id: String = ""
 var locked: bool = false
 var _texture: Texture2D
+var _approved_icon: Texture2D
 
 
 static func create(p_id: String, p_locked: bool = false) -> CardPicture:
@@ -29,8 +30,8 @@ static func create(p_id: String, p_locked: bool = false) -> CardPicture:
 func show_id(p_id: String, dim: bool = false) -> void:
 	picture_id = p_id
 	locked = dim
-	var path: String = "res://assets/cards/%s.png" % p_id
-	_texture = load(path) as Texture2D if ResourceLoader.exists(path) else null
+	_texture = MenuArt.texture(MenuArt.card_path(p_id))
+	_approved_icon = MenuArt.texture(MenuArt.approved_card_path(p_id))
 	modulate = Color(0.50, 0.55, 0.60) if dim else Color.WHITE
 	queue_redraw()
 
@@ -48,7 +49,7 @@ static func id_of(item: Dictionary) -> String:
 
 
 func has_picture() -> bool:
-	return _texture != null or picture_id.begins_with("median_") or picture_id.begins_with("walk_") or picture_id in ["zone_0", "street", "road", "avenue", "highway", "ramp", "trumpet", "cloverleaf", "interchange", "roundabout", "junction_lights", "junction_stop", "lanes", "footpath", "cycle_path", "footbridge", "flyover", "reshape", "bus_lane", "trucks", "flip", "jams", "toll", "bus", "tram", "metro", "train", "highspeed", "monorail", "ferry", "skytrain", "lines", "power_line", "water_pipe", "geothermal_plant", "casino", "casino_resort", "sewage_plant", "sewage_outlet", "beach", "promenade", "riverfront_walk", "marina", "pier", "lifeguard_post", "cafe"]
+	return _texture != null or picture_id.begins_with("median_") or picture_id.begins_with("walk_") or picture_id in ["zone_0", "street", "road", "avenue", "boulevard", "one_way", "bridge", "tunnel", "highway", "ramp", "trumpet", "cloverleaf", "interchange", "roundabout", "junction_lights", "junction_stop", "lanes", "footpath", "cycle_path", "footbridge", "flyover", "reshape", "bus_lane", "trucks", "flip", "jams", "toll", "bus", "tram", "metro", "train", "highspeed", "monorail", "ferry", "skytrain", "lines", "power_line", "water_pipe", "geothermal_plant", "casino", "casino_resort", "sewage_plant", "sewage_outlet", "beach", "promenade", "riverfront_walk", "marina", "pier", "lifeguard_post", "cafe"]
 
 
 func _draw() -> void:
@@ -56,6 +57,13 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), SKY)
 		var scaled: Vector2 = _texture.get_size() * minf(size.x / _texture.get_width(), size.y / _texture.get_height())
 		draw_texture_rect(_texture, Rect2((size - scaled) * 0.5, scaled), false)
+		# Retain the actual building/road portrait. The approved tool image
+		# only occupies spare space above it, never covers the mesh or text.
+		var spare: float = floorf((size.y - scaled.y) * 0.5)
+		var icon_size: float = minf(22.0, minf(spare, size.x))
+		if _approved_icon != null and _approved_icon != _texture and icon_size >= 12.0:
+			var art_size: Vector2 = _approved_icon.get_size() * minf(icon_size / _approved_icon.get_width(), icon_size / _approved_icon.get_height())
+			draw_texture_rect(_approved_icon, Rect2(Vector2(size.x - art_size.x, (spare - art_size.y) * 0.5), art_size), false)
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), GRASS)
 	draw_set_transform(Vector2.ZERO, 0.0, size / Vector2(118, 70))
@@ -74,6 +82,26 @@ func _draw() -> void:
 			_road(44, 2)
 			for x: float in [12.0, 36.0, 60.0, 84.0, 108.0]:
 				draw_circle(Vector2(x, 35), 4.5, Color("4f7a3a"))
+		"boulevard":
+			_road(58, 2)
+			_dashes(Vector2(0, 19), Vector2(118, 19))
+			_dashes(Vector2(0, 51), Vector2(118, 51))
+		"one_way":
+			_road(32, 1)
+			_arrow([26, 26, 79, 26], Vector2.RIGHT)
+			_arrow([26, 44, 79, 44], Vector2.RIGHT)
+		"bridge":
+			draw_rect(Rect2(0, 0, 118, 70), Color("3e7fa6"))
+			for x: float in [26.0, 84.0]:
+				draw_rect(Rect2(x, 37, 8, 25), PAVEMENT)
+			draw_rect(Rect2(0, 22, 118, 24), PAVEMENT)
+			draw_rect(Rect2(0, 25, 118, 18), ASPHALT)
+			_dashes(Vector2(0, 34), Vector2(118, 34))
+		"tunnel":
+			_road(26, 1)
+			draw_rect(Rect2(40, 0, 38, 70), GRASS)
+			draw_rect(Rect2(40, 20, 38, 30), Color("26343c"))
+			draw_dashed_line(Vector2(40, 35), Vector2(78, 35), LINE, 1.6, 8.0)
 		"highway":
 			for y: float in [10.0, 38.0]:
 				draw_rect(Rect2(0, y, 118, 22), ASPHALT)

@@ -333,4 +333,4 @@ func set_next_id(val: int) -> void:
 
 ## Water, or a slope too steep to build on.
 func _blocked(terrain: TerrainMap, x: int, y: int) -> bool:
-	return terrain.is_water_tile(x, y) or terrain.is_too_steep(x, y)
+	return terrain.is_water_tile(x, y) or terrain.is_too_steep(x, y) or terrain.is_outside_limits(x, y)

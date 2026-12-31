@@ -16,6 +16,8 @@ static func run(check: Callable) -> void:
 	var text: String = Licences.text()
 	check.call(text.contains(Engine.get_license_text()) and text.contains("FreeType") and text.contains("SIL OPEN FONT LICENSE"), "Licences: Godot, its parts and the font")
 
+	check.call(FileAccess.get_file_as_string("res://export_presets.cfg").contains("assets/fonts/OFL*.txt") and text.contains("The Space Grotesk Project Authors"), "Licences: shipped font licences are included by the Windows export filter and credits")
+
 
 static func _walk(dir: String, patterns: Array[String], missing: Array[String]) -> void:
 	for sub: String in DirAccess.get_directories_at(dir):

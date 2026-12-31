@@ -2,6 +2,7 @@ extends RefCounted
 
 
 static func run(assert_fn: Callable) -> void:
+	MegaProjects.instant_build = true
 	var h: HospitalGrowth = HospitalGrowth.new(10.0, 20.0, true, 120.0)
 	assert_fn.call(h.level() == 1 and h.is_operational(), "starts operational at level 1")
 	assert_fn.call(h.capacity() == 1000, "level 1 capacity is 1,000")

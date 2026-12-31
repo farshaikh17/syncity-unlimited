@@ -12,12 +12,18 @@ var high_demand: bool = false
 var used: bool = false ## true once any cheat has been used in this city
 
 
+func has_used() -> bool:
+	# Old saves may contain active switches but omit the historical used flag.
+	return used or any_on()
+
+
 func any_on() -> bool:
 	return unlimited_money or unlimited_power or unlimited_water or high_demand
 
 
 ## Called every day by the city.
 func apply(world: SimWorld) -> void:
+	used = has_used()
 	if unlimited_money and world.funds < RICH:
 		world.funds = RICH
 	if world.demand_model.force_high != high_demand:
@@ -31,6 +37,7 @@ func add_money(world: SimWorld, amount: int) -> void:
 
 
 func set_flag(world: SimWorld, flag: String, on: bool) -> bool:
+	var previously_used: bool = has_used()
 	match flag:
 		"unlimited_money":
 			unlimited_money = on
@@ -42,7 +49,7 @@ func set_flag(world: SimWorld, flag: String, on: bool) -> bool:
 			high_demand = on
 		_:
 			return false
-	if on:
+	if on or previously_used:
 		used = true
 	apply(world)
 	if flag == "unlimited_power" or flag == "unlimited_water":
@@ -68,6 +75,11 @@ func unlock_branch(world: SimWorld, branch: String) -> bool:
 func unlock_all_research(world: SimWorld) -> void:
 	used = true
 	world.research.unlock_all(world)
+
+
+func set_resources_lasting(world: SimWorld, on: bool) -> void:
+	used = true
+	world.options.resources_run_out = not on
 
 
 func set_disasters(world: SimWorld, on: bool) -> void:

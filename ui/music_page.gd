@@ -9,32 +9,33 @@ var _player: MusicPlayer
 var _now: Label
 var _list: VBoxContainer
 var _skip: Button
+var _music_toggle: CheckBox
 
 
 ## The player can be missing, as when the game runs without sound. The choices still work then.
 func setup(settings: GameSettings, player: MusicPlayer) -> void:
 	_settings = settings
 	_player = player
-	add_theme_constant_override("separation", 8)
-	var on: CheckBox = CheckBox.new()
-	on.text = "Play music"
-	on.button_pressed = settings.music_on
-	on.toggled.connect(func(value: bool) -> void:
+	add_theme_constant_override("separation", UiTheme.SPACE_8)
+	_music_toggle = CheckBox.new()
+	_music_toggle.text = "Play music"
+	_music_toggle.button_pressed = settings.music_on
+	_music_toggle.toggled.connect(func(value: bool) -> void:
 		_settings.music_on = value
 		_commit())
-	add_child(on)
+	add_child(_music_toggle)
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", UiTheme.SPACE_8)
 	add_child(row)
-	_now = UiTheme.label("", 14, UiTheme.MUTED)
+	_now = UiTheme.label("", UiTheme.FONT_BODY, UiTheme.MUTED)
 	_now.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_now.clip_text = true
+	_now.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(_now)
 	_skip = UiTheme.button("Next track", func() -> void:
 		if _player != null:
 			_player.skip())
 	row.add_child(_skip)
-	add_child(UiTheme.label("What should play?", 14, UiTheme.MUTED))
+	add_child(UiTheme.label("What should play?", UiTheme.FONT_BODY, UiTheme.MUTED))
 	var choice: OptionButton = OptionButton.new()
 	choice.add_item("Everything")
 	choice.set_item_metadata(0, MusicLibrary.ALL)
@@ -54,7 +55,7 @@ func setup(settings: GameSettings, player: MusicPlayer) -> void:
 	add_child(UiTheme.button("Open the folder for my own music", func() -> void:
 		DirAccess.make_dir_recursive_absolute(MusicLibrary.OWN_DIR)
 		OS.shell_open(ProjectSettings.globalize_path(MusicLibrary.OWN_DIR))))
-	var tip: Label = UiTheme.label("Put MP3, OGG or WAV files there, then open this page again.", 13, UiTheme.MUTED)
+	var tip: Label = UiTheme.label("Put MP3, OGG or WAV files there, then open this page again.", UiTheme.FONT_SMALL, UiTheme.MUTED)
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(tip)
 	_fill()
@@ -71,9 +72,9 @@ func _fill() -> void:
 		var here: Array[Dictionary] = all.filter(func(t: Dictionary) -> bool: return str(t["mood"]) == str(mood["id"]))
 		if here.is_empty() and _settings.music_choice == MusicLibrary.ALL:
 			continue
-		_list.add_child(UiTheme.label(str(mood["name"]), 15, UiTheme.TEXT))
+		_list.add_child(UiTheme.label(str(mood["name"]), UiTheme.FONT_EMPHASIS, UiTheme.TEXT))
 		if here.is_empty():
-			_list.add_child(UiTheme.label("There are no music files in your folder yet.", 13, UiTheme.MUTED))
+			_list.add_child(UiTheme.label("There are no music files in your folder yet.", UiTheme.FONT_SMALL, UiTheme.MUTED))
 		for track: Dictionary in here:
 			_add_row(track)
 
@@ -93,13 +94,30 @@ func _add_row(track: Dictionary) -> void:
 			_settings.music_skipped.append(id)
 		_commit())
 	row.add_child(box)
-	row.add_child(UiTheme.button("Play", func() -> void:
-		if _player == null:
-			return
-		if not box.button_pressed:
-			box.button_pressed = true
-		if not _player.play(track):
-			_now.text = "This file can't be played"))
+	row.add_child(UiTheme.button("Play", _request_track.bind(track, box)))
+
+
+## Explicit Play can turn music back on, but never overrides a master mute or
+## changes a player's chosen volume. Explain those conditions instead.
+func _request_track(track: Dictionary, box: CheckBox) -> void:
+	if _player == null or not _mute_reason().is_empty():
+		return
+	if not _settings.music_on:
+		_music_toggle.button_pressed = true
+	if not box.button_pressed:
+		box.button_pressed = true
+	if not _player.play(track):
+		_now.text = "This file can't be played"
+
+
+func _mute_reason() -> String:
+	if not _settings.sound:
+		return "Sounds are off in Settings"
+	if _settings.master_volume <= 0.001:
+		return "Overall volume is zero — raise it in Settings"
+	if _settings.music_volume <= 0.001:
+		return "Music volume is zero — raise it in Settings"
+	return ""
 
 
 func _commit() -> void:
@@ -108,14 +126,19 @@ func _commit() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _player == null or _now == null:
+	if _now == null:
 		return
-	_skip.disabled = not _settings.music_on or not _settings.sound
-	if not _settings.sound:
-		_now.text = "Sounds are off in Settings"
-	elif not _player.current_title.is_empty():
+	var muted: String = _mute_reason()
+	_skip.disabled = _player == null or not _settings.music_on or not muted.is_empty()
+	if not muted.is_empty():
+		_now.text = muted
+	elif not _settings.music_on:
+		_now.text = "Music is off — press Play or switch it on"
+	elif _player == null:
+		_now.text = "Audio playback unavailable"
+	elif not _player.current_title.is_empty() and _player.is_playing():
 		_now.text = "Now playing: " + _player.current_title
-	elif _settings.music_on and _player.playlist().is_empty():
+	elif _player.playlist().is_empty():
 		_now.text = "Nothing is ticked, so no music plays"
 	elif not _now.text.begins_with("This file"):
-		_now.text = ""
+		_now.text = "Waiting for the next track…"

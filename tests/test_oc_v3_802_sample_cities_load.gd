@@ -14,6 +14,16 @@ const STANDARD_FEATURES: Dictionary = {
 
 const FEATURES: Dictionary = {
 	"sample_residential.city": STANDARD_FEATURES,
+	"sample_medium.city": {
+		"services": {"park": 4, "police_station": 1, "fire_station": 1, "health_clinic": 1, "elementary_school": 1},
+		"utilities": {"wind_turbine": 12, "water_tower": 8},
+		"zones": [Zones.Type.RESIDENTIAL_LOW, Zones.Type.RESIDENTIAL_MEDIUM, Zones.Type.COMMERCIAL_MEDIUM, Zones.Type.INDUSTRIAL_LOW],
+	},
+	"sample_large.city": {
+		"services": {"park": 16, "police_station": 4, "fire_station": 4, "health_clinic": 4, "elementary_school": 4},
+		"utilities": {"wind_turbine": 48, "water_tower": 32},
+		"zones": [Zones.Type.RESIDENTIAL_LOW, Zones.Type.RESIDENTIAL_HIGH, Zones.Type.COMMERCIAL_HIGH, Zones.Type.INDUSTRIAL_LOW],
+	},
 	"sample_valley.city": STANDARD_FEATURES,
 	"sample_coast.city": STANDARD_FEATURES,
 	"sample_islands.city": STANDARD_FEATURES,

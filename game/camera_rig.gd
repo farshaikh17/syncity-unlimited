@@ -19,6 +19,7 @@ const CITY_TILTS: Array[float] = [32.0, 35.0, 40.0, 45.0, 48.0, 52.0]
 signal view_changed(city_view: bool)
 
 @export var pan_speed: float = 180.0
+var pan_speed_multiplier: float = 1.0
 @export var edge_pan_margin: int = 3
 @export var edge_pan_enabled: bool = true
 @export var zoom_min: float = 50.0
@@ -33,7 +34,11 @@ var map_bounds_meters: Vector2 = Vector2(2048.0, 2048.0)
 var terrain: TerrainMap
 var building_bounds_at: Callable
 ## Off while a menu is open, so typing a city name doesn't move the camera.
-var input_enabled: bool = true
+var input_enabled: bool = true:
+	set(value):
+		input_enabled = value
+		if not value:
+			_cancel_mouse_gesture()
 ## Slow turn behind the start menu, in radians per second.
 var idle_spin: float = 0.0
 var city_view: bool = false
@@ -50,6 +55,7 @@ var _goal_pitch: float = deg_to_rad(45.0)
 var _placed: bool = false
 var _rotating: bool = false
 var _panning: bool = false
+var _pan_button: MouseButton = MOUSE_BUTTON_NONE
 
 var _yaw_pivot: Node3D
 var _pitch_pivot: Node3D
@@ -112,6 +118,30 @@ func look_at_point(point: Vector3, distance: float = -1.0) -> void:
 		_snap_goals()
 
 
+## A drag may start over the map and end over a Control that consumes the
+## release. Observe releases before GUI handling, but never take GUI presses.
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event
+		if not mb.pressed:
+			if mb.button_index == MOUSE_BUTTON_RIGHT:
+				_rotating = false
+			if mb.button_index == _pan_button:
+				_panning = false
+				_pan_button = MOUSE_BUTTON_NONE
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_cancel_mouse_gesture()
+
+
+func _cancel_mouse_gesture() -> void:
+	_rotating = false
+	_panning = false
+	_pan_button = MOUSE_BUTTON_NONE
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not input_enabled:
 		return
@@ -119,10 +149,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_RIGHT:
 			# The city view has fixed directions, so the right button drags the map there.
-			_rotating = mb.pressed and not city_view
-			_panning = mb.pressed and city_view
+			if mb.pressed:
+				_rotating = not city_view
+				_panning = city_view
+				_pan_button = MOUSE_BUTTON_RIGHT if city_view else MOUSE_BUTTON_NONE
+			else:
+				_input(mb)
 		elif mb.button_index == MOUSE_BUTTON_MIDDLE:
-			_panning = mb.pressed
+			if mb.pressed:
+				_rotating = false
+				_panning = true
+				_pan_button = MOUSE_BUTTON_MIDDLE
+			else:
+				_input(mb)
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_wheel(-1.0, mb)
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
@@ -136,6 +175,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		_smooth_zoom(pow(zoom_step_ratio, pg.delta.y), pg.position)
 	elif event is InputEventMouseMotion:
 		var mm: InputEventMouseMotion = event as InputEventMouseMotion
+		# Some platforms drop the release while focus changes. The latest
+		# motion's button mask is authoritative; plain road-drawing motion
+		# must never continue a previous camera gesture.
+		if _rotating and not (mm.button_mask & MOUSE_BUTTON_MASK_RIGHT):
+			_rotating = false
+		var pan_mask: int = MOUSE_BUTTON_MASK_RIGHT if _pan_button == MOUSE_BUTTON_RIGHT else MOUSE_BUTTON_MASK_MIDDLE
+		if _panning and not (mm.button_mask & pan_mask):
+			_panning = false
+			_pan_button = MOUSE_BUTTON_NONE
 		if _rotating:
 			_placed = false
 			_goal_yaw -= mm.relative.x * rotate_sensitivity
@@ -146,7 +194,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey:
 		var key_ev: InputEventKey = event as InputEventKey
 		if key_ev.pressed and not key_ev.echo:
-			_on_key(key_ev.keycode)
+			_on_key(GameSettings.logical_shortcut(key_ev))
 
 
 func _on_key(code: Key) -> void:
@@ -194,7 +242,7 @@ func set_city_view(on: bool) -> void:
 	if on == city_view:
 		return
 	city_view = on
-	_rotating = false
+	_cancel_mouse_gesture()
 	_wheel_steps = 0.0
 	camera.fov = CITY_FOV if on else WIDE_FOV
 	ViewScale.set_factor(get_parent(), camera_distance() / _zoom_distance)
@@ -295,8 +343,7 @@ func _process(delta: float) -> void:
 	if input_enabled:
 		_pan_from_keys_and_edges(dt)
 	else:
-		_rotating = false
-		_panning = false
+		_cancel_mouse_gesture()
 	_goal_yaw += idle_spin * dt
 	if city_view and idle_spin == 0.0:
 		_snap_goals()
@@ -315,6 +362,11 @@ func _process(delta: float) -> void:
 	_keep_above_ground()
 
 
+## Preserve the map's base tuning; the player's preference is a multiplier.
+func effective_pan_speed() -> float:
+	return pan_speed * pan_speed_multiplier
+
+
 func _pan_from_keys_and_edges(dt: float) -> void:
 	var pan_input: Vector2 = Vector2.ZERO
 	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
@@ -331,7 +383,7 @@ func _pan_from_keys_and_edges(dt: float) -> void:
 		pan_input += edge_pan_direction(vp.get_mouse_position(), vp.get_visible_rect(), float(edge_pan_margin))
 
 	if pan_input != Vector2.ZERO:
-		_move_goal(pan_input.normalized() * pan_speed * clampf(_goal_zoom / 280.0, 0.25, 5.0) * dt)
+		_move_goal(pan_input.normalized() * effective_pan_speed() * clampf(_goal_zoom / 280.0, 0.25, 5.0) * dt)
 
 
 static func edge_pan_direction(mouse: Vector2, area: Rect2, margin: float) -> Vector2:
