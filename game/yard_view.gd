@@ -361,9 +361,15 @@ func _draw_tile(st: SurfaceTool, t: Vector2i, lot: Dictionary, allow_trees: bool
 	var park: Color = look["park"] as Color
 	var fence_col: Color = look["fence"] as Color
 	var fence_h: float = float(look["fence_h"])
+	var tier: int = clampi(int(bld.get("tier", 2)), 1, 3)
 	match cat:
 		Zones.Category.RESIDENTIAL:
-			if small:
+			if small and tier != 2:
+				if tier >= 3:
+					trees = _rich_garden(st, t, lot, base, lawn, paving, allow_trees, sd)
+				else:
+					trees = _poor_garden(st, t, lot, base, lawn, allow_trees, sd)
+			elif small:
 				var g: Color = lawn.lightened(0.05 * sd)
 				O.add_flat_slab(st, base + Vector3(0.0, 0.1, 0.0), edge, edge, g, O.MAT_LAWN, 0.0, sd)
 				if _rnd(t.x, t.y, 2) < 0.16:
@@ -379,7 +385,9 @@ func _draw_tile(st: SurfaceTool, t: Vector2i, lot: Dictionary, allow_trees: bool
 				_fence(st, t, lot, base, fence_col, fence_h, ts)
 			else:
 				# A shared courtyard: lawn with a few paths that run on from tile to tile, trees and benches.
-				O.add_flat_slab(st, base + Vector3(0.0, 0.1, 0.0), edge, edge, lawn, O.MAT_LAWN, 0.0, sd)
+				O.add_flat_slab(st, base + Vector3(0.0, 0.1, 0.0), edge, edge, _dry(lawn) if tier == 1 else lawn, O.MAT_LAWN, 0.0, sd)
+				if tier >= 3 and _rnd(t.x, t.y, 75) < 0.4:
+					_flower_bed(st, base + Vector3(2.0, 0.0, -2.0), sd)
 				var path_x: bool = posmod(t.y, 3) == 1
 				var path_z: bool = posmod(t.x, 5) == 2
 				if path_x:
@@ -388,7 +396,7 @@ func _draw_tile(st: SurfaceTool, t: Vector2i, lot: Dictionary, allow_trees: bool
 					O.add_flat_slab(st, base + Vector3(0.0, 0.14, 0.0), 1.7, edge, paving, O.MAT_STONE, 0.3, sd)
 				if path_x and _rnd(t.x, t.y, 8) < 0.35:
 					O.add_box(st, base + Vector3(1.6, 0.35, 1.4), Vector3(1.8, 0.5, 0.6), Color(0.45, 0.32, 0.20), O.MAT_TRIM, 0.0, sd)
-				if allow_trees and _rnd(t.x, t.y, 4) < 0.65:
+				if allow_trees and _rnd(t.x, t.y, 4) < (0.2 if tier == 1 else (0.9 if tier >= 3 else 0.65)):
 					O.add_mini_tree(st, base + Vector3(-2.3 + 0.8 * sd, 0.1, 2.2 - 0.8 * _rnd(t.x, t.y, 5)), 4.2 + 2.0 * _rnd(t.x, t.y, 7), Color(0.22, 0.31 + 0.06 * sd, 0.12), sd)
 					trees = 1
 		Zones.Category.COMMERCIAL:
@@ -430,6 +438,70 @@ func _draw_tile(st: SurfaceTool, t: Vector2i, lot: Dictionary, allow_trees: bool
 					O.add_box(st, base + Vector3(-2.4 + 1.6 * float(k), 0.3, 1.8), Vector3(1.3, 0.5, 1.3), Color(0.60, 0.46, 0.28), O.MAT_TRIM, 1.0, sd)
 			_fence(st, t, lot, base, Color(0.56, 0.58, 0.60), 1.5, ts)
 	return trees
+
+
+## Worn grass with earth showing through.
+static func _dry(lawn: Color) -> Color:
+	return lawn.lerp(Color(0.34, 0.27, 0.15), 0.6)
+
+
+## A poor home's back yard: worn grass, bare earth, a rough low fence, washing or a tin shed, hardly a tree.
+func _poor_garden(st: SurfaceTool, t: Vector2i, lot: Dictionary, base: Vector3, lawn: Color, allow_trees: bool, sd: float) -> int:
+	var ts: float = sim_world.terrain.tile_size
+	var trees: int = 0
+	O.add_flat_slab(st, base + Vector3(0.0, 0.1, 0.0), ts + 0.05, ts + 0.05, _dry(lawn), O.MAT_LAWN, 0.0, sd)
+	if _rnd(t.x, t.y, 70) < 0.6:
+		O.add_flat_slab(st, base + Vector3((_rnd(t.x, t.y, 71) - 0.5) * 3.0, 0.12, (_rnd(t.x, t.y, 72) - 0.5) * 3.0), 3.4, 2.6, Color(0.40, 0.31, 0.20), O.MAT_STONE, 0.3, sd)
+	var use: float = _rnd(t.x, t.y, 73)
+	if use < 0.35:
+		# A washing line.
+		for x: float in [-2.6, 2.6]:
+			O.add_box(st, base + Vector3(x, 1.0, 1.2), Vector3(0.12, 1.9, 0.12), Color(0.35, 0.28, 0.20), O.MAT_TRIM, 0.0, sd)
+		O.add_box(st, base + Vector3(0.0, 1.9, 1.2), Vector3(5.2, 0.05, 0.05), Color(0.25, 0.22, 0.18), O.MAT_TRIM, 0.0, sd)
+		var cloth: Array[Color] = [Color(0.85, 0.84, 0.80), Color(0.66, 0.26, 0.22), Color(0.24, 0.40, 0.62), Color(0.80, 0.66, 0.28)]
+		for k: int in range(4):
+			O.add_box(st, base + Vector3(-1.8 + 1.2 * float(k), 1.45, 1.2), Vector3(0.8, 0.8, 0.06), cloth[(k + int(sd * 4.0)) % 4], O.MAT_TRIM, 0.0, sd)
+	elif use < 0.65:
+		O.add_box(st, base + Vector3(-2.0, 0.9, -2.0), Vector3(2.6, 1.8, 2.2), Color(0.46, 0.40, 0.33), O.MAT_TRIM, 0.0, sd, O.MAT_ROOF)
+		O.add_box(st, base + Vector3(-2.0, 1.86, -2.0), Vector3(2.9, 0.12, 2.5), Color(0.50, 0.30, 0.20), O.MAT_TRIM, 0.0, sd)
+	elif allow_trees and use > 0.88:
+		O.add_mini_tree(st, base + Vector3(1.8, 0.1, -1.8), 3.0, Color(0.30, 0.32, 0.14), sd)
+		trees = 1
+	_fence(st, t, lot, base, Color(0.36, 0.27, 0.18), 0.7, ts)
+	return trees
+
+
+## A rich home's garden: mown lawn, a clipped hedge round it, flower beds, a terrace or a pool, and trees.
+func _rich_garden(st: SurfaceTool, t: Vector2i, lot: Dictionary, base: Vector3, lawn: Color, paving: Color, allow_trees: bool, sd: float) -> int:
+	var ts: float = sim_world.terrain.tile_size
+	var trees: int = 0
+	O.add_flat_slab(st, base + Vector3(0.0, 0.1, 0.0), ts + 0.05, ts + 0.05, Color(lawn.r * 0.9, minf(1.0, lawn.g * 1.18), lawn.b * 0.9), O.MAT_LAWN, 0.0, sd)
+	var use: float = _rnd(t.x, t.y, 74)
+	if use < 0.22:
+		# A swimming pool in a pale stone rim.
+		O.add_flat_slab(st, base + Vector3(0.4, 0.14, 0.4), 4.6, 3.4, Color(0.86, 0.84, 0.78), O.MAT_STONE, 0.3, sd)
+		O.add_flat_slab(st, base + Vector3(0.4, 0.17, 0.4), 3.8, 2.6, Color(0.14, 0.55, 0.78), O.MAT_TRIM, 0.3, sd)
+	elif use < 0.45:
+		# A terrace with a parasol.
+		O.add_flat_slab(st, base + Vector3(0.8, 0.14, 0.8), 3.8, 3.8, paving.lightened(0.1), O.MAT_STONE, 0.6, sd)
+		O.add_box(st, base + Vector3(0.8, 1.1, 0.8), Vector3(0.1, 2.0, 0.1), Color(0.30, 0.30, 0.32), O.MAT_TRIM, 0.0, sd)
+		LandmarkBuilder.add_frustum(st, base + Vector3(0.8, 2.0, 0.8), 1.5, 0.05, 0.6, 8, Color(0.90, 0.88, 0.80) if sd < 0.5 else Color(0.62, 0.16, 0.16), O.MAT_TRIM)
+	else:
+		_flower_bed(st, base + Vector3(0.6, 0.0, 0.8), sd)
+	if allow_trees and _rnd(t.x, t.y, 4) < 0.9:
+		O.add_mini_tree(st, base + Vector3(-2.4, 0.1, -2.2 + 1.4 * _rnd(t.x, t.y, 6)), 4.4 + 1.8 * _rnd(t.x, t.y, 7), Color(0.18, 0.33 + 0.06 * sd, 0.12), sd)
+		trees = 1
+	_fence(st, t, lot, base, Color(0.13, 0.27, 0.10), 1.25, ts)
+	return trees
+
+
+func _flower_bed(st: SurfaceTool, at: Vector3, sd: float) -> void:
+	var bloom: Array[Color] = [Color(0.88, 0.22, 0.28), Color(0.96, 0.78, 0.18), Color(0.70, 0.36, 0.78), Color(0.96, 0.95, 0.92)]
+	LandmarkBuilder.add_frustum(st, at + Vector3(0.0, 0.08, 0.0), 1.5, 1.35, 0.28, 8, Color(0.34, 0.23, 0.14), O.MAT_TRIM)
+	for k: int in range(7):
+		var a: float = TAU * float(k) / 6.0
+		var off: Vector3 = Vector3(cos(a), 0.0, sin(a)) * (0.85 if k < 6 else 0.0)
+		O.add_box(st, at + off + Vector3(0.0, 0.48, 0.0), Vector3(0.45, 0.28, 0.45), bloom[(int(sd * 4.0) + k / 3) % 4], O.MAT_TRIM, 0.0, sd)
 
 
 ## An industry yard in a coal, oil or trade town. Tiles near each other do the same work, so it reads as one site.
