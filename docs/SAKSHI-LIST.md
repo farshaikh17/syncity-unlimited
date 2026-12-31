@@ -31,3 +31,13 @@ Read this file from `main` at the start of every run. Runs are every 2 hours. Ta
 19. A repeatable picture tool: the same views of three sample cities, so before and after can be compared.
 
 When every job here is done, take items from the "Hidden or half-built" part of `docs/HIDDEN-AND-LATER.md`, following its claim rule.
+
+## After combining: speed (31 December)
+Do this once the finished branches are combined into `claude/final`. It is yours alone; ChatGPT does not do it.
+Branch `gpt/speed`, from `origin/claude/final`, with its own draft pull request. Read `docs/TECHNICAL-FINISH.md` there first and do not redo the speed work already done on 30 December.
+- Target: 30 frames a second with a large city on an Intel UHD laptop at 1920x1080.
+- A one-click speed report in the game that Safar can run and send back. It shows the frame rate and what is slow: ground, water, sky, trees, buildings, cars and interface separately, on three sample cities.
+- Do not lower how close-up views look. If anything looks different, show before and after with 👀 LOOK AT THIS.
+- Known lead: about 2,000 draw calls at 37,000 people (budget 1,000), from 123 different models in one city.
+- If you cannot measure the real frame rate, say so, and ask Safar to run the report.
+This includes job 14 of `docs/ANTIGRAVITY-LIST-B.md`.

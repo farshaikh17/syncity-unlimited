@@ -2,9 +2,15 @@
 
 **Read `docs/RULEBOOK.md` first, every run.**
 
-Read this file from `main` at the start of every run. Work on branch `gpt/land-maps` with one draft pull request (speed and the moved Antigravity jobs use their own branches, named below). Owner: Safar. These jobs are yours alone.
+Read this file from `main` at the start of every run. Work on branch `gpt/land-maps` with one draft pull request (the moved Antigravity jobs use their own branches, named below). Owner: Safar. These jobs are yours alone.
 
-Order: **speed first**, then the jobs under "Jobs", then "Moved from Antigravity".
+Order: the jobs under "Jobs", then "Moved from Antigravity". Speed is not yours: it belongs to Sakshi's Claude.
+
+## Every run must commit (31 December)
+Having no local Godot and no direct git is normal for you. It never blocks a run.
+- Work through the GitHub connector: make small commits on `gpt/land-maps` (draft pull request 660), or on the branch a moved job names.
+- GitHub's checks are your test. Read the "Godot Headless Tests" result, read the failure log, and fix what fails. Check the result of your last push before you start something new.
+- A run with no commit is not acceptable. If one job is stuck, take the next one.
 
 ## Rules
 - Big runs: finish as many jobs as you can and test, not just one.
@@ -14,15 +20,6 @@ Order: **speed first**, then the jobs under "Jobs", then "Moved from Antigravity
 - Never merge, never force-push, never weaken or delete a test, keep old saved cities loading.
 - PICTURES: Safar makes every visual judgment. No AI approves how something looks. Safar will not go looking for things. Whenever something needs a visual check, write a line starting 👀 LOOK AT THIS, put the picture in the chat (or a direct link), and say in one short sentence what to look at and decide.
 - When every job is done, test your own jobs again, fix what fails and write what you checked.
-
-## FIRST: speed (31 December)
-Branch `gpt/speed`, from `origin/claude/final` (it contains `claude/combine-30dec` and the speed work already done on 30 December: read `docs/TECHNICAL-FINISH.md` there and do not redo it). Its own draft pull request.
-- Target: 30 frames a second with a large city on an Intel UHD laptop at 1920x1080.
-- A one-click speed report in the game that Safar can run and send back. It shows the frame rate and what is slow: ground, water, sky, trees, buildings, cars and interface separately, on three sample cities.
-- Do not lower how close-up views look. If anything looks different, show before and after with 👀 LOOK AT THIS.
-- Known lead: about 2,000 draw calls at 37,000 people (budget 1,000), from 123 different models in one city.
-- You cannot measure the real frame rate in the cloud. Say so, and ask Safar to run the report.
-This includes job 14 of `docs/ANTIGRAVITY-LIST-B.md`.
 
 ## Jobs
 1. Terraforming, the whole tool set: raise, lower, level and smooth land with brush size and strength, with cost, cost preview and undo.
