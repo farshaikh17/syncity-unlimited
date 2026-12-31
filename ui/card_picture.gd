@@ -15,6 +15,7 @@ const SIGN_RED: Color = Color("c8352c")
 var picture_id: String = ""
 var locked: bool = false
 var _texture: Texture2D
+var _approved_icon: Texture2D
 
 
 static func create(p_id: String, p_locked: bool = false) -> CardPicture:
@@ -30,6 +31,7 @@ func show_id(p_id: String, dim: bool = false) -> void:
 	picture_id = p_id
 	locked = dim
 	_texture = MenuArt.texture(MenuArt.card_path(p_id))
+	_approved_icon = MenuArt.texture(MenuArt.approved_card_path(p_id))
 	modulate = Color(0.50, 0.55, 0.60) if dim else Color.WHITE
 	queue_redraw()
 
@@ -55,6 +57,13 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), SKY)
 		var scaled: Vector2 = _texture.get_size() * minf(size.x / _texture.get_width(), size.y / _texture.get_height())
 		draw_texture_rect(_texture, Rect2((size - scaled) * 0.5, scaled), false)
+		# Retain the actual building/road portrait. The approved tool image
+		# only occupies spare space above it, never covers the mesh or text.
+		var spare: float = floorf((size.y - scaled.y) * 0.5)
+		var icon_size: float = minf(22.0, minf(spare, size.x))
+		if _approved_icon != null and _approved_icon != _texture and icon_size >= 12.0:
+			var art_size: Vector2 = _approved_icon.get_size() * minf(icon_size / _approved_icon.get_width(), icon_size / _approved_icon.get_height())
+			draw_texture_rect(_approved_icon, Rect2(Vector2(size.x - art_size.x, (spare - art_size.y) * 0.5), art_size), false)
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), GRASS)
 	draw_set_transform(Vector2.ZERO, 0.0, size / Vector2(118, 70))

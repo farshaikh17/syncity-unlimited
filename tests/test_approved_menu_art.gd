@@ -23,7 +23,12 @@ static func run(check: Callable) -> void:
 			var id: String = CardPicture.id_of(row)
 			var picture: CardPicture = button.get_child(0).get_child(0) as CardPicture
 			if MenuArt.TOOLS.has(id):
-				check.call(picture._texture != null and picture._texture.resource_path == MenuArt.card_path(id) and picture._texture.resource_path.begins_with(MenuArt.ROOT), "Drawer uses the approved matching tool illustration: " + id)
+				check.call(picture._approved_icon != null and picture._approved_icon.resource_path == MenuArt.approved_card_path(id), "Drawer loads the approved matching tool illustration: " + id)
+				var rendered: String = "res://assets/cards/%s.png" % id
+				if ResourceLoader.exists(rendered, "Texture2D"):
+					check.call(picture._texture != null and picture._texture.resource_path == rendered, "Approved art preserves the actual model portrait: " + id)
+				else:
+					check.call(picture._texture == picture._approved_icon, "Approved art supplies a missing portrait: " + id)
 			else:
 				check.call(picture.has_picture(), "Other drawer rows retain their existing pictures: " + id)
 	bar.open_tool("roads", "Avenue")

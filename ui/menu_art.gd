@@ -13,10 +13,9 @@ const RAIL: Dictionary = {
 	"parks": "park_green",
 	"rewards": "civic_landmark",
 }
-# Prefer the approved tool illustration for road, zone and network tools.
-# Building cards keep their actual model render if present. The remaining
-# approved service illustrations are fallbacks, not substitutes for an
-# unrelated building or unsupported road width.
+# Actual model pictures remain primary. Approved tool illustrations also
+# appear in available card whitespace, or as the fallback if no model
+# render exists. Never substitute unrelated buildings or road widths.
 const TOOLS: Dictionary = {
 	"street": "road_2lane", "road": "road_2lane", "avenue": "road_4lane",
 	"boulevard": "road_6lane", "one_way": "road_oneway", "highway": "road_highway",
@@ -45,14 +44,15 @@ static func rail_path(id: String) -> String:
 	return _path(id, RAIL)
 
 
+static func approved_card_path(id: String) -> String:
+	return _path(id, TOOLS) if TOOLS.has(id) else _path(id, BUILDINGS)
+
+
 static func card_path(id: String) -> String:
-	var preferred: String = _path(id, TOOLS)
-	if not preferred.is_empty() and ResourceLoader.exists(preferred, "Texture2D"):
-		return preferred
 	var rendered: String = "res://assets/cards/%s.png" % id
 	if ResourceLoader.exists(rendered, "Texture2D"):
 		return rendered
-	return _path(id, BUILDINGS)
+	return approved_card_path(id)
 
 
 static func texture(path: String) -> Texture2D:

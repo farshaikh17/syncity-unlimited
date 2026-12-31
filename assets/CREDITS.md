@@ -110,3 +110,7 @@ Added 2026-12-26 under **CC0 1.0 Universal** (public domain, commercial use allo
 ## Approved interface font (29 December 2026)
 
 `assets/fonts/SpaceGrotesk-*.ttf` (with licence `assets/fonts/OFL-space-grotesk.txt`): Space Grotesk Regular and Bold, Copyright 2020 The Space Grotesk Project Authors ([upstream](https://github.com/floriankarsten/space-grotesk)), SIL Open Font License 1.1. Unmodified static files from the cloud machine’s open fonts collection; now the default interface font.
+
+## Owner icons (X4B side menu 3D icons, approved 29 December 2026)
+
+`assets/icons/menu_x4b/`: 36 individual 3D-style menu icons, drawn by Gemini for Syncity Unlimited from approved reference images. CC0 1.0, as credited on `claude/final` in assets/CREDITS.md. Preview sheets are not shipped on this branch.
