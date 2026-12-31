@@ -214,7 +214,12 @@ func _ready() -> void:
 		bind_world(last)
 	else:
 		var initial: SimWorld = SimWorld.new(42)
-		initial.wide.region_seed = WorldHost.DEFAULT_REGION_SEED
+		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+		rng.randomize()
+		# Each new game starts its own region on a different seed, so every new
+		# region has different land (a coast, rivers, hills and forests that
+		# vary with the seed) instead of always being seed 1.
+		initial.wide.region_seed = rng.randi_range(1, 1_000_000)
 		bind_world(initial)
 	_is_players_city = last != null
 	_show_region_home(last != null)

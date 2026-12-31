@@ -31,6 +31,8 @@ const LOW_DECK_M: float = 2.6
 
 var _cur_ry: float = NAN
 var _box_tile: Vector2i = NOT_A_TILE
+var _bridge_places: Array = [] # approved bridge model parts queued for the chunk being built: {"style", "part", "xf"}
+var _model_nodes: Dictionary = {} # chunk -> Node3D holding the bridge model parts of that chunk
 var _cur_flat: bool = false # a deck over other roads lies level; other raised tiles slope
 var _drawn_rounds: Array = []
 var _smooth_cache: Dictionary = {} # edge id -> PackedVector2Array of smoothed tile centres (world x, z), or empty when the edge stays square
@@ -139,6 +141,7 @@ func _rebuild_chunk(chunk_coord: Vector2i) -> void:
 
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_bridge_places = []
 	st.set_uv(Vector2.ZERO) # x = metres from the middle of the road, y = half its width; 0 where traffic does not run straight
 	var has_any: bool = false
 	var raised: bool = false
@@ -168,6 +171,7 @@ func _rebuild_chunk(chunk_coord: Vector2i) -> void:
 			RoundaboutMesh.emit(self, st, c, int(entry["r"]), ts)
 
 	if not has_any:
+		_apply_bridge_models(chunk_coord)
 		if _chunk_nodes.has(chunk_coord):
 			(_chunk_nodes[chunk_coord] as MeshInstance3D).queue_free()
 			_chunk_nodes.erase(chunk_coord)
@@ -182,6 +186,7 @@ func _rebuild_chunk(chunk_coord: Vector2i) -> void:
 		add_child(mesh_inst)
 		_chunk_nodes[chunk_coord] = mesh_inst
 	mesh_inst.mesh = st.commit()
+	_apply_bridge_models(chunk_coord)
 	# Only bridges and flyovers stand high enough to throw a shadow.
 	mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if raised else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
@@ -959,6 +964,9 @@ func _emit_portal(st: SurfaceTool, t: Vector2i, cx: float, cz: float, ts: float,
 ## Bridges and ramps: parapets, the edge of the deck, and what holds it up. A low deck stands on a solid bank wall, a high one on piers.
 func _emit_bridge_structure(st: SurfaceTool, t: Vector2i, cx: float, cz: float, ts: float, mask: int, col: Color, supported: bool) -> void:
 	var hw: float = ts * 0.5
+	# A bridge with approved model parts is drawn from them (parapets, deck and supports are in the models).
+	if _queue_bridge_models(t, cx, cz, ts, mask):
+		return
 	# Side parapets/railings along open edges
 	if (mask & 1) == 0:
 		_emit_beam(st, t, Vector3(cx, 0.65, cz - hw + 0.18), Vector3(ts, 1.1, 0.28), col)
@@ -988,67 +996,106 @@ func _emit_bridge_structure(st: SurfaceTool, t: Vector2i, cx: float, cz: float, 
 
 
 ## Bridge GLB model integration: loads approved bridge models and adds their geometry to the road chunk mesh.
+func _bridge_look(t: Vector2i) -> String:
+	var rg: RoadGraph = sim_world.road_graph
+	var stored: String = str(rg.extras.bridge_style.get(t, BridgeTypes.DEFAULT))
+	return BridgeModels.look_of(stored, rg.get_road_type(t), rg.extras.rail.has(t))
+
+
 func _emit_bridge_style(st: SurfaceTool, t: Vector2i, cx: float, cz: float, ts: float, mask: int) -> void:
-	var id: String = str(sim_world.road_graph.extras.bridge_style.get(t, BridgeTypes.DEFAULT))
-	if id == BridgeTypes.DEFAULT:
+	# The bridge types without model parts keep their built-in shapes. Types with model parts are queued by _queue_bridge_models.
+	var id: String = _bridge_look(t)
+	if id == BridgeTypes.DEFAULT or BridgeModels.has_bridge_models(id):
 		return
-	# Check if this bridge style has GLB models
-	if not BridgeModels.has_bridge_models(id):
-		# Fall back to simple geometric drawing for styles without GLB models
-		_emit_bridge_style_legacy(st, t, cx, cz, ts, mask, id)
+	_emit_bridge_style_legacy(st, t, cx, cz, ts, mask, id)
+
+
+func _is_deck(n: Vector2i) -> bool:
+	var rg: RoadGraph = sim_world.road_graph
+	return rg.has_road(n) and rg.get_level(n) == RoadGraph.LEVEL_BRIDGE or rg.extras.span.has(n)
+
+
+## Queues the approved model parts of this bridge tile (end, span, pier, tower), drawn after the chunk by _apply_bridge_models.
+## False when the tile is a junction or a bend, or its type has no model: it then keeps the built-in drawing.
+func _queue_bridge_models(t: Vector2i, cx: float, cz: float, ts: float, mask: int) -> bool:
+	var style: String = _bridge_look(t)
+	if not BridgeModels.has_bridge_models(style) or is_nan(_cur_ry):
+		return false
+	var ns: bool = (mask & 5) != 0 and (mask & 10) == 0
+	var ew: bool = (mask & 10) != 0 and (mask & 5) == 0
+	if not ns and not ew:
+		return false
+	var dir: Vector2i = Vector2i(1, 0) if ew else Vector2i(0, 1)
+	var back: int = 0
+	while back < 24 and _is_deck(t - dir * (back + 1)):
+		back += 1
+	var ahead: int = 0
+	while ahead < 24 and _is_deck(t + dir * (ahead + 1)):
+		ahead += 1
+	var along: Vector3 = Vector3(float(dir.x), 0.0, float(dir.y))
+	var across: Vector3 = Vector3.UP.cross(along)
+	var hw: float = StreetEdges.half_width(sim_world.road_graph.get_road_type(t), ts)
+	var sx: float = clampf((2.0 * hw + 1.5) / BridgeModels.MODEL_WIDTH, 0.55, 2.6)
+	var at: Vector3 = Vector3(cx, _cur_ry, cz)
+	var part: String = "span"
+	var facing: Vector3 = along
+	if back == 0 and ahead > 0:
+		part = "end"
+		facing = -along # the end piece faces away from the bridge
+	elif ahead == 0 and back > 0:
+		part = "end"
+	_bridge_places.append({"style": style, "part": part, "xf": Transform3D(Basis(across * sx if facing == along else -across * sx, Vector3.UP, facing), at)})
+	var ground: float = minf(sim_world.terrain.get_tile_height(t.x, t.y), sim_world.terrain.sea_level)
+	if (t.x + t.y) % 2 == 0 and _cur_ry - ground > 3.0:
+		var sy: float = clampf((_cur_ry - ground) / BridgeModels.PIER_HEIGHT, 0.3, 4.0)
+		_bridge_places.append({"style": style, "part": "pier", "xf": Transform3D(Basis(across * sx, Vector3.UP * sy, along), at)})
+	var towers: String = BridgeModels.tower_mode(style)
+	var length: int = back + ahead + 1
+	if length >= 5 and ((towers == "ends" and (back == 1 or ahead == 1)) or (towers == "mid" and (back == ahead or back == ahead + 1))):
+		_bridge_places.append({"style": style, "part": "tower", "xf": Transform3D(Basis(across * sx, Vector3.UP, along), at)})
+	return true
+
+
+## Puts the queued model parts of a chunk into the scene: one group per part, with the near model close up and the simple ones further away.
+func _apply_bridge_models(chunk_coord: Vector2i) -> void:
+	if _model_nodes.has(chunk_coord):
+		(_model_nodes[chunk_coord] as Node3D).queue_free()
+		_model_nodes.erase(chunk_coord)
+	if _bridge_places.is_empty():
 		return
-	
-	# Use GLB models for this bridge style
-	var ew: bool = (mask & 10) != 0
-	var along: Vector3 = Vector3.RIGHT if ew else Vector3.BACK
-	var across: Vector3 = Vector3.BACK if ew else Vector3.RIGHT
-	var r_type: String = sim_world.road_graph.get_road_type(t)
-	if _cur_flat and sim_world.road_graph.extras.span.has(t):
-		var flanks: Array[Vector2i] = sim_world.road_graph.span_flanks(t)
-		if not flanks.is_empty():
-			r_type = sim_world.road_graph.get_road_type(flanks[0])
-	var width: float = StreetEdges.half_width(r_type, ts)
-	var center: Vector3 = Vector3(cx, _cur_ry, cz)
-	
-	# Determine LOD based on bridge length (number of bridge tiles)
-	# For now use "near" LOD; could be enhanced with distance-based LOD
-	var lod: String = "near"
-	var parts: Dictionary = BridgeModels.bridge_parts(id, lod)
-	if parts.is_empty():
-		_emit_bridge_style_legacy(st, t, cx, cz, ts, mask, id)
-		return
-	
-	# Find the bridge segment this tile belongs to
-	var bridge_tiles: Array[Vector2i] = BridgeTypes.deck_tiles(sim_world.road_graph, t)
-	var tile_idx: int = bridge_tiles.find(t)
-	var is_start: bool = tile_idx == 0
-	var is_end: bool = tile_idx == bridge_tiles.size() - 1
-	
-	# Add bridge parts to the chunk mesh
-	# End pieces at start/end of bridge
-	if is_start and parts.has("end"):
-		_add_mesh_to_surface_tool(st, parts["end"], center + along * -ts * 0.5, along, across, width, ts)
-	if is_end and parts.has("end"):
-		_add_mesh_to_surface_tool(st, parts["end"], center + along * ts * 0.5, -along, across, width, ts)
-	
-	# Piers under the bridge (every other tile or at specific positions)
-	if parts.has("pier") and (tile_idx % 2 == 0 or is_start or is_end):
-		var pier_pos: Vector3 = center + Vector3.UP * -4.0  # approximate pier base
-		_add_mesh_to_surface_tool(st, parts["pier"], pier_pos, along, across, width, ts)
-	
-	# Towers for cable-stayed and viaduct bridges
-	if parts.has("tower") and (is_start or is_end):
-		var tower_pos: Vector3 = center + along * (ts * 0.5 if is_end else -ts * 0.5) + across * width * 1.5
-		_add_mesh_to_surface_tool(st, parts["tower"], tower_pos, along, across, width, ts)
-		if not is_start and not is_end and bridge_tiles.size() > 4:
-			# Add intermediate towers for long bridges
-			if tile_idx % 4 == 0:
-				var mid_tower_pos: Vector3 = center + across * width * 1.5
-				_add_mesh_to_surface_tool(st, parts["tower"], mid_tower_pos, along, across, width, ts)
-	
-	# Span pieces along the bridge (the structural elements between piers)
-	if parts.has("span"):
-		_add_mesh_to_surface_tool(st, parts["span"], center, along, across, width, ts)
+	var root: Node3D = Node3D.new()
+	root.name = "BridgeModels_%d_%d" % [chunk_coord.x, chunk_coord.y]
+	add_child(root)
+	_model_nodes[chunk_coord] = root
+	var groups: Dictionary = {} # "style|part" -> Array[Transform3D]
+	for place_v: Variant in _bridge_places:
+		var place: Dictionary = place_v as Dictionary
+		var key: String = "%s|%s" % [place["style"], place["part"]]
+		if not groups.has(key):
+			var fresh: Array[Transform3D] = []
+			groups[key] = fresh
+		(groups[key] as Array[Transform3D]).append(place["xf"] as Transform3D)
+	for key_v: Variant in groups.keys():
+		var bits: PackedStringArray = str(key_v).split("|")
+		var xforms: Array[Transform3D] = groups[key_v] as Array[Transform3D]
+		for lv: Array in [["near", 0.0, 110.0], ["mid", 110.0, 260.0], ["far", 260.0, 0.0]]:
+			var parts: Dictionary = BridgeModels.bridge_parts(bits[0], str(lv[0]))
+			var mesh: ArrayMesh = parts.get(bits[1]) as ArrayMesh
+			if mesh == null:
+				continue
+			var mm: MultiMesh = MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = mesh
+			mm.instance_count = xforms.size()
+			for i: int in range(xforms.size()):
+				mm.set_instance_transform(i, xforms[i])
+			var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+			mmi.name = "%s_%s" % [str(key_v).replace("|", "_"), str(lv[0])]
+			mmi.multimesh = mm
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if str(lv[0]) != "far" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(mmi)
+			ViewScale.set_range(mmi, float(lv[1]), float(lv[2]))
+
 
 ## Legacy geometric bridge drawing for styles without GLB models.
 func _emit_bridge_style_legacy(st: SurfaceTool, t: Vector2i, cx: float, cz: float, ts: float, mask: int, id: String) -> void:
@@ -1096,42 +1143,6 @@ func _emit_bridge_style_legacy(st: SurfaceTool, t: Vector2i, cx: float, cz: floa
 				_bridge_rod(st, top, right, 0.15, tint)
 		if id in ["lift", "drawbridge"]:
 			_bridge_rod(st, center - across * width + Vector3.UP * h, center + across * width + Vector3.UP * h, 0.38, tint)
-
-## Adds a mesh to the SurfaceTool with the given transform.
-func _add_mesh_to_surface_tool(st: SurfaceTool, mesh: ArrayMesh, pos: Vector3, along: Vector3, across: Vector3, width: float, ts: float) -> void:
-	if mesh == null or mesh.get_surface_count() == 0:
-		return
-	# Create transform: position + rotation to align with bridge direction
-	var forward: Vector3 = along.normalized()
-	var right: Vector3 = across.normalized()
-	var up: Vector3 = Vector3.UP
-	var basis: Basis = Basis(right, up, forward)
-	var xf: Transform3D = Transform3D(basis, pos)
-	
-	# Get mesh AABB to center it properly
-	var box: AABB = mesh.get_aabb()
-	var mesh_center: Vector3 = box.position + box.size * 0.5
-	
-	for s: int in range(mesh.get_surface_count()):
-		var arrays: Array = mesh.surface_get_arrays(s)
-		if arrays.is_empty():
-			continue
-		var verts: PackedVector3Array = (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
-		# Transform vertices: center mesh, then apply bridge transform
-		for i: int in range(verts.size()):
-			verts[i] = xf * (verts[i] - mesh_center)
-		arrays[Mesh.ARRAY_VERTEX] = verts
-		if arrays[Mesh.ARRAY_NORMAL] is PackedVector3Array:
-			var norms: PackedVector3Array = (arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array).duplicate()
-			for i: int in range(norms.size()):
-				norms[i] = (basis * norms[i]).normalized()
-			arrays[Mesh.ARRAY_NORMAL] = norms
-		var mat: Material = mesh.surface_get_material(s)
-		st.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		var surf_idx: int = st.get_surface_count() - 1
-		if mat != null:
-			st.surface_set_material(surf_idx, mat)
-
 
 func _bridge_rod(st: SurfaceTool, a: Vector3, b: Vector3, width: float, col: Color) -> void:
 	var direction: Vector3 = (b - a).normalized()
