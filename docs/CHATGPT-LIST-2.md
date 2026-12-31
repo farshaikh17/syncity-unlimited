@@ -96,7 +96,7 @@ S4. From `docs/PLAYTEST-2.md`, technical faults 1 to 6, 23, 31 and 32 are yours.
 10. Kinds of farm: wheat, vegetable, rice paddy, orchard, vineyard, dairy, chosen when placing and changeable later. Models come in `assets/models/owner/farms` as `farm_TYPE_PIECE_near.glb`.
 11. Make the model textures lighter: turn on compression for model textures, measure graphics memory before and after, show three views.
 12. Forest fire, flood and earthquake: improve the ones that exist.
-Last, when Safar asks: speed. An empty new map runs at about 19 frames a second on Safar's laptop (Intel UHD graphics). Find what changed since the faster versions, fix it, and give numbers before and after. Say what you could not measure.
+Speed is not yours: since 31 December it is in `docs/CHATGPT-LIST-4.md`.
 
 ## More jobs (29 December)
 Do these after the jobs above, in order. Check first: if the game already has it, test it, note that, and go on. Screens not yet approved by Safar get the working logic with the current plain look only.
@@ -117,13 +117,13 @@ L13. Notifications list: every warning can be clicked to move the camera to the 
 L14. First-city tutorial logic: short steps that tick themselves off, can be skipped and replayed.
 L15. Statistics history for graphs: population, money, happiness, jobs, pollution, traffic, saved with the city.
 L16. Map view data with a legend: traffic, pollution, land value, water, power, crime, fire risk, education, health.
-L17. Budget: monthly income and spending by line, tax per wealth level, loans with repayment, and a fair bankruptcy path with warnings.
+L17. Moved on 31 December to list 4 (job 17) unless you already pushed work on it; if so, finish it.
 L18. Region play: cities in one region trade power, water, garbage and commuters; buy extra road and rail connections.
 L19. Buy land step by step until the city reaches its neighbour.
 L20. Station and airport and ferry terminal upgrades in parts, each raising capacity, with tests.
 L21. Bus, tram, train and metro line editing: add, move and delete stops; show riders and earnings; price slider per transport type.
 L22. Traffic controls logic: signals, turning lanes and signs chosen by the game, changeable by the player at a junction.
-L23. Achievements and rewards screen logic, and district names the player can change.
+L23. District names the player can change. Achievements and rewards moved on 31 December to list 4 (job 23) unless you already pushed work on them.
 L24. Photo mode: hide all panels, free camera, save a picture.
 L25. Loading screen with real progress, and no freeze when opening menus or starting a city.
 L26. Wire every approved screen's buttons to real actions; list any button that does nothing.
@@ -147,3 +147,22 @@ When every job in this list is done, take items from the "Hidden or half-built" 
 - P19: say "garbage", not "rubbish", everywhere.
 - P20: the player can change the size of menus and bars.
 - A way back from a city to the main menu, and the region map is obvious to find.
+
+## Testing and fixing, moved from Antigravity (31 December)
+Do these after all the jobs above, and before the "Hidden or half-built" items. Antigravity is out of limit and nobody else does these now.
+**Check `claude/final` first** (today's combined version, not yet in `main`). If it already fixes something, note that and go on. Start your branch for these jobs from `claude/final`.
+
+T1. Finish two red pull requests on their own branches: flyover refusals shown before release (695, `ag/flyover-refusal-preview`) and three-tile zoning (702, `ag/fault4-zoning-three-tiles`). Their tests fail. Make them pass. If `claude/final` already contains the work, leave it.
+T2. Find why the view or panel turns when a new road is made (PLAYTEST-2 fault 5).
+T3. Settings changes and first load never freeze the game: measure and fix the longest stalls. Do this with L25, once.
+T4. Hundreds of models in one city: find and fix errors and missing files. Do not lower looks. (Frame rate belongs to list 4.)
+T5. Random input test: every tool used on every kind of tile without errors.
+T6. Every button and menu item that does nothing: list them and fix those that are not menu design. Do this with L26, once.
+T7. Model checker: start from `tools/check_models.gd`. Every model has near, mid and far files, sits on the ground, faces the road, has textures and a sensible size; write a report.
+T8. Undo and redo for every tool, with tests. Leave bulldoze to OpenCode if it has it.
+T9. Keyboard, mouse and camera faults: stuck keys, clicks passing through panels, camera going under ground.
+T10. Sound faults: missing, doubled or looping sounds; volume settings obeyed.
+T11. Keep the Windows export working: check the export settings and that no file is missing. The last build was 1.53 GB, mostly imported model textures; say what can be made smaller without changing how anything looks.
+
+Already done, do not redo: the full test suite, long 20 to 30 year runs and their errors, building stages (`claude/final`), deposits under the cheat brush (694) and save and load round trips (704).
+
