@@ -6,6 +6,10 @@
  * as exact binary (base64) via the GitHub REST API.
  *
  * Rules enforced in code:
+ * - At the start of every run, reads Drive doc "PENDING VERDICTS" (inside
+ *   "Syncity queue") and appends any new APPROVE:/REJECT: lines to
+ *   docs/APPROVED-MODELS.md on "gemini/verdicts" in one commit (never
+ *   removing or editing existing lines; if this step fails, copying still runs).
  * - No AI in the loop; reads docs/APPROVED-MODELS.md live at every run from
  *   "main" and (while unmerged) from "gemini/verdicts".
  * - Imports what docs/APPROVED-MODELS.md approves, never what it rejects.
@@ -17,7 +21,10 @@
  *   (only when both <id>_near.glb and <id>_far.glb are present in that folder).
  * - Reads the GitHub key from Script Properties ("GITHUB_TOKEN"), never from code.
  * - Can run on a timer and automatically pauses + resumes before Google's 6-minute limit.
+ * - Drive scan is RESUMABLE: saves its folder-queue cursor and partial items so
+ *   a long scan can complete across multiple 4.5-minute runs.
  */
+
 
 var CONFIG = {
   GITHUB_OWNER: 'farshaikh17',
@@ -26,12 +33,14 @@ var CONFIG = {
   TARGET_BRANCH: 'drive/models',
   DEST_ROOT: 'assets/models/owner',
 
+
   // Live approval document read at every run (in order: main, then unmerged verdicts PR).
   APPROVAL_DOC_PATH: 'docs/APPROVED-MODELS.md',
   APPROVAL_SOURCES: [
     { branch: 'main', required: true },
     { branch: 'gemini/verdicts', required: false }
   ],
+
 
   // Skip any model already present on any of these branches, whatever folder it is in.
   // Missing branches (404, e.g. after a PR is merged and deleted) are skipped cleanly.
@@ -42,8 +51,12 @@ var CONFIG = {
     'oc/approved-buildings-b'
   ],
 
+
   DRIVE_QUEUE_FOLDER_NAME: 'Syncity queue',
   DRIVE_RESULTS_FOLDERS: ['Results', 'Results 2'],
+  PENDING_VERDICTS_DOC_NAME: 'PENDING VERDICTS',
+  VERDICTS_BRANCH: 'gemini/verdicts',
+
 
   // Stop after 4.5 minutes (Google Apps Script hard limit is 6 minutes).
   MAX_RUN_MS: 270000,
@@ -52,12 +65,14 @@ var CONFIG = {
   // Safety cap for a single binary upload through UrlFetchApp (~35 MB raw -> ~47 MB base64).
   MAX_FILE_BYTES: 35 * 1024 * 1024,
 
+
   // Script Property keys
   PROP_TOKEN: 'GITHUB_TOKEN',
   PROP_QUEUE_FOLDER_ID: 'DRIVE_QUEUE_FOLDER_ID', // Optional override
   PROP_RESUME_STATE: 'SYNC_RESUME_STATE_V2',
   PROP_RESUME_TRIGGER_ID: 'SYNC_RESUME_TRIGGER_ID'
 };
+
 
 /**
  * Metadata map for legacy prose entries already written in docs/APPROVED-MODELS.md
@@ -114,6 +129,7 @@ var LEGACY_PROSE_CATALOG = [
     category: 'homes',
     catalogue: { type: 'homes', density: 1, wealth: [1, 2] }
   },
+
 
   // --- Shops & offices (zone buildings) ---
   {
@@ -188,6 +204,7 @@ var LEGACY_PROSE_CATALOG = [
     catalogue: { type: 'shops', density: 3, wealth: 3 }
   },
 
+
   // --- Industry & farms (zone buildings) ---
   {
     id: 'warehouse_v3',
@@ -242,6 +259,7 @@ var LEGACY_PROSE_CATALOG = [
     category: 'industry',
     catalogue: { type: 'industry', density: 1, wealth: [2, 3] }
   },
+
 
   // --- Services, parks, bridges, civic (non-zone: NO .model.json) ---
   {
@@ -359,6 +377,7 @@ var LEGACY_PROSE_CATALOG = [
     catalogue: null
   },
 
+
   // --- Vehicles (non-zone: NO .model.json) ---
   {
     id: 'x7_commercial_vehicles_v2',
@@ -370,6 +389,7 @@ var LEGACY_PROSE_CATALOG = [
     catalogue: null
   }
 ];
+
 
 /**
  * Legacy prose rejection patterns: ONLY activated if their proseToken appears
@@ -392,9 +412,11 @@ var LEGACY_PROSE_REJECTIONS = [
   { proseToken: /\bclock tower\b/i, rejectRegex: /clock_tower(?!.*redo)/i }
 ];
 
+
 // ============================================================================
 // PUBLIC ENTRY POINTS (run these from the Apps Script toolbar or timer)
 // ============================================================================
+
 
 /**
  * Main sync function. Safe to run manually or on a time-based trigger.
@@ -404,6 +426,7 @@ function syncApprovedModels() {
   return runSync_({ dryRun: false });
 }
 
+
 /**
  * Read-only preview: logs which approved files would be uploaded and which
  * would be skipped, without writing anything to GitHub.
@@ -411,6 +434,7 @@ function syncApprovedModels() {
 function dryRunPreview() {
   return runSync_({ dryRun: true });
 }
+
 
 /**
  * Installs a recurring hourly timer for syncApprovedModels().
@@ -424,6 +448,7 @@ function installHourlyTrigger() {
   Logger.log('Installed hourly trigger for syncApprovedModels().');
 }
 
+
 /**
  * Removes all triggers (recurring and one-shot resume triggers) for this script.
  */
@@ -436,6 +461,7 @@ function removeAllTriggers() {
   Logger.log('Removed ' + triggers.length + ' trigger(s).');
 }
 
+
 /**
  * Clears any saved resume cursor so the next run starts a fresh scan.
  */
@@ -446,15 +472,19 @@ function resetResumeState() {
   Logger.log('Cleared saved resume state.');
 }
 
+
 // ============================================================================
 // CORE SYNC ENGINE
 // ============================================================================
+
 
 function runSync_(options) {
   var dryRun = Boolean(options && options.dryRun);
   var startMs = Date.now();
 
+
   assertNotMainBranch_(CONFIG.TARGET_BRANCH);
+
 
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) {
@@ -462,10 +492,14 @@ function runSync_(options) {
     return { status: 'locked' };
   }
 
+
   try {
     var token = getGitHubToken_();
     var stats = {
       dryRun: dryRun,
+      pendingVerdictsAdded: 0,
+      pendingVerdictsSkippedUnparsed: 0,
+      pendingVerdictsFailed: false,
       approvalSourcesRead: [],
       dedupBranchesScanned: [],
       activeApproveRules: 0,
@@ -480,6 +514,26 @@ function runSync_(options) {
       pausedForTimeLimit: false
     };
 
+
+    // 0. Sync any new verdicts from Drive doc "PENDING VERDICTS" into
+    //    docs/APPROVED-MODELS.md on gemini/verdicts in one commit.
+    //    If this step fails for any reason, log and continue normal copying.
+    try {
+      var pendingResult = syncPendingVerdicts_(token, dryRun);
+      stats.pendingVerdictsAdded = pendingResult.added;
+      stats.pendingVerdictsSkippedUnparsed = pendingResult.skippedUnparsed;
+      if (pendingResult.failed) {
+        stats.pendingVerdictsFailed = true;
+      }
+    } catch (e) {
+      stats.pendingVerdictsFailed = true;
+      Logger.log(
+        'WARNING: Pending verdicts sync failed (continuing with normal model copy): ' +
+        redactToken_(e && e.message ? e.message : String(e), token)
+      );
+    }
+
+
     // 1. Load live approval & rejection rules from docs/APPROVED-MODELS.md
     //    on main (required) and gemini/verdicts (optional while unmerged).
     var rules = loadLiveApprovalRules_(token);
@@ -492,13 +546,16 @@ function runSync_(options) {
       rules.rejectRules.length + ' reject rule(s).'
     );
 
+
     if (rules.approveRules.length === 0) {
       Logger.log('No active approval rules found in docs/APPROVED-MODELS.md. Nothing to import.');
       return stats;
     }
 
+
     // 2. Ensure target branch drive/models exists (created from claude/playtest).
     var branchSha = ensureTargetBranch_(token, dryRun);
+
 
     // 3. Build cross-branch deduplication inventory (folder-agnostic across
     //    drive/models, claude/playtest, oc/approved-extras, oc/approved-buildings-b).
@@ -510,26 +567,80 @@ function runSync_(options) {
       Object.keys(existingState.metaBasenames).length + ' existing .model.json file(s).'
     );
 
+
     // 4. Load resume queue or build a fresh list of approved Drive items.
+    //    This now supports RESUMABLE DISCOVERY: if the Drive scan times out,
+    //    it saves its folder-queue cursor and partial items, then continues
+    //    on the next run.
     var props = PropertiesService.getScriptProperties();
     var resumeState = dryRun ? null : loadResumeState_(props);
     var workItems;
     var cursorIndex = 0;
+    var discoveryComplete = false;
 
-    if (resumeState && Array.isArray(resumeState.items)) {
+
+    if (resumeState && resumeState.phase === 'discovery' && Array.isArray(resumeState.items)) {
+      // Resume a previously interrupted Drive scan.
+      var discoveryResult = discoverApprovedWorkItemsResumable_(rules, startMs, resumeState);
+      workItems = discoveryResult.items;
+      discoveryComplete = discoveryResult.complete;
+      if (!discoveryComplete) {
+        stats.pausedForTimeLimit = true;
+        if (!dryRun) {
+          saveResumeState_(props, {
+            phase: 'discovery',
+            items: workItems,
+            folderQueue: discoveryResult.folderQueue,
+            queueIndex: discoveryResult.queueIndex,
+            resultsFolderIndex: discoveryResult.resultsFolderIndex,
+            seenDestPaths: discoveryResult.seenDestPaths,
+            savedAt: new Date().toISOString()
+          });
+          scheduleResumeTrigger_(props);
+        }
+        Logger.log(
+          'Time limit approached during Drive scan (resumed). ' +
+          'Progress: ' + discoveryResult.queueIndex + '/' + discoveryResult.folderQueue.length +
+          ' folders. Saved and scheduled retry.'
+        );
+        return stats;
+      }
+      Logger.log('Resumed Drive scan completed. Discovered ' + workItems.length + ' approved candidate file(s).');
+    } else if (resumeState && Array.isArray(resumeState.items)) {
+      // Legacy resume state (upload/metadata phase only) - use as-is.
       workItems = resumeState.items;
       cursorIndex = resumeState.nextIndex || 0;
+      discoveryComplete = true;
       Logger.log('Resuming previous run at item ' + cursorIndex + ' of ' + workItems.length + '.');
     } else {
-      workItems = discoverApprovedWorkItems_(rules, startMs);
-      if (workItems === null) {
+      // Fresh run: start discovery from scratch.
+      var discoveryResult = discoverApprovedWorkItemsResumable_(rules, startMs, null);
+      workItems = discoveryResult.items;
+      discoveryComplete = discoveryResult.complete;
+      if (!discoveryComplete) {
         stats.pausedForTimeLimit = true;
-        if (!dryRun) scheduleResumeTrigger_(props);
-        Logger.log('Time limit approached during Drive scan. Scheduled retry.');
+        if (!dryRun) {
+          saveResumeState_(props, {
+            phase: 'discovery',
+            items: workItems,
+            folderQueue: discoveryResult.folderQueue,
+            queueIndex: discoveryResult.queueIndex,
+            resultsFolderIndex: discoveryResult.resultsFolderIndex,
+            seenDestPaths: discoveryResult.seenDestPaths,
+            savedAt: new Date().toISOString()
+          });
+          scheduleResumeTrigger_(props);
+        }
+        Logger.log(
+          'Time limit approached during initial Drive scan. ' +
+          'Progress: ' + discoveryResult.queueIndex + '/' + discoveryResult.folderQueue.length +
+          ' folders. Saved progress and scheduled resume.'
+        );
         return stats;
       }
       Logger.log('Discovered ' + workItems.length + ' approved candidate file(s) in Drive.');
     }
+
 
     // Collect all zone building candidates across the full queue.
     var zoneModelCandidates = {};
@@ -539,11 +650,14 @@ function runSync_(options) {
       }
     }
 
+
+    // UPLOAD PHASE: iterate through workItems from cursorIndex.
     for (var i = cursorIndex; i < workItems.length; i++) {
       if (isTimeAlmostUp_(startMs)) {
         stats.pausedForTimeLimit = true;
         if (!dryRun) {
           saveResumeState_(props, {
+            phase: 'upload',
             items: workItems,
             nextIndex: i,
             savedAt: new Date().toISOString()
@@ -557,8 +671,10 @@ function runSync_(options) {
         return stats;
       }
 
+
       var item = workItems[i];
       var destPath = item.destPath;
+
 
       // Re-check live rejection rules even on resumed slices so newly rejected items never upload.
       if (isRejectedByRules_(rules, item.sourceFolder || '', item.fileName)) {
@@ -566,6 +682,7 @@ function runSync_(options) {
         Logger.log('SKIP (rejected by live docs/APPROVED-MODELS.md): ' + item.fileName);
         continue;
       }
+
 
       // Cross-branch, folder-agnostic dedup check.
       var existingMatch = findExistingGlb_(token, existingState, destPath, item.fileName);
@@ -577,12 +694,14 @@ function runSync_(options) {
         continue;
       }
 
+
       var blob = loadWorkItemBlob_(item);
       if (!blob) {
         stats.errors++;
         Logger.log('ERROR: Could not read Drive file for ' + destPath + ' (fileId=' + item.fileId + ')');
         continue;
       }
+
 
       var bytes = blob.getBytes();
       if (bytes.length > CONFIG.MAX_FILE_BYTES) {
@@ -594,12 +713,14 @@ function runSync_(options) {
         continue;
       }
 
+
       if (dryRun) {
         Logger.log('[DRY RUN] Would upload GLB: ' + destPath + ' (' + bytes.length + ' bytes)');
         stats.uploadedGlbs++;
         markUploadedGlb_(existingState, destPath, item.fileName);
         continue;
       }
+
 
       var base64Content = Utilities.base64Encode(bytes);
       var ok = putFileToGitHub_(
@@ -617,6 +738,7 @@ function runSync_(options) {
       }
     }
 
+
     // 5. Write <id>.model.json description files for approved zone buildings
     //    (only if not already on ANY dedup branch and both near & far GLBs exist on drive/models).
     var modelKeys = Object.keys(zoneModelCandidates);
@@ -625,8 +747,10 @@ function runSync_(options) {
         stats.pausedForTimeLimit = true;
         if (!dryRun) {
           saveResumeState_(props, {
+            phase: 'metadata',
             items: workItems,
             nextIndex: workItems.length,
+            metaIndex: m,
             savedAt: new Date().toISOString()
           });
           scheduleResumeTrigger_(props);
@@ -635,22 +759,27 @@ function runSync_(options) {
         return stats;
       }
 
+
       var cand = zoneModelCandidates[modelKeys[m]];
       var metaFileName = cand.modelId + '.model.json';
       var metaPath = cand.folderPath + '/' + metaFileName;
+
 
       if (isRejectedByRules_(rules, '', cand.modelId + '_near.glb')) {
         continue;
       }
 
+
       if (findExistingMeta_(token, existingState, metaPath, metaFileName)) {
         continue;
       }
+
 
       var nearPath = cand.folderPath + '/' + cand.modelId + '_near.glb';
       var farPath = cand.folderPath + '/' + cand.modelId + '_far.glb';
       var hasNear = pathExistsOnTargetBranch_(token, existingState, nearPath);
       var hasFar = pathExistsOnTargetBranch_(token, existingState, farPath);
+
 
       if (!hasNear || !hasFar) {
         // Do not emit an orphaned .model.json if GLBs were skipped (already on another branch)
@@ -666,8 +795,10 @@ function runSync_(options) {
         continue;
       }
 
+
       validateCatalogueJson_(cand.catalogue);
       var jsonText = JSON.stringify(cand.catalogue, null, 2) + '\n';
+
 
       if (dryRun) {
         Logger.log('[DRY RUN] Would create catalogue file: ' + metaPath + ' -> ' + JSON.stringify(cand.catalogue));
@@ -675,6 +806,7 @@ function runSync_(options) {
         markUploadedMeta_(existingState, metaPath, metaFileName);
         continue;
       }
+
 
       var metaBase64 = Utilities.base64Encode(Utilities.newBlob(jsonText, 'application/json').getBytes());
       var metaOk = putFileToGitHub_(
@@ -692,11 +824,13 @@ function runSync_(options) {
       }
     }
 
+
     // Completed full pass cleanly — clear resume state and any one-shot resume trigger.
     if (!dryRun) {
       clearResumeState_(props);
       cleanupOneShotResumeTriggers_(props);
     }
+
 
     Logger.log('Sync complete: ' + JSON.stringify(stats));
     return stats;
@@ -705,9 +839,436 @@ function runSync_(options) {
   }
 }
 
+
+// ============================================================================
+// PENDING VERDICTS SYNC (Drive "PENDING VERDICTS" -> gemini/verdicts)
+// ============================================================================
+
+
+/**
+ * Reads Drive doc "PENDING VERDICTS" (inside "Syncity queue") and appends any
+ * valid APPROVE:/REJECT: lines not yet in docs/APPROVED-MODELS.md on
+ * gemini/verdicts, in a single commit. Never removes or modifies existing lines.
+ */
+function syncPendingVerdicts_(token, dryRun) {
+  assertNotMainBranch_(CONFIG.VERDICTS_BRANCH);
+
+
+  var pendingText = readPendingVerdictsDocText_();
+  if (pendingText === null) {
+    Logger.log(
+      'Pending verdicts sync: "' + CONFIG.PENDING_VERDICTS_DOC_NAME +
+      '" not found in "' + CONFIG.DRIVE_QUEUE_FOLDER_NAME + '". Continuing with normal copy.'
+    );
+    return { added: 0, skippedUnparsed: 0, failed: false };
+  }
+
+
+  var existingFile = fetchRepoTextFileWithSha_(
+    token,
+    CONFIG.APPROVAL_DOC_PATH,
+    CONFIG.VERDICTS_BRANCH,
+    true
+  );
+  if (!existingFile) {
+    Logger.log(
+      'WARNING: Pending verdicts sync: "' + CONFIG.APPROVAL_DOC_PATH +
+      '" not found on branch "' + CONFIG.VERDICTS_BRANCH + '" (404). Continuing with normal copy.'
+    );
+    return { added: 0, skippedUnparsed: 0, failed: true };
+  }
+
+
+  var plan = computePendingVerdictAdditions_(pendingText, existingFile.text);
+
+
+  for (var u = 0; u < plan.skippedUnparsed.length; u++) {
+    var bad = plan.skippedUnparsed[u];
+    Logger.log(
+      'Pending verdicts SKIP (line ' + bad.lineNumber + ', ' + bad.reason + '): ' +
+      truncateForLog_(bad.text, 160)
+    );
+  }
+
+
+  if (plan.linesToAdd.length === 0) {
+    Logger.log(
+      'Pending verdicts sync: 0 new line(s) to add to ' + CONFIG.APPROVAL_DOC_PATH +
+      ' on ' + CONFIG.VERDICTS_BRANCH + ' (' + plan.skippedExisting +
+      ' already present, ' + plan.skippedUnparsed.length + ' skipped/ununderstood).'
+    );
+    return { added: 0, skippedUnparsed: plan.skippedUnparsed.length, failed: false };
+  }
+
+
+  if (dryRun) {
+    Logger.log(
+      '[DRY RUN] Pending verdicts sync: would commit ' + plan.linesToAdd.length +
+      ' new line(s) (' + plan.approveAdded + ' APPROVE, ' + plan.rejectAdded +
+      ' REJECT) to ' + CONFIG.APPROVAL_DOC_PATH + ' on ' + CONFIG.VERDICTS_BRANCH +
+      ' in one commit (' + plan.skippedExisting + ' already present, ' +
+      plan.skippedUnparsed.length + ' skipped/ununderstood).'
+    );
+    return { added: plan.linesToAdd.length, skippedUnparsed: plan.skippedUnparsed.length, failed: false };
+  }
+
+
+  var updatedText = appendPendingVerdictLines_(existingFile.text, plan.linesToAdd);
+  if (existingFile.text.length > 0 && updatedText.indexOf(existingFile.text) !== 0) {
+    throw new Error('SAFETY STOP: Refusing to modify existing lines in ' + CONFIG.APPROVAL_DOC_PATH + '.');
+  }
+
+
+  var commitMsg =
+    'Sync ' + plan.linesToAdd.length + ' pending verdict(s) from Drive ' +
+    CONFIG.PENDING_VERDICTS_DOC_NAME + ' (' + plan.approveAdded +
+    ' approve, ' + plan.rejectAdded + ' reject)';
+
+
+  updateRepoTextFile_(
+    token,
+    CONFIG.APPROVAL_DOC_PATH,
+    CONFIG.VERDICTS_BRANCH,
+    existingFile.sha,
+    updatedText,
+    commitMsg
+  );
+
+
+  Logger.log(
+    'Pending verdicts sync: committed ' + plan.linesToAdd.length +
+    ' new line(s) (' + plan.approveAdded + ' APPROVE, ' + plan.rejectAdded +
+    ' REJECT) to ' + CONFIG.APPROVAL_DOC_PATH + ' on ' + CONFIG.VERDICTS_BRANCH +
+    ' in one commit (' + plan.skippedExisting + ' already present, ' +
+    plan.skippedUnparsed.length + ' skipped/ununderstood).'
+  );
+
+
+  return { added: plan.linesToAdd.length, skippedUnparsed: plan.skippedUnparsed.length, failed: false };
+}
+
+
+function readPendingVerdictsDocText_() {
+  var queueFolder = findQueueFolder_();
+  var files = queueFolder.getFilesByName(CONFIG.PENDING_VERDICTS_DOC_NAME);
+  if (!files.hasNext()) {
+    return null;
+  }
+  var file = files.next();
+  if (file.getMimeType() === MimeType.GOOGLE_DOCS) {
+    var exportUrl =
+      'https://www.googleapis.com/drive/v3/files/' +
+      encodeURIComponent(file.getId()) +
+      '/export?mimeType=text%2Fplain';
+    var resp = UrlFetchApp.fetch(exportUrl, {
+      method: 'get',
+      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
+      muteHttpExceptions: true
+    });
+    var code = resp.getResponseCode();
+    if (code < 200 || code >= 300) {
+      throw new Error('Drive export of "' + CONFIG.PENDING_VERDICTS_DOC_NAME + '" failed (HTTP ' + code + ').');
+    }
+    return resp.getContentText('UTF-8').replace(/^\uFEFF/, '');
+  }
+  return file.getBlob().getDataAsString('UTF-8').replace(/^\uFEFF/, '');
+}
+
+
+/**
+ * Pure planner: compares Drive PENDING VERDICTS text against existing
+ * docs/APPROVED-MODELS.md text and returns only the canonical lines to append.
+ *
+ * Rules:
+ * - Accepts lines with or without a leading dash/bullet, and names with escaped underscores.
+ * - Never removes or alters existing lines.
+ * - A later REJECT of the same name wins (both within PENDING VERDICTS and over an
+ *   existing APPROVE in docs/APPROVED-MODELS.md).
+ * - Never invents a verdict or missing folder/catalogue metadata.
+ * - Skips and records any line it cannot understand.
+ */
+function computePendingVerdictAdditions_(pendingText, existingDocText) {
+  var existingSets = collectExistingVerdictKeys_(existingDocText);
+  var pendingLines = String(pendingText || '').split(/\r?\n/);
+
+
+  var pendingByKey = {};
+  var pendingOrder = [];
+  var skippedUnparsed = [];
+
+
+  for (var i = 0; i < pendingLines.length; i++) {
+    var trimmed = pendingLines[i].trim();
+    if (!trimmed) continue;
+
+
+    // Strip optional leading bullet (-, *, bullet dot, en/em dash) + spaces.
+    var stripped = trimmed.replace(/^[-*\u2022\u2013\u2014]\s+/, '').trim();
+    var verdictMatch = stripped.match(/^(APPROVE|REJECT)\s*:\s*(.*)$/i);
+
+
+    if (!verdictMatch) {
+      if (isIgnorablePendingHeading_(stripped)) {
+        continue;
+      }
+      skippedUnparsed.push({
+        lineNumber: i + 1,
+        text: trimmed,
+        reason: 'not an APPROVE or REJECT line'
+      });
+      continue;
+    }
+
+
+    var parsed = parsePendingVerdictLine_(verdictMatch[1].toUpperCase(), verdictMatch[2]);
+    if (!parsed.ok) {
+      skippedUnparsed.push({
+        lineNumber: i + 1,
+        text: trimmed,
+        reason: parsed.reason
+      });
+      continue;
+    }
+
+
+    var key = parsed.key;
+    if (!pendingByKey[key]) {
+      pendingByKey[key] = parsed;
+      pendingOrder.push(key);
+    } else if (parsed.type === 'REJECT') {
+      // A later REJECT of the same name always wins.
+      pendingByKey[key] = parsed;
+    }
+    // If an earlier REJECT exists and a later APPROVE appears, keep REJECT
+    // (REJECT always wins in Code.gs). If duplicate APPROVE, keep first.
+  }
+
+
+  var linesToAdd = [];
+  var approveAdded = 0;
+  var rejectAdded = 0;
+  var skippedExisting = 0;
+
+
+  for (var k = 0; k < pendingOrder.length; k++) {
+    var entry = pendingByKey[pendingOrder[k]];
+    if (entry.type === 'APPROVE') {
+      if (existingSets.approved[entry.key] || existingSets.rejected[entry.key]) {
+        skippedExisting++;
+        continue;
+      }
+      linesToAdd.push(entry.line);
+      approveAdded++;
+    } else if (entry.type === 'REJECT') {
+      if (existingSets.rejected[entry.key]) {
+        skippedExisting++;
+        continue;
+      }
+      // Even if existingSets.approved[entry.key] is true, append REJECT so it wins
+      // without removing or changing the existing APPROVE line.
+      linesToAdd.push(entry.line);
+      rejectAdded++;
+    }
+  }
+
+
+  return {
+    linesToAdd: linesToAdd,
+    approveAdded: approveAdded,
+    rejectAdded: rejectAdded,
+    skippedExisting: skippedExisting,
+    skippedUnparsed: skippedUnparsed
+  };
+}
+
+
+function collectExistingVerdictKeys_(existingDocText) {
+  var approved = {};
+  var rejected = {};
+  var lines = String(existingDocText || '').split(/\r?\n/);
+
+
+  for (var i = 0; i < lines.length; i++) {
+    var trimmed = lines[i].trim();
+    if (!trimmed) continue;
+
+
+    var stripped = trimmed.replace(/^[-*\u2022\u2013\u2014]\s+/, '').trim();
+    var m = stripped.match(/^(APPROVE|REJECT)\s*:\s*(.+)$/i);
+    if (!m) continue;
+
+
+    var kind = m[1].toUpperCase();
+    var pattern = unescapeMarkdownToken_(stripTicks_(m[2].split('|')[0]));
+    if (!pattern) continue;
+
+
+    var key = pattern.toLowerCase();
+    if (kind === 'APPROVE') {
+      approved[key] = true;
+    } else if (kind === 'REJECT') {
+      rejected[key] = true;
+    }
+  }
+
+
+  return { approved: approved, rejected: rejected };
+}
+
+
+function isIgnorablePendingHeading_(line) {
+  if (/^#{1,6}\s+/.test(line)) return true;
+  if (/^Batch\s+\d+\b/i.test(line)) return true;
+  if (/^(?:Safar'?s|Pending)\s+verdicts\b/i.test(line)) return true;
+  return false;
+}
+
+
+function parsePendingVerdictLine_(verdictType, body) {
+  var parts = String(body || '').split('|');
+  var pattern = unescapeMarkdownToken_(stripTicks_(parts[0]));
+
+
+  if (!pattern || !/^[a-z0-9][a-z0-9_.*-]*$/i.test(pattern)) {
+    return { ok: false, reason: 'missing or invalid model name' };
+  }
+
+
+  if (verdictType === 'REJECT') {
+    var extraNotes = [];
+    for (var r = 1; r < parts.length; r++) {
+      var noteSeg = unescapeMarkdownToken_(parts[r].trim());
+      if (noteSeg) extraNotes.push(noteSeg);
+    }
+    var rejectLine = '- REJECT: ' + pattern + (extraNotes.length ? ' | ' + extraNotes.join(' | ') : '');
+    return {
+      ok: true,
+      type: 'REJECT',
+      key: pattern.toLowerCase(),
+      pattern: pattern,
+      line: rejectLine
+    };
+  }
+
+
+  // APPROVE: require explicit valid folder and explicit valid catalogue (none or valid JSON).
+  var category = null;
+  var hasCatalogue = false;
+  var catalogueStr = null;
+  var excludePatterns = [];
+  var driveFolder = null;
+
+
+  for (var i = 1; i < parts.length; i++) {
+    var seg = parts[i].trim();
+    if (!seg) continue;
+    var colonIdx = seg.indexOf(':');
+    if (colonIdx === -1) {
+      return { ok: false, reason: 'unrecognized segment "' + seg + '"' };
+    }
+
+
+    var key = seg.slice(0, colonIdx).trim().toLowerCase();
+    var val = stripTicks_(seg.slice(colonIdx + 1));
+
+
+    if (key === 'folder' || key === 'category') {
+      category = unescapeMarkdownToken_(val).toLowerCase();
+    } else if (key === 'catalogue' || key === 'catalog') {
+      hasCatalogue = true;
+      if (!val) {
+        return { ok: false, reason: 'empty catalogue value' };
+      }
+      if (/^none$/i.test(val) || /^null$/i.test(val)) {
+        catalogueStr = 'none';
+      } else {
+        try {
+          var parsedCat = JSON.parse(unescapeMarkdownJson_(val));
+          validateCatalogueJson_(parsedCat);
+          catalogueStr = JSON.stringify(parsedCat);
+        } catch (e) {
+          return { ok: false, reason: 'invalid catalogue JSON (' + e.message + ')' };
+        }
+      }
+    } else if (key === 'exclude') {
+      var exList = val.split(',');
+      for (var eIdx = 0; eIdx < exList.length; eIdx++) {
+        var ex = unescapeMarkdownToken_(stripTicks_(exList[eIdx]));
+        if (ex) excludePatterns.push(ex);
+      }
+    } else if (key === 'drive_folder') {
+      driveFolder = unescapeMarkdownToken_(val);
+    } else {
+      return { ok: false, reason: 'unknown field "' + key + '"' };
+    }
+  }
+
+
+  if (!category || !/^[a-z0-9_-]+$/.test(category)) {
+    return { ok: false, reason: 'missing or invalid folder' };
+  }
+  if (!hasCatalogue || !catalogueStr) {
+    return { ok: false, reason: 'missing catalogue field' };
+  }
+
+
+  var approveLine = '- APPROVE: ' + pattern + ' | folder: ' + category + ' | catalogue: ' + catalogueStr;
+  if (excludePatterns.length > 0) {
+    approveLine += ' | exclude: ' + excludePatterns.join(', ');
+  }
+  if (driveFolder) {
+    approveLine += ' | drive_folder: ' + driveFolder;
+  }
+
+
+  return {
+    ok: true,
+    type: 'APPROVE',
+    key: pattern.toLowerCase(),
+    pattern: pattern,
+    line: approveLine
+  };
+}
+
+
+function appendPendingVerdictLines_(existingText, linesToAdd) {
+  var base = String(existingText || '');
+  var sep = '';
+  if (base.length > 0) {
+    if (base.slice(-2) === '\n\n') {
+      sep = '';
+    } else if (base.slice(-1) === '\n') {
+      sep = '\n';
+    } else {
+      sep = '\n\n';
+    }
+  }
+  var dateStr = new Date().toISOString().slice(0, 10);
+  var header = '## Pending verdicts synced from Drive (' + dateStr + ')\n\n';
+  return base + sep + header + linesToAdd.join('\n') + '\n';
+}
+
+
+function truncateForLog_(str, maxLen) {
+  var s = String(str || '');
+  if (s.length <= maxLen) return s;
+  return s.slice(0, maxLen) + '...';
+}
+
+
+function redactToken_(message, token) {
+  var text = String(message || '');
+  if (token && text.indexOf(token) !== -1) {
+    return text.split(token).join('[REDACTED]');
+  }
+  return text;
+}
+
+
 // ============================================================================
 // LIVE APPROVAL DOCUMENT FETCHER & PARSER (docs/APPROVED-MODELS.md)
 // ============================================================================
+
 
 /**
  * Fetches docs/APPROVED-MODELS.md from every configured branch (main + optional
@@ -717,6 +1278,7 @@ function runSync_(options) {
 function loadLiveApprovalRules_(token) {
   var docs = [];
   var sourcesRead = [];
+
 
   for (var i = 0; i < CONFIG.APPROVAL_SOURCES.length; i++) {
     var src = CONFIG.APPROVAL_SOURCES[i];
@@ -729,10 +1291,12 @@ function loadLiveApprovalRules_(token) {
     }
   }
 
+
   var parsed = parseApprovalDocuments_(docs);
   parsed.sourcesRead = sourcesRead;
   return parsed;
 }
+
 
 /**
  * Pure parser for one or more docs/APPROVED-MODELS.md texts (ordered: main first,
@@ -752,21 +1316,25 @@ function parseApprovalDocuments_(docs) {
   var approvedProseLines = [];
   var rejectedProseLines = [];
 
+
   for (var d = 0; d < docs.length; d++) {
     var text = String(docs[d].text || '');
     var lines = text.split(/\r?\n/);
     var inRejectedSection = false;
+
 
     for (var i = 0; i < lines.length; i++) {
       var rawLine = lines[i];
       var trimmed = rawLine.trim();
       if (!trimmed) continue;
 
+
       // Track markdown headings for legacy prose sections.
       if (/^#{1,6}\s+/.test(trimmed)) {
         inRejectedSection = /(rejected|failed|not approved|do not import)/i.test(trimmed);
         continue;
       }
+
 
       // 1. Structured machine-readable APPROVE line
       var approveMatch = trimmed.match(/^(?:[-*]\s+)?APPROVE\s*:\s*(.+)$/i);
@@ -782,6 +1350,7 @@ function parseApprovalDocuments_(docs) {
         continue;
       }
 
+
       // 2. Structured machine-readable REJECT line
       var rejectMatch = trimmed.match(/^(?:[-*]\s+)?REJECT\s*:\s*(.+)$/i);
       if (rejectMatch) {
@@ -791,6 +1360,7 @@ function parseApprovalDocuments_(docs) {
         }
         continue;
       }
+
 
       // 3. Legacy prose lines (28-29 Dec format)
       var isRejectedLead = /^(?:[-*]\s+)?(rejected|failed|not approved|do not import)\b/i.test(trimmed);
@@ -802,8 +1372,10 @@ function parseApprovalDocuments_(docs) {
     }
   }
 
+
   var approvedProse = approvedProseLines.join('\n');
   var rejectedProse = rejectedProseLines.join('\n');
+
 
   // Activate legacy prose approvals ONLY when actually present in live approved prose.
   for (var c = 0; c < LEGACY_PROSE_CATALOG.length; c++) {
@@ -832,6 +1404,7 @@ function parseApprovalDocuments_(docs) {
     }
   }
 
+
   // Activate legacy prose rejections ONLY when present in live rejected prose.
   for (var r = 0; r < LEGACY_PROSE_REJECTIONS.length; r++) {
     var rej = LEGACY_PROSE_REJECTIONS[r];
@@ -847,28 +1420,49 @@ function parseApprovalDocuments_(docs) {
     }
   }
 
+
   return {
     approveRules: approveRules,
     rejectRules: rejectRules
   };
 }
 
+
 function stripTicks_(str) {
   return String(str || '').trim().replace(/^`+|`+$/g, '').trim();
 }
 
+
+function unescapeMarkdownToken_(str) {
+  return String(str || '')
+    .replace(/\\_/g, '_')
+    .replace(/\\\*/g, '*');
+}
+
+
+function unescapeMarkdownJson_(str) {
+  return String(str || '')
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/\\_/g, '_')
+    .replace(/\\\[/g, '[')
+    .replace(/\\\]/g, ']');
+}
+
+
 function parseStructuredApproveLine_(body) {
   var parts = body.split('|');
-  var pattern = stripTicks_(parts[0]);
+  var pattern = unescapeMarkdownToken_(stripTicks_(parts[0]));
   if (!pattern) {
     Logger.log('WARNING: Ignoring empty APPROVE line.');
     return null;
   }
 
+
   var category = null;
   var catalogue = null;
   var excludePatterns = [];
   var folderMatchPattern = null;
+
 
   for (var i = 1; i < parts.length; i++) {
     var seg = parts[i].trim();
@@ -876,17 +1470,19 @@ function parseStructuredApproveLine_(body) {
     var colonIdx = seg.indexOf(':');
     if (colonIdx === -1) continue;
 
+
     var key = seg.slice(0, colonIdx).trim().toLowerCase();
     var val = stripTicks_(seg.slice(colonIdx + 1));
 
+
     if (key === 'folder' || key === 'category') {
-      category = val.toLowerCase();
+      category = unescapeMarkdownToken_(val).toLowerCase();
     } else if (key === 'catalogue' || key === 'catalog') {
       if (!val || /^none$/i.test(val) || /^null$/i.test(val)) {
         catalogue = null;
       } else {
         try {
-          var parsedCat = JSON.parse(val);
+          var parsedCat = JSON.parse(unescapeMarkdownJson_(val));
           validateCatalogueJson_(parsedCat);
           catalogue = parsedCat;
         } catch (e) {
@@ -897,18 +1493,20 @@ function parseStructuredApproveLine_(body) {
     } else if (key === 'exclude') {
       var exList = val.split(',');
       for (var eIdx = 0; eIdx < exList.length; eIdx++) {
-        var ex = stripTicks_(exList[eIdx]);
+        var ex = unescapeMarkdownToken_(stripTicks_(exList[eIdx]));
         if (ex) excludePatterns.push(ex);
       }
     } else if (key === 'drive_folder') {
-      folderMatchPattern = val;
+      folderMatchPattern = unescapeMarkdownToken_(val);
     }
   }
+
 
   if (!category || !/^[a-z0-9_-]+$/.test(category)) {
     Logger.log('WARNING: Ignoring APPROVE "' + pattern + '" due to missing/invalid folder: "' + category + '".');
     return null;
   }
+
 
   var fileMatch = globPatternToGlbRegex_(pattern);
   var excludeFileMatch = null;
@@ -919,8 +1517,10 @@ function parseStructuredApproveLine_(body) {
     excludeFileMatch = new RegExp('(' + exParts.join('|') + ')', 'i');
   }
 
+
   var folderMatch = folderMatchPattern ? globPatternToFolderRegex_(folderMatchPattern) : null;
   var zipHints = deriveZipHintsFromPattern_(pattern);
+
 
   return {
     id: pattern.toLowerCase(),
@@ -934,10 +1534,12 @@ function parseStructuredApproveLine_(body) {
   };
 }
 
+
 function parseStructuredRejectLine_(body) {
   // Allow optional "| reason: ..." trailing notes after the rejected pattern.
-  var pattern = stripTicks_(body.split('|')[0]);
+  var pattern = unescapeMarkdownToken_(stripTicks_(body.split('|')[0]));
   if (!pattern) return null;
+
 
   if (pattern.indexOf('*') !== -1) {
     var globRe = new RegExp('^' + escapeRegex_(pattern).replace(/\\\*/g, '.*') + '$', 'i');
@@ -954,8 +1556,10 @@ function parseStructuredRejectLine_(body) {
     };
   }
 
+
   return buildStemRejectRule_(pattern);
 }
+
 
 /**
  * Exact-stem reject rule (no wildcard): rejecting "mid_rise_apartments_v3" blocks
@@ -980,16 +1584,19 @@ function buildStemRejectRule_(exactName) {
   };
 }
 
+
 function globPatternToGlbRegex_(pattern) {
   var clean = pattern.replace(/\.glb$/i, '').replace(/_(near|mid|far)$/i, '');
   var escaped = escapeRegex_(clean).replace(/\\\*/g, '[a-z0-9_-]*');
   return new RegExp('^' + escaped + '_(near|mid|far)\\.glb$', 'i');
 }
 
+
 function globPatternToFolderRegex_(pattern) {
   var escaped = escapeRegex_(pattern).replace(/\\\*/g, '.*');
   return new RegExp('^' + escaped + '$', 'i');
 }
+
 
 function deriveZipHintsFromPattern_(pattern) {
   var clean = pattern.replace(/\.glb$/i, '').replace(/_(near|mid|far)$/i, '');
@@ -1007,47 +1614,214 @@ function deriveZipHintsFromPattern_(pattern) {
   return hints;
 }
 
+
 function escapeRegex_(str) {
   return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
+
 
 function extractModelStem_(fileName) {
   var m = String(fileName || '').match(/^(.+)_(near|mid|far)\.glb$/i);
   return m ? m[1] : null;
 }
 
+
 // ============================================================================
-// DRIVE DISCOVERY & RULE MATCHING
+// DRIVE DISCOVERY & RULE MATCHING (RESUMABLE)
 // ============================================================================
 
-function discoverApprovedWorkItems_(rules, startMs) {
+
+/**
+ * Resumable discovery of approved Drive items.
+ * Uses an explicit folder queue (breadth-first) that can be serialized and
+ * resumed across multiple 4.5-minute runs.
+ *
+ * @param {Object} rules - Parsed approval/rejection rules.
+ * @param {number} startMs - Run start timestamp (for time limit checks).
+ * @param {Object|null} resumeScanState - Previous scan state to resume, or null for fresh start.
+ * @return {Object} { items: Array, folderQueue: Array, queueIndex: number, resultsFolderIndex: number, seenDestPaths: Object, complete: boolean }
+ */
+function discoverApprovedWorkItemsResumable_(rules, startMs, resumeScanState) {
   var queueFolder = findQueueFolder_();
   var items = [];
   var seenDestPaths = {};
+  var folderQueue = [];
+  var queueIndex = 0;
+  var resultsFolderIndex = 0;
 
-  for (var i = 0; i < CONFIG.DRIVE_RESULTS_FOLDERS.length; i++) {
-    var resultsName = CONFIG.DRIVE_RESULTS_FOLDERS[i];
-    var folders = queueFolder.getFoldersByName(resultsName);
-    while (folders.hasNext()) {
-      var resultsFolder = folders.next();
-      var ok = scanFolderRecursive_(resultsFolder, '', rules, items, seenDestPaths, startMs);
-      if (!ok) return null;
+
+  if (resumeScanState) {
+    // Resume from saved state.
+    items = resumeScanState.items || [];
+    seenDestPaths = resumeScanState.seenDestPaths || {};
+    folderQueue = resumeScanState.folderQueue || [];
+    queueIndex = resumeScanState.queueIndex || 0;
+    resultsFolderIndex = resumeScanState.resultsFolderIndex || 0;
+    Logger.log('Resuming Drive scan at folder ' + queueIndex + ' of ' + folderQueue.length + '.');
+  } else {
+    // Fresh start: build initial folder queue with the top-level Results folders.
+    for (var i = 0; i < CONFIG.DRIVE_RESULTS_FOLDERS.length; i++) {
+      var resultsName = CONFIG.DRIVE_RESULTS_FOLDERS[i];
+      var folders = queueFolder.getFoldersByName(resultsName);
+      while (folders.hasNext()) {
+        var resultsFolder = folders.next();
+        folderQueue.push({
+          folderId: resultsFolder.getId(),
+          folderName: resultsFolder.getName(),
+          relFolderName: resultsFolder.getName()
+        });
+      }
     }
+    Logger.log('Starting fresh Drive scan. Queue has ' + folderQueue.length + ' top-level Results folder(s).');
   }
 
-  // Deterministic order so resume cursor stays stable.
+
+  // Process folder queue breadth-first.
+  while (queueIndex < folderQueue.length) {
+    if (isTimeAlmostUp_(startMs)) {
+      // Time's up - save progress and return partial results.
+      return {
+        items: items,
+        folderQueue: folderQueue,
+        queueIndex: queueIndex,
+        resultsFolderIndex: resultsFolderIndex,
+        seenDestPaths: seenDestPaths,
+        complete: false
+      };
+    }
+
+
+    var folderInfo = folderQueue[queueIndex];
+    var folder = DriveApp.getFolderById(folderInfo.folderId);
+    var relFolderName = folderInfo.relFolderName;
+
+
+    // 1. Scan files in this folder.
+    var files = folder.getFiles();
+    while (files.hasNext()) {
+      if (isTimeAlmostUp_(startMs)) {
+        return {
+          items: items,
+          folderQueue: folderQueue,
+          queueIndex: queueIndex,
+          resultsFolderIndex: resultsFolderIndex,
+          seenDestPaths: seenDestPaths,
+          complete: false
+        };
+      }
+      var file = files.next();
+      var fileName = file.getName();
+
+
+      if (/\.glb$/i.test(fileName)) {
+        var rule = matchApprovedRule_(rules, relFolderName, fileName);
+        if (rule) {
+          addWorkItem_(items, seenDestPaths, {
+            sourceType: 'file',
+            sourceFolder: relFolderName,
+            fileId: file.getId(),
+            zipEntryName: null,
+            fileName: fileName,
+            category: rule.category,
+            catalogue: rule.catalogue,
+            destPath: CONFIG.DEST_ROOT + '/' + rule.category + '/' + fileName
+          });
+        }
+      } else if (/\.zip$/i.test(fileName)) {
+        if (isRejectedByRules_(rules, relFolderName, fileName)) continue;
+        if (!zipMayContainApproved_(rules, relFolderName, fileName)) continue;
+
+
+        try {
+          var unzipped = Utilities.unzip(file.getBlob());
+          for (var z = 0; z < unzipped.length; z++) {
+            var entryBlob = unzipped[z];
+            var entryPath = entryBlob.getName();
+            var baseName = entryPath.split('/').pop();
+            if (!/\.glb$/i.test(baseName)) continue;
+
+
+            var zipRule = matchApprovedRule_(rules, relFolderName, baseName);
+            if (zipRule) {
+              addWorkItem_(items, seenDestPaths, {
+                sourceType: 'zip',
+                sourceFolder: relFolderName,
+                fileId: file.getId(),
+                zipEntryName: entryPath,
+                fileName: baseName,
+                category: zipRule.category,
+                catalogue: zipRule.catalogue,
+                destPath: CONFIG.DEST_ROOT + '/' + zipRule.category + '/' + baseName
+              });
+            }
+          }
+        } catch (e) {
+          Logger.log('WARNING: Could not inspect zip "' + fileName + '": ' + e.message);
+        }
+      }
+    }
+
+
+    // 2. Add subfolders to queue for later processing.
+    var subFolders = folder.getFolders();
+    while (subFolders.hasNext()) {
+      if (isTimeAlmostUp_(startMs)) {
+        return {
+          items: items,
+          folderQueue: folderQueue,
+          queueIndex: queueIndex,
+          resultsFolderIndex: resultsFolderIndex,
+          seenDestPaths: seenDestPaths,
+          complete: false
+        };
+      }
+      var sub = subFolders.next();
+      var subFolderName = sub.getName();
+      if (isRejectedByRules_(rules, subFolderName, '')) continue;
+      folderQueue.push({
+        folderId: sub.getId(),
+        folderName: subFolderName,
+        relFolderName: subFolderName
+      });
+    }
+
+
+    queueIndex++;
+  }
+
+
+  // All folders processed - discovery complete.
+  // Deterministic order so resume cursor stays stable for upload phase.
   items.sort(function (a, b) {
     return a.destPath < b.destPath ? -1 : (a.destPath > b.destPath ? 1 : 0);
   });
 
-  return items;
+
+  return {
+    items: items,
+    folderQueue: folderQueue,
+    queueIndex: queueIndex,
+    resultsFolderIndex: resultsFolderIndex,
+    seenDestPaths: seenDestPaths,
+    complete: true
+  };
 }
+
+
+// Legacy non-resumable function kept for reference/compatibility (not used).
+function discoverApprovedWorkItems_(rules, startMs) {
+  var result = discoverApprovedWorkItemsResumable_(rules, startMs, null);
+  if (!result.complete) return null;
+  return result.items;
+}
+
 
 function findQueueFolder_() {
   var overrideId = PropertiesService.getScriptProperties().getProperty(CONFIG.PROP_QUEUE_FOLDER_ID);
   if (overrideId && overrideId.trim()) {
     return DriveApp.getFolderById(overrideId.trim());
   }
+
 
   var folders = DriveApp.getFoldersByName(CONFIG.DRIVE_QUEUE_FOLDER_NAME);
   if (!folders.hasNext()) {
@@ -1056,76 +1830,6 @@ function findQueueFolder_() {
   return folders.next();
 }
 
-function scanFolderRecursive_(folder, relFolderName, rules, items, seenDestPaths, startMs) {
-  if (isTimeAlmostUp_(startMs)) return false;
-
-  var folderName = relFolderName || folder.getName();
-
-  // 1. Inspect files directly inside this folder.
-  var files = folder.getFiles();
-  while (files.hasNext()) {
-    if (isTimeAlmostUp_(startMs)) return false;
-    var file = files.next();
-    var fileName = file.getName();
-
-    if (/\.glb$/i.test(fileName)) {
-      var rule = matchApprovedRule_(rules, folderName, fileName);
-      if (rule) {
-        addWorkItem_(items, seenDestPaths, {
-          sourceType: 'file',
-          sourceFolder: folderName,
-          fileId: file.getId(),
-          zipEntryName: null,
-          fileName: fileName,
-          category: rule.category,
-          catalogue: rule.catalogue,
-          destPath: CONFIG.DEST_ROOT + '/' + rule.category + '/' + fileName
-        });
-      }
-    } else if (/\.zip$/i.test(fileName)) {
-      if (isRejectedByRules_(rules, folderName, fileName)) continue;
-      if (!zipMayContainApproved_(rules, folderName, fileName)) continue;
-
-      try {
-        var unzipped = Utilities.unzip(file.getBlob());
-        for (var z = 0; z < unzipped.length; z++) {
-          var entryBlob = unzipped[z];
-          var entryPath = entryBlob.getName();
-          var baseName = entryPath.split('/').pop();
-          if (!/\.glb$/i.test(baseName)) continue;
-
-          var zipRule = matchApprovedRule_(rules, folderName, baseName);
-          if (zipRule) {
-            addWorkItem_(items, seenDestPaths, {
-              sourceType: 'zip',
-              sourceFolder: folderName,
-              fileId: file.getId(),
-              zipEntryName: entryPath,
-              fileName: baseName,
-              category: zipRule.category,
-              catalogue: zipRule.catalogue,
-              destPath: CONFIG.DEST_ROOT + '/' + zipRule.category + '/' + baseName
-            });
-          }
-        }
-      } catch (e) {
-        Logger.log('WARNING: Could not inspect zip "' + fileName + '": ' + e.message);
-      }
-    }
-  }
-
-  // 2. Recurse into subfolders.
-  var subFolders = folder.getFolders();
-  while (subFolders.hasNext()) {
-    if (isTimeAlmostUp_(startMs)) return false;
-    var sub = subFolders.next();
-    if (isRejectedByRules_(rules, sub.getName(), '')) continue;
-    var ok = scanFolderRecursive_(sub, sub.getName(), rules, items, seenDestPaths, startMs);
-    if (!ok) return false;
-  }
-
-  return true;
-}
 
 function isRejectedByRules_(rules, folderName, fileName) {
   for (var i = 0; i < rules.rejectRules.length; i++) {
@@ -1136,11 +1840,13 @@ function isRejectedByRules_(rules, folderName, fileName) {
   return false;
 }
 
+
 function matchApprovedRule_(rules, folderName, fileName) {
   // Reject rules ALWAYS win over approve rules.
   if (isRejectedByRules_(rules, folderName, fileName)) {
     return null;
   }
+
 
   for (var i = 0; i < rules.approveRules.length; i++) {
     var rule = rules.approveRules[i];
@@ -1158,9 +1864,11 @@ function matchApprovedRule_(rules, folderName, fileName) {
   return null;
 }
 
+
 function zipMayContainApproved_(rules, folderName, zipName) {
   if (isRejectedByRules_(rules, folderName, zipName)) return false;
   var combined = (folderName + '/' + zipName).toLowerCase();
+
 
   for (var i = 0; i < rules.approveRules.length; i++) {
     var hints = rules.approveRules[i].zipHints || [];
@@ -1173,11 +1881,13 @@ function zipMayContainApproved_(rules, folderName, zipName) {
   return false;
 }
 
+
 function addWorkItem_(items, seenDestPaths, item) {
   if (seenDestPaths[item.destPath]) return;
   seenDestPaths[item.destPath] = true;
   items.push(item);
 }
+
 
 function loadWorkItemBlob_(item) {
   try {
@@ -1199,6 +1909,7 @@ function loadWorkItemBlob_(item) {
   return null;
 }
 
+
 function registerZoneCandidate_(map, item) {
   var modelId = extractModelStem_(item.fileName);
   if (!modelId) return;
@@ -1212,6 +1923,7 @@ function registerZoneCandidate_(map, item) {
     };
   }
 }
+
 
 /**
  * Validates that a generated .model.json uses ONLY keys accepted by
@@ -1244,9 +1956,11 @@ function validateCatalogueJson_(obj) {
   }
 }
 
+
 // ============================================================================
 // GITHUB REST API HELPERS & CROSS-BRANCH DEDUPLICATION
 // ============================================================================
+
 
 function assertNotMainBranch_(branchName) {
   var normalized = String(branchName || '').trim().toLowerCase();
@@ -1254,6 +1968,7 @@ function assertNotMainBranch_(branchName) {
     throw new Error('SAFETY STOP: Refusing to write to branch "' + branchName + '".');
   }
 }
+
 
 function getGitHubToken_() {
   var token = PropertiesService.getScriptProperties().getProperty(CONFIG.PROP_TOKEN);
@@ -1265,6 +1980,7 @@ function getGitHubToken_() {
   }
   return token.trim();
 }
+
 
 function githubApi_(token, method, endpoint, payloadObj, allowStatusCodes) {
   var url = 'https://api.github.com/repos/' + CONFIG.GITHUB_OWNER + '/' + CONFIG.GITHUB_REPO + endpoint;
@@ -1283,10 +1999,12 @@ function githubApi_(token, method, endpoint, payloadObj, allowStatusCodes) {
     opts.payload = JSON.stringify(payloadObj);
   }
 
+
   var resp = UrlFetchApp.fetch(url, opts);
   var code = resp.getResponseCode();
   var text = resp.getContentText();
   var allowed = allowStatusCodes || [200, 201];
+
 
   if (allowed.indexOf(code) === -1) {
     throw new Error('GitHub API ' + method + ' ' + endpoint + ' failed (' + code + '): ' + text);
@@ -1296,6 +2014,7 @@ function githubApi_(token, method, endpoint, payloadObj, allowStatusCodes) {
     json: text ? JSON.parse(text) : null
   };
 }
+
 
 function fetchRepoTextFile_(token, repoPath, branchName, optional) {
   var res = githubApi_(
@@ -1313,8 +2032,48 @@ function fetchRepoTextFile_(token, repoPath, branchName, optional) {
   return Utilities.newBlob(bytes).getDataAsString('UTF-8');
 }
 
+
+function fetchRepoTextFileWithSha_(token, repoPath, branchName, optional) {
+  var res = githubApi_(
+    token,
+    'get',
+    '/contents/' + encodeRepoPath_(repoPath) + '?ref=' + encodeURIComponent(branchName),
+    null,
+    optional ? [200, 404] : [200]
+  );
+  if (res.code === 404) {
+    return null;
+  }
+  var b64 = String((res.json && res.json.content) || '').replace(/\s+/g, '');
+  var bytes = Utilities.base64Decode(b64);
+  return {
+    text: Utilities.newBlob(bytes).getDataAsString('UTF-8'),
+    sha: res.json.sha
+  };
+}
+
+
+function updateRepoTextFile_(token, repoPath, branchName, currentSha, newText, commitMessage) {
+  assertNotMainBranch_(branchName);
+  var base64Content = Utilities.base64Encode(Utilities.newBlob(newText, 'text/plain').getBytes());
+  githubApi_(
+    token,
+    'put',
+    '/contents/' + encodeRepoPath_(repoPath),
+    {
+      message: commitMessage,
+      content: base64Content,
+      sha: currentSha,
+      branch: branchName
+    },
+    [200, 201]
+  );
+}
+
+
 function ensureTargetBranch_(token, dryRun) {
   assertNotMainBranch_(CONFIG.TARGET_BRANCH);
+
 
   var refRes = githubApi_(
     token,
@@ -1327,6 +2086,7 @@ function ensureTargetBranch_(token, dryRun) {
     return refRes.json.object.sha;
   }
 
+
   var baseRes = githubApi_(
     token,
     'get',
@@ -1336,6 +2096,7 @@ function ensureTargetBranch_(token, dryRun) {
   );
   var baseSha = baseRes.json.object.sha;
 
+
   if (dryRun) {
     Logger.log(
       '[DRY RUN] Would create branch "' + CONFIG.TARGET_BRANCH +
@@ -1343,6 +2104,7 @@ function ensureTargetBranch_(token, dryRun) {
     );
     return baseSha;
   }
+
 
   githubApi_(
     token,
@@ -1357,6 +2119,7 @@ function ensureTargetBranch_(token, dryRun) {
   Logger.log('Created branch "' + CONFIG.TARGET_BRANCH + '" from "' + CONFIG.BASE_BRANCH + '".');
   return baseSha;
 }
+
 
 /**
  * Fetches recursive Git trees for every existing branch in CONFIG.DEDUP_BRANCHES
@@ -1373,9 +2136,11 @@ function fetchCrossBranchInventory_(token, targetBranchSha) {
     targetTruncated: false
   };
 
+
   for (var i = 0; i < CONFIG.DEDUP_BRANCHES.length; i++) {
     var branch = CONFIG.DEDUP_BRANCHES[i];
     var commitSha = null;
+
 
     if (branch === CONFIG.TARGET_BRANCH) {
       commitSha = targetBranchSha;
@@ -1394,14 +2159,17 @@ function fetchCrossBranchInventory_(token, targetBranchSha) {
       commitSha = refRes.json.object.sha;
     }
 
+
     var commitRes = githubApi_(token, 'get', '/git/commits/' + commitSha, null, [200]);
     var treeSha = commitRes.json.tree.sha;
     var treeRes = githubApi_(token, 'get', '/git/trees/' + treeSha + '?recursive=1', null, [200]);
+
 
     inventory.branchesScanned.push(branch);
     if (branch === CONFIG.TARGET_BRANCH && treeRes.json.truncated) {
       inventory.targetTruncated = true;
     }
+
 
     var tree = treeRes.json.tree || [];
     for (var t = 0; t < tree.length; t++) {
@@ -1409,12 +2177,14 @@ function fetchCrossBranchInventory_(token, targetBranchSha) {
       var p = tree[t].path;
       var loc = branch + ':' + p;
 
+
       if (branch === CONFIG.TARGET_BRANCH) {
         inventory.targetPaths[p] = true;
       }
       if (!inventory.anyBranchPaths[p]) {
         inventory.anyBranchPaths[p] = loc;
       }
+
 
       var baseName = p.split('/').pop().toLowerCase();
       if (/\.glb$/i.test(baseName)) {
@@ -1429,8 +2199,10 @@ function fetchCrossBranchInventory_(token, targetBranchSha) {
     }
   }
 
+
   return inventory;
 }
+
 
 function findExistingGlb_(token, inventory, destPath, fileName) {
   if (inventory.anyBranchPaths[destPath]) {
@@ -1446,6 +2218,7 @@ function findExistingGlb_(token, inventory, destPath, fileName) {
   return null;
 }
 
+
 function findExistingMeta_(token, inventory, metaPath, metaFileName) {
   if (inventory.anyBranchPaths[metaPath]) {
     return inventory.anyBranchPaths[metaPath];
@@ -1459,6 +2232,7 @@ function findExistingMeta_(token, inventory, metaPath, metaFileName) {
   }
   return null;
 }
+
 
 function pathExistsOnTargetBranch_(token, inventory, repoPath) {
   if (inventory.targetPaths[repoPath]) {
@@ -1481,12 +2255,14 @@ function pathExistsOnTargetBranch_(token, inventory, repoPath) {
   return false;
 }
 
+
 function markUploadedGlb_(inventory, destPath, fileName) {
   var loc = CONFIG.TARGET_BRANCH + ':' + destPath;
   inventory.targetPaths[destPath] = true;
   inventory.anyBranchPaths[destPath] = loc;
   inventory.glbBasenames[String(fileName || '').toLowerCase()] = loc;
 }
+
 
 function markUploadedMeta_(inventory, metaPath, metaFileName) {
   var loc = CONFIG.TARGET_BRANCH + ':' + metaPath;
@@ -1495,8 +2271,10 @@ function markUploadedMeta_(inventory, metaPath, metaFileName) {
   inventory.metaBasenames[String(metaFileName || '').toLowerCase()] = loc;
 }
 
+
 function putFileToGitHub_(token, repoPath, base64Content, commitMessage) {
   assertNotMainBranch_(CONFIG.TARGET_BRANCH);
+
 
   var check = githubApi_(
     token,
@@ -1509,6 +2287,7 @@ function putFileToGitHub_(token, repoPath, base64Content, commitMessage) {
     Logger.log('Already exists on GitHub, skipping: ' + repoPath);
     return true;
   }
+
 
   var res = githubApi_(
     token,
@@ -1528,21 +2307,26 @@ function putFileToGitHub_(token, repoPath, base64Content, commitMessage) {
   return false;
 }
 
+
 function encodeBranchPath_(branchName) {
   return branchName.split('/').map(encodeURIComponent).join('/');
 }
+
 
 function encodeRepoPath_(repoPath) {
   return repoPath.split('/').map(encodeURIComponent).join('/');
 }
 
+
 // ============================================================================
 // TIMER & RESUME HELPERS
 // ============================================================================
 
+
 function isTimeAlmostUp_(startMs) {
   return (Date.now() - startMs) >= CONFIG.MAX_RUN_MS;
 }
+
 
 function loadResumeState_(props) {
   var countStr = props.getProperty(CONFIG.PROP_RESUME_STATE + '_COUNT');
@@ -1575,6 +2359,7 @@ function loadResumeState_(props) {
   }
 }
 
+
 function saveResumeState_(props, stateObj) {
   clearResumeState_(props);
   var raw = JSON.stringify(stateObj);
@@ -1586,6 +2371,7 @@ function saveResumeState_(props, stateObj) {
   props.setProperty(CONFIG.PROP_RESUME_STATE + '_COUNT', String(count));
 }
 
+
 function clearResumeState_(props) {
   var countStr = props.getProperty(CONFIG.PROP_RESUME_STATE + '_COUNT');
   var count = parseInt(countStr || '0', 10);
@@ -1596,6 +2382,7 @@ function clearResumeState_(props) {
   props.deleteProperty(CONFIG.PROP_RESUME_STATE);
 }
 
+
 function scheduleResumeTrigger_(props) {
   cleanupOneShotResumeTriggers_(props);
   var trigger = ScriptApp.newTrigger('syncApprovedModels')
@@ -1604,6 +2391,7 @@ function scheduleResumeTrigger_(props) {
     .create();
   props.setProperty(CONFIG.PROP_RESUME_TRIGGER_ID, trigger.getUniqueId());
 }
+
 
 function cleanupOneShotResumeTriggers_(props) {
   var savedId = props.getProperty(CONFIG.PROP_RESUME_TRIGGER_ID);
