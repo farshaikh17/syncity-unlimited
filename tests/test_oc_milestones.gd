@@ -32,6 +32,12 @@ static func run(assert_fn: Callable) -> void:
 
 	# Collect all known buildable IDs.
 	var known: Dictionary = {}
+	# Models connected by the importer live in data/imported/.
+	for imp_name: String in ["services", "utilities"]:
+		var imp: Variant = _load_json("res://data/imported/%s.json" % imp_name)
+		if typeof(imp) == TYPE_DICTIONARY:
+			for key: Variant in (imp as Dictionary).keys():
+				known[str(key)] = true
 	for key: Variant in svc_defs.keys():
 		known[str(key)] = true
 	for key: Variant in util_defs.keys():
