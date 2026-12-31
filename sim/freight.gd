@@ -8,7 +8,10 @@ const MAX_ROUTES: int = 16
 const FACTORIES_PER_ROUTE: int = 5
 const MAX_IMPORT_ROUTES: int = 6
 const SHOPS_COMPARED: int = 6
-const PORTS: Array[String] = ["seaport", "airport", "trade_depot"]
+const PORTS: Array[String] = [
+	"seaport", "airport", "trade_depot", "freight_station",
+	"b16_rail_l3_grand_station", "sc104_automated_logistics_megaport", "sc105_deep_water_salvage_yard"
+]
 
 
 ## The deliveries of a day: [{"src", "dst", "trucks", "kind": "freight"}]. Everything goes by building number, so it is the same every time.
@@ -60,26 +63,156 @@ static func plan(world: SimWorld) -> Array[Dictionary]:
 	return out
 
 
-## With a railway to a neighbour, freight trains take half of what would go in and out by truck.
+## With a railway to a neighbour or active freight stations, freight trains take a share of what would go by truck.
 static func road_share(world: SimWorld) -> float:
 	for id_v: Variant in world.transit.lines_next_door(world):
-		if str((world.transit.lines[id_v] as Dictionary)["mode"]) == "train":
+		if str((world.transit.lines[id_v] as Dictionary)["mode"]) in ["train", "highspeed"]:
 			return 0.5
+	if world.services.count_built("freight_station") > 0 or world.services.count_built("b16_rail_l3_grand_station") > 0:
+		return 0.7
 	return 1.0
 
 
-## Road tiles where goods leave the city: roads over the map edge, and beside ports, airports and trade depots.
+## Road tiles where goods leave the city: roads over the map edge, beside ports, airports, trade depots, and stations.
 static func ways_out(world: SimWorld) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for i: int in world.neighbours.gate_tiles(world):
 		out.append(Vector2i(i % world.width, i / world.width))
 	for s_v: Variant in world.services.service_buildings.values():
 		var s: Dictionary = s_v as Dictionary
-		if PORTS.has(str(s["def_id"])):
+		if PORTS.has(str(s["def_id"])) or int(s.get("trade_capacity", 0)) > 0:
 			var at: Vector2i = world.traffic.road_beside(world, s["origin"] as Vector2i, s["size"] as Vector2i)
-			if at.x >= 0:
+			if at.x >= 0 and not out.has(at):
 				out.append(at)
+	for line_v: Variant in world.transit.lines.values():
+		var line: Dictionary = line_v as Dictionary
+		if str(line.get("mode", "")) in ["train", "highspeed"]:
+			for stop_v: Variant in (line.get("stops", []) as Array):
+				var stop: Vector2i = stop_v as Vector2i
+				var road: Vector2i = world.traffic.road_beside(world, stop, Vector2i.ONE)
+				if road.x >= 0 and not out.has(road):
+					out.append(road)
 	return out
+
+
+## Returns what type of freight hub this road tile serves: "port", "airport", "station", "depot", or "border".
+static func hub_kind(world: SimWorld, tile: Vector2i) -> String:
+	var w: int = world.width
+	var h: int = world.height
+	if tile.x == 0 or tile.y == 0 or tile.x == w - 1 or tile.y == h - 1:
+		return "border"
+	for s_v: Variant in world.services.service_buildings.values():
+		var s: Dictionary = s_v as Dictionary
+		var def_id: String = str(s.get("def_id", ""))
+		var at: Vector2i = world.traffic.road_beside(world, s["origin"] as Vector2i, s["size"] as Vector2i)
+		var o: Vector2i = s["origin"] as Vector2i
+		var sz: Vector2i = s["size"] as Vector2i
+		var beside: bool = tile.x >= o.x - 1 and tile.x <= o.x + sz.x and tile.y >= o.y - 1 and tile.y <= o.y + sz.y
+		if at == tile or (beside and at.x < 0):
+			if def_id == "airport":
+				return "airport"
+			elif def_id in ["seaport", "sc104_automated_logistics_megaport", "sc105_deep_water_salvage_yard"]:
+				return "port"
+			elif def_id in ["freight_station", "b16_rail_l3_grand_station"]:
+				return "station"
+			elif def_id == "trade_depot":
+				return "depot"
+			return "port"
+	for line_v: Variant in world.transit.lines.values():
+		var line: Dictionary = line_v as Dictionary
+		if str(line.get("mode", "")) in ["train", "highspeed"]:
+			for stop_v: Variant in (line.get("stops", []) as Array):
+				var stop: Vector2i = stop_v as Vector2i
+				if absi(stop.x - tile.x) + absi(stop.y - tile.y) <= 2:
+					return "station"
+	return ""
+
+
+## A friendly name for the freight destination.
+static func hub_name(world: SimWorld, tile: Vector2i) -> String:
+	var kind: String = hub_kind(world, tile)
+	match kind:
+		"border":
+			return "the road out of the city"
+		"port":
+			return "the seaport"
+		"airport":
+			return "the airport"
+		"station":
+			return "the freight rail station"
+		"depot":
+			return "the trade depot"
+	return "a freight hub"
+
+
+## Calculates monthly goods moved and money earned across all hubs: stations, port, airport, trade depot, and border.
+static func monthly_report(world: SimWorld) -> Dictionary:
+	var plan_routes: Array[Dictionary] = plan(world)
+	var hub_trucks: Dictionary = {
+		"station": 0.0,
+		"port": 0.0,
+		"airport": 0.0,
+		"depot": 0.0,
+		"border": 0.0,
+		"internal": 0.0,
+	}
+	for route: Dictionary in plan_routes:
+		var trucks: float = float(route.get("trucks", 0.0))
+		var src: Vector2i = route.get("src", Vector2i(-1, -1)) as Vector2i
+		var dst: Vector2i = route.get("dst", Vector2i(-1, -1)) as Vector2i
+		var src_kind: String = hub_kind(world, src)
+		var dst_kind: String = hub_kind(world, dst)
+		if not dst_kind.is_empty():
+			hub_trucks[dst_kind] = float(hub_trucks.get(dst_kind, 0.0)) + trucks
+		elif not src_kind.is_empty():
+			hub_trucks[src_kind] = float(hub_trucks.get(src_kind, 0.0)) + trucks
+		else:
+			hub_trucks["internal"] = float(hub_trucks.get("internal", 0.0)) + trucks
+
+	var port_loads: float = float(hub_trucks["port"]) * 30.0
+	var airport_loads: float = float(hub_trucks["airport"]) * 30.0
+	var station_loads: float = float(hub_trucks["station"]) * 30.0
+	var depot_loads: float = float(hub_trucks["depot"]) * 30.0
+	var border_loads: float = float(hub_trucks["border"]) * 30.0
+
+	var by_road: float = road_share(world)
+	if by_road < 1.0:
+		var shifted_ratio: float = (1.0 - by_road) / by_road
+		var rail_bonus_loads: float = (border_loads + station_loads) * shifted_ratio
+		station_loads += rail_bonus_loads
+
+	var port_income: int = roundi(port_loads * 40.0)
+	var airport_income: int = roundi(airport_loads * 60.0)
+	var station_income: int = roundi(station_loads * 30.0)
+	var depot_income: int = roundi(depot_loads * 20.0)
+	var total_income: int = port_income + airport_income + station_income + depot_income
+
+	var total_goods: float = (port_loads + airport_loads + station_loads + depot_loads + border_loads) * 25.0
+
+	return {
+		"total_goods": total_goods,
+		"moved_total": total_goods,
+		"goods_port": port_loads * 25.0,
+		"goods_airport": airport_loads * 25.0,
+		"goods_station": station_loads * 25.0,
+		"total_income": total_income,
+		"port_income": port_income,
+		"airport_income": airport_income,
+		"station_income": station_income,
+		"depot_income": depot_income,
+		"port_loads": port_loads,
+		"airport_loads": airport_loads,
+		"station_loads": station_loads,
+		"depot_loads": depot_loads,
+		"border_loads": border_loads,
+		"trucks_daily": hub_trucks,
+	}
+
+
+## Total monthly earnings from stations, port, and airport moving goods.
+static func monthly_income(world: SimWorld) -> int:
+	var rep: Dictionary = monthly_report(world)
+	return int(rep.get("total_income", 0))
 
 
 static func _stride(count: int, routes: int) -> int:

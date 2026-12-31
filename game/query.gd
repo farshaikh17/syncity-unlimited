@@ -385,9 +385,9 @@ static func land(w: SimWorld, tile: Vector2i) -> Dictionary:
 					"rows": rows, "likes": [], "dislikes": [], "verdict": "Not a separate building site.", "verdict_ok": true, "route": []}
 		var fx: Vector2i = lot["origin"] as Vector2i if not lot.is_empty() else tile
 		if lot.is_empty():
-			reasons.append("No street reaches this spot. Buildings start beside a road, so build a road closer.")
+			reasons.append("No street reaches this spot. Buildings start beside a road (or a footpath that joins one within 12 tiles), so build a road closer.")
 		elif not w.lot_subdivider.lot_touches_road(lot, w.road_graph):
-			reasons.append("No road touches this lot. Buildings need to face a road.")
+			reasons.append("No road touches this lot. Buildings need to face a road, or a footpath that joins a road within 12 tiles (not industry).")
 		if not w.lot_has_power(fx):
 			reasons.append("No power reaches here. Connect it to a power plant.")
 		if density >= 2 and not w.lot_has_water(fx):

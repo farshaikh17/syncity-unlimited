@@ -456,6 +456,8 @@ func _find_reach(world: SimWorld, source_kind: String, conduit: GridLayer) -> Pa
 	var cond_b: PackedByteArray = conduit.raw_bytes()
 	var zone_b: PackedByteArray = world.zone_layer.raw_bytes()
 	var road_b: PackedByteArray = world.road_graph.tile_layer.raw_bytes()
+	# A pedestrian street carries power and water like a road (see WalkPaths).
+	var street_b: PackedByteArray = world.lot_subdivider.street_front
 	var tb: PackedInt32Array = world.tile_to_building
 	var tu: PackedInt32Array = tile_to_utility
 	var tail: int = 0
@@ -487,25 +489,25 @@ func _find_reach(world: SimWorld, source_kind: String, conduit: GridLayer) -> Pa
 		var cx: int = idx % w
 		if cx < w_max:
 			var n: int = idx + 1
-			if dist[n] < 0 and (road_b[n] != 0 or zone_b[n] != 0 or cond_b[n] == 1 or tb[n] >= 0 or tu[n] >= 0):
+			if dist[n] < 0 and (road_b[n] != 0 or street_b[n] != 0 or zone_b[n] != 0 or cond_b[n] == 1 or tb[n] >= 0 or tu[n] >= 0):
 				dist[n] = nd
 				queue[tail] = n
 				tail += 1
 		if cx > 0:
 			var n: int = idx - 1
-			if dist[n] < 0 and (road_b[n] != 0 or zone_b[n] != 0 or cond_b[n] == 1 or tb[n] >= 0 or tu[n] >= 0):
+			if dist[n] < 0 and (road_b[n] != 0 or street_b[n] != 0 or zone_b[n] != 0 or cond_b[n] == 1 or tb[n] >= 0 or tu[n] >= 0):
 				dist[n] = nd
 				queue[tail] = n
 				tail += 1
 		if idx < last_row:
 			var n: int = idx + w
-			if dist[n] < 0 and (road_b[n] != 0 or zone_b[n] != 0 or cond_b[n] == 1 or tb[n] >= 0 or tu[n] >= 0):
+			if dist[n] < 0 and (road_b[n] != 0 or street_b[n] != 0 or zone_b[n] != 0 or cond_b[n] == 1 or tb[n] >= 0 or tu[n] >= 0):
 				dist[n] = nd
 				queue[tail] = n
 				tail += 1
 		if idx >= w:
 			var n: int = idx - w
-			if dist[n] < 0 and (road_b[n] != 0 or zone_b[n] != 0 or cond_b[n] == 1 or tb[n] >= 0 or tu[n] >= 0):
+			if dist[n] < 0 and (road_b[n] != 0 or street_b[n] != 0 or zone_b[n] != 0 or cond_b[n] == 1 or tb[n] >= 0 or tu[n] >= 0):
 				dist[n] = nd
 				queue[tail] = n
 				tail += 1

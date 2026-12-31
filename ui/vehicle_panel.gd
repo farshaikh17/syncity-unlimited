@@ -75,8 +75,7 @@ static func _building_near(world: SimWorld, road_tile: Vector2i) -> Dictionary:
 
 
 static func _way_out(world: SimWorld, tile: Vector2i) -> String:
-	var at_edge: bool = tile.x == 0 or tile.y == 0 or tile.x == world.width - 1 or tile.y == world.height - 1
-	return "the road out of the city" if at_edge else "a port or trade depot"
+	return Freight.hub_name(world, tile)
 
 
 static func _place(b: Dictionary) -> String:

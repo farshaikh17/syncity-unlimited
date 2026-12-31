@@ -14,6 +14,8 @@ var players: Array[CityPlayer] = []
 var paths: Array[String] = []
 var signatures: Array[Dictionary] = []
 var problems: Array[String] = []
+var _last_json: String = ""
+var _before_json: Array[String] = ["", "", "", ""]
 var slowest_ms: float = 0.0
 var slowest_where: String = ""
 var _last_pop: Array[int] = [0, 0, 0, 0]
@@ -67,7 +69,8 @@ func _init() -> void:
 	for p: String in problems:
 		print("  - ", p)
 	for path: String in paths:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+		if OS.get_environment("KEEP_SAVES") == "":
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	quit(0 if problems.is_empty() else 2)
 
 
@@ -112,12 +115,19 @@ func _sides_of(plot_id: int) -> Array[String]:
 	return out
 
 
+## The whole save as sorted JSON. With DUMP_DIR set, the text is kept so a difference after reopening can be found with a diff.
+func _whole_json(w: SimWorld) -> String:
+	var text: String = JSON.stringify(SaveLoad.save_to_dict(w), "", true)
+	_last_json = text
+	return text
+
+
 func _signature(w: SimWorld) -> Dictionary:
 	var stock: int = 0
 	for v: Variant in w.deposits.stock.values():
 		stock += int(v)
 	return {"pop": w.demand_model.pop_total, "funds": w.funds, "buildings": w.buildings.size(), "month": w.month_count, "stock": stock,
-		"deals": str(w.neighbours.deals), "connected": str(w.neighbours.connected), "theme": w.wide.city_theme, "heights": hash(w.terrain.heights), "whole save": hash(JSON.stringify(SaveLoad.save_to_dict(w), "", true))} # sorted keys: the order Godot keeps keys in changes on reload
+		"deals": str(w.neighbours.deals), "connected": str(w.neighbours.connected), "theme": w.wide.city_theme, "heights": hash(w.terrain.heights), "whole save": hash(_whole_json(w))} # sorted keys: the order Godot keeps keys in changes on reload
 
 
 func _play_year(i: int, year: int) -> void:
@@ -129,6 +139,12 @@ func _play_year(i: int, year: int) -> void:
 			problems.append("year %d: city %d did not open again" % [year, i + 1])
 			return
 		var now: Dictionary = _signature(reopened)
+		var dump_dir: String = OS.get_environment("DUMP_DIR")
+		if dump_dir != "" and str(now["whole save"]) != str((signatures[i] as Dictionary)["whole save"]):
+			for pair: Array in [["before", _before_json[i]], ["after", _last_json]]:
+				var out: FileAccess = FileAccess.open("%s/y%d_c%d_%s.json" % [dump_dir, year, i + 1, pair[0]], FileAccess.WRITE)
+				out.store_string(str(pair[1]))
+				out.close()
 		for k: String in (signatures[i] as Dictionary).keys():
 			if str(now[k]) != str((signatures[i] as Dictionary)[k]):
 				problems.append("year %d: city %d reopened with a different %s (%s, was %s)" % [year, i + 1, k, str(now[k]), str((signatures[i] as Dictionary)[k])])
@@ -161,6 +177,7 @@ func _play_year(i: int, year: int) -> void:
 	if not SaveLoad.save_to_file(w, paths[i], w.city_name):
 		problems.append("year %d: city %d could not be saved" % [year, i + 1])
 	signatures[i] = _signature(w)
+	_before_json[i] = _last_json
 	_print_row(i, year)
 
 

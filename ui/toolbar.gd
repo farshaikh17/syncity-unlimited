@@ -163,7 +163,7 @@ const BASE_ITEMS: Dictionary = {
 	],
 	"parks": [
 		{"label": "Plant Trees", "tool": "trees", "price": "$3 a tree", "text": "Plant a single tree, drag a row, or paint a small forest."},
-		{"label": "Footpath", "service": "footpath", "price": "$40 a tile", "text": "Drag beside a road to widen its pavement, or anywhere for a walk with no cars. People walk short trips."},
+		{"label": "Footpath", "service": "footpath", "price": "$40 a tile", "text": "Drag beside a road to widen its pavement, or anywhere for a walk with no cars. People walk short trips. A footpath that joins a road within 12 tiles is a pedestrian street: homes, shops, offices and small parks can face it, and it carries power and water. Industry still needs a road."},
 		{"label": "Cycle path", "service": "cycle_path", "price": "$60 a tile", "text": "Drag it out. People living and working near it cycle longer trips."},
 		{"label": "Park", "service": "park", "text": "Makes the area nicer."},
 		{"label": "Plaza", "service": "plaza", "text": "Fountain and cafes. Good by shops."},
@@ -217,6 +217,7 @@ const BASE_ITEMS: Dictionary = {
 		{"label": "Research Institute", "service": "research_institute", "text": "High tech: new ideas. Needs schools."},
 		{"label": "Electronics Factory", "service": "chip_factory", "text": "High tech: turns ideas into machines."},
 		{"label": "Trade Depot", "service": "trade_depot", "text": "Trade: ships goods to neighbours."},
+		{"label": "Freight Rail Station", "service": "freight_station", "text": "Moves freight by rail: fewer lorries on the roads."},
 	],
 }
 

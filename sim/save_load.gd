@@ -12,7 +12,7 @@ const RUNTIME_SKIP: Array[String] = ["aging", "defs", "cfg", "width", "height", 
 	"_visited_stamp", "_access_cache", "_planner", "_seen_roads", "_cost", "_acc_journeys", "_acc", "node_volumes", "_dist_arr", "_stamp_id", "_bfs_queue", "_reach", "_seen_bid_stamp", "_seen_lid_stamp", "response",
 	"_cov_lots", "_cov_lot_d", "_cov_direct", "_cov_direct_d", "_cov_lut",
 	"power_lines", "water_pipes", "power_layer", "water_layer", "_next_uid", "_next_sid", "tax_rates",
-	"layer", "_area", "_roads", "_keys", "_here", "_gate", "_shop", "_factory"]
+	"layer", "_area", "_roads", "_keys", "_here", "_gate", "_shop", "_factory", "_st_edge_to_jobs"]
 const WORLD_GRIDS: Array[String] = ["coverage_police_layer", "coverage_fire_layer", "coverage_health_layer", "coverage_education_layer",
 	"park_layer", "traffic_layer", "water_bonus_layer", "_poll_coarse", "_lv_coarse"]
 
@@ -77,6 +77,7 @@ static func save_to_dict(world: SimWorld) -> Dictionary:
 			"last_road_upkeep": world.budget.last_road_upkeep,
 			"last_utility_upkeep": world.budget.last_utility_upkeep,
 			"last_service_upkeep": world.budget.last_service_upkeep,
+			"last_freight_income": world.budget.last_freight_income,
 			"last_net": world.budget.last_net,
 			"months_in_bankruptcy": world.budget.months_in_bankruptcy,
 			"bankruptcy_enabled": world.budget.bankruptcy_enabled,
@@ -183,6 +184,7 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 	world.budget.last_road_upkeep = int(b_data.get("last_road_upkeep", 0))
 	world.budget.last_utility_upkeep = int(b_data.get("last_utility_upkeep", 0))
 	world.budget.last_service_upkeep = int(b_data.get("last_service_upkeep", 0))
+	world.budget.last_freight_income = int(b_data.get("last_freight_income", 0))
 	world.budget.last_net = int(b_data.get("last_net", 0))
 	world.budget.months_in_bankruptcy = int(b_data.get("months_in_bankruptcy", 0))
 	world.budget.bankruptcy_enabled = bool(b_data.get("bankruptcy_enabled", true))
@@ -217,6 +219,7 @@ static func load_from_dict(data: Dictionary) -> SimWorld:
 	world.apply_land_rules()
 	if world.terrain.max_build_rise < INF:
 		world.lot_subdivider.update_yards(Rect2i(0, 0, world.width, world.height), world.zone_layer, world.road_graph, world.terrain)
+	WalkPaths.refresh_front(world)
 	world.transit.mark_stops(world)
 	return world
 

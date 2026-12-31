@@ -215,7 +215,7 @@ func total_upkeep() -> int:
 func upkeep_for(category: String) -> int:
 	var total: int = 0
 	for s_v: Variant in service_buildings.values():
-		var cat: String = str((s_v as Dictionary)["category"])
+		var cat: String = str((s_v as Dictionary).get("category", ""))
 		if category.is_empty() or cat == category or (category == "park" and cat == "landmark"):
 			total += int((s_v as Dictionary).get("upkeep", 0))
 	return total
@@ -544,7 +544,7 @@ func _service_job(s: Dictionary, world: SimWorld) -> Dictionary:
 		return {} # hit by a disaster, waiting for the repair crew
 	var origin: Vector2i = s["origin"] as Vector2i
 	var sz: Vector2i = s["size"] as Vector2i
-	if not _beside_road(world, origin, sz):
+	if not _beside_road(world, origin, sz, str(s["category"])):
 		return {}
 	var level: float = world.budget.get_funding(str(s["category"]))
 	var radius: int = reach(int(s["radius_tiles"]), level)
@@ -627,11 +627,14 @@ func _service_rows(job: Dictionary, world: SimWorld, out_layer: GridLayer, until
 	return end_y > int(job["y1"])
 
 
-func _beside_road(world: SimWorld, origin: Vector2i, sz: Vector2i) -> bool:
+## Small services (parks, clinics, schools) may also stand beside a pedestrian street; vehicle stations, garbage and landmarks
+## need a real road, because their vehicles drive out of the door.
+func _beside_road(world: SimWorld, origin: Vector2i, sz: Vector2i, category: String = "") -> bool:
 	var road_b: PackedByteArray = world.road_graph.tile_layer.raw_bytes()
+	var street_b: PackedByteArray = world.lot_subdivider.street_front if category in ["park", "health", "education"] and sz.x * sz.y <= 9 else PackedByteArray()
 	for y: int in range(maxi(0, origin.y - 1), mini(height, origin.y + sz.y + 1)):
 		for x: int in range(maxi(0, origin.x - 1), mini(width, origin.x + sz.x + 1)):
-			if road_b[y * width + x] != 0:
+			if road_b[y * width + x] != 0 or (not street_b.is_empty() and street_b[y * width + x] != 0):
 				return true
 	return false
 
