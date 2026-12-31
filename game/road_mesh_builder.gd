@@ -987,11 +987,71 @@ func _emit_bridge_structure(st: SurfaceTool, t: Vector2i, cx: float, cz: float, 
 		_emit_box(st, Vector3(cx, _cur_ry - 1.15, cz), Vector3(1.5, 0.8, ts * 0.92) if ew else Vector3(ts * 0.92, 0.8, 1.5), col.darkened(0.08))
 
 
-## Simple stand-in structure until the owner supplies bridge pieces. The existing deck and lane markings stay in place.
+## Bridge GLB model integration: loads approved bridge models and adds their geometry to the road chunk mesh.
 func _emit_bridge_style(st: SurfaceTool, t: Vector2i, cx: float, cz: float, ts: float, mask: int) -> void:
 	var id: String = str(sim_world.road_graph.extras.bridge_style.get(t, BridgeTypes.DEFAULT))
 	if id == BridgeTypes.DEFAULT:
 		return
+	# Check if this bridge style has GLB models
+	if not BridgeModels.has_bridge_models(id):
+		# Fall back to simple geometric drawing for styles without GLB models
+		_emit_bridge_style_legacy(st, t, cx, cz, ts, mask, id)
+		return
+	
+	# Use GLB models for this bridge style
+	var ew: bool = (mask & 10) != 0
+	var along: Vector3 = Vector3.RIGHT if ew else Vector3.BACK
+	var across: Vector3 = Vector3.BACK if ew else Vector3.RIGHT
+	var r_type: String = sim_world.road_graph.get_road_type(t)
+	if _cur_flat and sim_world.road_graph.extras.span.has(t):
+		var flanks: Array[Vector2i] = sim_world.road_graph.span_flanks(t)
+		if not flanks.is_empty():
+			r_type = sim_world.road_graph.get_road_type(flanks[0])
+	var width: float = StreetEdges.half_width(r_type, ts)
+	var center: Vector3 = Vector3(cx, _cur_ry, cz)
+	
+	# Determine LOD based on bridge length (number of bridge tiles)
+	# For now use "near" LOD; could be enhanced with distance-based LOD
+	var lod: String = "near"
+	var parts: Dictionary = BridgeModels.bridge_parts(id, lod)
+	if parts.is_empty():
+		_emit_bridge_style_legacy(st, t, cx, cz, ts, mask, id)
+		return
+	
+	# Find the bridge segment this tile belongs to
+	var bridge_tiles: Array[Vector2i] = BridgeTypes.deck_tiles(sim_world.road_graph, t)
+	var tile_idx: int = bridge_tiles.find(t)
+	var is_start: bool = tile_idx == 0
+	var is_end: bool = tile_idx == bridge_tiles.size() - 1
+	
+	# Add bridge parts to the chunk mesh
+	# End pieces at start/end of bridge
+	if is_start and parts.has("end"):
+		_add_mesh_to_surface_tool(st, parts["end"], center + along * -ts * 0.5, along, across, width, ts)
+	if is_end and parts.has("end"):
+		_add_mesh_to_surface_tool(st, parts["end"], center + along * ts * 0.5, -along, across, width, ts)
+	
+	# Piers under the bridge (every other tile or at specific positions)
+	if parts.has("pier") and (tile_idx % 2 == 0 or is_start or is_end):
+		var pier_pos: Vector3 = center + Vector3.UP * -4.0  # approximate pier base
+		_add_mesh_to_surface_tool(st, parts["pier"], pier_pos, along, across, width, ts)
+	
+	# Towers for cable-stayed and viaduct bridges
+	if parts.has("tower") and (is_start or is_end):
+		var tower_pos: Vector3 = center + along * (ts * 0.5 if is_end else -ts * 0.5) + across * width * 1.5
+		_add_mesh_to_surface_tool(st, parts["tower"], tower_pos, along, across, width, ts)
+		if not is_start and not is_end and bridge_tiles.size() > 4:
+			# Add intermediate towers for long bridges
+			if tile_idx % 4 == 0:
+				var mid_tower_pos: Vector3 = center + across * width * 1.5
+				_add_mesh_to_surface_tool(st, parts["tower"], mid_tower_pos, along, across, width, ts)
+	
+	# Span pieces along the bridge (the structural elements between piers)
+	if parts.has("span"):
+		_add_mesh_to_surface_tool(st, parts["span"], center, along, across, width, ts)
+
+## Legacy geometric bridge drawing for styles without GLB models.
+func _emit_bridge_style_legacy(st: SurfaceTool, t: Vector2i, cx: float, cz: float, ts: float, mask: int, id: String) -> void:
 	var ew: bool = (mask & 10) != 0
 	var along: Vector3 = Vector3.RIGHT if ew else Vector3.BACK
 	var across: Vector3 = Vector3.BACK if ew else Vector3.RIGHT
@@ -1036,6 +1096,41 @@ func _emit_bridge_style(st: SurfaceTool, t: Vector2i, cx: float, cz: float, ts: 
 				_bridge_rod(st, top, right, 0.15, tint)
 		if id in ["lift", "drawbridge"]:
 			_bridge_rod(st, center - across * width + Vector3.UP * h, center + across * width + Vector3.UP * h, 0.38, tint)
+
+## Adds a mesh to the SurfaceTool with the given transform.
+func _add_mesh_to_surface_tool(st: SurfaceTool, mesh: ArrayMesh, pos: Vector3, along: Vector3, across: Vector3, width: float, ts: float) -> void:
+	if mesh == null or mesh.get_surface_count() == 0:
+		return
+	# Create transform: position + rotation to align with bridge direction
+	var forward: Vector3 = along.normalized()
+	var right: Vector3 = across.normalized()
+	var up: Vector3 = Vector3.UP
+	var basis: Basis = Basis(right, up, forward)
+	var xf: Transform3D = Transform3D(basis, pos)
+	
+	# Get mesh AABB to center it properly
+	var box: AABB = mesh.get_aabb()
+	var mesh_center: Vector3 = box.position + box.size * 0.5
+	
+	for s: int in range(mesh.get_surface_count()):
+		var arrays: Array = mesh.surface_get_arrays(s)
+		if arrays.is_empty():
+			continue
+		var verts: PackedVector3Array = (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
+		# Transform vertices: center mesh, then apply bridge transform
+		for i: int in range(verts.size()):
+			verts[i] = xf * (verts[i] - mesh_center)
+		arrays[Mesh.ARRAY_VERTEX] = verts
+		if arrays[Mesh.ARRAY_NORMAL] is PackedVector3Array:
+			var norms: PackedVector3Array = (arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array).duplicate()
+			for i: int in range(norms.size()):
+				norms[i] = (basis * norms[i]).normalized()
+			arrays[Mesh.ARRAY_NORMAL] = norms
+		var mat: Material = mesh.surface_get_material(s)
+		st.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var surf_idx: int = st.get_surface_count() - 1
+		if mat != null:
+			st.surface_set_material(surf_idx, mat)
 
 
 func _bridge_rod(st: SurfaceTool, a: Vector3, b: Vector3, width: float, col: Color) -> void:

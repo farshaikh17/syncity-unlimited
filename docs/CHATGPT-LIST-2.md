@@ -1,5 +1,7 @@
 # ChatGPT list A: bridges, menus, then parks and buildings
 
+**Read `docs/RULEBOOK.md` first, every run.**
+
 **Safar, 28 December (late): technical work only.** Gemini designs every look (models, textures, screens, icons). Do not design visuals yourself; build the technical parts and wire in designs and models Safar has approved (`docs/APPROVED-MODELS.md`, `docs/mockups-approved/`). When your jobs run out, wire approved models into the game.
 
 **Safar, 28 December: basics first.** European streets and every other regional or extra theme are low priority. Do them only after all basic jobs are done.
@@ -30,6 +32,8 @@ You are the only owner of menus, screens and panels. Work as a professional UI d
 
 ## Not yours from 29 December, night: the region map and main menu
 Safar asked for these two screens to be rebuilt from scratch. Sakshi's Claude owns them now (branch `claude/region-rebuild`). Do not work on the region map or main menu jobs below (M1 to M3 and the main menu), even where this list says top priority. All other menus and screens stay yours.
+
+**Later:** when `claude/region-rebuild` has a finished pull request, or has had no push for a full day, the region map and main menu are yours again. Then make the map a generic land of coast, river, hills and forest (Mumbai not the default, old saves still load), continuing from that branch.
 
 ## Jobs
 
