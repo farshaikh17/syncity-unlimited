@@ -28,6 +28,10 @@ static func run(assert_fn: Callable) -> void:
 	assert_fn.call(before[0] > 0 and before[1] > 0, "Street: an avenue has benches and railings")
 	assert_fn.call(f._mmi_props.mesh != old and cell.multimesh.mesh == f._mmi_props.mesh, "Street: changing the look changes what already stands there")
 	assert_fn.call([f._mmi_props.get_instance_total(), f._mmi_rails.get_instance_total()] == before, "Street: changing the look moves nothing")
+	f.set_night(true)
+	assert_fn.call(float(f._sign_mat.get_shader_parameter("glow")) > 0.0, "Street: signs shine a little at night")
+	f.set_night(false)
+	assert_fn.call(float(f._sign_mat.get_shader_parameter("glow")) == 0.0, "Street: and not by day")
 	f.free()
 	_parked(assert_fn)
 
