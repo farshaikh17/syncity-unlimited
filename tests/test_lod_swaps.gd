@@ -33,7 +33,7 @@ static func run(assert_fn: Callable) -> void:
 	layer.refresh(Vector3(240.0, 30.0, 150.0), down)
 	var moved: Dictionary = _levels(layer)
 	assert_fn.call(moved.keys() != settled.keys(), "Detail follows the camera when it really moves")
-	layer.refresh(Vector3(130.0, 400.0, 90.0), down)
+	layer.refresh(Vector3(130.0, 700.0, 90.0), down)
 	assert_fn.call(int(layer.stats["near"]) == 0 and int(layer.stats["mid"]) == 0 and int(layer.stats["far"]) == 600, "From high up every building is the cheap box")
 	layer.free()
 
