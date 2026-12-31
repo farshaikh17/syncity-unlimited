@@ -106,3 +106,7 @@ Added 2026-12-26 under **CC0 1.0 Universal** (public domain, commercial use allo
 ## Owner models, part 2 (`assets/models/owner/`)
 
 - `towers/`, `houses/`, `services/`, `industry/`, `street_buildings/`, `decorations/`, `homes/`, `parks/`, `advisers/`: models supplied by the owner and coloured in Blender by Gemini for Syncity Unlimited. The source and licence of the original uncoloured packs are not recorded here.
+
+## Owner textures (approved by the owner, 28 December 2026)
+
+- `assets/textures/wood_shingle_01/`, `assets/textures/timber_board_01/`, `assets/textures/planted_roof_01/`: colour maps of `wooden_shingle_roof_v1`, `timber_board_wall_v1` and `green_planted_roof_v1`, supplied by the owner for Syncity Unlimited.
