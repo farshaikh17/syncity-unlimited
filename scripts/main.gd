@@ -366,7 +366,8 @@ func _connect_ui() -> void:
 	building_info_panel.tool_wanted.connect(func(label: String) -> void: toolbar.open_tool("traffic", label))
 	building_info_panel.lanes_wanted.connect(func(node: Vector2i) -> void: lane_panel.show_junction(node))
 	main_menu.resume_guide_requested.connect(guide.resume)
-	guide.hide_requested.connect(func() -> void: top_bar.show_status("Open Help and choose Resume Guide to continue"))
+	main_menu.replay_guide_requested.connect(guide.replay)
+	guide.hide_requested.connect(func() -> void: top_bar.show_status("Open Help to resume or replay the guide"))
 
 
 var _ui_hidden: bool = false

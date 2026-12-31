@@ -35,6 +35,8 @@ const STATS: Dictionary = {
 
 var series: Dictionary = {} # stat -> PackedFloat32Array
 var first_month: int = 0
+## The guide stays skipped in this city until the player resumes or replays it.
+var tutorial_skipped: bool = false
 ## Big moments, oldest first: {"month", "key", "text"}. A key is only ever recorded once.
 var events: Array[Dictionary] = []
 var seen: Dictionary = {} # key -> true

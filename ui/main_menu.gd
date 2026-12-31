@@ -34,6 +34,7 @@ signal checkpoint_requested(label: String)
 signal save_requested()
 signal photo_requested()
 signal resume_guide_requested()
+signal replay_guide_requested()
 signal quit_requested()
 signal region_requested()
 ## Save, close and open again, so that the chosen mods load.
@@ -1114,6 +1115,9 @@ func _build_help_page() -> void:
 		_body.add_child(UiTheme.button("Resume Guide", func() -> void:
 			close()
 			resume_guide_requested.emit()))
+		_body.add_child(UiTheme.button("Replay Guide from Step 1", func() -> void:
+			close()
+			replay_guide_requested.emit()))
 	var search: LineEdit = LineEdit.new()
 	search.placeholder_text = "Search: road, undo, camera, growth ..."
 	search.clear_button_enabled = true

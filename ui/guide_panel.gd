@@ -26,6 +26,9 @@ var _progress: Label
 var _title: Label
 var _text: Label
 var _button: Button
+var _next_button: Button
+var _replay_index: int = -1
+var _replay_waiting: bool = false
 var _step: int = -1
 var _completed: int = -1
 var _timer: float = 0.0
@@ -40,8 +43,10 @@ func setup(p_world: SimWorld, p_show: bool) -> void:
 	_step = -1
 	_completed = -1
 	_timer = 0.0
+	_replay_index = -1
+	_replay_waiting = false
 	# Someone who already has a running town doesn't need the first steps.
-	_hidden = not p_show or _world.demand_model.pop_total >= 400
+	_hidden = not p_show or _world.history.tutorial_skipped or _world.demand_model.pop_total >= 400
 	_update_visibility()
 	if _hidden:
 		step_changed.emit("")
@@ -57,10 +62,44 @@ func get_step() -> int:
 func resume() -> void:
 	if _world == null:
 		return
+	_world.history.tutorial_skipped = false
 	_hidden = false
+	_replay_index = -1
+	_replay_waiting = false
 	_update_visibility()
 	_step = -1
 	_completed = -1
+	_check()
+
+
+## Review the instructions from step one without changing the city.
+## Already completed goals can be reviewed with Next; new goals tick off automatically.
+func replay() -> void:
+	if _world == null:
+		return
+	resume()
+	_replay_index = 0
+	_replay_waiting = false
+	_step = -1
+	_check()
+
+
+func skip() -> void:
+	if _world != null:
+		_world.history.tutorial_skipped = true
+	_hidden = true
+	_update_visibility()
+	step_changed.emit("")
+	hide_requested.emit()
+
+
+func _next_replay_step() -> void:
+	if _replay_index < 0 or _replay_index >= STEPS.size():
+		return
+	if not _step_states(_world)[_replay_index]:
+		return
+	_replay_index += 1
+	_replay_waiting = false
 	_check()
 
 
@@ -106,8 +145,16 @@ func _check() -> void:
 	var next: int = done.find(false)
 	if next < 0:
 		next = STEPS.size()
+	if _replay_index >= 0:
+		if _replay_index < STEPS.size():
+			if _replay_waiting and done[_replay_index]:
+				_replay_index += 1
+				_replay_waiting = false
+			if _replay_index < STEPS.size() and not done[_replay_index]:
+				_replay_waiting = true
+		next = _replay_index
 	var completed: int = done.count(true)
-	if next == _step and completed == _completed:
+	if next == _step and completed == _completed and (_replay_index < 0 or next >= STEPS.size() or _next_button.visible == done[next]):
 		return
 	_step = next
 	_completed = completed
@@ -116,11 +163,16 @@ func _check() -> void:
 		_title.text = "Your town works!"
 		_text.text = "Keep an eye on Needs & Demand, your money and the warnings. Expand roads and services as your city grows."
 		_button.visible = false
+		_next_button.visible = false
 		step_changed.emit("")
 		return
 	var step: Dictionary = STEPS[_step]
 	step_changed.emit(str(step["category"]))
-	_progress.text = "Getting started · %d of %d complete\nStep %d" % [_completed, STEPS.size(), _step + 1]
+	var heading: String = "Review guide" if _replay_index >= 0 else "Getting started"
+	_progress.text = "%s · %d of %d complete\nStep %d" % [heading, _completed, STEPS.size(), _step + 1]
+	_next_button.visible = _replay_index >= 0 and done[_step]
+	if _next_button.visible:
+		_progress.text += " · Already done"
 	_title.text = str(step["title"])
 	_text.text = str(step["text"])
 	_button.visible = true
@@ -138,7 +190,9 @@ static func _step_states(world: SimWorld) -> Array[bool]:
 		lots[Zones.category_of(int((lot_v as Dictionary)["zone_type"]))] += 1
 	var has_service: bool = false
 	for s_v: Variant in world.services.service_buildings.values():
-		if str((s_v as Dictionary).get("def_id", "")) != "park":
+		var service: Dictionary = s_v as Dictionary
+		var definition: Dictionary = world.services.get_def(str(service.get("def_id", "")))
+		if str(definition.get("category", "")) in ["police", "fire", "health", "education"]:
 			has_service = true
 	var player_roads: int = world.road_graph.road_tiles.size() - world.road_graph.extras.historic.size()
 	return [
@@ -213,14 +267,16 @@ func _build_ui() -> void:
 	_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	UiTheme.enable_keyboard(_button)
 	row.add_child(_button)
-	var hide: Button = UiTheme.button("Hide Guide", func() -> void:
-		_hidden = true
-		_update_visibility()
-		step_changed.emit("")
-		hide_requested.emit())
+	var hide: Button = UiTheme.button("Hide Guide", skip)
+	hide.tooltip_text = "Skip this tutorial for this city. Resume or replay it from Help."
 	hide.custom_minimum_size.y = 42
 	UiTheme.enable_keyboard(hide)
 	row.add_child(hide)
+	_next_button = UiTheme.button("Next step", _next_replay_step)
+	_next_button.custom_minimum_size.y = 42
+	UiTheme.enable_keyboard(_next_button)
+	_next_button.visible = false
+	box.add_child(_next_button)
 	set_build_dock_right(_build_dock_right)
 	UiTheme.add_listener(_apply_theme)
 
